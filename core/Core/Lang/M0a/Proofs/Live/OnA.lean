@@ -2,13 +2,13 @@ module
 
 public import Core.Lang.M0a.Model
 public import Core.Lang.M0a.Proofs.A.Guarantees
-public import Core.Lang.M0a.Proofs.Crew.Ends
+public import Core.Lang.M0a.Proofs.Live.Crew.Ends
 public import Core.Trusted.Goal.Legs2
 
 /-
-  Progress on machine A: from every state of a run of an accepted text, crashes included, the program executes only
-  finitely many instructions more before a crash, it can execute the next one until it has ended, and its end is a
-  synchronising step.
+  Progress on machine A: from every state of a run of an accepted text, crashes included, with its starts and its
+  locks, the program executes only finitely many instructions more before a crash, it can execute the next one until it
+  has ended, and its end is a synchronising step.
 -/
 
 @[expose] public section
@@ -53,13 +53,12 @@ theorem starts_free {t : String} {h : Hw} (hp : M.accepts t) (hr : M.rowsHold t 
   exact ⟨p, h1, rfl, h2, h3, h1.free h hs hm hd hc⟩
 
 omit he in
-theorem progress_from {p : Prog} {h : Hw} (hp : p.Accepted) (hw' : Selected p.text h)
+theorem progress_from {p : Prog} {h : Hw} (hp : p.Ok) (hw' : Selected p.text h)
     (hcode : M.code p.text = elaborateText p.text) (hs : Starts p h u0) :
     (∀ state label, IsInfRun (M.code p.text) (M.decl p.text) h u0 state label →
       FairRun (M.code p.text) (M.decl p.text) h state label → M.Progresses p.text state label) ∧
       M.ContinuesFrom p.text h u0 := by
   have hG := hp.rig hw'
-  have hcf : ∀ {n i}, (elaborateText p.text).instr n = some i → CrewForm i := hp.crewForm
   have h0 := hs.rig hp hw'
   rw [hcode]
   constructor
@@ -85,22 +84,24 @@ theorem progress_from {p : Prog} {h : Hw} (hp : p.Accepted) (hw' : Selected p.te
           · exact .inr ⟨_, Nat.le_add_right _ _, Nat.le_succ _, hx⟩
           · rcases hr.2 (n + k) with h2 | ⟨_, h2⟩
             · obtain ⟨_, h3⟩ := hsn (n + k)
-              exact .inl (h3.hop hG hcf h2 hx ih).1
+              obtain ⟨_, _, h3, _⟩ := h3.seg
+              obtain ⟨_, _, _, h3, _⟩ := Rig.Runs.after hG ⟨_, h3⟩ h2 hx
+              exact .inl (h3 c ih)
             · exact .inl (by rw [← Nat.add_assoc, h2]; exact ih)
         · exact .inr ⟨t, h2, Nat.le_succ_of_le h3, h4⟩
     rcases go N with h2 | ⟨t, h2, h3, h4⟩
-    · obtain ⟨m, hm, h3⟩ := Rig.ends hG hcf hr.2 (fun m hm hc => by
+    · obtain ⟨m, hm, h3⟩ := Rig.ends hG hr.2 (fun m hm hc => by
         obtain ⟨_, _, _, h3, h4⟩ := hN m hm
-        exact hc.elim h3 h4) hsn hf _ rfl (Nat.le_add_left N n) h2
+        exact hc.elim h3 h4) hsn hf (Nat.le_add_left N n) h2
       exact ⟨m, Nat.le_trans (Nat.le_add_right _ _) hm, .inr (.inl h3)⟩
     · exact ⟨n + N, Nat.le_add_right _ _, .inr (.inr ⟨t, h2, h3, h4⟩)⟩
   · intro es u c hr _ h1 _ _ h2
     rw [CodeModel.step, hcode] at hr ⊢
     obtain ⟨⟨_, hu⟩, _⟩ := h0.run hG hr
-    obtain ⟨es', w, sh, v, d, cell, x, rd, t, h3, h4, h5⟩ := hu.goesOn hG hcf _ rfl h1 h2
+    obtain ⟨es', w, sh, v, d, cell, x, rd, t, h3, h4, h5⟩ := hu.goesOn hG h1 h2
     refine .inr ⟨es', w, .endCtx c sh, v, d, cell, x, rd, t, h3, fun hm => ?_, fun hm => ?_, fun _ _ hm => ?_,
       fun _ _ _ _ _ hm => ?_, fun _ _ _ _ _ _ hm => ?_, h5, rfl, trivial⟩ <;>
-      (obtain ⟨_, ⟨_, _, _, _, _, _, h⟩, _⟩ := h4 _ hm; cases h)
+      (obtain ⟨_, _, _, _, _, _, _, h⟩ := h4 _ hm; cases h)
 
 /-- Progress on every fair run of A from the start of the program. -/
 theorem goal_progressA : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ state label,
@@ -108,13 +109,13 @@ theorem goal_progressA : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults
     M.Progresses p state label := by
   intro t h hp hr _ state label
   obtain ⟨p, h1, rfl, h2, h3, h4⟩ := starts_init M ha he hp hr
-  exact (progress_from M ha h1 h2 h3 h4).1 state label
+  exact (progress_from M ha h1.toOk h2 h3 h4).1 state label
 
 /-- From every state of a run of A the program can go on. -/
 theorem goal_continues : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → M.Continues p h := by
   intro t h hp hr _
   obtain ⟨p, h1, rfl, h2, h3, h4⟩ := starts_init M ha he hp hr
-  exact (progress_from M ha h1 h2 h3 h4).2
+  exact (progress_from M ha h1.toOk h2 h3 h4).2
 
 /-- The same from every start the goal admits. -/
 theorem goal_progressAFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
@@ -125,7 +126,7 @@ theorem goal_progressAFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFa
           ⟨s, ctl, ua, []⟩ := by
   intro t h hp hr _ s ctl ua hs hm hd hc
   obtain ⟨p, h1, rfl, h2, h3, h4⟩ := starts_free M ha he hp hr hs hm hd hc (ua := ua)
-  exact progress_from M ha h1 h2 h3 h4
+  exact progress_from M ha h1.toOk h2 h3 h4
 
 end goal
 

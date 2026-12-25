@@ -113,7 +113,7 @@ theorem Rig.Alive.crash (h : G.Alive code decl hw see u) {ctl : Ctx → Ctl} (hc
     Mild.tidy (cs := []) (qs := []) (r := .crash) h.tidy trivial, h.tidy.dom.trans h.dom, fun c _ => .entry (hc c),
     fun _ _ hp => (by cases hp), h.sealed.step (T := G.toTeam) (tr := tr) (outside := decl.outside) (cs := [])
       (qs := [])
-      (r := .crash) trivial trivial, nofun⟩
+      (r := .crash) trivial trivial, nofun, .start rfl (fun _ _ => rfl) fun _ => rfl⟩
   obtain ⟨y, _, rfl⟩ := Option.map_eq_some_iff.mp hx.1
   cases hx.2.1
 
@@ -122,7 +122,7 @@ theorem Rig.Alive.start (h1 : World decl hw.pageWords u.ref) (h2 : ∀ c ∈ G.c
     (AdmissibleCtlOne code c (u.ctl c) ∨ u.ctl c = Ctl.init code c))
     (h3 : u.ref.askedBy = []) (h4 : Tidy decl.outside u.ref) (h5 : u.ref.dom = G.dom) (h6 : Unlocked u.ref)
       (h7 : ∀ l, u.ref.lockRank l = none)
-    (h8 : ∀ c, c ≠ 0 → decl.outside c = false → u.ref.held c = []) :
+    (h8 : ∀ c, c ≠ 0 → decl.outside c = false → u.ref.held c = []) (h9 : u.ref.serving = u.ref.nextTicket) :
     G.Alive code decl hw (fun _ => []) u :=
   ⟨⟨u, _, .start (h1.many hG.calm.main) h1.started hG.ok (fun c hc => (h2 c hc).1) h3, fun c hc cap hcap h0 => by
     cases ho : decl.outside c with
@@ -133,7 +133,8 @@ theorem Rig.Alive.start (h1 : World decl hw.pageWords u.ref) (h2 : ∀ c ∈ G.c
       cases h9⟩, h4, h5,
     fun c hc => .entry (h2 c hc).2,
     fun _ _ hp => (by cases hp), ⟨fun l r hr => (by rw [h7] at hr; cases hr), fun l b x hx => (h6.2.2 l b x hx).elim,
-      fun l k hk => by rw [h6.1] at hk; cases hk⟩, fun c l n hn => by rw [h6.2.1] at hn; cases hn⟩
+      fun l k hk => by rw [h6.1] at hk; cases hk⟩, fun c l n hn => by rw [h6.2.1] at hn; cases hn,
+    .start h9 h6.2.1 h6.1⟩
 
 /-- Every step from a state in order leads to one, and emits only steps of the stage. -/
 theorem Rig.Alive.step (h : G.Alive code decl hw see u) {e : Option CEv} (hs : CStep code decl hw u e v) :
@@ -146,9 +147,9 @@ theorem Rig.Alive.step (h : G.Alive code decl hw see u) {e : Option CEv} (hs : C
   -- an event that emits one step, and is no crash
   have one : ∀ {r : Step}, CEv.emit e = [r] → v.ref = r.apply u.ref → Mild decl.outside G.links G.questions u.ref r →
       Orderly G.toTeam G.ranks G.locks u.ref tr r → (r.apply u.ref).ticket = u.ref.ticket →
-      r.Plain → ¬ Crash e → v.ctl = u.ctl → G.Alive code decl hw (knownAfter see (CEv.emit e)) v ∧
+      r.Plain → r.Lockless → ¬ Crash e → v.ctl = u.ctl → G.Alive code decl hw (knownAfter see (CEv.emit e)) v ∧
         Emits decl.outside G.links G.questions u e v ∧ Knows see (CEv.emit e) ∧
-        ∀ r ∈ CEv.emit e, ∀ d e m, r = .spawn d e m → d ∈ G.crew ∧ e ∈ G.crew := fun {r} he hv hm hor htk hp hn hl => by
+        ∀ r ∈ CEv.emit e, ∀ d e m, r = .spawn d e m → d ∈ G.crew ∧ e ∈ G.crew := fun {r} he hv hm hor htk hp hlk hn hl => by
     have seg : ∃ w tr, Crew G.toTeam (· ∈ G.crew) code decl hw w v tr (knownAfter see (CEv.emit e)) ∧
         Owing G.toTeam v.ref tr := by
       obtain ⟨tr', h1, h2⟩ := hseg.step hG.ok hc hs hn
@@ -158,7 +159,9 @@ theorem Rig.Alive.step (h : G.Alive code decl hw see u) {e : Option CEv} (hs : C
         exact howe.step h.tidy hm hseg.world.single hor fun _ _ => .inl
       · cases r' <;> cases he
     refine ⟨⟨seg, by rw [hv]; exact hm.tidy h.tidy, by rw [hv, hm.dom h.tidy]; exact h.dom,
-      by rw [hl]; exact h.blank, ?_, by rw [hv]; exact h.sealed.step hm hor, by rw [hv, htk, hl]; exact h.ticks⟩,
+      by rw [hl]; exact h.blank, ?_, by rw [hv]; exact h.sealed.step hm hor, by rw [hv, htk, hl]; exact h.ticks,
+      by rw [hv]; exact h.queue.step hm (fun _ _ _ hx => by rw [hx] at hlk; exact hlk.elim) fun _ _ hx => by
+        rw [hx] at hlk; exact hlk.elim⟩,
       ⟨?_, ?_, ?_⟩, ?_, ?_⟩
     · rw [he, show v.ref = u.ref.after [r] from hv]
       exact knownAfter_mem h.marked fun q hq => by rw [List.mem_singleton.mp hq]; exact hp.2.2
@@ -213,8 +216,21 @@ theorem Rig.Alive.step (h : G.Alive code decl hw see u) {e : Option CEv} (hs : C
       cases r with
       | none => exact h.sealed
       | some r => exact h.sealed.step (hm r rfl) (ha r rfl).2.2.2
+    have hqu : Queued G.ranks (applyOpt u.ref r) := by
+      cases r with
+      | none => exact h.queue
+      | some r =>
+        refine h.queue.step (hm r rfl) (fun d k n hx => ?_) fun d k hx => ?_
+        · have ho := (ha r rfl).2.2.2
+          subst hx
+          cases h6
+          exact ⟨h3, h4, ho.1⟩
+        · subst hx
+          cases h6
+          exact ⟨h3, h4⟩
     refine ⟨⟨⟨w, tr', k1, howe'⟩, Mild.tidy (cs := []) (qs := []) (r := .tick c _ i.readsArrival) ht.1
-      trivial, ht.2.trans h.dom, fun d hd => ?_, ?_, ⟨hsl.ranks, hsl.places, hsl.holders⟩, fun d k n hk => ?_⟩,
+      trivial, ht.2.trans h.dom, fun d hd => ?_, ?_, ⟨hsl.ranks, hsl.places, hsl.holders⟩, fun d k n hk => ?_,
+      hqu.same rfl rfl rfl rfl (fun _ => id) fun _ _ he _ => he⟩,
       ⟨?_, ?_, ?_⟩, ?_, ?_⟩
     · show Blank _ (upd u.ctl c l d)
       rw [upd]
@@ -282,15 +298,16 @@ theorem Rig.Alive.step (h : G.Alive code decl hw see u) {e : Option CEv} (hs : C
           fun q hq d e m hd => (hp.2.1 d e m ((List.mem_singleton.mp hq).symm.trans hd)).elim⟩
       · exact (ff hc.reset h1.2).elim
     · refine one rfl rfl hm (outside_orderly hc.main h1) (outside_ticket (hr <| .inl ·) (hr <| .inr ·) h1)
-        hp (fun hn => hr (hn.imp (fun h => ?_) fun h => ?_)) ?_
+        hp (by cases r <;> first | exact h1.elim | trivial) (fun hn => hr (hn.imp (fun h => ?_) fun h => ?_)) ?_
       · injection h with h; injection h
       · injection h with h; injection h
       · have hr := not_or.mp hr
         exact (h2.2 hr).trans (afterOutside_main hr.1 hr.2 fun d hd => by
           rw [hd] at h1
           exact ff hc.reset h1.1)
-  | spec => exact one rfl rfl trivial trivial rfl ⟨nofun, nofun, nofun⟩ (fun h => h.elim nofun nofun) rfl
-  | noise | clockJump => exact one rfl rfl trivial trivial rfl ⟨nofun, nofun, nofun⟩ (fun h => h.elim nofun nofun) rfl
+  | spec => exact one rfl rfl trivial trivial rfl ⟨nofun, nofun, nofun⟩ trivial (fun h => h.elim nofun nofun) rfl
+  | noise | clockJump =>
+    exact one rfl rfl trivial trivial rfl ⟨nofun, nofun, nofun⟩ trivial (fun h => h.elim nofun nofun) rfl
   | undRegRead h1 => exact (ff hc.undeclared h1).elim
   | physObsCF h1 => exact (ff hc.physical h1).elim
   | glitch _ h1 | glitchPc _ h1 =>

@@ -393,7 +393,7 @@ theorem RoomFor.through (h : RoomFor M S n) {m : Nat → Option (List Nat)} {f :
 
 /-- The instruction line of a thin form starts contexts in the only domain, and there is room for the place of a lock
     where it is made and where it is taken. Context `0` makes the places, and hands them only to others, who give them
-    back to it. -/
+    back to it. Who waits for the end of a context holds no lock. -/
 def Extra.InHand (M : Nat) (me : Ctx) (S : Regs) : Extra → Prop
   | .spawn _ _ d => d = 0
   | .lock l _ => (S.key l = true → RoomFor M S 1) ∧ (S.key l = true ∨ me = 0 ∨ l = 0)
@@ -401,7 +401,8 @@ def Extra.InHand (M : Nat) (me : Ctx) (S : Regs) : Extra → Prop
   | .allocL a _ w _ _ _ => (S.arr a = none ∧ RoomFor M S (S.num w)) ∧ me = 0
   | .share _ c => S.num c ≠ me
   | .grant _ c => S.num c = 0 ∧ me ≠ 0
-  | .join _ | .mark _ | .require _ | .pick .. => True
+  | .join _ => ∀ l, S.mine l = none
+  | .mark _ | .require _ | .pick .. => True
   | _ => False
 
 /-- What holds at the lines a run of an accepted text comes to, beyond that none breaks a guarantee: an array is put

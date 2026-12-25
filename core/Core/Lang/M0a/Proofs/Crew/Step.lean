@@ -447,7 +447,7 @@ theorem Crew.step (hT : T.Ok mem code decl ρ t W) (hc : Calm decl hw) (h : Crew
 /-- What a step but a crash is for a started context: it rests, or does the instruction it is at. -/
 theorem Crew.hop (hT : T.Ok mem code decl ρ t W) (hc : Calm decl hw) (h : Crew T mem code decl hw w v tr see)
     {e : Option CEv} (hs : CStep code decl hw v e x) (hn : ¬ Crash e) (hsc : v.ref.started c = true)
-    (hgc : T.gifts c = []) : x.ref.started c = true ∧ ∃ n ev, Walk code decl hw c .many n v ev x := by
+    (hgc : ¬ T.AtGate tr c) : x.ref.started c = true ∧ ∃ n ev, Walk code decl hw c .many n v ev x := by
   have hm := h.member c hsc
   rcases step_split hc hs hn with ⟨h1, h2, _, h3, _⟩ | ⟨d, i, r, a, e', cell, y, rd, rfl, hme, h3, h4, h5, h6, h7, _⟩
   · exact ⟨by rw [h3]; exact hsc, _, _, .rest (fun hu =>
@@ -461,7 +461,7 @@ theorem Crew.hop (hT : T.Ok mem code decl ρ t W) (hc : Calm decl hw) (h : Crew 
       · subst hcd
         exact ⟨_, _, .act h4 h5 h6 (.refl x)⟩
       · refine ⟨_, _, .rest (fun _ => ((h9 c hcd fun l hl => ?_).1 hsc).near h8 (h7 c hcd)) (.refl x)⟩
-        exact (h14 l c hl).2.2.2.2.2.1.2.1 hgc
+        exact hgc (h14 l c hl).2.2.2.2.2.1.2
 
 /-- Every run without a crash keeps the crew. -/
 theorem Crew.run (hT : T.Ok mem code decl ρ t W) (hc : Calm decl hw) {es : List (Option CEv)}
