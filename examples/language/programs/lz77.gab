@@ -35,7 +35,6 @@ fn match_length(input: &[]u8, start: usize, distance: usize) -> usize
     while length < LONGEST_MATCH && start + length < input.len
         && input[start - distance + length] == input[start + length]
         invariant start + length <= input.len
-        decreases input.len - start - length
     {
         length += 1;
     }
@@ -46,10 +45,7 @@ fn match_length(input: &[]u8, start: usize, distance: usize) -> usize
 pub fn pack(input: &[]u8, dest: &mut List[u8]) else Failed uses allocate {
     let mut at: usize = 0;
     let mut literals: usize = 0;
-    while at < input.len
-        invariant literals <= at && at <= input.len
-        decreases input.len - at
-    {
+    while at < input.len {
         let mut best_length: usize = 0;
         let mut best_distance: usize = 0;
         for distance in 1 ..= at.min(WINDOW)

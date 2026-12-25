@@ -70,9 +70,7 @@ pub fn open[D: Blocks, R: Replay](disk: &mut D, name: [32]u8, blocks: u64, into:
         }
     }
     let mut log = Log(next: 0, blocks, checkpoints, before: name);
-    for n in 0 ..< committed.min(blocks - HEADERS)
-        invariant log.blocks == blocks && log.next == n
-    {
+    for n in 0 ..< committed.min(blocks - HEADERS) {
         let mut bytes: [4096]u8 = uninit;
         disk.read(HEADERS + n, &out bytes)?;
         let block = decode::[Block](&bytes) else break;

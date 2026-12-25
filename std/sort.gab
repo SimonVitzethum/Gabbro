@@ -26,14 +26,11 @@ fn part[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize, less: F, de
     requires start <= end && end <= xs.len && deep <= 128
     ensures unchanged(elements(xs))
     ensures else unchanged(elements(xs))
-    decreases deep
 {
     if end - start <= FEW {
         for i in start ..< end {
             let mut here = i;
-            while here > start && less(&xs[here], &xs[here - 1])
-                invariant here <= i
-            {
+            while here > start && less(&xs[here], &xs[here - 1]) {
                 xs.swap(here, here - 1);
                 here -= 1;
             }
@@ -127,7 +124,6 @@ fn part_numbers[T: integer](xs: &mut []T, start: usize, end: usize, least: T, mo
     ensures forall i, j in start ..< end: i <= j ==> xs[i] <= xs[j]
     ensures unchanged(elements(xs))
     ensures else unchanged(elements(xs))
-    decreases deep
 {
     if end - start <= FEW {
         for i in start ..< end

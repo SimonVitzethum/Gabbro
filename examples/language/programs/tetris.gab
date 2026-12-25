@@ -140,14 +140,14 @@ fn clear_lines(board: &mut [CELLS]u8) -> u32 ensures result <= 20 {
 fn render(board: &[CELLS]u8, falling: &[4]Cell, result: &mut List[u8]) else Failed uses allocate {
     result.append("+----------+\n")?;
     for y in 0 ..< HEIGHT {
-        result.push('|') else fail Failed();
+        result.push('|')?;
         for x in 0 ..< WIDTH {
             let mut ch: u8 = '.';
             if board[at(x, y)] != 0 { ch = '#'; }
             for cell in falling {
                 if cell.x == x as i32 && cell.y == y as i32 { ch = '@'; }
             }
-            result.push(ch) else fail Failed();
+            result.push(ch)?;
         }
         result.append("|\n")?;
     }
