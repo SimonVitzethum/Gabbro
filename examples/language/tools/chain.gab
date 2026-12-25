@@ -1,0 +1,25 @@
+// A chain of walks: each step is a value that holds the one before it, every call is direct and no memory is asked for.
+
+use std.files, std.text, std.walks;
+
+declare app: domain(memory: 1 << 20);
+
+/// The sum of the even numbers of a line, each squared.
+fn sum_of_squares(line: &[]u8) -> u64 {
+    let mut numbers = walks.turned(text.words(line), |w| (text.read_integer::[u32](w) else 0));
+    let mut sum: u64 = 0;
+    for n in numbers {
+        if n % 2 == 0 { sum +|= n as u64 * n as u64; }
+    }
+    return sum;
+}
+
+fn long_words(line: &[]u8) -> usize {
+    let mut n: usize = 0;
+    for _ in walks.kept(text.words(line), |w| w.len > 4) { n +|= 1; }
+    return n;
+}
+
+fn counts() -> bool on test {
+    return sum_of_squares("1 2 x 4") == 20 && long_words("some words are longer") == 2;
+}

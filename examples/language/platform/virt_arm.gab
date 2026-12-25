@@ -5,7 +5,6 @@ use drivers.pl011.Pl011, drivers.pl011.Registers, kernel.board.Board, kernel.boa
 
 declare virt_arm: platform(
     architecture: .aarch64,
-    byte_order: .little,
     page_sizes: [4096, 1 << 21, 1 << 30],
     translation_levels: 4,
     processors: 1,

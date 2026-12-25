@@ -4,7 +4,6 @@ use drivers.ns16550.Ns16550, drivers.ns16550.Registers, kernel.board.Board, kern
 
 declare pc: platform(
     architecture: .x86_64,
-    byte_order: .little,
     page_sizes: [4096, 1 << 21, 1 << 30],
     translation_levels: 4,
     processors: 1,
