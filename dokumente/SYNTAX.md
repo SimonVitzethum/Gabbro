@@ -760,7 +760,7 @@ union Request {
 
 fn blocks(r: &Request) -> u64 {
     return match r {
-        .read(count) | .write(count) => *count as u64;
+        .read(count, _) | .write(count, _) => *count as u64;
         .flush => 0;
     }
 }
@@ -770,12 +770,13 @@ A union value is one case with its fields. The compiler chooses how the case is 
 where possible; a format prescribed from outside is a layout with a number in it (section 6.6). The fields of a case
 have names, as `block` here; a single one that the name of the case explains needs none: `some(T)` is declared,
 `.some(x)` built and `.some(x)` matched. A pattern `.name(a, b)` binds the fields `a` and `b`, and `.name(a: x)` the
-field `a` to the name `x`. A name that is no field is refused [`name-unknown`]; a field that is left out holds nothing
-linear [`value-leaked`]. A `match` on a value binds the fields as values, one on a borrow, as `r` here, binds borrows of
-the fields, `&mut` ones behind a `&mut`: `*count` is the number. `match` covers every case [`match-inexact`]; `_`
-matches the rest. Integers match literals and ranges, a `bool` matches `true` and `false`. A `&[]u8` matches texts,
-`match verb { "get" => ...; _ => ...; }`, one after another, each at the cost of `slice.same`; labelled bytes do not
-[`secret-timing`].
+field `a` to the name `x`. `_` as the last part stands for every field that is not named: a pattern that leaves one out
+without it is refused [`match-inexact`], so a field that is added later is seen in every `match`. A name that is no
+field is refused [`name-unknown`]; a field behind `_` holds nothing linear [`value-leaked`]. A `match` on a value binds
+the fields as values, one on a borrow, as `r` here, binds borrows of the fields, `&mut` ones behind a `&mut`: `*count`
+is the number. `match` covers every case [`match-inexact`]; `_` matches the rest. Integers match literals and ranges, a
+`bool` matches `true` and `false`. A `&[]u8` matches texts, `match verb { "get" => ...; _ => ...; }`, one after another,
+each at the cost of `slice.same`; labelled bytes do not [`secret-timing`].
 
 **Deeper, and side by side.** A part may be a pattern itself, `.some(.read(block, count: 0))`, and `match a, b` compares
 several values, with one pattern for each. The first arm that fits is taken, and one that nothing reaches is refused
@@ -7425,7 +7426,7 @@ operand of an operator, and, for a literal, by `as T`, which expects `T`, and by
 | `a < b` and the other orders | `bool`; for single numbers of one type, a parameter `T: number` among them |
 | `!a`, `a && b`, `a \|\| b`, `a ==> b`; `-a`, `~a` | `bool`, `==>` only in clauses, and `!a` of a labelled `a` is labelled; the type of `a`, signed or float, in clauses any integer, integer or `mask` |
 | `*a` | `T` for `a: &T`, `&mut T`; a copy unless it is assigned to |
-| `&a`, `&mut a`, `&out a` | the borrow; `a` is a place, for `&mut` a mutable one [`assign-immutable`]; for `&` also a value, which then lives to the end of the statement |
+| `&a`, `&mut a`, `&out a` | the borrow; `a` is a place, for `&mut` a mutable one [`assign-immutable`]; for `&` also a value: a constant one (section 5) lives as long as the program, `let v = &["a", "b"];`, another one to the end of the statement |
 | `a.f` | the type of field `f` of the record, layout or role, or of the part `f` of a result with named parts; through borrows and owners without a mark |
 | `a[i]`, `a[i ..< j]`, `a[i, j ..< k]`; `P[s]` | the element; the object that `s: slot[P]` owns in the pool `P`; a part, which stands only behind `&`, `&mut`, `&out` or before a method |
 | `f(a, b)` | the result of `f`; `never` for a function that does not return |
@@ -8382,7 +8383,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `read-before-write` | a place read before it was written | write it on every way before |
 | `large-copy` | an implicit copy of more than 64 bytes | a borrow, or `.copy()` |
 | `value-unused` | a call whose result is not used, one of a function without code that has no `assert`, a statement that no way reaches, an expression that stands as a statement, `-> unit` in a header, a declared entity that nothing uses | use it, `let _ =`, or remove it |
-| `match-inexact` | a `match` that omits a case, or has one twice, or a `_` for which nothing is left | each case once, or `_` for the rest |
+| `match-inexact` | a `match` that omits a case, or has one twice, or a `_` for which nothing is left; a field of a case neither named nor covered by a `_` | each case and field once, or `_` for the rest |
 | `case-code` | a union with codes whose cases have none, the same one or one that does not fit; one without codes in a layout | a type behind the name, `union Kind: u8 { ... }`, and a code for each case |
 | `field-misplaced` | two fields that share bits, or one beyond the size of its layout | other places, a larger `@size`, or `@bank` for registers chosen by a mode |
 | `invariant-broken` | an invariant that may not hold where the value becomes visible | change the fields that belong together before the value is passed on, lent whole or left |
