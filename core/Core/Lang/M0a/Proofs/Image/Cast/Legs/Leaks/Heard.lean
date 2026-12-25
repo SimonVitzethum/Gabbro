@@ -80,7 +80,8 @@ theorem Cast.shown_dull {o : Option S.SOpV} {e : Exchange} (h : ¬ Loud e) : Z.S
     and that it makes one, which it makes under the lock the context took for the first time. -/
 structure Cast.Hears (Z : Cast) (o : Option S.SOpV) (x y : List Exchange) : Prop where
   frees : ∀ l, o = some (.release l) → ∃ w, .unlock l w ∈ y
-  backs : ∀ d b w, o = some (.give d b false w) → ∃ l, b = S.word (8 * Z.latch (.cell l)) ∧ .back l ∈ y
+  backs : ∀ d b w, o = some (.give d b false w) → ∃ l ∈ Z.locks, b = S.word (8 * Z.latch (.cell l)) ∧
+    .back l ∈ y
   makes : ∀ b n q r a z, o = some (.alloc b n q r a z) → a ≠ 0 → ∃ v t e y', y = y' ++ [e] ∧ x ++ y' = t ++ [.lock a v] ∧
     ∀ v, .lock a v ∉ t
 
@@ -145,7 +146,7 @@ theorem Cast.tolls_noted {J : List Nat} {c : Nat} {q : S.SOp} {p : Pt} (O : Z.Ok
       rw [← h8, ← h9]
       rfl
     | @grant a x t b y h7 h8 h9 =>
-      obtain ⟨_, h10, _⟩ := G.back hc h4
+      obtain ⟨_, h10, h12⟩ := G.back hc h4
       cases h7.symm.trans (O.yard _ hc)
       rw [G.home hc, h2] at h8
       rw [h2, h10] at h9
@@ -155,7 +156,7 @@ theorem Cast.tolls_noted {J : List Nat} {c : Nat} {q : S.SOp} {p : Pt} (O : Z.Ok
         rw [← h8, ← h9]
         rfl
       · cases h11
-        exact ⟨a, h8, .head _⟩
+        exact ⟨a, (G.seat hc a h12).1, h8, .head _⟩
   | free _ hr _ =>
     exact Cast.tolls_quiet (o := some _) (y := []) rfl nofun (fun _ => (h rfl).act (.free hr))
       (hk.act N G hc (h rfl).here (.free hr)) (mark trivial)
@@ -283,7 +284,7 @@ theorem Cast.Turn.heard (O : Z.Ok img os hw Q) (G : Z.Gives) (N : Z.Racked) (hf 
     refine ⟨y ++ z, by rw [← List.append_assoc]; exact h3, by rw [← List.append_assoc]; exact h3',
       by rw [startsOf_append, starts_dull h1]; exact h4, fun e he => ?_,
       ⟨fun l h => (h6.frees l h).imp fun _ => List.mem_append_right _,
-        fun d b w h => (h6.backs d b w h).imp fun _ h => ⟨h.1, List.mem_append_right _ h.2⟩,
+        fun d b w h => (h6.backs d b w h).imp fun _ h => ⟨h.1, h.2.1, List.mem_append_right _ h.2.2⟩,
         fun b n q r a z' h h0 => ?_⟩⟩
     · rcases List.mem_append.mp he with he | he
       · exact Cast.heard_dull (h1 e he)

@@ -66,11 +66,12 @@ open Gabbro.Core Gabbro.Core.Goal
 open Gabbro.Core.S.Ledger (How Sites Sight Few Book Annals howOf)
 
 /-- The private memory a context marks as its own has the words its lines use, that of context `0` also the words for
-    the numbers of the threads it starts; and the locks of the image are those of the program. -/
+    the numbers of the threads it starts; the locks of the image are those of the program, and lock `0` has no place. -/
 structure Cast.Grounds (Z : Cast) (locks : List (Nat × Nat × Nat)) : Prop where
   own : ∀ c, Z.mem c → (Z.img c).own ≤ (Z.img c).marked
   kid : ∀ e, Z.mem e → e ≠ 0 → (Z.img 0).base ≤ Z.kid e ∧ Z.kid e < (Z.img 0).base + (Z.img 0).marked
   locks : ∀ q, q ∈ locks ↔ ∃ l ∈ Z.locks, q = (l, 8 * Z.latch (.next l), 16)
+  gate : (Z.img 0).cell 0 = none
 
 variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {Q : Sites} {i j k l m n : Nat} {x : S.SAccess}
   {tr : S.STrace} {needs : Nat → List Nat} {ls : List (Nat × Nat × Nat)} {γ : Nat → Nat → Tale} {K : Nat → Book}

@@ -30,7 +30,7 @@ structure Cast.Log (Z : Cast) (tr : S.STrace) (img : S.SImage) (γ : Nat → Nat
     ∃ v, (m, .unlock l v) ∈ w
   keyed : Z.Keyed (γ n k).ctx (w.map Prod.snd) (γ n k).line.regs
   backs : ∀ m < n, tr.thread m = some k → Smooth tr m n → ∀ d b w', tr.op img m = some (.give d b false w') →
-    ∃ l, b = S.word (8 * Z.latch (.cell l)) ∧ (m, .back l) ∈ w
+    ∃ l ∈ Z.locks, b = S.word (8 * Z.latch (.cell l)) ∧ (m, .back l) ∈ w
   makes : ∀ m < n, tr.thread m = some k → Smooth tr m n → ∀ b s q r a z, tr.op img m = some (.alloc b s q r a z) →
     a ≠ 0 → ∃ v e t t', w.map Prod.snd = t ++ .lock a v :: e :: t'
 
@@ -128,10 +128,10 @@ theorem Cast.logged (G : Z.Gives) (N : Z.Racked) : ∀ n ≤ tr.length, ∀ k u,
         · obtain ⟨v, h7⟩ := b4.frees l h6
           exact ⟨v, List.mem_append_right _ (List.mem_map.mpr ⟨_, h7, rfl⟩)⟩
       · rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hm) with hm | rfl
-        · obtain ⟨l, h7, h8⟩ := a7 m hm hk (h5.sub (Nat.le_refl m) (Nat.le_succ n)) d b x h6
-          exact ⟨l, h7, List.mem_append_left _ h8⟩
-        · obtain ⟨l, h7, h8⟩ := b4.backs d b x h6
-          exact ⟨l, h7, List.mem_append_right _ (List.mem_map.mpr ⟨_, h8, rfl⟩)⟩
+        · obtain ⟨l, h9, h7, h8⟩ := a7 m hm hk (h5.sub (Nat.le_refl m) (Nat.le_succ n)) d b x h6
+          exact ⟨l, h9, h7, List.mem_append_left _ h8⟩
+        · obtain ⟨l, h9, h7, h8⟩ := b4.backs d b x h6
+          exact ⟨l, h9, h7, List.mem_append_right _ (List.mem_map.mpr ⟨_, h8, rfl⟩)⟩
       · rw [e1]
         rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hm) with hm | rfl
         · obtain ⟨v, e, x, x', h7⟩ := a8 m hm hk (h5.sub (Nat.le_refl m) (Nat.le_succ n)) b t q r a z h6 h0
