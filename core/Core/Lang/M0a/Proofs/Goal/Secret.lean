@@ -2,7 +2,7 @@ module
 
 public import Core.Lang.M0a.Proofs.Goal.Nothing
 public import Core.Lang.M0a.Proofs.Goal.Public
-public import Core.Lang.M0a.Proofs.A.Guarantees
+public import Core.Lang.M0a.Proofs.B.Kept
 public import Core.Trusted.Proofs.Runs.Flow.SameChoice
 
 /-
@@ -165,16 +165,17 @@ theorem secureB_of {E : Hw → Execution → Prop} {t0 : Ctx → TCtl} {img ua0 
     fun _ _ _ _ _ _ _ _ hk => created_public (fun _ _ hi => hp.form M he hi) (model_zeroesFresh M hp hh)
       (X x hx) (model_clearance M hp) hk
 
-theorem probB_of (hns : ∀ pc x y d, (M.code p).instr pc ≠ some (.spawn x y d)) {Obs : Type}
+theorem probB_of {Obs : Type}
     {E : Execution → Prop} {t0 : Ctx → TCtl} {img ua0 : Nat → Nat} {ℓ : Nat} {obs : List Execution → Obs} {fresh : Bool}
     (X : ∀ x, E x → ExecutionOfFrom (M.code p) h.simulated (M.decl p).outside (M.decl p).device
       (M.decl p).clearance (M.initDom p) t0 img ua0 x) (hd : ∀ x, E x → x.durRegion = durableOfText p)
+    (hns : ∀ x, E x → x.SpawnsOnce)
     (hr : ∀ x, E x → ∀ i c m, x.event i = some (.recv c m) → m.label = 0) :
     ProbNoninterferentB E (M.decl p) (M.initDom p) ℓ obs fresh := by
   have hi := fun pc i (hi : (M.code p).instr pc = some i) => hp.form M he hi
   have hst := model_stableHw M hp hh
   have hz := model_zeroesFresh M hp hh
-  exact probNoninterferentB_public (hw := h.simulated) ⟨X, hd, fun x hx => spawnsOnce (X x hx) hns⟩ hst hz
+  exact probNoninterferentB_public (hw := h.simulated) ⟨X, hd, hns⟩ hst hz
     (fun x hx e hv => allPublic_event (hw := h.simulated) hi hz (X x hx) (model_clearance M hp) (hr x hx) hv)
     (model_weights M hp) obs fresh
 
@@ -196,10 +197,40 @@ theorem Starts.secret {q : Prog} (hq : q.Ok) {h : Hw} (hh : M.rowsHold q.text h)
   rw [CodeModel.step, hc] at hr
   exact (st.guarantees hq ⟨hh.1, hh.2.1⟩ hr).2.1.memorySafe
 
-include he in
-/-- A text the checker accepts starts no context. -/
-theorem model_startless (ha : ∀ t, M.accepts t = accepts t) {p : String} (hp : M.accepts p = true) (pc x y d : Nat) :
-    (M.code p).instr pc ≠ some (.spawn x y d) := fun h => model_form M ha he hp h
+section executions
+
+variable {p : String} (ho : Ordered p) {h : Hw} (hh : M.rowsHold p h) {ℓ : Nat}
+  {Obs : Type} {obs : List Execution → Obs} {fresh : Bool}
+include he ho hh
+
+/-- The legs about secrets on B for a program of several contexts, from the start of the model. -/
+theorem Ordered.secretB : M.Secure p h ℓ (M.execsB p) ∧
+    ProbNoninterferentB (M.execsB p h.simulated) (M.decl p) (M.initDom p) ℓ obs fresh := by
+  have hl := model_qlabel M ho
+  have hs := execsB_simulated_eq (M := M) (p := p) (model_reveals M ho hh)
+  have once : ∀ x, M.execsB p h.simulated x → x.SpawnsOnce := fun x hx => by
+    obtain ⟨q, hq, rfl⟩ := ho
+    exact (hq.ranInit M he hh (hs ▸ hx)).spawnsOnce hq ⟨hh.1, hh.2.1⟩
+  exact ⟨secureB_of M he ho hh hs (fun x hx => hx.1) fun x hx i c m hm => ((hx.2.2.1 i c m hm).1).trans (hl _),
+    probB_of M he ho hh (fun x hx => hx.1) (fun x hx => hx.2.1) once
+      fun x hx i c m hm => ((hx.2.2.1 i c m hm).1).trans (hl _)⟩
+
+/-- The legs about secrets on B for a program of several contexts, from every free start. -/
+theorem Ordered.secretBFrom {t0 : Ctx → TCtl} {img ua0 : Nat → Nat} :
+    M.Secure p h ℓ (fun h => M.execsBFrom p h t0 img ua0) ∧
+      ProbNoninterferentB (M.execsBFrom p h.simulated t0 img ua0) (M.decl p) (M.initDom p) ℓ obs
+        fresh := by
+  have hl := model_qlabel M ho
+  have hs := execsBFrom_simulated_eq (M := M) (p := p) (t0 := t0) (img := img) (ua0 := ua0) (model_reveals M ho hh)
+  have once : ∀ x, M.execsBFrom p h.simulated t0 img ua0 x → x.SpawnsOnce := fun x hx => by
+    obtain ⟨q, hq, rfl⟩ := ho
+    exact (hq.ranFrom M he hh (hs ▸ hx)).spawnsOnce hq ⟨hh.1, hh.2.1⟩
+  exact ⟨secureB_of M he ho hh (E := fun h => M.execsBFrom p h t0 img ua0) hs (fun x hx => hx.1)
+      fun x hx i c m hm => ((hx.2.2.2.1 i c m hm).1).trans (hl _),
+    probB_of M he ho hh (fun x hx => hx.1) (fun x hx => hx.2.1) once
+      fun x hx i c m hm => ((hx.2.2.2.1 i c m hm).1).trans (hl _)⟩
+
+end executions
 
 variable (ha : ∀ t, M.accepts t = accepts t)
   (hA : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ {es u},
@@ -220,12 +251,9 @@ theorem goal_secure : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = fal
       h.freshRandom := by
   intro p h hp hh _ hcpu _ ℓ
   have ho := model_ordered M ha hp
-  have hl := fun q => model_qlabel M ho q
-  refine ⟨secureA_of M he ho hh, secureB_of M he ho hh (execsB_simulated_eq (model_reveals M ho hh))
-    (fun x hx => hx.1) fun x hx i c m hm => ((hx.2.2.1 i c m hm).1).trans (hl _),
+  exact ⟨secureA_of M he ho hh, (ho.secretB M he hh (Obs := Unit) (obs := fun _ => ()) (fresh := false)).1,
     probA_of M he ho hh rfl rfl fun hr => (hA p h hp hh hcpu hr (model_within M ho _)).1.memorySafe,
-    probB_of M he ho hh (model_startless M he ha hp) (fun x hx => hx.1) (fun x hx => hx.2.1)
-      fun x hx i c m hm => ((hx.2.2.1 i c m hm).1).trans (hl _)⟩
+    (ho.secretB M he hh).2⟩
 
 include hAf in
 theorem goal_secureFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ
@@ -244,15 +272,12 @@ theorem goal_secureFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFault
       h.freshRandom ℓ (M.initDom p) (timeKept p h) := by
   intro p h hp hh hcpu ℓ s ctl ua t0 img ua0 hs hd hdr hctl _
   have ho := model_ordered M ha hp
-  have hl := fun q => model_qlabel M ho q
   obtain ⟨_, _, _, _, _, cls⟩ := ho.headed
   have hsafe := fun {es v} (hr : ReachesBy (M.step p h) ⟨s, ctl, ua, []⟩ es v) =>
     (hAf p h hp hh hcpu s ctl ua hs hd hdr hctl hr (model_within M ho _)).1.memorySafe
-  refine ⟨fun _ _ => ⟨secureA_of M he ho hh, secureB_of M he ho hh (E := fun h => M.execsBFrom p h t0 img ua0)
-    (execsBFrom_simulated_eq (model_reveals M ho hh)) (fun x hx => hx.1)
-      fun x hx i c m hm => ((hx.2.2.2.1 i c m hm).1).trans (hl _), probA_of M he ho hh ?_ hs.1 hsafe,
-    probB_of M he ho hh (model_startless M he ha hp) (fun x hx => hx.1) (fun x hx => hx.2.1)
-      fun x hx i c m hm => ((hx.2.2.2.1 i c m hm).1).trans (hl _)⟩, cls.probGuarantees, cls.probGuaranteesB⟩
+  refine ⟨fun _ _ => ⟨secureA_of M he ho hh,
+    (ho.secretBFrom M he hh (Obs := Unit) (obs := fun _ => ()) (fresh := false)).1, probA_of M he ho hh ?_ hs.1 hsafe,
+    (ho.secretBFrom M he hh).2⟩, cls.probGuarantees, cls.probGuaranteesB⟩
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
     hf, -⟩ := hs
   exact hf

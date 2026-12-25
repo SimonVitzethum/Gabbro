@@ -195,20 +195,6 @@ theorem outside_of {i : Nat} {e : Ev} (he : x.event i = some e) (hh : e.ofHw = f
     exact hl
   all_goals rw [h]; exact ⟨nofun, nofun⟩
 
-/-- A text without such a line starts no context. -/
-theorem noSpawn (hn : ∀ pc x y d, code.instr pc ≠ some (.spawn x y d)) (i : Nat)
-    (c c' : Ctx) (d : Nat) : x.event i ≠ some (.spawn c c' d) := by
-  intro he
-  cases ho : decl.outside c with
-  | true => exact (outside_of X he rfl ho).1 _ _ _ rfl
-  | false =>
-    obtain ⟨s, s', h⟩ := threadGo_of X he rfl ho
-    cases h with
-    | emit _ _ _ _ _ _ h1 h2 => cases h2; exact hn _ _ _ _ h1
-
-theorem spawnsOnce (hn : ∀ pc x y d, code.instr pc ≠ some (.spawn x y d)) : x.SpawnsOnce :=
-  fun i _ c₁ _ c' d₁ _ h => (noSpawn X hn i c₁ c' d₁ h).elim
-
 include hi hz
 
 /-- Every cell is made with the label zero. -/

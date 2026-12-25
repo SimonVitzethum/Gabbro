@@ -96,7 +96,7 @@ theorem Next.spawn (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (h
 theorem Next.join (h1 : img.code p.at_ = some .syscall) (h2 : os.exits (p.reg .rax) = false)
     (h3 : ∀ h, os.spawn h (p.reg .rax) p.args = none) (h4 : ∀ r, os.maps (p.reg .rax) p.args r = none)
     (h0 : Mute os (p.reg .rax) p.args)
-    (h5 : CallsIn img (p.reg .rax) p.args p.own) (h6 : img.ann p.at_ = some (.join c))
+    (h5 : CallsIn img (p.reg .rax) p.args p.own) (h6 : img.ann p.at_ = some (.join g) ∧ p.reg g = c)
     (h7 : os.awaits (p.reg .rax) p.args = some j) (h8 : p.deal.kids j = some K) (h9 : img.decl.ctxOf K.entry = some c)
     (h : ∀ r fl own val, (∀ b, p.own b → val b = p.val b) → (∀ b, own b → ¬ p.own b) → K.brings own (mask own val) →
       Into P k { p with
@@ -104,7 +104,7 @@ theorem Next.join (h1 : img.code p.at_ = some .syscall) (h2 : os.exits (p.reg .r
         val := val, deal := p.deal.joined j }) : Next img os hw W P k p := fun σ hσ => by
   refine .join (by rw [hσ.rip]; exact h1) (by rw [hσ.reg]; exact h2) (by rw [hσ.reg, hσ.args]; exact h3)
     (by rw [hσ.reg, hσ.args]; exact h4) (by rw [hσ.reg, hσ.args]; exact h0)
-    (by rw [hσ.reg, hσ.args, hσ.owned]; exact h5) (by rw [hσ.rip]; exact h6)
+    (by rw [hσ.reg, hσ.args, hσ.owned]; exact h5) (by rw [hσ.rip, hσ.reg]; exact h6)
     (by rw [hσ.reg, hσ.args]; exact h7) (by rw [hσ.deal]; exact h8) h9 fun r own val _ hv ho hb =>
       h r σ.t.flags own val (fun b hb => (hv b ((hσ.own b).mpr hb)).trans (hσ.val b hb))
         (fun b c1 c2 => ho b c1 ((hσ.own b).mpr c2)) hb _ ?_

@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Platform.S.Whole.Units
+public import Core.Trusted.Proofs.Platform.S.Whole.Shown
 
 /-
   Whole units over S against the steps that make and end regions (`SRun.regionsWhole`): an access that stays hidden lies
@@ -69,7 +69,7 @@ theorem regionsWhole (hm : MemSafe tr img) (hd : Disjoint tr img) (hs : SharedMa
   intro i j cr k rip a br sr lr s acc hi hv hacc ha1 ha2 hsh hR hr1 hr2 hj
   obtain ⟨hk, hl, hno⟩ := hx i k rip s acc hi hv hacc
   subst hk
-  obtain ⟨cq, bq, sq, lq, hQ, q1, q2, hlive, -, -⟩ := hm.accessLive hacc
+  obtain ⟨cq, bq, sq, lq, hQ, q1, q2, hlive, -, -⟩ := hm.accessLive hacc hl
   have marks := fun h => hno (hs i acc s _ rip hacc hi hl h)
   have qi : cq < i := by obtain ⟨-, -, -, -, h, -⟩ := id hlive; exact shb_lt h
   have ncr : ∀ d sd, cq < d → d < i → tr[d]? ≠ some (sd, SEv.crash) := fun d sd h h' h'' => by
@@ -80,8 +80,8 @@ theorem regionsWhole (hm : MemSafe tr img) (hd : Disjoint tr img) (hs : SharedMa
     obtain ⟨-, -, c, -, h2, -⟩ := region_shown (os := os) (hw := hw) ho rfl
     by_cases h : c = acc.thread
     · rw [h2, h]
-    · exact (marks (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨cq, bq, sq, lq, c, hQ, hlive, q1, q2, h, Or.inl h2⟩)))))).elim
+    · exact (marks (Or.inr (Or.inr (Or.inl
+        ⟨cq, bq, sq, lq, c, hQ, hlive, q1, q2, h, Or.inl h2⟩)))).elim
   -- a step of its own that makes or ends a region is visible
   have mine : ∀ {m o}, tr.op img m = some o → o.shapes = true → tr.thread m = some acc.thread →
       (i < m ∧ m < j ∨ j < m ∧ m < i) → ∃ (m : Nat) (z : SState × SEv), tr[m]? = some z ∧
@@ -106,8 +106,8 @@ theorem regionsWhole (hm : MemSafe tr img) (hd : Disjoint tr img) (hs : SharedMa
     · by_cases h5 : ∃ m s' kk, i < m ∧ m < f ∧ tr[m]? = some (s', SEv.stopNow acc.thread kk)
       · obtain ⟨m, s', kk, h6, h7, h8⟩ := h5
         exact ⟨m, _, h8, Or.inl ⟨h6, by omega⟩, Or.inr (beq_self_eq_true acc.thread)⟩
-      · exact (marks (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cq, bq, sq, lq, c, hQ, hlive, q1, q2, h, Or.inr
-          ⟨f, h3, g4, h1, h2, fun m s' kk h6 h7 h8 => h5 ⟨m, s', kk, h6, h7, h8⟩⟩⟩)))))).elim
+      · exact (marks (Or.inr (Or.inr (Or.inl ⟨cq, bq, sq, lq, c, hQ, hlive, q1, q2, h, Or.inr
+          ⟨f, h3, g4, h1, h2, fun m s' kk h6 h7 h8 => h5 ⟨m, s', kk, h6, h7, h8⟩⟩⟩)))).elim
   have ji : j ≠ i := fun h => hj (by rw [h]; unfold STrace.thread; rw [hi]; rfl)
   have crj : cr ≤ j := by
     rcases hsh with rfl | ⟨⟨-, -, -, -, h, -⟩, -⟩
@@ -138,7 +138,7 @@ theorem regionsWhole (hm : MemSafe tr img) (hd : Disjoint tr img) (hs : SharedMa
     · obtain ⟨rfl, rfl, -⟩ := hQ.same h2
       -- no other region was made there while it was live
       have fresh : ∀ m s l, cr < m → m < j → ¬ Allocates tr img m bq s l := fun m s₁ l₁ m1 m2 m3 => by
-        have p1 := (hd1 _ _ _ _ m3).1
+        have p1 := (hd1 _ _ _ _ m3).1.1
         rcases hd4 cr m _ _ _ _ _ _ m1 hQ m3 (by omega) (by omega) with ⟨d, sd, d1, d2, d3⟩ | ⟨f, f1, f2⟩
         · obtain ⟨-, -, -, -, -, h4, -⟩ := id h1
           exact h4 ⟨d, sd, d1, by omega, d3⟩

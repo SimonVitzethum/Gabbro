@@ -21,7 +21,7 @@ theorem Told.fixed {r : Nat → Nat} {e e' : Ev} (h : Told r e e') (hh : e.ofHw 
 
 /-- An execution on one hardware choice gives one on the other. -/
 theorem port_execution {x : Execution} {code : Code} {hw hw' : Hw} (W : SameWorld hw hw') (hf : hw.faults = false)
-    (hi : ∀ pc i, code.instr pc = some i → InstrForm i) {outside device : Ctx → Bool} {clearance dom0 : Ctx → Nat}
+    (hi : ∀ pc i, code.instr pc = some i → TeamForm i) {outside device : Ctx → Bool} {clearance dom0 : Ctx → Nat}
     (hdev : ∀ c, device c = false) (hd : x.durRegion = none) (X : ExecutionOf code hw outside device clearance dom0 x) :
     ∃ y f g, Ported x y f g ∧ ExecutionOf code hw' outside device clearance dom0 y := by
   have B := ExecutionOfFrom.butTime X
@@ -85,9 +85,14 @@ theorem port_execution {x : Execution} {code : Code} {hw hw' : Hw} (W : SameWorl
     obtain ⟨e', k1, k2⟩ := P.into ((L c).ev p hp) ((L c).stays p hp)
     have k3 : put y (newAt x) p = (newAt x p.1, e') := by rw [put, k1]; rfl
     rw [k3] at hn
-    obtain ⟨_, _, _, k4, -⟩ := (h2 c ho).2.1 hc p hp ⟨fun h => (k2.crash_iff.mpr (.inl h)).elim hn.1 hn.2,
+    obtain ⟨s, c₀, d, k4, k5, k6⟩ := (h2 c ho).2.1 hc p hp ⟨fun h => (k2.crash_iff.mpr (.inl h)).elim hn.1 hn.2,
       fun h => (k2.crash_iff.mpr (.inr h)).elim hn.1 hn.2⟩
-    exact (hs _ _ k4).elim
+    obtain ⟨k7, k8⟩ := P.same_to k4 rfl
+    have k9 : oldAt x (newAt x p.1) = p.1 := (L c).back P hp
+    rw [k3]
+    exact ⟨newAt x s, c₀, d, k7, P.hb_iff.mpr (by rw [k8, k9]; exact k5), fun h => k6 (by
+      have := P.crashBetween.mp h
+      rwa [k8, k9] at this)⟩
   · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hp'
     have k1 := y3 _ _ ((L c).ev p hp) ((L c).stays p hp)
     rw [dif_neg] at k1

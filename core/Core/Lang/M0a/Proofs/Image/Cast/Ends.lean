@@ -36,14 +36,14 @@ theorem Cast.On.joins (O : Z.Ok img os hw W) {on : (Extra.join x).on = true}
   obtain ⟨_, _, h1, K', h2, h3⟩ := hK.runs _ hin
   refine S.Ledger.Next.joinI (y := Z.yard 0) (p := p.place σ) (K := K') (j := S.wordOf σ.val (Z.kid (R.num x)))
     (by rw [S.Ledger.Low, O.base]; exact (O.low 0 O.main).1) O.host.serves hstand
-    (hr.holds.fixed.base.trans (congrArg (8 * ·) O.base.symm)) he.few
+    (hr.holds.fixed.base.trans (congrArg (8 * ·) O.base.symm)) he.few (by rw [he.ctx]; exact hr.holds.words.num x)
     ⟨by rw [hkid]; exact hK.own _ he.mem he.other, by rw [hkid]; rfl⟩ (Nat.lt_of_lt_of_le h1 (Nat.sub_le _ _)) h2
     (by rw [h3, he.ctx]; exact O.context _ he.mem he.other) (fun got q hq σ' hσ => ?_) σ hT.meets
   have hown : ∀ b, σ.own b → σ'.own b := fun b h4 => (hσ.own b).mpr ((hq.own b).mpr (.inr h4))
   have hsee : ∀ b, σ.own b → σ'.val b = σ.val b := fun b h4 =>
     (hσ.val b ((hσ.own b).mp (hown b h4))).trans (hq.val b h4)
   obtain ⟨r, hr1, hr2⟩ := hT.rooms
-  have hR := more_rel (n := 5) hr (.more .join) (by rw [join_image (O.yard 0 O.main)]; rfl) hq.at_
+  have hR := more_rel (n := 6) hr (.more .join) (by rw [join_image (O.yard 0 O.main)]; rfl) hq.at_
     (hr.holds.like (q := ⟨q.at_, q.reg, σ'.t.flags, σ'.val, p.mapped⟩) (fun g h4 => ?_) (fun l h4 h5 => ?_)
       (fun c hc l h4 h5 => ?_) (fun a x h4 h5 => ?_) rfl)
   · refine Cast.Way.there (.here (.inl hR)) (fun _ => ⟨_, rfl, hob.act (.more .join)⟩) O.main

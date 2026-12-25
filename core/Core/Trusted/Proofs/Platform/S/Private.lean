@@ -92,7 +92,7 @@ theorem private_ended_on_leave {s : SState} (hp : PrivateKept tr img) (hd : Disj
   · obtain ⟨k', p', ly', ha'⟩ := ha
     rw [ha₀] at ha'
     simp only [Option.some.injEq, SOpV.alloc.injEq] at ha'
-    have h0 := (hd.1 c' base s₀ l₀ ⟨_, _, _, ha₀⟩).1
+    have h0 := (hd.1 c' base s₀ l₀ ⟨_, _, _, ha₀⟩).1.1
     rcases hp.1 c' base s₀ l₀ p₀ ly₀ b n ha₀ hdur with h | h
     · rw [hb] at h
       exact absurd h (Nat.not_le.mpr (Nat.lt_add_of_pos_right h0))
@@ -122,7 +122,7 @@ theorem private_not_granted (hc : Confined tr img hw) (hd : Disjoint tr img) {i 
   rw [hg] at hg'
   simp only [Option.some.injEq, Prod.mk.injEq] at hg'
   obtain ⟨-, -, rfl, -⟩ := hg'
-  have hpos := (hd.1 c' base size l' ha').1
+  have hpos := (hd.1 c' base size l' ha').1.1
   have hne : c ≠ c' := by
     rintro rfl
     obtain ⟨k₁, p₁, ly₁, h₁⟩ := ha

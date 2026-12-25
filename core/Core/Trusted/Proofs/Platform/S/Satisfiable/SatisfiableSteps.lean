@@ -115,7 +115,7 @@ theorem disjoint_erfuellbar : ∃ img tr, Disjoint tr img ∧
   · intro c b s l halloc
     obtain ⟨hc, hb, hs, -, -⟩ := wit_alloc_of halloc
     subst hc; subst hb; subst hs
-    refine ⟨by omega, by omega, by omega⟩
+    exact ⟨⟨by omega, by omega, by omega⟩, fun _ h => absurd h List.not_mem_nil⟩
   · intro c b s l k p ly hh
     have hcu : ∀ {c b s l k p : Nat} {ly : List (Nat × Nat)},
         witTrace.op witImg c = some (.alloc b s l k p ly) → c = 1 ∧ ly = layoutBytes 4096 := by
@@ -323,7 +323,7 @@ theorem memSafe_erfuellbar : ∃ img tr, MemSafe tr img ∧
     cases hd
   · intro i a hacc
     obtain ⟨rfl, rfl⟩ := haccess hacc
-    exact ⟨1, 2 ^ 32, 4096, 0, halloc1, by show (2 : Nat) ^ 32 ≤ 2 ^ 32; omega,
+    exact .inl ⟨1, 2 ^ 32, 4096, 0, halloc1, by show (2 : Nat) ^ 32 ≤ 2 ^ 32; omega,
       by show (2 : Nat) ^ 32 + 8 ≤ 2 ^ 32 + 4096; omega, hlive12, hmapped1, hholds12⟩
   · intro i s k n args r ps a len hi w hw
     obtain ⟨-, -, -, rfl, rfl, -, -⟩ := hcall hi

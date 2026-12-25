@@ -16,10 +16,13 @@ public import Core.Ast.TextValue.PrintLiteral
 public import Core.Ast.TextValue.Bytes
 public import Core.Ast.Inventory.Open
 public import Core.Trusted.Proofs.Code.FairAfter
+public import Core.Trusted.Proofs.Platform.S.Whole.Held
 public import Core.Trusted.Proofs.Platform.S.Whole.HoardImage
 public import Core.Trusted.Proofs.Platform.S.Whole.HostImages
 public import Core.Trusted.Proofs.Platform.S.Whole.HostMemory
+public import Core.Trusted.Proofs.Platform.S.Whole.Left
 public import Core.Trusted.Proofs.Platform.S.Whole.Pages
+public import Core.Trusted.Proofs.Platform.S.Whole.Shown
 public import Core.Trusted.Proofs.Platform.S.Satisfiable.Settled
 public import Core.Trusted.Proofs.Ref.Given
 public import Core.Trusted.Proofs.AB.Read.Effect
@@ -163,11 +166,7 @@ public import Core.Lang.M0a.Proofs.B.Kept
 public import Core.Lang.M0a.Proofs.B.Open
 public import Core.Lang.M0a.Proofs.B.Path
 public import Core.Lang.M0a.Proofs.B.Ran
-public import Core.Lang.M0a.Proofs.B.Serial.Abreast
-public import Core.Lang.M0a.Proofs.B.Serial.Act
-public import Core.Lang.M0a.Proofs.B.Serial.Build
 public import Core.Lang.M0a.Proofs.B.Serial.Goal
-public import Core.Lang.M0a.Proofs.B.Serial.Mirrors
 public import Core.Lang.M0a.Proofs.B.Spoken
 public import Core.Lang.M0a.Proofs.B.Stand
 public import Core.Lang.M0a.Proofs.B.Step
@@ -371,6 +370,7 @@ public import Core.Lang.M0a.Proofs.Place.Opener
 public import Core.Lang.M0a.Proofs.Place.Placed
 public import Core.Lang.M0a.Proofs.Place.Reads
 public import Core.Lang.M0a.Proofs.Place.Scan
+public import Core.Lang.M0a.Proofs.Port.Team
 public import Core.Lang.M0a.Proofs.Port.Cells
 public import Core.Lang.M0a.Proofs.Port.Control
 public import Core.Lang.M0a.Proofs.Port.Follow
@@ -430,7 +430,6 @@ public import Core.Trusted.Proofs.Solo.Duty
 public import Core.Trusted.Proofs.Solo.Events
 public import Core.Trusted.Proofs.Solo.Heap
 public import Core.Trusted.Proofs.Solo.Answers
-public import Core.Trusted.Proofs.Solo.Meet
 public import Core.Trusted.Proofs.Solo.Next.Adds
 public import Core.Trusted.Proofs.Solo.Next.Carried
 public import Core.Trusted.Proofs.Solo.Next.Ends
@@ -438,7 +437,6 @@ public import Core.Trusted.Proofs.Solo.Next.Goes
 public import Core.Trusted.Proofs.Solo.Next.Runs
 public import Core.Trusted.Proofs.Solo.Next.Snoc
 public import Core.Trusted.Proofs.Solo.Next.Twin
-public import Core.Trusted.Proofs.Solo.Passed
 public import Core.Trusted.Proofs.Platform.Drive
 public import Core.Trusted.Proofs.Platform.Play
 public import Core.Trusted.Proofs.Platform.PlayRuns
@@ -483,6 +481,7 @@ public import Core.Trusted.Proofs.AB.Several.Beside.Root
 public import Core.Trusted.Proofs.AB.Several.Beside.Stand
 public import Core.Trusted.Proofs.AB.Several.Beside.Serial
 public import Core.Trusted.Proofs.AB.Several.Goal
+public import Core.Trusted.Proofs.AB.Several.Next.Base
 public import Core.Trusted.Proofs.AB.Several.Light
 public import Core.Trusted.Proofs.AB.Several.Roam
 public import Core.Trusted.Proofs.AB.Several.Rows

@@ -86,10 +86,11 @@ theorem spawn_sits (h1 : y.entry c < 2 ^ 64) (h0 : y.stack c < 2 ^ 64) (h2 : y.k
   · cases List.mem_singleton.mp ht
     exact Nat.add_le_add_left (by decide : 11 ≤ 13) a
 
-theorem join_sits (h : y.kid c < 2 ^ 28) : Sits (joinI y c) a (a + 5) := by
+theorem join_sits (hx : y.ctx c < 2 ^ 64) (h : y.kid c < 2 ^ 28) : Sits (joinI y c) a (a + 6) := by
   refine Sits.append (.plain (straight_cons (straight_slot_load _ h) (straight_cons (straight_small _ (by decide))
-    (straight_cons (straight_small _ (by decide)) (straight_cons (straight_small _ (by decide)) straight_nil))))
-    (Nat.add_le_add_left (by decide : 4 ≤ 5) a)) (.straight (fun x hx => ?_) (Nat.le_refl (a + 5)))
+    (straight_cons (straight_small _ (by decide)) (straight_cons (straight_movRI _ hx)
+      (straight_cons (straight_small _ (by decide)) straight_nil)))))
+    (Nat.add_le_add_left (by decide : 5 ≤ 6) a)) (.straight (fun x hx => ?_) (Nat.le_refl (a + 6)))
   cases List.mem_singleton.mp hx
   exact straight_syscall
 

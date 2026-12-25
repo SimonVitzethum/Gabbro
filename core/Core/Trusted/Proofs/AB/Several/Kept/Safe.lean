@@ -134,14 +134,14 @@ theorem Watch.low {i : Nat} {e : Ev} (he : x.event i = some e) : (∀ h ev a d, 
     | false =>
       obtain ⟨_, _, _, _, _, _, st, H, h1, -, -, h2, -⟩ := W.step he rfl rfl
       cases h1 with
-      | access _ _ _ _ _ _ h3 => rw [(h3 (W.several.own _ _ _ _ _ he hc)).1]; exact h2
+      | access _ _ _ _ _ _ h3 => rw [(h3 (W.several.own _ _ _ _ _ he hc)).1]; exact h2.2
   · subst h1
     obtain ⟨_, _, _, _, _, _, st, H, h1, -, -, h2, -⟩ := W.step he rfl rfl
     cases h1
-    exact h2
+    exact h2.2
   · rcases h1 with ⟨_, _, rfl⟩ | ⟨_, rfl⟩ <;>
     · obtain ⟨_, _, _, _, _, _, st, H, h1, -, -, h2, -⟩ := W.step he rfl rfl
-      cases h1 <;> exact h2 hc
+      cases h1 <;> exact h2.2 hc
 
 theorem Watch.erased {outside : Ctx → Bool} : Erasure x outside := by
   have hP := W.several.plain

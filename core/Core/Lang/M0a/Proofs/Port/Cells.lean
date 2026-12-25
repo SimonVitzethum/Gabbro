@@ -78,6 +78,49 @@ theorem shape (k : Nat) : y.shapeAt k = x.shapeAt (g k) :=
   P.fold (s := Swapped.shapeStep) (X := x.shapeAt) (Y := y.shapeAt) rfl (Swapped.shape_succ x) (Swapped.shape_succ y)
     (fun e a h => by cases e <;> first | rfl | cases h) (fun e e' a h => by cases h <;> rfl) k
 
+/-- The label of the youngest creation at `base` after one more event. -/
+def youngStep (base : Nat) (e : Option Ev) (a : Nat) : Nat :=
+  match e with
+  | some (.alloc _ b _ _ _ label ..) => if b = base then label else a
+  | some (.allocFresh _ b _ _ _ label ..) => if b = base then label else a
+  | _ => a
+
+omit P in
+theorem young_succ (z : Execution) (base n : Nat) :
+    z.youngestAllocLabel base (n + 1) = youngStep base (z.event n) (z.youngestAllocLabel base n) := by
+  rw [Execution.youngestAllocLabel]
+  cases z.event n with
+  | none => rfl
+  | some e => cases e <;> rfl
+
+theorem createdLabel (h : Handle) (k : Nat) : y.createdLabelAt h k = x.createdLabelAt h (g k) := by
+  have h1 := P.fold (s := youngStep h.base) (X := x.youngestAllocLabel h.base) (Y := y.youngestAllocLabel h.base) rfl
+    (young_succ x h.base) (young_succ y h.base) (fun e a h => by cases e <;> first | rfl | cases h)
+    (fun e e' a h => by cases h <;> rfl) k
+  rw [Execution.createdLabelAt, Execution.createdLabelAt, P.cells, h1]
+
+/-- The contexts of the program and the handles of context `c` after one more event. -/
+def heldNext (c : Ctx) (e : Option Ev) (p : List Ctx × List Handle) : List Ctx × List Handle :=
+  e.elim p fun e => (ownStep p.1 e, heldStep c p.1 p.2 e)
+
+omit P in
+theorem held_succ (z : Execution) (c : Ctx) (n : Nat) :
+    ((List.range (n + 1)).filterMap z.event).foldl (fun p e => (ownStep p.1 e, heldStep c p.1 p.2 e)) ([0], []) =
+      heldNext c (z.event n)
+        (((List.range n).filterMap z.event).foldl (fun p e => (ownStep p.1 e, heldStep c p.1 p.2 e)) ([0], [])) := by
+  rw [List.range_succ, List.filterMap_append, List.foldl_append, List.filterMap_cons, List.filterMap_nil]
+  cases z.event n <;> rfl
+
+/-- A context holds the same handles in the same order. -/
+theorem heldList (c : Ctx) (k : Nat) : y.heldList c k = x.heldList c (g k) :=
+  congrArg Prod.snd (P.fold (s := heldNext c)
+    (X := fun n => ((List.range n).filterMap x.event).foldl (fun p e => (ownStep p.1 e, heldStep c p.1 p.2 e))
+        ([0], []))
+    (Y := fun n => ((List.range n).filterMap y.event).foldl (fun p e => (ownStep p.1 e, heldStep c p.1 p.2 e))
+        ([0], []))
+    rfl (held_succ x c) (held_succ y c) (fun e a h => by cases e <;> first | rfl | cases h)
+    (fun e e' a h => by cases h <;> rfl) k)
+
 /-! ### Crashes and cells -/
 
 theorem crashBetween {a b : Nat} : y.CrashBetween a b ↔ x.CrashBetween (g a) (g b) := by
