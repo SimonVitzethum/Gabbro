@@ -74,10 +74,10 @@ fn parse_answers(message: &mut Source, id: u16) -> List[Answer] else Failed uses
     return answers;
 }
 
-/// Asks the resolver for the A records of `name` and gives them.
 /// Datagrams from somebody else than the server that are passed over before the program gives up.
 const STRANGERS: usize = 64;
 
+/// Asks the resolver for the A records of `name` and gives them.
 fn query(name: &[]u8, id: u16) -> List[Answer] else Failed {
     let there = Address(host: .four(SERVER), port: PORT);
     let mut socket = Packets.open(Address(host: sockets.EVERY, port: 0))?;
