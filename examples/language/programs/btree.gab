@@ -118,7 +118,7 @@ fn Disk.insert_below(self: &mut Disk, page: u32, levels: usize, key: u32, value:
     decreases levels
 {
     if levels == 1 {
-        let leaf = &mut self.node(page)?;
+        let leaf = self.node_mut(page)?;
         let (at, hit) = leaf.search(key);
         if hit {
             leaf.slots[at] = value;
@@ -128,7 +128,7 @@ fn Disk.insert_below(self: &mut Disk, page: u32, levels: usize, key: u32, value:
     } else {
         let node = self.node(page)?;
         let .some(split) = self.insert_below(node.slots[node.way(key)], levels - 1, key, value)? else return .none;
-        let parent = &mut self.node(page)?;
+        let parent = self.node_mut(page)?;
         let at = parent.way(key);
         parent.insert(at, split.key, at + 1, split.right);
     }

@@ -1872,6 +1872,9 @@ else { ... }` runs only when a failure leaves the block, by `fail` or `?`: it ta
 cannot finish, on each way on which the values that it ends are still there. One that was handed on is no longer its
 concern; if only some of them were, the block is refused [`used-after-move`] and becomes two. Both contain no `return`,
 `?`, `break` or `continue` out of themselves [`exit-impossible`]. The value of a `return` is computed before they run.
+What a `defer` names it uses where it runs, not where it stands. So at each exit that runs it each of these values is
+still there: not moved, not ended and not without contents, [`used-after-move`] or [`read-before-write`] at the `defer`,
+and lent to nobody who still needs it there [`borrow-conflict`]. `defer { sum +%= one.value; } one.free();` is refused.
 What a `defer` consumes counts as consumed, for `defer else` on the ways that fail; on the others it is handed on:
 
 ```gabbro
