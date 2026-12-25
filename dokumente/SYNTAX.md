@@ -878,17 +878,17 @@ program writes its own in the same way:
 
 ```gabbro
 /// Tenths of a degree, from 40 degrees below zero.
-record Tenths { raw: u16; }
+record Tenths { raw: i32; }
 
 implement stored[i32] for Tenths {
-    fn load(self: &Self) -> i32 { return self.raw as i32 - 400; }
-    fn store(value: i32) -> Self requires value >= -400 && value <= 65_135 {
-        return Tenths(raw: (value + 400) as u16);
+    fn load(self: &Self) -> i32 { return self.raw -% 400; }
+    fn store(value: i32) -> Self {
+        return Tenths(raw: value +% 400);
     }
 }
 
-@size(8)
-layout Report { place: be[u32] at 0; outside: Tenths at 4; inside: Tenths at 6; }
+@size(12)
+layout Report { place: be[u32] at 0; outside: Tenths at 4; inside: Tenths at 8; }
 
 fn warmer_inside(r: &Report) -> bool { return r.inside > r.outside; }
 ```
