@@ -24,6 +24,7 @@ def askStep (q n : Nat) : Step → Nat
 /-- A fault of memory. -/
 def isFault : Step → Bool
   | .fault .. => true
+  | .clause _ b => !b
   | _ => false
 
 /-- A fault of a register. -/
