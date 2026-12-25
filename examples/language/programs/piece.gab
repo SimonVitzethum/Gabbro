@@ -1,0 +1,224 @@
+// A text editor buffer as a piece table: the original text and an append-only add buffer hold the bytes, and a list
+// of pieces (which buffer, where, how much) is the document. Inserting appends to the add buffer and splits a piece
+// at the insertion point; deleting splits at both ends and drops the pieces between; undo restores the piece list
+// saved before an edit (the add buffer is never rewritten, as a piece table does not). Every piece stays inside its
+// buffer by its own invariant, and every position is checked against the document length before it is used.
+
+use std.files;
+
+declare app: domain(memory: 8 << 20);
+
+const BUFFER: usize = 512;
+const PIECES: usize = 32;
+const UNDO: usize = 16;
+const OUTPUT: usize = 1024;
+
+union Source { orig; added; }
+
+record Piece {
+    source: Source;
+    start: u32;
+    len: u32;
+    invariant start + len <= BUFFER;
+}
+
+record Snapshot {
+    pieces: [PIECES]Piece;
+    count: usize;
+    invariant count <= PIECES;
+}
+
+record Editor {
+    orig: [BUFFER]u8;
+    orig_len: usize;
+    added: [BUFFER]u8;
+    add_len: usize;
+    pieces: [PIECES]Piece;
+    count: usize;
+    undo: [UNDO]Snapshot;
+    undo_count: usize;
+    invariant orig_len <= BUFFER && add_len <= BUFFER && count <= PIECES && undo_count <= UNDO;
+}
+
+record Full;
+
+/// A new editor over `text`, one piece into the original buffer.
+fn new_editor(text: &[]u8) -> Editor else Full {
+    if text.len > BUFFER { fail Full(); }
+    let mut editor = Editor(
+        orig: [0; BUFFER],
+        orig_len: text.len,
+        added: [0; BUFFER],
+        add_len: 0,
+        pieces: [Piece(source: .orig, start: 0, len: 0); PIECES],
+        count: 0,
+        undo: [Snapshot(pieces: [Piece(source: .orig, start: 0, len: 0); PIECES], count: 0); UNDO],
+        undo_count: 0
+    );
+    editor.orig[0 ..< text.len].copy_from(text);
+    if text.len > 0 {
+        editor.pieces[0] = Piece(source: .orig, start: 0, len: text.len as u32);
+        editor.count = 1;
+    }
+    return editor;
+}
+
+/// The length of the document.
+fn total_len(editor: &Editor) -> usize {
+    let mut total: usize = 0;
+    for piece in &editor.pieces[0 ..< editor.count] {
+        total +|= piece.len as usize;
+    }
+    return total;
+}
+
+/// Splits the piece holding `pos` in two, where pos is inside a piece, and gives the index of the piece that then
+/// begins at `pos`. At the ends and at piece boundaries nothing is split.
+fn split_at(editor: &mut Editor, pos: usize) -> usize else Full ensures result <= editor.count {
+    if pos == 0 { return 0; }
+    if pos >= total_len(editor) { return editor.count; }
+    let mut at: usize = 0;
+    let mut i: usize = 0;
+    while i < editor.count
+        invariant at <= pos && at <= 512 * i
+        decreases editor.count - i
+    {
+        let len = editor.pieces[i].len as usize;
+        if pos < at + len {
+            let offset = pos - at;
+            if offset == 0 { return i; }
+            if editor.count >= PIECES { fail Full(); }
+            let source = editor.pieces[i].source;
+            let start = editor.pieces[i].start;
+            let piece_len = editor.pieces[i].len;
+            assert offset as u32 <= piece_len;
+            let mut j = editor.count;
+            while j > i decreases j - i {
+                editor.pieces[j] = editor.pieces[j - 1];
+                j -= 1;
+            }
+            editor.pieces[i] = Piece(source: source, start: start, len: offset as u32);
+            editor.pieces[i + 1] = Piece(
+                source: source,
+                start: start + (offset as u32),
+                len: piece_len - (offset as u32)
+            );
+            editor.count += 1;
+            return i + 1;
+        }
+        at += len;
+        i += 1;
+    }
+    return editor.count;
+}
+
+/// Saves the current piece list for undo, dropping the oldest saved state when the stack is full.
+fn push_undo(editor: &mut Editor) {
+    if editor.undo_count == UNDO {
+        for i in 1 ..< UNDO {
+            editor.undo[i - 1] = editor.undo[i];
+        }
+        editor.undo_count = UNDO - 1;
+    }
+    editor.undo[editor.undo_count] = Snapshot(pieces: editor.pieces, count: editor.count);
+    editor.undo_count += 1;
+}
+
+/// Inserts `text` at `pos`.
+fn insert(editor: &mut Editor, pos: usize, text: &[]u8) else Full {
+    if pos > total_len(editor) { fail Full(); }
+    if text.len > BUFFER - editor.add_len { fail Full(); }
+    push_undo(editor);
+    let at = split_at(editor, pos)?;
+    if editor.count >= PIECES { fail Full(); }
+    let start = editor.add_len;
+    editor.added[start ..< start + text.len].copy_from(text);
+    editor.add_len += text.len;
+    let mut j = editor.count;
+    while j > at decreases j - at {
+        editor.pieces[j] = editor.pieces[j - 1];
+        j -= 1;
+    }
+    editor.pieces[at] = Piece(source: .added, start: start as u32, len: text.len as u32);
+    editor.count += 1;
+}
+
+/// Deletes `len` bytes from `pos`.
+fn delete(editor: &mut Editor, pos: usize, len: usize) else Full {
+    let total = total_len(editor);
+    if pos > total { fail Full(); }
+    if len > total - pos { fail Full(); }
+    push_undo(editor);
+    let first = split_at(editor, pos)?;
+    let after = split_at(editor, pos + len)?;
+    let mut write_at = first;
+    let mut read_at = after;
+    while read_at < editor.count decreases editor.count - read_at {
+        if write_at >= PIECES { fail Full(); }
+        editor.pieces[write_at] = editor.pieces[read_at];
+        write_at += 1;
+        read_at += 1;
+    }
+    editor.count = write_at;
+}
+
+/// Undoes the last edit, where there is one.
+fn undo(editor: &mut Editor) -> bool {
+    if editor.undo_count == 0 { return false; }
+    editor.undo_count -= 1;
+    editor.pieces = editor.undo[editor.undo_count].pieces;
+    editor.count = editor.undo[editor.undo_count].count;
+    return true;
+}
+
+/// Writes the document into `sink` from its start and tells how much was written.
+fn render(editor: &Editor, sink: &mut [OUTPUT]u8) -> usize else Full ensures result <= OUTPUT {
+    let mut written: usize = 0;
+    for piece in &editor.pieces[0 ..< editor.count] {
+        for k in 0 ..< piece.len as usize {
+            if written >= OUTPUT { fail Full(); }
+            let byte = match piece.source {
+                .orig => editor.orig[(piece.start as usize) + k];
+                .added => editor.added[(piece.start as usize) + k];
+            }
+            sink[written] = byte;
+            written += 1;
+        }
+    }
+    return written;
+}
+
+/// Prints the document.
+fn show(editor: &Editor) {
+    let mut sink: [OUTPUT]u8 = [0; OUTPUT];
+    let written = render(editor, &mut sink) else return;
+    files.print("{sink[0 ..< written]}\n");
+}
+
+fn main() -> u8 on start {
+    let mut editor = new_editor("the quick brown fox jumps over the lazy dog") else return 1;
+    insert(&mut editor, 4, "big ") else return 1;
+    show(&editor);
+    delete(&mut editor, 0, 4) else return 1;
+    show(&editor);
+    if undo(&mut editor) { show(&editor); }
+    files.print("piece: {total_len(&editor)} bytes\n");
+    return 0;
+}
+
+fn edits_and_undoes() -> bool on test {
+    let mut editor = new_editor("hello world") else return false;
+    insert(&mut editor, 6, "big ") else return false;
+    let mut sink: [OUTPUT]u8 = [0; OUTPUT];
+    let mut written = render(&editor, &mut sink) else return false;
+    if !sink[0 ..< written].same("hello big world") { return false; }
+    delete(&mut editor, 6, 4) else return false;
+    written = render(&editor, &mut sink) else return false;
+    if !sink[0 ..< written].same("hello world") { return false; }
+    if !undo(&mut editor) { return false; }
+    written = render(&editor, &mut sink) else return false;
+    if !sink[0 ..< written].same("hello big world") { return false; }
+    if !undo(&mut editor) { return false; }
+    written = render(&editor, &mut sink) else return false;
+    return sink[0 ..< written].same("hello world") && !undo(&mut editor);
+}

@@ -1,0 +1,235 @@
+// A regular build tool that starts programs. Its job file (the first argument) holds one command per line:
+// `step NAME PROGRAM [ARGS...]` defines a step, `need STEP DEP` runs DEP before STEP, and `run STEP` builds STEP
+// with everything it needs. Steps run in dependency order, each at most once; a cycle or a missing name refuses the
+// whole build before anything starts. Each step's standard output is captured and printed, its errors go to this
+// program's errors, and the first step that fails or ends otherwise than with 0 stops the build with a failure.
+// Programs are looked up in the current folder unless their name begins with `/`; there is no shell.
+
+use std.files, std.list.List, std.programs, std.short.Short, std.text;
+
+declare app: domain(memory: 64 << 20);
+
+const MAX_JOB: usize = 1 << 16;
+const MOST_STEPS: usize = 32;
+const MOST_ARGS: usize = 8;
+const MOST_NEEDS: usize = 8;
+
+record Step {
+    name: Short[24];
+    program: Short[64];
+    args: [MOST_ARGS]Short[48];
+    argc: usize;
+    depends: [MOST_NEEDS]Short[24];
+    nneeds: usize;
+    invariant argc <= MOST_ARGS && nneeds <= MOST_NEEDS;
+}
+
+record Missing;
+
+/// The index of the step called `name`.
+fn find_step(steps: &[]Step, name: &[]u8) -> usize else Missing ensures result < steps.len {
+    for i in 0 ..< steps.len {
+        if steps[i].name.text().same(name) { return i; }
+    }
+    fail Missing();
+}
+
+/// One line of the job file: a step definition, a need, or a target to run.
+fn parse_line(line: &[]u8, steps: &mut List[Step], targets: &mut List[usize]) else Failed
+    uses allocate
+{
+    let mut words = List.create::[&[]u8](12)?;
+    defer words.free();
+    for word in text.words(line) {
+        words.push(word) else fail Failed();
+    }
+    if words.len == 0 { return; }
+    let items = words.items();
+    if items[0].same("step") {
+        if words.len < 3 || words.len - 3 > MOST_ARGS { fail Failed(); }
+        if steps.len >= MOST_STEPS { fail Failed(); }
+        let name = Short.of::[24](items[1]) else fail Failed();
+        let program = Short.of::[64](items[2]) else fail Failed();
+        let blank_arg = Short.of::[48](&[]) else fail Failed();
+        let blank_need = Short.of::[24](&[]) else fail Failed();
+        let mut args: [MOST_ARGS]Short[48] = [blank_arg; MOST_ARGS];
+        for i in 3 ..< words.len {
+            args[i - 3] = Short.of::[48](items[i]) else fail Failed();
+        }
+        steps.push(
+            Step(
+                name: name,
+                program: program,
+                args: args,
+                argc: words.len - 3,
+                depends: [blank_need; MOST_NEEDS],
+                nneeds: 0
+            )
+        ) else fail Failed();
+    } else if items[0].same("need") {
+        if words.len != 3 { fail Failed(); }
+        let at = find_step(steps.items(), items[1]) else fail Failed();
+        let dep = Short.of::[24](items[2]) else fail Failed();
+        let step = &mut steps.items_mut()[at];
+        if step.nneeds >= MOST_NEEDS { fail Failed(); }
+        step.depends[step.nneeds] = dep;
+        step.nneeds += 1;
+    } else if items[0].same("run") {
+        if words.len != 2 { fail Failed(); }
+        let at = find_step(steps.items(), items[1]) else fail Failed();
+        targets.push(at) else fail Failed();
+    } else {
+        fail Failed();
+    }
+}
+
+/// The steps of the job file `path` and the indices of its targets.
+fn load(path: &[]u8) -> (steps: List[Step], targets: List[usize]) else Failed
+    uses allocate, wait event, ask host.system
+{
+    let data = files.read_all(path, MAX_JOB)?;
+    defer data.free();
+    let mut steps = List.create::[Step](MOST_STEPS)?;
+    defer else steps.free();
+    let mut targets = List.create::[usize](16)?;
+    defer else targets.free();
+    for line in text.fields(data.items(), separator: '\n') {
+        parse_line(text.trim(line), &mut steps, &mut targets)?;
+    }
+    for i in 0 ..< steps.len {
+        for j in 0 ..< steps.items()[i].nneeds {
+            let need = steps.items()[i].depends[j].text();
+            let _ = find_step(steps.items(), need) else fail Failed();
+        }
+    }
+    return steps, targets;
+}
+
+/// The targets and everything they need, in an order where each step follows what it needs. A cycle fails.
+fn topo(steps: &[]Step, targets: &[]usize) -> List[usize] else Failed uses allocate {
+    if steps.len > MOST_STEPS { fail Failed(); }
+    let mut needed: [MOST_STEPS]bool = [false; MOST_STEPS];
+    for target in targets {
+        if *target >= steps.len { fail Failed(); }
+        needed[*target] = true;
+    }
+    for _ in 0 ..< MOST_STEPS {
+        let mut changed = false;
+        for i in 0 ..< steps.len {
+            if !needed[i] { continue; }
+            for j in 0 ..< steps[i].nneeds {
+                let at = find_step(steps, steps[i].depends[j].text()) else fail Failed();
+                if !needed[at] {
+                    needed[at] = true;
+                    changed = true;
+                }
+            }
+        }
+        if !changed { break; }
+    }
+    let mut order = List.create::[usize](MOST_STEPS)?;
+    defer else order.free();
+    let mut done: [MOST_STEPS]bool = [false; MOST_STEPS];
+    let mut remaining: usize = 0;
+    for i in 0 ..< steps.len {
+        if needed[i] { remaining += 1; }
+    }
+    loop bounded MOST_STEPS + 1 {
+        let mut progress = false;
+        for i in 0 ..< steps.len {
+            if !needed[i] || done[i] { continue; }
+            let mut ready = true;
+            for j in 0 ..< steps[i].nneeds {
+                let at = find_step(steps, steps[i].depends[j].text()) else fail Failed();
+                if !done[at] { ready = false; }
+            }
+            if ready {
+                done[i] = true;
+                order.push(i) else fail Failed();
+                if remaining > 0 { remaining -= 1; }
+                progress = true;
+            }
+        }
+        if remaining == 0 { return order; }
+        if !progress { fail Failed(); }
+    } else {
+        fail Failed();
+    }
+}
+
+/// Runs one step, printing what it writes to its standard output. Gives whether it ended with 0.
+fn run_step(steps: &[]Step, index: usize) -> bool else Failed {
+    if index >= steps.len { fail Failed(); }
+    let step = &steps[index];
+    files.print("build: {step.name.text()}\n");
+    let mut argv = List.create::[&[]u8](MOST_ARGS + 1)?;
+    defer argv.free();
+    argv.push(step.program.text()) else fail Failed();
+    for i in 0 ..< step.argc {
+        argv.push(step.args[i].text()) else fail Failed();
+    }
+    let (reading, writing) = files.pipe() else fail Failed();
+    let mut answer = reading.reader() else {
+        writing.close();
+        fail Failed();
+    }
+    defer answer.close();
+    let program = programs.start(
+        programs.Order(file: step.program.text(), arguments: argv.items(), output: .given(writing), errors: .same)
+    )?;
+    let mut said = List.create::[u8](4096) else {
+        program.stop();
+        let _ = program.wait() else { }
+        fail Failed();
+    }
+    defer said.free();
+    let mut read_ok = true;
+    loop bounded 128 {
+        let count = answer.read(&mut said) else {
+            read_ok = false;
+            break;
+        }
+        if count == 0 { break; }
+    } else {
+        read_ok = false;
+    }
+    if !read_ok { program.stop(); }
+    let ending = program.wait() else fail Failed();
+    if said.len > 0 {
+        files.print("{said.items()}");
+    }
+    return match ending {
+        .code(0) => read_ok;
+        _ => false;
+    }
+}
+
+fn main(handoff: host.Handoff) -> u8 on start {
+    let job = handoff.argument(1) else {
+        files.print_error("usage: build JOBFILE\n");
+        return 2;
+    }
+    let (steps: all, targets: wanted) = load(job) else {
+        files.print_error("build: cannot read the job file, or it is not well formed\n");
+        return 1;
+    }
+    defer all.free();
+    defer wanted.free();
+    let order = topo(all.items(), wanted.items()) else {
+        files.print_error("build: a cycle, or a step that is not there\n");
+        return 1;
+    }
+    defer order.free();
+    for index in order.items() {
+        let ok = run_step(all.items(), *index) else {
+            files.print_error("build: step {*index} could not be run\n");
+            return 1;
+        }
+        if !ok {
+            files.print_error("build: step {*index} failed\n");
+            return 1;
+        }
+    }
+    files.print("build: done\n");
+    return 0;
+}
