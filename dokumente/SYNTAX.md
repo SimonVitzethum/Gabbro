@@ -1035,7 +1035,7 @@ pub record NotFound;
 | `ensures else p` | holds at a failing return; `error` is the error value | the same |
 | `uses ...` | everything the function may touch besides its parameters, and the atomics it uses through a `&` parameter | inferred; required on `pub` if not empty |
 | `costs n` | at most `n` steps (section 15); `costs steps: n, stack: m, memory: k` also at most `m` bytes of stack and `k` bytes that it allocates | inferred; on `pub`: no bound is known |
-| `decreases e` | the measure of a recursion: a whole number, never below 0, that no call back makes larger and every way round makes smaller | inferred for a decreasing parameter |
+| `decreases e` | the measure of a recursion: a whole number, never below 0, that no call back makes larger and every way round makes smaller | inferred for a parameter that falls by a constant (section 7.5) |
 | `on e` | the function is an entry: where and when it runs (section 11.1) | an ordinary function |
 | `needs c` | capability | inferred from the body, on `pub` too (section 5) |
 
@@ -1374,7 +1374,7 @@ their size.
 | Reach | it does not outlive its place, and is given to nothing that runs later, below | `borrow-escapes` |
 | Lending on | a name `r` of type `&mut T` is lent on where a `&mut T` or `&T` is expected, as a receiver, and by `let a = r;`; `r` rests until the new borrow has ended and serves again then. It is written `r`, never `&mut *r`; a part is `&mut r.f` | `borrow-conflict` |
 | Moving forward | a `let mut` borrow is set to a borrow of a part of what it reached, `here = here.child(i) else ...`; the old one ends there | `borrow-conflict` |
-| Results | a result that borrows names its sources, `-> &V from self` or `from a, b`, or the module for what lives as long as the program; `from self.text` names what the `&` in the field `text` reaches, and leaves `self` free; a result `N` of an interface names the source for the `N` that contain a borrow | `source-missing` |
+| Results | a result that borrows names its sources, `-> &V from self` or `from a, b`; one that names none lives as long as the program, like a text of the program itself, and a `&mut` always names one; what stands for a function type or for a function of an interface names no more than that does; `from self.text` names what the `&` in the field `text` reaches, and leaves `self` free; a result `N` of an interface names the source for the `N` that contain a borrow | `source-missing` |
 | Size | behind a `&mut` parameter the length, the number of pages and the extents are at every return those of the call | `length-mismatch` |
 
 **One declaration for both borrows.** Many functions give a part of what they are given, once to read and once to write.
@@ -1717,12 +1717,35 @@ function with the result `never` counts as rare by itself. None of these changes
 
 A function that calls itself, by itself or through others, has a measure. No call that leads back to it makes the
 measure larger, and every way round makes it smaller [`no-measure`]: `value(n)` may call `chain(n)` if `chain(n)` calls
-`value(n - 1)`. A `requires` limits the measure, `n <= 64`, unless every call to itself is a jump (`@tail`, below); both
-together bound the stack. The stack need of every entry is that of its translated code on the deepest way of calls, a
-recursion counted as often as its limit allows; it fits the stack, and a recursion without a limit fits none
-[`stack-too-small`]. A call through a function value or a `dyn` counts as a call of every function that became such a
-value in the program. If that closes a cycle, the function type or the function of the interface has a measure like a
-function, `decreases left`, and a function that becomes such a value has none larger:
+`value(n - 1)`. Such a parameter, of one name in all functions of the circle and set by none, needs no clause; any other
+measure is written, `decreases depth_of(*tree)`. A `requires` or the type limits it, `n <= 64` or `depth: usize in 0 ..=
+DEEPEST`, unless every call to itself is a jump (`@tail`, below); both together bound the stack:
+
+```gabbro
+const DEEPEST: usize = 32;
+record TooDeep;
+record Node { left: usize; right: usize; }
+
+/// How many nodes stand on the longest way down from `at`; a place behind the last node is none.
+fn height(nodes: &[]Node, at: usize, depth: usize in 0 ..= DEEPEST) -> usize else TooDeep {
+    return if at < nodes.len { 1 +| higher(nodes, &nodes[at], depth)? } else { 0 }
+}
+
+/// The depth falls here alone; `height` hands it on as it is.
+fn higher(nodes: &[]Node, node: &Node, depth: usize in 0 ..= DEEPEST) -> usize else TooDeep {
+    if depth == 0 { fail TooDeep(); }
+    let left = height(nodes, node.left, depth - 1)?;
+    let right = height(nodes, node.right, depth - 1)?;
+    return left.max(right);
+}
+```
+
+The stack need of every entry is that of its translated code on the deepest way of calls, a recursion counted as often
+as its limit allows; it fits the stack, and a recursion without a limit fits none [`stack-too-small`]. A call through a
+function value or a `dyn` counts as a call of every function that became such a value in the program or implements the
+interface, and the `next` of a `for` as a call in each pass. If that closes a cycle, the function type or the function
+of the interface has a measure like a function, `decreases left`, and a function that becomes such a value has none
+larger:
 
 ```gabbro
 type Step = fn(m: &mut Counter, left: usize) else Overflow
@@ -8071,7 +8094,8 @@ and `checks` without a limit; an entry or pool without `stack:` gets what it nee
 that it sets, and `T` the terms *value of `v` before the loop*, the operands of the comparisons in the loop's condition,
 `xs.len` for every array indexed in the loop, and the bounds of the types. The candidates are, in this order:
 
-1. `v <= t`, `t <= v` for `v` in `V`, `t` in `T`; `v - w == v0 - w0` for two of `V` changed by the same constant;
+1. `v <= t`, `t <= v` for `v` in `V`, `t` in `T`; `v < xs.len` for every `xs[v]` in the loop; `v - w == v0 - w0` for two
+   of `V` changed by the same constant;
 2. `p` for every comparison `p` over unchanged places that holds before the loop; in a `for`, `v0 + a * k <= v` and `v
    <= v0 + b * k` after `k` passes, for each `v` that the body changes by `v += e` and `v -= e`: `a` and `b` are the
    least and the most that one way through the body adds, each `e` taken at the ends of its type, behind an `as` of the
@@ -8755,7 +8779,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `assert-unproven` | an `assert` or a `check` that is false for some values | an `if` where the data may be so; else an `assert` or `invariant` before it |
 | `out-unwritten` | an `&out` parameter that is not written completely | write all of it, or `ensures written(x) == n` |
 | `borrow-conflict` | a use of a place that is borrowed exclusively, or a change of one that is borrowed | end the first borrow before: use it earlier, name disjoint parts, or copy the value out |
-| `source-missing` | a signature whose result borrows, or whose `&mut` parameter takes up a borrow, without a source; one whose result is `&mut` from a `&` argument that gives no exclusive right | `from a` at the result or the parameter, or a `&mut` parameter |
+| `source-missing` | a result that borrows from what the header does not name; a `&mut` result or a `&mut` parameter that takes up a borrow without a source; one whose result is `&mut` from a `&` argument that gives no exclusive right | `from a` at the result or the parameter, or a `&mut` parameter |
 | `not-a-place` | `=` or a mutable borrow of an expression that is no place, often after a missing `;` | a name on the left side; look at the end of the line before |
 | `borrow-escapes` | a borrow or a guard that may outlive its place or its section | return the owner or a copy, work inside the `with`, or start inside a `scope` |
 | `kind-misplaced` | `&mut?` in a function whose parameters or whose result have none, or outside of a function | `&` or `&mut`; `&mut?` at the parameter that the result borrows from |

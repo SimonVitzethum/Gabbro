@@ -7,6 +7,7 @@ could hold any of these modules itself. What the compiler must know belongs to t
 | Module | It gives | It needs of the platform |
 |---|---|---|
 | [list](list.gab) | `List[T]`, a growable array whose values may be linear, `List.collect` of a walk; like `Map` it takes another heap, `List[T, H]` | memory |
+| [bytes](bytes.gab) | `Source` and `Target`: numbers in either byte order and parts, one behind the other, out of bytes and into them | nothing |
 | [deque](deque.gab) | `Deque[T]`, a row that grows and shrinks at both ends | memory |
 | [map](map.gab) | `Map[K, V]`, keys to values, with a bound for every search; a key that owns memory is found by what names it | memory |
 | [ordered](ordered.gab) | `OrderedMap[K, V, F]`, entries in key order, balanced | memory |

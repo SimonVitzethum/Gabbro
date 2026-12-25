@@ -9,11 +9,23 @@ pub record Short[N: usize] {
     invariant used <= N;
 }
 
+/// The empty text.
+pub fn Short.new() -> Self { return Short(bytes: [0; N], used: 0); }
+
+/// All of `source`; one that is longer than N is Outside.
 pub fn Short.of(source: &[]u8) -> Self else Outside {
     if source.len > N { fail Outside(); }
     let mut bytes: [N]u8 = [0; N];
     bytes[0 ..< source.len].copy_from(source);
     return Short(bytes, used: source.len);
+}
+
+/// What N bytes hold of `source`, from its start on.
+pub fn Short.cut(source: &[]u8) -> Self {
+    let mut all = Short.new::[N]();
+    all.used = source.len.min(N);
+    all.bytes[0 ..< all.used].copy_from(&source[0 ..< all.used]);
+    return all;
 }
 
 pub fn Short.text(self: &Self) -> &[]u8 from self { return &self.bytes[0 ..< self.used]; }
