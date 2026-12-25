@@ -4,7 +4,7 @@
 // The peer decides neither how long a line nor how long a wait is. The lock is held while the reply is built and not
 // while it is sent: connection.write waits for the outside, and under store.lock() that is refused [wait-misplaced].
 
-use std.list.List, std.map.Map, std.short.Short, std.sockets;
+use std.files, std.list.List, std.map.Map, std.short.Short, std.sockets;
 use std.sockets.Address, std.sockets.Connection, std.sockets.Listener, std.text;
 
 declare app: domain(memory: 512 << 20);
@@ -17,21 +17,28 @@ type Name = Short[32];
 type Value = Short[256];
 type Store = locked[Map[Name, Value]];
 
+static served: atomic[bool] = atomic.new(false);
 static stopping: atomic[bool] = atomic.new(false);
 
-fn main() on start(endless: true) {
-    let entries = Map.create::[Name, Value](1024, random.public()) else return;
+/// 0 if at least one worker served.
+fn main() -> u8 on start(endless: true) {
+    let entries = Map.create::[Name, Value](1024, random.public()) else return 1;
     let store: Store = locked.new(entries);
     with jobs = parallel.scope() {
         for _ in 0 ..< cpu.available() {
-            serve.spawn(jobs, &store) else { }
+            serve.spawn(jobs, &store) else { files.print_error("server: one worker less\n"); }
         }
     }
     store.into_contents().free();
+    return if served.load(.relaxed) { 0 } else { 1 }
 }
 
 fn serve(store: &Store) on worker(endless: true) {
-    let mut listener = Listener.open(Address(host: sockets.EVERY, port: PORT)) else return;
+    let mut listener = Listener.open(Address(host: sockets.EVERY, port: PORT)) else e {
+        files.print_error("server: port {PORT}: {e}\n");
+        return;
+    }
+    served.store(true, .relaxed);
     while !stopping.load(.relaxed) {
         let mut connection = listener.accept(until: time.seconds(1).from_now()) else continue;
         talk(&mut connection, store) else { }
