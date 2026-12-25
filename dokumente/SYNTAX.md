@@ -3530,6 +3530,13 @@ then takes memory of labelled elements. Inside a module the mark is inferred. `s
 `min`, `max`, `bits`, `cipher` and what cannot fail in `simd` have it. A flow to a lower level is refused with the path
 of the flow [`flow-forbidden`]. Only the operations of 13.2 lower a label.
 
+**Levels in order.** `level.public` is below `level.secret`, and `declare hi: level(above: .secret);` puts the level
+it names above the one it stands after. A value of a lower level stands where a higher one is expected, and no value
+stands where a lower one is expected than its own: that is a flow to a lower level [`flow-forbidden`]. Where two
+labelled values meet in an operation or a comparison, the result has the higher of their levels; where no declared
+level stands above both, the operation is refused [`type-mismatch`]. A channel or question takes a value labelled up
+to its level (12.3, 22.6 rule 6).
+
 **The level of a domain** says who may see what its contexts load and how long they take. A labelled value is therefore
 held and computed on only in a domain that has its level, `declare vault: domain(level: .secret, ...)`; elsewhere a
 function that touches one is refused where it is started [`flow-forbidden`]. And the time of such a domain is not for
