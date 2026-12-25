@@ -848,9 +848,9 @@ layout Ipv4Header {
 
 `at n` is the byte offset; inside the braces of an integer field it is the bit offset, counted from the least
 significant bit, and the width comes from the type. Fields do not overlap, except the parts of one integer, and lie
-inside `@size` [`field-misplaced`]. Bytes without a field are gaps: they cannot be read, and are written as zero. An
-integer is stored in little byte order on every target; so the bytes of a layout never depend on the processor.
-`size_of::[L]()` is the size.
+inside `@size` [`field-misplaced`]. Bytes without a field are gaps: they cannot be read, and are written as zero. Memory
+holds numbers in little byte order on every target, those of a layout as all others; so the bytes that a program sees of
+a number never depend on the processor. `size_of::[L]()` is the size.
 
 **A value in other bits.** A type that implements `stored[V]` holds a `V` in bits of its own. A field of this type, in a
 layout or a record, is read and written as a `V`; the conversion belongs to the access, and that `load` gives back what
@@ -1399,6 +1399,10 @@ argument is written where it is fixed, `S: Walk[u32]`. A parameter with `= x` be
 the list, as the language does with `own[T, H: heap = heap]`: `List[u8]` uses the heap of the program and `List[u8,
 packets]` the one named `packets` (section 16.11).
 
+**What an implementation owes.** Each function has the parameters, the result and the errors that the interface names, with
+the implementing type for `Self` and its arguments for the parameters [`contract-mismatch`]. A result `&mut T` serves
+where the interface gives `&T`.
+
 **What an interface brings.** `interface Key: copied { ... }` asks for `copied` too: who implements `Key` implements
 both [`contract-mismatch`], and `K: Key` promises both. An interface without a function of its own is only a name for
 those behind its colon, and every type that has them has it. A function that the interface writes with a body is there
@@ -1431,18 +1435,18 @@ them: `fn Heap.push(self: &mut Self, item: T)`. One that it declares under the s
 bound: `fn List.free[T: plain](self: Self)`; with the same bound it is refused [`name-twice`].
 
 **An operation from the fields of a type.** `T: fields[I]` stands for every record and array whose fields all implement
-`I`. A `for` over `fields(x)` then takes one field after the other, and the body knows of `f.value` that its type
-implements `I`; `f.name` is the name in the text, `f.of(y)` the same field of another value and `f.of_mut(y)` that field
-to be written. So one function serves for every type, checked once like any generic body, and nothing of it is left at
-run time but the fields in turn. [tools/settings](../examples/language/tools/settings.gab) reads and prints any record
-in this way:
+`I`. `for f in fields::[T]()` takes one field after the other: `f.name` is its name in the text, `f.of(x)` this field of
+the value `x`, `f.of_mut(x)` the same to be written, and the body knows of its type that it implements `I`. So one
+function serves for every type, checked once like any generic body, and nothing of it is left at run time but the fields
+in turn. [tools/packed](../examples/language/tools/packed.gab) makes bytes of any record and back,
+[tools/settings](../examples/language/tools/settings.gab) reads and prints one:
 
 ```gabbro
 use std.map.Key;
 
 /// Whether all fields are equal.
 pub fn fields_equal[T: fields[Key]](a: &T, b: &T) -> bool {
-    for f in fields(a) { if !f.value.equals(f.of(b)) { return false; } }
+    for f in fields::[T]() { if !f.of(a).equals(f.of(b)) { return false; } }
     return true;
 }
 ```
@@ -1945,9 +1949,26 @@ array. `x.f`, `x[i]`, `*x` and `&x` reach through an owner. A freed owner is mov
 is alive when it is freed [`borrow-conflict`]. A record or array is consumed when every linear part has been moved out
 or is `none`. A linear place is assigned only when it is moved out or `none`.
 
-**Memory without contents.** `let mut buffer: [4096]u8 = uninit;` reserves space and writes nothing. The checker tracks
-which part is written, per variable and as one prefix per array; reading elsewhere is refused [`read-before-write`]. The
-space is passed on as `&out buffer`. After `ensures written(buffer) == n` the part `buffer[0 ..< n]` is readable.
+**Memory without contents.** `let mut buffer: [4096]u8 = uninit;` reserves space and writes nothing. Of an array the
+front is written: `written(buffer)` elements from the first on. A write that begins in the front or right behind it
+moves its end; one further back is allowed and does not count. What is read, lent or copied lies in the front
+[`read-before-write`]. `written(x)` stands in clauses of loops and functions like a length, and a loop that writes one
+element after the other finds `written(x) == i` by itself (9.6). The space is passed on as `&out buffer`, and what the
+callee says of `written` holds afterwards.
+
+```gabbro
+pub fn take_line(source: &[]u8, line: &out []u8) -> usize
+    requires source.len <= line.len
+    ensures result == written(line)
+{
+    for i in 0 ..< source.len {
+        if source[i] == '\n' { return i; }
+        line[i] = source[i];
+    }
+    return source.len;
+}
+```
+
 `own[T]` is short for `own[T, heap]`: the type of an owner remembers where its memory goes back to. The heap of a
 program is `std.slabs` or one of its own (section 16.11).
 
@@ -3233,7 +3254,9 @@ pub interface Carrier[P: party] {
     /// Takes the message at once; one for which there is no room is lost, and the wait for its answer ends in time.
     fn send(self: &Self, message: &[]u8) uses of Self;
     /// The bytes of the next message, whole, and their number.
-    fn receive(self: &Self, message: &mut []u8, until: deadline) -> usize else Timeout uses of Self;
+    fn receive(self: &Self, message: &out []u8, until: deadline) -> usize else Timeout
+        ensures written(message) == result
+        uses of Self;
 }
 ```
 
@@ -4056,10 +4079,11 @@ pub interface Walk[T: type] {
     fn left(self: &Self) -> usize;
     fn next(self: &mut Self) -> &T from self else Empty ensures self.left() < old(self.left());
 }
-/// One field of a value; `fields` stands only as the source of a `for`, for a `T: fields[I]` (section 7.4).
-pub record Field[T: type] { pub name: &[]u8; pub value: &T; }
-pub fn Field.of[S: type](self: &Self, other: &mut? S) -> &mut? T from other;
-pub fn fields[T: type](x: &T) -> &[]Field[T] from x;
+/// One field of the type `S`, of the type `T`; `fields` stands only as the source of a `for`, for an `S: fields[I]`
+/// (section 7.4).
+pub record Field[S: type, T: type] { pub name: &[]u8; }
+pub fn Field.of(self: &Self, value: &mut? S) -> &mut? T from value;
+pub fn fields[S: type]() -> &[]Field[S, S] from core;
 /// An error type that makes one of its own of an `E`, for each `?` (section 8).
 pub interface caused_by[E: type] { fn of(error: E) -> Self; }
 /// A type that keeps a `V` in bits of its own (section 6.6).
@@ -4511,7 +4535,7 @@ pub fn Listener.close(self: Listener);  // also: Connection.close, Incoming.clos
 pub fn Connection.open(address: Address, until: deadline) -> Connection else SocketError;
 /// How many bytes came, at least one; 0 is the end.
 pub fn Connection.read(self: &mut Connection, target: &mut List[u8], until: deadline) -> usize else SocketError;
-pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: deadline) else SocketError;
+pub fn Connection.read_exactly(self: &mut Connection, target: &out []u8, until: deadline) else SocketError;
 pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: deadline) else SocketError;
 /// Returns when the system has taken all bytes; whether they arrive only an answer of the other side tells.
 pub fn Connection.write(self: &mut Connection, bytes: &[]u8, until: deadline) else SocketError;
@@ -4525,9 +4549,10 @@ pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8) else SocketEr
 /// Tells who sent the message, as far as the network can be believed.
 pub fn Packets.receive(
     self: &mut Packets,
-    target: &mut []u8,
+    target: &out []u8,
     until: deadline
-) -> (length: usize, from: Address) else SocketError;
+) -> (length: usize, from: Address) else SocketError
+    ensures written(target) == result.length;
 /// A second owner of the same address, so that one context receives while another one sends.
 pub fn Packets.twin(self: &Packets) -> Packets else SocketError;
 ```
@@ -6822,7 +6847,6 @@ use program.board.Board;
 
 declare arm_board: platform(
     architecture: .aarch64,
-    byte_order: .little,
     page_sizes: [4096],
     translation_levels: 4,
     processors: 4,
@@ -6860,13 +6884,13 @@ both [`interface-mixed`]: `interface Drive[P: party]` has functions over any par
 stand only in a description [`platform-fact-outside`]; a `layout` with registers may stand in any module, because it
 belongs to the standard of the device. There is no `when` on `target.architecture`: a program asks for an ability.
 
-Every description has `architecture`, `byte_order`, `boot` and `has`; a hosted one also `system`, `memory`, `calls`,
-`library` and `ignored_signals`; any other also `page_sizes`, `translation_levels`, `processors`, `memory`,
-`interrupt_controller` and `timer`. A missing one is refused [`role-unfilled`].
+Every description has `architecture`, `boot` and `has`; a hosted one also `system`, `memory`, `calls`, `library` and
+`ignored_signals`; any other also `page_sizes`, `translation_levels`, `processors`, `memory`, `interrupt_controller` and
+`timer`. A missing one is refused [`role-unfilled`].
 
 | Argument of `platform` | Values |
 |---|---|
-| `architecture`, `byte_order` | a name of the compiler's table of instruction sets, today `.x86_64`, `.aarch64`, `.riscv64`; `.little`, `.big` |
+| `architecture` | a name of the compiler's table of instruction sets, today `.x86_64`, `.aarch64`, `.riscv64`; each runs in little byte order (section 6.6) |
 | `page_sizes`, `translation_levels` | sizes in bytes, smallest first; depth |
 | `processors`, `processor_ids` | largest number; the hardware's number of each, `[0, 1, ...]` if absent |
 | `buses` | `.from_firmware`, or a list of `bus(configuration:)`, where devices are found at run time (section 17.1) |
@@ -8062,7 +8086,7 @@ duration rows of the target bound (section 15). The build report names each plac
 |---|---|---|
 | an atomic, `lock`, a handover | barriers and ordered instructions for the order it has | on strongly ordered processors, but for `.sequential` |
 | a `.relaxed` load whose result is used | a branch that is never taken; on an accelerator the wait for the value before the next operation on an atomic or towards a device | on x86-64. On every other target a lemma about its order has to show that no value justifies itself without the branch, and until it is proved the branch stands: where before the next order only stores follow to memory of the program that is not atomic; where a branch or an address of the program depends on the value already |
-| a field of a layout in the byte order that the processor does not have | one to five instructions that turn the bytes | where the orders agree |
+| a field `be[T]` of a layout, and other bits than the value has | one to five instructions that turn the bytes | where the orders agree |
 | a field of more than one byte in a layout without `@align` (section 6.6) | an access for each byte | with `.unaligned_access` |
 | an object that is allocated alone | the rest of its block, less than half, or of its last page above 2048 bytes; one lock and four accesses, and a call of the system where a page is taken | in a list, map, arena or pool, but for their own memory |
 | `memory.write_past` | one barrier before the next store that hands data over, and before the function returns | where stores past the caches keep their order; where the compiler makes none |

@@ -12,7 +12,6 @@ use std.linux.rings;
 
 declare linux_aarch64: platform(
     architecture: .aarch64,
-    byte_order: .little,
     boot: .hosted,
     system: linux,
     has: [.unaligned_access, .monotonic_clock, .atomic_exchange],
