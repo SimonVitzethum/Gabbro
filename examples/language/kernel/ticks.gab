@@ -6,11 +6,11 @@ declare board: platform[Board];
 declare ticks: executable(format: .platform, entry: first);
 
 fn first(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
-    timer.set(q, time.within(time.seconds(1)));
+    timer.set(q, time.seconds(1).from_now());
     loop { cpu.wait_for_interrupt(q); }
 }
 
 fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
-    timer.set(q, time.within(time.seconds(1)));
+    timer.set(q, time.seconds(1).from_now());
     board.console.write(".");
 }

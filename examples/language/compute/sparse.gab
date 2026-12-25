@@ -36,7 +36,7 @@ pub fn product(
     requires forall k in 0 ..< columns.len: columns[k] as usize < x.len
     uses device board.gpu, wait event, machine
 {
-    let limit = time.within(time.seconds(1));
+    let limit = time.seconds(1).from_now();
     multiply.run(queue, starts, columns, values, x, y, until: limit)?;
 }
 
@@ -57,7 +57,7 @@ pub fn repeat(
     uses device board.gpu, wait event, machine, allocate
     needs .copies_exactly(board.gpu)
 {
-    let limit = time.within(time.seconds(1));
+    let limit = time.seconds(1).from_now();
     let near = queue.allocate_slice::[u32](columns.len)?;
     let done = accelerator.copy.run(queue, source: columns, target: near, until: limit)?;
     defer done.target.free();

@@ -85,7 +85,7 @@ fn ask(file: u32, event: u16, page: &mut pages, until: deadline) else Timeout {
     calls.set_timer(timer, until) else fail Timeout();
     let both = [Question(file, event, answer: 0), Question(file: timer, event: READABLE, answer: 0)];
     page.write(0, bytes_of(&both));
-    calls.poll_alone(page, both.len) else return;
+    let _ = calls.poll_alone(page, both.len) else return;
     let answers = page.as_slice::[Question]();
     if answers[0].answer == 0 && answers[1].answer != 0 { fail Timeout(); }
 }

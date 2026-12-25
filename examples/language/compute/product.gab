@@ -46,6 +46,6 @@ pub fn product(queue: &mut accelerator.queue[board.gpu], a: &Given, b: &Given) -
 {
     let c = queue.allocate_view::[f16, 2]([a.extents[0], b.extents[1]])?;
     defer else c.free();
-    let done = multiply.run(queue, a, b, c, until: time.within(time.seconds(1)))?;
+    let done = multiply.run(queue, a, b, c, until: time.seconds(1).from_now())?;
     return done.c;
 }

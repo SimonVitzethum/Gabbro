@@ -36,7 +36,7 @@ implement Policy for Often {
 
 pub record Held[V: copied] { value: V; rank: u64; }
 
-pub record Cache[K: Key, V: copied, P: Policy, H: heap = heap] {
+pub record Cache[K: Key + copied, V: copied, P: Policy, H: heap = heap] {
     held: Map[K, Held[V], H];
     policy: P;
     most: usize;
@@ -49,38 +49,40 @@ pub fn Cache.create(most: usize, policy: P, seed: u64) -> Self else OutOfMemory
     return Cache(held: Map.create(most * 2, seed)?, policy, most);
 }
 
-pub fn Cache.get(self: &mut Self, key: &K) -> &V from self else Missing {
+pub fn Cache.get(self: &mut Self, key: K.N) -> &V from self else Missing {
     let entry = self.held.get_mut(key)?;
     entry.rank = self.policy.found(entry.rank);
     return &entry.value;
 }
 
 pub fn Cache.put(self: &mut Self, key: K, value: V) else OutOfMemory uses allocate {
-    if self.held.len >= self.most { self.drop_one(); }
+    if self.held.len >= self.most {
+        let _ = self.held.get(key.name()) else { self.drop_one(); }
+    }
     let _ = self.held.put(key, Held(value, rank: self.policy.put())) else fail OutOfMemory();
 }
 
 fn Cache.drop_one(self: &mut Self) {
     let mut least: optional[&Item[K, Held[V]]] = .none;
     for item in self.held.entries() {
-        if let .some(so_far) = least { if so_far.value.rank <= item.value.rank { continue; } }
+        if let .some(so_far) = least && so_far.value.rank <= item.value.rank { continue; }
         least = .some(item);
     }
     let .some(gone) = least else return;
     let key = gone.key.copy();
-    self.held.remove(&key) else { }
+    let _ = self.held.remove(key.name()) else { }
 }
 
 pub fn Cache.free(self: Self) { self.held.free(); }
 
-fn keeps_what_is_asked_for() -> bool on test {
-    let mut names = Cache.create::[u32, u32](2, Recent(turn: 0), seed: 1) else return false;
+fn keeps_what_is_asked_for() -> bool else Failed on test {
+    let mut names = Cache.create::[u32, u32](2, Recent(turn: 0), seed: 1)?;
     defer names.free();
-    names.put(1, 10) else return false;
-    names.put(2, 20) else return false;
-    let first = names.get(&1) else return false;
+    names.put(1, 10)?;
+    names.put(2, 20)?;
+    let first = names.get(1)?;
     if *first != 10 { return false; }
-    names.put(3, 30) else return false;
-    let _ = names.get(&2) else return true;
+    names.put(3, 30)?;
+    let _ = names.get(2) else return true;
     return false;
 }

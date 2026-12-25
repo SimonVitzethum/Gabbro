@@ -1,7 +1,7 @@
 // Copies a file with many operations on their way at once: 32 blocks are read and written while one call tells the
 // system of all that are new.
 
-use std.files, std.files.Handle, std.rings, std.rings.Rings;
+use std.files.Handle, std.rings.Rings;
 
 declare app: domain(memory: 32 << 20);
 

@@ -1,7 +1,7 @@
 // Asks twice and takes the answer that comes first. The questions name a party; that they reach it over the network
 // says the program, in the last two declarations.
 
-use net.datagrams.Datagrams, std.files, std.sockets, std.sockets.Address, std.text;
+use net.datagrams.Datagrams, std.files, std.sockets.Address, std.text;
 
 layout Query { key: u64 at 0; }
 layout Reply { value: u64 at 0; }
@@ -19,7 +19,7 @@ static way: Datagrams = Datagrams(
 declare near_link: driver[carrier.Carrier[near_store]](way);
 
 fn main() -> u8 on start {
-    way.open(Address(host: sockets.HERE, port: 7004), time.within(time.seconds(1))) else return 1;
+    way.open(Address(host: sockets.HERE, port: 7004), time.seconds(1).from_now()) else return 1;
     let answer = look_up.spawn(crew, 17, 18) else return 1;
     let value = answer.wait() else return 1;
     files.print("{text.hexadecimal(value)}\n");
@@ -28,7 +28,7 @@ fn main() -> u8 on start {
 
 fn look(key: u64) -> u64 else Timeout on task {
     let pending = ask_near.ask(Query(key));
-    return pending.wait(until: time.within(time.milliseconds(5)))?.value;
+    return pending.wait(until: time.milliseconds(5).from_now())?.value;
 }
 
 fn look_up(first: u64, second: u64) -> u64 else Failed on task {
