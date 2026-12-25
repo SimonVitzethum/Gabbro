@@ -455,6 +455,7 @@ public import Core.Lang.M0a.Proofs.Image.Cast.Satisfiable
 public import Core.Lang.M0a.Proofs.Image.Cast.OnA.Thin
 public import Core.Lang.M0a.Proofs.Image.Cast.OnA.Rooms
 public import Core.Lang.M0a.Proofs.Image.Cast.OnA.Turns
+public import Core.Lang.M0a.Proofs.Image.Cast.OnA.Stage
 public import Core.Trusted.Proofs.AB.Several.Beside.Track
 public import Core.Trusted.Proofs.AB.Several.Memory.Life
 public import Core.Trusted.Proofs.AB.Several.Memory.Lent

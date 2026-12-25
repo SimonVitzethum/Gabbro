@@ -66,14 +66,14 @@ theorem Cast.On.takes (O : Z.Ok img os hw W) (h : Z.On W os c J u d p σ) (hu : 
     exact hT.step O hc hK h1 rfl (quiet_some nofun nofun nofun nofun) nofun nofun fun fr σ' hT' hK' =>
       Cast.Way.past h4 hu (.held (hT.bears O hc h1 nofun) (by rw [hT.reg]; exact h2) h3)
         (hN.step h3) hc hT' (h3.mine ▸ hK')
-  | @drop v _ r g n b s h1 h2 h3 h4 h5 h6 h7 =>
+  | @drop v _ r g n b s h1 h2 h3 h4 h5 h6 h7 h8 =>
     have e := h3
     cases e
     obtain ⟨x, _, hx⟩ := hT.rooms
     have hT₁ := hT.fewer (L' := (_, _) :: _) (List.forall_mem_cons.mpr ⟨h5, fun c hc => List.mem_of_mem_erase hc⟩)
       (List.pairwise_cons.mpr ⟨h6, hx.off.sublist List.erase_sublist⟩)
     exact hT₁.step O hc hK h1 rfl (quiet_some nofun nofun nofun nofun) nofun nofun fun fr σ' hT' hK' =>
-      Cast.Way.past h7 hu (.drop (hT.bears O hc h1 nofun) (by rw [hT.reg]; exact h2) h5 h3) (hN.step h3) hc hT'
+      Cast.Way.past h7 hu (.drop (hT.bears O hc h1 nofun) (by rw [hT.reg]; exact h2) h5 h3 h8) (hN.step h3) hc hT'
         (h3.mine ▸ hK')
   | given h1 h2 h3 h4 =>
     exact hT.step O hc hK h1 rfl (quiet_some nofun nofun nofun nofun) nofun nofun fun fr σ' hT' hK' =>

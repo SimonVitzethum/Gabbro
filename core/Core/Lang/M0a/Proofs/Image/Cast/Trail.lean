@@ -45,7 +45,8 @@ inductive Cast.Acts (Z : Cast) (img : S.SImage) (W : Sites) (σ τ : Sight) : Ho
       u.Step (some .held) v → Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
   | drop {c : Nat} {J : List Nat} {u v : Mid} {r : S.GReg} {b s : Nat} :
       Bears img σ (.finishRegion r true) → σ.t.reg r = 8 * b → (b, s) ∈ u.rooms →
-      u.Step (some (.drop b s)) v → Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .gone b s⟩
+      u.Step (some (.drop b s)) v → (∀ a k, u.now = .atom (.free a) k → (Z.img c).cell a = none) →
+      Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .gone b s⟩
   | given {c : Nat} {J : List Nat} {u : Mid} {r l : S.GReg} {b s : Nat} : Bears img σ (.alloc r l 0 0 0) →
       σ.t.reg r = 8 * b → σ.t.reg l = 8 * s → Acts Z img W σ τ .on ⟨c, J, u, .room b s⟩ ⟨c, J, u, .no⟩
   | enter {c : Nat} {J : List Nat} {u : Mid} {r l : S.GReg} : Bears img σ (.alloc r l 0 S.privateKind 0) →
