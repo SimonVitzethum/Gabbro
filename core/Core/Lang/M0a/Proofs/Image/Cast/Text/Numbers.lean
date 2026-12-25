@@ -49,15 +49,7 @@ theorem KCode.lt_latchEnd (h : l ∈ k.latched) : l < k.latchEnd := (foldl_regs 
 
 theorem KCode.latchEnd_le (h : ∀ l ∈ k.latched, l < n) : k.latchEnd ≤ n := foldl_regs_le _ 0 (Nat.zero_le _) h
 
-theorem KCode.mem_takes : l ∈ k.takes ↔ l ∈ k.latched := by
-  rw [KCode.takes, List.mem_filter, List.mem_range, List.contains_iff_mem]
-  exact ⟨And.right, fun h => ⟨KCode.lt_latchEnd h, h⟩⟩
-
-theorem KCode.takes_length (k : KCode) : k.takes.length ≤ k.latchEnd :=
-  (List.length_filter_le _ _).trans (Nat.le_of_eq List.length_range)
-
-theorem KCode.slots_filled (k : KCode) : k.slots ≤ k.filled :=
-  ((Nat.le_add_right _ _).trans (Nat.le_add_right _ _)).trans (Nat.le_add_right _ _)
+theorem KCode.slots_words (k : KCode) : k.slots ≤ k.words := Nat.le_add_right _ _
 
 /-- A lock the line takes or gives back has a number below `N`. -/
 def Atom.LockUnder (N : Nat) : Atom → Prop

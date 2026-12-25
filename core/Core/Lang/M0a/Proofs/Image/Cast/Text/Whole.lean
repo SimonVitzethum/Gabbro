@@ -76,7 +76,7 @@ def _root_.Gabbro.Core.Lang.M0a.Prog.part (p : Prog) (c : Ctx) : Img where
   waits := ∃ m, KLine.atom (.take m m) ∈ (p.codeOf c).lines
   base := p.baseOf c
   top := p.spread p.crew.length
-  marked := (p.codeOf c).marked
+  marked := (p.codeOf c).words
   yard := some (p.yardOf c)
 
 theorem base_words : 8 * ownWord = ownBase := by
@@ -162,14 +162,10 @@ noncomputable def _root_.Gabbro.Core.Lang.M0a.Prog.planOf (p : Prog) (hp : p.Ok)
     rw [lockWord_eq] at h1 h2
     exact Nat.eq_of_mul_eq_mul_left (Nat.succ_pos 2) (Nat.add_left_cancel (Nat.add_right_cancel (h1.symm.trans h2)))
 
-/-- Where the words of the locks are: those of a lock itself before all private memory, those of a context for it in the
-    private memory of the context. -/
-def _root_.Gabbro.Core.Lang.M0a.Prog.latchAt (p : Prog) : Latch → Nat
-  | .tail l => lockWord l
-  | .free l => lockWord l + 1
-  | .node c l => p.baseOf c + ((p.codeOf c).words + 2 * l)
-  | .before c l => p.baseOf c + ((p.codeOf c).words + 2 * l + 1)
-  | .first c l => p.baseOf c + ((p.codeOf c).marked + l)
+/-- Where the words of the locks are, before all private memory. -/
+def latchAt : Latch → Nat
+  | .next l => lockWord l
+  | .turn l => lockWord l + 1
   | .cell l => lockWord l + 2
 
 /-- A program as the images of its contexts. -/
@@ -184,8 +180,7 @@ noncomputable def _root_.Gabbro.Core.Lang.M0a.Prog.cast (p : Prog) (hp : p.Ok) :
   yard := p.yardOf
   top := p.spread p.crew.length
   locks := List.range p.code.latchEnd
-  takes c := (p.codeOf c).takes
-  latch := p.latchAt
+  latch := latchAt
   gifts := p.giftsTo
 
 theorem plan_typed_of (hp : p.Ok) (c : Ctx) : Typed (p.planOf hp c).Is (p.planOf hp c).Reads .no (p.codeOf c) := by
@@ -220,20 +215,20 @@ theorem top_low : 8 * p.spread p.crew.length ≤ 2 ^ 41 := by
 
 include hp in
 /-- The private memory of context 0 lies before that of each other one. -/
-theorem main_before (i : Nat) : p.baseOf 0 + p.code.filled ≤ p.spread i := by
+theorem main_before (i : Nat) : p.baseOf 0 + p.code.words ≤ p.spread i := by
   rw [base_zero, lockWord_eq, Nat.add_assoc]
   exact p.room_spread i
 
 include hp in
 /-- Every context has room for the words it begins with. -/
 theorem worker_before {i : Nat} (hi : i < p.crew.length) {j : Nat} (hj : i < j) :
-    p.baseOf (p.firstStarted + i) + (p.codeOf (p.firstStarted + i)).filled ≤ p.spread j := by
+    p.baseOf (p.firstStarted + i) + (p.codeOf (p.firstStarted + i)).words ≤ p.spread j := by
   have hb := List.getElem?_eq_getElem hi
   rw [base_started, p.codeOf_started hb]
   exact (Nat.add_le_add_left (hp.fitsWorker (List.mem_of_getElem? hb)).2 _).trans (p.spread_mono hj)
 
 include hp in
-theorem part_top {c : Ctx} (h : c ∈ p.contexts) : p.baseOf c + (p.codeOf c).filled ≤ p.spread p.crew.length := by
+theorem part_top {c : Ctx} (h : c ∈ p.contexts) : p.baseOf c + (p.codeOf c).words ≤ p.spread p.crew.length := by
   rcases p.mem_contexts.mp h with rfl | ⟨i, b, hb, rfl⟩
   · rw [p.codeOf_zero]
     exact main_before hp _
@@ -242,13 +237,13 @@ theorem part_top {c : Ctx} (h : c ∈ p.contexts) : p.baseOf c + (p.codeOf c).fi
 
 include hp in
 /-- The words of two contexts are apart. -/
-theorem filled_apart {c d : Ctx} (h : c ∈ p.contexts) (h' : d ∈ p.contexts) (hn : c ≠ d) :
-    p.baseOf c + (p.codeOf c).filled ≤ p.baseOf d ∨ p.baseOf d + (p.codeOf d).filled ≤ p.baseOf c := by
-  have main : ∀ i, p.baseOf 0 + (p.codeOf 0).filled ≤ p.baseOf (p.firstStarted + i) := fun i => by
+theorem words_apart {c d : Ctx} (h : c ∈ p.contexts) (h' : d ∈ p.contexts) (hn : c ≠ d) :
+    p.baseOf c + (p.codeOf c).words ≤ p.baseOf d ∨ p.baseOf d + (p.codeOf d).words ≤ p.baseOf c := by
+  have main : ∀ i, p.baseOf 0 + (p.codeOf 0).words ≤ p.baseOf (p.firstStarted + i) := fun i => by
     rw [p.codeOf_zero, base_started]
     exact main_before hp i
   have two : ∀ {i j b}, p.crew[i]? = some b → i < j →
-      p.baseOf (p.firstStarted + i) + (p.codeOf (p.firstStarted + i)).filled ≤ p.baseOf (p.firstStarted + j) := by
+      p.baseOf (p.firstStarted + i) + (p.codeOf (p.firstStarted + i)).words ≤ p.baseOf (p.firstStarted + j) := by
     intro i j b hb hij
     rw [base_started p j]
     exact worker_before hp (List.getElem?_eq_some_iff.mp hb).1 hij

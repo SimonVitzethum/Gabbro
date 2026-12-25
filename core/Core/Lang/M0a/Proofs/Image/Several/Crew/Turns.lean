@@ -47,7 +47,7 @@ theorem no_call : NoEnd os (.exec k r) := nofun
 
 /-- A thread at a place whose step neither starts, ends nor waits for a thread. -/
 theorem Crew.same (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s)
-    (ho : Ordered tr img W n B fun _ => none) (hn : tr[n]? = some (s, e)) (hs : SStep img.code os hw s e s')
+    (ho : Ordered tr img W n B) (hn : tr[n]? = some (s, e)) (hs : SStep img.code os hw s e s')
     (hc : Calm e) (hcr : e ≠ .crash) (h1 : ∀ j, j ≠ k → Else e j) (hj : NoJoin tr img n)
     (hq : NoEnd os e) (h0 : ∀ j, s.threads j = none → s'.threads j = none) (hd : σ.deal = D k)
     (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args)
@@ -65,14 +65,14 @@ theorem alone_else (hc : evOf e = some k) : ∀ j, j ≠ k → Else e j :=
 
 /-- The end of a thread at a place of the text. -/
 theorem goes_exit (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s)
-    (ho : Ordered tr img W n B fun _ => none) (hs' : Sees tr img n B s k t σ) (hd : σ.deal = D k)
+    (ho : Ordered tr img W n B) (hs' : Sees tr img W n B s k t σ) (hd : σ.deal = D k)
     (ht : s.threads k = some t) (hn : tr[n]? = some (s, .call k nn args r []))
     (hs : SStep img.code os hw s (.call k nn args r []) s')
     (h1 : os.exits (σ.t.reg .rax) = true) (h2 : ∀ h, os.spawn h (σ.t.reg .rax) σ.t.args = none)
     (h3 : ∀ r, os.maps (σ.t.reg .rax) σ.t.args r = none) (h0 : os.unmaps (σ.t.reg .rax) σ.t.args = none)
     (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args)
     (h4 : CallsIn img (σ.t.reg .rax) σ.t.args σ.own) (h5 : Quiet (img.ann σ.t.rip)) (h6 : σ.clean)
-    (h7 : ∀ l, σ.stand l = .out ∨ ∃ f, σ.stand l = .fresh f) (h8 : σ.deal.due σ.own σ.val) :
+    (h7 : ∀ l, σ.stand l = .out) (h8 : σ.deal.due σ.own σ.val) :
     ∃ B' D', Act tr img os W n B s (.call k nn args r []) s' B' ∧ Crew tr img os W P D' (n + 1) B' s' := by
   obtain ⟨B', ha, _⟩ := went_exit (P := P) hs' ht hn hs h1 h2 h3 h0 h4 h5 h6 h7
   have hreg : σ.t.reg = t.reg := by rw [hs'.self]; rfl
@@ -101,7 +101,6 @@ theorem goes_exit (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s)
     | run _ _ d1 => cases d1.1.symm.trans b1
     | drain d1 | enter d1 | leave d1 | look d1 | crash d1 => cases d1
     | take _ _ d1 => cases d1.1.symm.trans b1
-    | share _ _ _ d1 => cases d1.1.symm.trans b1
     | start _ d1 d2 | gain d1 d2 => cases d1; cases d2.symm.trans b1
     | join _ _ d1 => cases d1.1.symm.trans b1
     | lose d1 d2 =>

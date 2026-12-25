@@ -73,29 +73,18 @@ end contexts
 include hp in
 theorem part_apart {c d : Ctx} (h : c ∈ p.contexts) (h' : d ∈ p.contexts) (hn : c ≠ d) :
     p.baseOf c + (p.codeOf c).slots ≤ p.baseOf d ∨ p.baseOf d + (p.codeOf d).slots ≤ p.baseOf c :=
-  (filled_apart hp h h' hn).imp (Nat.add_le_add_left (KCode.slots_filled _) _).trans
-    (Nat.add_le_add_left (KCode.slots_filled _) _).trans
+  (words_apart hp h h' hn).imp (Nat.add_le_add_left (KCode.slots_words _) _).trans
+    (Nat.add_le_add_left (KCode.slots_words _) _).trans
 
 include hp in
 /-- The words for the numbers of the threads lie behind those the lines of context 0 use, before each other context. -/
 theorem kid_before {i : Nat} (hi : i < p.crew.length) (j : Nat) :
     p.baseOf 0 + (p.code.slots + i) < p.spread j ∧ p.baseOf 0 + p.code.slots ≤ p.spread j := by
   have h1 := main_before hp j
-  have h2 : p.code.words ≤ p.code.filled := (Nat.le_add_right _ _).trans (Nat.le_add_right _ _)
-  rw [hp.words_main] at h2
+  rw [hp.words_main] at h1
   omega
 
 variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
-
-include hr in
-/-- What stands in the image of a context stands in that of the program. -/
-theorem holds_of {c : Ctx} {a : Nat} {s : SCode} (h : Stand (p.part c) a s) :
-    S.Ledger.Holds (M.simage p.text) a s := fun i e hi => by
-  have h1 : (srules.code p.text)[a + i]? = some e := h.get i e hi
-  rw [CodeModel.simage, hr, image_code, image_ann]
-  dsimp only
-  rw [h1]
-  exact ⟨rfl, rfl⟩
 
 include hp hc hr ho in
 /-- **The image of the text of a program in order that starts contexts is the images of its contexts.** -/
@@ -121,7 +110,7 @@ theorem Prog.Ok.cast {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.text)
       show 8 * (p.baseOf c + 2 ^ 28) ≤ _
       rw [Nat.mul_add]
       exact (Nat.add_le_add_right h2 _).trans (Nat.le_of_ble_eq_true rfl)
-    · exact (KCode.slots_filled _).trans (Nat.le_of_lt (filled_few hp h))
+    · exact (KCode.slots_words _).trans (Nat.le_of_lt (words_few hp h))
   under _ h := part_under hp h
   some_ := by
     have h1 := (part_under hp p.zero_context).1
@@ -163,8 +152,6 @@ theorem Prog.Ok.cast {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.text)
   spawns _ h _ _ _ _ _ _ hs := spawns_of hp h hs
   joins _ h _ _ _ _ hs := joins_of hp h hs
   latched := cast_latched hp
-  opens := holds_of M hr (pieces hp hc p.zero_context).1
-  homes _ h := holds_of M hr (pieces hp hc h).2.1
   begins c h q h1 h2 h3 h4 := Prog.Ok.begins hp hc h h1 h2 h3 (by
     rw [h4, hos.loads]
     show ∃ s, _ ∧ _ ∈ M.loaded p.text
@@ -222,17 +209,7 @@ theorem Prog.Ok.crew_legs {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.
 theorem main_first (k : KCode) : ∃ g v, k.mainImage[0]? = some (.movRI g v, none) ∧
     (S.SInstr.movRI g v).encodable = true := by
   rw [KCode.mainImage, KCode.mainWith, KCode.lead, KCode.enter]
-  cases h : k.latchEnd with
-  | zero =>
-    have h1 : k.takes = [] := by
-      rw [KCode.takes, h]
-      rfl
-    rw [h1]
-    exact ⟨_, _, rfl, decide_eq_true (Nat.two_pow_pos 64)⟩
-  | succ n =>
-    rw [List.range_succ_eq_map]
-    exact ⟨_, _, rfl, decide_eq_true (Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 8 (Nat.le_add_right _ 2))
-      (lock_word (Nat.zero_le _)))⟩
+  exact ⟨_, _, rfl, decide_eq_true (Nat.two_pow_pos 64)⟩
 
 include hp hc hr in
 /-- There is a host and hardware the text of every such program admits, and a run under them that crashes and begins

@@ -20,12 +20,10 @@ open Gabbro.Core.Lang.M0a.OnS (drainAll_fst)
 variable {tr : STrace} {img : SImage} {os : Os} {hw : SHw} {W : Sites} {B B' : Book} {g : Ring}
   {a b i j k l m n r w : Nat} {s s' : SState} {t t' : Thread} {p : Pending} {e : SEv}
 
-/-- Memory holds the words of the queue `g` of the lock `l`: the tail names the last node, the node at the front holds
-    zero, and no node of a thread in the queue does. -/
+/-- Memory holds the words of the queue `g` of the lock `l`: how many threads entered it, and how many left. -/
 structure Words (W : Sites) (l : Nat) (g : Ring) (m : Bytes) : Prop where
-  tail : ∀ p, g.nodes.getLast? = some p → wordOf m (W.tail l) = 8 * p
-  front : wordOf m g.front = 0
-  line : ∀ e ∈ g.line, wordOf m e.2 ≠ 0
+  next : wordOf m (W.next l) = (g.front + g.line.length) % 2 ^ 64
+  turn : wordOf m (W.turn l) = g.front % 2 ^ 64
 
 /-- Thread `k` ended at the step `e`, in the start of the step `n`, and left its buffer empty. -/
 def EndedAt (tr : STrace) (n : Nat) (s : SState) (k e : Nat) : Prop :=
@@ -39,7 +37,7 @@ structure World (tr : STrace) (img : SImage) (W : Sites) (n : Nat) (B : Book) (s
   plain : ∀ k, ∀ m ∈ B.pend k, ∀ y ∈ tr.touches img m, y.atomic = false
   runs : ∀ k, B.live k ↔ ∃ t, s.threads k = some t ∧ t.done = false
   ended : ∀ k e, B.done k = some e → EndedAt tr n s k e
-  words : ∀ l, (B.ring l).shared = true → Words W l (B.ring l) s.mem
+  words : ∀ l, Words W l (B.ring l) s.mem
 
 theorem exec_same {start : Nat} {mem mem' : Bytes} {i : SInstr} (h : Exec hw start mem t i t' mem') :
     t'.entry = t.entry ∧ t'.done = t.done := by
@@ -173,13 +171,10 @@ theorem calm_mem (hs : SStep img.code os hw s e s') (hc : Calm e) (hf : Free img
 
 /-- The words of a queue stay where the bytes stay. -/
 theorem Words.stay {mem mem' : Bytes} (h : Words W l g mem)
-    (h1 : ∀ w b, w = W.tail l ∨ w ∈ g.nodes → InWord w b → mem' b = mem b) : Words W l g mem' := by
-  have h2 : ∀ w, w = W.tail l ∨ w ∈ g.nodes → wordOf mem' w = wordOf mem w :=
+    (h1 : ∀ w b, W.Word l w → InWord w b → mem' b = mem b) : Words W l g mem' := by
+  have h2 : ∀ w, W.Word l w → wordOf mem' w = wordOf mem w :=
     fun w hw => read64_congr fun x a1 a2 => h1 w x hw ⟨a1, a2⟩
-  refine ⟨fun p hp => (h2 _ (.inl rfl)).trans (h.tail p hp), (h2 _ (.inr List.mem_cons_self)).trans h.front,
-    fun e he => ?_⟩
-  rw [h2 e.2 (.inr (List.mem_cons_of_mem _ (List.mem_map.mpr ⟨e, he, rfl⟩)))]
-  exact h.line e he
+  exact ⟨(h2 _ (.inl rfl)).trans h.next, (h2 _ (.inr rfl)).trans h.turn⟩
 
 /-- A store instruction touches the bytes of its store, all of them. -/
 theorem puts_hits (h : PutsAt tr img k m p) (h1 : p.addr ≤ b) (h2 : b < p.addr + p.bytes.length) : Hits tr img m b := by
@@ -201,8 +196,7 @@ theorem puts_hits (h : PutsAt tr img k m p) (h1 : p.addr ≤ b) (h2 : b < p.addr
   exact List.mem_singleton.mpr rfl
 
 /-- Every buffered store lies in bytes its thread owns. -/
-theorem World.buffered (hw' : World tr img W n B s) {x : Nat → Option Nat} (h : Ordered tr img W n B x)
-    (hp : p ∈ bufOf s k)
+theorem World.buffered (hw' : World tr img W n B s) (h : Ordered tr img W n B) (hp : p ∈ bufOf s k)
     (h1 : p.addr ≤ b) (h2 : b < p.addr + p.bytes.length) : B.own b = some k := by
   obtain ⟨a, _, _, _, h3⟩ := hw'.held
   obtain ⟨i, hi, h4⟩ := List.getElem_of_mem hp

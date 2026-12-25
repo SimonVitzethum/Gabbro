@@ -13,52 +13,45 @@ namespace Gabbro.Core.S.Ledger
 variable {tr : STrace} {img : SImage} {W : Sites} {B B' : Book} {G : Nat → Book} {b e i j k l m n p r t w : Nat}
 
 /-- The books go on: what they keep, they keep after the step. -/
-theorem Ordered.goes (h : Ordered tr img W n B fun _ => none) (hu : Uses tr img W B n) (hd : Does tr img W B n B')
-    (hb : Buffers tr img B B' n) : Ordered tr img W (n + 1) B' fun _ => none := by
-  have hno : NoLock tr img n → ∀ l, tr.op img n = some (.release l) → (none : Option Nat) = some n :=
-    fun h1 l h2 => absurd h2 (h1 l).2
+theorem Ordered.goes (h : Ordered tr img W n B) (hu : Uses tr img W B n) (hd : Does tr img W B n B')
+    (hb : Buffers tr img B B' n) : Ordered tr img W (n + 1) B' := by
+  have h0 : ∀ {pend}, Buffers tr img B { B with pend := pend } n → Ordered tr img W (n + 1) { B with pend := pend } :=
+    fun h1 => h.touched hu h1
   cases hd with
-  | rest pend h1 _ => exact h.touched hu (hno h1) hb
-  | enter pend h1 h2 h3 h4 h5 h6 h7 h8 =>
-    have hk := hu.live _ h2.1
-    exact (h.touched hu (hno h1) hb).enter (h.settled h2 hk) hk h3 h4 h5 h6 h7 h8
-  | @take l k m pend h1 h2 h3 =>
-    obtain ⟨_, k', m', h4, _, h5, h6, h7, _⟩ := hu.acquire l _ h1
+  | rest pend => exact h0 hb
+  | enter pend h1 h2 h3 h4 => exact (h0 hb).enter (hu.live _ (locks_thread h2)) h3 h4
+  | take pend h1 h2 h3 =>
+    obtain ⟨_, k', h4, _, h5, h6, _⟩ := hu.acquire _ _ h1
     cases h2.symm.trans h4
-    refine (h.touched hu (fun l' h8 => ?_) hb).take h6 h3 h5 h7
-    cases h1.symm.trans h8
-  | @leave l k m pend h1 h2 h3 h4 h8 h5 =>
-    obtain ⟨_, _, _, _, h6, h7⟩ := hu.release l h1
-    have hk := hu.live _ h2.1
-    refine (h.touched hu (fun l' h9 => ?_) hb).leave (h.settled h2 hk) h3 h7 h4 h6 h8 h5
-    cases h1.symm.trans h9
-    exact if_pos rfl
-  | share Q pend h1 h2 h3 h4 h5 h6 =>
-    exact (h.touched hu (hno h1) hb).share (h.settled h2 (hu.live _ h2.1)) h2.1 h3 h4 h5 h6
+    exact (h0 hb).take h3 h5 h6
+  | leave pend h1 h2 h3 h4 h8 h5 => exact (h0 hb).leave (h.settled h2 (hu.live _ h2.1)) h3 h4 h8 h5
   | start P pend h1 h2 h3 h4 h5 h6 h7 h8 =>
     have hk := hu.live _ h2.1
-    exact (h.touched hu (hno h1) hb).start (h.settled h2 hk) h2 h3 hk h4 h5 h6 h7 h8
-  | finish pend h1 h2 h3 h4 => exact (h.touched hu (hno h1) hb).finish (h.settled h2 (hu.live _ h2.1)) h3 h4
-  | join pend h1 h2 h3 h4 h5 => exact (h.touched hu (hno h1) hb).join h2 (hu.live _ h2) h3 h4 h5
-  | gain P pend h1 h2 h3 h4 => exact (h.touched hu (hno h1) hb).gain h2 (hu.live _ h2) h3 h4
-  | lose P pend h1 _ h2 => exact (h.touched hu (hno h1) hb).lose h2
-  | crash B' h1 h2 h3 h4 h5 =>
-    have ha : ∀ l, tr.op img n = some (.release l) → (none : Option Nat) = some n := fun l h6 => by
-      rw [STrace.op, h1] at h6
-      cases h6
-    exact .crash (h.touched hu ha fun k s hs => .inl hs).atom h1 h2 h3 h5
+    exact (h0 hb).start (h.settled h2 hk) h2 h3 hk h4 h5 h6 h7 h8
+  | finish pend h1 h2 h3 h4 => exact (h0 hb).finish (h.settled h2 (hu.live _ h2.1)) h3 h4
+  | join pend h1 h2 h3 h4 h5 => exact (h0 hb).join h2 (hu.live _ h2) h3 h4 h5
+  | gain P pend h1 h2 h3 h4 => exact (h0 hb).gain h2 (hu.live _ h2) h3 h4
+  | lose P pend h1 _ h2 => exact (h0 hb).lose h2
+  | crash B' h1 h2 =>
+    have h3 := h0 (pend := B.pend) fun k s hs => .inl hs
+    exact .crash h3.atom h1 (fun l w b hw hb => ((h3.ring l).words w b hw hb).2) h2
 
 /-- What the books of a run keep before each of its steps. -/
-theorem Books.ordered (h : Books tr img W G) : ∀ n < tr.length, Ordered tr img W n (G n) fun _ => none
+theorem Books.ordered (h : Books tr img W G) : ∀ n < tr.length, Ordered tr img W n (G n)
   | 0, _ => by
-    refine ⟨fun _ _ _ _ i hi => absurd hi (Nat.not_lt_zero i), fun b k hb => .inl (h.own b k hb),
-      fun _ _ _ _ _ _ i hi => absurd hi (Nat.not_lt_zero i), fun k s hs => ?_,
-      fun i hi => absurd hi (Nat.not_lt_zero i),
-      fun l hl => ?_⟩
-    · rw [h.pend k] at hs
+    have none : ∀ {P : Nat → Prop}, ∀ i < 0, P i := fun i hi => absurd hi (Nat.not_lt_zero i)
+    refine ⟨fun _ _ _ _ => none, fun b k hb => .inl (h.fresh.own b k hb), fun _ _ _ _ _ _ => none, fun k s hs => ?_,
+      none, fun l => ?_⟩
+    · rw [h.fresh.pend k] at hs
       cases hs
-    · rw [h.shared l] at hl
-      cases hl
+    · obtain ⟨h1, h2, h3⟩ := h.fresh.ring l
+      refine ⟨h1 ▸ List.nodup_nil, fun k hk => ?_, fun h4 => ?_, by rw [h1]; exact Nat.two_pow_pos 64,
+        fun b hb _ => ⟨h.fresh.locks l b (.inr hb), none⟩,
+        fun w b hw hb => ⟨h.fresh.locks l b (.inl ⟨w, hw, hb⟩), none⟩, fun r hr => ?_⟩
+      · rw [h1] at hk
+        cases hk
+      · cases h2.symm.trans h4
+      · cases h3.symm.trans hr
   | n + 1, hn =>
     have hn' := Nat.lt_of_succ_lt hn
     (h.ordered n hn').goes (h.uses n hn') (h.goes n hn).1 (h.goes n hn).2
@@ -70,7 +63,7 @@ theorem drain_byte {x : STouch} {s : SState} {q : Pending} (h : tr[i]? = some (s
   exact ⟨rfl, rfl⟩
 
 /-- Two accesses of one byte that may not race: the first comes before the second. -/
-theorem Ordered.before {x y : STouch} (h : Ordered tr img W j B fun _ => none) (hu : Uses tr img W B j) (hij : i < j)
+theorem Ordered.before {x y : STouch} (h : Ordered tr img W j B) (hu : Uses tr img W B j) (hij : i < j)
     (hx : x ∈ tr.touches img i) (hy : y ∈ tr.touches img j) (h1 : x.outside = false) (h2 : x.who ≠ y.who)
     (h3 : x.addr ≤ b) (h4 : b < x.addr + x.len) (h5 : y.addr ≤ b) (h6 : b < y.addr + y.len)
     (h7 : ¬ (x.atomic = true ∧ y.atomic = true ∧ x.addr = y.addr ∧ x.len = y.len)) : SHb tr img i j := by
@@ -90,38 +83,16 @@ theorem Ordered.before {x y : STouch} (h : Ordered tr img W j B fun _ => none) (
       rw [a9] at h6
       exact (h9 m a5 (a7 b h5 h6)).trans a6
   | true =>
-    obtain ⟨c1, l, w, c2, c3, c4, c5⟩ := a4 ha
-    have hj := locks_thread c4
+    obtain ⟨c1, l, w, c2, c3, c4⟩ := a4 ha
     have hb : InWord w b := by
       rw [c3] at h5
       rw [c1, c3] at h6
       exact ⟨h5, h6⟩
-    have hp : x.atomic = false := by
-      cases hxa : x.atomic with
-      | false => rfl
-      | true =>
-        obtain ⟨d1, w', d2⟩ := h.atom i hij x hx hxa
-        have d3 : InWord w' b := by
-          rw [d2] at h3
-          rw [d1, d2] at h4
-          exact ⟨h3, h4⟩
-        cases word_same d3 hb
-        exact absurd ⟨hxa, ha, d2.trans c3.symm, d1.trans c1.symm⟩ h7
-    have hlock : ∀ {k' w'}, ¬ LocksAt tr img i k' w' := fun h8 => by
-      cases hp.symm.trans (locks_plain h8 hx)
-    have q := h.ring l c2
-    have hk : ∀ i, Knows tr img j y.who i → SHb tr img i j := fun i h8 => h8 j (Nat.le_refl j) hj
-    rcases c5 with rfl | c5 | ⟨c5, _⟩
-    · rcases (q.tail b hb).2 i hij hi with ⟨_, h8⟩ | h8
-      · exact absurd h8 hlock
-      · exact hk i (h8.knows a2 hij)
-    · rcases q.before y.who w c5 b hb i hij hi with h8 | h8 | ⟨_, h8⟩ | ⟨h8, _⟩
-      · exact absurd h8 hne
-      · exact hk i h8
-      · obtain ⟨_, ⟨_, h9⟩, _⟩ := q.left i h8
-        exact absurd h9 hlock
-      · cases h8
-    · exact hk i ((q.mine _ c5.mem b hb i hij ⟨x, hx, h3, h4, hp⟩).resolve_left hne)
+    obtain ⟨_, h8⟩ := ((h.ring l).words w b c2 hb).2 i hij hi
+    obtain ⟨v, h9⟩ := locks_touch h8
+    rw [h9] at hx
+    cases List.mem_singleton.mp hx
+    exact absurd ⟨rfl, ha, c3.symm, c1.symm⟩ h7
 
 theorem touch_lt {x : STouch} (h : x ∈ tr.touches img i) : i < tr.length := by
   rcases Nat.lt_or_ge i tr.length with h1 | h1

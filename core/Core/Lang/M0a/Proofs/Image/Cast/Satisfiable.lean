@@ -5,8 +5,8 @@ public import Core.Lang.M0a.Proofs.Image.Several.Text.Satisfiable
 public import Core.Trusted.Proofs.Platform.S.Contract2
 
 /-
-  The premises of `Cast.legs` hold together where the lines take locks (`Cast_erfuellbar`): context 0 opens lock 0 and
-  starts context 1, and the lines of both take the lock and give it back.
+  The premises of `Cast.legs` hold together where the lines take locks (`Cast_erfuellbar`): context 0 starts
+  context 1, and the lines of both take the lock and give it back.
 -/
 
 @[expose] public section
@@ -14,7 +14,7 @@ public import Core.Trusted.Proofs.Platform.S.Contract2
 namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Ref
-open Gabbro.Core.S.Ledger (Sites InWord imageOf holds_drop firmHw)
+open Gabbro.Core.S.Ledger (Sites imageOf firmHw)
 
 /-- *lock 0*, *unlock 0*, *stop*. -/
 def takeText : KCode := .atom (.more (.lock 0 0) rfl) (.atom (.more (.unlock 0) rfl) (.atom .stop .done))
@@ -23,35 +23,28 @@ def takeText : KCode := .atom (.more (.lock 0 0) rfl) (.atom (.more (.unlock 0) 
 def pairTree (c : Nat) : KCode :=
   if c = 0 then .set 0 (.lit 1) (.atom (.more (.spawn 1 0 0) rfl) takeText) else takeText
 
-/-- Where the words of the lock lie: 16 for what each context has, and the tail behind them. -/
+/-- Where the words of the lock lie: behind the word for the number of context 1. -/
 def pairSpot : Latch → Nat
-  | .tail _ => 64
-  | .free _ => 2
-  | .node c _ => 16 * c + 3
-  | .before c _ => 16 * c + 4
-  | .first c _ => 16 * c + 5
+  | .next _ => 2
+  | .turn _ => 3
   | .cell _ => 6
 
 def pairLatch (x : Latch) : Nat := ownWord + pairSpot x
 
 /-- The instruction at which context 1 begins. -/
-def pairEntry : Nat := 65
+def pairEntry : Nat := 50
 
 def pairYard (c : Nat) : Yard :=
-  ⟨ownWord + 16 * c, fun _ => 1, fun _ => pairEntry, fun _ => 8 * (ownWord + 16 * 1), fun _ => 0, fun _ => ownWord + 64,
-    fun _ => 3, fun _ => 4, fun _ => none, fun _ => 5⟩
+  ⟨ownWord + 16 * c, fun _ => 1, fun _ => pairEntry, fun _ => 8 * (ownWord + 16 * 1), fun _ => 0, fun _ => ownWord + 2,
+    fun _ => ownWord + 3, fun _ => none⟩
 
 /-- The first instructions of a context, and its lines at address `l`. -/
 def pairCode (c l : Nat) : SCode :=
   prologueAt (if c = 0 then .movRI .rbp (8 * (ownWord + 16 * 0)) else .movRR .rbp .rsp) 0 ++
     (pairTree c).image (pairTree c).sizeReg ⟨(ownEnd 0).mark, some (pairYard c)⟩ (pairTree c).tmp l
 
-def pairOpens : SCode := opensI (pairYard 0) (fun l => pairLatch (.free l)) [0]
-def pairHomes (c : Nat) : SCode :=
-  homesI (if c = 0 then .movRI .rbp (8 * (pairYard 0).base) else .movRR .rbp .rsp) (pairYard c) [0]
-
 /-- The text of both contexts. -/
-def pairText : SCode := (pairOpens ++ (pairHomes 0 ++ pairCode 0 28)) ++ (pairHomes 1 ++ pairCode 1 86)
+def pairText : SCode := pairCode 0 17 ++ pairCode 1 (pairEntry + 17)
 
 def pairImg (c : Nat) : Img where
   code a := pairText[a]?
@@ -93,7 +86,6 @@ def pairCast : Cast where
   yard := pairYard
   top := ownWord + 128
   locks := [0]
-  takes _ := [0]
   latch := pairLatch
   gifts _ := []
 
@@ -105,28 +97,6 @@ theorem pair_top : ownWord + 128 ≤ 2 ^ 44 :=
 theorem pair_small {n : Nat} (h : n < 128) : 8 * (ownWord + n) < 2 ^ 64 :=
   Nat.lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_left (Nat.add_lt_add_left h _) (by decide : 0 < 8))
     ((Nat.mul_le_mul_left 8 pair_top).trans (Nat.le_of_ble_eq_true rfl))
-
-theorem pair_apart {l n : Nat} (h : n < 64) : ownWord + 64 + l ≠ ownWord + n := fun h1 =>
-  absurd (Nat.add_left_cancel ((Nat.add_assoc ..).symm.trans h1))
-    (Nat.ne_of_gt (Nat.lt_of_lt_of_le h (Nat.le_add_right 64 l)))
-
-theorem pair_word {b n m : Nat} (h : InWord (ownWord + n) b) (h' : InWord (ownWord + m) b) : n = m :=
-  Nat.add_left_cancel (S.Ledger.word_same h h')
-
-/-- Lock 0 with its three nodes and its place. -/
-def pairSites : Sites where
-  tail l := ownWord + 64 + l
-  node l w := l = 0 ∧ (w = ownWord + 2 ∨ w = ownWord + (16 * 0 + 5) ∨ w = ownWord + (16 * 1 + 5))
-  keeps l b := l = 0 ∧ InWord (ownWord + 6) b
-  rank _ := 0
-  tail_one _ _ h := Nat.add_left_cancel h
-  node_one _ _ _ h h' := h.1.trans h'.1.symm
-  node_tail _ l' h := by
-    obtain ⟨-, h | h | h⟩ := h <;> exact absurd h (pair_apart (by decide))
-  keeps_one _ _ _ h h' := h.1.trans h'.1.symm
-  keeps_tail _ _ _ h h' := pair_apart (by decide) (S.Ledger.word_same h' h.2)
-  keeps_node _ _ _ _ h h' h'' := by
-    rcases h'.2 with rfl | rfl | rfl <;> exact absurd (pair_word h.2 h'') (by decide)
 
 theorem pair_low {c : Nat} (h : c = 0 ∨ c = 1) :
     ownWord + 16 * c + 2 ^ 28 ≤ 2 ^ 61 ∧ ownWord + 16 * c + 0 ≤ ownWord + 128 := by
@@ -218,62 +188,53 @@ theorem pair_closes (c : Nat) : Closes (pairTree c) := by
   · exact .inr (.inr (.inl rfl))
 
 /-- The words the lock has. -/
-theorem pair_has {x : Latch} (hx : pairCast.Has x) : x = .tail 0 ∨ x = .free 0 ∨ x = .node 0 0 ∨ x = .node 1 0 ∨
-    x = .before 0 0 ∨ x = .before 1 0 ∨ x = .first 0 0 ∨ x = .first 1 0 ∨ x = .cell 0 := by
-  cases x with
-  | tail | free | cell =>
-    cases List.mem_singleton.mp hx
-    simp only [true_or, or_true]
-  | node | before | first =>
-    cases List.mem_singleton.mp hx.2
-    rcases pair_mem hx.1 with rfl | rfl <;> simp only [true_or, or_true]
+theorem pair_has {x : Latch} (hx : pairCast.Has x) : x = .next 0 ∨ x = .turn 0 ∨ x = .cell 0 := by
+  cases x <;> cases List.mem_singleton.mp hx <;> simp only [true_or, or_true]
 
-theorem pair_spot {x : Latch} (hx : pairCast.Has x) : 0 < pairSpot x ∧ pairSpot x < 128 := by
-  rcases pair_has hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+theorem pair_spot {x : Latch} (hx : pairCast.Has x) : 0 < pairSpot x ∧ pairSpot x < 16 := by
+  rcases pair_has hx with rfl | rfl | rfl <;> decide
+
+theorem pair_single (x y : Latch) (hx : pairCast.Has x) (hy : pairCast.Has y) (h : pairLatch x = pairLatch y) :
+    x = y := by
+  replace h : pairSpot x = pairSpot y := Nat.add_left_cancel h
+  rcases pair_has hx with rfl | rfl | rfl <;> rcases pair_has hy with rfl | rfl | rfl <;>
+    first | rfl | exact absurd h (by decide)
+
+theorem pair_top_far : ownWord + 128 ≤ 2 ^ 61 :=
+  pair_top.trans (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide))
+
+theorem pair_under {x : Latch} (hx : pairCast.Has x) : pairLatch x < ownWord + 128 :=
+  Nat.add_lt_add_left (Nat.lt_trans (pair_spot hx).2 (by decide)) _
+
+/-- Lock 0 with its two words and its place. -/
+def pairSites : Sites := pairCast.sites pair_single fun _ hx => Nat.lt_of_lt_of_le (pair_under hx) pair_top_far
+
+theorem pair_sites {l : Nat} (hl : l ∈ pairCast.locks) :
+    pairSites.next l = pairLatch (.next l) ∧ pairSites.turn l = pairLatch (.turn l) := ⟨if_pos hl, if_pos hl⟩
 
 theorem pair_latched : pairCast.Latched pairSites where
-  once := List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩
-  opens _ _ _ h := h
-  under x hx := by
-    exact ⟨Nat.le_add_right _ _, Nat.add_lt_add_left (pair_spot hx).2 _, pair_small (pair_spot hx).2⟩
+  under x hx := ⟨Nat.le_add_right _ _, pair_under hx, pair_small (Nat.lt_trans (pair_spot hx).2 (by decide))⟩
   lands x _ c _ := Nat.lt_or_ge (pairLatch x) (ownWord + 16 * c)
   kid x hx _ _ _ := Nat.ne_of_gt (Nat.lt_add_of_pos_right (pair_spot hx).1)
-  single x y hx hy h := by
-    replace h : pairSpot x = pairSpot y := Nat.add_left_cancel h
-    rcases pair_has hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-      rcases pair_has hy with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        first | rfl | exact absurd h (by decide)
-  tail l hl := by
+  single := pair_single
+  sites _ hl := pair_sites hl
+  seats c _ l hl := by
     cases List.mem_singleton.mp hl
-    exact ⟨rfl, rfl⟩
-  nodes l hl m := by
-    cases List.mem_singleton.mp hl
-    refine ⟨fun h => ?_, fun h => ⟨rfl, ?_⟩⟩
-    · rcases h with ⟨_, h | h | h⟩
-      · exact .inl h
-      · exact .inr ⟨0, ⟨(by decide : 0 < 2), hl⟩, h⟩
-      · exact .inr ⟨1, ⟨(by decide : 1 < 2), hl⟩, h⟩
-    · rcases h with h | ⟨c, ⟨h1, _⟩, h⟩
-      · exact .inl h
-      · rcases pair_mem h1 with rfl | rfl
-        · exact .inr (.inl h)
-        · exact .inr (.inr h)
-  base _ _ l hl := by
-    cases List.mem_singleton.mp hl
-    exact ⟨rfl, rfl⟩
-  node _ _ _ _ := ⟨small_number (by decide : (3 : Nat) < 2 ^ 8) (by decide), Nat.add_assoc ..⟩
-  before _ _ _ _ := ⟨small_number (by decide : (4 : Nat) < 2 ^ 8) (by decide), Nat.add_assoc ..⟩
-  first _ _ _ _ := Nat.add_assoc ..
-  keeps l b := by
-    refine ⟨fun h => ⟨List.mem_singleton.mpr h.1, h.2⟩, fun h => ⟨List.mem_singleton.mp h.1, h.2⟩⟩
+    exact ⟨(pair_sites hl).1.symm, (pair_sites hl).2.symm⟩
+  far l hl w hw := by
+    rcases S.Ledger.word_of (A := (· ∈ pairCast.locks)) (n := fun l => pairLatch (.next l))
+      (t := fun l => pairLatch (.turn l)) hw with ⟨h1, _⟩ | ⟨_, h1⟩
+    · exact absurd h1 hl
+    · exact ⟨pair_top_far.trans (S.Ledger.word_far h1), S.Ledger.word_far h1⟩
+  keeps _ _ := Iff.rfl
   cells _ _ _ _ h := nomatch h
-  named _ _ l hl h := absurd (List.mem_singleton.mp hl) h
   locks c _ t l r on S h := by
     rcases pair_spots h with ⟨_, _, ⟨_, h⟩, _⟩ | ⟨_, h, h1, h2⟩ | ⟨_, h, _⟩ | ⟨h, _⟩ <;> cases h
-    exact ⟨List.mem_singleton.mpr rfl, rfl, h1 0, fun k n h4 => (nomatch (h1 k).symm.trans h4), fun _ => h2 0⟩
+    exact ⟨List.mem_singleton.mpr rfl, rfl, h1 0, fun k n h4 => (nomatch (h1 k).symm.trans h4), fun _ => h2 0,
+      fun h3 => absurd rfl h3⟩
   unlocks c _ t l on S h := by
     rcases pair_spots h with ⟨_, _, ⟨_, h⟩, _⟩ | ⟨_, h, _⟩ | ⟨_, h, h1, h2⟩ | ⟨h, _⟩ <;> cases h
-    exact ⟨fun h3 => (nomatch h1.symm.trans h3), ⟨none, h2 0⟩, fun _ => h2 0⟩
+    exact ⟨fun h3 => (nomatch h1.symm.trans h3), ⟨none, h2 0⟩, fun _ => h2 0, fun h3 => absurd rfl h3⟩
   stops c _ t S h l _ := by
     rcases pair_spots h with ⟨_, _, ⟨_, h⟩, _⟩ | ⟨_, h, _⟩ | ⟨_, h, _⟩ | ⟨_, h1, _⟩
     · cases h
@@ -288,40 +249,35 @@ theorem pair_stand {c d post : SCode} {a : Nat} (i : Nat) (h : pairText.drop a =
   show pairText[a + j]? = some x
   rw [← List.getElem?_drop, h, ← List.append_assoc, List.getElem?_append_left (List.getElem?_eq_some_iff.mp hx).1, hx]
 
-theorem pair_second : pairText.drop pairEntry = pairHomes 1 ++ pairCode 1 86 := List.drop_left' rfl
+theorem pair_second : pairText.drop pairEntry = pairCode 1 (pairEntry + 17) := List.drop_left' rfl
 
-theorem pair_first : pairText.drop 7 = pairHomes 0 ++ (pairCode 0 28 ++ (pairHomes 1 ++ pairCode 1 86)) := by
-  rw [pairText, List.append_assoc, List.append_assoc]
-  exact List.drop_left' rfl
-
-theorem pair_begins {p : Pt} {c n : Nat} (hc : c = 0 ∨ c = 1) (hr : p.rip = if c = 0 then 11 else 69)
+theorem pair_begins {p : Pt} {c n : Nat} (hc : c = 0 ∨ c = 1) (hr : p.rip = if c = 0 then 0 else pairEntry)
     (hs : c ≠ 0 → p.reg .rsp = 8 * (ownWord + 16 * c)) (hm : (8 * ownWord, n) ∈ p.mapped)
     (hn : 8 * (ownWord + 128) ≤ 8 * ownWord + n) : pairCast.Way c (Mid.first (pairTree c)) (.first 0) p := by
   have hw : ownWord + 16 * c + 0 ≤ ownWord + 128 ∧ ownWord + 128 ≤ mapWords := ⟨(pair_low hc).2, pair_top⟩
   have hb : 8 * (ownWord + 16 * c) < 2 ^ 64 := by rcases hc with rfl | rfl <;> exact pair_small (by decide)
   rcases hc with rfl | rfl
-  · have h1 : p.rip = 11 := hr
-    have h2 : Stand (pairImg 0) p.rip _ ∧ Stand (pairImg 0) (p.rip + _) _ :=
-      h1.symm ▸ pair_stand (a := 11) (c := prologueAt (.movRI .rbp (8 * (ownWord + 16 * 0))) 0)
-        (d := (pairTree 0).image (pairTree 0).sizeReg ⟨(ownEnd 0).mark, some (pairYard 0)⟩ (pairTree 0).tmp 28)
-        (post := pairHomes 1 ++ pairCode 1 86) 0 (by
-          rw [← List.append_assoc]
-          exact (List.drop_drop (i := 4) (j := 7)).symm.trans ((congrArg (List.drop 4) pair_first).trans
-            (List.drop_left' rfl)))
-    refine Leads.late <| begin_leads (gs := []) (P := pairPlan 0) h2.1 ?_ (pair_typed 0) (pair_fine 0)
+  · have h1 : p.rip = 0 := hr
+    have h2 := pair_stand (a := 0) (c := prologueAt (.movRI .rbp (8 * (ownWord + 16 * 0))) 0)
+        (d := (pairTree 0).image (pairTree 0).sizeReg ⟨(ownEnd 0).mark, some (pairYard 0)⟩ (pairTree 0).tmp 17)
+        (post := pairCode 1 (pairEntry + 17)) 0 (List.append_assoc ..)
+    have h4 : Stand (pairImg 0) p.rip (prologueAt (.movRI .rbp (8 * (ownWord + 16 * 0))) 0) := by
+      rw [h1]
+      exact h2.1
+    refine Leads.late <| begin_leads (gs := []) (P := pairPlan 0) h4 ?_ (pair_typed 0) (pair_fine 0)
         (pair_closes 0) hw rfl
       (Nat.two_pow_pos 64) hb finds_fixed (fun b h3 h4 => absurd h4 (Nat.not_lt_of_le h3)) ⟨n, hn, hm⟩
     have h3 := h2.2
-    rw [h1] at h3 ⊢
+    rw [h1]
     exact h3
-  · have h1 : p.rip = 69 := hr
+  · have h1 : p.rip = pairEntry := hr
     have h2 : Stand (pairImg 1) p.rip _ ∧ Stand (pairImg 1) (p.rip + _) _ :=
-      h1.symm ▸ pair_stand (a := 69) (c := prologueAt (.movRR .rbp .rsp) 0)
-        (d := (pairTree 1).image (pairTree 1).sizeReg ⟨(ownEnd 0).mark, some (pairYard 1)⟩ (pairTree 1).tmp 86)
+      h1.symm ▸ pair_stand (a := pairEntry) (c := prologueAt (.movRR .rbp .rsp) 0)
+        (d := (pairTree 1).image (pairTree 1).sizeReg ⟨(ownEnd 0).mark, some (pairYard 1)⟩ (pairTree 1).tmp
+          (pairEntry + 17))
         (post := []) 1 (by
           rw [List.append_nil]
-          exact (List.drop_drop (i := 4) (j := pairEntry)).symm.trans ((congrArg (List.drop 4) pair_second).trans
-            (List.drop_left' rfl)))
+          exact pair_second)
     refine Leads.late <| begin_leads (gs := []) (P := pairPlan 1) h2.1 ?_ (pair_typed 1) (pair_fine 1)
         (pair_closes 1) hw rfl
       (Nat.two_pow_pos 64) hb (finds_stack (hs nofun)) (fun b h3 h4 => absurd h4 (Nat.not_lt_of_le h3)) ⟨n, hn, hm⟩
@@ -356,9 +312,6 @@ theorem pair_ok (hos : S.OsOk pairContract os) : pairCast.Ok (imageOf pairText) 
       spawns := fun c _ {t s x d on S} h => ?_
       joins := fun c _ {t x on S} h => ?_
       latched := pair_latched
-      opens := holds_drop (post := (pairHomes 0 ++ pairCode 0 28) ++ (pairHomes 1 ++ pairCode 1 86))
-        (List.append_assoc ..)
-      homes := fun c hc => ?_
       begins := fun c hc p h1 h2 _ h4 => ⟨.first 0, nofun, ?_⟩ }
   · exact (pair_low (pair_mem hc)).1
   · exact (pair_low (pair_mem hc)).2
@@ -373,52 +326,40 @@ theorem pair_ok (hos : S.OsOk pairContract os) : pairCast.Ok (imageOf pairText) 
   · show (if d = 0 then 0 else pairEntry) < 2 ^ 64
     split
     · exact Nat.two_pow_pos 64
-    · exact S.Ledger.small_word (by decide : (65 : Nat) < 2 ^ 8)
+    · exact S.Ledger.small_word (by decide : (50 : Nat) < 2 ^ 8)
   · rcases pair_spots h with ⟨h1, rfl, ⟨_, h2⟩, h3⟩ | ⟨_, h, _⟩ | ⟨_, h, _⟩ | ⟨h, _⟩
     · cases h2
       exact ⟨h1, List.not_mem_nil, h3.symm ▸ ⟨(by decide : 1 < 2), Nat.one_ne_zero, rfl, rfl, rfl, rfl,
         Nat.two_pow_pos 28⟩⟩
     all_goals cases h
   · rcases pair_spots h with ⟨_, _, ⟨_, h⟩, _⟩ | ⟨_, h, _⟩ | ⟨_, h, _⟩ | ⟨h, _⟩ <;> cases h
-  · rcases pair_mem hc with rfl | rfl
-    · exact holds_drop pair_first
-    · exact holds_drop pair_second
   · have h5 := pair_mem hc
     refine pair_begins h5 (h1.trans ?_) h2 (h4 ▸ hl ▸ List.mem_singleton.mpr rfl) hn
     rcases h5 with rfl | rfl <;> rfl
 
 theorem pair_fits (c : Nat) (o : Option S.SOp) (a : Atom) : (⟨o, some (pairYard c)⟩ : Around).Fits a := by
   have h0 : (0 : Nat) < 2 ^ 28 := Nat.two_pow_pos 28
-  have h3 : (3 : Nat) < 2 ^ 28 := small_number (by decide) (by decide)
-  have h4 : (4 : Nat) < 2 ^ 28 := small_number (by decide) (by decide)
   unfold Around.Fits
   split
   · intro y e
     cases e
-    refine ⟨small_number (by decide : (65 : Nat) < 2 ^ 8) (by decide), ?_, h0⟩
+    refine ⟨small_number (by decide : (50 : Nat) < 2 ^ 8) (by decide), ?_, h0⟩
     exact pair_small (by decide : 16 * 1 < 128)
   · intro y e
     cases e
     exact ⟨small_number (by decide : (1 : Nat) < 2 ^ 8) (by decide), h0⟩
   · intro y e
     cases e
-    exact ⟨h3, h4, pair_small (by decide : 64 < 128)⟩
+    exact ⟨pair_small (by decide : 2 < 128), pair_small (by decide : 3 < 128)⟩
   · intro y e
     cases e
-    exact ⟨h3, h4⟩
+    exact pair_small (by decide : 3 < 128)
   · exact fun _ h => nomatch h
   · exact fun _ h => nomatch h
   · exact fun _ h => nomatch h
   · trivial
 
 theorem pair_encoded : Encoded pairText := by
-  have hh : ∀ c, c = 0 ∨ c = 1 → Encoded (pairHomes c) := fun c hc => by
-    have h1 : 8 * (ownWord + 16 * c) < 2 ^ 64 := by rcases hc with rfl | rfl <;> exact pair_small (by decide)
-    refine homes_encoded ?_ fun l _ => ⟨small_number (by decide : (8 * 5 : Nat) < 2 ^ 8) (by decide),
-      small_number (by decide : (3 : Nat) < 2 ^ 8) (by decide)⟩
-    split
-    · exact straight_movRI _ (pair_small (by decide : 16 * 0 < 128))
-    · exact straight_movRR _ _
   have hc : ∀ c l, Encoded (pairCode c l) := fun c l => by
     refine context_encoded (fun x hx => (straight_prologue ?_ _ x hx).1) ?_ fun a _ => pair_fits c _ a
     · split
@@ -426,10 +367,7 @@ theorem pair_encoded : Encoded pairText := by
       · exact straight_movRR _ _
     · unfold pairTree
       split <;> exact Nat.zero_le _
-  refine .append (.append ?_ (.append (hh 0 (.inl rfl)) (hc 0 28))) (.append (hh 1 (.inr rfl)) (hc 1 86))
-  exact opens_encoded fun l hl => by
-    cases List.mem_singleton.mp hl
-    exact ⟨pair_small (by decide : 64 < 128), pair_small (by decide : 2 < 128)⟩
+  exact .append (hc 0 17) (hc 1 (pairEntry + 17))
 
 theorem pair_firm (hos : S.OsOk pairContract os) : S.Ledger.Firm (imageOf pairText) os firmHw where
   answers := (pair_ok hos).host.stores
@@ -468,7 +406,7 @@ theorem Cast_erfuellbar : ∃ (Z : Cast) (img : S.SImage) (os : S.Os) (hw : S.SH
   refine ⟨_, _, os, _, _, pair_ok hos, rfl, h0, hos.mapsAgree, hos.unmapsAgree, hos.disjointMaps,
     ⟨(by decide : 1 < 2), fun c hc => ?_⟩, [(_, _), (_, _)], _, rfl, .cons (.crash rfl) (.cons (.exec (k := 0)
       (t := S.Thread.start (os.restartRegs 1) (os.restartFlags 1))
-      (i := .movRI .rdi (8 * (ownWord + 64))) rfl rfl rfl rfl (h0.encodes 0 _ rfl) (.movRI _ _)
+      (i := .movRI .rax 0) rfl rfl rfl rfl (h0.encodes 0 _ rfl) (.movRI _ _)
       (fun _ _ => by exact Nat.zero_le _) nofun nofun nofun) (.nil _)), ⟨fun i s q a v h => ?_, fun i s q a h => ?_⟩⟩
   · rcases pair_mem hc with rfl | rfl
     · exact ⟨_, rfl, _, .set (.atom (.more .started) (.here _ _ _))⟩

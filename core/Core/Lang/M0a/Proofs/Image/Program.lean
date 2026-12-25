@@ -204,8 +204,8 @@ theorem accepted_hasRules {t : String} (h : accepts t = true) :
 
 theorem ownMemory_text (hp : p.Accepted) : ownMemory p.text =
     if p.code.slots = 0 then none else some (ownBase, (8 * p.code.slots + 4095) / 4096 * 4096) := by
-  rw [ownMemory, formsOf_one hp.noEntry, List.headD_cons, readCode_text hp, Option.bind_some, KCode.room, KCode.filled,
-    KCode.marked, KCode.words, hp.code_starts, hp.code_latchEnd, List.length_nil, Nat.zero_add, Nat.add_zero,
+  rw [ownMemory, formsOf_one hp.noEntry, List.headD_cons, readCode_text hp, Option.bind_some, KCode.room,
+    KCode.words, hp.code_starts, hp.code_latchEnd, List.length_nil, Nat.zero_add, Nat.add_zero,
         List.length_singleton, Nat.sub_self, Nat.mul_zero, Nat.add_zero, pageBytes]
 
 /-- The forms make up every text. -/

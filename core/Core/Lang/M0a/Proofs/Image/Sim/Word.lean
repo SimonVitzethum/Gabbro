@@ -29,6 +29,21 @@ theorem wordOf_store {m : Bytes} {l v : Nat} (hv : v < 2 ^ 64) : wordOf (storeWo
     List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hk]
   exact Nat.mod_mod _ _
 
+theorem bytesOf_word (v : Nat) : bytesOf (v % 2 ^ 64) = bytesOf v := by
+  refine List.map_congr_left fun k hk => ?_
+  have h1 : k < 8 := List.mem_range.mp hk
+  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt h1
+  have h2 : 2 ^ 64 = 256 ^ k * 256 ^ (d + 1) := by
+    rw [← Nat.pow_add, ← Nat.add_assoc, ← hd]
+    rfl
+  rw [h2, Nat.mod_mul_right_div_self]
+  exact Nat.mod_mod_of_dvd _ ⟨256 ^ d, Nat.pow_succ'⟩
+
+/-- A store of a number leaves its word in memory. -/
+theorem wordOf_stored {m : Bytes} {l v : Nat} : wordOf (storeWord m l v) l = v % 2 ^ 64 := by
+  rw [storeWord, ← bytesOf_word]
+  exact wordOf_store (Nat.mod_lt _ (Nat.two_pow_pos 64))
+
 /-- A byte lies in one word only. -/
 theorem word_apart {x l l' : Nat} (h1 : 8 * l ≤ x) (h2 : x < 8 * l' + 8) (h : l' < l) : False :=
   Nat.not_lt.mpr (Nat.le_trans (Nat.mul_le_mul_left 8 h : 8 * (l' + 1) ≤ 8 * l) h1) h2

@@ -45,25 +45,8 @@ theorem image_yard {y y' : Yard} (h : y.cell = y'.cell) : ∀ (k : KCode) (l : N
   | .loop _ b k, l => by simp only [KCode.image, List.length_append, testI, plain, List.length_map, List.length_cons,
       image_yard h b, image_yard h k]
 
-theorem opens_congr {y y' : Yard} (h : y.tail = y'.tail) (f : Nat → Nat) : ∀ ls : List Nat, opensI y f ls = opensI y'
-    f ls
-  | [] => rfl
-  | l :: ls => by
-    have h1 : (fun l => openI y l (f l)) = fun l => openI y' l (f l) := funext fun l => by rw [openI, openI, h]
-    rw [opensI, opensI, h1]
-
-theorem homes_congr {y y' : Yard} (h : y.first = y'.first) (h' : y.node = y'.node) (i : S.SInstr) :
-    ∀ ls : List Nat, homesI i y ls = homesI i y' ls
-  | [] => rfl
-  | l :: ls => by
-    have h1 : homeI y = homeI y' := funext fun l => by rw [homeI, homeI, h, h']
-    rw [homesI, homesI, h1]
-
 /-- The first instructions of context 0 do not hang on them at all. -/
-theorem lead_yard (k : KCode) : k.lead (k.yardAt 0) = k.lead k.yard := by
-  rw [KCode.lead, KCode.lead, KCode.enter, KCode.enter, opens_congr (y := k.yardAt 0) (y' := k.yard) rfl,
-    homes_congr (y := k.yardAt 0) (y' := k.yard) rfl rfl]
-  rfl
+theorem lead_yard (k : KCode) : k.lead (k.yardAt 0) = k.lead k.yard := rfl
 
 theorem main_length (k : KCode) : (k.mainWith (k.yardAt 0)).length = k.mainImage.length := by
   rw [KCode.mainImage, KCode.mainWith, KCode.mainWith, List.length_append, List.length_append, lead_yard,
@@ -183,23 +166,19 @@ theorem Prog.Ok.latch_short (c : Ref.Ctx) : (p.codeOf c).latchEnd ≤ textLimit 
 
 theorem Prog.Ok.latch_main : p.code.latchEnd ≤ textLimit + 1 := p.codeOf_zero ▸ hp.latch_short 0
 
-theorem Prog.Ok.filled_main : p.code.filled ≤ 7 * textLimit + 7 := by
+theorem Prog.Ok.words_short : p.code.words ≤ 7 * textLimit + 7 := by
   have h1 := hp.slots_main
-  have h2 := hp.latch_main
   have h3 := (Nat.le_add_left _ _).trans hp.counted.1
-  have h4 : 2 * p.code.latchEnd ≤ 2 * textLimit + 2 := Nat.mul_le_mul_left 2 h2
-  have h5 : 7 * textLimit = 3 * textLimit + textLimit + (2 * textLimit + textLimit) := by
-    rw [← Nat.succ_mul 3, ← Nat.succ_mul 2, ← Nat.add_mul]
-  rw [KCode.filled, KCode.marked, hp.words_main, h5]
+  have h5 : 7 * textLimit = 3 * textLimit + textLimit + 3 * textLimit := by
+    rw [← Nat.succ_mul 3, ← Nat.add_mul]
+  rw [hp.words_main, h5]
   generalize 3 * textLimit = a at h1 ⊢
-  generalize 2 * textLimit = b at h4 ⊢
-  generalize 2 * p.code.latchEnd = c at h4 ⊢
-  generalize textLimit = d at h2 h3 ⊢
+  generalize textLimit = d at h3 ⊢
   omega
 
 theorem Prog.Ok.room_main : p.code.room ≤ 10 * textLimit + 10 := by
   have h1 : 3 * p.code.latchEnd ≤ 3 * textLimit + 3 := Nat.mul_le_mul_left 3 hp.latch_main
-  have h2 := hp.filled_main
+  have h2 := hp.words_short
   rw [KCode.room, show 10 * textLimit = 3 * textLimit + 7 * textLimit from Nat.add_mul 3 7 _]
   generalize 3 * textLimit = a at h1 ⊢
   generalize 7 * textLimit = b at h2 ⊢
@@ -218,61 +197,23 @@ theorem Prog.Ok.spread_top : 8 * ownWord + (pageBytes p.code.room + 8 * workerWo
   exact (Nat.add_le_add_left (Nat.add_le_add h7 h5) (8 * ownWord)).trans h6
 
 omit hp in
-theorem flat_length {f : Nat → SCode} {w : Nat} (h : ∀ l, (f l).length = w) : ∀ ls : List Nat,
-    (ls.flatMap f).length = w * ls.length
-  | [] => rfl
-  | l :: ls => by rw [List.flatMap_cons, List.length_append, h, flat_length h ls, List.length_cons, Nat.mul_succ,
-      Nat.add_comm]
-
-omit hp in
-theorem opens_length (y : Yard) (f : Nat → Nat) : ∀ ls : List Nat, (opensI y f ls).length ≤ 6 * ls.length + 1
-  | [] => Nat.zero_le _
-  | l :: ls => by
-    rw [opensI, List.length_append, flat_length (w := 6) (f := fun l => openI y l (f l)) fun _ => rfl]
-    exact Nat.le_refl _
-
-omit hp in
-theorem homes_length (i : S.SInstr) (y : Yard) : ∀ ls : List Nat, (homesI i y ls).length ≤ 3 * ls.length + 1
-  | [] => Nat.zero_le _
-  | l :: ls => by
-    rw [homesI, List.length_cons, flat_length (w := 3) (f := homeI y) fun _ => rfl]
-
-omit hp in
 theorem prologueAt_short (i : S.SInstr) (n : Nat) : (prologueAt i n).length ≤ 18 := by
   rw [prologueAt]
   split <;> exact Nat.le_of_ble_eq_true rfl
 
-omit hp in
-theorem lead_length (k : KCode) (y : Yard) : (k.lead y).length ≤ 9 * k.latchEnd + 20 := by
-  have h1 := opens_length y (lockWord · + 1) (List.range k.latchEnd)
-  have h2 := homes_length (.movRI .rbp (8 * y.base)) y k.takes
-  have h3 := prologueAt_short (.movRI .rbp (8 * y.base)) k.marked
-  have h4 := k.takes_length
-  rw [List.length_range] at h1
-  have h5 := Nat.mul_le_mul_left 3 h4
-  rw [KCode.lead, KCode.enter, List.length_append, List.length_append,
-    show 9 * k.latchEnd = 6 * k.latchEnd + 3 * k.latchEnd from Nat.add_mul 6 3 _]
-  generalize 6 * k.latchEnd = a at h1 ⊢
-  generalize 3 * k.latchEnd = b at h5 ⊢
-  generalize 3 * k.takes.length = c at h2 h5
-  omega
-
 /-- The code of context 0 is no longer than its text allows. -/
-theorem Prog.Ok.main_short : p.code.mainImage.length ≤ 9 * textLimit + 29 + 28 * p.code.chars := by
-  have h1 := lead_length p.code p.code.yard
-  have h2 := length_image (size := p.code.sizeReg) (m := ⟨(ownEnd p.code.marked).mark, some p.code.yard⟩)
+theorem Prog.Ok.main_short : p.code.mainImage.length ≤ 18 + 28 * p.code.chars := by
+  have h2 := length_image (size := p.code.sizeReg) (m := ⟨(ownEnd p.code.words).mark, some p.code.yard⟩)
     (tmp := p.code.tmp) (Nat.le_refl 28) p.code (p.code.lead p.code.yard).length
-  have h3 := hp.latch_main
-  have h4 : 9 * p.code.latchEnd + 20 ≤ 9 * textLimit + 29 := Nat.add_le_add_right (Nat.mul_le_mul_left 9 h3) 20
   rw [KCode.mainImage, KCode.mainWith, List.length_append]
-  exact Nat.add_le_add (h1.trans h4) h2
+  exact Nat.add_le_add (prologueAt_short _ _) h2
 
 /-- The code of context 0 begins the text, and the code of each other one is near. -/
 theorem Prog.Ok.entry_short {i : Nat} (hi : i < p.crew.length) : p.code.mainImage.length + workerRoom * i < 2 ^ 64 := by
   have h3 := Nat.mul_le_mul_left 28 hp.counted.2
   have h4 := Nat.mul_le_mul_left workerRoom (Nat.le_trans (Nat.le_of_lt hi)
     (Nat.le_trans (Nat.le_add_left _ _) hp.counted.1))
-  have h5 : 9 * textLimit + 29 + 28 * textLimit + workerRoom * textLimit < 2 ^ 64 := by
+  have h5 : 18 + 28 * textLimit + workerRoom * textLimit < 2 ^ 64 := by
     rw [workerRoom, textLimit]
     exact Nat.le_of_ble_eq_true rfl
   exact Nat.lt_of_le_of_lt (Nat.add_le_add (hp.main_short.trans (Nat.add_le_add_left h3 _)) h4) h5
@@ -291,7 +232,7 @@ theorem Prog.Ok.code_length (hc : p.crew ≠ []) : (srules.code p.text).length �
     · show _ ≤ p.whole.chars
       rw [Prog.whole, chars_app]
       exact Nat.le_add_right _ _
-  have h8 : p.code.mainImage.length + workerRoom * p.crew.length ≤ 9 * textLimit + 29 + 171 * textLimit := by
+  have h8 : p.code.mainImage.length + workerRoom * p.crew.length ≤ 18 + 171 * textLimit := by
     refine Nat.le_trans ?_ (Nat.add_le_add_left (Nat.mul_le_mul_left 171 h7) _)
     rw [Nat.mul_add, ← Nat.mul_assoc, Nat.add_comm (171 * 24 * _), ← Nat.add_assoc]
     exact Nat.add_le_add (hp.main_short.trans (Nat.add_le_add_left (Nat.mul_le_mul_right _

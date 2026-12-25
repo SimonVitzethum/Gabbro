@@ -108,7 +108,7 @@ theorem place_atom (x : Atom) (l a : Nat) : x.image size m (l + a) = place a (x.
         rfl
       | lock i r =>
         show lockI y i r (l + a) = place a (lockI y i r l)
-        rw [lockI, moved l 6]
+        rw [lockI, moved l 4]
         rfl
       | allocL b s =>
         show ((y.cell b).map (placeI · s)).getD [] = place a (((y.cell b).map (placeI · s)).getD [])
