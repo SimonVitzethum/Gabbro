@@ -39,26 +39,41 @@ const ONCE: u32 = 0x4000_0000;
 pub fn wait(file: u32, event: u16, page: &mut pages, until: deadline) else Timeout
     uses read bell, write places, wait event, ask host.system
 {
-    let i = free_place(file) else return ask(file, event, page, until)?;
+    let i = free_place(file) else {
+        let _ = ask(file, event, page, until)?;
+        return;
+    }
     let state = &places[i];
     state.store(.waiting, .sequential);
     // `Attendant.close` stores and looks in the other order, so one of the two sees the other.
     let list = bell.load(.sequential);
     if list == 0 {
         state.store(.free, .release);
-        return ask(file, event, page, until)?;
+        let _ = ask(file, event, page, until)?;
+        return;
     }
     page.write(0, bytes_of(&(event as u32 | ONCE)));
     page.write(behind_event(), bytes_of(&(i as u64)));
     calls.change_list(list - 1, ENTER, file, page) else {
         state.store(.free, .release);
-        return ask(file, event, page, until)?;
+        let _ = ask(file, event, page, until)?;
+        return;
     }
     defer {
         calls.change_list(list - 1, REMOVE, file, page) else { }
         state.store(.free, .release);
     }
     state.wait_while(.waiting, until)?;
+}
+
+/// The same, but it returns only when the system has said that `file` is ready, so a call that waits may follow. The
+/// context is held meanwhile.
+pub fn wait_sure(file: u32, event: u16, page: &mut pages, until: deadline) else Timeout
+    uses wait event, ask host.system
+{
+    loop bounded until {
+        if ask(file, event, page, until)? { return; }
+    } else fail Timeout();
 }
 
 /// Where the number of an entry stands behind its event, which differs between architectures.
@@ -78,16 +93,19 @@ fn free_place(file: u32) -> usize else Busy ensures result < PLACES {
 }
 
 /// One question for two files, whose call holds this context: the second is a timer of the system that is ready from
-/// `until` on. So the system ends the wait, and nobody here looks at a clock.
-fn ask(file: u32, event: u16, page: &mut pages, until: deadline) else Timeout {
+/// `until` on. So the system ends the wait, and nobody here looks at a clock. Is `file` ready? False if the call was
+/// broken off.
+fn ask(file: u32, event: u16, page: &mut pages, until: deadline) -> bool else Timeout {
     let timer = calls.new_timer(1, 0x8_0800) else fail Timeout();
     defer calls.close_quietly(timer);
     calls.set_timer(timer, until) else fail Timeout();
     let both = [Question(file, event, answer: 0), Question(file: timer, event: READABLE, answer: 0)];
     page.write(0, bytes_of(&both));
-    let _ = calls.poll_alone(page, both.len) else return;
+    let _ = calls.poll_alone(page, both.len) else return false;
     let answers = page.as_slice::[Question]();
-    if answers[0].answer == 0 && answers[1].answer != 0 { fail Timeout(); }
+    if answers[0].answer != 0 { return true; }
+    if answers[1].answer != 0 { fail Timeout(); }
+    return false;
 }
 
 /// The worker that asks for all. One entry of the program opens it and calls `serve` until the program ends.

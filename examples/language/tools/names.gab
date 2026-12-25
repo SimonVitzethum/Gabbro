@@ -14,9 +14,7 @@ pub fn Names.create(seed: u64) -> Names else OutOfMemory uses allocate {
 pub fn Names.number_of(self: &mut Names, word: &[]u8) -> usize else OutOfMemory uses allocate {
     let next = self.numbers.len;
     let known = self.numbers.get(word) else {
-        let mut copy = List.create::[u8](word.len)?;
-        defer else copy.free();
-        copy.append(word)?;
+        let copy = List.of(word)?;
         let old = self.numbers.put(copy, next) else refused {
             refused.value.key.free();
             fail OutOfMemory();
@@ -33,18 +31,21 @@ pub fn Names.free(self: Names) {
 
 fn main(handoff: host.Handoff) -> u8 on start {
     let line = handoff.argument(1) else "to be or not to be";
-    number(line, 7) else {
-        files.print_error("names: no memory\n");
+    number(line, 7) else e {
+        files.print_error("names: {e}\n");
         return 1;
     }
     return 0;
 }
 
-fn number(line: &[]u8, seed: u64) else OutOfMemory {
+fn number(line: &[]u8, seed: u64) else files.FileError {
     let mut names = Names.create(seed)?;
     defer names.free();
-    for word in text.words(line) { files.print("{names.number_of(word)?} "); }
-    files.print("\n");
+    for word in text.words(line) {
+        let its = names.number_of(word)?;
+        files.print("{its} ")?;
+    }
+    files.print("\n")?;
 }
 
 fn finds_a_word_again() -> bool else Failed on test {

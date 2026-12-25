@@ -22,5 +22,5 @@ fn count_lines(name: &[]u8) else Failed {
     defer line.free();
     let mut lines: u64 = 0;
     while file.read_line(&mut line, most: LONGEST)? { lines +%= 1; }
-    files.print("{lines}\n");
+    files.print("{lines}\n")?;
 }

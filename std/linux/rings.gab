@@ -200,7 +200,9 @@ pub fn Rings.write(self: &mut Rings, file: File, at: u64, bytes: &[]u8) -> usize
 
 /// Asks the system to end all operations on `file`. Each of them still has an answer of its own, `STOPPED` or how far
 /// it came, and until then its bytes stay where they are.
-pub fn Rings.stop(self: &mut Rings, file: File) -> usize else NotAsked ensures result < OPERATIONS {
+pub fn Rings.ask_to_stop(self: &mut Rings, file: File) -> usize else NotAsked
+    ensures result < OPERATIONS
+{
     let number = self.number_of(file)?;
     return self.put(.stop, number, 0, self.free_place()?, 0);
 }
