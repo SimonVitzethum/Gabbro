@@ -54,11 +54,11 @@ theorem Seen.cryptoHygiene : S.CryptoHygiene tr img := by
 theorem Seen.sharedMarked : S.SharedMarked tr img hw := by
   intro i acc s₁ k rip ha _ _ hor
   have h0 := h.access ha
-  rcases hor with ⟨j, y, hy, _, hn, _⟩ | ⟨j, s', q, a, v, hq, _⟩ | ⟨j, s', q, a, hq, _⟩ | ⟨q, a, _, _, hw'⟩ |
+  rcases hor with ⟨j, y, hy, hn, _⟩ | ⟨q, a, _, _, hw'⟩ |
     ⟨c, _, _, _, k', _, _, _, _, hn, hk⟩ | ⟨j, s', k', a, hq, _⟩
-  · exact absurd ((h.touches hy).1.trans h0.symm) hn
-  · exact (h.own_at hq).elim
-  · exact (h.own_at hq).elim
+  · rcases hn with hn | hn
+    · exact absurd ((h.touches hy).2.symm.trans hn) Bool.false_ne_true
+    · exact absurd ((h.touches hy).1.trans h0.symm) hn
   · exact absurd hw' h.no_window
   · refine absurd (Eq.trans ?_ h0.symm) hn
     rcases hk with hk | ⟨_, _, hk, _⟩ <;> exact h.thread hk

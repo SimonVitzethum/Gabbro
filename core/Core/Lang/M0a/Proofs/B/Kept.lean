@@ -40,6 +40,38 @@ theorem Ran.dutiful (hp : p.Accepted) (hs : Selected p.text hw) (R : Ran p hw t0
 section goal
 
 variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+
+section ordered
+
+variable {h : Hw} (hp : p.Ok) (hr : M.rowsHold p.text h)
+include he hp
+
+theorem Prog.Ok.model_code : M.code p.text = elaborateText p.text := by
+  rw [CodeModel.code, hp.headed.devices, he]
+  rfl
+
+include hr
+
+/-- The executions of B of the text of a program in order, from any free start, are runs of the program. -/
+theorem Prog.Ok.ranFrom {img ua0 : Nat → Nat} (hx : M.execsBFrom p.text h t0 img ua0 x) : Ran p h t0 x := by
+  have hd := hp.headed
+  have hcode := hp.model_code M he
+  obtain ⟨h1, h2, h3, h4, -, h5, -⟩ := hx
+  rw [hcode] at h1 h3
+  exact ⟨⟨img, ua0, h1⟩, h2.trans hd.durable,
+    fun i c m he => ⟨((h4 i c m he).1).trans (hd.label _), (h4 i c m he).2⟩, h5, fun c => .inl (h3 c)⟩
+
+/-- The executions of B of the text of a program in order from its canonical start are runs of the program. -/
+theorem Prog.Ok.ranInit (hx : M.execsB p.text h x) : Ran p h (TCtl.init (elaborateText p.text)) x := by
+  have hd := hp.headed
+  have hcode := hp.model_code M he
+  obtain ⟨h1, h2, h4, -, h5, -⟩ := hx
+  rw [hcode] at h1
+  exact ⟨⟨_, _, h1⟩, h2.trans hd.durable,
+    fun i c m he => ⟨((h4 i c m he).1).trans (hd.label _), (h4 i c m he).2⟩, h5, fun c => .inr rfl⟩
+
+end ordered
+
 include ha he
 
 /-- The executions of B of an accepted text, from any free start, are runs of the program. -/
@@ -48,28 +80,14 @@ theorem ran_from {t : String} {h : Hw} {t0 : Ctx → TCtl} {img ua0 : Nat → Na
     ∃ p : Prog, p.Accepted ∧ p.text = t ∧ Selected p.text h ∧ Ran p h t0 x := by
   rw [ha] at hac
   obtain ⟨p, hp, rfl⟩ := accepts_program hac
-  have hd := hp.headed
-  have hcode : M.code p.text = elaborateText p.text := by
-    rw [CodeModel.code, hd.devices, he]
-    rfl
-  obtain ⟨h1, h2, h3, h4, -, h5, -⟩ := hx
-  rw [hcode] at h1 h3
-  exact ⟨p, hp, rfl, ⟨hr.1, hr.2.1⟩, ⟨img, ua0, h1⟩, h2.trans hd.durable,
-    fun i c m he => ⟨((h4 i c m he).1).trans (hd.label _), (h4 i c m he).2⟩, h5, fun c => .inl (h3 c)⟩
+  exact ⟨p, hp, rfl, ⟨hr.1, hr.2.1⟩, hp.ranFrom M he hr hx⟩
 
 /-- The executions of B of an accepted text from its canonical start are runs of the program. -/
 theorem ran_init {t : String} {h : Hw} (hac : M.accepts t) (hr : M.rowsHold t h) (hx : M.execsB t h x) :
     ∃ p : Prog, p.Accepted ∧ p.text = t ∧ Selected p.text h ∧ Ran p h (TCtl.init (elaborateText p.text)) x := by
   rw [ha] at hac
   obtain ⟨p, hp, rfl⟩ := accepts_program hac
-  have hd := hp.headed
-  have hcode : M.code p.text = elaborateText p.text := by
-    rw [CodeModel.code, hd.devices, he]
-    rfl
-  obtain ⟨h1, h2, h4, -, h5, -⟩ := hx
-  rw [hcode] at h1
-  exact ⟨p, hp, rfl, ⟨hr.1, hr.2.1⟩, ⟨_, _, h1⟩, h2.trans hd.durable,
-    fun i c m he => ⟨((h4 i c m he).1).trans (hd.label _), (h4 i c m he).2⟩, h5, fun c => .inr rfl⟩
+  exact ⟨p, hp, rfl, ⟨hr.1, hr.2.1⟩, hp.ranInit M he hr hx⟩
 
 /-- All of it for one program: the code the model runs, the rows, and the executions from every start. -/
 theorem on_text {t : String} {h : Hw} (hac : M.accepts t) (hr : M.rowsHold t h) :

@@ -32,7 +32,8 @@ def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
     terminates := d.terminates, expected := d.expected, privacy := d.privacy, guess := d.guess,
     qlabel := labelOfText p, durable := durableOfText p, switches := d.switches,
     device := fun c => (devicesOfText p).any fun dv => dv.2.1 == c, channel := d.channel,
-    openFrequency := opensFrequency p, openTiming := opensTiming p }
+    openFrequency := opensFrequency p, openTiming := opensTiming p,
+    locks := M.lockMemory p }
 /-- The host contract `p` names in the catalogue; a text that names none has the generic one. -/
 def contractOf (p : String) : S.OsContract := (S.osCatalogue (osOfText p)).getD S.genericContract
 /-- The memory `p` is loaded with: what its image asks for, in whole pages of the user range; a file that asks for

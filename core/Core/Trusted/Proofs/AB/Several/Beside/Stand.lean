@@ -236,10 +236,11 @@ theorem ctl_of_restart {t : TCtl} (h : RestartTCtlOk code c t) (evs : List Ev) (
         funext fun r => (h2 r).2.2.2.1.symm⟩, h4⟩
   · exact ⟨_, .inr rfl, ctlRel_init _ code c τ, rfl⟩
 
-/-- At a crash the run beside starts anew: every context of the program restarts in A as it does in B. -/
+/-- At a crash the run beside starts anew: every context of the program restarts in A as it does in B, and the first
+    start stays as it was. -/
 theorem Standing.crash (S : Several code decl hw dom x) (H : Standing code decl hw dom x k₀ n R u run ix L)
     (he : x.event n = some .crash) :
-    ∃ R', Standing code decl hw dom x (n + 1) (n + 1) R' R'.sys [] [] (L ++ [.crash]) := by
+    ∃ R', Standing code decl hw dom x (n + 1) (n + 1) R' R'.sys [] [] (L ++ [.crash]) ∧ R'.ctl = R.ctl := by
   have h0 : ∀ c, ∃ l, (AdmissibleCtlOne code c l ∨ l = Ctl.init code c) ∧ (decl.outside c = false → ∀ v : CSys,
       v.ctl c = l → v.ref.ended c = false → Along x code hw (n + 1) v c) := by
     intro c
@@ -264,7 +265,7 @@ theorem Standing.crash (S : Several code decl hw dom x) (H : Standing code decl 
   refine ⟨_, ⟨⟨.inr ⟨n, rfl, he⟩, Nat.le_refl _, fun i h h' => absurd h' (Nat.not_lt.mpr h), h3, h4 ▸ .start _,
     .nil x _, fun a b e₁ e₂ l g0 hab hb g1 g2 g3 g4 => ?_, ?_, ?_, ?_, ?_, fun c hc => ?_, ?_, fun _ _ _ _ h =>
         (by cases h), fun _ _ _ h => (by cases h)⟩, fun c hc => ?_,
-    fun c hc => (hf c).2 hc v (by rw [h2]) (by rw [h1]; rfl)⟩⟩
+    fun c hc => (hf c).2 hc v (by rw [h2]) (by rw [h1]; rfl)⟩, rfl⟩
   · rcases Nat.lt_succ_iff_lt_or_eq.mp hb with h5 | rfl
     · exact H.ordered a b e₁ e₂ l g0 hab h5 g1 g2 g3 g4
     · cases he.symm.trans g2

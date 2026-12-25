@@ -163,14 +163,15 @@ theorem ExecutionOfFrom.several
     obtain ⟨s, c₀, d, h7, h8, h9⟩ := (h5 h3).2.1 h2 (i, e) (h4.1 i e he (.inl ⟨rfl, h1⟩)) h6
     exact ⟨s, c₀, d, hwf.hbForward _ _ h8, h7, h9⟩
 
-/-- A run of A goes beside the execution, from its start or its last crash to its end. -/
-theorem ExecutionOfFrom.beside
+/-- A run of A goes beside the execution, from its start or its last crash to its end, and its first start is any one
+    that matches that of the execution. -/
+theorem ExecutionOfFrom.besideFrom
     (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t0 img ua x)
-    (S : Several code decl hw dom x) (h0 : ∀ c, RestartTCtlOk code c (t0 c)) {n : Nat} (hn : n ≤ x.size) :
-    ∃ k R u run ix L, Standing code decl hw dom x k n R u run ix L := by
+    (S : Several code decl hw dom x) {c₀ : Ctx → Ctl} (hc₀ : ∀ c, (AdmissibleCtlOne code c (c₀ c) ∨ c₀ c = Ctl.init
+      code c) ∧ CtlRel x.log c 0 (c₀ c) (t0 c) ∧ (t0 c).owed = none) {n : Nat} (hn : n ≤ x.size) :
+    ∃ k R u run ix L, Standing code decl hw dom x k n R u run ix L ∧ R.ctl = c₀ := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, ht, -⟩ := h
   have hE : Even x 0 0 (State.empty dom none) := by rw [← S.dom0]; exact .start x
-  obtain ⟨c₀, hc₀⟩ := Classical.skolem.mp fun c => ctl_of_restart (h0 c) x.log 0
   refine S.beside (R₀ := ⟨c₀, Root.first dom c₀, []⟩) ⟨⟨.inl rfl, Nat.le_refl _, fun _ _ h =>
       absurd h (Nat.not_lt_zero _),
     .first fun c => (hc₀ c).1, .start _, .nil x _, fun _ _ _ _ _ _ _ h => absurd h (Nat.not_lt_zero _), hE,
@@ -179,6 +180,15 @@ theorem ExecutionOfFrom.beside
   obtain ⟨evs, h1, h2, -⟩ := ht c
   exact ⟨_, [], evs, h1.left S.wf, nofun, (h2 hc).1.steps, rfl, (hc₀ c).2.1, fun p h => by
     rw [(hc₀ c).2.2] at h; cases h⟩
+
+/-- A run of A goes beside the execution, from its start or its last crash to its end. -/
+theorem ExecutionOfFrom.beside
+    (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t0 img ua x)
+    (S : Several code decl hw dom x) (h0 : ∀ c, RestartTCtlOk code c (t0 c)) {n : Nat} (hn : n ≤ x.size) :
+    ∃ k R u run ix L, Standing code decl hw dom x k n R u run ix L := by
+  obtain ⟨c₀, hc₀⟩ := Classical.skolem.mp fun c => ctl_of_restart (h0 c) x.log 0
+  obtain ⟨k, R, u, run, ix, L, H, -⟩ := h.besideFrom S hc₀ hn
+  exact ⟨k, R, u, run, ix, L, H⟩
 
 /-- A run of A goes beside the execution up to an event that is none of the hardware, from the last start before it. -/
 theorem ExecutionOfFrom.upTo
@@ -202,6 +212,33 @@ theorem ExecutionOfFrom.upTo
     rw [h2] at h5
     cases h5
 
+/-- A run of A that goes beside the whole execution is, from its first start,
+    one in which each context does the same. -/
+theorem Standing.serial {k : Nat} {R : Root} {u : CSys} {run : Run} {ix : List Nat} {L : List Ev} (hw' : x.WellFormed)
+    (H : Standing code decl hw dom x k x.size R u run ix L) :
+    ∃ es, ReachesBy (CStep code decl hw) (Root.first dom R.ctl) es u ∧ SameThreadsInside decl.outside x
+      (Execution.ofList (readRun (State.empty dom none) [] (emitted CEv.emit es)) dom none) := by
+  obtain ⟨es, h1, -, rfl⟩ := H.reached.by_
+  obtain ⟨es₀, h2, -, h3⟩ := H.root.by_
+  refine ⟨es₀ ++ es, reachesBy_trans h2 h1, .of (fun i e he => hw'.lt_size he) fun c hc => ?_⟩
+  unfold emitted
+  rw [List.flatMap_append]
+  show threadOf c (readRun _ _ (emitted CEv.emit es₀ ++ emitted CEv.emit es)) = _
+  rw [← h3, ← H.reached.reads]
+  exact H.same c hc
+
+/-- Every execution of B from the start of the text has a run of A from there in which each context does the same. -/
+theorem ExecutionOfFrom.serialInit
+    (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom (TCtl.init code) img ua x)
+    (S : Several code decl hw dom x) : ∃ es u, ReachesBy (CStep code decl hw) (codeInit code dom) es u ∧
+      SameThreadsInside decl.outside x
+        (Execution.ofList (readRun (State.empty dom none) [] (emitted CEv.emit es)) dom none) := by
+  obtain ⟨_, _, u, _, _, _, H, hR⟩ := h.besideFrom S (c₀ := Ctl.init code) (fun c => ⟨.inr rfl, ctlRel_init _ code c 0,
+    rfl⟩) (Nat.le_refl _)
+  obtain ⟨es, h1, h2⟩ := H.serial S.wf
+  rw [hR] at h1
+  exact ⟨es, u, h1, h2⟩
+
 /-- Every execution of B of a program with several contexts, memory safe, confined and race free on A,
     from any start and
     with crashes, has a run of A in which each context does the same. -/
@@ -216,14 +253,8 @@ theorem serialised (h : ExecutionOfFrom code hw decl.outside decl.device decl.cl
       (Execution.ofList (readRun (State.empty dom none) [] (emitted CEv.emit es)) dom none) := by
   have S := h.several hd hc ha hm hz hp hs hr
   obtain ⟨k, R, u, run, ix, L, H⟩ := h.beside S h0 (Nat.le_refl _)
-  obtain ⟨es, h1, -, rfl⟩ := H.reached.by_
-  obtain ⟨es₀, h2, -, h3⟩ := H.root.by_
-  refine ⟨_, es₀ ++ es, u, H.root.start, reachesBy_trans h2 h1, .of (fun i e he => S.wf.lt_size he) fun c hc => ?_⟩
-  unfold emitted
-  rw [List.flatMap_append]
-  show threadOf c (readRun _ _ (emitted CEv.emit es₀ ++ emitted CEv.emit es)) = _
-  rw [← h3, ← H.reached.reads]
-  exact H.same c hc
+  obtain ⟨es, h1, h2⟩ := H.serial S.wf
+  exact ⟨_, es, u, H.root.start, h1, h2⟩
 
 /-- Race freedom on A of a memory safe and confined program is its race freedom on B. -/
 theorem ExecutionOfFrom.raceFree

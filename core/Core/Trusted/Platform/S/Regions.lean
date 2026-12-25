@@ -137,6 +137,21 @@ def Reclaims (f base : Nat) : Prop :=
 /-- Thread `k` holds the region at `base` at step `i`. -/
 def HoldsAt (k base i : Nat) : Prop := HoldsWith tr img k base i false
 
+/-- The access at `i` belongs to the work on a lock, in the words the image declares for that lock alone: memory the
+    loader maps, zero at every start, never unmapped before and not durable, which no region covers (`Disjoint`) and no
+    end takes away. It is a locked instruction, writes nothing secret, and the next thing its thread does, this step
+    included, by a system call or an operation of the language, is to take or to release that lock. -/
+def OnLock (i : Nat) (a : SAccess) : Prop :=
+  a.locked = true ∧ a.addr % 8 = 0 ∧ LFlows (tr.writeLabel img i) 0 ∧ ∃ l b n, (l, b, n) ∈ img.decl.locks ∧
+    b ≤ a.addr ∧ a.addr + 8 ≤ b + n ∧
+    (∀ q ∈ img.decl.locks, q.2.1 < a.addr + 8 → a.addr < q.2.1 + q.2.2 → q.1 = l) ∧
+    (∃ p ∈ img.loaded, p.1 ≤ b ∧ b + n ≤ p.1 + p.2 ∧ ∀ u, u < i → Unmaps tr img u p → CrashBetween tr u i) ∧
+    (∀ x, b ≤ x → x < b + n → ¬ Taint.inDurable img x) ∧
+    ∀ j, i ≤ j → tr.thread j = some a.thread → ¬ CrashBetween tr i j →
+      ((∃ s n args r ps, tr[j]? = some (s, SEv.call a.thread n args r ps)) ∨ (tr.op img j).isSome) →
+      ∃ m, i ≤ m ∧ m ≤ j ∧ tr.thread m = some a.thread ∧
+        (tr.op img m = some (.release l) ∨ ∃ r, tr.op img m = some (.acquire l r))
+
 /-- The domain of thread `k` at step `i`: the last domain it entered before `i` in the same start, or the
     starting domain of its context. -/
 def DomainAt (k i d : Nat) : Prop :=

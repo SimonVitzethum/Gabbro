@@ -45,6 +45,14 @@ theorem told_timed (f : Nat → Nat) (d : Nat) {e : Ev} (hs : Simple e) (hg : go
   | writeBack => exact .writeBack ..
   | share => exact .share ..
   | flushDev => exact .flushDev ..
+  | spawn => exact .spawn ..
+  | spawnFail => exact .spawnFail ..
+  | join => exact .join ..
+  | lockWait => exact .lockWait ..
+  | lockAcquire => exact .lockAcquire ..
+  | lockRelease => exact .lockRelease ..
+  | mark => exact .mark ..
+  | require => exact .require ..
   | _ => exact False.elim hs
 
 /-- The control in the second execution: answers stand at their new places, and `o` is owed. -/
@@ -65,16 +73,22 @@ include P
 omit P in
 /-- A context of the stage stays in the domain it starts in. -/
 theorem domainAt_simple {z : Execution} (hs : ∀ k e, z.event k = some e → Simple e) {c : Ctx} {i d : Nat} :
-    z.DomainAt c i d ↔ z.domain0 c = d := by
+    z.DomainAt c i d ↔ z.StartDomainAt c i d := by
   constructor
-  · rintro (⟨_, _, _, h, _⟩ | ⟨-, ⟨_, _, h, _⟩ | ⟨-, h⟩⟩)
-    · exact (hs _ _ h).elim
+  · rintro (⟨_, _, _, h, _⟩ | ⟨-, h⟩)
     · exact (hs _ _ h).elim
     · exact h
-  · exact fun h => .inr ⟨fun _ _ _ _ h1 => (hs _ _ h1).elim, .inr ⟨fun _ _ _ h1 => (hs _ _ h1).elim, h⟩⟩
+  · exact fun h => .inr ⟨fun _ _ _ _ h1 => (hs _ _ h1).elim, h⟩
 
-theorem Ported.domainAt {c : Ctx} {i j d : Nat} (h : x.DomainAt c i d) : y.DomainAt c j d :=
-  (domainAt_simple P.simple').mpr (P.dom ▸ (domainAt_simple P.simple).mp h)
+theorem Ported.startDomain {c : Ctx} {j d : Nat} (h : x.StartDomainAt c (g j) d) : y.StartDomainAt c j d := by
+  rcases h with ⟨s, c0, h1, h2, h3⟩ | ⟨h1, h2⟩
+  · obtain ⟨k1, k2⟩ := P.same_to h1 rfl
+    exact .inl ⟨f s, c0, k1, P.hb_iff.mpr (by rwa [k2]), fun t c1 d' k3 k4 k5 =>
+      h3 (g t) c1 d' (P.same_of k3 rfl) (by have := P.hb_of k4; rwa [k2] at this) (P.hb_of k5)⟩
+  · exact .inr ⟨fun s c0 d' k1 k2 => h1 (g s) c0 d' (P.same_of k1 rfl) (P.hb_of k2), by rw [P.dom]; exact h2⟩
+
+theorem Ported.domainAt {c : Ctx} {j d : Nat} (h : x.DomainAt c (g j) d) : y.DomainAt c j d :=
+  (domainAt_simple P.simple').mpr (P.startDomain ((domainAt_simple P.simple).mp h))
 
 theorem Ported.cellLabel {i lb : Nat} {h : Handle} (H : x.CellLabel (g i) h lb) : y.CellLabel i h lb := by
   rcases H with ⟨a, s, o, k, p, st, h1, h2, h3, h4⟩ | ⟨h1, h2⟩
@@ -95,17 +109,19 @@ theorem atJoin_moved (f : Nat → Nat) (o : Option Pending) (j : Nat → Option 
     (moved f o t).atJoin j = moved f o (t.atJoin j) := rfl
 
 /-- What an instruction of the stage shows the hardware. -/
-theorem Ported.view {ins : Instr} (hi : InstrForm ins) (o : Option Pending) (t : TCtl) (i : Nat) :
+theorem Ported.view {ins : Instr} (hi : TeamForm ins) (o : Option Pending) (t : TCtl) (i : Nat) :
     (moved f o t).view y i ins = t.view x (g i) ins := by
   have h1 : (moved f o t).cellBases y i ins = t.cellBases x (g i) ins := by
     cases ins with
     | free k => simp only [TCtl.cellBases, P.cells, moved]
+    | grant k d a => simp only [TCtl.cellBases, P.cells, moved]
+    | share k d => simp only [TCtl.cellBases, P.cells, moved]
     | _ => first | rfl | exact hi.elim
   have h2 : (moved f o t).touchAddr ins = t.touchAddr ins := by cases ins <;> rfl
   rw [TCtl.view, TCtl.view, h1, h2]
   rfl
 
-theorem Ported.touchOf {ins : Instr} (hi : InstrForm ins) (o : Option Pending) (t t' : TCtl) (i : Nat) :
+theorem Ported.touchOf {ins : Instr} (hi : TeamForm ins) (o : Option Pending) (t t' : TCtl) (i : Nat) :
     (moved f o t).touchOf y i (moved f none t') ins = t.touchOf x (g i) t' ins := by
   have h1 : (moved f o t).cellBases y i ins = t.cellBases x (g i) ins := congrArg View.bases (P.view hi o t i)
   have h2 : (moved f o t).touchAddr ins = t.touchAddr ins := by cases ins <;> rfl
@@ -120,7 +136,7 @@ theorem Ported.touchOf {ins : Instr} (hi : InstrForm ins) (o : Option Pending) (
   rfl
 
 /-- An instruction without an event. -/
-theorem Ported.silent {h h' : Nat → Nat → Nat} {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr} (hi : InstrForm ins)
+theorem Ported.silent {h h' : Nat → Nat → Nat} {c : Ctx} {n : Nat} {t t' : TCtl} {ins : Instr} (hi : TeamForm ins)
     (H : Silent x h c (g n) t ins t') : Silent y h' c n (moved f none t) ins (moved f none t') := by
   have calm : AtTick x c (g n) → AtTick y c n := fun H m h => H m (P.recv_of h)
   cases H with
@@ -172,12 +188,14 @@ theorem Ported.silent {h h' : Nat → Nat → Nat} {c : Ctx} {n : Nat} {t t' : T
     refine cast (congrArg (Silent y h' c n (moved f none t) (.msgPayload r m)) ?_) key
     exact congrArg₂ (fun v l => ((moved f none t).put r v (joinLabel (joinLabel l (t.msgLab m)) t.ctlLab)).next)
       (h1 0 Message.payload) (h1 0 Message.label)
-  | pick => exact hi.elim
+  | pick k r h1 =>
+    rw [← P.heldList, ← P.shape]
+    exact .pick k r (calm h1)
   | flushTiming => exact hi.elim
 
 /-- An instruction with an event. -/
 theorem Ported.emits {hw hw' : Hw} (W : SameWorld hw hw') {dur dur' : Instr → Nat} {c : Ctx} {i : Nat} {t t' : TCtl}
-    {ins : Instr} {e : Ev} (hi : InstrForm ins) (H : Emits x hw dur c (g i) t ins e t') :
+    {ins : Instr} {e : Ev} (hi : TeamForm ins) (H : Emits x hw dur c (g i) t ins e t') :
     Emits y hw' dur' c i (moved f none t) ins (timed f (dur' ins) e) (moved f none t') := by
   have hd : ∀ b n, y.durRegion = some (b, n) → False := fun b n h => nomatch h.symm.trans P.dury
   cases H with
@@ -211,6 +229,20 @@ theorem Ported.emits {hw hw' : Hw} (W : SameWorld hw hw') {dur dur' : Instr → 
     rw [← P.shape]
     exact .allocSFail k st size label kind purpose layout exec owner (P.domainAt h1)
   | allocSFresh _ _ _ _ _ _ _ _ _ _ _ _ h => exact nomatch h.symm.trans W.here.zeroes
+  | spawn st r d => rw [← P.shape]; exact .spawn st r d
+  | spawnFail st r d => rw [← P.shape]; exact .spawnFail st r d
+  | join r => exact .join r
+  | lock l rank => exact .lock l rank
+  | lockWait l rank => exact .lockWait l rank
+  | unlock l => exact .unlock l
+  | mark p => exact .mark p
+  | require p => exact .require p
+  | share k d => rw [← P.createdLabel]; exact .share k d
+  | grant k d a ai h =>
+    obtain rfl : a = none := hi
+    cases (h : ai = none)
+    rw [← P.createdLabel]
+    exact .grant k d none none rfl
   | _ => exact hi.elim
 
 theorem Ported.restarts {code : Code} {c : Ctx} {i : Nat} {t : TCtl} (h : RestartTCtlOk code c t) :

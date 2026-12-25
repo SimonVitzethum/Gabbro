@@ -53,7 +53,7 @@ theorem sameWorld_erfuellbar : ∃ hw hw' : Hw, SameWorld hw hw' ∧ hw.dur ≠ 
 
 /-- The same step of A but for its duration. -/
 inductive Retimed : Step → Step → Prop
-  | same (r : Step) (h : ∀ c l rank, r ≠ .lockAcquire c l rank) : Retimed r r
+  | same (r : Step) : Retimed r r
   | alloc (c : Ctx) (base size : Nat) (label : Label) (kind : Kind) (purpose d d' : Nat)
       (layout : Nat → Option (Nat × Nat)) (exec : Bool) (shape : Nat) :
       Retimed (.alloc c base size label kind purpose d layout exec shape)
@@ -67,23 +67,20 @@ inductive Retimed : Step → Step → Prop
       Retimed (.access c via ev auth d) (.access c via ev auth d')
   | tick (c : Ctx) (d d' : Nat) (rd : Bool) : Retimed (.tick c d rd) (.tick c d' rd)
 
-/-- The states differ in the measured time only. -/
+/-- The states differ in the measured time only, that of the taking of a lock included. -/
 inductive ButClock (s : State) : State → Prop
-  | mk (ticks : List (Ctx × Domain × Nat)) (archElapsed : Domain → Nat) :
-      ButClock s { s with ticks := ticks, archElapsed := archElapsed }
+  | mk (ticks : List (Ctx × Domain × Nat)) (archElapsed : Domain → Nat) (acquiredAt : Nat → Nat) :
+      ButClock s { s with ticks := ticks, archElapsed := archElapsed, acquiredAt := acquiredAt }
 
-theorem ButClock.refl (s : State) : ButClock s s := .mk s.ticks s.archElapsed
+theorem ButClock.refl (s : State) : ButClock s s := .mk s.ticks s.archElapsed s.acquiredAt
 
 theorem ButClock.apply {s s' : State} (h : ButClock s s') {r r' : Step} (hr : Retimed r r') :
     ButClock (r.apply s) (r'.apply s') := by
   cases h with
-  | mk e a =>
+  | mk e a q =>
     cases hr with
-    | same r h =>
-      cases r with
-      | lockAcquire c l rank => exact (h c l rank rfl).elim
-      | _ => exact .mk _ _
-    | _ => exact .mk _ _
+    | same r => cases r <;> exact .mk _ _ _
+    | _ => exact .mk _ _ _
 
 /-- A step that is timing alone. -/
 def onlyTime : Step → Bool
@@ -93,12 +90,12 @@ def onlyTime : Step → Bool
 theorem ButClock.drop {s s' : State} (h : ButClock s s') {r : Step} (hr : onlyTime r = true) :
     ButClock (r.apply s) s' := by
   cases h with
-  | mk e a => cases r <;> first | exact .mk _ _ | cases hr
+  | mk e a q => cases r <;> first | exact .mk _ _ _ | cases hr
 
 theorem ButClock.add {s s' : State} (h : ButClock s s') {r : Step} (hr : onlyTime r = true) :
     ButClock s (r.apply s') := by
   cases h with
-  | mk e a => cases r <;> first | exact .mk _ _ | cases hr
+  | mk e a q => cases r <;> first | exact .mk _ _ _ | cases hr
 
 section
 variable {hw hw' : Hw} (W : SameWorld hw hw')
@@ -106,10 +103,10 @@ include W
 
 /-- An instruction of the stage does the same on both, at any duration and with any clock. -/
 theorem SameWorld.exec {s s' : State} (hs : ButClock s s') {c : Ctx} {l l' : Ctl} {d : Nat} {tl : List (Ctx × Nat)}
-    {i : Instr} {r : Option Step} (hi : InstrForm i) (h : Exec hw s c l d tl i r l') (d' : Nat)
+    {i : Instr} {r : Option Step} (hi : TeamForm i) (h : Exec hw s c l d tl i r l') (d' : Nat)
     (tl' : List (Ctx × Nat)) : ∃ r', Exec hw' s' c l d' tl' i r' l' ∧ Option.Rel Retimed r r' := by
   cases hs with
-  | mk e a =>
+  | mk e a q =>
     cases h with
     | const => exact ⟨_, .const .., .none⟩
     | arith => exact ⟨_, .arith .., .none⟩
@@ -119,10 +116,21 @@ theorem SameWorld.exec {s s' : State} (hs : ButClock s s') {c : Ctx} {l l' : Ctl
     | take => exact ⟨_, .take .., .none⟩
     | msgPresent => exact ⟨_, .msgPresent .., .none⟩
     | msgPayload => exact ⟨_, .msgPayload .., .none⟩
-    | ask => exact ⟨_, .ask _, .some (.same _ nofun)⟩
-    | assert => exact ⟨_, .assert _, .some (.same _ nofun)⟩
-    | stop => exact ⟨_, .stop, .some (.same _ nofun)⟩
-    | send => exact ⟨_, .send .., .some (.same _ nofun)⟩
+    | ask => exact ⟨_, .ask _, .some (.same _)⟩
+    | assert => exact ⟨_, .assert _, .some (.same _)⟩
+    | stop => exact ⟨_, .stop, .some (.same _)⟩
+    | send => exact ⟨_, .send .., .some (.same _)⟩
+    | spawn => exact ⟨_, .spawn .., .some (.same _)⟩
+    | spawnFail => exact ⟨_, .spawnFail .., .some (.same _)⟩
+    | join _ h => exact ⟨_, .join _ h, .some (.same _)⟩
+    | lock _ _ h1 h2 => exact ⟨_, .lock _ _ h1 h2, .some (.same _)⟩
+    | lockWait _ _ h => exact ⟨_, .lockWait _ _ h, .some (.same _)⟩
+    | unlock => exact ⟨_, .unlock _, .some (.same _)⟩
+    | mark => exact ⟨_, .mark _, .some (.same _)⟩
+    | require => exact ⟨_, .require _, .some (.same _)⟩
+    | share => exact ⟨_, .share .., .some (.same _)⟩
+    | grant => exact ⟨_, .grant .., .some (.same _)⟩
+    | pick => exact ⟨_, .pick .., .none⟩
     | free => exact ⟨_, .free _, .some (.free ..)⟩
     | load => exact ⟨_, .load .., .some (.access ..)⟩
     | store => exact ⟨_, .store .., .some (.access ..)⟩
@@ -140,7 +148,7 @@ theorem SameWorld.outside {decl : Decl} (hq : ∀ q, decl.random q = []) {s s' :
   have A := W.here
   have B := W.there
   cases hs with
-  | mk e a =>
+  | mk e a q =>
     cases r with
     | recv c m => exact ⟨h.1, h.2.1, h.2.2.1, fun hn => (hn (hq _)).elim⟩
     | drainDevTo => exact nomatch h.1.symm.trans A.dma

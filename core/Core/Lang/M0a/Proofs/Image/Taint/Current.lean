@@ -22,6 +22,10 @@ variable {I : Img} {T : Mid → Due → Pt → Prop} {o u v : Mid} {d d' d₀ : 
 /-- The answer is the last one the thread took to its question. -/
 def Last (τ : S.Taint) (a : Nat × Nat) : Prop := τ.taken 0 a.1 = some a.2
 
+/-- An input is a step of the thread that receives it. -/
+theorem input_thread {j k q l r : Nat} (h : tr.input img j k q l r) : tr.thread j = some k := by
+  rcases h with ⟨_, _, _, _, _, h, _⟩ | ⟨_, _, h, _⟩ <;> (rw [S.STrace.thread, h]; rfl)
+
 /-- One step of the walk, where a call takes no second answer to a question. -/
 theorem Does.last (hd : Does I os o d₀ s t e s' t' u d v d') (H : Host I img os hw) (ht : s.threads 0 = some t)
     (hD : img.decl.durable = none) (hw' : ¬ I.waits) (h : Held (Last τ) τ)
@@ -107,7 +111,7 @@ theorem Traced.lasts : ∀ i, i ≤ tr.length → Held (Last (tr.taint img i)) (
       exact ⟨asked he hn, Nat.lt_succ_self i, fun ⟨k, _, h10, h11, _⟩ =>
         absurd (Nat.le_of_lt_succ h11) (Nat.not_le_of_lt h10)⟩
 
-/-- **Every answer an effect depends on is the thread's last to its question.** -/
+/-- **Every answer an effect depends on is the last to its question of the thread that received it.** -/
 theorem Traced.answersCurrent : S.AnswersCurrent tr img := by
   intro i k hk q j hm
   cases hq : tr[i]? with
@@ -117,20 +121,20 @@ theorem Traced.answersCurrent : S.AnswersCurrent tr img := by
   | some x =>
     obtain ⟨s, e⟩ := x
     obtain ⟨ha, _, hd⟩ := K.at_ hq
-    obtain ⟨h, _⟩ := K.lasts hp hD hw' i (Nat.le_of_lt (place_inside hq))
+    obtain ⟨h, _, hin⟩ := K.lasts hp hD hw' i (Nat.le_of_lt (place_inside hq))
     have hc := pc_held h.pcs
     have hk' := hk
     rw [S.STrace.thread, hq] at hk'
     rw [hq] at hm
-    have goal : ∀ {l : List (Nat × Nat)}, (q, j) ∈ l → Of (Last (tr.taint img i)) l → k = 0 →
-        (tr.taint img i).taken k q = some j := fun h1 h2 h0 => by
-      subst h0
-      exact h2 _ h1
+    have goal : ∀ {l : List (Nat × Nat)}, (q, j) ∈ l → Of (Last (tr.taint img i)) l →
+        ∃ k', tr.thread j = some k' ∧ (tr.taint img i).taken k' q = some j := fun h1 h2 => by
+      obtain ⟨⟨_, _, h3⟩, _⟩ := hin q j (h2 _ h1)
+      exact ⟨0, input_thread h3, h2 _ h1⟩
     rcases hd.kind with (he | rfl) | ⟨i', m, rfl, hi, hs⟩ | ⟨⟨r, rfl⟩ | rfl | ⟨_, h⟩, hi⟩
     · cases e <;> first | (cases hk'; done) | exact he.elim | cases hm
     · cases hk'
     · obtain rfl : 0 = k := Option.some.inj hk'
-      refine goal hm ?_ rfl
+      refine goal hm ?_
       dsimp only [Option.bind_some]
       rw [K.host.code, hi, ha.zero]
       cases i' <;> first | cases hs | skip
@@ -145,7 +149,7 @@ theorem Traced.answersCurrent : S.AnswersCurrent tr img := by
           | refine of_app ?_ ?_
           | split
     · obtain rfl : 0 = k := Option.some.inj hk'
-      refine goal hm ?_ rfl
+      refine goal hm ?_
       dsimp only
       repeat' first
         | exact h.args

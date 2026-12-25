@@ -59,10 +59,10 @@ def readText : SCode := plain [.movRI .rdi (8 * 6), .load .rax ⟨.rdi, 0⟩]
 
 /-- What the templates know in a context whose private memory begins at word `b`, with its first node at `m`: the sum of
     the addresses goes once round. -/
-def yardAt (b m : Nat) : Yard := ⟨b, fun _ => 1, fun _ => 69, fun _ => 0, fun _ => 2, fun _ => 10, fun _ => 0,
+def yardAt (b m : Nat) : Yard := ⟨b, fun _ => 1, fun _ => 70, fun _ => 0, fun _ => 2, fun _ => 10, fun _ => 0,
   fun _ => 1, fun _ => none, fun _ => 2 ^ 61 - b + m⟩
 
-/-- The numbers of the text: context 1 begins at 69, private memories at `2 ^ 32` and `2 ^ 33`. -/
+/-- The numbers of the text: context 1 begins at 70, private memories at `2 ^ 32` and `2 ^ 33`. -/
 def teamPlan : Plan where
   l := 0
   f := 2
@@ -75,18 +75,18 @@ def teamPlan : Plan where
   G := InWord 6
   V val := wordOf val 6 = 7
   b₀ := 43
-  b₁ := 92
-  j := 77
-  t := 55
-  r := 62
+  b₁ := 93
+  j := 78
+  t := 56
+  r := 63
 
 /-- The text of the two contexts. -/
 def teamText : SCode :=
   setI teamPlan.y₀ ++ (opensI teamPlan.y₀ (fun _ => 2) [0] ++ (homeI teamPlan.y₀ 0 ++
-    (spawnI teamPlan.y₀ 0 1 12 ++ (testI 0 62 ++ (lockI teamPlan.y₀ 0 0 28 ++
+    (spawnI teamPlan.y₀ 0 1 12 ++ (testI 0 63 ++ (lockI teamPlan.y₀ 0 0 28 ++
         (addText ++ (unlockI teamPlan.y₀ 0 ++ (joinI teamPlan.y₀ 1 ++ (readText ++
-      (endI none 55 ++ (endI none 62 ++ (setI teamPlan.y₁ ++ (homeI teamPlan.y₁ 0 ++ (writeText ++
-        (lockI teamPlan.y₁ 0 0 77 ++ (addText ++ (unlockI teamPlan.y₁ 0 ++ endI none 97)))))))))))))))))
+      (endI none 56 ++ (endI none 63 ++ (setI teamPlan.y₁ ++ (homeI teamPlan.y₁ 0 ++ (writeText ++
+        (lockI teamPlan.y₁ 0 0 78 ++ (addText ++ (unlockI teamPlan.y₁ 0 ++ endI none 98)))))))))))))))))
 
 /-- Private memory does not hold word 5. -/
 theorem high_word {b i : Nat} (h : 10 < b) : b + i ≠ 5 := fun h1 =>
@@ -227,6 +227,7 @@ theorem plan_sound : teamPlan.Sound (imageOf teamText) loadedOs oneLock where
   fits₁ := fits₁
   context := rfl
   entry := small_word (by decide)
+  number := small_number (by decide : (1 : Nat) < 2 ^ 8) (by decide)
   stack := Nat.two_pow_pos 64
   loaded b h := by
     have low : ∀ {w}, w < 2 ^ 31 → InWord w b → Covered loadedOs.loaded b := fun {w} h1 h2 =>
@@ -298,7 +299,8 @@ theorem team_encoded : Encoded teamText := by
         (spawn_sits (w (by decide)) (Nat.two_pow_pos 64)
         n2
       (Nat.two_pow_pos _)).encoded (.append ?_ (.append (lock_sits n0 n1 (w (by decide))).encoded (.append hadd
-        (.append (unlock_sits (a := 0) n0 n1).encoded (.append (join_sits (a := 0) n2).encoded (.append ?_
+        (.append (unlock_sits (a := 0) n0 n1).encoded (.append
+          (join_sits (a := 0) (w (by decide)) n2).encoded (.append ?_
           (.append end_sits.encoded (.append end_sits.encoded (.append (set_sits (a := 0) p30).encoded
             (.append (home_sits (a := 0) plan_sound.first₁.1 n0).encoded (.append ?_ (.append
               (lock_sits n0 n1 (w (by decide))).encoded (.append hadd (.append (unlock_sits (a := 0) n0 n1).encoded
@@ -306,7 +308,7 @@ theorem team_encoded : Encoded teamText := by
   · refine .append (a := plain [_, _]) (b := plain [_]) (small_text (straight_cons
       ⟨rfl, fun _ => rfl⟩ (straight_cons ⟨rfl, fun _ => rfl⟩ straight_nil))) fun x hx => ?_
     cases List.mem_singleton.mp hx
-    exact decide_eq_true (show (62 : Nat) < 2 ^ 31 from small_number (by decide) (by decide))
+    exact decide_eq_true (show (63 : Nat) < 2 ^ 31 from small_number (by decide) (by decide))
   · exact small_text (straight_cons (straight_small _ (by decide)) (straight_cons (straight_load_at _ _) straight_nil))
   · exact small_text (straight_cons (straight_small _ (by decide)) (straight_cons (straight_small _ (by decide))
       (straight_cons (straight_store_at _ _) straight_nil)))

@@ -193,12 +193,14 @@ end reading
 
 variable {t0 : Ctx → TCtl} {img ua : Nat → Nat}
 
-/-- The step handles no secret, and no context of the program passes a handle to an outside party. -/
-def _root_.Gabbro.Core.Ref.Step.Low (outside : Ctx → Bool) : Step → Prop
-  | .access _ _ ev _ _ => ev.label = 0
-  | .alloc _ _ _ lb .. => lb = 0
-  | .grant c d .. | .share c d .. => outside c = false → outside d = false
-  | _ => True
+/-- The step handles no secret, not even in the shape of the memory, and no context of the program passes a handle to an
+    outside party. -/
+def _root_.Gabbro.Core.Ref.Step.Low (outside : Ctx → Bool) (st : Step) : Prop :=
+  st.shapeContrib = 0 ∧ match st with
+    | .access _ _ ev _ _ => ev.label = 0
+    | .alloc _ _ _ lb .. => lb = 0
+    | .grant c d .. | .share c d .. => outside c = false → outside d = false
+    | _ => True
 
 /-- An execution of a program with several contexts whose runs on A keep the guarantees and handle no secret, from every
     start. -/

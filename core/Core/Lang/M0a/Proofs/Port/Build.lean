@@ -137,11 +137,14 @@ theorem noExec_event {k : Nat} {e : Ev} (h : noExec.event k = some e) : False :=
   cases (h : none = some e)
 
 theorem noExec_edge {a b : Nat} : ¬ Edge noExec a b := fun h => by
-  rcases edge_simple (x := noExec) (fun _ _ h => (noExec_event h).elim) h with h | ⟨-, h⟩
+  rcases edge_simple (x := noExec) (fun _ _ h => (noExec_event h).elim) h with h | ⟨-, h⟩ | ⟨_, _, _, _, _, h, _⟩
+      | ⟨_, _, _, h, _⟩
   · exact h
   · rcases h with ⟨_, _, _, _, h, _⟩ | ⟨_, _, _, _, _, _, h, _⟩ | ⟨⟨_, h⟩, _⟩ | ⟨_, _, _, _, _, h, _⟩ |
       ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ | ⟨_, _, _, h, _⟩ | ⟨h | h, _⟩ | ⟨_, _, _, h, _⟩ <;>
       exact noExec_event (k := 0) h
+  · exact noExec_event (k := 0) h
+  · exact noExec_event (k := 0) h
 
 /-- The premises of a port can hold together. -/
 theorem ported_erfuellbar : ∃ x y f g, Ported x y f g := by

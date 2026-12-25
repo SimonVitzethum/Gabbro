@@ -21,7 +21,9 @@ def Simple : Ev → Prop
   | .send _ _ _ _ a => a = none
   | .grant _ _ _ a _ => a = none
   | .alloc .. | .allocFail .. | .free .. | .recv .. | .ask .. | .clause .. | .endCtx .. | .crash | .tick .. | .touch ..
-    | .spec .. | .writeBack .. | .share .. | .flushDev .. | .noise .. | .clockJump .. => True
+    | .spec .. | .writeBack .. | .share .. | .flushDev .. | .noise .. | .clockJump .. | .spawn .. | .spawnFail .. |
+        .join ..
+    | .lockWait .. | .lockAcquire .. | .lockRelease .. | .mark .. | .require .. => True
   | _ => False
 
 /-- No such event orders anything through a device. -/
@@ -59,6 +61,14 @@ inductive Told (r : Nat → Nat) : Ev → Ev → Prop
   | grant (c d : Ctx) (h : Handle) (shp : Nat) : Told r (.grant c d h none shp) (.grant c d h none shp)
   | share (c d : Ctx) (h : Handle) (shp : Nat) : Told r (.share c d h shp) (.share c d h shp)
   | flushDev (c : Ctx) (l g : Nat) : Told r (.flushDev c l g) (.flushDev c l g)
+  | spawn (c d dm : Nat) : Told r (.spawn c d dm) (.spawn c d dm)
+  | spawnFail (c d dm : Nat) : Told r (.spawnFail c d dm) (.spawnFail c d dm)
+  | join (c d : Ctx) : Told r (.join c d) (.join c d)
+  | lockWait (c : Ctx) (l : Nat) : Told r (.lockWait c l) (.lockWait c l)
+  | lockAcquire (c : Ctx) (l rank : Nat) : Told r (.lockAcquire c l rank) (.lockAcquire c l rank)
+  | lockRelease (c : Ctx) (l : Nat) : Told r (.lockRelease c l) (.lockRelease c l)
+  | mark (c : Ctx) (p : Nat) : Told r (.mark c p) (.mark c p)
+  | require (c : Ctx) (p : Nat) : Told r (.require c p) (.require c p)
 
 theorem Told.gone {r : Nat → Nat} {e e' : Ev} (h : Told r e e') : gone e = false := by cases h <;> rfl
 theorem Told.ctx {r : Nat → Nat} {e e' : Ev} (h : Told r e e') : e'.ctx = e.ctx := by cases h <;> rfl
@@ -68,6 +78,17 @@ theorem Told.untimed {r : Nat → Nat} {e e' : Ev} (h : Told r e e') (ht : e.tim
     e'.untimed = e.untimed := by cases h <;> first | rfl | cases ht
 theorem Told.simple {r : Nat → Nat} {e e' : Ev} (h : Told r e e') (hs : Simple e) : Simple e' := by
   cases h <;> exact hs
+
+/-- An event that names no time and no source of a read: the second execution has the same one. -/
+def kept : Ev → Bool
+  | .recv .. | .ask .. | .endCtx .. | .crash | .share .. | .spawn .. | .spawnFail .. | .join .. | .lockWait ..
+    | .lockAcquire .. | .lockRelease .. | .mark .. | .require .. => true
+  | _ => false
+
+theorem Told.fix {r : Nat → Nat} {e e' : Ev} (h : Told r e e') (hk : kept e = true ∨ kept e' = true) : e' = e := by
+  cases h <;> first | rfl | exact hk.elim (fun h => nomatch h) fun h => nomatch h
+
+theorem gone_of_kept {e : Ev} (h : kept e = true) : gone e = false := by cases e <;> first | rfl | cases h
 
 /-- `y` is `x` at another time: `g` gives the place in `x` of an event of `y`, `f` the place in `y` of one of `x`. -/
 structure Ported (x y : Execution) (f g : Nat → Nat) : Prop where
@@ -87,17 +108,27 @@ structure Ported (x y : Execution) (f g : Nat → Nat) : Prop where
   handy : y.handoff = canonicalHandoff y.event
   wf : x.WellFormed
 
-/-- Only program order and hand-overs order the events of the stage. -/
+/-- `a` starts the context of `b`. -/
+def Starts (x : Execution) (a b : Nat) : Prop :=
+  ∃ c c' d e, a < b ∧ x.event a = some (.spawn c c' d) ∧ x.event b = some e ∧ e.ctx = c' ∧ e.ofHw = false
+
+/-- `b` waited for the end `a`. -/
+def Joins (x : Execution) (a b : Nat) : Prop :=
+  ∃ c c' shp, x.event a = some (.endCtx c' shp) ∧ x.event b = some (.join c c') ∧ a < b
+
+/-- Only program order, hand-overs, starts and ends of contexts order the events of the stage. -/
 theorem edge_simple {x : Execution} (hs : ∀ k e, x.event k = some e → Simple e) {a b : Nat} (h : Edge x a b) :
-    x.po a b ∨ x.handoff a b := by
+    x.po a b ∨ x.handoff a b ∨ Starts x a b ∨ Joins x a b := by
   refine h.imp_right fun h => ?_
-  rcases h with ⟨_, _, _, _, _, _, _, _, h1, _, _, h2, _⟩ | h | ⟨_, _, _, _, _, h, _⟩ | ⟨_, _, _, _, h, _⟩ |
+  rcases h with ⟨_, _, _, _, _, _, _, _, h1, _, _, h2, _⟩ | h | h | h |
     ⟨_, ⟨_, _, _, _, _, h, _⟩ | ⟨_, _, _, _, _, h, _⟩⟩ | ⟨_, _, _, _, _, _, _, _, h, _⟩ | ⟨_, _, _, _, _, h, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, h, _⟩ | ⟨_, _, _, _, _, _, _, _, h, _⟩ | ⟨_, _, _, _, h⟩ | ⟨_, _, _, h, _⟩ |
     ⟨_, _, _, _, _, _, h, _⟩ | h
   · exact nomatch h2.symm.trans (hs _ _ h1).2.1
-  · exact h
-  rotate_left 11
+  · exact .inl h
+  · exact .inr (.inl h)
+  · exact .inr (.inr h)
+  rotate_left 9
   · exact (noThrough (fun k e he => (hs k e he).heads) _ _ h).elim
   all_goals exact (hs _ _ h).elim
 
@@ -122,6 +153,17 @@ theorem of {k : Nat} {e' : Ev} (h : y.event k = some e') : ∃ e, x.event (g k) 
   rcases P.ev k with ⟨-, h2⟩ | ⟨e, e₁, h2, h3, h4⟩
   · rw [h] at h2; cases h2
   · rw [h] at h3; cases h3; exact ⟨e, h2, h4⟩
+
+/-- Where an event stands the same in both, on the way there and back. -/
+theorem same_to {k : Nat} {e : Ev} (h : x.event k = some e) (he : kept e = true) :
+    y.event (f k) = some e ∧ g (f k) = k := by
+  obtain ⟨e', h1, h2⟩ := P.into h (gone_of_kept he)
+  exact ⟨by rw [← h2.fix (.inl he)]; exact h1, P.back h (gone_of_kept he)⟩
+
+theorem same_of {k : Nat} {e : Ev} (h : y.event k = some e) (he : kept e = true) : x.event (g k) = some e := by
+  obtain ⟨e₀, h1, h2⟩ := P.of h
+  rw [h2.fix (.inr he)]
+  exact h1
 
 theorem simple' (k : Nat) (e : Ev) (h : y.event k = some e) : Simple e := by
   obtain ⟨e₁, h1, h2⟩ := P.of h
@@ -196,10 +238,13 @@ theorem hand_to {a b : Nat} (h : canonicalHandoff x.event a b) (ha : g (f a) = a
     · rw [h2, h1] at h3; cases h3; exact ⟨e', h4, h5⟩
   obtain ⟨h0, h⟩ := h
   refine ⟨(P.lt ha hb).mpr h0, ?_⟩
-  rcases h with ⟨_, _, _, _, h, _⟩ | ⟨c, d, h, au, shp, e, h1, h2, h3⟩ | ⟨⟨e, h1⟩, h2⟩ | ⟨c, d, h, shp, e, h1, h2, h3⟩ |
+  rcases h with ⟨c, c', l, r, h1, h2, h3⟩ | ⟨c, d, h, au, shp, e, h1, h2, h3⟩ | ⟨⟨e, h1⟩, h2⟩ |
+    ⟨c, d, h, shp, e, h1, h2, h3⟩ |
     ⟨c, h, d, sz, a₀, shp, c2, b₀, s, gn, o, l, k, p, du, ly, h1, h2, ⟨c', o', l', k', p', d', shp', ly', h3, h4⟩, shp2,
-      h5, h6⟩ | ⟨c, q, m, h1, h2, h3⟩ | ⟨h1, e, h2⟩ | ⟨_, _, _, h, _⟩
-  · exact (P.simple _ _ h).elim
+      h5, h6⟩ | ⟨c, q, m, h1, h2, h3⟩ | ⟨h1, e, h2⟩ | ⟨c, c', l, h1, h2⟩
+  · refine .inl ⟨c, c', l, r, (P.same_to h1 rfl).1, (P.same_to h2 rfl).1, fun k k1 k2 c'' r' => ?_⟩
+    have h4 := h3 (g k) ((P.lt_left ha).mp k1) ((P.lt_right hb).mp k2) c'' r'
+    exact ⟨fun h => h4.1 (P.same_of h rfl), fun h => h4.2 (P.same_of h rfl)⟩
   · obtain ⟨_, k1, k2⟩ := P.into h1 rfl
     obtain ⟨e', k3, k4⟩ := at_ h2 hb
     cases k2
@@ -227,15 +272,20 @@ theorem hand_to {a b : Nat} (h : canonicalHandoff x.event a b) (ha : g (f a) = a
     exact .inr (.inr (.inr (.inr (.inr (.inl ⟨c, q, m, k1, P.recv_to h2, h3⟩)))))
   · obtain ⟨e', k3, -⟩ := at_ h2 hb
     exact .inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨(P.crash_to h1).1, e', k3⟩))))))
-  · exact (P.simple _ _ h).elim
+  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr ⟨c, c', l, (P.same_to h1 rfl).1, (P.same_to h2 rfl).1⟩))))))
 
 theorem hand_of {a b : Nat} (h : canonicalHandoff y.event a b) : canonicalHandoff x.event (g a) (g b) := by
   obtain ⟨h0, h⟩ := h
   refine ⟨(P.mono _ _).mpr h0, ?_⟩
-  rcases h with ⟨_, _, _, _, h, _⟩ | ⟨c, d, h, au, shp, e, h1, h2, h3⟩ | ⟨⟨e, h1⟩, h2⟩ | ⟨c, d, h, shp, e, h1, h2, h3⟩ |
+  rcases h with ⟨c, c', l, r, h1, h2, h3⟩ | ⟨c, d, h, au, shp, e, h1, h2, h3⟩ | ⟨⟨e, h1⟩, h2⟩ |
+    ⟨c, d, h, shp, e, h1, h2, h3⟩ |
     ⟨c, h, d, sz, a₀, shp, c2, b₀, s, gn, o, l, k, p, du, ly, h1, h2, ⟨c', o', l', k', p', d', shp', ly', h3, h4⟩, shp2,
-      h5, h6⟩ | ⟨c, q, m, h1, h2, h3⟩ | ⟨h1, e, h2⟩ | ⟨_, _, _, h, _⟩
-  · exact (P.simple' _ _ h).elim
+      h5, h6⟩ | ⟨c, q, m, h1, h2, h3⟩ | ⟨h1, e, h2⟩ | ⟨c, c', l, h1, h2⟩
+  · refine .inl ⟨c, c', l, r, P.same_of h1 rfl, P.same_of h2 rfl, fun k k1 k2 c'' r' => ⟨fun h => ?_, fun h => ?_⟩⟩
+    · obtain ⟨k3, k4⟩ := P.same_to h rfl
+      exact (h3 (f k) ((P.lt_right k4).mpr k1) ((P.lt_left k4).mpr k2) c'' r').1 k3
+    · obtain ⟨k3, k4⟩ := P.same_to h rfl
+      exact (h3 (f k) ((P.lt_right k4).mpr k1) ((P.lt_left k4).mpr k2) c'' r').2 k3
   · obtain ⟨_, k1, k2⟩ := P.of h1
     obtain ⟨e', k3, k4⟩ := P.of h2
     cases k2
@@ -263,39 +313,66 @@ theorem hand_of {a b : Nat} (h : canonicalHandoff y.event a b) : canonicalHandof
     exact .inr (.inr (.inr (.inr (.inr (.inl ⟨c, q, m, k1, P.recv_of h2, h3⟩)))))
   · obtain ⟨e', k3, -⟩ := P.of h2
     exact .inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨P.crash_of h1, e', k3⟩))))))
-  · exact (P.simple' _ _ h).elim
+  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr ⟨c, c', l, P.same_of h1 rfl, P.same_of h2 rfl⟩))))))
+
+theorem starts_of {a b : Nat} (h : Starts y a b) : Starts x (g a) (g b) := by
+  obtain ⟨c, c', d, e, h0, h1, h2, h3, h4⟩ := h
+  obtain ⟨e₀, h5, h6⟩ := P.of h2
+  exact ⟨c, c', d, e₀, (P.mono _ _).mpr h0, P.same_of h1 rfl, h5, h6.ctx.symm.trans h3, h6.ofHw.symm.trans h4⟩
+
+theorem joins_of {a b : Nat} (h : Joins y a b) : Joins x (g a) (g b) :=
+  let ⟨c, c', shp, h1, h2, h3⟩ := h
+  ⟨c, c', shp, P.same_of h1 rfl, P.same_of h2 rfl, (P.mono _ _).mpr h3⟩
+
+theorem starts_to {a b : Nat} (h : Starts x a b) (hb : g (f b) = b) : Starts y (f a) (f b) := by
+  obtain ⟨c, c', d, e, h0, h1, h2, h3, h4⟩ := h
+  obtain ⟨h5, h6⟩ := P.same_to h1 rfl
+  obtain ⟨e', h7, h8⟩ := P.into h2 (by cases e <;> first | rfl | cases h4)
+  exact ⟨c, c', d, e', (P.lt h6 hb).mpr h0, h5, h7, h8.ctx.trans h3, h8.ofHw.trans h4⟩
+
+theorem joins_to {a b : Nat} (h : Joins x a b) : Joins y (f a) (f b) := by
+  obtain ⟨c, c', shp, h1, h2, h3⟩ := h
+  obtain ⟨h4, h5⟩ := P.same_to h1 rfl
+  obtain ⟨h6, h7⟩ := P.same_to h2 rfl
+  exact ⟨c, c', shp, h4, h6, (P.lt h5 h7).mpr h3⟩
 
 /-- What happens before in the second execution did so in the first. -/
 theorem hb_of {a b : Nat} (h : Hb y a b) : Hb x (g a) (g b) := by
   induction h with
   | po h => exact .po ((P.po _ _).mp h)
   | sw h =>
-    rcases edge_simple P.simple' (.inr h) with h | h
+    rcases edge_simple P.simple' (.inr h) with h | h | h | h
     · exact .po ((P.po _ _).mp h)
     · rw [P.handy] at h
       exact .sw (.inr (.inl (by rw [P.handx]; exact P.hand_of h)))
+    · exact .sw (.inr (.inr (.inl (P.starts_of h))))
+    · exact .sw (.inr (.inr (.inr (.inl (P.joins_of h)))))
   | trans _ _ ih₁ ih₂ => exact ih₁.trans ih₂
 
 /-- What happens before in the first execution does so in the second. -/
 theorem hb_to {a b : Nat} (ha : g (f a) = a) (hb : g (f b) = b) (h : Hb x a b) : Hb y (f a) (f b) := by
   have edge : ∀ {a b}, Edge x a b → g (f a) = a → g (f b) = b → Hb y (f a) (f b) := by
     intro a b h h1 h2
-    rcases edge_simple P.simple h with h | h
+    rcases edge_simple P.simple h with h | h | h | h
     · exact .po ((P.po _ _).mpr (by rw [h1, h2]; exact h))
     · rw [P.handx] at h
       exact .sw (.inr (.inl (by rw [P.handy]; exact P.hand_to h h1 h2)))
+    · exact .sw (.inr (.inr (.inl (P.starts_to h h2))))
+    · exact .sw (.inr (.inr (.inr (.inl (P.joins_to h)))))
   have there : ∃ e, x.event a = some e := by
     have h1 : ∀ {a b}, Hb x a b → ∃ e, x.event a = some e := by
       intro a b h
       induction h with
       | po h => exact Option.isSome_iff_exists.mp ((P.wf.domain _).mpr (P.wf.poIn _ _ h).1)
       | sw h =>
-        rcases edge_simple P.simple (.inr h) with h | h
+        rcases edge_simple P.simple (.inr h) with h | h | ⟨_, _, _, _, _, h, _⟩ | ⟨_, _, _, h, _⟩
         · exact Option.isSome_iff_exists.mp ((P.wf.domain _).mpr (P.wf.poIn _ _ h).1)
         · rw [P.handx] at h
           rcases h.2 with ⟨_, _, _, _, h, _⟩ | ⟨_, _, _, _, _, _, h, _⟩ | ⟨h, _⟩ | ⟨_, _, _, _, _, h, _⟩ |
             ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ | ⟨_, _, _, h, _⟩ | ⟨h | h, _⟩ | ⟨_, _, _, h, _⟩ <;>
             first | exact h | exact ⟨_, h⟩
+        · exact ⟨_, h⟩
+        · exact ⟨_, h⟩
       | trans _ _ ih _ => exact ih
     exact h1 h
   have key : ∀ {b}, Relation.TransGen (Edge x) a b → g (f b) = b → Hb y (f a) (f b) := by
@@ -314,13 +391,15 @@ theorem hb_to {a b : Nat} (ha : g (f a) = a) (hb : g (f b) = b) (h : Hb x a b) :
             | true => exact (hn ⟨e, he, hg⟩).elim
         have hw : e.ofHw = true := by cases e <;> first | rfl | cases h4
         have hcr : x.event b = some .crash ∨ x.event b = some .crashWarm := by
-          rcases edge_simple P.simple h2 with h | h
+          rcases edge_simple P.simple h2 with h | h | ⟨_, _, _, _, _, h, _⟩ | ⟨_, _, _, h, _⟩
           · obtain ⟨e₂, h5⟩ := Option.isSome_iff_exists.mp ((P.wf.domain _).mpr (P.wf.poIn _ _ h).2)
             exact nomatch hw.symm.trans (P.wf.poProgram _ _ _ _ h h3 h5).1
           · rw [P.handx] at h
             rcases h.2 with ⟨_, _, _, _, h, _⟩ | ⟨_, _, _, _, _, _, h, _⟩ | ⟨_, h⟩ | ⟨_, _, _, _, _, h, _⟩ |
               ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ | ⟨_, _, _, h, _⟩ | ⟨h | h, _⟩ |
               ⟨_, _, _, h, _⟩ <;> first | exact h | (cases h3.symm.trans h; cases h4)
+          · cases h3.symm.trans h; cases h4
+          · cases h3.symm.trans h; cases h4
         have h5 : a < b := P.wf.hbForward _ _ (hb_edges.mpr (h1.tail h2))
         refine edge (.inr (.inr (.inl ?_))) ha hb
         rw [P.handx]

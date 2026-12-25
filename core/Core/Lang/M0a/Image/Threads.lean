@@ -56,10 +56,10 @@ def spawnI (y : Yard) (s c a : Nat) : SCode :=
     .store (slotMem (y.kid c)) .rax, .movRI .rcx (2 ^ 64 - 1), .cmp .rax .rcx, .movRI .rax 0, .jcc .e (a + 12),
     .movRI .rax 1, putI s .rax]
 
-/-- *join c*: call 11 with the number of the thread. -/
+/-- *join c*: call 11 with the number of the thread. The mark finds the number of the context in `rcx`. -/
 def joinI (y : Yard) (c : Nat) : SCode :=
-  plain [.load .rdi (slotMem (y.kid c)), .movRI .rsi 0, .movRI .rdx 0, .movRI .rax 11] ++
-    [(.syscall, some (.join (y.ctx c)))]
+  plain [.load .rdi (slotMem (y.kid c)), .movRI .rsi 0, .movRI .rdx 0, .movRI .rcx (y.ctx c),
+    .movRI .rax 11] ++ [(.syscall, some (.join .rcx))]
 
 /-- *lock l r* at address `a`. The mark stands behind the look that found the node before at zero. -/
 def lockI (y : Yard) (l r a : Nat) : SCode :=
