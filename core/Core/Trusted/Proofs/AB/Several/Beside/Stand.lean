@@ -33,6 +33,40 @@ def Along (x : Execution) (code : Code) (hw : Hw) (n : Nat) (u : CSys) (c : Ctx)
   ∃ s as evs, Left x c n evs ∧ (∀ p ∈ as, x.event p.1 = some p.2 ∧ ∃ m, p.2 = .recv c m) ∧
     ThreadSteps x code hw c s (as ++ evs) ∧ Abeam x n u c s
 
+/-- A live cell was made since the machine last started, by a context in the domain that owns the cell. -/
+def Made (x : Execution) (s : State) : Prop :=
+  ∀ b cell, s.cells b = some cell → cell.state = .live → b ∈ s.sinceStart ∧ ∃ a c o lb k pu du ly shp,
+    x.event a = some (.alloc c b cell.size cell.gen o lb k pu du ly shp) ∧ cell.owner = x.domain0 c
+
+theorem Made.crash (s : State) : Made x (Step.apply s .crash) := fun b cell h h1 => by
+  obtain ⟨cell₀, -, rfl⟩ := Option.map_eq_some_iff.mp (show (s.cells b).map _ = some cell from h)
+  cases h1
+
+theorem Made.pace {s : State} {st : Step} (M : Made x s) (h : st.Paces) : Made x (st.apply s) := by
+  cases st <;> first | exact h.elim | exact M
+
+/-- A step that does what an event does keeps account of the cells. -/
+theorem Made.does {s : State} {st : Step} {e : Ev} (M : Made x s) (he : x.event n = some e) (h : Does st e)
+    (hf : StepFits s st e)
+    (hd : ∀ c, s.dom c = x.domain0 c) : Made x (st.apply s) := by
+  intro b cell h1 h2
+  cases h with
+  | @alloc c b' m lb pu d d' g o k k' ly ex shp =>
+    replace h1 : (if b = b' then some _ else s.cells b) = some cell := h1
+    split at h1
+    · rename_i hb
+      subst hb
+      cases h1
+      exact ⟨List.mem_cons_self, n, c, o, lb, k', pu, d', ly, shp, by rw [he, show g = _ from hf.1], hd c⟩
+    · exact ⟨List.mem_cons_of_mem _ (M b cell h1 h2).1, (M b cell h1 h2).2⟩
+  | @free c d d' shp via =>
+    replace h1 : (if b = via.loc then (s.cells via.loc).map _ else s.cells b) = some cell := h1
+    split at h1
+    · obtain ⟨c₁, -, rfl⟩ := Option.map_eq_some_iff.mp h1
+      cases h2
+    · exact M b cell h1 h2
+  | _ => exact M b cell h1 h2
+
 /-- A run of A since the last start, at event `k`, and its state beside the events of `x` before `n`. -/
 structure Footing (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (x : Execution) (k n : Nat) (R : Root)
     (u : CSys) (run : Run) (ix : List Nat) (L : List Ev) : Prop where
@@ -48,6 +82,11 @@ structure Footing (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (
   neat : Neat x n
   beyond : Beyond decl hw x k n u.ref
   answered : ∀ c, decl.outside c = false → Answered x c n u.ref
+  made : Made x u.ref
+  fits : ∀ (j : Nat) (st : Step) (a : Nat) (e : Ev), run[j]? = some st → ix[j]? = some a → x.event a = some e →
+    Does st e → StepFits (Before R.sys.ref run j) st e ∧ (Lending st e → decl.outside e.ctx = true)
+  lone : ∀ (j : Nat) (st : Step) (a : Nat), run[j]? = some st → ¬ st.Paces → ix[j]? = some a → ∀ i, i < j →
+    ix[i]? ≠ some a
 
 /-- A run of A stands beside the events of `x` before `n`: each context of the program did the same in both. -/
 structure Standing (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (x : Execution) (k n : Nat) (R : Root)
@@ -124,6 +163,10 @@ theorem Footing.revoked (H : Footing code decl hw dom x k₀ n R u run ix L) : u
   rw [H.reached.ref]
   exact h
 
+/-- An event that is more than time has its step in the run that goes on. -/
+def Goes (n : Nat) (run run' : Run) (ix' : List Nat) (s : State) (e : Ev) : Prop :=
+  e.idle = false → ∃ st ps, run' = run ++ st :: ps ∧ ix'[run.length]? = some n ∧ Does st e ∧ StepFits s st e
+
 /-- An event that is no crash and leaves the context alone. -/
 theorem Abeam.pass (hw : x.WellFormed) {s : ThreadStage} (A : Abeam x n u c s) (hn : x.event n ≠ some .crash)
     (h1 : u'.ctl c = u.ctl c) (h2 : u'.ref.ended c = u.ref.ended c) : Abeam x (n + 1) u' c s := by
@@ -170,6 +213,9 @@ theorem Standing.idle (S : Several code decl hw dom x) (H : Standing code decl h
     have h1 := ht c hc
     rw [h, threadOf, List.filter_cons_of_pos (by exact Ev.inThread_iff.mpr ⟨rfl, .inr (.inr ⟨rfl, rfl⟩)⟩)] at h1
     cases h1
+  made := H.made
+  fits := H.fits
+  lone := H.lone
   same c hc := by rw [H.same c hc, x.eventsTo_succ he, threadOf_append, ht c hc, List.append_nil]
   along c hc := by
     by_cases h : e.Of c
@@ -216,7 +262,8 @@ theorem Standing.crash (S : Several code decl hw dom x) (H : Standing code decl 
   obtain ⟨v, h1, h2, h3, h4⟩ := H.reached.crash H.root S.safe (fun _ _ => H.track.tracked) H.revoked H.even.dur
     (S.crash n he) fun c => (hf c).1
   refine ⟨_, ⟨⟨.inr ⟨n, rfl, he⟩, Nat.le_refl _, fun i h h' => absurd h' (Nat.not_lt.mpr h), h3, h4 ▸ .start _,
-    .nil x _, fun a b e₁ e₂ l g0 hab hb g1 g2 g3 g4 => ?_, ?_, ?_, ?_, ?_, fun c hc => ?_⟩, fun c hc => ?_,
+    .nil x _, fun a b e₁ e₂ l g0 hab hb g1 g2 g3 g4 => ?_, ?_, ?_, ?_, ?_, fun c hc => ?_, ?_, fun _ _ _ _ h =>
+        (by cases h), fun _ _ _ h => (by cases h)⟩, fun c hc => ?_,
     fun c hc => (hf c).2 hc v (by rw [h2]) (by rw [h1]; rfl)⟩⟩
   · rcases Nat.lt_succ_iff_lt_or_eq.mp hb with h5 | rfl
     · exact H.ordered a b e₁ e₂ l g0 hab h5 g1 g2 g3 g4
@@ -239,6 +286,9 @@ theorem Standing.crash (S : Several code decl hw dom x) (H : Standing code decl 
   · show Answered x c (n + 1) v.ref
     rw [h1]
     exact .crash (.inl he) rfl rfl
+  · show Made x v.ref
+    rw [h1]
+    exact .crash _
   · rw [threadOf_append, H.same c hc, x.eventsTo_succ he, threadOf_append]
 
 end Gabbro.Core.Axiomatic

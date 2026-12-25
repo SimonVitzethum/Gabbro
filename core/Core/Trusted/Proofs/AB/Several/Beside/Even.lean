@@ -161,7 +161,7 @@ def StepFits (s : State) : Step → Ev → Prop
   | .lockWait c l, _ => s.ticket c l = none
   | .lockAcquire c l _, _ => s.ticket c l = some (s.serving l)
   | .alloc _ b _ _ k _ _ _ ex _, .alloc _ _ _ g _ _ k' .. =>
-      g = ((s.cells b).elim 0 fun c => c.gen + 1) ∧ (k = .key → ex = false → k' = .key)
+      g = ((s.cells b).elim 0 fun c => c.gen + 1) ∧ k' = toCellKind k ex
   | _, _ => True
 
 /-- A new cell. -/
@@ -243,7 +243,7 @@ theorem Even.does (L : Even x k₀ n s) (hk : k₀ ≤ n) {st : Step} {e : Ev} (
   have same : (∀ sh, x.shapeAt (n + 1) = joinLabel (x.shapeAt n) sh → s.shapeLab ||| sh = x.shapeAt (n + 1)) :=
     fun sh h => by rw [h, L.shape]; rfl
   cases h with
-  | @access c via ev ev' au d d' g a h1 h2 h3 h4 h5 =>
+  | @access c via ev ev' au d d' a h1 h2 h3 h4 h5 =>
     refine L.keep he hp trivial rfl ⟨rfl, rfl⟩ rfl ?_ ?_ rfl rfl ?_ (L.locks.keep he nofun nofun nofun)
     · show (if ev.kind.writes = true then s.freshFree.filter _ else s.freshFree) = _
       rw [L.fresh]
