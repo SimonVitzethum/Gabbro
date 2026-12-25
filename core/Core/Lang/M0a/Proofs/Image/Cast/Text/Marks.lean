@@ -2,6 +2,7 @@ module
 
 public import Core.Lang.M0a.Proofs.Image.Run.Program
 public import Core.Lang.M0a.Proofs.Image.Legs.Marks
+public import Core.Lang.M0a.Proofs.Image.Several.Sight
 
 /-
   The marks of the image of any text, whether it has one context or several (`wide_code`): rooms and their ends, what a
@@ -39,8 +40,13 @@ theorem dry_putI (r : Nat) (s : S.GReg) : dry (putI r s) = true := dry_tame (tam
 theorem dry_all {is : List S.SInstr} (h : is.all tame = true) : is.all dry = true :=
   List.all_eq_true.mpr fun i hi => dry_tame (List.all_eq_true.mp h i hi)
 
+/-- The instruction loads or stores nothing, or its mark, if it has one, is that of an access to shared memory. -/
+def mute (x : S.SInstr × Option S.SOp) : Bool :=
+  (match x.1 with | .load .. | .store .. => false | _ => true) ||
+    match x.2 with | none | some .shared => true | _ => false
+
 /-- Every mark of `c` is one of an image, and every instruction. -/
-def WideCode (c : SCode) : Prop := ∀ x ∈ c, Wide x.2 = true ∧ dry x.1 = true
+def WideCode (c : SCode) : Prop := ∀ x ∈ c, Wide x.2 = true ∧ dry x.1 = true ∧ mute x = true
 
 theorem wide_nil : WideCode [] := fun _ h => nomatch h
 
@@ -48,7 +54,8 @@ theorem wide_append {a b : SCode} (ha : WideCode a) (hb : WideCode b) : WideCode
   fun x hx => (List.mem_append.mp hx).elim (ha x) (hb x)
 
 theorem wide_cons {x : S.SInstr × Option S.SOp} {c : SCode} (h : Wide x.2 = true) (h' : dry x.1 = true)
-    (hc : WideCode c) : WideCode (x :: c) := List.forall_mem_cons.mpr ⟨⟨h, h'⟩, hc⟩
+    (hc : WideCode c) (h'' : mute x = true := by first | rfl | exact Bool.or_true _) : WideCode (x :: c) :=
+  List.forall_mem_cons.mpr ⟨⟨h, h', h''⟩, hc⟩
 
 theorem wide_ite {a : Prop} [Decidable a] {c d : SCode} (hc : WideCode c) (hd : WideCode d) :
     WideCode (if a then c else d) := by
@@ -58,7 +65,7 @@ theorem wide_ite {a : Prop} [Decidable a] {c d : SCode} (hc : WideCode c) (hd : 
 
 theorem wide_plain {is : List S.SInstr} (h : is.all dry = true) : WideCode (plain is) := fun x hx => by
   obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
-  exact ⟨rfl, List.all_eq_true.mp h i hi⟩
+  exact ⟨rfl, List.all_eq_true.mp h i hi, Bool.or_true _⟩
 
 /-- A few instructions of a template. -/
 local macro "drily" : tactic => `(tactic| (simp only [wordAt, List.cons_append, List.nil_append,
@@ -176,7 +183,7 @@ theorem wide_layout {T : String → SCode} (h : ∀ f, WideCode (T f)) : ∀ (fs
     refine ⟨(h f y hy).1, ?_⟩
     obtain ⟨i, o⟩ := y
     have h1 := (h f _ hy).2
-    cases i <;> first | rfl | cases h1
+    cases i <;> first | exact ⟨rfl, rfl⟩ | exact h1 | cases h1.1
 
 /-- **The marks and the instructions of the image of a text.** -/
 theorem wide_code (t : String) : WideCode (srules.code t) := by
@@ -201,7 +208,21 @@ include hr in
 theorem dry_simage (t : String) {l : Nat} {i : S.SInstr} (h : (M.simage t).code l = some i) : dry i = true := by
   rw [CodeModel.simage, hr, image_code] at h
   obtain ⟨x, h1, rfl⟩ := Option.map_eq_some_iff.mp h
-  exact (wide_code t x (List.mem_of_getElem? h1)).2
+  exact (wide_code t x (List.mem_of_getElem? h1)).2.1
+
+include hr in
+/-- An instruction with a mark loads and stores nothing, unless the mark is that of an access to shared memory. -/
+theorem mute_simage (t : String) {l : Nat} {i : S.SInstr} {o : S.SOp} (h : (M.simage t).ann l = some o)
+    (h' : (M.simage t).code l = some i) (ho : o ≠ .shared) (u : S.Thread) : S.Ledger.reach u i = none := by
+  rw [CodeModel.simage, hr, image_code] at h'
+  rw [CodeModel.simage, hr, image_ann] at h
+  obtain ⟨x, h1, rfl⟩ := Option.map_eq_some_iff.mp h'
+  replace h : ((srules.code t)[l]?).bind Prod.snd = some o := h
+  rw [h1] at h
+  have h2 := (wide_code t x (List.mem_of_getElem? h1)).2.2
+  obtain ⟨i, o'⟩ := x
+  cases (show o' = some o from h)
+  cases i <;> first | rfl | (cases o <;> first | exact absurd rfl ho | cases h2)
 
 /-- No thread of an image enters a domain. -/
 theorem wide_domain {img : S.SImage} (h : ∀ l, Wide (img.ann l) = true) {tr : S.STrace} {i d : Nat} :

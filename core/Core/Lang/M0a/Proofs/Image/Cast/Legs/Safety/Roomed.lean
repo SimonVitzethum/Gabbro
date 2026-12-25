@@ -19,11 +19,26 @@ open Gabbro.Core.S.Ledger (How Sites Sight Few Book Annals howOf)
 variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {Q : Sites} {s s' : S.SState} {e : S.SEv}
   {γ γ' : Nat → Tale} {a b c i j k l m n : Nat} {o : How} {μ ν : Sight} {t t' u : S.Thread} {r q p : Nat × Nat}
   {tr : S.STrace} {needs : Nat → List Nat} {ls : List (Nat × Nat × Nat)}
+  {args : List Nat} {ps : List S.Pending}
 
 theorem unmaps_how (hq : tr[n]? = some (s, e)) (h : Unmaps tr img n p) : howOf os e ≠ none := fun h1 => by
   obtain ⟨_, _, _, _, _, h2, _⟩ := h
   cases hq.symm.trans h2
   cases h1
+
+/-- A call that asks to give memory back asks for the room whose mark ended. -/
+theorem Cast.Turn.returned (O : Z.Ok img os hw Q) (hap : S.Ledger.Apart os)
+    (T : Z.Turn img os hw Q s (.call j a args b ps) s' γ γ' k o μ ν t t') (h : img.io.unmaps a args = some p) :
+    ∃ r, p = (8 * r.1, 8 * r.2) ∧ (γ k).due = .gone r.1 r.2 ∧ (γ k).rooms = r :: (γ' k).rooms := by
+  rw [O.host.img_unmaps] at h
+  cases T.traded O hap with
+  | kept _ _ h4 => cases (h4 _ _ _ _ _ rfl).symm.trans h
+  | map _ _ _ _ _ _ _ h4 =>
+    cases h4
+    cases (O.host.unmaps_other (n := 2) (by decide) _).symm.trans h
+  | @unmap b m _ _ h4 _ h5 h6 h7 =>
+    cases h6
+    exact ⟨(b, m), Option.some.inj (h.symm.trans h7), h4, h5⟩
 
 /-- A call that gives memory back gives back the room whose mark ended. -/
 theorem Cast.Turn.unmapped (O : Z.Ok img os hw Q) (hap : S.Ledger.Apart os)
@@ -31,15 +46,7 @@ theorem Cast.Turn.unmapped (O : Z.Ok img os hw Q) (hap : S.Ledger.Apart os)
     ∃ r, p = (8 * r.1, 8 * r.2) ∧ (γ k).due = .gone r.1 r.2 ∧ (γ k).rooms = r :: (γ' k).rooms := by
   obtain ⟨_, _, _, _, _, h2, h3⟩ := h
   cases hq.symm.trans h2
-  rw [O.host.img_unmaps] at h3
-  cases T.traded O hap with
-  | kept _ _ h4 => cases (h4 _ _ _ _ _ rfl).symm.trans h3
-  | map _ _ _ _ _ _ _ h4 =>
-    cases h4
-    cases (O.host.unmaps_other (n := 2) (by decide) _).symm.trans h3
-  | @unmap b m _ _ h4 _ h5 h6 h7 =>
-    cases h6
-    exact ⟨(b, m), Option.some.inj (h3.symm.trans h7), h4, h5⟩
+  exact T.returned O hap h3
 
 section run
 
@@ -135,8 +142,8 @@ theorem Cast.mapped (hl : img.loaded = os.loaded) (h1 : Allocates tr img c b a l
       exact Nat.le_trans (Nat.mul_le_mul_left 8 (h4.below O.latched P (E.mem h2))) h5
     · exact absurd (Cast.stays_loaded O R P N hap h h7)
         (Nat.not_le_of_lt (Nat.mul_lt_mul_of_pos_left O.some_ (Nat.succ_pos 7)))
-  · obtain ⟨m, a1, a2, a3, ⟨s, k, n, args, x, ps, a4, a5⟩, a6⟩ := Cast.roomed O R P N hap h c (Nat.le_of_lt hc) j t r h2 h3
-      h4
+  · obtain ⟨m, a1, a2, a3, ⟨s, k, n, args, x, ps, a4, a5⟩, a6⟩ :=
+      Cast.roomed O R P N hap h c (Nat.le_of_lt hc) j t r h2 h3 h4
     exact .inr ⟨_, _, _, m, k, s, n, args, x, ps, _, _, h1, a4, a5, same_thread a1 a2 hj, a3.calm, Nat.le_refl _,
       Nat.le_refl _, a6⟩
 
