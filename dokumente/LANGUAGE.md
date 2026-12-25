@@ -48,7 +48,11 @@ Five mechanisms carry all guarantees. A form that cannot be derived from them sh
 - **Clauses only at module boundaries.** A contract is worth its line where another module relies on it. Inside a
   module the checker sees the body and infers what it needs.
 - **Checking function by function.** Every function is checked against the interfaces it uses. The cost of a program
-  is the sum over its functions, and a change stays local.
+  is the sum over its functions, and a change stays local. What only the whole program can show, such as the order of
+  locks or the deepest stack, is joined from a short summary that each function leaves (section 21.3 of SYNTAX.md).
+- **A header says what a caller can use.** What he owes is written in names that he can read. An item of `uses` that is
+  passed up through every layer is not noise: it says that a call waits, allocates or takes a lock. A layer gives such a
+  set one name, so one more item changes one line and not every header.
 - **No proofs by the user.** A clause language in which everything is decided is smaller than one in which proofs are
   possible, but it gives the same answer to everybody and in bounded time.
 - **What is meant can be said.** A function that nobody runs may say what a value means, in numbers without a width and
