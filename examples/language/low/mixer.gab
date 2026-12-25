@@ -109,7 +109,7 @@ fn fill_noise(state: &mut u32, dest: &mut [BLOCK]i16) {
 }
 
 fn Mixer.open() -> Mixer else Failed uses device board.dac, allocate, machine {
-    board.dac.enable_transfers() else fail Failed();
+    board.dac.enable_transfers()?;
     let memory = pages.allocate_slice::[i16](STEREO)?;
     let loan = lend memory to board.dac for .watched else refused {
         refused.value.free();

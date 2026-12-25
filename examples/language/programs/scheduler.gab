@@ -85,10 +85,10 @@ fn simulate(specs: &[6]TaskSpec, ticks: u32 in 1 ..= 100_000, trace: &mut List[u
                     stats.completed +|= 1;
                 }
             }
-            text.append(trace, "tick {tick}: task {specs[best_at].id}\n") else fail Failed();
+            text.append(trace, "tick {tick}: task {specs[best_at].id}\n")?;
         } else {
             stats.idle +|= 1;
-            text.append(trace, "tick {tick}: idle\n") else fail Failed();
+            text.append(trace, "tick {tick}: idle\n")?;
         }
         for i in 0 ..< 6 {
             if tick == run[i].absolute_deadline && run[i].remaining > 0 {

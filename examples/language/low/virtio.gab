@@ -99,19 +99,13 @@ pub fn Net.open(w: &mut own[boot.window], found: &bus.Found) -> Net else Failed
     defer else w.join(dev.close());
     prepare(&dev)?;
     dev.message.write(net_messages.target(0, cpu: 0));
-    let tx_loan = lend pages.allocate(1)? to dev for .shared else refused {
-        refused.value.free();
-        fail Failed();
-    }
+    let tx_loan = ring_page(&dev)?;
     tx_loan.before_device();
     dev.queue_sel.write(0);
     dev.queue_addr.write(tx_loan.address(0, RING));
     let mut tx = tx_loan.typed::[QueuePage]();
     defer else tx.free();
-    let rx_loan = lend pages.allocate(1)? to dev for .shared else refused {
-        refused.value.free();
-        fail Failed();
-    }
+    let rx_loan = ring_page(&dev)?;
     rx_loan.before_device();
     dev.queue_sel.write(1);
     dev.queue_addr.write(rx_loan.address(0, RING));
@@ -124,11 +118,7 @@ pub fn Net.open(w: &mut own[boot.window], found: &bus.Found) -> Net else Failed
         }
     }
     for slot in 0 ..< QUEUE_LEN {
-        let fresh = pages.allocate_unwritten(1)?;
-        let loan = lend fresh to dev for .write else refused {
-            refused.value.free();
-            fail Failed();
-        }
+        let loan = empty_page(&dev)?;
         rx.descs[slot].data = loan.part(0, PACKET);
         rx.descs[slot].flags = CARD_WRITES;
         rx.avail.ring[slot] = slot as u16;
@@ -139,13 +129,25 @@ pub fn Net.open(w: &mut own[boot.window], found: &bus.Found) -> Net else Failed
     return Net(regs: dev, tx, rx, rx_loans: loans, tx_avail: 0, rx_avail: QUEUE_LEN as u16, rx_seen: 0);
 }
 
-/// Puts a fresh buffer in receive slot `slot`, publishes it, and rings the receive doorbell.
-fn Net.refill(self: &mut Net, slot: usize in 0 ..< QUEUE_LEN) else Failed uses allocate, machine {
-    let fresh = pages.allocate_unwritten(1)?;
-    let loan = lend fresh to self.regs for .write else refused {
+/// A page of zeros that this side and the card both use.
+fn ring_page(regs: &device[NetRegs]) -> lent[pages, regs, .shared] else Failed uses allocate {
+    return lend pages.allocate(1)? to regs for .shared else refused {
         refused.value.free();
         fail Failed();
     }
+}
+
+/// A page for the card to fill.
+fn empty_page(regs: &device[NetRegs]) -> lent[pages, regs, .write] else Failed uses allocate {
+    return lend pages.allocate_unwritten(1)? to regs for .write else refused {
+        refused.value.free();
+        fail Failed();
+    }
+}
+
+/// Puts a fresh buffer in receive slot `slot`, publishes it, and rings the receive doorbell.
+fn Net.refill(self: &mut Net, slot: usize in 0 ..< QUEUE_LEN) else Failed uses allocate, machine {
+    let loan = empty_page(&self.regs)?;
     self.rx.descs[slot].data = loan.part(0, PACKET);
     self.rx.descs[slot].flags = CARD_WRITES;
     let old = self.rx_loans[slot].replace(.some(loan));
@@ -203,7 +205,7 @@ pub fn Net.receive(self: &mut Net, target: &out [PACKET]u8) -> usize else Failed
     let mut seen = answered.load(.acquire);
     let mut used = self.rx.used.idx.load(.acquire);
     while used == self.rx_seen bounded 16 {
-        answered.wait_while(seen, until) else fail Failed();
+        answered.wait_while(seen, until)?;
         seen = answered.load(.acquire);
         used = self.rx.used.idx.load(.acquire);
     } else fail Failed();

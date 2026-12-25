@@ -139,7 +139,7 @@ record Console {
 }
 
 fn Console.open() -> Console else Failed uses device board.fb, allocate, machine {
-    board.fb.enable_transfers() else fail Failed();
+    board.fb.enable_transfers()?;
     let memory = pages.allocate_slice::[u32](PIXELS)?;
     let loan = lend memory to board.fb for .watched else refused {
         refused.value.free();
