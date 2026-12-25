@@ -6683,8 +6683,19 @@ pub fn group_id.part[T: type](self: &group_id, xs: &mut []T) -> &mut []T from xs
 pub fn group_id.any(self: &group_id, p: bool) -> bool requires together(.group) ensures uniform(result, .group)
     costs 800;  // also: all
 /// Floats in pairs, in the order of the lanes.
-pub fn group_id.add[T: number](self: &group_id, x: T) -> T requires together(.group) ensures uniform(result, .group)
-    costs 800;  // also: min, max
+pub fn group_id.add[T: number](self: &group_id, x: T) -> T
+    requires together(.group)
+    ensures uniform(result, .group)
+    costs 800;
+/// The smallest of them, and so with `max` the largest.
+pub fn group_id.min[T: number](self: &group_id, x: T) -> T
+    requires together(.group)
+    ensures uniform(result, .group) && !(result > x)
+    costs 800;
+pub fn group_id.max[T: number](self: &group_id, x: T) -> T
+    requires together(.group)
+    ensures uniform(result, .group) && !(result < x)
+    costs 800;
 /// Puts the values together as `add` does its numbers, by a function of two of them; it need not be associative.
 pub fn group_id.fold[F: function, T: plain](self: &group_id, x: T, combine: F) -> T
     requires together(.group)
@@ -6781,7 +6792,13 @@ pub const subgroup: subgroup_id;
     ensures result > 0 && result <= self.size;
 /// Floats in pairs: lane 0 with 1, 2 with 3, then these results, until one is left.
 pub fn subgroup_id.add[T: number](self: &subgroup_id, x: T) -> T requires together(.subgroup)
-    ensures uniform(result, .subgroup);  // also: multiply, min, max
+    ensures uniform(result, .subgroup);  // also: multiply
+pub fn subgroup_id.min[T: number](self: &subgroup_id, x: T) -> T
+    requires together(.subgroup)
+    ensures uniform(result, .subgroup) && !(result > x);
+pub fn subgroup_id.max[T: number](self: &subgroup_id, x: T) -> T
+    requires together(.subgroup)
+    ensures uniform(result, .subgroup) && !(result < x);
 pub fn subgroup_id.and[T: integer](self: &subgroup_id, x: T) -> T requires together(.subgroup)
     ensures uniform(result, .subgroup);  // also: or, xor
 /// In any order; all lanes get the same result.
