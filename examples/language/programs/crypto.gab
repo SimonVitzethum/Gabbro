@@ -263,5 +263,5 @@ fn quarter_matches_rfc() -> bool on test {
 fn hash_matches_fips() -> bool on test {
     let digest = sha256("abc");
     return digest[0] == 0xBA && digest[1] == 0x78 && digest[2] == 0x16 && digest[3] == 0xBF
-        && digest[28] == 0x15 && digest[31] == 0xAD;
+        && digest[28] == 0xF2 && digest[30] == 0x15 && digest[31] == 0xAD;
 }

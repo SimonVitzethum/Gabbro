@@ -53,11 +53,11 @@ fn turned(cells: &[4]Cell) -> [4]Cell {
     return result;
 }
 
-/// Whether every cell is on the board over an empty place.
+/// Whether every cell is over an empty place of the board or above the board, where a piece may turn.
 fn fits(board: &[CELLS]u8, cells: &[4]Cell) -> bool {
     for cell in cells {
-        if cell.x < 0 || cell.x >= 10 || cell.y < 0 || cell.y >= 20 { return false; }
-        if board[at(cell.x as usize, cell.y as usize)] != 0 { return false; }
+        if cell.x < 0 || cell.x >= 10 || cell.y >= 20 { return false; }
+        if cell.y >= 0 && board[at(cell.x as usize, cell.y as usize)] != 0 { return false; }
     }
     return true;
 }
@@ -67,7 +67,7 @@ fn spawn(kind: u8) -> [4]Cell {
     return moved(&shape_of(kind), 4, 0);
 }
 
-/// Writes the piece into the board with the mark of its kind. Cells outside the board are left result.
+/// Writes the piece into the board with the mark of its kind. Cells above the board are left out.
 fn lock(board: &mut [CELLS]u8, cells: &[4]Cell, kind: u8) {
     let mark = (kind % 7) + 1;
     for cell in cells {
