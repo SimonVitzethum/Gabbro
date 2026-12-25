@@ -1,0 +1,83 @@
+// A pool of connections. Whoever takes one gets it alone and gives it back; one that no longer answers is replaced, and
+// at most `most` are open at once. What a connection is says the interface, so the pool serves every kind of them.
+
+use std.list.List;
+
+/// What the pool asks of a connection to an `A`.
+pub interface Link[A: type] {
+    fn connect(to: &A, until: deadline) -> Self else Failed;
+    /// Does the other side still answer?
+    fn healthy(self: &mut Self, until: deadline) -> bool;
+    fn close(self: Self);
+}
+
+record Idle[C: type] { link: C; trusted: deadline; }
+
+record Shelf[C: type] {
+    idle: List[Idle[C]];
+    open: usize;
+}
+
+pub record Pool[C: Link] {
+    to: C.A;
+    most: usize;
+    shelf: locked[Shelf[C]];
+}
+
+pub fn Pool.create(to: C.A, most: usize) -> Self else OutOfMemory uses allocate {
+    let idle: List[Idle[C]] = List.create(most)?;
+    return Pool(to, most, shelf: locked.new(Shelf(idle, open: 0)));
+}
+
+/// One that answers, for the caller alone.
+pub fn Pool.take(self: &Self, until: deadline) -> C else Failed
+    uses lock self.shelf, machine, wait event
+{
+    loop bounded until {
+        let .some(idle) = self.next(until)? else return self.connected(until)?;
+        let mut link = idle.link;
+        if !time.passed(idle.trusted) || link.healthy(until) { return link; }
+        link.close();
+        self.one_less();
+    } else fail Failed();
+}
+
+/// One that lies here, or none: then the caller may open a new one.
+fn Pool.next(self: &Self, until: deadline) -> optional[Idle[C]] else Timeout
+    uses lock self.shelf, wait event
+{
+    with shelf = self.shelf.lock_when(|s| s.idle.len > 0 || s.open < self.most, until)? {
+        let idle = shelf.idle.pop() else {
+            shelf.open +|= 1;
+            return .none;
+        }
+        return .some(idle);
+    }
+}
+
+fn Pool.connected(self: &Self, until: deadline) -> C else Failed uses lock self.shelf, wait event {
+    return C.connect(&self.to, until) else {
+        self.one_less();
+        fail Failed();
+    }
+}
+
+fn Pool.one_less(self: &Self) uses lock self.shelf, wait {
+    with shelf = self.shelf.lock() { shelf.open -|= 1; }
+}
+
+/// Gives it back; `broken` if it did not do what it should. For five seconds it is trusted without a question.
+pub fn Pool.put(self: &Self, link: C, broken: bool) uses allocate, lock self.shelf, machine, wait {
+    if !broken {
+        let trusted = time.seconds(5).from_now();
+        with shelf = self.shelf.lock() {
+            shelf.idle.push(Idle(link, trusted)) else e {
+                e.value.link.close();
+                shelf.open -|= 1;
+            }
+        }
+        return;
+    }
+    link.close();
+    self.one_less();
+}

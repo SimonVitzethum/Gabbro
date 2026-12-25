@@ -59,6 +59,7 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | Abseil | a lock taken when a condition holds, `Mutex::LockWhen` | `lock_when`; who leaves wakes one waiter, who wakes the next |
 | Rust | `impl From<E> for F`, by which `?` turns one error into another | `implement caused_by[E] for F`; `?` looks there first |
 | Rust, C with GCC | `#[cold]`; `__builtin_expect_with_probability` for a branch that nobody foresees | `@inline(.rare)`; `select`, which is never a branch; ways that fail are rare by themselves |
+| Rust | a channel as `Sender` and `Receiver`; `split` of a queue into two halves; `..` for the fields that a pattern leaves out | an end holds a common owner, and only through it an atomic gives or takes, so the rule holds for every structure of a program; `_` as the last part |
 | Rust, C++26, Zig | derived serialisation, reflection, `inline for` over fields | `T: fields[I]`, `f.of(y)`, `f.of_mut(y)`, checked once against the interface of the fields |
 | Zig | `f() catch \|e\| switch (e) { ... }` | `f() else e => match e { ... }`: an arm that gives a value or leaves |
 | Go, Zig, Rust | `for i, x := range xs`, `for (xs, 0..) \|x, i\|`, `enumerate` | `for i, x in xs`; the invariants of the loop name `i` |

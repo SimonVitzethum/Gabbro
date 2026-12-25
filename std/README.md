@@ -11,7 +11,7 @@ could hold any of these modules itself. What the compiler must know belongs to t
 | [map](map.gab) | `Map[K, V]`, keys to values, with a bound for every search; a key that owns memory is found by what names it | memory |
 | [ordered](ordered.gab) | `OrderedMap[K, V, F]`, entries in key order, balanced | memory |
 | [queue](queue.gab) | `Fifo` and `Shared`, messages between any number of contexts | nothing; to wait, a `sleep` |
-| [ring](ring.gab) | `Ring[T, N]`, one producer and one consumer without locks | nothing |
+| [ring](ring.gab) | `Sender[T, N]` and `Receiver[T, N]`, the two ends of a ring without locks | its memory, once |
 | [schedulers](schedulers.gab) | `FairQueue` and `PriorityQueue`, the ready queues of a kernel | nothing |
 | [short](short.gab) | `Short[N]`, a text of at most `N` bytes in place | nothing |
 | [slabs](slabs.gab) | the heap behind `memory.allocate` | pages |
