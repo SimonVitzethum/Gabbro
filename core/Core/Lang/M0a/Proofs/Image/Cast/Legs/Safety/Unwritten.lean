@@ -27,22 +27,19 @@ theorem Unwritten.view (h : Unwritten s b) (ht : s.threads k = some t) : t.view 
 
 theorem bufOf_same (h : s'.threads k = s.threads k) : bufOf s' k = bufOf s k := by rw [bufOf, h, bufOf]
 
-/-- A thread that is changed at `k` alone, whose buffer holds no store of the byte. -/
-theorem unwritten_upd (h : ∀ j, ∀ p ∈ bufOf s j, ¬ (p.addr ≤ b ∧ b < p.addr + p.bytes.length))
-    (h1 : s'.threads = fun j => if j = k then some t' else s.threads j)
-    (h2 : ∀ p ∈ t'.buf, ¬ (p.addr ≤ b ∧ b < p.addr + p.bytes.length)) :
-    ∀ j, ∀ p ∈ bufOf s' j, ¬ (p.addr ≤ b ∧ b < p.addr + p.bytes.length) := fun j p hp => by
+/-- A thread that is changed at `k` alone has the buffer it gets, and each other one what it had. -/
+theorem buf_upd {j : Nat} {p : Pending} (h1 : s'.threads = fun j => if j = k then some t' else s.threads j)
+    (hp : p ∈ bufOf s' j) : j = k ∧ p ∈ t'.buf ∨ p ∈ bufOf s j := by
   by_cases hj : j = k
   · subst hj
     rw [bufOf_upd h1] at hp
-    exact h2 p hp
+    exact .inl ⟨rfl, hp⟩
   · rw [bufOf_same (s := s) (s' := s') (by rw [h1]; exact if_neg hj)] at hp
-    exact h j p hp
+    exact .inr hp
 
-/-- What a call leaves in the buffers. -/
-theorem call_unwritten (h : ∀ j, ∀ p ∈ bufOf s j, ¬ (p.addr ≤ b ∧ b < p.addr + p.bytes.length))
-    (ht : s.threads k = some t) {r : Nat} : ∀ j, ∀ p ∈ bufOf (callState os hw s k t r []) j,
-      ¬ (p.addr ≤ b ∧ b < p.addr + p.bytes.length) := fun j p hp => by
+/-- A call leaves in the buffers nothing new. -/
+theorem call_buf (ht : s.threads k = some t) {j r : Nat} {p : Pending}
+    (hp : p ∈ bufOf (callState os hw s k t r []) j) : p ∈ bufOf s j := by
   by_cases hj : j = k
   · subst hj
     rw [bufOf_some (s := callState os hw s j t r []) (if_pos rfl)] at hp
@@ -50,7 +47,8 @@ theorem call_unwritten (h : ∀ j, ∀ p ∈ bufOf s j, ¬ (p.addr ≤ b ∧ b <
     split at hp
     · cases hp
     · rw [show wordPendings [] = [] from rfl, List.append_nil] at hp
-      exact h j p (by rw [bufOf_some ht]; exact hp)
+      rw [bufOf_some ht]
+      exact hp
   · have h1 : (callState os hw s k t r []).threads j = (match os.spawn s.hist (t.reg .rax) t.args with
         | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
             some ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args t.reg t.flags q),
@@ -61,55 +59,89 @@ theorem call_unwritten (h : ∀ j, ∀ p ∈ bufOf s j, ¬ (p.addr ≤ b ∧ b <
     · split at h1
       · rw [bufOf_some h1] at hp
         cases hp
-      · rw [bufOf_same h1] at hp
-        exact h j p hp
-    · rw [bufOf_same h1] at hp
-      exact h j p hp
+      · rwa [bufOf_same h1] at hp
+    · rwa [bufOf_same h1] at hp
+
+/-- The access of an instruction. -/
+theorem access_at {i : SInstr} (hn : tr[n]? = some (s, .exec k t.rip)) (ht : s.threads k = some t)
+    (hi : img.code t.rip = some i) : tr.access img n = match i with
+      | .load _ o => some ⟨k, t.addr o, false, 0, false, isAtomicMark (img.ann t.rip) && t.addr o % 8 == 0⟩
+      | .store o r => some ⟨k, t.addr o, true, t.reg r, false, isAtomicMark (img.ann t.rip) && t.addr o % 8 == 0⟩
+      | .locked l o r => some ⟨k, t.addr o, true, l.put (read64 s.mem (t.addr o)) (t.reg r) (t.reg .rax), true, true⟩
+      | _ => none := by
+  have acc : tr.access img n = match img.code t.rip with
+      | some (.load _ o) => some ⟨k, t.addr o, false, 0, false, isAtomicMark (img.ann t.rip) && t.addr o % 8 == 0⟩
+      | some (.store o r) => some ⟨k, t.addr o, true, t.reg r, false,
+          isAtomicMark (img.ann t.rip) && t.addr o % 8 == 0⟩
+      | some (.locked l o r) => some ⟨k, t.addr o, true, l.put (read64 s.mem (t.addr o)) (t.reg r) (t.reg .rax),
+          true, true⟩
+      | _ => none := by
+    rw [STrace.access, hn]
+    show (s.threads k).bind _ = _
+    rw [ht]
+    rfl
+  rw [hi] at acc
+  rw [acc]
+  cases i <;> rfl
+
+/-- **What a thread has in its buffer it had there, or this step is its store.** -/
+theorem buf_step (hs : SStep img.code os hw s e s') (he : Tame e) (hn : tr[n]? = some (s, e)) {j : Nat} {p : Pending}
+    (hp : p ∈ bufOf s' j) : p ∈ bufOf s j ∨ ∃ x, tr.access img n = some x ∧ x.thread = j ∧ x.locked = false ∧
+      x.writes = true ∧ p.addr = x.addr ∧ p.bytes.length = 8 := by
+  have keep : ∀ {k t t'}, s.threads k = some t →
+      s'.threads = (fun j => if j = k then some t' else s.threads j) → (∀ q ∈ t'.buf, q ∈ t.buf) → p ∈ bufOf s j :=
+    fun a1 h2 h1 =>
+    (buf_upd h2 hp).elim (fun ⟨h3, h4⟩ => by rw [h3, bufOf_some a1]; exact h1 p h4) id
+  cases hs with
+  | @exec k t t' i m' a1 a2 a3 a4 a5 a6 =>
+    have acc := access_at (img := img) hn a1 a4
+    cases a6 with
+    | store o c =>
+      rcases buf_upd rfl hp with ⟨rfl, h1⟩ | h1
+      · rcases List.mem_append.mp h1 with h1 | h1
+        · exact .inl (by rw [bufOf_some a1]; exact h1)
+        · cases List.mem_singleton.mp h1
+          exact .inr ⟨_, acc, rfl, rfl, rfl, rfl, by
+            show (bytesOf (t.reg c)).length = 8
+            rw [bytesOf, List.length_map, List.length_range]⟩
+      · exact .inl h1
+    | locked l o r free a7 =>
+      refine .inl (keep a1 rfl fun q hq => ?_)
+      have h4 : (t.locked l r (read64 s.mem (t.addr o)) free).buf = t.buf := by
+        cases l <;> rfl
+      rwa [h4] at hq
+    | _ => exact .inl (keep a1 rfl fun _ => id)
+  | @drain k t p rest a1 a2 => exact .inl (keep a1 rfl fun q hq => by rw [a2]; exact .tail _ hq)
+  | @call k r t ps a1 =>
+    cases (show ps = [] from he)
+    exact .inl (call_buf a1 hp)
+  | _ =>
+    first
+      | exact he.elim
+      | exact .inl hp
+      | (left
+         apply keep
+         on_goal 2 => rfl
+         · assumption
+         · exact fun _ => id)
 
 /-- **A step that writes a byte not leaves it unwritten.** -/
 theorem Unwritten.step (h : Unwritten s b) (hs : SStep img.code os hw s e s') (he : Tame e)
     (hn : tr[n]? = some (s, e))
     (hw' : ∀ x, tr.access img n = some x → x.writes = true → ¬ (x.addr ≤ b ∧ b < x.addr + 8)) : Unwritten s' b := by
   obtain ⟨h1, h2⟩ := h
+  refine ⟨?_, fun j p hp => (buf_step hs he hn hp).elim (h2 j p) fun ⟨x, h3, _, _, h4, h5, h6⟩ => by
+    rw [h5, h6]
+    exact hw' x h3 h4⟩
   cases hs with
   | @exec k t t' i m' a1 a2 a3 a4 a5 a6 =>
-    have h3 : ∀ p ∈ t.buf, ¬ (p.addr ≤ b ∧ b < p.addr + p.bytes.length) := fun p hp =>
-      h2 k p (by rw [bufOf_some a1]; exact hp)
-    have acc : tr.access img n = match img.code t.rip with
-        | some (.load _ o) => some ⟨k, t.addr o, false, 0, false, isAtomicMark (img.ann t.rip) && t.addr o % 8 == 0⟩
-        | some (.store o r) => some ⟨k, t.addr o, true, t.reg r, false,
-            isAtomicMark (img.ann t.rip) && t.addr o % 8 == 0⟩
-        | some (.locked l o r) => some ⟨k, t.addr o, true, l.put (read64 s.mem (t.addr o)) (t.reg r) (t.reg .rax),
-            true, true⟩
-        | _ => none := by
-      rw [STrace.access, hn]
-      show (s.threads k).bind _ = _
-      rw [a1]
-      rfl
-    rw [a4] at acc
+    have acc := access_at (img := img) hn a1 a4
     cases a6 with
-    | store o c =>
-      refine ⟨h1, unwritten_upd h2 rfl fun p hp => ?_⟩
-      rcases List.mem_append.mp hp with hp | hp
-      · exact h3 p hp
-      · cases List.mem_singleton.mp hp
-        show ¬ (_ ∧ b < _ + (bytesOf (t.reg c)).length)
-        rw [show (bytesOf (t.reg c)).length = 8 by rw [bytesOf, List.length_map, List.length_range]]
-        exact hw' _ acc rfl
-    | locked l o r free a7 =>
-      refine ⟨(if_neg (hw' _ acc rfl)).trans h1, unwritten_upd h2 rfl fun p hp => ?_⟩
-      have h4 : (t.locked l r (read64 s.mem (t.addr o)) free).buf = t.buf := by
-        cases l <;> rfl
-      rw [h4] at hp
-      exact h3 p hp
-    | _ => exact ⟨h1, unwritten_upd h2 rfl h3⟩
-  | @drain k t p rest a1 a2 =>
-    have h3 : ∀ q ∈ p :: rest, ¬ (q.addr ≤ b ∧ b < q.addr + q.bytes.length) := fun q hq =>
-      h2 k q (by rw [bufOf_some a1, a2]; exact hq)
-    exact ⟨(apply_apart (h3 p (.head _))).trans h1, unwritten_upd h2 rfl fun q hq => h3 q (.tail _ hq)⟩
+    | locked l o r free a7 => exact (if_neg (hw' _ acc rfl)).trans h1
+    | _ => exact h1
+  | @drain k t p rest a1 a2 => exact (apply_apart (h2 k p (by rw [bufOf_some a1, a2]; exact .head _))).trans h1
   | @call k r t ps a1 =>
     cases (show ps = [] from he)
-    refine ⟨?_, call_unwritten h2 a1⟩
     by_cases h3 : ∃ a len, os.maps (t.reg .rax) t.args r = some (a, len) ∧ a ≤ b ∧ b < a + len
     · obtain ⟨a, len, h3, h4⟩ := h3
       have h5 : (drainAll k [] (drainAll k t.buf s.mem s.stale).1 (drainAll k t.buf s.mem s.stale).2).1 b = 0 := by
@@ -125,8 +157,7 @@ theorem Unwritten.step (h : Unwritten s b) (hs : SStep img.code os hw s e s') (h
   | _ =>
     first
       | exact he.elim
-      | exact ⟨h1, h2⟩
-      | exact ⟨h1, unwritten_upd h2 rfl fun p hp => h2 _ p (by rw [bufOf_some ‹_›]; exact hp)⟩
+      | exact h1
 
 /-- **The bytes a call maps are unwritten**, if no store of them is on its way. -/
 theorem maps_unwritten {a len r : Nat} {args : List Nat} (hs : SStep img.code os hw s (.call k n args r []) s')
@@ -135,16 +166,14 @@ theorem maps_unwritten {a len r : Nat} {args : List Nat} (hs : SStep img.code os
     Unwritten s' b := by
   cases hs with
   | call a1 =>
-    refine ⟨?_, call_unwritten h2 a1⟩
+    refine ⟨?_, fun j p hp => h2 j p (call_buf a1 hp)⟩
     rw [callState, hm]
     exact if_pos ⟨h1.1, h1.2, hp, hz⟩
 
-/-- Every start begins with every byte unwritten. -/
-theorem crash_unwritten (hs : SStep img.code os hw s .crash s') (hp : ∀ x, os.persistent x = false) :
-    Unwritten s' b := by
+/-- Behind a crash every buffer is empty, and so where a run starts. -/
+theorem crash_buf (hs : SStep img.code os hw s .crash s') {p : Pending} : p ∉ bufOf s' k := fun h => by
   cases hs with
   | crash =>
-    refine ⟨if_neg (by rw [hp]; exact nofun), fun k p h => ?_⟩
     by_cases hk : k = 0
     · subst hk
       cases h
@@ -152,12 +181,21 @@ theorem crash_unwritten (hs : SStep img.code os hw s .crash s') (hp : ∀ x, os.
       rw [if_neg hk] at h
       cases h
 
-theorem start_unwritten (hp : ∀ x, os.persistent x = false) : Unwritten (SState.start os) b := by
-  refine ⟨if_neg (by rw [hp]; exact nofun), fun k p h => ?_⟩
+theorem start_buf {p : Pending} : p ∉ bufOf (SState.start os) k := fun h => by
   by_cases hk : k = 0
   · subst hk
     cases h
   · rw [bufOf, show (SState.start os).threads k = none from if_neg hk] at h
     cases h
+
+/-- Every start begins with every byte unwritten. -/
+theorem crash_unwritten (hs : SStep img.code os hw s .crash s') (hp : ∀ x, os.persistent x = false) :
+    Unwritten s' b := by
+  refine ⟨?_, fun k p h => (crash_buf hs h).elim⟩
+  cases hs with
+  | crash => exact if_neg (by rw [hp]; exact nofun)
+
+theorem start_unwritten (hp : ∀ x, os.persistent x = false) : Unwritten (SState.start os) b :=
+  ⟨if_neg (by rw [hp]; exact nofun), fun _ _ h => (start_buf h).elim⟩
 
 end Gabbro.Core.S.Ledger
