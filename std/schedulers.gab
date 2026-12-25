@@ -13,7 +13,7 @@ pub record FairQueue[SIZE: usize] {
     invariant forall i in 0 ..< SIZE: (i + SIZE - head) % SIZE < count ==> places[i].is_some();
 }
 
-pub fn FairQueue.empty() -> Self requires SIZE > 0 && SIZE <= target.half {
+pub fn FairQueue.new() -> Self requires SIZE > 0 && SIZE <= target.half {
     return FairQueue();
 }
 
@@ -54,7 +54,7 @@ pub record PriorityQueue[SIZE: usize] {
     invariant forall i in 0 ..< SIZE: places[i].is_some() ==> turns[i] < later;
 }
 
-pub fn PriorityQueue.empty() -> Self {
+pub fn PriorityQueue.new() -> Self {
     return PriorityQueue();
 }
 

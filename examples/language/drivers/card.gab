@@ -56,7 +56,7 @@ pub fn Card.open(w: &mut own[boot.window], found: &bus.Found, memory: own[pages]
 pub fn Card.read(self: &mut Card, number: u31, target: &out [512]u8) else Failed
     uses read answers, wait event, machine
 {
-    let until = time.within(time.seconds(1));
+    let until = time.seconds(1).from_now();
     let mut seen = answers.load(.acquire);
     self.registers.sector.start(number as u32);
     let mut answer = self.registers.done.read();

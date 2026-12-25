@@ -33,7 +33,7 @@ fn main() on start(endless: true) {
 fn serve(store: &Store) on worker(endless: true) {
     let mut listener = Listener.open(Address(host: sockets.EVERY, port: PORT)) else return;
     while !stopping.load(.relaxed) {
-        let mut connection = listener.accept(until: time.within(time.seconds(1))) else continue;
+        let mut connection = listener.accept(until: time.seconds(1).from_now()) else continue;
         talk(&mut connection, store) else { }
         connection.close();
     }
@@ -47,9 +47,9 @@ fn talk(connection: &mut Connection, store: &Store) else Failed {
     defer reply.free();
     for _ in 0 ..< REQUESTS {
         reply.clear();
-        connection.read_line(&mut line, most: LINE, until: time.within(time.seconds(30)))?;
+        connection.read_line(&mut line, most: LINE, until: time.seconds(30).from_now())?;
         answer(line.items(), store, &mut reply)?;
-        connection.write(reply.items(), until: time.within(time.seconds(30)))?;
+        connection.write(reply.items(), until: time.seconds(30).from_now())?;
     }
 }
 

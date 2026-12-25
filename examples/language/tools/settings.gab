@@ -1,7 +1,7 @@
 // Settings of a program in a text, one line for each: "port = 8080". The names are those of the fields, so a setting is
 // added by a field and nothing else. Reading and showing are written once for every record whose fields are settings.
 
-use std.files, std.text, std.text.Part;
+use std.files, std.text.Part;
 
 declare app: domain(memory: 1 << 20);
 

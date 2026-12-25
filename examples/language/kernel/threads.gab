@@ -4,7 +4,7 @@
 
 use std.schedulers.FairQueue;
 
-static queue: locked[FairQueue[256], .interrupt] = locked.new(FairQueue.empty());
+static queue: locked[FairQueue[256], .interrupt] = locked.new(FairQueue.new());
 declare threads: driver[thread.Scheduler](queue);
 
 fn put(thread: own[execution]) else Rejected[own[execution]] {
@@ -16,7 +16,7 @@ fn take_next() -> own[execution] else Empty {
 }
 
 fn preempt(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
-    timer.set(q, time.within(time.milliseconds(5)));
+    timer.set(q, time.milliseconds(5).from_now());
     let running = cpu.interrupted(q) else return;
     let thread = take_next() else return;
     running.switch(thread, enqueue);
@@ -36,7 +36,7 @@ fn look_again() on interrupt(line: .call, priority: 1) { }
 
 /// Where a processor begins: with the first thread that is ready.
 pub fn run_next(q: &mut cpu.quiet) -> never uses lock queue, switch, wait event, machine {
-    timer.set(q, time.within(time.milliseconds(5)));
+    timer.set(q, time.milliseconds(5).from_now());
     loop {
         let thread = take_next() else {
             cpu.wait_for_interrupt(q);
