@@ -8594,18 +8594,18 @@ the end of the block that contains it, so not in the `else` block of its own `le
 
 <!-- core names -->
 ```text
-Apart Busy Empty Failed Fault Malformed NotStarted OutOfMemory Outside Overflow Quarantined Rejected Sequence Spent
-Stale Timeout Unsupported Walk accelerator align_of appender atomic atomic_word be bf16 bits_as block bool bytes_of
-channel cleared common convert copying costs_of deadline decode decode_mut device device_address
-device_part domain drain driver durable durable_contents duration either ended erase executable executable_format
-execution f16 f32 f64 f8 f8_wide fault_kind floating flushed fma grid grid_id group group_id group_memory handle
-instant integer interrupt inverted isize key key_purpose lane lane_id lane_scope lent less_one level link lock_level
-lock_use locked memory messages never number offsets optional order outside_call own pages party passes pending
-per_context per_cpu pipeline plain platform policy pool precision protected protection provides published question
-rank readable register register_access register_value register_word retired reveal right rw_locked same_bits
-saturate scan_kind secret select session session_side signed_pending signed_question size_of slot small space
-spin_locked started static_choice subgroup subgroup_id system_register tag_context timing_channel traffic_keys
-trigger unit units unwritten usage usize view wire workers wrap writer zeroable
+Apart Busy Draining Empty ExecutableFormat Failed Fault Field LaneScope Malformed NotStarted OutOfMemory Outside
+Overflow Quarantined RegisterAccess Rejected ScanKind Sequence Spent Stale Timeout Trigger Unsupported Usage Walk
+accelerator align_of appender atomic atomic_word be bf16 bits_as block bool bytes_of caused_by channel cleared common
+convert copied copying costs_of cursor deadline decode decode_mut device device_address device_part domain drain
+driver durable either ended erase executable execution f16 f32 f64 f8 f8_wide fault_kind fields floating flushed fma
+grid grid_id group group_id group_memory handle integer interrupt inverted isize key key_purpose lane lane_id lent
+less_one level link lock_use locked memory messages never number offsets optional order outside_call own pages party
+passes pending per_context per_cpu pipeline plain platform policy pool precision project protected protection provides
+published question rank readable register register_value register_word retired reveal right same_bits saturate secret
+select session session_side signed_question size_of slot space started static_choice stored subgroup subgroup_id
+system_register tag_context timing_channel traffic_keys unit units unwritten usize view wide wire workers wrap writer
+zeroable
 ```
 <!-- end -->
 
