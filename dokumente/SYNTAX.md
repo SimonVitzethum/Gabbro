@@ -1401,7 +1401,7 @@ their size.
 | | Rule | Refused |
 |---|---|---|
 | Where | a borrow is a parameter, a local, a result, or a part of another value, which is then a borrow too, below. It stands in no static and behind no `own[dyn I]`: what is stored there is an owner, a handle (10.3), an item (10.7) or an index | `borrow-stored` |
-| Begin | the borrows of a call begin together, when all its arguments have been computed from left to right; so `f(r, r.len())` is allowed | |
+| Begin | the borrows of a call begin together, when all its arguments have been computed from left to right. Until then a later argument may read what an earlier one names, `f(r, r.len())`, and not change it: in `f(&mut p.x, change(p))` what `p.x` reaches might be gone when `f` begins; so `let v = change(p);` stands before | `borrow-conflict` |
 | End | after its last use on the way taken, which may be a later part of the same statement (with `let t = &p.x;`, `add(t, change(p))` is refused and `if c { return change(p); }` is not), at the latest with its block; what a variable held before it is given another borrow has its last use before that; a borrow that came as a result keeps its sources lent until then, and one that `f.spawn(jobs, ...)` was given lasts until the scope of these jobs has ended | |
 | Reach | it does not outlive its place, and is given to nothing that runs later, below | `borrow-escapes` |
 | Lending on | a name `r` of type `&mut T` is lent on where a `&mut T` or `&T` is expected, as a receiver, and by `let a = r;`; `r` rests until the new borrow has ended and serves again then. It is written `r`, never `&mut *r`; a part is `&mut r.f` | `borrow-conflict` |
