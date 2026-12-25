@@ -32,11 +32,11 @@ implement[T: integer] Key for T {
 implement[T: fields[Key]] Key for T {
     fn hash(self: &Self, seed: u64) -> u64 {
         let mut hash = seed;
-        for f in fields(self) { hash = f.value.hash(hash); }
+        for f in fields::[T]() { hash = f.of(self).hash(hash); }
         return hash;
     }
     fn equals(self: &Self, other: &Self) -> bool {
-        for f in fields(self) { if !f.value.equals(f.of(other)) { return false; } }
+        for f in fields::[T]() { if !f.of(self).equals(f.of(other)) { return false; } }
         return true;
     }
 }
@@ -62,16 +62,10 @@ pub fn Map.create(room: usize, seed: u64) -> Self else OutOfMemory
     return Map(places, used: 0, seed);
 }
 
-pub fn Map.get(self: &Self, key: &K) -> &V from self else Missing {
+pub fn Map.get(self: &mut? Self, key: &K) -> &mut? V from self else Missing {
     let i = self.find(key)?;
-    let .some(item) = &self.places[i];
-    return &item.value;
-}
-
-pub fn Map.get_mut(self: &mut Self, key: &K) -> &mut V from self else Missing {
-    let i = self.find(key)?;
-    let .some(item) = &mut self.places[i];
-    return &mut item.value;
+    let .some(item) = &mut? self.places[i];
+    return &mut? item.value;
 }
 
 /// Puts `value` in and returns the one that was there for the same key.

@@ -44,6 +44,7 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | ispc, OpenMP `simd` | a loop written for one element that runs in the lanes of vectors | `for x in xs on lanes { }`; what cannot run so is refused, the order of a sum of floats is stated, `lanes(16)`, and the same word stands beside a pool of workers |
 | Zig | `enum(u2) { five = 0, _ }` | `union Length: u2 { five = 0; other(u2); }`, a union like every other whose cases have codes in a layout; no conversion from a number |
 | Rust | `Arc`; a field named like the local that fills it, `Point { x, y }` | `own[common[T], H]` keeps the heap in the type, and one that could come to own itself is refused; `Point(x, y: 2)` |
+| D, C++ | `inout` functions, `this auto&& self`: one function for the constant and the changeable argument | `&mut?` at a parameter and at the result declares `f` and `f_mut`; both are checked where they are declared, and the name at the call says which one it is |
 | Zig | `errdefer` | `defer else { ... }`, for the values that are still there; a call that fails gives them back under their names |
 | Rust | `{name}` in the text of `format!`, a trait for what a type prints | a text with holes is an array of parts and an ordinary value; a type gives as many parts as it says; no macro, no formatting before the call that writes |
 | Rust | `if` and `match` as values | behind `=` and `return` only, one value per arm, so no statement hides in an expression |

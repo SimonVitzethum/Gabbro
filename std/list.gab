@@ -30,18 +30,11 @@ pub fn List.collect[T: copied, S: Sequence[T]](mut source: S) -> Self else OutOf
 
 @field pub fn List.len(self: &Self) -> usize ensures result == self.used { return self.used; }
 
-pub fn List.items(self: &Self) -> &[]T from self
-    ensures result.len == self.len
-    costs 300
-{
-    return self.values.filled();
-}
-
-pub fn List.items_mut(self: &mut Self) -> &mut []T from self
+pub fn List.items(self: &mut? Self) -> &mut? []T from self
     ensures result.len == self.len && self.len == old(self.len)
     costs 300
 {
-    return self.values.filled_mut();
+    return &mut? self.values.filled();
 }
 
 pub fn List.push(self: &mut Self, value: T) else Rejected[T]

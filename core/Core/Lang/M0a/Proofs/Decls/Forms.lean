@@ -133,7 +133,8 @@ theorem instrForm_code (ρ : Nat → Reg) (t : Reg) (k : KCode) : k.All Atom.Pla
 /-- The instructions of a team: those of a text of several contexts, and those that take and give back a lock and make
     its place or pass it on. -/
 def TeamForm : Instr → Prop
-  | .lock .. | .unlock _ | .share .. | .pick .. | .grant .. => True
+  | .lock .. | .unlock _ | .share .. | .pick .. => True
+  | .grant _ _ a => a = none
   | .allocS _ _ _ l kd _ ly ex => l = 0 ∧ kd = 0 ∧ ly = (fun _ => some (0, 1)) ∧ ex = false
   | i => CrewForm i
 

@@ -406,4 +406,13 @@ theorem Mildly.at_ {init : State} {run : Ref.Run} (h : Mildly outside cs qs init
       rw [← after_take_succ hr]
       exact (h.steps n r hr).tidy (h.at_ n)
 
+theorem empty_tidy {outside : Ctx → Bool} (h0 : outside 0 = false) (dom : Ctx → Domain) : Tidy outside
+    (State.empty dom none) :=
+  ⟨fun _ _ h => (by cases h), fun _ _ h => (by cases h), fun _ _ h => (by cases h), fun _ _ _ _ h => (by cases h),
+    fun _ _ h => (by cases h), rfl,
+    fun c hc => by rw [decide_eq_true_eq.mp hc]; exact h0, ⟨dom, rfl⟩, fun _ h => (by cases h), fun _ _ h =>
+      (by cases h)⟩
+
+theorem empty_dom (dom : Ctx → Domain) (dur : Option (Nat × Nat)) : (State.empty dom dur).dom = dom := rfl
+
 end Gabbro.Core.Lang.M0a

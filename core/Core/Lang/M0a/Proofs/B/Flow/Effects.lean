@@ -19,7 +19,7 @@ variable {x : Execution} {hw : Hw} {p : Prog} {t t' : TCtl} {ins : Instr} {c : C
 
 /-- The event an instruction of the stage emits has the effect the instruction names. -/
 theorem effect_names (hz : hw.zeroesFresh = true) (hi : InstrForm ins) {dur : Instr → Nat} {e : Ev}
-    (h : Emits x hw dur c n t ins e t') : e.effect = ins.names := by
+    (h : Axiomatic.Emits x hw dur c n t ins e t') : e.effect = ins.names := by
   cases h with
   | allocSFresh _ _ _ _ _ _ _ _ _ _ _ _ h => rw [hz] at h; cases h
   | _ => first | rfl | exact hi.elim

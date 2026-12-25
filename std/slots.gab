@@ -42,17 +42,10 @@ pub fn Slots.add(self: &mut Self, value: T) -> Name else Rejected[T] uses alloca
     return Name(place: i, turn: places[i].turn);
 }
 
-pub fn Slots.get(self: &Self, name: Name) -> &T from self else Missing {
-    let places = self.places.items();
+pub fn Slots.get(self: &mut? Self, name: Name) -> &mut? T from self else Missing {
+    let places = &mut? self.places.items();
     if name.place >= places.len || places[name.place].turn != name.turn { fail Missing(); }
-    let .some(value) = &places[name.place].value else fail Missing();
-    return value;
-}
-
-pub fn Slots.get_mut(self: &mut Self, name: Name) -> &mut T from self else Missing {
-    let places = self.places.items_mut();
-    if name.place >= places.len || places[name.place].turn != name.turn { fail Missing(); }
-    let .some(value) = &mut places[name.place].value else fail Missing();
+    let .some(value) = &mut? places[name.place].value else fail Missing();
     return value;
 }
 

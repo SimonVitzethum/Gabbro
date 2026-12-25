@@ -200,7 +200,7 @@ theorem Heard.emit (hp : p.Accepted) (S : Solo x hw) {out : Ctx → Bool}
     (Q : OnlyMain x out) (H : Heard p x n t tk sh) {ins : Instr} {dm : Nat}
     {dur : Instr → Nat} {o : Option Pending} {e : Ev} {words : List Nat} {join : Option Nat} {post postCap : Reg → Nat}
     {freeLab ph phQ : Nat} (he : x.event n = some e) (h1 : (elaborateText p.text).instr t.pc = some ins)
-    (h2 : Emits x hw dur 0 n (t.atJoin (elaborateText p.text).joinAt) ins e t') :
+    (h2 : Axiomatic.Emits x hw dur 0 n (t.atJoin (elaborateText p.text).joinAt) ins e t') :
     Heard p x (n + 1) { t' with owed := o } (takenStepB x tk ins t t') (ShadowVisits.clearForEv x n dm
       ((Shadow.plantTo x (elaborateText p.text) hw out 0 n sh).step t.pc ins join post postCap
         (fun m => ((t.msg m).map Prod.fst).toList) (tookB t t' ins) words freeLab ph phQ) e ins t t') := by
