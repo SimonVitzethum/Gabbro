@@ -21,9 +21,9 @@ open Gabbro.Core.Ref Gabbro.Core.Axiomatic Gabbro.Core.AB
 theorem Retimed.read {s s' : State} (h : ButClock s s') {r r' : Step} (hr : Retimed r r') (evs evs' : List Ev) :
     Alike₁ (readStep s evs r) (readStep s' evs' r') := by
   cases h with
-  | mk e a =>
+  | mk e a q =>
     cases hr with
-    | same r h => cases r <;> exact ⟨rfl, rfl, rfl, rfl⟩
+    | same r => cases r <;> exact ⟨rfl, rfl, rfl, rfl⟩
     | _ => exact ⟨rfl, rfl, rfl, rfl⟩
 
 /-- Every context has done the same so far. -/
@@ -46,7 +46,7 @@ theorem AllSeen.add {evs evs' : List Ev} (h : AllSeen evs evs') {e : Ev} (he : e
 
 section
 variable {code : Code} {decl : Decl} {hw hw' : Hw} (W : SameWorld hw hw')
-  (hi : ∀ pc i, code.instr pc = some i → InstrForm i) (hq : ∀ q, decl.random q = [])
+  (hi : ∀ pc i, code.instr pc = some i → TeamForm i) (hq : ∀ q, decl.random q = [])
 include W hi hq
 
 /-- One step on the one hardware is one or none on the other. -/
@@ -83,12 +83,9 @@ theorem port_step {u v : CSys} {e : Option CEv} (h : CStep code decl hw u e v) {
   | @env r ctl₁ h1 h2 =>
     dsimp only at hs h1 h2 ⊢
     have h3 := W.outside hq hs h1
-    have h4 : ∀ c l rank, r ≠ .lockAcquire c l rank := by
-      rintro c l rank rfl
-      exact h1.elim
     have h5 := CStep.env (code := code) (u := ⟨s', ctl, ua', tl'⟩) h3 h2
-    exact ⟨[_], _, _, _, .cons _ h5 (.refl _), hs.apply (.same r h4), rfl,
-      hv.step (Retimed.read hs (.same r h4) _ _), fun rs => rfl, fun rs => rfl⟩
+    exact ⟨[_], _, _, _, .cons _ h5 (.refl _), hs.apply (.same r), rfl,
+      hv.step (Retimed.read hs (.same r) _ _), fun rs => rfl, fun rs => rfl⟩
   | @spec c pc n w ds sc =>
     exact ⟨[], _, _, _, .refl _, hs.drop (r := .spec c pc n (hw.timingCell (s.dom c)) w sc ds) rfl, rfl,
       hv.drop (.inl rfl), fun rs => rfl, fun rs => rfl⟩
