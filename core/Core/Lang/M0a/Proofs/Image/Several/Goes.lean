@@ -12,7 +12,7 @@ namespace Gabbro.Core.S.Ledger
 
 variable {tr : STrace} {img : SImage} {os : Os} {hw : SHw} {W : Sites} {B B' : Book} {g : Ring}
   {a b i j k l m n nn r rip w v : Nat} {args : List Nat} {s s' : SState} {t t' : Thread} {p : Pending} {e e' : SEv}
-  {o : Mem} {d : GReg} {x : Nat → Option Nat}
+  {o : Mem} {d : GReg}
 
 theorem step_call (hs : SStep img.code os hw s (.call k nn args r []) s') :
     ∃ t, s.threads k = some t ∧ t.done = false ∧ nn = t.reg .rax ∧ args = t.args ∧ s' = callState os hw s k t r [] ∧
@@ -47,17 +47,13 @@ theorem step_new (hs : SStep img.code os hw s (.call k nn args r []) s') (h : s.
   · exact absurd h h'
 
 /-- A call that brings no stores of its own changes no word of a queue, if what it maps holds none. -/
-theorem World.words_call (h : World tr img W n B s) (ho : Ordered tr img W n B x)
-    (hs : SStep img.code os hw s (.call k nn args r []) s') (hl : (B.ring l).shared = true)
-    (h1 : ∀ a len, os.maps nn args r = some (a, len) →
-      ∀ b, (∃ w ∈ (B.ring l).nodes, InWord w b) ∨ InWord (W.tail l) b ∨ W.keeps l b → ¬ (a ≤ b ∧ b < a + len)) :
+theorem World.words_call (h : World tr img W n B s) (ho : Ordered tr img W n B)
+    (hs : SStep img.code os hw s (.call k nn args r []) s') (l : Nat)
+    (h1 : ∀ a len, os.maps nn args r = some (a, len) → ∀ b, W.Of l b → ¬ (a ≤ b ∧ b < a + len)) :
     Words W l (B.ring l) s'.mem := by
   obtain ⟨t, h2, _, rfl, rfl, rfl, _⟩ := step_call hs
-  refine (h.words l hl).stay fun w b hw' hb => call_mem h2 (fun a len h3 => h1 a len h3 b ?_)
-    (h.apart ho (ho.queue_free hl hw' hb) k)
-  rcases hw' with rfl | hw'
-  · exact .inr (.inl hb)
-  · exact .inl ⟨w, hw', hb⟩
+  exact (h.words l).stay fun w b hw' hb => call_mem h2 (fun a len h3 => h1 a len h3 b (.inl ⟨w, hw', hb⟩))
+    (h.apart ho (ho.queue_free hw' hb) k)
 
 theorem no_maps {P : Nat → Nat → Prop} (h : os.maps nn args r = none) :
     ∀ a len, os.maps nn args r = some (a, len) → P a len :=
@@ -65,14 +61,13 @@ theorem no_maps {P : Nat → Nat → Prop} (h : os.maps nn args r = none) :
 
 /-- The words of all queues, where one of them changed. -/
 theorem turn_words {own : Nat → Option Nat} {pend : Nat → List Nat} {mem : Bytes} (h1 : Words W l g mem)
-    (h2 : ∀ l', l' ≠ l → (B.ring l').shared = true → Words W l' (B.ring l') mem) (l' : Nat)
-    (hl : ((B.turn l g own pend).ring l').shared = true) : Words W l' ((B.turn l g own pend).ring l') mem := by
+    (h2 : ∀ l', l' ≠ l → Words W l' (B.ring l') mem) (l' : Nat) : Words W l' ((B.turn l g own pend).ring l') mem := by
   by_cases hll : l' = l
   · subst hll
     rw [turn_same]
     exact h1
-  · rw [turn_other hll] at hl ⊢
-    exact h2 l' hll hl
+  · rw [turn_other hll]
+    exact h2 l' hll
 
 /-- A thread with an empty buffer has no store in the books. -/
 theorem World.empty (h : World tr img W n B s) (hb : bufOf s k = []) : B.pend k = [] := by
@@ -109,7 +104,7 @@ theorem exec_stays : Stays os s (.exec k rip) := nofun
 
 /-- Each step a text describes goes on with the books and the state. -/
 theorem Act.goes (h : Act tr img os W n B s e s' B') (hmap : ∀ n args r, os.maps n args r = img.io.maps n args r)
-    (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args) (ho : Ordered tr img W n B fun _ => none)
+    (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args) (ho : Ordered tr img W n B)
     (hw' : World tr img W n B s) (hn : tr[n]? = some (s, e)) (hn1 : tr[n + 1]? = some (s', e'))
     (hs : SStep img.code os hw s e s') :
     Does tr img W B n B' ∧ Buffers tr img B B' n ∧ World tr img W (n + 1) B' s' := by
@@ -122,84 +117,68 @@ theorem Act.goes (h : Act tr img os W n B s e s' B') (hmap : ∀ n args r, os.ma
   cases h with
   | run h1 h2 h3 h4 h5 =>
     exact ⟨.rest _ h5 (calm_crash h1 hn), buffers_after hn (plain h4),
-      hw'.next hmap hun hn hs h1 h3.stays (plain h4) fun l => hw'.words_free ho hs h1 h3⟩
+      hw'.next hmap hun hn hs h1 h3.stays (plain h4) (hw'.words_free ho hs h1 h3)⟩
   | @drain k p he =>
     subst he
     have hop := op_drain (img := img) hn
     refine ⟨.rest _ (fun l => ⟨fun r h1 => ?_, fun h1 => ?_⟩) (calm_crash (e := .drain k p) trivial hn),
-      buffers_after hn nofun, hw'.next hmap hun hn hs trivial nofun nofun fun l => hw'.words_free ho hs trivial trivial⟩
+      buffers_after hn nofun, hw'.next hmap hun hn hs trivial nofun nofun
+        (hw'.words_free ho hs trivial trivial)⟩
     · cases hop.symm.trans h1
     · cases hop.symm.trans h1
-  | @look l k p rip o d t he h1 h2 h3 h4 h5 h6 h7 h8 =>
+  | @look l k v rip o d t he h1 h2 h3 h4 h5 h6 h8 =>
     subst he
     have hp : (∃ k' rip' o' d', SEv.exec k rip = .exec k' rip' ∧ img.code rip' = some (.store o' d')) →
         ∀ y ∈ tr.touches img n, y.atomic = false := fun ⟨_, _, _, _, a1, a2⟩ => by
       cases a1
       cases h1.symm.trans a2
     exact ⟨.rest _ h8 (calm_crash (e := .exec k rip) trivial hn), buffers_after hn hp,
-      hw'.next hmap hun hn hs trivial exec_stays hp fun l hl => (hw'.words l hl).same (step_look hs h1 h2 h3 h4 h5).2.2⟩
-  | @enter l k m rip o d t he h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 =>
+      hw'.next hmap hun hn hs trivial exec_stays hp fun l =>
+        (hw'.words l).same (step_look hs h1 h2 h3 (h4.trans h5.symm) (h5 ▸ h6)).2.2⟩
+  | @enter l k rip o d t he h1 h2 h3 h4 h5 h6 h7 =>
     subst he
     have hp : (∃ k' rip' o' d', SEv.exec k rip = .exec k' rip' ∧ img.code rip' = some (.store o' d')) →
         ∀ y ∈ tr.touches img n, y.atomic = false := fun ⟨_, _, _, _, a1, a2⟩ => by
       cases a1
       cases h1.symm.trans a2
-    obtain ⟨_, c1, c2⟩ := step_xchg hs h1 h2
+    obtain ⟨_, _, c2⟩ := step_xadd hs h1 h2
     rw [h3, h4, write_word] at c2
-    have hl := step_locks hn h1 h2 h3
-    have hw2 := hw'.next (B := B) hmap hun hn hs trivial exec_stays hp (own := handed B.own (InWord m) none)
-      (ring := (B.turn l { B.ring l with line := (B.ring l).line ++ [(k, m)] } (handed B.own (InWord m) none)
-        (pendAfter tr img n B)).ring) (by
-        refine turn_words ?_ fun l' hll hl' => ?_
-        · rw [c2]
-          exact (hw'.words l h6).enter (fun w hw => ((ho.ring l h6).node w hw).1) h7 h5 h10
-        · rw [c2]
-          refine (hw'.words l' hl').other (fun h => hll (W.tail_one _ _ h.symm)) fun h => ?_
-          exact W.node_tail l' l ((ho.ring l' hl').node _ h).1)
-    obtain ⟨t', c3⟩ := thr (locks_thread hl) trivial
-    exact ⟨.enter _ h11 (quits_of hn1 (locks_thread hl) c3 c1) hl h6 h7 h8 h9 (hw2.empty c1), buffers_after hn hp, hw2⟩
-  | @take l k m h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
-    have h10 := hw'.words_free ho hs h1 h3 h9
+    refine ⟨.enter _ h7 (step_locks hn h1 h2 h3) h5 h6, buffers_after hn hp,
+      hw'.next (B := B) hmap hun hn hs trivial exec_stays hp (own := B.own)
+        (ring := (B.turn l { B.ring l with line := (B.ring l).line ++ [k] } B.own (pendAfter tr img n B)).ring)
+        (turn_words ?_ fun l' hll => ?_)⟩
+    · rw [c2]
+      exact (hw'.words l).enter
+    · rw [c2]
+      exact (hw'.words l').other fun h => hll (W.word_one _ _ _ h (.inl rfl))
+  | @take l k h1 h2 h3 h4 h5 h6 h7 =>
+    have h10 := hw'.words_free ho hs h1 h3 l
     have hw2 := hw'.next (B := B) hmap hun hn hs h1 h3.stays (plain h4)
       (own := handed B.own (W.keeps l) (some k))
       (ring := (B.turn l { B.ring l with held := true } (handed B.own (W.keeps l) (some k))
         (pendAfter tr img n B)).ring)
-      (turn_words ⟨h10.tail, h10.front, h10.line⟩ fun l' _ hl => hw'.words_free ho hs h1 h3 hl)
+      (turn_words ⟨h10.next, h10.turn⟩ fun l' _ => hw'.words_free ho hs h1 h3 l')
     exact ⟨.take _ h6 h5 h7, buffers_after hn (plain h4), hw2⟩
-  | @leave l k m rip o d t he h1 h2 h3 h4 h5 h6 h7 h8 h0 =>
+  | @leave l k rip o d t he h1 h2 h3 h4 h5 h6 h7 h0 =>
     subst he
     have hp : (∃ k' rip' o' d', SEv.exec k rip = .exec k' rip' ∧ img.code rip' = some (.store o' d')) →
         ∀ y ∈ tr.touches img n, y.atomic = false := fun ⟨_, _, _, _, a1, a2⟩ => by
       cases a1
       cases h1.symm.trans a2
-    obtain ⟨_, c1, c2⟩ := step_xchg hs h1 h2
+    obtain ⟨_, c1, c2⟩ := step_xadd hs h1 h2
     rw [h3, h4, write_word] at c2
     have hl := step_locks hn h1 h2 h3
-    have q := ho.ring l h8
     have hw2 := hw'.next (B := B) hmap hun hn hs trivial exec_stays hp
-      (own := handed (handed B.own (W.keeps l) none) (InWord (B.ring l).front) (some k))
-      (ring := (B.turn l ⟨true, m, (B.ring l).line.tail, false, some n⟩
-        (handed (handed B.own (W.keeps l) none) (InWord (B.ring l).front) (some k)) (pendAfter tr img n B)).ring) (by
-        refine turn_words ?_ fun l' hll hl' => ?_
+      (own := handed B.own (W.keeps l) none)
+      (ring := (B.turn l ⟨(B.ring l).front + 1, (B.ring l).line.tail, false, some n⟩
+        (handed B.own (W.keeps l) none) (pendAfter tr img n B)).ring) (by
+        refine turn_words ?_ fun l' hll => ?_
         · rw [c2]
-          exact (hw'.words l h8).leave (fun w hw => (q.node w hw).1) h6 q.once
+          exact (hw'.words l).leave fun h => none_in h h6.mem
         · rw [c2]
-          have hm := (q.node m (First_node h6)).1
-          refine (hw'.words l' hl').other (fun h => W.node_tail l l' (h ▸ hm)) fun h => ?_
-          exact hll (W.node_one _ _ _ ((ho.ring l' hl').node _ h).1 hm))
+          exact (hw'.words l').other fun h => hll (W.word_one _ _ _ h (.inr rfl)))
     obtain ⟨t', c3⟩ := thr (locks_thread hl) trivial
     exact ⟨.leave _ h5 (quits_of hn1 (locks_thread hl) c3 c1) hl h6 h0 (hw2.empty c1), buffers_after hn hp, hw2⟩
-  | @share k Q h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 =>
-    have hw2 := hw'.next (B := B) hmap hun hn hs h1 h3.stays (plain h4)
-      (own := (B.opened W Q (pendAfter tr img n B)).own) (ring := (B.opened W Q (pendAfter tr img n B)).ring)
-      fun l hl => by
-        by_cases hq : Q l
-        · rw [opened_ring hq]
-          exact ⟨(h11 l hq).tail, (h11 l hq).front, (h11 l hq).line⟩
-        · rw [opened_other hq] at hl ⊢
-          exact hw'.words_free ho hs h1 h3 hl
-    obtain ⟨t', c3⟩ := thr h6 h1
-    exact ⟨.share Q _ h5 (quits_of hn1 h6 c3 h7) h8 h9 h10 (hw2.empty h7), buffers_after hn (plain h4), hw2⟩
   | @start k t nn r args P he h1 h2 h4 h5 h6 h7 h8 _ =>
     subst he
     have hc : Calm (.call k nn args r []) := rfl
@@ -220,7 +199,7 @@ theorem Act.goes (h : Act tr img os W n B s e s' B') (hmap : ∀ n args r, os.ma
     have hw2 : World tr img W (n + 1)
         ⟨handed B.own P (some t), B.ring, pendAfter tr img n B, fun j => B.live j ∨ j = t, B.done⟩ s' := by
       refine ⟨hw'.held_next hmap hun hn hs hc, hw'.plain_next hn (plain h4), fun j => ?_,
-        fun j i hj => (hw'.ended j i hj).next hn hs hc, fun l hl => hw'.words_call ho hs hl (no_maps h2)⟩
+        fun j i hj => (hw'.ended j i hj).next hn hs hc, fun l => hw'.words_call ho hs l (no_maps h2)⟩
       constructor
       · rintro (hj | rfl)
         · obtain ⟨v, f1, f2⟩ := (hw'.runs j).mp hj
@@ -282,7 +261,7 @@ theorem Act.goes (h : Act tr img os W n B s e s' B') (hmap : ∀ n args r, os.ma
     have hw2 : World tr img W (n + 1) ⟨B.own, B.ring, pendAfter tr img n B, fun j => B.live j ∧ j ≠ k,
         fun j => if j = k then some n else B.done j⟩ s' := by
       refine ⟨⟨a, a1, a2, a3, a4⟩, hw'.plain_next hn (plain h4), fun j => ?_, fun j i hj => ?_,
-        fun l hl => hw'.words_call ho hs hl (no_maps h3)⟩
+        fun l => hw'.words_call ho hs l (no_maps h3)⟩
       · constructor
         · rintro ⟨hj, hjk⟩
           obtain ⟨v, f1, f2⟩ := (hw'.runs j).mp hj
@@ -332,7 +311,7 @@ theorem Act.goes (h : Act tr img os W n B s e s' B') (hmap : ∀ n args r, os.ma
     cases h8.symm.trans f7
     refine ⟨.join _ (fun l => ⟨fun r h => ?_, fun h => ?_⟩) h5 h7 (fun h => ?_) (.sync ⟨f2, ?_⟩),
       buffers_after hn (plain h4),
-      hw'.next hmap hun hn hs h1 h3.stays (plain h4) fun l => hw'.words_free ho hs h1 h3⟩
+      hw'.next hmap hun hn hs h1 h3.stays (plain h4) (hw'.words_free ho hs h1 h3)⟩
     · cases h6.symm.trans h
     · cases h6.symm.trans h
     · obtain ⟨v, g1, g2⟩ := (hw'.runs t).mp h
@@ -343,18 +322,18 @@ theorem Act.goes (h : Act tr img os W n B s e s' B') (hmap : ∀ n args r, os.ma
     subst he
     have hc : Calm (.call k nn args r []) := rfl
     have hk : tr.thread n = some k := by rw [STrace.thread, hn]; rfl
-    refine ⟨.gain _ _ h5 hk h6 h7, buffers_after hn (plain h4), hw'.next hmap hun hn hs hc ?_ (plain h4) fun l hl =>
-      hw'.words_call ho hs hl fun a' len' h8 b hb => ?_⟩
+    refine ⟨.gain _ _ h5 hk h6 h7, buffers_after hn (plain h4), hw'.next hmap hun hn hs hc ?_ (plain h4) fun l =>
+      hw'.words_call ho hs l fun a' len' h8 b hb => ?_⟩
     · intro _ _ _ _ _ h8
       cases h8
       exact ⟨h1, h2⟩
     · cases h3.symm.trans h8
-      exact h7 l b hl hb
+      exact h7 l b hb
   | @lose k nn a len args he h1 h2 h3 h4 _ h5 h6 h7 _ =>
     subst he
     have hc : Calm (.call k nn args 0 []) := rfl
     refine ⟨.lose _ _ h6 (calm_crash hc hn) fun j x hx b hb h8 => ?_, buffers_after hn (plain h5),
-      hw'.next hmap hun hn hs hc ?_ (plain h5) fun l hl => hw'.words_call ho hs hl (no_maps h3)⟩
+      hw'.next hmap hun hn hs hc ?_ (plain h5) fun l => hw'.words_call ho hs l (no_maps h3)⟩
     · rcases buffers_after (own := B.own) (ring := B.ring) (live := B.live) (done := B.done) hn (plain h5) j x hx with
         h9 | ⟨rfl, h9, _⟩
       · cases ((h7 b hb).symm.trans ((ho.pend j x h9).2.2.2 b h8))
@@ -366,11 +345,11 @@ theorem Act.goes (h : Act tr img os W n B s e s' B') (hmap : ∀ n args r, os.ma
     · intro _ _ _ _ _ h8
       cases h8
       exact ⟨h1, h2⟩
-  | crash he h1 h2 h3 h4 h5 =>
+  | crash he h1 h5 h0 =>
     subst he
-    refine ⟨.crash _ hn h1 h2 h3 h4, fun k x hx => ?_,
-      ⟨n + 1, Nat.le_refl _, .inr ⟨s, hn⟩, ?_, fun k => ?_⟩, ?_, ?_, ?_, ?_⟩
-    · rw [h2 k] at hx
+    refine ⟨.crash _ hn h1, fun k x hx => ?_,
+      ⟨n + 1, Nat.le_refl _, .inr ⟨s, hn⟩, ?_, fun k => ?_⟩, ?_, ?_, ?_, h0⟩
+    · rw [h1.pend k] at hx
       cases hx
     · rintro ⟨c, _, f1, f2, _⟩
       exact absurd f1 (Nat.not_lt.mpr (Nat.le_of_lt_succ f2))
@@ -379,10 +358,10 @@ theorem Act.goes (h : Act tr img os W n B s e s' B') (hmap : ∀ n args r, os.ma
         | crash =>
           show (if k = 0 then some _ else none : Option Thread).elim [] _ = _
           split <;> rfl
-      rw [h2 k, h6]
+      rw [h1.pend k, h6]
       exact .nil
     · intro k m hm
-      rw [h2 k] at hm
+      rw [h1.pend k] at hm
       cases hm
     · intro k
       refine (h5 k).trans ?_
@@ -395,8 +374,6 @@ theorem Act.goes (h : Act tr img os W n B s e s' B') (hmap : ∀ n args r, os.ma
           by_contra h7
           cases (if_neg h7).symm.trans h6
     · intro k i h6
-      cases (h3 k).symm.trans h6
-    · intro l h6
-      cases (h1 l).symm.trans h6
+      cases (h1.done k).symm.trans h6
 
 end Gabbro.Core.S.Ledger

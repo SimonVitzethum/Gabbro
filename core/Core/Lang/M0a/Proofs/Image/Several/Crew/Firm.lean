@@ -59,7 +59,7 @@ theorem Case.asks (h : Case img os hw W P k σ) (hc : img.code σ.t.rip = some .
   | step h1 h2 | take h1 h2 =>
     cases hc.symm.trans h1
     exact absurd rfl h2.2.1
-  | look h1 | enter h1 | leave h1 | share _ _ h1 => cases hc.symm.trans h1
+  | look h1 | enter h1 | leave h1 => cases hc.symm.trans h1
   | call _ _ _ h1 _ h2 | exit _ _ _ h1 _ h2 | spawn _ _ _ _ h1 _ h2 | join _ _ _ h1 _ h2 | unmap _ _ _ h1 _ _ _ _ h2 =>
     exact ⟨h2.grants, h2.stops, none h1⟩
   | map _ _ _ _ _ h2 _ h1 => exact ⟨h2.grants, h2.stops, h1⟩
@@ -69,17 +69,25 @@ theorem Case.runs (h : Case img os hw W P k σ) : ∃ i, img.code σ.t.rip = som
     σ.t.reg r ≠ 0 ∧ (σ.t.reg .rdx * wordMod + σ.t.reg .rax) / σ.t.reg r < wordMod := by
   cases h with
   | step h1 _ h2 | take h1 _ h2 => exact ⟨_, h1, h2.1⟩
-  | look h1 | enter h1 | leave h1 | share _ _ h1 | call h1 | exit h1 | spawn _ _ h1 | join h1 | map h1 | unmap h1 =>
+  | look h1 | enter h1 | leave h1 | call h1 | exit h1 | spawn _ _ h1 | join h1 | map h1 | unmap h1 =>
     exact ⟨_, h1, nofun⟩
 
-theorem Land.mine (h : Land tr img os W n B s) {b : Nat} (hb : B.own b = some k) : Covered s.mapped b :=
-  (h.idle b).resolve_right fun h1 => by cases hb.symm.trans h1.own
+/-- The bytes of a word have addresses. -/
+theorem word_room (h : 8 ∣ a) (ha : a < 2 ^ 64) (hb : b < a + 8) : b < 2 ^ 64 := by
+  obtain ⟨w, rfl⟩ := h
+  rw [← all_words] at ha ⊢
+  exact Nat.lt_of_lt_of_le hb (Nat.mul_le_mul_left 8 (Nat.lt_of_mul_lt_mul_left ha : w + 1 ≤ 2 ^ 61))
 
-theorem Land.locked (h : Land tr img os W n B s) {b : Nat} (hb : Locked W B b) : Covered s.mapped b :=
-  (h.idle b).resolve_right fun h1 => h1.locks hb
+theorem Land.mine (h : Land tr img os W n B s) {b : Nat} (hlt : b < 2 ^ 64) (hb : B.own b = some k) :
+    Covered s.mapped b :=
+  (h.idle b hlt).resolve_right fun h1 => by cases hb.symm.trans h1.own
 
-/-- **Each word an instruction of the text accesses is mapped**: the thread owns it, or it is one of a shared lock. -/
-theorem Case.lands (h : Case img os hw W P k σ) (hs' : Sees tr img n B s k t σ) (hl : Land tr img os W n B s)
+theorem Land.locked (h : Land tr img os W n B s) {b : Nat} {l : Nat} (hlt : b < 2 ^ 64) (hb : W.Of l b) :
+    Covered s.mapped b :=
+  (h.idle b hlt).resolve_right fun h1 => h1.locks l hb
+
+/-- **Each word an instruction of the text accesses is mapped**: the thread owns it, or it is one of a lock. -/
+theorem Case.lands (h : Case img os hw W P k σ) (hs' : Sees tr img W n B s k t σ) (hl : Land tr img os W n B s)
     (hi : img.code σ.t.rip = some i) (hN : Names i o) :
     8 ∣ σ.t.addr o ∧ ∀ b, σ.t.addr o ≤ b → b < σ.t.addr o + 8 → Covered s.mapped b := by
   have near : ∀ {j}, Local j → Sure σ.t j → img.code σ.t.rip = some j →
@@ -87,16 +95,18 @@ theorem Case.lands (h : Case img os hw W P k σ) (hs' : Sees tr img n B s k t σ
       8 ∣ σ.t.addr o ∧ ∀ b, σ.t.addr o ≤ b → b < σ.t.addr o + 8 → Covered s.mapped b := fun {j} h1 h2 h3 h4 => by
     cases hi.symm.trans h3
     rcases hN with ⟨d, rfl⟩ | ⟨d, rfl⟩ | ⟨q, d, rfl⟩ | rfl
-    · exact ⟨h2.2 _ rfl, fun b h5 h6 => hl.mine ((hs'.own b).mp (h4 _ rfl b h5 h6))⟩
-    · exact ⟨h2.2 _ rfl, fun b h5 h6 => hl.mine ((hs'.own b).mp (h4 _ rfl b h5 h6))⟩
+    · exact ⟨h2.2 _ rfl, fun b h5 h6 => hl.mine (word_room (h2.2 _ rfl) (word_lt _) h6)
+        ((hs'.own b).mp (h4 _ rfl b h5 h6))⟩
+    · exact ⟨h2.2 _ rfl, fun b h5 h6 => hl.mine (word_room (h2.2 _ rfl) (word_lt _) h6)
+        ((hs'.own b).mp (h4 _ rfl b h5 h6))⟩
     · exact absurd rfl (h1.1 _ _ _)
     · exact absurd rfl (h1.2.2 _)
-  have lock : ∀ {l w}, σ.t.addr o = 8 * w → (B.ring l).shared = true → (w = W.tail l ∨ w ∈ (B.ring l).nodes) →
-      8 ∣ σ.t.addr o ∧ ∀ b, σ.t.addr o ≤ b → b < σ.t.addr o + 8 → Covered s.mapped b := fun {l w} h1 h2 h3 => by
-    rw [h1]
-    refine ⟨Nat.dvd_mul_right 8 w, fun b h4 h5 => hl.locked ⟨l, h2, h3.elim (fun h6 => ?_) fun h6 => ?_⟩⟩
-    · exact .inr (.inl (h6 ▸ ⟨h4, h5⟩))
-    · exact .inl ⟨w, h6, h4, h5⟩
+  have lock : ∀ {l w}, σ.t.addr o = 8 * w → W.Word l w →
+      8 ∣ σ.t.addr o ∧ ∀ b, σ.t.addr o ≤ b → b < σ.t.addr o + 8 → Covered s.mapped b := fun {l w} h1 h3 => by
+    have h2 : σ.t.addr o < 2 ^ 64 := word_lt _
+    rw [h1] at h2 ⊢
+    refine ⟨Nat.dvd_mul_right 8 w, fun b h4 h5 => hl.locked (word_room (Nat.dvd_mul_right 8 w) h2 h5)
+      (.inl ⟨w, h3, h4, h5⟩)⟩
   have none : ∀ {j}, img.code σ.t.rip = some j → (∀ o, ¬ Names j o) →
       8 ∣ σ.t.addr o ∧ ∀ b, σ.t.addr o ≤ b → b < σ.t.addr o + 8 → Covered s.mapped b := fun {j} h1 h2 => by
     cases hi.symm.trans h1
@@ -104,26 +114,15 @@ theorem Case.lands (h : Case img os hw W P k σ) (hs' : Sees tr img n B s k t σ
   cases h with
   | step h1 h2 h0 h3 => exact near h2 h0 h1 h3
   | take h1 h2 h0 h3 => exact near h2 h0 h1 fun a h4 => by cases h3.symm.trans h4
-  | @look l m p _ _ h1 h2 _ _ h3 =>
-    have h4 := hs'.stand l
-    rw [h3] at h4
-    obtain ⟨h5, _, l₁, l₂, h6, h7⟩ := h4
+  | look h1 h2 | leave h1 h2 =>
     cases hi.symm.trans h1
     rcases hN with ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨q, d, h8⟩ | h8 <;> cases h8
-    exact lock h2 h5 (.inr (Ring.Behind.node ⟨l₁, m, l₂, h6, h7⟩))
-  | @enter l _ _ _ h1 h2 _ _ h3 =>
-    have h4 := hs'.stand l
-    rw [h3] at h4
+    exact lock h2 (.inr rfl)
+  | enter h1 h2 =>
     cases hi.symm.trans h1
     rcases hN with ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨q, d, h8⟩ | h8 <;> cases h8
-    exact lock h2 h4.1 (.inl rfl)
-  | @leave l _ _ _ _ h1 h2 _ _ h3 =>
-    have h4 := hs'.stand l
-    rw [h3] at h4
-    cases hi.symm.trans h1
-    rcases hN with ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨q, d, h8⟩ | h8 <;> cases h8
-    exact lock h2 h4.1 (.inr (First_node h4.2.1))
-  | share _ _ h1 | call h1 | exit h1 | spawn _ _ h1 | join h1 | map h1 | unmap h1 =>
+    exact lock h2 (.inl rfl)
+  | call h1 | exit h1 | spawn _ _ h1 | join h1 | map h1 | unmap h1 =>
     refine none h1 fun o h => ?_
     rcases h with ⟨d, h8⟩ | ⟨d, h8⟩ | ⟨q, d, h8⟩ | h8 <;> cases h8
 
@@ -154,7 +153,7 @@ theorem Crew.tame (hF : Firm img os hw) (hI : Crew tr img os W P D n B s) (hR : 
     obtain ⟨g, s₁, k, nn, args, r, ps, h1, h2, h3⟩ := window_call h
     rw [hR.calls g h1 _ _ _ _ _ _ h2] at h3
     cases h3
-  have place : ∀ {k t}, s.threads k = some t → t.done = false → ∃ σ, Sees tr img n B s k t σ ∧
+  have place : ∀ {k t}, s.threads k = some t → t.done = false → ∃ σ, Sees tr img W n B s k t σ ∧
       Case img os hw W P k σ ∧ σ.t.rip = t.rip ∧ σ.t.reg = t.reg := fun {k t} h1 h2 => by
     obtain ⟨σ, h3, h4, _⟩ := hI.each k t h1 h2
     exact ⟨σ, h3, hcase k σ h4 (by rw [h3.self]; exact h2), by rw [h3.self]; rfl, by rw [h3.self]; rfl⟩

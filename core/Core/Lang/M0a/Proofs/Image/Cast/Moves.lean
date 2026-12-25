@@ -67,7 +67,7 @@ theorem Cast.Tends.step (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c 
       congrFun (congrArg Pt.view h1) b
     refine hT fr _ ⟨rfl, (congrArg Pt.rip h1).trans h3.rip, (congrArg Pt.reg h1).trans h3.reg,
       (congrArg Pt.flags h1).trans h3.flags, after_small h.small fr i, fun b hb => ?_, h.own, ?_, h.due⟩
-      (hK.same O hc (fun b h6 h7 => ⟨h7, ?_⟩) (fun _ _ _ => id) rfl rfl)
+      (hK.same O (fun b h6 h7 => ⟨h7, ?_⟩) (fun _ _ _ => id) rfl rfl)
     · exact (mask_in hb).trans ((hv b).trans (h3.view b hb))
     · rw [h3.mapped]
       exact h.rooms
@@ -195,7 +195,7 @@ theorem Cast.Tends.maps (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c 
       apart_bytes hpos (hR.some_ q hq) fun x g5 g6 g7 => h3 x g5 (hR.own q hq x g6 g7)
     refine hT b c' e _ hM (fun q hq => ?_) ⟨h.buf, g2, g3, g4, answer_small h.small _ _ _, fun x hx => ?_,
       fun x hx => .inr (h.own x hx), ⟨(8 * b, 8 * n) :: r, by rw [hr']; rfl, ?_⟩, h.due⟩
-      (hK.same O hc (fun x _ g7 => ⟨.inr g7, (mask_in (P := fun b' => (8 * b ≤ b' ∧ b' < 8 * b + 8 * n) ∨
+      (hK.same O (fun x _ g7 => ⟨.inr g7, (mask_in (P := fun b' => (8 * b ≤ b' ∧ b' < 8 * b + 8 * n) ∨
         σ.own b') (.inr g7)).trans (h5 x g7)⟩) (fun _ _ _ => .inr) rfl rfl)
     · rw [hr'] at hq
       exact (List.mem_append.mp hq).elim (hoff q) (h4 q)
@@ -269,7 +269,7 @@ theorem Cast.Tends.unmaps (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os 
     refine hT' c' e _ ⟨h.buf, h4, h5, h6, answer_small h.small _ _ _, fun x hx => (mask_in (P := fun b' =>
       ¬ (8 * b ≤ b' ∧ b' < 8 * b + 8 * n) ∧ σ.own b') hx).trans (h.val x hx.2), fun x hx =>
         ⟨hlow x (O.lands hc hx), h.own x hx⟩, ⟨r.erase (8 * b, 8 * n), ?_, ?_⟩, h.due⟩
-      (hK.same O hc (fun x h9 h10 => ?_) (fun l x h9 h10 =>
+      (hK.same O (fun x h9 h10 => ?_) (fun l x h9 h10 =>
         ⟨hlow x (O.latched.keeps_still hc h9).2.1, h10⟩) rfl rfl)
     · show p.mapped.erase _ = _
       rw [hr', List.erase_append_left _ hin]

@@ -22,21 +22,17 @@ def Returned (tr : STrace) (img : SImage) (n b i : Nat) : Prop :=
   CrashBetween tr i n ∨ ∃ f < n, (i = f ∨ SHb tr img i f) ∧ ¬ CrashBetween tr f n ∧ ∃ s k nn args a len,
     tr[f]? = some (s, SEv.call k nn args 0 []) ∧ img.io.unmaps nn args = some (a, len) ∧ a ≤ b ∧ b < a + len
 
-/-- The byte is part of a shared lock: its tail, a node of its queue, or what it keeps. -/
-def Locked (W : Sites) (B : Book) (b : Nat) : Prop := ∃ l, (B.ring l).shared = true ∧
-  ((∃ w ∈ (B.ring l).nodes, InWord w b) ∨ InWord (W.tail l) b ∨ W.keeps l b)
-
 /-- The byte is nobody's, and was given back after its last access. -/
 structure Idle (tr : STrace) (img : SImage) (W : Sites) (n : Nat) (B : Book) (b : Nat) : Prop where
   own : B.own b = none
-  locks : ¬ Locked W B b
+  locks : ∀ l, ¬ W.Of l b
   hits : ∀ i < n, Hits tr img i b → Returned tr img n b i
   pend : ∀ j, ∀ s ∈ B.pend j, ¬ Hits tr img s b
 
 /-- What the image was loaded with stays mapped, and each byte of no mapped range is idle. -/
 structure Land (tr : STrace) (img : SImage) (os : Os) (W : Sites) (n : Nat) (B : Book) (s : SState) : Prop where
   loaded : ∀ q ∈ os.loaded, q ∈ s.mapped
-  idle : ∀ b, Covered s.mapped b ∨ Idle tr img W n B b
+  idle : ∀ b, b < 2 ^ 64 → Covered s.mapped b ∨ Idle tr img W n B b
 
 variable {tr : STrace} {img : SImage} {os : Os} {hw : SHw} {W : Sites} {B B' : Book} {c : OsContract}
   {a b i j k l len n nn r w : Nat} {args : List Nat} {s s' : SState} {t : Thread} {e : SEv}
@@ -72,19 +68,17 @@ theorem held_sub (h : i ∈ pendAfter tr img n B j) : i ∈ B.pend j ∨ i = n �
 theorem Plain.idle (h : Plain tr img B n) (hb : B.own b = none) : ¬ Hits tr img n b := fun ⟨x, h1, h2, h3⟩ => by
   cases hb.symm.trans ((h x h1).2.2 b h2 h3)
 
-theorem Idle.free (h : Idle tr img W n B b) (hl : (B.ring l).shared = true)
-    (hw' : w = W.tail l ∨ w ∈ (B.ring l).nodes) : ¬ InWord w b := fun hb =>
-  h.locks ⟨l, hl, hw'.elim (fun e => .inr (.inl (e ▸ hb))) fun e => .inl ⟨w, e, hb⟩⟩
+theorem Idle.free (h : Idle tr img W n B b) (hw' : W.Word l w) : ¬ InWord w b := fun hb =>
+  h.locks l (.inl ⟨w, hw', hb⟩)
 
 /-- No step a text describes touches an idle byte. -/
 theorem Idle.untouched (h : Idle tr img W n B b) (ha : Act tr img os W n B s e s' B') (hw' : World tr img W n B s)
     (hn : tr[n]? = some (s, e)) (hs : SStep img.code os hw s e s') (hcr : e ≠ .crash) : ¬ Hits tr img n b := by
-  have lock : ∀ {k l w}, LocksAt tr img n k w → (B.ring l).shared = true → (w = W.tail l ∨ w ∈ (B.ring l).nodes) →
-      ¬ Hits tr img n b := fun h1 h2 h3 ⟨x, h4, h5, h6⟩ => by
+  have lock : ∀ {k l w}, LocksAt tr img n k w → W.Word l w → ¬ Hits tr img n b := fun h1 h3 ⟨x, h4, h5, h6⟩ => by
     obtain ⟨v, h7⟩ := locks_touch h1
     rw [h7] at h4
     cases List.mem_singleton.mp h4
-    exact h.free h2 h3 ⟨h5, h6⟩
+    exact h.free h3 ⟨h5, h6⟩
   cases ha with
   | run _ _ _ h4 => exact h4.idle h.own
   | @drain k p he =>
@@ -95,17 +89,16 @@ theorem Idle.untouched (h : Idle tr img W n B b) (ha : Act tr img os W n B s e s
     rw [STrace.touches, hn] at h1
     cases List.mem_singleton.mp h1
     exact h.pend k m (b1 ▸ List.mem_cons_self) (puts_hits b2 h2 h3)
-  | look he h1 h2 h3 h4 h5 h6 h7 =>
+  | look he h1 h2 h3 =>
     subst he
-    exact lock (step_locks hn h1 h2 h3) h6 (.inr h7.node)
-  | enter he h1 h2 h3 h4 h5 h6 =>
+    exact lock (step_locks hn h1 h2 h3) (.inr rfl)
+  | enter he h1 h2 h3 =>
     subst he
-    exact lock (step_locks hn h1 h2 h3) h6 (.inl rfl)
+    exact lock (step_locks hn h1 h2 h3) (.inl rfl)
   | take _ _ _ h4 => exact h4.idle h.own
-  | leave he h1 h2 h3 h4 h5 h6 h7 h8 =>
+  | leave he h1 h2 h3 =>
     subst he
-    exact lock (step_locks hn h1 h2 h3) h8 (.inr (First_node h6))
-  | share _ _ _ _ h4 => exact h4.idle h.own
+    exact lock (step_locks hn h1 h2 h3) (.inr rfl)
   | start _ _ _ _ h4 => exact h4.idle h.own
   | finish _ _ _ _ h4 => exact h4.idle h.own
   | join _ _ _ h4 => exact h4.idle h.own
@@ -133,57 +126,10 @@ theorem Idle.goes (h : Idle tr img W n B b) (ha : Act tr img os W n B s e s' B')
     · exact (handed_in h2).trans (h1 h2)
     · exact (handed_out h2).trans h.own
   have mine : ∀ {j}, B.own b ≠ some j := fun h1 => by cases h.own.symm.trans h1
-  have turn : ∀ {l g own pend}, (∀ w, w ∈ g.nodes → InWord w b → w ∈ (B.ring l).nodes ∧ (B.ring l).shared = true) →
-      (g.shared = true → InWord (W.tail l) b ∨ W.keeps l b → (B.ring l).shared = true) →
-      ¬ Locked W (B.turn l g own pend) b := by
-    rintro l g own pend h1 h2 ⟨l', h3, h4⟩
-    by_cases hll : l' = l
-    · subst hll
-      rw [turn_same] at h3 h4
-      rcases h4 with ⟨w, h5, h6⟩ | h4
-      · obtain ⟨h7, h8⟩ := h1 w h5 h6
-        exact h.free h8 (.inr h7) h6
-      · exact h.locks ⟨l', h2 h3 h4, .inr h4⟩
-    · rw [turn_other hll] at h3 h4
-      exact h.locks ⟨l', h3, h4⟩
   cases ha with
-  | run | drain | look | finish => exact ⟨h.own, h.locks, hits, pend⟩
-  | @enter l k m _ _ _ _ _ _ _ _ _ _ h6 _ h8 =>
-    refine ⟨give fun _ => rfl, turn (fun w h9 h10 => ?_) fun _ _ => h6, hits, pend⟩
-    rw [Ring.nodes, List.map_append] at h9
-    rcases List.mem_cons.mp h9 with h9 | h9
-    · exact ⟨h9 ▸ List.mem_cons_self, h6⟩
-    · rcases List.mem_append.mp h9 with h9 | h9
-      · exact ⟨List.mem_cons_of_mem _ h9, h6⟩
-      · cases List.mem_singleton.mp h9
-        exact absurd (h8 b h10) mine
-  | take _ _ _ _ _ _ _ _ h9 =>
-    exact ⟨give fun h1 => absurd ⟨_, h9, .inr (.inr h1)⟩ h.locks, turn (fun _ h1 _ => ⟨h1, h9⟩) fun _ _ => h9, hits,
-        pend⟩
-  | @leave l k m _ _ _ _ _ _ _ _ _ _ h6 _ h8 =>
-    refine ⟨?_, turn (fun w h9 _ => ⟨?_, h8⟩) fun _ _ => h8, hits, pend⟩
-    · refine (handed_out (h.free h8 (.inr List.mem_cons_self))).trans (give fun _ => rfl)
-    · obtain ⟨rest, h10⟩ := h6
-      rcases List.mem_cons.mp h9 with rfl | h9
-      · exact First_node ⟨rest, h10⟩
-      · rw [Ring.nodes, h10]
-        change w ∈ ((B.ring l).line.tail).map _ at h9
-        rw [h10] at h9
-        exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h9)
-  | @share k Q _ _ _ _ _ _ _ _ h9 h10 =>
-    refine ⟨give (P := OfLocks W Q fun l => (B.ring l).front) fun _ => rfl, ?_, hits, pend⟩
-    rintro ⟨l, h3, h4⟩
-    by_cases hq : Q l
-    · rw [opened_ring hq] at h4
-      have h5 : ∀ w, w ∈ (B.ring l).nodes → w = (B.ring l).front := fun w h9' => by
-        rw [Ring.nodes, (h9 l hq).1.2.1] at h9'
-        exact List.mem_singleton.mp h9'
-      rcases h4 with ⟨w, h6, h7⟩ | h4
-      · rw [h5 w h6] at h7
-        exact absurd (h10 b ⟨l, hq, .inr (.inl h7)⟩) mine
-      · exact absurd (h10 b ⟨l, hq, h4.elim .inl fun h9 => .inr (.inr h9)⟩) mine
-    · rw [opened_other hq] at h3 h4
-      exact h.locks ⟨l, h3, h4⟩
+  | run | drain | look | finish | enter => exact ⟨h.own, h.locks, hits, pend⟩
+  | @take l => exact ⟨give fun h1 => absurd (.inr h1) (h.locks l), h.locks, hits, pend⟩
+  | leave => exact ⟨give fun _ => rfl, h.locks, hits, pend⟩
   | start P _ _ _ _ _ _ _ h8 => exact ⟨give fun h1 => absurd (h8 b h1) mine, h.locks, hits, pend⟩
   | @join _ t => exact ⟨give (P := fun b => B.own b = some t) fun h1 => absurd h1 mine, h.locks, hits, pend⟩
   | @gain _ _ _ a len _ h1 _ _ h4 =>
@@ -243,13 +189,13 @@ theorem calm_mapped (hs : SStep img.code os hw s e s') (hf : Free img os s e) (h
 
 /-- The step of a text keeps what holds of the bytes of no range. -/
 theorem Land.goes (h : Land tr img os W n B s) (ha : Act tr img os W n B s e s' B') (hw' : World tr img W n B s)
-    (ho : Ordered tr img W n B fun _ => none) (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args)
+    (ho : Ordered tr img W n B) (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args)
     (hn : tr[n]? = some (s, e)) (hq : ∀ {k nn args q}, e = .call k nn args 0 [] → os.unmaps nn args = some q → Quits tr
         n k)
     (hs : SStep img.code os hw s e s') (hcr : e ≠ .crash) : Land tr img os W (n + 1) B' s' := by
   have same : s'.mapped = s.mapped → (∀ k nn args r, e = .call k nn args r [] → os.maps nn args r = none) →
       Land tr img os W (n + 1) B' s' := fun h1 h2 =>
-    ⟨fun q hq => h1 ▸ h.loaded q hq, fun b => (h.idle b).imp (fun h3 => h1 ▸ h3) fun h3 =>
+    ⟨fun q hq => h1 ▸ h.loaded q hq, fun b hb => (h.idle b hb).imp (fun h3 => h1 ▸ h3) fun h3 =>
       h3.goes ha hw' hn hs hcr fun _ _ _ _ _ _ h4 h5 => by cases (h2 _ _ _ _ h4).symm.trans h5⟩
   have free : Free img os s e → Land tr img os W (n + 1) B' s' := fun h1 =>
     same (calm_mapped hs h1 (ha.calm hcr) hcr) fun _ _ _ _ h2 => by subst h2; exact h1.2.2.1
@@ -268,7 +214,6 @@ theorem Land.goes (h : Land tr img os W n B s) (ha : Act tr img os W n B s e s' 
     cases hs
     rfl
   | take _ _ h1 => exact free h1
-  | share _ _ _ h1 => exact free h1
   | start _ h1 _ h3 _ _ _ _ _ h4 => exact call h1 h3 h4
   | finish h1 _ _ h3 _ _ _ _ h4 => exact call h1 h3 h4
   | join _ _ h1 => exact free h1
@@ -276,11 +221,11 @@ theorem Land.goes (h : Land tr img os W n B s) (ha : Act tr img os W n B s e s' 
     subst h1
     obtain ⟨t, _, _, rfl, rfl, rfl, _⟩ := step_call hs
     have h5 := call_added (hw := hw) (s := s) (k := k) (t := t) h4
-    refine ⟨fun q hq => h5 ▸ List.mem_cons_of_mem _ (h.loaded q hq), fun b => ?_⟩
+    refine ⟨fun q hq => h5 ▸ List.mem_cons_of_mem _ (h.loaded q hq), fun b hlt => ?_⟩
     rw [h5]
     by_cases h6 : a ≤ b ∧ b < a + len
     · exact .inl ⟨_, List.mem_cons_self, h6⟩
-    · refine (h.idle b).imp (fun ⟨q, h7, h8⟩ => ⟨q, List.mem_cons_of_mem _ h7, h8⟩) fun h7 =>
+    · refine (h.idle b hlt).imp (fun ⟨q, h7, h8⟩ => ⟨q, List.mem_cons_of_mem _ h7, h8⟩) fun h7 =>
         h7.goes ha' hw' hn hs hcr fun _ _ _ _ _ _ h8 h9 => ?_
       cases h8
       cases h4.symm.trans h9
@@ -291,15 +236,12 @@ theorem Land.goes (h : Land tr img os W n B s) (ha : Act tr img os W n B s e s' 
     have hset := ho.settled (hq rfl h5) (hw'.acting hn hs rfl (thread_call hn))
     have hback := pend_back (B := B) hun hn h5
     obtain ⟨t, _, _, rfl, rfl, rfl, _⟩ := step_call hs
-    refine ⟨fun q hq => call_erased h4 h5 (h.loaded q hq) fun h11 => h6 (h11 ▸ hq), fun b => ?_⟩
+    refine ⟨fun q hq => call_erased h4 h5 (h.loaded q hq) fun h11 => h6 (h11 ▸ hq), fun b hlt => ?_⟩
     by_cases hb : a ≤ b ∧ b < a + len
     · have hmine := h9 b hb
       refine .inr ⟨handed_in (P := fun b => a ≤ b ∧ b < a + len) hb, ?_, fun i hi h11 => ?_, fun i x hx h8 => ?_⟩
-      · rintro ⟨l, h11, h12⟩
-        have h13 := ho.ring l h11
-        rcases h12 with ⟨w, h12, h14⟩ | h12 | h12
-        · cases hmine.symm.trans ((h13.node w h12).2 b h14)
-        · cases hmine.symm.trans (h13.tail b h12).1
+      · rintro l (⟨w, h12, h14⟩ | h12)
+        · cases hmine.symm.trans (ho.queue_free h12 h14)
         · exact h10 l b hb h12
       · exact .inr ⟨n, Nat.lt_succ_self n, hset b hmine i hi h11,
           fun ⟨c, _, h12, h13, _⟩ => Nat.not_lt.mpr (Nat.le_of_lt_succ h13) h12, _, _, _, _, _, _, hn,
@@ -312,7 +254,7 @@ theorem Land.goes (h : Land tr img os W n B s) (ha : Act tr img os W n B s e s' 
         · cases (thread_call hn).symm.trans h11
           rw [hback] at hx
           cases hx
-    · refine (h.idle b).imp (fun ⟨q, h11, h12⟩ => ⟨q, call_erased h4 h5 h11 fun h13 => by
+    · refine (h.idle b hlt).imp (fun ⟨q, h11, h12⟩ => ⟨q, call_erased h4 h5 h11 fun h13 => by
         subst h13
         exact hb h12, h12⟩) fun h11 =>
         h11.goes ha' hw' hn hs hcr fun _ _ _ _ _ _ h12 h13 => ?_

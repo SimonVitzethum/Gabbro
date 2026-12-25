@@ -148,7 +148,7 @@ include hp
 
 /-- The code of each context the entry starts keeps the room and the private memory it has. -/
 theorem Prog.Ok.fitsWorker {b : Body} (hb : b ∈ p.crew) :
-    (p.crewCode b).workerCode.length ≤ workerRoom ∧ (p.crewCode b).filled ≤ workerWords := by
+    (p.crewCode b).workerCode.length ≤ workerRoom ∧ (p.crewCode b).words ≤ workerWords := by
   obtain ⟨_, _, h⟩ := bind_ok hp.accept
   obtain ⟨_, _, h⟩ := bind_ok h
   obtain ⟨_, _, h⟩ := bind_ok h

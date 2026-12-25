@@ -5,8 +5,8 @@ public import Core.Lang.M0a.Image.Threads
 
 /-
   The instructions for `lock` and `unlock`, at any address, for any lock and any thread: whoever stands out of the queue
-  with a node of its own can run the first and holds the lock behind it (`From.lock`), and whoever holds the lock can
-  run the second and is out again, with the node before (`From.unlock`).
+  can run the first and holds the lock behind it (`From.lock`), and whoever holds the lock can run the second and is out
+  again (`From.unlock`).
 -/
 
 @[expose] public section
@@ -22,32 +22,18 @@ variable {img : SImage} {os : Os} {hw : SHw} {W : Sites} {G : Nat → Sight → 
 /-- The addresses of private memory are words. -/
 def Low (y : Yard) : Prop := y.base + 2 ^ 28 ≤ 2 ^ 61
 
-/-- The words the templates use for lock `l` fit it: private memory holds none of its nodes, not its tail and nothing
-    it keeps. -/
+/-- The words the templates use for lock `l` are those of the lock. -/
+structure Seats (W : Sites) (y : Yard) (l : Nat) : Prop where
+  next : y.next l = W.next l
+  turn : y.turn l = W.turn l
+  room : 8 * W.next l < 2 ^ 64 ∧ 8 * W.turn l < 2 ^ 64
+
+/-- They fit it: private memory holds none of its words and nothing it keeps. -/
 structure Fits (W : Sites) (y : Yard) (l : Nat) : Prop where
   high : Low y
-  tail : y.tail l = W.tail l
-  room : 8 * W.tail l < 2 ^ 64
-  node : y.node l < 2 ^ 28
-  before : y.before l < 2 ^ 28
-  apart : y.node l ≠ y.before l
-  clear : ∀ i, i < 2 ^ 28 → ¬ W.node l (y.word i)
+  seats : Seats W y l
   keeps : ∀ i b, i < 2 ^ 28 → InWord (y.word i) b → ¬ W.keeps l b
-  tails : ∀ i, i < 2 ^ 28 → y.word i ≠ W.tail l
-
-/-- The two words of private memory that `lock l` and `unlock l` use fit it. -/
-structure Seats (W : Sites) (y : Yard) (l : Nat) : Prop where
-  high : Low y
-  tail : y.tail l = W.tail l
-  room : 8 * W.tail l < 2 ^ 64
-  node : y.node l < 2 ^ 28
-  before : y.before l < 2 ^ 28
-  apart : y.node l ≠ y.before l
-  clear : ¬ W.node l (y.word (y.before l))
-  keeps : ∀ b, InWord (y.word (y.node l)) b → ¬ W.keeps l b
-
-theorem Fits.seats (h : Fits W y l) : Seats W y l :=
-  ⟨h.high, h.tail, h.room, h.node, h.before, h.apart, h.clear _ h.before, fun b => h.keeps _ b h.node⟩
+  clear : ∀ i, i < 2 ^ 28 → ¬ W.Word l (y.word i)
 
 theorem slot_addr (hy : Low y) (h : p.reg .rbp = 8 * y.base) (hi : i < 2 ^ 28) :
     p.addr (slotMem i) = 8 * y.word i := by
@@ -67,73 +53,62 @@ structure Slot (y : Yard) (p : Place) (i v : Nat) : Prop where
   own : ∀ b, InWord (y.word i) b → p.own b
   val : wordOf p.val (y.word i) = v
 
-/-- What a thread before `lock l` brings: private memory with the address of its node `m`, and room in the order of the
-    locks. -/
-structure Ready (W : Sites) (y : Yard) (l m : Nat) (p : Place) : Prop where
-  base : p.reg .rbp = 8 * y.base
-  zero : p.reg .r8 = 0
-  node : Slot y p (y.node l) (8 * m)
-  before : ∀ b, InWord (y.word (y.before l)) b → p.own b
-  small : 8 * m < 2 ^ 64
-  is : W.node l m
-  own : ∀ b, InWord m b → p.own b
+/-- What a thread before `lock l` brings: it stands out of the queue, and has room in the order of the locks. -/
+structure Ready (W : Sites) (l : Nat) (p : Place) : Prop where
   out : p.stand l = .out
-  order : ∀ l' m' n', p.stand l' = .holds m' n' → W.rank l' < W.rank l
+  order : ∀ l', p.stand l' = .holds → W.rank l' < W.rank l
 
-/-- The place behind the instructions for `lock l`; `n` is the node before. -/
-structure Took (W : Sites) (y : Yard) (l m n : Nat) (p q : Place) : Prop where
-  at_ : q.at_ = p.at_ + 10
+/-- The place behind the instructions for `lock l`. -/
+structure Took (W : Sites) (l : Nat) (p q : Place) : Prop where
+  at_ : q.at_ = p.at_ + 8
   reg : ∀ c, c ≠ .rax → c ≠ .rsi → c ≠ .rdi → q.reg c = p.reg c
-  own : ∀ b, q.own b ↔ W.keeps l b ∨ ¬ InWord m b ∧ p.own b
-  val : ∀ b, ¬ InWord m b → ¬ InWord (y.word (y.before l)) b → p.own b → q.val b = p.val b
-  before : wordOf q.val (y.word (y.before l)) = 8 * n
-  stand : q.stand = Function.update p.stand l (.holds m n)
+  own : ∀ b, q.own b ↔ W.keeps l b ∨ p.own b
+  val : ∀ b, p.own b → q.val b = p.val b
+  stand : q.stand = Function.update p.stand l .holds
   alone : p.alone → q.alone
-  small : 8 * n < 2 ^ 64
-  is : W.node l n
   clean : q.clean
   deal : q.deal = p.deal
   words : (∀ g, p.reg g < 2 ^ 64) → ∀ g, q.reg g < 2 ^ 64
 
 /-- While a thread waits, it goes round the three instructions of the loop: at the first with anything in `rax`, at the
-    second with zero, at the third with the flags of what it saw. -/
-theorem From.wait {r : Nat} (ht : Holds img a (lockI y l r a)) (hp : p.at_ = a + 6) (h1 : p.reg .rsi = 8 * n)
-    (h2 : 8 * n < 2 ^ 64) (h3 : p.reg .r8 = 0) (h4 : p.stand l = .waits m n)
+    second with its number, at the third with the flags of what it saw. -/
+theorem From.wait {r : Nat} (ht : Holds img a (lockI y l r a)) (hp : p.at_ = a + 4) (h1 : p.reg .rsi = v)
+    (h2 : v < 2 ^ 64) (h3 : p.reg .rdi = 8 * W.turn l) (hs : 8 * W.turn l < 2 ^ 64) (h4 : p.stand l = .waits v)
     (h : From img os hw W G k { p with
-      at_ := a + 9, reg := put p.reg .rax 0, flags := fun _ => True, stand := Function.update p.stand l (.turn m n),
+      at_ := a + 7, reg := put p.reg .rax v, flags := fun _ => True, stand := Function.update p.stand l .turn,
       clean := True }) : From img os hw W G k p := by
-  let A : Nat → Place := fun x => { p with at_ := a + 6, reg := put p.reg .rax x, flags := fun _ => True }
-  let B : Place := { p with at_ := a + 7, reg := put p.reg .rax 0, flags := fun _ => True }
-  let C : Nat → Place := fun v =>
-    { p with at_ := a + 8, reg := put p.reg .rax v, flags := (· = cmpFlags 0 v), clean := True }
+  let A : Nat → Place := fun x => { p with at_ := a + 4, reg := put p.reg .rax x, flags := fun _ => True }
+  let B : Place := { p with at_ := a + 5, reg := put p.reg .rax v, flags := fun _ => True }
+  let C : Nat → Place := fun u =>
+    { p with at_ := a + 6, reg := put p.reg .rax u, flags := (· = cmpFlags v u), clean := True }
   let D : Place := { p with
-    at_ := a + 8, reg := put p.reg .rax 0, flags := (· = cmpFlags 0 0),
-    stand := Function.update p.stand l (.turn m n), clean := True }
+    at_ := a + 6, reg := put p.reg .rax v, flags := (· = cmpFlags v v),
+    stand := Function.update p.stand l .turn, clean := True }
   let Q : Nat → Sight → Prop := fun j τ => j = k ∧
-    ((∃ x, Meets τ (A x)) ∨ Meets τ B ∨ ∃ v, v ≠ 0 ∧ v < 2 ^ 64 ∧ Meets τ (C v))
+    ((∃ x, Meets τ (A x)) ∨ Meets τ B ∨ ∃ u, u ≠ v ∧ u < 2 ^ 64 ∧ Meets τ (C u))
   have twice : ∀ x y, put (put p.reg .rax x) .rax y = put p.reg .rax y := fun x y => by
     funext q
     by_cases hq : q = .rax
     · rw [hq, put_same, put_same]
     · rw [put_other hq, put_other hq, put_other hq]
-  have g1 : put p.reg .rax 0 .rsi = 8 * n := (put_other (by exact nofun)).trans h1
-  have g2 : put p.reg .rax 0 .r8 = 0 := (put_other (by exact nofun)).trans h3
-  obtain ⟨c1, c2⟩ := ht.at_ (p := p) (i := 6) rfl hp
-  refine .of (.movRI c1 (quiet_at c2) fun σ hσ =>
+  have g0 : ∀ x, put p.reg .rax x .rsi = v := fun x => (put_other (by exact nofun)).trans h1
+  have g2 : put p.reg .rax v .rdi = 8 * W.turn l := (put_other (by exact nofun)).trans h3
+  obtain ⟨c1, c2⟩ := ht.at_ (p := p) (i := 4) rfl hp
+  refine .of (.movRR c1 (quiet_at c2) fun σ hσ =>
     Safe.turning (Q := Q) (fun j τ hτ _ => ?_) ⟨rfl, .inr (.inl ?_)⟩)
-  · obtain ⟨rfl, ⟨x, hτ⟩ | hτ | ⟨v, hv, hlt, hτ⟩⟩ := hτ
-    · obtain ⟨c1, c2⟩ := ht.at_ (p := A x) (i := 6) rfl rfl
-      refine Next.movRI c1 (quiet_at c2) (fun τ' h5 => .inl ⟨rfl, .inr (.inl ?_)⟩) τ hτ
-      exact ⟨h5.rip, h5.buf, h5.reg.trans (twice x 0), h5.flags, h5.own, h5.val, h5.stand, h5.clean, h5.alone,
-        h5.deal⟩
-    · obtain ⟨c1, c2⟩ := ht.at_ (p := B) (i := 7) rfl rfl
-      refine Next.look (l := l) (m := m) (n := n) c1 (quiet_at c2)
-        (addr_zero g1 h2) (show put p.reg .rax 0 .rax = 0 from put_same.trans word_zero)
-        g2 h4 ?_ ?_ τ hτ
+  · obtain ⟨rfl, ⟨x, hτ⟩ | hτ | ⟨u, hu, hlt, hτ⟩⟩ := hτ
+    · obtain ⟨c1, c2⟩ := ht.at_ (p := A x) (i := 4) rfl rfl
+      refine Next.movRR c1 (quiet_at c2) (fun τ' h5 => .inl ⟨rfl, .inr (.inl ?_)⟩) τ hτ
+      refine ⟨h5.rip, h5.buf, h5.reg.trans ?_, h5.flags, h5.own, h5.val, h5.stand, h5.clean, h5.alone, h5.deal⟩
+      show put (put p.reg .rax x) .rax (put p.reg .rax x .rsi) = put p.reg .rax v
+      rw [twice, g0]
+    · obtain ⟨c1, c2⟩ := ht.at_ (p := B) (i := 5) rfl rfl
+      refine Next.look (l := l) (v := v) c1 (quiet_at c2) (addr_zero g2 hs)
+        (show put p.reg .rax v .rax = v from put_same.trans (word_id h2)) (g0 v) h2 h4 ?_ ?_ τ hτ
       · refine fun τ' h5 => .inr ?_
         refine Safe.of ?_
         change Meets τ' D at h5
-        obtain ⟨c1, c2⟩ := ht.at_ (p := D) (i := 8) rfl rfl
+        obtain ⟨c1, c2⟩ := ht.at_ (p := D) (i := 6) rfl rfl
         refine Next.jcc c1 (quiet_at c2) ?_ ?_ τ' h5
         · rintro τ'' h6
           obtain ⟨h7, h8⟩ := h6.flags
@@ -141,18 +116,20 @@ theorem From.wait {r : Nat} (ht : Holds img a (lockI y l r a)) (hp : p.at_ = a +
           cases h8
         · exact fun τ'' h6 => h τ''
             ⟨h6.rip, h6.buf, h6.reg, trivial, h6.own, h6.val, h6.stand, h6.clean, h6.alone, h6.deal⟩
-      · refine fun v hv hlt τ' h5 => .inl ⟨rfl, .inr (.inr ⟨v, hv, hlt, ?_⟩)⟩
-        exact ⟨h5.rip, h5.buf, h5.reg.trans (twice 0 v), h5.flags, h5.own, h5.val, h5.stand, h5.clean, h5.alone,
+      · refine fun u hu hlt τ' h5 => .inl ⟨rfl, .inr (.inr ⟨u, hu, hlt, ?_⟩)⟩
+        exact ⟨h5.rip, h5.buf, h5.reg.trans (twice v u), h5.flags, h5.own, h5.val, h5.stand, h5.clean, h5.alone,
           h5.deal⟩
-    · obtain ⟨c1, c2⟩ := ht.at_ (p := C v) (i := 8) rfl rfl
-      refine Next.jcc c1 (quiet_at c2) (fun τ' h6 => .inl ⟨rfl, .inl ⟨v, h6.rip, h6.buf, h6.reg, trivial, h6.own,
+    · obtain ⟨c1, c2⟩ := ht.at_ (p := C u) (i := 6) rfl rfl
+      refine Next.jcc c1 (quiet_at c2) (fun τ' h6 => .inl ⟨rfl, .inl ⟨u, h6.rip, h6.buf, h6.reg, trivial, h6.own,
         h6.val, h6.stand, fun _ => h6.clean trivial, h6.alone, h6.deal⟩⟩) (fun τ' h6 => ?_) τ hτ
       obtain ⟨h7, h8⟩ := h6.flags
-      rw [show _ = _ from h7, flags_other hv hlt] at h8
+      rw [show _ = _ from h7, flags_other hu h2 hlt] at h8
       cases h8
-  · refine ⟨hσ.rip.trans ?_, hσ.buf, hσ.reg, trivial, hσ.own, hσ.val, hσ.stand, hσ.clean, hσ.alone, hσ.deal⟩
-    show p.at_ + 1 = a + 7
-    rw [hp]
+  · refine ⟨hσ.rip.trans ?_, hσ.buf, hσ.reg.trans ?_, trivial, hσ.own, hσ.val, hσ.stand, hσ.clean, hσ.alone, hσ.deal⟩
+    · show p.at_ + 1 = a + 5
+      rw [hp]
+    · show put p.reg .rax (p.reg .rsi) = put p.reg .rax v
+      rw [h1]
 
 theorem put_apart {r : GReg → Nat} {d c : GReg} {v x : Nat} (h : c ≠ d) (h1 : r c = x) : put r d v c = x :=
   (put_other h).trans h1
@@ -163,105 +140,66 @@ theorem put_word {r : GReg → Nat} {d : GReg} {v : Nat} (h : v < 2 ^ 64) : put 
 theorem store_apart {val : Bytes} (h : w ≠ n) : wordOf (storeWord val n v) w = wordOf val w := wordOf_other h
 
 /-- **The instructions for `lock` take the lock**, for any lock, any thread and any number of others. -/
-theorem Next.lock (hy : Seats W y l) (hp : Holds img p.at_ (lockI y l (W.rank l) p.at_)) (h1 : Ready W y l m p)
-    (h : ∀ n q, Took W y l m n p q → From img os hw W G k q) : Next img os hw W (Safe img os hw W G) k p := by
-  have mb : m ≠ y.word (y.before l) := fun h2 => hy.clear (h2 ▸ h1.is)
-  refine .load (w := y.word (y.node l)) (hp 0 _ rfl).1 (quiet_at (hp 0 _ rfl).2)
-    (slot_addr hy.high h1.base hy.node) h1.node.own (From.of ?_)
-  rw [h1.node.val]
+theorem Next.lock (hy : Seats W y l) (hp : Holds img p.at_ (lockI y l (W.rank l) p.at_)) (h1 : Ready W l p)
+    (h : ∀ q, Took W l p q → From img os hw W G k q) : Next img os hw W (Safe img os hw W G) k p := by
+  refine .movRI (hp 0 _ rfl).1 (quiet_at (hp 0 _ rfl).2) (From.of ?_)
   refine .movRI (hp 1 _ rfl).1 (quiet_at (hp 1 _ rfl).2) (From.of ?_)
-  generalize e0 : put (put p.reg .rsi (8 * m)) .rax 1 = r₁
-  have a1 : r₁ .rsi = 8 * m := by rw [← e0]; exact put_apart nofun (put_word h1.small)
-  have a2 : r₁ .rax = 1 := e0 ▸ put_word (small_word (by decide))
-  have a3 : ∀ c, c ≠ .rax → c ≠ .rsi → r₁ c = p.reg c := fun c c1 c2 => e0 ▸ put_apart c1 (put_other c2)
-  refine .store (w := m) (hp 2 _ rfl).1 (quiet_at (hp 2 _ rfl).2) (addr_zero (v := 8 * m) a1 h1.small) h1.own
-    (From.of ?_)
-  refine .movRI (hp 3 _ rfl).1 (quiet_at (hp 3 _ rfl).2) (From.of ?_)
-  have b1 : put r₁ .rdi (8 * y.tail l) .rdi = 8 * W.tail l := by rw [hy.tail]; exact put_word (hy.room)
-  have b2 : put r₁ .rdi (8 * y.tail l) .rsi = 8 * m := put_apart nofun a1
-  refine .enter (l := l) (m := m) (hp 4 _ rfl).1 (quiet_at (hp 4 _ rfl).2) (addr_zero b1 (hy.room))
-    b2 h1.small h1.out h1.is h1.own ?_ fun n hn hlt => From.of ?_
-  · show wordOf (storeWord p.val m (r₁ .rax)) m ≠ 0
-    rw [a2, wordOf_store (small_word (by decide))]
-    exact nofun
-  generalize e1 : put (put r₁ .rdi (8 * y.tail l)) .rsi (8 * n) = r₂
-  have c1 : r₂ .rsi = 8 * n := e1 ▸ put_word hlt
-  have c2 : ∀ c, c ≠ .rax → c ≠ .rsi → c ≠ .rdi → r₂ c = p.reg c :=
-    fun c d1 d2 d3 => e1 ▸ put_apart d2 (put_apart d3 (a3 c d1 d2))
-  refine .store (w := y.word (y.before l)) (hp 5 _ rfl).1 (quiet_at (hp 5 _ rfl).2)
-    (slot_addr hy.high ((c2 .rbp nofun nofun nofun).trans h1.base) hy.before)
-    (fun b hb => ⟨fun h2 => mb (word_same h2 hb), h1.before b hb⟩) ?_
-  refine From.wait (l := l) (m := m) (n := n) hp rfl c1 hlt ((c2 .r8 nofun nofun nofun).trans h1.zero)
-    (Function.update_self ..) (From.of ?_)
-  refine .take (l := l) (m := m) (n := n) (hp 9 _ rfl).1 (hp 9 _ rfl).2 (Function.update_self ..)
-    (fun l' m' n' h2 => ?_) fun val hval => h n _ ?_
+  generalize e0 : put (put p.reg .rdi (8 * y.next l)) .rsi 1 = r₁
+  have a1 : r₁ .rdi = 8 * W.next l := by rw [← e0, hy.next]; exact put_apart nofun (put_word hy.room.1)
+  have a2 : r₁ .rsi = 1 := e0 ▸ put_word (small_word (by decide))
+  have a3 : ∀ c, c ≠ .rsi → c ≠ .rdi → r₁ c = p.reg c := fun c c1 c2 => e0 ▸ put_apart c1 (put_other c2)
+  refine .enter (l := l) (hp 2 _ rfl).1 (addr_zero a1 hy.room.1) a2 h1.out (quiet_at (hp 2 _ rfl).2) fun v hv =>
+    From.of ?_
+  refine .movRI (hp 3 _ rfl).1 (quiet_at (hp 3 _ rfl).2) ?_
+  generalize e1 : put (put r₁ .rsi v) .rdi (8 * y.turn l) = r₂
+  have c1 : r₂ .rsi = v := by rw [← e1]; exact put_apart nofun (put_word hv)
+  have c0 : r₂ .rdi = 8 * W.turn l := by rw [← e1, hy.turn]; exact put_word hy.room.2
+  have c2 : ∀ c, c ≠ .rsi → c ≠ .rdi → r₂ c = p.reg c :=
+    fun c d1 d2 => e1 ▸ put_apart d2 (put_apart d1 (a3 c d1 d2))
+  refine From.wait (l := l) (v := v) hp rfl c1 hv c0 hy.room.2 (Function.update_self ..) (From.of ?_)
+  refine .take (l := l) (hp 7 _ rfl).1 (hp 7 _ rfl).2 (Function.update_self ..) (fun l' h2 => ?_)
+    fun val hval => h _ ?_
   · by_cases hl : l' = l
     · rw [hl] at h2
       cases (Function.update_self ..).symm.trans h2
-    · exact h1.order l' m' n' ((Function.update_of_ne hl ..).symm.trans
-        ((Function.update_of_ne hl ..).symm.trans h2))
-  · refine ⟨rfl, fun c d1 d2 d3 => put_apart d1 (put_apart d1 (c2 c d1 d2 d3)), fun b => Iff.rfl,
-      fun b h2 h3 h4 => ?_, ?_, ?_, id, hlt, hn, trivial, rfl,
-      fun h => put_small (put_small (e1 ▸ put_small (put_small (e0 ▸ put_small (put_small h)))))⟩
-    · exact (hval b ⟨h2, h4⟩).trans ((if_neg h3).trans (if_neg h2))
-    · refine (read64_congr fun b d1 d2 => hval b
-        ⟨fun h2 => mb (word_same h2 ⟨d1, d2⟩), h1.before b ⟨d1, d2⟩⟩).trans ?_
-      show wordOf (storeWord _ (y.word (y.before l)) (r₂ .rsi)) (y.word (y.before l)) = 8 * n
-      rw [c1, wordOf_store hlt]
-    · show Function.update (Function.update (Function.update p.stand l _) l _) l _ = _
-      rw [Function.update_idem, Function.update_idem]
+    · exact h1.order l' ((Function.update_of_ne hl ..).symm.trans ((Function.update_of_ne hl ..).symm.trans h2))
+  · refine ⟨rfl, fun c d1 d2 d3 => put_apart d1 (put_apart d1 (c2 c d2 d3)), fun b => Iff.rfl, hval, ?_, id, trivial,
+      rfl, fun h => put_small (put_small (e1 ▸ put_small (put_small (e0 ▸ put_small (put_small h)))))⟩
+    show Function.update (Function.update (Function.update p.stand l _) l _) l _ = _
+    rw [Function.update_idem, Function.update_idem]
 
-theorem From.lock (hy : Seats W y l) (hp : Holds img p.at_ (lockI y l (W.rank l) p.at_)) (h1 : Ready W y l m p)
-    (h : ∀ n q, Took W y l m n p q → From img os hw W G k q) : From img os hw W G k p := .of (.lock hy hp h1 h)
+theorem From.lock (hy : Seats W y l) (hp : Holds img p.at_ (lockI y l (W.rank l) p.at_)) (h1 : Ready W l p)
+    (h : ∀ q, Took W l p q → From img os hw W G k q) : From img os hw W G k p := .of (.lock hy hp h1 h)
 
-/-- The place behind the instructions for `unlock l`; `n` is the thread's node from here on. -/
-structure Left (W : Sites) (y : Yard) (l n : Nat) (p q : Place) : Prop where
-  at_ : q.at_ = p.at_ + 5
-  reg : ∀ c, c ≠ .rax → c ≠ .rcx → c ≠ .rdx → q.reg c = p.reg c
-  fresh : ∀ b, InWord n b → ¬ p.own b
-  own : ∀ b, q.own b ↔ InWord n b ∨ ¬ W.keeps l b ∧ p.own b
-  val : ∀ b, ¬ InWord (y.word (y.node l)) b → p.own b → ¬ W.keeps l b → q.val b = p.val b
-  node : wordOf q.val (y.word (y.node l)) = 8 * n
+/-- The place behind the instructions for `unlock l`. -/
+structure Left (W : Sites) (l : Nat) (p q : Place) : Prop where
+  at_ : q.at_ = p.at_ + 3
+  reg : ∀ c, c ≠ .rax → c ≠ .rcx → q.reg c = p.reg c
+  own : ∀ b, q.own b ↔ ¬ W.keeps l b ∧ p.own b
+  val : q.val = p.val
   stand : q.stand = Function.update p.stand l .out
   alone : p.alone → q.alone
   clean : q.clean
   deal : q.deal = p.deal
   words : (∀ g, p.reg g < 2 ^ 64) → ∀ g, q.reg g < 2 ^ 64
 
-/-- **The instructions for `unlock` leave the lock**: the thread owns the node before from then on, and no longer what
-    the lock keeps. -/
-theorem Next.unlock (hy : Seats W y l) (hp : Holds img p.at_ (unlockI y l)) (hb : p.reg .rbp = 8 * y.base)
-    (h1 : p.stand l = .holds m n) (h2 : ∀ b, W.keeps l b → p.own b) (h3 : Slot y p (y.node l) (8 * m))
-    (h4 : Slot y p (y.before l) (8 * n)) (hm : 8 * m < 2 ^ 64) (hn : 8 * n < 2 ^ 64)
-    (h : ∀ q, Left W y l n p q → From img os hw W G k q) : Next img os hw W (Safe img os hw W G) k p := by
-  refine .load (w := y.word (y.node l)) (hp 0 _ rfl).1 (quiet_at (hp 0 _ rfl).2)
-    (slot_addr hy.high hb hy.node) h3.own (From.of ?_)
-  have hb' : put p.reg .rcx (wordOf p.val (y.word (y.node l))) .rbp = 8 * y.base := put_apart nofun hb
-  refine .load (w := y.word (y.before l)) (hp 1 _ rfl).1 (quiet_at (hp 1 _ rfl).2)
-    (slot_addr hy.high hb' hy.before) h4.own (From.of ?_)
-  rw [h3.val, h4.val]
-  generalize e0 : put (put p.reg .rcx (8 * m)) .rdx (8 * n) = r₁
-  have a1 : r₁ .rcx = 8 * m := by rw [← e0]; exact put_apart nofun (put_word hm)
-  have a2 : r₁ .rdx = 8 * n := e0 ▸ put_word hn
-  have a3 : ∀ c, c ≠ .rcx → c ≠ .rdx → r₁ c = p.reg c := fun c c1 c2 => e0 ▸ put_apart c2 (put_other c1)
-  refine .store (w := y.word (y.node l)) (hp 2 _ rfl).1 (quiet_at (hp 2 _ rfl).2)
-    (slot_addr hy.high ((a3 .rbp nofun nofun).trans hb) hy.node) h3.own (From.of ?_)
-  refine .movRI (hp 3 _ rfl).1 (quiet_at (hp 3 _ rfl).2) (From.of ?_)
-  have a4 : put r₁ .rax 0 .rcx = 8 * m := put_apart nofun a1
-  have a5 : put r₁ .rax 0 .rax = 0 := put_same.trans word_zero
-  refine .leave (l := l) (m := m) (n := n) (hp 4 _ rfl).1 (addr_zero a4 hm)
-    a5 (hp 4 _ rfl).2 h1 h2 fun v val hv hnew hval => h _ ?_
-  refine ⟨rfl, fun c c1 c2 c3 => put_apart c1 (put_apart c1 (a3 c c2 c3)), hnew, fun b => Iff.rfl,
-    fun b c1 c2 c3 => (hval b c2 c3).trans (if_neg c1), ?_, rfl, id, trivial, rfl,
-    fun h => put_small (put_small (e0 ▸ put_small (put_small h)))⟩
-  refine (read64_congr fun b c1 c2 => hval b (h3.own b ⟨c1, c2⟩) (hy.keeps b ⟨c1, c2⟩)).trans ?_
-  show wordOf (storeWord p.val (y.word (y.node l)) (r₁ .rdx)) (y.word (y.node l)) = 8 * n
-  rw [a2, wordOf_store hn]
+/-- **The instructions for `unlock` leave the lock**: from then on the thread no longer owns what the lock keeps. -/
+theorem Next.unlock (hy : Seats W y l) (hp : Holds img p.at_ (unlockI y l)) (h1 : p.stand l = .holds)
+    (h2 : ∀ b, W.keeps l b → p.own b) (h : ∀ q, Left W l p q → From img os hw W G k q) :
+    Next img os hw W (Safe img os hw W G) k p := by
+  refine .movRI (hp 0 _ rfl).1 (quiet_at (hp 0 _ rfl).2) (From.of ?_)
+  refine .movRI (hp 1 _ rfl).1 (quiet_at (hp 1 _ rfl).2) (From.of ?_)
+  have a1 : put (put p.reg .rcx (8 * y.turn l)) .rax 1 .rcx = 8 * W.turn l := by
+    rw [hy.turn]
+    exact put_apart nofun (put_word hy.room.2)
+  have a2 : put (put p.reg .rcx (8 * y.turn l)) .rax 1 .rax = 1 := put_word (small_word (by decide))
+  refine .leave (l := l) (hp 2 _ rfl).1 (addr_zero a1 hy.room.2) a2
+    (hp 2 _ rfl).2 h1 h2 fun v hv => h _ ?_
+  exact ⟨rfl, fun c c1 c2 => put_apart c1 (put_apart c1 (put_other c2)), fun b => Iff.rfl, rfl, rfl, id, trivial, rfl,
+    fun h => put_small (put_small (put_small h))⟩
 
-theorem From.unlock (hy : Seats W y l) (hp : Holds img p.at_ (unlockI y l)) (hb : p.reg .rbp = 8 * y.base)
-    (h1 : p.stand l = .holds m n) (h2 : ∀ b, W.keeps l b → p.own b) (h3 : Slot y p (y.node l) (8 * m))
-    (h4 : Slot y p (y.before l) (8 * n)) (hm : 8 * m < 2 ^ 64) (hn : 8 * n < 2 ^ 64)
-    (h : ∀ q, Left W y l n p q → From img os hw W G k q) : From img os hw W G k p :=
-  .of (.unlock hy hp hb h1 h2 h3 h4 hm hn h)
+theorem From.unlock (hy : Seats W y l) (hp : Holds img p.at_ (unlockI y l)) (h1 : p.stand l = .holds)
+    (h2 : ∀ b, W.keeps l b → p.own b) (h : ∀ q, Left W l p q → From img os hw W G k q) : From img os hw W G k p :=
+  .of (.unlock hy hp h1 h2 h)
 
 end Gabbro.Core.S.Ledger

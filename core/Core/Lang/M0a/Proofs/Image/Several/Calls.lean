@@ -15,7 +15,7 @@ open Gabbro.Core.Lang.M0a.OnS (drainAll_fst)
 
 variable {tr : STrace} {img : SImage} {os : Os} {hw : SHw} {W : Sites} {B B' : Book} {g : Ring}
   {a b i j k l m n nn r rip w v f : Nat} {args : List Nat} {s s' : SState} {t t' u : Thread} {e e' : SEv}
-  {x : Nat → Option Nat} {P : Nat → Sight → Prop} {Q : Nat → Prop} {R : (Nat → Prop) → Bytes → Prop} {σ : Sight}
+  {P : Nat → Sight → Prop} {Q : Nat → Prop} {R : (Nat → Prop) → Bytes → Prop} {σ : Sight}
   {ι : SInstr} {o : Mem} {d : GReg}
 
 theorem step_code (hs : SStep img.code os hw s (.call k nn args r []) s') :
@@ -85,7 +85,7 @@ theorem call_self (hm : os.maps (t.reg .rax) t.args r = none) :
     · rw [List.append_nil]
       rfl
 
-theorem went_call (hs' : Sees tr img n B s k t σ) (ht : s.threads k = some t)
+theorem went_call (hs' : Sees tr img W n B s k t σ) (ht : s.threads k = some t)
     (hn : tr[n]? = some (s, .call k nn args r [])) (hs : SStep img.code os hw s (.call k nn args r []) s')
     (h1 : os.exits (σ.t.reg .rax) = false) (h2 : os.spawn s.hist (σ.t.reg .rax) σ.t.args = none)
     (h3 : os.maps (σ.t.reg .rax) σ.t.args r = none) (h0 : Keeps os (σ.t.reg .rax) σ.t.args r)
@@ -111,48 +111,42 @@ theorem went_call (hs' : Sees tr img n B s k t σ) (ht : s.threads k = some t)
     rw [c3]
     exact congrArg (fun c => { called os hw (norm t) r with done := c }) (a2.trans h1.symm)
 
-theorem went_exit (hs' : Sees tr img n B s k t σ) (ht : s.threads k = some t)
+theorem went_exit (hs' : Sees tr img W n B s k t σ) (ht : s.threads k = some t)
     (hn : tr[n]? = some (s, .call k nn args r [])) (hs : SStep img.code os hw s (.call k nn args r []) s')
     (h1 : os.exits (σ.t.reg .rax) = true) (h2 : ∀ h, os.spawn h (σ.t.reg .rax) σ.t.args = none)
     (h3 : ∀ r, os.maps (σ.t.reg .rax) σ.t.args r = none) (h0 : os.unmaps (σ.t.reg .rax) σ.t.args = none)
     (h4 : CallsIn img (σ.t.reg .rax) σ.t.args σ.own) (h5 : Quiet (img.ann σ.t.rip)) (h6 : σ.clean)
-    (h7 : ∀ l, σ.stand l = .out ∨ ∃ f, σ.stand l = .fresh f) :
+    (h7 : ∀ l, σ.stand l = .out) :
     Went tr img os W P n B s (.call k nn args r []) s' k := by
   obtain ⟨_, a1, a2, rfl, rfl, rfl, _⟩ := step_call hs
   cases ht.symm.trans a1
   obtain ⟨u, own, val, st, cl, al, de⟩ := σ
   cases hs'.self
   have hown : ∀ b, own b ↔ B.own b = some k := hs'.own
-  have hstand : ∀ l, Stands tr img n (B.ring l) k (st l) := hs'.stand
+  have hstand : ∀ l, Stands tr img n (W.turn l) (B.ring l) k (st l) := hs'.stand
   obtain ⟨t₁, c1, c2, _⟩ := call_self (os := os) (hw := hw) (s := s) (k := k) (t := t) (h3 r)
   refine ⟨_, .finish rfl h1 (h2 _) (h3 r) (plain_call hn fun a len h => ?_) (quiet_call hn ht h5)
-    ((bufOf_some ht).trans (hs'.clean h6)) (fun l e he => ?_) (.inl h0), fun t' ht' hd => ?_⟩
+    ((bufOf_some ht).trans (hs'.clean h6)) (fun l => ?_) (.inl h0), fun t' ht' hd => ?_⟩
   · exact fun b e1 e2 => (hown b).mp (h4.within a len h b e1 e2)
   · have d1 := hstand l
-    rcases h7 l with d2 | ⟨f, d2⟩ <;> rw [show st l = _ from d2] at d1
-    · exact d1.2 e he
-    · rw [d1.2.1] at he
-      cases he
+    rw [show st l = _ from h7 l] at d1
+    exact d1
   · cases c1.symm.trans ht'
     cases (c2.trans h1).symm.trans hd
 
-/-- Threads fill the numbers from below. -/
-def Few (s : SState) : Prop := ∃ N, ∀ j, N ≤ j → s.threads j = none
-
 theorem Few.goes (h : Few s) (hs : SStep img.code os hw s e s') (hc : Calm e) : Few s' := by
-  obtain ⟨N, h⟩ := h
-  refine ⟨N + 1, fun j hj => ?_⟩
-  have h1 := h j (Nat.le_of_succ_le hj)
-  refine Classical.byContradiction fun h2 => ?_
-  obtain ⟨k, n, args, r, ps, rfl, _⟩ := calm_none hs hc h1 h2
+  refine fun j hj => Classical.byContradiction fun h2 => ?_
+  obtain ⟨k, n, args, r, ps, rfl, h3⟩ := calm_none hs hc (h j hj) h2
   cases (show ps = [] from hc)
-  exact (step_new hs h1 h2).2 N hj (h N (Nat.le_refl N))
+  have h4 := (step_new hs (h j hj) h2).2
+  have h5 := step_number hs h3 (h j hj) fun j' h6 => Option.isSome_iff_ne_none.mpr (h4 j' h6)
+  exact absurd (h5.1 ▸ h5.2) (Nat.not_lt.mpr hj)
 
 /-- The first free number. -/
 theorem Few.first (h : Few s) : ∃ j, s.threads j = none ∧ ∀ j' < j, (s.threads j').isSome = true := by
-  obtain ⟨N, h⟩ := h
-  have h1 := h N (Nat.le_refl N)
+  have h1 := h _ (Nat.le_refl _)
   clear h
+  generalize 2 ^ 64 - 1 = N at h1
   induction N using Nat.strongRecOn with
   | ind N ih =>
     by_cases h2 : ∃ j < N, s.threads j = none
@@ -168,19 +162,13 @@ theorem handed_other {own : Nat → Option Nat} (hj : j ≠ k) :
   · rw [handed_out h]
     exact ⟨fun h1 => ⟨h, h1⟩, And.right⟩
 
-theorem Stands.born {st : Stand} (h : Stands tr img n g k st) (hj : ∀ e ∈ g.line, e.1 ≠ j) :
-    Stands tr img (n + 1) g j st.born := by
-  cases st with
-  | fresh f => exact h
-  | _ => exact ⟨h.1, hj⟩
-
 /-- The thread the call starts, at `entry` on the stack `sp`. -/
 def newborn (os : Os) (t : Thread) (entry sp : Nat) : Thread :=
   ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args t.reg t.flags q),
     os.spawnFlags (t.reg .rax) t.args t.reg t.flags, [], false, (entry, t.args.getD 2 0), false⟩
 
-theorem went_spawn (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _ => none) (hf : Few s)
-    (hs' : Sees tr img n B s k t σ) (ht : s.threads k = some t)
+theorem went_spawn (hw' : World tr img W n B s) (ho : Ordered tr img W n B) (hf : Few s)
+    (hs' : Sees tr img W n B s k t σ) (ht : s.threads k = some t)
     (hn : tr[n]? = some (s, .call k nn args r [])) (hs : SStep img.code os hw s (.call k nn args r []) s')
     (h1 : os.exits (σ.t.reg .rax) = false) (h2 : (os.spawn s.hist (σ.t.reg .rax) σ.t.args).isSome = true)
     (h3 : ∀ r, os.maps (σ.t.reg .rax) σ.t.args r = none) (h0 : os.unmaps (σ.t.reg .rax) σ.t.args = none)
@@ -196,12 +184,12 @@ theorem went_spawn (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _
           else word (os.spawnRegs (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags q),
         os.spawnFlags (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags, [], false,
           (entry, σ.t.args.getD 2 0), false⟩,
-        Q, mask Q σ.val, fun l => (σ.stand l).born, True, False, ⟨R, fun _ => none⟩⟩) :
+        Q, mask Q σ.val, fun _ => .out, True, False, ⟨R, fun _ => none⟩⟩) :
     ∃ B' entry sp, Act tr img os W n B s (.call k nn args r []) s' B' ∧ s.threads r = none ∧
       s'.threads r = some (newborn os t entry sp) ∧ (∀ j, s.threads j = none → s'.threads j ≠ none → j = r) ∧
-      (∃ σ', Sees tr img (n + 1) B' s' r (newborn os t entry sp) σ' ∧ P r σ' ∧ σ'.deal = ⟨R, fun _ => none⟩) ∧
+      (∃ σ', Sees tr img W (n + 1) B' s' r (newborn os t entry sp) σ' ∧ P r σ' ∧ σ'.deal = ⟨R, fun _ => none⟩) ∧
       ∀ t', s'.threads k = some t' →
-        ∃ σ', Sees tr img (n + 1) B' s' k t' σ' ∧ P k σ' ∧
+        ∃ σ', Sees tr img W (n + 1) B' s' k t' σ' ∧ P k σ' ∧
           σ'.deal = σ.deal.started r ⟨(entry, σ.t.args.getD 2 0), R⟩ := by
   obtain ⟨_, a0, _, hr⟩ := step_code hs
   cases ht.symm.trans a0
@@ -215,7 +203,7 @@ theorem went_spawn (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _
   have hbuf : t.buf = [] := a3 h2
   have hown : ∀ b, own b ↔ B.own b = some k := hs'.own
   have hval : val = mask own (t.view s.mem) := hs'.val
-  have hstand : ∀ l, Stands tr img n (B.ring l) k (st l) := hs'.stand
+  have hstand : ∀ l, Stands tr img n (W.turn l) (B.ring l) k (st l) := hs'.stand
   obtain ⟨t₁, c1, c2, c3, c4, c5⟩ := call_self (os := os) (hw := hw) (s := s) (k := k) (t := t) (h3 r)
   have hmem : ∀ b, (callState os hw s k t r []).mem b = t.view s.mem b := fun b => by
     rw [← c5 b, view_empty (c4 hbuf)]
@@ -248,24 +236,12 @@ theorem went_spawn (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _
       cases e4
     · exact h
     · exact absurd d1 (e3 r h)
-  · refine ⟨rfl, fun b => ?_, ?_, fun l => (hstand l).born fun e he h => ?_, fun _ => rfl, False.elim⟩
+  · refine ⟨rfl, fun b => ?_, ?_, fun l he => ?_, fun _ => rfl, False.elim⟩
     · exact (or_iff_left (hnone b)).symm.trans handed_some.symm
     · show mask Q val = mask Q (callState os hw s k t r []).mem
       rw [hval, mask_mask h6]
       exact mask_congr fun b _ => (hmem b).symm
-    · have hsh : (B.ring l).shared = true := by
-        have h3 := hstand l
-        cases h2 : st l with
-        | fresh f =>
-          rw [h2] at h3
-          change e ∈ (B.ring l).line at he
-          rw [h3.2.1] at he
-          cases he
-        | _ =>
-          rw [h2] at h3
-          exact h3.1
-      obtain ⟨_, h1, _⟩ := (hw'.runs e.1).mp ((ho.ring l hsh).live e he)
-      rw [h] at h1
+    · obtain ⟨_, h1, _⟩ := (hw'.runs r).mp ((ho.ring l).live r he)
       cases d1.symm.trans h1
   · cases c1.symm.trans ht'
     refine ⟨_, ?_, h8 r _ entry sp hr' (h7 r d1) d3, rfl⟩
@@ -279,8 +255,8 @@ theorem went_spawn (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _
 
 /-- The call that waits for the end of thread `j`, which has ended: the thread owns what that one left. -/
 theorem went_join {c i : Nat} {g : GReg} {K : Kid} (hw' : World tr img W n B s)
-    (ho : Ordered tr img W n B fun _ => none)
-    (hs' : Sees tr img n B s k t σ) (ht : s.threads k = some t)
+    (ho : Ordered tr img W n B)
+    (hs' : Sees tr img W n B s k t σ) (ht : s.threads k = some t)
     (hn : tr[n]? = some (s, .call k nn args r [])) (hs : SStep img.code os hw s (.call k nn args r []) s')
     (h1 : os.exits (σ.t.reg .rax) = false) (h2 : ∀ h, os.spawn h (σ.t.reg .rax) σ.t.args = none)
     (h3 : ∀ r, os.maps (σ.t.reg .rax) σ.t.args r = none) (h0 : os.unmaps (σ.t.reg .rax) σ.t.args = none)
@@ -294,7 +270,7 @@ theorem went_join {c i : Nat} {g : GReg} {K : Kid} (hw' : World tr img W n B s)
         σ.alone, σ.deal.joined j⟩) :
     Act tr img os W n B s (.call k nn args r []) s'
       ⟨handed B.own (fun b => B.own b = some j) (some k), B.ring, pendAfter tr img n B, B.live, B.done⟩ ∧
-    ∀ t', s'.threads k = some t' → ∃ σ', Sees tr img (n + 1)
+    ∀ t', s'.threads k = some t' → ∃ σ', Sees tr img W (n + 1)
       ⟨handed B.own (fun b => B.own b = some j) (some k), B.ring, pendAfter tr img n B, B.live, B.done⟩ s' k t' σ' ∧
       P k σ' ∧ σ'.deal = σ.deal.joined j := by
   obtain ⟨_, a0, _, hr⟩ := step_code hs

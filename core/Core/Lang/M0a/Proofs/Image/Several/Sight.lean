@@ -51,18 +51,18 @@ structure Sight where
   deal : Deal
 
 /-- Thread `k` sees `σ` before the step `n`, in the state `s` with the books `B`. -/
-structure Sees (tr : STrace) (img : SImage) (n : Nat) (B : Book) (s : SState) (k : Nat) (t : Thread) (σ : Sight) :
-    Prop where
+structure Sees (tr : STrace) (img : SImage) (W : Sites) (n : Nat) (B : Book) (s : SState) (k : Nat) (t : Thread)
+    (σ : Sight) : Prop where
   self : σ.t = norm t
   own : ∀ b, σ.own b ↔ B.own b = some k
   val : σ.val = mask σ.own (t.view s.mem)
-  stand : ∀ l, Stands tr img n (B.ring l) k (σ.stand l)
+  stand : ∀ l, Stands tr img n (W.turn l) (B.ring l) k (σ.stand l)
   clean : σ.clean → t.buf = []
   alone : σ.alone → ∀ j, B.live j ↔ j = k
 
 variable {tr : STrace} {img : SImage} {os : Os} {hw : SHw} {W : Sites} {B B' : Book} {g : Ring}
   {a b i j k l m n nn r rip w v : Nat} {args : List Nat} {s s' : SState} {t t' : Thread} {p : Pending} {e e' : SEv}
-  {x : Nat → Option Nat} {P Q : Nat → Prop} {σ : Sight} {mem mem' : Bytes}
+  {P Q : Nat → Prop} {σ : Sight} {mem mem' : Bytes}
 
 theorem mask_in (h : P b) : mask P mem b = mem b := if_pos h
 
@@ -141,21 +141,21 @@ theorem Act.lives (h : Act tr img os W n B s e s' B') (hw' : World tr img W n B 
   | _ => exact h1
 
 /-- What a running thread sees stays while others move. -/
-theorem Sees.stays (h : Sees tr img n B s k t σ) (ha : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B x)
+theorem Sees.stays (h : Sees tr img W n B s k t σ) (ha : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B)
     (hw' : World tr img W n B s) (hn : tr[n]? = some (s, e)) (hs : SStep img.code os hw s e s') (hcr : e ≠ .crash)
-    (hk : B.live k) (he : Else e k) : Sees tr img (n + 1) B' s' k t σ where
+    (hk : B.live k) (he : Else e k) : Sees tr img W (n + 1) B' s' k t σ where
   self := h.self
   own b := (h.own b).trans (ha.owns ho hw' hn hcr (.inl hk) he b).symm
   val := h.val.trans (mask_congr fun b hb => view_at (ha.keeps ho hw' hs hcr he ((h.own b).mp hb)).symm)
-  stand l := ha.stands ho hn hcr hk he l (h.stand l)
+  stand l := ha.stands ho hn hcr he l (h.stand l)
   clean := h.clean
   alone h1 := ha.lives hw' hn hs hcr he (h.alone h1)
 
 /-- What a thread sees stays when a store of its own arrives. -/
-theorem Sees.drained (h : Sees tr img n B s k t σ) (ht : s.threads k = some t)
+theorem Sees.drained (h : Sees tr img W n B s k t σ) (ht : s.threads k = some t)
     (hs : SStep img.code os hw s (.drain k p) s') {pend : Nat → List Nat} :
     ∃ t', s'.threads k = some t' ∧ t'.done = t.done ∧
-      Sees tr img (n + 1) ⟨B.own, B.ring, pend, B.live, B.done⟩ s' k t' σ := by
+      Sees tr img W (n + 1) ⟨B.own, B.ring, pend, B.live, B.done⟩ s' k t' σ := by
   cases hs with
   | @drain _ t₁ _ rest h1 h2 =>
     cases ht.symm.trans h1
