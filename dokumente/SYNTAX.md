@@ -308,7 +308,7 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | `driver[I: interface_name]` | `implementation?: I` | the value or static that serves a role: a device of the board, the heap, the pages, the scheduler (21.1, 16.11, 16.5) |
 | `project` | `source: &[]u8, programs?: &[]project.Program, library?: &[]u8, modules?: &[]project.Module, dependencies?: &[]project.Dependency, flags?: &[]&[]u8, clause_steps?: u64, function_steps?: u64` | what is built from a source tree, in its file `project.gab` (21.5) |
 | `platform[I: interface_name]` | those of section 21.1 | a board |
-| `device[L: register_layout]` | `window?: u64, ports?: u16, transfers?: transfers, address_bits?: u8` | a device with the registers `L` (17) |
+| `device[L: register_layout]` | `window?: u64, ports?: u16, transfers?: transfers, address_bits?: u8, in_memory?: bool` | a device with the registers `L` (17) |
 | `interrupt` | `number: u32, trigger?: Trigger` | an interrupt line (16.3) |
 | `messages` | `count: u32` | interrupts that a device sends as messages (16.3) |
 | `system_register[L: register_layout]` | `number: u32` | a register of the processor (16.7) |
@@ -2612,13 +2612,15 @@ A function with an `on` clause is an *entry*. It is started, not called [`entry-
 |---|---|
 | `on start(domain: d)`, `on start`; also `stack: s`, `endless: true` | when the program starts, and again after a crash; of a hosted program it may return a `u8`, the status that its caller sees, of several the largest |
 | `on worker(domain: d)`, `on worker`; also `count: n`, `stack: s`, `endless: true` | by `f.start(args)`, at most `n` at once, any number of times one after another |
-| `on test`; also `domain: d`, `stack: s` | when the tests of a program are run, `gabbro test`; no image for use contains it. It has no parameters, and failed is the one that returns `false`, fails, crashes or has not ended after a minute |
+| `on test`; also `domain: d`, `stack: s` | when the tests of a program are run, `gabbro test`; no image for use contains it. It has no parameters. Failed is the one that returns `false`, fails, crashes or has not ended after a minute |
 | `on task` | as a task of a pool of workers (section 11.9) |
 | `on interrupt(...)`, `on exception(...)`, `on arrival(...)` | by the processor (section 16) |
 | `on grid(...)`, `on batch`, `on vertices(...)`, `on fragments` | by a dispatch on an accelerator (sections 19, 20) |
 
 A clause holds for all values, and a test shows that the program means what its reader expects. Each test starts anew,
-with its statics and memory as at the start of the program:
+with its statics and memory as at the start of the program, and none runs beside another. The report of one that failed
+names the `return`, the `fail` or the `?` by which it ended and the error. A module without a domain, such as a library
+or a driver, has its tests in one of their own with 16 MiB:
 
 ```gabbro
 use std.text;
@@ -2628,11 +2630,11 @@ declare app: domain(memory: 8 << 20);
 fn reads_numbers() -> bool on test { return (text.read_integer::[u64]("17") else 0) == 17; }
 ```
 
-In a module that declares exactly one domain, the entries and pools without `domain:` belong to it; elsewhere they name
-theirs [`declaration-argument`]. `f.start(args)` starts a worker; a refused start returns the arguments in the error,
-`NotStarted`. `s.wait()` waits for the end and returns the result, or fails as `f` does (order of joins: section 11.2).
-A `started` is waited for, or given up with `s.detach()`, which only a task and a worker declared `endless: true` allow
-[`value-leaked`].
+In a module that declares exactly one domain, the entries and pools without `domain:` belong to it; elsewhere all but
+tests name theirs [`declaration-argument`]. `f.start(args)` starts a worker; a refused start returns the arguments in
+the error, `NotStarted`. `s.wait()` waits for the end and returns the result, or fails as `f` does (order of joins:
+section 11.2). A `started` is waited for, or given up with `s.detach()`, which only a task and a worker declared
+`endless: true` allow [`value-leaked`].
 
 ```gabbro
 declare app: domain(memory: 8 << 20);
@@ -5614,6 +5616,32 @@ The name of the device stands as the holder in the types that depend on it (sect
 device: the one with these registers, or, in a layout for memory, the holder of the loan through which it is seen. A
 second card is another name, so its loans fit no register of the first [`type-mismatch`].
 
+**A driver under test.** `declare line: device[L](in_memory: true);` is a device whose registers are plain memory of the
+same layout, all bits 0 when a test starts. It has the type of every other device, so the driver is tested as it is
+built, and since only a function `on test` names it, no image for use contains anything of it. The test is the other
+side: `line.status.show(can_send: true)` puts there what the driver reads next, and `line.data.seen()` gives what it
+wrote last, for a register of any access. Elsewhere both are refused [`register-access`]:
+
+```gabbro
+layout Lamp { power: register[u32, .write] at 0; state: register[u32, .read] at 4 { hot: bool at 0; } }
+
+fn light(lamp: &device[Lamp]) -> bool {
+    if lamp.state.hot.read() { return false; }
+    lamp.power.write(1);
+    return true;
+}
+
+declare bench: device[Lamp](in_memory: true);
+
+fn stays_dark_while_hot() -> bool on test {
+    bench.state.show(hot: true);
+    return !light(&bench) && bench.power.seen() == 0;
+}
+```
+
+Such a test shows what the driver writes and how it takes an answer. It does not show time, nor what an access itself
+sets off, such as a bit that a read clears, a queue behind a register or a transfer.
+
 **Several windows.** Further registers of a device, in another window or at a place that it tells, are a
 `window.region[L, d]`, `let rings = found.region::[Rings](&mut w, base + offset)`. It has the operations of a device,
 and `self` in its layout is `d`: loans, `enable_transfers` and the translation belong to the device, whichever of its
@@ -5647,6 +5675,9 @@ pub fn register.start(self: &register[T, .starts], value: T);
 pub fn register.submit(self: &register[T, .answered], value: T) else Busy needs .answered_store;
 /// Two accesses, so nobody else writes the register between them.
 pub fn register.change(self: &mut register[T, .read_write], fields: fields_of[T]);
+/// Of a device `in_memory`, in a test: what the next read finds, for a register of any access, and what was written.
+pub fn register.show(self: &Self, value: T);
+pub fn register.seen(self: &Self) -> T;
 // gabbro/drivers.gab
 pub record NotReady;
 pub interface Prepared { fn prepare(self: &mut Self) else NotReady; }
@@ -7870,7 +7901,7 @@ runs and which a row of section 24.1 replaces by instructions.
 | `power.*`, `user.*`, `guest.*`, `world.*` | other modes | right, machine | X14 |
 | `space.*`, `translation.*`, `iommu.*` | translation | right, machine | core, X24 |
 | `counters.*`, `debug.*`, `trace.*` | observing a run | right, machine | X14; `trace` core |
-| `firmware.*`, `window.*`, `bus.*`, `register.*` | what a board has | right, machine | core, X18 |
+| `firmware.*`, `window.*`, `bus.*`, `register.*` | what a board has | right, machine | core, X18; `show`, `seen` X36 |
 | `code.*` | code that arrives | right | X5, X24 |
 | `lane_id.*`, `group_id.*`, `grid_id.*`, `subgroup_id.*`, `rank.*`, `copying.*` | lanes of a kernel | right | X12 |
 | `slice.place`, `offsets.*`, `appender.*`, `scan.*` | places reserved for lanes | right | core |
@@ -7930,6 +7961,7 @@ The extensions, in the order in which they are worth having:
 | X33 | start of a program | a second flow of the compiler's own instructions over the memory of a held context, which reads one block, writes one word of it and ends in a program of the outside; its handle as an owner of the outside | `host.start` and `std.programs`; until then a program asks a service that runs, over a socket |
 | X34 | parts of a program | the relation between a core text and the interfaces of its parts, and the theorem that parts accepted against each other's interfaces, with one order of locks and one sum of budgets, make an accepted whole | libraries (21.6), changes that do not recheck users |
 | X35 | meanings | numbers without a width and functions that call themselves with a smaller measure, in the clauses of a core text: values that no register holds, defined by one step of the body, with a theorem that such a definition contradicts nothing | functions with the result `integer`, recursive functions in clauses (7.2) |
+| X36 | a device in memory | a device whose registers are a cell of the program: a read and a write are accesses of an atomic there, and the outside does nothing to it | drivers under test, `in_memory:` (17.1) |
 | X20 | released loan | `grant` and `share` with the mark `released`, admitted where the context has a declared release for this holder | labelled memory for a device (13.2) |
 
 ## 24. Capabilities
