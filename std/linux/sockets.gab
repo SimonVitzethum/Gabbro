@@ -255,7 +255,7 @@ pub fn Connection.read(self: &mut Connection, target: &mut List[u8], until: dead
 }
 
 /// Fills `target`; an end of the connection before that is `.closed`.
-pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: deadline) else SocketError
+pub fn Connection.read_exactly(self: &mut Connection, target: &out []u8, until: deadline) else SocketError
     uses of Talk
 {
     self.arrived.read_exactly(&self.socket, &mut self.page, target, until)?;
@@ -324,7 +324,7 @@ pub fn Incoming.read(self: &mut Incoming, target: &mut List[u8], until: deadline
     return self.arrived.read(&self.socket, &mut self.page, target, until)?;
 }
 
-pub fn Incoming.read_exactly(self: &mut Incoming, target: &mut []u8, until: deadline) else SocketError
+pub fn Incoming.read_exactly(self: &mut Incoming, target: &out []u8, until: deadline) else SocketError
     uses of Talk
 {
     self.arrived.read_exactly(&self.socket, &mut self.page, target, until)?;
@@ -398,7 +398,7 @@ fn Arrived.read_exactly(
     self: &mut Arrived,
     socket: &Socket,
     page: &mut pages,
-    target: &mut []u8,
+    target: &out []u8,
     until: deadline
 ) else SocketError {
     let mut done: usize = 0;
@@ -524,9 +524,10 @@ pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8) else SocketEr
 /// Puts the next message at the beginning of `target` and tells who sent it, as far as the network can be believed.
 pub fn Packets.receive(
     self: &mut Packets,
-    target: &mut []u8,
+    target: &out []u8,
     until: deadline
 ) -> (length: usize, from: Address) else SocketError
+    ensures written(target) == result.length
     uses of Talk
 {
     loop bounded until {

@@ -1,0 +1,55 @@
+// Reading a line by a form, "GET <path> HTTP/<major>.<minor>": what stands in < > is the name of a field, and all else
+// must stand in the line as it is. The values land in the fields of a record, each as its type reads itself.
+
+use std.text;
+
+declare app: domain(memory: 1 << 20);
+
+/// What a field takes from the text up to the next part of the form.
+pub interface Scanned {
+    fn take(self: &mut Self, word: &[]u8) else Malformed;
+}
+
+implement[T: register_word] Scanned for T {
+    fn take(self: &mut Self, word: &[]u8) else Malformed { *self = text.read_integer(word)?; }
+}
+
+pub record Word { bytes: [64]u8; len: usize in 0 ..= 64; }
+
+implement Scanned for Word {
+    fn take(self: &mut Self, word: &[]u8) else Malformed {
+        if word.len > 64 { fail Malformed(); }
+        self.bytes[0 ..< word.len].copy_from(word);
+        self.len = word.len;
+    }
+}
+
+/// Reads `line` by `form` into the fields of `to`.
+pub fn scan[T: fields[Scanned]](to: &mut T, form: &[]u8, line: &[]u8) else Malformed {
+    let (first: before, rest: more) = text.field(form, separator: '<');
+    if !text.starts_with(line, before) { fail Malformed(); }
+    let mut left = &line[before.len ..];
+    for part in text.fields(more, separator: '<') {
+        let (first: field, rest: plain) = text.field(part, separator: '>');
+        let mut end = left.len;
+        if plain.len > 0 { end = text.find(left, plain) else fail Malformed(); }
+        take_field(to, field, &left[0 ..< end])?;
+        left = &left[end + plain.len ..];
+    }
+    if left.len > 0 { fail Malformed(); }
+}
+
+fn take_field[T: fields[Scanned]](to: &mut T, field: &[]u8, word: &[]u8) else Malformed {
+    for f in fields::[T]() {
+        if f.name.same(field) { return f.of_mut(to).take(word)?; }
+    }
+    fail Malformed();
+}
+
+record Request { path: Word; major: u8; minor: u8; }
+
+fn reads_a_request() -> bool on test {
+    let mut request = Request(path: Word(bytes: [0; 64], len: 0), major: 0, minor: 0);
+    scan(&mut request, "GET <path> HTTP/<major>.<minor>", "GET /index HTTP/1.1") else return false;
+    return request.path.bytes[0 ..< request.path.len].same("/index") && request.major == 1;
+}

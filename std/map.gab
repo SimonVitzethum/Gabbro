@@ -32,11 +32,11 @@ implement[T: integer] Key for T {
 implement[T: fields[Key]] Key for T {
     fn hash(self: &Self, seed: u64) -> u64 {
         let mut hash = seed;
-        for f in fields(self) { hash = f.value.hash(hash); }
+        for f in fields::[T]() { hash = f.of(self).hash(hash); }
         return hash;
     }
     fn equals(self: &Self, other: &Self) -> bool {
-        for f in fields(self) { if !f.value.equals(f.of(other)) { return false; } }
+        for f in fields::[T]() { if !f.of(self).equals(f.of(other)) { return false; } }
         return true;
     }
 }

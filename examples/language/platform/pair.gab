@@ -10,7 +10,6 @@ use drivers.claim_controller.Calls, drivers.claim_controller.ClaimController,
 
 declare pair: platform(
     architecture: .riscv64,
-    byte_order: .little,
     page_sizes: [4096, 1 << 21, 1 << 30],
     translation_levels: 3,
     processors: 2,
