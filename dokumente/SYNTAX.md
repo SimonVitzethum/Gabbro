@@ -1399,9 +1399,9 @@ argument is written where it is fixed, `S: Walk[u32]`. A parameter with `= x` be
 the list, as the language does with `own[T, H: heap = heap]`: `List[u8]` uses the heap of the program and `List[u8,
 packets]` the one named `packets` (section 16.11).
 
-**What an implementation owes.** Each function has the parameters, the result and the errors that the interface names, with
-the implementing type for `Self` and its arguments for the parameters [`contract-mismatch`]. A result `&mut T` serves
-where the interface gives `&T`.
+**What an implementation owes.** Each function has the parameters, the result and the errors that the interface names,
+with the implementing type for `Self` and its arguments for the parameters [`contract-mismatch`]. A result `&mut T`
+serves where the interface gives `&T`.
 
 **What an interface brings.** `interface Key: copied { ... }` asks for `copied` too: who implements `Key` implements
 both [`contract-mismatch`], and `K: Key` promises both. An interface without a function of its own is only a name for
@@ -1953,7 +1953,7 @@ or is `none`. A linear place is assigned only when it is moved out or `none`.
 front is written: `written(buffer)` elements from the first on. A write that begins in the front or right behind it
 moves its end; one further back is allowed and does not count. What is read, lent or copied lies in the front
 [`read-before-write`]. `written(x)` stands in clauses of loops and functions like a length, and a loop that writes one
-element after the other finds `written(x) == i` by itself (9.6). The space is passed on as `&out buffer`, and what the
+element after the other finds `written(x) == i` by itself (22.8). The space is passed on as `&out buffer`, and what the
 callee says of `written` holds afterwards.
 
 ```gabbro
@@ -7601,9 +7601,9 @@ that it sets, and `T` the terms *value of `v` before the loop*, the operands of 
 2. `p` for every comparison `p` over unchanged places that holds before the loop; in a `for`, `v0 + a * k <= v` and `v
    <= v0 + b * k` after `k` passes, for each `v` that the body changes by `v += e` and `v -= e`: `a` and `b` are the
    least and the most that one way through the body adds, each `e` taken at the ends of its type, behind an `as` of the
-   type before it, and a number of the text as itself. A `for` in the body whose length is a number of the text or of
-   the type adds what its passes add together, from nothing on where a way leaves it early. There are never more passes
-   than a `usize` can count;
+   type before it, and as itself where it is a number of the text or a place that the loop does not change. A `for` in
+   the body whose ends the loop does not change adds what its passes add together, from nothing on where a way leaves it
+   early. There are never more passes than a `usize` can count;
 3. for an array written in the loop only at `xs[i]`, `i` the variable of an enclosing `for i in a ..< b`: `forall j in a
    ..< i: q(xs[j])`, `q` the fact known of the value stored; and `xs[j] == old value` from `i` on;
 4. `x.is_some()`, `x == c` and the case of a union for places that a pass leaves in the case it found;
@@ -8191,11 +8191,12 @@ fn fill(xs: &mut []u32) on grid(xs.len) {
     x.free();
 }
 
-fn spread(xs: &mut []u32, step: usize in 1 ..= 8) {
-    let mut j: usize = 0;
-    for i in 0 ..< xs.len / step {
-        xs[j] = 0; // refused [clause-needed]: the loop needs `invariant j == i * step`
-        j += step;
+fn split(xs: &mut []u32) {
+    let mut small: usize = 0;
+    let mut large: usize = 0;
+    for i in 0 ..< xs.len {
+        let x = xs[small + large]; // refused [clause-needed]: the loop needs `invariant small + large == i`
+        if x < 100 { small += 1; } else { large += 1; }
     }
 }
 
