@@ -18,6 +18,15 @@ open Gabbro.Core.S.Ledger (How Sites Sight Few Book Annals howOf)
 variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {Q : Sites} {b g i j k l m n : Nat} {u : S.Thread}
   {r : Nat × Nat} {tr : S.STrace} {needs : Nat → List Nat} {ls : List (Nat × Nat × Nat)}
 
+/-- What is held with the right to write is held with any. -/
+theorem holds_less (h : HoldsWith tr img k b i true) : ∀ w, HoldsWith tr img k b i w := by
+  generalize hv : true = v at h
+  induction h with
+  | given h1 h2 h3 h4 h5 =>
+    subst hv
+    exact fun w => .given h1 h2 h3 (fun _ => h4 rfl) h5
+  | stopped h1 h2 h3 h4 _ h5 ih => exact fun w => .stopped h1 h2 h3 h4 (ih hv w) h5
+
 section run
 
 variable {γ : Nat → Nat → Tale} {K : Nat → Book} {V : Nat → S.SState} (O : Z.Ok img os hw Q) (R : Z.Orders needs)
@@ -76,7 +85,7 @@ theorem Cast.owned (h1 : Made tr img i m k r) (hk : tr.thread i = some k) (hu : 
   obtain ⟨rfl, j, o, μ, ν, t, t', _, T, hc, _⟩ := Cast.at_turn O R h hq (op_how hq h4)
   cases hl.symm.trans (thread_how hq T.stepped.how)
   obtain ⟨_, L⟩ := Cast.logged O R h G N l (Nat.le_trans (Nat.le_of_lt h3) hi) k t T.stepped.before
-  obtain ⟨y, a, _, a1, ⟨_, _, _, _, a2⟩ | ⟨a2, _, a3⟩⟩ := T.gives O G N hc hq L.tells L.keyed h4
+  obtain ⟨y, a, _, a1, ⟨_, _, _, _, a2, _⟩ | ⟨a2, _, a3, _⟩⟩ := T.gives O G N hc hq L.tells L.keyed h4
   · cases a2
   obtain ⟨a4, a5⟩ := G.seat hc a a3
   have a6 := O.latched.under (.cell a) a4
