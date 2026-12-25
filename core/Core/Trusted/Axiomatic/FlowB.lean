@@ -59,7 +59,8 @@ def takenStepB (x : Execution) (tk : Nat → Option Nat) (ins : Instr) (t t' : T
   | _ => tk
 
 /-- `Visits` with the `taken` map of the shadow: an instruction moves the map by `takenStepB`, a crash
-    starts it anew (as `Shadow.keepDur` does), every other step keeps it. -/
+    starts it anew (as `Shadow.keepDur` does), every other step keeps it, the end of the context too: as in A,
+    an ended context took last what it took last. -/
 inductive TakenVisitsB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
     TCtl → (Nat → Option Nat) → List (Nat × Ev) → TCtl → (Nat → Option Nat) → List (Nat × Ev) → Prop where
   | here {t : TCtl} {tk : Nat → Option Nat} {evs : List (Nat × Ev)} :
@@ -122,6 +123,9 @@ inductive TakenVisitsB (x : Execution) (code : Code) (hw : Hw) (c : Ctx) :
       TakenVisitsB x code hw c t0 (fun _ => none) rest u tk' rest' →
       TakenVisitsB x code hw c t tk ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) ::
         (evs ++ (k, e) :: rest)) u tk' rest'
+  | ended {t : TCtl} {tk : Nat → Option Nat} {i : Nat} {evs rest : List (Nat × Ev)} (dm : Nat) :
+      t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm i t evs →
+      TakenVisitsB x code hw c t tk ((i, .endCtx c (t.atJoin code.joinAt).ctlLab) :: (evs ++ rest)) t tk rest
 
 /-- Index `j` is the last answer context `c'` took for question `q` before bound `i`, symmetrically
     to A (`takenBy`): a program context's is the `taken` map its visits reach before `i` (every event
@@ -233,8 +237,8 @@ noncomputable def ShadowVisits.clearForEv (x : Execution) (idx dm : Nat) (sh : S
   | .erase .. => ShadowVisits.clearFor x idx dm sh ins t t'
   | _ => sh
 
-/-- `Visits` with the shadow of the context: an instruction moves the shadow as in A (with the memory faults
-    before it planted first), a crash starts it anew. -/
+/-- `Visits` with the shadow of the context: an instruction moves the shadow as in A (with what came before it
+    planted first), a crash starts it anew (what came before the crash planted first, so nothing of it is after). -/
 inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (outside : Ctx → Bool) (c : Ctx) :
     TCtl → Shadow Nat → List (Nat × Ev) → TCtl → Shadow Nat → List (Nat × Ev) → Prop where
   | here {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} :
@@ -287,7 +291,8 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (outside : Ctx �
         ShadowVisits x code hw outside c t sh ((i, .recv c m) :: evs) u sh' rest
   | crash {t t0 u : TCtl} {sh sh' : Shadow Nat} {i : Nat} {e : Ev} {evs rest : List (Nat × Ev)} :
       e = .crash ∨ e = .crashWarm → RestartTCtlOk code c t0 →
-      ShadowVisits x code hw outside c t0 (sh.keepDur (fun l => match x.durRegion with
+      ShadowVisits x code hw outside c t0 ((Shadow.plantTo x code hw outside c i sh).keepDur
+        (fun l => match x.durRegion with
         | some (b, n) => decide (b ≤ l ∧ l < b + n)
         | none => false) t0.lab t0.capLab) evs u sh' rest →
       ShadowVisits x code hw outside c t sh ((i, e) :: evs) u sh' rest
@@ -308,7 +313,8 @@ inductive ShadowVisits (x : Execution) (code : Code) (hw : Hw) (outside : Ctx �
       {evs rest rest' : List (Nat × Ev)} (dm : Nat) :
       t.owed = none → code.instr t.pc = some .stop → x.DomainAt c i dm → Ended x hw c dm i t evs →
       e = .crash ∨ e = .crashWarm → RestartTCtlOk code c t0 →
-      ShadowVisits x code hw outside c t0 (sh.keepDur (fun l => match x.durRegion with
+      ShadowVisits x code hw outside c t0 ((Shadow.plantTo x code hw outside c k sh).keepDur
+        (fun l => match x.durRegion with
         | some (b, n) => decide (b ≤ l ∧ l < b + n)
         | none => false) t0.lab t0.capLab) rest u sh' rest' →
       ShadowVisits x code hw outside c t sh
