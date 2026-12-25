@@ -6,7 +6,7 @@
 
 const QUEUE_LEN: usize = 16;
 const PACKET: usize = 2048;
-const RING: usize = 648;
+const RING: usize = size_of::[QueuePage]();
 
 layout NetRegs {
     queue_sel: register[u32, .write] at 0x04;

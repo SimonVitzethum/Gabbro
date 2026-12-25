@@ -78,7 +78,9 @@ implement[SIZE: usize] thread.PriorityScheduler for PriorityQueue[SIZE] {
         return self.turns[place];
     }
 
-    fn add(self: &mut Self, thread: own[execution]) -> usize else Rejected[own[execution]] {
+    fn add(self: &mut Self, thread: own[execution]) -> usize else Rejected[own[execution]]
+        costs 400 + 32 * SIZE
+    {
         if self.later >= 1 << 63 { fail Rejected(value: thread); }
         let mut place: usize = SIZE;
         for i in 0 ..< SIZE
@@ -94,7 +96,7 @@ implement[SIZE: usize] thread.PriorityScheduler for PriorityQueue[SIZE] {
         return place;
     }
 
-    fn next(self: &mut Self) -> own[execution] else Empty {
+    fn next(self: &mut Self) -> own[execution] else Empty costs 400 + 70 * SIZE {
         let mut best: usize = SIZE;
         for i in 0 ..< SIZE
             invariant best < SIZE ==> self.places[best].is_some()
@@ -111,7 +113,7 @@ implement[SIZE: usize] thread.PriorityScheduler for PriorityQueue[SIZE] {
         return thread;
     }
 
-    fn raise(self: &mut Self, number: u64, priority: u8) {
+    fn raise(self: &mut Self, number: u64, priority: u8) costs 100 + 100 * SIZE {
         for i in 0 ..< SIZE
             invariant forall k in 0 ..< SIZE: !thread.is(&self.places[k], number) || k >= i
                 ==> unchanged(self.levels[k])
