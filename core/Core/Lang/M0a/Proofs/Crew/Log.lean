@@ -76,7 +76,7 @@ theorem Crew.shelf_step {see : Ctx → List Nat} (hT : T.Ok mem code decl ρ t W
     (h1 : CStep code decl hw v e x) (hn : ¬ Crash e) :
     ∃ H, Crew T mem code decl hw w x (ofCtx · (G ++ H)) (knownAfter see (CEv.emit e)) ∧ σ.Fits (G ++ H) ∧
       (σ.after (G ++ H)).Shows x.ref := by
-  obtain ⟨tr', h2, ⟨rfl, h3, h4⟩ | ⟨d, i, ev, h3, h4, h5, h6, rfl, _⟩⟩ := h.step hT hc h1 hn
+  obtain ⟨tr', h2, ⟨rfl, h3, h4, _⟩ | ⟨d, i, ev, h3, h4, h5, h6, rfl, _⟩⟩ := h.step hT hc h1 hn
   · exact ⟨[], by rw [List.append_nil]; exact ⟨h2, hf, hs.rest h.world h2.world h3 h4⟩⟩
   · refine ⟨ev.map (d, ·), ?_, ?_⟩
     · have : (fun c => ofCtx c (G ++ ev.map (d, ·))) = upd (fun c => ofCtx c G) d (ofCtx d G ++ ev) := by
