@@ -95,6 +95,16 @@ theorem bound_all {α : Type} {P : α → Nat → Prop} : ∀ (l : List α), (�
     · exact h1 m (Nat.le_trans (Nat.le_max_left _ _) hm)
     · exact h2 b hb m (Nat.le_trans (Nat.le_max_right _ _) hm)
 
+/-- Where a number has a property there is a least one. -/
+theorem least {P : Nat → Prop} (h : ∃ n, P n) : ∃ n, P n ∧ ∀ m, m < n → ¬ P m := by
+  obtain ⟨n, h⟩ := h
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    by_cases h1 : ∃ m, m < n ∧ P m
+    · obtain ⟨m, h1, h2⟩ := h1
+      exact ih m h1 h2
+    · exact ⟨n, h, fun m h2 h3 => h1 ⟨m, h2, h3⟩⟩
+
 /-- Where a property holds of fewer elements of a list, there are fewer with it. -/
 theorem count_less {α : Type} {p q : α → Bool} : ∀ {l : List α}, (∀ a ∈ l, p a = true → q a = true) →
     (∃ a ∈ l, q a = true ∧ p a = false) → l.countP p < l.countP q
@@ -103,15 +113,15 @@ theorem count_less {α : Type} {p q : α → Bool} : ∀ {l : List α}, (∀ a �
     have hle : l.countP p ≤ l.countP q := List.countP_mono_left fun c hc => h c (List.mem_cons_of_mem _ hc)
     rw [List.countP_cons, List.countP_cons]
     rcases List.mem_cons.mp hb with rfl | hb
-    · rw [h1, h2, if_pos rfl, if_neg Bool.false_ne_true]
+    · rw [h1, h2, ite_eq_left rfl, ite_eq_right Bool.false_ne_true]
       omega
     · have := count_less (l := l) (fun c hc => h c (List.mem_cons_of_mem _ hc)) ⟨b, hb, h1, h2⟩
       cases hp : p a with
       | true =>
-        rw [h a List.mem_cons_self hp, if_pos rfl]
+        rw [h a List.mem_cons_self hp, ite_eq_left rfl]
         omega
       | false =>
-        rw [if_neg Bool.false_ne_true]
+        rw [ite_eq_right Bool.false_ne_true]
         omega
 
 end Gabbro.Core.Lang.M0a

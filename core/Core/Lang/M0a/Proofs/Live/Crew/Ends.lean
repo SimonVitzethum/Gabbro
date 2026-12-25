@@ -34,7 +34,7 @@ theorem ActOf.takes {e : Option CEv} (h : ActOf e c) (hs : CStep code decl hw u 
   obtain ⟨_, _, _, _, _, _, rfl⟩ := h
   cases hs with
   | @act _ i r l h1 h2 h3 h4 h5 h6 =>
-    exact ⟨i, r, ⟨_, _, _, _, _, rfl⟩, h3, h4, h5, _, u.ref.clockTicks hw.isolated c, i.readsArrival,
+    exact ⟨i, _, ⟨_, _, _, _, _, rfl⟩, h3, h4, h5, _, u.ref.clockTicks hw.isolated c, i.readsArrival,
       exec_eq h6 (show upd u.ctl c l c = l from upd_self ..), rfl⟩
 
 /-- Only the contexts draw tickets and use them up. -/
@@ -151,7 +151,8 @@ theorem Rig.Runs.act {tr : Ctx → List Exchange} (h : G.Runs code decl hw w (u,
   have hm := h.member d g1
   refine ⟨tr', h1, h3, h4, ?_⟩
   by_cases hw' : Waits r
-  · refine .inr ?_
+  · classical
+    refine .inr ?_
     generalize v.ctl d = l at g4
     cases r with
     | none => exact hw'.elim
@@ -195,7 +196,8 @@ theorem Rig.Runs.act {tr : Ctx → List Exchange} (h : G.Runs code decl hw w (u,
       refine hf.locks 0 m ?_
       show v.ref.locks 0 = _
       rw [g5]
-      exact if_pos rfl
+      show (if (0 : Nat) = 0 then some (d, m) else u.ref.locks 0) = some (d, m)
+      exact ite_eq_left rfl
 
 /-- Every started context can come to its end without a crash and without a fault, by steps of the contexts. -/
 theorem Rig.Alive.goesOn (h : G.Alive code decl hw see u) (hc : u.ref.started c = true) (he : u.ref.ended c = false) :
@@ -203,12 +205,14 @@ theorem Rig.Alive.goesOn (h : G.Alive code decl hw see u) (hc : u.ref.started c 
       CStep code decl hw w (some (.act c (some (.endCtx c sh)) v d cell x rd)) t := by
   obtain ⟨w, tr, hs, _⟩ := id h.seg
   have hr : G.Runs code decl hw w (u, tr) := ⟨_, hs⟩
+  clear hs
   obtain ⟨x, hx⟩ : ∃ x, x = (u, tr) := ⟨_, rfl⟩
   have hd := hr.down hG
   rw [← hx] at hd
   induction hd generalizing u tr see with
   | intro x _ ih =>
     subst hx
+    obtain ⟨_, hs⟩ := id hr
     obtain ⟨d, hd⟩ := h.able hG hc he
     obtain ⟨r, a, n, cell, y, rd, v, h1⟩ := hd.step (hw := hw) (hG.ok.inside d (hs.member d hd.started))
     have ha : ActOf (some (.act d r a n cell y rd)) d := ⟨_, _, _, _, _, _, rfl⟩
@@ -217,14 +221,13 @@ theorem Rig.Alive.goesOn (h : G.Alive code decl hw see u) (hc : u.ref.started c 
     obtain ⟨i, r', ⟨_, _, _, _, _, h6⟩, _, _, h7, _, _, _, h8, h9⟩ := ha.takes h1
     cases h6
     rcases exec_ended h8 (hG.ok.form h7) c with h10 | ⟨rfl, sh, rfl⟩
-    · obtain ⟨_, h2'⟩ := id h2
-      obtain ⟨es, x, sh, a', n', cell', y', rd', t, k1, k2, k3⟩ := ih (v, tr') h4 h5 (h3 c hc)
-        (by rw [h9]; exact h10.trans he) tr' h2' h2 rfl
+    · obtain ⟨es, x, sh, a', n', cell', y', rd', t, k1, k2, k3⟩ := ih (v, tr') h4 h5 (h3 c hc)
+        (by rw [h9]; exact h10.trans he) tr' h2 rfl
       refine ⟨_ :: es, x, sh, a', n', cell', y', rd', t, .cons _ h1 k1, fun e he => ?_, k3⟩
       rcases List.mem_cons.mp he with rfl | he
       · exact ⟨d, ha⟩
       · exact k2 e he
-    · exact ⟨[], u, sh, _, _, _, _, _, v, .refl u, nofun, h1⟩
+    · exact ⟨[], u, sh, a, n, cell, y, rd, v, .refl u, fun _ he => absurd he List.not_mem_nil, h1⟩
 
 section fair
 
@@ -285,11 +288,9 @@ theorem Rig.ends (hf : FairRun code decl hw state label) {n : Nat} (hn : N ≤ n
       obtain ⟨_, _, h4, _⟩ := h2.seg
       have hm := h4.member d h3.started
       exact hb d hm (n + k) (hk ▸ Nat.le_max_left _ _) (h3.step (hG.ok.inside d hm))
-    obtain ⟨h1, d, h2⟩ := Nat.find_spec busy
-    have h3 := fun {j} => Nat.find_min busy (m := j)
-    generalize Nat.find busy = m at h1 h2 h3
+    obtain ⟨m, ⟨h1, d, h2⟩, h3⟩ := least busy
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h1
-    obtain ⟨tr1, h4, h5, h6, h7⟩ := Rig.rests hG hr hN hs hn h k fun j hj hk d hd => h3 hk ⟨hj, d, hd⟩
+    obtain ⟨tr1, h4, h5, h6, h7⟩ := Rig.rests hG hr hN hs hn h k fun j hj hk d hd => h3 j hk ⟨hj, d, hd⟩
     have h8 : CStep code decl hw (state (n + k)) (label (n + k)) (state (n + k + 1)) := by
       rcases hr (n + k) with h8 | ⟨h8, _⟩
       · exact h8
