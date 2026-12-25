@@ -80,9 +80,10 @@ inductive Cast.Acts (Z : Cast) (img : S.SImage) (W : Sites) (σ τ : Sight) : Ho
   | miss {c : Nat} {J : List Nat} {u v : Mid} {q : Nat} : Asks img σ none 9 q → σ.t.reg .rdx = 1 →
       u.Step (some (.look q none)) v → Acts Z img W σ τ .miss ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
   | wait {c : Nat} {J : List Nat} {u v : Mid} {q : Nat} : Asks img σ none 0 q →
-      u.Step (some (.look q (some (τ.t.reg .rax)))) v → Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
+      u.Step (some (.look q (some (τ.t.reg .rax)))) v → (Z.img c).waits →
+      Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
   | intr {c : Nat} {J : List Nat} {u v : Mid} {q : Nat} : Asks img σ none 0 q →
-      u.Step (some (.look q none)) v → Acts Z img W σ τ .intr ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
+      u.Step (some (.look q none)) v → (Z.img c).waits → Acts Z img W σ τ .intr ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
   /-- The context takes lock `l`, and finds in its place what lies there. -/
   | lock {c : Nat} {J : List Nat} {R V : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {l : Nat} {w : Option Nat}
       {on : (Extra.lock l (W.rank l)).on = true} {k : KCode} {K : List KCode} : l ∈ Z.locks →
