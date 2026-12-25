@@ -6,9 +6,7 @@ public import Core.Lang.M0a.Proofs.Image.Several.Crew.Firm
 /-
   The runs of a text that is safe from each start of the machine on, the first and every one after a crash
   (`From.follows`, `From.runs`, `Team.legs`): whatever the host answers and the parties do, however often the machine
-  crashes, and with
-  every trap
-  the machine has.
+  crashes, and with every trap the machine has.
 -/
 
 @[expose] public section
@@ -85,9 +83,9 @@ theorem crash_untouched (h : tr[n]? = some (s, .crash)) (b : Nat) : ¬ Hits tr i
     shows, a started thread gets the one it is born with, and every other one stays. -/
 inductive Retold (G : Trail Γ) (tr : STrace) (img : SImage) (os : Os) (hw : SHw) (W : Sites) (n : Nat) (B : Book)
     (s : SState) (e : SEv) (B' : Book) (s' : SState) (γ : Nat → Γ) : (Nat → Γ) → Prop
-  | idle : howOf os e = none → Retold G tr img os hw W n B s e B' s' γ γ
+  | idle : howOf os e = none → (∀ k a, e ≠ .flush k a) → Retold G tr img os hw W n B s e B' s' γ γ
   | step {γ' : Nat → Γ} {k : Nat} {t : Thread} {σ : Sight} {w : How} : howOf os e = some (k, w) →
-      s.threads k = some t → t.done = false → Sees tr img W n B s k t σ → Safe img os hw W G ⟨γ k, k⟩ σ →
+      s.threads k = some t → t.done = false → Sees tr img W n B s k t σ → Kin s σ → Safe img os hw W G ⟨γ k, k⟩ σ →
       (∀ j, j ≠ k → s.threads j ≠ none → γ' j = γ j) → (w = .gone → G.link (γ k) σ .gone σ (γ' k)) →
       (w ≠ .gone → ∀ t', s'.threads k = some t' → t'.done = false → ∃ τ, Sees tr img W (n + 1) B' s' k t' τ ∧
         Safe img os hw W G ⟨γ' k, k⟩ τ ∧ (G.link (γ k) σ w τ (γ' k) ∨ Silent img σ ∧ w = .on ∧ γ' k = γ k)) →
@@ -130,8 +128,8 @@ theorem Tales.goes {γ : Nat → Γ} {e : SEv} (hI : Tales G.shut tr img os hw W
     (Q := fun k σ w j τ => G.shut.Past img (Safe img os hw W G.shut) ⟨γ k, k⟩ σ w j τ)
     hmap hun hdis (fun k σ h hd => h.goes hd) hw' ho hn hs hP
   cases h3 with
-  | idle h3 => exact ⟨B', D', γ, h1, h2, .idle h3⟩
-  | @step k t σ w a1 a2 a3 a4 a5 a6 =>
+  | idle h3 h4 => exact ⟨B', D', γ, h1, h2, .idle h3 h4⟩
+  | @step k t σ w a1 a2 a3 a4 a0 a5 a6 =>
     have each : ∀ j, ∃ g : Γ, (j ≠ k → s.threads j ≠ none → g = γ j) ∧
         (j = k → w = .gone → G.shut.link (γ k) σ .gone σ g) ∧
         ∀ t', s'.threads j = some t' → t'.done = false → ∃ τ, Sees tr img W (n + 1) B' s' j t' τ ∧
@@ -180,7 +178,7 @@ theorem Tales.goes {γ : Nat → Γ} {e : SEv} (hI : Tales G.shut tr img os hw W
           · exact ⟨γ j, fun _ _ => rfl, fun h => absurd h hj, fun t' h5 h6 => absurd ⟨t', h5, h6⟩ hl⟩
     choose γ' h4 h5 h6 using each
     refine ⟨B', D', γ', h1, ⟨h2.few, fun j t' h7 h8 => ?_, h2.bound, h2.land⟩,
-      .step a1 a2 a3 a4 a5 h4 (h5 k rfl) (fun _ t' h7 h8 => ?_) fun j t' h7 h9 h10 h11 => ?_⟩
+      .step a1 a2 a3 a4 a0 a5 h4 (h5 k rfl) (fun _ t' h7 h8 => ?_) fun j t' h7 h9 h10 h11 => ?_⟩
     · obtain ⟨τ, h9, h10, h11, _⟩ := h6 j t' h7 h8
       exact ⟨τ, h9, h10, h11⟩
     · obtain ⟨τ, h9, h10, _, h11, _⟩ := h6 k t' h7 h8
@@ -203,7 +201,8 @@ theorem From.follows (hF : Firm img os hw) (hw' : ∀ l b, W.Of l b → b < 2 ^ 
     (hr : SRun img os hw (SState.start os) tr s') (hout : OutsideKeeps tr img hw hw.confined)
     (hmap : ∀ n args r, os.maps n args r = img.io.maps n args r)
     (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args) (hdis : Apart os) :
-    (∃ K, Books tr img W K) ∧ ∃ γ D B, R tr.length γ B s' ∧ Tales G.shut tr img os hw W γ D tr.length B s' := by
+    (∃ K, Books tr img W K) ∧ s'.stopping = [] ∧
+      ∃ γ D B, R tr.length γ B s' ∧ Tales G.shut tr img os hw W γ D tr.length B s' := by
   have hcase : ∀ (γ : Nat → Γ) k σ, Safe img os hw W G.shut ⟨γ k, k⟩ σ → σ.t.done = false →
       Case img os hw W (G.shut.Past img (Safe img os hw W G.shut) ⟨γ k, k⟩ σ) k σ := fun _ _ _ h1 hd => h1.goes hd
   have zero : ∀ (x : Bytes) b, (if os.persistent b = true then x b else 0) = 0 := fun x b => by
@@ -214,7 +213,7 @@ theorem From.follows (hF : Firm img os hw) (hw' : ∀ l b, W.Of l b → b < 2 ^ 
     Crew.begin (h os.startRegs os.startFlags) rfl (fun b => zero (fun b => os.startDurable b % 256) b) hw' rfl
       fun i hi => absurd hi (Nat.not_lt_zero i)
   have h0m : ∀ b, (SState.start os).mem b = 0 := zero (fun b => os.startDurable b % 256)
-  obtain ⟨K, h1, _, B, ⟨γ, D, h2, h3⟩, _⟩ := SRun.books hr (run_cold hF hr) hmap hun (first_fresh h0m)
+  obtain ⟨K, h1, _, B, ⟨γ, D, h2, h3⟩, h4⟩ := SRun.books hr (run_cold hF hr) hmap hun (first_fresh h0m)
     (I := fun n B s => (∃ γ D, Tales G.shut tr img os hw W γ D n B s ∧ R n γ B s) ∧ Lasting tr img n s)
     ⟨⟨_, _, h0, hstart⟩, fun g hg => absurd hg (Nat.not_lt_zero g), rfl, hF.loaded⟩
     fun n B s e s'' ⟨⟨γ, D, h1, hR⟩, h2⟩ h3 h4 h5 h6 => by
@@ -235,7 +234,7 @@ theorem From.follows (hF : Firm img os hw) (hw' : ∀ l b, W.Of l b → b < 2 ^ 
           · rcases Nat.lt_succ_iff_lt_or_eq.mp hg with hg | rfl
             · exact h2.calls g hg _ _ _ _ _ _ h7
             · cases h5.symm.trans h7
-  exact ⟨⟨K, h1⟩, γ, D, B, h3, h2⟩
+  exact ⟨⟨K, h1⟩, h4.still, γ, D, B, h3, h2⟩
 
 /-- **A text whose every start is safe runs with books**, under all the image admits. -/
 theorem From.runs {g : Γ} (hF : Firm img os hw) (hw' : ∀ l b, W.Of l b → b < 2 ^ 64 → Covered os.loaded b)
