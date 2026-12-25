@@ -421,7 +421,6 @@ fn insert_into[K: Key, V: type, F: Less[K.N]](
     ensures nodes_in(&*at) == old(nodes_in(&*at)) + select(result.is_some(), 0, 1)
     ensures else unchanged(nodes_in(&*at)) && unchanged(height_of(&*at))
     uses allocate
-    decreases deep
 {
     if deep == 0 { fail Rejected(value: entry); }
     let .some(top) = at else {
@@ -472,7 +471,6 @@ fn detach_min[K: Key, V: type](at: &mut optional[own[Node[K, V]]], deep: usize) 
     requires deep <= 128
     ensures nodes_in(&*at) == old(nodes_in(&*at)) - 1
     ensures else unchanged(nodes_in(&*at)) && unchanged(height_of(&*at))
-    decreases deep
 {
     if deep == 0 { fail Missing(); }
     let .some(top) = at else { fail Missing(); }
@@ -495,7 +493,6 @@ fn remove_into[K: Key, V: type, F: Less[K.N]](
     requires deep <= 128
     ensures nodes_in(&*at) == old(nodes_in(&*at)) - 1
     ensures else unchanged(nodes_in(&*at)) && unchanged(height_of(&*at))
-    decreases deep
 {
     if deep == 0 { fail Missing(); }
     let .some(top) = at else { fail Missing(); }

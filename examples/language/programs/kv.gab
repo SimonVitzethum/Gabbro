@@ -87,7 +87,6 @@ fn replay(data: &[]u8, entries: &mut Entries) -> usize else Failed ensures resul
     let mut at: usize = 0;
     while data.len - at >= HEADER
         invariant at <= data.len
-        decreases data.len - at
     {
         let header = decode::[Header](&data[at ..< at + HEADER]) else break;
         let key_len = header.key_len as usize;

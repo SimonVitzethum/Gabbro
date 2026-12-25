@@ -352,6 +352,31 @@ or unique, or that only its module makes it, is an ordinary record of its module
 | matrices, images, drawing | 19.5, 20 | - | `texture.image[F: PixelFormat, R: usize]`, `texture.samples[F: PixelFormat]`, `texture.cube[F: PixelFormat]` | `matrix.tile[T: number, R: usize, C: usize]`, `graphics.clip_position`, `graphics.smooth[T: wide[number]]`, `graphics.flat[T: wide[number]]` | - |
 <!-- end -->
 
+### 3.5 Which form for what
+
+Where two forms could say nearly the same, one of them is the usual one. The other says something that the first cannot,
+which the last column names; where that does not hold, the first is what a reader expects.
+
+| Meant | Written | The other form, and what it says more |
+|---|---|---|
+| it cannot be done | `else E`, `fail E();` | `optional[T]`: nothing went wrong, there is none. Never `false`, 0 or a number out of range, which a caller can overlook |
+| hand a failure on | `f()?` | `else e => fail .b(e);`: another case than `?` would choose, or more in it than the cause |
+| go on with another value | `f() else v` | `else e => v`: the value depends on the error; `else { ... }`: more is to be done |
+| only this case | `let .some(x) = o else return;` | `if let .some(x) = o { }`: the others need nothing; `match`: each has its own way |
+| several cases alike | `.halted \| .interrupted => { }` | `_ => { }`: also every case that is added later |
+| every element | `for x in xs`, `for i, x in xs` | `for i in 0 ..< n`: the index leads into several arrays or to a neighbour |
+| until something holds | `while c { }`, whose measure is found where `c` compares numbers | `decreases e`: another measure; `loop bounded n { } else { }`: none is known, and `else` says what happens then |
+| a tree of any depth | a parameter `depth: usize in 0 ..= N` that each call lowers | `decreases depth_of(*t)`: the depth is a property of the data |
+| one of two values | `if c { a } else { b }` | `select(c, a, b)`: both are computed, and the time does not tell which; the choice in a clause |
+| another number type | `x as u32`, exact or refused | `convert::[u32](x) else v`: may not fit; `wrap`, `saturate`: another value is meant |
+| a sum | `a + b`, exact or refused | `a +? b` can fail, `a +% b` wraps, `a +\| b` stops at the end |
+| a part under a short name | `let r = &mut x.f;` | `with g = l.lock() { }`: a right that is given back at the end of the block |
+| the same value twice | `&x` | `x.copy()`: two that change apart, and above 64 bytes a cost that is seen |
+| a value of a record | `T(a: 1, b)` in its module | `T.new(...)`, `create`, `of`, `open`: for others, with what may fail in the header (6.4) |
+| it holds here | nothing, where the checker finds it | `assert p;`: a step it needs; `requires p`: the caller sees to it; `check p else ...`: it cannot be decided, and the test runs |
+| the same effects in many headers | a set with a name (7.1) | the effects one by one, where they differ |
+| numbers and parts out of bytes | `Source` and `Target` of `std.bytes`, a `layout` where the place of each field is fixed | an index that is counted along by hand: a format that jumps |
+
 ## 4. Programs
 
 The folder [examples/language](../examples/language) is one source tree: `kernel/main.gab` there is the module
@@ -1270,7 +1295,6 @@ loop needs that more digits mean no less, a statement whose body is one call of 
 fn meaning(text: &[]u8, n: usize) -> integer
     requires n <= text.len && all_digits(text, n)
     ensures result >= 0
-    decreases n
 {
     if n == 0 { return 0; }
     return meaning(text, n - 1) * 10 + (text[n - 1] - '0');
@@ -1280,7 +1304,6 @@ fn meaning(text: &[]u8, n: usize) -> integer
 fn grows(text: &[]u8, m: usize, n: usize)
     requires m <= n && n <= text.len
     ensures all_digits(text, n) ==> meaning(text, m) <= meaning(text, n)
-    decreases n
 {
     if m < n { assert grows(text, m, n - 1); }
 }
