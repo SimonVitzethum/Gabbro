@@ -29,12 +29,10 @@ fn part[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize, less: F, de
     decreases deep
 {
     if end - start <= FEW {
-        for i in start ..< end
-            invariant elements(xs) == old(elements(xs))
-        {
+        for i in start ..< end {
             let mut here = i;
             while here > start && less(&xs[here], &xs[here - 1])
-                invariant here <= i && elements(xs) == old(elements(xs))
+                invariant here <= i
             {
                 xs.swap(here, here - 1);
                 here -= 1;
@@ -52,7 +50,7 @@ fn part[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize, less: F, de
     let mut low = start + 1;
     let mut high = end;
     while low < high
-        invariant start < low && low <= high + 1 && high <= end && elements(xs) == old(elements(xs))
+        invariant start < low && low <= high + 1 && high <= end
     {
         if less(&xs[low], &xs[start]) {
             low += 1;
@@ -77,14 +75,10 @@ pub fn by_heap[F: Less[T], T: type](xs: &mut []T, less: F)
     costs 20_000 + 400_000 * xs.len
 {
     let n = xs.len;
-    for done in 0 ..< n / 2
-        invariant elements(xs) == old(elements(xs))
-    {
+    for done in 0 ..< n / 2 {
         sink(xs, n / 2 - 1 - done, n, less);
     }
-    for done in 1 ..< n
-        invariant elements(xs) == old(elements(xs))
-    {
+    for done in 1 ..< n {
         let last = n - done;
         xs.swap(0, last);
         sink(xs, 0, last, less);
@@ -98,9 +92,7 @@ fn sink[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize, less: F)
     costs 200_000
 {
     let mut here = start;
-    while here < end / 2
-        invariant elements(xs) == old(elements(xs))
-    {
+    while here < end / 2 {
         let mut next = 2 * here + 1;
         if next + 1 < end && less(&xs[next], &xs[next + 1]) { next += 1; }
         if !less(&xs[here], &xs[next]) { return; }
@@ -118,7 +110,6 @@ pub fn ascending[T: integer](xs: &mut []T)
     let mut most = xs[0];
     for i in 0 ..< xs.len
         invariant forall k in 0 ..< i: least <= xs[k] && xs[k] <= most
-        invariant elements(xs) == old(elements(xs))
     {
         least = least.min(xs[i]);
         most = most.max(xs[i]);
@@ -140,22 +131,14 @@ fn part_numbers[T: integer](xs: &mut []T, start: usize, end: usize, least: T, mo
 {
     if end - start <= FEW {
         for i in start ..< end
-            invariant forall k in start ..< end: least <= xs[k] && xs[k] <= most
-            invariant forall k in 0 ..< start: xs[k] == old(xs[k])
-            invariant forall k in end ..< xs.len: xs[k] == old(xs[k])
             invariant forall a, b in start ..< i: a <= b ==> xs[a] <= xs[b]
-            invariant elements(xs) == old(elements(xs))
         {
             let mut here = i;
             while here > start && xs[here] < xs[here - 1]
                 invariant start <= here && here <= i
-                invariant forall k in start ..< end: least <= xs[k] && xs[k] <= most
-                invariant forall k in 0 ..< start: xs[k] == old(xs[k])
-                invariant forall k in end ..< xs.len: xs[k] == old(xs[k])
                 invariant forall a, b in start ..< here: a <= b ==> xs[a] <= xs[b]
                 invariant forall a, b in here ..< i + 1: a <= b ==> xs[a] <= xs[b]
                 invariant forall a in start ..< here: forall b in here + 1 ..< i + 1: xs[a] <= xs[b]
-                invariant elements(xs) == old(elements(xs))
             {
                 xs.swap(here, here - 1);
                 here -= 1;
@@ -174,12 +157,8 @@ fn part_numbers[T: integer](xs: &mut []T, start: usize, end: usize, least: T, mo
     let mut high = end;
     while low < high
         invariant start < low && low <= high + 1 && high <= end && xs[start] == pivot
-        invariant forall k in start ..< end: least <= xs[k] && xs[k] <= most
-        invariant forall k in 0 ..< start: xs[k] == old(xs[k])
-        invariant forall k in end ..< xs.len: xs[k] == old(xs[k])
         invariant forall k in start ..< low: xs[k] <= pivot
         invariant forall k in high ..< end: xs[k] >= pivot
-        invariant elements(xs) == old(elements(xs))
     {
         if xs[low] < pivot {
             low += 1;
@@ -206,7 +185,6 @@ pub fn ascending_by_heap[T: integer](xs: &mut []T)
     let n = xs.len;
     for done in 0 ..< n / 2
         invariant forall i in 2 * (n / 2 - done) + 1 ..< n: xs[i] <= xs[(i - 1) / 2]
-        invariant elements(xs) == old(elements(xs))
     {
         lower(xs, n / 2 - 1 - done, n);
     }
@@ -214,7 +192,6 @@ pub fn ascending_by_heap[T: integer](xs: &mut []T)
         invariant forall i in 1 ..< n - done + 1: xs[i] <= xs[(i - 1) / 2]
         invariant forall i in 0 ..< n - done + 1: done > 1 ==> xs[i] <= xs[n - done + 1]
         invariant forall i, j in n - done + 1 ..< n: i <= j ==> xs[i] <= xs[j]
-        invariant elements(xs) == old(elements(xs))
     {
         let last = n - done;
         xs.swap(0, last);
@@ -239,9 +216,6 @@ fn lower[T: integer](xs: &mut []T, start: usize, end: usize)
         invariant forall i in 2 * start + 1 ..< end: (i - 1) / 2 != here ==> xs[i] <= xs[(i - 1) / 2]
         invariant here > start && 2 * here + 1 < end ==> xs[2 * here + 1] <= xs[(here - 1) / 2]
         invariant here > start && 2 * here + 2 < end ==> xs[2 * here + 2] <= xs[(here - 1) / 2]
-        invariant forall i in 0 ..< end: end < xs.len ==> xs[i] <= xs[end]
-        invariant forall i in end ..< xs.len: xs[i] == old(xs[i])
-        invariant elements(xs) == old(elements(xs))
     {
         let mut next = 2 * here + 1;
         if next + 1 < end && xs[next] < xs[next + 1] { next += 1; }

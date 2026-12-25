@@ -22,10 +22,8 @@ fn speak(letter: u8) -> never {
     loop {
         board.console.write(&[letter]);
         with q = cpu.interrupts_off() {
-            match ready.mine_mut(q).next() {
-                .some(next) => cpu.switch(q, next, keep);
-                .none => cpu.stop();
-            }
+            let next = ready.mine_mut(q).next() else { cpu.stop(); }
+            cpu.switch(q, next, keep);
         }
     }
 }

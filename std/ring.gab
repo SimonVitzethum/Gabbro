@@ -10,12 +10,12 @@ pub record Ring[T: type, N: usize] {
     head: atomic[usize];
     @align(target.cache_line)
     tail: atomic[usize];
-    invariant N & (N -% 1) == 0 && N != 0 && tail -% head <= N;
+    invariant bits.is_power_of_two(N) && tail -% head <= N;
     invariant given(ring(slots, head, tail), tail);
     invariant given_empty(ring(slots, tail, head +% N), head);
 }
 
-pub fn Ring.new() -> Self requires N & (N -% 1) == 0 && N != 0 {
+pub fn Ring.new() -> Self requires bits.is_power_of_two(N) {
     return Ring(slots: uninit, head: atomic.new(0), tail: atomic.new(0));
 }
 
