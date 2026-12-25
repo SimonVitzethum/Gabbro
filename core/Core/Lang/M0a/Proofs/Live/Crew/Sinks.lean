@@ -22,7 +22,7 @@ theorem NoMore.trans (h : NoMore A cs z y) (h' : NoMore A cs y x) : NoMore A cs 
   fun d hd w hw => h' d hd w (h d hd w hw)
 
 /-- One of the processes does a step from `x` to `y`, and no other one may do more than before. -/
-def Moved (A : ι → σ → σ → Prop) (cs : List ι) (y x : σ) : Prop :=
+def OneMoved (A : ι → σ → σ → Prop) (cs : List ι) (y x : σ) : Prop :=
   ∃ c ∈ cs, A c y x ∧ ∀ d ∈ cs, d ≠ c → ∀ z, A d z y → A d z x
 
 /-- One of the processes does a step, or the number `T` becomes smaller; and none may do more than before. -/
@@ -32,18 +32,18 @@ def Sinks (A : ι → σ → σ → Prop) (cs : List ι) (T : σ → Nat) (y x :
 theorem acc_less {r : σ → σ → Prop} (h : Acc r x) (h' : ∀ z, r z y → r z x) : Acc r y :=
   .intro _ fun z hz => h.inv (h' z hz)
 
-theorem acc_moved : ∀ (cs : List ι) {x : σ}, (∀ c ∈ cs, Acc (A c) x) → Acc (Moved A cs) x
+theorem acc_moved : ∀ (cs : List ι) {x : σ}, (∀ c ∈ cs, Acc (A c) x) → Acc (OneMoved A cs) x
   | [], _, _ => .intro _ fun _ ⟨_, hc, _⟩ => by cases hc
   | c :: cs, x, h => by
     classical
-    suffices hs : ∀ x, Acc (A c) x → (∀ d ∈ cs, Acc (A d) x) → Acc (Moved A (c :: cs)) x from
+    suffices hs : ∀ x, Acc (A c) x → (∀ d ∈ cs, Acc (A d) x) → Acc (OneMoved A (c :: cs)) x from
       hs x (h c List.mem_cons_self) fun d hd => h d (List.mem_cons_of_mem _ hd)
     intro x hc
     induction hc with
     | intro x hx ih =>
       intro hd
-      have inner : ∀ y, Acc (Moved A cs) y → (∀ z, A c z y → A c z x) → (∀ d ∈ cs, Acc (A d) y) →
-          Acc (Moved A (c :: cs)) y := by
+      have inner : ∀ y, Acc (OneMoved A cs) y → (∀ z, A c z y → A c z x) → (∀ d ∈ cs, Acc (A d) y) →
+          Acc (OneMoved A (c :: cs)) y := by
         intro y hy
         induction hy with
         | intro y _ ih2 =>
@@ -67,7 +67,7 @@ theorem acc_moved : ∀ (cs : List ι) {x : σ}, (∀ c ∈ cs, Acc (A c) x) →
 
 /-- Where each process does only finitely many steps, all together do, with those that make the number smaller. -/
 theorem acc_sinks (T : σ → Nat) (h : ∀ c ∈ cs, Acc (A c) x) : Acc (Sinks A cs T) x := by
-  suffices hs : ∀ x, Acc (Moved A cs) x → ∀ n y, T y = n → NoMore A cs y x → Acc (Sinks A cs T) y from
+  suffices hs : ∀ x, Acc (OneMoved A cs) x → ∀ n y, T y = n → NoMore A cs y x → Acc (Sinks A cs T) y from
     hs x (acc_moved cs h) _ x rfl fun _ _ _ h => h
   intro x hx
   induction hx with

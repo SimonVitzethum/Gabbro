@@ -126,7 +126,7 @@ theorem Rig.Alive.at_ (h : G.Alive code decl hw see u) (hc : u.ref.started c = t
           have h4 := hG.ok.waits c hm hnew h2
           rw [← hu.1.num x (hG.ok.regs c hm x (h2.regs x (.head _)))] at h4
           refine ⟨⟨hs.on h4, ((hG.ok.once c hm hnew hl).2 _ h4).2.2⟩, fun l n hn => ?_⟩
-          have := (hL.mine l n).mpr hn
+          have := (hL.mine l n).mp hn
           rw [show S.mine l = none from h6 l] at this
           cases this
         | _ => cases hr
@@ -136,7 +136,7 @@ theorem Rig.Alive.at_ (h : G.Alive code decl hw see u) (hc : u.ref.started c = t
         cases x with
         | lock k' n' =>
           cases hr
-          exact Classical.byContradiction fun hn => h5 (.inr fun h => hn (h k m ((hL.mine k m).mpr hk)))
+          exact Classical.byContradiction fun hn => h5 (.inr fun h => hn (h k m ((hL.mine k m).mp hk)))
         | _ => cases hr
       | _ => cases hr
 
