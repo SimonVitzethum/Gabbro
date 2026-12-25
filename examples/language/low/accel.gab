@@ -1,6 +1,6 @@
-// An n-body kernel on an accelerator, with its host side. One lane is one body: it reads every other
-// body, adds the softened attraction, and writes velocity and place. The buffers ping-pong in one batch;
-// the host seeds by copies and dispatches with a deadline. `step_cpu` mirrors it for the tests.
+// An n-body kernel on an accelerator, with its host side. One lane is one body: it reads every body, adds the softened
+// attraction, and writes its speed and its next place. The places stand in two buffers that change their roles after
+// each step; the host copies the start over and dispatches with a deadline. `step_cpu` is the same step for the tests.
 
 use compute.histogram.ComputeBoard;
 
@@ -11,245 +11,102 @@ const BODIES: usize = 64;
 const SOFT: f32 = 0.01;
 const DT: f32 = 0.01;
 const PAIRS: usize = 8;
-type Floats = lent[[]f32, board.gpu, .read_write];
 
-/// The acceleration of body `i`: the sum over every body, itself included with a zero direction.
-fn force_at(px: &[]f32, py: &[]f32, pz: &[]f32, i: usize, soft: f32) -> (fx: f32, fy: f32, fz: f32)
-    requires i < px.len && py.len == px.len && pz.len == px.len && px.len > 0
-{
-    let xi = px[i];
-    let yi = py[i];
-    let zi = pz[i];
-    let mut fx: f32 = 0.0;
-    let mut fy: f32 = 0.0;
-    let mut fz: f32 = 0.0;
-    for j in 0 ..< px.len {
-        let dx = px[j] - xi;
-        let dy = py[j] - yi;
-        let dz = pz[j] - zi;
-        let dist2 = dx * dx + dy * dy + dz * dz + soft;
-        let scale = 1.0 / (dist2 * math.sqrt(dist2));
-        fx += dx * scale;
-        fy += dy * scale;
-        fz += dz * scale;
+/// `x`, `y` and `z`, and in the last lane the mass of a body, or 0 in a speed.
+type Quad = vec[f32, 4];
+type Quads = lent[[]Quad, board.gpu, .read_write];
+
+/// The acceleration of the body at `here`: the sum over all, itself included with the direction 0.
+fn pull(places: &[]Quad, here: Quad, soft: f32) -> Quad {
+    let mut sum: Quad = [0.0; 4];
+    for there in places {
+        let mut way = *there - here;
+        way[3] = 0.0;
+        let squared = way[0] * way[0] + way[1] * way[1] + way[2] * way[2] + soft;
+        sum += way * (there[3] / (squared * math.sqrt(squared)));
     }
-    return fx: fx, fy: fy, fz: fz;
+    return sum;
 }
 
 /// One step for every body, one lane each, in groups of 64.
-fn step(
-    px: &[]f32,
-    py: &[]f32,
-    pz: &[]f32,
-    vx: &mut []f32,
-    vy: &mut []f32,
-    vz: &mut []f32,
-    nx: &mut []f32,
-    ny: &mut []f32,
-    nz: &mut []f32,
-    dt: f32,
-    soft: f32
-) on grid(nx.len, group: 64)
-    requires px.len == nx.len && py.len == nx.len && pz.len == nx.len
-    requires vx.len == nx.len && vy.len == nx.len && vz.len == nx.len
-    requires ny.len == nx.len && nz.len == nx.len && nx.len > 0
+fn step(places: &[]Quad, speeds: &mut []Quad, next: &mut []Quad, dt: f32, soft: f32) on grid(next.len, group: 64)
+    requires places.len == next.len && speeds.len == next.len
 {
     let i = lane.index;
-    let (fx: ax, fy: ay, fz: az) = force_at(px, py, pz, i, soft);
-    let nvx = fma(dt, ax, vx[i]);
-    let nvy = fma(dt, ay, vy[i]);
-    let nvz = fma(dt, az, vz[i]);
-    vx[i] = nvx;
-    vy[i] = nvy;
-    vz[i] = nvz;
-    nx[i] = px[i] + dt * nvx;
-    ny[i] = py[i] + dt * nvy;
-    nz[i] = pz[i] + dt * nvz;
+    let speed = speeds[i] + dt * pull(places, places[i], soft);
+    speeds[i] = speed;
+    next[i] = places[i] + dt * speed;
 }
 
-/// `pairs` double steps in one batch: px holds the places again when the batch ends.
-fn advance(
-    px: &mut []f32,
-    py: &mut []f32,
-    pz: &mut []f32,
-    vx: &mut []f32,
-    vy: &mut []f32,
-    vz: &mut []f32,
-    nx: &mut []f32,
-    ny: &mut []f32,
-    nz: &mut []f32,
-    dt: f32,
-    soft: f32,
-    pairs: usize in 0 ..< 1000
-) on batch
-    requires px.len == nx.len && py.len == nx.len && pz.len == nx.len
-    requires vx.len == nx.len && vy.len == nx.len && vz.len == nx.len
-    requires ny.len == nx.len && nz.len == nx.len && nx.len > 0
+/// `pairs` double steps in one batch: `places` holds the places again when it ends.
+fn advance(places: &mut []Quad, speeds: &mut []Quad, next: &mut []Quad, dt: f32, soft: f32, pairs: usize in 0 ..< 1000)
+    on batch
+    requires places.len == next.len && speeds.len == next.len
 {
     for _ in 0 ..< pairs {
-        step(px: px, py: py, pz: pz, vx: vx, vy: vy, vz: vz, nx: nx, ny: ny, nz: nz, dt: dt, soft: soft);
-        step(px: nx, py: ny, pz: nz, vx: vx, vy: vy, vz: vz, nx: px, ny: py, nz: pz, dt: dt, soft: soft);
+        step(places, speeds, next, dt, soft);
+        step(places: next, speeds, next: places, dt, soft);
     }
 }
 
-/// The same step, body after body, for the host: the tests and any size the device refuses.
-fn step_cpu(
-    px: &[]f32,
-    py: &[]f32,
-    pz: &[]f32,
-    vx: &mut []f32,
-    vy: &mut []f32,
-    vz: &mut []f32,
-    nx: &mut []f32,
-    ny: &mut []f32,
-    nz: &mut []f32,
-    dt: f32,
-    soft: f32
-)
-    requires px.len == nx.len && py.len == nx.len && pz.len == nx.len
-    requires vx.len == nx.len && vy.len == nx.len && vz.len == nx.len
-    requires ny.len == nx.len && nz.len == nx.len && nx.len > 0
+/// The same step, body after body, for the host.
+fn step_cpu(places: &[]Quad, speeds: &mut []Quad, next: &mut []Quad, dt: f32, soft: f32)
+    requires places.len == next.len && speeds.len == next.len
 {
-    for i in 0 ..< nx.len {
-        let (fx: ax, fy: ay, fz: az) = force_at(px, py, pz, i, soft);
-        let nvx = fma(dt, ax, vx[i]);
-        let nvy = fma(dt, ay, vy[i]);
-        let nvz = fma(dt, az, vz[i]);
-        vx[i] = nvx;
-        vy[i] = nvy;
-        vz[i] = nvz;
-        nx[i] = px[i] + dt * nvx;
-        ny[i] = py[i] + dt * nvy;
-        nz[i] = pz[i] + dt * nvz;
+    for i in 0 ..< next.len {
+        speeds[i] += dt * pull(places, places[i], soft);
+        next[i] = places[i] + dt * speeds[i];
     }
 }
 
-/// The nine arrays of a run at one device, positions twice and velocities once per body.
+/// The buffers of a run at one device.
 record Bodies {
     device: usize;
-    px: Floats;
-    py: Floats;
-    pz: Floats;
-    vx: Floats;
-    vy: Floats;
-    vz: Floats;
-    nx: Floats;
-    ny: Floats;
-    nz: Floats;
-    invariant px.len == BODIES && py.len == BODIES && pz.len == BODIES;
-    invariant vx.len == BODIES && vy.len == BODIES && vz.len == BODIES;
-    invariant nx.len == BODIES && ny.len == BODIES && nz.len == BODIES;
-    invariant px.serves(device) && py.serves(device) && pz.serves(device);
-    invariant vx.serves(device) && vy.serves(device) && vz.serves(device);
-    invariant nx.serves(device) && ny.serves(device) && nz.serves(device);
+    places: Quads;
+    speeds: Quads;
+    next: Quads;
+    invariant places.len == BODIES && speeds.len == BODIES && next.len == BODIES;
+    invariant places.serves(device) && speeds.serves(device) && next.serves(device);
 }
 
 fn Bodies.new(queue: &accelerator.queue[board.gpu]) -> Bodies else Failed
     ensures result.device == queue.device
 {
-    let device = queue.device;
-    let px = queue.allocate_slice::[f32](BODIES)?;
-    defer else px.free();
-    let py = queue.allocate_slice::[f32](BODIES)?;
-    defer else py.free();
-    let pz = queue.allocate_slice::[f32](BODIES)?;
-    defer else pz.free();
-    let vx = queue.allocate_slice::[f32](BODIES)?;
-    defer else vx.free();
-    let vy = queue.allocate_slice::[f32](BODIES)?;
-    defer else vy.free();
-    let vz = queue.allocate_slice::[f32](BODIES)?;
-    defer else vz.free();
-    let nx = queue.allocate_slice::[f32](BODIES)?;
-    defer else nx.free();
-    let ny = queue.allocate_slice::[f32](BODIES)?;
-    defer else ny.free();
-    let nz = queue.allocate_slice::[f32](BODIES)?;
-    defer else nz.free();
-    return Bodies(device, px, py, pz, vx, vy, vz, nx, ny, nz);
+    let places = queue.allocate_slice::[Quad](BODIES)?;
+    defer else places.free();
+    let speeds = queue.allocate_slice::[Quad](BODIES)?;
+    defer else speeds.free();
+    let next = queue.allocate_slice::[Quad](BODIES)?;
+    return Bodies(device: queue.device, places, speeds, next);
 }
 
 @ends fn Bodies.free(self: Bodies) {
-    self.px.free();
-    self.py.free();
-    self.pz.free();
-    self.vx.free();
-    self.vy.free();
-    self.vz.free();
-    self.nx.free();
-    self.ny.free();
-    self.nz.free();
+    self.places.free();
+    self.speeds.free();
+    self.next.free();
 }
 
-/// The starting grid: an 8 by 8 square in x and y, two sheets in z, at rest.
-fn seeded(px: &mut []f32, py: &mut []f32, pz: &mut []f32, vx: &mut []f32, vy: &mut []f32, vz: &mut []f32)
-    requires px.len == BODIES && py.len == BODIES && pz.len == BODIES
-    requires vx.len == BODIES && vy.len == BODIES && vz.len == BODIES
-{
-    for i in 0 ..< BODIES {
-        px[i] = (i % 8) as f32 * 2.0 - 7.0;
-        py[i] = (i / 8) as f32 * 2.0 - 7.0;
-        pz[i] = select(i % 2 == 0, -1.0, 1.0);
-        vx[i] = 0.0;
-        vy[i] = 0.0;
-        vz[i] = 0.0;
-    }
+/// The start: an 8 by 8 square in x and y, two sheets in z, each body with the mass 1.
+fn seed(i: usize) -> Quad {
+    return [(i % 8) as f32 * 2.0 - 7.0, (i / 8) as f32 * 2.0 - 7.0, select(i % 2 == 0, -1.0, 1.0), 1.0];
 }
 
-/// Copies the seed to the device and runs the pairs, all under one deadline.
+/// Copies the start to the device, at rest, and runs the pairs, all under one deadline.
 fn simulate(queue: &mut accelerator.queue[board.gpu], bodies: &mut Bodies) else Failed
     requires bodies.device == queue.device
     uses device board.gpu, allocate, wait event, machine
 {
     let limit = time.seconds(2).from_now();
-    let mut px = pages.allocate_slice::[f32](BODIES)?;
-    defer else px.free();
-    let mut py = pages.allocate_slice::[f32](BODIES)?;
-    defer else py.free();
-    let mut pz = pages.allocate_slice::[f32](BODIES)?;
-    defer else pz.free();
-    let mut vx = pages.allocate_slice::[f32](BODIES)?;
-    defer else vx.free();
-    let mut vy = pages.allocate_slice::[f32](BODIES)?;
-    defer else vy.free();
-    let mut vz = pages.allocate_slice::[f32](BODIES)?;
-    defer else vz.free();
-    seeded(&mut px, &mut py, &mut pz, &mut vx, &mut vy, &mut vz);
-    {
-        let copied = accelerator.copy.run(queue, source: px, target: &mut bodies.px, until: limit)?;
-        copied.source.free();
-    }
-    {
-        let copied = accelerator.copy.run(queue, source: py, target: &mut bodies.py, until: limit)?;
-        copied.source.free();
-    }
-    {
-        let copied = accelerator.copy.run(queue, source: pz, target: &mut bodies.pz, until: limit)?;
-        copied.source.free();
-    }
-    {
-        let copied = accelerator.copy.run(queue, source: vx, target: &mut bodies.vx, until: limit)?;
-        copied.source.free();
-    }
-    {
-        let copied = accelerator.copy.run(queue, source: vy, target: &mut bodies.vy, until: limit)?;
-        copied.source.free();
-    }
-    {
-        let copied = accelerator.copy.run(queue, source: vz, target: &mut bodies.vz, until: limit)?;
-        copied.source.free();
-    }
+    let mut start = pages.allocate_slice::[Quad](BODIES)?;
+    for i in 0 ..< BODIES { start[i] = seed(i); }
+    let copied = accelerator.copy.run(queue, source: start, target: &mut bodies.places, until: limit)?;
+    copied.source.free();
+    accelerator.fill_zero.run(queue, target: &mut bodies.speeds, until: limit)?;
     advance.run(
         queue,
-        px: &mut bodies.px,
-        py: &mut bodies.py,
-        pz: &mut bodies.pz,
-        vx: &mut bodies.vx,
-        vy: &mut bodies.vy,
-        vz: &mut bodies.vz,
-        nx: &mut bodies.nx,
-        ny: &mut bodies.ny,
-        nz: &mut bodies.nz,
+        places: &mut bodies.places,
+        speeds: &mut bodies.speeds,
+        next: &mut bodies.next,
         dt: DT,
         soft: SOFT,
         pairs: PAIRS,
@@ -268,33 +125,18 @@ fn main() -> u8 on start {
 }
 
 fn two_bodies_attract() -> bool on test {
-    let px: [2]f32 = [0.0, 2.0];
-    let py: [2]f32 = [0.0, 0.0];
-    let pz: [2]f32 = [0.0, 0.0];
-    let mut vx: [2]f32 = [0.0, 0.0];
-    let mut vy: [2]f32 = [0.0, 0.0];
-    let mut vz: [2]f32 = [0.0, 0.0];
-    let mut nx: [2]f32 = [0.0, 0.0];
-    let mut ny: [2]f32 = [0.0, 0.0];
-    let mut nz: [2]f32 = [0.0, 0.0];
-    step_cpu(&px, &py, &pz, &mut vx, &mut vy, &mut vz, &mut nx, &mut ny, &mut nz, 0.1, SOFT);
-    return vx[0] > 0.0 && vx[1] < 0.0 && nx[0] > 0.0 && nx[1] < 2.0 && ny[0] == 0.0;
+    let places: [2]Quad = [[0.0, 0.0, 0.0, 1.0], [2.0, 0.0, 0.0, 1.0]];
+    let mut speeds: [2]Quad = [[0.0; 4]; 2];
+    let mut next: [2]Quad = [[0.0; 4]; 2];
+    step_cpu(&places, &mut speeds, &mut next, 0.1, SOFT);
+    return speeds[0][0] > 0.0 && speeds[1][0] < 0.0 && next[0][0] > 0.0 && next[1][0] < 2.0 && next[0][3] == 1.0;
 }
 
-fn seed_grid() -> bool on test {
-    let mut px: [BODIES]f32 = [0.0; BODIES];
-    let mut py: [BODIES]f32 = [0.0; BODIES];
-    let mut pz: [BODIES]f32 = [0.0; BODIES];
-    let mut vx: [BODIES]f32 = [0.0; BODIES];
-    let mut vy: [BODIES]f32 = [0.0; BODIES];
-    let mut vz: [BODIES]f32 = [0.0; BODIES];
-    seeded(
-        &mut px[0 ..< BODIES],
-        &mut py[0 ..< BODIES],
-        &mut pz[0 ..< BODIES],
-        &mut vx[0 ..< BODIES],
-        &mut vy[0 ..< BODIES],
-        &mut vz[0 ..< BODIES]
-    );
-    return px[0] == -7.0 && px[1] == -5.0 && py[8] == -5.0 && pz[0] == -1.0 && pz[1] == 1.0 && vx[3] == 0.0;
+fn a_heavy_body_pulls_more() -> bool on test {
+    let places: [3]Quad = [[0.0, 0.0, 0.0, 1.0], [2.0, 0.0, 0.0, 1.0], [-2.0, 0.0, 0.0, 5.0]];
+    return pull(&places, places[0], SOFT)[0] < 0.0;
+}
+
+fn seed_is_a_square() -> bool on test {
+    return seed(0)[0] == -7.0 && seed(1)[0] == -5.0 && seed(8)[1] == -5.0 && seed(0)[2] == -1.0 && seed(1)[2] == 1.0;
 }

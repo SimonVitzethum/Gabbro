@@ -2160,8 +2160,8 @@ processor (`cpu.nearby`), so contexts rarely wait for each other.
     ensures same_bits(*result, value)
     uses allocate;
 /// All bytes are zero, and zero bytes are a value of `T`. That holds for a number whose range has 0, for `bool`, for an
-/// address of a loan in a layout, which then leads nowhere, for an atomic of these, and for arrays, records and layouts
-/// of such types that have no `invariant`.
+/// address of a loan in a layout, which then leads nowhere, for an atomic of these, and for vectors, arrays, records
+/// and layouts of such types that have no `invariant`.
 @fresh pub fn allocate_slice[T: zeroable, H: heap = heap](count: usize) -> own[[]T, H] else OutOfMemory
     ensures result.len == count
     uses allocate;
