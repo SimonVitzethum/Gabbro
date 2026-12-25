@@ -25,7 +25,7 @@ structure Cast.Turn (Z : Cast) (img : S.SImage) (os : S.Os) (hw : S.SHw) (Q : Si
   saw : o ≠ .gone → ν.t = norm t'
   kin : Kin s μ
   tale : (∃ v, Relation.ReflTransGen Hush (γ k).line v ∧ Z.Acts img Q μ ν o { γ k with line := v } (γ' k)) ∨
-    S.Ledger.Silent img μ ∧ o = .on ∧ γ' k = γ k
+    (Z.trail img os Q).Rests img (γ k) μ ∧ o = .on ∧ γ' k = γ k
   entry : t'.entry = t.entry
   done : t'.done = true ↔ o = .gone
   others : ∀ j, j ≠ k → ∀ u, s.threads j = some u → s'.threads j = some u ∧ γ' j = γ j
@@ -189,6 +189,6 @@ theorem Cast.Turn.kids (O : Z.Ok img os hw Q) (hf : Few s) (h : Z.Turn img os hw
         rw [← b1, h5] at this
         exact absurd this (Nat.lt_irrefl _)
   · rw [h2]
-    exact .inl ⟨rfl, calm fun _ h3 => h1.2 h3.code⟩
+    exact .inl ⟨rfl, calm fun _ h3 => h1.1.2 h3.code⟩
 
 end Gabbro.Core.Lang.M0a.OnS

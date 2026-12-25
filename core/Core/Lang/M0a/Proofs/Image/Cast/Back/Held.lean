@@ -128,7 +128,7 @@ theorem Keyed.turn (h : Keyed γ B s) (hT : Z.Turn img os hw Q s e s' γ γ' k o
       · refine (ha.mine hm).imp id (And.imp id fun h1 => ?_)
         rwa [show ({ γ j with line := v } : Tale).line.regs.mine = (γ j).line.regs.mine from hushes_mine hv] at h1
       · rw [hg] at hm
-        exact .inr ⟨by rw [hx.1]; exact nofun, hm⟩
+        exact .inr ⟨by rw [hx.1.1]; exact nofun, hm⟩
     rw [hrip] at key
     rcases key with h1 | ⟨h1, h2⟩
     · rw [h1] at hop

@@ -37,12 +37,14 @@ theorem Case.mono {img : SImage} {os : Os} {hw : SHw} {W : Sites} {P P' : How �
     exact .unmap h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 (fun a b => hP _ _ _ (h12 a b)) (hP _ _ _ h13)
 
 /-- What follows a thread through a text beside its sight, a tale of `Γ`: the stations of each tale; how the tale goes
-    on where an instruction shows something, a mark or a call (`link`); and the tale of a thread that is started
-    (`born`). An instruction that shows nothing leaves the tale. -/
+    on where an instruction shows something, a mark or a call (`link`); the tale of a thread that is started (`born`);
+    and the addresses an instruction that shows nothing may read or write (`still`). Such an instruction leaves the
+    tale. -/
 structure Trail (Γ : Type) where
   there : Γ → Nat → Sight → Prop
   link : Γ → Sight → How → Sight → Γ → Prop
   born : Γ → Sight → Nat → Sight → Γ → Prop
+  still : Γ → Nat → Prop
 
 /-- A thread and its tale. -/
 structure Walk (Γ : Type) where
@@ -54,12 +56,16 @@ def Silent (img : SImage) (σ : Sight) : Prop := img.ann σ.t.rip = none ∧ img
 
 variable {Γ : Type}
 
+/-- The next instruction of the thread, whose tale is `g`, shows nothing and reaches only what the tale lets it. -/
+def Trail.Rests (G : Trail Γ) (img : SImage) (g : Γ) (σ : Sight) : Prop :=
+  Silent img σ ∧ ∀ i a, img.code σ.t.rip = some i → reach σ.t i = some a → G.still g a
+
 /-- Thread `j` sees `τ` after the thread `k` stepped from `σ` in the way `w`, and is at one of the places `P`, with a
     tale that goes on that of `k`. -/
 def Trail.Past (G : Trail Γ) (img : SImage) (P : Walk Γ → Sight → Prop) (k : Walk Γ) (σ : Sight) (w : How) (j : Nat)
     (τ : Sight) : Prop :=
   ∃ g, (w ≠ .gone → P ⟨g, j⟩ τ) ∧
-    (j = k.thread ∧ (G.link k.tale σ w τ g ∨ Silent img σ ∧ w = .on ∧ g = k.tale) ∨
+    (j = k.thread ∧ (G.link k.tale σ w τ g ∨ G.Rests img k.tale σ ∧ w = .on ∧ g = k.tale) ∨
       j ≠ k.thread ∧ G.born k.tale σ j τ g)
 
 /-- The trail without stations. -/
@@ -69,7 +75,8 @@ def Trail.shut (G : Trail Γ) : Trail Γ := { G with there := fun _ _ _ => False
 def Never : Nat → Sight → Prop := fun _ _ => False
 
 /-- A trail that tells nothing. -/
-def Trail.free (P : Nat → Sight → Prop) : Trail Unit := ⟨fun _ => P, fun _ _ _ _ _ => True, fun _ _ _ _ _ => True⟩
+def Trail.free (P : Nat → Sight → Prop) : Trail Unit := 
+  ⟨fun _ => P, fun _ _ _ _ _ => True, fun _ _ _ _ _ => True, fun _ _ => True⟩
 
 section
 
@@ -122,7 +129,7 @@ theorem Safe.of (h : Case img os hw W (G.Past img (Safe img os hw W G) k σ) k.t
     obtain ⟨rfl, rfl⟩ := h1
     exact h.mono fun _ _ _ h4 => h4.mono fun _ _ h2 => .inr h2) ⟨rfl, rfl⟩
 
-theorem Trail.Past.rest (hs : Silent img σ) (h : P k τ) : G.Past img P k σ .on k.thread τ :=
+theorem Trail.Past.rest (hs : G.Rests img k.tale σ) (h : P k τ) : G.Past img P k σ .on k.thread τ :=
   ⟨k.tale, fun _ => h, .inl ⟨rfl, .inr ⟨hs, rfl, rfl⟩⟩⟩
 
 theorem Trail.Past.link (hl : G.link k.tale σ w' τ g) (h : w' ≠ .gone → P ⟨g, k.thread⟩ τ) :
@@ -212,27 +219,32 @@ theorem Next.some_ (h1 : img.code p.at_ = some i) (h2 : Local i)
   obtain ⟨q, h6, h7⟩ := h5 σ start t' m' hσ h
   exact h6 _ _ hσ h7
 
-theorem Meets.silent (h : Meets σ p) (h1 : img.ann p.at_ = none) (h2 : img.code p.at_ = some i) (h3 : i ≠ .syscall) :
-    Silent img σ :=
-  ⟨h.rip ▸ h1, by rw [h.rip, h2]; exact fun h4 => h3 (Option.some.inj h4)⟩
+theorem Meets.rests (h : Meets σ p) (h1 : img.ann p.at_ = none) (h2 : img.code p.at_ = some i) (h3 : i ≠ .syscall)
+    (h4 : ∀ a, reach σ.t i = some a → G.still g a := by exact fun _ h => nomatch h) : G.Rests img g σ := by
+  refine ⟨⟨h.rip ▸ h1, by rw [h.rip, h2]; exact fun h4 => h3 (Option.some.inj h4)⟩, fun x a h5 h6 => ?_⟩
+  rw [h.rip, h2] at h5
+  cases h5
+  exact h4 a h6
 
 /-- A step that shows nothing. -/
-theorem Passes.rest (h1 : img.ann p.at_ = none) (h2 : img.code p.at_ = some i) (h3 : i ≠ .syscall) (h : Into P k q) :
-    Passes img G P k p q := fun _ τ h4 h5 => .rest (h4.silent h1 h2 h3) (h τ h5)
+theorem Passes.rest (h1 : img.ann p.at_ = none) (h2 : img.code p.at_ = some i) (h3 : i ≠ .syscall) (h : Into P k q)
+    (hs : ∀ σ, Meets σ p → ∀ a, reach σ.t i = some a → G.still k.tale a) :
+    Passes img G P k p q := fun σ τ h4 h5 => .rest (h4.rests h1 h2 h3 (hs σ h4)) (h τ h5)
 
 /-- Where a trail tells nothing, a step may show anything. -/
 theorem Passes.free {F : Nat → Sight → Prop} {P : Walk Unit → Sight → Prop} {k : Walk Unit} (h : Into P k q) :
     Passes img (Trail.free F) P k p q := fun _ τ _ h1 => .link (g := ()) trivial fun _ => h τ h1
 
-/-- One local instruction that shows nothing. -/
+/-- One local instruction that shows nothing, and reaches only what the tale lets it. -/
 theorem Next.one (h1 : img.code p.at_ = some i) (h2 : Local i)
     (h3 : ∀ σ, Meets σ p → ∀ a, reach σ.t i = some a → ∀ b, a ≤ b → b < a + 8 → p.own b) (h4 : img.ann p.at_ = none)
     (h5 : ∀ σ start t' m', Meets σ p → Exec hw start σ.val σ.t i t' m' → ∃ q, Into P k q ∧
       Meets ⟨norm t', σ.own, mask σ.own (t'.view m'), σ.stand, cleaned i σ.clean, σ.alone, σ.deal⟩ q)
-    (h0 : ∀ σ, Meets σ p → Sure σ.t i := by exact fun _ _ => ⟨nofun, nofun⟩) :
+    (h0 : ∀ σ, Meets σ p → Sure σ.t i := by exact fun _ _ => ⟨nofun, nofun⟩)
+    (hs : ∀ σ, Meets σ p → ∀ a, reach σ.t i = some a → G.still k.tale a := by exact fun _ _ _ h => nomatch h) :
     Next img os hw W G P k p :=
   .some_ h1 h2 h3 (quiet_at h4) (fun σ s t' m' h6 h7 => let ⟨q, h8, h9⟩ := h5 σ s t' m' h6 h7
-    ⟨q, .rest h4 h1 h2.2.1 h8, h9⟩) h0
+    ⟨q, .rest h4 h1 h2.2.1 h8 hs, h9⟩) h0
 
 /-- What a thread sees after an instruction that stores nothing. -/
 theorem Meets.quiet {t' : Thread} {al cl : Prop} (h : Meets σ p) (h1 : t'.buf = σ.t.buf) (hr : t'.rip = q.at_)
@@ -310,7 +322,7 @@ theorem Next.jcc {cc : Cond} (h1 : img.code p.at_ = some (.jcc cc a)) (h4 : img.
       exact ⟨_, h', hσ.quiet rfl (congrArg (· + 1) hσ.rip) hσ.reg ⟨hσ.flags, h2⟩ rfl rfl rfl hσ.clean hσ.alone⟩
 
 theorem Next.load (h1 : img.code p.at_ = some (.load d o)) (h4 : img.ann p.at_ = none) (h5 : p.addr o = 8 * w)
-    (h6 : ∀ b, InWord w b → p.own b)
+    (h6 : ∀ b, InWord w b → p.own b) (hs : G.still k.tale (8 * w))
     (h : Into P k { p with at_ := p.at_ + 1, reg := put p.reg d (wordOf p.val w) }) :
     Next img os hw W G P k p :=
   .one h1 ⟨nofun, nofun, nofun⟩ (fun σ hσ a ha b hb hb' => by
@@ -322,13 +334,16 @@ theorem Next.load (h1 : img.code p.at_ = some (.load d o)) (h4 : img.ann p.at_ =
         show (fun q => if q = d then word (read64 (σ.t.view σ.val) (σ.t.addr o)) else σ.t.reg q) = _
         rw [hσ.reg, view_empty hσ.buf, hσ.addr, h5]
         rw [show read64 σ.val (8 * w) = wordOf p.val w from read64_congr fun b c1 c2 => hσ.val b (h6 b ⟨c1, c2⟩)]
-        rfl) hσ.flags rfl rfl rfl hσ.clean hσ.alone⟩) fun σ hσ => ⟨nofun, fun a ha => by
+        rfl) hσ.flags rfl rfl rfl hσ.clean hσ.alone⟩) (fun σ hσ => ⟨nofun, fun a ha => by
     cases ha
     rw [hσ.addr, h5]
-    exact Nat.dvd_mul_right 8 w⟩
+    exact Nat.dvd_mul_right 8 w⟩) fun σ hσ a ha => by
+    cases ha
+    rw [hσ.addr, h5]
+    exact hs
 
 theorem Next.store (h1 : img.code p.at_ = some (.store o c)) (h4 : img.ann p.at_ = none) (h5 : p.addr o = 8 * w)
-    (h6 : ∀ b, InWord w b → p.own b)
+    (h6 : ∀ b, InWord w b → p.own b) (hs : G.still k.tale (8 * w))
     (h : Into P k { p with at_ := p.at_ + 1, val := storeWord p.val w (p.reg c), clean := False }) :
     Next img os hw W G P k p :=
   .one h1 ⟨nofun, nofun, nofun⟩ (fun σ hσ a ha b hb hb' => by
@@ -345,10 +360,13 @@ theorem Next.store (h1 : img.code p.at_ = some (.store o c)) (h4 : img.ann p.at_
       rw [hσ.buf, hσ.addr, h5, hσ.reg]
       show Pending.apply _ σ.val b = Pending.apply _ p.val b
       show (if _ then _ else σ.val b) = (if _ then _ else p.val b)
-      rw [hσ.val b hb]) fun σ hσ => ⟨nofun, fun a ha => by
+      rw [hσ.val b hb]) (fun σ hσ => ⟨nofun, fun a ha => by
     cases ha
     rw [hσ.addr, h5]
-    exact Nat.dvd_mul_right 8 w⟩
+    exact Nat.dvd_mul_right 8 w⟩) fun σ hσ a ha => by
+    cases ha
+    rw [hσ.addr, h5]
+    exact hs
 
 /-- A fence empties the buffer. -/
 theorem Next.mfence (h1 : img.code p.at_ = some .mfence) (h4 : img.ann p.at_ = none)

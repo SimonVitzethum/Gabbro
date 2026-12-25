@@ -140,7 +140,7 @@ theorem From.test {s t v : Nat} (hy : Low y) (o : Holds img p.at_ (testI s t)) (
   | slot i =>
     rw [hc] at o0 h1
     obtain ⟨h3, h4⟩ := hs i hc
-    exact From.of (.load (w := y.word i) o0.1 o0.2 (slot_addr hy hb h3) h4 (go _ rfl
+    exact From.of (.load (w := y.word i) o0.1 o0.2 (slot_addr hy hb h3) h4 trivial (go _ rfl
       (by rw [← h1] at hv ⊢; exact e _ hv) (fun g c1 => put_other c1) rfl rfl rfl rfl rfl))
 
 /-- A start and the test of whether a thread runs: to `t` where the host started none. -/
@@ -173,7 +173,8 @@ theorem From.start {s c t : Nat} (Q : Nat → Prop) (R : (Nat → Prop) → Byte
       show wordOf x.val _ = v
       rw [c2]
       exact c3
-  refine From.of (.spawnI (g₀ := ()) (g₁ := ()) Q R hy hos o hb he hsp hk hs h1 h2 (fun r q d => ?_) (fun q d => ?_)
+  refine From.of (.spawnI (g₀ := ()) (g₁ := ()) Q R hy hos o hb he hsp hk hs h1 h2 ⟨trivial, fun _ _ => trivial⟩
+    ⟨trivial, fun _ _ => trivial⟩ (fun r q d => ?_) (fun q d => ?_)
     (fun j q hj d σ τ _ _ hτ => .born (g := ()) hj trivial (h4 ⟨(), j⟩ q d τ hτ)) (fun _ _ _ _ => trivial)
       fun _ _ _ _ => trivial)
   · refine From.test (t := t) hy (d.at_ ▸ o') ((d.reg .rbp nofun nofun nofun nofun nofun nofun
@@ -258,7 +259,7 @@ theorem Team.first_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1 
       (fun b hb => ⟨(d.own b).mpr (slot₀ _ g.kid b hb), g.fits₀.keeps _ b g.kid hb⟩) fun x e1 e2 e3 e4 _ e5 => ?_
     have x1 : x.deal = v.deal.started r ⟨(π.y₀.entry π.c, 0), π.leaves⟩ := e3.trans d.deal
     refine From.of (.joinI (y := π.y₀) (c := π.c) (j := r) (K := ⟨(π.y₀.entry π.c, 0), π.leaves⟩) g.fits₀.high
-      g.serves (e1 ▸ h.waits) e4 g.kid g.number ⟨fun b hb => (e5 b hb).1, ?_⟩
+      g.serves (e1 ▸ h.waits) e4 g.kid g.number ⟨fun b hb => (e5 b hb).1, ?_⟩ trivial
       (Nat.lt_of_lt_of_le d.small (Nat.sub_le _ _)) ?_ g.context
       fun got z f _ τ _ _ c =>
         .link (g := ()) trivial fun _ => (?_ : From img os hw W (Trail.free G) k z) τ c)

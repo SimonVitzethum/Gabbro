@@ -96,7 +96,7 @@ theorem Cast.Turn.named (O : Z.Ok img os hw Q) (h : Z.Turn img os hw Q s (.call 
     | joined _ _ _ h1 =>
       rw [num h1, Declares, O.host.io]
       exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr rfl))))))))
-  · exact absurd code h1.2
+  · exact absurd code h1.1.2
 
 /-- **Every call of a run is one the declarations name.** -/
 theorem Cast.named {γ : Nat → Nat → Tale} {K : Nat → Book} {S : Nat → S.SState} {g : Tale} {i : Nat}
