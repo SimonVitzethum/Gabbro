@@ -21,13 +21,12 @@ theorem told_same (h : hw.freeTold = fun _ _ => false) (hr : ∀ rip e, img.reve
   rw [show img.reveals = hw.freeTold from (funext fun a => funext (hr a)).trans h.symm]
 
 /-- No answer is above the observer. -/
-theorem inputs_high (hl : ∀ q, img.decl.qlabel q = 0) (ho : ∀ q ∈ tr, Own q.2) : S.inputs img false ℓ tr = [] := by
+theorem inputs_high (hl : ∀ q, img.decl.qlabel q = 0) : S.inputs img false ℓ tr = [] := by
   refine List.filterMap_eq_nil_iff.mpr fun i _ => ?_
   cases h : tr[i]? with
   | none => rfl
   | some q =>
     obtain ⟨s, e⟩ := q
-    have h1 : Own e := ho _ (List.mem_of_getElem? h)
     cases e with
     | call k n args r ps =>
       dsimp only
@@ -47,26 +46,25 @@ theorem inputs_high (hl : ∀ q, img.decl.qlabel q = 0) (ho : ∀ q ∈ tr, Own 
     | _ => rfl
 
 /-- No party writes above the observer. -/
-theorem env_high (ho : ∀ q ∈ tr, Own q.2) : S.envIn img false ℓ tr = [] := by
+theorem env_high (ho : ∀ q ∈ tr, ∀ c a v, q.2 ≠ .outside c a v) : S.envIn img false ℓ tr = [] := by
   refine List.filterMap_eq_nil_iff.mpr fun i _ => ?_
   cases h : tr[i]? with
   | none => rfl
   | some q =>
     obtain ⟨s, e⟩ := q
-    have h1 : Own e := ho _ (List.mem_of_getElem? h)
     cases e with
-    | outside => exact h1.elim
+    | outside => exact (ho _ (List.mem_of_getElem? h) _ _ _ rfl).elim
     | _ => rfl
 
 /-- A run is its own secret-free run. -/
 theorem secure_self {timed : Bool} (he : { hw with freeTold := img.reveals } = hw)
-    (hl : ∀ q, img.decl.qlabel q = 0) (ho : ∀ tr, S.Runs img os hw tr → ∀ q ∈ tr, Own q.2) :
+    (hl : ∀ q, img.decl.qlabel q = 0) (ho : ∀ tr, S.Runs img os hw tr → ∀ q ∈ tr, ∀ c a v, q.2 ≠ .outside c a v) :
     S.Secure img os hw ℓ timed := by
   intro tr hr
   refine ⟨tr, by rw [he]; exact hr, fun i a b ha hb _ => ?_, rfl, fun p hp => ?_, rfl, fun p hp => ?_, ?_, fun _ => rfl,
     ?_⟩
   · cases ha.symm.trans hb; rfl
-  · rw [inputs_high hl (ho tr hr)] at hp; cases hp
+  · rw [inputs_high hl] at hp; cases hp
   · rw [env_high (ho tr hr)] at hp; cases hp
   · split <;> rfl
   · split <;> rfl
