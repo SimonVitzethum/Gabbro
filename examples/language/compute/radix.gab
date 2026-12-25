@@ -30,7 +30,7 @@ fn count_digits(keys: &[]u32, shift: u32 in 0 ..< 32, counts: &mut []atomic[u32]
     if group.lane < DIGITS { own_counts[group.lane].store(0, .relaxed); }
     group.barrier();
     let digit = digit_of(keys[lane.index], shift);
-    own_counts[digit].fetch_add(1, .relaxed);
+    own_counts[digit].add(1, .relaxed);
     group.barrier();
     if group.lane < DIGITS {
         let count = own_counts[group.lane].load(.relaxed);

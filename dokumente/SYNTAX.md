@@ -1013,12 +1013,12 @@ static told: atomic[u32] = atomic.new(0);
 type Marks = uses write asked, write told;
 
 pub fn ask_all(count: u32) uses of Marks {
-    asked.fetch_add(count, .release);
+    asked.add(count, .release);
     asked.wake(count as usize);
 }
 
 pub fn tell(count: u32) uses of Marks {
-    told.fetch_add(count, .release);
+    told.add(count, .release);
 }
 ```
 
@@ -1039,8 +1039,7 @@ one `of T`. A function parameter that no `uses of F` covers has none.
 notice it: a `&mut`, a `&out`, a linear value, or a `&` of what others may change while it is borrowed, which are the
 types at the end of section 7.3, what contains one, and a right that waits for somebody, such as `pending`, `ticket`,
 `started` or a `group` of lanes. Any other call depends on its arguments alone, and what a `&` reaches counts as an
-argument. Only such calls are merged, moved, dropped or run at once (section 26.1), and only they are refused where
-their result is not used.
+argument. Only such calls are merged, moved, dropped or run at once (section 26.1).
 
 **Calls.** Arguments are given in the order of the parameters; the first `n` without names, the rest with `name: value`.
 Behind the first `name:` a name alone stands for the parameter of that name, as in a record: `pass(keys, sorted: other,
@@ -1669,7 +1668,7 @@ fn use_it() -> u32 else StoreError {
   inside that can fail has a `?` or its own `else` in parentheses, `x = a + (f() else 0);`, else it is refused
   [`failure-unhandled`]; so is `a + f() else 0`, and a `?` or an `else` where nothing fails [`value-unused`].
 - `f() else e { ... }` runs the block with the error in `e`. The name may be omitted. A block after `let x =` does not
-  reach its end [`handler-falls-through`]; after a plain call it may.
+  reach its end [`handler-falls-through`]; after a plain call or `let _ =` it may.
 - `f() else e => v` is an arm for the error, as in a `match`: a value made of it, a choice, or a statement that leaves,
   `let n = f() else e => match e { .full => 0; .too_large(limit) => limit; }`, `else e => fail .system(e);`.
 - `fail e;` leaves the function with the error `e`, as `return x;` leaves it with the result `x`.
@@ -1758,12 +1757,17 @@ something, a second operation ends the value and tells it: `file.finish()`, `loa
 `let x = e;` binds a value once; `let mut x = e;` a variable. `let (left, right) = xs.split(n);` takes apart a result
 with named parts, in their order and by their names; another name is given as in a pattern, `let (left: low, right:
 high) = xs.split(n);`, and a name that is not the part at its place is refused [`argument-mismatch`]. Such a function
-returns with `return left: a, right: b;`. `_` drops a plain value, never a linear one [`value-leaked`]. A call without
-an effect (section 7.1) whose result, not `unit`, is not used is refused, and so is any other expression alone, such as
-`x == 3;` [`value-unused`]. One with the result `unit` is a hint, `cpu.relax();`, that may be dropped. So is a statement
-that no way reaches [`value-unused`]. `x op= e` means `x = x op e` with `x` evaluated once, and its `else` belongs to
-`e`. The left side, and what `&mut` borrows, is a place: a variable, a part of one or the end of a reference
-[`not-a-place`].
+returns with `return left: a, right: b;`.
+
+**No result is lost unseen.** A call stands as a statement only if it gives nothing; every other expression alone is
+refused, `x == 3;` as well as `child.wait()?;`, whose `Ending` may say that the child failed [`value-unused`]. Who does
+not want a value says so: `let _ = child.wait()?;`. `_` drops a plain value, never a linear one [`value-leaked`], and
+since nothing needs a value there, a block behind it may reach its end: `let _ = child.wait() else { }`. Where the value
+is seldom wanted the operation has two names, `fetch_add` and `add` of an atomic. A statement that no way reaches is
+refused too [`value-unused`].
+
+**Assignment.** `x op= e` means `x = x op e` with `x` evaluated once, and its `else` belongs to `e`. The left side, and
+what `&mut` borrows, is a place: a variable, a part of one or the end of a reference [`not-a-place`].
 
 ### 9.2 Scopes: `with`
 
@@ -2677,7 +2681,7 @@ fn watch() on worker(count: 2, stack: 0, endless: true) {
             cpu.relax();
             continue;
         }
-        answered.fetch_add(request & 1, .relaxed);
+        answered.add(request & 1, .relaxed);
     }
 }
 ```
@@ -2870,16 +2874,16 @@ also covers the load. With the capability `.atomic_double` an atomic holds two w
 
 **One instruction.** Each of these operations accesses memory in one instruction and never repeats, so it ends after a
 number of steps that nobody else changes. Every target has one for `load` and `store`, and for integers of 4 and 8 bytes
-for `fetch_add`, `fetch_sub`, `swap`, single bits, and `fetch_and`, `fetch_or`, `fetch_xor` whose result is not used.
-The others are abilities:
+for `fetch_add`, `fetch_sub`, `swap`, single bits, and `add`, `sub`, `and`, `or`, `xor`, which give no value back. The
+others are abilities:
 
 | Ability | One instruction for |
 |---|---|
-| `.atomic_bits` | the result of `fetch_and`, `fetch_or` and `fetch_xor` |
-| `.atomic_min` | `fetch_min` and `fetch_max` |
+| `.atomic_bits` | `fetch_and`, `fetch_or` and `fetch_xor` |
+| `.atomic_min` | `min`, `max`, `fetch_min` and `fetch_max` |
 | `.atomic_exchange` | `compare_exchange` |
 | `.atomic_small` | what changes a place of 1 or 2 bytes, single bits aside |
-| `.atomic_float` | `fetch_add`, `fetch_min` and `fetch_max` of floats |
+| `.atomic_float` | `add`, `min`, `max` of floats, with `fetch_` and without |
 
 Where one is missing the program says itself how often it tries, with `compare_exchange_weak` in a loop with a bound. It
 exists on every target, for 4 and 8 bytes, and the language itself uses no other exchange. No loop is hidden behind an
@@ -2890,8 +2894,8 @@ operation of an atomic.
 old value like that of every load; the next try goes on with it and needs no load of its own.
 
 **In the core.** `load`, `store` and `fence` are instructions of the core. All others are its one instruction `rmw`:
-`fetch_sub` adds the negative number, `set_bit` and `clear_bit` are `or` and `and` with one bit, whose value before is
-tested. Places of 16 bytes need the extension X4, floats X10, sleeping X7.
+`fetch_sub` adds the negative number, `add` and its like leave out what comes back, `set_bit` and `clear_bit` are `or`
+and `and` with one bit, whose value before is tested. Places of 16 bytes need the extension X4, floats X10, sleeping X7.
 
 **One width.** What an atomic does while an access of another width touches a part of it, vendors leave open. So a place
 that is atomic is accessed as a whole, at one width, for as long as the memory has its type [`atomic-width`]: it lies at
@@ -2911,9 +2915,12 @@ pub fn atomic.compare_exchange(self: &Self, expected: T, value: T, o: order) els
 /// May also fail without a reason, and then the error can be `expected`.
 pub fn atomic.compare_exchange_weak(self: &Self, expected: T, value: T, o: order) else T;
 /// The value before. Integers wrap. Floats have `add`, `min` and `max`; the result depends on the order of the
-/// contexts, so `fetch_add` on a float is refused under `deterministic` [`approximate-result`].
+/// contexts, so `add` and `fetch_add` on a float are refused under `deterministic` [`approximate-result`].
 pub fn atomic.fetch_add(self: &Self, value: T, o: order) -> T;
 // also: swap, fetch_sub, fetch_and, fetch_or, fetch_xor, fetch_min, fetch_max
+/// The same step where nobody wants the value before: a shorter instruction, and on an accelerator no way back.
+pub fn atomic.add(self: &Self, value: T, o: order);
+// also: sub, and, or, xor, min, max
 /// Bit `n` before, which is 1 or 0 after it, of a `T` of 4 or 8 bytes.
 pub fn atomic.set_bit[T: integer](self: &Self, n: u32, o: order) -> bool
     requires n as usize < 8 * size_of::[T]();
@@ -3373,11 +3380,12 @@ host call is a question to the system and a `wait event`, since it may wait for 
 lock (section 11.2), unless the description says `waits: false` of a call that returns at once.
 
 A call fails when the system reports an error, answers outside the declared type, was interrupted, or does not know the
-call. It has no deadline of its own, since the system holds the context; a call that must end in time has a time
-argument by its contract. Its result is an outside value. `host.Refused` has the number that the system gives as the
-cause. All calls go to one party, `host.system`. `system: linux` in the platform description says that a module which
-`std` itself does not hold is taken from its folder `std/linux`: `std.files` is `std/linux/files.gab`; so a program that
-uses it names no system. A system that the library does not know has its folder in the source tree of the program.
+call. A declared type without a result says that the system answers 0. It has no deadline of its own, since the system
+holds the context; a call that must end in time has a time argument by its contract. Its result is an outside value.
+`host.Refused` has the number that the system gives as the cause. All calls go to one party, `host.system`. `system:
+linux` in the platform description says that a module which `std` itself does not hold is taken from its folder
+`std/linux`: `std.files` is `std/linux/files.gab`; so a program that uses it names no system. A system that the library
+does not know has its folder in the source tree of the program.
 
 **What a peer cannot do.** A system may end a program by a signal because of what a stranger did, such as a peer that
 closes its connection before the answer is written. The description of a hosted platform lists these signals,
@@ -4591,7 +4599,7 @@ fn version_of(file: &[]u8) -> List[u8] else Failed {
     defer answer.close();
     let order = Order(file, arguments: &["--version"], output: .given(writing), errors: .nothing);
     let program = programs.start(order)?;
-    defer { program.wait() else { } }
+    defer { let _ = program.wait() else { } }
     let mut said = List.create::[u8](256)?;
     defer else said.free();
     loop bounded 64 {
@@ -5202,7 +5210,7 @@ fn begin_to_steer(stack: own[pages], q: &mut cpu.quiet) else Failed {
     defer else stack.free();
     let mut thread = steer.prepare(stack)?;
     thread.set_priority(200);
-    ready.mine_mut(q).add(thread) else { cpu.stop(); }
+    let _ = ready.mine_mut(q).add(thread) else { cpu.stop(); }
 }
 ```
 
@@ -5559,7 +5567,7 @@ functions take `&Self`, is reached by all processors: each access to a register 
 | `register[T, .write_ones]` | `d.r.clear(v)`: ones clear bits |
 | `register[T, .starts]` | `d.r.start(v)`: the device begins to work on what memory holds (section 17.2). `d.r.read()` too |
 | `register[T, .whole]` | `d.r.write_whole(v)`: the same, with a value of 16 to 64 bytes in one store; capability `.whole_store` |
-| `register[T, .answered]` | `d.r.submit(v) -> bool`: the same, with a store that the device accepts or rejects |
+| `register[T, .answered]` | `d.r.submit(v) else ...`: the same, with a store that the device takes or refuses, `Busy` |
 
 `d.r.write(f: 1, g: 2)` writes a whole register from its fields; the fields not named are zero. `d.r.change(f: 1)`
 reads, replaces and writes; a bit that a 1 clears has the type `cleared[bool]` where it stands beside others, and
@@ -5619,7 +5627,7 @@ pub fn register.write_whole(self: &register[T, .whole], value: T) needs .whole_s
 pub fn register.take(self: &register[T, .read_clears]) -> T;
 pub fn register.clear(self: &register[T, .write_ones], value: T);
 pub fn register.start(self: &register[T, .starts], value: T);
-pub fn register.submit(self: &register[T, .answered], value: T) -> bool needs .answered_store;
+pub fn register.submit(self: &register[T, .answered], value: T) else Busy needs .answered_store;
 /// Two accesses, so nobody else writes the register between them.
 pub fn register.change(self: &mut register[T, .read_write], fields: fields_of[T]);
 // gabbro/drivers.gab
@@ -6644,6 +6652,7 @@ pub fn image.load(self: &Self, at: [R]usize) -> texel[F] else Outside;
 /// Not for `d16`, `d32`, `rgba8_srgb` and the formats in blocks, `bc1` to `astc_4x4` [`capability-missing`].
 pub fn image.store(self: &mut Self, at: [R]usize, value: texel[F]) else Outside;
 pub fn image.fetch_add(self: &image[.r32_uint, R], at: [R]usize, value: u32, o: order) -> u32 else Outside;
+pub fn image.add(self: &image[.r32_uint, R], at: [R]usize, value: u32, o: order) else Outside;
 ```
 
 ### 19.6 Views, tiles, sparse data
@@ -7022,7 +7031,7 @@ pub fn Tallies.add(self: &Self, thing: usize)
     uses write self.counts
     costs 200
 {
-    self.counts[thing].fetch_add(1, .relaxed);
+    self.counts[thing].add(1, .relaxed);
 }
 
 pub fn Tallies.of(self: &Self, thing: usize) -> u64
@@ -8268,7 +8277,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `length-mismatch` | a copy between parts whose lengths may differ, or another length behind a `&mut` at a return | `requires a.len == b.len`, or copy a part |
 | `read-before-write` | a place read before it was written | write it on every way before |
 | `large-copy` | an implicit copy of more than 64 bytes | a borrow, or `.copy()` |
-| `value-unused` | a call without effects whose result is not used, one of a function without code that has no `assert`, a statement that no way reaches, an expression that stands as a statement, `-> unit` in a header, a declared entity that nothing uses | use it, `let _ =`, or remove it |
+| `value-unused` | a call whose result is not used, one of a function without code that has no `assert`, a statement that no way reaches, an expression that stands as a statement, `-> unit` in a header, a declared entity that nothing uses | use it, `let _ =`, or remove it |
 | `match-inexact` | a `match` that omits a case, or has one twice, or a `_` for which nothing is left | each case once, or `_` for the rest |
 | `case-code` | a union with codes whose cases have none, the same one or one that does not fit; one without codes in a layout | a type behind the name, `union Kind: u8 { ... }`, and a code for each case |
 | `field-misplaced` | two fields that share bits, or one beyond the size of its layout | other places, a larger `@size`, or `@bank` for registers chosen by a mode |

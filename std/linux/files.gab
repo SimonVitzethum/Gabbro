@@ -310,7 +310,7 @@ pub fn Reader.seek(self: &mut Reader, place: u64) else FileError
     requires place < 1 << 63
     uses ask host.system
 {
-    calls.seek(self.number, place as i64, 0)?;
+    let _ = calls.seek(self.number, place as i64, 0)?;
     self.start = 0;
     self.end = 0;
 }
@@ -321,7 +321,7 @@ pub fn Writer.seek(self: &mut Writer, place: u64) else FileError
     uses of Disk
 {
     self.flush()?;
-    calls.seek(self.number, place as i64, 0)?;
+    let _ = calls.seek(self.number, place as i64, 0)?;
 }
 
 @ends pub fn Reader.close(self: Reader) uses ask host.system {

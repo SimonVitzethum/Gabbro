@@ -2,36 +2,38 @@
 // description; here are the types the program sees. Another system has modules of the same kind.
 
 type NameCall = fn(folder: i32, name: &pages, flags: u32, mode: u32) -> u32 else host.Refused;
-type RemoveCall = fn(folder: i32, name: &pages, flags: u32) -> u32 else host.Refused;
-type MakeCall = fn(folder: i32, name: &pages, mode: u32) -> u32 else host.Refused;
-type RenameCall = fn(from: i32, name: &pages, to: i32, target: &pages, flags: u32) -> u32 else host.Refused;
-type StateCall = fn(file: u32, name: &pages, flags: u32, mask: u32, state: &mut pages) -> u32 else host.Refused;
-type FileCall = fn(file: u32) -> u32 else host.Refused;
-type PipeCall = fn(ends: &mut pages, flags: u32) -> u32 else host.Refused;
-type EndingCall = fn(program: u32, answer: &mut pages) -> u32 else host.Refused;
-type StopCall = fn(program: u32, signal: u32) -> u32 else host.Refused;
+type RemoveCall = fn(folder: i32, name: &pages, flags: u32) else host.Refused;
+type MakeCall = fn(folder: i32, name: &pages, mode: u32) else host.Refused;
+type RenameCall = fn(from: i32, name: &pages, to: i32, target: &pages, flags: u32) else host.Refused;
+type StateCall = fn(file: u32, name: &pages, flags: u32, mask: u32, state: &mut pages) else host.Refused;
+type FileCall = fn(file: u32) else host.Refused;
+type TwinCall = fn(file: u32) -> u32 else host.Refused;
+type PipeCall = fn(ends: &mut pages, flags: u32) else host.Refused;
+type EndingCall = fn(program: u32, answer: &mut pages) else host.Refused;
+type StopCall = fn(program: u32, signal: u32) else host.Refused;
 type PlaceCall = fn(file: u32, offset: i64, from: u32) -> u64 else host.Refused;
 type ReadCall = fn(file: u32, data: &mut pages, count: usize) -> usize else host.Refused;
 type WriteCall = fn(file: u32, data: &pages, count: usize) -> usize else host.Refused;
 type PartsCall = fn(file: u32, parts: &[]&[]u8, count: usize) -> usize else host.Refused;
 type PassCall = fn(to: u32, from: u32, count: usize) -> usize else host.Refused;
-type PairCall = fn(family: u32, kind: u32, variant: u32, ends: &mut pages) -> u32 else host.Refused;
+type PairCall = fn(family: u32, kind: u32, variant: u32, ends: &mut pages) else host.Refused;
 type HandOverCall = fn(socket: u32, parts: &[]&[]u8, count: usize, files: &pages, used: usize) -> usize
     else host.Refused;
 type TakeOverCall = fn(socket: u32, data: &mut pages, count: usize, files: &mut pages, room: usize) -> usize
     else host.Refused;
 type SocketCall = fn(family: u32, kind: u32, variant: u32) -> u32 else host.Refused;
-type ListenCall = fn(file: u32, waiting: u32) -> u32 else host.Refused;
+type AddressCall = fn(file: u32, address: &pages, size: usize) else host.Refused;
+type ListenCall = fn(file: u32, waiting: u32) else host.Refused;
 type AcceptCall = fn(file: u32, address: &mut pages, flags: u32) -> u32 else host.Refused;
-type OptionCall = fn(file: u32, level: u32, name: u32, value: &pages, count: u32) -> u32 else host.Refused;
+type OptionCall = fn(file: u32, level: u32, name: u32, value: &pages, count: u32) else host.Refused;
 type SendCall = fn(file: u32, data: &pages, count: usize, address: &pages, size: u32) -> usize
     else host.Refused;
 type ReceiveCall = fn(file: u32, data: &mut pages, count: usize, flags: u32, address: &mut pages) -> usize
     else host.Refused;
-type ChangeCall = fn(list: u32, change: u32, file: u32, entry: &pages) -> u32 else host.Refused;
+type ChangeCall = fn(list: u32, change: u32, file: u32, entry: &pages) else host.Refused;
 type AskCall = fn(list: u32, answers: &mut pages, milliseconds: u32) -> usize else host.Refused;
 type PollAloneCall = fn(files: &mut pages, count: usize) -> usize else host.Refused;
-type TimerCall = fn(timer: u32, until: deadline) -> u32 else host.Refused;
+type TimerCall = fn(timer: u32, until: deadline) else host.Refused;
 type ListCall = fn(flags: u32) -> u32 else host.Refused;
 type NewTimerCall = fn(clock: u32, flags: u32) -> u32 else host.Refused;
 
@@ -39,7 +41,7 @@ pub declare read: outside_call[ReadCall](name: "read") to host.system;
 pub declare write: outside_call[WriteCall](name: "write") to host.system;
 pub declare open: outside_call[NameCall](name: "openat") to host.system;
 pub declare close: outside_call[FileCall](name: "close") to host.system;
-pub declare twin: outside_call[FileCall](name: "dup") to host.system;
+pub declare twin: outside_call[TwinCall](name: "dup") to host.system;
 pub declare pipe: outside_call[PipeCall](name: "pipe2") to host.system;
 pub declare ending: outside_call[EndingCall](name: "waitid") to host.system;
 /// Tells of an end and leaves it to be taken; all zero while there is none.
@@ -53,7 +55,7 @@ pub declare make_folder: outside_call[MakeCall](name: "mkdirat") to host.system;
 pub declare remove: outside_call[RemoveCall](name: "unlinkat") to host.system;
 pub declare rename: outside_call[RenameCall](name: "renameat2") to host.system;
 pub declare socket: outside_call[SocketCall](name: "socket") to host.system;
-pub declare bind: outside_call[WriteCall](name: "bind") to host.system;
+pub declare bind: outside_call[AddressCall](name: "bind") to host.system;
 /// Several texts one behind the other, from where they stand.
 pub declare write_parts: outside_call[PartsCall](name: "writev") to host.system;
 /// From one file to another inside the system; the first is no socket.
@@ -61,7 +63,7 @@ pub declare pass_on: outside_call[PassCall](name: "sendfile") to host.system;
 pub declare pair: outside_call[PairCall](name: "socketpair") to host.system;
 pub declare hand_over: outside_call[HandOverCall](name: "sendmsg") to host.system;
 pub declare take_over: outside_call[TakeOverCall](name: "recvmsg") to host.system;
-pub declare connect: outside_call[WriteCall](name: "connect") to host.system;
+pub declare connect: outside_call[AddressCall](name: "connect") to host.system;
 pub declare listen: outside_call[ListenCall](name: "listen") to host.system;
 pub declare shutdown: outside_call[ListenCall](name: "shutdown") to host.system;
 pub declare set_option: outside_call[OptionCall](name: "setsockopt") to host.system;
