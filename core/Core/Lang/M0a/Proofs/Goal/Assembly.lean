@@ -115,7 +115,8 @@ theorem legs_of (M : CodeModel)
       (runs_noDownFlow M ha hrules hown) (runs_storesWithinLabel M ha hrules hown)
       (runs_answersCurrent M ha hrules hown) (goal_system M ha hrules hown),
     fun p hp => ⟨goal_osCatalogue M ha he p hp, goal_durableMappable M ha he p hp,
-      (image_conjuncts M ha hrules p hp).1, ⟨OnS.realises_back M ha hrules hown he hp, OnS.forward_leg M hrules hown ha he p hp,
+      (image_conjuncts M ha hrules p hp).1, ⟨OnS.realises_back M ha hrules hown he hp,
+        OnS.forward_leg M hrules hown ha he p hp,
         OnS.realises_stores M ha hrules hown hp, OnS.stalls_as_a M ha hrules hown hp⟩,
       goal_entryBoundOne M ha he p hp, goal_bounded M ha he p hp, goal_closed M ha he p hp,
       (image_conjuncts M ha hrules p hp).2,
