@@ -16,9 +16,9 @@ section
 variable {ι σ : Type} {A : ι → σ → σ → Prop} {cs : List ι} {x y z : σ}
 
 /-- What the processes `cs` may still do in `y` they may do in `x`. -/
-def Within (A : ι → σ → σ → Prop) (cs : List ι) (y x : σ) : Prop := ∀ d ∈ cs, ∀ z, A d z y → A d z x
+def NoMore (A : ι → σ → σ → Prop) (cs : List ι) (y x : σ) : Prop := ∀ d ∈ cs, ∀ z, A d z y → A d z x
 
-theorem Within.trans (h : Within A cs z y) (h' : Within A cs y x) : Within A cs z x :=
+theorem NoMore.trans (h : NoMore A cs z y) (h' : NoMore A cs y x) : NoMore A cs z x :=
   fun d hd w hw => h' d hd w (h d hd w hw)
 
 /-- One of the processes does a step from `x` to `y`, and no other one may do more than before. -/
@@ -27,7 +27,7 @@ def Moved (A : ι → σ → σ → Prop) (cs : List ι) (y x : σ) : Prop :=
 
 /-- One of the processes does a step, or the number `T` becomes smaller; and none may do more than before. -/
 def Sinks (A : ι → σ → σ → Prop) (cs : List ι) (T : σ → Nat) (y x : σ) : Prop :=
-  Within A cs y x ∧ ((∃ c ∈ cs, A c y x) ∨ T y < T x)
+  NoMore A cs y x ∧ ((∃ c ∈ cs, A c y x) ∨ T y < T x)
 
 theorem acc_less {r : σ → σ → Prop} (h : Acc r x) (h' : ∀ z, r z y → r z x) : Acc r y :=
   .intro _ fun z hz => h.inv (h' z hz)
@@ -67,7 +67,7 @@ theorem acc_moved : ∀ (cs : List ι) {x : σ}, (∀ c ∈ cs, Acc (A c) x) →
 
 /-- Where each process does only finitely many steps, all together do, with those that make the number smaller. -/
 theorem acc_sinks (T : σ → Nat) (h : ∀ c ∈ cs, Acc (A c) x) : Acc (Sinks A cs T) x := by
-  suffices hs : ∀ x, Acc (Moved A cs) x → ∀ n y, T y = n → Within A cs y x → Acc (Sinks A cs T) y from
+  suffices hs : ∀ x, Acc (Moved A cs) x → ∀ n y, T y = n → NoMore A cs y x → Acc (Sinks A cs T) y from
     hs x (acc_moved cs h) _ x rfl fun _ _ _ h => h
   intro x hx
   induction hx with
