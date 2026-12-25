@@ -396,7 +396,7 @@ theorem pair_firm (hos : S.OsOk pairContract os) : S.Ledger.Firm (imageOf pairTe
   noRestore := rfl
 
 /-- **The premises of `Cast.legs` hold together** for two contexts whose lines take the same lock, with a run that
-    crashes and begins again. That a run exists in which both contexts get the lock is not shown here. -/
+    crashes and begins again. A run in which both contexts get the lock: `Cast_both_erfuellbar`. -/
 theorem Cast_erfuellbar : ∃ (Z : Cast) (img : S.SImage) (os : S.Os) (hw : S.SHw) (W : Sites),
     Z.Ok img os hw W ∧ Z.entry 0 = 0 ∧ S.Ledger.Firm img os hw ∧ (∀ n args r, os.maps n args r = img.io.maps n args r) ∧
     (∀ n args, os.unmaps n args = img.io.unmaps n args) ∧ S.Ledger.Apart os ∧
