@@ -1,0 +1,85 @@
+// The sending half of a network card: a ring of 256 descriptors, one write to the card for as many packets as wait, and
+// what was sent comes back with one invalidation.
+
+const SLOTS: usize = 256;
+
+layout Card {
+    ring: register[device_address[self, .shared, 4096], .write] at 0x3800;
+    ring_length: register[u32, .write] at 0x3808;
+    head: register[u32, .read_write] at 0x3810;
+    tail: register[u32, .starts] at 0x3818;
+}
+
+@size(16)
+layout Descriptor {
+    data: device_part[self, .read] at 0 {
+        address: u64 at 0;
+        length: u16 at 64;
+        end_of_packet: bool at 88;
+        checksum: bool at 89;
+        report: bool at 91;
+    }
+    state: atomic[u32] at 12;
+}
+
+layout Ring { slots: [SLOTS]Descriptor at 0; }
+
+pub interface Cards { declare card: device[Card]; }
+declare cards: platform[Cards];
+
+pub record Packet { data: own[pages]; length: usize; invariant length <= data.len && length < 1 << 16; }
+
+pub record Sender {
+    ring: lent[Ring, cards.card, .shared];
+    /// What the card may still read, each at its slot.
+    packets: [SLOTS]optional[lent[pages, cards.card, .read]];
+    /// The slot for the next packet, and the one that ends next.
+    tail: usize in 0 ..< SLOTS;
+    clean: usize in 0 ..< SLOTS;
+}
+
+pub fn Sender.open() -> Sender else Failed uses allocate, device cards.card {
+    let memory = pages.allocate(1)?;
+    let ring = lend memory to cards.card for .shared else e {
+        e.value.free();
+        fail Failed();
+    }
+    defer else ring.free();
+    cards.card.ring.write(ring.address(0, 4096));
+    cards.card.ring_length.write(4096);
+    cards.card.enable_transfers()?;
+    return Sender(ring: ring.typed::[Ring](), packets: [.none; SLOTS], tail: 0, clean: 0);
+}
+
+/// The card learns of it with the next `flush`, so one doorbell serves many packets.
+pub fn Sender.queue(self: &mut Sender, packet: Packet) else Rejected[Packet] {
+    let next = (self.tail + 1) % SLOTS;
+    if next == self.clean { fail Rejected(value: packet); }
+    let length = packet.length;
+    let loan = lend packet.data to cards.card for .read else e { fail Rejected(value: Packet(data: e.value, length)); }
+    let slot = &mut self.ring.slots[self.tail];
+    slot.state.store(0, .relaxed);
+    slot.data.write(loan.part(0, length), end_of_packet: true, checksum: true, report: true);
+    if let .some(old) = self.packets[self.tail].replace(.some(loan)) { old.free(); }
+    self.ring.before_device();
+    self.tail = next;
+}
+
+pub fn Sender.flush(self: &Sender) uses device cards.card {
+    cards.card.tail.start(self.tail as u32);
+}
+
+/// Takes back what the card has sent.
+pub fn Sender.reap(self: &mut Sender) -> usize {
+    let mut done = loans.batch::[64, pages, cards.card, .read]();
+    for i in 0 ..< 64
+        invariant done.len <= i
+    {
+        if self.clean == self.tail || self.ring.slots[self.clean].state.load(.acquire) & 1 == 0 { break; }
+        if let .some(loan) = self.packets[self.clean].take() { done.add(loan); }
+        self.clean = (self.clean + 1) % SLOTS;
+    }
+    let count = done.len;
+    for data in done.finish() { if let .some(p) = data { p.free(); } }
+    return count;
+}

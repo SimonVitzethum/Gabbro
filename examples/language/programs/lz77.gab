@@ -1,0 +1,139 @@
+// LZ77 packer and unpacker. The packed form is a sequence of tokens: a control byte below 128 introduces that many
+// literal bytes plus one; a control byte of 128 or more introduces a match of length (control - 128) + 3 and a
+// distance as two little-endian bytes behind it. A match may overlap the bytes it has just produced, as LZ77 allows.
+// The unpacker refuses a packed form whose literal run or match runs past its end, or whose distance is 0 or reaches
+// before the start of the output; no such form is produced by `pack`, and none is guessed at here.
+
+use std.files, std.list.List;
+
+declare app: domain(memory: 8 << 20);
+
+const WINDOW: usize = 4096;
+const LONGEST_MATCH: usize = 130;
+const SMALLEST_MATCH: usize = 3;
+
+/// Appends the literals `input[lo ..< hi]` in runs of at most 128.
+fn emit_literals(dest: &mut List[u8], input: &[]u8, lo: usize, hi: usize) else Failed
+    requires lo <= hi && hi <= input.len
+    uses allocate
+{
+    let mut at = lo;
+    while at < hi decreases hi - at {
+        let room = (hi - at).min(128);
+        dest.push((room - 1) as u8) else fail Failed();
+        dest.append(&input[at ..< at + room])?;
+        at += room;
+    }
+}
+
+/// The length of the match of `input` at `start` with the bytes at `start - distance`, at most `LONGEST_MATCH`.
+fn match_length(input: &[]u8, start: usize, distance: usize) -> usize
+    requires distance >= 1 && distance <= start && start <= input.len
+    ensures result <= LONGEST_MATCH
+{
+    let mut length: usize = 0;
+    while length < LONGEST_MATCH && start + length < input.len
+        && input[start - distance + length] == input[start + length] decreases input.len - start - length
+    {
+        length += 1;
+    }
+    return length;
+}
+
+/// Packs `input` behind what `dest` already holds.
+pub fn pack(input: &[]u8, dest: &mut List[u8]) else Failed uses allocate {
+    let mut at: usize = 0;
+    let mut literals: usize = 0;
+    while at < input.len decreases input.len - at {
+        let window = at.min(WINDOW);
+        let mut best_length: usize = 0;
+        let mut best_distance: usize = 0;
+        let mut back: usize = window;
+        while back > 0 decreases back {
+            back -= 1;
+            if back == at { continue; }
+            let distance = at - back;
+            let length = match_length(input, at, distance);
+            if length > best_length && distance <= 65535 {
+                best_length = length;
+                best_distance = distance;
+            }
+        }
+        if best_length >= SMALLEST_MATCH && best_length <= LONGEST_MATCH {
+            emit_literals(dest, input, literals, at)?;
+            dest.push((best_length - SMALLEST_MATCH + 128) as u8) else fail Failed();
+            dest.push((best_distance % 256) as u8) else fail Failed();
+            dest.push(((best_distance / 256) % 256) as u8) else fail Failed();
+            at += best_length.min(input.len - at);
+            literals = at;
+        } else {
+            at += 1;
+        }
+    }
+    emit_literals(dest, input, literals, input.len)?;
+}
+
+/// Unpacks `packed` behind what `dest` already holds. A distance of 0, a distance past the start and a token that runs
+/// past the end of `packed` fail with `Malformed`; `dest` then holds what the whole tokens before it produced.
+pub fn unpack(packed: &[]u8, dest: &mut List[u8]) else Malformed uses allocate {
+    let mut at: usize = 0;
+    while at < packed.len decreases packed.len - at {
+        let control = packed[at];
+        at += 1;
+        if control < 128 {
+            let count = control as usize + 1;
+            if count > packed.len - at { fail Malformed(); }
+            dest.append(&packed[at ..< at + count]) else fail Malformed();
+            at += count;
+        } else {
+            let length = (control - 128) as usize + SMALLEST_MATCH;
+            if packed.len - at < 2 { fail Malformed(); }
+            let distance = packed[at] as usize + 256 * (packed[at + 1] as usize);
+            at += 2;
+            if distance == 0 || distance > dest.len { fail Malformed(); }
+            let mut step: usize = 0;
+            while step < length decreases length - step {
+                if distance == 0 || distance > dest.len { fail Malformed(); }
+                let byte = dest.items()[dest.len - distance];
+                dest.push(byte) else fail Malformed();
+                step += 1;
+            }
+        }
+    }
+}
+
+const TEXT: &[]u8 = "the quick brown fox jumps over the lazy dog. the quick brown fox jumps over the lazy dog again.\n";
+
+fn round_trips(data: &[]u8) -> bool {
+    let mut packed = List.create::[u8](data.len + 16) else return false;
+    defer packed.free();
+    pack(data, &mut packed) else return false;
+    let mut back = List.create::[u8](data.len + 16) else return false;
+    defer back.free();
+    unpack(packed.items(), &mut back) else return false;
+    return back.items().same(data);
+}
+
+fn repeated() -> bool {
+    let mut data: [512]u8 = [0; 512];
+    for i in 0 ..< 512 {
+        data[i] = (i / 7) as u8;
+    }
+    return round_trips(&data);
+}
+
+fn main() on start {
+    let mut packed = List.create::[u8](1024) else return;
+    defer packed.free();
+    pack(TEXT, &mut packed) else return;
+    files.print("lz77: {TEXT.len} bytes pack to {packed.len}\n") else return;
+    if round_trips(TEXT) && repeated() {
+        files.print("lz77: both texts come back\n") else return;
+    } else {
+        files.print_error("lz77: a text did not come back\n");
+    }
+}
+
+fn packs_repeats() -> bool on test {
+    return round_trips(TEXT) && repeated();
+}
