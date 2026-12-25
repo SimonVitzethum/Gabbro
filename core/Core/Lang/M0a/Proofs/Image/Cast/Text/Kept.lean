@@ -5,6 +5,7 @@ public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Labels.Program
 public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Memory.Program
 public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Answers.Program
 public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Leaks.Program
+public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Safety.Program
 public import Core.Lang.M0a.Proofs.Image.Cast.Text.Speaks
 public import Core.Lang.M0a.Proofs.Image.Several.Text.Again
 
@@ -48,16 +49,18 @@ structure CrewKept (tr : S.STrace) (img : S.SImage) (s : S.SState) : Prop where
   answersCurrent : S.AnswersCurrent tr img
   memoryWithin : S.MemoryWithin tr img
   noLeak : S.NoLeak tr img s
+  memSafe : S.MemSafe tr img
 
 theorem Crowded.kept {tr : S.STrace} {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} (h : Crowded img tr)
     (b : Bare img.decl) (hl : ∀ l, img.decl.holdLimit l = none) (hr : S.SRun img os hw (S.SState.start os) tr s)
     (hs : S.RaceFree tr img ∧ S.LockExclusive tr img ∧ S.LockDiscipline tr img)
     (hq : S.Required tr img) (hk : S.ReachKept tr img) (hd : S.Disjoint tr img)
     (hf : S.NoDownFlow tr img ∧ S.StoresWithinLabel tr img) (ha : S.AnswersCurrent tr img)
-    (hm : S.MemoryWithin tr img) (hn : S.NoLeak tr img s) : CrewKept tr img s :=
+    (hm : S.MemoryWithin tr img) (hn : S.NoLeak tr img s) (hsafe : S.MemSafe tr img) :
+    CrewKept tr img s :=
   ⟨hs.1, hs.2.2, hs.2.1, h.clausesKept, h.askProvenance, h.ctxKnown, h.current, h.cryptoHygiene, h.constTime,
     h.budgetsMet b, h.holdWithin hl, h.crashConsistent b, h.protocolsKept b, h.releasesDeclared b, h.oncePerStart hr,
-    h.switchesDeclared, hq, hk, hd, hf.1, hf.2, ha, hm, hn⟩
+    h.switchesDeclared, hq, hk, hd, hf.1, hf.2, ha, hm, hn, hsafe⟩
 
 theorem sdecl_hold (M : CodeModel) {limit parties : Nat} {links questions starts : List Nat} {text : String}
     (cls : Headed limit parties links questions starts text) (l : Nat) : (M.sdeclOf text).holdLimit l = none :=
@@ -145,6 +148,30 @@ theorem Prog.Ok.crew_leaks (hos : S.OsOk (M.scontract p.text) os) {tr : S.STrace
     (fun n args r => (hos.mapsAgree n args r).trans (by rw [hio]))
     (fun n args => (hos.unmapsAgree n args).trans (by rw [hio])) (fun _ _ => C.not_op rfl) hs
 
+/-- **A program that starts contexts is safe in memory**: each access of its threads lies in a live and mapped region
+    its thread holds, or works on a lock in the words of that lock. -/
+theorem Prog.Ok.crew_safe (hm : M.lockMemory = lockMemory) (hos : S.OsOk (M.scontract p.text) os)
+    (hh : M.hwOkS p.text hw) {tr : S.STrace} {s : S.SState}
+    (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
+    (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined) {γ : Nat → Nat → Tale} {K : Nat → S.Ledger.Book}
+    {V : Nat → S.SState} (h : S.Ledger.Annals ((p.cast hp).trail (M.simage p.text) os (p.lockSites hp)) tr
+      (M.simage p.text) os hw (p.lockSites hp) ((p.cast hp).start 0) tr.length γ K V) :
+    S.MemSafe tr (M.simage p.text) := by
+  have b : Bare (M.simage p.text).decl := by
+    rw [simage_decl]
+    exact sdecl_bare M hp.headed
+  have hl : ∀ q, (M.simage p.text).decl.qlabel q = 0 := fun q => by
+    rw [simage_decl]
+    exact hp.headed.label q
+  have C := Prog.Ok.crowded M hr ho hp hc hos hh hrun hout
+  have O := Prog.Ok.cast hp hc M hr ho hos hh
+  have H : Standing (p.part 0) (M.simage p.text) := O.code 0 p.zero_context
+  have hls : lockMemory p.text = (M.simage p.text).decl.locks := (congrFun hm _).symm
+  exact Cast.memSafe O (Prog.Ok.orders hp) (hls ▸ Prog.Ok.plots hp hc) (Prog.Ok.racked hp) (Prog.Ok.gives hp)
+    hos.disjointMaps (entry_main hp) C.first h (fun _ _ => C.not_op rfl) (fun _ _ => C.not_op rfl)
+    (reticent_simage M hr p.text) (hls ▸ Prog.Ok.grounds hp hc) (Prog.Ok.crew_legs hp hc M hr ho hos hh hrun hout).2.1
+    hos.loads.symm b.persistent (fun i => lflows_zero (C.writeLabel H hl (main_wiping hp hc) b.persistent hrun i)) b
+
 /-- **Every run of the image of a program that starts contexts keeps the guarantees above.** -/
 theorem Prog.Ok.crew_run (hm : M.lockMemory = lockMemory) (hos : S.OsOk (M.scontract p.text) os)
     (hh : M.hwOkS p.text hw) {tr : S.STrace} {s : S.SState}
@@ -170,6 +197,7 @@ theorem Prog.Ok.crew_run (hm : M.lockMemory = lockMemory) (hos : S.OsOk (M.scont
       (Prog.Ok.crew_disjoint hp hc M hm (Prog.Ok.cast hp hc M hr ho hos hh) hos.disjointMaps h))
     (Prog.Ok.crew_leaks hp hc M hos (Prog.Ok.cast hp hc M hr ho hos hh) (firm_crew hp hc M hr ho hos hh)
       (Prog.Ok.crowded M hr ho hp hc hos hh hrun hout) (Prog.Ok.crew_legs hp hc M hr ho hos hh hrun hout).2.1 hrun h hs)
+    (Prog.Ok.crew_safe hp hc M hr ho hm hos hh hrun hout h)
 
 /-- **The guarantees of the image of a program that starts contexts that are proved.** Only `EffectsFaithful` speaks of
     what its runs do; the others hold because no header of today declares what they speak of. -/
