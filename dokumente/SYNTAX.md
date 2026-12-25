@@ -697,7 +697,15 @@ given back once, used by nobody afterwards and never invented, and at run time i
 program knows of: memory, a key, a line of interrupts. `close` ends what another party learns of: a connection, a queue,
 a device. `take_back` ends a loan and returns what was lent; `wait` returns the result of what is under way, and
 `abandon` and `detach` give it up. `finish` takes the last step of what was built or sent in parts, and `into_...` makes
-one right of another.
+one right of another. `stop` takes effect whatever the other side does; `ask_to_stop` may find no answer.
+
+**The words that make a value** say whether it can fail. `new` puts one together from its parts, takes no memory and
+cannot fail, so it may be the first value of a static. `create(room)` gives an empty one with memory of its own, `of(x)`
+one that holds or shows what `x` holds, `open` the right to something outside; two ends which belong together come as
+the two parts of one result. In a call the value that changes comes first as `self`; a function without one takes what
+it reads before what it writes, `shared.copy_in(&theirs, &mut mine)`. `text.write` and `text.append` name the line
+first, as a method would. `len` is how many elements a value has. `get` looks at one and leaves it, `take`, `pop` and
+`remove` move it out; `push` puts one at an end, `put` at a key, `add` where there is room, and tells the place.
 
 ```gabbro
 static free_channels: locked[u8] = locked.new(0xFF);
@@ -2114,22 +2122,22 @@ no more objects.
 ```gabbro
 // gabbro/memory.gab, continued
 @fresh pub fn allocate_arena[T: copied](capacity: usize) -> own[arena[T]] else OutOfMemory
-    ensures result.count == 0
+    ensures result.len == 0
     uses allocate;
-@field pub fn arena.count(self: &Self) -> usize ensures result <= 1 << 32;
+@field pub fn arena.len(self: &Self) -> usize ensures result <= 1 << 32;
 pub fn arena.add(self: &mut Self, value: T) -> item[T] else OutOfMemory
-    ensures self.index(result) == old(self.count) && self.count == old(self.count) + 1
-    ensures same_bits(self.objects()[old(self.count)], value)
-    ensures same_bits(&self.objects()[0 ..< old(self.count)], old(self.objects()));
+    ensures self.index(result) == old(self.len) && self.len == old(self.len) + 1
+    ensures same_bits(self.objects()[old(self.len)], value)
+    ensures same_bits(&self.objects()[0 ..< old(self.len)], old(self.objects()));
 /// Objects side by side, as many as there are values.
 pub fn arena.add_all(self: &mut Self, values: &[]T) -> item[[]T] else OutOfMemory
     costs 32 + 16 * size_of::[[]T]();
 pub fn arena.get(self: &mut? Self, i: item[T]) -> &mut? T from self else Outside
-    ensures self.index(i) < self.count && same_bits(*result, self.objects()[self.index(i)]);
+    ensures self.index(i) < self.len && same_bits(*result, self.objects()[self.index(i)]);
 pub fn arena.get_all(self: &mut? Self, i: item[[]T]) -> &mut? []T from self else Outside;
 /// All objects in the order in which they were added.
-pub fn arena.objects(self: &mut? Self) -> &mut? []T from self ensures result.len == self.count;
-pub fn arena.reset(self: &mut Self) ensures self.count == 0;
+pub fn arena.objects(self: &mut? Self) -> &mut? []T from self ensures result.len == self.len;
+pub fn arena.reset(self: &mut Self) ensures self.len == 0;
 /// The place of the object, for an item of this arena; an object added later has a larger one.
 pub fn arena.index(self: &Self, i: item[T]) -> usize;
 ```
@@ -2464,11 +2472,11 @@ pub fn lent.clear_usage[Y: mapping](self: &lent[T, Y, .read_write]);
 pub record Usage { pub accessed: bool; pub written: bool; }
 // gabbro/loans.gab
 @fresh pub fn batch[N: usize, T: type, Y: holder, R: right]() -> batch_of[N, T, Y, R]
-    ensures result.count == 0;
+    ensures result.len == 0;
 pub fn batch_of.add(self: &mut Self, loan: lent[T, Y, R])
-    requires self.count < N
-    ensures self.count == old(self.count) + 1;
-@field pub fn batch_of.count(self: &Self) -> usize;
+    requires self.len < N
+    ensures self.len == old(self.len) + 1;
+@field pub fn batch_of.len(self: &Self) -> usize;
 pub fn batch_of.finish(self: Self) -> drain[optional[own[T]]];
 /// Pages that `Y` has for the whole run, for a holder that nothing stops; all zero, or what he left there.
 @fresh pub fn room[Y: holder](count: usize) -> lent[pages, Y, .shared] else OutOfMemory
@@ -4537,8 +4545,8 @@ These modules are ordinary Gabbro text in the folder [std](../std/README.md). Th
 | [`std.walks`](../std/walks.gab) | `Chained`, what every walk can do: `kept(test)` leaves out, `turned(f)` changes; `parts(&xs, n)` | `for word in text.words(line).kept(|a| a.len > 3) { }` |
 | [`std.files`](../std/linux/files.gab), [`std.sockets`](../std/linux/sockets.gab), [`std.ready`](../std/linux/ready.gab) | `Reader`, `Writer`, `Listener`, `Connection`, `Packets`, `Attendant` | below, and in the files |
 | [`std.local`](../std/linux/local.gab) | `Local`, `Door`, messages with open files between programs of one machine | `local.pair()`, `Local.open(name)`, `accept(until)`, `send(bytes, files, until)`, `receive(&mut text, &mut files, until)` |
-| [`std.rings`](../std/linux/rings.gab) | `Rings`, many reads and writes for one call | `add(file)`, `read(file, at, count)`, `write(file, at, bytes)`, `submit(least)`, `wait(until)`, `next()`, `stop(file)` |
-| [`std.programs`](../std/linux/programs.gab) | `Order`, `Running`, `Ending`, other programs | `programs.start(order)`, `ended(until)`, `wait()`, `ask_to_stop()`, `stop()` |
+| [`std.rings`](../std/linux/rings.gab) | `Rings`, many reads and writes for one call | `add(file)`, `read(file, at, count)`, `write(file, at, bytes)`, `submit(least)`, `wait(until)`, `next()`, `ask_to_stop(file)` |
+| [`std.programs`](../std/linux/programs.gab) | `Order`, `Running`, `Ending`, other programs | `programs.start(order)`, `ended(until)`, `wait_or_stop(until)`, `stop()`, `ask_to_stop()` |
 
 A file is open for one thing, and its type says for which: a `Reader` has no `write`. An error names its cause, so a
 program can answer a missing file otherwise than a full disk. A name is text without a zero byte; no file has one with
@@ -5406,7 +5414,7 @@ pub union Exit { call(number: u64, arguments: [6]u64); interrupted;
     fault(at_address: u64, access: FaultAccess, mapped: bool); illegal; }
 pub union FaultAccess { read; write; execute; broken_memory; }
 pub union Exchange[T: atomic_word] { fault; found(T); }
-pub fn State.create(entry: u64, stack: u64, argument: u64) -> State;
+pub fn State.new(entry: u64, stack: u64, argument: u64) -> State;
 pub fn State.set_result(self: &mut State, value: u64);
 /// Messages to this target interrupt the program while it runs, without the kernel.
 pub fn State.accept(self: &mut State, target: interrupts.message_target) needs .user_interrupts;
@@ -6053,7 +6061,7 @@ provides[Power](from_world: normal);` implements an interface for the software a
 
 ```gabbro
 // gabbro/world.gab
-pub fn create(entry: u64) -> world;
+pub fn new(entry: u64) -> world;
 pub fn world.state(self: &mut world) -> &mut user.State from self;
 pub fn run(w: &mut world) -> user.Exit
     uses wait event
