@@ -468,7 +468,7 @@ pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8) else SocketEr
     if bytes.len > LONGEST || bytes.len > self.buffer.len { fail .too_long; }
     self.buffer.write(0, bytes);
     let size = put_address(&mut self.page, to);
-    calls.send(self.socket.number, &self.buffer, bytes.len, &self.page, size as u32) else e {
+    let _ = calls.send(self.socket.number, &self.buffer, bytes.len, &self.page, size as u32) else e {
         if e.cause != calls.AGAIN { fail SocketError.of(e); }
     }
 }

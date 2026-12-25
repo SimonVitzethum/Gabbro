@@ -99,8 +99,9 @@ fn Deque.make_room(self: &mut Self) else OutOfMemory ensures self.count < self.p
     if self.count < self.places.len { return; }
     if self.places.len > 1 << 40 { fail OutOfMemory(); }
     let mut larger: Deque[T, H] = Deque.create(self.places.len * 2 + 4)?;
-    loop decreases self.count
+    loop
         invariant larger.count + self.count < larger.places.len
+        decreases self.count
     {
         let value = self.pop_front() else break;
         larger.put_last(value);
