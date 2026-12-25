@@ -16,10 +16,10 @@ namespace Gabbro.Core.Lang.M0a
 open Gabbro.Core.Ref
 
 /-- The words the entry keeps its registers in: whole pages with a word for each register, one for each level of
-    nesting, one for the thread of each context it starts, and six for each lock its lines take: three all contexts
-    name, and three of its own. -/
+    nesting, one for the thread of each context it starts, and three for each lock its lines take: the number the
+    next thread gets, the number it serves, and the place of what it guards. -/
 def Prog.frame (p : Prog) : Nat :=
-  wholePages (p.lowBody.2 + p.code.depth + p.code.starts.length + 6 * p.code.latchEnd)
+  wholePages (p.lowBody.2 + p.code.depth + p.code.starts.length + 3 * p.code.latchEnd)
 
 /-- The memory limit: the `memory` of the domain, and the words each context keeps its registers in; each context the
     entry starts has `workerWords`. The place of each lock takes a page of the entry, one of each context that gets it,

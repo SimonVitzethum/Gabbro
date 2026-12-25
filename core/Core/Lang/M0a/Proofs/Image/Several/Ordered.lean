@@ -6,8 +6,8 @@ public import Core.Trusted.Proofs.Platform.Order.Heard
 /-
   What the books of a run keep from step to step (`Ordered`): whoever may touch a byte plainly comes after everything
   that touched it before. A byte that is owned: its owner knows every earlier access, or made it. A byte a free lock
-  keeps: every earlier access came before the step at which the lock was left last. A node: the thread behind it knows
-  every earlier access, and where nobody is behind it, every earlier access came before a locked step on the tail.
+  keeps: every earlier access came before the step at which the lock was left last. A word of a lock: every access of it
+  was a locked one.
 -/
 
 @[expose] public section
@@ -24,32 +24,21 @@ def Knows (n k i : Nat) : Prop := ∀ j, n ≤ j → tr.thread j = some k → SH
 def Common (B : Book) (n i : Nat) : Prop :=
   ∀ k, B.live k → ∀ j, n ≤ j + 1 → tr.thread j = some k → i = j ∨ SHb tr img i j
 
-/-- The step `i` is a locked step before `n` on the tail of the lock `l`, or comes before one. -/
-def Posted (l n i : Nat) : Prop := ∃ e < n, (∃ k, LocksAt tr img e k (W.tail l)) ∧ (i = e ∨ SHb tr img i e)
-
-/-- What holds of the queue of a shared lock before the step `n`. The step `x` is one at which the first in the queue is
-    about to leave: its access of its own node is not yet booked. -/
-structure Queued (n : Nat) (B : Book) (x : Option Nat) (l : Nat) (g : Ring) : Prop where
-  node : ∀ w ∈ g.nodes, W.node l w ∧ ∀ b, InWord w b → B.own b = none
-  once : g.nodes.Nodup
-  one : (g.line.map Prod.fst).Nodup
-  live : ∀ e ∈ g.line, B.live e.1
+/-- What holds of the queue of a lock before the step `n`. -/
+structure Queued (n : Nat) (B : Book) (l : Nat) (g : Ring) : Prop where
+  one : g.line.Nodup
+  live : ∀ k ∈ g.line, B.live k
   used : g.held = true → g.line ≠ []
+  short : g.line.length < 2 ^ 64
   free : ∀ b, W.keeps l b → g.held = false → B.own b = none ∧
     ∀ i < n, Hits tr img i b → Common tr img B n i ∨ ∃ r, g.left = some r ∧ (i = r ∨ SHb tr img i r)
-  tail : ∀ b, InWord (W.tail l) b → B.own b = none ∧
-    ∀ i < n, Hits tr img i b → (∃ k, LocksAt tr img i k (W.tail l)) ∨ Common tr img B n i
-  mine : ∀ e ∈ g.line, ∀ b, InWord e.2 b → ∀ i < n, HitsPlain tr img i b →
-    tr.actor i = some e.1 ∨ Knows tr img n e.1 i
-  before : ∀ k p, g.Behind k p → ∀ b, InWord p b → ∀ i < n, Hits tr img i b →
-    tr.actor i = some k ∨ Knows tr img n k i ∨ p = g.front ∧ g.left = some i ∨ x = some i ∧ ∃ j, g.First j p
-  last : ∀ p, g.nodes.getLast? = some p → ∀ b, InWord p b → ∀ i < n, Hits tr img i b →
-    Posted tr img W l n i ∨ Common tr img B n i ∨ p = g.front ∧ g.left = some i ∨ x = some i ∧ ∃ j, g.First j p
-  left : ∀ r, g.left = some r → r < n ∧ (∃ k, LocksAt tr img r k g.front) ∧
-    (g.held = true → ∀ k m, g.First k m → Knows tr img n k r)
+  words : ∀ w b, W.Word l w → InWord w b → B.own b = none ∧
+    ∀ i < n, Hits tr img i b → ∃ k, LocksAt tr img i k w
+  left : ∀ r, g.left = some r → r < n ∧ (∃ k, LocksAt tr img r k (W.turn l)) ∧
+    (g.held = true → ∀ k, g.First k → Knows tr img n k r)
 
 /-- What the books keep, before the step `n`. -/
-structure Ordered (n : Nat) (B : Book) (x : Nat → Option Nat) : Prop where
+structure Ordered (n : Nat) (B : Book) : Prop where
   own : ∀ b k, B.own b = some k → B.live k → ∀ i < n, Hits tr img i b →
     tr.actor i = some k ∨ Knows tr img n k i ∧ ∀ s ∈ B.pend k, Hits tr img s b → SHb tr img i s
   owner : ∀ b k, B.own b = some k → B.live k ∨ ∃ e, B.done k = some e
@@ -57,7 +46,7 @@ structure Ordered (n : Nat) (B : Book) (x : Nat → Option Nat) : Prop where
     i = e ∨ SHb tr img i e
   pend : ∀ k, ∀ s ∈ B.pend k, s < n ∧ tr.thread s = some k ∧ B.live k ∧ ∀ b, Hits tr img s b → B.own b = some k
   atom : ∀ i < n, ∀ y ∈ tr.touches img i, y.atomic = true → y.len = 8 ∧ ∃ w, y.addr = 8 * w
-  ring : ∀ l, (B.ring l).shared = true → Queued tr img W n B (x l) l (B.ring l)
+  ring : ∀ l, Queued tr img W n B l (B.ring l)
 
 /-- What thread `k` owns when its step `n` leaves its buffer empty: every access of it so far comes before the step,
     or is of it. -/
@@ -66,7 +55,7 @@ def Settled (n k : Nat) (B : Book) : Prop :=
 
 end
 
-variable {tr : STrace} {img : SImage} {W : Sites} {B : Book} {g : Ring} {b i j k l m n p w : Nat} {x : Nat → Option Nat}
+variable {tr : STrace} {img : SImage} {W : Sites} {B : Book} {g : Ring} {b i j k l m n p w : Nat}
 
 /-- Of two steps of one thread the first comes before the second, over a crash too. -/
 theorem steps_lt (h : i < j) (hi : tr.thread i = some k) (hj : tr.thread j = some k) : SHb tr img i j := by
@@ -91,9 +80,6 @@ theorem Common.mono (h : Common tr img B n i) : Common tr img B (n + 1) i :=
 /-- What everyone knows, a thread knows. -/
 theorem Common.knows (h : Common tr img B n i) (hk : B.live k) (hi : i < n) : Knows tr img n k i := fun j hj h1 =>
   (h k hk j (Nat.le_succ_of_le hj) h1).resolve_left (Nat.ne_of_lt (Nat.lt_of_lt_of_le hi hj))
-
-theorem Posted.mono (h : Posted tr img W l n i) : Posted tr img W l (n + 1) i :=
-  let ⟨e, h1, h2⟩ := h; ⟨e, Nat.lt_succ_of_lt h1, h2⟩
 
 theorem HitsPlain.hits (h : HitsPlain tr img i b) : Hits tr img i b := let ⟨y, h1, h2, h3, _⟩ := h; ⟨y, h1, h2, h3⟩
 
@@ -153,7 +139,7 @@ theorem Quits.settles (h : Quits tr n k) (h1 : tr.actor i = some k ∨ Knows tr 
     SHb tr img i n :=
   h1.elim (fun h1 => quits_after h h1 hin) fun h1 => h1 n (Nat.le_refl n) h.1
 
-theorem Ordered.settled (h : Ordered tr img W n B x) (hq : Quits tr n k) (hk : B.live k) : Settled tr img n k B := by
+theorem Ordered.settled (h : Ordered tr img W n B) (hq : Quits tr n k) (hk : B.live k) : Settled tr img n k B := by
   intro b hb i hi h1
   rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | hi
   · exact .inr (hq.settles ((h.own b k hb hk i hi h1).imp id And.left) hi)
@@ -171,66 +157,12 @@ theorem Knows.of_start (h : i = n ∨ SHb tr img i n) (hq : Quits tr n k) (ht : 
     · exact (BareHb.broken hj hu).full
   exact h.elim (fun h => h ▸ h2) fun h => h.trans h2
 
-theorem first_one {k' m' : Nat} (h : g.First k m) (h' : g.First k' m') : k = k' ∧ m = m' := by
+theorem first_one {k' : Nat} (h : g.First k) (h' : g.First k') : k = k' := by
   obtain ⟨_, h1⟩ := h
   obtain ⟨_, h2⟩ := h'
   rw [h1] at h2
-  cases h2
-  exact ⟨rfl, rfl⟩
+  exact (List.cons.inj h2).1
 
-theorem Ring.First.mem (h : g.First k m) : (k, m) ∈ g.line := let ⟨_, h⟩ := h; h ▸ List.mem_cons_self
-
-/-- The first stands behind the front. -/
-theorem Ring.First.behind (h : g.First k m) : g.Behind k g.front := let ⟨l, h⟩ := h; ⟨[], m, l, h, rfl⟩
-
-theorem Ring.Behind.node (h : g.Behind k p) : p ∈ g.nodes := by
-  obtain ⟨l₁, m, l₂, h1, h2⟩ := h
-  rw [Ring.nodes, h1, List.map_append]
-  exact List.mem_append_left (as := g.front :: l₁.map Prod.snd) _ (List.mem_of_getLast? h2)
-
-theorem Ring.Behind.mem (h : g.Behind k p) : ∃ m, (k, m) ∈ g.line :=
-  let ⟨_, m, _, h, _⟩ := h; ⟨m, h ▸ List.mem_append_right _ List.mem_cons_self⟩
-
-theorem last_split {α : Type} {l : List α} {a : α} (h : l.getLast? = some a) : ∃ r, l = r ++ [a] :=
-  List.getLast?_eq_some_iff.mp h
-
-/-- One thread stands behind a node. -/
-theorem behind_one {j : Nat} (h : g.nodes.Nodup) (h1 : g.Behind k p) (h2 : g.Behind j p) : k = j := by
-  obtain ⟨l₁, m, l₂, a1, a2⟩ := h1
-  obtain ⟨l₃, m', l₄, b1, b2⟩ := h2
-  have ha := a1.symm.trans b1
-  have hlen : l₁.length = l₃.length := by
-    obtain ⟨r, a3⟩ := last_split a2
-    obtain ⟨r', b3⟩ := last_split b2
-    have a4 : g.nodes = r ++ p :: (m :: l₂.map Prod.snd) := by
-      rw [Ring.nodes, a1, List.map_append, ← List.cons_append, a3, List.append_assoc]
-      rfl
-    have b4 : g.nodes = r' ++ p :: (m' :: l₄.map Prod.snd) := by
-      rw [Ring.nodes, b1, List.map_append, ← List.cons_append, b3, List.append_assoc]
-      rfl
-    have h5 : r.length = r'.length := by
-      have a5 : g.nodes[r.length]? = some p := by rw [a4, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]; rfl
-      have b5 : g.nodes[r'.length]? = some p := by
-        rw [b4, List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]
-        rfl
-      exact (List.getElem?_inj (List.getElem?_eq_some_iff.mp a5).1 h).mp (a5.trans b5.symm)
-    have a6 := congrArg List.length a3
-    have b6 := congrArg List.length b3
-    rw [List.length_cons, List.length_map, List.length_append, List.length_singleton] at a6 b6
-    omega
-  obtain ⟨_, h3⟩ := List.append_inj ha hlen
-  cases h3
-  rfl
-
-/-- Nobody stands behind the last node. -/
-theorem last_free (h : g.nodes.Nodup) (h1 : g.Behind k p) (h2 : g.nodes.getLast? = some p) : False := by
-  obtain ⟨l₁, m, l₂, a1, a2⟩ := h1
-  have a3 : g.nodes = (g.front :: l₁.map Prod.snd) ++ m :: l₂.map Prod.snd := by
-    rw [Ring.nodes, a1, List.map_append]
-    rfl
-  rw [a3] at h h2
-  rw [List.getLast?_append, List.getLast?_cons, Option.some_or] at h2
-  have h3 := List.mem_of_getLast? (List.getLast?_cons.trans h2)
-  exact (List.nodup_append.mp h).2.2 p (List.mem_of_getLast? a2) p h3 rfl
+theorem Ring.First.mem (h : g.First k) : k ∈ g.line := let ⟨_, h⟩ := h; h ▸ List.mem_cons_self
 
 end Gabbro.Core.S.Ledger

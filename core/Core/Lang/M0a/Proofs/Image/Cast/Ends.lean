@@ -49,8 +49,7 @@ theorem Cast.On.joins (O : Z.Ok img os hw W) {on : (Extra.join x).on = true}
   · refine Cast.Way.there (.here (.inl hR)) (fun _ => ⟨_, rfl, hob.act (.more .join)⟩) O.main
       ⟨hσ.buf, hσ.rip, hσ.reg, rfl,
       hq.words, fun _ _ => rfl, fun b hb => hown b (hT.own b hb), ⟨r, hr1, hr2.owned fun b _ h4 => hown b h4⟩, ?_⟩
-      (h.keeps.grown ?_ (fun _ h4 => startsOf_append t _ ▸ List.mem_append_left _ h4)
-        (fun _ b _ h4 => ⟨hown b h4, hsee b h4⟩) (fun _ b _ => hown b) (hσ.stand.trans hq.stand))
+      (h.keeps.grown ?_ (fun _ b _ => hown b) (hσ.stand.trans hq.stand))
     · rw [hσ.deal, hq.deal]
       exact hT.due
     · rw [startsOf_append, show startsOf [.wait (R.num x)] = [] from rfl, List.append_nil]
@@ -90,8 +89,7 @@ theorem Cast.On.stops (O : Z.Ok img os hw W) (h : Z.On W os c J ⟨R, B, L, .ato
     cases h1 : R.mine l with
     | none => rfl
     | some r =>
-      have h2 := O.latched.opens c h.mem l ((h.keeps.keys l).held r h1).1
-      exact absurd h1 (by rw [O.latched.stops c h.mem hob.here l h2]; exact nofun)
+      exact absurd h1 (by rw [O.latched.stops c h.mem hob.here l ((h.keeps.keys l).held r h1).1]; exact nofun)
   obtain ⟨_, hF, _⟩ := hr.at_
   have hstand : S.Ledger.Holds img p.rip (endI (ownEnd (Z.img c).marked).mark p.rip) := by
     have h1 : (Z.img c).ends.yard = some (Z.yard c) := O.yard c h.mem
@@ -102,7 +100,7 @@ theorem Cast.On.stops (O : Z.Ok img os hw W) (h : Z.On W os c J ⟨R, B, L, .ato
     rw [← h2]
     exact stand_ledger (O.code c h.mem) (stand_app.mp hF.here.stand).1
   refine S.Ledger.Next.endI (p := p.place σ) O.host.serves ?_ hstand
-    (fun l => ((h.keeps.keys l).out (hm l)).imp_right And.right) (fun val _ => hT.due _ val) σ hT.meets
+    (fun l => (h.keeps.keys l).out (hm l)) (fun val _ => hT.due _ val) σ hT.meets
   show S.Ledger.Quiet (if _ then none else _)
   split
   · exact S.Ledger.quiet_none

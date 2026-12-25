@@ -215,8 +215,7 @@ theorem Prog.Ok.ownMemory_crew (hp : p.Ok) (hc : p.crew ≠ []) : ownMemory p.te
     some (ownBase, pageBytes p.code.room + 8 * workerWords * p.crew.length) := by
   obtain ⟨f, gs, h1, -, h2, h3, -⟩ := hp.forms_crew hc
   have h4 : p.code.room ≠ 0 := by
-    have h5 : p.code.words ≤ p.code.room := ((Nat.le_add_right _ _).trans (Nat.le_add_right _ _)).trans
-        (Nat.le_add_left _ _)
+    have h5 : p.code.words ≤ p.code.room := Nat.le_add_left _ _
     refine Nat.ne_of_gt (Nat.lt_of_lt_of_le ?_ h5)
     rw [KCode.words, hp.fixed.1, List.length_map, List.length_range]
     exact Nat.lt_of_lt_of_le (List.length_pos_iff.mpr hc) (Nat.le_add_left _ _)

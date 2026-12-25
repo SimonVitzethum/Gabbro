@@ -25,7 +25,7 @@ theorem step_await (hs : SStep img.code os hw s (.call k nn args r []) s') (h : 
 
 /-- The start of a thread at a place of the text. -/
 theorem goes_spawn (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s)
-    (ho : Ordered tr img W n B fun _ => none) (hs' : Sees tr img n B s k t σ) (hd : σ.deal = D k)
+    (ho : Ordered tr img W n B) (hs' : Sees tr img W n B s k t σ) (hd : σ.deal = D k)
     (ht : s.threads k = some t) (hn : tr[n]? = some (s, .call k nn args r []))
     (hs : SStep img.code os hw s (.call k nn args r []) s')
     (h1 : os.exits (σ.t.reg .rax) = false) (h2 : (os.spawn s.hist (σ.t.reg .rax) σ.t.args).isSome = true)
@@ -42,7 +42,7 @@ theorem goes_spawn (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s
           else word (os.spawnRegs (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags q),
         os.spawnFlags (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags, [], false,
           (entry, σ.t.args.getD 2 0), false⟩,
-        Q, mask Q σ.val, fun l => (σ.stand l).born, True, False, ⟨R, fun _ => none⟩⟩) :
+        Q, mask Q σ.val, fun _ => .out, True, False, ⟨R, fun _ => none⟩⟩) :
     ∃ B' D', Act tr img os W n B s (.call k nn args r []) s' B' ∧ Crew tr img os W P D' (n + 1) B' s' := by
   obtain ⟨_, a1, a2, a3, a4, _⟩ := step_call hs
   cases ht.symm.trans a1
@@ -148,7 +148,7 @@ theorem goes_spawn (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s
 
 /-- The wait for a thread at a place of the text. -/
 theorem goes_join (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s)
-    (ho : Ordered tr img W n B fun _ => none) (hs' : Sees tr img n B s k t σ) (hd : σ.deal = D k)
+    (ho : Ordered tr img W n B) (hs' : Sees tr img W n B s k t σ) (hd : σ.deal = D k)
     (ht : s.threads k = some t) (hn : tr[n]? = some (s, .call k nn args r []))
     (hs : SStep img.code os hw s (.call k nn args r []) s')
     (h1 : os.exits (σ.t.reg .rax) = false) (h2 : ∀ h, os.spawn h (σ.t.reg .rax) σ.t.args = none)

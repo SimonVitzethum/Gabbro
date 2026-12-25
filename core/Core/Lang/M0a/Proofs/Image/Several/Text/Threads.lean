@@ -32,7 +32,7 @@ theorem Next.exit (h1 : img.code p.at_ = some .syscall) (h2 : os.exits (p.reg .r
     (h3 : ∀ h, os.spawn h (p.reg .rax) p.args = none) (h4 : ∀ r, os.maps (p.reg .rax) p.args r = none)
     (h0 : Mute os (p.reg .rax) p.args)
     (h5 : CallsIn img (p.reg .rax) p.args p.own) (h6 : Quiet (img.ann p.at_)) (h7 : p.clean)
-    (h8 : ∀ l, p.stand l = .out ∨ ∃ f, p.stand l = .fresh f)
+    (h8 : ∀ l, p.stand l = .out)
     (h9 : ∀ val, (∀ b, p.own b → val b = p.val b) → p.deal.due p.own val) : Next img os hw W P k p := fun σ hσ => by
   refine .exit (by rw [hσ.rip]; exact h1) (by rw [hσ.reg]; exact h2) (by rw [hσ.reg, hσ.args]; exact h3)
     (by rw [hσ.reg, hσ.args]; exact h4) (by rw [hσ.reg, hσ.args]; exact h0)
@@ -67,7 +67,7 @@ theorem Next.spawn (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (h
         at_ := p.at_ + 1, reg := p.answered os hw fl r, flags := fun _ => True, own := fun b => ¬ Q b ∧ p.own b,
         clean := True, alone := False, deal := p.deal.started r ⟨(entry, p.args.getD 2 0), R⟩ })
     (h10 : ∀ j h entry sp fl, os.spawn h (p.reg .rax) p.args = some (entry, sp) →
-      Into P j ⟨entry, p.starts os fl sp, fun _ => True, Q, p.val, fun l => (p.stand l).born, True, False,
+      Into P j ⟨entry, p.starts os fl sp, fun _ => True, Q, p.val, fun _ => .out, True, False,
         ⟨R, fun _ => none⟩⟩) :
     Next img os hw W P k p := fun σ hσ => by
   refine .spawn Q R (by rw [hσ.rip]; exact h1) (by rw [hσ.reg]; exact h2)
@@ -86,11 +86,9 @@ theorem Next.spawn (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (h
         rw [hσ.deal, hσ.args]⟩
   · rwa [hσ.reg, hσ.args] at hs
   · refine ⟨rfl, rfl, ?_, trivial, fun b => Iff.rfl,
-      fun b hb => (mask_in (P := Q) hb).trans (hσ.val b (h7 b hb)), ?_, id, id, rfl⟩
-    · rw [Place.starts, ← hσ.reg, ← hσ.args]
-      rfl
-    · show (fun l => (σ.stand l).born) = _
-      rw [hσ.stand]
+      fun b hb => (mask_in (P := Q) hb).trans (hσ.val b (h7 b hb)), rfl, id, id, rfl⟩
+    rw [Place.starts, ← hσ.reg, ← hσ.args]
+    rfl
 
 /-- The call that waits for the end of thread `j`: from then on the thread owns what that one left. -/
 theorem Next.join (h1 : img.code p.at_ = some .syscall) (h2 : os.exits (p.reg .rax) = false)
@@ -149,7 +147,7 @@ theorem Place.answered_small {fl : Flags} {r : Nat} : ∀ g, p.answered os hw fl
 
 /-- **The instructions for `stop` end a thread** that stands out of every queue and has what it agreed to leave. -/
 theorem Next.endI (hos : Serves img os) {m : Option SOp} (hm : Quiet m) (hp : Holds img p.at_ (endI m p.at_))
-    (h1 : ∀ l, p.stand l = .out ∨ ∃ f, p.stand l = .fresh f)
+    (h1 : ∀ l, p.stand l = .out)
     (h2 : ∀ val, (∀ b, p.own b → val b = p.val b) → p.deal.due p.own val) :
     Next img os hw W (Safe img os hw W G) k p := by
   refine .mfence (hp 0 _ rfl).1 (quiet_at (hp 0 _ rfl).2) (From.of ?_)

@@ -36,6 +36,10 @@ def Sure (t : Thread) (i : SInstr) : Prop :=
   (∀ r, i = .div r → t.reg r ≠ 0 ∧ (t.reg .rdx * wordMod + t.reg .rax) / t.reg r < wordMod) ∧
     ∀ a, reach t i = some a → 8 ∣ a
 
+theorem word_lt (v : Nat) : word v < 2 ^ 64 := Nat.mod_lt _ (Nat.two_pow_pos 64)
+
+theorem all_words : 8 * 2 ^ 61 = 2 ^ 64 := (Nat.pow_add 2 3 61).symm
+
 /-- A range of whole words that keeps the end of the addresses. -/
 def Whole (q : Nat × Nat) : Prop := 8 ∣ q.1 ∧ 8 ∣ q.2 ∧ q.1 + q.2 ≤ 2 ^ 47
 
@@ -60,15 +64,6 @@ def called (os : Os) (hw : SHw) (t : Thread) (r : Nat) : Thread :=
     flags := os.callFlags (t.reg .rax) t.args t.reg t.flags }
   (((tc.set .rax r).set .rcx (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next
 
-/-- Where a new thread stands at a lock at which its starter stands so. -/
-def Stand.born : Stand → Stand
-  | .fresh f => .fresh f
-  | _ => .out
-
-open Classical in
-/-- Where a thread stands after the locks `Q` are shared. -/
-noncomputable def opened (Q : Nat → Prop) (st : Nat → Stand) (l : Nat) : Stand := if Q l then .out else st l
-
 /-- The next instruction of thread `k`, which sees `σ`, and what holds after it; `P` are the places of the text. -/
 inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sight → Prop) (k : Nat)
     (σ : Sight) : Prop where
@@ -77,45 +72,33 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sigh
       (∀ start t' m', Exec hw start σ.val σ.t i t' m' →
         P k ⟨norm t', σ.own, mask σ.own (t'.view m'), σ.stand, cleaned i σ.clean, σ.alone, σ.deal⟩) →
       Case img os hw W P k σ
-  /-- A look at the node before: the thread learns what it holds. -/
-  | look {l m p : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.locked .cmpxchg o d) → σ.t.addr o = 8 * p →
-      σ.t.reg .rax = 0 → σ.t.reg d = 0 → σ.stand l = .waits m p → Quiet (img.ann σ.t.rip) →
-      P k ⟨{ σ.t.next with flags := cmpFlags 0 0 }, σ.own, σ.val, Function.update σ.stand l (.turn m p), True,
-        σ.alone, σ.deal⟩ →
-      (∀ v, v ≠ 0 → v < 2 ^ 64 →
-        P k ⟨{ (σ.t.set .rax v).next with flags := cmpFlags 0 v }, σ.own, σ.val, σ.stand, True, σ.alone, σ.deal⟩) →
+  /-- A look at the number the lock serves: the thread learns whether it is its own. -/
+  | look {l v : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.locked .cmpxchg o d) → σ.t.addr o = 8 * W.turn l →
+      σ.t.reg .rax = v → σ.t.reg d = v → v < 2 ^ 64 → σ.stand l = .waits v → Quiet (img.ann σ.t.rip) →
+      P k ⟨{ σ.t.next with flags := cmpFlags v v }, σ.own, σ.val, Function.update σ.stand l .turn, True, σ.alone,
+        σ.deal⟩ →
+      (∀ u, u ≠ v → u < 2 ^ 64 →
+        P k ⟨{ (σ.t.set .rax u).next with flags := cmpFlags v u }, σ.own, σ.val, σ.stand, True, σ.alone, σ.deal⟩) →
       Case img os hw W P k σ
-  /-- The thread puts its node into the queue and learns the node before. -/
-  | enter {l m : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.locked .xchg o d) → σ.t.addr o = 8 * W.tail l →
-      σ.t.reg d = 8 * m → 8 * m < 2 ^ 64 → σ.stand l = .out → W.node l m → (∀ b, InWord m b → σ.own b) →
-      wordOf σ.val m ≠ 0 → Quiet (img.ann σ.t.rip) →
-      (∀ p, W.node l p → 8 * p < 2 ^ 64 →
-        P k ⟨(σ.t.set d (8 * p)).next, fun b => ¬ InWord m b ∧ σ.own b, mask (fun b => ¬ InWord m b ∧ σ.own b) σ.val,
-          Function.update σ.stand l (.waits m p), True, σ.alone, σ.deal⟩) →
+  /-- The thread enters the queue and learns its number. -/
+  | enter {l : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.locked .xadd o d) → σ.t.addr o = 8 * W.next l →
+      σ.t.reg d = 1 → σ.stand l = .out → Quiet (img.ann σ.t.rip) →
+      (∀ v fl, v < 2 ^ 64 → P k ⟨{ (σ.t.set d v).next with flags := fl }, σ.own, σ.val,
+        Function.update σ.stand l (.waits v), True, σ.alone, σ.deal⟩) →
       Case img os hw W P k σ
   /-- The thread takes the lock, and with it the bytes the lock keeps, whatever they hold. -/
-  | take {l m p : Nat} {i : SInstr} : img.code σ.t.rip = some i → Local i → Sure σ.t i → reach σ.t i = none →
-      img.ann σ.t.rip = some (.acquire l (W.rank l)) → σ.stand l = .turn m p →
-      (∀ l' m' p', σ.stand l' = .holds m' p' → W.rank l' < W.rank l) →
+  | take {l : Nat} {i : SInstr} : img.code σ.t.rip = some i → Local i → Sure σ.t i → reach σ.t i = none →
+      img.ann σ.t.rip = some (.acquire l (W.rank l)) → σ.stand l = .turn →
+      (∀ l', σ.stand l' = .holds → W.rank l' < W.rank l) →
       (∀ start t' m' val, Exec hw start σ.val σ.t i t' m' → (∀ b, σ.own b → val b = σ.val b) →
         P k ⟨norm t', fun b => W.keeps l b ∨ σ.own b, mask (fun b => W.keeps l b ∨ σ.own b) val,
-          Function.update σ.stand l (.holds m p), cleaned i σ.clean, σ.alone, σ.deal⟩) →
+          Function.update σ.stand l .holds, cleaned i σ.clean, σ.alone, σ.deal⟩) →
       Case img os hw W P k σ
-  /-- The thread leaves the lock and what it keeps, and goes on with the node before its own. -/
-  | leave {l m p : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.locked .xchg o d) → σ.t.addr o = 8 * m →
-      σ.t.reg d = 0 → img.ann σ.t.rip = some (.release l) → σ.stand l = .holds m p →
-      (∀ b, W.keeps l b → σ.own b) →
-      (∀ v val, v < 2 ^ 64 → (∀ b, InWord p b → ¬ σ.own b) → (∀ b, σ.own b → ¬ W.keeps l b → val b = σ.val b) →
-        P k ⟨(σ.t.set d v).next, fun b => InWord p b ∨ ¬ W.keeps l b ∧ σ.own b,
-          mask (fun b => InWord p b ∨ ¬ W.keeps l b ∧ σ.own b) val, Function.update σ.stand l .out, True, σ.alone,
-          σ.deal⟩) →
-      Case img os hw W P k σ
-  /-- The only thread shares the locks `Q`, whose free nodes are `f`, at a fence. -/
-  | share (Q : Nat → Prop) (f : Nat → Nat) : img.code σ.t.rip = some .mfence → Quiet (img.ann σ.t.rip) → σ.alone →
-      (∀ l, Q l → σ.stand l = .fresh (f l) ∧ W.node l (f l) ∧ wordOf σ.val (W.tail l) = 8 * f l ∧
-        wordOf σ.val (f l) = 0) → (∀ b, OfLocks W Q f b → σ.own b) →
-      P k ⟨σ.t.next, fun b => ¬ OfLocks W Q f b ∧ σ.own b, mask (fun b => ¬ OfLocks W Q f b ∧ σ.own b) σ.val,
-        opened Q σ.stand, True, σ.alone, σ.deal⟩ →
+  /-- The thread leaves the lock and what it keeps. -/
+  | leave {l : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.locked .xadd o d) → σ.t.addr o = 8 * W.turn l →
+      σ.t.reg d = 1 → img.ann σ.t.rip = some (.release l) → σ.stand l = .holds → (∀ b, W.keeps l b → σ.own b) →
+      (∀ v fl, v < 2 ^ 64 → P k ⟨{ (σ.t.set d v).next with flags := fl }, fun b => ¬ W.keeps l b ∧ σ.own b,
+        mask (fun b => ¬ W.keeps l b ∧ σ.own b) σ.val, Function.update σ.stand l .out, True, σ.alone, σ.deal⟩) →
       Case img os hw W P k σ
   | call : img.code σ.t.rip = some .syscall → os.exits (σ.t.reg .rax) = false →
       (∀ h, os.spawn h (σ.t.reg .rax) σ.t.args = none) → (∀ r, os.maps (σ.t.reg .rax) σ.t.args r = none) →
@@ -130,7 +113,7 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sigh
       (∀ h, os.spawn h (σ.t.reg .rax) σ.t.args = none) → (∀ r, os.maps (σ.t.reg .rax) σ.t.args r = none) →
       Mute os (σ.t.reg .rax) σ.t.args →
       CallsIn img (σ.t.reg .rax) σ.t.args σ.own → Quiet (img.ann σ.t.rip) → σ.clean →
-      (∀ l, σ.stand l = .out ∨ ∃ f, σ.stand l = .fresh f) → σ.deal.due σ.own σ.val → Case img os hw W P k σ
+      (∀ l, σ.stand l = .out) → σ.deal.due σ.own σ.val → Case img os hw W P k σ
   /-- The thread starts another, gives it the bytes `Q`, and agrees with it that it leaves `R`; or the host refuses. -/
   | spawn (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) : img.code σ.t.rip = some .syscall →
       os.exits (σ.t.reg .rax) = false →
@@ -146,7 +129,7 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sigh
             else word (os.spawnRegs (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags q),
           os.spawnFlags (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags, [], false,
             (entry, σ.t.args.getD 2 0), false⟩,
-          Q, mask Q σ.val, fun l => (σ.stand l).born, True, False, ⟨R, fun _ => none⟩⟩) →
+          Q, mask Q σ.val, fun _ => .out, True, False, ⟨R, fun _ => none⟩⟩) →
       Case img os hw W P k σ
   /-- The thread waits for the end of thread `j`, which it started, and owns what that one left. -/
   | join {c j : Nat} {g : GReg} {K : Kid} : img.code σ.t.rip = some .syscall → os.exits (σ.t.reg .rax) = false →
@@ -188,7 +171,7 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sigh
 
 variable {tr : STrace} {img : SImage} {os : Os} {hw : SHw} {W : Sites} {B B' : Book} {g : Ring}
   {a b i j k l m n nn r rip w v : Nat} {args : List Nat} {s s' : SState} {t t' : Thread} {p : Pending} {e e' : SEv}
-  {x : Nat → Option Nat} {P : Nat → Sight → Prop} {Q : Nat → Prop} {σ : Sight} {ι : SInstr} {o : Option Nat}
+  {P : Nat → Sight → Prop} {Q : Nat → Prop} {σ : Sight} {ι : SInstr} {o : Option Nat}
 
 theorem read_acquire {q : SOp} (h : q.read t = .acquire l r) : q = .acquire l r := by
   cases q <;> first | (cases h; rfl) | cases h
@@ -261,14 +244,11 @@ theorem handed_some {own : Nat → Option Nat} : handed own Q (some k) b = some 
 theorem live_of (h : World tr img W n B s) (ht : s.threads k = some t) (hd : t.done = false) : B.live k :=
   (h.runs k).mpr ⟨t, ht, hd⟩
 
-theorem opened_at {Q : Nat → Prop} {st : Nat → Stand} (h : Q l) : opened Q st l = .out := if_pos h
-
-theorem opened_not {Q : Nat → Prop} {st : Nat → Stand} (h : ¬ Q l) : opened Q st l = st l := if_neg h
-
 /-- Where a thread stands at the other locks when it moves at one. -/
 theorem stands_update {st : Nat → Stand} {st' : Stand} {own : Nat → Option Nat} {pend : Nat → List Nat} {g : Ring}
-    (h : ∀ l, Stands tr img n (B.ring l) k (st l)) (h1 : Stands tr img (n + 1) g k st') (l' : Nat) :
-    Stands tr img (n + 1) ((B.turn l g own pend).ring l') k (Function.update st l st' l') := by
+    (h : ∀ l, Stands tr img n (W.turn l) (B.ring l) k (st l))
+    (h1 : Stands tr img (n + 1) (W.turn l) g k st') (l' : Nat) :
+    Stands tr img (n + 1) (W.turn l') ((B.turn l g own pend).ring l') k (Function.update st l st' l') := by
   by_cases hll : l' = l
   · subst hll
     rw [turn_same, Function.update_self]
