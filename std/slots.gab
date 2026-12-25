@@ -16,6 +16,10 @@ const LAST: u64 = 1 << 63;
 pub record Slots[T: type] {
     places: List[Place[T]];
     gone: List[usize];  // Places without an object
+    invariant forall i in 0 ..< gone.len:
+        gone.items()[i] < places.len && places.items()[gone.items()[i]].value.is_none()
+        && places.items()[gone.items()[i]].turn < LAST;
+    invariant forall i in 0 ..< gone.len: forall j in 0 ..< i: gone.items()[i] != gone.items()[j];
 }
 
 pub fn Slots.create(room: usize) -> Self else OutOfMemory
@@ -33,7 +37,6 @@ pub fn Slots.add(self: &mut Self, value: T) -> Name else Rejected[T] uses alloca
         self.places.push(Place::[T]()) else fail Rejected(value);
     }
     let places = self.places.items_mut();
-    if i >= places.len || places[i].turn >= LAST || places[i].value.is_some() { fail Rejected(value); }
     places[i].turn += 1;
     places[i].value = .some(value);
     return Name(place: i, turn: places[i].turn);
@@ -66,4 +69,28 @@ pub fn Slots.remove(self: &mut Self, name: Name) -> T else Missing uses allocate
 pub fn Slots.free[T: copied](self: Self) uses allocate {
     self.places.free();
     self.gone.free();
+}
+
+/// Ends the container and gives its objects, the youngest place first: `for thread in threads.take_all() { ... }`.
+@ends pub fn Slots.take_all(self: Self) -> Objects[T] uses allocate {
+    self.gone.free();
+    return Objects(places: self.places);
+}
+
+pub record Objects[T: type] { places: List[Place[T]]; }
+
+implement[T: type] Draining[T] for Objects[T] {
+    fn left(self: &Self) -> usize { return self.places.len; }
+
+    fn next(self: &mut Self) -> T else Empty {
+        while self.places.len > 0
+            invariant self.places.len <= old(self.places.len)
+        {
+            let place = self.places.pop() else { break; }
+            if let .some(value) = place.value { return value; }
+        }
+        fail Empty();
+    }
+
+    @ends fn end(self: Self) { self.places.free_empty(); }
 }

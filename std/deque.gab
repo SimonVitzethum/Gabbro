@@ -65,6 +65,13 @@ pub fn Deque.get(self: &Self, index: usize) -> &T from self else Outside {
     return value;
 }
 
+/// The row gives its values to a `for`, the first one first, and ends with it: `for job in jobs { ... }`.
+implement[T: type, H: heap = heap] Draining[T] for Deque[T, H] {
+    fn left(self: &Self) -> usize { return self.count; }
+    fn next(self: &mut Self) -> T else Empty { return self.pop_front()?; }
+    @ends fn end(self: Self) { self.free_empty(); }
+}
+
 pub fn Deque.free[T: copied](self: Self) { self.places.free(); }
 
 pub fn Deque.free_empty(self: Self) requires self.len == 0 { self.places.free(); }
