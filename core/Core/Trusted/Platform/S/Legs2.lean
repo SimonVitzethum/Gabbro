@@ -280,10 +280,10 @@ def SOp.effectRegs : SOp → List GReg
 
 /-- Current answers on S, as on A and B: an answer stored to memory and loaded back is followed through memory
     (`Taint.memAns`, buffered stores included). Every input that an effect of a thread depends on, through registers,
-    flags, control or memory, is the thread's last input to its question (a thread a call starts takes over its
-    parent's): a system call by its number and arguments, a write by its value and address, a load by the answers of the
-    bytes it reads, an operation of the language by its register, a lock or a change of domain by its control; an
-    operation of the language by every register it reads. -/
+    flags, control or memory, is the last input to its question of the thread that received it, before the effect,
+    whichever thread acts on it (as `takenBy` on A and `TakenByB` on B): a system call by its number and arguments, a
+    write by its value and address, a load by the answers of the bytes it reads, an operation of the language by its
+    register, a lock or a change of domain by its control; an operation of the language by every register it reads. -/
 def AnswersCurrent : Prop :=
   ∀ i k, tr.thread i = some k →
     ∀ q j, (q, j) ∈ (match tr[i]? with
@@ -326,7 +326,7 @@ def AnswersCurrent : Prop :=
          | some (.div r) => (tr.taint img i).ans k r ++ (tr.taint img i).ans k .rax ++
            (tr.taint img i).ans k .rdx ++ (tr.taint img i).pcAns k
          | _ => [])
-      | _ => []) → (tr.taint img i).taken k q = some j
+      | _ => []) → ∃ k', tr.thread j = some k' ∧ (tr.taint img i).taken k' q = some j
 
 /-- Accesses others can see are marked: a plain load or store of a word that another thread also accesses in the run,
 that a party outside the image writes or reads, that lies in a window open to a party (which reads it), in a region
