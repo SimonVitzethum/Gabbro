@@ -56,7 +56,9 @@ pub fn Cache.get(self: &mut Self, key: K.N) -> &V from self else Missing {
 }
 
 pub fn Cache.put(self: &mut Self, key: K, value: V) else OutOfMemory uses allocate {
-    if self.held.len >= self.most { self.drop_one(); }
+    if self.held.len >= self.most {
+        let _ = self.held.get(key.name()) else { self.drop_one(); }
+    }
     let _ = self.held.put(key, Held(value, rank: self.policy.put())) else fail OutOfMemory();
 }
 
