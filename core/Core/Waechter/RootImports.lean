@@ -68,5 +68,6 @@ public import Core.Trusted.Proofs.AB.Several.Kept.Leaks
 public import Core.Trusted.Proofs.AB.Several.Kept.Freed
 public import Core.Trusted.Proofs.AB.Several.Kept.Within
 public import Core.Trusted.Proofs.AB.Several.Kept.Spawns
+public import Core.Trusted.Proofs.AB.Several.Kept.Public
 public import Core.Trusted.Proofs.AB.Several.Kept.All
 public import Core.Lang.M0a.Proofs.Crew.Beside
