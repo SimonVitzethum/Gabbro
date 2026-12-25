@@ -105,7 +105,7 @@ theorem legs_of (M : CodeModel)
     goal_confined M ha, goal_parties M ha, goal_row24 M ha, goal_row25 M ha, goal_row26 M ha, goal_row27 M ha,
     goal_row31 M ha, guaranteesA, guaranteesAFree, guaranteesB, guaranteesBFree, ⟨goal_coupling M ha he guaranteesA,
       goal_couplingFree M ha he guaranteesAFree⟩,
-    goal_secure M ha he guaranteesA, goal_secureFree M ha he guaranteesAFree,
+    goal_secure M he ha guaranteesA, goal_secureFree M he ha guaranteesAFree,
     goal_refines M ha guaranteesA guaranteesAFree guaranteesB guaranteesBFree, goal_progressA M ha he,
     goal_continues M ha he, goal_progressB M ha he, goal_progressFree M ha he, goal_scOnlyB M ha he,
     goal_portable M ha he, goal_deterministic M ha, goal_probGuarantees M ha, goal_shares M ha, goal_sharesFree M ha,
@@ -115,7 +115,8 @@ theorem legs_of (M : CodeModel)
       (runs_noDownFlow M ha hrules hown) (runs_storesWithinLabel M ha hrules hown)
       (runs_answersCurrent M ha hrules hown) (goal_system M ha hrules hown),
     fun p hp => ⟨goal_osCatalogue M ha he p hp, goal_durableMappable M ha he p hp,
-      (image_conjuncts M ha hrules p hp).1, ⟨OnS.realises_back M ha hrules hown he hp, OnS.forward_leg M hrules hown ha he p hp,
+      (image_conjuncts M ha hrules p hp).1, ⟨OnS.realises_back M ha hrules hown he hp,
+        OnS.forward_leg M hrules hown ha he p hp,
         OnS.realises_stores M ha hrules hown hp, OnS.stalls_as_a M ha hrules hown hp⟩,
       goal_entryBoundOne M ha he p hp, goal_bounded M ha he p hp, goal_closed M ha he p hp,
       (image_conjuncts M ha hrules p hp).2,
