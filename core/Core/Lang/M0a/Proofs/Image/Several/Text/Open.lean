@@ -178,7 +178,7 @@ theorem Next.spawnI (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (
     rw [kept fl r .rbp nofun nofun nofun, e3 .rbp nofun nofun nofun nofun, hb]
     exact word_id hy.word
   have ans : ∀ fl r, p'.answered os hw fl r .rax = word r := fun _ _ => Place.answer
-  have call : ∀ {σ}, Meets σ p' → Calling p (p.at_ + 5) 3 (y.entry c) σ := fun h => h.calling rfl e1 e2 rfl rfl rfl
+  have call : ∀ {σ}, Meets σ p' → Calling p (p.at_ + 5) 3 (y.entry c) σ := fun h => h.calling rfl e1 e2 rfl rfl rfl rfl
   refine .spawn Q R (o 5 _ rfl).1 ?_ ?_ ?_ ?_ (quiet_at (o 5 _ rfl).2) h1 (fun r h v m fl ha hno => ?_)
     (fun r h entry sp fl hr hd hsq => ?_) (fun j h entry sp fl hj hsq σ τ hσ hn hτ => ?_) ?_
   · show os.exits (r₁ .rax) = false
@@ -293,7 +293,7 @@ theorem Next.joinI (hy : Low y) (hos : Serves img os) (o : Holds img p.at_ (join
   · show os.awaits (r₁ .rax) _ = _
     rw [e1]
     exact hos.awaits _ _ (congrArg some e2)
-  · refine (fun q hq b => h own q b σ τ (hσ.calling rfl e1 e2 rfl rfl rfl) (by rw [hσ.reg]; exact e4) hq) _ hτ
+  · refine (fun q hq b => h own q b σ τ (hσ.calling rfl e1 e2 rfl rfl rfl rfl) (by rw [hσ.reg]; exact e4) hq) _ hτ
       ⟨rfl, fun g d1 d2 d3 d4 d5 d6 => ?_, fun _ => Iff.rfl, c2, c1, c3, rfl, rfl, Place.answered_small⟩
     exact (hos.kept (.inr rfl) e1 d1 d2 d6).trans (congrArg word (e3 g d1 d2 d3 d4 d5))
 

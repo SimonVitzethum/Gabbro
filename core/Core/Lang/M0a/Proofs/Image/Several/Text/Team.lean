@@ -212,8 +212,8 @@ theorem ready_out (h : ∀ l, p.stand l = .out) : Ready W l p := ⟨h l, fun l' 
 
 /-- The end of a thread, where a trail tells nothing. -/
 theorem silent_end {F : Nat → Sight → Prop} {k : Walk Unit} {m : Option SOp} (σ τ : Sight)
-    (_ : σ.t.rip = p.at_ + 4) (_ : σ.t.reg .rbp = p.reg .rbp) (_ : Calling p (p.at_ + 5) 4 0 τ) : ∃ g, ((Trail.free
-        F).link k.tale σ .on τ g ∨
+    (_ : σ.t.rip = p.at_ + 4) (_ : σ.t.reg .rbp = p.reg .rbp) (_ : σ.stand = p.stand)
+    (_ : Calling p (p.at_ + 5) 4 0 τ) : ∃ g, ((Trail.free F).link k.tale σ .on τ g ∨
       m = none ∧ g = k.tale) ∧ ∀ ρ, Calling p (p.at_ + 5) 4 0 ρ → ∃ g', (Trail.free F).link g ρ .gone ρ g' :=
   ⟨(), .inl trivial, fun _ _ => ⟨(), trivial⟩⟩
 

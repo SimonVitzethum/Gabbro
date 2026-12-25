@@ -193,7 +193,7 @@ theorem place_form {a s w l m n : Nat} {on : (Extra.allocL a s w l m n).on = tru
   have H3 := h.holds.frame k3
   have h9 := (place_reaches (K := K) (m := k) H3 hc (g3.trans (place_word H3 hc).symm)).1
   refine .take (.lent (i := .store ⟨.rax, 0⟩ .rdx) (yard_some hy) (by rw [r3]; exact hS.2.2.2.1) rfl
-    ⟨rfl, .inr ⟨n, c, hc, h6, h9⟩⟩ fun _ => ?_)
+    ⟨rfl, n, c, hc, h6, fun h => Option.some_ne_none [0] ((if_pos rfl).symm.trans h), h9⟩ fun _ => ?_)
   show Leads I _ _ .no { q3.next with view := S.Pending.apply ⟨q3.addr ⟨.rax, 0⟩, S.bytesOf (q3.reg .rdx)⟩ q3.view }
   rw [h9, e3]
   have H4 : Holds P { R.setArr n (some [0]) with key := upd R.key n true } B L

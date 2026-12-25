@@ -58,9 +58,7 @@ theorem mapWords_bytes : 8 * mapWords = 2 ^ 47 := rfl
 theorem Mapped.reaches (hI : I.Alone) (h : Mapped I u d s.mapped) (hf : I.own ≤ 2 ^ 28) {a : Nat}
     (ha : Reaches I u d a) :
     ¬ S.badAddr s a := by
-  obtain ⟨_, ⟨l, rfl, c, hc, h1, h2⟩ | ⟨x, l, h1, _⟩⟩ := ha
-  swap
-  · exact nomatch (Img.cell_none hI.yard x).symm.trans h1
+  obtain ⟨_, l, rfl, c, hc, h1, h2⟩ := ha
   have key : ∀ b n : Nat, (8 * b, n) ∈ s.mapped → b ≤ l → 8 * l + 8 ≤ 8 * b + n → l < mapWords →
       ¬ S.badAddr s (8 * l) := by
     intro b n hm hb hn hl hbad

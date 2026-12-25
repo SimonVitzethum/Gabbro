@@ -129,7 +129,7 @@ theorem Cast.On.locks (O : Z.Ok img os hw W) {on : (Extra.lock l n).on = true}
     exact stand_ledger (O.code c hc) (stand_app.mp hF.here.stand).1
   refine S.Ledger.Next.lock (k := (⟨⟨_, _, _, _⟩, j⟩ : S.Ledger.Walk Tale)) (y := Z.yard c) (p := p.place σ) (O.seats
       hc hl) hstand
-    ⟨(h.keeps.keys l).out hfree, fun i h1 => ?_⟩ (fun a q ha T σ₀ σ' hσ₀ hσ => ?_) σ hT.meets
+    ⟨(h.keeps.keys l).out hfree, fun i h1 => ?_⟩ (fun a q ha hst T σ₀ σ' hσ₀ hσ => ?_) σ hT.meets
   · cases h2 : R.mine i with
     | none => cases ((h.keeps.keys i).out h2).symm.trans h1
     | some r => exact ((h.keeps.keys i).held r h2).2.1 ▸ hord i r h2
@@ -168,7 +168,7 @@ theorem Cast.On.locks (O : Z.Ok img os hw W) {on : (Extra.lock l n).on = true}
   have hR := more_rel (n := 8) hr (.more (.lock hfree hord hw'))
     (by rw [lock_image (O.yard c hc)]; rfl) T.at_ hH
   obtain ⟨r, hr1, hr2⟩ := hT.rooms
-  refine Cast.Way.past (.here hR) hu (.lock hl
+  refine Cast.Way.past (fun i => ?_) (.here hR) hu (.lock hl
     ⟨by rw [hσ₀.rip, ha]; exact (hstand 7 _ rfl).2,
       by rw [hσ₀.rip, ha]; exact fun h9 => nomatch h9.symm.trans (hstand 7 _ rfl).1⟩
     (.lock hfree hord hw') hv) (fun _ => ⟨_, by rw [startsOf_append]; exact List.append_nil _,
@@ -177,6 +177,11 @@ theorem Cast.On.locks (O : Z.Ok img os hw W) {on : (Extra.lock l n).on = true}
       ⟨r, hr1, hr2.owned fun b _ => hown b⟩, by rw [hσ.deal, T.deal]; exact hT.due⟩
     (h.keeps.turn O (fun b h1 _ => ⟨hown b h1, hs b h1⟩) (by rw [hσ.deal, T.deal]; rfl) (fun i h1 => ?_)
       ⟨fun r h1 => ⟨hl, (Option.some.inj h1).symm, ?_⟩, fun _ b hb => (hσ.own b).mpr ((T.own b).mpr (.inl hb)), nofun⟩)
+  · by_cases h1 : i = l
+    · subst h1
+      exact .inl ⟨_, by rw [hσ₀.rip, ha]; exact (hstand 7 _ rfl).2⟩
+    · rw [hσ₀.stand, hst, Function.update_of_ne h1]
+      exact h.keeps.stands i
   · rw [hσ.stand, T.stand]
     exact Function.update_of_ne h1 _ _
   · rw [hσ.stand, T.stand]
@@ -203,7 +208,7 @@ theorem Cast.On.unlocks (O : Z.Ok img os hw W) {on : (Extra.unlock l).on = true}
     exact stand_ledger (O.code c hc) (stand_app.mp hF.here.stand).1
   refine S.Ledger.Next.unlock (k := (⟨⟨_, _, _, _⟩, j⟩ : S.Ledger.Walk Tale)) (y := Z.yard c) (p := p.place σ) (O.seats
       hc hl) hstand hst (key.place hheld)
-    (fun a q ha ha₁ ha₂ T σ₀ σ' hσ₀ hσ => ?_) σ hT.meets
+    (fun a q ha ha₁ ha₂ hst' T σ₀ σ' hσ₀ hσ => ?_) σ hT.meets
   -- what lies in the place now
   have hv : ∀ v ∈ w, S.wordOf σ₀.val (Z.latch (.cell l)) = v := by
     intro v h1
@@ -240,7 +245,7 @@ theorem Cast.On.unlocks (O : Z.Ok img os hw W) {on : (Extra.unlock l).on = true}
         exact nomatch (hgate h0).symm.trans hkey.1⟩
   have hR := more_rel (n := 3) hr (.more (.unlock hheld hkey)) (by rw [unlock_image (O.yard c hc)]; rfl) T.at_ hH
   obtain ⟨r, hr1, hr2⟩ := hT.rooms
-  refine Cast.Way.past (.here hR) hu (.unlock hl
+  refine Cast.Way.past (by rw [Unhurried, hσ₀.stand, hst']; exact fun i => h.keeps.stands i) (.here hR) hu (.unlock hl
     ⟨by rw [hσ₀.rip, ha]; exact (hstand 2 _ rfl).2,
       by rw [hσ₀.rip, ha]; exact fun h9 => nomatch h9.symm.trans (hstand 2 _ rfl).1⟩
     (.unlock hheld hkey) hv) (fun _ => ⟨_, by rw [startsOf_append]; exact List.append_nil _,

@@ -170,7 +170,8 @@ theorem Housed.turn (O : Z.Ok img os hw Q) (hf : Few s) (hap : S.Ledger.Apart os
             s'.mapped :=
           fun q h8 h9 h10 => by
             rw [b5]
-            exact S.Ledger.call_erased (H.maps_other (by rw [b3]; decide) (by rw [b3]; decide) _ _) hu h10 (off_range_ne h9
+            exact S.Ledger.call_erased (H.maps_other (by rw [b3]; decide) (by rw [b3]; decide) _ _)
+                hu h10 (off_range_ne h9
                 h7 h8)
         refine ⟨fun _ => h6, fun _ r hr => ?_, fun j u hj hu hd r hr => ?_⟩
         · obtain ⟨a1, a2, a3⟩ := h.room old T.runs r (by rw [h1]; exact .tail _ hr)
