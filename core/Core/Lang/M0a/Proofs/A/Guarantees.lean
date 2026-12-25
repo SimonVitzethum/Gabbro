@@ -103,6 +103,7 @@ structure Starts (p : Prog) (hw : Hw) (u : CSys) : Prop where
   cells : ∀ b, u.ref.cells b = none
   held : ∀ c, u.ref.held c = []
   ranks : ∀ l, u.ref.lockRank l = none
+  queue : u.ref.serving = u.ref.nextTicket
 
 theorem unlocked_empty {s : State} (h1 : ∀ l, s.locks l = none) (h2 : ∀ c l, s.ticket c l = none)
     (h3 : ∀ b, s.cells b = none) : Unlocked s :=
@@ -111,7 +112,7 @@ theorem unlocked_empty {s : State} (h1 : ∀ l, s.locks l = none) (h2 : ∀ c l,
 /-- Every start is one of the rig. -/
 theorem Starts.rig (hp : p.Ok) (hw' : Selected p.text hw) (h : Starts p hw u) :
     p.rig.Alive (elaborateText p.text) (Decl.ofText p.text) hw (fun _ => []) u :=
-  hp.starts_rig hw' h.begins h.alive.tidy h.alive.dom h.alive.free h.ranks h.held
+  hp.starts_rig hw' h.begins h.alive.tidy h.alive.dom h.alive.free h.ranks h.held h.queue
 
 theorem Prog.Ok.init (hp : p.Ok) (hw : Hw) :
     Starts p hw (codeInit (elaborateText p.text) (domainsOfText p.text) (durableOfText p.text)) := by
@@ -121,7 +122,7 @@ theorem Prog.Ok.init (hp : p.Ok) (hw : Hw) :
   have hs : u.ref = State.empty (domainsOfText p.text) none := by rw [← hu]; rfl
   exact ⟨.begins hb (by rw [hs]; exact empty_tidy hp.meek.main _) (by rw [hs, empty_dom])
     (by rw [hs]; exact unlocked_empty (fun _ => rfl) (fun _ _ => rfl) fun _ => rfl), hb, fun _ => by rw [hs]; rfl,
-    fun _ => by rw [hs]; rfl, fun _ => by rw [hs]; rfl⟩
+    fun _ => by rw [hs]; rfl, fun _ => by rw [hs]; rfl, by rw [hs]; rfl⟩
 
 theorem Prog.Ok.free (hp : p.Ok) (hw : Hw) {s : State} {ctl : Ctx → Ctl} {ua : Nat → Nat} (h : AdmissibleStart s)
     (h1 : s.dom = domainsOfText p.text) (h2 : s.durRegion = durableOfText p.text)
@@ -129,11 +130,12 @@ theorem Prog.Ok.free (hp : p.Ok) (hw : Hw) {s : State} {ctl : Ctx → Ctl} {ua :
   rw [hp.headed.durable] at h2
   have hb := Begins.free (code := elaborateText p.text) (decl := Decl.ofText p.text) (hw := hw) (ua := ua) h h2
     hp.meek.main h3
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hk, _, _, _, _, _, _, _, _, _, ht, _⟩ := id h
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hk, _, _, _, _, _, _, _, hx, hv, ht, _⟩ := id h
   exact ⟨.begins hb (free_tidy hp.meek.main h h2) h1 (unlocked_empty hb.locks (fun _ _ =>
     by rw [show s.ticket = _ from ht])
     fun b => by rw [show s.cells = _ from h.1]), hb, fun b => by rw [show s.cells = _ from h.1],
-    fun c => by rw [show s.held = _ from h.2.2.1], fun _ => by rw [show s.lockRank = _ from hk]⟩
+    fun c => by rw [show s.held = _ from h.2.2.1], fun _ => by rw [show s.lockRank = _ from hk],
+    hv.trans hx.symm⟩
 
 /-- All guarantees of A for a run from any start; the declarations read the recovery invariant as the goal does from the
     canonical start and from a free one. -/

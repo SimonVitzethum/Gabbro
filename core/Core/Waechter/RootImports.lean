@@ -43,7 +43,10 @@ public import Core.Lang.M0a.Proofs.Crew.Owned
 public import Core.Lang.M0a.Proofs.Crew.Alive
 public import Core.Lang.M0a.Proofs.Crew.Aside
 public import Core.Lang.M0a.Proofs.Crew.Crew
-public import Core.Lang.M0a.Proofs.Crew.Ends
+public import Core.Lang.M0a.Proofs.Live.Crew.Queue
+public import Core.Lang.M0a.Proofs.Live.Crew.Sinks
+public import Core.Lang.M0a.Proofs.Live.Crew.Able
+public import Core.Lang.M0a.Proofs.Live.Crew.Ends
 public import Core.Lang.M0a.Proofs.Crew.Log
 public import Core.Lang.M0a.Proofs.Crew.Order
 public import Core.Lang.M0a.Proofs.Crew.Owing
