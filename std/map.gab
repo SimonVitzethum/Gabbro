@@ -1,8 +1,10 @@
 // A map from keys to values, both of which may be linear. A key is looked up by what names it: a number by itself, a
-// `List[u8]` by a text, `lines.get("main")`. So no key is made to ask for one. After the two loops of seek and of
-// free_place every place is taken; then the invariant of Map makes used equal to the length, which requires excludes,
-// so assert false holds: the place is not reached, and nothing is compiled for it. A quarter of the places stays empty,
-// so a search ends after a few steps unless many keys fall together. Each operation computes one hash and walks once.
+// `List[u8]` by a text, `lines.get("main")`. So no key is made to ask for one. Each operation computes one hash and
+// walks once, and a quarter of the places stays empty, so a search ends after a few steps unless many keys fall
+// together.
+//
+// After the two loops of seek and of free_place every place is taken; then the invariant of Map makes used equal to the
+// length, which requires excludes, so assert false holds: the place is not reached, and nothing is compiled for it.
 
 use std.list.List, std.text;
 
@@ -71,7 +73,7 @@ pub record Map[K: Key, V: type, H: heap = heap] {
 
 /// Keys that a stranger chooses fall together only by chance if the stranger does not know `seed`.
 pub fn Map.create(room: usize, seed: u64) -> Self else OutOfMemory
-    ensures result.places.len == room && result.used == 0
+    ensures result.len == 0 && result.places.len == room
     uses allocate
 {
     let places: own[[]optional[Item[K, V]], H] = memory.allocate_empty(room)?;

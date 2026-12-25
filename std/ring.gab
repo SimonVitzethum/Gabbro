@@ -61,15 +61,19 @@ pub fn Receiver.pop(self: &mut Self) -> T else Empty {
 
 @ends pub fn Receiver.leave(self: Self) -> optional[own[Ring[T, N]]] { return self.ring.leave(); }
 
-/// What is left of a ring without ends. No other context reaches it.
-pub fn Ring.pop(self: &mut Self) -> T else Empty ensures else self.head == self.tail {
-    let h = self.head.load(.relaxed);
-    let t = self.tail.load(.acquire);
-    if t == h { fail Empty(); }
-    let value = self.slots[h % N];
-    self.head.store(h +% 1, .release);
-    return value;
+/// What is left of a ring without ends: one value and the rest. Without a value the ring ends. No other context
+/// reaches it.
+@ends pub fn Ring.take(self: own[Self]) -> (value: T, rest: own[Self]) else Empty {
+    let mut rest = self;
+    let h = rest.head.load(.relaxed);
+    let t = rest.tail.load(.acquire);
+    if t == h {
+        rest.free_empty();
+        fail Empty();
+    }
+    let value = rest.slots[h % N];
+    rest.head.store(h +% 1, .release);
+    return value, rest;
 }
 
-/// Nothing is left in it.
-@ends pub fn Ring.free_empty(self: own[Self]) requires self.head == self.tail { self.free(); }
+@ends fn Ring.free_empty(self: own[Self]) requires self.head == self.tail { self.free(); }

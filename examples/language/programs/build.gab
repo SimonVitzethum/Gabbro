@@ -5,7 +5,7 @@
 // program's errors, and the first step that fails or ends otherwise than with 0 stops the build with a failure.
 // Programs are looked up in the current folder unless their name begins with `/`; there is no shell.
 
-use std.files, std.list.List, std.programs, std.short.Short, std.text;
+use std.files, std.list.List, std.pipes, std.programs, std.short.Short, std.text;
 
 declare app: domain(memory: 64 << 20);
 
@@ -168,45 +168,29 @@ fn run_step(steps: &[]Step, index: usize) -> bool else Failed {
     for i in 0 ..< step.argc {
         argv.push(step.args[i].text()) else fail Failed();
     }
-    let (reading, writing) = files.pipe() else fail Failed();
-    let mut answer = reading.reader() else {
-        writing.close();
-        fail Failed();
-    }
-    defer answer.close();
-    let program = programs.start(
-        programs.Order(file: step.program.text(), arguments: argv.items(), output: .given(writing), errors: .same)
-    )?;
-    let mut said = List.create::[u8](4096) else {
-        let _ = program.stop() else { }
-        fail Failed();
-    }
+    let mut said = List.create::[u8](4096)?;
     defer said.free();
-    let mut read_ok = true;
-    loop bounded 128 {
-        let count = answer.read(&mut said) else {
-            read_ok = false;
-            break;
-        }
-        if count == 0 { break; }
-    } else {
-        read_ok = false;
-    }
-    if !read_ok {
-        let _ = program.stop() else fail Failed();
-        if said.len > 0 {
-            files.print("{said.items()}") else fail Failed();
-        }
-        return false;
-    }
-    let ending = program.wait_or_stop(until: time.seconds(24 * 3600).from_now()) else fail Failed();
-    if said.len > 0 {
-        files.print("{said.items()}") else fail Failed();
-    }
+    let (here: mut answer, there) = pipes.incoming()?;
+    defer answer.close();
+    let until = time.seconds(24 * 3600).from_now();
+    let program = programs.start(
+        programs.Order(file: step.program.text(), arguments: argv.items(), output: .given(there), errors: .same)
+    )?;
+    let heard = hear(&mut answer, &mut said, until);
+    let ending = if heard { program.wait_or_stop(until)? } else { program.stop()? }
+    files.print("{said.items()}")?;
     return match ending {
-        .code(0) => read_ok;
+        .code(0) => heard;
         _ => false;
     }
+}
+
+/// Did all that the program writes come before `until`?
+fn hear(from: &mut pipes.Incoming, said: &mut List[u8], until: deadline) -> bool {
+    loop bounded until {
+        let count = from.read(said, until) else return false;
+        if count == 0 { return true; }
+    } else return false;
 }
 
 fn main(handoff: host.Handoff) -> u8 on start {

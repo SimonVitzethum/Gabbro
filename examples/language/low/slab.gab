@@ -14,7 +14,7 @@
 declare app: domain(memory: 8 << 20);
 
 const CLASSES: usize = 5;
-const LARGEST: usize = 512;
+pub const LARGEST: usize = 512;
 const MAX_MAGAZINE: usize = 8;
 const REFILL: usize = 4;
 
