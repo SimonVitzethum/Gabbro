@@ -110,6 +110,13 @@ pub fn Handle.open(name: &[]u8) -> Handle else FileError uses allocate, of Disk 
     return Handle(number);
 }
 
+/// A file of this name to read and write; what it held stands.
+pub fn Handle.open_read_write(name: &[]u8) -> Handle else FileError uses allocate, of Disk {
+    let (number, buffer) = open_as(name, 2)?;
+    buffer.free();
+    return Handle(number);
+}
+
 /// An empty file of this name, to read and write; what it held before is gone.
 pub fn Handle.create(name: &[]u8) -> Handle else FileError uses allocate, of Disk {
     let (number, buffer) = open_as(name, 0x242)?;
