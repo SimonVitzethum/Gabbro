@@ -36,6 +36,11 @@ structure Shade (sh : Shadow α) (D K : Reg → Prop) : Prop where
 theorem Shade.at (h : Shade sh D K) (pc : Nat) : Shade (sh.at pc) D K :=
   ⟨fun e he => h.ctl e (List.mem_filter.mp he).1, h.lab, h.capLab, h.msgLab, h.course⟩
 
+theorem Shade.mono (h : Shade sh D K) {D' K' : Reg → Prop} (hd : ∀ r, D r → D' r) (hk : ∀ k, K k → K' k) :
+    Shade sh D' K' :=
+  ⟨h.ctl, fun r hr => h.lab r fun hD => hr (hd r hD), fun k hr => h.capLab k fun hK => hr (hk k hK), h.msgLab,
+    h.course⟩
+
 theorem Shade.start (lab capLab : Reg → Nat) : Shade (Shadow.start lab capLab : Shadow α)
     (fun _ => True) fun _ => True :=
   ⟨fun _ he => (by cases he), fun _ h => (h trivial).elim, fun _ h => (h trivial).elim, fun _ => rfl, rfl⟩
@@ -65,7 +70,7 @@ variable {pc : Nat} {join : Option Nat} {post postCap : Reg → Nat} {msgAns : R
   {words : List Nat} {freeLab : Nat} {ph : α} {phQ : Nat}
 
 /-- An instruction of the stage keeps such a shadow, with the registers it writes written. -/
-theorem Shade.step (hf : CrewForm i) (h : Shade sh D K) (hr : (∀ r ∈ i.flow.2.1, ¬ D r) ∧ ∀ k ∈ i.flow.2.2.2, ¬ K k)
+theorem Shade.step (hf : TeamForm i) (h : Shade sh D K) (hr : (∀ r ∈ i.flow.2.1, ¬ D r) ∧ ∀ k ∈ i.flow.2.2.2, ¬ K k)
     (hpost : ∀ q ∈ i.flow.1, post q = 0) (hcap : ∀ q ∈ i.flow.2.2.1, postCap q = 0) :
     Shade (sh.step pc i join post postCap msgAns took words freeLab ph phQ) (fun r => D r ∧ r ∉ i.flow.1)
       fun k => K k ∧ k ∉ i.flow.2.2.1 := by
@@ -112,18 +117,18 @@ theorem Shade.step (hf : CrewForm i) (h : Shade sh D K) (hr : (∀ r ∈ i.flow.
     | nil => exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
     | cons a ws => exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
   | const | arith | jump | load | send | ask | msgPayload | msgPresent | stop | allocS | free | assert | spawn | join
-      | mark | require =>
+      | mark | require | lock | unlock | share | pick | grant =>
     exact gen rfl (fun _ => rfl) (fun _ => rfl) rfl rfl hin
   | _ => exact hf.elim
 
 /-- Only a take changes which answers were taken last. -/
-theorem step_taken (hf : CrewForm i) (ht : ∀ m q, i ≠ .take m q) :
+theorem step_taken (hf : TeamForm i) (ht : ∀ m q, i ≠ .take m q) :
     (sh.step pc i join post postCap msgAns took words freeLab ph phQ).taken = sh.taken := by
   cases i with
   | take m q => exact (ht m q rfl).elim
   | store => cases words <;> rfl
   | const | arith | jump | branch | load | send | ask | msgPayload | msgPresent | stop | allocS | free | assert |
-      spawn | join | mark | require => rfl
+      spawn | join | mark | require | lock | unlock | share | pick | grant => rfl
   | _ => exact hf.elim
 
 end step
