@@ -180,6 +180,7 @@ theorem generic_serves {t : SCode} : Serves (imageOf t) loadedOs where
   mute _ h _ := by
     rcases h with rfl | rfl | rfl <;> exact ⟨rfl, decide_eq_false fun h => absurd h.1 (by decide), .inl rfl⟩
   still _ _ := ⟨rfl, rfl⟩
+  calm n hn args := by rcases hn with rfl | rfl <;> rfl
   awaits args a h := by
     show some (args.getD 0 0) = _
     rw [List.getD_eq_getElem?_getD, h]

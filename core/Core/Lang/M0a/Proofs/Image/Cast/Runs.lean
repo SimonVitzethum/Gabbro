@@ -32,7 +32,7 @@ theorem Cast.first (O : Z.Ok img os hw W) (h0 : Z.entry 0 = 0) :
   have own : ∀ b, 8 * ownWord ≤ b → b < 8 * Z.top → (∀ x, Z.Has x → ¬ InWord (Z.latch x) b) →
       (S.Ledger.Place.begin os W r fl).own b := fun b h1 h2 h3 => ⟨O.covered h1 h2, fun l h4 =>
     (A.of h4).elim (fun ⟨x, h5, h6⟩ => h3 x h5 h6) fun h5 => Nat.not_lt_of_le h5.1 h2⟩
-  refine O.enters O.main ⟨fun h1 => absurd rfl h1, fun _ => S.Ledger.word_lt _, fun b hb => ?_, fun _ _ => rfl,
+  refine O.enters O.main Cast.Way.there ⟨fun h1 => absurd rfl h1, fun _ => S.Ledger.word_lt _, fun b hb => ?_, fun _ _ => rfl,
     fun _ => rfl, fun _ _ => trivial, fun _ d h2 h3 b hb => ⟨?_, rfl⟩⟩ h0.symm
   · exact own b (Nat.le_trans (Nat.mul_le_mul_left 8 (O.under 0 O.main).1) hb.1) (O.lands O.main hb)
       fun x hx h1 => word_lands (A.lands x hx 0 O.main) h1 hb
