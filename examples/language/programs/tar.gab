@@ -176,7 +176,7 @@ fn list_archive(name: &[]u8) -> u8 {
     defer bytes.free();
     defer found.free();
     for entry in &found.items() {
-        files.print("{entry.size} {entry.name.text()}\n");
+        files.print("{entry.size} {entry.name.text()}\n") else return 1;
     }
     return 0;
 }

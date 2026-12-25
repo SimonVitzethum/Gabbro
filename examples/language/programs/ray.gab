@@ -109,8 +109,8 @@ fn main() -> u8 on start {
         }
         picture.push('\n') else return 1;
     }
-    files.print("{picture.items()}\n");
-    files.print("ray: total brightness {total}\n");
+    files.print("{picture.items()}\n") else return 1;
+    files.print("ray: total brightness {total}\n") else return 1;
     return 0;
 }
 

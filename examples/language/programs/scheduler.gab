@@ -105,13 +105,13 @@ fn main() -> u8 on start {
     let mut trace = List.create::[u8](16384) else return 1;
     defer trace.free();
     let stats = simulate(&table, 120, &mut trace) else return 1;
-    files.print("{trace.items()}\n");
+    files.print("{trace.items()}\n") else return 1;
     if schedulable(&table) {
-        files.print("scheduler: schedulable yes");
+        files.print("scheduler: schedulable yes") else return 1;
     } else {
-        files.print("scheduler: schedulable no");
+        files.print("scheduler: schedulable no") else return 1;
     }
-    files.print(", ticks 120, completed {stats.completed}, misses {stats.misses}, idle {stats.idle}\n");
+    files.print(", ticks 120, completed {stats.completed}, misses {stats.misses}, idle {stats.idle}\n") else return 1;
     return 0;
 }
 

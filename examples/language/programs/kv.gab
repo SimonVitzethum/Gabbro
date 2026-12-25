@@ -133,7 +133,7 @@ fn main() -> u8 on start {
         let mut bytes = data;
         let applied = replay(bytes.items(), &mut entries);
         bytes.free();
-        files.print("kv: replayed {applied} records\n");
+        files.print("kv: replayed {applied} records\n") else return 1;
     }
     let mut log = Writer.append_to(LOG_NAME) else {
         files.print_error("kv: cannot open {LOG_NAME}\n");
@@ -151,18 +151,18 @@ fn main() -> u8 on start {
         let (first: verb, rest) = text.field(line.items(), separator: ' ');
         let (first: key_bytes, rest: value_bytes) = text.field(rest, separator: ' ');
         let key = Short.of::[32](key_bytes) else {
-            files.print("bad key\n");
+            files.print("bad key\n") else return 1;
             continue;
         }
         if verb.same("get") {
             let found = entries.get(key.text()) else {
-                files.print("nothing\n");
+                files.print("nothing\n") else return 1;
                 continue;
             }
-            files.print("{found.text()}\n");
+            files.print("{found.text()}\n") else return 1;
         } else if verb.same("set") {
             let value = Short.of::[256](value_bytes) else {
-                files.print("value too long\n");
+                files.print("value too long\n") else return 1;
                 continue;
             }
             append_put(&mut log, &key, &value) else {
@@ -173,19 +173,19 @@ fn main() -> u8 on start {
                 files.print_error("kv: out of memory\n");
                 return 1;
             }
-            files.print("ok\n");
+            files.print("ok\n") else return 1;
         } else if verb.same("del") {
             append_del(&mut log, &key) else {
                 files.print_error("kv: the log cannot be written\n");
                 return 1;
             }
             let _ = entries.remove(key.text()) else { }
-            files.print("ok\n");
+            files.print("ok\n") else return 1;
         } else if verb.same("stop") {
-            files.print("kv: {entries.len} names\n");
+            files.print("kv: {entries.len} names\n") else return 1;
             break;
         } else {
-            files.print("unknown request\n");
+            files.print("unknown request\n") else return 1;
         }
     } else {
         files.print_error("kv: too many requests\n");
