@@ -154,12 +154,12 @@ fn main(handoff: host.Handoff) -> u8 on start {
     }
     defer answers.free();
     if answers.len == 0 {
-        files.print("{name}: no A records\n");
+        files.print("{name}: no A records\n") else return 1;
         return 1;
     }
     for answer in &answers.items() {
-        files.print("{name}: {answer.address[0]}.{answer.address[1]}.");
-        files.print("{answer.address[2]}.{answer.address[3]} (ttl {answer.ttl})\n");
+        files.print("{name}: {answer.address[0]}.{answer.address[1]}.") else return 1;
+        files.print("{answer.address[2]}.{answer.address[3]} (ttl {answer.ttl})\n") else return 1;
     }
     return 0;
 }

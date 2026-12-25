@@ -74,7 +74,7 @@ fn search(file: &mut Reader, pattern: &[]u8, fold: bool) -> bool else Failed {
     while file.read_line(&mut line, most: LONGEST_LINE)? {
         number +|= 1;
         if finds(line.items(), pattern, fold) {
-            files.print("{number}: {line.items()}\n");
+            files.print("{number}: {line.items()}\n") else fail Failed();
             found = true;
         }
     }

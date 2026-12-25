@@ -202,7 +202,7 @@ fn talk(connection: Connection) {
 }
 
 fn main_prints() -> bool on test {
-    files.print("chat: port {PORT}, at most {MAX_CLIENTS} writers\n");
+    files.print("chat: port {PORT}, at most {MAX_CLIENTS} writers\n") else return false;
     return PORT == 7002 && MAX_CLIENTS == 64;
 }
 

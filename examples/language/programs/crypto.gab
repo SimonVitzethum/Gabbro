@@ -236,16 +236,17 @@ fn hex_word(digest: &[32]u8, at: usize) -> u64 requires at + 4 <= 32 {
 
 fn main() on start {
     let digest = sha256("abc");
-    files.print("sha256(abc) = {text.hexadecimal(hex_word(&digest, 0))}{text.hexadecimal(hex_word(&digest, 4))}");
-    files.print("{text.hexadecimal(hex_word(&digest, 8))}{text.hexadecimal(hex_word(&digest, 12))}");
-    files.print("{text.hexadecimal(hex_word(&digest, 16))}{text.hexadecimal(hex_word(&digest, 20))}");
-    files.print("{text.hexadecimal(hex_word(&digest, 24))}{text.hexadecimal(hex_word(&digest, 28))}\n");
+    files.print("sha256(abc) = {text.hexadecimal(hex_word(&digest, 0))}{text.hexadecimal(hex_word(&digest, 4))}")
+        else return;
+    files.print("{text.hexadecimal(hex_word(&digest, 8))}{text.hexadecimal(hex_word(&digest, 12))}") else return;
+    files.print("{text.hexadecimal(hex_word(&digest, 16))}{text.hexadecimal(hex_word(&digest, 20))}") else return;
+    files.print("{text.hexadecimal(hex_word(&digest, 24))}{text.hexadecimal(hex_word(&digest, 28))}\n") else return;
     if seal_roundtrip() {
-        files.print("chacha20-poly1305: sealed and opened under a fresh secret key\n");
+        files.print("chacha20-poly1305: sealed and opened under a fresh secret key\n") else return;
     } else {
         files.print_error("chacha20-poly1305: the round trip did not agree\n");
     }
-    files.print("chacha20 keystream word: {keystream_word()}\n");
+    files.print("chacha20 keystream word: {keystream_word()}\n") else return;
 }
 
 fn quarter_matches_rfc() -> bool on test {

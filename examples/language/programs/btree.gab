@@ -285,7 +285,7 @@ fn main() -> u8 on start {
     let mut in_range = List.create::[KV](64) else return 1;
     defer in_range.free();
     range(&disk, 20, 50, &mut in_range) else return 1;
-    files.print("btree: {found} of 40 keys found, {in_range.len} in [20, 50], {disk.used} pages used\n");
+    files.print("btree: {found} of 40 keys found, {in_range.len} in [20, 50], {disk.used} pages used\n") else return 1;
     return 0;
 }
 

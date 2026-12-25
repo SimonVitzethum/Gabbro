@@ -192,7 +192,7 @@ fn render(editor: &Editor, sink: &mut [OUTPUT]u8) -> usize else Full ensures res
 fn show(editor: &Editor) {
     let mut sink: [OUTPUT]u8 = [0; OUTPUT];
     let written = render(editor, &mut sink) else return;
-    files.print("{sink[0 ..< written]}\n");
+    files.print("{sink[0 ..< written]}\n") else { }
 }
 
 fn main() -> u8 on start {
@@ -202,7 +202,7 @@ fn main() -> u8 on start {
     delete(&mut editor, 0, 4) else return 1;
     show(&editor);
     if undo(&mut editor) { show(&editor); }
-    files.print("piece: {total_len(&editor)} bytes\n");
+    files.print("piece: {total_len(&editor)} bytes\n") else return 1;
     return 0;
 }
 

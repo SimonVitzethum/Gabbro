@@ -161,7 +161,7 @@ fn topo(steps: &[]Step, targets: &[]usize) -> List[usize] else Failed uses alloc
 fn run_step(steps: &[]Step, index: usize) -> bool else Failed {
     if index >= steps.len { fail Failed(); }
     let step = &steps[index];
-    files.print("build: {step.name.text()}\n");
+    files.print("build: {step.name.text()}\n") else fail Failed();
     let mut argv = List.create::[&[]u8](MOST_ARGS + 1)?;
     defer argv.free();
     argv.push(step.program.text()) else fail Failed();
@@ -178,8 +178,7 @@ fn run_step(steps: &[]Step, index: usize) -> bool else Failed {
         programs.Order(file: step.program.text(), arguments: argv.items(), output: .given(writing), errors: .same)
     )?;
     let mut said = List.create::[u8](4096) else {
-        program.stop();
-        let _ = program.wait() else { }
+        let _ = program.stop() else { }
         fail Failed();
     }
     defer said.free();
@@ -193,10 +192,16 @@ fn run_step(steps: &[]Step, index: usize) -> bool else Failed {
     } else {
         read_ok = false;
     }
-    if !read_ok { program.stop(); }
-    let ending = program.wait() else fail Failed();
+    if !read_ok {
+        let _ = program.stop() else fail Failed();
+        if said.len > 0 {
+            files.print("{said.items()}") else fail Failed();
+        }
+        return false;
+    }
+    let ending = program.wait_or_stop(until: time.seconds(24 * 3600).from_now()) else fail Failed();
     if said.len > 0 {
-        files.print("{said.items()}");
+        files.print("{said.items()}") else fail Failed();
     }
     return match ending {
         .code(0) => read_ok;
@@ -230,6 +235,6 @@ fn main(handoff: host.Handoff) -> u8 on start {
             return 1;
         }
     }
-    files.print("build: done\n");
+    files.print("build: done\n") else return 1;
     return 0;
 }

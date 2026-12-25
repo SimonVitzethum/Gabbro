@@ -126,9 +126,9 @@ fn main() on start {
     let mut packed = List.create::[u8](1024) else return;
     defer packed.free();
     pack(TEXT, &mut packed) else return;
-    files.print("lz77: {TEXT.len} bytes pack to {packed.len}\n");
+    files.print("lz77: {TEXT.len} bytes pack to {packed.len}\n") else return;
     if round_trips(TEXT) && repeated() {
-        files.print("lz77: both texts come back\n");
+        files.print("lz77: both texts come back\n") else return;
     } else {
         files.print_error("lz77: a text did not come back\n");
     }

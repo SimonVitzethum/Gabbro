@@ -162,7 +162,7 @@ fn play() -> u64 {
         let kind = ((step * 3 + 1) % 7) as u8;
         let mut cells = spawn(kind);
         if !fits(&board, &cells) {
-            files.print("tetris: no room for piece {step}\n");
+            files.print("tetris: no room for piece {step}\n") else { }
             break;
         }
         if step % 3 == 0 {
@@ -183,8 +183,8 @@ fn play() -> u64 {
     defer picture.free();
     let resting: [4]Cell = [Cell(x: -1, y: -1); 4];
     render(&board, &resting, &mut picture) else return score;
-    files.print("{picture.items()}\n");
-    files.print("tetris: score {score}\n");
+    files.print("{picture.items()}\n") else { }
+    files.print("tetris: score {score}\n") else { }
     return score;
 }
 
