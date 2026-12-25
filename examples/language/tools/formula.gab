@@ -15,9 +15,16 @@ pub union Formula {
     pair(operation: Operation, left: item[Formula], right: item[Formula]);
 }
 
-fn main(handoff: host.Handoff) on start {
-    let source = handoff.argument(1) else return files.print_error("usage: formula 'TEXT'\n");
-    show(source) else { files.print_error("this is no formula, or its value is too large\n"); }
+fn main(handoff: host.Handoff) -> u8 on start {
+    let source = handoff.argument(1) else {
+        files.print_error("usage: formula 'TEXT'\n");
+        return 2;
+    }
+    show(source) else {
+        files.print_error("this is no formula, or its value is too large\n");
+        return 1;
+    }
+    return 0;
 }
 
 fn show(source: &[]u8) else Failed {
@@ -29,7 +36,7 @@ fn show(source: &[]u8) else Failed {
     let mut line = List.create::[u8](1024)?;
     defer line.free();
     write(&tree, root, &mut line)?;
-    files.print("{line.items()} = {value}\n");
+    files.print("{line.items()} = {value}\n")?;
 }
 
 /// A number becomes a node; an operation takes the last two nodes that belong to nothing yet.
@@ -58,6 +65,14 @@ fn join(operation: Operation, waiting: &mut List[item[Formula]], tree: &mut aren
     waiting.push(tree.add(.pair(operation, left, right))?)?;
 }
 
+/// `part` is added before `whole`, so a walk over the parts ends.
+fn before(tree: &arena[Formula], part: item[Formula], whole: item[Formula]) -> item[Formula] else Failed
+    ensures tree.index(result) < tree.index(whole)
+{
+    if tree.index(part) >= tree.index(whole) { fail Failed(); }
+    return part;
+}
+
 pub fn value_of(tree: &arena[Formula], at: item[Formula]) -> u64 else Failed
     requires tree.index(at) < LARGEST
     decreases tree.index(at)
@@ -65,9 +80,8 @@ pub fn value_of(tree: &arena[Formula], at: item[Formula]) -> u64 else Failed
     match tree.get(at)? {
         .number(value) => return *value;
         .pair(operation, left, right) => {
-            if tree.index(*left) >= tree.index(at) || tree.index(*right) >= tree.index(at) { fail Failed(); }
-            let a = value_of(tree, *left)?;
-            let b = value_of(tree, *right)?;
+            let a = value_of(tree, before(tree, *left, at)?)?;
+            let b = value_of(tree, before(tree, *right, at)?)?;
             return match operation {
                 .plus => (a +? b)?;
                 .times => (a *? b)?;
@@ -83,11 +97,10 @@ fn write(tree: &arena[Formula], at: item[Formula], line: &mut List[u8]) else Fai
     match tree.get(at)? {
         .number(value) => { text.append(line, "{*value}")?; }
         .pair(operation, left, right) => {
-            if tree.index(*left) >= tree.index(at) || tree.index(*right) >= tree.index(at) { fail Failed(); }
             line.append("(")?;
-            write(tree, *left, line)?;
+            write(tree, before(tree, *left, at)?, line)?;
             line.append(sign_of(*operation))?;
-            write(tree, *right, line)?;
+            write(tree, before(tree, *right, at)?, line)?;
             line.append(")")?;
         }
     }

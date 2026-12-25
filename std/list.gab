@@ -18,6 +18,17 @@ pub fn List.create(room: usize) -> Self else OutOfMemory
     return List(values, used: 0);
 }
 
+/// A copy of `xs`.
+pub fn List.of[T: copied](xs: &[]T) -> Self else OutOfMemory
+    ensures same_bits(result.items(), xs)
+    uses allocate
+{
+    let mut all: List[T, H] = List.create(xs.len)?;
+    defer else all.free();
+    all.append(xs)?;
+    return all;
+}
+
 /// All that `source` gives.
 pub fn List.collect[T: copied, S: Sequence[T]](mut source: S) -> Self else OutOfMemory
     uses allocate

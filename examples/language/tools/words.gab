@@ -38,7 +38,10 @@ fn report(name: &[]u8) else FileError {
     let mut order = List.collect(entries)?;
     defer order.free();
     sort.by(order.items_mut(), |a, b| a.count > b.count);
+    let mut output = files.Writer.output()?;
+    defer else output.discard();
     for entry in &order.items()[0 ..< order.len.min(SHOWN)] {
-        files.print("{entry.count} {entry.word}\n");
+        output.print("{entry.count} {entry.word}\n")?;
     }
+    output.finish()?;
 }

@@ -45,6 +45,6 @@ fn ways(roads: &[]Road, start: usize) -> [PLACES]u64 else Failed requires start 
 
 fn main() -> u8 on start {
     let way = ways(&ROADS, 0) else return 1;
-    for i in 0 ..< PLACES { files.print("{i}: {way[i]}\n"); }
+    for i in 0 ..< PLACES { files.print("{i}: {way[i]}\n") else return 1; }
     return 0;
 }
