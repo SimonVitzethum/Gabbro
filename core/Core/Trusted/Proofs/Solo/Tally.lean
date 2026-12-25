@@ -6,8 +6,9 @@ public import Core.Trusted.Proofs.Solo.Cells
 public import Core.Trusted.Reading
 
 /-
-  The questions and answers of a context a state of A has counted are those of an execution of B (`Answered`), kept event
-  by event: a question is open in the state exactly when it is open in the execution, and a take shows the same answer.
+  The questions and answers of a context a state of A has counted are those of an execution of B (`Answered`), kept
+  event by event: a question is open in the state exactly when it is open in the execution, and a take shows the same
+  answer.
 -/
 
 @[expose] public section

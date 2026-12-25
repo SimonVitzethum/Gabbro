@@ -53,7 +53,7 @@ theorem cells_step (h : st.tracked = true) (s : State) (b : Nat) :
       exact .inr (.inl ⟨⟨c, v, d, sh, rfl, rfl⟩, rfl, if_pos rfl⟩)
     · exact .inr (.inr ⟨nofun, if_neg hb⟩)
   | access | lockWait | lockAcquire | lockRelease | spawn | spawnFail | join | endCtx | tick | touch | allocFail |
-    grant | share | send | ask | clause | mark | require => exact .inr (.inr ⟨nofun, rfl⟩)
+    grant | share | send | ask | recv | clause | mark | require => exact .inr (.inr ⟨nofun, rfl⟩)
   | _ => cases h
 
 /-- Where a handle a context holds after a step comes from. -/
@@ -102,8 +102,8 @@ theorem held_step (h : st.tracked = true) (s : State) {c : Ctx} {cap : Cap} (hc 
       · exact .inr (.inr (.inr ⟨c', sh, rfl⟩))
       · exact .inl hc
     · exact .inl hc
-  | access | lockWait | lockAcquire | lockRelease | spawn | spawnFail | join | tick | touch | allocFail | send | ask |
-    clause | mark | require => exact .inl hc
+  | access | lockWait | lockAcquire | lockRelease | spawn | spawnFail | join | tick | touch | allocFail | send |
+    ask | recv | clause | mark | require => exact .inl hc
   | _ => cases h
 
 section Safe

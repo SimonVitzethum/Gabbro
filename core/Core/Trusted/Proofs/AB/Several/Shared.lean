@@ -119,7 +119,7 @@ theorem meeting_light {d r : Nat} {u u' : CSys} {es : List (Option CEv)}
       cases List.mem_singleton.mp h3
       cases st with
       | access => exact ⟨ho.2.2.2.2.2.1, ho.2.2.2.2.2.2.2.2.2.2.1, ho.2.2.2.2.2.2.2.2.1⟩
-      | alloc | share => trivial
+      | alloc | share | recv => trivial
       | _ => exact h4.elim
     | _ => exact (h2 _ List.mem_cons_self).elim
 
@@ -223,7 +223,7 @@ theorem meeting_kept {d r : Nat} (hP : Pages decl hw) (hC : ∀ c, decl.outside 
       have h6 : ctl' = _ := hctl.2 (by constructor <;> rintro rfl <;> exact h5.elim)
       subst h6
       cases st with
-      | access | alloc | share => exact allSteps_step ⟨g1, g2⟩ (ih h3 h4 g3)
+      | access | alloc | share | recv => exact allSteps_step ⟨g1, g2⟩ (ih h3 h4 g3)
       | _ => exact h5.elim
     | _ => exact (h2 _ List.mem_cons_self).elim
 
@@ -322,6 +322,7 @@ theorem readRun_mem {st : Step} {e : Ev} (he : ∀ s evs, readStep s evs st = e)
     in which context `0` starts context `1` and both take the same lock, while an outside party writes any
     word into a cell it made. -/
 theorem serialised_erfuellbar (decl : Decl) (dom : Ctx → Domain) (d r : Nat) (hb : ∀ d, decl.budget d = none)
+    (hrd : ∀ q, decl.random q = [])
     (hh : ∀ l, decl.holdLimit l = none) (hm : ∀ d, decl.memLimit d = none) (h0 : decl.outside 0 = false)
     (h1 : decl.outside 1 = false) {g : Ctx} (hg : decl.outside g = true) (hg' : g < 2 ^ 64)
     (hC : ∀ c, decl.outside c = true → hw.confined c = true) (hcoh : hw.dmaCoherent = true)
@@ -329,7 +330,8 @@ theorem serialised_erfuellbar (decl : Decl) (dom : Ctx → Domain) (d r : Nat) (
     (hp' : hw.pageWords ≤ 2 ^ 64) {w : Nat} (hw' : IsWord w) :
     ∃ (code : Code) (x : Execution), ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom
       (TCtl.init code) (fun _ => 0) (fun _ => 0) x ∧ x.durRegion = none ∧
-      (∀ pc ins, code.instr pc = some ins → ins.Threaded) ∧ x.Alone decl.outside ∧ hw.zeroesFresh = true ∧
+      (∀ pc ins, code.instr pc = some ins → ins.Threaded) ∧ x.Alone decl.outside ∧ x.Heeds decl ∧
+      hw.zeroesFresh = true ∧
       Pages decl hw ∧ SafeOnA code decl hw dom ∧
       NoRaceOnA code decl hw dom ∧
       ∀ e ∈ [Ev.access ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0, {}, none, none⟩ none 0, .spawn 0 1 d,
@@ -339,8 +341,8 @@ theorem serialised_erfuellbar (decl : Decl) (dom : Ctx → Domain) (d r : Nat) (
   obtain ⟨es, u, h2, h3, h4, h5⟩ := meeting_works (hw := hw) (dom := dom) d r h0 h1 hg hg' hcoh hp hp' hw'
   have hP : Pages decl hw := fun _ _ => ⟨h21, hp⟩
   have hG := light_guarantees hb hh hm h4
-  obtain ⟨h6, h7, h8⟩ := serialised_of_run (meeting_threaded d r) h2 h3 hG hcoh
-  refine ⟨_, _, h6, h7, meeting_threaded d r, h8, hz, hP, meeting_safe d r hP hC,
+  obtain ⟨h6, h7, h8, h9⟩ := serialised_of_run (meeting_threaded d r) h2 h3 hG hcoh hrd
+  refine ⟨_, _, h6, h7, meeting_threaded d r, h8, h9, hz, hP, meeting_safe d r hP hC,
     fun es u h ha => light_noRace (meeting_light h ha), fun e he => ?_⟩
   have key : ∀ st, st ∈ emitted CEv.emit es → (∀ s evs, readStep s evs st = e) → ∃ i, (Execution.ofList
       (readRun (State.empty dom none) [] (emitted CEv.emit es)) dom none).event i = some e := fun st h9 h10 =>

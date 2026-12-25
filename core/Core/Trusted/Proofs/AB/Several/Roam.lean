@@ -108,6 +108,7 @@ theorem Roams.env (R : Roams hw s) (hP : Pages decl hw) (hC : ∀ c, decl.outsid
       · exact ⟨h, h1.2⟩
       · exact ⟨h, (R.held d cap h3).2⟩
     · exact ⟨h, (R.held c' cap h2).2⟩
+  | recv => exact ⟨trivial, trivial, R.still rfl (fun _ _ h => h) rfl rfl⟩
   | _ => exact hl.elim
 
 end Gabbro.Core.Axiomatic
