@@ -360,11 +360,11 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 
 | Program | Files | It shows |
 |---|---|---|
-| The values of a kernel; a scheduler | [kernel/tour](../examples/language/kernel/tour.gab), [kernel/threads](../examples/language/kernel/threads.gab) | `quiet`, a loan, a thread; ownership of threads, `cpu.switch`, clauses with `forall` |
+| The values of a kernel; a scheduler | [kernel/tour](../examples/language/kernel/tour.gab), [kernel/threads](../examples/language/kernel/threads.gab), [kernel/shares](../examples/language/kernel/shares.gab) | `quiet`, a loan, a thread; ownership of threads, `cpu.switch`, clauses with `forall`; a queue for each processor |
 | One kernel, three boards | [kernel/main](../examples/language/kernel/main.gab), [kernel/board](../examples/language/kernel/board.gab), [drivers/ns16550](../examples/language/drivers/ns16550.gab), [drivers/pl011](../examples/language/drivers/pl011.gab), [platform/pc](../examples/language/platform/pc.gab), [platform/virt_arm](../examples/language/platform/virt_arm.gab), [platform/vision_five_2](../examples/language/platform/vision_five_2.gab) | start, address spaces, two user programs, timer, system calls; a new board is one file |
 | A second processor | [kernel/processors](../examples/language/kernel/processors.gab), [drivers/claim_controller](../examples/language/drivers/claim_controller.gab), [drivers/compare_timer](../examples/language/drivers/compare_timer.gab), [platform/pair](../examples/language/platform/pair.gab) | an interrupt controller and a timer that are of no known kind |
 | Mapping one page; a heap | [kernel/mapper](../examples/language/kernel/mapper.gab), [std/slabs](../std/slabs.gab) | page tables of any number of levels, `rank`, waiting after the lock; a list inside the freed memory, an invariant |
-| Receiving from a network device | [kernel/network](../examples/language/kernel/network.gab) | buffers lent to a device, taken back in batches |
+| Receiving from a network device, sending to one | [kernel/network](../examples/language/kernel/network.gab), [drivers/sender](../examples/language/drivers/sender.gab) | buffers lent to a device, taken back in batches; a ring of descriptors, one `start` for many |
 | Rings without locks | [std/ring](../std/ring.gab), [std/queue](../std/queue.gab) | `given` and `given_empty`, an end for each side; several contexts that compete for one place |
 | A server | [server/main](../examples/language/server/main.gab), [server/echo](../examples/language/server/echo.gab), [std/linux/calls](../std/linux/calls.gab), [std/linux/files](../std/linux/files.gab), [std/linux/sockets](../std/linux/sockets.gab), [std/linux/ready](../std/linux/ready.gab), [platform/linux_x86_64](../examples/language/platform/linux_x86_64.gab), [platform/linux_aarch64](../examples/language/platform/linux_aarch64.gab) | workers, a shared map and requests with a deadline; the library of its system |
 | Keys and records of TLS 1.3 | [net/handshake](../examples/language/net/handshake.gab), [net/records](../examples/language/net/records.gab), [net/client](../examples/language/net/client.gab) | a whole key schedule, a sealer that owns its nonce, a program file that opens a channel |
@@ -1631,9 +1631,10 @@ which any program continues (section 24.1). How to read them:
 
 - The attributes are those of section 3.2, the types without fields those of section 3.4.
 - `costs` bounds the steps of the body in core text, beside 32 that each call may take, for an empty slice too; a
-  signature without its body and without `costs` takes at most 32 in `core` and 256 elsewhere, and 16 more for each byte
-  of a value of a type parameter that it moves. Where a slice stands for `T`, `size_of::[T]()` is the size of all its
-  elements. `costs_of::[F]()` is the bound of a function given as a parameter; one of an interface what the body costs.
+  signature of `gabbro` without `costs`, with its body or not, takes at most 32 in `core` and 256 elsewhere, and 16 more
+  for each byte of a value of a type parameter that it moves. Where a slice stands for `T`, `size_of::[T]()` is the size
+  of all its elements. `costs_of::[F]()` is the bound of a function given as a parameter; one of an interface what the
+  body costs.
 - `// also: g, h` behind a signature declares `g` and `h` with the same one.
 - `F: function` is a function whose parameters the comment or the section states; the operation calls it while it runs.
   `F: later` says that it runs after the call has given its stack away (section 7.3). Where such a call can fail, what
@@ -2449,6 +2450,10 @@ pub fn lent.address[N: usize](self: &Self, offset: usize, count: usize) -> devic
     requires offset + count <= self.len && count >= N;
 pub fn lent.part(self: &Self, offset: usize, count: usize) -> device_part[Y, R]
     requires offset + count <= self.len;
+/// Into a field of a layout, with the ordinary fields in its braces, `slot.data.write(loan.part(0, n), last: true)`.
+/// One that is not named is 0.
+pub fn device_address.write(self: &mut Self, value: Self);
+pub fn device_part.write(self: &mut Self, value: Self);
 /// All stores so far come before every later access to the device, in a loan to one for `.shared` or `.watched` (17.2).
 pub fn lent.before_device(self: &Self);
 /// All stores into the loan so far come before every later load from it, as the device sees them.
@@ -5352,6 +5357,9 @@ pub fn is(x: &optional[own[execution]], number: u64) -> bool {
     let .some(t) = x else return false;
     return t.number == number;
 }
+/// A number that the program keeps with the thread, 0 at first, such as the time it has used or its place in a table.
+pub fn execution.set_note(self: &mut execution, note: u64);
+@field pub fn execution.note(self: &execution) -> u64;
 /// A thread has priority 0 until this; a greater number comes first.
 pub fn execution.set_priority(self: &mut execution, priority: u8);
 @field pub fn execution.priority(self: &execution) -> u8;
@@ -5573,7 +5581,8 @@ start, `take` and `give` move runs of pages. From `p.number` a buddy allocator k
 **Building a heap.** A `block` is a piece of memory without type and contents, held by its owner. Blocks come from whole
 pages by `p.into_block(unit: u)`, are cut and joined, become objects by `b.make(v)` and come back by `x.take_apart()`. A
 free block of a list holds an object that contains the owner of the next one, so a free list needs no memory of its own.
-The heap of the library is written with nothing else.
+`b.number` and `b.offset` say where a block lies, so a table with an entry for each page knows without a search which
+page is whole again. The heap of the library is written with nothing else.
 
 ```gabbro
 // gabbro/core.gab, continued
@@ -5585,6 +5594,10 @@ pub fn own.take_apart(self: own[T, .block]) -> (value: T, rest: own[block])
     ensures result.rest.size == old(self.room) && result.rest.unit == old(self.unit);
 @field pub fn block.size(self: &block) -> usize;
 @field pub fn block.unit(self: &block) -> usize ensures bits.is_power_of_two(result);
+/// Where it lies, as numbers: the page of its first byte, as `p.number`, and the place in this page.
+@field pub fn block.number(self: &block) -> u64;
+@field pub fn block.offset(self: &block) -> usize
+    ensures result < pages.size() && result % self.unit == 0;
 /// Cuts after `count` bytes. The size of a block is a multiple of its unit.
 pub fn block.split(self: own[block], count: usize) -> (left: own[block], right: own[block])
     requires count > 0 && count < self.size && count % self.unit == 0
@@ -8008,7 +8021,7 @@ runs and which a row of section 24.1 replaces by instructions.
 | `own.room`, `own.unit`, `own.take_apart`, `block.*`, `pages.pages.into_block` | a heap of the program | right | X16 |
 | `memory.prefetch`, `memory.demote`, `memory.write_past`, `memory.copy_tolerant` | hints; a copy that meets broken memory | machine | body; `copy_tolerant` X27 |
 | `pages.*`, `pages.dereference` | whole pages | right | core |
-| `lent.*`, `common.*`, `own.into_common`, `own.another`, `own.only`, `own.leave`, `loans.*` | loans | right | core; devices without `.device_coherent` X13 |
+| `lent.*`, `device_address.write`, `device_part.write`, `common.*`, `own.into_common`, `own.another`, `own.only`, `own.leave`, `loans.*` | loans | right | core; devices without `.device_coherent` X13 |
 | `durable.*` | memory that survives | machine | core, X15 |
 | `started.*`, `tasks.*` | contexts that end | right | core, X31; tasks X7 |
 | `parallel.*` | a scope of jobs, parts for passes, a fold, the size of a pool | right: the passes are known to be apart; a fold has one bracketing | core, X31 |
