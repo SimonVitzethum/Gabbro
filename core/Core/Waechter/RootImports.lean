@@ -58,6 +58,10 @@ public import Core.Trusted.Proofs.AB.Several.Next.Turns
 public import Core.Trusted.Proofs.AB.Several.Next.Toil
 public import Core.Trusted.Proofs.AB.Several.Next.Walks
 public import Core.Trusted.Proofs.AB.Several.Next.Adds
+public import Core.Trusted.Proofs.AB.Several.Next.Follows
+public import Core.Trusted.Proofs.AB.Several.Next.Progress
+public import Core.Trusted.Proofs.AB.Several.Next.Goes
+public import Core.Trusted.Proofs.AB.Several.Next.Since
 public import Core.Lang.M0a.Proofs.Crew.Log
 public import Core.Lang.M0a.Proofs.Crew.Order
 public import Core.Lang.M0a.Proofs.Crew.Owing

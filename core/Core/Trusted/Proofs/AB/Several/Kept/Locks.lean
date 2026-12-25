@@ -117,6 +117,15 @@ theorem Watch.ranks {ρ : Nat → Nat} (hρ : Ranked code ρ) : LockRanked x := 
   obtain ⟨_, h2⟩ := W.lockAt h'
   rw [hρ _ _ _ h1, hρ _ _ _ h2]
 
+/-- A lock is released by the context that holds it. -/
+theorem Watch.released {i c l : Nat} (he : x.event i = some (.lockRelease c l)) : x.HoldsLock c l i := by
+  have S := W.several
+  obtain ⟨k, R, u, run, ix, L, H, h1, h2, hK, -⟩ := W.seen he rfl
+  obtain ⟨j, _, h3, h4, h5⟩ := H.mirrored h1 (Nat.lt_succ_self i) he rfl
+  refine H.lockDown hK S h3 he h4 rfl h5 rfl ?_
+  cases h5
+  exact (agree_lockDiscipline (ua := fun _ => 0) hK).2 _ _ _ h4
+
 theorem Watch.locks {ρ : Nat → Nat} (hρ : Ranked code ρ) : LockDiscipline x := by
   have S := W.several
   refine ⟨fun i c l r he => ?_, fun i c l he => ?_⟩
@@ -136,11 +145,7 @@ theorem Watch.locks {ρ : Nat → Nat} (hρ : Ranked code ρ) : LockDiscipline x
       cases h18
       exact W.ranks hρ _ _ _ _ _ _ _ h9 h17
     rw [h15]; exact h14
-  · obtain ⟨k, R, u, run, ix, L, H, h1, h2, hK, -⟩ := W.seen he rfl
-    obtain ⟨j, _, h3, h4, h5⟩ := H.mirrored h1 (Nat.lt_succ_self i) he rfl
-    refine H.lockDown hK S h3 he h4 rfl h5 rfl ?_
-    cases h5
-    exact (agree_lockDiscipline (ua := fun _ => 0) hK).2 _ _ _ h4
+  · exact W.released he
 
 theorem Watch.required : Required x := fun i c p he => by
   have S := W.several
