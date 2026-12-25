@@ -38,8 +38,10 @@ structure Scene (G : Rig) (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Re
   shows : σ.Shows a.ref
   asked : ∀ c q, a.ref.askedBy.count (c, q) ≤ (asksOf (X c)).count q
 
-/-- Each answer that arrived was taken by who it went to. -/
-def Heard (X : Ctx → List Exchange) (a : CSys) : Prop := ∀ m ∈ a.ref.received, m.2.qid ∈ Lang.M0a.answered [] (X m.1)
+/-- Each answer that arrived was taken by who it went to, and no context waits for a lock. -/
+structure Heard (X : Ctx → List Exchange) (a : CSys) : Prop where
+  took : ∀ m ∈ a.ref.received, m.2.qid ∈ Lang.M0a.answered [] (X m.1)
+  calm : ∀ c l, a.ref.ticket c l = none
 
 variable {G : Rig} {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {P : Nat → Nat}
   {w a b : CSys} {X : Ctx → List Exchange} {L : Ctx → Mid} {σ σ' : Shelf} {c d : Ctx} {u : Mid} {see : Ctx → List Nat}

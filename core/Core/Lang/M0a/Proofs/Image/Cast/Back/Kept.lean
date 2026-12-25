@@ -14,7 +14,7 @@ public import Core.Lang.M0a.Proofs.Image.OnA.Track
 namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal
-open Gabbro.Core.S.Ledger (How Sites Sight Few howOf norm)
+open Gabbro.Core.S.Ledger (How Sites Sight Book Few howOf norm)
 
 theorem Hosted.blocks_only {img : S.SImage} {os : S.Os} {hw : S.SHw} (H : Hosted img os hw) {n : Nat} {args : List Nat}
     (h : os.blocks n args = true) : n = 0 := by
@@ -40,7 +40,7 @@ variable {Z : Cast} {img : S.SImage} {os : S.Os} {hs : S.SHw} {Q : Sites} {G : R
   {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {P : Nat → Nat} {w a a₀ b : CSys} {X : Ctx → List Exchange}
   {L L' : Ctx → Mid} {σ : Shelf} {μ ν : Sight} {o : How} {γ γ' : Nat → Tale} {tr : S.STrace} {n N k c d : Nat}
   {s s' : S.SState} {es : List (Option CEv)} {v : Mid} {e : S.SEv} {T T' : S.Thread} {sh : List Shown}
-  {mk : List (Nat × Nat)} {st : List Nat} {E : List Shown}
+  {mk : List (Nat × Nat)} {st : List Nat} {E : Shelf → Prop} {B B' : Book}
 
 /-- Machine A, with the contexts at the lines `L`, is near what every thread that runs told. -/
 def Near (img : S.SImage) (γ : Nat → Tale) (s : S.SState) (L : Ctx → Mid) : Prop :=
@@ -48,9 +48,12 @@ def Near (img : S.SImage) (γ : Nat → Tale) (s : S.SState) (L : Ctx → Mid) :
 
 /-- What machine A keeps up with. -/
 structure Kept (Z : Cast) (img : S.SImage) (G : Rig) (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : Reg)
-    (W : List Nat) (P : Nat → Nat) (a₀ : CSys) (tr : S.STrace) (n : Nat) (γ : Nat → Tale) (s : S.SState) : Prop where
+    (W : List Nat) (P : Nat → Nat) (a₀ : CSys) (tr : S.STrace) (n : Nat) (γ : Nat → Tale) (B : Book)
+    (s : S.SState) : Prop where
   housed : Housed γ s
-  met : ∃ w X L σ es a, Meet Z img G code decl hw ρ t W P a₀ tr n n γ s w X L σ es a ∧ Near img γ s L
+  keyed : Keyed γ B s
+  met : ∃ w X L σ es a, Meet Z img G code decl hw ρ t W P a₀ tr n n γ s w X L σ es a ∧ Near img γ s L ∧
+    Left Z B s σ
 
 /-- Where every context that asks in step `n` is at a look for the answer, what it asks is heeded. -/
 theorem Meet.heed (hO : G.Once) (M : Meet Z img G code decl hw ρ t W P a₀ tr n n γ s w X L σ es a)
@@ -81,14 +84,14 @@ theorem Meet.past (O : Z.Ok img os hs Q) (hG : G.Ok code decl hw ρ t W) (F : Z.
     (M : Meet Z img G code decl hw ρ t W P a₀ tr n (n + 1) γ s w X L σ es a) (hn : tr[n]? = some (s, e)) (hf : Few s)
     (hT : Z.Turn img os hs Q s e s' γ γ' k o μ ν T T')
     (hb : ∀ j u, j ≠ k → s.threads j = some u → u.done = false → Cast.Behind img (γ j) u (L (γ j).ctx))
-    (h3 : Follows G code decl hw ρ t W P w X L σ (γ k).ctx a sh mk st v) (h4 : v.over = true ↔ o = .gone)
+    (h3 : Follows G code decl hw ρ t W P w X L (γ k).ctx a sh mk st v E) (h4 : v.over = true ↔ o = .gone)
     (h5 : (γ' k).ctx = (γ k).ctx) (h6 : (γ' k).kids = (γ k).kids ++ st) (h7 : Lags (γ' k).due v (γ' k).line)
     (h8 : Reveals img os hs μ ν o (γ k).ctx sh mk) : ∃ w X L σ es a,
-      Meet Z img G code decl hw ρ t W P a₀ tr (n + 1) (n + 1) γ' s' w X L σ es a ∧ Near img γ' s' L := by
+      Meet Z img G code decl hw ρ t W P a₀ tr (n + 1) (n + 1) γ' s' w X L σ es a ∧ Near img γ' s' L ∧ E σ := by
   obtain ⟨a1, a2⟩ := h8 hT.stepped hT.sees hT.saw (M.mem k T hT.stepped.before).2
-  obtain ⟨X', σ', es', a', _, a3, a4⟩ := M.turn O hG F hf hT (by rw [taken hn, exchanges_snoc, a1])
+  obtain ⟨X', σ', es', a', _, a5, a3, a4⟩ := M.turn O hG F hf hT (by rw [taken hn, exchanges_snoc, a1])
     (marks_taken hn a2) h3 h4 h5 h6
-  refine ⟨_, _, _, _, _, _, a3, fun j u h hd => ?_⟩
+  refine ⟨_, _, _, _, _, _, a3, fun j u h hd => ?_, a5⟩
   by_cases hj : j = k
   · subst hj
     rw [h5, upd_at]
@@ -110,30 +113,38 @@ theorem Meet.past (O : Z.Ok img os hs Q) (hG : G.Ok code decl hw ρ t W) (F : Z.
 
 /-- **An instruction of a thread that shows something, or a call.** -/
 theorem Meet.link (O : Z.Ok img os hs Q) (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far W P)
-    (hpw : hw.pageWords = 512) (F : Z.Fits G) (hZ : Z.locks = [])
+    (hpw : hw.pageWords = 512) (F : Z.Fits G)
     (M : Meet Z img G code decl hw ρ t W P a₀ tr n (n + 1) γ s w X L σ es a) (hn : tr[n]? = some (s, e)) (hf : Few s)
     (hh : Housed γ s) (hT : Z.Turn img os hs Q s e s' γ γ' k o μ ν T T')
     (hb : ∀ j u, j ≠ k → s.threads j = some u → u.done = false → Cast.Behind img (γ j) u (L (γ j).ctx))
     (hl : Lags (γ k).due (L (γ k).ctx) v) (ha : Z.Acts img Q μ ν o { γ k with line := v } (γ' k))
-    (hv : v.rooms = (γ k).line.rooms) : ∃ w X L σ es a,
-      Meet Z img G code decl hw ρ t W P a₀ tr (n + 1) (n + 1) γ' s' w X L σ es a ∧ Near img γ' s' L := by
+    (hv : v.rooms = (γ k).line.rooms) (hm : v.regs.mine = (γ k).line.regs.mine) (hK : Keyed γ B s)
+    (hL : Left Z B s σ) (hB : Booking tr img os Q n B s e B' s' k o μ ν T T') : ∃ w X L σ es a,
+      Meet Z img G code decl hw ρ t W P a₀ tr (n + 1) (n + 1) γ' s' w X L σ es a ∧ Near img γ' s' L ∧
+        Left Z B' s' σ := by
   have old := hT.stepped.before
   have who : ∀ c, a.ref.started c = true → (L c).over = false → ∃ j u, s.threads j = some u ∧ u.done = false ∧
-      (γ j).ctx = c ∧ ∀ r ∈ (L c).rooms, r ∈ (γ j).rooms := fun c hc ho => by
+      (γ j).ctx = c ∧ (∀ r ∈ (L c).rooms, r ∈ (γ j).rooms) ∧ (γ j).line.regs.mine = (L c).regs.mine :=
+      fun c hc ho => by
     obtain ⟨j, u, h1, rfl⟩ := M.each c hc
     have hd := (M.over j u h1).trans ho
-    refine ⟨j, u, h1, hd, rfl, fun r hr => ?_⟩
+    refine ⟨j, u, h1, hd, rfl, fun r hr => ?_, ?_⟩
+    rotate_left
+    · by_cases hj : j = k
+      · subst hj
+        exact hm.symm.trans hl.mine
+      · exact (hb j u hj h1 hd).mine
     by_cases hj : j = k
     · subst hj
       have := hl.rooms r hr
       rw [hv] at this
       exact this
     · exact (hb j u hj h1 hd).rooms r hr
-  obtain ⟨sh, mk, v', st, a1, a2, a3, a4, a5, a6⟩ := ha.goes (g := { γ k with line := v }) hG hO hP hpw F O.host hZ
+  obtain ⟨sh, mk, v', st, a1, a2, a3, a4, a5, a6⟩ := ha.goes (g := { γ k with line := v }) hG hO hP hpw F O.host
     M.stage (M.begun k T old)
     ((M.over k T old).symm.trans hT.runs) hl
     (fun c hc ho r hr => by
-      obtain ⟨j, u, h1, h2, _, h3⟩ := who c hc ho
+      obtain ⟨j, u, h1, h2, _, h3, _⟩ := who c hc ho
       exact (hh.room h1 h2 r (h3 r hr)).2.2)
     (fun b m hd c hc ho r hr => by
       have hd : (γ k).due = .room b m := hd
@@ -141,7 +152,7 @@ theorem Meet.link (O : Z.Ok img os hs Q) (hG : G.Ok code decl hw ρ t W) (hO : G
         rw [Tale.rooms, hd, hv]
         rfl
       rw [hd] at hl
-      obtain ⟨j, u, h1, h2, h5, h3⟩ := who c hc ho
+      obtain ⟨j, u, h1, h2, h5, h3, _⟩ := who c hc ho
       by_cases hj : j = k
       · subst hj
         rw [← h5] at hr
@@ -160,7 +171,18 @@ theorem Meet.link (O : Z.Ok img os hs Q) (hG : G.Ok code decl hw ρ t W) (hO : G
       rw [h2, hK, O.context x hm h0] at h7
       cases h7
       exact ⟨M.begun j u h1, (M.over j u h1).symm.trans h6⟩)
-  exact M.past O hG F hn hf hT hb a1 a2 a4 a5 a3 a6
+    (fun l hx hl => by
+      obtain ⟨h1, h2⟩ := hB.takes hT.stepped hT.sees hx
+      refine ⟨fun c hc ho _ => ?_, fun x hx' => (h2 _ fun a ha => (O.latched.keeps l a).mpr ⟨hl, ha⟩).trans
+        (hL l x h1 hx').2⟩
+      obtain ⟨j, u, h3, h4, _, _, h5⟩ := who c hc ho
+      cases h6 : (L c).regs.mine l with
+      | none => rfl
+      | some r =>
+        have h7 := (hK j u h3 h4 l (by rw [h5, h6]; exact nofun)).2
+        cases h1.symm.trans h7)
+  obtain ⟨w', X', L', σ', es', a', b1, b2, b3⟩ := M.past O hG F hn hf hT hb a1 a2 a4 a5 a3 a6
+  exact ⟨w', X', L', σ', es', a', b1, b2, hL.turn O.latched hT hB b3⟩
 
 end ByA
 

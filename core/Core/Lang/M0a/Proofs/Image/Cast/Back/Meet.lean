@@ -61,13 +61,15 @@ structure Meet (Z : Cast) (img : S.SImage) (G : Rig) (code : Code) (decl : Decl)
 variable {Z : Cast} {img : S.SImage} {os : S.Os} {hs : S.SHw} {Q : Sites} {G : Rig} {code : Code} {decl : Decl}
   {hw : Hw}
   {ρ : Nat → Reg} {t : Reg} {W : List Nat} {P : Nat → Nat} {w a a₀ b : CSys} {X : Ctx → List Exchange} {L : Ctx → Mid}
-  {σ : Shelf} {μ ν : Sight} {o : How} {γ γ' : Nat → Tale} {tr : S.STrace} {n N k c d : Nat} {s s' : S.SState}
+  {σ σ' : Shelf} {E : Shelf → Prop} {μ ν : Sight} {o : How} {γ γ' : Nat → Tale} {tr : S.STrace} {n N k c d : Nat}
+  {s s' : S.SState}
   {es : List (Option CEv)} {v : Mid} {e : S.SEv} {T T' : S.Thread} {sh : List Shown} {mk : List (Nat × Nat)}
   {st : List Nat}
   {ev : List Exchange}
 
 /-- The contexts started behind the exchanges `ev`. -/
-theorem Stage.starts (h : Stage G code decl hw ρ t W P w X L σ a) (h' : Stages G code decl hw ρ t W P w X L σ d ev v b)
+theorem Stage.starts (h : Stage G code decl hw ρ t W P w X L σ a)
+    (h' : Stage G code decl hw ρ t W P w (upd X d (X d ++ ev)) (upd L d v) σ' b)
     (c : Ctx) : b.ref.started c = true ↔ a.ref.started c = true ∨ c ∈ startsOf ev := by
   rw [h'.started, h.started, or_assoc]
   refine or_congr Iff.rfl ⟨fun ⟨x, hx⟩ => ?_, fun hx => ?_⟩
@@ -86,14 +88,14 @@ theorem Stage.starts (h : Stage G code decl hw ρ t W P w X L σ a) (h' : Stages
 theorem Meet.ahead (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far W P) (hpw : hw.pageWords = 512)
     (M : Meet Z img G code decl hw ρ t W P a₀ tr n N γ s w X L σ es a) (hc : a.ref.started c = true)
     (hh : Relation.ReflTransGen Hush (L c) v) (hv : v.over = false) : ∃ X' σ' es' a', es <+: es' ∧
-      Meet Z img G code decl hw ρ t W P a₀ tr n N γ s w X' (upd L c v) σ' es' a' := by
-  obtain ⟨ev, h1, h2⟩ := Stage.hushes hG hO hP hpw hh hv M.stage hc rfl
+      σ'.left = σ.left ∧ Meet Z img G code decl hw ρ t W P a₀ tr n N γ s w X' (upd L c v) σ' es' a' := by
+  obtain ⟨ev, h1, k1, h2⟩ := Stage.hushes hG hO hP hpw hh hv M.stage hc rfl
   obtain ⟨es', b, h3, h4, h5⟩ := M.since.comes h2 rfl fair_nil
   rw [List.append_nil, List.append_nil, upd_same] at h4
   have hst : ∀ c, b.ref.started c = true ↔ a.ref.started c = true := fun c => by
     rw [M.stage.starts h5, h1]
     exact or_iff_left List.not_mem_nil
-  refine ⟨_, _, es', b, h3, h4, h5, fun i hi c q h => ?_, M.mem, fun k u h => (hst _).mpr (M.begun k u h),
+  refine ⟨_, _, es', b, h3, k1.left, h4, h5, fun i hi c q h => ?_, M.mem, fun k u h => (hst _).mpr (M.begun k u h),
     fun k u h => ?_, M.one, fun c h => M.each c ((hst c).mp h), fun k u h h0 c => (hst c).trans (M.kids k u h h0 c)⟩
   · obtain ⟨es₁, h6, h7⟩ := M.asks i hi c q h
     exact ⟨es₁, h6.trans h3, h7⟩
@@ -111,12 +113,12 @@ theorem Meet.turn (O : Z.Ok img os hs Q) (hG : G.Ok code decl hw ρ t W) (F : Z.
     (h1 : S.exchangesAll img (tr.take (n + 1)) = S.exchangesAll img (tr.take n) ++ sh)
     (h2 : sMarksOf img (tr.take (n + 1)) =
       upd (sMarksOf img (tr.take n)) (γ k).ctx (sMarksOf img (tr.take n) (γ k).ctx ++ mk))
-    (h3 : Follows G code decl hw ρ t W P w X L σ (γ k).ctx a sh mk st v) (h4 : v.over = true ↔ o = .gone)
-    (h5 : (γ' k).ctx = (γ k).ctx) (h6 : (γ' k).kids = (γ k).kids ++ st) : ∃ X' σ' es' a', es <+: es' ∧
+    (h3 : Follows G code decl hw ρ t W P w X L (γ k).ctx a sh mk st v E) (h4 : v.over = true ↔ o = .gone)
+    (h5 : (γ' k).ctx = (γ k).ctx) (h6 : (γ' k).kids = (γ k).kids ++ st) : ∃ X' σ' es' a', es <+: es' ∧ E σ' ∧
       Meet Z img G code decl hw ρ t W P a₀ tr (n + 1) N γ' s' w X' (upd L (γ k).ctx v) σ' es' a' ∧
         ∀ j u, s.threads j = none → s'.threads j = some u → upd L (γ k).ctx v (γ' j).ctx = (γ' j).line ∧
           γ' j = Z.start (γ' j).ctx := by
-  obtain ⟨ev, a1, a2, a3⟩ := h3
+  obtain ⟨ev, τ, a1, a2, a0, a3⟩ := h3
   obtain ⟨es', b, b1, b2, b3⟩ := M.since.comes a3 rfl a2
   obtain ⟨n1, n2, n3⟩ := hT.news O hf h6
   have old := hT.stepped.before
@@ -145,7 +147,7 @@ theorem Meet.turn (O : Z.Ok img os hs Q) (hG : G.Ok code decl hw ρ t W) (F : Z.
     refine ⟨c, c7, c1, .head _, fresh c1 c2 c3, ?_, c4, c5, c6, c8⟩
     rw [show upd L (γ k).ctx v c = L c from if_neg (c3 ▸ c1), M.stage.scene.first c (.inl (fresh c1 c2 c3)), F.tree,
         F.gifts]
-  refine ⟨_, _, es', b, b1, ⟨by rw [h1, h2]; exact b2, b3, fun i hi c q h => ?_, fun j u h => ?_, fun j u h => ?_,
+  refine ⟨_, _, es', b, b1, a0, ⟨by rw [h1, h2]; exact b2, b3, fun i hi c q h => ?_, fun j u h => ?_, fun j u h => ?_,
     fun j u h => ?_, fun i j u u' h h' hc => ?_, fun c h => ?_, fun j u h h0 c => ?_⟩, fun j u h h' => ?_⟩
   · obtain ⟨es₁, h6, h7⟩ := M.asks i hi c q h
     exact ⟨es₁, h6.trans b1, h7⟩

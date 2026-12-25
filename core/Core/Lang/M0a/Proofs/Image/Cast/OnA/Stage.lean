@@ -53,6 +53,33 @@ abbrev Stages (G : Rig) (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg)
 variable {G : Rig} {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {P : Nat → Nat}
   {w a b : CSys} {X : Ctx → List Exchange} {L : Ctx → Mid} {σ : Shelf} {c d : Ctx} {u v : Mid} {ev : List Exchange}
   {R V : Regs} {B : Nat → Nat} {N : List (Nat × Nat)} {s : Atom} {k : KCode} {K : List KCode} {e : Option Deed}
+  {ev' : List Exchange}
+
+/-- No lock is given back in the exchanges `ev`. -/
+def Stays (ev : List Exchange) : Prop := ∀ l w, Exchange.unlock l w ∉ ev
+
+theorem stays_nil : Stays [] := fun _ _ => List.not_mem_nil
+
+theorem stays_one {e : Exchange} (h : ∀ l w, e ≠ .unlock l w) : Stays [e] := fun l w hx =>
+  h l w (List.mem_singleton.mp hx).symm
+
+theorem Stays.append (h : Stays ev) (h' : Stays ev') : Stays (ev ++ ev') := fun l w hx =>
+  (List.mem_append.mp hx).elim (h l w) (h' l w)
+
+theorem ex_stays (e : Option Deed) : Stays (exOf e) := by
+  intro l w h
+  cases e with
+  | none => cases h
+  | some e => cases e <;> cases h <;> rename_i h <;> cases h
+
+/-- Where no lock is given back, what was left in the places stays the same. -/
+theorem Stays.left : ∀ {ev : List Exchange} {σ : Shelf}, Stays ev → (σ.after (ev.map (d, ·))).left = σ.left
+  | [], _, _ => rfl
+  | e :: ev, σ, h => by
+    refine (Stays.left (ev := ev) (σ := σ.put d e) fun l w hx => h l w (.tail _ hx)).trans ?_
+    cases e with
+    | unlock l w => exact absurd (.head _) (h l w)
+    | _ => rfl
 
 theorem Stage.lands (h : Stage G code decl hw ρ t W P w X L σ a) (hl : Lands G code decl hw ρ t W P w X L σ d ev v b)
     (ho : v.over = false → Obeys (Spot (.begin (G.gifts d)) (G.tree d)) v.rest (X d ++ ev) v.regs v.now) :
@@ -157,13 +184,14 @@ theorem Stage.picks {x i : Nat} {on : (Extra.pick x i).on = true} (hG : G.Ok cod
   | pick g1 g2 g3 =>
     exact h.does hs hl (.more (.pick g1 g2 g3)) ((h.at_ hs hg hl rfl).picks hG (h.lawful hG hs hl) rfl hg g1 g2 g3)
 
+
 /-- A mark that is a step of the lines. -/
 theorem Stage.notes {I : Img} {p : Pt} {o : Gabbro.Core.S.SOp} {T : Gabbro.Core.S.Thread} (hG : G.Ok code decl hw ρ t W)
     (hP : Far W P) (hpw : hw.pageWords = 512) (h : Stage G code decl hw ρ t W P w X L σ a) (hs : a.ref.started d = true)
     (hl : L d = u) (hu : Notes I p u o v) (hp : p.reg = T.reg)
     (h1 : ∀ c, a.ref.started c = true → (L c).over = false → ∀ r ∈ (L c).rooms, r.1 + r.2 ≤ mapWords) :
-    ∃ m ev, sMarkOf (o.read T) = some m ∧ asksOf ev = [] ∧ startsOf ev = [] ∧ Comes code decl hw a d [] [m] []
-      (Stages G code decl hw ρ t W P w X L σ d ev v) := by
+    ∃ m ev, sMarkOf (o.read T) = some m ∧ asksOf ev = [] ∧ startsOf ev = [] ∧ Stays ev ∧
+      Comes code decl hw a d [] [m] [] (Stages G code decl hw ρ t W P w X L σ d ev v) := by
   have hg : ¬ G.AtGate X d := h.off hG hs hl fun n on k hn => by
     cases hu with
     | more _ hs => cases hs <;> cases hn
@@ -173,28 +201,36 @@ theorem Stage.notes {I : Img} {p : Pt} {o : Gabbro.Core.S.SOp} {T : Gabbro.Core.
   | more hd hx =>
     have hL := h.lawful hG hs hl
     cases hx with
-    | mark => cases hd; exact ⟨_, _, rfl, rfl, rfl, h.does hs hl (.more .mark) (A.marks hG hL rfl hg)⟩
-    | require => cases hd; exact ⟨_, _, rfl, rfl, rfl, h.does hs hl (.more .require) (A.requires hG hL rfl hg)⟩
+    | mark =>
+      cases hd
+      exact ⟨_, [.mark _], rfl, rfl, rfl, stays_one nofun, h.does hs hl (.more .mark) (A.marks hG hL rfl hg)⟩
+    | require =>
+      cases hd
+      exact ⟨_, [.require _], rfl, rfl, rfl, stays_one nofun,
+        h.does hs hl (.more .require) (A.requires hG hL rfl hg)⟩
     | share _ _ g3 =>
       cases hd with
       | share g4 =>
-        refine ⟨_, _, ?_, rfl, rfl, h.does hs hl (.more (.share g4)) (A.shares hG hL rfl hg g4)⟩
+        refine ⟨_, [.hand _ _], ?_, rfl, rfl, stays_one nofun, h.does hs hl (.more (.share g4))
+          (A.shares hG hL rfl hg g4)⟩
         rw [← g3, hp]
         rfl
     | grant _ _ g3 =>
       cases hd with
       | give g4 g5 g6 =>
-        refine ⟨_, _, ?_, rfl, rfl, h.does hs hl (.more (.give g4 g5 g6)) (A.gives hG hL rfl hg g4 g5 g6)⟩
+        refine ⟨_, [.back _], ?_, rfl, rfl, stays_one nofun, h.does hs hl (.more (.give g4 g5 g6))
+          (A.gives hG hL rfl hg g4 g5 g6)⟩
         rw [← g3, hp]
         rfl
     | place _ _ g3 =>
       cases hd with
       | placed g4 g5 g6 g7 =>
-        exact ⟨_, _, room_read (k := 1) (by rw [← hp]; exact g3), rfl, rfl,
+        exact ⟨_, [.room 1 true], room_read (k := 1) (by rw [← hp]; exact g3), rfl, rfl,
+          stays_one nofun,
           h.does hs hl (.more (.placed g4 g5 g6 g7)) (A.places hG hP hpw hL rfl hg g4 g5 g6 g7 h1)⟩
   | @free R B N g c ws k K r g1 g2 g3 =>
     have hL := h.lawful hG hs hl
-    exact ⟨_, [], rfl, rfl, rfl, h.does hs hl (.free g2) (A.drops hG hL hg g2 fun _ hr _ => hr)⟩
+    exact ⟨_, [], rfl, rfl, rfl, stays_nil, h.does hs hl (.free g2) (A.drops hG hL hg g2 fun _ hr _ => hr)⟩
 
 end ByA
 

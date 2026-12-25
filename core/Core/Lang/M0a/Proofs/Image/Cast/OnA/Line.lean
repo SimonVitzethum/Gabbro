@@ -116,11 +116,15 @@ theorem Scene.mutes {es : List (Option CEv)} (hG : G.Ok code decl hw ρ t W) (h 
     (fun _ => hm.others) (fun _ hx => absurd hx hg) (fun _ _ _ => hv) (fun hx => by rw [hsd] at hx; cases hx)
     (ho.trans hu.symm) hr
 
+theorem Heard.same (h : Heard X a) (h1 : b.ref.received = a.ref.received) (h2 : b.ref.ticket = a.ref.ticket) :
+    Heard X b := ⟨by rw [h1]; exact h.took, by rw [h2]; exact h.calm⟩
+
 /-- With the answers that came as they were, those who take them have taken them. -/
-theorem Heard.more (h : Heard X a) (hb : b.ref.received = a.ref.received) : Heard (upd X d (X d ++ ev)) b := by
-  intro m hm
+theorem Heard.more (h : Heard X a) (hb : b.ref.received = a.ref.received) (ht : ∀ c l, b.ref.ticket c l = none) :
+    Heard (upd X d (X d ++ ev)) b := by
+  refine ⟨fun m hm => ?_, ht⟩
   rw [hb] at hm
-  have hx := h m hm
+  have hx := h.took m hm
   rw [upd]
   split
   · rename_i hc
@@ -147,7 +151,8 @@ theorem Scene.line {r : Nat → Option Step} {l : Ctl} (hG : G.Ok code decl hw �
         ∀ b' x, b.ref.cells b' = some x → x.state ≠ .freed → Roomed P (upd L d ⟨V, B', N', k, K, false⟩) b.ref b' x)
     (h6 : ∀ n, ¬ Waits (r n) := by exact fun _ => id) :
     Comes code decl hw a d ex mk as fun b => Scene G code decl hw ρ t W P w (upd X d (X d ++ ev))
-      (upd L d ⟨V, B', N', k, K, false⟩) (σ.after (ev.map (d, ·))) b ∧ b.ref.received = a.ref.received := by
+      (upd L d ⟨V, B', N', k, K, false⟩) (σ.after (ev.map (d, ·))) b ∧ b.ref.received = a.ref.received ∧
+        ∃ n, b.ref.ticket = (applyOpt a.ref (r n)).ticket := by
   obtain ⟨see, hc⟩ := h.crew
   have hm := hc.member d hsd
   have ho := hG.ok.inside d hm
@@ -168,7 +173,7 @@ theorem Scene.line {r : Nat → Option Step} {l : Ctl} (hG : G.Ok code decl hw �
       (fun hx => absurd hx h4)
       (fun _ _ => ⟨⟨g7, did_covers hG.calm hG.ok.names hr H.carries H.whole.2 hl.1.2 hd g2 hl.2⟩,
         by rw [g4]; exact g9, by rw [g8]; exact hk⟩) g7.ended g10
-        (line_shows hG.calm hr H.carries hl.1.1 g2 h.shows).2, acts_quiet g2⟩
+        (line_shows hG.calm hr H.carries hl.1.1 g2 h.shows).2, acts_quiet g2, n, by rw [g3]; rfl⟩
     rw [g8]
     exact Nat.succ_ne_self _
   · exact absurd g6 hl.1.1

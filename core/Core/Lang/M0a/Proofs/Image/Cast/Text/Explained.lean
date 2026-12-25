@@ -11,7 +11,8 @@ public import Core.Lang.M0a.Proofs.Image.OnA.Realises
   **Every run of the image of a program in order that starts contexts, on machine S, is explained by a run of machine
   A** (`Prog.Ok.crew_explained`), and so in the wording of the goal (`crew_realises`): the same exchanges with the
   outside in one order, the same marks of each context, the same contexts started and ended, no fault, and no question
-  the lines did not ask. The program has no lock.
+  the lines did not ask. Of the contexts that ask for one lock each takes it when it is free, and finds in its place
+  what the last holder left there.
 -/
 
 @[expose] public section
@@ -46,7 +47,7 @@ theorem ByA.Stage.first (hG : G.Ok code decl h ρ t W) (hm : decl.outside 0 = fa
   have hb : Begins code decl h (startA code dom w) := startA_begins hm w
   obtain ⟨h1, h2⟩ := Scene.begin (P := P) hG (hb.world.many hG.calm.main) (fun _ => rfl)
     (fun c _ => .of_ctl (hb.ended c) (hb.bare c) (hb.ctl c) nofun fun _ => hb.places) (fun _ _ _ => rfl) rfl rfl
-    (fun _ => rfl) nofun ha
+    (fun _ => rfl) nofun ha fun _ _ => rfl
   exact ⟨h1, h2, fun _ _ _ => ⟨fun h => h, fun _ => trivial⟩⟩
 
 theorem startA_free (hm : decl.outside 0 = false) (w : Loc → Nat) : Tidy decl.outside (startA code dom w).ref ∧
@@ -74,7 +75,7 @@ variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 include hr ho
 
 /-- **Every run of the image of a program that starts contexts is explained by a run of A.** -/
-theorem Prog.Ok.crew_explained (hp : p.Ok) (hc : p.crew ≠ []) (hl : p.locks = []) {os : S.Os} {hw : S.SHw}
+theorem Prog.Ok.crew_explained (hp : p.Ok) (hc : p.crew ≠ []) {os : S.Os} {hw : S.SHw}
     {tr : S.STrace} {s : S.SState} {h : Hw} {w : Loc → Nat} (hos : S.OsOk (M.scontract p.text) os)
     (hh : M.hwOkS p.text hw) (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
     (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined) (hsel : Selected p.text h) (hpw : h.pageWords = 512)
@@ -82,12 +83,10 @@ theorem Prog.Ok.crew_explained (hp : p.Ok) (hc : p.crew ≠ []) (hl : p.locks = 
     ∃ es u, ReachesBy (CStep (elaborateText p.text) (Decl.ofText p.text) h)
         (startA (elaborateText p.text) (domainsOfText p.text) w) es u ∧ M.Matches p.text tr s es u := by
   have hio : (M.simage p.text).io = (M.scontract p.text).io := by rw [CodeModel.simage, image_io]
-  have h0 : p.code.latchEnd = 0 := p.codeOf_zero ▸ hp.latchEnd_free hl p.zero_context
-  have hZ : (p.cast hp).locks = [] := congrArg List.range h0
-  obtain ⟨γ, K, hs, ht⟩ := ByA.Kept.run (Prog.Ok.cast hp hc M hr ho hos hh) (entry_main hp)
+  obtain ⟨γ, B, K, hs, ht⟩ := ByA.Kept.run (Prog.Ok.cast hp hc M hr ho hos hh) (entry_main hp)
     (firm_crew hp hc M hr ho hos hh) hrun hout (fun n args r => (hos.mapsAgree n args r).trans (by rw [hio]))
     (fun n args => (hos.unmapsAgree n args).trans (by rw [hio])) hos.disjointMaps (hp.rig hsel) hp.once
-    (ByA.far_places hp.regs_short) hpw hp.cast_fits hZ hcr (by rw [simage_ctx, hr]; exact hp.ctxOf_first hc)
+    (ByA.far_places hp.regs_short) hpw hp.cast_fits hcr (by rw [simage_ctx, hr]; exact hp.ctxOf_first hc)
     (Prog.Ok.stage hp hsel w)
   obtain ⟨_, X, L, σ, es, a, N, _⟩ := K.met
   have hdev := no_device M hp
@@ -129,8 +128,8 @@ theorem Prog.Ok.crew_explained (hp : p.Ok) (hc : p.crew ≠ []) (hl : p.locks = 
 
 /-- The first part of `SRealises` for a program that starts contexts: S only does what A does, and asks only what A
     asks. -/
-theorem crew_realises (he : ∀ t, M.elaborate t = elaborateText t) (hp : p.Ok) (hc : p.crew ≠ [])
-    (hl : p.locks = []) : ∀ os hw tr s, S.OsOk (M.scontract p.text) os → M.hwOkS p.text hw →
+theorem crew_realises (he : ∀ t, M.elaborate t = elaborateText t) (hp : p.Ok) (hc : p.crew ≠ []) :
+    ∀ os hw tr s, S.OsOk (M.scontract p.text) os → M.hwOkS p.text hw →
       S.SRun (M.simage p.text) os hw (S.SState.start os) tr s → S.OutsideKeeps tr (M.simage p.text) hw hw.confined →
       S.InEnvelope (M.simage p.text) tr →
       (∀ (i : Nat) st k rip t c, tr[i]? = some (st, S.SEv.exec k rip) → st.threads k = some t →
@@ -145,7 +144,7 @@ theorem crew_realises (he : ∀ t, M.elaborate t = elaborateText t) (hp : p.Ok) 
   refine ⟨fun _ _ _ _ _ c _ _ _ => no_device M hp c, ?_⟩
   obtain ⟨-, h2, h3, -⟩ := prog_hw M hp hh
   obtain ⟨h, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := hardware M hp hh h2 h3
-  obtain ⟨es, u, h10, h11⟩ := Prog.Ok.crew_explained M hr ho hp hc hl
+  obtain ⟨es, u, h10, h11⟩ := Prog.Ok.crew_explained M hr ho hp hc
     (w := fun l => S.read64 (S.SState.start os).durable (8 * l)) hos hh hrun hout ⟨h1.1, h1.2.1⟩ h9 h5
   refine ⟨h, es, u, h1, h2, h3, h4, h5, h6, h7, h8, ?_, h11⟩
   have h0 : M.initOn p.text (S.SState.start os) = startA (elaborateText p.text) (domainsOfText p.text)
@@ -156,16 +155,13 @@ theorem crew_realises (he : ∀ t, M.elaborate t = elaborateText t) (hp : p.Ok) 
   exact h10
 
 omit ho in
-/-- There is such a program, with a host and hardware its text admits, and a run under them that crashes and begins
-    again. -/
+/-- There is such a program, with a lock that two contexts take, with a host and hardware its text admits, and a run
+    under them that crashes and begins again. -/
 theorem crew_realises_erfuellbar : ∃ (p : Prog) (os : S.Os) (hw : S.SHw) (tr : S.STrace) (s : S.SState),
-    (p.Ok ∧ p.crew ≠ [] ∧ p.locks = []) ∧ S.OsOk (M.scontract p.text) os ∧ M.hwOkS p.text hw ∧
-      S.SRun (M.simage p.text) os hw (S.SState.start os) tr s ∧ S.OutsideKeeps tr (M.simage p.text) hw hw.confined ∧
-        tr.map Prod.snd = [.crash, .exec 0 0] :=
-  have hp : Prog.starter.Ok := Prog.ok_of rfl (Nat.le_of_ble_eq_true rfl)
-  have hc : Prog.starter.crew ≠ [] := List.cons_ne_nil _ _
-  let ⟨os, hw, tr, s, h⟩ := crew_legs_erfuellbar hp hc M hr
-  ⟨_, os, hw, tr, s, ⟨hp, hc, rfl⟩, h⟩
+    (p.Ok ∧ p.crew ≠ [] ∧ p.locks ≠ [] ∧ p.main.takes ≠ [] ∧ ∀ b ∈ p.crew, b.takes ≠ []) ∧
+      S.OsOk (M.scontract p.text) os ∧ M.hwOkS p.text hw ∧ S.SRun (M.simage p.text) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage p.text) hw hw.confined ∧ tr.map Prod.snd = [.crash, .exec 0 0] :=
+  crew_locks_erfuellbar M hr
 
 end OnS
 

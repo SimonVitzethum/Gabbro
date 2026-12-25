@@ -31,6 +31,12 @@ theorem Cast.Behind.rooms (h : Cast.Behind img g u m) : ∀ r ∈ m.rooms, r ∈
     rw [Tale.rooms, h1]
     exact (hushes_rooms h2).symm ▸ hr
 
+/-- Machine A holds the locks the thread told. -/
+theorem Cast.Behind.mine (h : Cast.Behind img g u m) : g.line.regs.mine = m.regs.mine := by
+  rcases h with h | ⟨_, h, _⟩
+  · exact h.mine
+  · exact (hushes_mine h).symm
+
 theorem Cast.Behind.same (h : Cast.Behind img g u m) (h1 : norm u' = norm u) : Cast.Behind img g u' m := by
   have h2 : u'.rip = u.rip := show (norm u').rip = (norm u).rip from h1 ▸ rfl
   have h3 : u'.reg = u.reg := show (norm u').reg = (norm u).reg from h1 ▸ rfl
