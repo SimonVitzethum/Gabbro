@@ -239,7 +239,8 @@ theorem Cast.Acts.awaited {d : Nat} (ha : Z.Acts img Q μ ν o g g')
 /-- What a step of thread `k` from `s` to `s'`, with the tales `γ` and `γ'`, shows of an exchange. -/
 def Cast.Heard (Z : Cast) (o : Option S.SOpV) (γ γ' : Nat → Tale) (s s' : S.SState) (k : Nat) : Exchange → Prop
   | .start c true => ∃ j u, s.threads j = none ∧ s'.threads j = some u ∧ γ' j = Z.start c
-  | .wait c => ∃ j u, s.threads j = some u ∧ u.done = true ∧ u.entry = (Z.entry c, 0) ∧ Z.mem c ∧ c ≠ 0
+  | .wait c => o = some (.join c) ∧ ∃ j u, s.threads j = some u ∧ u.done = true ∧ u.entry = (Z.entry c, 0) ∧ Z.mem c ∧
+      c ≠ 0
   | x => Z.Shown o (γ k) (γ' k) x
 
 theorem Cast.heard_dull {o : Option S.SOpV} {e : Exchange} (h : ¬ Loud e) : Z.Heard o γ γ' s s' k e := by
@@ -300,7 +301,7 @@ theorem Cast.Turn.heard (O : Z.Ok img os hw Q) (G : Z.Gives) (N : Z.Racked) (hf 
             · cases List.append_cancel_left (h8.symm.trans h7)
               exact ⟨j, u, h9, h10, h11⟩
         | hand l c => exact ⟨h7.1, (Cast.Hand.hush N hc ht hv _).mp h7.2⟩
-        | wait c => exact T.waited O ha h7
+        | wait c => exact ⟨h7, T.waited O ha h7⟩
         | _ => exact h7
     · obtain ⟨v', t0, e, y', rfl, h7, h8⟩ := h6.makes b n q r a z' h h0
       exact ⟨v', t0, e, y ++ y', (List.append_assoc _ _ _).symm, by rw [← List.append_assoc]; exact h7, h8⟩
