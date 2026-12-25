@@ -19,7 +19,8 @@ pub union MapError {
 
 pub record WalkInfo {
     level: usize;
-    allowed: right;
+    /// None where the entry does not say it: the right of a loan stands in the type of the loan.
+    allowed: optional[right];
     large: bool;
 }
 
@@ -46,15 +47,15 @@ pub fn walk(memory: &space, address: u64) -> Walked uses wait {
             match here.state(i) {
                 .empty => return .empty;
                 .leaving => return .leaving;
-                .lent => return .lent(WalkInfo(level: here.level, allowed: .any, large: true));
+                .lent => return .lent(WalkInfo(level: here.level, allowed: .none, large: true));
                 .reserved => return .leaving;
                 .branch => {
                     here = here.child(i) else {
-                        return .large(WalkInfo(level: here.level, allowed: .any, large: true));
+                        return .large(WalkInfo(level: here.level, allowed: .none, large: true));
                     }
                 }
                 .leaf(allowed: kind, usage: _) => {
-                    return .large(WalkInfo(level: here.level, allowed: kind, large: true));
+                    return .large(WalkInfo(level: here.level, allowed: .some(kind), large: true));
                 }
             }
         }
@@ -62,11 +63,11 @@ pub fn walk(memory: &space, address: u64) -> Walked uses wait {
         match here.state(last) {
             .empty => return .empty;
             .leaving => return .leaving;
-            .lent => return .lent(WalkInfo(level: 0, allowed: .any, large: false));
+            .lent => return .lent(WalkInfo(level: 0, allowed: .none, large: false));
             .reserved => return .leaving;
-            .branch => return .large(WalkInfo(level: 0, allowed: .any, large: true));
+            .branch => return .large(WalkInfo(level: 0, allowed: .none, large: true));
             .leaf(allowed: kind, usage: _) => {
-                return .mapped(WalkInfo(level: 0, allowed: kind, large: false));
+                return .mapped(WalkInfo(level: 0, allowed: .some(kind), large: false));
             }
         }
     }
@@ -74,14 +75,16 @@ pub fn walk(memory: &space, address: u64) -> Walked uses wait {
 
 pub fn rights_of(memory: &space, address: u64) -> optional[right] uses wait {
     return match walk(memory, address) {
-        .mapped(info) => .some(info.allowed);
-        .lent(info) => .some(info.allowed);
+        .mapped(info) => info.allowed;
         _ => .none;
     }
 }
 
 pub fn is_mapped(memory: &space, address: u64) -> bool uses wait {
-    return rights_of(memory, address).is_some();
+    return match walk(memory, address) {
+        .mapped(_) | .lent(_) => true;
+        _ => false;
+    }
 }
 
 pub fn map_page(memory: &space, address: u64, frame: own[pages], allowed: right) else MapError
@@ -206,6 +209,6 @@ fn entry_kinds() -> bool on test {
 }
 
 fn walk_info_carries_rights() -> bool on test {
-    let info = WalkInfo(level: 0, allowed: .execute, large: false);
-    return info.allowed == .execute && !info.large && info.level == 0;
+    let info = WalkInfo(level: 0, allowed: .some(.execute), large: false);
+    return info.allowed == .some(.execute) && !info.large && info.level == 0;
 }

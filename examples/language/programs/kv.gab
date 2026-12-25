@@ -2,8 +2,8 @@
 // synced before the caller is told `ok`, so a set or del that was answered is in the log after a crash.
 //
 // At the start the log is replayed in order up to the first record that is incomplete or whose checksum fails, since
-// a crash can tear the last one. The log is cut there before anything new is appended: the next start would stop at
-// the torn record and lose what follows it.
+// a crash can tear the last one. Then a new log with one record for each key takes its place in one step, and the same
+// happens whenever the log has grown to `MAX_LOG`, so it never outgrows what the next start reads.
 //
 // Commands on standard input, one per line: `get KEY`, `set KEY VALUE`, `del KEY`, `stop`. Keys are at most 32 bytes,
 // values at most 256.
@@ -17,7 +17,7 @@ const NEW_NAME: &[]u8 = "kv.new";
 const MAX_LINE: usize = 1024;
 const MAX_KEY: usize = 32;
 const MAX_VALUE: usize = 256;
-const MAX_LOG: usize = 64 << 20;
+const MAX_LOG: usize = 16 << 20;
 const PUT: u8 = 1;
 const DEL: u8 = 2;
 
@@ -44,7 +44,11 @@ layout Header {
 }
 
 const HEADER: usize = size_of::[Header]();
-type Record = [HEADER + MAX_KEY + MAX_VALUE]u8;
+const RECORD: usize = HEADER + MAX_KEY + MAX_VALUE;
+type Record = [RECORD]u8;
+
+/// The open log and how many bytes stand in it.
+record Log { file: Writer; size: usize; }
 
 /// Puts a record into `target` and gives its length.
 fn encode(target: &mut Record, kind: u8, key: &[]u8, value: &[]u8) -> usize
@@ -61,24 +65,40 @@ fn encode(target: &mut Record, kind: u8, key: &[]u8, value: &[]u8) -> usize
     return end;
 }
 
-/// Appends a record to `log` and makes it survive a crash before returning.
-fn append_record(log: &mut Writer, kind: u8, key: &[]u8, value: &[]u8) else Failed
+/// Puts a record behind the others; `sync` of the file makes it survive a crash.
+fn Log.add(self: &mut Log, kind: u8, key: &[]u8, value: &[]u8) else Failed
     requires key.len <= MAX_KEY && value.len <= MAX_VALUE
 {
-    let mut bytes: Record = [0; HEADER + MAX_KEY + MAX_VALUE];
+    let mut bytes: Record = [0; RECORD];
     let end = encode(&mut bytes, kind, key, value);
-    log.write(&bytes[0 ..< end])?;
-    log.sync()?;
+    self.file.write(&bytes[0 ..< end])?;
+    self.size +|= end;
 }
 
-/// Appends the setting of `key` to `value`, synced, as above.
-fn append_put(log: &mut Writer, key: &Key, value: &Value) else Failed {
-    append_record(log, PUT, key.text(), value.text())?;
+/// The same for a change of `entries`, which are written anew when the log is full. When it returns, a crash loses
+/// nothing.
+fn Log.change(self: &mut Log, entries: &Entries, kind: u8, key: &Key, value: &[]u8) else Failed
+    requires value.len <= MAX_VALUE
+{
+    if self.size > MAX_LOG - RECORD {
+        let fresh = new_log(entries)?;
+        self.file.replace(fresh.file).discard();
+        self.size = fresh.size;
+    }
+    if self.size > MAX_LOG - RECORD { fail Failed(); }
+    self.add(kind, key.text(), value)?;
+    self.file.sync()?;
 }
 
-/// Appends the deletion of `key`, synced, as above.
-fn append_del(log: &mut Writer, key: &Key) else Failed {
-    append_record(log, DEL, key.text(), &[])?;
+/// A log with one record for each entry, in the place of the old one.
+fn new_log(entries: &Entries) -> Log else Failed {
+    let mut log = Log(file: Writer.create(NEW_NAME)?, size: 0);
+    defer else log.file.discard();
+    for entry in entries.entries() { log.add(PUT, entry.key.text(), entry.value.text())?; }
+    log.file.sync()?;
+    files.rename(NEW_NAME, LOG_NAME)?;
+    files.sync_folder(".")?;
+    return log;
 }
 
 /// Replays the records of `data` into `entries`, in order, and gives the bytes that hold them. It ends at the first
@@ -109,29 +129,23 @@ fn replay(data: &[]u8, entries: &mut Entries) -> usize else Failed ensures resul
     return at;
 }
 
-/// Fills `entries` from the log and leaves a log that ends behind its last whole record.
+/// Fills `entries` from the log.
 fn recover(entries: &mut Entries) else Failed {
     let mut data = files.read_all(LOG_NAME, MAX_LOG) else e {
         if let .not_found = e { return; }
         fail Failed();
     }
     defer data.free();
-    let whole = replay(data.items(), entries)?;
+    let _ = replay(data.items(), entries)?;
     files.print("kv: {entries.len} names\n")?;
-    if whole == data.len { return; }
-    let mut cut = Writer.create(NEW_NAME)?;
-    defer cut.discard();
-    cut.write(&data.items()[0 ..< whole])?;
-    cut.sync()?;
-    files.rename(NEW_NAME, LOG_NAME)?;
 }
 
 fn main() -> u8 on start {
     let mut entries = Map.create::[Key, Value](1024, random.public()) else return 1;
     defer entries.free();
     recover(&mut entries) else return files.give_up("kv: {LOG_NAME} cannot be read\n");
-    let mut log = Writer.append_to(LOG_NAME) else return files.give_up("kv: cannot open {LOG_NAME}\n");
-    defer log.discard();
+    let mut log = new_log(&entries) else return files.give_up("kv: {LOG_NAME} cannot be written\n");
+    defer log.file.discard();
     let mut input = Reader.input() else return 1;
     defer input.close();
     let mut line = List.create::[u8](MAX_LINE) else return 1;
@@ -159,12 +173,12 @@ fn main() -> u8 on start {
                     files.print("value too long\n") else return 1;
                     continue;
                 }
-                append_put(&mut log, &key, &value) else return files.give_up("kv: the log cannot be written\n");
+                log.change(&entries, PUT, &key, value.text()) else return files.give_up("kv: the log is not written\n");
                 let _ = entries.put(key, value) else return files.give_up("kv: out of memory\n");
                 files.print("ok\n") else return 1;
             }
             "del" => {
-                append_del(&mut log, &key) else return files.give_up("kv: the log cannot be written\n");
+                log.change(&entries, DEL, &key, &[]) else return files.give_up("kv: the log is not written\n");
                 let _ = entries.remove(key.text()) else { }
                 files.print("ok\n") else return 1;
             }
@@ -175,14 +189,13 @@ fn main() -> u8 on start {
             _ => files.print("unknown request\n") else return 1;
         }
     } else return files.give_up("kv: too many requests\n");
-    log.sync() else return files.give_up("kv: the log cannot be written\n");
     return 0;
 }
 
 fn round_trips() -> bool on test {
     let mut entries = Map.create::[Key, Value](16, 7) else return false;
     defer entries.free();
-    let mut bytes: Record = [0; HEADER + MAX_KEY + MAX_VALUE];
+    let mut bytes: Record = [0; RECORD];
     let end = encode(&mut bytes, PUT, "one", "first");
     // Half of the next record is there too.
     let whole = replay(&bytes[0 ..< (end + 5).min(bytes.len)], &mut entries) else return false;

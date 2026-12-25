@@ -8,7 +8,8 @@
 // its connection, and a leave that still finds none is forgotten -- the sender closes that writer the next time a
 // write to it fails. A slow reader holds up the sender for at most one write deadline, ten seconds, per broadcast;
 // then the sender closes that writer and goes on to the others, and the queue fills meanwhile by the rule above.
-// Lines are at most `LINE` bytes and at most `MAX_CLIENTS` writers stand in the sender's list.
+// Lines are at most `LINE` bytes and at most `MAX_CLIENTS` writers stand in the sender's list. As many clients talk at
+// once as the pool has workers; whoever connects behind them waits until one parts.
 
 use std.files, std.list.List, std.queue.Fifo, std.sockets, std.sockets.Address, std.sockets.Connection;
 use std.sockets.Listener, std.sockets.Outgoing, std.text;

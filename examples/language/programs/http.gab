@@ -41,8 +41,8 @@ fn ends_with(bytes: &[]u8, suffix: &[]u8) -> bool {
 
 /// Whether the path would leave `ROOT`.
 fn has_parent(path: &[]u8) -> bool {
-    let _ = text.find(path, "..") else return false;
-    return true;
+    for part in text.fields(path, '/') { if part.same("..") { return true; } }
+    return false;
 }
 
 /// The endings of names, and the content type of each.

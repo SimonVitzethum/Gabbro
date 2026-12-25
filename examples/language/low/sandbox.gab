@@ -226,17 +226,17 @@ fn write_path_checks() -> bool on test {
     let .some(count) = write_request(1, 10) else return false;
     let mut sink = ConsoleSink(text: [0; 512], len: 0);
     let kept = sink.write_bytes("abc");
-    return count == 10 && kept == 3 && sink.len == 3 && sink.text[0] == 97 && sink.text[2] == 99
+    return count == 10 && kept == 3 && sink.len == 3 && sink.text[0] == 'a' && sink.text[2] == 'c'
         && write_request(2, 10).is_none() && write_request(1, 9999).is_none();
 }
 
 fn read_path_checks() -> bool on test {
     let mut queue = InputQ(data: [0; 128], len: 0);
-    if !queue.push_byte(104) { return false; }
-    if !queue.push_byte(105) { return false; }
+    if !queue.push_byte('h') { return false; }
+    if !queue.push_byte('i') { return false; }
     let mut buf: [128]u8 = [0; 128];
     let got = queue.take_into(&mut buf, 1);
-    return got == 1 && buf[0] == 104 && queue.len == 1 && queue.data[0] == 105;
+    return got == 1 && buf[0] == 'h' && queue.len == 1 && queue.data[0] == 'i';
 }
 
 fn five_syscalls_classified() -> bool on test {
