@@ -21,7 +21,7 @@ theorem Listed.sub {evs evs' : List (Nat × Ev)} (L : Listed x evs) (h : evs'.Su
 
 /-- An instruction without an event. -/
 theorem silent_port {t t' : TCtl} {ins : Instr} {evs : List (Nat × Ev)} {dm j dm' : Nat} {o : Pending}
-    (hi : InstrForm ins) (L : Listed x evs) (h1 : t.owed = none) (h2 : code.instr t.pc = some ins)
+    (hi : TeamForm ins) (L : Listed x evs) (h1 : t.owed = none) (h2 : code.instr t.pc = some ins)
     (h3 : Silent x hw.hash c (nextIndex x evs) (t.atJoin code.joinAt) ins t') (h4 : x.DomainAt c (nextIndex x evs) dm)
     (ho : o.ins = ins ∧ o.view = t.view x (nextIndex x evs) ins ∧ o.touch = t.touchOf x (nextIndex x evs) t' ins ∧
       o.ticked = false)
@@ -34,7 +34,7 @@ theorem silent_port {t t' : TCtl} {ins : Instr} {evs : List (Nat × Ev)} {dm j d
   have key := P.silent (h' := hw'.hash) (n := f (nextIndex x evs)) hi (by rw [n2]; exact h3)
   rw [← n1] at key
   rw [ctlAt_none h1]
-  refine Thread.silent dm _ rfl h2 key (P.domainAt h4) rfl
+  refine Thread.silent dm _ rfl h2 key (by rw [n1]; exact P.domainAt (by rw [n2]; exact h4)) rfl
     (fun as j c d rd rest q _ _ hq => nomatch hq.symm.trans (P.free j)) ?_
   obtain ⟨o₁, o₂, o₃, o₄, o₅, o₆⟩ := o
   dsimp only at ho
@@ -44,7 +44,7 @@ theorem silent_port {t t' : TCtl} {ins : Instr} {evs : List (Nat × Ev)} {dm j d
 
 /-- An instruction with an event. -/
 theorem emit_port (W : SameWorld hw hw') {t t' : TCtl} {ins : Instr} {evs : List (Nat × Ev)} {i dm j dm' : Nat} {e : Ev}
-    {o : Pending} {dur : Instr → Nat} (hi : InstrForm ins) (L : Listed x ((i, e) :: evs)) (h1 : t.owed = none)
+    {o : Pending} {dur : Instr → Nat} (hi : TeamForm ins) (L : Listed x ((i, e) :: evs)) (h1 : t.owed = none)
     (h2 : code.instr t.pc = some ins) (h3 : Emits x hw dur c i (t.atJoin code.joinAt) ins e t')
     (h4 : x.DomainAt c i dm)
     (ho : o.ins = ins ∧ o.view = t.view x i ins ∧ o.touch = t.touchOf x i t' ins ∧ o.ticked = false)
@@ -58,7 +58,7 @@ theorem emit_port (W : SameWorld hw hw') {t t' : TCtl} {ins : Instr} {evs : List
   rw [ctlAt_none h1]
   have k : Thread y code hw' c (moved f none t) ((f i, timed f (hw'.dur ins (y.uarchAt (f i) (hw'.timingCell dm))
       ((moved f none t).view y (f i) ins)) e) :: evs.map (put y f)) := by
-    refine Thread.emit dm _ rfl h2 key (P.domainAt h4) rfl ?_
+    refine Thread.emit dm _ rfl h2 key (P.domainAt (by rw [hb]; exact h4)) rfl ?_
     obtain ⟨o₁, o₂, o₃, o₄, o₅, o₆⟩ := o
     dsimp only at ho
     obtain ⟨rfl, rfl, rfl, rfl⟩ := ho
@@ -81,7 +81,7 @@ theorem stop_port {t : TCtl} {evs : List (Nat × Ev)} {i dm j dm' : Nat} (fm : �
     · exact .endCtx ..
     · exact k1 p hp U
   · rw [ctlAt_none h1, List.map_cons, put, H _ List.mem_cons_self]
-    exact Thread.stop dm rfl h2 (P.domainAt h3)
+    exact Thread.stop dm rfl h2 (P.domainAt (by rw [L.back P List.mem_cons_self]; exact h3))
       (k2 y g P (L.back P List.mem_cons_self) fun p hp => H p (List.mem_cons_of_mem _ hp))
 
 /-- The end of a context with a crash after it. -/
@@ -125,10 +125,10 @@ theorem stopCrash_port {t t' : TCtl} {evs rest : List (Nat × Ev)} {i k dm j dm'
       rwa [if_neg (Nat.lt_asymm (hr p hp)), if_neg (Nat.ne_of_gt (hr p hp))] at this
     rw [ctlAt_none (restart_owed h5), moved_restart h5] at e4
     rw [ctlAt_none h1, List.map_cons, List.map_append, List.map_cons, put, e1, put, e2]
-    exact Thread.stopCrash dm rfl h2 (P.domainAt h3) e3 (P.restarts h5) e4
+    exact Thread.stopCrash dm rfl h2 (P.domainAt (by rw [L.back P List.mem_cons_self]; exact h3)) e3 (P.restarts h5) e4
 
 /-- A context that follows its code in the first execution follows it in the second. -/
-theorem thread_port (W : SameWorld hw hw') (hi : ∀ pc i, code.instr pc = some i → InstrForm i)
+theorem thread_port (W : SameWorld hw hw') (hi : ∀ pc i, code.instr pc = some i → TeamForm i)
     (fm : ∀ a b, a ≤ b → f a ≤ f b) {t : TCtl} {evs : List (Nat × Ev)} (H : Thread x code hw c t evs) :
     Listed x evs → ∀ j dm, (∀ q ∈ evs, j ≤ f q.1) → Carried x f code hw' c (ctlAt f hw' j dm t) evs := by
   induction H with
@@ -169,7 +169,8 @@ theorem thread_port (W : SameWorld hw hw') (hi : ∀ pc i, code.instr pc = some 
     show Thread y code hw' c _ ((f i, .spec c t.pc 0 _ (cut (f i) y.uarchAt (f i) _) [] 0) :: _)
     rw [cut_of (Nat.le_refl _)]
     rw [ctlAt_none h1] at h ⊢
-    exact Thread.spec dm rfl (P.domainAt h2) rfl (Nat.zero_le _) (.inl .done) h
+    exact Thread.spec dm rfl (P.domainAt (by rw [L.back P List.mem_cons_self]; exact h2)) rfl (Nat.zero_le _)
+        (.inl .done) h
   | stop dm h1 h2 h3 h4 => exact fun L _ _ _ => stop_port fm L h1 h2 h3 h4
   | stopCrash dm h1 h2 h3 h4 h5 _ ih =>
     exact fun L _ _ _ => stopCrash_port fm L h1 h2 h3 h4 h5.1

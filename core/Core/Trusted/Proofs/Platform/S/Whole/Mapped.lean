@@ -28,11 +28,12 @@ theorem MemSafe.unmapEnds (h : MemSafe tr img) {u c base size label : Nat} {p : 
   obtain ⟨f, ⟨h7, h8, h9⟩, h10⟩ := (h.2.2.2.2.1 u s k n args 0 ps p.1 p.2 h5 h6).2.2 c base size label hc h1 h2 h3 h4
   exact ⟨f, h7, h8.elim (fun h => Or.inl ⟨_, h⟩) fun h => Or.inr (Or.inr h), h10, h9⟩
 
-/-- Every access lies in a live, mapped region. -/
-theorem MemSafe.accessLive (h : MemSafe tr img) {i : Nat} {a : SAccess} (ha : tr.access img i = some a) :
+/-- Every access but a locked one lies in a live, mapped region. -/
+theorem MemSafe.accessLive (h : MemSafe tr img) {i : Nat} {a : SAccess} (ha : tr.access img i = some a)
+    (hl : a.locked = false) :
     ∃ c base size label, Allocates tr img c base size label ∧ base ≤ a.addr ∧ a.addr + 8 ≤ base + size ∧
       LiveAt tr img c i ∧ Mapped tr img c ∧ HoldsWith tr img a.thread base i a.writes :=
-  h.2.2.2.2.2.2.1 i a ha
+  (h.2.2.2.2.2.2.1 i a ha).resolve_right fun h' => Bool.false_ne_true (hl.symm.trans h'.1)
 
 /-- No undeclared party touches the state of the run. -/
 structure Untouched (tr : STrace) : Prop where

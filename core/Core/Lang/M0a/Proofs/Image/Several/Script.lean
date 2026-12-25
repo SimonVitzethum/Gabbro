@@ -149,10 +149,10 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sigh
           Q, mask Q σ.val, fun l => (σ.stand l).born, True, False, ⟨R, fun _ => none⟩⟩) →
       Case img os hw W P k σ
   /-- The thread waits for the end of thread `j`, which it started, and owns what that one left. -/
-  | join {c j : Nat} {K : Kid} : img.code σ.t.rip = some .syscall → os.exits (σ.t.reg .rax) = false →
+  | join {c j : Nat} {g : GReg} {K : Kid} : img.code σ.t.rip = some .syscall → os.exits (σ.t.reg .rax) = false →
       (∀ h, os.spawn h (σ.t.reg .rax) σ.t.args = none) → (∀ r, os.maps (σ.t.reg .rax) σ.t.args r = none) →
       Mute os (σ.t.reg .rax) σ.t.args →
-      CallsIn img (σ.t.reg .rax) σ.t.args σ.own → img.ann σ.t.rip = some (.join c) →
+      CallsIn img (σ.t.reg .rax) σ.t.args σ.own → img.ann σ.t.rip = some (.join g) ∧ σ.t.reg g = c →
       os.awaits (σ.t.reg .rax) σ.t.args = some j → σ.deal.kids j = some K → img.decl.ctxOf K.entry = some c →
       (∀ r own val, r < 2 ^ 64 → (∀ b, σ.own b → val b = σ.val b) → (∀ b, own b → ¬ σ.own b) →
         K.brings own (mask own val) →

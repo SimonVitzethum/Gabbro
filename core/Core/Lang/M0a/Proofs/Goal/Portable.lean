@@ -46,7 +46,7 @@ theorem portableA {p : String} {h h' : Hw} (hp : M.accepts p) (W : Port.SameWorl
     ∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y := by
   rintro _ ⟨es, u, h1, rfl⟩
   obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
-  obtain ⟨es', u', h2, h3⟩ := Port.port_run W (fun _ _ => model_form M ha he hp) hc.random h1
+  obtain ⟨es', u', h2, h3⟩ := Port.port_run W (fun _ _ h => (model_form M ha he hp h).crew.team) hc.random h1
     (Port.ButClock.refl _) rfl (evs := []) (evs' := []) fun _ => rfl
   exact ⟨_, ⟨es', u', h2, rfl⟩, Port.sameThreads_ofList h3⟩
 
@@ -55,7 +55,8 @@ theorem portableB {p : String} {h h' : Hw} (hp : M.accepts p) (hh : M.rowsHold p
     ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y := by
   rintro x ⟨X, k1, k2, -, k3, -, k4, -, k5, k6⟩
   obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
-  obtain ⟨y, f, g, P, Y⟩ := Port.port_execution W (model_noFaults M ha hp hh) (fun _ _ => model_form M ha he hp)
+  obtain ⟨y, f, g, P, Y⟩ := Port.port_execution W (model_noFaults M ha hp hh)
+      (fun _ _ h => (model_form M ha he hp h).crew.team)
     hc.device (k1.trans hc.durable) X
   refine ⟨y, ⟨Y, P.dury.trans hc.durable.symm, fun i c m he => k2 _ c m (P.recv_of he),
     fun _ i c m _ hr => (hr (hc.random _)).elim, fun i a e au d he ho => ?_, fun i l v he => (P.simple' _ _ he).elim,

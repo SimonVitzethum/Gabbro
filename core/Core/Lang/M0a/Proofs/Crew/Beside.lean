@@ -3,7 +3,8 @@ module
 public import Core.Trusted.Proofs.AB.Agree.All
 public import Core.Trusted.Proofs.AB.Several.Kept.All
 public import Core.Trusted.Proofs.Goal.WaitsGroupNil
-public import Core.Lang.M0a.Proofs.A.Guarantees
+public import Core.Trusted.Proofs.Runs.Flow.SameChoiceB
+public import Core.Lang.M0a.Proofs.A.Shadow.Follow
 public import Core.Lang.M0a.Proofs.B.Alone
 public import Core.Lang.M0a.Proofs.Crew.Under
 
@@ -31,6 +32,7 @@ theorem TeamForm.threaded {i : Instr} (h : TeamForm i) : i.Threaded := by
 /-- A step of a program handles no secret and passes no memory of the program outside. -/
 theorem Mild.low {outside : Ctx → Bool} {cs qs : List Nat} {s : State} {st : Step} (h0 : outside 0 = false)
     (h : Mild outside cs qs s st) : st.Low outside := by
+  refine ⟨h.contrib, ?_⟩
   cases st with
   | access => exact h.2.2.2.2.2.1
   | alloc => exact h.2.2.2.2.1
@@ -178,6 +180,11 @@ theorem Ran.watch (R : Ran p hw t0 x) : ∃ img ua, Watch (elaborateText p.text)
   exact ⟨img, ua, X, X.several R.dur (fun _ _ h => (Prog.heldForm h).team.threaded) (R.alone hp hs)
     (fun i c m he _ => ⟨(R.msgs i c m he).1.trans (hp.headed.label _).symm, (R.msgs i c m he).2, K.random _⟩)
     K.zeroes (fun _ _ => ⟨K.iommu, K.pages⟩) h1 h2, R.start, fun _ hR _ _ hr _ => hp.keeps hs hR hr⟩
+
+/-- No context is started twice in one start. -/
+theorem Ran.spawnsOnce (R : Ran p hw t0 x) : x.SpawnsOnce := by
+  obtain ⟨_, _, W⟩ := R.watch hp hs
+  exact (W.spawns (device := fun _ => false)).2.1
 
 /-- Every program in order has an execution, the one in which nothing has happened yet; with it the premises `Watch`
     (`Ran.watch`), and for an accepted one `Solo` (`Ran.solo`) and `Dutiful` (`Ran.dutiful`), hold of an execution. -/

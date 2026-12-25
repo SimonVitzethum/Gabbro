@@ -102,7 +102,8 @@ variable (ha : ∀ t, M.accepts t = accepts t)
 include ha
 
 /-- Every run of the image of an accepted text keeps the guarantees above. -/
-theorem image_walked {t : String} (ht : M.accepts t) (hos : S.OsOk (M.scontract t) os) (hh : M.hwOkS t hw)
+theorem image_walked (hk : ∀ t, M.lockMemory t = []) {t : String} (ht : M.accepts t)
+    (hos : S.OsOk (M.scontract t) os) (hh : M.hwOkS t hw)
     (hrun : S.SRun (M.simage t) os hw (S.SState.start os) tr s)
     (hout : S.OutsideKeeps tr (M.simage t) hw hw.confined) : WalkKept tr (M.simage t) hw s := by
   rw [ha] at ht
@@ -111,7 +112,7 @@ theorem image_walked {t : String} (ht : M.accepts t) (hos : S.OsOk (M.scontract 
   have b : Bare (M.simage p.text).decl := by
     rw [simage_decl]
     exact sdecl_bare M hp.headed
-  exact ⟨K.memSafe b, K.disjoint, K.confined b, K.noLeak, prog_rooms M hr ho hp K,
+  exact ⟨K.memSafe b, K.disjoint (hk _), K.confined b, K.noLeak, prog_rooms M hr ho hp K,
     K.reachKept hp (fun _ => by rw [simage_channel]) fun _ => by rw [simage_reach], K.typed⟩
 
 /-- **Erasure** for the image of every accepted text, from what its taint says. -/

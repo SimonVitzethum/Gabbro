@@ -130,18 +130,23 @@ theorem live_one (h : Allocates tr img c b n l) (h' : Allocates tr img c' b' n' 
     · exact Nat.lt_irrefl _ h10
     · exact Nat.lt_asymm h10 (S.shb_lt h11)
 
+/-- Regions live at one step that overlap are one. -/
+theorem live_same (h : Allocates tr img c b n l) (h' : Allocates tr img c' b' n' l') (hl : LiveAt tr img c i)
+    (hl' : LiveAt tr img c' i) (h1 : b < b' + n') (h2 : b' < b + n) : c = c' := by
+  rcases Nat.lt_trichotomy c c' with h0 | h0 | h0
+  · exact absurd h0 (K.live_one h h' hl hl' h1 h2)
+  · exact h0
+  · exact absurd h0 (K.live_one h' h hl' hl h2 h1)
+
 /-- **Regions are disjoint.** -/
-theorem disjoint : S.Disjoint tr img := by
-  refine ⟨fun c b n l h => K.sized h, fun c b n l k p ly h x hx => ?_, fun i c c' b n l b' n' l' hl hl' h h' h1 h2 => ?_,
+theorem disjoint (h0 : img.decl.locks = []) : S.Disjoint tr img := by
+  refine ⟨fun c b n l h => ⟨K.sized h, fun q hq => by rw [h0] at hq; cases hq⟩, fun c b n l k p ly h x hx => ?_,
+    fun i c c' b n l b' n' l' hl hl' h h' h1 h2 => K.live_same h h' hl hl' h1 h2,
     fun c c' b n l b' n' l' h0 h h' h1 h2 => K.reused h h' h0 h1 h2⟩
-  · obtain ⟨s, e, hq⟩ := of_op h
-    obtain ⟨b₁, n₁, _, _, _, rfl, _⟩ := K.made h hq
-    obtain ⟨_, _, rfl⟩ := List.mem_map.mp hx
-    rfl
-  · rcases Nat.lt_trichotomy c c' with h0 | h0 | h0
-    · exact absurd h0 (K.live_one h h' hl hl' h1 h2)
-    · exact h0
-    · exact absurd h0 (K.live_one h' h hl' hl h2 h1)
+  obtain ⟨s, e, hq⟩ := of_op h
+  obtain ⟨b₁, n₁, _, _, _, rfl, _⟩ := K.made h hq
+  obtain ⟨_, _, rfl⟩ := List.mem_map.mp hx
+  rfl
 
 /-- A region of the line is live, mapped and held. -/
 theorem region (hq : tr[i]? = some (s, e)) (h1 : (f i).due = .no) (h2 : (f i).thr.done = false)
@@ -238,7 +243,7 @@ theorem memSafe (b : Bare img.decl) : S.MemSafe tr img := by
       · exact absurd h4 (Nat.not_lt_of_le (up h7))
     · refine ⟨g, h7, same_thread (k := 0) h8 (h7.2.1.elim K.seen.op_thread K.seen.op_thread) (K.seen.call_thread hq)⟩
   · obtain ⟨m, g, z, h1, h2, h3, h4, h5, h6, h7, h8⟩ := K.accessed hx
-    refine ⟨m, _, _, _, h5, ?_, ?_, h6, h7, ?_⟩
+    refine .inl ⟨m, _, _, _, h5, ?_, ?_, h6, h7, ?_⟩
     · rw [h2]; exact Nat.mul_le_mul_left 8 h3
     · rw [h2]; exact up' h4
     · rw [h1]; exact h8 _

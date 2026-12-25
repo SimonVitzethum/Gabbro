@@ -105,7 +105,7 @@ theorem marksWithin (hM : ∀ i, i ≤ tr.length → ((f i).mid.rooms.map Prod.s
       obtain ⟨_, e, _, h1, h2, h3, _⟩ := one c hc
       obtain ⟨_, e', _, h4, h5, h6, _⟩ := one c' hc'
       rw [← h3, he, h6] at h1
-      exact hn (K.disjoint.2.2.1 i c c' _ _ _ _ _ _ h2 h5 h1 h4 (Nat.lt_add_of_pos_right (K.sized h4).1)
+      exact hn (K.live_same h1 h4 h2 h5 (Nat.lt_add_of_pos_right (K.sized h4).1)
         (Nat.lt_add_of_pos_right (K.sized h1).1))))
     have hs : ∀ x ∈ cs.map g, x ∈ hand I (f i).mid (f i).due := fun x hx => by
       obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hx

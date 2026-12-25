@@ -79,10 +79,10 @@ theorem onS_erasure (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (hr : 
     rw [S.Taint.inDurable, simage_durable, hp.headed.durable]
   exact K.erasure (fun i _ _ _ => K.writeLabel h0 hl hD i) (fun hq => K.call_blank h0 hl hD hq)
 
-/-- The goal on S for a model with the checker, the rules and the private memory of the stage, from the statements that
-    are open. -/
+/-- The goal on S for a model with the checker, the rules and the private memory of the stage, which keeps no lock,
+    from the statements that are open. -/
 theorem goal_machineS (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (hr : M.srules = srules)
-    (ho : M.ownMemory = ownMemory)
+    (ho : M.ownMemory = ownMemory) (hk : ∀ t, M.lockMemory t = [])
     (noDownFlow : OnRuns M fun tr img _ _ => S.NoDownFlow tr img)
     (storesWithinLabel : OnRuns M fun tr img _ _ => S.StoresWithinLabel tr img)
     (answersCurrent : OnRuns M fun tr img _ _ => S.AnswersCurrent tr img)
@@ -96,7 +96,7 @@ theorem goal_machineS (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (hr 
   obtain ⟨c7, c8⟩ := OnS.image_goes_on M ha hr ho hp hos hh
   refine ⟨fun tr s hs hout hin => ?_, fun _ l => ⟨c1 l, c2 l, c3 l⟩, h3, h4, c4, c5, c7, h5, c8, c6, h6, h7⟩
   have R := OnS.image_run M ha hr ho hp hos hh hs hout
-  have W := OnS.image_walked M hr ho ha hp hos hh hs hout
+  have W := OnS.image_walked M hr ho ha hk hp hos hh hs hout
   have E := onS_erasure M ha hr ho p hp hw hh os hos tr s hs hout hin
   have on : ∀ {P}, OnRuns M P → P tr (M.simage p) hw s := fun h => h p hp hw hh os hos tr s hs hout hin
   exact ⟨⟨W.memSafe, W.disjoint, R.raceFree, R.lockDiscipline, R.lockExclusive, W.confined, W.noLeak, E,

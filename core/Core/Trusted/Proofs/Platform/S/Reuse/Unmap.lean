@@ -109,15 +109,18 @@ theorem unmapped_access_traps {os : Os} {hw : SHw} {s : SState} {k : Nat} {t : T
 section
 variable {tr : STrace} {img : SImage}
 
-/-- In a memory-safe run an access to a range unmapped before it lies in a region allocated after the unmap. -/
+/-- In a memory-safe run an access to a range unmapped before it lies in a region allocated after the unmap, or is work
+    on a lock, whose words are never unmapped (`OnLock`). -/
 theorem access_after_unmap (hM : MemSafe tr img) {u i : Nat} {p : Nat × Nat} {x : SAccess} (hu : Unmaps tr img u p)
     (hx : tr.access img i = some x) (hui : u < i) (h1 : p.1 < x.addr + 8) (h2 : x.addr < p.1 + p.2) :
-    ∃ c base size label, u < c ∧ Allocates tr img c base size label ∧ base ≤ x.addr ∧ x.addr + 8 ≤ base + size ∧
-      Mapped tr img c := by
+    (∃ c base size label, u < c ∧ Allocates tr img c base size label ∧ base ≤ x.addr ∧ x.addr + 8 ≤ base + size ∧
+      Mapped tr img c) ∨ OnLock tr img i x := by
   obtain ⟨s, k, n, args, ps, hc, hp⟩ := hu
   obtain ⟨-, -, -, -, hun, -, hacc, -⟩ := hM
-  obtain ⟨c, base, size, label, hA, h3, h4, hlive, hmap, -⟩ := hacc i x hx
-  refine ⟨c, base, size, label, ?_, hA, h3, h4, hmap⟩
+  rcases hacc i x hx with ⟨c, base, size, label, hA, h3, h4, hlive, hmap, -⟩ | h
+  swap
+  · exact .inr h
+  refine .inl ⟨c, base, size, label, ?_, hA, h3, h4, hmap⟩
   by_contra hcu
   obtain ⟨b', s', l', hA', -, hnc, hend⟩ := hlive
   obtain ⟨f, ⟨hcf, hE, hno⟩, hfu⟩ := (hun u s k n args 0 ps p.1 p.2 hc hp).2.2 c base size label hA (by omega)

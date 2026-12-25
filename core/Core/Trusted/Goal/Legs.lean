@@ -92,6 +92,8 @@ structure CodeModel where
     Option (State × (Ctx → Ctl)) := Gabbro.Core.Ref.canonicalLoaderFreeCtl
   /-- The memory the image of a program keeps for itself, with base and size, which its file asks the loader for. -/
   ownMemory : String → Option (Nat × Nat) := fun _ => none
+  /-- The words of it the image keeps for each lock (`S.SDecl.locks`). -/
+  lockMemory : String → List (Nat × Nat × Nat) := fun _ => []
 
 /-- The memory faults of the run `es` stay within the envelope the text declares: at most `k` words fault, each as often
     as it likes. A text without an envelope selects row 3, so its runs have no fault. -/

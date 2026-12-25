@@ -1,5 +1,6 @@
 module
 public import Core.Trusted.Proofs.Solo.Next.Carried
+public import Core.Trusted.Proofs.AB.Several.Next.Base
 public import Core.Trusted.Proofs.Memory.Order.Parts
 
 /-
@@ -9,16 +10,6 @@ public import Core.Trusted.Proofs.Memory.Order.Parts
 @[expose] public section
 namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
-
-/-- What the event `e` accesses after `x`: it writes, or it reads the last update of its word, made since the last
-    crash. -/
-def Execution.Takes (x : Execution) (e : Ev) : Prop :=
-  ∀ h ev a d, e = .access h ev a d → (ev.order = .na ∧ ev.part = {} ∧ ev.base = none) ∧ ((ev.kind = .write ∧ ev.rf =
-      none) ∨ (ev.kind = .read ∧
-    ∃ w, ev.rf = some w ∧ w < x.size ∧ (∀ k, w < k → k < x.size → ¬ x.Down k) ∧
-      (∀ u, u < x.size → x.Updates u ev.loc → ¬ Hb x w u) ∧
-      ((∃ h' e' a' d', x.event w = some (.access h' e' a' d') ∧ e'.kind.writes = true ∧ e'.loc = ev.loc ∧
-        ev.value = e'.value) ∨ (x.Zeroes w ev.loc ∧ ev.value = 0))))
 
 /-- An event that comes neither from a lock nor from a device, and that no other context waits for. -/
 def Ev.Solitary : Ev → Prop

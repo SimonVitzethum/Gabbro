@@ -278,12 +278,13 @@ theorem went_spawn (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _
       exact mask_congr fun b _ => (c5 b).symm
 
 /-- The call that waits for the end of thread `j`, which has ended: the thread owns what that one left. -/
-theorem went_join {c i : Nat} {K : Kid} (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _ => none)
+theorem went_join {c i : Nat} {g : GReg} {K : Kid} (hw' : World tr img W n B s)
+    (ho : Ordered tr img W n B fun _ => none)
     (hs' : Sees tr img n B s k t σ) (ht : s.threads k = some t)
     (hn : tr[n]? = some (s, .call k nn args r [])) (hs : SStep img.code os hw s (.call k nn args r []) s')
     (h1 : os.exits (σ.t.reg .rax) = false) (h2 : ∀ h, os.spawn h (σ.t.reg .rax) σ.t.args = none)
     (h3 : ∀ r, os.maps (σ.t.reg .rax) σ.t.args r = none) (h0 : os.unmaps (σ.t.reg .rax) σ.t.args = none)
-    (h4 : CallsIn img (σ.t.reg .rax) σ.t.args σ.own) (h5 : img.ann σ.t.rip = some (.join c))
+    (h4 : CallsIn img (σ.t.reg .rax) σ.t.args σ.own) (h5 : img.ann σ.t.rip = some (.join g) ∧ σ.t.reg g = c)
     (hj : B.done j = some i) (hu : s.threads j = some u)
     (hc : img.decl.ctxOf u.entry = some c) (hkj : k ≠ j)
     (hb : K.brings (fun b => B.own b = some j) (mask (fun b => B.own b = some j) s.mem))
@@ -310,7 +311,8 @@ theorem went_join {c i : Nat} {K : Kid} (hw' : World tr img W n B s) (ho : Order
     show (s.threads k).bind _ = _
     rw [ht]
     show Option.map _ (img.ann t.rip) = _
-    rw [show img.ann t.rip = _ from h5]
+    rw [show img.ann t.rip = _ from h5.1]
+    rw [← h5.2]
     rfl
   have hk : tr.thread n = some k := by rw [STrace.thread, hn]; rfl
   have hview : ∀ b, B.own b = some j → t.view s.mem b = s.mem b := fun b h => by

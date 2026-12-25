@@ -159,7 +159,7 @@ theorem Even.crash (L : Even x k₀ n s) (he : x.event n = some .crash) :
 def StepFits (s : State) : Step → Ev → Prop
   | .access _ _ ev _ _, .access _ ev' _ _ => ev.kind.writes = true → ev.order = .na → ev.value = ev'.value
   | .lockWait c l, _ => s.ticket c l = none
-  | .lockAcquire c l _, _ => s.ticket c l = some (s.serving l)
+  | .lockAcquire c l _, _ => s.locks l = none ∧ s.ticket c l = some (s.serving l)
   | .alloc _ b _ _ k _ _ _ ex _, .alloc _ _ _ g _ _ k' .. =>
       g = ((s.cells b).elim 0 fun c => c.gen + 1) ∧ k' = toCellKind k ex
   | _, _ => True
@@ -261,7 +261,7 @@ theorem Even.does (L : Even x k₀ n s) (hk : k₀ ≤ n) {st : Step} {e : Ev} (
       (L.words.keep he fun _ _ h => h.elim) (L.locks.wait hk he hf)
   | lockAcquire c l r =>
     exact L.keep he hp trivial rfl ⟨rfl, rfl⟩ rfl L.fresh (by rw [Execution.shapeAt, he]; exact L.shape) rfl rfl
-      (L.words.keep he fun _ _ h => h.elim) (L.locks.acquire hk he hf)
+      (L.words.keep he fun _ _ h => h.elim) (L.locks.acquire hk he hf.1 hf.2)
   | lockRelease c l =>
     exact L.keep he hp trivial rfl ⟨rfl, rfl⟩ rfl L.fresh (by rw [Execution.shapeAt, he]; exact L.shape) rfl rfl
       (L.words.keep he fun _ _ h => h.elim) (L.locks.release he)

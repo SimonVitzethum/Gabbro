@@ -59,7 +59,7 @@ theorem sits_prologue (n : Nat) : Sits (prologue n) 0 (prologue n).length :=
 /-- What the lines know of the other contexts has an encoding where the line names it. -/
 def Around.Fits (m : Around) : Atom → Prop
   | .more (.spawn _ c _) _ => ∀ y, m.yard = some y → y.entry c < 2 ^ 64 ∧ y.stack c < 2 ^ 64 ∧ y.kid c < 2 ^ 28
-  | .more (.join c) _ => ∀ y, m.yard = some y → y.kid c < 2 ^ 28
+  | .more (.join c) _ => ∀ y, m.yard = some y → y.ctx c < 2 ^ 64 ∧ y.kid c < 2 ^ 28
   | .more (.lock l _) _ => ∀ y, m.yard = some y → y.node l < 2 ^ 28 ∧ y.before l < 2 ^ 28 ∧ 8 * y.tail l < 2 ^ 64
   | .more (.unlock l) _ => ∀ y, m.yard = some y → y.node l < 2 ^ 28 ∧ y.before l < 2 ^ 28
   | .load _ a _ | .store a _ _ | .more (.allocL a _ _ _ _ _) _ => ∀ c, m.cell a = some c → 8 * c < 2 ^ 64
@@ -87,7 +87,7 @@ theorem sits_more {x : Extra} {on : x.on = true} {l hi : Nat} (hf : m.Fits (.mor
     | spawn s c d =>
       obtain ⟨h1, h2, h3⟩ := hf y hy
       exact (spawn_sits h1 h2 h3 (ha _ List.mem_cons_self)).mono hl
-    | join c => exact (join_sits (hf y hy)).mono hl
+    | join c => exact (join_sits (hf y hy).1 (hf y hy).2).mono hl
     | lock i r =>
       obtain ⟨h1, h2, h3⟩ := hf y hy
       exact (lock_sits h1 h2 h3).mono hl
