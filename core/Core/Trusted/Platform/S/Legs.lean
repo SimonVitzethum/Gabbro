@@ -34,7 +34,8 @@ def FreesFrom (c f base : Nat) : Prop :=
     ∀ m s l, c < m → m < f → ¬ Allocates tr img m base s l
 
 /-- Memory safety on S: every access lies inside a live, mapped region its thread holds, a write one it holds with the
-    right to write (as A's and B's write right); the memory a call reads or the operating system stores into likewise
+    right to write (as A's and B's write right), or works on a lock in the words of that lock (`OnLock`); the memory a
+    call reads or the operating system stores into likewise
     (neither a key region, kind `1`); a flush flushes a line of a held live region; a new region outside the durable
     region reads zero as every thread of the state sees memory, where no fault hit it in this start (as A's fresh
     cells, and no buffered store of another thread into the fresh range stands past its mapping); every region and
@@ -67,9 +68,9 @@ def MemSafe : Prop :=
   (∀ (i : Nat) (s : SState) k n args r ps a len b m, tr[i]? = some (s, SEv.call k n args r ps) →
     img.io.maps n args r = some (a, len) →
     img.decl.durable = some (b, m) → a < 8 * b + 8 * m → 8 * b < a + len → a = 8 * b ∧ len = 8 * m) ∧
-  (∀ i a, tr.access img i = some a → ∃ c base size label, Allocates tr img c base size label ∧
+  (∀ i a, tr.access img i = some a → (∃ c base size label, Allocates tr img c base size label ∧
     base ≤ a.addr ∧ a.addr + 8 ≤ base + size ∧ LiveAt tr img c i ∧ Mapped tr img c ∧
-    HoldsWith tr img a.thread base i a.writes) ∧
+    HoldsWith tr img a.thread base i a.writes) ∨ OnLock tr img i a) ∧
   (∀ i s k n args r ps a len, tr[i]? = some (s, SEv.call k n args r ps) →
     ∀ w, (img.io.reads n args = some (a, len) ∧ w = false ∨ img.io.fills n args = some (a, len) ∧ w = true) →
     0 < len → ∃ c base size label kind purpose ly, tr.op img c = some (.alloc base size label kind purpose ly) ∧ kind ≠
@@ -106,12 +107,13 @@ def MemSafe : Prop :=
       the row (`hwOkS` binds it), and only hardware without it takes the step. -/
   (∀ (i : Nat) (s : SState) (k v : Nat), tr[i]? ≠ some (s, SEv.hwFlip k v))
 
-/-- Disjoint regions on S: every region has a size of whole words above zero (so its base names it alone), two
-    regions live at one step that overlap are one allocation, and memory of a region is allocated again only where
-    the region was freed before, in happens-before, or a crash ended it, as on A and B: so two threads never hold
-    one word as their own, whether or not they ever synchronise. -/
+/-- Disjoint regions on S: every region has a size of whole words above zero (so its base names it alone) and no word
+    of a lock, two regions live at one step that overlap are one allocation, and memory of a region is allocated again
+    only where the region was freed before, in happens-before, or a crash ended it, as on A and B: so two threads never
+    hold one word as their own, whether or not they ever synchronise. -/
 def Disjoint : Prop :=
-  (∀ c b s l, Allocates tr img c b s l → 0 < s ∧ s % 8 = 0 ∧ b % 8 = 0) ∧
+  (∀ c b s l, Allocates tr img c b s l → (0 < s ∧ s % 8 = 0 ∧ b % 8 = 0) ∧
+    ∀ q ∈ img.decl.locks, b + s ≤ q.2.1 ∨ q.2.1 + q.2.2 ≤ b) ∧
   (∀ c b s l k p ly, tr.op img c = some (.alloc b s l k p ly) → ∀ o ∈ ly, o.2 = 8) ∧
   (∀ i c c' b s l b' s' l', LiveAt tr img c i → LiveAt tr img c' i → Allocates tr img c b s l →
     Allocates tr img c' b' s' l' → b < b' + s' → b' < b + s → c = c') ∧
@@ -395,11 +397,11 @@ def AskProvenance : Prop :=
     ∃ j l, j < i ∧ tr.input img j k q l v ∧ ¬ CrashBetween tr j i
 
 /-- Typed memory on S, as A's and B's: every access reads or writes a whole slot of the layout of the live region
-    it lies in (eight bytes at an offset the layout lists). -/
+    it lies in (eight bytes at an offset the layout lists), or a word of a lock (`OnLock`). -/
 def Typed : Prop :=
-  ∀ i a, tr.access img i = some a → ∃ c base size label kind purpose ly,
+  ∀ i a, tr.access img i = some a → (∃ c base size label kind purpose ly,
     tr.op img c = some (.alloc base size label kind purpose ly) ∧ base ≤ a.addr ∧ a.addr + 8 ≤ base + size ∧
-    LiveAt tr img c i ∧ (a.addr - base, 8) ∈ ly ∧ a.addr % 8 = 0
+    LiveAt tr img c i ∧ (a.addr - base, 8) ∈ ly ∧ a.addr % 8 = 0) ∨ OnLock tr img i a
 
 /-- The guarantees of a run of a compiled program on S, ending in state `s`. -/
 structure Guarantees (s : SState) : Prop where

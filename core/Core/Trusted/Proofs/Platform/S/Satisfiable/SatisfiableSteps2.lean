@@ -24,7 +24,7 @@ def glitchLoadTrace : STrace :=
 theorem not_memSafe_glitchLoad : ¬ MemSafe glitchLoadTrace witImg := by
   intro hM
   have hacc : glitchLoadTrace.access witImg 1 = some ⟨0, word (2 ^ 32), false, 0, false, false⟩ := rfl
-  obtain ⟨c, base, size, label, halloc, -⟩ := hM.2.2.2.2.2.2.1 1 _ hacc
+  obtain ⟨c, base, size, label, halloc, -⟩ := (hM.2.2.2.2.2.2.1 1 _ hacc).resolve_right fun h => by cases h.1
   obtain ⟨k, p, ly, hop⟩ := halloc
   have hopnone : ∀ c, glitchLoadTrace.op witImg c = none := by
     intro c
