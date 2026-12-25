@@ -107,7 +107,9 @@ pub fn map_page(memory: &space, address: u64, frame: own[pages], allowed: right)
 }
 
 /// The page at `address`, or `none` if there is none or a device may still reach it.
-pub fn unmap_page(memory: &space, address: u64) -> optional[own[pages]] uses wait, wait processors {
+pub fn unmap_page(memory: &space, address: u64) -> optional[own[pages]]
+    uses wait, wait confirmation
+{
     let old = take_entry(memory, address) else return .none;
     let gone = old.invalidate() else return .none;
     match gone {
@@ -136,7 +138,7 @@ fn take_entry(memory: &space, address: u64) -> translation.Stale else translatio
 /// Unmaps `count` pages from `first` on and gives how many were mapped. Addresses wrap past the end of
 /// the address space; the caller names a range that lies inside it.
 pub fn unmap_range(memory: &space, first: u64, count: u64 in 0 ..= 4096) -> u64
-    uses wait, wait processors
+    uses wait, wait confirmation
 {
     let step = pages.size() as u64;
     let mut done: u64 = 0;
@@ -159,7 +161,7 @@ pub fn unmap_range(memory: &space, first: u64, count: u64 in 0 ..= 4096) -> u64
 pub fn remap_page(memory: &space, address: u64, frame: own[pages], allowed: right) else MapError
     requires frame.len == pages.size()
     requires allowed == .read || allowed == .read_write
-    uses allocate, wait, wait processors
+    uses allocate, wait, wait confirmation
 {
     let old = unmap_page(memory, address);
     if let .some(old_frame) = old { old_frame.free(); }

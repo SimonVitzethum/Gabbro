@@ -32,7 +32,9 @@ pub fn map_page(memory: &space, address: u64, frame: own[pages], allowed: right)
 }
 
 /// The page at `address`, or `none` if there is none or a device may still reach it.
-pub fn unmap_page(memory: &space, address: u64) -> optional[own[pages]] uses wait, wait processors {
+pub fn unmap_page(memory: &space, address: u64) -> optional[own[pages]]
+    uses wait, wait confirmation
+{
     let old = take_entry(memory, address) else return .none;
     let gone = old.invalidate() else return .none;
     match gone {

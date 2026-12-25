@@ -89,7 +89,7 @@ fn enqueue(event: Event) -> bool {
 /// Puts one headed line in the queue, waiting five seconds for room. Ownership of `message` goes either way:
 /// where the queue stays full the line is dropped, freed, and nothing says so.
 fn enqueue_say(id: u64, message: List[u8]) {
-    queue.wait_push(.say(id: id, text: message), until: time.seconds(5).from_now()) else e {
+    queue.wait_push(.say(id, text: message), until: time.seconds(5).from_now()) else e {
         free_event(e.value);
     }
 }
@@ -143,7 +143,7 @@ fn send() on worker(count: 1, endless: true) {
                 if writers.len >= MAX_CLIENTS {
                     to.close();
                 } else {
-                    writers.push(Writer(id: id, to: to)) else e { close_writer(e.value); }
+                    writers.push(Writer(id, to)) else e { close_writer(e.value); }
                     notice(&mut writers, id, "joined the chat");
                 }
             }
@@ -175,7 +175,7 @@ fn talk(connection: Connection) {
         return;
     }
     let id = next_id.fetch_add(1, .relaxed) +% 1;
-    if !enqueue(.join(id: id, to: outgoing)) {
+    if !enqueue(.join(id, to: outgoing)) {
         incoming.close();
         return;
     }

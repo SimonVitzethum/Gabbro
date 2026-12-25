@@ -96,12 +96,8 @@ fn split_at(editor: &mut Editor, pos: usize) -> usize else Full ensures result <
                 editor.pieces[j] = editor.pieces[j - 1];
                 j -= 1;
             }
-            editor.pieces[i] = Piece(source: source, start: start, len: offset as u32);
-            editor.pieces[i + 1] = Piece(
-                source: source,
-                start: start + (offset as u32),
-                len: piece_len - (offset as u32)
-            );
+            editor.pieces[i] = Piece(source, start, len: offset as u32);
+            editor.pieces[i + 1] = Piece(source, start: start + (offset as u32), len: piece_len - (offset as u32));
             editor.count += 1;
             return i + 1;
         }

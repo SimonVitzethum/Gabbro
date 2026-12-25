@@ -1078,13 +1078,13 @@ private function too: nothing is inferred beside it, the caller knows what it sa
 in the same way.
 
 The items of `uses` are `read P`, `write P` (a static or a part of it), `lock L`, `shared L`, `send C`, `ask Q`, `ask p`
-for a party `p` (every question and host call to it), `device D`, `allocate`, `wait`, `wait event` (`wait` is a part of
-it), `wait processors` (section 11.2), `start F` and `join F` (may start the entry `F`, may wait for its end), `switch`
-(may give the processor to another thread), `finish` (may end the thread or fibre that runs), `quiet` (turns interrupts
-off for a right of its own), `random`, `clock`, `machine` (what is neither memory nor a declared device: timer,
-interrupt lines, other processors, the order in which others see accesses, traces, the name of a moment), and `of X`:
-what `X` uses, a function given as a parameter, a type by the functions of its interfaces, or another module by its
-private state, or a set of effects with a name. A lock that is reached through a parameter counts too, though the
+for a party `p` (every question and host call to it), `device D`, `allocate`, `wait`, `wait confirmation`, `wait event`
+(section 11.2; the first two are parts of the third), `start F` and `join F` (may start the entry `F`, may wait for its
+end), `switch` (may give the processor to another thread), `finish` (may end the thread or fibre that runs), `quiet`
+(turns interrupts off for a right of its own), `random`, `clock`, `machine` (what is neither memory nor a declared
+device: timer, interrupt lines, other processors, the order in which others see accesses, traces, the name of a moment),
+and `of X`: what `X` uses, a function given as a parameter, a type by the functions of its interfaces, or another module
+by its private state, or a set of effects with a name. A lock that is reached through a parameter counts too, though the
 parameter is there: `uses lock self.receiving`, or `uses lock l` for an `l: &locked[T]`. For a call the argument stands
 in its place.
 
@@ -1182,20 +1182,21 @@ argument. Only such calls are merged, moved, dropped or run at once (section 26.
 
 **Calls.** Arguments are given in the order of the parameters; the first `n` without names, the rest with `name: value`.
 Behind the first `name:` a name alone stands for the parameter of that name, as in a record: `pass(keys, sorted: other,
-counts, shift)`. `true` and `false` for a parameter of type `bool` always carry its name, `r.change(line, active:
-false)`: alone they do not say what they decide. A missing, surplus, repeated or wrongly named argument is refused
-[`argument-mismatch`]. So is a bare name before that which stands in the place of one parameter and is the name of
-another, `f(b, a)` for `fn f(a: usize, b: usize)`, since it reads as if it were in its place: `f(a: b, b: a)`. One that
-stands in its own place too is meant, `f(a, a)`. The same holds where a `let` takes parts apart (section 9.1). The
-operands of an operator and the arguments of a call are evaluated from left to right, and in an assignment the place
-first, then the value: `xs[f()] = g();` calls `f`, then `g`, then stores. The call begins when all its arguments are
-there, and until then an owned one still belongs to the caller. So in `f(file, g()?)`, `Pair(file, n: g()?)` and `return
-file, n: g()?;` a failure of `g` finds `file` as it was: a `defer else file.close();` before it ends the file, and
-without one the line is refused [`value-leaked`]. A function with a result returns on every path, or the path ends in a
-call of type `never` or in `assert false;` [`return-missing`]. A name that is assigned, borrowed with `&mut` or passed
-as a `&mut self` receiver is declared `mut`, unless it is itself a `&mut` borrow [`assign-immutable`]. A parameter given
-by value may be so too, `fn f(mut n: u32) { ... }`; it concerns the body alone and is refused where there is none
-[`syntax-error`].
+counts, shift)`. So `n: n` is written only where the parameter is not in its place and no name stands before it, `f(b:
+b, a: 1)`; where `n` alone says the same it is refused [`argument-mismatch`]. `true` and `false` for a parameter of type
+`bool` always carry its name, `r.change(line, active: false)`: alone they do not say what they decide. A missing,
+surplus, repeated or wrongly named argument is refused [`argument-mismatch`]. So is a bare name before that which stands
+in the place of one parameter and is the name of another, `f(b, a)` for `fn f(a: usize, b: usize)`, since it reads as if
+it were in its place: `f(a: b, b: a)`. One that stands in its own place too is meant, `f(a, a)`. The same holds where a
+`let` takes parts apart (section 9.1). The operands of an operator and the arguments of a call are evaluated from left
+to right, and in an assignment the place first, then the value: `xs[f()] = g();` calls `f`, then `g`, then stores. The
+call begins when all its arguments are there, and until then an owned one still belongs to the caller. So in `f(file,
+g()?)`, `Pair(file, n: g()?)` and `return file, n: g()?;` a failure of `g` finds `file` as it was: a `defer else
+file.close();` before it ends the file, and without one the line is refused [`value-leaked`]. A function with a result
+returns on every path, or the path ends in a call of type `never` or in `assert false;` [`return-missing`]. A name that
+is assigned, borrowed with `&mut` or passed as a `&mut self` receiver is declared `mut`, unless it is itself a `&mut`
+borrow [`assign-immutable`]. A parameter given by value may be so too, `fn f(mut n: u32) { ... }`; it concerns the body
+alone and is refused where there is none [`syntax-error`].
 
 ### 7.2 The clause language
 
@@ -1826,8 +1827,8 @@ Five rules hold for every signature, also where its text does not repeat them:
 3. *A failure changes nothing* but what the error or a comment says, and gives linear arguments back; one marked `@ends`
    has ended its argument all the same. An `&out` parameter then counts as not written.
 4. *This processor.* What sets or reads the state of the processor takes a `cpu.quiet` or `cpu.steady`, which hold it.
-5. *Other processors.* What takes a translation, a right or old code away has `wait processors` in its `uses`. It stands
-   under no spinning lock and has the cost of asking `cpu.count()` processors in its `costs`.
+5. *Who has to let go.* What takes a translation, a right or old code away has `wait confirmation` in its `uses` and
+   stands under no spinning lock. Where processors confirm, asking `cpu.count()` of them is in its `costs`.
 
 **Derived operations.** These follow from a function `f` of the program with the parameters `args`:
 
@@ -2435,7 +2436,7 @@ pub fn pages.write(self: &mut pages, offset: usize, bytes: &[]u8)
     requires offset + bytes.len <= self.len
     costs 16 * bytes.len;
 /// One object of several owners, at addresses side by side: ordinary memory of the program, no page memory. Its `free`
-/// takes the addresses away: `uses wait processors costs 800 + 240 * parts.len + 400 * cpu.count()`.
+/// takes the addresses away: `uses wait confirmation costs 800 + 240 * parts.len + 400 * cpu.count()`.
 pub fn map_joined(parts: own[[]own[pages]]) -> own[[]u8, .mapped] else Rejected[own[[]own[pages]]]
     uses allocate
     costs 800 + 240 * parts.len;
@@ -2569,8 +2570,9 @@ that no type reaches, addresses in its registers, in descriptors, in its own mem
    `free` gives the pages back to the room, and nobody else ever gets them.
 2. *One place is under one value.* What is lent is reached in no other way: a table gives out no entry of a loan
    (section 16.2).
-3. *Taking away can fail.* What takes a right from a holder outside, or a part of it, returns when he has confirmed,
-   else it is `Quarantined`, and nothing is reused while an access may arrive.
+3. *Taking away can fail.* What takes a right from a holder outside, or a part of it, returns when he has confirmed. How
+   long a processor or a unit takes for that at most is a duration row of the target, a system answers in its call. Who
+   needs longer is broken: the loan is `Quarantined`, and nothing is reused while an access may arrive.
 4. *A number is no address.* Which registers of a device and which arguments of the system or the firmware are addresses
    says the platform (sections 12.5, 17.1), and there the program has a loan or a `device_address`.
 
@@ -2617,15 +2619,16 @@ fn send(p: own[pages]) -> Outgoing else Failed {
 take at most `1600 + 240 * p + 16 * b + 400 * c` steps for `n` bytes. `p` is the number of pages, `n / pages.size()`
 rounded up. `b` is `n` where caches are maintained, which is for a device without `.device_coherent` and for `.execute`;
 else 0. `c` is `cpu.count()` where every processor has to confirm: where a space or guest loses a right or `split` cuts
-a large page of one, and at a `lend` for `.execute`; else 0. Exactly where `c` is not 0 the operation has `wait
-processors` in its `uses`. A batch counts `c` once.
+a large page of one, and at a `lend` for `.execute`; else 0. A batch counts `c` once. The time until a unit has
+confirmed is no step of the processor, like every wait. All of them but a `lend` for another right than `.execute` have
+`wait confirmation` in their `uses`, whoever the holder is, so a function that is generic in it says the same.
 
 ```gabbro
 // gabbro/core.gab, continued
 pub union right { read; watched; write; read_write; execute; shared; any; }
 @field pub fn lent.len(self: &Self) -> usize;
 @ends pub fn lent.take_back(self: Self) -> own[T, pages] else Quarantined;
-@ends pub fn lent.free(self: Self);  // Ends both; memory that cannot be taken back in time stays in quarantine
+@ends pub fn lent.free(self: Self);  // Ends both; memory whose holder does not confirm stays in quarantine
 /// The address for the holder of the `count` bytes from `offset`.
 pub fn lent.address[N: usize](self: &Self, offset: usize, count: usize) -> device_address[Y, R, N]
     requires offset + count <= self.len && count >= N;
@@ -2999,7 +3002,7 @@ wait of a task, at a switch, at a call that never returns, in a loop that may ru
 | a sleeping lock, readers (`reclaim`) | `wait` | the holder, who waits only for later locks or until a deadline | sleeping locks before it |
 | the passes of a loop `on` a pool | `wait` | its workers, and the context itself for parts that none began | sleeping locks that no pass takes |
 | the end of `F`, or of the first of several, `tasks.next` | `join F`, `wait` | `F`, which ends; one declared `endless` is waited for by an entry that is so itself [`deadline-missing`] | sleeping locks that `F` does not take; for an `endless` one as in the last row |
-| the other processors, until each has confirmed: the end of a loan to a space or guest, `invalidate` of `translation`, a loan for `.execute`, `code.publish` | `wait processors` | they, at their next instruction with interrupts on | sleeping locks; no spinning lock, no `cpu.quiet` |
+| who has to let go, until he has confirmed: the end of a loan or a part of its right, `invalidate` of `translation`, a loan for `.execute`, `code.publish` | `wait confirmation` | every other processor, at its next instruction with interrupts on; the translation unit or the system, for a device; each within its duration row | sleeping locks; no spinning lock, no `cpu.quiet` |
 | an answer, a message, a condition, a deadline, an interrupt, a call of the system, a user program or guest | `wait event` | somebody the program does not control, or a deadline | no lock but `locked[T, .outside]` |
 
 Two shapes write all of them. `x.wait(until: t)` ends the right `x` and gives what it stands for; where nothing outside
@@ -3016,10 +3019,10 @@ after it.
 its field and is named by it, for every object: `pages: locked[Pages] after Node.size;`, and the lock of a static may
 stand `after Node.pages`. Taking a lock while holding one that is not before it is refused [`lock-order`], also by a
 call, and so is a cycle of `after`. Two locks of one name are in one array, taken in ascending index order, decided, or
-in two objects, taken by `locks.both(&x.size, &y.size)`, which fails if they are one. A borrow has no name of its own
-here: behind `let l = &x.size;` the lock is `Node.size`, and one that may be one of several counts as each of them. A
-lock in a container has the name of the place where the container lies, so `self.parts.items()[i].lock()` is a lock of
-`self.parts`, as `self.parts[i].lock()` of an array is.
+all together by `locks.all(&shards)`, or in two objects, taken by `locks.both(&x.size, &y.size)`, which fails if they
+are one. A borrow has no name of its own here: behind `let l = &x.size;` the lock is `Node.size`, and one that may be
+one of several counts as each of them. A lock in a container has the name of the place where the container lies, so
+`self.parts.items()[i].lock()` is a lock of `self.parts`, as `self.parts[i].lock()` of an array is.
 
 **Joins** belong to the same order. `join F` counts as taking every lock that `F` uses and joining all that `F` joins,
 also when the `started[F]` comes out of a queue or a record, since the type names `F`. So no join stands under a lock
@@ -3090,6 +3093,8 @@ pub fn locked.into_contents(self: Self) -> T;  // Ends the lock
     uses wait event
     costs 240 + costs_of::[P]();
 // gabbro/locks.gab
+/// All of an array at once, in ascending order of their index, however many they are.
+@guard pub fn all[T: type, N: usize](xs: &[N]locked[T]) -> [N]&mut T from xs uses wait, lock xs;
 pub record SameLock;
 pub record Both[T: type] { pub first: &mut T; pub second: &mut T; }
 @guard pub fn both[T: type](a: &locked[T], b: &locked[T]) -> Both[T] from a, b else SameLock
@@ -5173,7 +5178,7 @@ pub fn space.activate(self: &space, q: &mut cpu.quiet);
 pub fn space.state(self: &space, a: u64) -> translation.State;
 /// Every processor forgets what it kept of the translation. `machine.refresh` does the same for a guest.
 pub fn space.refresh(self: &space)
-    uses wait processors
+    uses wait confirmation
     costs 1600 + 400 * cpu.count();
 @fresh pub fn space.another(self: &space) -> own[space];
 /// The first table, under a sleeping lock.
@@ -5221,7 +5226,7 @@ pub fn table.set_common_leaf(self: &mut table, i: usize, frame: own[common[pages
 pub fn table.set_code_leaf(self: &mut table, i: usize, frame: own[common[pages]])
     requires i < self.entries && self.state(i) == .empty && frame.len == span(self.level)
     ensures unchanged(self.level, self.entries)
-    uses wait processors
+    uses wait confirmation
     costs 1600 + 16 * frame.len + 400 * cpu.count();
 pub fn table.set_branch(self: &mut table, i: usize, child: own[table])
     requires i < self.entries && self.state(i) == .empty && child.level + 1 == self.level
@@ -5237,7 +5242,7 @@ pub fn table.take(self: &mut table, i: usize) -> Stale else NoTable
     ensures unchanged(self.level, self.entries)
     ensures else unchanged(self.level, self.entries);
 @ends pub fn Stale.invalidate(self: Stale) -> Removed else Quarantined
-    uses wait processors
+    uses wait confirmation
     costs 1600 + 400 * cpu.count();
 ```
 
@@ -5755,13 +5760,13 @@ pub record NoSlot;
 pub record Frame { pub position: u32; }
 /// Raises `.watchpoint` on every processor at a write to `x`, or when `f` is entered.
 @fresh pub fn watch[T: type](x: &T) -> Watchpoint from x else NoSlot
-    uses wait processors
+    uses wait confirmation
     costs 400 * cpu.count();
 @fresh pub fn break_at(f: function_name) -> Watchpoint else NoSlot
-    uses wait processors
+    uses wait confirmation
     costs 400 * cpu.count();
 @ends pub fn Watchpoint.free(self: Watchpoint)
-    uses wait processors
+    uses wait confirmation
     costs 400 * cpu.count();
 /// The calls of the current stack, in every handler too.
 pub fn backtrace(frames: &out []Frame) -> usize
@@ -6191,6 +6196,7 @@ pub fn Devices.attach(self: Devices[D, .free], s: &space) -> Devices[D, .attache
 pub record Missing { address: usize; writes: bool; }
 pub fn Devices.next_fault(self: &Devices[D, .attached], q: &mut cpu.quiet) -> Missing else Empty;
 @ends pub fn Devices.detach(self: Devices[D, .attached]) -> Devices[D, .free] else Quarantined
+    uses wait confirmation
     costs 1600;
 ```
 
@@ -6306,7 +6312,7 @@ pub fn create_confidential(memory: own[space]) -> own[Machine] else Rejected[own
     costs 2400
     needs .confidential_guests;
 pub fn Machine.accept(self: &mut Machine, p: own[pages])
-    uses wait processors
+    uses wait confirmation
     costs 1600 + 400 * cpu.count()
     needs .confidential_guests;
 @ends pub fn Machine.into_space(self: own[Machine]) -> own[space] else Rejected[own[Machine]]
@@ -6314,7 +6320,7 @@ pub fn Machine.accept(self: &mut Machine, p: own[pages])
 /// More accesses that leave the guest; those to state of the host always do.
 pub fn Machine.trap(self: &mut Machine, r: Reason);
 pub fn Machine.refresh(self: &Machine)
-    uses wait processors
+    uses wait confirmation
     costs 1600 + 400 * cpu.count();
 @fresh pub fn Machine.processor(self: &Machine, index: u32, start: u64) -> own[Processor] else Busy;
 @ends pub fn Processor.free(self: own[Processor]);
@@ -6358,7 +6364,7 @@ pub fn run(w: &mut world) -> user.Exit
     costs 1600 + 8 * cpu.vector_state_bytes;
 /// Memory that belongs to the world.
 pub fn protect(p: own[pages], for_world: &world) -> lent[pages, world, .read_write]
-    uses wait processors
+    uses wait confirmation
     costs 1600 + 400 * cpu.count();
 ```
 
@@ -6403,7 +6409,7 @@ pub fn build[I: interface_name](
     costs steps;
 /// Makes the module executable on every processor.
 pub fn publish[I: interface_name](l: Module[I, .loaded]) -> Module[I, .running]
-    uses wait processors
+    uses wait confirmation
     costs 8000 + 400 * cpu.count();
 pub fn Module.into_pages(self: Module[I, .loaded]) -> own[pages];
 /// Waits until no call is inside.
@@ -6421,7 +6427,7 @@ pub fn Module.exchange[F: function](
     costs 8000;
 pub fn static_choice.is_on(self: &static_choice) -> bool;
 pub fn static_choice.set(self: &static_choice, value: bool)
-    uses wait processors
+    uses wait confirmation
     costs 8000 + 400 * cpu.count();
 ```
 
@@ -6825,7 +6831,7 @@ fn double(xs: &mut []u32) on grid(xs.len, group: 64) { xs[lane.index] *%= 2; }
 fn doubled(q: &mut accelerator.queue[board.gpu], xs: &mut words) else Failed
     uses machine, wait event
 {
-    double.run(q, xs: xs, until: time.seconds(1).from_now())?;
+    double.run(q, xs, until: time.seconds(1).from_now())?;
 }
 
 pub fn twice(q: &mut accelerator.queue[board.gpu], mut xs: words) else Failed
@@ -8357,7 +8363,7 @@ runs and which a row of section 24.1 replaces by instructions.
 | `durable.*` | memory that survives | machine | core, X15 |
 | `started.*`, `tasks.*` | contexts that end | right | core, X31; tasks X7 |
 | `parallel.*` | a scope of jobs, parts for passes, a fold, the size of a pool | right: the passes are known to be apart; a fold has one bracketing | core, X31 |
-| `locked.*`, `locks.both` | locks | right | core; `lock_when` X7; the others X8 |
+| `locked.*`, `locks.all`, `locks.both` | locks | right | core; `lock_when` X7; the others X8 |
 | `atomic.*`, `atomics.fence` | accesses that contexts share | machine | core; of 16 bytes X4, of floats X10; `wait_while`, `wake` X7 |
 | `atomics.link`, `atomics.chain.*` | a list that is handed over whole | right | X28 |
 | `published.*`, `cursor.*`, `writer.*`, `retired.*`, `readers.*` | reading without a lock | right | X9 |

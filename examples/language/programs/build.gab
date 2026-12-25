@@ -56,16 +56,7 @@ fn parse_line(line: &[]u8, steps: &mut List[Step], targets: &mut List[usize]) el
         for i in 3 ..< words.len {
             args[i - 3] = Short.of::[48](items[i])?;
         }
-        steps.push(
-            Step(
-                name: name,
-                program: program,
-                args: args,
-                argc: words.len - 3,
-                depends: [blank_need; MOST_NEEDS],
-                nneeds: 0
-            )
-        )?;
+        steps.push(Step(name, program, args, argc: words.len - 3, depends: [blank_need; MOST_NEEDS], nneeds: 0))?;
     } else if items[0].same("need") {
         if words.len != 3 { fail Failed(); }
         let at = find_step(steps.items(), items[1])?;

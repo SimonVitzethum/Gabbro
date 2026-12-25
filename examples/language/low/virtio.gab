@@ -93,7 +93,7 @@ fn entry_ok(entry: &UsedEntry) -> bool
 
 /// Opens the first virtio network card the bus reports.
 pub fn Net.open(w: &mut own[boot.window], found: &bus.Found) -> Net else Failed
-    uses allocate, machine
+    uses allocate, machine, wait confirmation
 {
     let dev = bus.open::[NetRegs](w, found, region: 0)?;
     defer else w.join(dev.close());
@@ -146,7 +146,9 @@ fn empty_page(regs: &device[NetRegs]) -> lent[pages, regs, .write] else Failed u
 }
 
 /// Puts a fresh buffer in receive slot `slot`, publishes it, and rings the receive doorbell.
-fn Net.refill(self: &mut Net, slot: usize in 0 ..< QUEUE_LEN) else Failed uses allocate, machine {
+fn Net.refill(self: &mut Net, slot: usize in 0 ..< QUEUE_LEN) else Failed
+    uses allocate, machine, wait confirmation
+{
     let loan = empty_page(&self.regs)?;
     self.rx.descs[slot].data = loan.part(0, PACKET);
     self.rx.descs[slot].flags = CARD_WRITES;
@@ -229,7 +231,7 @@ pub fn Net.receive(self: &mut Net, target: &out [PACKET]u8) -> usize else Failed
     return length;
 }
 
-pub fn Net.close(self: Net, w: &mut own[boot.window]) else Quarantined {
+pub fn Net.close(self: Net, w: &mut own[boot.window]) else Quarantined uses wait confirmation {
     for loan in self.rx_loans {
         if let .some(held) = loan { held.free(); }
     }
