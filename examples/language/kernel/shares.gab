@@ -1,0 +1,43 @@
+// A tick with a queue for each processor: the thread whose slice is over goes to the end of the queue of its processor,
+// with the time it has used as its note, and one without work takes a thread of another.
+
+use std.schedulers.FairQueue;
+
+record Turn { began: optional[time.Instant] = .none; }
+
+static queues: [cpu.most]locked[FairQueue[64], .interrupt] = [locked.new(FairQueue.new()); cpu.most];
+/// When the thread that runs here began.
+static began: per_cpu[optional[time.Instant]] = per_cpu.new(.none);
+
+const SLICE: u64 = 1000;
+
+fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
+    timer.set(q, time.microseconds(SLICE).from_now());
+    let mut running = cpu.interrupted(q) else return;
+    let next = take(cpu.current(&running)) else return;
+    let now = time.now();
+    let begin = began.mine_mut(&mut running).replace(.some(now)).or(now);
+    let used = time.between(begin, now).whole_nanoseconds();
+    running.switch(next, |old, q| wait_again(old, q, used));
+}
+
+/// The next thread of this processor, or else one of another.
+fn take(here: usize) -> own[execution] else Empty requires here < cpu.count() {
+    for i in 0 ..< cpu.count() {
+        with w = queues[(here + i) % cpu.count()].lock() { return w.next() else continue; }
+    }
+    fail Empty();
+}
+
+/// Runs on the stack of the next thread, when everything of the old one is saved.
+fn wait_again(old: own[execution], q: &mut cpu.quiet, used: u64) {
+    let mut thread = old;
+    thread.set_note(thread.note +| used);
+    put(thread, cpu.current(q)) else { cpu.stop(); }
+}
+
+fn put(thread: own[execution], here: usize) else Rejected[own[execution]]
+    requires here < cpu.count()
+{
+    with w = queues[here].lock() { let _ = w.add(thread)?; }
+}
