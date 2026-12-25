@@ -369,6 +369,7 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 | Many operations for one call | [tools/copies](../examples/language/tools/copies.gab), [std/linux/rings](../std/linux/rings.gab) | memory shared with the system, answers that fit one operation only |
 | Bytes from the fields of a record, a parser from its form | [tools/packed](../examples/language/tools/packed.gab), [tools/scan](../examples/language/tools/scan.gab) | `fields`, one function for every record; a type as the description of an input |
 | A store with a rule for what leaves it, a chain without allocation | [tools/cache](../examples/language/tools/cache.gab), [tools/chain](../examples/language/tools/chain.gab) | the rule and the heap as parameters; steps that take a step |
+| Texts that get numbers, looked up without a copy | [tools/names](../examples/language/tools/names.gab) | keys that own memory, `K.N` |
 | Matrices whose shapes fit, kernels for every width | [tools/shapes](../examples/language/tools/shapes.gab), [compute/widths](../examples/language/compute/widths.gab) | constants in types; one text for all widths |
 | A parser with its grammar, sums of any length | [tools/exact](../examples/language/tools/exact.gab) | the full promise, `integer`, statements about values |
 | A tree in an arena, a test | [tools/formula](../examples/language/tools/formula.gab), [tools/json](../examples/language/tools/json.gab) | `item`, the measure of a recursion |
@@ -1266,7 +1267,7 @@ their size.
 | Reach | it does not outlive its place, and is given to nothing that runs later, below | `borrow-escapes` |
 | Lending on | a name `r` of type `&mut T` is lent on where a `&mut T` or `&T` is expected, as a receiver, and by `let a = r;`; `r` rests until the new borrow has ended and serves again then. It is written `r`, never `&mut *r`; a part is `&mut r.f` | `borrow-conflict` |
 | Moving forward | a `let mut` borrow is set to a borrow of a part of what it reached, `here = here.child(i) else ...`; the old one ends there | `borrow-conflict` |
-| Results | a result that borrows names its sources, `-> &V from self` or `from a, b`, or the module for what lives as long as the program; `from self.text` names what the `&` in the field `text` reaches, and leaves `self` free | `source-missing` |
+| Results | a result that borrows names its sources, `-> &V from self` or `from a, b`, or the module for what lives as long as the program; `from self.text` names what the `&` in the field `text` reaches, and leaves `self` free; a result `N` of an interface names the source for the `N` that contain a borrow | `source-missing` |
 | Size | behind a `&mut` parameter the length, the number of pages and the extents are at every return those of the call | `length-mismatch` |
 
 **One declaration for both borrows.** Many functions give a part of what they are given, once to read and once to write.
@@ -1398,18 +1399,20 @@ no instance.
 
 **What follows from a type.** The parameter of an interface is a type that the implementing type brings with it, for a
 type implements an interface once. So `S: Walk` is enough, and `S.T` is what `S` gives for the `T` of `Walk[T]`; the
-argument is written where it is fixed, `S: Walk[u32]`. A parameter with `= x` behind it may be left out from the end of
-the list, as the language does with `own[T, H: heap = heap]`: `List[u8]` uses the heap of the program and `List[u8,
-packets]` the one named `packets` (section 16.11).
+argument is written where it is fixed, `S: Walk[u32]`. So a type can say by what others ask for it: the maps of `std`
+look for a `K: Key` by its `K.N`, which `Key[N]` gives, for a number the number itself and for a `List[u8]` a text. The
+header stays `Map.get(self: &mut? Self, key: K.N)`, and `lines.get("main")` makes no list to find one. A parameter with
+`= x` behind it may be left out from the end of the list, as the language does with `own[T, H: heap = heap]`: `List[u8]`
+uses the heap of the program and `List[u8, packets]` the one named `packets` (section 16.11).
 
 **What an implementation owes.** Each function has the parameters, the result and the errors that the interface names,
 with the implementing type for `Self` and its arguments for the parameters [`contract-mismatch`]. A result `&mut T`
 serves where the interface gives `&T`.
 
-**What an interface brings.** `interface Key: copied { ... }` asks for `copied` too: who implements `Key` implements
-both [`contract-mismatch`], and `K: Key` promises both. An interface without a function of its own is only a name for
-those behind its colon, and every type that has them has it. A function that the interface writes with a body is there
-for every implementation that does not write it, and is checked once, with what the interface says and no more:
+**What an interface brings.** `interface Hashed: copied { ... }` asks for `copied` too: who implements `Hashed`
+implements both [`contract-mismatch`], and `K: Hashed` promises both. An interface without a function of its own is only
+a name for those behind its colon, and every type that has them has it. A function that the interface writes with a body
+is there for every implementation that does not write it, and is checked once, with what the interface says and no more:
 
 ```gabbro
 interface Shape {
@@ -1431,11 +1434,11 @@ fn covers[D: Drawable](d: &D) -> u64 {
 An instance made by an instance, and so on, goes at most 16 deep, and a program has at most the `instances` of its
 policy [`limit-exceeded`]. `implement` stands in the module of the interface or of the type, and one type implements an
 interface once [`made-twice`]. One for a type parameter serves every type that meets its bound and says nothing itself:
-`implement[T: integer] Key for T` and `implement[T: fields[Key]] Key for T` of `std.map` make a key of each number and
-of each record whose fields are keys, and `implement[N: usize] Key for Short[N]` goes before. Two of them whose bounds
-one type could meet are refused in the same way. A method has the parameters of its type, and `Self` is the type with
-them: `fn Heap.push(self: &mut Self, item: T)`. One that it declares under the same name takes its place with a tighter
-bound: `fn List.free[T: plain](self: Self)`; with the same bound it is refused [`name-twice`].
+`implement[T: integer] Hashed for T` and `implement[T: fields[Hashed]] Hashed for T` of `std.map` give a hash to each
+number and to each record whose fields have one, and one for the record `Track` itself goes before. Two of them whose
+bounds one type could meet are refused in the same way. A method has the parameters of its type, and `Self` is the type
+with them: `fn Heap.push(self: &mut Self, item: T)`. One that it declares under the same name takes its place with a
+tighter bound: `fn List.free[T: plain](self: Self)`; with the same bound it is refused [`name-twice`].
 
 **An operation from the fields of a type.** `T: fields[I]` stands for every record and array whose fields all implement
 `I`. `for f in fields::[T]()` takes one field after the other: `f.name` is its name in the text, `f.of(x)` this field of
@@ -1445,10 +1448,10 @@ in turn. [tools/packed](../examples/language/tools/packed.gab) makes bytes of an
 [tools/settings](../examples/language/tools/settings.gab) reads and prints one:
 
 ```gabbro
-use std.map.Key;
+use std.map.Hashed;
 
 /// Whether all fields are equal.
-pub fn fields_equal[T: fields[Key]](a: &T, b: &T) -> bool {
+pub fn fields_equal[T: fields[Hashed]](a: &T, b: &T) -> bool {
     for f in fields::[T]() { if !f.of(a).equals(f.of(b)) { return false; } }
     return true;
 }
@@ -4452,8 +4455,8 @@ These modules are ordinary Gabbro text in the folder [std](../std/README.md). Th
 |---|---|---|
 | [`std.list`](../std/list.gab) | `List[T]`, an array that grows | `List.create(room)`, `push(v)`, `append(&xs)`, `pop()`, `swap_remove(i)`, `items()`, `items_mut()`, `len`, `reserve(n)`, `clear()` |
 | [`std.deque`](../std/deque.gab) | `Deque[T]`, a row that grows and shrinks at both ends | `Deque.create(room)`, `push_back(v)`, `push_front(v)`, `pop_front()`, `pop_back()`, `get(i)`, `len`; `for v in row { }` empties it |
-| [`std.map`](../std/map.gab) | `Map[K, V]`, for a `K: Key` with `hash` and `equals` | `Map.create(room, seed)`, `get(&k)`, `get_mut(&k)`, `get_or_put(k, v)`, `put(k, v)`, `remove(&k)`, `entries()`, `len`, `take_all()` |
-| [`std.ordered`](../std/ordered.gab) | `OrderedMap[K, V, F]`, entries in the order of a `Less[K]`, balanced | `OrderedMap.create(f)`, `insert(k, v)`, `get(&k)`, `get_mut(&k)`, `remove(&k)`, `first()`, `last()`, `next_key(&k)`, `entries()`, `range(&lo, &hi)`, `len` |
+| [`std.map`](../std/map.gab) | `Map[K, V]`; a `K: Key` is looked up by what names it, `K.N`: a number by itself, a `List[u8]` or `Short` by a text | `Map.create(room, seed)`, `get(n)`, `get_mut(n)`, `get_or_put(k, v)`, `put(k, v)`, `remove(n)`, `entries()`, `len`, `take_all()` |
+| [`std.ordered`](../std/ordered.gab) | `OrderedMap[K, V, F]`, entries in the order of a `Less[K.N]`, balanced | `OrderedMap.create(f)`, `get(n)`, `get_mut(n)`, `put(k, v)`, `remove(n)`, `first()`, `last()`, `next_key(n)`, `entries()`, `range(lo, hi)`, `len` |
 | [`std.slots`](../std/slots.gab) | `Slots[T]`, objects that come and go in any order, each with a plain `Name` that finds nothing once its object is gone | `Slots.create(room)`, `add(v)`, `get(name)`, `get_mut(name)`, `remove(name)`, `take_all()` |
 | [`std.short`](../std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
 | [`std.sort`](../std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by(&mut xs, f)`; the same `_by_heap` for code that owes a bound |

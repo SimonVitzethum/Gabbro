@@ -1,6 +1,6 @@
 // Texts of at most N bytes, stored in place.
 
-use std.map.Key, std.text;
+use std.map.Key;
 
 /// A text of at most `N` bytes that is copied like a number.
 pub record Short[N: usize] {
@@ -18,7 +18,6 @@ pub fn Short.of(source: &[]u8) -> Self else Outside {
 
 pub fn Short.text(self: &Self) -> &[]u8 from self { return &self.bytes[0 ..< self.used]; }
 
-implement[N: usize] Key for Short[N] {
-    fn hash(self: &Self, seed: u64) -> u64 { return text.hash(self.text(), seed); }
-    fn equals(self: &Self, other: &Self) -> bool { return self.text().same(other.text()); }
+implement[N: usize] Key[&[]u8] for Short[N] {
+    fn name(self: &Self) -> &[]u8 from self { return self.text(); }
 }

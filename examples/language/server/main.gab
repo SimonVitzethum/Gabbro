@@ -61,7 +61,7 @@ fn answer(request: &[]u8, store: &Store, reply: &mut List[u8]) else OutOfMemory 
     match verb {
         "get" => {
             with entries = store.lock() {
-                let found = entries.get(&key) else return reply.append("nothing\n")?;
+                let found = entries.get(name) else return reply.append("nothing\n")?;
                 text.append(reply, "{found.text()}\n")?;
             }
         }
