@@ -41,6 +41,15 @@ private meta def istPropTyp (type : Expr) : MetaM (Option Bool) := do
   -- command's budget the phases before it spent, which grows with the package.
   Core.withCurrHeartbeats <| tryCatchRuntimeEx (some <$> isProp type) fun _ => return none
 
+/-- Runs `check` over consecutive parts of `items`, side by side, and gives the results in the order of the parts. -/
+private meta def inParts {α β : Type} (items : Array α) (check : Array α → MetaM β) : MetaM (Array β) := do
+  let size := items.size / 64 + 1
+  let mut tasks := #[]
+  for part in [:64] do
+    let these := items.extract (part * size) ((part + 1) * size)
+    unless these.isEmpty do tasks := tasks.push (← Meta.MetaM.asTask' (check these))
+  tasks.mapM fun task => withoutModifyingState task.get
+
 /-- Every constant any Core proof (`theorem`) refers to. A Prop-valued field or an unnamed
     proposition that a proof mentions carries statement content, even when no pin or goal closure
     reaches it: the proof is what uses it as a statement. One pure pass, like the declaration audit. -/
@@ -194,24 +203,32 @@ public meta def namenloseAussageFehlerUndInfos (env : Environment) (index : Depe
     | some true => imZiel := imZiel.push name
     | some false => continue
     | none => undecidedGoal := undecidedGoal.push name
+  let zielNamen := ziel
   let mut waisen : Array (Name × String) := #[]
-  for name in coreDeclarations env do
-    if ziel.contains name || endsWithStatement name then continue
-    let some (.defnInfo info) := env.find? name | continue
-    match ← istPropTyp info.type with
-    | some true => pure ()
-    | some false => continue
-    | none => undecidedOutside := undecidedOutside.push name; continue
-    let begleiter := env.contains (name ++ `erfuellbar) || env.contains (name ++ `nichtTrivial) ||
-      env.contains (name ++ `beweis)
-    let beweis := verwendung.contains name
-    if begleiter && beweis then
-      waisen := waisen.push (name, "has statement companions and is referenced by a proof")
-    else if begleiter then
-      waisen := waisen.push (name, "has statement companions")
-    else if beweis then
-      waisen := waisen.push (name, "is referenced by a proof")
-    else continue
+  let judged ← inParts (coreDeclarations env) fun part => do
+      let mut undecided : Array Name := #[]
+      let mut found : Array (Name × String) := #[]
+      for name in part do
+        if zielNamen.contains name || endsWithStatement name then continue
+        let some (.defnInfo info) := env.find? name | continue
+        match ← istPropTyp info.type with
+        | some true => pure ()
+        | some false => continue
+        | none => undecided := undecided.push name; continue
+        let begleiter := env.contains (name ++ `erfuellbar) || env.contains (name ++ `nichtTrivial) ||
+          env.contains (name ++ `beweis)
+        let beweis := verwendung.contains name
+        if begleiter && beweis then
+          found := found.push (name, "has statement companions and is referenced by a proof")
+        else if begleiter then
+          found := found.push (name, "has statement companions")
+        else if beweis then
+          found := found.push (name, "is referenced by a proof")
+        else continue
+      return (undecided, found)
+  for (undecided, found) in judged do
+    undecidedOutside := undecidedOutside ++ undecided
+    waisen := waisen ++ found
   let mut fehler := #[]
   let mut infos := #[]
   for name in undecidedGoal do
@@ -226,12 +243,17 @@ public meta def namenloseAussageFehlerUndInfos (env : Environment) (index : Depe
         s!"Regel N: unnamed statement {name} in module {moduleName env name} is used in the goal closure but is not pinned"
     let some (.defnInfo info) := env.find? name | continue
     infos := infos ++ (← statementScan env name info true)
-  for (name, grund) in waisen.qsort fun a b => a.1.lt b.1 do
-    unless pinned name do
-      infos := infos.push
-        s!"Regel N: unnamed statement {name} in module {moduleName env name} is used as a statement outside the goal closure ({grund}) but is not pinned"
-    let some (.defnInfo info) := env.find? name | continue
-    infos := infos ++ (← statementScan env name info true)
+  let scanned ← inParts (waisen.qsort fun a b => a.1.lt b.1) fun part => do
+      let mut infos : Array String := #[]
+      for (name, grund) in part do
+        unless pinned name do
+          infos := infos.push
+            s!"Regel N: unnamed statement {name} in module {moduleName env name} is used as a statement outside the goal closure ({grund}) but is not pinned"
+        let some (.defnInfo info) := env.find? name | continue
+        infos := infos ++ (← statementScan env name info true)
+      return infos
+  for found in scanned do
+    infos := infos ++ found
   return (fehler, infos)
 
 end Gabbro.Core.Waechter
