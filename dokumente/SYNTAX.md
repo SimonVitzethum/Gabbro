@@ -743,7 +743,9 @@ an opaque one states its own, as those of section 3.4 do.
 `@opaque(.unique)` for one that has no copy and need not be given back. Only its module makes one [`access-private`],
 and a linear one ends only where a function of this module, marked `@ends`, takes it by value; at each exit of that
 function its linear parts have gone too [`value-leaked`]. So the number of a channel, a port or a file of the system is
-given back once, used by nobody afterwards and never invented, and at run time it is still the number.
+given back once, used by nobody afterwards and never invented, and at run time it is still the number. What a call gives
+gets a name before it is borrowed or a part of it is read: in `names()?.len` nothing could end the list
+[`value-leaked`].
 
 **The words that end a right** say what happens to it, in the language as in a program. `free` ends what only the
 program knows of: memory, a key, a line of interrupts. `close` ends what another party learns of: a connection, a queue,
@@ -1067,7 +1069,7 @@ pub record NotFound;
 | `ensures p` | holds at a normal return; `result` is the result, `old(e)` the value at entry, `unchanged(e)` says that `e` still has it | inferred; on `pub`: `true` |
 | `ensures else p` | holds at a failing return; `error` is the error value | the same |
 | `uses ...` | everything the function may touch besides its parameters, and the atomics it uses through a `&` parameter | inferred; required on `pub` if not empty |
-| `costs n` | at most `n` steps (section 15); `costs steps: n, stack: m, memory: k` also at most `m` bytes of stack and `k` bytes that it allocates | inferred; on `pub`: no bound is known |
+| `costs n` | at most `n` steps (section 15); `costs steps: n, stack: m, memory: k` also at most `m` bytes of stack and `k` bytes that it allocates. On `pub` it is a promise as `ensures` is: a library writes what it will keep, not what it takes today | inferred; on `pub`: no bound is known |
 | `decreases e` | the measure of a recursion: a whole number, never below 0, that no call back makes larger and every way round makes smaller | inferred for a parameter that falls by a constant (section 7.5) |
 | `on e` | the function is an entry: where and when it runs (section 11.1) | an ordinary function |
 | `needs c` | capability | inferred from the body, on `pub` too (section 5) |
@@ -1407,6 +1409,7 @@ their size.
 | Lending on | a name `r` of type `&mut T` is lent on where a `&mut T` or `&T` is expected, as a receiver, and by `let a = r;`; `r` rests until the new borrow has ended and serves again then. It is written `r`, never `&mut *r`; a part is `&mut r.f` | `borrow-conflict` |
 | Moving forward | a `let mut` borrow is set to a borrow of a part of what it reached, `here = here.child(i) else ...`; the old one ends there | `borrow-conflict` |
 | Results | a result that borrows names its sources, `-> &V from self` or `from a, b`; one that names none lives as long as the program, like a text of the program itself, and a `&mut` always names one; what stands for a function type or for a function of an interface names no more than that does; `from self.text` names what the `&` in the field `text` reaches, and leaves `self` free; a result `N` of an interface names the source for the `N` that contain a borrow | `source-missing` |
+| Parts | where one part of a value, a result or a call is borrowed for writing, no other reaches the same place: `Pair(a: &mut xs[0], b: &mut xs[1])`. Of two indices that are no numbers a call asks `i != j`; in a value or a result they are no such parts, but `xs[0 ..< k]` and `xs[k ..< n]` are. So what a `let` takes apart stays apart | `borrow-conflict` |
 | Size | behind a `&mut` parameter the length, the number of pages and the extents are at every return those of the call | `length-mismatch` |
 
 **One declaration for both borrows.** Many functions give a part of what they are given, once to read and once to write.
@@ -1564,7 +1567,7 @@ function gets such a clause from its body, like every other (section 22.8), and 
 | `a + b`, `a - b`, `a * b`, `-a`, `a << n` | the exact result lies from the smallest to the largest number of `T`; so `-a` is refused without a clause, for an unsigned `T` fits only 0 |
 | `a / b`, `a % b` | `b != 0`, and for `/` that the result is not above the largest: the smallest number divided by -1 |
 | `a << n`, `a >> n`, `<<%` | `n < bits.width::[T]()` too |
-| a literal as a `T` | that every admitted type holds it: 0 and 1 for `integer`, 0 to 255 for `register_word` |
+| a literal as a `T`, also one beside a `T`, `x == 2` | that every admitted type holds it: 0 and 1 for `integer`, 0 to 255 for `register_word` |
 | `x as T`, `a as u8` | that the value lies in the target type, `x <= bits.largest::[T]()`; `convert::[T](x)` tests it |
 | `+%`, `+\|`, `+?`, `&`, `^`, `~`, a comparison, `min`, `wrap`, `saturate` | nothing |
 
@@ -1584,9 +1587,11 @@ with the implementing type for `Self` and its arguments for the parameters [`con
 serves where the interface gives `&T`.
 
 **What an interface brings.** `interface Hashed: copied { ... }` asks for `copied` too: who implements `Hashed`
-implements both [`contract-mismatch`], and `K: Hashed` promises both. An interface without a function of its own is only
-a name for those behind its colon, and every type that has them has it. A function that the interface writes with a body
-is there for every implementation that does not write it, and is checked once, with what the interface says and no more:
+implements both [`contract-mismatch`], and `K: Hashed` promises both. One that asks for nothing of the kind promises
+nothing: a `T: Shape` may be an owner, so a body ends it, gives it on or takes a `&T` [`value-leaked`]. An interface
+without a function of its own is only a name for those behind its colon, and every type that has them has it. A function
+that the interface writes with a body is there for every implementation that does not write it, and is checked once,
+with what the interface says and no more:
 
 ```gabbro
 interface Shape {
@@ -2031,10 +2036,11 @@ loop: a value belongs to it, and a place is lent to it `&mut` until it ends, so 
 [`borrow-conflict`]. Afterwards the place stands where the loop left it, so behind a `break` the next `for` over it goes
 on with the element that follows. A source that is linear, `for area in areas { area.free(); }` with `areas:
 own[[]own[pages]]`, is consumed by the loop, which then is left at its end only, by no `break`, `return` or `?`
-[`value-leaked`]; one that is linear and has no `Draining` is no source [`value-leaked`]. Every loop ends: a `for` does;
-a `while` or `loop` needs a measure, a whole number that is not below 0 when a pass begins and that each pass, its
-condition included, makes smaller, inferred or written with `decreases` [`no-measure`]. Where the end depends on
-something outside the program, the loop has a bound, tested at run time, and an `else` for the case that it is used up:
+[`value-leaked`]; one that is linear and has no `Draining` is no source, and no linear type implements `Walk` or
+`Sequence` [`value-leaked`]. Every loop ends: a `for` does; a `while` or `loop` needs a measure, a whole number that is
+not below 0 when a pass begins and that each pass, its condition included, makes smaller, inferred or written with
+`decreases` [`no-measure`]. Where the end depends on something outside the program, the loop has a bound, tested at run
+time, and an `else` for the case that it is used up:
 
 ```gabbro statements
 while !flag.load(.acquire) bounded 1000 {
@@ -8644,7 +8650,9 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
   encloses it, which is what gives locks an order. Readers of a list pass without a lock (section 11.5), writers share
   one, or one for each part of a table.
 - *Exact cycle counts*, beyond `time.limit` and `pause_at_least`; *machine code that a program makes*; *a place to jump
-  back to*, which would leave linear values behind; *an arbitrary address of the kernel*: a debugger runs outside.
+  back to*, which would leave linear values behind; *an arbitrary address of the kernel*: a debugger runs outside, and
+  so does one that writes breakpoints into code: `debug.break_at` takes a register of the processor, of which there are
+  few.
 - *Stopping inside a kernel* of an accelerator, or text from it: a kernel writes what it wants to show into an array.
   *The clock inside a kernel*: lanes would read it in no order; `accelerator.write_time` stands between the kernels of a
   batch.
@@ -8652,8 +8660,8 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
 - *Undocumented units of an accelerator* are reached only through the vendor's own component. *Equal lanes of one
   vector, SHA-1, SM3 and SM4* have no row: a program writes them.
 - *Drawing beyond section 20*: a kernel makes or divides geometry before `p.indirect` draws it, not a stage; a fragment
-  stage for each sample, video, and the way of a picture to a screen, which is a driver or a party that gets the image
-  as a loan.
+  stage for each sample, an exchange between the four pixels of a square beside `across` and `down`, video, and the way
+  of a picture to a screen, which is a driver or a party that gets the image as a loan.
 - *Orders between running groups* beside `grid.barrier`, `grid.scan_add` and `reserve_in_order`: groups need not run at
   the same time. *Clusters of groups that read each other's memory*, which one maker has: a larger group, or memory of
   the device. *Numbers of 6 or 4 bits with an exponent*: a kernel looks them up in a table of the group.
@@ -8738,7 +8746,7 @@ duration rows of the target bound (section 15). The build report names each plac
 | the start of a hosted program | a call of the system for each of its `ignored_signals` and `stop_signals`, and one for each worker that a pool begins with | on bare hardware; for a list that is empty |
 | `call`, `enable`, `route` of `interrupts` and what reads the clock, where the controller or timer is a `.driver` | interrupts off around it, two instructions | where they are off already |
 | `start`, `read`, `before_device` | the barrier towards the device | where stores and device accesses stay in order, but not for memory whose stores are combined |
-| `lend`, `take_back`, `free`, `split` | cleaning and invalidation of caches, the confirmation of all processors, as the bound in section 10.5 says | for coherent devices; after an entry was only added; where one instruction reaches all processors, or the space was active on this one only |
+| `lend`, `take_back`, `free`, `split` | cleaning and invalidation of caches, the confirmation of all processors and of the unit before the device, as the bound in section 10.5 says | for coherent devices; after an entry was only added; where one instruction reaches all processors, or the space was active on this one only |
 | `activate` | invalidation of the old translations | where address spaces have tags |
 | the kernel's own map, where a page is replaced by one of another size | small pages from the start | where the hardware replaces it at once |
 | `code.publish`, a loan for `.execute` | cleaning of the instruction caches; the serialisation always stays | where the caches are coherent |
