@@ -244,10 +244,15 @@ pub fn Rings.submit(self: &mut Rings, least: u32) else host.Refused
     uses wait event, ask host.system
 {
     let fresh = self.asked -% self.heads.taken.load(.acquire);
-    let mut under_way: u32 = 0;
-    for state in &self.states { if *state == .asked { under_way += 1; } }
     // What the system did not take yet stays in the ring and goes with the next call.
-    let _ = enter(self.number, fresh, least.min(under_way), 1)?;
+    let _ = enter(self.number, fresh, least.min(self.under_way() as u32), 1)?;
+}
+
+/// How many operations have not ended.
+pub fn Rings.under_way(self: &Rings) -> usize ensures result <= OPERATIONS {
+    let mut count: usize = 0;
+    for state in &self.states { if *state == .asked { count += 1; } }
+    return count;
 }
 
 /// Waits until an operation has ended. The operations go on after `until`; `stop` ends them.
@@ -287,7 +292,9 @@ pub fn Rings.take(self: &Rings, done: &Done, target: &mut []u8) -> usize
 }
 
 /// Its place is free for the next operation.
-@ends pub fn Rings.free(self: &mut Rings, done: Done) { self.states[done.place] = .free; }
+@ends pub fn Rings.free(self: &mut Rings, done: Done) {
+    if self.states[done.place] == .ended { self.states[done.place] = .free; }
+}
 
 /// The system ends what is under way by itself; the room stays with it.
 @ends pub fn Rings.close(mut self: Rings) uses ask host.system {

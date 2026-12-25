@@ -178,7 +178,7 @@ fn show(numbers: &[]u8) else Failed {
     let mut place: u64 = 0;
     for word in text.words(numbers) {
         tree.put(text.read_integer(word)?, place)?;
-        place +|= 1;
+        place = (place +? 1)?;
     }
     for entry in tree.from_key(10) { files.print("{entry.key} at {entry.value}\n")?; }
 }
