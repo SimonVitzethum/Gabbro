@@ -107,7 +107,7 @@ fn newline(pixels: &mut []u32, text: &mut Text)
 
 /// Draws one character, wrapping at the row end and scrolling at the bottom; control codes draw nothing.
 fn put_char(pixels: &mut []u32, text: &mut Text, c: u8) requires pixels.len == PIXELS {
-    if c == 10 {
+    if c == '\n' {
         newline(pixels, text);
         return;
     }
@@ -146,7 +146,7 @@ fn Console.open() -> Console else Failed uses device board.fb, allocate, machine
         fail Failed();
     }
     board.fb.base.write(loan.address(0, PIXELS));
-    let mut console = Console(fb: loan, text: Text(cx: 0, cy: 0, fg: 4026531839, bg: 0));
+    let mut console = Console(fb: loan, text: Text(cx: 0, cy: 0, fg: 0xEFFF_FFFF, bg: 0));
     clear(&mut console.fb, 0);
     console.fb.before_device();
     return console;
@@ -162,11 +162,11 @@ fn Console.present(self: &mut Console) {
     board.fb.refresh.start(0);
 }
 
-fn Console.close(self: Console) -> own[[]u32, pages] else Quarantined {
+fn Console.close(self: Console) -> own[[]u32, pages] else Quarantined uses wait confirmation {
     return self.fb.take_back()?;
 }
 
-fn fb_start(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
+fn fb_start() -> never on arrival(.kernel, stack: 16384) {
     let mut console = Console.open() else { cpu.stop(); }
     console.write("gabbro console\n");
     for _ in 0 ..< 40 {
@@ -195,7 +195,7 @@ fn draws_a_digit() -> bool else Failed on test {
     defer pixels.free();
     clear(&mut pixels, 0);
     let mut text = Text(cx: 0, cy: 0, fg: 7, bg: 0);
-    put_char(&mut pixels, &mut text, 48);
+    put_char(&mut pixels, &mut text, '0');
     let ok = pixels[0] == 0 && pixels[2] == 7 && text.cx == 1;
     return ok;
 }
@@ -205,7 +205,7 @@ fn wrap_at_the_bottom_scrolls() -> bool else Failed on test {
     defer pixels.free();
     clear(&mut pixels, 0);
     let mut text = Text(cx: COLS - 1, cy: ROWS - 1, fg: 8, bg: 0);
-    put_char(&mut pixels, &mut text, 65);
+    put_char(&mut pixels, &mut text, 'A');
     put_char(&mut pixels, &mut text, 66);
     let ok = text.cx == 1 && text.cy == ROWS - 1 && pixels[(ROWS - 1) * GLYPH_H * WIDTH] == 8;
     return ok;

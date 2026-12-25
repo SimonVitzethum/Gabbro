@@ -422,6 +422,14 @@ pub fn rename(old: &[]u8, new: &[]u8) else FileError uses allocate, of Disk {
     calls.rename(HERE, &source, HERE, &target, 0)?;
 }
 
+/// Returns when what was made, renamed or removed in `folder` would survive a loss of power as well: `sync` of a file
+/// says nothing about its name.
+pub fn sync_folder(folder: &[]u8) else FileError uses allocate, of Disk {
+    let names = Handle.open(folder)?;
+    defer names.close();
+    calls.sync(names.number)?;
+}
+
 /// The start of an entry of a folder; its name follows and ends with a zero.
 layout Entry {
     number: u64 at 0;

@@ -56,7 +56,7 @@ pub fn Receiver.wait(self: &mut Receiver, until: deadline) else Timeout
 }
 
 pub fn Receiver.receive_all[C: Consumer](self: &mut Receiver, consumer: &mut C) -> usize
-    uses device board.nic, allocate, of C
+    uses device board.nic, allocate, wait confirmation, of C
 {
     let mut lengths: [SLOTS]usize = [0; SLOTS];
     let mut filled = loans.batch::[SLOTS, pages, board.nic, .write]();

@@ -1,5 +1,6 @@
-// A virtio network driver: two queues, descriptor rings lent for `.shared`, a doorbell per queue, and a loan
-// for each packet: `.read` for one that the card sends, `.write` for one that it fills. The bus finds the card,
+// A network driver with the rings of virtio: two queues, descriptor rings lent for `.shared`, a doorbell, and a loan
+// for each packet: `.read` for one that the card sends, `.write` for one that it fills. The registers are those of a
+// simplified card, so no features are negotiated and no header stands before a packet. The bus finds the card,
 // its message line is bound before transfers, and queue addresses come only from loans. The card may look at an
 // index at any time, so each is an atomic, stored with `.release` behind the descriptors that it announces.
 // Receiving waits for the used index under a deadline, copies one entry out, takes the page back and refills.
@@ -14,6 +15,10 @@ layout NetRegs {
     notify: register[u32, .starts] at 0x0C;
     message: register[interrupts.message_target, .write] at 0x14;
 }
+
+/// How often a wait looks again at most. One message line serves both queues, so a wake-up may be for the other one;
+/// the deadline ends the wait long before.
+const LOOKS: usize = 1 << 20;
 
 /// The flag of a descriptor whose memory the card writes.
 const CARD_WRITES: u16 = 2;
@@ -93,7 +98,7 @@ fn entry_ok(entry: &UsedEntry) -> bool
 
 /// Opens the first virtio network card the bus reports.
 pub fn Net.open(w: &mut own[boot.window], found: &bus.Found) -> Net else Failed
-    uses allocate, machine
+    uses allocate, machine, wait confirmation
 {
     let dev = bus.open::[NetRegs](w, found, region: 0)?;
     defer else w.join(dev.close());
@@ -146,7 +151,9 @@ fn empty_page(regs: &device[NetRegs]) -> lent[pages, regs, .write] else Failed u
 }
 
 /// Puts a fresh buffer in receive slot `slot`, publishes it, and rings the receive doorbell.
-fn Net.refill(self: &mut Net, slot: usize in 0 ..< QUEUE_LEN) else Failed uses allocate, machine {
+fn Net.refill(self: &mut Net, slot: usize in 0 ..< QUEUE_LEN) else Failed
+    uses allocate, machine, wait confirmation
+{
     let loan = empty_page(&self.regs)?;
     self.rx.descs[slot].data = loan.part(0, PACKET);
     self.rx.descs[slot].flags = CARD_WRITES;
@@ -181,7 +188,7 @@ pub fn Net.send(self: &mut Net, packet: &[]u8) -> u32 else Failed
     let until = time.seconds(1).from_now();
     let mut seen = answered.load(.acquire);
     let mut used = self.tx.used.idx.load(.acquire);
-    while used != self.tx_avail bounded 16 {
+    while used != self.tx_avail bounded LOOKS {
         answered.wait_while(seen, until) else {
             loan.free();
             fail Failed();
@@ -204,7 +211,7 @@ pub fn Net.receive(self: &mut Net, target: &out [PACKET]u8) -> usize else Failed
     let until = time.seconds(1).from_now();
     let mut seen = answered.load(.acquire);
     let mut used = self.rx.used.idx.load(.acquire);
-    while used == self.rx_seen bounded 16 {
+    while used == self.rx_seen bounded LOOKS {
         answered.wait_while(seen, until)?;
         seen = answered.load(.acquire);
         used = self.rx.used.idx.load(.acquire);
@@ -229,7 +236,7 @@ pub fn Net.receive(self: &mut Net, target: &out [PACKET]u8) -> usize else Failed
     return length;
 }
 
-pub fn Net.close(self: Net, w: &mut own[boot.window]) else Quarantined {
+pub fn Net.close(self: Net, w: &mut own[boot.window]) else Quarantined uses wait confirmation {
     for loan in self.rx_loans {
         if let .some(held) = loan { held.free(); }
     }

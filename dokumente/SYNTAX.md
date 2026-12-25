@@ -743,7 +743,9 @@ an opaque one states its own, as those of section 3.4 do.
 `@opaque(.unique)` for one that has no copy and need not be given back. Only its module makes one [`access-private`],
 and a linear one ends only where a function of this module, marked `@ends`, takes it by value; at each exit of that
 function its linear parts have gone too [`value-leaked`]. So the number of a channel, a port or a file of the system is
-given back once, used by nobody afterwards and never invented, and at run time it is still the number.
+given back once, used by nobody afterwards and never invented, and at run time it is still the number. What a call gives
+gets a name before it is borrowed or a part of it is read: in `names()?.len` nothing could end the list
+[`value-leaked`].
 
 **The words that end a right** say what happens to it, in the language as in a program. `free` ends what only the
 program knows of: memory, a key, a line of interrupts. `close` ends what another party learns of: a connection, a queue,
@@ -1067,7 +1069,7 @@ pub record NotFound;
 | `ensures p` | holds at a normal return; `result` is the result, `old(e)` the value at entry, `unchanged(e)` says that `e` still has it | inferred; on `pub`: `true` |
 | `ensures else p` | holds at a failing return; `error` is the error value | the same |
 | `uses ...` | everything the function may touch besides its parameters, and the atomics it uses through a `&` parameter | inferred; required on `pub` if not empty |
-| `costs n` | at most `n` steps (section 15); `costs steps: n, stack: m, memory: k` also at most `m` bytes of stack and `k` bytes that it allocates | inferred; on `pub`: no bound is known |
+| `costs n` | at most `n` steps (section 15); `costs steps: n, stack: m, memory: k` also at most `m` bytes of stack and `k` bytes that it allocates. On `pub` it is a promise as `ensures` is: a library writes what it will keep, not what it takes today | inferred; on `pub`: no bound is known |
 | `decreases e` | the measure of a recursion: a whole number, never below 0, that no call back makes larger and every way round makes smaller | inferred for a parameter that falls by a constant (section 7.5) |
 | `on e` | the function is an entry: where and when it runs (section 11.1) | an ordinary function |
 | `needs c` | capability | inferred from the body, on `pub` too (section 5) |
@@ -1078,13 +1080,13 @@ private function too: nothing is inferred beside it, the caller knows what it sa
 in the same way.
 
 The items of `uses` are `read P`, `write P` (a static or a part of it), `lock L`, `shared L`, `send C`, `ask Q`, `ask p`
-for a party `p` (every question and host call to it), `device D`, `allocate`, `wait`, `wait event` (`wait` is a part of
-it), `wait processors` (section 11.2), `start F` and `join F` (may start the entry `F`, may wait for its end), `switch`
-(may give the processor to another thread), `finish` (may end the thread or fibre that runs), `quiet` (turns interrupts
-off for a right of its own), `random`, `clock`, `machine` (what is neither memory nor a declared device: timer,
-interrupt lines, other processors, the order in which others see accesses, traces, the name of a moment), and `of X`:
-what `X` uses, a function given as a parameter, a type by the functions of its interfaces, or another module by its
-private state, or a set of effects with a name. A lock that is reached through a parameter counts too, though the
+for a party `p` (every question and host call to it), `device D`, `allocate`, `wait`, `wait confirmation`, `wait event`
+(section 11.2; the first two are parts of the third), `start F` and `join F` (may start the entry `F`, may wait for its
+end), `switch` (may give the processor to another thread), `finish` (may end the thread or fibre that runs), `quiet`
+(turns interrupts off for a right of its own), `random`, `clock`, `machine` (what is neither memory nor a declared
+device: timer, interrupt lines, other processors, the order in which others see accesses, traces, the name of a moment),
+and `of X`: what `X` uses, a function given as a parameter, a type by the functions of its interfaces, or another module
+by its private state, or a set of effects with a name. A lock that is reached through a parameter counts too, though the
 parameter is there: `uses lock self.receiving`, or `uses lock l` for an `l: &locked[T]`. For a call the argument stands
 in its place.
 
@@ -1182,19 +1184,21 @@ argument. Only such calls are merged, moved, dropped or run at once (section 26.
 
 **Calls.** Arguments are given in the order of the parameters; the first `n` without names, the rest with `name: value`.
 Behind the first `name:` a name alone stands for the parameter of that name, as in a record: `pass(keys, sorted: other,
-counts, shift)`. `true` and `false` for a parameter of type `bool` always carry its name, `r.change(line, active:
-false)`: alone they do not say what they decide. A missing, surplus, repeated or wrongly named argument is refused
-[`argument-mismatch`]. So is a bare name before that which stands in the place of one parameter and is the name of
-another, `f(b, a)` for `fn f(a: usize, b: usize)`, since it reads as if it were in its place: `f(a: b, b: a)`. One that
-stands in its own place too is meant, `f(a, a)`. The same holds where a `let` takes parts apart (section 9.1). The
-operands of an operator and the arguments of a call are evaluated from left to right, and in an assignment the place
-first, then the value: `xs[f()] = g();` calls `f`, then `g`, then stores. The call begins when all its arguments are
-there, and until then an owned one still belongs to the caller. So in `f(file, g()?)`, `Pair(file, n: g()?)` and `return
-file, n: g()?;` a failure of `g` finds `file` as it was: a `defer else file.close();` before it ends the file, and
-without one the line is refused [`value-leaked`]. A function with a result returns on every path, or the path ends in a
-call of type `never` or in `assert false;` [`return-missing`]. A name that is assigned, borrowed with `&mut` or passed
-as a `&mut self` receiver is declared `mut`, unless it is itself a `&mut` borrow [`assign-immutable`]. A parameter given
-by value may be so too, `fn f(mut n: u32) { ... }`; it concerns the body alone and is refused where there is none
+counts, shift)`. So `n: n` is written only where the parameter is not in its place and no name stands before it, `f(b:
+b, a: 1)`; where `n` alone says the same it is refused [`argument-mismatch`]. `true` and `false` for a parameter of type
+`bool` always carry its name, `r.change(line, active: false)`: alone they do not say what they decide. A missing,
+surplus, repeated or wrongly named argument is refused [`argument-mismatch`]. So is a bare name before that which stands
+in the place of one parameter and is the name of another, `f(b, a)` for `fn f(a: usize, b: usize)`, since it reads as if
+it were in its place: `f(a: b, b: a)`. One that stands in its own place too is meant, `f(a, a)`. The same holds where a
+`let` takes parts apart (section 9.1). The operands of an operator and the arguments of a call are evaluated from left
+to right, and in an assignment the place first, then the value: `xs[f()] = g();` calls `f`, then `g`, then stores; a
+place that a call gives, `t.first().n = g();`, is lent until then. The call begins when all its arguments are there, and
+until then an owned one still belongs to the caller. So in `f(file, g()?)`, `Pair(file, n: g()?)` and `return file, n:
+g()?;` a failure of `g` finds `file` as it was: a `defer else file.close();` before it ends the file, and without one
+the line is refused [`value-leaked`]. A function with a result returns on every path, or the path ends in a call of type
+`never` or in `assert false;` [`return-missing`]. A name that is assigned, borrowed with `&mut` or passed as a `&mut
+self` receiver is declared `mut`, unless it is itself a `&mut` borrow [`assign-immutable`]. A parameter given by value
+may be so too, `fn f(mut n: u32) { ... }`; it concerns the body alone and is refused where there is none
 [`syntax-error`].
 
 ### 7.2 The clause language
@@ -1400,12 +1404,13 @@ their size.
 | | Rule | Refused |
 |---|---|---|
 | Where | a borrow is a parameter, a local, a result, or a part of another value, which is then a borrow too, below. It stands in no static and behind no `own[dyn I]`: what is stored there is an owner, a handle (10.3), an item (10.7) or an index | `borrow-stored` |
-| Begin | the borrows of a call begin together, when all its arguments have been computed from left to right; so `f(r, r.len())` is allowed | |
+| Begin | the borrows of a call begin together, when all its arguments have been computed from left to right. Until then a later argument may read what an earlier one names, `f(r, r.len())`, and not change it: in `f(&mut p.x, change(p))` what `p.x` reaches might be gone when `f` begins; so `let v = change(p);` stands before | `borrow-conflict` |
 | End | after its last use on the way taken, which may be a later part of the same statement (with `let t = &p.x;`, `add(t, change(p))` is refused and `if c { return change(p); }` is not), at the latest with its block; what a variable held before it is given another borrow has its last use before that; a borrow that came as a result keeps its sources lent until then, and one that `f.spawn(jobs, ...)` was given lasts until the scope of these jobs has ended | |
 | Reach | it does not outlive its place, and is given to nothing that runs later, below | `borrow-escapes` |
 | Lending on | a name `r` of type `&mut T` is lent on where a `&mut T` or `&T` is expected, as a receiver, and by `let a = r;`; `r` rests until the new borrow has ended and serves again then. It is written `r`, never `&mut *r`; a part is `&mut r.f` | `borrow-conflict` |
 | Moving forward | a `let mut` borrow is set to a borrow of a part of what it reached, `here = here.child(i) else ...`; the old one ends there | `borrow-conflict` |
 | Results | a result that borrows names its sources, `-> &V from self` or `from a, b`; one that names none lives as long as the program, like a text of the program itself, and a `&mut` always names one; what stands for a function type or for a function of an interface names no more than that does; `from self.text` names what the `&` in the field `text` reaches, and leaves `self` free; a result `N` of an interface names the source for the `N` that contain a borrow | `source-missing` |
+| Parts | where one part of a value, a result or a call is borrowed for writing, no other reaches the same place: `Pair(a: &mut xs[0], b: &mut xs[1])`. Of two indices that are no numbers a call asks `i != j`; in a value or a result they are no such parts, but `xs[0 ..< k]` and `xs[k ..< n]` are. So what a `let` takes apart stays apart | `borrow-conflict` |
 | Size | behind a `&mut` parameter the length, the number of pages and the extents are at every return those of the call | `length-mismatch` |
 
 **One declaration for both borrows.** Many functions give a part of what they are given, once to read and once to write.
@@ -1563,7 +1568,7 @@ function gets such a clause from its body, like every other (section 22.8), and 
 | `a + b`, `a - b`, `a * b`, `-a`, `a << n` | the exact result lies from the smallest to the largest number of `T`; so `-a` is refused without a clause, for an unsigned `T` fits only 0 |
 | `a / b`, `a % b` | `b != 0`, and for `/` that the result is not above the largest: the smallest number divided by -1 |
 | `a << n`, `a >> n`, `<<%` | `n < bits.width::[T]()` too |
-| a literal as a `T` | that every admitted type holds it: 0 and 1 for `integer`, 0 to 255 for `register_word` |
+| a literal as a `T`, also one beside a `T`, `x == 2` | that every admitted type holds it: 0 and 1 for `integer`, 0 to 255 for `register_word` |
 | `x as T`, `a as u8` | that the value lies in the target type, `x <= bits.largest::[T]()`; `convert::[T](x)` tests it |
 | `+%`, `+\|`, `+?`, `&`, `^`, `~`, a comparison, `min`, `wrap`, `saturate` | nothing |
 
@@ -1583,9 +1588,11 @@ with the implementing type for `Self` and its arguments for the parameters [`con
 serves where the interface gives `&T`.
 
 **What an interface brings.** `interface Hashed: copied { ... }` asks for `copied` too: who implements `Hashed`
-implements both [`contract-mismatch`], and `K: Hashed` promises both. An interface without a function of its own is only
-a name for those behind its colon, and every type that has them has it. A function that the interface writes with a body
-is there for every implementation that does not write it, and is checked once, with what the interface says and no more:
+implements both [`contract-mismatch`], and `K: Hashed` promises both. One that asks for nothing of the kind promises
+nothing: a `T: Shape` may be an owner, so a body ends it, gives it on or takes a `&T` [`value-leaked`]. An interface
+without a function of its own is only a name for those behind its colon, and every type that has them has it. A function
+that the interface writes with a body is there for every implementation that does not write it, and is checked once,
+with what the interface says and no more:
 
 ```gabbro
 interface Shape {
@@ -1771,12 +1778,16 @@ fn higher(nodes: &[]Node, node: &Node, depth: usize in 0 ..= DEEPEST) -> usize e
 }
 ```
 
-The stack need of every entry is that of its translated code on the deepest way of calls, a recursion counted as often
-as its limit allows; it fits the stack, and a recursion without a limit fits none [`stack-too-small`]. A call through a
-function value or a `dyn` counts as a call of every function that became such a value in the program or implements the
-interface, and the `next` of a `for` as a call in each pass. If that closes a cycle, the function type or the function
-of the interface has a measure like a function, `decreases left`, and a function that becomes such a value has none
-larger:
+**The stack.** The need of every entry is finite and fits the stack that stands there [`stack-too-small`]; that nothing
+overflows is decided and rests on no guard page and on no promise of a system. The need is that of the deepest way of
+calls: of each function on it the parameters, locals, results given by value, bindings and temporaries, a recursion as
+often as its limit allows, so one without a limit fits nowhere. Where handlers interrupt on the same stack, the largest
+one of each priority and the largest exception handler come on top; the tasks and passes of a pool count against the
+stack of its workers. The checker counts the frames from the types. The build puts the measured frames of the translated
+code in their place and refuses by the same rule, with the way of calls. A call through a function value or a `dyn`
+counts as a call of every function that became such a value in the program or implements the interface, and the `next`
+of a `for` as a call in each pass. If that closes a cycle, the function type or the function of the interface has a
+measure like a function, `decreases left`, and a function that becomes such a value has none larger:
 
 ```gabbro
 type Step = fn(m: &mut Counter, left: usize) else Overflow
@@ -1795,6 +1806,14 @@ record Counter { steps: [2]Step; sum: u32; }
 In a function marked `@tail` every `return f(x);`, and every `return f(x)?;` with the error type of the function itself,
 compiles to a jump, since nothing is left to do: the failure of `f` is the failure of the function. It is refused where
 something remains, a `defer`, the end of a `with` or another error type [`attribute-impossible`].
+
+**As deep as its input.** Three forms go through nested data, and what happens at too much depth decides between them:
+
+| Form | When | Too deep |
+|---|---|---|
+| a recursion with a limit, `depth: usize in 0 ..= DEEPEST` | the format or the author limits the depth: an expression, a balanced tree | a failure of its own, `TooDeep`; the stack is paid for the limit, not for the input |
+| `@tail` | nothing is left to do behind the call: states, a list, the way down to one key | never; it is a loop |
+| a loop with a list of open work, [std/trees](../std/trees.gab) | the input decides the depth, and no limit would be right | the list grows in a domain, and its failure is that of any memory, `OutOfMemory` |
 
 ### 7.6 Signatures
 
@@ -1826,8 +1845,8 @@ Five rules hold for every signature, also where its text does not repeat them:
 3. *A failure changes nothing* but what the error or a comment says, and gives linear arguments back; one marked `@ends`
    has ended its argument all the same. An `&out` parameter then counts as not written.
 4. *This processor.* What sets or reads the state of the processor takes a `cpu.quiet` or `cpu.steady`, which hold it.
-5. *Other processors.* What takes a translation, a right or old code away has `wait processors` in its `uses`. It stands
-   under no spinning lock and has the cost of asking `cpu.count()` processors in its `costs`.
+5. *Who has to let go.* What takes a translation, a right or old code away has `wait confirmation` in its `uses` and
+   stands under no spinning lock. Where processors confirm, asking `cpu.count()` of them is in its `costs`.
 
 **Derived operations.** These follow from a function `f` of the program with the parameters `args`:
 
@@ -1933,11 +1952,12 @@ else { ... }` runs only when a failure leaves the block, by `fail` or `?`: it ta
 cannot finish, on each failing way on which all values that it ends are still there. Where they were handed on they are
 no longer its concern, and it does not run; where only some of them were, it is refused [`used-after-move`] and becomes
 two. Both contain no `return`, `?`, `break` or `continue` out of themselves [`exit-impossible`]. The value of a `return`
-is computed before they run. What a `defer` names it uses where it runs, not where it stands. One without `else` runs at
-every exit, so at each exit all these values are still there: not moved, not ended and not without contents,
-[`used-after-move`] or [`read-before-write`] at the `defer`, and lent to nobody who still needs it there
-[`borrow-conflict`]. `defer { sum +%= one.value; } one.free();` is refused. What a `defer` consumes counts as consumed,
-for `defer else` on the ways that fail; on the others it is handed on:
+is computed before they run, and a borrow that it returns lives meanwhile, so none of them changes what the caller gets
+to see. What a `defer` names it uses where it runs, not where it stands. One without `else` runs at every exit, so at
+each exit all these values are still there: not moved, not ended and not without contents, [`used-after-move`] or
+[`read-before-write`] at the `defer`, and lent to nobody who still needs it there [`borrow-conflict`]. `defer { sum +%=
+one.value; } one.free();` is refused. What a `defer` consumes counts as consumed, for `defer else` on the ways that
+fail; on the others it is handed on:
 
 ```gabbro
 union ParseError {
@@ -2018,10 +2038,11 @@ loop: a value belongs to it, and a place is lent to it `&mut` until it ends, so 
 [`borrow-conflict`]. Afterwards the place stands where the loop left it, so behind a `break` the next `for` over it goes
 on with the element that follows. A source that is linear, `for area in areas { area.free(); }` with `areas:
 own[[]own[pages]]`, is consumed by the loop, which then is left at its end only, by no `break`, `return` or `?`
-[`value-leaked`]; one that is linear and has no `Draining` is no source [`value-leaked`]. Every loop ends: a `for` does;
-a `while` or `loop` needs a measure, a whole number that is not below 0 when a pass begins and that each pass, its
-condition included, makes smaller, inferred or written with `decreases` [`no-measure`]. Where the end depends on
-something outside the program, the loop has a bound, tested at run time, and an `else` for the case that it is used up:
+[`value-leaked`]; one that is linear and has no `Draining` is no source, and no linear type implements `Walk` or
+`Sequence` [`value-leaked`]. Every loop ends: a `for` does; a `while` or `loop` needs a measure, a whole number that is
+not below 0 when a pass begins and that each pass, its condition included, makes smaller, inferred or written with
+`decreases` [`no-measure`]. Where the end depends on something outside the program, the loop has a bound, tested at run
+time, and an `else` for the case that it is used up:
 
 ```gabbro statements
 while !flag.load(.acquire) bounded 1000 {
@@ -2435,7 +2456,7 @@ pub fn pages.write(self: &mut pages, offset: usize, bytes: &[]u8)
     requires offset + bytes.len <= self.len
     costs 16 * bytes.len;
 /// One object of several owners, at addresses side by side: ordinary memory of the program, no page memory. Its `free`
-/// takes the addresses away: `uses wait processors costs 800 + 240 * parts.len + 400 * cpu.count()`.
+/// takes the addresses away: `uses wait confirmation costs 800 + 240 * parts.len + 400 * cpu.count()`.
 pub fn map_joined(parts: own[[]own[pages]]) -> own[[]u8, .mapped] else Rejected[own[[]own[pages]]]
     uses allocate
     costs 800 + 240 * parts.len;
@@ -2569,8 +2590,9 @@ that no type reaches, addresses in its registers, in descriptors, in its own mem
    `free` gives the pages back to the room, and nobody else ever gets them.
 2. *One place is under one value.* What is lent is reached in no other way: a table gives out no entry of a loan
    (section 16.2).
-3. *Taking away can fail.* What takes a right from a holder outside, or a part of it, returns when he has confirmed,
-   else it is `Quarantined`, and nothing is reused while an access may arrive.
+3. *Taking away can fail.* What takes a right from a holder outside, or a part of it, returns when he has confirmed. How
+   long a processor or a unit takes for that at most is a duration row of the target, a system answers in its call. Who
+   needs longer is broken: the loan is `Quarantined`, and nothing is reused while an access may arrive.
 4. *A number is no address.* Which registers of a device and which arguments of the system or the firmware are addresses
    says the platform (sections 12.5, 17.1), and there the program has a loan or a `device_address`.
 
@@ -2617,15 +2639,16 @@ fn send(p: own[pages]) -> Outgoing else Failed {
 take at most `1600 + 240 * p + 16 * b + 400 * c` steps for `n` bytes. `p` is the number of pages, `n / pages.size()`
 rounded up. `b` is `n` where caches are maintained, which is for a device without `.device_coherent` and for `.execute`;
 else 0. `c` is `cpu.count()` where every processor has to confirm: where a space or guest loses a right or `split` cuts
-a large page of one, and at a `lend` for `.execute`; else 0. Exactly where `c` is not 0 the operation has `wait
-processors` in its `uses`. A batch counts `c` once.
+a large page of one, and at a `lend` for `.execute`; else 0. A batch counts `c` once. The time until a unit has
+confirmed is no step of the processor, like every wait. All of them but a `lend` for another right than `.execute` have
+`wait confirmation` in their `uses`, whoever the holder is, so a function that is generic in it says the same.
 
 ```gabbro
 // gabbro/core.gab, continued
 pub union right { read; watched; write; read_write; execute; shared; any; }
 @field pub fn lent.len(self: &Self) -> usize;
 @ends pub fn lent.take_back(self: Self) -> own[T, pages] else Quarantined;
-@ends pub fn lent.free(self: Self);  // Ends both; memory that cannot be taken back in time stays in quarantine
+@ends pub fn lent.free(self: Self);  // Ends both; memory whose holder does not confirm stays in quarantine
 /// The address for the holder of the `count` bytes from `offset`.
 pub fn lent.address[N: usize](self: &Self, offset: usize, count: usize) -> device_address[Y, R, N]
     requires offset + count <= self.len && count >= N;
@@ -2814,6 +2837,38 @@ fn before(tree: &arena[Formula], part: item[Formula], whole: item[Formula]) -> i
             let b = value_of(tree, before(tree, *right, at)?)?;
 ```
 
+The recursion is right here because a formula has a largest size. A tree without one is walked by `std.trees`: its list
+of open objects lies in the domain and has room for the whole arena from the beginning, so `trees.create` is the only
+place that can fail, and an object that two others name is told as `.again` and never walked twice:
+
+```gabbro
+use gabbro.memory.arena, gabbro.memory.item, std.trees, std.trees.Branches;
+
+record Folder { size: u64; inside: optional[item[Folder]]; beside: optional[item[Folder]]; }
+
+implement Branches for Folder {
+    fn branch(self: &Self, n: usize) -> item[Self] else Empty {
+        let place = match n {
+            0 => self.inside;
+            1 => self.beside;
+            _ => .none;
+        }
+        let .some(below) = place else fail Empty();
+        return below;
+    }
+}
+
+fn total(tree: &arena[Folder], root: item[Folder]) -> u64 else Failed uses allocate {
+    let mut sum: u64 = 0;
+    let mut way = trees.create(tree, root)?;
+    defer way.free();
+    for step in way.steps() {
+        if let .enter(at) = step { sum = (sum +? tree.get(at)?.size)?; }
+    }
+    return sum;
+}
+```
+
 ```gabbro
 // gabbro/core.gab, continued
 /// Frees an owner and all owners that it holds, those in `published` cells too. Everything else in them
@@ -2882,7 +2937,9 @@ wherever the rules ask for one, as for a device.
 
 **Stacks.** The need of an entry or a pool is known: the deepest way of calls in the entry, in each task and in each
 pass that runs there (section 7.5). Without `stack:` a context gets exactly that; `stack: n` states a limit that the
-need must keep [`stack-too-small`]. There is no guard page and no growth, since no program uses more.
+need must keep [`stack-too-small`]. There is no guard page and no growth, since no program uses more. The first context
+of a hosted program is no exception: what the system gives it as a stack has a size that nobody states, so it takes its
+own from the `memory` of its domain, before anything else runs.
 
 **Contexts without a stack.** With `stack: 0`, at an entry or a pool, every call is put in place, so what a context
 keeps is its registers and a frame of a few dozen or hundred bytes, whose size is known when the program is built. The
@@ -2999,7 +3056,7 @@ wait of a task, at a switch, at a call that never returns, in a loop that may ru
 | a sleeping lock, readers (`reclaim`) | `wait` | the holder, who waits only for later locks or until a deadline | sleeping locks before it |
 | the passes of a loop `on` a pool | `wait` | its workers, and the context itself for parts that none began | sleeping locks that no pass takes |
 | the end of `F`, or of the first of several, `tasks.next` | `join F`, `wait` | `F`, which ends; one declared `endless` is waited for by an entry that is so itself [`deadline-missing`] | sleeping locks that `F` does not take; for an `endless` one as in the last row |
-| the other processors, until each has confirmed: the end of a loan to a space or guest, `invalidate` of `translation`, a loan for `.execute`, `code.publish` | `wait processors` | they, at their next instruction with interrupts on | sleeping locks; no spinning lock, no `cpu.quiet` |
+| who has to let go, until he has confirmed: the end of a loan or a part of its right, `invalidate` of `translation`, a loan for `.execute`, `code.publish` | `wait confirmation` | every other processor, at its next instruction with interrupts on; the translation unit or the system, for a device; each within its duration row | sleeping locks; no spinning lock, no `cpu.quiet` |
 | an answer, a message, a condition, a deadline, an interrupt, a call of the system, a user program or guest | `wait event` | somebody the program does not control, or a deadline | no lock but `locked[T, .outside]` |
 
 Two shapes write all of them. `x.wait(until: t)` ends the right `x` and gives what it stands for; where nothing outside
@@ -3016,10 +3073,10 @@ after it.
 its field and is named by it, for every object: `pages: locked[Pages] after Node.size;`, and the lock of a static may
 stand `after Node.pages`. Taking a lock while holding one that is not before it is refused [`lock-order`], also by a
 call, and so is a cycle of `after`. Two locks of one name are in one array, taken in ascending index order, decided, or
-in two objects, taken by `locks.both(&x.size, &y.size)`, which fails if they are one. A borrow has no name of its own
-here: behind `let l = &x.size;` the lock is `Node.size`, and one that may be one of several counts as each of them. A
-lock in a container has the name of the place where the container lies, so `self.parts.items()[i].lock()` is a lock of
-`self.parts`, as `self.parts[i].lock()` of an array is.
+all together by `locks.all(&shards)`, or in two objects, taken by `locks.both(&x.size, &y.size)`, which fails if they
+are one. A borrow has no name of its own here: behind `let l = &x.size;` the lock is `Node.size`, and one that may be
+one of several counts as each of them. A lock in a container has the name of the place where the container lies, so
+`self.parts.items()[i].lock()` is a lock of `self.parts`, as `self.parts[i].lock()` of an array is.
 
 **Joins** belong to the same order. `join F` counts as taking every lock that `F` uses and joining all that `F` joins,
 also when the `started[F]` comes out of a queue or a record, since the type names `F`. So no join stands under a lock
@@ -3090,6 +3147,8 @@ pub fn locked.into_contents(self: Self) -> T;  // Ends the lock
     uses wait event
     costs 240 + costs_of::[P]();
 // gabbro/locks.gab
+/// All of an array at once, in ascending order of their index, however many they are.
+@guard pub fn all[T: type, N: usize](xs: &[N]locked[T]) -> [N]&mut T from xs uses wait, lock xs;
 pub record SameLock;
 pub record Both[T: type] { pub first: &mut T; pub second: &mut T; }
 @guard pub fn both[T: type](a: &locked[T], b: &locked[T]) -> Both[T] from a, b else SameLock
@@ -4772,6 +4831,7 @@ These modules are ordinary Gabbro text in the folder [std](../std/README.md). Th
 | [`std.sort`](../std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by(&mut xs, f)`; the same `_by_heap` for code that owes a bound |
 | [`std.ranking`](../std/ranking.gab) | `Ranking[T, F]`, whose first value in the order `F` is at hand | `Ranking.create(room, f)`, `push(v)`, `pop()`, `first()`, `len` |
 | [`std.walks`](../std/walks.gab) | `Chained`, what every walk can do: `kept(test)` leaves out, `turned(f)` changes; `parts(&xs, n)` | `for word in text.words(line).kept(\|a\| a.len > 3) { }` |
+| [`std.trees`](../std/trees.gab) | `Way[T]`, a walk through a tree in an arena, however deep it is; `Branches`, what an object names below itself | `trees.create(&tree, root)`, `for step in way.steps() { match step { .enter(i) => ...; .between(i) => ...; .leave(i) => ...; .again(i) => ...; } }` |
 | [`std.files`](../std/linux/files.gab), [`std.sockets`](../std/linux/sockets.gab), [`std.ready`](../std/linux/ready.gab) | `Reader`, `Writer`, `Listener`, `Connection`, `Packets`, `Attendant` | below, and in the files |
 | [`std.local`](../std/linux/local.gab) | `Local`, `Door`, messages with open files between programs of one machine | `local.pair()`, `Local.open(name)`, `accept(until)`, `send(bytes, files, until)`, `receive(&mut text, &mut files, until)` |
 | [`std.rings`](../std/linux/rings.gab) | `Rings`, many reads and writes for one call | `add(file)`, `read(file, at, count)`, `write(file, at, bytes)`, `submit(least)`, `under_way()`, `wait(until)`, `next()`, `ask_to_stop(file)` |
@@ -4845,6 +4905,8 @@ pub fn print_error(parts: &[]text.Part);
 pub fn give_up(parts: &[]text.Part) -> u8;
 pub fn remove(name: &[]u8) else FileError;  // also: create_folder, remove_folder
 pub fn rename(old: &[]u8, new: &[]u8) else FileError;  // `new` replaces a file of that name in one step
+/// Returns when what was made, renamed or removed in `folder` would survive a loss of power as well.
+pub fn sync_folder(folder: &[]u8) else FileError;
 /// The names in a folder, each with a zero behind it.
 pub fn names_in(folder: &[]u8, target: &mut List[u8]) else FileError;
 /// A `Handle` is an open file or an end of a pipe that is not used here: it is given to a program, closed by `close`,
@@ -5173,7 +5235,7 @@ pub fn space.activate(self: &space, q: &mut cpu.quiet);
 pub fn space.state(self: &space, a: u64) -> translation.State;
 /// Every processor forgets what it kept of the translation. `machine.refresh` does the same for a guest.
 pub fn space.refresh(self: &space)
-    uses wait processors
+    uses wait confirmation
     costs 1600 + 400 * cpu.count();
 @fresh pub fn space.another(self: &space) -> own[space];
 /// The first table, under a sleeping lock.
@@ -5221,7 +5283,7 @@ pub fn table.set_common_leaf(self: &mut table, i: usize, frame: own[common[pages
 pub fn table.set_code_leaf(self: &mut table, i: usize, frame: own[common[pages]])
     requires i < self.entries && self.state(i) == .empty && frame.len == span(self.level)
     ensures unchanged(self.level, self.entries)
-    uses wait processors
+    uses wait confirmation
     costs 1600 + 16 * frame.len + 400 * cpu.count();
 pub fn table.set_branch(self: &mut table, i: usize, child: own[table])
     requires i < self.entries && self.state(i) == .empty && child.level + 1 == self.level
@@ -5237,7 +5299,7 @@ pub fn table.take(self: &mut table, i: usize) -> Stale else NoTable
     ensures unchanged(self.level, self.entries)
     ensures else unchanged(self.level, self.entries);
 @ends pub fn Stale.invalidate(self: Stale) -> Removed else Quarantined
-    uses wait processors
+    uses wait confirmation
     costs 1600 + 400 * cpu.count();
 ```
 
@@ -5755,13 +5817,13 @@ pub record NoSlot;
 pub record Frame { pub position: u32; }
 /// Raises `.watchpoint` on every processor at a write to `x`, or when `f` is entered.
 @fresh pub fn watch[T: type](x: &T) -> Watchpoint from x else NoSlot
-    uses wait processors
+    uses wait confirmation
     costs 400 * cpu.count();
 @fresh pub fn break_at(f: function_name) -> Watchpoint else NoSlot
-    uses wait processors
+    uses wait confirmation
     costs 400 * cpu.count();
 @ends pub fn Watchpoint.free(self: Watchpoint)
-    uses wait processors
+    uses wait confirmation
     costs 400 * cpu.count();
 /// The calls of the current stack, in every handler too.
 pub fn backtrace(frames: &out []Frame) -> usize
@@ -6191,6 +6253,7 @@ pub fn Devices.attach(self: Devices[D, .free], s: &space) -> Devices[D, .attache
 pub record Missing { address: usize; writes: bool; }
 pub fn Devices.next_fault(self: &Devices[D, .attached], q: &mut cpu.quiet) -> Missing else Empty;
 @ends pub fn Devices.detach(self: Devices[D, .attached]) -> Devices[D, .free] else Quarantined
+    uses wait confirmation
     costs 1600;
 ```
 
@@ -6306,7 +6369,7 @@ pub fn create_confidential(memory: own[space]) -> own[Machine] else Rejected[own
     costs 2400
     needs .confidential_guests;
 pub fn Machine.accept(self: &mut Machine, p: own[pages])
-    uses wait processors
+    uses wait confirmation
     costs 1600 + 400 * cpu.count()
     needs .confidential_guests;
 @ends pub fn Machine.into_space(self: own[Machine]) -> own[space] else Rejected[own[Machine]]
@@ -6314,7 +6377,7 @@ pub fn Machine.accept(self: &mut Machine, p: own[pages])
 /// More accesses that leave the guest; those to state of the host always do.
 pub fn Machine.trap(self: &mut Machine, r: Reason);
 pub fn Machine.refresh(self: &Machine)
-    uses wait processors
+    uses wait confirmation
     costs 1600 + 400 * cpu.count();
 @fresh pub fn Machine.processor(self: &Machine, index: u32, start: u64) -> own[Processor] else Busy;
 @ends pub fn Processor.free(self: own[Processor]);
@@ -6358,7 +6421,7 @@ pub fn run(w: &mut world) -> user.Exit
     costs 1600 + 8 * cpu.vector_state_bytes;
 /// Memory that belongs to the world.
 pub fn protect(p: own[pages], for_world: &world) -> lent[pages, world, .read_write]
-    uses wait processors
+    uses wait confirmation
     costs 1600 + 400 * cpu.count();
 ```
 
@@ -6403,7 +6466,7 @@ pub fn build[I: interface_name](
     costs steps;
 /// Makes the module executable on every processor.
 pub fn publish[I: interface_name](l: Module[I, .loaded]) -> Module[I, .running]
-    uses wait processors
+    uses wait confirmation
     costs 8000 + 400 * cpu.count();
 pub fn Module.into_pages(self: Module[I, .loaded]) -> own[pages];
 /// Waits until no call is inside.
@@ -6421,7 +6484,7 @@ pub fn Module.exchange[F: function](
     costs 8000;
 pub fn static_choice.is_on(self: &static_choice) -> bool;
 pub fn static_choice.set(self: &static_choice, value: bool)
-    uses wait processors
+    uses wait confirmation
     costs 8000 + 400 * cpu.count();
 ```
 
@@ -6628,8 +6691,19 @@ pub fn group_id.part[T: type](self: &group_id, xs: &mut []T) -> &mut []T from xs
 pub fn group_id.any(self: &group_id, p: bool) -> bool requires together(.group) ensures uniform(result, .group)
     costs 800;  // also: all
 /// Floats in pairs, in the order of the lanes.
-pub fn group_id.add[T: number](self: &group_id, x: T) -> T requires together(.group) ensures uniform(result, .group)
-    costs 800;  // also: min, max
+pub fn group_id.add[T: number](self: &group_id, x: T) -> T
+    requires together(.group)
+    ensures uniform(result, .group)
+    costs 800;
+/// The smallest of them, and so with `max` the largest.
+pub fn group_id.min[T: number](self: &group_id, x: T) -> T
+    requires together(.group)
+    ensures uniform(result, .group) && !(result > x)
+    costs 800;
+pub fn group_id.max[T: number](self: &group_id, x: T) -> T
+    requires together(.group)
+    ensures uniform(result, .group) && !(result < x)
+    costs 800;
 /// Puts the values together as `add` does its numbers, by a function of two of them; it need not be associative.
 pub fn group_id.fold[F: function, T: plain](self: &group_id, x: T, combine: F) -> T
     requires together(.group)
@@ -6726,7 +6800,13 @@ pub const subgroup: subgroup_id;
     ensures result > 0 && result <= self.size;
 /// Floats in pairs: lane 0 with 1, 2 with 3, then these results, until one is left.
 pub fn subgroup_id.add[T: number](self: &subgroup_id, x: T) -> T requires together(.subgroup)
-    ensures uniform(result, .subgroup);  // also: multiply, min, max
+    ensures uniform(result, .subgroup);  // also: multiply
+pub fn subgroup_id.min[T: number](self: &subgroup_id, x: T) -> T
+    requires together(.subgroup)
+    ensures uniform(result, .subgroup) && !(result > x);
+pub fn subgroup_id.max[T: number](self: &subgroup_id, x: T) -> T
+    requires together(.subgroup)
+    ensures uniform(result, .subgroup) && !(result < x);
 pub fn subgroup_id.and[T: integer](self: &subgroup_id, x: T) -> T requires together(.subgroup)
     ensures uniform(result, .subgroup);  // also: or, xor
 /// In any order; all lanes get the same result.
@@ -6825,7 +6905,7 @@ fn double(xs: &mut []u32) on grid(xs.len, group: 64) { xs[lane.index] *%= 2; }
 fn doubled(q: &mut accelerator.queue[board.gpu], xs: &mut words) else Failed
     uses machine, wait event
 {
-    double.run(q, xs: xs, until: time.seconds(1).from_now())?;
+    double.run(q, xs, until: time.seconds(1).from_now())?;
 }
 
 pub fn twice(q: &mut accelerator.queue[board.gpu], mut xs: words) else Failed
@@ -8357,7 +8437,7 @@ runs and which a row of section 24.1 replaces by instructions.
 | `durable.*` | memory that survives | machine | core, X15 |
 | `started.*`, `tasks.*` | contexts that end | right | core, X31; tasks X7 |
 | `parallel.*` | a scope of jobs, parts for passes, a fold, the size of a pool | right: the passes are known to be apart; a fold has one bracketing | core, X31 |
-| `locked.*`, `locks.both` | locks | right | core; `lock_when` X7; the others X8 |
+| `locked.*`, `locks.all`, `locks.both` | locks | right | core; `lock_when` X7; the others X8 |
 | `atomic.*`, `atomics.fence` | accesses that contexts share | machine | core; of 16 bytes X4, of floats X10; `wait_while`, `wake` X7 |
 | `atomics.link`, `atomics.chain.*` | a list that is handed over whole | right | X28 |
 | `published.*`, `cursor.*`, `writer.*`, `retired.*`, `readers.*` | reading without a lock | right | X9 |
@@ -8572,7 +8652,9 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
   encloses it, which is what gives locks an order. Readers of a list pass without a lock (section 11.5), writers share
   one, or one for each part of a table.
 - *Exact cycle counts*, beyond `time.limit` and `pause_at_least`; *machine code that a program makes*; *a place to jump
-  back to*, which would leave linear values behind; *an arbitrary address of the kernel*: a debugger runs outside.
+  back to*, which would leave linear values behind; *an arbitrary address of the kernel*: a debugger runs outside, and
+  so does one that writes breakpoints into code: `debug.break_at` takes a register of the processor, of which there are
+  few.
 - *Stopping inside a kernel* of an accelerator, or text from it: a kernel writes what it wants to show into an array.
   *The clock inside a kernel*: lanes would read it in no order; `accelerator.write_time` stands between the kernels of a
   batch.
@@ -8580,8 +8662,8 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
 - *Undocumented units of an accelerator* are reached only through the vendor's own component. *Equal lanes of one
   vector, SHA-1, SM3 and SM4* have no row: a program writes them.
 - *Drawing beyond section 20*: a kernel makes or divides geometry before `p.indirect` draws it, not a stage; a fragment
-  stage for each sample, video, and the way of a picture to a screen, which is a driver or a party that gets the image
-  as a loan.
+  stage for each sample, an exchange between the four pixels of a square beside `across` and `down`, video, and the way
+  of a picture to a screen, which is a driver or a party that gets the image as a loan.
 - *Orders between running groups* beside `grid.barrier`, `grid.scan_add` and `reserve_in_order`: groups need not run at
   the same time. *Clusters of groups that read each other's memory*, which one maker has: a larger group, or memory of
   the device. *Numbers of 6 or 4 bits with an exponent*: a kernel looks them up in a table of the group.
@@ -8666,7 +8748,7 @@ duration rows of the target bound (section 15). The build report names each plac
 | the start of a hosted program | a call of the system for each of its `ignored_signals` and `stop_signals`, and one for each worker that a pool begins with | on bare hardware; for a list that is empty |
 | `call`, `enable`, `route` of `interrupts` and what reads the clock, where the controller or timer is a `.driver` | interrupts off around it, two instructions | where they are off already |
 | `start`, `read`, `before_device` | the barrier towards the device | where stores and device accesses stay in order, but not for memory whose stores are combined |
-| `lend`, `take_back`, `free`, `split` | cleaning and invalidation of caches, the confirmation of all processors, as the bound in section 10.5 says | for coherent devices; after an entry was only added; where one instruction reaches all processors, or the space was active on this one only |
+| `lend`, `take_back`, `free`, `split` | cleaning and invalidation of caches, the confirmation of all processors and of the unit before the device, as the bound in section 10.5 says | for coherent devices; after an entry was only added; where one instruction reaches all processors, or the space was active on this one only |
 | `activate` | invalidation of the old translations | where address spaces have tags |
 | the kernel's own map, where a page is replaced by one of another size | small pages from the start | where the hardware replaces it at once |
 | `code.publish`, a loan for `.execute` | cleaning of the instruction caches; the serialisation always stays | where the caches are coherent |

@@ -38,7 +38,7 @@ pub record Sender {
     clean: usize in 0 ..< SLOTS;
 }
 
-pub fn Sender.open() -> Sender else Failed uses allocate, device cards.card {
+pub fn Sender.open() -> Sender else Failed uses allocate, device cards.card, wait confirmation {
     let memory = pages.allocate(1)?;
     let ring = lend memory to cards.card for .shared else e {
         e.value.free();
@@ -52,7 +52,9 @@ pub fn Sender.open() -> Sender else Failed uses allocate, device cards.card {
 }
 
 /// The card learns of it with the next `flush`, so one doorbell serves many packets.
-pub fn Sender.queue(self: &mut Sender, packet: Packet) else Rejected[Packet] {
+pub fn Sender.queue(self: &mut Sender, packet: Packet) else Rejected[Packet]
+    uses wait confirmation
+{
     let next = (self.tail + 1) % SLOTS;
     if next == self.clean { fail Rejected(value: packet); }
     let length = packet.length;
@@ -70,7 +72,7 @@ pub fn Sender.flush(self: &Sender) uses device cards.card {
 }
 
 /// Takes back what the card has sent.
-pub fn Sender.reap(self: &mut Sender) -> usize {
+pub fn Sender.reap(self: &mut Sender) -> usize uses wait confirmation {
     let mut done = loans.batch::[64, pages, cards.card, .read]();
     for i in 0 ..< 64
         invariant done.len <= i
