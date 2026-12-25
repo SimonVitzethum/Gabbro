@@ -1120,8 +1120,8 @@ pub fn keep(to: &mut Writer, row: &[]u8) else FileError uses of front.Work {
 A module above writes `uses of table.Work`. When the lowest layer begins to read the clock, `clock` is added to
 `Storage` and no other header changes; a function that must not read it, such as a handler or one with a list of its
 own, is refused where it stands. What a set names that is private stays private: above, `write rows` counts as `of
-table`, as in the next paragraph. A set of another library is not known [`name-unknown`]: what that library does stands
-in the headers of its user item by item, so nothing is added there unseen (section 21.6).
+table`, as in the next paragraph. A header that names a set of another library is refused [`name-unknown`]: what that
+library does stands there item by item, so nothing is added unseen (section 21.6).
 
 **What is private stays so.** A static that is not `pub` has no name outside its module, and a field that is not `pub`
 has none either. The `requires` of a `pub` function names nothing private, no field, no constant and no function, for
@@ -1472,10 +1472,10 @@ below, `T` needs a bound that no borrow meets, such as `plain`.
 later`, such as the one after a `cpu.switch`. No borrow reaches it from there [`borrow-escapes`]: what it is given is a
 plain value, which is copied, or a linear one, which is moved. Two exceptions have a wall around them. The block of
 `parallel.scope()` ends only when all it started has ended, so there an argument may borrow what outlives the block. A
-dispatch may borrow a loan (section 19.3): the ticket is linear and holds the borrow, so it ends before the loan does,
-and the memory of work that has not ended by then is in quarantine, which no borrow and no owner opens. Jobs that a loop
-starts, as many as a run decides, rest on the extension X31. Rights without a place in memory, `&mut cpu.quiet` or the
-`&cpu.fault` of a handler, come from the processor itself and not from a caller.
+dispatch may borrow a loan (section 19.3): the ticket is linear and holds the borrow, so it ends before the loan does. A
+`wait` that fails ends the borrow and not the work, so the loan is then in quarantine and can only be freed. Jobs that a
+loop starts, as many as a run decides, rest on the extension X31. Rights without a place in memory, `&mut cpu.quiet` or
+the `&cpu.fault` of a handler, come from the processor itself and not from a caller.
 
 ### 7.4 Generics
 
@@ -1659,12 +1659,13 @@ fn by_column(rows: &mut []Row, column: usize in 0 ..< 8) {
 ```
 
 Such a function is a value like any other. It consists of the names around it that it reads, none for the name of a
-function, and it holds a borrow of each. So it follows the rules of borrows (section 7.3): `|a, b| a.cells[column] <
-rows[0].cells[column]` is refused above [`borrow-conflict`], and it changes none of these names [`assign-immutable`]. It
-may be kept in a record with a parameter for its type, and lives as long as the names it reads. Nothing is allocated.
-Written in this way a function is only an argument. One that a `let`, a table or a `return` hands on has a name: a
-function value is one address and carries no names around it, and the deepest way of calls, a refusal and the report of
-the costs call it by that name.
+function, and it holds each of them for reading, also one that is itself a borrow for writing: what the function writes
+is a parameter of it. So it follows the rules of borrows (section 7.3): `|a, b| a.cells[column] < rows[0].cells[column]`
+is refused above [`borrow-conflict`], and it changes none of these names [`assign-immutable`]. It may be kept in a
+record with a parameter for its type, and lives as long as the names it reads. Nothing is allocated. Written in this way
+a function is only an argument. One that a `let`, a table or a `return` hands on has a name: a function value is one
+address and carries no names around it, and the deepest way of calls, a refusal and the report of the costs call it by
+that name.
 
 This makes a walk out of a walk. One `implement` gives the functions of `Chained` to every walk, so a chain reads in the
 order in which it runs:
@@ -1870,13 +1871,14 @@ their signatures. A failure is a flag beside the result and costs one test where
 
 `defer x.free();`, or `defer { ... }`, runs when the enclosing block is left, on every exit, the last one first. `defer
 else { ... }` runs only when a failure leaves the block, by `fail` or `?`: it takes back what a function has begun and
-cannot finish, on each way on which the values that it ends are still there. One that was handed on is no longer its
-concern; if only some of them were, the block is refused [`used-after-move`] and becomes two. Both contain no `return`,
-`?`, `break` or `continue` out of themselves [`exit-impossible`]. The value of a `return` is computed before they run.
-What a `defer` names it uses where it runs, not where it stands. So at each exit that runs it each of these values is
-still there: not moved, not ended and not without contents, [`used-after-move`] or [`read-before-write`] at the `defer`,
-and lent to nobody who still needs it there [`borrow-conflict`]. `defer { sum +%= one.value; } one.free();` is refused.
-What a `defer` consumes counts as consumed, for `defer else` on the ways that fail; on the others it is handed on:
+cannot finish, on each failing way on which all values that it ends are still there. Where they were handed on they are
+no longer its concern, and it does not run; where only some of them were, it is refused [`used-after-move`] and becomes
+two. Both contain no `return`, `?`, `break` or `continue` out of themselves [`exit-impossible`]. The value of a `return`
+is computed before they run. What a `defer` names it uses where it runs, not where it stands. One without `else` runs at
+every exit, so at each exit all these values are still there: not moved, not ended and not without contents,
+[`used-after-move`] or [`read-before-write`] at the `defer`, and lent to nobody who still needs it there
+[`borrow-conflict`]. `defer { sum +%= one.value; } one.free();` is refused. What a `defer` consumes counts as consumed,
+for `defer else` on the ways that fail; on the others it is handed on:
 
 ```gabbro
 union ParseError {
@@ -2887,7 +2889,7 @@ The type of a lock says what a context does while it waits, and what it may do w
 | `locked[T, .readers]` | sleeps | the same; many readers with `&T` or one writer | `lock L` or `shared L`, `wait` | threads |
 | `locked[T, .thread]` | the processor spins | preemption is off; no wait, no sleeping lock | `lock L` | short sections of threads |
 | `locked[T, .interrupt]` | spins | interrupts of this processor are off; no wait, no sleeping lock | `lock L` | data shared with interrupt entries |
-| `locked[T, .unmaskable]` | nobody waits: `try_lock` enters or fails at once | as before, and no lock but others of this level | `lock L` | data shared with unmaskable and exception entries |
+| `locked[T, .unmaskable]` | nobody waits: `try_lock` enters or fails at once, and `lock()` does not exist, also not behind a parameter | as before, and no lock but others of this level | `lock L` | data shared with unmaskable and exception entries |
 
 The guard is the data: `with q = queue.lock() { q.head += 1; }`. A function that must run under the lock takes `&mut T`.
 
@@ -6719,12 +6721,42 @@ A ticket is linear. What it was given, a loan borrowed or moved into it, is in o
 |---|---|---|---|
 | lent | `lend`, `allocate_slice` | what its right leaves (section 10.5), and dispatch | `dispatch`, `take_back`, `free` |
 | at work | a `dispatch` that succeeds, `run` while it waits | nothing beside the ticket; `done`, `done_until` and `hand_over` leave it there | `wait`, which gives it back, lent, once the work has ended; if `wait` or `run` fails, into quarantine |
-| in quarantine | the work was given up and may still go on | end it with `free`, which waits for nothing, or with `take_back`, which fails and gives no memory; a `dispatch` with it is refused, `e.quarantined()` | the end of the work after all, or `queue.reset`: lent again, what was lent for writing with unknown contents |
+| in quarantine | the work was given up and may still go on | end it with `free`, which waits for nothing; every other use, also a move, is refused [`borrow-conflict`] | `free`: the memory goes back to the system when the work has ended; `queue.reset`: lent again, what was lent for writing with unknown contents |
 | ended | `take_back`, `free` | use the memory, after `take_back` | |
 
 A loan that was only borrowed for the work keeps its name in quarantine; one that was moved into the ticket has none
 after a `wait` that failed, and its memory goes back to the system when the work has ended. To go on waiting is
-`ticket.done_until(t)`, which keeps the ticket.
+`ticket.done_until(t)`, which keeps the ticket. `moving.wait`, `take_back`, `allow` and `into_common` that fail do the
+same to their loan, whether it was given by value or behind a borrow.
+
+A header says where the quarantine is, and nothing of it is written. A function returns only when no loan in its result
+or behind one of its borrows is in quarantine [`borrow-conflict`]: until then it has reset the queue, or it fails. When
+a function fails that takes a loan behind a borrow and may wait, `uses wait event`, its caller finds this loan in
+quarantine, as after a `run`:
+
+```gabbro
+use compute.histogram.ComputeBoard;
+
+declare board: platform[ComputeBoard];
+
+type words = lent[[]u32, board.gpu, .read_write];
+
+fn double(xs: &mut []u32) on grid(xs.len, group: 64) { xs[lane.index] *%= 2; }
+
+fn doubled(q: &mut accelerator.queue[board.gpu], xs: &mut words) else Failed
+    uses machine, wait event
+{
+    double.run(q, xs: xs, until: time.seconds(1).from_now())?;
+}
+
+fn twice(q: &mut accelerator.queue[board.gpu], mut xs: words) else Failed uses machine, wait event {
+    defer xs.free(); // Also in quarantine
+    doubled(q, &mut xs) else {
+        q.reset(until: time.seconds(5).from_now())?;
+        doubled(q, &mut xs)?; // Lent again
+    }
+}
+```
 
 The type of a ticket names what it holds, one type for each parameter behind a borrow. A `loan` that is given moves into
 the ticket, `ticket[k, lent[...], lent[...]]`, and `wait` returns it in a record with the names of the parameters; such
@@ -6808,7 +6840,6 @@ pub fn ticket.hand_over(self: Self) -> moving_arguments[K, H];
 pub fn ticket.done(self: &Self) -> bool;
 /// Waits like `wait` and leaves the ticket as it is.
 pub fn ticket.done_until(self: &Self, until: deadline) -> bool uses wait event;
-pub fn NotStarted.quarantined(self: &Self) -> bool;  // A loan among the arguments is in quarantine
 @ends pub fn moving.wait(self: Self, until: deadline) -> L else Failed uses wait event;
 @ends pub fn moving.free(self: Self);  // Ends the loan and the memory when the work has ended, without waiting for it
 pub fn fill_zero[T: zeroable](target: &mut []T) on batch;
@@ -8040,7 +8071,7 @@ that it sets, and `T` the terms *value of `v` before the loop*, the operands of 
    least and the most that one way through the body adds, each `e` taken at the ends of its type, behind an `as` of the
    type before it, and as itself where it is a number of the text or a place that the loop does not change. A `for` in
    the body whose ends the loop does not change adds what its passes add together, from nothing on where a way leaves it
-   early. There are never more passes than a `usize` can count;
+   early. `k` is a whole number without a width, from 0 to the number of passes;
 3. for an array written in the loop only at `xs[i]`, `i` the variable of an enclosing `for i in a ..< b`: `forall j in a
    ..< i: q(xs[j])`, `q` the fact known of the value stored; and that `xs[j]` is the old value from `i` on;
 4. `x.is_some()`, `x == c` and the case of a union for places that a pass leaves in the case it found;
@@ -8069,8 +8100,8 @@ that holds owners.
 a call the bound of its callee for these arguments, a loop its passes times the bound of one pass. The passes are the
 length of the range, array or slice of a `for`, `it.left()` for a `Sequence` or `Walk`, `n` for `bounded n`, and
 otherwise the value of the measure before the loop plus one; or, where the checker decides `2 * m1 <= m0` for the
-measure `m0` at the start and `m1` at the end of each pass, or `v1 >= 2 * v0 + 1` for a variable of the condition that
-its other side bounds, the bits of the type plus one, as in `find` of section 7.1 and in
+measure `m0` at the start and `m1` at the end of each pass, or `v0 >= 0 && v1 >= 2 * v0 + 1` for a variable of the
+condition that its other side bounds, the bits of the type plus one, as in `find` of section 7.1 and in
 [std/sort.gab](../std/sort.gab).
 
 An endless loop or a callee without a bound has none. That is refused only where one is owed: a written `costs`
