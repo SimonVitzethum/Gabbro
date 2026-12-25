@@ -83,76 +83,49 @@ fn entry_ok(entry: &UsedEntry, slot: usize) -> bool {
     return entry.id as usize == slot && entry.len as usize <= PACKET;
 }
 
-/// Opens the first virtio network card the bus reports, with both queue rings in `ring` (two pages).
-pub fn Net.open(w: &mut own[boot.window], found: &bus.Found, ring: own[pages]) -> Net else Failed
-    requires ring.count == 2
+/// Opens the first virtio network card the bus reports.
+pub fn Net.open(w: &mut own[boot.window], found: &bus.Found) -> Net else Failed
     uses allocate, machine
 {
-    let dev = bus.open::[NetRegs](w, found, region: 0) else {
-        ring.free();
-        fail Failed();
-    }
-    let (left: tx_pages, right: rx_pages) = ring.split(1);
-    assert tx_pages.len >= RING && rx_pages.len >= RING;
-    prepare(&dev) else {
-        tx_pages.free();
-        rx_pages.free();
-        w.join(dev.close());
-        fail Failed();
-    }
+    let dev = bus.open::[NetRegs](w, found, region: 0)?;
+    defer else w.join(dev.close());
+    prepare(&dev)?;
     dev.message.write(net_messages.target(0, cpu: 0));
-    let tx_loan = lend tx_pages to dev for .shared else refused {
+    let tx_loan = lend pages.allocate(1)? to dev for .shared else refused {
         refused.value.free();
-        rx_pages.free();
-        w.join(dev.close());
         fail Failed();
     }
-    let rx_loan = lend rx_pages to dev for .shared else refused {
-        refused.value.free();
-        let back = tx_loan.take_back() else {
-            w.join(dev.close());
-            fail Failed();
-        }
-        back.free();
-        w.join(dev.close());
-        fail Failed();
-    }
-    let tx_addr: device_address[dev, .shared, RING] = tx_loan.address(0, RING);
-    let rx_addr: device_address[dev, .shared, RING] = rx_loan.address(0, RING);
-    let mut tx: lent[QueuePage, dev, .shared] = tx_loan.typed::[QueuePage]();
-    let mut rx: lent[QueuePage, dev, .shared] = rx_loan.typed::[QueuePage]();
-    tx.before_device();
+    tx_loan.before_device();
     dev.queue_sel.write(0);
-    dev.queue_addr.write(tx_addr);
-    rx.before_device();
+    dev.queue_addr.write(tx_loan.address(0, RING));
+    let mut tx = tx_loan.typed::[QueuePage]();
+    defer else tx.free();
+    let rx_loan = lend pages.allocate(1)? to dev for .shared else refused {
+        refused.value.free();
+        fail Failed();
+    }
+    rx_loan.before_device();
     dev.queue_sel.write(1);
-    dev.queue_addr.write(rx_addr);
+    dev.queue_addr.write(rx_loan.address(0, RING));
+    let mut rx = rx_loan.typed::[QueuePage]();
+    defer else rx.free();
     let mut loans: [QUEUE_LEN]optional[lent[pages, dev, .write]] = [.none; QUEUE_LEN];
-    let mut failed = false;
-    for slot in 0 ..< QUEUE_LEN {
-        let fresh = pages.allocate_unwritten(1) else {
-            failed = true;
-            break;
+    defer else {
+        for loan in loans {
+            if let .some(held) = loan { held.free(); }
         }
+    }
+    for slot in 0 ..< QUEUE_LEN {
+        let fresh = pages.allocate_unwritten(1)?;
         let loan = lend fresh to dev for .write else refused {
             refused.value.free();
-            failed = true;
-            break;
+            fail Failed();
         }
         rx.descs[slot].addr = loan.address(0, PACKET);
         rx.descs[slot].len = PACKET as u32;
         rx.descs[slot].flags = 0;
         rx.avail.ring[slot] = slot as u16;
         loans[slot] = .some(loan);
-    }
-    if failed {
-        for loan in loans {
-            if let .some(held) = loan { held.free(); }
-        }
-        tx.free();
-        rx.free();
-        w.join(dev.close());
-        fail Failed();
     }
     rx.avail.idx = QUEUE_LEN as u16;
     dev.notify.start(1);
@@ -274,8 +247,7 @@ pub fn Net.close(self: Net, w: &mut own[boot.window]) else Quarantined {
 }
 fn virtio_start(mut handoff: boot.Handoff) -> never on arrival(.kernel, stack: 16384) {
     let .some(found) = find(&handoff.devices) else { cpu.stop(); }
-    let ring = pages.allocate(2) else { cpu.stop(); }
-    let mut net = Net.open(&mut handoff.devices, &found, ring) else { cpu.stop(); }
+    let mut net = Net.open(&mut handoff.devices, &found) else { cpu.stop(); }
     let mut packet: [PACKET]u8 = [0; PACKET];
     for i in 0 ..< PACKET { packet[i] = (i % 251) as u8; }
     let _ = net.send(&packet) else { cpu.stop(); }
