@@ -1,0 +1,26 @@
+// A lift door whose steps are a table: a row for each event that a state answers. The table is made when the program is
+// compiled, and an event without a row leaves the state as it was.
+
+pub union Door { closed; opening; open; closing; }
+pub union Event { button; end_of_way; time_over; blocked; }
+
+record Row { door: Door; event: Event; next: Door; }
+
+const ROWS: [6]Row = [
+    Row(door: .closed, event: .button, next: .opening),
+    Row(door: .opening, event: .end_of_way, next: .open),
+    Row(door: .open, event: .time_over, next: .closing),
+    Row(door: .closing, event: .end_of_way, next: .closed),
+    Row(door: .closing, event: .button, next: .opening),
+    Row(door: .closing, event: .blocked, next: .opening)
+];
+
+const NEXT: [4][4]Door = by_state(&ROWS);
+
+fn by_state(rows: &[]Row) -> [4][4]Door {
+    let mut next: [4][4]Door = [[.closed; 4], [.opening; 4], [.open; 4], [.closing; 4]];
+    for row in rows { next[row.door as usize][row.event as usize] = row.next; }
+    return next;
+}
+
+pub fn Door.on(self: &mut Door, event: Event) { *self = NEXT[*self as usize][event as usize]; }

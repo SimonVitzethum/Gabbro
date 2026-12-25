@@ -369,6 +369,7 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 | Many operations for one call | [tools/copies](../examples/language/tools/copies.gab), [std/linux/rings](../std/linux/rings.gab) | memory shared with the system, answers that fit one operation only |
 | A parser with its grammar, sums of any length | [tools/exact](../examples/language/tools/exact.gab) | the full promise, `integer`, statements about values |
 | A tree in an arena, a test | [tools/formula](../examples/language/tools/formula.gab), [tools/json](../examples/language/tools/json.gab) | `item`, the measure of a recursion |
+| Steps that are a table, computed when the program is compiled | [tools/states](../examples/language/tools/states.gab) | `NEXT[door as usize]`, a constant made by a function |
 | Parsers made of parsers; a matrix over its cells | [tools/parsers](../examples/language/tools/parsers.gab), [tools/matrix](../examples/language/tools/matrix.gab) | functions kept as values, `A.V`, functions that an interface writes itself |
 | Settings read into a record and shown | [tools/settings](../examples/language/tools/settings.gab) | `fields`, one function for every record |
 | The shortest ways through a net | [tools/ways](../examples/language/tools/ways.gab), [std/ranking](../std/ranking.gab) | an order given as a function, a loop with a bound |
@@ -518,10 +519,12 @@ fraction is rounded to nearest, and one that this makes infinite is refused, bot
 
 Conversions: `x as T` keeps the value and is decided like `+` [`overflow-possible`], from an integer to a float too: a
 `u16` or a `u32 in 0 ..= 1 << 24` is exact in `f32`. From a float it leads only to a float that holds every value of the
-first [`type-mismatch`]. What rounds says how: `float.round_to::[f32](x, .nearest)` from an integer or a wider float,
-and `float.round_to_int` to a whole number. `convert::[T](x)` returns `T` or takes the `else` channel. `wrap::[T](x)`
-keeps the low bits, `saturate::[T](x)` gives the nearest value (zero for a NaN), `bits_as::[T](x)` the same bit pattern
-in a type of the same width, lane 0 of a `vec` in the lowest bits.
+first [`type-mismatch`]. Of a union whose cases have no parts it gives the code of the case, or its place among them,
+from 0; so `NEXT[state as usize]` with `NEXT: [4]State` is decided from the four cases. What rounds says how:
+`float.round_to::[f32](x, .nearest)` from an integer or a wider float, and `float.round_to_int` to a whole number.
+`convert::[T](x)` returns `T` or takes the `else` channel. `wrap::[T](x)` keeps the low bits, `saturate::[T](x)` gives
+the nearest value (zero for a NaN), `bits_as::[T](x)` the same bit pattern in a type of the same width, lane 0 of a
+`vec` in the lowest bits.
 
 ```gabbro
 pub fn mix(x: u32, y: u32) -> u32 {
@@ -2033,11 +2036,14 @@ no more objects.
     uses allocate;
 @field pub fn arena.count(self: &Self) -> usize ensures result <= 1 << 32;
 pub fn arena.add(self: &mut Self, value: T) -> item[T] else OutOfMemory
-    ensures self.index(result) == old(self.count) && self.count == old(self.count) + 1;
+    ensures self.index(result) == old(self.count) && self.count == old(self.count) + 1
+    ensures same_bits(self.objects()[old(self.count)], value)
+    ensures same_bits(&self.objects()[0 ..< old(self.count)], old(self.objects()));
 /// Objects side by side, as many as there are values.
 pub fn arena.add_all(self: &mut Self, values: &[]T) -> item[[]T] else OutOfMemory
     costs 32 + 16 * size_of::[[]T]();
-pub fn arena.get(self: &Self, i: item[T]) -> &T from self else Outside;
+pub fn arena.get(self: &Self, i: item[T]) -> &T from self else Outside
+    ensures self.index(i) < self.count && same_bits(*result, self.objects()[self.index(i)]);
 pub fn arena.get_all(self: &Self, i: item[[]T]) -> &[]T from self else Outside;
 /// All objects in the order in which they were added.
 pub fn arena.objects(self: &Self) -> &[]T from self ensures result.len == self.count;
@@ -4048,11 +4054,21 @@ pub fn decode[L: wire](bytes: &[]u8) -> &L from bytes else Malformed costs 32 + 
 @constant_time pub fn bytes_of[L: wire](x: &L) -> &[]u8 from x ensures result.len == size_of::[L]();
 pub fn erase[T: plain](x: &mut T) costs 16 * size_of::[T]();
 pub fn fma[T: wide[floating]](a: T, b: T, c: T) -> T;
-pub fn optional.is_some(self: &Self) -> bool;
-pub fn optional.is_none(self: &Self) -> bool ensures result == !self.is_some();
+pub fn optional.is_some(self: &Self) -> bool {
+    return match self {
+        .some(_) => true;
+        .none => false;
+    }
+}
+pub fn optional.is_none(self: &Self) -> bool { return !self.is_some(); }
 pub fn optional.take(self: &mut Self) -> Self
     ensures same_bits(result, old(*self)) && self.is_none();
-pub fn optional.or[T: copied](self: Self, value: T) -> T;
+pub fn optional.or[T: copied](self: Self, value: T) -> T {
+    return match self {
+        .some(x) => x;
+        .none => value;
+    }
+}
 pub fn place.replace[T: type](self: &mut T, value: T) -> T
     ensures same_bits(result, old(*self)) && same_bits(*self, value)
     costs 16 + 4 * size_of::[T]();
@@ -4063,12 +4079,22 @@ pub fn integer.min[T: wide[number]](self: T, other: T) -> T;  // also: max
 @field pub fn slice.len[T: type](self: &[]T) -> usize;
 pub fn slice.get[T: type](self: &[]T, index: usize) -> &T from self else Outside
     ensures index < self.len && same_bits(*result, self[index])
-    ensures else index >= self.len;
+    ensures else index >= self.len
+{
+    if index >= self.len { fail Outside(); }
+    return &self[index];
+}
 pub fn slice.first[T: type](self: &[]T) -> &T from self else Outside
     ensures self.len > 0 && same_bits(*result, self[0])
-    ensures else self.len == 0;
+    ensures else self.len == 0
+{
+    return self.get(0)?;
+}
 pub fn slice.split[T: type](self: &[]T, at_index: usize) -> (left: &[]T, right: &[]T) from self
-    requires at_index <= self.len;
+    requires at_index <= self.len
+{
+    return left: &self[0 ..< at_index], right: &self[at_index ..];
+}
 pub fn slice.swap[T: type](self: &mut []T, i: usize, j: usize)
     requires i < self.len && j < self.len
     ensures same_bits(self[i], old(self[j])) && same_bits(self[j], old(self[i]))
@@ -4076,12 +4102,23 @@ pub fn slice.swap[T: type](self: &mut []T, i: usize, j: usize)
     ensures elements(self) == old(elements(self));
 /// The bytes are equal; the time tells how many.
 pub fn slice.same(self: &[]u8, other: &[]u8) -> bool
-    ensures result ==> self.len == other.len
-    costs 32 * self.len;
+    ensures result ==> same_bits(self, other)
+    costs 400 + 64 * self.len
+{
+    if self.len != other.len { return false; }
+    for i, x in self { if *x != other[i] { return false; } }
+    return true;
+}
 /// Where `value` stands first.
 pub fn slice.position(self: &[]u8, value: u8) -> usize else Outside
     ensures result < self.len && self[result] == value
-    costs 32 * self.len;
+    ensures forall i in 0 ..< result: self[i] != value
+    ensures else forall i in 0 ..< self.len: self[i] != value
+    costs 400 + 64 * self.len
+{
+    for i, x in self { if *x == value { return i; } }
+    fail Outside();
+}
 pub fn slice.array[N: usize, T: type](self: &[]T) -> &[N]T from self requires self.len == N;
 pub fn slice.fill[T: copied](self: &mut []T, value: T)
     ensures forall i in 0 ..< self.len: self[i] == value

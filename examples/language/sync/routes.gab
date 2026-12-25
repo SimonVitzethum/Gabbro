@@ -32,8 +32,10 @@ pub fn add_first(target: u32, port: u32) else Failed
     }
 }
 
-/// Takes out every route to `target`.
-pub fn drop_target(target: u32) uses write routes, lock routes_writer, wait {
+pub record TooMany;
+
+/// Takes out every route to `target` among the first thousand; `TooMany` says that there are more to look at.
+pub fn drop_target(target: u32) else TooMany uses write routes, lock routes_writer, wait {
     with w = routes_writer.lock() {
         let mut place = routes.cursor(w);
         loop bounded 1000 {
@@ -44,6 +46,6 @@ pub fn drop_target(target: u32) uses write routes, lock routes_writer, wait {
             } else {
                 place.advance(|r| &r.next) else return;
             }
-        } else return;
+        } else fail TooMany();
     }
 }

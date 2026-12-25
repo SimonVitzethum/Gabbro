@@ -25,7 +25,8 @@ theorem goal_coupling (hA : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFau
   intro p h hp hr
   obtain ⟨q, hq, rfl, hs, -, -⟩ := model_text M ha he hp hr
   have hc := hq.calm hs
-  exact AB.coupled M hc.coherent fun _ _ h1 => (hA _ h hp hr hc.cpuFaults h1 (model_within M ha hp _)).1
+  exact AB.coupled M hc.coherent fun _ _ h1 =>
+    (hA _ h hp hr hc.cpuFaults h1 (model_within M (model_ordered M ha hp) _)).1
 
 theorem goal_couplingFree (hAf : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
       ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat), AdmissibleStart s → s.dom = M.initDom p →
@@ -39,6 +40,6 @@ theorem goal_couplingFree (hAf : ∀ p h, M.accepts p → M.rowsHold p h → h.c
   obtain ⟨q, hq, rfl, hs, -, hd⟩ := model_text M ha he hp hr
   have hc := hq.calm hs
   exact AB.coupled_free M hc.coherent hd h1 h2 h3 h4 fun _ _ h5 =>
-    (hAf _ h hp hr hc.cpuFaults s ctl ua h1 h2 h3 h4 h5 (model_within M ha hp _)).1
+    (hAf _ h hp hr hc.cpuFaults s ctl ua h1 h2 h3 h4 h5 (model_within M (model_ordered M ha hp) _)).1
 
 end Gabbro.Core.Lang.M0a
