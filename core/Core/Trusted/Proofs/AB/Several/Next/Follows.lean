@@ -70,15 +70,15 @@ theorem Footing.begun (h : x.StartedThisStart c) (hn : x.NotEnded c) :
 end ends
 
 /-- Where a context of the program that has not ended stands on A at the end of the execution, and what it owes in B. -/
-theorem Standing.stage {g : Ctx → Option TCtl} (H : Standing code decl hw dom x g k₀ x.size R u run ix L)
-    (hw' : x.WellFormed) (hc : decl.outside c = false) {v : TCtl} (hg : g c = some v) :
+theorem Standing.stage {g : Ctx → Option (TCtl × Nat)} (H : Standing code decl hw dom x g k₀ x.size R u run ix L)
+    (hw' : x.WellFormed) (hc : decl.outside c = false) {v : TCtl} (hg : g c = some (v, x.size)) :
     (v.owed ≠ none ∨ CtlRel x.log c x.size (u.ctl c) v) ∧ x.toil c k₀ x.size ≤ 2 * run.countP (·.paceOf c) := by
-  obtain ⟨s, as, evs, h1, h2, h3, h4, h5⟩ := H.along c hc
+  obtain ⟨s, as, evs, h1, h2, h3, h4, h5⟩ := H.along c hc (by rw [hg]; exact Nat.le_refl _)
   have h6 : evs = [] := by
     cases evs with
     | nil => rfl
     | cons p evs =>
-      obtain ⟨h7, h8, -⟩ := h1.is p List.mem_cons_self
+      obtain ⟨h7, -, h8, -⟩ := h1.is p List.mem_cons_self
       exact absurd (hw'.lt_size h8) (Nat.not_lt.mpr h7)
   subst h6
   rw [List.append_nil, hg] at h3
@@ -94,19 +94,23 @@ variable (W : Watch code decl hw dom t0 img ua x)
 include W
 
 /-- A run of A beside the whole execution, on the way to the control from which each context goes on. -/
-theorem Watch.beside : ∃ (g : Ctx → Option TCtl) (k : Nat) (R : Root) (u : CSys) (run : Run) (ix : List Nat)
+theorem Watch.beside : ∃ (g : Ctx → Option (TCtl × Nat)) (k : Nat) (R : Root) (u : CSys) (run : Run) (ix : List Nat)
     (L : List Ev), Standing code decl hw dom x g k x.size R u run ix L ∧ ∀ c, decl.outside c = false → x.NotEnded c →
-      ∃ evs v, x.EventsOf c evs ∧ g c = some v ∧ ∀ {y : Execution}, Carries x y x.size → ∀ rest,
+      ∃ evs v, x.EventsOf c evs ∧ g c = some (v, x.size) ∧ ∀ {y : Execution}, Carries x y x.size → ∀ rest,
         Thread y code hw c v rest → Thread y code hw c (t0 c) (evs ++ rest) := by
   obtain ⟨g, h1⟩ := W.exec.arrives
   obtain ⟨c₀, hc₀⟩ := Classical.skolem.mp fun c => ctl_of_restart (W.start c) x.log 0
-  obtain ⟨k, R, u, run, ix, L, H, -⟩ := W.several.besideTo (g := g) (fun c hc => by
+  obtain ⟨k, R, u, run, ix, L, H, -⟩ := W.several.besideTo (g := fun c => (g c).map (·, x.size)) (fun c hc => by
     obtain ⟨evs, h2, h3, -⟩ := h1 c hc
-    exact ⟨evs, h2, h3⟩) hc₀ (Nat.le_refl _)
-  refine ⟨g, k, R, u, run, ix, L, H, fun c hc hn => ?_⟩
+    refine ⟨evs, ?_, ?_⟩
+    · cases g c <;> exact (h2.left W.several.wf).until W.several.wf
+    · rw [Option.map_map]
+      cases hg : g c <;> (rw [hg] at h3; exact h3)) hc₀ (Nat.le_refl _) fun c => by
+        cases g c <;> exact Nat.le_refl _
+  refine ⟨_, k, R, u, run, ix, L, H, fun c hc hn => ?_⟩
   obtain ⟨evs, h2, -, h3⟩ := h1 c hc
   obtain ⟨v, h4, h5⟩ := h3 hn
-  exact ⟨evs, v, h2, h4, h5⟩
+  exact ⟨evs, v, h2, congrArg (Option.map _) h4, h5⟩
 
 /-- **The execution goes on as long as A does.** -/
 theorem Watch.follows {crew : Ctx → Prop} (hc : decl.outside c = false) (hs : x.StartedThisStart c)
