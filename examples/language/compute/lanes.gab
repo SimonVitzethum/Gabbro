@@ -1,8 +1,8 @@
 // Loops whose passes run side by side in the lanes of vectors, on one processor or on several. Each body is written for
 // one element; the length of the vectors is that of the processor.
 
-record Point { x: f32; y: f32; }
-record NotFound;
+pub record Point { x: f32; y: f32; }
+pub record NotFound;
 
 /// The same on every processor: 16 sums side by side, whatever the length of its vectors.
 pub fn product(a: &[]f32, b: &[]f32) -> f32 requires a.len == b.len {

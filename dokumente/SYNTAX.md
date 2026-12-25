@@ -114,7 +114,7 @@ pub fn increment() -> u32 else AtLimit
     }
 }
 
-record AtLimit;
+pub record AtLimit;
 ```
 
 `with` holds the lock for the block and releases it on every exit. A `locked` value lets a waiting context sleep, so
@@ -1025,7 +1025,7 @@ pub fn find(xs: &[]u32, x: u32) -> usize else NotFound
     fail NotFound();
 }
 
-record NotFound;
+pub record NotFound;
 ```
 
 | Clause | Meaning | Without it |
@@ -1123,16 +1123,19 @@ own, is refused where it stands. What a set names that is private stays private:
 table`, as in the next paragraph. A header that names a set of another library is refused [`name-unknown`]: what that
 library does stands there item by item, so nothing is added unseen (section 21.6).
 
-**What is private stays so.** A static that is not `pub` has no name outside its module, and a field that is not `pub`
-has none either. The `requires` of a `pub` function names nothing private, no field, no constant and no function, for
-its caller could not establish what he cannot read [`access-private`]. An `ensures` may name one, to say something to
-the functions of its own module; what follows from it for the `pub` names is known to every caller, and `gabbro describe
-M` leaves it out. That command prints what a user of `M` reads: the first paragraph of its head comment, up to an empty
-`//`, and each `pub` declaration with its comment, without a body. A function that reaches one by a call says `of M`
-with the module `M` that it calls; it stands for the private statics of `M`, the locks and atomics in private fields of
-its records and every `of` in the `uses` of `M`. So `Listener.accept` of `std.linux.sockets`, which waits through
-`std.linux.ready`, has `of ready`, and who calls it `of sockets`. For the order of locks, races and handlers the checker
-counts what stands behind the name, and the report prints it.
+**What is private stays so.** A static that is not `pub` has no name outside its module, and a field or a method that is
+not `pub` has none either. A `pub` header says everything a caller needs in names that he can write, so its types, with
+their bounds and lengths, and its `requires` name no record, union, layout, field, constant or function that is private
+[`access-private`]: nobody can establish what he cannot read. The same holds for a `pub` function type and the functions
+of a `pub` interface. A private name for another type, `type words = lent[...]`, is only short for it and may stand
+there. An `ensures` may name what is private, to say something to the functions of its own module; what follows from it
+for the `pub` names is known to every caller, and `gabbro describe M` leaves it out. That command prints what a user of
+`M` reads: the first paragraph of its head comment, up to an empty `//`, and each `pub` declaration with its comment,
+without a body. A function that reaches one by a call says `of M` with the module `M` that it calls; it stands for the
+private statics of `M`, the locks and atomics in private fields of its records and every `of` in the `uses` of `M`. So
+`Listener.accept` of `std.linux.sockets`, which waits through `std.linux.ready`, has `of ready`, and who calls it `of
+sockets`. For the order of locks, races and handlers the checker counts what stands behind the name, and the report
+prints it.
 
 Another first word is refused [`name-unknown`]. A function without `wait` never blocks. An interface function with `uses
 of Self` leaves its effects to the implementation: a caller has those of the type at hand in its own `uses`, a generic
@@ -1165,13 +1168,14 @@ by value may be so too, `fn f(mut n: u32) { ... }`; it concerns the body alone a
 
 A clause is an expression of type `bool` over parameters, locals, statics the function holds, `result`, `error` and
 `old(...)`. `unchanged(a, b)` is `same_bits(a, old(a)) && same_bits(b, old(b))`, and `unchanged(elements(xs))` is
-`elements(xs) == old(elements(xs))`. `assert p;` is a clause inside a body: decided there, then known. It never runs and
-is the usual answer to [`clause-needed`]. `assert false;` states that its place is never reached and ends the path. In a
-header a parameter is the one that the caller gave, also where the body has set it anew, and an `ensures` holds after
-the last `defer`. In a clause integers have no width: `a + b` cannot overflow, `a - b` may lie below 0 for a `u32` too,
-`a << n` is `a * 2^n` and `a >> n` is `a / 2^n` rounded down for every `n`, and `a as T` is `a`. `~a`, `a <<% n`, `a +%
-b` and their like have the width of their operands there too, so their result is that of the program. Of an element
-beyond the length and of the result of a division by 0 a clause knows nothing.
+`elements(xs) == old(elements(xs))`. These four speak about the end, so a `requires`, a bound and a `decreases` do not
+know them [`name-unknown`]. `assert p;` is a clause inside a body: decided there, then known. It never runs and is the
+usual answer to [`clause-needed`]. `assert false;` states that its place is never reached and ends the path. In a header
+a parameter is the one that the caller gave, also where the body has set it anew, and an `ensures` holds after the last
+`defer`. In a clause integers have no width: `a + b` cannot overflow, `a - b` may lie below 0 for a `u32` too, `a << n`
+is `a * 2^n` and `a >> n` is `a / 2^n` rounded down for every `n`, and `a as T` is `a`. `~a`, `a <<% n`, `a +% b` and
+their like have the width of their operands there too, so their result is that of the program. Of an element beyond the
+length and of the result of a division by 0 a clause knows nothing.
 
 ```gabbro
 record Accounts {
@@ -2301,7 +2305,7 @@ fn take_first(t: &mut Timers) -> optional[Timer] {
 ```
 
 ```gabbro
-record Node {
+pub record Node {
     key: u32;
     next: optional[slot[nodes]];
 }
@@ -2646,7 +2650,7 @@ pub fn append(value: u64) else JournalFull uses lock journal, wait {
     }
 }
 
-record JournalFull;
+pub record JournalFull;
 ```
 
 A crash can come between any two steps. The contents that remain are, for every word, the last persisted value or a
@@ -6749,7 +6753,9 @@ fn doubled(q: &mut accelerator.queue[board.gpu], xs: &mut words) else Failed
     double.run(q, xs: xs, until: time.seconds(1).from_now())?;
 }
 
-fn twice(q: &mut accelerator.queue[board.gpu], mut xs: words) else Failed uses machine, wait event {
+pub fn twice(q: &mut accelerator.queue[board.gpu], mut xs: words) else Failed
+    uses machine, wait event
+{
     defer xs.free(); // Also in quarantine
     doubled(q, &mut xs) else {
         q.reset(until: time.seconds(5).from_now())?;
@@ -8707,7 +8713,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 |---|---|---|
 | `syntax-error` | text that the grammar does not produce, or a function without its body; the report lists the tokens that could follow | write one of the tokens listed; often a `;` is missing before |
 | `name-unknown` | a name that nothing in scope has, an attribute that section 3.2 or an item of `uses` that section 7.1 does not list; the report gives the nearest names | `use` the module, or one of the names given |
-| `access-private` | a private declaration or field used in another module, or one of a dependency that its first module does not show | a `pub` function of that module, or `pub` at the field |
+| `access-private` | a private declaration, method or field used in another module, or one of a dependency that its first module does not show; one in the types or the `requires` of a `pub` header | a `pub` function of that module, or `pub` at the field |
 | `name-twice` | two declarations, or a field and a method, with one name; two entities of a party whose full names have one hash (12.3); in stage M0.0a a name of a standard declaration | another name for the inner one, or for one of the two |
 | `declaration-cycle` | modules, constants or type names that need each other in a circle, a type that is a part of itself; the report prints the way round | a third module for what both need; `own[T]`, `handle[P]` or `item[T]` in the place of `T` |
 | `name-ambiguous` | a call `x.f(a)` for which two interfaces, or a type and an interface, have an `f`; a module by a name that two modules have of which the file uses declarations | `I.f(&x, a)`; `use` of the one that is meant |
