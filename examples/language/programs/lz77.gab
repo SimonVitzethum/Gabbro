@@ -71,29 +71,31 @@ pub fn pack(input: &[]u8, dest: &mut List[u8]) else Failed uses allocate {
     emit_literals(dest, input, literals, input.len)?;
 }
 
+pub union UnpackError { malformed; memory(OutOfMemory); }
+
 /// Unpacks `packed` behind what `dest` already holds. A distance of 0, a distance past the start and a token that runs
-/// past the end of `packed` fail with `Malformed`; `dest` then holds what the whole tokens before it produced.
-pub fn unpack(packed: &[]u8, dest: &mut List[u8]) else Malformed uses allocate {
+/// past the end of `packed` are `malformed`; `dest` then holds what the whole tokens before it produced.
+pub fn unpack(packed: &[]u8, dest: &mut List[u8]) else UnpackError uses allocate {
     let mut at: usize = 0;
     while at < packed.len decreases packed.len - at {
         let control = packed[at];
         at += 1;
         if control < 128 {
             let count = control as usize + 1;
-            if count > packed.len - at { fail Malformed(); }
-            dest.append(&packed[at ..< at + count]) else fail Malformed();
+            if count > packed.len - at { fail .malformed; }
+            dest.append(&packed[at ..< at + count])?;
             at += count;
         } else {
             let length = (control - 128) as usize + SMALLEST_MATCH;
-            if packed.len - at < 2 { fail Malformed(); }
+            if packed.len - at < 2 { fail .malformed; }
             let distance = packed[at] as usize + 256 * (packed[at + 1] as usize);
             at += 2;
-            if distance == 0 || distance > dest.len { fail Malformed(); }
+            if distance == 0 || distance > dest.len { fail .malformed; }
             for _ in 0 ..< length
                 invariant distance <= dest.len
             {
                 let byte = dest.items()[dest.len - distance];
-                dest.push(byte) else fail Malformed();
+                dest.push(byte) else fail .memory(OutOfMemory());
             }
         }
     }

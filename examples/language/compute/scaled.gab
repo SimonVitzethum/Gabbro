@@ -43,6 +43,7 @@ pub fn blur_and_add(
     back: DeviceFloats
 ) -> accelerator.ticket[add_scaled, DeviceFloats, DeviceFloats] else Failed
     requires front.len == back.len
+    uses wait confirmation
 {
     defer else {
         front.free();
