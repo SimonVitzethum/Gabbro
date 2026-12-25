@@ -16,14 +16,13 @@ public import Core.Trusted.Proofs.Platform.S.Trace
 namespace Gabbro.Core.S
 
 /-- Up to the step `n` the thread `k` takes nothing in from the others: it does no locked access and no atomic read,
-    waits for no end, makes no system call, was not started in the run, and there is no restart and no stop by it. -/
+    waits for no end, makes no system call, was not started in the run, and there is no restart. -/
 structure STrace.Deaf (tr : STrace) (img : SImage) (k n : Nat) : Prop where
   access : ∀ j ≤ n, ∀ b, tr.access img j = some b → b.thread = k → b.atomic = true → b.writes = true ∧ b.locked = false
   join : ∀ j ≤ n, tr.thread j = some k → ∀ c, tr.op img j ≠ some (.join c)
   call : ∀ j ≤ n, ∀ s n' args r ps, tr[j]? ≠ some (s, SEv.call k n' args r ps)
   born : ∀ j ≤ n, ¬ tr.starts j k
   whole : ∀ j ≤ n, ∀ s, tr[j]? ≠ some (s, SEv.crash) ∧ tr[j]? ≠ some (s, SEv.crashWarm)
-  stop : ∀ j ≤ n, ∀ s t, tr[j]? ≠ some (s, SEv.stopNow t k)
 
 /-- The thread whose step the step at `i` is, or whose buffered store it brings to memory. -/
 def STrace.actor (tr : STrace) (i : Nat) : Option Nat := (tr.thread i).or (tr.arrives i)
@@ -97,10 +96,8 @@ theorem STrace.Deaf.heard (hd : tr.Deaf img k n) (h : SHb tr img i j) :
       rw [STrace.op] at h1
       rw [STrace.thread] at h2
       split at h1 <;> rename_i h3 <;> first | (rw [h3] at h2; cases h2) | cases h1
-    · have h3 : tr.thread j = some kk := by rw [STrace.thread, h1]; rfl
-      rw [actor_thread h3] at ha
+    · rw [STrace.actor, STrace.thread, STrace.arrives, h1] at ha
       cases ha
-      exact absurd h1 (hd.stop j hn _ _)
     · exact absurd h1 (not_or.mpr (hd.whole j hn _))
     · exact absurd h1 (not_or.mpr (hd.whole i hin _))
     · have h3 : tr.thread j = some k' := by rw [STrace.thread, h1]; rfl
@@ -168,7 +165,7 @@ theorem crossed_deaf (k : Nat) : crossed.Deaf witWrapImg k 2 := by
     | 1 => exact h1
     | 2 => exact h2
     | j + 3 => exact absurd hj (by omega)
-  refine ⟨step ?_ ?_ ?_, step ?_ ?_ ?_, step ?_ ?_ ?_, step ?_ ?_ ?_, step ?_ ?_ ?_, step ?_ ?_ ?_⟩
+  refine ⟨step ?_ ?_ ?_, step ?_ ?_ ?_, step ?_ ?_ ?_, step ?_ ?_ ?_, step ?_ ?_ ?_⟩
   · exact fun b h _ h1 => by cases h; cases h1
   · exact fun b h _ _ => by cases h
   · exact fun b h _ h1 => by cases h; cases h1
@@ -184,9 +181,6 @@ theorem crossed_deaf (k : Nat) : crossed.Deaf witWrapImg k 2 := by
   · exact fun _ => ⟨fun h => (by cases h), fun h => (by cases h)⟩
   · exact fun _ => ⟨fun h => (by cases h), fun h => (by cases h)⟩
   · exact fun _ => ⟨fun h => (by cases h), fun h => (by cases h)⟩
-  · exact fun _ _ h => by cases h
-  · exact fun _ _ h => by cases h
-  · exact fun _ _ h => by cases h
 
 /-- The premises of `STrace.Deaf.races` hold together, with the arrival between the two accesses. -/
 theorem races_erfuellbar : ¬ RaceFree crossed witWrapImg :=

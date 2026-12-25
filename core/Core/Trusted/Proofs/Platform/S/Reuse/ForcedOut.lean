@@ -152,13 +152,15 @@ theorem awaited_ended {u v : SState} {k n r j : Nat} {args : List Nat} {ps : Lis
       exact h2
 
 /-- **What a program takes over from a thread it forced out it uses in happens-before.** Thread `k` signalled `j` before
-    the step `i`; then it waited for the end of `j` at `w`, and the machine neither trapped nor started again between,
-    nor was `j` reset. Then `j` stood still between, and everything `j` did before that, every store of it that reached memory
-    included, happens before every step of `k` from `w` on. -/
-theorem forced_out_ordered {t s : SState} {e : SEv} {i j k w b n r : Nat} {args : List Nat} {ps : List Pending}
+    the step `i`; then it waited for the end of `j` at `w`, a join of the context `c` that `j` carries, and the machine
+    neither trapped nor started again between, nor was `j` reset. Then `j` stood still between, and everything `j` did
+    before that, every store of it that reached memory included, happens before every step of `k` from `w` on. -/
+theorem forced_out_ordered {t s : SState} {e : SEv} {i j k w b n r c : Nat} {args : List Nat} {ps : List Pending}
     {sw : SState} (h : SRun img os hw (SState.start os) tr t) (hi : tr[i]? = some (s, e)) (hs : Signalled s j k b)
     (hw' : tr[w]? = some (sw, SEv.call k n args r ps)) (hiw : i < w) (ha : os.awaits n args = some j)
-    (hr : ∀ x u e, i ≤ x → x < w → tr[x]? = some (u, e) → ¬ Restarts e j ∧ ∀ k', e ≠ .trap k') :
+    (hr : ∀ x u e, i ≤ x → x < w → tr[x]? = some (u, e) → ¬ Restarts e j ∧ ∀ k', e ≠ .trap k')
+    (hj : tr.op img w = some (.join c))
+    (hc : ∀ x y, i ≤ x → x < w → tr.threadAt x j = some y → img.decl.ctxOf y.entry = some c) :
     ∃ m, i ≤ m ∧ m < w ∧ (∃ u, tr[m]? = some (u, SEv.stopNow j k)) ∧
       ∀ x l, x < m → (tr.thread x = some j ∨ ∃ u p, tr[x]? = some (u, SEv.drain j p)) → w ≤ l → tr.thread l = some k →
         ¬ CrashBetween tr x l → SHb tr img x l := by
@@ -185,8 +187,31 @@ theorem forced_out_ordered {t s : SState} {e : SEv} {i j k w b n r : Nat} {args 
   obtain ⟨y, h11, h12⟩ : ∃ y, u.threads j = some y ∧ j ≠ k := by
     cases h10 with
     | stopNow a _ _ b _ => exact ⟨_, a, b⟩
-  have h13 : tr.thread m = some k := by unfold STrace.thread; rw [h4]; rfl
-  refine .trans (.sync ⟨h5, ?_⟩) (.po (h3.trans_le h7) h13 h8 fun ⟨q, sq, a, b, c⟩ => h9 ⟨q, sq, h5.trans a, b, c⟩)
+  have h13 : tr[m + 1]? = some (tr[m + 1]'(Nat.lt_of_le_of_lt h3 (List.getElem?_eq_some_iff.mp hw').1)) :=
+    List.getElem?_eq_getElem _
+  generalize tr[m + 1]'(Nat.lt_of_le_of_lt h3 (List.getElem?_eq_some_iff.mp hw').1) = z at h13
+  have h14 : z.1.threads j = some (Thread.stopped y) := by
+    obtain ⟨_, a1, a2⟩ := h.at_ h4
+    rw [a2 _ _ h13]
+    cases a1 with
+    | stopNow a => cases h11.symm.trans a; exact if_pos rfl
+  have h15 : y.done = false ∧ y.buf = [] := by
+    cases h10 with
+    | stopNow a a' _ _ b => cases h11.symm.trans a; exact ⟨a', b⟩
+  have h16 : tr.threadAt m j = some y := by rw [STrace.threadAt, h4]; exact h11
+  have h17 : tr.threadAt (m + 1) j = some (Thread.stopped y) := by rw [STrace.threadAt, h13]; exact h14
+  have h18 : SHb tr img m w := by
+    refine .sync ⟨h3, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨j, y, Thread.stopped y, c, Or.inr (Or.inr
+      ⟨u, k, h4, ?_, ?_⟩), h16, h17, h15.2, hc m y h2 h3 h16, hj, ?_⟩)))))⟩
+    · rw [h11]; exact congrArg some h15.1
+    · rw [h13]; exact congrArg (Option.map Thread.done) h14
+    · exact fun ⟨q, sq, a, b, c⟩ => (hr q sq _ (h2.trans (Nat.le_of_lt a)) b c).1 (Or.inl rfl)
+  have h19 : SHb tr img x m → SHb tr img x l := fun h20 => by
+    rcases Nat.eq_or_lt_of_le h7 with rfl | h7
+    · exact h20.trans h18
+    · refine (h20.trans h18).trans (.po h7 ?_ h8 fun ⟨q, sq, a, b, c⟩ => h9 ⟨q, sq, (h5.trans h3).trans a, b, c⟩)
+      rw [STrace.thread, hw']; rfl
+  refine h19 (.sync ⟨h5, ?_⟩)
   refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨j, k, y, ⟨u, h4, h12, h11⟩, ?_, ?_⟩))))))
   · exact h6.imp id Or.inl
   · exact fun ⟨q, sq, a, b, c⟩ => h9 ⟨q, sq, a, b.trans (h3.trans_le h7), c⟩
