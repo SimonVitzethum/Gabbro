@@ -35,13 +35,14 @@ inductive Act (n : Nat) (B : Book) (s : SState) (e : SEv) (s' : SState) : Book �
   /-- A look at the number the lock serves, with the thread's own number `v`. -/
   | look {l k v rip : Nat} {o : Mem} {d : GReg} {t : Thread} :
       e = .exec k rip → img.code rip = some (.locked .cmpxchg o d) →
-      s.threads k = some t → t.addr o = 8 * W.turn l → t.reg .rax = v → t.reg d = v → v < 2 ^ 64 → NoLock tr img n →
+      s.threads k = some t → t.addr o = 8 * W.turn l → t.reg .rax = v → t.reg d = v → v < 2 ^ 64 →
+      tr.op img n = none → (B.ring l).Waits k →
       Act n B s e s' ⟨B.own, B.ring, pendAfter tr img n B, B.live, B.done⟩
   /-- The addition that enters the queue. -/
   | enter {l k rip : Nat} {o : Mem} {d : GReg} {t : Thread} :
       e = .exec k rip → img.code rip = some (.locked .xadd o d) →
       s.threads k = some t → t.addr o = 8 * W.next l → t.reg d = 1 → k ∉ (B.ring l).line →
-      (B.ring l).line.length + 1 < 2 ^ 64 → NoLock tr img n →
+      (B.ring l).line.length + 1 < 2 ^ 64 → tr.op img n = none →
       Act n B s e s' (B.turn l { B.ring l with line := (B.ring l).line ++ [k] } B.own (pendAfter tr img n B))
   /-- The step at which the lock is taken, after a look that found the thread's own number. -/
   | take {l k : Nat} : Calm e → (∀ k p, e ≠ .drain k p) → Free img os s e → Plain tr img B n →
@@ -96,6 +97,8 @@ end
 
 variable {tr : STrace} {img : SImage} {os : Os} {hw : SHw} {W : Sites} {B B' : Book} {g : Ring}
   {a b i j k l m n r rip w v : Nat} {s s' : SState} {t t' : Thread} {p : Pending} {e e' : SEv} {o : Mem} {d : GReg}
+
+theorem no_lock (h : tr.op img n = none) : NoLock tr img n := fun _ => by rw [h]; exact ⟨nofun, nofun⟩
 
 theorem drain_only (hd : ∀ k p, e ≠ .drain k p) (hn : tr[n]? = some (s, e)) (h : tr.actor n = some k) :
     tr.thread n = some k := by
@@ -177,11 +180,12 @@ theorem Act.uses (hcold : tr.Cold) (ho : Ordered tr img W n B) (h : Act tr img o
     · cases hop.symm.trans h1
   | look he h1 h2 h3 _ _ _ h8 =>
     subst he
-    exact uses_lock hw' hn hs (step_locks hn h1 h2 h3) (.inr rfl) (fun l r => (h8 l).1 r) fun l h9 => absurd h9 (h8 l).2
+    exact uses_lock hw' hn hs (step_locks hn h1 h2 h3) (.inr rfl) (fun l => (no_lock h8 l).1) fun l h9 =>
+      absurd h9 (no_lock h8 l).2
   | enter he h1 h2 h3 _ _ _ h11 =>
     subst he
-    exact uses_lock hw' hn hs (step_locks hn h1 h2 h3) (.inl rfl) (fun l r => (h11 l).1 r)
-      fun l h9 => absurd h9 (h11 l).2
+    exact uses_lock hw' hn hs (step_locks hn h1 h2 h3) (.inl rfl) (fun l => (no_lock h11 l).1)
+      fun l h9 => absurd h9 (no_lock h11 l).2
   | @take l k h1 h2 _ h4 h5 h6 h7 h8 h10 h11 =>
     refine uses_plain hw' hn hs h1 h2 h4 (fun l' r h12 => ?_) fun l' h12 => by cases h6.symm.trans h12
     cases h6.symm.trans h12

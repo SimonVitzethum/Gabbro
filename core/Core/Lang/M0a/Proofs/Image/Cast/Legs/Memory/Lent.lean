@@ -134,7 +134,8 @@ theorem Cast.Lent.turn (O : Z.Ok img os hw Q) (hap : S.Ledger.Apart os) (E : Z.E
     exact ⟨k', t₁, _, h6, h7, h8, rfl, rfl⟩
   -- a range the step maps
   have new : ∀ {a l}, HeldMap tr img n (n + 1) a l → ∃ b m, a = 8 * b ∧ l = 8 * m ∧
-      (γ' k).rooms = (b, m) :: (γ k).rooms ∧ 0 < m ∧ ∀ y ∈ s.mapped, 8 * b + 8 * m ≤ y.1 ∨ y.1 + y.2 ≤ 8 * b := fun {a l} h1 => by
+      (γ' k).rooms = (b, m) :: (γ k).rooms ∧ 0 < m ∧ ∀ y ∈ s.mapped, 8 * b + 8 * m ≤ y.1 ∨ y.1 + y.2 ≤ 8 * b :=
+          fun {a l} h1 => by
     obtain ⟨⟨_, _, _, _, _, _, h2, h3⟩, _⟩ := h1
     cases hq.symm.trans h2
     obtain ⟨b, m, h4, h5⟩ := T.mapped_by O hap rfl ((O.host.img_maps _ _ _).symm.trans h3)

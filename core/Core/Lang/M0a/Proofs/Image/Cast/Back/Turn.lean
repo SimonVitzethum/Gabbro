@@ -26,6 +26,7 @@ structure Cast.Turn (Z : Cast) (img : S.SImage) (os : S.Os) (hw : S.SHw) (Q : Si
   kin : Kin s μ
   tale : (∃ v, Relation.ReflTransGen Hush (γ k).line v ∧ Z.Acts img Q μ ν o { γ k with line := v } (γ' k)) ∨
     (Z.trail img os Q).Rests img (γ k) μ ∧ o = .on ∧ γ' k = γ k
+  poise : (Z.trail img os Q).Rests img (γ k) μ ∨ Unhurried img μ
   entry : t'.entry = t.entry
   done : t'.done = true ↔ o = .gone
   others : ∀ j, j ≠ k → ∀ u, s.threads j = some u → s'.threads j = some u ∧ γ' j = γ j
@@ -65,15 +66,17 @@ theorem Cast.turn (hR : Retold (Z.trail img os Q).shut tr img os hw Q n B s e B'
       exact ⟨hd, e', b2, b3, b4, by rw [← b5, b1.self]; rfl, b6⟩
     by_cases ho : o = .gone
     · subst ho
-      refine ⟨k, .gone, μ, μ, t, t', ⟨⟨h1, he, hs, h2, a1⟩, h3, h4.self, fun h => absurd rfl h, h5, .inl (h8 rfl), a2,
-        ⟨fun _ => rfl, fun _ => S.Ledger.gone_done hs he h1 a1⟩, others, born⟩, h4, fun h => absurd rfl h⟩
+      obtain ⟨v, c1, c2, c3⟩ := h8 rfl
+      exact ⟨k, .gone, μ, μ, t, t', ⟨⟨h1, he, hs, h2, a1⟩, h3, h4.self, fun h => absurd rfl h, h5, .inl ⟨v, c1, c2⟩,
+        .inr c3, a2, ⟨fun _ => rfl, fun _ => S.Ledger.gone_done hs he h1 a1⟩, others, born⟩, h4, fun h => absurd rfl h⟩
     · have hd : t'.done = false := by
         rcases a3 with a3 | ⟨n, args, r, ps, rfl, a4, _⟩
         · exact a3.trans h3
         · refine absurd ?_ ho
           exact (congrArg Prod.snd (Option.some.inj h1)).symm.trans (if_pos a4)
       obtain ⟨τ, b1, _, b2⟩ := h9 ho t' a1 hd
-      exact ⟨k, o, μ, τ, t, t', ⟨⟨h1, he, hs, h2, a1⟩, h3, h4.self, fun _ => b1.self, h5, b2, a2,
+      exact ⟨k, o, μ, τ, t, t', ⟨⟨h1, he, hs, h2, a1⟩, h3, h4.self, fun _ => b1.self, h5,
+        b2.imp (fun ⟨v, c1, c2, _⟩ => ⟨v, c1, c2⟩) id, b2.elim (fun ⟨_, _, _, h⟩ => .inr h) fun h => .inl h.1, a2,
         ⟨fun h => (by cases hd.symm.trans h), fun h => absurd h ho⟩, others, born⟩, h4, fun _ => b1⟩
 
 /-- What a thread sees of an answer. -/

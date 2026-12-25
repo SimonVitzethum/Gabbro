@@ -132,7 +132,7 @@ theorem Act.goes (h : Act tr img os W n B s e s' B') (hmap : ∀ n args r, os.ma
         ∀ y ∈ tr.touches img n, y.atomic = false := fun ⟨_, _, _, _, a1, a2⟩ => by
       cases a1
       cases h1.symm.trans a2
-    exact ⟨.rest _ h8 (calm_crash (e := .exec k rip) trivial hn), buffers_after hn hp,
+    exact ⟨.rest _ (no_lock h8) (calm_crash (e := .exec k rip) trivial hn), buffers_after hn hp,
       hw'.next hmap hun hn hs trivial exec_stays hp fun l =>
         (hw'.words l).same (step_look hs h1 h2 h3 (h4.trans h5.symm) (h5 ▸ h6)).2.2⟩
   | @enter l k rip o d t he h1 h2 h3 h4 h5 h6 h7 =>
@@ -143,7 +143,7 @@ theorem Act.goes (h : Act tr img os W n B s e s' B') (hmap : ∀ n args r, os.ma
       cases h1.symm.trans a2
     obtain ⟨_, _, c2⟩ := step_xadd hs h1 h2
     rw [h3, h4, write_word] at c2
-    refine ⟨.enter _ h7 (step_locks hn h1 h2 h3) h5 h6, buffers_after hn hp,
+    refine ⟨.enter _ (no_lock h7) (step_locks hn h1 h2 h3) h5 h6, buffers_after hn hp,
       hw'.next (B := B) hmap hun hn hs trivial exec_stays hp (own := B.own)
         (ring := (B.turn l { B.ring l with line := (B.ring l).line ++ [k] } B.own (pendAfter tr img n B)).ring)
         (turn_words ?_ fun l' hll => ?_)⟩

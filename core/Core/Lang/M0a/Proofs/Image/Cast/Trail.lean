@@ -38,10 +38,11 @@ structure Bears (img : S.SImage) (σ : Sight) (o : S.SOp) : Prop where
   ann : img.ann σ.t.rip = some o
   code : img.code σ.t.rip ≠ some .syscall
 
-/-- What an instruction that is no step of the lines may read or write: what the lines reach where no mark is due, and
-    the words of context 0 for the numbers of the threads it started. -/
+/-- What an instruction without a mark may read or write: what the lines, or those behind them that show nothing, reach
+    of their own memory where no mark is due, and the words of context 0 for the numbers of the threads it started. -/
 def Cast.May (Z : Cast) (g : Tale) (a : Nat) : Prop :=
-  Reaches (Z.img g.ctx) g.line g.due a ∨ g.ctx = 0 ∧ g.due = .no ∧ ∃ e, Z.mem e ∧ e ≠ 0 ∧ a = 8 * Z.kid e
+  (∃ v, Relation.ReflTransGen Hush g.line v ∧ Reaches (Z.img g.ctx) v g.due a) ∨ g.ctx = 0 ∧ g.due = .no ∧ ∃ e,
+      Z.mem e ∧ e ≠ 0 ∧ a = 8 * Z.kid e
 
 /-- An instruction with a mark, or a call, takes a thread that sees `σ` to one that sees `τ`, and is a step of what the
     thread tells. -/
@@ -61,7 +62,8 @@ inductive Cast.Acts (Z : Cast) (img : S.SImage) (W : Sites) (σ τ : Sight) : Ho
       σ.t.reg r = 8 * (Z.img c).base → (Z.img c).marked ≠ 0 →
       Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, u, .left⟩
   | lent {T : Tale} : Bears img σ .shared →
-      (∀ i a, img.code σ.t.rip = some i → reach σ.t i = some a → Z.May T a) → Acts Z img W σ τ .on T T
+      (∀ i a, img.code σ.t.rip = some i → reach σ.t i = some a → Lends (Z.img T.ctx) T.line T.due a) →
+      Acts Z img W σ τ .on T T
   | noted {c : Nat} {J : List Nat} {u v : Mid} {p : Pt} {o : S.SOp} : Bears img σ o → p.reg = σ.t.reg →
       Notes (Z.img c) p u o v → Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
   | map {c : Nat} {J : List Nat} {u v : Mid} {b n : Nat} : Asks img σ none 2 (8 * n) → 0 < n →
@@ -121,11 +123,17 @@ inductive Cast.Acts (Z : Cast) (img : S.SImage) (W : Sites) (σ τ : Sight) : Ho
       d = .left ∨ d = .no ∧ (Z.img c).marked = 0 → u.rooms = [] → (∀ l, u.regs.mine l = none) → u.Step none v →
       v.over = true → Acts Z img W σ τ .gone ⟨c, J, u, d⟩ ⟨c, J, v, d⟩
 
+/-- The next instruction is the take of each lock in whose queue the thread stands without holding it. -/
+def Unhurried (img : S.SImage) (σ : Sight) : Prop :=
+  ∀ l, (∃ r, img.ann σ.t.rip = some (.acquire l r)) ∨ σ.stand l = .out ∨ σ.stand l = .holds
+
 /-- What the threads of a program tell: each is on the way of its lines behind what it told; what shows is a step of the
-    lines behind those that show nothing; and a started thread tells its context from the first line on. -/
+    lines behind those that show nothing, and no thread shows anything while it waits for a lock; and a started thread
+    tells its context from the first line on. -/
 def Cast.trail (Z : Cast) (img : S.SImage) (os : S.Os) (W : Sites) : Trail Tale where
   there g _ σ := ∃ v p, Relation.ReflTransGen Hush g.line v ∧ Z.On W os g.ctx g.kids v g.due p σ
-  link g σ w τ g' := ∃ v, Relation.ReflTransGen Hush g.line v ∧ Z.Acts img W σ τ w { g with line := v } g'
+  link g σ w τ g' := ∃ v, Relation.ReflTransGen Hush g.line v ∧ Z.Acts img W σ τ w { g with line := v } g' ∧
+    Unhurried img σ
   born _ σ _ τ g' := ∃ e, Z.mem e ∧ e ≠ 0 ∧ Asks img σ none 3 (Z.entry e) ∧ τ.t.entry = (Z.entry e, 0) ∧ g' = Z.start e
   still g a := Z.May g a
 
@@ -162,12 +170,22 @@ theorem Cast.Way.there (h : Z.Way c v d p) (hu : Relation.ReflTransGen Hush u v)
     (hT : Z.Tends os c (d.rooms v.rooms) p σ) (hK : Z.Keeps W c J v.regs.mine σ) : Z.Can img os hw W ⟨c, J, u, d⟩ k σ :=
   S.Ledger.Safe.there ⟨v, p, hu, hc, hT, hK, hN, h⟩
 
+/-- A thread between two lines stands out of the queue of each lock, or holds it. -/
+theorem Cast.Keeps.stands {H : Nat → Option Nat} (h : Z.Keeps W c J H σ) (l : Nat) {P : Prop} :
+    P ∨ σ.stand l = .out ∨ σ.stand l = .holds := by
+  have key := h.keys l
+  cases h1 : H l with
+  | none => exact .inr (.inl (key.out h1))
+  | some r => exact .inr (.inr (key.held r h1).2.2)
+
+theorem Cast.Keeps.unhurried {H : Nat → Option Nat} (h : Z.Keeps W c J H σ) : Unhurried img σ := fun l => h.stands l
+
 /-- An instruction that shows a step of the lines from `v` to `v'`, behind which the context is on the way from `v'`. -/
-theorem Cast.Way.past (h : Z.Way c v' d' p) (hu : Relation.ReflTransGen Hush u v)
+theorem Cast.Way.past (hs : Unhurried img σ) (h : Z.Way c v' d' p) (hu : Relation.ReflTransGen Hush u v)
     (ha : Z.Acts img W σ τ w ⟨c, J, v, d⟩ ⟨c, J, v', d'⟩) (hN : Z.Knows c J v') (hc : Z.mem c)
     (hT : Z.Tends os c (d'.rooms v'.rooms) p τ) (hK : Z.Keeps W c J v'.regs.mine τ) :
     (Z.trail img os W).Past img (S.Ledger.Safe img os hw W (Z.trail img os W)) ⟨⟨c, J, u, d⟩, k⟩ σ w k τ :=
-  .link (g := ⟨c, J, v', d'⟩) ⟨v, hu, ha⟩ fun _ => h.there .refl hN hc hT hK
+  .link (g := ⟨c, J, v', d'⟩) ⟨v, hu, ha, hs⟩ fun _ => h.there .refl hN hc hT hK
 
 /-- An instruction that shows nothing. -/
 theorem Cast.Way.stay (h : Z.Way c v d p) (hs : (Z.trail img os W).Rests img ⟨c, J, u, d⟩ σ)
