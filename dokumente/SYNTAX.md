@@ -369,6 +369,7 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 | Many operations for one call | [tools/copies](../examples/language/tools/copies.gab), [std/linux/rings](../std/linux/rings.gab) | memory shared with the system, answers that fit one operation only |
 | A parser with its grammar, sums of any length | [tools/exact](../examples/language/tools/exact.gab) | the full promise, `integer`, statements about values |
 | A tree in an arena, a test | [tools/formula](../examples/language/tools/formula.gab), [tools/json](../examples/language/tools/json.gab) | `item`, the measure of a recursion |
+| Steps that are a table, computed when the program is compiled | [tools/states](../examples/language/tools/states.gab) | `NEXT[door as usize]`, a constant made by a function |
 | Parsers made of parsers; a matrix over its cells | [tools/parsers](../examples/language/tools/parsers.gab), [tools/matrix](../examples/language/tools/matrix.gab) | functions kept as values, `A.V`, functions that an interface writes itself |
 | Settings read into a record and shown | [tools/settings](../examples/language/tools/settings.gab) | `fields`, one function for every record |
 | The shortest ways through a net | [tools/ways](../examples/language/tools/ways.gab), [std/ranking](../std/ranking.gab) | an order given as a function, a loop with a bound |
@@ -518,10 +519,12 @@ fraction is rounded to nearest, and one that this makes infinite is refused, bot
 
 Conversions: `x as T` keeps the value and is decided like `+` [`overflow-possible`], from an integer to a float too: a
 `u16` or a `u32 in 0 ..= 1 << 24` is exact in `f32`. From a float it leads only to a float that holds every value of the
-first [`type-mismatch`]. What rounds says how: `float.round_to::[f32](x, .nearest)` from an integer or a wider float,
-and `float.round_to_int` to a whole number. `convert::[T](x)` returns `T` or takes the `else` channel. `wrap::[T](x)`
-keeps the low bits, `saturate::[T](x)` gives the nearest value (zero for a NaN), `bits_as::[T](x)` the same bit pattern
-in a type of the same width, lane 0 of a `vec` in the lowest bits.
+first [`type-mismatch`]. Of a union whose cases have no parts it gives the code of the case, or its place among them,
+from 0; so `NEXT[state as usize]` with `NEXT: [4]State` is decided from the four cases. What rounds says how:
+`float.round_to::[f32](x, .nearest)` from an integer or a wider float, and `float.round_to_int` to a whole number.
+`convert::[T](x)` returns `T` or takes the `else` channel. `wrap::[T](x)` keeps the low bits, `saturate::[T](x)` gives
+the nearest value (zero for a NaN), `bits_as::[T](x)` the same bit pattern in a type of the same width, lane 0 of a
+`vec` in the lowest bits.
 
 ```gabbro
 pub fn mix(x: u32, y: u32) -> u32 {
