@@ -900,7 +900,7 @@ stands for all codes that no other case has, and to build it with one of those i
 in which every code has a case is read without a test; one with gaps is a field as `bool` or a range is, tested by
 `decode`, and no field of a register that is read [`type-mismatch`]. But for the `optional` of an address a union
 without codes is no field of a layout, and in one with codes no other case is without [`case-code`]. Outside a layout it
-is a union like every other; in one it is a number of its type, whose width rests on X4.
+is a union like every other; in one it is a number of its type.
 
 A layout may have generic parameters and use them in places and types; that nothing overlaps is decided once for all
 arguments of their types, as for the registers of `layout Bank[W: register_word, STEP: usize in 1 ..= 64]` at multiples
@@ -1582,7 +1582,7 @@ Five rules hold for every signature, also where its text does not repeat them:
 | Operation | Result and failure | `uses`, core |
 |---|---|---|
 | `f.start(args)`, `f` on `worker` | `started[f] else NotStarted[f]`, whose `arguments` are the arguments | `start f`; `spawn` |
-| `f.spawn(e, args)`, `f` on `task` | `started[f] else NotStarted[f]` | `start f`; library, X2 and X7 |
+| `f.spawn(e, args)`, `f` on `task` | `started[f] else NotStarted[f]` | `start f`; library, X7 |
 | `f.prepare(args, stack: own[pages])`, `f` with result `never` | `own[execution] else NotStarted[f]`, whose `arguments` include `stack` | none; X6 |
 | `k.dispatch(q, args)`, `k` on `grid` or `batch` | `ticket[k, H...] else NotStarted[k, H...]`, where `H...` are the types given for the parameters of `k` behind a borrow, in order; a ticket holds a `moving[L]` as `L` | `device` of `q`; library |
 | `t.wait(until:)`, `t` a `ticket[k, H...]` | a record of the `H...` that are no borrow, by the names of the parameters, `else Failed` | `wait event` |
@@ -2828,9 +2828,9 @@ operation of an atomic.
 `.acquire` and `.acquire_release`, `.sequential` for `.sequential`, `.relaxed` for the others. What it found can be an
 old value like that of every load; the next try goes on with it and needs no load of its own.
 
-**In the core.** `load`, `store`, `swap` and `fence` are instructions of the core. All others are the one instruction
-`rmw` of the extension X2: `fetch_sub` adds the negative number, `set_bit` and `clear_bit` are `or` and `and` with one
-bit, whose value before is tested. Places of 1, 2 and 16 bytes need X4 beside it, floats X10, sleeping X7.
+**In the core.** `load`, `store` and `fence` are instructions of the core. All others are its one instruction `rmw`:
+`fetch_sub` adds the negative number, `set_bit` and `clear_bit` are `or` and `and` with one bit, whose value before is
+tested. Places of 16 bytes need the extension X4, floats X10, sleeping X7.
 
 **One width.** What an atomic does while an access of another width touches a part of it, vendors leave open. So a place
 that is atomic is accessed as a whole, at one width, for as long as the memory has its type [`atomic-width`]: it lies at
@@ -3152,7 +3152,7 @@ Durable memory, keys and secrets above the party's level stay inside [`memory-ki
 
 ```gabbro
 // gabbro/shared.gab
-pub fn copy_in[T: wire](source: &exposed[T], target: &mut T) costs 16 * size_of::[T]();
+pub fn copy_in[T: wire](source: &exposed[T], target: &out T) costs 16 * size_of::[T]();
 pub fn copy_out[T: wire](source: &T, target: &mut exposed[T]) costs 16 * size_of::[T]();
 ```
 
@@ -5623,8 +5623,8 @@ fn compute(work: &mut lent[Work, board.engine, .shared], answer: &mut Work) {
     work.input = 7;
     board.engine.speed.write(2); // refused [order-missing]: it may arrive before the 7
     board.engine.go.start(1);
-    shared.copy_in(work, answer); // refused [order-missing]: nothing was heard of the device since it began
-    if board.engine.done.read() == 1 { shared.copy_in(work, answer); }
+    shared.copy_in(work, &out *answer); // refused [order-missing]: nothing was heard of the device since it began
+    if board.engine.done.read() == 1 { shared.copy_in(work, &out *answer); }
 }
 ```
 
@@ -5685,7 +5685,7 @@ pub fn Card.open(w: &mut own[boot.window], found: &bus.Found, memory: own[pages]
     return Card(registers: card, memory: loan);
 }
 
-pub fn Card.read(self: &mut Card, number: u31, target: &mut [512]u8) else Failed
+pub fn Card.read(self: &mut Card, number: u31, target: &out [512]u8) else Failed
     uses read answers, wait event, machine
 {
     let until = time.within(time.seconds(1));
@@ -7629,16 +7629,16 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `block`, `make`, `take_apart`, a heap of the program | a cell carved out of a page's cell, with its own generation, and given back | X16 |
 | `place.replace`, `take`; `protect`, read-only sharing | `load`, `store`; `protect` | core |
 | the layout of an object in the core text; a gap of it | a layout number in the allocation line; a field that holds zeros and that no line reads | X1 |
-| field and index access | `load`, `store` with `ty` and `width` | core for words, X4 for smaller and larger; X4 owes the race of two accesses that overlap at different widths |
+| field and index access | `load`, `store` with `ty` and `width` | core; 16 bytes in one access X4 |
 | pool, arena, slot, handle | one cell per object, or `allocS` from the supply; inside given memory X16 | core |
 | `atomic` load, store, `swap`, `fence` | `load`, `store`, `swap`, `fence` with an order | core |
-| `compare_exchange`, `fetch_...`, `set_bit` | one access that reads and writes | X2; of 1, 2 and 16 bytes X4, of floats X10 |
+| `compare_exchange`, `fetch_...`, `set_bit` | one access that reads and writes | core; of 16 bytes X4, of floats X10 |
 | `locked`, `lock()` | `lock`, `unlock` with rank from `after`; `declare holdlimit` | core; preemption and interrupts X6 |
 | `try_lock`, `lock_until`, `.readers`, arrays of locks | lock instructions with status, mode and register name | X8 |
 | `atomics.chain` | one cell for each processor with the first block of a list | X28 |
 | `lock_when`, `wait_while`, `wake`; `published`, `readers.enter` | sleep and wake on a word; a grace period | X7; X9 |
 | `on start`, `on worker`, `start`, `wait` | `declare entry`, `declare domain`, `spawn st c d`, `join`, `stop`; a refused start is `st = 0`. A stack is no part of the core: that it suffices, or is not needed, is a statement about the translation | core; a number that the run decides X31 |
-| `per_context`; tasks | a cell per context, whose guard is a check only; code over atomics | core; X2 and X7 |
+| `per_context`; tasks | a cell per context, whose guard is a check only; code over atomics | core; X7 |
 | `per_cpu`, `cpu.quiet`, interrupt entries, `execution`, `cpu.switch`, `fiber.switch`, schedulers | interrupt delivery, masks and suspended threads as owned values | X6; `nested:` and `deadline:` X26 |
 | `channel.send`, `reveal`; `session` | `send` with label, channel, released; `declare session`, `sends`, `asks` | core |
 | `question.ask`, `begin`, `ready`, `wait`, `poll` | `send`, `ask`, `take`, `msgPresent`, `msgPayload`; to a party with a carrier the calls of `Carrier`, whose devices or system are the outside then | core; derived |
@@ -7656,7 +7656,7 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `translation.table`: `.leaving`, `take`, `stale.invalidate`, `set_leaf` | an entry as a value; a processor may use the old one until it has confirmed | X24; `lend` and `take_back` are core |
 | `set_code_leaf`, a loan for `.execute` | cells with the executable flag; a processor may run the old bytes until it has confirmed | X24, X5 |
 | `space`, `iommu`; `interrupts`, `timer`, `power`, `counters`, `debug` | the translation engine of libAB with `grant` and `revoke`; its device programs | derived, entries X6 |
-| device registers; a question with `start:` | `load` and `store` of a shared window; one question open at a time | core; the two fences of section 17.2 X13, whole stores X18 |
+| device registers; a question with `start:` | `load` and `store` of a shared window; one question open at a time | core; whole stores X18 |
 | `r.open(v)`, `r.publish(v)` | a counter compared with `times`, `ctEq r v 1`, `fence`, `declare reveal C N`; for each bit of `v`, `N` the bits of all `values` | core |
 | `y.reveal(x)` for a device `y` | `grant`, `share` with the mark `released` | X20 |
 | `lend`, `take_back`, `batch` | `grant`, `revoke`, `quarantine`; a batch is one `revoke` per cell, whose invalidation the compiler joins | core; a device on a target without `.device_coherent` X13, until then refused there [`not-in-model`] |
@@ -7668,7 +7668,7 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `code.load`, `publish`, `code.build` | cells with the executable flag | derived, calls into them X5 |
 | exact floats | arithmetic of IEEE 754 | X10 |
 | `approx`, `..._approx`, `texture.sample` | an outside choice within a bound, tested by the reference | X17 |
-| `offsets`, `place`, `appender` | cells per block; `rmw` add for `appender` | derived, `appender` X2 |
+| `offsets`, `place`, `appender` | cells per block; `rmw` add for `appender` | derived |
 | `vec`, `mask` | operations on several registers | X11, or lane by lane without speed |
 | `on grid`, barriers, subgroups, scoped atomics | contexts per lane, group cells, a barrier of a scope | X12 |
 | `dispatch`, `ticket` | the command processor of libAB and a question | derived |
@@ -7692,7 +7692,7 @@ runs and which a row of section 24.1 replaces by instructions.
 | `convert`, `wrap`, `saturate`, `bits_as`, `integer.*`, `select`, `same_bits`, `fma` | numbers | types and clauses are read with them | body; `select` core; `fma` X10 |
 | `size_of`, `align_of`, `costs_of*`, `precision` | facts of a type or function | the compiler chooses them | value |
 | `fields`, `Field.*` | the fields of a type in turn | known while the program is built | core |
-| `decode*`, `bytes_of` | bytes read as a layout, a layout as bytes | the checker compares the layouts | core, X4 |
+| `decode*`, `bytes_of` | bytes read as a layout, a layout as bytes | the checker compares the layouts | core |
 | `erase` | writes zeros that no pass of the compiler drops | machine | core |
 | `optional.*`, `place.*`, `value.*` | move a value in place | right: no place is left empty | core |
 | `slice.len`, `slice.get*`, `slice.first*`, `slice.split*`, `slice.array*`, `view.*` | a part of a borrow | right: the borrow of the part | core |
@@ -7703,12 +7703,12 @@ runs and which a row of section 24.1 replaces by instructions.
 | `own.room`, `own.unit`, `own.take_apart`, `block.*`, `pages.pages.into_block` | a heap of the program | right | X16 |
 | `memory.prefetch`, `memory.demote`, `memory.write_past`, `memory.copy_tolerant` | hints; a copy that meets broken memory | machine | body; `copy_tolerant` X27 |
 | `pages.*`, `pages.dereference` | whole pages | right | core |
-| `lent.*`, `common.*`, `own.into_common`, `own.another`, `own.only`, `own.leave`, `loans.*` | loans | right | core; the count of owners X2; devices X13 |
+| `lent.*`, `common.*`, `own.into_common`, `own.another`, `own.only`, `own.leave`, `loans.*` | loans | right | core; devices without `.device_coherent` X13 |
 | `durable.*` | memory that survives | machine | core, X15 |
 | `started.*`, `tasks.*` | contexts that end | right | core, X31; tasks X7 |
 | `parallel.*` | a scope of jobs, parts for passes, a fold, the size of a pool | right: the passes are known to be apart; a fold has one bracketing | core, X31 |
 | `locked.*`, `locks.both` | locks | right | core; `lock_when` X7; the others X8 |
-| `atomic.*`, `atomics.fence` | accesses that contexts share | machine | core; what reads and writes X2, X4, X10; `wait_while`, `wake` X7 |
+| `atomic.*`, `atomics.fence` | accesses that contexts share | machine | core; of 16 bytes X4, of floats X10; `wait_while`, `wake` X7 |
 | `atomics.link`, `atomics.chain.*` | a list that is handed over whole | right | X28 |
 | `published.*`, `cursor.*`, `writer.*`, `retired.*`, `readers.*` | reading without a lock | right | X9 |
 | `per_context.*`, `per_cpu.*` | one place for each context, each processor | right | core; `per_cpu` X6 |
@@ -7729,10 +7729,10 @@ runs and which a row of section 24.1 replaces by instructions.
 | `power.*`, `user.*`, `guest.*`, `world.*` | other modes | right, machine | X14 |
 | `space.*`, `translation.*`, `iommu.*` | translation | right, machine | core, X24 |
 | `counters.*`, `debug.*`, `trace.*` | observing a run | right, machine | X14; `trace` core |
-| `firmware.*`, `window.*`, `bus.*`, `register.*` | what a board has | right, machine | core, X13, X18 |
+| `firmware.*`, `window.*`, `bus.*`, `register.*` | what a board has | right, machine | core, X18 |
 | `code.*` | code that arrives | right | X5, X24 |
 | `lane_id.*`, `group_id.*`, `grid_id.*`, `subgroup_id.*`, `rank.*`, `copying.*` | lanes of a kernel | right | X12 |
-| `slice.place`, `offsets.*`, `appender.*`, `scan.*` | places reserved for lanes | right | core, X2 |
+| `slice.place`, `offsets.*`, `appender.*`, `scan.*` | places reserved for lanes | right | core |
 | `accelerator.*`, `resources.*` | dispatch | right, machine | core |
 | `matrix.*` | the units for tiles | machine | body; the units X17 |
 | `texture.*`, `graphics.*` | the units for images and drawing | machine | X17 |
@@ -7757,9 +7757,8 @@ The extensions, in the order in which they are worth having:
 | | Extension | Exact content | Needed by |
 |---|---|---|---|
 | X1 | layout of a cell in the core text | `alloc` lines carry the number of a declared layout; `elaborate` passes it to the existing `layout` argument of `allocS` | typed memory, so stage M0.0b; M0.0a runs with and without it |
-| X2 | atomic update | `rmw op r k off a b order`: read a word, write `op(old, a, b)` in one access; `op` is compare-exchange, add, sub, and, or, xor, min and max, these two also for signed words; one event in B that reads the newest value and writes. An exchange that fails is one load, with the reading half of the order; the weak one may also fail by a choice of the hardware, which is part of its history | locks of the program, rings, counters, B13 |
 | X3 | bit and signed arithmetic | `xor`, `shl`, `shr`, `sar`, `slt`, `sdiv`, `srem`, `mulhi`; constants for `not` | drivers, hashing, cryptography |
-| X4 | width of an access | an access covers `w` bytes of a slot from a multiple of `w`, `w` 1, 2, 4, 8 or 16, and is atomic at this width; in B each byte that is read names its store, those of an atomic load the same one; two accesses without order that overlap in different ranges race, atomic or not | wire formats, registers, compact data |
+| X4 | access of 16 bytes | an access of 1, 2, 4 or 8 bytes of a word is in the core; this one covers two words and is atomic at that width; in B both words name the same store | `atomic` of 16 bytes, a pointer with its count |
 | X5 | call and return | `call`, `ret` with a return stack that data cannot reach; `callr` through a table of declared targets | code size, `dyn`, loaded modules |
 | X6 | interruption | a mask, and delivery between two instructions into an entry of the same processor whenever the line is not held off, early, twice or without a cause; only the progress legs use the row that a raised line is delivered; suspended threads as handles that `switch` consumes and that carry registers and stack | every kernel, fibres |
 | X7 | sleep on a word | `sleep k off v` that waits while the word is `v`, `wake`; both progress | conditions, tasks |
@@ -7771,7 +7770,7 @@ The extensions, in the order in which they are worth having:
 | X17 | bounded results | `approx r op a b`: `r` is any value within the bound of `op`, chosen by the hardware for each lane and part of its history | matrix and texture units, estimates |
 | X11 | vectors | registers of several words and lane-wise operations | speed of the same meaning |
 | X12 | scopes | barriers that name their set of contexts, atomics with a scope, where two scopes that do not contain each other race, cells of a group; groups that begin in the order of their numbers and run on | accelerators |
-| X13 | kinds of memory | a kind per cell from its creation, ordinary or device; device accesses of one context stay in order and are never repeated, merged or early; the fences `before device` and `after device`, without which an ordinary and a device access have no order and race; `before reading` between a store and a load that a device observes; stores that wait and merge until a fence; an interrupt orders nothing but by the row `messageOrdered`; devices that see memory only after a clean, so that the row `dmaCoherent` is owed only for targets that have it | drivers with descriptors, boards without `.device_coherent` |
+| X13 | kinds of memory | cells of a device and the orders before and after them are in the core; left are `before reading` between a store and a load that a device observes, stores that wait and merge until a fence, and devices that see memory only after a clean, so that the row `dmaCoherent` is owed only for targets that have it | rings that a device polls, boards without `.device_coherent` |
 | X14 | modes | entry modes, privilege, continuation in another mode | loaders, firmware, kernels |
 | X15 | durable ranges | `persist` of a part; recovery conditions over ranges | logs in durable memory |
 | X18 | special stores | one store of 16 to 64 bytes to a device; a store with an answer | queues of recent devices |
@@ -7867,7 +7866,7 @@ is selected by `needs` or by the form that rests on it.
 | `.copies_exactly(y)` | promise | `copyExact`, with X32: when a batch has ended, what `accelerator.copy` wrote on the accelerator `y` equals its source; selected by `needs` (19.3), and not said of loans for `.watched` and `.shared` (19.4). With `.checked_code` it holds without the line |
 | `.device_coherent`, `.translation_flush` | promise | `dmaCoherent`, `iommuFlush` |
 | `.device_reads_quiet` | promise | `deviceReadsQuiet`: no access that the program did not make changes a word of device memory (section 16.11); selected with devices, parties and memory for devices |
-| `.message_ordered`, `.interrupts_delivered` | promise | `messageOrdered`, with X13: a message comes after the earlier stores of its device (17.2); `lineDelivered`, with X6, selected by an entry `on interrupt` (16.3) |
+| `.message_ordered`, `.interrupts_delivered` | promise | `messageOrdered`: a message comes after the earlier stores of its device (17.2); `lineDelivered`, with X6, selected by an entry `on interrupt` (16.3) |
 | `.persist_atomic` | promise | `persistAtomic` |
 | `.random_source`, `.cryptography`, `.authentic_link` | promise | `freshRandom`, `crypto`, `authenticLink` |
 | `.no_signals`, `.no_crash`, `.multi_copy_atomic` | promise | `noSignals`, `noCrash`, `multiCopyAtomic` |
