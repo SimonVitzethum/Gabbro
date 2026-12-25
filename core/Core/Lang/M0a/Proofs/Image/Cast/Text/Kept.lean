@@ -1,7 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.Image.Cast.Text.Crowd
-public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Points
+public import Core.Lang.M0a.Proofs.Image.Cast.Text.Speaks
 
 /-
   The guarantees on machine S proved so far for the image of a program that starts contexts, in the wording of
@@ -14,7 +13,10 @@ namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal
 
-/-- The guarantees of a run on S of a program that starts contexts that are proved. -/
+/-- The guarantees of a run on S of a program that starts contexts that are proved. Ten of them say nothing about
+    today's programs beyond that their text has no form they speak of: no mark shows it (`askProvenance`, `current`,
+    `cryptoHygiene`, `constTime`, `switchesDeclared`), or no header declares it (`budgetsMet`, `holdWithin`,
+    `crashConsistent`, `protocolsKept`, `releasesDeclared`). A form that brings one of these needs its own proof. -/
 structure CrewKept (tr : S.STrace) (img : S.SImage) : Prop where
   raceFree : S.RaceFree tr img
   lockDiscipline : S.LockDiscipline tr img
@@ -33,14 +35,15 @@ structure CrewKept (tr : S.STrace) (img : S.SImage) : Prop where
   oncePerStart : S.OncePerStart tr img
   switchesDeclared : S.SwitchesDeclared tr img
   required : S.Required tr img
+  reachKept : S.ReachKept tr img
 
 theorem Crowded.kept {tr : S.STrace} {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} (h : Crowded img tr)
     (b : Bare img.decl) (hl : ∀ l, img.decl.holdLimit l = none) (hr : S.SRun img os hw (S.SState.start os) tr s)
     (hs : S.RaceFree tr img ∧ S.LockExclusive tr img ∧ S.LockDiscipline tr img)
-    (hq : S.Required tr img) : CrewKept tr img :=
+    (hq : S.Required tr img) (hk : S.ReachKept tr img) : CrewKept tr img :=
   ⟨hs.1, hs.2.2, hs.2.1, h.clausesKept, h.askProvenance, h.ctxKnown, h.current, h.cryptoHygiene, h.constTime,
     h.budgetsMet b, h.holdWithin hl, h.crashConsistent b, h.protocolsKept b, h.releasesDeclared b, h.oncePerStart hr,
-    h.switchesDeclared, hq⟩
+    h.switchesDeclared, hq, hk⟩
 
 theorem sdecl_hold (M : CodeModel) {limit parties : Nat} {links questions starts : List Nat} {text : String}
     (cls : Headed limit parties links questions starts text) (l : Nat) : (M.sdeclOf text).holdLimit l = none :=
@@ -73,6 +76,15 @@ theorem Prog.Ok.crew_history (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOk
     (fun n args r => (hos.mapsAgree n args r).trans (by rw [hio]))
     (fun n args => (hos.unmapsAgree n args).trans (by rw [hio])) hos.disjointMaps
 
+omit hc hr ho in
+/-- **A program that starts contexts stays within its declared reach**: every context has the reach of the program. -/
+theorem Prog.Ok.crew_reach {tr : S.STrace} {γ : Nat → Nat → Tale} {K : Nat → S.Ledger.Book} {V : Nat → S.SState}
+    (O : (p.cast hp).Ok (M.simage p.text) os hw (p.lockSites hp))
+    (h : S.Ledger.Annals ((p.cast hp).trail (M.simage p.text) os (p.lockSites hp)) tr (M.simage p.text) os hw
+      (p.lockSites hp) ((p.cast hp).start 0) tr.length γ K V) : S.ReachKept tr (M.simage p.text) :=
+  Cast.reachKept O (Prog.Ok.orders hp) h (Prog.Ok.speaks hp M) (fun _ => Prog.Ok.link_known hp M)
+    (fun _ => question_in) (fun _ _ => Prog.Ok.reach_one hp M) fun _ => Prog.Ok.reach_all hp M
+
 /-- **Every run of the image of a program that starts contexts keeps the guarantees above.** -/
 theorem Prog.Ok.crew_run (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS p.text hw) {tr : S.STrace} {s : S.SState}
     (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
@@ -87,8 +99,10 @@ theorem Prog.Ok.crew_run (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS p.
   exact (Prog.Ok.crowded M hr ho hp hc hos hh hrun hout).kept b hl hrun
     (Prog.Ok.crew_legs hp hc M hr ho hos hh hrun hout)
     (Cast.required (Prog.Ok.cast hp hc M hr ho hos hh) (Prog.Ok.orders hp) h)
+    (Prog.Ok.crew_reach hp M (Prog.Ok.cast hp hc M hr ho hos hh) h)
 
-/-- **The guarantees of the image of a program that starts contexts that are proved.** -/
+/-- **The guarantees of the image of a program that starts contexts that are proved.** Only `EffectsFaithful` speaks of
+    what its runs do; the others hold because no header of today declares what they speak of. -/
 theorem Prog.Ok.crew_image (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS p.text hw) :
     S.ProbGuaranteesS (M.simage p.text) os hw ∧ S.Deterministic (M.simage p.text) os hw ∧
       S.SharesKept (M.simage p.text) os hw ∧ S.EffectsFaithful (M.simage p.text) os hw ∧
