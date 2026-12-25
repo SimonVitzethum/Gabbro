@@ -1,7 +1,7 @@
 module
 
 public import Core.Trusted.Proofs.AB.Several.Next.Base
-public import Core.Trusted.Proofs.Solo.Next.Carried
+public import Core.Trusted.Proofs.Solo.Next.Snoc
 public import Core.Trusted.Proofs.Ideal.Later.Carry
 
 /-
