@@ -65,9 +65,7 @@ pub fn Sender.queue(self: &mut Sender, packet: Packet) else Rejected[Packet] {
     self.tail = next;
 }
 
-pub fn Sender.flush(self: &Sender)
-    uses device cards.card
-{
+pub fn Sender.flush(self: &Sender) uses device cards.card {
     cards.card.tail.start(self.tail as u32);
 }
 

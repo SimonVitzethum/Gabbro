@@ -5559,9 +5559,11 @@ pub fn find(t: &boot.Tables, compatible: &[]u8) -> &[]u8 from t else Outside cos
 | registers of a device | no | no | no |
 
 *Repeatable* memory may be read twice, early or in vain. Stores that are *combined* may wait and merge; they have left
-the processor when the `&mut` borrow ends. Memory keeps its kind as long as it has its owner, and only memory of the
-first kind holds atomics: a loan for the second or third of a type with one is refused [`memory-kind`]. The compiler may
-write a whole copy past the caches; it ends with the barrier that this needs, so no program sees it.
+the processor when the `&mut` borrow ends. Memory keeps its kind as long as it has its owner. An atomic in it that a
+device reaches has `load` and `store` on every board, which is all that a ring of descriptors asks for. What reads and
+writes in one step, and a `wait`, work on memory of the first kind alone and need `.device_coherent` there
+[`capability-missing`]. A loan for `.watched`, whose stores merge, holds no atomics on any board [`memory-kind`]. The
+compiler may write a whole copy past the caches; it ends with the barrier that this needs, so no program sees it.
 
 A processor may load what no program asked for, by prediction or in advance, and a register that is read may lose its
 value. So a description maps memory of devices as repeatable or combined only where reading has no effect, and says so
