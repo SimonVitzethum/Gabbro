@@ -214,7 +214,8 @@ theorem Crew.step (hT : T.Ok mem code decl ρ t W) (hc : Calm decl hw) (h : Crew
     {e : Option CEv} (hs : CStep code decl hw v e x) (hn : ¬ Crash e) :
     ∃ tr', Crew T mem code decl hw w x tr' (knownAfter see (CEv.emit e)) ∧
       ((tr' = tr ∧ (∀ c, decl.outside c = false → Firm v.ref x.ref c) ∧
-          ∀ l b y, LockPlace v.ref l b y → LockPlace x.ref l b y ∧ x.ref.word b = v.ref.word b) ∨
+          (∀ l b y, LockPlace v.ref l b y → LockPlace x.ref l b y ∧ x.ref.word b = v.ref.word b) ∧
+            ∀ c, (x.ctl c).pc = (v.ctl c).pc) ∨
         ∃ d i ev, v.ref.started d = true ∧ v.ref.ended d = false ∧ code.instr (v.ctl d).pc = some i ∧
           Acts code hw v i ev x d ∧ tr' = upd tr d (tr d ++ ev) ∧
             ∃ r a e' y z rd, e = some (.act d r a e' y z rd) ∧ ev = shown v.ref (v.ctl d) r i d) := by
@@ -227,7 +228,8 @@ theorem Crew.step (hT : T.Ok mem code decl ρ t W) (hc : Calm decl hw) (h : Crew
     refine ⟨tr, ⟨(near 0 hT.main).1.world, fun c hs' => h.member c ((h3' c).symm.trans hs'), fun c hs' hg => ?_,
       fun c hs' => ?_, fun d hg => ?_, h.behind, fun d l c hd => (h3' c).trans (h.handed d l c hd),
       fun c => by rw [h3]; exact h.started c, by rw [hq]; exact h.asked, by rw [h3]; exact h.known, fun d c hw => ?_⟩,
-      .inl ⟨rfl, fun c hc => (h1 c .many hc h.world).firm, hpl h.world⟩⟩
+      .inl ⟨rfl, fun c hc => (h1 c .many hc h.world).firm, hpl h.world, fun c =>
+        (h2 c).elim (congrArg Ctl.pc) And.left⟩⟩
     · rw [h3] at hs'
       obtain ⟨n, u, h4, h5, h6, h7⟩ := h.walk c hs' hg
       obtain ⟨m, h8⟩ := h7.snoc_rest (near c (h.member c hs'))

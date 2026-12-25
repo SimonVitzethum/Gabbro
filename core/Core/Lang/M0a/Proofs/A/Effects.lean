@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.Decls.Single
+public import Core.Lang.M0a.Proofs.Front.Held
 public import Core.Lang.M0a.Proofs.A.Shadow.Current
 public import Core.Lang.M0a.Proofs.A.Model
 public import Core.Lang.M0a.Proofs.A.Sites
@@ -183,17 +183,31 @@ end text
 
 variable {p : Prog} {hw : Hw} {u₀ : CSys}
 
-theorem exec_names {s : State} {l l' : Ctl} {i : Instr} {r : Option Step} {d : Nat} {tl : List (Ctx × Nat)}
-    (hf : InstrForm i)
-    (h : Exec hw s 0 l d tl i r l') : r.bind Step.effect = Instr.names i := by
+/-- No text of the stage has a line for a point of the order: their numbers are for the proofs only. -/
+theorem Prog.pointless {pc : Nat} {i : Instr} (h : (elaborateText p.text).instr pc = some i) :
+    ∀ n, i ≠ .mark n ∧ i ≠ .require n := by
+  refine Prog.text_all (Q := fun i => ∀ n, i ≠ .mark n ∧ i ≠ .require n)
+    (fun h n => ⟨fun he => (by rw [he] at h; exact h), fun he => (by rw [he] at h; exact h)⟩) (fun {a} _ n => ?_)
+    p.whole_held h
+  cases a with
+  | more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, rfl⟩
+      | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, _, _, rfl⟩ <;> exact ⟨nofun, nofun⟩
+  | _ => exact ⟨nofun, nofun⟩
+
+theorem exec_names {s : State} {c : Ctx} {l l' : Ctl} {i : Instr} {r : Option Step} {d : Nat} {tl : List (Ctx × Nat)}
+    (hf : TeamForm i) (hn : ∀ n, i ≠ .mark n ∧ i ≠ .require n)
+    (h : Exec hw s c l d tl i r l') : r.bind Step.effect = Instr.names i := by
   cases h with
+  | mark n => exact ((hn n).1 rfl).elim
+  | require n => exact ((hn n).2 rfl).elim
   | const | arith | jump | branchTaken | branchNext | load | store | send | ask | msgPayload | msgPresent | free |
   assert
-    | allocS | allocSFail | allocSFresh | stop | take => rfl
+    | allocS | allocSFail | allocSFresh | stop | take | spawn | spawnFail | join | lock | lockWait | unlock | share
+    | pick | grant => rfl
   | _ => exact hf.elim
 
 /-- The effect leg on A from every start of an accepted text. -/
-theorem Starts.effects (hp : p.Accepted) (hw' : Selected p.text hw) (h : Starts p hw u₀) (dev : Ctx → Bool) :
+theorem Starts.effects (hp : p.Ok) (hw' : Selected p.text hw) (h : Starts p hw u₀) (dev : Ctx → Bool) :
     EffectsFaithful (CStep (elaborateText p.text) (Decl.ofText p.text) hw) u₀ (sitesOf p.text)
       (siteOfAddr p.text) dev := by
   have hh : p.headLines ≠ [] := headLines_ne
@@ -202,9 +216,9 @@ theorem Starts.effects (hp : p.Accepted) (hw' : Selected p.text hw) (h : Starts 
   have hl : k < tr.length := by
     obtain ⟨x, hx, _⟩ := Option.map_eq_some_iff.mp hk
     exact (List.getElem?_eq_some_iff.mp hx).1
-  obtain ⟨h3, _⟩ := h.alive.dim hp hw' h.begins.pc ht k (Nat.le_of_lt hl)
-  obtain ⟨rfl, i, _, _, _, h4, h5, _, h6⟩ := h3.wrote hp hw' (ht.step_at hk)
-  rw [exec_names h5 h6]
+  obtain ⟨⟨_, h3⟩, _⟩ := (h.rig hp hw').dim (hp.rig hw') (fun c _ => h.begins.at_ c) ht k (Nat.le_of_lt hl)
+  obtain ⟨_, i, _, _, _, h4, h5, _, h6, _⟩ := h3.wrote (hp.rig hw') (ht.step_at hk)
+  rw [exec_names h5 (Prog.pointless h4) h6]
   rcases site_core hh p.whole h4 with ⟨h7, h8⟩ | ⟨m, e, h7, h8, h9⟩
   · refine ⟨fun ef he => ?_, fun s es hs => ?_⟩
     · rw [h8] at he
@@ -242,7 +256,7 @@ theorem aAnswers : ∀ p h, M.accepts p → M.rowsHold p h →
     AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p).outside := by
   intro t hw h1 h2
   obtain ⟨p, hp, rfl, hc, hw', h3, _⟩ := model_starts M ha he h1 h2
-  have := h3.current hp hw'
+  have := h3.current hp.toOk hw'
   rw [CodeModel.step, hc]
   exact this
 
@@ -252,7 +266,7 @@ theorem aAnswersFrom : ∀ p h, M.accepts p → M.rowsHold p h → ∀ (s : Stat
       AnswersCurrent (M.step p h) (M.code p) ⟨s, ctl, ua, []⟩ (M.decl p).outside := by
   intro t hw h1 h2 s ctl ua h5 h6 h7 h8
   obtain ⟨p, hp, rfl, hc, hw', _, h3⟩ := model_starts M ha he h1 h2
-  have := (h3 s ctl ua h5 h6 h7 h8).current hp hw'
+  have := (h3 s ctl ua h5 h6 h7 h8).current hp.toOk hw'
   rw [CodeModel.step, hc]
   exact this
 
@@ -265,8 +279,8 @@ theorem aEffects : ∀ p h, M.accepts p → M.rowsHold p h →
   intro t hw h1 h2
   obtain ⟨p, hp, rfl, hc, hw', h3, _⟩ := model_starts M ha he h1 h2
   rw [CodeModel.step, hs]
-  have h4 := h3.effects hp hw' (deviceCtx p.text)
-  have h5 := h3.flows hp hw' (level := (M.decl p.text).level) (chan := (M.decl p.text).channelLevel)
+  have h4 := h3.effects hp.toOk hw' (deviceCtx p.text)
+  have h5 := h3.flows hp.toOk hw' (level := (M.decl p.text).level) (chan := (M.decl p.text).channelLevel)
   rw [hc]
   exact ⟨h4, h5⟩
 
@@ -279,8 +293,8 @@ theorem aEffectsFrom : ∀ p h, M.accepts p → M.rowsHold p h → ∀ (s : Stat
   obtain ⟨p, hp, rfl, hc, hw', _, h3⟩ := model_starts M ha he h1 h2
   have h3 := h3 s ctl ua h5 h6 h7 h8
   rw [CodeModel.step, hs]
-  have h4 := h3.effects hp hw' (deviceCtx p.text)
-  have h5 := h3.flows hp hw' (level := (M.decl p.text).level) (chan := (M.decl p.text).channelLevel)
+  have h4 := h3.effects hp.toOk hw' (deviceCtx p.text)
+  have h5 := h3.flows hp.toOk hw' (level := (M.decl p.text).level) (chan := (M.decl p.text).channelLevel)
   rw [hc]
   exact ⟨h4, h5⟩
 

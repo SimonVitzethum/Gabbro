@@ -28,8 +28,10 @@ structure Begins (code : Code) (decl : Decl) (hw : Hw) (u : CSys) : Prop where
 
 variable {code : Code} {decl : Decl} {hw : Hw} {u v w : CSys}
 
-theorem Begins.pc (h : Begins code decl hw u) : (u.ctl 0).pc = code.entry 0 :=
-  (h.ctl 0).elim And.left fun h => by rw [h]; rfl
+theorem Begins.at_ (h : Begins code decl hw u) (c : Ctx) : (u.ctl c).pc = code.entry c :=
+  (h.ctl c).elim And.left fun h => by rw [h]; rfl
+
+theorem Begins.pc (h : Begins code decl hw u) : (u.ctl 0).pc = code.entry 0 := h.at_ 0
 
 theorem Begins.word (h : Begins code decl hw u) (r : Reg) : (u.ctl 0).reg r < wordBound := by
   rcases h.ctl 0 with h | h
