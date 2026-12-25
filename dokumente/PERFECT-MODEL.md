@@ -2405,6 +2405,11 @@ devices: they are those of tier 1 and of sections 2 and 3, and where a proof nee
    compiled the same `p`. It runs the guards of `core/` on every file of the proof, and prints beside the theorem its statement
    with all definitions, its gates, the rows of the text and its axioms. Until the parser is proved to agree with the parse relation of section 2, and the checker and the compiler are
    proved, the acceptance says "about the exported program" and names what is still trusted.
+   **The exporter is a Gabbro program.** It is part of C1 and of the end compiler and uses their parser and their `lower`;
+   step M₀.1L-b proves that for sources which the parse relation of section 2 relates to forms `P` it writes the text of
+   `lower P`. Only the first export of C1 comes from another program, which is not trusted: the bytes of C1 are
+   `translate` of the text Lean has checked, and C1, run on its own sources, must write that same file byte for byte, or
+   the bootstrap stops. After that no exporter but the one in Gabbro is used.
 6. **`Denote`.** The meaning of a form stays its core text. `Denote` in `core/Core/Lang/` is a relation between a start, a list
    of exchanges, a number of core instructions and an outcome, generic, by recursion on the form, and proved to follow
    from the core text. What the program does not choose is an exchange or a free result, the callee of a function value
