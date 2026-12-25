@@ -148,7 +148,7 @@ theorem typed : S.Typed tr img := by
   obtain ⟨k, p, ly, h7⟩ := h5
   obtain ⟨s, e, hq⟩ := of_op h7
   obtain ⟨b₁, n₁, h8, h9, _, h10, _⟩ := K.made h7 hq
-  refine ⟨m, _, _, _, k, p, ly, h7, ?_, ?_, h6, ?_, ?_⟩
+  refine .inl ⟨m, _, _, _, k, p, ly, h7, ?_, ?_, h6, ?_, ?_⟩
   · rw [h2]; exact Nat.mul_le_mul_left 8 h3
   · rw [h2]; exact up' h4
   · rw [h10, h2, ← h9]

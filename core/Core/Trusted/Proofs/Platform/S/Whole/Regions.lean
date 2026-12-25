@@ -69,7 +69,7 @@ theorem regionsWhole (hm : MemSafe tr img) (hd : Disjoint tr img) (hs : SharedMa
   intro i j cr k rip a br sr lr s acc hi hv hacc ha1 ha2 hsh hR hr1 hr2 hj
   obtain ⟨hk, hl, hno⟩ := hx i k rip s acc hi hv hacc
   subst hk
-  obtain ⟨cq, bq, sq, lq, hQ, q1, q2, hlive, -, -⟩ := hm.accessLive hacc
+  obtain ⟨cq, bq, sq, lq, hQ, q1, q2, hlive, -, -⟩ := hm.accessLive hacc hl
   have marks := fun h => hno (hs i acc s _ rip hacc hi hl h)
   have qi : cq < i := by obtain ⟨-, -, -, -, h, -⟩ := id hlive; exact shb_lt h
   have ncr : ∀ d sd, cq < d → d < i → tr[d]? ≠ some (sd, SEv.crash) := fun d sd h h' h'' => by
@@ -138,7 +138,7 @@ theorem regionsWhole (hm : MemSafe tr img) (hd : Disjoint tr img) (hs : SharedMa
     · obtain ⟨rfl, rfl, -⟩ := hQ.same h2
       -- no other region was made there while it was live
       have fresh : ∀ m s l, cr < m → m < j → ¬ Allocates tr img m bq s l := fun m s₁ l₁ m1 m2 m3 => by
-        have p1 := (hd1 _ _ _ _ m3).1
+        have p1 := (hd1 _ _ _ _ m3).1.1
         rcases hd4 cr m _ _ _ _ _ _ m1 hQ m3 (by omega) (by omega) with ⟨d, sd, d1, d2, d3⟩ | ⟨f, f1, f2⟩
         · obtain ⟨-, -, -, -, -, h4, -⟩ := id h1
           exact h4 ⟨d, sd, d1, by omega, d3⟩

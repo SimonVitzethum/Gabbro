@@ -92,7 +92,7 @@ theorem goal_effectsFree (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
     place is a later stage. -/
 theorem legs_of (M : CodeModel)
     (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t) (hsite : M.siteOf = siteOfAddr)
-    (hrules : M.srules = srules) (hown : M.ownMemory = ownMemory)
+    (hrules : M.srules = srules) (hown : M.ownMemory = ownMemory) (hlock : ∀ t, M.lockMemory t = [])
     (hload : M.loadFree = canonicalLoaderFreeCtl) : GabbroLegs M := by
   have guaranteesA := aGuarantees M ha he
   have guaranteesAFree := aGuaranteesFrom M ha he
@@ -111,7 +111,7 @@ theorem legs_of (M : CodeModel)
     goal_portable M ha he, goal_deterministic M ha, goal_probGuarantees M ha, goal_shares M ha, goal_sharesFree M ha,
     goal_compose M ha, goal_composeFree M ha, goal_effects M ha he hsite,
     goal_effectsFree M ha he hsite, goal_faultsMasked M ha,
-    goal_faultsMaskedFree M ha, goal_splits M hrules, goal_machineS M ha hrules hown
+    goal_faultsMaskedFree M ha, goal_splits M hrules, goal_machineS M ha hrules hown hlock
       (runs_noDownFlow M ha hrules hown) (runs_storesWithinLabel M ha hrules hown)
       (runs_answersCurrent M ha hrules hown) (goal_system M ha hrules hown),
     fun p hp => ⟨goal_osCatalogue M ha he p hp, goal_durableMappable M ha he p hp,
@@ -144,6 +144,7 @@ theorem stage_loadFree : stage.loadFree = canonicalLoaderFreeCtl := rfl
 
 /-- Every leg of the goal holds for the model of the stage. -/
 theorem stage_legs : GabbroLegs stage :=
-  legs_of stage (fun _ => rfl) (fun _ => rfl) stage_siteOf stage_srules stage_ownMemory stage_loadFree
+  legs_of stage (fun _ => rfl) (fun _ => rfl) stage_siteOf stage_srules stage_ownMemory (fun _ => rfl)
+    stage_loadFree
 
 end Gabbro.Core.Lang.M0a

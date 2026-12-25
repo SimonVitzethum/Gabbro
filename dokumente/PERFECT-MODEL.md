@@ -1075,6 +1075,13 @@ the runs of A stay the ones the image realises. `PrivateKept` lets no other cont
 granted, shared, made read-only, revoked or durable. A memory fault or an unconfined party reaches it as it reaches any
 memory, while a register of A is out of their reach, so an image of a text without the rows `reliable` and `confined`
 keeps no value of the program there.
+The words in which an image keeps its locks belong to no thread: every thread that takes a lock changes them, and no
+order between threads exists before. The image declares them for each lock (`CodeModel.lockMemory`, `SDecl.locks`), as
+part of the memory its file asks for, which is zero at every start; no region covers them, and nothing ends them before
+the program does. `MemSafe` lets an instruction touch them only as the work on that very lock (`OnLock`): a locked
+instruction that writes nothing secret, after which the thread takes or releases that lock before it makes a system call
+or does any other operation of the language. What a lock guards stays in regions, held, given and ended like every
+other, so an access to it without the lock, or after its end, breaks the same legs as before.
 A host may refuse every mapping call, and the program has no refusal to show for memory it never asked for; so the file
 of the image asks for this memory, and the loader maps it, zero, before the first instruction of every start
 (`CodeModel.ownMemory`, `Os.loaded`, `OsOk.loads`), or the program does not start. The image allocates its private

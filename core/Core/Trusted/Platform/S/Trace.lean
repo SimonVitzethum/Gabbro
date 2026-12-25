@@ -59,6 +59,8 @@ structure SDecl where
   /-- The text names open the channel through the clock frequency, and that through the time of its operands. -/
   openFrequency : Bool := false
   openTiming : Bool := false
+  /-- The memory the image keeps for each lock: the lock, the first byte and how many. -/
+  locks : List (Nat × Nat × Nat) := []
 
 /-- The label of what a party outside the image writes and may read: the clearance of an outside party, the level
     of the domain a device runs in. -/
