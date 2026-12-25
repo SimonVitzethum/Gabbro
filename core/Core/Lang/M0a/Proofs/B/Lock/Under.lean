@@ -156,7 +156,7 @@ theorem Mildly.lockedWord (h : Mildly outside cs qs init run) (h0 : ∀ l, init.
     intro u hd e a d i si hu hlw u1 i1 i2 i3 hi2
     have hi1 : i₀ + 1 ≤ i := T.lt r2 i2 u1
     cases i3 with
-    | @access c via ev _ au _ _ _ _ c1 c2 _ c4 =>
+    | @access c via ev _ au _ _ _ c1 c2 _ c4 =>
       obtain ⟨y, y1, y2, _, y3, _, _, y4⟩ := h.touched i1
       obtain ⟨y5, rfl⟩ := h.one_cell y1 (stay i hi1 hi2) y2 hXl (l := w) (by rw [← hlw, c4]; exact y3)
         ⟨Nat.le_refl _, by rw [hXs]; exact Nat.lt_add_of_pos_right hs⟩

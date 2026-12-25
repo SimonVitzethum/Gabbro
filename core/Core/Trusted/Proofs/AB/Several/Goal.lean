@@ -174,7 +174,8 @@ theorem ExecutionOfFrom.beside
   refine S.beside (R₀ := ⟨c₀, Root.first dom c₀, []⟩) ⟨⟨.inl rfl, Nat.le_refl _, fun _ _ h =>
       absurd h (Nat.not_lt_zero _),
     .first fun c => (hc₀ c).1, .start _, .nil x _, fun _ _ _ _ _ _ _ h => absurd h (Nat.not_lt_zero _), hE,
-    .start _ x dom, .start x, .start decl hw x dom, fun _ _ => .empty rfl rfl⟩, fun _ _ => rfl, fun c hc => ?_⟩ _ hn
+    .start _ x dom, .start x, .start decl hw x dom, fun _ _ => .empty rfl rfl, fun _ _ h => (by cases h),
+    fun _ _ _ _ h => (by cases h), fun _ _ _ h => (by cases h)⟩, fun _ _ => rfl, fun c hc => ?_⟩ _ hn
   obtain ⟨evs, h1, h2, -⟩ := ht c
   exact ⟨_, [], evs, h1.left S.wf, nofun, (h2 hc).1.steps, rfl, (hc₀ c).2.1, fun p h => by
     rw [(hc₀ c).2.2] at h; cases h⟩

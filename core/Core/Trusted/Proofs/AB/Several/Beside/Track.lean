@@ -36,13 +36,15 @@ def Ev.Shared : Ev → Prop
   | .ask .. | .recv .. | .clause .. | .mark .. | .require .. | .writeBack .. | .clockJump .. | .crash => True
   | _ => False
 
-/-- The step does what the event does, up to the value of an access, its source and its duration. A handle an outside
-    party grants away may be shared by the step: that takes less from the party, so it can do no less. -/
+/-- The step does what the event does, up to the value of an access, its source and its duration, and up to the label
+    and the type a relaxed access of an outside party has. A handle an outside party grants away may be shared by the
+    step: that takes less from the party, so it can do no less. -/
 inductive Does : Step → Ev → Prop where
-  | access {c : Ctx} {via : Cap} {ev ev' : Event} {au : Option Msg} {d d' : Nat} {h : Handle} {a : Option Nat} :
+  | access {c : Ctx} {via : Cap} {ev ev' : Event} {au : Option Msg} {d d' : Nat} {a : Option Nat} :
       ev.ctx = c → ev'.ctx = c → ev'.kind = ev.kind → ev'.loc = ev.loc → ev'.order = ev.order →
       ev'.part = ev.part →
-      Does (.access c via ev au d) (.access h ev' a d')
+      (ev'.order = .na → ev'.label = ev.label ∧ ev'.ty = ev.ty ∧ ev'.width = ev.width ∧ ev'.exch = ev.exch) →
+      Does (.access c via ev au d) (.access (toHandle via) ev' a d')
   | lockWait (c l : Nat) : Does (.lockWait c l) (.lockWait c l)
   | lockAcquire (c l r : Nat) : Does (.lockAcquire c l r) (.lockAcquire c l r)
   | lockRelease (c l : Nat) : Does (.lockRelease c l) (.lockRelease c l)

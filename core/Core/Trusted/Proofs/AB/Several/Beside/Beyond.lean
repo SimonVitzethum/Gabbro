@@ -149,7 +149,7 @@ theorem Beyond.answer (Y : Beyond decl hw x k₀ n s) (E : Even x k₀ n s) (N :
         ⟨hc, h3, fun h7 => ?_, rfl, h1, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, h5, fun h7 =>
             ⟨fun _ => h6 h7, fun _ => .inl
             (h6 h7)⟩⟩,
-        .access rfl rfl rfl rfl h2 hp1, (fun _ h => by cases h), trivial⟩
+        .access rfl rfl rfl rfl h2 hp1 (fun h => by rw [h2] at h; cases h), (fun _ h => by cases h), trivial⟩
       obtain ⟨h8, h9, i, c', m, o, lb, k, pu, du, ly, shp, h10, h11, h12⟩ := h4 h7
       obtain ⟨h13, cell, h14, h15, h16⟩ := Y.usable hP hwf hB hk he hv hc (cap := ⟨h.base, h.gen, h.write⟩)
         (h8.resolve_right old)
@@ -175,15 +175,15 @@ theorem Beyond.answer (Y : Beyond decl hw x k₀ n s) (E : Even x k₀ n s) (N :
     · exact go (ev.value % 2 ^ 64) (Nat.mod_lt _ (Nat.two_pow_pos 64)) fun h => by rw [h1] at h; cases h
     · exact go _ (hw' _) fun _ => rfl
   · obtain ⟨h8, h9⟩ := E.place hP hwf hr N he h5
-    have go : ∀ k : Kind, (k = .data ∨ k = .device) → ∃ st, OutsideStep decl hw hw.confined hw.faults hw.crashes s st ∧
+    have go : ∀ k : Kind, (k = .data ∨ k = .device) → kd = toCellKind k false →
+      ∃ st, OutsideStep decl hw hw.confined hw.faults hw.crashes s st ∧
         Does st (.alloc c b m g o lb kd p 0 (rawLayout m) lb) ∧
-        StepFits s st (.alloc c b m g o lb kd p 0 (rawLayout m) lb) ∧ st.Lends := fun k hk =>
+        StepFits s st (.alloc c b m g o lb kd p 0 (rawLayout m) lb) ∧ st.Lends := fun k hk hq =>
       ⟨.alloc c b m lb k p 0 (rawLayout m) false lb, ⟨hc, rfl, rfl, hk, h1, rfl, h6, fun _ _ h => (by
-      rw [E.dur] at h; cases h), h8, h9, rfl, h2, h3, h4, h7⟩, .alloc, ⟨h5.trans (E.count b), fun h => by
-        rcases hk with rfl | rfl <;> cases h⟩, trivial⟩
+      rw [E.dur] at h; cases h), h8, h9, rfl, h2, h3, h4, h7⟩, .alloc, ⟨h5.trans (E.count b), hq⟩, trivial⟩
     rcases hkd with rfl | rfl
-    · exact go .data (.inl rfl)
-    · exact go .device (.inr rfl)
+    · exact go .data (.inl rfl) rfl
+    · exact go .device (.inr rfl) rfl
   · have h6 : e.ctx = c := by rcases h1 with rfl | rfl <;> rfl
     rw [h6] at hc
     have h7 := Y.usable hP hwf hB hk he hv hc (cap := ⟨h.base, h.gen, h.write⟩) h4
@@ -267,7 +267,7 @@ theorem Beyond.does (Y : Beyond decl hw x k₀ n s) (he : x.event n = some e) (h
   · have h7 : Open decl hw s l := by
       by_cases h8 : e.Loose l
       · cases h <;> first | exact h8.elim | skip
-        rename_i g1 g2 g3 g4 g5 g6
+        rename_i g1 g2 g3 g4 g5 g6 g7
         rw [← h8.2.1, g4]
         exact h5 _ _ _ _ _ rfl (g3 ▸ h8.1) (g5 ▸ h8.2.2)
       · exact Y.bare l fun h9 => h6 (h9.on he h8)
@@ -280,7 +280,8 @@ theorem Beyond.does (Y : Beyond decl hw x k₀ n s) (he : x.event n = some e) (h
         subst hb
         cases h6
         refine ⟨n, c, o, lb, k', pu, d', ly, shp, by rw [he, show g = _ from hf.1], fun h7 => ?_⟩
-        refine hf.2 h7 ?_
+        refine hf.2.trans ?_
+        rw [show k = .key from h7]
         cases ex with
         | false => rfl
         | true => cases (show k = .key from h7).symm.trans (h1.2.2.1 rfl)

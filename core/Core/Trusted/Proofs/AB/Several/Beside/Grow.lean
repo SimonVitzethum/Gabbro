@@ -194,7 +194,8 @@ theorem Footing.grow (S : Several code decl hw dom x) (H : Footing code decl hw 
     (hl : ∀ st, r = some st → Lending st e → decl.outside e.ctx = true)
     (hd : decl.outside e.ctx = false ∨ ∀ st, r = some st → st.Lends ∧
       OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref st) :
-    ∃ ix', Footing code decl hw dom x k₀ (n + 1) R u' (run ++ (r.toList ++ ps)) ix' L' := by
+    ∃ ix', Footing code decl hw dom x k₀ (n + 1) R u' (run ++ (r.toList ++ ps)) ix' L' ∧
+      ∀ st, r = some st → ix'[run.length]? = some n := by
   have hT := H.track.append H.le he hh (rs := r.toList ++ ps) (by
       intro st hst
       rcases List.mem_append.mp hst with h | h
@@ -221,10 +222,10 @@ theorem Footing.grow (S : Several code decl hw dom x) (H : Footing code decl hw 
     exact this ps _ (fun st h => (hps st h).1) h2
   have all : Neat x (n + 1) ∧ Even x k₀ (n + 1) (applyOpt u.ref r) ∧ Hands decl.outside x (n + 1) (applyOpt u.ref r) ∧
       Beyond decl hw x k₀ (n + 1) (applyOpt u.ref r) ∧
-      ∀ c, decl.outside c = false → Answered x c (n + 1) (applyOpt u.ref r) := by
+      (∀ c, decl.outside c = false → Answered x c (n + 1) (applyOpt u.ref r)) ∧ Made x (applyOpt u.ref r) := by
     rcases hr with ⟨rfl, h10, h11⟩ | ⟨st, rfl, h10, h11⟩
     · exact ⟨H.neat.idle he h10, H.even.idle he h10, H.hands.idle he h10, H.beyond.idle he h10, fun c hc =>
-        (H.answered c hc).idle he h10 fun m h => h11 ⟨_, _, h⟩⟩
+        (H.answered c hc).idle he h10 fun m h => h11 ⟨_, _, h⟩, H.made⟩
     · -- the step is safe where A stands
       obtain ⟨h14, h15, h16⟩ := hR.safeAt S H.root H.reached.ref
       have hd' : decl.outside st.ctx = false ∨ st.Lends := by
@@ -232,17 +233,18 @@ theorem Footing.grow (S : Several code decl hw dom x) (H : Footing code decl hw 
         exact hd.imp_right fun h => (h st rfl).1
       refine ⟨H.even.neat S.plain H.neat he h10 h11 hv h14 h16, H.even.does H.le he (S.plain _ _ he) h10 h11 h16,
         H.hands.does he h10 h11 (hl st rfl), H.beyond.does he h10 h11 hd' h14 h15 (fun c v d shp h => ?_) hv
-          fun c via ev a d h h1 h2 => ?_, fun c hc => (H.answered c hc).does he h10⟩
+          fun c via ev a d h h1 h2 => ?_, fun c hc => (H.answered c hc).does he h10,
+          H.made.does he h10 h11 fun c => (H.even.dom c).1⟩
       · subst h
         exact H.kept S (fun st h => (hps st h).1) hR href (hd'.resolve_right id) hv
       · subst h
         cases h10 with
-        | @access _ _ _ ev' _ _ d' h₁ a' g1 g2 g3 g4 g5 =>
+        | @access _ _ _ ev' _ _ d' a' g1 g2 g3 g4 g5 =>
           rcases hd with h3 | h3
           · exact absurd (g5.symm.trans (S.own _ _ _ _ _ he h3)) h2
           · have h4 := (h3 _ rfl).2
             exact open_after (S.pages c h4.1).1 hv h4 h14 h1
-  obtain ⟨hN, hE, hH, hB, hA⟩ := all
+  obtain ⟨hN, hE, hH, hB, hA, hM⟩ := all
   obtain ⟨es, h8, h8', h9⟩ := hR.by_
   have hS := S.safe R H.root es u' h8 h8'
   rw [← h9] at hS
@@ -250,11 +252,60 @@ theorem Footing.grow (S : Several code decl hw dom x) (H : Footing code decl hw 
     rw [h9]; exact S.free R H.root es u' h8 h8')).whole
     (fun a b e₁ e₂ l h0 hab hb => H.ordered a b e₁ e₂ l h0 hab (Nat.lt_of_lt_of_le hb H.le)) S.wf
       (H.base.across S.wf) (S.wf.lt_size he)
-  exact ⟨_, H.base, Nat.le_succ_of_le H.le, fun i h1 h2 h3 => by
+  refine ⟨_, ⟨H.base, Nat.le_succ_of_le H.le, fun i h1 h2 h3 => by
       rcases Nat.lt_succ_iff_lt_or_eq.mp h2 with h4 | rfl
       · exact H.up i h1 h4 h3
       · rcases h3 with h3 | h3 <;> (cases he.symm.trans h3; cases hh), H.root, hR, hT, hO,
     hP (fun _ _ h h' => h'.pace h) hE, hP (fun _ _ h h' => h'.pace h) hH, hN, hP (fun _ _ h h' => h'.pace h) hB,
-    fun c hc => hP (fun _ _ h h' => h'.pace h) (hA c hc)⟩
+    fun c hc => hP (fun _ _ h h' => h'.pace h) (hA c hc), hP (fun _ _ h h' => h'.pace h) hM, ?_, ?_⟩, ?_⟩
+  · intro j st a e' g1 g2 g3 g4
+    by_cases hj : j < run.length
+    · rw [List.getElem?_append_left hj] at g1
+      rw [List.getElem?_append_left (by rw [H.track.length]; exact hj)] at g2
+      rw [Before, List.take_append_of_le_length (Nat.le_of_lt hj)]
+      exact H.fits j st a e' g1 g2 g3 g4
+    · replace hj := Nat.le_of_not_lt hj
+      rw [List.getElem?_append_right hj] at g1
+      rw [List.getElem?_append_right (by rw [H.track.length]; exact hj)] at g2
+      cases (List.mem_replicate.mp (List.mem_of_getElem? g2)).2
+      cases he.symm.trans g3
+      have pace : ∀ {i : Nat}, ps[i]? = some st → False := fun h => by
+        have h1 := (hps st (List.mem_of_getElem? h)).1
+        cases g4 <;> exact h1
+      rcases hr with ⟨rfl, -⟩ | ⟨st', rfl, -, h11⟩
+      · exact (pace g1).elim
+      · rcases Nat.lt_or_eq_of_le hj with hj | rfl
+        · obtain ⟨q, hq⟩ := Nat.exists_eq_add_of_lt hj
+          rw [show j - run.length = q + 1 by omega] at g1
+          exact (pace g1).elim
+        · rw [Nat.sub_self] at g1
+          cases g1
+          rw [Before, List.take_left, State.after, ← H.reached.ref]
+          exact ⟨h11, hl _ rfl⟩
+  · intro j st a g1 g2 g3 i hi g4
+    by_cases hj : j < run.length
+    · have hj' : j < ix.length := by rw [H.track.length]; exact hj
+      rw [List.getElem?_append_left hj] at g1
+      rw [List.getElem?_append_left hj'] at g3
+      rw [List.getElem?_append_left (Nat.lt_trans hi hj')] at g4
+      exact H.lone j st a g1 g2 g3 i hi g4
+    · replace hj := Nat.le_of_not_lt hj
+      rw [List.getElem?_append_right hj] at g1
+      rw [List.getElem?_append_right (by rw [H.track.length]; exact hj)] at g3
+      cases (List.mem_replicate.mp (List.mem_of_getElem? g3)).2
+      have pace : ∀ {i : Nat}, ps[i]? = some st → False := fun h => g2 (hps st (List.mem_of_getElem? h)).1
+      have h1 : j = run.length := by
+        rcases hr with ⟨rfl, -⟩ | ⟨st', rfl, -⟩
+        · exact (pace g1).elim
+        · rcases Nat.lt_or_eq_of_le hj with hj | hj
+          · obtain ⟨q, hq⟩ := Nat.exists_eq_add_of_lt hj
+            rw [show j - run.length = q + 1 by omega] at g1
+            exact (pace g1).elim
+          · exact hj.symm
+      rw [List.getElem?_append_left (by rw [H.track.length, ← h1]; exact hi)] at g4
+      exact Nat.lt_irrefl _ (H.track.below _ (List.mem_of_getElem? g4))
+  rintro st rfl
+  rw [List.getElem?_append_right (by rw [H.track.length]), H.track.length, Nat.sub_self]
+  exact rfl
 
 end Gabbro.Core.Axiomatic

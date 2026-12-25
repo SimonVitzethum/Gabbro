@@ -58,3 +58,5 @@ public import Core.Lang.M0a.Proofs.Crew.Step
 public import Core.Lang.M0a.Proofs.Crew.Team
 public import Core.Lang.M0a.Proofs.Crew.Under
 public import Core.Lang.M0a.Proofs.Crew.Waited
+public import Core.Trusted.Proofs.AB.Several.Kept.Mirror
+public import Core.Trusted.Proofs.AB.Several.Kept.Order

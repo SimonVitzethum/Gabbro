@@ -47,6 +47,7 @@ structure Rooted (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (R
   ref : R.sys.ref = R.run.foldl Step.apply (State.empty dom none)
   ctl : RestartCtlOk code R.sys.ctl
   fallow : Fallow R.sys.ref
+  last : R.run = [] ∨ ∃ r, R.run = r ++ [.crash]
 
 theorem reachesBy_trans {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop} {a b c : Sys} {es es' : List (Option Ev)}
     (h : ReachesBy step a es b) (h' : ReachesBy step b es' c) : ReachesBy step a (es ++ es') c := by
@@ -58,7 +59,7 @@ theorem reachesBy_trans {Sys Ev : Type} {step : Sys → Option Ev → Sys → Pr
 theorem Rooted.first {c₀ : Ctx → Ctl} (h : RestartCtlOk code c₀) :
     Rooted code decl hw dom ⟨c₀, Root.first dom c₀, []⟩ :=
   ⟨h, ⟨[], .refl _, fun _ h => absurd h List.not_mem_nil, rfl⟩, fun _ h => absurd h List.not_mem_nil,
-    fun _ _ _ _ _ h => absurd h List.not_mem_nil, rfl, h, .empty dom⟩
+    fun _ _ _ _ _ h => absurd h List.not_mem_nil, rfl, h, .empty dom, .inl rfl⟩
 
 /-- No run of the code on A by its instructions and what outside parties do has a data race, from any start. -/
 def NoRaceOnA (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) : Prop :=
@@ -202,7 +203,7 @@ theorem Reached.crash (hR : Rooted code decl hw dom R) (h : Reached code decl hw
   obtain ⟨es₀, g4, g5, g6⟩ := hR.by_
   refine ⟨⟨Step.apply u.ref .crash, ctl', u.uarch, u.timeline⟩, rfl, rfl, ⟨hR.start, ⟨es₀ ++ es ++ [some (.env .crash)],
     fairProgress_reachesBy_snoc (reachesBy_trans g4 g1) (.env (r := .crash) hc ⟨fun _ => h3, fun h => absurd rfl h.1⟩),
-      fun o ho => ?_, ?_⟩, fun st hm => ?_, fun c v ev a d hm => ?_, ?_, h3, .crash h1 h2⟩, ?_⟩
+      fun o ho => ?_, ?_⟩, fun st hm => ?_, fun c v ev a d hm => ?_, ?_, h3, .crash h1 h2, .inr ⟨_, rfl⟩⟩, ?_⟩
   · rcases List.mem_append.mp ho with ho | ho
     · rcases List.mem_append.mp ho with ho | ho
       · exact g5 o ho

@@ -219,7 +219,8 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
     obtain ⟨rfl, rfl⟩ := hi
     have ha := C.addr k off
     refine ⟨_, _, .load r k off .na ty 1, ?_, ?_, ?_, fun h7 => ?_⟩
-    · exact .access rfl rfl rfl ha.symm rfl rfl
+    · rw [← C.cap k]
+      exact .access rfl rfl rfl ha.symm rfl rfl fun _ => ⟨rfl, rfl, rfl, rfl⟩
     · exact fun h _ => (by cases h)
     · intro _ _ _ _ h _
       cases h
@@ -240,7 +241,11 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
     have ha := C.addr k off
     refine ⟨_, _, .store k off q .na ty 1 none, ?_, ?_, fun _ _ _ _ h h' => (by cases h; cases h'),
       fun _ => ⟨C.next, fun evs => ?_⟩⟩
-    · exact .access rfl rfl rfl ha.symm rfl rfl
+    · rw [← C.cap k]
+      refine .access rfl rfl rfl ha.symm rfl rfl fun _ => ⟨?_, rfl, rfl, rfl⟩
+      show joinLabel (joinLabel (t.lab q) (t.lab off)) (joinLabel (t.capLab k) t.ctlLab) =
+        joinLabel (joinLabel (l.lab q) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab)
+      rw [C.lab, C.capLab, C.ctlLab]
     · exact fun _ _ => congrFun C.reg q
     show Ev.access (toHandle (l.cap k)) ⟨c, .write, l.addr k off, .na, l.reg q, none, 1, ty,
         joinLabel (joinLabel (l.lab q) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab), {}, none, none⟩ none 0 =
@@ -256,7 +261,7 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
     refine ⟨_, _, .alloc k sz lb kd pu ly ex b h5 h6 h10 h11 h7 hdur, ?_, ?_, fun _ _ _ _ h => (by cases h),
       fun _ => ⟨C.laid E k sz ⟨b, _, true⟩, fun evs => ?_⟩⟩
     · rw [C.reg, C.lab, C.ctlLab]; exact .alloc
-    · exact ⟨rfl, fun h1 h2 => (toCellKind_kindOf kd ex).symm.trans (by rw [h1, h2]; rfl)⟩
+    · exact ⟨rfl, (toCellKind_kindOf kd ex).symm⟩
     · show Ev.alloc c b (l.reg sz) _ _ lb (toCellKind (kindOf kd) ex) pu 0 ly (joinLabel (l.lab sz) l.ctlLab) = _
       rw [C.reg, C.lab, C.ctlLab, toCellKind_kindOf]; rfl
   | allocS k r sz lb kd pu ly ex b g o h4 h5 h6 h7 h8 h9 =>
@@ -268,7 +273,7 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
     refine ⟨_, _, .allocS k r sz lb kd pu ly ex b h5 h6 h10 h11 h7 hdur, ?_, ?_, fun _ _ _ _ h => (by cases h),
       fun _ => ⟨?_, fun evs => ?_⟩⟩
     · rw [C.reg, C.lab, C.ctlLab]; exact .alloc
-    · exact ⟨rfl, fun h1 h2 => (toCellKind_kindOf kd ex).symm.trans (by rw [h1, h2]; rfl)⟩
+    · exact ⟨rfl, (toCellKind_kindOf kd ex).symm⟩
     · have h12 := (C.laid E k sz ⟨b, (s.cells b).elim 0 fun c => c.gen + 1, true⟩).set r 1
               (joinLabel (joinLabel (l.lab sz) l.ctlLab) s.shapeLab)
       rw [C.lab, C.ctlLab, E.shape] at h12 ⊢
@@ -286,7 +291,7 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
     · rw [C.reg, C.lab, C.ctlLab]; exact .alloc
     · refine ⟨rfl, ?_⟩
       rw [PageUse.kind]
-      cases pu.device <;> exact nofun
+      cases pu.device <;> rfl
     · have h12 := (C.laid E k pg ⟨b, (s.cells b).elim 0 fun c => c.gen + 1, true⟩).set r 1
               (joinLabel (joinLabel (l.lab pg) l.ctlLab) s.shapeLab)
       rw [C.lab, C.ctlLab, E.shape] at h12 ⊢
