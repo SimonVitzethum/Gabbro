@@ -26,6 +26,24 @@ private meta def phaseWith {α : Type} (label : String) (fallback : String → �
 private meta def phase (label : String) (x : MetaM (Array String)) : MetaM (Array String) :=
   phaseWith label (fun m => #[m]) x
 
+/-- A guard phase that is computed without the elaborator, on a thread of its own; its time goes into `times`. -/
+private meta def apart {α : Type} (times : IO.Ref (Array (String × Nat))) (label : String) (x : Unit → α) :
+    IO (Task (Except IO.Error α)) :=
+  IO.asTask do
+    let started ← IO.monoMsNow
+    let result ← IO.lazyPure x
+    times.modify (·.push (label, (← IO.monoMsNow) - started))
+    return result
+
+/-- A guard phase of the elaborator on a thread of its own; its time goes into `times`. -/
+private meta def beside {α : Type} (times : IO.Ref (Array (String × Nat))) (label : String) (x : MetaM α) :
+    MetaM (Task (MetaM α)) :=
+  Meta.MetaM.asTask' do
+    let started ← IO.monoMsNow
+    let result ← x
+    times.modify (·.push (label, (← IO.monoMsNow) - started))
+    return result
+
 private meta def pins : Array (Name × UInt64) := pinTable
 
 /-- The safety roots of PERFECT-MODEL §2.2 that exist in `core/` today (the definitions of
@@ -207,26 +225,45 @@ elab "#check_core" : command => do
   let scanned := scans.flatMap (·.get)
   let mut errors := layoutErrors ++ hygiene ++ rootDeclErrors ++ (scanned.flatMap (·.2.errors)) ++
     trustedClosureErrors env trustedPureModules trustedPureModules
+  let times ← IO.mkRef (#[("sources, done at", (← IO.monoMsNow) - started)] : Array (String × Nat))
   let env := withAxiomSummaries (env.setExporting false)
   let elaboratedErrors ← liftTermElabM <| withEnv env do
-    let declarationTask ← Meta.MetaM.asTask' (phase "decision proofs" (proofErrors (coreDeclarations env)))
+    -- Every phase reads the same environment and none reads the result of another, so all of them run side by side;
+    -- the findings are put together in a fixed order below. The dependency index and the names are computed once.
+    let declarations := coreDeclarations env
+    let declarationTask ← beside times "decision proofs" (phase "decision proofs" (proofErrors declarations))
+    let stateMachineTask ← beside times "state machines" (phase "state machines" (stateMachineErrors env declarations))
+    let tier1Task ← beside times "tier-1 proofs" (phase "tier-1 proofs" (tier1ProofErrors trustedPureModules))
+    let importTask ← apart times "imports" fun _ => compiledImportErrors env
+    let shapeTask ← apart times "goal shape" fun _ => goalShapeErrors env declarations
     let roots := pins.map (·.1) ++ safety ++ zielRoots
     let index := indexDependencies env roots
-    -- The pin hashes walk the closure of every pin; run them on their own threads so that the
-    -- command's heartbeat budget does not grow with the number of pins.
-    let pinTask := Task.spawn fun _ => pinErrors env index pins
-    let dependencyErrors := compiledImportErrors env ++ pinTask.get ++ companionTypeErrors env pins
-      ++ safetyErrors env index safety ++ goalShapeErrors env (coreDeclarations env)
-    let aussageErrors ← phase "statement pins" (aussagePinErrors env index pins)
-    let stateMachineErrs ← phase "state machines" (stateMachineErrors env (coreDeclarations env))
-    let mut errors : Array String := #[]
+    times.modify (·.push ("names and index, done at", (← IO.monoMsNow) - started))
+    let pinTask ← apart times "pins" fun _ => pinErrors env index pins
+    let companionTask ← apart times "companions" fun _ => companionTypeErrors env pins
+    let safetyTask ← apart times "safety" fun _ => safetyErrors env index safety
+    let aussageTask ← beside times "statement pins" (phase "statement pins" (aussagePinErrors env index pins))
     let mut coveredNames : Std.HashSet Name := {}
     for (root, _) in pins do
       coveredNames := coveredNames.insert root
       for name in index.closure root do
         coveredNames := coveredNames.insert name
-    let binderTask ← Meta.MetaM.asTask' (phaseWith "binder" (fun m => (⟨#[m], #[]⟩ : BinderFindings))
-      (binderFindings env (coveredNames.contains ·)))
+    let covered := coveredNames
+    let binderTask ← beside times "binder" (phaseWith "binder" (fun m => (⟨#[m], #[]⟩ : BinderFindings))
+      (binderFindings env (covered.contains ·)))
+    let strukturTask ← beside times "Regel S (pins)"
+      (phase "Regel S (pins)" (strukturPropInfos env index (pins.map (·.1))))
+    let waisenTask ← beside times "Regel S (orphans)"
+      (phase "Regel S (orphans)" (strukturPropWaisenInfos env (covered.contains ·)))
+    let namenlosTask ← beside times "Regel N" (phaseWith "Regel N" (fun m => (#[m], #[]))
+      (namenloseAussageFehlerUndInfos env index zielRoots (covered.contains ·)))
+    let erlaubtTask ← beside times "Regel S (allowlist)"
+      (phase "Regel S (allowlist)" (strukturPropErlaubtFehler env))
+    let dependencyErrors := (← IO.ofExcept importTask.get) ++ (← IO.ofExcept pinTask.get) ++
+      (← IO.ofExcept companionTask.get) ++ (← IO.ofExcept safetyTask.get) ++ (← IO.ofExcept shapeTask.get)
+    let aussageErrors ← withoutModifyingState aussageTask.get
+    let stateMachineErrs ← withoutModifyingState stateMachineTask.get
+    let mut errors : Array String := #[]
     let binder ← withoutModifyingState binderTask.get
     errors := errors ++ binder.errors
     -- Strict binder findings (tier 1 and the correctness namespace) already stand in
@@ -235,16 +272,9 @@ elab "#check_core" : command => do
     -- timeout of the whole binder phase is an error through the phase fallback above.
     unless binder.infos.isEmpty do
       logInfo m!"statement findings ({binder.infos.size}):\n{String.intercalate "\n" binder.infos.toList}"
-    -- Regel S and Regel N share one task and the already computed closures, so the heartbeat
-    -- budget does not grow with the number of rules.
-    let erweitertTask ← Meta.MetaM.asTask' do
-      let struktur ← phase "Regel S (pins)" (strukturPropInfos env index (pins.map (·.1)))
-      let waisen ← phase "Regel S (orphans)" (strukturPropWaisenInfos env (coveredNames.contains ·))
-      let (namenlosFehler, namenlosInfos) ← phaseWith "Regel N" (fun m => (#[m], #[]))
-        (namenloseAussageFehlerUndInfos env index zielRoots (coveredNames.contains ·))
-      let erlaubtFehler ← phase "Regel S (allowlist)" (strukturPropErlaubtFehler env)
-      return (struktur ++ waisen, namenlosFehler, namenlosInfos, erlaubtFehler)
-    let (strukturInfos, namenlosFehler, namenlosInfos, erlaubtFehler) ← withoutModifyingState erweitertTask.get
+    let strukturInfos := (← withoutModifyingState strukturTask.get) ++ (← withoutModifyingState waisenTask.get)
+    let (namenlosFehler, namenlosInfos) ← withoutModifyingState namenlosTask.get
+    let erlaubtFehler ← withoutModifyingState erlaubtTask.get
     errors := errors ++ namenlosFehler ++ erlaubtFehler
     -- A Regel S finding that a structure could not be scanned (heartbeat), that a field type
     -- exceeds the depth bound of the proposition test, or that a whole Regel S phase exceeded
@@ -263,11 +293,13 @@ elab "#check_core" : command => do
     let namenlosRest := namenlosInfos.filter (fun s => !s.contains "could not be scanned")
     unless namenlosRest.isEmpty do
       logInfo m!"unnamed statement findings ({namenlosRest.size}):\n{String.intercalate "\n" namenlosRest.toList}"
-    errors := errors ++ (← phase "tier-1 proofs" (tier1ProofErrors trustedPureModules))
+    errors := errors ++ (← withoutModifyingState tier1Task.get)
     return dependencyErrors ++ aussageErrors ++ stateMachineErrs ++ (← withoutModifyingState declarationTask.get) ++ errors
   errors := errors ++ elaboratedErrors
   for error in errors do
     logError error
+  let listed := (← times.get).toList.map fun (label, ms) => s!"{label} {ms}"
+  logInfo m!"Guard phases (ms): {String.intercalate ", " listed}"
   logInfo m!"Core guards ran in {(← IO.monoMsNow) - started} ms"
 
 end Gabbro.Core.Waechter
