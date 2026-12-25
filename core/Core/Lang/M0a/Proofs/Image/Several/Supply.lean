@@ -31,6 +31,21 @@ theorem Fresh.world (h : Fresh W B s) : World tr img W 0 B s where
   ended k _ hk := by cases (h.book.done k).symm.trans hk
   words := h.words
 
+/-- The last step of a run leads to its last state. -/
+theorem SRun.last (h : SRun img os hw s tr s') : ∀ {i : Nat} {u : SState} {e : SEv}, tr[i]? = some (u, e) →
+    i + 1 = tr.length → SStep img.code os hw u e s' := by
+  induction h with
+  | nil => intro i u e h; cases h
+  | cons h1 h2 ih =>
+    intro i u e h h3
+    cases i with
+    | zero =>
+      cases h
+      cases h2 with
+      | nil => exact h1
+      | cons => cases h3
+    | succ n => exact ih h (Nat.succ.inj h3)
+
 /-- A run from the state `s₀` whose every step is described: `I` is what the text keeps of the books and the state. -/
 theorem SRun.books (hr : SRun img os hw s tr s') (hcold : tr.Cold)
     (hmap : ∀ n args r, os.maps n args r = img.io.maps n args r)
@@ -39,7 +54,8 @@ theorem SRun.books (hr : SRun img os hw s tr s') (hcold : tr.Cold)
     (hstep : ∀ n B s e s', I n B s → World tr img W n B s → Ordered tr img W n B →
       tr[n]? = some (s, e) → SStep img.code os hw s e s' →
       ∃ B', Act tr img os W n B s e s' B' ∧ I (n + 1) B' s') :
-    ∃ G, Books tr img W G ∧ ∀ n s e, tr[n]? = some (s, e) → World tr img W n (G n) s ∧ I n (G n) s := by
+    ∃ G, Books tr img W G ∧ (∀ n s e, tr[n]? = some (s, e) → World tr img W n (G n) s ∧ I n (G n) s) ∧
+      ∃ B, I tr.length B s' := by
   have good : ∀ n B, ∃ B', (∀ s e, tr[n]? = some (s, e) →
       World tr img W n B s ∧ Ordered tr img W n B ∧ I n B s) →
       (n < tr.length → Uses tr img W B n) ∧ (n + 1 < tr.length → Does tr img W B n B' ∧ Buffers tr img B B' n) ∧
@@ -95,7 +111,17 @@ theorem SRun.books (hr : SRun img os hw s tr s') (hcold : tr.Cold)
         · exact h0.book.locks l b (.inl ⟨w, hw, hb⟩)
         · cases h4.symm.trans hr
     | succ n ih => exact (hf n (G n) ih).2.2
-  exact ⟨G, ⟨h0.book, fun n hn => (hf n (G n) (all n)).1 hn,
-    fun n hn => (hf n (G n) (all n)).2.1 hn⟩, fun n s e hn => ⟨(all n s e hn).1, (all n s e hn).2.2⟩⟩
+  refine ⟨G, ⟨h0.book, fun n hn => (hf n (G n) (all n)).1 hn,
+    fun n hn => (hf n (G n) (all n)).2.1 hn⟩, fun n s e hn => ⟨(all n s e hn).1, (all n s e hn).2.2⟩, ?_⟩
+  cases hl : tr.length with
+  | zero =>
+    cases List.length_eq_zero_iff.mp hl
+    cases hr
+    exact ⟨B, hI⟩
+  | succ n =>
+    have hn := List.getElem?_eq_getElem (hl ▸ Nat.lt_succ_self n : n < tr.length)
+    obtain ⟨h1, h2, h3⟩ := all n _ _ hn
+    obtain ⟨B', _, h4⟩ := hstep n _ _ _ _ h3 h1 h2 hn (SRun.last hr hn hl.symm)
+    exact ⟨B', h4⟩
 
 end Gabbro.Core.S.Ledger

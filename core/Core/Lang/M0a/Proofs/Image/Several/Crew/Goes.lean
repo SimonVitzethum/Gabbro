@@ -12,7 +12,8 @@ public import Core.Lang.M0a.Proofs.Image.Several.Crew.Turns
 namespace Gabbro.Core.S.Ledger
 
 variable {tr : STrace} {img : SImage} {os : Os} {hw : SHw} {W : Sites} {B : Book} {D : Nat → Deal}
-  {j k n nn r c : Nat} {args : List Nat} {s s' : SState} {t : Thread} {e : SEv} {P : Nat → Sight → Prop} {σ : Sight}
+  {j k n nn r c : Nat} {args : List Nat} {s s' : SState} {t : Thread} {e : SEv} {P P₀ P₁ : Nat → Sight → Prop} {σ
+      : Sight}
   {Q : Nat → Prop} {R : (Nat → Prop) → Bytes → Prop} {K : Kid}
 
 /-- A call that waits for a thread returns when that one has ended. -/
@@ -24,7 +25,9 @@ theorem step_await (hs : SStep img.code os hw s (.call k nn args r []) s') (h : 
     rwa [hu] at h2
 
 /-- The start of a thread at a place of the text. -/
-theorem goes_spawn (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s)
+theorem goes_spawn (hI : Crew tr img os W P₀ D n B s)
+    (hP : ∀ j τ, j ≠ k → s.threads j ≠ none → P₀ j τ → P j τ) (hk : ∀ τ, P₁ k τ → P k τ)
+    (hk' : ∀ j τ, j ≠ k → s.threads j = none → P₁ j τ → P j τ) (hw' : World tr img W n B s)
     (ho : Ordered tr img W n B) (hs' : Sees tr img W n B s k t σ) (hd : σ.deal = D k)
     (ht : s.threads k = some t) (hn : tr[n]? = some (s, .call k nn args r []))
     (hs : SStep img.code os hw s (.call k nn args r []) s')
@@ -35,10 +38,10 @@ theorem goes_spawn (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s
     (h5 : Quiet (img.ann σ.t.rip)) (h6 : ∀ b, Q b → σ.own b)
     (h8 : ∀ r h entry sp, r < 2 ^ 64 - 1 → σ.deal.kids r = none →
       os.spawn h (σ.t.reg .rax) σ.t.args = some (entry, sp) →
-      P k ⟨called os hw σ.t r, fun b => ¬ Q b ∧ σ.own b, mask (fun b => ¬ Q b ∧ σ.own b) σ.val,
+      P₁ k ⟨called os hw σ.t r, fun b => ¬ Q b ∧ σ.own b, mask (fun b => ¬ Q b ∧ σ.own b) σ.val,
         σ.stand, True, False, σ.deal.started r ⟨(entry, σ.t.args.getD 2 0), R⟩⟩)
-    (h9 : ∀ j h entry sp, os.spawn h (σ.t.reg .rax) σ.t.args = some (entry, sp) →
-      P j ⟨⟨entry, fun q => if q = .rsp then word sp
+    (h9 : ∀ j h entry sp, j ≠ k → os.spawn h (σ.t.reg .rax) σ.t.args = some (entry, sp) →
+      P₁ j ⟨⟨entry, fun q => if q = .rsp then word sp
           else word (os.spawnRegs (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags q),
         os.spawnFlags (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags, [], false,
           (entry, σ.t.args.getD 2 0), false⟩,
@@ -51,7 +54,7 @@ theorem goes_spawn (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s
     obtain ⟨u, c4, _⟩ := hI.bound.kids _ _ c1 c2 _ _ c3
     rw [c4]
     exact nofun
-  obtain ⟨B', entry, sp, ha, d1, d2, d3, d4, d5⟩ := went_spawn (P := P) (Q := Q) (R := R) hw' ho hI.few hs' ht hn hs
+  obtain ⟨B', entry, sp, ha, d1, d2, d3, d4, d5⟩ := went_spawn (P := P₁) (Q := Q) (R := R) hw' ho hI.few hs' ht hn hs
     h1 h2 h3 h0 h4 h5 h6 (fun j c1 => by
       rw [hd]
       cases c2 : (D k).kids j with
@@ -104,7 +107,7 @@ theorem goes_spawn (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s
       · rw [e3 j c4 c5]
     · cases h6
       cases b1.symm.trans h7
-  refine ⟨B', D', ha, hI.on (k := k) ha hw' ho hn hs hc nofun (alone_else rfl) (fun j c1 c2 => ?_)
+  refine ⟨B', D', ha, hI.on (k := k) hP ha hw' ho hn hs hc nofun (alone_else rfl) (fun j c1 c2 => ?_)
     (fun j u c1 c2 => ?_) (fun t' c1 _ => ?_) ⟨fun k' t' c1 c2 j K c3 => ?_, fun k₁ k₂ t₁ t₂ j c1 c2 c3 c4 c5 c6 => ?_⟩
         hun⟩
   · exact e3 j (fun c3 => c2 (c3 ▸ d1)) c1
@@ -112,9 +115,9 @@ theorem goes_spawn (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s
     subst c3
     cases d2.symm.trans c2
     obtain ⟨τ, c4, c5, c6⟩ := d4
-    exact ⟨τ, c4, c5, c6.trans e1.symm⟩
+    exact ⟨τ, c4, hk' _ τ (Ne.symm hkr) d1 c5, c6.trans e1.symm⟩
   · obtain ⟨τ, c4, c5, c6⟩ := d5 t' c1
-    exact ⟨τ, c4, c5, c6.trans (by rw [e2, hd])⟩
+    exact ⟨τ, c4, hk τ c5, c6.trans (by rw [e2, hd])⟩
   · by_cases c4 : k' = r
     · subst c4
       rw [e1] at c3
@@ -147,7 +150,8 @@ theorem goes_spawn (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s
     · exact hI.bound.once k₁ k₂ _ _ j f2 f3 g2 g3 f4 g4
 
 /-- The wait for a thread at a place of the text. -/
-theorem goes_join (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s)
+theorem goes_join (hI : Crew tr img os W P₀ D n B s)
+    (hP : ∀ j τ, j ≠ k → s.threads j ≠ none → P₀ j τ → P j τ) (hw' : World tr img W n B s)
     (ho : Ordered tr img W n B) (hs' : Sees tr img W n B s k t σ) (hd : σ.deal = D k)
     (ht : s.threads k = some t) (hn : tr[n]? = some (s, .call k nn args r []))
     (hs : SStep img.code os hw s (.call k nn args r []) s')
@@ -207,7 +211,7 @@ theorem goes_join (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s)
         exact nofun
       · rw [h7]
         exact nofun
-  refine ⟨_, _, ha, hI.on (k := k) ha hw' ho hn hs hc nofun (alone_else rfl) (fun j' c1 _ => e2 c1)
+  refine ⟨_, _, ha, hI.on (k := k) hP ha hw' ho hn hs hc nofun (alone_else rfl) (fun j' c1 _ => e2 c1)
     (fun j' u c1 c2 => by cases (hnew j' c1).symm.trans c2) (fun t' c1 _ => ?_)
     ⟨fun k' t' c1 c2 j' K' c3 => ?_, fun k₁ k₂ t₁ t₂ j' c1 c2 c3 c4 c5 c6 => ?_⟩ hun⟩
   · obtain ⟨τ, c4, c5, c6⟩ := hg t' c1

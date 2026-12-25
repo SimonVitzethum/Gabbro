@@ -33,7 +33,8 @@ structure Minds (l : Nat) (p q : Place) : Prop where
     locks, start threads and wait for them. -/
 def Body (T : Place → Place → Prop) (l a z : Nat) : Prop :=
   ∀ k p, p.at_ = a → p.stand l = .holds → (∀ b, W.keeps l b → p.own b) → p.reg .rbp = 8 * y.base →
-    p.reg .r8 = 0 → (∀ q, q.at_ = z → Minds W l p q → T p q → From img os hw W G k q) → From img os hw W G k p
+    p.reg .r8 = 0 → (∀ q, q.at_ = z → Minds W l p q → T p q → From img os hw W (Trail.free G) k q) → From img os hw W
+        (Trail.free G) k p
 
 /-- The text of a critical section: the lock is taken, a body runs, the lock is left. -/
 structure Section (T : Place → Place → Prop) (l a z : Nat) : Prop where
@@ -44,7 +45,7 @@ structure Section (T : Place → Place → Prop) (l a z : Nat) : Prop where
 end
 
 variable {img : SImage} {os : Os} {hw : SHw} {W : Sites} {G : Nat → Sight → Prop}
-  {y : Yard} {k l a z : Nat} {p : Place}
+  {y : Yard} {k : Walk Unit} {l a z : Nat} {p : Place}
   {T : Place → Place → Prop}
 
 /-- **A critical section around any body**: a thread that is ready for the lock `l` comes behind it, standing at every
@@ -52,9 +53,10 @@ variable {img : SImage} {os : Os} {hw : SHw} {W : Sites} {G : Nat → Sight → 
 theorem From.section_ (hy : Seats W y l) (h : Section img os hw W G y T l a z) (ha : p.at_ = a) (h1 : Ready W l p)
     (hb : p.reg .rbp = 8 * y.base) (hz : p.reg .r8 = 0)
     (h2 : ∀ t u q, Took W l p t → T t u → Left W l u q → q.at_ = z + 3 → q.stand = p.stand →
-      q.deal = p.deal → q.reg .rbp = 8 * y.base → q.reg .r8 = 0 → From img os hw W G k q) : From img os hw W G k p := by
+      q.deal = p.deal → q.reg .rbp = 8 * y.base → q.reg .r8 = 0 → From img os hw W (Trail.free G) k q) : From img os hw
+          W (Trail.free G) k p := by
   subst ha
-  refine From.lock hy h.lock h1 fun t e => ?_
+  refine From.lock hy h.lock h1 fun _ t _ e => .free ?_
   have hs : t.stand l = .holds := by
     rw [e.stand]
     exact Function.update_self ..
@@ -62,7 +64,7 @@ theorem From.section_ (hy : Seats W y l) (h : Section img os hw W G y T l a z) (
   have r2 : t.reg .r8 = 0 := (e.reg .r8 nofun nofun nofun).trans hz
   refine h.body k t e.at_ hs (fun b hb => (e.own b).mpr (.inl hb)) r1 r2 fun u u1 u2 u3 => ?_
   subst u1
-  refine From.unlock (l := l) hy h.unlock (by rw [u2.stand]; exact hs) u2.keeps fun v g => ?_
+  refine From.unlock (l := l) hy h.unlock (by rw [u2.stand]; exact hs) u2.keeps fun _ v _ _ _ g => .free ?_
   refine h2 t u v e u3 g g.at_ ?_ (g.deal.trans (u2.deal.trans e.deal))
     ((g.reg .rbp nofun nofun).trans (u2.base.trans r1)) ((g.reg .r8 nofun nofun).trans (u2.zero.trans r2))
   rw [g.stand, u2.stand, e.stand, Function.update_idem, ← h1.out, Function.update_eq_self]
@@ -75,7 +77,8 @@ theorem From.visit {Z : Nat → Prop} (hy : Seats W y l) (h : Section img os hw 
     (h1 : Ready W l p) (hb : p.reg .rbp = 8 * y.base) (hz : p.reg .r8 = 0)
     (h2 : ∀ b, Z b → p.own b ∧ ¬ W.keeps l b)
     (h3 : ∀ q, q.at_ = z + 3 → q.stand = p.stand → q.deal = p.deal → q.reg .rbp = 8 * y.base → q.reg .r8 = 0 →
-      (∀ b, Z b → q.own b ∧ q.val b = p.val b) → From img os hw W G k q) : From img os hw W G k p := by
+      (∀ b, Z b → q.own b ∧ q.val b = p.val b) → From img os hw W (Trail.free G) k q) : From img os hw W (Trail.free G)
+          k p := by
   refine From.section_ hy h ha h1 hb hz fun t u q e1 e2 e3 c1 c2 c3 c4 c5 => h3 q c1 c2 c3 c4 c5 fun b hb => ?_
   obtain ⟨d1, d2⟩ := h2 b hb
   obtain ⟨f1, f2⟩ := e2 b hb ((e1.own b).mpr (.inr d1))

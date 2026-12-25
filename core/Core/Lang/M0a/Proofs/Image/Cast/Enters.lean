@@ -85,18 +85,17 @@ theorem Cast.Ok.seats (O : Z.Ok img os hw W) (hc : Z.mem c) (hl : l ∈ Z.locks)
 
 /-- **A context begins.** -/
 theorem Cast.Ok.enters (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Enter c p) (ha : p.at_ = Z.entry c) :
-    From img os hw W (Z.At W os) j p := fun σ hσ => by
+    From img os hw W (Z.trail img os W) ⟨Z.start c, j⟩ p := fun σ hσ => by
   have hown : ∀ b, Z.Lands c b → σ.own b := fun b h1 => (hσ.own b).mpr (h.own b h1)
   have hval : ∀ b, σ.own b → σ.val b = p.val b := fun b h1 => hσ.val b ((hσ.own b).mp h1)
-  obtain ⟨d, h1, h2⟩ := O.begins c hc ⟨p.at_, p.reg, σ.t.flags, p.val, os.loaded⟩ ha h.stack h.zero rfl
-  have h3 : d.rooms [] = [] := by
-    cases d with
-    | gone b n => exact absurd rfl (h1 b n)
-    | _ => rfl
-  refine Cast.Way.there (J := []) h2 (fun _ => ⟨[], rfl, fun hl => hl, fun _ => trivial⟩) hc
+  have h2 := O.begins c hc ⟨p.at_, p.reg, σ.t.flags, p.val, os.loaded⟩ ha h.stack h.zero rfl
+  have h3 : (Due.first (Z.img c).marked).rooms [] = [] := by
+    rw [Due.first]
+    split <;> rfl
+  refine Cast.Way.there (J := []) h2 .refl (fun _ => ⟨[], rfl, fun hl => hl, fun _ => trivial⟩) hc
     ⟨hσ.buf, hσ.rip, hσ.reg, rfl, h.words, hval, hown, ?_, ?_⟩ ⟨fun h0 => ?_, fun l => ⟨nofun, fun h4 => absurd rfl h4,
       fun _ => by rw [hσ.stand]; exact h.stand l⟩⟩
-  · show ∃ r, _ ∧ Rooms _ _ _ (d.rooms []) r
+  · show ∃ r, _ ∧ Rooms _ _ _ ((Due.first (Z.img c).marked).rooms []) r
     rw [h3]
     exact ⟨[], rfl, nofun, nofun, nofun, .nil, nofun, nofun, .nil⟩
   · rw [hσ.deal]

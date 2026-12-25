@@ -64,26 +64,35 @@ def called (os : Os) (hw : SHw) (t : Thread) (r : Nat) : Thread :=
     flags := os.callFlags (t.reg .rax) t.args t.reg t.flags }
   (((tc.set .rax r).set .rcx (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags)).next
 
-/-- The next instruction of thread `k`, which sees `σ`, and what holds after it; `P` are the places of the text. -/
-inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sight → Prop) (k : Nat)
+/-- How a thread comes from one place to the next: an instruction or an answered call, a look that found no answer, a
+    wait a signal ended, or the call that ends the thread. -/
+inductive How where
+  | on
+  | miss
+  | intr
+  | gone
+
+/-- The next instruction of thread `k`, which sees `σ`, and what holds after it; `P` are the places of the text it may
+    come to, by how it comes there. The call that ends a thread is asked for at its own place. -/
+inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : How → Nat → Sight → Prop) (k : Nat)
     (σ : Sight) : Prop where
   | step {i : SInstr} : img.code σ.t.rip = some i → Local i → Sure σ.t i →
       (∀ a, reach σ.t i = some a → ∀ b, a ≤ b → b < a + 8 → σ.own b) → Quiet (img.ann σ.t.rip) →
       (∀ start t' m', Exec hw start σ.val σ.t i t' m' →
-        P k ⟨norm t', σ.own, mask σ.own (t'.view m'), σ.stand, cleaned i σ.clean, σ.alone, σ.deal⟩) →
+        P .on k ⟨norm t', σ.own, mask σ.own (t'.view m'), σ.stand, cleaned i σ.clean, σ.alone, σ.deal⟩) →
       Case img os hw W P k σ
   /-- A look at the number the lock serves: the thread learns whether it is its own. -/
   | look {l v : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.locked .cmpxchg o d) → σ.t.addr o = 8 * W.turn l →
       σ.t.reg .rax = v → σ.t.reg d = v → v < 2 ^ 64 → σ.stand l = .waits v → Quiet (img.ann σ.t.rip) →
-      P k ⟨{ σ.t.next with flags := cmpFlags v v }, σ.own, σ.val, Function.update σ.stand l .turn, True, σ.alone,
+      P .on k ⟨{ σ.t.next with flags := cmpFlags v v }, σ.own, σ.val, Function.update σ.stand l .turn, True, σ.alone,
         σ.deal⟩ →
       (∀ u, u ≠ v → u < 2 ^ 64 →
-        P k ⟨{ (σ.t.set .rax u).next with flags := cmpFlags v u }, σ.own, σ.val, σ.stand, True, σ.alone, σ.deal⟩) →
+        P .on k ⟨{ (σ.t.set .rax u).next with flags := cmpFlags v u }, σ.own, σ.val, σ.stand, True, σ.alone, σ.deal⟩) →
       Case img os hw W P k σ
   /-- The thread enters the queue and learns its number. -/
   | enter {l : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.locked .xadd o d) → σ.t.addr o = 8 * W.next l →
       σ.t.reg d = 1 → σ.stand l = .out → Quiet (img.ann σ.t.rip) →
-      (∀ v fl, v < 2 ^ 64 → P k ⟨{ (σ.t.set d v).next with flags := fl }, σ.own, σ.val,
+      (∀ v fl, v < 2 ^ 64 → P .on k ⟨{ (σ.t.set d v).next with flags := fl }, σ.own, σ.val,
         Function.update σ.stand l (.waits v), True, σ.alone, σ.deal⟩) →
       Case img os hw W P k σ
   /-- The thread takes the lock, and with it the bytes the lock keeps, whatever they hold. -/
@@ -91,41 +100,41 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sigh
       img.ann σ.t.rip = some (.acquire l (W.rank l)) → σ.stand l = .turn →
       (∀ l', σ.stand l' = .holds → W.rank l' < W.rank l) →
       (∀ start t' m' val, Exec hw start σ.val σ.t i t' m' → (∀ b, σ.own b → val b = σ.val b) →
-        P k ⟨norm t', fun b => W.keeps l b ∨ σ.own b, mask (fun b => W.keeps l b ∨ σ.own b) val,
+        P .on k ⟨norm t', fun b => W.keeps l b ∨ σ.own b, mask (fun b => W.keeps l b ∨ σ.own b) val,
           Function.update σ.stand l .holds, cleaned i σ.clean, σ.alone, σ.deal⟩) →
       Case img os hw W P k σ
   /-- The thread leaves the lock and what it keeps. -/
   | leave {l : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.locked .xadd o d) → σ.t.addr o = 8 * W.turn l →
       σ.t.reg d = 1 → img.ann σ.t.rip = some (.release l) → σ.stand l = .holds → (∀ b, W.keeps l b → σ.own b) →
-      (∀ v fl, v < 2 ^ 64 → P k ⟨{ (σ.t.set d v).next with flags := fl }, fun b => ¬ W.keeps l b ∧ σ.own b,
+      (∀ v fl, v < 2 ^ 64 → P .on k ⟨{ (σ.t.set d v).next with flags := fl }, fun b => ¬ W.keeps l b ∧ σ.own b,
         mask (fun b => ¬ W.keeps l b ∧ σ.own b) σ.val, Function.update σ.stand l .out, True, σ.alone, σ.deal⟩) →
       Case img os hw W P k σ
   | call : img.code σ.t.rip = some .syscall → os.exits (σ.t.reg .rax) = false →
       (∀ h, os.spawn h (σ.t.reg .rax) σ.t.args = none) → (∀ r, os.maps (σ.t.reg .rax) σ.t.args r = none) →
       os.unmaps (σ.t.reg .rax) σ.t.args = none →
       CallsIn img (σ.t.reg .rax) σ.t.args σ.own → Quiet (img.ann σ.t.rip) →
-      (∀ r, r < 2 ^ 64 → P k ⟨called os hw σ.t r, σ.own, σ.val, σ.stand, σ.clean, σ.alone, σ.deal⟩) →
-      (os.looks (σ.t.reg .rax) σ.t.args = true → P k { σ with t := missed hw σ.t }) →
-      (os.blocks (σ.t.reg .rax) σ.t.args = true → os.signals = true → P k { σ with t := woken hw σ.t }) →
+      (∀ r, r < 2 ^ 64 → P .on k ⟨called os hw σ.t r, σ.own, σ.val, σ.stand, σ.clean, σ.alone, σ.deal⟩) →
+      (os.looks (σ.t.reg .rax) σ.t.args = true → P .miss k { σ with t := missed hw σ.t }) →
+      (os.blocks (σ.t.reg .rax) σ.t.args = true → os.signals = true → P .intr k { σ with t := woken hw σ.t }) →
       Case img os hw W P k σ
   /-- The thread ends, outside every queue. -/
   | exit : img.code σ.t.rip = some .syscall → os.exits (σ.t.reg .rax) = true →
       (∀ h, os.spawn h (σ.t.reg .rax) σ.t.args = none) → (∀ r, os.maps (σ.t.reg .rax) σ.t.args r = none) →
       Mute os (σ.t.reg .rax) σ.t.args →
       CallsIn img (σ.t.reg .rax) σ.t.args σ.own → Quiet (img.ann σ.t.rip) → σ.clean →
-      (∀ l, σ.stand l = .out) → σ.deal.due σ.own σ.val → Case img os hw W P k σ
+      (∀ l, σ.stand l = .out) → σ.deal.due σ.own σ.val → P .gone k σ → Case img os hw W P k σ
   /-- The thread starts another, gives it the bytes `Q`, and agrees with it that it leaves `R`; or the host refuses. -/
   | spawn (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) : img.code σ.t.rip = some .syscall →
       os.exits (σ.t.reg .rax) = false →
       (∀ r, os.maps (σ.t.reg .rax) σ.t.args r = none) → Mute os (σ.t.reg .rax) σ.t.args →
       CallsIn img (σ.t.reg .rax) σ.t.args σ.own → Quiet (img.ann σ.t.rip) → (∀ b, Q b → σ.own b) →
       (∀ r h v m, os.answer h (σ.t.reg .rax) σ.t.args v m r [] → os.spawn h (σ.t.reg .rax) σ.t.args = none →
-        P k ⟨called os hw σ.t r, σ.own, σ.val, σ.stand, σ.clean, σ.alone, σ.deal⟩) →
+        P .on k ⟨called os hw σ.t r, σ.own, σ.val, σ.stand, σ.clean, σ.alone, σ.deal⟩) →
       (∀ r h entry sp, r < 2 ^ 64 - 1 → σ.deal.kids r = none → os.spawn h (σ.t.reg .rax) σ.t.args = some (entry, sp) →
-        P k ⟨called os hw σ.t r, fun b => ¬ Q b ∧ σ.own b, mask (fun b => ¬ Q b ∧ σ.own b) σ.val,
+        P .on k ⟨called os hw σ.t r, fun b => ¬ Q b ∧ σ.own b, mask (fun b => ¬ Q b ∧ σ.own b) σ.val,
           σ.stand, True, False, σ.deal.started r ⟨(entry, σ.t.args.getD 2 0), R⟩⟩) →
-      (∀ j h entry sp, os.spawn h (σ.t.reg .rax) σ.t.args = some (entry, sp) →
-        P j ⟨⟨entry, fun q => if q = .rsp then word sp
+      (∀ j h entry sp, j ≠ k → os.spawn h (σ.t.reg .rax) σ.t.args = some (entry, sp) →
+        P .on j ⟨⟨entry, fun q => if q = .rsp then word sp
             else word (os.spawnRegs (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags q),
           os.spawnFlags (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags, [], false,
             (entry, σ.t.args.getD 2 0), false⟩,
@@ -139,7 +148,7 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sigh
       os.awaits (σ.t.reg .rax) σ.t.args = some j → σ.deal.kids j = some K → img.decl.ctxOf K.entry = some c →
       (∀ r own val, r < 2 ^ 64 → (∀ b, σ.own b → val b = σ.val b) → (∀ b, own b → ¬ σ.own b) →
         K.brings own (mask own val) →
-        P k ⟨called os hw σ.t r, fun b => own b ∨ σ.own b, mask (fun b => own b ∨ σ.own b) val, σ.stand, σ.clean,
+        P .on k ⟨called os hw σ.t r, fun b => own b ∨ σ.own b, mask (fun b => own b ∨ σ.own b) val, σ.stand, σ.clean,
           σ.alone, σ.deal.joined j⟩) →
       Case img os hw W P k σ
   /-- The thread asks for memory: what it gets is nobody's, and apart from what the image was loaded with. -/
@@ -151,10 +160,10 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sigh
         (∀ b, a ≤ b ∧ b < a + len → ¬ σ.own b) → (∀ q ∈ os.loaded, a + len ≤ q.1 ∨ q.1 + q.2 ≤ a) →
         (∀ b, σ.own b → val b = σ.val b) →
         (∀ b, a ≤ b ∧ b < a + len → os.persistent b = false → os.zeroesMaps = true → val b = 0) →
-        P k ⟨called os hw σ.t r, fun b => (a ≤ b ∧ b < a + len) ∨ σ.own b,
+        P .on k ⟨called os hw σ.t r, fun b => (a ≤ b ∧ b < a + len) ∨ σ.own b,
           mask (fun b => (a ≤ b ∧ b < a + len) ∨ σ.own b) val, σ.stand, σ.clean, σ.alone, σ.deal⟩) →
       (∀ r, r < 2 ^ 64 → os.maps (σ.t.reg .rax) σ.t.args r = none →
-        P k ⟨called os hw σ.t r, σ.own, σ.val, σ.stand, σ.clean, σ.alone, σ.deal⟩) →
+        P .on k ⟨called os hw σ.t r, σ.own, σ.val, σ.stand, σ.clean, σ.alone, σ.deal⟩) →
       Case img os hw W P k σ
   /-- The thread gives memory back that it owns; the host may refuse. -/
   | unmap {a len : Nat} : img.code σ.t.rip = some .syscall → os.exits (σ.t.reg .rax) = false →
@@ -164,8 +173,8 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : Nat → Sigh
       os.blocks (σ.t.reg .rax) σ.t.args = false ∨ os.signals = false →
       CallsIn img (σ.t.reg .rax) σ.t.args σ.own → Quiet (img.ann σ.t.rip) →
       (∀ b, a ≤ b ∧ b < a + len → σ.own b ∧ ∀ l, ¬ W.keeps l b) →
-      (∀ r, r < 2 ^ 64 → P k ⟨called os hw σ.t r, σ.own, σ.val, σ.stand, σ.clean, σ.alone, σ.deal⟩) →
-      P k ⟨called os hw σ.t 0, fun b => ¬ (a ≤ b ∧ b < a + len) ∧ σ.own b,
+      (∀ r, r < 2 ^ 64 → P .on k ⟨called os hw σ.t r, σ.own, σ.val, σ.stand, σ.clean, σ.alone, σ.deal⟩) →
+      P .on k ⟨called os hw σ.t 0, fun b => ¬ (a ≤ b ∧ b < a + len) ∧ σ.own b,
         mask (fun b => ¬ (a ≤ b ∧ b < a + len) ∧ σ.own b) σ.val, σ.stand, σ.clean, σ.alone, σ.deal⟩ →
       Case img os hw W P k σ
 

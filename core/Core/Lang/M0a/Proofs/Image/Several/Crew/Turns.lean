@@ -11,7 +11,7 @@ public import Core.Lang.M0a.Proofs.Image.Several.Crew.Links
 namespace Gabbro.Core.S.Ledger
 
 variable {tr : STrace} {img : SImage} {os : Os} {hw : SHw} {W : Sites} {B : Book} {D : Nat → Deal}
-  {k n nn r : Nat} {args : List Nat} {s s' : SState} {t : Thread} {e : SEv} {P : Nat → Sight → Prop} {σ : Sight}
+  {k n nn r : Nat} {args : List Nat} {s s' : SState} {t : Thread} {e : SEv} {P P₀ : Nat → Sight → Prop} {σ : Sight}
 
 /-- The mark of a call or an instruction that waits for no thread. -/
 theorem no_join {q : Option SOp} (h : ∀ c, q ≠ some (.join c)) (h1 : ∀ v, tr.op img n = some v →
@@ -46,7 +46,8 @@ theorem Quiet.no_join {q : Option SOp} (h : Quiet q) (c : GReg) : q ≠ some (.j
 theorem no_call : NoEnd os (.exec k r) := nofun
 
 /-- A thread at a place whose step neither starts, ends nor waits for a thread. -/
-theorem Crew.same (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s)
+theorem Crew.same (hI : Crew tr img os W P₀ D n B s)
+    (hP : ∀ j τ, j ≠ k → s.threads j ≠ none → P₀ j τ → P j τ) (hw' : World tr img W n B s)
     (ho : Ordered tr img W n B) (hn : tr[n]? = some (s, e)) (hs : SStep img.code os hw s e s')
     (hc : Calm e) (hcr : e ≠ .crash) (h1 : ∀ j, j ≠ k → Else e j) (hj : NoJoin tr img n)
     (hq : NoEnd os e) (h0 : ∀ j, s.threads j = none → s'.threads j = none) (hd : σ.deal = D k)
@@ -54,7 +55,7 @@ theorem Crew.same (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s)
     (h : Went tr img os W (fun k τ => P k τ ∧ τ.deal = σ.deal) n B s e s' k) :
     ∃ B' D', Act tr img os W n B s e s' B' ∧ Crew tr img os W P D' (n + 1) B' s' := by
   obtain ⟨B', ha, h2⟩ := h
-  refine ⟨B', D, ha, hI.on ha hw' ho hn hs hc hcr h1 (fun _ _ _ => rfl)
+  refine ⟨B', D, ha, hI.on hP ha hw' ho hn hs hc hcr h1 (fun _ _ _ => rfl)
     (fun j u h3 h4 => by cases (h0 j h3).symm.trans h4) (fun t' h3 h4 => ?_)
     (hI.bound.same ha hw' ho hn hs hc hcr hj hq h0) hun⟩
   obtain ⟨τ, h5, h6, h7⟩ := h2 t' h3 h4
@@ -64,7 +65,8 @@ theorem alone_else (hc : evOf e = some k) : ∀ j, j ≠ k → Else e j :=
   fun _ hj h => hj (Option.some.inj (h.symm.trans hc))
 
 /-- The end of a thread at a place of the text. -/
-theorem goes_exit (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s)
+theorem goes_exit (hI : Crew tr img os W P₀ D n B s)
+    (hP : ∀ j τ, j ≠ k → s.threads j ≠ none → P₀ j τ → P j τ) (hw' : World tr img W n B s)
     (ho : Ordered tr img W n B) (hs' : Sees tr img W n B s k t σ) (hd : σ.deal = D k)
     (ht : s.threads k = some t) (hn : tr[n]? = some (s, .call k nn args r []))
     (hs : SStep img.code os hw s (.call k nn args r []) s')
@@ -114,7 +116,7 @@ theorem goes_exit (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s)
     rw [← hd, own_eq]
     rwa [mask_congr (mem' := t.view s.mem) fun b _ => ?_, ← hs'.val]
     rw [← c5 b, view_empty (c4 (hs'.clean h6))]
-  refine ⟨B', D, ha, hI.on ha hw' ho hn hs hc nofun he (fun _ _ _ => rfl)
+  refine ⟨B', D, ha, hI.on hP ha hw' ho hn hs hc nofun he (fun _ _ _ => rfl)
     (fun j u h9 h10 => by cases (hnew j h9).symm.trans h10) (fun t' h9 h10 => ?_) ⟨fun k' t' h9 h10 j K h11 => ?_,
       fun k₁ k₂ t₁ t₂ j h9 h10 h11 h12 => ?_⟩ hun⟩
   · cases c1.symm.trans h9

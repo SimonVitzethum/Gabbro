@@ -5,7 +5,7 @@ public import Core.Lang.M0a.Proofs.Image.Cast.Locks
 
 /-
   The lines that wait for a context and that end one (`Cast.On.joins`, `Cast.On.stops`). So every place of the program
-  leads to one of them (`Cast.At.case`), and a thread at one can go on for ever.
+  leads on (`Cast.On.goes`), and a thread at one can go on for ever (`Cast.Can.shut`).
 -/
 
 @[expose] public section
@@ -13,16 +13,18 @@ public import Core.Lang.M0a.Proofs.Image.Cast.Locks
 namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Ref
-open Gabbro.Core.S.Ledger (Case Sites Sight InWord)
+open Gabbro.Core.S.Ledger (Sites Sight InWord)
 
 variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {W : Sites} {c j x : Nat} {J : List Nat}
-  {d : Due} {p : Pt} {σ : Sight} {R : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {k : KCode} {K : List KCode}
+  {d : Due} {p : Pt} {σ : Sight} {R : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {k : KCode} {K : List KCode} {u u₀
+      : Mid}
 
 /-- **The line that waits for a context.** -/
 theorem Cast.On.joins (O : Z.Ok img os hw W) {on : (Extra.join x).on = true}
     (h : Z.On W os c J ⟨R, B, L, .atom (.more (.join x) on) k, K, false⟩ d p σ)
+    (hu : Relation.ReflTransGen Hush u₀ ⟨R, B, L, .atom (.more (.join x) on) k, K, false⟩)
     (hr : Rel (Z.plan c) (Z.memory c) ⟨R, B, L, .atom (.more (.join x) on) k, K, false⟩ d p) :
-    Case img os hw W (S.Ledger.Safe img os hw W (Z.At W os)) j σ := by
+    Z.Goes img os hw W ⟨c, J, u₀, d⟩ j σ := by
   obtain ⟨t, rfl, hob⟩ := h.knows rfl
   obtain ⟨rfl, hin, he⟩ := O.joins c h.mem hob.here
   obtain rfl : d = .no := hr.due
@@ -34,11 +36,12 @@ theorem Cast.On.joins (O : Z.Ok img os hw W) {on : (Extra.join x).on = true}
     exact stand_ledger (O.code 0 O.main) (stand_app.mp hF.here.stand).1
   have hkid : (Z.yard 0).word ((Z.yard 0).kid x) = Z.kid (R.num x) := he.kid
   obtain ⟨_, _, h1, K', h2, h3⟩ := hK.runs _ hin
-  refine S.Ledger.Next.joinI (y := Z.yard 0) (p := p.place σ) (K := K') (j := S.wordOf σ.val (Z.kid (R.num x)))
+  refine S.Ledger.Next.joinI (k := (⟨⟨0, _, _, _⟩, j⟩ : S.Ledger.Walk Tale)) (y := Z.yard 0) (p := p.place σ) (K := K')
+      (j := S.wordOf σ.val (Z.kid (R.num x)))
     (by rw [S.Ledger.Low, O.base]; exact (O.low 0 O.main).1) O.host.serves hstand
     (hr.holds.fixed.base.trans (congrArg (8 * ·) O.base.symm)) he.few (by rw [he.ctx]; exact hr.holds.words.num x)
     ⟨by rw [hkid]; exact hK.own _ he.mem he.other, by rw [hkid]; rfl⟩ (Nat.lt_of_lt_of_le h1 (Nat.sub_le _ _)) h2
-    (by rw [h3, he.ctx]; exact O.context _ he.mem he.other) (fun got q hq σ' hσ => ?_) σ hT.meets
+    (by rw [h3, he.ctx]; exact O.context _ he.mem he.other) (fun got q hq σ₀ σ' h₀ hx hσ => ?_) σ hT.meets
   have hown : ∀ b, σ.own b → σ'.own b := fun b h4 => (hσ.own b).mpr ((hq.own b).mpr (.inr h4))
   have hsee : ∀ b, σ.own b → σ'.val b = σ.val b := fun b h4 =>
     (hσ.val b ((hσ.own b).mp (hown b h4))).trans (hq.val b h4)
@@ -46,14 +49,17 @@ theorem Cast.On.joins (O : Z.Ok img os hw W) {on : (Extra.join x).on = true}
   have hR := more_rel (n := 6) hr (.more .join) (by rw [join_image (O.yard 0 O.main)]; rfl) hq.at_
     (hr.holds.like (q := ⟨q.at_, q.reg, σ'.t.flags, σ'.val, p.mapped⟩) (fun g h4 => ?_) (fun l h4 h5 => ?_)
       (fun c hc l h4 h5 => ?_) (fun a x h4 h5 => ?_) rfl)
-  · refine Cast.Way.there (.here hR) (fun _ => ⟨_, rfl, hob.act (.more .join)⟩) O.main
+  · have h5 := hstand 5 _ rfl
+    refine Cast.Way.past (.here hR) hu (.joined he.mem he.other hin ⟨(congrArg img.code h₀.rip).trans h5.1,
+      (congrArg img.ann h₀.rip).trans h5.2, h₀.num, h₀.arg⟩ (hx.trans he.ctx)
+        ((congrFun (congrArg S.Ledger.Deal.kids h₀.deal) _).trans h2) h3)
+      (fun _ => ⟨_, (startsOf_append ..).trans (List.append_nil _), hob.act (.more .join)⟩) O.main
       ⟨hσ.buf, hσ.rip, hσ.reg, rfl,
       hq.words, fun _ _ => rfl, fun b hb => hown b (hT.own b hb), ⟨r, hr1, hr2.owned fun b _ h4 => hown b h4⟩, ?_⟩
       (h.keeps.grown ?_ (fun _ b _ => hown b) (hσ.stand.trans hq.stand))
     · rw [hσ.deal, hq.deal]
       exact hT.due
-    · rw [startsOf_append, show startsOf [.wait (R.num x)] = [] from rfl, List.append_nil]
-      refine ⟨fun f c1 c2 b c3 => hown b (hK.own f c1 c2 b c3), fun f c1 c2 c3 b c4 => ?_, fun f c1 => ?_⟩
+    · refine ⟨fun f c1 c2 b c3 => hown b (hK.own f c1 c2 b c3), fun f c1 c2 c3 b c4 => ?_, fun f c1 => ?_⟩
       · obtain ⟨c5, c6⟩ := hK.fresh f c1 c2 c3 b c4
         exact ⟨hown b c5, (hsee b c5).trans c6⟩
       · obtain ⟨c2, c3, c4, K1, c5, c6⟩ := hK.runs f c1
@@ -81,8 +87,9 @@ theorem Cast.On.joins (O : Z.Ok img os hw W) {on : (Extra.join x).on = true}
 
 /-- **The line that ends a context.** -/
 theorem Cast.On.stops (O : Z.Ok img os hw W) (h : Z.On W os c J ⟨R, B, L, .atom .stop k, K, false⟩ d p σ)
+    (hu : Relation.ReflTransGen Hush u₀ ⟨R, B, L, .atom .stop k, K, false⟩)
     (hr : Rel (Z.plan c) (Z.memory c) ⟨R, B, L, .atom .stop k, K, false⟩ d p) :
-    Case img os hw W (S.Ledger.Safe img os hw W (Z.At W os)) j σ := by
+    Z.Goes img os hw W ⟨c, J, u₀, d⟩ j σ := by
   have hT := h.tends
   obtain ⟨t, rfl, hob⟩ := h.knows rfl
   have hm : ∀ l, R.mine l = none := fun l => by
@@ -99,40 +106,58 @@ theorem Cast.On.stops (O : Z.Ok img os hw W) (h : Z.On W os c J ⟨R, B, L, .ato
       rfl
     rw [← h2]
     exact stand_ledger (O.code c h.mem) (stand_app.mp hF.here.stand).1
-  refine S.Ledger.Next.endI (p := p.place σ) O.host.serves ?_ hstand
-    (fun l => (h.keeps.keys l).out (hm l)) (fun val _ => hT.due _ val) σ hT.meets
-  show S.Ledger.Quiet (if _ then none else _)
-  split
-  · exact S.Ledger.quiet_none
-  · exact quiet_some nofun nofun nofun nofun
+  obtain rfl : d = .no := hr.due
+  -- the last call
+  have last : ∀ {ρ : Sight} {d : Due}, S.Ledger.Calling (p.place σ) ((p.place σ).at_ + 5) 4 0 ρ →
+      (d = .left ∨ d = .no ∧ (Z.img c).marked = 0) → Z.Acts img W ρ ρ .gone
+        ⟨c, startsOf t, ⟨R, B, L, .atom .stop k, K, false⟩, d⟩ ⟨c, startsOf t, ⟨R, B, L, k, K, true⟩, d⟩ := fun h1 h2 =>
+    have h5 := hstand 5 _ rfl
+    .exit ⟨(congrArg img.code h1.rip).trans h5.1, (congrArg img.ann h1.rip).trans h5.2, h1.num, h1.arg⟩ h2 (by
+      refine List.eq_nil_iff_forall_not_mem.mpr fun q hq => ?_
+      obtain ⟨a, ws, _, h3, _⟩ := hr.holds.live q hq
+      exact nomatch (hr.fine.here.2.1 a).symm.trans h3) hm .stop rfl
+  refine S.Ledger.Next.endI (k := (⟨⟨c, _, _, _⟩, j⟩ : S.Ledger.Walk Tale)) (p := p.place σ) O.host.serves ?_ hstand
+    (fun l => (h.keeps.keys l).out (hm l)) (fun val _ => hT.due _ val) (fun σ₀ τ h1 h2 _ => ?_) σ hT.meets
+  · show S.Ledger.Quiet (if _ then none else _)
+    split
+    · exact S.Ledger.quiet_none
+    · exact quiet_some nofun nofun nofun nofun
+  · by_cases h0 : (Z.img c).marked = 0
+    · exact ⟨_, .inr ⟨if_pos h0, rfl⟩, fun ρ h3 => ⟨_, _, hu, last h3 (.inr ⟨rfl, h0⟩)⟩⟩
+    · refine ⟨⟨c, startsOf t, ⟨R, B, L, .atom .stop k, K, false⟩, .left⟩, .inl ⟨_, hu, .leave (r := .rbp) ?_ ?_ h0⟩,
+        fun ρ h3 => ⟨_, _, .refl, last h3 (.inl rfl)⟩⟩
+      · exact ((congrArg img.ann h1).trans (hstand 4 _ rfl).2).trans (if_neg h0)
+      · exact h2.trans hr.holds.fixed.base
 
-/-- **Every place of the program** leads to one of them, whatever the hardware and the host do. -/
-theorem Cast.At.case (O : Z.Ok img os hw W) (h : Z.At W os j σ) :
-    Case img os hw W (S.Ledger.Safe img os hw W (Z.At W os)) j σ := by
-  obtain ⟨c, J, u, d, p, h⟩ := h
+/-- **Every place of the program** leads on, whatever the hardware and the host do, and what shows is a step of the
+    lines. -/
+theorem Cast.On.goes (O : Z.Ok img os hw W) (h : Z.On W os c J u d p σ) (hu : Relation.ReflTransGen Hush u₀ u) :
+    Z.Goes img os hw W ⟨c, J, u₀, d⟩ j σ := by
   obtain ⟨v, h1, h2⟩ := h.way.going
   have hr := hushes_rooms h1
   have hv : (d.rooms v.rooms) = d.rooms u.rooms := congrArg d.rooms hr
+  have hw := hu.trans h1
   have h3 : Z.Way c v d p → Z.On W os c J v d p σ := fun h4 =>
     ⟨h.mem, by rw [hv]; exact h.tends, (hushes_mine h1).symm ▸ h.keeps, h.knows.hush h1, h4⟩
   rcases h2 with h2 | ⟨h2, a, k, h4, h5⟩
-  · exact (h3 (.take h2)).takes O h2
+  · exact (h3 (.take h2)).takes O hw h2
   · have h6 := h3 (.here h2)
     have ho := h2.over
     obtain ⟨R, B, L, now, K, over⟩ := v
     dsimp only at h4 ho
     subst h4 ho
     rcases h5 with ⟨rfl, _⟩ | ⟨x, on, rfl, h7⟩
-    · exact h6.stops O h2
+    · exact h6.stops O hw h2
     · cases x with
-      | spawn => exact h6.spawns O h2
-      | join => exact h6.joins O h2
-      | lock => exact h6.locks O h2
-      | unlock => exact h6.unlocks O h2
+      | spawn => exact h6.spawns O hw h2
+      | join => exact h6.joins O hw h2
+      | lock => exact h6.locks O hw h2
+      | unlock => exact h6.unlocks O hw h2
       | _ => cases h7
 
-/-- A thread at a place of the program goes on for ever. -/
-theorem Cast.At.safe (O : Z.Ok img os hw W) (h : Z.At W os j σ) : S.Ledger.Safe img os hw W S.Ledger.Never j σ :=
-  S.Ledger.Safe.closed (fun _ _ h _ => h.case O) (S.Ledger.Safe.there h)
+/-- **A thread at a place of the program goes on for ever**, and tells what its lines say. -/
+theorem Cast.Can.shut {g : Tale} (O : Z.Ok img os hw W) (h : Z.Can img os hw W g j σ) :
+    S.Ledger.Safe img os hw W (Z.trail img os W).shut ⟨g, j⟩ σ :=
+  S.Ledger.Safe.closed (fun _ _ ⟨_, _, h1, h2⟩ _ => h2.goes O h1) h
 
 end Gabbro.Core.Lang.M0a.OnS
