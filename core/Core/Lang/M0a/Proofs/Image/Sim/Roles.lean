@@ -44,8 +44,8 @@ def Fit1 (Q : Nat → Role → Prop) (o : Owed) : Atom → Owed → Prop
   | .present h m, o' => o = .took m ∧ o' = .no ∧ Q h .num ∨ ∃ y, o = .reads m y ∧ o' = .got h y ∧ h ≠ y ∧ Q h .loose
   | .more x _, o' => o = .no ∧ o' = .no ∧ match x with
     | .spawn s c _ => Q s .num ∧ Q c .num
-    | .join c => Q c .num
-    | .mark _ | .require _ | .lock _ _ | .unlock _ | .share _ _ | .pick _ _ | .grant _ _ => True
+    | .join c | .share _ c | .grant _ c => Q c .num
+    | .mark _ | .require _ | .lock _ _ | .unlock _ | .pick _ _ => True
     | .allocL _ s _ _ _ _ => Q s .num
     | _ => False
   | .payload x m, o' => o = .no ∧ o' = .no ∧ Q x .num ∧ Q m .msg ∨
@@ -77,7 +77,8 @@ theorem Fit1.mono {N : Nat} {o o' : Owed} {a : Atom} (hq : ∀ r, r < N → ∀ 
     | spawn s c d =>
       exact ⟨hw _ List.mem_cons_self _ nofun h.1, hr _ List.mem_cons_self _ nofun h.2⟩
     | join c => exact hr _ List.mem_cons_self _ nofun h
-    | mark | require | lock | unlock | share | pick | grant => trivial
+    | share a c | grant a c => exact hr _ (List.mem_cons_of_mem _ List.mem_cons_self) _ nofun h
+    | mark | require | lock | unlock | pick => trivial
     | allocL a s =>
       show Q' s .num
       exact hw s (List.mem_cons_of_mem _ List.mem_cons_self) .num nofun h

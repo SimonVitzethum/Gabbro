@@ -111,6 +111,9 @@ theorem place_reaches {a c : Nat} {m : KCode} (hH : Holds P R B L p) (hb : I.cel
     rw [hg, Nat.add_zero, h1, h1]
   exact ⟨ha, fun h => ⟨rfl, .inr ⟨a, c, hb, h, ha⟩⟩⟩
 
+theorem cell_yard {a c : Nat} (h : I.cell a = some c) : I.yard ≠ none := fun hy =>
+  nomatch (Img.cell_none hy a).symm.trans h
+
 /-- *load x a i*. -/
 theorem load_form {x c i : Nat} (h : Rel P M ⟨R, B, L, .atom (.load x c i) k, K, false⟩ d p) :
     Leads I (Next P M p.rip) ⟨R, B, L, .atom (.load x c i) k, K, false⟩ d p := by
@@ -128,7 +131,7 @@ theorem load_form {x c i : Nat} (h : Rel P M ⟨R, B, L, .atom (.load x c i) k, 
     refine num_leads (t := P.tmp) rfl hs.1 fun q k1 r1 e1 _ => ?_
     have hH := h.holds.frame k1
     obtain ⟨h3, h4⟩ := place_reaches hH hb e1
-    refine .take (.go (i := .load .rax ⟨.rax, 0⟩) (by rw [r1]; exact hs.2.1) rfl (h4 hm) fun _ => ?_)
+    refine .take (.lent (i := .load .rax ⟨.rax, 0⟩) (cell_yard hb) (by rw [r1]; exact hs.2.1) rfl (h4 hm) fun _ => ?_)
     show Leads I _ _ .no (q.set .rax (S.read64 q.view (q.addr ⟨.rax, 0⟩))).next
     have he : S.read64 q.view (8 * a) = w := by
       obtain ⟨-, w', h5, h6⟩ := hH.places.word c [w] a hc hb
@@ -245,7 +248,7 @@ theorem store_form {c i v : Nat} (h : Rel P M ⟨R, B, L, .atom (.store c i v) k
       fun q2 k2 r2 e2 f2 => ?_
     have hH2 := hH.frame k2
     obtain ⟨h3, h4⟩ := place_reaches hH2 he ((f2 .rax nofun).trans e1)
-    refine .take (.go (i := .store ⟨.rax, 0⟩ .rcx) (by rw [r2, r1]; exact hs.2.2.1) rfl
+    refine .take (.lent (i := .store ⟨.rax, 0⟩ .rcx) (cell_yard he) (by rw [r2, r1]; exact hs.2.2.1) rfl
       (h4 (h.holds.places.word c ws a hc he).1) fun _ => ?_)
     show Leads I _ _ .no { q2.next with view := S.Pending.apply ⟨q2.addr ⟨.rax, 0⟩, S.bytesOf (q2.reg .rcx)⟩ q2.view }
     rw [h3, e2]

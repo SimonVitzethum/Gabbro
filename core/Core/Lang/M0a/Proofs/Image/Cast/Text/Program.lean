@@ -135,7 +135,7 @@ theorem Prog.Ok.begins {c : Ctx} (h : c ∈ p.contexts) {q : Pt} (hr : q.rip = (
       exact finds_stack (hs h0)
   obtain ⟨g3, g4⟩ := pieces hp hc h
   rw [← hr] at g3 g4
-  exact ⟨_, first_plain _, Leads.late <| begin_leads (P := p.planOf hp c) g3 g4 (plan_typed_of hp c) hf
+  exact ⟨_, first_plain _, begin_leads (P := p.planOf hp c) g3 g4 (plan_typed_of hp c) hf
       (code_closes p c)
     ⟨hu.2, top_words hp⟩ rfl hn hb hi (fun b h1 h2 => hv b ⟨h1, h2⟩) ho⟩
 

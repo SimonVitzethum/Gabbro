@@ -96,7 +96,7 @@ theorem Cast.On.starter (O : Z.Ok img os hw W) {on : (Extra.spawn s x n).on = tr
         (fun h10 => Nat.not_lt_of_le h9 (O.sheds he.mem he.other h10).2.1)
         fun i h10 h11 => Nat.not_lt_of_le h9 (O.lands O.main (hslot i b h10 h11))
   have hR := more_rel (n := 13) hr hd (by rw [spawn_image (O.yard 0 O.main)]; rfl) at_ hH'
-  refine Cast.Way.there (.here (.inl hR)) knows O.main ⟨hq.buf, hq.rip, hq.reg, rfl, words, fun _ _ => rfl, hmine,
+  refine Cast.Way.there (.here hR) knows O.main ⟨hq.buf, hq.rip, hq.reg, rfl, words, fun _ _ => rfl, hmine,
     ⟨r, hr1, hr2.owned fun b h1 h2 => (hq.own b).mpr ((own b).mpr ⟨fun h3 => ?_, h2⟩)⟩, ?_⟩ keeps
   · exact Nat.not_lt_of_le h1 (O.sheds he.mem he.other (.inr (hN b h3))).2.1
   · rw [hq.deal, due]

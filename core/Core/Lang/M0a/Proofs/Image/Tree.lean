@@ -14,7 +14,7 @@ open Gabbro.Core
 
 variable {size : Nat → Nat} {m : Around} {tmp : Nat}
 
-/-- In a program of one context the lines of the thin forms have no instruction. -/
+/-- In a program of one context a line of the thin forms has no instruction. -/
 theorem more_alone (h : m.yard = none) (x : Extra) (l : Nat) : m.more x l = [] := by
   unfold Around.more
   rw [h]

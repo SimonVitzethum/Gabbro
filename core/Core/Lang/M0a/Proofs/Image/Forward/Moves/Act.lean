@@ -98,6 +98,7 @@ theorem act (H : Host I img os hw) (W : Willing I os) (hu : u.over = false) (hv 
     subst this
     exact absurd hm.1 (Nat.not_le_of_lt (Nat.two_pow_pos 29))
   cases h with
+  | lent hy | noted hy => exact absurd H.alone.yard hy
   | go _ _ _ h => exact (stay (h ⟨false, false, false, false, false, false⟩)).elim
   | given _ _ _ h | enter _ _ _ _ h | leave _ _ _ h => exact (stay h).elim
   | unmap _ _ _ _ _ h => exact (stay (h 0 0)).elim

@@ -30,7 +30,8 @@ theorem Leads.mono (h : Leads I T u d p) (ht : ∀ u d p, T u d p → T' u d p) 
 /-- The lines are at `u` or behind it. -/
 abbrev Behinds (v u : Mid) : Prop := v = u ∨ Relation.TransGen Down v u
 
-theorem Takes.along (h : Takes I T u d p) : Takes I (fun v d q => T v d q ∧ Behinds v u) u d p := by
+theorem Takes.along (hy : I.yard = none) (h : Takes I T u d p) :
+    Takes I (fun v d q => T v d q ∧ Behinds v u) u d p := by
   have one : ∀ {e v}, u.Step e v → Behinds v u := fun h => .inr (.single ⟨_, h⟩)
   cases h with
   | go h1 h2 h3 h4 => exact .go h1 h2 h3 fun fr => ⟨h4 fr, .inl rfl⟩
@@ -52,6 +53,7 @@ theorem Takes.along (h : Takes I T u d p) : Takes I (fun v d q => T v d q ∧ Be
     exact .wait h1 h2 h3 h4 (fun w hw => let ⟨v, h7, h8⟩ := h5 w hw; ⟨v, h7, fun c e => ⟨h8 c e, one h7⟩⟩)
       (let ⟨v, h7, h8⟩ := h6; ⟨v, h7, fun c e => ⟨h8 c e, one h7⟩⟩)
   | exit h1 h2 h3 h4 h5 h6 h7 => exact .exit h1 h2 h3 h4 h5 h6 h7
+  | lent h1 | noted h1 => exact absurd hy h1
 
 theorem Behinds.trans {w : Mid} (h : Behinds w v) (h' : Behinds v u) : Behinds w u := by
   rcases h with rfl | h
@@ -61,20 +63,21 @@ theorem Behinds.trans {w : Mid} (h : Behinds w v) (h' : Behinds v u) : Behinds w
     · exact .inr (h.trans h')
 
 /-- A way goes along the lines. -/
-theorem Leads.along (h : Leads I T u d p) : Leads I (fun v d q => T v d q ∧ Behinds v u) u d p := by
+theorem Leads.along (hy : I.yard = none) (h : Leads I T u d p) :
+    Leads I (fun v d q => T v d q ∧ Behinds v u) u d p := by
   induction h with
   | here h => exact .here ⟨h, .inl rfl⟩
   | quiet h1 h2 _ ih =>
     exact .quiet h1 h2 (ih.mono fun _ _ _ h => ⟨h.1, h.2.trans (.inr (.single ⟨_, h1⟩))⟩)
   | move T' h _ ih =>
-    exact .move _ h.along fun v d q h1 => (ih v d q h1.1).mono fun _ _ _ h => ⟨h.1, h.2.trans h1.2⟩
+    exact .move _ (h.along hy) fun v d q h1 => (ih v d q h1.1).mono fun _ _ _ h => ⟨h.1, h.2.trans h1.2⟩
 
 /-- The next cut of a way: a step of the lines is behind the thread, or it is at a later instruction. -/
 def Later (P : Plan I) (M : Nat) (u : Mid) (p : Pt) (v : Mid) (d : Due) (q : Pt) : Prop :=
   Rel P M v d q ∧ (Relation.TransGen Down v u ∨ v = u ∧ p.rip < q.rip)
 
-theorem Leads.later (h : Leads I (Next P M p.rip) u d p) : Leads I (Later P M u p) u d p :=
-  h.along.mono fun _ _ _ ⟨⟨h1, h2⟩, h3⟩ => ⟨h1, h3.elim (fun h => .inr ⟨h, h2⟩) .inl⟩
+theorem Leads.later (hy : I.yard = none) (h : Leads I (Next P M p.rip) u d p) : Leads I (Later P M u p) u d p :=
+  (h.along hy).mono fun _ _ _ ⟨⟨h1, h2⟩, h3⟩ => ⟨h1, h3.elim (fun h => .inr ⟨h, h2⟩) .inl⟩
 
 /-- From every line the thread comes to such a cut. -/
 theorem Rel.way (hy : I.yard = none) (h : Rel P M u d p) : Leads I (Later P M u p) u d p := by
@@ -83,10 +86,10 @@ theorem Rel.way (hy : I.yard = none) (h : Rel P M u d p) : Leads I (Later P M u 
   | true => exact absurd h.over nofun
   | false =>
   cases k with
-  | set => exact (set_form h).later
-  | cond => exact (cond_form h).later
-  | alt => exact (alt_form h).later
-  | loop => exact (loop_form h).later
+  | set => exact (set_form h).later hy
+  | cond => exact (cond_form h).later hy
+  | alt => exact (alt_form h).later hy
+  | loop => exact (loop_form h).later hy
   | done =>
     cases K with
     | nil =>
@@ -105,19 +108,19 @@ theorem Rel.way (hy : I.yard = none) (h : Rel P M u d p) : Leads I (Later P M u 
   | atom a k =>
     cases a with
     | more x on => exact (h.fine.here.2.2 hy).elim
-    | load => exact (load_form h).later
-    | store => exact (store_form h).later
-    | allocS => exact (alloc_form h).later
-    | free => exact (free_form (Img.cell_none hy _) h).later
-    | send => exact (send_form h).later
+    | load => exact (load_form h).later hy
+    | store => exact (store_form h).later hy
+    | allocS => exact (alloc_form h).later hy
+    | free => exact (free_form (Img.cell_none hy _) h).later hy
+    | send => exact (send_form h).later hy
     | ask =>
       obtain ⟨e, h1, h2, h3⟩ := ask_form h
       exact .quiet h1 h2 (.here ⟨h3, .inl (.single ⟨_, h1⟩)⟩)
-    | take => exact (take_form h).later
-    | present => exact (present_form h).later
-    | payload => exact (payload_form h).later
-    | assert => exact (assert_form h).later
-    | stop => exact (stop_form (T := Next P M p.rip) hy h).later
+    | take => exact (take_form h).later hy
+    | present => exact (present_form h).later hy
+    | payload => exact (payload_form h).later hy
+    | assert => exact (assert_form h).later hy
+    | stop => exact (stop_form (T := Next P M p.rip) hy h).later hy
 
 theorem Takes.code (h : Takes I T u d p) : ∃ x, I.code p.rip = some x := by
   cases h <;> exact ⟨_, by assumption⟩
@@ -159,7 +162,7 @@ theorem prog_ends (hp : p'.Accepted) : Quits (treeImg p'.code) (Mid.first p'.cod
   have hl : Slack p'.code ro := fun r h => absurd h (hro.2 (fun _ => nofun) r)
   refine ⟨⟨fun q hq => ?_, fun u d p h => ?_, nofun, rfl, fun b n => ?_⟩, prog_awake hp.lockless⟩
   · have hu := (OnS.KCode.Stops.ends hp.stopsEntry (R := Regs.zero) (B := fun _ => 0) (L := [])).transGen
-    refine (start_leads hp.small.2.1 ht hf hc hl hq).along.trans fun v d p ⟨h1, h2⟩ => ?_
+    refine ((start_leads hp.small.2.1 ht hf hc hl hq).along rfl).trans fun v d p ⟨h1, h2⟩ => ?_
     refine h1.ends rfl (N := p'.code.fullImage.length) (fun l hl => List.getElem?_eq_none hl) ?_
     rcases h2 with rfl | h2
     · exact hu

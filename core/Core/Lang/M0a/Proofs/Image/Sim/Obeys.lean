@@ -97,11 +97,23 @@ theorem Mid.Step.obeys {d : Option Deed} (h : u.Step d v) (hf : Obeys G u.rest t
       fun h1 => ⟨fun hl => by rw [List.append_assoc]; exact hf.at_ (.loopPass h h1 hl),
         fun hl => by rw [List.append_assoc]; exact hf.fin (.loopPass h h1 hl)⟩⟩⟩
 
-theorem Hush.obeys {I : Img} (h : Hush I u v) (hf : Obeys G u.rest t u.regs u.now) (hv : v.over = false) :
+theorem Hush.obeys (h : Hush u v) (hf : Obeys G u.rest t u.regs u.now) (hv : v.over = false) :
     ∃ t', startsOf t' = startsOf t ∧ Obeys G v.rest t' v.regs v.now := by
   cases h with
   | quiet h1 _ => exact h1.obeys hf hv
-  | order hx hd => exact ⟨_, by rw [startsOf_append, still_starts hx hd, List.append_nil], hf.act (.more hd)⟩
-  | left _ h1 => exact ⟨_, by rw [startsOf_append]; exact List.append_nil _, hf.act (.free h1)⟩
+  | pick hd =>
+    obtain ⟨rfl, -⟩ := pick_same hd
+    exact ⟨_, by rw [List.append_nil], hf.act (.more hd)⟩
+
+/-- A mark starts no context. -/
+theorem Notes.obeys {I : Img} {p : Pt} {o : Gabbro.Core.S.SOp} (h : Notes I p u o v)
+    (hf : Obeys G u.rest t u.regs u.now) :
+    ∃ t', startsOf t' = startsOf t ∧ Obeys G v.rest t' v.regs v.now := by
+  cases h with
+  | more hd hs =>
+    refine ⟨_, ?_, hf.act (.more hd)⟩
+    rw [startsOf_append]
+    cases hs <;> exact List.append_nil _
+  | free _ h1 _ => exact ⟨_, by rw [startsOf_append]; exact List.append_nil _, hf.act (.free h1)⟩
 
 end Gabbro.Core.Lang.M0a.OnS

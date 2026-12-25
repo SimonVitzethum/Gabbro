@@ -64,7 +64,7 @@ theorem length_atom (a : Atom) (l : Nat) : (a.image size m l).length ≤ 28 := b
     | some y =>
       cases x with
       | allocL a s =>
-        show (((y.cell a).map (placeI · s)).getD []).length ≤ 28
+        show (((y.cell a).map (placeI · s a)).getD []).length ≤ 28
         cases y.cell a <;> exact Nat.le_of_ble_eq_true rfl
       | _ => exact Nat.le_of_ble_eq_true rfl
   case stop =>
@@ -190,7 +190,7 @@ theorem reloc_zero (c : SCode) : c.map (fun q => (q.1.reloc 0, q.2)) = c := by
 theorem Prog.Accepted.code_text (hp : p.Accepted) : srules.code p.text = p.code.fullImage := by
   have h : template p.text = p.code.fullImage := by
     rw [template, readCode_text hp, Option.elim_some, headed_text (h := p.headLines) headLines_ne hp.text_eq
-      (code_lines_ne p), KCode.alone, hp.code_starts, hp.code_latchEnd]
+      (code_lines_ne p), KCode.alone_of hp.code_plain]
     rfl
   rw [S.Rules.code, srules_forms, formsOf_one hp.noEntry, S.layout, S.layout,
     List.append_nil, reloc_zero, srules_template, h]
@@ -207,6 +207,10 @@ theorem ownMemory_text (hp : p.Accepted) : ownMemory p.text =
   rw [ownMemory, formsOf_one hp.noEntry, List.headD_cons, readCode_text hp, Option.bind_some, KCode.room,
     KCode.words, hp.code_starts, hp.code_latchEnd, List.length_nil, Nat.zero_add, Nat.add_zero,
         List.length_singleton, Nat.sub_self, Nat.mul_zero, Nat.add_zero, pageBytes]
+
+theorem lockMemory_text (hp : p.Accepted) : lockMemory p.text = [] := by
+  rw [lockMemory, formsOf_one hp.noEntry, List.headD_cons, readCode_text hp, Option.elim_some, hp.code_latchEnd]
+  rfl
 
 /-- The forms make up every text. -/
 theorem srules_splits (t : String) : srules.Splits t := splits template t

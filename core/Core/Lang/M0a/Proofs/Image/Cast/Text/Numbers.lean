@@ -51,9 +51,9 @@ theorem KCode.latchEnd_le (h : ∀ l ∈ k.latched, l < n) : k.latchEnd ≤ n :=
 
 theorem KCode.slots_words (k : KCode) : k.slots ≤ k.words := Nat.le_add_right _ _
 
-/-- A lock the line takes or gives back has a number below `N`. -/
+/-- A lock the line takes or gives back, or whose place it hands on, has a number below `N`. -/
 def Atom.LockUnder (N : Nat) : Atom → Prop
-  | .more (.lock l _) _ | .more (.unlock l) _ => l < N
+  | .more (.lock l _) _ | .more (.unlock l) _ | .more (.share l _) _ | .more (.grant l _) _ => l < N
   | _ => True
 
 theorem Atom.Plain.lockUnder : ∀ a : Atom, a.Plain → a.LockUnder N
@@ -72,13 +72,15 @@ variable {num : Numbers} {b : Body}
 theorem low_lockUnder (h : b.Names num N) (h0 : 0 < N) (vs : Homes) (n : Nat) :
     (b.low num vs n).1.All (Atom.LockUnder N) :=
   low_all Atom.Plain.lockUnder num (T := b.takes) b vs n (.inr ⟨⟨fun _ _ _ _ => trivial, fun _ _ => trivial,
-    fun x hx _ => h.1 x hx, fun x hx _ => h.1 x hx, fun _ _ _ => h0, fun _ _ _ => h0, fun _ _ _ _ _ => trivial,
-    fun l hl _ => h.2.drops l hl, fun l hl => ⟨trivial, fun _ => h.2.drops l hl⟩, fun _ _ _ _ => trivial⟩,
+    fun x hx _ => h.1 x hx, fun x hx _ => h.1 x hx, fun _ _ _ => h0, fun _ _ _ => h0,
+    fun c l hl _ _ => h.2.gifts c l hl, fun l hl _ => h.2.drops l hl, fun l hl => ⟨trivial, fun _ => h.2.drops l hl⟩,
+    fun l hl _ _ => h.2.backs l hl⟩,
       fun _ h => h⟩)
 
-theorem close_lockUnder (h : ∀ l ∈ num.drops, l < N) (n : Nat) : (num.close n).All (Atom.LockUnder N) :=
+theorem close_lockUnder (h : ∀ l ∈ num.drops, l < N) (hb : ∀ l ∈ num.backs, l < N) (n : Nat) :
+    (num.close n).All (Atom.LockUnder N) :=
   close_ind (Q := KCode.All (Atom.LockUnder N)) ⟨trivial, trivial⟩ (fun _ _ hk => hk)
-    (fun l hl _ hk => ⟨h l hl, trivial, h l hl, hk⟩) fun _ _ _ hk => ⟨trivial, hk⟩
+    (fun l hl _ hk => ⟨h l hl, trivial, h l hl, hk⟩) fun l hl _ hk => ⟨hb l hl, hk⟩
 
 theorem placeAll_lockUnder (hk : k.All (Atom.LockUnder N)) : ∀ (ls : List (Nat × Nat)) (d : List Nat),
     (∀ x ∈ ls, x.1 < N) → (∀ l ∈ d, l < N) → (placeAll n ls d k).All (Atom.LockUnder N)
@@ -86,7 +88,7 @@ theorem placeAll_lockUnder (hk : k.All (Atom.LockUnder N)) : ∀ (ls : List (Nat
   | (l, v) :: ls, d, h, hd => by
     have hl : l < N := h _ List.mem_cons_self
     refine ⟨hl, lineOf_all (x := .allocL l (n + 1) n 0 0 l) (k := .set _ _ (.cond _ _ _)) (fun _ => trivial)
-      ⟨⟨hl, close_lockUnder (num := madeOf d) hd _⟩, trivial, hl,
+      ⟨⟨hl, close_lockUnder (num := madeOf d) hd (fun _ h => nomatch h) _⟩, trivial, hl,
         placeAll_lockUnder hk ls _ (fun x hx => h x (List.mem_cons_of_mem _ hx)) fun i hi => ?_⟩⟩
     rcases List.mem_append.mp hi with hi | hi
     · exact hd i hi
