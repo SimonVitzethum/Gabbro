@@ -36,7 +36,7 @@ theorem _root_.Gabbro.Core.Ref.Instr.Threaded.quiet {ins : Instr} (h : ins.Threa
     (hp : ∀ k i, ins ≠ .pick k i ∧ ins ≠ .take k i) : ins.readsArrival = false := by
   cases ins <;> first | rfl | exact h.elim | exact absurd rfl (hp _ _).1 | exact absurd rfl (hp _ _).2
 
-variable {x : Execution} {hw : Hw} {n c : Nat} {s : State} {l : Ctl} {t v : TCtl} {ins : Instr} {e : Ev}
+variable {x : Execution} {hw : Hw} {k₀ n c : Nat} {s : State} {l : Ctl} {t v : TCtl} {ins : Instr} {e : Ev}
 
 /-- The events of the execution as a list. -/
 @[irreducible] def Execution.log (x : Execution) : List Ev := x.eventsTo x.size
@@ -173,7 +173,7 @@ theorem _root_.Gabbro.Core.AB.CtlRel.addr {evs : List Ev} {τ : Nat} (C : CtlRel
 
 /-- No word is fresh here, so a read carries the label of its cell in both machines. -/
 theorem Even.word_label (hP : ∀ i e, x.event i = some e → e.Shared) (hw : x.WellFormed) (hr : Runtime x)
-    (E : Even x n s)
+    (E : Even x k₀ n s)
     (hn : n ≤ x.size) {cap : Cap} {lb : Nat} (hl : x.CellLabel n (toHandle cap) lb) (m : Nat) :
     s.wordLabel cap m = x.wordLabel n m lb := by
   unfold State.wordLabel Execution.wordLabel
@@ -193,7 +193,7 @@ def Matches (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx 
     (e.Returns (fun m _ w => w = s.word m) → CtlRel x.log c n l' v ∧ ∀ evs, (readStep s evs st).untimed = e.untimed)
 
 /-- The control after an allocation, with the handle and the label of its register. -/
-theorem _root_.Gabbro.Core.AB.CtlRel.laid {evs : List Ev} {τ : Nat} (C : CtlRel evs c τ l t) (E : Even x n s)
+theorem _root_.Gabbro.Core.AB.CtlRel.laid {evs : List Ev} {τ : Nat} (C : CtlRel evs c τ l t) (E : Even x k₀ n s)
     (k size : Reg) (cap : Cap) :
     CtlRel evs c τ ((l.withCap k cap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
       { t with
@@ -205,7 +205,7 @@ theorem _root_.Gabbro.Core.AB.CtlRel.laid {evs : List Ev} {τ : Nat} (C : CtlRel
 
 /-- An instruction with an event runs in A as in B, where A holds what it asks of locks and joins. -/
 theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → e.Shared) (hwf : x.WellFormed)
-    (hr : Runtime x) (hz : hw.zeroesFresh = true) (E : Even x n s) (N : Neat x n) (he : x.event n = some e)
+    (hr : Runtime x) (hz : hw.zeroesFresh = true) (E : Even x k₀ n s) (N : Neat x n) (he : x.event n = some e)
     (C : CtlRel x.log c n l t) (hi : ins.Threaded) (h : Emits x hw dur c n t ins e v)
     (h1 : ∀ m r, e = .lockAcquire c m r → s.locks m = none ∧ s.ticket c m = some (s.serving m))
     (h2 : ∀ m, e = .lockWait c m → s.ticket c m = none) (h3 : ∀ c', e = .join c c' → s.ended c' = true)

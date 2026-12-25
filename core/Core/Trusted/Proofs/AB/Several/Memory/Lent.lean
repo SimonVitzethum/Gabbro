@@ -27,6 +27,11 @@ structure Lent (outside : Ctx → Bool) (s : State) : Prop where
 theorem Lent.start (outside : Ctx → Bool) (dom : Ctx → Domain) : Lent outside (State.empty dom none) :=
   ⟨fun _ _ _ h => (by cases h), fun _ _ h => (by cases h)⟩
 
+theorem Lent.crash (L : Lent outside s) : Lent outside (Step.apply s .crash) := by
+  refine ⟨fun _ _ _ h => (by cases h), fun b cell h => ?_⟩
+  obtain ⟨cell₀, h1, rfl⟩ := Option.map_eq_some_iff.mp (show (s.cells b).map _ = some cell from h)
+  exact L.cell b cell₀ h1
+
 theorem Lent.step (L : Lent outside s) (ht : st.tracked = true) (h1 : memorySafeAt s st) (h2 : confinementAt s st)
     (h4 : ∀ c v d shp, st = .free c v d shp → ∀ c' cap, outside c' = true → cap ∈ s.held c' →
       cap.loc = v.loc → cap.gen ≠ v.gen) (hv : s.revoked = []) : Lent outside (st.apply s) := by

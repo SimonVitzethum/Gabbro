@@ -481,6 +481,7 @@ public import Core.Trusted.Proofs.AB.Several.Beside.Grow
 public import Core.Trusted.Proofs.AB.Several.Beside.Hands
 public import Core.Trusted.Proofs.AB.Several.Beside.Place
 public import Core.Trusted.Proofs.AB.Several.Beside.Alike
+public import Core.Trusted.Proofs.AB.Several.Beside.Root
 public import Core.Trusted.Proofs.AB.Several.Beside.Stand
 public import Core.Trusted.Proofs.AB.Several.Beside.Serial
 public import Core.Trusted.Proofs.AB.Several.Goal

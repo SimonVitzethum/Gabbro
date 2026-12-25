@@ -5,8 +5,8 @@ public import Core.Trusted.Proofs.Ref.TakeoverRules
 public import Core.Trusted.Proofs.Solo.Reads
 
 /-
-  Outside parties among themselves: where no context of the program frees or passes on memory, every cell is a live one
-  an outside party made on whole pages (`Roams`), and what an outside party does is memory safe and confined
+  Outside parties among themselves: where no context of the program frees or passes on memory, every cell is one an
+  outside party made on whole pages (`Roams`), and what an outside party does is memory safe and confined
   (`Roams.env`).
 -/
 
@@ -18,9 +18,9 @@ open Gabbro.Core.Ref Gabbro.Core.AB
 
 variable {decl : Decl} {hw : Hw} {s : State} {st : Step}
 
-/-- Every cell is live, of whole pages and of plain words, and who holds a handle can use it. -/
+/-- Every cell is of whole pages and of plain words, and who holds a handle can use it. -/
 structure Roams (hw : Hw) (s : State) : Prop where
-  cell : ∀ b cell, s.cells b = some cell → cell.state = .live ∧ b % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0 ∧
+  cell : ∀ b cell, s.cells b = some cell → b % hw.pageWords = 0 ∧ cell.size % hw.pageWords = 0 ∧
     b + cell.size ≤ 2 ^ 64 ∧ cell.layout = rawLayout cell.size ∧ cell.exec = false
   held : ∀ c cap, cap ∈ s.held c → Usable s c cap
   single : s.aliases = []
@@ -36,6 +36,12 @@ theorem Roams.still (R : Roams hw s) {s' : State} (h1 : s'.cells = s.cells) (h2 
   refine ⟨by rw [h1]; exact R.cell, fun c cap h => ?_, h3.trans R.single, h4.trans R.dur⟩
   obtain ⟨-, h5⟩ := R.held c cap (h2 c cap h)
   exact ⟨h, by rw [h1]; exact h5⟩
+
+/-- After a crash nothing is held. -/
+theorem Roams.crash (R : Roams hw s) : Roams hw (Step.apply s .crash) := by
+  refine ⟨fun b cell h => ?_, fun _ _ h => absurd h List.not_mem_nil, rfl, R.dur⟩
+  obtain ⟨cell', h1, rfl⟩ := Option.map_eq_some_iff.mp (show (s.cells b).map _ = some cell from h)
+  exact R.cell b cell' h1
 
 /-- What an outside party does is memory safe and confined, where it is confined (row 14), a revoke flushes its
     translations (row 21) and pages are not empty. -/
@@ -59,7 +65,7 @@ theorem Roams.env (R : Roams hw s) (hP : Pages decl hw) (hC : ∀ c, decl.outsid
       · exact ⟨g1, g2, g3⟩
       · exact absurd g3 old
       · exact absurd g3 old
-    obtain ⟨g1, g2, g3, g4, g5, g6⟩ := R.cell _ _ h6
+    obtain ⟨g2, g3, g4, g5, g6⟩ := R.cell _ _ h6
     obtain ⟨g7, g8⟩ := onPages_inside (hP c h1).2 g2 g3 h8
     have g9 : ev.loc - v.loc < cell.size := Nat.sub_lt_left_of_lt_add g7 g8
     have g10 : cell.layout (ev.loc - v.loc) = some (0, 1) := by rw [g5]; exact if_pos g9
@@ -83,7 +89,7 @@ theorem Roams.env (R : Roams hw s) (hP : Pages decl hw) (hC : ∀ c, decl.outsid
       · rename_i hb
         subst hb
         cases h
-        exact ⟨rfl, h6, h7, h8, rfl, rfl⟩
+        exact ⟨h6, h7, h8, rfl, rfl⟩
       · exact R.cell b' cell h
     · have was : cap ∈ s.held c' → Usable ((Step.alloc c b m lb k p d (rawLayout m) false shp).apply s) c' cap := by
         intro h9

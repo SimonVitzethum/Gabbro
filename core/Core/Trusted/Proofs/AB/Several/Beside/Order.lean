@@ -14,10 +14,10 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref Gabbro.Core.AB
 
-variable {x : Execution} {n : Nat} {run : Run} {ix : List Nat}
+variable {x : Execution} {k₀ n : Nat} {run : Run} {ix : List Nat}
 
 /-- The step that makes a cell of `m` words at `b` is an allocation. -/
-theorem alloc_of {a b m : Nat} (T : Track x n run ix) (h : (run[a]?).bind Step.allocExtent = some (b, m)) :
+theorem alloc_of {a b m : Nat} (T : Track x k₀ n run ix) (h : (run[a]?).bind Step.allocExtent = some (b, m)) :
     ∃ c lb k p d ly ex shp, run[a]? = some (.alloc c b m lb k p d ly ex shp) := by
   cases h1 : run[a]? with
   | none => rw [h1] at h; cases h
@@ -30,7 +30,7 @@ theorem alloc_of {a b m : Nat} (T : Track x n run ix) (h : (run[a]?).bind Step.a
     | _ => cases h
 
 /-- A free is handed over to a later allocation over the freed cell, as in A. -/
-theorem Track.reused (T : Track x n run ix) (hP : ∀ i e, x.event i = some e → e.Shared) (hw : x.WellFormed)
+theorem Track.reused (T : Track x k₀ n run ix) (hP : ∀ i e, x.event i = some e → e.Shared) (hw : x.WellFormed)
     (N : Neat x n) {i j a : Nat} {α β c d shp b s asz : Nat} {cap : Cap} (ha : ix[i]? = some α) (hb : ix[j]? = some β)
     (hab : α < β) (h1 : run[i]? = some (.free c cap d shp)) (h2 : (run[j]?).bind Step.allocExtent = some (b, s))
     (h3 : a < i) (h4 : (run[a]?).bind Step.allocExtent = some (cap.loc, asz))
@@ -56,7 +56,8 @@ theorem Track.reused (T : Track x n run ix) (hP : ∀ i e, x.event i = some e �
     · exact (h17 γ _ h h18 h12 _ _ _ ⟨_, _, _, _, _, _, _, rfl⟩).elim
     · cases h12.symm.trans h16
       rfl
-    · obtain ⟨q, _, h20, h21, h22⟩ := T.event δ _ (Nat.lt_trans h15 hα) h16 rfl
+    · obtain ⟨q, _, h20, h21, h22⟩ := T.event δ _ (Nat.le_trans (T.above γ (List.mem_of_getElem? hγ)) (Nat.le_of_lt h))
+        (Nat.lt_trans h15 hα) h16 rfl
       cases h22
       exact absurd (by rw [h20]; rfl) (h5 q (T.lt hγ h21 h) (T.lt h21 ha h15) m)
   subst h19
@@ -67,7 +68,7 @@ theorem Track.reused (T : Track x n run ix) (hP : ∀ i e, x.event i = some e �
       fun _ h => (hP _ _ h).elim⟩⟩, _, .inl h10, h6, h7⟩
 
 /-- A synchronisation of the run is one of the execution, or lies inside one instruction. -/
-theorem Track.sync (T : Track x n run ix) (hh : x.handoff = canonicalHandoff x.event) (hw : x.WellFormed)
+theorem Track.sync (T : Track x k₀ n run ix) (hh : x.handoff = canonicalHandoff x.event) (hw : x.WellFormed)
     (N : Neat x n) (hP : ∀ i e, x.event i = some e → e.Shared) {i j a b : Nat} (h : stepSync run i j)
     (ha : ix[i]? = some a)
     (hb : ix[j]? = some b) : a = b ∨ Hb x a b := by
@@ -93,7 +94,8 @@ theorem Track.sync (T : Track x n run ix) (hh : x.handoff = canonicalHandoff x.e
     refine .inr (.inl ?_)
     rw [hh]
     refine ⟨hab, .inl ⟨c, c', l, r, h4, h6, fun k h8 h9 c'' r' => ⟨fun h => ?_, fun h => ?_⟩⟩⟩ <;>
-    · obtain ⟨k', _, h10, h11, h12⟩ := T.event k _ (Nat.lt_trans h9 (T.below b (List.mem_of_getElem? hb))) h rfl
+    · obtain ⟨k', _, h10, h11, h12⟩ := T.event k _ (Nat.le_trans (T.above a (List.mem_of_getElem? ha))
+        (Nat.le_of_lt h8)) (Nat.lt_trans h9 (T.below b (List.mem_of_getElem? hb))) h rfl
       cases h12
       have h13 := h3 k' (T.lt ha h11 h8) (T.lt h11 hb h9) c'' r'
       first | exact h13.1 h10 | exact h13.2 h10
@@ -158,7 +160,7 @@ theorem Track.sync (T : Track x n run ix) (hh : x.handoff = canonicalHandoff x.e
   · exact (none h1 rfl).elim
 
 /-- Happens-before of the run is happens-before of the execution. -/
-theorem Track.hb (T : Track x n run ix) (hw : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event)
+theorem Track.hb (T : Track x k₀ n run ix) (hw : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event)
     (N : Neat x n) (hP : ∀ i e, x.event i = some e → e.Shared) {i j : Nat} (h : StepHb run i j) :
     ∀ {a b : Nat}, ix[i]? = some a → ix[j]? = some b → a = b ∨ Hb x a b := by
   induction h with
@@ -201,12 +203,13 @@ def Ev.Sharp : Ev → Prop
   | .alloc .. => True
   | _ => False
 
-/-- Before event `n` the events that concern a word are ordered as their indices, where one of them changes it and one
-    is
-    sharp. -/
-def Execution.Ordered (x : Execution) (n : Nat) : Prop :=
-  ∀ a b e e' l, a < b → b < n → x.event a = some e → x.event b = some e' → e.On l → e'.On l →
+/-- From event `k` on and before event `n` the events that concern a word are ordered as their indices, where one of
+    them changes it and one is sharp. -/
+def Execution.OrderedFrom (x : Execution) (k n : Nat) : Prop :=
+  ∀ a b e e' l, k ≤ a → a < b → b < n → x.event a = some e → x.event b = some e' → e.On l → e'.On l →
     (e.Sharp ∨ e'.Sharp) → ((∃ v, e.Sets l v) ∨ ∃ v, e'.Sets l v) → Hb x a b
+
+abbrev Execution.Ordered (x : Execution) (n : Nat) : Prop := x.OrderedFrom 0 n
 
 theorem Does.on {st : Step} {e : Ev} (h : Does st e) {l : Nat} (h1 : e.On l) : st.On l ∧ (e.Sharp → st.Sharp) ∧
     ((∃ v, e.Sets l v) → st.Alters l) := by
@@ -215,17 +218,16 @@ theorem Does.on {st : Step} {e : Ev} (h : Does st e) {l : Nat} (h1 : e.On l) : s
   | alloc => exact ⟨h1, id, fun ⟨_, h4⟩ => h4.1⟩
   | _ => exact h1.elim
 
-/-- Where the run is memory safe and has no race, the events that concern one word are ordered. -/
-theorem Track.orders (T : Track x n run ix) (hw : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event)
-    (N : Neat x n) (hP : ∀ i e, x.event i = some e → e.Shared) {dom : Ctx → Domain}
-    (hS : MemorySafe (State.empty dom none) run) (hr : ∀ i j, ¬ StepRace (State.empty dom none) run i j) :
-    x.Ordered n := by
-  intro a b e e' l hab hbn ha hb h1 h2 h0 h3
+/-- Where the run is memory safe and has no race, the events beside it that concern one word are ordered. -/
+theorem Track.orders (T : Track x k₀ n run ix) (hw : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event)
+    (N : Neat x n) (hP : ∀ i e, x.event i = some e → e.Shared) {s₀ : State} (h₀ : Fallow s₀)
+    (hS : MemorySafe s₀ run) (hr : ∀ i j, ¬ StepRace s₀ run i j) : x.OrderedFrom k₀ n := by
+  intro a b e e' l hka hab hbn ha hb h1 h2 h0 h3
   have busy : ∀ {e : Ev}, e.On l → e.idle = false := fun {e} h => by cases e <;> first | rfl | exact h.elim
-  obtain ⟨i, st, h4, h5, h6⟩ := T.event a _ (Nat.lt_trans hab hbn) ha (busy h1)
-  obtain ⟨j, st', h7, h8, h9⟩ := T.event b _ hbn hb (busy h2)
+  obtain ⟨i, st, h4, h5, h6⟩ := T.event a _ hka (Nat.lt_trans hab hbn) ha (busy h1)
+  obtain ⟨j, st', h7, h8, h9⟩ := T.event b _ (Nat.le_trans hka (Nat.le_of_lt hab)) hbn hb (busy h2)
   have h10 : StepHb run i j := by
-    refine ordered (fun _ _ => T.tracked) hS hr (fun k c v ev au d h => ?_) (T.lt h5 h8 hab) h4 h7 (h6.on h1).1
+    refine ordered (fun _ _ => T.tracked) hS h₀ hr (fun k c v ev au d h => ?_) (T.lt h5 h8 hab) h4 h7 (h6.on h1).1
       (h9.on h2).1 (h0.imp (h6.on h1).2.1 (h9.on h2).2.1) (h3.imp (h6.on h1).2.2 (h9.on h2).2.2)
     obtain ⟨κ, hκ⟩ := T.at h
     obtain ⟨_, h10, h11⟩ := T.does h hκ id
@@ -234,5 +236,15 @@ theorem Track.orders (T : Track x n run ix) (hw : x.WellFormed) (hh : x.handoff 
   rcases T.hb hw hh N hP h10 h5 h8 with h11 | h11
   · exact absurd hab (by rw [h11]; exact Nat.lt_irrefl _)
   · exact h11
+
+/-- Events with a crash between are ordered by it. -/
+theorem Execution.OrderedFrom.whole (h1 : x.OrderedFrom k₀ n) (h2 : x.Ordered k₀) (hw : x.WellFormed)
+    (h3 : ∀ a b, a < k₀ → k₀ ≤ b → b < x.size → Hb x a b) (hn : n ≤ x.size) : x.Ordered n := by
+  intro a b e e' l _ hab hbn ha hb
+  rcases Nat.lt_or_ge a k₀ with h4 | h4
+  · rcases Nat.lt_or_ge b k₀ with h5 | h5
+    · exact h2 a b e e' l (Nat.zero_le _) hab h5 ha hb
+    · exact fun _ _ _ _ => h3 a b h4 h5 (Nat.lt_of_lt_of_le hbn hn)
+  · exact h1 a b e e' l h4 hab hbn ha hb
 
 end Gabbro.Core.Axiomatic

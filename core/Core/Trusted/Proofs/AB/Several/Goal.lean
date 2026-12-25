@@ -5,12 +5,11 @@ public import Core.Trusted.Proofs.AB.Run.Coupled
 
 /-
   An execution of B of a program with several contexts and outside parties, memory safe, confined and race free on A,
-  has
-  a run of A in which every context does the same (`serialised`), and is itself race free (`raceFree_of_A`). The
+  has a run of A in which every context does the same (`serialised`), and is itself race free (`raceFree_of_A`). It may
+  start from any controls and crash; a run of A stands beside it from its last crash on (`ExecutionOfFrom.upTo`). The
   contexts may create, free and share cells and grant handles; an outside party reads and writes what it was given at
   any time, makes cells, passes handles on and flushes its translations. What the theorem asks of the execution holds
-  of every run of A of such a
-  program, read as events (`serialised_of_run`).
+  of every run of A of such a program, read as events (`serialised_of_run`).
 -/
 
 @[expose] public section
@@ -19,11 +18,13 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref Gabbro.Core.AB
 
-variable {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {x : Execution} {ua : Nat → Nat}
+variable {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {x : Execution} {img ua : Nat → Nat}
+  {t0 : Ctx → TCtl}
 
-/-- The event happens to a context and is not its own doing: a fault of a register, a reset, a crash. -/
+/-- The event happens to a context and is not its own doing: a fault of a register, a reset, a crash that keeps
+    a part of the machine. -/
 def Ev.Befalls : Ev → Prop
-  | .glitch .. | .glitchPc .. | .undSet .. | .resetDev _ | .crash | .crashWarm => True
+  | .glitch .. | .glitchPc .. | .undSet .. | .resetDev _ | .crashWarm => True
   | _ => False
 
 /-- An access, a new cell, a handle passed on, a flush of translations or an answer: what outside parties do in the
@@ -32,11 +33,11 @@ def Ev.Lends : Ev → Prop
   | .access .. | .alloc .. | .grant .. | .share .. | .flushDev .. | .recv .. => True
   | _ => False
 
-/-- Nothing befalls a context, and outside parties use, make and pass on cells, flush their translations and touch the
-    timing cells. -/
+/-- The machine may crash and spend time; else nothing befalls a context, and outside parties use, make and pass on
+    cells, flush their translations and touch the timing cells. -/
 def Execution.Alone (x : Execution) (outside : Ctx → Bool) : Prop :=
   ∀ i e, x.event i = some e →
-    (∃ cell w, e = .noise cell w) ∨ (e.ofHw = false ∧ ¬ e.Befalls ∧ (outside e.ctx = true → e.Lends))
+    (e.idle = true ∧ e.ofHw = true) ∨ e = .crash ∨ (e.ofHw = false ∧ ¬ e.Befalls ∧ (outside e.ctx = true → e.Lends))
 
 /-- What an instruction of such a program does is plain. -/
 theorem Emits.plain {dur : Instr → Nat} {c n : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} (hz : hw.zeroesFresh = true)
@@ -76,8 +77,9 @@ theorem ThreadSteps.plain {c : Ctx} {s : ThreadStage} {evs : List (Nat × Ev)} (
     rcases List.mem_cons.mp hp with rfl | hp
     · have h3 := h2 _ List.mem_cons_self
       cases h1 with
-      | crash | crashWarm | resetDev | glitch | glitchPc | undSet => exact (h3 trivial).elim
-      | answer | tick | touch | spec | stop | overTick | overTouch => exact ⟨trivial, fun _ _ _ _ h => nomatch h⟩
+      | crashWarm | resetDev | glitch | glitchPc | undSet => exact (h3 trivial).elim
+      | crash | answer | tick | touch | spec | stop | overTick | overTouch =>
+          exact ⟨trivial, fun _ _ _ _ h => nomatch h⟩
       | emit t t' ins _ dm _ h4 h5 =>
         have hi := hc _ _ h4
         exact h5.plain hz hi
@@ -91,18 +93,20 @@ def Pages (decl : Decl) (hw : Hw) : Prop :=
 
 /-- The assumptions of the serialisation, from an execution of B of the code. -/
 theorem ExecutionOfFrom.several
-    (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom (TCtl.init code) (fun _ => 0) ua x)
+    (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t0 img ua x)
     (hd : x.durRegion = none) (hc : ∀ pc ins, code.instr pc = some ins → ins.Threaded) (ha : x.Alone decl.outside)
     (hm : x.Heeds decl) (hz : hw.zeroesFresh = true) (hp : Pages decl hw) (hs : SafeOnA code decl hw dom)
     (hr : NoRaceOnA code decl hw dom) : Several code decl hw dom x := by
-  obtain ⟨-, -, hwf, hdom, hrt, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, ht, hh⟩ := h
+  obtain ⟨-, -, hwf, hdom, hrt, -, -, -, -, -, -, -, -, -, -, -, -, hcr, -, -, -, -, -, -, -, -, -, ht, hh⟩ := h
   -- what a context of the program does
   have inside : ∀ i e, x.event i = some e → e.ofHw = false → decl.outside e.ctx = false →
       e.Shared ∧ ∀ h ev a d, e = .access h ev a d → ev.order = .na := by
     intro i e he h1 h2
     obtain ⟨evs, h4, h5, -⟩ := ht e.ctx
     refine (h5 h2).1.steps.plain hz hc (fun p hp hb => ?_) (i, e) (h4.1 i e he (.inl ⟨rfl, h1⟩))
-    rcases ha _ _ (h4.2.1 p hp).1 with ⟨cell, w, h6⟩ | h6
+    rcases ha _ _ (h4.2.1 p hp).1 with ⟨h6, -⟩ | h6 | h6
+    · generalize p.2 = e' at h6 hb
+      cases e' <;> first | exact hb | cases h6
     · rw [h6] at hb; exact hb
     · exact h6.2.1 hb
   -- what an outside party does
@@ -110,7 +114,8 @@ theorem ExecutionOfFrom.several
       e.idle = false → Foreign x decl hw i e := by
     intro i e he h1 h2 hid
     have h3 : e.Lends := by
-      rcases ha i e he with ⟨_, _, rfl⟩ | h
+      rcases ha i e he with ⟨-, h⟩ | rfl | h
+      · rw [h1] at h; cases h
       · cases h1
       · exact h.2.2 h2
     obtain ⟨evs, h4, -, h5⟩ := ht e.ctx
@@ -124,7 +129,8 @@ theorem ExecutionOfFrom.several
       obtain ⟨g1, g2, -, n, c', m, o, lb, k, pu, du, ly, shp, g3, g4, g5, -⟩ := h10 h
       refine ⟨g1, g2, n, c', m, o, lb, k, pu, du, ly, shp, g3.resolve_right ?_, g4, g5⟩
       rintro ⟨_, g6⟩
-      rcases ha _ _ g6 with ⟨_, _, h⟩ | ⟨g7, -, g8⟩
+      rcases ha _ _ g6 with ⟨h, -⟩ | h | ⟨g7, -, g8⟩
+      · cases h
       · cases h
       · cases g9 : decl.outside c' with
         | true => exact g8 g9
@@ -140,9 +146,11 @@ theorem ExecutionOfFrom.several
     · replace h : e = _ := h; rw [h] at h3; exact h3.elim
     · exact .inr (.inr (.inr ⟨_, _, _, h⟩))
     · replace h : e = _ := h; rw [h] at h3; exact h3.elim
-  refine ⟨hwf, hrt, hh, hd, hdom, hz, hp, fun i e he => ?_, fun i e he => (ha i e he).imp_right fun h => h.1,
-    fun i h ev a d he h1 => (inside _ _ he rfl h1).2 _ _ _ _ rfl, beyond, fun i e he h1 h2 h3 => ?_, hm, hc, hs, hr⟩
-  · rcases ha i e he with ⟨cell, w, rfl⟩ | ⟨h1, -, -⟩
+  refine ⟨hwf, hrt, hh, hd, hdom, hz, hp, fun i e he => ?_, fun i e he => (ha i e he).imp_right (·.imp_right (·.1)),
+    hcr, fun i h ev a d he h1 => (inside _ _ he rfl h1).2 _ _ _ _ rfl, beyond, fun i e he h1 h2 h3 => ?_, hm, hc, hs,
+        hr⟩
+  · rcases ha i e he with ⟨h1, -⟩ | rfl | ⟨h1, -, -⟩
+    · cases e <;> first | trivial | cases h1
     · trivial
     · cases h2 : decl.outside e.ctx with
       | true =>
@@ -152,49 +160,80 @@ theorem ExecutionOfFrom.several
       | false => exact (inside i e he h1 h2).1
   · obtain ⟨evs, h4, h5, -⟩ := ht e.ctx
     have h6 : e ≠ .crash ∧ e ≠ .crashWarm := by constructor <;> rintro rfl <;> cases h1
-    obtain ⟨s, c₀, d, h7, h8, -⟩ := (h5 h3).2.1 h2 (i, e) (h4.1 i e he (.inl ⟨rfl, h1⟩)) h6
-    exact ⟨s, c₀, d, hwf.hbForward _ _ h8, h7⟩
+    obtain ⟨s, c₀, d, h7, h8, h9⟩ := (h5 h3).2.1 h2 (i, e) (h4.1 i e he (.inl ⟨rfl, h1⟩)) h6
+    exact ⟨s, c₀, d, hwf.hbForward _ _ h8, h7, h9⟩
 
-/-- A run of A goes beside the execution to its end. -/
-theorem ExecutionOfFrom.whole
-    (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom (TCtl.init code) (fun _ => 0) ua x)
-    (S : Several code decl hw dom x) : ∃ u run ix L, Standing code decl hw dom x x.size u run ix L := by
+/-- A run of A goes beside the execution, from its start or its last crash to its end. -/
+theorem ExecutionOfFrom.beside
+    (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t0 img ua x)
+    (S : Several code decl hw dom x) (h0 : ∀ c, RestartTCtlOk code c (t0 c)) {n : Nat} (hn : n ≤ x.size) :
+    ∃ k R u run ix L, Standing code decl hw dom x k n R u run ix L := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, ht, -⟩ := h
-  have hE : Even x 0 (State.empty dom none) := by rw [← S.dom0]; exact .start x
-  refine S.beside ⟨⟨.start, .nil x, hE, .start _ x dom, .start x, .start decl hw x dom,
-    fun _ _ => .empty rfl rfl⟩, fun _ _ => rfl, fun c hc =>
-      ?_⟩ _ (Nat.le_refl _)
+  have hE : Even x 0 0 (State.empty dom none) := by rw [← S.dom0]; exact .start x
+  obtain ⟨c₀, hc₀⟩ := Classical.skolem.mp fun c => ctl_of_restart (h0 c) x.log 0
+  refine S.beside (R₀ := ⟨c₀, Root.first dom c₀, []⟩) ⟨⟨.inl rfl, Nat.le_refl _, fun _ _ h =>
+      absurd h (Nat.not_lt_zero _),
+    .first fun c => (hc₀ c).1, .start _, .nil x _, fun _ _ _ _ _ _ _ h => absurd h (Nat.not_lt_zero _), hE,
+    .start _ x dom, .start x, .start decl hw x dom, fun _ _ => .empty rfl rfl⟩, fun _ _ => rfl, fun c hc => ?_⟩ _ hn
   obtain ⟨evs, h1, h2, -⟩ := ht c
-  exact ⟨_, [], evs, h1.left S.wf, nofun, (h2 hc).1.steps, rfl, ctlRel_init _ code c 0, nofun⟩
+  exact ⟨_, [], evs, h1.left S.wf, nofun, (h2 hc).1.steps, rfl, (hc₀ c).2.1, fun p h => by
+    rw [(hc₀ c).2.2] at h; cases h⟩
 
-/-- Every execution of B of a program with several contexts, memory safe, confined and race free on A, has a run of A in
-    which each context does the same. -/
-theorem serialised (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom (TCtl.init code) (fun _ =>
-    0) ua x)
+/-- A run of A goes beside the execution up to an event that is none of the hardware, from the last start before it. -/
+theorem ExecutionOfFrom.upTo
+    (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t0 img ua x)
+    (S : Several code decl hw dom x) (h0 : ∀ c, RestartTCtlOk code c (t0 c)) {i : Nat} {e : Ev}
+    (he : x.event i = some e) (hh : e.ofHw = false) :
+    ∃ k R u run ix L, Standing code decl hw dom x k (i + 1) R u run ix L ∧ k ≤ i ∧
+      ∀ a e', x.event a = some e' → e'.ofHw = false → a < k → x.CrashBetween a i := by
+  obtain ⟨k, R, u, run, ix, L, H⟩ := h.beside S h0 (S.wf.lt_size he)
+  have hk : k ≤ i := by
+    refine Nat.le_of_lt_succ (Nat.lt_of_le_of_ne H.le fun h1 => ?_)
+    rcases H.base with h2 | ⟨j, h2, h3⟩
+    · cases h1.symm.trans h2
+    · cases h1.symm.trans h2
+      cases he.symm.trans h3
+      cases hh
+  refine ⟨k, R, u, run, ix, L, H, hk, fun a e' h1 h2 h3 => ?_⟩
+  rcases H.base.cut S.wf he hk h3 with h4 | ⟨e₂, h4, h5⟩
+  · exact h4
+  · cases h1.symm.trans h4
+    rw [h2] at h5
+    cases h5
+
+/-- Every execution of B of a program with several contexts, memory safe, confined and race free on A,
+    from any start and
+    with crashes, has a run of A in which each context does the same. -/
+theorem serialised (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t0 img ua x)
+    (h0 : ∀ c, RestartTCtlOk code c (t0 c))
     (hd : x.durRegion = none) (hc : ∀ pc ins, code.instr pc = some ins → ins.Threaded) (ha : x.Alone decl.outside)
     (hm : x.Heeds decl) (hz : hw.zeroesFresh = true) (hp : Pages decl hw) (hs : SafeOnA code decl hw dom)
     (hr : NoRaceOnA code decl hw
         dom) :
-    ∃ es u, ReachesBy (CStep code decl hw) (codeInit code dom none) es u ∧ SameThreadsInside decl.outside x
+    ∃ c₀ es u, RestartCtlOk code c₀ ∧ ReachesBy (CStep code decl hw) (Root.first dom c₀) es u ∧
+        SameThreadsInside decl.outside x
       (Execution.ofList (readRun (State.empty dom none) [] (emitted CEv.emit es)) dom none) := by
   have S := h.several hd hc ha hm hz hp hs hr
-  obtain ⟨u, run, ix, L, H⟩ := h.whole S
+  obtain ⟨k, R, u, run, ix, L, H⟩ := h.beside S h0 (Nat.le_refl _)
   obtain ⟨es, h1, -, rfl⟩ := H.reached.by_
-  refine ⟨es, u, h1, .of (fun i e he => S.wf.lt_size he) fun c hc => ?_⟩
-  rw [← H.reached.reads]
+  obtain ⟨es₀, h2, -, h3⟩ := H.root.by_
+  refine ⟨_, es₀ ++ es, u, H.root.start, reachesBy_trans h2 h1, .of (fun i e he => S.wf.lt_size he) fun c hc => ?_⟩
+  unfold emitted
+  rw [List.flatMap_append]
+  show threadOf c (readRun _ _ (emitted CEv.emit es₀ ++ emitted CEv.emit es)) = _
+  rw [← h3, ← H.reached.reads]
   exact H.same c hc
 
 /-- Race freedom on A of a memory safe and confined program is its race freedom on B. -/
-theorem raceFree_of_A (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom (TCtl.init code) (fun _
-    => 0) ua x)
+theorem raceFree_of_A (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t0 img ua x)
+    (h0 : ∀ c, RestartTCtlOk code c (t0 c))
     (hd : x.durRegion = none) (hc : ∀ pc ins, code.instr pc = some ins → ins.Threaded) (ha : x.Alone decl.outside)
     (hm : x.Heeds decl) (hz : hw.zeroesFresh = true) (hp : Pages decl hw) (hs : SafeOnA code decl hw dom)
     (hr : NoRaceOnA code decl hw
         dom) : RaceFree x := by
   have S := h.several hd hc ha hm hz hp hs hr
-  obtain ⟨u, run, ix, L, H⟩ := h.whole S
-  obtain ⟨es, h1, h2, rfl⟩ := H.reached.by_
-  have hO := H.track.orders S.wf S.handoff H.neat S.plain (S.safe es u h1 h2).1 (S.free es u h1 h2)
+  obtain ⟨k, R, u, run, ix, L, H⟩ := h.beside S h0 (Nat.le_refl _)
+  have hO := H.ordered
   have sharp : ∀ {i h ev a d}, x.event i = some (.access h ev a d) → ev.order.atomic = false →
       (Ev.access h ev a d).Sharp := fun h1 h2 => by
     rcases (S.plain _ _ h1).1 with h3 | h3
@@ -204,11 +243,12 @@ theorem raceFree_of_A (h : ExecutionOfFrom code hw decl.outside decl.device decl
   · replace ha : e1.order.atomic = false ∨ e2.order.atomic = false := ha.imp_right fun h => h.resolve_right fun h =>
       h.1 ((S.plain _ _ hi).2.2.2.1.trans (S.plain _ _ hj).2.2.2.1.symm)
     rcases Nat.lt_trichotomy i j with h3 | rfl | h3
-    · exact .inl (hO i j _ _ e2.loc h3 (S.wf.lt_size hj) hi hj hl rfl (ha.imp (sharp hi) (sharp hj))
+    · exact .inl (hO i j _ _ e2.loc (Nat.zero_le _) h3 (S.wf.lt_size hj) hi hj hl rfl (ha.imp (sharp hi) (sharp hj))
         (hk.imp (fun h => ⟨_, h, hl, rfl⟩) fun h => ⟨_, h, rfl, rfl⟩))
     · cases hi.symm.trans hj
       exact absurd rfl hne
-    · exact .inr (hO j i _ _ e2.loc h3 (S.wf.lt_size hi) hj hi rfl hl (ha.symm.imp (sharp hj) (sharp hi))
+    · exact .inr (hO j i _ _ e2.loc (Nat.zero_le _) h3 (S.wf.lt_size hi)
+        hj hi rfl hl (ha.symm.imp (sharp hj) (sharp hi))
         (hk.symm.imp (fun h => ⟨_, h, rfl, rfl⟩) fun h => ⟨_, h, hl, rfl⟩))
   · exact fun _ _ _ _ _ _ _ _ _ _ _ h => (S.plain _ _ h).elim
   · exact fun _ _ _ _ _ _ _ _ _ _ h => (S.plain _ _ h).elim
@@ -308,7 +348,7 @@ theorem serialised_of_run (hc : ∀ pc ins, code.instr pc = some ins → ins.Thr
   have hR : RunOk decl hw dom none (emitted CEv.emit es) :=
     ⟨(reaches_origin h (fun _ h => absurd h List.not_mem_nil) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)).2,
       hg, hcoh⟩
-  refine ⟨readX_executionOf h hg hcoh (agree_confined hR) (agree_sharesConfined hR), rfl, fun i e he => .inr ?_,
+  refine ⟨readX_executionOf h hg hcoh (agree_confined hR) (agree_sharesConfined hR), rfl, fun i e he => .inr (.inr ?_),
     fun i c m he _ => readRun_all (P := fun e => ∀ c m, e = .recv c m → m.label = decl.qlabel m.qid ∧
       m.payload < 2 ^ 64 ∧ decl.random m.qid = []) _ _ _ (fun _ h => absurd h List.not_mem_nil)
       (acts_heed hc hr h ha) _ (List.mem_of_getElem? he) c m rfl⟩
