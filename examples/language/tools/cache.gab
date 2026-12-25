@@ -65,7 +65,7 @@ pub fn Cache.put(self: &mut Self, key: K, value: V) else OutOfMemory uses alloca
 fn Cache.drop_one(self: &mut Self) {
     let mut least: optional[&Item[K, Held[V]]] = .none;
     for item in self.held.entries() {
-        if let .some(so_far) = least { if so_far.value.rank <= item.value.rank { continue; } }
+        if let .some(so_far) = least && so_far.value.rank <= item.value.rank { continue; }
         least = .some(item);
     }
     let .some(gone) = least else return;

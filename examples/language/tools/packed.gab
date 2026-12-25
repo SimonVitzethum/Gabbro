@@ -53,12 +53,12 @@ implement[T: fields[Packed]] Packed for T {
 record Point { x: u32; y: u32; }
 record Shot { from: Point; to: Point; hit: bool; marks: [3]u16; }
 
-fn returns() -> bool on test {
+fn returns() -> bool else Failed on test {
     let shot = Shot(from: Point(x: 1, y: 2), to: Point(x: 3, y: 70_000), hit: true, marks: [7, 8, 9]);
-    let mut bytes = List.create::[u8](32) else return false;
+    let mut bytes = List.create::[u8](32)?;
     defer bytes.free();
-    shot.pack(&mut bytes) else return false;
+    shot.pack(&mut bytes)?;
     let mut again = Shot(from: Point(x: 0, y: 0), to: Point(x: 0, y: 0), hit: false, marks: [0; 3]);
-    let rest = again.unpack(bytes.items()) else return false;
+    let rest = again.unpack(bytes.items())?;
     return bytes.len == 23 && rest.len == 0 && again.to.y == 70_000 && again.hit && again.marks[2] == 9;
 }
