@@ -1301,14 +1301,16 @@ of the compiler and the image.
   restores no snapshot (row 27, A), on hardware without undeclared accesses (row 24, B) and without partial resets
   (row 30), rows every accepted text selects. On S they
   follow from memory safety, `SharedMarked` and row 30, on a host that restores no snapshot (`refinesS_accepted`):
-  a plain access stays hidden on S only if no other thread accesses the word, flushes its line, allocated its
-  region or ends it while the first one still runs, and no party outside reaches it. An allocation, the end of a region,
-  a give, a protection and the begin of a wait are visible there. The extent of a region stands in the trace of S, not
-  in its state, so S says apart (`RegionsWhole`) that a step which makes or ends a region touches its words: between it
-  and a hidden access to one of them lies a visible step of the accessing thread or its end; this follows because
-  memory of a region is allocated again only after the region was freed (`Disjoint`, as on A and B). A plain store into
-  durable memory is visible on B and hidden on S: on S it only fills the store buffer (`plain_durable`), and what
-  reaches memory, and what a crash leaves, changes at the drain and the flush, which are visible (`drain_shown`).
+  a plain access stays hidden on S only if no other thread and no party outside accesses the word, before or after it,
+  without an allocation of the word between the two (in durable memory: at any time), no other thread flushes its line,
+  allocated its region or ends it while the first one still runs, and no window onto it is open. An allocation, the end
+  of a region, a give, a protection and the begin of a wait are visible there. The extent of a region stands in the
+  trace of S, not in its state, so S says apart (`RegionsWhole`) that a step which makes or ends a region touches its
+  words: between it and a hidden access to one of them lies a visible step of the accessing thread or its end; this
+  follows because memory of a region is allocated again only after the region was freed (`Disjoint`, as on A and B). A
+  plain store into durable memory is visible on B and hidden on S: on S it only fills the store buffer
+  (`plain_durable`), and what reaches memory, and what a crash leaves, changes at the drain and the flush, which are
+  visible (`drain_shown`).
   Visible is every step another context or the outside can observe, among them an atomic access, an access to a shared cell, a write
   of the durable region, an effect that cites an answer (its answer may arrive at any time), and every step that
   changes or reads the shape of the memory (allocation, release, grant, share, quarantine, revocation, protection, a

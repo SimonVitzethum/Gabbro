@@ -16,10 +16,13 @@ public import Core.Ast.TextValue.PrintLiteral
 public import Core.Ast.TextValue.Bytes
 public import Core.Ast.Inventory.Open
 public import Core.Trusted.Proofs.Code.FairAfter
+public import Core.Trusted.Proofs.Platform.S.Whole.Held
 public import Core.Trusted.Proofs.Platform.S.Whole.HoardImage
 public import Core.Trusted.Proofs.Platform.S.Whole.HostImages
 public import Core.Trusted.Proofs.Platform.S.Whole.HostMemory
+public import Core.Trusted.Proofs.Platform.S.Whole.Left
 public import Core.Trusted.Proofs.Platform.S.Whole.Pages
+public import Core.Trusted.Proofs.Platform.S.Whole.Shown
 public import Core.Trusted.Proofs.Platform.S.Satisfiable.Settled
 public import Core.Trusted.Proofs.Ref.Given
 public import Core.Trusted.Proofs.AB.Read.Effect
