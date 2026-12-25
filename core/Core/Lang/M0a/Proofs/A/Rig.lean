@@ -192,10 +192,10 @@ theorem Rig.Ok_erfuellbar (hp : p.Ok) : ∃ hw, p.rig.Ok (elaborateText p.text) 
 theorem Prog.Ok.starts_rig (hp : p.Ok) (hw' : Selected p.text hw) {u : CSys}
     (hb : Begins (elaborateText p.text) (Decl.ofText p.text) hw u) (ht : Tidy (Decl.ofText p.text).outside u.ref)
     (hd : u.ref.dom = domainsOfText p.text) (hu : Unlocked u.ref) (hr : ∀ l, u.ref.lockRank l = none)
-    (hh : ∀ c, u.ref.held c = []) :
+    (hh : ∀ c, u.ref.held c = []) (hq : u.ref.serving = u.ref.nextTicket) :
     p.rig.Alive (elaborateText p.text) (Decl.ofText p.text) hw (fun _ => []) u :=
   .start (hp.rig hw') hb.world (fun c _ => ⟨.of_ctl (hb.ended c) (hb.bare c) (hb.ctl c)
     (fun l r => by rw [hb.locks]; exact nofun)
-    (fun _ => hb.places), hb.ctl c⟩) hb.asked ht (hd.trans p.rig_dom.symm) hu hr fun c _ _ => hh c
+    (fun _ => hb.places), hb.ctl c⟩) hb.asked ht (hd.trans p.rig_dom.symm) hu hr (fun c _ _ => hh c) hq
 
 end Gabbro.Core.Lang.M0a

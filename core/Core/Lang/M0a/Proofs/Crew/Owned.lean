@@ -159,7 +159,7 @@ theorem owned_more (hd : d.Fits num) (hn : num.Small) (hs : num.At me)
       obtain ⟨_, _, _, hr, _⟩ := h
       obtain ⟨q, hq, _⟩ := (good_all hd _ he ⟨σ, hp⟩ hr).2 _ rfl
       cases hq
-  | @wait j _ _ b _ _ hs _ hk =>
+  | @wait j _ _ b _ _ hs h0 hk =>
     have hj : ∃ c, s.context j = some c := by
       obtain ⟨v, hv, hi⟩ := hp.vars.find hs
       have hi := hi.fits
@@ -169,7 +169,8 @@ theorem owned_more (hd : d.Fits num) (hn : num.Small) (hs : num.At me)
     obtain ⟨c, hj⟩ := hj
     obtain ⟨hx, _⟩ := hf.hold.context hj
     have hf' := hf.put (S := R) (v := .gone) hx trivial (fun _ _ => ⟨fun _ => rfl, fun _ => rfl⟩) hf.words hf.keys
-    refine fine_atom trivial fun ev S hd => ?_
+    have hv : vs.cells = [] := hf.hold.cells.symm.trans (hp.vars.cells.trans (List.isEmpty_iff.mp h0))
+    refine fine_atom (fun l => by rw [hf.keys.mine, hv, if_neg List.not_mem_nil]) fun ev S hd => ?_
     cases hd with
     | more hd =>
     cases hd

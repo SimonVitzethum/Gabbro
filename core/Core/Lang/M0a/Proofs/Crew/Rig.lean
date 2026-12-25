@@ -6,6 +6,7 @@ public import Core.Lang.M0a.Proofs.A.Outside
 public import Core.Lang.M0a.Proofs.A.Begin
 public import Core.Lang.M0a.Proofs.Crew.Owing
 public import Core.Lang.M0a.Proofs.Crew.Step
+public import Core.Lang.M0a.Proofs.Live.Crew.Queue
 public import Core.Lang.M0a.Proofs.Live.Stops
 public import Core.Trusted.Proofs.AB.Read.Facts
 
@@ -60,6 +61,7 @@ structure Rig.Alive (G : Rig) (code : Code) (decl : Decl) (hw : Hw) (see : Ctx �
   sealed : Sealed G.ranks G.locks u.ref
   /-- A context waits only for the lock it is at. -/
   ticks : ∀ c l n, u.ref.ticket c l = some n → ∃ k, code.instr (u.ctl c).pc = some (.lock l k)
+  queue : Queued G.ranks u.ref
 
 /-- A property of the steps of one run and of the next holds of both together. -/
 theorem allSteps_app {P : State → Step → Prop} : ∀ {s : State} {rs qs : Ref.Run}, AllSteps s rs P → AllSteps
