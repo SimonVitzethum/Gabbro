@@ -16,12 +16,12 @@ variable {I : Img} {T : Mid → Due → Pt → Prop} {o u u' v : Mid} {d d' d₀
   {img : S.SImage} {os : S.Os} {hw : S.SHw} {e : S.SEv} {tr : S.STrace} {fin : S.SState} {i : Nat} {p q : Pt}
   {f : Nat → Place}
 
-theorem Host.img_maps (H : Host I img os hw) (n : Nat) (args : List Nat) (r : Nat) :
+theorem Hosted.img_maps (H : Hosted img os hw) (n : Nat) (args : List Nat) (r : Nat) :
     img.io.maps n args r = os.maps n args r := by
   obtain ⟨c, hc, hio, _⟩ := H.keeps
   rw [hc.mapsAgree, hio, H.io]
 
-theorem Host.img_unmaps (H : Host I img os hw) (n : Nat) (args : List Nat) :
+theorem Hosted.img_unmaps (H : Hosted img os hw) (n : Nat) (args : List Nat) :
     img.io.unmaps n args = os.unmaps n args := by
   obtain ⟨c, hc, hio, _⟩ := H.keeps
   rw [hc.unmapsAgree, hio, H.io]
