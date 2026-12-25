@@ -523,6 +523,11 @@ do not agree on what a larger one does. Both operands of an operator have the sa
 comparison in a condition narrows the ranges in the branch: after `if i < xs.len {`, `xs[i]` is accepted. An index that
 nothing proves is refused [`index-unproven`]; write a condition or `xs.get(i)`.
 
+**Which of them.** `+` where a fact bounds the result, `+?` where the numbers come from outside, `+%` where the number
+is one of a circle. `+|` fits where the nearest value is still a right one: a volume, a color, a tally that is only
+shown. A place in a file or how many are still under way is none of these: held at the end of its type it is wrong, and
+no clause notices.
+
 **Literals.** An expression of whole-number literals with `+ - * / % << >>` is computed at compile time as if numbers
 had no width, and only its result has to fit: `300 - 100` is a `u8`. Every other operator, each one on floats and each
 one with a named constant is the operation of the expected type: `~0` has all its bits, and `0.1 + 0.2` adds two rounded
@@ -4549,7 +4554,7 @@ These modules are ordinary Gabbro text in the folder [std](../std/README.md). Th
 |---|---|---|
 | [`std.list`](../std/list.gab) | `List[T]`, an array that grows | `List.create(room)`, `List.of(&xs)`, `push(v)`, `append(&xs)`, `pop()`, `swap_remove(i)`, `items()`, `items_mut()`, `len`, `reserve(n)`, `clear()` |
 | [`std.deque`](../std/deque.gab) | `Deque[T]`, a row that grows and shrinks at both ends | `Deque.create(room)`, `push_back(v)`, `push_front(v)`, `pop_front()`, `pop_back()`, `get(i)`, `len`; `for v in row { }` empties it |
-| [`std.map`](../std/map.gab) | `Map[K, V]`; a `K: Key` is looked up by what names it, `K.N`: a number by itself, a `List[u8]` or `Short` by a text | `Map.create(room, seed)`, `get(n)`, `get_mut(n)`, `get_or_put(k, v)`, `put(k, v)`, `remove(n)`, `entries()`, `len`, `take_all()` |
+| [`std.map`](../std/map.gab) | `Map[K, V]`; a `K: Key` is looked up by what names it, `K.N`: a number by itself, a `List[u8]` or `Short` by a text | `Map.create(room, seed)`, `get(n)`, `get_mut(n)`, `has(n)`, `get_or_put(k, v)`, `put(k, v)`, `remove(n)`, `entries()`, `len`, `take_all()` |
 | [`std.ordered`](../std/ordered.gab) | `OrderedMap[K, V, F]`, entries in the order of a `Less[K.N]`, balanced | `OrderedMap.create(f)`, `get(n)`, `get_mut(n)`, `put(k, v)`, `remove(n)`, `first()`, `last()`, `next_key(n)`, `entries()`, `range(lo, hi)`, `len` |
 | [`std.slots`](../std/slots.gab) | `Slots[T]`, objects that come and go in any order, each with a plain `Name` that finds nothing once its object is gone | `Slots.create(room)`, `add(v)`, `get(name)`, `get_mut(name)`, `remove(name)`, `take_all()` |
 | [`std.short`](../std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
@@ -4558,7 +4563,7 @@ These modules are ordinary Gabbro text in the folder [std](../std/README.md). Th
 | [`std.walks`](../std/walks.gab) | `Chained`, what every walk can do: `kept(test)` leaves out, `turned(f)` changes; `parts(&xs, n)` | `for word in text.words(line).kept(|a| a.len > 3) { }` |
 | [`std.files`](../std/linux/files.gab), [`std.sockets`](../std/linux/sockets.gab), [`std.ready`](../std/linux/ready.gab) | `Reader`, `Writer`, `Listener`, `Connection`, `Packets`, `Attendant` | below, and in the files |
 | [`std.local`](../std/linux/local.gab) | `Local`, `Door`, messages with open files between programs of one machine | `local.pair()`, `Local.open(name)`, `accept(until)`, `send(bytes, files, until)`, `receive(&mut text, &mut files, until)` |
-| [`std.rings`](../std/linux/rings.gab) | `Rings`, many reads and writes for one call | `add(file)`, `read(file, at, count)`, `write(file, at, bytes)`, `submit(least)`, `wait(until)`, `next()`, `ask_to_stop(file)` |
+| [`std.rings`](../std/linux/rings.gab) | `Rings`, many reads and writes for one call | `add(file)`, `read(file, at, count)`, `write(file, at, bytes)`, `submit(least)`, `under_way()`, `wait(until)`, `next()`, `ask_to_stop(file)` |
 | [`std.programs`](../std/linux/programs.gab) | `Order`, `Running`, `Ending`, other programs | `programs.start(order)`, `ended(until)`, `wait_or_stop(until)`, `stop()`, `ask_to_stop()` |
 
 A file is open for one thing, and its type says for which: a `Reader` has no `write`. An error names its cause, so a
