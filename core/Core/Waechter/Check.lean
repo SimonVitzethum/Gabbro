@@ -60,7 +60,7 @@ private meta def safety : Array Name := #[
 private meta def zielRoots : Array Name := #[`Gabbro.Core.Goal.GabbroGoal, `Gabbro.Core.Goal.GabbroLegs]
 
 private meta def sourceBatches (items : Array Source) : Array (Array Source) := Id.run do
-  let batchCount := 12
+  let batchCount := 64
   let batchSize := max 1 ((items.size + batchCount - 1) / batchCount)
   let mut batches := #[]
   for batch in [:batchCount] do
@@ -218,14 +218,18 @@ elab "#check_core" : command => do
         acc.push s!"declaration {n} in the package root Core.lean: the root holds only imports and #check_core, so that every declaration stands in an audited module"
   let scans := (sourceBatches sources).map fun batch =>
     Task.spawn fun _ => batch.map fun source => (source, auditSource imported source)
+  let readAt := (← IO.monoMsNow) - started
   let (hygiene, reached) := packageErrors sources
   -- An orphan need not have any compiled artifact. Check the reached modules without it.
   let reachableSources := sources.filter (reached.contains ·.moduleName)
   let env ← auditEnvironment imported reachableSources
+  let loadedAt := (← IO.monoMsNow) - started
   let scanned := scans.flatMap (·.get)
+  let scannedAt := (← IO.monoMsNow) - started
   let mut errors := layoutErrors ++ hygiene ++ rootDeclErrors ++ (scanned.flatMap (·.2.errors)) ++
     trustedClosureErrors env trustedPureModules trustedPureModules
-  let times ← IO.mkRef (#[("sources, done at", (← IO.monoMsNow) - started)] : Array (String × Nat))
+  let times ← IO.mkRef (#[("read at", readAt), ("loaded at", loadedAt), ("scanned at", scannedAt),
+    ("sources, done at", (← IO.monoMsNow) - started)] : Array (String × Nat))
   let env := withAxiomSummaries (env.setExporting false)
   let elaboratedErrors ← liftTermElabM <| withEnv env do
     -- Every phase reads the same environment and none reads the result of another, so all of them run side by side;
