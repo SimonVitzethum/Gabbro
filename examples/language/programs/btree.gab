@@ -267,19 +267,13 @@ fn main() -> u8 on start {
     for i in 0 ..< 40 {
         let n = i as u32;
         let key = (n * 37 + 11) % 89;
-        insert(&mut disk, key, key * 10) else {
-            files.print_error("btree: the disk is full\n");
-            return 1;
-        }
+        insert(&mut disk, key, key * 10) else return files.give_up("btree: the disk is full\n");
     }
     let mut found: usize = 0;
     for i in 0 ..< 40 {
         let n = i as u32;
         let key = (n * 37 + 11) % 89;
-        let value = get(&disk, key) else {
-            files.print_error("btree: key {key} is lost\n");
-            return 1;
-        }
+        let value = get(&disk, key) else return files.give_up("btree: key {key} is lost\n");
         if value == key * 10 { found += 1; }
     }
     let mut in_range = List.create::[KV](64) else return 1;

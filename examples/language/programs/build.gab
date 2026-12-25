@@ -210,26 +210,18 @@ fn run_step(steps: &[]Step, index: usize) -> bool else Failed {
 }
 
 fn main(handoff: host.Handoff) -> u8 on start {
-    let job = handoff.argument(1) else {
-        files.print_error("usage: build JOBFILE\n");
-        return 2;
-    }
+    let job = handoff.argument(1) else return files.give_up("usage: build JOBFILE\n");
     let (steps: all, targets: wanted) = load(job) else {
-        files.print_error("build: cannot read the job file, or it is not well formed\n");
-        return 1;
+        return files.give_up("build: cannot read the job file, or it is not well formed\n");
     }
     defer all.free();
     defer wanted.free();
     let order = topo(all.items(), wanted.items()) else {
-        files.print_error("build: a cycle, or a step that is not there\n");
-        return 1;
+        return files.give_up("build: a cycle, or a step that is not there\n");
     }
     defer order.free();
     for index in order.items() {
-        let ok = run_step(all.items(), *index) else {
-            files.print_error("build: step {*index} could not be run\n");
-            return 1;
-        }
+        let ok = run_step(all.items(), *index) else return files.give_up("build: step {*index} could not be run\n");
         if !ok {
             files.print_error("build: step {*index} failed\n");
             return 1;

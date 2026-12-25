@@ -19,10 +19,7 @@ record Step {
 fn main(handoff: host.Handoff) -> u8 on start {
     let from = handoff.argument(1) else return 2;
     let to = handoff.argument(2) else return 2;
-    copy(from, to) else {
-        files.print_error("copies: {from} was not copied\n");
-        return 1;
-    }
+    copy(from, to) else return files.give_up("copies: {from} was not copied\n");
     return 0;
 }
 

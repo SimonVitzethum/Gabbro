@@ -169,10 +169,7 @@ fn append_entry(archive: &mut List[u8], name: &[]u8, data: &[]u8, dir: bool) els
 }
 
 fn list_archive(name: &[]u8) -> u8 {
-    let (data: bytes, entries: found) = load(name) else {
-        files.print_error("tar: cannot read {name}\n");
-        return 1;
-    }
+    let (data: bytes, entries: found) = load(name) else return files.give_up("tar: cannot read {name}\n");
     defer bytes.free();
     defer found.free();
     for entry in &found.items() {
@@ -182,10 +179,7 @@ fn list_archive(name: &[]u8) -> u8 {
 }
 
 fn extract_archive(name: &[]u8) -> u8 {
-    let (data: bytes, entries: found) = load(name) else {
-        files.print_error("tar: cannot read {name}\n");
-        return 1;
-    }
+    let (data: bytes, entries: found) = load(name) else return files.give_up("tar: cannot read {name}\n");
     defer bytes.free();
     defer found.free();
     for entry in &found.items() {
@@ -211,20 +205,14 @@ fn extract_archive(name: &[]u8) -> u8 {
             return 1;
         }
         let size = entry.size as usize;
-        let mut sink = files.Writer.create(path) else {
-            files.print_error("tar: cannot create {path}\n");
-            return 1;
-        }
+        let mut sink = files.Writer.create(path) else return files.give_up("tar: cannot create {path}\n");
         let part = &bytes.items()[entry.offset ..< entry.offset + size];
         sink.write(part) else {
             sink.discard();
             files.print_error("tar: cannot write {path}\n");
             return 1;
         }
-        sink.finish() else {
-            files.print_error("tar: cannot finish {path}\n");
-            return 1;
-        }
+        sink.finish() else return files.give_up("tar: cannot finish {path}\n");
     }
     return 0;
 }
@@ -238,16 +226,10 @@ fn create_archive(handoff: &host.Handoff, archive_name: &[]u8) -> u8 {
         at += 1;
         let dir = !text.starts_with(path, "/") && path.len > 0 && path[path.len - 1] == '/';
         if dir {
-            append_entry(&mut archive, path, &[], dir: true) else {
-                files.print_error("tar: bad name {path}\n");
-                return 1;
-            }
+            append_entry(&mut archive, path, &[], dir: true) else return files.give_up("tar: bad name {path}\n");
             continue;
         }
-        let bytes = files.read_all(path, MAX_FILE) else {
-            files.print_error("tar: cannot read {path}\n");
-            return 1;
-        }
+        let bytes = files.read_all(path, MAX_FILE) else return files.give_up("tar: cannot read {path}\n");
         append_entry(&mut archive, path, bytes.items(), dir: false) else {
             bytes.free();
             files.print_error("tar: bad name {path}\n");
@@ -258,10 +240,7 @@ fn create_archive(handoff: &host.Handoff, archive_name: &[]u8) -> u8 {
     let zeros: [BLOCK]u8 = [0; BLOCK];
     archive.append(&zeros) else return 1;
     archive.append(&zeros) else return 1;
-    let mut sink = files.Writer.create(archive_name) else {
-        files.print_error("tar: cannot create {archive_name}\n");
-        return 1;
-    }
+    let mut sink = files.Writer.create(archive_name) else return files.give_up("tar: cannot create {archive_name}\n");
     sink.write(archive.items()) else {
         sink.discard();
         return 1;
@@ -272,12 +251,10 @@ fn create_archive(handoff: &host.Handoff, archive_name: &[]u8) -> u8 {
 
 fn main(handoff: host.Handoff) -> u8 on start {
     let mode = handoff.argument(1) else {
-        files.print_error("usage: tar list|extract ARCHIVE | tar create ARCHIVE FILE...\n");
-        return 2;
+        return files.give_up("usage: tar list|extract ARCHIVE | tar create ARCHIVE FILE...\n");
     }
     let archive = handoff.argument(2) else {
-        files.print_error("usage: tar list|extract ARCHIVE | tar create ARCHIVE FILE...\n");
-        return 2;
+        return files.give_up("usage: tar list|extract ARCHIVE | tar create ARCHIVE FILE...\n");
     }
     if mode.same("list") { return list_archive(archive); }
     if mode.same("extract") { return extract_archive(archive); }

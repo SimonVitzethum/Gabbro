@@ -105,13 +105,7 @@ fn show(name: &[]u8) else Failed {
 }
 
 fn main(handoff: host.Handoff) -> u8 on start {
-    let name = handoff.argument(1) else {
-        files.print_error("usage: json FILE\n");
-        return 2;
-    }
-    show(name) else {
-        files.print_error("{name}: no JSON text\n");
-        return 1;
-    }
+    let name = handoff.argument(1) else return files.give_up("usage: json FILE\n");
+    show(name) else return files.give_up("{name}: no JSON text\n");
     return 0;
 }

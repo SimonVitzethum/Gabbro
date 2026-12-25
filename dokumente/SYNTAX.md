@@ -4651,6 +4651,8 @@ pub fn Writer.discard(self: Writer);  // What waits in the buffer is lost: the w
 pub fn print(parts: &[]text.Part) else FileError;
 /// A word to whoever runs the program. If the system does not take it, nobody is left to be told, so it is lost.
 pub fn print_error(parts: &[]text.Part);
+/// The same as the last word of a program that did not do its work: the result is 1, for `return files.give_up(...)`.
+pub fn give_up(parts: &[]text.Part) -> u8;
 pub fn remove(name: &[]u8) else FileError;  // also: create_folder, remove_folder
 pub fn rename(old: &[]u8, new: &[]u8) else FileError;  // `new` replaces a file of that name in one step
 /// The names in a folder, each with a zero behind it.
