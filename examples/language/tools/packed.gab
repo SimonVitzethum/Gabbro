@@ -1,0 +1,64 @@
+// A record as bytes and back. What a field looks like is said once for each kind of field, and how a record is made of
+// its fields is said once for all records: one more field of a record changes nothing here.
+
+use std.files, std.list.List;
+
+declare app: domain(memory: 1 << 20);
+
+/// A value that can be written behind other bytes and read from the front of some.
+pub interface Packed {
+    fn pack(self: &Self, to: &mut List[u8]) else OutOfMemory uses allocate;
+    /// Reads itself from the front of `from` and gives what is left.
+    fn unpack(self: &mut Self, source: &[]u8) -> &[]u8 from source else Malformed;
+}
+
+implement[T: register_word] Packed for T {
+    fn pack(self: &Self, to: &mut List[u8]) else OutOfMemory uses allocate {
+        to.append(bytes_of(self))?;
+    }
+
+    fn unpack(self: &mut Self, source: &[]u8) -> &[]u8 from source else Malformed {
+        if source.len < size_of::[T]() { fail Malformed(); }
+        let (left, right) = source.split(size_of::[T]());
+        *self = *decode::[T](left)?;
+        return right;
+    }
+}
+
+implement Packed for bool {
+    fn pack(self: &Self, to: &mut List[u8]) else OutOfMemory uses allocate {
+        to.push(select(*self, 1, 0)) else fail OutOfMemory();
+    }
+
+    fn unpack(self: &mut Self, source: &[]u8) -> &[]u8 from source else Malformed {
+        if source.len == 0 || source[0] > 1 { fail Malformed(); }
+        *self = source[0] == 1;
+        return &source[1 ..];
+    }
+}
+
+/// A record or an array of such values: one field behind the other.
+implement[T: fields[Packed]] Packed for T {
+    fn pack(self: &Self, to: &mut List[u8]) else OutOfMemory uses allocate {
+        for f in fields::[T]() { f.of(self).pack(to)?; }
+    }
+
+    fn unpack(self: &mut Self, source: &[]u8) -> &[]u8 from source else Malformed {
+        let mut rest = source;
+        for f in fields::[T]() { rest = f.of_mut(self).unpack(rest)?; }
+        return rest;
+    }
+}
+
+record Point { x: u32; y: u32; }
+record Shot { from: Point; to: Point; hit: bool; marks: [3]u16; }
+
+fn returns() -> bool on test {
+    let shot = Shot(from: Point(x: 1, y: 2), to: Point(x: 3, y: 70_000), hit: true, marks: [7, 8, 9]);
+    let mut bytes = List.create::[u8](32) else return false;
+    defer bytes.free();
+    shot.pack(&mut bytes) else return false;
+    let mut again = Shot(from: Point(x: 0, y: 0), to: Point(x: 0, y: 0), hit: false, marks: [0; 3]);
+    let rest = again.unpack(bytes.items()) else return false;
+    return bytes.len == 23 && rest.len == 0 && again.to.y == 70_000 && again.hit && again.marks[2] == 9;
+}

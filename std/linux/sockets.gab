@@ -247,54 +247,6 @@ fn Connection.reach(self: &mut Connection, until: deadline) else SocketError {
     } else fail .timeout(Timeout());
 }
 
-/// Appends what has arrived to `target` and tells how many bytes; waits for the first, 0 is the end.
-pub fn Connection.read(self: &mut Connection, target: &mut List[u8], until: deadline) -> usize else SocketError
-    uses allocate, of Talk
-{
-    return self.arrived.read(&self.socket, &mut self.page, target, until)?;
-}
-
-/// Fills `target`; an end of the connection before that is `.closed`.
-pub fn Connection.read_exactly(self: &mut Connection, target: &mut []u8, until: deadline) else SocketError
-    uses of Talk
-{
-    self.arrived.read_exactly(&self.socket, &mut self.page, target, until)?;
-}
-
-/// `line` becomes the next line without its end. One of more than `most` bytes is `.too_long`, and an end of the
-/// connection before the end of the line is `.closed`.
-pub fn Connection.read_line(self: &mut Connection, line: &mut List[u8], most: usize, until: deadline) else SocketError
-    uses allocate, of Talk
-{
-    self.arrived.read_line(&self.socket, &mut self.page, line, most, until)?;
-}
-
-/// Returns when the system has taken all bytes; whether they arrive only an answer of the other side tells.
-pub fn Connection.write(self: &mut Connection, bytes: &[]u8, until: deadline) else SocketError
-    uses of Talk
-{
-    send(&self.socket, &mut self.page, bytes, until)?;
-}
-
-/// Writes the parts one behind the other, from where they stand, with one call.
-pub fn Connection.write_all(self: &mut Connection, parts: &[]&[]u8, until: deadline) else SocketError
-    uses of Talk
-{
-    send_all(&self.socket, &mut self.page, parts, until)?;
-}
-
-/// Sends the next `count` bytes of a file, which the program never sees; fewer where the file ends.
-pub fn Connection.write_file(
-    self: &mut Connection,
-    file: &files.Handle,
-    count: usize,
-    until: deadline
-) -> usize else SocketError
-    uses of Talk
-{
-    return send_file(&self.socket, &mut self.page, file, count, until)?;
-}
-
 /// Tells the other side that nothing more comes; reading goes on.
 pub fn Connection.finish(self: &mut Connection) uses ask host.system {
     calls.shutdown(self.socket.number, 1) else { }
@@ -317,54 +269,10 @@ pub fn Connection.close(self: Connection) uses ask host.system {
     self.arrived.free();
 }
 
-/// These three do what those of `Connection` do.
-pub fn Incoming.read(self: &mut Incoming, target: &mut List[u8], until: deadline) -> usize else SocketError
-    uses allocate, of Talk
-{
-    return self.arrived.read(&self.socket, &mut self.page, target, until)?;
-}
-
-pub fn Incoming.read_exactly(self: &mut Incoming, target: &mut []u8, until: deadline) else SocketError
-    uses of Talk
-{
-    self.arrived.read_exactly(&self.socket, &mut self.page, target, until)?;
-}
-
-pub fn Incoming.read_line(self: &mut Incoming, line: &mut List[u8], most: usize, until: deadline) else SocketError
-    uses allocate, of Talk
-{
-    self.arrived.read_line(&self.socket, &mut self.page, line, most, until)?;
-}
-
 pub fn Incoming.close(self: Incoming) uses ask host.system {
     self.socket.close();
     self.page.free();
     self.arrived.free();
-}
-
-pub fn Outgoing.write(self: &mut Outgoing, bytes: &[]u8, until: deadline) else SocketError
-    uses of Talk
-{
-    send(&self.socket, &mut self.page, bytes, until)?;
-}
-
-/// Writes the parts one behind the other, from where they stand, with one call.
-pub fn Outgoing.write_all(self: &mut Outgoing, parts: &[]&[]u8, until: deadline) else SocketError
-    uses of Talk
-{
-    send_all(&self.socket, &mut self.page, parts, until)?;
-}
-
-/// Sends the next `count` bytes of a file, which the program never sees; fewer where the file ends.
-pub fn Outgoing.write_file(
-    self: &mut Outgoing,
-    file: &files.Handle,
-    count: usize,
-    until: deadline
-) -> usize else SocketError
-    uses of Talk
-{
-    return send_file(&self.socket, &mut self.page, file, count, until)?;
 }
 
 /// Tells the other side that nothing more comes, and ends this half.
@@ -380,116 +288,160 @@ pub fn Outgoing.close(self: Outgoing) uses ask host.system {
 
 fn Arrived.free(self: Arrived) { self.buffer.free(); }
 
-fn Arrived.read(
-    self: &mut Arrived,
-    socket: &Socket,
-    page: &mut pages,
-    target: &mut List[u8],
-    until: deadline
-) -> usize else SocketError {
-    if self.start == self.end { self.fill(socket, page, until)?; }
-    let count = self.end - self.start;
-    target.append(&self.buffer.bytes()[self.start ..< self.end])?;
-    self.start = self.end;
-    return count;
-}
+/// What the end of a connection does that reads: a `Connection` or its half `Incoming`.
+pub interface Reading {
+    /// Its socket, and what has arrived and is not yet read.
+    fn source(self: &mut Self) -> Source from self;
 
-fn Arrived.read_exactly(
-    self: &mut Arrived,
-    socket: &Socket,
-    page: &mut pages,
-    target: &mut []u8,
-    until: deadline
-) else SocketError {
-    let mut done: usize = 0;
-    while done < target.len {
-        if self.start == self.end { self.fill(socket, page, until)?; }
-        let count = (self.end - self.start).min(target.len - done);
-        if count == 0 { fail .closed; }
-        target[done ..< done + count].copy_from(&self.buffer.bytes()[self.start ..< self.start + count]);
-        self.start += count;
-        done += count;
+    /// Appends what has arrived to `target` and tells how many bytes; waits for the first, 0 is the end.
+    fn read(self: &mut Self, target: &mut List[u8], until: deadline) -> usize else SocketError
+        uses allocate, of Talk
+    {
+        let mut from = self.source();
+        from.fill(until)?;
+        let count = from.arrived.end - from.arrived.start;
+        target.append(from.arrived.rest())?;
+        from.arrived.start += count;
+        return count;
+    }
+
+    /// Fills `target`; an end of the connection before that is `.closed`.
+    fn read_exactly(self: &mut Self, target: &out []u8, until: deadline) else SocketError
+        uses of Talk
+    {
+        let mut from = self.source();
+        let mut done: usize = 0;
+        while done < target.len {
+            from.fill(until)?;
+            let rest = from.arrived.rest();
+            let count = rest.len.min(target.len - done);
+            if count == 0 { fail .closed; }
+            target[done ..< done + count].copy_from(&rest[0 ..< count]);
+            from.arrived.start += count;
+            done += count;
+        }
+    }
+
+    /// `line` becomes the next line without its end. One of more than `most` bytes is `.too_long`, and an end of the
+    /// connection before the end of the line is `.closed`.
+    fn read_line(self: &mut Self, line: &mut List[u8], most: usize, until: deadline) else SocketError
+        uses allocate, of Talk
+    {
+        let mut from = self.source();
+        line.clear();
+        for _ in 0 ..= most {
+            from.fill(until)?;
+            let rest = from.arrived.rest();
+            if rest.len == 0 { fail .closed; }
+            let here = rest.position('\n') else rest.len;
+            if here > most -| line.len { fail .too_long; }
+            line.append(&rest[0 ..< here])?;
+            let ends = here < rest.len;
+            from.arrived.start += here + select(ends, 1, 0);
+            if ends { return; }
+        }
+        fail .too_long;
     }
 }
 
-fn Arrived.read_line(
-    self: &mut Arrived,
-    socket: &Socket,
-    page: &mut pages,
-    line: &mut List[u8],
-    most: usize,
-    until: deadline
-) else SocketError {
-    line.clear();
-    for _ in 0 ..= most {
-        if self.start == self.end { self.fill(socket, page, until)?; }
-        if self.start == self.end { fail .closed; }
-        let rest = &self.buffer.bytes()[self.start ..< self.end];
-        let here = rest.position('\n') else rest.len;
-        if here > most -| line.len { fail .too_long; }
-        line.append(&rest[0 ..< here])?;
-        let ends = here < rest.len;
-        self.start += here + select(ends, 1, 0);
-        if ends { return; }
+/// What the end of a connection does that writes: a `Connection` or its half `Outgoing`.
+pub interface Writing {
+    fn sink(self: &mut Self) -> Sink from self;
+
+    /// Returns when the system has taken all bytes; whether they arrive only an answer of the other side tells.
+    fn write(self: &mut Self, bytes: &[]u8, until: deadline) else SocketError uses of Talk {
+        let mut to = self.sink();
+        let mut done: usize = 0;
+        loop bounded until
+            invariant done <= bytes.len
+        {
+            if done == bytes.len { return; }
+            let part = bytes.len - done;
+            let count = calls.write_parts(to.socket.number, &[&bytes[done ..< bytes.len]], 1) else e {
+                to.wait_if_busy(e, until)?;
+                continue;
+            }
+            done += count.min(part);
+        } else fail .timeout(Timeout());
     }
-    fail .too_long;
+
+    /// Writes the parts one behind the other, from where they stand: one call where the system takes all; what it
+    /// leaves goes on part by part, which also meets the cause of a refusal.
+    fn write_all(self: &mut Self, parts: &[]&[]u8, until: deadline) else SocketError uses of Talk {
+        let mut taken = calls.write_parts(self.sink().socket.number, parts, parts.len.min(MOST_PARTS)) else 0;
+        for part in parts {
+            let from = taken.min(part.len);
+            taken -= from;
+            if from < part.len { self.write(&part[from ..< part.len], until)?; }
+        }
+    }
+
+    /// Sends the next `count` bytes of a file, which the program never sees; fewer where the file ends.
+    fn write_file(self: &mut Self, file: &files.Handle, count: usize, until: deadline) -> usize else SocketError
+        uses of Talk
+    {
+        let mut to = self.sink();
+        let mut done: usize = 0;
+        loop bounded until
+            invariant done <= count
+        {
+            if done == count { return done; }
+            let sent = calls.pass_on(to.socket.number, file.number, count - done) else e {
+                to.wait_if_busy(e, until)?;
+                continue;
+            }
+            if sent == 0 { return done; }
+            done += sent.min(count - done);
+        } else fail .timeout(Timeout());
+    }
 }
 
-fn Arrived.fill(self: &mut Arrived, socket: &Socket, page: &mut pages, until: deadline) else SocketError {
+implement Reading for Connection {
+    fn source(self: &mut Self) -> Source from self {
+        return Source(socket: &self.socket, page: &mut self.page, arrived: &mut self.arrived);
+    }
+}
+
+implement Reading for Incoming {
+    fn source(self: &mut Self) -> Source from self {
+        return Source(socket: &self.socket, page: &mut self.page, arrived: &mut self.arrived);
+    }
+}
+
+implement Writing for Connection {
+    fn sink(self: &mut Self) -> Sink from self {
+        return Sink(socket: &self.socket, page: &mut self.page);
+    }
+}
+
+implement Writing for Outgoing {
+    fn sink(self: &mut Self) -> Sink from self {
+        return Sink(socket: &self.socket, page: &mut self.page);
+    }
+}
+
+pub record Source { socket: &Socket; page: &mut pages; arrived: &mut Arrived; }
+pub record Sink { socket: &Socket; page: &mut pages; }
+
+fn Sink.wait_if_busy(self: &mut Sink, e: host.Refused, until: deadline) else SocketError {
+    self.socket.wait_if_busy(e, ready.WRITABLE, self.page, until)?;
+}
+
+fn Arrived.rest(self: &Arrived) -> &[]u8 from self ensures result.len == self.end - self.start {
+    return &self.buffer.bytes()[self.start ..< self.end];
+}
+
+/// Waits for more if all that arrived is read; nothing more is the end of the connection.
+fn Source.fill(self: &mut Source, until: deadline) else SocketError {
+    if self.arrived.start < self.arrived.end { return; }
     loop bounded until {
-        let count = calls.read(socket.number, &mut self.buffer, self.buffer.len) else e {
-            socket.wait_if_busy(e, ready.READABLE, page, until)?;
+        let count = calls.read(self.socket.number, &mut self.arrived.buffer, self.arrived.buffer.len) else e {
+            self.socket.wait_if_busy(e, ready.READABLE, self.page, until)?;
             continue;
         }
-        self.start = 0;
-        self.end = count.min(self.buffer.len);
+        self.arrived.start = 0;
+        self.arrived.end = count.min(self.arrived.buffer.len);
         return;
-    } else fail .timeout(Timeout());
-}
-
-fn send(socket: &Socket, page: &mut pages, bytes: &[]u8, until: deadline) else SocketError {
-    let mut done: usize = 0;
-    loop bounded until
-        invariant done <= bytes.len
-    {
-        if done == bytes.len { return; }
-        let part = bytes.len - done;
-        let count = calls.write_parts(socket.number, &[&bytes[done ..< bytes.len]], 1) else e {
-            socket.wait_if_busy(e, ready.WRITABLE, page, until)?;
-            continue;
-        }
-        done += count.min(part);
-    } else fail .timeout(Timeout());
-}
-
-/// One call where the system takes all; what it leaves goes on part by part, which also meets the cause of a refusal.
-fn send_all(socket: &Socket, page: &mut pages, parts: &[]&[]u8, until: deadline) else SocketError {
-    let mut taken = calls.write_parts(socket.number, parts, parts.len.min(MOST_PARTS)) else 0;
-    for part in parts {
-        let from = taken.min(part.len);
-        taken -= from;
-        if from < part.len { send(socket, page, &part[from ..< part.len], until)?; }
-    }
-}
-
-fn send_file(
-    socket: &Socket,
-    page: &mut pages,
-    file: &files.Handle,
-    count: usize,
-    until: deadline
-) -> usize else SocketError {
-    let mut done: usize = 0;
-    loop bounded until
-        invariant done <= count
-    {
-        if done == count { return done; }
-        let sent = calls.pass_on(socket.number, file.number, count - done) else e {
-            socket.wait_if_busy(e, ready.WRITABLE, page, until)?;
-            continue;
-        }
-        if sent == 0 { return done; }
-        done += sent.min(count - done);
     } else fail .timeout(Timeout());
 }
 
@@ -524,9 +476,10 @@ pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8) else SocketEr
 /// Puts the next message at the beginning of `target` and tells who sent it, as far as the network can be believed.
 pub fn Packets.receive(
     self: &mut Packets,
-    target: &mut []u8,
+    target: &out []u8,
     until: deadline
 ) -> (length: usize, from: Address) else SocketError
+    ensures written(target) == result.length
     uses of Talk
 {
     loop bounded until {

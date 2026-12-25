@@ -4,8 +4,9 @@ public import Core.Trusted.Proofs.AB.Several.Beside.Track
 
 /-
   The cells an execution of B records, by index (`Execution.cellsAt`), where its allocations count the cells at a base,
-  a free names the cell that stands there and a context is started once (`Neat`): which allocation made the cell that
-  stands (`stands`), and that an allocation of B covers no cell that stands and is not freed (`vacant`).
+  a free names the cell that stands there and a context is started in its own domain (`Neat`): which allocation made the
+  cell that stands (`stands`), and that an allocation of B covers no cell that stands and is not freed (`vacant`). A
+  crash frees every cell.
 -/
 
 @[expose] public section
@@ -23,24 +24,26 @@ def Ev.Lays (b m g lb : Nat) (e : Ev) : Prop :=
 /-- The event frees the handle `h`. -/
 def Ev.Lifts (h : Handle) (e : Ev) : Prop := ∃ c d shp, e = .free c h d shp
 
+/-- The event frees the cell at the base `b`, by a free or a crash. -/
+def Ev.Fells (b : Nat) (e : Ev) : Prop := e = .crash ∨ ∃ h, h.base = b ∧ e.Lifts h
+
 /-- What the events before `n` say of the cells by index: an allocation counts the cells at its base, a free names the
-    live cell there, and no context is started twice. -/
+    live cell there, and a context is started in its own domain. -/
 structure Neat (x : Execution) (n : Nat) : Prop where
   gens : ∀ a e b m g lb, a < n → x.event a = some e → e.Lays b m g lb →
     g = (x.cellsAt a b).elim 0 fun c => c.2.1 + 1
   named : ∀ f e h, f < n → x.event f = some e → e.Lifts h → ∃ m, x.cellsAt f h.base = some (m, h.gen, .live)
-  once : ∀ s t c c₁ c₂ d₁ d₂, s < n → t < n → x.event s = some (.spawn c₁ c d₁) → x.event t = some (.spawn c₂ c d₂) →
-    s = t
+  homes : ∀ s c₁ c d, s < n → x.event s = some (.spawn c₁ c d) → d = x.domain0 c
 
 theorem Neat.start (x : Execution) : Neat x 0 :=
   ⟨fun _ _ _ _ _ _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ h => absurd h (Nat.not_lt_zero _),
-    fun _ _ _ _ _ _ _ h => absurd h (Nat.not_lt_zero _)⟩
+    fun _ _ _ _ h => absurd h (Nat.not_lt_zero _)⟩
 
 /-- One event more. -/
 theorem Neat.succ (N : Neat x n) (he : x.event n = some e)
     (h1 : ∀ b m g lb, e.Lays b m g lb → g = (x.cellsAt n b).elim 0 fun c => c.2.1 + 1)
     (h2 : ∀ h, e.Lifts h → ∃ m, x.cellsAt n h.base = some (m, h.gen, .live))
-    (h3 : ∀ c₁ c d₁, e = .spawn c₁ c d₁ → ∀ t c₂ d₂, t < n → x.event t ≠ some (.spawn c₂ c d₂)) : Neat x (n + 1) where
+    (h3 : ∀ c₁ c d, e = .spawn c₁ c d → d = x.domain0 c) : Neat x (n + 1) where
   gens a e' b m g lb h h' h4 := by
     rcases Nat.lt_succ_iff_lt_or_eq.mp h with h5 | rfl
     · exact N.gens a e' b m g lb h5 h' h4
@@ -51,29 +54,25 @@ theorem Neat.succ (N : Neat x n) (he : x.event n = some e)
     · exact N.named f e' hd h5 h' h4
     · cases he.symm.trans h'
       exact h2 hd h4
-  once s t c c₁ c₂ d₁ d₂ h h' h4 h5 := by
-    rcases Nat.lt_succ_iff_lt_or_eq.mp h with h6 | rfl
-    · rcases Nat.lt_succ_iff_lt_or_eq.mp h' with h7 | rfl
-      · exact N.once s t c c₁ c₂ d₁ d₂ h6 h7 h4 h5
-      · exact absurd h4 (h3 _ _ _ (Option.some.inj (he.symm.trans h5)) s _ _ h6)
-    · rcases Nat.lt_succ_iff_lt_or_eq.mp h' with h7 | rfl
-      · exact absurd h5 (h3 _ _ _ (Option.some.inj (he.symm.trans h4)) t _ _ h7)
-      · rfl
+  homes s c₁ c d h h' := by
+    rcases Nat.lt_succ_iff_lt_or_eq.mp h with h5 | rfl
+    · exact N.homes s c₁ c d h5 h'
+    · exact h3 _ _ _ (Option.some.inj (he.symm.trans h'))
 
 /-- What an event does to the record of a base. -/
 theorem record_step (he : x.event n = some e) (hp : e.Shared) (b : Nat) :
     (∃ m g lb, e.Lays b m g lb ∧ x.cellsAt (n + 1) b = some (m, g, .live) ∧ x.youngestAllocLabel b (n + 1) = lb) ∨
     ((∀ m g lb, ¬ e.Lays b m g lb) ∧ x.youngestAllocLabel b (n + 1) = x.youngestAllocLabel b n ∧
-      (((∃ h, h.base = b ∧ e.Lifts h) ∧ x.cellsAt (n + 1) b = (x.cellsAt n b).map fun c => (c.1, c.2.1, .freed)) ∨
-        ((∀ h, h.base = b → ¬ e.Lifts h) ∧ x.cellsAt (n + 1) b = x.cellsAt n b))) := by
+      ((e.Fells b ∧ x.cellsAt (n + 1) b = (x.cellsAt n b).map fun c => (c.1, c.2.1, .freed)) ∨
+        (¬ e.Fells b ∧ x.cellsAt (n + 1) b = x.cellsAt n b))) := by
   have h1 : x.cellsAt (n + 1) b = Execution.cellsStep (some e) (x.cellsAt n) b := by rw [← he]; rfl
   rw [h1, Execution.youngestAllocLabel, he]
-  have other : (∀ m g lb, ¬ e.Lays b m g lb) → (∀ h, ¬ e.Lifts h) →
+  have other : (∀ m g lb, ¬ e.Lays b m g lb) → ¬ e.Fells b →
       Execution.cellsStep (some e) (x.cellsAt n) b = x.cellsAt n b → (∀ m g lb, ¬ e.Lays b m g lb) ∧
-        x.youngestAllocLabel b n = x.youngestAllocLabel b n ∧ (((∃ h, h.base = b ∧ e.Lifts h) ∧
+        x.youngestAllocLabel b n = x.youngestAllocLabel b n ∧ ((e.Fells b ∧
           Execution.cellsStep (some e) (x.cellsAt n) b = (x.cellsAt n b).map fun c => (c.1, c.2.1, .freed)) ∨
-        ((∀ h, h.base = b → ¬ e.Lifts h) ∧ Execution.cellsStep (some e) (x.cellsAt n) b = x.cellsAt n b)) :=
-    fun h2 h3 h4 => ⟨h2, rfl, .inr ⟨fun h _ => h3 h, h4⟩⟩
+        (¬ e.Fells b ∧ Execution.cellsStep (some e) (x.cellsAt n) b = x.cellsAt n b)) :=
+    fun h2 h3 h4 => ⟨h2, rfl, .inr ⟨h3, h4⟩⟩
   cases e with
   | alloc c b' m g o lb k p d ly shp =>
     by_cases hb : b' = b
@@ -83,26 +82,30 @@ theorem record_step (he : x.event n = some e) (hp : e.Shared) (b : Nat) :
       · rintro m g lb ⟨_, _, _, _, _, _, _, h⟩
         cases h
         exact hb rfl
-      · rintro h - ⟨_, _, _, h⟩
-        cases h
+      · rintro (h | ⟨h, -, _, _, _, h⟩) <;> cases h
+  | crash =>
+    refine .inr ⟨?_, rfl, .inl ⟨.inl rfl, rfl⟩⟩
+    rintro m g lb ⟨_, _, _, _, _, _, _, h⟩
+    cases h
   | free c h d shp =>
     by_cases hb : b = h.base
-    · refine .inr ⟨?_, rfl, .inl ⟨⟨h, hb.symm, _, _, _, rfl⟩, if_pos hb⟩⟩
+    · refine .inr ⟨?_, rfl, .inl ⟨.inr ⟨h, hb.symm, _, _, _, rfl⟩, if_pos hb⟩⟩
       rintro m g lb ⟨_, _, _, _, _, _, _, h⟩
       cases h
     · refine .inr ⟨?_, rfl, .inr ⟨?_, if_neg hb⟩⟩
       · rintro m g lb ⟨_, _, _, _, _, _, _, h⟩
         cases h
-      · rintro h hb' ⟨_, _, _, h⟩
-        cases h
-        exact hb hb'.symm
+      · rintro (h | ⟨h, hb', _, _, _, h⟩)
+        · cases h
+        · cases h
+          exact hb hb'.symm
   | access | lockWait | lockAcquire | lockRelease | spawn | spawnFail | join | endCtx | tick | touch | allocFail |
-    grant | share | spec | noise | flushDev =>
+    grant | share | spec | noise | flushDev | send | ask | recv | clause | mark | require | writeBack |
+    clockJump =>
     refine .inr (other ?_ ?_ rfl)
     · rintro m g lb ⟨_, _, _, _, _, _, _, h⟩
       cases h
-    · rintro h ⟨_, _, _, h⟩
-      cases h
+    · rintro (h | ⟨h, -, _, _, _, h⟩) <;> cases h
   | _ => exact hp.elim
 
 section Neat
@@ -186,13 +189,30 @@ theorem dead (N : Neat x n) (hn : n ≤ x.size) {f c d shp m : Nat} {h : Handle}
     rcases record_step he trivial h.base with ⟨_, _, _, ⟨_, _, _, _, _, _, _, h3⟩, -⟩ | ⟨-, -, ⟨-, h3⟩ | ⟨h3, -⟩⟩
     · cases h3
     · rw [h3, h2]; rfl
-    · exact absurd ⟨_, _, _, rfl⟩ (h3 h rfl)
+    · exact absurd (.inr ⟨h, rfl, _, _, _, rfl⟩) h3
   by_cases h4 : ∃ a e m lb g, f + 1 ≤ a ∧ a < n ∧ x.event a = some e ∧ e.Lays h.base m g lb
   · obtain ⟨a, e, m, lb, g, h5, h6, h7, h8⟩ := h4
     obtain ⟨_, _, _, h9, -, h10⟩ := counts hP hd N hn h3 n hf (Nat.le_refl _)
     cases h1.symm.trans h9
     exact Nat.lt_irrefl _ (h10 a e m lb g h5 h6 h7 h8)
   · cases h1.symm.trans (stays hP hd h3 n hf hn fun k e h5 h6 h7 m g lb h8 => h4 ⟨k, e, m, lb, g, h5, h6, h7, h8⟩)
+
+/-- A crash since a cell was made freed it. -/
+theorem felled (N : Neat x n) (hn : n ≤ x.size) {a k m g m₁ g₁ lb : Nat} {st : CellState} {e : Ev}
+    (h : x.cellsAt n b = some (m, g, st)) (ha : x.event a = some e) (hl : e.Lays b m₁ g₁ lb) (h1 : a < k) (h2 : k < n)
+    (hk : x.event k = some .crash)
+    (h3 : ∀ k e', a < k → k < n → x.event k = some e' → ∀ m g lb, ¬ e'.Lays b m g lb) : st = .freed := by
+  have h4 : ∃ st₁, x.cellsAt (a + 1) b = some (m₁, g₁, st₁) := by
+    obtain ⟨_, _, _, _, _, _, _, rfl⟩ := hl
+    exact ⟨_, by rw [Execution.cellsAt, ha]; exact if_pos rfl⟩
+  obtain ⟨st₁, h4⟩ := h4
+  obtain ⟨m', g', st', h5, -, -⟩ := counts hP hd N hn h4 k h1 (Nat.le_of_lt h2)
+  have h6 : x.cellsAt (k + 1) b = some (m', g', .freed) := by
+    rw [Execution.cellsAt, hk]
+    show (x.cellsAt k b).map _ = _
+    rw [h5]; rfl
+  cases h.symm.trans (stays hP hd h6 n h2 hn fun k' e' h7 h8 => h3 k' e' (Nat.lt_trans h1 h7) h8)
+  rfl
 
 /-- An allocation of B covers no cell that stands at its index and is not freed. -/
 theorem vacant (hw : x.WellFormed) (hr : Runtime x) (N : Neat x n) (hn : n < x.size) {m g lb b' m' g' : Nat}
@@ -203,8 +223,6 @@ theorem vacant (hw : x.WellFormed) (hr : Runtime x) (N : Neat x n) (hn : n < x.s
   obtain ⟨a, e', h3, h4, h5, h6⟩ := stands hP hd n hn' m' g' st h
   obtain ⟨c, o, k, p, d, ly, shp, rfl⟩ := hl
   obtain ⟨c', o', k', p', d', ly', shp', rfl⟩ := h5
-  have crash : ∀ {u v}, ¬ x.CrashBetween u v := by
-    rintro u v ⟨k, h7 | h7, -⟩ <;> exact (hP _ _ h7).elim
   obtain ⟨-, -, ⟨f, ⟨c₁, h₁, d₁, s₁, h7, h8, h9⟩, h10⟩ | ⟨f, ⟨c₁, h₁, d₁, s₁, h7, h8, h9⟩, h10⟩ | h7 | h7⟩ :=
     hr.disjoint.2 a n _ _ _ _ _ _ _ _ _ _ _ _ _ _ (.inl ⟨_, _, _, _, h4⟩) (.inl ⟨_, _, _, _, he⟩) (Nat.ne_of_lt h3)
         h1 h2
@@ -224,7 +242,7 @@ theorem vacant (hw : x.WellFormed) (hr : Runtime x) (N : Neat x n) (hn : n < x.s
         cases h.symm.trans (stays hP hd h15 n h11 hn' fun k e h16 h17 => h6 k e (Nat.lt_of_lt_of_le h13
           (Nat.le_of_succ_le h16)) h17)
         exact hs rfl
-      · exact h15 h₁ rfl ⟨_, _, _, rfl⟩
+      · exact h15 (.inr ⟨h₁, rfl, _, _, _, rfl⟩)
   · -- the new cell cannot have been freed before
     subst h8 h9
     have h11 := Nat.lt_trans (hw.hbForward _ _ h10) h3
@@ -233,8 +251,13 @@ theorem vacant (hw : x.WellFormed) (hr : Runtime x) (N : Neat x n) (hn : n < x.s
     rw [h13] at hg
     rw [hg] at h14
     exact Nat.not_succ_le_self _ h14
-  · exact crash h7
-  · exact crash h7
+  · -- a crash since freed the cell that stands
+    obtain ⟨k, h8 | h8, h9, h10⟩ := h7
+    swap
+    · exact (hP _ _ h8).elim
+    exact hs (felled hP hd N hn' h h4 ⟨_, _, _, _, _, _, _, rfl⟩ (hw.hbForward _ _ h9) (hw.hbForward _ _ h10) h8 h6)
+  · obtain ⟨k, -, h9, h10⟩ := h7
+    exact absurd (Nat.lt_trans (hw.hbForward _ _ h9) (hw.hbForward _ _ h10)) (Nat.not_lt.mpr (Nat.le_of_lt h3))
 
 /-- The place of an allocation of B is free. -/
 theorem vacant_base (hw : x.WellFormed) (hr : Runtime x) (N : Neat x n) (hn : n < x.size) {m g lb m' g' : Nat}
@@ -251,66 +274,38 @@ theorem vacant_base (hw : x.WellFormed) (hr : Runtime x) (N : Neat x n) (hn : n 
 
 end Neat
 
-/-- The last start of a context names its domain, where no context is started twice. -/
-theorem domain_started (hP : ∀ i e, x.event i = some e → e.Shared) {c c₀ s d : Nat}
-    (hs : x.event s = some (.spawn c₀ c d)) : ∀ n, Neat x n → s < n → x.domainAtIdx c n = d
-  | 0, _, h => absurd h (Nat.not_lt_zero _)
-  | n + 1, N, h => by
-    unfold Execution.domainAtIdx Execution.domIdxFrom
-    have N' : Neat x n := ⟨fun a e b m g lb h1 => N.gens a e b m g lb (Nat.lt_succ_of_lt h1),
-      fun f e hd h1 => N.named f e hd (Nat.lt_succ_of_lt h1),
-      fun s t c c₁ c₂ d₁ d₂ h1 h2 => N.once s t c c₁ c₂ d₁ d₂ (Nat.lt_succ_of_lt h1) (Nat.lt_succ_of_lt h2)⟩
-    rcases Nat.lt_succ_iff_lt_or_eq.mp h with h1 | rfl
-    · have ih := domain_started hP hs n N' h1
-      cases he : x.event n with
-      | none => exact ih
-      | some e =>
-        have hp := hP _ _ he
-        cases e with
-        | spawn c₁ c' d' =>
-          by_cases hc : c' = c
-          · subst hc
-            cases N.once s n _ _ _ _ _ h (Nat.lt_succ_self n) hs he
-            exact absurd h1 (Nat.lt_irrefl _)
-          · show (if (c' == c) = true then (d', d') else _).1 = d
-            rw [if_neg (by rw [beq_iff_eq]; exact hc)]
-            exact ih
-        | switchDomain | crash | crashWarm => exact hp.elim
-        | _ => exact ih
-    · rw [hs]
-      show (if (c == c) = true then (d, d) else _).1 = d
-      rw [if_pos (beq_self_eq_true c)]
-
-theorem domain_first (hP : ∀ i e, x.event i = some e → e.Shared) {c : Nat} :
-    ∀ n, (∀ s c₀ d, s < n → x.event s ≠ some (.spawn c₀ c d)) → x.domainAtIdx c n = x.domain0 c
+/-- Every context stands in its own domain, and starts there. -/
+theorem Neat.home (hP : ∀ i e, x.event i = some e → e.Shared) (c : Nat) : ∀ n, Neat x n →
+    x.domIdxFrom c (x.domain0 c) n = (x.domain0 c, x.domain0 c)
   | 0, _ => rfl
-  | n + 1, h => by
-    have ih := domain_first hP (c := c) n fun s c₀ d h1 => h s c₀ d (Nat.lt_succ_of_lt h1)
-    unfold Execution.domainAtIdx Execution.domIdxFrom
+  | n + 1, N => by
+    have ih := Neat.home hP c n ⟨fun a e b m g lb h => N.gens a e b m g lb (Nat.lt_succ_of_lt h),
+      fun f e hd h => N.named f e hd (Nat.lt_succ_of_lt h), fun s c₁ c d h => N.homes s c₁ c d (Nat.lt_succ_of_lt h)⟩
+    rw [Execution.domIdxFrom]
     cases he : x.event n with
     | none => exact ih
     | some e =>
       have hp := hP _ _ he
       cases e with
-      | spawn c₁ c' d' =>
-        have hc : c' ≠ c := by
-          rintro rfl
-          exact h n c₁ d' (Nat.lt_succ_self n) he
-        show (if (c' == c) = true then (d', d') else _).1 = _
-        rw [if_neg (by rw [beq_iff_eq]; exact hc)]
-        exact ih
-      | switchDomain | crash | crashWarm => exact hp.elim
+      | spawn c₁ c' d =>
+        show (if (c' == c) = true then (d, d) else _) = _
+        split
+        · rename_i hc
+          rw [N.homes n _ _ _ (Nat.lt_succ_self n) he, beq_iff_eq.mp hc]
+        · exact ih
+      | crash =>
+        show ((x.domIdxFrom c (x.domain0 c) n).2, (x.domIdxFrom c (x.domain0 c) n).2) = _
+        rw [ih]
+      | switchDomain | crashWarm => exact hp.elim
       | _ => exact ih
 
-/-- The domain B names for a context at an event of it is the one its start gave it. -/
-theorem Neat.owner (N : Neat x n) (hP : ∀ i e, x.event i = some e → e.Shared) (hw : x.WellFormed)
-    (he : x.event n = some e) (hh : e.ofHw = false) {o : Nat} (h : x.DomainAt e.ctx n o) :
-    o = x.domainAtIdx e.ctx n := by
-  rcases h with ⟨_, _, -, h, -⟩ | ⟨-, ⟨s, c₀, h, h1, -⟩ | ⟨h, h1⟩⟩
+/-- The domain B names for a context at an event of it is its own. -/
+theorem Neat.owner (N : Neat x n) (hP : ∀ i e, x.event i = some e → e.Shared) (hw : x.WellFormed) {c o : Nat}
+    (h : x.DomainAt c n o) : o = x.domain0 c := by
+  rcases h with ⟨_, _, -, h, -⟩ | ⟨-, ⟨s, c₀, h, h1, -⟩ | ⟨-, h1⟩⟩
   · exact (hP _ _ h).elim
-  · exact (domain_started hP h n N (hw.hbForward _ _ h1)).symm
-  · rw [domain_first hP n fun s c₀ d h2 h3 => h s c₀ d h3 (.sw (.inr (.inr (.inl ⟨c₀, _, d, e, h2, h3, he, rfl, hh⟩))))]
-    exact h1.symm
+  · exact N.homes s c₀ c o (hw.hbForward _ _ h1) h
+  · exact h1.symm
 
 /-- An event that is only time keeps the record of the cells neat. -/
 theorem Neat.idle (N : Neat x n) {e : Ev} (he : x.event n = some e) (hi : e.idle = true) : Neat x (n + 1) := by

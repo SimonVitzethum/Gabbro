@@ -71,7 +71,7 @@ theorem LockedWord_erfuellbar : ∃ (x : Execution) (h : Handle) (e : Ref.Event)
     refine hm.guarantees trivialDecl_meek ((allSteps_cons ..).mpr ⟨live_one fun _ _ h => (by cases h),
       (allSteps_cons ..).mpr ⟨live_one fun _ _ h => (by cases h), (allSteps_cons ..).mpr ⟨live_one (made _ rfl),
       (allSteps_cons ..).mpr ⟨live_one (made _ rfl), fun k _ h => by cases k <;> cases h⟩⟩⟩⟩)
-      (hm.raceFree (fun _ => rfl) fun _ => rfl) fun i c p h => ?_
+      (hm.raceFree (fun _ _ h => by cases h) fun _ => rfl) fun i c p h => ?_
     match i, h with
     | 0, h => cases h
     | 1, h => cases h
@@ -108,7 +108,13 @@ theorem LockedWord_erfuellbar : ∃ (x : Execution) (h : Handle) (e : Ref.Event)
     | 3, he => cases h3.symm.trans he; exact ⟨.inl e4, by rw [e2]; exact nofun, e5, e3, e6⟩
     | i + 4, he => cases (hsz _ (Nat.le_add_left 4 i)).symm.trans he
   have hc : ∀ a b, ¬ x.CrashBetween a b := fun a b ⟨k, hk, _⟩ => by
-    rcases hk with hk | hk <;> exact (hP _ _ hk).elim
+    refine hk.elim (fun hk => ?_) fun hk => (hP _ _ hk).elim
+    match k, hk with
+    | 0, hk => cases h0.symm.trans hk
+    | 1, hk => cases h1.symm.trans hk
+    | 2, hk => cases h2.symm.trans hk
+    | 3, hk => cases h3.symm.trans hk
+    | k + 4, hk => cases (hsz _ (Nat.le_add_left 4 k)).symm.trans hk
   have hpo : ∀ i j e e', i < j → x.event i = some e → x.event j = some e' → e.ctx = 0 → e'.ctx = 0 → e.ofHw = false →
       e'.ofHw = false → Hb x i j := fun i j e e' hij hi hj c1 c2 c3 c4 =>
     .po ((hw.poTotal i j e e' (Nat.ne_of_lt hij) hi hj (c1.trans c2.symm) c3 c4).resolve_right fun h =>

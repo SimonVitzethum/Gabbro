@@ -36,7 +36,7 @@ implement[P: party] carrier.Carrier[P] for Datagrams {
         }
     }
 
-    fn receive(self: &Self, message: &mut []u8, until: deadline) -> usize else Timeout {
+    fn receive(self: &Self, message: &out []u8, until: deadline) -> usize else Timeout {
         with r = self.receiving.lock_until(until) {
             let .some(way) = r else fail Timeout();
             let got = way.receive(message, until) else fail Timeout();

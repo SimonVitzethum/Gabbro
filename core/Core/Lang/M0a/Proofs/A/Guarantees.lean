@@ -81,15 +81,6 @@ theorem free_tidy {s : State} {outside : Ctx → Bool} (h0 : outside 0 = false) 
     exact h0
   rw [rigid, h6, hd, h12, h10, h8, h4, h11, h9]
 
-theorem empty_tidy {outside : Ctx → Bool} (h0 : outside 0 = false) (dom : Ctx → Domain) : Tidy outside
-    (State.empty dom none) :=
-  ⟨fun _ _ h => (by cases h), fun _ _ h => (by cases h), fun _ _ h => (by cases h), fun _ _ _ _ h => (by cases h),
-    fun _ _ h => (by cases h), rfl,
-    fun c hc => by rw [decide_eq_true_eq.mp hc]; exact h0, ⟨dom, rfl⟩, fun _ h => (by cases h), fun _ _ h =>
-      (by cases h)⟩
-
-theorem empty_dom (dom : Ctx → Domain) (dur : Option (Nat × Nat)) : (State.empty dom dur).dom = dom := rfl
-
 /-- Every start of the text satisfies the invariant. -/
 theorem Alive.begins (hb : Begins (elaborateText p.text) (Decl.ofText p.text) hw u)
     (ht : Tidy (Decl.ofText p.text).outside u.ref) (hd : u.ref.dom = domainsOfText p.text)
@@ -156,7 +147,7 @@ theorem Starts.guarantees (hp : p.Ok) (hw' : Selected p.text hw) (h : Starts p h
   obtain ⟨_, _, h1, h2, h3, h4⟩ := Rig.Alive.run hG hr (h.rig hp hw')
   have hm : Mildly (Decl.ofText p.text).outside p.linkNumbers p.questionNumbers u.ref (emitted CEv.emit es) :=
     ⟨h.alive.tidy, h1⟩
-  have hf : RaceFree u.ref (emitted CEv.emit es) := hm.raceFree h.cells h.held
+  have hf : RaceFree u.ref (emitted CEv.emit es) := hm.raceFree (fun b x hx => by rw [h.cells] at hx; cases hx) h.held
   have hs : ∀ (k c c' d : Nat), (emitted CEv.emit es)[k]? = some (.spawn c c' d) →
       (Decl.ofText p.text).reach c' = (Decl.ofText p.text).reach c := fun k c c' d hk => by
     obtain ⟨h5, h6⟩ := h4 _ (List.mem_of_getElem? hk) c c' d rfl

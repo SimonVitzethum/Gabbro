@@ -40,15 +40,16 @@ fn greet() else Failed {
 /// Both ends say hello; the server also proves that it saw both.
 fn meet(connection: &mut Connection, public: &[32]u8, until: deadline) -> Answer else Failed {
     connection.write(public, until)?;
-    let mut answer = Answer(hello: [0; 32], proof: [0; 32]);
-    connection.read_exactly(&mut answer.hello, until)?;
-    connection.read_exactly(&mut answer.proof, until)?;
-    return answer;
+    let mut hello: [32]u8 = uninit;
+    let mut proof: [32]u8 = uninit;
+    connection.read_exactly(&out hello, until)?;
+    connection.read_exactly(&out proof, until)?;
+    return Answer(hello, proof);
 }
 
 /// Checks the proof of the server, gives that of this end and one sealed line.
 fn seal_line(mine: key[.exchange], public: [32]u8, answer: &Answer) -> (proof: [32]u8, packet: [PACKET]u8) else Failed {
-    let mut both: [64]u8 = [0; 64];
+    let mut both: [64]u8 = uninit;
     both[0 ..< 32].copy_from(&public);
     both[32 ..< 64].copy_from(&answer.hello);
     let hello = crypto.hash(&both);

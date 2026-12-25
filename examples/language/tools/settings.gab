@@ -29,23 +29,23 @@ implement Setting for bool {
 record Server { port: u16 = 80; workers: u32 = 4; room: u64 = 1 << 20; quiet: bool = false; }
 
 /// Sets the field that a line names; one that no field has is wrong.
-fn read_line[T: fields[Setting]](to: &mut T, names: &T, line: &[]u8) else Malformed {
+fn read_line[T: fields[Setting]](to: &mut T, line: &[]u8) else Malformed {
     let (first, rest) = text.field(line, separator: '=');
-    for f in fields(names) {
+    for f in fields::[T]() {
         if f.name.same(text.trim(first)) { return f.of_mut(to).set(text.trim(rest))?; }
     }
     fail Malformed();
 }
 
 fn show[T: fields[Setting]](settings: &T) {
-    for f in fields(settings) { files.print("{f.name} = {f.value.shown()}\n"); }
+    for f in fields::[T]() { files.print("{f.name} = {f.of(settings).shown()}\n"); }
 }
 
 fn main(handoff: host.Handoff) on start {
     let given = handoff.argument(1) else "";
     let mut server = Server();
     for line in text.fields(given, separator: '\n') {
-        read_line(&mut server, &Server(), line) else { files.print_error("this is no setting: {line}\n"); }
+        read_line(&mut server, line) else { files.print_error("this is no setting: {line}\n"); }
     }
     show(&server);
 }

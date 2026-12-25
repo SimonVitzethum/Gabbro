@@ -18,7 +18,6 @@ use std.linux.rings;
 
 declare linux_x86_64: platform(
     architecture: .x86_64,
-    byte_order: .little,
     boot: .hosted,
     system: linux,
     has: [.unaligned_access, .monotonic_clock, .atomic_exchange],

@@ -3,6 +3,9 @@ module
 public import Core.Trusted.Proofs.AB.Several.Beside.Place
 public import Core.Trusted.Proofs.AB.Several.Beside.Hands
 public import Core.Trusted.Proofs.AB.Sim.Base
+public import Core.Trusted.Proofs.Solo.Tally
+public import Core.Trusted.Proofs.Solo.Threads
+public import Core.Trusted.Proofs.Shown
 public import Core.Trusted.Proofs.Runs.Flow.Same.Steps
 
 /-
@@ -17,25 +20,102 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref Gabbro.Core.AB
 
 /-- The instructions of a program with several contexts that share memory by locks: computing, jumps, plain accesses,
-    creating, freeing and passing on cells, finding a passed handle, locks, starts, joins and the end. -/
+    creating, freeing and passing on cells, finding a passed handle, locks, starts, joins, points, sends that cite no
+    answer, questions, taking and reading an answer, clauses and the end. -/
 def _root_.Gabbro.Core.Ref.Instr.Threaded : Instr → Prop
   | .const .. | .arith .. | .jump _ | .branch .. | .hash .. | .lock .. | .unlock _ | .spawn .. | .join _ | .stop
-  | .alloc .. | .allocS .. | .allocP .. | .free _ | .share .. | .pick .. => True
+  | .alloc .. | .allocS .. | .allocP .. | .free _ | .share .. | .pick .. | .ask _ | .assert _ | .mark _
+  | .require _ | .take .. | .msgPresent .. | .msgPayload .. => True
   | .grant _ _ a => a = none
+  | .send _ _ _ _ r a => r = false ∧ a = none
   | .load _ _ _ o _ w => o = .na ∧ w = 1
   | .store _ _ _ o _ w a => o = .na ∧ a = none ∧ w = 1
   | _ => False
 
 theorem _root_.Gabbro.Core.Ref.Instr.Threaded.quiet {ins : Instr} (h : ins.Threaded)
-    (hp : ∀ k i, ins ≠ .pick k i) : ins.readsArrival = false := by
-  cases ins <;> first | rfl | exact h.elim | exact absurd rfl (hp _ _)
+    (hp : ∀ k i, ins ≠ .pick k i ∧ ins ≠ .take k i) : ins.readsArrival = false := by
+  cases ins <;> first | rfl | exact h.elim | exact absurd rfl (hp _ _).1 | exact absurd rfl (hp _ _).2
 
-variable {x : Execution} {hw : Hw} {n c : Nat} {s : State} {l : Ctl} {t v : TCtl} {ins : Instr} {e : Ev}
+variable {x : Execution} {hw : Hw} {k₀ n c : Nat} {s : State} {l : Ctl} {t v : TCtl} {ins : Instr} {e : Ev}
+
+/-- The events of the execution as a list. -/
+@[irreducible] def Execution.log (x : Execution) : List Ev := x.eventsTo x.size
+
+theorem Execution.log_get (x : Execution) (hw : x.WellFormed) (k : Nat) : x.log[k]? = x.event k := by
+  have h : ∀ n, n ≤ x.size → (x.eventsTo n).length = n ∧ ∀ k, k < n → (x.eventsTo n)[k]? = x.event k := by
+    intro n
+    induction n with
+    | zero => exact fun _ => ⟨rfl, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+    | succ n ih =>
+      intro hn
+      obtain ⟨h1, h2⟩ := ih (Nat.le_of_succ_le hn)
+      obtain ⟨e, he⟩ := Option.isSome_iff_exists.mp ((hw.domain n).mpr hn)
+      rw [x.eventsTo_succ he]
+      refine ⟨by rw [List.length_append, h1]; rfl, fun k hk => ?_⟩
+      rcases Nat.lt_succ_iff_lt_or_eq.mp hk with h3 | rfl
+      · rw [List.getElem?_append_left (by rw [h1]; exact h3)]
+        exact h2 k h3
+      · rw [List.getElem?_append_right (Nat.le_of_eq h1), h1, Nat.sub_self]
+        exact he.symm
+  obtain ⟨h1, h2⟩ := h _ (Nat.le_refl _)
+  rw [Execution.log]
+  by_cases hk : k < x.size
+  · exact h2 k hk
+  · rw [List.getElem?_eq_none (by rw [h1]; exact Nat.le_of_not_lt hk)]
+    cases h3 : x.event k with
+    | none => rfl
+    | some e => exact absurd ((hw.domain k).mp (by rw [h3]; rfl)) hk
+
+/-- No answer comes to a context by an event that is time alone and no answer. -/
+theorem Answered.idle (M : Answered x c n s) (he : x.event n = some e) (hi : e.idle = true)
+    (hn : ∀ m, e ≠ .recv c m) : Answered x c (n + 1) s := by
+  refine M.next ?_ (fun m h => hn m (Option.some.inj (he.symm.trans h))) (fun q h => ?_) (fun _ => rfl) fun _ => rfl
+  · rintro (h | h) <;> (cases he.symm.trans h; cases hi)
+  · cases he.symm.trans h
+    cases hi
+
+theorem Answered.pace {st : Step} (M : Answered x c n s) (h : st.Paces) : Answered x c n (st.apply s) := by
+  cases st <;> first | exact h.elim | exact M.congr rfl rfl
+
+/-- A step that does what the next event does asks and answers alike. -/
+theorem Answered.does {st : Step} (M : Answered x c n s) (he : x.event n = some e) (h : Does st e) :
+    Answered x c (n + 1) (st.apply s) := by
+  have hd : ¬ x.Down n := by rintro (h' | h') <;> (cases he.symm.trans h'; cases h)
+  cases h with
+  | ask c' q =>
+    by_cases hc : c' = c
+    · subst hc
+      exact M.ask he rfl rfl
+    · refine M.next hd (fun m h => by cases he.symm.trans h) (fun q h => ?_) (fun _ => rfl) fun q' => ?_
+      · cases he.symm.trans h
+        exact hc rfl
+      · show (s.askedBy ++ [(c', q)]).count (c, q') = _
+        rw [List.count_append, List.count_singleton, if_neg]
+        · rfl
+        · rw [beq_iff_eq]
+          exact fun h => hc (Prod.mk.inj h).1
+  | recv c' m =>
+    by_cases hc : c' = c
+    · subst hc
+      exact M.recv he rfl rfl
+    · refine M.next hd (fun m h => ?_) (fun q h => by cases he.symm.trans h) (fun q => ?_) fun _ => rfl
+      · cases he.symm.trans h
+        exact hc rfl
+      · rw [heardBy_recv (s := s) (a := m) (c := c') rfl, if_neg fun h => hc h.1, List.append_nil]
+  | _ =>
+    exact M.next hd (fun m h => by cases he.symm.trans h) (fun q h => by cases he.symm.trans h) (fun _ => rfl) fun _ =>
+      rfl
+
+/-- An instruction without an event that does not read what arrived runs at any point alike. -/
+theorem Silent.move {f : Nat → Nat → Nat} {i : Nat} (h : Silent x f c i t ins v) (hr : ¬ AtTick x c i) (n : Nat) :
+    Silent x f c n t ins v := by
+  cases h <;> first | exact absurd (by assumption) hr | (constructor <;> assumption)
 
 /-- An instruction without an event runs in A as in B. -/
-theorem alike_silent (C : CtlRel [] c 0 l t) (hi : ins.Threaded) (hs : s.shapeLab = x.shapeAt n)
+theorem alike_silent (hwf : x.WellFormed) (he : x.event n = some e) (hce : e.ctx = c) (heh : e.ofHw = false)
+    (M : Answered x c n s) (C : CtlRel x.log c n l t) (hi : ins.Threaded) (hs : s.shapeLab = x.shapeAt n)
     (hh : x.heldList c n = (s.held c).map toHandle) (h : Silent x hw.hash c n t ins v) :
-    ∃ l', (∀ d tl, Exec hw s c l d tl ins none l') ∧ CtlRel [] c 0 l' v := by
+    ∃ l', (∀ d tl, Exec hw s c l d tl ins none l') ∧ CtlRel x.log c n l' v := by
   cases h with
   | const r w =>
     refine ⟨_, fun _ _ => .const r w, ?_⟩
@@ -62,16 +142,38 @@ theorem alike_silent (C : CtlRel [] c 0 l t) (hi : ins.Threaded) (hs : s.shapeLa
       cases (s.held c)[l.reg i]? <;> rfl
     rw [h1, C.lab, C.ctlLab, hs]
     exact C.withCapLab k _ _
+  | take m q j a h3 h4 h5 h6 h7 hq =>
+    refine ⟨_, fun _ _ => .take m q, C.take m q _ _ (.inr ?_)⟩
+    rw [C.reg, shown_closed fun h => hq ((M.openAsk hwf _).mp h)]
+    obtain ⟨b, h8, h9⟩ := Option.map_eq_some_iff.mp (M.took hwf he hce heh h3 h4 h5 h6 h7)
+    subst h9
+    refine ⟨b, j, h8, rfl, hwf.hbForward _ _ h5, (x.log_get hwf j).trans h3, fun k h1 h2 h10 => h6 ?_⟩
+    exact (hwf.crash_iff he).mpr ⟨k, .inl ((x.log_get hwf k).symm.trans h10), h1, h2⟩
+  | takeNone m q h3 =>
+    refine ⟨_, fun _ _ => .take m q, C.take m q _ _ (.inl ⟨?_, rfl⟩)⟩
+    rw [C.reg]
+    refine Classical.byCases shown_open fun hq => ?_
+    rw [shown_closed hq]
+    exact M.tookNone hwf he hce heh (h3.resolve_left fun h => hq ((M.openAsk hwf _).mpr h))
+  | msgPresent r m =>
+    refine ⟨_, fun _ _ => .msgPresent r m, ?_⟩
+    rw [C.msgLab, C.ctlLab]
+    rcases C.msg m with ⟨h1, h2⟩ | ⟨a, j, h1, h2, -⟩ <;> (rw [h1, h2]; exact (C.set _ _ _).next)
+  | msgPayload r m =>
+    refine ⟨_, fun _ _ => .msgPayload r m, ?_⟩
+    rw [C.msgLab, C.ctlLab]
+    rcases C.msg m with ⟨h1, h2⟩ | ⟨a, j, h1, h2, -⟩ <;> (rw [h1, h2]; exact (C.set _ _ _).next)
   | _ => exact hi.elim
 
-theorem _root_.Gabbro.Core.AB.CtlRel.addr (C : CtlRel [] c 0 l t) (k off : Reg) : l.addr k off = t.addr k off := by
+theorem _root_.Gabbro.Core.AB.CtlRel.addr {evs : List Ev} {τ : Nat} (C : CtlRel evs c τ l t) (k off : Reg) :
+    l.addr k off = t.addr k off := by
   show wrapLoc ((l.cap k).loc + l.reg off) = wrapLoc ((t.cap k).base + t.reg off)
   rw [← C.cap k, C.reg]
   rfl
 
 /-- No word is fresh here, so a read carries the label of its cell in both machines. -/
 theorem Even.word_label (hP : ∀ i e, x.event i = some e → e.Shared) (hw : x.WellFormed) (hr : Runtime x)
-    (E : Even x n s)
+    (E : Even x k₀ n s)
     (hn : n ≤ x.size) {cap : Cap} {lb : Nat} (hl : x.CellLabel n (toHandle cap) lb) (m : Nat) :
     s.wordLabel cap m = x.wordLabel n m lb := by
   unfold State.wordLabel Execution.wordLabel
@@ -86,13 +188,14 @@ def Ev.Returns (P : Nat → Option Nat → Nat → Prop) (e : Ev) : Prop :=
 /-- An instruction runs in A as in B: it makes a step that does what the event does, and where a load returns the word
     of A it leaves the same control and reads as the same event. -/
 def Matches (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx × Nat)) (ins : Instr) (x : Execution)
-    (e : Ev) (v : TCtl) : Prop :=
+    (n : Nat) (e : Ev) (v : TCtl) : Prop :=
   ∃ st l', Exec hw s c l d tl ins (some st) l' ∧ Does st e ∧ StepFits s st e ∧ e.Returns (ReadValue x) ∧
-    (e.Returns (fun m _ w => w = s.word m) → CtlRel [] c 0 l' v ∧ ∀ evs, (readStep s evs st).untimed = e.untimed)
+    (e.Returns (fun m _ w => w = s.word m) → CtlRel x.log c n l' v ∧ ∀ evs, (readStep s evs st).untimed = e.untimed)
 
 /-- The control after an allocation, with the handle and the label of its register. -/
-theorem _root_.Gabbro.Core.AB.CtlRel.laid (C : CtlRel [] c 0 l t) (E : Even x n s) (k size : Reg) (cap : Cap) :
-    CtlRel [] c 0 ((l.withCap k cap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
+theorem _root_.Gabbro.Core.AB.CtlRel.laid {evs : List Ev} {τ : Nat} (C : CtlRel evs c τ l t) (E : Even x k₀ n s)
+    (k size : Reg) (cap : Cap) :
+    CtlRel evs c τ ((l.withCap k cap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
       { t with
         cap := fun r => if r = k then toHandle cap else t.cap r,
         capLab := fun r => if r = k then joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt n) else t.capLab r,
@@ -102,12 +205,12 @@ theorem _root_.Gabbro.Core.AB.CtlRel.laid (C : CtlRel [] c 0 l t) (E : Even x n 
 
 /-- An instruction with an event runs in A as in B, where A holds what it asks of locks and joins. -/
 theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → e.Shared) (hwf : x.WellFormed)
-    (hr : Runtime x) (hz : hw.zeroesFresh = true) (E : Even x n s) (N : Neat x n) (he : x.event n = some e)
-    (C : CtlRel [] c 0 l t) (hi : ins.Threaded) (h : Emits x hw dur c n t ins e v)
+    (hr : Runtime x) (hz : hw.zeroesFresh = true) (E : Even x k₀ n s) (N : Neat x n) (he : x.event n = some e)
+    (C : CtlRel x.log c n l t) (hi : ins.Threaded) (h : Emits x hw dur c n t ins e v)
     (h1 : ∀ m r, e = .lockAcquire c m r → s.locks m = none ∧ s.ticket c m = some (s.serving m))
     (h2 : ∀ m, e = .lockWait c m → s.ticket c m = none) (h3 : ∀ c', e = .join c c' → s.ended c' = true)
     (hO : ∀ o, x.DomainAt c n o → o = s.dom c) (d : Nat) (tl : List (Ctx × Nat)) :
-    Matches hw s c l d tl ins x e v := by
+    Matches hw s c l d tl ins x n e v := by
   have hn : n ≤ x.size := Nat.le_of_lt (hwf.lt_size he)
   have hdur : ∀ {p : Nat → Nat → Prop} b n, s.durRegion = some (b, n) → p b n := fun _ _ h => by
     rw [E.dur] at h; cases h
@@ -116,7 +219,8 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
     obtain ⟨rfl, rfl⟩ := hi
     have ha := C.addr k off
     refine ⟨_, _, .load r k off .na ty 1, ?_, ?_, ?_, fun h7 => ?_⟩
-    · exact .access rfl rfl rfl ha.symm rfl rfl
+    · rw [← C.cap k]
+      exact .access rfl rfl rfl ha.symm rfl rfl fun _ => ⟨rfl, rfl, rfl, rfl⟩
     · exact fun h _ => (by cases h)
     · intro _ _ _ _ h _
       cases h
@@ -137,7 +241,11 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
     have ha := C.addr k off
     refine ⟨_, _, .store k off q .na ty 1 none, ?_, ?_, fun _ _ _ _ h h' => (by cases h; cases h'),
       fun _ => ⟨C.next, fun evs => ?_⟩⟩
-    · exact .access rfl rfl rfl ha.symm rfl rfl
+    · rw [← C.cap k]
+      refine .access rfl rfl rfl ha.symm rfl rfl fun _ => ⟨?_, rfl, rfl, rfl⟩
+      show joinLabel (joinLabel (t.lab q) (t.lab off)) (joinLabel (t.capLab k) t.ctlLab) =
+        joinLabel (joinLabel (l.lab q) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab)
+      rw [C.lab, C.capLab, C.ctlLab]
     · exact fun _ _ => congrFun C.reg q
     show Ev.access (toHandle (l.cap k)) ⟨c, .write, l.addr k off, .na, l.reg q, none, 1, ty,
         joinLabel (joinLabel (l.lab q) (l.lab off)) (joinLabel (l.capLab k) l.ctlLab), {}, none, none⟩ none 0 =
@@ -153,7 +261,7 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
     refine ⟨_, _, .alloc k sz lb kd pu ly ex b h5 h6 h10 h11 h7 hdur, ?_, ?_, fun _ _ _ _ h => (by cases h),
       fun _ => ⟨C.laid E k sz ⟨b, _, true⟩, fun evs => ?_⟩⟩
     · rw [C.reg, C.lab, C.ctlLab]; exact .alloc
-    · exact ⟨rfl, fun h1 h2 => (toCellKind_kindOf kd ex).symm.trans (by rw [h1, h2]; rfl)⟩
+    · exact ⟨rfl, (toCellKind_kindOf kd ex).symm⟩
     · show Ev.alloc c b (l.reg sz) _ _ lb (toCellKind (kindOf kd) ex) pu 0 ly (joinLabel (l.lab sz) l.ctlLab) = _
       rw [C.reg, C.lab, C.ctlLab, toCellKind_kindOf]; rfl
   | allocS k r sz lb kd pu ly ex b g o h4 h5 h6 h7 h8 h9 =>
@@ -165,7 +273,7 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
     refine ⟨_, _, .allocS k r sz lb kd pu ly ex b h5 h6 h10 h11 h7 hdur, ?_, ?_, fun _ _ _ _ h => (by cases h),
       fun _ => ⟨?_, fun evs => ?_⟩⟩
     · rw [C.reg, C.lab, C.ctlLab]; exact .alloc
-    · exact ⟨rfl, fun h1 h2 => (toCellKind_kindOf kd ex).symm.trans (by rw [h1, h2]; rfl)⟩
+    · exact ⟨rfl, (toCellKind_kindOf kd ex).symm⟩
     · have h12 := (C.laid E k sz ⟨b, (s.cells b).elim 0 fun c => c.gen + 1, true⟩).set r 1
               (joinLabel (joinLabel (l.lab sz) l.ctlLab) s.shapeLab)
       rw [C.lab, C.ctlLab, E.shape] at h12 ⊢
@@ -183,7 +291,7 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
     · rw [C.reg, C.lab, C.ctlLab]; exact .alloc
     · refine ⟨rfl, ?_⟩
       rw [PageUse.kind]
-      cases pu.device <;> exact nofun
+      cases pu.device <;> rfl
     · have h12 := (C.laid E k pg ⟨b, (s.cells b).elim 0 fun c => c.gen + 1, true⟩).set r 1
               (joinLabel (joinLabel (l.lab pg) l.ctlLab) s.shapeLab)
       rw [C.lab, C.ctlLab, E.shape] at h12 ⊢
@@ -268,6 +376,23 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
   | unlock m =>
     exact ⟨_, _, .unlock m, .lockRelease _ _, trivial,
       fun _ _ _ _ h => (by cases h), fun _ => ⟨C.next, fun _ => rfl⟩⟩
+  | send q r lb ch rel au ai h4 =>
+    obtain ⟨rfl, rfl⟩ := hi
+    cases h4
+    refine ⟨_, _, .send q r lb ch false none, ?_, trivial, fun _ _ _ _ h => (by cases h),
+      fun _ => ⟨C.next, fun evs => ?_⟩⟩
+    · rw [C.reg, C.lab, C.ctlLab]; exact .send
+    · rw [C.reg, C.lab, C.ctlLab]; rfl
+  | ask q =>
+    exact ⟨_, _, .ask q, by rw [C.reg]; exact .ask _ _, trivial, fun _ _ _ _ h => (by cases h),
+      fun _ => ⟨C.next, fun _ => by rw [C.reg]; rfl⟩⟩
+  | assert r =>
+    exact ⟨_, _, .assert r, by rw [C.reg]; exact .clause _ _, trivial, fun _ _ _ _ h => (by cases h),
+      fun _ => ⟨C.next, fun _ => by rw [C.reg]; rfl⟩⟩
+  | mark p =>
+    exact ⟨_, _, .mark p, .mark _ _, trivial, fun _ _ _ _ h => (by cases h), fun _ => ⟨C.next, fun _ => rfl⟩⟩
+  | require p =>
+    exact ⟨_, _, .require p, .require _ _, trivial, fun _ _ _ _ h => (by cases h), fun _ => ⟨C.next, fun _ => rfl⟩⟩
   | _ => exact hi.elim
 
 /-- A step ends no context but that of its event. -/

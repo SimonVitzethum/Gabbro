@@ -21,9 +21,11 @@ def Execution.Last (x : Execution) (n l v : Nat) : Prop :=
     ∀ w' e' v', w < w' → w' < n → x.event w' = some e' → ¬ e'.Sets l v') ∨
   (v = 0 ∧ ∀ w' e' v', w' < n → x.event w' = some e' → ¬ e'.Sets l v')
 
-/-- The event is a relaxed write of the word `l`: an outside party's. -/
+/-- The event is a relaxed write of the word `l`, an outside party's, or a crash, which leaves in the word what it
+    finds in durable memory. -/
 def Ev.Loose (l : Nat) : Ev → Prop
   | .access _ e _ _ => e.kind.writes = true ∧ e.loc = l ∧ e.order ≠ .na
+  | .crash => True
   | _ => False
 
 /-- The event makes a cell that covers the word `l`. -/
@@ -31,34 +33,39 @@ def Ev.Zeroes (l : Nat) : Ev → Prop
   | .alloc _ b m .. => b ≤ l ∧ l < b + m
   | _ => False
 
-/-- No write of an outside party stands in the word `l` before event `n`: a new cell zeroed the word after each. -/
-def Execution.Settled (x : Execution) (n l : Nat) : Prop :=
-  ∀ w e, w < n → x.event w = some e → e.Loose l → ∃ a e', w < a ∧ a < n ∧ x.event a = some e' ∧ e'.Zeroes l
+/-- No write of an outside party since event `k` stands in the word `l` before event `n`, nor what a crash left there: a
+    new cell zeroed the word after each. -/
+def Execution.SettledFrom (x : Execution) (k n l : Nat) : Prop :=
+  ∀ w e, k ≤ w → w < n → x.event w = some e → e.Loose l → ∃ a e', w < a ∧ a < n ∧ x.event a = some e' ∧ e'.Zeroes l
 
-/-- The words stand as the writes before event `n` left them, but for those an outside party wrote. -/
+abbrev Execution.Settled (x : Execution) (n l : Nat) : Prop := x.SettledFrom 0 n l
+
+/-- The words stand as the writes before event `n` left them, but for those an outside party wrote or
+    a crash left. -/
 def Words (x : Execution) (n : Nat) (word : Nat → Nat) : Prop := ∀ l, x.Settled n l → x.Last n l (word l)
 
-variable {x : Execution} {n : Nat} {word : Nat → Nat}
+variable {x : Execution} {k₀ n : Nat} {word : Nat → Nat}
 
 theorem Words.start (x : Execution) : Words x 0 (fun _ => 0) :=
   fun _ _ => .inr ⟨rfl, fun _ _ _ h => absurd h (Nat.not_lt_zero _)⟩
 
 /-- An event that zeroes no word leaves it as unsettled as it was. -/
-theorem Execution.Settled.back {l : Nat} (h : x.Settled (n + 1) l) {e : Ev} (he : x.event n = some e)
-    (hz : ¬ e.Zeroes l) : x.Settled n l := by
-  intro w e₁ hw h1 h2
-  obtain ⟨a, e', h3, h4, h5, h6⟩ := h w e₁ (Nat.lt_succ_of_lt hw) h1 h2
+theorem Execution.SettledFrom.back {l : Nat} (h : x.SettledFrom k₀ (n + 1) l) {e : Ev} (he : x.event n = some e)
+    (hz : ¬ e.Zeroes l) : x.SettledFrom k₀ n l := by
+  intro w e₁ h0 hw h1 h2
+  obtain ⟨a, e', h3, h4, h5, h6⟩ := h w e₁ h0 (Nat.lt_succ_of_lt hw) h1 h2
   refine ⟨a, e', h3, Nat.lt_of_le_of_ne (Nat.le_of_lt_succ h4) fun h => ?_, h5, h6⟩
   subst h
   cases he.symm.trans h5
   exact hz h6
 
 /-- A settled word stays so where no outside party writes it. -/
-theorem Execution.Settled.on {l : Nat} (h : x.Settled n l) {e : Ev} (he : x.event n = some e) (hl : ¬ e.Loose l) :
-    x.Settled (n + 1) l := by
-  intro w e₁ hw h1 h2
+theorem Execution.SettledFrom.on {l : Nat} (h : x.SettledFrom k₀ n l) {e : Ev} (he : x.event n = some e)
+    (hl : ¬ e.Loose l) :
+    x.SettledFrom k₀ (n + 1) l := by
+  intro w e₁ h0 hw h1 h2
   rcases Nat.lt_succ_iff_lt_or_eq.mp hw with h3 | rfl
-  · obtain ⟨a, e', h4, h5, h6⟩ := h w e₁ h3 h1 h2
+  · obtain ⟨a, e', h4, h5, h6⟩ := h w e₁ h0 h3 h1 h2
     exact ⟨a, e', h4, Nat.lt_succ_of_lt h5, h6⟩
   · cases he.symm.trans h1
     exact absurd h2 hl
@@ -68,7 +75,7 @@ theorem Words.renew (W : Words x n word) {e : Ev} (he : x.event n = some e) {wor
     (h : ∀ l, e.Loose l ∨ e.Sets l (word' l) ∨ (word' l = word l ∧ ∀ v, ¬ e.Sets l v)) : Words x (n + 1) word' := by
   intro l hset
   rcases h l with h | h | ⟨h, hl⟩
-  · obtain ⟨a, _, h1, h2, -⟩ := hset n e (Nat.lt_succ_self n) he h
+  · obtain ⟨a, _, h1, h2, -⟩ := hset n e (Nat.zero_le _) (Nat.lt_succ_self n) he h
     exact absurd h2 (Nat.not_lt.mpr h1)
   · exact .inl ⟨n, _, Nat.lt_succ_self n, he, h, fun _ _ _ h1 h2 => absurd h2 (Nat.not_lt.mpr h1)⟩
   · rw [h]
@@ -159,18 +166,26 @@ theorem Runtime.source (hr : Runtime x) (hP : ∀ i e, x.event i = some e → e.
     exact (hP _ _ h1).elim
 
 /-- A plain read of a word no outside party wrote returns the value the last change of the word before it left there. -/
-theorem Words.read (W : Words x n word) (hr : Runtime x) (hu : x.Up) (hP : ∀ i e, x.event i = some e → e.Shared)
+theorem Words.read (W : Words x n word) (hr : Runtime x) (hw : x.WellFormed) (hP : ∀ i e, x.event i = some e → e.Shared)
     (hO : x.Ordered (n + 1)) (hd : x.durRegion = none) {h : Handle} {e : Event} {a : Option Nat} {d v : Nat}
     (he : x.event n = some (.access h e a d)) (ho : e.order = .na) (hset : x.Settled n e.loc) (hk : e.kind = .read)
         (hv : ReadValue x e.loc e.rf v) :
     v = word e.loc := by
   have hk' : e.kind ≠ .write := by rw [hk]; exact nofun
-  have calm : ∀ u, x.SurelySurvives u e.loc n := fun u k h1 => absurd h1 (hu k)
+  have calm : ∀ u, (∀ w' e' v', u < w' → w' < n → x.event w' = some e' → ¬ e'.Sets e.loc v') →
+      x.SurelySurvives u e.loc n := by
+    intro u h1 k h2 h3 h4
+    rcases h2 with h2 | h2
+    swap
+    · exact (hP _ _ h2).elim
+    obtain ⟨a, e', h5, h6, h7, h8⟩ := hset k _ (Nat.zero_le _) (hw.hbForward _ _ h4) h2 trivial
+    cases e' <;> first | exact h8.elim | exact absurd ⟨h8, rfl⟩ (h1 a _ 0 (Nat.lt_trans (hw.hbForward _ _ h3) h5) h6 h7)
   have meets : ∀ u, x.Meets u e.part := fun u _ _ _ _ h1 => by
     rw [(hP _ _ h1).2.2.2.1, (hP _ _ he).2.2.2.1]; rfl
   -- a change of the word before the read is ordered with it
   have before : ∀ w e', w < n → x.event w = some e' → ∀ v', e'.Sets e.loc v' → x.Updates w e.loc ∧ Hb x w n :=
-    fun w e' h1 h2 v' h3 => ⟨h3.updates hd h2, hO w n _ _ _ h1 (Nat.lt_succ_self n) h2 he h3.on rfl (.inr ho)
+    fun w e' h1 h2 v' h3 => ⟨h3.updates hd h2, hO w n _ _ _ (Nat.zero_le _) h1 (Nat.lt_succ_self n)
+        h2 he h3.on rfl (.inr ho)
       (.inl ⟨_, h3⟩)⟩
   cases hs : e.rf with
   | none =>
@@ -179,9 +194,9 @@ theorem Words.read (W : Words x n word) (hr : Runtime x) (hu : x.Up) (hP : ∀ i
       refine Eq.trans hv ?_
       unfold Execution.seedVal
       rw [hd]
-    rcases W e.loc hset with ⟨w, e', h1, h2, h3, -⟩ | ⟨h1, -⟩
+    rcases W e.loc hset with ⟨w, e', h1, h2, h3, h6⟩ | ⟨h1, -⟩
     · obtain ⟨h4, h5⟩ := before w e' h1 h2 _ h3
-      exact absurd (calm w) (hr.fresh n h e a d he hk' hs w h4 (meets w) h5)
+      exact absurd (calm w h6) (hr.fresh n h e a d he hk' hs w h4 (meets w) h5)
     · rw [hz, h1]
   | some r =>
     rw [hs] at hv
@@ -194,12 +209,13 @@ theorem Words.read (W : Words x n word) (hr : Runtime x) (hu : x.Up) (hP : ∀ i
           cases e₀ with
           | access h₀ ev₀ =>
             refine Classical.byContradiction fun h14 => ?_
-            obtain ⟨a, e', h15, h16, h17, h18⟩ := hset w _ h6 h7 ⟨h8.1, h8.2.1, h14⟩
+            obtain ⟨a, e', h15, h16, h17, h18⟩ := hset w _ (Nat.zero_le _) h6 h7 ⟨h8.1, h8.2.1, h14⟩
             cases e' <;> first | exact h18.elim | exact h9 a _ 0 h15 h16 h17 ⟨h18, rfl⟩
           | alloc => trivial
           | _ => exact h8.elim
-        have h13 : Hb x r w := hO r w _ _ _ h10 (Nat.lt_succ_of_lt h6) h1 h7 h2.on h8.on (.inr h14) (.inl ⟨_, h2⟩)
-        exact absurd (calm w) ((hr.coherent n h e a d r he hs).2 w h11 (meets w) h13 h12)
+        have h13 : Hb x r w := hO r w _ _ _ (Nat.zero_le _) h10 (Nat.lt_succ_of_lt h6) h1 h7 h2.on h8.on (.inr h14)
+            (.inl ⟨_, h2⟩)
+        exact absurd (calm w h9) ((hr.coherent n h e a d r he hs).2 w h11 (meets w) h13 h12)
       · cases h1.symm.trans h7
         cases e' with
         | access => exact h2.2.2.symm.trans h8.2.2
