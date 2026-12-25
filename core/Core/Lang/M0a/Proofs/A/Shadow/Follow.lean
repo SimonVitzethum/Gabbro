@@ -168,8 +168,8 @@ include hG
 /-- The instruction a step of a context does, and what it leaves. -/
 theorem Rig.Alive.wrote {u v : CSys} (h : G.Alive code decl hw see u) {r : Option Step} {b rd : Bool}
     {n cell w : Nat} (hs : CStep code decl hw u (some (.act c r b n cell w rd)) v) :
-    c ∈ G.crew ∧ ∃ i n' tl, u.ref.started c = true ∧ code.instr (u.ctl c).pc = some i ∧ TeamForm i ∧
-      Moves i (u.ctl c) (v.ctl c) ∧ Exec hw u.ref c ((u.ctl c).atJoin code) n' tl i r (v.ctl c) ∧
+    c ∈ G.crew ∧ ∃ i n' tl, u.ref.started c = true ∧ u.ref.ended c = false ∧
+      code.instr (u.ctl c).pc = some i ∧ TeamForm i ∧ Moves i (u.ctl c) (v.ctl c) ∧ Exec hw u.ref c ((u.ctl c).atJoin code) n' tl i r (v.ctl c) ∧
         ∀ d, d ≠ c → v.ctl d = u.ctl d := by
   obtain ⟨w, tr, hseg, howe⟩ := h.seg
   cases hs with
@@ -183,7 +183,7 @@ theorem Rig.Alive.wrote {u v : CSys} (h : G.Alive code decl hw see u) {r : Optio
       rw [State.wordLabel, h.tidy.fresh, if_neg List.not_mem_nil]
       exact usable_label h.tidy (ha _ rfl).1.1
     have hl : l = upd u.ctl c l c := (if_pos rfl).symm
-    refine ⟨hcm, i, _, _, h3, h5, hG.ok.form h5, ?_, exec_eq h6 hl.symm, fun d hd => if_neg hd⟩
+    refine ⟨hcm, i, _, _, h3, h4, h5, hG.ok.form h5, ?_, exec_eq h6 hl.symm, fun d hd => if_neg hd⟩
     show Moves i (u.ctl c) (upd u.ctl c l c)
     rw [← hl]
     by_cases hw' : ∃ c k, r = some (.lockWait c k)
@@ -216,7 +216,7 @@ theorem Rig.Alive.dim (h : G.Alive code decl hw see u₀) (h0 : ∀ c ∈ G.crew
   refine ⟨⟨_, h4⟩, fun c hc => ?_⟩
   by_cases ha : ∃ c r b d cell w rd, e = some (.act c r b d cell w rd)
   · obtain ⟨d, r, b, n, cell, w, rd, rfl⟩ := ha
-    obtain ⟨_, i, _, _, _, h6, h7, h8, _, h9⟩ := h1.wrote hG hs
+    obtain ⟨_, i, _, _, _, _, h6, h7, h8, _, h9⟩ := h1.wrote hG hs
     by_cases hcd : c = d
     · subst hcd
       obtain ⟨sh, words, fl, h10, h11⟩ := shadow_act hk h6 h7
@@ -252,7 +252,7 @@ theorem Rig.Alive.flows (h : G.Alive code decl hw see u₀) (h0 : ∀ c ∈ G.cr
     obtain ⟨x, hx, _⟩ := Option.map_eq_some_iff.mp hk
     exact (List.getElem?_eq_some_iff.mp hx).1
   obtain ⟨⟨_, h1⟩, h2⟩ := h.dim hG h0 ht k (Nat.le_of_lt hl)
-  obtain ⟨hc, i, _, _, _, h4, h5, _⟩ := h1.wrote hG (ht.step_at hk)
+  obtain ⟨hc, i, _, _, _, _, h4, h5, _⟩ := h1.wrote hG (ht.step_at hk)
   obtain ⟨D, K, h2, h3⟩ := h2 c hc
   rw [hi] at h4
   cases h4

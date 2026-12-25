@@ -324,8 +324,7 @@ theorem Rig.Alive.told {es : List (Option CEv × CSys)} (h : G.Alive code decl h
       · exact ⟨[], (List.append_nil _).symm⟩
   by_cases ha : ∃ c r b d cell w rd, e = some (.act c r b d cell w rd)
   · obtain ⟨d, r, b, n, cell, y, rd, rfl⟩ := ha
-    obtain ⟨_, i, _, _, h8, h9, h10, _, h11, h12⟩ := h1.wrote hG hs
-    have he : (preState u₀ es k).ref.ended d = false := by cases hs; assumption
+    obtain ⟨_, i, _, _, h8, he, h9, h10, _, h11, h12⟩ := h1.wrote hG hs
     have hr := act_received (fun i => hG.ok.form) hs
     obtain ⟨sh, words, fl, h13, h14⟩ := shadow_act hk h9 h10
     have h15 : Mentions (Now (shadowOf code u₀ es k)) sh := by
@@ -361,8 +360,7 @@ theorem Rig.Alive.told {es : List (Option CEv × CSys)} (h : G.Alive code decl h
       obtain ⟨g1, g2, rfl, g3⟩ := h19
       refine h3.look hz (h16.trans (by rw [h13]; rfl)) h17 h18 g1 g2 h12 hr ?_ fun c hcd => ?_
       · rcases h7 with ⟨_, _, _, k0⟩ | ⟨d', i', ev, _, _, k1, _, rfl, _, _, _, _, _, _, k2, rfl⟩
-        · rw [hv] at k0
-          exact absurd ((k0 d).symm.trans g3) (Nat.ne_of_lt (Nat.lt_succ_self _))
+        · exact absurd ((k0 d).symm.trans g3) (Nat.ne_of_lt (Nat.lt_succ_self _))
         · cases k2
           rw [h9] at k1
           cases k1

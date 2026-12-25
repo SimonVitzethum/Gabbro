@@ -72,7 +72,7 @@ theorem Ordered.row {t : String} (h : Ordered t) {i : Nat} (hi : i ∈ rowsNamed
 theorem Ordered.form {t : String} (h : Ordered t) (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t)
     {pc : Nat} {i : Instr} (hi : (M.code t).instr pc = some i) : TeamForm i := by
   obtain ⟨p, hp, rfl⟩ := h
-  refine (Prog.heldForm (pc := pc) ?_).team
+  refine (Prog.heldForm (p := p) (pc := pc) ?_).team
   rw [CodeModel.code, hp.headed.devices, he] at hi
   exact hi
 

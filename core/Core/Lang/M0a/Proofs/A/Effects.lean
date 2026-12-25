@@ -217,7 +217,7 @@ theorem Starts.effects (hp : p.Ok) (hw' : Selected p.text hw) (h : Starts p hw u
     obtain ⟨x, hx, _⟩ := Option.map_eq_some_iff.mp hk
     exact (List.getElem?_eq_some_iff.mp hx).1
   obtain ⟨⟨_, h3⟩, _⟩ := (h.rig hp hw').dim (hp.rig hw') (fun c _ => h.begins.at_ c) ht k (Nat.le_of_lt hl)
-  obtain ⟨_, i, _, _, _, h4, h5, _, h6, _⟩ := h3.wrote (hp.rig hw') (ht.step_at hk)
+  obtain ⟨_, i, _, _, _, _, h4, h5, _, h6, _⟩ := h3.wrote (hp.rig hw') (ht.step_at hk)
   rw [exec_names h5 (Prog.pointless h4) h6]
   rcases site_core hh p.whole h4 with ⟨h7, h8⟩ | ⟨m, e, h7, h8, h9⟩
   · refine ⟨fun ef he => ?_, fun s es hs => ?_⟩
