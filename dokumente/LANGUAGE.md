@@ -135,6 +135,7 @@ architecture lacks; there the form is refused or its result is computed by code.
 | load `.relaxed` | plain `mov` | n: `ldr` and a branch on the value | n: `ld` and a branch on the value |
 | `fetch_...`, `swap`, `compare_exchange` with `.relaxed` | as below | n: the same branch behind it | n: the same branch behind it |
 | load `.acquire`, store `.release` | plain `mov` | `ldar` or `ldapr`, `stlr` | n: `fence` around, or `Zalasr` |
+| `load`, `store` in a loan for `.shared` without `.device_coherent` | the same; every device sees the caches | the same on memory that is not cached, where one step that reads and writes is not promised | the same on memory of the kind `NC` by `Svpbmt`, or fixed by the memory map |
 | store `.sequential` | `xchg` | `stlr` | n: `fence`, `sd`, `fence` |
 | `compare_exchange` | `lock cmpxchg` | `cas` | `Zacas`, else - |
 | `compare_exchange_weak` | as above | as above | `Zacas`, else `lr`, `sc` once |
