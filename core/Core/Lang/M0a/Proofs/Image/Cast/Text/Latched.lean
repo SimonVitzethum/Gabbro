@@ -149,6 +149,7 @@ theorem cast_latched : (p.cast hp).Latched (p.lockSites hp) where
     exact ⟨List.mem_range.mpr (lock_in hp h1 h2).1, rfl⟩
   locks _ hc _ _ _ _ _ hs := lock_line hp hc hs
   unlocks _ hc _ _ _ _ hs := unlock_line hp hc hs
+  joins _ hc _ _ _ _ hs := (hp.spot hc (Regs.begin_new _) hs).2
   stops _ hc _ _ hs l _ := (hp.spot hc (Regs.begin_new _) hs).2.2.1 l
 
 end Gabbro.Core.Lang.M0a.OnS

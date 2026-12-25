@@ -38,13 +38,14 @@ theorem Case.mono {img : SImage} {os : Os} {hw : SHw} {W : Sites} {P P' : How �
 
 /-- What follows a thread through a text beside its sight, a tale of `Γ`: the stations of each tale; how the tale goes
     on where an instruction shows something, a mark or a call (`link`); the tale of a thread that is started (`born`);
-    and the addresses an instruction that shows nothing may read or write (`still`). Such an instruction leaves the
-    tale. -/
+    the addresses an instruction that shows nothing may read or write (`still`); and where a thread may wait for the
+    end of another (`waits`). An instruction that shows nothing leaves the tale. -/
 structure Trail (Γ : Type) where
   there : Γ → Nat → Sight → Prop
   link : Γ → Sight → How → Sight → Γ → Prop
   born : Γ → Sight → Nat → Sight → Γ → Prop
   still : Γ → Nat → Prop
+  waits : Γ → Sight → Prop
 
 /-- A thread and its tale. -/
 structure Walk (Γ : Type) where
@@ -68,6 +69,10 @@ def Trail.Past (G : Trail Γ) (img : SImage) (P : Walk Γ → Sight → Prop) (k
     (j = k.thread ∧ (G.link k.tale σ w τ g ∨ G.Rests img k.tale σ ∧ w = .on ∧ g = k.tale) ∨
       j ≠ k.thread ∧ G.born k.tale σ j τ g)
 
+/-- Where the thread calls for the end of another, its tale lets it wait. -/
+def Trail.Waits (G : Trail Γ) (img : SImage) (os : Os) (g : Γ) (σ : Sight) : Prop :=
+  img.code σ.t.rip = some .syscall → ∀ j, os.awaits (σ.t.reg .rax) σ.t.args = some j → G.waits g σ
+
 /-- The trail without stations. -/
 def Trail.shut (G : Trail Γ) : Trail Γ := { G with there := fun _ _ _ => False }
 
@@ -75,12 +80,18 @@ def Trail.shut (G : Trail Γ) : Trail Γ := { G with there := fun _ _ _ => False
 def Never : Nat → Sight → Prop := fun _ _ => False
 
 /-- A trail that tells nothing. -/
-def Trail.free (P : Nat → Sight → Prop) : Trail Unit := 
-  ⟨fun _ => P, fun _ _ _ _ _ => True, fun _ _ _ _ _ => True, fun _ _ => True⟩
+def Trail.free (P : Nat → Sight → Prop) : Trail Unit :=
+  ⟨fun _ => P, fun _ _ _ _ _ => True, fun _ _ _ _ _ => True, fun _ _ => True, fun _ _ => True⟩
 
 section
 
 variable (img : SImage) (os : Os) (hw : SHw) (W : Sites) (G : Trail Γ)
+
+/-- The next instruction of thread `k`, which sees `σ`, leads into `P`, and waits for another thread only where the tale
+    lets it. -/
+structure Goes (P : Walk Γ → Sight → Prop) (k : Walk Γ) (σ : Sight) : Prop where
+  case : Case img os hw W (G.Past img P k σ) k.thread σ
+  waits : G.Waits img os k.tale σ
 
 /-- Thread `k`, which sees `σ`, is at a place of some set of places that are stations or satisfy `Case`: it can go
     on as the text says until it comes to a station of its tale. -/
@@ -178,7 +189,7 @@ variable (img : SImage) (os : Os) (hw : SHw) (W : Sites) (G : Trail Γ)
 
 /-- The next instruction of every thread at the place `p` leads into `P`. -/
 def Next (P : Walk Γ → Sight → Prop) (k : Walk Γ) (p : Place) : Prop :=
-  ∀ σ, Meets σ p → Case img os hw W (G.Past img P k σ) k.thread σ
+  ∀ σ, Meets σ p → Goes img os hw W G P k σ
 
 /-- A step from the place `p` to the place `q` that shows something leads into `P`. -/
 def Passes (P : Walk Γ → Sight → Prop) (k : Walk Γ) (p q : Place) : Prop :=
@@ -192,7 +203,7 @@ end
 variable {p q : Place} {i : SInstr} {d c : GReg} {o : Mem} {v w l m f a : Nat}
 
 theorem From.of (h : Next img os hw W G (Safe img os hw W G) k p) : From img os hw W G k p :=
-  fun σ hσ => .of (h σ hσ)
+  fun σ hσ => .of (h σ hσ).case
 
 theorem Meets.addr (h : Meets σ p) : σ.t.addr o = p.addr o := by rw [Thread.addr, h.reg]; rfl
 
@@ -202,6 +213,14 @@ def put (r : GReg → Nat) (d : GReg) (v : Nat) : GReg → Nat := fun q => if q 
 theorem put_same {r : GReg → Nat} : put r d v d = word v := if_pos rfl
 
 theorem put_other {r : GReg → Nat} (h : c ≠ d) : put r d v c = r c := if_neg h
+
+theorem Goes.mono (h : Goes img os hw W G P k σ) (hP : ∀ k σ, P k σ → P' k σ) : Goes img os hw W G P' k σ :=
+  ⟨h.case.mono fun _ _ _ h => h.mono hP, h.waits⟩
+
+/-- An instruction that is no call waits for no thread. -/
+theorem no_wait (h : img.code a = some i) (hi : i ≠ .syscall) (ha : σ.t.rip = a) : G.Waits img os g σ := fun h1 => by
+  rw [ha, h] at h1
+  exact absurd (Option.some.inj h1) hi
 
 theorem quiet_none : Quiet none := nofun
 
@@ -214,6 +233,7 @@ theorem Next.some_ (h1 : img.code p.at_ = some i) (h2 : Local i)
       Meets ⟨norm t', σ.own, mask σ.own (t'.view m'), σ.stand, cleaned i σ.clean, σ.alone, σ.deal⟩ q)
     (h0 : ∀ σ, Meets σ p → Sure σ.t i := by exact fun _ _ => ⟨nofun, nofun⟩) :
     Next img os hw W G P k p := fun σ hσ => by
+  refine ⟨?_, no_wait h1 h2.2.1 hσ.rip⟩
   rw [← hσ.rip] at h1 h4
   refine .step h1 h2 (h0 σ hσ) (fun a ha b hb hb' => (hσ.own b).mpr (h3 σ hσ a ha b hb hb')) h4 fun start t' m' h => ?_
   obtain ⟨q, h6, h7⟩ := h5 σ start t' m' hσ h

@@ -4,7 +4,7 @@ public import Core.Lang.M0a.Proofs.Image.Cast.Enters
 public import Core.Lang.M0a.Proofs.Image.Cast.Lines
 
 /-
-  The lines that take a lock and give it back (`Cast.On.locks`, `Cast.On.unlocks`): each is a step of the books,
+  The lines that take a lock and give it back (`Cast.At.locks`, `Cast.At.unlocks`): each is a step of the books,
   whatever the other contexts do meanwhile, and behind it the context is on the way of its lines again.
 -/
 
@@ -18,7 +18,7 @@ open Gabbro.Core.S.Ledger (Sites Sight InWord)
 variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {W : Sites} {c j l n x : Nat} {J : List Nat}
   {d : Due} {p : Pt} {σ : Sight} {R : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {k : KCode} {K : List KCode} {u₀
       : Mid}
-  {I : Img} {P : Plan I}
+  {I : Img} {P : Plan I} {S' : S.Ledger.Walk Tale → Sight → Prop}
 
 theorem lock_image {y : Yard} {on : (Extra.lock x n).on = true} (hy : I.yard = some y) (l : Nat) :
     (Atom.more (.lock x n) on).image I.size I.ends l = lockI y x n l := by
@@ -112,11 +112,13 @@ theorem Cast.On.holds {V : Regs} {q : Pt} (O : Z.Ok img os hw W) (hc : Z.mem c)
       exact hr.places.named a h1 ((ho a h3).1 ▸ h2)
 
 /-- **The line that takes a lock.** -/
-theorem Cast.On.locks (O : Z.Ok img os hw W) {on : (Extra.lock l n).on = true}
-    (h : Z.On W os c J ⟨R, B, L, .atom (.more (.lock l n) on) k, K, false⟩ d p σ)
+theorem Cast.At.locks (N : S.Ledger.Kind img os hw W (Z.trail img os W) S') (O : Z.Ok img os hw W) {on : (Extra.lock l n).on = true}
+    (h : Z.At W os c J ⟨R, B, L, .atom (.more (.lock l n) on) k, K, false⟩ d p σ)
     (hu : Relation.ReflTransGen Hush u₀ ⟨R, B, L, .atom (.more (.lock l n) on) k, K, false⟩)
-    (hr : Rel (Z.plan c) (Z.memory c) ⟨R, B, L, .atom (.more (.lock l n) on) k, K, false⟩ d p) :
-    Z.Goes img os hw W ⟨c, J, u₀, d⟩ j σ := by
+    (hr : Rel (Z.plan c) (Z.memory c) ⟨R, B, L, .atom (.more (.lock l n) on) k, K, false⟩ d p)
+    (hS : ∀ {V ev q}, (Atom.more (.lock l n) on).Does R ev V → Rel (Z.plan c) (Z.memory c) ⟨V, B, L, k, K, false⟩ .no q →
+      Z.Fed os W S' c ⟨V, B, L, k, K, false⟩ .no q) :
+    Z.Goes img os hw W S' ⟨c, J, u₀, d⟩ j σ := by
   obtain ⟨t, rfl, hob⟩ := h.knows rfl
   have hc := h.mem
   have A := O.latched
@@ -127,9 +129,9 @@ theorem Cast.On.locks (O : Z.Ok img os hw W) {on : (Extra.lock l n).on = true}
   have hstand : S.Ledger.Holds img p.rip (lockI (Z.yard c) l (W.rank l) p.rip) := by
     rw [← lock_image (I := Z.img c) (on := on) (O.yard c hc) p.rip]
     exact stand_ledger (O.code c hc) (stand_app.mp hF.here.stand).1
-  refine S.Ledger.Next.lock (k := (⟨⟨_, _, _, _⟩, j⟩ : S.Ledger.Walk Tale)) (y := Z.yard c) (p := p.place σ) (O.seats
+  refine S.Ledger.Next.lock N (k := (⟨⟨_, _, _, _⟩, j⟩ : S.Ledger.Walk Tale)) (y := Z.yard c) (p := p.place σ) (O.seats
       hc hl) hstand
-    ⟨(h.keeps.keys l).out hfree, fun i h1 => ?_⟩ (fun a q ha hst T σ₀ σ' hσ₀ hσ => ?_) σ hT.meets
+    ⟨(h.keeps.keys l).out hfree, fun i => (h.keeps.stands i (P := False)).resolve_left id, fun i h1 => ?_⟩ (fun a q ha hst T σ₀ σ' hσ₀ hσ => ?_) σ hT.meets
   · cases h2 : R.mine i with
     | none => cases ((h.keeps.keys i).out h2).symm.trans h1
     | some r => exact ((h.keeps.keys i).held r h2).2.1 ▸ hord i r h2
@@ -168,7 +170,7 @@ theorem Cast.On.locks (O : Z.Ok img os hw W) {on : (Extra.lock l n).on = true}
   have hR := more_rel (n := 8) hr (.more (.lock hfree hord hw'))
     (by rw [lock_image (O.yard c hc)]; rfl) T.at_ hH
   obtain ⟨r, hr1, hr2⟩ := hT.rooms
-  refine Cast.Way.past (fun i => ?_) (.here hR) hu (.lock hl
+  refine Cast.Fed.past (fun i => ?_) (hS (.more (.lock hfree hord hw')) hR) hu (.lock hl
     ⟨by rw [hσ₀.rip, ha]; exact (hstand 7 _ rfl).2,
       by rw [hσ₀.rip, ha]; exact fun h9 => nomatch h9.symm.trans (hstand 7 _ rfl).1⟩
     (.lock hfree hord hw') hv) (fun _ => ⟨_, by rw [startsOf_append]; exact List.append_nil _,
@@ -188,11 +190,13 @@ theorem Cast.On.locks (O : Z.Ok img os hw W) {on : (Extra.lock l n).on = true}
     exact Function.update_self ..
 
 /-- **The line that gives a lock back.** -/
-theorem Cast.On.unlocks (O : Z.Ok img os hw W) {on : (Extra.unlock l).on = true}
-    (h : Z.On W os c J ⟨R, B, L, .atom (.more (.unlock l) on) k, K, false⟩ d p σ)
+theorem Cast.At.unlocks (N : S.Ledger.Kind img os hw W (Z.trail img os W) S') (O : Z.Ok img os hw W) {on : (Extra.unlock l).on = true}
+    (h : Z.At W os c J ⟨R, B, L, .atom (.more (.unlock l) on) k, K, false⟩ d p σ)
     (hu : Relation.ReflTransGen Hush u₀ ⟨R, B, L, .atom (.more (.unlock l) on) k, K, false⟩)
-    (hr : Rel (Z.plan c) (Z.memory c) ⟨R, B, L, .atom (.more (.unlock l) on) k, K, false⟩ d p) :
-    Z.Goes img os hw W ⟨c, J, u₀, d⟩ j σ := by
+    (hr : Rel (Z.plan c) (Z.memory c) ⟨R, B, L, .atom (.more (.unlock l) on) k, K, false⟩ d p)
+    (hS : ∀ {V ev q}, (Atom.more (.unlock l) on).Does R ev V → Rel (Z.plan c) (Z.memory c) ⟨V, B, L, k, K, false⟩ .no q →
+      Z.Fed os W S' c ⟨V, B, L, k, K, false⟩ .no q) :
+    Z.Goes img os hw W S' ⟨c, J, u₀, d⟩ j σ := by
   obtain ⟨t, rfl, hob⟩ := h.knows rfl
   have hc := h.mem
   have A := O.latched
@@ -206,7 +210,7 @@ theorem Cast.On.unlocks (O : Z.Ok img os hw W) {on : (Extra.unlock l).on = true}
   have hstand : S.Ledger.Holds img p.rip (unlockI (Z.yard c) l) := by
     rw [← unlock_image (I := Z.img c) (on := on) (O.yard c hc) p.rip]
     exact stand_ledger (O.code c hc) (stand_app.mp hF.here.stand).1
-  refine S.Ledger.Next.unlock (k := (⟨⟨_, _, _, _⟩, j⟩ : S.Ledger.Walk Tale)) (y := Z.yard c) (p := p.place σ) (O.seats
+  refine S.Ledger.Next.unlock N (k := (⟨⟨_, _, _, _⟩, j⟩ : S.Ledger.Walk Tale)) (y := Z.yard c) (p := p.place σ) (O.seats
       hc hl) hstand hst (key.place hheld)
     (fun a q ha ha₁ ha₂ hst' T σ₀ σ' hσ₀ hσ => ?_) σ hT.meets
   -- what lies in the place now
@@ -245,7 +249,8 @@ theorem Cast.On.unlocks (O : Z.Ok img os hw W) {on : (Extra.unlock l).on = true}
         exact nomatch (hgate h0).symm.trans hkey.1⟩
   have hR := more_rel (n := 3) hr (.more (.unlock hheld hkey)) (by rw [unlock_image (O.yard c hc)]; rfl) T.at_ hH
   obtain ⟨r, hr1, hr2⟩ := hT.rooms
-  refine Cast.Way.past (by rw [Unhurried, hσ₀.stand, hst']; exact fun i => h.keeps.stands i) (.here hR) hu (.unlock hl
+  refine Cast.Fed.past (by rw [Unhurried, hσ₀.stand, hst']; exact fun i => h.keeps.stands i)
+      (hS (.more (.unlock hheld hkey)) hR) hu (.unlock hl
     ⟨by rw [hσ₀.rip, ha]; exact (hstand 2 _ rfl).2,
       by rw [hσ₀.rip, ha]; exact fun h9 => nomatch h9.symm.trans (hstand 2 _ rfl).1⟩
     (.unlock hheld hkey) hv) (fun _ => ⟨_, by rw [startsOf_append]; exact List.append_nil _,

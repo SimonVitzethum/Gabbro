@@ -193,7 +193,7 @@ theorem Hosted.serves (H : Hosted img os hw) : S.Ledger.Serves img os := by
   have hno : ∀ {n}, n ≠ 3 → ∀ h args, os.spawn h n args = none := H.no_spawn
   obtain ⟨c, hc, hio, _⟩ := H.keeps
   refine ⟨h4, ⟨hx 3 nofun, hx 11 nofun⟩, fun h args a b h1 h2 => ?_, fun h args v m r h1 h2 => ?_, fun n hn args => ?_,
-    fun h args => ⟨hno (n := 4) nofun h args, hno (n := 11) nofun h args⟩, fun args a h1 => ?_, fun n hn args r => ?_,
+    fun h args => ⟨hno (n := 4) nofun h args, hno (n := 11) nofun h args⟩, fun args a h1 => ?_, fun n hn args => ?_, fun n hn args r => ?_,
     fun n hn args => ?_, fun n hn args => ?_, fun n hn args reg fl g => ?_, fun n hn args => ?_⟩
   · cases h3 : os.spawn h 3 args with
     | none => exact .inl rfl
@@ -214,6 +214,8 @@ theorem Hosted.serves (H : Hosted img os hw) : S.Ledger.Serves img os := by
     show some (args.getD 0 0) = _
     rw [List.getD_eq_getElem?_getD, h1]
     rfl
+  · rw [hc.awaitsAgree, hio]
+    rcases hn with rfl | rfl <;> rfl
   · exact hm n (by rcases hn with rfl | rfl | rfl <;> exact nofun) (by rcases hn with rfl | rfl | rfl <;> exact nofun)
       args r
   · rw [hio']
@@ -223,6 +225,12 @@ theorem Hosted.serves (H : Hosted img os hw) : S.Ledger.Serves img os := by
   · exact hc.keepsRegs _ _ _ _ _ (by rw [hio]; rfl)
   · rw [hio']
     rcases hn with rfl | rfl | rfl <;> exact ⟨rfl, rfl⟩
+
+/-- Only call 11 waits for the end of a thread. -/
+theorem Hosted.waits (H : Hosted img os hw) {n j : Nat} {args : List Nat} (h : os.awaits n args = some j) : n = 11 := by
+  obtain ⟨c, hc, hio, _⟩ := H.keeps
+  rw [hc.awaitsAgree, hio] at h
+  exact Classical.byContradiction fun h0 => nomatch (if_neg h0).symm.trans h
 
 /-- A thread with the same kept registers, the same words the lines use, and the same rooms holds the registers `V` that
     differ from `R` in locks and their places alone, if the places are right. -/

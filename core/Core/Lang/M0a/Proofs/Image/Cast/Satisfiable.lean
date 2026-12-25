@@ -235,6 +235,8 @@ theorem pair_latched : pairCast.Latched pairSites where
   unlocks c _ t l on S h := by
     rcases pair_spots h with ⟨_, _, ⟨_, h⟩, _⟩ | ⟨_, h, _⟩ | ⟨_, h, h1, h2⟩ | ⟨h, _⟩ <;> cases h
     exact ⟨fun h3 => (nomatch h1.symm.trans h3), ⟨none, h2 0⟩, fun _ => h2 0, fun h3 => absurd rfl h3⟩
+  joins c _ t x on S h := by
+    rcases pair_spots h with ⟨_, _, ⟨_, h⟩, _⟩ | ⟨_, h, _⟩ | ⟨_, h, _⟩ | ⟨h, _⟩ <;> cases h
   stops c _ t S h l _ := by
     rcases pair_spots h with ⟨_, _, ⟨_, h⟩, _⟩ | ⟨_, h, _⟩ | ⟨_, h, _⟩ | ⟨_, h1, _⟩
     · cases h

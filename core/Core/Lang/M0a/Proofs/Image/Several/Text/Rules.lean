@@ -22,6 +22,7 @@ theorem Next.enter (h1 : img.code p.at_ = some (.locked .xadd o d)) (h2 : p.addr
     (h : ∀ v, v < 2 ^ 64 → Into P k { p with
       at_ := p.at_ + 1, reg := put p.reg d v, flags := fun _ => True,
       stand := Function.update p.stand l (.waits v), clean := True }) : Next img os hw W G P k p := fun σ hσ => by
+  refine ⟨?_, no_wait h1 nofun hσ.rip⟩
   refine .enter (l := l) (o := o) (d := d) (by rw [hσ.rip]; exact h1) (hσ.addr.trans h2) (by rw [hσ.reg]; exact h3)
     (by rw [hσ.stand]; exact h4) (by rw [hσ.rip]; exact h5) fun v fl hv =>
       .rest (hσ.rests h5 h1 nofun) (h v hv _ ?_)
@@ -41,6 +42,7 @@ theorem Next.look (h1 : img.code p.at_ = some (.locked .cmpxchg o d)) (h6 : img.
     (h' : ∀ u, u ≠ v → u < 2 ^ 64 → Into P k { p with
       at_ := p.at_ + 1, reg := put p.reg .rax u, flags := (· = cmpFlags v u), clean := True }) :
     Next img os hw W G P k p := fun σ hσ => by
+  refine ⟨?_, no_wait h1 nofun hσ.rip⟩
   refine .look (l := l) (v := v) (o := o) (d := d) (by rw [hσ.rip]; exact h1) (hσ.addr.trans h2)
     (by rw [hσ.reg]; exact h3) (by rw [hσ.reg]; exact h4) hv (by rw [hσ.stand]; exact h5)
     (by rw [hσ.rip]; exact h6)
@@ -59,6 +61,7 @@ theorem Next.take (h1 : img.code p.at_ = some (.movRI d v)) (h4 : img.ann p.at_ 
     (h : ∀ val, (∀ b, p.own b → val b = p.val b) → Passes img G P k p { p with
       at_ := p.at_ + 1, reg := put p.reg d v, own := fun b => W.keeps l b ∨ p.own b, val := val,
       stand := Function.update p.stand l .holds }) : Next img os hw W G P k p := fun σ hσ => by
+  refine ⟨?_, no_wait h1 nofun hσ.rip⟩
   refine (.take (l := l) (i := .movRI d v) (by rw [hσ.rip]; exact h1)
     ⟨nofun, nofun, nofun⟩ ⟨nofun, nofun⟩ rfl (by rw [hσ.rip]; exact h4) (by rw [hσ.stand]; exact h5)
     (fun l' h7 => h6 l' (by rw [← hσ.stand]; exact h7)) fun start t' m' val hx hv =>
@@ -80,6 +83,7 @@ theorem Next.leave (h1 : img.code p.at_ = some (.locked .xadd o d)) (h2 : p.addr
     (h : ∀ v, v < 2 ^ 64 → Passes img G P k p { p with
       at_ := p.at_ + 1, reg := put p.reg d v, flags := fun _ => True, own := fun b => ¬ W.keeps l b ∧ p.own b,
       stand := Function.update p.stand l .out, clean := True }) : Next img os hw W G P k p := fun σ hσ => by
+  refine ⟨?_, no_wait h1 nofun hσ.rip⟩
   refine (.leave (l := l) (o := o) (d := d) (by rw [hσ.rip]; exact h1) (hσ.addr.trans h2)
     (by rw [hσ.reg]; exact h3) (by rw [hσ.rip]; exact h4) (by rw [hσ.stand]; exact h5)
     (fun b hb => (hσ.own b).mpr (h0 b hb)) fun v fl hlt => h v hlt _ _ hσ ?_)
