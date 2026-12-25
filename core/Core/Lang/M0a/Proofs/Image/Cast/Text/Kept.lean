@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Regions.Program
+public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Labels.Program
 public import Core.Lang.M0a.Proofs.Image.Cast.Text.Speaks
 
 /-
@@ -38,14 +39,17 @@ structure CrewKept (tr : S.STrace) (img : S.SImage) : Prop where
   required : S.Required tr img
   reachKept : S.ReachKept tr img
   disjoint : S.Disjoint tr img
+  noDownFlow : S.NoDownFlow tr img
+  storesWithinLabel : S.StoresWithinLabel tr img
 
 theorem Crowded.kept {tr : S.STrace} {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} (h : Crowded img tr)
     (b : Bare img.decl) (hl : ∀ l, img.decl.holdLimit l = none) (hr : S.SRun img os hw (S.SState.start os) tr s)
     (hs : S.RaceFree tr img ∧ S.LockExclusive tr img ∧ S.LockDiscipline tr img)
-    (hq : S.Required tr img) (hk : S.ReachKept tr img) (hd : S.Disjoint tr img) : CrewKept tr img :=
+    (hq : S.Required tr img) (hk : S.ReachKept tr img) (hd : S.Disjoint tr img)
+    (hf : S.NoDownFlow tr img ∧ S.StoresWithinLabel tr img) : CrewKept tr img :=
   ⟨hs.1, hs.2.2, hs.2.1, h.clausesKept, h.askProvenance, h.ctxKnown, h.current, h.cryptoHygiene, h.constTime,
     h.budgetsMet b, h.holdWithin hl, h.crashConsistent b, h.protocolsKept b, h.releasesDeclared b, h.oncePerStart hr,
-    h.switchesDeclared, hq, hk, hd⟩
+    h.switchesDeclared, hq, hk, hd, hf.1, hf.2⟩
 
 theorem sdecl_hold (M : CodeModel) {limit parties : Nat} {links questions starts : List Nat} {text : String}
     (cls : Headed limit parties links questions starts text) (l : Nat) : (M.sdeclOf text).holdLimit l = none :=
@@ -96,6 +100,26 @@ theorem Prog.Ok.crew_reach {tr : S.STrace} {γ : Nat → Nat → Tale} {K : Nat 
   Cast.reachKept O (Prog.Ok.orders hp) h (Prog.Ok.speaks hp M) (fun _ => Prog.Ok.link_known hp M)
     (fun _ => question_in) (fun _ _ => Prog.Ok.reach_one hp M) fun _ => Prog.Ok.reach_all hp M
 
+/-- **What the labels of a run say**: no label flows down, what is stored stays within the label of its region, and no
+    thread leaves a secret behind, at the end of a region, at its own end or in memory. No text of today gives a label
+    to an answer or a region, so the labels are those a start leaves in the registers. -/
+theorem Prog.Ok.crew_labels (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS p.text hw) {tr : S.STrace}
+    {s : S.SState} (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
+    (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined) :
+    (S.NoDownFlow tr (M.simage p.text) ∧ S.StoresWithinLabel tr (M.simage p.text)) ∧
+      S.Erasure tr (M.simage p.text) s := by
+  have b : Bare (M.simage p.text).decl := by
+    rw [simage_decl]
+    exact sdecl_bare M hp.headed
+  have hl : ∀ q, (M.simage p.text).decl.qlabel q = 0 := fun q => by
+    rw [simage_decl]
+    exact hp.headed.label q
+  have C := Prog.Ok.crowded M hr ho hp hc hos hh hrun hout
+  have H : Standing (p.part 0) (M.simage p.text) := (Prog.Ok.cast hp hc M hr ho hos hh).code 0 p.zero_context
+  have h0 := main_wiping hp hc
+  exact ⟨⟨C.noDownFlow H hl h0 b.persistent hrun, C.storesWithinLabel H hl h0 b.persistent hrun⟩,
+    C.erasure H hl h0 b.persistent hrun⟩
+
 /-- **Every run of the image of a program that starts contexts keeps the guarantees above.** -/
 theorem Prog.Ok.crew_run (hm : M.lockMemory = lockMemory) (hos : S.OsOk (M.scontract p.text) os)
     (hh : M.hwOkS p.text hw) {tr : S.STrace} {s : S.SState}
@@ -113,6 +137,7 @@ theorem Prog.Ok.crew_run (hm : M.lockMemory = lockMemory) (hos : S.OsOk (M.scont
     (Cast.required (Prog.Ok.cast hp hc M hr ho hos hh) (Prog.Ok.orders hp) h)
     (Prog.Ok.crew_reach hp M (Prog.Ok.cast hp hc M hr ho hos hh) h)
     (Prog.Ok.crew_disjoint hp hc M hm (Prog.Ok.cast hp hc M hr ho hos hh) hos.disjointMaps h)
+    (Prog.Ok.crew_labels hp hc M hr ho hos hh hrun hout).1
 
 /-- **The guarantees of the image of a program that starts contexts that are proved.** Only `EffectsFaithful` speaks of
     what its runs do; the others hold because no header of today declares what they speak of. -/
