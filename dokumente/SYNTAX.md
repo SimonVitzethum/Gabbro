@@ -2407,8 +2407,8 @@ fn scanned(loan: lent[pages, office.scanner, .read]) -> own[pages] else Quaranti
 - `let mut r = loans.batch::[64, pages, nic, .write]();`, `r.add(loan)` for each, then `for p in r.finish() { ... }`
   ends up to 64 loans to one holder with one invalidation. The loop gets an `optional[own[T]]` for each, `none` in
   quarantine.
-- A right that is known only at run time, `for wanted`, gives `lent[T, Y, .some]`, whose `right()` can be asked. A field
-  for `.some` accepts a loan for every right: the command beside it says what the device does.
+- A right that is known only at run time, `for wanted`, gives `lent[T, Y, .any]`, whose `right()` can be asked. A field
+  for `.any` accepts a loan for every right: the command beside it says what the device does.
 - **Several owners.** `memory.allocate(common.new(value))` makes an object with a count of its owners, and
   `into_common()` one of an owner of pages or of a loan for `.read_write`. `x.another()` gives one owner more.
   `x.free()` ends one, and the last frees the object; `x.leave()` ends one, and gives the last the object back, so it
@@ -2493,7 +2493,7 @@ processors` in its `uses`. A batch counts `c` once.
 
 ```gabbro
 // gabbro/core.gab, continued
-pub union right { read; watched; write; read_write; execute; shared; some; }
+pub union right { read; watched; write; read_write; execute; shared; any; }
 @field pub fn lent.len(self: &Self) -> usize;
 @ends pub fn lent.take_back(self: Self) -> own[T, pages] else Quarantined;
 @ends pub fn lent.free(self: Self);  // Ends both; memory that cannot be taken back in time stays in quarantine
@@ -2517,7 +2517,7 @@ pub fn lent.typed[L: zeroable](self: lent[pages, Y, .shared]) -> lent[L, Y, .sha
 pub fn lent.typed_common[L: zeroable](self: lent[common[pages], Y, .shared]) -> lent[common[L], Y, .shared]
     requires size_of::[L]() <= self.len;
 @ends pub fn lent.allow[S: right](self: Self) -> lent[T, Y, S] else Quarantined;
-pub fn lent.right(self: &lent[T, Y, .some]) -> right;
+pub fn lent.right(self: &lent[T, Y, .any]) -> right;
 /// Two loans, of the first `count` elements and of the others, at a boundary of a page.
 pub fn lent.split(self: Self, count: usize) -> (left: Self, right: Self)
     requires count < self.len && count * size_of::[T]() % pages.size() == 0
@@ -5368,11 +5368,31 @@ overtake without limit; weights, shares and priorities that rise by waiting are 
 next paragraph.
 
 **Fixed priorities** are the other interface, `declare threads: driver[thread.PriorityScheduler](queues);`. It promises
-one thing: `next` gives the ready thread of the highest priority, and among equals the one that came first. A thread
-waits with its `level`, the priority, and its `turn`; one that is added has a later turn than all that wait, only
-`raise` changes a level, and whoever has a thread before it still waits after `next`. A thread below is promised
-nothing; that it never runs is what the program says by its priorities, and no error. Two rules keep others from waiting
-on it without an end:
+one thing: `next(least)` gives the waiting thread of the highest priority, and among equals the one that came first; it
+fails if none has at least the priority `least`. A thread waits with its `level`, the priority, and its `turn`; one that
+is added has a later turn than all that wait, only `raise` changes a level, and whoever has a thread before it still
+waits after `next`. A thread below is promised nothing; that it never runs is what the program says by its priorities,
+and no error.
+
+A tick asks with the priority of the thread it interrupted. Nothing else can go on in its place: under fixed priorities
+`paused.switch` takes only a thread that is not below it, a clause of the operation.
+
+```gabbro
+use std.schedulers.PriorityQueue;
+
+static waiting: per_cpu[PriorityQueue[64]] = per_cpu.new(PriorityQueue.new());
+declare threads: driver[thread.PriorityScheduler](waiting);
+
+fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
+    timer.set(q, time.milliseconds(5).from_now());
+    let mut running = cpu.interrupted(q) else return;
+    let least = running.priority;
+    let next = waiting.mine_mut(&mut running).next(least) else return;
+    running.switch(next, |old, now| { let _ = waiting.mine_mut(now).add(old) else { cpu.stop(); } });
+}
+```
+
+Two rules keep others from waiting on a thread without an end:
 
 - Who holds a `locked` value or is joined by `wait` *inherits* the highest priority of those that wait for it, until it
   releases or ends. What it inherits counts as its own: if it waits too, the holder of that lock inherits it, and so on
@@ -5432,6 +5452,9 @@ pub fn execution.set_note(self: &mut execution, note: u64);
 /// A thread has priority 0 until this; a greater number comes first.
 pub fn execution.set_priority(self: &mut execution, priority: u8);
 @field pub fn execution.priority(self: &execution) -> u8;
+/// Raises a thread that leaves the queue to the level it had there; what it inherited ends with a release.
+pub fn execution.inherit(self: &mut execution, level: u8)
+    ensures self.priority == old(self.priority).max(level) && unchanged(self.number, self.note);
 pub interface PriorityScheduler {
     fn holds(self: &Self, place: usize, number: u64) -> bool;
     fn level(self: &Self, place: usize) -> u8;
@@ -5442,19 +5465,23 @@ pub interface PriorityScheduler {
         ensures old(self.holds(P, N))
             ==> self.holds(P, N) && unchanged(self.level(P), self.turn(P)) && self.turn(P) < self.turn(result)
         ensures else old(self.holds(P, N)) ==> self.holds(P, N) && unchanged(self.level(P), self.turn(P));
-    fn next[P: usize, N: u64, Q: usize, M: u64](self: &mut Self) -> own[execution] else Empty
+    fn next[P: usize, N: u64, Q: usize, M: u64](self: &mut Self, least: u8) -> own[execution] else Empty
+        ensures result.priority >= least
         ensures old(self.holds(P, N))
             ==> result.number == N || self.holds(P, N) && unchanged(self.level(P), self.turn(P))
         ensures old(self.holds(P, N) && self.holds(Q, M)
             && (self.level(P) < self.level(Q) || self.level(P) == self.level(Q) && self.turn(Q) < self.turn(P)))
             ==> self.holds(P, N)
-        ensures else !old(self.holds(P, N));
+        ensures else old(self.holds(P, N))
+            ==> self.holds(P, N) && unchanged(self.level(P), self.turn(P)) && self.level(P) < least;
     /// Gives the waiting thread `number` at least this priority; its turn stays.
     fn raise[P: usize, N: u64](self: &mut Self, number: u64, priority: u8)
         ensures old(self.holds(P, N)) ==> self.holds(P, N) && unchanged(self.turn(P))
         ensures old(self.holds(P, N)) && N != number ==> unchanged(self.level(P))
         ensures old(self.holds(P, number)) ==> self.level(P) == old(self.level(P)).max(priority);
 }
+/// Whether the program declares a `PriorityScheduler`; a library is checked for both.
+pub const by_priority: bool;
 // gabbro/fiber.gab
 @ends pub fn switch[F: later](next: own[execution], then: F)
     uses switch, of F
@@ -5466,8 +5493,11 @@ pub interface PriorityScheduler {
 @ends pub fn switch[F: later](q: &mut quiet, next: own[execution], then: F)
     uses switch, of F
     costs 480 + 4 * execution_size();
+/// The priority of the interrupted thread, with what it inherits.
+@field pub fn paused.priority(self: &paused) -> u8;
 /// `F` runs after the end of the handler; only its locks count there.
 @ends pub fn paused.switch[F: later](self: paused, next: own[execution], then: F)
+    requires thread.by_priority ==> next.priority >= self.priority
     costs 480 + 4 * execution_size();
 /// Ends the running thread and continues `next`; `begin` leaves an `on arrival` entry for the first thread.
 @ends pub fn finish[F: later](q: &mut quiet, next: own[execution], then: F) -> never
@@ -5938,13 +5968,18 @@ lend the window of the second. A device begins transfers only after `d.enable_tr
 | before reading | what was stored in the loan before is visible to the device before a later load from the loan | alone, `loan.before_reading()` |
 
 So a data sheet that has a register as `.write`, `.read_write` or `.write_ones` says that the device looks at no memory
-because of it. Two rules keep every program in the first two, for each device and its loans for `.shared` and `.watched`
+because of it. Two rules ask for the first two, for each device and its loans for `.shared` and `.watched`
 [`order-missing`]:
 
 1. *After a store* into a loan the first fence stands before any other store into a register of the device, and before
    the function returns; but where the loan, or a part of it, is a `&mut` parameter, it is the caller that has stored.
 2. *Before a copy* out of a loan, or before `&` of it is passed on, the second fence stands on every way from the start
    of the function, and from the last `start`.
+
+Two stores into the loan itself have no order: the device may see the second first, and the checker does not know which
+place it polls. So an index, an owner bit or a flag that tells the device about other memory is an `atomic` field of the
+layout. Its `store(n, .release)` is the first fence, and what the device writes of this kind is read with
+`load(.acquire)`, the second.
 
 ```gabbro
 layout Engine {

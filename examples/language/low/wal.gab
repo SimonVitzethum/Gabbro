@@ -1,19 +1,19 @@
-// A write-ahead log with recovery after a crash. Block 0 is the header: the epoch of the entries it commits,
-// how many entries are committed, and the hash chain head. Entry blocks follow, each with its number, the
-// epoch of the open that wrote it, the hash of the block before it, a payload of at most 512 bytes, and its
-// own hash over everything before the digest. `checkpoint` writes the header and flushes: after it returns,
-// those entries survive. `append` alone promises nothing, however the writes look.
+// A write-ahead log with recovery after a crash. Blocks 0 and 1 hold a header each: which checkpoint wrote it, how
+// many entries are committed, and the end of their hash chain. Entry blocks follow, each with its number, the hash
+// of the entry before it, a payload of at most 512 bytes, and its own hash over everything before the digest.
 //
-// Recovery reads the header first. A header whose hash does not fit, or an entry block that is torn, old, or
-// from another epoch, ends the replay there: everything committed before it is given to the replayer, in
-// order, and nothing after it. The reopened log writes under a fresh epoch, so a stale block behind the
-// recovered end can never continue the chain even when a later entry is rewritten over the same place with
-// the same bytes. A crash inside `checkpoint` itself, before its flush answers, can lose the header and with
-// it the whole committed prefix counts as never checkpointed; no entry that was not committed is replayed.
+// `checkpoint` keeps the entries first, then writes the older of the two headers and keeps that. After it returns,
+// those entries survive. A crash inside it leaves the other header whole, so what was committed stays committed.
+// `append` alone promises nothing.
+//
+// Recovery takes the newer header whose hash fits and replays as many entries as it counts, in order. An entry that
+// is torn, or does not continue the chain, ends the replay there. Entries behind the count are left over from a
+// crash; they are never replayed, and the next ones overwrite them.
 
 pub const MAXREC: usize = 512;
 const HEADER_BLOCK: u32 = 1;
 const ENTRY_BLOCK: u32 = 2;
+const HEADERS: u64 = 2;
 const BLOCK_BYTES: usize = 4096;
 const MOST_BLOCKS: u64 = 1_000_000;
 
@@ -28,11 +28,11 @@ pub union LogError { full; too_large; disk(Failed); }
 
 pub interface Replay { fn entry(self: &mut Self, number: u64, data: &[]u8) uses of Self; }
 
+/// A header, whose `number` is that of its checkpoint, or an entry.
 layout Block {
     kind: u32 at 0;
     number: u64 at 8;
-    epoch: u64 at 16;
-    count: u64 at 24;
+    count: u64 at 16;
     len: u32 at 32;
     before: [32]u8 at 48;
     data: [MAXREC]u8 at 80;
@@ -42,9 +42,10 @@ layout Block {
 pub record Log {
     next: u64;
     blocks: u64;
-    opened: u64;
+    /// The number of the last checkpoint.
+    checkpoints: u64;
     before: [32]u8;
-    invariant next < blocks;
+    invariant blocks >= HEADERS && next <= blocks - HEADERS;
 }
 
 fn sealed(block: &Block) -> [32]u8 {
@@ -53,33 +54,30 @@ fn sealed(block: &Block) -> [32]u8 {
 
 /// Replays the committed prefix of the log `name` on `disk` into `into`, in order, and continues after it.
 pub fn open[D: Blocks, R: Replay](disk: &mut D, name: [32]u8, blocks: u64, into: &mut R) -> Log else Failed
-    requires blocks > 1 && blocks <= MOST_BLOCKS
-    uses of D, of R, random
+    requires blocks > HEADERS && blocks <= MOST_BLOCKS
+    uses of D, of R
 {
-    let mut epoch: u64 = 0;
     let mut committed: u64 = 0;
-    let mut head = name;
-    let mut head_bytes: [4096]u8 = uninit;
-    disk.read(0, &out head_bytes)?;
-    let blank = Block(kind: 0, number: 0, epoch: 0, count: 0, len: 0, before: name, data: [0; MAXREC], digest: [0; 32]);
-    let header = decode::[Block](&head_bytes) else &blank;
-    if header.kind == HEADER_BLOCK && header.digest == sealed(header) {
-        epoch = header.epoch;
-        committed = header.count;
-        head = header.digest;
-    }
-    committed = committed.min(blocks - 1);
-    let mut log = Log(next: 0, blocks, opened: random.public::[u64](), before: head);
-    for n in 0 ..< committed {
-        if log.next != n { break; }
+    let mut checkpoints: u64 = 0;
+    for place in 0 ..< HEADERS {
         let mut bytes: [4096]u8 = uninit;
-        disk.read(n + 1, &out bytes)?;
+        disk.read(place, &out bytes)?;
+        let header = decode::[Block](&bytes) else continue;
+        if header.kind != HEADER_BLOCK || header.digest != sealed(header) { continue; }
+        if header.number > checkpoints {
+            checkpoints = header.number;
+            committed = header.count;
+        }
+    }
+    let mut log = Log(next: 0, blocks, checkpoints, before: name);
+    for n in 0 ..< committed.min(blocks - HEADERS)
+        invariant log.blocks == blocks && log.next == n
+    {
+        let mut bytes: [4096]u8 = uninit;
+        disk.read(HEADERS + n, &out bytes)?;
         let block = decode::[Block](&bytes) else break;
-        if block.kind != ENTRY_BLOCK { break; }
-        if block.number != n + 1 || block.epoch != epoch { break; }
-        if block.before != log.before { break; }
-        if block.len as usize > MAXREC { break; }
-        if block.digest != sealed(block) { break; }
+        if block.kind != ENTRY_BLOCK || block.number != n || block.before != log.before { break; }
+        if block.len as usize > MAXREC || block.digest != sealed(block) { break; }
         into.entry(n, &block.data[0 ..< block.len as usize]);
         log.before = block.digest;
         log.next = n + 1;
@@ -92,34 +90,32 @@ pub fn Log.append[D: Blocks](self: &mut Log, disk: &mut D, data: &[]u8) -> u64 e
     uses of D
 {
     if data.len > MAXREC { fail .too_large; }
-    if self.next + 1 >= self.blocks { fail .full; }
+    if self.next >= self.blocks - HEADERS { fail .full; }
     let number = self.next;
     let mut block = Block(
         kind: ENTRY_BLOCK,
-        number: number + 1,
-        epoch: self.opened,
+        number,
         count: 0,
         len: data.len as u32,
         before: self.before,
         data: [0; MAXREC],
         digest: [0; 32]
     );
-    for i in 0 ..< data.len {
-        block.data[i] = data[i];
-    }
+    block.data[0 ..< data.len].copy_from(data);
     block.digest = sealed(&block);
-    disk.write(number + 1, bytes_of(&block).array())?;
+    disk.write(HEADERS + number, bytes_of(&block).array())?;
     self.before = block.digest;
     self.next = number + 1;
     return number;
 }
 
-/// The commit point: the header names the committed count and the chain head, then the flush keeps both.
+/// The commit point. The header may not reach the disk before the entries that it counts, so there are two flushes.
 pub fn Log.checkpoint[D: Blocks](self: &mut Log, disk: &mut D) else LogError uses of D {
+    disk.flush()?;
+    let number = self.checkpoints +% 1;
     let mut block = Block(
         kind: HEADER_BLOCK,
-        number: 0,
-        epoch: self.opened,
+        number,
         count: self.next,
         len: 0,
         before: self.before,
@@ -127,8 +123,9 @@ pub fn Log.checkpoint[D: Blocks](self: &mut Log, disk: &mut D) else LogError use
         digest: [0; 32]
     );
     block.digest = sealed(&block);
-    disk.write(0, bytes_of(&block).array())?;
+    disk.write(number % HEADERS, bytes_of(&block).array())?;
     disk.flush()?;
+    self.checkpoints = number;
 }
 
 const DISK_BLOCKS: usize = 16;
@@ -201,7 +198,7 @@ implement Replay for Collector {
     }
 }
 
-/// Two committed entries, one appended after the checkpoint, a crash, and a rewrite over the stale tail.
+/// Two committed entries, one appended after the checkpoint, a crash, and another in the place of the lost one.
 fn scenario(disk: &mut MemDisk) -> bool {
     let name: [32]u8 = [7; 32];
     let mut into = Collector.new();
@@ -217,7 +214,7 @@ fn scenario(disk: &mut MemDisk) -> bool {
     again.checkpoint(disk) else return false;
     let mut final_seen = Collector.new();
     let last = open(disk, name, DISK_BLOCKS as u64, &mut final_seen) else return false;
-    return last.next == 3 && final_seen.count == 3 && final_seen.matches(2, "dd") && disk.flushes >= 2;
+    return last.next == 3 && final_seen.count == 3 && final_seen.matches(2, "dd") && disk.flushes == 4;
 }
 
 declare app: domain(memory: 8 << 20);
@@ -245,7 +242,22 @@ fn torn_entry_ends_the_replay() -> bool on test {
     log.checkpoint(&mut disk) else return false;
     let _ = log.append(&mut disk, "bb") else return false;
     log.checkpoint(&mut disk) else return false;
-    disk.data[2 * BLOCK_BYTES + 100] ^= 0xFF;
+    disk.data[3 * BLOCK_BYTES + 100] ^= 0xFF;
+    let mut replay = Collector.new();
+    let last = open(&mut disk, [7; 32], DISK_BLOCKS as u64, &mut replay) else return false;
+    return last.next == 1 && replay.count == 1 && replay.matches(0, "aa");
+}
+
+fn torn_header_leaves_the_older_one() -> bool on test {
+    let mut disk = MemDisk.new() else return false;
+    defer disk.data.free();
+    let mut into = Collector.new();
+    let mut log = open(&mut disk, [7; 32], DISK_BLOCKS as u64, &mut into) else return false;
+    let _ = log.append(&mut disk, "aa") else return false;
+    log.checkpoint(&mut disk) else return false;
+    let _ = log.append(&mut disk, "bb") else return false;
+    log.checkpoint(&mut disk) else return false;
+    disk.data[8] ^= 0xFF; // The second checkpoint wrote block 0
     let mut replay = Collector.new();
     let last = open(&mut disk, [7; 32], DISK_BLOCKS as u64, &mut replay) else return false;
     return last.next == 1 && replay.count == 1 && replay.matches(0, "aa");

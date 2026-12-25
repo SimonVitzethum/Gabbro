@@ -1,296 +1,202 @@
-// A B-tree on disk pages: 32 pages of 256 bytes, each an encoded node (kind byte, key count, big-endian u32 keys,
-// child page numbers and values). A node holds at most five keys and splits at six, the middle key copying up as
-// the separator. Search, insert (duplicates replace) and range scans walk pages by number; there is no delete.
-// Corrupt counts and wild page numbers in a page are refused, never followed.
+// A B-tree on disk pages: 32 pages of 256 bytes, each a node of at most five keys. A node with six is split, and the
+// first key of its right half goes up as the separator. Search, insert (a duplicate replaces) and range scans walk the
+// pages by number; there is no delete. A wrong count or page number in a page is refused, never followed.
 
 use std.files, std.list.List;
 
 declare app: domain(memory: 64 << 20);
 
-const PAGE: usize = 256;
 const PAGES: usize = 32;
-const MAX_KEYS: usize = 5;
-const LEAF: u8 = 1;
-const INTERNAL: u8 = 2;
+const MOST_KEYS: usize = 5;
+const MOST_LEVELS: usize = 16;
+
+pub union Trouble { missing; full; damaged; }
+
+/// A leaf has a value in the slot of each key; above it, slot `i` is the page of the keys below key `i`.
+@size(256) layout Node {
+    count: u8 at 0;
+    keys: [6]u32 at 8;
+    slots: [7]u32 at 32;
+}
 
 record Disk {
-    pages: [PAGES][PAGE]u8;
-    used: usize;
-    root: u32;
-    invariant used <= PAGES;
+    pages: [PAGES]Node = [Node(count: 0, keys: [0; 6], slots: [0; 7]); PAGES];
+    used: usize = 0;
+    root: u32 = 0;
+    /// The pages from the root down to a leaf, 0 for an empty tree.
+    levels: usize = 0;
+    invariant used <= PAGES && levels <= MOST_LEVELS;
 }
 
-record Missing;
-record Full;
+record Split { key: u32; right: u32; }
 
-record KV { key: u32; value: u32; }
+record Entry { key: u32; value: u32; }
 
-record Frame { page: u32; at: u32; }
-
-/// Four big-endian bytes of `page` at `at` as a word.
-fn get_u32(page: &[PAGE]u8, at: usize) -> u32 requires at + 4 <= PAGE {
-    return (page[at] as u32) *% 16777216 +% (page[at + 1] as u32) *% 65536
-        +% (page[at + 2] as u32) *% 256 +% (page[at + 3] as u32);
-}
-
-/// Writes `value` as four big-endian bytes at `at`.
-fn put_u32(page: &mut [PAGE]u8, at: usize, value: u32) requires at + 4 <= PAGE {
-    page[at] = ((value / 16777216) % 256) as u8;
-    page[at + 1] = ((value / 65536) % 256) as u8;
-    page[at + 2] = ((value / 256) % 256) as u8;
-    page[at + 3] = (value % 256) as u8;
-}
-
-fn nkeys(page: &[PAGE]u8) -> usize {
-    return page[1] as usize;
-}
-
-fn put_nkeys(page: &mut [PAGE]u8, count: usize) requires count <= 255 {
-    page[1] = count as u8;
-}
-
-fn key_at(page: &[PAGE]u8, i: usize) -> u32 requires i < 6 {
-    return get_u32(page, 8 + 8 * i);
-}
-
-fn put_key(page: &mut [PAGE]u8, i: usize, key: u32) requires i < 6 {
-    put_u32(page, 8 + 8 * i, key);
-}
-
-fn child_at(page: &[PAGE]u8, i: usize) -> u32 requires i < 7 {
-    return get_u32(page, 56 + 4 * i);
-}
-
-fn put_child(page: &mut [PAGE]u8, i: usize, child: u32) requires i < 7 {
-    put_u32(page, 56 + 4 * i, child);
-}
-
-fn value_at(page: &[PAGE]u8, i: usize) -> u32 requires i < 6 {
-    return get_u32(page, 80 + 4 * i);
-}
-
-fn put_value(page: &mut [PAGE]u8, i: usize, value: u32) requires i < 6 {
-    put_u32(page, 80 + 4 * i, value);
-}
-
-fn new_disk() -> Disk {
-    return Disk(pages: [[0; PAGE]; PAGES], used: 0, root: 0);
-}
-
-fn alloc_page(disk: &mut Disk, kind: u8) -> usize else Full ensures result < PAGES {
-    if disk.used >= PAGES { fail Full(); }
-    let id = disk.used;
-    disk.used += 1;
-    disk.pages[id] = [0; PAGE];
-    disk.pages[id][0] = kind;
-    return id;
-}
-
-/// The value of `key`, where the tree holds it.
-fn get(disk: &Disk, key: u32) -> u32 else Missing {
-    if disk.root == 0 { fail Missing(); }
-    let mut page_id = disk.root as usize;
-    loop bounded 32 {
-        if page_id >= PAGES { fail Missing(); }
-        let page = &disk.pages[page_id];
-        let n = nkeys(page);
-        if n > 6 { fail Missing(); }
-        if page[0] == LEAF {
-            let mut i: usize = 0;
-            while i < n && key_at(page, i) < key decreases n - i {
-                i += 1;
-            }
-            if i < n && key_at(page, i) == key { return value_at(page, i); }
-            fail Missing();
-        }
-        let mut i: usize = 0;
-        while i < n && key_at(page, i) <= key decreases n - i {
-            i += 1;
-        }
-        page_id = child_at(page, i) as usize;
-    } else {
-        fail Missing();
-    }
-}
-
-/// Splits the overflowing page `page` (six keys), giving the separator that starts the right page.
-fn split_page(disk: &mut Disk, page: usize) -> (promo: u32, right: usize) else Full
-    requires page < PAGES
-    ensures result.right < PAGES
+/// The first place whose key is not below `key`, and whether it is `key`.
+fn Node.search(self: &Node, key: u32) -> (at: usize, hit: bool)
+    requires self.count as usize <= MOST_KEYS
+    ensures result.at <= self.count as usize && (result.hit ==> result.at < self.count as usize)
 {
-    let kind = disk.pages[page][0];
-    let promo = key_at(&disk.pages[page], 3);
-    let right = alloc_page(disk, kind)?;
-    let mut start: usize = 4;
-    if kind == LEAF { start = 3; }
-    let right_count = 6 - start;
-    for i in 0 ..< right_count {
-        let key = key_at(&disk.pages[page], start + i);
-        let value = value_at(&disk.pages[page], start + i);
-        put_key(&mut disk.pages[right], i, key);
-        put_value(&mut disk.pages[right], i, value);
+    for i in 0 ..< self.count as usize {
+        if self.keys[i] >= key { return at: i, hit: self.keys[i] == key; }
     }
-    for i in 0 ..< 3 {
-        let child = child_at(&disk.pages[page], start + i);
-        put_child(&mut disk.pages[right], i, child);
-    }
-    put_nkeys(&mut disk.pages[page], 3);
-    put_nkeys(&mut disk.pages[right], right_count);
-    return promo, right;
+    return at: self.count as usize, hit: false;
 }
 
-/// Puts `key` and `value` into the tree, replacing the value of a duplicate key.
-fn insert(disk: &mut Disk, key: u32, value: u32) else Full {
-    if disk.root == 0 {
-        let first = alloc_page(disk, LEAF)?;
-        disk.root = first as u32;
-    }
-    let mut path: [16]Frame = [Frame(page: 0, at: 0); 16];
-    let mut depth: usize = 0;
-    let mut page_id = disk.root as usize;
-    loop bounded 32 {
-        if page_id >= PAGES { fail Full(); }
-        if disk.pages[page_id][0] == LEAF { break; }
-        let page = &disk.pages[page_id];
-        let n = nkeys(page);
-        if n > MAX_KEYS { fail Full(); }
-        let mut i: usize = 0;
-        while i < n && key_at(page, i) <= key decreases n - i {
-            i += 1;
-        }
-        if depth >= 16 { fail Full(); }
-        path[depth] = Frame(page: page_id as u32, at: i as u32);
-        depth += 1;
-        page_id = child_at(page, i) as usize;
-    } else {
-        fail Full();
-    }
-    let n = nkeys(&disk.pages[page_id]);
-    if n > MAX_KEYS { fail Full(); }
-    let mut i: usize = 0;
-    while i < n && key_at(&disk.pages[page_id], i) < key decreases n - i {
-        i += 1;
-    }
-    if i < n && key_at(&disk.pages[page_id], i) == key {
-        put_value(&mut disk.pages[page_id], i, value);
-        return;
-    }
-    let mut j = n;
-    while j > i decreases j - i {
-        let prev_key = key_at(&disk.pages[page_id], j - 1);
-        let prev_value = value_at(&disk.pages[page_id], j - 1);
-        put_key(&mut disk.pages[page_id], j, prev_key);
-        put_value(&mut disk.pages[page_id], j, prev_value);
-        j -= 1;
-    }
-    put_key(&mut disk.pages[page_id], i, key);
-    put_value(&mut disk.pages[page_id], i, value);
-    put_nkeys(&mut disk.pages[page_id], n + 1);
-    if n < MAX_KEYS { return; }
-    let mut current = page_id;
-    loop bounded 16 {
-        if current >= PAGES { fail Full(); }
-        let (promo: separator, right: fresh) = split_page(disk, current)?;
-        if depth == 0 {
-            let new_root = alloc_page(disk, INTERNAL)?;
-            put_nkeys(&mut disk.pages[new_root], 1);
-            put_key(&mut disk.pages[new_root], 0, separator);
-            put_child(&mut disk.pages[new_root], 0, current as u32);
-            put_child(&mut disk.pages[new_root], 1, fresh as u32);
-            disk.root = new_root as u32;
-            return;
-        }
-        depth -= 1;
-        let frame = path[depth];
-        let parent = frame.page as usize;
-        let at = frame.at as usize;
-        if parent >= PAGES || at >= 6 { fail Full(); }
-        let pn = nkeys(&disk.pages[parent]);
-        if pn > MAX_KEYS { fail Full(); }
-        let mut c = pn + 1;
-        while c > at + 1 decreases c - at - 1 {
-            let child = child_at(&disk.pages[parent], c - 1);
-            put_child(&mut disk.pages[parent], c, child);
-            c -= 1;
-        }
-        let mut k = pn;
-        while k > at decreases k - at {
-            let prev_key = key_at(&disk.pages[parent], k - 1);
-            let prev_value = value_at(&disk.pages[parent], k - 1);
-            put_key(&mut disk.pages[parent], k, prev_key);
-            put_value(&mut disk.pages[parent], k, prev_value);
-            k -= 1;
-        }
-        put_key(&mut disk.pages[parent], at, separator);
-        put_child(&mut disk.pages[parent], at + 1, fresh as u32);
-        put_nkeys(&mut disk.pages[parent], pn + 1);
-        if pn + 1 <= MAX_KEYS { return; }
-        current = parent;
-    } else {
-        fail Full();
-    }
+/// The slot below which `key` lies.
+fn Node.way(self: &Node, key: u32) -> usize
+    requires self.count as usize <= MOST_KEYS
+    ensures result <= self.count as usize
+{
+    let (at, hit) = self.search(key);
+    return if hit { at + 1 } else { at }
 }
 
-/// The pairs of the subtree at `page_id` with keys in [lo, hi], behind what `sink` holds. `fuel` bounds the walk.
-fn collect(disk: &Disk, page_id: usize, lo: u32, hi: u32, sink: &mut List[KV], fuel: usize) else Failed
-    requires fuel <= 64
+fn Node.insert(self: &mut Node, at: usize, key: u32, slot_at: usize, slot: u32)
+    requires self.count as usize <= MOST_KEYS && at <= self.count as usize && slot_at <= at + 1
+{
+    self.keys.move_within(source: at, target: at + 1, count: self.count as usize - at);
+    self.slots.move_within(source: slot_at, target: slot_at + 1, count: 6 - slot_at);
+    self.keys[at] = key;
+    self.slots[slot_at] = slot;
+    self.count += 1;
+}
+
+fn Disk.node(self: &mut? Disk, page: u32) -> &mut? Node from self else Trouble
+    ensures result.count as usize <= MOST_KEYS
+{
+    if page as usize >= PAGES || self.pages[page as usize].count as usize > MOST_KEYS { fail .damaged; }
+    return &mut? self.pages[page as usize];
+}
+
+/// Puts `node` on a new page.
+fn Disk.add(self: &mut Disk, node: Node) -> u32 else Trouble
+    ensures result < PAGES as u32 && self.levels == old(self.levels)
+    ensures else self.levels == old(self.levels)
+{
+    if self.used >= PAGES { fail .full; }
+    self.pages[self.used] = node;
+    self.used += 1;
+    return (self.used - 1) as u32;
+}
+
+/// The value of `key`.
+fn Disk.get(self: &Disk, key: u32) -> u32 else Trouble {
+    if self.levels == 0 { fail .missing; }
+    let mut page = self.root;
+    for _ in 1 ..< self.levels {
+        let node = self.node(page)?;
+        page = node.slots[node.way(key)];
+    }
+    let leaf = self.node(page)?;
+    let (at, hit) = leaf.search(key);
+    if !hit { fail .missing; }
+    return leaf.slots[at];
+}
+
+/// Puts `key` and `value` into the tree. It fails before it changes anything if a split of every level found no page.
+fn Disk.insert(self: &mut Disk, key: u32, value: u32) else Trouble {
+    if self.used + self.levels + 1 > PAGES || self.levels == MOST_LEVELS { fail .full; }
+    if self.levels == 0 {
+        self.root = self.add(Node(count: 0, keys: [0; 6], slots: [0; 7]))?;
+        self.levels = 1;
+    }
+    let .some(split) = self.insert_below(self.root, self.levels, key, value)? else return;
+    let mut top = Node(count: 1, keys: [0; 6], slots: [0; 7]);
+    top.keys[0] = split.key;
+    top.slots[0] = self.root;
+    top.slots[1] = split.right;
+    self.root = self.add(top)?;
+    self.levels += 1;
+}
+
+/// The same below `page`, the top of `levels` pages; gives what the page above must take in if it was split.
+fn Disk.insert_below(self: &mut Disk, page: u32, levels: usize, key: u32, value: u32) -> optional[Split] else Trouble
+    requires levels > 0 && levels <= MOST_LEVELS
+    ensures self.levels == old(self.levels)
+    ensures else self.levels == old(self.levels)
+    decreases levels
+{
+    if levels == 1 {
+        let leaf = &mut self.node(page)?;
+        let (at, hit) = leaf.search(key);
+        if hit {
+            leaf.slots[at] = value;
+            return .none;
+        }
+        leaf.insert(at, key, at, value);
+    } else {
+        let node = self.node(page)?;
+        let .some(split) = self.insert_below(node.slots[node.way(key)], levels - 1, key, value)? else return .none;
+        let parent = &mut self.node(page)?;
+        let at = parent.way(key);
+        parent.insert(at, split.key, at + 1, split.right);
+    }
+    if page as usize >= PAGES { fail .damaged; }
+    let whole = self.pages[page as usize];
+    if whole.count as usize <= MOST_KEYS { return .none; }
+    let from: usize = if levels == 1 { 3 } else { 4 }
+    let mut right = Node(count: (6 - from) as u8, keys: [0; 6], slots: [0; 7]);
+    right.keys[0 ..< 6 - from].copy_from(&whole.keys[from ..< 6]);
+    right.slots[0 ..< 7 - from].copy_from(&whole.slots[from ..< 7]);
+    self.pages[page as usize].count = 3;
+    return .some(Split(key: whole.keys[3], right: self.add(right)?));
+}
+
+/// Adds the pairs below `page` with keys in [low, high] to `found`, in order.
+fn Disk.collect(self: &Disk, page: u32, levels: usize, low: u32, high: u32, found: &mut List[Entry]) else Failed
+    requires levels > 0 && levels <= MOST_LEVELS
     uses allocate
-    decreases fuel
+    decreases levels
 {
-    if fuel == 0 { fail Failed(); }
-    if page_id >= PAGES { fail Failed(); }
-    let page = &disk.pages[page_id];
-    let n = nkeys(page);
-    if n > 6 { fail Failed(); }
-    if page[0] == LEAF {
-        for i in 0 ..< n {
-            let key = key_at(page, i);
-            if lo <= key && key <= hi {
-                sink.push(KV(key: key, value: value_at(page, i))) else fail Failed();
-            }
+    let node = self.node(page)?;
+    if levels == 1 {
+        for i in 0 ..< node.count as usize {
+            let key = node.keys[i];
+            if low <= key && key <= high { found.push(Entry(key, value: node.slots[i]))?; }
         }
         return;
     }
-    for i in 0 ..= n {
-        collect(disk, child_at(page, i) as usize, lo, hi, sink, fuel - 1)?;
+    for i in node.way(low) ..= node.way(high) {
+        self.collect(node.slots[i], levels - 1, low, high, found)?;
     }
 }
 
-/// The pairs of the whole tree with keys in [lo, hi], behind what `sink` holds.
-fn range(disk: &Disk, lo: u32, hi: u32, sink: &mut List[KV]) else Failed uses allocate {
-    if disk.root == 0 { return; }
-    collect(disk, disk.root as usize, lo, hi, sink, 64)?;
+/// All pairs with keys in [low, high], in order.
+fn Disk.range(self: &Disk, low: u32, high: u32) -> List[Entry] else Failed uses allocate {
+    let mut found = List.create::[Entry](64)?;
+    defer else found.free();
+    if self.levels > 0 && low <= high { self.collect(self.root, self.levels, low, high, &mut found)?; }
+    return found;
 }
 
 fn main() -> u8 on start {
-    let mut disk = new_disk();
-    for i in 0 ..< 40 {
-        let n = i as u32;
-        let key = (n * 37 + 11) % 89;
-        insert(&mut disk, key, key * 10) else return files.give_up("btree: the disk is full\n");
+    let mut disk = Disk();
+    for i in 0 ..< 40 as u32 {
+        let key = (i * 37 + 11) % 89;
+        disk.insert(key, key * 10) else return files.give_up("btree: the disk is full\n");
     }
     let mut found: usize = 0;
-    for i in 0 ..< 40 {
-        let n = i as u32;
-        let key = (n * 37 + 11) % 89;
-        let value = get(&disk, key) else return files.give_up("btree: key {key} is lost\n");
+    for i in 0 ..< 40 as u32 {
+        let key = (i * 37 + 11) % 89;
+        let value = disk.get(key) else return files.give_up("btree: key {key} is lost\n");
         if value == key * 10 { found += 1; }
     }
-    let mut in_range = List.create::[KV](64) else return 1;
-    defer in_range.free();
-    range(&disk, 20, 50, &mut in_range) else return 1;
-    files.print("btree: {found} of 40 keys found, {in_range.len} in [20, 50], {disk.used} pages used\n") else return 1;
+    let part = disk.range(20, 50) else return 1;
+    defer part.free();
+    files.print("btree: {found} of 40 keys found, {part.len} in [20, 50], {disk.used} pages used\n") else return 1;
     return 0;
 }
 
 fn splits_and_finds() -> bool on test {
-    let mut disk = new_disk();
-    for key in 1 ..= 20 {
-        insert(&mut disk, key as u32, (key * 100) as u32) else return false;
+    let mut disk = Disk();
+    for key in 1 ..= 20 as u32 {
+        disk.insert(key, key * 100) else return false;
     }
-    let seven = get(&disk, 7) else return false;
-    let twenty = get(&disk, 20) else return false;
-    if seven != 700 || twenty != 2000 { return false; }
-    let absent = get(&disk, 99) else return true;
-    return absent == 0xFFFF_FFFF;
+    for key in 1 ..= 20 as u32 {
+        let value = disk.get(key) else return false;
+        if value != key * 100 { return false; }
+    }
+    let _ = disk.get(99) else return true;
+    return false;
 }
