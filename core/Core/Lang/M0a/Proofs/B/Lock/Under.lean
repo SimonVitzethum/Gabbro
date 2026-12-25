@@ -17,7 +17,7 @@ namespace Gabbro.Core.Lang.M0a
 open Gabbro.Core.Ref Gabbro.Core.Axiomatic
 
 variable {outside : Ctx → Bool} {cs qs : List Nat} {init : State} {run : Ref.Run} {x : Execution} {ix : List Nat}
-  {l w u₀ j : Nat}
+  {l w u₀ j k₀ n₀ : Nat}
 
 /-- Who holds a lock took it, and did not give it back since. -/
 theorem Mildly.taken (h : Mildly outside cs qs init run) (h0 : ∀ l, init.locks l = none)
@@ -55,7 +55,7 @@ theorem Mildly.taken (h : Mildly outside cs qs init run) (h0 : ∀ l, init.locks
         exact more (by rw [hr]; exact fun h => g2 c (Option.some.inj h)) hl
 
 /-- What a context does on A while it holds a lock it does on B under the lock. -/
-theorem underLock (T : Track x x.size run ix) (hw : x.WellFormed) (hP : ∀ i e, x.event i = some e → e.Shared)
+theorem underLock (T : Track x k₀ n₀ run ix) (hw : x.WellFormed) (hU : x.Up k₀ n₀)
     {u i c : Nat} {e : Ev} (he : x.event u = some e) (hc : e.ctx = c) (hh : e.ofHw = false) (hi : ix[i]? = some u)
     (hna : ∀ q, e ≠ .lockAcquire c l q) (hnr : e ≠ .lockRelease c l)
     (hr : ∃ k q : Nat, k < i ∧ run[k]? = some (.lockAcquire c l q) ∧
@@ -70,23 +70,27 @@ theorem underLock (T : Track x x.size run ix) (hw : x.WellFormed) (hP : ∀ i e,
     exact hna _ rfl
   have hpo : x.po a u := (hw.poTotal a u _ _ hne g1 he hc.symm rfl hh).resolve_right fun h =>
     Nat.lt_asymm k1 (T.lt hi ha (hw.hbForward _ _ (.po h)))
-  refine ⟨c, e, a, q, he, hc, hh, g1, .po hpo, fun ⟨k, hk, _⟩ => ?_, fun t ht hat => ?_⟩
-  · rcases hk with hk | hk <;> exact (hP _ _ hk).elim
+  have hka := T.above a (List.mem_of_getElem? ha)
+  have hun := T.below u (List.mem_of_getElem? hi)
+  refine ⟨c, e, a, q, he, hc, hh, g1, .po hpo, hU.none hw hka (Nat.le_of_lt hun), fun t ht hat => ?_⟩
   · have htu : t ≠ u := by
       rintro rfl
       cases he.symm.trans ht
       exact hnr rfl
     refine .po ((hw.poTotal u t _ _ htu.symm he ht hc hh rfl).resolve_right fun h => ?_)
-    obtain ⟨m, st, m1, m2, m3⟩ := T.event t _ (hw.lt_size ht) ht rfl
+    obtain ⟨m, st, m1, m2, m3⟩ := T.event t _ (Nat.le_trans hka (Nat.le_of_lt (hw.hbForward _ _ hat)))
+      (Nat.lt_trans (hw.hbForward _ _ (.po h)) hun) ht rfl
     cases m3
     exact k3 m (T.lt ha m2 (hw.hbForward _ _ hat)) (T.lt m2 hi (hw.hbForward _ _ (.po h))) m1
 
-/-- The word `w` is the place of the lock `l`: the event `u₀` made it, and no event gave it up before the event `j`. -/
+/-- The word `w` is the place of the lock `l`: the event `u₀` made it, and neither a free nor a
+    crash gave it up before the event `j`. -/
 structure Placed (x : Execution) (l w u₀ j : Nat) : Prop where
   made : ∃ s g o lb k d ly shp, x.event u₀ = some (.alloc 0 w s g o lb k l d ly shp)
   lock : l ≠ 0
   before : u₀ < j
   kept : ∀ f c h d shp, u₀ < f → f < j → x.event f = some (.free c h d shp) → h.base ≠ w
+  up : ¬ x.CrashBetween u₀ j
 
 /-- What an update of a word is, where nothing befalls the memory: a write of the whole word, or a new cell. -/
 theorem updates_plain (hP : ∀ i e, x.event i = some e → e.Shared) {u : Nat} (h : x.Updates u w) :
@@ -100,17 +104,18 @@ theorem updates_plain (hP : ∀ i e, x.event i = some e → e.Shared) {u : Nat} 
 
 /-- The place of a lock lies under the lock, up to any access of it. -/
 theorem Mildly.lockedWord (h : Mildly outside cs qs init run) (h0 : ∀ l, init.locks l = none)
-    (T : Track x x.size run ix) (hw : x.WellFormed) (hP : ∀ i e, x.event i = some e → e.Shared)
+    (T : Track x k₀ n₀ run ix) (hU : x.Up k₀ n₀) (hk₀ : k₀ ≤ u₀) (hj₀ : j < n₀) (hw : x.WellFormed)
+        (hP : ∀ i e, x.event i = some e → e.Shared)
     (hO : x.Ordered x.size) (hdr : x.durRegion = none) (hna : ∀ i hd ev a d, x.event i = some (.access hd ev a d) →
       outside ev.ctx = false → ev.order = .na) (hp : Placed x l w u₀ j) {hd : Handle} {e : Ref.Event} {a : Option Nat}
     {d : Nat} (hj : x.event j = some (.access hd e a d)) (hl : e.loc = w) : LockedWord x l w u₀ j := by
-  obtain ⟨⟨s, g, o, lb, k, d0, ly, shp, hm⟩, hl0, hlt, hkept⟩ := hp
+  obtain ⟨⟨s, g, o, lb, k, d0, ly, shp, hm⟩, hl0, hlt, hkept, -⟩ := hp
   have hn : ∀ k : Nat, run[k]? ≠ some Step.crash := fun k hk => by
     obtain ⟨a, ha⟩ := T.at hk
     obtain ⟨e', _, g2⟩ := T.does hk ha id
     cases g2
-  obtain ⟨i₀, st, r1, r2, r3⟩ := T.event u₀ _ (hw.lt_size hm) hm rfl
-  obtain ⟨jj, sj, j1, j2, j3⟩ := T.event j _ (hw.lt_size hj) hj rfl
+  obtain ⟨i₀, st, r1, r2, r3⟩ := T.event u₀ _ hk₀ (Nat.lt_trans hlt hj₀) hm rfl
+  obtain ⟨jj, sj, j1, j2, j3⟩ := T.event j _ (Nat.le_trans hk₀ (Nat.le_of_lt hlt)) hj₀ hj rfl
   have hij := T.lt r2 j2 hlt
   cases r3 with
   | @alloc _ _ _ _ _ dd _ _ _ kd _ _ ex _ =>
@@ -118,7 +123,7 @@ theorem Mildly.lockedWord (h : Mildly outside cs qs init run) (h0 : ∀ l, init.
   have hs : 0 < s := hm0.2.2.1
   have hold : UnderLock x l u₀ := by
     obtain ⟨q, hq⟩ := hm0.2.2.2.2.2.2.2.2.2.2 rfl hl0
-    exact underLock T hw hP hm rfl rfl r2 nofun nofun (h.taken h0 hn i₀ hq)
+    exact underLock T hw hU hm rfl rfl r2 nofun nofun (h.taken h0 hn i₀ hq)
   -- the cell of the place stays
   obtain ⟨X, hX, hXl, hXs, hXo⟩ : ∃ X, (init.after (run.take (i₀ + 1))).cells w = some X ∧ X.state = .live ∧
       X.size = s ∧ lockOf (init.after (run.take (i₀ + 1))) w X = some l := by
@@ -151,7 +156,7 @@ theorem Mildly.lockedWord (h : Mildly outside cs qs init run) (h0 : ∀ l, init.
     intro u hd e a d i si hu hlw u1 i1 i2 i3 hi2
     have hi1 : i₀ + 1 ≤ i := T.lt r2 i2 u1
     cases i3 with
-    | @access c via ev _ au _ _ _ _ c1 c2 _ c4 =>
+    | @access c via ev _ au _ _ _ c1 c2 _ c4 =>
       obtain ⟨y, y1, y2, _, y3, _, _, y4⟩ := h.touched i1
       obtain ⟨y5, rfl⟩ := h.one_cell y1 (stay i hi1 hi2) y2 hXl (l := w) (by rw [← hlw, c4]; exact y3)
         ⟨Nat.le_refl _, by rw [hXs]; exact Nat.lt_add_of_pos_right hs⟩
@@ -162,7 +167,7 @@ theorem Mildly.lockedWord (h : Mildly outside cs qs init run) (h0 : ∀ l, init.
         · rw [y6] at y9
           cases y9
         · cases y6.symm.trans y9
-          exact ⟨underLock T hw hP hu c2 rfl i2 nofun nofun (h.taken h0 hn i y10),
+          exact ⟨underLock T hw hU hu c2 rfl i2 nofun nofun (h.taken h0 hn i y10),
             by rw [show e.ctx = c from c2]; exact y7⟩
       · rw [y5, (lockOf_some y6).2.2, h.first.own] at y8
         cases y8
@@ -173,28 +178,28 @@ theorem Mildly.lockedWord (h : Mildly outside cs qs init run) (h0 : ∀ l, init.
     fun u hu => ?_, fun u hu => ?_, fun u hu => (hP _ _ hu).elim, fun u _ _ _ _ _ _ _ _ _ _ _ _ hu => (hP _ _ hu).elim⟩
   · rw [hdr] at h1
     cases h1
-  · exact hO u₀ j _ _ w hlt (hw.lt_size hj) hm hj hon hl (.inl trivial) (.inl ⟨0, hon, rfl⟩)
+  · exact hO u₀ j _ _ w (Nat.zero_le _) hlt (hw.lt_size hj) hm hj hon hl (.inl trivial) (.inl ⟨0, hon, rfl⟩)
   · rcases Nat.lt_trichotomy u u₀ with h1 | rfl | h1
     · refine .inl ?_
       rcases updates_plain hP hu with ⟨_, _, _, _, k1, _, k2, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, k1, k2⟩
-      · exact hO u u₀ _ _ w h1 (hw.lt_size hm) k1 hm k2 hon (.inr trivial) (.inr ⟨0, hon, rfl⟩)
-      · exact hO u u₀ _ _ w h1 (hw.lt_size hm) k1 hm k2 hon (.inr trivial) (.inr ⟨0, hon, rfl⟩)
+      · exact hO u u₀ _ _ w (Nat.zero_le _) h1 (hw.lt_size hm) k1 hm k2 hon (.inr trivial) (.inr ⟨0, hon, rfl⟩)
+      · exact hO u u₀ _ _ w (Nat.zero_le _) h1 (hw.lt_size hm) k1 hm k2 hon (.inr trivial) (.inr ⟨0, hon, rfl⟩)
     · exact .inr (.inr hold)
     · rcases Nat.lt_or_ge j u with h2 | h2
       · refine .inr (.inl ?_)
         have hn := hna j _ _ _ _ hj hjo
         rcases updates_plain hP hu with ⟨_, e', _, _, k1, k3, k2, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, k1, k2⟩
-        · exact hO j u _ _ w h2 (hw.lt_size k1) hj k1 hl k2 (.inl hn) (.inr ⟨e'.value, k3, k2, rfl⟩)
-        · exact hO j u _ _ w h2 (hw.lt_size k1) hj k1 hl k2 (.inl hn) (.inr ⟨0, k2, rfl⟩)
+        · exact hO j u _ _ w (Nat.zero_le _) h2 (hw.lt_size k1) hj k1 hl k2 (.inl hn) (.inr ⟨e'.value, k3, k2, rfl⟩)
+        · exact hO j u _ _ w (Nat.zero_le _) h2 (hw.lt_size k1) hj k1 hl k2 (.inl hn) (.inr ⟨0, k2, rfl⟩)
       · refine .inr (.inr ?_)
         rcases updates_plain hP hu with ⟨_, _, _, _, k1, _, k2, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, k1, k2⟩
         · rcases Nat.lt_or_eq_of_le h2 with h2 | rfl
-          · obtain ⟨i, si, i1, i2, i3⟩ := T.event u _ (hw.lt_size k1) k1 rfl
+          · obtain ⟨i, si, i1, i2, i3⟩ := T.event u _ (Nat.le_trans hk₀ (Nat.le_of_lt h1)) (Nat.lt_trans h2 hj₀) k1 rfl
             exact (touch u _ _ _ _ i si k1 k2 h1 i1 i2 i3 (Nat.le_of_lt (T.lt i2 j2 h2))).1
           · exact hju
         · exfalso
           have h2 : u < j := Nat.lt_of_le_of_ne h2 (by rintro rfl; cases hj.symm.trans k1)
-          obtain ⟨i, si, i1, i2, i3⟩ := T.event u _ (hw.lt_size k1) k1 rfl
+          obtain ⟨i, si, i1, i2, i3⟩ := T.event u _ (Nat.le_trans hk₀ (Nat.le_of_lt h1)) (Nat.lt_trans h2 hj₀) k1 rfl
           cases i3
           exact (h.steps i _ i1).clash (stay i (T.lt r2 i2 h1) (Nat.le_of_lt (T.lt i2 j2 h2))) hXl rfl
             ⟨Nat.le_refl _, by rw [hXs]; exact hon.2⟩ k2

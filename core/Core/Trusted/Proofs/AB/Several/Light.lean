@@ -16,10 +16,10 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref Gabbro.Core.AB
 
 /-- The step takes, frees or awaits a lock, starts or awaits a context, ends its own, is time, or is what an outside
-    party does with a cell: a relaxed access, a new cell, a share. -/
+    party does with a cell: a relaxed access, a new cell, a share, or an answer. -/
 def _root_.Gabbro.Core.Ref.Step.Light : Step → Prop
   | .lockWait .. | .lockAcquire .. | .lockRelease .. | .spawn .. | .spawnFail .. | .join .. | .endCtx .. | .tick ..
-  | .touch .. | .alloc .. | .share .. => True
+  | .touch .. | .alloc .. | .share .. | .recv .. => True
   | .access _ _ ev a _ => ev.order = .rlx ∧ a = none ∧ ev.part = {}
   | _ => False
 

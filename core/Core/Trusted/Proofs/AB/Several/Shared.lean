@@ -119,7 +119,7 @@ theorem meeting_light {d r : Nat} {u u' : CSys} {es : List (Option CEv)}
       cases List.mem_singleton.mp h3
       cases st with
       | access => exact ⟨ho.2.2.2.2.2.1, ho.2.2.2.2.2.2.2.2.2.2.1, ho.2.2.2.2.2.2.2.2.1⟩
-      | alloc | share => trivial
+      | alloc | share | recv => trivial
       | _ => exact h4.elim
     | _ => exact (h2 _ List.mem_cons_self).elim
 
@@ -127,8 +127,9 @@ theorem meeting_light {d r : Nat} {u u' : CSys} {es : List (Option CEv)}
     keeps to that, and the code of a context never goes back. -/
 theorem meeting_step {d r t : Nat} {s : State} {l l' : Ctl} {tl : List (Ctx × Nat)} {q : Option Step}
     (hx : Exec hw s c l t tl ins q l') (hi : (meeting d r).instr l.pc = some ins) (h1 : c ≠ 0 → 2 ≤ l.pc)
-    (h2 : c = 0 → s.started 1 = true → 2 ≤ l.pc) (h4 : l.pc = 1 → l.reg 0 = 1) :
-    (∀ st, q = some st → memorySafeAt s st ∧ confinementAt s st ∧ (Roams hw s → Roams hw (st.apply s))) ∧ l.pc ≤ l'.pc ∧
+    (h2 : c = 0 → s.started 1 = true → 2 ≤ l.pc) (h4 : l.pc = 1 → l.reg 0 = 1) (hd : s.startDom 1 = d) :
+    (∀ st, q = some st → (memorySafeAt s st ∧ confinementAt s st ∧ switchDeclaredAt decl s st) ∧
+      (st.apply s).startDom 1 = d ∧ (Roams hw s → Roams hw (st.apply s))) ∧ l.pc ≤ l'.pc ∧
       ((applyOpt s q).started 1 = true → s.started 1 = true ∨ c = 0 ∧ 2 ≤ l'.pc) ∧ (l'.pc = 1 → l'.reg 0 = 1) := by
   have still : ∀ {st : Step}, (st.apply s).cells = s.cells → (st.apply s).held = s.held →
       (st.apply s).aliases = s.aliases → (st.apply s).durRegion = s.durRegion → Roams hw s → Roams hw (st.apply s) :=
@@ -143,7 +144,7 @@ theorem meeting_step {d r t : Nat} {s : State} {l l' : Ctl} {tl : List (Ctx × N
     cases hi
     cases hx <;> exact ⟨fun st h => by
       cases h
-      refine ⟨trivial, trivial, ?_⟩
+      refine ⟨⟨trivial, trivial, trivial⟩, hd, ?_⟩
       first
       | exact still rfl rfl rfl rfl
       | refine fun R => R.still rfl (fun c' _ h => ?_) rfl rfl
@@ -161,32 +162,50 @@ theorem meeting_step {d r t : Nat} {s : State} {l l' : Ctl} {tl : List (Ctx × N
       refine ⟨fun st h => ?_, hp ▸ Nat.le_succ _, fun _ => .inr ⟨h0, Nat.succ_le_succ (Nat.le_of_eq hp.symm)⟩,
         fun h => by cases (congrArg (· + 1) hp).symm.trans h⟩
       cases h
-      refine ⟨trivial, ?_, still rfl rfl rfl rfl⟩
+      refine ⟨⟨trivial, ?_, by rw [h4 rfl]; exact hd.symm⟩, if_pos (h4 rfl).symm, still rfl rfl rfl rfl⟩
       show s.started (l.reg 0) = false
       rw [h4 rfl]
       cases h3 : s.started 1 with
       | false => rfl
       | true => cases Nat.le_of_succ_le_succ (h2 h0 h3)
-    | spawnFail => exact ⟨fun st h => by cases h; exact ⟨trivial, trivial, still rfl rfl rfl rfl⟩, hp ▸ Nat.le_succ _,
+    | spawnFail => exact ⟨fun st h => by cases h; exact ⟨⟨trivial, trivial, trivial⟩, hd, still rfl rfl rfl rfl⟩,
+        hp ▸ Nat.le_succ _,
         .inl,
         fun h => by cases (congrArg (· + 1) hp).symm.trans h⟩
   | _ + 5, hi => cases hi
 
-/-- Every run of the program and the outside parties is memory safe and confined: context `1` starts once. -/
+/-- Where a run of the program stands: context `1` has not started before context `0` starts it. -/
+structure Met (hw : Hw) (d : Nat) (u : CSys) : Prop where
+  place : ∀ c, (c ≠ 0 → 2 ≤ (u.ctl c).pc) ∧ ((u.ctl c).pc = 1 → (u.ctl c).reg 0 = 1)
+  once : u.ref.started 1 = true → 2 ≤ (u.ctl 0).pc
+  home : u.ref.startDom 1 = d
+  roams : Roams hw u.ref
+
+/-- A start stands so. -/
+theorem Met.start {d r : Nat} (h : RestartCtlOk (meeting d r) u.ctl) (h1 : u.ref.started 1 = false)
+    (hd : u.ref.startDom 1 = d) (hR : Roams hw u.ref) : Met hw d u := by
+  refine ⟨fun c => ?_, fun h2 => (by rw [h1] at h2; cases h2), hd, hR⟩
+  have h2 : (u.ctl c).pc = (meeting d r).entry c := (h c).elim (·.1) fun h => by rw [h]; rfl
+  rw [h2]
+  cases c with
+  | zero => exact ⟨fun h => (h rfl).elim, nofun⟩
+  | succ => exact ⟨fun _ => Nat.le_refl _, nofun⟩
+
+/-- Every run of the program and the outside parties, with crashes, is memory safe and confined: context `1` starts
+    once. -/
 theorem meeting_kept {d r : Nat} (hP : Pages decl hw) (hC : ∀ c, decl.outside c = true → hw.confined c = true)
     {u u' : CSys} {es : List (Option CEv)}
-    (h : ReachesBy (CStep (meeting d r) decl hw) u es u') : (∀ o ∈ es, CEv.Acts o) →
-      (∀ c, (c ≠ 0 → 2 ≤ (u.ctl c).pc) ∧ ((u.ctl c).pc = 1 → (u.ctl c).reg 0 = 1)) →
-        (u.ref.started 1 = true → 2 ≤ (u.ctl 0).pc) → Roams hw u.ref →
-        AllSteps u.ref (emitted CEv.emit es) fun s st => memorySafeAt s st ∧ confinementAt s st := by
+    (h : ReachesBy (CStep (meeting d r) decl hw) u es u') : (∀ o ∈ es, CEv.Acts o ∨ o = some (.env .crash)) →
+      Met hw d u → Met hw d u' ∧ AllSteps u.ref (emitted CEv.emit es) fun s st =>
+        memorySafeAt s st ∧ confinementAt s st ∧ switchDeclaredAt decl s st := by
   induction h with
-  | refl => exact fun _ _ _ _ => allSteps_done _
+  | refl => exact fun _ h => ⟨h, allSteps_done _⟩
   | cons e h1 _ ih =>
-    intro h2 h3 h4 hR
+    intro h2 ⟨h3, h4, hd, hR⟩
     have ih := ih fun o ho => h2 o (List.mem_cons_of_mem _ ho)
     cases h1 with
     | @act c _ q l' _ _ _ _ hi hx =>
-      obtain ⟨g1, g2, g3, g4⟩ := meeting_step hx hi (h3 c).1 (fun h => h ▸ h4) (h3 c).2
+      obtain ⟨g1, g2, g3, g4⟩ := meeting_step hx hi (h3 c).1 (fun h => h ▸ h4) (h3 c).2 hd
       have after : ∀ s, Roams hw s → (∀ st, q = some st → Roams hw s → Roams hw (st.apply s)) →
           Roams hw (applyOpt s q) := by
         intro s h5 h6
@@ -194,13 +213,13 @@ theorem meeting_kept {d r : Nat} (hP : Pages decl hw) (hC : ∀ c, decl.outside 
         | none => exact h5
         | some q => exact h6 q rfl h5
       have hR' := after _ hR fun st h => (g1 st h).2.2
-      have ih := ih (fun c' => by
+      obtain ⟨hM, ih⟩ := ih ⟨fun c' => by
           by_cases h5 : c' = c
           · subst h5
             simp only [upd, if_true]
             exact ⟨fun hc' => Nat.le_trans ((h3 c').1 hc') g2, g4⟩
           · simp only [upd, h5, if_false]
-            exact h3 c') (fun h5 => by
+            exact h3 c', fun h5 => by
           rcases g3 h5 with h6 | ⟨rfl, h6⟩
           · by_cases h7 : 0 = c
             · subst h7
@@ -209,30 +228,42 @@ theorem meeting_kept {d r : Nat} (hP : Pages decl hw) (hC : ∀ c, decl.outside 
             · simp only [upd, h7, if_false]
               exact h4 h6
           · simp only [upd, if_true]
-            exact h6) (hR'.still rfl (fun _ _ h => h) rfl rfl)
-      have hp : ∀ s st, st.Paces → memorySafeAt s st ∧ confinementAt s st := fun s st h => by
-        cases st <;> first | exact h.elim | exact ⟨trivial, trivial⟩
+            exact h6, by
+          cases q with
+          | none => exact hd
+          | some q => exact (g1 q rfl).2.1, hR'.still rfl (fun _ _ h => h) rfl rfl⟩
+      have hp : ∀ s st, st.Paces → memorySafeAt s st ∧ confinementAt s st ∧ switchDeclaredAt decl s st := by
+        intro s st h
+        cases st <;> first | exact h.elim | exact ⟨trivial, trivial, trivial⟩
+      refine ⟨hM, ?_⟩
       cases q with
       | none => exact allSteps_step (hp _ _ trivial) (allSteps_step (hp _ _ trivial) ih)
       | some q =>
-        exact allSteps_step ⟨(g1 q rfl).1, (g1 q rfl).2.1⟩
+        exact allSteps_step (g1 q rfl).1
           (allSteps_step (hp _ _ trivial) (allSteps_step (hp _ _ trivial) ih))
     | @env st ctl' ho hctl =>
-      have h5 : st.Lends := h2 _ List.mem_cons_self
+      rcases h2 _ List.mem_cons_self with h5 | h5
+      swap
+      · cases h5
+        obtain ⟨hM, ih⟩ := ih (.start (hctl.1 (.inl rfl)) rfl hd hR.crash)
+        exact ⟨hM, allSteps_step ⟨trivial, trivial, trivial⟩ ih⟩
+      replace h5 : st.Lends := h5
       obtain ⟨g1, g2, g3⟩ := hR.env hP hC h5 ho
       have h6 : ctl' = _ := hctl.2 (by constructor <;> rintro rfl <;> exact h5.elim)
       subst h6
       cases st with
-      | access | alloc | share => exact allSteps_step ⟨g1, g2⟩ (ih h3 h4 g3)
+      | access | alloc | share | recv => exact ⟨(ih ⟨h3, h4, hd, g3⟩).1, allSteps_step ⟨g1, g2, trivial⟩
+          (ih ⟨h3, h4, hd, g3⟩).2⟩
       | _ => exact h5.elim
-    | _ => exact (h2 _ List.mem_cons_self).elim
+    | _ => exact (h2 _ List.mem_cons_self).elim False.elim nofun
 
-/-- Every run of the program on A is memory safe and confined. -/
-theorem meeting_safe (d r : Nat) (hP : Pages decl hw) (hC : ∀ c, decl.outside c = true → hw.confined c = true) :
-    SafeOnA (meeting d r) decl hw dom := fun es u h h1 => by
-  have h2 := meeting_kept hP hC h h1 (fun c => by cases c <;> first | exact ⟨fun h => (h rfl).elim, nofun⟩ |
-        exact ⟨fun _ => Nat.le_refl _, nofun⟩) (fun h2 => by cases h2) (.start hw dom)
-  exact ⟨fun k st hk => (h2 k st hk).1, fun k st hk => (h2 k st hk).2⟩
+/-- Every run of the program on A is memory safe and confined and starts context `1` in its domain. -/
+theorem meeting_safe (r : Nat) (hP : Pages decl hw) (hC : ∀ c, decl.outside c = true → hw.confined c = true) :
+    SafeOnA (meeting (dom 1) r) decl hw dom := fun R hR es u h h1 => by
+  obtain ⟨es₀, g1, g2, -⟩ := hR.by_
+  have h2 := (meeting_kept hP hC h (fun o ho => .inl (h1 o ho))
+    (meeting_kept hP hC g1 g2 (.start hR.start rfl rfl (.start hw dom))).1).2
+  exact ⟨fun k st hk => (h2 k st hk).1, fun k st hk => (h2 k st hk).2.1, fun k st hk => (h2 k st hk).2.2⟩
 
 /-- An outside party makes a page and writes its first word; the two contexts run, take the lock in turn and end. -/
 theorem meeting_works (d r : Nat) {g : Ctx} (h0 : decl.outside 0 = false) (h1 : decl.outside 1 = false)
@@ -321,7 +352,8 @@ theorem readRun_mem {st : Step} {e : Ev} (he : ∀ s evs, readStep s evs st = e)
     and confines outside parties, in an execution
     in which context `0` starts context `1` and both take the same lock, while an outside party writes any
     word into a cell it made. -/
-theorem serialised_erfuellbar (decl : Decl) (dom : Ctx → Domain) (d r : Nat) (hb : ∀ d, decl.budget d = none)
+theorem serialised_erfuellbar (decl : Decl) (dom : Ctx → Domain) (r : Nat) (hb : ∀ d, decl.budget d = none)
+    (hrd : ∀ q, decl.random q = [])
     (hh : ∀ l, decl.holdLimit l = none) (hm : ∀ d, decl.memLimit d = none) (h0 : decl.outside 0 = false)
     (h1 : decl.outside 1 = false) {g : Ctx} (hg : decl.outside g = true) (hg' : g < 2 ^ 64)
     (hC : ∀ c, decl.outside c = true → hw.confined c = true) (hcoh : hw.dmaCoherent = true)
@@ -329,19 +361,20 @@ theorem serialised_erfuellbar (decl : Decl) (dom : Ctx → Domain) (d r : Nat) (
     (hp' : hw.pageWords ≤ 2 ^ 64) {w : Nat} (hw' : IsWord w) :
     ∃ (code : Code) (x : Execution), ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom
       (TCtl.init code) (fun _ => 0) (fun _ => 0) x ∧ x.durRegion = none ∧
-      (∀ pc ins, code.instr pc = some ins → ins.Threaded) ∧ x.Alone decl.outside ∧ hw.zeroesFresh = true ∧
+      (∀ pc ins, code.instr pc = some ins → ins.Threaded) ∧ x.Alone decl.outside ∧ x.Heeds decl ∧
+      hw.zeroesFresh = true ∧
       Pages decl hw ∧ SafeOnA code decl hw dom ∧
       NoRaceOnA code decl hw dom ∧
-      ∀ e ∈ [Ev.access ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0, {}, none, none⟩ none 0, .spawn 0 1 d,
-          .lockAcquire
+      ∀ e ∈ [Ev.access ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0, {}, none, none⟩ none 0,
+          .spawn 0 1 (dom 1), .lockAcquire
           0 0 r,
           .lockAcquire 1 0 r], ∃ i, x.event i = some e := by
-  obtain ⟨es, u, h2, h3, h4, h5⟩ := meeting_works (hw := hw) (dom := dom) d r h0 h1 hg hg' hcoh hp hp' hw'
+  obtain ⟨es, u, h2, h3, h4, h5⟩ := meeting_works (hw := hw) (dom := dom) (dom 1) r h0 h1 hg hg' hcoh hp hp' hw'
   have hP : Pages decl hw := fun _ _ => ⟨h21, hp⟩
   have hG := light_guarantees hb hh hm h4
-  obtain ⟨h6, h7, h8⟩ := serialised_of_run (meeting_threaded d r) h2 h3 hG hcoh
-  refine ⟨_, _, h6, h7, meeting_threaded d r, h8, hz, hP, meeting_safe d r hP hC,
-    fun es u h ha => light_noRace (meeting_light h ha), fun e he => ?_⟩
+  obtain ⟨h6, h7, h8, h9⟩ := serialised_of_run (meeting_threaded _ r) h2 h3 hG hcoh hrd
+  refine ⟨_, _, h6, h7, meeting_threaded _ r, h8, h9, hz, hP, meeting_safe r hP hC,
+    fun _ _ es u h ha => light_noRace (meeting_light h ha), fun e he => ?_⟩
   have key : ∀ st, st ∈ emitted CEv.emit es → (∀ s evs, readStep s evs st = e) → ∃ i, (Execution.ofList
       (readRun (State.empty dom none) [] (emitted CEv.emit es)) dom none).event i = some e := fun st h9 h10 =>
     List.mem_iff_getElem?.mp (readRun_mem h10 _ _ _ (.inl h9))
@@ -349,7 +382,7 @@ theorem serialised_erfuellbar (decl : Decl) (dom : Ctx → Domain) (d r : Nat) (
   · exact key (.access g ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0, {}, none, none⟩ none 0)
       (h5 _ (List.mem_of_getElem? (i := 1) rfl)) fun _ _ => rfl
   rcases List.mem_cons.mp he with rfl | he
-  · exact key (.spawn 0 1 d) (h5 _ (List.mem_of_getElem? (i := 2) rfl)) fun _ _ => rfl
+  · exact key (.spawn 0 1 (dom 1)) (h5 _ (List.mem_of_getElem? (i := 2) rfl)) fun _ _ => rfl
   rcases List.mem_cons.mp he with rfl | he
   · exact key (.lockAcquire 0 0 r) (h5 _ (List.mem_of_getElem? (i := 4) rfl)) fun _ _ => rfl
   cases List.mem_singleton.mp he

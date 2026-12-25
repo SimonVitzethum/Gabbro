@@ -85,8 +85,8 @@ theorem _root_.Gabbro.Core.Axiomatic.Meet.open_ (S : Solo x hw) (ht : x.Tidy n) 
 theorem exec_emit (hp : p.Accepted) (hs : Selected p.text hw) (R : Ran p hw t0 x) (M : Meet x n s)
     (O : Open (elaborateText p.text) t D K) (A : Abreast l t D K) {ins : Instr} {e : Ev} {dur : Instr → Nat}
     (he : x.event n = some e) (h1 : (elaborateText p.text).instr t.pc = some ins)
-    (h2 : Emits x hw dur 0 n (t.atJoin (elaborateText p.text).joinAt) ins e u) (hd : Deed p x z n e) (hz : Shown e)
-    (d : Nat) (tl : List (Ctx × Nat)) :
+    (h2 : Axiomatic.Emits x hw dur 0 n (t.atJoin (elaborateText p.text).joinAt) ins e u) (hd : Deed p x z n e)
+    (hz : Shown e) (d : Nat) (tl : List (Ctx × Nat)) :
     ∃ r l', Exec hw s 0 (l.atJoin (elaborateText p.text)) d tl ins (some r) l' ∧
       Abreast l' u (fun r => D r ∧ r ∉ ins.flow.1) (fun k => K k ∧ k ∉ ins.flow.2.2.1) ∧
       Meet x (n + 1) (r.apply s) ∧ (r.apply s).ended = s.ended ∧ ∀ evs, (readStep s evs r).untimed = e.untimed := by

@@ -16,9 +16,10 @@ open Gabbro.Core.Ref
 
 variable {decl : Decl} {hw : Hw} {s : State} {st : Step} {outside : Ctx → Bool} {l : Nat} {run : Run} {i j : Nat}
 
-/-- The steps the run of A lets an outside party make: accesses, cells of its own, handles it shares. -/
+/-- The steps the run of A lets the outside make: accesses, cells of a party's own, handles it shares, and answers to
+    the contexts. -/
 def _root_.Gabbro.Core.Ref.Step.Lends : Step → Prop
-  | .access .. | .alloc .. | .share .. => True
+  | .access .. | .alloc .. | .share .. | .recv .. => True
   | _ => False
 
 /-- An outside party loses no handle by the steps of the others and by its own. -/
@@ -53,7 +54,8 @@ theorem outside_keeps (ht : st.tracked = true) (h : outside st.ctx = false ∨ s
     · rename_i hc
       exact mem_given.mpr (.inr (hc ▸ hh))
     · exact hh
-  | access | lockWait | lockAcquire | lockRelease | spawn | spawnFail | join | tick | touch | allocFail => exact hh
+  | access | lockWait | lockAcquire | lockRelease | spawn | spawnFail | join | tick | touch | allocFail | send |
+    ask | recv | clause | mark | require => exact hh
   | _ => cases ht
 
 /-- An open word stays open: no step frees a cell an outside party holds. -/
@@ -77,7 +79,7 @@ theorem Open.step (O : Open decl hw s l) (ht : st.tracked = true) (h : decl.outs
         exact g6.trans h6.symm
       · rw [hv] at h5; cases h5
     | access | lockWait | lockAcquire | lockRelease | spawn | spawnFail | join | tick | touch | allocFail | endCtx |
-      grant | share => exact g4
+      grant | share | send | ask | recv | clause | mark | require => exact g4
     | _ => cases ht
   have hr : (st.apply s).revoked = s.revoked := by cases st <;> first | rfl | cases ht
   exact ⟨d, cap, cell, g1, outside_keeps ht h g1 g2, g3, hc, g5, g6, g7, g8, g9, by rw [hr]; exact g10⟩

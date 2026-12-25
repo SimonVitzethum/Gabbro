@@ -60,6 +60,16 @@ theorem Hands.idle (H : Hands outside x n s) (he : x.event n = some e) (hi : e.i
     refine Eq.trans ?_ (H.held c hc)
     cases e <;> first | rfl | cases hi
 
+/-- A crash takes every handle. -/
+theorem Hands.crash (outside : Ctx → Bool) (he : x.event n = some .crash) :
+    Hands outside x (n + 1) (Step.apply s .crash) := by
+  refine ⟨fun c => ?_, fun c _ => ?_⟩
+  · rw [Execution.own, he]
+    show c ∈ [0] ↔ decide (c = 0) = true
+    rw [List.mem_singleton, decide_eq_true_iff]
+  · rw [heldList_next c he]
+    rfl
+
 theorem Hands.pace (H : Hands outside x n s) (h : st.Paces) : Hands outside x n (st.apply s) := by
   cases st <;> first | exact h.elim | exact ⟨H.own, H.held⟩
 
