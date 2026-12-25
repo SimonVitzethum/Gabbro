@@ -28,8 +28,8 @@ variable {ranks : Nat → Nat} {s t : State} {r : Step} {outside : Ctx → Bool}
 /-- Where no ticket was drawn and no lock is held nobody waits. -/
 theorem Queued.start (h1 : s.serving = s.nextTicket) (h2 : ∀ c l, s.ticket c l = none) (h3 : ∀ l, s.locks l = none) :
     Queued ranks s where
-  order l := ⟨by rw [h1]; exact Nat.le_refl _, fun c n h => by rw [h2] at h; cases h, fun c _ n h => by
-    rw [h2] at h; cases h⟩
+  order l := ⟨by rw [h1]; exact Nat.le_refl _, fun c n h => nomatch (h2 c l).symm.trans h,
+    fun c _ n h => nomatch (h2 c l).symm.trans h⟩
   waits l n h h' := by rw [h1] at h; exact absurd h' (Nat.not_lt.mpr h)
   waiter c l n h := by rw [h2] at h; cases h
   holder l c r h := by rw [h3] at h; cases h
