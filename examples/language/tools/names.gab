@@ -1,0 +1,57 @@
+// Gives every different word of a text a small number, as a compiler does with names. A word is looked up as it stands
+// in the text; only a new one is copied, and the map owns the copy.
+
+use std.files, std.list.List, std.map.Map, std.text;
+
+declare app: domain(memory: 16 << 20);
+
+pub record Names { numbers: Map[List[u8], usize]; }
+
+pub fn Names.create(seed: u64) -> Names else OutOfMemory uses allocate {
+    return Names(numbers: Map.create(64, seed)?);
+}
+
+pub fn Names.number_of(self: &mut Names, word: &[]u8) -> usize else OutOfMemory uses allocate {
+    let next = self.numbers.len;
+    let known = self.numbers.get(word) else {
+        let mut copy = List.create::[u8](word.len)?;
+        defer else copy.free();
+        copy.append(word)?;
+        let old = self.numbers.put(copy, next) else refused {
+            refused.value.key.free();
+            fail OutOfMemory();
+        }
+        if let .some(entry) = old { entry.key.free(); }
+        return next;
+    }
+    return *known;
+}
+
+pub fn Names.free(self: Names) {
+    for entry in self.numbers.take_all() { entry.key.free(); }
+}
+
+fn main(handoff: host.Handoff) -> u8 on start {
+    let line = handoff.argument(1) else "to be or not to be";
+    number(line, 7) else {
+        files.print_error("names: no memory\n");
+        return 1;
+    }
+    return 0;
+}
+
+fn number(line: &[]u8, seed: u64) else OutOfMemory {
+    let mut names = Names.create(seed)?;
+    defer names.free();
+    for word in text.words(line) { files.print("{names.number_of(word)?} "); }
+    files.print("\n");
+}
+
+fn finds_a_word_again() -> bool on test {
+    let mut names = Names.create(seed: 1) else return false;
+    defer names.free();
+    let first = names.number_of("to") else return false;
+    let second = names.number_of("be") else return false;
+    let again = names.number_of("to") else return false;
+    return first == 0 && second == 1 && again == 0;
+}

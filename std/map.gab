@@ -1,24 +1,39 @@
-// A map from keys to values, which may be linear. After the two loops of seek and of free_place every place is
-// taken; then the invariant of Map makes used equal to the length, which requires excludes, so assert false holds:
-// the place is not reached, and nothing is compiled for it. A quarter of the places stays empty, so a search ends
-// after a few steps unless many keys fall together. Each operation computes one hash and walks once. A key may be a
-// borrow, `Map[&[]u8, u64]`: such a map lives as long as the texts.
+// A map from keys to values, both of which may be linear. A key is looked up by what names it: a number by itself, a
+// `List[u8]` by a text, `lines.get("main")`. So no key is made to ask for one. After the two loops of seek and of
+// free_place every place is taken; then the invariant of Map makes used equal to the length, which requires excludes,
+// so assert false holds: the place is not reached, and nothing is compiled for it. A quarter of the places stays empty,
+// so a search ends after a few steps unless many keys fall together. Each operation computes one hash and walks once.
 
-use std.text;
+use std.list.List, std.text;
 
-pub interface Key: copied {
-    /// Equal keys give equal numbers.
+/// What names a key, a number, a text or a record of them.
+pub interface Hashed: copied {
+    /// Equal ones give equal numbers.
     fn hash(self: &Self, seed: u64) -> u64;
     fn equals(self: &Self, other: &Self) -> bool;
 }
 
-implement Key for &[]u8 {
+/// A key and what names it, which stays the same while the key lies in a map.
+pub interface Key[N: Hashed] {
+    fn name(self: &Self) -> N from self;
+}
+
+/// What is copied names itself; a text too, and a map with such keys lives as long as the texts.
+implement[T: Hashed] Key[T] for T {
+    fn name(self: &Self) -> T { return *self; }
+}
+
+implement[H: heap = heap] Key[&[]u8] for List[u8, H] {
+    fn name(self: &Self) -> &[]u8 from self { return self.items(); }
+}
+
+implement Hashed for &[]u8 {
     fn hash(self: &Self, seed: u64) -> u64 { return text.hash(*self, seed); }
     fn equals(self: &Self, other: &Self) -> bool { return self.same(*other); }
 }
 
 /// Two rounds of mixing: numbers that lie close together come far apart, and which ones meet depends on `seed`.
-implement[T: integer] Key for T {
+implement[T: integer] Hashed for T {
     fn hash(self: &Self, seed: u64) -> u64 {
         let mut x = wrap::[u64](*self) ^ seed;
         x = (x ^ (x >> 30)) *% 0xBF58_476D_1CE4_E5B9;
@@ -28,8 +43,9 @@ implement[T: integer] Key for T {
     fn equals(self: &Self, other: &Self) -> bool { return *self == *other; }
 }
 
-/// A record is a key if its fields are; two are equal if each field is. A type that means it otherwise says so itself.
-implement[T: fields[Key]] Key for T {
+/// A record has a hash if its fields have one; two are equal if each field is. A type that means it otherwise says so
+/// itself.
+implement[T: fields[Hashed]] Hashed for T {
     fn hash(self: &Self, seed: u64) -> u64 {
         let mut hash = seed;
         for f in fields::[T]() { hash = f.of(self).hash(hash); }
@@ -62,28 +78,33 @@ pub fn Map.create(room: usize, seed: u64) -> Self else OutOfMemory
     return Map(places, used: 0, seed);
 }
 
-pub fn Map.get(self: &mut? Self, key: &K) -> &mut? V from self else Missing {
+pub fn Map.get(self: &mut? Self, key: K.N) -> &mut? V from self else Missing {
     let i = self.find(key)?;
     let .some(item) = &mut? self.places[i];
     return &mut? item.value;
 }
 
-/// Puts `value` in and returns the one that was there for the same key.
-pub fn Map.put(self: &mut Self, key: K, value: V) -> optional[V] else Rejected[V] uses allocate {
-    self.make_room() else fail Rejected(value);
-    let i = self.seek(&key);
-    if let .some(item) = &mut self.places[i] { return .some(item.value.replace(value)); }
-    self.places[i] = .some(Item(key, value));
-    self.used += 1;
-    return .none;
+/// Puts the entry in and returns the one that was there for the same key.
+pub fn Map.put(self: &mut Self, key: K, value: V) -> optional[Item[K, V]] else Rejected[Item[K, V]]
+    uses allocate
+{
+    self.make_room() else fail Rejected(value: Item(key, value));
+    let i = self.seek(key.name());
+    let old = self.places[i].replace(.some(Item(key, value)));
+    if old.is_none() { self.used += 1; }
+    return old;
 }
 
 /// The value for `key`; if there is none, `value` goes in first.
-pub fn Map.get_or_put[V: copied](self: &mut Self, key: K, value: V) -> &mut V from self else OutOfMemory
+pub fn Map.get_or_put[K: Key + copied, V: copied](
+    self: &mut Self,
+    key: K,
+    value: V
+) -> &mut V from self else OutOfMemory
     uses allocate
 {
     self.make_room()?;
-    let i = self.seek(&key);
+    let i = self.seek(key.name());
     if self.places[i].is_none() {
         self.places[i] = .some(Item(key, value));
         self.used += 1;
@@ -97,7 +118,7 @@ fn Map.make_room(self: &mut Self) else OutOfMemory ensures self.used < self.plac
     if self.used >= self.places.len / 4 * 3 { self.grow()?; }
 }
 
-pub fn Map.remove(self: &mut Self, key: &K) -> V else Missing {
+pub fn Map.remove(self: &mut Self, key: K.N) -> Item[K, V] else Missing {
     let hole = self.find(key)?;
     let .some(removed) = self.places[hole].take() else fail Missing();
     self.used -= 1;
@@ -111,7 +132,7 @@ pub fn Map.remove(self: &mut Self, key: &K) -> V else Missing {
         self.used -= 1;
         let _ = self.place(item);
     }
-    return removed.value;
+    return removed;
 }
 
 @field pub fn Map.len(self: &Self) -> usize ensures result == self.used { return self.used; }
@@ -134,7 +155,7 @@ implement[K: Key, V: type] Walk[Item[K, V]] for Entries[K, V] {
     }
 }
 
-pub fn Map.free[V: copied](self: Self) { self.places.free(); }
+pub fn Map.free[K: Key + copied, V: copied](self: Self) { self.places.free(); }
 
 /// Ends the map and gives what it holds: `for item in map.take_all() { ... }`; the order means nothing.
 @ends pub fn Map.take_all(self: Self) -> Items[K, V, H] {
@@ -173,14 +194,14 @@ fn Map.after(self: &Self, i: usize) -> usize
     return i + 1;
 }
 
-fn Map.home(self: &Self, key: &K) -> usize
+fn Map.home(self: &Self, key: K.N) -> usize
     requires self.places.len > 0
     ensures result < self.places.len
 {
     return (key.hash(self.seed) % self.places.len as u64) as usize;
 }
 
-fn Map.find(self: &Self, key: &K) -> usize else Missing
+fn Map.find(self: &Self, key: K.N) -> usize else Missing
     ensures result < self.places.len && self.places[result].is_some()
 {
     if self.used == self.places.len { fail Missing(); }
@@ -190,7 +211,7 @@ fn Map.find(self: &Self, key: &K) -> usize else Missing
 }
 
 /// The place of `key`, or the empty one where it belongs.
-fn Map.seek(self: &Self, key: &K) -> usize
+fn Map.seek(self: &Self, key: K.N) -> usize
     requires self.used < self.places.len
     ensures result < self.places.len
 {
@@ -199,13 +220,13 @@ fn Map.seek(self: &Self, key: &K) -> usize
         invariant forall k in first ..< i: self.places[k].is_some()
     {
         let .some(item) = &self.places[i] else return i;
-        if item.key.equals(key) { return i; }
+        if item.key.name().equals(&key) { return i; }
     }
     for i in 0 ..< first
         invariant forall k in 0 ..< i: self.places[k].is_some()
     {
         let .some(item) = &self.places[i] else return i;
-        if item.key.equals(key) { return i; }
+        if item.key.name().equals(&key) { return i; }
     }
     assert false;
 }
@@ -215,13 +236,13 @@ fn Map.place(self: &mut Self, item: Item[K, V]) -> usize
     ensures self.used == old(self.used) + 1
     ensures result < self.places.len && self.places[result].is_some()
 {
-    let i = self.free_place(&item.key);
+    let i = self.free_place(item.key.name());
     self.places[i] = .some(item);
     self.used += 1;
     return i;
 }
 
-fn Map.free_place(self: &Self, key: &K) -> usize
+fn Map.free_place(self: &Self, key: K.N) -> usize
     requires self.used < self.places.len
     ensures result < self.places.len && self.places[result].is_none()
 {
