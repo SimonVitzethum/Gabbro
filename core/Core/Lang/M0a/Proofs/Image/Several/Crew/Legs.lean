@@ -213,14 +213,21 @@ theorem drain_self {p : Pending} (ht : s.threads k = some t) (hs : SStep img.cod
 
 theorem plain_none (h : tr.touches img n = []) : Plain tr img B n := fun y hy => by rw [h] at hy; cases hy
 
+/-- The threads the thread that sees `σ` started are there, each with the entry it was given. -/
+def Kin (s : SState) (σ : Sight) : Prop :=
+  ∀ j K, σ.deal.kids j = some K → ∃ u, s.threads j = some u ∧ u.entry = K.entry
+
+theorem Bound.kin (h : Bound D B s) (ht : s.threads k = some t) (hd : t.done = false) (h1 : σ.deal = D k) : Kin s σ :=
+  fun j K h2 => let ⟨u, h3, h4, _⟩ := h.kids k t ht hd j K (h1 ▸ h2); ⟨u, h3, h4⟩
+
 /-- What the event `e` does to the places `P`: those of the thread that steps are given by its own place `σ`, and
     an event of no thread changes none. -/
 inductive Comes (tr : STrace) (img : SImage) (os : Os) (W : Sites) (P : Nat → Sight → Prop)
     (Q : Nat → Sight → How → Nat → Sight → Prop) (n : Nat) (B : Book) (s : SState) (e : SEv) :
     (Nat → Sight → Prop) → Prop where
-  | idle : howOf os e = none → Comes tr img os W P Q n B s e P
+  | idle : howOf os e = none → (∀ k a, e ≠ .flush k a) → Comes tr img os W P Q n B s e P
   | step {k : Nat} {t : Thread} {σ : Sight} {w : How} : howOf os e = some (k, w) → s.threads k = some t →
-      t.done = false → Sees tr img W n B s k t σ → P k σ → (w = .gone → Q k σ .gone k σ) →
+      t.done = false → Sees tr img W n B s k t σ → Kin s σ → P k σ → (w = .gone → Q k σ .gone k σ) →
       Comes tr img os W P Q n B s e (After P (Q k σ) s k w)
 
 /-- The event of a thread at a call that is no answer to it. -/
@@ -253,7 +260,7 @@ theorem Crew.away (hI : Crew tr img os W P D n B s)
       exact (b1 o h1).2.2.1 l (read_release h2.symm)
   obtain ⟨B', D', c1, c2⟩ := hI.same (After.others (T := Q k σ) (w := w)) hw' ho hn hs hc hcr (alone_else a3)
     (no_join b1.no_join b3) hq h0 h9 hun (went_away h7 hc hdr hf a5 b4 a6 a7 a8 ⟨.inl ⟨rfl, b2⟩, rfl⟩)
-  exact ⟨B', D', _, c1, c2, .step hw₀ a1 a2 h7 h8 fun h => absurd h hw₁⟩
+  exact ⟨B', D', _, c1, c2, .step hw₀ a1 a2 h7 (hI.bound.kin a1 a2 h9) h8 fun h => absurd h hw₁⟩
 
 theorem Crew.goes (hI : Crew tr img os W P D n B s)
     (hmap : ∀ n args r, os.maps n args r = img.io.maps n args r)
@@ -273,7 +280,7 @@ theorem Crew.goes (hI : Crew tr img os W P D n B s)
     obtain ⟨σ, h5, h6, h7⟩ := hI.each k t h1 h2
     obtain ⟨B', D', w, c1, c2, c3, c4⟩ :=
       (hcase k σ h6 (by rw [h5.self]; exact h2)).goes hI hw' ho hmap hun hdis h5 h7 h1 hn hs h4
-    exact ⟨B', D', _, c3, c4, .step c1 h1 h2 h5 h6 c2⟩
+    exact ⟨B', D', _, c3, c4, .step c1 h1 h2 h5 (hI.bound.kin h1 h2 h7) h6 c2⟩
   by_cases h1 : ∃ k rip, e = .exec k rip
   · obtain ⟨k, rip, rfl⟩ := h1
     obtain ⟨t, _, _, a1, a2, _⟩ := step_exec hs
@@ -342,7 +349,7 @@ theorem Crew.goes (hI : Crew tr img os W P D n B s)
     refine ⟨_, D, P, .drain rfl, hI.on (k := k) (fun _ _ _ _ h => h) (.drain rfl) hw' ho hn hs trivial nofun
         (alone_else rfl)
       (fun _ _ _ => rfl) (fun j u h4 h5 => by cases (h0 j h4).symm.trans h5) (fun t' h4 h5 => ?_)
-      (hI.bound.same (.drain rfl) hw' ho hn hs trivial nofun hop hq h0) hun, .idle rfl⟩
+      (hI.bound.same (.drain rfl) hw' ho hn hs trivial nofun hop hq h0) hun, .idle rfl nofun⟩
     obtain ⟨t, a1⟩ : ∃ t, s.threads k = some t := by
       cases hs with
       | drain a1 => exact ⟨_, a1⟩
@@ -371,7 +378,7 @@ theorem Crew.goes (hI : Crew tr img os W P D n B s)
   obtain ⟨b1, b2, b3⟩ := he.idle (tr := tr) (img := img) (os := os) (B := B) hn n1 n2 n3 n5 n6
   have ha : Act tr img os W n B s e s' _ := .run he.calm n3 b1 b2 b3
   refine ⟨_, D, P, ha, ⟨hI.few.goes hs he.calm, fun k t' h5 h6 => ?_,
-    hI.bound.same ha hw' ho hn hs he.calm hcr hop hq h0, fun _ => hI.lands ha hw' ho hun hn hs hcr⟩, .idle none⟩
+    hI.bound.same ha hw' ho hn hs he.calm hcr hop hq h0, fun _ => hI.lands ha hw' ho hun hn hs hcr⟩, .idle none n4⟩
   obtain ⟨c1, c2⟩ := idle_thread hs he n1 n2 n3 n4 n5 n6
   obtain ⟨t, d1, d2, d3⟩ := c2 k t' h5
   obtain ⟨σ, h7, h8⟩ := hI.each k t d1 ((congrArg Thread.done d2).symm.trans h6)
