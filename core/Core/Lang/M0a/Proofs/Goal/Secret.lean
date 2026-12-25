@@ -2,6 +2,7 @@ module
 
 public import Core.Lang.M0a.Proofs.Goal.Nothing
 public import Core.Lang.M0a.Proofs.Goal.Public
+public import Core.Lang.M0a.Proofs.A.Guarantees
 public import Core.Trusted.Proofs.Runs.Flow.SameChoice
 
 /-
@@ -164,8 +165,8 @@ theorem secureB_of {E : Hw → Execution → Prop} {t0 : Ctx → TCtl} {img ua0 
     fun _ _ _ _ _ _ _ _ hk => created_public (fun _ _ hi => hp.form M he hi) (model_zeroesFresh M hp hh)
       (X x hx) (model_clearance M hp) hk
 
-theorem probB_of (hns : ∀ pc x y d, (M.code p).instr pc ≠ some (.spawn x y d)) {Obs : Type} {E : Execution → Prop} {t0 : Ctx → TCtl} {img ua0 : Nat → Nat} {ℓ : Nat}
-    {obs : List Execution → Obs} {fresh : Bool}
+theorem probB_of (hns : ∀ pc x y d, (M.code p).instr pc ≠ some (.spawn x y d)) {Obs : Type}
+    {E : Execution → Prop} {t0 : Ctx → TCtl} {img ua0 : Nat → Nat} {ℓ : Nat} {obs : List Execution → Obs} {fresh : Bool}
     (X : ∀ x, E x → ExecutionOfFrom (M.code p) h.simulated (M.decl p).outside (M.decl p).device
       (M.decl p).clearance (M.initDom p) t0 img ua0 x) (hd : ∀ x, E x → x.durRegion = durableOfText p)
     (hr : ∀ x, E x → ∀ i c m, x.event i = some (.recv c m) → m.label = 0) :
@@ -179,11 +180,28 @@ theorem probB_of (hns : ∀ pc x y d, (M.code p).instr pc ≠ some (.spawn x y d
 
 end
 
+include he in
+/-- The legs about secrets on A for a program of several contexts, from every start: each run is one of the machine
+    without secrets, with the same choices and the same view of the observer, and no adversary that sees only this view
+    learns a secret with any probability. -/
+theorem Starts.secret {q : Prog} (hq : q.Ok) {h : Hw} (hh : M.rowsHold q.text h) {u : CSys} (st : Starts q h u)
+    (hf : u.ref.forced = []) {ℓ : Nat} {s : State} {Obs : Type} {obs : List Choice → Obs} :
+    M.SecureAFrom q.text h ℓ u s ∧
+      ProbNoninterferent (M.code q.text) (M.decl q.text) h.simulated u ℓ obs := by
+  have ho : Ordered q.text := ⟨q, hq, rfl⟩
+  have hc : M.code q.text = elaborateText q.text := by
+    rw [CodeModel.code, hq.headed.devices, he]
+    rfl
+  refine ⟨secureA_of M he ho hh, probA_of M he ho hh hf (funext st.cells) fun {es v} hr => ?_⟩
+  rw [CodeModel.step, hc] at hr
+  exact (st.guarantees hq ⟨hh.1, hh.2.1⟩ hr).2.1.memorySafe
+
 /-- A text the checker accepts starts no context. -/
 theorem model_startless (ha : ∀ t, M.accepts t = accepts t) {p : String} (hp : M.accepts p = true) (pc x y d : Nat) :
     (M.code p).instr pc ≠ some (.spawn x y d) := fun h => model_form M ha he hp h
 
-variable (ha : ∀ t, M.accepts t = accepts t) (hA : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ {es u},
+variable (ha : ∀ t, M.accepts t = accepts t)
+  (hA : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ {es u},
     ReachesBy (M.step p h) (M.init p) es u → WithinEnvelope (M.decl p) es → M.AGuarantees p h es)
   (hAf : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat), AdmissibleStart s → s.dom = M.initDom p →
