@@ -20,7 +20,7 @@ theorem low_word {n : Nat} (h : n ≤ 2 ^ 41) : n < 2 ^ 64 := Nat.lt_of_le_of_lt
 include hp in
 theorem part_under {c : Ctx} (h : c ∈ p.contexts) : ownWord ≤ p.baseOf c ∧
     p.baseOf c + (p.codeOf c).slots ≤ p.spread p.crew.length :=
-  ⟨(Nat.le_add_right _ _).trans (base_after p c), (Nat.add_le_add_left (KCode.slots_filled _) _).trans (part_top hp h)⟩
+  ⟨(Nat.le_add_right _ _).trans (base_after p c), (Nat.add_le_add_left (KCode.slots_words _) _).trans (part_top hp h)⟩
 
 include hp in
 theorem top_words : p.spread p.crew.length ≤ mapWords := by
@@ -57,104 +57,63 @@ theorem place_prologue (a n : Nat) :
   rw [prologueAt]
   split <;> rfl
 
-theorem place_homes (a : Nat) (y : Yard) : ∀ ls : List Nat,
-    place a (homesI (.movRR .rbp .rsp) y ls) = homesI (.movRR .rbp .rsp) y ls
-  | [] => rfl
-  | l :: ls => by
-    rw [homesI, place, List.map_cons, List.map_flatMap]
-    rfl
-
 /-- Two pieces of code, one behind the other. -/
 theorem stand_two {a : Nat} {c d : SCode} (h : ∀ (j : Nat) x, (c ++ d)[j]? = some x → I.code (a + j) = some x) :
     Stand I a c ∧ Stand I (a + c.length) d := stand_app.mp (AllAt.of_get h)
 
-/-- Four pieces of code, one behind the other. -/
-theorem stand_four {a : Nat} {c d e f : SCode} (h : Stand I a ((c ++ (d ++ e)) ++ f)) : Stand I a c ∧
-    Stand I (a + c.length) d ∧ Stand I (a + c.length + d.length) e ∧
-      Stand I (a + c.length + d.length + e.length) f := by
-  rw [List.append_assoc, List.append_assoc] at h
-  obtain ⟨h1, h2⟩ := stand_app.mp h
-  obtain ⟨h2, h3⟩ := stand_app.mp h2
-  obtain ⟨h3, h4⟩ := stand_app.mp h3
-  exact ⟨h1, h2, h3, h4⟩
-
 end pieces
 
+/-- The instruction by which context `c` finds its private memory. -/
+def _root_.Gabbro.Core.Lang.M0a.Prog.finds (p : Prog) (c : Ctx) : S.SInstr :=
+  if c = 0 then .movRI .rbp (8 * p.baseOf 0) else .movRR .rbp .rsp
+
 include hp hc in
-/-- **What the image has for a context**: from its entry on what makes the locks ready, what finds the nodes, the first
-    instructions, and its lines. -/
+/-- **What the image has for a context**: from its entry on its first instructions, and behind them its lines. -/
 theorem pieces {c : Ctx} (h : c ∈ p.contexts) :
-    Stand (p.part c) ((p.cast hp).entry c) ((p.cast hp).opens c) ∧
-    Stand (p.part c) ((p.cast hp).entry c + ((p.cast hp).opens c).length) ((p.cast hp).homes c) ∧
-    Stand (p.part c) ((p.cast hp).entry c + ((p.cast hp).opens c).length + ((p.cast hp).homes c).length)
-      (prologueAt ((p.cast hp).finds c) (p.codeOf c).marked) ∧
-    Stand (p.part c) ((p.cast hp).entry c + ((p.cast hp).opens c).length + ((p.cast hp).homes c).length +
-        (prologueAt ((p.cast hp).finds c) (p.codeOf c).marked).length)
-      ((p.planOf hp c).tree (p.codeOf c) ((p.cast hp).entry c + ((p.cast hp).opens c).length +
-        ((p.cast hp).homes c).length + (prologueAt ((p.cast hp).finds c) (p.codeOf c).marked).length)) := by
+    Stand (p.part c) ((p.cast hp).entry c) (prologueAt (p.finds c) (p.codeOf c).words) ∧
+    Stand (p.part c) ((p.cast hp).entry c + (prologueAt (p.finds c) (p.codeOf c).words).length)
+      ((p.planOf hp c).tree (p.codeOf c)
+        ((p.cast hp).entry c + (prologueAt (p.finds c) (p.codeOf c).words).length)) := by
   rcases p.mem_contexts.mp h with rfl | ⟨i, b, hb, rfl⟩
-  · have h1 : (p.cast hp).opens 0 = opensI p.code.yard (lockWord · + 1) (List.range p.code.latchEnd) := by
-      rw [Cast.opens, if_pos rfl]
-      show opensI (p.yardOf 0) _ _ = _
-      rw [yard_zero]
+  · have h2 : p.finds 0 = .movRI .rbp (8 * p.code.yard.base) := by
+      rw [Prog.finds, if_pos rfl, base_zero]
       rfl
-    have h2 : (p.cast hp).finds 0 = .movRI .rbp (8 * p.code.yard.base) := by
-      rw [Cast.finds, if_pos rfl]
-      show S.SInstr.movRI _ (8 * (p.yardOf 0).base) = _
-      rw [yard_zero]
-    have h3 : (p.cast hp).homes 0 = homesI (.movRI .rbp (8 * p.code.yard.base)) p.code.yard p.code.takes := by
-      rw [Cast.homes, h2]
-      show homesI _ (p.yardOf 0) (p.codeOf 0).takes = _
-      rw [yard_zero, p.codeOf_zero]
-    have h4 := entry_main hp
     have h5 : ∀ l, (p.planOf hp 0).tree (p.codeOf 0) l =
-        p.code.image p.code.sizeReg ⟨(ownEnd p.code.marked).mark, some p.code.yard⟩ p.code.tmp l := fun l => by
-      show (p.codeOf 0).image (p.codeOf 0).sizeReg ⟨(ownEnd (p.codeOf 0).marked).mark, some (p.yardOf 0)⟩
+        p.code.image p.code.sizeReg ⟨(ownEnd p.code.words).mark, some p.code.yard⟩ p.code.tmp l := fun l => by
+      show (p.codeOf 0).image (p.codeOf 0).sizeReg ⟨(ownEnd (p.codeOf 0).words).mark, some (p.yardOf 0)⟩
         (p.codeOf 0).tmp l = _
       rw [yard_zero, p.codeOf_zero]
-    rw [h1, h2, h3, h4, h5, p.codeOf_zero]
+    rw [h2, entry_main hp, h5, p.codeOf_zero]
     have h6 : Stand (p.part 0) 0 p.code.mainImage := AllAt.of_get fun j x hx => by
       rw [Nat.zero_add]
       exact hp.code_main hc hx
     rw [KCode.mainImage, KCode.mainWith, KCode.lead, KCode.enter] at h6
-    obtain ⟨g1, g2, g3, g4⟩ := stand_four h6
-    refine ⟨g1, g2, g3, ?_⟩
-    rw [List.length_append, List.length_append, ← Nat.add_assoc, Nat.zero_add] at *
-    exact g4
+    have h7 := stand_app.mp h6
+    rw [Nat.zero_add] at h7 ⊢
+    exact h7
   · have hk := p.codeOf_started hb
-    have hn := p.started_ne i
-    have h1 : (p.cast hp).opens (p.firstStarted + i) = [] := by rw [Cast.opens, if_neg hn]
-    have h2 : (p.cast hp).finds (p.firstStarted + i) = .movRR .rbp .rsp := by rw [Cast.finds, if_neg hn]
-    have h3 : (p.cast hp).homes (p.firstStarted + i) =
-        homesI (.movRR .rbp .rsp) ((p.crewCode b).yardAt 0) (p.crewCode b).takes := by
-      rw [Cast.homes, h2]
-      show homesI _ (p.yardOf _) (p.codeOf _).takes = _
-      rw [yard_started, hk]
-      exact homes_congr rfl rfl _ _
+    have h2 : p.finds (p.firstStarted + i) = .movRR .rbp .rsp := by rw [Prog.finds, if_neg (p.started_ne i)]
     have h5 : ∀ l, (p.planOf hp (p.firstStarted + i)).tree (p.codeOf (p.firstStarted + i)) l =
-        (p.crewCode b).image (p.crewCode b).sizeReg ⟨(ownEnd (p.crewCode b).marked).mark,
+        (p.crewCode b).image (p.crewCode b).sizeReg ⟨(ownEnd (p.crewCode b).words).mark,
           some ((p.crewCode b).yardAt 0)⟩ (p.crewCode b).tmp l := fun l => by
-      show (p.codeOf _).image (p.codeOf _).sizeReg ⟨(ownEnd (p.codeOf _).marked).mark, some (p.yardOf _)⟩
+      show (p.codeOf _).image (p.codeOf _).sizeReg ⟨(ownEnd (p.codeOf _).words).mark, some (p.yardOf _)⟩
         (p.codeOf _).tmp l = _
       rw [yard_started, hk, image_base]
-    rw [h1, h2, h3, cast_entry, h5, hk]
+    rw [h2, cast_entry, h5, hk]
     generalize ha : p.code.mainImage.length + workerRoom * i = a
     have h6 : Stand (p.part (p.firstStarted + i)) a (place a (p.crewCode b).workerImage) :=
       AllAt.of_get fun j x hx => by
         rw [← ha] at hx ⊢
         exact hp.code_worker hc hb hx
-    rw [KCode.workerImage, padded, KCode.workerCode, place_append, place_append, KCode.enter, place_append, place_homes,
-      place_prologue, ← image_place, List.append_assoc] at h6
-    obtain ⟨g1, g2, g3, g4⟩ := stand_four (c := []) h6
-    refine ⟨g1, g2, g3, ?_⟩
-    have h7 := (stand_app.mp g4).1
-    rw [List.length_append, Nat.add_comm _ a, ← Nat.add_assoc] at h7
+    rw [KCode.workerImage, padded, KCode.workerCode, place_append, place_append, KCode.enter, place_prologue,
+      ← image_place] at h6
+    have h7 := stand_app.mp (stand_app.mp h6).1
+    rw [Nat.add_comm _ a] at h7
     exact h7
 
 include hp hc in
 /-- A thread that begins the first instructions of a context is on the way of its lines. -/
-theorem Prog.Ok.begins {c : Ctx} (h : c ∈ p.contexts) {q : Pt}
-    (hr : q.rip = (p.cast hp).entry c + ((p.cast hp).opens c).length + ((p.cast hp).homes c).length)
+theorem Prog.Ok.begins {c : Ctx} (h : c ∈ p.contexts) {q : Pt} (hr : q.rip = (p.cast hp).entry c)
     (hs : c ≠ 0 → q.reg .rsp = 8 * (p.part c).base) (hv : ∀ b, (p.cast hp).Lands c b → q.view b = 0)
     (ho : ∃ s, 8 * p.spread p.crew.length ≤ 8 * ownWord + s ∧ (8 * ownWord, s) ∈ q.mapped) :
     ∃ d, (∀ b n, d ≠ .gone b n) ∧ (p.cast hp).Way c (Mid.first (p.codeOf c) ((p.cast hp).regs c)) d q := by
@@ -164,17 +123,17 @@ theorem Prog.Ok.begins {c : Ctx} (h : c ∈ p.contexts) {q : Pt}
     ⟨fun h1 => let ⟨h2, h3⟩ := hp.spot h (Regs.begin_new _) h1; ⟨h2, .of h3, nofun⟩, fun _ => trivial⟩
   have hb : 8 * (p.part c).base < 2 ^ 64 :=
     low_word ((Nat.mul_le_mul_left 8 ((Nat.le_add_right _ _).trans hu.2)).trans (top_low hp))
-  have hn : 8 * (p.codeOf c).marked < 2 ^ 64 := low_word ((Nat.mul_le_mul_left 8
-    (((Nat.le_add_right _ _).trans (Nat.le_add_left _ _)).trans (part_top hp h))).trans (top_low hp))
-  have hi : Finds q ((p.cast hp).finds c) (8 * (p.part c).base) := by
-    rw [Cast.finds]
+  have hn : 8 * (p.codeOf c).words < 2 ^ 64 :=
+    low_word ((Nat.mul_le_mul_left 8 ((Nat.le_add_left _ _).trans (part_top hp h))).trans (top_low hp))
+  have hi : Finds q (p.finds c) (8 * (p.part c).base) := by
+    rw [Prog.finds]
     split
     · rename_i h0
       subst h0
       exact finds_fixed
     · rename_i h0
       exact finds_stack (hs h0)
-  obtain ⟨-, -, g3, g4⟩ := pieces hp hc h
+  obtain ⟨g3, g4⟩ := pieces hp hc h
   rw [← hr] at g3 g4
   exact ⟨_, first_plain _, Leads.late <| begin_leads (P := p.planOf hp c) g3 g4 (plan_typed_of hp c) hf
       (code_closes p c)

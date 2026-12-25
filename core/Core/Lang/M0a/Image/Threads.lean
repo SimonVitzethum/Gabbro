@@ -9,11 +9,12 @@ public import Core.Lang.M0a.Image.Parts
   A thread that starts another or ends has an empty buffer: a fence stands before the call. What it wrote before is
   then seen by the thread it starts, and by the one that waits for its end.
 
-  Locks. A lock is a queue. Its tail is one word; each thread has one node for each lock, a word of its own, whose
-  address it keeps in private memory. To enter it writes one into its node, exchanges the tail with it, and waits until
-  the node before holds zero; to leave it writes zero into its own node with a locked exchange, and goes on with the
-  node before. No register of the text changes: `rax`, `rcx`, `rdx`, `rsi`, `rdi` are free between two forms, and `r8`
-  is zero.
+  Locks. A lock is a queue of numbers, in two words: the number the next thread gets, and the number the lock serves. To
+  enter, a thread adds one to the first word and gets its number; then it looks at the second until that one is served.
+  To leave, it adds one to the second. A look is a comparison with the thread's own number that writes the same number
+  back where they are equal, so it changes nothing. Both words are zero at the start, so a lock needs nothing before its
+  first use. No register of the text changes: `rax`, `rcx`, `rdx`, `rsi`, `rdi` are free between two forms, and `r8` is
+  zero.
 -/
 
 @[expose] public section
@@ -34,16 +35,12 @@ structure Yard where
   stack : Nat → Nat
   /-- The word of private memory for the number of the thread it runs in. -/
   kid : Nat → Nat
-  /-- The word of the tail of lock `l`. -/
-  tail : Nat → Nat
-  /-- The words of private memory for the addresses of the thread's own node of lock `l`, and of the node before it. -/
-  node : Nat → Nat
-  before : Nat → Nat
+  /-- The words of lock `l`: the number the next thread gets, and the number it serves. -/
+  next : Nat → Nat
+  turn : Nat → Nat
   /-- The word register `a` of the text names where it is the handle of a lock: the place of what the lock guards. Its
       address is known here, so no register of the text holds it. -/
   cell : Nat → Option Nat
-  /-- The word behind the first one of private memory that is the node of lock `l` the thread begins with. -/
-  first : Nat → Nat
 
 /-- The number of word `i` of private memory. -/
 def Yard.word (y : Yard) (i : Nat) : Nat := y.base + i
@@ -61,42 +58,20 @@ def joinI (y : Yard) (c : Nat) : SCode :=
   plain [.load .rdi (slotMem (y.kid c)), .movRI .rsi 0, .movRI .rdx 0, .movRI .rcx (y.ctx c),
     .movRI .rax 11] ++ [(.syscall, some (.join .rcx))]
 
-/-- *lock l r* at address `a`. The mark stands behind the look that found the node before at zero. -/
+/-- *lock l r* at address `a`. The mark stands behind the look that found the thread's number served. -/
 def lockI (y : Yard) (l r a : Nat) : SCode :=
-  plain [.load .rsi (slotMem (y.node l)), .movRI .rax 1, .store ⟨.rsi, 0⟩ .rax, .movRI .rdi (8 * y.tail l),
-    .locked .xchg ⟨.rdi, 0⟩ .rsi, .store (slotMem (y.before l)) .rsi, .movRI .rax 0, .locked .cmpxchg ⟨.rsi, 0⟩ .r8,
-    .jcc .ne (a + 6)] ++ [(.movRI .rax 0, some (.acquire l r))]
+  plain [.movRI .rdi (8 * y.next l), .movRI .rsi 1, .locked .xadd ⟨.rdi, 0⟩ .rsi, .movRI .rdi (8 * y.turn l),
+    .movRR .rax .rsi, .locked .cmpxchg ⟨.rdi, 0⟩ .rsi, .jcc .ne (a + 4)] ++ [(.movRI .rax 0, some (.acquire l r))]
 
 /-- *unlock l*. -/
 def unlockI (y : Yard) (l : Nat) : SCode :=
-  plain [.load .rcx (slotMem (y.node l)), .load .rdx (slotMem (y.before l)), .store (slotMem (y.node l)) .rdx,
-    .movRI .rax 0] ++ [(.locked .xchg ⟨.rcx, 0⟩ .rax, some (.release l))]
+  plain [.movRI .rcx (8 * y.turn l), .movRI .rax 1] ++ [(.locked .xadd ⟨.rcx, 0⟩ .rax, some (.release l))]
 
 /-- *stop* of a thread another one may wait for: a fence, then the call. -/
 def endI (m : Option S.SOp) (a : Nat) : SCode := (.mfence, none) :: stopI m (a + 1)
 
 /-- What the templates need of the first instructions of a context: the base of its private memory, and the zero. -/
 def setI (y : Yard) : SCode := plain [.movRI .rbp (8 * y.base), .movRI .r8 0]
-
-/-- The first context makes lock `l` ready with the free node `f`. -/
-def openI (y : Yard) (l f : Nat) : SCode :=
-  plain [.movRI .rdi (8 * y.tail l), .movRI .rax (8 * f), .store ⟨.rdi, 0⟩ .rax, .movRI .rdi (8 * f), .movRI .rax 0,
-    .store ⟨.rdi, 0⟩ .rax]
-
-/-- A thread keeps the address of the node of lock `l` it begins with, which it finds from its private memory. -/
-def homeI (y : Yard) (l : Nat) : SCode :=
-  plain [.movRI .rax (8 * y.first l), .alu .add .rax .rbp, .store (slotMem (y.node l)) .rax]
-
-/-- The first context makes the locks `ls` ready, each with its free node `f l`, and shares them: one fence for all. -/
-def opensI (y : Yard) (f : Nat → Nat) : List Nat → SCode
-  | [] => []
-  | l :: ls => ((l :: ls).flatMap fun l => openI y l (f l)) ++ [(.mfence, none)]
-
-/-- A thread, whose private memory `i` puts into `rbp`, keeps the addresses of the nodes of the locks `ls` it begins
-    with; one that takes none needs nothing before its first instructions. -/
-def homesI (i : S.SInstr) (y : Yard) : List Nat → SCode
-  | [] => []
-  | l :: ls => (i, none) :: (l :: ls).flatMap (homeI y)
 
 /-- *load x a i* where `a` is the handle of a lock with the place `c`. -/
 def loadAt (x c : Nat) : SCode := plain [.movRI .rax (8 * c), .load .rax ⟨.rax, 0⟩, putI x .rax]

@@ -46,7 +46,7 @@ theorem context_encoded {c : SCode} (hc : Encoded c) (hk : k.slots ≤ 2 ^ 27)
 
 /-- What is known of the locks below `N` and of the contexts the lines name has an encoding, so each line has one. -/
 theorem fits_yard {y : Yard} {o : Option S.SOp} {N : Nat} (hl : k.All (Atom.LockUnder N))
-    (h1 : ∀ l, l < N → y.node l < 2 ^ 28 ∧ y.before l < 2 ^ 28 ∧ 8 * y.tail l < 2 ^ 64)
+    (h1 : ∀ l, l < N → 8 * y.next l < 2 ^ 64 ∧ 8 * y.turn l < 2 ^ 64)
     (h4 : ∀ a c, y.cell a = some c → 8 * c < 2 ^ 64)
     (h : ∀ r ∈ k.names, y.entry r < 2 ^ 64 ∧ y.stack r < 2 ^ 64 ∧ y.kid r < 2 ^ 28)
     (h5 : ∀ r ∈ k.names, y.ctx r < 2 ^ 64) (a : Atom)
@@ -66,7 +66,7 @@ theorem fits_yard {y : Yard} {o : Option S.SOp} {N : Nat} (hl : k.All (Atom.Lock
     exact h1 _ hn
   · intro y' e
     cases e
-    exact ⟨(h1 _ hn).1, (h1 _ hn).2.1⟩
+    exact (h1 _ hn).2
   · exact h4 _
   · exact h4 _
   · exact h4 _
@@ -85,21 +85,11 @@ theorem lock_word (h : l ≤ textLimit + 1) : 8 * (lockWord l + 2) < 2 ^ 64 := b
   exact Nat.le_of_ble_eq_true rfl
 
 /-- What the lines know of the locks. -/
-theorem yard_locks (k : KCode) (own : Nat) (h : k.filled ≤ 7 * textLimit + 7) (hl : l < textLimit + 2) :
-    (k.yardAt own).node l < 2 ^ 28 ∧ (k.yardAt own).before l < 2 ^ 28 ∧ 8 * (k.yardAt own).tail l < 2 ^ 64 := by
-  have h1 : k.words ≤ 7 * textLimit + 7 := ((Nat.le_add_right _ _).trans (Nat.le_add_right _ _)).trans h
-  have h2 : 9 * textLimit + 10 < 2 ^ 28 := by
-    rw [textLimit]
-    exact Nat.le_of_ble_eq_true rfl
-  have h3 : k.words + 2 * l + 1 ≤ 9 * textLimit + 10 := by
-    have h4 : 2 * l ≤ 2 * textLimit + 2 := Nat.mul_le_mul_left 2 (Nat.le_of_lt_succ hl)
-    rw [show 9 * textLimit = 7 * textLimit + 2 * textLimit from Nat.add_mul 7 2 _]
-    generalize 7 * textLimit = a at h1 ⊢
-    generalize 2 * textLimit = b at h4 ⊢
-    generalize 2 * l = c at h4 ⊢
-    omega
-  exact ⟨Nat.lt_of_le_of_lt (Nat.le_of_succ_le h3) h2, Nat.lt_of_le_of_lt h3 h2, Nat.lt_of_le_of_lt
-    (Nat.mul_le_mul_left 8 (Nat.le_add_right _ 2)) (lock_word (Nat.le_of_lt_succ hl))⟩
+theorem yard_locks (k : KCode) (own : Nat) (hl : l < textLimit + 2) :
+    8 * (k.yardAt own).next l < 2 ^ 64 ∧ 8 * (k.yardAt own).turn l < 2 ^ 64 :=
+  have h := lock_word (Nat.le_of_lt_succ hl)
+  ⟨Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 8 (Nat.le_add_right _ 2)) h,
+    Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 8 (Nat.le_succ _)) h⟩
 
 theorem yard_cells (k : KCode) (own : Nat) (h : k.latchEnd ≤ textLimit + 1) (a c : Nat)
     (hc : (k.yardAt own).cell a = some c) : 8 * c < 2 ^ 64 := by
@@ -111,30 +101,12 @@ theorem yard_cells (k : KCode) (own : Nat) (h : k.latchEnd ≤ textLimit + 1) (a
   · cases hc
 
 /-- The first instructions of a context. -/
-theorem enter_encoded (hi : Straight i) (k : KCode) (own : Nat) (h : k.filled ≤ 7 * textLimit + 7)
-    (hl : k.latchEnd ≤ textLimit + 1) : Encoded (k.enter i (k.yardAt own)) := by
-  refine .append (homes_encoded hi fun l h1 => ⟨?_, ?_⟩) fun x hx => (straight_prologue hi _ x hx).1
-  all_goals have h2 := KCode.lt_latchEnd (KCode.mem_takes.mp h1)
-  · refine Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 8 ((Nat.add_le_add_left (Nat.le_of_lt h2) _).trans h)) ?_
-    rw [textLimit]
-    exact Nat.le_of_ble_eq_true rfl
-  · exact (yard_locks k own h (Nat.lt_succ_of_lt (Nat.lt_of_lt_of_le h2 hl))).1
+theorem enter_encoded (hi : Straight i) (k : KCode) : Encoded (k.enter i) := fun x hx => (straight_prologue hi _ x hx).1
 
-theorem lead_encoded (k : KCode) (own : Nat) (h : k.filled ≤ 7 * textLimit + 7) (hl : k.latchEnd ≤ textLimit + 1) :
-    Encoded (k.lead (k.yardAt own)) := by
-  have h2 : ∀ {l}, l ≤ k.latchEnd → 8 * (lockWord l + 2) < 2 ^ 64 := fun h => lock_word (h.trans hl)
-  refine .append (opens_encoded fun l h1 => ?_) (enter_encoded (straight_movRI _ ?_) k own h hl)
-  · have h3 := h2 (Nat.le_of_lt (List.mem_range.mp h1))
-    exact ⟨Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 8 (Nat.le_add_right _ 2)) h3,
-      Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 8 (Nat.le_succ _)) h3⟩
-  · exact Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 8 (Nat.le_add_right _ 2)) (h2 (Nat.le_refl _))
+theorem lead_encoded (k : KCode) (own : Nat) (hl : k.latchEnd ≤ textLimit + 1) : Encoded (k.lead (k.yardAt own)) :=
+  enter_encoded (straight_movRI _ (Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 8 (Nat.le_add_right _ 2)) (lock_word hl))) k
 
 end locks
-
-theorem worker_filled {k : KCode} (h : k.filled ≤ workerWords) : k.filled ≤ 7 * textLimit + 7 := by
-  refine h.trans ?_
-  rw [workerWords, textLimit]
-  exact Nat.le_of_ble_eq_true rfl
 
 /-- **Every instruction of the image has an encoding.** -/
 theorem Prog.Ok.crew_encodes (hp : p.Ok) (hc : p.crew ≠ [])
@@ -149,8 +121,8 @@ theorem Prog.Ok.crew_encodes (hp : p.Ok) (hc : p.crew ≠ [])
     rw [h2]
     have hu := hp.code_lockUnder 0
     rw [p.codeOf_zero] at hu
-    refine context_encoded (lead_encoded _ _ hp.filled_main hp.latch_main) (hp.slots_main.trans ?_)
-      (fits_yard hu (fun l hl => yard_locks _ _ hp.filled_main (Nat.lt_of_lt_of_le hl hs))
+    refine context_encoded (lead_encoded _ _ hp.latch_main) (hp.slots_main.trans ?_)
+      (fits_yard hu (fun l hl => yard_locks _ _ (Nat.lt_of_lt_of_le hl hs))
           (yard_cells _ _ hp.latch_main) h fun r _ => hw r)
     rw [textLimit]
     exact Nat.le_of_ble_eq_true rfl
@@ -164,11 +136,10 @@ theorem Prog.Ok.crew_encodes (hp : p.Ok) (hc : p.crew ≠ [])
     have hw := hp.latch_short (p.firstStarted + j)
     rw [p.codeOf_started hb] at hu hw
     have hf := (hp.fitsWorker hm).2
-    have hf' := worker_filled hf
     rw [h6]
-    refine .append (context_encoded (enter_encoded (straight_movRR _ _) _ _ hf' hw) ((KCode.slots_filled _).trans
+    refine .append (context_encoded (enter_encoded (straight_movRR _ _) _) ((KCode.slots_words _).trans
       (hf.trans (by rw [workerWords]; exact Nat.le_of_ble_eq_true rfl)))
-      (fits_yard hu (fun l hl => yard_locks _ _ hf' (Nat.lt_of_lt_of_le hl hs)) (yard_cells _ _ hw)
+      (fits_yard hu (fun l hl => yard_locks _ _ (Nat.lt_of_lt_of_le hl hs)) (yard_cells _ _ hw)
         (fun r hr => ?_) fun r hr => ?_))
       fun x hx => ?_
     · rw [hp.nameless hm] at hr

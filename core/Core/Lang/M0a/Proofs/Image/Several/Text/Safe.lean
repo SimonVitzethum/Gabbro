@@ -15,12 +15,11 @@ theorem Case.mono {img : SImage} {os : Os} {hw : SHw} {W : Sites} {P P' : Nat �
     (hP : ∀ k σ, P k σ → P' k σ) (h : Case img os hw W P k σ) : Case img os hw W P' k σ := by
   cases h with
   | step h1 h2 h0 h3 h4 h5 => exact .step h1 h2 h0 h3 h4 fun a b c d => hP _ _ (h5 a b c d)
-  | look h1 h2 h3 h4 h5 h6 h7 h8 => exact .look h1 h2 h3 h4 h5 h6 (hP _ _ h7) fun a b c => hP _ _ (h8 a b c)
-  | enter h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 =>
-    exact .enter h1 h2 h3 h4 h5 h6 h7 h8 h9 fun a b c => hP _ _ (h10 a b c)
+  | look h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
+    exact .look h1 h2 h3 h4 h5 h6 h7 (hP _ _ h8) fun a b c => hP _ _ (h9 a b c)
+  | enter h1 h2 h3 h4 h5 h6 => exact .enter h1 h2 h3 h4 h5 fun a b c => hP _ _ (h6 a b c)
   | take h1 h2 h0 h3 h4 h5 h6 h7 => exact .take h1 h2 h0 h3 h4 h5 h6 fun a b c d e f => hP _ _ (h7 a b c d e f)
-  | leave h1 h2 h3 h4 h5 h0 h6 => exact .leave h1 h2 h3 h4 h5 h0 fun a b c d e => hP _ _ (h6 a b c d e)
-  | share Q f h1 h2 h3 h4 h5 h6 => exact .share Q f h1 h2 h3 h4 h5 (hP _ _ h6)
+  | leave h1 h2 h3 h4 h5 h0 h6 => exact .leave h1 h2 h3 h4 h5 h0 fun a b c => hP _ _ (h6 a b c)
   | call h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 =>
     exact .call h1 h2 h3 h4 h0 h5 h6 (fun a b => hP _ _ (h7 a b)) (fun a => hP _ _ (h8 a)) fun a b => hP _ _ (h9 a b)
   | exit h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 => exact .exit h1 h2 h3 h4 h0 h5 h6 h7 h8 h9

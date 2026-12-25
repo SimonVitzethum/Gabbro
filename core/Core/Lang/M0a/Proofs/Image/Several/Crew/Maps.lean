@@ -45,12 +45,12 @@ theorem call_fresh (hm : os.maps (t.reg .rax) t.args r = some (a, len)) :
 theorem Land.fresh (h : Land tr img os W n B s) (hp : Plain tr img B n) (hn : tr[n]? = some (s, .call k nn args r []))
     (hs : SStep img.code os hw s (.call k nn args r []) s') (h1 : os.maps nn args r = some (a, len))
     (h2 : os.fixed nn = false) (hmap : ∀ n args r, os.maps n args r = img.io.maps n args r)
-    (hdis : Apart os)
+    (hdis : Apart os) (hlt : b < 2 ^ 64)
     (hb : a ≤ b ∧ b < a + len) :
     Idle tr img W n B b ∧ (∀ i < n + 1, Hits tr img i b → i = n ∨ SHb tr img i n) ∧
       ∀ j, ∀ x ∈ pendAfter tr img n B j, ¬ Hits tr img x b := by
   obtain ⟨v, h3⟩ := step_answer hs
-  have h4 : Idle tr img W n B b := (h.idle b).resolve_left fun ⟨q, h5, h6⟩ => by
+  have h4 : Idle tr img W n B b := (h.idle b hlt).resolve_left fun ⟨q, h5, h6⟩ => by
     rcases hdis _ _ _ _ _ _ _ a len q.1 q.2 h3 h1 h5 with h7 | h7 | h7
     · cases h2.symm.trans h7
     · exact absurd (Nat.lt_of_lt_of_le hb.2 h7) (Nat.not_lt.mpr h6.1)
@@ -69,13 +69,13 @@ theorem Land.fresh (h : Land tr img os W n B s) (hp : Plain tr img B n) (hn : tr
     · exact hp.idle h4.own h5
 
 /-- The thread is given memory that was nobody's. -/
-theorem went_map (hl : Land tr img os W n B s) (hs' : Sees tr img n B s k t σ) (ht : s.threads k = some t)
+theorem went_map (hl : Land tr img os W n B s) (hs' : Sees tr img W n B s k t σ) (ht : s.threads k = some t)
     (hn : tr[n]? = some (s, .call k nn args r [])) (hs : SStep img.code os hw s (.call k nn args r []) s')
     (hmap : ∀ n args r, os.maps n args r = img.io.maps n args r)
     (hdis : Apart os)
     (h1 : os.exits (σ.t.reg .rax) = false) (h2 : os.spawn s.hist (σ.t.reg .rax) σ.t.args = none)
     (h3 : os.maps (σ.t.reg .rax) σ.t.args r = some (a, len)) (hf : os.fixed (σ.t.reg .rax) = false)
-    (h4 : CallsIn img (σ.t.reg .rax) σ.t.args σ.own) (h5 : Quiet (img.ann σ.t.rip))
+    (hq : Whole (a, len)) (h4 : CallsIn img (σ.t.reg .rax) σ.t.args σ.own) (h5 : Quiet (img.ann σ.t.rip))
     (h6 : ∀ val, r < 2 ^ 64 → (∀ b, a ≤ b ∧ b < a + len → ¬ σ.own b) →
       (∀ q ∈ os.loaded, a + len ≤ q.1 ∨ q.1 + q.2 ≤ a) → (∀ b, σ.own b → val b = σ.val b) →
       (∀ b, a ≤ b ∧ b < a + len → os.persistent b = false → os.zeroesMaps = true → val b = 0) →
@@ -92,13 +92,14 @@ theorem went_map (hl : Land tr img os W n B s) (hs' : Sees tr img n B s k t σ) 
   have hown : ∀ b, own b ↔ B.own b = some k := hs'.own
   have hval : val = mask own (t.view s.mem) := hs'.val
   have hp : Plain tr img B n := plain_call hn fun a len h b e1 e2 => (hown b).mp (h4.within a len h b e1 e2)
-  have hf := fun b (hb : a ≤ b ∧ b < a + len) => hl.fresh hp hn hs2 h3 hf hmap hdis hb
+  have hf := fun b (hb : a ≤ b ∧ b < a + len) => hl.fresh hp hn hs2 h3 hf hmap hdis
+    (Nat.lt_of_lt_of_le hb.2 (hq.2.2.trans (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide)))) hb
   have hno : ∀ b, a ≤ b ∧ b < a + len → ¬ own b := fun b hb h => by
     cases (hf b hb).1.own.symm.trans ((hown b).mp h)
   obtain ⟨v, h7⟩ := step_answer hs2
   obtain ⟨t₁, c1, c2, c3, c4, c5⟩ := call_fresh (os := os) (hw := hw) (s := s) (k := k) (t := t) h3
   refine ⟨_, .gain rfl h1 h2 h3 hp (quiet_call hn ht h5) (fun b hb => (hf b hb).2)
-    (fun l b h8 h9 hb => (hf b hb).1.locks ⟨l, h8, h9⟩) fun b hb => (hf b hb).1.own, fun t' ht' _ => ?_⟩
+    (fun l b h9 hb => (hf b hb).1.locks l h9) fun b hb => (hf b hb).1.own, fun t' ht' _ => ?_⟩
   cases c1.symm.trans ht'
   refine ⟨_, ?_, h6 (t₁.view (callState os hw s k t r []).mem) hr hno (fun q hq => ?_) (fun b hb => ?_) fun b hb h8 h9
       => ?_⟩
@@ -116,7 +117,7 @@ theorem went_map (hl : Land tr img os W n B s) (hs' : Sees tr img n B s k t σ) 
     exact if_pos ⟨hb.1, hb.2, h8, h9⟩
 
 /-- The thread has given memory back. -/
-theorem went_unmap (hs' : Sees tr img n B s k t σ) (ht : s.threads k = some t)
+theorem went_unmap (hs' : Sees tr img W n B s k t σ) (ht : s.threads k = some t)
     (hn : tr[n]? = some (s, .call k nn args 0 [])) (hs : SStep img.code os hw s (.call k nn args 0 []) s')
     (h1 : os.exits (σ.t.reg .rax) = false) (h2 : os.spawn s.hist (σ.t.reg .rax) σ.t.args = none)
     (h3 : os.maps (σ.t.reg .rax) σ.t.args 0 = none) (h0 : os.unmaps (σ.t.reg .rax) σ.t.args = some (a, len))
@@ -152,7 +153,7 @@ theorem Case.missed (h : Case img os hw W P k σ) (hc : img.code σ.t.rip = some
   | step h1 h2 | take h1 h2 =>
     cases hc.symm.trans h1
     exact absurd rfl h2.2.1
-  | look h1 | enter h1 | leave h1 | share _ _ h1 => cases hc.symm.trans h1
+  | look h1 | enter h1 | leave h1 => cases hc.symm.trans h1
   | call _ _ _ _ _ _ h2 _ h1 => exact ⟨h2, h1 hl⟩
   | exit _ _ _ _ h1 | spawn _ _ _ _ _ h1 | join _ _ _ _ h1 | map _ _ _ _ h1 => cases h1.looks.symm.trans hl
   | unmap _ _ _ _ _ _ h1 => cases h1.symm.trans hl
@@ -167,13 +168,13 @@ theorem Case.woken (h : Case img os hw W P k σ) (hc : img.code σ.t.rip = some 
   | step h1 h2 | take h1 h2 =>
     cases hc.symm.trans h1
     exact absurd rfl h2.2.1
-  | look h1 | enter h1 | leave h1 | share _ _ h1 => cases hc.symm.trans h1
+  | look h1 | enter h1 | leave h1 => cases hc.symm.trans h1
   | call _ _ _ _ _ _ h2 _ _ h1 => exact ⟨h2, h1 hb hs⟩
   | exit _ _ _ _ h1 | spawn _ _ _ _ _ h1 | join _ _ _ _ h1 | map _ _ _ _ h1 => exact absurd h1.blocks no
   | unmap _ _ _ _ _ _ _ h1 => exact absurd h1 no
 
 /-- An event that moves only the registers of its thread. -/
-theorem went_away (hs' : Sees tr img n B s k t σ) (hc : Calm e) (hd : ∀ k p, e ≠ .drain k p) (h1 : Free img os s e)
+theorem went_away (hs' : Sees tr img W n B s k t σ) (hc : Calm e) (hd : ∀ k p, e ≠ .drain k p) (h1 : Free img os s e)
     (h2 : Plain tr img B n) (h3 : NoLock tr img n) (h4 : s'.mem = s.mem) (h5 : s'.threads k = some u)
     (h6 : u.buf = t.buf) (h7 : P k { σ with t := norm u }) : Went tr img os W P n B s e s' k := by
   refine ⟨_, .run hc hd h1 h2 h3, fun t' ht' _ => ?_⟩

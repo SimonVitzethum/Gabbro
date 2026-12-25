@@ -28,7 +28,7 @@ structure Bound (D : Nat → Deal) (B : Book) (s : SState) : Prop where
 structure Crew (tr : STrace) (img : SImage) (os : Os) (W : Sites) (P : Nat → Sight → Prop) (D : Nat → Deal) (n : Nat)
     (B : Book) (s : SState) : Prop where
   few : Few s
-  each : ∀ k t, s.threads k = some t → t.done = false → ∃ σ, Sees tr img n B s k t σ ∧ P k σ ∧ σ.deal = D k
+  each : ∀ k t, s.threads k = some t → t.done = false → ∃ σ, Sees tr img W n B s k t σ ∧ P k σ ∧ σ.deal = D k
   bound : Bound D B s
   land : ∀ e, tr[n]? = some (s, e) → Land tr img os W n B s
 
@@ -40,7 +40,7 @@ variable {tr : STrace} {img : SImage} {os : Os} {hw : SHw} {W : Sites} {B B' : B
   {x : Nat → Option Nat}
 
 /-- A thread that ended does nothing. -/
-theorem World.quiet (hw' : World tr img W n B s) (ho : Ordered tr img W n B x) (hn : tr[n]? = some (s, e))
+theorem World.quiet (hw' : World tr img W n B s) (ho : Ordered tr img W n B) (hn : tr[n]? = some (s, e))
     (hs : SStep img.code os hw s e s') (hc : Calm e) (hd : B.done k = some i) : Else e k := fun h => by
   obtain ⟨⟨u, h1, h2⟩, h3⟩ := hw'.over hd
   have run : ∀ {t}, s.threads k = some t → t.done = false → False := fun h4 h5 => by
@@ -74,7 +74,7 @@ theorem Act.ended (h : Act tr img os W n B s e s' B') (hcr : e ≠ .crash) (he :
 
 /-- What is agreed with a thread stays while no step waits for it, if it leaves at its end what it is to leave. -/
 theorem Linked.goes (h : Linked D B s j K) (ha : Act tr img os W n B s e s' B') (hw' : World tr img W n B s)
-    (ho : Ordered tr img W n B x) (hn : tr[n]? = some (s, e)) (hs : SStep img.code os hw s e s') (hc : Calm e)
+    (ho : Ordered tr img W n B) (hn : tr[n]? = some (s, e)) (hs : SStep img.code os hw s e s') (hc : Calm e)
     (hcr : e ≠ .crash) (hD : (D' j).due = (D j).due)
     (hj : ∀ i, B.done j = some i → ∀ b, B'.own b = some j ↔ B.own b = some j)
     (hx : ∀ nn args r ps, e = .call j nn args r ps → os.exits nn = true → (∃ i, B'.done j = some i) ∧
@@ -103,7 +103,7 @@ theorem ran_before (hs : SStep img.code os hw s e s') (hc : Calm e) (h : s.threa
 
 /-- A step that starts no thread, ends none and waits for none keeps what is agreed. -/
 theorem Bound.same (h : Bound D B s) (ha : Act tr img os W n B s e s' B') (hw' : World tr img W n B s)
-    (ho : Ordered tr img W n B x) (hn : tr[n]? = some (s, e)) (hs : SStep img.code os hw s e s') (hc : Calm e)
+    (ho : Ordered tr img W n B) (hn : tr[n]? = some (s, e)) (hs : SStep img.code os hw s e s') (hc : Calm e)
     (hcr : e ≠ .crash) (hj : NoJoin tr img n) (hq : NoEnd os e)
     (h0 : ∀ j, s.threads j = none → s'.threads j = none) : Bound D B' s' := by
   have old : ∀ {k t'}, s'.threads k = some t' → t'.done = false → ∃ t, s.threads k = some t ∧ t.done = false :=
@@ -119,7 +119,7 @@ theorem Bound.same (h : Bound D B s) (ha : Act tr img os W n B s e s' B') (hw' :
 
 /-- What holds of the bytes of no range goes on. -/
 theorem Crew.lands (hI : Crew tr img os W P D n B s) (ha : Act tr img os W n B s e s' B') (hw' : World tr img W n B s)
-    (ho : Ordered tr img W n B fun _ => none) (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args)
+    (ho : Ordered tr img W n B) (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args)
     (hn : tr[n]? = some (s, e)) (hs : SStep img.code os hw s e s') (hcr : e ≠ .crash) {e' : SEv}
     (hn1 : tr[n + 1]? = some (s', e')) : Land tr img os W (n + 1) B' s' := by
   refine (hI.land e hn).goes ha hw' ho hun hn (fun h1 h2 => ?_) hs hcr
@@ -131,13 +131,13 @@ theorem Crew.lands (hI : Crew tr img os W P D n B s) (ha : Act tr img os W n B s
 
 /-- The step of one thread, seen by the others. -/
 theorem Crew.on (hI : Crew tr img os W P D n B s) (ha : Act tr img os W n B s e s' B') (hw' : World tr img W n B s)
-    (ho : Ordered tr img W n B fun _ => none) (hn : tr[n]? = some (s, e)) (hs : SStep img.code os hw s e s')
+    (ho : Ordered tr img W n B) (hn : tr[n]? = some (s, e)) (hs : SStep img.code os hw s e s')
     (hc : Calm e) (hcr : e ≠ .crash) (h1 : ∀ j, j ≠ k → Else e j)
     (hD : ∀ j, j ≠ k → s.threads j ≠ none → D' j = D j)
     (h2 : ∀ j u, s.threads j = none → s'.threads j = some u →
-      ∃ σ, Sees tr img (n + 1) B' s' j u σ ∧ P j σ ∧ σ.deal = D' j)
+      ∃ σ, Sees tr img W (n + 1) B' s' j u σ ∧ P j σ ∧ σ.deal = D' j)
     (h3 : ∀ t', s'.threads k = some t' → t'.done = false →
-      ∃ σ, Sees tr img (n + 1) B' s' k t' σ ∧ P k σ ∧ σ.deal = D' k)
+      ∃ σ, Sees tr img W (n + 1) B' s' k t' σ ∧ P k σ ∧ σ.deal = D' k)
     (h4 : Bound D' B' s') (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args) :
     Crew tr img os W P D' (n + 1) B' s' := by
   refine ⟨hI.few.goes hs hc, fun j t' h5 h6 => ?_, h4, fun _ => hI.lands ha hw' ho hun hn hs hcr⟩

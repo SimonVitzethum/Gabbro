@@ -2,6 +2,7 @@ module
 
 public import Core.Lang.M0a.Proofs.Image.Several.Text.Again
 public import Core.Lang.M0a.Proofs.Image.Several.Text.Encodes
+public import Core.Lang.M0a.Proofs.Image.Several.Crew.Far
 public import Core.Trusted.Proofs.Platform.S.Satisfiable.SatisfiableSteps
 public import Core.Trusted.Proofs.Platform.S.Contract
 
@@ -32,20 +33,15 @@ theorem holds_drop {t c post : SCode} {a : Nat} (h : t.drop a = c ++ post) : Hol
     rw [← List.getElem?_drop, h, List.getElem?_append_left (List.getElem?_eq_some_iff.mp h1).1, h1]
   exact ⟨congrArg (Option.map Prod.fst) h2, congrArg (Option.bind · Prod.snd) h2⟩
 
-/-- One lock whose tail is word 10, with the nodes 2, 3 and 4, that keeps word 5; the other locks keep nothing. -/
-def oneLock : Sites where
-  tail l := 10 + l
-  node l w := l = 0 ∧ 1 < w ∧ w < 5
-  keeps l b := l = 0 ∧ InWord 5 b
-  rank _ := 0
-  tail_one _ _ h := Nat.add_left_cancel h
-  node_one _ _ _ h h' := h.1.trans h'.1.symm
-  node_tail _ l' h := absurd h.2.2 (Nat.not_lt.mpr (Nat.le_trans (by decide : 5 ≤ 10) (Nat.le_add_right 10 l')))
-  keeps_one _ _ _ h h' := h.1.trans h'.1.symm
-  keeps_tail _ l' _ h h' := by
-    have h1 : 5 = 10 + l' := word_same h.2 h'
-    exact absurd ((Nat.le_add_right 10 l').trans (Nat.le_of_eq h1.symm)) (by decide)
-  keeps_node _ _ _ _ h h' h1 := absurd h'.2.2 (Nat.not_lt.mpr (Nat.le_of_eq (word_same h.2 h1)))
+/-- One lock whose words are 10 and 11 and that keeps word 5; the other numbers are of no lock. -/
+def oneLock : Sites :=
+  nearSites (· = 0) (fun _ => 10) (fun _ => 11) (fun l b => l = 0 ∧ InWord 5 b) (fun _ => 0)
+    (fun _ _ => ⟨small_pow (by decide) (by decide), small_pow (by decide) (by decide)⟩) (fun _ _ => nofun)
+    (fun _ _ _ h h' _ _ => h.trans h'.symm) (fun _ _ _ h h' => h.1.trans h'.1.symm)
+    (fun _ _ h => Nat.lt_trans h.2.2 (small_word (by decide)))
+    fun _ _ w _ h _ h1 h2 => by
+      cases word_same h.2 h2
+      rcases h1 with h1 | h1 <;> exact absurd h1 (by decide)
 
 /-- One added to word 5. -/
 def addText : SCode :=
@@ -57,76 +53,54 @@ def writeText : SCode := plain [.movRI .rdi (8 * 6), .movRI .rax 7, .store ⟨.r
 /-- A look at word 6. -/
 def readText : SCode := plain [.movRI .rdi (8 * 6), .load .rax ⟨.rdi, 0⟩]
 
-/-- What the templates know in a context whose private memory begins at word `b`, with its first node at `m`: the sum of
-    the addresses goes once round. -/
-def yardAt (b m : Nat) : Yard := ⟨b, fun _ => 1, fun _ => 70, fun _ => 0, fun _ => 2, fun _ => 10, fun _ => 0,
-  fun _ => 1, fun _ => none, fun _ => 2 ^ 61 - b + m⟩
+/-- What the templates know in a context whose private memory begins at word `b`. -/
+def yardOf (b : Nat) : Yard :=
+  ⟨b, fun _ => 1, fun _ => 56, fun _ => 0, fun _ => 2, fun _ => 10, fun _ => 11, fun _ => none⟩
 
-/-- The numbers of the text: context 1 begins at 70, private memories at `2 ^ 32` and `2 ^ 33`. -/
+/-- The numbers of the text: context 1 begins at 56, private memories at `2 ^ 32` and `2 ^ 33`. -/
 def teamPlan : Plan where
   l := 0
-  f := 2
-  m₀ := 3
-  m₁ := 4
   c := 1
   s := 0
-  y₀ := yardAt (2 ^ 29) 3
-  y₁ := yardAt (2 ^ 30) 4
+  y₀ := yardOf (2 ^ 29)
+  y₁ := yardOf (2 ^ 30)
   G := InWord 6
   V val := wordOf val 6 = 7
-  b₀ := 43
-  b₁ := 93
-  j := 78
-  t := 56
-  r := 63
+  b₀ := 31
+  b₁ := 74
+  j := 61
+  t := 42
+  r := 49
 
 /-- The text of the two contexts. -/
 def teamText : SCode :=
-  setI teamPlan.y₀ ++ (opensI teamPlan.y₀ (fun _ => 2) [0] ++ (homeI teamPlan.y₀ 0 ++
-    (spawnI teamPlan.y₀ 0 1 12 ++ (testI 0 63 ++ (lockI teamPlan.y₀ 0 0 28 ++
-        (addText ++ (unlockI teamPlan.y₀ 0 ++ (joinI teamPlan.y₀ 1 ++ (readText ++
-      (endI none 56 ++ (endI none 63 ++ (setI teamPlan.y₁ ++ (homeI teamPlan.y₁ 0 ++ (writeText ++
-        (lockI teamPlan.y₁ 0 0 78 ++ (addText ++ (unlockI teamPlan.y₁ 0 ++ endI none 98)))))))))))))))))
+  setI teamPlan.y₀ ++ (spawnI teamPlan.y₀ 0 1 2 ++ (testI 0 49 ++ (lockI teamPlan.y₀ 0 0 18 ++ (addText ++
+    (unlockI teamPlan.y₀ 0 ++ (joinI teamPlan.y₀ 1 ++ (readText ++ (endI none 42 ++ (endI none 49 ++
+      (setI teamPlan.y₁ ++ (writeText ++ (lockI teamPlan.y₁ 0 0 61 ++ (addText ++ (unlockI teamPlan.y₁ 0 ++
+        endI none 77))))))))))))))
 
-/-- Private memory does not hold word 5. -/
-theorem high_word {b i : Nat} (h : 10 < b) : b + i ≠ 5 := fun h1 =>
-  absurd (Nat.lt_of_lt_of_le h ((Nat.le_add_right b i).trans (Nat.le_of_eq h1))) (by decide)
+/-- Private memory does not hold a small word. -/
+theorem high_word {b i m : Nat} (h : m < b) : b + i ≠ m := fun h1 =>
+  absurd (Nat.lt_of_lt_of_le h ((Nat.le_add_right b i).trans (Nat.le_of_eq h1))) (Nat.lt_irrefl m)
 
-theorem yard_first {b m : Nat} (h : b ≤ 2 ^ 30) (hm : m < b) (h1 : 8 * m < 2 ^ 64) :
-    8 * (yardAt b m).first 0 < 2 ^ 64 ∧ word (8 * (yardAt b m).first 0 + 8 * (yardAt b m).base) = 8 * m := by
-  have h2 : b ≤ 2 ^ 61 := h.trans (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide))
-  have h3 := all_words
-  have e : 8 * (2 ^ 61 - b + m) < 2 ^ 64 ∧ 8 * (2 ^ 61 - b + m) + 8 * b = 2 ^ 64 + 8 * m := by
-    constructor
-    · rw [← h3]
-      exact Nat.mul_lt_mul_of_pos_left (Nat.lt_of_lt_of_eq (Nat.add_lt_add_left hm _) (Nat.sub_add_cancel h2))
-        (Nat.succ_pos 7)
-    · rw [← Nat.mul_add, Nat.add_right_comm, Nat.sub_add_cancel h2, Nat.mul_add, h3]
-  refine ⟨e.1, ?_⟩
-  show (8 * (2 ^ 61 - b + m) + 8 * b) % 2 ^ 64 = 8 * m
-  rw [e.2, Nat.add_mod_left]
-  exact Nat.mod_eq_of_lt h1
-
-theorem yard_fits {b m : Nat} (h : b ≤ 2 ^ 30) (h1 : 10 < b) : Fits oneLock (yardAt b m) 0 where
+theorem yard_fits {b : Nat} (h : b ≤ 2 ^ 30) (h1 : 11 < b) : Fits oneLock (yardOf b) 0 where
   high := by
     refine (Nat.add_le_add h (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide : 28 ≤ 30))).trans ?_
     exact (Nat.le_of_eq (twice_pow 30)).trans (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide : 31 ≤ 61))
-  tail := rfl
-  room := small_word (by decide)
-  node := Nat.two_pow_pos 28
-  before := show 1 < 2 ^ 28 from small_pow (by decide) (by decide)
-  apart := nofun
-  clear i _ h2 := absurd (Nat.lt_trans (Nat.lt_of_lt_of_le h1 (Nat.le_add_right b i)) h2.2.2) (by decide)
-  keeps i b' _ h2 h3 := high_word h1 (word_same h2 h3.2)
-  tails i _ h2 := absurd (Nat.lt_of_lt_of_le h1 ((Nat.le_add_right b i).trans (Nat.le_of_eq h2))) (Nat.lt_irrefl 10)
+  seats := ⟨rfl, rfl, small_word (by decide), small_word (by decide)⟩
+  keeps i b' _ h2 h3 := high_word (Nat.lt_trans (by decide) h1) (word_same h2 h3.2)
+  clear i _ h2 := by
+    rcases h2 with h2 | h2
+    · exact high_word (Nat.lt_trans (by decide) h1) h2
+    · exact high_word h1 h2
 
 section
 
 variable {img : SImage} {os : Os} {hw : SHw} {y : Yard} {a : Nat} {Z : Nat → Prop}
 
-theorem add_body (hy : Fits oneLock y 0) (hZ : ∀ b, Z b → ¬ InWord 5 b) (o : Holds img a addText) :
+theorem add_body (hZ : ∀ b, Z b → ¬ InWord 5 b) (o : Holds img a addText) :
     Body img os hw oneLock G y (Spares Z) 0 a (a + 5) := by
-  rintro k p rfl _ h1 h2 h3 h4 h
+  rintro k p rfl _ h1 h2 h3 h
   have five : 8 * 5 < 2 ^ 64 := small_word (by decide)
   have own : ∀ b, InWord 5 b → p.own b := fun b hb => h1 b ⟨rfl, hb⟩
   have r0 : put p.reg .rdi (8 * 5) .rdi = 8 * 5 := put_word five
@@ -141,11 +115,8 @@ theorem add_body (hy : Fits oneLock y 0) (hZ : ∀ b, Z b → ¬ InWord 5 b) (o 
     exact put_apart nofun (put_apart nofun (put_apart nofun (put_word five)))
   have r2 : ∀ c, c ≠ .rax → c ≠ .rcx → c ≠ .rdi → r c = p.reg c := fun c c1 c2 c3 =>
     h5 ▸ put_apart c1 (put_apart c2 (put_apart c1 (put_other c3)))
-  have far : ∀ i v, i < 2 ^ 28 → wordOf (storeWord p.val 5 v) (y.word i) = wordOf p.val (y.word i) := fun i v hi =>
-    wordOf_other fun h6 => hy.keeps i (8 * 5) hi (by rw [h6]; exact ⟨Nat.le_refl _, by decide⟩)
-      ⟨rfl, Nat.le_refl _, by decide⟩
   exact .store (w := 5) (o 4 _ rfl).1 (quiet_at (o 4 _ rfl).2) (addr_zero r1 five) own (h _ rfl
-    ⟨rfl, rfl, id, r2 .rbp nofun nofun nofun, r2 .r8 nofun nofun nofun, h1, h4, far _ _ hy.node, far _ _ hy.before⟩
+    ⟨rfl, rfl, id, r2 .rbp nofun nofun nofun, r2 .r8 nofun nofun nofun, h1⟩
     fun b hb hp => ⟨hp, if_neg (hZ b hb)⟩)
 
 theorem write_job (o : Holds img a writeText) : Job img os hw oneLock G teamPlan a (a + 3) := by
@@ -183,21 +154,18 @@ theorem not_five {w : Nat} (h : w ≠ 5) : ∀ b, InWord w b → ¬ InWord 5 b :
 
 theorem team_text (hw : SHw) : Team (imageOf teamText) loadedOs hw oneLock G teamPlan where
   set₀ := holds_drop (post := _) rfl
-  opens := holds_drop (post := _) rfl
-  home₀ := holds_drop (post := _) rfl
   starts := holds_drop (post := _) rfl
   tests := holds_drop (post := _) rfl
   sect₀ := ⟨holds_drop (post := _) rfl,
-    add_body fits₀ (not_five (high_word (small_pow (by decide) (by decide)))) (holds_drop (post := _) rfl),
+    add_body (not_five (high_word (small_pow (by decide) (by decide)))) (holds_drop (post := _) rfl),
     holds_drop (post := _) rfl⟩
   waits := holds_drop (post := _) rfl
   rest := read_rest (holds_drop (post := _) rfl)
   end₀ := ⟨none, quiet_none, holds_drop (post := _) rfl⟩
   gone := ⟨none, quiet_none, holds_drop (post := _) rfl⟩
   set₁ := holds_drop (post := _) rfl
-  home₁ := holds_drop (post := _) rfl
   job := write_job (holds_drop (post := _) rfl)
-  sect₁ := ⟨holds_drop (post := _) rfl, add_body fits₁ (not_five (by decide)) (holds_drop (post := _) rfl),
+  sect₁ := ⟨holds_drop (post := _) rfl, add_body (not_five (by decide)) (holds_drop (post := _) rfl),
     holds_drop (post := _) rfl⟩
   end₁ := ⟨none, quiet_none, holds_drop (post := []) rfl⟩
 
@@ -221,6 +189,39 @@ theorem generic_serves {t : SCode} : Serves (imageOf t) loadedOs where
   regs _ h _ _ _ _ := by rcases h with rfl | rfl <;> rfl
   shut _ h _ := by rcases h with rfl | rfl | rfl <;> exact ⟨rfl, rfl⟩
 
+theorem low_loaded {w b : Nat} (h1 : w < 2 ^ 31) (h2 : InWord w b) : Covered loadedOs.loaded b :=
+  ⟨_, List.mem_cons_self, Nat.zero_le _, by
+    show b < 0 + 2 ^ 47
+    rw [Nat.zero_add]
+    refine Nat.lt_of_lt_of_le h2.2 (Nat.le_trans (Nat.mul_le_mul_left 8 h1 : 8 * (w + 1) ≤ 8 * 2 ^ 31) ?_)
+    exact (Nat.le_of_eq (Nat.pow_add 2 3 31).symm).trans (Nat.pow_le_pow_right (Nat.succ_pos 1)
+        (by decide : 34 ≤ 47))⟩
+
+theorem small_loaded {w b : Nat} (h1 : w < 2 ^ 4) (h2 : InWord w b) : Covered loadedOs.loaded b :=
+  low_loaded (Nat.lt_of_lt_of_le h1 (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide : 4 ≤ 31))) h2
+
+/-- The bytes of the locks: those of the one lock, or bytes no address reaches. -/
+theorem oneLock_of {l b : Nat} (h : oneLock.Of l b) :
+    InWord 5 b ∨ InWord 10 b ∨ InWord 11 b ∨ 2 ^ 64 ≤ b := by
+  rcases h with ⟨w, h, hb⟩ | h
+  · rcases word_of (A := (· = 0)) (n := fun _ => 10) (t := fun _ => 11) h with ⟨_, rfl | rfl⟩ | ⟨_, h1⟩
+    · exact .inr (.inl hb)
+    · exact .inr (.inr (.inl hb))
+    · exact .inr (.inr (.inr (byte_far (word_far h1) hb)))
+  · exact .inl h.2
+
+/-- A word in reach that is none of the one lock has no byte of a lock. -/
+theorem oneLock_not {w b : Nat} (hb : InWord w b) (h : w < 2 ^ 31) (h1 : w ≠ 5) (h2 : w ≠ 10) (h3 : w ≠ 11) (l : Nat) :
+    ¬ oneLock.Of l b := fun h4 => by
+  rcases oneLock_of h4 with h4 | h4 | h4 | h4
+  · exact h1 (word_same hb h4)
+  · exact h2 (word_same hb h4)
+  · exact h3 (word_same hb h4)
+  · obtain ⟨q, h5, h6⟩ := low_loaded h hb
+    cases List.mem_singleton.mp h5
+    exact absurd (Nat.lt_of_lt_of_le h6.2 (Nat.le_of_eq (Nat.zero_add _)))
+      (Nat.not_lt.mpr ((Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide : 47 ≤ 64)).trans h4))
+
 theorem plan_sound : teamPlan.Sound (imageOf teamText) loadedOs oneLock where
   serves := generic_serves
   fits₀ := fits₀
@@ -230,51 +231,26 @@ theorem plan_sound : teamPlan.Sound (imageOf teamText) loadedOs oneLock where
   number := small_number (by decide : (1 : Nat) < 2 ^ 8) (by decide)
   stack := Nat.two_pow_pos 64
   loaded b h := by
-    have low : ∀ {w}, w < 2 ^ 31 → InWord w b → Covered loadedOs.loaded b := fun {w} h1 h2 =>
-      ⟨_, List.mem_cons_self, Nat.zero_le _, by
-        show b < 0 + 2 ^ 47
-        rw [Nat.zero_add]
-        refine Nat.lt_of_lt_of_le h2.2 (Nat.le_trans (Nat.mul_le_mul_left 8 h1 : 8 * (w + 1) ≤ 8 * 2 ^ 31) ?_)
-        exact (Nat.le_of_eq (Nat.pow_add 2 3 31).symm).trans (Nat.pow_le_pow_right (Nat.succ_pos 1)
-            (by decide : 34 ≤ 47))⟩
-    have small : ∀ {w}, w < 2 ^ 4 → w < 2 ^ 31 := fun h1 =>
-      Nat.lt_of_lt_of_le h1 (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide : 4 ≤ 31))
-    rcases h with (h | h | h) | (h | h) | ⟨i, hi, h | h⟩ | h
-    · exact low (small (by decide)) h
-    · exact low (small (by decide)) h
-    · exact low (small (by decide)) h.2
-    · exact low (small (by decide)) h
-    · exact low (small (by decide)) h
-    · refine low (Nat.lt_of_lt_of_le (Nat.add_lt_add_left hi _) ?_) h
-      exact (Nat.add_le_add (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide : 29 ≤ 30))
-        (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide : 28 ≤ 30))).trans (Nat.le_of_eq (twice_pow 30))
-    · refine low (Nat.lt_of_lt_of_le (Nat.add_lt_add_left hi _) ?_) h
-      exact (Nat.add_le_add_left (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide : 28 ≤ 30)) _).trans
-        (Nat.le_of_eq (twice_pow 30))
-    · exact low (small (by decide)) h
-  nodes := ⟨⟨rfl, by decide, by decide⟩, ⟨rfl, by decide, by decide⟩, ⟨rfl, by decide, by decide⟩⟩
-  small := ⟨small_word (by decide), small_word (by decide), small_word (by decide)⟩
-  first₀ := yard_first (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide : 29 ≤ 30)) (small_pow (by decide) (by decide))
-    (small_word (by decide))
-  first₁ := yard_first (Nat.le_refl _) (small_pow (by decide) (by decide)) (small_word (by decide))
-  differ := ⟨nofun, nofun, nofun⟩
-  kid := ⟨show 2 < 2 ^ 28 from small_pow (by decide) (by decide), nofun, nofun⟩
+    rcases h with ⟨i, hi, h⟩ | h
+    · have h1 : teamPlan.y₀.word i < 2 ^ 31 := by
+        refine Nat.lt_of_lt_of_le (Nat.add_lt_add_left hi _) ?_
+        exact (Nat.add_le_add (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide : 29 ≤ 30))
+          (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide : 28 ≤ 30))).trans (Nat.le_of_eq (twice_pow 30))
+      exact ⟨low_loaded h1 h, oneLock_not h h1 (high_word (small_pow (by decide) (by decide)))
+        (high_word (small_pow (by decide) (by decide))) (high_word (small_pow (by decide) (by decide)))⟩
+    · exact ⟨small_loaded (by decide) h,
+        oneLock_not h (small_number (by decide) (by decide)) (by decide) (by decide) (by decide)⟩
+  locks l b h hlt := by
+    rcases oneLock_of h with h | h | h | h
+    · exact small_loaded (by decide) h
+    · exact small_loaded (by decide) h
+    · exact small_loaded (by decide) h
+    · exact absurd hlt (Nat.not_lt.mpr h)
+  kid := show 2 < 2 ^ 28 from small_pow (by decide) (by decide)
   status _ h := nomatch h
-  apart i i' h _ h1 := by
-    have h3 : i < 2 ^ 29 := Nat.lt_of_lt_of_le h (Nat.pow_le_pow_right (Nat.succ_pos 1) (by decide : 28 ≤ 29))
-    have h2 : 2 ^ 29 + i < 2 ^ 30 := Nat.lt_of_lt_of_le (Nat.add_lt_add_left h3 _) (Nat.le_of_eq (twice_pow 29))
-    exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le h2 ((Nat.le_add_right _ i').trans (Nat.le_of_eq h1.symm)))
-  own b h := by
-    refine ⟨fun h1 => not_five (by decide) b h h1.2, fun h1 => ?_, fun w h1 h2 => ?_, fun i _ => ⟨fun h1 => ?_,
-      fun h1 => ?_⟩⟩
-    · exact absurd (show 6 = 10 from word_same h h1) (by decide)
-    · exact absurd (word_same h h2 ▸ h1.2.2) (by decide)
-    · have h2 : 6 = 2 ^ 29 + i := word_same h h1
-      exact absurd ((Nat.le_add_right _ i).trans (Nat.le_of_eq h2.symm))
-        (Nat.not_le.mpr (small_pow (by decide) (by decide)))
-    · have h2 : 6 = 2 ^ 30 + i := word_same h h1
-      exact absurd ((Nat.le_add_right _ i).trans (Nat.le_of_eq h2.symm))
-        (Nat.not_le.mpr (small_pow (by decide) (by decide)))
+  apart b h i _ h1 := by
+    have h2 : 2 ^ 29 + i = 6 := word_same h1 h
+    exact high_word (small_pow (by decide) (by decide)) h2
   local_ _ _ h h1 := (read64_congr fun b c1 c2 => (h b ⟨c1, c2⟩).symm).trans h1
 
 theorem small_text {t : List SInstr} (h : ∀ i ∈ t, Straight i) : Encoded (plain t) := fun e he => by
@@ -284,31 +260,23 @@ theorem small_text {t : List SInstr} (h : ∀ i ∈ t, Straight i) : Encoded (pl
 theorem team_encoded : Encoded teamText := by
   have p29 : 8 * 2 ^ 29 < 2 ^ 64 := fits₀.high.word
   have p30 : 8 * 2 ^ 30 < 2 ^ 64 := fits₁.high.word
-  have n0 : (0 : Nat) < 2 ^ 28 := Nat.two_pow_pos 28
-  have n1 : (1 : Nat) < 2 ^ 28 := small_number (by decide) (by decide)
   have n2 : (2 : Nat) < 2 ^ 28 := small_number (by decide) (by decide)
   have w : ∀ {n : Nat}, n < 2 ^ 8 → n < 2 ^ 64 := fun h => small_number h (by decide)
   have hadd : Encoded addText := small_text (straight_cons (straight_small _ (by decide)) (straight_cons
     (straight_load_at _ _) (straight_cons (straight_small _ (by decide)) (straight_cons ⟨rfl, fun _ => rfl⟩
       (straight_cons (straight_store_at _ _) straight_nil)))))
-  have hopen : Encoded (opensI teamPlan.y₀ (fun _ => 2) [0]) := opens_encoded fun l hl => by
-    cases List.mem_singleton.mp hl
-    exact ⟨w (by decide), w (by decide)⟩
-  refine .append (set_sits (a := 0) p29).encoded (.append hopen
-    (.append (home_sits (a := 0) plan_sound.first₀.1 n0).encoded (.append
-        (spawn_sits (w (by decide)) (Nat.two_pow_pos 64)
-        n2
-      (Nat.two_pow_pos _)).encoded (.append ?_ (.append (lock_sits n0 n1 (w (by decide))).encoded (.append hadd
-        (.append (unlock_sits (a := 0) n0 n1).encoded (.append
-          (join_sits (a := 0) (w (by decide)) n2).encoded (.append ?_
-          (.append end_sits.encoded (.append end_sits.encoded (.append (set_sits (a := 0) p30).encoded
-            (.append (home_sits (a := 0) plan_sound.first₁.1 n0).encoded (.append ?_ (.append
-              (lock_sits n0 n1 (w (by decide))).encoded (.append hadd (.append (unlock_sits (a := 0) n0 n1).encoded
-                end_sits.encoded)))))))))))))))))
+  refine .append (set_sits (a := 0) p29).encoded (.append
+    (spawn_sits (w (by decide)) (Nat.two_pow_pos 64) n2 (Nat.two_pow_pos _)).encoded (.append ?_ (.append
+      (lock_sits (w (by decide)) (w (by decide))).encoded (.append hadd (.append
+        (unlock_sits (a := 0) (w (by decide))).encoded (.append (join_sits (a := 0) (w (by decide)) n2).encoded
+          (.append ?_
+          (.append end_sits.encoded (.append end_sits.encoded (.append (set_sits (a := 0) p30).encoded (.append ?_
+            (.append (lock_sits (w (by decide)) (w (by decide))).encoded (.append hadd (.append
+              (unlock_sits (a := 0) (w (by decide))).encoded end_sits.encoded))))))))))))))
   · refine .append (a := plain [_, _]) (b := plain [_]) (small_text (straight_cons
       ⟨rfl, fun _ => rfl⟩ (straight_cons ⟨rfl, fun _ => rfl⟩ straight_nil))) fun x hx => ?_
     cases List.mem_singleton.mp hx
-    exact decide_eq_true (show (63 : Nat) < 2 ^ 31 from small_number (by decide) (by decide))
+    exact decide_eq_true (show (49 : Nat) < 2 ^ 31 from small_number (by decide) (by decide))
   · exact small_text (straight_cons (straight_small _ (by decide)) (straight_cons (straight_load_at _ _) straight_nil))
   · exact small_text (straight_cons (straight_small _ (by decide)) (straight_cons (straight_small _ (by decide))
       (straight_cons (straight_store_at _ _) straight_nil)))

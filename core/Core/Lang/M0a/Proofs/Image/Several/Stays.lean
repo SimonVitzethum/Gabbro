@@ -11,28 +11,25 @@ public import Core.Lang.M0a.Proofs.Image.Several.Goes
 
 namespace Gabbro.Core.S.Ledger
 
-/-- Where a thread stands at a lock: the lock is not shared yet and has the free node `f`; or it is, and the thread is
-    out of the queue, or in it with the node `m` behind the node `p`: it waits, it has seen that its turn has come, or
-    it holds the lock. -/
+/-- Where a thread stands at a lock: out of the queue, or in it: it waits with its number, it has seen that its turn has
+    come, or it holds the lock. -/
 inductive Stand where
-  | fresh (f : Nat)
   | out
-  | waits (m p : Nat)
-  | turn (m p : Nat)
-  | holds (m p : Nat)
+  | waits (v : Nat)
+  | turn
+  | holds
 
-/-- Thread `k` stands so in the queue `g`, before the step `n`. -/
-def Stands (tr : STrace) (img : SImage) (n : Nat) (g : Ring) (k : Nat) : Stand → Prop
-  | .fresh f => g.shared = false ∧ g.line = [] ∧ g.held = false ∧ g.left = none ∧ g.front = f
-  | .out => g.shared = true ∧ ∀ e ∈ g.line, e.1 ≠ k
-  | .waits m p => g.shared = true ∧ (g.held = true → ¬ ∃ m', g.First k m') ∧
-      ∃ l₁ l₂, g.line = l₁ ++ (k, m) :: l₂ ∧ (g.front :: l₁.map Prod.snd).getLast? = some p
-  | .turn m p => g.shared = true ∧ g.First k m ∧ g.held = false ∧ g.front = p ∧ Seen tr img n g k
-  | .holds m p => g.shared = true ∧ g.First k m ∧ g.held = true ∧ g.front = p
+/-- Thread `k` stands so in the queue `g` of the lock that counts in the word `w` who left, before the step `n`. -/
+def Stands (tr : STrace) (img : SImage) (n w : Nat) (g : Ring) (k : Nat) : Stand → Prop
+  | .out => k ∉ g.line
+  | .waits v => (g.held = true → ¬ g.First k) ∧
+      ∃ l₁ l₂, g.line = l₁ ++ k :: l₂ ∧ v = (g.front + l₁.length) % 2 ^ 64
+  | .turn => g.First k ∧ g.held = false ∧ Seen tr img n g k w
+  | .holds => g.First k ∧ g.held = true
 
 variable {tr : STrace} {img : SImage} {os : Os} {hw : SHw} {W : Sites} {B B' : Book} {g : Ring}
   {a b i j k l m n nn r rip w v : Nat} {args : List Nat} {s s' : SState} {t t' : Thread} {p : Pending} {e e' : SEv}
-  {x : Nat → Option Nat} {st : Stand}
+  {st : Stand}
 
 /-- The thread whose own step or arrival the event is. -/
 def evOf : SEv → Option Nat
@@ -46,70 +43,61 @@ theorem evOf_actor (hn : tr[n]? = some (s, e)) (hc : Calm e) (h : tr.actor n = s
   · cases hn.symm.trans h
     rfl
 
-theorem Seen.mono (h : Seen tr img n g k) : Seen tr img (n + 1) g k :=
+theorem Seen.mono (h : Seen tr img n g k w) : Seen tr img (n + 1) g k w :=
   let ⟨j, h1, h2⟩ := h; ⟨j, Nat.lt_succ_of_lt h1, h2⟩
 
-theorem Stands.mono (h : Stands tr img n g k st) : Stands tr img (n + 1) g k st := by
+theorem Stands.mono (h : Stands tr img n w g k st) : Stands tr img (n + 1) w g k st := by
   cases st with
-  | turn m p => exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.mono⟩
+  | turn => exact ⟨h.1, h.2.1, h.2.2.mono⟩
   | _ => exact h
 
 /-- Another thread entered. -/
-theorem Stands.entered (h : Stands tr img n g k st) (hg : g.shared = true) (hjk : k ≠ j)
-    (hu : g.held = true → g.line ≠ []) :
-    Stands tr img (n + 1) { g with line := g.line ++ [(j, m)] } k st := by
+theorem Stands.entered (h : Stands tr img n w g k st) (hjk : k ≠ j) (hu : g.held = true → g.line ≠ []) :
+    Stands tr img (n + 1) w { g with line := g.line ++ [j] } k st := by
   cases st with
-  | fresh f => cases h.1.symm.trans hg
   | out =>
-    refine ⟨hg, fun e he => ?_⟩
+    intro he
     rcases List.mem_append.mp he with he | he
-    · exact h.2 e he
-    · cases List.mem_singleton.mp he
-      exact fun h1 => hjk h1.symm
-  | waits m' p =>
-    obtain ⟨_, h2, l₁, l₂, h3, h4⟩ := h
-    refine ⟨hg, fun h5 => ?_, l₁, l₂ ++ [(j, m)], ?_, h4⟩
-    · rintro ⟨m'', l', h6⟩
-      change g.line ++ [(j, m)] = _ at h6
+    · exact h he
+    · exact hjk (List.mem_singleton.mp he)
+  | waits v =>
+    obtain ⟨h2, l₁, l₂, h3, h4⟩ := h
+    refine ⟨fun h5 => ?_, l₁, l₂ ++ [j], ?_, h4⟩
+    · rintro ⟨l', h6⟩
+      change g.line ++ [j] = _ at h6
       cases h7 : g.line with
       | nil => exact hu h5 h7
       | cons c r =>
         rw [h7] at h6
         cases h6
-        exact h2 h5 ⟨m'', r, h7⟩
-    · show g.line ++ [(j, m)] = _
+        exact h2 h5 ⟨r, h7⟩
+    · show g.line ++ [j] = _
       rw [h3, List.append_assoc]
       rfl
-  | turn m' p =>
-    obtain ⟨_, ⟨r, h2⟩, h3, h4, h5⟩ := h
-    exact ⟨hg, ⟨r ++ [(j, m)], congrArg (· ++ [(j, m)]) h2⟩, h3, h4, h5.mono⟩
-  | holds m' p =>
-    obtain ⟨_, ⟨r, h2⟩, h3, h4⟩ := h
-    exact ⟨hg, ⟨r ++ [(j, m)], congrArg (· ++ [(j, m)]) h2⟩, h3, h4⟩
+  | turn =>
+    obtain ⟨⟨r, h2⟩, h3, h5⟩ := h
+    exact ⟨⟨r ++ [j], congrArg (· ++ [j]) h2⟩, h3, h5.mono⟩
+  | holds =>
+    obtain ⟨⟨r, h2⟩, h3⟩ := h
+    exact ⟨⟨r ++ [j], congrArg (· ++ [j]) h2⟩, h3⟩
 
 /-- Another thread, the first, took the lock. -/
-theorem Stands.taken (h : Stands tr img n g k st) (hg : g.shared = true) (hjk : k ≠ j) (hf : g.First j m)
-    (hh : g.held = false) : Stands tr img (n + 1) { g with held := true } k st := by
+theorem Stands.taken (h : Stands tr img n w g k st) (hjk : k ≠ j) (hf : g.First j) (hh : g.held = false) :
+    Stands tr img (n + 1) w { g with held := true } k st := by
   cases st with
-  | fresh f => cases h.1.symm.trans hg
   | out => exact h
-  | waits m' p =>
-    obtain ⟨_, _, h3⟩ := h
-    refine ⟨hg, fun _ => ?_, h3⟩
-    rintro ⟨m'', h4⟩
-    exact hjk (first_one hf h4).1.symm
-  | turn m' p => exact absurd (first_one hf h.2.1).1.symm hjk
-  | holds m' p => cases hh.symm.trans h.2.2.1
+  | waits v => exact ⟨fun _ h4 => hjk (first_one hf h4).symm, h.2⟩
+  | turn => exact absurd (first_one hf h.1).symm hjk
+  | holds => cases hh.symm.trans h.2
 
 /-- Another thread, the first, left. -/
-theorem Stands.gone (h : Stands tr img n g k st) (hg : g.shared = true) (hjk : k ≠ j) (hf : g.First j m)
-    {f : Option Nat} : Stands tr img (n + 1) ⟨true, m, g.line.tail, false, f⟩ k st := by
+theorem Stands.gone (h : Stands tr img n w g k st) (hjk : k ≠ j) (hf : g.First j) {f : Option Nat} :
+    Stands tr img (n + 1) w ⟨g.front + 1, g.line.tail, false, f⟩ k st := by
   obtain ⟨rest, hr⟩ := hf
   cases st with
-  | fresh f => cases h.1.symm.trans hg
-  | out => exact ⟨rfl, fun e he => h.2 e (List.mem_of_mem_tail he)⟩
-  | waits m' p =>
-    obtain ⟨_, _, l₁, l₂, h3, h4⟩ := h
+  | out => exact fun he => h (List.mem_of_mem_tail he)
+  | waits v =>
+    obtain ⟨_, l₁, l₂, h3, h4⟩ := h
     cases l₁ with
     | nil =>
       rw [hr] at h3
@@ -118,12 +106,11 @@ theorem Stands.gone (h : Stands tr img n g k st) (hg : g.shared = true) (hjk : k
     | cons c l₁ =>
       rw [hr] at h3
       cases h3
-      refine ⟨rfl, nofun, l₁, l₂, congrArg List.tail hr, ?_⟩
-      change (g.front :: m :: l₁.map Prod.snd).getLast? = _ at h4
-      rw [List.getLast?_cons_cons] at h4
-      exact h4
-  | turn m' p => exact absurd (first_one ⟨rest, hr⟩ h.2.1).1.symm hjk
-  | holds m' p => exact absurd (first_one ⟨rest, hr⟩ h.2.1).1.symm hjk
+      refine ⟨nofun, l₁, l₂, congrArg List.tail hr, h4.trans ?_⟩
+      show (_ + (l₁.length + 1)) % _ = (_ + 1 + l₁.length) % _
+      rw [Nat.add_assoc, Nat.add_comm 1]
+  | turn => exact absurd (first_one ⟨rest, hr⟩ h.1).symm hjk
+  | holds => exact absurd (first_one ⟨rest, hr⟩ h.1).symm hjk
 
 /-- The step is one of another thread, or of none. -/
 def Else (e : SEv) (k : Nat) : Prop := evOf e ≠ some k
@@ -140,7 +127,6 @@ theorem Act.calm (h : Act tr img os W n B s e s' B') (hk : e ≠ .crash) : Calm 
   | enter h1 => subst h1; trivial
   | take h1 => exact h1
   | leave h1 => subst h1; trivial
-  | share _ h1 => exact h1
   | start _ h1 => subst h1; rfl
   | finish h1 => subst h1; rfl
   | join h1 => exact h1
@@ -149,35 +135,34 @@ theorem Act.calm (h : Act tr img os W n B s e s' B') (hk : e ≠ .crash) : Calm 
   | lose h1 => subst h1; rfl
 
 /-- A running thread stands as before while others move. -/
-theorem Act.stands (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B x) (hn : tr[n]? = some (s, e))
-    (hcr : e ≠ .crash) (hk : B.live k) (he : Else e k) (l' : Nat) (hs : Stands tr img n (B.ring l') k st) :
-    Stands tr img (n + 1) (B'.ring l') k st := by
+theorem Act.stands (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B) (hn : tr[n]? = some (s, e))
+    (hcr : e ≠ .crash) (he : Else e k) (l' : Nat) (hs : Stands tr img n w (B.ring l') k st) :
+    Stands tr img (n + 1) w (B'.ring l') k st := by
   have hc := h.calm hcr
   cases h with
-  | @enter l j m rip o d t he' h1 h2 h3 h4 h5 h6 =>
+  | @enter l j rip o d t he' =>
     subst he'
     by_cases hll : l' = l
     · subst hll
       rw [turn_same]
-      exact hs.entered h6 (fun h => he (congrArg some h.symm)) (ho.ring l' h6).used
+      exact hs.entered (fun h => he (congrArg some h.symm)) (ho.ring l').used
     · rw [turn_other hll]
       exact hs.mono
-  | @take l j m h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
+  | @take l j h1 h2 h3 h4 h5 h6 h7 h8 =>
     by_cases hll : l' = l
     · subst hll
       rw [turn_same]
-      exact hs.taken h9 (he.thread hn hc h5) h7 h8
+      exact hs.taken (he.thread hn hc h5) h7 h8
     · rw [turn_other hll]
       exact hs.mono
-  | @leave l j m rip o d t he' h1 h2 h3 h4 h5 h6 h7 h8 =>
+  | @leave l j rip o d t he' h1 h2 h3 h4 h5 h6 =>
     subst he'
     by_cases hll : l' = l
     · subst hll
       rw [turn_same]
-      exact hs.gone h8 (fun h => he (congrArg some h.symm)) h6
+      exact hs.gone (fun h => he (congrArg some h.symm)) h6
     · rw [turn_other hll]
       exact hs.mono
-  | @share j Q h1 h2 h3 h4 h5 h6 h7 h8 => exact absurd ((h8 k).mp hk) (he.thread hn hc h6)
   | crash h1 => exact absurd h1 hcr
   | _ => exact hs.mono
 
@@ -194,7 +179,7 @@ theorem World.over (hw' : World tr img W n B s) (h : B.done k = some i) :
   cases h2.symm.trans h5
 
 /-- A running thread owns the same bytes while others move, and so does one that ended while nobody waits for it. -/
-theorem Act.owns (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B x) (hw' : World tr img W n B s)
+theorem Act.owns (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B) (hw' : World tr img W n B s)
     (hn : tr[n]? = some (s, e)) (hcr : e ≠ .crash)
     (hk : B.live k ∨ (∃ i, B.done k = some i) ∧ NoJoin tr img n) (he : Else e k) (b : Nat) :
     B'.own b = some k ↔ B.own b = some k := by
@@ -214,28 +199,14 @@ theorem Act.owns (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B 
     · rw [handed_out h3]
   have other : ∀ {j}, k ≠ j → some j ≠ some k := fun h1 h2 => h1 (Option.some.inj h2).symm
   cases h with
-  | @enter l j m rip o d t he' h1 h2 h3 h4 h5 h6 h7 h8 =>
-    subst he'
-    have hjk : k ≠ j := fun h => he (congrArg some h.symm)
-    exact move nofun fun h9 => by rw [h8 b h9]; exact other hjk
-  | @take l j m h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
+  | @take l j h1 h2 h3 h4 h5 h6 h7 h8 =>
     refine move (other (he.thread hn hc h5)) fun h10 => ?_
-    rw [((ho.ring l h9).free b h10 h8).1]
+    rw [((ho.ring l).free b h10 h8).1]
     exact nofun
-  | @leave l j m rip o d t he' h1 h2 h3 h4 h5 h6 h7 h8 h0 =>
+  | @leave l j rip o d t he' h1 h2 h3 h4 h5 h6 h7 h0 =>
     subst he'
     have hjk : k ≠ j := fun h => he (congrArg some h.symm)
-    have q := ho.ring l h8
-    show handed (handed B.own (W.keeps l) none) (InWord (B.ring l).front) (some j) b = some k ↔ _
-    by_cases h9 : InWord (B.ring l).front b
-    · rw [handed_in h9, (q.node _ List.mem_cons_self).2 b h9]
-      exact ⟨fun h => absurd h (other hjk), nofun⟩
-    · rw [handed_out h9]
-      exact move nofun fun h10 => by rw [h0 b h10]; exact other hjk
-  | @share j Q h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 =>
-    refine move (P := OfLocks W Q fun l => (B.ring l).front) (o := none) nofun fun h15 => ?_
-    rw [h10 b h15]
-    exact other (he.thread hn hc h6)
+    exact move nofun fun h10 => by rw [h0 b h10]; exact other hjk
   | @start j t nn r args P he' h1 h2 h4 h5 h6 h7 h8 =>
     subst he'
     have hjk : k ≠ j := fun h => he (congrArg some h.symm)
@@ -261,12 +232,11 @@ theorem Act.owns (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B 
   | _ => exact Iff.rfl
 
 /-- What a thread owns stays in memory as it is while others move. -/
-theorem Act.keeps (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B x) (hw' : World tr img W n B s)
+theorem Act.keeps (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B) (hw' : World tr img W n B s)
     (hs : SStep img.code os hw s e s') (hcr : e ≠ .crash) (he : Else e k)
     (hb : B.own b = some k) : s'.mem b = s.mem b := by
   have hc := h.calm hcr
-  have word : ∀ {l' w}, (B.ring l').shared = true → (w = W.tail l' ∨ w ∈ (B.ring l').nodes) → ¬ InWord w b :=
-    fun h1 h2 h3 => by cases (ho.queue_free h1 h2 h3).symm.trans hb
+  have word : ∀ {l' w}, W.Word l' w → ¬ InWord w b := fun h2 h3 => by cases (ho.queue_free h2 h3).symm.trans hb
   have store : ∀ {w v}, ¬ InWord w b → write64 s.mem (8 * w) v b = s.mem b := fun h1 => if_neg fun h2 => h1 h2
   have free : Free img os s e → s'.mem b = s.mem b := fun h1 => by
     cases hs with
@@ -290,7 +260,7 @@ theorem Act.keeps (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B
   cases h with
   | run _ _ h3 => exact free h3
   | drain h1 => subst h1; exact free trivial
-  | @look l j p rip o d t he' h1 h2 h3 h4 h5 h6 h7 =>
+  | @look l j v rip o d t he' h1 h2 h3 =>
     subst he'
     cases hs with
     | exec h1' _ _ h4' _ h6' =>
@@ -300,17 +270,16 @@ theorem Act.keeps (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B
       | locked =>
         show write64 s.mem (t.addr o) _ b = _
         rw [h3]
-        exact store (word h6 (.inr h7.node))
-  | enter he' h1 h2 h3 h4 h5 h6 =>
+        exact store (word (.inr rfl))
+  | enter he' h1 h2 h3 =>
     subst he'
-    rw [(step_xchg hs h1 h2).2.2, h3]
-    exact store (word h6 (.inl rfl))
+    rw [(step_xadd hs h1 h2).2.2, h3]
+    exact store (word (.inl rfl))
   | take _ _ h3 => exact free h3
-  | leave he' h1 h2 h3 h4 h5 h6 h7 h8 =>
+  | leave he' h1 h2 h3 =>
     subst he'
-    rw [(step_xchg hs h1 h2).2.2, h3]
-    exact store (word h8 (.inr (First_node h6)))
-  | share _ _ _ h3 => exact free h3
+    rw [(step_xadd hs h1 h2).2.2, h3]
+    exact store (word (.inr rfl))
   | start P h1 h2 h3 => exact call h1 (no_maps h3)
   | finish h1 h2 h3 h4 => exact call h1 (no_maps h4)
   | join _ _ h3 => exact free h3

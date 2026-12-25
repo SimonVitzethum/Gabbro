@@ -17,10 +17,10 @@ variable {tr : STrace} {img : SImage} {os : Os} {hw : SHw} {W : Sites} {B B' : B
 
 /-- The step of a thread at a place of the text. -/
 theorem Case.goes (h : Case img os hw W P k σ) (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s)
-    (ho : Ordered tr img W n B fun _ => none)
+    (ho : Ordered tr img W n B)
     (hmap : ∀ n args r, os.maps n args r = img.io.maps n args r)
     (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args) (hdis : Apart os)
-    (hs' : Sees tr img n B s k t σ) (hd : σ.deal = D k)
+    (hs' : Sees tr img W n B s k t σ) (hd : σ.deal = D k)
     (ht : s.threads k = some t) (hn : tr[n]? = some (s, e)) (hs : SStep img.code os hw s e s')
     (he : (∃ rip, e = .exec k rip) ∨ ∃ nn args r, e = .call k nn args r []) :
     ∃ B' D', Act tr img os W n B s e s' B' ∧ Crew tr img os W P D' (n + 1) B' s' := by
@@ -44,19 +44,18 @@ theorem Case.goes (h : Case img os hw W P k σ) (hI : Crew tr img os W P D n B s
     cases h with
     | step h1 h2 _ h3 h4 h5 =>
       exact same h4.no_join (went_step hs' ht hn hs h1 h2 h3 h4 fun _ _ _ h => ⟨h5 _ _ _ h, rfl⟩)
-    | look h1 h2 h3 h4 h5 h6 h7 h8 =>
-      exact same h6.no_join (went_look hw' ho hs' ht hn hs h1 h2 h3 h4 h5 h6 ⟨h7, rfl⟩ fun v c1 c2 => ⟨h8 v c1 c2, rfl⟩)
-    | enter h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 =>
+    | look h1 h2 h3 h4 h0 h5 h6 h7 h8 =>
+      exact same h6.no_join
+        (went_look hw' ho hs' ht hn hs h1 h2 h3 h4 h0 h5 h6 ⟨h7, rfl⟩ fun v c1 c2 => ⟨h8 v c1 c2, rfl⟩)
+    | enter h1 h2 h3 h5 h9 h10 =>
       exact same h9.no_join
-        (went_enter hw' ho hs' ht hn hs h1 h2 h3 h4 h5 h6 h7 h8 h9 fun p c1 c2 => ⟨h10 p c1 c2, rfl⟩)
+        (went_enter hw' ho hI.few hs' ht hn hs h1 h2 h3 h5 h9 fun v fl c1 => ⟨h10 v fl c1, rfl⟩)
     | take h1 h2 _ h3 h4 h5 h6 h7 =>
       exact same (fun c h => by cases h4.symm.trans h)
         (went_take ho hs' ht hn hs h1 h2 h3 h4 h5 h6 fun a b c d c1 c2 => ⟨h7 a b c d c1 c2, rfl⟩)
     | leave h1 h2 h3 h4 h5 h0 h6 =>
       exact same (fun c h => by cases h4.symm.trans h)
-        (went_leave ho hs' ht hn hs h1 h2 h3 h4 h5 h0 fun v val c1 c2 c3 => ⟨h6 v val c1 c2 c3, rfl⟩)
-    | share Q f h1 h2 h3 h4 h5 h6 =>
-      exact same h2.no_join (went_share hs' ht hn hs h1 h2 h3 h4 h5 ⟨h6, rfl⟩)
+        (went_leave ho hs' ht hn hs h1 h2 h3 h4 h5 h0 fun v fl c1 => ⟨h6 v fl c1, rfl⟩)
     | call h1 | exit h1 | spawn _ _ h1 | join h1 | map h1 | unmap h1 => exact absurd h1 hno
   · have hyes : ∀ i, img.code σ.t.rip = some i → i = .syscall := fun i h1 => by
       obtain ⟨_, a1, a2, _⟩ := step_code hs
@@ -80,7 +79,7 @@ theorem Case.goes (h : Case img os hw W P k σ) (hI : Crew tr img os W P D n B s
     cases h with
     | step h1 h2 => exact absurd (hyes _ h1) h2.2.1
     | take h1 h2 => exact absurd (hyes _ h1) h2.2.1
-    | look h1 | enter h1 | leave h1 | share _ _ h1 => cases hyes _ h1
+    | look h1 | enter h1 | leave h1 => cases hyes _ h1
     | call _ h1 h2 h3 h0 h4 h5 h6 =>
       exact same h5 h1 (h2 _) (went_call hs' ht hn hs h1 (h2 _) (h3 r) (.inl h0) h4 h5 fun hr => ⟨h6 r hr, rfl⟩)
     | exit _ h1 h2 h3 h0 h4 h5 h6 h7 h8 => exact goes_exit hI hw' ho hs' hd ht hn hs h1 h2 h3 h0.back hun h4 h5 h6 h7 h8
@@ -93,12 +92,12 @@ theorem Case.goes (h : Case img os hw W P k σ) (hI : Crew tr img os W P D n B s
       | some q => exact goes_spawn hI hw' ho hs' hd ht hn hs h1 (by rw [h2]; rfl) h3 h0.back hun h4 h5 h6 h8 h9
     | join _ h1 h2 h3 h0 h4 h5 h6 h7 h8 h9 =>
       exact goes_join hI hw' ho hs' hd ht hn hs h1 h2 h3 h0.back hun h4 h5 h6 h7 h8 h9
-    | map _ h1 h2 h3 h0 h4 h5 _ h6 h7 =>
+    | map _ h1 h2 h3 h0 h4 h5 hq h6 h7 =>
       refine same h5 h1 (h2 _) ?_
       cases h8 : os.maps (σ.t.reg .rax) σ.t.args r with
       | none => exact went_call hs' ht hn hs h1 (h2 _) h8 (.inl h0.back) h4 h5 fun hr => ⟨h7 r hr h8, rfl⟩
       | some q =>
-        exact went_map (hI.land _ hn) hs' ht hn hs hmap hdis h1 (h2 _) h8 h3 h4 h5 fun val c1 c2 c3 c4 c5 =>
+        exact went_map (hI.land _ hn) hs' ht hn hs hmap hdis h1 (h2 _) h8 h3 (hq _ _ h8) h4 h5 fun val c1 c2 c3 c4 c5 =>
           ⟨h6 r q.1 q.2 val c1 h8 c2 c3 c4 c5, rfl⟩
     | @unmap a len _ h1 h2 h3 h0 h4 _ _ h5 h6 h7 h8 h9 =>
       refine same h6 h1 (h2 _) ?_
@@ -172,7 +171,7 @@ theorem plain_none (h : tr.touches img n = []) : Plain tr img B n := fun y hy =>
 
 /-- The event of a thread at a call that is no answer to it. -/
 theorem Crew.away (hI : Crew tr img os W P D n B s) (hcase : ∀ k σ, P k σ → σ.t.done = false → Case img os hw W P k σ)
-    (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _ => none)
+    (hw' : World tr img W n B s) (ho : Ordered tr img W n B)
     (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args) (hn : tr[n]? = some (s, e))
     (hs : SStep img.code os hw s e s') (hc : Calm e) (hcr : e ≠ .crash) (hdr : ∀ k p, e ≠ .drain k p)
     (hf : Free img os s e) (hq : NoEnd os e) (h0 : ∀ j, s.threads j = none → s'.threads j = none)
@@ -201,7 +200,7 @@ theorem Crew.goes (hI : Crew tr img os W P D n B s)
     (hmap : ∀ n args r, os.maps n args r = img.io.maps n args r)
     (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args) (hdis : Apart os)
     (hcase : ∀ k σ, P k σ → σ.t.done = false → Case img os hw W P k σ)
-    (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _ => none) (hn : tr[n]? = some (s, e))
+    (hw' : World tr img W n B s) (ho : Ordered tr img W n B) (hn : tr[n]? = some (s, e))
     (hs : SStep img.code os hw s e s') (he : Tame e) :
     ∃ B' D', Act tr img os W n B s e s' B' ∧ Crew tr img os W P D' (n + 1) B' s' := by
   have hcr : e ≠ .crash := fun h => by subst h; exact he
@@ -292,7 +291,7 @@ theorem Crew.goes (hI : Crew tr img os W P D n B s)
       | step b1 b2 | take b1 b2 =>
         cases a4.symm.trans b1
         exact absurd rfl (b2.2.2 o)
-      | look b1 | enter b1 | leave b1 | share _ _ b1 | call b1 | exit b1 | spawn _ _ b1 | join b1 | map b1 | unmap b1 =>
+      | look b1 | enter b1 | leave b1 | call b1 | exit b1 | spawn _ _ b1 | join b1 | map b1 | unmap b1 =>
         cases a4.symm.trans b1
   have n3 : ∀ k p, e ≠ .drain k p := fun k p h => h3 ⟨k, p, h⟩
   have n4 : ∀ k a, e ≠ .flush k a := fun k a h => h4 ⟨k, a, h⟩
