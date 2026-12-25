@@ -2829,6 +2829,38 @@ fn before(tree: &arena[Formula], part: item[Formula], whole: item[Formula]) -> i
             let b = value_of(tree, before(tree, *right, at)?)?;
 ```
 
+The recursion is right here because a formula has a largest size. A tree without one is walked by `std.trees`: its list
+of open objects lies in the domain and has room for the whole arena from the beginning, so `trees.create` is the only
+place that can fail, and an object that two others name is told as `.again` and never walked twice:
+
+```gabbro
+use gabbro.memory.arena, gabbro.memory.item, std.trees, std.trees.Branches;
+
+record Folder { size: u64; inside: optional[item[Folder]]; beside: optional[item[Folder]]; }
+
+implement Branches for Folder {
+    fn branch(self: &Self, n: usize) -> item[Self] else Empty {
+        let place = match n {
+            0 => self.inside;
+            1 => self.beside;
+            _ => .none;
+        }
+        let .some(below) = place else fail Empty();
+        return below;
+    }
+}
+
+fn total(tree: &arena[Folder], root: item[Folder]) -> u64 else Failed uses allocate {
+    let mut sum: u64 = 0;
+    let mut way = trees.create(tree, root)?;
+    defer way.free();
+    for step in way.steps() {
+        if let .enter(at) = step { sum = (sum +? tree.get(at)?.size)?; }
+    }
+    return sum;
+}
+```
+
 ```gabbro
 // gabbro/core.gab, continued
 /// Frees an owner and all owners that it holds, those in `published` cells too. Everything else in them
@@ -4791,6 +4823,7 @@ These modules are ordinary Gabbro text in the folder [std](../std/README.md). Th
 | [`std.sort`](../std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by(&mut xs, f)`; the same `_by_heap` for code that owes a bound |
 | [`std.ranking`](../std/ranking.gab) | `Ranking[T, F]`, whose first value in the order `F` is at hand | `Ranking.create(room, f)`, `push(v)`, `pop()`, `first()`, `len` |
 | [`std.walks`](../std/walks.gab) | `Chained`, what every walk can do: `kept(test)` leaves out, `turned(f)` changes; `parts(&xs, n)` | `for word in text.words(line).kept(\|a\| a.len > 3) { }` |
+| [`std.trees`](../std/trees.gab) | `Way[T]`, a walk through a tree in an arena, however deep it is; `Branches`, what an object names below itself | `trees.create(&tree, root)`, `for step in way.steps() { match step { .enter(i) => ...; .between(i) => ...; .leave(i) => ...; .again(i) => ...; } }` |
 | [`std.files`](../std/linux/files.gab), [`std.sockets`](../std/linux/sockets.gab), [`std.ready`](../std/linux/ready.gab) | `Reader`, `Writer`, `Listener`, `Connection`, `Packets`, `Attendant` | below, and in the files |
 | [`std.local`](../std/linux/local.gab) | `Local`, `Door`, messages with open files between programs of one machine | `local.pair()`, `Local.open(name)`, `accept(until)`, `send(bytes, files, until)`, `receive(&mut text, &mut files, until)` |
 | [`std.rings`](../std/linux/rings.gab) | `Rings`, many reads and writes for one call | `add(file)`, `read(file, at, count)`, `write(file, at, bytes)`, `submit(least)`, `under_way()`, `wait(until)`, `next()`, `ask_to_stop(file)` |

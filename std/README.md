@@ -20,6 +20,7 @@ could hold any of these modules itself. What the compiler must know belongs to t
 | [slots](slots.gab) | `Slots[T]`, objects found by a name that never meets another one | memory |
 | [ranking](ranking.gab) | `Ranking[T, F]`, of which the first value is at hand | memory |
 | [sort](sort.gab) | sorting in place, also within a bound of steps | nothing |
+| [trees](trees.gab) | `Way[T]`, a walk through a tree in an arena that keeps its open work in memory and not on the stack | memory |
 | [walks](walks.gab) | walks made of walks, for the head of a `for`: `xs.kept(test)` leaves out, `xs.turned(f)` changes, `parts` gives several at once | nothing |
 
 A hosted system fills the modules that touch the outside: `std.files`, `std.sockets`, `std.local`, `std.rings`,
