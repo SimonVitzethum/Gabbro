@@ -201,7 +201,8 @@ theorem went_spawn (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _
       s'.threads r = some (newborn os t entry sp) ∧ (∀ j, s.threads j = none → s'.threads j ≠ none → j = r) ∧
       (∃ σ', Sees tr img (n + 1) B' s' r (newborn os t entry sp) σ' ∧ P r σ' ∧ σ'.deal = ⟨R, fun _ => none⟩) ∧
       ∀ t', s'.threads k = some t' →
-        ∃ σ', Sees tr img (n + 1) B' s' k t' σ' ∧ P k σ' ∧ σ'.deal = σ.deal.started r ⟨(entry, σ.t.args.getD 2 0), R⟩ := by
+        ∃ σ', Sees tr img (n + 1) B' s' k t' σ' ∧ P k σ' ∧
+          σ'.deal = σ.deal.started r ⟨(entry, σ.t.args.getD 2 0), R⟩ := by
   obtain ⟨_, a0, _, hr⟩ := step_code hs
   cases ht.symm.trans a0
   obtain ⟨j, d1, d2⟩ := hf.first

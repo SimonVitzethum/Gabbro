@@ -83,11 +83,11 @@ inductive Tok where
 
 /-- The reserved words. -/
 def reserved : List String :=
-  ["after", "as", "assert", "at", "backwards", "bounded", "break", "check", "const", "continue", "costs", "declare", "decreases",
-   "defer", "dyn", "else", "ensures", "exists", "fail", "false", "fn", "for", "forall", "from", "if", "implement", "in",
-   "interface", "invariant", "layout", "lend", "let", "loop", "match", "mut", "needs", "on", "out", "protocol", "pub",
-   "record", "requires", "return", "static", "sum_of", "to", "true", "type", "uninit", "union", "use", "uses", "when",
-   "while", "with"]
+  ["after", "as", "assert", "at", "backwards", "bounded", "break", "check", "const", "continue", "costs",
+   "declare", "decreases", "defer", "dyn", "else", "ensures", "exists", "fail", "false", "fn", "for", "forall",
+   "from", "if", "implement", "in", "interface", "invariant", "layout", "lend", "let", "loop", "match", "mut",
+   "needs", "on", "out", "protocol", "pub", "record", "requires", "return", "static", "sum_of", "to", "true",
+   "type", "uninit", "union", "use", "uses", "when", "while", "with"]
 
 /-- The marks of two characters, tried before those of one. -/
 def marks2 : List (Char × Char) :=

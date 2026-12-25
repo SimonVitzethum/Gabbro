@@ -146,8 +146,8 @@ theorem family_wellFormed : DeclsWellFormed familyText := by
     obtain ⟨l, _, rfl⟩ := List.mem_map.mp hl
     exact .inl (declareLine_text l)
 
-/-- **Satisfiable: a text with a family of four contexts is well formed**, and the lines about the first speak of each of
-    the four. -/
+/-- **Satisfiable: a text with a family of four contexts is well formed**, and the lines about the first speak of each
+    of the four. -/
 theorem family_erfuellbar : DeclsWellFormed familyText ∧ (1, 5, 4) ∈ familiesOfText familyText ∧
     ∀ c, 1 ≤ c → c < 5 → headOfText familyText c = 1 := by
   have h : (1, 5, 4) ∈ familiesOfText familyText := by

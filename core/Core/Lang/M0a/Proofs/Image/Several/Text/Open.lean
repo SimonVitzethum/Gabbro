@@ -338,7 +338,8 @@ theorem Next.spawnI (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (
     refine From.told (r := r) hy o rfl (base fl r) ((ans fl r).trans (word_id hr')) hr' hk h2
       (fun i hi => ⟨(hs i hi).1, (hs i hi).2.1, (hs i hi).2.2⟩)
       fun q hq => h3 r q ⟨hq.at_, fun g c1 c2 c3 c4 c5 c6 c7 => ?_, fun b => by rw [hq.own], hq.val, hq.kid, ?_, hr, hd,
-        hq.stand, hq.deal.trans (congrArg (fun a => p.deal.started r ⟨(y.entry c, a), R⟩) e5), hq.small Place.answered_small⟩
+        hq.stand,
+        hq.deal.trans (congrArg (fun a => p.deal.started r ⟨(y.entry c, a), R⟩) e5), hq.small Place.answered_small⟩
     · exact (hq.reg g c1 c2 c7).trans ((kept fl r g c1 c2 c6).trans (congrArg word (e3 g c1 c3 c4 c5)))
     · exact (if_neg (Nat.ne_of_lt hr) : (if r = 2 ^ 64 - 1 then 0 else 1) = 1) ▸ hq.held
   · change os.spawn h (r₁ .rax) _ = _ at hsq
