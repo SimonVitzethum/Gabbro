@@ -160,7 +160,7 @@ fn fit_to_write(name: &[]u8) -> bool {
 fn append_entry(archive: &mut List[u8], name: &[]u8, data: &[]u8, dir: bool) else Failed
     uses allocate
 {
-    let header = build_header(name, data.len as u64, dir) else fail Failed();
+    let header = build_header(name, data.len as u64, dir)?;
     archive.append(&header)?;
     archive.append(data)?;
     let pad = (BLOCK - data.len % BLOCK) % BLOCK;
