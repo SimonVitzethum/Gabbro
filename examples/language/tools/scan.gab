@@ -48,8 +48,8 @@ fn take_field[T: fields[Scanned]](to: &mut T, field: &[]u8, word: &[]u8) else Ma
 
 record Request { path: Word; major: u8; minor: u8; }
 
-fn reads_a_request() -> bool on test {
+fn reads_a_request() -> bool else Failed on test {
     let mut request = Request(path: Word(bytes: [0; 64], len: 0), major: 0, minor: 0);
-    scan(&mut request, "GET <path> HTTP/<major>.<minor>", "GET /index HTTP/1.1") else return false;
+    scan(&mut request, "GET <path> HTTP/<major>.<minor>", "GET /index HTTP/1.1")?;
     return request.path.bytes[0 ..< request.path.len].same("/index") && request.major == 1;
 }

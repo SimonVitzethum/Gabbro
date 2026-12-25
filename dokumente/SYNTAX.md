@@ -269,6 +269,7 @@ the refusals and what to do about each.
 
 An attribute controls representation, speed or protection, never a result. The set is closed [`name-unknown`]; one that
 cannot be honoured is refused [`attribute-impossible`], and so are `@guard`, `@fresh` and `@error` outside the language.
+Several stand in the order of this table, each once [`syntax-error`].
 
 | Attribute | Effect |
 |---|---|
@@ -812,8 +813,10 @@ Where one case counts, it stands alone. `let .some(x) = e else { ... }` binds wh
 block; the `else` runs for every other case and does not reach its end [`handler-falls-through`]. Where the checker
 decides that no other case is there, the `else` is left out, `let .some(x) = self.places[i].take();`; if one can be,
 that is refused with its values [`assert-unproven`]. `if let .some(x) = e { ... } else { ... }` binds it for the first
-block, and the `else` may be missing. If `e` can also fail, it has its `?`. Both are the `match` with that case and `_`.
-A field of a case is reached in these three ways only.
+block, and the `else` may be missing. Conditions on what it holds follow, `if let .some(old) = least && old.rank <= rank
+{ ... }`; then the `else` runs where the case or one of them is missing. If `e` can also fail, it has its `?`. Both are
+the `match` with that case and `_`. An arm of a `match` has no condition: so its patterns alone show that every case has
+its arm, and what an arm asks stands in its body. A field of a case is reached in these three ways only.
 
 ```gabbro
 fn first_even(xs: &[]optional[u32]) -> optional[u32] {
@@ -7301,7 +7304,7 @@ let_stmt        = "let" ( binding [ ":" type ] ( ";" | "=" tail ) | one_case "="
 binding         = [ "mut" ] IDENT | "_" | "(" named { "," named } ")" ;  named = [ IDENT ":" ] binding ;
 tail            = expr end | choice ;
 choice          = value_if | "match" expr { "," expr } "{" { row { "|" row } "=>" ( tail | leave ) } "}" ;
-value_if        = "if" [ "let" one_case "=" ] expr "{" value "}" "else" ( value_if | "{" value "}" ) ;
+value_if        = "if" condition "{" value "}" "else" ( value_if | "{" value "}" ) ;
 value           = expr | leave ;
 end             = ";" | "else" ( IDENT ( block | "=>" ( choice | leave | expr ";" ) ) | other | expr ";" ) ;
 other           = block | leave ;
@@ -7310,7 +7313,8 @@ assign_op       = "=" | "+=" | "-=" | "*=" | "/=" | "%=" | "&=" | "|=" | "^=" | 
 leave           = return_stmt | "fail" expr ";" | ( "break" | "continue" ) [ IDENT ] ";" ;
 return_stmt     = "return" ( ";" | IDENT ( ":" expr | "," given ) { "," given } ";" | tail ) ;
 given           = IDENT [ ":" expr ] ;
-if_stmt         = "if" [ "let" one_case "=" ] expr block [ "else" ( if_stmt | block ) ] ;
+if_stmt         = "if" condition block [ "else" ( if_stmt | block ) ] ;
+condition       = "let" one_case "=" quantity { "&&" comparison } | expr ;
 when_stmt       = "when" expr block [ "else" ( when_stmt | block ) ] ;
 match_stmt      = "match" expr { "," expr } "{" { row { "|" row } "=>" act } "}" ;
 act             = block | leave | expr ( assign_op tail | end ) ;  row = pattern { "," pattern } ;
@@ -7320,11 +7324,11 @@ part            = [ IDENT ":" ] ( binding | one_case | number [ range_op number 
 bound           = number | path ;  number = [ "-" ] literal ;
 with_stmt       = "with" guard { "," guard } block [ "else" ( IDENT block | other ) ] ;
 guard           = [ IDENT "=" ] expr ;
-loop_stmt       = [ IDENT ":" ] ( ( "while" expr | "loop" ) { loop_clause } block [ "else" other ]
+loop_stmt       = [ IDENT ":" ] ( ( "while" expr | "loop" ) [ bounded ] { invariant } [ decreases ] block
+                    [ "else" other ]
                   | "for" [ IDENT "," ] ( IDENT | "_" ) "in" source [ "backwards" | "on" expr [ "," expr ] ]
-                    { for_clause } block ) ;
-for_clause      = "invariant" clause ;
-loop_clause     = "bounded" expr | "invariant" clause | "decreases" clause ;
+                    { invariant } block ) ;
+bounded         = "bounded" expr ;  invariant = "invariant" clause ;  decreases = "decreases" clause ;
 ```
 
 **One semicolon rule.** A statement or declaration ends with `;` unless its last token is `}`. Lists have no comma after
@@ -7750,7 +7754,7 @@ of its own; it needs those on which its expansion rests, and its section names t
 | `loop bounded n { B } else { E }` | a counter of `n` tested before each pass, for a `deadline` `time.passed(n)`; `E` when it is used up |
 | `a && b` | `let mut r = a; if r { r = b; }`, then `r`; the right operand is evaluated only if needed |
 | `a \|\| b` | `let mut r = a; if !r { r = b; }`, then `r` |
-| `let .c(x) = e else { E }` and the rest `R` of the block; `if let .c(x) = e { S } else { E }`; `let .c(x) = e;` | `match e { .c(x) => { R } _ => { E } }`; `match e { .c(x) => { S } _ => { E } }`; `let .c(x) = e else { assert false; }` |
+| `let .c(x) = e else { E }` and the rest `R` of the block; `if let .c(x) = e { S } else { E }`; with `&& p` behind `e`; `let .c(x) = e;` | `match e { .c(x) => { R } _ => { E } }`; `match e { .c(x) => { S } _ => { E } }`; `if p { S } else { E }` for that `S`, `E` compiled once; `let .c(x) = e else { assert false; }` |
 | `match` on a union | a branch on the tag, and access to the payload in the branch |
 | `match e, f { .c(.d(x)), 1 => { A } _ => { E } }`, patterns in patterns and several values | `e` and `f` get names, a tree of tests, each on a tag or number that was not tested on the way, sets `way` to the number of the first arm that fits; `match way` has each body once and binds the parts at its begin |
 | `match s { "a" => { A } _ => { E } }` | `if s.same("a") { A } else { E }`, with `s` evaluated once |

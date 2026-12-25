@@ -53,8 +53,8 @@ fn gives_up_when_the_line_is_stuck() -> bool on test {
     return line.data.seen() == 0;
 }
 
-fn sets_the_speed() -> bool on test {
+fn sets_the_speed() -> bool else Failed on test {
     let mut console = Ns16550(uart: line, divisor: 0x0102);
-    console.prepare() else return false;
+    console.prepare()?;
     return line.divisor_low.seen() == 2 && line.divisor_high.seen() == 1 && line.line.seen() == 3;
 }
