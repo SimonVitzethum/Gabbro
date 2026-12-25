@@ -17,6 +17,15 @@ open Gabbro.Core Gabbro.Core.Goal
 variable {I : Img} {T' : Mid → Due → Pt → Prop} {o u v : Mid} {d d₀ : Due} {t : S.Thread} {s s' : S.SState}
   {img : S.SImage} {os : S.Os} {hw : S.SHw} {e : S.SEv}
 
+theorem only_set {th : Nat → Option S.Thread} (h : th = fun j => if j = 0 then some t else none) (u : S.Thread) :
+    (fun j => if j = 0 then some u else th j) = fun j => if j = 0 then some u else none := by
+  subst h
+  funext j
+  show (if j = 0 then some u else if j = 0 then some t else none) = _
+  by_cases h0 : j = 0
+  · rw [if_pos h0, if_pos h0]
+  · rw [if_neg h0, if_neg h0, if_neg h0]
+
 theorem Alive.lines (h : Bound I u d t s) {e' : Option Deed} (hs : u.Step e' v) (hq : Quiet e')
     (hl : Leads I Nowhere v d (ptOf t s))
     (hd : t.done = false) : Bound I v d t s :=

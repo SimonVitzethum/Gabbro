@@ -123,16 +123,42 @@ def mappedAfter (os : S.Os) (t : S.Thread) (r : Nat) (mp : List (Nat × Nat)) : 
 
 variable {I : Img} {img : S.SImage} {os : S.Os} {hw : S.SHw}
 
+/-- The memory after an answered call. -/
+def memAfter (os : S.Os) (t : S.Thread) (r : Nat) (m : S.Bytes) : S.Bytes :=
+  match os.maps (t.reg .rax) t.args r with
+  | some (a, n) => S.zeroed (t.view m) a n
+  | none => if drained os t r = true then t.view m else m
+
+/-- What a call that stops no thread leaves of the machine, on any processor. -/
+theorem call_after (H : Hosted img os hw) (hw' : S.SHw) {s : S.SState} {k r : Nat} {t : S.Thread}
+    (h2 : os.stops (t.reg .rax) t.args = none) :
+    (S.callState os hw' s k t r []).stopping = s.stopping ∧
+      (S.callState os hw' s k t r []).mapped = mappedAfter os t r s.mapped ∧
+      (S.callState os hw' s k t r []).mem = memAfter os t r s.mem := by
+  refine ⟨?_, rfl, ?_⟩
+  · simp only [S.callState, S.SState.stopped, h2]
+  · have hd : ∀ b : Bool, (if b = true then (let d1 := S.drainAll k t.buf s.mem s.stale; S.drainAll k [] d1.1 d1.2)
+        else (s.mem, s.stale)).1 = if b = true then t.view s.mem else s.mem := by
+      intro b
+      cases b with
+      | false => rfl
+      | true => exact drainAll_fst k t.buf s.mem s.stale
+    cases hm : os.maps (t.reg .rax) t.args r with
+    | none =>
+      simp only [S.callState, memAfter, hm]
+      exact (hd _).trans (by rw [drained, hm])
+    | some x =>
+      simp only [S.callState, memAfter, hm, H.persistent, H.zeroes, and_true]
+      exact congrArg (fun m : S.Bytes => S.zeroed m x.1 x.2) (hd true)
+
 /-- What a call that starts and stops no thread leaves of the machine. -/
 theorem call_state (H : Hosted img os hw) {s : S.SState} {k r : Nat} {t : S.Thread} (h3 : t.reg .rax ≠ 3)
     (h8 : t.reg .rax ≠ 8) :
     (S.callState os hw s k t r []).threads = (fun j => if j = k then some (answered os hw t r) else s.threads j) ∧
       (S.callState os hw s k t r []).stopping = s.stopping ∧
       (S.callState os hw s k t r []).mapped = mappedAfter os t r s.mapped ∧
-      (S.callState os hw s k t r []).mem = (match os.maps (t.reg .rax) t.args r with
-        | some (a, n) => S.zeroed (t.view s.mem) a n
-        | none => if drained os t r = true then t.view s.mem else s.mem) := by
-  obtain ⟨c, hc, hio, hsp, _⟩ := H.keeps
+      (S.callState os hw s k t r []).mem = memAfter os t r s.mem := by
+  obtain ⟨c, hc, hio, hsp, _⟩ := id H.keeps
   have h1 : os.spawn s.hist (t.reg .rax) t.args = none := by
     cases h : os.spawn s.hist (t.reg .rax) t.args with
     | none => rfl
@@ -144,23 +170,9 @@ theorem call_state (H : Hosted img os hw) {s : S.SState} {k r : Nat} {t : S.Thre
       have h := ((hc.stops _ _ _).mp h).1
       rw [hio] at h
       exact absurd ((decide_eq_true_iff (p := t.reg .rax = 8)).mp h) h8
-  refine ⟨funext fun j => ?_, ?_, rfl, ?_⟩
-  · simp only [S.callState, h1]
-    rfl
-  · simp only [S.callState, S.SState.stopped, h2]
-  · have hd : ∀ b : Bool, (if b = true then (let d1 := S.drainAll k t.buf s.mem s.stale; S.drainAll k [] d1.1 d1.2)
-        else (s.mem, s.stale)).1 = if b = true then t.view s.mem else s.mem := by
-      intro b
-      cases b with
-      | false => rfl
-      | true => exact drainAll_fst k t.buf s.mem s.stale
-    cases hm : os.maps (t.reg .rax) t.args r with
-    | none =>
-      simp only [S.callState, hm]
-      exact (hd _).trans (by rw [drained, hm])
-    | some x =>
-      simp only [S.callState, hm, H.persistent, H.zeroes, and_true]
-      exact congrArg (fun m : S.Bytes => S.zeroed m x.1 x.2) (hd true)
+  refine ⟨funext fun j => ?_, call_after H hw h2⟩
+  simp only [S.callState, h1]
+  rfl
 
 /-- An answered call as the image sees it. -/
 theorem call_pt (H : Hosted img os hw) {s : S.SState} {k r : Nat} {t : S.Thread} (h3 : t.reg .rax ≠ 3)
@@ -176,7 +188,7 @@ theorem call_pt (H : Hosted img os hw) {s : S.SState} {k r : Nat} {t : S.Thread}
   have h9 : os.callFlags (t.reg .rax) t.args t.reg t.flags = t.flags := hc.keepsFlags _ _ _ _ (by rw [hio]; rfl)
   refine ⟨hw.retAddr (t.rip + 1), hw.rflags t.flags, ?_⟩
   have h10 : (answered os hw t r).view (S.callState os hw s k t r []).mem = viewAfter os t r (t.view s.mem) := by
-    rw [h6, viewAfter]
+    rw [h6, viewAfter, memAfter]
     show List.foldl _ _ (if drained os t r = true then [] else t.buf ++ S.wordPendings []) = _
     cases hm : os.maps (t.reg .rax) t.args r with
     | some x =>
