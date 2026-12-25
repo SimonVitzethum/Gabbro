@@ -28,8 +28,9 @@ def STrace.BareSync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
       tr.op img j = some (.join c) ∧ ¬ CrashBetween tr i j) ∨
     (∃ t kk u, tr.stopEnds j t kk u ∧ (tr.thread i = some t ∨
       (∃ s p, tr[i]? = some (s, SEv.drain t p)) ∨
-      ∃ k th c base keep w, tr.thread i = some k ∧ tr.threadAt (i + 1) k = some th ∧ th.buf = [] ∧
-        tr.op img i = some (.give c base keep w) ∧ tr.ctx img j t = some c) ∧ ¬ CrashBetween tr i j) ∨
+      ∃ k th, tr.thread i = some k ∧ tr.threadAt (i + 1) k = some th ∧ th.buf = [] ∧ (tr.stops img i t ∨
+        ∃ c base keep w, tr.op img i = some (.give c base keep w) ∧ tr.ctx img j t = some c)) ∧
+      ¬ CrashBetween tr i j) ∨
     (∃ s, tr[j]? = some (s, SEv.crash) ∨ tr[j]? = some (s, SEv.crashWarm)) ∨
       (∃ s, tr[i]? = some (s, SEv.crash) ∨ tr[i]? = some (s, SEv.crashWarm)) ∨
       (∃ s k n args ps p s' k' n' args' r' ps' q, tr[i]? = some (s, SEv.call k n args 0 ps) ∧

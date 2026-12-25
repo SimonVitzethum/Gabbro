@@ -190,11 +190,9 @@ inductive SRun (img : SImage) (os : Os) (hw : SHw) : SState → List (SState × 
 abbrev STrace := List (SState × SEv)
 
 /-- The thread whose instruction, system call or flush the step at `i` is; drains, evictions, crashes and
-    faults are no instruction of a thread. A `stopNow` is no thread's instruction: it is attributed
-    here to its stopper (the thread whose earlier stop call it takes effect), because this attribution
-    is program order (the stopper's steps before and after it are the ones happens-before relates, and
-    the victim's regions pass to it). `SEv.thread` attributes the same step to the victim instead, for
-    scheduling and fairness; the two attributions are deliberately different and are not interchangeable. -/
+    faults are no instruction of a thread. Nor is a `stopNow`: the stopper's instruction is its earlier stop call,
+    whose buffer may still hold stores when the victim stands still, so the order of a stop starts at that call
+    (`STrace.Sync`). `SEv.thread` attributes the step to the victim, for scheduling and fairness. -/
 def STrace.thread (tr : STrace) (i : Nat) : Option Nat :=
   (tr[i]?).bind fun p => match p.2 with
     | .exec k _ => some k
@@ -204,7 +202,6 @@ def STrace.thread (tr : STrace) (i : Nat) : Option Nat :=
     | .wait k => some k
     | .intr k => some k
     | .miss k => some k
-    | .stopNow _ k => some k
     | _ => none
 
 /-- The thread `k` as it was before the step at `i`. -/
@@ -390,8 +387,8 @@ def STrace.ReadsMemory (tr : STrace) (j k a : Nat) : Prop :=
     its word from memory with no intervening write of the word; an arrived store before each later arrival from the
     same buffer and each later step of its thread that leaves the buffer empty; locked instructions on one word in
     order, and a locked instruction before such a read; a spawn with empty buffer before the new thread; an exit
-    leaving the thread's buffer empty, or a stop, before a join of its context; every step of a thread,
-    every drain of its buffer and every give to its context with empty buffer before a stop of it;
+    leaving the thread's buffer empty, or a stop, before a join of its context; every step of a thread, every drain
+    of its buffer, every give to its context and the call that stops it, each with empty buffer, before it stands still;
     an unmap answered with zero before a later mapping over its range (the host hands out no range it still takes back);
     every step around a crash. -/
 def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
@@ -412,8 +409,9 @@ def STrace.Sync (tr : STrace) (img : SImage) (i j : Nat) : Prop :=
       tr.op img j = some (.join c) ∧ ¬ CrashBetween tr i j) ∨
     (∃ t kk u, tr.stopEnds j t kk u ∧ (tr.thread i = some t ∨
       (∃ s p, tr[i]? = some (s, SEv.drain t p)) ∨
-      ∃ k th c base keep w, tr.thread i = some k ∧ tr.threadAt (i + 1) k = some th ∧ th.buf = [] ∧
-        tr.op img i = some (.give c base keep w) ∧ tr.ctx img j t = some c) ∧ ¬ CrashBetween tr i j) ∨
+      ∃ k th, tr.thread i = some k ∧ tr.threadAt (i + 1) k = some th ∧ th.buf = [] ∧ (tr.stops img i t ∨
+        ∃ c base keep w, tr.op img i = some (.give c base keep w) ∧ tr.ctx img j t = some c)) ∧
+      ¬ CrashBetween tr i j) ∨
     (∃ s, tr[j]? = some (s, SEv.crash) ∨ tr[j]? = some (s, SEv.crashWarm)) ∨
       (∃ s, tr[i]? = some (s, SEv.crash) ∨ tr[i]? = some (s, SEv.crashWarm)) ∨
       (∃ s k n args ps p s' k' n' args' r' ps' q, tr[i]? = some (s, SEv.call k n args 0 ps) ∧
