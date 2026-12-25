@@ -187,7 +187,7 @@ variable {p : Prog} {hw : Hw} {u₀ : CSys}
 theorem Prog.pointless {pc : Nat} {i : Instr} (h : (elaborateText p.text).instr pc = some i) :
     ∀ n, i ≠ .mark n ∧ i ≠ .require n := by
   refine Prog.text_all (Q := fun i => ∀ n, i ≠ .mark n ∧ i ≠ .require n)
-    (fun h n => ⟨fun he => (by rw [he] at h; exact h), fun he => (by rw [he] at h; exact h)⟩) (fun {a} _ n => ?_)
+    (fun h n => ⟨fun he => (by rw [he] at h; exact h), fun he => (by rw [he] at h; exact h)⟩) (fun {_ a} _ n => ?_)
     p.whole_held h
   cases a with
   | more x on => rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, rfl⟩

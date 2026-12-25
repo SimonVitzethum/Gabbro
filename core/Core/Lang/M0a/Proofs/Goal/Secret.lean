@@ -196,6 +196,7 @@ theorem Starts.secret {q : Prog} (hq : q.Ok) {h : Hw} (hh : M.rowsHold q.text h)
   rw [CodeModel.step, hc] at hr
   exact (st.guarantees hq ⟨hh.1, hh.2.1⟩ hr).2.1.memorySafe
 
+include he in
 /-- A text the checker accepts starts no context. -/
 theorem model_startless (ha : ∀ t, M.accepts t = accepts t) {p : String} (hp : M.accepts p = true) (pc x y d : Nat) :
     (M.code p).instr pc ≠ some (.spawn x y d) := fun h => model_form M ha he hp h
@@ -244,7 +245,7 @@ theorem goal_secureFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFault
   intro p h hp hh hcpu ℓ s ctl ua t0 img ua0 hs hd hdr hctl _
   have ho := model_ordered M ha hp
   have hl := fun q => model_qlabel M ho q
-  obtain ⟨_, _, _, _, _, cls⟩ := hp.headed
+  obtain ⟨_, _, _, _, _, cls⟩ := ho.headed
   have hsafe := fun {es v} (hr : ReachesBy (M.step p h) ⟨s, ctl, ua, []⟩ es v) =>
     (hAf p h hp hh hcpu s ctl ua hs hd hdr hctl hr (model_within M ho _)).1.memorySafe
   refine ⟨fun _ _ => ⟨secureA_of M he ho hh, secureB_of M he ho hh (E := fun h => M.execsBFrom p h t0 img ua0)
