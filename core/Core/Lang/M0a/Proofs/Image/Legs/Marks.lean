@@ -24,6 +24,14 @@ def tame : S.SInstr → Bool
   | .locked .. | .clflush .. | .mac .. | .hash .. => false
   | _ => true
 
+/-- The instruction flushes nothing and uses no key. -/
+def dry : S.SInstr → Bool
+  | .clflush .. | .mac .. | .hash .. => false
+  | _ => true
+
+theorem dry_tame {i : S.SInstr} (h : tame i = true) : dry i = true := by
+  cases i <;> first | rfl | cases h
+
 /-- Every instruction of `c` is tame and has a mark of an image. -/
 def Marked (c : SCode) : Prop := ∀ x ∈ c, tame x.1 = true ∧ Marking x.2
 
