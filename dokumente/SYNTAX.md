@@ -8284,6 +8284,12 @@ duration rows of the target bound (section 15). The build report names each plac
 | a program whose image has several lengths of vectors | one question to the processor at its start, and calls of the chosen version through a table where it is not reached from another one | with one length |
 | a float seen as bits under the policy `deterministic` | a comparison and a selection | on processors with a single NaN; without the policy |
 | `load_grouped`, `matrix.load` | bringing the tile into the order of the unit | where the unit takes rows as they lie |
+| a call that can fail, its `?` or `else` | one comparison and a branch behind the call; the error comes back where the result would | where the call is put in place and cannot fail there |
+| `loop bounded n`, `while ... bounded n` | a counter, one comparison a pass | where the compiler sees that the other condition ends it first |
+| `loop bounded until` | one reading of the clock a pass, as in the row below | never: a short pass belongs into a loop of its own inside |
+| a value that moves into a call, a record, a union or a result | its bytes; above 64 of them only the address of the place where they shall stand, so that they are built or left there | in registers, up to two words |
+| `match` on texts | the length and then the bytes, for one text after another | a length that no text has: one comparison each |
+| a text with holes | one part of 24 bytes on the stack for each hole and each piece of text; digits are made by the call that writes | a text without holes is a constant |
 | `time.now`, `from_now` and what reads the clock, in a hosted program | a call of the system; where the platform names a counter and the domain is public, one read of it and a multiplication | in a kernel; in a wait with `until:` |
 | the start of a hosted program | a call of the system for each of its `ignored_signals` and `stop_signals`, and one for each worker that a pool begins with | on bare hardware; for a list that is empty |
 | `call`, `enable`, `route` of `interrupts` and what reads the clock, where the controller or timer is a `.driver` | interrupts off around it, two instructions | where they are off already |
