@@ -53,7 +53,7 @@ theorem Born.region (hm : MemSafe tr img)
 /-- **An older store of another thread.** Where a store over a word that `i` accesses as its own still stands in the
     buffer of another thread at `j`, the word was allocated anew between `i` and `j`. -/
 theorem SRun.renewed {t : SState} (hr : SRun img os hw (SState.start os) tr t) (ho : Drained tr img os)
-    (hc : tr.Cold) (hs : tr.Unstopped) (hm : MemSafe tr img) (hd : Disjoint tr img)
+    (hc : tr.Cold) (hm : MemSafe tr img) (hd : Disjoint tr img)
     (hfill : ∀ hist n args view mapped r ps, os.answer hist n args view mapped r ps → ∀ p ∈ ps, ∃ a len,
       img.io.fills n args = some (a, len) ∧ a ≤ p.addr ∧ p.addr + p.bytes.length ≤ a + len)
     {i j k a : Nat} {acc : SAccess} (hacc : tr.access img i = some acc) (hl : acc.locked = false)
@@ -65,7 +65,7 @@ theorem SRun.renewed {t : SState} (hr : SRun img os hw (SState.start os) tr t) (
     (kc : k ≠ acc.thread) {th : Thread} (h1 : s.threads k = some th) {p : Pending} (h2 : p ∈ th.buf)
     (h3 : p.addr ≤ a) (h4 : a < p.addr + p.bytes.length) : Renewed tr img i j acc.addr := by
   by_contra new
-  obtain ⟨q, u, e', q1, q2, q3, q4, q5⟩ := hr.left ho hc hs hj h1 h2
+  obtain ⟨q, u, e', q1, q2, q3, q4, q5⟩ := hr.left ho hc hj h1 h2
   obtain ⟨v, hx, -⟩ := hr.at_ q1
   obtain ⟨⟨z, z1, z2, z3, z4, z5⟩, cr, br, sr, lr, r1, r2, r3, r4⟩ := q2.region hm hfill q1 hx h3 h4
   obtain ⟨hn, m, b, n, l, m1, m2, m3, m4⟩ := mark q z z1 z2 (fun h => kc (z3.symm.trans h)) z4 z5
@@ -112,11 +112,11 @@ theorem SRun.renewed {t : SState} (hr : SRun img os hw (SState.start os) tr t) (
     exact kc (Option.some.inj ((q5 cq g3 c8 c9).symm.trans c5))
 
 /-- **Whole units over S.** A run from the start that is memory safe, whose accesses to words others reach are marked,
-    without a restored snapshot or a stop taking effect and on hardware that resets no thread alone, has whole units. -/
+    without a restored snapshot and on hardware that resets no thread alone, has whole units. -/
 theorem SRun.whole {t : SState} (hr : SRun img os hw (SState.start os) tr t) (hm : MemSafe tr img)
     (hd : Disjoint tr img) (hs : SharedMarked tr img hw)
     (hres : ∀ (i : Nat) (s : SState), tr[i]? ≠ some (s, SEv.restore))
-    (hstop : tr.Unstopped) (hmap : ∀ n args r, os.maps n args r = img.io.maps n args r)
+    (hmap : ∀ n args r, os.maps n args r = img.io.maps n args r)
     (hunm : ∀ n args, os.unmaps n args = img.io.unmaps n args) (hload : os.loaded = img.loaded)
     (hfill : ∀ hist n args view mapped r ps, os.answer hist n args view mapped r ps → ∀ p ∈ ps, ∃ a len,
       img.io.fills n args = some (a, len) ∧ a ≤ p.addr ∧ p.addr + p.bytes.length ≤ a + len)
@@ -310,7 +310,7 @@ theorem SRun.whole {t : SState} (hr : SRun img os hw (SState.start os) tr t) (hm
                     rw [m2] at h7
                     obtain ⟨p, m3, m4, m5⟩ := word_of h7
                     refine (new (hr.renewed ⟨hres, hm.traps, fun n args r => by
-                        rw [Os.drains, SysIO.drains, hmap, hunm]⟩ (hr.cold h30) hstop hm hd hfill k1 k6 k3 k4
+                        rw [Os.drains, SysIO.drains, hmap, hunm]⟩ (hr.cold h30) hm hd hfill k1 k6 k3 k4
                       (fun cq bq sq lq c1 c2 c3 c4 => ?_) (fun q z z1 z2 z3 z4 z5 => ?_) hj
                       (by unfold STrace.thread; rw [hj]; rfl) (fun h => kc (h.trans k2)) m2 m3 m4 m5)).elim
                     · obtain ⟨kd, pp, ly, c5⟩ := id c1
