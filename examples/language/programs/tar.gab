@@ -110,7 +110,7 @@ fn parse_header(block: &[BLOCK]u8) -> Entry else Malformed {
     let size = parse_octal(&block[124 ..< 136])?;
     let dir = block[156] == '5';
     if !dir && block[156] != '0' && block[156] != 0 { fail Malformed(); }
-    return Entry(name: name, size: size, dir: dir, offset: 0);
+    return Entry(name, size, dir, offset: 0);
 }
 
 /// Every entry of `data`, in order. The data of each entry is checked to lie in `data`.

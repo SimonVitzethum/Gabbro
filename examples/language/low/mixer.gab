@@ -149,7 +149,7 @@ fn Mixer.silence(self: &mut Mixer) {
     board.dac.start.start(0);
 }
 
-fn Mixer.close(self: Mixer) -> own[[]i16, pages] else Quarantined {
+fn Mixer.close(self: Mixer) -> own[[]i16, pages] else Quarantined uses wait confirmation {
     return self.buffer.take_back()?;
 }
 
