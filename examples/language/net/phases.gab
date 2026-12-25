@@ -1,0 +1,63 @@
+// A conversation with a deadline in every phase: greet, exchange, part. The rules are functions that touch nothing,
+// so a test asks them without a network and without a clock; one loop around them asks, waits and hands over what came.
+
+declare app: domain(memory: 1 << 20);
+declare peer: party;
+
+declare talk: question[Frame, Frame] to peer;
+
+layout Frame { kind: Kind at 0; number: le[u32] at 4; }
+
+union Kind: u8 { hello = 1; data = 2; part = 3; other(u8); }
+
+/// Each phase holds the sum so far.
+union Phase { greeting; exchanging(u64); parting(u64); ended(u64); broken; }
+
+union Event { heard(kind: Kind, number: u32); late; }
+
+/// The whole protocol: what follows, and until when an answer may take.
+fn after(phase: Phase, e: Event) -> Phase {
+    return match phase, e {
+        .greeting, .heard(kind: .hello, _) => .exchanging(0);
+        .exchanging(sum), .heard(kind: .data, number) => .exchanging(sum +% number as u64);
+        .exchanging(sum), .heard(kind: .part, _) => .ended(sum);
+        .exchanging(sum), .late => .parting(sum);
+        .parting(sum), .heard(_) | .parting(sum), .late => .ended(sum);
+        .ended(sum), _ => .ended(sum);
+        _, _ => .broken;
+    }
+}
+
+/// What is said in a phase, and how long the answer may take.
+fn step(phase: Phase) -> (say: Frame, most: time.Duration) else Ended {
+    match phase {
+        .greeting => return say: Frame(kind: .hello, number: 0), most: time.seconds(1);
+        .exchanging(sum) => return say: Frame(kind: .data, number: wrap::[u32](sum)), most: time.seconds(5);
+        .parting(_) => return say: Frame(kind: .part, number: 0), most: time.milliseconds(200);
+        .ended(_) | .broken => fail Ended();
+    }
+}
+
+record Ended;
+
+/// The sum of what the other side has told.
+pub fn converse() -> u64 else Failed uses ask talk, wait event, machine {
+    let mut phase: Phase = .greeting;
+    loop bounded 100 {
+        let (say, most) = step(phase) else break;
+        let answer = talk.ask(say);
+        let frame = answer.wait(until: most.from_now()) else {
+            phase = after(phase, .late);
+            continue;
+        }
+        phase = after(phase, .heard(kind: frame.kind, number: frame.number));
+    } else { }
+    let .ended(sum) = phase else fail Failed();
+    return sum;
+}
+
+fn parts_after_a_silence() -> bool on test {
+    let quiet: Phase = after(.exchanging(7), .late);
+    let .ended(sum) = after(quiet, .late) else return false;
+    return sum == 7;
+}

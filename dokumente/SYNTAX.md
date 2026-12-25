@@ -369,6 +369,7 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 | A server | [server/main](../examples/language/server/main.gab), [server/echo](../examples/language/server/echo.gab), [std/linux/calls](../std/linux/calls.gab), [std/linux/files](../std/linux/files.gab), [std/linux/sockets](../std/linux/sockets.gab), [std/linux/ready](../std/linux/ready.gab), [platform/linux_x86_64](../examples/language/platform/linux_x86_64.gab), [platform/linux_aarch64](../examples/language/platform/linux_aarch64.gab) | workers, a shared map and requests with a deadline; the library of its system |
 | Keys and records of TLS 1.3 | [net/handshake](../examples/language/net/handshake.gab), [net/records](../examples/language/net/records.gab), [net/client](../examples/language/net/client.gab) | a whole key schedule, a sealer that owns its nonce, a program file that opens a channel |
 | A log on a disk | [storage/log](../examples/language/storage/log.gab) | an `ondisk` layout, order by `flush`, what a crash leaves |
+| Parts for others | [net/pool](../examples/language/net/pool.gab), [storage/btree](../examples/language/storage/btree.gab), [net/phases](../examples/language/net/phases.gab) | connections of any kind behind an interface, `lock_when`; nodes in an arena, a cursor; a protocol as one `match`, with a deadline in each phase |
 | Words of a file; list, map, short text, sorting | [tools/words](../examples/language/tools/words.gab), [std/list](../std/list.gab), [std/map](../std/map.gab), [std/short](../std/short.gab), [std/sort](../std/sort.gab) | an application; library modules whole, with linear elements |
 | Many operations for one call | [tools/copies](../examples/language/tools/copies.gab), [std/linux/rings](../std/linux/rings.gab) | memory shared with the system, answers that fit one operation only |
 | Bytes from the fields of a record, a parser from its form | [tools/packed](../examples/language/tools/packed.gab), [tools/scan](../examples/language/tools/scan.gab) | `fields`, one function for every record; a type as the description of an input |
@@ -1419,11 +1420,12 @@ no instance.
 
 **What follows from a type.** The parameter of an interface is a type that the implementing type brings with it, for a
 type implements an interface once. So `S: Walk` is enough, and `S.T` is what `S` gives for the `T` of `Walk[T]`; the
-argument is written where it is fixed, `S: Walk[u32]`. So a type can say by what others ask for it: the maps of `std`
-look for a `K: Key` by its `K.N`, which `Key[N]` gives, for a number the number itself and for a `List[u8]` a text. The
-header stays `Map.get(self: &mut? Self, key: K.N)`, and `lines.get("main")` makes no list to find one. A parameter with
-`= x` behind it may be left out from the end of the list, as the language does with `own[T, H: heap = heap]`: `List[u8]`
-uses the heap of the program and `List[u8, packets]` the one named `packets` (section 16.11).
+argument is written where it is fixed, `S: Walk[u32]`. A function of the interface without `self` is called by the type,
+`C.connect(&to, until)`. So a type can say by what others ask for it: the maps of `std` look for a `K: Key` by its
+`K.N`, which `Key[N]` gives, for a number the number itself and for a `List[u8]` a text. The header stays `Map.get(self:
+&mut? Self, key: K.N)`, and `lines.get("main")` makes no list to find one. A parameter with `= x` behind it may be left
+out from the end of the list, as the language does with `own[T, H: heap = heap]`: `List[u8]` uses the heap of the
+program and `List[u8, packets]` the one named `packets` (section 16.11).
 
 **What an implementation owes.** Each function has the parameters, the result and the errors that the interface names,
 with the implementing type for `Self` and its arguments for the parameters [`contract-mismatch`]. A result `&mut T`
@@ -2682,7 +2684,7 @@ fn run(xs: own[[]u64]) -> u64 {
 `memory` of its domain allows: a start takes the stack and the state of the context from there, so the domain is the
 bound that the checker uses, and one start too many is refused like every other, `NotStarted`. How many a program starts
 it decides while it runs, `for _ in 0 ..< cpu.available()`. An entry without `count:` counts as several contexts
-wherever the rules ask for one (section 11.4).
+wherever the rules ask for one, as for a device.
 
 **Stacks.** The need of an entry or a pool is known: the deepest way of calls in the entry, in each task and in each
 pass that runs there (section 7.5). Without `stack:` a context gets exactly that; `stack: n` states a limit that the
