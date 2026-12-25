@@ -404,13 +404,15 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 
 **Modules.** A file is a module; its path below the source root is its name (`net/records.gab` is `net.records`). `use
 net.records;` brings the name `records` into scope, `use net.records.Sender;` one declaration, `use ... as n;` renames,
-`pub use` re-exports. The first name of a path may be a dependency named in the project file (section 21.5).
-Declarations and record fields are private unless `pub` [`access-private`]; a record with a private field is built and
-taken apart only in its module. Of a dependency a program reaches what its first module, the one with its name, declares
-or re-exports, so `pub` in its other modules is for the dependency itself [`access-private`]. The first module of the
-library is the table of [std/README.md](../std/README.md); the calls of a system under it belong to no program. Another
-module is checked against the `pub` declarations, their clauses and the layouts, statics and lock order they mention, so
-a change of a body never rechecks its users.
+`pub use` re-exports: the declaration has a name in this module too and stays the same one. So a module that grew too
+large is split without a change to its users: its parts go into modules of their own, and it shows them again. The first
+name of a path may be a dependency named in the project file (section 21.5). Declarations and record fields are private
+unless `pub` [`access-private`]; a record with a private field is built and taken apart only in its module. Of a
+dependency a program reaches what its first module, the one with its name, declares or re-exports, so `pub` in its other
+modules is for the dependency itself [`access-private`]. The first module of the library is the table of
+[std/README.md](../std/README.md); the calls of a system under it belong to no program. Another module is checked
+against the `pub` declarations, their clauses and the layouts, statics and lock order they mention, so a change of a
+body never rechecks its users.
 
 **Names.** A name is looked up in this order: locals and parameters, generic parameters, declarations of the module,
 names brought by `use`, names of the language; one that none has is refused [`name-unknown`]. A local is known from its
@@ -1098,6 +1100,20 @@ pub type Work = uses of pages.Storage, write rows;
 pub fn insert(to: &mut Writer, row: &[]u8) else FileError uses of Work {
     pages.put(to, row)?;
     rows.add(1, .relaxed);
+}
+```
+
+```gabbro
+// shelf/front.gab
+pub use shelf.table.insert as put_row, shelf.table.Work;
+```
+
+```gabbro
+// shelf/keeper.gab
+use shelf.front, std.files.FileError, std.files.Writer;
+
+pub fn keep(to: &mut Writer, row: &[]u8) else FileError uses of front.Work {
+    front.put_row(to, row)?;
 }
 ```
 
