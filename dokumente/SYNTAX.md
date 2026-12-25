@@ -7508,7 +7508,9 @@ that it sets, and `T` the terms *value of `v` before the loop*, the operands of 
 2. `p` for every comparison `p` over unchanged places that holds before the loop; in a `for`, `v0 + a * k <= v` and `v
    <= v0 + b * k` after `k` passes, for each `v` that the body changes by `v += e` and `v -= e`: `a` and `b` are the
    least and the most that one way through the body adds, each `e` taken at the ends of its type, behind an `as` of the
-   type before it, and a number of the text as itself. There are never more passes than a `usize` can count;
+   type before it, and a number of the text as itself. A `for` in the body whose length is a number of the text or of
+   the type adds what its passes add together, from nothing on where a way leaves it early. There are never more passes
+   than a `usize` can count;
 3. for an array written in the loop only at `xs[i]`, `i` the variable of an enclosing `for i in a ..< b`: `forall j in a
    ..< i: q(xs[j])`, `q` the fact known of the value stored; and `xs[j] == old value` from `i` on;
 4. `x.is_some()`, `x == c` and the case of a union for places that a pass leaves in the case it found;
