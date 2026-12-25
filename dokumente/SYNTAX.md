@@ -1084,11 +1084,12 @@ fn Accounts.move(self: &mut Accounts, source: usize, target: usize, amount: u64)
 
 A clause adds, subtracts, multiplies, divides and compares numbers as it likes. It speaks about all elements of an
 array, `forall i in 0 ..< n: a[i] < b`, about two, `i <= j ==> a[i] <= a[j]`, about each of one and some of another,
-`forall i in 0 ..< a.len: exists j in 0 ..< b.len: a[i] == b[j]`, about their sum, and about bit patterns of words. It
-calls functions of the program that have no effect and no loop. Section 22.7 has the exact set; the rest is refused by
-its form [`clause-form`], such as an index worked out inside a property, `a[i + 1]` or `a[b[i]]`. Sums and orders are
-always decided with enough steps; what needs more of a product of two unknown numbers than the facts of that section, or
-goes back and forth between `forall` and `exists`, may end undecided. A false clause is refused with values that break
+`forall i in 0 ..< a.len: exists j in 0 ..< b.len: a[i] == b[j]`, about those that others name, as every place in a list
+of free ones, `forall i in 0 ..< count: !used[free[i]]`, about their sum, and about bit patterns of words. It calls
+functions of the program that have no effect and no loop. Section 22.7 has the exact set; the rest is refused by its
+form [`clause-form`], such as an index worked out inside a property, `a[i + 1]`. Sums and orders are always decided with
+enough steps; what needs more of a product of two unknown numbers than the facts of that section, or goes back and forth
+between `forall` and `exists` or along `a[b[i]]`, may end undecided. A false clause is refused with values that break
 it: [`requires-unproven`] at a call, [`ensures-unproven`] at a return, [`assert-unproven`], [`invariant-broken`] where
 others see the value.
 
@@ -1990,7 +1991,10 @@ pub union AccessKind { read; write; }
 /// Change speed, never a value: load early, leave a nearer cache.
 pub fn prefetch[T: type](x: &T, kind: AccessKind);
 pub fn demote[T: type](x: &T);
-/// What is written to `xs` from here on may go past the caches, for large memory that is not read soon.
+/// The stores into `xs` up to the end of this function may go past the caches, for large memory that is not read soon. It
+/// changes no value and no order: they stay plain stores. Whatever orders earlier plain stores, towards a context a
+/// `.release` store, the end of a lock or of a context, towards a device `start`, `before_device` or `lend`, orders these
+/// too, and at the return they are as visible as any other.
 pub fn write_past[T: plain](xs: &mut []T);
 pub record MemoryFault { pub copied: usize; }
 /// For memory that may be broken: an error the hardware cannot correct ends the copy and raises no `.memory_error`.
@@ -7276,16 +7280,18 @@ Two `range`s are equal when they are equally long and each place holds what the 
 conditions complete the grammar:
 
 1. In a `body` an index `i` occurs in three ways only: as a whole subscript, `a[i]`, `a[i].f` or `a[i][n]` with a number
-   `n` without an index; alone on one side of a comparison with an element, `a[i] <= i + n`, where the body holds
-   nothing but comparisons without factors; and as the place above in a heap, where the body is `a[(i - 1) / 2] <= a[i]`
-   or the same with `>=`. `a[i + 1]`, `a[b[i]]` and `i < j` for two indices are not admitted. "Sorted" is therefore
-   written with two indices, `i <= j ==> a[i] <= a[j]`, "all different" with `distinct`, and a shift by `n` places with
-   two ranges, `a[0 ..< m] == old(a[n ..< n + m])`.
+   `n` without an index, and where such an element is an index itself, `a[b[i]]`, there too; alone on one side of a
+   comparison with an element, `a[i] <= i + n`, where the body holds nothing but comparisons without factors; and as the
+   place above in a heap, where the body is `a[(i - 1) / 2] <= a[i]` or the same with `>=`. `a[i + 1]`, `a[b[i] + 1]`
+   and `i < j` for two indices are not admitted. "Sorted" is therefore written with two indices, `i <= j ==> a[i] <=
+   a[j]`, "all different" with `distinct`, and a shift by `n` places with two ranges, `a[0 ..< m] == old(a[n ..< n +
+   m])`.
 2. A property may stand in the body of another. Rule 1 holds for each index by itself, in all bodies around the place:
    `forall i in 0 ..< a.len: exists j in 0 ..< b.len: a[i] == b[j]`. A `forall` that is chosen true and an `exists` that
    is chosen false give an instance for each term an index is compared with; the other two choices give a new unknown
-   index. An instance may bring such an unknown and the unknown a new instance, so a clause that goes back and forth may
-   use up its steps. A range with constant bounds and at most 64 elements is written out, without rule 1.
+   index. An instance may bring such an unknown, or an element that is an index, and that a new instance, so a clause
+   that goes back and forth may use up its steps. A range with constant bounds and at most 64 elements is written out,
+   without rule 1.
 3. In `a * b` where one factor, and in `a / b` and `a % b` where the divisor, is a constant or a number to which the
    facts leave at most 64 values, these are tried one by one. With two unknowns the result is a number of its own, in a
    clause as in the program, where `n *% n` is the same number if that fits. It is known by these facts:
@@ -7758,7 +7764,7 @@ The extensions, in the order in which they are worth having:
 | X27 | parts that come, go or fail | a node with its own limit that appears and leaves when nothing of it is in use; an access that ends in the event *memory lost* for the holder of the page; an ability that holds on a set of processors | the first four rows of section 16.12 |
 | X29 | faults of a run | `@protected(.detect)` and `@protected(.correct)` on a function or a block: `f + 1` runs that agree, or `2f + 1` runs of which more than `f` agree, with the inputs read again, and stack, return addresses and code under a check; the size of the tag of `.authenticated` and the probability at which a change passes | kernels under radiation or where neighbouring rows of memory are disturbed |
 | X30 | rights without bytes | an owned cell of no bytes, `allocS 0` and its `free`, with a place in a record and in a lease as any owner, erased by the compiler | a record of a program that is `@opaque(.linear)`: until then its fields are in the core, and that it is given back once is counted by the checker on the text |
-| X31 | families of contexts | `declare entry` for the contexts from `C` to `C + n`, `n` a number of the text or the memory of the domain divided by what one takes; `spawn` with the number of a context that has been joined or never began | pools and entries whose number a run decides; until then the core text lists each context, `count: n` |
+| X31 | contexts that a run chooses | the core has families: one entry line stands for the contexts from `C` up to `C + N`, and each starts at most once in a start of the program. What is missing is `spawn` and `join` with a number from a register. It takes a member that never began, so a number is not given again and a handle names one context for ever; how many run at once is bounded by the form, `count: n`, a pool or the memory of the domain | pools and entries whose number a run decides; until then each `start` of the core text names its member |
 | X32 | copies by a driver | a row `copyExact`: the memory that a copy of a batch wrote on a named accelerator holds, when the batch has ended, what its source held when it began | indices in memory of a device behind a driver |
 | X33 | start of a program | a second flow of the compiler's own instructions over the memory of a held context, which reads one block, writes one word of it and ends in a program of the outside; its handle as an owner of the outside | `host.start` and `std.programs`; until then a program asks a service that runs, over a socket |
 | X34 | parts of a program | the relation between a core text and the interfaces of its parts, and the theorem that parts accepted against each other's interfaces, with one order of locks and one sum of budgets, make an accepted whole | libraries (21.6), changes that do not recheck users |
