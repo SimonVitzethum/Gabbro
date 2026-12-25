@@ -117,12 +117,16 @@ theorem wordOk_declWordsOf (d : DeclLine) {w : List Char} (hw : w ∈ declWordsO
     · exact wordOk_switch_word
     · exact wordOk_numWord _
     · exact wordOk_numWord _
-  | entry c line =>
-    simp only [declWordsOf, List.mem_cons, List.not_mem_nil, or_false] at hw
-    rcases hw with rfl|rfl|rfl
+  | entry c line n =>
+    simp only [declWordsOf, List.mem_cons] at hw
+    rcases hw with rfl | rfl | rfl | hw
     · exact wordOk_entry_word
     · exact wordOk_numWord _
     · exact wordOk_numWord _
+    · split at hw
+      · exact absurd hw List.not_mem_nil
+      · cases List.mem_singleton.mp hw
+        exact wordOk_numWord _
   | isolated n =>
     simp only [declWordsOf, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl|rfl

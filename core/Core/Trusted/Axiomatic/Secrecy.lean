@@ -307,6 +307,12 @@ def Execution.spawnRequests (x : Execution) : List ((Ctx × Nat × Nat) × Bool)
     | some (.spawnFail c c' d) => some ((c, c', d), false)
     | _ => none
 
+/-- The weak exchanges of `x`, in index order: who tries each, and whether the hardware let it fail. -/
+def Execution.weakExchanges (x : Execution) : List (Ctx × Bool) :=
+  (List.range x.size).filterMap fun i => match x.event i with
+    | some (.access _ e _ _) => e.exch.join.map (e.ctx, ·)
+    | _ => none
+
 /-- Two histories of requests with their answers: after the same requests the same request has the same answer. -/
 def AnswersByHistory {α β : Type} (h h' : List (α × β)) : Prop :=
   ∀ (l l' r r' : List (α × β)) (a b : α × β), h = l ++ a :: r → h' = l' ++ b :: r' →
@@ -316,9 +322,10 @@ def AnswersByHistory {α β : Type} (h h' : List (α × β)) : Prop :=
     identities (all contexts, in index order) up to and including one request, the provider answers
     that request the same in both (grant or refusal, base and generation). An extra request before it
     changes the history sequence, so the answer after such an insertion is not pinned. The same holds of the
-    starts of contexts, over the history of starts. -/
+    starts of contexts, over the history of starts, and of the weak exchanges the hardware lets fail. -/
 def Execution.SameAllocatorChoices (x x' : Execution) : Prop :=
-  AnswersByHistory x.allocRequests x'.allocRequests ∧ AnswersByHistory x.spawnRequests x'.spawnRequests
+  AnswersByHistory x.allocRequests x'.allocRequests ∧ AnswersByHistory x.spawnRequests x'.spawnRequests ∧
+    AnswersByHistory x.weakExchanges x'.weakExchanges
 
 /-- The first `j` events of `x`, with its relations restricted to them. -/
 def Execution.truncate (x : Execution) (j : Nat) : Execution := { x with size := j }

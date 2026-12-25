@@ -100,9 +100,9 @@ inductive ItemKind where
   | guess
   /-- `declare q: question(..., privacy: p / r);`: name `q`, numbers `p r`. -/
   | privacy
-  /-- `declare d: domain(level: .secret, memory: n);`: name `d`, number `n`. -/
+  /-- `declare d: domain(level: .secret, memory: 8 * n);`: name `d`, number `n`, in words. -/
   | secret
-  /-- `declare d: domain(isolated: true, memory: n);`: name `d`, number `n`. -/
+  /-- `declare d: domain(isolated: true, memory: 8 * n);`: name `d`, number `n`, in words. -/
   | isolated
   /-- `declare s: session(...) to p;`: names `s p`, numbers the steps of the protocol, three for each. -/
   | session

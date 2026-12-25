@@ -89,7 +89,7 @@ structure Plan.Sound : Prop where
   serves : Serves img os
   fits₀ : Fits W π.y₀ π.l
   fits₁ : Fits W π.y₁ π.l
-  context : img.decl.ctxOf (π.y₀.entry π.c) = some (π.y₀.ctx π.c)
+  context : img.decl.ctxOf (π.y₀.entry π.c, 0) = some (π.y₀.ctx π.c)
   entry : π.y₀.entry π.c < 2 ^ 64
   stack : π.y₀.stack π.c < 2 ^ 64
   loaded : ∀ b, π.uses W b → Covered os.loaded b
@@ -350,8 +350,9 @@ theorem Team.first_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1 
       · exact g.fits₀.clear _ g.kid.1 (word_same hb e1 ▸ g.nodes.2.1)
       · exact g.kid.2.1 (word_one (word_same hb e1))
       · exact g.kid.2.2 (word_one (word_same hb e1))
-    · have x1 : x.deal = v.deal.started r ⟨π.y₀.entry π.c, π.leaves⟩ := e3.trans d.deal
-      refine From.of (.joinI (y := π.y₀) (c := π.c) (j := r) (K := ⟨π.y₀.entry π.c, π.leaves⟩) g.fits₀.high g.serves
+    · have x1 : x.deal = v.deal.started r ⟨(π.y₀.entry π.c, 0), π.leaves⟩ := e3.trans d.deal
+      refine From.of (.joinI (y := π.y₀) (c := π.c) (j := r) (K := ⟨(π.y₀.entry π.c, 0), π.leaves⟩)
+        g.fits₀.high g.serves
         (e1 ▸ h.waits) e4.base g.kid.1 ⟨fun b hb => (e5 b hb).1, ?_⟩ (Nat.lt_of_lt_of_le d.small (Nat.sub_le _ _)) ?_
             g.context fun got z f => ?_)
       · exact (read64_congr fun b f1 f2 => (e5 b ⟨f1, f2⟩).2).trans d.kid

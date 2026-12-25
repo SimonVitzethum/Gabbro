@@ -37,7 +37,7 @@ theorem stray_decl (M : CodeModel) : (M.decl strayText).outside 1 = true ∧ (M.
   · simp only [CodeModel.decl, Decl.ofText, stray_lines]; rfl
   · simp only [CodeModel.decl, Decl.ofText, stray_lines]; rfl
   · rw [durableOfText, stray_lines]; rfl
-  · simp only [CodeModel.initDom, domainsOfText, stray_lines]; rfl
+  · simp only [CodeModel.initDom, domainsOfText, headOfText, familiesOfText, stray_lines]; rfl
 
 /-- Hardware that keeps every row but row 56: a load the program did not make may reach device memory. -/
 def strayHw (h : Hw) (blind : Bool) (lvl rev : Nat → Nat) : Hw :=

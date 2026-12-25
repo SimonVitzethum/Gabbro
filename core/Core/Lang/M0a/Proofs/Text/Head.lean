@@ -27,7 +27,7 @@ theorem alnum_head (l : HLine) : ∀ w ∈ l.words, Alnum w := by
   · exact .lit rfl
   · rcases List.mem_cons.mp hw with rfl | hw
     · cases l with
-      | more d hd => obtain ⟨c, l, rfl⟩ := decl_ruled hd; exact .lit rfl
+      | more d hd => obtain ⟨c, l, n, rfl⟩ := decl_ruled hd; exact .lit rfl
       | _ => exact .lit rfl
     · obtain ⟨n, _, rfl⟩ := List.mem_map.mp hw
       exact .dec n
@@ -89,10 +89,15 @@ theorem declOfWords_head (l : HLine) : declOfWords (l.parts.1 :: l.parts.2.map d
       List.cons.injEq, Char.reduceEq, List.cons_ne_nil, and_false, false_and, ↓reduceIte, natOfChars_decimal,
       HLine.toDecl, Bool.or_eq_true, or_false]
   | more d h =>
-    obtain ⟨c, l, rfl⟩ := decl_ruled h
-    simp only [HLine.parts, moreParts, List.map_cons, List.map_nil, declOfWords, beq_iff_eq, String.reduceToList,
-      List.cons.injEq, Char.reduceEq, List.cons_ne_nil, and_false, false_and, ↓reduceIte, natOfChars_decimal,
-      HLine.toDecl]
+    obtain ⟨c, l, n, rfl⟩ := decl_ruled h
+    by_cases hn : n = 1
+    · subst hn
+      simp only [HLine.parts, moreParts, List.map_cons, List.map_nil, declOfWords, beq_iff_eq, String.reduceToList,
+        List.cons.injEq, Char.reduceEq, List.cons_ne_nil, and_false, false_and, ↓reduceIte, natOfChars_decimal,
+        HLine.toDecl]
+    · simp only [HLine.parts, moreParts, List.map_cons, List.map_nil, declOfWords, declList, hn, beq_iff_eq,
+        String.reduceToList, List.cons.injEq, Char.reduceEq, List.cons_ne_nil, and_false, false_and, ↓reduceIte,
+        natOfChars_decimal, HLine.toDecl]
   | domain c d | level c d | memLimit c d | outside c d =>
     simp only [HLine.parts, List.map_cons, List.map_nil, declOfWords, beq_iff_eq, String.reduceToList,
       List.cons.injEq, Char.reduceEq, List.cons_ne_nil, and_false, false_and, ↓reduceIte, natOfChars_decimal,
@@ -105,7 +110,7 @@ theorem headerLine_head (l : HLine) : headerLine (joinWords l.words) = true := b
   have hk : (l.parts.1 == "=".toList) = false := by
     cases l with
     | more d hd =>
-      obtain ⟨c, l, rfl⟩ := decl_ruled hd
+      obtain ⟨c, l, n, rfl⟩ := decl_ruled hd
       simp only [HLine.parts, moreParts, String.reduceToList, beq_eq_false_iff_ne, ne_eq, List.cons.injEq,
         Char.reduceEq, false_and, not_false_eq_true]
     | _ =>

@@ -268,7 +268,7 @@ structure Link where
 
 /-- A program: its declarations in the order of the text, by kind, and the body of its entry. -/
 structure Prog where
-  /-- The names of the domains with their `memory`; a program has one. -/
+  /-- The names of the domains with their `memory` in words, eight bytes each; a program has one. -/
   domains : List (Name × Nat)
   parties : List Name
   links : List Link

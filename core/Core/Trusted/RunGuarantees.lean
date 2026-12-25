@@ -181,7 +181,8 @@ write goes to executable memory; a free one goes through a handle with the write
     erase one with the write right. An access covers bytes of the slot hardware accesses at once. -/
 def TypedRun (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
   | .access _ via ev _ _ => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧
-      cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧ (ev.kind.writes = true → cell.exec = false) ∧
+      cell.layout (ev.loc - via.loc) = some (ev.ty, ev.width) ∧
+      (ev.kind.writes = true ∨ ev.exch.isSome = true → cell.exec = false) ∧
       0 < ev.width ∧ ev.loc - via.loc + ev.width ≤ cell.size ∧
       (∀ vp ps sz, (vp, ps, sz) ∈ s.aliases → vp ≠ ps → ¬ (vp ≤ ev.loc ∧ ev.loc < vp + sz)) ∧ ev.part.Ok
   | .devWrite _ via ev => ∃ cell, s.cells via.loc = some cell ∧ via.loc ≤ ev.loc ∧

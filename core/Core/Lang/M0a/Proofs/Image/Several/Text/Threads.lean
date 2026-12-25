@@ -65,7 +65,7 @@ theorem Next.spawn (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (h
     (h9 : ∀ r h entry sp fl, r < 2 ^ 64 - 1 → p.deal.kids r = none → os.spawn h (p.reg .rax) p.args = some (entry, sp) →
       Into P k { p with
         at_ := p.at_ + 1, reg := p.answered os hw fl r, flags := fun _ => True, own := fun b => ¬ Q b ∧ p.own b,
-        clean := True, alone := False, deal := p.deal.started r ⟨entry, R⟩ })
+        clean := True, alone := False, deal := p.deal.started r ⟨(entry, p.args.getD 2 0), R⟩ })
     (h10 : ∀ j h entry sp fl, os.spawn h (p.reg .rax) p.args = some (entry, sp) →
       Into P j ⟨entry, p.starts os fl sp, fun _ => True, Q, p.val, fun l => (p.stand l).born, True, False,
         ⟨R, fun _ => none⟩⟩) :
@@ -81,7 +81,9 @@ theorem Next.spawn (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (h
   · rwa [hσ.reg, hσ.args] at hs
   · refine ⟨congrArg (· + 1) hσ.rip, hσ.buf, hσ.answered r, trivial, fun b => and_congr_right fun _ => hσ.own b,
       fun b hb => (mask_in (P := fun b => ¬ Q b ∧ σ.own b) ⟨hb.1, (hσ.own b).mpr hb.2⟩).trans (hσ.val b hb.2),
-      hσ.stand, id, id, congrArg (·.started r ⟨entry, R⟩) hσ.deal⟩
+      hσ.stand, id, id, by
+        show σ.deal.started r _ = p.deal.started r _
+        rw [hσ.deal, hσ.args]⟩
   · rwa [hσ.reg, hσ.args] at hs
   · refine ⟨rfl, rfl, ?_, trivial, fun b => Iff.rfl,
       fun b hb => (mask_in (P := Q) hb).trans (hσ.val b (h7 b hb)), ?_, id, id, rfl⟩

@@ -29,6 +29,17 @@ theorem foldl_or {β : Type} (P : β → Prop) {f : β → DeclLine → β} : �
   | d :: l, b, h, hf =>
     foldl_or P l (f b d) (hf b d List.mem_cons_self h) fun b e he => hf b e (List.mem_cons_of_mem _ he)
 
+/-- In a text whose families have one context each, every context stands for itself. -/
+theorem headOfText_ones {t : String} (h : ∀ f ∈ familiesOfText t, f.2.2 = 1) (c : Ctx) : headOfText t c = c := by
+  rw [headOfText]
+  cases hf : (familiesOfText t).find? fun f => decide (f.1 ≤ c ∧ c < f.1 + f.2.2) with
+  | none => rfl
+  | some f =>
+    have h1 : f.1 ≤ c ∧ c < f.1 + f.2.2 := by
+      simpa only [decide_eq_true_eq] using List.find?_some hf
+    rw [h f (List.mem_of_find?_eq_some hf)] at h1
+    exact Nat.le_antisymm h1.1 (Nat.le_of_lt_succ h1.2)
+
 section rows
 
 variable {limit parties : Nat} {links questions es : List Nat} {text : String}
@@ -40,6 +51,14 @@ def Headed (limit parties : Nat) (links questions es : List Nat) (text : String)
 variable (cls : Headed limit parties links questions es text)
 
 include cls
+
+theorem Headed.head_self (c : Ctx) : headOfText text c = c := by
+  refine headOfText_ones (fun f hf => ?_) c
+  obtain ⟨d, hd, hc⟩ := List.mem_filterMap.mp hf
+  have hs := cls d hd
+  cases d with
+  | entry c' l' n => cases hc; exact hs.1
+  | _ => cases hc
 
 theorem Headed.durable : durableOfText text = none :=
   foldl_keep fun d hd => by have := cls d hd; cases d <;> first | exact this.elim | rfl

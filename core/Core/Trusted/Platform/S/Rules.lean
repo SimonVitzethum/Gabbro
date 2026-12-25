@@ -60,16 +60,16 @@ def formStarts (template : String → List (SInstr × Option SOp)) : Nat → Nat
 def Rules.formStartLines (R : Rules) (p : String) : List Nat :=
   (formStarts R.template 0 0 (R.forms p)).map Prod.fst
 
-/-- The context whose threads start at the address `a` of the code of `p`, under the entries `entries` the
-    text declares (context, line): a declared context at the address of the code of the first form that
-    begins at its line, and context `0` at address `0` where no declared entry matches address `0` (the
-    first thread of every start begins there, whatever entry context `0` declares). The rules choose the
-    code, never which context it belongs to. -/
-def Rules.ctxOf (R : Rules) (p : String) (entries : List (Nat × Nat)) (a : Nat) : Option Nat :=
-  match (entries.find? fun e => ((formStarts R.template 0 0 (R.forms p)).find? fun f => f.1 == e.2).map Prod.snd ==
-      some a).map Prod.fst with
-  | some c => some c
-  | none => if a = 0 then some 0 else none
+/-- The context whose thread starts at the address `a.1` of the code of `p` with the number `a.2`, under the families
+    the text declares (first context, line, how many): the `a.2`-th of a family (none beyond it), a declared
+    context at the address of the code of the first form that begins at its line, and context `0` at address `0` where
+    no declared entry matches it (the first thread of every start begins there, whatever entry context `0` declares).
+    The rules choose the code, never which context it belongs to. -/
+def Rules.ctxOf (R : Rules) (p : String) (entries : List (Nat × Nat × Nat)) (a : Nat × Nat) : Option Nat :=
+  match (entries.find? fun e => ((formStarts R.template 0 0 (R.forms p)).find? fun f => f.1 == e.2.1).map Prod.snd ==
+      some a.1) with
+  | some (c, _, n) => if n = 1 then some c else if a.2 < n then some (c + a.2) else none
+  | none => if a.1 = 0 then some 0 else none
 
 /-- The image of a program text under the rules, with the declarations `d` and the host contract `c` (its classification
     of system calls, and what the loader maps with the image) the trusted base read from it. -/

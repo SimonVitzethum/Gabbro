@@ -240,7 +240,7 @@ structure Begun (y : Yard) (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → 
   small : r < 2 ^ 64 - 1
   fresh : p.deal.kids r = none
   stand : q.stand = p.stand
-  deal : q.deal = p.deal.started r ⟨y.entry c, R⟩
+  deal : q.deal = p.deal.started r ⟨(y.entry c, 0), R⟩
   words : ∀ g, q.reg g < 2 ^ 64
 
 /-- The place at `a` behind them where the host started no thread. -/
@@ -290,6 +290,9 @@ theorem Next.spawnI (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (
   have e4 : r₁ .rsi = y.stack c := by
     rw [← h6]
     exact put_apart nofun (put_apart nofun (put_word hsp))
+  have e5 : r₁ .rdx = 0 := by
+    rw [← h6]
+    exact put_apart nofun (put_word (small_word (by decide)))
   have e3 : ∀ g, g ≠ .rax → g ≠ .rdx → g ≠ .rsi → g ≠ .rdi → r₁ g = p.reg g := fun g c1 c2 c3 c4 =>
     h6 ▸ put_apart c1 (put_apart c2 (put_apart c3 (put_other c4)))
   have go := fun h => hos.spawn h [r₁ .rdi, r₁ .rsi, r₁ .rdx, r₁ .r10, r₁ .r8, r₁ .r9] _ _ (congrArg some e2)
@@ -335,7 +338,8 @@ theorem Next.spawnI (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (
     refine From.told (r := r) hy o rfl (base fl r) ((ans fl r).trans (word_id hr')) hr' hk h2
       (fun i hi => ⟨(hs i hi).1, (hs i hi).2.1, (hs i hi).2.2⟩)
       fun q hq => h3 r q ⟨hq.at_, fun g c1 c2 c3 c4 c5 c6 c7 => ?_, fun b => by rw [hq.own], hq.val, hq.kid, ?_, hr, hd,
-        hq.stand, hq.deal, hq.small Place.answered_small⟩
+        hq.stand,
+        hq.deal.trans (congrArg (fun a => p.deal.started r ⟨(y.entry c, a), R⟩) e5), hq.small Place.answered_small⟩
     · exact (hq.reg g c1 c2 c7).trans ((kept fl r g c1 c2 c6).trans (congrArg word (e3 g c1 c3 c4 c5)))
     · exact (if_neg (Nat.ne_of_lt hr) : (if r = 2 ^ 64 - 1 then 0 else 1) = 1) ▸ hq.held
   · change os.spawn h (r₁ .rax) _ = _ at hsq

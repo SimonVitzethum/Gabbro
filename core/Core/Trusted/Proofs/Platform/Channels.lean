@@ -101,7 +101,7 @@ theorem channel_party_reads {text : String} (hwf : DeclsWellFormed text) {n l : 
       ∃ dv ps, some (DeclLine.device dv p ps) ∈ declsOf text ∧ Flows l (levelOfText text (domainsOfText text p)) := by
   have hc := declared_of_channel h
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
-    -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hch, -⟩ := hwf
+    -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hch, -⟩ := hwf
   exact (hch n p l hc).2.2.2
 
 /-- The level of a declared channel. -/

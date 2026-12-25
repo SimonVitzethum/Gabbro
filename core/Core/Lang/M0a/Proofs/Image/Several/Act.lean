@@ -174,7 +174,8 @@ theorem Act.uses (hcold : tr.Cold) (ho : Ordered tr img W n B fun _ => none) (h 
         rintro ⟨m', c, c1, c2, c3⟩
         cases drain_one hcold hn b3 c1
         obtain ⟨u, rip, o, d, t, d1, d2, d3, _⟩ := b2
-        have d4 : (⟨c.thread, false, c.addr, 8, c.writes, c.atomic⟩ : STouch) ∈ tr.touches img m := by
+        have d4 : (⟨c.thread, false, c.addr, 8, c.writes && !tr.failed img m, c.atomic⟩ :
+            STouch) ∈ tr.touches img m := by
           rw [STrace.touches, d1]
           show _ ∈ (tr.access img m).toList.map _
           rw [c2]

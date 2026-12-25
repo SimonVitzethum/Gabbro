@@ -208,7 +208,8 @@ def Header.add (h : Header) (x : Name) (t : RawTy) (args : Option (List (Option 
   | .mk k [], some [p], none =>
     if k == "party".toList && isPublic p then .ok { h with parties := h.parties ++ [x] } else .error .notInModel
   | .mk k [], some [p, (some m, .int n)], none =>
-    if k == "domain".toList && isPublic p && m == memoryWord then .ok { h with domains := h.domains ++ [(x, n)] }
+    if k == "domain".toList && isPublic p && m == memoryWord && n % 8 == 0 then
+      .ok { h with domains := h.domains ++ [(x, n / 8)] }
     else .error .notInModel
   | .mk k [a], none, some (.name p) =>
     if k == "channel".toList && u a then .ok { h with links := h.links ++ [⟨x, false, p⟩] } else .error .notInModel

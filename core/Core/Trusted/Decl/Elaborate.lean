@@ -19,10 +19,10 @@ public import Core.Trusted.Decl.Form
 namespace Gabbro.Core.Ref
 
 /-- The trusted elaboration of a program text: the placed fragments of its lines, and every context starting
-    at the address of its declared entry line, or of the first program line where none is declared. -/
+    at the address of the entry line of its family, or of the first program line where none is declared. -/
 def elaborateText (text : String) : Code where
   instr := fun pc => ((placed text)[pc]?).bind Prod.fst
-  entry := fun c => addrOfText text (((entriesOfText text).find? (fun e => e.1 == c)).map Prod.snd |>.getD (headerLen
-    text))
+  entry := fun c => addrOfText text (((entriesOfText text).find? (fun e => e.1 == headOfText text c)).map Prod.snd
+    |>.getD (headerLen text))
 
 end Gabbro.Core.Ref

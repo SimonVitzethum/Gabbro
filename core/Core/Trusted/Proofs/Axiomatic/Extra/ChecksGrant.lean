@@ -99,11 +99,11 @@ def allocFits (h : Handle) (ev : Event) : Ev → Bool
   | .alloc _ b s g _ _ k _ _ ly shp => decide (b = h.base) && decide (g = h.gen) &&
       decide (h.base ≤ ev.loc) && decide (ly (ev.loc - h.base) = some (ev.ty, ev.width)) &&
       decide (ev.loc - h.base + ev.width ≤ s) && decide (0 < ev.width) &&
-      (!ev.kind.writes || !decide (k = .code))
+      (!(ev.kind.writes || ev.exch.isSome) || !decide (k = .code))
   | .allocFresh _ b s g _ _ k _ _ ly shp _ => decide (b = h.base) && decide (g = h.gen) &&
       decide (h.base ≤ ev.loc) && decide (ly (ev.loc - h.base) = some (ev.ty, ev.width)) &&
       decide (ev.loc - h.base + ev.width ≤ s) && decide (0 < ev.width) &&
-      (!ev.kind.writes || !decide (k = .code))
+      (!(ev.kind.writes || ev.exch.isSome) || !decide (k = .code))
   | _ => false
 
 /-- Every access goes to a slot an allocation of its cell before it declares with its type and width. -/
@@ -147,7 +147,9 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
       have hcode := hfit.2
       rw [hb, hg] at hfn
       refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, shp, Or.inl hfn, List.mem_range.mp hnmem, hlo, hly, hwpos, hsz, fun hw hk => ?_⟩
-      rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode; cases hcode
+      rw [(Bool.or_eq_true _ _).mpr hw, hk, Bool.not_true, Bool.false_or,
+        decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode
+      cases hcode
     case allocFresh c b size g owner label kind purpose dur ly shp content =>
       rw [hfg] at hfit hfn
       simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
@@ -160,7 +162,9 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
       have hcode := hfit.2
       rw [hb, hg] at hfn
       refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, shp, Or.inr ⟨content, hfn⟩, List.mem_range.mp hnmem, hlo, hly, hwpos, hsz, fun hw hk => ?_⟩
-      rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode; cases hcode
+      rw [(Bool.or_eq_true _ _).mpr hw, hk, Bool.not_true, Bool.false_or,
+        decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode
+      cases hcode
     all_goals (rw [hfg] at hfit; change false = true at hfit; cases hfit)
   · intro i c hh d shp he
     have he' : evs[i]? = some (.free c hh d shp) := he
@@ -256,7 +260,9 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
       have hcode := hfit.2
       rw [hb, hg] at hfn
       refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, shp, Or.inl hfn, List.mem_range.mp hnmem, hlo, hly, hwpos, hsz, fun hw hk => ?_⟩
-      rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode; cases hcode
+      rw [hw, Bool.true_or, hk, Bool.not_true, Bool.false_or,
+        decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode
+      cases hcode
     case allocFresh c b size g owner label kind purpose dur ly shp content =>
       rw [hfg] at hfit hfn
       simp only [allocFits, Bool.and_eq_true, decide_eq_true_eq] at hfit
@@ -269,7 +275,9 @@ theorem typed_of (h : typedOk evs = true) : Typed (Execution.ofList evs dom) := 
       have hcode := hfit.2
       rw [hb, hg] at hfn
       refine ⟨n, c, size, owner, label, kind, purpose, dur, ly, shp, Or.inr ⟨content, hfn⟩, List.mem_range.mp hnmem, hlo, hly, hwpos, hsz, fun hw hk => ?_⟩
-      rw [hw, hk, Bool.not_true, Bool.false_or, decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode; cases hcode
+      rw [hw, Bool.true_or, hk, Bool.not_true, Bool.false_or,
+        decide_eq_true (rfl : CellKind.code = CellKind.code), Bool.not_true] at hcode
+      cases hcode
     all_goals (rw [hfg] at hfit; change false = true at hfit; cases hfit)
   · intro i c base size gen owner label kind purpose dur ly shp hev off ty w hoff hly
     have he' : evs[i]? = some (.alloc c base size gen owner label kind purpose dur ly shp) := hev

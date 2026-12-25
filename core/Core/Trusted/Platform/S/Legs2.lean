@@ -260,7 +260,7 @@ def SwitchesDeclared : Prop :=
 def OncePerStart : Prop :=
   (∀ i j t t' c, i < j → tr.starts i t → tr.starts j t' → tr.ctx img (i + 1) t = some c →
     tr.ctx img (j + 1) t' = some c → CrashBetween tr i j) ∧
-  ∀ i t, tr.starts i t → tr.ctx img (i + 1) t ≠ img.decl.ctxOf 0
+  ∀ i t, tr.starts i t → tr.ctx img (i + 1) t ≠ img.decl.ctxOf (0, 0)
 
 /-- The registers an operation of the language acts on: every register operand its marks read, as A's
     instructions name in their flow (an allocation's base and size, a wrap's key and destination, a
