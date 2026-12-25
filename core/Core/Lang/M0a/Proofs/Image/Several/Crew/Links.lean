@@ -36,7 +36,7 @@ structure Crew (tr : STrace) (img : SImage) (os : Os) (W : Sites) (P : Nat → S
 def NoEnd (os : Os) (e : SEv) : Prop := ∀ j nn args r ps, e = .call j nn args r ps → os.exits nn = false
 
 variable {tr : STrace} {img : SImage} {os : Os} {hw : SHw} {W : Sites} {B B' : Book} {D D' : Nat → Deal} {K : Kid}
-  {i j k n : Nat} {s s' : SState} {t t' : Thread} {e : SEv} {P : Nat → Sight → Prop} {σ : Sight}
+  {i j k n : Nat} {s s' : SState} {t t' : Thread} {e : SEv} {P P₀ : Nat → Sight → Prop} {σ : Sight}
   {x : Nat → Option Nat}
 
 /-- A thread that ended does nothing. -/
@@ -129,8 +129,10 @@ theorem Crew.lands (hI : Crew tr img os W P D n B s) (ha : Act tr img os W n B s
   obtain ⟨t', h6, h7⟩ := call_drained (os := os) (hw := hw) (s := s) (t := t) (by rw [h2]; rfl)
   exact quits_of hn1 (thread_call hn) h6 ((bufOf_some h6).trans h7)
 
-/-- The step of one thread, seen by the others. -/
-theorem Crew.on (hI : Crew tr img os W P D n B s) (ha : Act tr img os W n B s e s' B') (hw' : World tr img W n B s)
+/-- The step of one thread, seen by the others: they stay at their places `P₀`, which are places `P`. -/
+theorem Crew.on (hI : Crew tr img os W P₀ D n B s)
+    (hP : ∀ j τ, j ≠ k → s.threads j ≠ none → P₀ j τ → P j τ) (ha : Act tr img os W n B s e s' B') (hw' : World tr img
+        W n B s)
     (ho : Ordered tr img W n B) (hn : tr[n]? = some (s, e)) (hs : SStep img.code os hw s e s')
     (hc : Calm e) (hcr : e ≠ .crash) (h1 : ∀ j, j ≠ k → Else e j)
     (hD : ∀ j, j ≠ k → s.threads j ≠ none → D' j = D j)
@@ -149,8 +151,8 @@ theorem Crew.on (hI : Crew tr img os W P D n B s) (ha : Act tr img os W n B s e 
     | some t =>
       cases (other_thread hs hc (h1 j hj) h7).symm.trans h5
       obtain ⟨σ, h8, h9, h10⟩ := hI.each j _ h7 h6
-      refine ⟨σ, h8.stays ha ho hw' hn hs hcr (live_of hw' h7 h6) (h1 j hj), h9, h10.trans (hD j hj ?_).symm⟩
-      rw [h7]
-      exact nofun
+      have h11 : s.threads j ≠ none := by rw [h7]; exact nofun
+      exact ⟨σ, h8.stays ha ho hw' hn hs hcr (live_of hw' h7 h6) (h1 j hj), hP j σ hj h11 h9, h10.trans (hD j hj
+          h11).symm⟩
 
 end Gabbro.Core.S.Ledger

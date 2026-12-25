@@ -104,31 +104,31 @@ theorem add_body (hZ : ∀ b, Z b → ¬ InWord 5 b) (o : Holds img a addText) :
   have five : 8 * 5 < 2 ^ 64 := small_word (by decide)
   have own : ∀ b, InWord 5 b → p.own b := fun b hb => h1 b ⟨rfl, hb⟩
   have r0 : put p.reg .rdi (8 * 5) .rdi = 8 * 5 := put_word five
-  refine From.of (.movRI (o 0 _ rfl).1 (quiet_at (o 0 _ rfl).2) (From.of ?_))
-  refine .load (w := 5) (o 1 _ rfl).1 (quiet_at (o 1 _ rfl).2) (addr_zero r0 five) own
+  refine From.of (.movRI (o 0 _ rfl).1 (o 0 _ rfl).2 (From.of ?_))
+  refine .load (w := 5) (o 1 _ rfl).1 (o 1 _ rfl).2 (addr_zero r0 five) own
     (From.of ?_)
-  refine .movRI (o 2 _ rfl).1 (quiet_at (o 2 _ rfl).2) (From.of ?_)
-  refine .alu (o 3 _ rfl).1 (quiet_at (o 3 _ rfl).2) (From.of ?_)
+  refine .movRI (o 2 _ rfl).1 (o 2 _ rfl).2 (From.of ?_)
+  refine .alu (o 3 _ rfl).1 (o 3 _ rfl).2 (From.of ?_)
   generalize h5 : put (put (put (put p.reg .rdi (8 * 5)) .rax _) .rcx _) .rax _ = r
   have r1 : r .rdi = 8 * 5 := by
     rw [← h5]
     exact put_apart nofun (put_apart nofun (put_apart nofun (put_word five)))
   have r2 : ∀ c, c ≠ .rax → c ≠ .rcx → c ≠ .rdi → r c = p.reg c := fun c c1 c2 c3 =>
     h5 ▸ put_apart c1 (put_apart c2 (put_apart c1 (put_other c3)))
-  exact .store (w := 5) (o 4 _ rfl).1 (quiet_at (o 4 _ rfl).2) (addr_zero r1 five) own (h _ rfl
+  exact .store (w := 5) (o 4 _ rfl).1 (o 4 _ rfl).2 (addr_zero r1 five) own (h _ rfl
     ⟨rfl, rfl, id, r2 .rbp nofun nofun nofun, r2 .r8 nofun nofun nofun, h1⟩
     fun b hb hp => ⟨hp, if_neg (hZ b hb)⟩)
 
 theorem write_job (o : Holds img a writeText) : Job img os hw oneLock G teamPlan a (a + 3) := by
   rintro k p rfl _ _ h3 h
   have six : 8 * 6 < 2 ^ 64 := small_word (by decide)
-  refine From.of (.movRI (o 0 _ rfl).1 (quiet_at (o 0 _ rfl).2) (From.of ?_))
-  refine .movRI (o 1 _ rfl).1 (quiet_at (o 1 _ rfl).2) (From.of ?_)
+  refine From.of (.movRI (o 0 _ rfl).1 (o 0 _ rfl).2 (From.of ?_))
+  refine .movRI (o 1 _ rfl).1 (o 1 _ rfl).2 (From.of ?_)
   generalize h5 : put (put p.reg .rdi (8 * 6)) .rax 7 = r
   have r1 : r .rdi = 8 * 6 := by rw [← h5]; exact put_apart nofun (put_word six)
   have r2 : r .rax = 7 := h5 ▸ put_word (small_word (by decide))
   have r3 : ∀ c, c ≠ .rax → c ≠ .rdi → r c = p.reg c := fun c c1 c2 => h5 ▸ put_apart c1 (put_other c2)
-  refine .store (w := 6) (o 2 _ rfl).1 (quiet_at (o 2 _ rfl).2) (addr_zero r1 six) h3 (h _ rfl rfl rfl
+  refine .store (w := 6) (o 2 _ rfl).1 (o 2 _ rfl).2 (addr_zero r1 six) h3 (h _ rfl rfl rfl
     (r3 .rbp nofun nofun) (r3 .r8 nofun nofun) rfl (fun b hb => if_neg hb) ?_)
   show wordOf (storeWord p.val 6 (r .rax)) 6 = 7
   rw [r2, wordOf_store (small_word (by decide))]
@@ -137,8 +137,8 @@ theorem read_rest (o : Holds img a readText) : Rest img os hw oneLock G teamPlan
   rintro k p rfl h1 _ h
   have six : 8 * 6 < 2 ^ 64 := small_word (by decide)
   have r0 : put p.reg .rdi (8 * 6) .rdi = 8 * 6 := put_word six
-  refine From.of (.movRI (o 0 _ rfl).1 (quiet_at (o 0 _ rfl).2) (From.of ?_))
-  exact .load (w := 6) (o 1 _ rfl).1 (quiet_at (o 1 _ rfl).2) (addr_zero r0 six) h1
+  refine From.of (.movRI (o 0 _ rfl).1 (o 0 _ rfl).2 (From.of ?_))
+  exact .load (w := 6) (o 1 _ rfl).1 (o 1 _ rfl).2 (addr_zero r0 six) h1
     (h _ rfl rfl rfl)
 
 end

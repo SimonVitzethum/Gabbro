@@ -175,6 +175,10 @@ structure Fresh (n : Nat) (p : Pt) : Prop where
 /-- What is due at a start. -/
 def Due.first (n : Nat) : Due := if n = 0 then .no else .before
 
+theorem first_plain (n : Nat) : ∀ b m, Due.first n ≠ .gone b m := fun b m => by
+  rw [Due.first]
+  split <;> exact nofun
+
 /-- The registers at the start of a context that was given the places of the locks `gs`. -/
 def _root_.Gabbro.Core.Lang.M0a.Regs.begin (gs : List Nat) : Regs := { Regs.zero with given := gs }
 

@@ -312,7 +312,7 @@ theorem pair_ok (hos : S.OsOk pairContract os) : pairCast.Ok (imageOf pairText) 
       spawns := fun c _ {t s x d on S} h => ?_
       joins := fun c _ {t x on S} h => ?_
       latched := pair_latched
-      begins := fun c hc p h1 h2 _ h4 => ⟨.first 0, nofun, ?_⟩ }
+      begins := fun c hc p h1 h2 _ h4 => ?_ }
   · exact (pair_low (pair_mem hc)).1
   · exact (pair_low (pair_mem hc)).2
   · rcases pair_mem hd with rfl | rfl
