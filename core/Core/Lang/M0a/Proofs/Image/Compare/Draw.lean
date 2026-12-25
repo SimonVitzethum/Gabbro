@@ -75,17 +75,16 @@ theorem Tells.mapped (R : Runs I T o d₀) (H : Host I img os hw) (h : Tells I T
     rcases h4 with ⟨_, _, h4⟩ | h4 | h4 <;> cases h4
 
 /-- Where everything is public and nothing is drawn, noninterference in probability holds. -/
-theorem drawn_secure (R : Runs I T o d₀) (H : Host I img os hw) (b : Bare img.decl)
-    (ht : ∀ {tr s}, S.SRun img os hw (S.SState.start os) tr s → S.OutsideKeeps tr img hw hw.confined →
-      Tells I T o img tr s) (hv : ∀ rip e, img.reveals rip e = false) (hq : ∀ q, img.decl.qlabel q = 0)
-    (hp : ∀ c, img.decl.partyLabel c = 0) (hl : ∀ d, img.decl.level d = 0) (hc : ∀ a i, img.code a = some i →
-      tame i = true) (ha : ∀ a, Marking (img.ann a)) : S.ProbSecure img os hw ℓ := by
+theorem drawn_secure (b : Bare img.decl) (h1 : hw.freeTold = fun _ _ => false) (h2 : hw.stableHw = true)
+    (h3 : hw.noRestore = true) (ht : ∀ {tr s}, S.SRun img os hw (S.SState.start os) tr s →
+      S.OutsideKeeps tr img hw hw.confined → S.NoBadAccess img s) (hv : ∀ rip e, img.reveals rip e = false)
+    (hq : ∀ q, img.decl.qlabel q = 0) (hp : ∀ c, img.decl.partyLabel c = 0) (hl : ∀ d, img.decl.level d = 0)
+    (hc : ¬ img.keyed) (ha : ∀ rip b s l k p, img.ann rip = some (.alloc b s l k p) → l = 0) :
+    S.ProbSecure img os hw ℓ := by
   refine S.probSecure_public ⟨⟨fun q => by rw [hq, Nat.zero_and], fun c => by rw [hp, Nat.zero_and],
-    fun d => by rw [hl, Nat.zero_and], fun rip _ _ l _ _ h => ?_, fun ⟨_, _, _, _, h⟩ => ?_⟩, H.stableHw, H.noRestore,
-    fun A h hA hr => (ht (hr.run hA) (hA.1 h hr)).mapped R H⟩ (fun r e => ?_) fun q ws h h' => ?_
-  · rcases ha rip with h1 | h1 | h1 | h1 | h1 | h1 <;> cases h1.symm.trans h <;> exact Nat.zero_and ℓ
-  · cases hc _ _ h
-  · rw [H.told, hv]
+    fun d => by rw [hl, Nat.zero_and], fun rip b s l k p h => by rw [ha rip b s l k p h, Nat.zero_and], hc⟩, h2, h3,
+    fun A h hA hr => ht (hr.run hA) (hA.1 h hr)⟩ (fun r e => ?_) fun q ws h h' => ?_
+  · rw [h1, hv]
   · exact absurd (h.symm.trans (b.random q)) h'
 
 end Gabbro.Core.Lang.M0a.OnS
