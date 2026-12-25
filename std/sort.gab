@@ -14,7 +14,7 @@ fn deepest(n: usize) -> usize ensures result <= 128 { return 2 * (64 - bits.lead
 
 /// Values of any type are only exchanged, so owners are sorted as well. That each value stays is promised; the order is
 /// as good as `less`, and values of which none comes first may change places.
-pub fn by[F: Less[T], T: type](xs: &mut []T, less: F) ensures elements(xs) == old(elements(xs)) {
+pub fn by[F: Less[T], T: type](xs: &mut []T, less: F) ensures unchanged(elements(xs)) {
     part(xs, 0, xs.len, less, deepest(xs.len)) else { by_heap(xs, less); }
 }
 
@@ -24,8 +24,8 @@ record Uneven;
 /// Sorts `xs[start ..< end]`.
 fn part[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize, less: F, deep: usize) else Uneven
     requires start <= end && end <= xs.len && deep <= 128
-    ensures elements(xs) == old(elements(xs))
-    ensures else elements(xs) == old(elements(xs))
+    ensures unchanged(elements(xs))
+    ensures else unchanged(elements(xs))
     decreases deep
 {
     if end - start <= FEW {
@@ -71,7 +71,7 @@ fn part[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize, less: F, de
 
 /// The same for code that owes a bound, two to five times slower on many values.
 pub fn by_heap[F: Less[T], T: type](xs: &mut []T, less: F)
-    ensures elements(xs) == old(elements(xs))
+    ensures unchanged(elements(xs))
     costs 20_000 + 400_000 * xs.len
 {
     let n = xs.len;
@@ -88,7 +88,7 @@ pub fn by_heap[F: Less[T], T: type](xs: &mut []T, less: F)
 /// Moves the value at `start` down in the heap `xs[0 ..< end]` until neither place below holds a later one.
 fn sink[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize, less: F)
     requires start < end && end <= xs.len
-    ensures elements(xs) == old(elements(xs))
+    ensures unchanged(elements(xs))
     costs 200_000
 {
     let mut here = start;
@@ -103,7 +103,7 @@ fn sink[F: Less[T], T: type](xs: &mut []T, start: usize, end: usize, less: F)
 
 pub fn ascending[T: integer](xs: &mut []T)
     ensures forall i, j in 0 ..< xs.len: i <= j ==> xs[i] <= xs[j]
-    ensures elements(xs) == old(elements(xs))
+    ensures unchanged(elements(xs))
 {
     if xs.len == 0 { return; }
     let mut least = xs[0];
@@ -122,11 +122,11 @@ fn part_numbers[T: integer](xs: &mut []T, start: usize, end: usize, least: T, mo
     requires start <= end && end <= xs.len && deep <= 128
     requires forall i in start ..< end: least <= xs[i] && xs[i] <= most
     ensures forall i in start ..< end: least <= xs[i] && xs[i] <= most
-    ensures forall i in 0 ..< start: xs[i] == old(xs[i])
-    ensures forall i in end ..< xs.len: xs[i] == old(xs[i])
+    ensures forall i in 0 ..< start: unchanged(xs[i])
+    ensures forall i in end ..< xs.len: unchanged(xs[i])
     ensures forall i, j in start ..< end: i <= j ==> xs[i] <= xs[j]
-    ensures elements(xs) == old(elements(xs))
-    ensures else elements(xs) == old(elements(xs))
+    ensures unchanged(elements(xs))
+    ensures else unchanged(elements(xs))
     decreases deep
 {
     if end - start <= FEW {
@@ -179,7 +179,7 @@ fn part_numbers[T: integer](xs: &mut []T, start: usize, end: usize, least: T, mo
 
 pub fn ascending_by_heap[T: integer](xs: &mut []T)
     ensures forall i, j in 0 ..< xs.len: i <= j ==> xs[i] <= xs[j]
-    ensures elements(xs) == old(elements(xs))
+    ensures unchanged(elements(xs))
     costs 21_000 + 400_000 * xs.len
 {
     let n = xs.len;
@@ -207,8 +207,8 @@ fn lower[T: integer](xs: &mut []T, start: usize, end: usize)
     requires forall i in 0 ..< end: end < xs.len ==> xs[i] <= xs[end]
     ensures forall i in 2 * start + 1 ..< end: xs[i] <= xs[(i - 1) / 2]
     ensures forall i in 0 ..< end: end < xs.len ==> xs[i] <= xs[end]
-    ensures forall i in end ..< xs.len: xs[i] == old(xs[i])
-    ensures elements(xs) == old(elements(xs))
+    ensures forall i in end ..< xs.len: unchanged(xs[i])
+    ensures unchanged(elements(xs))
     costs 200_000
 {
     let mut here = start;

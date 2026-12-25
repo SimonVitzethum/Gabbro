@@ -9,15 +9,11 @@ declare app: domain(memory: 1 << 20);
 fn ascending(a: &u64, b: &u64) -> bool { return *a < *b; }
 
 fn main(handoff: host.Handoff) -> u8 on start {
-    let numbers = handoff.argument(1) else {
-        files.print_error("usage: ranges NUMBERS [LOW HIGH]\n");
-        return 2;
-    }
+    let numbers = handoff.argument(1) else return files.give_up("usage: ranges NUMBERS [LOW HIGH]\n");
     let low = handoff.argument(2) else "";
     let high = handoff.argument(3) else "";
     report(numbers, low, high) else {
-        files.print_error("ranges: a number is not a whole number, or the map is full\n");
-        return 1;
+        return files.give_up("ranges: a number is not a whole number, or the map is full\n");
     }
     return 0;
 }

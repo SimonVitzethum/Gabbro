@@ -8,7 +8,7 @@ pub record Account {
 
 pub fn Account.pay_in(self: &mut Account, amount: u64) else Full
     ensures self.balance == old(self.balance) + amount
-    ensures else self.balance == old(self.balance)
+    ensures else unchanged(self.balance)
 {
     if amount > self.limit - self.balance { fail Full(); }
     self.balance += amount;

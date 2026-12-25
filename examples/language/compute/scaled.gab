@@ -8,12 +8,13 @@ fn add_scaled(a: f32, x: &[]f32, y: &mut []f32) on grid(y.len, group: 64) requir
     y[lane.index] = fma(a, x[lane.index], y[lane.index]);
 }
 
-fn run_on_device(
+pub fn run_on_device(
     queue: &mut accelerator.queue[board.gpu],
     x: &lent[[]f32, board.gpu, .read],
     y: &mut lent[[]f32, board.gpu, .read_write]
 ) else Failed
     requires x.len == y.len
+    uses machine, wait event
 {
     add_scaled.run(queue, a: 2.0, x, y, until: time.milliseconds(50).from_now())?;
 }
@@ -35,7 +36,7 @@ fn blur_often(front: &mut []f32, back: &mut []f32, times: usize in 0 ..< 1000) o
 type DeviceFloats = lent[[]f32, board.gpu, .read_write];
 
 /// `hand_over` gives the loans back at once, so the second kernel is started before the first has ended.
-fn blur_and_add(
+pub fn blur_and_add(
     first: &mut accelerator.queue[board.gpu],
     second: &mut accelerator.queue[board.gpu],
     front: DeviceFloats,

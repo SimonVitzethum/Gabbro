@@ -8,10 +8,7 @@ const LONGEST: usize = 4096;
 
 fn main(handoff: host.Handoff) -> u8 on start {
     let name = handoff.argument(1) else return 2;
-    count_lines(name) else {
-        files.print_error("{name} cannot be read, or has a line of more than {LONGEST} bytes\n");
-        return 1;
-    }
+    count_lines(name) else return files.give_up("{name} cannot be read, or has a line of more than {LONGEST} bytes\n");
     return 0;
 }
 

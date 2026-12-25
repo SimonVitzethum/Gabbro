@@ -7,18 +7,29 @@ declare app: domain(memory: 32 << 20);
 
 const ON_THE_WAY: usize = 32;
 
-/// What waits for its answer at a place of the rings: `count` bytes from `at` that are read, or written once read.
+/// What waits for its answer at a place of the rings: the bytes from `at` to `end` that are read, or written once read.
 /// The system may do less than was asked. What a write leaves over is read again.
-record Step { at: u64 = 0; count: usize in 0 ..= rings.BLOCK = 0; writes: bool = false; }
+record Step {
+    at: u64 = 0;
+    end: u64 = 0;
+    writes: bool = false;
+    invariant at <= end && end - at <= rings.BLOCK as u64;
+}
 
 fn main(handoff: host.Handoff) -> u8 on start {
     let from = handoff.argument(1) else return 2;
     let to = handoff.argument(2) else return 2;
-    copy(from, to) else {
-        files.print_error("copies: {from} was not copied\n");
-        return 1;
-    }
+    copy(from, to) else return files.give_up("copies: {from} was not copied\n");
     return 0;
+}
+
+/// Fills the rings with reads of the blocks from `next` on.
+fn ask_for_more(both: &mut Rings, source: rings.File, steps: &mut [rings.OPERATIONS]Step, next: &mut u64) else Failed {
+    for _ in both.under_way() ..< ON_THE_WAY {
+        let end = (*next +? rings.BLOCK as u64)?;
+        steps[both.read(source, *next, rings.BLOCK)?] = Step(at: *next, end);
+        *next = end;
+    }
 }
 
 fn copy(from: &[]u8, to: &[]u8) else Failed {
@@ -34,20 +45,14 @@ fn copy(from: &[]u8, to: &[]u8) else Failed {
     defer block.free();
     let mut steps = [Step(); rings.OPERATIONS];
     let mut next: u64 = 0;
-    let mut under_way: usize = 0;
     let mut ended = false;
     loop bounded 1 << 40 {
-        while under_way < ON_THE_WAY && !ended {
-            steps[both.read(source, next, rings.BLOCK)?] = Step(at: next, count: rings.BLOCK);
-            next +|= rings.BLOCK as u64;
-            under_way += 1;
-        }
-        if under_way == 0 { return; }
+        if !ended { ask_for_more(&mut both, source, &mut steps, &mut next)?; }
+        if both.under_way() == 0 { return; }
         both.submit(least: 1)?;
         loop bounded rings.OPERATIONS {
             let done = both.next() else break;
             let mut step = steps[done.place];
-            under_way -|= 1;
             if !step.writes {
                 let given = both.take(&done, &mut block);
                 let refused = done.result != .bytes(given);
@@ -59,17 +64,15 @@ fn copy(from: &[]u8, to: &[]u8) else Failed {
                 }
                 step.writes = true;
                 steps[both.write(target, step.at, &block[0 ..< given])?] = step;
-                under_way += 1;
                 continue;
             }
             let result = done.result;
             both.free(done);
             let .bytes(kept) = result else fail Failed();
             if kept == 0 { fail Failed(); }
-            if kept >= step.count { continue; }
-            step = Step(at: step.at +| kept as u64, count: step.count - kept);
-            steps[both.read(source, step.at, step.count)?] = step;
-            under_way += 1;
+            if kept as u64 >= step.end - step.at { continue; }
+            step = Step(at: step.at + kept as u64, end: step.end);
+            steps[both.read(source, step.at, (step.end - step.at) as usize)?] = step;
         } else { }
     } else fail Failed();
 }

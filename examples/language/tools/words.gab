@@ -14,14 +14,8 @@ const MOST_BYTES: usize = 1 << 24;
 const SHOWN: usize = 10;
 
 fn main(handoff: host.Handoff) -> u8 on start {
-    let name = handoff.argument(1) else {
-        files.print_error("usage: words FILE\n");
-        return 2;
-    }
-    report(name) else e {
-        files.print_error("words: {name}: {e}\n");
-        return 1;
-    }
+    let name = handoff.argument(1) else return files.give_up("usage: words FILE\n");
+    report(name) else e => return files.give_up("words: {name}: {e}\n");
     return 0;
 }
 

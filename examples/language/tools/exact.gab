@@ -123,7 +123,7 @@ pub fn add(sum: &mut []u64, a: &[]u64, b: &[]u64) -> bool
 @tail fn add_from(sum: &mut []u64, a: &[]u64, b: &[]u64, i: usize, carry: bool) -> bool
     requires i <= a.len && a.len == b.len && sum.len == a.len
     ensures worth(sum, i) + select(result, above(a.len - i), 0) == worth(a, i) + worth(b, i) + select(carry, 1, 0)
-    ensures forall k in 0 ..< i: sum[k] == old(sum[k])
+    ensures forall k in 0 ..< i: unchanged(sum[k])
     decreases a.len - i
 {
     if i == a.len { return carry; }

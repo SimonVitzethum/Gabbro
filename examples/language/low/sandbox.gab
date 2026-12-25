@@ -1,0 +1,246 @@
+// A sandbox that runs one user program and answers five system calls. The program is an outside party:
+// its registers and its answers are outside values, its bytes reach the kernel only through `copy_in` and
+// `copy_out`, and every length and file number is checked before a byte moves. The calls are write (1 byte
+// checks three things first: stdout, a bounded length, and a copy that fits), read from the host's input
+// queue, clock (the kernel tick count), pause (a cooperative switch by the language's own operation), and
+// exit. Anything else is FAILED. The pure half - the sink, the queue, the validators and the classification
+// - is tested without a user program; the kernel half copies and switches.
+
+use kernel.board.Board, std.schedulers.FairQueue;
+
+declare board: platform[Board];
+declare threads: driver[thread.Scheduler](ready);
+
+const TEXT: u64 = 0x40_0000;
+const STACK_TOP: u64 = 0x80_0000;
+const STACK_PAGES: usize = 4;
+const LINE: usize = 256;
+const FAILED: u64 = 0xFFFF_FFFF_FFFF_FFFF;
+
+record Program {
+    state: user.State;
+    memory: own[space];
+    text: lent[pages, space, .execute];
+    stack: lent[pages, space, .read_write];
+    exit_code: u64;
+}
+
+static ready: per_cpu[FairQueue[8]] = per_cpu.new(FairQueue.new());
+static lines: locked[u64] = locked.new(0);
+static ticks: atomic[u64] = atomic.new(0);
+
+/// What the sandbox wrote to its console, in order.
+record ConsoleSink {
+    text: [512]u8;
+    len: usize in 0 ..= 512;
+}
+
+fn ConsoleSink.write_bytes(self: &mut ConsoleSink, data: &[]u8) -> usize {
+    let n = data.len.min(512 - self.len);
+    for i in 0 ..< n {
+        self.text[self.len] = data[i];
+        self.len += 1;
+    }
+    return n;
+}
+
+/// Bytes the host has fed and the program has not read yet.
+record InputQ {
+    data: [128]u8;
+    len: usize in 0 ..= 128;
+}
+
+fn InputQ.push_byte(self: &mut InputQ, byte: u8) -> bool {
+    if self.len >= 128 { return false; }
+    self.data[self.len] = byte;
+    self.len += 1;
+    return true;
+}
+
+fn InputQ.take_into(self: &mut InputQ, dest: &mut [128]u8, most: usize) -> usize
+    ensures result <= 128 && result <= most
+{
+    let n = self.len.min(most);
+    for i in 0 ..< n {
+        dest[i] = self.data[i];
+    }
+    for i in n ..< self.len {
+        self.data[i - n] = self.data[i];
+    }
+    self.len -= n;
+    return n;
+}
+
+static console: locked[ConsoleSink] = locked.new(ConsoleSink(text: [0; 512], len: 0));
+static input: locked[InputQ] = locked.new(InputQ(data: [0; 128], len: 0));
+
+fn feed_input(data: &[]u8) uses lock input, wait {
+    with q = input.lock() {
+        for byte in data {
+            let _ = q.push_byte(*byte);
+        }
+    }
+}
+
+/// The write check before any copy: stdout only, at most LINE bytes.
+fn write_request(fd: u64, len: u64) -> optional[usize] {
+    if fd != 1 { return .none; }
+    if len > LINE as u64 { return .none; }
+    return .some(len as usize);
+}
+
+/// The read check before any copy: stdin only, at most the queue.
+fn read_request(fd: u64, len: u64) -> optional[usize] {
+    if fd != 0 { return .none; }
+    if len > 128 { return .none; }
+    return .some(len as usize);
+}
+
+pub union Syscall { write; read; clock; pause; exit; unknown; }
+
+fn classify(number: u64) -> Syscall {
+    return match number {
+        1 => .write;
+        2 => .read;
+        3 => .clock;
+        4 => .pause;
+        5 => .exit;
+        _ => .unknown;
+    }
+}
+
+union Reply { value(u64); exit; }
+
+fn do_write(memory: &space, fd: u64, at: u64, len: u64) -> u64 {
+    let .some(count) = write_request(fd, len) else return FAILED;
+    let mut line: [LINE]u8 = uninit;
+    user.copy_in(memory, at, &out line[0 ..< count]) else return FAILED;
+    with sink = console.lock() { let _ = sink.write_bytes(&line[0 ..< count]); }
+    with n = lines.lock() {
+        board.console.write(&line[0 ..< count]);
+        *n +%= 1;
+    }
+    return len;
+}
+
+fn do_read(memory: &space, fd: u64, at: u64, len: u64) -> u64 {
+    let .some(count) = read_request(fd, len) else return FAILED;
+    let mut buf: [128]u8 = [0; 128];
+    let mut got: usize = 0;
+    with q = input.lock() { got = q.take_into(&mut buf, count); }
+    user.copy_out(memory, at, &buf[0 ..< got]) else return FAILED;
+    return got as u64;
+}
+
+fn system_call(memory: &space, number: u64, arguments: &[6]u64) -> Reply {
+    match classify(number) {
+        .write => return .value(do_write(memory, arguments[0], arguments[1], arguments[2]));
+        .read => return .value(do_read(memory, arguments[0], arguments[1], arguments[2]));
+        .clock => return .value(ticks.load(.relaxed));
+        .pause => {
+            yield_processor();
+            return .value(0);
+        }
+        .exit => return .exit;
+        .unknown => return .value(FAILED);
+    }
+}
+
+fn load(program: &[]u8) -> Program else OutOfMemory requires program.len > 0 {
+    let mut text = pages.allocate(pages.needed(program.len))?;
+    defer else text.free();
+    text.write(0, program);
+    let stack = pages.allocate(STACK_PAGES)?;
+    defer else stack.free();
+    let memory = space.create()?;
+    let text_place = lend text to memory[TEXT] for .execute else { cpu.stop(); }
+    let bottom = STACK_TOP - (STACK_PAGES * pages.size()) as u64;
+    let stack_place = lend stack to memory[bottom] for .read_write else { cpu.stop(); }
+    let state = user.State.new(entry: TEXT, stack: STACK_TOP, argument: 0);
+    return Program(state, memory, text: text_place, stack: stack_place, exit_code: 0);
+}
+
+fn run_program(mut p: Program) -> never {
+    loop {
+        match user.run(&mut p.state, &p.memory) {
+            .call(number, arguments) => {
+                match system_call(&p.memory, number, &arguments) {
+                    .value(result) => { p.state.set_result(result); }
+                    .exit => {
+                        p.exit_code = arguments[0];
+                        break;
+                    }
+                }
+            }
+            .interrupted => yield_processor();
+            .fault(_) | .illegal => break;
+        }
+    }
+    p.text.free();
+    p.stack.free();
+    p.memory.free() else { cpu.stop(); }
+    with q = cpu.interrupts_off() {
+        loop {
+            let next = ready.mine_mut(q).next() else {
+                cpu.wait_for_interrupt(q);
+                continue;
+            }
+            cpu.finish(q, next, bury);
+        }
+    }
+}
+
+fn bury(old: ended, q: &mut cpu.quiet) { old.stack().free(); }
+
+fn keep(old: own[execution], q: &mut cpu.quiet) {
+    let _ = ready.mine_mut(q).add(old) else { cpu.stop(); }
+}
+
+fn yield_processor() {
+    with q = cpu.interrupts_off() {
+        let next = ready.mine_mut(q).next() else return;
+        cpu.switch(q, next, keep);
+    }
+}
+
+fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
+    timer.set(q, time.milliseconds(10).from_now());
+    ticks.add(1, .relaxed);
+}
+
+fn launch() -> never {
+    feed_input("hello from the host\n");
+    let program = load(embedded.program("hello")) else { cpu.stop(); }
+    run_program(program);
+}
+
+fn sandbox_start(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
+    pages.begin(handoff.memory);
+    let stack = pages.allocate(STACK_PAGES) else { cpu.stop(); }
+    let thread = launch.prepare(stack) else { cpu.stop(); }
+    timer.set(q, time.milliseconds(10).from_now());
+    cpu.begin(q, thread);
+}
+
+fn write_path_checks() -> bool on test {
+    let .some(count) = write_request(1, 10) else return false;
+    let mut sink = ConsoleSink(text: [0; 512], len: 0);
+    let kept = sink.write_bytes("abc");
+    return count == 10 && kept == 3 && sink.len == 3 && sink.text[0] == 97 && sink.text[2] == 99
+        && write_request(2, 10).is_none() && write_request(1, 9999).is_none();
+}
+
+fn read_path_checks() -> bool on test {
+    let mut queue = InputQ(data: [0; 128], len: 0);
+    if !queue.push_byte(104) { return false; }
+    if !queue.push_byte(105) { return false; }
+    let mut buf: [128]u8 = [0; 128];
+    let got = queue.take_into(&mut buf, 1);
+    return got == 1 && buf[0] == 104 && queue.len == 1 && queue.data[0] == 105;
+}
+
+fn five_syscalls_classified() -> bool on test {
+    return classify(1) == .write && classify(2) == .read && classify(3) == .clock
+        && classify(4) == .pause && classify(5) == .exit
+        && classify(6) == .unknown && classify(0) == .unknown;
+}

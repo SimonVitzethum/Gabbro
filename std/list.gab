@@ -42,7 +42,7 @@ pub fn List.collect[T: copied, S: Sequence[T]](mut source: S) -> Self else OutOf
 @field pub fn List.len(self: &Self) -> usize ensures result == self.used { return self.used; }
 
 pub fn List.items(self: &mut? Self) -> &mut? []T from self
-    ensures result.len == self.len && self.len == old(self.len)
+    ensures result.len == self.len && unchanged(self.len)
     costs 300
 {
     return &mut? self.values.filled();
@@ -51,7 +51,7 @@ pub fn List.items(self: &mut? Self) -> &mut? []T from self
 pub fn List.push(self: &mut Self, value: T) else Rejected[T]
     ensures self.len == old(self.len) + 1 && same_bits(self.items()[self.len - 1], value)
     ensures same_bits(&self.items()[0 ..< old(self.len)], old(self.items()))
-    ensures else same_bits(self.items(), old(self.items()))
+    ensures else unchanged(self.items())
     uses allocate
     costs 4000 + 16 * self.len * size_of::[T]()
 {
@@ -64,7 +64,7 @@ pub fn List.append[T: copied](self: &mut Self, source: &[]T) else OutOfMemory
     ensures self.len == old(self.len) + source.len
     ensures same_bits(&self.items()[0 ..< old(self.len)], old(self.items()))
     ensures same_bits(&self.items()[old(self.len) ..< self.len], source)
-    ensures else same_bits(self.items(), old(self.items()))
+    ensures else unchanged(self.items())
     uses allocate
     costs 4000 + 16 * self.len * size_of::[T]() + 400 * source.len
 {
@@ -89,7 +89,7 @@ pub fn List.swap_remove(self: &mut Self, index: usize) -> T
     requires index < self.len
     ensures self.len == old(self.len) - 1 && same_bits(result, old(self.items()[index]))
     ensures index < self.len ==> same_bits(self.items()[index], old(self.items()[self.len - 1]))
-    ensures forall i in 0 ..< self.len: i != index ==> same_bits(self.items()[i], old(self.items()[i]))
+    ensures forall i in 0 ..< self.len: i != index ==> unchanged(self.items()[i])
     costs 1000
 {
     self.used -= 1;
@@ -104,8 +104,8 @@ pub fn List.clear[T: copied](self: &mut Self) ensures self.len == 0 {
 
 /// Makes room for `more` values.
 pub fn List.reserve(self: &mut Self, more: usize) else OutOfMemory
-    ensures same_bits(self.items(), old(self.items())) && more <= self.values.len - self.used
-    ensures else same_bits(self.items(), old(self.items()))
+    ensures unchanged(self.items()) && more <= self.values.len - self.used
+    ensures else unchanged(self.items())
     uses allocate
     costs 3100 + 16 * self.len * size_of::[T]()
 {
@@ -113,8 +113,8 @@ pub fn List.reserve(self: &mut Self, more: usize) else OutOfMemory
 }
 
 @inline(.rare) fn List.grow(self: &mut Self, more: usize) else OutOfMemory
-    ensures same_bits(self.items(), old(self.items())) && more <= self.values.len - self.used
-    ensures else same_bits(self.items(), old(self.items()))
+    ensures unchanged(self.items()) && more <= self.values.len - self.used
+    ensures else unchanged(self.items())
     uses allocate
     costs 2950 + 16 * self.len * size_of::[T]()
 {

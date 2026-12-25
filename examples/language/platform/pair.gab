@@ -16,7 +16,7 @@ declare pair: platform(
     boot: .direct,
     start_processors: .firmware,
     memory: .from_firmware,
-    interrupt_controller: .driver(value: ClaimController(claims, calls)),
+    interrupt_controller: .driver(value: ClaimController(claims, calls, part_of: [1, 3])),
     timer: .driver(value: CompareTimer(clock, steps_per_second: 10_000_000), line: 16),
     has: [.device_reads_quiet]
 );
