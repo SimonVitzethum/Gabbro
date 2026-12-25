@@ -53,11 +53,14 @@ theorem Emits.plain {dur : Instr → Nat} {c n : Nat} {t t' : TCtl} {ins : Instr
   | grant _ _ _ _ h6 =>
     cases hi
     exact ⟨h6, nofun⟩
+  | send _ _ _ _ _ _ _ h6 =>
+    obtain ⟨rfl, rfl⟩ := hi
+    exact ⟨⟨rfl, h6⟩, nofun⟩
   | allocFresh _ _ _ _ _ _ _ _ _ _ _ h6 => rw [hz] at h6; cases h6
   | allocSFresh _ _ _ _ _ _ _ _ _ _ _ _ h6 => rw [hz] at h6; cases h6
   | allocPFresh _ _ _ _ _ _ _ _ _ h6 => rw [hz] at h6; cases h6
   | spawn | spawnFail | join | lock | lockWait | unlock | alloc | allocS | allocP | allocFail | allocSFail |
-    allocPFail | free | share => exact ⟨trivial, fun _ _ _ _ h => nomatch h⟩
+    allocPFail | free | share | ask | assert | mark | require => exact ⟨trivial, fun _ _ _ _ h => nomatch h⟩
   | _ => exact hi.elim
 
 /-- What the contexts of such a program do is plain. -/

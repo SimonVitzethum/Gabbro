@@ -23,14 +23,15 @@ def Ev.idle : Ev → Bool
   | _ => false
 
 /-- The events a context makes by plain accesses, an outside party by relaxed ones, by creating, freeing and passing
-    on cells, by locks, starts, joins and
-    its end, and those of time. -/
+    on cells, by locks, starts, joins, points, sends, questions and clauses, by its end, and those of time. -/
 def Ev.Shared : Ev → Prop
   | .access _ e a _ => (e.order = .na ∨ e.order = .rlx) ∧ e.kind ≠ .rmw ∧ a = none ∧ e.part = {} ∧ e.base = none
   | .lockWait .. | .lockAcquire .. | .lockRelease .. | .spawn .. | .spawnFail .. | .join .. | .endCtx ..
   | .tick .. | .touch .. | .spec .. | .noise .. | .flushDev .. | .alloc .. | .allocFail .. | .free .. |
     .share .. => True
   | .grant _ _ _ a _ => a = none
+  | .send _ _ _ r a => r = false ∧ a = none
+  | .ask .. | .clause .. | .mark .. | .require .. => True
   | _ => False
 
 /-- The step does what the event does, up to the value of an access, its source and its duration. A handle an outside
@@ -57,6 +58,12 @@ inductive Does : Step → Ev → Prop where
   | share {c c' shp : Nat} {cap : Cap} : Does (.share c c' cap shp) (.share c c' (toHandle cap) shp)
   | lend {c c' shp : Nat} {cap : Cap} {a : Option Nat} :
       Does (.share c c' cap shp) (.grant c c' (toHandle cap) a shp)
+  | send {c ch : Nat} {m : Msg} {r r' : Bool} {au : Option Msg} {a : Option Nat} :
+      Does (.send c m ch r au) (.send c (toMessage m) ch r' a)
+  | ask (c q : Nat) : Does (.ask c q) (.ask c q)
+  | clause (c : Nat) (b : Bool) : Does (.clause c b) (.clause c b)
+  | mark (c p : Nat) : Does (.mark c p) (.mark c p)
+  | require (c p : Nat) : Does (.require c p) (.require c p)
 
 /-- The tick or the touch of an instruction. -/
 def _root_.Gabbro.Core.Ref.Step.Paces : Step → Prop
@@ -66,7 +73,8 @@ def _root_.Gabbro.Core.Ref.Step.Paces : Step → Prop
 /-- The steps a tracked run is made of. -/
 def _root_.Gabbro.Core.Ref.Step.tracked : Step → Bool
   | .access .. | .lockWait .. | .lockAcquire .. | .lockRelease .. | .spawn .. | .spawnFail .. | .join .. | .endCtx ..
-  | .tick .. | .touch .. | .alloc .. | .allocFail .. | .free .. | .grant .. | .share .. => true
+  | .tick .. | .touch .. | .alloc .. | .allocFail .. | .free .. | .grant .. | .share .. | .send .. | .ask ..
+  | .clause .. | .mark .. | .require .. => true
   | _ => false
 
 theorem Does.ctx {st : Step} {e : Ev} (h : Does st e) : st.ctx = e.ctx ∧ st.ofHw = false ∧ e.ofHw = false := by
