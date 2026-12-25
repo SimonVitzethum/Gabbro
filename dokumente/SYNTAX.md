@@ -723,7 +723,7 @@ pub fn Channel.take() -> Channel else Busy uses lock free_channels, wait {
     }
 }
 
-@ends pub fn Channel.give_back(self: Channel) uses lock free_channels, wait {
+@ends pub fn Channel.free(self: Channel) uses lock free_channels, wait {
     with free = free_channels.lock() { *free |= 1 << self.number; }
 }
 ```
@@ -2130,9 +2130,11 @@ no more objects.
 pub fn arena.add(self: &mut Self, value: T) -> item[T] else OutOfMemory
     ensures self.index(result) == old(self.len) && self.len == old(self.len) + 1
     ensures same_bits(self.objects()[old(self.len)], value)
-    ensures same_bits(&self.objects()[0 ..< old(self.len)], old(self.objects()));
+    ensures same_bits(&self.objects()[0 ..< old(self.len)], old(self.objects()))
+    ensures else same_bits(self.objects(), old(self.objects()));
 /// Objects side by side, as many as there are values.
 pub fn arena.add_all(self: &mut Self, values: &[]T) -> item[[]T] else OutOfMemory
+    ensures else same_bits(self.objects(), old(self.objects()))
     costs 32 + 16 * size_of::[[]T]();
 pub fn arena.get(self: &mut? Self, i: item[T]) -> &mut? T from self else Outside
     ensures self.index(i) < self.len && same_bits(*result, self.objects()[self.index(i)]);
@@ -2755,6 +2757,7 @@ The type of a lock says what a context does while it waits, and what it may do w
 | `locked[T, .readers]` | sleeps | the same; many readers with `&T` or one writer | `lock L` or `shared L`, `wait` | threads |
 | `locked[T, .thread]` | the processor spins | preemption is off; no wait, no sleeping lock | `lock L` | short sections of threads |
 | `locked[T, .interrupt]` | spins | interrupts of this processor are off; no wait, no sleeping lock | `lock L` | data shared with interrupt entries |
+| `locked[T, .unmaskable]` | nobody waits: `try_lock` enters or fails at once | as before, and no lock but others of this level | `lock L` | data shared with unmaskable and exception entries |
 
 The guard is the data: `with q = queue.lock() { q.head += 1; }`. A function that must run under the lock takes `&mut T`.
 
@@ -2786,10 +2789,11 @@ fn count() on interrupt(line: .timer, priority: 1) {
 
 **What the type decides.** A `locked` value cannot be taken while a spinning lock is held or preemption or interrupts
 are off, nor in an interrupt entry, which neither waits nor switches [`wait-misplaced`] and takes only `locked[T,
-.interrupt]`. An unmaskable entry, and `on exception`, since the code that raised it may hold any lock, takes none, only
-`try_lock` of a lock that nothing but unmaskable entries take. Both are refused with [`interrupt-deadlock`]. To allocate
-and to free is a call like any other: it is allowed where the provider of the heap takes no other locks than these, as
-that of the library, and its `costs` count for the bound of the handler.
+.interrupt]` and `locked[T, .unmaskable]`. An unmaskable entry, and `on exception`, comes where the code it interrupts
+may hold any lock, so it takes only the last kind, which has no `lock()` and needs no `after`, since nobody ever waits
+for it. All this is refused with [`interrupt-deadlock`]. To allocate and to free is a call like any other: it is allowed
+where the provider of the heap takes no other locks than these, as that of the library, and its `costs` count for the
+bound of the handler.
 
 **Guards and others who run.** No guard is held where its context goes away or gives the processor to another one: at a
 wait of a task, at a switch, at a call that never returns, in a loop that may run for ever; and what `per_context` or
@@ -2802,7 +2806,7 @@ wait of a task, at a switch, at a call that never returns, in a loop that may ru
 | a spinning lock | `lock L` | the holder, after a bounded number of steps | spinning locks before `L`, `cpu.quiet`; under one of level `.interrupt` only others of that level [`interrupt-deadlock`] |
 | a sleeping lock, readers (`reclaim`) | `wait` | the holder, who waits only for later locks or until a deadline | sleeping locks before it |
 | the passes of a loop `on` a pool | `wait` | its workers, and the context itself for parts that none began | sleeping locks that no pass takes |
-| the end of `F` | `join F`, `wait` | `F`, which ends; one declared `endless` is waited for by an entry that is so itself [`deadline-missing`] | sleeping locks that `F` does not take; for an `endless` one as in the last row |
+| the end of `F`, or of the first of several, `tasks.next` | `join F`, `wait` | `F`, which ends; one declared `endless` is waited for by an entry that is so itself [`deadline-missing`] | sleeping locks that `F` does not take; for an `endless` one as in the last row |
 | the other processors, until each has confirmed: the end of a loan to a space or guest, `invalidate` of `translation`, a loan for `.execute`, `code.publish` | `wait processors` | they, at their next instruction with interrupts on | sleeping locks; no spinning lock, no `cpu.quiet` |
 | an answer, a message, a condition, a deadline, an interrupt, a call of the system, a user program or guest | `wait event` | somebody the program does not control, or a deadline | no lock but `locked[T, .outside]` |
 
@@ -2871,14 +2875,14 @@ pub fn put(value: u64, until: deadline) else Timeout uses lock queue, wait event
 
 ```gabbro
 // gabbro/core.gab, continued
-pub union lock_use { inside; outside; readers; thread; interrupt; }
+pub union lock_use { inside; outside; readers; thread; interrupt; unmaskable; }
 pub fn locked.new(value: T) -> Self;
 /// For who has `&mut` to the lock itself, so that nobody else reaches it: no guard, no lock.
 pub fn locked.contents(self: &mut Self) -> &mut T from self;
 pub fn locked.into_contents(self: Self) -> T;  // Ends the lock
 @guard pub fn locked.lock(self: &locked[T, .inside]) -> &mut T from self uses wait;
 @guard pub fn locked.lock(self: &locked[T, .thread]) -> &mut T from self;  // And for `.interrupt`
-/// Neither sleeps nor spins.
+/// Neither sleeps nor spins. All that a lock for `.unmaskable` has.
 @guard pub fn locked.try_lock(self: &Self) -> &mut T from self else Busy;
 @guard pub fn locked.lock_until(self: &Self, until: deadline) -> &mut T from self else Timeout
     uses wait;
@@ -3091,8 +3095,9 @@ fn fetch() -> optional[own[Picture]] { return newest.swap(.none, .acquire_releas
 
 `published[T, W]` is a cell with one `own[T]` or none, which many contexts read without waiting. It may be a field of
 `T` itself, so lists and trees are built of such cells. In a section nothing that was read is reclaimed; it does not
-wait [`wait-misplaced`]. `W` names the static that holds the right to write the cells, a `locked[writer[W]]`;
-`writer.new` stands only in its first value, so each structure has one writer [`made-twice`].
+wait [`wait-misplaced`]. `W` names the static that holds the right to write the cells, a `locked[writer[W]]`. A
+`writer.new()` of this type stands only in the first value of `W` itself [`made-twice`], so each structure has one
+writer, and the line that makes it shows this.
 
 **The writer goes through the structure with a cursor.** It begins at a cell that is a static or a part of one
 [`borrow-escapes`] and moves on along `F`, the cell of an object that leads further. The cursor borrows the writer, so
@@ -3269,7 +3274,7 @@ pub fn started.stop(self: &Self);
 /// Waits until one of the tasks has ended and tells which; all stay where they are.
 pub fn next[F: function](running: &[]optional[started[F]], until: deadline) -> usize else Timeout
     ensures result < running.len && running[result].is_some()
-    uses wait
+    uses join F, wait
     costs 64 * running.len;
 ```
 
@@ -3298,7 +3303,10 @@ An outside party answers anything, at any time or never, changes shared memory w
    comparison, `convert`, or `decode`; memory of another type that was lent for writing comes back as `pages` (section
    10.5).
 2. Every wait for the outside has a deadline and an `else`, or stands in an entry whose function type is `never` or that
-   is declared `endless`. A wait without `until:`, and `wait_endless` elsewhere, are refused [`deadline-missing`].
+   is declared `endless`. A wait without `until:`, and `wait_endless` elsewhere, are refused [`deadline-missing`]. One
+   wait has none: a host call holds its context until the system returns (section 12.5), so a read or write of a file
+   takes as long as the disk does, and one of a pipe as long as the program at its other end wants. `Reader.ready`
+   stands before a read where that matters, and has the deadline (section 14.3).
 3. Memory that a party can write is `shared.exposed[T]`: so is what a loan for `.shared` borrows, each part of it that
    is not `atomic`, and what `as_layout`, `as_slice`, `bytes` and `array` make of it. It is read through its `atomic`
    fields, or copied once by `shared.copy_in(&s, &mut mine)` and judged as the copy; any other read, and passing it
@@ -3827,12 +3835,12 @@ holds one, a `sealer` or a `session_secret`, it counts as labelled, so a domain 
 another purpose is refused [`key-misuse`]. The purpose goes into the key: `import`, `derive` and `unwrap` give keys that
 depend on it, so the same bytes imported for two purposes are two keys. Only `.authenticate_raw` and `.sign_raw`, for
 what a foreign protocol prescribes, take the bytes as they are. A key for encryption has the type of what it does and
-names its algorithm: `sealer[A]`, `opener[A]`, `key[.sector]`. `A` is a type with the sizes `KEY`, `NONCE` and `TAG`,
-`crypto.Aes128Gcm`, `Aes256Gcm` or `ChaCha20Poly1305`; no party chooses it.
+names its algorithm: `crypto.Sealer[A]`, `crypto.Opener[A]`, `key[.sector]`. `A` is a type with the sizes `KEY`, `NONCE`
+and `TAG`, `crypto.Aes128Gcm`, `Aes256Gcm` or `ChaCha20Poly1305`; no party chooses it.
 
-**Sealing** needs a nonce that is never used twice with one key. So the right to seal is a `sealer[A]`: the only copy of
-a fresh key together with its counter. No signature takes a nonce for sealing, and an imported key is an `opener[A]`,
-which opens but does not seal. The receiver knows the nonce from the message or its number.
+**Sealing** needs a nonce that is never used twice with one key. So the right to seal is a `crypto.Sealer[A]`: the only
+copy of a fresh key together with its counter. No signature takes a nonce for sealing, and an imported key is an
+`crypto.Opener[A]`, which opens but does not seal. The receiver knows the nonce from the message or its number.
 
 A sealer ends, with `Exhausted`, after its last number or after `A.MOST` bytes, the amount up to which RFC 8446 (section
 5.5) finds AES-GCM safe. That a message arrives twice is seen by its number, which the receiver compares. The nonce of
@@ -4708,9 +4716,9 @@ fn version_of(file: &[]u8) -> List[u8] else Failed {
 
 A `Running` is linear, so no program is started and forgotten [`value-leaked`], and both ways to be rid of one come to
 an end: a program can fill a pipe that nobody reads any more, or wait for input that never comes, so none waits for its
-end without a deadline. A read of a file takes as long as the system does; where another program writes the bytes,
-`ready` waits first, with a deadline. If the program that started it ends first, by a crash for instance, the new one
-goes on. [tools/together](../examples/language/tools/together.gab) runs the lines of a file side by side.
+end without a deadline. Where another program writes what is read, `ready` waits first, with a deadline (section 12.2).
+If the program that started it ends first, by a crash for instance, the new one goes on.
+[tools/together](../examples/language/tools/together.gab) runs the lines of a file side by side.
 
 ## 15. Time and budgets
 
@@ -5008,7 +5016,7 @@ pub fn table.take(self: &mut table, i: usize) -> Stale else NoTable
 | `fn f(index: usize) on interrupt(line: .messages(m), priority: p)` | handler of the messages `m`; `index` tells which and lies below the `count` of `m` |
 | `fn f(x: &mut cpu.fault) on exception(.page_fault)` | also `.illegal_instruction`, `.arithmetic`, `.breakpoint`, `.watchpoint`, `.memory_error` |
 | `fn f(x: &cpu.fault, q: &mut cpu.quiet) -> never on exception(.fatal, stack: n)` | an event that nothing recovers from |
-| `fn f() on interrupt(line: .unmaskable, stack: n)` | cannot be held off, so it gets no `quiet` and takes no lock (section 11.2); the hardware raises it, or another processor by `interrupts.call_unmaskable` |
+| `fn f() on interrupt(line: .unmaskable, stack: n)` | cannot be held off, so it gets no `quiet` and takes only `locked[T, .unmaskable]` (section 11.2); the hardware raises it, or another processor by `interrupts.call_unmaskable` |
 
 The compiler generates vectors, frames, the acknowledgement and the end of the interrupt. A handler runs with interrupts
 off and has a bound (section 22.8); which locks it takes, and that it never waits, is in section 11.2. A way that ends
@@ -7938,7 +7946,7 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `outside_call`; with `stack:`; with `size:` | `declare os`, a question, `share` and `revoke` of the pages; `spawn`; `allocP` | core |
 | `arguments:` of a call to a system or firmware, `ignored_signals:` | the kind of each argument in `declare os`; the row `noSignals`, selected, for a system that was told to ignore them | X22; until then only numbers and pages |
 | `level`, `domain`, `party`, `reveal`, `policy` | `declare level`, `channel`, `budget`, `memlimit`, `share`, `outside`, `release`, `consttime` (for every text with a label), `deterministic` | core |
-| `key`, `sealer`, `session_secret` | cells of kind 1; the counter of a sealer makes the cells of kind 2; a raw key has a purpose number that no context with a name has | core |
+| `key`, `Sealer`, `session_secret` | cells of kind 1; the counter of a sealer makes the cells of kind 2; a raw key has a purpose number that no context with a name has | core |
 | `directions`, `traffic_keys(began:, answered:)`; `A.MOST` | the end that seals as a part of the purpose; the bytes sealed beside the number of messages | X23, for a peer that is a program too |
 | `tag`, `verify`, `seal`, `open`, `wrap`, `hash`; `signed_question` | `mac` with the number of the context in `purpose`, `ctEq`, `crypto`, `wrap`, `hash` | core |
 | erasure; `random`; `time.now`; single cipher rounds | `erase`; `declare random` and its question; `clock`; code on words | core; the rounds over X3 |
@@ -8497,7 +8505,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `guard-twice` | a second right to this processor or context while one exists | hand the right on as a parameter, `q: &mut cpu.quiet` |
 | `hold-too-long` | a lock held for more steps than allowed | copy out under the lock and work behind it, or a larger `hold_steps:` |
 | `wait-misplaced` | a wait where none may be: for the outside under a lock, for a sleeping lock under a spinning one or with preemption off, inside a reader section, in an interrupt handler, or with a guard held across it by a task | end the `with` before the wait, `lock_when`, or `wake` a thread that waits |
-| `interrupt-deadlock` | a lock of thread level or the place of a `per_context` in an interrupt entry, or any shared lock in an unmaskable one | `locked[T, .interrupt]`, or hand the work to a thread |
+| `interrupt-deadlock` | a lock of thread level or the place of a `per_context` in an interrupt entry, or any but a `locked[T, .unmaskable]` in an unmaskable one, and `lock()` of one of these | `locked[T, .interrupt]`; `try_lock` of a `locked[T, .unmaskable]`; or hand the work to a thread |
 | `order-invalid` | a memory order that the operation cannot have | the order named in the report |
 | `atomic-width` | an atomic wider than the target accesses in one piece, or reached at another width too | a smaller type, or a lock |
 | `order-missing` | a store into a register, or a return, that a store into memory of the device may overtake; a copy out of memory of a device that nothing orders after its stores | `loan.before_device()`, or a read of the device before the copy |

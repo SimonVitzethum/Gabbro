@@ -6,7 +6,7 @@ declare peer: party;
 
 declare talk: question[Frame, Frame] to peer;
 
-layout Frame { kind: Kind at 0; number: le[u32] at 4; }
+layout Frame { kind: Kind at 0; number: u32 at 4; }
 
 union Kind: u8 { hello = 1; data = 2; part = 3; other(u8); }
 
