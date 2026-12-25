@@ -251,7 +251,7 @@ theorem Even.does (L : Even x n s) {st : Step} {e : Ev} (he : x.event n = some e
   | join c c' =>
     exact L.keep he hp trivial rfl rfl rfl L.fresh (by rw [Execution.shapeAt, he]; exact L.shape) rfl rfl
       (L.words.keep he fun _ _ h => h.elim) (L.locks.keep he nofun nofun nofun)
-  | allocFail =>
+  | allocFail | send | ask | clause | mark | require =>
     exact L.keep he hp trivial rfl rfl rfl L.fresh (by rw [Execution.shapeAt, he]; exact L.shape) rfl rfl
       (L.words.keep he fun _ _ h => h.elim) (L.locks.keep he nofun nofun nofun)
   | grant =>

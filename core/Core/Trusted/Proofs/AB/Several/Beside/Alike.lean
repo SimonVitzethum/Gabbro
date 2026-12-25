@@ -17,11 +17,14 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref Gabbro.Core.AB
 
 /-- The instructions of a program with several contexts that share memory by locks: computing, jumps, plain accesses,
-    creating, freeing and passing on cells, finding a passed handle, locks, starts, joins and the end. -/
+    creating, freeing and passing on cells, finding a passed handle, locks, starts, joins, points, sends that cite no
+    answer, questions, clauses and the end. -/
 def _root_.Gabbro.Core.Ref.Instr.Threaded : Instr → Prop
   | .const .. | .arith .. | .jump _ | .branch .. | .hash .. | .lock .. | .unlock _ | .spawn .. | .join _ | .stop
-  | .alloc .. | .allocS .. | .allocP .. | .free _ | .share .. | .pick .. => True
+  | .alloc .. | .allocS .. | .allocP .. | .free _ | .share .. | .pick .. | .ask _ | .assert _ | .mark _
+  | .require _ => True
   | .grant _ _ a => a = none
+  | .send _ _ _ _ r a => r = false ∧ a = none
   | .load _ _ _ o _ w => o = .na ∧ w = 1
   | .store _ _ _ o _ w a => o = .na ∧ a = none ∧ w = 1
   | _ => False
@@ -268,6 +271,23 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
   | unlock m =>
     exact ⟨_, _, .unlock m, .lockRelease _ _, trivial,
       fun _ _ _ _ h => (by cases h), fun _ => ⟨C.next, fun _ => rfl⟩⟩
+  | send q r lb ch rel au ai h4 =>
+    obtain ⟨rfl, rfl⟩ := hi
+    cases h4
+    refine ⟨_, _, .send q r lb ch false none, ?_, trivial, fun _ _ _ _ h => (by cases h),
+      fun _ => ⟨C.next, fun evs => ?_⟩⟩
+    · rw [C.reg, C.lab, C.ctlLab]; exact .send
+    · rw [C.reg, C.lab, C.ctlLab]; rfl
+  | ask q =>
+    exact ⟨_, _, .ask q, by rw [C.reg]; exact .ask _ _, trivial, fun _ _ _ _ h => (by cases h),
+      fun _ => ⟨C.next, fun _ => by rw [C.reg]; rfl⟩⟩
+  | assert r =>
+    exact ⟨_, _, .assert r, by rw [C.reg]; exact .clause _ _, trivial, fun _ _ _ _ h => (by cases h),
+      fun _ => ⟨C.next, fun _ => by rw [C.reg]; rfl⟩⟩
+  | mark p =>
+    exact ⟨_, _, .mark p, .mark _ _, trivial, fun _ _ _ _ h => (by cases h), fun _ => ⟨C.next, fun _ => rfl⟩⟩
+  | require p =>
+    exact ⟨_, _, .require p, .require _ _, trivial, fun _ _ _ _ h => (by cases h), fun _ => ⟨C.next, fun _ => rfl⟩⟩
   | _ => exact hi.elim
 
 /-- A step ends no context but that of its event. -/

@@ -79,7 +79,7 @@ theorem Track.sync (T : Track x n run ix) (hh : x.handoff = canonicalHandoff x.e
   have none : ∀ {k : Nat} {st : Step}, run[k]? = some st → st.tracked = false → False := fun h1 h2 => by
     rw [T.tracked h1] at h2; cases h2
   rcases h with ⟨c, c', l, r, h1, h2, h3⟩ | ⟨c, c', d, s, h1, h2, h3⟩ | ⟨c, c', shp, h1, h2, -⟩ | ⟨-, h1 | h1⟩ |
-    ⟨h1 | h1, -⟩ | ⟨_, _, _, h1, -⟩ | ⟨_, _, _, _, _, _, _, _, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨c, c', l, h1, h2⟩ |
+    ⟨h1 | h1, -⟩ | ⟨_, _, _, -, h1, -⟩ | ⟨_, _, _, _, _, _, _, _, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨c, c', l, h1, h2⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, h1, -, -, h2, -⟩ | ⟨_, _, _, _, h1, -⟩ | ⟨_, _, _, _, h1, -⟩ |
     ⟨_, _, _, _, _, _, _, _, -, h1, -⟩ | ⟨_, _, _, _, _, _, h1, -⟩ | ⟨_, _, _, _, _, _, _, _, -, h1, -⟩ |
     ⟨_, _, _, _, _, _, _, -, h1, -⟩ | ⟨_, _, _, _, h1, -⟩ | ⟨_, _, _, _, h1, -⟩ | ⟨_, _, _, _, _, h1, -⟩ |
