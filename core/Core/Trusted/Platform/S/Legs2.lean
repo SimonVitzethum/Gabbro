@@ -328,20 +328,23 @@ def AnswersCurrent : Prop :=
          | _ => [])
       | _ => []) → ∃ k', tr.thread j = some k' ∧ (tr.taint img i).taken k' q = some j
 
-/-- Accesses others can see are marked: a plain load or store of a word that another thread also accesses in the run,
-that a party outside the image writes or reads, that lies in a window open to a party (which reads it), in a region
-another thread allocated or ends (unless a stop stands the accessing thread still before) or in a line another thread
-flushes, carries the mark `shared` (or is atomic), so S's ideal run shows it, as A shows an access to a cell that was
-given or shared; a thread that polls a window reaches the end of a unit at each poll. -/
+/-- Between the steps `i` and `j` a region with the word at `a` was allocated, and the word is not durable: its memory
+    began anew, zero for every thread (`MemSafe`). Durable memory never does, and a crash alone renews nothing: what is
+    lost at it is allocated again before its next access. -/
+def Renewed (i j a : Nat) : Prop :=
+  (∀ x, a ≤ x → x < a + 8 → ¬ Taint.inDurable img x) ∧ ∃ m b n l, (i < m ∧ m < j ∨ j < m ∧ m < i) ∧
+    Allocates tr img m b n l ∧ b ≤ a ∧ a + 8 ≤ b + n
+
+/-- Accesses others can see are marked: a plain load or store of a word that another thread or a party outside the image
+accesses in the same life of its memory (`Renewed`), before or after, that lies in a window open to a party (which reads
+it), in a region another thread allocated or ends (unless a stop stands the accessing thread still before) or in a line
+another thread flushes, carries the mark `shared` (or is atomic), so S's ideal run shows it, as A shows an access to a
+cell that was given or shared; a thread that polls a window reaches the end of a unit at each poll. -/
 def SharedMarked : Prop :=
   ∀ (i : Nat) (acc : SAccess) (s : SState) (k rip : Nat), tr.access img i = some acc →
     tr[i]? = some (s, SEv.exec k rip) → acc.locked = false →
-    ((∃ (j : Nat) (y : STouch), y ∈ tr.touches img j ∧ y.outside = false ∧ y.who ≠ acc.thread ∧
-        acc.addr < y.addr + y.len ∧ y.addr < acc.addr + 8) ∨
-      (∃ (j : Nat) (s' : SState) (party a v : Nat), tr[j]? = some (s', SEv.outside party a v) ∧ acc.addr ≤ a ∧
-        a < acc.addr + 8) ∨
-      (∃ (j : Nat) (s' : SState) (party a : Nat), tr[j]? = some (s', SEv.outsideRead party a) ∧ acc.addr ≤ a ∧
-        a < acc.addr + 8) ∨
+    ((∃ (j : Nat) (y : STouch), y ∈ tr.touches img j ∧ (y.outside = true ∨ y.who ≠ acc.thread) ∧
+        acc.addr < y.addr + y.len ∧ y.addr < acc.addr + 8 ∧ ¬ Renewed tr img i j acc.addr) ∨
       (∃ party a, acc.addr ≤ a ∧ a < acc.addr + 8 ∧ WindowOpen tr img hw party a i false) ∨
       (∃ c base size label k', Allocates tr img c base size label ∧ LiveAt tr img c i ∧ base ≤ acc.addr ∧
         acc.addr + 8 ≤ base + size ∧ k' ≠ acc.thread ∧ (tr.thread c = some k' ∨ ∃ f, i < f ∧

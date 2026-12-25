@@ -1,6 +1,6 @@
 module
 
-public import Core.Trusted.Proofs.Platform.S.Whole.Units
+public import Core.Trusted.Proofs.Platform.S.Whole.Shown
 
 /-
   Whole units over S against the steps that make and end regions (`SRun.regionsWhole`): an access that stays hidden lies
@@ -80,8 +80,8 @@ theorem regionsWhole (hm : MemSafe tr img) (hd : Disjoint tr img) (hs : SharedMa
     obtain ⟨-, -, c, -, h2, -⟩ := region_shown (os := os) (hw := hw) ho rfl
     by_cases h : c = acc.thread
     · rw [h2, h]
-    · exact (marks (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
-        ⟨cq, bq, sq, lq, c, hQ, hlive, q1, q2, h, Or.inl h2⟩)))))).elim
+    · exact (marks (Or.inr (Or.inr (Or.inl
+        ⟨cq, bq, sq, lq, c, hQ, hlive, q1, q2, h, Or.inl h2⟩)))).elim
   -- a step of its own that makes or ends a region is visible
   have mine : ∀ {m o}, tr.op img m = some o → o.shapes = true → tr.thread m = some acc.thread →
       (i < m ∧ m < j ∨ j < m ∧ m < i) → ∃ (m : Nat) (z : SState × SEv), tr[m]? = some z ∧
@@ -106,8 +106,8 @@ theorem regionsWhole (hm : MemSafe tr img) (hd : Disjoint tr img) (hs : SharedMa
     · by_cases h5 : ∃ m s' kk, i < m ∧ m < f ∧ tr[m]? = some (s', SEv.stopNow acc.thread kk)
       · obtain ⟨m, s', kk, h6, h7, h8⟩ := h5
         exact ⟨m, _, h8, Or.inl ⟨h6, by omega⟩, Or.inr (beq_self_eq_true acc.thread)⟩
-      · exact (marks (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨cq, bq, sq, lq, c, hQ, hlive, q1, q2, h, Or.inr
-          ⟨f, h3, g4, h1, h2, fun m s' kk h6 h7 h8 => h5 ⟨m, s', kk, h6, h7, h8⟩⟩⟩)))))).elim
+      · exact (marks (Or.inr (Or.inr (Or.inl ⟨cq, bq, sq, lq, c, hQ, hlive, q1, q2, h, Or.inr
+          ⟨f, h3, g4, h1, h2, fun m s' kk h6 h7 h8 => h5 ⟨m, s', kk, h6, h7, h8⟩⟩⟩)))).elim
   have ji : j ≠ i := fun h => hj (by rw [h]; unfold STrace.thread; rw [hi]; rfl)
   have crj : cr ≤ j := by
     rcases hsh with rfl | ⟨⟨-, -, -, -, h, -⟩, -⟩
