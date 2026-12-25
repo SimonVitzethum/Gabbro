@@ -1,0 +1,185 @@
+// A slab allocator with a magazine per context and a shared pool behind it. The magazine is `per_context`
+// data: a context pushes and pops its own free blocks at no lock cost, because the guard proves nobody else
+// is in its place. Only when the magazine is empty does `take` ask the shared pool, under its interrupt
+// lock, and it refills up to four blocks at once; only when the magazine is full does `give` spill a block
+// to the shared pool. A block that no magazine holds stays shared, so a heap that mostly runs on one
+// context does not grow shelves it never uses, and a burst on another context still finds the blocks.
+//
+// Size classes are the library heap's: 32 bytes and each power of two up to 512, so a block comes back with
+// the size and unit it left with and nothing is stored beside an object. The free blocks lie inside
+// themselves, one list per class, and a list holds only blocks of its class - an invariant the checker
+// decides at every push. The counts per class are a policy, not a safety fact: the owners are linear
+// either way, and the cap only decides between magazine and shared pool.
+
+declare app: domain(memory: 8 << 20);
+
+const CLASSES: usize = 5;
+const LARGEST: usize = 512;
+const MAX_MAGAZINE: usize = 8;
+const REFILL: usize = 4;
+
+/// A free block in a list: the rest of the memory is the block itself, its next free block is the link.
+record FreeBlock {
+    size: usize;
+    next: optional[own[FreeBlock, .block]];
+    invariant fits(&next, size);
+}
+
+record Pool {
+    first: [CLASSES]optional[own[FreeBlock, .block]] = [.none; CLASSES];
+    invariant forall c in 0 ..< CLASSES: fits(&first[c], size_of_class(c));
+}
+
+/// One context's magazine: free lists like the pool's, plus the count of each list for the cap.
+record Mag {
+    first: [CLASSES]optional[own[FreeBlock, .block]] = [.none; CLASSES];
+    counts: [CLASSES]usize = [0; CLASSES];
+    invariant forall c in 0 ..< CLASSES: fits(&first[c], size_of_class(c));
+}
+
+/// The allocator handle. The state is in the two statics, so every handle serves the same magazines.
+pub record Slab;
+
+static magazine: per_context[Mag] = per_context.new(Mag());
+static shared_pool: locked[Pool, .interrupt] = locked.new(Pool());
+
+fn fits(list: &optional[own[FreeBlock, .block]], size: usize) -> bool {
+    let .some(block) = list else return true;
+    return block.size == size && block.room >= size && block.unit == size;
+}
+
+fn size_of_class(class: usize) -> usize
+    requires class < CLASSES
+    ensures result >= 32 && result <= 512 && bits.is_power_of_two(result)
+{
+    return 32 << class;
+}
+
+fn class_of(size: usize) -> usize
+    requires size <= LARGEST
+    ensures result < CLASSES && size <= size_of_class(result)
+    ensures forall c in 0 ..< CLASSES: size <= size_of_class(c) ==> result <= c
+{
+    for class in 0 ..< CLASSES
+        invariant forall c in 0 ..< CLASSES: c < class ==> size_of_class(c) < size
+    {
+        if size <= size_of_class(class) { return class; }
+    }
+    assert false;
+}
+
+/// Puts a whole run on a magazine list, as a free block of its class.
+fn Mag.push_block(self: &mut Mag, block: own[block], class: usize)
+    requires class < CLASSES && block.unit == size_of_class(class) && block.size >= block.unit
+{
+    let next = self.first[class].take();
+    self.first[class] = .some(block.make(FreeBlock(size: size_of_class(class), next)));
+    self.counts[class] +%= 1;
+}
+
+/// Takes the first block of a run of a class and keeps the others on the magazine.
+fn cut(mag: &mut Mag, run: own[block], class: usize) -> own[block]
+    requires class < CLASSES && run.unit == size_of_class(class) && run.size >= run.unit
+    ensures result.size == size_of_class(class) && result.unit == size_of_class(class)
+{
+    if run.size == size_of_class(class) { return run; }
+    let (left: piece, right: more) = run.split(size_of_class(class));
+    mag.push_block(more, class);
+    return piece;
+}
+
+/// Puts a run on the shared list of its class.
+fn Pool.push_block(self: &mut Pool, block: own[block], class: usize)
+    requires class < CLASSES && block.unit == size_of_class(class) && block.size >= block.unit
+{
+    let next = self.first[class].take();
+    self.first[class] = .some(block.make(FreeBlock(size: size_of_class(class), next)));
+}
+
+implement memory.Provider for Slab {
+    fn largest(self: &Self) -> usize { return LARGEST; }
+
+    fn fit(self: &Self, size: usize) -> usize { return size_of_class(class_of(size)); }
+
+    fn unit(self: &Self, size: usize) -> usize { return size; }
+
+    fn take(self: &Self, size: usize) -> own[block] else OutOfMemory
+        uses lock shared_pool, allocate, machine
+    {
+        let class = class_of(size);
+        with m = magazine.mine() {
+            if let .some(node) = m.first[class].take() {
+                let (value, rest: run) = node.take_apart();
+                m.first[class] = value.next;
+                m.counts[class] -%= 1;
+                return cut(m, run, class);
+            }
+        }
+        for _ in 0 ..< REFILL {
+            let mut one: optional[own[block]] = .none;
+            with s = shared_pool.lock() {
+                if let .some(node) = s.first[class].take() {
+                    let (value, rest: run) = node.take_apart();
+                    s.first[class] = value.next;
+                    one = .some(run);
+                }
+            }
+            with m = magazine.mine() {
+                if let .some(run) = one { m.push_block(run, class); }
+            }
+        }
+        with m = magazine.mine() {
+            if let .some(node) = m.first[class].take() {
+                let (value, rest: run) = node.take_apart();
+                m.first[class] = value.next;
+                m.counts[class] -%= 1;
+                return cut(m, run, class);
+            }
+        }
+        let page = pages.allocate(1)?.into_block(unit: size_of_class(class));
+        with m = magazine.mine() { return cut(m, page, class); }
+    }
+
+    fn give(self: &Self, b: own[block]) uses lock shared_pool, machine {
+        let class = class_of(b.size);
+        let mut rest: optional[own[block]] = .some(b);
+        with m = magazine.mine() {
+            if m.counts[class] < MAX_MAGAZINE {
+                let .some(block) = rest.take();
+                m.push_block(block, class);
+            }
+        }
+        if let .some(block) = rest {
+            with s = shared_pool.lock() { s.push_block(block, class); }
+        }
+    }
+}
+
+fn main() -> u8 on start {
+    let slab = Slab();
+    let block = slab.take(128) else return 1;
+    let ok = block.size == 128 && block.unit == 128;
+    slab.give(block);
+    return if ok { 0 } else { 1 }
+}
+
+fn classes_round_up() -> bool on test {
+    return class_of(1) == 0 && class_of(32) == 0 && class_of(33) == 1
+        && size_of_class(class_of(33)) == 64 && size_of_class(4) == 512;
+}
+
+fn fit_is_the_class_size() -> bool on test {
+    let slab = Slab();
+    return slab.largest() == 512 && slab.fit(100) == 128 && slab.fit(512) == 512 && slab.unit(40) == 40;
+}
+
+fn take_and_give_round_trip() -> bool on test {
+    let slab = Slab();
+    let block = slab.take(64) else return false;
+    let ok = block.size == 64 && block.unit == 64;
+    slab.give(block);
+    let again = slab.take(64) else return false;
+    let reused = again.size == 64;
+    slab.give(again);
+    return ok && reused;
+}

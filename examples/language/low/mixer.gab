@@ -1,0 +1,221 @@
+// An audio mixer with a deadline for every block. Two sources, a saw and filtered noise, are made in the
+// mixer, each track has a gain and a pan, and the sum is saturated sample by sample into the buffer the dac
+// plays. The block period is kept from the last scheduled moment, not from now, so a late block does not
+// drift the ones after it; a block that runs over its budget is replaced by silence and counted, and the
+// player is started again at the next block. The mixing itself is plain integer arithmetic over slices, so
+// the tests exercise it without a dac: what a muted track, a loud sum and the fade-in do is decided there.
+//
+// The buffer is lent to the dac for `.watched`: the program writes it while the dac reads it, and the fence
+// before the doorbell (`start`) is what orders the stores of a block against the dac's next pass.
+
+declare app: domain(memory: 8 << 20);
+
+const BLOCK: usize = 256;
+const STEREO: usize = 2 * BLOCK;
+const BLOCKS: u32 = 1000;
+
+layout DacRegs {
+    buffer: register[device_address[self, .watched, STEREO], .write] at 0x00;
+    start: register[u32, .starts] at 0x08;
+}
+
+interface AudioBoard {
+    declare dac: device[DacRegs];
+}
+
+declare board: platform[AudioBoard];
+
+/// Gain 0 to 255, pan 0 (left) to 255 (right), or muted.
+record Track {
+    gain: u8;
+    pan: u8;
+    muted: bool;
+}
+
+record Mixer {
+    buffer: lent[[]i16, board.dac, .watched];
+    invariant buffer.len == STEREO;
+    tracks: [2]Track;
+    tone_phase: u32;
+    noise_state: u32;
+    samples_done: u64;
+    tone: [BLOCK]i16;
+    noise: [BLOCK]i16;
+}
+
+static missed: atomic[u32] = atomic.new(0);
+
+fn clamp16(value: i32) -> i16 {
+    return value.min(32767).max(-32768) as i16;
+}
+
+/// Linear pan: at the ends one side is full and the other silent, in the middle both are full.
+fn pan_gains(pan: u8) -> (left: u16, right: u16) ensures result.left <= 255 && result.right <= 255 {
+    let p = pan as u16;
+    if p < 128 { return left: 255, right: 2 * p; }
+    if p > 128 { return left: 2 * (255 - p), right: 255; }
+    return left: 255, right: 255;
+}
+
+/// One sample of one track: gain and pan in 255ths, the fade of the stream in 256ths.
+fn track_sample(source: i16, track: &Track, faded: i32 in 0 ..= 256) -> (left: i32, right: i32)
+    ensures result.left >= -32768 && result.left <= 32768
+    ensures result.right >= -32768 && result.right <= 32768
+{
+    if track.muted { return left: 0, right: 0; }
+    let (left: left_gain, right: right_gain) = pan_gains(track.pan);
+    let base = source as i64 * track.gain as i64 * faded as i64;
+    let left = base * left_gain as i64 / 16646400;
+    let right = base * right_gain as i64 / 16646400;
+    return left: left as i32, right: right as i32;
+}
+
+/// The fade-in: nothing at the first sample, full from the 32nd on. `sample_no` counts samples of the whole stream.
+fn fade_at(sample_no: u64) -> i32 ensures result >= 0 && result <= 256 {
+    if sample_no >= 32 { return 256; }
+    return (sample_no * 8) as i32;
+}
+
+/// Mixes one block. Track 0 is the tone, track 1 the noise; both sides saturate at the i16 ends.
+fn mix_into(dest: &mut []i16, tone: &[]i16, noise: &[]i16, tracks: &[2]Track, sample_no: u64)
+    requires dest.len == STEREO && tone.len == BLOCK && noise.len == BLOCK
+{
+    let faded = fade_at(sample_no);
+    for i in 0 ..< BLOCK {
+        let (left: tone_left, right: tone_right) = track_sample(tone[i], &tracks[0], faded);
+        let (left: noise_left, right: noise_right) = track_sample(noise[i], &tracks[1], faded);
+        dest[2 * i] = clamp16(tone_left + noise_left);
+        dest[2 * i + 1] = clamp16(tone_right + noise_right);
+    }
+}
+
+/// A sawtooth: the phase climbs by a fixed step and wraps, the sample follows the high byte of the phase.
+fn fill_tone(phase: &mut u32, dest: &mut [BLOCK]i16) {
+    for i in 0 ..< BLOCK {
+        let high = (*phase >> 24) as i32;
+        dest[i] = clamp16((high - 128) * 128);
+        *phase +%= 16777216;
+    }
+}
+
+/// Noise from a xorshift register: the state is never zero once seeded, and every sample is made from it.
+fn fill_noise(state: &mut u32, dest: &mut [BLOCK]i16) {
+    for i in 0 ..< BLOCK {
+        *state ^= *state *% 8192;
+        *state ^= *state >> 17;
+        *state ^= *state *% 32;
+        dest[i] = clamp16((*state >> 16) as i32 - 32768);
+    }
+}
+
+fn Mixer.open() -> Mixer else Failed uses device board.dac, allocate, machine {
+    board.dac.enable_transfers() else fail Failed();
+    let memory = pages.allocate_slice::[i16](STEREO)?;
+    let loan = lend memory to board.dac for .watched else refused {
+        refused.value.free();
+        fail Failed();
+    }
+    board.dac.buffer.write(loan.address(0, STEREO));
+    return Mixer(
+        buffer: loan,
+        tracks: [Track(gain: 220, pan: 96, muted: false), Track(gain: 140, pan: 160, muted: false)],
+        tone_phase: 0,
+        noise_state: 2654435769,
+        samples_done: 0,
+        tone: [0; BLOCK],
+        noise: [0; BLOCK]
+    );
+}
+
+fn Mixer.render(self: &mut Mixer) {
+    fill_tone(&mut self.tone_phase, &mut self.tone);
+    fill_noise(&mut self.noise_state, &mut self.noise);
+    mix_into(&mut self.buffer[0 ..< STEREO], &self.tone, &self.noise, &self.tracks, self.samples_done);
+    self.samples_done +%= BLOCK as u64;
+}
+
+/// The block is in the buffer, the fence stands, and the doorbell starts it.
+fn Mixer.play(self: &mut Mixer, number: u32) {
+    self.render();
+    self.buffer.before_device();
+    board.dac.start.start(number);
+}
+
+fn Mixer.silence(self: &mut Mixer) {
+    for i in 0 ..< STEREO {
+        self.buffer[i] = 0;
+    }
+    self.buffer.before_device();
+    board.dac.start.start(0);
+}
+
+fn Mixer.close(self: Mixer) -> own[[]i16, pages] else Quarantined {
+    return self.buffer.take_back()?;
+}
+
+fn main() -> u8 on start {
+    let mut mixer = Mixer.open() else return 1;
+    let period = time.milliseconds(5);
+    let mut next = period.from_now();
+    let mut played: u32 = 0;
+    for block in 0 ..< BLOCKS {
+        time.sleep_until(next);
+        next = next.plus(period);
+        with time.limit(time.milliseconds(2)) {
+            mixer.play(block);
+            played += 1;
+        } else {
+            mixer.silence();
+            missed.add(1, .relaxed);
+        }
+    }
+    let memory = mixer.close() else return 1;
+    memory.free();
+    return if played == BLOCKS { 0 } else { 1 }
+}
+
+fn muted_tracks_are_silent() -> bool on test {
+    let tone: [BLOCK]i16 = [12000; BLOCK];
+    let noise: [BLOCK]i16 = [-12000; BLOCK];
+    let tracks = [Track(gain: 255, pan: 128, muted: true), Track(gain: 255, pan: 128, muted: true)];
+    let mut dest: [STEREO]i16 = [0; STEREO];
+    mix_into(&mut dest, &tone, &noise, &tracks, 1000);
+    return dest[0] == 0 && dest[1] == 0 && dest[STEREO - 1] == 0;
+}
+
+fn loud_sum_saturates() -> bool on test {
+    let tone: [BLOCK]i16 = [30000; BLOCK];
+    let noise: [BLOCK]i16 = [30000; BLOCK];
+    let tracks = [Track(gain: 255, pan: 128, muted: false), Track(gain: 255, pan: 128, muted: false)];
+    let mut dest: [STEREO]i16 = [0; STEREO];
+    mix_into(&mut dest, &tone, &noise, &tracks, 1000);
+    return dest[0] == 32767 && dest[1] == 32767;
+}
+
+fn fade_in_starts_at_silence() -> bool on test {
+    let tone: [BLOCK]i16 = [1000; BLOCK];
+    let noise: [BLOCK]i16 = [1000; BLOCK];
+    let tracks = [Track(gain: 255, pan: 128, muted: false), Track(gain: 0, pan: 128, muted: false)];
+    let mut at_start: [STEREO]i16 = [9; STEREO];
+    let mut halfway: [STEREO]i16 = [9; STEREO];
+    mix_into(&mut at_start, &tone, &noise, &tracks, 0);
+    mix_into(&mut halfway, &tone, &noise, &tracks, 16);
+    return at_start[0] == 0 && halfway[0] == 500;
+}
+
+fn sawtooth_rises_and_wraps() -> bool on test {
+    let mut phase: u32 = 0;
+    let mut dest: [BLOCK]i16 = [0; BLOCK];
+    fill_tone(&mut phase, &mut dest);
+    return dest[0] == -16384 && dest[1] == -16256 && phase == 0;
+}
+
+fn noise_is_repeatable_from_a_seed() -> bool on test {
+    let mut first_state: u32 = 1;
+    let mut second_state: u32 = 1;
+    let mut first: [BLOCK]i16 = [0; BLOCK];
+    let mut second: [BLOCK]i16 = [0; BLOCK];
+    fill_noise(&mut first_state, &mut first);
+    fill_noise(&mut second_state, &mut second);
+    return first[3] == second[3] && first_state == second_state && first_state != 1;
+}

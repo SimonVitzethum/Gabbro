@@ -1,0 +1,121 @@
+// A scheduler with fixed priorities, a timer tick and context switches by the language's operations.
+// The ready queue is the library's PriorityQueue, one per processor and reached only under `quiet`:
+// the highest priority runs
+// first, and among equals the one that came first. Threads enter it with the priority they were prepared
+// with, and `boost` raises a waiting thread by its number without changing its turn. A tick that finds a
+// thread to preempt hands the interrupted thread to `enqueue` through the switch itself: the registers
+// are saved first, so another processor may continue the new thread while the old one is parked in the
+// queue. The tick also counts itself per processor, which the test reads back.
+//
+// One program has one scheduler interface (section 16.5): this one is PriorityScheduler, so a thread
+// below the highest priority is promised nothing, and every wait that is not a lock or a join carries
+// a deadline. The queues are per processor, so the tick needs no lock that it could wait behind.
+
+use std.schedulers.PriorityQueue;
+
+declare threads: driver[thread.PriorityScheduler](ready);
+
+static ready: per_cpu[PriorityQueue[64]] = per_cpu.new(PriorityQueue.new());
+static ticks: per_cpu[cpu.tally] = per_cpu.counter();
+
+fn put(thread: own[execution], q: &mut cpu.quiet) else Rejected[own[execution]] {
+    let _ = ready.mine_mut(q).add(thread)?;
+}
+
+fn take_next(q: &mut cpu.quiet) -> own[execution] else Empty costs 8000 {
+    return ready.mine_mut(q).next()?;
+}
+
+/// The tick: the next timer is set first, then the interrupted thread is switched for the best waiting one.
+fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
+    timer.set(q, time.milliseconds(5).from_now());
+    ticks.add(q, 1);
+    let mut running = cpu.interrupted(q) else return;
+    let thread = take_next(&mut running) else return;
+    running.switch(thread, enqueue);
+}
+
+fn enqueue(old: own[execution], q: &mut cpu.quiet) {
+    put(old, q) else { cpu.stop(); }
+}
+
+/// Gives a new thread to the processors and wakes those that idle.
+pub fn add(thread: own[execution]) else Rejected[own[execution]] uses write ready, quiet, machine {
+    with q = cpu.interrupts_off() {
+        let _ = ready.mine_mut(q).add(thread)?;
+    }
+    interrupts.call(cpu.others());
+}
+
+fn look_again() on interrupt(line: .call, priority: 1) { }
+
+/// Raises a waiting thread to at least `at_least`; a thread that is not waiting is unchanged.
+pub fn boost(number: u64, at_least: u8) uses write ready, quiet {
+    with q = cpu.interrupts_off() { ready.mine_mut(q).raise(number, at_least); }
+}
+
+/// How many ticks this processor has taken, as the tally sees them.
+fn tick_total() -> u64 {
+    return ticks.total();
+}
+
+/// Where a processor begins: with the first thread that is ready, the highest priority first.
+pub fn run_next(q: &mut cpu.quiet) -> never uses write ready, switch, wait event, machine {
+    timer.set(q, time.milliseconds(5).from_now());
+    loop {
+        let thread = take_next(q) else {
+            cpu.wait_for_interrupt(q);
+            continue;
+        }
+        cpu.begin(q, thread);
+    }
+}
+
+pub fn exit_thread() -> never uses write ready, switch, finish, wait event, quiet {
+    with q = cpu.interrupts_off() {
+        loop {
+            let thread = take_next(q) else {
+                cpu.wait_for_interrupt(q);
+                continue;
+            }
+            cpu.finish(q, thread, bury);
+        }
+    }
+}
+
+fn bury(old: ended, q: &mut cpu.quiet) { old.stack().free(); }
+
+/// A thread that only passes time: the steering work of a priority queue demonstration.
+fn steering() -> never {
+    loop { time.sleep_until(time.milliseconds(2).from_now()); }
+}
+
+/// Prepares steering at a fixed priority and puts it in the ready queue.
+fn prepare_at(stack: own[pages], priority: u8) else Failed {
+    defer else stack.free();
+    let mut thread = steering.prepare(stack)?;
+    thread.set_priority(priority);
+    with q = cpu.interrupts_off() {
+        put(thread, q) else { cpu.stop(); }
+    }
+}
+
+fn sched_start(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
+    timer.set(q, time.milliseconds(5).from_now());
+    run_next(q);
+}
+
+fn counts_its_ticks() -> bool on test {
+    let before = tick_total();
+    with s = cpu.preemption_off() { ticks.add(s, 1); }
+    return tick_total() > before;
+}
+
+fn boost_unknown_thread_is_quiet() -> bool on test {
+    boost(18446744073709551615, 200);
+    with q = cpu.interrupts_off() {
+        let thread = take_next(q) else return true;
+        put(thread, q) else { cpu.stop(); }
+    }
+    return false;
+}
