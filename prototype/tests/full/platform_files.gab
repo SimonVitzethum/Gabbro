@@ -1,0 +1,31 @@
+// platform/files.gab
+
+type ReadCall = fn(file: u32, data: &mut pages, count: usize) -> i64 else host.Failed
+    requires count <= data.len;
+type PrintCall = fn(file: u32, value: u64) -> i64 else host.Failed;
+
+declare system: party(level: .public);
+declare read_call: host_call[ReadCall](number: 0) to system;
+declare print_call: host_call[PrintCall](number: 501) to system;
+
+pub const INPUT: u32 = 0;
+pub const OUTPUT: u32 = 1;
+
+pub fn read(file: u32, data: &mut own[pages]) -> usize else host.Failed
+    ensures result <= data.len
+    uses ask read_call, wait
+{
+    let count = data.len;
+    let got = read_call(file, data, count)?;
+    let size = convert::[usize](got) else {
+        fail host.Failed();
+    }
+    if size > count {
+        fail host.Failed();
+    }
+    return size;
+}
+
+pub fn print_number(file: u32, value: u64) -> unit else host.Failed uses ask print_call, wait {
+    print_call(file, value)?;
+}

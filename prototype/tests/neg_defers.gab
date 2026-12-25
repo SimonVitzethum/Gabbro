@@ -1,0 +1,22 @@
+// a defer that several ways reach runs once on each of them
+record Held { r: &mut u32; k: u32; }
+pub fn later(p: u32, a: &mut u32, b: &mut u32) {
+    let mut x: i32 = 0;
+    let mut h = Held(r: a, k: 6);
+    {
+        if p > 132 { h = Held(r: b, k: 6); }
+        defer { x -|= 8; }
+        h.k = 1;
+    }
+    assert x == -8;
+}
+pub fn twice(p: u32, a: &mut u32, b: &mut u32) {
+    let mut x: i32 = 0;
+    let mut h = Held(r: a, k: 6);
+    {
+        if p > 132 { h = Held(r: b, k: 6); }
+        defer { x -|= 8; }
+        h.k = 1;
+    }
+    assert x == -16; // assert-unproven
+}

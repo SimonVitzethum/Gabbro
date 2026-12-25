@@ -1,0 +1,17 @@
+// The place of the greatest value: that the place is one is known without a clause.
+pub fn greatest40(xs: &[]u32) -> usize requires xs.len > 0 ensures result < xs.len {
+    let mut best: usize = 0;
+    for i, x in xs {
+        if *x > xs[best] { best = i; }
+    }
+    return best;
+}
+pub fn middle40(xs: &[]u32, sought: u32) -> optional[usize] {
+    if xs.len == 0 { return .none; }
+    let mut at = xs.len / 2;
+    while xs[at] != sought {
+        if at == 0 { return .none; }
+        at -= 1;
+    }
+    return .some(at);
+}

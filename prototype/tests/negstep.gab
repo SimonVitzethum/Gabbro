@@ -1,0 +1,46 @@
+// A function given for a function type is asked against that type wherever it stands
+// (11.4's rule for givings in neg_generic): in the function itself, in the function it
+// calls and in a caller that stands before both in the text. The uses of a function
+// that is still being checked are asked again once every body stands, so no giving
+// escapes because of what stands beside it.
+declare app: domain(memory: 1 << 20);
+
+pub type Step = fn(n: usize) -> usize;
+
+const TABLE: [4]usize = [10, 20, 30, 40];
+
+fn bad(n: usize) -> usize {
+    let g: Step = bad; // contract-mismatch
+    return TABLE[n];
+}
+
+fn caller() -> usize {
+    let g: Step = bad; // contract-mismatch
+    return g(1);
+}
+
+fn caller2() -> usize {
+    let g: Step = bad; // contract-mismatch
+    return g(2);
+}
+
+fn apply(f: Step) -> usize { return f(9); } // no-measure
+
+fn bad_apply(n: usize) -> usize requires n < 4 {
+    let s = apply(bad_apply); // contract-mismatch
+    return TABLE[n] ^ s;
+}
+
+fn caller_apply() -> usize {
+    return apply(bad_apply); // contract-mismatch
+}
+
+fn ping(n: usize) -> usize requires n < 4 {
+    let s = apply(pong); // contract-mismatch
+    return TABLE[n] ^ s;
+}
+
+fn pong(n: usize) -> usize requires n < 4 {
+    let s = apply(ping); // contract-mismatch
+    return TABLE[n] ^ s;
+}

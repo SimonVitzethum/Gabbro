@@ -1,0 +1,42 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare r8: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = r8.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut begin = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+let mut a1 = memory.allocate_slice::[u64](n as usize % 9) else {
+while begin >= 1 decreases begin {
+begin = begin - 1;
+let v12: usize = 1;
+}
+xs.free();
+return;
+}
+a1.free();
+while i < begin decreases begin - i {
+if (2 <= begin && (i - 0) <= 0) {
+begin = begin -% 0;
+i = i + 1;
+log.send(n);
+let mut unlink: u64 = n;
+} else {
+let l5 = xs[begin % 8];
+let mut v11: u64 = 9;
+begin = begin - 1;
+let mut v3 = i;
+}
+}
+begin = begin;
+xs.free();
+}

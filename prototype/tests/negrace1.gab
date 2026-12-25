@@ -1,0 +1,66 @@
+// A plain field that an atomic gives is touched only after it was taken with the atomic
+// (11.4): the taken-first rule holds for a field as for an element.
+declare app: domain(memory: 1 << 20);
+
+union State { empty; full; held; }
+
+record Cell {
+    v: u64;
+    state: atomic[State];
+    invariant state == .full ==> given(v, state);
+    invariant state == .empty ==> given_empty(v, state);
+}
+
+static cell: Cell = Cell(v: 0, state: atomic.new(.empty));
+
+fn Cell.put(self: &Cell, x: u64) -> bool uses write self.state {
+    self.state.compare_exchange_weak(.empty, .held, .acquire) else return false;
+    self.v = x;
+    self.state.store(.full, .release);
+    return true;
+}
+
+fn Cell.get(self: &Cell) -> u64 else Empty uses write self.state {
+    self.state.compare_exchange_weak(.full, .held, .acquire) else fail Empty();
+    let v = self.v;
+    self.state.store(.empty, .release);
+    return v;
+}
+
+fn Cell.put_early(self: &Cell, x: u64) -> bool uses write self.state {
+    self.v = x; // race-possible
+    self.state.compare_exchange_weak(.empty, .held, .acquire) else return false;
+    self.state.store(.full, .release);
+    return true;
+}
+
+fn Cell.get_early(self: &Cell) -> u64 else Empty uses write self.state {
+    let v = self.v; // race-possible
+    self.state.compare_exchange_weak(.full, .held, .acquire) else fail Empty();
+    self.state.store(.empty, .release);
+    return v;
+}
+
+fn Cell.get_relaxed(self: &Cell) -> u64 uses read self.state {
+    if self.state.load(.relaxed) != .full { return 0; }
+    return self.v; // race-possible
+}
+
+fn Cell.put_late(self: &Cell, x: u64) -> bool uses write self.state {
+    self.state.compare_exchange_weak(.empty, .held, .acquire) else return false;
+    self.state.store(.full, .release);
+    self.v = x; // race-possible
+    return true;
+}
+
+fn w0() on worker(count: 2) {
+    let _ = cell.put(1);
+    let _ = cell.put_early(2);
+    let _ = cell.put_late(3);
+}
+
+fn w1() on worker(count: 2) {
+    let _ = cell.get() else 0;
+    let _ = cell.get_early() else 0;
+    let _ = cell.get_relaxed();
+}

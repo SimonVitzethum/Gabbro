@@ -1,0 +1,10 @@
+use compute.histogram.ComputeBoard;
+declare board: platform[ComputeBoard];
+fn fill[N: u32 in 1 ..= 4](y: &mut []u32) on grid(y.len) { y[lane.index] = N; }
+fn go(q: &mut accelerator.queue[board.gpu], y: &mut lent[[]u32, board.gpu, .read_write], t: deadline) else Failed
+    uses device board.gpu, wait event, machine
+{
+    fill::[2].run(q, y, until: t)?;
+    fill.run::[2](q, y, until: t)?; // argument-mismatch
+    fill::[5].run(q, y, until: t)?; // requires-unproven
+}

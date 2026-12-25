@@ -1,0 +1,11 @@
+// an owner in an atomic
+record Node { value: u32; next: optional[own[Node]]; }
+static first: atomic[optional[own[Node]]] = atomic.new(.none);
+
+/// The whole list, last put first.
+fn take_all() -> optional[own[Node]] { return first.swap(.none, .acquire_release); }
+fn put(n: own[Node]) -> optional[own[Node]] { return first.swap(.some(n), .acquire_release); }
+fn b1(n: own[Node]) { first.store(.some(n), .release); } // type-mismatch
+fn b2() -> bool { return first.load(.acquire).is_some(); } // type-mismatch
+fn b3() { first.swap(.none, .acquire_release); } // value-leaked
+fn b4() -> optional[own[Node]] { return first.swap(.none, .relaxed); } // order-invalid

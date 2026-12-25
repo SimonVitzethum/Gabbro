@@ -1,0 +1,21 @@
+// app_4.gab
+
+declare bank: party(level: .public);
+declare ask_bank: signed_question[Transfer, Receipt] to bank;
+
+layout Transfer {
+    number: le[u64] at 0;
+    amount: le[u64] at 8;
+}
+
+layout Receipt {
+    balance: le[u64] at 0;
+}
+
+pub fn transfer(k: &key[.authenticate], number: u64, amount: u64) -> u64 else crypto.AnswerError
+    uses ask ask_bank, wait event, clock
+{
+    let pending = ask_bank.ask(Transfer(number: number, amount: amount), key: k);
+    let receipt = pending.wait(until: time.seconds(3).from_now())?;
+    return receipt.balance;
+}

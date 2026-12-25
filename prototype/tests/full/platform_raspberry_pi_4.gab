@@ -1,0 +1,20 @@
+// platform/raspberry_pi_4.gab
+use drivers.bcm_pins.Pins;
+use drivers.bcm_pins.PinnedPl011;
+use drivers.pl011.Pl011;
+use drivers.pl011.Registers;
+use kernel.board.Board;
+use kernel.board.Console;
+
+declare raspberry_pi_4: platform(
+    architecture: .aarch64, byte_order: .little, page_sizes: [4096, 1 << 21, 1 << 30], translation_levels: 4,
+    processors: 4, boot: .direct, start_processors: .release_address([0xD8, 0xE0, 0xE8, 0xF0]), memory: .from_firmware,
+    interrupt_controller: .distributor(shared: 0xFF84_1000, processor: 0xFF84_2000),
+    timer: .per_processor(line: 30), has: [.unaligned_access, .address_tags]);
+
+declare gpio: device[Pins](window: 0xFE20_0000);
+declare uart0: device[Registers](window: 0xFE20_1000);
+
+implement Board for raspberry_pi_4 {
+    declare console: driver[Console](PinnedPl011(pins: gpio, serial: Pl011(uart: uart0, divisor: 26, fraction: 3)));
+}

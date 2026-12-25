@@ -1,0 +1,50 @@
+declare app: domain(level: .public, memory: 8 << 20);
+declare crew: workers(domain: app, count: 2, stack: 16384);
+
+// effects
+pub fn b1() -> bool { return host.asked_to_stop(); } // contract-missing
+pub fn a1() -> bool uses ask host.system { return host.asked_to_stop(); }
+pub fn b2(n: usize) -> bool requires n < cpu.count() { return cpu.stopped(n); } // contract-missing
+pub fn a2(n: usize) -> bool requires n < cpu.count() uses machine { return cpu.stopped(n); }
+fn half(x: u32) -> u32 { return x / 2; }
+fn b3(x: u32) { half(x); } // value-unused
+fn a3() { cpu.relax(); }
+pub fn b4() -> deadline { return time.seconds(1).from_now(); } // contract-missing
+
+// deadlines and instants
+fn b5(a: deadline, b: deadline) -> bool { return a == b; } // type-mismatch
+fn b6(a: deadline, b: deadline) -> bool { return a < b; } // type-mismatch
+fn a4(a: deadline, b: deadline) -> bool { return a.read() < b.read(); }
+fn b7(a: Instant) { time.sleep_until(a); } // type-mismatch
+fn a5(first: deadline) { time.sleep_until(first.plus(time.seconds(1))); }
+
+// function values
+type Step = fn(x: u32) -> u32;
+record Work { step: Step; }
+fn b8(a: Step, b: Step) -> bool { return a == b; } // type-mismatch
+fn b9(a: Work, b: Work) -> bool { return a == b; } // type-mismatch
+
+// constants
+fn b10(xs: &[]u8, i: usize in 0 ..< xs.len) -> u8 { return 0; } // not-constant
+fn b11(n: usize) { let mut xs: [n]u8 = uninit; } // not-constant
+fn a6(xs: &[]u8, i: usize) -> u8 requires i < xs.len { return xs[i]; }
+
+// floats
+fn b12(x: f64) -> f32 { return x as f32; } // type-mismatch
+fn a7(x: f32) -> f64 { return x as f64; }
+fn a8(x: f64) -> f32 { return float.round_to::[f32](x, .nearest); }
+
+// pools
+fn b13(xs: &mut []u32) { for x in xs on 8 { *x = 0; } } // type-mismatch
+fn a9(xs: &mut []u32) { for x in xs on crew { *x = 0; } }
+pub fn b14(xs: &mut []u32) { for x in xs on crew { *x = 0; } } // contract-missing
+
+// shifts
+pub fn b15(x: u32, n: u32) -> u32 { return x <<% n; } // overflow-possible
+fn a10(x: u32, n: u32 in 0 ..< 32) -> u32 { return x <<% n; }
+
+// a key lives above .public
+declare vault: domain(level: .secret, memory: 8 << 20);
+fn b16() on worker(domain: app, count: 1) { let k: key[.authenticate] = key.generate(); k.free(); } // flow-forbidden
+fn a11() on worker(domain: vault, count: 1) { let k: key[.authenticate] = key.generate(); k.free(); }
+fn b17(x: secret[u8]) on worker(domain: app, count: 1) { let y = x ^ 1; } // flow-forbidden

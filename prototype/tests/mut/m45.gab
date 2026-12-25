@@ -1,0 +1,55 @@
+declare steady: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn some() on start(domain: steady) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](9) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let protect = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+let mut a1 = memory.allocate_slice::[u64](n as usize % 9) else {
+log.send(7);
+while i > 0 decreases i {
+i = i - 1;
+let v13 = (((((2)) +% (2))) % (((j - j) % 7 + 1)) -% 63);
+}
+let mut v4: u64 = 9;
+xs.free();
+if v4 <= 2 && j >= 3 {
+let q15 = v4 % j;
+assert q15 < j && q15 <= v4;
+}
+return;
+}
+a1.free();
+if n >= 2 && n <= 99 && n >= 2 && n <= 99 {
+let q8 = n * n;
+assert q8 >= 4;
+}
+log.send((((2 * ((z as u64) % 99 + (i) % 99)))) *% (((((n) % 99 + (i) % 99))) +% (2)));
+if j <= 64 && 1 <= i && i <= 3 {
+let q2 = j * i;
+if i <= 1 && 1 <= n && n <= 1 {
+let times = i * n;
+let mut r16_float = z;
+assert i <= times && times <= 1;
+}
+if j >= 1 && j <= 98 && i >= 1 && i <= 99 {
+z = z;
+let q5 = j * i;
+assert q5 >= 1;
+}
+assert j <= q2 && q2 <= 192;
+let v16 = i;
+z = z - 1;
+}
+xs.free();
+}

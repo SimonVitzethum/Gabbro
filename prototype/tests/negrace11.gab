@@ -1,0 +1,105 @@
+// A join counts as taking every lock the joined entry uses, transitively (11.2), also
+// through a generic joiner, a function value, a closure written in place, a `started`
+// in a record or out of a queue, and behind `dyn` (where the interface must state it).
+declare app: domain(memory: 1 << 20);
+
+use std.queue.Fifo;
+
+static a_lock: locked[u64] = locked.new(0);
+
+fn g_entry() on worker(count: 1) {
+    with a = a_lock.lock() { *a +%= 1; }
+}
+
+fn f_entry() on worker(count: 1) {
+    let s = g_entry.start() else return;
+    s.wait();
+}
+
+fn join_generic[F: function](s: started[F]) { s.wait(); }
+
+fn generic_bad() on worker(count: 1) {
+    with a = a_lock.lock() {
+        let s = f_entry.start() else return;
+        join_generic(s); // lock-order
+        *a +%= 1;
+    }
+}
+
+fn generic_ok() on worker(count: 1) {
+    let s = f_entry.start() else return;
+    join_generic(s);
+}
+
+type JoinF = fn(s: started[f_entry]) uses join f_entry, wait, lock a_lock;
+
+fn join_it(s: started[f_entry]) { s.wait(); }
+
+fn call_joiner(j: JoinF, s: started[f_entry]) { j(s); }
+
+fn value_bad() on worker(count: 1) {
+    with a = a_lock.lock() {
+        let s = f_entry.start() else return;
+        call_joiner(join_it, s); // lock-order
+        *a +%= 1;
+    }
+}
+
+fn value_ok() on worker(count: 1) {
+    let s = f_entry.start() else return;
+    call_joiner(join_it, s);
+}
+
+fn apply[J: JoinF](j: J, s: started[f_entry]) { j(s); }
+
+fn closure_bad() on worker(count: 1) {
+    with a = a_lock.lock() {
+        let s = f_entry.start() else return;
+        apply(|started| { started.wait(); }, s); // lock-order
+        *a +%= 1;
+    }
+}
+
+record BoxStarted { s: started[f_entry]; }
+
+fn record_bad() on worker(count: 1) {
+    let s = f_entry.start() else return;
+    let b = BoxStarted(s);
+    with a = a_lock.lock() {
+        b.s.wait(); // lock-order
+        *a +%= 1;
+    }
+}
+
+static started_queue: Fifo[started[f_entry], 4] = Fifo.new();
+
+fn queue_bad() on worker(count: 1) {
+    let s = f_entry.start() else return;
+    started_queue.wait_push(s, until: time.milliseconds(5).from_now()) else { s.detach(); }
+    let got = started_queue.wait_pop(until: time.milliseconds(5).from_now()) else return;
+    with a = a_lock.lock() {
+        got.wait(); // lock-order
+        *a +%= 1;
+    }
+}
+
+pub interface Joiner {
+    fn join_it(self: &Self) uses join f_entry, wait, lock a_lock;
+}
+
+record Holder { s: started[f_entry]; }
+
+implement Joiner for Holder {
+    fn join_it(self: &Self) { self.s.wait(); } // value-leaked
+}
+
+fn dyn_bad() on worker(count: 1) {
+    let s = f_entry.start() else return;
+    let h = Holder(s);
+    let d: &dyn Joiner = &h;
+    with a = a_lock.lock() {
+        d.join_it(); // lock-order
+        *a +%= 1;
+    }
+    h.s.detach();
+}

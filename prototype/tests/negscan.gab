@@ -1,0 +1,41 @@
+// Sums and scans over groups and over the grid.
+record Best { cost: f32; at: u32; }
+
+fn lower(a: Best, b: Best) -> Best { if b.cost < a.cost { return b; } return a; }
+
+fn best_of_group(xs: &[]f32, best: &mut []Best) on grid(xs.len, group: 64) requires best.len == (xs.len + 63) / 64 {
+    let found = group.fold(Best(cost: xs[lane.index], at: 0), lower);
+    if group.lane == 0 { best[group.index] = found; }
+}
+
+fn one_pass(xs: &[]u32, sums: &mut []u32) on grid(xs.len, group: 256) requires sums.len == xs.len {
+    sums[lane.index] = grid.scan_add(xs[lane.index], .exclusive);
+}
+
+fn floats(xs: &[]f32, sums: &mut []f32) on grid(xs.len, group: 256) requires sums.len == xs.len {
+    sums[lane.index] = group.scan_add(xs[lane.index], .inclusive);
+}
+
+fn keep_in_order(xs: &[]u32, kept: &mut appender[u32]) on grid(xs.len, group: 64) {
+    let x = xs[lane.index];
+    let place = kept.reserve_in_order(select(x > 9, 1, 0)) else return;
+    if place.len > 0 { place[0] = x; }
+}
+
+fn some_groups(xs: &[]u32, kept: &mut appender[u32]) on grid(xs.len, group: 64) {
+    if group.index == 3 { return; }
+    let place = kept.reserve_in_order(1) else return; // barrier-divergent
+    place[0] = 1;
+}
+
+fn all_sums(xs: &[]f32, total: &mut f32, best: &mut f32, all: &mut []f32) on batch
+    requires xs.len > 0 && all.len == xs.len
+{
+    scan.total(xs, sum: total);
+    scan.least(xs, sum: best);
+    scan.prefix(xs, sums: all);
+}
+
+fn best_of_all(xs: &[]Best, best: &mut Best) on batch requires xs.len > 0 {
+    scan.fold(xs, into: best, combine: lower);
+}

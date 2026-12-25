@@ -1,0 +1,16 @@
+const MOST: usize = 1 << 20;
+
+record Options { name: &[]u8; most: usize = MOST; port: u16 in 1 ..= 65535 = 80; quiet: bool = false; }
+
+fn all(name: &[]u8) -> Options from name { return Options(name); }
+
+fn some(name: &[]u8) -> Options from name {
+    let o = Options(name, port: 8080);
+    assert o.port == 8080 && o.most == MOST && !o.quiet;
+    return o;
+}
+
+fn none() -> Options from neg_fields { return Options(port: 1); } // argument-mismatch
+
+record Wrong { a: u8 = 256; } // overflow-possible
+record Other { a: u8 = true; } // type-mismatch

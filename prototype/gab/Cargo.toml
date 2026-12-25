@@ -1,0 +1,22 @@
+[package]
+name = "gab"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "gab"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+debug = 1
+overflow-checks = true
+incremental = true
+
+# For measured runs only: fat LTO in one code unit, about two minutes to build
+# against thirty seconds. The usual build (run.sh, --release) does not use it.
+[profile.fast]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+incremental = false

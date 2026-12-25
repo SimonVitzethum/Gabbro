@@ -1,0 +1,48 @@
+use gabbro.atomics.chain;
+
+record Broken { at: Fault; }
+
+// work that runs more than once
+@protected(.correct)
+fn a1(x: u32) -> u32 else Fault { return x ^ 7; }
+@protected(.detect)
+fn a2(x: u32) -> u32 else Broken { return x ^ 7; }
+fn a3(x: u32) -> u32 {
+    let mut y: u32 = 0;
+    @protected(.detect) { y = x ^ 7; } else { return 0; }
+    return y;
+}
+fn a4(x: u32) -> u32 {
+    let mut y: u32 = 0;
+    @protected(.correct) { y = a1(x) else 3; } else e { y = 1; }
+    return y;
+}
+@protected(.detect)
+fn b1(x: u32) -> u32 { return x ^ 7; } // attribute-impossible
+@protected(.detect)
+fn b2(until: deadline) -> u32 else Fault uses wait event { // attribute-impossible
+    time.sleep_until(until);
+    return 0;
+}
+fn b3(x: u32) -> u32 {
+    let mut y: u32 = 0;
+    @protected(.detect) { y = x ^ 7; } // attribute-impossible
+    return y;
+}
+fn b4(p: own[pages]) {
+    @protected(.detect) { p.free(); } else { return; } // attribute-impossible
+}
+fn b5(x: u32) {
+    @inline { let y = x; } else { return; } // attribute-impossible
+}
+
+// what a failure would lose
+static left: chain[own[u32]] = chain.new();
+fn a5(x: own[u32]) else Rejected[own[u32]] { left.push(atomics.link(x)?); }
+fn b6(x: own[u32]) else OutOfMemory { left.push(atomics.link(x)?); } // type-mismatch
+fn woken(x: u32) -> never { power.off(); }
+fn woken_with(x: own[u32]) -> never { x.free(); power.off(); }
+fn a6(q: &mut cpu.quiet, n: u32) else Failed uses wait event, machine { power.suspend(q, || woken(n))?; }
+fn b7(q: &mut cpu.quiet, x: own[u32]) else Failed uses wait event, machine {
+    power.suspend(q, || woken_with(x))?; // type-mismatch
+}

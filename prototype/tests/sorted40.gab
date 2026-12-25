@@ -1,0 +1,11 @@
+// What the headers of a sorted table say is enough for its callers.
+use std.sorted.Sorted;
+pub fn known(t: &mut Sorted[u32, u64, 64], key: u32) -> u64 {
+    t.put(key, 7) else return 7;
+    let v = t.get(key) else return 7;
+    assert v == 7;
+    let w = t.remove(key) else return 7;
+    assert w == 7;
+    let x = t.get(key) else return 7;
+    assert false;
+}

@@ -1,0 +1,29 @@
+// Sizes that only an instance fixes: computed lengths, generic records and unions, interface methods, closures and
+// temporaries under a borrow. Each entry has a stack of 4096 bytes and needs more, or fits where nothing is announced.
+declare dom: domain(level: .public, memory: 8 << 20);
+const BIG42: usize = 3000;
+fn twice42[N: usize](v: u8) -> u8 requires N > 0 && N < 100000 { let xs: [N * 2]u8 = [v; N * 2]; return xs[0]; }
+fn e1() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return twice42::[BIG42](1); } // stack-too-small
+fn e2() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return twice42::[50](1); }
+record Buf42[T: number, N: usize] { items: [N]T; n: usize; }
+fn made42[T: number, N: usize](v: T) -> Buf42[T, N] requires N > 0 { return Buf42(items: [v; N], n: 0); }
+fn e3() -> u64 on worker(domain: dom, count: 1, stack: 4096) { return made42::[u64, 700](1).items[0]; } // stack-too-small
+fn e4() -> u64 on worker(domain: dom, count: 1, stack: 4096) { return made42::[u64, 20](1).items[0]; }
+union Pick42[N: usize] { small; large(data: [N]u8); }
+fn pick42[N: usize](b: bool) -> Pick42[N] { if b { return .small; } return .large(data: [0; N]); }
+fn e5() -> bool on worker(domain: dom, count: 1, stack: 4096) { let p = pick42::[5000](b: true); if let .large(data) = p { return data[1] == 0; } return true; } // stack-too-small
+interface Work42 { fn run(self: &Self, v: u8) -> u8; }
+record Light42 { k: u8; }
+record Heavy42 { k: u8; }
+implement Work42 for Light42 { fn run(self: &Self, v: u8) -> u8 { return v; } }
+implement Work42 for Heavy42 { fn run(self: &Self, v: u8) -> u8 { let xs: [6000]u8 = [v; 6000]; return xs[2]; } }
+fn runs42[W: Work42](w: &W) -> u8 { return w.run(1); }
+fn e6() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return runs42(&Heavy42(k: 1)); } // stack-too-small
+fn e7() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return runs42(&Light42(k: 1)); }
+fn sum42(xs: &[]u8) -> u8 { if xs.len > 0 { return xs[0]; } return 0; }
+fn e8() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return sum42(&[1; 2500]) +% sum42(&[2; 2500]); } // stack-too-small
+fn loop42() -> u8 { let mut s: u8 = 0; for i in 0 ..< 4 { let xs: [5000]u8 = [1; 5000]; s = s +% xs[i]; } return s; }
+fn e9() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return loop42(); } // stack-too-small
+fn nest42[N: usize]() -> u8 requires N > 0 && N < 100000 { return twice42::[N](1); }
+fn e10() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return nest42::[2500](); } // stack-too-small
+fn par42[T: number](xs: [2]T) -> T { return xs[0]; }

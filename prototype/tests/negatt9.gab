@@ -1,0 +1,15 @@
+// Steps under a spinning lock through a function value: a value from a call, and a parameter of a function type.
+declare app: domain(memory: 1 << 20);
+static spin1: locked[u64, .thread] = locked.new(0);
+fn long_loop(n: u64) { let mut i = n; while i > 0 { i -= 1; } }
+fn short_loop(n: u64) { for _ in 0 ..< n { } }
+type Step = fn(x: u64);
+record Runner { f: Step; }
+fn field_named() uses lock spin1 { let r = Runner(f: long_loop); with s = spin1.lock() { r.f(1_000_000); *s +%= 1; } } // hold-too-long
+fn getl() -> Step { return long_loop; }
+fn via_get() uses lock spin1 { let g: Step = getl(); with s = spin1.lock() { g(1_000_000); *s +%= 1; } } // hold-too-long
+fn gets() -> Step { return short_loop; }
+fn via_gets_bad() uses lock spin1 { let g: Step = gets(); with s = spin1.lock() { g(1_000_000); *s +%= 1; } } // hold-too-long
+fn via_gets_ok() uses lock spin1 { let g: Step = gets(); with s = spin1.lock() { g(10); *s +%= 1; } }
+fn via_param(g: Step) uses lock spin1 { with s = spin1.lock() { g(10); *s +%= 1; } } // hold-too-long
+pub fn via_param_top() uses lock spin1 { via_param(short_loop); }

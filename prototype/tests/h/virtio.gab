@@ -1,0 +1,59 @@
+layout Descriptor {
+    address: device_part[board.disk, .shared] at 0;
+    length: u32 at 8;
+    flags: u16 at 12;
+    next: u16 at 14;
+}
+
+layout Virtio {
+    magic: register[u32, .read] at 0x000;
+    version: register[u32, .read] at 0x004;
+    kind: register[u32, .read] at 0x008;
+    queue_select: register[u32, .write] at 0x030;
+    queue_max: register[u32, .read] at 0x034;
+    queue_size: register[u32, .write] at 0x038;
+    queue_ready: register[u32, .read_write] at 0x044;
+    notify: register[u32, .starts] at 0x050;
+    causes: register[u32, .read] at 0x060;
+    acknowledge: register[u32, .write_ones] at 0x064;
+    status: register[u32, .read_write] at 0x070;
+    descriptors: register[device_address[board.disk, .shared, 128], .write] at 0x080 {
+        address_low: u32 at 0;
+        address_high: u32 at 32;
+    }
+}
+
+interface Board {
+    declare disk: device[Virtio];
+    declare disk_line: interrupt;
+}
+declare board: platform[Board];
+declare done: question[u32, u32](start: .notify, by: board.disk_line, value: .causes) to board.disk;
+
+const QUEUE: usize = 8;
+
+layout Request { kind: u32 at 0; reserved: u32 at 4; sector: u64 at 8; }
+
+record Disk {
+    table: lent[[QUEUE]Descriptor, board.disk, .shared];
+    header: lent[pages, board.disk, .shared];
+}
+
+pub union DiskError { timeout(cause: Timeout); refused; }
+
+fn begin(d: &Disk) -> unit else DiskError {
+    if board.disk.magic.read() != 0x7472_6976 { fail .refused; }
+    board.disk.status.write(0);
+    board.disk.status.write(3);
+    board.disk.queue_select.write(0);
+    if (board.disk.queue_max.read() as usize) < QUEUE { fail .refused; }
+    board.disk.queue_size.write(QUEUE as u32);
+    board.disk.descriptors.write(d.table.address(0, 128));
+}
+
+fn run(d: &mut Disk, sector: u64) -> u32 else DiskError uses ask done, wait event, clock, device board.disk {
+    let pending = done.ask(0);
+    let causes = pending.wait(until: time.seconds(2).from_now())?;
+    board.disk.acknowledge.clear(causes);
+    return causes;
+}

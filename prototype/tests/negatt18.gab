@@ -1,0 +1,8 @@
+// Attacks: needs through a field; erasure steps.
+pub fn needs_missing(x: &atomic[u64]) -> u64 { return x.fetch_or(1, .relaxed); } // contract-missing
+record Box { a: atomic[u64]; }
+pub fn needs_field(r: &Box) -> u64 { return r.a.fetch_or(1, .relaxed); } // contract-missing
+pub fn needs_ok(x: &atomic[u64]) -> u64 uses write x needs .atomic_bits { return x.fetch_or(1, .relaxed); }
+
+fn erase_small() -> u8 costs 10 { let mut s: [10]secret[u8] = [0; 10]; erase(&mut s); return 0; } // costs-too-low
+fn erase_ok() -> u8 costs 100000 { let mut s: [10]secret[u8] = [0; 10]; erase(&mut s); return 0; }

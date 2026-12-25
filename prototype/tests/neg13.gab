@@ -1,0 +1,71 @@
+use std.files.Writer, std.list.List, std.sockets;
+
+declare app: domain(level: .public, memory: 8 << 20);
+declare crew: workers(domain: app, count: 2, stack: 16384, tasks: 16);
+static hot: locked[u64, .interrupt] = locked.new(0);
+static cold: locked[u64] after hot = locked.new(0);
+static log: durable[Journal] = durable.region(name: "log", version: 1);
+static copy_of_log: durable[Journal] = durable.region(name: "log", version: 1); // made-twice
+layout Journal { count: u64 at 0; }
+
+fn d1(x: &mut u64) else debug.NoSlot uses wait confirmation {
+    let w = debug.watch(x)?;
+    *x = 1; // borrow-conflict
+    w.free();
+}
+fn d2(x: &u64) uses wait confirmation { with h = hot.lock() { let w = debug.watch(x) else return; w.free(); } } // wait-misplaced
+fn c1() -> u64 {
+    let c = counters.start(.cycles) else return 0; // argument-mismatch
+    return c.stop();
+}
+fn c2(e: counters.Event) -> u64 {
+    let c: counters.Counter;
+    with s = cpu.preemption_off() { c = counters.start(&s, e) else return 0; } // borrow-escapes
+    return c.stop();
+}
+fn u1(s: &mut user.State) { let e = user.step(s); } // argument-mismatch
+fn g1(m: &mut guest.Machine, p: own[pages]) uses wait confirmation needs .confidential_guests { // contract-missing
+    with h = hot.lock() { m.accept(p); } // wait-misplaced
+}
+fn w1(w: &world.world, p: own[pages], q: &mut cpu.quiet) -> lent[pages, world, .read_write] uses wait confirmation {
+    return world.protect(p, w); // wait-misplaced
+}
+fn add_locked(a: u64) -> u64 uses lock cold, wait { with c = cold.lock() { return a +% *c; } }
+fn r1(xs: &[]u64) -> u64 uses lock cold, wait {
+    let mut t: u64 = 0;
+    with c = cold.lock() { for x in xs on crew { t +%= add_locked(*x); } } // lock-order
+    return t;
+}
+fn r2(xs: &[]u64) -> u64 {
+    let mut t: u64 = 0;
+    for x in xs on crew { t +%= add_locked(*x); }
+    return t;
+}
+pub fn r3(xs: &[]u64) -> u64 { let mut t: u64 = 0; for x in xs on crew { t +%= add_locked(*x); } return t; } // contract-missing
+fn seen(x: &u64) -> bool uses lock hot { with h = hot.lock() { return *h == *x; } }
+fn l1(until: time.Instant) else Timeout uses lock cold, lock hot, wait event {
+    with c = cold.lock_when(seen, until: until)? { *c = 1; } // contract-mismatch
+}
+fn load(n: usize) -> own[pages] else Failed on task { return pages.allocate(1)?; }
+fn t1() else Failed {
+    let t = load.spawn(crew, 1) else fail Failed();
+    t.detach(); // value-leaked
+}
+fn t2() else Failed {
+    let t = load.spawn(crew, 1) else fail Failed();
+    t.detach(); // value-leaked
+}
+fn x1(f: Writer) uses ask host.system { f.finish(); } // failure-unhandled
+fn x2(f: &mut Writer) else files.FileError { f.write("a")?; }
+fn x3(c: &mut sockets.Connection, line: &mut List[u8]) { c.read(line) else 0; } // deadline-missing
+fn s1(p: own[pages]) -> own[pages] else Failed uses wait confirmation { // contract-missing
+    with h = hot.lock() {
+        let t = lend p to space.kernel()[0x4000] for .read else e { return e.value; }
+        return t.take_back()?; // wait-misplaced
+    }
+}
+fn m1(p: own[pages]) { let q = p.read_only(); } // name-unknown
+fn m2(x: &mut u64) { memory.stream_end(); } // name-unknown
+fn m3() { cpu.update_microcode("x") else { } } // name-unknown
+fn q1(s: &space) uses wait confirmation { with q = cpu.interrupts_off() { s.refresh(); } } // wait-misplaced
+fn b1(q: &cpu.quiet) { cpu.set_performance(3); } // argument-mismatch

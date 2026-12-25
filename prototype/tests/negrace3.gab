@@ -1,0 +1,87 @@
+// One giver and one taker, by the type (11.4 rule 1): the stores to tail stand in
+// In.push, through a &mut of the one end In, and the stores to head in Out.pop,
+// through Out. An entry that stands for several contexts adds no store of its own:
+// what it is given is lent once, and a second lending is refused where it stands
+// (negrace8). What no end reaches is refused here, however it is entered.
+declare app: domain(memory: 1 << 20);
+
+pub record Line { slots: [8]u32; head: atomic[usize]; tail: atomic[usize];
+    invariant tail -% head <= 8;
+    invariant given(ring(slots, head, tail), tail);
+    invariant given_empty(ring(slots, tail, head +% 8), head);
+}
+pub record In { line: own[common[Line]]; }
+pub record Out { line: own[common[Line]]; }
+pub record Third { line: own[common[Line]]; }
+pub record Side { line: own[common[Line]]; }
+
+pub fn pair() -> (to: In, from_it: Out) else OutOfMemory uses allocate {
+    let line = memory.allocate(common.new(Line(slots: uninit, head: atomic.new(0), tail: atomic.new(0)))) else fail OutOfMemory();
+    let other = line.another();
+    return to: In(line), from_it: Out(line: other);
+}
+
+pub fn In.push(self: &mut In, x: u32) -> bool {
+    let t = self.line.tail.load(.relaxed);
+    let h = self.line.head.load(.acquire);
+    if t -% h == 8 { return false; }
+    self.line.slots[t % 8] = x;
+    self.line.tail.store(t +% 1, .release);
+    return true;
+}
+
+pub fn Out.pop(self: &mut Out) -> optional[u32] {
+    let h = self.line.head.load(.relaxed);
+    let t = self.line.tail.load(.acquire);
+    if t == h { return .none; }
+    let x = self.line.slots[h % 8];
+    self.line.head.store(h +% 1, .release);
+    return .some(x);
+}
+
+@ends pub fn In.free(self: In) { self.line.free(); }
+@ends pub fn Out.free(self: Out) { self.line.free(); }
+@ends pub fn Third.free(self: Third) { self.line.free(); }
+@ends pub fn Side.free(self: Side) { self.line.free(); }
+
+// An entry for two contexts that pushes through the one end: the count adds nothing.
+fn prod2(s: &mut In) on worker(domain: app, count: 2) { let _ = s.push(1); }
+
+// A second giver, by a second end type.
+pub fn Third.push(self: &mut Third) {
+    self.line.tail.store(0, .release); // handover-conflict
+}
+
+// A second taker, by a second end type.
+pub fn Side.take(self: &mut Side) {
+    self.line.head.store(0, .release); // handover-conflict
+}
+
+// Giving through a shared end, and through the record itself shared.
+pub fn In.shared_push(self: &In) uses write self.line {
+    self.line.tail.store(0, .release); // handover-conflict
+}
+
+pub fn Line.bare_push(self: &Line) uses write self.tail {
+    self.tail.store(0, .release); // handover-conflict
+}
+
+pub fn Out.shared_pop(self: &Out) uses write self.line {
+    self.line.head.store(0, .release); // handover-conflict
+}
+
+// An end made again from another owner of the same line, and returned.
+pub fn In.second(self: &In) -> Third {
+    return Third(line: self.line.another()); // handover-conflict
+}
+
+// An end made in a loop, outside the function that builds the line.
+fn make_loop(line: own[common[Line]]) -> In {
+    let mut last = In(line.another()); // handover-conflict
+    for _ in 0 ..< 2 {
+        last.free();
+        last = In(line.another()); // handover-conflict
+    }
+    line.free();
+    return last;
+}

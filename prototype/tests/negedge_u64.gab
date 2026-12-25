@@ -1,0 +1,688 @@
+// Made by `gab edges`.
+fn e1(a: u64, b: u64) requires a == 0 && b == 0 { let r = a + b; assert r == 0; assert (a + b) == 0; }
+fn e2(a: u64, b: u64) requires a == 0 && b == 1 { let r = a + b; assert r == 1; assert (a + b) == 1; }
+fn e3(a: u64, b: u64) requires a == 0 && b == 2 { let r = a + b; assert r == 2; assert (a + b) == 2; }
+fn e4(a: u64, b: u64) requires a == 0 && b == 6 { let r = a + b; assert r == 6; assert (a + b) == 6; }
+fn e5(a: u64, b: u64) requires a == 0 && b == 4294967296 { let r = a + b; assert r == 4294967296; assert (a + b) == 4294967296; }
+fn e6(a: u64, b: u64) requires a == 0 && b == 18446744073709551614 { let r = a + b; assert r == 18446744073709551614; assert (a + b) == 18446744073709551614; }
+fn e7(a: u64, b: u64) requires a == 0 && b == 18446744073709551615 { let r = a + b; assert r == 18446744073709551615; assert (a + b) == 18446744073709551615; }
+fn w7(a: u64, b: u64) requires a == 0 && b == 18446744073709551615 { assert (a + b) == 18446744073709551614; } // assert-unproven
+fn e8(a: u64, b: u64) requires a == 1 && b == 0 { let r = a + b; assert r == 1; assert (a + b) == 1; }
+fn e9(a: u64, b: u64) requires a == 1 && b == 1 { let r = a + b; assert r == 2; assert (a + b) == 2; }
+fn e10(a: u64, b: u64) requires a == 1 && b == 2 { let r = a + b; assert r == 3; assert (a + b) == 3; }
+fn e11(a: u64, b: u64) requires a == 1 && b == 6 { let r = a + b; assert r == 7; assert (a + b) == 7; }
+fn e12(a: u64, b: u64) requires a == 1 && b == 4294967296 { let r = a + b; assert r == 4294967297; assert (a + b) == 4294967297; }
+fn e13(a: u64, b: u64) requires a == 1 && b == 18446744073709551614 { let r = a + b; assert r == 18446744073709551615; assert (a + b) == 18446744073709551615; }
+fn e14(a: u64, b: u64) requires a == 1 && b == 18446744073709551615 { assert (a + b) == 18446744073709551616; }
+fn w14(a: u64, b: u64) requires a == 1 && b == 18446744073709551615 { assert (a + b) == 18446744073709551615; } // assert-unproven
+fn e15(a: u64, b: u64) requires a == 2 && b == 0 { let r = a + b; assert r == 2; assert (a + b) == 2; }
+fn e16(a: u64, b: u64) requires a == 2 && b == 1 { let r = a + b; assert r == 3; assert (a + b) == 3; }
+fn e17(a: u64, b: u64) requires a == 2 && b == 2 { let r = a + b; assert r == 4; assert (a + b) == 4; }
+fn e18(a: u64, b: u64) requires a == 2 && b == 6 { let r = a + b; assert r == 8; assert (a + b) == 8; }
+fn e19(a: u64, b: u64) requires a == 2 && b == 4294967296 { let r = a + b; assert r == 4294967298; assert (a + b) == 4294967298; }
+fn e20(a: u64, b: u64) requires a == 2 && b == 18446744073709551614 { assert (a + b) == 18446744073709551616; }
+fn e21(a: u64, b: u64) requires a == 2 && b == 18446744073709551615 { assert (a + b) == 18446744073709551617; }
+fn w21(a: u64, b: u64) requires a == 2 && b == 18446744073709551615 { assert (a + b) == 18446744073709551616; } // assert-unproven
+fn e22(a: u64, b: u64) requires a == 6 && b == 0 { let r = a + b; assert r == 6; assert (a + b) == 6; }
+fn e23(a: u64, b: u64) requires a == 6 && b == 1 { let r = a + b; assert r == 7; assert (a + b) == 7; }
+fn e24(a: u64, b: u64) requires a == 6 && b == 2 { let r = a + b; assert r == 8; assert (a + b) == 8; }
+fn e25(a: u64, b: u64) requires a == 6 && b == 6 { let r = a + b; assert r == 12; assert (a + b) == 12; }
+fn e26(a: u64, b: u64) requires a == 6 && b == 4294967296 { let r = a + b; assert r == 4294967302; assert (a + b) == 4294967302; }
+fn e27(a: u64, b: u64) requires a == 6 && b == 18446744073709551614 { assert (a + b) == 18446744073709551620; }
+fn e28(a: u64, b: u64) requires a == 6 && b == 18446744073709551615 { assert (a + b) == 18446744073709551621; }
+fn w28(a: u64, b: u64) requires a == 6 && b == 18446744073709551615 { assert (a + b) == 18446744073709551620; } // assert-unproven
+fn e29(a: u64, b: u64) requires a == 4294967296 && b == 0 { let r = a + b; assert r == 4294967296; assert (a + b) == 4294967296; }
+fn e30(a: u64, b: u64) requires a == 4294967296 && b == 1 { let r = a + b; assert r == 4294967297; assert (a + b) == 4294967297; }
+fn e31(a: u64, b: u64) requires a == 4294967296 && b == 2 { let r = a + b; assert r == 4294967298; assert (a + b) == 4294967298; }
+fn e32(a: u64, b: u64) requires a == 4294967296 && b == 6 { let r = a + b; assert r == 4294967302; assert (a + b) == 4294967302; }
+fn e33(a: u64, b: u64) requires a == 4294967296 && b == 4294967296 { let r = a + b; assert r == 8589934592; assert (a + b) == 8589934592; }
+fn e34(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551614 { assert (a + b) == 18446744078004518910; }
+fn e35(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551615 { assert (a + b) == 18446744078004518911; }
+fn w35(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551615 { assert (a + b) == 18446744078004518910; } // assert-unproven
+fn e36(a: u64, b: u64) requires a == 18446744073709551614 && b == 0 { let r = a + b; assert r == 18446744073709551614; assert (a + b) == 18446744073709551614; }
+fn e37(a: u64, b: u64) requires a == 18446744073709551614 && b == 1 { let r = a + b; assert r == 18446744073709551615; assert (a + b) == 18446744073709551615; }
+fn e38(a: u64, b: u64) requires a == 18446744073709551614 && b == 2 { assert (a + b) == 18446744073709551616; }
+fn e39(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { assert (a + b) == 18446744073709551620; }
+fn e40(a: u64, b: u64) requires a == 18446744073709551614 && b == 4294967296 { assert (a + b) == 18446744078004518910; }
+fn e41(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551614 { assert (a + b) == 36893488147419103228; }
+fn e42(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551615 { assert (a + b) == 36893488147419103229; }
+fn w42(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551615 { assert (a + b) == 36893488147419103228; } // assert-unproven
+fn e43(a: u64, b: u64) requires a == 18446744073709551615 && b == 0 { let r = a + b; assert r == 18446744073709551615; assert (a + b) == 18446744073709551615; }
+fn e44(a: u64, b: u64) requires a == 18446744073709551615 && b == 1 { assert (a + b) == 18446744073709551616; }
+fn e45(a: u64, b: u64) requires a == 18446744073709551615 && b == 2 { assert (a + b) == 18446744073709551617; }
+fn e46(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { assert (a + b) == 18446744073709551621; }
+fn e47(a: u64, b: u64) requires a == 18446744073709551615 && b == 4294967296 { assert (a + b) == 18446744078004518911; }
+fn e48(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551614 { assert (a + b) == 36893488147419103229; }
+fn e49(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551615 { assert (a + b) == 36893488147419103230; }
+fn w49(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551615 { assert (a + b) == 36893488147419103229; } // assert-unproven
+fn e50(a: u64, b: u64) requires a == 0 && b == 0 { let r = a - b; assert r == 0; assert (a - b) == 0; }
+fn e51(a: u64, b: u64) requires a == 0 && b == 1 { assert (a - b) == -1; }
+fn e52(a: u64, b: u64) requires a == 0 && b == 2 { assert (a - b) == -2; }
+fn e53(a: u64, b: u64) requires a == 0 && b == 6 { assert (a - b) == -6; }
+fn e54(a: u64, b: u64) requires a == 0 && b == 4294967296 { assert (a - b) == -4294967296; }
+fn e55(a: u64, b: u64) requires a == 0 && b == 18446744073709551614 { assert (a - b) == -18446744073709551614; }
+fn e56(a: u64, b: u64) requires a == 0 && b == 18446744073709551615 { assert (a - b) == -18446744073709551615; }
+fn w56(a: u64, b: u64) requires a == 0 && b == 18446744073709551615 { assert (a - b) == -18446744073709551616; } // assert-unproven
+fn e57(a: u64, b: u64) requires a == 1 && b == 0 { let r = a - b; assert r == 1; assert (a - b) == 1; }
+fn e58(a: u64, b: u64) requires a == 1 && b == 1 { let r = a - b; assert r == 0; assert (a - b) == 0; }
+fn e59(a: u64, b: u64) requires a == 1 && b == 2 { assert (a - b) == -1; }
+fn e60(a: u64, b: u64) requires a == 1 && b == 6 { assert (a - b) == -5; }
+fn e61(a: u64, b: u64) requires a == 1 && b == 4294967296 { assert (a - b) == -4294967295; }
+fn e62(a: u64, b: u64) requires a == 1 && b == 18446744073709551614 { assert (a - b) == -18446744073709551613; }
+fn e63(a: u64, b: u64) requires a == 1 && b == 18446744073709551615 { assert (a - b) == -18446744073709551614; }
+fn w63(a: u64, b: u64) requires a == 1 && b == 18446744073709551615 { assert (a - b) == -18446744073709551615; } // assert-unproven
+fn e64(a: u64, b: u64) requires a == 2 && b == 0 { let r = a - b; assert r == 2; assert (a - b) == 2; }
+fn e65(a: u64, b: u64) requires a == 2 && b == 1 { let r = a - b; assert r == 1; assert (a - b) == 1; }
+fn e66(a: u64, b: u64) requires a == 2 && b == 2 { let r = a - b; assert r == 0; assert (a - b) == 0; }
+fn e67(a: u64, b: u64) requires a == 2 && b == 6 { assert (a - b) == -4; }
+fn e68(a: u64, b: u64) requires a == 2 && b == 4294967296 { assert (a - b) == -4294967294; }
+fn e69(a: u64, b: u64) requires a == 2 && b == 18446744073709551614 { assert (a - b) == -18446744073709551612; }
+fn e70(a: u64, b: u64) requires a == 2 && b == 18446744073709551615 { assert (a - b) == -18446744073709551613; }
+fn w70(a: u64, b: u64) requires a == 2 && b == 18446744073709551615 { assert (a - b) == -18446744073709551614; } // assert-unproven
+fn e71(a: u64, b: u64) requires a == 6 && b == 0 { let r = a - b; assert r == 6; assert (a - b) == 6; }
+fn e72(a: u64, b: u64) requires a == 6 && b == 1 { let r = a - b; assert r == 5; assert (a - b) == 5; }
+fn e73(a: u64, b: u64) requires a == 6 && b == 2 { let r = a - b; assert r == 4; assert (a - b) == 4; }
+fn e74(a: u64, b: u64) requires a == 6 && b == 6 { let r = a - b; assert r == 0; assert (a - b) == 0; }
+fn e75(a: u64, b: u64) requires a == 6 && b == 4294967296 { assert (a - b) == -4294967290; }
+fn e76(a: u64, b: u64) requires a == 6 && b == 18446744073709551614 { assert (a - b) == -18446744073709551608; }
+fn e77(a: u64, b: u64) requires a == 6 && b == 18446744073709551615 { assert (a - b) == -18446744073709551609; }
+fn w77(a: u64, b: u64) requires a == 6 && b == 18446744073709551615 { assert (a - b) == -18446744073709551610; } // assert-unproven
+fn e78(a: u64, b: u64) requires a == 4294967296 && b == 0 { let r = a - b; assert r == 4294967296; assert (a - b) == 4294967296; }
+fn e79(a: u64, b: u64) requires a == 4294967296 && b == 1 { let r = a - b; assert r == 4294967295; assert (a - b) == 4294967295; }
+fn e80(a: u64, b: u64) requires a == 4294967296 && b == 2 { let r = a - b; assert r == 4294967294; assert (a - b) == 4294967294; }
+fn e81(a: u64, b: u64) requires a == 4294967296 && b == 6 { let r = a - b; assert r == 4294967290; assert (a - b) == 4294967290; }
+fn e82(a: u64, b: u64) requires a == 4294967296 && b == 4294967296 { let r = a - b; assert r == 0; assert (a - b) == 0; }
+fn e83(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551614 { assert (a - b) == -18446744069414584318; }
+fn e84(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551615 { assert (a - b) == -18446744069414584319; }
+fn w84(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551615 { assert (a - b) == -18446744069414584320; } // assert-unproven
+fn e85(a: u64, b: u64) requires a == 18446744073709551614 && b == 0 { let r = a - b; assert r == 18446744073709551614; assert (a - b) == 18446744073709551614; }
+fn e86(a: u64, b: u64) requires a == 18446744073709551614 && b == 1 { let r = a - b; assert r == 18446744073709551613; assert (a - b) == 18446744073709551613; }
+fn e87(a: u64, b: u64) requires a == 18446744073709551614 && b == 2 { let r = a - b; assert r == 18446744073709551612; assert (a - b) == 18446744073709551612; }
+fn e88(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { let r = a - b; assert r == 18446744073709551608; assert (a - b) == 18446744073709551608; }
+fn e89(a: u64, b: u64) requires a == 18446744073709551614 && b == 4294967296 { let r = a - b; assert r == 18446744069414584318; assert (a - b) == 18446744069414584318; }
+fn e90(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551614 { let r = a - b; assert r == 0; assert (a - b) == 0; }
+fn e91(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551615 { assert (a - b) == -1; }
+fn w91(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551615 { assert (a - b) == 0; } // assert-unproven
+fn e92(a: u64, b: u64) requires a == 18446744073709551615 && b == 0 { let r = a - b; assert r == 18446744073709551615; assert (a - b) == 18446744073709551615; }
+fn e93(a: u64, b: u64) requires a == 18446744073709551615 && b == 1 { let r = a - b; assert r == 18446744073709551614; assert (a - b) == 18446744073709551614; }
+fn e94(a: u64, b: u64) requires a == 18446744073709551615 && b == 2 { let r = a - b; assert r == 18446744073709551613; assert (a - b) == 18446744073709551613; }
+fn e95(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { let r = a - b; assert r == 18446744073709551609; assert (a - b) == 18446744073709551609; }
+fn e96(a: u64, b: u64) requires a == 18446744073709551615 && b == 4294967296 { let r = a - b; assert r == 18446744069414584319; assert (a - b) == 18446744069414584319; }
+fn e97(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551614 { let r = a - b; assert r == 1; assert (a - b) == 1; }
+fn e98(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551615 { let r = a - b; assert r == 0; assert (a - b) == 0; }
+fn w98(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551615 { assert (a - b) == 1; } // assert-unproven
+fn e99(a: u64, b: u64) requires a == 0 && b == 0 { let r = a * b; assert r == 0; assert (a * b) == 0; }
+fn e100(a: u64, b: u64) requires a == 0 && b == 1 { let r = a * b; assert r == 0; assert (a * b) == 0; }
+fn e101(a: u64, b: u64) requires a == 0 && b == 2 { let r = a * b; assert r == 0; assert (a * b) == 0; }
+fn e102(a: u64, b: u64) requires a == 0 && b == 6 { let r = a * b; assert r == 0; assert (a * b) == 0; }
+fn e103(a: u64, b: u64) requires a == 0 && b == 4294967296 { let r = a * b; assert r == 0; assert (a * b) == 0; }
+fn e104(a: u64, b: u64) requires a == 0 && b == 18446744073709551614 { let r = a * b; assert r == 0; assert (a * b) == 0; }
+fn e105(a: u64, b: u64) requires a == 0 && b == 18446744073709551615 { let r = a * b; assert r == 0; assert (a * b) == 0; }
+fn w105(a: u64, b: u64) requires a == 0 && b == 18446744073709551615 { assert (a * b) == 1; } // assert-unproven
+fn e106(a: u64, b: u64) requires a == 1 && b == 0 { let r = a * b; assert r == 0; assert (a * b) == 0; }
+fn e107(a: u64, b: u64) requires a == 1 && b == 1 { let r = a * b; assert r == 1; assert (a * b) == 1; }
+fn e108(a: u64, b: u64) requires a == 1 && b == 2 { let r = a * b; assert r == 2; assert (a * b) == 2; }
+fn e109(a: u64, b: u64) requires a == 1 && b == 6 { let r = a * b; assert r == 6; assert (a * b) == 6; }
+fn e110(a: u64, b: u64) requires a == 1 && b == 4294967296 { let r = a * b; assert r == 4294967296; assert (a * b) == 4294967296; }
+fn e111(a: u64, b: u64) requires a == 1 && b == 18446744073709551614 { let r = a * b; assert r == 18446744073709551614; assert (a * b) == 18446744073709551614; }
+fn e112(a: u64, b: u64) requires a == 1 && b == 18446744073709551615 { let r = a * b; assert r == 18446744073709551615; assert (a * b) == 18446744073709551615; }
+fn w112(a: u64, b: u64) requires a == 1 && b == 18446744073709551615 { assert (a * b) == 18446744073709551614; } // assert-unproven
+fn e113(a: u64, b: u64) requires a == 2 && b == 0 { let r = a * b; assert r == 0; assert (a * b) == 0; }
+fn e114(a: u64, b: u64) requires a == 2 && b == 1 { let r = a * b; assert r == 2; assert (a * b) == 2; }
+fn e115(a: u64, b: u64) requires a == 2 && b == 2 { let r = a * b; assert r == 4; assert (a * b) == 4; }
+fn e116(a: u64, b: u64) requires a == 2 && b == 6 { let r = a * b; assert r == 12; assert (a * b) == 12; }
+fn e117(a: u64, b: u64) requires a == 2 && b == 4294967296 { let r = a * b; assert r == 8589934592; assert (a * b) == 8589934592; }
+fn e118(a: u64, b: u64) requires a == 2 && b == 18446744073709551614 { assert (a * b) == 36893488147419103228; }
+fn e119(a: u64, b: u64) requires a == 2 && b == 18446744073709551615 { assert (a * b) == 36893488147419103230; }
+fn w119(a: u64, b: u64) requires a == 2 && b == 18446744073709551615 { assert (a * b) == 36893488147419103229; } // assert-unproven
+fn e120(a: u64, b: u64) requires a == 6 && b == 0 { let r = a * b; assert r == 0; assert (a * b) == 0; }
+fn e121(a: u64, b: u64) requires a == 6 && b == 1 { let r = a * b; assert r == 6; assert (a * b) == 6; }
+fn e122(a: u64, b: u64) requires a == 6 && b == 2 { let r = a * b; assert r == 12; assert (a * b) == 12; }
+fn e123(a: u64, b: u64) requires a == 6 && b == 6 { let r = a * b; assert r == 36; assert (a * b) == 36; }
+fn e124(a: u64, b: u64) requires a == 6 && b == 4294967296 { let r = a * b; assert r == 25769803776; assert (a * b) == 25769803776; }
+fn e125(a: u64, b: u64) requires a == 6 && b == 18446744073709551614 { assert (a * b) == 110680464442257309684; }
+fn e126(a: u64, b: u64) requires a == 6 && b == 18446744073709551615 { assert (a * b) == 110680464442257309690; }
+fn w126(a: u64, b: u64) requires a == 6 && b == 18446744073709551615 { assert (a * b) == 110680464442257309689; } // assert-unproven
+fn e127(a: u64, b: u64) requires a == 4294967296 && b == 0 { let r = a * b; assert r == 0; assert (a * b) == 0; }
+fn e128(a: u64, b: u64) requires a == 4294967296 && b == 1 { let r = a * b; assert r == 4294967296; assert (a * b) == 4294967296; }
+fn e129(a: u64, b: u64) requires a == 4294967296 && b == 2 { let r = a * b; assert r == 8589934592; assert (a * b) == 8589934592; }
+fn e130(a: u64, b: u64) requires a == 4294967296 && b == 6 { let r = a * b; assert r == 25769803776; assert (a * b) == 25769803776; }
+fn e131(a: u64, b: u64) requires a == 4294967296 && b == 4294967296 { assert (a * b) == 18446744073709551616; }
+fn e132(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551614 { assert (a * b) == 79228162514264337584954015744; }
+fn e133(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551615 { assert (a * b) == 79228162514264337589248983040; }
+fn w133(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551615 { assert (a * b) == 79228162514264337589248983039; } // assert-unproven
+fn e134(a: u64, b: u64) requires a == 18446744073709551614 && b == 0 { let r = a * b; assert r == 0; assert (a * b) == 0; }
+fn e135(a: u64, b: u64) requires a == 18446744073709551614 && b == 1 { let r = a * b; assert r == 18446744073709551614; assert (a * b) == 18446744073709551614; }
+fn e136(a: u64, b: u64) requires a == 18446744073709551614 && b == 2 { assert (a * b) == 36893488147419103228; }
+fn e137(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { assert (a * b) == 110680464442257309684; }
+fn e138(a: u64, b: u64) requires a == 18446744073709551614 && b == 4294967296 { assert (a * b) == 79228162514264337584954015744; }
+fn e139(a: u64, b: u64) requires a == 18446744073709551615 && b == 0 { let r = a * b; assert r == 0; assert (a * b) == 0; }
+fn e140(a: u64, b: u64) requires a == 18446744073709551615 && b == 1 { let r = a * b; assert r == 18446744073709551615; assert (a * b) == 18446744073709551615; }
+fn w140(a: u64, b: u64) requires a == 18446744073709551615 && b == 1 { assert (a * b) == 18446744073709551614; } // assert-unproven
+fn e141(a: u64, b: u64) requires a == 18446744073709551615 && b == 2 { assert (a * b) == 36893488147419103230; }
+fn e142(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { assert (a * b) == 110680464442257309690; }
+fn e143(a: u64, b: u64) requires a == 18446744073709551615 && b == 4294967296 { assert (a * b) == 79228162514264337589248983040; }
+fn e144(a: u64, b: u64) requires a == 0 && b == 1 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e145(a: u64, b: u64) requires a == 0 && b == 2 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e146(a: u64, b: u64) requires a == 0 && b == 6 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e147(a: u64, b: u64) requires a == 0 && b == 4294967296 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn w147(a: u64, b: u64) requires a == 0 && b == 4294967296 { assert (a / b) == 1; } // assert-unproven
+fn e148(a: u64, b: u64) requires a == 0 && b == 18446744073709551614 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e149(a: u64, b: u64) requires a == 0 && b == 18446744073709551615 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e150(a: u64, b: u64) requires a == 1 && b == 1 { let r = a / b; assert r == 1; assert (a / b) == 1; }
+fn e151(a: u64, b: u64) requires a == 1 && b == 2 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e152(a: u64, b: u64) requires a == 1 && b == 6 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e153(a: u64, b: u64) requires a == 1 && b == 4294967296 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e154(a: u64, b: u64) requires a == 1 && b == 18446744073709551614 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn w154(a: u64, b: u64) requires a == 1 && b == 18446744073709551614 { assert (a / b) == 1; } // assert-unproven
+fn e155(a: u64, b: u64) requires a == 1 && b == 18446744073709551615 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e156(a: u64, b: u64) requires a == 2 && b == 1 { let r = a / b; assert r == 2; assert (a / b) == 2; }
+fn e157(a: u64, b: u64) requires a == 2 && b == 2 { let r = a / b; assert r == 1; assert (a / b) == 1; }
+fn e158(a: u64, b: u64) requires a == 2 && b == 6 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e159(a: u64, b: u64) requires a == 2 && b == 4294967296 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e160(a: u64, b: u64) requires a == 2 && b == 18446744073709551614 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e161(a: u64, b: u64) requires a == 2 && b == 18446744073709551615 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn w161(a: u64, b: u64) requires a == 2 && b == 18446744073709551615 { assert (a / b) == 1; } // assert-unproven
+fn e162(a: u64, b: u64) requires a == 6 && b == 1 { let r = a / b; assert r == 6; assert (a / b) == 6; }
+fn e163(a: u64, b: u64) requires a == 6 && b == 2 { let r = a / b; assert r == 3; assert (a / b) == 3; }
+fn e164(a: u64, b: u64) requires a == 6 && b == 6 { let r = a / b; assert r == 1; assert (a / b) == 1; }
+fn e165(a: u64, b: u64) requires a == 6 && b == 4294967296 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e166(a: u64, b: u64) requires a == 6 && b == 18446744073709551614 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e167(a: u64, b: u64) requires a == 6 && b == 18446744073709551615 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e168(a: u64, b: u64) requires a == 4294967296 && b == 1 { let r = a / b; assert r == 4294967296; assert (a / b) == 4294967296; }
+fn w168(a: u64, b: u64) requires a == 4294967296 && b == 1 { assert (a / b) == 4294967297; } // assert-unproven
+fn e169(a: u64, b: u64) requires a == 4294967296 && b == 2 { let r = a / b; assert r == 2147483648; assert (a / b) == 2147483648; }
+fn e170(a: u64, b: u64) requires a == 4294967296 && b == 6 { let r = a / b; assert r == 715827882; assert (a / b) == 715827882; }
+fn e171(a: u64, b: u64) requires a == 4294967296 && b == 4294967296 { let r = a / b; assert r == 1; assert (a / b) == 1; }
+fn e172(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551614 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e173(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551615 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e174(a: u64, b: u64) requires a == 18446744073709551614 && b == 1 { let r = a / b; assert r == 18446744073709551614; assert (a / b) == 18446744073709551614; }
+fn e175(a: u64, b: u64) requires a == 18446744073709551614 && b == 2 { let r = a / b; assert r == 9223372036854775807; assert (a / b) == 9223372036854775807; }
+fn w175(a: u64, b: u64) requires a == 18446744073709551614 && b == 2 { assert (a / b) == 9223372036854775808; } // assert-unproven
+fn e176(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { let r = a / b; assert r == 3074457345618258602; assert (a / b) == 3074457345618258602; }
+fn e177(a: u64, b: u64) requires a == 18446744073709551614 && b == 4294967296 { let r = a / b; assert r == 4294967295; assert (a / b) == 4294967295; }
+fn e178(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551614 { let r = a / b; assert r == 1; assert (a / b) == 1; }
+fn e179(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551615 { let r = a / b; assert r == 0; assert (a / b) == 0; }
+fn e180(a: u64, b: u64) requires a == 18446744073709551615 && b == 1 { let r = a / b; assert r == 18446744073709551615; assert (a / b) == 18446744073709551615; }
+fn e181(a: u64, b: u64) requires a == 18446744073709551615 && b == 2 { let r = a / b; assert r == 9223372036854775807; assert (a / b) == 9223372036854775807; }
+fn e182(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { let r = a / b; assert r == 3074457345618258602; assert (a / b) == 3074457345618258602; }
+fn w182(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { assert (a / b) == 3074457345618258603; } // assert-unproven
+fn e183(a: u64, b: u64) requires a == 18446744073709551615 && b == 4294967296 { let r = a / b; assert r == 4294967295; assert (a / b) == 4294967295; }
+fn e184(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551614 { let r = a / b; assert r == 1; assert (a / b) == 1; }
+fn e185(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551615 { let r = a / b; assert r == 1; assert (a / b) == 1; }
+fn e186(a: u64, b: u64) requires a == 0 && b == 1 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn e187(a: u64, b: u64) requires a == 0 && b == 2 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn e188(a: u64, b: u64) requires a == 0 && b == 6 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn e189(a: u64, b: u64) requires a == 0 && b == 4294967296 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn w189(a: u64, b: u64) requires a == 0 && b == 4294967296 { assert (a % b) == 1; } // assert-unproven
+fn e190(a: u64, b: u64) requires a == 0 && b == 18446744073709551614 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn e191(a: u64, b: u64) requires a == 0 && b == 18446744073709551615 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn e192(a: u64, b: u64) requires a == 1 && b == 1 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn e193(a: u64, b: u64) requires a == 1 && b == 2 { let r = a % b; assert r == 1; assert (a % b) == 1; }
+fn e194(a: u64, b: u64) requires a == 1 && b == 6 { let r = a % b; assert r == 1; assert (a % b) == 1; }
+fn e195(a: u64, b: u64) requires a == 1 && b == 4294967296 { let r = a % b; assert r == 1; assert (a % b) == 1; }
+fn e196(a: u64, b: u64) requires a == 1 && b == 18446744073709551614 { let r = a % b; assert r == 1; assert (a % b) == 1; }
+fn w196(a: u64, b: u64) requires a == 1 && b == 18446744073709551614 { assert (a % b) == 2; } // assert-unproven
+fn e197(a: u64, b: u64) requires a == 1 && b == 18446744073709551615 { let r = a % b; assert r == 1; assert (a % b) == 1; }
+fn e198(a: u64, b: u64) requires a == 2 && b == 1 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn e199(a: u64, b: u64) requires a == 2 && b == 2 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn e200(a: u64, b: u64) requires a == 2 && b == 6 { let r = a % b; assert r == 2; assert (a % b) == 2; }
+fn e201(a: u64, b: u64) requires a == 2 && b == 4294967296 { let r = a % b; assert r == 2; assert (a % b) == 2; }
+fn e202(a: u64, b: u64) requires a == 2 && b == 18446744073709551614 { let r = a % b; assert r == 2; assert (a % b) == 2; }
+fn e203(a: u64, b: u64) requires a == 2 && b == 18446744073709551615 { let r = a % b; assert r == 2; assert (a % b) == 2; }
+fn w203(a: u64, b: u64) requires a == 2 && b == 18446744073709551615 { assert (a % b) == 3; } // assert-unproven
+fn e204(a: u64, b: u64) requires a == 6 && b == 1 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn e205(a: u64, b: u64) requires a == 6 && b == 2 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn e206(a: u64, b: u64) requires a == 6 && b == 6 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn e207(a: u64, b: u64) requires a == 6 && b == 4294967296 { let r = a % b; assert r == 6; assert (a % b) == 6; }
+fn e208(a: u64, b: u64) requires a == 6 && b == 18446744073709551614 { let r = a % b; assert r == 6; assert (a % b) == 6; }
+fn e209(a: u64, b: u64) requires a == 6 && b == 18446744073709551615 { let r = a % b; assert r == 6; assert (a % b) == 6; }
+fn e210(a: u64, b: u64) requires a == 4294967296 && b == 1 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn w210(a: u64, b: u64) requires a == 4294967296 && b == 1 { assert (a % b) == 1; } // assert-unproven
+fn e211(a: u64, b: u64) requires a == 4294967296 && b == 2 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn e212(a: u64, b: u64) requires a == 4294967296 && b == 6 { let r = a % b; assert r == 4; assert (a % b) == 4; }
+fn e213(a: u64, b: u64) requires a == 4294967296 && b == 4294967296 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn e214(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551614 { let r = a % b; assert r == 4294967296; assert (a % b) == 4294967296; }
+fn e215(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551615 { let r = a % b; assert r == 4294967296; assert (a % b) == 4294967296; }
+fn e216(a: u64, b: u64) requires a == 18446744073709551614 && b == 1 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn e217(a: u64, b: u64) requires a == 18446744073709551614 && b == 2 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn w217(a: u64, b: u64) requires a == 18446744073709551614 && b == 2 { assert (a % b) == 1; } // assert-unproven
+fn e218(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { let r = a % b; assert r == 2; assert (a % b) == 2; }
+fn e219(a: u64, b: u64) requires a == 18446744073709551614 && b == 4294967296 { let r = a % b; assert r == 4294967294; assert (a % b) == 4294967294; }
+fn e220(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551614 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn e221(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551615 { let r = a % b; assert r == 18446744073709551614; assert (a % b) == 18446744073709551614; }
+fn e222(a: u64, b: u64) requires a == 18446744073709551615 && b == 1 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn e223(a: u64, b: u64) requires a == 18446744073709551615 && b == 2 { let r = a % b; assert r == 1; assert (a % b) == 1; }
+fn e224(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { let r = a % b; assert r == 3; assert (a % b) == 3; }
+fn w224(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { assert (a % b) == 4; } // assert-unproven
+fn e225(a: u64, b: u64) requires a == 18446744073709551615 && b == 4294967296 { let r = a % b; assert r == 4294967295; assert (a % b) == 4294967295; }
+fn e226(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551614 { let r = a % b; assert r == 1; assert (a % b) == 1; }
+fn e227(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551615 { let r = a % b; assert r == 0; assert (a % b) == 0; }
+fn e228(a: u64, b: u64) requires a == 0 && b == 0 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e229(a: u64, b: u64) requires a == 0 && b == 1 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e230(a: u64, b: u64) requires a == 0 && b == 2 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e231(a: u64, b: u64) requires a == 0 && b == 6 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn w231(a: u64, b: u64) requires a == 0 && b == 6 { assert (a & b) == 1; } // assert-unproven
+fn e232(a: u64, b: u64) requires a == 0 && b == 4294967296 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e233(a: u64, b: u64) requires a == 0 && b == 18446744073709551614 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e234(a: u64, b: u64) requires a == 0 && b == 18446744073709551615 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e235(a: u64, b: u64) requires a == 1 && b == 0 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e236(a: u64, b: u64) requires a == 1 && b == 1 { let r = a & b; assert r == 1; assert (a & b) == 1; }
+fn e237(a: u64, b: u64) requires a == 1 && b == 2 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e238(a: u64, b: u64) requires a == 1 && b == 6 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn w238(a: u64, b: u64) requires a == 1 && b == 6 { assert (a & b) == 1; } // assert-unproven
+fn e239(a: u64, b: u64) requires a == 1 && b == 4294967296 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e240(a: u64, b: u64) requires a == 1 && b == 18446744073709551614 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e241(a: u64, b: u64) requires a == 1 && b == 18446744073709551615 { let r = a & b; assert r == 1; assert (a & b) == 1; }
+fn e242(a: u64, b: u64) requires a == 2 && b == 0 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e243(a: u64, b: u64) requires a == 2 && b == 1 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e244(a: u64, b: u64) requires a == 2 && b == 2 { let r = a & b; assert r == 2; assert (a & b) == 2; }
+fn e245(a: u64, b: u64) requires a == 2 && b == 6 { let r = a & b; assert r == 2; assert (a & b) == 2; }
+fn w245(a: u64, b: u64) requires a == 2 && b == 6 { assert (a & b) == 3; } // assert-unproven
+fn e246(a: u64, b: u64) requires a == 2 && b == 4294967296 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e247(a: u64, b: u64) requires a == 2 && b == 18446744073709551614 { let r = a & b; assert r == 2; assert (a & b) == 2; }
+fn e248(a: u64, b: u64) requires a == 2 && b == 18446744073709551615 { let r = a & b; assert r == 2; assert (a & b) == 2; }
+fn e249(a: u64, b: u64) requires a == 6 && b == 0 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e250(a: u64, b: u64) requires a == 6 && b == 1 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e251(a: u64, b: u64) requires a == 6 && b == 2 { let r = a & b; assert r == 2; assert (a & b) == 2; }
+fn e252(a: u64, b: u64) requires a == 6 && b == 6 { let r = a & b; assert r == 6; assert (a & b) == 6; }
+fn w252(a: u64, b: u64) requires a == 6 && b == 6 { assert (a & b) == 7; } // assert-unproven
+fn e253(a: u64, b: u64) requires a == 6 && b == 4294967296 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e254(a: u64, b: u64) requires a == 6 && b == 18446744073709551614 { let r = a & b; assert r == 6; assert (a & b) == 6; }
+fn e255(a: u64, b: u64) requires a == 6 && b == 18446744073709551615 { let r = a & b; assert r == 6; assert (a & b) == 6; }
+fn e256(a: u64, b: u64) requires a == 4294967296 && b == 0 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e257(a: u64, b: u64) requires a == 4294967296 && b == 1 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e258(a: u64, b: u64) requires a == 4294967296 && b == 2 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e259(a: u64, b: u64) requires a == 4294967296 && b == 6 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn w259(a: u64, b: u64) requires a == 4294967296 && b == 6 { assert (a & b) == 1; } // assert-unproven
+fn e260(a: u64, b: u64) requires a == 4294967296 && b == 4294967296 { let r = a & b; assert r == 4294967296; assert (a & b) == 4294967296; }
+fn e261(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551614 { let r = a & b; assert r == 4294967296; assert (a & b) == 4294967296; }
+fn e262(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551615 { let r = a & b; assert r == 4294967296; assert (a & b) == 4294967296; }
+fn e263(a: u64, b: u64) requires a == 18446744073709551614 && b == 0 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e264(a: u64, b: u64) requires a == 18446744073709551614 && b == 1 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e265(a: u64, b: u64) requires a == 18446744073709551614 && b == 2 { let r = a & b; assert r == 2; assert (a & b) == 2; }
+fn e266(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { let r = a & b; assert r == 6; assert (a & b) == 6; }
+fn w266(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { assert (a & b) == 7; } // assert-unproven
+fn e267(a: u64, b: u64) requires a == 18446744073709551614 && b == 4294967296 { let r = a & b; assert r == 4294967296; assert (a & b) == 4294967296; }
+fn e268(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551614 { let r = a & b; assert r == 18446744073709551614; assert (a & b) == 18446744073709551614; }
+fn e269(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551615 { let r = a & b; assert r == 18446744073709551614; assert (a & b) == 18446744073709551614; }
+fn e270(a: u64, b: u64) requires a == 18446744073709551615 && b == 0 { let r = a & b; assert r == 0; assert (a & b) == 0; }
+fn e271(a: u64, b: u64) requires a == 18446744073709551615 && b == 1 { let r = a & b; assert r == 1; assert (a & b) == 1; }
+fn e272(a: u64, b: u64) requires a == 18446744073709551615 && b == 2 { let r = a & b; assert r == 2; assert (a & b) == 2; }
+fn e273(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { let r = a & b; assert r == 6; assert (a & b) == 6; }
+fn w273(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { assert (a & b) == 7; } // assert-unproven
+fn e274(a: u64, b: u64) requires a == 18446744073709551615 && b == 4294967296 { let r = a & b; assert r == 4294967296; assert (a & b) == 4294967296; }
+fn e275(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551614 { let r = a & b; assert r == 18446744073709551614; assert (a & b) == 18446744073709551614; }
+fn e276(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551615 { let r = a & b; assert r == 18446744073709551615; assert (a & b) == 18446744073709551615; }
+fn e277(a: u64, b: u64) requires a == 0 && b == 0 { let r = a | b; assert r == 0; assert (a | b) == 0; }
+fn e278(a: u64, b: u64) requires a == 0 && b == 1 { let r = a | b; assert r == 1; assert (a | b) == 1; }
+fn e279(a: u64, b: u64) requires a == 0 && b == 2 { let r = a | b; assert r == 2; assert (a | b) == 2; }
+fn e280(a: u64, b: u64) requires a == 0 && b == 6 { let r = a | b; assert r == 6; assert (a | b) == 6; }
+fn w280(a: u64, b: u64) requires a == 0 && b == 6 { assert (a | b) == 7; } // assert-unproven
+fn e281(a: u64, b: u64) requires a == 0 && b == 4294967296 { let r = a | b; assert r == 4294967296; assert (a | b) == 4294967296; }
+fn e282(a: u64, b: u64) requires a == 0 && b == 18446744073709551614 { let r = a | b; assert r == 18446744073709551614; assert (a | b) == 18446744073709551614; }
+fn e283(a: u64, b: u64) requires a == 0 && b == 18446744073709551615 { let r = a | b; assert r == 18446744073709551615; assert (a | b) == 18446744073709551615; }
+fn e284(a: u64, b: u64) requires a == 1 && b == 0 { let r = a | b; assert r == 1; assert (a | b) == 1; }
+fn e285(a: u64, b: u64) requires a == 1 && b == 1 { let r = a | b; assert r == 1; assert (a | b) == 1; }
+fn e286(a: u64, b: u64) requires a == 1 && b == 2 { let r = a | b; assert r == 3; assert (a | b) == 3; }
+fn e287(a: u64, b: u64) requires a == 1 && b == 6 { let r = a | b; assert r == 7; assert (a | b) == 7; }
+fn w287(a: u64, b: u64) requires a == 1 && b == 6 { assert (a | b) == 8; } // assert-unproven
+fn e288(a: u64, b: u64) requires a == 1 && b == 4294967296 { let r = a | b; assert r == 4294967297; assert (a | b) == 4294967297; }
+fn e289(a: u64, b: u64) requires a == 1 && b == 18446744073709551614 { let r = a | b; assert r == 18446744073709551615; assert (a | b) == 18446744073709551615; }
+fn e290(a: u64, b: u64) requires a == 1 && b == 18446744073709551615 { let r = a | b; assert r == 18446744073709551615; assert (a | b) == 18446744073709551615; }
+fn e291(a: u64, b: u64) requires a == 2 && b == 0 { let r = a | b; assert r == 2; assert (a | b) == 2; }
+fn e292(a: u64, b: u64) requires a == 2 && b == 1 { let r = a | b; assert r == 3; assert (a | b) == 3; }
+fn e293(a: u64, b: u64) requires a == 2 && b == 2 { let r = a | b; assert r == 2; assert (a | b) == 2; }
+fn e294(a: u64, b: u64) requires a == 2 && b == 6 { let r = a | b; assert r == 6; assert (a | b) == 6; }
+fn w294(a: u64, b: u64) requires a == 2 && b == 6 { assert (a | b) == 7; } // assert-unproven
+fn e295(a: u64, b: u64) requires a == 2 && b == 4294967296 { let r = a | b; assert r == 4294967298; assert (a | b) == 4294967298; }
+fn e296(a: u64, b: u64) requires a == 2 && b == 18446744073709551614 { let r = a | b; assert r == 18446744073709551614; assert (a | b) == 18446744073709551614; }
+fn e297(a: u64, b: u64) requires a == 2 && b == 18446744073709551615 { let r = a | b; assert r == 18446744073709551615; assert (a | b) == 18446744073709551615; }
+fn e298(a: u64, b: u64) requires a == 6 && b == 0 { let r = a | b; assert r == 6; assert (a | b) == 6; }
+fn e299(a: u64, b: u64) requires a == 6 && b == 1 { let r = a | b; assert r == 7; assert (a | b) == 7; }
+fn e300(a: u64, b: u64) requires a == 6 && b == 2 { let r = a | b; assert r == 6; assert (a | b) == 6; }
+fn e301(a: u64, b: u64) requires a == 6 && b == 6 { let r = a | b; assert r == 6; assert (a | b) == 6; }
+fn w301(a: u64, b: u64) requires a == 6 && b == 6 { assert (a | b) == 7; } // assert-unproven
+fn e302(a: u64, b: u64) requires a == 6 && b == 4294967296 { let r = a | b; assert r == 4294967302; assert (a | b) == 4294967302; }
+fn e303(a: u64, b: u64) requires a == 6 && b == 18446744073709551614 { let r = a | b; assert r == 18446744073709551614; assert (a | b) == 18446744073709551614; }
+fn e304(a: u64, b: u64) requires a == 6 && b == 18446744073709551615 { let r = a | b; assert r == 18446744073709551615; assert (a | b) == 18446744073709551615; }
+fn e305(a: u64, b: u64) requires a == 4294967296 && b == 0 { let r = a | b; assert r == 4294967296; assert (a | b) == 4294967296; }
+fn e306(a: u64, b: u64) requires a == 4294967296 && b == 1 { let r = a | b; assert r == 4294967297; assert (a | b) == 4294967297; }
+fn e307(a: u64, b: u64) requires a == 4294967296 && b == 2 { let r = a | b; assert r == 4294967298; assert (a | b) == 4294967298; }
+fn e308(a: u64, b: u64) requires a == 4294967296 && b == 6 { let r = a | b; assert r == 4294967302; assert (a | b) == 4294967302; }
+fn w308(a: u64, b: u64) requires a == 4294967296 && b == 6 { assert (a | b) == 4294967303; } // assert-unproven
+fn e309(a: u64, b: u64) requires a == 4294967296 && b == 4294967296 { let r = a | b; assert r == 4294967296; assert (a | b) == 4294967296; }
+fn e310(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551614 { let r = a | b; assert r == 18446744073709551614; assert (a | b) == 18446744073709551614; }
+fn e311(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551615 { let r = a | b; assert r == 18446744073709551615; assert (a | b) == 18446744073709551615; }
+fn e312(a: u64, b: u64) requires a == 18446744073709551614 && b == 0 { let r = a | b; assert r == 18446744073709551614; assert (a | b) == 18446744073709551614; }
+fn e313(a: u64, b: u64) requires a == 18446744073709551614 && b == 1 { let r = a | b; assert r == 18446744073709551615; assert (a | b) == 18446744073709551615; }
+fn e314(a: u64, b: u64) requires a == 18446744073709551614 && b == 2 { let r = a | b; assert r == 18446744073709551614; assert (a | b) == 18446744073709551614; }
+fn e315(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { let r = a | b; assert r == 18446744073709551614; assert (a | b) == 18446744073709551614; }
+fn w315(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { assert (a | b) == 18446744073709551615; } // assert-unproven
+fn e316(a: u64, b: u64) requires a == 18446744073709551614 && b == 4294967296 { let r = a | b; assert r == 18446744073709551614; assert (a | b) == 18446744073709551614; }
+fn e317(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551614 { let r = a | b; assert r == 18446744073709551614; assert (a | b) == 18446744073709551614; }
+fn e318(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551615 { let r = a | b; assert r == 18446744073709551615; assert (a | b) == 18446744073709551615; }
+fn e319(a: u64, b: u64) requires a == 18446744073709551615 && b == 0 { let r = a | b; assert r == 18446744073709551615; assert (a | b) == 18446744073709551615; }
+fn e320(a: u64, b: u64) requires a == 18446744073709551615 && b == 1 { let r = a | b; assert r == 18446744073709551615; assert (a | b) == 18446744073709551615; }
+fn e321(a: u64, b: u64) requires a == 18446744073709551615 && b == 2 { let r = a | b; assert r == 18446744073709551615; assert (a | b) == 18446744073709551615; }
+fn e322(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { let r = a | b; assert r == 18446744073709551615; assert (a | b) == 18446744073709551615; }
+fn w322(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { assert (a | b) == 18446744073709551614; } // assert-unproven
+fn e323(a: u64, b: u64) requires a == 18446744073709551615 && b == 4294967296 { let r = a | b; assert r == 18446744073709551615; assert (a | b) == 18446744073709551615; }
+fn e324(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551614 { let r = a | b; assert r == 18446744073709551615; assert (a | b) == 18446744073709551615; }
+fn e325(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551615 { let r = a | b; assert r == 18446744073709551615; assert (a | b) == 18446744073709551615; }
+fn e326(a: u64, b: u64) requires a == 0 && b == 0 { let r = a ^ b; assert r == 0; assert (a ^ b) == 0; }
+fn e327(a: u64, b: u64) requires a == 0 && b == 1 { let r = a ^ b; assert r == 1; assert (a ^ b) == 1; }
+fn e328(a: u64, b: u64) requires a == 0 && b == 2 { let r = a ^ b; assert r == 2; assert (a ^ b) == 2; }
+fn e329(a: u64, b: u64) requires a == 0 && b == 6 { let r = a ^ b; assert r == 6; assert (a ^ b) == 6; }
+fn w329(a: u64, b: u64) requires a == 0 && b == 6 { assert (a ^ b) == 7; } // assert-unproven
+fn e330(a: u64, b: u64) requires a == 0 && b == 4294967296 { let r = a ^ b; assert r == 4294967296; assert (a ^ b) == 4294967296; }
+fn e331(a: u64, b: u64) requires a == 0 && b == 18446744073709551614 { let r = a ^ b; assert r == 18446744073709551614; assert (a ^ b) == 18446744073709551614; }
+fn e332(a: u64, b: u64) requires a == 0 && b == 18446744073709551615 { let r = a ^ b; assert r == 18446744073709551615; assert (a ^ b) == 18446744073709551615; }
+fn e333(a: u64, b: u64) requires a == 1 && b == 0 { let r = a ^ b; assert r == 1; assert (a ^ b) == 1; }
+fn e334(a: u64, b: u64) requires a == 1 && b == 1 { let r = a ^ b; assert r == 0; assert (a ^ b) == 0; }
+fn e335(a: u64, b: u64) requires a == 1 && b == 2 { let r = a ^ b; assert r == 3; assert (a ^ b) == 3; }
+fn e336(a: u64, b: u64) requires a == 1 && b == 6 { let r = a ^ b; assert r == 7; assert (a ^ b) == 7; }
+fn w336(a: u64, b: u64) requires a == 1 && b == 6 { assert (a ^ b) == 8; } // assert-unproven
+fn e337(a: u64, b: u64) requires a == 1 && b == 4294967296 { let r = a ^ b; assert r == 4294967297; assert (a ^ b) == 4294967297; }
+fn e338(a: u64, b: u64) requires a == 1 && b == 18446744073709551614 { let r = a ^ b; assert r == 18446744073709551615; assert (a ^ b) == 18446744073709551615; }
+fn e339(a: u64, b: u64) requires a == 1 && b == 18446744073709551615 { let r = a ^ b; assert r == 18446744073709551614; assert (a ^ b) == 18446744073709551614; }
+fn e340(a: u64, b: u64) requires a == 2 && b == 0 { let r = a ^ b; assert r == 2; assert (a ^ b) == 2; }
+fn e341(a: u64, b: u64) requires a == 2 && b == 1 { let r = a ^ b; assert r == 3; assert (a ^ b) == 3; }
+fn e342(a: u64, b: u64) requires a == 2 && b == 2 { let r = a ^ b; assert r == 0; assert (a ^ b) == 0; }
+fn e343(a: u64, b: u64) requires a == 2 && b == 6 { let r = a ^ b; assert r == 4; assert (a ^ b) == 4; }
+fn w343(a: u64, b: u64) requires a == 2 && b == 6 { assert (a ^ b) == 5; } // assert-unproven
+fn e344(a: u64, b: u64) requires a == 2 && b == 4294967296 { let r = a ^ b; assert r == 4294967298; assert (a ^ b) == 4294967298; }
+fn e345(a: u64, b: u64) requires a == 2 && b == 18446744073709551614 { let r = a ^ b; assert r == 18446744073709551612; assert (a ^ b) == 18446744073709551612; }
+fn e346(a: u64, b: u64) requires a == 2 && b == 18446744073709551615 { let r = a ^ b; assert r == 18446744073709551613; assert (a ^ b) == 18446744073709551613; }
+fn e347(a: u64, b: u64) requires a == 6 && b == 0 { let r = a ^ b; assert r == 6; assert (a ^ b) == 6; }
+fn e348(a: u64, b: u64) requires a == 6 && b == 1 { let r = a ^ b; assert r == 7; assert (a ^ b) == 7; }
+fn e349(a: u64, b: u64) requires a == 6 && b == 2 { let r = a ^ b; assert r == 4; assert (a ^ b) == 4; }
+fn e350(a: u64, b: u64) requires a == 6 && b == 6 { let r = a ^ b; assert r == 0; assert (a ^ b) == 0; }
+fn w350(a: u64, b: u64) requires a == 6 && b == 6 { assert (a ^ b) == 1; } // assert-unproven
+fn e351(a: u64, b: u64) requires a == 6 && b == 4294967296 { let r = a ^ b; assert r == 4294967302; assert (a ^ b) == 4294967302; }
+fn e352(a: u64, b: u64) requires a == 6 && b == 18446744073709551614 { let r = a ^ b; assert r == 18446744073709551608; assert (a ^ b) == 18446744073709551608; }
+fn e353(a: u64, b: u64) requires a == 6 && b == 18446744073709551615 { let r = a ^ b; assert r == 18446744073709551609; assert (a ^ b) == 18446744073709551609; }
+fn e354(a: u64, b: u64) requires a == 4294967296 && b == 0 { let r = a ^ b; assert r == 4294967296; assert (a ^ b) == 4294967296; }
+fn e355(a: u64, b: u64) requires a == 4294967296 && b == 1 { let r = a ^ b; assert r == 4294967297; assert (a ^ b) == 4294967297; }
+fn e356(a: u64, b: u64) requires a == 4294967296 && b == 2 { let r = a ^ b; assert r == 4294967298; assert (a ^ b) == 4294967298; }
+fn e357(a: u64, b: u64) requires a == 4294967296 && b == 6 { let r = a ^ b; assert r == 4294967302; assert (a ^ b) == 4294967302; }
+fn w357(a: u64, b: u64) requires a == 4294967296 && b == 6 { assert (a ^ b) == 4294967303; } // assert-unproven
+fn e358(a: u64, b: u64) requires a == 4294967296 && b == 4294967296 { let r = a ^ b; assert r == 0; assert (a ^ b) == 0; }
+fn e359(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551614 { let r = a ^ b; assert r == 18446744069414584318; assert (a ^ b) == 18446744069414584318; }
+fn e360(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551615 { let r = a ^ b; assert r == 18446744069414584319; assert (a ^ b) == 18446744069414584319; }
+fn e361(a: u64, b: u64) requires a == 18446744073709551614 && b == 0 { let r = a ^ b; assert r == 18446744073709551614; assert (a ^ b) == 18446744073709551614; }
+fn e362(a: u64, b: u64) requires a == 18446744073709551614 && b == 1 { let r = a ^ b; assert r == 18446744073709551615; assert (a ^ b) == 18446744073709551615; }
+fn e363(a: u64, b: u64) requires a == 18446744073709551614 && b == 2 { let r = a ^ b; assert r == 18446744073709551612; assert (a ^ b) == 18446744073709551612; }
+fn e364(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { let r = a ^ b; assert r == 18446744073709551608; assert (a ^ b) == 18446744073709551608; }
+fn w364(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { assert (a ^ b) == 18446744073709551609; } // assert-unproven
+fn e365(a: u64, b: u64) requires a == 18446744073709551614 && b == 4294967296 { let r = a ^ b; assert r == 18446744069414584318; assert (a ^ b) == 18446744069414584318; }
+fn e366(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551614 { let r = a ^ b; assert r == 0; assert (a ^ b) == 0; }
+fn e367(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551615 { let r = a ^ b; assert r == 1; assert (a ^ b) == 1; }
+fn e368(a: u64, b: u64) requires a == 18446744073709551615 && b == 0 { let r = a ^ b; assert r == 18446744073709551615; assert (a ^ b) == 18446744073709551615; }
+fn e369(a: u64, b: u64) requires a == 18446744073709551615 && b == 1 { let r = a ^ b; assert r == 18446744073709551614; assert (a ^ b) == 18446744073709551614; }
+fn e370(a: u64, b: u64) requires a == 18446744073709551615 && b == 2 { let r = a ^ b; assert r == 18446744073709551613; assert (a ^ b) == 18446744073709551613; }
+fn e371(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { let r = a ^ b; assert r == 18446744073709551609; assert (a ^ b) == 18446744073709551609; }
+fn w371(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { assert (a ^ b) == 18446744073709551610; } // assert-unproven
+fn e372(a: u64, b: u64) requires a == 18446744073709551615 && b == 4294967296 { let r = a ^ b; assert r == 18446744069414584319; assert (a ^ b) == 18446744069414584319; }
+fn e373(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551614 { let r = a ^ b; assert r == 1; assert (a ^ b) == 1; }
+fn e374(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551615 { let r = a ^ b; assert r == 0; assert (a ^ b) == 0; }
+fn e375(a: u64, b: u64) requires a == 0 && b == 0 { let r = a +% b; assert r == 0; assert (a +% b) == 0; }
+fn e376(a: u64, b: u64) requires a == 0 && b == 1 { let r = a +% b; assert r == 1; assert (a +% b) == 1; }
+fn e377(a: u64, b: u64) requires a == 0 && b == 2 { let r = a +% b; assert r == 2; assert (a +% b) == 2; }
+fn e378(a: u64, b: u64) requires a == 0 && b == 6 { let r = a +% b; assert r == 6; assert (a +% b) == 6; }
+fn w378(a: u64, b: u64) requires a == 0 && b == 6 { assert (a +% b) == 7; } // assert-unproven
+fn e379(a: u64, b: u64) requires a == 0 && b == 4294967296 { let r = a +% b; assert r == 4294967296; assert (a +% b) == 4294967296; }
+fn e380(a: u64, b: u64) requires a == 0 && b == 18446744073709551614 { let r = a +% b; assert r == 18446744073709551614; assert (a +% b) == 18446744073709551614; }
+fn e381(a: u64, b: u64) requires a == 0 && b == 18446744073709551615 { let r = a +% b; assert r == 18446744073709551615; assert (a +% b) == 18446744073709551615; }
+fn e382(a: u64, b: u64) requires a == 1 && b == 0 { let r = a +% b; assert r == 1; assert (a +% b) == 1; }
+fn e383(a: u64, b: u64) requires a == 1 && b == 1 { let r = a +% b; assert r == 2; assert (a +% b) == 2; }
+fn e384(a: u64, b: u64) requires a == 1 && b == 2 { let r = a +% b; assert r == 3; assert (a +% b) == 3; }
+fn e385(a: u64, b: u64) requires a == 1 && b == 6 { let r = a +% b; assert r == 7; assert (a +% b) == 7; }
+fn w385(a: u64, b: u64) requires a == 1 && b == 6 { assert (a +% b) == 8; } // assert-unproven
+fn e386(a: u64, b: u64) requires a == 1 && b == 4294967296 { let r = a +% b; assert r == 4294967297; assert (a +% b) == 4294967297; }
+fn e387(a: u64, b: u64) requires a == 1 && b == 18446744073709551614 { let r = a +% b; assert r == 18446744073709551615; assert (a +% b) == 18446744073709551615; }
+fn e388(a: u64, b: u64) requires a == 1 && b == 18446744073709551615 { let r = a +% b; assert r == 0; assert (a +% b) == 0; }
+fn e389(a: u64, b: u64) requires a == 2 && b == 0 { let r = a +% b; assert r == 2; assert (a +% b) == 2; }
+fn e390(a: u64, b: u64) requires a == 2 && b == 1 { let r = a +% b; assert r == 3; assert (a +% b) == 3; }
+fn e391(a: u64, b: u64) requires a == 2 && b == 2 { let r = a +% b; assert r == 4; assert (a +% b) == 4; }
+fn e392(a: u64, b: u64) requires a == 2 && b == 6 { let r = a +% b; assert r == 8; assert (a +% b) == 8; }
+fn w392(a: u64, b: u64) requires a == 2 && b == 6 { assert (a +% b) == 9; } // assert-unproven
+fn e393(a: u64, b: u64) requires a == 2 && b == 4294967296 { let r = a +% b; assert r == 4294967298; assert (a +% b) == 4294967298; }
+fn e394(a: u64, b: u64) requires a == 2 && b == 18446744073709551614 { let r = a +% b; assert r == 0; assert (a +% b) == 0; }
+fn e395(a: u64, b: u64) requires a == 2 && b == 18446744073709551615 { let r = a +% b; assert r == 1; assert (a +% b) == 1; }
+fn e396(a: u64, b: u64) requires a == 6 && b == 0 { let r = a +% b; assert r == 6; assert (a +% b) == 6; }
+fn e397(a: u64, b: u64) requires a == 6 && b == 1 { let r = a +% b; assert r == 7; assert (a +% b) == 7; }
+fn e398(a: u64, b: u64) requires a == 6 && b == 2 { let r = a +% b; assert r == 8; assert (a +% b) == 8; }
+fn e399(a: u64, b: u64) requires a == 6 && b == 6 { let r = a +% b; assert r == 12; assert (a +% b) == 12; }
+fn w399(a: u64, b: u64) requires a == 6 && b == 6 { assert (a +% b) == 13; } // assert-unproven
+fn e400(a: u64, b: u64) requires a == 6 && b == 4294967296 { let r = a +% b; assert r == 4294967302; assert (a +% b) == 4294967302; }
+fn e401(a: u64, b: u64) requires a == 6 && b == 18446744073709551614 { let r = a +% b; assert r == 4; assert (a +% b) == 4; }
+fn e402(a: u64, b: u64) requires a == 6 && b == 18446744073709551615 { let r = a +% b; assert r == 5; assert (a +% b) == 5; }
+fn e403(a: u64, b: u64) requires a == 4294967296 && b == 0 { let r = a +% b; assert r == 4294967296; assert (a +% b) == 4294967296; }
+fn e404(a: u64, b: u64) requires a == 4294967296 && b == 1 { let r = a +% b; assert r == 4294967297; assert (a +% b) == 4294967297; }
+fn e405(a: u64, b: u64) requires a == 4294967296 && b == 2 { let r = a +% b; assert r == 4294967298; assert (a +% b) == 4294967298; }
+fn e406(a: u64, b: u64) requires a == 4294967296 && b == 6 { let r = a +% b; assert r == 4294967302; assert (a +% b) == 4294967302; }
+fn w406(a: u64, b: u64) requires a == 4294967296 && b == 6 { assert (a +% b) == 4294967303; } // assert-unproven
+fn e407(a: u64, b: u64) requires a == 4294967296 && b == 4294967296 { let r = a +% b; assert r == 8589934592; assert (a +% b) == 8589934592; }
+fn e408(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551614 { let r = a +% b; assert r == 4294967294; assert (a +% b) == 4294967294; }
+fn e409(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551615 { let r = a +% b; assert r == 4294967295; assert (a +% b) == 4294967295; }
+fn e410(a: u64, b: u64) requires a == 18446744073709551614 && b == 0 { let r = a +% b; assert r == 18446744073709551614; assert (a +% b) == 18446744073709551614; }
+fn e411(a: u64, b: u64) requires a == 18446744073709551614 && b == 1 { let r = a +% b; assert r == 18446744073709551615; assert (a +% b) == 18446744073709551615; }
+fn e412(a: u64, b: u64) requires a == 18446744073709551614 && b == 2 { let r = a +% b; assert r == 0; assert (a +% b) == 0; }
+fn e413(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { let r = a +% b; assert r == 4; assert (a +% b) == 4; }
+fn w413(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { assert (a +% b) == 5; } // assert-unproven
+fn e414(a: u64, b: u64) requires a == 18446744073709551614 && b == 4294967296 { let r = a +% b; assert r == 4294967294; assert (a +% b) == 4294967294; }
+fn e415(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551614 { let r = a +% b; assert r == 18446744073709551612; assert (a +% b) == 18446744073709551612; }
+fn e416(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551615 { let r = a +% b; assert r == 18446744073709551613; assert (a +% b) == 18446744073709551613; }
+fn e417(a: u64, b: u64) requires a == 18446744073709551615 && b == 0 { let r = a +% b; assert r == 18446744073709551615; assert (a +% b) == 18446744073709551615; }
+fn e418(a: u64, b: u64) requires a == 18446744073709551615 && b == 1 { let r = a +% b; assert r == 0; assert (a +% b) == 0; }
+fn e419(a: u64, b: u64) requires a == 18446744073709551615 && b == 2 { let r = a +% b; assert r == 1; assert (a +% b) == 1; }
+fn e420(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { let r = a +% b; assert r == 5; assert (a +% b) == 5; }
+fn w420(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { assert (a +% b) == 6; } // assert-unproven
+fn e421(a: u64, b: u64) requires a == 18446744073709551615 && b == 4294967296 { let r = a +% b; assert r == 4294967295; assert (a +% b) == 4294967295; }
+fn e422(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551614 { let r = a +% b; assert r == 18446744073709551613; assert (a +% b) == 18446744073709551613; }
+fn e423(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551615 { let r = a +% b; assert r == 18446744073709551614; assert (a +% b) == 18446744073709551614; }
+fn e424(a: u64, b: u64) requires a == 0 && b == 0 { let r = a -% b; assert r == 0; assert (a -% b) == 0; }
+fn e425(a: u64, b: u64) requires a == 0 && b == 1 { let r = a -% b; assert r == 18446744073709551615; assert (a -% b) == 18446744073709551615; }
+fn e426(a: u64, b: u64) requires a == 0 && b == 2 { let r = a -% b; assert r == 18446744073709551614; assert (a -% b) == 18446744073709551614; }
+fn e427(a: u64, b: u64) requires a == 0 && b == 6 { let r = a -% b; assert r == 18446744073709551610; assert (a -% b) == 18446744073709551610; }
+fn w427(a: u64, b: u64) requires a == 0 && b == 6 { assert (a -% b) == 18446744073709551611; } // assert-unproven
+fn e428(a: u64, b: u64) requires a == 0 && b == 4294967296 { let r = a -% b; assert r == 18446744069414584320; assert (a -% b) == 18446744069414584320; }
+fn e429(a: u64, b: u64) requires a == 0 && b == 18446744073709551614 { let r = a -% b; assert r == 2; assert (a -% b) == 2; }
+fn e430(a: u64, b: u64) requires a == 0 && b == 18446744073709551615 { let r = a -% b; assert r == 1; assert (a -% b) == 1; }
+fn e431(a: u64, b: u64) requires a == 1 && b == 0 { let r = a -% b; assert r == 1; assert (a -% b) == 1; }
+fn e432(a: u64, b: u64) requires a == 1 && b == 1 { let r = a -% b; assert r == 0; assert (a -% b) == 0; }
+fn e433(a: u64, b: u64) requires a == 1 && b == 2 { let r = a -% b; assert r == 18446744073709551615; assert (a -% b) == 18446744073709551615; }
+fn e434(a: u64, b: u64) requires a == 1 && b == 6 { let r = a -% b; assert r == 18446744073709551611; assert (a -% b) == 18446744073709551611; }
+fn w434(a: u64, b: u64) requires a == 1 && b == 6 { assert (a -% b) == 18446744073709551612; } // assert-unproven
+fn e435(a: u64, b: u64) requires a == 1 && b == 4294967296 { let r = a -% b; assert r == 18446744069414584321; assert (a -% b) == 18446744069414584321; }
+fn e436(a: u64, b: u64) requires a == 1 && b == 18446744073709551614 { let r = a -% b; assert r == 3; assert (a -% b) == 3; }
+fn e437(a: u64, b: u64) requires a == 1 && b == 18446744073709551615 { let r = a -% b; assert r == 2; assert (a -% b) == 2; }
+fn e438(a: u64, b: u64) requires a == 2 && b == 0 { let r = a -% b; assert r == 2; assert (a -% b) == 2; }
+fn e439(a: u64, b: u64) requires a == 2 && b == 1 { let r = a -% b; assert r == 1; assert (a -% b) == 1; }
+fn e440(a: u64, b: u64) requires a == 2 && b == 2 { let r = a -% b; assert r == 0; assert (a -% b) == 0; }
+fn e441(a: u64, b: u64) requires a == 2 && b == 6 { let r = a -% b; assert r == 18446744073709551612; assert (a -% b) == 18446744073709551612; }
+fn w441(a: u64, b: u64) requires a == 2 && b == 6 { assert (a -% b) == 18446744073709551613; } // assert-unproven
+fn e442(a: u64, b: u64) requires a == 2 && b == 4294967296 { let r = a -% b; assert r == 18446744069414584322; assert (a -% b) == 18446744069414584322; }
+fn e443(a: u64, b: u64) requires a == 2 && b == 18446744073709551614 { let r = a -% b; assert r == 4; assert (a -% b) == 4; }
+fn e444(a: u64, b: u64) requires a == 2 && b == 18446744073709551615 { let r = a -% b; assert r == 3; assert (a -% b) == 3; }
+fn e445(a: u64, b: u64) requires a == 6 && b == 0 { let r = a -% b; assert r == 6; assert (a -% b) == 6; }
+fn e446(a: u64, b: u64) requires a == 6 && b == 1 { let r = a -% b; assert r == 5; assert (a -% b) == 5; }
+fn e447(a: u64, b: u64) requires a == 6 && b == 2 { let r = a -% b; assert r == 4; assert (a -% b) == 4; }
+fn e448(a: u64, b: u64) requires a == 6 && b == 6 { let r = a -% b; assert r == 0; assert (a -% b) == 0; }
+fn w448(a: u64, b: u64) requires a == 6 && b == 6 { assert (a -% b) == 1; } // assert-unproven
+fn e449(a: u64, b: u64) requires a == 6 && b == 4294967296 { let r = a -% b; assert r == 18446744069414584326; assert (a -% b) == 18446744069414584326; }
+fn e450(a: u64, b: u64) requires a == 6 && b == 18446744073709551614 { let r = a -% b; assert r == 8; assert (a -% b) == 8; }
+fn e451(a: u64, b: u64) requires a == 6 && b == 18446744073709551615 { let r = a -% b; assert r == 7; assert (a -% b) == 7; }
+fn e452(a: u64, b: u64) requires a == 4294967296 && b == 0 { let r = a -% b; assert r == 4294967296; assert (a -% b) == 4294967296; }
+fn e453(a: u64, b: u64) requires a == 4294967296 && b == 1 { let r = a -% b; assert r == 4294967295; assert (a -% b) == 4294967295; }
+fn e454(a: u64, b: u64) requires a == 4294967296 && b == 2 { let r = a -% b; assert r == 4294967294; assert (a -% b) == 4294967294; }
+fn e455(a: u64, b: u64) requires a == 4294967296 && b == 6 { let r = a -% b; assert r == 4294967290; assert (a -% b) == 4294967290; }
+fn w455(a: u64, b: u64) requires a == 4294967296 && b == 6 { assert (a -% b) == 4294967291; } // assert-unproven
+fn e456(a: u64, b: u64) requires a == 4294967296 && b == 4294967296 { let r = a -% b; assert r == 0; assert (a -% b) == 0; }
+fn e457(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551614 { let r = a -% b; assert r == 4294967298; assert (a -% b) == 4294967298; }
+fn e458(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551615 { let r = a -% b; assert r == 4294967297; assert (a -% b) == 4294967297; }
+fn e459(a: u64, b: u64) requires a == 18446744073709551614 && b == 0 { let r = a -% b; assert r == 18446744073709551614; assert (a -% b) == 18446744073709551614; }
+fn e460(a: u64, b: u64) requires a == 18446744073709551614 && b == 1 { let r = a -% b; assert r == 18446744073709551613; assert (a -% b) == 18446744073709551613; }
+fn e461(a: u64, b: u64) requires a == 18446744073709551614 && b == 2 { let r = a -% b; assert r == 18446744073709551612; assert (a -% b) == 18446744073709551612; }
+fn e462(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { let r = a -% b; assert r == 18446744073709551608; assert (a -% b) == 18446744073709551608; }
+fn w462(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { assert (a -% b) == 18446744073709551609; } // assert-unproven
+fn e463(a: u64, b: u64) requires a == 18446744073709551614 && b == 4294967296 { let r = a -% b; assert r == 18446744069414584318; assert (a -% b) == 18446744069414584318; }
+fn e464(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551614 { let r = a -% b; assert r == 0; assert (a -% b) == 0; }
+fn e465(a: u64, b: u64) requires a == 18446744073709551614 && b == 18446744073709551615 { let r = a -% b; assert r == 18446744073709551615; assert (a -% b) == 18446744073709551615; }
+fn e466(a: u64, b: u64) requires a == 18446744073709551615 && b == 0 { let r = a -% b; assert r == 18446744073709551615; assert (a -% b) == 18446744073709551615; }
+fn e467(a: u64, b: u64) requires a == 18446744073709551615 && b == 1 { let r = a -% b; assert r == 18446744073709551614; assert (a -% b) == 18446744073709551614; }
+fn e468(a: u64, b: u64) requires a == 18446744073709551615 && b == 2 { let r = a -% b; assert r == 18446744073709551613; assert (a -% b) == 18446744073709551613; }
+fn e469(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { let r = a -% b; assert r == 18446744073709551609; assert (a -% b) == 18446744073709551609; }
+fn w469(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { assert (a -% b) == 18446744073709551610; } // assert-unproven
+fn e470(a: u64, b: u64) requires a == 18446744073709551615 && b == 4294967296 { let r = a -% b; assert r == 18446744069414584319; assert (a -% b) == 18446744069414584319; }
+fn e471(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551614 { let r = a -% b; assert r == 1; assert (a -% b) == 1; }
+fn e472(a: u64, b: u64) requires a == 18446744073709551615 && b == 18446744073709551615 { let r = a -% b; assert r == 0; assert (a -% b) == 0; }
+fn e473(a: u64, b: u64) requires a == 0 && b == 0 { let r = a *% b; assert r == 0; assert (a *% b) == 0; }
+fn e474(a: u64, b: u64) requires a == 0 && b == 1 { let r = a *% b; assert r == 0; assert (a *% b) == 0; }
+fn e475(a: u64, b: u64) requires a == 0 && b == 2 { let r = a *% b; assert r == 0; assert (a *% b) == 0; }
+fn e476(a: u64, b: u64) requires a == 0 && b == 6 { let r = a *% b; assert r == 0; assert (a *% b) == 0; }
+fn w476(a: u64, b: u64) requires a == 0 && b == 6 { assert (a *% b) == 1; } // assert-unproven
+fn e477(a: u64, b: u64) requires a == 0 && b == 4294967296 { let r = a *% b; assert r == 0; assert (a *% b) == 0; }
+fn e478(a: u64, b: u64) requires a == 0 && b == 18446744073709551614 { let r = a *% b; assert r == 0; assert (a *% b) == 0; }
+fn e479(a: u64, b: u64) requires a == 0 && b == 18446744073709551615 { let r = a *% b; assert r == 0; assert (a *% b) == 0; }
+fn e480(a: u64, b: u64) requires a == 1 && b == 0 { let r = a *% b; assert r == 0; assert (a *% b) == 0; }
+fn e481(a: u64, b: u64) requires a == 1 && b == 1 { let r = a *% b; assert r == 1; assert (a *% b) == 1; }
+fn e482(a: u64, b: u64) requires a == 1 && b == 2 { let r = a *% b; assert r == 2; assert (a *% b) == 2; }
+fn e483(a: u64, b: u64) requires a == 1 && b == 6 { let r = a *% b; assert r == 6; assert (a *% b) == 6; }
+fn w483(a: u64, b: u64) requires a == 1 && b == 6 { assert (a *% b) == 7; } // assert-unproven
+fn e484(a: u64, b: u64) requires a == 1 && b == 4294967296 { let r = a *% b; assert r == 4294967296; assert (a *% b) == 4294967296; }
+fn e485(a: u64, b: u64) requires a == 1 && b == 18446744073709551614 { let r = a *% b; assert r == 18446744073709551614; assert (a *% b) == 18446744073709551614; }
+fn e486(a: u64, b: u64) requires a == 1 && b == 18446744073709551615 { let r = a *% b; assert r == 18446744073709551615; assert (a *% b) == 18446744073709551615; }
+fn e487(a: u64, b: u64) requires a == 2 && b == 0 { let r = a *% b; assert r == 0; assert (a *% b) == 0; }
+fn e488(a: u64, b: u64) requires a == 2 && b == 1 { let r = a *% b; assert r == 2; assert (a *% b) == 2; }
+fn e489(a: u64, b: u64) requires a == 2 && b == 2 { let r = a *% b; assert r == 4; assert (a *% b) == 4; }
+fn e490(a: u64, b: u64) requires a == 2 && b == 6 { let r = a *% b; assert r == 12; assert (a *% b) == 12; }
+fn w490(a: u64, b: u64) requires a == 2 && b == 6 { assert (a *% b) == 13; } // assert-unproven
+fn e491(a: u64, b: u64) requires a == 2 && b == 4294967296 { let r = a *% b; assert r == 8589934592; assert (a *% b) == 8589934592; }
+fn e492(a: u64, b: u64) requires a == 2 && b == 18446744073709551614 { let r = a *% b; assert r == 18446744073709551612; assert (a *% b) == 18446744073709551612; }
+fn e493(a: u64, b: u64) requires a == 2 && b == 18446744073709551615 { let r = a *% b; assert r == 18446744073709551614; assert (a *% b) == 18446744073709551614; }
+fn e494(a: u64, b: u64) requires a == 6 && b == 0 { let r = a *% b; assert r == 0; assert (a *% b) == 0; }
+fn e495(a: u64, b: u64) requires a == 6 && b == 1 { let r = a *% b; assert r == 6; assert (a *% b) == 6; }
+fn e496(a: u64, b: u64) requires a == 6 && b == 2 { let r = a *% b; assert r == 12; assert (a *% b) == 12; }
+fn e497(a: u64, b: u64) requires a == 6 && b == 6 { let r = a *% b; assert r == 36; assert (a *% b) == 36; }
+fn w497(a: u64, b: u64) requires a == 6 && b == 6 { assert (a *% b) == 37; } // assert-unproven
+fn e498(a: u64, b: u64) requires a == 6 && b == 4294967296 { let r = a *% b; assert r == 25769803776; assert (a *% b) == 25769803776; }
+fn e499(a: u64, b: u64) requires a == 6 && b == 18446744073709551614 { let r = a *% b; assert r == 18446744073709551604; assert (a *% b) == 18446744073709551604; }
+fn e500(a: u64, b: u64) requires a == 6 && b == 18446744073709551615 { let r = a *% b; assert r == 18446744073709551610; assert (a *% b) == 18446744073709551610; }
+fn e501(a: u64, b: u64) requires a == 4294967296 && b == 0 { let r = a *% b; assert r == 0; assert (a *% b) == 0; }
+fn e502(a: u64, b: u64) requires a == 4294967296 && b == 1 { let r = a *% b; assert r == 4294967296; assert (a *% b) == 4294967296; }
+fn e503(a: u64, b: u64) requires a == 4294967296 && b == 2 { let r = a *% b; assert r == 8589934592; assert (a *% b) == 8589934592; }
+fn e504(a: u64, b: u64) requires a == 4294967296 && b == 6 { let r = a *% b; assert r == 25769803776; assert (a *% b) == 25769803776; }
+fn w504(a: u64, b: u64) requires a == 4294967296 && b == 6 { assert (a *% b) == 25769803777; } // assert-unproven
+fn e505(a: u64, b: u64) requires a == 4294967296 && b == 4294967296 { let r = a *% b; assert r == 0; assert (a *% b) == 0; }
+fn e506(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551614 { let r = a *% b; assert r == 18446744065119617024; assert (a *% b) == 18446744065119617024; }
+fn e507(a: u64, b: u64) requires a == 4294967296 && b == 18446744073709551615 { let r = a *% b; assert r == 18446744069414584320; assert (a *% b) == 18446744069414584320; }
+fn e508(a: u64, b: u64) requires a == 18446744073709551614 && b == 0 { let r = a *% b; assert r == 0; assert (a *% b) == 0; }
+fn e509(a: u64, b: u64) requires a == 18446744073709551614 && b == 1 { let r = a *% b; assert r == 18446744073709551614; assert (a *% b) == 18446744073709551614; }
+fn e510(a: u64, b: u64) requires a == 18446744073709551614 && b == 2 { let r = a *% b; assert r == 18446744073709551612; assert (a *% b) == 18446744073709551612; }
+fn e511(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { let r = a *% b; assert r == 18446744073709551604; assert (a *% b) == 18446744073709551604; }
+fn w511(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { assert (a *% b) == 18446744073709551605; } // assert-unproven
+fn e512(a: u64, b: u64) requires a == 18446744073709551614 && b == 4294967296 { let r = a *% b; assert r == 18446744065119617024; assert (a *% b) == 18446744065119617024; }
+fn e513(a: u64, b: u64) requires a == 18446744073709551615 && b == 0 { let r = a *% b; assert r == 0; assert (a *% b) == 0; }
+fn e514(a: u64, b: u64) requires a == 18446744073709551615 && b == 1 { let r = a *% b; assert r == 18446744073709551615; assert (a *% b) == 18446744073709551615; }
+fn e515(a: u64, b: u64) requires a == 18446744073709551615 && b == 2 { let r = a *% b; assert r == 18446744073709551614; assert (a *% b) == 18446744073709551614; }
+fn e516(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { let r = a *% b; assert r == 18446744073709551610; assert (a *% b) == 18446744073709551610; }
+fn e517(a: u64, b: u64) requires a == 18446744073709551615 && b == 4294967296 { let r = a *% b; assert r == 18446744069414584320; assert (a *% b) == 18446744069414584320; }
+fn e518(a: u64, b: u64) requires a == 0 && b == 0 { let r = a >> b as u32; assert r == 0; assert (a >> b as u32) == 0; }
+fn w518(a: u64, b: u64) requires a == 0 && b == 0 { assert (a >> b as u32) == 1; } // assert-unproven
+fn e519(a: u64, b: u64) requires a == 0 && b == 1 { let r = a >> b as u32; assert r == 0; assert (a >> b as u32) == 0; }
+fn e520(a: u64, b: u64) requires a == 0 && b == 2 { let r = a >> b as u32; assert r == 0; assert (a >> b as u32) == 0; }
+fn e521(a: u64, b: u64) requires a == 0 && b == 6 { let r = a >> b as u32; assert r == 0; assert (a >> b as u32) == 0; }
+fn e522(a: u64, b: u64) requires a == 1 && b == 0 { let r = a >> b as u32; assert r == 1; assert (a >> b as u32) == 1; }
+fn e523(a: u64, b: u64) requires a == 1 && b == 1 { let r = a >> b as u32; assert r == 0; assert (a >> b as u32) == 0; }
+fn e524(a: u64, b: u64) requires a == 1 && b == 2 { let r = a >> b as u32; assert r == 0; assert (a >> b as u32) == 0; }
+fn e525(a: u64, b: u64) requires a == 1 && b == 6 { let r = a >> b as u32; assert r == 0; assert (a >> b as u32) == 0; }
+fn w525(a: u64, b: u64) requires a == 1 && b == 6 { assert (a >> b as u32) == 1; } // assert-unproven
+fn e526(a: u64, b: u64) requires a == 2 && b == 0 { let r = a >> b as u32; assert r == 2; assert (a >> b as u32) == 2; }
+fn e527(a: u64, b: u64) requires a == 2 && b == 1 { let r = a >> b as u32; assert r == 1; assert (a >> b as u32) == 1; }
+fn e528(a: u64, b: u64) requires a == 2 && b == 2 { let r = a >> b as u32; assert r == 0; assert (a >> b as u32) == 0; }
+fn e529(a: u64, b: u64) requires a == 2 && b == 6 { let r = a >> b as u32; assert r == 0; assert (a >> b as u32) == 0; }
+fn e530(a: u64, b: u64) requires a == 6 && b == 0 { let r = a >> b as u32; assert r == 6; assert (a >> b as u32) == 6; }
+fn e531(a: u64, b: u64) requires a == 6 && b == 1 { let r = a >> b as u32; assert r == 3; assert (a >> b as u32) == 3; }
+fn e532(a: u64, b: u64) requires a == 6 && b == 2 { let r = a >> b as u32; assert r == 1; assert (a >> b as u32) == 1; }
+fn w532(a: u64, b: u64) requires a == 6 && b == 2 { assert (a >> b as u32) == 2; } // assert-unproven
+fn e533(a: u64, b: u64) requires a == 6 && b == 6 { let r = a >> b as u32; assert r == 0; assert (a >> b as u32) == 0; }
+fn e534(a: u64, b: u64) requires a == 4294967296 && b == 0 { let r = a >> b as u32; assert r == 4294967296; assert (a >> b as u32) == 4294967296; }
+fn e535(a: u64, b: u64) requires a == 4294967296 && b == 1 { let r = a >> b as u32; assert r == 2147483648; assert (a >> b as u32) == 2147483648; }
+fn e536(a: u64, b: u64) requires a == 4294967296 && b == 2 { let r = a >> b as u32; assert r == 1073741824; assert (a >> b as u32) == 1073741824; }
+fn e537(a: u64, b: u64) requires a == 4294967296 && b == 6 { let r = a >> b as u32; assert r == 67108864; assert (a >> b as u32) == 67108864; }
+fn e538(a: u64, b: u64) requires a == 18446744073709551614 && b == 0 { let r = a >> b as u32; assert r == 18446744073709551614; assert (a >> b as u32) == 18446744073709551614; }
+fn e539(a: u64, b: u64) requires a == 18446744073709551614 && b == 1 { let r = a >> b as u32; assert r == 9223372036854775807; assert (a >> b as u32) == 9223372036854775807; }
+fn w539(a: u64, b: u64) requires a == 18446744073709551614 && b == 1 { assert (a >> b as u32) == 9223372036854775808; } // assert-unproven
+fn e540(a: u64, b: u64) requires a == 18446744073709551614 && b == 2 { let r = a >> b as u32; assert r == 4611686018427387903; assert (a >> b as u32) == 4611686018427387903; }
+fn e541(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { let r = a >> b as u32; assert r == 288230376151711743; assert (a >> b as u32) == 288230376151711743; }
+fn e542(a: u64, b: u64) requires a == 18446744073709551615 && b == 0 { let r = a >> b as u32; assert r == 18446744073709551615; assert (a >> b as u32) == 18446744073709551615; }
+fn e543(a: u64, b: u64) requires a == 18446744073709551615 && b == 1 { let r = a >> b as u32; assert r == 9223372036854775807; assert (a >> b as u32) == 9223372036854775807; }
+fn e544(a: u64, b: u64) requires a == 18446744073709551615 && b == 2 { let r = a >> b as u32; assert r == 4611686018427387903; assert (a >> b as u32) == 4611686018427387903; }
+fn e545(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { let r = a >> b as u32; assert r == 288230376151711743; assert (a >> b as u32) == 288230376151711743; }
+fn e546(a: u64, b: u64) requires a == 0 && b == 0 { let r = a << b as u32; assert r == 0; assert (a << b as u32) == 0; }
+fn w546(a: u64, b: u64) requires a == 0 && b == 0 { assert (a << b as u32) == 1; } // assert-unproven
+fn e547(a: u64, b: u64) requires a == 0 && b == 1 { let r = a << b as u32; assert r == 0; assert (a << b as u32) == 0; }
+fn e548(a: u64, b: u64) requires a == 0 && b == 2 { let r = a << b as u32; assert r == 0; assert (a << b as u32) == 0; }
+fn e549(a: u64, b: u64) requires a == 0 && b == 6 { let r = a << b as u32; assert r == 0; assert (a << b as u32) == 0; }
+fn e550(a: u64, b: u64) requires a == 1 && b == 0 { let r = a << b as u32; assert r == 1; assert (a << b as u32) == 1; }
+fn e551(a: u64, b: u64) requires a == 1 && b == 1 { let r = a << b as u32; assert r == 2; assert (a << b as u32) == 2; }
+fn e552(a: u64, b: u64) requires a == 1 && b == 2 { let r = a << b as u32; assert r == 4; assert (a << b as u32) == 4; }
+fn e553(a: u64, b: u64) requires a == 1 && b == 6 { let r = a << b as u32; assert r == 64; assert (a << b as u32) == 64; }
+fn w553(a: u64, b: u64) requires a == 1 && b == 6 { assert (a << b as u32) == 65; } // assert-unproven
+fn e554(a: u64, b: u64) requires a == 2 && b == 0 { let r = a << b as u32; assert r == 2; assert (a << b as u32) == 2; }
+fn e555(a: u64, b: u64) requires a == 2 && b == 1 { let r = a << b as u32; assert r == 4; assert (a << b as u32) == 4; }
+fn e556(a: u64, b: u64) requires a == 2 && b == 2 { let r = a << b as u32; assert r == 8; assert (a << b as u32) == 8; }
+fn e557(a: u64, b: u64) requires a == 2 && b == 6 { let r = a << b as u32; assert r == 128; assert (a << b as u32) == 128; }
+fn e558(a: u64, b: u64) requires a == 6 && b == 0 { let r = a << b as u32; assert r == 6; assert (a << b as u32) == 6; }
+fn e559(a: u64, b: u64) requires a == 6 && b == 1 { let r = a << b as u32; assert r == 12; assert (a << b as u32) == 12; }
+fn e560(a: u64, b: u64) requires a == 6 && b == 2 { let r = a << b as u32; assert r == 24; assert (a << b as u32) == 24; }
+fn w560(a: u64, b: u64) requires a == 6 && b == 2 { assert (a << b as u32) == 25; } // assert-unproven
+fn e561(a: u64, b: u64) requires a == 6 && b == 6 { let r = a << b as u32; assert r == 384; assert (a << b as u32) == 384; }
+fn e562(a: u64, b: u64) requires a == 4294967296 && b == 0 { let r = a << b as u32; assert r == 4294967296; assert (a << b as u32) == 4294967296; }
+fn e563(a: u64, b: u64) requires a == 4294967296 && b == 1 { let r = a << b as u32; assert r == 8589934592; assert (a << b as u32) == 8589934592; }
+fn e564(a: u64, b: u64) requires a == 4294967296 && b == 2 { let r = a << b as u32; assert r == 17179869184; assert (a << b as u32) == 17179869184; }
+fn e565(a: u64, b: u64) requires a == 4294967296 && b == 6 { let r = a << b as u32; assert r == 274877906944; assert (a << b as u32) == 274877906944; }
+fn e566(a: u64, b: u64) requires a == 18446744073709551614 && b == 0 { let r = a << b as u32; assert r == 18446744073709551614; assert (a << b as u32) == 18446744073709551614; }
+fn e567(a: u64, b: u64) requires a == 18446744073709551615 && b == 0 { let r = a << b as u32; assert r == 18446744073709551615; assert (a << b as u32) == 18446744073709551615; }
+fn w567(a: u64, b: u64) requires a == 18446744073709551615 && b == 0 { assert (a << b as u32) == 18446744073709551614; } // assert-unproven
+fn e568(a: u64, b: u64) requires a == 0 && b == 0 { let r = a <<% b as u32; assert r == 0; assert (a <<% b as u32) == 0; }
+fn e569(a: u64, b: u64) requires a == 0 && b == 1 { let r = a <<% b as u32; assert r == 0; assert (a <<% b as u32) == 0; }
+fn e570(a: u64, b: u64) requires a == 0 && b == 2 { let r = a <<% b as u32; assert r == 0; assert (a <<% b as u32) == 0; }
+fn e571(a: u64, b: u64) requires a == 0 && b == 6 { let r = a <<% b as u32; assert r == 0; assert (a <<% b as u32) == 0; }
+fn e572(a: u64, b: u64) requires a == 1 && b == 0 { let r = a <<% b as u32; assert r == 1; assert (a <<% b as u32) == 1; }
+fn e573(a: u64, b: u64) requires a == 1 && b == 1 { let r = a <<% b as u32; assert r == 2; assert (a <<% b as u32) == 2; }
+fn e574(a: u64, b: u64) requires a == 1 && b == 2 { let r = a <<% b as u32; assert r == 4; assert (a <<% b as u32) == 4; }
+fn w574(a: u64, b: u64) requires a == 1 && b == 2 { assert (a <<% b as u32) == 5; } // assert-unproven
+fn e575(a: u64, b: u64) requires a == 1 && b == 6 { let r = a <<% b as u32; assert r == 64; assert (a <<% b as u32) == 64; }
+fn e576(a: u64, b: u64) requires a == 2 && b == 0 { let r = a <<% b as u32; assert r == 2; assert (a <<% b as u32) == 2; }
+fn e577(a: u64, b: u64) requires a == 2 && b == 1 { let r = a <<% b as u32; assert r == 4; assert (a <<% b as u32) == 4; }
+fn e578(a: u64, b: u64) requires a == 2 && b == 2 { let r = a <<% b as u32; assert r == 8; assert (a <<% b as u32) == 8; }
+fn e579(a: u64, b: u64) requires a == 2 && b == 6 { let r = a <<% b as u32; assert r == 128; assert (a <<% b as u32) == 128; }
+fn e580(a: u64, b: u64) requires a == 6 && b == 0 { let r = a <<% b as u32; assert r == 6; assert (a <<% b as u32) == 6; }
+fn e581(a: u64, b: u64) requires a == 6 && b == 1 { let r = a <<% b as u32; assert r == 12; assert (a <<% b as u32) == 12; }
+fn w581(a: u64, b: u64) requires a == 6 && b == 1 { assert (a <<% b as u32) == 13; } // assert-unproven
+fn e582(a: u64, b: u64) requires a == 6 && b == 2 { let r = a <<% b as u32; assert r == 24; assert (a <<% b as u32) == 24; }
+fn e583(a: u64, b: u64) requires a == 6 && b == 6 { let r = a <<% b as u32; assert r == 384; assert (a <<% b as u32) == 384; }
+fn e584(a: u64, b: u64) requires a == 4294967296 && b == 0 { let r = a <<% b as u32; assert r == 4294967296; assert (a <<% b as u32) == 4294967296; }
+fn e585(a: u64, b: u64) requires a == 4294967296 && b == 1 { let r = a <<% b as u32; assert r == 8589934592; assert (a <<% b as u32) == 8589934592; }
+fn e586(a: u64, b: u64) requires a == 4294967296 && b == 2 { let r = a <<% b as u32; assert r == 17179869184; assert (a <<% b as u32) == 17179869184; }
+fn e587(a: u64, b: u64) requires a == 4294967296 && b == 6 { let r = a <<% b as u32; assert r == 274877906944; assert (a <<% b as u32) == 274877906944; }
+fn e588(a: u64, b: u64) requires a == 18446744073709551614 && b == 0 { let r = a <<% b as u32; assert r == 18446744073709551614; assert (a <<% b as u32) == 18446744073709551614; }
+fn w588(a: u64, b: u64) requires a == 18446744073709551614 && b == 0 { assert (a <<% b as u32) == 18446744073709551615; } // assert-unproven
+fn e589(a: u64, b: u64) requires a == 18446744073709551614 && b == 1 { let r = a <<% b as u32; assert r == 18446744073709551612; assert (a <<% b as u32) == 18446744073709551612; }
+fn e590(a: u64, b: u64) requires a == 18446744073709551614 && b == 2 { let r = a <<% b as u32; assert r == 18446744073709551608; assert (a <<% b as u32) == 18446744073709551608; }
+fn e591(a: u64, b: u64) requires a == 18446744073709551614 && b == 6 { let r = a <<% b as u32; assert r == 18446744073709551488; assert (a <<% b as u32) == 18446744073709551488; }
+fn e592(a: u64, b: u64) requires a == 18446744073709551615 && b == 0 { let r = a <<% b as u32; assert r == 18446744073709551615; assert (a <<% b as u32) == 18446744073709551615; }
+fn e593(a: u64, b: u64) requires a == 18446744073709551615 && b == 1 { let r = a <<% b as u32; assert r == 18446744073709551614; assert (a <<% b as u32) == 18446744073709551614; }
+fn e594(a: u64, b: u64) requires a == 18446744073709551615 && b == 2 { let r = a <<% b as u32; assert r == 18446744073709551612; assert (a <<% b as u32) == 18446744073709551612; }
+fn e595(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { let r = a <<% b as u32; assert r == 18446744073709551552; assert (a <<% b as u32) == 18446744073709551552; }
+fn w595(a: u64, b: u64) requires a == 18446744073709551615 && b == 6 { assert (a <<% b as u32) == 18446744073709551553; } // assert-unproven
+fn e596(a: u64) requires a == 0 { let r = ~a; assert r == 18446744073709551615; assert ~a == 18446744073709551615; if a < 9223372036854775807 { assert true; } else { assert !true; } }
+fn e597(a: u64) requires a == 1 { let r = ~a; assert r == 18446744073709551614; assert ~a == 18446744073709551614; if a < 9223372036854775807 { assert true; } else { assert !true; } }
+fn e598(a: u64) requires a == 2 { let r = ~a; assert r == 18446744073709551613; assert ~a == 18446744073709551613; if a < 9223372036854775807 { assert true; } else { assert !true; } }
+fn e599(a: u64) requires a == 6 { let r = ~a; assert r == 18446744073709551609; assert ~a == 18446744073709551609; if a < 9223372036854775807 { assert true; } else { assert !true; } }
+fn e600(a: u64) requires a == 4294967296 { let r = ~a; assert r == 18446744069414584319; assert ~a == 18446744069414584319; if a < 9223372036854775807 { assert true; } else { assert !true; } }
+fn e601(a: u64) requires a == 18446744073709551614 { let r = ~a; assert r == 1; assert ~a == 1; if a < 9223372036854775807 { assert false; } else { assert !false; } }
+fn e602(a: u64) requires a == 18446744073709551615 { let r = ~a; assert r == 0; assert ~a == 0; if a < 9223372036854775807 { assert false; } else { assert !false; } }

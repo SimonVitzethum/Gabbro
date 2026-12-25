@@ -1,0 +1,23 @@
+const MAPPINGS: usize = 32;
+
+pub record Process {
+    memory: own[space];
+    loans: [MAPPINGS]optional[lent[pages, space, .any]];
+    parent: optional[usize];
+    code: optional[i32];
+}
+
+pub fn Process.end(self: own[Process]) -> i32 else Rejected[own[space]] uses wait confirmation {
+    let mut me = self;
+    for i in 0 ..< MAPPINGS {
+        match me.loans[i].take() {
+            .some(loan) => { loan.free() else { } }
+            .none => { }
+        }
+    }
+    let code = me.code.or(-1);
+    let memory = me.memory;
+    me.free();
+    memory.free()?;
+    return code;
+}

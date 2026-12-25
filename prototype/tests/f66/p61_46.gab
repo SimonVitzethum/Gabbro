@@ -1,0 +1,47 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare cache: question[u64, u64] to peer;
+declare second: question[u64, u64] to q;
+declare q: party(level: .public);
+declare audit: channel[u64] to q;
+fn main() on start(domain: app) {
+let f = cache.ask(0);
+let n = f.poll(3) else return;
+let mut all_chunks: u64 = 0;
+let mut root = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+while root < n invariant 9223372036854775808 > 2 * 1 as u64 + 1 decreases n - root {
+root = root + 1;
+if 9 + 2 * 3 < all_chunks {
+root = root +% n;
+all_chunks = all_chunks - 1;
+} else {
+}
+xs.free(); return;
+}
+let v4: u64 = 8;
+if all_chunks <= 1 && n >= 2 {
+let v13 = n;
+audit.send((((((all_chunks % (3 % 7 + 1)) % ((((n) % 99)) * ((all_chunks) % 99) % 7 + 1))) % 99)) + ((root) % 99));
+xs[1] = (((((all_chunks *% root)) % 99)) * ((18446744073709551615) % 99) -% all_chunks);
+let q2 = all_chunks / n;
+all_chunks = all_chunks +% v4;
+assert q2 <= 0 && q2 <= all_chunks;
+log.send(1);
+while root < 3 decreases 3 - root {
+root = root + 1;
+}
+}
+audit.send(all_chunks);
+let mut l20 = xs[(8 % (n as usize % 7 + 1))];
+if root <= 1000 && 1 <= all_chunks && all_chunks <= 2 {
+let q18 = root * all_chunks;
+assert root <= q18 && q18 <= 2000;
+}
+xs.free();
+}

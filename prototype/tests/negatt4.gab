@@ -1,0 +1,14 @@
+static a_lock: locked[u64] = locked.new(0);
+static b_lock: locked[u64] after a_lock = locked.new(0);
+static c_lock: locked[u64] = locked.new(0);
+fn show(x: u64) { }
+fn nest2(a: &locked[u64], b: &locked[u64]) { with x = a.lock() { with y = b.lock() { show(*x +% *y); } } }
+fn seq2(a: &locked[u64], b: &locked[u64]) { with x = a.lock() { show(*x); } with y = b.lock() { show(*y); } }
+fn wrap(a: &locked[u64], b: &locked[u64]) { nest2(a, b); }
+fn a1() { nest2(&b_lock, &a_lock); } // lock-order
+fn a2() { nest2(&a_lock, &c_lock); } // lock-order
+fn a3() { wrap(&b_lock, &a_lock); } // lock-order
+fn ok1() { nest2(&a_lock, &b_lock); }
+fn ok2() { seq2(&b_lock, &a_lock); }
+fn ok3() { wrap(&a_lock, &b_lock); }
+fn ok4() { with x = a_lock.lock() { with y = b_lock.lock() { show(*x +% *y); } } }

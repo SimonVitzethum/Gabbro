@@ -1,0 +1,22 @@
+layout Nic { go: register[u32, .starts] at 0; }
+pub record Card { nic: device[Nic]; count: u32; }
+pub record Queue { places: pool[u64, 8]; first: optional[slot[places]]; }
+static numbers: locked[pool[u64, 8]] = locked.new(pool.new());
+pub fn a1() -> u64 uses lock numbers, wait { with n = numbers.lock() { let s = n.insert(7) else return 0; let x = n[s]; let _ = n.remove(s); return x; } }
+pub fn b1() uses lock numbers, wait { with n = numbers.lock() { let gone = n.replace(pool.new()); } } // place-named
+pub fn b2(p: &mut pool[u64, 8]) { *p = pool.new(); } // place-named
+pub fn b3(q: &mut Queue, other: Queue) -> Queue { return q.replace(other); } // place-named
+fn set[T: type](a: &mut T, b: T) -> T { return a.replace(b); }
+pub fn b4(p: &mut pool[u64, 8]) -> pool[u64, 8] { return set(p, pool.new()); } // place-named
+pub fn a2(c: &mut optional[Card]) -> optional[Card] { return c.take(); }
+pub fn a3(c: &mut Card) -> u32 { return c.count.replace(4); }
+pub fn b5(c: &mut Card, d: device[Nic]) { c.nic = d; } // place-named
+static others: locked[pool[u64, 8]] after numbers = locked.new(pool.new());
+pub fn a4(q: &mut Queue) -> u64 { let s = q.places.insert(3) else return 0; let x = q.places[s]; let _ = q.places.remove(s); return x; }
+pub fn b6(s: slot[numbers]) -> slot[numbers] uses lock others, wait { with o = others.lock() { o[s] = 3; } return s; } // type-mismatch
+pub fn a7(areas: own[[]own[pages]]) { for area in areas { area.free(); } }
+pub fn b7(areas: own[[]own[pages]]) { for area in areas { area.free(); break; } } // value-leaked
+pub fn b8(areas: own[[]own[pages]]) { for area in areas { area.free(); } areas.free(); } // used-after-move
+pub fn b9(areas: own[[]own[pages]]) { for area in areas { } } // value-leaked
+declare app: domain(level: .public, memory: 8 << 20);
+fn b10() -> never on worker(domain: app, count: 1, period: time.milliseconds(1)) { loop { time.sleep_until(time.milliseconds(1).from_now()); } } // argument-mismatch

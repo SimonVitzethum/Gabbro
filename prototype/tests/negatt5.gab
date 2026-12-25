@@ -1,0 +1,25 @@
+pub union Speed: u3 { one = 0; two = 1; four = 2; other(u3); }
+pub fn a1() -> Speed { return .other(1); } // requires-unproven
+pub fn a2() -> Speed { return .other(0); } // requires-unproven
+pub fn a3(n: u3) -> Speed { return .other(n); } // requires-unproven
+pub fn ok1() -> Speed { return .other(5); }
+pub fn ok2(n: u3 in 3 ..= 7) -> Speed { return .other(n); }
+pub fn ok3(n: u3) -> Speed requires n >= 3 { return .other(n); }
+pub fn ok4(s: Speed) -> Speed {
+    return match s {
+        .one => .one;
+        .two => .two;
+        .four => .four;
+        .other(n) => .other(n);
+    }
+}
+pub fn ok5(s: Speed) -> Speed {
+    let mut r: Speed = .one;
+    match s {
+        .one => { }
+        .two => { }
+        .four => { }
+        .other(n) => { r = .other(n); }
+    }
+    return r;
+}

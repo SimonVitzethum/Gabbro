@@ -1,0 +1,15 @@
+// A walk whose elements the body may write.
+use std.sort;
+record Slots { items: &mut [16]u32; at: usize in 0 ..= 16; }
+implement Walk[u32] for Slots {
+    fn left(self: &Self) -> usize { return 16 - self.at; }
+    fn next(self: &mut Self) -> &mut u32 from self else Empty {
+        if self.at == 16 { fail Empty(); }
+        let i = self.at;
+        self.at = i + 1;
+        return &mut self.items[i];
+    }
+}
+fn clear(slots: &mut Slots) { for x in slots { *x = 0; } }
+fn twice(slots: &mut Slots) { for x in slots { slots.at = 0; *x = 0; } } // borrow-conflict
+fn kept(slots: &mut Slots) { let mut last: optional[u32] = .none; for x in slots { last = .some(*x); *x = 1; } }

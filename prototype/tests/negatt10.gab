@@ -1,0 +1,15 @@
+// The stack of an entry holds what may stand behind a function value it calls: a parameter, a field, a generic.
+declare dom: domain(level: .public, memory: 8 << 20);
+fn big() -> u8 { let xs: [6000]u8 = [1; 6000]; return xs[7]; }
+fn smallzero() -> u8 { return 0; }
+type BigFn = fn() -> u8;
+fn apply(f: BigFn) -> u8 { return f(); }
+fn small_param() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return apply(big); } // stack-too-small
+fn large_param() -> u8 on worker(domain: dom, count: 1, stack: 65536) { return apply(big); }
+record H { f: BigFn; }
+fn small_field() -> u8 on worker(domain: dom, count: 1, stack: 4096) { let h = H(f: big); return h.f(); } // stack-too-small
+fn large_field() -> u8 on worker(domain: dom, count: 1, stack: 65536) { let h = H(f: big); return h.f(); }
+fn applyg[F: BigFn](f: F) -> u8 { return f(); }
+fn small_generic() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return applyg(big); } // stack-too-small
+fn small_generic_closure() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return applyg(|| big()); } // stack-too-small
+fn small_direct_zero() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return smallzero(); }

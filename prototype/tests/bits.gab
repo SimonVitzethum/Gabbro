@@ -1,0 +1,7 @@
+pub fn b1(x: u32) -> u32 requires x & 7 == 0 ensures result & 7 == 5 { return x | 5; }
+pub fn b2(x: u32) -> u32 requires x & 7 == 0 ensures result & 7 == 4 { return x | 5; } // ensures-unproven
+pub fn b3(x: u32, y: u32) -> u32 ensures result & x == x { return x | y; }
+pub fn b4(x: u32, y: u32) -> u32 ensures result == x { return (x ^ y) ^ y; }
+pub fn b5(x: u32, y: u32) -> u32 ensures result == y { return (x ^ y) ^ y; } // ensures-unproven
+pub fn b6(x: u32, y: u32) -> u32 requires x & y == 0 && x <= 0xFFFF && y <= 0xFFFF ensures result == x + y { return x | y; }
+pub fn b7(x: u32) -> u32 requires x % 8 == 0 && x <= 1000 ensures result == x + 3 { return x | 3; }

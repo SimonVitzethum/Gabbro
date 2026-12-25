@@ -1,0 +1,144 @@
+declare app: domain(level: .public, memory: 5);
+declare peer: party(level: .public);
+declare open_line: channel[u64] to peer;
+declare strict: policy(deterministic: true);
+declare unused_party: party(level: .public); // value-unused
+const missing: u32; // syntax-error
+fn r1(); // syntax-error
+@fast // name-unknown
+fn r2() { }
+layout Over { // field-misplaced
+    a: le[u32] at 0;
+    b: le[u32] at 2;
+}
+@size(8)
+layout Out { // field-misplaced
+    a: le[u32] at 0;
+    b: le[u64] at 4;
+}
+fn own.r3(x: u32) { } // foreign-method
+interface Shape { fn area(self: &Self) -> u32; }
+record Dot { x: u32; }
+implement Shape for Dot { fn area(self: &Dot) -> u32 { return 0; } }
+implement Shape for Dot { fn area(self: &Dot) -> u32 { return 1; } } // made-twice
+fn r4() { defer { return; } } // exit-impossible
+fn r5() -> u32 { let mut x: u32 = 1; r6() = x; return x; } // not-a-place
+fn r6() -> u32 { return 1; }
+pub fn r7(x: &out [4]u32, c: bool) { if c { x[0] = 1; } } // out-unwritten
+fn r8(n: u32) -> u32 { if n == 0 { return 0; } return r8(n); } // no-measure
+fn r9(big: &[100]u64) -> u64 { let copy = *big; return copy[0]; } // large-copy
+fn r10(c: bool) { when c { r6(); } } // not-constant
+fn r11(x: secret[bool]) -> u32 { if x { return 1; } return 0; } // secret-timing
+fn r12(xs: &[8]u32, i: secret[usize]) -> u32 { return xs[i]; } // secret-timing
+fn r13() uses wait { with r = readers.enter() { time.sleep_until(time.now()); } } // wait-misplaced
+static count: atomic[u32] = atomic.new(0);
+fn r14() -> u32 { return count.load(.release); } // order-invalid
+fn r15(v: secret[u64]) { open_line.send(v); } // flow-forbidden
+fn r16(v: secret[u64]) { open_line.reveal(v); } // reveal-undeclared
+fn r17(k: &key[.sign], d: &[]u8, t: &[16]u8) else crypto.Forged { k.verify(tags, d, t)?; } // key-misuse
+declare tags: tag_context(both_sides: true);
+static low: locked[Dot, .thread] = locked.new(Dot(x: 0));
+declare tick: interrupt(number: 5);
+fn r18() on interrupt(line: tick, priority: 1) { with l = low.lock() { l.x = 1; } } // interrupt-deadlock
+fn r19() on interrupt(line: tick, priority: 1) { } // made-twice
+fn r20(xs: &mut []u32) on grid(xs.len) { if lane.index == 0 { group.barrier(); } } // barrier-divergent
+fn r21(xs: &mut []u32) on grid(xs.len) { let x = memory.allocate(5) else return; x.free(); } // kernel-form
+static kept: protected[u32, .detect] = protected.new(0); // policy-missing
+fn r22(a: f32) -> f32 { return approx.sin(a); } // approximate-result
+layout Regs { w: register[u32, .write] at 0; }
+fn r23(d: &Regs) -> u32 { return d.w.read(); } // register-access
+fn n60() { loop { } } // loop-without-progress
+fn n61() -> u32 { let x: u32; return x; } // read-before-write
+fn n70(a: [256]u8) -> u8 { let b = a; return b[0]; } // large-copy
+static pool_one: pool[u32, 4] = pool.new();
+static pool_two: pool[u32, 4] = pool.new();
+fn n71(h: handle[pool_one]) -> handle[pool_two] { return h; } // type-mismatch
+static mine: per_context[u32] = per_context.new(0);
+fn n72(t: deadline) { with m = mine.mine() { time.sleep_until(t); } } // wait-misplaced
+interface Half { declare a: party; declare b: party; }
+declare half: platform(architecture: .x86_64, boot: .hosted, has: []);
+implement Half for half { declare a: party(level: .public); } // role-unfilled
+layout Log { n: le[u32] at 0; }
+static log: durable[Log] = durable.region(name: "log", version: 1);
+fn n73() { let l = lend log to peer for .read else return; } // memory-kind
+declare plain_ask: question[unit, u32] to peer;
+fn n80() -> u32 { let p = plain_ask.ask(); return p.wait_endless(); } // deadline-missing
+fn n81() -> u32 { let p = plain_ask.ask(); let v = p.wait() else 0; return v; } // deadline-missing
+fn n82() -> never on worker(domain: app, count: 1) { loop { let p = plain_ask.ask(); let v = p.wait_endless(); } }
+fn n83(count: u32) on worker(domain: app, count: 1, endless: true) { loop { let p = plain_ask.ask(); let v = p.wait_endless(); } }
+fn n84(n: u32) -> u32 { if n < 8 { return 1; } else { return 2; } return n; } // value-unused
+fn n85(n: u32) -> u32 { if n < 8 { let a = n; } return a; } // name-unknown
+type PipeCall = fn(file: u32, data: &pages, count: usize) -> i64 else Failed;
+declare below: party(level: .public);
+declare pipe_write: outside_call[PipeCall](name: "read") to below; // outside-type
+declare read_clock: outside_call[ClockCall](name: "read", waits: false) to below; // declaration-argument
+type ClockCall = fn(which: u32) -> i64 else Failed;
+static guarded: locked[u32] = locked.new(0);
+static outer_one: locked[u32, .outside] = locked.new(0);
+fn n90(p: &pages) { with g = guarded.lock() { let n = pipe_write(1, p, 8) else 0; } } // wait-misplaced
+fn n91(p: &pages) { let n = pipe_write(1, p, 8) else 0; }
+fn n92(p: &pages) { with g = guarded.lock() { n91(p); } } // wait-misplaced
+fn n93(p: &pages) { with q = cpu.interrupts_off() { n91(p); } } // wait-misplaced
+fn n94() { with g = guarded.lock() { let n = read_clock(1) else 0; } } // wait-misplaced
+fn n95(p: &pages, t: deadline) { with g = outer_one.lock_until(t) { let n = pipe_write(1, p, 8) else 0; } else { } }
+fn n96(p: &pages) { with r = readers.enter() { n91(p); } } // wait-misplaced
+fn n97(p: &pages) { with m = mine.mine() { n91(p); } } // wait-misplaced
+
+layout TwoWays { // field-misplaced
+    received: register[u8, .read_clears] at 0;
+    status: register[u8, .read] at 0;
+}
+
+layout Knob { turn: register[u32, .read_write] at 0; }
+declare knob: device[Knob];
+fn n100() on worker(domain: app, count: 1) uses device knob { knob.turn.write(1); }
+fn n101() on worker(domain: app, count: 1) uses device knob { knob.turn.write(2); } // race-possible
+declare one_way: tag_context();
+fn n102(k: &key[.authenticate], data: &[]u8) -> [16]u8 { return k.tag(one_way, data); }
+fn n103(k: &key[.authenticate], data: &[]u8, tag: &[16]u8) else crypto.Forged { k.verify(one_way, data, tag)?; } // key-misuse
+layout Entry { used: le[u64] at 0; cells: [8]le[u64] at 64; invariant used <= 8; }
+static book: durable[Entry] = durable.region(name: "book", version: 1);
+fn n104(value: u64) uses lock book, wait {
+    with j = book.lock() {
+        if j.used >= 8 { return; }
+        j.cells[j.used] = value; // crash-unsafe
+        j.used += 1;
+        book.persist(&j.used);
+    }
+}
+declare depth_of: question[unit, u32] to peer;
+fn n105(until: deadline) -> bool else Timeout {
+    let first = depth_of.ask();
+    let old_value = first.wait(until)?;
+    let second = depth_of.ask();
+    let new_value = second.wait(until)?;
+    if old_value > 5 { return true; } // answer-stale
+    return new_value > 5;
+}
+fn a2(v: secret[vec[u32, 4]]) -> u32 { if v[0] > 3 { return 1; } return 0; } // secret-timing
+fn a3(v: vec[u32, 4], s: secret[usize]) -> u32 { return v[s]; } // secret-timing
+fn a8() -> group_memory[u32, 4] on grid(4, group: 4) { return group.memory::[u32, 4](); } // kernel-form
+fn b1(n: secret[usize]) -> u32 { let mut k: u32 = 0; for i in 0 ..< n { k +%= 1; } return k; } // secret-timing
+fn b2(x: secret[u8]) -> secret[u8] else Overflow { return (x +? 1)?; } // secret-timing
+fn b3(x: secret[u32]) -> secret[u8] else Overflow { return convert::[u8](x)?; } // type-mismatch
+fn b4(x: secret[u32]) -> u32 { match x { 0 => { return 1; } _ => { return 0; } } } // secret-timing
+fn b5(x: secret[u32]) { while x > 3 bounded 9 { } else { } } // secret-timing
+fn b6(x: secret[u32], y: u32) -> u32 { let mut t = y; t = select(x > 3, y, 1); return t; } // flow-forbidden
+fn b7(x: secret[u32], s: secret[u32 in 0 ..< 32]) -> secret[u32] { return x <<% s; }
+fn b8(x: secret[u32]) -> bool { let a = x > 3; let b = x > 4; return a && b; } // flow-forbidden
+fn b9(x: secret[usize]) -> own[[]u8] else OutOfMemory { return memory.allocate_slice::[u8](x)?; } // flow-forbidden
+fn b10(xs: &[]secret[u32], ys: &[]secret[u32]) -> bool requires xs.len == ys.len { return xs == ys; } // flow-forbidden
+declare decide: reveal(from_level: .secret, by: r_ok, times: 5);
+fn r_ok(a: secret[u64]) -> u32 { let b = decide.open(a == 3) else return 0; if b { return 1; } return 2; }
+fn r_bad(a: secret[u64]) -> u32 { let b = decide.open(a == 3) else return 0; if b { return 1; } return 2; } // reveal-undeclared
+fn k21(xs: &mut []u32) on grid(xs.len, group: 64) { if group.lane == 0 { return; } group.barrier(); } // barrier-divergent
+fn k22(g: &group_id, x: usize) requires together(.group) { if x > 3 { g.barrier(); } g.barrier(); }
+fn k23(xs: &mut []u32) on grid(xs.len, group: 64) { if lane.index > 4 { k22(&group, 1); } } // barrier-divergent
+fn k24(xs: &mut []u32) on grid(xs.len, group: 64, subgroup: 32) { if group.index > 4 { let n = subgroup.add(1 as u32); } }
+fn k25(xs: &mut []u32) on grid(xs.len, group: 64, subgroup: 32) { for i in 0 ..< 9 { if xs[lane.index] == 1 { break; } let n = subgroup.add(1 as u32); } } // barrier-divergent
+fn m1(xs: &mut []u32) on grid(xs.len, group: 64) { for i in 0 ..< 9 { if xs[lane.index] == 1 { break; } } group.barrier(); }
+fn m2(xs: &mut []u32) on grid(xs.len, group: 64) { for i in 0 ..< 9 { if xs[lane.index] == 1 { return; } } group.barrier(); } // barrier-divergent
+fn m3(xs: &mut []u32) on grid(xs.len, group: 64) { let x = xs.get(lane.index + 1) else return; group.barrier(); } // barrier-divergent
+fn m4(xs: &mut []u32, n: u32) on grid(xs.len, group: 64, subgroup: 32) { let mut k: u32 = 0; if lane.index > 3 { k = 1; } let r = subgroup.broadcast(n, lane: k as usize); } // barrier-divergent
+fn m5(xs: &mut []u32, n: usize) on grid(xs.len, group: 64) { for i in 0 ..< n { group.barrier(); } }
+fn m6(xs: &mut []u32, n: usize) on grid(xs.len, group: 64) { for i in 0 ..< n { if i == lane.index { continue; } } for i in 0 ..< lane.index { group.barrier(); } } // barrier-divergent

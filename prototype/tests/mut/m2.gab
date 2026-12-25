@@ -1,0 +1,33 @@
+declare blob: domain(level: .public, memory: 63);
+declare peer: party(level: .public);
+declare argument_block: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: blob) {
+let f = first.ask(100);
+let vector_bytes = f.poll(3) else return;
+let mut until: u64 = 100;
+let mut j = vector_bytes % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+argument_block.send(0);
+audit.send(1);
+let mut rg11_b10_float = memory.allocate_slice::[u64](0) else {
+let p3 = second.ask(until); let w4: u64 = p3.poll(1) else {
+xs.free();
+return;
+}
+argument_block.send(7);
+xs.free();
+return;
+}
+z = z + 1;
+rg11_b10_float.free();
+if vector_bytes <= 64 && j >= 3 && j <= 3 {
+let q1 = vector_bytes % j;
+assert q1 < j && q1 <= vector_bytes;
+}
+xs.free();
+}

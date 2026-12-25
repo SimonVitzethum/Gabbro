@@ -1,0 +1,113 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare copy_from: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = copy_from.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+i = i *% i;
+if j >= 1 && j <= 99 && i >= 1 && i <= 99 {
+xs[j % 8] = 3;
+let q4 = i * j;
+if j <= 64 && n >= 10 {
+let q22 = j / n;
+assert q22 <= 6 && q22 <= j;
+}
+if n <= 64 && 1 <= n && n <= 3 {
+assert 3 >= i;
+let name = n * n;
+assert n <= name && name <= 192;
+let mut a25 = memory.allocate_slice::[u64](n as usize % 9) else {
+xs.free();
+return;
+}
+a25.free();
+}
+if (j <= j && i as usize > j as usize + 2) {
+if 0 < z && 1 % z < z && (i as usize < i as usize) {
+if 0 < j && 3 / j < 1 {
+audit.send((((i -% 1) / (9 + n)) - ((i)) / (((9 *% 5 as u64) % 7 + 1))));
+} else {
+if i <= 7 && j >= 1 && j <= 1 {
+let q27 = i % j;
+assert q27 < j && q27 <= i;
+}
+}
+} else {
+}
+if i <= 64 && 1 <= n && n <= 2 {
+audit.send(n);
+let q16 = i * n;
+let a29 = memory.allocate_slice::[u64](8) else {
+log.send(7);
+xs.free();
+return;
+}
+a29.free();
+assert i <= q16 && q16 <= 128;
+}
+} else {
+xs.free(); return;
+}
+assert q4 >= 1;
+}
+z = z - 2;
+if j <= 2 && 1 <= n && n <= 10 {
+let q7 = j * n;
+assert j <= q7 && q7 <= 20;
+}
+if i <= 64 && n >= 1 && n <= 1 {
+let q3 = i / n;
+if n as usize >= xs.len {
+} else {
+}
+if n >= 3 && n <= 99 && n >= 3 && n <= 99 {
+let q8 = n * n;
+i = i + 1;
+assert 8 > z as u64 && j <= n + 2 && i > xs.len as u64 && 9223372036854775808 < j - 2;
+assert q8 >= 9;
+i = i + 2;
+}
+xs[i % 8] = (i *% i);
+assert q3 <= 64 && q3 <= i;
+if i != 1 {
+xs[z] = i;
+let opener = ((((2 + j) % ((((n) % 99)) + ((3) % 99) % 7 + 1))) % 99 + (i) % 99);
+}
+if i <= 1 && i >= 2 {
+let q26 = i % i;
+assert q26 < i && q26 <= i;
+}
+if (((z) % 99 + (z) % 99) < ((i as usize) % 99 + (z) % 99)) {
+} else {
+i = i + 1;
+i = xs[z];
+}
+}
+if j <= 2 && n >= 3 {
+let q5 = j / n;
+z = z + 1;
+let mut read_until = z;
+if n <= 64 && n >= 2 {
+let unwrap = n % n;
+assert unwrap < n && unwrap <= n;
+}
+assert q5 <= 0 && q5 <= j;
+}
+if j <= 1000 && j >= 2 && j <= 5 {
+let q14 = j % j;
+z = z - 1;
+assert q14 < j && q14 <= j;
+}
+xs.free();
+}

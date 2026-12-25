@@ -1,0 +1,4 @@
+// A function of the library with a promise serves in a clause.
+fn size(wide: bool) -> usize ensures bits.is_power_of_two(result) && result >= 32 { return if wide { 64 } else { 32 } }
+fn wrong(wide: bool) -> usize ensures bits.is_power_of_two(result) { return if wide { 64 } else { 33 } } // ensures-unproven
+fn next(n: u32) -> u32 requires bits.is_power_of_two(n) && n < 100 ensures bits.is_power_of_two(result) { return n + 1; } // ensures-unproven

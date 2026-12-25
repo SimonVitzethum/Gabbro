@@ -1,0 +1,80 @@
+use std.list.List, std.text;
+
+declare vault: domain(level: .secret, memory: 8 << 20);
+declare front: domain(level: .public, memory: 8 << 20);
+declare clerk: party(level: .public);
+declare next_number: question[u64, u64] to clerk; // role-unfilled
+
+// dyn
+interface Less { fn less(self: &Self, other: &Self) -> bool; }
+interface Named { fn name(self: &Self) -> u32; }
+interface Ends { fn finish(self: Self) -> u32; }
+interface Sized { const SIZE: usize; fn size(self: &Self) -> usize; }
+interface Many { fn many[N: usize](self: &Self, xs: &[N]u8) -> usize; }
+fn b1(a: &dyn Less, b: &dyn Less) -> bool { return true; } // dyn-form
+fn b2(a: &dyn Ends) { } // dyn-form
+fn b3(a: &dyn Sized) { } // dyn-form
+fn b4(a: &dyn Many) { } // dyn-form
+fn a1(a: &dyn Named) -> u32 { return a.name(); }
+
+// two functions of one name
+interface Titled { fn name(self: &Self) -> u32; }
+record Person { number: u32; }
+record Desk { number: u32; }
+implement Named for Person { fn name(self: &Self) -> u32 { return self.number; } }
+implement Titled for Person { fn name(self: &Self) -> u32 { return 0; } }
+implement Named for Desk { fn name(self: &Self) -> u32 { return self.number; } }
+fn b5(p: &Person) -> u32 { return p.name(); } // name-ambiguous
+fn a2(p: &Desk) -> u32 { return p.name(); }
+fn a3(p: &Person) -> u32 { return Titled.name(p); }
+fn b6[T: Named + Titled](p: &T) -> u32 { return p.name(); } // name-ambiguous
+fn a4[T: Named](p: &T) -> u32 { return p.name(); }
+
+// nothing needs itself
+record B7 { next: optional[B7]; } // declaration-cycle
+record A5 { next: optional[own[A5]]; }
+record B8 { other: [2]A6; } // declaration-cycle
+record A6 { back: B8; } // declaration-cycle
+record A7 { all: List[A7]; }
+type B9 = B10;
+type B10 = B9; // declaration-cycle
+const B11: u32 = B11 + 1; // declaration-cycle
+const A8: u32 = A9 + 1;
+const A9: u32 = 3;
+
+// texts
+fn a10(word: &[]u8) -> u32 { match word { "get" | "read" => { return 1; } "set" => { return 2; } _ => { return 0; } } }
+fn b13(word: &[]u8) -> u32 {
+    match word {
+        "get" => { return 1; }
+        "get" => { return 2; } // match-inexact
+        _ => { return 0; }
+    }
+}
+fn b14(word: &[]u8) -> u32 {
+    match word { // match-inexact
+        "get" => { return 1; }
+    }
+}
+fn b15(word: u32) -> u32 {
+    match word {
+        "get" => { return 1; } // type-mismatch
+        _ => { return 0; }
+    }
+}
+fn b16(word: &[]secret[u8]) -> u32 {
+    match word {
+        "get" => { return 1; } // secret-timing
+        _ => { return 0; }
+    }
+}
+
+// the level of a domain
+fn a11() on start(domain: vault) {
+    let _ = next_number.ask(0).wait(until: time.seconds(1).from_now()) else return;
+}
+fn b17() on start(domain: vault) { let a = time.now(); let b = time.between(a, a); } // secret-timing
+fn b18(t: deadline) on worker(domain: vault, count: 1) { let a = t.read(); } // secret-timing
+fn a13(t: deadline) on worker(domain: vault, count: 1) { time.sleep_until(t); }
+fn b19(x: secret[u64]) on worker(domain: front, count: 1) { let z = x +% 1; } // flow-forbidden
+fn a12(x: secret[u64]) on worker(domain: vault, count: 1) { let z = x +% 1; }

@@ -1,0 +1,42 @@
+use std.list.List;
+use std.text;
+
+fn collect(row: &[]u8, words: &mut List[&[]u8] from row) else Failed {
+    for part in text.fields(row, separator: ' ') { words.push(part)?; }
+}
+fn grows(a: &mut [8]u8) else Failed {
+    let mut words = List.create::[&[]u8](4)?;
+    defer { words.free(); }
+    words.push(&a[0 ..< 4])?;
+    a[0] = 1; // borrow-conflict
+    let n = words.len;
+    a[1] = n as u8;
+}
+fn grows_by_call(a: &mut [8]u8) else Failed {
+    let mut words = List.create::[&[]u8](4)?;
+    defer { words.free(); }
+    collect(&a[0 ..< 4], &mut words)?;
+    a[0] = 1; // borrow-conflict
+    let n = words.len;
+    a[1] = n as u8; // overflow-possible
+}
+fn outlives(words: &mut List[&[]u8]) else Failed { // source-missing
+    let line: [4]u8 = [1, 2, 3, 4];
+    words.push(&line)?; // borrow-escapes
+}
+fn hidden_in(words: &mut List[&[]u8], x: &[]u8) else Failed { words.push(x)?; } // source-missing
+fn exclusive(a: &mut [8]u8) else Failed {
+    let mut parts = List.create::[&mut []u8](4)?;
+    parts.push(&mut a[0 ..< 4])?; // value-leaked
+    a[0] = 1; // borrow-conflict
+    parts.free_empty(); // requires-unproven
+}
+fn pops(a: &[8]u8) else Failed {
+    let mut parts = List.create::[&[]u8](4)?;
+    defer { parts.free(); }
+    parts.push(&a[0 ..< 4])?;
+    let x = parts.pop() else return;
+    parts.push(x)?;
+    parts.push(x)?;
+}
+static kept: locked[optional[&[]u8]] = locked.new(.none); // borrow-stored

@@ -1,0 +1,41 @@
+// What a variable borrows at a `continue` or `break` it borrows at the head of the loop or behind it.
+pub record Pair { left: u32; right: u32; }
+fn toss(t: &mut u32) -> bool { *t = *t *% 5 +% 1; return *t & 4 == 0; }
+fn a(cells: &mut [2]Pair, a: &mut u32, t: &mut u32) {
+    let mut v = a;
+    for _ in 0 ..< 3 {
+        cells[1].left = 7;  // borrow-conflict
+        *v +%= 1;
+        if toss(t) { v = &mut cells[1].left; if toss(t) { continue; } v = &mut cells[1].right; }
+        v = &mut cells[0].left;
+    }
+}
+fn b(cells: &mut [2]Pair, a: &mut u32, t: &mut u32) {
+    let mut v = a;
+    for _ in 0 ..< 3 {
+        *v +%= 1;
+        v = &mut cells[1].left;
+        if toss(t) { break; }
+        v = &mut cells[1].right;
+    }
+    cells[1].left = 7;  // borrow-conflict
+    *v +%= 1;
+}
+fn c(cells: &mut [2]Pair, a: &mut u32, t: &mut u32) {
+    let mut v = a;
+    outer: for _ in 0 ..< 3 {
+        cells[1].left = 7;  // borrow-conflict
+        *v +%= 1;
+        for _ in 0 ..< 3 { v = &mut cells[1].left; if toss(t) { continue outer; } v = &mut cells[0].left; }
+    }
+}
+fn right(cells: &mut [2]Pair, a: &mut u32, t: &mut u32) {
+    let mut v = a;
+    for _ in 0 ..< 3 {
+        *v +%= 1;
+        cells[1].left = 7;
+        v = &mut cells[1].left;
+        if toss(t) { continue; }
+        v = &mut cells[1].right;
+    }
+}

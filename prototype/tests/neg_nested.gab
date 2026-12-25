@@ -1,0 +1,33 @@
+// The passes of nested loops: their product is known where the inner length is.
+fn five(xs: &[]u8) -> u8 {
+    let mut n: u8 = 0;
+    for i in 0 ..< 10 {
+        for j in 0 ..< 26 { n += 1; } // clause-needed
+    }
+    return n;
+}
+fn left_early(xs: &[10][20]u8) -> i32 {
+    let mut n: i32 = 0;
+    for row in xs {
+        for x in row { if *x == 0 { break; } n += 1; }
+        assert n >= 0;
+    }
+    assert n <= 200;
+    assert n >= 10; // clause-needed
+    return n;
+}
+fn all() -> u32 {
+    let mut n: u32 = 0;
+    for i in 0 ..< 10 { for j in 0 ..< 200 { n += 1; } }
+    assert n == 2000;
+    return n;
+}
+fn changing() -> u8 {
+    let mut n: u8 = 0;
+    let mut m: usize = 1;
+    for i in 0 ..< 10 {
+        for j in 0 ..< m { n += 1; } // clause-needed
+        m = 100;
+    }
+    return n;
+}

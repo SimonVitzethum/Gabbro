@@ -1,0 +1,22 @@
+declare app: domain(level: .public, memory: 8192);
+declare peer: party(level: .public);
+declare results: channel[u64] to peer;
+declare next_size: question[u64, u64] to peer;
+
+fn main() on start(domain: app) {
+    let request = next_size.ask(0);
+    let size = request.poll(1000) else return;
+    let count = size % 64 + 1;
+    let mut squares = memory.allocate_slice::[u64](count as usize) else {
+        results.send(0);
+        return;
+    }
+    let mut i: u64 = 0;
+    while i < count invariant i <= count invariant count <= 64 decreases count - i {
+        squares[i] = i * i;
+        i = i + 1;
+    }
+    let last = squares[count - 1];
+    results.send(last);
+    squares.free();
+}

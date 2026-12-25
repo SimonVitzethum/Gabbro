@@ -1,0 +1,11 @@
+// What a loan for `.watched` merges is no atomic.
+
+@size(4)
+layout Fan { speed: register[u32, .read_write] at 0; }
+record Marks { seen: atomic[u32]; }
+
+fn watched(fan: &mut own[device[Fan]], m: own[Marks, pages]) -> own[Marks, pages] {
+    let there = lend m to fan for .watched; // memory-kind
+    let back = there.take_back() else { cpu.stop(); }
+    return back;
+}

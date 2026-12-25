@@ -1,0 +1,11 @@
+// The slower of two tasks is given up: what it returns must not be linear.
+declare small: domain(memory: 1 << 20);
+declare crew: workers(tasks: 256, domain: small);
+fn get(x: usize) -> own[u64] else OutOfMemory on task { return memory.allocate(x as u64) else fail OutOfMemory(); }
+fn plain_one(x: usize) -> u64 else OutOfMemory on task { return 1; }
+fn both() -> own[u64] else Failed on task {
+    let a = get.spawn(crew, 1) else fail Failed();
+    let b = get.spawn(crew, 2) else fail Failed(); // value-leaked
+    let r = tasks.first(a, b) else fail Failed(); // value-leaked
+    return match r { .left(value) | .right(value) => value; }
+}

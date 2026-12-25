@@ -1,0 +1,24 @@
+// a record that a module seals
+@opaque(.linear) record Plug { number: u32; }
+@opaque(.unique) record Turn { number: u32; }
+@opaque(.linear) record Buffer { page: own[pages]; }
+record Pair { a: Plug; n: u32; }
+fn make(n: u32) -> Plug { return Plug(number: n); }
+@ends fn Plug.close(self: Plug) { }
+fn dropped(s: Plug) { } // value-leaked
+fn kept(n: u32) -> u32 { let s = make(n); return s.number; } // value-leaked
+fn closed(n: u32) -> u32 { let s = make(n); defer { s.close(); } return s.number; }
+fn twice(s: Plug) { s.close(); s.close(); } // used-after-move
+fn in_pair(p: Pair) -> u32 { return p.n; } // value-leaked
+fn pair_right(p: Pair) -> u32 { p.a.close(); return p.n; }
+fn copied(t: Turn) -> Turn { let u = t; if t.number == 1 { return u; } return u; } // used-after-move
+fn turn_ends(t: Turn) -> u32 { return t.number; }
+fn half(b: Buffer) { b.page.free(); } // value-leaked
+@ends fn Buffer.free(self: Buffer) { self.page.free(); }
+@ends fn Buffer.lost(self: Buffer) { } // value-leaked
+@ends fn nothing(n: u32) { } // attribute-impossible
+@opaque(.borrow) record View { n: u32; } // attribute-impossible
+@opaque(.linear) union Either { a; b; } // attribute-impossible
+@fresh fn begin(n: u32) -> Plug { return Plug(number: n); } // attribute-impossible
+record NotStarted { n: u32; }
+@ends fn NotStarted.free(self: Self) { } // attribute-impossible

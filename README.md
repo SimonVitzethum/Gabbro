@@ -43,7 +43,7 @@ program's own logic.
 
 ## Status
 
-The whole project is one Lean 4 package, [`core/`](core/) (1 044 Lean files, about 222 000 lines, on Mathlib).
+The verified part is one Lean 4 package, [`core/`](core/) (1 044 Lean files, about 222 000 lines, on Mathlib).
 
 | Part | Where | State |
 |---|---|---|
@@ -54,6 +54,7 @@ The whole project is one Lean 4 package, [`core/`](core/) (1 044 Lean files, abo
 | **The language forms** | `core/Core/Lang/` | The forms of the first stage, translated into core text with a proved theorem; the rest is open (M₀.0b, M₀.1). |
 | **The checker** | `core/Core/Lang/M0a/` | `accepts` of the first stage is a computed function that accepts or refuses; the checker of the whole language is open (M₀.3). |
 | **The compiler** | — | Not started: a translation to x86-64 with a proof per language form, a first compiler in Gabbro built by it, then the full compiler written in Gabbro, for x86-64, AArch64 and RISC-V 64 through target tables. |
+| **The prototype** (temporary) | [`prototype/`](prototype/) | A checker and a test compiler in Rust, only for trying, testing and planning the language. Not verified, no part of the trusted base; deleted when the checker and compiler of the finished model exist. |
 
 ## How it works
 

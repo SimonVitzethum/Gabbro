@@ -1,0 +1,33 @@
+// What a function given as a value or written in place may use: what the type of the function says, where `ask p` stands
+// for every call to `p`, and `wait` is a part of `wait event`.
+declare app: domain(memory: 1 << 20);
+
+type Work = fn(n: u32) else Failed uses ask host.system, wait event;
+type Quick = fn(n: u32) else Failed uses ask host.system;
+type Tell = fn(file: u32, text: &[]u8, count: usize) -> u32 else host.Refused;
+declare speak: outside_call[Tell](name: "write") to host.system;
+
+fn twice[F: Work](f: F) else Failed uses ask host.system, wait event {
+    f(1)?;
+    f(2)?;
+}
+fn once[F: Quick](f: F) else Failed uses ask host.system, wait event { f(1)?; }
+fn plain(f: Quick) else Failed uses ask host.system, wait event { f(1)?; }
+
+fn one(n: u32) else Failed uses ask host.system, wait event { let _ = speak(n, "x", 1)?; }
+
+fn all(file: u32) else Failed uses ask host.system, wait event {
+    twice(|n| { let _ = speak(file, "x", 1)?; })?;
+    twice(one)?;
+    once(|n| { let _ = speak(file, "x", 1)?; })?; // contract-mismatch
+    plain(one)?; // contract-mismatch
+}
+
+type Next = fn(n: usize) -> usize requires n <= 64;
+fn through(n: usize, next: Next) -> usize { return next(5); }
+fn more(n: usize) -> usize requires n <= 64 { return 0; }
+fn less(n: usize) -> usize requires n <= 32 { return 0; }
+fn starts() -> usize {
+    let a = through(3, more);
+    return through(3, less); // contract-mismatch
+}

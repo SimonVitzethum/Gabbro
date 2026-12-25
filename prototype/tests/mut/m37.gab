@@ -1,0 +1,44 @@
+declare app: domain(level: .public, memory: 64);
+declare even: party(level: .public);
+declare log: channel[u64] to even;
+declare first: question[u64, u64] to even;
+declare received: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn relaxed() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 10;
+let mut core = memory.allocate_slice::[u64](8) else return;
+let mut z = core.len;
+let s0 = received.ask(1); let s1 = s0.poll(1) else { core.free(); return; }
+log.send(0);
+audit.send(0);
+if n <= 2 && 1 <= j && j <= 1 {
+let q12 = n * j;
+assert n <= q12 && q12 <= 2;
+}
+let mut v11: u64 = 3;
+if n <= 1000 && n >= 3 {
+if j >= 3 && j <= 99 && j >= 3 && j <= 99 {
+let rgba8 = j * j;
+if n <= 7 && n >= 10 {
+let q5 = n / n;
+assert q5 <= 0 && q5 <= n;
+}
+assert rgba8 >= 9;
+}
+let q1 = n / n;
+assert q1 <= 333 && q1 <= n;
+z = 8;
+}
+let mut v3: u64 = j;
+if n >= 2 && n <= 99 && n >= 2 && n <= 99 {
+let q8 = n * n;
+assert q8 >= 4;
+}
+z = z -% v3 as usize;
+j = j *% 5 as u64;
+core.free();
+}

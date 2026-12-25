@@ -1,0 +1,161 @@
+// The shapes race-fuzz now makes, each beside its good variant: a reader that tries to become
+// the writer, a `lock_when` without a deadline, a plain read after waiting, a seqlock-like
+// read, a 16-byte atomic with an order a store cannot have, failing under a guard (which
+// gives the guard back), a guard used after its `with` or aliased in two records, and
+// interrupt entries that wait, take a per-context place or a sleeping lock.
+declare app: domain(memory: 1 << 20);
+needs .atomic_double, .atomic_exchange;
+
+static la: locked[u64] = locked.new(0);
+static rdlock: locked[CellA, .readers] after la = locked.new(CellA(v: 0, w: 0));
+static irq1: locked[u64, .interrupt] after rdlock = locked.new(0);
+static pc: per_context[u64] = per_context.new(0);
+static flag: atomic[u32] = atomic.new(0);
+static wide: atomic[[2]u64] = atomic.new([0, 0]);
+
+record CellA { v: u64; w: u64; }
+record Queue { count: u64; }
+record Holder { g: &mut CellA; }
+record Empty;
+record Done;
+
+static qlock: locked[Queue] after irq1 = locked.new(Queue(count: 0));
+static lb: locked[CellA] after la = locked.new(CellA(v: 0, w: 0));
+
+fn use_guard_pair(a: &mut CellA, b: &mut CellA) { a.v +%= b.v; }
+
+union State { empty; full; held; }
+
+record Cell {
+    v: u64;
+    state: atomic[State];
+    invariant state == .full ==> given(v, state);
+    invariant state == .empty ==> given_empty(v, state);
+}
+
+static cell: Cell = Cell(v: 0, state: atomic.new(.empty));
+
+fn Cell.put(self: &Cell, x: u64) -> bool uses write self.state {
+    self.state.compare_exchange_weak(.empty, .held, .acquire) else return false;
+    self.v = x;
+    self.state.store(.full, .release);
+    return true;
+}
+
+fn rw_upgrade() {
+    with r = rdlock.read() {
+        with w = rdlock.write() { // lock-order
+            w.v +%= 1;
+        }
+        let _ = r.v;
+    }
+}
+
+fn rw_read_ok() {
+    with r = rdlock.read() {
+        let _ = r.v;
+    }
+    with w = rdlock.write() {
+        w.v +%= 1;
+    }
+}
+
+fn lockwhen_nodeadline() {
+    with q = qlock.lock_when(|q| q.count > 0) { // deadline-missing
+        q.count +%= 1;
+    }
+}
+
+fn lockwhen_ok() else Timeout {
+    with q = qlock.lock_when(|q| q.count > 0, until: time.milliseconds(5).from_now())? {
+        q.count +%= 1;
+    }
+}
+
+fn wait_plain() {
+    flag.wait_while(0, time.milliseconds(5).from_now()) else { }
+    let _ = cell.v; // race-possible
+}
+
+fn seqlock_read() -> u64 {
+    let a0 = flag.load(.relaxed);
+    let v = cell.v; // race-possible
+    let _ = flag.load(.relaxed);
+    if a0 == 0 { return v; }
+    return v;
+}
+
+fn seqlock_write_ok(x: u64) {
+    let _ = cell.put(x);
+    flag.add(1, .relaxed);
+}
+
+fn wide_ok() {
+    let _ = wide.load(.relaxed);
+    wide.store([1, 0], .release);
+    wide.compare_exchange([1, 0], [2, 0], .acquire_release) else { }
+}
+
+fn wide_bad_order() {
+    wide.store([1, 0], .acquire); // order-invalid
+}
+
+fn fail_in_lock() -> u64 else Empty {
+    with g = lb.lock() {
+        g.v +%= 1;
+        fail Empty();
+    }
+}
+
+fn pc_fail() -> u64 else Empty {
+    with m = pc.mine() {
+        *m +%= 1;
+        fail Empty();
+    }
+}
+
+fn guard_after() {
+    let mut held: optional[Holder] = .none;
+    with g = lb.lock() {
+        held = .some(Holder(g: g)); // borrow-escapes
+    }
+    match held {
+        .some(h) => { h.g.v +%= 1; }
+        .none => { }
+    }
+}
+
+fn guard_aliased() {
+    with g = lb.lock() {
+        let h1 = Holder(g);
+        let h2 = Holder(g: g); // borrow-conflict
+        use_guard_pair(h1.g, h2.g); // borrow-conflict
+    }
+}
+
+fn irq_sleeps() on interrupt(line: .timer, priority: 1) { // wait-misplaced
+    time.sleep_until(time.milliseconds(5).from_now()); // wait-misplaced
+}
+
+fn irq_pc() on interrupt(line: .timer, priority: 1) {
+    with m = pc.mine() { // interrupt-deadlock
+        *m +%= 1;
+    }
+}
+
+fn irq_sleeping_lock() on interrupt(line: .timer, priority: 1) { // wait-misplaced
+    with a = la.lock() { // wait-misplaced
+        *a +%= 1;
+    }
+}
+
+fn irq_ok() on interrupt(line: .timer, priority: 1) {
+    with i = irq1.lock() { *i +%= 1; }
+}
+
+fn sleep_under_irq() {
+    with i = irq1.lock() {
+        time.sleep_until(time.milliseconds(5).from_now()); // wait-misplaced
+        *i +%= 1;
+    }
+}

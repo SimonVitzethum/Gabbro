@@ -1,0 +1,29 @@
+// The message of the comparison: kind, length in two bytes, high one first, payload.
+use std.text;
+
+const MOST: usize = 1024;
+
+union ParseError {
+    truncated(needed: usize, have: usize);
+    too_long(usize);
+    bad_kind(u8);
+    bad_text;
+}
+
+union Message { text(&[]u8); blob(&[]u8); }
+
+fn parse(input: &[]u8) -> (message: Message, rest: &[]u8) from input else ParseError {
+    if input.len < 3 { fail .truncated(needed: 3, have: input.len); }
+    let length = input[1] as usize * 256 + input[2] as usize;
+    if length > MOST { fail .too_long(length); }
+    let have = input.len - 3;
+    if have < length { fail .truncated(needed: length, have); }
+    let payload = &input[3 ..< 3 + length];
+    let message: Message = match input[0] {
+        1 => .text(payload);
+        2 => .blob(payload);
+        _ => fail .bad_kind(input[0]);
+    }
+    if input[0] == 1 && !text.is_utf8(payload) { fail .bad_text; }
+    return message: message, rest: &input[3 + length ..< input.len];
+}

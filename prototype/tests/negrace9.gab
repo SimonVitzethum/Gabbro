@@ -1,0 +1,81 @@
+// A plain place an atomic gives is touched only after it was taken with the atomic (11.4),
+// also through a borrow of the place kept in a local, through a nested record or an array of
+// records, and in a clause (read by the caller before any taking).
+declare app: domain(memory: 1 << 20);
+
+union State { empty; full; held; }
+
+record Cell {
+    v: u64;
+    state: atomic[State];
+    invariant state == .full ==> given(v, state);
+    invariant state == .empty ==> given_empty(v, state);
+}
+
+record Outer { inner: Cell; tag: u64; }
+
+static outer: Outer = Outer(inner: Cell(v: 0, state: atomic.new(.empty)), tag: 0);
+static cells: [2]Cell = [Cell(v: 0, state: atomic.new(.empty)), Cell(v: 0, state: atomic.new(.empty))];
+
+fn fill(p: &mut u64, x: u64) { *p = x; }
+
+// The good form: the kept borrow is written while the place is held.
+fn Cell.put_mut_ok(self: &mut Cell, x: u64) -> bool uses write self.state {
+    self.state.compare_exchange_weak(.empty, .held, .acquire) else return false;
+    let p = &mut self.v;
+    fill(p, x);
+    self.state.store(.full, .release);
+    return true;
+}
+
+// The same borrow written after the giving store.
+fn Cell.put_mut_late(self: &mut Cell, x: u64) -> bool uses write self.state {
+    self.state.compare_exchange_weak(.empty, .held, .acquire) else return false;
+    let p = &mut self.v;
+    self.state.store(.full, .release);
+    fill(p, x); // race-possible
+    return true;
+}
+
+fn Cell.put_deref_late(self: &mut Cell, x: u64) -> bool uses write self.state {
+    self.state.compare_exchange_weak(.empty, .held, .acquire) else return false;
+    let p = &mut self.v;
+    self.state.store(.full, .release);
+    *p = x; // race-possible
+    return true;
+}
+
+// A second local for the same borrow.
+fn Cell.put_deref_late2(self: &mut Cell, x: u64) -> bool uses write self.state {
+    self.state.compare_exchange_weak(.empty, .held, .acquire) else return false;
+    let p = &mut self.v;
+    let q = p;
+    self.state.store(.full, .release);
+    *q = x; // race-possible
+    return true;
+}
+
+// The plain field read in the clause, and again in the body without taking it.
+fn Cell.peek(self: &Cell) -> bool requires self.v > 0 { // race-possible
+    return self.v > 1; // race-possible
+}
+
+// Through a nested record and through an array of records, before taking.
+fn read_nested() -> u64 {
+    return outer.inner.v; // race-possible
+}
+
+fn read_element() -> u64 {
+    return cells[0].v; // race-possible
+}
+
+fn Cell.get(self: &Cell) -> u64 else Empty uses write self.state {
+    self.state.compare_exchange_weak(.full, .held, .acquire) else fail Empty();
+    let v = self.v;
+    self.state.store(.empty, .release);
+    return v;
+}
+
+fn read_taken() -> u64 else Empty {
+    return outer.inner.get() else fail Empty();
+}

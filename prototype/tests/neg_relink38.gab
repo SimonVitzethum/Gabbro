@@ -1,0 +1,66 @@
+// A borrow ends where its variable gets another one, but on a way out that comes first it is still used.
+
+pub record Node { key: u64; left: usize; right: usize; }
+
+pub fn link(nodes: &mut []Node, root: &mut usize, key: u64, new: usize) {
+    let mut here = root;
+    let n = nodes.len;
+    for _ in 0 ..< n {
+        let at = *here;
+        if at >= n { break; }
+        let node = &mut nodes[at];
+        here = if key < node.key { &mut node.left } else { &mut node.right }
+    }
+    *here = new;
+}
+
+pub fn leaves(nodes: &mut []Node, root: &mut usize) {
+    let mut here = root;
+    let n = nodes.len;
+    for _ in 0 ..< n {
+        let at = *here;
+        if at >= n { break; }
+        let node = &mut nodes[at]; // borrow-conflict
+        if node.key == 7 { break; }
+        here = &mut node.left;
+    }
+    *here = 1;
+}
+
+pub fn once(nodes: &mut []Node, root: &mut usize, key: u64) {
+    let mut here = root;
+    let n = nodes.len;
+    for _ in 0 ..< n {
+        let at = *here;
+        if at >= n { break; }
+        let node = &mut nodes[at]; // borrow-conflict
+        if key < node.key { here = &mut node.left; }
+    }
+    *here = 1;
+}
+
+pub fn deferred(nodes: &mut []Node, root: &mut usize) -> usize else Overflow {
+    let mut here = root;
+    let n = nodes.len;
+    defer { *here = 4; }
+    for _ in 0 ..< n {
+        let at = *here;
+        if at >= n { break; }
+        let node = &mut nodes[at]; // borrow-conflict
+        node.key = (node.key +? 1)?;
+        here = &mut node.left;
+    }
+    return 1;
+}
+
+pub fn looks(nodes: &mut []Node, root: &mut usize) {
+    let mut here = root;
+    let n = nodes.len;
+    for _ in 0 ..< n {
+        let at = *here;
+        if at >= n { break; }
+        let node = &mut nodes[at]; // borrow-conflict
+        here = if *here == 3 { &mut node.left } else { &mut node.right }
+    }
+    *here = 1;
+}

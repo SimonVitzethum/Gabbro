@@ -1,0 +1,24 @@
+// The parts of one value or result lie apart where one of them is written, and what a `let` takes apart stays so.
+record Two42 { a: &mut u32; b: &mut u32; }
+record Mix42 { a: &u32; b: &mut u32; }
+record T42 { a: &mut []u32; b: &mut []u32; }
+fn two42(a: &mut []u32, b: &mut []u32) { if a.len > 0 && b.len > 0 { a[0] = b[0]; } }
+fn p1(t: &mut [4]u32) -> (a: &u32, b: &mut u32) from t { return a: &t[0], b: &mut t[0]; } // borrow-conflict
+fn p2(t: &mut [4]u32) -> (a: &mut u32, b: &mut u32) from t { return a: &mut t[0], b: &mut t[0]; } // borrow-conflict
+fn p3(t: &mut [4]u32) -> u32 { let r = Two42(a: &mut t[0], b: &mut t[0]); *r.a = 1; return *r.b; } // borrow-conflict
+fn p4(t: &mut [4]u32) -> u32 { let r = Mix42(a: &t[0], b: &mut t[0]); *r.b = 1; return *r.a; } // borrow-conflict
+fn p5(t: &mut [4]u32) -> Two42 from t { return Two42(a: &mut t[0], b: &mut t[0]); } // borrow-conflict
+fn p6(t: &mut [4]u32) -> [2]&mut u32 from t { return [&mut t[0], &mut t[0]]; } // borrow-conflict
+pub fn p7(t: &mut [4]u32, i: usize, j: usize) -> (a: &mut u32, b: &mut u32) from t requires i < 4 && j < 4 { return a: &mut t[i], b: &mut t[j]; } // borrow-conflict
+pub fn p8(t: &mut [4]u32, i: usize, j: usize) requires i < 4 && j < 4 { let r = Two42(a: &mut t[i], b: &mut t[j]); *r.a = *r.b; } // borrow-conflict
+pub fn p9(xs: &mut []u32, k: usize) -> (a: &mut []u32, b: &mut []u32) from xs requires k < xs.len { return a: &mut xs[0 ..= k], b: &mut xs[k ..< xs.len]; } // borrow-conflict
+pub fn p10(xs: &mut []u32, k: usize) -> (a: &mut []u32, b: &mut []u32) from xs requires k <= xs.len { return a: &mut xs[0 ..< xs.len], b: &mut xs[k ..< xs.len]; } // borrow-conflict
+fn p11(xs: &mut []u32) -> (a: &mut []u32, b: &mut []u32) from xs { let (left, right) = xs.split_mut(xs.len / 2); return a: left, b: left; } // borrow-conflict
+fn p12(xs: &mut []u32) { let (left, right) = xs.split_mut(xs.len / 2); two42(left, left); } // borrow-conflict
+fn p13(xs: &mut []u32) { let (mut left, right) = xs.split_mut(xs.len / 2); left = right; two42(left, right); } // borrow-conflict
+fn p14(xs: &mut []u32) { let (left, right) = xs.split_mut(xs.len / 2); two42(left, xs); right[0 ..< 0].fill(1); } // borrow-conflict
+fn r1(t: &mut [4]u32) -> (a: &mut u32, b: &mut u32) from t { return a: &mut t[0], b: &mut t[1]; }
+pub fn r2(xs: &mut []u32, k: usize) -> (a: &mut []u32, b: &mut []u32) from xs requires k <= xs.len { return a: &mut xs[0 ..< k], b: &mut xs[k ..< xs.len]; }
+fn r3(xs: &mut []u32) { let (left, right) = xs.split_mut(xs.len / 2); two42(left, right); two42(right, left); }
+fn r4(xs: &mut []u32) -> (a: &mut []u32, b: &mut []u32) from xs { let (left, right) = xs.split_mut(xs.len / 2); return a: left, b: right; }
+fn r5(xs: &mut []u32) -> T42 from xs { let (left, right) = xs.split_mut(xs.len / 2); return T42(a: left, b: right); }

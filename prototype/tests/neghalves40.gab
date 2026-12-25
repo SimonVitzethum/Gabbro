@@ -1,0 +1,25 @@
+// A loop whose variable is below 0 does not double: `v + 1 >= 2 * v + 1` holds for every `v <= 0`.
+pub fn slow() costs 2000 { // costs-too-low
+    let mut v: i32 = -1_000_000;
+    while v < 0 { v += 1; }
+}
+
+pub fn slow_from(n: i64) requires n < 0 costs 5000 { // costs-too-low
+    let mut v = n;
+    while v < 0 { v += 1; }
+}
+
+static turns: locked[u32, .interrupt] = locked.new(0);
+
+fn holds() uses lock turns {
+    with t = turns.lock() { // hold-too-long
+        let mut v: i32 = -1_000_000;
+        while v < 0 { v += 1; }
+        *t = 1;
+    }
+}
+
+pub fn doubles(n: i32) requires n > 0 costs 2000 {
+    let mut v: i32 = 0;
+    while v < n / 2 - 1 { v = 2 * v + 1; }
+}

@@ -1,0 +1,59 @@
+when TRACE {
+    pub const N: usize = 8;
+    const M: usize = 2;
+    type Row = [4]u32;
+    fn step(x: u32) -> u32 requires x < 5 { return x; }
+    static cell: atomic[u32] = atomic.new(0);
+} else {
+    pub const N: usize = 3;
+    const M: usize = 9;
+    type Row = [2]u32;
+    fn step(x: u32) -> u32 { return x; }
+    static cell: atomic[u32] = atomic.new(1);
+}
+
+pub fn good(d: &[10]u32) -> u32 {
+    return d[N] ^ d[M];
+}
+
+pub fn bad_one(d: &[9]u32) -> u32 {
+    return d[M]; // index-unproven
+}
+
+pub fn bad_row(r: &Row) -> u32 {
+    return r[3]; // index-unproven
+}
+
+fn inner(d: &[4]u32, i: usize) -> u32 {
+    return d[i];
+}
+
+pub fn bad_deep(d: &[4]u32) -> u32 {
+    return inner(d, N); // requires-unproven
+}
+
+pub fn bad_step(x: u32) -> u32 {
+    return step(x); // requires-unproven
+}
+
+pub fn bad_loop(d: &[8]u32) -> u32 {
+    let mut s: u32 = 0;
+    for i in 0 ..< M {
+        s = s ^ d[i]; // index-unproven
+    }
+    return s;
+}
+
+const TWICE: usize = N * 2;
+
+pub fn bad_const(d: &[16]u32) -> u32 {
+    return d[TWICE]; // index-unproven
+}
+
+fn sized(d: &[N]u32) -> u32 {
+    return d[2];
+}
+
+pub fn bad_len(d: &[N]u32) -> u32 {
+    return d[5]; // index-unproven
+}

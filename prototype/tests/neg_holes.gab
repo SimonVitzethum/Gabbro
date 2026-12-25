@@ -1,0 +1,13 @@
+use std.text;
+
+fn line(target: &mut []u8, name: &[]u8, count: usize) -> &[]u8 from target else Outside {
+    return text.write(target, "{name}{text.spaces(4)}{{{count}}}\n")?;
+}
+
+fn told(target: &mut []u8, key: secret[u64]) -> &[]u8 from target else Outside {
+    return text.write(target, "key {key}\n")?; // name-unknown
+}
+
+fn bytes() -> &[]u8 from neg_holes { return "no {{hole}}"; }
+
+fn wrong(count: usize) -> &[]u8 from neg_holes { return "{count}"; } // type-mismatch

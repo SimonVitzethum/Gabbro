@@ -1,0 +1,39 @@
+// Folds by a function of the program.
+declare app: domain(memory: 8 << 20);
+declare crew: workers(domain: app);
+
+record Span { low: u32; high: u32; }
+
+fn join(a: Span, b: Span) -> Span { return Span(low: a.low.min(b.low), high: a.high.max(b.high)); }
+fn Span.joined(self: Span, b: Span) -> Span { return join(self, b); }
+fn grow(a: Span, x: u32) -> Span { return Span(low: a.low.min(x), high: a.high.max(x)); }
+
+fn widest(xs: &[]Span) -> Span uses wait {
+    let mut all = Span(low: 0, high: 0);
+    for x in xs on crew, lanes(8) { all = join(all, *x); }
+    return all;
+}
+
+fn widest_by_method(xs: &[]Span) -> Span uses wait {
+    let mut all = Span(low: 0, high: 0);
+    for x in xs on crew, lanes(8) { all = all.joined(*x); }
+    return all;
+}
+
+fn without_order(xs: &[]Span) -> Span uses wait {
+    let mut all = Span(low: 0, high: 0);
+    for x in xs on crew { all = join(all, *x); } // approximate-result
+    return all;
+}
+
+fn other_type(xs: &[]u32) -> Span uses wait {
+    let mut all = Span(low: 0, high: 0);
+    for x in xs on crew, lanes(8) { all = grow(all, *x); } // passes-conflict
+    return all;
+}
+
+fn read_too(xs: &[]Span, ys: &mut []Span) -> Span requires xs.len == ys.len uses wait {
+    let mut all = Span(low: 0, high: 0);
+    for i in 0 ..< xs.len on crew, lanes(8) { all = join(all, xs[i]); ys[i] = all; } // passes-conflict
+    return all;
+}

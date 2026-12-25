@@ -1,0 +1,44 @@
+// Circles of calls that end only on paper, and circles that no call by name shows.
+pub record Tree { value: u32; left: optional[own[Tree]]; right: optional[own[Tree]]; }
+pub type Step = fn(n: u32) -> u32;
+pub record Table { next: Step; }
+
+fn even41(n: u32) -> bool { if n == 0 { return true; } return odd41(n); } // no-measure
+fn odd41(n: u32) -> bool { if n == 0 { return false; } return even41(n - 0); }
+fn wrap41(n: u32 in 0 ..= 9) -> u32 { return wrap41((n + 1) % 9); } // no-measure
+fn swap41(a: u32 in 0 ..= 9, b: u32 in 0 ..= 9) -> u32 { if a == 0 { return b; } return swap41(b, a - 1); } // no-measure
+fn sum41(t: &Tree) -> u64 { // no-measure
+    let mut s = t.value as u64;
+    if let .some(l) = &t.left { s +%= sum41(l); }
+    return s;
+}
+fn table41(t: &Table, n: u32) -> u32 { return (t.next)(n); }
+fn half41(n: u32) -> u32 { if n < 1 { return 0; } return half41(n / 2 + 1); } // no-measure
+fn both41(n: u32 in 0 ..= 50) -> u32 decreases n { if n == 0 { return 0; } return both41(n - 1) +% both41(n / 2); }
+fn deep41(n: u32) -> u32 decreases n { if n == 0 { return 0; } return deep41(n - 1) +% 1; } // stack-too-small
+fn grow41[T: plain](x: T, n: u32 in 0 ..= 9) -> u32 { // limit-exceeded
+    if n == 0 { return 1; }
+    return grow41([x, x], n - 1); // limit-exceeded
+}
+fn later41(n: u32) -> u32 { // no-measure
+    let mut r: u32 = 0;
+    defer { r = later41(n); }
+    return r;
+}
+pub fn all41(t: &Tree, b: &Table) -> u64 {
+    let k = wrap41(3) +% swap41(3, 4) +% table41(b, 3) +% half41(9) +% both41(9) +% deep41(9) +% grow41(1 as u8, 3) +% later41(1);
+    if even41(4) { return sum41(t); }
+    return k as u64;
+}
+
+// A circle through a value that a record holds, through a destructor-like `defer`, and one that hides behind two interfaces.
+pub interface Ping41 { fn ping(self: &Self, n: u32) -> u32; }
+pub interface Pong41 { fn pong(self: &Self, n: u32) -> u32; }
+pub record P41 { other: u32; }
+implement Ping41 for P41 { fn ping(self: &P41, n: u32) -> u32 { return pong_of41(self, n); } } // no-measure
+implement Pong41 for P41 { fn pong(self: &P41, n: u32) -> u32 { return ping_of41(self, n); } }
+fn pong_of41[W: Pong41](w: &W, n: u32) -> u32 { return w.pong(n); }
+fn ping_of41[W: Ping41](w: &W, n: u32) -> u32 { return w.ping(n); }
+fn far41(n: u32) -> u32 decreases n { if n < 2 { return 0; } return far41(n - 2) +% 1; } // stack-too-small
+fn shrink41(n: u32 in 0 ..= 9, up: u32) -> u32 decreases up { if up > 100 { return 0; } return shrink41(n, up + 1); } // no-measure
+fn u64_41(n: u64) on thread(stack: 8192) { let _ = far41((n & 7) as u32); } // stack-too-small

@@ -1,0 +1,72 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let memory_kind = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = memory_kind % 9;
+let mut set_priority = memory.allocate_slice::[u64](8) else return;
+let mut fill_levels = set_priority.len;
+log.send(0);
+audit.send(1);
+j = j + 2;
+i = i;
+if memory_kind <= 7 && i >= 3 && i <= 93 {
+j = 0; while j < 3 decreases 3 - j {
+j = j + 2;
+}
+let q1 = memory_kind % i;
+let a3 = memory.allocate_slice::[u64](memory_kind as usize) else {
+if 0 < j && 0 % j < j {
+set_priority.free(); return;
+}
+log.send(7);
+if i <= 2 && j >= 2 {
+let mut l20 = set_priority[5 as u64];
+let q4 = i % j;
+assert q4 < j && q4 <= i;
+let verify_signature = second.ask(memory_kind); let mut w6 = verify_signature.poll(1) else {
+if memory_kind >= 10 && memory_kind <= 99 && memory_kind >= 10 && memory_kind <= 99 {
+log.send(memory_kind);
+let microseconds = memory_kind * memory_kind;
+if ((i as usize / (((((8)) / (2))) *% (63) % 7 + 1)) != 0) {
+}
+j = j - 2;
+assert microseconds >= 100;
+let mut v10 = i as usize;
+}
+while i > 0 decreases i {
+i = i / 2;
+}
+let mut a16 = memory.allocate_slice::[u64](2) else {
+set_priority.free();
+if memory_kind <= 1 && i >= 3 && i <= 93 {
+let q17 = memory_kind / i;
+assert q17 <= 0 && q17 <= memory_kind;
+}
+return;
+}
+set_priority.free();
+a16.free();
+return;
+}
+}
+set_priority.free();
+while j > 0 decreases j {
+j = j - 1;
+assert 7 > i - 1;
+}
+return;
+}
+assert q1 < i && q1 <= memory_kind;
+a3.free();
+set_priority.free(); return;
+}
+audit.send((memory_kind +% ((((j / (j % 7 + 1))) % 99)) * ((8) % 99)));
+set_priority.free();
+}

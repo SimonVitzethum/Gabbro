@@ -1,0 +1,14 @@
+// a divisor 0 and an element beyond the length are unknown in a clause, a shift by any count is a number
+pub fn a1(x: u32) { assert x / 0 == x / 0; }
+pub fn a2(x: u32) { assert x / 0 == 0; } // assert-unproven
+pub fn a3(x: u32) { assert x % 0 < 1; } // assert-unproven
+pub fn a4(xs: &[]u8) { assert xs[xs.len] >= 1; } // assert-unproven
+pub fn a5(x: u8) { assert x >> 8 == 0; }
+pub fn a6(x: u8) requires x == 1 { assert x <<% 8 == 0; }
+pub fn a7(x: u32) requires x == 1 { assert x << 32 == 0x1_0000_0000; }
+pub fn a8(x: u8, n: u32) requires n >= 8 { assert x >> n == 0; } // clause-undecided
+pub fn a9(x: u8, n: u32) requires n >= 8 { assert x <<% n == 0; }
+pub fn b1(x: u8, n: u32) requires n == 10 && x == 1 { assert x << n == 256; } // assert-unproven
+pub fn b2(x: u32, y: u32) { assert x - y == -(y - x); }
+pub fn b3(x: u32, y: u32) { assert x - y >= 0; } // assert-unproven
+pub fn b4(x: u32, y: u32) { assert (x / y) * y + x % y == x; } // assert-unproven

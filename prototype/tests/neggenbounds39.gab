@@ -1,0 +1,12 @@
+// The ends of a type parameter are names in its own body and numbers at a call.
+pub fn sum_right39[T: integer](a: T, b: T) -> T
+    requires bits.smallest::[T]() <= a + b && a + b <= bits.largest::[T]()
+{ return a + b; }
+pub fn use_right39(x: u8) -> u8 requires x < 100 { return sum_right39(x, 100); }
+pub fn use_wrong39(x: u8) -> u8 { return sum_right39(x, 100); } // requires-unproven
+pub fn use_wide39(x: u8) -> u16 { return sum_right39(x as u16, 100); }
+pub fn w1() -> u32 ensures result == 32 { return bits.width::[u32](); }
+pub fn w2() -> i8 ensures result == 0 - 128 { return bits.smallest::[i8](); }
+pub fn w3[T: integer]() -> T ensures result == bits.largest::[T]() { return bits.largest(); }
+pub fn w4() -> u16 ensures result == 65535 { return w3(); }
+pub fn w5() -> u16 ensures result == 255 { return w3(); } // ensures-unproven

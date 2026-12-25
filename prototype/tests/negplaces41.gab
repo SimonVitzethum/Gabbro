@@ -1,0 +1,38 @@
+// A place that is reached through the result of a call is lent as long as something is done with it, wherever it stands.
+use std.list.List;
+record In44 { a: u64; opt: optional[u64]; many: [4]u64; list: List[u64]; }
+record Of44 { part: own[In44]; n: u64; cell: locked[u64]; }
+fn Of44.part_mut(self: &mut Self) -> &mut In44 from self { return &mut *self.part; }
+fn Of44.part_ref(self: &Self) -> &In44 from self { return &*self.part; }
+fn Of44.wipe(self: &mut Self) { self.part.a = 0; self.part.list.clear(); }
+fn Of44.wiped(self: &mut Self) -> u64 { self.wipe(); return 1; }
+fn Of44.index(self: &mut Self) -> usize ensures result < 4 { self.wipe(); return 1; }
+fn w1(o: &mut Of44) { match &mut o.part_mut().opt { .some(x) => { o.wipe(); *x = 1; } .none => { } } } // borrow-conflict
+fn w2(o: &mut Of44) -> u64 { if let .some(x) = &o.part_ref().opt { o.wipe(); return *x; } return 0; } // borrow-conflict
+fn w3(o: &mut Of44) { o.part_mut().a = o.wiped(); } // borrow-conflict
+fn w4(o: &mut Of44) { o.part_mut().a +%= o.wiped(); } // borrow-conflict
+fn w5(o: &mut Of44) { o.part_mut().many[o.index()] = 1; } // borrow-conflict
+fn w6(o: &mut Of44) -> u64 { return o.part_ref().many[o.index()]; } // borrow-conflict
+fn w7(o: &mut Of44) { with g = o.cell.lock() { o.n = 1; *g = 2; } }
+fn w8(o: &mut Of44) { for x in &mut o.part_mut().many { *x = o.wiped(); } } // borrow-conflict
+fn w9(o: &mut Of44) { for x in o.part_mut().list.items_mut() { *x = o.wiped(); } } // borrow-conflict
+fn w10(o: &mut Of44) -> u64 { let p = o.part_ref(); defer { o.wipe(); } return p.a; }
+fn w11(o: &mut Of44) -> &u64 from o { defer { o.wipe(); } return &o.part_ref().a; } // borrow-conflict
+fn w12(o: &mut Of44) { let xs = &mut o.part_mut().many; let f = xs[0]; o.wipe(); xs[1] = f; } // borrow-conflict
+fn w13(o: &mut Of44) -> u64 { let (a, b) = both44(o); o.wipe(); return *a +% *b; } // borrow-conflict
+fn both44(o: &Of44) -> (a: &u64, b: &u64) from o { return a: &o.part.a, b: &o.n; }
+fn w14(o: &mut Of44) -> u64 { let a = both44(o).a; o.wipe(); return *a; } // borrow-conflict
+fn w15(o: &mut Of44) -> u64 { let x = o.part_ref().opt; o.wipe(); return match x { .some(n) => n; .none => 0; } }
+record Seen44 { at: &u64; }
+fn seen44(o: &Of44) -> Seen44 from o { return Seen44(at: &o.part.a); }
+fn w16(o: &mut Of44) -> u64 { let a = seen44(o).at; o.wipe(); return *a; } // borrow-conflict
+fn w17(o: &mut Of44) -> u64 { let a = &*seen44(o).at; o.wipe(); return *a; } // borrow-conflict
+fn w18(o: &mut Of44) { let a = [seen44(o), seen44(o)]; o.wipe(); assert *a[0].at == *a[0].at; } // borrow-conflict
+fn w19(o: &mut Of44) -> u64 { let a = optional.some(seen44(o)); o.wipe(); if let .some(s) = a { return *s.at; } return 0; } // borrow-conflict
+fn w20(o: &mut Of44, b: bool) -> u64 { let a = if b { seen44(o) } else { Seen44(at: &o.n) } o.wipe(); return *a.at; } // borrow-conflict
+fn renew44(o: &mut Of44, n: own[In44]) -> optional[own[In44]] { return .some(o.part.replace(n)); }
+fn w21(o: &mut Of44) -> &u64 from o { defer { o.wipe(); } return &o.part.a; } // borrow-conflict
+fn w22(o: &mut Of44) -> &In44 from o { defer { o.wipe(); } return o.part_ref(); } // borrow-conflict
+fn w23(o: &mut Of44) -> u64 { defer { o.wipe(); } return o.part_ref().a; }
+fn w24(o: &mut Of44) { o.part_mut().many[1] = o.part_ref().a; } // borrow-conflict
+fn w25(o: &mut Of44) { let k = o.part_ref().a; o.part_mut().many[1] = k; o.part_mut().a += 0; }

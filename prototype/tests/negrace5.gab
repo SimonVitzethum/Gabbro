@@ -1,0 +1,97 @@
+// The one giver reached through helpers, generics and closures (11.4 rule 1): a helper
+// that takes the end by &mut and calls its push gives nothing of its own, and a generic
+// function over that end is the same one giver. A helper that stores by itself, through
+// a second end, through a generic end, or in a closure over a shared end, is refused.
+declare app: domain(memory: 1 << 20);
+
+pub record Line { slots: [8]u32; head: atomic[usize]; tail: atomic[usize];
+    invariant tail -% head <= 8;
+    invariant given(ring(slots, head, tail), tail);
+    invariant given_empty(ring(slots, tail, head +% 8), head);
+}
+pub record In { line: own[common[Line]]; }
+pub record Out { line: own[common[Line]]; }
+pub record Third { line: own[common[Line]]; }
+
+pub fn pair() -> (to: In, from_it: Out) else OutOfMemory uses allocate {
+    let line = memory.allocate(common.new(Line(slots: uninit, head: atomic.new(0), tail: atomic.new(0)))) else fail OutOfMemory();
+    let other = line.another();
+    return to: In(line), from_it: Out(line: other);
+}
+
+pub fn In.push(self: &mut In, x: u32) -> bool {
+    let t = self.line.tail.load(.relaxed);
+    let h = self.line.head.load(.acquire);
+    if t -% h == 8 { return false; }
+    self.line.slots[t % 8] = x;
+    self.line.tail.store(t +% 1, .release);
+    return true;
+}
+
+pub fn Out.pop(self: &mut Out) -> optional[u32] {
+    let h = self.line.head.load(.relaxed);
+    let t = self.line.tail.load(.acquire);
+    if t == h { return .none; }
+    let x = self.line.slots[h % 8];
+    self.line.head.store(h +% 1, .release);
+    return .some(x);
+}
+
+@ends pub fn In.free(self: In) { self.line.free(); }
+@ends pub fn Out.free(self: Out) { self.line.free(); }
+@ends pub fn Third.free(self: Third) { self.line.free(); }
+
+// Through helpers that hand the &mut on to push: one giver.
+fn give_a(s: &mut In) { let _ = s.push(1); }
+fn give_b(s: &mut In) { let _ = s.push(2); }
+
+// Through a helper that stores by itself, through a second end.
+fn evil_push(s: &mut Third) {
+    s.line.tail.store(0, .release); // handover-conflict
+}
+
+// Through a helper that has the end only shared.
+fn evil_shared(s: &In) uses write s.line {
+    s.line.tail.store(0, .release); // handover-conflict
+}
+
+// A generic end, made for any element type, that stores by itself.
+record GenEnd[T: type] { line: own[common[Line]]; tag: T; }
+
+fn GenEnd.push(self: &mut GenEnd[T]) {
+    self.line.tail.store(0, .release); // handover-conflict
+}
+
+// A generic function over the one end.
+fn generic_give(s: &mut In) { let _ = s.push(3); }
+
+type GiveIn = fn(s: &mut In) uses write s.line.tail, write s.line.slots, read s.line.head;
+
+fn run_generic[F: GiveIn](f: F, s: &mut In) { f(s); }
+
+fn via_generic(s: &mut In) {
+    run_generic(generic_give, s);
+}
+
+// An end made in a generic function, outside the builder.
+fn make_generic(line: own[common[Line]]) -> In {
+    return In(line); // handover-conflict
+}
+
+// In a closure over the shared end, given to a generic function.
+type StoreFn = fn(s: &In, x: u32) uses atomic s.line.tail;
+
+fn run_store[F: StoreFn](f: F, s: &In) { f(s, 3); }
+
+fn via_closure(s: &In) {
+    run_store(|s, x| { s.line.tail.store(x as usize, .release); }, s); // handover-conflict
+}
+
+// In a closure that takes the &mut and calls push: one giver.
+type PushFn = fn(s: &mut In, x: u32) uses write s.line.tail, write s.line.slots, read s.line.head;
+
+fn run_push[F: PushFn](f: F, s: &mut In) { f(s, 3); }
+
+fn via_closure_mut(s: &mut In) {
+    run_push(|s, x| { let _ = s.push(x); }, s);
+}

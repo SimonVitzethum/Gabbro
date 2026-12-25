@@ -1,0 +1,17 @@
+const TRACE: bool = target.flag("trace", default: false);
+fn showu(x: u32) { }
+when TRACE { fn dead() -> u32 { return "x"; } } else { fn dead() -> u32 { return 1; } } // type-mismatch
+fn okdead() -> u32 { return dead(); }
+const OFF: bool = false;
+when OFF { fn off() -> u32 { return "y"; } } else { fn off() -> u32 { return 1; } } // type-mismatch
+fn ok2() -> u32 { return off(); }
+record PL { pub v: u32; }
+record PS { pub v: u64; }
+when TRACE {
+    type T = PL;
+    fn make() -> T { return PL(v: 1); }
+} else {
+    type T = PS;
+    fn make() -> T { return PS(v: 1); }
+}
+fn use_make() -> u64 { return make().v as u64; }

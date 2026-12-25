@@ -1,0 +1,48 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare execution_size: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn times() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+execution_size.send(0);
+audit.send(1);
+if n <= 64 && 1 <= n && n <= 3 {
+if (xs.len as u64 + 2 * 3 == j) {
+let split_mut = memory.allocate_slice::[u64](n as usize % 9) else {
+execution_size.send(7);
+let mut a9 = memory.allocate_slice::[u64](3) else {
+xs.free();
+return;
+}
+xs.free();
+a9.free();
+return;
+}
+split_mut.free();
+let mut v2: u64 = ((((3)) % (j) % (2 % 7 + 1)) -% j);
+}
+let mut a7 = memory.allocate_slice::[u64](n as usize % 9) else {
+xs.free();
+let mut v10: u64 = j;
+return;
+}
+let q1 = n * n;
+execution_size.send(3);
+assert n <= q1 && q1 <= 192;
+if n <= 1 && n >= 3 && n <= 93 {
+let reject = n / n;
+assert reject <= 0 && reject <= n;
+}
+a7.free();
+}
+xs.free();
+}

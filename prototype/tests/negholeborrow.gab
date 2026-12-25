@@ -1,0 +1,332 @@
+// The borrow hole, in smallest programs. Section 7.3 of SYNTAX.md says a borrow of a value must never be put
+// into the value itself [borrow-stored], and while a borrow lives nothing writes, moves or frees its place
+// [borrow-conflict]. Each variant below keeps a reference to what another field of the same record owns, then
+// ends that owner by a method (replace frees the old node), then reads through the stored reference.
+// Each is refused at the line marked below; TL was accepted before the call rule compared places.
+use std.list.List;
+
+declare app: domain(memory: 1 << 20);
+
+
+// TL: list + @opaque(.linear) + `from` the type, temporal read. Refused [borrow-stored] at the push below.
+// node replaced by a method, stored reference read afterwards through a method.
+
+
+record TLNode {
+    pub value: u64;
+}
+
+@opaque(.linear) pub record TLBox {
+    root: own[TLNode];
+    gathered: List[&TLNode];
+}
+
+pub fn TLBox.create(value: u64) -> Self from TLBox else OutOfMemory
+    uses allocate
+{
+    let node = memory.allocate(TLNode(value)) else fail OutOfMemory();
+    let gathered: List[&TLNode] = List.create(0) else {
+        node.free();
+        fail OutOfMemory();
+    }
+    return TLBox(root: node, gathered);
+}
+
+pub fn TLBox.gather(self: &mut Self) else OutOfMemory
+    uses allocate
+{
+    self.gathered.clear();
+    self.gathered.push(&*self.root) else fail OutOfMemory(); // borrow-stored
+}
+
+pub fn TLBox.replace(self: &mut Self, value: u64) else OutOfMemory
+    uses allocate
+{
+    let fresh = memory.allocate(TLNode(value)) else fail OutOfMemory();
+    self.root.replace(fresh).free();
+}
+
+pub fn TLBox.read_gathered(self: &Self) -> u64 {
+    for node in self.gathered.items() { return node.value; }
+    return 0;
+}
+
+@ends pub fn TLBox.free(self: Self) {
+    self.gathered.free();
+    self.root.free();
+}
+
+fn use_tl() -> u64 else Failed
+    uses allocate
+{
+    let mut b = TLBox.create(3)?;
+    defer b.free();
+    b.gather()?;
+    b.replace(4)?;
+    return b.read_gathered();
+}
+
+
+// WL: same record shape, but the borrow escapes into a walk held across the change. Refused [borrow-conflict] at the change.
+// while a method replaces the node; the walk is then read.
+
+
+record WLNode {
+    pub value: u64;
+}
+
+@opaque(.linear) pub record WLBox {
+    root: own[WLNode];
+    gathered: List[&WLNode];
+}
+
+pub record WLWalk {
+    rest: &[]&WLNode;
+}
+
+pub fn WLBox.create(value: u64) -> Self from WLBox else OutOfMemory
+    uses allocate
+{
+    let node = memory.allocate(WLNode(value)) else fail OutOfMemory();
+    let gathered: List[&WLNode] = List.create(0) else {
+        node.free();
+        fail OutOfMemory();
+    }
+    return WLBox(root: node, gathered);
+}
+
+pub fn WLBox.walk(self: &mut Self) -> WLWalk from self else OutOfMemory
+    uses allocate
+{
+    self.gathered.clear();
+    self.gathered.push(&*self.root) else fail OutOfMemory(); // borrow-stored
+    return WLWalk(rest: self.gathered.items());
+}
+
+pub fn WLBox.replace(self: &mut Self, value: u64) else OutOfMemory
+    uses allocate
+{
+    let fresh = memory.allocate(WLNode(value)) else fail OutOfMemory();
+    self.root.replace(fresh).free();
+}
+
+@ends pub fn WLBox.free(self: Self) {
+    self.gathered.free();
+    self.root.free();
+}
+
+fn use_wl() -> u64 else Failed
+    uses allocate
+{
+    let mut b = WLBox.create(3)?;
+    defer b.free();
+    let mut walk = b.walk()?;
+    b.replace(4)?; // borrow-conflict
+    if walk.rest.len == 0 { return 0; }
+    return walk.rest[0].value;
+}
+
+
+// NP: list, no @opaque, no `from`. Refused where the list takes up a borrow of its own record.
+// node replaced by a method, stored reference read afterwards through a method.
+
+
+record NPNode {
+    pub value: u64;
+}
+
+pub record NPBox {
+    root: own[NPNode];
+    gathered: List[&NPNode];
+}
+
+pub fn NPBox.create(value: u64) -> Self else OutOfMemory
+    uses allocate
+{
+    let node = memory.allocate(NPNode(value)) else fail OutOfMemory();
+    let gathered: List[&NPNode] = List.create(0) else {
+        node.free();
+        fail OutOfMemory();
+    }
+    return NPBox(root: node, gathered);
+}
+
+pub fn NPBox.gather(self: &mut Self) else OutOfMemory
+    uses allocate
+{
+    self.gathered.clear();
+    self.gathered.push(&*self.root) else fail OutOfMemory(); // borrow-stored
+}
+
+pub fn NPBox.replace(self: &mut Self, value: u64) else OutOfMemory
+    uses allocate
+{
+    let fresh = memory.allocate(NPNode(value)) else fail OutOfMemory();
+    self.root.replace(fresh).free();
+}
+
+pub fn NPBox.read_gathered(self: &Self) -> u64 {
+    for node in self.gathered.items() { return node.value; }
+    return 0;
+}
+
+@ends pub fn NPBox.free(self: Self) {
+    self.gathered.free();
+    self.root.free();
+}
+
+fn use_np() -> u64 else Failed
+    uses allocate
+{
+    let mut b = NPBox.create(3)?;
+    defer b.free();
+    b.gather()?;
+    b.replace(4)?;
+    return b.read_gathered();
+}
+
+
+// PF: list, no @opaque, `from` the type. Refused [type-mismatch] `from without a borrow` by sig, while bor keeps the result as borrowing: the two passes disagree on List[&Node].
+// node replaced by a method, stored reference read afterwards through a method.
+
+
+record PFNode {
+    pub value: u64;
+}
+
+pub record PFBox {
+    root: own[PFNode];
+    gathered: List[&PFNode];
+}
+
+pub fn PFBox.create(value: u64) -> Self from PFBox else OutOfMemory
+    uses allocate
+{
+    let node = memory.allocate(PFNode(value)) else fail OutOfMemory();
+    let gathered: List[&PFNode] = List.create(0) else {
+        node.free();
+        fail OutOfMemory();
+    }
+    return PFBox(root: node, gathered);
+}
+
+pub fn PFBox.gather(self: &mut Self) else OutOfMemory
+    uses allocate
+{
+    self.gathered.clear();
+    self.gathered.push(&*self.root) else fail OutOfMemory(); // borrow-stored
+}
+
+pub fn PFBox.replace(self: &mut Self, value: u64) else OutOfMemory
+    uses allocate
+{
+    let fresh = memory.allocate(PFNode(value)) else fail OutOfMemory();
+    self.root.replace(fresh).free();
+}
+
+pub fn PFBox.read_gathered(self: &Self) -> u64 {
+    for node in self.gathered.items() { return node.value; }
+    return 0;
+}
+
+@ends pub fn PFBox.free(self: Self) {
+    self.gathered.free();
+    self.root.free();
+}
+
+fn use_pf() -> u64 else Failed
+    uses allocate
+{
+    let mut b = PFBox.create(3)?;
+    defer b.free();
+    b.gather()?;
+    b.replace(4)?;
+    return b.read_gathered();
+}
+
+
+// O: optional reference field, @opaque(.linear) + `from` the type, stored by assignment in a method. Refused [borrow-stored] at the assignment.
+record ONode {
+    pub value: u64;
+}
+
+@opaque(.linear) pub record OBox {
+    root: own[ONode];
+    peek: optional[&ONode];
+}
+
+pub fn OBox.create(value: u64) -> Self from OBox else OutOfMemory
+    uses allocate
+{
+    let node = memory.allocate(ONode(value)) else fail OutOfMemory();
+    return OBox(root: node, peek: .none);
+}
+
+pub fn OBox.gather(self: &mut Self) {
+    self.peek = .some(&*self.root); // borrow-stored
+}
+
+pub fn OBox.replace(self: &mut Self, value: u64) else OutOfMemory
+    uses allocate
+{
+    let fresh = memory.allocate(ONode(value)) else fail OutOfMemory();
+    self.root.replace(fresh).free();
+}
+
+pub fn OBox.read_peek(self: &Self) -> u64 {
+    match self.peek {
+        .none => { return 0; }
+        .some(node) => { return node.value; }
+    }
+}
+
+@ends pub fn OBox.free(self: Self) {
+    self.root.free();
+}
+
+fn use_o() -> u64 else Failed
+    uses allocate
+{
+    let mut b = OBox.create(3)?;
+    defer b.free();
+    b.gather();
+    b.replace(4)?;
+    return b.read_peek();
+}
+
+
+// H: plain reference field, @opaque(.linear) + `from` the type, stored by the constructor. Refused [borrow-escapes] on create.
+@opaque(.linear) pub record HHolder {
+    owned: own[u64];
+    peek: &u64;
+}
+
+pub fn HHolder.create(value: u64) -> Self from HHolder else OutOfMemory
+    uses allocate
+{
+    let owned = memory.allocate(value) else fail OutOfMemory();
+    let peek: &u64 = &owned;
+    return HHolder(owned, peek); // borrow-escapes
+}
+
+pub fn HHolder.change(self: &mut Self, value: u64) else OutOfMemory
+    uses allocate
+{
+    let fresh = memory.allocate(value) else fail OutOfMemory();
+    self.owned.replace(fresh).free();
+}
+
+pub fn HHolder.read_peek(self: &Self) -> u64 { return *self.peek; }
+
+@ends pub fn HHolder.free(self: Self) {
+    self.owned.free();
+}
+
+fn use_h() -> u64 else Failed
+    uses allocate
+{
+    let mut h = HHolder.create(3)?;
+    defer h.free();
+    h.change(4)?;
+    return h.read_peek();
+}

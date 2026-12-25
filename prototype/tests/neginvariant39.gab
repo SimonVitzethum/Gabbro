@@ -1,0 +1,33 @@
+// An invariant holds again before the value is moved, lent, returned or left, whatever it lies in: a union, a list, a
+// result, a guard, a borrow of an element, a pass of a loop (SYNTAX, section on invariants after 5.3).
+pub record Even39 { pub n: u32; invariant n % 2 == 0; }
+fn see_39(e: &Even39) { assert e.n % 2 == 0; }
+fn see_in_39(e: &mut optional[Even39]) { match e { .some(x) => { assert x.n % 2 == 0; } .none => {} } }
+fn see_own_39(e: &mut optional[own[Even39]]) { match e { .some(x) => { assert x.n % 2 == 0; } .none => {} } }
+fn see_list_39(e: &[]Even39) requires e.len > 0 { assert e[0].n % 2 == 0; }
+pub fn a1i39(mut e: Even39) { e.n = 1; see_39(&e); } // invariant-broken
+pub fn a2i39(mut e: Even39) { e.n = 1; let mut s: optional[Even39] = .some(e); see_in_39(&mut s); } // invariant-broken
+pub fn a3i39(mut e: own[Even39]) { e.n = 1; let mut s: optional[own[Even39]] = .some(e); see_own_39(&mut s); if let .some(x) = s { x.free(); } } // invariant-broken
+pub fn a4i39(mut e: Even39) { e.n = 1; let s = [e]; see_list_39(&s); } // invariant-broken
+pub fn a5i39(mut e: optional[own[Even39]]) { match &mut e { .some(x) => { x.n = 1; } .none => {} } see_own_39(&mut e); if let .some(x) = e { x.free(); } } // invariant-broken
+pub fn a6i39(e: &mut optional[own[Even39]]) { match e { .some(x) => { x.n = 1; } .none => {} } } // invariant-broken
+pub fn a7i39(e: &mut optional[own[Even39]], mut n: own[Even39]) { n.n = 1; if let .some(x) = e.replace(n) { x.free(); } } // invariant-broken
+fn see_two_39(e: &[2]Even39) { assert e[0].n % 2 == 0 && e[1].n % 2 == 0; }
+pub fn b1i39(e: &mut [2]Even39) { e[0].n = 1; } // invariant-broken
+pub fn b2i39(mut e: [2]Even39) { e[0].n = 1; see_two_39(&e); } // invariant-broken
+pub fn b3i39(e: &mut []Even39) { for x in &mut e { x.n = 1; } } // invariant-broken
+pub fn b4i39(e: &mut [2]Even39) { let x = &mut e[1]; x.n = 1; } // invariant-broken
+pub fn b5i39(e: &mut [2]Even39) { e[0].n = 1; see_39(&e[0]); e[0].n = 2; } // invariant-broken
+pub fn b6i39(e: &mut [2]Even39) { e[0].n = 1; e[0].n = 2; }
+record Pair39 { pub e: Even39; pub m: u32; }
+pub fn c1i39(p: &mut Pair39) { p.e.n = 1; } // invariant-broken
+pub fn c2i39(p: &mut Pair39, mut e: Even39) { e.n = 1; p.e = e; } // invariant-broken
+pub fn c3i39(mut e: Even39) -> Pair39 { e.n = 1; return Pair39(e: e, m: 1); } // invariant-broken
+pub fn c4i39(mut e: Even39) -> optional[Even39] { e.n = 1; return .some(e); } // invariant-broken
+pub fn c5i39(mut e: Even39) -> (a: Even39, b: u32) { e.n = 1; return a: e, b: 1; } // invariant-broken
+pub fn c6i39(e: &mut Even39, n: u32) { for i in 0 ..< n { e.n = 1; } } // invariant-broken
+pub fn c7i39(e: &mut Even39, n: u32) { let mut s: optional[Even39] = none; for i in 0 ..< n { let mut x = *e; x.n = 1; s = .some(x); } if let .some(y) = s { see_39(&y); } } // invariant-broken
+static held39: locked[[2]Even39] = locked.new([Even39(n: 0); 2]);
+pub fn d1i39() uses lock held39, wait { with h = held39.lock() { h[1].n = 1; } } // invariant-broken
+pub fn d2i39(e: &mut Even39) { let x = &mut e.n; *x = 1; } // invariant-broken
+pub fn d3i39(e: &mut optional[Even39]) { if let .some(x) = e { x.n = 1; see_in_39(e); } } // invariant-broken

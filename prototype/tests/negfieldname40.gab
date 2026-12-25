@@ -1,0 +1,7 @@
+// A field and a variable of one name are two things.
+pub record Pair40 { a: &[]u8; b: &[]u8; invariant a.len <= b.len; }
+pub fn crossed40(b: &[]u8, c: &[]u8) -> Pair40 from b, c { return Pair40(a: b, b: c); } // invariant-broken
+pub fn right40(b: &[]u8, c: &[]u8) -> Pair40 from b, c requires b.len <= c.len { return Pair40(a: b, b: c); }
+pub record Room40 { all: &mut []u8; pub len: usize; invariant len <= all.len; }
+pub fn new40(all: &mut []u8) -> Room40 from all { return Room40(all, len: 0); }
+pub fn full40(all: &mut []u8, len: usize) -> Room40 from all { return Room40(all, len); } // invariant-broken

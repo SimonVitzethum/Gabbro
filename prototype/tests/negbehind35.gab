@@ -1,0 +1,21 @@
+// What lies behind a `&mut` in a record: whole when it is handed on, whole again after a call, and still the same place.
+pub record Box { bytes: [64]u8; start: usize; end: usize; invariant start <= end && end <= 64; }
+pub record Way { box: &mut Box; n: u32; }
+fn Box.rest(self: &Box) -> &[]u8 from self ensures result.len == self.end - self.start { return &self.bytes[self.start ..< self.end]; }
+fn Way.fill(self: &mut Way) { self.box.start = 0; self.box.end = 5; }
+pub fn Way.fill2(self: &mut Way) { self.box.start = 0; self.box.end = 5; }
+pub fn bad1(w: &mut Way) { w.box.start = 99; } // invariant-broken
+pub fn bad2(b: &mut Box) { let mut w = Way(box: b, n: 0); w.box.start = 99; w.fill(); } // invariant-broken
+pub fn bad3(b: &mut Box) { let mut w = Way(box: b, n: 0); w.box.start = 99; } // invariant-broken
+pub fn bad4(b: &mut Box) { let mut w = Way(box: b, n: 0); w.fill(); w.box.start = 99; } // invariant-broken
+pub fn bad5(b: &mut Box) { let mut w = Way(box: b, n: 0); w.fill2(); w.box.start = 99; } // invariant-broken
+pub fn bad6(b: &mut Box) { let s = b.start; let mut w = Way(box: b, n: 0); w.fill(); assert b.start == s; } // assert-unproven
+pub fn bad7(b: &mut Box, n: usize) { let mut w = Way(box: b, n: 0); for i in 0 ..< n { w.box.start = 0; w.n = 1; } w.box.start = 99; } // invariant-broken
+pub fn bad8(b: &mut Box, n: usize) { let mut w = Way(box: b, n: 0); for i in 0 ..< n { w.fill2(); } w.box.start = 99; } // invariant-broken
+pub fn bad9(b: &mut Box) { let mut w = Way(box: b, n: 0); w.fill(); w.box.start = 0; w.box.end = 3; assert b.end == 4; } // assert-unproven
+pub fn good1(b: &mut Box) { let mut w = Way(box: b, n: 0); w.fill(); w.box.start = 0; w.box.end = 3; assert b.end == 3; }
+pub fn good2(w: &mut Way) { assert w.box.start <= w.box.end; w.fill(); assert w.box.start <= w.box.end; }
+pub fn good3(b: &mut Box, t: &mut []u8) { let mut w = Way(box: b, n: 0); let mut done: usize = 0; while done < t.len { w.fill(); let r = w.box.rest(); let k = r.len.min(t.len - done); if k == 0 { return; } t[done ..< done + k].copy_from(&r[0 ..< k]); done += k; } }
+/// A function that an interface writes with a body is checked, whether or not anybody uses it.
+interface One { fn n(self: &Self) -> u32; fn a(self: &Self) { assert self.n() == 3; } } // assert-unproven
+pub interface Two { fn n(self: &Self) -> u32; fn b(self: &Self) -> u32 { return self.n() + 1; } } // overflow-possible

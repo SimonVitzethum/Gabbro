@@ -1,0 +1,83 @@
+declare accept: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: accept) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+let v2: usize = 1;
+let mut v5 = z as u64;
+if n >= 10 && n <= 99 && i >= 10 && i <= 99 {
+if n + 2 * 3 <= n - 2 {
+if 8 >= j {
+if j >= 2 && j <= 99 && i >= 2 && i <= 99 {
+let q21 = j * i;
+assert q21 >= 4;
+}
+if xs.len < v2 + 8 && (j *% n) != ((((n)) *% ((v5 + 18446744073709551615)))) +% (i) && ((((v5)) / ((9 % 7 + 1)))) - (v5) > i && 63 > xs.len as u64 && (j as usize -% xs.len) == v5 as usize && ((2 + 9) - n) == v5 && (n % (((((2)) - (n))) - (((9)) / (j)) % 7 + 1)) != (((((1) % 99 + (1) % 99))) *% (j) +% ((((j)) +% (i))) / ((xs.len as u64 % 7 + 1))) && (((i as usize -% n as usize)) % 99 * (3) % 99) < (((xs.len *% (64 - xs.len)))) -% (v2) {
+let mut v15: usize = 3;
+let mut v8 = (i - (((9 +% 2))) - ((n *% xs.len as u64)));
+let mut v19: usize = (z -% 0);
+let mut allocate_on = (v5 *% xs.len as u64);
+j = xs[z];
+if v5 <= 2 && i >= 1 {
+let both = v5 % i;
+assert both < i && both <= v5;
+}
+while allocate_on > 0 decreases allocate_on {
+allocate_on = allocate_on - 1;
+let v18: u64 = v8;
+let mut v22: u64 = ((3)) % (((((allocate_on + j)) % 99 + (i) % 99) % 7 + 1));
+}
+} else {
+}
+} else {
+}
+} else {
+assert i as usize > n as usize;
+if j <= 64 && j >= 1 {
+if v5 >= 10 && v5 <= 99 && i >= 10 && i <= 99 {
+let hole = i * v5;
+assert hole >= 100;
+}
+let q11 = j / j;
+j = 0; while j < n % 9 invariant j <= n % 9 decreases n % 9 - j {
+j = j + 1;
+}
+assert q11 <= 64 && q11 <= j;
+if 0 < n && 8 / n < 0 && 3 >= i {
+z = z +% 8;
+} else {
+v5 = v5 +% i;
+}
+i = (((0 +% 0) / (z as u64 % 7 + 1)) +% 1);
+}
+}
+if 0 > v5 {
+}
+let q7 = i * n;
+i = i +% j;
+let a12 = memory.allocate_slice::[u64](j as usize) else {
+while i < 3 decreases 3 - i {
+i = i + 1;
+}
+xs.free();
+return;
+}
+assert q7 >= 100;
+a12.free();
+}
+assert 8 > z - 8;
+z = z -% xs.len;
+xs.free();
+}

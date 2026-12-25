@@ -1,0 +1,45 @@
+const KEEP: usize = 32;
+
+record Cache {
+    held: [KEEP]optional[own[pages]];
+    count: usize in 0 ..= KEEP;
+    invariant forall i in 0 ..< KEEP: held[i].is_some() == (i < count);
+}
+
+record Store { cache: Cache; }
+
+fn empty() -> Cache { return Cache(held: [.none; KEEP], count: 0); }
+
+static caches: per_cpu[Cache] = per_cpu.new(empty());
+
+pub fn take() -> own[pages] else OutOfMemory uses allocate, quiet {
+    with q = cpu.interrupts_off() {
+        let c = caches.mine_mut(&mut q);
+        if c.count > 0 {
+            c.count -= 1;
+            match c.held[c.count].take() {
+                .some(p) => { return p; }
+                .none => { }
+            }
+        }
+    }
+    return pages.allocate(1)?;
+}
+
+pub fn give(p: own[pages]) uses quiet {
+    let mut rest: optional[own[pages]] = .some(value: p);
+    with q = cpu.interrupts_off() {
+        let c = caches.mine_mut(&mut q);
+        if c.count < KEEP {
+            match c.held[c.count].replace(rest.take()) {
+                .some(old) => { old.free(); }
+                .none => { }
+            }
+            c.count += 1;
+        }
+    }
+    match rest {
+        .some(p2) => { p2.free(); }
+        .none => { }
+    }
+}

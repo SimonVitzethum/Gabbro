@@ -1,0 +1,37 @@
+record Last { at: u64; count: u32; }
+
+static last: locked[Last, .unmaskable] = locked.new(Last(at: 0, count: 0));
+static beats: locked[u64, .interrupt] after names = locked.new(0);
+static names: locked[u64] = locked.new(0);
+
+fn stopped() on interrupt(line: .unmaskable, stack: 4096) {
+    with l = last.try_lock() { l.count +|= 1; } else { return; }
+}
+
+fn wrong() on interrupt(line: .unmaskable, stack: 4096) { // interrupt-deadlock
+    with b = beats.lock() { *b +|= 1; }
+}
+
+fn tried() on interrupt(line: .unmaskable, stack: 4096) { // interrupt-deadlock
+    with b = beats.try_lock() { *b +|= 1; } else { return; }
+}
+
+fn read() -> u32 else Busy {
+    with l = last.try_lock()? { return l.count; }
+}
+
+fn waits() -> u32 {
+    with l = last.lock() { return l.count; } // interrupt-deadlock
+}
+
+fn under() else Busy {
+    with n = names.lock() { with b = beats.lock() { with l = last.try_lock()? { *n = *b; l.count = 0; } } }
+}
+
+fn over() else Busy {
+    with l = last.try_lock()? { with b = beats.lock() { *b = l.at; } } // interrupt-deadlock
+}
+
+fn sleeps() else Busy {
+    with l = last.try_lock()? { with b = names.lock() { *b = l.at; } } // wait-misplaced
+}

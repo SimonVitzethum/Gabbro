@@ -1,0 +1,18 @@
+// A list whose memory comes from a heap that the program chose.
+use std.list.List, std.slabs.Slabs;
+
+static packets: Slabs = Slabs.new();
+
+fn gather(n: usize) -> usize else OutOfMemory uses allocate {
+    let mut xs: List[u32, packets] = List.create(n)?;
+    let len = xs.len;
+    xs.free();
+    return len;
+}
+
+fn mixed(n: usize) else OutOfMemory uses allocate {
+    let mut xs: List[u32, packets] = List.create(n)?;
+    defer xs.free();
+    take(&xs); // type-mismatch
+}
+fn take(xs: &List[u32]) {}

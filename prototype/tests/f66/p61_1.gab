@@ -1,0 +1,31 @@
+declare all_chunks: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare inside: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: all_chunks) {
+let shared_unmaskable = first.ask(0);
+let n = shared_unmaskable.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let atomics_only = s0.poll(1) else { xs.free(); return; }
+inside.send(0);
+audit.send(1);
+z = z - 2;
+let mut a1 = memory.allocate_slice::[u64](8) else {
+xs.free();
+if i >= 1 && i <= 99 && n >= 1 && n <= 99 {
+let q5 = i * n;
+assert q5 >= 1;
+}
+return;
+}
+a1.free();
+let v2: u64 = 9;
+z = z *% z;
+xs.free();
+}

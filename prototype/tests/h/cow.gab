@@ -1,0 +1,61 @@
+pub union Page {
+    absent;
+    alone(loan: lent[pages, space, .read_write]);
+    together(loan: lent[common, space, .read]);
+    lost;
+}
+
+pub record Region {
+    pages: own[[]Page];
+    start: u64;
+    invariant start % 4096 == 0;
+}
+
+pub union Refused { no_page; no_memory(cause: OutOfMemory); quarantined(cause: Quarantined); }
+
+fn copy_page(memory: &space, source: own[common], at_place: u64) -> Page else Refused uses allocate {
+    let mut fresh = pages.allocate(1) else {
+        restore_later(source);
+        fail .no_memory(cause: OutOfMemory());
+    }
+    let n = source.len.min(fresh.len);
+    source.read(0, &mut fresh.bytes_mut()[0 ..< n]);
+    drop_common(source);
+    let loan = lend fresh to memory[at_place] for .read_write else full {
+        full.value.free();
+        return .lost;
+    }
+    return .alone(loan: loan);
+}
+
+fn restore_later(c: own[common]) { drop_common(c); }
+
+fn drop_common(c: own[common]) {
+    let last = c.only() else others { others.value.free(); return; }
+    last.free();
+}
+
+pub fn Region.write_fault(self: &mut Region, memory: &space, place: usize) -> unit else Refused
+    requires place < self.pages.len && place < 1 << 40
+    uses allocate, wait confirmation
+{
+    match self.pages[place].replace(.absent) {
+        .absent => { fail .no_page; }
+        .lost => { fail .no_page; }
+        .alone(loan) => { put(&mut self.pages[place], .alone(loan: loan)); }
+        .together(loan) => {
+            let source = loan.take_back()?;
+            let page = copy_page(memory, source, self.start +% place as u64 * 4096)?;
+            put(&mut self.pages[place], page);
+        }
+    }
+}
+
+fn put(place: &mut Page, value: Page) uses allocate, wait confirmation {
+    match place.replace(value) {
+        .absent => { }
+        .lost => { }
+        .alone(loan) => { loan.free() else { } }
+        .together(loan) => { loan.free() else { } }
+    }
+}

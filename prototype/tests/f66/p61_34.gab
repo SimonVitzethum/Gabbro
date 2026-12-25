@@ -1,0 +1,36 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare try_lock: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare exit: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut priority = xs.len;
+let s0 = exit.ask(1); let start_processors = s0.poll(1) else { xs.free(); return; }
+try_lock.send(0);
+audit.send(1);
+let mut v12: u64 = 5 as u64;
+if j <= 1000 && i >= 10 {
+let q1 = j / i;
+j = j *% 3;
+if n >= 10 && n <= 99 && j >= 10 && j <= 99 {
+let q2 = j * n;
+if j >= 2 && j <= 99 && n >= 2 && n <= 99 {
+let q6 = j * n;
+assert q6 >= 4;
+audit.send(j);
+}
+assert j >= 2 + 8;
+let mut l7 = xs[i];
+assert q2 >= 100;
+}
+assert q1 <= 100 && q1 <= j;
+}
+xs.free();
+}

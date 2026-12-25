@@ -1,0 +1,5 @@
+// the type of an owner names its heap
+fn a(x: own[u32]) -> own[u32, .block] { return x; } // type-mismatch
+fn b(x: own[u32, .block]) -> own[u32] { return x; } // type-mismatch
+fn c(x: own[u32, pages]) -> own[u32] { return x; } // type-mismatch
+fn d(x: own[u32]) -> own[u32, pages] { return x; } // type-mismatch

@@ -1,0 +1,69 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare fetch_add: question[u64, u64] to peer;
+declare second: question[u64, u64] to more;
+declare more: party(level: .public);
+declare audit: channel[u64] to more;
+fn call() on start(domain: app) {
+let r = fetch_add.ask(0);
+let n = r.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+log.send(0);
+audit.send(1);
+let mut a1 = memory.allocate_slice::[u64](z) else {
+if n >= n {
+z = z - 1;
+let p9 = second.ask(n); let w10: u64 = p9.poll(1) else {
+xs.free();
+return;
+}
+} else {
+assert n < 9 + 2;
+while i < j decreases j - i {
+if 8 < n {
+i = i + 1;
+} else {
+j = j - 1;
+}
+}
+}
+xs.free();
+if i <= 64 && j >= 3 {
+let q12 = i % j;
+assert q12 < j && q12 <= i;
+}
+if i <= n {
+if 1 <= i && 2 % i < i {
+} else {
+if n != 0 && 8 % n < n {
+if i <= 2 && 1 <= j && j <= 3 {
+let q14 = i * j;
+assert i <= q14 && q14 <= 6;
+}
+while i != 0 decreases i {
+i = i - 1;
+let mut v13: usize = j as usize;
+}
+} else {
+log.send(8);
+audit.send(64);
+}
+}
+while i < j decreases j - i {
+if ((((i / 1))) -% (2) +% ((i)) -% (i)) < 8 {
+i = i + 1;
+} else {
+j = j - 1;
+}
+}
+}
+return;
+}
+a1.free();
+j = j + 1;
+xs.free();
+}

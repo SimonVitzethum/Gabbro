@@ -1,0 +1,30 @@
+declare sizes: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare wait: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: sizes) {
+let f = first.ask(0);
+let stop = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = stop % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let atomics_only = wait.ask(1); let s1 = atomics_only.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+j = xs[stop as usize % xs.len];
+let v3 = stop;
+let a10 = memory.allocate_slice::[u64](stop as usize % 9) else {
+log.send(7);
+xs.free();
+return;
+}
+log.send(((stop)) +% (((stop) % 99 * (9) % 99)));
+let pixel_format = xs[stop % 8];
+a10.free();
+audit.send(((((j % 5 as u64)) % 99)) * ((2) % 99));
+xs.free();
+}

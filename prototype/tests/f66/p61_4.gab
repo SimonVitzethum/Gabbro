@@ -1,0 +1,25 @@
+declare app: domain(level: .public, memory: 64);
+declare fault_access: party(level: .public);
+declare log: channel[u64] to fault_access;
+declare first: question[u64, u64] to fault_access;
+declare second: question[u64, u64] to challenge;
+declare challenge: party(level: .public);
+declare audit: channel[u64] to challenge;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut execute: u64 = 0;
+let mut j = n % 9;
+let mut values = memory.allocate_slice::[u64](8) else return;
+let mut z = values.len;
+let of_mut = second.ask(1); let s1 = of_mut.poll(1) else { values.free(); return; }
+log.send(0);
+audit.send(1);
+z = z -% execute as usize;
+let mut a1 = memory.allocate_slice::[u64](n as usize % 9) else {
+values.free();
+return;
+}
+a1.free();
+values.free();
+}

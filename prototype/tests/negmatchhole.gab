@@ -1,0 +1,183 @@
+// A binding of a flat match on a part that holds a borrow, and of a let-case
+// on it, holds what the part holds: while it lives, the whole is not written.
+// How it was reached says what it holds: a copy out of the part holds what the
+// stored reference holds, the owner it points into, and nothing of the part
+// itself, so writing the part is free; a reference into the part holds the
+// part itself, so writing it is refused. Writing the owner field is refused
+// either way, for the reference there is what the binding reads through.
+declare app: domain(memory: 1 << 20);
+
+record Node {
+    pub value: u64;
+}
+
+record Box {
+    root: own[Node];
+    peek: optional[&Node];
+    peek2: optional[&Node];
+}
+
+fn fresh_node(v: u64) -> own[Node] else OutOfMemory
+    uses allocate
+{
+    return memory.allocate(Node(value: v)) else fail OutOfMemory();
+}
+
+fn end_root(b: &mut Box, v: u64) else OutOfMemory
+    uses allocate
+{
+    let fresh = fresh_node(v)?;
+    b.root.replace(fresh).free();
+}
+
+fn pa(b: &mut Box) -> u64 else OutOfMemory
+    uses allocate
+{
+    match b.peek {
+        .some(node) => {
+            end_root(b, 9)?; // borrow-conflict
+            return node.value;
+        }
+        .none => { return 0; }
+    }
+}
+
+fn pb(b: &mut Box) -> u64 else OutOfMemory
+    uses allocate
+{
+    let .some(node) = b.peek else return 0;
+    end_root(b, 9)?; // borrow-conflict
+    return node.value;
+}
+
+fn pc(b: &mut Box) -> u64 else OutOfMemory
+    uses allocate
+{
+    let held = b.peek;
+    match held {
+        .some(node) => {
+            end_root(b, 9)?; // borrow-conflict
+            return node.value;
+        }
+        .none => { return 0; }
+    }
+}
+
+fn pd(b: &mut Box) -> u64 else OutOfMemory
+    uses allocate
+{
+    match &b.peek {
+        .some(node) => {
+            end_root(b, 9)?; // borrow-conflict
+            return node.value;
+        }
+        .none => { return 0; }
+    }
+}
+
+fn pe(b: &mut Box) -> u64 else OutOfMemory
+    uses allocate
+{
+    if let .some(node) = b.peek {
+        end_root(b, 9)?; // borrow-conflict
+        return node.value;
+    }
+    return 0;
+}
+
+fn pf(b: &mut Box) -> u64 else OutOfMemory
+    uses allocate
+{
+    match &b.peek {
+        .some(node) => {
+            b.peek = .none; // borrow-conflict
+            return node.value;
+        }
+        .none => { return 0; }
+    }
+}
+
+fn pg(b: &mut Box) -> u64 else OutOfMemory
+    uses allocate
+{
+    match b.peek {
+        .some(node) => {
+            b.peek = .none;
+            return node.value;
+        }
+        .none => { return 0; }
+    }
+}
+
+fn ph(b: &mut Box) -> u64 else OutOfMemory
+    uses allocate
+{
+    match b.peek {
+        .some(node) => {
+            let fresh = fresh_node(9)?;
+            b.root.replace(fresh).free(); // borrow-conflict
+            return node.value;
+        }
+        .none => { return 0; }
+    }
+}
+
+fn pi(b: &mut Box) -> u64 else OutOfMemory
+    uses allocate
+{
+    match &b.peek {
+        .some(node) => {
+            let fresh = fresh_node(9)?;
+            b.root.replace(fresh).free(); // borrow-conflict
+            return node.value;
+        }
+        .none => { return 0; }
+    }
+}
+
+fn pj(b: &mut Box) -> u64 else OutOfMemory
+    uses allocate
+{
+    let r = &b.peek;
+    match *r {
+        .some(node) => {
+            b.peek = .none;
+            return node.value;
+        }
+        .none => { return 0; }
+    }
+}
+
+fn pk(b: &mut Box) -> u64 else OutOfMemory
+    uses allocate
+{
+    match &mut b.peek {
+        .some(mut node) => {
+            match b.peek { // borrow-conflict
+                .some(other) => {
+                    node.value = 3; // borrow-conflict
+                    return other.value;
+                }
+                .none => { return 0; }
+            }
+        }
+        .none => { return 0; }
+    }
+}
+
+fn pl(b: &mut Box) -> u64 else OutOfMemory
+    uses allocate
+{
+    match &mut b.peek {
+        .some(mut node) => {
+            match b.peek2 {
+                .some(other) => {
+                    node.value = 3; // borrow-conflict
+                    return other.value;
+                }
+                .none => { return 0; }
+            }
+        }
+        .none => { return 0; }
+    }
+}

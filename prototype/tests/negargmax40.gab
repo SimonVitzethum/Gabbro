@@ -1,0 +1,8 @@
+// Inside the loop the place is one, since the next pass goes on behind it; behind the loop it need not be.
+pub fn beyond40(xs: &[]u32) -> usize requires xs.len > 0 ensures result < xs.len {
+    let mut best: usize = 0;
+    for i, x in xs {
+        if *x > xs[best] { best = i + 1; } // clause-needed
+    }
+    return best; // ensures-unproven
+}

@@ -1,0 +1,12 @@
+// a table of a length that the start settles, in memory cut by hand
+fn table(p: own[pages], count: usize) -> own[[]u32, .block]
+    requires count * 4 <= p.len
+{
+    let mut t = p.into_block(unit: 64).make_unwritten::[u32](count);
+    for i in 0 ..< count invariant written(&t) == i && t.len == count { t.write(i, 7); }
+    return t.finish();
+}
+fn too_long(b: own[block]) -> own[unwritten[u32], .block] { return b.make_unwritten::[u32](9); } // requires-unproven
+fn unready(b: own[block]) -> own[[]u32, .block] requires b.size >= 40 && b.unit == 8 {
+    return b.make_unwritten::[u32](9).finish(); // requires-unproven
+}

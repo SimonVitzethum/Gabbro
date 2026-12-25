@@ -1,0 +1,104 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+log.send(0);
+audit.send(1);
+let p1 = second.ask(j); let w2: u64 = p1.poll(1) else {
+xs.free();
+return;
+}
+if n <= 1000 && 1 <= n && n <= 10 {
+let q19 = n * n;
+assert n <= q19 && q19 <= 10000;
+}
+if w2 <= 1 && w2 >= 2 && w2 <= 2 {
+let q3 = w2 / w2;
+z = z + 1;
+assert q3 <= 0 && q3 <= w2;
+if 1 != i {
+j = xs[i % 8];
+if j <= 2 && 1 <= w2 && w2 <= 10 {
+let q14 = j * w2;
+assert j <= q14 && q14 <= 20;
+}
+}
+i = i - 1;
+}
+if z < 8 - 1 {
+assert (j > 0 - 1 && 2 <= n && j - 2 != 9 && (z < 3 + 8));
+j = j + 2;
+let mut v4: u64 = n;
+while j < i decreases i - j {
+let v6 = i;
+if w2 > 0 && w2 - 1 < 8 {
+j = j + 1;
+if w2 <= 7 && v6 >= 1 {
+let q17 = w2 % v6;
+assert q17 < v6 && q17 <= w2;
+}
+if v4 <= 2 && n >= 2 && n <= 5 {
+let by = v4 % n;
+while i >= 1 decreases i {
+i = i - 1;
+if n <= 1000 && v4 >= 1 {
+let q10 = n % v4;
+assert q10 < v4 && q10 <= n;
+}
+}
+z = z *% z;
+assert by < n && by <= v4;
+}
+} else {
+i = xs[v4];
+assert j == j;
+i = i - 1;
+if n <= 7 && v4 >= 3 && v4 <= 3 {
+let q16 = n % v4;
+assert q16 < v4 && q16 <= n;
+v4 = v4 -% 8;
+let mut inclusive: u64 = ((((8 +% 2))) / (((((w2) % 99)) * ((v6) % 99) % 7 + 1)) -% j);
+}
+while j < v4 decreases v4 - j {
+while i < 3 invariant 9 < 2 * 1 as u64 + 1 decreases 3 - i {
+i = i + 0;
+audit.send(z as u64);
+}
+if ((j / (((((i -% n)) % 99)) * (((w2 -% n)) % 99) % 7 + 1)) == (v4 - j)) {
+j = xs[v4 % 8];
+j = j + 0;
+} else {
+audit.send((v6 -% 1));
+xs[z] = 3;
+v4 = v4 - 1;
+i = ((j)) *% (j);
+}
+assert w2 > v4;
+}
+if ((2 / ((j +% n) *% (j *% v6))) <= 3) {
+xs.free(); return;
+}
+}
+if v4 <= 1 && v6 >= 3 && v6 <= 93 {
+let q12 = v4 % v6;
+assert q12 < v6 && q12 <= v4;
+}
+}
+let a11 = memory.allocate_slice::[u64](8) else {
+xs.free();
+return;
+}
+a11.free();
+}
+xs.free();
+}

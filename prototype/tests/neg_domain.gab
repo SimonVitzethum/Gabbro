@@ -1,0 +1,12 @@
+declare app: domain(memory: 8 << 20);
+declare crew: workers;
+declare few: workers(count: 2);
+
+fn main() on start { cpu.relax(); }
+
+fn work(x: u32) on worker { let _ = x; }
+fn deep(x: u32) on worker(stack: 65536) { let _ = x; }
+
+fn adds() -> bool on test { return cpu.available() > 0; }
+fn counts() -> u32 on test { return 4; } // type-mismatch
+fn many() on test(count: 3) { cpu.relax(); } // argument-mismatch

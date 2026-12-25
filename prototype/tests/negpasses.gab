@@ -1,0 +1,304 @@
+// Made by `gab passes`: which loops have passes that meet in one place.
+declare app: domain(level: .public, memory: 1 << 20);
+declare crew: workers(domain: app);
+fn job(x: &mut u32) on worker(domain: app) { *x = 1; }
+fn f0(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 7 { if i % 2 == 0 { job.spawn(jobs, &mut xs[(i + 1) % 2]) else { } } } } } // borrow-conflict
+fn f1(xs: &mut [64]u32) { for i in 0 ..< 2 on lanes { xs[1 * i + 2] = xs[i] +% 1; } }
+fn f2(xs: &mut [64]u32) uses wait { for i in 0 ..< 3 on crew { if i % 2 == 0 { xs[(i + 1) % 4] = xs[i] +% 1; } xs[i + 2] = xs[i + 3] +% 1; } } // passes-conflict
+fn f3(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew { xs[i] = xs[3 * i + 1] +% 1; xs[(i + 1) / 4] = xs[1 * i + 2] +% 1; } } // passes-conflict
+fn f4(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew, lanes(4) { xs[i] = xs[i + 1] +% 1; } } // passes-conflict
+fn f5(xs: &mut [64]u32) uses wait { for i in 0 ..< 8 on crew, lanes(4) { xs[9 - i] = xs[2 * i + 2] +% 1; } } // passes-conflict
+fn f6(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew { if i % 2 == 0 { xs[3 * i + 1] = xs[2 * i + 2] +% 1; } } }
+fn f7(xs: &mut [64]u32) uses wait { for i in 0 ..< 2 on crew, lanes(4) { xs[2 * i + 3] = xs[4 - i] +% 1; } } // passes-conflict
+fn f8(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew, lanes(4) { if i % 3 == 1 { xs[3 * i + 0] = xs[1 * i + 3] +% 1; } if i % 3 == 1 { xs[(i + 0) / 2] = xs[(i + 3) % 7] +% 1; } } } // passes-conflict
+fn f9(xs: &mut [64]u32) { for i in 0 ..< 2 on lanes { xs[(i + 3) / 4] = xs[(i + 2) / 3] +% 1; } }
+fn f10(xs: &mut [64]u32) uses wait { for i in 0 ..< 8 on crew, lanes(4) { xs[i + 1] = xs[1 * i + 0] +% 1; } } // passes-conflict
+fn f11(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 3 { job.spawn(jobs, &mut xs[(i + 1) / 3]) else { } job.spawn(jobs, &mut xs[i + 0]) else { } } } } // borrow-conflict
+fn f12(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 10 { job.spawn(jobs, &mut xs[11 - i]) else { } } } }
+fn f13(xs: &mut [64]u32) uses wait { for i in 0 ..< 8 on crew { if i % 2 == 1 { xs[i] = xs[i + 1] +% 1; } } }
+fn f14(xs: &mut [64]u32) { for i in 0 ..< 3 on lanes { if i % 2 == 0 { xs[1 * i + 3] = xs[(i + 0) % 2] +% 1; } } }
+fn f15(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 9 { if i % 2 == 0 { job.spawn(jobs, &mut xs[(i + 3) % 4]) else { } } if i % 3 == 1 { job.spawn(jobs, &mut xs[i + 2]) else { } } } } } // borrow-conflict
+fn f16(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 5 { job.spawn(jobs, &mut xs[i]) else { } job.spawn(jobs, &mut xs[i + 0]) else { } } } } // borrow-conflict
+fn f17(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew { xs[i] = xs[(i + 2) % 3] +% 1; xs[i] = xs[9 - i] +% 1; } } // passes-conflict
+fn f18(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 4 { job.spawn(jobs, &mut xs[1 * i + 0]) else { } job.spawn(jobs, &mut xs[1 * i + 3]) else { } } } } // borrow-conflict
+fn f19(xs: &mut [64]u32) { for i in 0 ..< 9 on lanes { if i % 3 == 1 { xs[8 - i] = xs[(i + 2) / 2] +% 1; } xs[3 * i + 0] = xs[i + 1] +% 1; } } // passes-conflict
+fn f20(xs: &mut [64]u32) { for i in 0 ..< 8 on lanes { xs[3 * i + 0] = xs[i] +% 1; if i % 3 == 0 { xs[2 * i + 3] = xs[(i + 2) / 2] +% 1; } } } // passes-conflict
+fn f21(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew, lanes(4) { if i % 2 == 1 { xs[6 - i] = xs[(i + 0) / 4] +% 1; } xs[3 * i + 3] = xs[i + 2] +% 1; } } // passes-conflict
+fn f22(xs: &mut [64]u32) uses wait { for i in 0 ..< 2 on crew, lanes(4) { xs[i] = xs[3 * i + 0] +% 1; xs[i] = xs[1 * i + 3] +% 1; } }
+fn f23(xs: &mut [64]u32) uses wait { for i in 0 ..< 8 on crew { if i % 2 == 0 { xs[1 * i + 1] = xs[(i + 1) / 4] +% 1; } xs[i] = xs[(i + 2) % 6] +% 1; } } // passes-conflict
+fn f24(xs: &mut [64]u32) { for i in 0 ..< 2 on lanes { xs[4 - i] = xs[2 * i + 1] +% 1; xs[2 - i] = xs[2 - i] +% 1; } }
+fn f25(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 3 { job.spawn(jobs, &mut xs[i]) else { } job.spawn(jobs, &mut xs[3 - i]) else { } } } } // borrow-conflict
+fn f26(xs: &mut [64]u32) uses wait { for i in 0 ..< 3 on crew { if i % 3 == 0 { xs[i] = xs[2 * i + 1] +% 1; } } }
+fn f27(xs: &mut [64]u32) uses wait { for i in 0 ..< 2 on crew, lanes(4) { xs[i] = xs[3 * i + 3] +% 1; } }
+fn f28(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 7 { if i % 3 == 0 { job.spawn(jobs, &mut xs[9 - i]) else { } } } } }
+fn f29(xs: &mut [64]u32) { for i in 0 ..< 3 on lanes { xs[3 * i + 0] = xs[(i + 2) % 2] +% 1; } } // passes-conflict
+fn f30(xs: &mut [64]u32) uses wait { for i in 0 ..< 8 on crew, lanes(4) { if i % 3 == 1 { xs[3 * i + 2] = xs[1 * i + 0] +% 1; } } }
+fn f31(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew { xs[4 - i] = xs[6 - i] +% 1; if i % 3 == 1 { xs[(i + 3) / 3] = xs[3 - i] +% 1; } } } // passes-conflict
+fn f32(xs: &mut [64]u32) uses wait { for i in 0 ..< 2 on crew { xs[2 * i + 1] = xs[i + 1] +% 1; if i % 2 == 0 { xs[1 * i + 2] = xs[3 * i + 1] +% 1; } } } // passes-conflict
+fn f33(xs: &mut [64]u32) { for i in 0 ..< 10 on lanes { xs[1 * i + 1] = xs[2 * i + 2] +% 1; if i % 2 == 0 { xs[i] = xs[1 * i + 0] +% 1; } } } // passes-conflict
+fn f34(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 6 { if i % 3 == 1 { job.spawn(jobs, &mut xs[(i + 3) / 2]) else { } } job.spawn(jobs, &mut xs[(i + 1) / 3]) else { } } } } // borrow-conflict
+fn f35(xs: &mut [64]u32) { for i in 0 ..< 7 on lanes { xs[(i + 3) / 2] = xs[2 * i + 0] +% 1; } } // passes-conflict
+fn f36(xs: &mut [64]u32) { for i in 0 ..< 2 on lanes { xs[(i + 1) / 4] = xs[(i + 2) / 3] +% 1; if i % 3 == 1 { xs[i + 2] = xs[3 * i + 0] +% 1; } } } // passes-conflict
+fn f37(xs: &mut [64]u32) uses wait { for i in 0 ..< 9 on crew { xs[9 - i] = xs[(i + 0) % 3] +% 1; xs[i + 1] = xs[i + 0] +% 1; } } // passes-conflict
+fn f38(xs: &mut [64]u32) uses wait { for i in 0 ..< 8 on crew, lanes(4) { if i % 2 == 1 { xs[i] = xs[i] +% 1; } if i % 3 == 0 { xs[1 * i + 2] = xs[(i + 1) / 2] +% 1; } } } // passes-conflict
+fn f39(xs: &mut [64]u32) { for i in 0 ..< 5 on lanes { xs[(i + 1) / 2] = xs[2 * i + 0] +% 1; if i % 2 == 1 { xs[2 * i + 0] = xs[(i + 3) % 3] +% 1; } } } // passes-conflict
+fn f40(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 4 { if i % 2 == 1 { job.spawn(jobs, &mut xs[(i + 0) % 3]) else { } } } } }
+fn f41(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew, lanes(4) { xs[1 * i + 1] = xs[6 - i] +% 1; } } // passes-conflict
+fn f42(xs: &mut [64]u32) { for i in 0 ..< 9 on lanes { if i % 2 == 0 { xs[(i + 2) % 10] = xs[(i + 0) % 8] +% 1; } } } // passes-conflict
+fn f43(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew { if i % 2 == 0 { xs[(i + 3) / 4] = xs[i + 0] +% 1; } } } // passes-conflict
+fn f44(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew, lanes(4) { xs[2 * i + 2] = xs[1 * i + 0] +% 1; } } // passes-conflict
+fn f45(xs: &mut [64]u32) { for i in 0 ..< 3 on lanes { xs[(i + 3) % 4] = xs[1 * i + 1] +% 1; if i % 3 == 0 { xs[i + 2] = xs[1 * i + 3] +% 1; } } } // passes-conflict
+fn f46(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 10 { job.spawn(jobs, &mut xs[11 - i]) else { } } } }
+fn f47(xs: &mut [64]u32) uses wait { for i in 0 ..< 9 on crew { if i % 2 == 0 { xs[(i + 2) / 2] = xs[3 * i + 3] +% 1; } } } // passes-conflict
+fn f48(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 5 { job.spawn(jobs, &mut xs[(i + 0) % 3]) else { } job.spawn(jobs, &mut xs[1 * i + 1]) else { } } } } // borrow-conflict
+fn f49(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 10 { job.spawn(jobs, &mut xs[3 * i + 2]) else { } } } }
+fn f50(xs: &mut [64]u32) uses wait { for i in 0 ..< 2 on crew, lanes(4) { xs[4 - i] = xs[i + 1] +% 1; } }
+fn f51(xs: &mut [64]u32) { for i in 0 ..< 2 on lanes { xs[1 * i + 0] = xs[i] +% 1; } }
+fn f52(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 10 { job.spawn(jobs, &mut xs[(i + 3) % 6]) else { } } } } // borrow-conflict
+fn f53(xs: &mut [64]u32) uses wait { for i in 0 ..< 2 on crew { xs[i] = xs[i] +% 1; } }
+fn f54(xs: &mut [64]u32) { for i in 0 ..< 2 on lanes { if i % 3 == 0 { xs[1 - i] = xs[2 - i] +% 1; } xs[i] = xs[1 * i + 2] +% 1; } } // passes-conflict
+fn f55(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 6 { job.spawn(jobs, &mut xs[(i + 1) / 2]) else { } if i % 3 == 1 { job.spawn(jobs, &mut xs[1 * i + 3]) else { } } } } } // borrow-conflict
+fn f56(xs: &mut [64]u32) uses wait { for i in 0 ..< 3 on crew { xs[3 * i + 1] = xs[i + 3] +% 1; xs[2 - i] = xs[i + 2] +% 1; } } // passes-conflict
+fn f57(xs: &mut [64]u32) uses wait { for i in 0 ..< 8 on crew { xs[2 * i + 2] = xs[2 * i + 2] +% 1; xs[2 * i + 0] = xs[(i + 3) % 5] +% 1; } } // passes-conflict
+fn f58(xs: &mut [64]u32) { for i in 0 ..< 6 on lanes { if i % 2 == 0 { xs[(i + 2) / 3] = xs[2 * i + 0] +% 1; } } }
+fn f59(xs: &mut [64]u32) uses wait { for i in 0 ..< 6 on crew { xs[2 * i + 3] = xs[i + 0] +% 1; } } // passes-conflict
+fn f60(xs: &mut [64]u32) uses wait { for i in 0 ..< 10 on crew, lanes(4) { xs[10 - i] = xs[3 * i + 0] +% 1; xs[2 * i + 2] = xs[(i + 0) % 11] +% 1; } } // passes-conflict
+fn f61(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 9 { job.spawn(jobs, &mut xs[(i + 3) % 4]) else { } if i % 2 == 0 { job.spawn(jobs, &mut xs[i]) else { } } } } } // borrow-conflict
+fn f62(xs: &mut [64]u32) { for i in 0 ..< 5 on lanes { if i % 2 == 1 { xs[1 * i + 2] = xs[(i + 1) % 3] +% 1; } xs[(i + 0) / 3] = xs[(i + 3) % 4] +% 1; } } // passes-conflict
+fn f63(xs: &mut [64]u32) uses wait { for i in 0 ..< 8 on crew, lanes(4) { xs[8 - i] = xs[2 * i + 2] +% 1; } } // passes-conflict
+fn f64(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 7 { if i % 2 == 0 { job.spawn(jobs, &mut xs[i]) else { } } } } }
+fn f65(xs: &mut [64]u32) { for i in 0 ..< 4 on lanes { if i % 3 == 1 { xs[(i + 0) % 3] = xs[i] +% 1; } } }
+fn f66(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 4 { if i % 3 == 1 { job.spawn(jobs, &mut xs[(i + 3) % 5]) else { } } if i % 2 == 1 { job.spawn(jobs, &mut xs[(i + 1) / 2]) else { } } } } }
+fn f67(xs: &mut [64]u32) { for i in 0 ..< 3 on lanes { xs[2 * i + 0] = xs[i] +% 1; } } // passes-conflict
+fn f68(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew, lanes(4) { xs[i + 1] = xs[(i + 1) % 2] +% 1; } } // passes-conflict
+fn f69(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew { if i % 3 == 1 { xs[2 * i + 1] = xs[(i + 0) / 2] +% 1; } } }
+fn f70(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew { if i % 3 == 1 { xs[(i + 1) / 4] = xs[3 * i + 0] +% 1; } if i % 2 == 1 { xs[6 - i] = xs[(i + 2) % 2] +% 1; } } } // passes-conflict
+fn f71(xs: &mut [64]u32) uses wait { for i in 0 ..< 9 on crew, lanes(4) { xs[1 * i + 1] = xs[11 - i] +% 1; if i % 2 == 1 { xs[i] = xs[9 - i] +% 1; } } } // passes-conflict
+fn f72(xs: &mut [64]u32) { for i in 0 ..< 5 on lanes { xs[(i + 2) / 2] = xs[(i + 3) / 4] +% 1; xs[7 - i] = xs[(i + 0) % 5] +% 1; } } // passes-conflict
+fn f73(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew { xs[2 * i + 3] = xs[(i + 3) % 4] +% 1; } } // passes-conflict
+fn f74(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 4 { if i % 2 == 0 { job.spawn(jobs, &mut xs[(i + 0) / 3]) else { } } job.spawn(jobs, &mut xs[3 - i]) else { } } } } // borrow-conflict
+fn f75(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew { xs[1 * i + 2] = xs[1 * i + 2] +% 1; } }
+fn f76(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 9 { job.spawn(jobs, &mut xs[(i + 3) / 4]) else { } job.spawn(jobs, &mut xs[11 - i]) else { } } } } // borrow-conflict
+fn f77(xs: &mut [64]u32) uses wait { for i in 0 ..< 6 on crew, lanes(4) { if i % 2 == 1 { xs[(i + 3) / 3] = xs[(i + 3) / 3] +% 1; } xs[i + 3] = xs[i] +% 1; } } // passes-conflict
+fn f78(xs: &mut [64]u32) uses wait { for i in 0 ..< 10 on crew { if i % 2 == 1 { xs[11 - i] = xs[(i + 3) / 4] +% 1; } } } // passes-conflict
+fn f79(xs: &mut [64]u32) uses wait { for i in 0 ..< 6 on crew, lanes(4) { xs[i] = xs[i] +% 1; if i % 3 == 1 { xs[(i + 2) / 3] = xs[i] +% 1; } } } // passes-conflict
+fn f80(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew, lanes(4) { xs[3 * i + 3] = xs[3 * i + 0] +% 1; } } // passes-conflict
+fn f81(xs: &mut [64]u32) uses wait { for i in 0 ..< 8 on crew, lanes(4) { xs[2 * i + 3] = xs[2 * i + 3] +% 1; } }
+fn f82(xs: &mut [64]u32) { for i in 0 ..< 8 on lanes { if i % 3 == 1 { xs[i] = xs[(i + 3) / 4] +% 1; } } } // passes-conflict
+fn f83(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew, lanes(4) { xs[2 * i + 0] = xs[6 - i] +% 1; xs[i] = xs[i] +% 1; } } // passes-conflict
+fn f84(xs: &mut [64]u32) uses wait { for i in 0 ..< 2 on crew { xs[(i + 2) % 3] = xs[1 * i + 2] +% 1; } }
+fn f85(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 10 { job.spawn(jobs, &mut xs[2 * i + 2]) else { } job.spawn(jobs, &mut xs[i]) else { } } } } // borrow-conflict
+fn f86(xs: &mut [64]u32) uses wait { for i in 0 ..< 10 on crew { xs[10 - i] = xs[i + 3] +% 1; xs[9 - i] = xs[3 * i + 2] +% 1; } } // passes-conflict
+fn f87(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 6 { job.spawn(jobs, &mut xs[i]) else { } } } }
+fn f88(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 5 { job.spawn(jobs, &mut xs[(i + 2) % 5]) else { } } } }
+fn f89(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 2 { if i % 2 == 1 { job.spawn(jobs, &mut xs[(i + 2) % 2]) else { } } } } }
+fn f90(xs: &mut [64]u32) { for i in 0 ..< 4 on lanes { xs[i + 3] = xs[i + 1] +% 1; } } // passes-conflict
+fn f91(xs: &mut [64]u32) { for i in 0 ..< 8 on lanes { xs[7 - i] = xs[2 * i + 0] +% 1; } } // passes-conflict
+fn f92(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 8 { job.spawn(jobs, &mut xs[(i + 0) % 4]) else { } } } } // borrow-conflict
+fn f93(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew, lanes(4) { if i % 2 == 0 { xs[8 - i] = xs[7 - i] +% 1; } } }
+fn f94(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 4 { job.spawn(jobs, &mut xs[i]) else { } job.spawn(jobs, &mut xs[i]) else { } } } } // borrow-conflict
+fn f95(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew, lanes(4) { if i % 2 == 0 { xs[(i + 2) / 3] = xs[5 - i] +% 1; } xs[(i + 1) / 3] = xs[3 * i + 3] +% 1; } } // passes-conflict
+fn f96(xs: &mut [64]u32) { for i in 0 ..< 6 on lanes { xs[8 - i] = xs[7 - i] +% 1; } }
+fn f97(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 5 { job.spawn(jobs, &mut xs[i + 2]) else { } } } }
+fn f98(xs: &mut [64]u32) { for i in 0 ..< 3 on lanes { xs[i] = xs[i + 2] +% 1; } }
+fn f99(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew { if i % 3 == 0 { xs[i + 1] = xs[i + 3] +% 1; } if i % 2 == 1 { xs[(i + 3) % 5] = xs[2 * i + 0] +% 1; } } } // passes-conflict
+fn f100(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew { if i % 3 == 0 { xs[(i + 3) / 4] = xs[i + 3] +% 1; } } }
+fn f101(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 3 { job.spawn(jobs, &mut xs[(i + 3) % 3]) else { } job.spawn(jobs, &mut xs[(i + 0) % 2]) else { } } } } // borrow-conflict
+fn f102(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 9 { if i % 3 == 1 { job.spawn(jobs, &mut xs[i + 3]) else { } } } } }
+fn f103(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew, lanes(4) { xs[(i + 0) % 2] = xs[(i + 2) / 4] +% 1; if i % 2 == 0 { xs[i] = xs[3 - i] +% 1; } } } // passes-conflict
+fn f104(xs: &mut [64]u32) { for i in 0 ..< 5 on lanes { xs[(i + 3) % 6] = xs[(i + 2) / 4] +% 1; xs[(i + 1) % 4] = xs[6 - i] +% 1; } } // passes-conflict
+fn f105(xs: &mut [64]u32) uses wait { for i in 0 ..< 9 on crew { xs[2 * i + 0] = xs[(i + 0) % 4] +% 1; } } // passes-conflict
+fn f106(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew, lanes(4) { xs[i] = xs[(i + 2) / 3] +% 1; xs[i + 0] = xs[(i + 3) / 2] +% 1; } } // passes-conflict
+fn f107(xs: &mut [64]u32) uses wait { for i in 0 ..< 6 on crew, lanes(4) { xs[i + 2] = xs[(i + 1) % 6] +% 1; } } // passes-conflict
+fn f108(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 6 { if i % 2 == 0 { job.spawn(jobs, &mut xs[2 * i + 0]) else { } } job.spawn(jobs, &mut xs[2 * i + 0]) else { } } } } // borrow-conflict
+fn f109(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 3 { job.spawn(jobs, &mut xs[(i + 2) % 3]) else { } job.spawn(jobs, &mut xs[(i + 3) / 3]) else { } } } } // borrow-conflict
+fn f110(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 9 { job.spawn(jobs, &mut xs[8 - i]) else { } } } }
+fn f111(xs: &mut [64]u32) { for i in 0 ..< 5 on lanes { xs[(i + 1) % 5] = xs[2 * i + 0] +% 1; } }
+fn f112(xs: &mut [64]u32) uses wait { for i in 0 ..< 3 on crew, lanes(4) { if i % 3 == 1 { xs[1 * i + 2] = xs[2 * i + 2] +% 1; } } }
+fn f113(xs: &mut [64]u32) uses wait { for i in 0 ..< 6 on crew, lanes(4) { xs[(i + 1) % 7] = xs[i + 0] +% 1; if i % 3 == 0 { xs[(i + 2) / 2] = xs[(i + 1) % 4] +% 1; } } } // passes-conflict
+fn f114(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 2 { if i % 3 == 0 { job.spawn(jobs, &mut xs[i + 1]) else { } } if i % 2 == 0 { job.spawn(jobs, &mut xs[2 * i + 0]) else { } } } } }
+fn f115(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 4 { if i % 3 == 1 { job.spawn(jobs, &mut xs[2 * i + 2]) else { } } job.spawn(jobs, &mut xs[(i + 1) / 4]) else { } } } } // borrow-conflict
+fn f116(xs: &mut [64]u32) { for i in 0 ..< 3 on lanes { xs[(i + 3) % 4] = xs[(i + 2) % 4] +% 1; xs[3 * i + 0] = xs[1 * i + 3] +% 1; } } // passes-conflict
+fn f117(xs: &mut [64]u32) uses wait { for i in 0 ..< 6 on crew { xs[(i + 2) / 4] = xs[5 - i] +% 1; } } // passes-conflict
+fn f118(xs: &mut [64]u32) uses wait { for i in 0 ..< 6 on crew, lanes(4) { xs[8 - i] = xs[3 * i + 0] +% 1; } } // passes-conflict
+fn f119(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 4 { job.spawn(jobs, &mut xs[1 * i + 0]) else { } job.spawn(jobs, &mut xs[(i + 2) / 3]) else { } } } } // borrow-conflict
+fn f120(xs: &mut [64]u32) { for i in 0 ..< 7 on lanes { if i % 2 == 1 { xs[3 * i + 1] = xs[2 * i + 3] +% 1; } } }
+fn f121(xs: &mut [64]u32) { for i in 0 ..< 7 on lanes { xs[i] = xs[8 - i] +% 1; xs[(i + 0) / 4] = xs[i + 1] +% 1; } } // passes-conflict
+fn f122(xs: &mut [64]u32) uses wait { for i in 0 ..< 6 on crew { xs[2 * i + 1] = xs[3 * i + 0] +% 1; xs[3 * i + 2] = xs[i] +% 1; } } // passes-conflict
+fn f123(xs: &mut [64]u32) { for i in 0 ..< 3 on lanes { xs[i + 2] = xs[3 - i] +% 1; } } // passes-conflict
+fn f124(xs: &mut [64]u32) uses wait { for i in 0 ..< 9 on crew, lanes(4) { xs[2 * i + 2] = xs[i] +% 1; if i % 3 == 1 { xs[i] = xs[10 - i] +% 1; } } } // passes-conflict
+fn f125(xs: &mut [64]u32) { for i in 0 ..< 6 on lanes { xs[3 * i + 1] = xs[5 - i] +% 1; xs[(i + 0) % 2] = xs[7 - i] +% 1; } } // passes-conflict
+fn f126(xs: &mut [64]u32) uses wait { for i in 0 ..< 3 on crew { xs[(i + 0) / 4] = xs[i] +% 1; if i % 2 == 0 { xs[(i + 0) / 4] = xs[5 - i] +% 1; } } } // passes-conflict
+fn f127(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew { xs[i + 2] = xs[(i + 2) % 2] +% 1; } }
+fn f128(xs: &mut [64]u32) { for i in 0 ..< 3 on lanes { xs[i + 3] = xs[1 * i + 1] +% 1; xs[2 * i + 3] = xs[5 - i] +% 1; } } // passes-conflict
+fn f129(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew { xs[i] = xs[3 * i + 1] +% 1; xs[(i + 3) % 4] = xs[i] +% 1; } } // passes-conflict
+fn f130(xs: &mut [64]u32) uses wait { for i in 0 ..< 10 on crew { if i % 2 == 0 { xs[i] = xs[2 * i + 2] +% 1; } } } // passes-conflict
+fn f131(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 5 { if i % 3 == 1 { job.spawn(jobs, &mut xs[(i + 2) / 2]) else { } } job.spawn(jobs, &mut xs[1 * i + 1]) else { } } } } // borrow-conflict
+fn f132(xs: &mut [64]u32) uses wait { for i in 0 ..< 9 on crew { xs[(i + 1) / 2] = xs[2 * i + 1] +% 1; if i % 3 == 1 { xs[3 * i + 2] = xs[i + 0] +% 1; } } } // passes-conflict
+fn f133(xs: &mut [64]u32) { for i in 0 ..< 10 on lanes { if i % 3 == 1 { xs[1 * i + 3] = xs[(i + 0) / 3] +% 1; } xs[i] = xs[1 * i + 3] +% 1; } } // passes-conflict
+fn f134(xs: &mut [64]u32) uses wait { for i in 0 ..< 10 on crew, lanes(4) { xs[(i + 3) / 3] = xs[2 * i + 0] +% 1; if i % 3 == 0 { xs[10 - i] = xs[9 - i] +% 1; } } } // passes-conflict
+fn f135(xs: &mut [64]u32) { for i in 0 ..< 4 on lanes { if i % 2 == 0 { xs[3 - i] = xs[i] +% 1; } } }
+fn f136(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 2 { job.spawn(jobs, &mut xs[(i + 3) / 3]) else { } if i % 2 == 0 { job.spawn(jobs, &mut xs[i + 2]) else { } } } } } // borrow-conflict
+fn f137(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 5 { if i % 3 == 0 { job.spawn(jobs, &mut xs[i + 0]) else { } } job.spawn(jobs, &mut xs[(i + 1) % 5]) else { } } } } // borrow-conflict
+fn f138(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew, lanes(4) { xs[(i + 2) / 4] = xs[2 * i + 1] +% 1; xs[i + 3] = xs[i + 2] +% 1; } } // passes-conflict
+fn f139(xs: &mut [64]u32) uses wait { for i in 0 ..< 10 on crew { if i % 3 == 1 { xs[(i + 0) % 5] = xs[10 - i] +% 1; } } }
+fn f140(xs: &mut [64]u32) { for i in 0 ..< 9 on lanes { xs[11 - i] = xs[i + 0] +% 1; } } // passes-conflict
+fn f141(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 6 { if i % 3 == 1 { job.spawn(jobs, &mut xs[1 * i + 1]) else { } } job.spawn(jobs, &mut xs[i]) else { } } } } // borrow-conflict
+fn f142(xs: &mut [64]u32) uses wait { for i in 0 ..< 10 on crew { xs[3 * i + 1] = xs[1 * i + 2] +% 1; } } // passes-conflict
+fn f143(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew, lanes(4) { if i % 2 == 1 { xs[i + 1] = xs[i] +% 1; } } }
+fn f144(xs: &mut [64]u32) { for i in 0 ..< 2 on lanes { xs[i + 1] = xs[2 * i + 3] +% 1; } }
+fn f145(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 2 { job.spawn(jobs, &mut xs[(i + 3) / 4]) else { } job.spawn(jobs, &mut xs[1 * i + 0]) else { } } } } // borrow-conflict
+fn f146(xs: &mut [64]u32) uses wait { for i in 0 ..< 6 on crew, lanes(4) { xs[3 * i + 2] = xs[1 * i + 3] +% 1; xs[i] = xs[7 - i] +% 1; } } // passes-conflict
+fn f147(xs: &mut [64]u32) uses wait { for i in 0 ..< 6 on crew { xs[8 - i] = xs[i + 3] +% 1; xs[7 - i] = xs[(i + 1) / 3] +% 1; } } // passes-conflict
+fn f148(xs: &mut [64]u32) { for i in 0 ..< 3 on lanes { xs[i + 0] = xs[3 - i] +% 1; } } // passes-conflict
+fn f149(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 4 { job.spawn(jobs, &mut xs[6 - i]) else { } if i % 3 == 1 { job.spawn(jobs, &mut xs[3 * i + 0]) else { } } } } } // borrow-conflict
+fn f150(xs: &mut [64]u32) uses wait { for i in 0 ..< 2 on crew { xs[2 * i + 0] = xs[(i + 0) / 2] +% 1; } } // passes-conflict
+fn f151(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew { xs[1 * i + 2] = xs[(i + 3) / 2] +% 1; if i % 3 == 1 { xs[1 * i + 0] = xs[3 * i + 0] +% 1; } } } // passes-conflict
+fn f152(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 6 { job.spawn(jobs, &mut xs[i + 3]) else { } } } }
+fn f153(xs: &mut [64]u32) { for i in 0 ..< 3 on lanes { if i % 2 == 1 { xs[3 * i + 1] = xs[(i + 3) % 3] +% 1; } xs[2 * i + 3] = xs[4 - i] +% 1; } } // passes-conflict
+fn f154(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew, lanes(4) { xs[(i + 0) / 2] = xs[3 * i + 3] +% 1; } } // passes-conflict
+fn f155(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew, lanes(4) { xs[2 * i + 0] = xs[3 * i + 1] +% 1; xs[(i + 3) / 2] = xs[i + 3] +% 1; } } // passes-conflict
+fn f156(xs: &mut [64]u32) uses wait { for i in 0 ..< 8 on crew, lanes(4) { xs[10 - i] = xs[2 * i + 3] +% 1; xs[(i + 3) / 4] = xs[2 * i + 1] +% 1; } } // passes-conflict
+fn f157(xs: &mut [64]u32) uses wait { for i in 0 ..< 2 on crew, lanes(4) { xs[1 - i] = xs[(i + 3) % 3] +% 1; } } // passes-conflict
+fn f158(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 10 { if i % 2 == 1 { job.spawn(jobs, &mut xs[1 * i + 0]) else { } } if i % 3 == 0 { job.spawn(jobs, &mut xs[(i + 3) / 4]) else { } } } } } // borrow-conflict
+fn f159(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 8 { job.spawn(jobs, &mut xs[2 * i + 1]) else { } if i % 2 == 0 { job.spawn(jobs, &mut xs[9 - i]) else { } } } } } // borrow-conflict
+fn f160(xs: &mut [64]u32) { for i in 0 ..< 5 on lanes { xs[i] = xs[i + 2] +% 1; } }
+fn f161(xs: &mut [64]u32) uses wait { for i in 0 ..< 10 on crew, lanes(4) { if i % 2 == 1 { xs[(i + 3) / 3] = xs[i] +% 1; } } } // passes-conflict
+fn f162(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew { if i % 3 == 0 { xs[1 * i + 0] = xs[(i + 2) % 6] +% 1; } xs[(i + 3) % 7] = xs[3 * i + 3] +% 1; } } // passes-conflict
+fn f163(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 9 { if i % 2 == 0 { job.spawn(jobs, &mut xs[(i + 2) / 4]) else { } } } } } // borrow-conflict
+fn f164(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 2 { job.spawn(jobs, &mut xs[3 * i + 3]) else { } if i % 3 == 1 { job.spawn(jobs, &mut xs[(i + 1) / 2]) else { } } } } }
+fn f165(xs: &mut [64]u32) uses wait { for i in 0 ..< 9 on crew { xs[(i + 3) / 3] = xs[i] +% 1; } } // passes-conflict
+fn f166(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 4 { job.spawn(jobs, &mut xs[i]) else { } job.spawn(jobs, &mut xs[1 * i + 2]) else { } } } } // borrow-conflict
+fn f167(xs: &mut [64]u32) uses wait { for i in 0 ..< 3 on crew, lanes(4) { if i % 3 == 1 { xs[2 * i + 3] = xs[(i + 2) % 4] +% 1; } } }
+fn f168(xs: &mut [64]u32) { for i in 0 ..< 9 on lanes { xs[i] = xs[i + 3] +% 1; } }
+fn f169(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew { if i % 3 == 1 { xs[i] = xs[(i + 1) % 2] +% 1; } xs[(i + 3) % 3] = xs[(i + 0) % 8] +% 1; } } // passes-conflict
+fn f170(xs: &mut [64]u32) { for i in 0 ..< 3 on lanes { xs[(i + 0) / 2] = xs[i] +% 1; xs[i] = xs[4 - i] +% 1; } } // passes-conflict
+fn f171(xs: &mut [64]u32) uses wait { for i in 0 ..< 9 on crew, lanes(4) { xs[1 * i + 2] = xs[i + 3] +% 1; } } // passes-conflict
+fn f172(xs: &mut [64]u32) { for i in 0 ..< 9 on lanes { xs[2 * i + 1] = xs[(i + 1) % 7] +% 1; xs[(i + 0) / 2] = xs[i + 3] +% 1; } } // passes-conflict
+fn f173(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 6 { job.spawn(jobs, &mut xs[i + 3]) else { } job.spawn(jobs, &mut xs[(i + 1) / 2]) else { } } } } // borrow-conflict
+fn f174(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 3 { if i % 2 == 1 { job.spawn(jobs, &mut xs[(i + 3) % 4]) else { } } job.spawn(jobs, &mut xs[2 * i + 1]) else { } } } }
+fn f175(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 8 { job.spawn(jobs, &mut xs[3 * i + 3]) else { } if i % 2 == 1 { job.spawn(jobs, &mut xs[(i + 3) % 2]) else { } } } } } // borrow-conflict
+fn f176(xs: &mut [64]u32) uses wait { for i in 0 ..< 10 on crew, lanes(4) { xs[2 * i + 1] = xs[i] +% 1; if i % 2 == 0 { xs[(i + 0) / 4] = xs[(i + 0) % 8] +% 1; } } } // passes-conflict
+fn f177(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew, lanes(4) { if i % 3 == 1 { xs[8 - i] = xs[9 - i] +% 1; } } }
+fn f178(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 8 { job.spawn(jobs, &mut xs[i]) else { } } } }
+fn f179(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 7 { job.spawn(jobs, &mut xs[(i + 0) % 6]) else { } job.spawn(jobs, &mut xs[(i + 3) % 2]) else { } } } } // borrow-conflict
+fn f180(xs: &mut [64]u32) uses wait { for i in 0 ..< 9 on crew, lanes(4) { xs[i + 2] = xs[(i + 1) % 9] +% 1; xs[(i + 3) % 6] = xs[(i + 0) % 8] +% 1; } } // passes-conflict
+fn f181(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 8 { job.spawn(jobs, &mut xs[(i + 2) / 4]) else { } job.spawn(jobs, &mut xs[9 - i]) else { } } } } // borrow-conflict
+fn f182(xs: &mut [64]u32) uses wait { for i in 0 ..< 9 on crew, lanes(4) { if i % 2 == 1 { xs[(i + 1) / 3] = xs[11 - i] +% 1; } xs[3 * i + 0] = xs[1 * i + 1] +% 1; } } // passes-conflict
+fn f183(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 3 { job.spawn(jobs, &mut xs[5 - i]) else { } job.spawn(jobs, &mut xs[i]) else { } } } }
+fn f184(xs: &mut [64]u32) { for i in 0 ..< 5 on lanes { xs[i] = xs[7 - i] +% 1; } } // passes-conflict
+fn f185(xs: &mut [64]u32) uses wait { for i in 0 ..< 8 on crew, lanes(4) { xs[1 * i + 3] = xs[(i + 1) / 4] +% 1; } }
+fn f186(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 5 { if i % 2 == 1 { job.spawn(jobs, &mut xs[i]) else { } } job.spawn(jobs, &mut xs[(i + 1) % 5]) else { } } } } // borrow-conflict
+fn f187(xs: &mut [64]u32) { for i in 0 ..< 8 on lanes { if i % 2 == 1 { xs[1 * i + 2] = xs[(i + 1) / 3] +% 1; } xs[3 * i + 0] = xs[8 - i] +% 1; } } // passes-conflict
+fn f188(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 10 { job.spawn(jobs, &mut xs[(i + 1) % 11]) else { } } } }
+fn f189(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 8 { job.spawn(jobs, &mut xs[10 - i]) else { } job.spawn(jobs, &mut xs[3 * i + 2]) else { } } } } // borrow-conflict
+fn f190(xs: &mut [64]u32) uses wait { for i in 0 ..< 6 on crew { if i % 2 == 0 { xs[i + 1] = xs[i + 2] +% 1; } } }
+fn f191(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 2 { job.spawn(jobs, &mut xs[1 * i + 2]) else { } } } }
+fn f192(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 5 { if i % 3 == 0 { job.spawn(jobs, &mut xs[i + 0]) else { } } job.spawn(jobs, &mut xs[i]) else { } } } } // borrow-conflict
+fn f193(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew { xs[4 - i] = xs[4 - i] +% 1; } }
+fn f194(xs: &mut [64]u32) uses wait { for i in 0 ..< 8 on crew { if i % 2 == 0 { xs[9 - i] = xs[3 * i + 3] +% 1; } xs[(i + 2) % 4] = xs[i + 2] +% 1; } } // passes-conflict
+fn f195(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew, lanes(4) { xs[(i + 3) / 4] = xs[2 * i + 2] +% 1; if i % 3 == 0 { xs[i] = xs[2 * i + 3] +% 1; } } } // passes-conflict
+fn f196(xs: &mut [64]u32) uses wait { for i in 0 ..< 9 on crew, lanes(4) { xs[i] = xs[(i + 0) / 2] +% 1; if i % 3 == 0 { xs[1 * i + 1] = xs[(i + 2) % 7] +% 1; } } } // passes-conflict
+fn f197(xs: &mut [64]u32) { for i in 0 ..< 2 on lanes { xs[i + 1] = xs[i] +% 1; } } // passes-conflict
+fn f198(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 7 { job.spawn(jobs, &mut xs[1 * i + 1]) else { } } } }
+fn f199(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 10 { job.spawn(jobs, &mut xs[i + 0]) else { } } } }
+fn f200(xs: &mut [64]u32) { for i in 0 ..< 8 on lanes { xs[3 * i + 2] = xs[10 - i] +% 1; xs[i + 2] = xs[(i + 3) % 8] +% 1; } } // passes-conflict
+fn f201(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew, lanes(4) { xs[(i + 2) % 8] = xs[i + 2] +% 1; xs[i] = xs[(i + 3) / 3] +% 1; } } // passes-conflict
+fn f202(xs: &mut [64]u32) uses wait { for i in 0 ..< 10 on crew { xs[i + 2] = xs[i + 2] +% 1; } }
+fn f203(xs: &mut [64]u32) { for i in 0 ..< 8 on lanes { xs[i + 3] = xs[7 - i] +% 1; xs[3 * i + 0] = xs[i + 0] +% 1; } } // passes-conflict
+fn f204(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 9 { if i % 2 == 1 { job.spawn(jobs, &mut xs[(i + 0) % 2]) else { } } job.spawn(jobs, &mut xs[i + 3]) else { } } } } // borrow-conflict
+fn f205(xs: &mut [64]u32) { for i in 0 ..< 3 on lanes { if i % 3 == 0 { xs[(i + 0) % 4] = xs[5 - i] +% 1; } } }
+fn f206(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 5 { if i % 2 == 0 { job.spawn(jobs, &mut xs[(i + 3) % 2]) else { } } } } } // borrow-conflict
+fn f207(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 2 { if i % 2 == 0 { job.spawn(jobs, &mut xs[(i + 1) % 3]) else { } } if i % 3 == 1 { job.spawn(jobs, &mut xs[i]) else { } } } } } // borrow-conflict
+fn f208(xs: &mut [64]u32) { for i in 0 ..< 5 on lanes { if i % 2 == 0 { xs[4 - i] = xs[i] +% 1; } if i % 2 == 0 { xs[4 - i] = xs[(i + 2) / 4] +% 1; } } } // passes-conflict
+fn f209(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew { if i % 3 == 1 { xs[(i + 1) / 2] = xs[1 * i + 0] +% 1; } if i % 3 == 0 { xs[i] = xs[3 * i + 0] +% 1; } } }
+fn f210(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew, lanes(4) { xs[1 * i + 0] = xs[7 - i] +% 1; xs[(i + 1) / 3] = xs[(i + 1) / 3] +% 1; } } // passes-conflict
+fn f211(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew { xs[i + 1] = xs[1 * i + 0] +% 1; xs[(i + 0) / 2] = xs[(i + 0) / 2] +% 1; } } // passes-conflict
+fn f212(xs: &mut [64]u32) { for i in 0 ..< 10 on lanes { if i % 2 == 1 { xs[2 * i + 2] = xs[(i + 3) / 2] +% 1; } } } // passes-conflict
+fn f213(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 3 { job.spawn(jobs, &mut xs[i + 0]) else { } } } }
+fn f214(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 5 { if i % 2 == 0 { job.spawn(jobs, &mut xs[i + 3]) else { } } if i % 3 == 1 { job.spawn(jobs, &mut xs[i]) else { } } } } }
+fn f215(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 9 { job.spawn(jobs, &mut xs[i + 2]) else { } } } }
+fn f216(xs: &mut [64]u32) uses wait { for i in 0 ..< 3 on crew, lanes(4) { xs[3 - i] = xs[i] +% 1; } } // passes-conflict
+fn f217(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew { xs[3 * i + 3] = xs[3 * i + 0] +% 1; } } // passes-conflict
+fn f218(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew, lanes(4) { xs[(i + 0) % 2] = xs[8 - i] +% 1; } } // passes-conflict
+fn f219(xs: &mut [64]u32) uses wait { for i in 0 ..< 2 on crew { xs[(i + 0) % 2] = xs[1 * i + 1] +% 1; xs[i + 3] = xs[3 - i] +% 1; } } // passes-conflict
+fn f220(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew, lanes(4) { xs[i + 0] = xs[i + 1] +% 1; if i % 2 == 1 { xs[2 * i + 0] = xs[2 * i + 3] +% 1; } } } // passes-conflict
+fn f221(xs: &mut [64]u32) { for i in 0 ..< 9 on lanes { if i % 2 == 1 { xs[3 * i + 0] = xs[3 * i + 2] +% 1; } xs[i] = xs[3 * i + 1] +% 1; } } // passes-conflict
+fn f222(xs: &mut [64]u32) uses wait { for i in 0 ..< 8 on crew, lanes(4) { xs[3 * i + 1] = xs[(i + 2) % 6] +% 1; xs[i + 0] = xs[(i + 0) % 5] +% 1; } } // passes-conflict
+fn f223(xs: &mut [64]u32) { for i in 0 ..< 4 on lanes { xs[2 * i + 3] = xs[i] +% 1; xs[5 - i] = xs[(i + 1) / 2] +% 1; } } // passes-conflict
+fn f224(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew, lanes(4) { if i % 2 == 1 { xs[2 * i + 0] = xs[i + 1] +% 1; } } }
+fn f225(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew { if i % 2 == 0 { xs[(i + 1) / 4] = xs[4 - i] +% 1; } xs[2 * i + 1] = xs[i + 1] +% 1; } } // passes-conflict
+fn f226(xs: &mut [64]u32) uses wait { for i in 0 ..< 6 on crew, lanes(4) { xs[(i + 2) % 3] = xs[(i + 2) / 4] +% 1; if i % 3 == 1 { xs[5 - i] = xs[(i + 2) / 3] +% 1; } } } // passes-conflict
+fn f227(xs: &mut [64]u32) uses wait { for i in 0 ..< 9 on crew, lanes(4) { xs[i] = xs[1 * i + 2] +% 1; } } // passes-conflict
+fn f228(xs: &mut [64]u32) uses wait { for i in 0 ..< 9 on crew, lanes(4) { if i % 3 == 1 { xs[i + 2] = xs[(i + 3) / 4] +% 1; } } }
+fn f229(xs: &mut [64]u32) { for i in 0 ..< 9 on lanes { if i % 3 == 0 { xs[i + 2] = xs[(i + 3) / 3] +% 1; } if i % 3 == 0 { xs[(i + 0) / 3] = xs[i] +% 1; } } } // passes-conflict
+fn f230(xs: &mut [64]u32) uses wait { for i in 0 ..< 8 on crew { xs[10 - i] = xs[i + 1] +% 1; } } // passes-conflict
+fn f231(xs: &mut [64]u32) { for i in 0 ..< 5 on lanes { xs[i] = xs[1 * i + 1] +% 1; } }
+fn f232(xs: &mut [64]u32) uses wait { for i in 0 ..< 2 on crew { if i % 3 == 1 { xs[3 * i + 1] = xs[(i + 0) / 2] +% 1; } } }
+fn f233(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 2 { if i % 3 == 0 { job.spawn(jobs, &mut xs[2 * i + 2]) else { } } job.spawn(jobs, &mut xs[1 * i + 2]) else { } } } } // borrow-conflict
+fn f234(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew { xs[(i + 3) % 6] = xs[i] +% 1; } } // passes-conflict
+fn f235(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 3 { if i % 2 == 0 { job.spawn(jobs, &mut xs[i]) else { } } } } }
+fn f236(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew, lanes(4) { xs[2 * i + 3] = xs[3 * i + 1] +% 1; } } // passes-conflict
+fn f237(xs: &mut [64]u32) { for i in 0 ..< 6 on lanes { xs[8 - i] = xs[i + 0] +% 1; } } // passes-conflict
+fn f238(xs: &mut [64]u32) uses wait { for i in 0 ..< 9 on crew { xs[(i + 1) % 2] = xs[(i + 3) % 6] +% 1; if i % 2 == 1 { xs[3 * i + 3] = xs[i + 3] +% 1; } } } // passes-conflict
+fn f239(xs: &mut [64]u32) { for i in 0 ..< 6 on lanes { xs[6 - i] = xs[2 * i + 0] +% 1; } } // passes-conflict
+fn f240(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew, lanes(4) { xs[i + 1] = xs[2 * i + 2] +% 1; xs[i] = xs[(i + 2) % 8] +% 1; } } // passes-conflict
+fn f241(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 3 { job.spawn(jobs, &mut xs[4 - i]) else { } job.spawn(jobs, &mut xs[1 * i + 3]) else { } } } } // borrow-conflict
+fn f242(xs: &mut [64]u32) uses wait { for i in 0 ..< 10 on crew { if i % 3 == 1 { xs[(i + 2) % 8] = xs[2 * i + 3] +% 1; } } }
+fn f243(xs: &mut [64]u32) uses wait { for i in 0 ..< 2 on crew, lanes(4) { xs[i] = xs[(i + 2) / 2] +% 1; } } // passes-conflict
+fn f244(xs: &mut [64]u32) { for i in 0 ..< 10 on lanes { xs[9 - i] = xs[3 * i + 3] +% 1; } } // passes-conflict
+fn f245(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew { if i % 2 == 0 { xs[2 * i + 2] = xs[3 - i] +% 1; } if i % 2 == 0 { xs[i] = xs[4 - i] +% 1; } } } // passes-conflict
+fn f246(xs: &mut [64]u32) { for i in 0 ..< 6 on lanes { if i % 3 == 1 { xs[i] = xs[(i + 3) / 2] +% 1; } } }
+fn f247(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew { if i % 3 == 1 { xs[(i + 0) % 7] = xs[9 - i] +% 1; } } }
+fn f248(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 5 { job.spawn(jobs, &mut xs[(i + 3) / 2]) else { } } } } // borrow-conflict
+fn f249(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 8 { if i % 2 == 1 { job.spawn(jobs, &mut xs[9 - i]) else { } } } } }
+fn f250(xs: &mut [64]u32) { for i in 0 ..< 8 on lanes { xs[i] = xs[1 * i + 3] +% 1; xs[(i + 1) % 4] = xs[3 * i + 3] +% 1; } } // passes-conflict
+fn f251(xs: &mut [64]u32) uses wait { for i in 0 ..< 6 on crew { xs[(i + 0) / 2] = xs[i] +% 1; xs[(i + 0) % 5] = xs[i] +% 1; } } // passes-conflict
+fn f252(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew, lanes(4) { xs[(i + 0) / 2] = xs[3 * i + 3] +% 1; xs[5 - i] = xs[(i + 1) / 4] +% 1; } } // passes-conflict
+fn f253(xs: &mut [64]u32) { for i in 0 ..< 2 on lanes { if i % 3 == 0 { xs[(i + 3) % 3] = xs[i] +% 1; } } }
+fn f254(xs: &mut [64]u32) uses wait { for i in 0 ..< 10 on crew { xs[i + 1] = xs[i + 2] +% 1; } } // passes-conflict
+fn f255(xs: &mut [64]u32) { for i in 0 ..< 3 on lanes { xs[(i + 2) % 3] = xs[5 - i] +% 1; } }
+fn f256(xs: &mut [64]u32) uses wait { for i in 0 ..< 3 on crew, lanes(4) { xs[i + 3] = xs[(i + 1) % 2] +% 1; } }
+fn f257(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew { xs[2 * i + 1] = xs[i] +% 1; } } // passes-conflict
+fn f258(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew, lanes(4) { if i % 2 == 1 { xs[i + 1] = xs[2 * i + 3] +% 1; } } }
+fn f259(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 4 { job.spawn(jobs, &mut xs[3 * i + 3]) else { } if i % 3 == 0 { job.spawn(jobs, &mut xs[1 * i + 3]) else { } } } } } // borrow-conflict
+fn f260(xs: &mut [64]u32) { for i in 0 ..< 5 on lanes { xs[(i + 2) % 6] = xs[4 - i] +% 1; if i % 2 == 0 { xs[3 * i + 3] = xs[3 * i + 3] +% 1; } } } // passes-conflict
+fn f261(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 7 { if i % 3 == 0 { job.spawn(jobs, &mut xs[i + 0]) else { } } job.spawn(jobs, &mut xs[9 - i]) else { } } } } // borrow-conflict
+fn f262(xs: &mut [64]u32) uses wait { for i in 0 ..< 3 on crew, lanes(4) { xs[3 * i + 2] = xs[2 * i + 2] +% 1; xs[3 * i + 1] = xs[i] +% 1; } } // passes-conflict
+fn f263(xs: &mut [64]u32) uses wait { for i in 0 ..< 8 on crew, lanes(4) { xs[i] = xs[i + 2] +% 1; } } // passes-conflict
+fn f264(xs: &mut [64]u32) uses wait { for i in 0 ..< 3 on crew { if i % 2 == 1 { xs[2 - i] = xs[2 * i + 1] +% 1; } } }
+fn f265(xs: &mut [64]u32) uses wait { for i in 0 ..< 8 on crew, lanes(4) { xs[10 - i] = xs[i] +% 1; } } // passes-conflict
+fn f266(xs: &mut [64]u32) { for i in 0 ..< 2 on lanes { xs[3 - i] = xs[1 * i + 0] +% 1; if i % 2 == 0 { xs[(i + 1) / 3] = xs[1 * i + 2] +% 1; } } } // passes-conflict
+fn f267(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 4 { job.spawn(jobs, &mut xs[i + 2]) else { } job.spawn(jobs, &mut xs[5 - i]) else { } } } } // borrow-conflict
+fn f268(xs: &mut [64]u32) uses wait { for i in 0 ..< 6 on crew, lanes(4) { xs[2 * i + 1] = xs[i + 2] +% 1; xs[(i + 1) / 4] = xs[6 - i] +% 1; } } // passes-conflict
+fn f269(xs: &mut [64]u32) uses wait { for i in 0 ..< 2 on crew { if i % 2 == 0 { xs[3 * i + 2] = xs[4 - i] +% 1; } xs[1 - i] = xs[i] +% 1; } } // passes-conflict
+fn f270(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew, lanes(4) { xs[(i + 1) % 6] = xs[(i + 2) % 8] +% 1; xs[i] = xs[(i + 2) / 4] +% 1; } } // passes-conflict
+fn f271(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 9 { job.spawn(jobs, &mut xs[i + 1]) else { } } } }
+fn f272(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 7 { if i % 2 == 1 { job.spawn(jobs, &mut xs[1 * i + 1]) else { } } if i % 3 == 1 { job.spawn(jobs, &mut xs[(i + 0) % 6]) else { } } } } } // borrow-conflict
+fn f273(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 6 { if i % 2 == 0 { job.spawn(jobs, &mut xs[1 * i + 0]) else { } } job.spawn(jobs, &mut xs[i]) else { } } } } // borrow-conflict
+fn f274(xs: &mut [64]u32) uses wait { for i in 0 ..< 3 on crew { xs[3 * i + 0] = xs[2 * i + 0] +% 1; xs[i] = xs[(i + 1) % 3] +% 1; } } // passes-conflict
+fn f275(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 5 { job.spawn(jobs, &mut xs[(i + 1) / 3]) else { } job.spawn(jobs, &mut xs[(i + 3) % 2]) else { } } } } // borrow-conflict
+fn f276(xs: &mut [64]u32) uses wait { for i in 0 ..< 9 on crew { if i % 2 == 1 { xs[3 * i + 1] = xs[(i + 3) / 4] +% 1; } } }
+fn f277(xs: &mut [64]u32) { for i in 0 ..< 3 on lanes { xs[i] = xs[5 - i] +% 1; xs[i + 1] = xs[2 * i + 3] +% 1; } } // passes-conflict
+fn f278(xs: &mut [64]u32) uses wait { for i in 0 ..< 2 on crew, lanes(4) { if i % 3 == 1 { xs[i] = xs[2 * i + 3] +% 1; } xs[i] = xs[i] +% 1; } }
+fn f279(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew, lanes(4) { if i % 2 == 0 { xs[(i + 3) / 2] = xs[3 * i + 1] +% 1; } } }
+fn f280(xs: &mut [64]u32) uses wait { for i in 0 ..< 2 on crew, lanes(4) { if i % 2 == 0 { xs[i + 0] = xs[i + 2] +% 1; } xs[i + 0] = xs[1 * i + 2] +% 1; } }
+fn f281(xs: &mut [64]u32) uses wait { for i in 0 ..< 3 on crew, lanes(4) { if i % 3 == 0 { xs[i + 3] = xs[(i + 0) % 4] +% 1; } } }
+fn f282(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 9 { job.spawn(jobs, &mut xs[(i + 1) / 4]) else { } } } } // borrow-conflict
+fn f283(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew { if i % 2 == 1 { xs[(i + 0) / 2] = xs[(i + 1) / 2] +% 1; } } } // passes-conflict
+fn f284(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 9 { job.spawn(jobs, &mut xs[i + 2]) else { } } } }
+fn f285(xs: &mut [64]u32) { for i in 0 ..< 7 on lanes { if i % 2 == 1 { xs[(i + 2) % 8] = xs[(i + 3) / 4] +% 1; } xs[i] = xs[1 * i + 0] +% 1; } } // passes-conflict
+fn f286(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew, lanes(4) { xs[i] = xs[1 * i + 0] +% 1; } }
+fn f287(xs: &mut [64]u32) { for i in 0 ..< 2 on lanes { xs[3 * i + 2] = xs[i] +% 1; } }
+fn f288(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew, lanes(4) { xs[4 - i] = xs[(i + 0) % 2] +% 1; xs[(i + 3) / 2] = xs[i + 1] +% 1; } } // passes-conflict
+fn f289(xs: &mut [64]u32) uses wait { for i in 0 ..< 4 on crew, lanes(4) { if i % 2 == 0 { xs[i + 2] = xs[(i + 3) % 3] +% 1; } } } // passes-conflict
+fn f290(xs: &mut [64]u32) { for i in 0 ..< 4 on lanes { xs[i] = xs[4 - i] +% 1; xs[(i + 3) % 3] = xs[5 - i] +% 1; } } // passes-conflict
+fn f291(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 3 { job.spawn(jobs, &mut xs[5 - i]) else { } if i % 3 == 0 { job.spawn(jobs, &mut xs[2 * i + 0]) else { } } } } }
+fn f292(xs: &mut [64]u32) { for i in 0 ..< 6 on lanes { xs[i + 1] = xs[1 * i + 2] +% 1; xs[2 * i + 2] = xs[i] +% 1; } } // passes-conflict
+fn f293(xs: &mut [64]u32) { for i in 0 ..< 6 on lanes { xs[2 * i + 3] = xs[i + 0] +% 1; xs[1 * i + 2] = xs[i + 0] +% 1; } } // passes-conflict
+fn f294(xs: &mut [64]u32) uses wait { for i in 0 ..< 6 on crew, lanes(4) { if i % 3 == 0 { xs[(i + 1) % 6] = xs[(i + 0) / 3] +% 1; } } } // passes-conflict
+fn f295(xs: &mut [64]u32) uses wait { for i in 0 ..< 5 on crew, lanes(4) { if i % 2 == 0 { xs[4 - i] = xs[2 * i + 1] +% 1; } xs[3 * i + 1] = xs[i] +% 1; } } // passes-conflict
+fn f296(xs: &mut [64]u32) uses wait { for i in 0 ..< 7 on crew { xs[6 - i] = xs[i + 2] +% 1; xs[(i + 3) % 6] = xs[i] +% 1; } } // passes-conflict
+fn f297(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 7 { job.spawn(jobs, &mut xs[i + 1]) else { } if i % 3 == 1 { job.spawn(jobs, &mut xs[2 * i + 3]) else { } } } } } // borrow-conflict
+fn f298(xs: &mut [64]u32) uses wait { for i in 0 ..< 6 on crew, lanes(4) { xs[i] = xs[(i + 1) / 3] +% 1; } } // passes-conflict
+fn f299(xs: &mut [64]u32) { with jobs = parallel.scope() { for i in 0 ..< 8 { job.spawn(jobs, &mut xs[(i + 0) % 9]) else { } } } }

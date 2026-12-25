@@ -1,0 +1,151 @@
+// A defer runs at the exits of its block, latest first: what it reads, writes or frees
+// there is refused against what stands between it and those exits.
+record Node { value: u32; }
+record Box { root: own[Node]; peek: u32; other: u32; }
+record Holder { r: &mut u32; k: u32; }
+fn show(x: u32) { }
+fn put(x: &mut u32) { *x = 1; }
+fn may(x: u32) -> u32 else Failed { return x; }
+fn take_owned(x: own[Node]) { x.free(); }
+fn hold(b: &mut Box) -> Holder from b { return Holder(r: &mut b.peek, k: 1); }
+
+pub fn d8(b: own[Node]) -> u32 { let r = &b.value; defer show(*r); b.free(); return 1; } // borrow-conflict
+pub fn d7(b: &mut Box) { let r = &b.peek; defer { show(*r); } b.peek = 7; } // borrow-conflict
+pub fn d2(b: &mut Box, x: u32) else Failed { let r = &b.peek; defer else { show(*r); } may(x)?; b.peek = 7; may(x)?; } // borrow-conflict
+pub fn d3(b: &mut Box, x: u32) else Failed { let r = &mut b.root; defer else { r.value = 1; } b.root.value = 7; may(x)?; } // borrow-conflict
+fn c1(b: &mut Box) { let r = &b.peek; defer { show(*r); } put(&mut b.peek); } // borrow-conflict
+fn c2(b: own[Node]) { let r = &b.value; defer { show(*r); } take_owned(b); } // borrow-conflict
+fn c3(b: &mut Box) {
+    let r = &b.peek;
+    defer { show(*r); }
+    { b.peek = 7; } // borrow-conflict
+}
+fn c4(b: &mut Box) {
+    let r = &b.peek;
+    { defer { show(*r); } b.peek = 7; } // borrow-conflict
+}
+fn c5(b: &mut Box) {
+    let r = &b.peek;
+    for i in 0 ..< 3 { defer { show(*r); } b.peek = 7; } // borrow-conflict
+}
+fn c6(b: &mut Box) {
+    let r = &b.peek;
+    defer { show(*r); }
+    for i in 0 ..< 3 { b.peek = 7; } // borrow-conflict
+}
+fn c7(b: &mut Box, c: bool) {
+    let r = &b.peek;
+    match c {
+        true => { defer { show(*r); } b.peek = 7; } // borrow-conflict
+        false => { }
+    }
+}
+fn c8(b: &mut Box) -> u32 {
+    let r = &mut b.peek;
+    defer { *r = 1; }
+    let s = &b.peek; // borrow-conflict
+    return *s; // borrow-conflict
+}
+fn c9(b: own[Node]) { let r = &b.value; defer { show(*r); } defer { b.free(); } } // borrow-conflict
+fn c10(b: &mut Box) {
+    let r = &b.peek;
+    defer { show(*r); }
+    defer { b.peek = 3; } // borrow-conflict
+}
+fn c11(b: &mut Box) else Failed {
+    let r = &b.peek;
+    defer else { show(*r); }
+    b.peek = 7; // borrow-conflict
+    fail Failed();
+}
+fn c12(b: &mut Box) -> u32 {
+    let r = &b.peek;
+    defer { show(*r); }
+    b.peek = 7; // borrow-conflict
+    return b.peek;
+}
+fn c13(b: &mut Box) {
+    let r = &b.peek;
+    for i in 0 ..< 3 {
+        defer { show(*r); }
+        b.peek = 7; // borrow-conflict
+        break;
+    }
+}
+fn c14(b: &mut Box) {
+    let h = hold(b);
+    defer { show(*h.r); }
+    b.peek = 7; // borrow-conflict
+}
+fn c15(b: &mut Box, x: u32) else Failed {
+    let r = &b.peek;
+    defer else { show(*r); }
+    { b.peek = 7; may(x)?; } // borrow-conflict
+}
+fn c16(b: &mut Box) {
+    let r = &mut b.peek;
+    defer { *r = 1; }
+    put(&mut b.peek); // borrow-conflict
+}
+fn c17(p: own[Node]) { defer { p.free(); } p.free(); } // used-after-move
+fn c18(b: own[Node]) { defer { take_owned(b); } take_owned(b); } // used-after-move
+fn c19(xs: &mut [4]u32) {
+    for x in &mut xs {
+        defer { show(*x); }
+        xs[0] = 7; // borrow-conflict
+    }
+}
+
+// The device order of a defer body is judged at the exits, not where it stands.
+layout Engine {
+    speed: register[u32, .write] at 0x08;
+    done: register[u32, .read] at 0x10;
+}
+layout Work { input: u32 at 0; output: u32 at 4; }
+interface EngineBoard { declare engine: device[Engine]; declare other: device[Engine]; }
+declare board: platform[EngineBoard];
+fn dd1(w: &mut lent[Work, board.engine, .shared]) { defer { board.engine.speed.write(2); } w.input = 7; } // order-missing
+fn dd2(w: &mut lent[Work, board.engine, .shared]) { defer { w.before_device(); } w.input = 7; board.engine.speed.write(2); } // order-missing
+
+// Accepted: the defer runs after the last use of what it frees, before a write behind
+// its block, on a failing exit that stands before the write, or at a return whose value
+// it may still write through the borrow it returns.
+fn a1(b: &mut Box) { let r = &b.peek; defer { show(*r); } }
+fn a2(b: &mut Box, x: u32) else Failed { let r = &b.peek; defer else { show(*r); } let _ = may(x)?; b.peek = 7; }
+fn a3(b: own[Node]) { let r = &b.value; defer { b.free(); } defer { show(*r); } }
+fn a4(xs: &mut [4]u32) { for x in &mut xs { defer { show(*x); } } }
+fn a5(b: &mut Box, c: bool) {
+    let r = &b.peek;
+    match c {
+        true => { defer { show(*r); } }
+        false => { b.other = 7; }
+    }
+}
+fn a6(b: own[Node]) -> u32 { let r = &b.value; let y = *r; defer { b.free(); } return y; }
+fn a7(b: &mut Box) -> &mut u32 from b { let r = &mut b.peek; defer { *r = 1; } return r; } // borrow-conflict
+fn a8(b: &mut Box) -> u32 { defer { b.peek = 1; } let s = &b.peek; return *s; }
+fn a9(b: &mut Box) {
+    let r = &b.peek;
+    { defer { show(*r); } }
+    b.peek = 7;
+}
+fn a10(n: usize) else Failed {
+    let xs = memory.allocate_slice::[u32](n)?;
+    defer else { xs.free(); }
+    xs.free();
+    let _ = may(1)?;
+}
+fn a11(w: &mut lent[Work, board.engine, .shared]) { w.input = 7; defer { w.before_device(); board.engine.speed.write(2); } }
+fn a12(b: &mut Box) { let r = &b.peek; defer { show(*r); } defer { show(*r); } }
+fn a13(b: &mut Box) {
+    let r = &b.peek;
+    for i in 0 ..< 3 {
+        defer { show(*r); }
+        if i == 1 { break; }
+    }
+}
+fn a14(b: &mut Box) {
+    let r = &b.peek;
+    check b.other == 1 else { show(*r); }
+    b.peek = 7;
+}

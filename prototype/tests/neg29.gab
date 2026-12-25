@@ -1,0 +1,94 @@
+// Round 18: sequences of unknown length, tables after a take, drivers in registers of the processor, literals.
+use std.text;
+
+type Test = fn(x: u32) -> bool;
+record Kept[F: Test, S: Sequence[u32]] { source: S; }
+implement[F: Test, S: Sequence[u32]] Sequence[u32] for Kept[F, S] {
+    fn left(self: &Self) -> usize { return self.source.left(); }
+    fn next(self: &mut Self) -> u32 else Empty {
+        loop
+            invariant self.source.left() <= old(self.source.left())
+            decreases self.source.left()
+        {
+            let x = self.source.next()?;
+            if F(x) { return x; }
+        }
+    }
+}
+
+record Stuck { n: usize; }
+implement Sequence[u32] for Stuck {
+    fn left(self: &Self) -> usize { return self.n; }
+    fn next(self: &mut Self) -> u32 else Empty {
+        if self.n == 0 { fail Empty(); }
+        return 1; // ensures-unproven
+    }
+}
+
+fn words_of(line: &[]u8) -> usize {
+    let mut n: usize = 0;
+    for part in text.fields(line, separator: ' ') {
+        n +|= part.len;
+    }
+    return n;
+}
+
+fn a1(t: &mut translation.table, i: usize, p: own[pages]) -> optional[translation.Stale]
+    requires i < t.entries && p.len == translation.span(t.level)
+{
+    let old = t.take(i) else {
+        p.free();
+        return .none;
+    }
+    t.set_leaf(i, p, .read); // requires-unproven
+    return .some(old);
+}
+
+fn a2(t: &mut translation.table, i: usize, p: own[pages]) -> optional[translation.Stale]
+    requires i < t.entries && p.len == translation.span(t.level)
+{
+    let old = t.take(i) else {
+        p.free();
+        return .none;
+    }
+    if t.state(i) == .empty { t.set_leaf(i, p, .read); } else { p.free(); }
+    return .some(old);
+}
+
+fn b1() -> u8 { return 300 - 100; }
+fn b2() -> u8 { return 300; } // overflow-possible
+fn b3() -> u32 ensures result == 0xFFFF_FFFF { return ~0; }
+fn b4() -> u8 { return 1 -% 2; }
+fn b5() -> u8 { return 1 - 2; } // overflow-possible
+
+static x1: locked[u64] = locked.new(0);
+static x2: locked[u64] after x1 = locked.new(0);
+fn c1(until: deadline) -> bool {
+    with a = x1.try_lock(), b = x2.lock_until(until) { *a = *b; } else { return false; }
+    return true;
+}
+fn c2(until: deadline) -> bool {
+    with a = x1.try_lock(), b = x2.lock_until(until) { *a = *b; } else e { return false; } // type-mismatch
+    return true;
+}
+fn c3() -> bool {
+    with a = x1.try_lock(), b = x2.try_lock() { *a = *b; } else e { return false; }
+    return true;
+}
+
+static spin: locked[u64, .interrupt] = locked.new(0);
+fn d1() -> never { cpu.stop(); }
+fn d2(q: &mut cpu.quiet) -> never { cpu.stop(); }
+fn d3() { with s = spin.lock() { if *s == 7 { cpu.stop(); } } } // wait-misplaced
+fn d4() on interrupt(line: .unmaskable, stack: 4096) { cpu.stop(); }
+
+@size(8)
+layout Claim { number: register[u32, .read] at 0; }
+interface Chip { declare claim: system_register[Claim]; declare compare: system_register[Claim]; }
+declare chip: platform[Chip];
+record Extended { most: u32; }
+fn Extended.number(self: &Extended, q: &cpu.quiet) -> u32 {
+    let r = chip.claim.find(q) else return 0;
+    return r.number.read();
+}
+interface Early { fn go(mut n: u32) -> u32; } // syntax-error

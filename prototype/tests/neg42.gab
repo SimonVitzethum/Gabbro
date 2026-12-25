@@ -1,0 +1,119 @@
+// records and unions that hold borrows
+use std.sort;
+
+pub record Cursor { pub text: &[]u8; at: usize in 0 ..= 1 << 40; }
+pub record Pair { left: &mut u32; right: &mut u32; }
+pub union Piece { word(&[]u8); number(u64); }
+pub record Own { data: [4]u8; view: &[]u8; }
+
+pub fn Cursor.new(text: &[]u8) -> Cursor from text { return Cursor(text, at: 0); }
+pub fn Cursor.all(self: &mut Cursor) -> &[]u8 from self.text { self.at = 0; return self.text; }
+pub fn Cursor.rest(self: &mut Cursor) -> &[]u8 from self { self.at = 0; return self.text; }
+pub fn Own.inside(self: &Own) -> &[]u8 from self.view { return &self.data; } // source-missing
+pub fn Own.no(self: &Own) -> &[]u8 from self.data { return &self.data; } // source-missing
+
+// two words at once, since they borrow the text and not the cursor
+pub fn b1(line: &[]u8) -> usize {
+    let mut c = Cursor.new(line);
+    let one = c.all();
+    let two = c.all();
+    return if_less(one.len, two.len);
+}
+fn if_less(a: usize, b: usize) -> usize { if a < b { return a; } return b; }
+pub fn b2(line: &[]u8) -> usize {
+    let mut c = Cursor.new(line);
+    let one = c.rest();
+    let two = c.rest(); // borrow-conflict
+    return if_less(one.len, two.len);
+}
+// the text is lent while the cursor lives
+pub fn b3(line: &mut []u8) -> usize requires line.len > 0 {
+    let mut c = Cursor.new(line);
+    line[0] = 1; // borrow-conflict
+    return c.all().len;
+}
+pub fn b4(line: &mut []u8) requires line.len > 0 {
+    let mut c = Cursor.new(line);
+    let n = c.all().len;
+    line[0] = 1;
+}
+// it does not outlive what it borrows
+pub fn c1(line: &[]u8) -> Cursor from line {
+    let own = [1 as u8, 2, 3];
+    return Cursor.new(&own); // borrow-escapes
+}
+pub fn c2(line: &[]u8) -> &[]u8 from line { let mut c = Cursor.new(line); return c.all(); }
+pub fn c3(line: &[]u8) -> &[]u8 from line { let mut c = Cursor.new(line); return c.rest(); } // borrow-escapes
+pub fn c4(line: &[]u8) -> usize {
+    let mut c = Cursor.new(line);
+    { // borrow-escapes
+        let own = [1 as u8, 2, 3];
+        c.text = &own;
+    }
+    return c.all().len;
+}
+// behind a borrow it moves forward and takes nothing new
+pub fn d1(c: &mut Cursor, other: &[]u8) { c.text = other; } // borrow-stored
+pub fn d2(c: &mut Cursor) requires c.text.len > 0 { c.text = &c.text[1 ..< c.text.len]; }
+pub fn d3(c: &mut Cursor) { c.text = "none"; }
+pub fn d4(c: &mut Cursor, d: Cursor) { *c = d; } // borrow-stored
+pub fn d5(c: &mut Cursor, d: &mut Cursor) { let was = c.replace(*d); } // source-missing
+pub fn d6(cs: &mut []Cursor) requires cs.len > 1 { cs.swap(0, 1); }
+pub fn d7(c: &out Cursor, x: &[]u8) { *c = Cursor.new(x); } // borrow-stored
+pub fn d8(o: &mut Own) { o.view = &o.data; } // borrow-stored
+pub fn d9(x: &[]u8) -> usize { let mut o = Own(data: [0; 4], view: x); o.view = &o.data; return o.view.len; } // borrow-stored
+// a `&mut` part has no copy, and its place no second way
+pub fn e1(p: Pair) -> Pair from p { let q = p; return p; } // used-after-move
+pub fn e2(x: &mut u32, y: &mut u32) { let p = Pair(left: x, right: y); *p.left = 1; *p.right = 2; *x = 3; }
+pub fn e3(x: &mut u32, y: &mut u32) { let p = Pair(left: x, right: y); *x = 3; *p.left = 1; } // borrow-conflict
+pub fn e4(x: &mut u32) { let p = Pair(left: x, right: x); *p.left = 1; } // borrow-conflict
+pub fn e5(p: &Pair) { *p.left = 1; } // assign-immutable
+pub fn e6(p: &mut Pair) { let a = p.left; let b = p.right; *a = 1; *b = 2; }
+pub fn e7(p: &mut Pair) { let a = p.left; let b = p.left; *a = 1; *b = 2; } // borrow-conflict
+// stored nowhere, and no type parameter stands for it
+static s1: locked[Cursor] = locked.new(Cursor(text: "a", at: 0)); // borrow-stored
+pub record Two { both: optional[Cursor]; }
+pub fn f1(x: &[]u8) -> optional[Cursor] from x { return .none; }
+// a match takes the parts apart
+pub fn g1(p: &Piece) -> usize { match *p { .word(w) => { return w.len; } .number(n) => { return 0; } } }
+pub fn g2(p: Piece) -> &[]u8 from p { match p { .word(w) => { return w; } .number(n) => { return "none"; } } }
+pub fn g3(x: &mut []u8) -> usize requires x.len > 0 {
+    let p = Piece.word(x);
+    match p { .word(w) => { x[0] = 1; return w.len; } .number(n) => { return 0; } } // borrow-conflict
+}
+pub fn g4(parts: &[]Piece) -> usize { let mut n: usize = 0; for p in parts { n = g1(p); } return n; }
+pub fn g5(x: &[]u8) -> usize { return g4(&[.word("a "), .number(7), .word(x)]); }
+// what runs later gets no borrow, inside a record neither
+fn later(c: Cursor) on worker(domain: app, stack: 65536) {}
+declare app: domain(level: .public, memory: 8 << 20);
+pub fn h1(x: &[]u8) uses start later, wait { let s = later.start(Cursor.new(x)); } // borrow-escapes
+// loops over iterators of the program
+pub record Steps { rest: &[]u8; }
+implement Walk[[]u8] for Steps {
+    fn left(self: &Steps) -> usize { return self.rest.len; }
+    fn next(self: &mut Steps) -> &[]u8 from self.rest else Empty {
+        if self.rest.len == 0 { fail Empty(); }
+        let first = &self.rest[0 ..< 1];
+        self.rest = &self.rest[1 ..< self.rest.len];
+        return first;
+    }
+}
+pub fn i1(line: &[]u8) -> &[]u8 from line {
+    let mut s = Steps(rest: line);
+    let mut last: &[]u8 = "";
+    for x in s { last = x; }
+    return last;
+}
+pub fn i2(line: &mut []u8) requires line.len > 0 {
+    let mut s = Steps(rest: line);
+    for x in s { line[0] = 1; } // borrow-conflict
+}
+// what is written through a part is written
+pub fn j1(x: &mut u32, y: &mut u32) requires *x == 0 { let p = Pair(left: x, right: y); *p.left = 1; assert *x == 0; } // assert-unproven
+pub fn j2(x: &mut u32, y: &mut u32) requires *x == 0 { let p = Pair(left: x, right: y); *p.left = 1; assert *x == 1; }
+fn set(p: &mut Pair) { *p.left = 5; }
+pub fn j3(x: &mut u32, y: &mut u32) requires *x == 0 { let mut p = Pair(left: x, right: y); set(&mut p); assert *x == 0; } // assert-unproven
+fn put(p: Pair) { *p.left = 5; }
+pub fn j4(x: &mut u32, y: &mut u32) requires *x == 0 { put(Pair(left: x, right: y)); assert *x == 0; } // assert-unproven
+pub fn j5(a: &mut [2]u32) requires a[0] == 0 { let p = Pair(left: &mut a[0], right: &mut a[1]); *p.left = 7; assert a[0] == 0; } // assert-unproven
+pub fn j6(a: &mut [2]u32) requires a[0] == 0 { let mut p = Pair(left: &mut a[0], right: &mut a[1]); set(&mut p); assert a[0] == 0; } // assert-unproven

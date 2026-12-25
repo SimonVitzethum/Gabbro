@@ -1,0 +1,50 @@
+use std.files, std.list.List;
+
+declare app: domain(level: .public, memory: 8 << 20);
+type A1 = fn(file: u32, address: u64, flags: u32) -> u32 else host.Refused;
+declare a1: outside_call[A1](name: "accept4") to host.system; // outside-type
+type A2 = fn(address: u64, length: usize) -> u32 else host.Refused;
+declare a2: outside_call[A2](name: "munmap") to host.system; // outside-type
+type A3 = fn(file: u32, data: &pages, count: usize) -> usize else host.Refused;
+declare a3: outside_call[A3](name: "read") to host.system; // outside-type
+declare a4: outside_call[A3](name: "write") to host.system; // value-unused
+declare a5: outside_call[A3](name: "ptrace") to host.system; // outside-type
+
+fn f1(x: &[]u32, y: &mut []u32) on grid(y.len, group: 64) requires x.len == y.len {
+    if approx.exp::[20](x[0] as f32) > 1.0 { group.barrier(); } // barrier-divergent
+}
+fn f2(a: flushed[f32], y: &mut []u32) on grid(y.len, group: 64) {
+    if a * 2.0 > 1.0 { group.barrier(); } // barrier-divergent
+}
+fn f3(a: f32, y: &mut []u32) on grid(y.len, group: 64) {
+    if a * 2.0 > 1.0 { group.barrier(); }
+}
+fn f4(n: &mut []atomic[u32]) on grid(n.len, group: 64) {
+    let mine = group.part(n);
+    mine[mine.len].add(1, .relaxed); // index-unproven
+    n[0].add(1, .relaxed); // passes-conflict
+}
+
+fn k1(s: &mut crypto.session_secret[.began]) {
+    let (a, b) = s.sealer::[crypto.Aes128Gcm](); // type-mismatch
+}
+fn k2(s: crypto.session_secret[.theirs]) { // value-leaked
+    let (a, b) = s.sealer::[crypto.Aes128Gcm](); // type-mismatch
+}
+declare foreign: tag_context(raw: true);
+declare admin: tag_context();
+fn k3(k: &key[.authenticate], m: &[]u8) -> [16]u8 { return k.tag_raw(foreign, m); } // key-misuse
+fn k4(k: &key[.authenticate_raw], m: &[]u8) -> [16]u8 { return k.tag(admin, m); } // key-misuse
+fn k5(k: &key[.authenticate_raw], m: &[]u8) -> [16]u8 { return k.tag_raw(admin, m); } // key-misuse
+fn k6(k: &key[.authenticate], m: &[]u8) -> [16]u8 { return k.tag(foreign, m); } // key-misuse
+
+fn t1() { timer.set(time.seconds(1).from_now()); } // argument-mismatch
+fn t2(q: &cpu.quiet) { timer.set(q, time.seconds(1).from_now()); }
+
+fn both(a: &locked[u32], b: &locked[u32]) uses wait { with g = locks.both(a, b) { } } // failure-unhandled
+
+fn w1(s: &space, p: own[common[pages]]) uses wait, wait confirmation {
+    with t = s.tables() {
+        t.set_code_leaf(0, p); // requires-unproven
+    }
+}

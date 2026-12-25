@@ -1,0 +1,170 @@
+// Full promises: a parser says which texts it takes and what they mean, a sum of long numbers is the sum.
+
+record Unread;
+
+implement caused_by[Overflow] for Unread {
+    fn of(error: Overflow) -> Self { return Unread(); }
+}
+
+fn is_digit(c: u8) -> bool { return '0' <= c && c <= '9'; }
+
+fn all_digits(s: &[]u8, n: usize) -> bool { return forall i in 0 ..< n: is_digit(s[i]); }
+
+/// What the first `n` digits mean.
+fn meaning(s: &[]u8, n: usize) -> integer 
+    requires n <= s.len && all_digits(s, n)
+    ensures result >= 0
+    decreases n
+{
+    if n == 0 { return 0; }
+    return meaning(s, n - 1) * 10 + (s[n - 1] - '0');
+}
+
+/// More digits mean no less.
+fn grows(s: &[]u8, m: usize, n: usize)
+    requires m <= n && n <= s.len
+    ensures all_digits(s, n) ==> meaning(s, m) <= meaning(s, n)
+    decreases n
+{
+    if m < n { assert grows(s, m, n - 1); }
+}
+
+fn number(s: &[]u8) -> u64 else Unread
+    ensures s.len > 0 && all_digits(s, s.len) && result == meaning(s, s.len)
+    ensures else s.len == 0 || !all_digits(s, s.len) || meaning(s, s.len) > 0xFFFF_FFFF_FFFF_FFFF
+{
+    if s.len == 0 { fail Unread(); }
+    let mut value: u64 = 0;
+    for i in 0 ..< s.len
+        invariant all_digits(s, i) && value == meaning(s, i)
+    {
+        if !is_digit(s[i]) { fail Unread(); }
+        assert grows(s, i + 1, s.len);
+        value = ((value *? 10)? +? (s[i] - '0') as u64)?;
+    }
+    return value;
+}
+
+/// The number with the digits of 64 bits from place `i` on, the lowest first.
+fn long(a: &[]u64, i: usize) -> integer requires i <= a.len decreases a.len - i {
+    if i == a.len { return 0; }
+    return a[i] + (1 << 64) * long(a, i + 1);
+}
+
+/// 2 to the power of `64 * n`.
+fn power(n: usize) -> integer decreases n {
+    if n == 0 { return 1; }
+    return (1 << 64) * power(n - 1);
+}
+
+/// `sum` is `a` and `b` from place `i` on, with the carry that came before; the result is the last one.
+@tail fn add_from(sum: &mut []u64, a: &[]u64, b: &[]u64, i: usize, carry: bool) -> bool
+    requires i <= a.len && a.len == b.len && sum.len == a.len
+    ensures long(sum, i) + select(result, power(a.len - i), 0) == long(a, i) + long(b, i) + select(carry, 1, 0)
+    ensures forall k in 0 ..< i: sum[k] == old(sum[k])
+    decreases a.len - i
+{
+    if i == a.len { return carry; }
+    let digit = bits.add_carry(a[i], b[i], carry);
+    sum[i] = digit.sum;
+    return add_from(sum, a, b, i + 1, digit.carry);
+}
+
+@tail fn wrong_from(sum: &mut []u64, a: &[]u64, i: usize)
+    requires i <= a.len && sum.len == a.len && a.len < 1 << 20
+    ensures long(sum, i) == long(a, i)
+    decreases a.len - i
+{
+    if i == a.len { return; }
+    sum[i] = a[i] ^ 1;
+    return wrong_from(sum, a, i + 1); // ensures-unproven
+}
+
+fn number_wrong(s: &[]u8) -> u64
+    requires all_digits(s, s.len) && s.len <= 9
+    ensures result == meaning(s, s.len)
+{
+    let mut value: u64 = 0;
+    for i in 0 ..< s.len
+        invariant value == meaning(s, i) && value < 1 << 40 // clause-needed
+    {
+        value = value * 10 + (s[i] - '0') as u64;
+    }
+    return value;
+}
+
+fn kept(x: integer) {} // check-impossible
+
+fn ran(s: &[]u8) -> u64 requires all_digits(s, s.len) {
+    let x = meaning(s, s.len); // check-impossible
+    return 0;
+}
+
+/// How many brackets are open after the first `n` bytes.
+fn depth(s: &[]u8, n: usize) -> integer
+    requires n <= s.len
+    ensures result <= n
+    decreases n
+{
+    if n == 0 { return 0; }
+    match s[n - 1] {
+        '(' => return depth(s, n - 1) + 1;
+        ')' => return depth(s, n - 1) - 1;
+        _ => return depth(s, n - 1);
+    }
+}
+
+/// No bracket closes among the first `n` bytes that was not open.
+fn proper(s: &[]u8, n: usize) -> bool requires n <= s.len decreases n {
+    return n == 0 || depth(s, n) >= 0 && proper(s, n - 1);
+}
+
+fn proper_before(s: &[]u8, m: usize, n: usize)
+    requires m <= n && n <= s.len
+    ensures proper(s, n) ==> proper(s, m)
+    decreases n
+{
+    if m < n { assert proper_before(s, m, n - 1); }
+}
+
+fn balanced(s: &[]u8) -> bool ensures result == (proper(s, s.len) && depth(s, s.len) == 0) {
+    let mut open: usize = 0;
+    for i in 0 ..< s.len
+        invariant open <= i && open == depth(s, i) && proper(s, i)
+    {
+        match s[i] {
+            '(' => open += 1;
+            ')' => {
+                assert proper_before(s, i + 1, s.len);
+                if open == 0 { return false; }
+                open -= 1;
+            }
+            _ => {}
+        }
+    }
+    return open == 0;
+}
+
+fn balanced_wrong(s: &[]u8) -> bool ensures result == (proper(s, s.len) && depth(s, s.len) == 0) {
+    let mut open: usize = 0;
+    for i in 0 ..< s.len
+        invariant open <= i
+    {
+        if s[i] == '(' { open += 1; }
+    }
+    return open == 0; // ensures-unproven
+}
+
+/// A promise about its own value is no reason for itself.
+fn circle(n: u64) -> u64 ensures circle(n) == 5 { return 3; } // ensures-unproven
+
+fn circle_two(n: u64) -> u64 ensures result == 3 && circle_two(n) == 5 { return 3; } // ensures-unproven
+
+fn circle_up(n: u64) -> u64 requires n < 100 ensures circle_up(n + 1) == 5 && result == 3 { return 3; } // ensures-unproven
+
+fn circle_down(n: u64) -> u64 ensures n > 0 ==> circle_down(n - 1) == 5 { return 3; } // ensures-unproven
+
+fn use_circle() ensures 1 == 2 {
+    assert circle_down(4) == 5;
+    assert circle_down(4) == 3; // assert-unproven
+}

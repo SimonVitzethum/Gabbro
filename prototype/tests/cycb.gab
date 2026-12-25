@@ -1,0 +1,2 @@
+use cyca.f;
+pub fn g() -> u32 { return 1; }
