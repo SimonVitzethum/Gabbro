@@ -78,11 +78,7 @@ pub fn OrderedMap.put(self: &mut Self, key: K, value: V) -> optional[Item[K, V]]
     ensures else unchanged(self.len)
     uses allocate
 {
-    let root_size = nodes_in(&self.root);
-    let mut room: usize = 0;
-    if root_size < MOST { room = MOST - root_size; }
-    let done = insert_into(&mut self.root, self.before, Item(key, value), 128, room)?;
-    return done.old;
+    return insert_into(&mut self.root, self.before, Item(key, value), 128, MOST - self.len)?;
 }
 
 /// Takes out the entry for `key` and returns it, key included, so that a linear key is not lost with its value.
@@ -90,8 +86,7 @@ pub fn OrderedMap.remove(self: &mut Self, key: K.N) -> Item[K, V] else Missing
     ensures self.len == old(self.len) - 1
     ensures else unchanged(self.len)
 {
-    let done = remove_into(&mut self.root, self.before, key, 128)?;
-    return done.item;
+    return remove_into(&mut self.root, self.before, key, 128)?;
 }
 
 /// The first entry in the order, if the map holds one.
@@ -339,13 +334,13 @@ fn next_size[K: Key, V: type](left: &optional[own[Node[K, V]]], right: &optional
     return 1 + nodes_in(left) + nodes_in(right);
 }
 
-fn rotate_right[K: Key, V: type](at: &mut optional[own[Node[K, V]]], total: usize)
-    requires at.is_some() && total == 1 + nodes_in(left_child(&*at)) + nodes_in(right_child(&*at))
-    ensures nodes_in(&*at) == total
-    ensures unchanged(at.is_some())
+fn rotate_right[K: Key, V: type](at: &mut optional[own[Node[K, V]]])
+    ensures unchanged(at.is_some()) && unchanged(nodes_in(&*at))
 {
     let .some(mut top) = at.take() else { return; }
     let .some(mut left) = top.left.take() else {
+        top.height = next_height(&top.left, &top.right);
+        top.size = next_size(&top.left, &top.right);
         *at = .some(top);
         return;
     }
@@ -358,13 +353,13 @@ fn rotate_right[K: Key, V: type](at: &mut optional[own[Node[K, V]]], total: usiz
     *at = .some(left);
 }
 
-fn rotate_left[K: Key, V: type](at: &mut optional[own[Node[K, V]]], total: usize)
-    requires at.is_some() && total == 1 + nodes_in(left_child(&*at)) + nodes_in(right_child(&*at))
-    ensures nodes_in(&*at) == total
-    ensures unchanged(at.is_some())
+fn rotate_left[K: Key, V: type](at: &mut optional[own[Node[K, V]]])
+    ensures unchanged(at.is_some()) && unchanged(nodes_in(&*at))
 {
     let .some(mut top) = at.take() else { return; }
     let .some(mut right) = top.right.take() else {
+        top.height = next_height(&top.left, &top.right);
+        top.size = next_size(&top.left, &top.right);
         *at = .some(top);
         return;
     }
@@ -377,43 +372,41 @@ fn rotate_left[K: Key, V: type](at: &mut optional[own[Node[K, V]]], total: usize
     *at = .some(right);
 }
 
-/// Puts the height and the size of `at` right and, when a side stands out by more than one, turns that side up.
-fn rebalance[K: Key, V: type](at: &mut optional[own[Node[K, V]]], total: usize)
-    requires at.is_some() ==> total == 1 + nodes_in(left_child(&*at)) + nodes_in(right_child(&*at))
-    ensures at.is_some() ==> nodes_in(&*at) == total
-    ensures unchanged(at.is_some())
+/// Where one side of `at` stands out by more than one, turns that side up.
+fn rebalance[K: Key, V: type](at: &mut optional[own[Node[K, V]]])
+    ensures unchanged(at.is_some()) && unchanged(nodes_in(&*at))
 {
     let .some(node) = at else { return; }
-    node.height = next_height(&node.left, &node.right);
-    node.size = next_size(&node.left, &node.right);
     let lh = height_of(&node.left);
     let rh = height_of(&node.right);
     if lh > rh && lh - rh > 1 {
-        let .some(left) = &node.left else { return; }
-        if height_of(&left.right) > height_of(&left.left) {
-            let child_total = 1 + nodes_in(left_child(&node.left)) + nodes_in(right_child(&node.left));
-            rotate_left(&mut node.left, child_total);
+        if height_of(right_child(&node.left)) > height_of(left_child(&node.left)) {
+            rotate_left(&mut node.left);
+            node.height = next_height(&node.left, &node.right);
         }
-        rotate_right(at, total);
+        rotate_right(at);
     } else if rh > lh && rh - lh > 1 {
-        let .some(right) = &node.right else { return; }
-        if height_of(&right.left) > height_of(&right.right) {
-            let child_total = 1 + nodes_in(left_child(&node.right)) + nodes_in(right_child(&node.right));
-            rotate_right(&mut node.right, child_total);
+        if height_of(left_child(&node.right)) > height_of(right_child(&node.right)) {
+            rotate_right(&mut node.right);
+            node.height = next_height(&node.left, &node.right);
         }
-        rotate_left(at, total);
+        rotate_left(at);
     }
 }
 
-/// Puts `top`, one of whose sides has changed, back and turns it where a side stands out.
-fn settle[K: Key, V: type](at: &mut optional[own[Node[K, V]]], top: own[Node[K, V]]) -> usize
-    requires top.size == 1 + nodes_in(&top.left) + nodes_in(&top.right)
-    ensures result == old(top.size) && nodes_in(&*at) == result
+/// The entry of a node that holds no others.
+fn item_of[K: Key, V: type](leaf: Node[K, V]) -> Item[K, V]
+    requires !leaf.left.is_some() && !leaf.right.is_some()
 {
-    let total = top.size;
-    *at = .some(top);
-    rebalance(at, total);
-    return total;
+    match leaf.left {
+        .none => { }
+        .some(child) => { assert false; }
+    }
+    match leaf.right {
+        .none => { }
+        .some(child) => { assert false; }
+    }
+    return leaf.item;
 }
 
 fn insert_into[K: Key, V: type, F: Less[K.N]](
@@ -422,102 +415,73 @@ fn insert_into[K: Key, V: type, F: Less[K.N]](
     entry: Item[K, V],
     deep: usize,
     room: usize
-) -> (old: optional[Item[K, V]], size: usize) else Rejected[Item[K, V]]
+) -> optional[Item[K, V]] else Rejected[Item[K, V]]
     requires deep <= 128 && nodes_in(&*at) + room <= 1 << 32
-    ensures result.size == old(nodes_in(&*at)) + select(!result.old.is_some(), 1, 0)
-    ensures result.old.is_some() || room > 0
-    ensures nodes_in(&*at) == result.size
-    ensures else unchanged(nodes_in(&*at))
+    ensures result.is_some() || room > 0
+    ensures nodes_in(&*at) == old(nodes_in(&*at)) + select(result.is_some(), 0, 1)
+    ensures else unchanged(nodes_in(&*at)) && unchanged(height_of(&*at))
     uses allocate
-    decreases deep
 {
     if deep == 0 { fail Rejected(value: entry); }
-    match at {
-        .none => {
-            if room == 0 { fail Rejected(value: entry); }
-            let node = Node(item: entry, left: .none, right: .none, height: 1, size: 1);
-            let fresh = memory.allocate(node) else r {
-                let failed = r.value;
-                let item = failed.item;
-                let left = failed.left;
-                let right = failed.right;
-                match left {
-                    .none => { }
-                    .some(child) => { child.free_all(); }
-                }
-                match right {
-                    .none => { }
-                    .some(child) => { child.free_all(); }
-                }
-                fail Rejected(value: item);
-            }
-            *at = .some(fresh);
-            return old: .none, size: 1;
-        }
-        .some(_) => { }
+    let .some(top) = at else {
+        if room == 0 { fail Rejected(value: entry); }
+        let node = Node(item: entry, left: .none, right: .none, height: 1, size: 1);
+        let fresh = memory.allocate(node) else r { fail Rejected(value: item_of(r.value)); }
+        *at = .some(fresh);
+        return .none;
     }
-    let .some(mut top) = at.take() else { assert false; }
-    assert top.size == 1 + nodes_in(&top.left) + nodes_in(&top.right);
-    if before(&entry.key.name(), &top.item.key.name()) {
-        defer else { *at = .some(top); }
-        let (old: got, size: child_size) = insert_into(&mut top.left, before, entry, deep - 1, room)?;
-        top.height = next_height(&top.left, &top.right);
-        top.size = next_size(&top.left, &top.right);
-        return old: got, size: settle(at, top);
+    let replaced = if before(&entry.key.name(), &top.item.key.name()) {
+        insert_into(&mut top.left, before, entry, deep - 1, room)?
+    } else if before(&top.item.key.name(), &entry.key.name()) {
+        insert_into(&mut top.right, before, entry, deep - 1, room)?
+    } else {
+        return .some(top.item.replace(entry));
     }
-    if before(&top.item.key.name(), &entry.key.name()) {
-        defer else { *at = .some(top); }
-        let (old: got, size: child_size) = insert_into(&mut top.right, before, entry, deep - 1, room)?;
-        top.height = next_height(&top.left, &top.right);
-        top.size = next_size(&top.left, &top.right);
-        return old: got, size: settle(at, top);
-    }
-    let old_item = top.item.replace(entry);
-    let whole_size = top.size;
-    *at = .some(top);
-    return old: .some(old_item), size: whole_size;
+    top.height = next_height(&top.left, &top.right);
+    top.size = next_size(&top.left, &top.right);
+    rebalance(at);
+    return replaced;
 }
 
-/// Takes the leftmost entry out of `at` and returns it with the size of what is left there.
-fn detach_min[K: Key, V: type](
-    at: &mut optional[own[Node[K, V]]],
-    deep: usize
-) -> (item: Item[K, V], size: usize) else Missing
-    requires deep <= 128 && at.is_some()
-    ensures result.size == old(nodes_in(&*at)) - 1
-    ensures nodes_in(&*at) == result.size
-    ensures else unchanged(nodes_in(&*at))
-    decreases deep
+/// Takes the topmost entry out of `at`, where at most one side holds others, and puts that side in its place.
+fn take_out[K: Key, V: type](at: &mut optional[own[Node[K, V]]]) -> Item[K, V]
+    requires at.is_some() && !(left_child(&*at).is_some() && right_child(&*at).is_some())
+    ensures nodes_in(&*at) == old(nodes_in(&*at)) - 1
+{
+    let .some(mut top) = at.take() else { assert false; }
+    let item = top.item;
+    let left = top.left.take();
+    let right = top.right.take();
+    top.free();
+    match left {
+        .none => { *at = right; }
+        .some(child) => {
+            *at = .some(child);
+            match right {
+                .none => { }
+                .some(other) => { assert false; }
+            }
+        }
+    }
+    return item;
+}
+
+/// Takes the leftmost entry out of `at`.
+fn detach_min[K: Key, V: type](at: &mut optional[own[Node[K, V]]], deep: usize) -> Item[K, V] else Missing
+    requires deep <= 128
+    ensures nodes_in(&*at) == old(nodes_in(&*at)) - 1
+    ensures else unchanged(nodes_in(&*at)) && unchanged(height_of(&*at))
 {
     if deep == 0 { fail Missing(); }
-    let mut has_left = false;
-    match at {
-        .none => { }
-        .some(node) => { has_left = node.left.is_some(); }
-    }
-    if has_left {
-        let .some(mut top) = at.take() else { assert false; }
-        assert top.size == 1 + nodes_in(&top.left) + nodes_in(&top.right);
-        defer else { *at = .some(top); }
-        let (item: got, size: child_size) = detach_min(&mut top.left, deep - 1)?;
+    let .some(top) = at else { fail Missing(); }
+    if top.left.is_some() {
+        let item = detach_min(&mut top.left, deep - 1)?;
         top.height = next_height(&top.left, &top.right);
         top.size = next_size(&top.left, &top.right);
-        return item: got, size: settle(at, top);
+        rebalance(at);
+        return item;
     }
-    let .some(mut taken) = at.take() else { assert false; }
-    let item = taken.item;
-    let right = taken.right.take();
-    let left = taken.left.take();
-    taken.height = next_height(&taken.left, &taken.right);
-    taken.size = next_size(&taken.left, &taken.right);
-    taken.free();
-    match left {
-        .none => { }
-        .some(child) => { assert false; }
-    }
-    let rest_size = nodes_in(&right);
-    *at = right;
-    return item: item, size: rest_size;
+    return take_out(at);
 }
 
 fn remove_into[K: Key, V: type, F: Less[K.N]](
@@ -525,66 +489,26 @@ fn remove_into[K: Key, V: type, F: Less[K.N]](
     before: F,
     key: K.N,
     deep: usize
-) -> (item: Item[K, V], size: usize) else Missing
+) -> Item[K, V] else Missing
     requires deep <= 128
-    ensures result.size == old(nodes_in(&*at)) - 1
-    ensures nodes_in(&*at) == result.size
-    ensures else unchanged(nodes_in(&*at))
-    decreases deep
+    ensures nodes_in(&*at) == old(nodes_in(&*at)) - 1
+    ensures else unchanged(nodes_in(&*at)) && unchanged(height_of(&*at))
 {
     if deep == 0 { fail Missing(); }
-    match at {
-        .none => { fail Missing(); }
-        .some(_) => { }
+    let .some(top) = at else { fail Missing(); }
+    let item = if before(&key, &top.item.key.name()) {
+        remove_into(&mut top.left, before, key, deep - 1)?
+    } else if before(&top.item.key.name(), &key) {
+        remove_into(&mut top.right, before, key, deep - 1)?
+    } else if top.left.is_some() && top.right.is_some() {
+        top.item.replace(detach_min(&mut top.right, deep - 1)?)
+    } else {
+        return take_out(at);
     }
-    let .some(mut top) = at.take() else { assert false; }
-    assert top.size == 1 + nodes_in(&top.left) + nodes_in(&top.right);
-    if before(&key, &top.item.key.name()) {
-        defer else { *at = .some(top); }
-        let (item: got, size: child_size) = remove_into(&mut top.left, before, key, deep - 1)?;
-        top.height = next_height(&top.left, &top.right);
-        top.size = next_size(&top.left, &top.right);
-        return item: got, size: settle(at, top);
-    }
-    if before(&top.item.key.name(), &key) {
-        defer else { *at = .some(top); }
-        let (item: got, size: child_size) = remove_into(&mut top.right, before, key, deep - 1)?;
-        top.height = next_height(&top.left, &top.right);
-        top.size = next_size(&top.left, &top.right);
-        return item: got, size: settle(at, top);
-    }
-    let has_left = top.left.is_some();
-    let has_right = top.right.is_some();
-    if has_left && has_right {
-        defer else { *at = .some(top); }
-        let (item: next, size: right_size) = detach_min(&mut top.right, deep - 1)?;
-        let old = top.item.replace(next);
-        top.height = next_height(&top.left, &top.right);
-        top.size = next_size(&top.left, &top.right);
-        return item: old, size: settle(at, top);
-    }
-    let item = top.item;
-    let left = top.left.take();
-    let right = top.right.take();
     top.height = next_height(&top.left, &top.right);
     top.size = next_size(&top.left, &top.right);
-    top.free();
-    if has_left {
-        match right {
-            .none => { }
-            .some(child) => { child.free_all(); }
-        }
-        let rest_size = nodes_in(&left);
-        *at = left;
-        return item: item, size: rest_size;
-    }
-    match left {
-        .none => { }
-        .some(child) => { assert false; }
-    }
-    let rest_size = nodes_in(&right);
-    *at = right;
-    return item: item, size: rest_size;
+    rebalance(at);
+    return item;
 }
 
 pub record Missing;

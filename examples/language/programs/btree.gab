@@ -115,7 +115,6 @@ fn Disk.insert_below(self: &mut Disk, page: u32, levels: usize, key: u32, value:
     requires levels > 0 && levels <= MOST_LEVELS
     ensures self.levels == old(self.levels)
     ensures else self.levels == old(self.levels)
-    decreases levels
 {
     if levels == 1 {
         let leaf = self.node_mut(page)?;
@@ -147,7 +146,6 @@ fn Disk.insert_below(self: &mut Disk, page: u32, levels: usize, key: u32, value:
 fn Disk.collect(self: &Disk, page: u32, levels: usize, low: u32, high: u32, found: &mut List[Entry]) else Failed
     requires levels > 0 && levels <= MOST_LEVELS
     uses allocate
-    decreases levels
 {
     let node = self.node(page)?;
     if levels == 1 {

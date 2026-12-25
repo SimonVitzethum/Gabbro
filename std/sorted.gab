@@ -1,0 +1,96 @@
+// A table of fixed room from whole numbers to values, in the order of its keys. Its headers say what it holds: what
+// `put` has put in under a key `get` finds, and where `get` fails the key is not there. A caller builds on that without
+// reading the bodies. What a header here does not say is that the entries under other keys stay as they were: that
+// would need a value found for each key inside a property over all of them, and no clause has that form.
+
+pub record Sorted[K: integer, V: copied, N: usize] {
+    keys: [N]K;
+    values: [N]V;
+    used: usize;
+    invariant used <= N;
+    invariant forall i, j in 0 ..< used: i <= j ==> keys[i] <= keys[j];
+    invariant distinct(keys[0 ..< used]);
+}
+
+pub record Missing;
+pub record Full;
+
+/// An empty table; `key` and `value` fill the places that hold nothing yet.
+pub fn Sorted.new(key: K, value: V) -> Self ensures result.len == 0 {
+    return Sorted(keys: [key; N], values: [value; N], used: 0);
+}
+
+@field pub fn Sorted.len(self: &Self) -> usize ensures result == self.used && result <= N {
+    return self.used;
+}
+
+/// Is `value` held under `key`?
+pub fn Sorted.holds(self: &Self, key: K, value: V) -> bool {
+    return exists i in 0 ..< self.used: self.keys[i] == key && same_bits(self.values[i], value);
+}
+
+/// Is nothing held under `key`?
+pub fn Sorted.lacks(self: &Self, key: K) -> bool {
+    return forall i in 0 ..< self.used: self.keys[i] != key;
+}
+
+/// The first place whose key is not below `key`.
+fn Sorted.place(self: &Self, key: K) -> usize
+    ensures result <= self.used
+    ensures forall i in 0 ..< result: self.keys[i] < key
+    ensures forall i in result ..< self.used: self.keys[i] >= key
+{
+    let mut low: usize = 0;
+    let mut high = self.used;
+    while low < high
+        invariant forall i in 0 ..< low: self.keys[i] < key
+        invariant forall i in high ..< self.used: self.keys[i] >= key
+    {
+        let mid = low + (high - low) / 2;
+        if self.keys[mid] < key { low = mid + 1; } else { high = mid; }
+    }
+    return low;
+}
+
+pub fn Sorted.get(self: &Self, key: K) -> V else Missing
+    ensures self.holds(key, result)
+    ensures else self.lacks(key)
+{
+    let at = self.place(key);
+    if at == self.used || self.keys[at] != key { fail Missing(); }
+    return self.values[at];
+}
+
+/// Puts `value` in under `key`, in the place of what was there under it.
+pub fn Sorted.put(self: &mut Self, key: K, value: V) else Full
+    ensures self.holds(key, value)
+    ensures old(self.lacks(key)) ==> self.len == old(self.len) + 1
+    ensures else self.len == N && self.lacks(key)
+{
+    let at = self.place(key);
+    if at < self.used && self.keys[at] == key {
+        self.values[at] = value;
+        return;
+    }
+    if self.used == N { fail Full(); }
+    self.keys.move_within(source: at, target: at + 1, count: self.used - at);
+    self.values.move_within(source: at, target: at + 1, count: self.used - at);
+    self.keys[at] = key;
+    self.values[at] = value;
+    self.used += 1;
+}
+
+/// Takes the entry under `key` out.
+pub fn Sorted.remove(self: &mut Self, key: K) -> V else Missing
+    ensures old(self.holds(key, result))
+    ensures self.lacks(key) && self.len == old(self.len) - 1
+    ensures else self.lacks(key)
+{
+    let at = self.place(key);
+    if at == self.used || self.keys[at] != key { fail Missing(); }
+    let value = self.values[at];
+    self.keys.move_within(source: at + 1, target: at, count: self.used - at - 1);
+    self.values.move_within(source: at + 1, target: at, count: self.used - at - 1);
+    self.used -= 1;
+    return value;
+}

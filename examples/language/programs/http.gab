@@ -45,37 +45,26 @@ fn has_parent(path: &[]u8) -> bool {
     return true;
 }
 
-/// Appends the content type for a name, by its ending.
-fn append_content_type(reply: &mut List[u8], name: &[]u8) else OutOfMemory uses allocate {
-    if ends_with(name, ".html") || ends_with(name, ".htm") {
-        reply.append("Content-Type: text/html; charset=utf-8\r\n")?;
-        return;
+/// The endings of names, and the content type of each.
+const TYPES: [9]Kind = [
+    Kind(ending: ".html", name: "text/html; charset=utf-8"),
+    Kind(ending: ".htm", name: "text/html; charset=utf-8"),
+    Kind(ending: ".css", name: "text/css"),
+    Kind(ending: ".js", name: "text/javascript"),
+    Kind(ending: ".txt", name: "text/plain; charset=utf-8"),
+    Kind(ending: ".png", name: "image/png"),
+    Kind(ending: ".jpg", name: "image/jpeg"),
+    Kind(ending: ".jpeg", name: "image/jpeg"),
+    Kind(ending: ".svg", name: "image/svg+xml")
+];
+
+record Kind { ending: &[]u8; name: &[]u8; }
+
+fn content_type(name: &[]u8) -> &[]u8 {
+    for kind in &TYPES {
+        if ends_with(name, kind.ending) { return kind.name; }
     }
-    if ends_with(name, ".css") {
-        reply.append("Content-Type: text/css\r\n")?;
-        return;
-    }
-    if ends_with(name, ".js") {
-        reply.append("Content-Type: text/javascript\r\n")?;
-        return;
-    }
-    if ends_with(name, ".txt") {
-        reply.append("Content-Type: text/plain; charset=utf-8\r\n")?;
-        return;
-    }
-    if ends_with(name, ".png") {
-        reply.append("Content-Type: image/png\r\n")?;
-        return;
-    }
-    if ends_with(name, ".jpg") || ends_with(name, ".jpeg") {
-        reply.append("Content-Type: image/jpeg\r\n")?;
-        return;
-    }
-    if ends_with(name, ".svg") {
-        reply.append("Content-Type: image/svg+xml\r\n")?;
-        return;
-    }
-    reply.append("Content-Type: application/octet-stream\r\n")?;
+    return "application/octet-stream";
 }
 
 /// The status for a file that could not be read.
@@ -88,25 +77,19 @@ fn status_for(error: &FileError) -> u16 {
     }
 }
 
-/// Appends a whole refusals head for `code` to `reply`.
+fn meaning(code: u16) -> &[]u8 {
+    return match code {
+        403 => "Forbidden";
+        404 => "Not Found";
+        413 => "Content Too Large";
+        500 => "Internal Server Error";
+        _ => "Bad Request";
+    }
+}
+
+/// Appends a whole answer without content for `code`.
 fn append_refusal(reply: &mut List[u8], code: u16) else OutOfMemory uses allocate {
-    if code == 403 {
-        text.append(reply, "HTTP/1.1 {code} Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
-        return;
-    }
-    if code == 404 {
-        text.append(reply, "HTTP/1.1 {code} Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
-        return;
-    }
-    if code == 413 {
-        text.append(reply, "HTTP/1.1 {code} Content Too Large\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
-        return;
-    }
-    if code == 500 {
-        text.append(reply, "HTTP/1.1 {code} Internal Server Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
-        return;
-    }
-    text.append(reply, "HTTP/1.1 {code} Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
+    text.append(reply, "HTTP/1.1 {code} {meaning(code)}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
 }
 
 /// The name under `ROOT` for a request path, where the path is fit to serve.
@@ -157,7 +140,7 @@ fn talk(connection: &mut Connection) else Failed {
     }
     defer bytes.free();
     text.append(&mut reply, "HTTP/1.1 200 OK\r\nContent-Length: {bytes.len}\r\n")?;
-    append_content_type(&mut reply, target.items())?;
+    text.append(&mut reply, "Content-Type: {content_type(target.items())}\r\n")?;
     reply.append("Connection: close\r\n\r\n")?;
     connection.write(reply.items(), until)?;
     connection.write(bytes.items(), until)?;

@@ -192,9 +192,7 @@ implement[K: Key, V: type, H: heap = heap] Draining[Item[K, V]] for Items[K, V, 
     fn left(self: &Self) -> usize { return self.places.len - self.at; }
 
     fn next(self: &mut Self) -> Item[K, V] else Empty {
-        while self.at < self.places.len
-            invariant forall i in 0 ..< self.at: self.places[i].is_none()
-        {
+        while self.at < self.places.len {
             let place = self.places[self.at].take();
             self.at += 1;
             if let .some(item) = place { return item; }

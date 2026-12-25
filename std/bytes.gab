@@ -1,0 +1,87 @@
+// Values one behind the other in bytes: a message, a packet, a page. A Source gives them from the front, a Target takes
+// them. Neither copies the bytes or needs memory, and what does not fit is a failure with a name, so a parser has no
+// place to count and no length to compare.
+
+pub union ByteOrder { little; big; }
+
+/// The bytes of a Target do not suffice.
+pub record Full;
+
+/// Bytes with the part that is still to be read: `Source(rest: packet)`.
+pub record Source { pub rest: &[]u8; }
+
+pub fn Source.is_empty(self: &Self) -> bool ensures result == (self.rest.len == 0) {
+    return self.rest.len == 0;
+}
+
+/// The next `count` bytes.
+pub fn Source.take(self: &mut Self, count: usize) -> &[]u8 from self.rest else Malformed
+    ensures result.len == count && self.rest.len == old(self.rest.len) - count
+    ensures else self.rest.len < count && unchanged(self.rest.len)
+{
+    let all = self.rest;
+    if all.len < count { fail Malformed(); }
+    self.rest = &all[count ..];
+    return &all[0 ..< count];
+}
+
+pub fn Source.byte(self: &mut Self) -> u8 else Malformed
+    ensures self.rest.len == old(self.rest.len) - 1
+    ensures else unchanged(self.rest.len)
+{
+    return self.take(1)?[0];
+}
+
+pub fn Source.number[T: integer + wire](self: &mut Self, order: ByteOrder) -> T else Malformed
+    ensures self.rest.len == old(self.rest.len) - size_of::[T]()
+{
+    let value = *decode::[T](self.take(size_of::[T]())?)?;
+    return match order {
+        .little => value;
+        .big => bits.reverse_bytes(value);
+    }
+}
+
+/// Bytes with the part that is written: `Target(all: &mut buffer, len: 0)`.
+pub record Target {
+    all: &mut []u8;
+    pub len: usize;
+    invariant len <= all.len;
+}
+
+pub fn Target.new(all: &mut []u8) -> Target from all ensures result.len == 0 {
+    return Target(all, len: 0);
+}
+
+/// What is written so far.
+pub fn Target.bytes(self: &Self) -> &[]u8 from self ensures result.len == self.len {
+    return &self.all[0 ..< self.len];
+}
+
+/// Writes all of `bytes`, or nothing.
+pub fn Target.append(self: &mut Self, bytes: &[]u8) else Full
+    ensures self.len == old(self.len) + bytes.len
+    ensures else unchanged(self.len)
+{
+    if self.all.len - self.len < bytes.len { fail Full(); }
+    self.all[self.len ..< self.len + bytes.len].copy_from(bytes);
+    self.len += bytes.len;
+}
+
+pub fn Target.byte(self: &mut Self, value: u8) else Full
+    ensures self.len == old(self.len) + 1
+    ensures else unchanged(self.len)
+{
+    self.append(&[value])?;
+}
+
+pub fn Target.number[T: integer + wire](self: &mut Self, value: T, order: ByteOrder) else Full
+    ensures self.len == old(self.len) + size_of::[T]()
+    ensures else unchanged(self.len)
+{
+    let stored = match order {
+        .little => value;
+        .big => bits.reverse_bytes(value);
+    }
+    self.append(bytes_of(&stored))?;
+}
