@@ -46,6 +46,12 @@ fn ClaimController.change(self: &ClaimController, r: &mut Routes, line: u32, pro
     r.target[line as usize] = processor;
 }
 
+fn Routes.is_active(self: &Routes, line: u32, processor: usize) -> bool
+    requires line < LINES as u32 && processor < cpu.most
+{
+    return (self.enabled[processor][line as usize / 32] >> (line % 32)) % 2 == 1;
+}
+
 fn Routes.target_of(self: &Routes, line: u32) -> usize
     requires line < LINES as u32
     ensures result < cpu.most
@@ -77,10 +83,13 @@ implement interrupts.Controller for ClaimController {
         with r = routes.lock() { self.change(r, line, r.target_of(line), active: false); }
     }
 
+    /// The line stays as active as it was.
     fn route(self: &Self, line: u32, processor: usize) uses lock routes {
         with r = routes.lock() {
-            self.change(r, line, r.target_of(line), active: false);
-            self.change(r, line, processor, active: true);
+            let before = r.target_of(line);
+            let active = r.is_active(line, before);
+            self.change(r, line, before, active: false);
+            self.change(r, line, processor, active);
         }
     }
 
