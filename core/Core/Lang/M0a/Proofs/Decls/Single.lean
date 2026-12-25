@@ -36,6 +36,27 @@ theorem KCode.starts_none {k : KCode} (h : k.All Atom.Plain) : k.starts = [] :=
       | _ => rfl
     | _ => rfl
 
+/-- Plain lines are those of a program of one context. -/
+theorem KCode.alone_of {k : KCode} (h : k.All Atom.Plain) : k.alone = true :=
+  List.all_eq_true.mpr fun l hl => by
+    cases l with
+    | atom a =>
+      cases a with
+      | more x on => exact (h.lines hl).elim
+      | _ => rfl
+    | _ => rfl
+
+/-- A program of one context starts none. -/
+theorem KCode.alone_starts {k : KCode} (h : k.alone = true) : k.starts = [] :=
+  List.filterMap_eq_nil_iff.mpr fun l hl => by
+    have h := List.all_eq_true.mp h l hl
+    cases l with
+    | atom a =>
+      cases a with
+      | more x on => exact absurd h nofun
+      | _ => rfl
+    | _ => rfl
+
 theorem Body.plain_starts : ∀ b : Body, b.plain = true → b.started = []
   | .done, _ | .ret, _ => rfl
   | .letNum _ _ _ _ k, h | .letLoad _ _ _ _ k, h | .store _ _ _ k, h | .free _ k, h | .setNum _ _ k, h

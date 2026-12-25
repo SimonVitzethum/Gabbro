@@ -62,7 +62,8 @@ def Around.Fits (m : Around) : Atom → Prop
   | .more (.join c) _ => ∀ y, m.yard = some y → y.ctx c < 2 ^ 64 ∧ y.kid c < 2 ^ 28
   | .more (.lock l _) _ => ∀ y, m.yard = some y → 8 * y.next l < 2 ^ 64 ∧ 8 * y.turn l < 2 ^ 64
   | .more (.unlock l) _ => ∀ y, m.yard = some y → 8 * y.turn l < 2 ^ 64
-  | .load _ a _ | .store a _ _ | .more (.allocL a _ _ _ _ _) _ => ∀ c, m.cell a = some c → 8 * c < 2 ^ 64
+  | .load _ a _ | .store a _ _ | .free a | .more (.allocL a _ _ _ _ _) _ => ∀ c, m.cell a = some c → 8 * c < 2 ^ 64
+  | .more (.share a _) _ | .more (.grant a _) _ => ∀ y, m.yard = some y → 8 * y.home a < 2 ^ 64
   | _ => True
 
 theorem Around.alone (hy : m.yard = none) (a : Atom) : m.Fits a := by
@@ -73,9 +74,20 @@ theorem Around.alone (hy : m.yard = none) (a : Atom) : m.Fits a := by
 theorem Sits.mono {c : SCode} {l h1 h2 : Nat} (h : Sits c l h1) (hl : h1 ≤ h2) : Sits c l h2 :=
   fun i x hx => ⟨(h i x hx).1, fun t ht => Nat.le_trans ((h i x hx).2 t ht) hl⟩
 
+theorem straight_cons' {x : S.SInstr × Option S.SOp} {c : SCode} (h : Straight x.1) (hc : ∀ y ∈ c, Straight y.1) :
+    ∀ y ∈ x :: c, Straight y.1 := List.forall_mem_cons.mpr ⟨h, hc⟩
+
+theorem straight_nil' : ∀ y ∈ ([] : SCode), Straight y.1 := fun _ h => nomatch h
+
+theorem hand_sits {y : Yard} {a c l : Nat} {keep : Bool} (hc : InReach c) (ha : 8 * y.home a < 2 ^ 64) :
+    Sits (handI y a c keep) l (l + (handI y a c keep).length) :=
+  Sits.straight (straight_cons' (straight_getI _ hc) (straight_cons' (straight_movRI _ ha)
+    (straight_cons' (straight_movRI _ zero_fits) straight_nil'))) (Nat.le_refl _)
+
 /-- A line of the thin forms is closed. -/
 theorem sits_more {x : Extra} {on : x.on = true} {l hi : Nat} (hf : m.Fits (.more x on))
-    (ha : ∀ r ∈ (Atom.more x on).writes, InReach r) (hl : l + (m.more x l).length ≤ hi) : Sits (m.more x l) l hi := by
+    (ha : ∀ r ∈ (Atom.more x on).writes ++ (Atom.more x on).reads, InReach r)
+    (hl : l + (m.more x l).length ≤ hi) : Sits (m.more x l) l hi := by
   cases hy : m.yard with
   | none =>
     rw [more_alone hy]
@@ -98,13 +110,16 @@ theorem sits_more {x : Extra} {on : x.on = true} {l hi : Nat} (hf : m.Fits (.mor
         exact sits_nil
       | some c =>
         have h1 : 8 * c < 2 ^ 64 := hf c (by rw [Around.cell, hy]; exact hc)
-        have h2 : (Extra.allocL a s w b n q).image y l = some (placeI c s) := congrArg (Option.map _) hc
+        have h2 : (Extra.allocL a s w b n q).image y l = some (placeI c s a) := congrArg (Option.map _) hc
         rw [h2] at hl ⊢
-        exact Sits.plain (straight_cons (straight_movRI _ h1) (straight_cons (straight_movRI _ zero_fits)
-          (straight_cons (straight_store _ (Nat.two_pow_pos 31)) (straight_cons
-            (straight_movRI _ (Nat.le_of_ble_eq_true rfl)) (straight_cons
-                (straight_putI _ (ha s (List.mem_cons_of_mem _ List.mem_cons_self)))
-              straight_nil))))) (by rw [Option.getD_some, placeI, plain, List.length_map] at hl; exact hl)
+        exact Sits.straight (straight_cons' (straight_movRI _ h1) (straight_cons'
+          (straight_movRI _ (Nat.le_of_ble_eq_true rfl)) (straight_cons' (straight_movRI _ zero_fits)
+            (straight_cons' (straight_store _ (Nat.two_pow_pos 31)) (straight_cons'
+              (straight_movRI _ (Nat.le_of_ble_eq_true rfl)) (straight_cons'
+                (straight_putI _ (ha s (List.mem_cons_of_mem _ List.mem_cons_self))) straight_nil')))))) hl
+    | mark | require => exact Sits.straight (straight_cons' (straight_movRI _ zero_fits) straight_nil') hl
+    | share a c | grant a c =>
+      exact (hand_sits (ha c (List.mem_cons_of_mem _ List.mem_cons_self)) (hf y hy)).mono hl
     | _ => exact sits_nil
 
 /-- The image of an instruction line is closed. -/
@@ -127,8 +142,8 @@ theorem sits_atom (a : Atom) {l hi : Nat} (hf : m.Fits a) (ha : ∀ r ∈ a.writ
     cases hc : m.cell a with
     | some c =>
       rw [hc] at hl
-      exact Sits.plain (straight_cons (straight_movRI _ (hf c hc)) (straight_cons (straight_load _ h0)
-        (straight_cons (straight_putI _ (ha _ mem)) straight_nil))) (pl ▸ hl)
+      exact Sits.straight (straight_cons' (straight_movRI _ (hf c hc)) (straight_cons' (straight_load _ h0)
+        (straight_cons' (straight_putI _ (ha _ mem)) straight_nil'))) hl
     | none =>
     rw [hc] at hl
     exact Sits.plain (straight_append (straight_wordAt (ha _ (more mem)) (ha _ (more (more mem))))
@@ -139,8 +154,8 @@ theorem sits_atom (a : Atom) {l hi : Nat} (hf : m.Fits a) (ha : ∀ r ∈ a.writ
     cases hc : m.cell a with
     | some c =>
       rw [hc] at hl
-      exact Sits.plain (straight_cons (straight_movRI _ (hf c hc)) (straight_cons
-        (straight_getI _ (ha _ (more (more mem)))) (straight_cons (straight_store _ h0) straight_nil))) (pl ▸ hl)
+      exact Sits.straight (straight_cons' (straight_movRI _ (hf c hc)) (straight_cons'
+        (straight_getI _ (ha _ (more (more mem)))) (straight_cons' (straight_store _ h0) straight_nil'))) hl
     | none =>
     rw [hc] at hl
     exact Sits.plain (straight_append (straight_wordAt (ha _ mem) (ha _ (more mem)))
@@ -151,7 +166,9 @@ theorem sits_atom (a : Atom) {l hi : Nat} (hf : m.Fits a) (ha : ∀ r ∈ a.writ
     have hl : l + (freeBy a (size a) (m.cell a)).length ≤ hi := hl
     show Sits (freeBy a (size a) (m.cell a)) l hi
     cases hc : m.cell a with
-    | some c => exact sits_nil
+    | some c =>
+      rw [hc] at hl
+      exact Sits.straight (straight_cons' (straight_movRI _ (hf c hc)) (straight_cons' (z _) straight_nil')) hl
     | none =>
     rw [hc] at hl
     exact Sits.straight (straight_marked (straight_cons (straight_getI _ (ha _ mem)) (straight_cons
@@ -171,7 +188,7 @@ theorem sits_atom (a : Atom) {l hi : Nat} (hf : m.Fits a) (ha : ∀ r ∈ a.writ
     exact Sits.plain (straight_cons (straight_getI _ (ha _ (more mem))) (straight_cons (straight_putI _ (ha _ mem))
       straight_nil)) (pl ▸ hl)
   | more x on =>
-    exact sits_more hf (fun r hr => ha r (List.mem_append_left _ hr)) hl
+    exact sits_more hf ha hl
   | assert r =>
     exact Sits.straight (fun x hx => (List.mem_cons.mp hx).elim (fun e => e ▸ straight_getI _ (ha _ mem)) fun hx =>
       (List.mem_singleton.mp hx) ▸ z _) hl

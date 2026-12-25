@@ -165,7 +165,7 @@ theorem Cast.On.locks (O : Z.Ok img os hw W) {on : (Extra.lock l n).on = true}
   have hR := more_rel (n := 8) hr (.more (.lock hfree hord hw'))
     (by rw [lock_image (O.yard c hc)]; rfl) T.at_ hH
   obtain ⟨r, hr1, hr2⟩ := hT.rooms
-  refine Cast.Way.there (.here (.inl hR)) (fun _ => ⟨_, by rw [startsOf_append]; exact List.append_nil _,
+  refine Cast.Way.there (.here hR) (fun _ => ⟨_, by rw [startsOf_append]; exact List.append_nil _,
       hob.act (.more (.lock hfree hord hw'))⟩) hc
     ⟨hσ.buf, hσ.rip, hσ.reg, rfl, T.words hT.small, fun _ _ => rfl, fun b hb => hown b (hT.own b hb),
       ⟨r, hr1, hr2.owned fun b _ => hown b⟩, by rw [hσ.deal, T.deal]; exact hT.due⟩
@@ -218,7 +218,7 @@ theorem Cast.On.unlocks (O : Z.Ok img os hw W) {on : (Extra.unlock l).on = true}
         exact nomatch (hgate h0).symm.trans hkey.1⟩
   have hR := more_rel (n := 3) hr (.more (.unlock hheld hkey)) (by rw [unlock_image (O.yard c hc)]; rfl) T.at_ hH
   obtain ⟨r, hr1, hr2⟩ := hT.rooms
-  refine Cast.Way.there (.here (.inl hR)) (fun _ => ⟨_, by rw [startsOf_append]; exact List.append_nil _,
+  refine Cast.Way.there (.here hR) (fun _ => ⟨_, by rw [startsOf_append]; exact List.append_nil _,
       hob.act (.more (.unlock hheld hkey))⟩) hc
     ⟨hσ.buf, hσ.rip, hσ.reg, rfl, T.words hT.small, fun _ _ => rfl,
       fun b hb => hown b (hT.own b hb) fun h1 => (A.keeps_still hc h1).2.2 hb,

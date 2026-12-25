@@ -47,7 +47,7 @@ theorem context_encoded {c : SCode} (hc : Encoded c) (hk : k.slots ≤ 2 ^ 27)
 /-- What is known of the locks below `N` and of the contexts the lines name has an encoding, so each line has one. -/
 theorem fits_yard {y : Yard} {o : Option S.SOp} {N : Nat} (hl : k.All (Atom.LockUnder N))
     (h1 : ∀ l, l < N → 8 * y.next l < 2 ^ 64 ∧ 8 * y.turn l < 2 ^ 64)
-    (h4 : ∀ a c, y.cell a = some c → 8 * c < 2 ^ 64)
+    (h2 : ∀ l, l < N → 8 * y.home l < 2 ^ 64) (h4 : ∀ a c, y.cell a = some c → 8 * c < 2 ^ 64)
     (h : ∀ r ∈ k.names, y.entry r < 2 ^ 64 ∧ y.stack r < 2 ^ 64 ∧ y.kid r < 2 ^ 28)
     (h5 : ∀ r ∈ k.names, y.ctx r < 2 ^ 64) (a : Atom)
     (ha : KLine.atom a ∈ k.lines) : (⟨o, some y⟩ : Around).Fits a := by
@@ -70,6 +70,13 @@ theorem fits_yard {y : Yard} {o : Option S.SOp} {N : Nat} (hl : k.All (Atom.Lock
   · exact h4 _
   · exact h4 _
   · exact h4 _
+  · exact h4 _
+  · intro y' e
+    cases e
+    exact h2 _ hn
+  · intro y' e
+    cases e
+    exact h2 _ hn
   · trivial
 
 section locks
@@ -90,6 +97,9 @@ theorem yard_locks (k : KCode) (own : Nat) (hl : l < textLimit + 2) :
   have h := lock_word (Nat.le_of_lt_succ hl)
   ⟨Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 8 (Nat.le_add_right _ 2)) h,
     Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 8 (Nat.le_succ _)) h⟩
+
+theorem yard_homes (k : KCode) (own : Nat) (hl : l < textLimit + 2) : 8 * (k.yardAt own).home l < 2 ^ 64 :=
+  lock_word (Nat.le_of_lt_succ hl)
 
 theorem yard_cells (k : KCode) (own : Nat) (h : k.latchEnd ≤ textLimit + 1) (a c : Nat)
     (hc : (k.yardAt own).cell a = some c) : 8 * c < 2 ^ 64 := by
@@ -123,7 +133,7 @@ theorem Prog.Ok.crew_encodes (hp : p.Ok) (hc : p.crew ≠ [])
     rw [p.codeOf_zero] at hu
     refine context_encoded (lead_encoded _ _ hp.latch_main) (hp.slots_main.trans ?_)
       (fits_yard hu (fun l hl => yard_locks _ _ (Nat.lt_of_lt_of_le hl hs))
-          (yard_cells _ _ hp.latch_main) h fun r _ => hw r)
+          (fun l hl => yard_homes _ _ (Nat.lt_of_lt_of_le hl hs)) (yard_cells _ _ hp.latch_main) h fun r _ => hw r)
     rw [textLimit]
     exact Nat.le_of_ble_eq_true rfl
   · obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hg
@@ -139,7 +149,8 @@ theorem Prog.Ok.crew_encodes (hp : p.Ok) (hc : p.crew ≠ [])
     rw [h6]
     refine .append (context_encoded (enter_encoded (straight_movRR _ _) _) ((KCode.slots_words _).trans
       (hf.trans (by rw [workerWords]; exact Nat.le_of_ble_eq_true rfl)))
-      (fits_yard hu (fun l hl => yard_locks _ _ (Nat.lt_of_lt_of_le hl hs)) (yard_cells _ _ hw)
+      (fits_yard hu (fun l hl => yard_locks _ _ (Nat.lt_of_lt_of_le hl hs))
+        (fun l hl => yard_homes _ _ (Nat.lt_of_lt_of_le hl hs)) (yard_cells _ _ hw)
         (fun r hr => ?_) fun r hr => ?_))
       fun x hx => ?_
     · rw [hp.nameless hm] at hr

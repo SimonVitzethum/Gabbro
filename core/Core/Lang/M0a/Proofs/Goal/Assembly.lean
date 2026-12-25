@@ -92,7 +92,7 @@ theorem goal_effectsFree (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
     place is a later stage. -/
 theorem legs_of (M : CodeModel)
     (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t) (hsite : M.siteOf = siteOfAddr)
-    (hrules : M.srules = srules) (hown : M.ownMemory = ownMemory) (hlock : ∀ t, M.lockMemory t = [])
+    (hrules : M.srules = srules) (hown : M.ownMemory = ownMemory) (hlock : M.lockMemory = lockMemory)
     (hload : M.loadFree = canonicalLoaderFreeCtl) : GabbroLegs M := by
   have guaranteesA := aGuarantees M ha he
   have guaranteesAFree := aGuaranteesFrom M ha he
@@ -137,14 +137,20 @@ theorem stage_siteOf : stage.siteOf = siteOfAddr := rfl
 theorem stage_srules : stage.srules = srules := rfl
 
 theorem stage_ownMemory : stage.ownMemory = ownMemory :=
-  have h : ∀ f, ({ model template with ownMemory := f } : CodeModel).ownMemory = f := fun _ => rfl
-  h ownMemory
+  have h : ∀ f g, ({ model template with ownMemory := f, lockMemory := g } : CodeModel).ownMemory = f :=
+    fun _ _ => rfl
+  h ownMemory lockMemory
+
+theorem stage_lockMemory : stage.lockMemory = lockMemory :=
+  have h : ∀ f g, ({ model template with ownMemory := f, lockMemory := g } : CodeModel).lockMemory = g :=
+    fun _ _ => rfl
+  h ownMemory lockMemory
 
 theorem stage_loadFree : stage.loadFree = canonicalLoaderFreeCtl := rfl
 
 /-- Every leg of the goal holds for the model of the stage. -/
 theorem stage_legs : GabbroLegs stage :=
-  legs_of stage (fun _ => rfl) (fun _ => rfl) stage_siteOf stage_srules stage_ownMemory (fun _ => rfl)
+  legs_of stage (fun _ => rfl) (fun _ => rfl) stage_siteOf stage_srules stage_ownMemory stage_lockMemory
     stage_loadFree
 
 end Gabbro.Core.Lang.M0a

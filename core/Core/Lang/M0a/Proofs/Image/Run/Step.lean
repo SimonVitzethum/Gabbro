@@ -30,6 +30,7 @@ theorem Alive.asked (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T 
     exact Option.some.inj hi
   have move : ∀ {g n m}, I.code (ptOf t s).rip = some (.movRI g n, m) → False := fun hc => by cases hcode hc
   cases ht with
+  | lent hy | noted hy => exact absurd H.alone.yard hy
   | go hc hs => rw [hcode hc] at hs; cases hs
   | held hc | drop hc | given hc | enter hc | leave hc => exact (move hc).elim
   | send _ hx => exact .inl hx
