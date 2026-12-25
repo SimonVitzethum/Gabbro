@@ -3367,8 +3367,9 @@ An outside party answers anything, at any time or never, changes shared memory w
 2. Every wait for the outside has a deadline and an `else`, or stands in an entry whose function type is `never` or that
    is declared `endless`. A wait without `until:`, and `wait_endless` elsewhere, are refused [`deadline-missing`]. One
    wait has none: a host call holds its context until the system returns (section 12.5), so a read or write of a file
-   takes as long as the disk does, and one of a pipe as long as the program at its other end wants. `Reader.ready`
-   stands before a read where that matters, and has the deadline (section 14.3).
+   takes as long as the disk does. A program at the other end of a pipe may never read or write, so the operations of
+   `std.pipes` take `until:` like those of a connection. The standard input may be anything: where that matters
+   `Reader.ready` stands before the read and has the deadline (section 14.3).
 3. Memory that a party can write is `shared.exposed[T]`: so is what a loan for `.shared` borrows, each part of it that
    is not `atomic`, and what `as_layout`, `as_slice`, `bytes` and `array` make of it. It is read through its `atomic`
    fields, or copied once by `shared.copy_in(&s, &mut mine)` and judged as the copy; any other read, and passing it
@@ -4638,6 +4639,7 @@ These modules are ordinary Gabbro text in the folder [std](../std/README.md). Th
 | [`std.local`](../std/linux/local.gab) | `Local`, `Door`, messages with open files between programs of one machine | `local.pair()`, `Local.open(name)`, `accept(until)`, `send(bytes, files, until)`, `receive(&mut text, &mut files, until)` |
 | [`std.rings`](../std/linux/rings.gab) | `Rings`, many reads and writes for one call | `add(file)`, `read(file, at, count)`, `write(file, at, bytes)`, `submit(least)`, `under_way()`, `wait(until)`, `next()`, `ask_to_stop(file)` |
 | [`std.programs`](../std/linux/programs.gab) | `Order`, `Running`, `Ending`, other programs | `programs.start(order)`, `ended(until)`, `wait_or_stop(until)`, `stop()`, `ask_to_stop()` |
+| [`std.pipes`](../std/linux/pipes.gab) | `Incoming`, `Outgoing`, the end of a pipe that stays here | `pipes.incoming()`, `pipes.outgoing()` give it with the end for the other program; `read`, `read_line`, `write` with `until:`, as of a connection |
 
 A file is open for one thing, and its type says for which: a `Reader` has no `write`. An error names its cause, so a
 program can answer a missing file otherwise than a full disk. A name is text without a zero byte; no file has one with
@@ -4656,7 +4658,7 @@ pub fn Reader.read(self: &mut Reader, target: &mut List[u8]) -> usize else FileE
 pub fn read_all(name: &[]u8, most: usize) -> List[u8] else FileError;  // The whole file, if it has no more bytes
 /// For a file that holds a key: the bytes are labelled, and the buffer is erased. Not after `read` or `read_line`.
 pub fn Reader.read_secret(self: &mut Reader, target: &mut List[secret[u8]]) -> usize else FileError;
-/// Returns when `read` finds something or the end: for a pipe or the standard input, where somebody else writes.
+/// Returns when `read` finds something or the end: for the standard input, where somebody else may write.
 pub fn Reader.ready(self: &mut Reader, until: deadline) else Timeout;
 /// `line` becomes the next line without its end; false at the end of the file. So
 /// `while file.read_line(&mut line, most: 4096)? { }` runs over all lines; its measure is `left`, `1 << 62` at first.
@@ -4690,11 +4692,10 @@ pub fn remove(name: &[]u8) else FileError;  // also: create_folder, remove_folde
 pub fn rename(old: &[]u8, new: &[]u8) else FileError;  // `new` replaces a file of that name in one step
 /// The names in a folder, each with a zero behind it.
 pub fn names_in(folder: &[]u8, target: &mut List[u8]) else FileError;
-/// A `Handle` is an open file or an end of a pipe that is not read here: it is given to a program, closed by `close`,
+/// A `Handle` is an open file or an end of a pipe that is not used here: it is given to a program, closed by `close`,
 /// or becomes a `Reader` or `Writer` by `reader` or `writer`.
 pub fn Handle.open(name: &[]u8) -> Handle else FileError;
 pub fn Handle.nothing() -> Handle else FileError;  // Reads nothing, and what is written is gone
-pub fn pipe() -> (reading: Handle, writing: Handle) else FileError;
 // std/linux/programs.gab, signatures
 pub record Order {
     pub file: &[]u8;  // From `folder` if it does not begin with `/`; never looked for in PATH
@@ -4716,6 +4717,10 @@ pub fn Running.ask_to_stop(self: &Running);
 pub fn Running.wait_or_stop(self: Running, until: deadline) -> Ending else host.Refused;
 pub fn Running.stop(self: Running) -> Ending else host.Refused;  // At once, where it stands
 pub union Ending { code(u32); stopped(u32); }
+// std/linux/pipes.gab, signatures
+/// A pipe to another program. `there` is given away; `here` is a `Reading`, or a `Writing`, as below, and has `close`.
+pub fn incoming() -> (here: Incoming, there: files.Handle) else sockets.SocketError;
+pub fn outgoing() -> (here: Outgoing, there: files.Handle) else sockets.SocketError;
 // std/linux/sockets.gab, signatures
 /// `{e}` tells it in words too.
 pub union SocketError { timeout(Timeout); closed; refused; unreachable; in_use; not_allowed; too_long;
@@ -4730,7 +4735,7 @@ pub fn Listener.accept(self: &mut Listener, until: deadline) -> Connection else 
 pub fn Listener.close(self: Listener);  // also: Connection.close, Incoming.close, Outgoing.close, Packets.close
 /// `c.peer` is the address of the other end.
 pub fn Connection.open(address: Address, until: deadline) -> Connection else SocketError;
-/// A `Connection` and its half `Incoming`.
+/// A `Connection`, its half `Incoming`, and a pipe that is read.
 pub interface Reading {
     /// Its socket, and what has arrived and is not yet read.
     fn source(self: &mut Self) -> Source from self;
@@ -4740,7 +4745,7 @@ pub interface Reading {
     fn read_exactly(self: &mut Self, target: &out []u8, until: deadline) else SocketError;
     fn read_line(self: &mut Self, line: &mut List[u8], most: usize, until: deadline) else SocketError;
 }
-/// A `Connection` and its half `Outgoing`.
+/// A `Connection`, its half `Outgoing`, and a pipe that is written.
 pub interface Writing {
     fn sink(self: &mut Self) -> Sink from self;
     /// Returns when the system has taken all bytes; whether they arrive only an answer of the other side tells.
@@ -4769,35 +4774,29 @@ pub fn Packets.twin(self: &Packets) -> Packets else SocketError;
 takes one line. What a program gives away it no longer has, so whoever reads the other end of a pipe finds its end:
 
 ```gabbro
-use std.files, std.list.List, std.programs.Order;
+use std.list.List, std.pipes, std.pipes.Incoming, std.programs.Order;
 
 declare app: domain(memory: 8 << 20);
 
 /// What the compiler `file` says of itself.
 fn version_of(file: &[]u8) -> List[u8] else Failed {
-    let (reading, writing) = files.pipe()?;
-    let mut answer = reading.reader() else {
-        writing.close();
-        fail Failed();
-    }
+    let (here: mut answer, there) = pipes.incoming()?;
     defer answer.close();
-    let order = Order(file, arguments: &["--version"], output: .given(writing), errors: .nothing);
+    let order = Order(file, arguments: &["--version"], output: .given(there), errors: .nothing);
     let program = programs.start(order)?;
     defer { let _ = program.stop() else { } }
     let mut said = List.create::[u8](256)?;
     defer else said.free();
     let until = time.seconds(5).from_now();
     loop bounded until {
-        answer.ready(until)?;
-        if answer.read(&mut said)? == 0 { return said; }
+        if answer.read(&mut said, until)? == 0 { return said; }
     } else fail Failed();
 }
 ```
 
 A `Running` is linear, so no program is started and forgotten [`value-leaked`], and both ways to be rid of one come to
 an end: a program can fill a pipe that nobody reads any more, or wait for input that never comes, so none waits for its
-end without a deadline. Where another program writes what is read, `ready` waits first, with a deadline (section 12.2).
-If the program that started it ends first, by a crash for instance, the new one goes on.
+end without a deadline. If the program that started it ends first, by a crash for instance, the new one goes on.
 [tools/together](../examples/language/tools/together.gab) runs the lines of a file side by side.
 
 ## 15. Time and budgets

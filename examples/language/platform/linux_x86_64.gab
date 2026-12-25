@@ -67,6 +67,7 @@ declare linux_x86_64: platform(
         call(name: "pidfd_send_signal", number: 424, waits: false,
             arguments: [.number, .number, .exactly(0), .exactly(0)]),
         call(name: "pipe2", number: 293, waits: false, arguments: [.writes(most: 8), .number]),
+        call(name: "fcntl_no_waiting", number: 72, waits: false, arguments: [.number, .exactly(4), .exactly(0x800)]),
         call(name: "futex_sleep", number: 202,
             arguments: [.word, .exactly(9), .number, .until, .exactly(0), .exactly(0xFFFF_FFFF)]),
         call(name: "futex_wake", number: 202, waits: false,
