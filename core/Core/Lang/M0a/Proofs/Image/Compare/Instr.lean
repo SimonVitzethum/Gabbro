@@ -11,98 +11,142 @@ public import Core.Lang.M0a.Proofs.Image.Compare.Twin
 namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Goal
+open Gabbro.Core.S.Ledger (bufOf bufOf_some bufOf_upd)
 
-variable {k : KCode} {img : S.SImage} {os : S.Os} {hw hw' : S.SHw} {s s' s₁ : S.SState} {t t' t₁ : S.Thread} {b : Bool}
-  {i : S.SInstr} {m₁ : S.Bytes}
+variable {Fit : Nat → Know → Prop} {img : S.SImage} {os : S.Os} {hw hw' : S.SHw} {s s' s₁ : S.SState} {K : Know}
+  {t t' t₁ : S.Thread} {i : S.SInstr} {m₁ : S.Bytes} {k : Nat}
+
+/-- A word at a multiple of eight crosses no line. -/
+theorem mod_line {a : Nat} (h : a % 8 = 0) : a % 64 ≤ 56 := by
+  have h1 : 8 * (a % 64 / 8) = a % 64 :=
+    Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero ((Nat.mod_mod_of_dvd a ⟨8, rfl⟩).trans h))
+  rw [← h1]
+  exact Nat.mul_le_mul_left 8 (Nat.le_of_lt_succ
+    (Nat.div_lt_of_lt_mul (n := 8) (k := 8) (Nat.mod_lt a (Nat.succ_pos 63))))
 
 /-- What an instruction shows, twins show alike. -/
-theorem Twin.instr_record {c : SCode} (h : Twin c s s' t t' b) (ht : tame i = true) (hi : img.code t.rip = some i)
-    (hr : readable b (uses i) = true) (hm : Marking (img.ann t.rip))
-    (hr' : readable b (markUses (img.ann t.rip)) = true) :
-    S.stepRecord img [(s', .exec 0 t.rip)] 0 = S.stepRecord img [(s, .exec 0 t.rip)] 0 := by
-  have h1 : S.STrace.op [(s', .exec 0 t.rip)] img 0 = S.STrace.op [(s, .exec 0 t.rip)] img 0 := by
-    show ((img.ann t.rip).bind fun o => (s'.threads 0).map fun t => o.read t) =
-      (img.ann t.rip).bind fun o => (s.threads 0).map fun t => o.read t
-    rw [h.first, h.first']
-    have h2 := h.op hm hr'
-    rw [h.mate.rip] at h2
+theorem Twins.instr_record (hk : s.threads k = some t) (hk' : s'.threads k = some t') (P : Pair Fit K t t')
+    (hi : img.code t.rip = some i) (hm : ∀ g ∈ markUses (img.ann t.rip), K.reg g = true)
+    (ha : ∀ o, operandOf i = some o → t'.addr o = t.addr o)
+    (hr : ∀ o, operandOf i = some o → S.read64 s'.mem (t.addr o) = S.read64 (t.view s.mem) (t.addr o))
+    (hb : ∀ l o r, i = .locked l o r → t.buf = []) :
+    S.stepRecord img [(s', .exec k t.rip)] 0 = S.stepRecord img [(s, .exec k t.rip)] 0 := by
+  have h1 : S.STrace.op [(s', .exec k t.rip)] img 0 = S.STrace.op [(s, .exec k t.rip)] img 0 := by
+    show ((img.ann t.rip).bind fun o => (s'.threads k).map fun t => o.read t) =
+      (img.ann t.rip).bind fun o => (s.threads k).map fun t => o.read t
+    rw [hk, hk']
+    have h2 := P.op hm
+    rw [P.mate.rip] at h2
     cases ha : img.ann t.rip with
     | none => rfl
     | some o => rw [ha] at h2; exact h2
-  simp only [S.stepRecord, List.getElem?_cons_zero, h.first, h.first', hi, h1]
+  have hv : t'.view s'.mem = s'.mem := by rw [S.Thread.view, P.buf]; rfl
+  simp only [S.stepRecord, List.getElem?_cons_zero, hk, hk', hi, h1]
   cases i with
   | load d a =>
-    have h3 : t'.addr a = t.addr a := by
-      rw [S.Thread.addr, S.Thread.addr, h.mate.reads hr (List.mem_singleton.mpr rfl)]
     show some (_, t'.addr a, _, S.read64 (t'.view s'.mem) (t'.addr a), _) = _
-    rw [h3, h.view']
-  | locked => cases ht
+    rw [ha a rfl, hv, hr a rfl]
+  | locked l a g =>
+    show some (_, t'.addr a, _, S.read64 s'.mem (t'.addr a), _) = _
+    rw [ha a rfl, hr a rfl, S.Thread.view, hb l a g rfl]
+    rfl
   | _ => rfl
 
 /-- An instruction on twins. -/
-theorem Twin.instr (H : Host (treeImg k) img os hw) (hc : ∀ a i, img.code a = some i → tame i = true)
-    (ha : ∀ a, Marking (img.ann a)) (h : Twin k.fullImage s s' t t' b) (hd : t.done = false) (hw₁ : t.blocked = false)
-    (hi : img.code t.rip = some i) (hen : i.encodable = true) (he : S.Exec hw s.starts s.mem t i t₁ m₁)
-    (h1 : s₁.threads = fun j => if j = 0 then some t₁ else s.threads j) (h2 : s₁.mem = m₁) (h3 : s₁.starts = s.starts)
-    (h4 : s₁.mapped = s.mapped) (h5 : s₁.offer = s.offer) (h6 : s₁.hist = s.hist) (h7 : s₁.stopping = s.stopping) :
-    ∃ tr' s₁' t₁ t₁' b₁, Twin k.fullImage s₁ s₁' t₁ t₁' b₁ ∧ Follows img os hw' s' tr' s₁' [(s, .exec 0 t.rip)] := by
-  have ht := hc _ _ hi
-  obtain ⟨m, hm, ham, hr, hr', hn⟩ := at_code H hi h.scans
-  obtain ⟨t₁', he', hmate, hgo, hv, hb⟩ := h.mate.exec (hw' := hw') h.buf H.told ht hr he m
-  rw [← h.mem, ← h.starts] at he'
+theorem Twins.instr (F : Knows img Fit) (hf : hw.freeTold = fun _ _ => false) (h : Twins Fit s s')
+    (S₀ : Suits img os Fit s (.exec k t.rip)) (hk : s.threads k = some t) (hd : t.done = false)
+    (hw₁ : t.blocked = false) (hi : img.code t.rip = some i) (hen : i.encodable = true)
+    (he : S.Exec hw s.starts s.mem t i t₁ m₁)
+    (h1 : s₁.threads = fun j => if j = k then some t₁ else s.threads j) (h2 : s₁.mem = m₁)
+    (h3 : ∀ {s'}, Level s s' → Level s₁ s') :
+    ∃ tr' s₁', Twins Fit s₁ s₁' ∧ Follows img os hw' s' tr' s₁' [(s, .exec k t.rip)] := by
+  obtain ⟨t', K, hk', P⟩ := h.at hk
+  have H := F.has P.fit hi
+  have shows : ∀ o, operandOf i = some o → ∀ x, t.addr o ≤ x → x < t.addr o + 8 → s'.mem x = t.view s.mem x :=
+    fun o ho x h4 h5 => by
+      refine (h.reads.own (k := k) fun j hj p hp => S₀.apart rfl hk hi ho j hj p hp x h4 h5).trans ?_
+      rw [bufOf_some hk]
+      rfl
+  have addr : ∀ o, operandOf i = some o → t'.addr o = t.addr o := fun o ho => by
+    rw [S.Thread.addr, S.Thread.addr, P.mate.regs o.base (H.uses _ ?_)]
+    cases i <;> cases ho <;> exact .head _
+  obtain ⟨t₁', m₁', he', hmate, hgo, did⟩ := P.mate.exec (hw' := hw') P.buf hf H he shows
+  rw [← h.level.starts] at he'
   have hlen : t₁'.buf.length ≤ 1 := by
-    rcases hb with ⟨_, hb⟩ | ⟨_, _, _, _, hb⟩ <;> rw [hb]
-    · exact Nat.zero_le _
-    · exact Nat.le_refl _
-  obtain ⟨u, step, u1, u2, u3, u4, u5, u6, u7, u8⟩ : ∃ u, S.SStep img.code os hw' s' (.exec 0 t'.rip) u ∧
-      u.threads = (fun j => if j = 0 then some t₁' else s'.threads j) ∧ u.mem = s'.mem ∧ u.starts = s'.starts ∧
-      u.mapped = s'.mapped ∧ u.offer = s'.offer ∧ u.hist = s'.hist ∧ u.stopping = s'.stopping ∧
-      u.flushing = s'.flushing := ⟨_,
-    S.SStep.exec (code := img.code) (os := os) (hw := hw') h.first' (h.mate.done.trans hd)
-    (h.mate.blocked.trans hw₁) (by rw [h.mate.rip]; exact hi) hen he'
+    cases did with
+    | calm _ _ hb => rw [hb]; exact Nat.zero_le _
+    | store _ _ _ _ _ _ hb => rw [hb]; exact Nat.le_refl _
+    | write _ _ _ _ _ _ _ hb => rw [hb]; exact Nat.zero_le _
+  have locked : ∀ l o r, i = .locked l o r → t.buf = [] := fun l o r h4 => by
+    subst h4
+    cases he with
+    | locked _ _ _ _ h5 => exact h5
+  obtain ⟨u, step, u1, u2, u3⟩ : ∃ u, S.SStep img.code os hw' s' (.exec k t'.rip) u ∧
+      u.threads = (fun j => if j = k then some t₁' else s'.threads j) ∧ u.mem = m₁' ∧ Level s u := ⟨_,
+    S.SStep.exec (code := img.code) (os := os) (hw := hw') hk' (P.mate.done.trans hd)
+    (P.mate.blocked.trans hw₁) (by rw [P.mate.rip]; exact hi) hen he'
     (fun n _ => Nat.le_trans hlen (Nat.succ_le_succ (Nat.zero_le n)))
-    (fun _ a => by rw [h.flushing]; exact List.not_mem_nil)
-    (fun l o r hx => by subst hx; cases ht) h.free',
-    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  rw [h.mate.rip] at step
-  have small' := exec_small h.small' ht he'
-  have small₁ := exec_small h.small ht he
-  have scans := scan_next hm hn hgo
-  have acts := h.acts (h.instr_record ht hi hr (ha _) (by rw [ham]; exact hr'))
-  have only' := u1.trans (only_set h.only' t₁')
-  rcases hb with ⟨hs, hb⟩ | ⟨o, g, p, rfl, hb⟩
-  · refine ⟨_, u, t₁, t₁', _, ⟨h1.trans (only_set h.only t₁), only', hmate, small₁, small', scans, hb, ?_,
-      u3.trans (h.starts.trans h3.symm), u4.trans (h.mapped.trans h4.symm), u5.trans (h.offer.trans h5.symm),
-      u6.trans (h.hist.trans h6.symm), h7.trans h.still, u7.trans h.still', u8.trans h.flushing⟩,
-      .same step (fun _ r o g h8 h9 => ?_) rfl nofun acts⟩
-    · rw [u2, h2, hv, S.Thread.view, hb]
-      exact h.mem
+    (fun _ a => by rw [h.level.flushing]; exact List.not_mem_nil)
+    (fun l o r hx => .inr (by
+      subst hx
+      rw [addr o rfl]
+      exact mod_line (S₀.even rfl hk hi))) h.awake,
+    rfl, rfl, ⟨h.level.starts, h.level.mapped, h.level.offer, h.level.hist, h.level.still, h.level.still',
+      h.level.flushing⟩⟩
+  rw [P.mate.rip] at step
+  have acts := h.acts (Twins.instr_record hk hk' P hi H.mark addr
+    (fun o ho => S.read64_congr (shows o ho)) locked)
+  have fit := F.next P.fit hi hgo
+  cases did with
+  | calm hs hb hb' hm =>
+    refine ⟨_, u, ⟨h.slots h1 u1 ⟨hmate, fit, hb'⟩, ?_, h3 u3⟩, .same step (fun _ r o g h8 h9 => ?_) (.inr trivial)
+      nofun acts⟩
+    · rw [u2, h2, hm]
+      exact h.reads.same (bufOf_kept hk h1 hb)
     · cases h8
       rw [hi] at h9
       exact hs o g (Option.some.inj h9)
-  · obtain ⟨v, drain, v1, v2, v3, v4, v5, v6, v7, v8⟩ : ∃ v, S.SStep img.code os hw' u (.drain 0 p) v ∧
-        v.threads = (fun j => if j = 0 then some { t₁' with buf := [] } else u.threads j) ∧ v.mem = p.apply u.mem ∧
-        v.starts = u.starts ∧ v.mapped = u.mapped ∧ v.offer = u.offer ∧ v.hist = u.hist ∧
-        v.stopping = u.stopping ∧ v.flushing = u.flushing :=
-      ⟨_, S.SStep.drain (t := t₁') (congrFun only' 0) hb, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-    refine ⟨_, v, t₁, { t₁' with buf := [] }, _, ⟨h1.trans (only_set h.only t₁), v1.trans (only_set only' _),
-      hmate.buffer t₁.buf [], small₁, small', scans, rfl, ?_, (v3.trans u3).trans (h.starts.trans h3.symm),
-      (v4.trans u4).trans (h.mapped.trans h4.symm), (v5.trans u5).trans (h.offer.trans h5.symm),
-      (v6.trans u6).trans (h.hist.trans h6.symm), h7.trans h.still, (v7.trans u7).trans h.still',
-      (v8.trans u8).trans h.flushing⟩, .cons step (.cons drain (.nil _)),
-      .two (congrFun only' 0) hb .nil, ?_, ?_, rfl, fun x => ?_⟩
-    · rw [v2, u2, h2, hv, S.Thread.view, hb, ← h.mem]
-      rfl
+  | write l o g v hl hb₀ hb hb' hm =>
+    refine ⟨_, u, ⟨h.slots h1 u1 ⟨hmate, fit, hb'⟩, ?_, h3 u3⟩, .same step (fun _ r o g h8 h9 => ?_) (.inr trivial)
+      nofun acts⟩
+    · rw [u2, h2, hm]
+      refine (h.reads.write v fun j p hp x h4 h5 => ?_).same (bufOf_kept hk h1 (hb.trans hb₀.symm))
+      by_cases hj : j = k
+      · rw [hj, bufOf_some hk, hb₀] at hp
+        cases hp
+      · exact S₀.apart rfl hk hi (by rw [hl]; rfl) j hj p hp x h4 h5
+    · cases h8
+      rw [hi, hl] at h9
+      cases h9
+  | store o g p hl hp hb hb' hm =>
+    obtain ⟨v, drain, v1, v2, v3⟩ : ∃ v, S.SStep img.code os hw' u (.drain k p) v ∧
+        v.threads = (fun j => if j = k then some { t₁' with buf := [] } else u.threads j) ∧ v.mem = p.apply u.mem ∧
+        Level s v :=
+      ⟨_, S.SStep.drain (t := t₁') (by rw [u1]; exact if_pos rfl) hb', rfl, rfl, ⟨u3.starts, u3.mapped, u3.offer,
+        u3.hist, u3.still, u3.still', u3.flushing⟩⟩
+    have hv : v.threads = fun j => if j = k then some { t₁' with buf := [] } else s'.threads j := by
+      rw [v1, u1]
+      funext j
+      dsimp only
+      split <;> rfl
+    refine ⟨_, v, ⟨h.slots h1 hv ⟨hmate.buffer t₁.buf [], fit, rfl⟩, ?_, h3 v3⟩, .cons step (.cons drain (.nil _)),
+      .two (by rw [u1]; exact if_pos rfl) hb' .nil, ?_, ?_, rfl, fun x => ?_⟩
+    · rw [v2, u2, h2, hm]
+      refine h.reads.store (k := k) (fun j hj q hq x h4 h5 => ?_) ?_ fun j hj => bufOf_upd_ne h1 hj
+      · subst hp
+        have h6 : (S.bytesOf (t.reg g)).length = 8 := by rw [S.bytesOf, List.length_map, List.length_range]
+        exact S₀.apart rfl hk hi (by rw [hl]; rfl) j hj q hq x h4.1 (Nat.lt_of_lt_of_eq h4.2 (congrArg (_ + ·) h6)) h5
+      · rw [bufOf_upd h1, bufOf_some hk, hb]
     · intro q hq
       rcases List.mem_cons.mp hq with rfl | hq
-      · exact rfl
-      · exact List.mem_singleton.mp hq ▸ rfl
+      · exact .inr trivial
+      · exact List.mem_singleton.mp hq ▸ .inr trivial
     · intro q hq
       rcases List.mem_cons.mp hq with rfl | hq
       · exact nofun
       · exact List.mem_singleton.mp hq ▸ nofun
-    · have h8 : [(u, S.SEv.drain 0 p)].filterMap (actBy img x) = [] := rfl
-      show List.filterMap _ ([(s', S.SEv.exec 0 t.rip)] ++ [(u, S.SEv.drain 0 p)]) = _
+    · have h8 : [(u, S.SEv.drain k p)].filterMap (actBy img x) = [] := rfl
+      show List.filterMap _ ([(s', S.SEv.exec k t.rip)] ++ [(u, S.SEv.drain k p)]) = _
       rw [List.filterMap_append, h8, List.append_nil, List.filterMap_cons, List.filterMap_cons, acts]
 
 end Gabbro.Core.Lang.M0a.OnS

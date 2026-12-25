@@ -26,14 +26,6 @@ def Wide : Option S.SOp → Bool
   | some (.acquire _ _) | some (.release _) | some (.mark _) | some (.require _) => true
   | _ => false
 
-/-- The instruction flushes nothing and uses no key. -/
-def dry : S.SInstr → Bool
-  | .clflush .. | .mac .. | .hash .. => false
-  | _ => true
-
-theorem dry_tame {i : S.SInstr} (h : tame i = true) : dry i = true := by
-  cases i <;> first | rfl | cases h
-
 theorem dry_getI (d : S.GReg) (r : Nat) : dry (getI d r) = true := dry_tame (tame_getI d r)
 theorem dry_putI (r : Nat) (s : S.GReg) : dry (putI r s) = true := dry_tame (tame_putI r s)
 
