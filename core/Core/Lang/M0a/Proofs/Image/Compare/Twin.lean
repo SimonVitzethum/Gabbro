@@ -1,11 +1,14 @@
 module
 
 public import Core.Lang.M0a.Proofs.Image.Compare.Mate
+public import Core.Lang.M0a.Proofs.Image.Compare.Reads
 public import Core.Lang.M0a.Proofs.Image.Compare.Follow
 
 /-
-  The twin of a machine that runs an image: its thread has no store under way, its memory is what the thread of the
-  first machine reads, and it may differ in what a call left in `rcx` and `r11`. It stands on any processor.
+  The twin of a machine that runs an image (`Twins`): no thread of it has a store under way, its memory is what the
+  threads of the first machine read, and its threads are alike in what the code still reads. It stands on any processor.
+  A step of the first machine has to keep clear of what other threads have under way (`Suits`): a program without races
+  does.
 -/
 
 @[expose] public section
@@ -13,17 +16,22 @@ public import Core.Lang.M0a.Proofs.Image.Compare.Follow
 namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Goal
+open Gabbro.Core.S.Ledger (bufOf bufOf_some bufOf_upd)
 
-/-- `s'` is a twin of `s`, which runs the code `c`. -/
-structure Twin (c : SCode) (s s' : S.SState) (t t' : S.Thread) (b : Bool) : Prop where
-  only : s.threads = fun j => if j = 0 then some t else none
-  only' : s'.threads = fun j => if j = 0 then some t' else none
-  mate : Mate b t t'
-  small : ∀ g, t.reg g < 2 ^ 64
-  small' : ∀ g, t'.reg g < 2 ^ 64
-  scans : scan b (c.drop t.rip) = true
+/-- Where an address of the code is reached knowing no more than `Fit` tells, all it reads is known. -/
+structure Knows (img : S.SImage) (Fit : Nat → Know → Prop) : Prop where
+  has : ∀ {a K i}, Fit a K → img.code a = some i → K.Has i (img.ann a)
+  next : ∀ {a b K i}, Fit a K → img.code a = some i → b = a + 1 ∨ goes (i, img.ann a) = some b → Fit b (K.after i)
+  start : Fit 0 .start
+
+/-- Two threads at one place, alike in what is known there; the second has nothing under way. -/
+structure Pair (Fit : Nat → Know → Prop) (K : Know) (t t' : S.Thread) : Prop where
+  mate : Mate K t t'
+  fit : Fit t.rip K
   buf : t'.buf = []
-  mem : s'.mem = t.view s.mem
+
+/-- What two machines have alike beside threads and memory. -/
+structure Level (s s' : S.SState) : Prop where
   starts : s'.starts = s.starts
   mapped : s'.mapped = s.mapped
   offer : s'.offer = s.offer
@@ -32,106 +40,106 @@ structure Twin (c : SCode) (s s' : S.SState) (t t' : S.Thread) (b : Bool) : Prop
   still' : s'.stopping = []
   flushing : s'.flushing = []
 
-variable {k : KCode} {c : SCode} {img : S.SImage} {os : S.Os} {hw hw' : S.SHw} {s s' s₁ : S.SState}
-  {t t' : S.Thread} {b : Bool} {e : S.SEv}
+/-- `s'` is a twin of `s`. -/
+structure Twins (Fit : Nat → Know → Prop) (s s' : S.SState) : Prop where
+  slot : ∀ j, (s.threads j = none ∧ s'.threads j = none) ∨
+    ∃ t t' K, s.threads j = some t ∧ s'.threads j = some t' ∧ Pair Fit K t t'
+  reads : Reads (bufOf s) s.mem s'.mem
+  level : Level s s'
 
-theorem only_set {th : Nat → Option S.Thread} (h : th = fun j => if j = 0 then some t else none) (u : S.Thread) :
-    (fun j => if j = 0 then some u else th j) = fun j => if j = 0 then some u else none := by
-  subst h
-  funext j
-  show (if j = 0 then some u else if j = 0 then some t else none) = _
-  by_cases h0 : j = 0
-  · rw [if_pos h0, if_pos h0]
-  · rw [if_neg h0, if_neg h0, if_neg h0]
+/-- What a step has to be for the twin to follow it. -/
+structure Suits (img : S.SImage) (os : S.Os) (Fit : Nat → Know → Prop) (s : S.SState) (e : S.SEv) : Prop where
+  quiet : Mild e
+  /-- No other thread has a store under way where an instruction loads or stores. -/
+  apart : ∀ {k t i o}, e = .exec k t.rip → s.threads k = some t → img.code t.rip = some i → operandOf i = some o →
+    ∀ j, j ≠ k → ∀ p ∈ bufOf s j, ∀ x, t.addr o ≤ x → x < t.addr o + 8 → ¬ Covers p x
+  even : ∀ {k t l o r}, e = .exec k t.rip → s.threads k = some t → img.code t.rip = some (.locked l o r) →
+    t.addr o % 8 = 0
+  /-- No other thread has a store under way where the host maps memory, or where it reads. -/
+  maps : ∀ {k n args r ps a len}, e = .call k n args r ps → os.maps n args r = some (a, len) →
+    ∀ j, j ≠ k → ∀ p ∈ bufOf s j, ∀ x, a ≤ x → x < a + len → ¬ Covers p x
+  sends : ∀ {k n args r ps a len}, e = .call k n args r ps → img.io.reads n args = some (a, len) →
+    ∀ j, j ≠ k → ∀ p ∈ bufOf s j, ∀ x, a ≤ x → x < a + len → ¬ Covers p x
+  stops : ∀ {k n args r ps}, e = .call k n args r ps → os.stops n args = none
+  born : ∀ {k n args r ps a sp j}, e = .call k n args r ps → os.spawn s.hist n args = some (a, sp) →
+    (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) → Fit a .start
 
-theorem Twin.at (h : Twin c s s' t t' b) {j : Nat} {u : S.Thread} (hu : s.threads j = some u) : j = 0 ∧ u = t := by
-  rw [h.only] at hu
-  replace hu : (if j = 0 then some t else none) = some u := hu
-  by_cases h0 : j = 0
-  · rw [if_pos h0] at hu
-    exact ⟨h0, (Option.some.inj hu).symm⟩
-  · rw [if_neg h0] at hu
-    cases hu
+variable {Fit : Nat → Know → Prop} {img : S.SImage} {os : S.Os} {hw hw' : S.SHw} {s s' s₁ s₁' : S.SState} {K : Know}
+  {t t' t₁ t₁' : S.Thread} {e : S.SEv} {j k : Nat}
 
-theorem Twin.first (h : Twin c s s' t t' b) : s.threads 0 = some t := by rw [h.only]; rfl
+theorem Twins.at (h : Twins Fit s s') (hk : s.threads k = some t) :
+    ∃ t' K, s'.threads k = some t' ∧ Pair Fit K t t' := by
+  rcases h.slot k with ⟨h1, _⟩ | ⟨_, t', K, h1, h2, h3⟩
+  · cases h1.symm.trans hk
+  · cases h1.symm.trans hk
+    exact ⟨t', K, h2, h3⟩
 
-theorem Twin.first' (h : Twin c s s' t t' b) : s'.threads 0 = some t' := by rw [h.only']; rfl
+theorem Twins.isNone (h : Twins Fit s s') (j : Nat) : (s'.threads j).isNone = (s.threads j).isNone := by
+  rcases h.slot j with ⟨h1, h2⟩ | ⟨_, _, _, h1, h2, _⟩ <;> rw [h1, h2] <;> rfl
 
-theorem Twin.view' (h : Twin c s s' t t' b) : t'.view s'.mem = t.view s.mem := by
-  rw [S.Thread.view, h.buf, ← h.mem]
-  rfl
+theorem Twins.isSome (h : Twins Fit s s') (j : Nat) : (s'.threads j).isSome = (s.threads j).isSome := by
+  rcases h.slot j with ⟨h1, h2⟩ | ⟨_, _, _, h1, h2, _⟩ <;> rw [h1, h2] <;> rfl
 
-theorem Twin.free' (h : Twin c s s' t t' b) : 0 ∉ s'.stopping.map Prod.fst := by
-  rw [h.still']
+theorem Twins.all_done (h : Twins Fit s s') (j : Nat) :
+    (s'.threads j).all S.Thread.done = (s.threads j).all S.Thread.done := by
+  rcases h.slot j with ⟨h1, h2⟩ | ⟨_, _, _, h1, h2, h3⟩ <;> rw [h1, h2]
+  exact h3.mate.done
+
+theorem Twins.awake (h : Twins Fit s s') : k ∉ s'.stopping.map Prod.fst := by
+  rw [h.level.still']
   exact List.not_mem_nil
 
-/-- A step of the first machine that leaves its thread and what the thread sees alone. -/
-theorem Twin.idle (h : Twin c s s' t t' b) (h1 : s₁.threads = s.threads) (h2 : s₁.mem = s.mem)
-    (h3 : s₁.starts = s.starts) (h4 : s₁.mapped = s.mapped) (h5 : s₁.offer = s.offer) (h6 : s₁.hist = s.hist)
-    (h7 : s₁.stopping = s.stopping) : Twin c s₁ s' t t' b :=
-  ⟨h1.trans h.only, h.only', h.mate, h.small, h.small', h.scans, h.buf, by rw [h2]; exact h.mem, h.starts.trans h3.symm,
-    h.mapped.trans h4.symm, h.offer.trans h5.symm, h.hist.trans h6.symm, h7.trans h.still, h.still', h.flushing⟩
+/-- One thread of both changes. -/
+theorem Twins.slots (h : Twins Fit s s') (h1 : s₁.threads = fun j => if j = k then some t₁ else s.threads j)
+    (h2 : s₁'.threads = fun j => if j = k then some t₁' else s'.threads j) (hp : Pair Fit K t₁ t₁') (j : Nat) :
+    (s₁.threads j = none ∧ s₁'.threads j = none) ∨
+      ∃ t t' K, s₁.threads j = some t ∧ s₁'.threads j = some t' ∧ Pair Fit K t t' := by
+  rw [h1, h2]
+  by_cases hj : j = k
+  · exact .inr ⟨t₁, t₁', K, if_pos hj, if_pos hj, hp⟩
+  · dsimp only
+    rw [if_neg hj, if_neg hj]
+    exact h.slot j
 
-/-- What the scan knows of the instruction the thread is at. -/
-theorem at_code (H : Host (treeImg k) img os hw) {rip : Nat} {i : S.SInstr} (hi : img.code rip = some i)
-    (hs : scan b (k.fullImage.drop rip) = true) : ∃ m, k.fullImage[rip]? = some (i, m) ∧ img.ann rip = m ∧
-      readable b (uses i) = true ∧ readable b (markUses m) = true ∧
-      scan (known b i) (k.fullImage.drop (rip + 1)) = true := by
-  rw [H.code] at hi
-  obtain ⟨⟨i', m⟩, h1, rfl⟩ := Option.map_eq_some_iff.mp hi
-  have h1 : k.fullImage[rip]? = some (i', m) := h1
-  obtain ⟨h2, h3⟩ := List.getElem?_eq_some_iff.mp h1
-  rw [List.drop_eq_getElem_cons h2, h3] at hs
-  obtain ⟨h4, h5⟩ := Bool.and_eq_true_iff.mp hs
-  have part : ∀ {u w : List S.GReg}, (∀ g ∈ u, g ∈ w) → readable b w = true → readable b u = true := by
-    intro u w huw hw
-    obtain ⟨h6, h7⟩ := Bool.and_eq_true_iff.mp hw
-    refine Bool.and_eq_true_iff.mpr ⟨?_, ?_⟩
-    · cases h8 : u.contains S.GReg.r11 with
-      | false => rfl
-      | true => rw [List.contains_iff_mem.mpr (huw _ (List.contains_iff_mem.mp h8))] at h6; cases h6
-    · cases h8 : u.contains S.GReg.rcx with
-      | false => rfl
-      | true => rw [List.contains_iff_mem.mpr (huw _ (List.contains_iff_mem.mp h8))] at h7; exact h7
-  refine ⟨m, h1, ?_, part (fun g => List.mem_append_left _) h4,
-    part (fun g => List.mem_append_right _) h4, h5⟩
-  rw [H.ann]
-  show (k.fullImage[rip]?).bind Prod.snd = m
-  rw [h1]
+theorem bufOf_upd_ne (h1 : s₁.threads = fun j => if j = k then some t₁ else s.threads j) (hj : j ≠ k) :
+    bufOf s₁ j = bufOf s j := by
+  rw [bufOf, h1]
+  dsimp only
+  rw [if_neg hj]
   rfl
 
-/-- Where the code goes on after an instruction, the scan goes on. -/
-theorem scan_next {rip r : Nat} {i : S.SInstr} {m : Option S.SOp} (hc : k.fullImage[rip]? = some (i, m))
-    (hn : scan (known b i) (k.fullImage.drop (rip + 1)) = true) (hr : r = rip + 1 ∨ goes (i, m) = some r) :
-    scan (known b i) (k.fullImage.drop r) = true := by
-  rcases hr with rfl | hr
-  · exact hn
-  · exact scan_mono ((scan_full k).2 r (List.mem_filterMap.mpr ⟨_, List.mem_of_getElem? hc, hr⟩))
+/-- A thread changes and buffers what it did. -/
+theorem bufOf_kept (hk : s.threads k = some t) (h1 : s₁.threads = fun j => if j = k then some t₁ else s.threads j)
+    (hb : t₁.buf = t.buf) (j : Nat) : bufOf s₁ j = bufOf s j := by
+  by_cases hj : j = k
+  · subst hj
+    rw [bufOf_upd h1, bufOf_some hk, hb]
+  · exact bufOf_upd_ne h1 hj
 
 /-- Twins show the same at a step whose own record is the same. -/
-theorem Twin.acts (h : Twin c s s' t t' b) (hr : S.stepRecord img [(s', e)] 0 = S.stepRecord img [(s, e)] 0) (x : Nat) :
+theorem Twins.acts (h : Twins Fit s s') (hr : S.stepRecord img [(s', e)] 0 = S.stepRecord img [(s, e)] 0) (x : Nat) :
     actBy img x (s', e) = actBy img x (s, e) := by
   have h1 : ∀ j, S.STrace.ctx [(s', e)] img 0 j = S.STrace.ctx [(s, e)] img 0 j := fun j => by
-    show (s'.threads j).bind _ = (s.threads j).bind _
-    rw [h.only, h.only']
-    show (if j = 0 then some t' else none).bind (fun t => img.decl.ctxOf t.entry) =
-      (if j = 0 then some t else none).bind _
-    split
-    · exact congrArg img.decl.ctxOf h.mate.entry
-    · rfl
+    show (s'.threads j).bind (fun t => img.decl.ctxOf t.entry) = (s.threads j).bind fun t => img.decl.ctxOf t.entry
+    rcases h.slot j with ⟨h2, h3⟩ | ⟨_, _, _, h2, h3, h4⟩ <;> rw [h2, h3]
+    exact congrArg img.decl.ctxOf h4.mate.entry
   rw [actBy, actBy]
   simp only [h1, hr]
   rfl
 
 /-- The operation of a step where twins stand. -/
-theorem Twin.op (h : Twin c s s' t t' b) (hm : Marking (img.ann t.rip))
-    (hr : readable b (markUses (img.ann t.rip)) = true) :
+theorem Pair.op (P : Pair Fit K t t') (hm : ∀ g ∈ markUses (img.ann t.rip), K.reg g = true) :
     ((img.ann t'.rip).map fun o => o.read t') = (img.ann t.rip).map fun o => o.read t := by
-  rw [h.mate.rip]
+  rw [P.mate.rip]
   cases ha : img.ann t.rip with
   | none => rfl
   | some o =>
-    rw [ha] at hm hr
-    exact congrArg some (h.mate.mark hm hr)
+    rw [ha] at hm
+    exact congrArg some (P.mate.mark hm)
+
+/-- A step of the first machine that leaves its threads and what they see alone. -/
+theorem Twins.idle (h : Twins Fit s s') (h1 : s₁.threads = s.threads) (h2 : s₁.mem = s.mem) (h3 : Level s₁ s') :
+    Twins Fit s₁ s' :=
+  ⟨by rw [h1]; exact h.slot, by rw [h2]; exact h.reads.same fun j => by rw [bufOf, h1]; rfl, h3⟩
 
 end Gabbro.Core.Lang.M0a.OnS

@@ -2,6 +2,7 @@ module
 
 public import Core.Lang.M0a.Proofs.Image.Legs.Program
 public import Core.Lang.M0a.Proofs.Image.Compare.Draw
+public import Core.Lang.M0a.Proofs.Image.Compare.Code
 public import Core.Lang.M0a.Proofs.Image.Compare.Serial
 
 /-
@@ -19,6 +20,56 @@ theorem sdecl_level (M : CodeModel) (t : String) (d : Nat) : (M.sdeclOf t).level
 theorem sdecl_clearance (M : CodeModel) (t : String) (c : Nat) :
     (M.sdeclOf t).clearance c = (Decl.ofText t).clearance c := rfl
 
+theorem Asked.other {n m : Nat} {args : List Nat} (h : Asked n args) (hm : m = 3 ∨ m = 8) : n ≠ m := by
+  rcases h with h | h | h | ⟨h, _⟩ | h | h <;> rcases hm with rfl | rfl <;> rw [h] <;> exact nofun
+
+/-- The code of the text of a program of one context. -/
+theorem template_alone {p : Prog} (hp : p.Accepted) : template p.text = p.code.fullImage := by
+  rw [template, readCode_text hp, Option.elim_some, headed_text (h := p.headLines) headLines_ne hp.text_eq
+    (code_lines_ne p), KCode.alone_of hp.code_plain]
+  rfl
+
+/-- One thread runs alone, so no other has anything under way. -/
+theorem Seen.suits {Fit : Nat → Know → Prop} {img : S.SImage} {os : S.Os} {hw : S.SHw} {tr : S.STrace} {s : S.SState}
+    (H : Hosted img os hw) (h : Seen img tr s) (hrun : S.SRun img os hw (S.SState.start os) tr s) :
+    ∀ q ∈ tr, Suits img os Fit q.1 q.2 := fun q hq => by
+  obtain ⟨t, h1, _⟩ := h.alone q hq
+  obtain ⟨i, hi⟩ := List.getElem?_of_mem hq
+  obtain ⟨_, hs⟩ := step_at hrun _ _ _ (split_at hi)
+  have ho := h.own q hq
+  have hc := h.calls q hq
+  obtain ⟨s, e⟩ := q
+  have zero : ∀ {k t'}, s.threads k = some t' → k = 0 := fun {k t'} h2 => by
+    rw [show s.threads = _ from h1] at h2
+    by_cases h3 : k = 0
+    · exact h3
+    · cases (if_neg h3).symm.trans h2
+  have other : ∀ {k j}, k = 0 → j ≠ k → ∀ p, p ∉ S.Ledger.bufOf s j := fun {k j} h2 hj p hp => by
+    rw [S.Ledger.bufOf, show s.threads = _ from h1] at hp
+    dsimp only at hp
+    rw [if_neg (h2 ▸ hj)] at hp
+    cases hp
+  have calls : ∀ {k n args r ps}, e = .call k n args r ps → k = 0 ∧ Asked n args := fun he =>
+    ⟨by subst he; exact ho, hc _ _ _ _ _ he⟩
+  refine ⟨?_, fun he h2 _ _ j hj p hp => absurd hp (other (zero h2) hj p), fun _ h2 h3 => ?_,
+    fun he _ j hj p hp => absurd hp (other (calls he).1 hj p),
+    fun he _ j hj p hp => absurd hp (other (calls he).1 hj p),
+    fun {k n args r ps} he => ?_, fun {k n args r ps a sp j} he h2 _ => ?_⟩
+  · cases hs with
+    | call _ _ _ _ _ _ _ _ _ hans => exact .inr (H.stores hans)
+    | crash => exact .inl rfl
+    | _ => first | exact .inr trivial | exact absurd ho id
+  · cases h.code _ _ h3
+  · obtain ⟨c, h3, h4, _⟩ := H.keeps
+    cases h5 : os.stops n args with
+    | none => rfl
+    | some x =>
+      have h6 := ((h3.stops _ _ _).mp h5).1
+      rw [h4] at h6
+      exact absurd ((decide_eq_true_iff (p := n = 8)).mp h6) ((calls he).2.other (.inr rfl))
+  · obtain ⟨c, h3, _, h4, _⟩ := H.keeps
+    exact absurd ((h3.spawns _ _ _ _ _ h2).1.trans h4) ((calls he).2.other (.inl rfl))
+
 variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 
 include ha hr ho
@@ -32,6 +83,10 @@ theorem image_compared {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} 
   rw [ha] at ht
   obtain ⟨p, hp, rfl⟩ := accepts_program ht
   have H := prog_host M hr ho hp hos hh
+  have K : Knows (M.simage p.text) (Enough p.text) := image_knows (fun f hf => by
+    rw [formsOf_one hp.noEntry] at hf
+    rw [List.mem_singleton.mp hf, template_alone hp]
+    exact fine_full _) M hr
   have seen : ∀ {tr s}, S.SRun (M.simage p.text) os hw (S.SState.start os) tr s →
       S.OutsideKeeps tr (M.simage p.text) hw hw.confined → Seen (M.simage p.text) tr s := prog_seen M hr ho hp hos hh
   have h0 : Seen (M.simage p.text) [] (S.SState.start os) := seen (.nil _) ⟨nofun, nofun⟩
@@ -67,8 +122,10 @@ theorem image_compared {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} 
     · exact level _
     · rw [simage_decl, sdecl_clearance]
       exact hp.headed.clearance c
-  · exact serial_run H rfl seen h.1
-  · obtain ⟨tr', h1, _, h2⟩ := serial_run H hcr seen h.1
+  · obtain ⟨⟨_, hrun⟩, hout⟩ := h.1
+    exact serial_run K H.toHosted rfl hrun ((seen hrun hout).suits H.toHosted hrun)
+  · obtain ⟨⟨_, hrun⟩, hout⟩ := h.1
+    obtain ⟨tr', h1, _, h2⟩ := serial_run K H.toHosted hcr hrun ((seen hrun hout).suits H.toHosted hrun)
     exact ⟨tr', h1, h2⟩
 
 end Gabbro.Core.Lang.M0a.OnS

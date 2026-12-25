@@ -1,6 +1,7 @@
 module
 
-public import Core.Lang.M0a.Proofs.Image.Legs.Seen
+public import Core.Lang.M0a.Proofs.Image.Run.Story
+public import Core.Lang.M0a.Proofs.Image.Several.Sight
 
 /-
   What the other run of a comparison must show: every store reaches memory in the step after it, the environment takes
@@ -90,12 +91,15 @@ theorem Paired.serial (h : Paired img tr) (hc : ∀ q ∈ tr, ∀ k n args r ps,
   · cases hc _ (List.mem_of_getElem? h1) k n args r ps rfl
     cases h2
 
+/-- A step of the program, an answer to it, or a crash. -/
+def Mild (e : S.SEv) : Prop := e = .crash ∨ S.Ledger.Tame e
+
 /-- The trace `tr'` of the machine `hw'` does what the step `q` does. -/
 structure Follows (img : S.SImage) (os : S.Os) (hw' : S.SHw) (s : S.SState) (tr' : S.STrace) (s' : S.SState)
     (tr : S.STrace) : Prop where
   run : S.SRun img os hw' s tr' s'
   paired : Paired img tr'
-  own : ∀ q ∈ tr', Own q.2
+  own : ∀ q ∈ tr', Mild q.2
   stores : ∀ q ∈ tr', ∀ k n args r ps, q.2 = .call k n args r ps → ps = []
   env : S.envSeq tr' = S.envSeq tr
   act : ∀ c, tr'.filterMap (actBy img c) = tr.filterMap (actBy img c)
@@ -120,7 +124,7 @@ theorem Follows.skip {q : S.SState × S.SEv} (h1 : S.envSeq [q] = []) (h2 : ∀ 
 
 /-- A step the other run takes as well. -/
 theorem Follows.same {e : S.SEv} {s₀ : S.SState} (hs : S.SStep img.code os hw' s e s')
-    (hp : ∀ k rip o g, e = .exec k rip → img.code rip ≠ some (.store o g)) (ho : Own e)
+    (hp : ∀ k rip o g, e = .exec k rip → img.code rip ≠ some (.store o g)) (ho : Mild e)
     (hc : ∀ k n args r ps, e = .call k n args r ps → ps = []) (ha : ∀ c, actBy img c (s, e) = actBy img c (s₀, e)) :
     Follows img os hw' s [(s, e)] s' [(s₀, e)] :=
   ⟨.cons hs (.nil _), .one hp .nil, fun _ hq => List.mem_singleton.mp hq ▸ ho,
