@@ -99,7 +99,7 @@ theorem Footing.calm (S : Several code decl hw dom x) (H : Footing code decl hw 
     cases h4 : decl.outside ev'.ctx with
     | false => exact absurd (S.own _ _ _ _ _ h2 h4) h3.2.2
     | true =>
-      rcases S.foreign _ _ h2 rfl h4 with ⟨_, _, h5, h6, -, -, -, h7, -⟩ | ⟨_, _, _, _, _, _, _, _, h5, -⟩ |
+      rcases S.foreign _ _ h2 rfl h4 rfl with ⟨_, _, h5, h6, -, -, -, h7, -⟩ | ⟨_, _, _, _, _, _, _, _, h5, -⟩ |
         ⟨_, _, _, _, h5 | h5, -⟩ | ⟨_, _, _, h5⟩ <;> cases h5
       rcases h6 with h6 | h6
       · exact absurd (h7 h6) h1
@@ -148,7 +148,7 @@ theorem Footing.grow (S : Several code decl hw dom x) (H : Footing code decl hw 
     (hR : Reached code decl hw dom u' (run ++ (r.toList ++ ps)) L')
     (href : u'.ref = ps.foldl Step.apply (applyOpt u.ref r))
     (hps : ∀ st ∈ ps, st.Paces ∧ st.ctx = e.ctx ∧ st.ofHw = false)
-    (hr : (r = none ∧ e.idle = true) ∨ ∃ st, r = some st ∧ Does st e ∧ StepFits u.ref st e)
+    (hr : (r = none ∧ e.idle = true ∧ ¬ e.isAnswer) ∨ ∃ st, r = some st ∧ Does st e ∧ StepFits u.ref st e)
     (hl : ∀ st, r = some st → Lending st e → decl.outside e.ctx = true)
     (hd : decl.outside e.ctx = false ∨ ∀ st, r = some st → st.Lends ∧
       OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref st) :
@@ -162,7 +162,7 @@ theorem Footing.grow (S : Several code decl hw dom x) (H : Footing code decl hw 
           exact ⟨h8.ctx.1, h8.ctx.2.1, .inl h8⟩
       · exact ⟨(hps st h).2.1, (hps st h).2.2, .inr (hps st h).1⟩) (by
       intro h
-      rcases hr with ⟨-, h8⟩ | ⟨st', rfl, h8, -⟩
+      rcases hr with ⟨-, h8, -⟩ | ⟨st', rfl, h8, -⟩
       · rw [h] at h8; cases h8
       · exact ⟨st', List.mem_append_left _ List.mem_cons_self, h8⟩)
   have hv : u.ref.revoked = [] := by
@@ -182,9 +182,11 @@ theorem Footing.grow (S : Several code decl hw dom x) (H : Footing code decl hw 
           List.mem_cons_self) h4)
     exact this ps _ (fun st h => (hps st h).1) h2
   have all : Neat x (n + 1) ∧ Even x (n + 1) (applyOpt u.ref r) ∧ Hands decl.outside x (n + 1) (applyOpt u.ref r) ∧
-      Beyond decl hw x (n + 1) (applyOpt u.ref r) := by
-    rcases hr with ⟨rfl, h10⟩ | ⟨st, rfl, h10, h11⟩
-    · exact ⟨H.neat.idle he h10, H.even.idle he h10, H.hands.idle he h10, H.beyond.idle he h10⟩
+      Beyond decl hw x (n + 1) (applyOpt u.ref r) ∧
+      ∀ c, decl.outside c = false → Answered x c (n + 1) (applyOpt u.ref r) := by
+    rcases hr with ⟨rfl, h10, h11⟩ | ⟨st, rfl, h10, h11⟩
+    · exact ⟨H.neat.idle he h10, H.even.idle he h10, H.hands.idle he h10, H.beyond.idle he h10, fun c hc =>
+        (H.answered c hc).idle he h10 fun m h => h11 ⟨_, _, h⟩⟩
     · -- the step is safe where A stands
       obtain ⟨h14, h15⟩ := hR.safeAt S H.reached.ref
       have hd' : decl.outside st.ctx = false ∨ st.Lends := by
@@ -192,7 +194,7 @@ theorem Footing.grow (S : Several code decl hw dom x) (H : Footing code decl hw 
         exact hd.imp_right fun h => (h st rfl).1
       refine ⟨H.even.neat S.plain H.neat he h10 h11 hv h14 h15, H.even.does he (S.plain _ _ he) h10 h11,
         H.hands.does he h10 h11 (hl st rfl), H.beyond.does he h10 h11 hd' h14 h15 (fun c v d shp h => ?_) hv
-          fun c via ev a d h h1 h2 => ?_⟩
+          fun c via ev a d h h1 h2 => ?_, fun c hc => (H.answered c hc).does he h10⟩
       · subst h
         exact H.kept S (fun st h => (hps st h).1) hR href (hd'.resolve_right id) hv
       · subst h
@@ -202,11 +204,12 @@ theorem Footing.grow (S : Several code decl hw dom x) (H : Footing code decl hw 
           · exact absurd (g5.symm.trans (S.own _ _ _ _ _ he h3)) h2
           · have h4 := (h3 _ rfl).2
             exact open_after (S.pages c h4.1).1 hv h4 h14 h1
-  obtain ⟨hN, hE, hH, hB⟩ := all
+  obtain ⟨hN, hE, hH, hB, hA⟩ := all
   obtain ⟨es, h8, h8', h9⟩ := hR.by_
   have hS := S.safe es u' h8 h8'
   rw [← h9] at hS
   exact ⟨hT.orders S.wf S.handoff hN S.plain hS.1 (by rw [h9]; exact S.free es u' h8 h8'), _, hR, hT,
-    hP (fun _ _ h h' => h'.pace h) hE, hP (fun _ _ h h' => h'.pace h) hH, hN, hP (fun _ _ h h' => h'.pace h) hB⟩
+    hP (fun _ _ h h' => h'.pace h) hE, hP (fun _ _ h h' => h'.pace h) hH, hN, hP (fun _ _ h h' => h'.pace h) hB,
+    fun c hc => hP (fun _ _ h h' => h'.pace h) (hA c hc)⟩
 
 end Gabbro.Core.Axiomatic

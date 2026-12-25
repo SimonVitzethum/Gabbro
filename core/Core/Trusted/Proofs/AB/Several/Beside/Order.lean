@@ -79,7 +79,7 @@ theorem Track.sync (T : Track x n run ix) (hh : x.handoff = canonicalHandoff x.e
   have none : ∀ {k : Nat} {st : Step}, run[k]? = some st → st.tracked = false → False := fun h1 h2 => by
     rw [T.tracked h1] at h2; cases h2
   rcases h with ⟨c, c', l, r, h1, h2, h3⟩ | ⟨c, c', d, s, h1, h2, h3⟩ | ⟨c, c', shp, h1, h2, -⟩ | ⟨-, h1 | h1⟩ |
-    ⟨h1 | h1, -⟩ | ⟨_, _, _, -, h1, -⟩ | ⟨_, _, _, _, _, _, _, _, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨c, c', l, h1, h2⟩ |
+    ⟨h1 | h1, -⟩ | ⟨c, q, m, h1, h2, h3⟩ | ⟨_, _, _, _, _, _, _, _, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨c, c', l, h1, h2⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, h1, -, -, h2, -⟩ | ⟨_, _, _, _, h1, -⟩ | ⟨_, _, _, _, h1, -⟩ |
     ⟨_, _, _, _, _, _, _, _, -, h1, -⟩ | ⟨_, _, _, _, _, _, h1, -⟩ | ⟨_, _, _, _, _, _, _, _, -, h1, -⟩ |
     ⟨_, _, _, _, _, _, _, -, h1, -⟩ | ⟨_, _, _, _, h1, -⟩ | ⟨_, _, _, _, h1, -⟩ | ⟨_, _, _, _, _, h1, -⟩ |
@@ -112,7 +112,14 @@ theorem Track.sync (T : Track x n run ix) (hh : x.handoff = canonicalHandoff x.e
   · exact (none h1 rfl).elim
   · exact (none h1 rfl).elim
   · exact (none h1 rfl).elim
-  · exact (none h1 rfl).elim
+  -- a question to its answer
+  · obtain ⟨_, h4, h5⟩ := T.does h1 ha id
+    obtain ⟨_, h6, h7⟩ := T.does h2 hb id
+    cases h5
+    cases h7
+    refine .inr (.inl ?_)
+    rw [hh]
+    exact ⟨hab, .inr (.inr (.inr (.inr (.inr (.inl ⟨c, q, _, h4, h6, h3⟩)))))⟩
   -- a free to an allocation over the freed cell
   · exact .inr (.inl (by rw [hh]; exact T.reused hP hw N ha hb hab h1 h2 h3 h4 h5 h6 h7))
   -- two waits for one lock

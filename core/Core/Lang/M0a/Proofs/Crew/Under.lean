@@ -40,9 +40,10 @@ theorem Rig.Ok.noRaceOnA : NoRaceOnA code decl hw G.dom := fun _ _ hr _ =>
     so did whoever changed it before. -/
 theorem Rig.Ok.lockedWord (hx : ExecutionOfFrom code hw decl.outside decl.device decl.clearance G.dom (TCtl.init code)
     (fun _ => 0) ua x) (hd : x.durRegion = none) (hc : ∀ pc ins, code.instr pc = some ins → ins.Threaded)
-    (ha : x.Alone decl.outside) (hp : Pages decl hw) (hpl : Placed x l w u₀ j) {h : Handle} {e : Ref.Event}
-    {a : Option Nat} {d : Nat} (hj : x.event j = some (.access h e a d)) (hl : e.loc = w) : LockedWord x l w u₀ j := by
-  have S := hx.several hd hc ha hG.calm.zeroes hp (hG.safeOnA h0) (hG.noRaceOnA h0)
+    (ha : x.Alone decl.outside) (hm : x.Heeds decl) (hp : Pages decl hw) (hpl : Placed x l w u₀ j) {h : Handle}
+    {e : Ref.Event} {a : Option Nat} {d : Nat} (hj : x.event j = some (.access h e a d)) (hl : e.loc = w) :
+    LockedWord x l w u₀ j := by
+  have S := hx.several hd hc ha hm hG.calm.zeroes hp (hG.safeOnA h0) (hG.noRaceOnA h0)
   obtain ⟨u, run, ix, L, H⟩ := hx.whole S
   obtain ⟨es, h1, h2, rfl⟩ := H.reached.by_
   exact (hG.mildly h0 h1).lockedWord (fun _ => rfl) H.track S.wf S.plain
@@ -52,12 +53,13 @@ theorem Rig.Ok.lockedWord (hx : ExecutionOfFrom code hw decl.outside decl.device
     other update comes before that one or after the read, and the read gives the value the named update left. -/
 theorem Rig.Ok.lock_shows (hx : ExecutionOfFrom code hw decl.outside decl.device decl.clearance G.dom (TCtl.init code)
     (fun _ => 0) ua x) (hd : x.durRegion = none) (hc : ∀ pc ins, code.instr pc = some ins → ins.Threaded)
-    (ha : x.Alone decl.outside) (hp : Pages decl hw) (hpl : Placed x l w u₀ j) {h : Handle} {e : Ref.Event}
-    {a : Option Nat} {d : Nat} (hj : x.event j = some (.access h e a d)) (hl : e.loc = w) (hk : e.kind = .read) :
+    (ha : x.Alone decl.outside) (hm : x.Heeds decl) (hp : Pages decl hw) (hpl : Placed x l w u₀ j) {h : Handle}
+    {e : Ref.Event} {a : Option Nat} {d : Nat} (hj : x.event j = some (.access h e a d)) (hl : e.loc = w)
+    (hk : e.kind = .read) :
     UnderLock x l j ∧ ∃ m, e.rf = some m ∧ x.Updates m w ∧ UnderLock x l m ∧ Hb x m j ∧ LeavesB x m w e.value ∧
       ∀ u, x.Updates u w → u = m ∨ Hb x u m ∨ Hb x j u := by
-  have K := hG.lockedWord h0 hx hd hc ha hp hpl hj hl
-  have S := hx.several hd hc ha hG.calm.zeroes hp (hG.safeOnA h0) (hG.noRaceOnA h0)
+  have K := hG.lockedWord h0 hx hd hc ha hm hp hpl hj hl
+  have S := hx.several hd hc ha hm hG.calm.zeroes hp (hG.safeOnA h0) (hG.noRaceOnA h0)
   exact ⟨K.reads, K.shows S.wf S.rt hj hl hk (S.plain _ _ hj).2.2.2.1 fun ⟨k, hk, _⟩ => by
     rcases hk with hk | hk <;> exact (S.plain _ _ hk).elim⟩
 

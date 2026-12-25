@@ -24,7 +24,8 @@ open Gabbro.Core.Ref Gabbro.Core.AB
 variable {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {x : Execution} {n c : Nat} {u u' : CSys}
   {run : Run} {ix : List Nat} {L : List Ev} {evs : List (Nat × Ev)} {e : Ev}
 
-/-- A context of the program runs an instruction, or an outside party accesses, makes or shares a cell. -/
+/-- A context of the program runs an instruction or is answered, or an outside party accesses, makes or shares a
+    cell. -/
 def _root_.Gabbro.Core.Ref.CEv.Acts : Option CEv → Prop
   | some (.act ..) => True
   | some (.env st) => st.Lends
@@ -132,14 +133,16 @@ theorem Reached.fits (h : Reached code decl hw dom u run L) (hs : SafeOnA code d
   exact fits_of_memorySafe (hs es u h1 h2).1
 
 /-- Where a context of A stands against its stage in B. -/
-def Abeam (u : CSys) (c : Ctx) : ThreadStage → Prop
-  | .run t => u.ref.ended c = false ∧ CtlRel [] c 0 (u.ctl c) t ∧ ∀ p, t.owed = some p → p.ticked = false →
+def Abeam (x : Execution) (n : Nat) (u : CSys) (c : Ctx) : ThreadStage → Prop
+  | .run t => u.ref.ended c = false ∧ CtlRel x.log c n (u.ctl c) t ∧ ∀ p, t.owed = some p → p.ticked = false →
       p.ins.readsArrival = false
   | .over .. => True
 
-/-- A context of A stands where it stands in B before event `n`, with the rest of its events before it. -/
+/-- A context of A stands where it stands in B before event `n`, with the rest of its events before it, and the answers
+    `as` behind it that came where it may still run an instruction without an event before them. -/
 def Along (x : Execution) (code : Code) (hw : Hw) (n : Nat) (u : CSys) (c : Ctx) : Prop :=
-  ∃ s evs, Left x c n evs ∧ ThreadSteps x code hw c s evs ∧ Abeam u c s
+  ∃ s as evs, Left x c n evs ∧ (∀ p ∈ as, x.event p.1 = some p.2 ∧ ∃ m, p.2 = .recv c m) ∧
+    ThreadSteps x code hw c s (as ++ evs) ∧ Abeam x n u c s
 
 /-- A run of A and its state beside the events of `x` before `n`. -/
 structure Footing (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (x : Execution) (n : Nat) (u : CSys)
@@ -150,12 +153,19 @@ structure Footing (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (
   hands : Hands decl.outside x n u.ref
   neat : Neat x n
   beyond : Beyond decl hw x n u.ref
+  answered : ∀ c, decl.outside c = false → Answered x c n u.ref
 
 /-- A run of A stands beside the events of `x` before `n`: each context of the program did the same in both. -/
 structure Standing (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (x : Execution) (n : Nat) (u : CSys)
     (run : Run) (ix : List Nat) (L : List Ev) : Prop extends Footing code decl hw dom x n u run ix L where
   same : ∀ c, decl.outside c = false → threadOf c L = threadOf c (x.eventsTo n)
   along : ∀ c, decl.outside c = false → Along x code hw n u c
+
+/-- The answers that reach a context of the program are words with the label of their question, and none is drawn at
+    random. -/
+def Execution.Heeds (x : Execution) (decl : Decl) : Prop :=
+  ∀ i c m, x.event i = some (.recv c m) → decl.outside c = false → m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64 ∧
+    decl.random m.qid = []
 
 /-- What the execution is to be: contexts of the program share its memory by plain accesses and locks, and outside
     parties act as B lets them, in a machine that does not crash and whose fresh memory is zero (row 31); the code is
@@ -172,9 +182,11 @@ structure Several (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (
   plain : ∀ i e, x.event i = some e → e.Shared
   doing : ∀ i e, x.event i = some e → (∃ cell w, e = .noise cell w) ∨ e.ofHw = false
   own : ∀ i h ev a d, x.event i = some (.access h ev a d) → decl.outside ev.ctx = false → ev.order = .na
-  foreign : ∀ i e, x.event i = some e → e.ofHw = false → decl.outside e.ctx = true → Foreign x decl hw i e
+  foreign : ∀ i e, x.event i = some e → e.ofHw = false → decl.outside e.ctx = true →
+    e.idle = false → Foreign x decl hw i e
   begun : ∀ i e, x.event i = some e → e.ofHw = false → e.ctx ≠ 0 → decl.outside e.ctx = false →
     ∃ s c₀ d, s < i ∧ x.event s = some (.spawn c₀ e.ctx d)
+  heeds : x.Heeds decl
   threaded : ∀ pc ins, code.instr pc = some ins → ins.Threaded
   safe : SafeOnA code decl hw dom
   free : NoRaceOnA code decl hw dom
@@ -211,14 +223,24 @@ theorem Ev.Shared.of (h : e.Shared) : e.Of c ↔ e.ctx = c ∧ e.ofHw = false :=
   · exact h1
   all_goals rw [h1] at h; exact h.elim
 
+/-- An event that is no crash and leaves the context alone. -/
+theorem Abeam.pass (hw : x.WellFormed) {s : ThreadStage} (A : Abeam x n u c s) (hn : x.event n ≠ some .crash)
+    (h1 : u'.ctl c = u.ctl c) (h2 : u'.ref.ended c = u.ref.ended c) : Abeam x (n + 1) u' c s := by
+  cases s with
+  | run t =>
+    refine ⟨h2.trans A.1, ?_, A.2.2⟩
+    rw [h1]
+    refine A.2.1.mono (Nat.le_succ n) fun k h3 h4 => ?_
+    rw [x.log_get hw, Nat.le_antisymm (Nat.le_of_lt_succ h4) h3]
+    exact hn
+  | over => trivial
+
 /-- A context goes on through an event of another. -/
 theorem Along.pass (hw' : x.WellFormed) (A : Along x code hw n u c) (he : x.event n = some e) (hn : ¬ e.Of c)
     (h1 : u'.ctl c = u.ctl c) (h2 : u'.ref.ended c = u.ref.ended c) : Along x code hw (n + 1) u' c := by
-  obtain ⟨s, evs, h3, h4, h5⟩ := A
-  refine ⟨s, evs, h3.pass hw' he hn, h4, ?_⟩
-  cases s with
-  | run t => exact ⟨h2.trans h5.1, by rw [h1]; exact h5.2.1, h5.2.2⟩
-  | over => trivial
+  obtain ⟨s, as, evs, h3, h4, h5, h6⟩ := A
+  exact ⟨s, as, evs, h3.pass hw' he hn, h4, h5, h6.pass hw' (fun h => hn (by rw [h] at he; cases he; exact .inr (.inl
+    rfl))) h1 h2⟩
 
 /-- An event that is only time needs no step of A. -/
 theorem Standing.idle (S : Several code decl hw dom x) (H : Standing code decl hw dom x n u run ix L)
@@ -231,6 +253,10 @@ theorem Standing.idle (S : Several code decl hw dom x) (H : Standing code decl h
   neat := H.neat.idle he hi
   hands := H.hands.idle he hi
   beyond := H.beyond.idle he hi
+  answered c hc := (H.answered c hc).idle he hi fun m h => by
+    have h1 := ht c hc
+    rw [h, threadOf, List.filter_cons_of_pos (by exact Ev.inThread_iff.mpr ⟨rfl, .inr (.inr ⟨rfl, rfl⟩)⟩)] at h1
+    cases h1
   same c hc := by rw [H.same c hc, x.eventsTo_succ he, threadOf_append, ht c hc, List.append_nil]
   along c hc := by
     by_cases h : e.Of c

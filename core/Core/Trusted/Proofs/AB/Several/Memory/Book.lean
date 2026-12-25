@@ -97,7 +97,7 @@ theorem record_step (he : x.event n = some e) (hp : e.Shared) (b : Nat) :
         cases h
         exact hb hb'.symm
   | access | lockWait | lockAcquire | lockRelease | spawn | spawnFail | join | endCtx | tick | touch | allocFail |
-    grant | share | spec | noise | flushDev | send | ask | clause | mark | require =>
+    grant | share | spec | noise | flushDev | send | ask | recv | clause | mark | require =>
     refine .inr (other ?_ ?_ rfl)
     · rintro m g lb ⟨_, _, _, _, _, _, _, h⟩
       cases h

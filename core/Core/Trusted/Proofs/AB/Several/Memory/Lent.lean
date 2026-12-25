@@ -120,8 +120,8 @@ theorem Lent.step (L : Lent outside s) (ht : st.tracked = true) (h1 : memorySafe
     · rename_i hc
       exact (mem_given.mp h5).elim (fun h => .inr ⟨hc, h⟩) fun h => .inl (hc ▸ h)
     · exact .inl h5
-  | access | lockWait | lockAcquire | lockRelease | spawn | spawnFail | join | tick | touch | allocFail | send | ask |
-    clause | mark | require =>
+  | access | lockWait | lockAcquire | lockRelease | spawn | spawnFail | join | tick | touch | allocFail | send |
+    ask | recv | clause | mark | require =>
     exact still rfl rfl fun _ _ h => h
   | _ => cases ht
 
