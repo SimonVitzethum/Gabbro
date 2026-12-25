@@ -2656,7 +2656,7 @@ fn count_all(xs: own[[]u64]) -> u64 on worker(count: 4) {
     return n;
 }
 
-fn run(xs: own[[]u64]) -> u64 {
+pub fn run(xs: own[[]u64]) -> u64 uses join count_all, wait {
     let job = count_all.start(xs) else {
         xs.free();
         return 0;
@@ -2749,17 +2749,17 @@ One order, and three programs that are refused in the line where the wait would 
 static account: locked[u64] = locked.new(0);
 static beats: locked[u64, .interrupt] after account = locked.new(0);
 
-fn right_order() uses lock account, lock beats, wait {
+pub fn right_order() uses lock account, lock beats, wait {
     with t = account.lock() { with n = beats.lock() { *t +|= *n; } }
 }
 
-fn wrong_order() uses lock account, lock beats, wait {
+pub fn wrong_order() uses lock account, lock beats, wait {
     with n = beats.lock() {
         with t = account.lock() { *t +|= *n; } // refused [wait-misplaced]: beats would wait for a sleeper
     }
 }
 
-fn pause(until: deadline) uses lock account, wait event {
+pub fn pause(until: deadline) uses lock account, wait event {
     with n = account.lock() { time.sleep_until(until); } // refused [wait-misplaced]: nobody knows how long
 }
 
@@ -6418,7 +6418,7 @@ pub fn subgroup_id.rotate[T: plain](self: &subgroup_id, x: T, by: usize) -> T
 
 ```gabbro
 // compute/scaled.gab, excerpt
-fn run_on_device(
+pub fn run_on_device(
     queue: &mut accelerator.queue[board.gpu],
     x: &lent[[]f32, board.gpu, .read],
     y: &mut lent[[]f32, board.gpu, .read_write]
@@ -8282,7 +8282,7 @@ static own_count: per_context[u64] = per_context.new(0);
 
 fn exchange(a: &mut []u32, b: &mut []u32) { }
 
-fn twice(xs: &mut []u32) {
+pub fn twice(xs: &mut []u32) {
     exchange(xs, xs); // refused [borrow-conflict]: a and b would be one place
 }
 
@@ -8290,7 +8290,7 @@ pub fn reset() {
     with t = total.lock() { *t = 0; } // refused [contract-missing]: the header needs `uses lock total, wait`
 }
 
-fn wrong_way() {
+pub fn wrong_way() uses lock count, lock total, wait {
     with c = count.lock() {
         with t = total.lock() { *t = *c; } // refused [lock-order]: count is declared after total
     }
@@ -8300,7 +8300,7 @@ fn tick() on interrupt(line: .timer, priority: 1) {
     with e = events.lock() { *e +|= 1; } // refused [interrupt-deadlock]: the thread below may hold it
 }
 
-fn add_up() -> u64 {
+pub fn add_up() -> u64 uses lock ready, wait {
     let mut sum: u64 = 0;
     with r = ready.lock() { // refused [hold-too-long]: 1000 times 1024 passes
         for _ in 0 ..< 1000 { for x in r { sum +%= *x; } }
@@ -8308,7 +8308,7 @@ fn add_up() -> u64 {
     return sum;
 }
 
-fn wait_with_it(until: deadline) {
+pub fn wait_with_it(until: deadline) uses lock own_count, wait event {
     with n = own_count.mine() { time.sleep_until(until); } // refused [wait-misplaced]: a task gives its worker away
 }
 
@@ -8317,7 +8317,7 @@ fn fill(xs: &mut []u32) on grid(xs.len) {
     x.free();
 }
 
-fn split(xs: &mut []u32) {
+pub fn split(xs: &mut []u32) {
     let mut small: usize = 0;
     let mut large: usize = 0;
     for i in 0 ..< xs.len {
