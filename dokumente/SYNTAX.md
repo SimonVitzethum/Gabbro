@@ -367,6 +367,9 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 | A log on a disk | [storage/log](../examples/language/storage/log.gab) | an `ondisk` layout, order by `flush`, what a crash leaves |
 | Words of a file; list, map, short text, sorting | [tools/words](../examples/language/tools/words.gab), [std/list](../std/list.gab), [std/map](../std/map.gab), [std/short](../std/short.gab), [std/sort](../std/sort.gab) | an application; library modules whole, with linear elements |
 | Many operations for one call | [tools/copies](../examples/language/tools/copies.gab), [std/linux/rings](../std/linux/rings.gab) | memory shared with the system, answers that fit one operation only |
+| Bytes from the fields of a record, a parser from its form | [tools/packed](../examples/language/tools/packed.gab), [tools/scan](../examples/language/tools/scan.gab) | `fields`, one function for every record; a type as the description of an input |
+| A store with a rule for what leaves it, a chain without allocation | [tools/cache](../examples/language/tools/cache.gab), [tools/chain](../examples/language/tools/chain.gab) | the rule and the heap as parameters; steps that take a step |
+| Matrices whose shapes fit, kernels for every width | [tools/shapes](../examples/language/tools/shapes.gab), [compute/widths](../examples/language/compute/widths.gab) | constants in types; one text for all widths |
 | A parser with its grammar, sums of any length | [tools/exact](../examples/language/tools/exact.gab) | the full promise, `integer`, statements about values |
 | A tree in an arena, a test | [tools/formula](../examples/language/tools/formula.gab), [tools/json](../examples/language/tools/json.gab) | `item`, the measure of a recursion |
 | Steps that are a table, computed when the program is compiled | [tools/states](../examples/language/tools/states.gab) | `NEXT[door as usize]`, a constant made by a function |
