@@ -4743,6 +4743,7 @@ These modules are ordinary Gabbro text in the folder [std](../std/README.md). Th
 | [`std.deque`](../std/deque.gab) | `Deque[T]`, a row that grows and shrinks at both ends | `Deque.create(room)`, `push_back(v)`, `push_front(v)`, `pop_front()`, `pop_back()`, `get(i)`, `len`; `for v in row { }` empties it |
 | [`std.map`](../std/map.gab) | `Map[K, V]`; a `K: Key` is looked up by what names it, `K.N`: a number by itself, a `List[u8]` or `Short` by a text | `Map.create(room, seed)`, `get(n)`, `get_mut(n)`, `has(n)`, `get_or_put(k, v)`, `put(k, v)`, `remove(n)`, `entries()`, `len`, `take_all()` |
 | [`std.ordered`](../std/ordered.gab) | `OrderedMap[K, V, F]`, entries in the order of a `Less[K.N]`, balanced | `OrderedMap.create(f)`, `get(n)`, `get_mut(n)`, `put(k, v)`, `remove(n)`, `first()`, `last()`, `next_key(n)`, `entries()`, `range(lo, hi)`, `len` |
+| [`std.sorted`](../std/sorted.gab) | `Sorted[K, V, N]`, at most `N` entries in the order of whole-number keys, in place | `Sorted.new(k, v)`, `put(k, v)`, `get(k)`, `remove(k)`, `holds(k, v)`, `lacks(k)`, `len` |
 | [`std.slots`](../std/slots.gab) | `Slots[T]`, objects that come and go in any order, each with a plain `Name` that finds nothing once its object is gone | `Slots.create(room)`, `add(v)`, `get(name)`, `get_mut(name)`, `remove(name)`, `take_all()` |
 | [`std.short`](../std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
 | [`std.sort`](../std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by(&mut xs, f)`; the same `_by_heap` for code that owes a bound |
@@ -4753,6 +4754,24 @@ These modules are ordinary Gabbro text in the folder [std](../std/README.md). Th
 | [`std.rings`](../std/linux/rings.gab) | `Rings`, many reads and writes for one call | `add(file)`, `read(file, at, count)`, `write(file, at, bytes)`, `submit(least)`, `under_way()`, `wait(until)`, `next()`, `ask_to_stop(file)` |
 | [`std.programs`](../std/linux/programs.gab) | `Order`, `Running`, `Ending`, other programs | `programs.start(order)`, `ended(until)`, `wait_or_stop(until)`, `stop()`, `ask_to_stop()` |
 | [`std.pipes`](../std/linux/pipes.gab) | `Incoming`, `Outgoing`, the end of a pipe that stays here | `pipes.incoming()`, `pipes.outgoing()` give it with the end for the other program; `read`, `read_line`, `write` with `until:`, as of a connection |
+
+**What a container says of its contents** is what a clause has a form for (section 22.7). After `xs.push(v)` a `List`
+has `v` last and every older element where it was. What `t.put(k, v)` has put into a `Sorted`, `t.get(k)` returns, and
+where `get` fails, nothing is held under `k`; its invariant says that the keys ascend and differ. The library's own
+check proves that, a caller gets it with each call. `Map` and `OrderedMap` state their length alone: where a key is
+found depends there on the way of its hash through the slots or on a path down a tree, and no clause speaks of either.
+Nor does one say that a `put` leaves the entries under all other keys as they were, since it would have to find a place
+for each key inside a property over all of them.
+
+```gabbro
+use std.sorted.Sorted;
+
+fn remembers(t: &mut Sorted[u32, u64, 64], key: u32) {
+    t.put(key, 7) else return;
+    let v = t.get(key) else { assert false; }  // `put` has said that `key` is held
+    assert v == 7;
+}
+```
 
 A file is open for one thing, and its type says for which: a `Reader` has no `write`. An error names its cause, so a
 program can answer a missing file otherwise than a full disk. A name is text without a zero byte; no file has one with
