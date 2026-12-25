@@ -44,9 +44,7 @@ pub fn Deque.pop_front(self: &mut Self) -> T else Empty
 {
     if self.count == 0 { fail Empty(); }
     let next = self.at(1);
-    let .some(value) = self.places[self.head].take() else {
-        assert false;
-    }
+    let .some(value) = self.places[self.head].take();
     self.head = next;
     self.count -= 1;
     return value;
@@ -55,9 +53,7 @@ pub fn Deque.pop_front(self: &mut Self) -> T else Empty
 pub fn Deque.pop_back(self: &mut Self) -> T else Empty {
     if self.count == 0 { fail Empty(); }
     let last = self.at(self.count - 1);
-    let .some(value) = self.places[last].take() else {
-        assert false;
-    }
+    let .some(value) = self.places[last].take();
     self.count -= 1;
     return value;
 }
@@ -65,9 +61,7 @@ pub fn Deque.pop_back(self: &mut Self) -> T else Empty {
 /// The value `index` places behind the first.
 pub fn Deque.get(self: &Self, index: usize) -> &T from self else Outside {
     if index >= self.count { fail Outside(); }
-    let .some(value) = &self.places[self.at(index)] else {
-        assert false;
-    }
+    let .some(value) = &self.places[self.at(index)];
     return value;
 }
 

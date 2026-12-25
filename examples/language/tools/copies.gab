@@ -23,14 +23,12 @@ fn main(handoff: host.Handoff) -> u8 on start {
 fn copy(from: &[]u8, to: &[]u8) else Failed {
     let mut both = Rings.open()?;
     defer both.close();
-    let source = both.add(Handle.open(from)?) else r {
-        r.value.close();
-        fail Failed();
-    }
-    let target = both.add(Handle.create(to)?) else r {
-        r.value.close();
-        fail Failed();
-    }
+    let read = Handle.open(from)?;
+    defer else read.close();
+    let written = Handle.create(to)?;
+    defer else written.close();
+    let source = both.add(read)?;
+    let target = both.add(written)?;
     let mut block = memory.allocate_slice::[u8](rings.BLOCK)?;
     defer block.free();
     let mut steps: [rings.OPERATIONS]Step = [.none; rings.OPERATIONS];
