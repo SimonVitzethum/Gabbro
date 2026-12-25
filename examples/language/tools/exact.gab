@@ -54,10 +54,10 @@ fn depth(text: &[]u8, n: usize) -> integer
     decreases n
 {
     if n == 0 { return 0; }
-    match text[n - 1] {
-        '(' => return depth(text, n - 1) + 1;
-        ')' => return depth(text, n - 1) - 1;
-        _ => return depth(text, n - 1);
+    return match text[n - 1] {
+        '(' => depth(text, n - 1) + 1;
+        ')' => depth(text, n - 1) - 1;
+        _ => depth(text, n - 1);
     }
 }
 

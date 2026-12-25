@@ -7,7 +7,7 @@ use std.linux.calls, std.linux.files, std.linux.ready;
 
 type SetupCall = fn(entries: u32, setup: &mut pages) -> u32 else host.Refused;
 type EnterCall = fn(rings: u32, fresh: u32, least: u32, flags: u32) -> u32 else host.Refused;
-type BlocksCall = fn(rings: u32, blocks: &[]Block, count: u32) -> u32 else host.Refused;
+type BlocksCall = fn(rings: u32, blocks: &[]Block, count: u32) else host.Refused;
 type HeadsCall = fn(size: usize, rings: u32) -> lent[Heads, host.system, .shared] else host.Refused;
 type EntriesCall = fn(size: usize, rings: u32) -> lent[[OPERATIONS]Entry, host.system, .shared] else host.Refused;
 
@@ -244,7 +244,8 @@ pub fn Rings.submit(self: &mut Rings, least: u32) else host.Refused
     let fresh = self.asked -% self.heads.taken.load(.acquire);
     let mut under_way: u32 = 0;
     for state in &self.states { if *state == .asked { under_way += 1; } }
-    enter(self.number, fresh, least.min(under_way), 1)?;
+    // What the system did not take yet stays in the ring and goes with the next call.
+    let _ = enter(self.number, fresh, least.min(under_way), 1)?;
 }
 
 /// Waits until an operation has ended. The operations go on after `until`; `stop` ends them.
