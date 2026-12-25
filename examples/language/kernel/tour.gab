@@ -9,7 +9,7 @@ static ticks: per_cpu[cpu.tally] = per_cpu.counter();
 
 /// Quiet: data of this processor is reached through the proof that nothing comes between.
 fn keep(old: own[execution], q: &mut cpu.quiet) {
-    ready.mine_mut(q).add(old) else { power.off(); }
+    let _ = ready.mine_mut(q).add(old) else { power.off(); }
 }
 
 /// Switch: `keep` receives this thread once it is saved, and gives it to the queue.
