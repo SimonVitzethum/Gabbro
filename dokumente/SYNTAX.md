@@ -365,7 +365,7 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 | A second processor | [kernel/processors](../examples/language/kernel/processors.gab), [drivers/claim_controller](../examples/language/drivers/claim_controller.gab), [drivers/compare_timer](../examples/language/drivers/compare_timer.gab), [platform/pair](../examples/language/platform/pair.gab) | an interrupt controller and a timer that are of no known kind |
 | Mapping one page; a heap | [kernel/mapper](../examples/language/kernel/mapper.gab), [std/slabs](../std/slabs.gab) | page tables of any number of levels, `rank`, waiting after the lock; a list inside the freed memory, an invariant |
 | Receiving from a network device | [kernel/network](../examples/language/kernel/network.gab) | buffers lent to a device, taken back in batches |
-| Rings without locks | [std/ring](../std/ring.gab), [std/queue](../std/queue.gab) | `given` and `given_empty`; several contexts that compete for one place |
+| Rings without locks | [std/ring](../std/ring.gab), [std/queue](../std/queue.gab) | `given` and `given_empty`, an end for each side; several contexts that compete for one place |
 | A server | [server/main](../examples/language/server/main.gab), [server/echo](../examples/language/server/echo.gab), [std/linux/calls](../std/linux/calls.gab), [std/linux/files](../std/linux/files.gab), [std/linux/sockets](../std/linux/sockets.gab), [std/linux/ready](../std/linux/ready.gab), [platform/linux_x86_64](../examples/language/platform/linux_x86_64.gab), [platform/linux_aarch64](../examples/language/platform/linux_aarch64.gab) | workers, a shared map and requests with a deadline; the library of its system |
 | Keys and records of TLS 1.3 | [net/handshake](../examples/language/net/handshake.gab), [net/records](../examples/language/net/records.gab), [net/client](../examples/language/net/client.gab) | a whole key schedule, a sealer that owns its nonce, a program file that opens a channel |
 | A log on a disk | [storage/log](../examples/language/storage/log.gab) | an `ondisk` layout, order by `flush`, what a crash leaves |
@@ -2995,9 +2995,14 @@ nothing. `given_empty(P, a)` hands over places without contents: whoever gets th
 away again after moving the value out. So the elements may be linear, and no element is initialised or tested. The
 checker applies these rules, and only they give or take places:
 
-1. **One giver.** The stores to `a` come from one context, decided from the `uses` of the entries, or from the winner of
-   a `compare_exchange` [`handover-conflict`]: he gives by the exchange itself, and by one `store` later if no other
-   operation of the program begins at the value that he wrote. The giver knows `a` exactly.
+1. **One giver, by the type.** An *end* is a record of the module that holds a common owner of the structure in a
+   private field, as `Sender` does below; so it is linear, and one context at a time has it. A `store` to `a`, and an
+   `.acquire` load that takes by `a`, stand only in functions that reach the structure through a `&mut` of an end: one
+   end for all stores to `a`, one for all such loads. Each end is made in one place, in the function that builds the
+   structure, and not in a loop [`handover-conflict`]. So a second giver would need a second value, and there is none:
+   the module is judged by itself, whoever uses it. The giver knows `a` exactly. Where several compete instead, the
+   winner of a `compare_exchange` gives: by the exchange itself, or by one `store` later if no other operation of the
+   module on `a` begins at the value that he wrote.
 2. **Giving.** At `a.store(v, .release)` the giver holds every place in `P(v)` that is not in `P(old)`; after it, it
    holds none of them. A store of another order that adds a place is refused [`order-invalid`].
 3. **Taking.** `let v = a.load(.acquire)` gives the places in `P(v)` to the reader if it is the only context that takes
@@ -3010,11 +3015,44 @@ checker applies these rules, and only they give or take places:
    [`handover-conflict`]. An old value then gives fewer places, never wrong ones. An exchange reads the last value and
    needs no such rule.
 5. **Start and end.** When the record is built, the builder holds all places and gives them by the values it writes;
-   places given empty are built as `uninit`. A record with linear values ends only where no place has contents.
+   places given empty are built as `uninit`. Who has the record itself, by value or `&mut`, is alone with it, gives and
+   takes without an end, and reads in an atomic what was written last. A record with linear values ends only where the
+   facts show that no place has contents, `requires self.head == self.tail` [`value-leaked`].
 
-In the ring the giver of `tail` is the producer and the giver of `head` the consumer; the two sets are disjoint and
+In the ring the giver of `tail` is the sender and the giver of `head` the receiver; the two sets are disjoint and
 together are all slots, since `tail -% head <= N`. A place that a context holds this way is written through a `&` borrow
 of the record; a plain access to one it does not hold is refused [`race-possible`].
+
+```gabbro
+use std.ring, std.ring.Receiver, std.ring.Sender;
+
+declare app: domain(memory: 8 << 20);
+
+fn measure(mut to: Sender[u32, 64]) on worker {
+    for i in 0 ..< 1000 { to.push(i as u32) else { } }  // Full: this value is lost
+    to.free();
+}
+
+fn main() on start {
+    let (sender, receiver: mut from) = ring.pair::[u32, 64]() else return;
+    let work = measure.start(sender) else e {
+        e.arguments.to.free();
+        from.free();
+        return;
+    }
+    work.wait();
+    let mut sum: u64 = 0;
+    loop bounded 64 {
+        let value = from.pop() else break;
+        sum +%= value as u64;
+    } else { }
+    from.free();
+}
+```
+
+An end is a value like another: it moves into a worker, a record or a message, and an interrupt entry keeps it in a
+static, `static heard: locked[optional[Sender[u32, 64]], .interrupt] = locked.new(.none);`. That lock costs what the
+others of its kind do (section 26.2).
 
 **An owner in an atomic.** Where what is handed over is one object, or all that it owns, no invariant is needed:
 `atomic[optional[own[T]]]` has the one operation `swap`, with `.acquire_release` or `.sequential` [`order-invalid`]. The
@@ -7973,7 +8011,7 @@ a program has not, and a program may copy a module and change it.
 | `std.queue` | queues between contexts (11.6) |
 | `std.schedulers` | ready queues of a kernel (16.5) |
 | `std.files`, `std.sockets`, `std.local`, `std.rings`, `std.ready`, `std.programs` | files, connections and programs over the calls of a system (12.5) |
-| `std.ring`, `std.slots`, `std.walks` | one producer and one consumer, objects by name, walks made of walks (14.3) |
+| `std.ring`, `std.slots`, `std.walks` | one sender and one receiver, objects by name, walks made of walks (14.3) |
 
 ### 23.2 Extensions of the core
 
@@ -8428,7 +8466,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `order-invalid` | a memory order that the operation cannot have | the order named in the report |
 | `atomic-width` | an atomic wider than the target accesses in one piece, or reached at another width too | a smaller type, or a lock |
 | `order-missing` | a store into a register, or a return, that a store into memory of the device may overtake; a copy out of memory of a device that nothing orders after its stores | `loan.before_device()`, or a read of the device before the copy |
-| `handover-conflict` | a handover by an atomic that a second context may store to, or whose set of places can shrink | one context that stores, an exchange, or a set that only grows |
+| `handover-conflict` | a handover by an atomic that is stored to or taken from without a `&mut` of its one end, an end made in a second place, or a set of places that can shrink | an end for each side, made with the structure; an exchange; a set that only grows |
 | `race-possible` | a plain access to a place that another context may touch at the same time | a lock, an atomic, or one context that has it |
 | `declaration-argument` | a `declare` with an unknown, missing or wrong argument, or a policy outside the program file | the arguments of section 3.3 |
 | `outside-type` | a type that crosses the boundary without fixed bytes, or comes in with invalid bit patterns | a layout with fixed places, `be[T]`, or `decode` |
