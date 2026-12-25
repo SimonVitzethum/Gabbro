@@ -1067,8 +1067,41 @@ pub fn tell(count: u32) uses of Marks {
 }
 ```
 
-`of Marks` stands for its items, as if they were written there, and only in its module: a caller elsewhere sees the
-items in the header that the report prints. A set may contain another one, but not itself [`name-unknown`].
+`of Marks` stands for its items, as if they were written there. A set may contain another one, but not itself
+[`name-unknown`]. A `pub` set has its name in the other modules of the program or library too, so each layer says once
+what its functions may cost, and the layer above builds on that:
+
+```gabbro
+// shelf/pages.gab
+use std.files.FileError, std.files.Writer;
+
+pub type Storage = uses allocate, wait event, ask host.system;
+
+pub fn put(to: &mut Writer, bytes: &[]u8) else FileError uses of Storage {
+    to.write(bytes)?;
+    to.flush()?;
+}
+```
+
+```gabbro
+// shelf/table.gab
+use shelf.pages, std.files.FileError, std.files.Writer;
+
+static rows: atomic[u64] = atomic.new(0);
+
+pub type Work = uses of pages.Storage, write rows;
+
+pub fn insert(to: &mut Writer, row: &[]u8) else FileError uses of Work {
+    pages.put(to, row)?;
+    rows.add(1, .relaxed);
+}
+```
+
+A module above writes `uses of table.Work`. When the lowest layer begins to read the clock, `clock` is added to
+`Storage` and no other header changes; a function that must not read it, such as a handler or one with a list of its
+own, is refused where it stands. What a set names that is private stays private: above, `write rows` counts as `of
+table`, as in the next paragraph. A set of another library is not known [`name-unknown`]: what that library does stands
+in the headers of its user item by item, so nothing is added there unseen (section 21.6).
 
 **What is private stays so.** A static that is not `pub` has no name outside its module. A function that reaches one by
 a call says `of M` with the module `M` that it calls; it stands for the private statics of `M`, the locks and atomics in
