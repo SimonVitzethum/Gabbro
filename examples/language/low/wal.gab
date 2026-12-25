@@ -13,9 +13,9 @@
 pub const MAXREC: usize = 512;
 const HEADER_BLOCK: u32 = 1;
 const ENTRY_BLOCK: u32 = 2;
-const HEADERS: u64 = 2;
+pub const HEADERS: u64 = 2;
 const BLOCK_BYTES: usize = 4096;
-const MOST_BLOCKS: u64 = 1_000_000;
+pub const MOST_BLOCKS: u64 = 1_000_000;
 
 /// A disk or a file. `flush` returns when everything written before it is kept.
 pub interface Blocks {

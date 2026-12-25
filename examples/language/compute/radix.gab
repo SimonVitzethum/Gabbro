@@ -7,10 +7,10 @@ pub interface SortBoard { declare gpu: accelerator; }
 
 declare board: platform[SortBoard];
 
-const DIGITS: usize = 16;
-const GROUP: usize = 256;
+pub const DIGITS: usize = 16;
+pub const GROUP: usize = 256;
 
-fn groups_of(keys: usize) -> usize { return keys / GROUP; }
+pub fn groups_of(keys: usize) -> usize { return keys / GROUP; }
 
 /// The blocks are ordered by digit and, within one digit, by group: that keeps equal digits in their order.
 fn block_of(digit: usize, group: usize, keys: usize) -> usize

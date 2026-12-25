@@ -1123,11 +1123,15 @@ own, is refused where it stands. What a set names that is private stays private:
 table`, as in the next paragraph. A set of another library is not known [`name-unknown`]: what that library does stands
 in the headers of its user item by item, so nothing is added there unseen (section 21.6).
 
-**What is private stays so.** A static that is not `pub` has no name outside its module. A function that reaches one by
-a call says `of M` with the module `M` that it calls; it stands for the private statics of `M`, the locks and atomics in
-private fields of its records and every `of` in the `uses` of `M`. So `Listener.accept` of `std.linux.sockets`, which
-waits through `std.linux.ready`, has `of ready`, and who calls it `of sockets`. For the order of locks, races and
-handlers the checker counts what stands behind the name, and the report prints it.
+**What is private stays so.** A static that is not `pub` has no name outside its module, and a field that is not `pub`
+has none either. The `requires` of a `pub` function names nothing private, no field, no constant and no function, for
+its caller could not establish what he cannot read [`access-private`]. An `ensures` may name one, to say something to
+the functions of its own module; what follows from it for the `pub` names is known to every caller, and `gabbro
+describe` leaves it out. A function that reaches one by a call says `of M` with the module `M` that it calls; it stands
+for the private statics of `M`, the locks and atomics in private fields of its records and every `of` in the `uses` of
+`M`. So `Listener.accept` of `std.linux.sockets`, which waits through `std.linux.ready`, has `of ready`, and who calls
+it `of sockets`. For the order of locks, races and handlers the checker counts what stands behind the name, and the
+report prints it.
 
 Another first word is refused [`name-unknown`]. A function without `wait` never blocks. An interface function with `uses
 of Self` leaves its effects to the implementation: a caller has those of the type at hand in its own `uses`, a generic
@@ -3041,7 +3045,9 @@ programs pay nothing: a loop that tries again, a flag that is asked, an index th
 between, the compiler adds a branch that is never taken, one for all loads before the store, and an accelerator waits
 for the value (section 26.2). A store into plain memory needs none of this, since nobody reads it before an order that
 also covers the load. With the capability `.atomic_double` an atomic holds two words as well, `atomic[[2]u64]`, for
-`load` and `compare_exchange`. A loop that waits by loads is bounded (section 9.3), or uses `wait_while`.
+`load` and `compare_exchange`. A loop that waits by loads is bounded (section 9.3), or uses `wait_while`. What an atomic
+holds is known only where nobody else can change it: in a record that the function has behind `&mut` or as an `own`, if it
+neither lends the record out nor names it in passes that run at the same time. Everywhere else a load may give any value.
 
 **One instruction.** Each of these operations accesses memory in one instruction and never repeats, so it ends after a
 number of steps that nobody else changes. Every target has one for `load` and `store`, and for integers of 4 and 8 bytes
@@ -4765,6 +4771,7 @@ pub record Order {
 }
 pub union Stream { nothing; same; given(files.Handle); }
 pub fn start(order: Order) -> Running else StartError;
+pub const MOST: usize = 16;  // Handles of one program, its three streams included
 /// The same with `others` as the handles 3, 4 and so on.
 pub fn start_giving(order: Order, mut others: List[files.Handle]) -> Running else StartError
     requires others.len <= MOST - 3;

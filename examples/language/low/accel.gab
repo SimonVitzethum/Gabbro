@@ -197,7 +197,7 @@ fn seeded(px: &mut []f32, py: &mut []f32, pz: &mut []f32, vx: &mut []f32, vy: &m
 }
 
 /// Copies the seed to the device and runs the pairs, all under one deadline.
-pub fn simulate(queue: &mut accelerator.queue[board.gpu], bodies: &mut Bodies) else Failed
+fn simulate(queue: &mut accelerator.queue[board.gpu], bodies: &mut Bodies) else Failed
     requires bodies.device == queue.device
     uses device board.gpu, allocate, wait event, machine
 {

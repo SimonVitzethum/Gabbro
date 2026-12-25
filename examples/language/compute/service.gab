@@ -7,7 +7,7 @@ pub interface ServiceBoard { declare gpu: accelerator(most: 4); }
 
 declare board: platform[ServiceBoard];
 
-const WIDTH: usize = 256;
+pub const WIDTH: usize = 256;
 const FLYING: usize = 3;
 
 type Weights = lent[common[[]f32], board.gpu, .read];

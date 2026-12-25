@@ -51,8 +51,8 @@ pub union Ending {
 
 const ASK: u32 = 15;
 const NOW: u32 = 9;
-/// Streams and other handles of one program.
-const MOST: usize = 16;
+/// Handles of one program, its three streams included.
+pub const MOST: usize = 16;
 
 /// Starts it. The new program holds the three streams and nothing else that is open here. What was given to it is
 /// closed in this one, also after a failure, so whoever reads the other end of a pipe finds its end.

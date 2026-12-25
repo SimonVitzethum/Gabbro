@@ -14,7 +14,7 @@
 
 const SHELVES: usize = 16;
 const CLASSES: usize = 7;
-const LARGEST: usize = 2048;
+pub const LARGEST: usize = 2048;
 
 /// A free block of `size` bytes, or several in a row, the rest of a page.
 record FreeBlock {

@@ -71,7 +71,7 @@ pub record Map[K: Key, V: type, H: heap = heap] {
 
 /// Keys that a stranger chooses fall together only by chance if the stranger does not know `seed`.
 pub fn Map.create(room: usize, seed: u64) -> Self else OutOfMemory
-    ensures result.places.len == room && result.used == 0
+    ensures result.len == 0 && result.places.len == room
     uses allocate
 {
     let places: own[[]optional[Item[K, V]], H] = memory.allocate_empty(room)?;
