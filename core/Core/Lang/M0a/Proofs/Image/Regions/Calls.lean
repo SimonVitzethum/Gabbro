@@ -37,6 +37,7 @@ theorem Alive.call_does (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive 
     fun hc h3 h8 hm hl ho hcs => ⟨_, _, _, h.called H h3 h8 hm hl ho,
       .call rfl hd rfl hc hr hq hcs (call_pt H.toHosted h3 h8 h.small)⟩
   cases ht with
+  | lent hy | noted hy => exact absurd H.alone.yard hy
   | go hc hs => rw [hcode hc] at hs; cases hs
   | held hc | drop hc | given hc | enter hc | leave hc => exact (move hc).elim
   | @map _ n hc hx hn hn0 hnm hy hz =>
@@ -199,6 +200,7 @@ theorem Alive.miss_does (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive 
     exact ((decide_eq_true_iff (p := t.reg .rax = 9 ∧ _)).mp hlk).1
   have other : ∀ {n : Nat}, (ptOf t s).reg .rax = n → n = 9 := fun hx => (show t.reg .rax = _ from hx) ▸ h9
   cases ht with
+  | lent hy | noted hy => exact absurd H.alone.yard hy
   | go hc hs => rw [hcode hc] at hs; cases hs
   | held hc | drop hc | given hc | enter hc | leave hc => exact (move hc).elim
   | map _ hx | unmap _ hx | send _ hx | wait _ _ hx | exit _ hx => exact absurd (other hx) nofun

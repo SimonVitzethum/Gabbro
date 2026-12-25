@@ -79,10 +79,10 @@ theorem onS_erasure (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (hr : 
     rw [S.Taint.inDurable, simage_durable, hp.headed.durable]
   exact K.erasure (fun i _ _ _ => K.writeLabel h0 hl hD i) (fun hq => K.call_blank h0 hl hD hq)
 
-/-- The goal on S for a model with the checker, the rules and the private memory of the stage, which keeps no lock,
+/-- The goal on S for a model with the checker, the rules, the private memory and the locks of the stage,
     from the statements that are open. -/
 theorem goal_machineS (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (hr : M.srules = srules)
-    (ho : M.ownMemory = ownMemory) (hk : ∀ t, M.lockMemory t = [])
+    (ho : M.ownMemory = ownMemory) (hk : M.lockMemory = lockMemory)
     (noDownFlow : OnRuns M fun tr img _ _ => S.NoDownFlow tr img)
     (storesWithinLabel : OnRuns M fun tr img _ _ => S.StoresWithinLabel tr img)
     (answersCurrent : OnRuns M fun tr img _ _ => S.AnswersCurrent tr img)

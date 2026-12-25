@@ -47,4 +47,11 @@ def ownMemory (text : String) : Option (Nat × Nat) :=
   (readCode (splitText ((formsOf text).headD "")).2).bind fun k =>
     if k.room = 0 then none else some (ownBase, pageBytes k.room + 8 * workerWords * ((formsOf text).length - 1))
 
+/-- The words of it the image keeps for each lock: the number the next thread gets, and the number the lock serves. The
+    place of what the lock guards is no part of the lock. Context `0` takes every lock, so its lines say which there
+    are; lock `0` is the gate. -/
+def lockMemory (text : String) : List (Nat × Nat × Nat) :=
+  (readCode (splitText ((formsOf text).headD "")).2).elim [] fun k =>
+    (List.range k.latchEnd).map fun l => (l, 8 * lockWord l, 16)
+
 end Gabbro.Core.Lang.M0a

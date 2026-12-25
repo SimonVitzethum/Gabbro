@@ -14,7 +14,7 @@ public import Core.Lang.M0a.Proofs.Image.Sim.Word
 
 namespace Gabbro.Core.Lang.M0a.OnS
 
-open Gabbro.Core
+open Gabbro.Core Gabbro.Core.Ref
 
 /-- A thread: the next instruction, its registers and flags, the memory as it reads it, and the mapped ranges. -/
 structure Pt where
@@ -101,6 +101,28 @@ def Allowed (I : Img) (u : Mid) (d : Due) (p : Pt) : S.SInstr → Prop
   | .div s => p.reg s ≠ 0 ∧ (p.reg .rdx * S.wordMod + p.reg .rax) / p.reg s < S.wordMod
   | _ => True
 
+/-- The mark `op`, whose operands the thread `p` holds, is that of the line `x`, with the exchanges `ev`: a point of the
+    order, the place of a lock that goes to another context, or a place whose room begins. -/
+inductive Shows (I : Img) (p : Pt) (R : Regs) : Extra → List Exchange → S.SOp → Prop
+  | mark {n : Nat} : Shows I p R (.mark n) [.mark n] (.mark n)
+  | require {n : Nat} : Shows I p R (.require n) [.require n] (.require n)
+  | share {a c : Nat} {t b : S.GReg} {y : Yard} : I.yard = some y → p.reg b = S.word (8 * y.home a) →
+      p.reg t = R.num c → Shows I p R (.share a c) [.hand a (R.num c)] (.give t b true true)
+  | grant {a c : Nat} {t b : S.GReg} {y : Yard} : I.yard = some y → p.reg b = S.word (8 * y.home a) →
+      p.reg t = R.num c → Shows I p R (.grant a c) [.back a] (.give t b false true)
+  | place {a s w c : Nat} {r z : S.GReg} : I.cell a = some c → p.reg r = 8 * c → p.reg z = 8 →
+      Shows I p R (.allocL a s w 0 0 a) [.room 1 true] (.alloc r z 0 0 a)
+
+/-- The mark `op` is a step of the lines from `u` to `v`: that of a line of the thin forms, or the end of the room of
+    a place. -/
+inductive Notes (I : Img) (p : Pt) : Mid → S.SOp → Mid → Prop
+  | more {R V : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {x : Extra} {on : x.on = true} {k : KCode} {K : List KCode}
+      {ev : List Exchange} {op : S.SOp} : x.Does R ev V → Shows I p R x ev op →
+      Notes I p ⟨R, B, L, .atom (.more x on) k, K, false⟩ op ⟨V, B, L, k, K, false⟩
+  | free {R : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {a c : Nat} {ws : List Nat} {k : KCode} {K : List KCode}
+      {r : S.GReg} : I.cell a = some c → R.arr a = some ws → p.reg r = 8 * c →
+      Notes I p ⟨R, B, L, .atom (.free a) k, K, false⟩ (.finishRegion r true) ⟨R.setArr a none, B, L, k, K, false⟩
+
 /-- What a call leaves: `r` in `rax`, and words nobody relies on in `rcx` and `r11`. -/
 def Pt.answer (p : Pt) (r c e : Nat) : Pt := (((p.set .rax r).set .rcx c).set .r11 e).next
 
@@ -147,6 +169,10 @@ inductive Takes (I : Img) (T : Mid → Due → Pt → Prop) : Mid → Due → Pt
   | exit {u v : Mid} {d : Due} {p : Pt} : I.code p.rip = some (.syscall, none) → p.reg .rax = 4 →
       d = .left ∨ d = .no ∧ I.marked = 0 → u.rooms = [] → u.Step none v → v.over = true →
       I.yard = none → Takes I T u d p
+  | lent {u : Mid} {d : Due} {p : Pt} {i : S.SInstr} : I.yard ≠ none → I.code p.rip = some (i, some .shared) →
+      simple i = true → Allowed I u d p i → (∀ fr, T u d (p.after fr i)) → Takes I T u d p
+  | noted {u v : Mid} {p : Pt} {g : S.GReg} {n : Nat} {o : S.SOp} : I.yard ≠ none →
+      I.code p.rip = some (.movRI g n, some o) → Notes I p u o v → T v .no (p.set g n).next → Takes I T u .no p
 
 theorem Takes.mono {I : Img} {T T' : Mid → Due → Pt → Prop} (h : ∀ u d p, T u d p → T' u d p) {u : Mid} {d : Due}
     {p : Pt} (ht : Takes I T u d p) : Takes I T' u d p := by
@@ -170,6 +196,8 @@ theorem Takes.mono {I : Img} {T T' : Mid → Due → Pt → Prop} (h : ∀ u d p
     exact .wait h1 h2 h3 h4 (fun w hw => let ⟨v, h7, h8⟩ := h5 w hw; ⟨v, h7, fun c e => h _ _ _ (h8 c e)⟩)
       (let ⟨v, h7, h8⟩ := h6; ⟨v, h7, fun c e => h _ _ _ (h8 c e)⟩)
   | exit h1 h2 h3 h4 h5 h6 h7 => exact .exit h1 h2 h3 h4 h5 h6 h7
+  | lent h1 h2 h3 h4 h5 => exact .lent h1 h2 h3 h4 fun fr => h _ _ _ (h5 fr)
+  | noted h1 h2 h3 h4 => exact .noted h1 h2 h3 (h _ _ _ h4)
 
 /-- A step of the lines no instruction shows: one without a deed, a question, or a room larger than any host has. -/
 def Quiet : Option Deed → Prop

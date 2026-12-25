@@ -36,7 +36,7 @@ def pairEntry : Nat := 50
 
 def pairYard (c : Nat) : Yard :=
   ⟨ownWord + 16 * c, fun _ => 1, fun _ => pairEntry, fun _ => 8 * (ownWord + 16 * 1), fun _ => 0, fun _ => ownWord + 2,
-    fun _ => ownWord + 3, fun _ => none⟩
+    fun _ => ownWord + 3, fun _ => none, fun _ => ownWord + 6⟩
 
 /-- The first instructions of a context, and its lines at address `l`. -/
 def pairCode (c l : Nat) : SCode :=
@@ -264,7 +264,7 @@ theorem pair_begins {p : Pt} {c n : Nat} (hc : c = 0 ∨ c = 1) (hr : p.rip = if
     have h4 : Stand (pairImg 0) p.rip (prologueAt (.movRI .rbp (8 * (ownWord + 16 * 0))) 0) := by
       rw [h1]
       exact h2.1
-    refine Leads.late <| begin_leads (gs := []) (P := pairPlan 0) h4 ?_ (pair_typed 0) (pair_fine 0)
+    refine begin_leads (gs := []) (P := pairPlan 0) h4 ?_ (pair_typed 0) (pair_fine 0)
         (pair_closes 0) hw rfl
       (Nat.two_pow_pos 64) hb finds_fixed (fun b h3 h4 => absurd h4 (Nat.not_lt_of_le h3)) ⟨n, hn, hm⟩
     have h3 := h2.2
@@ -278,7 +278,7 @@ theorem pair_begins {p : Pt} {c n : Nat} (hc : c = 0 ∨ c = 1) (hr : p.rip = if
         (post := []) 1 (by
           rw [List.append_nil]
           exact pair_second)
-    refine Leads.late <| begin_leads (gs := []) (P := pairPlan 1) h2.1 ?_ (pair_typed 1) (pair_fine 1)
+    refine begin_leads (gs := []) (P := pairPlan 1) h2.1 ?_ (pair_typed 1) (pair_fine 1)
         (pair_closes 1) hw rfl
       (Nat.two_pow_pos 64) hb (finds_stack (hs nofun)) (fun b h3 h4 => absurd h4 (Nat.not_lt_of_le h3)) ⟨n, hn, hm⟩
     have h3 := h2.2
@@ -354,10 +354,12 @@ theorem pair_fits (c : Nat) (o : Option S.SOp) (a : Atom) : (⟨o, some (pairYar
   · intro y e
     cases e
     exact pair_small (by decide : 3 < 128)
-  · exact fun _ h => nomatch h
-  · exact fun _ h => nomatch h
-  · exact fun _ h => nomatch h
-  · trivial
+  all_goals first
+    | exact trivial
+    | exact fun y e => by
+        cases e
+        exact pair_small (by decide : 6 < 128)
+    | exact fun _ h => nomatch h
 
 theorem pair_encoded : Encoded pairText := by
   have hc : ∀ c l, Encoded (pairCode c l) := fun c l => by

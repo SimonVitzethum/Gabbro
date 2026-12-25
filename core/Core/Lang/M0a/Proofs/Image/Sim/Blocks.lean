@@ -199,7 +199,7 @@ theorem low_under (hb : b.Names num K) (h : Homes.Low K vs n) :
 theorem close_by (hn : num.backs ≠ [] → ro n = .num) : By ro .no (num.close n) :=
   close_ind (Q := By ro .no) ⟨.no, ⟨rfl, rfl⟩, rfl⟩ (fun h _ hk => by_set (hn h) nofun hk)
     (fun _ _ _ hk => ⟨.no, ⟨rfl, rfl, trivial⟩, .no, ⟨rfl, rfl⟩, .no, ⟨rfl, rfl, trivial⟩, hk⟩)
-    fun _ _ _ hk => ⟨.no, ⟨rfl, rfl, trivial⟩, hk⟩
+    fun _ hl _ hk => ⟨.no, ⟨rfl, rfl, hn (List.ne_nil_of_mem hl)⟩, hk⟩
 
 theorem spawnLines_by {c : Nat} {h : (Extra.spawn (n + 1) n 0).on = true} (h0 : ro n = .num) (h1 : ro (n + 1) = .num)
     (hk : By ro .no k) : By ro .no (spawnLines num c n h k) := by
@@ -207,7 +207,7 @@ theorem spawnLines_by {c : Nat} {h : (Extra.spawn (n + 1) n 0).on = true} (h0 : 
     intro ls
     induction ls with
     | nil => exact rfl
-    | cons l ls ih => exact ⟨.no, ⟨rfl, rfl, trivial⟩, ih⟩
+    | cons l ls ih => exact ⟨.no, ⟨rfl, rfl, h0⟩, ih⟩
   unfold spawnLines
   split
   · exact ⟨.no, ⟨rfl, rfl, h1, h0⟩, hk⟩
