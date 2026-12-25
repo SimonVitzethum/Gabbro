@@ -6,7 +6,7 @@ public import Core.Lang.M0a.Proofs.A.Shadow.Shade
 public import Core.Trusted.Proofs.Runs.Flow.Clock.ClockFlowRun
 
 /-
-  The flow leg on A: along every run of an accepted text the shadow of each context carries no label in what it reads, so
+  The flow leg on A: along every run of an accepted text the shadow of each context has no label in what it reads, so
   every effect flows where its declaration says.
 -/
 
@@ -175,15 +175,17 @@ theorem Rig.Alive.wrote {u v : CSys} (h : G.Alive code decl hw see u) {r : Optio
   cases hs with
   | @act _ i _ l h1 h2 h3 h4 h5 h6 =>
     have hcm := hseg.member c h3
+    have ha := fun r' (hr : r = some r') => h.acts hG hseg howe h3 h4 h5 (hr ▸ h6)
     have hlab : ∀ x k o w t wd, i = .load x k o w t wd →
         u.ref.wordLabel ((u.ctl c).cap k) ((u.ctl c).addr k o) = 0 := by
       rintro x k o w t wd rfl
       cases h6
       rw [State.wordLabel, h.tidy.fresh, if_neg List.not_mem_nil]
-      exact usable_label h.tidy (h.acts hG hseg howe h3 h4 h5 (by assumption)).1.1
-    have hl : upd u.ctl c l c = l := if_pos rfl
-    refine ⟨hcm, i, _, _, h3, h5, hG.ok.form h5, ?_, by rw [hl]; exact h6, fun d hd => if_neg hd⟩
-    rw [hl]
+      exact usable_label h.tidy (ha _ rfl).1.1
+    have hl : l = upd u.ctl c l c := (if_pos rfl).symm
+    refine ⟨hcm, i, _, _, h3, h5, hG.ok.form h5, ?_, exec_eq h6 hl.symm, fun d hd => if_neg hd⟩
+    show Moves i (u.ctl c) (upd u.ctl c l c)
+    rw [← hl]
     by_cases hw' : ∃ c k, r = some (.lockWait c k)
     · obtain ⟨c', k', rfl⟩ := hw'
       cases h6
@@ -196,8 +198,10 @@ omit hG in
 theorem crash_starts {u v : CSys} (hs : CStep code decl hw u (some (.env .crash)) v) (c : Ctx) :
     (v.ctl c).pc = code.entry c ∧ ∀ m, (v.ctl c).msg m = none := by
   cases hs with
-  | env _ h => exact (h.1 (.inl rfl) c).elim (fun h => ⟨h.1, fun m => (h.2.1 m).2.2.2.2.1⟩) fun h => by
-      rw [h]
+  | env _ h =>
+    rcases h.1 (.inl rfl) c with h | h
+    · exact ⟨h.1, fun m => (h.2.1 m).2.2.2.2.1⟩
+    · rw [h]
       exact ⟨rfl, fun _ => rfl⟩
 
 /-- Along a run each context's shadow stays without a label where the context reads it. -/
