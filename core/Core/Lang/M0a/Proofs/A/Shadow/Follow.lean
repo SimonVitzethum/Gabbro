@@ -169,8 +169,8 @@ include hG
 theorem Rig.Alive.wrote {u v : CSys} (h : G.Alive code decl hw see u) {r : Option Step} {b rd : Bool}
     {n cell w : Nat} (hs : CStep code decl hw u (some (.act c r b n cell w rd)) v) :
     c ∈ G.crew ∧ ∃ i n' tl, u.ref.started c = true ∧ u.ref.ended c = false ∧
-      code.instr (u.ctl c).pc = some i ∧ TeamForm i ∧ Moves i (u.ctl c) (v.ctl c) ∧ Exec hw u.ref c ((u.ctl c).atJoin code) n' tl i r (v.ctl c) ∧
-        ∀ d, d ≠ c → v.ctl d = u.ctl d := by
+      code.instr (u.ctl c).pc = some i ∧ TeamForm i ∧ Moves i (u.ctl c) (v.ctl c) ∧
+        Exec hw u.ref c ((u.ctl c).atJoin code) n' tl i r (v.ctl c) ∧ ∀ d, d ≠ c → v.ctl d = u.ctl d := by
   obtain ⟨w, tr, hseg, howe⟩ := h.seg
   cases hs with
   | @act _ i _ l h1 h2 h3 h4 h5 h6 =>
