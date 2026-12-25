@@ -70,15 +70,11 @@ fn fill_identity_left(a: &mut view[f32, 2]) {
 
 fn main() -> u8 on start {
     let mut a = memory.allocate_view::[f32, 2]([64, 48]) else return 1;
-    let mut b = memory.allocate_view::[f32, 2]([48, 32]) else {
-        a.free();
-        return 1;
-    }
-    let mut c = memory.allocate_view::[f32, 2]([64, 32]) else {
-        a.free();
-        b.free();
-        return 1;
-    }
+    defer a.free();
+    let mut b = memory.allocate_view::[f32, 2]([48, 32]) else return 1;
+    defer b.free();
+    let mut c = memory.allocate_view::[f32, 2]([64, 32]) else return 1;
+    defer c.free();
     fill_identity_left(&mut a);
     for i in 0 ..< b.extents[0] {
         for j in 0 ..< b.extents[1] {
@@ -87,23 +83,16 @@ fn main() -> u8 on start {
     }
     multiply(&a, &b, &mut c);
     let ok = c[5, 7] == 57.0 && c[47, 31] == 501.0 && c[48, 0] == 0.0;
-    a.free();
-    b.free();
-    c.free();
     return if ok { 0 } else { 1 }
 }
 
 fn identity_product() -> bool on test {
     let mut a = memory.allocate_view::[f32, 2]([3, 3]) else return false;
-    let mut b = memory.allocate_view::[f32, 2]([3, 3]) else {
-        a.free();
-        return false;
-    }
-    let mut c = memory.allocate_view::[f32, 2]([3, 3]) else {
-        a.free();
-        b.free();
-        return false;
-    }
+    defer a.free();
+    let mut b = memory.allocate_view::[f32, 2]([3, 3]) else return false;
+    defer b.free();
+    let mut c = memory.allocate_view::[f32, 2]([3, 3]) else return false;
+    defer c.free();
     fill_identity_left(&mut a);
     for i in 0 ..< b.extents[0] {
         for j in 0 ..< b.extents[1] {
@@ -112,23 +101,16 @@ fn identity_product() -> bool on test {
     }
     multiply(&a, &b, &mut c);
     let ok = c[0, 0] == 1.0 && c[1, 2] == 6.0 && c[2, 2] == 9.0;
-    a.free();
-    b.free();
-    c.free();
     return ok;
 }
 
 fn rectangular_edges() -> bool on test {
     let mut a = memory.allocate_view::[f32, 2]([2, 3]) else return false;
-    let mut b = memory.allocate_view::[f32, 2]([3, 5]) else {
-        a.free();
-        return false;
-    }
-    let mut c = memory.allocate_view::[f32, 2]([2, 5]) else {
-        a.free();
-        b.free();
-        return false;
-    }
+    defer a.free();
+    let mut b = memory.allocate_view::[f32, 2]([3, 5]) else return false;
+    defer b.free();
+    let mut c = memory.allocate_view::[f32, 2]([2, 5]) else return false;
+    defer c.free();
     fill(&mut a, 0.0);
     a[0, 0] = 1.0;
     a[0, 1] = 2.0;
@@ -148,30 +130,20 @@ fn rectangular_edges() -> bool on test {
     b[2, 4] = 1.0;
     multiply(&a, &b, &mut c);
     let ok = c[0, 0] == 7.0 && c[0, 4] == 7.0 && c[1, 0] == 8.0 && c[1, 4] == 6.0;
-    a.free();
-    b.free();
-    c.free();
     return ok;
 }
 
 fn zero_product() -> bool on test {
     let mut a = memory.allocate_view::[f32, 2]([4, 4]) else return false;
-    let mut b = memory.allocate_view::[f32, 2]([4, 4]) else {
-        a.free();
-        return false;
-    }
-    let mut c = memory.allocate_view::[f32, 2]([4, 4]) else {
-        a.free();
-        b.free();
-        return false;
-    }
+    defer a.free();
+    let mut b = memory.allocate_view::[f32, 2]([4, 4]) else return false;
+    defer b.free();
+    let mut c = memory.allocate_view::[f32, 2]([4, 4]) else return false;
+    defer c.free();
     fill(&mut a, 0.0);
     fill(&mut b, 3.0);
     fill(&mut c, 9.0);
     multiply(&a, &b, &mut c);
     let ok = c[0, 0] == 0.0 && c[3, 3] == 0.0;
-    a.free();
-    b.free();
-    c.free();
     return ok;
 }

@@ -26,12 +26,11 @@ fn main() on start(endless: true) {
 
 fn serve() on worker(endless: true) {
     let mut listener = Listener.open(Address(host: sockets.EVERY, port: PORT)) else return;
-    while true {
+    loop {
         let mut connection = listener.accept(until: time.seconds(1).from_now()) else continue;
         talk(&mut connection) else { }
         connection.close();
     }
-    listener.close();
 }
 
 /// Whether `bytes` ends with `suffix`.

@@ -110,7 +110,7 @@ fn parse_answers(msg: &[]u8) -> List[Answer] else Malformed uses allocate {
         at = skip_name(msg, at)?;
         if msg.len - at < 10 { fail Malformed(); }
         let .some(kind) = get_u16(msg, at) else fail Malformed();
-        let .some(ttl) = get_u32(msg, at + 2) else fail Malformed();
+        let .some(ttl) = get_u32(msg, at + 4) else fail Malformed();
         let .some(size16) = get_u16(msg, at + 8) else fail Malformed();
         let size = size16 as usize;
         at += 10;

@@ -5,7 +5,7 @@ pub interface ComputeBoard { declare gpu: accelerator; }
 
 declare board: platform[ComputeBoard];
 
-const BINS: usize = 256;
+pub const BINS: usize = 256;
 
 fn histogram(samples: &[]u8, bins: &mut [BINS]atomic[u32]) on grid(samples.len, group: BINS)
     requires samples.len % BINS == 0

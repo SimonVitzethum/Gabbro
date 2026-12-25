@@ -21,10 +21,11 @@ could hold any of these modules itself. What the compiler must know belongs to t
 | [walks](walks.gab) | walks made of walks, for the head of a `for`: `xs.kept(test)` leaves out, `xs.turned(f)` changes, `parts` gives several at once | nothing |
 
 A hosted system fills the modules that touch the outside: `std.files`, `std.sockets`, `std.local`, `std.rings`,
-`std.ready` and `std.programs`.
+`std.ready`, `std.pipes` and `std.programs`.
 Their text for Linux is the folder [linux](linux): [calls](linux/calls.gab) the calls of the system,
 [files](linux/files.gab), [sockets](linux/sockets.gab), [local](linux/local.gab), which hands over open files,
 [rings](linux/rings.gab), many operations for one call, [programs](linux/programs.gab), which starts other programs,
+[pipes](linux/pipes.gab), which read from them and write to them,
 and [ready](linux/ready.gab), which waits for all of them. They need `system: linux` and the
 calls of the platform description ([SYNTAX.md](../dokumente/SYNTAX.md), section 12.5).
 
