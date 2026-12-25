@@ -259,8 +259,8 @@ pub fn Rings.wait(self: &mut Rings, until: deadline) else Timeout
 pub fn Rings.next(self: &mut Rings) -> Done else Empty {
     loop bounded ANSWERS {
         if self.heads.answered.load(.acquire) == self.seen { fail Empty(); }
-        let mut answer = Answer(number: 0, result: 0, flags: 0);
-        shared.copy_in(&self.heads.answers[self.seen as usize % ANSWERS], &mut answer);
+        let mut answer: Answer = uninit;
+        shared.copy_in(&self.heads.answers[self.seen as usize % ANSWERS], &out answer);
         self.seen +%= 1;
         self.heads.seen.store(self.seen, .release);
         let place = (answer.number & 0xFFFF_FFFF) as usize;
@@ -279,7 +279,7 @@ pub fn Rings.take(self: &Rings, done: &Done, target: &mut []u8) -> usize
 {
     let .bytes(count) = done.result else return 0;
     let n = if count < target.len { count } else { target.len }
-    shared.copy_in(&self.room.bytes()[done.place * BLOCK ..< done.place * BLOCK + n], &mut target[0 ..< n]);
+    shared.copy_in(&self.room.bytes()[done.place * BLOCK ..< done.place * BLOCK + n], &out target[0 ..< n]);
     return n;
 }
 

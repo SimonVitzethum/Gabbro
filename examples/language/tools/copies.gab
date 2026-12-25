@@ -7,8 +7,9 @@ declare app: domain(memory: 32 << 20);
 
 const ON_THE_WAY: usize = 32;
 
-/// What waits for its answer at a place of the rings: a block that is read, or one that is written.
-union Step { none; reading(at: u64); writing(at: u64); }
+/// What waits for its answer at a place of the rings: `count` bytes from `at` that are read, or written once read.
+/// The system may do less than was asked. What a write leaves over is read again.
+record Step { at: u64 = 0; count: usize in 0 ..= rings.BLOCK = 0; writes: bool = false; }
 
 fn main(handoff: host.Handoff) -> u8 on start {
     let from = handoff.argument(1) else return 2;
@@ -31,13 +32,13 @@ fn copy(from: &[]u8, to: &[]u8) else Failed {
     let target = both.add(written)?;
     let mut block = memory.allocate_slice::[u8](rings.BLOCK)?;
     defer block.free();
-    let mut steps: [rings.OPERATIONS]Step = [.none; rings.OPERATIONS];
+    let mut steps = [Step(); rings.OPERATIONS];
     let mut next: u64 = 0;
     let mut under_way: usize = 0;
     let mut ended = false;
     loop bounded 1 << 40 {
         while under_way < ON_THE_WAY && !ended {
-            steps[both.read(source, next, rings.BLOCK)?] = .reading(at: next);
+            steps[both.read(source, next, rings.BLOCK)?] = Step(at: next, count: rings.BLOCK);
             next +|= rings.BLOCK as u64;
             under_way += 1;
         }
@@ -45,18 +46,29 @@ fn copy(from: &[]u8, to: &[]u8) else Failed {
         both.submit(least: 1)?;
         loop bounded rings.OPERATIONS {
             let done = both.next() else break;
-            let step = steps[done.place];
-            let count = both.take(&done, &mut block);
-            let result = done.result;
-            both.free(done);
+            let mut step = steps[done.place];
             under_way -|= 1;
-            let .bytes(_) = result else fail Failed();
-            let .reading(at) = step else continue;
-            if count == 0 {
-                ended = true;
+            if !step.writes {
+                let given = both.take(&done, &mut block);
+                let refused = done.result != .bytes(given);
+                both.free(done);
+                if refused { fail Failed(); }
+                if given == 0 {
+                    ended = true;
+                    continue;
+                }
+                step.writes = true;
+                steps[both.write(target, step.at, &block[0 ..< given])?] = step;
+                under_way += 1;
                 continue;
             }
-            steps[both.write(target, at, &block[0 ..< count])?] = .writing(at);
+            let result = done.result;
+            both.free(done);
+            let .bytes(kept) = result else fail Failed();
+            if kept == 0 { fail Failed(); }
+            if kept >= step.count { continue; }
+            step = Step(at: step.at +| kept as u64, count: step.count - kept);
+            steps[both.read(source, step.at, step.count)?] = step;
             under_way += 1;
         } else { }
     } else fail Failed();

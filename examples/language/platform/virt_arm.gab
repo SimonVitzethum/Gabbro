@@ -1,4 +1,5 @@
-// The board that an emulator offers for AArch64, for kernel/main.gab. Its serial device runs at 24 MHz.
+// The board that an emulator offers for AArch64, for kernel/main.gab. Its serial device runs at 24 MHz: 833 parts of 64
+// are the 13.02 that give 115 200 bits in a second.
 
 use drivers.pl011.Pl011, drivers.pl011.Registers, kernel.board.Board, kernel.board.Console;
 

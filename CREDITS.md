@@ -58,6 +58,8 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | Rust, C++26, Zig | derived serialisation, reflection, `inline for` over fields | `T: fields[I]`, `f.of(y)`, `f.of_mut(y)`, checked once against the interface of the fields |
 | Zig | `f() catch \|e\| switch (e) { ... }` | `f() else e => match e { ... }`: an arm that gives a value or leaves |
 | Go, Zig, Rust | `for i, x := range xs`, `for (xs, 0..) \|x, i\|`, `enumerate` | `for i, x in xs`; the invariants of the loop name `i` |
+| C, Rust, Ada | the number of an enumeration by `as` or as the index of an array | `NEXT[door as usize]` for a union without parts; the bound of the index follows from the cases |
+| Rust | `for x in vec` consumes the vector | a linear source is consumed by its loop, which ends it by `Draining.end`; nothing is dropped without a call |
 | Koka | a name for a set of effects | `type Disk = uses wait event, ask host.system;`, used as `uses of Disk`, within one module; a caller elsewhere sees the items |
 | Swift | `a ..< b`; `.name` for a member of the expected type; arguments with the name of their parameter | the same |
 | Python | `with` for a block that holds something | `with q = queue.lock() { ... }`; the value is a right and cannot leave the block |
