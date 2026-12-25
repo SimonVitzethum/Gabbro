@@ -41,7 +41,7 @@ theorem mark_call (hn : tr[n]? = some (s, .call k nn args r [])) (ht : s.threads
   obtain ⟨o, h1, h2⟩ := Option.map_eq_some_iff.mp h
   exact ⟨o, t, h1, h2.symm⟩
 
-theorem Quiet.no_join {q : Option SOp} (h : Quiet q) (c : Nat) : q ≠ some (.join c) := fun h1 => (h _ h1).2.2.2 c rfl
+theorem Quiet.no_join {q : Option SOp} (h : Quiet q) (c : GReg) : q ≠ some (.join c) := fun h1 => (h _ h1).2.2.2 c rfl
 
 theorem no_call : NoEnd os (.exec k r) := nofun
 

@@ -268,14 +268,12 @@ def OncePerStart : Prop :=
 def SOp.effectRegs : SOp → List GReg
   | .alloc b s .. => [b, s]
   | .finishRegion b _ => [b]
-  | .give _ b _ _ => [b]
+  | .give t b _ _ => [t, b]
   | .clause h => [h]
   | .use _ v => [v]
   | .crypto k n _ => k :: n.toList
   | .wrap k d => [k, d]
-  | .protect b => [b]
-  | .revoke b => [b]
-  | .finishPrivate b => [b]
+  | .protect b | .revoke b | .finishPrivate b | .join b => [b]
   | _ => []
 
 /-- Current answers on S, as on A and B: an answer stored to memory and loaded back is followed through memory
@@ -313,7 +311,7 @@ def AnswersCurrent : Prop :=
           | some o => o.effectRegs.flatMap ((tr.taint img i).ans k) ++
             (if o.effectRegs = [] then
               (match o with
-               | .acquire .. | .release _ | .switchDomain _ | .join _ => (tr.taint img i).pcAns k
+               | .acquire .. | .release _ | .switchDomain _ => (tr.taint img i).pcAns k
                | _ => [])
              else (tr.taint img i).pcAns k)
           | none => [])
