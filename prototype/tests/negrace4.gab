@@ -1,0 +1,31 @@
+// The steps under a spinning lock are counted through a generic function value as
+// through the function it was given (11.2, hold time).
+declare app: domain(memory: 1 << 20);
+
+static spin_lock: locked[u64, .thread] = locked.new(0);
+
+fn long_loop(n: u64) {
+    let mut i = n;
+    while i > 0 {
+        i -= 1;
+    }
+}
+
+type Step = fn(x: u64);
+
+fn run_generic[F: Step](f: F, n: u64) {
+    f(n);
+}
+
+fn spin_via_generic() uses lock spin_lock {
+    with s = spin_lock.lock() { // hold-too-long
+        run_generic(long_loop, 1_000_000);
+        *s +%= 1;
+    }
+}
+
+fn spin_direct_short() uses lock spin_lock {
+    with s = spin_lock.lock() {
+        for _ in 0 ..< 10 { *s +%= 1; }
+    }
+}

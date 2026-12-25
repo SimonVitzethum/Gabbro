@@ -1,0 +1,53 @@
+// What a check cannot compute, memory that holds no atomics, sleep beside a device, a register that a question starts.
+
+fn c1(xs: &mut []u32, i: usize) -> bool requires i < xs.len {
+    xs[i] = 1;
+    check old(xs[i]) <= 1 else return false; // check-impossible
+    return true;
+}
+fn c2(xs: &[]u32) -> bool {
+    check forall i in 0 ..< xs.len: xs[i] < 7 else return false;
+    return true;
+}
+
+@size(4)
+layout Fan { speed: register[u32, .read_write] at 0; }
+record Marks { seen: atomic[u32]; }
+record Plain { seen: u32; }
+fn l1(fan: &mut own[device[Fan]], m: own[Marks, pages]) -> own[Marks, pages] {
+    let there = lend m to fan for .watched; // memory-kind
+    let back = there.take_back() else { cpu.stop(); }
+    return back;
+}
+
+fn deep1(n: u32) -> u32 { if n == 0 { return 0; } return 1 +| deep1(n - 1); } // stack-too-small
+fn deep2(n: u32) -> u32 requires n <= 64 { if n == 0 { return 0; } return 1 +| deep2(n - 1); }
+fn deep3(n: u32, m: u32) -> u32 requires m < 9 decreases n { if n == 0 { return 0; } return 1 +| deep3(n - 1, m); } // stack-too-small
+
+fn woken() -> never { cpu.stop(); }
+fn s1(fan: own[device[Fan]], q: &mut cpu.quiet) -> own[device[Fan]] {
+    power.suspend(q, woken) else {} // suspend-with-live-device
+    return fan;
+}
+fn s2(q: &mut cpu.quiet) { power.suspend(q, woken) else {} }
+
+layout Wire { go: register[u32, .write] at 0; status: register[u32, .read] at 4; }
+interface Board { declare wire: device[Wire]; declare line: interrupt; }
+declare board: platform[Board];
+declare loud: platform( // capability-missing
+    architecture: .aarch64, page_sizes: [4096], translation_levels: 4, processors: 1,
+    boot: .direct, interrupt_controller: .distributor(shared: 0x0800_0000, processor: 0x080A_0000),
+    timer: .per_processor(line: 30), memory: [area(start: 0x4000_0000, size: 0x0800_0000)], has: []);
+implement Board for loud {
+    declare wire: device[Wire](window: 0x0900_0000, transfers: .none);
+    declare line: interrupt(number: 33, trigger: .level);
+}
+pub declare sent: question[unit, u32](start: .go, by: board.line, value: .status) to board.wire;
+fn r1() uses device board.wire { board.wire.go.start(1); } // register-access
+fn r2() -> u32 uses device board.wire { return board.wire.status.read(); }
+
+record Corner { place: graphics.position; tint: vec[f32, 4]; }
+record Other { place: graphics.position; tint: vec[f32, 2]; }
+fn corner(vertices: &[]Corner) -> Corner on vertices(vertices.len) { return vertices[0]; }
+fn shade(c: Other) -> optional[vec[f32, 4]] on fragments { return .none; }
+declare solid: pipeline(vertex: corner, fragment: shade); // kernel-mismatch

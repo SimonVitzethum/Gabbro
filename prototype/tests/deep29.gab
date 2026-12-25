@@ -1,0 +1,45 @@
+// Quantifiers inside quantifiers, products of two unknowns in clauses.
+fn at(xs: &[]u32, rows: usize, columns: usize, i: usize, j: usize) -> u32
+    requires rows <= 1 << 20 && columns <= 1 << 20 && xs.len == rows * columns && i < rows && j < columns
+{
+    return xs[i * columns + j];
+}
+
+fn call_at(xs: &[]u32, rows: usize, columns: usize) -> u32 {
+    check rows <= 1 << 20 && columns <= 1 << 20 && xs.len == rows * columns else return 0;
+    if rows > 2 && columns > 5 { return at(xs, rows, columns, 2, 5); }
+    return 0;
+}
+
+fn clear(a: &mut [8][256]u32)
+    ensures forall i in 0 ..< 8: forall j in 0 ..< 256: a[i][j] == 0
+{
+    for i in 0 ..< 8
+        invariant forall k in 0 ..< i: forall j in 0 ..< 256: a[k][j] == 0
+    {
+        for j in 0 ..< 256
+            invariant forall k in 0 ..< i: forall l in 0 ..< 256: a[k][l] == 0
+            invariant forall l in 0 ..< j: a[i][l] == 0
+        {
+            a[i][j] = 0;
+        }
+    }
+}
+
+/// Every element of `a` stands somewhere in `b`.
+fn all_in(a: &[]u32, b: &[]u32) -> bool ensures result ==> forall i in 0 ..< a.len: exists j in 0 ..< b.len: b[j] == a[i] {
+    for i in 0 ..< a.len
+        invariant forall k in 0 ..< i: exists j in 0 ..< b.len: b[j] == a[k]
+    {
+        let mut found = false;
+        for j in 0 ..< b.len invariant found ==> exists k in 0 ..< b.len: b[k] == a[i] {
+            if b[j] == a[i] { found = true; }
+        }
+        if !found { return false; }
+    }
+    return true;
+}
+
+fn wrong(a: &[]u32, b: &[]u32) -> bool ensures result ==> forall i in 0 ..< a.len: exists j in 0 ..< b.len: b[j] == a[i] { // ensures-unproven
+    return a.len == 1 && b.len == 1;
+}

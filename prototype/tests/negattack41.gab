@@ -1,0 +1,71 @@
+// Small wrong programs against std.sorted, quarantine, recursion and its stack, bounds of type parameters, and results
+// without a source (sections 7.3 to 7.5, 10.5).
+use std.sorted, std.sorted.Sorted, std.list.List;
+
+record Count41 { pub n: u64; pub text: List[u8]; }
+
+// std.sorted
+fn s1(t: &mut Sorted[u32, u32, 8]) else sorted.Full {
+    t.put(3, 7)?;
+    assert t.holds(3, 8); // assert-unproven
+}
+fn s2(t: &mut Sorted[u32, u32, 8]) else sorted.Full {
+    t.put(3, 7)?;
+    t.put(4, 8)?;
+    assert t.holds(3, 7); // assert-unproven
+}
+fn s3(t: &mut Sorted[u32, u32, 8]) -> u32 ensures result > 0 { return t.get(3) else 0; } // ensures-unproven
+fn s4(t: &mut Sorted[u32, u32, 8]) { let r = &t; t.put(3, 7) else { return; } assert r.len <= 8; } // borrow-conflict
+fn s5(t: &mut Sorted[u32, u32, 8]) {
+    let v = t.remove(3) else { return; }
+    assert t.holds(3, v); // assert-unproven
+}
+fn s6(t: &mut Sorted[u32, u32, 8]) requires t.len == 8 {
+    t.put(3, 7) else { assert false; } // assert-unproven
+}
+fn s7(t: &mut Sorted[u32, u32, 8]) requires t.lacks(3) {
+    let v = t.get(3) else { return; }
+    assert v == 3;
+}
+fn s8(t: &mut Sorted[u32, u32, 8]) requires t.len < 8 {
+    t.put(3, 7) else { return; }
+    assert t.len < 8; // assert-unproven
+}
+fn s9(t: &Sorted[u32, u32, 8]) -> u32 { return t.keys[0]; } // access-private
+
+// Bounds of type parameters.
+pub fn b1[T: type](a: &T) -> T { return *a; } // value-leaked
+pub fn b2[T: integer](a: T, b: T) -> T { return if a < b { b - a } else { a - b } } // overflow-possible
+pub fn b3[T: integer](xs: &[]u8, i: T) -> u8 { let k = convert::[usize](i) else 0; return xs[k]; } // index-unproven
+pub fn b4[T: register_word](x: u16) -> T { return x as T; } // overflow-possible
+pub fn b5[T: register_word](x: T) -> u8 { return x as u8; } // overflow-possible
+pub fn b6[T: integer](a: T) -> T { return a << 1; } // overflow-possible
+pub fn b7[T: integer](a: T, n: u32) -> T { return a >> n; } // overflow-possible
+pub fn b8[T: integer](a: T) -> T { return a - 1; } // overflow-possible
+pub fn b9[N: usize](xs: &[N]u8) -> u8 { return xs[0]; } // index-unproven
+pub fn b10[N: usize](xs: &[N]u8) -> usize ensures result < N { return N; } // ensures-unproven
+pub fn b11(x: f32) -> f32 { return bits.largest::[f32](); } // type-mismatch
+pub fn b12[T: integer](a: T, b: T) -> T requires b > 0 { return a % b + b; } // overflow-possible
+pub fn b13(x: i8) -> i8 { return quotient(x, -1); } // requires-unproven
+fn quotient[T: integer](a: T, b: T) -> T requires b != 0 && a > bits.smallest::[T]() { return a / b; }
+
+// Recursion and its measure.
+fn r1(n: u64) -> u64 { return if n == 0 { 0 } else { r1(n) } } // no-measure
+fn r2(n: u64) -> u64 { return if n == 0 { 0 } else { r3(n) } } // no-measure
+fn r3(n: u64) -> u64 { return r2(n); }
+fn r4(n: u64, k: u64) -> u64 requires n < 9 decreases n - k { return if k >= n { 0 } else { r4(n, k) } } // no-measure
+fn r5(mut n: u64) -> u64 { if n == 0 { return 0; } n = n / 2 + 1; return r5(n); } // no-measure
+@tail fn r6(n: u64) -> u64 { return if n == 0 { 0 } else { 1 +% r6(n - 1) } } // attribute-impossible
+fn r7(n: i64) -> i64 { return if n == 0 { 0 } else { r7(n -% 1) } } // no-measure
+
+// Results without a source.
+fn f1(x: &[]u8) -> &[]u8 { return x; } // source-missing
+fn f2() -> &[]u8 { let a: [4]u8 = [1, 2, 3, 4]; return &a; } // borrow-escapes
+fn f3(c: &Count41) -> &u64 { return &c.n; } // source-missing
+fn f4(b: bool, x: &[]u8) -> &[]u8 { return if b { "yes" } else { x } } // source-missing
+fn f5(a: &mut [4]u8) -> &mut [4]u8 { return a; } // source-missing
+fn f6(a: &[]u8, b: &[]u8) -> &[]u8 from a { return b; } // source-missing
+fn f7(a: &[]u8) -> optional[&[]u8] { return .some(a); } // source-missing
+record Named41 { pub name: &[]u8; }
+fn f8(a: &[]u8) -> Named41 { return Named41(name: a); } // source-missing
+fn f9(c: &mut Count41) -> &[]u8 { return c.text.items(); } // source-missing

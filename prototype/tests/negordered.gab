@@ -1,0 +1,83 @@
+// OrderedMap: correct uses in order, and refused ones at the ends of their lines.
+use std.ordered.OrderedMap;
+
+declare app: domain(memory: 1 << 20);
+
+fn ascending(a: &u64, b: &u64) -> bool { return *a < *b; }
+
+fn filled() -> OrderedMap[u64, u64, ascending] else Failed {
+    let mut counts = OrderedMap.create::[u64, u64](ascending)?;
+    defer else counts.free();
+    for n in [5, 4, 3, 2, 1] { let _ = counts.put(n, n * 10)?; }
+    return counts;
+}
+
+fn report(counts: &mut OrderedMap[u64, u64, ascending]) -> u64 else Failed {
+    let total = counts.first()?.value +| counts.last()?.value +| counts.next_key(2)?;
+    for entry in counts.entries() { }
+    for entry in counts.range(2, 5) { }
+    *counts.get_mut(3)? +|= 1;
+    let taken = counts.remove(4)?;
+    let rest = taken.value +| counts.len as u64;
+    let _ = counts.put(taken.key, taken.value)?;
+    return total +| rest;
+}
+
+fn linear() -> OrderedMap[u64, own[u64], ascending] else Failed {
+    let mut boxes = OrderedMap.create::[u64, own[u64]](ascending)?;
+    defer else boxes.free_empty();
+    let inserted = boxes.put(7, memory.allocate(70)?) else r {
+        let item = r.value;
+        item.value.free();
+        boxes.free_empty();
+        fail Failed();
+    }
+    match inserted {
+        .none => { }
+        .some(old) => { old.value.free(); }
+    }
+    let taken = boxes.remove(7) else return boxes;
+    let again = boxes.put(taken.key, taken.value) else r {
+        let item = r.value;
+        item.value.free();
+        boxes.free_empty();
+        fail Failed();
+    }
+    match again {
+        .none => { }
+        .some(old) => { old.value.free(); }
+    }
+    return boxes;
+}
+
+fn lost(map: OrderedMap[u64, u64, ascending]) { } // value-leaked
+
+fn refused() -> u64 else Failed {
+    let mut counts = filled()?;
+    defer counts.free();
+    let first = counts.first()?;
+    let _ = counts.put(9, 90)?; // borrow-conflict
+    let _ = counts.put("nine", 90)?; // type-mismatch
+    let _ = counts.put(9, "ninety")?; // type-mismatch
+    assert counts.len == 2; // assert-unproven
+    return first.value;
+}
+
+fn dropped_failure() -> OrderedMap[u64, own[u64], ascending] else Failed {
+    let mut boxes = OrderedMap.create::[u64, own[u64]](ascending)?;
+    defer else boxes.free_empty();
+    let inserted = boxes.put(7, memory.allocate(70)?) else r { return boxes; } // value-leaked
+    match inserted {
+        .none => { }
+        .some(old) => { old.value.free(); }
+    }
+    return boxes;
+}
+
+fn wrong_free(boxes: OrderedMap[u64, own[u64], ascending]) { boxes.free(); } // type-mismatch
+
+fn used_after() -> usize else OutOfMemory uses allocate {
+    let map = OrderedMap.create::[u64, u64](ascending)?;
+    map.free_empty();
+    return map.len; // used-after-move
+}

@@ -1,0 +1,64 @@
+// A session stands only in the moves of its state, from its own side.
+layout Challenge { value: u64 at 0; }
+layout Proof { tag: [2]u64 at 0; }
+layout Refusal { reason: u32 at 0; }
+protocol Login {
+    start: send Challenge -> waiting;
+    waiting: receive Proof -> start | receive Refusal -> closed;
+    closed: ;
+}
+declare server: party;
+declare login: session[Login](side: .first) to server;
+declare login2: session[Login](side: .second) to server;
+fn sess_ok(c: Challenge) -> bool else Timeout {
+    let start = login.open(until: time.seconds(1).from_now())?;
+    let waiting = start.send(c);
+    match waiting.receive(until: time.seconds(1).from_now())? {
+        .proof(value, next) => { next.close(); return value.tag[0] == c.value; }
+        .refusal(next, _) => { next.close(); return false; }
+    }
+}
+fn sess_second_ok(c: Challenge, p: Proof) -> bool else Timeout {
+    let start = login2.open(until: time.seconds(1).from_now())?;
+    match start.receive(until: time.seconds(1).from_now())? {
+        .challenge(value, next) => { let back = next.send(p); back.close(); return value.value == c.value; }
+    }
+}
+fn sess_send_twice(c: Challenge) -> bool else Timeout {
+    let start = login.open(until: time.seconds(1).from_now())?;
+    let waiting = start.send(c);
+    let again = waiting.send(c); // type-mismatch
+    match again.receive(until: time.seconds(1).from_now())? {
+        .proof(value, next) => { next.close(); return true; }
+        .refusal(next, _) => { next.close(); return false; }
+    }
+}
+fn sess_wrong_msg(p: Proof) -> bool else Timeout {
+    let start = login.open(until: time.seconds(1).from_now())?;
+    let w = start.send(p); // type-mismatch
+    w.close();
+    return true;
+}
+fn sess_receive_early() -> bool else Timeout {
+    let start = login.open(until: time.seconds(1).from_now())?;
+    let r = start.receive(until: time.seconds(1).from_now())?; // type-mismatch
+    return true;
+}
+fn sess_close_mid(c: Challenge) -> bool else Timeout {
+    let start = login.open(until: time.seconds(1).from_now())?;
+    let waiting = start.send(c);
+    waiting.close(); // type-mismatch
+    return true;
+}
+fn sess_drop_mid(c: Challenge) -> bool else Timeout {
+    let start = login.open(until: time.seconds(1).from_now())?;
+    let waiting = start.send(c);
+    return true; // value-leaked
+}
+fn sess_second_send(c: Challenge) -> bool else Timeout {
+    let start = login2.open(until: time.seconds(1).from_now())?;
+    let s2 = start.send(c); // type-mismatch
+    match s2.receive(until: time.seconds(1).from_now())? {
+        .challenge(value, next) => { let back = next.send(Proof(tag: [c.value, value.value])); back.close(); return true; }
+    }
+}

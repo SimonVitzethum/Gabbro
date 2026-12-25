@@ -1,0 +1,72 @@
+declare app: domain(level: .secret, memory: 1 << 20);
+declare hi: level(above: .secret);
+declare other: level(above: .secret);
+declare friend: party(level: .secret);
+declare anybody: party;
+declare boss: party(level: .hi);
+declare boss2: party(domain: app, level: .hi);
+declare low: channel[u64](level: .public) to boss;
+declare bossline: channel[u64] to boss;
+declare line2: channel[u64] to boss2;
+declare open: channel[u64] to anybody; // (level:.hi)
+declare letters: channel[u64] to friend;
+declare verdict: reveal(from_level: .secret, by: judgeish, times: 1 << 40);
+use std.list.List;
+use std.ring.Ring;
+record GR[T: type] { pub x: T; }
+type IncF = fn(v: u64) -> u64;
+record Holder { pub f: IncF; }
+fn sink(y: &mut secret[u64], v: secret[u64]) { *y = v; }
+fn sinkout_hi(z: &out secret[u64, .hi]) { *z = secret.new(0); }
+fn apply_inc[F: IncF](f: F, v: u64) -> u64 { return f(v); }
+fn judgeish(x: secret[u64, .hi]) { let b = verdict.open(x == 3) else return; } // flow-forbidden
+
+fn m2(y: &mut secret[u64], v: secret[u64, .hi]) { let z: &mut secret[u64, .hi] = &mut *y; *z = v; } // flow-forbidden
+fn m1(y: &mut secret[u64, .hi], v: secret[u64]) { sink(&mut *y, v); } // flow-forbidden
+fn m7(x: secret[u64, .hi], y: secret[u64]) -> secret[u64] { return y.min(x); } // flow-forbidden
+fn m7ok(x: secret[u64, .hi], y: secret[u64]) -> secret[u64, .hi] { return y.min(x); }
+fn n2(x: secret[u64, .hi]) -> secret[u64] { let mut y: secret[u64] = 1; y <<%= x; return y; } // flow-forbidden
+fn n2b(x: secret[u64, .hi]) -> secret[u64] { let mut y: secret[u64] = 1; y >>= x; return y; } // flow-forbidden
+fn n2ok(x: secret[u64]) -> secret[u64] { let mut y: secret[u64] = 1; y <<%= x; return y; }
+fn n1(x: secret[u64, .hi]) -> secret[u64] { let mut y: secret[u64] = 0; y ^= x; return y; } // flow-forbidden
+fn sel(x: secret[u64, .hi], y: secret[u64], c: secret[bool]) -> secret[u64] { return select(c, y, x); } // flow-forbidden
+fn selcond(x: secret[u64], y: secret[u64], c: secret[bool, .hi]) -> secret[u64] { return select(c, x, y); } // flow-forbidden
+fn selok(x: secret[u64, .hi], y: secret[u64], c: secret[bool]) -> secret[u64, .hi] { return select(c, y, x); }
+fn listrise(l: List[secret[u64]]) -> List[secret[u64, .hi]] { return l; } // type-mismatch
+fn listok(l: List[secret[u64]]) -> List[secret[u64]] { return l; }
+fn ringrise(r: Ring[secret[u64], 4]) -> Ring[secret[u64, .hi], 4] { return r; } // type-mismatch
+fn arrrise(y: &mut [4]secret[u64]) { let z: &mut [4]secret[u64, .hi] = &mut *y; } // type-mismatch
+fn slicerise(y: &mut []secret[u64]) { let z: &mut []secret[u64, .hi] = &mut *y; } // type-mismatch
+fn mutmut(y: &mut &secret[u64]) { let z: &mut &secret[u64, .hi] = &mut *y; } // flow-forbidden
+fn recmut(y: &mut GR[secret[u64]]) { let z: &mut GR[secret[u64, .hi]] = &mut *y; } // type-mismatch
+fn recplain(y: GR[secret[u64]]) -> GR[secret[u64, .hi]] { return y; }
+fn sharedrise(y: &secret[u64]) -> &secret[u64, .hi] from y { return y; }
+fn outrise(y: &out secret[u64]) { sinkout_hi(&out *y); } // flow-forbidden
+fn closecap(hx: secret[u64, .hi]) -> u64 { return apply_inc(|v| v +% hx, 1); } // flow-forbidden
+fn ifhi(x: secret[u64, .hi]) -> secret[u64] { let mut y: secret[u64] = 0; if x > 3 { y = 1; } return y; } // flow-forbidden
+fn ifhicall(x: secret[u64, .hi]) { let mut y: secret[u64] = 0; if x > 3 { sink(&mut y, 1); } } // flow-forbidden
+fn ifhiret(x: secret[u64, .hi]) -> u64 { if x > 3 { return 1; } return 0; } // flow-forbidden
+fn matchhi(x: secret[u64, .hi]) -> secret[u64] { let mut y: secret[u64] = 0; match x { 2 => { y = 1; } _ => { y = 2; } } return y; } // secret-timing
+fn whilehi(x: secret[u64, .hi]) -> u64 { let mut n: u64 = 0; while x > 3 bounded 4 { break; } return n; } // flow-forbidden
+fn ifhisend(x: secret[u64, .hi]) { if x > 3 { letters.send(1); } } // flow-forbidden
+fn domhi(x: secret[u64, .hi]) on worker(domain: app) { let y = x; } // flow-forbidden
+fn sendlow(x: secret[u64, .hi]) { low.send(x); } // flow-forbidden
+fn sendopen(x: secret[u64, .hi]) { open.send(x); } // flow-forbidden
+fn sendboss(x: secret[u64, .hi]) { bossline.send(x); }
+fn sendboss2(x: secret[u64, .hi]) { line2.send(x); }
+fn sendbosslow(x: secret[u64]) { bossline.send(x); }
+fn g1[l: level_name](a: secret[u64, l], b: secret[u64]) -> secret[u64] { return a +% b; } // flow-forbidden
+fn g2[l: level_name](a: secret[u64, l]) -> secret[u64] { return a; } // flow-forbidden
+fn g3[l: level_name](a: secret[u64, l], b: secret[u64]) -> secret[bool] { return a == b; } // flow-forbidden
+fn g4[l: level_name](a: secret[u64, l], b: secret[u64, .hi]) -> secret[u64, l] { return a +% b; } // flow-forbidden
+fn gok[l: level_name](a: secret[u64, l]) -> secret[u64, l] { return a; }
+type LoF = fn(v: secret[u64]) -> secret[u64];
+type HiF = fn(v: secret[u64, .hi]) -> secret[u64, .hi];
+fn lofn(v: secret[u64]) -> secret[u64] { return v; }
+fn ftlo(a: LoF) { let g: HiF = a; } // type-mismatch
+fn fthi(a: HiF) { let g: LoF = a; }
+fn ftbad() { let g: HiF = lofn; } // contract-mismatch
+declare cyca: level(above: .cycb); // declaration-argument
+declare cycb: level(above: .cyca); // declaration-argument
+declare zz: level(above: .nope); // declaration-argument
+declare hi: level(above: .public); // name-twice

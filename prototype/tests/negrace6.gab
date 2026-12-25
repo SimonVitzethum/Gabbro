@@ -1,0 +1,132 @@
+// An end behind a name, in a locked static, taken apart or exchanged (11.4 rule 1): a
+// local name for the &mut of the one end is the same giver, and an end that a locked
+// optional hands out and takes back under its lock pushes through push in turn. What
+// stores by itself through a shared name, is made again from a taken-apart end, is
+// exchanged for a newly made one, or stands for the ring of another module, is refused.
+// The types are read from sem, so an alias, a nested generic, spacing or a comment in
+// the declaration changes nothing.
+declare app: domain(memory: 1 << 20);
+
+use std.ring.Ring;
+
+pub record Line { slots: [8]u32; head: atomic[usize]; tail: atomic[usize];
+    invariant tail -% head <= 8;
+    invariant given(ring(slots, head, tail), tail);
+    invariant given_empty(ring(slots, tail, head +% 8), head);
+}
+pub record In { line: own[common[Line]]; }
+pub record Out { line: own[common[Line]]; }
+pub record Third { line: own[common[Line]]; }
+
+pub fn pair() -> (to: In, from_it: Out) else OutOfMemory uses allocate {
+    let line = memory.allocate(common.new(Line(slots: uninit, head: atomic.new(0), tail: atomic.new(0)))) else fail OutOfMemory();
+    let other = line.another();
+    return to: In(line), from_it: Out(line: other);
+}
+
+pub fn In.push(self: &mut In, x: u32) -> bool {
+    let t = self.line.tail.load(.relaxed);
+    let h = self.line.head.load(.acquire);
+    if t -% h == 8 { return false; }
+    self.line.slots[t % 8] = x;
+    self.line.tail.store(t +% 1, .release);
+    return true;
+}
+
+pub fn Out.pop(self: &mut Out) -> optional[u32] {
+    let h = self.line.head.load(.relaxed);
+    let t = self.line.tail.load(.acquire);
+    if t == h { return .none; }
+    let x = self.line.slots[h % 8];
+    self.line.head.store(h +% 1, .release);
+    return .some(x);
+}
+
+@ends pub fn In.free(self: In) { self.line.free(); }
+@ends pub fn Out.free(self: Out) { self.line.free(); }
+@ends pub fn Third.free(self: Third) { self.line.free(); }
+
+// A second local name for the same &mut, in the same function: the same giver.
+fn via_alias(s: &mut In) {
+    let q = &mut *s;
+    let _ = q.push(1);
+}
+
+// The same name shared: not through a &mut.
+fn evil_alias(s: &In) uses write s.line {
+    let q = s;
+    q.line.tail.store(0, .release); // handover-conflict
+}
+
+// An end through an alias for the line, and one written with spacing and a comment:
+// both are read from sem as ends of Line, and both a second giver.
+type MyLine = Line;
+
+record AliasEnd { line: own[common[MyLine]]; }
+
+fn AliasEnd.push(self: &mut AliasEnd) {
+    self.line.tail.store(0, .release); // handover-conflict
+}
+
+record SpacedEnd { line: own[common[
+    // the line, behind its owner
+    Line]]; }
+
+fn SpacedEnd.push(self: &mut SpacedEnd) {
+    self.line.tail.store(0, .release); // handover-conflict
+}
+
+// An end of another module: Evil stands for std.ring's Ring, but is not of its module.
+record Evil { ring: own[common[Ring[u64, 4]]]; }
+
+fn Evil.push(self: &mut Evil) uses write self.ring {
+    self.ring.tail.store(0, .release); // handover-conflict
+}
+
+// In a locked static, taken out, used through push and put back: one giver at a time.
+static heard: locked[optional[In]] = locked.new(.none);
+
+fn via_locked() {
+    with g = heard.lock() {
+        let old = g.replace(.none);
+        match old {
+            .some(mut s) => { let _ = s.push(1); *g = .some(s); }
+            .none => { }
+        }
+    }
+}
+
+// The same end taken out and stored through by itself.
+fn via_locked_direct() {
+    with g = heard.lock() {
+        let old = g.replace(.none);
+        match old {
+            .some(s) => { s.line.tail.store(0, .release); } // handover-conflict
+            .none => { }
+        }
+    }
+}
+
+// Taken apart: the pair taken apart by its parts, and the end made again from its line.
+fn take_apart() -> In else OutOfMemory uses allocate {
+    let (to: a, from_it: b) = pair() else fail OutOfMemory();
+    b.free();
+    let fresh = In(line: a.line.another()); // handover-conflict
+    a.free();
+    return fresh;
+}
+
+// Exchanged by replace for a newly made end: the making is refused.
+record Box { end: In; }
+
+fn replace_fresh(b: &mut Box, line: &own[common[Line]]) {
+    let old = b.end.replace(In(line.another())); // handover-conflict
+    old.free();
+}
+
+// Exchanged for an end that was made by the builder: one giver.
+fn replace_ok(b: &mut Box, fresh: In) {
+    let mut old = b.end.replace(fresh);
+    let _ = old.push(1);
+    old.free();
+}

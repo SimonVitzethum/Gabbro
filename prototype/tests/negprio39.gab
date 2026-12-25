@@ -1,0 +1,19 @@
+// Under fixed priorities the thread that takes the place of an interrupted one is not below it.
+use std.schedulers.PriorityQueue;
+static queue39: per_cpu[PriorityQueue[8]] = per_cpu.new(PriorityQueue.new());
+declare threads: driver[thread.PriorityScheduler](queue39);
+
+fn put39(old: own[execution], q: &mut cpu.quiet) { let _ = queue39.mine_mut(q).add(old) else { cpu.stop(); } }
+
+fn tick_any(q: &mut cpu.quiet) {
+    let mut running = cpu.interrupted(q) else return;
+    let next = queue39.mine_mut(&mut running).next(0) else return;
+    running.switch(next, put39); // requires-unproven
+}
+
+fn tick_right(q: &mut cpu.quiet) {
+    let mut running = cpu.interrupted(q) else return;
+    let least = running.priority;
+    let next = queue39.mine_mut(&mut running).next(least) else return;
+    running.switch(next, put39);
+}

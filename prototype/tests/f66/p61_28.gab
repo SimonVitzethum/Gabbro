@@ -1,0 +1,53 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut target: u64 = 0;
+let mut bc3 = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+let exit: usize = target as usize;
+if n > target {
+}
+while bc3 != 0 decreases bc3 {
+bc3 = bc3 - 1;
+}
+assert (target <= 8);
+let mut count = memory.allocate_slice::[u64](exit) else {
+if 9223372036854775808 - 8 < bc3 as usize {
+} else {
+}
+xs.free();
+return;
+}
+while target < 8 invariant 0 <= target && target <= 8 decreases 8 - target {
+target = target + 1;
+}
+count.free();
+let mut v1: u64 = ((((1 +% n)) % 99 + (7) % 99) +% 2);
+log.send(0);
+let v15 = n;
+if target <= 7 && v1 >= 3 && v1 <= 6 {
+let q4 = target % v1;
+assert q4 < v1 && q4 <= target;
+if ((n -% 63) == v1) {
+if v1 >= 2 && v1 <= 99 && target >= 2 && target <= 99 {
+let q14 = target * v1;
+assert q14 >= 4;
+}
+let mut v19: u64 = (v15 % ((v1 / (v15 - 64)) % 7 + 1));
+target = 3;
+} else {
+}
+}
+xs.free();
+}

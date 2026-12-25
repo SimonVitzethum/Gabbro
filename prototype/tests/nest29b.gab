@@ -1,0 +1,4 @@
+union Event { start(processor: u32); stop; }
+union State { waiting; running(u32); ended; }
+fn a(e: Event) -> u32 { return match e { .start(processor) => processor; .stop => 0; } }
+fn b(s: State, e: Event) -> State { return match s, e { .waiting, .start(processor) => .running(processor); _, _ => s; } }

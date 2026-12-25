@@ -1,0 +1,7 @@
+@size(16)
+layout State { a: le[u32] at 8; b: le[u32] at 12; }
+fn f1(k: &State, m: u32) -> i64 { let e = (k.a as i64) - (m as i64); let g = e / 8; return g; }
+fn f2(k: &State, m: u32) -> i64 { let e = (k.a as i64) - (m as i64); return (k.b as i64) + e; }
+fn f3(k: &State, m: u32) -> i64 { let e = (k.a as i64) - (m as i64); return (k.b as i64) + e / 8; }
+fn f4(e: i64 in -100 ..< 100) -> i64 { return 5 + e / 8; }
+fn f5(e: i64) -> i64 { let x = e / 8; assert x <= 1 << 61; return x; }

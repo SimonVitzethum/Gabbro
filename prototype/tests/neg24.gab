@@ -1,0 +1,19 @@
+use compute.histogram.ComputeBoard;
+declare board: platform[ComputeBoard];
+type words = lent[[]u32, board.gpu, .read_write];
+fn double(xs: &mut []u32) on grid(xs.len, group: 64) { xs[lane.index] *%= 2; }
+fn keep(p: own[pages]) else Rejected[own[pages]] { fail Rejected(value: p); }
+fn both(p: own[pages], q: own[pages]) else Rejected[own[pages]] { q.free(); fail Rejected(value: p); }
+pub fn a1(q: &mut accelerator.queue[board.gpu], n: own[[]u32, pages]) -> accelerator.ticket[double, words] else Failed uses wait confirmation { defer else { n.free(); } let loan = lend n to board.gpu for .read_write?; defer else { loan.free(); } return double.dispatch(q, xs: loan)?; }
+pub fn a2(p: own[pages]) { keep(p) else { p.free(); } }
+pub fn a3(p: own[pages]) else Failed { defer else { p.free(); } keep(p)?; }
+pub fn a4(p: own[pages]) else Rejected[own[pages]] { keep(p)?; }
+pub fn a5(p: own[pages]) else Failed { defer else { p.free(); } p.free(); fail Failed(); }
+pub fn b1(p: own[pages]) else Failed { keep(p)?; } // value-leaked
+pub fn b2(p: own[pages]) { keep(p) else { } } // value-leaked
+pub fn b3(p: own[pages], q: own[pages]) else Failed { defer else { p.free(); } both(p, q)?; } // value-leaked
+pub fn b4(p: own[pages]) { keep(p) else e { p.free(); e.value.free(); } } // used-after-move
+pub fn b5(p: own[pages]) { keep(p) else e { p.free(); } } // value-leaked
+pub fn b6(p: own[pages]) else Failed { defer else { p.free(); } let q = p; fail Failed(); } // value-leaked
+pub fn a7(p: own[pages], q: own[pages]) else Failed uses allocate { defer else { p.free(); q.free(); } p.free(); q.free(); let r = pages.allocate(1)?; r.free(); }
+pub fn b8(p: own[pages], q: own[pages]) else Failed uses allocate { defer else { p.free(); q.free(); } p.free(); let r = pages.allocate(1)?; r.free(); q.free(); } // used-after-move

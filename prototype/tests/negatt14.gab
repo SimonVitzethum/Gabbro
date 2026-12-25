@@ -1,0 +1,39 @@
+// Stack and hold through function values: the value at the call counts, not the type.
+declare dom: domain(level: .public, memory: 8 << 20);
+fn huge() -> u8 { let xs: [6000]u8 = [1; 6000]; return xs[7]; }
+fn tiny() -> u8 { return 0; }
+type Fn8 = fn() -> u8;
+fn apply8(f: Fn8) -> u8 { return f(); }
+fn apply8b(g: Fn8) -> u8 { return apply8(g); }
+fn entry_param_small() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return apply8(tiny); }
+fn entry_param_huge() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return apply8(huge); } // stack-too-small
+fn entry_forward_small() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return apply8b(tiny); }
+fn applyg8[F: Fn8](f: F) -> u8 { return f(); }
+fn entry_generic_small() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return applyg8(tiny); }
+fn entry_generic_closure() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return applyg8(|| tiny()); }
+fn entry_generic_huge() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return applyg8(huge); } // stack-too-small
+record Holder { f: Fn8; }
+fn entry_field_small() -> u8 on worker(domain: dom, count: 1, stack: 4096) { let h = Holder(f: tiny); return h.f(); }
+fn entry_field_huge() -> u8 on worker(domain: dom, count: 1, stack: 4096) { let h = Holder(f: huge); return h.f(); } // stack-too-small
+fn mid_rec(h: Holder) -> u8 { return h.f(); }
+fn entry_rec_small() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return mid_rec(Holder(f: tiny)); }
+fn entry_rec_huge() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return mid_rec(Holder(f: huge)); } // stack-too-small
+
+static spin1: locked[u64, .thread] = locked.new(0);
+type Step = fn(x: u64);
+fn long_loop(n: u64) { let mut i = n; while i > 0 { i -= 1; } }
+fn short_loop(n: u64) { for _ in 0 ..< n { } }
+record Runner { f: Step; }
+fn mid_field() { let r = Runner(f: short_loop); r.f(10); }
+fn locked_mid_field() uses lock spin1 { with s = spin1.lock() { mid_field(); } }
+fn mid_field_huge() { let r = Runner(f: long_loop); r.f(1_000_000); }
+fn locked_mid_field_huge() uses lock spin1 { with s = spin1.lock() { mid_field_huge(); } } // hold-too-long
+fn get_short() -> Step { return short_loop; }
+fn mid_local() { let g: Step = get_short(); g(10); }
+fn locked_mid_local() uses lock spin1 { with s = spin1.lock() { mid_local(); } }
+fn get_long() -> Step { return long_loop; }
+fn mid_local_huge() { let g: Step = get_long(); g(1_000_000); }
+fn locked_mid_local_huge() uses lock spin1 { with s = spin1.lock() { mid_local_huge(); } } // hold-too-long
+fn mid_param(g: Step) { g(10); }
+fn locked_mid_param() uses lock spin1 { with s = spin1.lock() { mid_param(short_loop); } }
+fn locked_mid_param_huge() uses lock spin1 { with s = spin1.lock() { mid_param(long_loop); } } // hold-too-long

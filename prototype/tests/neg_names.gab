@@ -1,0 +1,57 @@
+use std.list.List;
+
+record Pair { low: u32; high: u32; }
+
+fn put(l: &locked[List[&[]u8]], row: &[]u8) else Failed {
+    with g = l.lock() { g.push(row)?; } // source-missing
+}
+
+fn put_named(l: &locked[List[&[]u8]] from row, row: &[]u8) else Failed {
+    with g = l.lock() { g.push(row)?; }
+}
+
+fn less(low: u32, high: u32) -> bool { return low < high; }
+
+fn swapped(low: u32, high: u32) -> bool {
+    return less(high, low); // argument-mismatch
+}
+
+fn meant(low: u32, high: u32) -> bool { return less(low: high, high: low); }
+
+fn parts(xs: &[]u8) -> (left: usize, right: usize) { return left: xs.len, right: 0; }
+
+fn taken(xs: &[]u8) -> usize {
+    let (right, left) = parts(xs); // argument-mismatch
+    return left;
+}
+
+/// The cell ends with its record, so what was read in it does not live on.
+record Cell { inner: published[Pair, cells]; }
+
+static cells: locked[writer[cells]] = locked.new(writer.new());
+
+static counts: per_cpu[Pair] = per_cpu.new(Pair(low: 0, high: 0));
+
+fn seen(s: &cpu.steady) -> u32 {
+    return counts.shared(s).low; // type-mismatch
+}
+
+fn mine(q: &mut cpu.quiet) -> u32 else Failed {
+    let here = memory.allocate(per_cpu.new(Pair(low: 0, high: 0)))?;
+    let kept = here.mine(q);
+    let low = kept.low;
+    here.free(); // borrow-conflict
+    if low > 0 { return low; }
+    return kept.high;
+}
+
+fn first_of(xs: &[]u32) -> u32 requires xs.len > 0 { return xs[0]; }
+
+fn set_first(xs: &mut []u32) requires xs.len > 0 { xs[0] = 77; }
+
+/// A range is no matter to who only reads.
+fn read_small(xs: &[4]u32 in 0 ..< 10) -> u32 { return first_of(xs); }
+
+fn write_small(xs: &mut [4]u32 in 0 ..< 10) {
+    set_first(xs); // type-mismatch
+}

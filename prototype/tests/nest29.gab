@@ -1,0 +1,71 @@
+// Patterns inside patterns, several values, arms that leave.
+union Inner { small(u32); large(u64); none_of; }
+union Outer { one(Inner); pair(left: Inner, right: u32); empty; }
+union State { idle; busy(u32); done; }
+union Input { start(u32); stop; }
+
+fn sum(o: Outer) -> u64 {
+    return match o {
+        .one(.small(n)) => n as u64;
+        .one(.large(n)) => n;
+        .pair(left: .small(n), right: 0) => n as u64;
+        .pair(left: .small(n), right) => n as u64 + right as u64;
+        .pair(right) => right as u64;
+        .one(.none_of) | .empty => 0;
+    }
+}
+
+fn next(s: State, i: Input) -> State {
+    return match s, i {
+        .idle, .start(n) => .busy(n);
+        .busy(_), .stop => .done;
+        .busy(_), .start(_) => return .idle;
+        .done, _ | _, .stop => s;
+    }
+}
+
+fn by_borrow(o: &Outer) -> u32 {
+    if let .pair(left: .small(n), right) = o { return *n / 2 + *right / 2; }
+    let .one(.small(n)) = o else return 0;
+    return *n;
+}
+
+record Bad;
+
+fn port(text: &[]u8) -> u32 else Bad {
+    let base: u32 = if text.len > 2 { 16 } else fail Bad();
+    let kind: u32 = match text { "a" => 1; "b" => 2; _ => fail Bad(); }
+    return base + kind;
+}
+
+fn count(xs: &[]State, mut total: u32) -> u32 {
+    for x in xs {
+        let n = match x { .busy(n) => *n; .idle => continue; .done => break; }
+        match x { .busy(_) => total = total +% n; _ => {} }
+    }
+    return total;
+}
+
+fn never_reached(o: Outer) -> u32 {
+    return match o {
+        .one(.small(n)) => n;
+        .one(_) => 1;
+        .one(.large(_)) => 2; // match-inexact
+        _ => 3;
+    }
+}
+
+fn missing(o: Outer) -> u32 {
+    return match o { // match-inexact
+        .one(.small(n)) => n;
+        .pair(right) => right;
+        .empty => 0;
+    }
+}
+
+fn unfit(s: State, i: Input) -> u32 {
+    return match s, i {
+        .idle => 1; // syntax-error
+        _, _ => 2;
+    }
+}

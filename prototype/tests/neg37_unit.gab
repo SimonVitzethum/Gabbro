@@ -1,0 +1,2 @@
+static turn: locked[unit] = locked.new();
+pub fn alone() uses lock turn, wait { with turn.lock() { } }

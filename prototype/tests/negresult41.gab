@@ -1,0 +1,37 @@
+// A borrow of a part of what a call gives keeps the sources of that result lent, as the result itself does.
+use std.list.List;
+record In41 { pub a: u64; pub b: u64; }
+record Of41 { pub part: In41; pub n: u64; }
+fn Of41.part_mut(self: &mut Self) -> &mut In41 from self { return &mut self.part; }
+fn Of41.part_ref(self: &Self) -> &In41 from self { return &self.part; }
+fn Of41.zero(self: &mut Self) { self.part.a = 0; }
+fn Of41.zero_v(self: &mut Self) -> u64 { self.part.a = 0; return 1; }
+fn e1(xs: &mut List[u64]) requires xs.len > 0 { let p = &mut xs.items_mut()[0]; xs.clear(); *p = 1; } // borrow-conflict
+fn e2(xs: &mut List[u64]) -> u64 requires xs.len > 0 { let p = &xs.items()[0]; xs.clear(); return *p; } // borrow-conflict
+fn e3(o: &mut Of41) -> u64 { let p = &o.part_ref().a; o.zero(); return *p; } // borrow-conflict
+fn e4(o: &mut Of41) { let p = &mut o.part_mut().a; o.zero(); *p = 1; } // borrow-conflict
+fn e5(o: &mut Of41) -> u64 { let p = &(*o.part_ref()).a; o.zero(); return *p; } // borrow-conflict
+fn e6(xs: &mut List[u64]) -> usize requires xs.len > 3 { let p = &xs.items()[1 ..< 3]; xs.clear(); return p.len; } // borrow-conflict
+fn e7(xs: &mut List[u64]) -> u64 requires xs.len > 3 { let p = &xs.items()[1 ..< 3][0]; xs.clear(); return *p; } // borrow-conflict
+fn g1(xs: &mut List[u64]) -> u64 requires xs.len > 0 { let p = xs.items()[0]; xs.clear(); return p; }
+fn g2(o: &mut Of41) -> u64 { let p = o.part_ref().a; o.zero(); return p; }
+fn use2(n: &mut u64, v: u64) { *n = v; }
+fn e8(xs: &mut List[u64]) requires xs.len > 0 { use2(&mut xs.items_mut()[0], emptied(xs)); } // borrow-conflict
+fn e9(o: &mut Of41) { use2(&mut o.part_mut().a, o.zero_v()); } // borrow-conflict
+fn e10(o: &mut Of41) { let p = &mut o.part_mut().a; let q = &mut o.part_mut().a; *p = 1; *q = 2; } // borrow-conflict
+fn emptied(xs: &mut List[u64]) -> u64 { xs.clear(); return 1; }
+pub fn leak41(xs: &List[u64]) -> &u64 from xs requires xs.len > 0 { return &xs.items()[0]; }
+pub fn local41() -> &u64 { let o = Of41(part: In41(a: 1, b: 2), n: 1); return &o.part_ref().a; } // borrow-escapes
+record Deep41 { pub list: List[u64]; pub opt: optional[&u64]; pub many: [4]In41; }
+record Outer41 { pub deep: Deep41; }
+fn Outer41.deep_mut(self: &mut Self) -> &mut Deep41 from self { return &mut self.deep; }
+fn Outer41.deep_ref(self: &Self) -> &Deep41 from self { return &self.deep; }
+fn Outer41.wipe(self: &mut Self) { self.deep.list.clear(); }
+fn m1(o: &mut Outer41) -> usize { let xs = o.deep_ref().list.items(); o.wipe(); return xs.len; } // borrow-conflict
+fn m2(o: &mut Outer41) { for x in o.deep_ref().list.items() { o.wipe(); assert x == x; } } // borrow-conflict
+fn m3(o: &mut Outer41, k: usize) -> u64 requires k < 4 { let p = &o.deep_ref().many[k].a; o.wipe(); return *p; } // borrow-conflict
+fn m4(o: &mut Outer41) { for p in &o.deep_ref().many { o.wipe(); assert p.a == p.a; } } // borrow-conflict
+fn m5(o: &mut Outer41) { for p in &mut o.deep_mut().many { o.wipe(); p.a = 1; } } // borrow-conflict
+fn m6(o: &mut Outer41) -> usize { let xs = o.deep_mut().list.items_mut(); o.wipe(); return xs.len; } // borrow-conflict
+fn m7(o: &mut Outer41) -> usize { let n = o.deep_ref().list.items().len; o.wipe(); return n; }
+fn m8(o: &mut Outer41, b: bool) -> u64 { let i = In41(a: 1, b: 2); let p = if b { &o.deep_ref().many[0].a } else { &i.a } o.wipe(); return *p; } // borrow-conflict

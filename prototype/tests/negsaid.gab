@@ -1,0 +1,11 @@
+// What is for the checker alone begins with `assert`.
+fn below(xs: &[]u32, m: usize) requires m <= xs.len ensures forall i in 0 ..< m: xs[i] <= 0xffff_ffff { }
+fn good(xs: &[]u32) requires xs.len > 2 {
+    assert let total = sum_of(i in 0 ..< xs.len: xs[i]);
+    assert let first = xs[0];
+    assert below(xs, 2);
+    assert total == sum_of(i in 0 ..< xs.len: xs[i]) && first == xs[0];
+}
+fn unsaid(xs: &[]u32) requires xs.len > 2 { below(xs, 2); } // value-unused
+fn plain(xs: &[]u32) { let total = sum_of(i in 0 ..< xs.len: xs[i]); } // check-impossible
+fn used(xs: &mut []u32) requires xs.len > 2 { assert let first = xs[0]; xs[1] = first; } // check-impossible

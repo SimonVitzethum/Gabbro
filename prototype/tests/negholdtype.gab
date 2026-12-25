@@ -1,0 +1,105 @@
+// Whether a type holds a borrow (7.3): sig and bor must agree for lists, maps, optionals,
+// own and unwritten, generic arguments and sealed records. A result of such a type names
+// its source; without one it is refused at the header line.
+use std.list.List, std.map.Map;
+
+declare app: domain(memory: 1 << 20);
+
+pub record Wrap {
+    held: List[&[]u8];
+}
+
+@opaque(.linear) pub record Sealed {
+    held: List[&[]u8];
+}
+
+fn w_list(held: List[&[]u8]) -> List[&[]u8] { return held; } // source-missing
+
+fn w_map(m: Map[&[]u8, u64]) -> Map[&[]u8, u64] { return m; } // source-missing
+
+fn w_unwritten(held: own[unwritten[&[]u8]]) -> own[unwritten[&[]u8]] { return held; } // source-missing
+
+interface Passer { fn w_passes(xs: &mut []u8) -> passes[[]u8]; }
+
+fn w_generic[T: type](held: List[&T]) -> List[&T] { return held; } // source-missing
+
+fn w_tuple(held: List[&[]u8]) -> (items: List[&[]u8], count: u64) { return items: held, count: 1; } // source-missing
+
+fn w_sealed(held: Sealed) -> Sealed { return held; } // source-missing
+
+fn w_wrap(held: Wrap) -> Wrap { return held; } // source-missing
+
+fn w_opt(held: optional[List[&[]u8]]) -> optional[List[&[]u8]] { return held; } // source-missing
+
+fn r_list(xs: &[]u8) -> List[&[]u8] from xs else OutOfMemory
+    uses allocate
+{
+    let mut held: List[&[]u8] = List.create(1)?;
+    held.push(xs) else {
+        held.free();
+        fail OutOfMemory();
+    }
+    return held;
+}
+
+fn r_map(xs: &[]u8) -> Map[&[]u8, u64] from xs else OutOfMemory
+    uses allocate
+{
+    let made: Map[&[]u8, u64] = Map.create(4, 0)?;
+    return made;
+}
+
+fn r_generic[T: type](x: &T) -> List[&T] from x else OutOfMemory
+    uses allocate
+{
+    let mut held: List[&T] = List.create(1)?;
+    held.push(x) else {
+        held.free();
+        fail OutOfMemory();
+    }
+    return held;
+}
+
+fn r_tuple(xs: &[]u8) -> (items: List[&[]u8], count: u64) from xs else OutOfMemory
+    uses allocate
+{
+    let mut held: List[&[]u8] = List.create(1)?;
+    held.push(xs) else {
+        held.free();
+        fail OutOfMemory();
+    }
+    return items: held, count: 1;
+}
+
+fn r_wrap(xs: &[]u8) -> Wrap from xs else OutOfMemory
+    uses allocate
+{
+    let mut held: List[&[]u8] = List.create(1)?;
+    held.push(xs) else {
+        held.free();
+        fail OutOfMemory();
+    }
+    return Wrap(held);
+}
+
+fn r_opt(xs: &[]u8) -> optional[List[&[]u8]] from xs else OutOfMemory
+    uses allocate
+{
+    let mut held: List[&[]u8] = List.create(1)?;
+    held.push(xs) else {
+        held.free();
+        fail OutOfMemory();
+    }
+    return .some(held);
+}
+
+fn r_sealed(xs: &[]u8) -> Sealed from xs else OutOfMemory
+    uses allocate
+{
+    let mut held: List[&[]u8] = List.create(1)?;
+    held.push(xs) else {
+        held.free();
+        fail OutOfMemory();
+    }
+    return Sealed(held);
+}

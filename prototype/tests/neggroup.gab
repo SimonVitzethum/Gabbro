@@ -1,0 +1,44 @@
+// What the lanes of a group do in a function that they call together.
+fn sort_pairs(near: &mut []u32, g: &group_id) requires together(.group) && uniform(near, .group)
+    requires g.lane < near.len && near.len == g.present
+{
+    near[g.lane] = 1;
+    g.barrier();
+}
+
+fn all_write(near: &mut []u32, g: &group_id) requires together(.group) && uniform(near, .group)
+    requires near.len > 0
+{
+    near[0] = 1; // passes-conflict
+    g.barrier();
+}
+
+fn call_of_group(xs: &mut []u32) on grid(xs.len, group: 64) requires xs.len % 64 == 0 {
+    sort_pairs(group.part(xs), &group);
+}
+
+fn call_beside(xs: &mut []u32) on grid(xs.len, group: 64) requires xs.len % 64 == 0 {
+    let mine = group.part(xs);
+    mine[group.lane] = 7;
+    sort_pairs(mine, &group); // passes-conflict
+}
+
+fn call_after(xs: &mut []u32) on grid(xs.len, group: 64) requires xs.len % 64 == 0 {
+    let mine = group.part(xs);
+    mine[group.lane] = 7;
+    group.barrier();
+    sort_pairs(mine, &group);
+}
+
+fn alone(near: &mut []u32) { if near.len > 0 { near[0] = 1; } }
+
+fn call_of_each(xs: &mut []u32) on grid(xs.len, group: 64) requires xs.len % 64 == 0 {
+    alone(group.part(xs)); // passes-conflict
+}
+
+fn sizes(xs: &mut []u32) on grid(xs.len, group: 64, subgroup: 16) {
+    let mut s = group.size / 2;
+    while s > 0 { group.barrier(); s /= 2; }
+    let mut k = subgroup.size;
+    while k > 0 { xs[lane.index] = subgroup.add(1); k /= 2; }
+}

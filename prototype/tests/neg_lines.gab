@@ -1,0 +1,31 @@
+pub record Source { pub rest: u64; pub lines: u64; }
+
+fn Source.left(self: &Source) -> u64 { return self.rest; }
+
+fn Source.take(self: &mut Source, line: &mut u64) -> bool else Failed ensures result ==> self.left() < old(self.left()) {
+    if self.rest == 0 { return false; }
+    if self.rest == 7 { fail Failed(); }
+    self.rest -= 1;
+    *line = self.rest;
+    return true;
+}
+
+pub fn count(source: &mut Source) -> u64 else Failed {
+    let mut lines: u64 = 0;
+    let mut line: u64 = 0;
+    while source.take(&mut line)? decreases source.left() { lines +%= 1; }
+    return lines;
+}
+
+pub fn inferred(source: &mut Source) -> u64 else Failed {
+    let mut lines: u64 = 0;
+    let mut line: u64 = 0;
+    while source.take(&mut line)? { lines +%= 1; }
+    return lines;
+}
+
+fn Source.look(self: &mut Source) -> bool ensures result ==> self.rest > 0 { return self.rest > 0; }
+
+pub fn forever(source: &mut Source) {
+    while source.look() { source.lines = 0; } // no-measure
+}

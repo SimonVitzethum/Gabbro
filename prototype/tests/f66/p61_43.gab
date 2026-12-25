@@ -1,0 +1,39 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare translation_levels: question[u64, u64] to peer;
+declare second: question[u64, u64] to interrupt_messages;
+declare interrupt_messages: party(level: .public);
+declare audit: channel[u64] to interrupt_messages;
+fn main() on start(domain: app) {
+let f = translation_levels.ask(0);
+let region = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = region % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let write_until = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+let mut astc_4x4 = memory.allocate_slice::[u64](2) else {
+while i > 0 decreases i {
+xs[i % 8] = 8;
+i = i - 1;
+i = i -% i;
+}
+let mut v2: usize = (((63 +% ((xs.len)) * (z)))) - (0);
+log.send(7);
+xs.free();
+return;
+}
+let v5 = ((3)) -% (((xs.len as u64) % 99 + (i) % 99));
+if v5 != 0 && 3 / v5 == 0 && (3 - 2 == xs.len as u64) {
+if 0 < z && 1 / z > 0 {
+} else {
+}
+} else {
+}
+astc_4x4.free();
+i = i + 2;
+xs.free();
+}

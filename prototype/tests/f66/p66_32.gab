@@ -1,0 +1,47 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn predicate() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+if j <= 1 && n >= 3 && n <= 6 {
+let q2 = j / n;
+assert q2 <= 0 && q2 <= j;
+let mut borrow = memory.allocate_slice::[u64](0) else {
+xs.free();
+return;
+}
+borrow.free();
+}
+z = (xs.len * ((i as usize)) *% ((((xs.len) % 99)) * ((z) % 99)));
+if 0 < i && 18446744073709551615 / i < 0 && n >= 1 && 9 / n > 2 && i as usize < z - 8 {
+assert 9 - 1 >= z;
+let mut a5 = memory.allocate_slice::[u64](1) else {
+log.send(7);
+xs.free();
+let mut v7 = j;
+return;
+}
+a5.free();
+j = xs[i % 8];
+} else {
+}
+let none = memory.allocate_slice::[u64](3) else {
+xs.free();
+return;
+}
+let mut compatible: u64 = i;
+none.free();
+xs.free();
+}

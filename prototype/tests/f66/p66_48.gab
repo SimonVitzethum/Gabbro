@@ -1,0 +1,83 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare complete_write: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = complete_write.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut try_push = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+let mut v1: u64 = try_push;
+let mut v29: u64 = v1;
+xs[0] = 8;
+if v1 <= 1 && i >= 3 && i <= 93 {
+let q2 = v1 % i;
+assert q2 < i && q2 <= v1;
+if i <= 1 && i >= 2 {
+let mut v4 = (((((v1)) - (try_push)) % 99 * (((5 as u64)) / ((n % 7 + 1))) % 99) - (0 +% n));
+v4 = 5 as u64;
+let q3 = i % i;
+v4 = (0 +% (v1 / ((z as u64 - 3) % 7 + 1)));
+assert q3 < i && q3 <= i;
+while try_push > 0 decreases try_push {
+try_push = try_push / 2;
+while try_push < n % 9 invariant 0 <= try_push && try_push <= n % 9 decreases n % 9 - try_push {
+try_push = try_push + 1;
+if i >= 1 && i <= 99 && v1 >= 1 && v1 <= 99 {
+let q13 = i * v1;
+assert q13 >= 1;
+if try_push <= 1 && n >= 1 && n <= 4 {
+let q19 = try_push / n;
+if try_push >= 10 && try_push <= 99 && i >= 10 && i <= 99 {
+let q26 = i * try_push;
+assert q26 >= 100;
+}
+assert q19 <= 1 && q19 <= try_push;
+}
+v1 = v1 *% try_push;
+let tally: u64 = 9;
+xs.free(); return;
+}
+}
+if v4 <= 1 && 1 <= n && n <= 2 {
+let q25 = v4 * n;
+assert v4 <= q25 && q25 <= 2;
+}
+try_push = v1;
+if v4 >= 10 && v4 <= 99 && n >= 10 && n <= 99 {
+let q11 = v4 * n;
+if v4 <= 7 && v4 >= 3 {
+v4 = xs[v4];
+let q27 = v4 % v4;
+assert q27 < v4 && q27 <= v4;
+}
+assert v29 - 8 >= v4;
+assert q11 >= 100;
+}
+if v4 <= 64 && 1 <= v1 && v1 <= 10 {
+let into_common = v4 * v1;
+assert v4 <= into_common && into_common <= 640;
+}
+}
+}
+}
+let mut a5 = memory.allocate_slice::[u64](n as usize % 9) else {
+xs.free();
+return;
+}
+while try_push > 0 decreases try_push {
+i = i *% v1;
+let v21: usize = 3;
+try_push = try_push - 1;
+}
+a5.free();
+xs.free();
+}

@@ -1,0 +1,61 @@
+use compute.histogram.ComputeBoard;
+declare board: platform[ComputeBoard];
+type words = lent[[]u32, board.gpu, .read_write];
+fn double(xs: &mut []u32) on grid(xs.len, group: 64) { xs[lane.index] *%= 2; }
+record Two { a: words; b: words; }
+fn b1(q: &mut accelerator.queue[board.gpu], two: &mut Two) uses machine, wait event {
+    double.run(q, xs: &mut two.a, until: time.seconds(1).from_now()) else { return; } // borrow-conflict
+}
+fn b2(q: &mut accelerator.queue[board.gpu], loan: &mut words) else Failed uses machine, wait event {
+    double.run(q, xs: loan, until: time.seconds(1).from_now()) else fail Failed();
+}
+fn b3(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
+    b2(q, &mut loan) else {
+        let _ = double.run(q, xs: &mut loan, until: time.seconds(1).from_now()) else { } // borrow-conflict
+        loan.free();
+        fail Failed();
+    }
+    loan.free();
+}
+fn b4(q: &mut accelerator.queue[board.gpu], mut a: words, b: words) -> Two uses machine, wait event {
+    double.run(q, xs: &mut a, until: time.seconds(1).from_now()) else { return Two(a, b); } // borrow-conflict
+    return Two(a, b);
+}
+fn b5(q: &mut accelerator.queue[board.gpu], mut two: Two) else Failed uses machine, wait event {
+    double.run(q, xs: &mut two.a, until: time.seconds(1).from_now()) else {
+        let three = two; // borrow-conflict
+        three.a.free();
+        three.b.free();
+        fail Failed();
+    }
+    two.a.free();
+    two.b.free();
+}
+fn b6(q: &mut accelerator.queue[board.gpu], loans: &mut [4]words, i: u32) requires i < 4 uses machine, wait event {
+    double.run(q, xs: &mut loans[i], until: time.seconds(1).from_now()) else { return; } // borrow-conflict
+}
+fn b7(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
+    let mut left: u32 = 2;
+    while left > 0 {
+        left -= 1;
+        double.run(q, xs: &mut loan, until: time.seconds(1).from_now()) else { continue; } // borrow-conflict
+    }
+    double.run(q, xs: &mut loan, until: time.seconds(1).from_now()) else { loan.free(); fail Failed(); } // borrow-conflict
+    loan.free();
+}
+fn b8(q: &mut accelerator.queue[board.gpu], mut a: words, b: words) else Failed uses machine, wait event {
+    double.run(q, xs: &mut a, until: time.seconds(1).from_now()) else {
+        let mut old = a.replace(b); // borrow-conflict
+        old.free();
+        a.free(); // borrow-conflict
+        fail Failed();
+    }
+    a.free();
+    b.free();
+}
+fn b9(q: &mut accelerator.queue[board.gpu], loans: &mut [2]words) else Failed uses machine, wait event {
+    double.run(q, xs: &mut loans[0], until: time.seconds(1).from_now()) else {
+        loans.swap(0, 1); // borrow-conflict
+        fail Failed();
+    }
+}

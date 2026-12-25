@@ -1,0 +1,31 @@
+// A borrow that a loop sets reaches another place in each pass, and its length changes with it.
+fn cc1(xs: &mut [4]u32) { let mut rest: &mut []u32 = xs; while rest.len > 1 { rest = &mut rest[1 ..< rest.len]; } assert false; }  // clause-needed
+fn cc2(xs: &mut []u32) { let mut rest = xs; while rest.len > 1 { rest = &mut rest[1 ..< rest.len]; } assert rest.len == xs.len; }  // assert-unproven
+fn cc3(xs: &[4]u32) { let mut rest: &[]u32 = xs; while rest.len > 1 { rest = &rest[1 ..< rest.len]; } assert false; }  // clause-needed
+fn cc4(xs: &mut [4]u32) { let mut rest: &mut []u32 = xs; if rest.len > 1 { rest = &mut rest[1 ..< rest.len]; } assert rest.len == 4; }  // assert-unproven
+fn cc5(xs: &mut [4]u32) { let mut rest: &mut []u32 = xs; if rest.len > 1 { rest = &mut rest[1 ..< rest.len]; } assert false; }  // assert-unproven
+fn cc6(xs: &mut [4]u32) { xs.swap(1, 2); }
+fn cc7(xs: &mut [4]u32) { let ys: &mut []u32 = xs; let (left: l, right: r) = ys.split_mut(2); }
+fn cc8(xs: &mut [4]u32) { let (left: l, right: r) = xs.split_mut(2); }
+fn cc9(xs: &mut [4]u32) -> usize { return xs[0 ..< 4].len; }
+fn cd1(xs: &[4]u32) { let (left: l, right: r) = xs.split(2); }
+fn cd2() { let mut xs: [4]u32 = [1, 2, 3, 4]; let (left: l, right: r) = xs.split_mut(2); }
+record W { rest: &[]u8; }
+record U { rest: &mut []u8; }
+record P { x: u32; y: u32; }
+record H { r: &mut u32; }
+fn cut(w: &mut W) { if w.rest.len > 0 { w.rest = &w.rest[1 ..< w.rest.len]; } }
+fn e1(xs: &[4]u8) { let mut w = W(rest: xs); let mut n: usize = 0; while n < 4 { w.rest = &w.rest[0 ..< 0]; n += 1; } assert w.rest.len == 4; }  // clause-needed
+fn e2(xs: &[4]u8) { let mut w = W(rest: xs); let mut n: usize = 0; while n < 4 { cut(&mut w); n += 1; } assert w.rest.len == 4; }  // clause-needed
+fn e3(xs: &[4]u8) { let mut w = W(rest: xs); cut(&mut w); assert w.rest.len == 4; }  // assert-unproven
+fn e4(xs: &[4]u8) { let mut w = W(rest: xs); if xs[0] == 1 { w.rest = &w.rest[0 ..< 0]; } assert w.rest.len == 4; }  // assert-unproven
+fn e5(w: &mut W) { let k = w.rest.len; cut(w); assert w.rest.len == k; }  // assert-unproven
+fn e6(w: &mut W) { let k = w.rest.len; let mut n: usize = 0; while n < 4 { cut(w); n += 1; } assert w.rest.len == k; }  // clause-needed
+fn e7(xs: &mut [4]u8) { let mut w = U(rest: xs); let mut n: usize = 0; while n < 4 { w.rest = &mut w.rest[0 ..< 0]; n += 1; } assert w.rest.len == 4; }  // clause-needed
+fn e8(ls: &[]u8) { let mut b: &[]u8 = ""; for i in 0 ..< 3 { b = ls; } assert b.len == 0; }  // clause-needed
+fn f1(p: &mut P) { p.x = 1; p.y = 1; let mut r = &mut p.y; let mut n: u32 = 0; while n < 2 { r = &mut p.x; n += 1; } *r = 7; assert p.x == 1; }  // assert-unproven
+fn f3(xs: &[4]u32) { let mut r = &xs[0]; for x in xs { r = x; } assert *r == xs[0]; }  // clause-needed
+fn f4(p: &P) { let mut r = &p.x; for i in 0 ..< 3 { r = &p.y; } assert *r == p.x; }  // clause-needed
+fn f5(p: &P) { let mut r: &P = p; let q = P(x: 1, y: 2); for i in 0 ..< 3 { r = &q; } assert r.x == p.x; }  // clause-needed
+fn f6(xs: &[4]u8, m: usize in 0 ..= 4) { let mut w = W(rest: xs); let v = W(rest: &xs[0 ..< m]); for i in 0 ..< 2 { w = v; } assert w.rest.len == 4; }  // assert-unproven
+fn f7(xs: &[4]u8, m: usize in 0 ..= 4) { let mut w: [1]&[]u8 = [xs]; for i in 0 ..< 2 { w[0] = &xs[0 ..< m]; } assert w[0].len == 4; }  // assert-unproven

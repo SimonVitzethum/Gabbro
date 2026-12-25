@@ -1,0 +1,39 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare offset: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn counter() on start(domain: app) {
+let f = offset.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut copy_start = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+if copy_start <= 2 && i >= 1 && i <= 4 {
+let q1 = copy_start % i;
+assert q1 < i && q1 <= copy_start;
+}
+i = i *% copy_start;
+if i >= 10 && i <= 99 && n >= 10 && n <= 99 {
+z = z - 1;
+let q2 = n * i;
+if copy_start <= 1000 && 1 <= i && i <= 1 {
+let q3 = copy_start * i;
+assert copy_start <= q3 && q3 <= 1000;
+}
+assert q2 >= 100;
+}
+if n < xs.len as u64 {
+} else {
+}
+while copy_start != 0 decreases copy_start {
+copy_start = copy_start - 1;
+}
+xs.free();
+}

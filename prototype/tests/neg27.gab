@@ -1,0 +1,67 @@
+// Words of signed numbers: what holds for the unsigned ones does not hold for them.
+pub fn wraps(a: i32) -> i32
+    ensures result >= 0
+{
+    return a +% 1; // ensures-unproven
+}
+pub fn wraps_down(a: i32) -> i32
+    requires a == 2_147_483_647
+    ensures result == -2_147_483_648
+{
+    return a +% 1;
+}
+pub fn flips(a: i32) -> i32
+    ensures result >= 0
+{
+    return a ^ 1; // ensures-unproven
+}
+pub fn keeps(a: i32) -> i32
+    ensures result >= 0 && result <= 6
+{
+    return a & 6;
+}
+pub fn both(a: i16, b: i16) -> i16
+    ensures result >= 0
+{
+    return a & b; // ensures-unproven
+}
+pub fn half(a: i64) -> i64
+    requires a < 0
+    ensures result < 0
+{
+    return a >> 1;
+}
+pub fn some_places(a: i64, by: u32) -> i64
+    requires a < 0 && by < 64
+    ensures result < 0
+{
+    return a >> by;
+}
+pub fn turned(a: i8) -> i8
+    ensures result == -1 - a
+{
+    return ~a;
+}
+pub fn moved(a: i8) -> i8
+    requires a == 64
+    ensures result == -128
+{
+    return a <<% 1;
+}
+pub fn rounded(a: i32) -> i32
+    requires a == -7
+    ensures result == -3
+{
+    return a / 2;
+}
+pub fn rest(a: i32) -> i32
+    ensures result >= 0
+{
+    return a % 8; // ensures-unproven
+}
+pub fn set(a: i32) -> i32
+    requires a < 0
+    ensures result < 0
+{
+    return a | 5;
+}

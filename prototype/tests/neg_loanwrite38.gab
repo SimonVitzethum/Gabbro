@@ -1,0 +1,16 @@
+layout Card { tail: register[u32, .starts] at 0; speed: register[u32, .write] at 4; }
+@size(16)
+layout Descriptor { data: device_part[self, .read] at 0 { address: u64 at 0; length: u16 at 64; last: bool at 88; } state: atomic[u32] at 12; }
+layout Ring { slots: [256]Descriptor at 0; }
+interface Cards { declare card: device[Card]; }
+declare cards: platform[Cards];
+
+fn put(memory: own[pages], loan: lent[pages, cards.card, .read]) requires loan.len >= 64 && memory.len >= 4096 {
+    let ring = lend memory to cards.card for .shared else e { e.value.free(); loan.free(); return; }
+    let mut slots = ring.typed::[Ring]();
+    slots.slots[0].data.write(loan.part(0, 64), last: true);
+    cards.card.speed.write(1); // order-missing
+    cards.card.tail.start(1);
+    slots.free();
+    loan.free();
+}

@@ -1,0 +1,25 @@
+// A function written where it is used, of a declared function type.
+type Fn8 = fn() -> u8;
+type Fn1 = fn(x: u32) -> u8;
+fn tiny() -> u8 { return 0; }
+fn tiny1(x: u32) -> u8 { return (x % 7) as u8; }
+fn apply8(f: Fn8) -> u8 { return f(); }
+fn apply1(f: Fn1) -> u8 { return f(3); }
+fn takes_num(n: u8) -> u8 { return n; }
+record Holder { f: Fn8; }
+
+fn param_closure() -> u8 { return apply8(|| tiny()); }
+fn param_closure_block() -> u8 { return apply8(|| { return tiny(); }); }
+fn param_named() -> u8 { return apply8(tiny); }
+fn field_closure() -> u8 { let h = Holder(f: || tiny()); return h.f(); }
+fn field_named() -> u8 { let h = Holder(f: tiny); return h.f(); }
+fn let_named() -> u8 { let g: Fn8 = tiny; return g(); }
+fn let_named1() -> u8 { let g: Fn1 = tiny1; return g(3); }
+fn make_named() -> Fn8 { return tiny; }
+fn param_capture() -> u8 { let y: u8 = 3; return apply8(|| y); }
+fn wrong_result() -> u8 { return apply8(|| "x"); } // type-mismatch
+fn wrong_params() -> u8 { return apply1(|x, z| tiny1(x)); } // contract-mismatch
+fn no_type_wants() -> u8 { return takes_num(|| tiny()); } // type-needed
+fn capture_writes() -> u8 { let mut y: u8 = 3; return apply8(|| { y += 1; return y; }); } // assign-immutable
+fn wrong_named() -> u8 { return apply8(tiny1); } // contract-mismatch
+fn let_no_type() -> u8 { let g = tiny; return g(); } // type-mismatch

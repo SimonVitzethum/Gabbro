@@ -1,0 +1,502 @@
+//! run-fuzz over the borrow generator: programs the checker accepts (sem, bor, rules and vc
+//! over the probe's own lines, as borrow-fuzz judges them) are built with and without
+//! `--check`, executed, and compared on what both runs can see: exit, output and traps.
+//! The generator's interpreter marks ended memory in its own cells; a compiled program
+//! cannot see that (addresses are reused, values copied), so a condemnation the compiled
+//! runs do not show is counted apart, not as a finding. A finding is a difference between
+//! the two compiled runs, a crash or timeout in either, or emitted code clang refuses.
+use super::types::Bind;
+use crate::base::doc::Doc;
+use crate::base::tree::Reader;
+use std::sync::Arc;
+
+const HARNESS: &str = r#"
+fn main() -> u8 on start {
+    let mut spare = fresh_node(9) else return 1;
+    let mut root = fresh_node(3) else return 1;
+    let mut reserved = List.create::[&Node](1) else return 1;
+    reserved.push(&*spare) else return 1;
+    let mut b = Box(root: root, peek: .none, direct: &*spare, refs: reserved, inner: Inner(peek: .none, deep: .none, plain: 0));
+    let acc = probe_0(&mut b) else return 2;
+    let _ = acc;
+    return 0;
+}
+"#;
+
+/// Is the probe (lines lo..=hi of this file) accepted by sem, bor and rules, and
+/// separately by vc? Refusals in the preamble or harness do not count, as in
+/// borrow-fuzz. vc loses list-length facts across calls in these programs, so
+/// most probes are only base-accepted; those still run, but a `--check` trap in
+/// them is the vc refusal made visible, not a finding.
+fn probe_accepted(d: &Doc, reader: &Arc<Reader>, base: &str, text: &str, lo: usize, hi: usize) -> (bool, bool) {
+    let files = vec![(base.to_string(), text.to_string())];
+    let s = crate::sem::top::check(crate::sem::source::sources(d, &files), reader);
+    let in_range = |file: &str, line: usize| file == base && (lo..=hi).contains(&line);
+    if s.refusals().iter().any(|r| in_range(&r.file.to_string(), r.line)) {
+        return (false, false);
+    }
+    let mut s2 = s.clone();
+    if crate::pass::bor::run(&mut s2).refusals.iter().any(|r| in_range(&r.file.to_string(), r.line)) {
+        return (false, false);
+    }
+    let mut s3 = s.clone();
+    if crate::pass::rules::run(&mut s3).refusals.iter().any(|r| in_range(&r.file.to_string(), r.line)) {
+        return (false, false);
+    }
+    let flags = crate::vc::Flags { files_only: true, threads: 2, ..Default::default() };
+    let rep = crate::vc::run(&s, &flags);
+    let vc_ok = !rep.refusals.iter().any(|r| in_range(&r.file.to_string(), r.line));
+    (true, vc_ok)
+}
+
+fn build_run(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &str) -> Result<(i32, String), String> {
+    let cli = super::driver::Cli {
+        files: vec![path.to_string()],
+        target: super::cx::Target::X86,
+        out: None,
+        check,
+        unchecked: true,
+        refused_too: true,
+        gpu: false,
+        opt: true,
+        sanitize: None,
+        after: vec![],
+    };
+    let Some((s, pp)) = super::driver::load_checked_pub(d, reader, &cli) else {
+        return Err("load failed".to_string());
+    };
+    let (mut cx, _notes) = super::driver::build_for_fuzz(s, pp, &cli);
+    cx.finish();
+    if !cx.errors.is_empty() {
+        return Err(format!("compiler refuses an accepted program: {}", cx.errors[0]));
+    }
+    let ll = super::driver::assemble_pub(&mut cx);
+    let exe = super::driver::compile_exe_pub(&ll, stem)?;
+    Ok(super::driver::run_process_pub(&exe, 10))
+}
+
+pub fn run(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
+    let dir = std::path::PathBuf::from("prototype/emit-out");
+    let _ = std::fs::create_dir_all(&dir);
+    let (mut accepted, mut refused, mut ran, mut findings, mut interp_only, mut vc_refused, mut vc_traps) = (0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize);
+    for i in 0..count {
+        let p = crate::borfuzz::gen_program(seed.wrapping_add((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)));
+        let condemned = crate::borfuzz::replay(&p);
+        let mut text = crate::borfuzz::PREAMBLE.to_string();
+        text.push_str(&crate::borfuzz::render_fn(&p, 0));
+        text.push_str(HARNESS);
+        let path = dir.join(format!("fuzz{i}.gab"));
+        if std::fs::write(&path, &text).is_err() {
+            continue;
+        }
+        let base = format!("fuzz{i}.gab");
+        let probe_start = crate::borfuzz::PREAMBLE.matches('\n').count() + 1;
+        let probe_end = probe_start + crate::borfuzz::render_fn(&p, 0).matches('\n').count();
+        let (base_ok, vc_ok) = probe_accepted(d, reader, &base, &text, probe_start, probe_end);
+        if !base_ok {
+            refused += 1;
+            continue;
+        }
+        accepted += 1;
+        if !vc_ok {
+            vc_refused += 1;
+        }
+        let path_s = path.to_string_lossy().into_owned();
+        let checked = build_run(d, reader, &path_s, true, &format!("fuzz{i}"));
+        let plain = build_run(d, reader, &path_s, false, &format!("fuzz{i}p"));
+        let mut note: Option<String> = None;
+        match (&checked, &plain) {
+            (Err(e), _) => note = Some(format!("--check build: {e}")),
+            (_, Err(e)) => note = Some(format!("plain build: {e}")),
+            (Ok((c1, o1)), Ok((c2, o2))) => {
+                ran += 1;
+                if *c1 == 124 || *c2 == 124 {
+                    note = Some(format!("timeout (check {c1}, plain {c2})"));
+                } else if *c1 >= 128 || *c2 >= 128 {
+                    note = Some(format!("crash (check exits {c1}, plain exits {c2}); output: {}", o1.trim()));
+                } else if c1 != c2 || o1 != o2 {
+                    if vc_ok {
+                        note = Some(format!(
+                            "observable difference: --check exits {c1} with {:?}, plain exits {c2} with {:?}",
+                            o1.trim(),
+                            o2.trim()
+                        ));
+                    } else {
+                        vc_traps += 1;
+                    }
+                } else if !condemned.is_empty() {
+                    interp_only += 1;
+                }
+            }
+        }
+        if let Some(note) = note {
+            findings += 1;
+            println!("finding fuzz{i}: {note}");
+            let shrunk = crate::borfuzz::shrink(d, reader, &p);
+            print!("{}", crate::borfuzz::render_fn(&shrunk, 0));
+        }
+    }
+    println!(
+        "run-fuzz (borrow): {count} generated, {accepted} accepted by sem/bor/rules ({vc_refused} of them refused by vc), {refused} refused, {ran} executed, {findings} findings, {interp_only} condemned only by the interpreter (not observable), {vc_traps} --check traps in vc-refused programs (the refusal made visible)"
+    );
+    findings == 0
+}
+
+const UNINIT_HARNESS: &str = r#"
+fn main() -> u8 on start {
+    let mut acc: u32 = 0;
+    probe_0(&mut acc, true) else return 2;
+    probe_0(&mut acc, false) else return 3;
+    return (acc % 251) as u8;
+}
+"#;
+
+pub fn run_uninit(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
+    let dir = std::path::PathBuf::from("prototype/emit-out");
+    let _ = std::fs::create_dir_all(&dir);
+    let (mut accepted, mut refused, mut ran, mut findings, mut interp_only, mut vc_refused, mut vc_traps) = (0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize);
+    for i in 0..count {
+        let p = crate::uninitfuzz::gen_program(seed.wrapping_add((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)));
+        let condemned = crate::uninitfuzz::replay(&p);
+        let mut text = "declare app: domain(memory: 1 << 20);\n".to_string();
+        text.push_str(crate::uninitfuzz::PREAMBLE);
+        text.push_str(&crate::uninitfuzz::render_fn(&p, 0));
+        text.push_str(UNINIT_HARNESS);
+        let path = dir.join(format!("uninit{i}.gab"));
+        if std::fs::write(&path, &text).is_err() {
+            continue;
+        }
+        let base = format!("uninit{i}.gab");
+        let probe_start = crate::uninitfuzz::PREAMBLE.matches('\n').count() + 2;
+        let probe_end = probe_start + crate::uninitfuzz::render_fn(&p, 0).matches('\n').count();
+        let (base_ok, vc_ok) = probe_accepted(d, reader, &base, &text, probe_start, probe_end);
+        if !base_ok {
+            refused += 1;
+            continue;
+        }
+        accepted += 1;
+        if !vc_ok {
+            vc_refused += 1;
+        }
+        let path_s = path.to_string_lossy().into_owned();
+        let checked = build_run(d, reader, &path_s, true, &format!("uninit{i}"));
+        let plain = build_run(d, reader, &path_s, false, &format!("uninit{i}p"));
+        let mut note: Option<String> = None;
+        match (&checked, &plain) {
+            (Err(e), _) => note = Some(format!("--check build: {e}")),
+            (_, Err(e)) => note = Some(format!("plain build: {e}")),
+            (Ok((c1, o1)), Ok((c2, o2))) => {
+                ran += 1;
+                if *c1 == 124 || *c2 == 124 {
+                    note = Some(format!("timeout (check {c1}, plain {c2})"));
+                } else if *c1 >= 128 || *c2 >= 128 {
+                    note = Some(format!("crash (check exits {c1}, plain exits {c2}); output: {}", o1.trim()));
+                } else if c1 != c2 || o1 != o2 {
+                    if vc_ok {
+                        note = Some(format!(
+                            "observable difference: --check exits {c1} with {:?}, plain exits {c2} with {:?}",
+                            o1.trim(),
+                            o2.trim()
+                        ));
+                    } else {
+                        vc_traps += 1;
+                    }
+                } else if !condemned.is_empty() {
+                    interp_only += 1;
+                }
+            }
+        }
+        if let Some(note) = note {
+            findings += 1;
+            println!("finding uninit{i}: {note}");
+            print!("{}", crate::uninitfuzz::render_fn(&p, 0));
+        }
+    }
+    println!(
+        "run-uninit-fuzz: {count} generated, {accepted} accepted by sem/bor/rules ({vc_refused} of them refused by vc), {refused} refused, {ran} executed, {findings} findings, {interp_only} condemned only by the interpreter (not observable), {vc_traps} --check traps in vc-refused programs"
+    );
+    findings == 0
+}
+
+/// Compiled front-fuzz: for each generated file, the functions the checker accepts
+/// (sem/rules/vc, by line, as front-fuzz judges them) are called for every small
+/// input the judge explores (p, n, m; the helpers' `some` stands at its written
+/// return 0) and the --check and plain runs are compared on exit and output.
+pub fn run_front(d: &Doc, reader: &Arc<Reader>, seed: u64, files: usize) -> bool {
+    let dir = std::path::PathBuf::from("prototype/emit-out");
+    let _ = std::fs::create_dir_all(&dir);
+    let texts = crate::frontfuzz::gen_texts(seed, 0, files);
+    let (mut accepted, mut refused, mut ran, mut findings) = (0usize, 0usize, 0usize, 0usize);
+    for (fi, (ftext, has_out)) in texts.iter().enumerate() {
+        let fname = format!("front{fi}.gab");
+        // Acceptance per function line, as front-fuzz's part() computes it.
+        let q = crate::check::Request {
+            files: vec![(fname.clone(), ftext.clone())],
+            passes: ["sem", "rules", "vc"].map(String::from).to_vec(),
+            vc: crate::vc::Flags { files_only: true, ..Default::default() },
+        };
+        let reports = crate::check::run(d, reader, &q);
+        let mut bad_lines: std::collections::HashSet<usize> = std::collections::HashSet::new();
+        let mut helper_bad = false;
+        for r in &reports {
+            for x in &r.refusals {
+                if x.file.starts_with("front") {
+                    if x.line > 40 {
+                        helper_bad = true;
+                    } else {
+                        bad_lines.insert(x.line);
+                    }
+                }
+            }
+        }
+        if helper_bad {
+            refused += 1;
+            continue;
+        }
+        let mut harness = String::from("use std.files;\ndeclare app: domain(memory: 1 << 20);\n");
+        harness.push_str(ftext);
+        harness.push_str("\nfn main() -> u8 on start {\n    let full: [6]u8 = [1, 2, 3, 4, 5, 6];\n    let mut acc: u64 = 0;\n");
+        harness.push_str("    for pv in 0 ..< 2 {\n        let p = pv == 1;\n        for n in 0 ..< 7 {\n            for m in 0 ..< 7 {\n");
+        for (k, out) in has_out.iter().enumerate() {
+            if bad_lines.contains(&(k + 1)) {
+                continue;
+            }
+            accepted += 1;
+            if *out {
+                harness.push_str(&format!("                let mut b{k}: [6]u8 = uninit;\n"));
+                harness.push_str(&format!("                f{k}(p, n, m, &full, &out b{k});\n"));
+                harness.push_str(&format!("                acc +%= 1;\n"));
+            } else {
+                harness.push_str(&format!("                f{k}(p, n, m, &full);\n"));
+            }
+        }
+        harness.push_str("            }\n        }\n    }\n    files.print(\"{acc}\\n\");\n    return 0;\n}\n");
+        let path = dir.join(format!("frontcomp{fi}.gab"));
+        if std::fs::write(&path, &harness).is_err() {
+            continue;
+        }
+        let path_s = path.to_string_lossy().into_owned();
+        let checked = build_run(d, reader, &path_s, true, &format!("frontcomp{fi}"));
+        let plain = build_run(d, reader, &path_s, false, &format!("frontcomp{fi}p"));
+        let mut note: Option<String> = None;
+        match (&checked, &plain) {
+            (Err(e), _) => note = Some(format!("--check build: {e}")),
+            (_, Err(e)) => note = Some(format!("plain build: {e}")),
+            (Ok((c1, o1)), Ok((c2, o2))) => {
+                ran += 1;
+                if *c1 == 124 || *c2 == 124 {
+                    note = Some(format!("timeout (check {c1}, plain {c2})"));
+                } else if *c1 >= 128 || *c2 >= 128 {
+                    note = Some(format!("crash (check exits {c1}, plain exits {c2}); output: {}", o1.trim()));
+                } else if c1 != c2 || o1 != o2 {
+                    note = Some(format!(
+                        "observable difference: --check exits {c1} with {:?}, plain exits {c2} with {:?}",
+                        o1.trim(),
+                        o2.trim()
+                    ));
+                }
+            }
+        }
+        if let Some(note) = note {
+            findings += 1;
+            println!("finding front{fi}: {note}");
+        }
+    }
+    println!(
+        "run-front-fuzz: {files} files, {accepted} accepted functions executed, {refused} files refused in helpers, {ran} files ran, {findings} findings"
+    );
+    findings == 0
+}
+
+// ---- run-kernel-fuzz: small random kernels, CPU orders and (where there is a card) GPU --
+
+const KERNEL_HEADER: &str = "use compute.histogram.ComputeBoard;\n\ndeclare board: platform[ComputeBoard];\n\n";
+
+fn gen_kernel(rng: &mut super::case::Rng) -> String {
+    let g = [1u64, 16, 32, 32, 64, 64, 256][(rng.next() % 7) as usize];
+    let k = 2 + rng.below(15);
+    let c = rng.below(1000);
+    let t = 50 + rng.below(900);
+    let f = (rng.below(2000) as f64) / 500.0 - 1.0;
+    let g32 = [64u64, 256][(rng.next() % 2) as usize];
+    match rng.next() % 13 {
+        0 => format!(
+            "fn k(a: &[]u32, b: &mut []u32) on grid(b.len, group: {g}) requires a.len == b.len {{\n    let x = a[lane.index];\n    if x > {t} {{ b[lane.index] = x *| {k} +| {c}; }} else {{ b[lane.index] = (x ^ {c}) +| 1; }}\n}}\n"
+        ),
+        1 => format!(
+            "fn k(a: &[]f32, b: &mut []f32) on grid(b.len, group: {g}) requires a.len == b.len {{\n    b[lane.index] = fma(a[lane.index], {f:.3}, b[lane.index]);\n}}\n"
+        ),
+        2 => format!(
+            "fn k(x: &[]u32, y: &mut []u32) on grid(y.len, group: {g}) requires x.len == y.len && y.len > 0 {{\n    let i = lane.index;\n    let l = x[i -| 1];\n    let r = x[(i + 1).min(x.len - 1)];\n    y[i] = l +| x[i] +| x[i] +| r;\n}}\n"
+        ),
+        3 => format!(
+            "fn k(x: &[]f32, y: &mut []f32) on grid(y.len, group: {g}) requires x.len == y.len + 2 {{\n    let near = group.memory::[f32, {}]();\n    let count = group.present + 2;\n    let copying = group.copy_start(&x[group.first ..< group.first + count], &mut near[0 ..< count]);\n    copying.wait();\n    let i = group.lane;\n    y[lane.index] = (near[i] + near[i + 1] + near[i + 2]) / 3.0;\n}}\n",
+            g + 2
+        ),
+        4 => format!(
+            "fn k(x: &[]u32, y: &mut []u32) on grid(y.len, group: {g}) requires x.len == y.len {{\n    let counts = group.memory::[u32, {g}]();\n    counts[group.lane] = x[lane.index];\n    group.barrier();\n    let mut left: u32 = counts[group.lane];\n    if group.lane > 0 {{ left = counts[group.lane - 1]; }}\n    y[lane.index] = left +| counts[group.lane];\n}}\n"
+        ),
+        5 => format!(
+            "fn combine(a: u64, b: u64) -> u64 {{ return a +| b; }}\nfn k(a: &[]u32, b: &mut []u64, c: &mut []u64) on grid(b.len, group: {g}, subgroup: 32) requires a.len == b.len && c.len == b.len {{\n    let x = a[lane.index] as u64;\n    b[lane.index] = group.fold(x, combine).min(group.scan_add(x, .inclusive)).min(subgroup.add(x));\n    c[lane.index] = group.broadcast(x, 0);\n}}\n"
+        ),
+        6 => format!(
+            "fn k(a: &[]u32, kept: &mut appender[u32]) on grid(a.len, group: {g}) {{\n    let x = a[lane.index];\n    let place = kept.reserve_in_order(select(x > {t}, 1, 0)) else return;\n    if place.len > 0 {{ place[0] = x; }}\n}}\n"
+        ),
+        7 => format!(
+            "fn k(a: &[]u32, b: &mut []u32, c: &mut []u32) on grid(b.len, group: {g32}, subgroup: 32) requires a.len == b.len && c.len == b.len {{\n    let x = a[lane.index];\n    c[lane.index] = subgroup.rotate(x, 1);\n    let s = subgroup.shuffle(x, (subgroup.lane + 1) % subgroup.present) else return;\n    b[lane.index] = s;\n}}\n"
+        ),
+        8 => format!(
+            "fn k(a: &[]u32, b: &mut []u32, c: &mut []u32) on grid(b.len, group: {g32}, subgroup: 32) requires a.len == b.len && c.len == b.len {{\n    let x = a[lane.index];\n    let w = subgroup.ballot(x > {t});\n    b[lane.index] = w[0];\n    c[lane.index] = select(subgroup.same(x), x, 0);\n}}\n"
+        ),
+        9 => format!(
+            "fn k(a: &[]f32, b: &mut []f32) on grid(b.len, group: {g32}, subgroup: 32) requires a.len == b.len {{\n    b[lane.index] = subgroup.add_approx(a[lane.index]);\n}}\n"
+        ),
+        10 => format!(
+            "fn k(keys: &[]u32, shift: u32 in 0 ..< 32, starts: &offsets, sorted: &mut []u32) on grid(keys.len, group: {g}) requires sorted.len == keys.len && keys.len % {g} == 0 && starts.blocks == 4 * (keys.len / {g}) {{\n    let key = keys[lane.index];\n    let rank = group.rank_by((key >> shift) as usize % 4, 4);\n    let block = ((key >> shift) as usize % 4) * (keys.len / {g}) + group.index;\n    let place = sorted.place(starts, block, rank: &rank) else return;\n    *place = key;\n}}\n"
+        ),
+        11 => format!(
+            "fn k(x: &view[u32, 2], y: &mut view[u32, 2]) on grid(y.extents[0], y.extents[1], group: [4, 8]) requires x.extents[0] == y.extents[0] && x.extents[1] == y.extents[1] {{\n    y[lane.row, lane.column] = x[lane.row, lane.column] *| 2;\n}}\n"
+        ),
+        _ => format!(
+            "fn k(a: &[]u32, b: &mut []u32) on grid(b.len, group: {g}) requires a.len == b.len && b.len == 0 {{\n    b[lane.index] = a[lane.index];\n}}\n"
+        ),
+    }
+}
+
+/// One kernel launch in a child process (the `gpu-one` spec), as in gpu-tests.
+fn gpu_launch_case(ptxp: &std::path::Path, info: &super::cx::FnInfo, case: &super::case::KernelCase, tag: &str) -> Result<Vec<u8>, String> {
+    let desc = super::driver::desc_from_case(info, case);
+    let spec = super::driver::out_dir_pub().join(format!("kfuzz-{tag}.spec"));
+    super::gpu::save_spec(&spec, ptxp, &desc)?;
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let (code, out) = super::driver::run_process_bytes_pub(&exe, &["gpu-one".to_string(), spec.to_string_lossy().into_owned()], 15);
+    let _ = std::fs::remove_file(&spec);
+    if code != 0 {
+        let tail: String = String::from_utf8_lossy(&out).chars().rev().take(300).collect::<String>().chars().rev().collect();
+        return Err(format!("exit {code}: {tail}"));
+    }
+    Ok(out)
+}
+
+pub fn run_kernel_fuzz(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
+    let dir = super::driver::out_dir_pub();
+    let _ = std::fs::create_dir_all(&dir);
+    let (mut accepted, mut refused, mut compared, mut gpu_compared, mut findings, mut no_ref) = (0usize, 0usize, 0usize, 0usize, 0usize, 0usize);
+    let mut gpu_available = true;
+    for i in 0..count {
+        let mut rng = super::case::Rng::new(seed.wrapping_add((i as u64).wrapping_mul(0xD1B5_4A32_D192_ED03)));
+        let text = format!("{KERNEL_HEADER}{}", gen_kernel(&mut rng));
+        let path = dir.join(format!("kfuzz{i}.gab"));
+        if std::fs::write(&path, &text).is_err() {
+            continue;
+        }
+        let path_s = path.to_string_lossy().into_owned();
+        // Accepted by the checker (sem, bor, rules, vc)? A refusal of a pattern that
+        // should hold is counted and shown; the program is not run.
+        let cli = super::driver::Cli {
+            files: vec![path_s.clone()],
+            target: super::cx::Target::X86,
+            out: None,
+            check: false,
+            unchecked: false,
+            refused_too: false,
+            gpu: false,
+            opt: true,
+            sanitize: None,
+            after: vec![],
+        };
+        let Some((_s, _p)) = super::driver::load_checked_pub(d, reader, &cli) else {
+            refused += 1;
+            if refused <= 3 {
+                eprintln!("run-kernel-fuzz {i}: checker refused (program kept at {path_s})");
+            }
+            continue;
+        };
+        accepted += 1;
+        let Some((ptx_opt, prog, infos)) = super::driver::build_ptx_full_pub(d, reader, std::slice::from_ref(&path_s), false) else {
+            println!("run-kernel-fuzz {i}: FINDING build failed\n{text}");
+            findings += 1;
+            continue;
+        };
+        let Some(ptxp) = ptx_opt else {
+            println!("run-kernel-fuzz {i}: FINDING PTX refused (llc or ptxcheck)\n{text}");
+            findings += 1;
+            continue;
+        };
+        let Some(info) = infos.first().cloned() else { continue };
+        let case = match super::case::make_case(&prog, &info, i % 8, 0xCA5E ^ (i as u64)) {
+            Ok(c) => c,
+            Err(e) => {
+                eprintln!("run-kernel-fuzz {i}: no case ({e})");
+                continue;
+            }
+        };
+        let fwd = match super::driver::cpu_case_bytes_pub(d, reader, std::slice::from_ref(&path_s), &info.name, &case, super::cx::LaneOrder::Forward) {
+            Ok(b) => b,
+            Err(e) => {
+                println!("run-kernel-fuzz {i}: FINDING CPU way failed: {e}\n{text}");
+                findings += 1;
+                continue;
+            }
+        };
+        compared += 1;
+        match super::reference::reference_bytes(&prog, &info, &case) {
+            Ok(rb) => {
+                let (eq, ulp, _) = super::driver::compare_bytes_pub(&rb, &fwd, &case);
+                if !eq {
+                    println!("run-kernel-fuzz {i}: FINDING reference differs from the CPU way ({} bytes differ, max {} ulp)\n{text}", rb.iter().zip(fwd.iter()).filter(|(a, b)| a != b).count(), ulp);
+                    findings += 1;
+                }
+            }
+            Err(reason) => {
+                no_ref += 1;
+                if no_ref <= 3 {
+                    eprintln!("run-kernel-fuzz {i}: no reference ({reason})");
+                }
+            }
+        }
+        for (label, order) in [
+            ("backward", super::cx::LaneOrder::Backward),
+            ("random", super::cx::LaneOrder::Perm(super::driver::perm_for_case_pub(&case, 0xF00D + i as u64))),
+        ] {
+            match super::driver::cpu_case_bytes_pub(d, reader, std::slice::from_ref(&path_s), &info.name, &case, order) {
+                Ok(other) => {
+                    if other != fwd {
+                        let first = other.iter().zip(fwd.iter()).position(|(a, b)| a != b).unwrap_or(usize::MAX);
+                        println!("run-kernel-fuzz {i}: FINDING result depends on lane order ({label} differs at byte {first})\n{text}");
+                        findings += 1;
+                    }
+                }
+                Err(e) => {
+                    println!("run-kernel-fuzz {i}: FINDING CPU way failed ({label}): {e}\n{text}");
+                    findings += 1;
+                }
+            }
+        }
+        if gpu_available {
+            match gpu_launch_case(&ptxp, &info, &case, &format!("{i}")) {
+                Ok(gpu) => {
+                    gpu_compared += 1;
+                    let (equal, ulp, _) = super::driver::compare_bytes_pub(&gpu, &fwd, &case);
+                    if !equal {
+                        println!("run-kernel-fuzz {i}: FINDING GPU differs from CPU ({} bytes differ, max {} ulp)\n{text}", gpu.iter().zip(fwd.iter()).filter(|(a, b)| a != b).count(), ulp);
+                        findings += 1;
+                    }
+                }
+                Err(e) => {
+                    if e.contains("no GPU here") || e.contains("not loaded") {
+                        eprintln!("run-kernel-fuzz: no GPU available ({e}); CPU orders only");
+                        gpu_available = false;
+                    } else {
+                        println!("run-kernel-fuzz {i}: FINDING GPU run failed: {e}\n{text}");
+                        findings += 1;
+                    }
+                }
+            }
+        }
+    }
+    println!(
+        "run-kernel-fuzz: {count} generated, {accepted} accepted, {refused} refused, {compared} cpu-compared, {gpu_compared} gpu-compared, {no_ref} no-reference, {findings} findings"
+    );
+    findings == 0
+}

@@ -1,0 +1,32 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let set_vectors = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = set_vectors % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+if j <= 7 && 1 <= set_vectors && set_vectors <= 1 {
+let q3 = j * set_vectors;
+assert j <= q3 && q3 <= 7;
+}
+audit.send(i);
+let a1 = memory.allocate_slice::[u64](set_vectors as usize % 9) else {
+xs.free();
+j = j +% 8;
+j = j - 3;
+let v2: usize = 65;
+return;
+}
+a1.free();
+xs.free();
+}

@@ -1,0 +1,23 @@
+// What a collective says of the range of its result.
+pub fn lowest(bins: &[]u32, to: &mut []u32) on grid(to.len, group: 64) requires bins.len == 64 {
+    let low = group.min(group.lane as u32);
+    to[lane.index] = bins[low as usize];
+}
+
+fn later(a: usize in 0 ..< 64, b: usize in 0 ..< 64) -> usize in 0 ..< 64 { return select(a > b, a, b); }
+
+pub fn folded(bins: &[]u32, to: &mut []u32) on grid(to.len, group: 64) requires bins.len == 64 {
+    let mine: usize in 0 ..< 64 = group.lane;
+    let one = group.fold(mine, later);
+    to[lane.index] = bins[one];
+}
+
+pub fn largest(bins: &[]u32, to: &mut []u32) on grid(to.len, group: 64) requires bins.len == 64 {
+    let mine: usize in 0 ..< 64 = group.lane;
+    to[lane.index] = bins[group.max(mine)];
+}
+
+pub fn in_place(bins: &[]u32, to: &mut []u32) on grid(to.len, group: 64) requires bins.len == 64 {
+    let one = group.fold(group.lane as u32, |a, b| a.min(b));
+    to[lane.index] = one;
+}

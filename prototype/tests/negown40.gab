@@ -1,0 +1,11 @@
+// More conditions than a checker likes to enumerate: a declaration that reaches six of them.
+const A1: bool = false; const A2: bool = false; const A3: bool = false;
+const A4: bool = false; const A5: bool = false; const A6: bool = false;
+when A1 { pub const L1: usize = 1; } else { pub const L1: usize = 2; }
+when A2 { pub const L2: usize = 1; } else { pub const L2: usize = 2; }
+when A3 { pub const L3: usize = 1; } else { pub const L3: usize = 2; }
+when A4 { pub const L4: usize = 1; } else { pub const L4: usize = 2; }
+when A5 { pub const L5: usize = 1; } else { pub const L5: usize = 2; }
+when A6 { pub const L6: usize = 1; } else { pub const L6: usize = 2; }
+pub fn six(d: &[L1 + L2 + L3 + L4 + L5 + L6]u32) -> u32 { return d[6]; } // index-unproven
+pub fn six_right(d: &[L1 + L2 + L3 + L4 + L5 + L6]u32) -> u32 { return d[5]; }

@@ -1,0 +1,43 @@
+use gabbro.atomics.chain;
+
+static faults: chain[u32] = chain.new();
+static seen: atomic[u32] = atomic.new(0);
+static numbers: per_cpu[u32] = per_cpu.new(0);
+static beats: per_cpu[cpu.tally] = per_cpu.counter();
+
+fn note(n: u32) else Rejected[u32] { faults.push(atomics.link(n)?); }
+fn sum() -> u64 {
+    let mut s: u64 = 0;
+    for n in faults.take_all() { s +|= n as u64; }
+    return s;
+}
+
+// kinds of clauses
+fn a1(xs: &mut [100]u32) requires forall i in 0 ..< 100: xs[i] <= i + 5 { xs[3] = 7; }
+fn a2(xs: &mut []u32)
+    requires forall i, j in 0 ..< xs.len: i <= j ==> xs[i] <= xs[j]
+    ensures elements(xs) == old(elements(xs))
+{
+    if xs.len > 1 { xs.swap(0, 1); }
+}
+fn b1(xs: &[]u32) requires forall i in 1 ..< xs.len: xs[i - 1] <= xs[i] { } // clause-form
+fn b2(xs: &[]u32, ys: &[]usize) requires forall i in 0 ..< ys.len: ys[i] < xs.len && xs[ys[i] + 1] == 0 { } // clause-form
+fn a3(xs: &[]u32) requires forall i in 1 ..< xs.len: xs[i] <= xs[(i - 1) / 2] { }
+fn b3(xs: &[]u32) requires forall i in 1 ..< xs.len: xs[i] < xs[(i - 1) / 2] { } // clause-form
+fn b4(xs: &[]u32) requires forall i in 0 ..< xs.len: xs[i] == 2 * i { } // clause-form
+
+// the strongest proof of the processor serves for the weaker
+fn a4(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) { beats.add(q, 1); }
+fn b5() { with s = cpu.preemption_off() { *numbers.mine_mut(&mut s) = 1; } } // type-mismatch
+
+// what a public function touches
+pub fn a5() -> u32 uses read seen { return seen.load(.relaxed); }
+pub fn b6() -> u32 { return seen.load(.relaxed); } // contract-missing
+
+// single fields of a case
+union answer { found(u32); both(a: u32, b: u32); none_yet; }
+fn a6() -> answer { return .found(3); }
+fn a7() -> answer { return .both(a: 3, b: 4); }
+fn b7() -> answer { return .found(value: 3); } // argument-mismatch
+
+fn a8(q: &mut cpu.quiet) on interrupt(line: .counter, priority: 1) { if seen.load(.relaxed) > 9 { cpu.stop(); } }

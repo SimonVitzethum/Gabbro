@@ -1,0 +1,8 @@
+// the order of the words of `&` is no difference
+fn a(x: u64, y: u64) { assert x & y == y & x; }
+fn b(x: u64, y: u64) { assert x | y == y | x; assert x ^ y == y ^ x; }
+fn c(x: u64, y: u64) { assert x *% y == y *% x; }
+fn d(x: u64, y: u64, xs: &[]u64) requires xs.len > 0 && (x & y) == xs[0] { assert (y & x) == xs[0]; }
+fn e(x: u64, y: u64, z: u64) { assert (x & y) & z == x & (y & z); }
+fn f(x: usize, m: usize) requires m > 0 && x & (m - 1) < m { assert (m - 1) & x < m; }
+fn g(x: u64, y: u64) { assert x & y == x | y; } // assert-unproven

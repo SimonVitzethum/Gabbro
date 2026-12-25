@@ -1,0 +1,9 @@
+// A length is the constant of the module its type stands in, evaluated with
+// the instance's values: `OPERATIONS` here is 2, in `std.rings` it is 64.
+use std.rings.Rings;
+declare dom: domain(level: .public, memory: 8 << 20);
+const OPERATIONS: usize = 2;
+record Shadows42 { xs: [OPERATIONS * 100]u8; }
+fn e1(r: Shadows42) -> u8 on worker(domain: dom, count: 1, stack: 4096) { return r.xs[0]; }
+fn e2(r: Rings, xs: [3000]u8) -> u8 on worker(domain: dom, count: 1, stack: 4096) { return r.number as u8 +% xs[0]; } // stack-too-small
+fn e3() -> u8 on worker(domain: dom, count: 1, stack: 4096) { let xs: [size_of::[u64]() * 600]u8 = [1; size_of::[u64]() * 600]; return xs[0]; } // stack-too-small

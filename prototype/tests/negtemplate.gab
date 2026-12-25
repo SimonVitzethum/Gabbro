@@ -1,0 +1,136 @@
+// What is known of a function from its own check holds at each of its calls: with that call's values.
+
+fn at_index(d: &[8]u32, i: usize) -> u32 {
+    return d[i];
+}
+
+pub fn good(d: &[8]u32) -> u32 {
+    return at_index(d, 7);
+}
+
+pub fn bad(d: &[8]u32) -> u32 {
+    return at_index(d, 8); // requires-unproven
+}
+
+fn two(d: &[8]u32, i: usize, j: usize) -> u32 {
+    let a = at_index(d, i);
+    return a ^ at_index(d, j);
+}
+
+pub fn good_two(d: &[8]u32) -> u32 {
+    return two(d, 0, 7);
+}
+
+pub fn bad_first(d: &[8]u32) -> u32 {
+    return two(d, 9, 7); // requires-unproven
+}
+
+pub fn bad_second(d: &[8]u32) -> u32 {
+    return two(d, 7, 9); // requires-unproven
+}
+
+pub fn bad_swapped(d: &[8]u32, k: usize) -> u32
+    requires k < 8
+{
+    return two(d, k, k + 1); // requires-unproven
+}
+
+fn wrong_result(x: u32) -> u32
+    ensures result == x && x < 4
+{
+    return x; // ensures-unproven
+}
+
+fn quotient[N: usize](d: &[N]u32, i: usize) -> u32 {
+    return d[i];
+}
+
+pub fn good_sizes(a: &[4]u32, b: &[16]u32) -> u32 {
+    return quotient(a, 3) ^ quotient(b, 15);
+}
+
+pub fn bad_size(a: &[4]u32, b: &[16]u32) -> u32 {
+    let x = quotient(b, 15);
+    return x ^ quotient(a, 15); // requires-unproven
+}
+
+pub fn uses_wrong(d: &[8]u32, x: u32) -> u32 {
+    let i = wrong_result(x);
+    return d[i as usize]; 
+}
+
+// The conditions of a function that calls itself are written: a call back would not owe one that is inferred.
+fn ping(d: &[8]u32, i: usize, n: u32) -> u32
+    requires n < 10
+    decreases n
+{
+    if n == 0 { return d[i]; } // index-unproven
+    return pong(d, i, n - 1);
+}
+
+fn pong(d: &[8]u32, i: usize, n: u32) -> u32
+    requires n < 10
+    decreases n
+{
+    if n == 0 { return 0; }
+    return ping(d, i, n - 1);
+}
+
+pub fn calls_pong(d: &[8]u32) -> u32 {
+    return pong(d, 8, 3);
+}
+
+fn walks(d: &[8]u32, i: usize, n: u32) -> u32
+    requires n < 10
+    decreases n
+{
+    let here = d[i]; // index-unproven
+    if n == 0 { return here; }
+    return walks(d, i + 1, n - 1);
+}
+
+pub fn calls_walks(d: &[8]u32) -> u32 {
+    return walks(d, 0, 9);
+}
+
+fn first(d: &[8]u32, i: usize, n: u32) -> u32
+    requires n < 10
+    decreases n
+{
+    if n == 0 { return 0; }
+    return second(d, i, n - 1);
+}
+
+fn second(d: &[8]u32, i: usize, n: u32) -> u32
+    requires n < 10
+    decreases n
+{
+    if n == 0 { return 1; }
+    return third(d, i, n - 1);
+}
+
+fn third(d: &[8]u32, i: usize, n: u32) -> u32
+    requires n < 10
+    decreases n
+{
+    let x = at_index(d, i); // requires-unproven
+    if n == 0 { return x; }
+    return first(d, i, n - 1) ^ second(d, i, n - 1);
+}
+
+pub fn calls_first(d: &[8]u32) -> u32 {
+    return first(d, 8, 9);
+}
+
+fn stated(d: &[8]u32, i: usize, n: u32) -> u32
+    requires n < 10 && i < 8
+    decreases n
+{
+    let here = d[i];
+    if n == 0 { return here; }
+    return stated(d, i ^ 1, n - 1) ^ stated(d, i + 1, n - 1); // requires-unproven
+}
+
+pub fn calls_stated(d: &[8]u32) -> u32 {
+    return stated(d, 8, 9); // requires-unproven
+}

@@ -1,0 +1,39 @@
+use std.list.List;
+fn a(xs: &mut List[u32]) else OutOfMemory requires xs.len > 0 && xs.items()[0] == 3 uses allocate {
+    xs.push(7) else fail OutOfMemory();
+    assert xs.items()[xs.len - 1] == 7;
+    assert xs.items()[0] == 3;
+    let y = xs.pop() else return;
+    assert y == 7;
+    assert xs.items()[0] == 4; // assert-unproven
+}
+fn b(xs: &mut List[u32]) requires forall i in 0 ..< xs.len: xs.items()[i] < 10 {
+    let y = xs.pop() else return;
+    assert y < 10;
+    assert forall i in 0 ..< xs.len: xs.items()[i] < 10;
+    assert y < 9; // assert-unproven
+}
+fn c(xs: &mut List[u32]) requires xs.len == 3 ensures same_bits(xs.items(), old(xs.items())) uses allocate { // ensures-unproven
+    xs.push(1) else return;
+}
+fn d(xs: &mut List[u32], more: &[]u32) else OutOfMemory requires xs.len == 3 && more.len == 2 && more[1] == 8 uses allocate {
+    xs.append(more)?;
+    assert xs.items()[4] == 8;
+    assert xs.items()[4] == 9; // assert-unproven
+}
+fn e(xs: &mut List[u32]) requires xs.len == 4 && xs.items()[3] == 8 {
+    let all = xs.items_mut();
+    all[1] = 5;
+    assert xs.items()[3] == 8 && xs.items()[1] == 5;
+    let y = xs.swap_remove(1);
+    assert y == 5 && xs.items()[1] == 8;
+    let rest = xs.items_mut();
+    rest[2] = 5;
+    assert xs.items()[2] == 4; // assert-unproven
+}
+fn f(xs: &mut List[u32], n: usize) requires xs.len == 4 && n < 4 {
+    let one = &mut xs.items_mut()[n];
+    *one = 5;
+    assert xs.items()[n] == 5 && xs.len == 4;
+    assert xs.items()[0] == 5; // assert-unproven
+}

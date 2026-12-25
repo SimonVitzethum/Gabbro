@@ -1,0 +1,41 @@
+// Saturating and checked 128-bit arithmetic at the ends of the range, where the wide
+// intermediate is the value itself and no wider type is left to hold the result.
+
+declare app: domain(memory: 1 << 20);
+
+fn mul_zero(x: i128) -> bool else Overflow { return (x *? 0)? == 0; }
+
+fn add_fails(x: i128) -> bool {
+    let r = x +? 1 else return true;
+    return r == 0;
+}
+
+fn umul_fails(x: u128) -> bool {
+    let r = x *? 2 else return true;
+    return r == 0;
+}
+
+fn saturating_i128() -> bool on test {
+    let imax: i128 = 170141183460469231731687303715884105727;
+    let imin: i128 = -170141183460469231731687303715884105727 - 1;
+    let three: i128 = 3;
+    return imax +| 1 == imax && imin -| 1 == imin && imin +| -1 == imin
+        && imax -| -1 == imax && imax *| 2 == imax && imin *| -1 == imax
+        && imax *| -2 == imin && imax *| 0 == 0 && imin *| 0 == 0
+        && three *| 4 == 12;
+}
+
+fn saturating_u128() -> bool on test {
+    let umax: u128 = 0 -% 1;
+    let zero: u128 = 0;
+    let three: u128 = 3;
+    return umax +| 1 == umax && umax *| 2 == umax && umax *| 0 == 0
+        && zero -| 1 == 0 && three *| 4 == 12;
+}
+
+fn checked_ends() -> bool on test {
+    let imax: i128 = 170141183460469231731687303715884105727;
+    let umax: u128 = 0 -% 1;
+    let zero_ok = mul_zero(imax) else return false;
+    return zero_ok && add_fails(imax) && !add_fails(3) && umul_fails(umax) && !umul_fails(3);
+}

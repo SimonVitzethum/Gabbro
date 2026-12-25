@@ -1,0 +1,92 @@
+declare app: domain(level: .secret, memory: 1 << 20);
+declare hi: level(above: .secret);
+declare friend: party(level: .secret);
+declare anybody: party;
+declare boss: party(level: .hi);
+declare letters: channel[u64] to friend;
+declare news: channel[u64] to anybody;
+declare wires: channel[u64](level: .hi) to anybody;
+declare orders: channel[u64](level: .public) to boss;
+declare bossline: channel[u64] to boss;
+declare qfriend: question[u64, u64] to friend;
+declare qany: question[u64, u64] to anybody;
+use std.files;
+use std.list.List;
+record RR { pub s: secret[u64]; pub p: u64; }
+union UU { a(secret[u64]); b(u64); }
+fn fail_by(x: u64) -> u64 else Overflow { if x > 3 { fail Overflow(); } return x; }
+fn ident64(a: u64) -> u64 { return a; }
+fn early_pub(a: u64) -> u64 { if a > 3 { return 7; } return 0; } // secret-timing
+fn depth_pub(n: u64) -> u64 requires n < 1024 { if n == 0 { return 0; } return depth_pub(n - 1) +% 1; } // secret-timing
+type IncF = fn(v: u64) -> u64;
+type IdS = fn(v: secret[u64]) -> secret[u64] uses label;
+fn apply_inc[F: IncF](f: F, v: u64) -> u64 { return f(v); }
+fn apply_s[F: IdS](f: F, v: secret[u64]) -> secret[u64] { return f(v); }
+static cell: locked[secret[u64]] = locked.new(0);
+static pcell: locked[u64] = locked.new(0);
+static acell: atomic[u64] = atomic.new(0);
+fn put_pub(y: &out u64, v: u64) { *y = v; }
+@constant_time fn ct_store(y: &mut u64, v: u64) { *y = v; }
+
+fn a1(sx: secret[u64]) -> u64 { let mut y: u64 = 1; y <<= sx; return y; } // flow-forbidden
+fn a2(sx: secret[u64]) -> u64 { let mut y: u64 = 1; y >>= sx; return y; } // flow-forbidden
+fn a3(sx: secret[u64]) -> u64 { let mut y: u64 = 1; y <<%= sx; return y; } // flow-forbidden
+fn a4(px: u64, si: secret[usize]) -> u64 { let mut y: u64 = 1; y <<= si; return y; } // flow-forbidden
+fn a5(sx: secret[u64]) -> secret[u64] { let mut y: secret[u64] = 1; y <<= sx; return y; }
+fn a6(px: u64) -> u64 { let mut y: u64 = 1; y <<= 2; return y; }
+
+fn b1(px: u64, sx: secret[u64]) -> u64 { return (fail_by(px) else sx) +% 1; } // flow-forbidden
+fn b2(px: u64, sx: secret[u64]) -> u64 { return ident64(fail_by(px) else sx); } // flow-forbidden
+fn b3(px: u64, sx: secret[u64]) -> u64 { let y = (fail_by(px) else sx) +% 1; return y; } // flow-forbidden
+fn b4(px: u64) -> u64 { return (fail_by(px) else 7) +% 1; }
+fn b5(sx: secret[u64]) { check sx *% 2 == 4 else return; } // secret-timing
+
+fn c1(x: secret[u64]) { letters.send(x); }
+fn c2(x: secret[u64]) { news.send(x); } // flow-forbidden
+fn c3(x: secret[u64, .hi]) { wires.send(x); }
+fn c4(x: secret[u64]) { wires.send(x); }
+fn c5(x: secret[u64, .hi]) { letters.send(x); } // flow-forbidden
+fn c6(x: secret[u64, .hi]) { orders.send(x); } // flow-forbidden
+fn c7(x: secret[u64, .public]) { orders.send(x); }
+fn c8(x: secret[u64, .hi]) { bossline.send(x); }
+fn c9(x: secret[u64]) { bossline.send(x); }
+fn c10(x: secret[u64]) -> u64 { let p = qfriend.ask(x); return p.wait(until: time.seconds(1).from_now()) else 0; }
+fn c11(x: secret[u64]) -> u64 { let p = qany.ask(x); return p.wait(until: time.seconds(1).from_now()) else 0; } // flow-forbidden
+
+fn d1(x: secret[u64]) -> secret[u64, .hi] { let y: secret[u64, .hi] = x; return y; }
+fn d2(x: secret[u64, .hi]) -> secret[u64] { let y: secret[u64] = x; return y; } // flow-forbidden
+fn d3(x: secret[u64, .hi]) -> u64 { let mut y: secret[u64] = x; return 0; } // flow-forbidden
+fn d4(x: secret[u64]) -> u64 { let mut y: secret[u64, .public] = x; return 0; } // flow-forbidden
+fn d5(x: secret[u64, .public]) -> secret[u64] { let y: secret[u64] = x; return y; }
+fn d6(x: secret[u64, .hi]) -> secret[u64, .hi] { return x +% 1; }
+fn d7(x: secret[u64], y: secret[u64, .hi]) -> secret[u64, .hi] { return x +% y; }
+fn d8(x: secret[u64], y: secret[u64, .hi]) -> secret[u64] { return x +% y; } // flow-forbidden
+fn d9(x: secret[u64], y: secret[u64, .hi]) { letters.send(x +% y); } // flow-forbidden
+fn d10(x: secret[u64], y: secret[u64, .hi]) -> secret[bool, .hi] { return x == y; }
+fn d11(x: secret[u64], y: secret[u64, .hi]) -> secret[bool] { return x == y; } // flow-forbidden
+fn d12(x: secret[u64]) -> secret[u64, .hi] { return x +% 1; }
+
+fn e1(si: secret[usize], px: u64) { for i in 0 ..< si { letters.send(px); } } // secret-timing
+fn e2(sx: secret[u64], sy: secret[u64], px: u64) { if sx > sy { with g = cell.lock() { *g = sx; } } else { with h = pcell.lock() { *h = px; } } } // flow-forbidden
+fn e3(si: secret[usize]) -> u64 else Failed { let mut l: List[u64] = List.create(si) else fail Failed(); defer l.free(); return l.len as u64; } // flow-forbidden
+fn e4(sx: secret[u64], px: u64) -> u64 { let mut w: [4]u64 = [0; 4]; let mut n: u64 = 0; for i in 0 ..< 4 { if sx > 3 { break; } w[i] = px; n += 1; } return n; } // flow-forbidden
+fn e5(si: secret[usize]) -> u64 { return depth_pub(si); } // flow-forbidden
+fn e6(sx: secret[u64], px: u64) -> u64 { let p = qfriend.ask(px); return p.wait(until: time.seconds(sx).from_now()) else 7; } // flow-forbidden
+fn e7(sx: secret[u64]) -> u64 { return early_pub(sx); } // flow-forbidden
+
+fn f1(sx: secret[u64]) -> u64 { acell.store(sx, .relaxed); return 0; } // flow-forbidden
+fn f2(sx: secret[u64]) -> u64 { return acell.fetch_add(sx, .relaxed); } // flow-forbidden
+fn f3(sx: secret[u64]) -> u64 { let b = bytes_of(&sx); return b[0] as u64; } // flow-forbidden
+fn f4(sx: secret[u64]) { files.print("v={sx}\n"); } // name-unknown
+fn f5(sx: secret[u64]) -> u64 { return apply_inc(|v| v +% sx, 1); } // flow-forbidden
+fn f6(sx: secret[u64], sy: secret[u64]) -> secret[u64] { return apply_s(|v| v ^ sx, sy); }
+fn f7(u: UU) -> u64 { match u { .a(v) => { return v; } .b(v) => { return v; } } } // flow-forbidden
+fn f8(u: UU) -> u64 { match u { .a(v) => { return 1; } .b(v) => { return 0; } } }
+fn f9(sa: [4]u64, si: secret[usize]) -> u64 { let s = sa[0 ..< si]; return s[0]; } // type-mismatch
+fn f10(sx: secret[u64]) -> u64 { with g = pcell.lock() { *g = sx; } return 0; } // flow-forbidden
+fn f11(sx: secret[u64]) -> secret[u64] { let mut t: secret[u64] = 0; with g = cell.lock() { *g = sx; } with h = cell.lock() { t = *h; } return t; }
+fn f12(sx: secret[u64]) -> u64 else Failed { let mut l: List[u64] = List.create(2) else fail Failed(); defer l.free(); l.push(sx) else fail Failed(); return l.items()[0]; } // flow-forbidden
+fn f13(sx: secret[u64]) -> u64 else Failed { let mut l: List[RR] = List.create(2) else fail Failed(); defer l.free(); l.push(RR(s: sx, p: 1)) else fail Failed(); return l.items()[0].s; } // flow-forbidden
+fn f14(sx: secret[u64]) -> u64 else Failed { let mut l: List[RR] = List.create(2) else fail Failed(); defer l.free(); l.push(RR(s: sx, p: 1)) else fail Failed(); return l.items()[0].p; }
+fn f15(sx: secret[u64]) -> u64 { let mut y: u64 = 0; ct_store(&mut y, sx); return y; } // flow-forbidden
+fn dom() on worker { let mut y: secret[u64, .hi] = 7; y = 8; } // flow-forbidden

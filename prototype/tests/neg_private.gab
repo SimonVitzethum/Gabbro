@@ -1,0 +1,15 @@
+// What is private keeps its name to itself, and a method has the parameters of its type already.
+
+use std.ring.Ring;
+
+pub record Few[N: usize] { counts: [N]atomic[u64]; }
+
+pub fn Few.new() -> Self { return Few(counts: [atomic.new(0); N]); }
+
+pub fn Few.zero[N: usize]() -> Self { return Few(counts: [atomic.new(0); N]); } // name-twice
+
+pub fn Few.add(self: &Self, thing: usize) requires thing < N uses write self.counts {
+    self.counts[thing].add(1, .relaxed);
+}
+
+fn count(r: &Ring[u32, 4]) uses read r.head {} // access-private

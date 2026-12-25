@@ -1,0 +1,19 @@
+// `unchanged` in a clause: bits, elements, several places, both ends of a function.
+
+record Gauge { reading: f32; count: u32; most: u32; }
+
+pub fn Gauge.raise(self: &mut Gauge) -> u32 else Overflow
+    ensures unchanged(self.reading, self.most) && self.count == old(self.count) + 1
+    ensures else unchanged(self.reading, self.count, self.most)
+{
+    self.count = (self.count +? 1)?;
+    return self.count;
+}
+
+pub fn swap_two(xs: &mut []f32, i: usize, j: usize)
+    requires i < xs.len && j < xs.len
+    ensures unchanged(elements(xs))
+    ensures forall k in 0 ..< xs.len: k != i && k != j ==> unchanged(xs[k])
+{
+    xs.swap(i, j);
+}

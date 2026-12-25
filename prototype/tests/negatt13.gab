@@ -1,0 +1,76 @@
+// Sessions: `received[S, X]` is a union of the moves that can arrive.
+layout Challenge { value: u64 at 0; }
+layout Proof { tag: [2]u64 at 0; }
+layout Refusal { reason: u32 at 0; }
+protocol Login {
+    start: send Challenge -> waiting;
+    waiting: receive Proof -> start | receive Refusal -> closed;
+    closed: ;
+}
+declare server: party;
+declare login: session[Login](side: .first) to server;
+declare login2: session[Login](side: .second) to server;
+
+fn sess_no_case(c: Challenge) -> bool else Timeout {
+    let start = login.open(until: time.seconds(1).from_now())?;
+    let waiting = start.send(c);
+    match waiting.receive(until: time.seconds(1).from_now())? {
+        .challenge(value, next) => { return false; } // name-unknown
+        .proof(value, next) => { next.close(); return true; }
+        .refusal(next, _) => { next.close(); return false; }
+    }
+}
+fn sess_missing_case(c: Challenge) -> bool else Timeout {
+    let start = login.open(until: time.seconds(1).from_now())?;
+    let waiting = start.send(c);
+    match waiting.receive(until: time.seconds(1).from_now())? { // match-inexact
+        .proof(value, next) => { next.close(); return true; }
+    }
+}
+fn sess_wrong_receive(c: Challenge) -> bool else Timeout {
+    let start = login2.open(until: time.seconds(1).from_now())?;
+    match start.receive(until: time.seconds(1).from_now())? {
+        .challenge(value, next) => { let again = next.receive(until: time.seconds(1).from_now())?; return true; } // type-mismatch
+    }
+}
+fn sess_wrong_send(c: Challenge, r: Refusal) -> bool else Timeout {
+    let start = login.open(until: time.seconds(1).from_now())?;
+    let waiting = start.send(c);
+    match waiting.receive(until: time.seconds(1).from_now())? {
+        .proof(value, next) => { let back = next.send(r); back.close(); return true; } // type-mismatch
+        .refusal(next, _) => { next.close(); return false; }
+    }
+}
+fn sess_value_wrong(c: Challenge) -> bool else Timeout {
+    let start = login.open(until: time.seconds(1).from_now())?;
+    let waiting = start.send(c);
+    match waiting.receive(until: time.seconds(1).from_now())? {
+        .proof(value, next) => { next.close(); return value.reason == 0; } // name-unknown
+        .refusal(next, _) => { next.close(); return false; }
+    }
+}
+fn sess_next_leaked(c: Challenge) -> bool else Timeout {
+    let start = login.open(until: time.seconds(1).from_now())?;
+    let waiting = start.send(c);
+    match waiting.receive(until: time.seconds(1).from_now())? {
+        .proof(value, next) => { return true; } // value-leaked
+        .refusal(next, _) => { next.close(); return false; }
+    }
+}
+fn sess_close_after_receive() -> bool else Timeout {
+    let start = login2.open(until: time.seconds(1).from_now())?;
+    match start.receive(until: time.seconds(1).from_now())? {
+        .challenge(value, next) => { next.close(); return true; } // type-mismatch
+    }
+}
+fn sess_second_full(c: Challenge, p: Proof, r: Refusal) -> bool else Timeout {
+    let start = login2.open(until: time.seconds(1).from_now())?;
+    match start.receive(until: time.seconds(1).from_now())? {
+        .challenge(value, next) => {
+            let waiting = next.send(p);
+            match waiting.receive(until: time.seconds(1).from_now())? {
+                .challenge(value: again, next: end) => { let closed = end.send(r); closed.close(); return again.value == value.value; }
+            }
+        }
+    }
+}

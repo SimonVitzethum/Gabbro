@@ -1,0 +1,68 @@
+// What the declaration with `&mut?` refuses: whatever the form for writing alone would refuse.
+use std.list.List;
+
+pub record Box { shown: &[]u32; own_part: [4]u32; hidden: List[u32]; }
+
+// Behind a field that only reads, nothing becomes writable.
+pub fn Box.part(self: &mut? Self) -> &mut? []u32 from self { return self.shown; } // type-mismatch
+
+// The place must be reached for writing where the borrow is.
+pub fn Box.cut(self: &mut? Self) -> &mut? []u32 from self { return &self.own_part; } // type-mismatch
+
+// Another place than the one that the header names.
+pub fn Box.other(self: &mut? Self, xs: &mut? []u32) -> &mut? []u32 from self { return xs; } // source-missing
+
+// The kind needs both ends.
+pub fn Box.count(self: &mut? Self) -> usize { return self.own_part.len; } // kind-misplaced
+pub fn Box.made(self: &Self) -> &mut? []u32 from self { return &self.own_part; } // kind-misplaced
+pub record Kept { part: &mut? []u32; } // kind-misplaced
+pub fn plain(xs: &mut []u32) { let a = &mut? xs[0 ..< xs.len]; a.fill(0); } // kind-misplaced
+type Reader = fn(xs: &mut? []u32) -> &mut? []u32 from xs; // kind-misplaced
+
+// A declaration of the second name is one too many.
+pub fn Box.all(self: &mut? Self) -> &mut? [4]u32 from self { return &mut? self.own_part; }
+pub fn Box.all_mut(self: &mut Self) -> &mut [4]u32 from self { return &mut self.own_part; } // name-twice
+
+// A writing body has two borrows at once, though the reading one may.
+pub fn Box.twice(self: &mut? Self) -> &mut? []u32 from self {
+    let a = &mut? self.own_part;
+    let b = &mut? self.own_part; // borrow-conflict
+    if a[0] == b[0] { return a; }
+    return b;
+}
+
+// Only what holds for both is promised.
+pub fn Box.first(self: &mut? Self) -> &mut? u32 from self
+    ensures *result == self.own_part[1]
+{
+    return &mut? self.own_part[0]; // ensures-unproven
+}
+
+// The body writes: the reading form can't.
+pub fn Box.zeroed(self: &mut? Self) -> &mut? [4]u32 from self {
+    self.own_part[0] = 0; // assign-immutable
+    return &mut? self.own_part;
+}
+
+// A caller that kept the first borrow has it no longer.
+pub fn held(b: &mut Box) {
+    let mut last = b.all();
+    for i in 0 ..< 3 {
+        b.all_mut()[i] = 1; // borrow-conflict
+        if last[1] == i as u32 { last = b.all(); }
+    }
+    let _ = last[0];
+}
+
+// What is read through a function value isn't written through it.
+pub fn chosen(b: &mut Box, i: usize) requires i < 4 {
+    let pick = Pick(of: b.all());
+    b.all_mut()[i] = 1; // borrow-conflict
+    let _ = pick.of[0];
+}
+record Pick { of: &[4]u32; }
+
+interface Shows { fn show(self: &mut? Self) -> &mut? u32 from self; }
+implement Shows for Box { // contract-mismatch
+    fn show(self: &Self) -> &u32 from self { return &self.own_part[0]; }
+}

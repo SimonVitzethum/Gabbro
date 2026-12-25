@@ -1,0 +1,46 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to package;
+declare package: party(level: .public);
+declare whole_store: channel[u64] to package;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+whole_store.send(1);
+if j <= 2 && i >= 3 && i <= 6 {
+let q2 = j % i;
+assert q2 < i && q2 <= j;
+if 0 < j && j - 1 < 8 {
+let v6: usize = (((0 - n as usize) - (9 - z)) *% xs.len);
+let mut v8: u64 = n;
+} else {
+let l14 = xs[z];
+while i < n % 9 invariant 9 < 3 * 1 as u64 + 1 decreases n % 9 - i {
+j = j + 2;
+i = i + 1;
+}
+assert j > 0;
+while i < n % 9 decreases n % 9 - i {
+while j < 8 invariant j <= 8 decreases 8 - j {
+j = j + 1;
+}
+i = i + 1;
+}
+}
+while i > 0 decreases i {
+i = i / 2;
+}
+}
+let mut v5: u64 = (((n +% ((j) % 99 * (i) % 99))) % 99 + (n) % 99);
+let mut v15: u64 = ((i)) * (j);
+let mut v1 = i;
+xs.free();
+}

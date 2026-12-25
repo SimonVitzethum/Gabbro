@@ -1,0 +1,61 @@
+// What a later part of a statement uses, and what an earlier part gave, lives while the parts between are computed.
+record P { x: u32; y: u32; }
+fn bump(p: &mut P) -> u32 ensures p.x == 5 { p.x = 5; return 1; }
+fn bump2(p: &mut P) -> u32 else Out { p.x = 5; if p.y > 3 { fail Out(); } return 1; }
+record Out;
+fn a(p: &mut P, c: bool) -> u32 {
+    let t = &mut p.x;
+    let k: u32 = if c { 3 } else { return bump(p); }
+    *t = k;
+    return k;
+}
+fn b(p: &mut P, c: bool) -> u32 {
+    let t = &mut p.x;
+    let mut k: u32 = 3;
+    while k > 0 decreases k { k -= 1; if !c { return bump(p); } *t = k; }
+    return k;
+}
+fn e(p: &mut P, c: optional[u32]) -> u32 {
+    let t = &mut p.x;
+    let .some(k) = c else return bump(p);
+    *t = k;
+    return k;
+}
+fn n1(p: &mut P) -> (a: u32, b: u32) { let t = &p.x; return a: bump(p), b: *t; } // borrow-conflict
+fn n2(p: &mut P) -> u32 { let t = &p.x; return bump2(p) else return *t; } // borrow-conflict
+fn n3(p: &mut P) -> u32 { let t = &p.x; let z = bump2(p) else return *t; return z; } // borrow-conflict
+fn n4(p: &mut P) -> u32 { let t = &mut p.x; defer { *t = 1; } return bump(p); } // borrow-conflict
+fn n5(p: &mut P, c: bool) -> u32 { let t = &mut p.x; defer { *t = 1; } if c { return bump(p); } return 3; } // borrow-conflict
+fn n6(p: &mut P) -> u32 { let t = &p.x; let z = p.replace(P(x: 1, y: 2)).x + *t; return z; } // borrow-conflict
+fn read(x: &u32) -> u32 { return *x; }
+fn two(x: &u32, k: u32) -> u32 { return *x + k % 2; }
+record H { r: &u32; k: u32; }
+fn n7(p: &mut P) -> u32 { let h = H(r: &p.x, k: bump(p)); return *h.r; } // borrow-conflict
+fn n8(p: &mut P) -> u32 { let t = &p.x; return two(t, bump(p)); } // borrow-conflict
+fn n9(p: &mut P) { let t = &mut p.x; *t = bump(p); } // borrow-conflict
+fn m1(p: &mut P) { let t = &mut p.x; *t +%= bump(p); } // borrow-conflict
+fn m2(p: &mut P) -> u32 { let t = &p.x; let xs: [2]u32 = [bump(p), *t]; return xs[0]; } // borrow-conflict
+fn m3(p: &mut P) -> bool { let t = &p.x; return bump(p) == 1 && *t == 5; } // borrow-conflict
+fn m4(p: &mut P) -> u32 { let t = &p.x; return match bump(p) { 1 => *t; _ => 0; } } // borrow-conflict
+fn m5(p: &mut P) -> u32 { let t = &p.x; return if bump(p) == 1 { *t } else { 0 } } // borrow-conflict
+fn m6(p: &mut P) -> u32 { let t = &p.x; if bump(p) == 1 { return *t; } return 0; } // borrow-conflict
+fn m7(p: &mut P) -> u32 { let t = &p.x; match bump(p) { 1 => { return *t; } _ => { return 0; } } } // borrow-conflict
+fn m8(p: &mut P, xs: &mut [4]u32) { let t = &p.x; let r = &mut xs[bump(p) as usize % 4 + *t as usize % 1]; *r = 1; } // borrow-conflict
+fn m9(p: &mut P) -> u32 { let t = &p.x; for i in 0 ..< bump(p) { if *t == i { return 1; } } return 0; } // borrow-conflict
+fn k1(p: &mut P) -> u32 { let t = &p.x; while bump(p) == *t { return 1; } return 0; } // borrow-conflict
+fn k2(p: &mut P) -> u32 { let t = &p.x; bump2(p) else { return *t; } return 0; } // borrow-conflict
+fn k3(p: &mut P) -> u32 { let t = &p.x; return read(&*t) +% bump(p); }
+fn k4(p: &mut P) -> u32 else Rejected[u32] { let t = &p.x; bump2(p) else { fail Rejected(value: *t); } return 0; } // borrow-conflict
+fn k5(p: &mut P) -> u32 { let t = &p.x; let z = bump2(p) else *t; return z; } // borrow-conflict
+record Q { xs: [4]u32; n: usize; }
+fn grow(q: &mut Q) -> usize ensures result < 4 { q.xs[0] = 1; return 1; }
+fn part(q: &mut Q) -> &mut u32 from q { return &mut q.xs[2]; }
+fn put2(x: &mut u32, k: usize) { *x = k as u32; }
+fn sum2(xs: &[]u32, k: usize) -> usize { return k + xs.len; }
+fn j1(q: &mut Q) -> u32 { let t: &[]u32 = &q.xs; if t.len < 4 { return 0; } return t[grow(q)]; } // borrow-conflict
+fn j2(q: &mut Q) { put2(part(q), grow(q)); } // borrow-conflict
+fn j3(q: &mut Q) { put2(&mut q.xs[1], grow(q)); } // borrow-conflict
+fn j4(q: &mut Q) -> usize { return sum2(&q.xs, q.xs.len); }
+fn j5(q: &mut Q) { let t = part(q); put2(t, *t as usize); }
+fn j6(q: &mut Q) { let t = part(q); t.replace(grow(q) as u32); } // borrow-conflict
+fn j7(q: &mut Q) { part(q).replace(grow(q) as u32); } // borrow-conflict

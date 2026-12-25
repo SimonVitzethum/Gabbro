@@ -1,0 +1,26 @@
+// Exact arithmetic over a type parameter, reached by ways that do not write an operator on `T` alone.
+record Pair[T: integer] { a: T; b: T; }
+
+pub fn field_sum[T: integer](p: &Pair[T]) -> T { return p.a + p.b; } // overflow-possible
+pub fn element_sum[T: integer](xs: &[]T) -> T requires xs.len >= 2 { return xs[0] + xs[1]; } // overflow-possible
+pub fn doubled_until[T: integer](a: T, n: u32) -> T {
+    let mut v = a;
+    for _ in 0 ..< n { v = v + v; } // overflow-possible
+    return v;
+}
+pub fn average[T: integer](a: T, b: T) -> T { return (a + b) / 2; } // overflow-possible
+pub fn between[T: integer](a: T, b: T) -> T requires a <= b { return a + (b - a) / 2; } // overflow-possible
+pub fn negated[T: integer](a: T) -> T requires a < 0 { return -a; } // overflow-possible
+pub fn squared[T: register_word](a: T) -> T requires a <= 16 { return a * a; } // overflow-possible
+pub fn squared15[T: register_word](a: T) -> T requires a <= 15 { return a * a; }
+pub fn top_bit[T: register_word](a: T) -> T { return a >> (bits.width::[T]() - 1); }
+pub fn top_bit_wrong[T: register_word](a: T) -> T { return a >> bits.width::[T](); } // overflow-possible
+pub fn as_index[T: register_word](xs: &[256]u8, a: T) -> u8 { return xs[a as usize]; } // index-unproven
+pub fn small_index[T: register_word](xs: &[256]u8, a: T) -> u8 requires a < 256 { return xs[a as usize]; }
+pub fn from_len[T: register_word](xs: &[]u8) -> T { return xs.len as T; } // overflow-possible
+pub fn next[T: integer](a: T) -> T requires a < bits.largest::[T]() { return a + 1; }
+pub fn next_twice[T: integer](a: T) -> T requires a < bits.largest::[T]() { return next(next(a)); } // requires-unproven
+pub fn at_u8() -> u8 { return next::[u8](255); } // requires-unproven
+pub fn difference[T: register_word](a: T, b: T) -> T requires b <= a { return a - b; }
+pub fn closest[T: integer](a: T, b: T) -> T requires b <= a && b >= 0 { return a - b; }
+pub fn farther[T: integer](a: T, b: T) -> T requires b <= a { return a - b; } // overflow-possible

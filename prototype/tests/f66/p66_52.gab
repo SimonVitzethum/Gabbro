@@ -1,0 +1,37 @@
+declare context: domain(level: .public, memory: 64);
+declare take_back: party(level: .public);
+declare log: channel[u64] to take_back;
+declare between: question[u64, u64] to take_back;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: context) {
+let needed = between.ask(0);
+let n = needed.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+if n <= 64 && i >= 2 {
+let q3 = n % i;
+assert q3 < i && q3 <= n;
+}
+while i < i decreases i - i {
+if (n == i - 8) {
+while j < n % 9 decreases n % 9 - j {
+j = j + 2;
+}
+i = i + 0;
+} else {
+i = i - 1;
+audit.send(((3) % 99 + ((((xs.len as u64 / (0 % 7 + 1)))) / ((9 % 7 + 1))) % 99));
+j = j + 1;
+}
+xs[i] = i;
+}
+z = 1;
+xs.free();
+}

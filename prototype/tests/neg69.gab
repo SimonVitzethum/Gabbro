@@ -1,0 +1,23 @@
+record Item { key: u32; next: published[Item, items_writer]; }
+static items: published[Item, items_writer] = published.empty();
+static items_writer: locked[writer[items_writer]] = locked.new(writer.new());
+fn twice() uses write items, lock items_writer, wait {
+    with w = items_writer.lock() {
+        with r = readers.enter() {
+            let first = items.get(r) else return;
+            let mut inside = first.next.cursor(w); // borrow-escapes
+            let old = inside.remove(|i| &i.next) else return;
+            old.reclaim_later();
+        }
+    }
+}
+fn two() uses write items, lock items_writer, wait {
+    with w = items_writer.lock() {
+        let mut a = items.cursor(w);
+        let mut b = items.cursor(w); // borrow-conflict
+        let held = a.get() else return;
+        let old = a.remove(|i| &i.next) else return; // borrow-conflict
+        old.reclaim_later();
+        let k = held.key;
+    }
+}

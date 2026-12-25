@@ -1,0 +1,46 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare sign: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let start_processors = sign.ask(1); let s1 = start_processors.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+j = j + 2;
+let mut a5 = memory.allocate_slice::[u64](j as usize) else {
+xs.free();
+if j >= 1 && j <= 99 && i >= 1 && i <= 99 {
+let q9 = j * i;
+assert q9 >= 1;
+}
+return;
+}
+let v3: u64 = ((((n) % 99 * (9) % 99) - (i / (j % 7 + 1))) +% 8);
+xs[j as usize % xs.len] = (((((i / 8))) * ((0 *% z as u64)))) / ((i % 7 + 1));
+if j <= 1000 && j >= 3 && j <= 6 {
+let q7 = j / j;
+while i >= 1 decreases i {
+i = i - 1;
+}
+if v3 <= 7 && 1 <= n && n <= 3 {
+let q11 = v3 * n;
+assert v3 <= q11 && q11 <= 21;
+}
+assert q7 <= 333 && q7 <= j;
+}
+a5.free();
+i = i + 1;
+j = xs[xs.len - 1];
+let mut l2 = xs[i % 8];
+xs[l2 as usize % xs.len] = n;
+xs.free();
+}

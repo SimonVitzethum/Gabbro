@@ -1,0 +1,62 @@
+layout Engine {
+    work: register[device_address[board.engine, .shared, 8], .write] at 0x00;
+    speed: register[u32, .write] at 0x08;
+    go: register[u32, .starts] at 0x0C;
+    done: register[u32, .read] at 0x10;
+    seen: register[u32, .read_clears] at 0x14;
+    mode: register[u32, .read_write] at 0x18;
+    ack: register[u32, .write_ones] at 0x1C;
+}
+layout Work { input: u32 at 0; output: u32 at 4; }
+layout Flagged { word: atomic[u32] at 0; data: u32 at 4; }
+layout Plain { word: u32 at 0; data: u32 at 4; }
+interface EngineBoard { declare engine: device[Engine]; declare other: device[Engine]; }
+declare board: platform[EngineBoard];
+type Wk = lent[Work, board.engine, .shared];
+
+// first fence
+fn a1(w: &mut lent[Work, board.engine, .shared]) { w.input = 7; board.engine.speed.write(2); } // order-missing
+fn a2(w: &mut lent[Work, board.engine, .shared]) { w.input = 7; w.before_device(); board.engine.speed.write(2); }
+fn a3(w: &mut lent[Work, board.engine, .shared]) { w.input = 7; board.engine.go.start(2); board.engine.speed.write(2); }
+fn a4(w: &mut lent[Work, board.engine, .shared]) { w.input = 7; board.engine.ack.clear(2); } // order-missing
+fn a5(w: &mut lent[Work, board.engine, .shared]) { w.input = 7; board.engine.mode.write(2); } // order-missing
+fn a6(w: &mut lent[Work, board.engine, .shared]) { w.input = 7; board.other.speed.write(2); }
+fn a7(w: &mut lent[Work, board.engine, .shared], b: bool) {
+    w.input = 7;
+    if b { w.before_device(); }
+    board.engine.speed.write(1); // order-missing
+}
+fn a8(w: &mut lent[Work, board.engine, .shared], b: bool) {
+    w.input = 7;
+    if b { w.before_device(); } else { board.engine.go.start(1); }
+    board.engine.speed.write(1);
+}
+fn a9(w: &mut lent[Work, board.engine, .shared]) {
+    for i in 0 ..< 4 {
+        board.engine.speed.write(1); // order-missing
+        w.input = 7;
+    }
+}
+fn fill(w: &mut lent[Work, board.engine, .shared]) { w.input = 7; }
+fn b1(w: &mut lent[Work, board.engine, .shared]) { fill(w); board.engine.speed.write(2); } // order-missing
+fn b2(w: &mut lent[Work, board.engine, .shared]) { fill(w); board.engine.go.start(2); }
+fn b3(w: &mut lent[Work, board.engine, .shared], x: &Work) { shared.copy_out(x, w); board.engine.speed.write(2); } // order-missing
+// second fence
+fn c1(w: &lent[Work, board.engine, .shared], x: &mut Work) { shared.copy_in(w, x); } // order-missing
+fn c2(w: &lent[Work, board.engine, .shared], x: &mut Work) { if board.engine.done.read() == 1 { shared.copy_in(w, &out *x); } }
+fn c3(w: &lent[Work, board.engine, .shared], x: &mut Work) { if board.engine.seen.take() == 1 { shared.copy_in(w, &out *x); } }
+fn c4(w: &lent[Work, board.engine, .shared], x: &mut Work) { if board.other.done.read() == 1 { shared.copy_in(w, x); } } // order-missing
+fn c5(w: &lent[Work, board.engine, .shared], x: &mut Work) {
+    if board.engine.done.read() == 1 { board.engine.go.start(1); shared.copy_in(w, x); } // order-missing
+}
+fn c6(w: &lent[Flagged, board.engine, .shared], x: &mut u32) { if w.word.load(.acquire) == 1 { shared.copy_in(&w.data, &out *x); } }
+fn c7(w: &lent[Flagged, board.engine, .shared], x: &mut u32) { if w.word.load(.relaxed) == 1 { shared.copy_in(&w.data, x); } } // order-missing
+fn c8(w: &mut lent[Flagged, board.engine, .shared]) { w.data = 1; w.word.store(1, .release); board.engine.speed.write(2); }
+fn c9(w: &mut lent[Flagged, board.engine, .shared]) { w.data = 1; w.word.store(1, .relaxed); board.engine.speed.write(2); } // order-missing
+// one width
+fn d1(p: &pages) -> u32 requires p.len >= 4096 { return p.as_layout::[Flagged]().data; } // atomic-width
+fn d2(p: &pages) -> u32 requires p.len >= 4096 { return p.as_layout::[Plain]().data; }
+fn d3(p: lent[pages, board.engine, .shared]) -> lent[Flagged, board.engine, .shared] requires p.len >= 4096 { return p.typed::[Flagged](); }
+fn d4(x: &Flagged) -> usize { return bytes_of(x).len; } // atomic-width
+fn d5(p: &lent[pages, board.engine, .shared]) requires p.len >= 4096 { let x = p.part(0, 4096); }
+fn d6(p: lent[pages, board.engine, .shared]) -> lent[Flagged, board.engine, .shared] requires p.len >= 8 { return p.typed::[Flagged](); }

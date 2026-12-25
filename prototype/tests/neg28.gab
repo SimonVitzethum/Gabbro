@@ -1,0 +1,21 @@
+// What is known of a word operation of one width says nothing of another width.
+pub fn product(a: u32, b: u32, c: u64, d: u64) -> u64
+    ensures result < 1 << 32
+{
+    let small = a *% b;
+    let large = c *% d;
+    return large | (small as u64 & 0); // clause-undecided
+}
+pub fn joined(a: u32, b: u64) -> u64
+    requires b >= 1 << 40
+    ensures result < 1 << 32
+{
+    let c = a | 5;
+    let d = b | 5;
+    return d; // ensures-unproven
+}
+pub fn of_a_sum(a: u32, b: u32)
+    requires (a + b) & 1 == 1
+{
+    assert a as u64 + b as u64 < 1 << 32; // assert-unproven
+}

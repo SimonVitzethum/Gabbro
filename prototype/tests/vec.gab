@@ -1,0 +1,43 @@
+// kernel/files.gab
+
+const PARTS: usize = 16;
+const PIECE: usize = 256;
+
+layout Part {
+    start: le[u64] at 0;
+    length: le[u64] at 8;
+}
+
+pub interface Sink {
+    fn write(self: &mut Self, bytes: &[]u8) -> usize else SinkFailed;
+}
+
+pub record SinkFailed;
+
+pub union WriteError {
+    fault(cause: user.Fault);
+    failed(cause: SinkFailed);
+    invalid;
+}
+
+pub fn write_vector(memory: &space, parts: u64, count: usize, sink: &mut dyn Sink) -> u64 else WriteError {
+    if count > PARTS {
+        fail .invalid;
+    }
+    let mut list: [PARTS]Part = [Part(start: 0, length: 0); PARTS];
+    user.copy_in(memory, parts, &out list[0 ..< count])?;
+    let mut total: u64 = 0;
+    for part in &list[0 ..< count] {
+        let mut done: u64 = 0;
+        while done < part.length {
+            let n = (part.length - done).min(PIECE as u64) as usize;
+            let mut piece: [PIECE]u8 = uninit;
+            let from_address = part.start +% done;
+            user.copy_in(memory, from_address, &out piece[0 ..< n])?;
+            let written = sink.write(&piece[0 ..< n])?;
+            total +|= written as u64;
+            done += n as u64;
+        }
+    }
+    return total;
+}

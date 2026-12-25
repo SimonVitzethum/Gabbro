@@ -1,0 +1,6 @@
+declare app: domain(memory: 8 << 20);
+declare box: domain(memory: 8 << 20);
+declare crew: workers; // declaration-argument
+
+fn main() on start { cpu.relax(); } // declaration-argument
+fn boxed() on start(domain: box) { cpu.relax(); }

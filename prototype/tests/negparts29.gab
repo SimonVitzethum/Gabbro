@@ -1,0 +1,6 @@
+// The parts of a result are bound by their names.
+fn ends(xs: &[]u32) -> (first: u32, last: u32) requires xs.len > 0 { return first: xs[0], last: xs[xs.len - 1]; }
+fn good(xs: &[]u32) -> u32 requires xs.len > 0 { let (first, last: x) = ends(xs); return first ^ x; }
+fn skip(xs: &[]u32) -> u32 requires xs.len > 0 { let (_, last: mut x) = ends(xs); x = x / 2; return x; }
+fn swapped(xs: &[]u32) -> u32 requires xs.len > 0 { let (last, first) = ends(xs); return first / 2 + last / 2; } // argument-mismatch
+fn other(xs: &[]u32) -> u32 requires xs.len > 0 { let (a, last) = ends(xs); return a / 2 + last / 2; } // argument-mismatch

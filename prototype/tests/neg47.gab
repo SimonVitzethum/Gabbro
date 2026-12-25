@@ -1,0 +1,27 @@
+// a part of the memory of a device is named where only place and extents tell it
+fn double(x: &mut view[f32, 2]) on grid(x.extents[0], x.extents[1]) { x[lane.row, lane.column] *= 2.0; }
+fn steps(data: &mut []f32, rows: usize in 1 ..= 64) on batch requires data.len == 4096 {
+    let n = data.len / rows;
+    let seen = view.of_mut(data, [rows, n]) else return;
+    double(x: seen);
+}
+fn halves(data: &mut []f32) on batch requires data.len == 4096 {
+    let (left, right) = data.split_mut(2048);
+    let a = view.of_mut(left, [64, 32]) else return;
+    let b = view.of_mut(right, [64, 32]) else return;
+    double(x: a);
+    double(x: b);
+}
+fn peeks(data: &mut []f32) on batch requires data.len == 4096 {
+    let part = &mut data[0 ..< 64];
+    let seen = view.of_mut(part, [8, 8]) else return;
+    if part[0] > 1.0 { return; } // kernel-form
+    double(x: seen);
+}
+fn total(x: &[]f32, y: &mut []f32) on grid(y.len, group: 64) requires x.len == 16 * y.len && y.len <= 4096 {
+    let row = &x[16 * lane.index ..< 16 * lane.index + 16];
+    let square = view.of(row, [4, 4]) else return;
+    let mut sum: f32 = 0.0;
+    for i in 0 ..< 4 { sum += square[i, i]; }
+    y[lane.index] = sum;
+}

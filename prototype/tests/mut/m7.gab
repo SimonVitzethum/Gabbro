@@ -1,0 +1,49 @@
+declare is_some: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare write_whole: question[u64, u64] to peer;
+declare second: question[u64, u64] to uv;
+declare uv: party(level: .public);
+declare audit: channel[u64] to uv;
+fn main() on start(domain: is_some) {
+let f = write_whole.ask(100);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 7;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+j = j -% i;
+if 0 < i && 64 / i != 0 {
+xs[z] = (((((j)) % (3) +% 1)) % 99 + (2) % 99);
+let mut port = memory.allocate_slice::[u64](3) else {
+log.send(7);
+xs.free();
+return;
+}
+port.free();
+while i +% 3 > 1 decreases i {
+i = i - 1;
+i = xs[xs.len - 1];
+}
+while j > 0 decreases j {
+let v4 = (((n - j)) % 99 * ((3 / j)) % 99);
+j = j - 1;
+}
+} else {
+xs[n as usize % xs.len] = xs.len as u64;
+}
+j = j +% i;
+i = i + 1;
+if i <= 64 && 1 <= n && n <= 1 {
+let q3 = i * n;
+assert i <= q3 && q3 <= 64;
+j = j +% i;
+}
+let v1: u64 = n;
+xs[xs.len - 1] = v1;
+let mut v7 = z;
+xs.free();
+}

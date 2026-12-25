@@ -1,0 +1,56 @@
+declare read_only: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare kernel: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: read_only) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut sample = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+kernel.send(0);
+audit.send(1);
+sample = sample;
+while i >= 1 decreases i {
+let mut v13 = n;
+if v13 <= 64 && 1 <= n && n <= 10 {
+let q25 = v13 * n;
+assert v13 <= q25 && q25 <= 640;
+v13 = xs[2];
+}
+i = i - 1;
+sample = sample *% 2;
+if i <= 2 && n >= 3 {
+let v24: u64 = sample;
+let crypto = i % n;
+i = i -% 0;
+assert crypto < n && crypto <= i;
+}
+xs.free(); return;
+}
+let a1 = memory.allocate_slice::[u64](z) else {
+assert z + 8 != z;
+let mut a20 = memory.allocate_slice::[u64](0) else {
+i = i -% sample;
+xs.free();
+if sample >= 3 && sample <= 99 && n >= 3 && n <= 99 {
+let q23 = n * sample;
+assert q23 >= 9;
+}
+return;
+}
+a20.free();
+let mut v16: usize = 0;
+xs.free();
+return;
+}
+let v2 = ((i *% ((i)) +% (sample)) / (2 % 7 + 1));
+a1.free();
+z = z -% sample as usize;
+xs.free();
+}

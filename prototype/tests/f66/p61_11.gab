@@ -1,0 +1,36 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare section: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = section.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut bytes_mut = n % 9;
+let mut image = memory.allocate_slice::[u64](8) else return;
+let mut z = image.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { image.free(); return; }
+log.send(0);
+audit.send(1);
+let mut a10 = memory.allocate_slice::[u64](n as usize % 9) else {
+log.send(7);
+image.free();
+return;
+}
+a10.free();
+if n as usize > z + 2 * 3 {
+let mut c = n;
+}
+if n >= 2 && n <= 99 && n >= 2 && n <= 99 {
+let q2 = n * n;
+log.send(n);
+assert q2 >= 4;
+z = z -% z;
+}
+let mut v1: usize = (((8 * z))) *% ((((image.len)) * (3) *% ((image.len)) % (63)));
+let some = ((n as usize) % 99 * (2) % 99);
+image.free();
+}

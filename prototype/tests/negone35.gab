@@ -1,0 +1,32 @@
+// A function for every type of a bound is called with a dot like any other, and a type parameter stands for one type.
+use std.list.List;
+pub interface Packed { fn pack(self: &Self) -> usize; }
+implement[T: register_word] Packed for T { fn pack(self: &Self) -> usize { return size_of::[T](); } }
+implement Packed for bool { fn pack(self: &Self) -> usize { return 1; } }
+implement[T: fields[Packed]] Packed for T { fn pack(self: &Self) -> usize { return 1; } }
+record A { x: u32; y: u32; }
+record B { a: A; }
+record C { a: [3]u16; }
+record D { a: bool; }
+record E { a: u16; }
+fn a(x: &A) -> usize { return x.pack(); }
+fn b(x: &B) -> usize { return x.pack(); }
+fn c(x: &C) -> usize { return x.pack(); }
+fn d(x: &D) -> usize { return x.pack(); }
+fn e(x: &E) -> usize { return x.pack(); }
+fn g(x: &u32) -> usize { return x.pack(); }
+interface Part { fn twice(self: &Self) -> u32; }
+fn o[X: fields[Part]](x: &X, y: &A) -> u32 {
+    let mut n: u32 = 0;
+    for f in fields::[X]() { n = n +% f.of(y).twice(); } // type-mismatch
+    return n;
+}
+fn o2[X: fields[Part]](x: &X, y: &A) -> u32 {
+    let mut n: u32 = 0;
+    for f in fields::[X]() { let z: &X = f.of(y); } // type-mismatch
+    return n;
+}
+fn two[T: plain](a: &T, b: &T) { }
+fn wrong[X: plain](x: &X, y: &u32) { two(x, y); } // type-mismatch
+fn right[X: plain](x: &X, y: &X) { two(x, y); }
+fn list[X: plain](xs: &mut List[X], y: u32) else Failed { xs.push(y)?; } // type-mismatch

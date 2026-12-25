@@ -1,0 +1,19 @@
+// A name chosen by a `when` is checked under each branch where it is used, also outside the branches.
+const TRACE: bool = target.flag("trace", default: false);
+when TRACE { const N: usize = 8; } else { const N: usize = 3; }
+pub fn bad_const(d: &[4]u32) -> u32 { return d[N]; } // index-unproven
+when TRACE { const M: usize = 2; } else { const M: usize = 3; }
+pub fn ok_const(d: &[4]u32) -> u32 { return d[M]; }
+when TRACE { pub fn dead(d: &[4]u32) -> u32 { return d[8]; } } else { pub fn dead(d: &[4]u32) -> u32 { return d[1]; } } // index-unproven
+pub fn ok_dead(d: &[4]u32) -> u32 { return dead(d); }
+record PL { pub v: u32; }
+record PS { pub v: u64; }
+when TRACE {
+    type T = PS;
+    fn make() -> T { return PS(v: 1); }
+} else {
+    type T = PL;
+    fn make() -> T { return PL(v: 1); }
+}
+pub fn bad_type() -> u32 { return make().v; } // type-mismatch
+pub fn ok_type() -> u64 { return make().v as u64; }

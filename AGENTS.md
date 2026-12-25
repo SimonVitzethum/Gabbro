@@ -157,5 +157,6 @@ was measured. Estimates as ranges with the critical path.
 | The trusted base (tier 1) | `core/Core/Trusted/` without `Proofs/` |
 | Architecture of the trusted base | `dokumente/PLAN-TRUSTED-BASE.md` |
 | Tests against hardware and attackers (no part of any proof) | `tests/README.md` |
+| The prototype of checker and compiler, for trying and planning the language; temporary, unverified, deleted when the ones of the model exist | `prototype/README.md` |
 | Plans | `dokumente/` (`PLAN-COMPILER-READY.md` first) |
 | The acceptance | `instrumente/abnahme.py` |

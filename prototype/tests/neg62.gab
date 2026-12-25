@@ -1,0 +1,8 @@
+// `?` and `else` at what cannot fail, and the measure.
+fn sure(x: u32) -> u32 { return x; }
+fn a1(x: u32) -> u32 else Empty { return sure(x)?; } // value-unused
+fn a2(x: u32) -> u32 { let y = sure(x) else 0; return y; } // value-unused
+fn a3(x: u32) -> u32 { return (sure(x) else 0); } // value-unused
+pub fn b1(n: usize) { let mut i: usize = 0; while i < n invariant i <= n decreases n - i { i += 1; } }
+pub fn b2(n: isize) requires n > 0 && n < 100 { let mut i: isize = 0; while i < n invariant i <= 200 decreases n - i { i += 3; } }
+pub fn b3(n: isize) requires n > 0 && n < 100 { let mut i: isize = 0; while i < 50 invariant i <= 200 decreases n - i { i += 3; } } // no-measure

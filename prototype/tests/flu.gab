@@ -1,0 +1,6 @@
+fn f(a: flushed[f32], b: f32, v: vec[flushed[f32], 8]) -> f32 {
+    let c = a * (b as flushed[f32]) + 1.0;
+    let w = v * 2.0 + v;
+    let z = approx.exp::[20](b);
+    return (c + w[0]) as f32 + z;
+}

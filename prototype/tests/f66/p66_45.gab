@@ -1,0 +1,48 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn byte_order() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut attach = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+z = z + 2;
+i = i *% i;
+let l1 = xs[n as usize % xs.len];
+let mut a2 = memory.allocate_slice::[u64](1) else {
+while 0 < attach && 2 != i && attach > 0 && 3 % attach < attach decreases attach {
+if (2 <= n && i < attach) {
+} else {
+}
+attach = attach - 1;
+}
+xs.free();
+if attach <= 2 && l1 >= 1 {
+let q4 = attach % l1;
+assert q4 < l1 && q4 <= attach;
+i = i + 2;
+}
+return;
+}
+if z >= 1 && z - 1 < 8 && 3 > ((1)) -% ((((a2.len) % 99)) * (((attach as usize * attach as usize)) % 99)) {
+attach = a2[attach % 8];
+let mut v5: u64 = (((5 as u64) % 99)) * ((n) % 99);
+}
+if n >= 2 && n <= 99 && n >= 2 && n <= 99 {
+i = i *% 1;
+z = z + 2;
+let q8 = n * n;
+assert q8 >= 4;
+}
+a2.free();
+xs.free();
+}

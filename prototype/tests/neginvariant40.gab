@@ -1,0 +1,102 @@
+// An invariant inside a union, an array, a record, a list, a lock, an arena or a result, broken at every event of
+// the rule: passed or lent whole, moved into a place, the end of a with, of a borrow and of a pass, break and
+// continue, every return, fail and ?. Between two events a value may be broken and restored, through an element,
+// a payload or a part, and a call given only a part does not ask.
+use gabbro.memory.arena, std.list.List, std.queue.Fifo;
+
+pub record Even40 { pub n: u32; invariant n % 2 == 0; }
+pub record Span40 { pub lo: u32; pub hi: u32; invariant lo <= hi; }
+pub record Wrap40 { pub s: Span40; pub m: u32; invariant m <= s.hi; }
+pub record Bag40 { pub xs: [3]Even40; invariant forall i in 0 ..< 3: xs[i].n % 2 == 0; }
+pub record PairE40 { pub e: Even40; }
+pub union Err40 { bad; }
+pub union ErrE40 { bad(Even40); }
+type Break40 = fn(x: &mut Even40);
+fn see40(e: &Even40) { assert e.n % 2 == 0; }
+fn see_span40(s: &Span40) { assert s.lo <= s.hi; }
+fn see_num40(n: &u32) { }
+fn see_opt40(e: &mut optional[Even40]) { match e { .some(x) => { assert x.n % 2 == 0; } .none => {} } }
+fn see_arr40(e: &[2]Even40) { assert e[0].n % 2 == 0 && e[1].n % 2 == 0; }
+fn see_opts40(e: &[2]optional[Even40]) { match &e[0] { .some(x) => { assert x.n % 2 == 0; } .none => {} } match &e[1] { .some(x) => { assert x.n % 2 == 0; } .none => {} } }
+fn may_fail40() -> u32 else Err40 { return 1; }
+fn apply40(e: &mut Even40, f: Break40) { f(e); }
+static held40: locked[Span40] = locked.new(Span40(lo: 0, hi: 9));
+static helds40: locked[[2]Even40] = locked.new([Even40(n: 0); 2]);
+
+pub fn w01i40(mut e: Even40) { e.n = 1; let mut s: optional[Even40] = .some(Even40(n: 0)); match &mut s { .some(x) => { *x = e; } .none => {} } see_opt40(&mut s); } // invariant-broken
+pub fn w02i40(e: &mut optional[Span40]) { match e { .some(x) => { x.lo = 9; } .none => {} } } // invariant-broken
+pub fn w03i40(e: &mut [3]Span40) { e[2].hi = 0; } // invariant-broken
+pub fn w04i40(b: &mut Bag40) { let x = &mut b.xs[1]; x.n = 1; } // invariant-broken
+pub fn w05i40(mut s: optional[Even40]) { match &mut s { .some(x) => { x.n = 1; see40(x); } .none => {} } } // invariant-broken
+pub fn w06i40(mut e: Span40) -> optional[Span40] { e.lo = 7; return .some(e); } // invariant-broken
+pub fn w07i40(mut e: Even40) -> [2]Even40 { e.n = 3; return [e, Even40(n: 0)]; } // invariant-broken
+pub fn w08i40(mut w: Wrap40) -> Wrap40 { w.s.lo = w.s.hi + 1; return w; } // invariant-broken
+pub fn w09i40(mut e: Even40) -> (a: optional[Even40], b: u32) { e.n = 1; return a: .some(e), b: 1; } // invariant-broken
+pub fn w10i40(e: &mut [2]Even40, n: u32) { for i in 0 ..< n { e[0].n = 1; } } // invariant-broken
+pub fn w11i40(mut e: Even40, n: u32) { for i in 0 ..< n { e.n = 1; if i == 0 { continue; } e.n = 2; } } // invariant-broken
+pub fn w12i40(mut e: Even40, n: u32) { for i in 0 ..< n { e.n = 1; break; } } // invariant-broken
+pub fn w13i40(e: &mut []Span40) { for x in &mut e { x.lo = x.hi + 1; } } // invariant-broken
+pub fn w14i40(mut e: Even40) -> PairE40 { e.n = 1; return PairE40(e: e); } // invariant-broken
+pub fn w15i40(mut e: Span40) { e.hi = 0; let a = [e, Span40(lo: 0, hi: 1)]; let s: &[2]Span40 = &a; assert s[0].lo <= s[0].hi; } // invariant-broken
+pub fn w16i40(p: &mut PairE40, mut e: Even40) { e.n = 1; p.e = e; } // invariant-broken
+pub fn w17i40(mut e: Even40) { e.n = 1; let mut a = [Even40(n: 0), Even40(n: 0)]; a[1] = e; see_arr40(&a); } // invariant-broken
+pub fn w18i40(e: &mut optional[Even40], mut n: Even40) { n.n = 1; if let .some(x) = e.replace(n) { } } // invariant-broken
+pub fn w19i40(mut s: optional[Even40]) { match &mut s { .some(x) => { x.n = 1; } .none => {} } let x = s.take(); if let .some(v) = x { see40(&v); } } // invariant-broken
+pub fn w20i40() uses lock helds40, wait { with h = helds40.lock() { h[1].n = 1; } } // invariant-broken
+pub fn w21i40() uses lock held40, wait { with h = held40.lock() { h.hi = 0; } } // invariant-broken
+pub fn w22i40(e: &mut Even40) { let x = &mut e.n; *x = 1; } // invariant-broken
+pub fn w23i40(e: &mut Even40) { { let x = &mut e.n; *x = 1; } e.n = 2; see40(e); } // invariant-broken
+pub fn w24i40(e: &mut optional[Even40]) else Err40 { match e { .some(x) => { x.n = 1; } .none => {} } fail .bad; } // invariant-broken
+pub fn w25i40(e: &mut optional[Even40]) else Err40 { match e { .some(x) => { x.n = 1; } .none => {} } may_fail40()?; } // invariant-broken
+pub fn w26i40(mut e: Even40) -> u32 else ErrE40 { e.n = 1; fail .bad(e); } // invariant-broken
+pub fn w27i40(e: &mut Even40) { defer { e.n = 1; } } // invariant-broken
+pub fn w28i40(e: &mut Even40) else Err40 { defer else { e.n = 1; } fail .bad; } // invariant-broken
+pub fn w29i40(e: &out Even40) { e.n = 1; } // invariant-broken
+pub fn w30i40(mut e: Even40) { e.n = 1; let a: atomic[Even40] = atomic.new(Even40(n: 0)); a.store(e, .relaxed); } // invariant-broken
+pub fn w31i40(mut e: Even40) else OutOfMemory uses allocate { let mut l = List.create::[Even40](4)?; e.n = 1; defer l.free(); e.n = 1; l.push(e) else fail OutOfMemory(); } // invariant-broken
+pub fn w32i40(a: &mut arena[Even40], mut e: Even40) else OutOfMemory uses allocate { e.n = 1; let _ = a.add(e)?; } // invariant-broken
+pub fn w33i40(b: &mut Bag40) { b.xs[1].n = 3; see40(&b.xs[0]); } // invariant-broken
+pub fn w34i40(b: &mut Bag40) { b.xs[2].n = 1; } // invariant-broken
+pub fn w35i40(w: &mut Wrap40) { w.s.lo = w.s.hi + 1; } // invariant-broken
+pub fn w36i40(w: &mut Wrap40) { w.s.hi = 0; } // invariant-broken
+pub fn w37i40(a: &mut [2]Even40, i: usize) requires i < 2 { a[i].n = 1; see_arr40(a); } // invariant-broken
+pub fn w38i40(mut e: Even40) { e.n = 1; let a = [e; 2]; see_arr40(&a); } // invariant-broken
+pub fn w39i40(mut e: Even40) { e.n = 1; let mut a: [2]optional[Even40] = [.none, .none]; a[0] = .some(e); see_opts40(&a); } // invariant-broken
+pub fn w40i40(e: &mut Even40) -> &mut u32 from e { return &mut e.n; } // invariant-broken
+pub fn w41i40(mut s: optional[Even40]) { match s { .some(x) => { let mut y = x; y.n = 1; see40(&y); } .none => {} } } // invariant-broken
+pub fn w42i40(mut s: optional[Even40]) { match &mut s { .some(x) => { x.n += 1; } .none => {} } see_opt40(&mut s); } // invariant-broken
+pub fn w43i40(mut e: Span40) { e.lo = 5; e.hi = 4; see_span40(&e); } // invariant-broken
+pub fn w44i40(mut f: Fifo[Even40, 4], mut e: Even40) else Rejected[Even40] uses lock wait { e.n = 1; f.push(e)?; } // invariant-broken
+pub fn w45i40(mut e: Even40) { apply40(&mut e, |x| { x.n = 1; }); see40(&e); } // invariant-broken
+pub fn w46i40(e: &mut Even40, n: u32) { while true bounded n { e.n = 1; } else { } } // invariant-broken
+
+pub fn r01i40(mut a: [2]Even40) { a[0].n = 1; a[0].n = 2; see_arr40(&a); }
+pub fn r02i40(mut s: optional[Even40]) { match &mut s { .some(x) => { x.n = 1; x.n = 2; } .none => {} } see_opt40(&mut s); }
+pub fn r03i40(mut e: Even40) { { let x = &mut e.n; *x = 1; *x = 2; } see40(&e); }
+pub fn r04i40(mut e: Even40) { e.n = 1; see_num40(&e.n); e.n = 2; see40(&e); }
+pub fn r05i40(mut s: Span40) { s.lo = 5; see_num40(&s.lo); s.hi = 9; see_span40(&s); }
+pub fn r06i40(mut e: Even40, n: u32) { for i in 0 ..< n { e.n = 1; e.n = 2; } }
+pub fn r07i40(mut e: Even40, n: u32) { for i in 0 ..< n { e.n = 1; e.n = 2; if i == 0 { continue; } break; } }
+pub fn r08i40(e: &mut optional[Even40]) else Err40 { match e { .some(x) => { x.n = 1; x.n = 2; } .none => {} } fail .bad; }
+pub fn r09i40(e: &mut Even40) { e.n = 1; defer { e.n = 2; } }
+pub fn r10i40() uses lock helds40, wait { with h = helds40.lock() { h[1].n = 1; h[1].n = 2; } }
+pub fn r11i40(mut e: Even40) { let mut s: optional[Even40] = .some(e); match &mut s { .some(x) => { x.n = 1; x.n = 2; } .none => {} } see_opt40(&mut s); }
+pub fn r12i40(e: &mut optional[Even40]) { if let .some(x) = e.replace(.some(Even40(n: 0))) { see40(&x); } }
+pub fn r13i40(mut s: optional[Even40]) { let x = s.take(); if let .some(v) = x { see40(&v); } }
+pub fn r14i40(mut e: Even40) -> optional[Even40] { e.n = 2; return .some(e); }
+pub fn r15i40(mut e: Even40) -> [2]Even40 { return [e, Even40(n: 2)]; }
+pub fn r16i40(mut e: Span40) -> Wrap40 { return Wrap40(s: e, m: 0); }
+pub fn r17i40(mut e: Even40) { let a: atomic[Even40] = atomic.new(Even40(n: 0)); a.store(e, .relaxed); }
+pub fn r18i40(mut e: Even40) else OutOfMemory uses allocate { let mut l = List.create::[Even40](4)?; defer l.free(); l.push(e) else fail OutOfMemory(); }
+pub fn r19i40(b: &mut Bag40) { b.xs[1].n = 1; b.xs[1].n = 4; see40(&b.xs[0]); }
+pub fn r20i40(mut s: Span40) { s.lo = 5; s.hi = 9; see_span40(&s); }
+pub fn r21i40(mut e: Even40) { apply40(&mut e, |x| { x.n = 1; x.n = 2; }); see40(&e); }
+pub fn r22i40(a: &mut [2]Even40, i: usize) requires i < 2 { a[i].n = 1; a[i].n = 2; see_arr40(a); }
+pub fn r23i40(a: &mut [2]Even40) { a[1].n = 1; see40(&a[0]); a[1].n = 2; see_arr40(a); }
+pub fn r24i40(w: &mut Wrap40) { w.s.lo = 9; w.s.lo = 0; see_span40(&w.s); }
+pub fn r25i40(mut e: Even40, n: u32) { let mut i: u32 = 0; while i < n invariant e.n % 2 == 0 decreases n - i { e.n = 1; e.n = 2; i += 1; } }
+pub fn r26i40(e: &mut Even40) -> &mut Even40 from e { return e; }
+pub fn r27i40(mut e: Even40) else Err40 { defer else { e.n = 2; } e.n = 1; fail .bad; }
+pub fn r28i40(a: &mut arena[Even40], e: Even40) else OutOfMemory uses allocate { let _ = a.add(e)?; }
+pub fn r29i40(mut s: optional[Span40]) { match &mut s { .some(x) => { x.lo = 9; x.hi = 10; } .none => {} } }
+pub fn r30i40(mut a: [2]Even40) -> (x: Even40, y: Even40) { a[0].n = 1; a[0].n = 2; return x: a[0], y: a[1]; }

@@ -1,0 +1,69 @@
+// The numbers of lanes and groups in two and three dimensions.
+fn heat(now: &view[f32, 2], next: &mut view[f32, 2]) on grid(next.extents[0], next.extents[1], group: [8, 32])
+    requires now.extents[0] == next.extents[0] && now.extents[1] == next.extents[1]
+{
+    let tile = group.memory::[f32, 256]();
+    let row = lane.row;
+    let column = lane.column;
+    let i = row % 8;
+    let j = column % 32;
+    tile[i * 32 + j] = now[row, column];
+    group.barrier();
+    let mut left = now[row, column.max(1) - 1];
+    if j > 0 { left = tile[i * 32 + j - 1]; }
+    let mut upper = now[row.max(1) - 1, column];
+    if i > 0 { upper = tile[(i - 1) * 32 + j]; }
+    next[row, column] = left + upper + tile[i * 32 + j];
+}
+
+fn heat_beyond(now: &view[f32, 2], next: &mut view[f32, 2]) on grid(next.extents[0], next.extents[1], group: [8, 32])
+    requires now.extents[0] == next.extents[0] && now.extents[1] == next.extents[1]
+{
+    let tile = group.memory::[f32, 256]();
+    let row = lane.row;
+    let column = lane.column;
+    let i = row % 8;
+    let j = column % 32;
+    tile[i * 32 + j] = now[row, column];
+    group.barrier();
+    if j < 31 { next[row, column] = tile[i * 32 + j + 1]; } // read-before-write
+}
+
+fn heat_right(now: &view[f32, 2], next: &mut view[f32, 2]) on grid(next.extents[0], next.extents[1], group: [8, 32])
+    requires now.extents[0] == next.extents[0] && now.extents[1] == next.extents[1]
+{
+    let tile = group.memory::[f32, 256]();
+    let row = lane.row;
+    let column = lane.column;
+    let i = row % 8;
+    let j = column % 32;
+    tile[i * 32 + j] = now[row, column];
+    group.barrier();
+    if j < 31 && column + 1 < now.extents[1] { next[row, column] = tile[i * 32 + j + 1]; }
+}
+
+fn crossed(next: &mut view[f32, 2]) on grid(next.extents[0], next.extents[1], group: [8, 32]) {
+    let tile = group.memory::[f32, 256]();
+    tile[lane.row % 8 * 8 + lane.column % 32] = 1.0; // passes-conflict
+    next[lane.row, lane.column] = 0.0;
+}
+
+fn cube(next: &mut view[f32, 3]) on grid(next.extents[0], next.extents[1], next.extents[2], group: [4, 4, 4]) {
+    let tile = group.memory::[u32, 64]();
+    tile[(lane.plane % 4 * 4 + lane.row % 4) * 4 + lane.column % 4] = 1;
+    next[lane.plane, lane.row, lane.column] = 0.0;
+}
+
+fn one_line(xs: &mut []u32) on grid(xs.len, group: 64) {
+    let near = group.memory::[u32, 64]();
+    if lane.index == 70 { near[group.lane] = 1; }
+    group.barrier();
+    if lane.index == 70 { xs[lane.index] = near[3]; } // read-before-write
+}
+
+fn unknown_writer(xs: &mut []u32) on grid(xs.len, group: 64) {
+    let near = group.memory::[u32, 64]();
+    if xs[lane.index] > 7 { near[group.lane] = 1; }
+    group.barrier();
+    if xs[lane.index] > 7 { xs[lane.index] = near[(group.lane + 1) % group.present]; } // read-before-write
+}

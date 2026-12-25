@@ -1,0 +1,51 @@
+declare app: domain(level: .public, memory: 64);
+declare error: party(level: .public);
+declare log: channel[u64] to error;
+declare first: question[u64, u64] to error;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut move_within: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let challenge = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+let v1: u64 = (((xs.len as u64)) -% (move_within) +% 0);
+j = j *% 63;
+if (move_within >= 1 && 1 % move_within < move_within) {
+if 7 < ((v1) % 99 + (((((1) % 99 + (0) % 99))) % (move_within)) % 99) {
+}
+j = 0; while j < j invariant 0 <= j && j <= j decreases j - j {
+j = j + 1;
+}
+audit.send(5 as u64);
+if j <= 64 && 1 <= j && j <= 1 {
+let q2 = j * j;
+assert j <= q2 && q2 <= 64;
+if move_within <= 1 && 1 <= move_within && move_within <= 2 {
+let q11 = move_within * move_within;
+assert move_within <= q11 && q11 <= 2;
+}
+}
+} else {
+if move_within >= 3 && move_within <= 99 && j >= 3 && j <= 99 {
+move_within = xs[move_within as usize];
+move_within = xs[((((move_within)) * (((0)) *% (1)))) *% (move_within)];
+let odd = j * move_within;
+if j <= 1000 && j >= 1 && j <= 4 {
+let stop = j / j;
+assert stop <= 1000 && stop <= j;
+}
+assert odd >= 9;
+}
+if (v1 > 0 && 8 / v1 == 0) && (move_within != move_within) {
+} else {
+}
+}
+xs.free();
+}

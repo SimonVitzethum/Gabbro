@@ -1,0 +1,36 @@
+// join F counts as taking every lock F uses and joining all that F joins, also
+// transitively (11.2): a join under a lock that the end of the chain takes is refused.
+declare app: domain(memory: 1 << 20);
+
+static a_lock: locked[u64] = locked.new(0);
+static b_lock: locked[u64] after a_lock = locked.new(0);
+
+fn g_entry() on worker(count: 1) {
+    with a = a_lock.lock() { *a +%= 1; }
+}
+
+fn f_entry() on worker(count: 1) {
+    let s = g_entry.start() else return;
+    s.wait();
+}
+
+fn join_transitive() on worker(count: 1) {
+    with a = a_lock.lock() {
+        let s = f_entry.start() else return;
+        s.wait(); // lock-order
+        *a +%= 1;
+    }
+}
+
+fn join_transitive_after() on worker(count: 1) {
+    with b = b_lock.lock() {
+        let s = f_entry.start() else return;
+        s.wait(); // lock-order
+        *b +%= 1;
+    }
+}
+
+fn join_free() on worker(count: 1) {
+    let s = f_entry.start() else return;
+    s.wait();
+}

@@ -1,0 +1,30 @@
+declare a: domain(level: .public, memory: 8 << 20);
+declare gpu_user: domain(level: .public, memory: 8 << 20);
+interface Machine { declare gpu: accelerator(most: 1); }
+declare board: platform[Machine];
+
+// instances without end
+record Wrap[T: type] { x: T; }
+fn deeper[T: plain](x: T, n: u32) requires n <= 9 decreases n { if n > 0 { deeper::[Wrap[T]](Wrap(x: x), n - 1); } } // limit-exceeded
+fn same[T: plain](x: T, n: u32) requires n <= 9 decreases n { if n > 0 { same::[T](x, n - 1); } }
+
+// a space that writes and does not read
+fn give(p: own[pages], s: &space) -> lent[pages, space, .write] else Rejected[own[pages]] uses allocate { return lend p to s[4096] for .write?; } // capability-missing
+fn give_both(p: own[pages], s: &space) -> lent[pages, space, .read_write] else Rejected[own[pages]] uses allocate { return lend p to s[4096] for .read_write?; }
+
+// the stack of an entry holds the variables of the deepest way
+fn below() -> u8 { let xs: [6000]u8 = [1; 6000]; return xs[7]; }
+fn small() -> u8 on worker(domain: a, count: 1, stack: 4096) { return below(); } // stack-too-small
+fn large() -> u8 on worker(domain: a, count: 1, stack: 65536) { return below(); }
+
+// one kernel in one packet
+fn k1(x: &mut []u32) on grid(x.len) { x[lane.index] = 1; }
+fn k2(x: &mut []u32) on grid(x.len) { x[lane.index] = 2; }
+layout Good { code: accelerator.launch[k1, board.gpu, .code] at 0; with_what: accelerator.launch[k1, board.gpu, .arguments] at 8; }
+layout Mixed { code: accelerator.launch[k1, board.gpu, .code] at 0; with_what: accelerator.launch[k2, board.gpu, .arguments] at 8; } // kernel-mismatch
+
+// a handler has a bound
+static seen: atomic[u32] = atomic.new(0);
+fn forever() -> never uses write seen { loop { seen.store(1, .relaxed); } }
+fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) { forever(); } // time-unproven
+fn give_guest(p: own[pages], g: &guest.Machine) -> lent[pages, guest, .write] else Rejected[own[pages]] uses allocate { return lend p to g[4096] for .write?; } // capability-missing

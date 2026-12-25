@@ -1,0 +1,52 @@
+// Small wrong programs against loans in quarantine, deep stacks, type parameters and borrows inside results.
+use std.list.List, std.trees, std.sorted.Sorted;
+
+layout Port41 { go: register[u32, .starts] at 0; }
+interface Desk41 { declare lamp: device[Port41]; }
+declare desk: platform[Desk41];
+type lit = lent[pages, desk.lamp, .read];
+type drawn = lent[pages, desk.lamp, .read_write];
+
+fn q1(l: lit) -> own[pages] { return l.take_back() else l; } // used-after-move
+fn q2(l: lit) -> own[pages] else Quarantined { let p = l.take_back()?; l.free(); return p; } // used-after-move
+fn q3(l: lit) { l.take_back() else { return; } } // value-leaked
+fn q4(l: &lit) -> own[pages] else Quarantined { return l.take_back()?; } // value-leaked
+fn q5(l: lit) else Quarantined { let r = &l; let p = l.take_back()?; look41(r); p.free(); } // borrow-conflict
+fn look41(p: &pages) { }
+fn q6(b: bool, l: lit) else Quarantined { if b { l.take_back()?.free(); } } // value-leaked
+fn q7(xs: &mut List[lit], l: lit) else Quarantined { xs.push(l) else { return; } } // value-leaked
+fn q8(mut l: drawn) -> u8 { let n = l[0]; l.free(); return n; } // type-mismatch
+fn q9(l: lit) { defer l.free(); l.free(); } // used-after-move
+fn q10(l: lit) -> own[pages] else Quarantined requires cpu.count() == 1 { with s = cpu.quiet() { return l.take_back()?; } } // wait-misplaced
+
+fn d1(n: usize in 0 ..= 100_000) -> usize { let a: [64]u8 = [1; 64]; return if n == 0 { a[0] as usize } else { d1(n - 1) } }
+fn d2() -> usize on worker(domain: small41, count: 1, stack: 8192) { return d1(9); } // stack-too-small
+declare small41: domain(memory: 1 << 20);
+fn d3(k: u64) -> u64 requires k < 1 << 40 { return if k == 0 { 0 } else { d3(k - 1) } }
+fn d4() -> u64 on worker(domain: small41, count: 1, stack: 8192) { return d3(7); } // stack-too-small
+
+pub record Pair41[T: type] { pub a: T; pub b: T; }
+pub fn t1[T: type](p: Pair41[T]) -> T { return p.a; } // value-leaked
+pub fn t2[T: type](x: T) { } // value-leaked
+pub fn t3[T: copied](x: &T, y: &T) -> bool { return *x == *y; } // type-mismatch
+pub fn t4[T: integer](x: T) -> bool { return x == 2; } // overflow-possible
+pub interface Named41 { fn name(self: &Self) -> &[]u8 from self; }
+pub fn t5[T: Named41](x: T) -> usize { let n = x.name(); return n.len; } // value-leaked
+pub fn t6[T: Named41 + copied](mut x: T, y: T) -> usize { let n = x.name(); x = y; return n.len; } // borrow-conflict
+record Cat41 { n: u64; }
+implement Named41 for Cat41 { fn name(self: &Self) -> &[]u8 from self { return if self.n > 3 { "big" } else { "small" } } }
+fn t7(mut c: Cat41) -> usize { let n = c.name(); c.n = 1; return n.len; } // borrow-conflict
+pub fn t8[N: usize](xs: &mut [N]u8, i: usize in 0 ..= N) { xs[i] = 1; } // index-unproven
+
+record Two41 { x: [4]u32; y: List[u32]; }
+fn Two41.x_of(self: &mut Self) -> &mut [4]u32 from self { return &mut self.x; }
+fn Two41.y_of(self: &Self) -> &List[u32] from self { return &self.y; }
+fn g1(t: &mut Two41) -> u32 { let p = &mut t.x_of()[1]; t.x = [0; 4]; *p = 1; return t.x[1]; } // borrow-conflict
+fn g2(t: &mut Two41) -> usize { let xs = t.y_of().items(); t.y.clear(); return xs.len; } // borrow-conflict
+fn g3(t: &mut Two41) -> u32 { for x in t.y_of().items() { t.y.clear(); return *x; } return 0; } // borrow-conflict
+fn g4(t: &mut Two41) -> u32 { swap41(&mut t.x_of()[1], &mut t.x_of()[2]); return 1; } // borrow-conflict
+fn swap41(a: &mut u32, b: &mut u32) { let k = *a; *a = *b; *b = k; }
+fn g5(t: Two41) -> &u32 from t { return &t.x[0]; } // borrow-escapes
+fn g6(t: &mut Two41) -> (a: &u32, b: &mut u32) from t { return a: &t.x[0], b: &mut t.x[0]; } // borrow-conflict
+fn g7(t: &mut Two41, k: usize) -> u32 requires k < 4 { let p = &t.x[k]; t.x_of()[3] = 1; return *p; } // borrow-conflict
+fn g9(t: &mut Two41) -> u32 requires t.y.len > 0 { let x = &t.y.items()[0]; t.y.clear(); return *x; } // borrow-conflict

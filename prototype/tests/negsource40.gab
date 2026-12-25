@@ -1,0 +1,30 @@
+// A result that borrows and names no source lives as long as the program.
+use std.list.List;
+union Place40 { a; b(u32); }
+record Two40 { text: &[]u8; n: u32; }
+const NAMES40: [2]&[]u8 = ["x", "y"];
+fn text40(e: &Place40) -> &[]u8 { return match *e { .a => "a"; .b(_) => "b"; } }
+fn name40(i: usize) -> &[]u8 requires i < 2 { return NAMES40[i]; }
+fn lives40() -> &[]u8 { let e: Place40 = .a; let r = text40(&e); return r; }
+fn keep40(xs: &mut List[&[]u8]) else Failed { let e: Place40 = .b(3); xs.push(text40(&e))?; }
+fn a1(e: &[]u8) -> &[]u8 { return e; } // source-missing
+fn a2(e: Two40) -> &[]u8 { return e.text; } // source-missing
+fn a3(e: &Two40) -> Two40 { return *e; } // source-missing
+fn a4(e: &mut Two40) -> &u32 { return &e.n; } // source-missing
+fn a5() -> &u32 { let x: u32 = 3; return &x; } // borrow-escapes
+fn a6(e: &[]u8) -> &[]u8 { let t = Two40(text: e, n: 1); let u = t.text; return u; } // source-missing
+fn a7(e: &[]u8) -> optional[&[]u8] { return .some(e); } // source-missing
+fn a8(e: &[]u8) -> &[]u8 { return a9(e); } // source-missing
+fn a9(e: &[]u8) -> &[]u8 from e { return e; }
+
+interface Shown40 { fn show40(self: &Self) -> &[]u8; }
+implement Shown40 for Two40 { fn show40(self: &Two40) -> &[]u8 { return self.text; } } // source-missing
+interface Seen40 { fn seen40(self: &Self) -> &[]u8; }
+implement Seen40 for Two40 { fn seen40(self: &Two40) -> &[]u8 from self { return self.text; } } // source-missing
+type Say40 = fn(x: &[]u8) -> &[]u8;
+fn say40(f: Say40) -> &[]u8 { return f("a"); }
+fn a11() -> &[]u8 { return say40(a9); } // source-missing
+type Two41 = fn(x: &[]u8, y: &[]u8) -> &[]u8 from y;
+fn first41(a: &[]u8, b: &[]u8) -> &[]u8 from a { return if b.len > 0 { a } else { "a" } }
+fn both41(f: Two41, z: &[]u8) -> &[]u8 from z { return f("a", z); }
+fn a12(x: &[]u8) -> &[]u8 from x { return both41(first41, z: x); } // source-missing

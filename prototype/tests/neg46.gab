@@ -1,0 +1,15 @@
+// the winner of a weak exchange is a winner, and it exists on every target
+union State { empty; full; held; }
+pub record Cell { v: u32; state: atomic[State]; invariant state == .full ==> given(v, state); invariant state == .empty ==> given_empty(v, state); }
+pub fn Cell.put(self: &Cell, x: u32) -> bool uses write self.state {
+    self.state.compare_exchange_weak(.empty, .held, .acquire) else return false;
+    self.v = x;
+    self.state.store(.full, .release);
+    return true;
+}
+pub fn Cell.wrong(self: &Cell, x: u32) -> bool uses write self.state {
+    self.state.compare_exchange_weak(.empty, .held, .relaxed) else return false; // race-possible
+    self.v = x;
+    self.state.store(.full, .release);
+    return true;
+}

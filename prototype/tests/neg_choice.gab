@@ -1,0 +1,35 @@
+use std.list.List;
+
+union Way { up; down(u32); }
+
+fn size(wide: bool) -> u32 { return if wide { 8 } else { 4 } }
+
+fn step(way: Way, x: u32, y: u32) -> u32 ensures result <= 5 || result >= 1 {
+    let a = if x < y { x } else if x == y { 7 } else { y }
+    let mut b: u32 = match way { .up => a +% 1; .down(n) => n; }
+    b = if let .down(n) = way { n } else { 0 }
+    b +|= match b { 0 ..< 10 => 1; _ => if x > 3 { 5 } else { 6 } }
+    assert a <= x || a == 7;
+    return b;
+}
+
+fn list(big: bool) -> List[u8] else OutOfMemory {
+    let xs = if big { List.create::[u8](100)? } else { List.create::[u8](10)? }
+    return xs;
+}
+
+fn wrong(big: bool) -> u32 {
+    let a: u32 = if big { 1 } else { 2 }
+    assert a == 1; // assert-unproven
+    return a;
+}
+
+fn lost(big: bool) -> u32 else OutOfMemory {
+    let xs = if big { List.create::[u8](100)? } else { List.create::[u8](10)? } // value-leaked
+    return 1;
+}
+
+fn untyped(big: bool) -> u32 {
+    let a = if big { 1 } else { 2 } // type-needed
+    return a;
+}

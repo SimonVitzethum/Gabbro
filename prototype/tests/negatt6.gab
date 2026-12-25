@@ -1,0 +1,10 @@
+@size(16)
+layout Jlog { committed: u64 at 0; entry: u64 at 8; invariant committed <= 1; }
+static jlog: durable[Jlog] = durable.region(name: "jlog", version: 1);
+fn a1() { let x: u64 = 3; jlog.persist(&x); } // crash-unsafe
+fn a2() { let j: Jlog = Jlog(committed: 0, entry: 0); jlog.persist(&j); } // crash-unsafe
+fn a3() { let j: Jlog = Jlog(committed: 0, entry: 0); jlog.persist(&j.committed); } // crash-unsafe
+fn a4() { with j = jlog.lock() { let x: u64 = 3; jlog.persist(&x); } } // crash-unsafe
+fn ok1() { with j = jlog.lock() { j.entry = 7; jlog.persist(&j.entry); j.committed = 1; jlog.persist(&j.committed); } }
+fn ok2(j: &mut Jlog) { jlog.persist(&j.entry); }
+fn ok3() { with j = jlog.lock() { ok2(&mut *j); } }

@@ -1,0 +1,135 @@
+// Forms of round 31: fail, one leave behind else, parts returned by name, passes with a number, sets of effects.
+use std.text;
+
+declare app: domain(memory: 8 << 20);
+
+static hits: atomic[u32] = atomic.new(0);
+
+type Count = uses write hits;
+type Wide = uses of Count, clock, machine;
+
+pub fn count() uses of Count { hits.add(1, .relaxed); }
+
+pub fn count_late() -> deadline uses of Wide { count(); return stamp(); }
+
+fn stamp() -> deadline { return time.seconds(1).from_now(); }
+
+pub fn silent() uses clock { count(); } // contract-missing
+
+pub fn silent_too() { count(); } // contract-missing
+
+type Round = uses of Round, clock;
+
+pub fn round() -> deadline uses of Round { return stamp(); } // name-unknown
+
+fn halves(n: usize) -> (low: usize, high: usize) else Failed {
+    if n == 0 { fail Failed(); }
+    let low = n / 2;
+    let high = n - low;
+    return low, high;
+}
+
+fn mixed(n: usize) -> (low: usize, high: usize) {
+    let low = n / 2;
+    return low, high: n - low;
+}
+
+fn odd(n: usize) -> (low: usize, high: usize) {
+    let low = n / 2;
+    let up = n - low;
+    return low, up; // type-mismatch
+}
+
+fn never_fails() { fail Failed(); } // type-mismatch
+
+fn first_zero(xs: &[]u8) -> usize else Failed
+    ensures result < xs.len && xs[result] == 0
+{
+    for i, x in xs { if *x == 0 { return i; } }
+    fail Failed();
+}
+
+fn all_below(xs: &[]u8, most: u8) -> bool
+    ensures result ==> forall k in 0 ..< xs.len: xs[k] <= most
+{
+    for i, x in xs
+        invariant forall k in 0 ..< i: xs[k] <= most
+    {
+        if *x > most { return false; }
+    }
+    return true;
+}
+
+fn number_all(xs: &mut []usize)
+    ensures forall k in 0 ..< xs.len: xs[k] == k
+{
+    for i, x in xs
+        invariant forall k in 0 ..< i: xs[k] == k
+    {
+        *x = i;
+    }
+}
+
+fn wrong_number(xs: &[]u8) -> usize ensures result < xs.len || xs.len == 0 {
+    let mut last: usize = 0;
+    for i, _ in xs { last = i + 1; }
+    return last; // ensures-unproven
+}
+
+fn over_range(n: usize) -> usize {
+    let mut sum: usize = 0;
+    for i, k in 0 ..< n { sum +%= i +% k; } // type-mismatch
+    return sum;
+}
+
+fn backwards_too(xs: &[]u8) -> usize else Failed ensures result < xs.len {
+    for i, x in xs backwards { if *x == 0 { return i; } }
+    fail Failed();
+}
+
+fn one_leave(xs: &[]u8, n: usize) -> u8 else Failed {
+    check n < xs.len else fail Failed();
+    let half = halves(n) else return 0;
+    for _ in 0 ..< half.low {
+        let _ = halves(n) else break;
+        let _ = halves(n) else continue;
+    }
+    loop bounded 3 { if xs[n] == 1 { return 1; } } else return 2;
+}
+
+// What a function given to `lock_when` says of a number of the function around it holds under the lock.
+record Bag[N: usize] { count: usize = 0; invariant count <= N && N <= target.half; }
+fn Bag.more(self: &mut Self) requires self.count < N { self.count += 1; }
+
+fn put_when[N: usize](bag: &locked[Bag[N]], until: deadline) else Timeout {
+    with b = bag.lock_when(|b| b.count < N, until) { b.more(); } else fail Timeout();
+}
+
+fn put_too_much[N: usize](bag: &locked[Bag[N]], until: deadline) else Timeout {
+    with b = bag.lock_when(|b| b.count <= N, until: until) { b.more(); } else fail Timeout(); // requires-unproven
+}
+
+// A text where an array of parts is expected.
+record Spot { x: u32; y: u32; }
+implement text.Printed[5] for Spot {
+    fn printed(self: &Self) -> [5]text.Part from self {
+        return "({self.x}, {self.y})";
+    }
+}
+record Tight { x: u32; }
+implement text.Printed[1] for Tight {
+    fn printed(self: &Self) -> [1]text.Part from self {
+        return "x is {self.x}"; // type-mismatch
+    }
+}
+
+fn turned(n: u32, up: bool) -> u32 { return select(up, n +% 1, n -% 1); }
+fn both_ways() -> u32 {
+    let a = turned(1, up: true);
+    return turned(a, false); // argument-mismatch
+}
+
+// Behind the first name a name alone is an argument of its own name.
+fn between(low: u32, high: u32, x: u32) -> bool { return low <= x && x < high; }
+fn inside(high: u32, x: u32) -> bool { return between(low: 0, x, high); }
+fn outside(high: u32, y: u32) -> bool { return !between(low: 0, y, high); } // argument-mismatch

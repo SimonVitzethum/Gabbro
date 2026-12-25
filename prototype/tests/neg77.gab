@@ -1,0 +1,71 @@
+// An element that names another one, in a property.
+fn in_order(order: &[]usize, keys: &[]u32) -> bool
+    requires forall i in 0 ..< order.len: order[i] < keys.len
+{
+    return forall i in 0 ..< order.len: forall j in 0 ..< order.len: i <= j ==> keys[order[i]] <= keys[order[j]];
+}
+
+fn least(order: &[]usize, keys: &[]u32) -> u32
+    requires order.len > 0
+    requires forall i in 0 ..< order.len: order[i] < keys.len
+    requires in_order(order, keys)
+    ensures forall i in 0 ..< order.len: result <= keys[order[i]]
+{
+    return keys[order[0]];
+}
+
+fn last_is_no_least(order: &[]usize, keys: &[]u32) -> u32
+    requires order.len > 0
+    requires forall i in 0 ..< order.len: order[i] < keys.len
+    requires in_order(order, keys)
+    ensures forall i in 0 ..< order.len: result <= keys[order[i]] // ensures-unproven
+{
+    return keys[order[order.len - 1]];
+}
+
+/// A place that `order` does not hold is a place of which nothing is known.
+fn elsewhere(order: &[]usize, keys: &[]u32, k: usize) -> u32
+    requires k < keys.len
+    requires forall i in 0 ..< order.len: keys[order[i]] > 0
+    ensures result > 0 // ensures-unproven
+{
+    return keys[k];
+}
+
+fn worked_out(order: &[]usize, keys: &[]u32) -> bool {
+    return forall i in 0 ..< order.len: keys[order[i] + 1] > 0; // clause-form
+}
+
+/// Places without a user stand in `free[0 ..< count]`.
+record Room {
+    free: [16]usize;
+    used: [16]bool;
+    count: usize;
+    invariant count <= 16;
+    invariant forall i in 0 ..< count: free[i] < 16;
+    invariant forall i in 0 ..< count: !used[free[i]];
+    invariant distinct(free[0 ..< count]);
+}
+
+fn Room.take(self: &mut Room) -> usize else Empty ensures result < 16 {
+    if self.count == 0 { fail Empty(); }
+    self.count -= 1;
+    let place = self.free[self.count];
+    self.used[place] = true;
+    return place;
+}
+
+fn Room.take_twice(self: &mut Room) -> usize else Empty {
+    if self.count == 0 { fail Empty(); }
+    let place = self.free[self.count - 1];
+    self.used[place] = true;
+    return place; // invariant-broken
+}
+
+fn Room.give(self: &mut Room, place: usize)
+    requires place < 16 && self.used[place] && self.count < 16
+{
+    self.used[place] = false;
+    self.free[self.count] = place;
+    self.count += 1;
+}

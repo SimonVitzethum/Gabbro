@@ -1,0 +1,44 @@
+// Every way to name something private in what a caller has to establish.
+use std.list.List;
+
+pub record Box40 { pub width: u32; hidden: u32; marks: [4]u32; }
+record Secret40 { value: u32; }
+const LEAST40: u32 = 3;
+const PLACES40: usize = 16;
+fn small40(n: u32) -> bool { return n < 9; }
+fn Box40.fits(self: &Self) -> bool { return self.hidden < 3; }
+pub fn Box40.good(self: &Self) -> bool { return self.hidden < 3; }
+
+pub fn all40(xs: &[]Box40) requires forall b in xs: b.hidden < 3 {} // access-private
+pub fn at40(xs: &[]Box40) requires xs.len > 0 && xs[0].hidden < 3 {} // access-private
+pub fn deep40(b: &Box40) requires forall m in b.marks: m < 3 {} // access-private
+pub fn call40(b: &Box40) requires b.fits() {} // access-private
+pub fn plain40(n: u32) requires small40(n) {} // access-private
+pub fn sized40() requires size_of::[Secret40]() < 9 {} // access-private
+pub fn range40(n: u32 in LEAST40 ..= 9) -> u32 { return n; } // access-private
+pub fn bound40[N: usize in 1 ..= PLACES40](xs: &[N]u32) -> u32 { return xs[0]; } // access-private
+pub fn through40(xs: &List[Box40]) requires xs.len > 0 && xs.items()[0].hidden < 3 {} // access-private
+pub fn length40(xs: &[]u32) requires xs.len >= PLACES40 {} // access-private
+pub type Judge40 = fn(b: &Box40) -> bool requires b.hidden < 3; // access-private
+pub interface Held40 {
+    fn held(self: &Self, b: &Box40) -> bool requires b.hidden < 3; // access-private
+}
+pub fn array40(xs: &[PLACES40]u32) -> u32 { return xs[0]; } // access-private
+pub fn secret40(x: &Secret40) -> u32 { return x.value; } // access-private
+
+pub fn good40(b: &Box40) requires b.good() && b.width < 5 {}
+pub fn told40(b: &mut Box40) ensures b.hidden == 3 { b.hidden = 3; }
+fn own40(b: &Box40) requires b.hidden < 3 && small40(b.hidden) {}
+pub fn local40(xs: &[]u32) requires forall hidden in xs: *hidden < 3 {}
+
+use std.deque.Deque;
+pub fn reach40(d: &Deque[u32]) -> usize { return d.at(0); } // access-private
+type Boxes40 = [4]Box40;
+pub fn alias40(b: &Boxes40) -> u32 { return b[0].width; }
+pub record Limit40 { value: u32; }
+pub fn limit40(n: u32) -> u32 else Limit40 { if n > 3 { fail Limit40(value: n); } return n; }
+pub fn made40() -> Secret40 { return Secret40(value: 3); } // access-private
+
+// What a `requires` says holds before the call.
+pub fn early40(n: u32) -> u32 requires result > 3 { return n; } // name-unknown
+pub fn before40(b: &mut Box40) requires unchanged(b.width) { b.width = 4; } // name-unknown

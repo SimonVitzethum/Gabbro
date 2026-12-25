@@ -1,0 +1,25 @@
+// Borrows of parts of what a lock guards, of owners and of records.
+use std.list.List, std.map.Map;
+record P { x: u32; y: u32; }
+record D { a: [4]u32; n: usize; }
+static store: locked[P] = locked.new(P(x: 0, y: 0));
+fn w1() uses lock store, wait { with g = store.lock() { g.x = 1; let r = &mut g.x; *r = 2; assert g.x == 1; } }  // assert-unproven
+fn w2() uses lock store, wait { with g = store.lock() { g.x = 1; for i in 0 ..< 2 { let r = &mut g.x; *r = 2; } assert g.x == 1; } }  // assert-unproven
+fn w3() uses lock store, wait { with g = store.lock() { g.x = 1; } with g = store.lock() { assert g.x == 1; } }  // assert-unproven
+fn w4() uses lock store, wait { with g = store.lock() { g.x = 1; defer { g.x = 3; } } with g = store.lock() { assert g.x == 1; } }  // assert-unproven
+fn o1(mut a: own[P]) { a.x = 1; { let r = &mut a.x; *r = 2; } assert a.x == 1; a.free(); }  // assert-unproven
+fn o2(mut a: own[[]u32]) requires a.len == 4 { a[2] = 1; { let r = &mut a[1 ..< 4]; r[1] = 2; } assert a[2] == 1; a.free(); }  // assert-unproven
+fn o3(mut a: own[[]u32]) requires a.len == 4 { a[2] = 1; for x in &mut a[1 ..< 4] { *x = 2; } assert a[2] == 1; a.free(); }  // clause-needed
+fn o4(mut a: own[[]u32]) requires a.len == 4 { a[2] = 1; for x in &mut a { *x = 2; } assert a[2] == 1; a.free(); }  // clause-needed
+fn d1(d: &mut D) { d.a[2] = 1; { let r = &mut d.a; r[2] = 2; } assert d.a[2] == 1; }  // assert-unproven
+fn d2(d: &mut D) { d.a[2] = 1; for x in &mut d.a { *x = 2; } assert d.a[2] == 1; }  // clause-needed
+fn d3(d: &mut D) { d.a[2] = 1; { let e = d; let r = &mut e.a[2 ..< 4]; r[0] = 2; } assert d.a[2] == 1; }  // assert-unproven
+fn d4(ds: &mut [2]D, i: usize) requires i < 2 { ds[1].a[2] = 1; { let e = &mut ds[i]; let r = &mut e.a[2 ..< 4]; r[0] = 2; } assert ds[1].a[2] == 1; }  // assert-unproven
+fn d5(d: &mut D) { d.n = 1; let mut e = D(a: [0, 0, 0, 0], n: 5); { let mut r = &mut e; r.n = 7; } assert e.n == 5; }  // assert-unproven
+fn d6(d: &mut D) { let mut e = D(a: [0, 0, 0, 0], n: 5); d.n = 1; { let r = d; e = *r; } e.n = 9; assert d.n == 9; }  // assert-unproven
+fn d7(d: &mut D) { let e = *d; d.n = e.n +% 1; assert e.n == d.n; }  // assert-unproven
+fn d8(xs: &mut [4]u32) { xs[0] = 1; xs[1] = 5; let y = xs[0]; { let r = &mut xs[0 ..< 2]; r.swap(0, 1); } assert xs[0] == y; }  // assert-unproven
+fn d9(xs: &mut [4]u32, i: usize) requires i <= 2 { xs[1] = 1; { let r = &mut xs[i ..< i + 2]; r[1] = 9; } assert xs[1] == 1; }  // assert-unproven
+fn e1(d: &mut D) { d.a[1] = 1; let mut i: usize = 0; while i < 4 { let r = &mut d.a[i]; i += 1; if i == 3 { continue; } *r = 4; } assert d.a[1] == 1; }  // clause-needed
+fn e2(d: &mut D) { d.a[1] = 1; { let (l, r) = d.a.split_mut(1); let (m, k) = r.split_mut(1); m[0] = 2; } assert d.a[1] == 1; }  // assert-unproven
+fn e5(d: &mut D) { d.n = 1; let old = d.n.replace(4); assert d.n == 1; }  // assert-unproven

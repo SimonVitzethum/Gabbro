@@ -1,0 +1,41 @@
+// No accepted program overflows a stack: the deepest way of calls, counted
+// with what each frame holds, must fit the stack that stands there.
+// A worker without `stack:` whose need exceeds its domain fails its
+// start (`NotStarted`) instead; the first context can fail no start.
+declare dom: domain(level: .public, memory: 8 << 20);
+declare tiny: domain(level: .public, memory: 2048);
+declare crew: workers(domain: dom, count: 1, stack: 4096, tasks: 16);
+declare passes: workers(domain: dom, count: 1, stack: 4096);
+fn huge41() -> u8 { let xs: [6000]u8 = [1; 6000]; return xs[7]; }
+fn tiny41() -> u8 { return 0; }
+fn deep41(n: u32) -> u32 requires n <= 4_000_000_000 decreases n { if n == 0 { return 0; } return deep41(n - 1) +% 1; }
+fn e1() -> u32 on start(domain: dom) { return deep41(4_000_000_000); } // stack-too-small
+fn e2() -> u32 on worker(domain: dom, count: 1) { return deep41(4_000_000_000); }
+fn e3() -> u8 on start(domain: tiny) { return huge41(); } // stack-too-small
+fn fint41(n: u32) -> integer decreases n { if n == 0 { return 0; } return fint41(n - 1) + 1; } // stack-too-small
+fn eint41() -> bool on worker(domain: dom, count: 1, stack: 65536) { return fint41(4_000_000_000) == 0; } // stack-too-small
+fn mid41() -> u8 { return tiny41(); }
+fn e4() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return mid41(); } // stack-too-small
+fn tick41(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) { let _ = huge41(); }
+fn mend41(x: &mut cpu.fault) on exception(.page_fault) { let _ = huge41(); }
+fn job41() -> u8 else Failed on task { return huge41(); } // stack-too-small
+fn espawn41() -> u8 on start(domain: dom) { let t = job41.spawn(crew) else return 1; return t.wait() else 2; }
+fn rec41(n: u32) -> u32 requires n <= 9 decreases n { if n == 0 { return 0; } return rec41(n - 1) +% 1; }
+fn e5() -> u8 on worker(domain: dom, count: 1, stack: 65536) {
+    let mut xs: [4]u8 = [0; 4];
+    for i in 0 ..< 4 on passes { xs[i] = huge41(); } // stack-too-small
+    return xs[0];
+}
+fn make41() -> [6000]u8 { return [1; 6000]; }
+fn e6() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return make41()[7]; } // stack-too-small
+fn sum41(xs: &[6000]u8) -> u8 { return xs[7]; }
+fn e7() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return sum41(&[1; 6000]); } // stack-too-small
+pub union U41 { big([6000]u8); small(u8); }
+fn e8(x: U41) -> u8 on worker(domain: dom, count: 1, stack: 4096) { // stack-too-small
+    match x { .big(xs) => { return xs[7]; } .small(v) => { return v; } }
+}
+type Step41 = fn(n: u32) -> u32 requires n <= 9 decreases n;
+record Box41 { f: Step41; }
+fn e9() -> u32 on worker(domain: dom, count: 1, stack: 0) { let b = Box41(f: rec41); return b.f(3); } // stack-too-small
+pub interface Plugin41 { fn run41(self: &Self, x: u32) -> u32; }
+fn e10(m: &code.Module[Plugin41, .running]) -> u32 on worker(domain: dom, count: 1, stack: 4096) { return m.run41(3); } // stack-too-small

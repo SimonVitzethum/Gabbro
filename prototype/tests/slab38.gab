@@ -1,0 +1,75 @@
+// Objects of one type for each context, without a lock. Each page begins its objects one cache line further than the
+// page before, so objects at the same place of their pages do not fight for one set of the cache.
+
+const LINE: usize = 64;
+const COLORS: usize = 4;
+
+pub record Request { words: [30]u64; }
+
+const SIZE: usize = 256;
+
+/// A free place for an object, and the next one.
+record Free { next: optional[own[Free, .block]]; invariant fits(&next); }
+
+/// What the objects of a page leave over at its begin and end.
+record Rest { next: optional[own[Rest, .block]]; }
+
+record Cache {
+    first: optional[own[Free, .block]];
+    color: usize in 0 ..< COLORS;
+    rests: optional[own[Rest, .block]];
+    invariant fits(&first);
+}
+
+fn fits(list: &optional[own[Free, .block]]) -> bool {
+    let .some(b) = list else return true;
+    return b.room == SIZE && b.unit == LINE;
+}
+
+static caches: per_context[Cache] = per_context.new(Cache(first: .none, color: 0, rests: .none));
+
+pub fn take(value: Request) -> own[Request, .block] else OutOfMemory uses lock caches, allocate {
+    with c = caches.mine() {
+        if c.first.is_none() { fill(c)?; }
+        let .some(head) = c.first.take() else fail OutOfMemory();
+        let (value: node, rest) = head.take_apart();
+        c.first = node.next;
+        return rest.make(value);
+    }
+}
+
+pub fn give(object: own[Request, .block])
+    requires object.room == SIZE && object.unit == LINE
+    uses lock caches
+{
+    with c = caches.mine() {
+        let (value: _, rest) = object.take_apart();
+        let next = c.first.take();
+        c.first = .some(rest.make(Free(next)));
+    }
+}
+
+fn fill(c: &mut Cache) else OutOfMemory uses allocate {
+    let mut run = pages.allocate(1)?.into_block(unit: LINE);
+    if c.color > 0 {
+        let (left, right) = run.split(c.color * LINE);
+        leave(c, left);
+        run = right;
+    }
+    c.color = (c.color + 1) % COLORS;
+    while run.size > SIZE
+        invariant run.unit == LINE && run.size >= LINE
+        decreases run.size
+    {
+        let (left, right) = run.split(SIZE);
+        let next = c.first.take();
+        c.first = .some(left.make(Free(next)));
+        run = right;
+    }
+    leave(c, run);
+}
+
+fn leave(c: &mut Cache, b: own[block]) requires b.size >= LINE && b.unit == LINE {
+    let next = c.rests.take();
+    c.rests = .some(b.make(Rest(next)));
+}

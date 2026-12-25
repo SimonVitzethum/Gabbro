@@ -1,0 +1,27 @@
+// Parts of a slice of any type, in a loop and after one another.
+use std.walks;
+
+record Row { a: u32; b: u32; }
+
+fn sums(rows: &[]Row) -> u32 {
+    let mut total: u32 = 0;
+    for part in walks.parts(rows, 4) {
+        for row in part { total = total +% row.a; }
+    }
+    return total;
+}
+
+fn none(rows: &[]Row) -> usize {
+    let mut n: usize = 0;
+    let mut all = walks.parts(rows, 0); // requires-unproven
+    for part in all { n = n +| 1; }
+    return n;
+}
+
+fn at_once(rows: &[]Row) -> usize {
+    let mut n: usize = 0;
+    for part in walks.parts(rows, 0) { // requires-unproven
+        n = n +| 1;
+    }
+    return n;
+}

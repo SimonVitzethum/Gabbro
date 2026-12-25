@@ -1,0 +1,42 @@
+use compute.histogram.ComputeBoard, std.linux.ready;
+
+declare board: platform[ComputeBoard];
+declare app: domain(level: .public, memory: 8 << 20);
+layout Nic { go: register[u32, .starts] at 0; got: register[u32, .read] at 4; }
+interface Wire { declare nic: device[Nic]; declare line: interrupt; }
+declare wire: platform[Wire];
+declare asked: question[u32, u32](start: .go, by: wire.line, value: .got) to wire.nic;
+declare heard: question[unit, u32](by: wire.line, value: .got) to wire.nic;
+static tally: per_cpu[cpu.tally] = per_cpu.counter();
+pub fn a1(file: u32, page: &mut pages, until: deadline) else Timeout uses wait event, ask host.system, of ready { ready.wait(file, 1, page, until)?; }
+pub fn b1(file: u32, page: &mut pages, until: deadline) else Timeout uses wait event, ask host.system { ready.wait(file, 1, page, until)?; } // contract-missing
+fn a2(q: &mut cpu.quiet) { cpu.wait_for_interrupt(q); }
+fn a3() { with q = cpu.interrupts_off() { a2(q); } }
+fn b3() { with q = cpu.interrupts_off() { a2(&mut q); } } // type-mismatch
+fn a4() { with s = cpu.preemption_off() { tally.add(s, 1); } }
+fn a5(v: u32) else Busy { let p = asked.begin(v)?; p.abandon(); }
+fn b5(v: u32) else Busy { let p = asked.ask(v)?; p.abandon(); } // name-unknown
+fn a6() { let p = heard.ask(); p.abandon(); }
+fn b6() else Busy { let p = heard.begin()?; p.abandon(); } // name-unknown
+pub fn a7(x: &atomic[u32]) -> u32 uses write x { return x.fetch_add(1, .relaxed); }
+pub fn b7(x: &atomic[u32]) -> u32 { return x.fetch_add(1, .relaxed); } // contract-missing
+pub fn a8(x: &mut atomic[u32]) -> u32 { return x.fetch_add(1, .relaxed); }
+pub fn a9(x: &atomic[u32]) uses write x { x.or(1, .relaxed); }
+pub fn b9(x: &atomic[u32]) -> u32 uses write x needs .atomic_min { return x.fetch_or(1, .relaxed); } // contract-missing
+pub fn b10(x: &atomic[u16]) uses write x { x.add(1, .relaxed); }
+fn count(xs: &[]u32, sums: &mut []atomic[u32]) on grid(xs.len, group: 64) { if lane.index < sums.len { sums[lane.index].add(1, .relaxed); } }
+fn a11(q: &mut accelerator.queue[board.gpu], xs: &lent[[]u32, board.gpu, .read], sums: &mut lent[[]atomic[u32], board.gpu, .read_write]) else Failed { count.dispatch(q, xs, sums)?.wait(until: time.seconds(1).from_now())?; }
+fn b11(q: &mut accelerator.queue[board.gpu], xs: &lent[[]u32, board.gpu, .read], sums: &lent[[]atomic[u32], board.gpu, .read]) else Failed { count.dispatch(q, xs: xs, sums: sums)?.wait(until: time.seconds(1).from_now())?; } // assign-immutable
+declare near: party(level: .public);
+declare ask_near: question[u32, u32] to near;
+record Message { bytes: [64]u8; length: usize; invariant length <= 64; }
+record Loop { waiting: locked[Kept, .interrupt]; bell: atomic[u32]; }
+record Kept { message: Message; full: bool; }
+fn take(k: &mut Kept, target: &out []u8) -> usize else Empty ensures written(target) == result { if !k.full || k.message.length > target.len { fail Empty(); } let n = k.message.length; for i in 0 ..< n.min(64) { target[i] = k.message.bytes[i]; } k.full = false; return n; }
+implement carrier.Carrier[near] for Loop {
+    fn send(self: &Self, message: &[]u8) { if message.len > 64 { return; } with k = self.waiting.lock() { k.message.length = message.len; for i in 0 ..< 64 { if i < message.len { k.message.bytes[i] = message[i]; } } k.full = true; } self.bell.store(1, .release); self.bell.wake(1); }
+    fn receive(self: &Self, message: &out []u8, until: deadline) -> usize else Timeout { self.bell.wait_while(0, until)?; with k = self.waiting.lock() { return take(k, message) else 0; } }
+}
+static link: Loop = Loop(waiting: locked.new(Kept(message: Message(bytes: [0; 64], length: 0), full: false)), bell: atomic.new(0));
+declare near_link: driver[carrier.Carrier[near]](link);
+fn a12() -> u32 { return ask_near.ask(3).wait(until: time.seconds(1).from_now()) else 0; }

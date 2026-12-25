@@ -1,0 +1,10 @@
+// The range of a constant parameter holds in the body and is owed where the parameter gets a number.
+pub fn mean[N: usize in 1 ..= 16](x: usize in 0 ..= 100) -> usize { return x + 2 * N; }
+fn too_many() -> usize { return mean::[17](3); } // requires-unproven
+fn enough() -> usize { return mean::[16](3); }
+pub fn any_number[M: usize]() -> usize { return mean::[M](3); } // requires-unproven
+pub fn few[M: usize in 1 ..< 9]() -> usize { return mean::[M](3); }
+
+pub record Steps[N: usize in 1 ..= 8] { at: [N]u8; }
+pub fn Steps.last(self: &Self) -> u8 { return self.at[N - 1]; }
+pub fn Steps.wrong(self: &Self) -> u8 { return self.at[N -| 0]; } // index-unproven

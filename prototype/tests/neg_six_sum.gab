@@ -1,0 +1,19 @@
+// The parallel sum of the comparison.
+use std.files;
+
+declare app: domain(memory: 8 << 20);
+declare crew: workers;
+
+fn sum(xs: &[]u64) -> u64 uses wait {
+    let mut total: u64 = 0;
+    for x in xs on crew, lanes { total +%= *x; }
+    return total;
+}
+
+fn main() -> u8 on start {
+    let mut xs = memory.allocate_slice::[u64](1_000_000) else return 1;
+    defer xs.free();
+    for i in 0 ..< xs.len { xs[i] = i as u64 + 1; }
+    files.print("{cpu.available()} workers, sum {sum(&xs)}\n") else return 1;
+    return 0;
+}

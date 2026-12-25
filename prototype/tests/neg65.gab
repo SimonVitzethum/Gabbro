@@ -1,0 +1,18 @@
+// what only clauses have
+fn sorted(xs: &[]u32) -> bool { return forall i, j in 0 ..< xs.len: i <= j ==> xs[i] <= xs[j]; }
+fn g1(xs: &[]u32) -> bool { return sum_of(i in 0 ..< xs.len: xs[i]) > 4; }
+fn g2(xs: &[]u32) -> u32 { if sorted(xs) { return 1; } return 2; } // check-impossible
+fn g3(xs: &[]u32) -> u32 { let s = sorted(xs); assert s ==> xs.len >= 0; if s { return 3; } return 1; } // check-impossible
+fn g4(xs: &[]u32) -> u32 { if forall i in 0 ..< xs.len: xs[i] > 3 { return 1; } return 2; } // check-impossible
+fn g5(xs: &[]u32) requires sorted(xs) && xs.len > 3 { assert xs[1] <= xs[3]; }
+fn g6(xs: &[]u32) requires xs.len > 3 { check sorted(xs) else return; }
+fn h1(xs: &mut []u32) requires xs.len > 4 {
+    assert let before = sum_of(i in 0 ..< xs.len: xs[i]);
+    let k = xs[2];
+    xs[2] = 7;
+    assert sum_of(i in 0 ..< xs.len: xs[i]) == before + 7 - k;
+}
+fn h2(xs: &mut []u32) requires xs.len > 4 {
+    assert let before = sum_of(i in 0 ..< xs.len: xs[i]);
+    if before > 9 { xs[0] = 1; } // check-impossible
+}

@@ -1,0 +1,11 @@
+// A wrong index in a loop has the name of an index, unless a fact about the loop is missing.
+pub fn a(xs: &mut [8]u32) { for i in 0 ..< 8 { xs[i + 1] = 0; } } // index-unproven
+pub fn b(xs: &mut []u32) { for i in 0 ..< xs.len { xs[i + 1] = 0; } } // index-unproven
+pub fn c(xs: &mut []u32) { let mut i: usize = 0; while i <= xs.len { xs[i] = 0; i += 1; } } // index-unproven
+pub fn d(xs: &mut []u32) { let mut i: usize = 0; while i < 100 { xs[i] = 0; i += 1; } } // index-unproven
+pub fn e(xs: &[]u32, ys: &mut []u32) { for i in 0 ..< xs.len { ys[i] = xs[i]; } } // index-unproven
+pub fn f(xs: &[]u32) -> u32 { let mut s: u32 = 0; for x in xs { s += *x; } return s; } // overflow-possible
+pub fn g(xs: &mut []u32) { let mut i = xs.len; while i > 0 { xs[i] = 0; i -= 1; } } // index-unproven
+pub fn h(xs: &mut []u32) { let mut i: usize = 5; loop decreases 100 - i { if i > 90 { break; } i += 1; xs[i] = 2; } } // index-unproven
+pub fn k() -> u32 { let xs: [8]u32 = [1; 8]; let mut s: u32 = 0; for i in 0 ..< 8 { s ^= xs[i + 1]; } return s; } // index-unproven
+pub fn m(xs: &mut [64]u32) { let mut j: usize = 0; for i in 0 ..< 20 { xs[j] = 0; j += 4; } } // clause-needed

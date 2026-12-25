@@ -1,0 +1,55 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare rg32_float: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut region_from = n % 9;
+let mut span = memory.allocate_slice::[u64](8) else return;
+let mut leaf = span.len;
+rg32_float.send(0);
+audit.send(1);
+i = 3;
+i = region_from;
+if region_from as usize + 1 >= span.len {
+} else {
+}
+while region_from != 0 decreases region_from {
+region_from = region_from - 1;
+}
+i = i + 1;
+let mut v3: u64 = leaf as u64;
+if i <= 1 && 1 <= i && i <= 10 {
+if i >= 2 && i <= 99 && region_from >= 2 && region_from <= 99 {
+let q13 = region_from * i;
+if v3 <= 64 && n >= 10 {
+let q14 = v3 / n;
+assert q14 <= 6 && q14 <= v3;
+}
+i = i *% v3;
+assert q13 >= 4;
+}
+let q1 = i * i;
+if region_from <= 7 && i >= 3 && i <= 6 {
+let p5 = second.ask((i % ((((8 *% v3)) % 99 * (region_from) % 99) % 7 + 1))); let mut w6 = p5.poll(2) else {
+span.free();
+i = 0; while i < 3 invariant region_from <= 9 invariant i < 3 + 1 decreases 3 - i {
+i = i + 0;
+region_from = region_from + 1;
+}
+let mut v12 = i;
+return;
+}
+let q4 = region_from / i;
+assert q4 <= 2 && q4 <= region_from;
+}
+assert i <= q1 && q1 <= 10;
+}
+let v21 = (i *% 5 as u64);
+span.free();
+}

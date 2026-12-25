@@ -1,0 +1,55 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare cpu_set: question[u64, u64] to peer;
+declare q: question[u64, u64] to other;
+declare other: party(level: .public);
+declare wait_while: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = cpu_set.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut zero_lines = n % 9;
+let mut larger = memory.allocate_slice::[u64](8) else return;
+let mut z = larger.len;
+let s0 = q.ask(1); let s1 = s0.poll(1) else { larger.free(); return; }
+log.send(0);
+wait_while.send(1);
+if (z >= 1 && 0 % z < z && (0 + 2 == z)) && z + 2 * 3 < z {
+let mut a23 = memory.allocate_slice::[u64](8) else {
+larger.free();
+return;
+}
+while i > 0 decreases i {
+i = i - 1;
+if z >= 1 && z - 1 < 8 {
+}
+}
+i = i *% zero_lines;
+z = 0;
+a23.free();
+if (zero_lines + 8 != i) {
+} else {
+if 0 < zero_lines && 9 % zero_lines < zero_lines && i >= 1 && 64 / i < 2 && 2 != (zero_lines +% ((9)) +% (i)) && i <= 63 {
+}
+if i > 0 && 0 % i < i {
+if i >= 2 && i <= 99 && i >= 2 && i <= 99 {
+let q27 = i * i;
+assert q27 >= 4;
+}
+} else {
+let mut a28 = memory.allocate_slice::[u64](1) else {
+larger.free();
+return;
+}
+a28.free();
+}
+z = z - 1;
+}
+let v1: u64 = ((i +% (2 +% 8)) -% ((zero_lines -% i) -% 8));
+larger.free(); return;
+} else {
+assert i != 1;
+}
+larger.free();
+}

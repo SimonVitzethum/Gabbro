@@ -1,0 +1,62 @@
+// Memory without contents: the part from the front on that is written, in bodies, loops and at calls.
+pub fn case_a() -> u8 { let mut b: [8]u8 = uninit; b[0] = 1; return b[4]; } // read-before-write
+pub fn case_b(x: &out []u8) requires x.len == 8 { x[0] = 1; } // out-unwritten
+pub fn case_c(x: &out []u8) { for i in 0 ..< x.len { x[i] = 7; } }
+pub fn case_d(x: &out []u8, n: usize) requires n <= x.len ensures written(x) == n { for i in 0 ..< n { x[i] = 7; } }
+pub fn case_e(x: &out []u8, n: usize) requires n < x.len ensures written(x) == n { for i in 0 ..< n { x[i + 1] = 7; } } // ensures-unproven
+pub fn case_f() -> u8 { let mut b: [8]u8 = uninit; for i in 0 ..< 4 { b[i] = 1; } return b[3]; }
+pub fn case_g() -> u8 { let mut b: [8]u8 = uninit; for i in 0 ..< 4 { b[i] = 1; } return b[5]; } // clause-needed
+pub fn case_h() -> u8 { let mut b: [8]u8 = uninit; for i in 0 ..< 8 { b[i] = 1; } return b[5]; }
+pub fn case_i(x: &out []u8, y: &[]u8) requires x.len == y.len { x.copy_from(y); }
+pub fn case_j(x: &out []u8) -> usize ensures written(x) == result {
+    let mut n: usize = 0;
+    while n < x.len && n < 5 { x[n] = 1; n += 1; }
+    return n;
+}
+pub fn case_k(x: &out []u8, y: &[]u8) -> usize requires y.len == 4 ensures written(x) == result {
+    if x.len < 8 { return 0; }
+    x[0 ..< 4].copy_from(y);
+    x[4 ..< 8].copy_from(y);
+    return 8;
+}
+pub fn case_l(x: &out []u8) requires x.len == 8 { x[4 ..< 8].fill(1); x[0 ..< 4].fill(0); } // out-unwritten
+fn take(x: &[8]u8) -> u8 { return x[7]; }
+fn raise(x: &mut [8]u8) { x[0] = x[1]; }
+pub fn case_m() -> u8 { let mut b: [8]u8 = uninit; b[0] = 1; return take(&b); } // read-before-write
+pub fn case_n() -> u8 { let mut b: [8]u8 = uninit; b[0] = 1; raise(&mut b); return b[0]; } // read-before-write
+pub fn case_o() -> u32 { let mut b: [8]u8 = uninit; b[0] = 1; let mut n: u32 = 0; for x in &b { n +|= *x as u32; } return n; } // read-before-write
+pub fn case_p() -> [8]u8 { let mut b: [8]u8 = uninit; b[0] = 1; return b; } // read-before-write
+pub fn case_q(y: &[]u8) -> bool { let mut b: [8]u8 = uninit; b[0] = 1; return b.same(y); } // read-before-write
+pub fn case_r(y: &[]u8) -> bool { let mut b: [8]u8 = uninit; b.fill(1); return b.same(y); }
+pub fn case_s() -> u8 { let mut b: [8]u8 = uninit; b[0] = 1; b[1] +|= 1; return b[0]; } // read-before-write
+pub fn case_t(c: bool) -> u8 { let mut b: [8]u8 = uninit; if c { b[0] = 1; b[1] = 2; } else { b[0] = 3; } return b[0]; }
+pub fn case_u(c: bool) -> u8 { let mut b: [8]u8 = uninit; if c { b[0] = 1; b[1] = 2; } else { b[0] = 3; } return b[1]; } // read-before-write
+pub fn case_v() -> u8 { let mut b: [8]u8 = uninit; b[1] = 1; b[0] = 1; return b[1]; } // read-before-write
+pub fn case_w(s: &out [8]u8, more: bool) else Failed { if more { fail Failed(); } s[0] = 1; for i in 1 ..< 8 { s[i] = s[i - 1]; } }
+record Pair { bytes: [8]u8; }
+record Box { bytes: [4]u8; }
+pub fn case_box_a() -> u8 { let mut b: Box = uninit; b.bytes[0] = 1; return b.bytes[0]; }
+pub fn case_box_b() -> u8 { let mut b: Box = uninit; b.bytes[2] = 1; return b.bytes[2]; } // read-before-write
+pub fn case_box_c() -> u8 { let mut b: Box = uninit; b.bytes[0] = 1; return b.bytes[1]; } // read-before-write
+pub fn case_box_d() -> u8 { let mut b: Box = uninit; b.bytes = [1, 2, 3, 4]; return b.bytes[3]; }
+pub fn case_box_e(n: usize) -> u8 requires n <= 4 { let mut b: Box = uninit; for i in 0 ..< n { b.bytes[i] = 1; } return b.bytes[3]; } // read-before-write
+pub fn let_moved() -> u8 { let mut b: [8]u8 = uninit; b[0] = 1; let c = b; return c[0]; } // read-before-write
+pub fn let_lent() -> u8 { let mut b: [8]u8 = uninit; b[0] = 1; let c = &b; return c[5]; } // read-before-write
+pub fn let_lent_part() -> u8 { let mut b: [8]u8 = uninit; b[0] = 1; let c = &b[0 ..< 1]; return c[0]; }
+pub fn let_lent_more() -> u8 { let mut b: [8]u8 = uninit; b[0] = 1; let c = &b[0 ..< 2]; return c[0]; } // read-before-write
+pub fn in_a_record() -> Pair { let mut b: [8]u8 = uninit; b[0] = 1; return Pair(bytes: b); } // read-before-write
+pub fn nested() -> u8 { let mut b: [4][4]u8 = uninit; b[0] = [1; 4]; return b[0][3]; }
+pub fn nested_part() -> u8 { let mut b: [4][4]u8 = uninit; b[0][0] = 1; return b[0][3]; } // read-before-write
+pub fn passed_on(x: &out []u8) { case_c(x); }
+pub fn passed_to_less(x: &out []u8, n: usize) requires n <= x.len { case_d(x, n); } // out-unwritten
+pub fn read_by_out(x: &out []u8) -> u8 requires x.len > 4 { let r = x[3]; x.fill(0); return r; } // read-before-write
+pub fn in_a_branch(x: &out []u8, c: bool) { if c { x.fill(0); } } // out-unwritten
+pub fn early(x: &out []u8, c: bool) { if c { return; } x.fill(0); } // out-unwritten
+pub fn compared() -> bool { let mut b: [8]u8 = uninit; let c: [8]u8 = [0; 8]; b[0] = 1; return b == c; } // read-before-write
+pub fn swapped() { let mut b: [8]u8 = uninit; b[0] = 1; b.swap(0, 5); } // read-before-write
+/// A function of the program that is called like an operation of the language keeps its clauses.
+fn change(x: u8) requires x > 3 { }
+pub fn owes_it() { change(1); } // requires-unproven
+pub fn assigned() -> u8 { let mut b: [8]u8 = uninit; let mut c: [8]u8 = [0; 8]; b[0] = 1; c = b; return c[0]; } // read-before-write
+pub fn chosen(k: bool) -> u8 { let mut b: [8]u8 = uninit; let c: [8]u8 = [0; 8]; b[0] = 1; let d = if k { b } else { c } return d[0]; } // read-before-write
+pub fn assigned_whole() -> u8 { let mut b: [8]u8 = uninit; b = [3; 8]; return b[7]; }
