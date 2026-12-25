@@ -116,7 +116,7 @@ theorem Rig.Runs.down {x : CSys × (Ctx → List Exchange)} (h : G.Runs code dec
 theorem Rig.Runs.after {tr : Ctx → List Exchange} (h : G.Runs code decl hw w (u, tr)) {e : Option CEv}
     (hs : CStep code decl hw u e v) (hn : ¬ Crash e) : ∃ tr', G.Runs code decl hw w (v, tr') ∧
       (∀ c, G.AtGate tr' c → G.AtGate tr c) ∧ (∀ c, u.ref.started c = true → v.ref.started c = true) ∧
-      Within (G.Does code decl hw w) G.crew (v, tr') (u, tr) := by
+      NoMore (G.Does code decl hw w) G.crew (v, tr') (u, tr) := by
   obtain ⟨see, h⟩ := h
   obtain ⟨tr', h1, h2⟩ := h.step hG.ok hG.calm hs hn
   have h3 : ∀ c, G.AtGate tr' c → G.AtGate tr c := fun c hg => by
@@ -239,7 +239,7 @@ include hr hN hs
 theorem Rig.rests {tr : Ctx → List Exchange} {n : Nat} (hn : N ≤ n) (h : G.Runs code decl hw w (state n, tr)) :
     ∀ k, (∀ j, n ≤ j → j < n + k → ∀ d, ¬ ActOf (label j) d) → ∃ tr', G.Runs code decl hw w (state (n + k), tr') ∧
       (∀ c, (state n).ref.started c = true → (state (n + k)).ref.started c = true) ∧
-      Within (G.Does code decl hw w) G.crew (state (n + k), tr') (state n, tr) ∧
+      NoMore (G.Does code decl hw w) G.crew (state (n + k), tr') (state n, tr) ∧
       (state (n + k)).ref.ticket = (state n).ref.ticket
   | 0, _ => ⟨tr, h, fun _ => id, fun _ _ _ => id, rfl⟩
   | k + 1, hq => by
