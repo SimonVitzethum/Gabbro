@@ -8,7 +8,7 @@ could hold any of these modules itself. What the compiler must know belongs to t
 |---|---|---|
 | [list](list.gab) | `List[T]`, a growable array whose values may be linear, `List.collect` of a walk; like `Map` it takes another heap, `List[T, H]` | memory |
 | [deque](deque.gab) | `Deque[T]`, a row that grows and shrinks at both ends | memory |
-| [map](map.gab) | `Map[K, V]`, keys to values, with a bound for every search | memory |
+| [map](map.gab) | `Map[K, V]`, keys to values, with a bound for every search; a key that owns memory is found by what names it | memory |
 | [ordered](ordered.gab) | `OrderedMap[K, V, F]`, entries in key order, balanced | memory |
 | [queue](queue.gab) | `Fifo` and `Shared`, messages between any number of contexts | nothing; to wait, a `sleep` |
 | [ring](ring.gab) | `Ring[T, N]`, one producer and one consumer without locks | nothing |
@@ -18,7 +18,7 @@ could hold any of these modules itself. What the compiler must know belongs to t
 | [slots](slots.gab) | `Slots[T]`, objects found by a name that never meets another one | memory |
 | [ranking](ranking.gab) | `Ranking[T, F]`, of which the first value is at hand | memory |
 | [sort](sort.gab) | sorting in place, also within a bound of steps | nothing |
-| [walks](walks.gab) | walks made of walks, for the head of a `for`: `kept` leaves out, `turned` changes, `parts` gives several at once | nothing |
+| [walks](walks.gab) | walks made of walks, for the head of a `for`: `xs.kept(test)` leaves out, `xs.turned(f)` changes, `parts` gives several at once | nothing |
 
 A hosted system fills the modules that touch the outside: `std.files`, `std.sockets`, `std.local`, `std.rings`,
 `std.ready` and `std.programs`.

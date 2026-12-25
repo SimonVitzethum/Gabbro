@@ -2,7 +2,7 @@
 
 fn run_guest(v: &mut guest.Processor, disk: &mut VirtualDisk) -> never else guest.Stopped {
     loop {
-        match guest.run(v, until: time.within(time.milliseconds(10))) {
+        match guest.run(v, until: time.milliseconds(10).from_now()) {
             .memory(access) => {
                 if access.is_write() {
                     disk.write(access.address(), access.value());

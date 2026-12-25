@@ -54,6 +54,9 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | Go | `defer`; the length before the element in `[]T` and `[N]T` | `defer x.free();` runs at the end of its block, not of its function |
 | Go | a deadline as a value that every wait below takes, as in its `context` | `until:` and the type `deadline`, a name for a moment that the program cannot read |
 | Swift, Zig | `throw e`, `return error.E`: leaving by an error is written differently from a result | `fail e;` returns a value of the error type; no error leaves a function whose head does not name it |
+| Rust | `#[must_use]`; methods that a trait gives to every iterator; `if let ... && ...` | no result is lost without `let _ =`, of whatever type; `Chained` for every walk, known where a file uses its module; a condition behind the one case of an `if let` |
+| Rust, C++ | `Borrow`, lookup in a map of owned texts by a borrowed one; transparent comparison | the key states what names it, `Key[N]`, and one lookup takes that name |
+| Abseil | a lock taken when a condition holds, `Mutex::LockWhen` | `lock_when`; who leaves wakes one waiter, who wakes the next |
 | Rust | `impl From<E> for F`, by which `?` turns one error into another | `implement caused_by[E] for F`; `?` looks there first |
 | Rust, C with GCC | `#[cold]`; `__builtin_expect_with_probability` for a branch that nobody foresees | `@inline(.rare)`; `select`, which is never a branch; ways that fail are rare by themselves |
 | Rust, C++26, Zig | derived serialisation, reflection, `inline for` over fields | `T: fields[I]`, `f.of(y)`, `f.of_mut(y)`, checked once against the interface of the fields |

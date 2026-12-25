@@ -35,11 +35,11 @@ record Shelf {
 
 pub record Slabs { shelves: [SHELVES]Shelf; }
 
-pub fn Slabs.empty() -> Self {
+pub fn Slabs.new() -> Self {
     return Slabs(shelves: [Shelf(lists: locked.new(Lists(first: [.none; CLASSES]))); SHELVES]);
 }
 
-pub static blocks: Slabs = Slabs.empty();
+pub static blocks: Slabs = Slabs.new();
 
 fn fits(list: &optional[own[FreeBlock, .block]], size: usize) -> bool {
     let .some(b) = list else return true;

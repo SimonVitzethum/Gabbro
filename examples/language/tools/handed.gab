@@ -1,7 +1,7 @@
 // Opens a file and hands it to a second program, which could not open it itself: the open file travels, not its name.
 // Started with `take` the same program is the second one and prints what it was given.
 
-use std.files, std.files.Handle, std.local, std.local.Local, std.list.List, std.programs;
+use std.files.Handle, std.local.Local, std.list.List, std.programs;
 
 declare app: domain(memory: 8 << 20);
 
@@ -33,8 +33,8 @@ fn give(name: &[]u8) else Failed {
     theirs.push(last)?;
     let order = programs.Order(file: SELF, arguments: &["take"], output: .same, errors: .same);
     let running = programs.start_giving(order, theirs)?;
-    here.send("here it is\n", &[&file], until: time.within(time.seconds(1))) else { running.stop(); }
-    running.wait()?;
+    here.send("here it is\n", &[&file], until: time.seconds(1).from_now()) else { running.stop(); }
+    let .code(0) = running.wait()? else fail Failed();
 }
 
 fn take(handoff: &mut host.Handoff) else Failed {
@@ -43,7 +43,7 @@ fn take(handoff: &mut host.Handoff) else Failed {
     let mut text = List.create::[u8](64)?;
     defer text.free();
     let mut given = List.create::[Handle](1)?;
-    from.receive(&mut text, &mut given, until: time.within(time.seconds(1))) else { }
+    from.receive(&mut text, &mut given, until: time.seconds(1).from_now()) else { }
     for file in given.take_all() { show(file) else { } }
 }
 
@@ -53,6 +53,6 @@ fn show(file: Handle) else Failed {
     defer reader.close();
     let mut bytes = List.create::[u8](4096)?;
     defer bytes.free();
-    reader.read(&mut bytes)?;
+    let _ = reader.read(&mut bytes)?;
     files.print("{bytes.items()}\n");
 }

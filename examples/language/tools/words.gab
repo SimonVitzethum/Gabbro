@@ -1,7 +1,7 @@
 // Counts the words of a file and prints the most frequent ones: an application with a file, a map, a sorted list and
 // output. The name of the file is the first argument. The map and the list borrow the words from `bytes`.
 
-use std.files, std.files.FileError, std.list.List, std.map.Map, std.sort, std.text, std.walks;
+use std.files.FileError, std.list.List, std.map.Map, std.sort, std.text, std.walks;
 
 declare app: domain(memory: 512 << 20);
 
@@ -34,7 +34,7 @@ fn report(name: &[]u8) else FileError {
         let count = counts.get_or_put(word, 0)?;
         *count +|= 1;
     }
-    let entries = walks.turned(counts.entries(), |item| Entry(word: item.key, count: item.value));
+    let entries = counts.entries().turned(|item| Entry(word: item.key, count: item.value));
     let mut order = List.collect(entries)?;
     defer order.free();
     sort.by(order.items_mut(), |a, b| a.count > b.count);

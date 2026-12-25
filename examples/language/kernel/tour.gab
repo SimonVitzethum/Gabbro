@@ -4,12 +4,12 @@ use std.schedulers.FairQueue;
 
 declare threads: driver[thread.Scheduler](ready);
 
-static ready: per_cpu[FairQueue[64]] = per_cpu.new(FairQueue.empty());
+static ready: per_cpu[FairQueue[64]] = per_cpu.new(FairQueue.new());
 static ticks: per_cpu[cpu.tally] = per_cpu.counter();
 
 /// Quiet: data of this processor is reached through the proof that nothing comes between.
 fn keep(old: own[execution], q: &mut cpu.quiet) {
-    ready.mine_mut(q).add(old) else { power.off(); }
+    let _ = ready.mine_mut(q).add(old) else { power.off(); }
 }
 
 /// Switch: `keep` receives this thread once it is saved, and gives it to the queue.
@@ -22,7 +22,7 @@ pub fn give_way() uses write ready, switch, quiet, machine {
 
 /// Interrupt: only a thread that can be taken off the processor comes as a value.
 fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
-    timer.set(q, time.within(time.milliseconds(10)));
+    timer.set(q, time.milliseconds(10).from_now());
     ticks.add(q, 1);
     let mut running = cpu.interrupted(q) else return;
     let next = ready.mine_mut(&mut running).next() else return;

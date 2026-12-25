@@ -1,7 +1,7 @@
 // Runs the programs that a file names side by side, one for each line, and tells how each ended. The first word of a
 // line is the program, the others are its arguments.
 
-use std.files, std.list.List, std.programs, std.programs.Running, std.text;
+use std.files, std.list.List, std.programs.Running, std.text;
 
 declare app: domain(memory: 8 << 20);
 
@@ -54,7 +54,7 @@ fn begin(line: &[]u8) -> Running else Failed {
 /// Gives it a day, waits for its end and tells it, and whether it was a good one.
 fn finish(job: Job) -> bool {
     let mut program = job.program;
-    program.ended(time.within(time.seconds(DAY))) else { program.stop(); }
+    program.ended(time.seconds(DAY).from_now()) else { program.stop(); }
     let ending = program.wait() else {
         files.print("{job.line}: nothing is known of its end\n");
         return false;

@@ -35,7 +35,7 @@ record Unit {
 fn open_unit(index: usize, values: &lent[[]f32, board.gpu, .read]) -> Unit else Failed
     requires index < accelerator.count_of::[board.gpu]() && values.len == WIDTH * WIDTH
 {
-    let limit = time.within(time.seconds(1));
+    let limit = time.seconds(1).from_now();
     let mut queue = accelerator.open::[board.gpu](index, slots: 8, until: limit)?;
     defer else queue.close(limit);
     let place = queue.allocate_slice::[f32](WIDTH * WIDTH)?;
@@ -56,7 +56,7 @@ fn Unit.submit(self: &mut Unit, x: Floats, y: Floats) -> optional[Floats] else F
     let n = self.next;
     let mut answer: optional[Floats] = .none;
     if let .some(old) = self.flying[n].take() {
-        let done = old.wait(until: time.within(time.milliseconds(100)))?;
+        let done = old.wait(until: time.milliseconds(100).from_now())?;
         done.w.free();
         done.x.free();
         answer = .some(done.y);
@@ -106,7 +106,7 @@ fn Stream.answer(self: &mut Stream, unit: &mut Unit, request: &[WIDTH]f32, reply
         x: &mut self.x,
         y: &mut self.y,
         output: &mut self.output,
-        until: time.within(time.milliseconds(100))
+        until: time.milliseconds(100).from_now()
     )?;
     shared.copy_in(self.output.array::[WIDTH](), reply);
 }

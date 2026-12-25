@@ -21,7 +21,7 @@ record Program {
     stack: lent[pages, space, .read_write];
 }
 
-static ready: per_cpu[FairQueue[8]] = per_cpu.new(FairQueue.empty());
+static ready: per_cpu[FairQueue[8]] = per_cpu.new(FairQueue.new());
 /// The number of lines written. Who holds it writes a whole line.
 static lines: locked[u64] = locked.new(0);
 
@@ -29,12 +29,12 @@ fn first(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, 
     pages.begin(handoff.memory);
     let stack = pages.allocate(STACK_PAGES) else { cpu.stop(); }
     let thread = launch.prepare(stack) else { cpu.stop(); }
-    timer.set(q, time.within(time.milliseconds(10)));
+    timer.set(q, time.milliseconds(10).from_now());
     cpu.begin(q, thread);
 }
 
 fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
-    timer.set(q, time.within(time.milliseconds(10)));
+    timer.set(q, time.milliseconds(10).from_now());
 }
 
 /// The first thread. Bytes become code only when every processor has confirmed, so loading needs interrupts on.
@@ -89,7 +89,7 @@ fn run_program(mut p: Program) -> never {
 fn bury(old: ended, q: &mut cpu.quiet) { old.stack().free(); }
 
 fn keep(old: own[execution], q: &mut cpu.quiet) {
-    ready.mine_mut(q).add(old) else { cpu.stop(); }
+    let _ = ready.mine_mut(q).add(old) else { cpu.stop(); }
 }
 
 fn yield_processor() {
