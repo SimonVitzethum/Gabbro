@@ -11,8 +11,9 @@ A Gabbro user writes only the logic of their own program and selects named catal
 environment; everything else — memory safety, race freedom, locks, declared contracts and invariants, bounds,
 isolation, information flow, in concurrent runs and on every target — is carried by the language. The checker decides
 every clause that can be written (accept, refuse with a counterexample, or refuse as not decided within the step limit the
-program states); there are no proofs of clauses and no user premise, and no clause is checked at run time unless the
-program writes that check itself, with the path taken when it fails.
+program states); there are no proofs of clauses and no user premise (theorems beyond clauses are optional for a
+program and proved in Lean about the exported text, PERFECT-MODEL §8.8), and no clause is checked at run time unless
+the program writes that check itself, with the path taken when it fails.
 
 **Every error that can occur is a defect of the language.** If a run of an accepted program can break a guarantee, the
 model, the checker or the compiler is wrong and is repaired there — the checker refuses, or the model makes the
@@ -74,7 +75,8 @@ definitions and statements only, under a size guard.
   text/code facts. A slow module is a finding. One exception: the equation `translate C1 = bytes` of the bootstrap
   image (PERFECT-MODEL §8.7 item 6), checked function by function under the same limits.
 - **Factor, don't multiply:** a recurring proof pattern becomes one general lemma. Never generate Lean text with a
-  script.
+  script, except the exported forms and definitions of PERFECT-MODEL §8.8 and their equations, which lie outside `core/`
+  and pass the same guards.
 - **Tactics that hold:** `split`, not `split_ifs`; `cases h : … with` for `Except`/`Option`; `match`/`termination_by` for
   recursion; generalise a fixed index of an indexed family; a dependent `match` used in a statement is a named
   function (two inline copies are two different constants).
