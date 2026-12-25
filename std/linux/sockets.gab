@@ -286,6 +286,23 @@ pub fn Outgoing.close(self: Outgoing) uses ask host.system {
     self.page.free();
 }
 
+/// A half made of a file on which a call may wait, a pipe; for the modules of this folder.
+pub fn incoming_of(file: files.Handle) -> Incoming else SocketError uses allocate, ask host.system {
+    let socket = Socket(number: file.into_number());
+    defer else socket.close();
+    calls.stop_waiting(socket.number)?;
+    let page = pages.allocate(1)?;
+    defer else page.free();
+    return Incoming(socket, page, arrived: Arrived(buffer: pages.allocate(4)?));
+}
+
+pub fn outgoing_of(file: files.Handle) -> Outgoing else SocketError uses allocate, ask host.system {
+    let socket = Socket(number: file.into_number());
+    defer else socket.close();
+    calls.stop_waiting(socket.number)?;
+    return Outgoing(socket, page: pages.allocate(1)?);
+}
+
 fn Arrived.free(self: Arrived) { self.buffer.free(); }
 
 /// What the end of a connection does that reads: a `Connection` or its half `Incoming`.

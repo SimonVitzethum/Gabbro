@@ -43,6 +43,8 @@ pub declare open: outside_call[NameCall](name: "openat") to host.system;
 pub declare close: outside_call[FileCall](name: "close") to host.system;
 pub declare twin: outside_call[TwinCall](name: "dup") to host.system;
 pub declare pipe: outside_call[PipeCall](name: "pipe2") to host.system;
+/// From now on a call for this file is refused with `AGAIN` where it would wait.
+pub declare stop_waiting: outside_call[FileCall](name: "fcntl_no_waiting") to host.system;
 pub declare ending: outside_call[EndingCall](name: "waitid") to host.system;
 /// Tells of an end and leaves it to be taken; all zero while there is none.
 pub declare look_at_end: outside_call[EndingCall](name: "waitid_look") to host.system;
@@ -82,6 +84,7 @@ pub declare ask_list: outside_call[AskCall](name: "epoll_pwait") to host.system;
 pub const NOT_ALLOWED: u32 = 1;
 pub const NOT_FOUND: u32 = 2;
 pub const AGAIN: u32 = 11;
+pub const NO_MEMORY: u32 = 12;
 pub const NO_PERMISSION: u32 = 13;
 pub const EXISTS: u32 = 17;
 pub const NO_ROOM: u32 = 28;
