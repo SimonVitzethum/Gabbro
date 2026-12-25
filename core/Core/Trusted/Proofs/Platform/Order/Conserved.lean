@@ -80,7 +80,7 @@ theorem STrace.BareSync.onward (h : tr.BareSync img i j) (hk : tr.arrives i = so
     tr.arrives j = none ∧ ((∃ m, tr.DrainOf img m i) ∨ ∃ kk u, tr.stopEnds j k kk u) := by
   obtain ⟨s, p, hi⟩ := arrives_some hk
   obtain ⟨hij, h1 | ⟨m, _, _, h1, _, _, h2, _⟩ | ⟨_, _, h1, _⟩ | ⟨_, _, _, h1, _⟩ | ⟨_, _, _, _, h1, _⟩ |
-    ⟨_, kk, u, h2, h1 | ⟨_, _, h1⟩ | ⟨_, _, _, _, _, _, h1, _⟩, _⟩ | ⟨_, h1⟩ | ⟨_, h1⟩ |
+    ⟨_, kk, u, h2, h1 | ⟨_, _, h1⟩ | ⟨_, _, h1, _⟩, _⟩ | ⟨_, h1⟩ | ⟨_, h1⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, h1, _⟩⟩ := h
   · obtain ⟨_, _, _, _, _, _, _, h1, _⟩ := h1
     rw [hi] at h1; cases h1
