@@ -201,8 +201,7 @@ theorem crash_starts {u v : CSys} (hs : CStep code decl hw u (some (.env .crash)
   | env _ h =>
     rcases h.1 (.inl rfl) c with h | h
     · exact ⟨h.1, fun m => (h.2.1 m).2.2.2.2.1⟩
-    · rw [h]
-      exact ⟨rfl, fun _ => rfl⟩
+    · exact ⟨congrArg Ctl.pc h, fun m => congrFun (congrArg Ctl.msg h) m⟩
 
 /-- Along a run each context's shadow stays without a label where the context reads it. -/
 theorem Rig.Alive.dim (h : G.Alive code decl hw see u₀) (h0 : ∀ c ∈ G.crew, (u₀.ctl c).pc = code.entry c)

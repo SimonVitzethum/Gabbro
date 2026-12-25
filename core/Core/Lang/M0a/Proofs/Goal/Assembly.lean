@@ -105,7 +105,7 @@ theorem legs_of (M : CodeModel)
     goal_confined M ha, goal_parties M ha, goal_row24 M ha, goal_row25 M ha, goal_row26 M ha, goal_row27 M ha,
     goal_row31 M ha, guaranteesA, guaranteesAFree, guaranteesB, guaranteesBFree, ⟨goal_coupling M ha he guaranteesA,
       goal_couplingFree M ha he guaranteesAFree⟩,
-    goal_secure M ha he guaranteesA, goal_secureFree M ha he guaranteesAFree,
+    goal_secure M he ha guaranteesA, goal_secureFree M he ha guaranteesAFree,
     goal_refines M ha guaranteesA guaranteesAFree guaranteesB guaranteesBFree, goal_progressA M ha he,
     goal_continues M ha he, goal_progressB M ha he, goal_progressFree M ha he, goal_scOnlyB M ha he,
     goal_portable M ha he, goal_deterministic M ha, goal_probGuarantees M ha, goal_shares M ha, goal_sharesFree M ha,
