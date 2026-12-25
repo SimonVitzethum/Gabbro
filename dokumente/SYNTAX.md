@@ -1191,14 +1191,15 @@ surplus, repeated or wrongly named argument is refused [`argument-mismatch`]. So
 in the place of one parameter and is the name of another, `f(b, a)` for `fn f(a: usize, b: usize)`, since it reads as if
 it were in its place: `f(a: b, b: a)`. One that stands in its own place too is meant, `f(a, a)`. The same holds where a
 `let` takes parts apart (section 9.1). The operands of an operator and the arguments of a call are evaluated from left
-to right, and in an assignment the place first, then the value: `xs[f()] = g();` calls `f`, then `g`, then stores. The
-call begins when all its arguments are there, and until then an owned one still belongs to the caller. So in `f(file,
-g()?)`, `Pair(file, n: g()?)` and `return file, n: g()?;` a failure of `g` finds `file` as it was: a `defer else
-file.close();` before it ends the file, and without one the line is refused [`value-leaked`]. A function with a result
-returns on every path, or the path ends in a call of type `never` or in `assert false;` [`return-missing`]. A name that
-is assigned, borrowed with `&mut` or passed as a `&mut self` receiver is declared `mut`, unless it is itself a `&mut`
-borrow [`assign-immutable`]. A parameter given by value may be so too, `fn f(mut n: u32) { ... }`; it concerns the body
-alone and is refused where there is none [`syntax-error`].
+to right, and in an assignment the place first, then the value: `xs[f()] = g();` calls `f`, then `g`, then stores; a
+place that a call gives, `t.first().n = g();`, is lent until then. The call begins when all its arguments are there, and
+until then an owned one still belongs to the caller. So in `f(file, g()?)`, `Pair(file, n: g()?)` and `return file, n:
+g()?;` a failure of `g` finds `file` as it was: a `defer else file.close();` before it ends the file, and without one
+the line is refused [`value-leaked`]. A function with a result returns on every path, or the path ends in a call of type
+`never` or in `assert false;` [`return-missing`]. A name that is assigned, borrowed with `&mut` or passed as a `&mut
+self` receiver is declared `mut`, unless it is itself a `&mut` borrow [`assign-immutable`]. A parameter given by value
+may be so too, `fn f(mut n: u32) { ... }`; it concerns the body alone and is refused where there is none
+[`syntax-error`].
 
 ### 7.2 The clause language
 
@@ -1951,11 +1952,12 @@ else { ... }` runs only when a failure leaves the block, by `fail` or `?`: it ta
 cannot finish, on each failing way on which all values that it ends are still there. Where they were handed on they are
 no longer its concern, and it does not run; where only some of them were, it is refused [`used-after-move`] and becomes
 two. Both contain no `return`, `?`, `break` or `continue` out of themselves [`exit-impossible`]. The value of a `return`
-is computed before they run. What a `defer` names it uses where it runs, not where it stands. One without `else` runs at
-every exit, so at each exit all these values are still there: not moved, not ended and not without contents,
-[`used-after-move`] or [`read-before-write`] at the `defer`, and lent to nobody who still needs it there
-[`borrow-conflict`]. `defer { sum +%= one.value; } one.free();` is refused. What a `defer` consumes counts as consumed,
-for `defer else` on the ways that fail; on the others it is handed on:
+is computed before they run, and a borrow that it returns lives meanwhile, so none of them changes what the caller gets
+to see. What a `defer` names it uses where it runs, not where it stands. One without `else` runs at every exit, so at
+each exit all these values are still there: not moved, not ended and not without contents, [`used-after-move`] or
+[`read-before-write`] at the `defer`, and lent to nobody who still needs it there [`borrow-conflict`]. `defer { sum +%=
+one.value; } one.free();` is refused. What a `defer` consumes counts as consumed, for `defer else` on the ways that
+fail; on the others it is handed on:
 
 ```gabbro
 union ParseError {
