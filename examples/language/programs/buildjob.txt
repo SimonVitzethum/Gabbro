@@ -1,0 +1,6 @@
+step greet /bin/echo hello from the build tool
+step compile /bin/echo compiling
+step link /bin/echo linking
+need link compile
+need compile greet
+run link

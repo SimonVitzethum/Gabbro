@@ -386,6 +386,11 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 | Loops in vectors | [compute/lanes](../examples/language/compute/lanes.gab) | products, limits, pixels, a search, neighbours |
 | Kernels and batches | [compute/scaled](../examples/language/compute/scaled.gab), [compute/smooth](../examples/language/compute/smooth.gab), [compute/keep](../examples/language/compute/keep.gab), [compute/service](../examples/language/compute/service.gab) | dispatch, `hand_over`, group memory, reserving, several devices with batches on their way |
 | Drawing; sorting | [graphics/picture](../examples/language/graphics/picture.gab), [compute/radix](../examples/language/compute/radix.gab) | stages, a pipeline, a pass; places chosen by data, passes in one command list |
+| A chat server; a file server | [programs/chat](../examples/language/programs/chat.gab), [programs/http](../examples/language/programs/http.gab) | lines from many talkers sent by one worker; a path that cannot leave its root |
+| A store that survives a crash; a tree on pages | [programs/kv](../examples/language/programs/kv.gab), [programs/btree](../examples/language/programs/btree.gab) | a log replayed at the start, a key found by its text; pages read and written by number |
+| Packing, an archive, an editor buffer | [programs/lz77](../examples/language/programs/lz77.gab), [programs/tar](../examples/language/programs/tar.gab), [programs/piece](../examples/language/programs/piece.gab) | distances checked against what was made; a name and a size in every block; pieces that move without copying |
+| Secrets, words, names | [programs/crypto](../examples/language/programs/crypto.gab), [programs/grep](../examples/language/programs/grep.gab), [programs/dns](../examples/language/programs/dns.gab) | a hash and a sealed text; a matcher with fuel; a message taken apart by its lengths |
+| A picture, a game, tasks, a build | [programs/ray](../examples/language/programs/ray.gab), [programs/tetris](../examples/language/programs/tetris.gab), [programs/scheduler](../examples/language/programs/scheduler.gab), [programs/build](../examples/language/programs/build.gab) | lanes over a picture; a board no index leaves; priorities that hold; steps started as programs |
 
 ## 5. Modules and configurations
 

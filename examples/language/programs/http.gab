@@ -1,0 +1,174 @@
+// An HTTP/1.1 file server over std.sockets: one worker per processor, each with a listener of its own on the same
+// port, so many connections are served at once. A connection carries one request and is closed after the answer
+// (`Connection: close`): the request line and at most 64 header lines are read, each wait ends at one deadline taken
+// at the start of the connection, and the file is read whole into memory bounded by `MAX_FILE` before any of it is
+// sent, so a client that walks away mid-answer costs the server nothing more. Only GET is served. The path is taken
+// under `ROOT`, a leading `/` is required, `..` is refused and an empty path asks for `/index.html`.
+
+use std.files, std.files.FileError, std.list.List, std.short.Short, std.sockets, std.sockets.Address;
+use std.sockets.Connection, std.sockets.Listener, std.text;
+
+declare app: domain(memory: 512 << 20);
+
+const PORT: u16 = 8080;
+const ROOT: &[]u8 = "public";
+const MAX_LINE: usize = 8192;
+const MAX_FILE: usize = 16 << 20;
+const MAX_HEADERS: usize = 64;
+
+fn main() on start(endless: true) {
+    with jobs = parallel.scope() {
+        for _ in 0 ..< cpu.available() {
+            serve.spawn(jobs) else { }
+        }
+    }
+}
+
+fn serve() on worker(endless: true) {
+    let mut listener = Listener.open(Address(host: sockets.EVERY, port: PORT)) else return;
+    while true {
+        let mut connection = listener.accept(until: time.seconds(1).from_now()) else continue;
+        talk(&mut connection) else { }
+        connection.close();
+    }
+    listener.close();
+}
+
+/// Whether `bytes` ends with `suffix`.
+fn ends_with(bytes: &[]u8, suffix: &[]u8) -> bool {
+    if bytes.len < suffix.len { return false; }
+    return bytes[bytes.len - suffix.len ..].same(suffix);
+}
+
+/// Whether the path would leave `ROOT`.
+fn has_parent(path: &[]u8) -> bool {
+    let _ = text.find(path, "..") else return false;
+    return true;
+}
+
+/// Appends the content type for a name, by its ending.
+fn append_content_type(reply: &mut List[u8], name: &[]u8) else OutOfMemory uses allocate {
+    if ends_with(name, ".html") || ends_with(name, ".htm") {
+        reply.append("Content-Type: text/html; charset=utf-8\r\n")?;
+        return;
+    }
+    if ends_with(name, ".css") {
+        reply.append("Content-Type: text/css\r\n")?;
+        return;
+    }
+    if ends_with(name, ".js") {
+        reply.append("Content-Type: text/javascript\r\n")?;
+        return;
+    }
+    if ends_with(name, ".txt") {
+        reply.append("Content-Type: text/plain; charset=utf-8\r\n")?;
+        return;
+    }
+    if ends_with(name, ".png") {
+        reply.append("Content-Type: image/png\r\n")?;
+        return;
+    }
+    if ends_with(name, ".jpg") || ends_with(name, ".jpeg") {
+        reply.append("Content-Type: image/jpeg\r\n")?;
+        return;
+    }
+    if ends_with(name, ".svg") {
+        reply.append("Content-Type: image/svg+xml\r\n")?;
+        return;
+    }
+    reply.append("Content-Type: application/octet-stream\r\n")?;
+}
+
+/// The status for a file that could not be read.
+fn status_for(error: &FileError) -> u16 {
+    return match error {
+        .not_found => 404;
+        .not_allowed => 403;
+        .too_long => 413;
+        _ => 500;
+    }
+}
+
+/// Appends a whole refusals head for `code` to `reply`.
+fn append_refusal(reply: &mut List[u8], code: u16) else OutOfMemory uses allocate {
+    if code == 403 {
+        text.append(reply, "HTTP/1.1 {code} Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
+        return;
+    }
+    if code == 404 {
+        text.append(reply, "HTTP/1.1 {code} Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
+        return;
+    }
+    if code == 413 {
+        text.append(reply, "HTTP/1.1 {code} Content Too Large\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
+        return;
+    }
+    if code == 500 {
+        text.append(reply, "HTTP/1.1 {code} Internal Server Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
+        return;
+    }
+    text.append(reply, "HTTP/1.1 {code} Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?;
+}
+
+/// The name under `ROOT` for a request path, where the path is fit to serve.
+fn target_for(path: &[]u8, target: &mut List[u8]) else Failed {
+    target.append(ROOT)?;
+    if path.same("/") {
+        target.append("/index.html")?;
+    } else {
+        target.append(path)?;
+    }
+}
+
+/// Answers one request on `connection` and sends the file it asks for, where there is one.
+fn talk(connection: &mut Connection) else Failed {
+    let until = time.seconds(30).from_now();
+    let mut line = List.create::[u8](MAX_LINE)?;
+    defer line.free();
+    let mut reply = List.create::[u8](1024)?;
+    defer reply.free();
+    connection.read_line(&mut line, most: MAX_LINE, until)?;
+    let (first: method, rest) = text.field(line.items(), separator: ' ');
+    let (first: raw_path, rest: version) = text.field(rest, separator: ' ');
+    let fit = method.same("GET") && text.starts_with(version, "HTTP/1.");
+    let (first: asked, rest: query) = text.field(raw_path, separator: '?');
+    let fit_path = text.starts_with(asked, "/") && !has_parent(asked);
+    let path = Short.of::[512](asked) else {
+        append_refusal(&mut reply, 400)?;
+        connection.write(reply.items(), until)?;
+        return;
+    }
+    let mut at: usize = 0;
+    while at < MAX_HEADERS && line.len > 0 decreases MAX_HEADERS - at {
+        connection.read_line(&mut line, most: MAX_LINE, until)?;
+        at += 1;
+    }
+    if !fit || !fit_path {
+        append_refusal(&mut reply, 400)?;
+        connection.write(reply.items(), until)?;
+        return;
+    }
+    let mut target = List.create::[u8](512)?;
+    defer target.free();
+    target_for(path.text(), &mut target)?;
+    let bytes = files.read_all(target.items(), MAX_FILE) else e {
+        append_refusal(&mut reply, status_for(&e))?;
+        connection.write(reply.items(), until)?;
+        return;
+    }
+    defer bytes.free();
+    text.append(&mut reply, "HTTP/1.1 200 OK\r\nContent-Length: {bytes.len}\r\n")?;
+    append_content_type(&mut reply, target.items())?;
+    reply.append("Connection: close\r\n\r\n")?;
+    connection.write(reply.items(), until)?;
+    connection.write(bytes.items(), until)?;
+}
+
+fn serves_html() -> bool on test {
+    let missing: FileError = .not_found;
+    return ends_with("a/b.html", ".html")
+        && !ends_with("a.bin", ".html")
+        && has_parent("/../etc/passwd")
+        && !has_parent("/index.html")
+        && status_for(&missing) == 404;
+}
