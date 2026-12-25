@@ -4048,11 +4048,21 @@ pub fn decode[L: wire](bytes: &[]u8) -> &L from bytes else Malformed costs 32 + 
 @constant_time pub fn bytes_of[L: wire](x: &L) -> &[]u8 from x ensures result.len == size_of::[L]();
 pub fn erase[T: plain](x: &mut T) costs 16 * size_of::[T]();
 pub fn fma[T: wide[floating]](a: T, b: T, c: T) -> T;
-pub fn optional.is_some(self: &Self) -> bool;
-pub fn optional.is_none(self: &Self) -> bool ensures result == !self.is_some();
+pub fn optional.is_some(self: &Self) -> bool {
+    return match self {
+        .some(_) => true;
+        .none => false;
+    }
+}
+pub fn optional.is_none(self: &Self) -> bool { return !self.is_some(); }
 pub fn optional.take(self: &mut Self) -> Self
     ensures same_bits(result, old(*self)) && self.is_none();
-pub fn optional.or[T: copied](self: Self, value: T) -> T;
+pub fn optional.or[T: copied](self: Self, value: T) -> T {
+    return match self {
+        .some(x) => x;
+        .none => value;
+    }
+}
 pub fn place.replace[T: type](self: &mut T, value: T) -> T
     ensures same_bits(result, old(*self)) && same_bits(*self, value)
     costs 16 + 4 * size_of::[T]();
@@ -4063,12 +4073,22 @@ pub fn integer.min[T: wide[number]](self: T, other: T) -> T;  // also: max
 @field pub fn slice.len[T: type](self: &[]T) -> usize;
 pub fn slice.get[T: type](self: &[]T, index: usize) -> &T from self else Outside
     ensures index < self.len && same_bits(*result, self[index])
-    ensures else index >= self.len;
+    ensures else index >= self.len
+{
+    if index >= self.len { fail Outside(); }
+    return &self[index];
+}
 pub fn slice.first[T: type](self: &[]T) -> &T from self else Outside
     ensures self.len > 0 && same_bits(*result, self[0])
-    ensures else self.len == 0;
+    ensures else self.len == 0
+{
+    return self.get(0)?;
+}
 pub fn slice.split[T: type](self: &[]T, at_index: usize) -> (left: &[]T, right: &[]T) from self
-    requires at_index <= self.len;
+    requires at_index <= self.len
+{
+    return left: &self[0 ..< at_index], right: &self[at_index ..];
+}
 pub fn slice.swap[T: type](self: &mut []T, i: usize, j: usize)
     requires i < self.len && j < self.len
     ensures same_bits(self[i], old(self[j])) && same_bits(self[j], old(self[i]))
@@ -4076,12 +4096,23 @@ pub fn slice.swap[T: type](self: &mut []T, i: usize, j: usize)
     ensures elements(self) == old(elements(self));
 /// The bytes are equal; the time tells how many.
 pub fn slice.same(self: &[]u8, other: &[]u8) -> bool
-    ensures result ==> self.len == other.len
-    costs 32 * self.len;
+    ensures result ==> same_bits(self, other)
+    costs 400 + 64 * self.len
+{
+    if self.len != other.len { return false; }
+    for i, x in self { if *x != other[i] { return false; } }
+    return true;
+}
 /// Where `value` stands first.
 pub fn slice.position(self: &[]u8, value: u8) -> usize else Outside
     ensures result < self.len && self[result] == value
-    costs 32 * self.len;
+    ensures forall i in 0 ..< result: self[i] != value
+    ensures else forall i in 0 ..< self.len: self[i] != value
+    costs 400 + 64 * self.len
+{
+    for i, x in self { if *x == value { return i; } }
+    fail Outside();
+}
 pub fn slice.array[N: usize, T: type](self: &[]T) -> &[N]T from self requires self.len == N;
 pub fn slice.fill[T: copied](self: &mut []T, value: T)
     ensures forall i in 0 ..< self.len: self[i] == value
