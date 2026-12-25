@@ -7335,9 +7335,13 @@ bounded         = "bounded" expr ;  invariant = "invariant" clause ;  decreases 
 ```
 
 **One semicolon rule.** A statement or declaration ends with `;` unless its last token is `}`. Lists have no comma after
-the last element, so every program has one canonical text. A function without a body stands only in an interface and in
-the signatures of the language [`syntax-error`]. Other text is refused with the tokens that could have followed
-[`syntax-error`].
+the last element, so every program has one canonical text. Other text is refused with the tokens that could have
+followed [`syntax-error`].
+
+**Four rules beside the grammar**, each refused as `syntax-error`. A function without a body, a constant without a value
+and `mut` before a parameter of a function without a body stand only where they are signatures, in an interface and in
+the modules of the language: one grammar reads both. Attributes stand in the order of section 3.2, each once, and a row
+of a `match` over several values has a pattern for each: a grammar cannot count.
 
 ### 22.5 Determinism
 
@@ -7350,6 +7354,28 @@ five joining words of section 22.1 admitted wherever an `IDENT` stands. So it is
 - A function type with clauses stands only behind `type N =`, and `else` inside an expression stands in parentheses, its
   own or those of a call.
 - `f::[N]`, `x.y` and `f(x)` are one tree node each, whatever kind of thing the names denote; declarations decide.
+
+**Where one token is not enough.** Nine rules begin with a name of which the second token says what it is: `:` behind it
+makes it the name of a part or a label, in `argument`, `named`, `part`, `case`, `return_stmt` and, before a loop,
+`statement` and `loop_stmt`; `=` the name of a right, in `guard`; `{` or `=>` the name of a failure, in `end`. All
+others are decided by the token at hand, and none by what a name denotes.
+
+**Where one sign means two things** its place tells them apart: before a value it is a prefix, between two values an
+operator.
+
+| Sign | Before a value or a type | Behind a value or between two | Elsewhere |
+|---|---|---|---|
+| `&` | a borrow | the bits of both | |
+| `*` | what a borrow leads to | the product | |
+| `-` | the opposite number | the difference | |
+| `\|` | the parameters of a function, `\|x\| x + 1` | the bits of one or the other | between the rows of one `match` arm, or the moves of a protocol |
+| `[` | an array or the type of one | a place, `xs[i]`; behind `::` or the name of a type its arguments | parameters in a declaration |
+| `.` | a case of the expected union, `.full` | a field, a method or a name of a module | |
+| `?` | | hands a failure on | `&mut?`, a borrow of either kind |
+| `:` | | between a name and its value, or its type | a label; a state of a protocol |
+
+They stay because each is what readers of other languages expect at its place, and because the first group has no value
+before it and the second always has one: no text can be read both ways.
 
 The syntax tree has no node for parentheses. The printer writes the parentheses that the table requires and no others,
 one canonical spacing and no optional token. A line has at most 120 columns. A line that ends inside a list has one part
