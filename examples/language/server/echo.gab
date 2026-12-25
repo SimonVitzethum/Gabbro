@@ -1,7 +1,7 @@
 // A server for many quiet peers: it sends every line back. Each connection is a task, and a task that waits occupies no
 // worker, because one worker holds the attendant, which asks the system for all connections at once.
 
-use std.list.List, std.ready.Attendant, std.sockets, std.sockets.Address, std.sockets.Connection, std.sockets.Listener;
+use std.files, std.list.List, std.ready.Attendant, std.sockets.Address, std.sockets.Connection, std.sockets.Listener;
 
 declare app: domain(memory: 512 << 20);
 declare crew: workers(tasks: 1000);
@@ -9,19 +9,17 @@ declare crew: workers(tasks: 1000);
 const LINE: usize = 512;
 
 fn main() on start(endless: true) {
-    let mut listener = Listener.open(Address(host: sockets.EVERY, port: 7001)) else return;
-    let attendant = Attendant.open() else {
-        listener.close();
-        return;
-    }
-    let watch = attend.start(attendant) else {
-        attendant.close();
-        listener.close();
-        return;
-    }
-    watch.detach();
+    serve() else { files.print_error("port 7001 cannot be served\n"); }
+}
+
+fn serve() -> never else Failed {
+    let mut listener = Listener.open(Address(host: sockets.EVERY, port: 7001))?;
+    defer listener.close();
+    let attendant = Attendant.open()?;
+    defer else attendant.close();
+    attend.start(attendant)?.detach();
     loop {
-        let connection = listener.accept(until: time.within(time.seconds(60))) else continue;
+        let connection = listener.accept(until: time.seconds(60).from_now()) else continue;
         let peer = echo.spawn(crew, connection) else {
             connection.close();
             continue;
@@ -43,8 +41,8 @@ fn talk(connection: &mut Connection) else Failed {
     let mut line = List.create::[u8](LINE)?;
     defer line.free();
     for _ in 0 ..< 1000 {
-        connection.read_line(&mut line, most: LINE, until: time.within(time.seconds(600)))?;
+        connection.read_line(&mut line, most: LINE, until: time.seconds(600).from_now())?;
         line.push('\n')?;
-        connection.write(line.items(), until: time.within(time.seconds(30)))?;
+        connection.write(line.items(), until: time.seconds(30).from_now())?;
     }
 }

@@ -10,7 +10,7 @@
 // machine for keys both are closed, and there the line says nothing more; needs .closed(.clock_frequency); would insist
 // on it.
 
-use net.handshake, net.handshake.Handshake, std.files, std.sockets, std.sockets.Address, std.sockets.Connection;
+use net.handshake.Handshake, std.files, std.sockets.Address, std.sockets.Connection;
 
 declare rules: policy(open_channel: .instruction_time);
 declare vault: domain(level: .secret, memory: 32 << 20);
@@ -26,7 +26,7 @@ fn main() on start {
 }
 
 fn greet() else Failed {
-    let until = time.within(time.seconds(10));
+    let until = time.seconds(10).from_now();
     let mut connection = Connection.open(Address(host: sockets.HERE, port: 7002), until)?;
     defer connection.close();
     let (mine, public) = handshake.start();

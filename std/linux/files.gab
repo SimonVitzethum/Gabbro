@@ -1,6 +1,6 @@
 // std.files of this system: files over linux/calls.gab.
 
-use std.linux.calls, std.list.List, std.text, std.text.Part, std.text.Printed;
+use std.linux.calls, std.list.List, std.text.Part, std.text.Printed;
 
 /// Every call to a disk may wait.
 type Disk = uses wait event, ask host.system;
