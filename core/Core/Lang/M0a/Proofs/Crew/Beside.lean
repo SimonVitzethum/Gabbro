@@ -4,7 +4,7 @@ public import Core.Trusted.Proofs.AB.Agree.All
 public import Core.Trusted.Proofs.AB.Several.Kept.All
 public import Core.Trusted.Proofs.Goal.WaitsGroupNil
 public import Core.Trusted.Proofs.Runs.Flow.SameChoiceB
-public import Core.Lang.M0a.Proofs.A.Guarantees
+public import Core.Lang.M0a.Proofs.A.Shadow.Follow
 public import Core.Lang.M0a.Proofs.B.Alone
 public import Core.Lang.M0a.Proofs.Crew.Under
 
@@ -32,6 +32,7 @@ theorem TeamForm.threaded {i : Instr} (h : TeamForm i) : i.Threaded := by
 /-- A step of a program handles no secret and passes no memory of the program outside. -/
 theorem Mild.low {outside : Ctx → Bool} {cs qs : List Nat} {s : State} {st : Step} (h0 : outside 0 = false)
     (h : Mild outside cs qs s st) : st.Low outside := by
+  refine ⟨h.contrib, ?_⟩
   cases st with
   | access => exact h.2.2.2.2.2.1
   | alloc => exact h.2.2.2.2.1
