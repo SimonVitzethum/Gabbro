@@ -133,7 +133,7 @@ theorem Rig.Alive.start (h1 : World decl hw.pageWords u.ref) (h2 : ∀ c ∈ G.c
       cases h9⟩, h4, h5,
     fun c hc => .entry (h2 c hc).2,
     fun _ _ hp => (by cases hp), ⟨fun l r hr => (by rw [h7] at hr; cases hr), fun l b x hx => (h6.2.2 l b x hx).elim,
-      fun l k hk => by rw [h6.1] at hk; cases hk⟩, fun c l n hn => by rw [h6.2.1] at hn; cases hn,
+      fun l k hk => by rw [h6.1] at hk; cases hk⟩, fun c l n hn => (by rw [h6.2.1] at hn; cases hn),
     .start h9 h6.2.1 h6.1⟩
 
 /-- Every step from a state in order leads to one, and emits only steps of the stage. -/
@@ -160,8 +160,8 @@ theorem Rig.Alive.step (h : G.Alive code decl hw see u) {e : Option CEv} (hs : C
       · cases r' <;> cases he
     refine ⟨⟨seg, by rw [hv]; exact hm.tidy h.tidy, by rw [hv, hm.dom h.tidy]; exact h.dom,
       by rw [hl]; exact h.blank, ?_, by rw [hv]; exact h.sealed.step hm hor, by rw [hv, htk, hl]; exact h.ticks,
-      by rw [hv]; exact h.queue.step hm (fun _ _ _ hx => by rw [hx] at hlk; exact hlk.elim) fun _ _ hx => by
-        rw [hx] at hlk; exact hlk.elim⟩,
+      by rw [hv]; exact h.queue.step hm (fun _ _ _ hx => (hx ▸ hlk : (Step.lockAcquire _ _ _).Lockless).elim)
+                    fun _ _ hx => (hx ▸ hlk : (Step.lockWait _ _).Lockless).elim⟩,
       ⟨?_, ?_, ?_⟩, ?_, ?_⟩
     · rw [he, show v.ref = u.ref.after [r] from hv]
       exact knownAfter_mem h.marked fun q hq => by rw [List.mem_singleton.mp hq]; exact hp.2.2
