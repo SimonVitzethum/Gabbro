@@ -48,11 +48,7 @@ fn take(handoff: &mut host.Handoff) else Failed {
     defer text.free();
     let mut given = List.create::[Handle](1)?;
     from.receive(&mut text, &mut given, until: time.within(time.seconds(1))) else { }
-    while given.len > 0 {
-        let file = given.pop() else break;
-        show(file) else { }
-    }
-    given.free_empty();
+    for file in given.take_all() { show(file) else { } }
 }
 
 /// Prints what the file holds. Its name was never seen here.

@@ -243,7 +243,7 @@ pub fn Rings.submit(self: &mut Rings, least: u32) else host.Refused
 {
     let fresh = self.asked -% self.heads.taken.load(.acquire);
     let mut under_way: u32 = 0;
-    for state in &self.states { if *state == .asked { under_way +|= 1; } }
+    for state in &self.states { if *state == .asked { under_way += 1; } }
     enter(self.number, fresh, least.min(under_way), 1)?;
 }
 
@@ -291,12 +291,7 @@ pub fn Rings.take(self: &Rings, done: &Done, target: &mut []u8) -> usize
     calls.close_quietly(self.number);
     self.heads.free();
     self.entries.free();
-    for i in 0 ..< FILES
-        invariant forall j in 0 ..< i: self.files[j].is_none()
-    {
-        if let .some(handle) = self.files[i].take() { handle.close(); }
-    }
-    self.files.free();
+    for place in self.files { if let .some(handle) = place { handle.close(); } }
     self.room.free();
     self.page.free();
 }

@@ -15,33 +15,29 @@ fn main(handoff: host.Handoff) -> u8 on start {
         files.print_error("usage: together FILE\n");
         return 2;
     }
-    let failed = run_all(name) else {
+    let good = run_all(name) else {
         files.print_error("together: this did not work\n");
         return 1;
     }
-    return if failed == 0 { 0 } else { 1 }
+    return if good { 0 } else { 1 }
 }
 
-/// How many of them were not started or did not end with 0.
-fn run_all(name: &[]u8) -> usize else Failed {
+/// Did each of them start and end with 0?
+fn run_all(name: &[]u8) -> bool else Failed {
     let bytes = files.read_all(name, MOST_BYTES)?;
     defer bytes.free();
-    let mut failed: usize = 0;
+    let mut good = true;
     let mut jobs = List.create::[Job](64)?;
     for line in text.fields(bytes.items(), separator: '\n') {
         let program = begin(line) else {
             files.print("{line}: not started\n");
-            failed +|= 1;
+            good = false;
             continue;
         }
-        jobs.push(Job(line, program)) else e { failed +|= finish(e.value); }
+        jobs.push(Job(line, program)) else e { good = finish(e.value) && good; }
     }
-    loop decreases jobs.len {
-        let job = jobs.pop() else break;
-        failed +|= finish(job);
-    }
-    jobs.free_empty();
-    return failed;
+    for job in jobs.take_all() { good = finish(job) && good; }
+    return good;
 }
 
 fn begin(line: &[]u8) -> Running else Failed {
@@ -55,18 +51,18 @@ fn begin(line: &[]u8) -> Running else Failed {
     return programs.start(programs.Order(file, arguments, variables, output: .same, errors: .same))?;
 }
 
-/// Gives it a day, waits for its end and tells it: 1 if it was not a good one.
-fn finish(job: Job) -> usize {
+/// Gives it a day, waits for its end and tells it, and whether it was a good one.
+fn finish(job: Job) -> bool {
     let mut program = job.program;
     program.ended(time.within(time.seconds(DAY))) else { program.stop(); }
     let ending = program.wait() else {
         files.print("{job.line}: nothing is known of its end\n");
-        return 1;
+        return false;
     }
     match ending {
-        .code(0) => return 0;
+        .code(0) => return true;
         .code(number) => files.print("{job.line}: ended with {number}\n");
         .stopped(signal) => files.print("{job.line}: stopped by signal {signal}\n");
     }
-    return 1;
+    return false;
 }

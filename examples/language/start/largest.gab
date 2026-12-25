@@ -8,11 +8,11 @@ pub fn largest(xs: &[8]u32) -> u32 {
     return best;
 }
 
-/// How often `wanted` occurs. `+%` wraps where a sum gets too large; `+` would be refused if it could.
-pub fn count(xs: &[]u32, wanted: u32) -> u32 {
-    let mut found: u32 = 0;
+/// How often `wanted` occurs. A `u32` would be refused: an array may be longer. `+%` would wrap.
+pub fn count(xs: &[]u32, wanted: u32) -> usize {
+    let mut found: usize = 0;
     for i in 0 ..< xs.len {
-        if xs[i] == wanted { found +%= 1; }
+        if xs[i] == wanted { found += 1; }
     }
     return found;
 }
