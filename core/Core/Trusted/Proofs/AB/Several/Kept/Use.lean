@@ -40,7 +40,8 @@ include W
 
 /-- An event that is more than time is one step of A, from a state that stands where the execution does. -/
 theorem Watch.step {i : Nat} {e : Ev} (he : x.event i = some e) (hh : e.ofHw = false) (hi : e.idle = false) :
-    ∃ k R u run ix L st, Standing code decl hw dom x k i R u run ix L ∧ Does st e ∧ StepFits u.ref st e ∧
+    ∃ k R u run ix L st, Standing code decl hw dom x (fun _ => none) k i R u run ix L ∧
+      Does st e ∧ StepFits u.ref st e ∧
       (Lending st e → decl.outside e.ctx = true) ∧ st.Low decl.outside ∧ ∀ P : State → Step → Prop,
         (∀ r, RunOk decl hw dom none r → ReachKept decl (State.empty dom none) r →
           AllSteps (State.empty dom none) r P) → P u.ref st := by
