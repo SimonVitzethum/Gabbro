@@ -14,9 +14,10 @@ namespace Gabbro.Core.S
 /-- A contract over either catalogue `io` (whose start and exit calls are the catalogue's `3` and `4`) is
     kept by the generic host with the contract's own persistent range: every field transfers from the
     catalogue proof, only `persists` reads the range. -/
-theorem osOk_erfuellbar (c : OsContract)
+theorem osOk_generic (c : OsContract)
     (hc : c.io = genericContract.io ∨ c.io = blindContract.io)
-    (h3 : c.spawnCall = 3) (h4 : c.exitCall = 4) : ∃ os, OsOk c os := by
+    (h3 : c.spawnCall = 3) (h4 : c.exitCall = 4) :
+    OsOk c { genericOs with persistent := c.persistent, signals := c.signals, loaded := c.loaded } := by
   have transfer : ∀ {c₀ : OsContract}, OsOk c₀ genericOs → c.io = c₀.io →
       c₀.spawnCall = 3 → c₀.exitCall = 4 → c₀.io.input = genericContract.io.input →
       c₀.io.times = genericContract.io.times →
@@ -138,8 +139,12 @@ theorem osOk_erfuellbar (c : OsContract)
       rw [h2]
       exact genericOs_time (h1 ▸ hn) h
   rcases hc with hc | hc
-  · exact ⟨_, transfer osOk_genericOs.1 hc rfl rfl rfl rfl⟩
-  · exact ⟨_, transfer osOk_genericOs.2 hc rfl rfl rfl rfl⟩
+  · exact transfer osOk_genericOs.1 hc rfl rfl rfl rfl
+  · exact transfer osOk_genericOs.2 hc rfl rfl rfl rfl
+
+theorem osOk_erfuellbar (c : OsContract)
+    (hc : c.io = genericContract.io ∨ c.io = blindContract.io)
+    (h3 : c.spawnCall = 3) (h4 : c.exitCall = 4) : ∃ os, OsOk c os := ⟨_, osOk_generic c hc h3 h4⟩
 
 /-- A host short of threads: as `genericOs`, but a start call made after an odd number of calls starts no
     thread and returns `-1`. -/

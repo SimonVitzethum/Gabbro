@@ -3,6 +3,7 @@ module
 public import Core.Lang.M0a.Proofs.A.Shadow.Current
 public import Core.Lang.M0a.Proofs.Image.OnA.Voiced
 public import Core.Lang.M0a.Proofs.Image.Run.Story
+public import Core.Lang.M0a.Proofs.Image.Sim.Obeys
 
 /-
   The deeds of a story since its last crash are the exchanges of a run of the source: so a look comes after its
@@ -14,18 +15,6 @@ public import Core.Lang.M0a.Proofs.Image.Run.Story
 namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Goal
-
-/-- What a deed is among the exchanges of the source. -/
-def Deed.ex : Deed → List Exchange
-  | .room _ n => [.room n true]
-  | .noRoom n => [.room n false]
-  | .send c v => [.send c v]
-  | .ask q => [.ask q]
-  | .look q w => [.look q w]
-  | .drop .. | .held => []
-
-/-- The exchanges of a line. -/
-def exOf (d : Option Deed) : List Exchange := d.elim [] Deed.ex
 
 /-- One more deed; a crash begins anew. -/
 def exNext (t : List Exchange) (d : Option Deed) : List Exchange := d.elim [] fun d => t ++ d.ex

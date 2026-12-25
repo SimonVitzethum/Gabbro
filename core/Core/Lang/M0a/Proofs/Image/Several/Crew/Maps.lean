@@ -14,7 +14,8 @@ namespace Gabbro.Core.S.Ledger
 open Gabbro.Core.Lang.M0a.OnS (drainAll_fst)
 
 variable {tr : STrace} {img : SImage} {os : Os} {hw : SHw} {W : Sites} {B : Book} {a b k len n nn r : Nat}
-  {args : List Nat} {s s' : SState} {t u : Thread} {e : SEv} {P : Nat → Sight → Prop} {σ : Sight}
+  {args : List Nat} {s s' : SState} {t u : Thread} {e : SEv} {P : Nat → Sight → Prop}
+  {T : How → Nat → Sight → Prop} {σ : Sight}
 
 /-- What the host hands out is apart from all that is mapped, but where the program names the place. -/
 def Apart (os : Os) : Prop := ∀ hist n args view mapped r ps a len a' len', os.answer hist n args view mapped r ps →
@@ -146,9 +147,9 @@ theorem went_unmap (hs' : Sees tr img W n B s k t σ) (ht : s.threads k = some t
     exact mask_congr fun b _ => (c5 b).symm
 
 /-- A look that finds no answer leaves the thread at a place of the text. -/
-theorem Case.missed (h : Case img os hw W P k σ) (hc : img.code σ.t.rip = some .syscall)
+theorem Case.missed (h : Case img os hw W T k σ) (hc : img.code σ.t.rip = some .syscall)
     (hl : os.looks (σ.t.reg .rax) σ.t.args = true) :
-    Quiet (img.ann σ.t.rip) ∧ P k { σ with t := missed hw σ.t } := by
+    Quiet (img.ann σ.t.rip) ∧ T .miss k { σ with t := missed hw σ.t } := by
   cases h with
   | step h1 h2 | take h1 h2 =>
     cases hc.symm.trans h1
@@ -159,9 +160,9 @@ theorem Case.missed (h : Case img os hw W P k σ) (hc : img.code σ.t.rip = some
   | unmap _ _ _ _ _ _ h1 => cases h1.symm.trans hl
 
 /-- A signal that ends a wait leaves the thread at a place of the text. -/
-theorem Case.woken (h : Case img os hw W P k σ) (hc : img.code σ.t.rip = some .syscall)
+theorem Case.woken (h : Case img os hw W T k σ) (hc : img.code σ.t.rip = some .syscall)
     (hb : os.blocks (σ.t.reg .rax) σ.t.args = true) (hs : os.signals = true) :
-    Quiet (img.ann σ.t.rip) ∧ P k { σ with t := woken hw σ.t } := by
+    Quiet (img.ann σ.t.rip) ∧ T .intr k { σ with t := woken hw σ.t } := by
   have no : ¬ (os.blocks (σ.t.reg .rax) σ.t.args = false ∨ os.signals = false) := fun h =>
     h.elim (fun h => by cases h.symm.trans hb) fun h => by cases h.symm.trans hs
   cases h with

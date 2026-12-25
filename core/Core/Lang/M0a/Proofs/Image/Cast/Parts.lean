@@ -2,6 +2,8 @@ module
 
 public import Core.Lang.M0a.Proofs.Image.Cast.Alike
 public import Core.Lang.M0a.Proofs.Image.Several.Crew.Far
+public import Core.Lang.M0a.Proofs.Image.Several.Text.Safe
+public import Core.Lang.M0a.Proofs.Image.Sim.Start
 
 /-
   A program of several contexts as the images of its contexts (`Cast`): where each begins, where its private memory
@@ -16,7 +18,7 @@ public import Core.Lang.M0a.Proofs.Image.Several.Crew.Far
 namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Ref
-open Gabbro.Core.S.Ledger (Case Safe Sites Sight InWord mask)
+open Gabbro.Core.S.Ledger (Sites Sight InWord mask)
 
 /-- The words the locks of a program use: the two of lock `l`, and the place of what it guards. -/
 inductive Latch where
@@ -119,8 +121,8 @@ structure Cast.Ok (Z : Cast) (img : S.SImage) (os : S.Os) (hw : S.SHw) (W : Site
   latched : Z.Latched W
   begins : ∀ c, Z.mem c → ∀ p : Pt, p.rip = Z.entry c →
     (c ≠ 0 → p.reg .rsp = 8 * (Z.img c).base) →
-    (∀ b, Z.Lands c b → p.view b = 0) → p.mapped = os.loaded → ∃ d, (∀ b n, d ≠ .gone b n) ∧
-      Z.Way c (Mid.first (Z.tree c) (Z.regs c)) d p
+    (∀ b, Z.Lands c b → p.view b = 0) → p.mapped = os.loaded →
+      Z.Way c (Mid.first (Z.tree c) (Z.regs c)) (.first (Z.img c).marked) p
 
 /-- The rooms whose bytes the program still has. -/
 def Due.rooms : Due → List (Nat × Nat) → List (Nat × Nat)
@@ -180,9 +182,6 @@ structure Cast.On (Z : Cast) (W : Sites) (os : S.Os) (c : Nat) (J : List Nat) (u
   keeps : Z.Keeps W c J u.regs.mine σ
   knows : Z.Knows c J u
   way : Z.Way c u d p
-
-/-- A place of the program. -/
-def Cast.At (Z : Cast) (W : Sites) (os : S.Os) (_ : Nat) (σ : Sight) : Prop := ∃ c J u d p, Z.On W os c J u d p σ
 
 variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {W : Sites} {c d e b : Nat} {J : List Nat}
   {L L' r : List (Nat × Nat)} {p q : Pt} {σ σ' : Sight} {u v : Mid} {own own' : Nat → Prop}

@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.Image.Cast.Parts
+public import Core.Lang.M0a.Proofs.Image.Cast.Trail
 
 /-
   The moves a context makes alone, each as a step of the books: an instruction (`Cast.Tends.step`), a call that asks or
@@ -13,11 +13,11 @@ public import Core.Lang.M0a.Proofs.Image.Cast.Parts
 namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Ref
-open Gabbro.Core.S.Ledger (Case Safe Sites Sight InWord mask norm mask_in woken)
+open Gabbro.Core.S.Ledger (Case How Sites Sight InWord mask norm mask_in woken)
 
 variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {W : Sites} {c d k n b : Nat} {J : List Nat}
   {L L' r : List (Nat × Nat)} {p q : Pt} {σ σ' : Sight} {u v : Mid} {i : S.SInstr} {m : Option S.SOp}
-  {T : Nat → Sight → Prop} {H : Nat → Option Nat}
+  {T : How → Nat → Sight → Prop} {H : Nat → Option Nat}
 
 /-- A word the lines of the context, which hold the locks `H`, may touch. -/
 def Cast.Mine (Z : Cast) (c : Nat) (H : Nat → Option Nat) (L : List (Nat × Nat)) (a : Nat) : Prop :=
@@ -46,7 +46,7 @@ theorem Cast.Tends.step (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c 
     (hi : (Z.img c).code p.rip = some (i, m)) (hs : simple i = true) (hm : S.Ledger.Quiet m)
     (ha : ∀ a, p.touches i = some a → Z.Mine c H L a)
     (hd : ∀ g, i = .div g → p.reg g ≠ 0 ∧ (p.reg .rdx * S.wordMod + p.reg .rax) / p.reg g < S.wordMod)
-    (hT : ∀ fr σ', Z.Tends os c L (p.after fr i) σ' → Z.Keeps W c J H σ' → T k σ') : Case img os hw W T k σ := by
+    (hT : ∀ fr σ', Z.Tends os c L (p.after fr i) σ' → Z.Keeps W c J H σ' → T .on k σ') : Case img os hw W T k σ := by
   obtain ⟨e1, e2⟩ := O.code c hc _ _ hi
   refine .step (by rw [h.rip]; exact e1) (simple_local hs) ⟨fun g hg => ?_, fun a h1 => ?_⟩ (fun a h1 b h2 h3 => ?_)
       (by rw [h.rip, e2]; exact hm)
@@ -84,11 +84,11 @@ theorem Cast.Tends.turn (h : Z.Tends os c L p σ) {t : S.Thread} (h0 : t.buf = [
 theorem Cast.Tends.calls (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c L p σ) (hK : Z.Keeps W c J H σ)
     (hi : (Z.img c).code p.rip = some (.syscall, none)) (hn : p.reg .rax = 0 ∨ p.reg .rax = 1 ∨ p.reg .rax = 9)
     (h8 : p.reg .rax = 1 → p.reg .r8 = 0)
-    (hT : ∀ r c' e σ', r < 2 ^ 64 → Z.Tends os c L (p.answer r c' e) σ' → Z.Keeps W c J H σ' → T k σ')
+    (hT : ∀ r c' e σ', r < 2 ^ 64 → Z.Tends os c L (p.answer r c' e) σ' → Z.Keeps W c J H σ' → T .on k σ')
     (hl : p.reg .rax = 9 → ∀ c' e σ', Z.Tends os c L ((((p.set .rax 0).set .rdx 0).set .rcx c').set .r11 e).next σ' →
-      Z.Keeps W c J H σ' → T k σ')
+      Z.Keeps W c J H σ' → T .miss k σ')
     (hw' : p.reg .rax = 0 → ∀ c' e σ', Z.Tends os c L (p.answer (2 ^ 64 - 4) c' e) σ' → Z.Keeps W c J H σ' →
-      T k σ') : Case img os hw W T k σ := by
+      T .intr k σ') : Case img os hw W T k σ := by
   obtain ⟨e1, e2⟩ := O.code c hc _ _ hi
   have hr : σ.t.reg .rax = p.reg .rax := congrFun h.reg _
   have ne : ∀ n, n ≠ 0 → n ≠ 1 → n ≠ 9 → σ.t.reg .rax ≠ n := fun n h1 h2 h3 h4 => by
@@ -156,9 +156,9 @@ theorem Cast.Tends.maps (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c 
     (hT : ∀ b c' e σ', Maps b n → (∀ q ∈ p.mapped, 8 * b + 8 * n ≤ q.1 ∨ q.1 + q.2 ≤ 8 * b) →
       Z.Tends os c ((b, n) :: L) { p.answer (8 * b) c' e with
         view := S.zeroed p.view (8 * b) (8 * n), mapped := (8 * b, 8 * n) :: p.mapped } σ' →
-      Z.Keeps W c J H σ' → T k σ')
+      Z.Keeps W c J H σ' → T .on k σ')
     (hT' : ∀ r c' e σ', r < 2 ^ 64 → (∀ b, r = 8 * b → ¬ Maps b n) → Z.Tends os c L (p.answer r c' e) σ' →
-      Z.Keeps W c J H σ' → T k σ') : Case img os hw W T k σ := by
+      Z.Keeps W c J H σ' → T .on k σ') : Case img os hw W T k σ := by
   obtain ⟨e1, e2⟩ := O.code c hc _ _ hi
   have hr : σ.t.reg .rax = 2 := (congrFun h.reg _).trans hx
   have hsz : σ.t.args.getD 0 0 = 8 * n := (congrFun h.reg _).trans hn
@@ -225,9 +225,9 @@ theorem Cast.Tends.maps (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c 
 theorem Cast.Tends.unmaps (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c ((b, n) :: L) p σ)
     (hK : Z.Keeps W c J H σ) (hi : (Z.img c).code p.rip = some (.syscall, none)) (hx : p.reg .rax = 10)
     (h1 : p.reg .rdi = 8 * b) (h2 : p.reg .rsi = 8 * n)
-    (hT : ∀ r c' e σ', r < 2 ^ 64 → Z.Tends os c L (p.answer r c' e) σ' → Z.Keeps W c J H σ' → T k σ')
+    (hT : ∀ r c' e σ', r < 2 ^ 64 → Z.Tends os c L (p.answer r c' e) σ' → Z.Keeps W c J H σ' → T .on k σ')
     (hT' : ∀ c' e σ', Z.Tends os c L { p.answer 0 c' e with mapped := p.mapped.erase (8 * b, 8 * n) } σ' →
-      Z.Keeps W c J H σ' → T k σ') : Case img os hw W T k σ := by
+      Z.Keeps W c J H σ' → T .on k σ') : Case img os hw W T k σ := by
   obtain ⟨e1, e2⟩ := O.code c hc _ _ hi
   have hr : σ.t.reg .rax = 10 := (congrFun h.reg _).trans hx
   have ne : ∀ n, n ≠ 10 → σ.t.reg .rax ≠ n := fun n h1 h2 => h1 (h2.symm.trans hr)

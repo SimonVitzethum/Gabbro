@@ -231,63 +231,75 @@ theorem Act.owns (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B)
   | crash h1 => exact absurd h1 hcr
   | _ => exact Iff.rfl
 
-/-- What a thread owns stays in memory as it is while others move. -/
-theorem Act.keeps (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B) (hw' : World tr img W n B s)
-    (hs : SStep img.code os hw s e s') (hcr : e ≠ .crash) (he : Else e k)
-    (hb : B.own b = some k) : s'.mem b = s.mem b := by
+/-- **A byte stays in memory as it is** where it lies in no word of a lock, no thread that acts has buffered a store of
+    it, and it is owned or a lock's. -/
+theorem Act.fixes (h : Act tr img os W n B s e s' B') (hs : SStep img.code os hw s e s') (hcr : e ≠ .crash)
+    (h1 : ∀ l' w, W.Word l' w → ¬ InWord w b)
+    (h2 : ∀ j p, evOf e = some j → p ∈ bufOf s j → ¬ (p.addr ≤ b ∧ b < p.addr + p.bytes.length))
+    (h3 : B.own b ≠ none ∨ ∃ l, W.Of l b) : s'.mem b = s.mem b := by
   have hc := h.calm hcr
-  have word : ∀ {l' w}, W.Word l' w → ¬ InWord w b := fun h2 h3 => by cases (ho.queue_free h2 h3).symm.trans hb
   have store : ∀ {w v}, ¬ InWord w b → write64 s.mem (8 * w) v b = s.mem b := fun h1 => if_neg fun h2 => h1 h2
   have free : Free img os s e → s'.mem b = s.mem b := fun h1 => by
     cases hs with
     | exec h1' _ _ h4 _ h6 =>
       cases h6 <;> first | rfl | exact absurd h4 (h1 _ _ _)
-    | @drain j t p rest h2 h3 =>
-      refine apply_apart fun h4 => he (congrArg some ?_)
-      have h5 : p ∈ bufOf s j := by rw [bufOf_some h2, h3]; exact List.mem_cons_self
-      exact Option.some.inj ((hw'.buffered ho h5 h4.1 h4.2).symm.trans hb)
-    | @call j r t ps h2 =>
+    | @drain j t p rest h4 h5 =>
+      exact apply_apart (h2 j p rfl (by rw [bufOf_some h4, h5]; exact List.mem_cons_self))
+    | @call j r t ps h4 =>
       cases (show ps = [] from hc)
-      refine call_mem h2 (fun a len h3 => by cases h1.2.2.1.symm.trans h3) fun p hp h4 => he (congrArg some ?_)
-      exact Option.some.inj ((hw'.buffered ho hp h4.1 h4.2).symm.trans hb)
+      exact call_mem h4 (fun a len h3 => by cases h1.2.2.1.symm.trans h3) fun p hp => h2 j p rfl hp
     | _ => first | exact hc.elim | rfl
   have call : ∀ {j nn args r}, e = .call j nn args r [] →
       (∀ a len, os.maps nn args r = some (a, len) → ¬ (a ≤ b ∧ b < a + len)) → s'.mem b = s.mem b := by
-    rintro j nn args r rfl h2
+    rintro j nn args r rfl h4
     obtain ⟨t, h3, _, rfl, rfl, rfl, _⟩ := step_call hs
-    refine call_mem h3 h2 fun p hp h4 => he (congrArg some ?_)
-    exact Option.some.inj ((hw'.buffered ho hp h4.1 h4.2).symm.trans hb)
+    exact call_mem h3 h4 fun p hp => h2 j p rfl hp
   cases h with
   | run _ _ h3 => exact free h3
   | drain h1 => subst h1; exact free trivial
-  | @look l j v rip o d t he' h1 h2 h3 =>
+  | @look l j v rip o d t he' g1 g2 g3 =>
     subst he'
     cases hs with
     | exec h1' _ _ h4' _ h6' =>
-      cases h2.symm.trans h1'
-      cases h1.symm.trans h4'
+      cases g2.symm.trans h1'
+      cases g1.symm.trans h4'
       cases h6' with
       | locked =>
         show write64 s.mem (t.addr o) _ b = _
-        rw [h3]
-        exact store (word (.inr rfl))
-  | enter he' h1 h2 h3 =>
+        rw [g3]
+        exact store (h1 _ _ (.inr rfl))
+  | enter he' g1 g2 g3 =>
     subst he'
-    rw [(step_xadd hs h1 h2).2.2, h3]
-    exact store (word (.inl rfl))
+    rw [(step_xadd hs g1 g2).2.2, g3]
+    exact store (h1 _ _ (.inl rfl))
   | take _ _ h3 => exact free h3
-  | leave he' h1 h2 h3 =>
+  | leave he' g1 g2 g3 =>
     subst he'
-    rw [(step_xadd hs h1 h2).2.2, h3]
-    exact store (word (.inr rfl))
+    rw [(step_xadd hs g1 g2).2.2, g3]
+    exact store (h1 _ _ (.inr rfl))
   | start P h1 h2 h3 => exact call h1 (no_maps h3)
   | finish h1 h2 h3 h4 => exact call h1 (no_maps h4)
   | join _ _ h3 => exact free h3
-  | @gain j nn r a len args h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
-    refine call h1 fun a' len' h10 h11 => ?_
-    cases h4.symm.trans h10
-    cases (h9 b h11).symm.trans hb
+  | @gain j nn r a len args g1 g2 _ g4 _ _ _ g8 g9 =>
+    refine call g1 fun a' len' h10 h11 => ?_
+    cases g4.symm.trans h10
+    exact h3.elim (fun h => h (g9 b h11)) fun ⟨l, h⟩ => g8 l b h h11
   | lose h1 h2 h3 h4 => exact call h1 (no_maps h4)
   | crash h1 => exact absurd h1 hcr
+
+/-- What a thread owns stays in memory as it is while others move. -/
+theorem Act.keeps (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B) (hw' : World tr img W n B s)
+    (hs : SStep img.code os hw s e s') (hcr : e ≠ .crash) (he : Else e k)
+    (hb : B.own b = some k) : s'.mem b = s.mem b :=
+  h.fixes hs hcr (fun _ _ h2 h3 => by cases (ho.queue_free h2 h3).symm.trans hb) (fun _ _ h1 hp h4 => he (h1.trans
+    (congrArg some (Option.some.inj ((hw'.buffered ho hp h4.1 h4.2).symm.trans hb))))) (.inl (by rw [hb]; exact nofun))
+
+/-- **What a free lock keeps stays in memory as it is**, whoever moves. -/
+theorem Act.rests (h : Act tr img os W n B s e s' B') (ho : Ordered tr img W n B) (hw' : World tr img W n B s)
+    (hs : SStep img.code os hw s e s') (hcr : e ≠ .crash) (hk : W.keeps l b) (hl : (B.ring l).held = false) :
+    s'.mem b = s.mem b :=
+  h.fixes hs hcr (fun l' w h1 => W.keeps_word l l' w b hk h1)
+    (fun _ _ _ hp h4 => by cases (hw'.buffered ho hp h4.1 h4.2).symm.trans ((ho.ring l).free b hk hl).1)
+    (.inr ⟨l, .inr hk⟩)
 
 end Gabbro.Core.S.Ledger

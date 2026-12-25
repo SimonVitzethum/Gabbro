@@ -202,10 +202,6 @@ theorem cast_kid (hp : p.Ok) (i : Nat) : (p.cast hp).kid (p.firstStarted + i) = 
   show _ + (p.code.slots + (p.firstStarted + i - p.firstStarted)) = _
   rw [place_of]
 
-theorem first_plain (n : Nat) : ∀ b m, Due.first n ≠ .gone b m := fun b m => by
-  rw [Due.first]
-  split <;> exact nofun
-
 variable (hp : p.Ok)
 
 include hp in

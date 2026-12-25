@@ -14,6 +14,18 @@ namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Ref
 
+/-- What a deed is among the exchanges of the source. -/
+def Deed.ex : Deed → List Exchange
+  | .room _ n => [.room n true]
+  | .noRoom n => [.room n false]
+  | .send c v => [.send c v]
+  | .ask q => [.ask q]
+  | .look q w => [.look q w]
+  | .drop .. | .held => []
+
+/-- The exchanges of a line. -/
+def exOf (d : Option Deed) : List Exchange := d.elim [] Deed.ex
+
 /-- After the exchanges `t` the lines `k` run from `R`: `G` holds at every line they come to, and `E` at their end. -/
 structure Obey (G : List Exchange → Atom → Regs → Prop) (E : List Exchange → Regs → Prop) (t : List Exchange) (R : Regs)
     (k : KCode) : Prop where
@@ -51,51 +63,69 @@ theorem Obeys.act {a : Atom} {ev : List Exchange} (hd : a.Does R ev S) (h : Obey
   h.past fun _ h => ⟨fun hl => by rw [List.append_assoc]; exact h.at_ (.atom hd hl),
     fun hl => by rw [List.append_assoc]; exact h.fin (.atom hd hl)⟩
 
-/-- **What is told of the lines stays told** after a step of them, which starts no context. -/
-theorem Mid.Step.obeys {d : Option Deed} (h : u.Step d v) (hf : Obeys G u.rest t u.regs u.now) (hv : v.over = false) :
-    ∃ t', startsOf t' = startsOf t ∧ Obeys G v.rest t' v.regs v.now := by
+/-- **What is told of the lines stays told** after a step of them, with its exchanges. -/
+theorem Mid.Step.told {d : Option Deed} (h : u.Step d v) (hf : Obeys G u.rest t u.regs u.now) (hv : v.over = false) :
+    Obeys G v.rest (t ++ exOf d) v.regs v.now := by
   have act : ∀ {R S : Regs} {a : Atom} {k : KCode} {K : List KCode} {ev : List Exchange}, a.Does R ev S →
-      startsOf ev = [] → Obeys G K t R (.atom a k) → ∃ t', startsOf t' = startsOf t ∧ Obeys G K t' S k :=
-    fun hd h1 h => ⟨_, by rw [startsOf_append, h1, List.append_nil], h.act hd⟩
+      Obeys G K t R (.atom a k) → Obeys G K (t ++ ev) S k := fun hd h => h.act hd
+  have nil : t ++ exOf none = t := List.append_nil t
   cases h with
   | @pop R B L k K =>
-    refine ⟨t, rfl, ?_⟩
+    rw [nil]
     have := Obey.fin hf (.done _)
     rwa [List.append_nil] at this
-  | set => exact ⟨t, rfl, hf.past fun _ h => ⟨fun hl => h.at_ (.set hl), fun hl => h.fin (.set hl)⟩⟩
-  | load h1 h2 => exact act (.load h1 h2) rfl hf
-  | store h1 h2 => exact act (.store h1 h2) rfl hf
-  | room h1 _ _ => exact act (.granted h1) rfl hf
-  | noRoom h1 => exact act (.refused h1) rfl hf
-  | drop h1 => exact act (.free h1) rfl hf
-  | send h1 => exact act (.send h1) rfl hf
-  | ask => exact act .ask rfl hf
-  | take h1 => exact act (.take h1) rfl hf
-  | present => exact act .present rfl hf
-  | payload => exact act .payload rfl hf
-  | held h1 => exact act (.assert h1) rfl hf
+  | set =>
+    rw [nil]
+    exact hf.past fun _ h => ⟨fun hl => h.at_ (.set hl), fun hl => h.fin (.set hl)⟩
+  | load h1 h2 => exact act (.load h1 h2) hf
+  | store h1 h2 => exact act (.store h1 h2) hf
+  | room h1 _ _ => exact act (.granted h1) hf
+  | noRoom h1 => exact act (.refused h1) hf
+  | drop h1 => exact act (.free h1) hf
+  | send h1 => exact act (.send h1) hf
+  | ask => exact act .ask hf
+  | take h1 => exact act (.take h1) hf
+  | present => exact act .present hf
+  | payload => exact act .payload hf
+  | held h1 => exact act (.assert h1) hf
   | stop => cases hv
   | skip h =>
-    exact ⟨t, rfl, hf.past fun _ hf => ⟨fun hl => hf.at_ (.condPast (tr := []) (by rw [if_pos h]; exact .done _) hl),
-      fun hl => hf.fin (.cond (tr := []) (by rw [if_pos h]; exact .done _) hl)⟩⟩
+    rw [nil]
+    exact hf.past fun _ hf => ⟨fun hl => hf.at_ (.condPast (tr := []) (by rw [if_pos h]; exact .done _) hl),
+      fun hl => hf.fin (.cond (tr := []) (by rw [if_pos h]; exact .done _) hl)⟩
   | enter h =>
-    exact ⟨t, rfl, hf.into fun _ hf => ⟨fun hl => hf.at_ (.condIn (by rw [if_neg h]; exact hl)),
+    rw [nil]
+    exact hf.into fun _ hf => ⟨fun hl => hf.at_ (.condIn (by rw [if_neg h]; exact hl)),
       fun h1 => ⟨fun hl => by rw [List.append_assoc]; exact hf.at_ (.condPast (by rw [if_neg h]; exact h1) hl),
-        fun hl => by rw [List.append_assoc]; exact hf.fin (.cond (by rw [if_neg h]; exact h1) hl)⟩⟩⟩
+        fun hl => by rw [List.append_assoc]; exact hf.fin (.cond (by rw [if_neg h]; exact h1) hl)⟩⟩
   | other h =>
-    exact ⟨t, rfl, hf.into fun _ hf => ⟨fun hl => hf.at_ (.altIn (by rw [if_pos h]; exact hl)),
+    rw [nil]
+    exact hf.into fun _ hf => ⟨fun hl => hf.at_ (.altIn (by rw [if_pos h]; exact hl)),
       fun h1 => ⟨fun hl => by rw [List.append_assoc]; exact hf.at_ (.altPast (by rw [if_pos h]; exact h1) hl),
-        fun hl => by rw [List.append_assoc]; exact hf.fin (.alt (by rw [if_pos h]; exact h1) hl)⟩⟩⟩
+        fun hl => by rw [List.append_assoc]; exact hf.fin (.alt (by rw [if_pos h]; exact h1) hl)⟩⟩
   | one h =>
-    exact ⟨t, rfl, hf.into fun _ hf => ⟨fun hl => hf.at_ (.altIn (by rw [if_neg h]; exact hl)),
+    rw [nil]
+    exact hf.into fun _ hf => ⟨fun hl => hf.at_ (.altIn (by rw [if_neg h]; exact hl)),
       fun h1 => ⟨fun hl => by rw [List.append_assoc]; exact hf.at_ (.altPast (by rw [if_neg h]; exact h1) hl),
-        fun hl => by rw [List.append_assoc]; exact hf.fin (.alt (by rw [if_neg h]; exact h1) hl)⟩⟩⟩
+        fun hl => by rw [List.append_assoc]; exact hf.fin (.alt (by rw [if_neg h]; exact h1) hl)⟩⟩
   | leave h =>
-    exact ⟨t, rfl, hf.past fun _ hf => ⟨fun hl => hf.at_ (.loopPast h hl), fun hl => hf.fin (.loopEnd h hl)⟩⟩
+    rw [nil]
+    exact hf.past fun _ hf => ⟨fun hl => hf.at_ (.loopPast h hl), fun hl => hf.fin (.loopEnd h hl)⟩
   | again h =>
-    exact ⟨t, rfl, hf.into fun _ hf => ⟨fun hl => hf.at_ (.loopIn h hl),
+    rw [nil]
+    exact hf.into fun _ hf => ⟨fun hl => hf.at_ (.loopIn h hl),
       fun h1 => ⟨fun hl => by rw [List.append_assoc]; exact hf.at_ (.loopPass h h1 hl),
-        fun hl => by rw [List.append_assoc]; exact hf.fin (.loopPass h h1 hl)⟩⟩⟩
+        fun hl => by rw [List.append_assoc]; exact hf.fin (.loopPass h h1 hl)⟩⟩
+
+/-- A step of the lines starts no context. -/
+theorem ex_starts (d : Option Deed) : startsOf (exOf d) = [] := by
+  cases d with
+  | none => rfl
+  | some d => cases d <;> rfl
+
+theorem Mid.Step.obeys {d : Option Deed} (h : u.Step d v) (hf : Obeys G u.rest t u.regs u.now) (hv : v.over = false) :
+    ∃ t', startsOf t' = startsOf t ∧ Obeys G v.rest t' v.regs v.now :=
+  ⟨_, by rw [startsOf_append, ex_starts, List.append_nil], h.told hf hv⟩
 
 theorem Hush.obeys (h : Hush u v) (hf : Obeys G u.rest t u.regs u.now) (hv : v.over = false) :
     ∃ t', startsOf t' = startsOf t ∧ Obeys G v.rest t' v.regs v.now := by

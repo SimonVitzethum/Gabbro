@@ -36,7 +36,7 @@ theorem Takes.along (hy : I.yard = none) (h : Takes I T u d p) :
   cases h with
   | go h1 h2 h3 h4 => exact .go h1 h2 h3 fun fr => ⟨h4 fr, .inl rfl⟩
   | held h1 h2 h3 h4 => exact .held h1 h2 h3 ⟨h4, one h3⟩
-  | drop h1 h2 h3 h4 h5 h6 h7 => exact .drop h1 h2 h3 h4 h5 h6 ⟨h7, one h3⟩
+  | drop h1 h2 h3 h4 h5 h6 h7 h8 => exact .drop h1 h2 h3 h4 h5 h6 ⟨h7, one h3⟩ h8
   | given h1 h2 h3 h4 => exact .given h1 h2 h3 ⟨h4, .inl rfl⟩
   | enter h1 h2 h3 h4 h5 => exact .enter h1 h2 h3 h4 ⟨h5, .inl rfl⟩
   | leave h1 h2 h3 h4 => exact .leave h1 h2 h3 ⟨h4, .inl rfl⟩

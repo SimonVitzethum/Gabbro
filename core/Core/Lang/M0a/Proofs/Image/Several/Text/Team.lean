@@ -51,12 +51,14 @@ variable (img : SImage) (os : Os) (hw : SHw) (W : Sites) (G : Nat → Sight → 
 def Job (a z : Nat) : Prop :=
   ∀ k p, p.at_ = a → p.reg .rbp = 8 * π.y₁.base → p.reg .r8 = 0 → (∀ b, π.G b → p.own b) →
     (∀ q, q.at_ = z → q.stand = p.stand → q.deal = p.deal → q.reg .rbp = p.reg .rbp → q.reg .r8 = p.reg .r8 →
-      q.own = p.own → (∀ b, ¬ π.G b → q.val b = p.val b) → π.V q.val → From img os hw W G k q) → From img os hw W G k p
+      q.own = p.own → (∀ b, ¬ π.G b → q.val b = p.val b) → π.V q.val → From img os hw W (Trail.free G) k q) → From img
+          os hw W (Trail.free G) k p
 
 /-- The text from `a` to `z` goes on with the bytes `G`, where `V` is true. -/
 def Rest (a z : Nat) : Prop :=
   ∀ k p, p.at_ = a → (∀ b, π.G b → p.own b) → π.V p.val →
-    (∀ q, q.at_ = z → q.stand = p.stand → q.deal = p.deal → From img os hw W G k q) → From img os hw W G k p
+    (∀ q, q.at_ = z → q.stand = p.stand → q.deal = p.deal → From img os hw W (Trail.free G) k q) → From img os hw W
+        (Trail.free G) k p
 
 /-- The text of the two contexts. -/
 structure Team : Prop where
@@ -92,7 +94,7 @@ structure Plan.Sound : Prop where
 end
 
 variable {img : SImage} {os : Os} {hw : SHw} {W : Sites} {G : Nat → Sight → Prop}
-  {π : Plan} {k l r : Nat} {p q : Place} {y : Yard}
+  {π : Plan} {k : Walk Unit} {l r : Nat} {p q : Place} {y : Yard}
 
 theorem free_cell {s : Nat} : ∀ c : S.GReg, c = .rbp ∨ c = .r8 ∨ c = .rax → cellOf s ≠ .reg c := by
   intro c hc e
@@ -106,10 +108,11 @@ theorem From.test {s t v : Nat} (hy : Low y) (o : Holds img p.at_ (testI s t)) (
     (hs : ∀ i, cellOf s = .slot i → i < 2 ^ 28 ∧ ∀ b, InWord (y.word i) b → p.own b)
     (h : ∀ q, q.at_ = (if v = 0 then t else p.at_ + 3) → q.reg .rax = v → (∀ g, g ≠ .rax → q.reg g = p.reg g) → q.own =
         p.own →
-      q.val = p.val → q.stand = p.stand → q.deal = p.deal → q.alone = p.alone → From img os hw W G k q) :
-    From img os hw W G k p := by
+      q.val = p.val → q.stand = p.stand → q.deal = p.deal → q.alone = p.alone → From img os hw W (Trail.free G) k q) :
+    From img os hw W (Trail.free G) k p := by
   have go : ∀ u : Place, u.at_ = p.at_ + 1 → u.reg .rax = v → (∀ g, g ≠ .rax → u.reg g = p.reg g) → u.own = p.own →
-      u.val = p.val → u.stand = p.stand → u.deal = p.deal → u.alone = p.alone → From img os hw W G k u := by
+      u.val = p.val → u.stand = p.stand → u.deal = p.deal → u.alone = p.alone → From img os hw W (Trail.free G) k u :=
+          by
     intro u c1 c2 c3 c4 c5 c6 c7 c8
     have flag : ∀ f, f = cmpFlags (u.reg .rax) (u.reg .r8) → (Cond.holds .e f = true ↔ v = 0) := by
       rintro f rfl
@@ -117,9 +120,9 @@ theorem From.test {s t v : Nat} (hy : Low y) (o : Holds img p.at_ (testI s t)) (
       show decide (word v = word 0) = true ↔ _
       rw [word_id hv, word_zero]
       exact decide_eq_true_iff
-    refine From.of (.cmp (by rw [c1]; exact (o 1 _ rfl).1) (by rw [c1]; exact quiet_at (o 1 _ rfl).2) (From.of ?_))
+    refine From.of (.cmp (by rw [c1]; exact (o 1 _ rfl).1) (by rw [c1]; exact (o 1 _ rfl).2) (From.of ?_))
     have o2 : img.code (u.at_ + 1) = some (.jcc .e t) := by rw [c1]; exact (o 2 _ rfl).1
-    have o3 : Quiet (img.ann (u.at_ + 1)) := by rw [c1]; exact quiet_at (o 2 _ rfl).2
+    have o3 : img.ann (u.at_ + 1) = none := by rw [c1]; exact (o 2 _ rfl).2
     by_cases h2 : v = 0
     · exact .jcc o2 o3 (h _ (if_pos h2).symm c2 c3 c4 c5 c6 c7 c8) fun σ hσ =>
         absurd (hσ.flags.2.symm.trans ((flag _ hσ.flags.1).mpr h2)) Bool.false_ne_true
@@ -132,12 +135,12 @@ theorem From.test {s t v : Nat} (hy : Low y) (o : Holds img p.at_ (testI s t)) (
   cases hc : cellOf s with
   | reg g =>
     rw [hc] at o0 h1
-    exact From.of (.movRR o0.1 (quiet_at o0.2) (go _ rfl (by rw [← h1] at hv ⊢; exact e _ hv)
+    exact From.of (.movRR o0.1 o0.2 (go _ rfl (by rw [← h1] at hv ⊢; exact e _ hv)
       (fun g c1 => put_other c1) rfl rfl rfl rfl rfl))
   | slot i =>
     rw [hc] at o0 h1
     obtain ⟨h3, h4⟩ := hs i hc
-    exact From.of (.load (w := y.word i) o0.1 (quiet_at o0.2) (slot_addr hy hb h3) h4 (go _ rfl
+    exact From.of (.load (w := y.word i) o0.1 o0.2 (slot_addr hy hb h3) h4 (go _ rfl
       (by rw [← h1] at hv ⊢; exact e _ hv) (fun g c1 => put_other c1) rfl rfl rfl rfl rfl))
 
 /-- A start and the test of whether a thread runs: to `t` where the host started none. -/
@@ -147,9 +150,10 @@ theorem From.start {s c t : Nat} (Q : Nat → Prop) (R : (Nat → Prop) → Byte
     (hsp : y.stack c < 2 ^ 64) (hk : y.kid c < 2 ^ 28) (hs : ∀ i, cellOf s = .slot i → i < 2 ^ 28 ∧ i ≠ y.kid c ∧
       ∀ b, InWord (y.word i) b → ¬ Q b ∧ p.own b)
     (h1 : ∀ b, Q b → p.own b) (h2 : ∀ b, InWord (y.word (y.kid c)) b → ¬ Q b ∧ p.own b)
-    (h3 : ∀ r q, Begun y Q R s c r (p.at_ + 16) p q → From img os hw W G k q)
-    (h5 : ∀ q, Refused y s c t p q → From img os hw W G k q)
-    (h4 : ∀ j q, Born Q R (y.entry c) (y.stack c) p q → From img os hw W G j q) : From img os hw W G k p := by
+    (h3 : ∀ r q, Begun y Q R s c r (p.at_ + 16) p q → From img os hw W (Trail.free G) k q)
+    (h5 : ∀ q, Refused y s c t p q → From img os hw W (Trail.free G) k q)
+    (h4 : ∀ (j : Walk Unit) q, Born Q R (y.entry c) (y.stack c) p q → From img os hw W (Trail.free G) j q) : From img
+        os hw W (Trail.free G) k p := by
   have zero : word 0 = 0 := word_zero
   have rax : ∀ {q x : Place}, x.reg .rax < 2 ^ 64 → (∀ g, g ≠ .rax → x.reg g = q.reg g) → (∀ g, q.reg g < 2 ^ 64) →
       ∀ g, x.reg g < 2 ^ 64 := fun {q x} c1 c2 c3 g => by
@@ -169,7 +173,9 @@ theorem From.start {s c t : Nat} (Q : Nat → Prop) (R : (Nat → Prop) → Byte
       show wordOf x.val _ = v
       rw [c2]
       exact c3
-  refine From.of (.spawnI Q R hy hos o hb he hsp hk hs h1 h2 (fun r q d => ?_) (fun q d => ?_) h4)
+  refine From.of (.spawnI (g₀ := ()) (g₁ := ()) Q R hy hos o hb he hsp hk hs h1 h2 (fun r q d => ?_) (fun q d => ?_)
+    (fun j q hj d σ τ _ _ hτ => .born (g := ()) hj trivial (h4 ⟨(), j⟩ q d τ hτ)) (fun _ _ _ _ => trivial)
+      fun _ _ _ _ => trivial)
   · refine From.test (t := t) hy (d.at_ ▸ o') ((d.reg .rbp nofun nofun nofun nofun nofun nofun
       (free_cell _ (.inl rfl))).trans ((congrArg word hb).trans (word_id hy.word))) ((d.reg .r8 nofun nofun nofun nofun
         nofun nofun (free_cell _ (.inr (.inl rfl)))).trans ((congrArg word hz).trans zero)) (small_word (by decide))
@@ -193,19 +199,27 @@ theorem From.start {s c t : Nat} (Q : Nat → Prop) (R : (Nat → Prop) → Byte
 /-- The first instructions of a context. -/
 theorem From.set_ (hy : Low y) (o : Holds img p.at_ (setI y))
     (h : ∀ q, q.at_ = p.at_ + 2 → q.reg .rbp = 8 * y.base → q.reg .r8 = 0 → q.own = p.own → q.val = p.val →
-      q.stand = p.stand → q.deal = p.deal → From img os hw W G k q) : From img os hw W G k p := by
+      q.stand = p.stand → q.deal = p.deal → From img os hw W (Trail.free G) k q) : From img os hw W (Trail.free G) k p
+          := by
   have e1 : put (put p.reg .rbp (8 * y.base)) .r8 0 .rbp = 8 * y.base := put_apart nofun (put_word hy.word)
   have e2 : put (put p.reg .rbp (8 * y.base)) .r8 0 .r8 = 0 := put_same.trans word_zero
-  refine From.of (.movRI (o 0 _ rfl).1 (quiet_at (o 0 _ rfl).2) (From.of ?_))
-  exact .movRI (o 1 _ rfl).1 (quiet_at (o 1 _ rfl).2) (h _ rfl e1 e2 rfl rfl rfl rfl)
+  refine From.of (.movRI (o 0 _ rfl).1 (o 0 _ rfl).2 (From.of ?_))
+  exact .movRI (o 1 _ rfl).1 (o 1 _ rfl).2 (h _ rfl e1 e2 rfl rfl rfl rfl)
 
 /-- A thread that stands at no lock is ready for one. -/
 theorem ready_out (h : ∀ l, p.stand l = .out) : Ready W l p := ⟨h l, fun l' h1 => by cases (h l').symm.trans h1⟩
 
+/-- The end of a thread, where a trail tells nothing. -/
+theorem silent_end {F : Nat → Sight → Prop} {k : Walk Unit} {m : Option SOp} (σ τ : Sight)
+    (_ : σ.t.rip = p.at_ + 4) (_ : σ.t.reg .rbp = p.reg .rbp) (_ : Calling p (p.at_ + 5) 4 0 τ) : ∃ g, ((Trail.free
+        F).link k.tale σ .on τ g ∨
+      m = none ∧ g = k.tale) ∧ ∀ ρ, Calling p (p.at_ + 5) 4 0 ρ → ∃ g', (Trail.free F).link g ρ .gone ρ g' :=
+  ⟨(), .inl trivial, fun _ _ => ⟨(), trivial⟩⟩
+
 /-- **Context 1 is safe** from its first instruction on, and leaves what it agreed to. -/
 theorem Team.second_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1 : p.at_ = π.y₀.entry π.c)
     (h2 : ∀ b, p.own b ↔ π.G b) (h3 : ∀ l, p.stand l = .out) (h4 : p.deal.due = π.leaves) :
-    From img os hw W G k p := by
+    From img os hw W (Trail.free G) k p := by
   refine From.set_ g.fits₁.high (h1 ▸ h.set₁) fun u a1 a2 a3 a4 _ a6 a7 => ?_
   refine h.job k u (by rw [a1, h1]) a2 a3 (fun b hb => by rw [a4]; exact (h2 b).mpr hb)
     fun v c1 c2 c3 c4 c5 c6 _ c8 => ?_
@@ -214,7 +228,7 @@ theorem Team.second_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1
     (fun b hb => ⟨by rw [c6, a4]; exact (h2 b).mpr hb, fun h5 => (g.loaded b (.inr hb)).2 π.l (.inr h5)⟩)
     fun w d1 d2 d3 _ _ d5 => ?_
   obtain ⟨m, e1, e2⟩ := h.end₁
-  refine From.of (.endI g.serves e1 (d1 ▸ e2) (by rw [d2]; exact hv) fun val e3 => ?_)
+  refine From.of (.endI g.serves e1 (d1 ▸ e2) (by rw [d2]; exact hv) (fun val e3 => ?_) silent_end)
   rw [d3, c3, a7, h4]
   refine ⟨fun b hb => (d5 b hb).1, g.local_ _ _ (fun b hb => ?_) c8⟩
   exact (d5 b hb).2.symm.trans (e3 b (d5 b hb).1).symm
@@ -222,7 +236,7 @@ theorem Team.second_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1
 /-- **Context 0 is safe** from the start of the machine on, and so is the one it starts. -/
 theorem Team.first_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1 : p.at_ = 0)
     (h2 : ∀ b, π.uses b → p.own b) (h3 : ∀ l, p.stand l = .out)
-    (h5 : p.deal = ⟨fun _ _ => True, fun _ => none⟩) : From img os hw W G k p := by
+    (h5 : p.deal = ⟨fun _ _ => True, fun _ => none⟩) : From img os hw W (Trail.free G) k p := by
   refine From.set_ g.fits₀.high (h1 ▸ h.set₀) fun v a1 a2 a3 a4 _ a6 a7 => ?_
   have slot₀ : ∀ i, i < 2 ^ 28 → ∀ b, InWord (π.y₀.word i) b → ¬ π.G b ∧ v.own b := fun i hi b hb =>
     ⟨fun h6 => g.apart b h6 i hi hb, by rw [a4]; exact h2 b (.inl ⟨i, hi, hb⟩)⟩
@@ -245,7 +259,9 @@ theorem Team.first_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1 
     have x1 : x.deal = v.deal.started r ⟨(π.y₀.entry π.c, 0), π.leaves⟩ := e3.trans d.deal
     refine From.of (.joinI (y := π.y₀) (c := π.c) (j := r) (K := ⟨(π.y₀.entry π.c, 0), π.leaves⟩) g.fits₀.high
       g.serves (e1 ▸ h.waits) e4 g.kid g.number ⟨fun b hb => (e5 b hb).1, ?_⟩
-      (Nat.lt_of_lt_of_le d.small (Nat.sub_le _ _)) ?_ g.context fun got z f => ?_)
+      (Nat.lt_of_lt_of_le d.small (Nat.sub_le _ _)) ?_ g.context
+      fun got z f _ τ _ _ c =>
+        .link (g := ()) trivial fun _ => (?_ : From img os hw W (Trail.free G) k z) τ c)
     · exact (read64_congr fun b f1 f2 => (e5 b ⟨f1, f2⟩).2).trans d.kid
     · rw [x1]
       exact Function.update_self ..
@@ -253,11 +269,11 @@ theorem Team.first_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1 
       refine h.rest k z (by rw [f.at_, e1]) (fun b hb => (f.own b).mpr (.inl (f1 b hb)))
         (g.local_ _ _ (fun b hb => mask_in (f1 b hb)) f2) fun z' i1 i2 i3 => ?_
       obtain ⟨m, i4, i5⟩ := h.end₀
-      refine From.of (.endI g.serves i4 (i1 ▸ i5) (by rw [i2, f.stand, e2]; exact wout) fun _ _ => ?_)
+      refine From.of (.endI g.serves i4 (i1 ▸ i5) (by rw [i2, f.stand, e2]; exact wout) (fun _ _ => ?_) silent_end)
       rw [i3, f.deal, x1, a7, h5]
       trivial
   · obtain ⟨m, i4, i5⟩ := h.gone
-    refine From.of (.endI g.serves i4 (d.at_ ▸ i5) (by rw [d.stand]; exact hout) fun _ _ => ?_)
+    refine From.of (.endI g.serves i4 (d.at_ ▸ i5) (by rw [d.stand]; exact hout) (fun _ _ => ?_) silent_end)
     rw [d.deal, a7, h5]
     trivial
   · exact h.second_safe g d.at_ d.own d.stand (by rw [d.deal])
