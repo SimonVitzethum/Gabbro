@@ -16,11 +16,6 @@ open Gabbro.Core.Ref Gabbro.Core.AB
 
 variable {x : Execution} {hw : Hw} {n : Nat} {s s' : State}
 
-/-- The newest answer to question `q` that reached context 0 before event `n`, with no crash since. -/
-def Execution.Told (x : Execution) (n q : Nat) (m : Message) : Prop :=
-  m.qid = q ∧ ∃ j, j < n ∧ x.event j = some (.recv 0 m) ∧ (∀ k, j < k → k < n → ¬ x.Down k) ∧
-    ∀ j' m', j < j' → j' < n → x.event j' = some (.recv 0 m') → m'.qid ≠ q
-
 /-- The state `s` of A stands where `x` stands before event `n`. -/
 structure Meet (x : Execution) (n : Nat) (s : State) : Prop where
   started : s.started 0 = true
@@ -35,10 +30,7 @@ structure Meet (x : Execution) (n : Nat) (s : State) : Prop where
     (∀ k, a < k → k < n → ¬ x.Down k) ∧ ∀ f, f < n → ¬ x.Frees f b c.gen
   word : ∀ a b m g, x.Mine a b m g → x.Alive a b g n → ∀ l, b ≤ l → l < b + m → ∀ w v, x.Newest a l n w v →
     s.word l = v
-  told : ∀ q m, newestReceived s 0 q = some m → x.Told n q (toMessage m)
-  silent : ∀ q, newestReceived s 0 q = none → ∀ j m, j < n → x.event j = some (.recv 0 m) → m.qid = q →
-    ∃ k, j < k ∧ k < n ∧ x.Down k
-  tallied : Tallied x n s
+  answered : Answered x 0 n s
 
 /-- Only what `Meet` reads matters. -/
 theorem Meet.congr (M : Meet x n s) (h1 : s'.started 0 = s.started 0) (h2 : s'.durRegion = s.durRegion)
@@ -55,9 +47,7 @@ theorem Meet.congr (M : Meet x n s) (h1 : s'.started 0 = s.started 0) (h2 : s'.d
   cells := by rw [h7]; exact M.cells
   live := by rw [h7]; exact M.live
   word := by rw [h8]; exact M.word
-  told q m := by unfold newestReceived; rw [h9]; exact M.told q m
-  silent q := by unfold newestReceived; rw [h9]; exact M.silent q
-  tallied := M.tallied.congr h9 h10
+  answered := M.answered.congr h9 h10
 
 /-- What event `n` is not, for the parts of `Meet` it keeps. -/
 theorem Execution.Alive.back {a b g : Nat} (h : x.Alive a b g (n + 1)) (ha : a ≠ n) : x.Alive a b g n where
@@ -72,17 +62,6 @@ theorem Execution.Newest.back {a l w v : Nat} (h : x.Newest a l (n + 1) w v) (ha
     · exact h4
     · exact absurd h3 (hp _), h3⟩
   last u v' h1 h2 := h.last u v' h1 (Nat.lt_succ_of_lt h2)
-
-theorem Execution.Told.next {q : Nat} {m : Message} (h : x.Told n q m) (hd : ¬ x.Down n)
-    (hr : ∀ m', x.event n = some (.recv 0 m') → m'.qid ≠ q) : x.Told (n + 1) q m := by
-  obtain ⟨h1, j, h2, h3, h4, h5⟩ := h
-  refine ⟨h1, j, Nat.lt_succ_of_lt h2, h3, fun k h6 h7 => ?_, fun j' m' h6 h7 h8 => ?_⟩
-  · rcases Nat.lt_succ_iff_lt_or_eq.mp h7 with h9 | rfl
-    · exact h4 k h6 h9
-    · exact hd
-  · rcases Nat.lt_succ_iff_lt_or_eq.mp h7 with h9 | rfl
-    · exact h5 j' m' h6 h9 h8
-    · exact hr m' h8
 
 /-- An event no part of `Meet` depends on. -/
 structure Execution.Idle (x : Execution) (n : Nat) : Prop where
@@ -116,13 +95,7 @@ theorem Meet.idle (M : Meet x n s) (h : x.Idle n) : Meet x (n + 1) s where
     have ha : a ≠ n := by rintro rfl; exact h.mine _ _ _ h1
     have h2 := h2.back ha
     exact M.word a b m g h1 h2 l h3 h4 w v (h5.back h2.lt (h.puts l))
-  told q m h1 := (M.told q m h1).next h.up fun m' h2 => absurd h2 (h.told m')
-  silent q h1 j m h2 h3 h4 := by
-    rcases Nat.lt_succ_iff_lt_or_eq.mp h2 with h5 | rfl
-    · obtain ⟨k, h6, h7, h8⟩ := M.silent q h1 j m h5 h3 h4
-      exact ⟨k, h6, Nat.lt_succ_of_lt h7, h8⟩
-    · exact absurd h3 (h.told m)
-  tallied := M.tallied.next h.up h.told h.asks rfl rfl
+  answered := M.answered.next h.up h.told h.asks (fun _ => rfl) fun _ => rfl
 
 /-- A new cell overlaps no cell in use. -/
 theorem Meet.vacant (S : Solo x hw) (ht : ∀ n, x.Tidy n) (M : Meet x n s) {b m g o l pu : Nat} {k : CellKind}
@@ -156,8 +129,9 @@ theorem Meet.alloc (S : Solo x hw) (ht : ∀ n, x.Tidy n) (M : Meet x n s) {c b 
   have hp : ∀ l v, ¬ x.Puts n l v := by rintro l v ⟨_, _, _, h⟩; cases he.symm.trans h
   have hr : ∀ m, x.event n ≠ some (.recv 0 m) := fun m h => by cases he.symm.trans h
   refine ⟨e1.trans M.started, e2.trans M.dur, by rw [e3]; exact M.dom, by rw [e4]; exact M.startDom, e5, e6,
-    fun b' c' h => ?_, fun b' => ?_, fun b' c' h h' => ?_, fun a b' m' g' h5 h6 l h7 h8 w v h9 => ?_, fun q m' h => ?_,
-    fun q h j m' h5 h6 h7 => ?_, M.tallied.next hd hr (fun q h => by cases he.symm.trans h) e9 e10⟩
+    fun b' c' h => ?_, fun b' => ?_, fun b' c' h h' => ?_, fun a b' m' g' h5 h6 l h7 h8 w v h9 => ?_,
+    M.answered.next hd hr (fun q h => by cases he.symm.trans h) (fun _ => by unfold State.heardBy; rw [e9])
+      fun _ => by rw [e10]⟩
   · rw [e7] at h
     change (if b' = b then some cell else s.cells b') = some c' at h
     split at h
@@ -208,15 +182,6 @@ theorem Meet.alloc (S : Solo x hw) (ht : ∀ n, x.Tidy n) (M : Meet x n s) {c b 
         ⟨f, h12, -, h13, -⟩ | ⟨k, h12, h13, -⟩
       · exact absurd (Nat.lt_trans h13 h12) (Nat.not_lt.mpr (Nat.le_of_lt h6'.lt))
       · exact absurd (Nat.lt_trans h12 h13) (Nat.not_lt.mpr (Nat.le_of_lt h6'.lt))
-  · unfold newestReceived at h
-    rw [e9] at h
-    exact (M.told q m' h).next hd fun m' h2 => absurd h2 (hr m')
-  · unfold newestReceived at h
-    rw [e9] at h
-    rcases Nat.lt_succ_iff_lt_or_eq.mp h5 with h8 | rfl
-    · obtain ⟨k, h9, h10, h11⟩ := M.silent q h j m' h8 h6 h7
-      exact ⟨k, h9, Nat.lt_succ_of_lt h10, h11⟩
-    · exact absurd h6 (hr m')
 
 /-- A free by the program context. -/
 theorem Meet.free (M : Meet x n s) {h : Handle} {d sh : Nat} (he : x.event n = some (.free 0 h d sh))
@@ -229,8 +194,9 @@ theorem Meet.free (M : Meet x n s) {h : Handle} {d sh : Nat} (he : x.event n = s
   have hr : ∀ m, x.event n ≠ some (.recv 0 m) := fun m h => by cases he.symm.trans h
   refine ⟨e1.trans M.started, e2.trans M.dur, by rw [e3]; exact M.dom, by rw [e4]; exact M.startDom, e5,
     e6.trans M.fresh, fun b' c' h1 => ?_, fun b' => ?_, fun b' c' h1 h' => ?_,
-    fun a b' m' g' h5 h6 l h7 h8 w v h9 => ?_, fun q m' h1 => ?_, fun q h1 j m' h5 h6 h7 => ?_,
-    M.tallied.next hd hr (fun q h => by cases he.symm.trans h) e9 e10⟩
+    fun a b' m' g' h5 h6 l h7 h8 w v h9 => ?_,
+    M.answered.next hd hr (fun q h => by cases he.symm.trans h) (fun _ => by unfold State.heardBy; rw [e9])
+      fun _ => by rw [e10]⟩
   · rw [e7] at h1
     change (if b' = h.base then _ else s.cells b') = some c' at h1
     split at h1
@@ -270,14 +236,5 @@ theorem Meet.free (M : Meet x n s) {h : Handle} {d sh : Nat} (he : x.event n = s
     have h6' := h6.back ha
     rw [e8]
     exact M.word a b' m' g' h5 h6' l h7 h8 w v (h9.back h6'.lt (hp l))
-  · unfold newestReceived at h1
-    rw [e9] at h1
-    exact (M.told q m' h1).next hd fun m' h2 => absurd h2 (hr m')
-  · unfold newestReceived at h1
-    rw [e9] at h1
-    rcases Nat.lt_succ_iff_lt_or_eq.mp h5 with h8 | rfl
-    · obtain ⟨k, h9, h10, h11⟩ := M.silent q h1 j m' h8 h6 h7
-      exact ⟨k, h9, Nat.lt_succ_of_lt h10, h11⟩
-    · exact absurd h6 (hr m')
 
 end Gabbro.Core.Axiomatic
