@@ -149,7 +149,8 @@ theorem Rig.Alive.step (h : G.Alive code decl hw see u) {e : Option CEv} (hs : C
       Orderly G.toTeam G.ranks G.locks u.ref tr r → (r.apply u.ref).ticket = u.ref.ticket →
       r.Plain → r.Lockless → ¬ Crash e → v.ctl = u.ctl → G.Alive code decl hw (knownAfter see (CEv.emit e)) v ∧
         Emits decl.outside G.links G.questions u e v ∧ Knows see (CEv.emit e) ∧
-        ∀ r ∈ CEv.emit e, ∀ d e m, r = .spawn d e m → d ∈ G.crew ∧ e ∈ G.crew := fun {r} he hv hm hor htk hp hlk hn hl => by
+        ∀ r ∈ CEv.emit e, ∀ d e m, r = .spawn d e m → d ∈ G.crew ∧ e ∈ G.crew :=
+      fun {r} he hv hm hor htk hp hlk hn hl => by
     have seg : ∃ w tr, Crew G.toTeam (· ∈ G.crew) code decl hw w v tr (knownAfter see (CEv.emit e)) ∧
         Owing G.toTeam v.ref tr := by
       obtain ⟨tr', h1, h2⟩ := hseg.step hG.ok hc hs hn
