@@ -116,7 +116,7 @@ theorem Cast.asking (H : Hosted img os hw) (h : S.Ledger.Safe img os hw Q (Z.tra
       ν → ∃ v o ν g', Relation.ReflTransGen Hush g.line v ∧ Z.Acts img Q μ ν o { g with line := v } g' := by
     rintro ν ⟨g', _, ⟨_, ⟨v, h1, h2⟩ | h1⟩ | ⟨h1, _⟩⟩
     · exact ⟨v, _, ν, g', h1, h2⟩
-    · exact absurd hc h1.1.2
+    · exact absurd hc h1.1.1.2
     · exact absurd rfl h1
   have hin : img.io.input (μ.t.reg .rax) μ.t.args = some (μ.t.reg .rdi) := by rw [h0, H.io]; rfl
   cases h.goes hd with

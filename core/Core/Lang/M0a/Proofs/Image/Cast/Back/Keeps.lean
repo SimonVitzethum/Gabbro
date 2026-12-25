@@ -49,16 +49,16 @@ theorem Kept.turn (O : Z.Ok img os hs Q) (hG : G.Ok code decl hw ρ t W) (hO : G
         (hushes_mine hv) K.keyed (fun l v h1 h2 => hL l v h1 (k1 ▸ h2)) hB
     · exact (M.heed hO fun c q h => absurd ⟨c, q, h⟩ hq).link O hG hO hP hpw F hn hf K.housed hT
         (fun j u _ hu hd => hb j u hu hd) hl ha (hushes_rooms hv) (hushes_mine hv) K.keyed hL hB
-  · have M' := M.heed hO fun c q h => absurd (hT.stepped.asks hn h).2.1 fun h1 => hx.2 (by rw [hT.sees]; exact h1)
+  · have M' := M.heed hO fun c q h => absurd (hT.stepped.asks hn h).2.1 fun h1 => hx.1.2 (by rw [hT.sees]; exact h1)
     have h0 : (L (γ k).ctx).over = true ↔ How.on = How.gone := by
       rw [← M.over k T old, hT.runs]
       exact ⟨nofun, nofun⟩
     obtain ⟨w', X', L', σ', es', a', b1, b2, b3⟩ := M'.past O hG F hn hf hT (fun j u _ hu hd => hb j u hu hd)
       (M.stage.rests (γ k).ctx) h0 (by rw [hg]) (by rw [hg, List.append_nil])
-      (by rw [hg]; exact (hb k T old hT.runs).silent hT.sees hx)
-      (silent_reveals hx)
+      (by rw [hg]; exact (hb k T old hT.runs).silent hT.sees hx.1)
+      (silent_reveals hx.1)
     exact ⟨w', X', L', σ', es', a', b1, b2, hL.turn O.latched hT hB fun l v h =>
-      ⟨fun h1 => (by cases hx.1.symm.trans h1), fun _ => b3 ▸ h⟩⟩
+      ⟨fun h1 => (by cases hx.1.1.symm.trans h1), fun _ => b3 ▸ h⟩⟩
 
 /-- What an event of no thread leaves as it was. -/
 theorem Meet.idle (M : Meet Z img G code decl hw ρ t W P a₀ tr n (n + 1) γ s w X L σ es a) (hb : Near img γ s L)

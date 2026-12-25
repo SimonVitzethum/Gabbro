@@ -135,6 +135,10 @@ theorem Cast.On.spawns (O : Z.Ok img os hw W) {on : (Extra.spawn s x n).on = tru
       Asks img τ none 3 (Z.entry (R.num x)) := fun {τ} h1 =>
     have h2 := hstand 5 _ rfl
     ⟨(congrArg img.code h1.rip).trans h2.1, (congrArg img.ann h1.rip).trans h2.2, h1.num, h1.arg.trans he.entry⟩
+  have keeps : ∀ {R' : Regs} {J' : List Nat}, (Z.trail img os W).Keeps (Z.yard 0) s x
+      ⟨0, J', ⟨R', B, L, k, K, false⟩, .no⟩ := fun {R' J'} =>
+    ⟨.inr ⟨rfl, rfl, _, he.mem, he.other, congrArg (8 * ·) hkid⟩, fun i hi => .inl ⟨rfl, .inl ⟨_, congrArg (8 * ·)
+      (hword i), _, List.mem_cons_self, Nat.le_add_right _ _, Nat.add_lt_add_left (hs.placed i hi) _⟩⟩⟩
   refine S.Ledger.Next.spawnI (G := Z.trail img os W) (k := (⟨⟨0, _, _, _⟩, j⟩ : S.Ledger.Walk Tale))
     (g₁ := ⟨0, startsOf t ++ [R.num x], ⟨R.set s 1, B, L, k, K, false⟩, .no⟩)
     (g₀ := ⟨0, startsOf t, ⟨R.set s 0, B, L, k, K, false⟩, .no⟩)
@@ -143,7 +147,7 @@ theorem Cast.On.spawns (O : Z.Ok img os hw W) {on : (Extra.spawn s x n).on = tru
         (congrArg (8 * ·) O.base.symm))
     (by rw [he.entry]; exact O.short _ he.mem) (by rw [he.stack]; exact word_small8 (O.low _ he.mem).1) he.few
     (fun i hi => ⟨Nat.lt_of_lt_of_le (hs.placed i hi) hlow.2, ?_, fun b hb => ?_⟩) (fun b hb => (hfresh b hb).1)
-    (fun b hb => ?_) (fun r q hq σ' hσ => ?_) (fun q hq σ' hσ => ?_) (fun j q hj hq σ₀ σ' h₀ hn hσ => ?_)
+    (fun b hb => ?_) keeps keeps (fun r q hq σ' hσ => ?_) (fun q hq σ' hσ => ?_) (fun j q hj hq σ₀ σ' h₀ hn hσ => ?_)
     (fun σ₀ σ' h₀ h1 => ⟨_, hu, .started he.mem he.other hnew (asks h₀) h1⟩)
     (fun σ₀ σ' h₀ h1 => ⟨_, hu, .refused he.mem he.other hnew (asks h₀) h1⟩) σ hT.meets
   · rintro rfl

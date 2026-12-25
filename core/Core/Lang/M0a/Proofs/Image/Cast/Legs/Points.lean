@@ -69,7 +69,7 @@ theorem Cast.Turn.starts (O : Z.Ok img os hw Q) (h : Z.Turn img os hw Q s e s' �
     | started m1 m2 _ h1 | refused m1 m2 _ h1 =>
       cases O.entry_one h3 m1 h4 m2 (h5.arg.symm.trans h1.arg)
       exact ⟨y, _, _, _, _, _, hc, h7, (h8 rfl).here, m1, h6⟩
-  · exact absurd h5.code h7.2
+  · exact absurd h5.code h7.1.2
 
 /-- A thread stays with its context. -/
 theorem Cast.Turn.ctx (h : Z.Turn img os hw Q s e s' γ γ' k o μ ν t t') : (γ' k).ctx = (γ k).ctx := by
@@ -107,7 +107,7 @@ theorem Cast.Turn.requires {p : Nat} (h : Z.Turn img os hw Q s e s' γ γ' k o �
       | more _ hx =>
         cases hx
         exact ⟨y, _, _, h7, (h8 rfl).here⟩
-  · cases h1.symm.trans h7.1
+  · cases h1.symm.trans h7.1.1
 
 /-- The step that starts a thread leaves its own buffer empty. -/
 theorem Stepped.quits (hs : Stepped img os hw s e s' k o t t') (hq : tr[i]? = some (s, e)) {q : S.SState × S.SEv}
