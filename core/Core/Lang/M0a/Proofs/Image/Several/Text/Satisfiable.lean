@@ -55,7 +55,7 @@ def readText : SCode := plain [.movRI .rdi (8 * 6), .load .rax ⟨.rdi, 0⟩]
 
 /-- What the templates know in a context whose private memory begins at word `b`. -/
 def yardOf (b : Nat) : Yard :=
-  ⟨b, fun _ => 1, fun _ => 56, fun _ => 0, fun _ => 2, fun _ => 10, fun _ => 11, fun _ => none⟩
+  ⟨b, fun _ => 1, fun _ => 56, fun _ => 0, fun _ => 2, fun _ => 10, fun _ => 11, fun _ => none, fun _ => 5⟩
 
 /-- The numbers of the text: context 1 begins at 56, private memories at `2 ^ 32` and `2 ^ 33`. -/
 def teamPlan : Plan where

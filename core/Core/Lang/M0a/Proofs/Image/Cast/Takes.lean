@@ -22,6 +22,11 @@ theorem quiet_some {x : S.SOp} (h1 : x ≠ .atomic) (h2 : ∀ l r, x ≠ .acquir
   cases h
   exact ⟨h1, h2, h3, h4⟩
 
+theorem Notes.quiet {I : Img} {o : S.SOp} (h : Notes I p u o v) : S.Ledger.Quiet (some o) := by
+  cases h with
+  | more _ hs => cases hs <;> exact quiet_some nofun nofun nofun nofun
+  | free => exact quiet_some nofun nofun nofun nofun
+
 /-- A context on the way of its lines is safe. -/
 theorem Cast.Way.there (h : Z.Way c u d p) (hN : Z.Knows c J u) (hc : Z.mem c) (hT : Z.Tends os c (d.rooms u.rooms) p σ)
     (hK : Z.Keeps W c J u.regs.mine σ) : S.Ledger.Safe img os hw W (Z.At W os) k σ :=
@@ -40,7 +45,7 @@ theorem allowed_mine {a : Nat} (h : Allowed (Z.img c) u d p i) (ha : p.touches i
 
 /-- **A move of the lines** of context `c` is a step of the books. -/
 theorem Cast.On.takes (O : Z.Ok img os hw W) (h : Z.On W os c J u d p σ)
-    (ht : Takes (Z.img c) (Leads (Z.img c) (Late (Z.img c) (Rel (Z.plan c) (Z.memory c)))) u d p) :
+    (ht : Takes (Z.img c) (Leads (Z.img c) (Rel (Z.plan c) (Z.memory c))) u d p) :
     Case img os hw W (S.Ledger.Safe img os hw W (Z.At W os)) k σ := by
   have hc := h.mem
   have hT := h.tends
@@ -119,5 +124,14 @@ theorem Cast.On.takes (O : Z.Ok img os hw W) (h : Z.On W os c J u d p σ)
       cases h13
       exact Cast.Way.there (h12 c' e) (hN.step h11) hc hT' (h11.mine ▸ hK')
   | exit h1 h2 h3 h4 h5 h6 h7 => exact nomatch h7.symm.trans (O.yard c hc)
+  | @lent _ _ i _ h1 h2 h3 h4 =>
+    exact hT.step O hc hK h1 h2 (quiet_some nofun nofun nofun nofun) (fun a ha => allowed_mine h3 ha) (fun g hg => by
+      subst hg
+      exact h3) fun fr σ' hT' hK' => Cast.Way.there (h4 fr) hN hc hT' hK'
+  | noted _ h1 h2 h3 =>
+    obtain ⟨_, h4, h5⟩ := h2.keeps
+    have h6 : S.Ledger.Quiet (some _) := h2.quiet
+    exact hT.step O hc hK h1 rfl h6 nofun nofun fun fr σ' hT' hK' =>
+      Cast.Way.there h3 (hN.noted h2) hc (h5 ▸ hT') (h4 ▸ hK')
 
 end Gabbro.Core.Lang.M0a.OnS

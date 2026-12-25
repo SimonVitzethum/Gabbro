@@ -108,11 +108,11 @@ theorem Prog.Ok.forms_crew (hp : p.Ok) (hc : p.crew ≠ []) : ∃ f gs, formsOf 
     ∀ (i : Nat) b, p.crew[i]? = some b → ∃ g, gs[i]? = some g ∧ template g = (p.crewCode b).workerImage := by
   obtain ⟨t, gs, ht, h1, h2, h3⟩ := formPieces_cons (p.crew.map fun b => (p.crewCode b).lines.map KLine.text)
     (coreLines p.headLines p.code)
-  have hs : p.code.alone = false := by
-    rw [KCode.alone, hp.fixed.1, List.isEmpty_map]
+  have hs : p.code.alone = false := (Bool.not_eq_true _).mp fun h => by
+    have h := hp.fixed.1.symm.trans (KCode.alone_starts h)
     cases hl : p.crew with
-    | nil => exact absurd hl hc
-    | cons b l => rw [List.length_cons, List.range_succ_eq_map]; rfl
+    | nil => exact hc hl
+    | cons b l => rw [hl, List.length_cons, List.range_succ_eq_map] at h; exact absurd h nofun
   refine ⟨_, gs, p.formsOf_crew.trans h1, ?_, ?_, by rw [h2, List.length_map], fun i b hb => ?_⟩
   · rw [template_main headLines_ne (code_lines_ne p) ht, hs]
     rfl

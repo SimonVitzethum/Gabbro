@@ -15,6 +15,10 @@ public import Core.Lang.M0a.Image.Parts
   back where they are equal, so it changes nothing. Both words are zero at the start, so a lock needs nothing before its
   first use. No register of the text changes: `rax`, `rcx`, `rdx`, `rsi`, `rdi` are free between two forms, and `r8` is
   zero.
+
+  The place of a lock is a word other contexts use too, so each access to it has the mark of a shared one. Its room
+  begins and ends with a mark, and a mark hands it to another context: these marks stand on an instruction that puts a
+  zero into a free register and does nothing else.
 -/
 
 @[expose] public section
@@ -41,6 +45,9 @@ structure Yard where
   /-- The word register `a` of the text names where it is the handle of a lock: the place of what the lock guards. Its
       address is known here, so no register of the text holds it. -/
   cell : Nat → Option Nat
+  /-- The word of the place of lock `a`. It is the one `cell` tells, but every number has one here, so that the line
+      that hands a place on needs no answer whether there is one. -/
+  home : Nat → Nat
 
 /-- The number of word `i` of private memory. -/
 def Yard.word (y : Yard) (i : Nat) : Nat := y.base + i
@@ -74,14 +81,18 @@ def endI (m : Option S.SOp) (a : Nat) : SCode := (.mfence, none) :: stopI m (a +
 def setI (y : Yard) : SCode := plain [.movRI .rbp (8 * y.base), .movRI .r8 0]
 
 /-- *load x a i* where `a` is the handle of a lock with the place `c`. -/
-def loadAt (x c : Nat) : SCode := plain [.movRI .rax (8 * c), .load .rax ⟨.rax, 0⟩, putI x .rax]
+def loadAt (x c : Nat) : SCode :=
+  [(.movRI .rax (8 * c), none), (.load .rax ⟨.rax, 0⟩, some .shared), (putI x .rax, none)]
 
 /-- *store a i v* where `a` is the handle of a lock with the place `c`. -/
-def storeAt (c v : Nat) : SCode := plain [.movRI .rax (8 * c), getI .rcx v, .store ⟨.rax, 0⟩ .rcx]
+def storeAt (c v : Nat) : SCode :=
+  [(.movRI .rax (8 * c), none), (getI .rcx v, none), (.store ⟨.rax, 0⟩ .rcx, some .shared)]
 
-/-- *allocL a s* where the lock of `a` has the place `c`, which is always there: it becomes zero, and `s` says yes. -/
-def placeI (c s : Nat) : SCode :=
-  plain [.movRI .rax (8 * c), .movRI .rcx 0, .store ⟨.rax, 0⟩ .rcx, .movRI .rax 1, putI s .rax]
+/-- *allocL a s* where the lock of `a` has the place `c`, which is always there: its room begins, it becomes zero, and
+    `s` says yes. -/
+def placeI (c s a : Nat) : SCode :=
+  [(.movRI .rax (8 * c), none), (.movRI .rcx 8, none), (.movRI .rdx 0, some (.alloc .rax .rcx 0 0 a)),
+    (.store ⟨.rax, 0⟩ .rdx, some .shared), (.movRI .rax 1, none), (putI s .rax, none)]
 
 /-- *load x a i*, by whether `a` is the handle of a lock. -/
 def loadBy (x a i : Nat) : Option Nat → SCode
@@ -93,18 +104,29 @@ def storeBy (a i v : Nat) : Option Nat → SCode
   | none => storeI a i v
   | some c => storeAt c v
 
-/-- *free a*, whose size register `n` holds; the place of a lock stays where it is, so there it has no instruction. -/
+/-- *free a*, whose size register `n` holds; the place of a lock stays where it is, so there only its room ends. -/
 def freeBy (a n : Nat) : Option Nat → SCode
   | none => freeI a n
-  | some _ => []
+  | some c => [(.movRI .rax (8 * c), none), (.movRI .rdx 0, some (.finishRegion .rax true))]
 
-/-- The instructions of a line of the thin forms at address `a`; none where the line has no template yet. -/
+/-- *share a c* and *grant a c*: the place of lock `a` goes to the context register `c` names, which this one shares it
+    with (`keep`) or gives it to. -/
+def handI (y : Yard) (a c : Nat) (keep : Bool) : SCode :=
+  [(getI .rcx c, none), (.movRI .rax (8 * y.home a), none), (.movRI .rdx 0, some (.give .rcx .rax keep true))]
+
+/-- The instructions of a line of the thin forms at address `a`; none where the line has no template yet. A context has
+    the handles it was given from its start, so *pick* does nothing here. -/
 def Extra.image (y : Yard) : Extra → Nat → Option SCode
   | .spawn s c _, a => some (spawnI y s c a)
   | .join c, _ => some (joinI y c)
   | .lock l r, a => some (lockI y l r a)
   | .unlock l, _ => some (unlockI y l)
-  | .allocL a s _ _ _ _, _ => (y.cell a).map (placeI · s)
+  | .allocL a s _ _ _ _, _ => (y.cell a).map (placeI · s a)
+  | .mark n, _ => some [(.movRI .rax 0, some (.mark n))]
+  | .require n, _ => some [(.movRI .rax 0, some (.require n))]
+  | .share a c, _ => some (handI y a c true)
+  | .grant a c, _ => some (handI y a c false)
+  | .pick _ _, _ => some []
   | _, _ => none
 
 end Gabbro.Core.Lang.M0a

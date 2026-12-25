@@ -63,6 +63,11 @@ theorem noTarget_evalI : ∀ (e : KExpr) (t : Nat), ∀ i ∈ e.evalI t, NoTarge
 
 variable {size : Nat → Nat} {m : Around} {tmp : Nat}
 
+theorem place_cons {i : S.SInstr} (h : NoTarget i) (o : Option S.SOp) (a : Nat) {c d : SCode} (hc : d = place a c) :
+    (i, o) :: d = place a ((i, o) :: c) := by
+  rw [hc]
+  exact congrArg (fun j => (j, o) :: place a c) (h a).symm
+
 /-- An address moved. -/
 theorem moved (l n a : Nat) : l + a + n = l + n + a := Nat.add_right_comm l a n
 
@@ -76,16 +81,14 @@ theorem place_atom (x : Atom) (l a : Nat) : x.image size m (l + a) = place a (x.
     | none => exact (place_plain (noTarget_cons (g _ _) (noTarget_cons (g _ _) (noTarget_cons (fun _ => rfl)
         (noTarget_cons (fun _ => rfl) (noTarget_cons (fun _ => rfl) (noTarget_cons (fun _ => rfl) (noTarget_cons (q _ _)
           noTarget_nil))))))) a).symm
-    | some c => exact (place_plain (noTarget_cons (fun _ => rfl) (noTarget_cons (fun _ => rfl) (noTarget_cons (q _ _)
-        noTarget_nil))) a).symm
+    | some c => exact place_cons (fun _ => rfl) _ a (place_cons (fun _ => rfl) _ a (place_cons (q _ _) _ a rfl))
   | store b i v =>
     show storeBy b i v (m.cell b) = place a (storeBy b i v (m.cell b))
     cases m.cell b with
     | none => exact (place_plain (noTarget_cons (g _ _) (noTarget_cons (g _ _) (noTarget_cons (fun _ => rfl)
         (noTarget_cons (fun _ => rfl) (noTarget_cons (fun _ => rfl) (noTarget_cons (g _ _) (noTarget_cons (fun _ => rfl)
           noTarget_nil))))))) a).symm
-    | some c => exact (place_plain (noTarget_cons (fun _ => rfl) (noTarget_cons (g _ _) (noTarget_cons (fun _ => rfl)
-        noTarget_nil))) a).symm
+    | some c => exact place_cons (fun _ => rfl) _ a (place_cons (g _ _) _ a (place_cons (fun _ => rfl) _ a rfl))
   | send z v c => exact (place_plain (noTarget_cons (fun _ => rfl) (noTarget_cons (g _ _) (noTarget_cons (g _ _)
       (noTarget_cons (fun _ => rfl) (noTarget_cons (fun _ => rfl) noTarget_nil))))) a).symm
   | take m' p => exact (place_plain (noTarget_cons (g _ _) (noTarget_cons (fun _ => rfl) (noTarget_cons (fun _ => rfl)
@@ -111,11 +114,12 @@ theorem place_atom (x : Atom) (l a : Nat) : x.image size m (l + a) = place a (x.
         rw [lockI, moved l 4]
         rfl
       | allocL b s =>
-        show ((y.cell b).map (placeI · s)).getD [] = place a (((y.cell b).map (placeI · s)).getD [])
+        show ((y.cell b).map (placeI · s b)).getD [] = place a (((y.cell b).map (placeI · s b)).getD [])
         cases y.cell b with
         | none => rfl
-        | some c => exact (place_plain (noTarget_cons (fun _ => rfl) (noTarget_cons (fun _ => rfl) (noTarget_cons
-            (fun _ => rfl) (noTarget_cons (fun _ => rfl) (noTarget_cons (q _ _) noTarget_nil))))) a).symm
+        | some c => exact place_cons (fun _ => rfl) _ a (place_cons (fun _ => rfl) _ a (place_cons (fun _ => rfl) _ a
+            (place_cons (fun _ => rfl) _ a (place_cons (fun _ => rfl) _ a (place_cons (q _ _) _ a rfl)))))
+      | share | grant => exact place_cons (g _ _) _ a (place_cons (fun _ => rfl) _ a rfl)
       | _ => rfl
   | assert r =>
     show assertI r = [((getI .rax r).reloc a, none), _]

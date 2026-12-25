@@ -33,7 +33,7 @@ def Around.stop (m : Around) : Nat → SCode := match m.yard with
   | none => stopI m.mark
   | some _ => endI m.mark
 
-/-- A line of the thin forms at address `l`: the lines for the order of start have no instruction. -/
+/-- A line of the thin forms at address `l`; a program of one context has none. -/
 def Around.more (m : Around) (x : Extra) (l : Nat) : SCode := match m.yard with
   | none => []
   | some y => (x.image y l).getD []
@@ -185,6 +185,7 @@ def KCode.yardAt (k : KCode) (own : Nat) : Yard where
   next l := lockWord l
   turn l := lockWord l + 1
   cell a := if 0 < a ∧ a < k.latchEnd then some (lockWord a + 2) else none
+  home a := lockWord a + 2
 
 /-- The first instructions of a context, whose private memory `i` puts into `rbp`. -/
 def KCode.enter (k : KCode) (i : S.SInstr) : SCode := prologueAt i k.words
@@ -217,7 +218,12 @@ def KCode.workerImage (k : KCode) : SCode := padded k.workerCode
 def KCode.fitsWorker (k : KCode) : Bool :=
   decide (k.workerCode.length ≤ workerRoom) && decide (k.words ≤ workerWords)
 
-/-- The program has one context and no lock. -/
-def KCode.alone (k : KCode) : Bool := k.starts.isEmpty && k.latchEnd == 0
+/-- The line is one of a program of one context: no start, no wait, no lock and no point of the order. -/
+def KLine.sole : KLine → Bool
+  | .atom (.more _ _) => false
+  | _ => true
+
+/-- The program has one context, and none of its lines names another. -/
+def KCode.alone (k : KCode) : Bool := k.lines.all KLine.sole
 
 end Gabbro.Core.Lang.M0a
