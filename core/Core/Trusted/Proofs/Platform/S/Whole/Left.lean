@@ -5,9 +5,7 @@ public import Core.Trusted.Platform.S.Legs
 
 /-
   A store that happens before a step of another thread has left its buffer by then (`SRun.left`): every edge of
-  happens-before from a thread to another one leaves the buffer of the first empty, or is the arrival of a store. The
-  premise is that no stop takes effect in the run: `STrace.thread` gives a `stopNow` to the thread that stops, whose
-  later stores then happen before what follows the standstill while they stand in its buffer.
+  happens-before from a thread to another one leaves the buffer of the first empty, or is the arrival of a store.
 -/
 
 @[expose] public section
@@ -15,9 +13,6 @@ public import Core.Trusted.Platform.S.Legs
 namespace Gabbro.Core.S
 
 variable {img : SImage} {os : Os} {hw : SHw} {tr : STrace}
-
-/-- No stop takes effect in the trace. -/
-def STrace.Unstopped (tr : STrace) : Prop := ∀ (i j k : Nat) (s : SState), tr[i]? ≠ some (s, SEv.stopNow j k)
 
 /-- A locked access leaves the buffer of its thread empty. -/
 theorem SStep.locked_held {u v : SState} {e : SEv} (h : SStep img.code os hw u e v) {n : Nat} {a : SAccess}
@@ -73,9 +68,18 @@ theorem STrace.Stands.since (hq : tr.Stands img k q n i) {a x : Nat} (hx : x < n
     · exact h3 ⟨c, s, h4, h7, h6⟩
     · exact (hq.calm c s (by omega) h5).1 h6
 
+/-- A thread with a store in its buffer does not stand still. -/
+theorem STrace.Stands.awake (hq : tr.Stands img k q n i) {y : Nat} (h1 : q < y) (h2 : y < n) {t : SState}
+    (hr : SRun img os hw (SState.start os) tr t) {s : SState} {kk : Nat} :
+    ¬ tr[y]? = some (s, SEv.stopNow k kk) := fun h => by
+  obtain ⟨v, h3, -⟩ := hr.at_ h
+  have h4 := hq.full _ s _ h1 (Nat.le_of_lt h2) h
+  cases h3 with
+  | stopNow h5 _ _ _ h6 => exact h4 ((held_some h5).trans h6)
+
 /-- While a store stands in the buffer of `k`, nothing `k` does from then on happens before a step of another thread. -/
 theorem SRun.stays {t : SState} (hr : SRun img os hw (SState.start os) tr t) (ho : Drained tr img os)
-    (hs : tr.Unstopped) (hq : tr.Stands img k q n i) (hn : n < tr.length) {x y : Nat} (h : BareHb tr img x y) :
+    (hq : tr.Stands img k q n i) (hn : n < tr.length) {x y : Nat} (h : BareHb tr img x y) :
     q ≤ x → y < n → tr.thread x = some k → tr.thread y = some k := by
   -- the state after a step of the stay, whose buffer is not empty
   have after : ∀ {x u e}, q ≤ x → x < n → tr[x]? = some (u, e) → ∃ v, SStep img.code os hw u e v ∧ v.held k ≠ [] ∧
@@ -98,7 +102,7 @@ theorem SRun.stays {t : SState} (hr : SRun img os hw (SState.start os) tr t) (ho
   | @sync x y h =>
       intro hx hy hk
       obtain ⟨hxy, h | ⟨m, a, b, h, -⟩ | ⟨a, b, h1, h2, -⟩ | ⟨k', t', th, h1, h2, h3, h4, -⟩ |
-        ⟨t', th, th', c, h1, h2, h3, h4, -⟩ | ⟨t', kk, u, ⟨_, h, -⟩, -⟩ | ⟨_, h⟩ | ⟨_, h⟩ |
+        ⟨t', th, th', c, h1, h2, h3, h4, -⟩ | ⟨t', kk, u, ⟨_, h, -⟩, h1, -⟩ | ⟨_, h⟩ | ⟨_, h⟩ |
         ⟨u, k', nn, args, ps, p, _, _, _, _, _, _, _, h1, h2, -⟩⟩ := h
       · obtain ⟨k', rip, o, r, st, th, a, h1, h2, -, h4, -, h5, h6, ⟨sd, p, h7, -, h8⟩ |
           ⟨sd, nn, args, r', ps, h7, -⟩⟩ := h
@@ -145,8 +149,17 @@ theorem SRun.stays {t : SState} (hr : SRun img os hw (SState.start os) tr t) (ho
           cases g1.ends_own h6 h7
           exact (g2 ((held_some g4).trans h4)).elim
         · exact (ho.trap _ _ _ h5).elim
-        · exact (hs _ _ _ _ h5).elim
-      · exact (hs _ _ _ _ h).elim
+        · rw [STrace.thread, h5] at hk; cases hk
+      · rcases h1 with h1 | ⟨_, _, h1⟩ | ⟨k', th, h1, h2, h3, -⟩
+        · cases h1.symm.trans hk
+          exact (hq.awake (Nat.lt_of_le_of_lt hx hxy) hy hr h).elim
+        · rw [thread_drain h1] at hk; cases hk
+        · cases h1.symm.trans hk
+          cases hz : tr[x]? with
+          | none => rw [STrace.thread, hz] at hk; cases hk
+          | some z =>
+              obtain ⟨v, -, g2, g3⟩ := after hx (Nat.lt_trans hxy hy) hz
+              exact (g2 ((held_some ((g3 k).symm.trans h2)).trans h3)).elim
       · exact absurd h (not_or.mpr (hq.calm y _ (Nat.le_trans hx (Nat.le_of_lt hxy)) hy))
       · exact absurd h (not_or.mpr (hq.calm x _ hx (Nat.lt_trans hxy hy)))
       · have hk' : k' = k := by rw [STrace.thread, h1] at hk; exact Option.some.inj hk
@@ -163,7 +176,7 @@ theorem Born.thread {u : SState} {e : SEv} {p : Pending} (h : Born img u e k p) 
 /-- **A store before another thread's step has left its buffer.** A store in the buffer of `k` was put there by a step
     of `k`, no restart came since, and every step it happens before by then is one of `k` or an arrival. -/
 theorem SRun.left {t : SState} (hr : SRun img os hw (SState.start os) tr t) (ho : Drained tr img os)
-    (hc : tr.Cold) (hs : tr.Unstopped) {s : SState} {e : SEv} (hn : tr[n]? = some (s, e)) {th : Thread}
+    (hc : tr.Cold) {s : SState} {e : SEv} (hn : tr[n]? = some (s, e)) {th : Thread}
     (hk : s.threads k = some th) {p : Pending} (hp : p ∈ th.buf) :
     ∃ q u e', tr[q]? = some (u, e') ∧ Born img u e' k p ∧ q < n ∧ ¬ CrashBetween tr q n ∧
       ∀ g, SHb tr img q g → g < n → tr.arrives g = none → tr.thread g = some k := by
@@ -172,7 +185,7 @@ theorem SRun.left {t : SState} (hr : SRun img os hw (SState.start os) tr t) (ho 
   obtain ⟨q, u, e', h1, h2, h3⟩ := hr.standing ho n hn hi
   obtain ⟨h4, h5⟩ := h2.thread h1
   exact ⟨q, u, e', h1, h2, h3.lt, fun ⟨c, sc, g1, g2, g3⟩ => (h3.calm c sc (Nat.le_of_lt g1) g2).1 g3,
-    fun g g1 g2 g3 => hr.stays ho hs h3 (List.getElem?_eq_some_iff.mp hn).1 ((SHb.conserved hc h5 g3).mp g1)
+    fun g g1 g2 g3 => hr.stays ho h3 (List.getElem?_eq_some_iff.mp hn).1 ((SHb.conserved hc h5 g3).mp g1)
       (Nat.le_refl q) g2 h4⟩
 
 end Gabbro.Core.S

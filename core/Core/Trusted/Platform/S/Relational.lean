@@ -14,9 +14,8 @@ namespace Gabbro.Core.S
 /-- The thread whose instruction, system call or flush an event is. A `stopNow` is no thread's
     instruction: it is attributed here to its victim (the thread it stands still), because this
     attribution is who may step (`Enabled`, fairness and step counting: the scheduler owes the
-    `stopNow` to the victim, so a pending stop cannot be postponed for ever). `STrace.thread`
-    attributes the same step to the stopper instead, for program order; the two attributions are
-    deliberately different and are not interchangeable. -/
+    `stopNow` to the victim, so a pending stop cannot be postponed for ever). `STrace.thread`, which is
+    program order, attributes it to nobody. -/
 def SEv.thread : SEv → Option Nat
   | .exec k _ => some k
   | .call k .. => some k
@@ -213,7 +212,7 @@ def SObs.untimed : SObs → SObs
     it, as the host's work on an input may follow its value), and every byte a party within `ℓ` reads from memory. -/
 def observations (hw : SHw) (ℓ : Nat) (tr : STrace) : List SObs :=
   (List.range tr.length).flatMap fun i =>
-    let time := ((List.range i).filter fun m => (tr.thread m).isSome).length
+    let time := ((List.range i).filter fun m => (tr[m]?.bind (·.2.thread)).isSome || (tr.thread m).isSome).length
     let seen : List SObs := match tr[i]? with
       | some (s, SEv.call k n args _ _) => match img.io.output n args, img.io.input n args with
         | some (ch, q, v), _ =>
