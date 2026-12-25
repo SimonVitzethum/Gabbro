@@ -7,7 +7,7 @@ use std.list.List;
 /// `turn` counts how often the place was given.
 pub record Name { place: usize; turn: u64; }
 
-pub record Missing { }
+pub record Missing;
 
 record Place[T: type] { value: optional[T] = .none; turn: u64 = 0; }
 

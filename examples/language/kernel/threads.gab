@@ -1,63 +1,25 @@
 // A scheduler: all processors take threads from one queue. A thread enters it only after its registers are saved, so
 // another processor may continue it at once. A tick during run_next finds no thread on the stack of the start, and one
 // during a spinning lock comes again at its end.
-//
-// The clauses of the interface are decided from the bodies for every place P and thread N: add writes a place that
-// nobody holds, and next returns the thread at the head and moves every other one step towards it. With
-// self.places[self.count - 1].take() in next, a stack, the clause of add fails: it would put a new thread before all
-// others.
 
-const PLACES: usize = 256;
+use std.schedulers.FairQueue;
 
+static queue: locked[FairQueue[256], .interrupt] = locked.new(FairQueue.empty());
 declare threads: driver[thread.Scheduler](queue);
-
-pub record Queue {
-    places: [PLACES]optional[own[execution]];
-    head: usize in 0 ..< PLACES;
-    count: usize in 0 ..= PLACES;
-}
-
-static queue: locked[Queue, .interrupt] =
-    locked.new(Queue(places: [.none; PLACES], head: 0, count: 0));
-
-implement thread.Scheduler for Queue {
-    fn holds(self: &Self, place: usize, number: u64) -> bool {
-        return place < PLACES && self.ahead(place) < self.count && thread.is(&self.places[place], number);
-    }
-
-    fn ahead(self: &Self, place: usize) -> usize {
-        return (place % PLACES + PLACES - self.head) % PLACES;
-    }
-
-    fn add(self: &mut Self, thread: own[execution]) -> usize else Rejected[own[execution]] {
-        let place = (self.head + self.count) % PLACES;
-        if self.count == PLACES || self.places[place].is_some() { fail Rejected(value: thread); }
-        self.places[place] = .some(thread);
-        self.count += 1;
-        return place;
-    }
-
-    fn next(self: &mut Self) -> optional[own[execution]] {
-        if self.count == 0 { return .none; }
-        let thread = self.places[self.head].take();
-        self.head = (self.head + 1) % PLACES;
-        self.count -= 1;
-        return thread;
-    }
-}
 
 fn put(thread: own[execution]) else Rejected[own[execution]] {
     with w = queue.lock() { w.add(thread)?; }
 }
 
-fn take_next() -> optional[own[execution]] {
-    with w = queue.lock() { return w.next(); }
+fn take_next() -> own[execution] else Empty {
+    with w = queue.lock() { return w.next()?; }
 }
 
 fn preempt(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
     timer.set(q, time.within(time.milliseconds(5)));
     let running = cpu.interrupted(q) else return;
-    if let .some(thread) = take_next() { running.switch(thread, enqueue); }
+    let thread = take_next() else return;
+    running.switch(thread, enqueue);
 }
 
 fn enqueue(old: own[execution], q: &mut cpu.quiet) {
@@ -76,20 +38,22 @@ fn look_again() on interrupt(line: .call, priority: 1) { }
 pub fn run_next(q: &mut cpu.quiet) -> never uses lock queue, switch, wait event, machine {
     timer.set(q, time.within(time.milliseconds(5)));
     loop {
-        match take_next() {
-            .some(thread) => cpu.begin(q, thread);
-            .none => cpu.wait_for_interrupt(q);
+        let thread = take_next() else {
+            cpu.wait_for_interrupt(q);
+            continue;
         }
+        cpu.begin(q, thread);
     }
 }
 
 pub fn exit_thread() -> never uses lock queue, switch, finish, wait event, quiet {
     with q = cpu.interrupts_off() {
         loop {
-            match take_next() {
-                .some(thread) => cpu.finish(q, thread, bury);
-                .none => cpu.wait_for_interrupt(q);
+            let thread = take_next() else {
+                cpu.wait_for_interrupt(q);
+                continue;
             }
+            cpu.finish(q, thread, bury);
         }
     }
 }

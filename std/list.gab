@@ -96,10 +96,18 @@ pub fn List.reserve(self: &mut Self, more: usize) else OutOfMemory
     ensures self.len == old(self.len) && more <= self.values.len - self.used
     ensures else self.len == old(self.len)
     uses allocate
-    costs 3000 + 16 * self.len * size_of::[T]()
+    costs 3100 + 16 * self.len * size_of::[T]()
+{
+    if more > self.values.len - self.used { self.grow(more)?; }
+}
+
+@inline(.rare) fn List.grow(self: &mut Self, more: usize) else OutOfMemory
+    ensures self.len == old(self.len) && more <= self.values.len - self.used
+    ensures else self.len == old(self.len)
+    uses allocate
+    costs 2950 + 16 * self.len * size_of::[T]()
 {
     let room = self.values.len;
-    if more <= room - self.used { return; }
     if room > 1 << 40 || more > 1 << 40 { fail OutOfMemory(); }
     let mut larger = memory.allocate_unwritten::[T](room * 2 + more)?;
     larger.move_from(&mut self.values);

@@ -94,21 +94,23 @@ pub fn start_giving(order: Order, mut others: List[files.Handle]) -> Running els
     let handles = &numbers[0 ..< count];
     let number = host.start(order.file, order.arguments, order.variables, order.folder, handles, &mut page) else e {
         page.free();
-        fail error_of(e);
+        fail StartError.of(e);
     }
     return Running(number, page);
 }
 
-fn error_of(e: host.NotStarted) -> StartError {
-    let cause = match e {
-        .inexact => return .inexact;
-        .no_room => return .too_long;
-        .refused(why) => why.cause;
-    }
-    return match cause {
-        calls.NOT_FOUND => .not_found;
-        calls.NOT_ALLOWED | calls.NO_PERMISSION => .not_allowed;
-        _ => .other(host.Refused(cause));
+implement caused_by[host.NotStarted] for StartError {
+    fn of(e: host.NotStarted) -> Self {
+        let cause = match e {
+            .inexact => return .inexact;
+            .no_room => return .too_long;
+            .refused(why) => why.cause;
+        }
+        return match cause {
+            calls.NOT_FOUND => .not_found;
+            calls.NOT_ALLOWED | calls.NO_PERMISSION => .not_allowed;
+            _ => .other(host.Refused(cause));
+        }
     }
 }
 

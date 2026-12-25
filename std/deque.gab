@@ -10,8 +10,8 @@ pub record Deque[T: type, H: heap = heap] {
     invariant places.len > 0 ==> head < places.len;
     invariant forall i in head ..< (head + count).min(places.len): places[i].is_some();
     invariant forall i in 0 ..< head + count -| places.len: places[i].is_some();
-    invariant forall i in head + count ..< places.len: !places[i].is_some();
-    invariant forall i in head + count -| places.len ..< head: !places[i].is_some();
+    invariant forall i in head + count ..< places.len: places[i].is_none();
+    invariant forall i in head + count -| places.len ..< head: places[i].is_none();
 }
 
 pub fn Deque.create(room: usize) -> Self else OutOfMemory

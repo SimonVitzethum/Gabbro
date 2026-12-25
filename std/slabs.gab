@@ -48,7 +48,7 @@ fn fits(list: &optional[own[FreeBlock, .block]], size: usize) -> bool {
 
 fn size_of_class(class: usize) -> usize
     requires class < CLASSES
-    ensures result >= 32 && result <= 2048 && result & (result -% 1) == 0
+    ensures result >= 32 && result <= 2048 && bits.is_power_of_two(result)
 {
     return 32 << class;
 }

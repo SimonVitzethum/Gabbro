@@ -13,7 +13,7 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | `let`, `let mut` | the same; a name cannot be declared twice while it is known |
 | `let x = e else { ... }` | the `else` receives every failure of `e`; it is the only path a failure takes besides `?` |
 | `let Some(x) = e else { ... }`, `if let` | `let .some(x) = e else { ... }`, `if let .some(x) = e { ... }`, for one case of a union only |
-| `e?` | the same; there is no conversion trait: another error type fits only as the one case of a union that holds it, or as a record without fields |
+| `e?` | the same; a new error type says by `caused_by` what it makes of the other, and one that is a case of a union is put there |
 | ownership, moves, `&T`, `&mut T` | the same distinction of one writer or many readers; no lifetime parameters: a result names its source with `from`; owned values are ended by a written call, not at the end of a scope; `&out T` is new |
 | `&[T]`, `[T; N]`, `[v; N]` | slices and arrays with the length in front, `&[]T`, `[N]T`; `[v; N]` as a value is the same |
 | `u8` to `u128`, `i8` to `i128`, `usize`, `isize`, `f32`, `f64`, `bool` | the same names; a range can be part of the type, `u32 in 0 ..< 64` |
@@ -39,6 +39,7 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | Eiffel | contracts of a routine, class invariants, `old` | clauses in the head of a function, `invariant` in a record; they are decided; only one that its author writes as `check` can run |
 | Dafny | the words `requires`, `ensures`, `invariant`, `decreases`; `==>`, `forall`, `exists` in clauses | the same words; every clause that can be written is decided, so there are no proofs and no hints for a prover beyond `assert` |
 | Dafny, SPARK | functions and values that only clauses use, and a function that is called for its `ensures` | `assert` begins every such statement, `assert let`, `assert f(x);`, and a use by code is refused |
+| Dafny, SPARK | `int` and `Big_Integer`, numbers without a width in specifications; one step of a recursive function known where it is called | the result `integer` of a function that nobody runs; exactly one step, written into the clause language |
 | Zig | `+%`, `-%`, `*%` for wrapping and `+\|`, `-\|`, `*\|` for saturating arithmetic | the same operators; `+?`, `-?`, `*?` are new: they fail when the result does not fit |
 | ispc, OpenMP `simd` | a loop written for one element that runs in the lanes of vectors | `for x in xs on lanes { }`; what cannot run so is refused, the order of a sum of floats is stated, `lanes(16)`, and the same word stands beside a pool of workers |
 | Zig | `enum(u2) { five = 0, _ }` | `union Length: u2 { five = 0; other(u2); }`, a union like every other whose cases have codes in a layout; no conversion from a number |
@@ -52,6 +53,10 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | Go | `defer`; the length before the element in `[]T` and `[N]T` | `defer x.free();` runs at the end of its block, not of its function |
 | Go | a deadline as a value that every wait below takes, as in its `context` | `until:` and the type `deadline`, a name for a moment that the program cannot read |
 | Swift, Zig | `throw e`, `return error.E`: leaving by an error is written differently from a result | `fail e;` returns a value of the error type; no error leaves a function whose head does not name it |
+| Rust | `impl From<E> for F`, by which `?` turns one error into another | `implement caused_by[E] for F`; `?` looks there first |
+| Rust, C with GCC | `#[cold]`; `__builtin_expect_with_probability` for a branch that nobody foresees | `@inline(.rare)`; `select`, which is never a branch; ways that fail are rare by themselves |
+| Rust, C++26, Zig | derived serialisation, reflection, `inline for` over fields | `T: fields[I]`, `f.of(y)`, `f.of_mut(y)`, checked once against the interface of the fields |
+| Zig | `f() catch \|e\| switch (e) { ... }` | `f() else e => match e { ... }`: an arm that gives a value or leaves |
 | Go, Zig, Rust | `for i, x := range xs`, `for (xs, 0..) \|x, i\|`, `enumerate` | `for i, x in xs`; the invariants of the loop name `i` |
 | Koka | a name for a set of effects | `type Disk = uses wait event, ask host.system;`, used as `uses of Disk`, within one module; a caller elsewhere sees the items |
 | Swift | `a ..< b`; `.name` for a member of the expected type; arguments with the name of their parameter | the same |

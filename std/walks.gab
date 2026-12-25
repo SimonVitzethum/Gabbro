@@ -36,3 +36,23 @@ implement[S: Walk, F: Turn[S.T, B], B: type] Sequence[B] for Turned[S, F, B] {
 
     fn next(self: &mut Self) -> B else Empty { return self.turn(self.source.next()?); }
 }
+
+/// The elements of `xs` in parts of `size`, the last one shorter where they do not come out even.
+pub record Parts[T: type] { rest: &[]T; size: usize; invariant size > 0; }
+
+pub fn parts[T: type](xs: &[]T, size: usize) -> Parts[T] from xs requires size > 0 {
+    return Parts(rest: xs, size);
+}
+
+implement[T: type] Walk[[]T] for Parts[T] {
+    fn left(self: &Self) -> usize { return self.rest.len; }
+
+    fn next(self: &mut Self) -> &[]T from self.rest else Empty
+        ensures result.len > 0 && result.len <= old(self.size)
+    {
+        if self.rest.len == 0 { fail Empty(); }
+        let (left, right) = self.rest.split(self.size.min(self.rest.len));
+        self.rest = right;
+        return left;
+    }
+}
