@@ -1389,9 +1389,12 @@ fn covers[D: Drawable](d: &D) -> u64 {
 
 An instance made by an instance, and so on, goes at most 16 deep, and a program has at most the `instances` of its
 policy [`limit-exceeded`]. `implement` stands in the module of the interface or of the type, and one type implements an
-interface once [`made-twice`]. A method has the parameters of its type, and `Self` is the type with them: `fn
-Heap.push(self: &mut Self, item: T)`. One that it declares under the same name takes its place with a tighter bound: `fn
-List.free[T: plain](self: Self)`; with the same bound it is refused [`name-twice`].
+interface once [`made-twice`]. One for a type parameter serves every type that meets its bound and says nothing itself:
+`implement[T: integer] Key for T` and `implement[T: fields[Key]] Key for T` of `std.map` make a key of each number and
+of each record whose fields are keys, and `implement[N: usize] Key for Short[N]` goes before. Two of them whose bounds
+one type could meet are refused in the same way. A method has the parameters of its type, and `Self` is the type with
+them: `fn Heap.push(self: &mut Self, item: T)`. One that it declares under the same name takes its place with a tighter
+bound: `fn List.free[T: plain](self: Self)`; with the same bound it is refused [`name-twice`].
 
 **An operation from the fields of a type.** `T: fields[I]` stands for every record and array whose fields all implement
 `I`. A `for` over `fields(x)` then takes one field after the other, and the body knows of `f.value` that its type
