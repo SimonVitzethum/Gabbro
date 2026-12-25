@@ -119,13 +119,16 @@ theorem SRun.okS {tr : STrace} {t : SState} (hr : SRun img os hw (SState.start o
   | _ => exact True.intro
 
 /-- **The rearranged ideal run over S.** A memory-safe run from the start whose accesses to words others reach are
-    marked, without a fault of memory and on hardware that keeps its rows, has a run of S from the same start in which
-    every unit stands in one piece, to a state alike in all the program can read, with the same visible steps in the
-    same order and the same steps of every thread in the same order. -/
+    marked, without a fault of memory or a stop taking effect and on hardware that keeps its rows, has a run of S from
+    the same start in which every unit stands in one piece, to a state alike in all the program can read, with the same
+    visible steps in the same order and the same steps of every thread in the same order. -/
 theorem SRun.rearranged {tr : STrace} {t : SState} (hr : SRun img os hw (SState.start os) tr t) (hm : MemSafe tr img)
-    (hs : SharedMarked tr img hw) (hres : ∀ (i : Nat) (s : SState), tr[i]? ≠ some (s, SEv.restore))
-    (hmap : ∀ n args r, os.maps n args r = img.io.maps n args r)
-    (hun : ∀ n args p, os.unmaps n args = some p → img.io.unmaps n args = some p) (hload : os.loaded = img.loaded)
+    (hd : Disjoint tr img) (hs : SharedMarked tr img hw)
+    (hres : ∀ (i : Nat) (s : SState), tr[i]? ≠ some (s, SEv.restore))
+    (hstop : tr.Unstopped) (hmap : ∀ n args r, os.maps n args r = img.io.maps n args r)
+    (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args) (hload : os.loaded = img.loaded)
+    (hfill : ∀ hist n args view mapped r ps, os.answer hist n args view mapped r ps → ∀ p ∈ ps, ∃ a len,
+      img.io.fills n args = some (a, len) ∧ a ≤ p.addr ∧ p.addr + p.bytes.length ≤ a + len)
     (h7 : hw.cpuFaults = false)
     (h29 : hw.stableHw = true) (h30 : hw.noPartialReset = true)
     (hf : ∀ (i : Nat) (s : SState) (a v : Nat), tr[i]? ≠ some (s, SEv.fault a v)) :
@@ -137,7 +140,7 @@ theorem SRun.rearranged {tr : STrace} {t : SState} (hr : SRun img os hw (SState.
       ∀ c, List.Forall₂ (SameS img os hw) ((tr.placed img os).filter fun x => (implS img os hw).actor x.2 == some c)
         ((tr'.placed img os).filter fun x => (implS img os hw).actor x.2 == some c) := by
   obtain ⟨L, t', h1, h2, h3, h4, h5⟩ := whole_run (implS_movable h29) (implS_tame img os hw) hr.path
-    (hr.whole hm hs hres hmap hun hload h30) (hr.okS hm hres h7 h29 h30 hf)
+    (hr.whole hm hd hs hres hstop hmap hun hload hfill h30) (hr.okS hm hres h7 h29 h30 hf)
   obtain ⟨tr', rfl, h6⟩ := run_of_path h1
   obtain ⟨f, f', A⟩ := aligned_of_same h4
   exact ⟨tr', t', h6, h2, fun conf => A.outsideKeeps, h3, h4, h5⟩
@@ -154,22 +157,30 @@ def CodeModel.SGuarantees (M : CodeModel) : Prop :=
     SRun (M.simage p) os hw (SState.start os) tr s → OutsideKeeps tr (M.simage p) hw hw.confined →
       InEnvelope (M.simage p) tr → Guarantees tr (M.simage p) hw s ∧ Guarantees2 tr (M.simage p) hw
 
+/-- The images of the model make no stop, so none takes effect in their runs. -/
+def CodeModel.Unstopped (M : CodeModel) : Prop :=
+  ∀ p os hw tr s, M.accepts p → OsOk (M.scontract p) os → SRun (M.simage p) os hw (SState.start os) tr s →
+    STrace.Unstopped tr
+
 /-- The leg of the goal that machine S refines the ideal run, out of the legs that give the guarantees over S and
-    row 30, which every accepted text selects. -/
+    row 30, which every accepted text selects, for a model whose images make no stop. -/
 theorem refinesS_accepted {M : CodeModel} (h30 : ∀ p, M.accepts p → ∃ i ∈ M.rowsOfS p, i % 32 = 30)
-    (hg : M.SGuarantees) : ∀ p hw os, M.accepts p → M.hwOkS p hw → OsOk (M.scontract p) os →
+    (hstop : M.Unstopped) (hg : M.SGuarantees) : ∀ p hw os, M.accepts p → M.hwOkS p hw → OsOk (M.scontract p) os →
       RefinesIdealS (M.simage p) os hw := by
   intro p hw os ha hh ho tr hr
   obtain ⟨⟨⟨s, h1⟩, h2⟩, h3⟩ := hr
   obtain ⟨g1, g2⟩ := hg p hw os ha hh ho tr s h1 h2 h3
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, k30, -⟩ := hh
-  exact ⟨h1.whole g1.memSafe g2.sharedMarked g2.cryptoHygiene.2.2.2.2.2.2.2.2.2.2.2.1 ho.mapsAgree
-    (fun n args q h => (ho.unmapsAgree n args).symm.trans h) ho.loads (k30 (h30 p ha)), h1.regionsWhole g1.memSafe g1.disjoint g2.sharedMarked⟩
+  exact ⟨h1.whole g1.memSafe g1.disjoint g2.sharedMarked g2.cryptoHygiene.2.2.2.2.2.2.2.2.2.2.2.1
+    (hstop p os hw tr s ha ho h1) ho.mapsAgree ho.unmapsAgree ho.loads
+    (fun hist n args view mapped r ps h p hp => (ho.stores hist n args view mapped r ps h p hp).2.2)
+    (k30 (h30 p ha)), h1.regionsWhole g1.memSafe g1.disjoint g2.sharedMarked⟩
 
-/-- **The rearranged ideal run of an accepted text over S**, without a fault of memory. -/
+/-- **The rearranged ideal run of an accepted text over S**, without a fault of memory, for a model whose images make no
+    stop. -/
 theorem rearrangedS_accepted {M : CodeModel} (h7 : ∀ p, M.accepts p → ∃ i ∈ M.rowsOfS p, i % 32 = 7)
     (h29 : ∀ p, M.accepts p → ∃ i ∈ M.rowsOfS p, i % 32 = 29)
-    (h30 : ∀ p, M.accepts p → ∃ i ∈ M.rowsOfS p, i % 32 = 30) (hg : M.SGuarantees) :
+    (h30 : ∀ p, M.accepts p → ∃ i ∈ M.rowsOfS p, i % 32 = 30) (hstop : M.Unstopped) (hg : M.SGuarantees) :
     ∀ p hw os, M.accepts p → M.hwOkS p hw → OsOk (M.scontract p) os → ∀ (tr : STrace) (t : SState),
       SRun (M.simage p) os hw (SState.start os) tr t → OutsideKeeps tr (M.simage p) hw hw.confined →
       InEnvelope (M.simage p) tr → (∀ (i : Nat) (s : SState) (a v : Nat), tr[i]? ≠ some (s, SEv.fault a v)) →
@@ -185,9 +196,9 @@ theorem rearrangedS_accepted {M : CodeModel} (h7 : ∀ p, M.accepts p → ∃ i 
   intro p hw os ha hh ho tr t h1 h2 h3 hf
   obtain ⟨g1, g2⟩ := hg p hw os ha hh ho tr t h1 h2 h3
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, k7, -, -, k29, k30, -⟩ := hh
-  obtain ⟨tr', t', j1, j2, j3, j4⟩ := h1.rearranged g1.memSafe g2.sharedMarked
-      g2.cryptoHygiene.2.2.2.2.2.2.2.2.2.2.2.1 ho.mapsAgree
-    (fun n args q h => (ho.unmapsAgree n args).symm.trans h) ho.loads
+  obtain ⟨tr', t', j1, j2, j3, j4⟩ := h1.rearranged g1.memSafe g1.disjoint g2.sharedMarked
+      g2.cryptoHygiene.2.2.2.2.2.2.2.2.2.2.2.1 (hstop p os hw tr t ha ho h1) ho.mapsAgree ho.unmapsAgree ho.loads
+    (fun hist n args view mapped r ps h p hp => (ho.stores hist n args view mapped r ps h p hp).2.2)
     (k7 (h7 p ha)) (k29 (h29 p ha)) (k30 (h30 p ha)) hf
   exact ⟨tr', t', j1, j2, j3 _ h2, j4⟩
 

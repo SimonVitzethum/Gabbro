@@ -96,11 +96,11 @@ theorem Open.pass (O : Open code t D K) {ins : Instr} (h : code.instr t.pc = som
     (fun _ => .inr ⟨rfl, by rw [hf']; exact List.not_mem_nil⟩) rfl rfl rfl
 
 /-- A start has written nothing yet. -/
-theorem Open.fresh (h : RestartTCtlOk code 0 t) : Open code t (fun _ => True) (fun _ => True) := by
+theorem Open.fresh {c : Ctx} (h : RestartTCtlOk code c t) : Open code t (fun _ => True) (fun _ => True) := by
   refine ⟨?way, fun r h => absurd trivial h, fun r h => absurd trivial h, ?_, ?_, ?_⟩
   case way =>
-    rw [show t.pc = code.entry 0 by rcases h with h | rfl; exact h.1; rfl]
-    exact .entry 0
+    rw [show t.pc = code.entry c by rcases h with h | rfl; exact h.1; rfl]
+    exact .entry c
   · rcases h with h | rfl
     · exact fun m => (h.2.1 m).2.2.1
     · exact fun _ => rfl
@@ -126,15 +126,14 @@ theorem Open.branch (O : Open code t D K) {r k q : Nat} (h : code.instr t.pc = s
     | some e => exact O.ctl e (List.mem_of_find?_eq_some hf)
   · exact O.ctl e (List.mem_filter.mp he).1
 
-/-- An instruction without an event leaves only public data in the control. -/
-theorem Open.silent (hp : p.Accepted) (R : ∀ i c m, x.event i = some (.recv c m) → m.label = 0)
-    (O : Open (elaborateText p.text) t D K) {f : Nat → Nat → Nat} {ins : Instr} {u : TCtl}
-    (h1 : (elaborateText p.text).instr t.pc = some ins)
-    (h2 : Axiomatic.Silent x f 0 n (t.atJoin (elaborateText p.text).joinAt) ins u) :
-    Open.After (elaborateText p.text) ins u D K := by
-  have hi := hp.instrForm h1
+/-- An instruction of a team without an event leaves only public data in the control, where the shape of the memory is
+    public. -/
+theorem Open.quiet (hc : code.WritesFirst) (R : ∀ i c m, x.event i = some (.recv c m) → m.label = 0)
+    (O : Open code t D K) {f : Nat → Nat → Nat} {c : Ctx} {ins : Instr} {u : TCtl}
+    (h1 : code.instr t.pc = some ins) (hi : TeamForm ins) (hs : ∀ k i, ins = .pick k i → x.shapeAt n = 0)
+    (h2 : Axiomatic.Silent x f c n (t.atJoin code.joinAt) ins u) : Open.After code ins u D K := by
   have O := O.join
-  obtain ⟨hr, -⟩ := hp.writesFirst _ _ _ _ O.way h1
+  obtain ⟨hr, -⟩ := hc _ _ _ _ O.way h1
   cases h2 with
   | const r v => exact O.put h1 O.zero rfl rfl
   | arith o r a b =>
@@ -174,10 +173,77 @@ theorem Open.silent (hp : p.Accepted) (R : ∀ i c m, x.event i = some (.recv c 
   | msgPayload r m =>
     refine O.put h1 ?_ rfl rfl
     rw [O.zero, O.take m]
-    cases h : (t.atJoin (elaborateText p.text).joinAt).msg m with
+    cases h : (t.atJoin code.joinAt).msg m with
     | none => rfl
     | some a => show joinLabel (joinLabel a.2.label 0) 0 = 0; rw [O.msg m a h]; rfl
-  | hash | pick | flushTiming => exact hi.elim
+  | pick k i =>
+    refine O.step h1 (.inr rfl) (fun _ => .inr ⟨rfl, List.not_mem_nil⟩) (fun q => ?_) rfl rfl rfl
+    show (if q = k then _ else _) = 0 ∨ (if q = k then _ else _) = _ ∧ q ∉ [k]
+    split
+    · refine .inl ?_
+      rw [O.zero, O.lab i (hr i List.mem_cons_self), hs k i rfl]
+      rfl
+    · rename_i hq
+      exact .inr ⟨rfl, fun h => hq (List.mem_singleton.mp h)⟩
+  | hash | flushTiming => exact hi.elim
+
+/-- An instruction of a team with an event leaves only public data in the control, where the shape of the memory, its
+    words and the cells it uses are public. -/
+theorem Open.acts (hc : code.WritesFirst) (O : Open code t D K) {dur : Instr → Nat} {c : Ctx} {ins : Instr} {e : Ev}
+    {u : TCtl} (hz : hw.zeroesFresh = true) (h1 : code.instr t.pc = some ins) (hi : TeamForm ins)
+    (h : Emits x hw dur c n (t.atJoin code.joinAt) ins e u) (hs : x.shapeAt n = 0) (hl : ∀ l, x.wordLabel n l 0 = 0)
+    (hd : ∀ h ev a d lb, e = .access h ev a d → x.CellLabel n h lb → lb = 0) : Open.After code ins u D K := by
+  have O := O.join
+  obtain ⟨hr, hk⟩ := hc _ _ _ _ O.way h1
+  cases h with
+  | load r k off o ty w rf v lb h2 h3 h4 =>
+    refine O.put h1 ?_ rfl rfl
+    rw [O.zero, Width.label_zero fun q hq => O.lab q (hr q hq), O.cap k (hk k List.mem_cons_self),
+      hd _ _ _ _ _ rfl h4, hl]
+    rfl
+  | allocS k st sz l kd pu ly ex b g o | allocSFail k st sz l kd pu ly ex o =>
+    have h0 := O.lab sz (hr sz List.mem_cons_self)
+    refine O.step h1 (.inr rfl) (fun q => ?_) (fun q => ?_) rfl rfl rfl
+    · show (if q = st then _ else _) = 0 ∨ (if q = st then _ else _) = _ ∧ q ∉ [st]
+      split
+      · refine .inl ?_
+        rw [O.zero, h0, hs]
+        rfl
+      · rename_i hq
+        exact .inr ⟨rfl, fun h => hq (List.mem_singleton.mp h)⟩
+    · show (if q = k then _ else _) = 0 ∨ (if q = k then _ else _) = _ ∧ q ∉ [k]
+      split
+      · refine .inl ?_
+        rw [O.zero, h0, hs]
+        rfl
+      · rename_i hq
+        exact .inr ⟨rfl, fun h => hq (List.mem_singleton.mp h)⟩
+  | spawn st r d | spawnFail st r d =>
+    refine O.put h1 ?_ rfl rfl
+    rw [O.zero, O.lab r (hr r List.mem_cons_self), hs]
+    rfl
+  | lockWait l rk =>
+    refine ⟨?_, fun r h => O.lab r fun hd => h ⟨hd, List.not_mem_nil⟩, fun k h => O.cap k fun hd =>
+      h ⟨hd, List.not_mem_nil⟩, O.take, O.msg, O.ctl⟩
+    rw [show (fun r => D r ∧ r ∉ (Instr.lock l rk).flow.1) = D from funext fun r => propext
+      ⟨And.left, fun h => ⟨h, List.not_mem_nil⟩⟩, show (fun k => K k ∧ k ∉ (Instr.lock l rk).flow.2.2.1) = K from
+      funext fun r => propext ⟨And.left, fun h => ⟨h, List.not_mem_nil⟩⟩]
+    exact O.way
+  | store | free | send | ask | assert | grant | share | join | mark | require | lock | unlock =>
+      exact O.pass h1 rfl rfl
+  | allocSFresh _ _ _ _ _ _ _ _ _ _ _ _ h => rw [hz] at h; cases h
+  | _ => exact hi.elim
+
+/-- An instruction without an event leaves only public data in the control. -/
+theorem Open.silent (hp : p.Accepted) (R : ∀ i c m, x.event i = some (.recv c m) → m.label = 0)
+    (O : Open (elaborateText p.text) t D K) {f : Nat → Nat → Nat} {ins : Instr} {u : TCtl}
+    (h1 : (elaborateText p.text).instr t.pc = some ins)
+    (h2 : Axiomatic.Silent x f 0 n (t.atJoin (elaborateText p.text).joinAt) ins u) :
+    Open.After (elaborateText p.text) ins u D K :=
+  O.quiet hp.writesFirst R h1 (hp.instrForm h1).crew.team (fun _ _ h => by
+    have h3 := hp.instrForm h1
+    rw [h] at h3
+    exact h3.elim) h2
 
 theorem Open.ran (hp : p.Accepted) (R : ∀ i c m, x.event i = some (.recv c m) → m.label = 0)
     (O : Open (elaborateText p.text) t D K) (h : ThreadRan x (elaborateText p.text) hw 0 n t t') :

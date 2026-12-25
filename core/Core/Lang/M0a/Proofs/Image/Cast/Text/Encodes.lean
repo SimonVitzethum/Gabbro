@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Image.Cast.Text.Names
 public import Core.Lang.M0a.Proofs.Image.Cast.Text.Sizes
 public import Core.Lang.M0a.Proofs.Image.Sim.Start
 public import Core.Lang.M0a.Proofs.Image.Whole
@@ -47,7 +48,8 @@ theorem context_encoded {c : SCode} (hc : Encoded c) (hk : k.slots ≤ 2 ^ 27)
 theorem fits_yard {y : Yard} {o : Option S.SOp} {N : Nat} (hl : k.All (Atom.LockUnder N))
     (h1 : ∀ l, l < N → y.node l < 2 ^ 28 ∧ y.before l < 2 ^ 28 ∧ 8 * y.tail l < 2 ^ 64)
     (h4 : ∀ a c, y.cell a = some c → 8 * c < 2 ^ 64)
-    (h : ∀ r ∈ k.names, y.entry r < 2 ^ 64 ∧ y.stack r < 2 ^ 64 ∧ y.kid r < 2 ^ 28) (a : Atom)
+    (h : ∀ r ∈ k.names, y.entry r < 2 ^ 64 ∧ y.stack r < 2 ^ 64 ∧ y.kid r < 2 ^ 28)
+    (h5 : ∀ r ∈ k.names, y.ctx r < 2 ^ 64) (a : Atom)
     (ha : KLine.atom a ∈ k.lines) : (⟨o, some y⟩ : Around).Fits a := by
   have hn := hl.lines ha
   unfold Around.Fits
@@ -57,7 +59,8 @@ theorem fits_yard {y : Yard} {o : Option S.SOp} {N : Nat} (hl : k.All (Atom.Lock
     exact h _ (List.mem_flatMap.mpr ⟨_, ha, List.mem_cons_self⟩)
   · intro y' e
     cases e
-    exact (h _ (List.mem_flatMap.mpr ⟨_, ha, List.mem_cons_self⟩)).2.2
+    exact ⟨h5 _ (List.mem_flatMap.mpr ⟨_, ha, List.mem_cons_self⟩),
+      (h _ (List.mem_flatMap.mpr ⟨_, ha, List.mem_cons_self⟩)).2.2⟩
   · intro y' e
     cases e
     exact h1 _ hn
@@ -141,12 +144,14 @@ theorem Prog.Ok.crew_encodes (hp : p.Ok) (hc : p.crew ≠ [])
   have hs : p.locks.length + 1 ≤ textLimit + 2 := Nat.succ_le_succ (hp.locks_short.trans (Nat.le_succ _))
   rw [S.Rules.code, srules_forms, h1]
   refine layout_encoded _ _ (List.forall_mem_cons.mpr ⟨?_, fun g hg => ?_⟩) <;> rw [srules_template]
-  · rw [h2]
+  · have hw : ∀ r, p.code.litOf r < 2 ^ 64 :=
+      litOf_word (p.codeOf_zero ▸ hp.codeWords (p.mem_contexts.mpr (.inl rfl)))
+    rw [h2]
     have hu := hp.code_lockUnder 0
     rw [p.codeOf_zero] at hu
     refine context_encoded (lead_encoded _ _ hp.filled_main hp.latch_main) (hp.slots_main.trans ?_)
       (fits_yard hu (fun l hl => yard_locks _ _ hp.filled_main (Nat.lt_of_lt_of_le hl hs))
-          (yard_cells _ _ hp.latch_main) h)
+          (yard_cells _ _ hp.latch_main) h fun r _ => hw r)
     rw [textLimit]
     exact Nat.le_of_ble_eq_true rfl
   · obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hg
@@ -163,8 +168,11 @@ theorem Prog.Ok.crew_encodes (hp : p.Ok) (hc : p.crew ≠ [])
     rw [h6]
     refine .append (context_encoded (enter_encoded (straight_movRR _ _) _ _ hf' hw) ((KCode.slots_filled _).trans
       (hf.trans (by rw [workerWords]; exact Nat.le_of_ble_eq_true rfl)))
-      (fits_yard hu (fun l hl => yard_locks _ _ hf' (Nat.lt_of_lt_of_le hl hs)) (yard_cells _ _ hw) fun r hr => ?_))
+      (fits_yard hu (fun l hl => yard_locks _ _ hf' (Nat.lt_of_lt_of_le hl hs)) (yard_cells _ _ hw)
+        (fun r hr => ?_) fun r hr => ?_))
       fun x hx => ?_
+    · rw [hp.nameless hm] at hr
+      cases hr
     · rw [hp.nameless hm] at hr
       cases hr
     · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx

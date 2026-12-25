@@ -1,0 +1,297 @@
+// A virtio network driver: two queues, descriptor rings lent for `.shared`, packet buffers lent for
+// `.write` one at a time, a doorbell per queue. The bus finds the card, its message line is bound before
+// transfers, and queue addresses come only from loans. Sending publishes a descriptor and rings the
+// doorbell (the `.starts` store orders it); receiving waits for the used index under a deadline, copies
+// the used entry out, hands over the page, and refills the slot.
+
+const QUEUE_LEN: usize = 16;
+const PACKET: usize = 2048;
+const RING: usize = 648;
+
+layout NetRegs {
+    queue_sel: register[u32, .write] at 0x04;
+    queue_addr: register[device_address[self, .shared, RING], .write] at 0x08;
+    notify: register[u32, .starts] at 0x0C;
+    message: register[interrupts.message_target, .write] at 0x14;
+}
+
+layout Descriptor {
+    addr: device_address[self, .write, PACKET] at 0;
+    len: u32 at 8;
+    flags: u16 at 12;
+    next: u16 at 14;
+}
+
+layout Avail {
+    flags: u16 at 0;
+    idx: u16 at 2;
+    ring: [16]u16 at 4;
+}
+
+layout UsedEntry { id: u32 at 0; len: u32 at 4; }
+
+layout Used {
+    flags: u32 at 0;
+    idx: atomic[u32] at 4;
+    entries: [16]UsedEntry at 8;
+}
+
+layout QueuePage {
+    descs: [16]Descriptor at 0;
+    avail: Avail at 256;
+    used: Used at 512;
+}
+
+pub record Net {
+    regs: own[device[NetRegs]];
+    tx: lent[QueuePage, regs, .shared];
+    rx: lent[QueuePage, regs, .shared];
+    rx_loans: [QUEUE_LEN]optional[lent[pages, regs, .write]];
+    tx_avail: u16;
+    rx_avail: u16;
+    tx_seen: u32;
+    rx_seen: u32;
+}
+
+declare net_messages: messages(count: 1);
+static answered: atomic[u32] = atomic.new(0);
+fn handled(index: usize) on interrupt(line: .messages(net_messages), priority: 1) {
+    answered.add(1, .release);
+    answered.wake(1);
+}
+const VENDOR: u16 = 0x1AF4;
+const DEVICE: u16 = 0x0001;
+pub fn find(w: &boot.window) -> optional[bus.Found] {
+    for i in 0 ..< bus.count(w) {
+        let found = bus.at(w, i);
+        if found.vendor == VENDOR && found.product == DEVICE { return .some(found); }
+    }
+    return .none;
+}
+fn prepare(dev: &device[NetRegs]) else Failed {
+    interrupts.bind(net_messages, dev)?;
+    dev.enable_transfers()?;
+}
+/// The count of submitted descriptors that names queue slot `count`: slots wrap every QUEUE_LEN.
+fn slot_of(count: u32) -> usize ensures result < QUEUE_LEN {
+    return (count % QUEUE_LEN as u32) as usize;
+}
+fn packet_fits(len: usize) -> bool {
+    return len <= PACKET;
+}
+fn entry_ok(entry: &UsedEntry, slot: usize) -> bool {
+    return entry.id as usize == slot && entry.len as usize <= PACKET;
+}
+
+/// Opens the first virtio network card the bus reports, with both queue rings in `ring` (two pages).
+pub fn Net.open(w: &mut own[boot.window], found: &bus.Found, ring: own[pages]) -> Net else Failed
+    requires ring.count == 2
+    uses allocate, machine
+{
+    let dev = bus.open::[NetRegs](w, found, region: 0) else {
+        ring.free();
+        fail Failed();
+    }
+    let (left: tx_pages, right: rx_pages) = ring.split(1);
+    assert tx_pages.len >= RING && rx_pages.len >= RING;
+    prepare(&dev) else {
+        tx_pages.free();
+        rx_pages.free();
+        w.join(dev.close());
+        fail Failed();
+    }
+    dev.message.write(net_messages.target(0, cpu: 0));
+    let tx_loan = lend tx_pages to dev for .shared else refused {
+        refused.value.free();
+        rx_pages.free();
+        w.join(dev.close());
+        fail Failed();
+    }
+    let rx_loan = lend rx_pages to dev for .shared else refused {
+        refused.value.free();
+        let back = tx_loan.take_back() else {
+            w.join(dev.close());
+            fail Failed();
+        }
+        back.free();
+        w.join(dev.close());
+        fail Failed();
+    }
+    let tx_addr: device_address[dev, .shared, RING] = tx_loan.address(0, RING);
+    let rx_addr: device_address[dev, .shared, RING] = rx_loan.address(0, RING);
+    let mut tx: lent[QueuePage, dev, .shared] = tx_loan.typed::[QueuePage]();
+    let mut rx: lent[QueuePage, dev, .shared] = rx_loan.typed::[QueuePage]();
+    tx.before_device();
+    dev.queue_sel.write(0);
+    dev.queue_addr.write(tx_addr);
+    rx.before_device();
+    dev.queue_sel.write(1);
+    dev.queue_addr.write(rx_addr);
+    let mut loans: [QUEUE_LEN]optional[lent[pages, dev, .write]] = [.none; QUEUE_LEN];
+    let mut failed = false;
+    for slot in 0 ..< QUEUE_LEN {
+        let fresh = pages.allocate_unwritten(1) else {
+            failed = true;
+            break;
+        }
+        let loan = lend fresh to dev for .write else refused {
+            refused.value.free();
+            failed = true;
+            break;
+        }
+        rx.descs[slot].addr = loan.address(0, PACKET);
+        rx.descs[slot].len = PACKET as u32;
+        rx.descs[slot].flags = 0;
+        rx.avail.ring[slot] = slot as u16;
+        loans[slot] = .some(loan);
+    }
+    if failed {
+        for loan in loans {
+            if let .some(held) = loan { held.free(); }
+        }
+        tx.free();
+        rx.free();
+        w.join(dev.close());
+        fail Failed();
+    }
+    rx.avail.idx = QUEUE_LEN as u16;
+    dev.notify.start(1);
+    return Net(regs: dev, tx, rx, rx_loans: loans, tx_avail: 0, rx_avail: QUEUE_LEN as u16, tx_seen: 0, rx_seen: 0);
+}
+
+/// Puts a fresh buffer in receive slot `slot`, publishes it, and rings the receive doorbell.
+fn Net.refill(self: &mut Net, slot: usize in 0 ..< QUEUE_LEN) else Failed uses allocate, machine {
+    let fresh = pages.allocate_unwritten(1)?;
+    let loan = lend fresh to self.regs for .write else refused {
+        refused.value.free();
+        fail Failed();
+    }
+    self.rx.descs[slot].addr = loan.address(0, PACKET);
+    self.rx.descs[slot].len = PACKET as u32;
+    self.rx.descs[slot].flags = 0;
+    let old = self.rx_loans[slot].replace(.some(loan));
+    if let .some(spent) = old { spent.free(); }
+    self.rx.avail.ring[slot] = slot as u16;
+    self.rx_avail +%= 1;
+    self.rx.avail.idx = self.rx_avail;
+    self.regs.notify.start(1);
+}
+
+/// Sends one packet and gives the descriptor it used. Waits for the used index under a deadline.
+pub fn Net.send(self: &mut Net, packet: &[]u8) -> u32 else Failed
+    uses read answered, wait event, machine, allocate
+{
+    if !packet_fits(packet.len) { fail Failed(); }
+    let mut memory = pages.allocate(1)?;
+    memory.write(0, packet);
+    let loan = lend memory to self.regs for .write else refused {
+        refused.value.free();
+        fail Failed();
+    }
+    let slot = slot_of(self.tx_avail as u32);
+    self.tx.descs[slot].addr = loan.address(0, PACKET);
+    self.tx.descs[slot].len = packet.len as u32;
+    self.tx.descs[slot].flags = 0;
+    self.tx.avail.ring[slot] = slot as u16;
+    self.tx_avail +%= 1;
+    self.tx.avail.idx = self.tx_avail;
+    self.regs.notify.start(0);
+    let until = time.seconds(1).from_now();
+    let mut seen = answered.load(.acquire);
+    let mut used = self.tx.used.idx.load(.acquire);
+    while used == self.tx_seen bounded 16 {
+        answered.wait_while(seen, until) else {
+            loan.free();
+            fail Failed();
+        }
+        seen = answered.load(.acquire);
+        used = self.tx.used.idx.load(.acquire);
+    } else {
+        loan.free();
+        fail Failed();
+    }
+    self.tx_seen = used;
+    let back = loan.take_back() else { fail Failed(); }
+    back.free();
+    return slot as u32;
+}
+
+/// Receives one packet into `target` and gives its length. The buffer is replaced before returning.
+pub fn Net.receive(self: &mut Net, target: &out [PACKET]u8) -> usize else Failed
+    uses read answered, wait event, machine, allocate
+{
+    let until = time.seconds(1).from_now();
+    let mut seen = answered.load(.acquire);
+    let mut used = self.rx.used.idx.load(.acquire);
+    while used == self.rx_seen bounded 16 {
+        answered.wait_while(seen, until) else fail Failed();
+        seen = answered.load(.acquire);
+        used = self.rx.used.idx.load(.acquire);
+    } else fail Failed();
+    let slot = slot_of(self.rx_seen);
+    let mut entry: UsedEntry = uninit;
+    shared.copy_in(&self.rx.used.entries[slot], &out entry);
+    if !entry_ok(&entry, slot) {
+        self.refill(slot) else fail Failed();
+        fail Failed();
+    }
+    self.rx_seen = used;
+    let .some(loan) = self.rx_loans[slot].take() else fail Failed();
+    let back = loan.take_back() else { fail Failed(); }
+    let length = entry.len as usize;
+    let bytes = back.bytes();
+    for i in 0 ..< length {
+        target[i] = bytes[i];
+    }
+    for i in length ..< PACKET {
+        target[i] = 0;
+    }
+    back.free();
+    self.refill(slot)?;
+    return length;
+}
+
+pub fn Net.close(self: Net, w: &mut own[boot.window]) else Quarantined {
+    for loan in self.rx_loans {
+        if let .some(held) = loan { held.free(); }
+    }
+    let tx_pages = self.tx.take_back() else {
+        self.rx.free();
+        let window = self.regs.close();
+        w.join(window);
+        fail Quarantined();
+    }
+    let rx_pages = self.rx.take_back() else {
+        tx_pages.free();
+        let window = self.regs.close();
+        w.join(window);
+        fail Quarantined();
+    }
+    tx_pages.free();
+    rx_pages.free();
+    let window = self.regs.close();
+    w.join(window);
+}
+fn virtio_start(mut handoff: boot.Handoff) -> never on arrival(.kernel, stack: 16384) {
+    let .some(found) = find(&handoff.devices) else { cpu.stop(); }
+    let ring = pages.allocate(2) else { cpu.stop(); }
+    let mut net = Net.open(&mut handoff.devices, &found, ring) else { cpu.stop(); }
+    let mut packet: [PACKET]u8 = [0; PACKET];
+    for i in 0 ..< PACKET { packet[i] = (i % 251) as u8; }
+    let _ = net.send(&packet) else { cpu.stop(); }
+    let mut answer: [PACKET]u8 = uninit;
+    let length = net.receive(&out answer) else { cpu.stop(); }
+    if length == 0 { cpu.stop(); }
+    net.close(&mut handoff.devices) else { cpu.stop(); }
+    cpu.stop();
+}
+fn slots_wrap() -> bool on test {
+    return slot_of(0) == 0 && slot_of(15) == 15 && slot_of(16) == 0 && slot_of(31) == 15
+        && packet_fits(0) && packet_fits(PACKET) && !packet_fits(PACKET + 1);
+}
+fn used_entries_are_checked() -> bool on test {
+    let good = UsedEntry(id: 3, len: 60);
+    let wrong_slot = UsedEntry(id: 4, len: 60);
+    let too_long = UsedEntry(id: 3, len: 2049);
+    return entry_ok(&good, 3) && !entry_ok(&wrong_slot, 3) && !entry_ok(&too_long, 3);
+}

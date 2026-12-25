@@ -301,23 +301,23 @@ theorem Standing.next (S : Several code decl hw dom x) (H : Standing code decl h
         obtain ⟨h8, m, h9⟩ := has p (by rw [h1]; exact List.mem_append_right _ List.mem_cons_self)
         exact h m (h8.trans (congrArg some h9))
 
-/-- A runs beside the execution from its last start on. -/
+/-- A runs beside the execution from its last start on, and its first start is the given one. -/
 theorem Several.beside (S : Several code decl hw dom x) {R₀ : Root}
     (hs : Standing code decl hw dom x 0 0 R₀ R₀.sys [] [] []) :
-    ∀ n, n ≤ x.size → ∃ k R u run ix L, Standing code decl hw dom x k n R u run ix L
-  | 0, _ => ⟨_, _, _, _, _, _, hs⟩
+    ∀ n, n ≤ x.size → ∃ k R u run ix L, Standing code decl hw dom x k n R u run ix L ∧ R.ctl = R₀.ctl
+  | 0, _ => ⟨_, _, _, _, _, _, hs, rfl⟩
   | n + 1, h => by
-    obtain ⟨k, R, u, run, ix, L, H⟩ := S.beside hs n (Nat.le_of_succ_le h)
+    obtain ⟨k, R, u, run, ix, L, H, hR⟩ := S.beside hs n (Nat.le_of_succ_le h)
     obtain ⟨e, he⟩ := Option.isSome_iff_exists.mp ((S.wf.domain n).mpr h)
     rcases S.doing _ _ he with ⟨h1, h2⟩ | rfl | hh
     · have h3 : ∀ c, ¬ e.Of c := by
         rintro c (⟨-, h⟩ | rfl | rfl)
         · rw [h2] at h; cases h
         all_goals cases h1
-      exact ⟨k, R, u, run, ix, L, H.idle S he h1 (fun c _ => threadOf_other (h3 c)) fun c h => absurd h (h3 c)⟩
-    · obtain ⟨R', H'⟩ := H.crash S he
-      exact ⟨_, R', _, _, _, _, H'⟩
+      exact ⟨k, R, u, run, ix, L, H.idle S he h1 (fun c _ => threadOf_other (h3 c)) (fun c h => absurd h (h3 c)), hR⟩
+    · obtain ⟨R', H', h1⟩ := H.crash S he
+      exact ⟨_, R', _, _, _, _, H', h1.trans hR⟩
     · obtain ⟨_, _, _, _, H', -⟩ := H.next S he hh
-      exact ⟨k, R, _, _, _, _, H'⟩
+      exact ⟨k, R, _, _, _, _, H', hR⟩
 
 end Gabbro.Core.Axiomatic

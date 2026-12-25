@@ -399,7 +399,7 @@ theorem pair_fits (c : Nat) (o : Option S.SOp) (a : Atom) : (⟨o, some (pairYar
     exact pair_small (by decide : 16 * 1 < 128)
   · intro y e
     cases e
-    exact h0
+    exact ⟨small_number (by decide : (1 : Nat) < 2 ^ 8) (by decide), h0⟩
   · intro y e
     cases e
     exact ⟨h3, h4, pair_small (by decide : 64 < 128)⟩

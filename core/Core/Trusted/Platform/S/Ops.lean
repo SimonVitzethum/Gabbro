@@ -19,9 +19,9 @@ inductive SOp where
   | alloc (base size : GReg) (label kind purpose : Nat)
   /-- The region at `base` ends: freed (`reuse`) or quarantined. -/
   | finishRegion (base : GReg) (reuse : Bool)
-  /-- The thread gives the region at `base` to context `to`, keeping it (`keep`, a share) or not (a grant),
+  /-- The thread gives the region at `base` to the context `to` names, keeping it (`keep`, a share) or not (a grant),
       with the right to write it or only to read it (`write`). -/
-  | give (to : Nat) (base : GReg) (keep write : Bool)
+  | give (to base : GReg) (keep write : Bool)
   /-- The thread takes or releases a lock of the given rank. -/
   | acquire (lock rank : Nat)
   | release (lock : Nat)
@@ -32,8 +32,8 @@ inductive SOp where
   /-- The thread marks or requires a point. -/
   | mark (p : Nat)
   | require (p : Nat)
-  /-- The thread waits for the end of the threads of context `c`. -/
-  | join (c : Nat)
+  /-- The thread waits for the end of the threads of the context `c` names. -/
+  | join (c : GReg)
   /-- The memory access of this instruction is atomic. -/
   | atomic
   /-- The thread acts on the answer to `q` it holds in `val`. -/
@@ -95,14 +95,14 @@ def layoutBytes (size : Nat) : List (Nat × Nat) := (List.range (size / 8)).map 
 def SOp.read (t : Thread) : SOp → SOpV
   | .alloc b s l k p => .alloc (t.reg b) (t.reg s) l k p (layoutBytes (t.reg s))
   | .finishRegion b r => .finishRegion (t.reg b) r
-  | .give to b keep w => .give to (t.reg b) keep w
+  | .give to b keep w => .give (t.reg to) (t.reg b) keep w
   | .acquire l r => .acquire l r
   | .release l => .release l
   | .switchDomain d => .switchDomain d
   | .clause h => .clause (t.reg h != 0)
   | .mark p => .mark p
   | .require p => .require p
-  | .join c => .join c
+  | .join c => .join (t.reg c)
   | .atomic => .atomic
   | .use q v => .use q (t.reg v)
   | .crypto k n p => .crypto (t.reg k) (n.map t.reg) p

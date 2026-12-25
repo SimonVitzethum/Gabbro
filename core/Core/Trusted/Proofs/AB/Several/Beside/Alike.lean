@@ -368,7 +368,7 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
       fun _ _ _ _ h => (by cases h), fun _ => ⟨C.next, fun evs => ?_⟩⟩
     rw [C.reg]; rfl
   | lock m r =>
-    exact ⟨_, _, .lock m r (h1 _ _ rfl).1 (h1 _ _ rfl).2, .lockAcquire _ _ _, (h1 _ _ rfl).2,
+    exact ⟨_, _, .lock m r (h1 _ _ rfl).1 (h1 _ _ rfl).2, .lockAcquire _ _ _, h1 _ _ rfl,
       fun _ _ _ _ h => (by cases h), fun _ => ⟨C.next, fun _ => rfl⟩⟩
   | lockWait m r =>
     exact ⟨_, _, .lockWait m r (h2 _ rfl), .lockWait _ _, h2 _ rfl,

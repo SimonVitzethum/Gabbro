@@ -268,22 +268,20 @@ def OncePerStart : Prop :=
 def SOp.effectRegs : SOp → List GReg
   | .alloc b s .. => [b, s]
   | .finishRegion b _ => [b]
-  | .give _ b _ _ => [b]
+  | .give t b _ _ => [t, b]
   | .clause h => [h]
   | .use _ v => [v]
   | .crypto k n _ => k :: n.toList
   | .wrap k d => [k, d]
-  | .protect b => [b]
-  | .revoke b => [b]
-  | .finishPrivate b => [b]
+  | .protect b | .revoke b | .finishPrivate b | .join b => [b]
   | _ => []
 
 /-- Current answers on S, as on A and B: an answer stored to memory and loaded back is followed through memory
     (`Taint.memAns`, buffered stores included). Every input that an effect of a thread depends on, through registers,
-    flags, control or memory, is the thread's last input to its question (a thread a call starts takes over its
-    parent's): a system call by its number and arguments, a write by its value and address, a load by the answers of the
-    bytes it reads, an operation of the language by its register, a lock or a change of domain by its control; an
-    operation of the language by every register it reads. -/
+    flags, control or memory, is the last input to its question of the thread that received it, before the effect,
+    whichever thread acts on it (as `takenBy` on A and `TakenByB` on B): a system call by its number and arguments, a
+    write by its value and address, a load by the answers of the bytes it reads, an operation of the language by its
+    register, a lock or a change of domain by its control; an operation of the language by every register it reads. -/
 def AnswersCurrent : Prop :=
   ∀ i k, tr.thread i = some k →
     ∀ q j, (q, j) ∈ (match tr[i]? with
@@ -313,7 +311,7 @@ def AnswersCurrent : Prop :=
           | some o => o.effectRegs.flatMap ((tr.taint img i).ans k) ++
             (if o.effectRegs = [] then
               (match o with
-               | .acquire .. | .release _ | .switchDomain _ | .join _ => (tr.taint img i).pcAns k
+               | .acquire .. | .release _ | .switchDomain _ => (tr.taint img i).pcAns k
                | _ => [])
              else (tr.taint img i).pcAns k)
           | none => [])
@@ -326,22 +324,25 @@ def AnswersCurrent : Prop :=
          | some (.div r) => (tr.taint img i).ans k r ++ (tr.taint img i).ans k .rax ++
            (tr.taint img i).ans k .rdx ++ (tr.taint img i).pcAns k
          | _ => [])
-      | _ => []) → (tr.taint img i).taken k q = some j
+      | _ => []) → ∃ k', tr.thread j = some k' ∧ (tr.taint img i).taken k' q = some j
 
-/-- Accesses others can see are marked: a plain load or store of a word that another thread also accesses in the run,
-that a party outside the image writes or reads, that lies in a window open to a party (which reads it), in a region
-another thread allocated or ends (unless a stop stands the accessing thread still before) or in a line another thread
-flushes, carries the mark `shared` (or is atomic), so S's ideal run shows it, as A shows an access to a cell that was
-given or shared; a thread that polls a window reaches the end of a unit at each poll. -/
+/-- Between the steps `i` and `j` a region with the word at `a` was allocated, and the word is not durable: its memory
+    began anew, zero for every thread (`MemSafe`). Durable memory never does, and a crash alone renews nothing: what is
+    lost at it is allocated again before its next access. -/
+def Renewed (i j a : Nat) : Prop :=
+  (∀ x, a ≤ x → x < a + 8 → ¬ Taint.inDurable img x) ∧ ∃ m b n l, (i < m ∧ m < j ∨ j < m ∧ m < i) ∧
+    Allocates tr img m b n l ∧ b ≤ a ∧ a + 8 ≤ b + n
+
+/-- Accesses others can see are marked: a plain load or store of a word that another thread or a party outside the image
+accesses in the same life of its memory (`Renewed`), before or after, that lies in a window open to a party (which reads
+it), in a region another thread allocated or ends (unless a stop stands the accessing thread still before) or in a line
+another thread flushes, carries the mark `shared` (or is atomic), so S's ideal run shows it, as A shows an access to a
+cell that was given or shared; a thread that polls a window reaches the end of a unit at each poll. -/
 def SharedMarked : Prop :=
   ∀ (i : Nat) (acc : SAccess) (s : SState) (k rip : Nat), tr.access img i = some acc →
     tr[i]? = some (s, SEv.exec k rip) → acc.locked = false →
-    ((∃ (j : Nat) (y : STouch), y ∈ tr.touches img j ∧ y.outside = false ∧ y.who ≠ acc.thread ∧
-        acc.addr < y.addr + y.len ∧ y.addr < acc.addr + 8) ∨
-      (∃ (j : Nat) (s' : SState) (party a v : Nat), tr[j]? = some (s', SEv.outside party a v) ∧ acc.addr ≤ a ∧
-        a < acc.addr + 8) ∨
-      (∃ (j : Nat) (s' : SState) (party a : Nat), tr[j]? = some (s', SEv.outsideRead party a) ∧ acc.addr ≤ a ∧
-        a < acc.addr + 8) ∨
+    ((∃ (j : Nat) (y : STouch), y ∈ tr.touches img j ∧ (y.outside = true ∨ y.who ≠ acc.thread) ∧
+        acc.addr < y.addr + y.len ∧ y.addr < acc.addr + 8 ∧ ¬ Renewed tr img i j acc.addr) ∨
       (∃ party a, acc.addr ≤ a ∧ a < acc.addr + 8 ∧ WindowOpen tr img hw party a i false) ∨
       (∃ c base size label k', Allocates tr img c base size label ∧ LiveAt tr img c i ∧ base ≤ acc.addr ∧
         acc.addr + 8 ≤ base + size ∧ k' ≠ acc.thread ∧ (tr.thread c = some k' ∨ ∃ f, i < f ∧
