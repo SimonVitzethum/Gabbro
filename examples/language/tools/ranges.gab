@@ -27,10 +27,11 @@ fn report(numbers: &[]u8, low: &[]u8, high: &[]u8) else Failed {
     defer counts.free();
     for word in text.fields(numbers, separator: ' ') {
         let n = text.read_integer::[u64](word)?;
-        match counts.insert(n, 1)? {
-            .none => { }
-            .some(_) => { *counts.get_mut(&n)? +|= 1; }
+        let count = counts.get_mut(n) else {
+            let _ = counts.put(n, 1)?;
+            continue;
         }
+        *count +|= 1;
     }
     if counts.len > 0 {
         let first = counts.first()?;
@@ -44,7 +45,7 @@ fn report(numbers: &[]u8, low: &[]u8, high: &[]u8) else Failed {
         let lo = text.read_integer::[u64](low)?;
         let hi = text.read_integer::[u64](high)?;
         if lo < hi {
-            for entry in counts.range(&lo, &hi) {
+            for entry in counts.range(lo, hi) {
                 files.print("{entry.key}: {entry.value}\n");
             }
         }

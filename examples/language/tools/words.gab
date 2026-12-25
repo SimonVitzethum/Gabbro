@@ -34,7 +34,7 @@ fn report(name: &[]u8) else FileError {
         let count = counts.get_or_put(word, 0)?;
         *count +|= 1;
     }
-    let entries = walks.turned(counts.entries(), |item| Entry(word: item.key, count: item.value));
+    let entries = counts.entries().turned(|item| Entry(word: item.key, count: item.value));
     let mut order = List.collect(entries)?;
     defer order.free();
     sort.by(order.items_mut(), |a, b| a.count > b.count);

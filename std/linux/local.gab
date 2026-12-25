@@ -77,7 +77,8 @@ pub fn Local.send(self: &mut Local, bytes: &[]u8, handed: &[]&files.Handle, unti
             self.list.write(size_of::[Head]() + 4 * i, bytes_of(&handed[i].number));
         }
         let used: usize = if handed.len == 0 { 0 } else { size }
-        calls.hand_over(self.socket.number, &[bytes], 1, &self.list, used) else e {
+        // A message goes as a whole or not at all.
+        let _ = calls.hand_over(self.socket.number, &[bytes], 1, &self.list, used) else e {
             wait_if_busy(e, &self.socket, ready.WRITABLE, &mut self.list, until)?;
             continue;
         }
