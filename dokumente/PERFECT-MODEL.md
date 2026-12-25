@@ -2360,7 +2360,13 @@ while the trusted base stays the size of A, B and the goal (§7):
    and with nothing else (§7.2): it holds every x86-64 instruction a rule uses, with the behaviour the vendors state.
 7. **The bootstrap.** x86-64 is its only target. C1 is a small compiler written in Gabbro, proved in Lean to compute
    `translate` (over its functions as section 8.8 gives them; a bound on core instructions of A is part of the equation). Its image is the byte string for which the Lean kernel has checked `translate C1 = bytes`, function
-   by function; what computed the bytes is not trusted, so neither a C compiler nor the Lean runtime is. C1 compiles
+   by function; what computed the bytes is not trusted, so neither a C compiler nor the Lean runtime is.
+   That C1 is accepted is shown in the same way: a certificate states what a checker had to find (types, ranges, loop
+   invariants, sets of loans, the arithmetic steps of each decided clause), any program may have found it, and the
+   function `confirm` in `core/Core/Lang/` decides whether it fits the core text, with the theorem
+   `confirm p c = true → Accepted p`. The Lean kernel evaluates `confirm C1 c` function by function. The program that
+   finds certificates is no part of any statement. The end checker keeps this division: it searches, and only the
+   `confirm` it contains is proved. C1 compiles
    the end compiler, which is written in Gabbro and compiles itself. The program that runs the Lean kernel is itself
    the output of a C compiler, so the acceptance of the image checks the equation and the proofs it rests on with the
    kernel built twice from one source, by GCC and by Clang, and with the second checker. All of them must accept, and

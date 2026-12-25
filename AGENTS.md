@@ -72,8 +72,9 @@ definitions and statements only, under a size guard.
   `grep -rnwE 'simp|simp_all|simpa' <files> | grep -vE '(simp|simp_all|simpa) only|@\[simp'` must be empty.
 - **Fast proofs:** every declaration in seconds (`maxHeartbeats` 100000), every module well under two minutes and 2 GiB.
   Never evaluate strings, whole programs, runs or images in the kernel; prove from general lemmas and the program's
-  text/code facts. A slow module is a finding. One exception: the equation `translate C1 = bytes` of the bootstrap
-  image (PERFECT-MODEL §8.7 item 6), checked function by function under the same limits.
+  text/code facts. A slow module is a finding. Two exceptions: the equation `translate C1 = bytes` of the
+  bootstrap image and the check of its certificate `confirm C1 c = true` (PERFECT-MODEL §8.7 item 7), each function by
+  function under the same limits.
 - **Factor, don't multiply:** a recurring proof pattern becomes one general lemma. Never generate Lean text with a
   script, except the exported forms and definitions of PERFECT-MODEL §8.8 and their equations, which lie outside `core/`
   and pass the same guards.
