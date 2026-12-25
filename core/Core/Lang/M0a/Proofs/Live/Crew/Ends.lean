@@ -172,7 +172,7 @@ theorem Rig.Runs.act {tr : Ctx → List Exchange} (h : G.Runs code decl hw w (u,
             · rw [show (v, tr').1.ref.ticket = _ from hv, ticket_upd_other _ _ _ _ _ _ hx] at hp
               exact hp
           · cases ht : u.ref.ticket d l with
-            | none => exact ht
+            | none => rfl
             | some n =>
               obtain ⟨m', hm'⟩ := ha.ticks d l n ht
               rw [g3] at hm'
@@ -203,9 +203,9 @@ theorem Rig.Runs.act {tr : Ctx → List Exchange} (h : G.Runs code decl hw w (u,
 theorem Rig.Alive.goesOn (h : G.Alive code decl hw see u) (hc : u.ref.started c = true) (he : u.ref.ended c = false) :
     ∃ es w sh v d cell x rd t, ReachesBy (CStep code decl hw) u es w ∧ (∀ e ∈ es, ∃ d, ActOf e d) ∧
       CStep code decl hw w (some (.act c (some (.endCtx c sh)) v d cell x rd)) t := by
-  obtain ⟨w, tr, hs, _⟩ := id h.seg
-  have hr : G.Runs code decl hw w (u, tr) := ⟨_, hs⟩
-  clear hs
+  obtain ⟨w, tr, hr⟩ : ∃ w tr, G.Runs code decl hw w (u, tr) :=
+    have ⟨w, tr, hs, _⟩ := h.seg
+    ⟨w, tr, _, hs⟩
   obtain ⟨x, hx⟩ : ∃ x, x = (u, tr) := ⟨_, rfl⟩
   have hd := hr.down hG
   rw [← hx] at hd
@@ -259,9 +259,10 @@ theorem Rig.rests {tr : Ctx → List Exchange} {n : Nat} (hn : N ≤ n) (h : G.R
 theorem Rig.ends (hf : FairRun code decl hw state label) {n : Nat} (hn : N ≤ n)
     (hc : (state n).ref.started c = true) : ∃ m, n ≤ m ∧ (state m).ref.ended c = true := by
   classical
-  obtain ⟨_, h⟩ := hs n
-  obtain ⟨w, tr, h, _⟩ := h.seg
-  have h : G.Runs code decl hw w (state n, tr) := ⟨_, h⟩
+  obtain ⟨w, tr, h⟩ : ∃ w tr, G.Runs code decl hw w (state n, tr) :=
+    have ⟨_, h⟩ := hs n
+    have ⟨w, tr, h, _⟩ := h.seg
+    ⟨w, tr, _, h⟩
   obtain ⟨x, hx⟩ : ∃ x, x = (state n, tr) := ⟨_, rfl⟩
   have hd := h.down hG
   rw [← hx] at hd
@@ -302,7 +303,9 @@ theorem Rig.ends (hf : FairRun code decl hw state label) {n : Nat} (hn : N ≤ n
     have g5 : G.Down code decl hw w (state (n + k + 1), tr2) (state n, tr) :=
       ⟨g3.trans h6, g4.imp (fun ⟨e, he, g⟩ => ⟨e, he, h6 e he _ g⟩) fun g => by
         have hi : G.idle (state (n + k)).ref = G.idle (state n).ref := by rw [Rig.idle, h7]; rfl
-        exact hi ▸ g⟩
+        show G.idle _ < G.idle _
+        rw [← hi]
+        exact g⟩
     obtain ⟨m, g6, g7⟩ := ih _ g5 (n := n + k + 1) (by omega) (g2 c (h5 c hc)) tr2 g1 rfl
     exact hne ⟨m, by omega, g7⟩
 
