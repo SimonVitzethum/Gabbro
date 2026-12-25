@@ -275,7 +275,7 @@ cannot be honoured is refused [`attribute-impossible`], and so are `@guard`, `@f
 | `@align(n)` | a field or static starts at a multiple of `n` bytes, and nothing else lies in the blocks of `n` bytes that it uses; `@align(target.cache_line)` keeps two contexts from disturbing each other |
 | `@size(n)`, `@bank(n)` | a layout has `n` bytes (6.6); a register that a mode bit of the device selects (17.1) |
 | `@clause_steps(n)` | behind the first word of a clause: the steps that may be taken to decide it (7.2) |
-| `@inline(.always)`, `@inline(.never)`, `@tail` | code generation of a function (7.5) |
+| `@inline(.always)`, `@inline(.never)`, `@inline(.rare)`, `@tail` | code generation of a function (7.5) |
 | `@protected(.detect)`, `@protected(.correct)` | a function or a block runs more than once and compares (13.5, X29) |
 | `@constant_time` | the function takes labelled arguments: nothing in it takes longer for one value than for another (13.1); in an interface, every implementation has it |
 | `@opaque(.linear)`, `@opaque(.unique)` | the kind of a record that is a right although its parts are none (6.4, X30); the types of section 3.4 have it, those also with `.plain` and `.borrow` |
@@ -617,11 +617,11 @@ pub fn to_hexadecimal(bytes: vec[u8, 16], text: &mut [32]u8) costs 4000 {
 }
 ```
 
-`select(c, a, b)` evaluates `a` and `b` and picks one; the compiler makes no branch of it when an operand is secret. Any
-other choice of a value is an `if` with `else` or a `match` behind `=` or `return`: `let size: u32 = if wide { 8 } else
-{ 4 }`, `return match way { .up => x + 1; .down => x - 1; }`. Without a type behind `let` the first arm gives it. An arm
-is one value; what needs statements is written with them. A `let` without a value is assigned once on every path before
-it is read [`read-before-write`].
+`select(c, a, b)` evaluates `a` and `b` and picks one, and the compiler makes no branch of it: it is the choice for a
+`c` that the processor cannot foresee, as an `if` is for one that it can. Any other choice of a value is an `if` with
+`else` or a `match` behind `=` or `return`: `let size: u32 = if wide { 8 } else { 4 }`, `return match way { .up => x +
+1; .down => x - 1; }`. Without a type behind `let` the first arm gives it. An arm is one value; what needs statements is
+written with them. A `let` without a value is assigned once on every path before it is read [`read-before-write`].
 
 ### 6.4 Records
 
@@ -1504,6 +1504,11 @@ For a parameter `F: later` (section 7.3) the names are given by value, moved or 
 What a function should change or collect it is handed by the call, as any function: `fn visit[C: type](tree: &Tree,
 context: &mut C, ...)`, where `C` may be a list of borrows.
 
+**The code of a function.** `@inline(.always)` puts the body in the place of each call, `@inline(.never)` makes a call
+of each. `@inline(.rare)` says beside this that the call is seldom reached: the ways that lead to it lie apart from the
+others and give way to them in the choice of registers. A way that ends in `fail`, in the `else` of a call or in a
+function with the result `never` counts as rare by itself. None of these changes a result or the `costs`.
+
 Recursion has a measure that decreases [`no-measure`] and a `requires` that limits it, `n <= 64`, unless every call to
 itself is a jump (`@tail`, below); both together bound the stack. The stack need of every entry is that of its
 translated code on the deepest way of calls, a recursion counted as often as its limit allows; it fits the stack, and a
@@ -1980,6 +1985,8 @@ pub union AccessKind { read; write; }
 /// Change speed, never a value: load early, leave a nearer cache.
 pub fn prefetch[T: type](x: &T, kind: AccessKind);
 pub fn demote[T: type](x: &T);
+/// What is written to `xs` from here on may go past the caches, for large memory that is not read soon.
+pub fn write_past[T: plain](xs: &mut []T);
 pub record MemoryFault { pub copied: usize; }
 /// For memory that may be broken: an error the hardware cannot correct ends the copy and raises no `.memory_error`.
 pub fn copy_tolerant(source: &[]u8, target: &out []u8) else MemoryFault
@@ -7657,7 +7664,7 @@ runs and which a row of section 24.1 replaces by instructions.
 | `memory.allocate*`, `own.free*`, `unwritten.*`, `memory.unwritten.*` | memory with one owner | right | core |
 | `memory.arena.*`, `pool.*` | memory in given memory | right: an index stands for a place | core, X16 |
 | `own.room`, `own.unit`, `own.take_apart`, `block.*`, `pages.pages.into_block` | a heap of the program | right | X16 |
-| `memory.prefetch`, `memory.demote`, `memory.copy_tolerant` | hints; a copy that meets broken memory | machine | body; `copy_tolerant` X27 |
+| `memory.prefetch`, `memory.demote`, `memory.write_past`, `memory.copy_tolerant` | hints; a copy that meets broken memory | machine | body; `copy_tolerant` X27 |
 | `pages.*`, `pages.dereference` | whole pages | right | core |
 | `lent.*`, `common.*`, `own.into_common`, `own.another`, `own.only`, `own.leave`, `loans.*` | loans | right | core; the count of owners X2; devices X13 |
 | `durable.*` | memory that survives | machine | core, X15 |
@@ -7844,7 +7851,7 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
 - *Handing the machine to another image*, as a loader of foreign systems does: the image that follows holds all memory
   with every right, so nothing said here would outlast it.
 - *New microcode for a running processor*: the rows are facts about one state of it. *Atomic accesses of another width
-  to the same place* (section 11.3): a lock exchanges its whole word. *Stores past the caches* are the compiler's.
+  to the same place* (section 11.3): a lock exchanges its whole word.
 - *Names of machines*: `std.sockets` takes addresses. A program asks a name server of its choice by `Packets`.
 - *Transfers without a copy to a device that no translation unit stands before*, and those that the system below a
   hosted program goes on with after the call: nothing could end the loan but a number that he writes. They have a room
@@ -7949,6 +7956,7 @@ duration rows of the target bound (section 15). The build report names each plac
 | a field of a layout in the byte order that the processor does not have | one to five instructions that turn the bytes | where the orders agree |
 | a field of more than one byte in a layout without `@align` (section 6.6) | an access for each byte | with `.unaligned_access` |
 | an object that is allocated alone | the rest of its block, less than half, or of its last page above 2048 bytes; one lock and four accesses, and a call of the system where a page is taken | in a list, map, arena or pool, but for their own memory |
+| `memory.write_past` | one barrier before the next store that hands data over, and before the function returns | where stores past the caches keep their order; where the compiler makes none |
 | `/`, `%`, `sqrt` | a routine of 10 to 40 instructions for whole numbers in vectors and for all numbers on accelerators, several times as many there for 64 bits | for single numbers on processors; with `flushed` |
 | `min`, `max` of floats, which give the number beside a NaN and order `-0.0` before `0.0` | up to four instructions | where one instruction has this rule |
 | `accelerator.queue.allocate_slice`, `allocate_view` | zeros in all of it, one pass of the unit for copies | - |

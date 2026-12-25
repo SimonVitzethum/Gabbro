@@ -54,6 +54,8 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | Go | a deadline as a value that every wait below takes, as in its `context` | `until:` and the type `deadline`, a name for a moment that the program cannot read |
 | Swift, Zig | `throw e`, `return error.E`: leaving by an error is written differently from a result | `fail e;` returns a value of the error type; no error leaves a function whose head does not name it |
 | Rust | `impl From<E> for F`, by which `?` turns one error into another | `implement caused_by[E] for F`; `?` looks there first |
+| Rust, C with GCC | `#[cold]`; `__builtin_expect_with_probability` for a branch that nobody foresees | `@inline(.rare)`; `select`, which is never a branch; ways that fail are rare by themselves |
+| Rust, C++26, Zig | derived serialisation, reflection, `inline for` over fields | `T: fields[I]`, `f.of(y)`, `f.of_mut(y)`, checked once against the interface of the fields |
 | Zig | `f() catch \|e\| switch (e) { ... }` | `f() else e => match e { ... }`: an arm that gives a value or leaves |
 | Go, Zig, Rust | `for i, x := range xs`, `for (xs, 0..) \|x, i\|`, `enumerate` | `for i, x in xs`; the invariants of the loop name `i` |
 | Koka | a name for a set of effects | `type Disk = uses wait event, ask host.system;`, used as `uses of Disk`, within one module; a caller elsewhere sees the items |
