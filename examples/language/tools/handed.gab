@@ -14,10 +14,7 @@ fn main(mut handoff: host.Handoff) -> u8 on start {
         take(&mut handoff) else return 1;
         return 0;
     }
-    give("/etc/hostname") else {
-        files.print_error("handed: this did not work\n");
-        return 1;
-    }
+    give("/etc/hostname") else return files.give_up("handed: this did not work\n");
     return 0;
 }
 

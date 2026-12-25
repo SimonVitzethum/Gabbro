@@ -135,10 +135,7 @@ fn main() -> u8 on start {
         bytes.free();
         files.print("kv: replayed {applied} records\n") else return 1;
     }
-    let mut log = Writer.append_to(LOG_NAME) else {
-        files.print_error("kv: cannot open {LOG_NAME}\n");
-        return 1;
-    }
+    let mut log = Writer.append_to(LOG_NAME) else return files.give_up("kv: cannot open {LOG_NAME}\n");
     defer log.discard();
     let mut input = Reader.input() else return 1;
     defer input.close();
@@ -165,20 +162,11 @@ fn main() -> u8 on start {
                 files.print("value too long\n") else return 1;
                 continue;
             }
-            append_put(&mut log, &key, &value) else {
-                files.print_error("kv: the log cannot be written\n");
-                return 1;
-            }
-            let _ = entries.put(key, value) else {
-                files.print_error("kv: out of memory\n");
-                return 1;
-            }
+            append_put(&mut log, &key, &value) else return files.give_up("kv: the log cannot be written\n");
+            let _ = entries.put(key, value) else return files.give_up("kv: out of memory\n");
             files.print("ok\n") else return 1;
         } else if verb.same("del") {
-            append_del(&mut log, &key) else {
-                files.print_error("kv: the log cannot be written\n");
-                return 1;
-            }
+            append_del(&mut log, &key) else return files.give_up("kv: the log cannot be written\n");
             let _ = entries.remove(key.text()) else { }
             files.print("ok\n") else return 1;
         } else if verb.same("stop") {
@@ -187,14 +175,8 @@ fn main() -> u8 on start {
         } else {
             files.print("unknown request\n") else return 1;
         }
-    } else {
-        files.print_error("kv: too many requests\n");
-        return 1;
-    }
-    log.sync() else {
-        files.print_error("kv: the log cannot be written\n");
-        return 1;
-    }
+    } else return files.give_up("kv: too many requests\n");
+    log.sync() else return files.give_up("kv: the log cannot be written\n");
     return 0;
 }
 

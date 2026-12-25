@@ -361,6 +361,12 @@ pub fn print(parts: &[]text.Part) else FileError uses allocate, of Disk { print_
 /// A word to whoever runs the program. If the system does not take it, nobody is left to be told, so it is lost.
 pub fn print_error(parts: &[]text.Part) uses allocate, of Disk { print_to(2, parts) else { } }
 
+/// The same as the last word of a program: 1, the number with which it ends when it did not do its work.
+pub fn give_up(parts: &[]text.Part) -> u8 uses allocate, of Disk {
+    print_error(parts);
+    return 1;
+}
+
 fn print_to(number: u32, parts: &[]text.Part) else FileError {
     let mut file = Writer(number, buffer: pages.allocate(1)?);
     defer file.buffer.free();

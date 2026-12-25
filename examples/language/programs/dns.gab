@@ -143,15 +143,9 @@ fn query(name: &[]u8, id: u16) -> List[Answer] else Failed {
 }
 
 fn main(handoff: host.Handoff) -> u8 on start {
-    let name = handoff.argument(1) else {
-        files.print_error("usage: dns NAME\n");
-        return 2;
-    }
+    let name = handoff.argument(1) else return files.give_up("usage: dns NAME\n");
     let id = random.public::[u16]();
-    let answers = query(name, id) else {
-        files.print_error("dns: no answer for {name}\n");
-        return 1;
-    }
+    let answers = query(name, id) else return files.give_up("dns: no answer for {name}\n");
     defer answers.free();
     if answers.len == 0 {
         files.print("{name}: no A records\n") else return 1;

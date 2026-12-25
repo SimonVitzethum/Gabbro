@@ -11,14 +11,8 @@ const DAY: u64 = 24 * 3600;
 record Job { line: &[]u8; program: Running; }
 
 fn main(handoff: host.Handoff) -> u8 on start {
-    let name = handoff.argument(1) else {
-        files.print_error("usage: together FILE\n");
-        return 2;
-    }
-    let good = run_all(name) else {
-        files.print_error("together: this did not work\n");
-        return 1;
-    }
+    let name = handoff.argument(1) else return files.give_up("usage: together FILE\n");
+    let good = run_all(name) else return files.give_up("together: this did not work\n");
     return if good { 0 } else { 1 }
 }
 

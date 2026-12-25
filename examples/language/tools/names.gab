@@ -31,10 +31,7 @@ pub fn Names.free(self: Names) {
 
 fn main(handoff: host.Handoff) -> u8 on start {
     let line = handoff.argument(1) else "to be or not to be";
-    number(line, 7) else e {
-        files.print_error("names: {e}\n");
-        return 1;
-    }
+    number(line, 7) else e => return files.give_up("names: {e}\n");
     return 0;
 }
 
