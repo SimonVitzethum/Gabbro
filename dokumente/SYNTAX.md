@@ -494,7 +494,8 @@ There is no null, no pointer arithmetic and no conversion between a number and a
 
 ### 6.2 Integers
 
-The operator says what happens when a result does not fit; nothing is tested unseen.
+The operator says what happens when a result does not fit; nothing is tested unseen. The costs are those of numbers up
+to 64 bits; wider ones take a few operations for each, and a routine for `/` and `%` (section 26.2).
 
 | Written | Meaning | Cost |
 |---|---|---|
@@ -1517,8 +1518,8 @@ fn by_column(rows: &mut []Row, column: usize in 0 ..< 8) {
 Such a function is a value like any other. It consists of the names around it that it reads, none for the name of a
 function, and it holds a borrow of each. So it follows the rules of borrows (section 7.3): `|a, b| a.cells[column] <
 rows[0].cells[column]` is refused above [`borrow-conflict`], and it changes none of these names [`assign-immutable`]. It
-may be kept, in a local or in a record with a parameter for its type, and lives as long as the names it reads. Nothing
-is allocated. This makes a walk out of a walk:
+may be kept in a record with a parameter for its type, and lives as long as the names it reads. Nothing is allocated.
+This makes a walk out of a walk:
 
 ```gabbro
 // std/walks.gab, excerpt
@@ -4613,7 +4614,7 @@ from below. `declare control: domain(memory: 512 << 10, share: 20);` gives a dom
 
 | Core text | Steps |
 |---|---|
-| `r = e` | one for each number, each register and each operator in `e` |
+| `r = e` | one for each number, each register and each operator in `e`; for an operator on a number of more than 64 bits 8, for its `/` and `%` 200 |
 | `if r {`, `while r {` | 1 if the block is entered, else 2 |
 | `} else {`, `}`; an instruction, also one that waits; clauses | 1; 1, without the time it waits; 0 |
 
@@ -4654,6 +4655,7 @@ time after a tick is the handler of a timer line with `period:` and `deadline:` 
 pub fn within(d: Duration) -> deadline uses machine;
 pub record Duration { nanoseconds: u64; }
 pub record Instant { nanoseconds: u64; }
+/// The longest span, about 584 years, where `n` of them are more.
 pub fn nanoseconds(n: u64) -> Duration;  // also: microseconds, milliseconds, seconds
 pub fn passed(until: deadline) -> bool uses machine;
 /// `d` later; the last moment that the clock can show where that is beyond it.
@@ -7383,7 +7385,8 @@ float       = single | FLOAT ;
 `single`, `truth`, `value`, `slice` and `place` are paths (`a.b[n].c`), constants, `true`, `false`, a case without parts
 (`state == .full`), `old` of a path, and calls of functions of the program without `uses`, loops and failure, which are
 unfolded, a `match` or `if` as a choice between its branches. A call that is not unfolded, because it is recursive or an
-operation of a type of section 3.4, is an unknown function of its arguments of which its `ensures` are known. Of a
+operation of a type of section 3.4, is an unknown function of its arguments of which its `ensures` are known; but `min`
+and `max` of whole numbers are the choice between the two, and `wrap` is the rest modulo two to the width. Of a
 recursive one whose body has a form that is unfolded, one step is known too, where its `requires` hold: that the call is
 the value of the body, in which the calls of the function itself are unknown and bring no further step. The measure
 makes that a definition, so no such fact contradicts another. A call whose body is one `return` of a `&mut` part of an
@@ -8091,6 +8094,7 @@ duration rows of the target bound (section 15). The build report names each plac
 | an object that is allocated alone | the rest of its block, less than half, or of its last page above 2048 bytes; one lock and four accesses, and a call of the system where a page is taken | in a list, map, arena or pool, but for their own memory |
 | `memory.write_past` | one barrier before the next store that hands data over, and before the function returns | where stores past the caches keep their order; where the compiler makes none |
 | `/`, `%`, `sqrt` | a routine of 10 to 40 instructions for whole numbers in vectors and for all numbers on accelerators, several times as many there for 64 bits | for single numbers on processors; with `flushed` |
+| an operator on a number of more than 64 bits | two to eight instructions; for `/` and `%` a routine of at most 200 | up to 64 bits |
 | `min`, `max` of floats, which give the number beside a NaN and order `-0.0` before `0.0` | up to four instructions | where one instruction has this rule |
 | `accelerator.queue.allocate_slice`, `allocate_view` | zeros in all of it, one pass of the unit for copies | - |
 | `f32` on accelerators | code of several steps for each operation | with `.float32_subnormals`; with `flushed` |
