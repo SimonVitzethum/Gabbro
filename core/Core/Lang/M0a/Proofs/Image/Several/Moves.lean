@@ -21,6 +21,11 @@ variable {tr : STrace} {img : SImage} {os : Os} {hw : SHw} {W : Sites} {B B' : B
   {a b i j k l m n nn r rip w v f : Nat} {args : List Nat} {s s' : SState} {t t' : Thread} {p : Nat} {e e' : SEv}
   {P : Nat → Sight → Prop} {Q : Nat → Prop} {σ : Sight} {ι : SInstr} {o : Mem} {d : GReg}
 
+theorem Went.mono {P' : Nat → Sight → Prop} (h : Went tr img os W P n B s e s' k) (hP : ∀ τ, P k τ → P' k τ) :
+    Went tr img os W P' n B s e s' k :=
+  let ⟨B', h1, h2⟩ := h
+  ⟨B', h1, fun t' h3 h4 => let ⟨σ, h5, h6⟩ := h2 t' h3 h4; ⟨σ, h5, hP σ h6⟩⟩
+
 theorem step_exec (hs : SStep img.code os hw s (.exec k rip) s') : ∃ t i t', s.threads k = some t ∧ t.done = false ∧
     rip = t.rip ∧ img.code rip = some i ∧ Exec hw s.starts s.mem t i t' s'.mem ∧ s'.threads k = some t' := by
   cases hs with

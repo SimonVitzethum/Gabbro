@@ -11,70 +11,126 @@ public import Core.Lang.M0a.Proofs.Image.Several.Crew.Legs
 
 namespace Gabbro.Core.S.Ledger
 
-theorem Case.mono {img : SImage} {os : Os} {hw : SHw} {W : Sites} {P P' : Nat → Sight → Prop} {k : Nat} {σ : Sight}
-    (hP : ∀ k σ, P k σ → P' k σ) (h : Case img os hw W P k σ) : Case img os hw W P' k σ := by
+theorem Case.mono {img : SImage} {os : Os} {hw : SHw} {W : Sites} {P P' : How → Nat → Sight → Prop} {k : Nat}
+    {σ : Sight} (hP : ∀ w k σ, P w k σ → P' w k σ) (h : Case img os hw W P k σ) : Case img os hw W P' k σ := by
   cases h with
-  | step h1 h2 h0 h3 h4 h5 => exact .step h1 h2 h0 h3 h4 fun a b c d => hP _ _ (h5 a b c d)
+  | step h1 h2 h0 h3 h4 h5 => exact .step h1 h2 h0 h3 h4 fun a b c d => hP _ _ _ (h5 a b c d)
   | look h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
-    exact .look h1 h2 h3 h4 h5 h6 h7 (hP _ _ h8) fun a b c => hP _ _ (h9 a b c)
-  | enter h1 h2 h3 h4 h5 h6 => exact .enter h1 h2 h3 h4 h5 fun a b c => hP _ _ (h6 a b c)
-  | take h1 h2 h0 h3 h4 h5 h6 h7 => exact .take h1 h2 h0 h3 h4 h5 h6 fun a b c d e f => hP _ _ (h7 a b c d e f)
-  | leave h1 h2 h3 h4 h5 h0 h6 => exact .leave h1 h2 h3 h4 h5 h0 fun a b c => hP _ _ (h6 a b c)
+    exact .look h1 h2 h3 h4 h5 h6 h7 (hP _ _ _ h8) fun a b c => hP _ _ _ (h9 a b c)
+  | enter h1 h2 h3 h4 h5 h6 => exact .enter h1 h2 h3 h4 h5 fun a b c => hP _ _ _ (h6 a b c)
+  | take h1 h2 h0 h3 h4 h5 h6 h7 => exact .take h1 h2 h0 h3 h4 h5 h6 fun a b c d e f => hP _ _ _ (h7 a b c d e f)
+  | leave h1 h2 h3 h4 h5 h0 h6 => exact .leave h1 h2 h3 h4 h5 h0 fun a b c => hP _ _ _ (h6 a b c)
   | call h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 =>
-    exact .call h1 h2 h3 h4 h0 h5 h6 (fun a b => hP _ _ (h7 a b)) (fun a => hP _ _ (h8 a)) fun a b => hP _ _ (h9 a b)
-  | exit h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 => exact .exit h1 h2 h3 h4 h0 h5 h6 h7 h8 h9
-  | spawn Q R h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 =>
-    exact .spawn Q R h1 h2 h3 h4 h5 h6 h7 (fun a b c d e f => hP _ _ (h8 a b c d e f))
-      (fun a b c d e f g => hP _ _ (h9 a b c d e f g))
-      fun a b c d e => hP _ _ (h10 a b c d e)
+    exact .call h1 h2 h3 h4 h0 h5 h6 (fun a b => hP _ _ _ (h7 a b)) (fun a => hP _ _ _ (h8 a)) fun a b =>
+      hP _ _ _ (h9 a b)
+  | exit h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 h10 => exact .exit h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 (hP _ _ _ h10)
+  | spawn Q R h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 =>
+    exact .spawn Q R h1 h2 h3 h4 h5 h6 h7 (fun a b c d e f => hP _ _ _ (h8 a b c d e f))
+      (fun a b c d e f g => hP _ _ _ (h9 a b c d e f g))
+      (fun a b c d e f => hP _ _ _ (h10 a b c d e f)) h11
   | join h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 h10 =>
-    exact .join h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 fun a b c d e f g => hP _ _ (h10 a b c d e f g)
+    exact .join h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 fun a b c d e f g => hP _ _ _ (h10 a b c d e f g)
   | map h1 h2 h3 h4 h5 h6 h7 h0 h8 h9 =>
-    exact .map h1 h2 h3 h4 h5 h6 h7 h0 (fun a b c d e f g i j k => hP _ _ (h8 a b c d e f g i j k))
-      fun a b c => hP _ _ (h9 a b c)
+    exact .map h1 h2 h3 h4 h5 h6 h7 h0 (fun a b c d e f g i j k => hP _ _ _ (h8 a b c d e f g i j k))
+      fun a b c => hP _ _ _ (h9 a b c)
   | unmap h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 =>
-    exact .unmap h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 (fun a b => hP _ _ (h12 a b)) (hP _ _ h13)
+    exact .unmap h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 (fun a b => hP _ _ _ (h12 a b)) (hP _ _ _ h13)
 
-section
+/-- What follows a thread through a text beside its sight, a tale of `Γ`: the stations of each tale; how the tale goes
+    on where an instruction shows something, a mark or a call (`link`); and the tale of a thread that is started
+    (`born`). An instruction that shows nothing leaves the tale. -/
+structure Trail (Γ : Type) where
+  there : Γ → Nat → Sight → Prop
+  link : Γ → Sight → How → Sight → Γ → Prop
+  born : Γ → Sight → Nat → Sight → Γ → Prop
 
-variable (img : SImage) (os : Os) (hw : SHw) (W : Sites) (G : Nat → Sight → Prop)
+/-- A thread and its tale. -/
+structure Walk (Γ : Type) where
+  tale : Γ
+  thread : Nat
 
-/-- Thread `k`, which sees `σ`, is at a place of some set of places that are places of `G` or satisfy `Case`: it can go
-    on as the text says until it comes to one of `G`. -/
-def Safe (k : Nat) (σ : Sight) : Prop :=
-  ∃ P : Nat → Sight → Prop, P k σ ∧ ∀ j τ, P j τ → τ.t.done = false → G j τ ∨ Case img os hw W P j τ
+/-- The next instruction of the thread shows nothing. -/
+def Silent (img : SImage) (σ : Sight) : Prop := img.ann σ.t.rip = none ∧ img.code σ.t.rip ≠ some .syscall
 
-end
+variable {Γ : Type}
 
-variable {img : SImage} {os : Os} {hw : SHw} {W : Sites} {G Q : Nat → Sight → Prop} {k : Nat} {σ : Sight}
+/-- Thread `j` sees `τ` after the thread `k` stepped from `σ` in the way `w`, and is at one of the places `P`, with a
+    tale that goes on that of `k`. -/
+def Trail.Past (G : Trail Γ) (img : SImage) (P : Walk Γ → Sight → Prop) (k : Walk Γ) (σ : Sight) (w : How) (j : Nat)
+    (τ : Sight) : Prop :=
+  ∃ g, (w ≠ .gone → P ⟨g, j⟩ τ) ∧
+    (j = k.thread ∧ (G.link k.tale σ w τ g ∨ Silent img σ ∧ w = .on ∧ g = k.tale) ∨
+      j ≠ k.thread ∧ G.born k.tale σ j τ g)
 
-theorem Safe.case (h : Safe img os hw W G k σ) (hd : σ.t.done = false) :
-    G k σ ∨ Case img os hw W (Safe img os hw W G) k σ :=
-  let ⟨P, h1, h2⟩ := h
-  (h2 k σ h1 hd).imp_right fun h => h.mono fun _ _ h3 => ⟨P, h3, h2⟩
-
-theorem Safe.there (h : G k σ) : Safe img os hw W G k σ := ⟨G, h, fun _ _ h _ => .inl h⟩
+/-- The trail without stations. -/
+def Trail.shut (G : Trail Γ) : Trail Γ := { G with there := fun _ _ _ => False }
 
 /-- No place. -/
 def Never : Nat → Sight → Prop := fun _ _ => False
 
-/-- Where every place of `G` leads on to one of `G`, a thread that can go on until `G` can go on for ever. -/
-theorem Safe.closed (h : ∀ j τ, G j τ → τ.t.done = false → Case img os hw W (Safe img os hw W G) j τ)
-    (h1 : Safe img os hw W G k σ) : Safe img os hw W Never k σ :=
+/-- A trail that tells nothing. -/
+def Trail.free (P : Nat → Sight → Prop) : Trail Unit := ⟨fun _ => P, fun _ _ _ _ _ => True, fun _ _ _ _ _ => True⟩
+
+section
+
+variable (img : SImage) (os : Os) (hw : SHw) (W : Sites) (G : Trail Γ)
+
+/-- Thread `k`, which sees `σ`, is at a place of some set of places that are stations or satisfy `Case`: it can go
+    on as the text says until it comes to a station of its tale. -/
+def Safe (k : Walk Γ) (σ : Sight) : Prop :=
+  ∃ P : Walk Γ → Sight → Prop, P k σ ∧ ∀ j τ, P j τ → τ.t.done = false →
+    G.there j.tale j.thread τ ∨ Case img os hw W (G.Past img P j τ) j.thread τ
+
+end
+
+variable {img : SImage} {os : Os} {hw : SHw} {W : Sites} {G : Trail Γ} {Q P P' : Walk Γ → Sight → Prop} {k : Walk Γ}
+  {σ τ : Sight} {w' : How} {j : Nat} {g : Γ}
+
+theorem Trail.Past.mono (h : G.Past img P k σ w' j τ) (hP : ∀ k σ, P k σ → P' k σ) : G.Past img P' k σ w' j τ :=
+  let ⟨g, h1, h2⟩ := h
+  ⟨g, fun h3 => hP _ _ (h1 h3), h2⟩
+
+theorem Safe.case (h : Safe img os hw W G k σ) (hd : σ.t.done = false) :
+    G.there k.tale k.thread σ ∨ Case img os hw W (G.Past img (Safe img os hw W G) k σ) k.thread σ :=
+  let ⟨P, h1, h2⟩ := h
+  (h2 k σ h1 hd).imp_right fun h => h.mono fun _ _ _ h4 => h4.mono fun _ _ h3 => ⟨P, h3, h2⟩
+
+theorem Safe.there (h : G.there k.tale k.thread σ) : Safe img os hw W G k σ :=
+  ⟨fun k => G.there k.tale k.thread, h, fun _ _ h _ => .inl h⟩
+
+/-- Where every station leads on to one, a thread that can go on until a station can go on for ever. -/
+theorem Safe.closed (h : ∀ (j : Walk Γ) τ, G.there j.tale j.thread τ → τ.t.done = false →
+    Case img os hw W (G.Past img (Safe img os hw W G) j τ) j.thread τ)
+    (h1 : Safe img os hw W G k σ) : Safe img os hw W G.shut k σ :=
   ⟨Safe img os hw W G, h1, fun j τ h2 hd => .inr ((h2.case hd).elim (h j τ · hd) id)⟩
+
+/-- A thread that can go on for ever is at a place that satisfies `Case`. -/
+theorem Safe.goes (h : Safe img os hw W G.shut k σ) (hd : σ.t.done = false) :
+    Case img os hw W (G.Past img (Safe img os hw W G.shut) k σ) k.thread σ := (h.case hd).resolve_left id
 
 /-- Places whose every step leads to one of them or to a safe one are safe. -/
 theorem Safe.turning (h : ∀ j τ, Q j τ → τ.t.done = false →
-    Case img os hw W (fun j τ => Q j τ ∨ Safe img os hw W G j τ) j τ) (h1 : Q k σ) : Safe img os hw W G k σ := by
+    Case img os hw W (G.Past img (fun j τ => Q j τ ∨ Safe img os hw W G j τ) j τ) j.thread τ) (h1 : Q k σ) :
+    Safe img os hw W G k σ := by
   refine ⟨fun j τ => Q j τ ∨ Safe img os hw W G j τ, .inl h1, fun j τ h2 hd => ?_⟩
   rcases h2 with h2 | h2
   · exact .inr (h j τ h2 hd)
-  · exact (h2.case hd).imp_right fun h => h.mono fun _ _ h3 => .inr h3
+  · exact (h2.case hd).imp_right fun h => h.mono fun _ _ _ h4 => h4.mono fun _ _ h3 => .inr h3
 
-theorem Safe.of (h : Case img os hw W (Safe img os hw W G) k σ) : Safe img os hw W G k σ :=
+theorem Safe.of (h : Case img os hw W (G.Past img (Safe img os hw W G) k σ) k.thread σ) : Safe img os hw W G k σ :=
   Safe.turning (Q := fun j τ => j = k ∧ τ = σ) (fun j τ h1 _ => by
     obtain ⟨rfl, rfl⟩ := h1
-    exact h.mono fun _ _ h2 => .inr h2) ⟨rfl, rfl⟩
+    exact h.mono fun _ _ _ h4 => h4.mono fun _ _ h2 => .inr h2) ⟨rfl, rfl⟩
+
+theorem Trail.Past.rest (hs : Silent img σ) (h : P k τ) : G.Past img P k σ .on k.thread τ :=
+  ⟨k.tale, fun _ => h, .inl ⟨rfl, .inr ⟨hs, rfl, rfl⟩⟩⟩
+
+theorem Trail.Past.link (hl : G.link k.tale σ w' τ g) (h : w' ≠ .gone → P ⟨g, k.thread⟩ τ) :
+    G.Past img P k σ w' k.thread τ :=
+  ⟨g, h, .inl ⟨rfl, .inl hl⟩⟩
+
+theorem Trail.Past.born (hj : j ≠ k.thread) (hl : G.born k.tale σ j τ g) (h : P ⟨g, j⟩ τ) : G.Past img P k σ w' j τ :=
+  ⟨g, fun _ => h, .inr ⟨hj, hl⟩⟩
 
 /-- What a text knows of a thread at a place: the registers, what the flags may be, the bytes it owns, what it reads in
     them, where it stands at each lock, whether its buffer is empty, whether it is the only thread, and what it has
@@ -107,23 +163,29 @@ structure Meets (σ : Sight) (p : Place) : Prop where
 def Place.addr (p : Place) (o : Mem) : Nat := word (p.reg o.base + o.disp)
 
 /-- Every thread at the place `p` is one of `P`. -/
-def Into (P : Nat → Sight → Prop) (k : Nat) (p : Place) : Prop := ∀ σ, Meets σ p → P k σ
+def Into (P : Walk Γ → Sight → Prop) (k : Walk Γ) (p : Place) : Prop := ∀ σ, Meets σ p → P k σ
 
 section
 
-variable (img : SImage) (os : Os) (hw : SHw) (W : Sites) (G : Nat → Sight → Prop)
+variable (img : SImage) (os : Os) (hw : SHw) (W : Sites) (G : Trail Γ)
 
 /-- The next instruction of every thread at the place `p` leads into `P`. -/
-def Next (P : Nat → Sight → Prop) (k : Nat) (p : Place) : Prop := ∀ σ, Meets σ p → Case img os hw W P k σ
+def Next (P : Walk Γ → Sight → Prop) (k : Walk Γ) (p : Place) : Prop :=
+  ∀ σ, Meets σ p → Case img os hw W (G.Past img P k σ) k.thread σ
+
+/-- A step from the place `p` to the place `q` that shows something leads into `P`. -/
+def Passes (P : Walk Γ → Sight → Prop) (k : Walk Γ) (p q : Place) : Prop :=
+  ∀ σ τ, Meets σ p → Meets τ q → G.Past img P k σ .on k.thread τ
 
 /-- Every thread at the place `p` is safe. -/
-def From (k : Nat) (p : Place) : Prop := ∀ σ, Meets σ p → Safe img os hw W G k σ
+def From (k : Walk Γ) (p : Place) : Prop := ∀ σ, Meets σ p → Safe img os hw W G k σ
 
 end
 
-variable {P : Nat → Sight → Prop} {p q : Place} {i : SInstr} {d c : GReg} {o : Mem} {v w l m f a : Nat}
+variable {p q : Place} {i : SInstr} {d c : GReg} {o : Mem} {v w l m f a : Nat}
 
-theorem From.of (h : Next img os hw W (Safe img os hw W G) k p) : From img os hw W G k p := fun σ hσ => .of (h σ hσ)
+theorem From.of (h : Next img os hw W G (Safe img os hw W G) k p) : From img os hw W G k p :=
+  fun σ hσ => .of (h σ hσ)
 
 theorem Meets.addr (h : Meets σ p) : σ.t.addr o = p.addr o := by rw [Thread.addr, h.reg]; rfl
 
@@ -134,17 +196,43 @@ theorem put_same {r : GReg → Nat} : put r d v d = word v := if_pos rfl
 
 theorem put_other {r : GReg → Nat} (h : c ≠ d) : put r d v c = r c := if_neg h
 
-/-- One local instruction that names no lock. -/
-theorem Next.one (h1 : img.code p.at_ = some i) (h2 : Local i)
+theorem quiet_none : Quiet none := nofun
+
+theorem quiet_at (h : img.ann a = none) : Quiet (img.ann a) := h ▸ quiet_none
+
+/-- One local instruction that names no lock, and may show something. -/
+theorem Next.some_ (h1 : img.code p.at_ = some i) (h2 : Local i)
     (h3 : ∀ σ, Meets σ p → ∀ a, reach σ.t i = some a → ∀ b, a ≤ b → b < a + 8 → p.own b) (h4 : Quiet (img.ann p.at_))
-    (h5 : ∀ σ start t' m', Meets σ p → Exec hw start σ.val σ.t i t' m' → ∃ q, Into P k q ∧
+    (h5 : ∀ σ start t' m', Meets σ p → Exec hw start σ.val σ.t i t' m' → ∃ q, Passes img G P k p q ∧
       Meets ⟨norm t', σ.own, mask σ.own (t'.view m'), σ.stand, cleaned i σ.clean, σ.alone, σ.deal⟩ q)
     (h0 : ∀ σ, Meets σ p → Sure σ.t i := by exact fun _ _ => ⟨nofun, nofun⟩) :
-    Next img os hw W P k p := fun σ hσ => by
+    Next img os hw W G P k p := fun σ hσ => by
   rw [← hσ.rip] at h1 h4
   refine .step h1 h2 (h0 σ hσ) (fun a ha b hb hb' => (hσ.own b).mpr (h3 σ hσ a ha b hb hb')) h4 fun start t' m' h => ?_
   obtain ⟨q, h6, h7⟩ := h5 σ start t' m' hσ h
-  exact h6 _ h7
+  exact h6 _ _ hσ h7
+
+theorem Meets.silent (h : Meets σ p) (h1 : img.ann p.at_ = none) (h2 : img.code p.at_ = some i) (h3 : i ≠ .syscall) :
+    Silent img σ :=
+  ⟨h.rip ▸ h1, by rw [h.rip, h2]; exact fun h4 => h3 (Option.some.inj h4)⟩
+
+/-- A step that shows nothing. -/
+theorem Passes.rest (h1 : img.ann p.at_ = none) (h2 : img.code p.at_ = some i) (h3 : i ≠ .syscall) (h : Into P k q) :
+    Passes img G P k p q := fun _ τ h4 h5 => .rest (h4.silent h1 h2 h3) (h τ h5)
+
+/-- Where a trail tells nothing, a step may show anything. -/
+theorem Passes.free {F : Nat → Sight → Prop} {P : Walk Unit → Sight → Prop} {k : Walk Unit} (h : Into P k q) :
+    Passes img (Trail.free F) P k p q := fun _ τ _ h1 => .link (g := ()) trivial fun _ => h τ h1
+
+/-- One local instruction that shows nothing. -/
+theorem Next.one (h1 : img.code p.at_ = some i) (h2 : Local i)
+    (h3 : ∀ σ, Meets σ p → ∀ a, reach σ.t i = some a → ∀ b, a ≤ b → b < a + 8 → p.own b) (h4 : img.ann p.at_ = none)
+    (h5 : ∀ σ start t' m', Meets σ p → Exec hw start σ.val σ.t i t' m' → ∃ q, Into P k q ∧
+      Meets ⟨norm t', σ.own, mask σ.own (t'.view m'), σ.stand, cleaned i σ.clean, σ.alone, σ.deal⟩ q)
+    (h0 : ∀ σ, Meets σ p → Sure σ.t i := by exact fun _ _ => ⟨nofun, nofun⟩) :
+    Next img os hw W G P k p :=
+  .some_ h1 h2 h3 (quiet_at h4) (fun σ s t' m' h6 h7 => let ⟨q, h8, h9⟩ := h5 σ s t' m' h6 h7
+    ⟨q, .rest h4 h1 h2.2.1 h8, h9⟩) h0
 
 /-- What a thread sees after an instruction that stores nothing. -/
 theorem Meets.quiet {t' : Thread} {al cl : Prop} (h : Meets σ p) (h1 : t'.buf = σ.t.buf) (hr : t'.rip = q.at_)
@@ -166,8 +254,8 @@ theorem Meets.quiet {t' : Thread} {al cl : Prop} (h : Meets σ p) (h1 : t'.buf =
   alone := ha
   deal := h.deal.trans hd.symm
 
-theorem Next.movRI (h1 : img.code p.at_ = some (.movRI d v)) (h4 : Quiet (img.ann p.at_))
-    (h : Into P k { p with at_ := p.at_ + 1, reg := put p.reg d v }) : Next img os hw W P k p :=
+theorem Next.movRI (h1 : img.code p.at_ = some (.movRI d v)) (h4 : img.ann p.at_ = none)
+    (h : Into P k { p with at_ := p.at_ + 1, reg := put p.reg d v }) : Next img os hw W G P k p :=
   .one h1 ⟨nofun, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
     cases hx with
     | movRI => exact ⟨_, h, hσ.quiet rfl (congrArg (· + 1) hσ.rip) (by
@@ -175,8 +263,8 @@ theorem Next.movRI (h1 : img.code p.at_ = some (.movRI d v)) (h4 : Quiet (img.an
         rw [hσ.reg]
         rfl) hσ.flags rfl rfl rfl hσ.clean hσ.alone⟩
 
-theorem Next.movRR (h1 : img.code p.at_ = some (.movRR d c)) (h4 : Quiet (img.ann p.at_))
-    (h : Into P k { p with at_ := p.at_ + 1, reg := put p.reg d (p.reg c) }) : Next img os hw W P k p :=
+theorem Next.movRR (h1 : img.code p.at_ = some (.movRR d c)) (h4 : img.ann p.at_ = none)
+    (h : Into P k { p with at_ := p.at_ + 1, reg := put p.reg d (p.reg c) }) : Next img os hw W G P k p :=
   .one h1 ⟨nofun, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
     cases hx with
     | movRR => exact ⟨_, h, hσ.quiet rfl (congrArg (· + 1) hσ.rip) (by
@@ -184,10 +272,10 @@ theorem Next.movRR (h1 : img.code p.at_ = some (.movRR d c)) (h4 : Quiet (img.an
         rw [hσ.reg]
         rfl) hσ.flags rfl rfl rfl hσ.clean hσ.alone⟩
 
-theorem Next.alu {u : AluOp} (h1 : img.code p.at_ = some (.alu u d c)) (h4 : Quiet (img.ann p.at_))
+theorem Next.alu {u : AluOp} (h1 : img.code p.at_ = some (.alu u d c)) (h4 : img.ann p.at_ = none)
     (h : Into P k { p with
       at_ := p.at_ + 1, reg := put p.reg d (u.eval (p.reg d) (p.reg c)), flags := fun _ => True }) :
-    Next img os hw W P k p :=
+    Next img os hw W G P k p :=
   .one h1 ⟨nofun, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
     cases hx with
     | alu => exact ⟨_, h, hσ.quiet rfl (congrArg (· + 1) hσ.rip) (by
@@ -195,35 +283,36 @@ theorem Next.alu {u : AluOp} (h1 : img.code p.at_ = some (.alu u d c)) (h4 : Qui
         rw [hσ.reg]
         rfl) trivial rfl rfl rfl hσ.clean hσ.alone⟩
 
-theorem Next.cmp (h1 : img.code p.at_ = some (.cmp d c)) (h4 : Quiet (img.ann p.at_))
-    (h : Into P k { p with at_ := p.at_ + 1, flags := (· = cmpFlags (p.reg d) (p.reg c)) }) : Next img os hw W P k p :=
+theorem Next.cmp (h1 : img.code p.at_ = some (.cmp d c)) (h4 : img.ann p.at_ = none)
+    (h : Into P k { p with at_ := p.at_ + 1, flags := (· = cmpFlags (p.reg d) (p.reg c)) }) : Next img os hw W G P k p
+        :=
   .one h1 ⟨nofun, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
     cases hx with
     | cmp => exact ⟨_, h, hσ.quiet rfl (congrArg (· + 1) hσ.rip) hσ.reg (by
         show cmpFlags (σ.t.reg d) (σ.t.reg c) = _
         rw [hσ.reg]) rfl rfl rfl hσ.clean hσ.alone⟩
 
-theorem Next.jmp (h1 : img.code p.at_ = some (.jmp a)) (h4 : Quiet (img.ann p.at_))
-    (h : Into P k { p with at_ := a }) : Next img os hw W P k p :=
+theorem Next.jmp (h1 : img.code p.at_ = some (.jmp a)) (h4 : img.ann p.at_ = none)
+    (h : Into P k { p with at_ := a }) : Next img os hw W G P k p :=
   .one h1 ⟨nofun, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
     cases hx with
     | jmp => exact ⟨_, h, hσ.quiet rfl rfl hσ.reg hσ.flags rfl rfl rfl hσ.clean hσ.alone⟩
 
 /-- A jump on a condition: each way, with what the condition says. -/
-theorem Next.jcc {cc : Cond} (h1 : img.code p.at_ = some (.jcc cc a)) (h4 : Quiet (img.ann p.at_))
+theorem Next.jcc {cc : Cond} (h1 : img.code p.at_ = some (.jcc cc a)) (h4 : img.ann p.at_ = none)
     (h : Into P k { p with at_ := a, flags := fun f => p.flags f ∧ cc.holds f = true })
     (h' : Into P k { p with at_ := p.at_ + 1, flags := fun f => p.flags f ∧ cc.holds f = false }) :
-    Next img os hw W P k p :=
+    Next img os hw W G P k p :=
   .one h1 ⟨nofun, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
     cases hx with
     | jccTaken _ _ h2 => exact ⟨_, h, hσ.quiet rfl rfl hσ.reg ⟨hσ.flags, h2⟩ rfl rfl rfl hσ.clean hσ.alone⟩
     | jccNext _ _ h2 =>
       exact ⟨_, h', hσ.quiet rfl (congrArg (· + 1) hσ.rip) hσ.reg ⟨hσ.flags, h2⟩ rfl rfl rfl hσ.clean hσ.alone⟩
 
-theorem Next.load (h1 : img.code p.at_ = some (.load d o)) (h4 : Quiet (img.ann p.at_)) (h5 : p.addr o = 8 * w)
+theorem Next.load (h1 : img.code p.at_ = some (.load d o)) (h4 : img.ann p.at_ = none) (h5 : p.addr o = 8 * w)
     (h6 : ∀ b, InWord w b → p.own b)
     (h : Into P k { p with at_ := p.at_ + 1, reg := put p.reg d (wordOf p.val w) }) :
-    Next img os hw W P k p :=
+    Next img os hw W G P k p :=
   .one h1 ⟨nofun, nofun, nofun⟩ (fun σ hσ a ha b hb hb' => by
     cases ha
     rw [hσ.addr, h5] at hb hb'
@@ -238,10 +327,10 @@ theorem Next.load (h1 : img.code p.at_ = some (.load d o)) (h4 : Quiet (img.ann 
     rw [hσ.addr, h5]
     exact Nat.dvd_mul_right 8 w⟩
 
-theorem Next.store (h1 : img.code p.at_ = some (.store o c)) (h4 : Quiet (img.ann p.at_)) (h5 : p.addr o = 8 * w)
+theorem Next.store (h1 : img.code p.at_ = some (.store o c)) (h4 : img.ann p.at_ = none) (h5 : p.addr o = 8 * w)
     (h6 : ∀ b, InWord w b → p.own b)
     (h : Into P k { p with at_ := p.at_ + 1, val := storeWord p.val w (p.reg c), clean := False }) :
-    Next img os hw W P k p :=
+    Next img os hw W G P k p :=
   .one h1 ⟨nofun, nofun, nofun⟩ (fun σ hσ a ha b hb hb' => by
     cases ha
     rw [hσ.addr, h5] at hb hb'
@@ -262,8 +351,8 @@ theorem Next.store (h1 : img.code p.at_ = some (.store o c)) (h4 : Quiet (img.an
     exact Nat.dvd_mul_right 8 w⟩
 
 /-- A fence empties the buffer. -/
-theorem Next.mfence (h1 : img.code p.at_ = some .mfence) (h4 : Quiet (img.ann p.at_))
-    (h : Into P k { p with at_ := p.at_ + 1, clean := True }) : Next img os hw W P k p :=
+theorem Next.mfence (h1 : img.code p.at_ = some .mfence) (h4 : img.ann p.at_ = none)
+    (h : Into P k { p with at_ := p.at_ + 1, clean := True }) : Next img os hw W G P k p :=
   .one h1 ⟨nofun, nofun, nofun⟩ (fun _ _ _ h => nomatch h) h4 fun σ _ _ _ hσ hx => by
     cases hx with
     | mfence => exact ⟨_, h, hσ.quiet rfl (congrArg (· + 1) hσ.rip) hσ.reg hσ.flags rfl rfl rfl id hσ.alone⟩

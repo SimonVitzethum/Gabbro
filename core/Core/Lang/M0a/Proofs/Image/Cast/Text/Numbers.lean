@@ -247,18 +247,21 @@ theorem Prog.latchEnd_main (h : p.locks ≠ []) : p.locks.length + 1 ≤ p.code.
   have h5 : KLine.atom (.more (.lock x.1 x.1) rfl) ∈ p.code.lines := openLines_sub _ _ _ _ (placeAll_takes _ _ _ _ x hx)
   exact h4 ▸ KCode.lt_latchEnd (KCode.mem_latched.mpr ⟨_, _, h5⟩)
 
+/-- In a program without a lock no context takes one. -/
+theorem Prog.Ok.latchEnd_free (hp : p.Ok) (h : p.locks = []) (hc : c ∈ p.contexts) : (p.codeOf c).latchEnd = 0 :=
+  KCode.latchEnd_none (by
+    obtain ⟨m, hw, _⟩ := p.entry_at hc
+    have h1 : p.whole.All Atom.Tame := Prog.whole_tame (hp.lockless h)
+    rw [hw] at h1
+    refine h1.of_app.2.of_app.1.mono fun a ha => ?_
+    cases a with
+    | more x => cases x <;> first | rfl | exact ha.elim
+    | _ => rfl)
+
 /-- **The lines of context `0` name every lock another context takes.** -/
 theorem Prog.Ok.latchEnd_le (hp : p.Ok) (hc : c ∈ p.contexts) : (p.codeOf c).latchEnd ≤ p.code.latchEnd := by
   by_cases h : p.locks = []
-  · have h1 : (p.codeOf c).latchEnd = 0 := KCode.latchEnd_none (by
-      obtain ⟨m, hw, _⟩ := p.entry_at hc
-      have h1 : p.whole.All Atom.Tame := Prog.whole_tame (hp.lockless h)
-      rw [hw] at h1
-      refine h1.of_app.2.of_app.1.mono fun a ha => ?_
-      cases a with
-      | more x => cases x <;> first | rfl | exact ha.elim
-      | _ => rfl)
-    rw [h1]
+  · rw [hp.latchEnd_free h hc]
     exact Nat.zero_le _
   · exact (hp.latchEnd_short c).trans (Prog.latchEnd_main h)
 

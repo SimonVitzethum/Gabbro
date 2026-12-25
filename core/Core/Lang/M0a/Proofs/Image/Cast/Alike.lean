@@ -194,7 +194,7 @@ theorem Hosted.serves (H : Hosted img os hw) : S.Ledger.Serves img os := by
   obtain ⟨c, hc, hio, _⟩ := H.keeps
   refine ⟨h4, ⟨hx 3 nofun, hx 11 nofun⟩, fun h args a b h1 h2 => ?_, fun h args v m r h1 h2 => ?_, fun n hn args => ?_,
     fun h args => ⟨hno (n := 4) nofun h args, hno (n := 11) nofun h args⟩, fun args a h1 => ?_, fun n hn args r => ?_,
-    fun n hn args => ?_, fun n hn args reg fl g => ?_, fun n hn args => ?_⟩
+    fun n hn args => ?_, fun n hn args => ?_, fun n hn args reg fl g => ?_, fun n hn args => ?_⟩
   · cases h3 : os.spawn h 3 args with
     | none => exact .inl rfl
     | some x =>
@@ -218,6 +218,8 @@ theorem Hosted.serves (H : Hosted img os hw) : S.Ledger.Serves img os := by
       args r
   · rw [hio']
     rcases hn with rfl | rfl | rfl <;> exact ⟨rfl, rfl⟩
+  · rw [hio']
+    rcases hn with rfl | rfl | rfl <;> rfl
   · exact hc.keepsRegs _ _ _ _ _ (by rw [hio]; rfl)
   · rw [hio']
     rcases hn with rfl | rfl | rfl <;> exact ⟨rfl, rfl⟩

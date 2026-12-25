@@ -15,8 +15,8 @@ namespace Gabbro.Core.S.Ledger
 
 open Gabbro.Core.Lang.M0a (Yard endI slotMem putI cellOf)
 
-variable {img : SImage} {os : Os} {hw : SHw} {W : Sites} {G : Nat → Sight → Prop}
-  {y : Yard} {k : Nat} {σ : Sight} {P : Nat → Sight → Prop}
+variable {img : SImage} {os : Os} {hw : SHw} {W : Sites} {Γ : Type}
+  {G : Trail Γ} {y : Yard} {k : Walk Γ} {σ τ : Sight} {P : Walk Γ → Sight → Prop}
   {p q : Place} {K : Kid} {i j l v c s a : Nat}
 
 /-- The arguments of a call at a place. -/
@@ -33,11 +33,13 @@ theorem Next.exit (h1 : img.code p.at_ = some .syscall) (h2 : os.exits (p.reg .r
     (h0 : Mute os (p.reg .rax) p.args)
     (h5 : CallsIn img (p.reg .rax) p.args p.own) (h6 : Quiet (img.ann p.at_)) (h7 : p.clean)
     (h8 : ∀ l, p.stand l = .out)
-    (h9 : ∀ val, (∀ b, p.own b → val b = p.val b) → p.deal.due p.own val) : Next img os hw W P k p := fun σ hσ => by
+    (h9 : ∀ val, (∀ b, p.own b → val b = p.val b) → p.deal.due p.own val)
+    (h10 : ∀ σ, Meets σ p → ∃ g, G.link k.tale σ .gone σ g) : Next img os hw W G P k p := fun σ hσ => by
+  obtain ⟨g, hg⟩ := h10 σ hσ
   refine .exit (by rw [hσ.rip]; exact h1) (by rw [hσ.reg]; exact h2) (by rw [hσ.reg, hσ.args]; exact h3)
     (by rw [hσ.reg, hσ.args]; exact h4) (by rw [hσ.reg, hσ.args]; exact h0)
     (by rw [hσ.reg, hσ.args, hσ.owned]; exact h5) (by rw [hσ.rip]; exact h6) (hσ.clean h7) (by rw [hσ.stand]; exact h8)
-        ?_
+        ?_ (.link hg fun h => absurd rfl h)
   rw [hσ.deal, hσ.owned]
   exact h9 _ hσ.val
 
@@ -61,23 +63,25 @@ theorem Next.spawn (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (h
     (h4 : ∀ r, os.maps (p.reg .rax) p.args r = none) (h0 : Mute os (p.reg .rax) p.args)
     (h5 : CallsIn img (p.reg .rax) p.args p.own) (h6 : Quiet (img.ann p.at_)) (h7 : ∀ b, Q b → p.own b)
     (h8 : ∀ r h v m fl, os.answer h (p.reg .rax) p.args v m r [] → os.spawn h (p.reg .rax) p.args = none →
-      Into P k { p with at_ := p.at_ + 1, reg := p.answered os hw fl r, flags := fun _ => True })
+      Passes img G P k p { p with at_ := p.at_ + 1, reg := p.answered os hw fl r, flags := fun _ => True })
     (h9 : ∀ r h entry sp fl, r < 2 ^ 64 - 1 → p.deal.kids r = none → os.spawn h (p.reg .rax) p.args = some (entry, sp) →
-      Into P k { p with
+      Passes img G P k p { p with
         at_ := p.at_ + 1, reg := p.answered os hw fl r, flags := fun _ => True, own := fun b => ¬ Q b ∧ p.own b,
         clean := True, alone := False, deal := p.deal.started r ⟨(entry, p.args.getD 2 0), R⟩ })
-    (h10 : ∀ j h entry sp fl, os.spawn h (p.reg .rax) p.args = some (entry, sp) →
-      Into P j ⟨entry, p.starts os fl sp, fun _ => True, Q, p.val, fun _ => .out, True, False,
-        ⟨R, fun _ => none⟩⟩) :
-    Next img os hw W P k p := fun σ hσ => by
+    (h10 : ∀ j h entry sp fl, j ≠ k.thread → os.spawn h (p.reg .rax) p.args = some (entry, sp) →
+      ∀ σ τ, Meets σ p → τ.t.entry = (entry, p.args.getD 2 0) → Meets τ ⟨entry, p.starts os fl sp, fun _ => True, Q,
+        p.val, fun _ => .out, True, False, ⟨R, fun _ => none⟩⟩ → G.Past img P k σ .on j τ)
+    (h11 : img.io.input (p.reg .rax) p.args = none) :
+    Next img os hw W G P k p := fun σ hσ => by
   refine .spawn Q R (by rw [hσ.rip]; exact h1) (by rw [hσ.reg]; exact h2)
     (by rw [hσ.reg, hσ.args]; exact h4) (by rw [hσ.reg, hσ.args]; exact h0)
     (by rw [hσ.reg, hσ.args, hσ.owned]; exact h5) (by rw [hσ.rip]; exact h6)
     (fun b hb => (hσ.own b).mpr (h7 b hb))
-    (fun r h v m ha hs => h8 r h v m σ.t.flags (by rwa [hσ.reg, hσ.args] at ha) (by rwa [hσ.reg, hσ.args] at hs) _
+    (fun r h v m ha hs => h8 r h v m σ.t.flags (by rwa [hσ.reg, hσ.args] at ha) (by rwa [hσ.reg, hσ.args] at hs) _ _ hσ
       ⟨congrArg (· + 1) hσ.rip, hσ.buf, hσ.answered r, trivial, hσ.own, hσ.val, hσ.stand, hσ.clean, hσ.alone, hσ.deal⟩)
-    (fun r h entry sp hr hk hs => h9 r h entry sp σ.t.flags hr (by rw [← hσ.deal]; exact hk) ?_ _ ?_)
-    fun j h entry sp hs => h10 j h entry sp σ.t.flags ?_ _ ?_
+    (fun r h entry sp hr hk hs => h9 r h entry sp σ.t.flags hr (by rw [← hσ.deal]; exact hk) ?_ _ _ hσ ?_)
+    (fun j h entry sp hj hs => h10 j h entry sp σ.t.flags hj ?_ _ _ hσ (by rw [← hσ.args]) ?_)
+    (by rw [hσ.reg, hσ.args]; exact h11)
   · rwa [hσ.reg, hσ.args] at hs
   · refine ⟨congrArg (· + 1) hσ.rip, hσ.buf, hσ.answered r, trivial, fun b => and_congr_right fun _ => hσ.own b,
       fun b hb => (mask_in (P := fun b => ¬ Q b ∧ σ.own b) ⟨hb.1, (hσ.own b).mpr hb.2⟩).trans (hσ.val b hb.2),
@@ -97,15 +101,15 @@ theorem Next.join (h1 : img.code p.at_ = some .syscall) (h2 : os.exits (p.reg .r
     (h5 : CallsIn img (p.reg .rax) p.args p.own) (h6 : img.ann p.at_ = some (.join g) ∧ p.reg g = c)
     (h7 : os.awaits (p.reg .rax) p.args = some j) (h8 : p.deal.kids j = some K) (h9 : img.decl.ctxOf K.entry = some c)
     (h : ∀ r fl own val, (∀ b, p.own b → val b = p.val b) → (∀ b, own b → ¬ p.own b) → K.brings own (mask own val) →
-      Into P k { p with
+      Passes img G P k p { p with
         at_ := p.at_ + 1, reg := p.answered os hw fl r, flags := fun _ => True, own := fun b => own b ∨ p.own b,
-        val := val, deal := p.deal.joined j }) : Next img os hw W P k p := fun σ hσ => by
+        val := val, deal := p.deal.joined j }) : Next img os hw W G P k p := fun σ hσ => by
   refine .join (by rw [hσ.rip]; exact h1) (by rw [hσ.reg]; exact h2) (by rw [hσ.reg, hσ.args]; exact h3)
     (by rw [hσ.reg, hσ.args]; exact h4) (by rw [hσ.reg, hσ.args]; exact h0)
     (by rw [hσ.reg, hσ.args, hσ.owned]; exact h5) (by rw [hσ.rip, hσ.reg]; exact h6)
     (by rw [hσ.reg, hσ.args]; exact h7) (by rw [hσ.deal]; exact h8) h9 fun r own val _ hv ho hb =>
       h r σ.t.flags own val (fun b hb => (hv b ((hσ.own b).mpr hb)).trans (hσ.val b hb))
-        (fun b c1 c2 => ho b c1 ((hσ.own b).mpr c2)) hb _ ?_
+        (fun b c1 c2 => ho b c1 ((hσ.own b).mpr c2)) hb _ _ hσ ?_
   exact ⟨congrArg (· + 1) hσ.rip, hσ.buf, hσ.answered r, trivial, fun b => or_congr_right (hσ.own b),
     fun b hb => mask_in (P := fun b => own b ∨ σ.own b) (hb.imp_right (hσ.own b).mpr), hσ.stand, hσ.clean, hσ.alone,
     congrArg (·.joined j) hσ.deal⟩
@@ -124,6 +128,7 @@ structure Serves (img : SImage) (os : Os) : Prop where
   awaits : ∀ args a, args[0]? = some a → os.awaits 11 args = some a
   maps : ∀ n, n = 3 ∨ n = 4 ∨ n = 11 → ∀ args r, os.maps n args r = none
   reads : ∀ n, n = 3 ∨ n = 4 ∨ n = 11 → ∀ args, img.io.reads n args = none ∧ img.io.fills n args = none
+  asks : ∀ n, n = 3 ∨ n = 4 ∨ n = 11 → ∀ args, img.io.input n args = none
   regs : ∀ n, n = 3 ∨ n = 11 → ∀ args reg fl c, os.callRegs n args reg fl c = reg c
   shut : ∀ n, n = 3 ∨ n = 4 ∨ n = 11 → ∀ args, img.io.grants n args = none ∧ img.io.stops n = false
 
@@ -145,25 +150,63 @@ theorem Place.answer {fl : Flags} {r : Nat} : p.answered os hw fl r .rax = word 
 theorem Place.answered_small {fl : Flags} {r : Nat} : ∀ g, p.answered os hw fl r g < 2 ^ 64 :=
   put_small (put_small (put_small fun _ => word_lt _))
 
-/-- **The instructions for `stop` end a thread** that stands out of every queue and has what it agreed to leave. -/
+/-- The thread that sees `σ` stands at the call `n` at `a` with the first argument `v`, and has the bytes it had at the
+    place `p`. -/
+structure Calling (p : Place) (a n v : Nat) (σ : Sight) : Prop where
+  rip : σ.t.rip = a
+  num : σ.t.reg .rax = n
+  arg : σ.t.reg .rdi = v
+  own : ∀ b, σ.own b ↔ p.own b
+  val : ∀ b, p.own b → σ.val b = p.val b
+  deal : σ.deal = p.deal
+
+theorem Meets.calling {a n v : Nat} (h : Meets σ q) (h1 : q.at_ = a) (h2 : q.reg .rax = n) (h3 : q.reg .rdi = v)
+    (h4 : q.own = p.own) (h5 : q.val = p.val) (h6 : q.deal = p.deal) : Calling p a n v σ :=
+  ⟨h.rip.trans h1, by rw [h.reg, h2], by rw [h.reg, h3], fun b => h4 ▸ h.own b, fun b hb => by
+    rw [h.val b (h4 ▸ hb), h5], h.deal.trans h6⟩
+
+/-- **The instructions for `stop` end a thread** that stands out of every queue and has what it agreed to leave. The
+    fifth one shows the mark `m`, if there is one, and the last one is the call. -/
 theorem Next.endI (hos : Serves img os) {m : Option SOp} (hm : Quiet m) (hp : Holds img p.at_ (endI m p.at_))
     (h1 : ∀ l, p.stand l = .out)
-    (h2 : ∀ val, (∀ b, p.own b → val b = p.val b) → p.deal.due p.own val) :
-    Next img os hw W (Safe img os hw W G) k p := by
-  refine .mfence (hp 0 _ rfl).1 (quiet_at (hp 0 _ rfl).2) (From.of ?_)
-  refine .movRI (hp 1 _ rfl).1 (quiet_at (hp 1 _ rfl).2) (From.of ?_)
-  refine .movRI (hp 2 _ rfl).1 (quiet_at (hp 2 _ rfl).2) (From.of ?_)
-  refine .movRI (hp 3 _ rfl).1 (quiet_at (hp 3 _ rfl).2) (From.of ?_)
-  refine .movRI (hp 4 _ rfl).1 (by rw [show img.ann _ = _ from (hp 4 _ rfl).2]; exact hm) (From.of ?_)
-  generalize put (put (put p.reg .rdi 0) .rsi 0) .rdx 0 = r
+    (h2 : ∀ val, (∀ b, p.own b → val b = p.val b) → p.deal.due p.own val)
+    (h3 : ∀ σ τ, σ.t.rip = p.at_ + 4 → σ.t.reg .rbp = p.reg .rbp → Calling p (p.at_ + 5) 4 0 τ → ∃ g,
+      (G.link k.tale σ .on τ g ∨ m = none ∧ g = k.tale) ∧
+        ∀ ρ, Calling p (p.at_ + 5) 4 0 ρ → ∃ g', G.link g ρ .gone ρ g') :
+    Next img os hw W G (Safe img os hw W G) k p := by
+  refine .mfence (hp 0 _ rfl).1 (hp 0 _ rfl).2 (From.of ?_)
+  refine .movRI (hp 1 _ rfl).1 (hp 1 _ rfl).2 (From.of ?_)
+  refine .movRI (hp 2 _ rfl).1 (hp 2 _ rfl).2 (From.of ?_)
+  refine .movRI (hp 3 _ rfl).1 (hp 3 _ rfl).2 (From.of ?_)
+  generalize e0 : put (put (put p.reg .rdi 0) .rsi 0) .rdx 0 = r
+  have h5 : put r .rax 4 .rdi = 0 := by
+    rw [← e0]
+    exact put_apart nofun (put_apart nofun (put_apart nofun (put_same.trans word_zero)))
+  have h6 : r .rbp = p.reg .rbp := e0 ▸ put_apart nofun (put_apart nofun (put_other (by exact nofun)))
   have h4 : put r .rax 4 .rax = 4 := put_word (small_word (by decide))
-  refine .exit (hp 5 _ rfl).1 ?_ ?_ ?_ ?_ ?_ (quiet_at (hp 5 _ rfl).2) trivial h1 h2 <;>
-    (dsimp only; rw [h4])
-  · exact hos.ends
-  · exact fun h => (hos.still h _).1
-  · exact hos.maps 4 (.inr (.inl rfl)) _
-  · exact hos.mute 4 (.inr (.inl rfl)) _
-  · exact hos.within (.inr (.inl rfl))
+  refine .some_ (hp 4 _ rfl).1 ⟨nofun, nofun, nofun⟩ (fun _ _ _ h => nomatch h)
+    (by rw [show img.ann _ = _ from (hp 4 _ rfl).2]; exact hm) fun σ start t' m' hσ hx => ?_
+  cases hx with
+  | movRI => ?_
+  refine ⟨{ p with at_ := p.at_ + 5, reg := put r .rax 4, clean := True }, fun σ τ c1 c2 => ?_,
+    hσ.quiet rfl (congrArg (· + 1) hσ.rip) (by
+      show (fun q => if q = .rax then _ else σ.t.reg q) = _
+      rw [hσ.reg]
+      rfl) hσ.flags rfl rfl rfl hσ.clean hσ.alone⟩
+  obtain ⟨g, h9, h7⟩ := h3 σ τ c1.rip ((congrFun c1.reg _).trans h6) (c2.calling rfl h4 h5 rfl rfl rfl)
+  have h8 : Safe img os hw W G ⟨g, k.thread⟩ τ := by
+    refine From.of ?_ τ c2
+    refine .exit (hp 5 _ rfl).1 ?_ ?_ ?_ ?_ ?_ (quiet_at (hp 5 _ rfl).2) trivial h1 h2
+      fun ρ hρ => h7 ρ (hρ.calling rfl h4 h5 rfl rfl rfl)
+    all_goals dsimp only; rw [h4]
+    · exact hos.ends
+    · exact fun h => (hos.still h _).1
+    · exact hos.maps 4 (.inr (.inl rfl)) _
+    · exact hos.mute 4 (.inr (.inl rfl)) _
+    · exact hos.within (.inr (.inl rfl))
+  rcases h9 with h9 | ⟨h9, rfl⟩
+  · exact .link h9 fun _ => h8
+  · exact .rest (c1.silent ((hp 4 _ rfl).2.trans h9) (hp 4 _ rfl).1 nofun) h8
 
 /-- Register `s` of the text holds `v`. -/
 def Says (y : Yard) (q : Place) (s v : Nat) : Prop :=
@@ -184,7 +227,7 @@ structure Wrote (y : Yard) (s : Nat) (p q : Place) : Prop where
   small : (∀ g, p.reg g < 2 ^ 64) → ∀ g, q.reg g < 2 ^ 64
 
 /-- `rax` goes into register `s` of the text, which the thread owns where it is a word of private memory. -/
-theorem From.putI (hy : Low y) (h1 : img.code p.at_ = some (putI s .rax)) (h2 : Quiet (img.ann p.at_))
+theorem From.putI (hy : Low y) (h1 : img.code p.at_ = some (putI s .rax)) (h2 : img.ann p.at_ = none)
     (hb : p.reg .rbp = 8 * y.base) (hr : p.reg .rax < 2 ^ 64)
     (hs : ∀ i, cellOf s = .slot i → i < 2 ^ 28 ∧ ∀ b, InWord (y.word i) b → p.own b)
     (h : ∀ q, Wrote y s p q → From img os hw W G k q) : From img os hw W G k p := by

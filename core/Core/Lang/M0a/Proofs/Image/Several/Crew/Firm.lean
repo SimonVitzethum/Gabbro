@@ -46,11 +46,12 @@ def Names (i : SInstr) (o : Mem) : Prop :=
   (∃ d, i = .load d o) ∨ (∃ r, i = .store o r) ∨ (∃ l r, i = .locked l o r) ∨ i = .clflush o
 
 variable {tr : STrace} {img : SImage} {os : Os} {hw : SHw} {W : Sites} {B : Book} {D : Nat → Deal}
-  {a k n : Nat} {s s' : SState} {t : Thread} {e : SEv} {P : Nat → Sight → Prop} {σ : Sight} {i : SInstr} {o : Mem}
+  {a k n : Nat} {s s' : SState} {t : Thread} {e : SEv} {P : Nat → Sight → Prop}
+  {T : How → Nat → Sight → Prop} {Q : Nat → Sight → How → Nat → Sight → Prop} {σ : Sight} {i : SInstr} {o : Mem}
   {x : Nat → Option Nat} {m : List (Nat × Nat)}
 
 /-- What a call of the text asks of the host. -/
-theorem Case.asks (h : Case img os hw W P k σ) (hc : img.code σ.t.rip = some .syscall) :
+theorem Case.asks (h : Case img os hw W T k σ) (hc : img.code σ.t.rip = some .syscall) :
     img.io.grants (σ.t.reg .rax) σ.t.args = none ∧ img.io.stops (σ.t.reg .rax) = false ∧
       ∀ r q, os.maps (σ.t.reg .rax) σ.t.args r = some q → Whole q := by
   have none : (∀ r, os.maps (σ.t.reg .rax) σ.t.args r = none) →
@@ -65,7 +66,7 @@ theorem Case.asks (h : Case img os hw W P k σ) (hc : img.code σ.t.rip = some .
   | map _ _ _ _ _ h2 _ h1 => exact ⟨h2.grants, h2.stops, h1⟩
 
 /-- The code of a place is there, and a division of the text has a quotient. -/
-theorem Case.runs (h : Case img os hw W P k σ) : ∃ i, img.code σ.t.rip = some i ∧ ∀ r, i = .div r →
+theorem Case.runs (h : Case img os hw W T k σ) : ∃ i, img.code σ.t.rip = some i ∧ ∀ r, i = .div r →
     σ.t.reg r ≠ 0 ∧ (σ.t.reg .rdx * wordMod + σ.t.reg .rax) / σ.t.reg r < wordMod := by
   cases h with
   | step h1 _ h2 | take h1 _ h2 => exact ⟨_, h1, h2.1⟩
@@ -87,7 +88,7 @@ theorem Land.locked (h : Land tr img os W n B s) {b : Nat} {l : Nat} (hlt : b < 
   (h.idle b hlt).resolve_right fun h1 => h1.locks l hb
 
 /-- **Each word an instruction of the text accesses is mapped**: the thread owns it, or it is one of a lock. -/
-theorem Case.lands (h : Case img os hw W P k σ) (hs' : Sees tr img W n B s k t σ) (hl : Land tr img os W n B s)
+theorem Case.lands (h : Case img os hw W T k σ) (hs' : Sees tr img W n B s k t σ) (hl : Land tr img os W n B s)
     (hi : img.code σ.t.rip = some i) (hN : Names i o) :
     8 ∣ σ.t.addr o ∧ ∀ b, σ.t.addr o ≤ b → b < σ.t.addr o + 8 → Covered s.mapped b := by
   have near : ∀ {j}, Local j → Sure σ.t j → img.code σ.t.rip = some j →
@@ -146,7 +147,7 @@ theorem word_line (ha : 8 ∣ a) : ¬ 56 < a % 64 := by
 /-- **A step of a text is one the text describes, or a crash**: nothing the image's rows, host and parties allow makes a
     thread trap, writes into its memory, or stops it. -/
 theorem Crew.tame (hF : Firm img os hw) (hI : Crew tr img os W P D n B s) (hR : Lasting tr img n s)
-    (hout : OutsideKeeps tr img hw hw.confined) (hcase : ∀ k σ, P k σ → σ.t.done = false → Case img os hw W P k σ)
+    (hout : OutsideKeeps tr img hw hw.confined) (hcase : ∀ k σ, P k σ → σ.t.done = false → Case img os hw W (Q k σ) k σ)
     (hn : tr[n]? = some (s, e)) (hs : SStep img.code os hw s e s') : Tame e ∨ e = .crash := by
   have no {p : Prop} {b : Bool} (h1 : b = true) (h2 : b = false) : p := by rw [h1] at h2; cases h2
   have shut : ∀ {q a w}, ¬ WindowOpen tr img hw q a n w := fun h => by
@@ -154,7 +155,7 @@ theorem Crew.tame (hF : Firm img os hw) (hI : Crew tr img os W P D n B s) (hR : 
     rw [hR.calls g h1 _ _ _ _ _ _ h2] at h3
     cases h3
   have place : ∀ {k t}, s.threads k = some t → t.done = false → ∃ σ, Sees tr img W n B s k t σ ∧
-      Case img os hw W P k σ ∧ σ.t.rip = t.rip ∧ σ.t.reg = t.reg := fun {k t} h1 h2 => by
+      Case img os hw W (Q k σ) k σ ∧ σ.t.rip = t.rip ∧ σ.t.reg = t.reg := fun {k t} h1 h2 => by
     obtain ⟨σ, h3, h4, _⟩ := hI.each k t h1 h2
     exact ⟨σ, h3, hcase k σ h4 (by rw [h3.self]; exact h2), by rw [h3.self]; rfl, by rw [h3.self]; rfl⟩
   have hland := hI.land e hn
@@ -219,7 +220,7 @@ theorem Crew.tame (hF : Firm img os hw) (hI : Crew tr img os W P D n B s) (hR : 
 
 /-- What stays, stays through a step of the text. -/
 theorem Lasting.goes (h : Lasting tr img n s) (hF : Firm img os hw) (hI : Crew tr img os W P D n B s)
-    (hcase : ∀ k σ, P k σ → σ.t.done = false → Case img os hw W P k σ) (hn : tr[n]? = some (s, e))
+    (hcase : ∀ k σ, P k σ → σ.t.done = false → Case img os hw W (Q k σ) k σ) (hn : tr[n]? = some (s, e))
     (hs : SStep img.code os hw s e s') (he : Tame e) : Lasting tr img (n + 1) s' := by
   have hs2 := hs
   have asks : ∀ {k t}, s.threads k = some t → t.done = false → img.code t.rip = some .syscall →

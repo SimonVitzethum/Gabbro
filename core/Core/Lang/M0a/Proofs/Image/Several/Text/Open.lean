@@ -12,8 +12,8 @@ namespace Gabbro.Core.S.Ledger
 
 open Gabbro.Core.Lang.M0a (Yard spawnI joinI slotMem putI cellOf)
 
-variable {img : SImage} {os : Os} {hw : SHw} {W : Sites} {G : Nat → Sight → Prop}
-  {y : Yard} {k : Nat} {p q : Place} {Q : Nat → Prop}
+variable {img : SImage} {os : Os} {hw : SHw} {W : Sites} {Γ : Type}
+  {G : Trail Γ} {g₀ g₁ : Γ} {y : Yard} {k : Walk Γ} {p q : Place} {Q : Nat → Prop}
   {R : (Nat → Prop) → Bytes → Prop} {K : Kid} {c j r s : Nat}
 
 /-- The place `q` behind the instructions for `spawn s c d` at `a`, where the answer `r` of the call was in `rax` at the
@@ -41,11 +41,11 @@ theorem From.told {a : Nat} (hy : Low y) (o : Holds img a (spawnI y s c a)) (h0 
       rw [h0, Nat.add_assoc]
       exact o (6 + i) e h2
   have top : 2 ^ 64 - 1 < 2 ^ 64 := Nat.sub_lt (Nat.two_pow_pos 64) (Nat.succ_pos 0)
-  refine From.of (.store (w := y.word (y.kid c)) (g 0 _ rfl).1 (quiet_at (g 0 _ rfl).2) (slot_addr hy hb hk) h1
+  refine From.of (.store (w := y.word (y.kid c)) (g 0 _ rfl).1 (g 0 _ rfl).2 (slot_addr hy hb hk) h1
     (From.of ?_))
-  refine .movRI (g 1 _ rfl).1 (quiet_at (g 1 _ rfl).2) (From.of ?_)
-  refine .cmp (g 2 _ rfl).1 (quiet_at (g 2 _ rfl).2) (From.of ?_)
-  refine .movRI (g 3 _ rfl).1 (quiet_at (g 3 _ rfl).2) (From.of ?_)
+  refine .movRI (g 1 _ rfl).1 (g 1 _ rfl).2 (From.of ?_)
+  refine .cmp (g 2 _ rfl).1 (g 2 _ rfl).2 (From.of ?_)
+  refine .movRI (g 3 _ rfl).1 (g 3 _ rfl).2 (From.of ?_)
   have flag : ∀ f, f = cmpFlags (put p.reg .rcx (2 ^ 64 - 1) .rax) (put p.reg .rcx (2 ^ 64 - 1) .rcx) →
       (Cond.holds .e f = true ↔ r = 2 ^ 64 - 1) := by
     rintro f rfl
@@ -62,7 +62,7 @@ theorem From.told {a : Nat} (hy : Low y) (o : Holds img a (spawnI y s c a)) (h0 
       split
       · exact Nat.two_pow_pos 64
       · exact small_word (by decide)
-    refine From.putI (s := s) hy (by rw [c1]; exact (o 12 _ rfl).1) (by rw [c1]; exact quiet_at (o 12 _ rfl).2)
+    refine From.putI (s := s) hy (by rw [c1]; exact (o 12 _ rfl).1) (by rw [c1]; exact (o 12 _ rfl).2)
       (c2.trans hb) (c3 ▸ c0) (fun i hi => ⟨(hs i hi).1, by rw [c5]; exact (hs i hi).2.2⟩) fun u hu => h u
         ⟨hu.at_.trans (congrArg (· + 1) c1), fun g d1 d2 d3 => (hu.reg g d3).trans (c4 g d1 d2), hu.own.trans c5,
           fun b d1 d2 => (hu.val b d2).trans (by rw [c6]; exact if_neg d1), ?_, c3 ▸ hu.held, hu.stand.trans c7,
@@ -78,13 +78,13 @@ theorem From.told {a : Nat} (hy : Low y) (o : Holds img a (spawnI y s c a)) (h0 
   have b1 : put (put (put p.reg .rcx (2 ^ 64 - 1)) .rax 0) .rax 1 .rbp = p.reg .rbp :=
     (put_other (by exact nofun)).trans a1
   by_cases h2 : r = 2 ^ 64 - 1
-  · refine .jcc (g 4 _ rfl).1 (quiet_at (g 4 _ rfl).2) (last _ rfl a1 (a2.trans (if_pos h2).symm) a3 rfl rfl rfl rfl
+  · refine .jcc (g 4 _ rfl).1 (g 4 _ rfl).2 (last _ rfl a1 (a2.trans (if_pos h2).symm) a3 rfl rfl rfl rfl
       rfl fun h => put_small (put_small h)) fun σ hσ => absurd (hσ.flags.2.symm.trans ((flag _ hσ.flags.1).mpr h2))
           Bool.false_ne_true
-  · refine .jcc (g 4 _ rfl).1 (quiet_at (g 4 _ rfl).2) (fun σ hσ => absurd ((flag _ hσ.flags.1).mp hσ.flags.2) h2)
+  · refine .jcc (g 4 _ rfl).1 (g 4 _ rfl).2 (fun σ hσ => absurd ((flag _ hσ.flags.1).mp hσ.flags.2) h2)
       (have b2 : put (put (put p.reg .rcx (2 ^ 64 - 1)) .rax 0) .rax 1 .rax = if r = 2 ^ 64 - 1 then 0 else 1 :=
         (put_word (small_word (by decide))).trans (if_neg h2).symm
-      From.of (.movRI (g 5 _ rfl).1 (quiet_at (g 5 _ rfl).2) (last _ ?_ ?_ ?_ ?_ rfl rfl rfl rfl rfl fun h =>
+      From.of (.movRI (g 5 _ rfl).1 (g 5 _ rfl).2 (last _ ?_ ?_ ?_ ?_ rfl rfl rfl rfl rfl fun h =>
         put_small (put_small (put_small h)))))
     · exact congrArg (· + 6) h0
     · exact b1
@@ -131,34 +131,39 @@ structure Born (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (a sp 
   words : ∀ g, q.reg g < 2 ^ 64
 
 /-- **The instructions for `spawn` start a thread** and give it the bytes `Q`; both are safe if the places after the
-    start are, and so is the starter where the host refuses. `R` is what the new thread is to leave. -/
+    start are, and so is the starter where the host refuses. `R` is what the new thread is to leave. The tale of the
+    starter goes on as `g₁` or `g₀`, as the answer says. -/
 theorem Next.spawnI (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (hy : Low y) (hos : Serves img os)
     (o : Holds img p.at_ (spawnI y s c p.at_)) (hb : p.reg .rbp = 8 * y.base) (he : y.entry c < 2 ^ 64)
     (hsp : y.stack c < 2 ^ 64) (hk : y.kid c < 2 ^ 28) (hs : ∀ i, cellOf s = .slot i → i < 2 ^ 28 ∧ i ≠ y.kid c ∧
       ∀ b, InWord (y.word i) b → ¬ Q b ∧ p.own b)
     (h1 : ∀ b, Q b → p.own b) (h2 : ∀ b, InWord (y.word (y.kid c)) b → ¬ Q b ∧ p.own b)
-    (h3 : ∀ r q, Begun y Q R s c r (p.at_ + 13) p q → From img os hw W G k q)
-    (h5 : ∀ q, Refused y s c (p.at_ + 13) p q → From img os hw W G k q)
-    (h4 : ∀ j q, Born Q R (y.entry c) (y.stack c) p q → From img os hw W G j q) :
-    Next img os hw W (Safe img os hw W G) k p := by
-  refine .movRI (o 0 _ rfl).1 (quiet_at (o 0 _ rfl).2) (From.of ?_)
-  refine .movRI (o 1 _ rfl).1 (quiet_at (o 1 _ rfl).2) (From.of ?_)
-  refine .movRI (o 2 _ rfl).1 (quiet_at (o 2 _ rfl).2) (From.of ?_)
-  refine .mfence (o 3 _ rfl).1 (quiet_at (o 3 _ rfl).2) (From.of ?_)
-  refine .movRI (o 4 _ rfl).1 (quiet_at (o 4 _ rfl).2) (From.of ?_)
-  generalize h6 : put (put (put (put p.reg .rdi (y.entry c)) .rsi (y.stack c)) .rdx 0) .rax 3 = r₁
-  have e1 : r₁ .rax = 3 := h6 ▸ put_word (small_word (by decide))
+    (h3 : ∀ r q, Begun y Q R s c r (p.at_ + 13) p q → From img os hw W G ⟨g₁, k.thread⟩ q)
+    (h5 : ∀ q, Refused y s c (p.at_ + 13) p q → From img os hw W G ⟨g₀, k.thread⟩ q)
+    (h4 : ∀ j q, j ≠ k.thread → Born Q R (y.entry c) (y.stack c) p q →
+      ∀ σ τ, Calling p (p.at_ + 5) 3 (y.entry c) σ → τ.t.entry = (y.entry c, 0) → Meets τ q →
+        G.Past img (Safe img os hw W G) k σ .on j τ)
+    (h6 : ∀ σ τ, Calling p (p.at_ + 5) 3 (y.entry c) σ → τ.t.reg .rax < 2 ^ 64 - 1 → G.link k.tale σ .on τ g₁)
+    (h7 : ∀ σ τ, Calling p (p.at_ + 5) 3 (y.entry c) σ → τ.t.reg .rax = 2 ^ 64 - 1 → G.link k.tale σ .on τ g₀) :
+    Next img os hw W G (Safe img os hw W G) k p := by
+  refine .movRI (o 0 _ rfl).1 (o 0 _ rfl).2 (From.of ?_)
+  refine .movRI (o 1 _ rfl).1 (o 1 _ rfl).2 (From.of ?_)
+  refine .movRI (o 2 _ rfl).1 (o 2 _ rfl).2 (From.of ?_)
+  refine .mfence (o 3 _ rfl).1 (o 3 _ rfl).2 (From.of ?_)
+  refine .movRI (o 4 _ rfl).1 (o 4 _ rfl).2 (From.of ?_)
+  generalize h0 : put (put (put (put p.reg .rdi (y.entry c)) .rsi (y.stack c)) .rdx 0) .rax 3 = r₁
+  have e1 : r₁ .rax = 3 := h0 ▸ put_word (small_word (by decide))
   have e2 : r₁ .rdi = y.entry c := by
-    rw [← h6]
+    rw [← h0]
     exact put_apart nofun (put_apart nofun (put_apart nofun (put_word he)))
   have e4 : r₁ .rsi = y.stack c := by
-    rw [← h6]
+    rw [← h0]
     exact put_apart nofun (put_apart nofun (put_word hsp))
   have e5 : r₁ .rdx = 0 := by
-    rw [← h6]
+    rw [← h0]
     exact put_apart nofun (put_word (small_word (by decide)))
   have e3 : ∀ g, g ≠ .rax → g ≠ .rdx → g ≠ .rsi → g ≠ .rdi → r₁ g = p.reg g := fun g c1 c2 c3 c4 =>
-    h6 ▸ put_apart c1 (put_apart c2 (put_apart c3 (put_other c4)))
+    h0 ▸ put_apart c1 (put_apart c2 (put_apart c3 (put_other c4)))
   have go := fun h => hos.spawn h [r₁ .rdi, r₁ .rsi, r₁ .rdx, r₁ .r10, r₁ .r8, r₁ .r9] _ _ (congrArg some e2)
     (congrArg some e4)
   let p' : Place := ⟨p.at_ + 1 + 1 + 1 + 1 + 1, r₁, p.flags, p.own, p.val, p.stand, True, p.alone, p.deal⟩
@@ -168,8 +173,9 @@ theorem Next.spawnI (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (
     rw [kept fl r .rbp nofun nofun nofun, e3 .rbp nofun nofun nofun nofun, hb]
     exact word_id hy.word
   have ans : ∀ fl r, p'.answered os hw fl r .rax = word r := fun _ _ => Place.answer
+  have call : ∀ {σ}, Meets σ p' → Calling p (p.at_ + 5) 3 (y.entry c) σ := fun h => h.calling rfl e1 e2 rfl rfl rfl
   refine .spawn Q R (o 5 _ rfl).1 ?_ ?_ ?_ ?_ (quiet_at (o 5 _ rfl).2) h1 (fun r h v m fl ha hno => ?_)
-    (fun r h entry sp fl hr hd hsq => ?_) fun j h entry sp fl hsq => ?_
+    (fun r h entry sp fl hr hd hsq => ?_) (fun j h entry sp fl hj hsq σ τ hσ hn hτ => ?_) ?_
   · show os.exits (r₁ .rax) = false
     rw [e1]
     exact hos.goes.1
@@ -188,6 +194,8 @@ theorem Next.spawnI (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (
     rw [e1] at ha hno
     obtain rfl := hos.fails h _ v m r hno ha
     have top : 2 ^ 64 - 1 < 2 ^ 64 := Nat.sub_lt (Nat.two_pow_pos 64) (Nat.succ_pos 0)
+    refine fun σ τ hσ hτ => .link (h7 σ τ (call hσ) (by rw [hτ.reg]; exact (ans fl _).trans (word_id top))) fun _ =>
+      (?_ : From img os hw W G _ _) τ hτ
     refine From.told (r := 2 ^ 64 - 1) hy o rfl (base fl (2 ^ 64 - 1)) ((ans fl (2 ^ 64 - 1)).trans (word_id top)) top
         hk
       (fun b hb => (h2 b hb).2) (fun i hi => ⟨(hs i hi).1, (hs i hi).2.1, fun b hb => ((hs i hi).2.2 b hb).2⟩)
@@ -197,8 +205,11 @@ theorem Next.spawnI (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (
     · exact (if_pos rfl : (if 2 ^ 64 - 1 = 2 ^ 64 - 1 then 0 else 1) = 0) ▸ hq.held
   · change os.spawn h (r₁ .rax) _ = _ at hsq
     rw [e1] at hsq
-    rcases go h with h7 | h7 <;> cases h7.symm.trans hsq
+    rcases go h with h8 | h8 <;> cases h8.symm.trans hsq
     have hr' : r < 2 ^ 64 := Nat.lt_of_lt_of_le hr (Nat.sub_le _ _)
+    refine fun σ τ hσ hτ => .link (h6 σ τ (call hσ) (by
+      rw [hτ.reg]; exact ((ans fl r).trans (word_id hr')).trans_lt hr)) fun _ =>
+      (?_ : From img os hw W G _ _) τ hτ
     refine From.told (r := r) hy o rfl (base fl r) ((ans fl r).trans (word_id hr')) hr' hk h2
       (fun i hi => ⟨(hs i hi).1, (hs i hi).2.1, (hs i hi).2.2⟩)
       fun q hq => h3 r q ⟨hq.at_, fun g c1 c2 c3 c4 c5 c6 c7 => ?_, fun b => by rw [hq.own], hq.val, hq.kid, ?_, hr, hd,
@@ -208,11 +219,16 @@ theorem Next.spawnI (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (
     · exact (if_neg (Nat.ne_of_lt hr) : (if r = 2 ^ 64 - 1 then 0 else 1) = 1) ▸ hq.held
   · change os.spawn h (r₁ .rax) _ = _ at hsq
     rw [e1] at hsq
-    rcases go h with h7 | h7 <;> cases h7.symm.trans hsq
+    rcases go h with h8 | h8 <;> cases h8.symm.trans hsq
     have b1 : p'.starts os fl (y.stack c) .rsp = y.stack c := by
       rw [Place.starts]
       exact put_word hsp
-    exact h4 j _ ⟨rfl, b1, fun _ => Iff.rfl, fun _ _ => rfl, fun _ => rfl, rfl, put_small fun _ => word_lt _⟩
+    exact (fun q hq b => h4 j q hj b σ τ (call hσ) (hn.trans (congrArg (y.entry c, ·) e5)) hq) _ hτ ⟨rfl, b1,
+      fun _ => Iff.rfl, fun _ _ => rfl, fun _ => rfl,
+      rfl, put_small fun _ => word_lt _⟩
+  · show img.io.input (r₁ .rax) _ = none
+    rw [e1]
+    exact hos.asks 3 (.inl rfl) _
 
 /-- The place behind the instructions for `join c`: the thread owns what thread `j` left, the bytes `got`. -/
 structure Joined (got : Nat → Prop) (K : Kid) (j : Nat) (p q : Place) : Prop where
@@ -231,15 +247,16 @@ theorem Next.joinI (hy : Low y) (hos : Serves img os) (o : Holds img p.at_ (join
     (hb : p.reg .rbp = 8 * y.base) (hk : y.kid c < 2 ^ 28) (hx : y.ctx c < 2 ^ 64) (h1 : Slot y p (y.kid c) j)
     (hj : j < 2 ^ 64)
     (h2 : p.deal.kids j = some K) (h3 : img.decl.ctxOf K.entry = some (y.ctx c))
-    (h : ∀ got q, Joined got K j p q → From img os hw W G k q) :
-    Next img os hw W (Safe img os hw W G) k p := by
-  refine .load (w := y.word (y.kid c)) (o 0 _ rfl).1 (quiet_at (o 0 _ rfl).2) (slot_addr hy hb hk) h1.own
+    (h : ∀ got q, Joined got K j p q → ∀ σ τ, Calling p (p.at_ + 5) 11 j σ → σ.t.reg .rcx = y.ctx c → Meets τ q →
+      G.Past img (Safe img os hw W G) k σ .on k.thread τ) :
+    Next img os hw W G (Safe img os hw W G) k p := by
+  refine .load (w := y.word (y.kid c)) (o 0 _ rfl).1 (o 0 _ rfl).2 (slot_addr hy hb hk) h1.own
     (From.of ?_)
   rw [h1.val]
-  refine .movRI (o 1 _ rfl).1 (quiet_at (o 1 _ rfl).2) (From.of ?_)
-  refine .movRI (o 2 _ rfl).1 (quiet_at (o 2 _ rfl).2) (From.of ?_)
-  refine .movRI (o 3 _ rfl).1 (quiet_at (o 3 _ rfl).2) (From.of ?_)
-  refine .movRI (o 4 _ rfl).1 (quiet_at (o 4 _ rfl).2) (From.of ?_)
+  refine .movRI (o 1 _ rfl).1 (o 1 _ rfl).2 (From.of ?_)
+  refine .movRI (o 2 _ rfl).1 (o 2 _ rfl).2 (From.of ?_)
+  refine .movRI (o 3 _ rfl).1 (o 3 _ rfl).2 (From.of ?_)
+  refine .movRI (o 4 _ rfl).1 (o 4 _ rfl).2 (From.of ?_)
   generalize h5 : put (put (put (put (put p.reg .rdi j) .rsi 0) .rdx 0) .rcx (y.ctx c)) .rax 11 = r₁
   have e1 : r₁ .rax = 11 := h5 ▸ put_word (small_word (by decide))
   have e2 : r₁ .rdi = j := by
@@ -248,7 +265,8 @@ theorem Next.joinI (hy : Low y) (hos : Serves img os) (o : Holds img p.at_ (join
   have e4 : r₁ .rcx = y.ctx c := h5 ▸ put_apart nofun (put_word hx)
   have e3 : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .rsi → g ≠ .rdi → r₁ g = p.reg g := fun g c1 cx c2 c3 c4 =>
     h5 ▸ put_apart c1 (put_apart cx (put_apart c2 (put_apart c3 (put_other c4))))
-  refine .join (o 5 _ rfl).1 ?_ ?_ ?_ ?_ ?_ ⟨(o 5 _ rfl).2, e4⟩ ?_ h2 h3 fun r fl own val c1 c2 c3 => ?_
+  refine .join (o 5 _ rfl).1 ?_ ?_ ?_ ?_ ?_ ⟨(o 5 _ rfl).2, e4⟩ ?_ h2 h3
+    fun r fl own val c1 c2 c3 σ τ hσ hτ => ?_
   · show os.exits (r₁ .rax) = false
     rw [e1]
     exact hos.goes.2
@@ -269,7 +287,8 @@ theorem Next.joinI (hy : Low y) (hos : Serves img os) (o : Holds img p.at_ (join
   · show os.awaits (r₁ .rax) _ = _
     rw [e1]
     exact hos.awaits _ _ (congrArg some e2)
-  · refine h own _ ⟨rfl, fun g d1 d2 d3 d4 d5 d6 => ?_, fun _ => Iff.rfl, c2, c1, c3, rfl, rfl, Place.answered_small⟩
+  · refine (fun q hq b => h own q b σ τ (hσ.calling rfl e1 e2 rfl rfl rfl) (by rw [hσ.reg]; exact e4) hq) _ hτ
+      ⟨rfl, fun g d1 d2 d3 d4 d5 d6 => ?_, fun _ => Iff.rfl, c2, c1, c3, rfl, rfl, Place.answered_small⟩
     exact (hos.kept (.inr rfl) e1 d1 d2 d6).trans (congrArg word (e3 g d1 d2 d3 d4 d5))
 
 end Gabbro.Core.S.Ledger

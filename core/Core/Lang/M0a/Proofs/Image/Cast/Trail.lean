@@ -1,0 +1,170 @@
+module
+
+public import Core.Lang.M0a.Proofs.Image.Cast.Parts
+
+/-
+  What a thread of a program tells (`Tale`): the context it runs, the contexts it started, the line it has come to, and
+  the mark that is due. An instruction that shows something, a mark or a call, is a step of the lines (`Cast.Acts`), and
+  one that shows nothing leaves the tale (`Cast.trail`).
+-/
+
+@[expose] public section
+
+namespace Gabbro.Core.Lang.M0a.OnS
+
+open Gabbro.Core Gabbro.Core.Ref
+open Gabbro.Core.S.Ledger (How Sites Sight Trail)
+
+/-- What a thread has told: it runs context `ctx`, which started the contexts `kids`, and its lines have come to `line`,
+    where the mark `due` is still to come. -/
+structure Tale where
+  ctx : Nat
+  kids : List Nat
+  line : Mid
+  due : Due
+
+/-- What context `c` tells when it begins. -/
+def Cast.start (Z : Cast) (c : Nat) : Tale := ⟨c, [], Mid.first (Z.tree c) (Z.regs c), .first (Z.img c).marked⟩
+
+/-- The thread that sees `σ` is at the call `n` with the first argument `a`, and shows the mark `o`. -/
+structure Asks (img : S.SImage) (σ : Sight) (o : Option S.SOp) (n a : Nat) : Prop where
+  code : img.code σ.t.rip = some .syscall
+  ann : img.ann σ.t.rip = o
+  num : σ.t.reg .rax = n
+  arg : σ.t.reg .rdi = a
+
+/-- The thread that sees `σ` is at an instruction with the mark `o`, which is no call. -/
+structure Bears (img : S.SImage) (σ : Sight) (o : S.SOp) : Prop where
+  ann : img.ann σ.t.rip = some o
+  code : img.code σ.t.rip ≠ some .syscall
+
+/-- An instruction with a mark, or a call, takes a thread that sees `σ` to one that sees `τ`, and is a step of what the
+    thread tells. -/
+inductive Cast.Acts (Z : Cast) (img : S.SImage) (W : Sites) (σ τ : Sight) : How → Tale → Tale → Prop where
+  | held {c : Nat} {J : List Nat} {u v : Mid} {r : S.GReg} : Bears img σ (.clause r) → σ.t.reg r ≠ 0 →
+      u.Step (some .held) v → Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
+  | drop {c : Nat} {J : List Nat} {u v : Mid} {r : S.GReg} {b s : Nat} :
+      Bears img σ (.finishRegion r true) → σ.t.reg r = 8 * b → (b, s) ∈ u.rooms →
+      u.Step (some (.drop b s)) v → (∀ a k, u.now = .atom (.free a) k → (Z.img c).cell a = none) →
+      Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .gone b s⟩
+  | given {c : Nat} {J : List Nat} {u : Mid} {r l : S.GReg} {b s : Nat} : Bears img σ (.alloc r l 0 0 0) →
+      σ.t.reg r = 8 * b → σ.t.reg l = 8 * s → Acts Z img W σ τ .on ⟨c, J, u, .room b s⟩ ⟨c, J, u, .no⟩
+  | enter {c : Nat} {J : List Nat} {u : Mid} {r l : S.GReg} : Bears img σ (.alloc r l 0 S.privateKind 0) →
+      σ.t.reg r = 8 * (Z.img c).base → σ.t.reg l = 8 * (Z.img c).marked → (Z.img c).marked ≠ 0 →
+      Acts Z img W σ τ .on ⟨c, J, u, .before⟩ ⟨c, J, u, .no⟩
+  | leave {c : Nat} {J : List Nat} {u : Mid} {r : S.GReg} : Bears img σ (.finishPrivate r) →
+      σ.t.reg r = 8 * (Z.img c).base → (Z.img c).marked ≠ 0 →
+      Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, u, .left⟩
+  | lent {T : Tale} : Bears img σ .shared → Acts Z img W σ τ .on T T
+  | noted {c : Nat} {J : List Nat} {u v : Mid} {p : Pt} {o : S.SOp} : Bears img σ o → p.reg = σ.t.reg →
+      Notes (Z.img c) p u o v → Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
+  | map {c : Nat} {J : List Nat} {u v : Mid} {b n : Nat} : Asks img σ none 2 (8 * n) → 0 < n →
+      u.Step (some (.room b n)) v → τ.t.reg .rax = 8 * b →
+      Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .room b n⟩
+  | noRoom {c : Nat} {J : List Nat} {u v : Mid} {n : Nat} : Asks img σ none 2 (8 * n) → 0 < n →
+      u.Step (some (.noRoom n)) v → (∀ b, τ.t.reg .rax = 8 * b → ¬ Maps b n) →
+      Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
+  | unmap {c : Nat} {J : List Nat} {u : Mid} {b n : Nat} : Asks img σ none 10 (8 * b) → σ.t.reg .rsi = 8 * n →
+      Acts Z img W σ τ .on ⟨c, J, u, .gone b n⟩ ⟨c, J, u, .no⟩
+  | send {c : Nat} {J : List Nat} {u v : Mid} {q x : Nat} : Asks img σ none 1 q → σ.t.reg .rsi = q → σ.t.reg .rdx = x →
+      σ.t.reg .r10 = 0 → σ.t.reg .r8 = 0 → u.Step (some (.send q x)) v →
+      Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
+  | look {c : Nat} {J : List Nat} {u v : Mid} {q : Nat} : Asks img σ none 9 q → σ.t.reg .rdx = 1 →
+      u.Step (some (.look q (some (τ.t.reg .rax)))) v → Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
+  | miss {c : Nat} {J : List Nat} {u v : Mid} {q : Nat} : Asks img σ none 9 q → σ.t.reg .rdx = 1 →
+      u.Step (some (.look q none)) v → Acts Z img W σ τ .miss ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
+  | wait {c : Nat} {J : List Nat} {u v : Mid} {q : Nat} : Asks img σ none 0 q →
+      u.Step (some (.look q (some (τ.t.reg .rax)))) v → Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
+  | intr {c : Nat} {J : List Nat} {u v : Mid} {q : Nat} : Asks img σ none 0 q →
+      u.Step (some (.look q none)) v → Acts Z img W σ τ .intr ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
+  /-- The context takes lock `l`, and finds in its place what lies there. -/
+  | lock {c : Nat} {J : List Nat} {R V : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {l : Nat} {w : Option Nat}
+      {on : (Extra.lock l (W.rank l)).on = true} {k : KCode} {K : List KCode} : l ∈ Z.locks →
+      Bears img σ (.acquire l (W.rank l)) → (Extra.lock l (W.rank l)).Does R [.lock l w] V →
+      (∀ x ∈ w, S.wordOf τ.val (Z.latch (.cell l)) = x) →
+      Acts Z img W σ τ .on ⟨c, J, ⟨R, B, L, .atom (.more (.lock l (W.rank l)) on) k, K, false⟩, .no⟩
+        ⟨c, J, ⟨V, B, L, k, K, false⟩, .no⟩
+  /-- The context gives lock `l` back, and leaves in its place what lies there. -/
+  | unlock {c : Nat} {J : List Nat} {R V : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {l : Nat} {w : Option Nat}
+      {on : (Extra.unlock l).on = true} {k : KCode} {K : List KCode} : l ∈ Z.locks →
+      Bears img σ (.release l) → (Extra.unlock l).Does R [.unlock l w] V →
+      (∀ x ∈ w, S.wordOf σ.val (Z.latch (.cell l)) = x) →
+      Acts Z img W σ τ .on ⟨c, J, ⟨R, B, L, .atom (.more (.unlock l) on) k, K, false⟩, .no⟩
+        ⟨c, J, ⟨V, B, L, k, K, false⟩, .no⟩
+  /-- Context 0 starts the context register `x` names. -/
+  | started {J : List Nat} {R : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {s x n : Nat}
+      {on : (Extra.spawn s x n).on = true} {k : KCode} {K : List KCode} : Z.mem (R.num x) → R.num x ≠ 0 →
+      R.num x ∉ J → Asks img σ none 3 (Z.entry (R.num x)) → τ.t.reg .rax < 2 ^ 64 - 1 →
+      Acts Z img W σ τ .on ⟨0, J, ⟨R, B, L, .atom (.more (.spawn s x n) on) k, K, false⟩, .no⟩
+        ⟨0, J ++ [R.num x], ⟨R.set s 1, B, L, k, K, false⟩, .no⟩
+  | refused {J : List Nat} {R : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {s x n : Nat}
+      {on : (Extra.spawn s x n).on = true} {k : KCode} {K : List KCode} : Z.mem (R.num x) → R.num x ≠ 0 →
+      R.num x ∉ J → Asks img σ none 3 (Z.entry (R.num x)) → τ.t.reg .rax = 2 ^ 64 - 1 →
+      Acts Z img W σ τ .on ⟨0, J, ⟨R, B, L, .atom (.more (.spawn s x n) on) k, K, false⟩, .no⟩
+        ⟨0, J, ⟨R.set s 0, B, L, k, K, false⟩, .no⟩
+  /-- Context 0 waited for the end of the context register `x` names, whose thread is `j`. -/
+  | joined {J : List Nat} {R : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {x j : Nat} {N : S.Ledger.Kid}
+      {on : (Extra.join x).on = true} {k : KCode} {K : List KCode} : Z.mem (R.num x) → R.num x ≠ 0 →
+      R.num x ∈ J → Asks img σ (some (.join .rcx)) 11 j → σ.t.reg .rcx = R.num x → σ.deal.kids j = some N →
+      N.entry = (Z.entry (R.num x), 0) →
+      Acts Z img W σ τ .on ⟨0, J, ⟨R, B, L, .atom (.more (.join x) on) k, K, false⟩, .no⟩
+        ⟨0, J, ⟨R, B, L, k, K, false⟩, .no⟩
+  /-- The context ends: it gave back every room, and holds no lock. -/
+  | exit {c : Nat} {J : List Nat} {u v : Mid} {d : Due} : Asks img σ none 4 0 →
+      d = .left ∨ d = .no ∧ (Z.img c).marked = 0 → u.rooms = [] → (∀ l, u.regs.mine l = none) → u.Step none v →
+      v.over = true → Acts Z img W σ τ .gone ⟨c, J, u, d⟩ ⟨c, J, v, d⟩
+
+/-- What the threads of a program tell: each is on the way of its lines behind what it told; what shows is a step of the
+    lines behind those that show nothing; and a started thread tells its context from the first line on. -/
+def Cast.trail (Z : Cast) (img : S.SImage) (os : S.Os) (W : Sites) : Trail Tale where
+  there g _ σ := ∃ v p, Relation.ReflTransGen Hush g.line v ∧ Z.On W os g.ctx g.kids v g.due p σ
+  link g σ w τ g' := ∃ v, Relation.ReflTransGen Hush g.line v ∧ Z.Acts img W σ τ w { g with line := v } g'
+  born _ σ _ τ g' := ∃ e, Z.mem e ∧ e ≠ 0 ∧ Asks img σ none 3 (Z.entry e) ∧ τ.t.entry = (Z.entry e, 0) ∧ g' = Z.start e
+
+variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {W : Sites} {c k : Nat} {J : List Nat} {d d' : Due}
+  {p : Pt} {σ τ : Sight} {u v v' : Mid} {w : How} {L : List (Nat × Nat)} {i : S.SInstr} {m : Option S.SOp}
+
+/-- Thread `k`, which told `g`, can go on as the lines of the program say. -/
+abbrev Cast.Can (Z : Cast) (img : S.SImage) (os : S.Os) (hw : S.SHw) (W : Sites) (g : Tale) (k : Nat) (σ : Sight) :
+    Prop := S.Ledger.Safe img os hw W (Z.trail img os W) ⟨g, k⟩ σ
+
+/-- The next instruction of thread `k`, which told `g`, and what holds behind it. -/
+abbrev Cast.Goes (Z : Cast) (img : S.SImage) (os : S.Os) (hw : S.SHw) (W : Sites) (g : Tale) (k : Nat) (σ : Sight) :
+    Prop := S.Ledger.Case img os hw W
+  ((Z.trail img os W).Past img (S.Ledger.Safe img os hw W (Z.trail img os W)) ⟨g, k⟩ σ) k σ
+
+/-- What the image of the program shows where the lines of context `c` are. -/
+theorem Cast.Tends.shows (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c L p σ)
+    (hi : (Z.img c).code p.rip = some (i, m)) : img.code σ.t.rip = some i ∧ img.ann σ.t.rip = m := by
+  rw [h.rip]
+  exact O.code c hc _ _ hi
+
+theorem Cast.Tends.bears {o : S.SOp} (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c L p σ)
+    (hi : (Z.img c).code p.rip = some (i, some o)) (hs : i ≠ .syscall) : Bears img σ o :=
+  let ⟨h1, h2⟩ := h.shows O hc hi
+  ⟨h2, fun h3 => hs (Option.some.inj (h1.symm.trans h3))⟩
+
+theorem Cast.Tends.asks {n a : Nat} (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c L p σ)
+    (hi : (Z.img c).code p.rip = some (.syscall, m)) (h1 : p.reg .rax = n) (h2 : p.reg .rdi = a) : Asks img σ m n a :=
+  let ⟨h3, h4⟩ := h.shows O hc hi
+  ⟨h3, h4, (congrFun h.reg _).trans h1, (congrFun h.reg _).trans h2⟩
+
+/-- A context on the way of its lines, behind what its thread told, is safe. -/
+theorem Cast.Way.there (h : Z.Way c v d p) (hu : Relation.ReflTransGen Hush u v) (hN : Z.Knows c J v) (hc : Z.mem c)
+    (hT : Z.Tends os c (d.rooms v.rooms) p σ) (hK : Z.Keeps W c J v.regs.mine σ) : Z.Can img os hw W ⟨c, J, u, d⟩ k σ :=
+  S.Ledger.Safe.there ⟨v, p, hu, hc, hT, hK, hN, h⟩
+
+/-- An instruction that shows a step of the lines from `v` to `v'`, behind which the context is on the way from `v'`. -/
+theorem Cast.Way.past (h : Z.Way c v' d' p) (hu : Relation.ReflTransGen Hush u v)
+    (ha : Z.Acts img W σ τ w ⟨c, J, v, d⟩ ⟨c, J, v', d'⟩) (hN : Z.Knows c J v') (hc : Z.mem c)
+    (hT : Z.Tends os c (d'.rooms v'.rooms) p τ) (hK : Z.Keeps W c J v'.regs.mine τ) :
+    (Z.trail img os W).Past img (S.Ledger.Safe img os hw W (Z.trail img os W)) ⟨⟨c, J, u, d⟩, k⟩ σ w k τ :=
+  .link (g := ⟨c, J, v', d'⟩) ⟨v, hu, ha⟩ fun _ => h.there .refl hN hc hT hK
+
+/-- An instruction that shows nothing. -/
+theorem Cast.Way.stay (h : Z.Way c v d p) (hs : S.Ledger.Silent img σ) (hu : Relation.ReflTransGen Hush u v)
+    (hN : Z.Knows c J v) (hc : Z.mem c) (hT : Z.Tends os c (d.rooms v.rooms) p τ) (hK : Z.Keeps W c J v.regs.mine τ) :
+    (Z.trail img os W).Past img (S.Ledger.Safe img os hw W (Z.trail img os W)) ⟨⟨c, J, u, d⟩, k⟩ σ .on k τ :=
+  .rest (k := ⟨_, _⟩) hs (h.there hu hN hc hT hK)
+
+end Gabbro.Core.Lang.M0a.OnS

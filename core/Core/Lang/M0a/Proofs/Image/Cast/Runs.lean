@@ -27,7 +27,7 @@ theorem Cast.Ok.covered (O : Z.Ok img os hw W) {b : Nat} (h1 : 8 * ownWord ≤ b
 
 /-- **The machine starts at the start of context 0**, whatever the registers hold then. -/
 theorem Cast.first (O : Z.Ok img os hw W) (h0 : Z.entry 0 = 0) :
-    S.Ledger.From img os hw W (Z.At W os) 0 (S.Ledger.Place.begin os W r fl) := by
+    S.Ledger.From img os hw W (Z.trail img os W) ⟨Z.start 0, 0⟩ (S.Ledger.Place.begin os W r fl) := by
   have A := O.latched
   have own : ∀ b, 8 * ownWord ≤ b → b < 8 * Z.top → (∀ x, Z.Has x → ¬ InWord (Z.latch x) b) →
       (S.Ledger.Place.begin os W r fl).own b := fun b h1 h2 h3 => ⟨O.covered h1 h2, fun l h4 =>
@@ -48,9 +48,8 @@ theorem Cast.legs (O : Z.Ok img os hw W) (h0 : Z.entry 0 = 0) (hF : S.Ledger.Fir
     (hmap : ∀ n args r, os.maps n args r = img.io.maps n args r)
     (hun : ∀ n args, os.unmaps n args = img.io.unmaps n args) (hdis : S.Ledger.Apart os) :
     S.RaceFree tr img ∧ S.LockExclusive tr img ∧ S.LockDiscipline tr img := by
-  have h1 : ∀ r fl, S.Ledger.From img os hw W S.Ledger.Never 0
-    (S.Ledger.Place.begin os W r fl) := fun r fl σ hσ =>
-    S.Ledger.Safe.closed (fun _ _ h _ => h.case O) (Cast.first O h0 σ hσ)
+  have h1 : ∀ r fl, S.Ledger.From img os hw W (Z.trail img os W).shut ⟨Z.start 0, 0⟩
+    (S.Ledger.Place.begin os W r fl) := fun r fl σ hσ => Cast.Can.shut O (Cast.first O h0 σ hσ)
   obtain ⟨_, h2⟩ := S.Ledger.From.runs hF (fun l b h2 h3 => (O.latched.of h2).elim
     (fun ⟨x, h4, h5⟩ => have h6 := O.latched.still h4 O.main h5; O.covered h6.1 h6.2.1)
     fun h4 => absurd h3 (Nat.not_lt_of_le h4.2)) h1 hr hout hmap hun hdis

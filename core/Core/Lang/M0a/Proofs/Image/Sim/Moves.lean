@@ -135,7 +135,8 @@ inductive Takes (I : Img) (T : Mid → Due → Pt → Prop) : Mid → Due → Pt
   | drop {u v : Mid} {p : Pt} {r g : S.GReg} {n b s : Nat} :
       I.code p.rip = some (.movRI g n, some (.finishRegion r true)) →
       p.reg r = 8 * b → u.Step (some (.drop b s)) v → (8 * b, 8 * s) ∈ p.mapped → (b, s) ∈ u.rooms →
-      (∀ c ∈ v.rooms, Off (b, s) c) → T v (.gone b s) (p.set g n).next → Takes I T u .no p
+      (∀ c ∈ v.rooms, Off (b, s) c) → T v (.gone b s) (p.set g n).next →
+      (∀ a k, u.now = .atom (.free a) k → I.cell a = none) → Takes I T u .no p
   | given {u : Mid} {p : Pt} {r l g : S.GReg} {n b s : Nat} :
       I.code p.rip = some (.movRI g n, some (.alloc r l 0 0 0)) →
       p.reg r = 8 * b → p.reg l = 8 * s → T u .no (p.set g n).next → Takes I T u (.room b s) p
@@ -179,7 +180,7 @@ theorem Takes.mono {I : Img} {T T' : Mid → Due → Pt → Prop} (h : ∀ u d p
   cases ht with
   | go h1 h2 h3 h4 => exact .go h1 h2 h3 fun fr => h _ _ _ (h4 fr)
   | held h1 h2 h3 h4 => exact .held h1 h2 h3 (h _ _ _ h4)
-  | drop h1 h2 h3 h4 h5 h6 h7 => exact .drop h1 h2 h3 h4 h5 h6 (h _ _ _ h7)
+  | drop h1 h2 h3 h4 h5 h6 h7 h8 => exact .drop h1 h2 h3 h4 h5 h6 (h _ _ _ h7) h8
   | given h1 h2 h3 h4 => exact .given h1 h2 h3 (h _ _ _ h4)
   | enter h1 h2 h3 h4 h5 => exact .enter h1 h2 h3 h4 (h _ _ _ h5)
   | leave h1 h2 h3 h4 => exact .leave h1 h2 h3 (h _ _ _ h4)

@@ -47,17 +47,7 @@ theorem exec_mark (H : Host I img os hw) (h : Alive I T u d t s) {i : S.SInstr} 
 
 /-- The mark of a new room is that of the program. -/
 theorem room_mark {b n : S.GReg} {k : Nat} (h : t.reg n = 8 * k) :
-    readMark t (some (.alloc b n 0 0 0)) = some (roomMark k) := by
-  have h1 : 8 * k / 8 = k := Nat.mul_div_cancel_left k (Nat.succ_pos 7)
-  have h2 : (List.range k).map (fun w => decide ((8 * w, 8) ∈ S.layoutBytes (8 * k))) = List.replicate k true := by
-    refine List.eq_replicate_iff.mpr ⟨by rw [List.length_map, List.length_range], fun b hb => ?_⟩
-    obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hb
-    refine (decide_eq_true_iff (p := (8 * w, 8) ∈ S.layoutBytes (8 * k))).mpr ?_
-    rw [S.layoutBytes, h1]
-    exact List.mem_map.mpr ⟨w, hw, rfl⟩
-  show (if (0 : Nat) = S.privateKind then none else some (0, _)) = _
-  rw [if_neg nofun, h, h1, h2]
-  rfl
+    readMark t (some (.alloc b n 0 0 0)) = some (roomMark k) := room_read (b := b) h
 
 theorem append_none {α : Type} (l : List α) : l ++ (none : Option α).toList = l := List.append_nil l
 

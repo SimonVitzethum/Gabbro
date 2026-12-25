@@ -174,7 +174,7 @@ theorem free_form {c : Nat} (hb : I.cell c = none) (h : Rel P M ⟨R, B, L, .ato
   have hf := hst.fine h.fine rfl
   have hmem := (H4.rooms _ hC.room).2.2.2
   refine .here (.inr (.drop (r := .rdi) (by rw [r4, r3, r2, r1]; exact hs.2.2.2.2.1) hdi hst hmem hC.room
-    (fun x hx => ?_) ?_))
+    (fun x hx => ?_) ?_ fun a k h => by cases h; exact hb))
   · obtain ⟨h1, h2⟩ := h.holds.nodup.mem_erase_iff.mp hx
     exact h.holds.others hC.room h2 h1.symm
   refine ⟨⟨_, hst⟩, ?_⟩
