@@ -174,7 +174,7 @@ theorem From.start {s c t : Nat} (Q : Nat → Prop) (R : (Nat → Prop) → Byte
       rw [c2]
       exact c3
   refine From.of (.spawnI (g₀ := ()) (g₁ := ()) Q R hy hos o hb he hsp hk hs h1 h2 (fun r q d => ?_) (fun q d => ?_)
-    (fun j q hj d σ τ _ hτ => .born (g := ()) hj trivial (h4 ⟨(), j⟩ q d τ hτ)) (fun _ _ _ _ => trivial)
+    (fun j q hj d σ τ _ _ hτ => .born (g := ()) hj trivial (h4 ⟨(), j⟩ q d τ hτ)) (fun _ _ _ _ => trivial)
       fun _ _ _ _ => trivial)
   · refine From.test (t := t) hy (d.at_ ▸ o') ((d.reg .rbp nofun nofun nofun nofun nofun nofun
       (free_cell _ (.inl rfl))).trans ((congrArg word hb).trans (word_id hy.word))) ((d.reg .r8 nofun nofun nofun nofun

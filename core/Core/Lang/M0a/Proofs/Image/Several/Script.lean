@@ -139,6 +139,7 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : How → Nat 
           os.spawnFlags (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags, [], false,
             (entry, σ.t.args.getD 2 0), false⟩,
           Q, mask Q σ.val, fun _ => .out, True, False, ⟨R, fun _ => none⟩⟩) →
+      img.io.input (σ.t.reg .rax) σ.t.args = none →
       Case img os hw W P k σ
   /-- The thread waits for the end of thread `j`, which it started, and owns what that one left. -/
   | join {c j : Nat} {g : GReg} {K : Kid} : img.code σ.t.rip = some .syscall → os.exits (σ.t.reg .rax) = false →

@@ -186,6 +186,7 @@ theorem generic_serves {t : SCode} : Serves (imageOf t) loadedOs where
     rfl
   maps _ h _ _ := by rcases h with rfl | rfl | rfl <;> rfl
   reads _ h _ := by rcases h with rfl | rfl | rfl <;> exact ⟨rfl, rfl⟩
+  asks _ h _ := by rcases h with rfl | rfl | rfl <;> rfl
   regs _ h _ _ _ _ := by rcases h with rfl | rfl <;> rfl
   shut _ h _ := by rcases h with rfl | rfl | rfl <;> exact ⟨rfl, rfl⟩
 

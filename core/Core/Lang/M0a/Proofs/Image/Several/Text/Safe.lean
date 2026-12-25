@@ -24,10 +24,10 @@ theorem Case.mono {img : SImage} {os : Os} {hw : SHw} {W : Sites} {P P' : How â†
     exact .call h1 h2 h3 h4 h0 h5 h6 (fun a b => hP _ _ _ (h7 a b)) (fun a => hP _ _ _ (h8 a)) fun a b =>
       hP _ _ _ (h9 a b)
   | exit h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 h10 => exact .exit h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 (hP _ _ _ h10)
-  | spawn Q R h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 =>
+  | spawn Q R h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 =>
     exact .spawn Q R h1 h2 h3 h4 h5 h6 h7 (fun a b c d e f => hP _ _ _ (h8 a b c d e f))
       (fun a b c d e f g => hP _ _ _ (h9 a b c d e f g))
-      fun a b c d e f => hP _ _ _ (h10 a b c d e f)
+      (fun a b c d e f => hP _ _ _ (h10 a b c d e f)) h11
   | join h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 h10 =>
     exact .join h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 fun a b c d e f g => hP _ _ _ (h10 a b c d e f g)
   | map h1 h2 h3 h4 h5 h6 h7 h0 h8 h9 =>

@@ -69,8 +69,9 @@ theorem Next.spawn (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (h
         at_ := p.at_ + 1, reg := p.answered os hw fl r, flags := fun _ => True, own := fun b => ¬ Q b ∧ p.own b,
         clean := True, alone := False, deal := p.deal.started r ⟨(entry, p.args.getD 2 0), R⟩ })
     (h10 : ∀ j h entry sp fl, j ≠ k.thread → os.spawn h (p.reg .rax) p.args = some (entry, sp) →
-      ∀ σ τ, Meets σ p → Meets τ ⟨entry, p.starts os fl sp, fun _ => True, Q, p.val, fun _ => .out, True, False,
-        ⟨R, fun _ => none⟩⟩ → G.Past img P k σ .on j τ) :
+      ∀ σ τ, Meets σ p → τ.t.entry = (entry, p.args.getD 2 0) → Meets τ ⟨entry, p.starts os fl sp, fun _ => True, Q,
+        p.val, fun _ => .out, True, False, ⟨R, fun _ => none⟩⟩ → G.Past img P k σ .on j τ)
+    (h11 : img.io.input (p.reg .rax) p.args = none) :
     Next img os hw W G P k p := fun σ hσ => by
   refine .spawn Q R (by rw [hσ.rip]; exact h1) (by rw [hσ.reg]; exact h2)
     (by rw [hσ.reg, hσ.args]; exact h4) (by rw [hσ.reg, hσ.args]; exact h0)
@@ -79,7 +80,8 @@ theorem Next.spawn (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (h
     (fun r h v m ha hs => h8 r h v m σ.t.flags (by rwa [hσ.reg, hσ.args] at ha) (by rwa [hσ.reg, hσ.args] at hs) _ _ hσ
       ⟨congrArg (· + 1) hσ.rip, hσ.buf, hσ.answered r, trivial, hσ.own, hσ.val, hσ.stand, hσ.clean, hσ.alone, hσ.deal⟩)
     (fun r h entry sp hr hk hs => h9 r h entry sp σ.t.flags hr (by rw [← hσ.deal]; exact hk) ?_ _ _ hσ ?_)
-    fun j h entry sp hj hs => h10 j h entry sp σ.t.flags hj ?_ _ _ hσ ?_
+    (fun j h entry sp hj hs => h10 j h entry sp σ.t.flags hj ?_ _ _ hσ (by rw [← hσ.args]) ?_)
+    (by rw [hσ.reg, hσ.args]; exact h11)
   · rwa [hσ.reg, hσ.args] at hs
   · refine ⟨congrArg (· + 1) hσ.rip, hσ.buf, hσ.answered r, trivial, fun b => and_congr_right fun _ => hσ.own b,
       fun b hb => (mask_in (P := fun b => ¬ Q b ∧ σ.own b) ⟨hb.1, (hσ.own b).mpr hb.2⟩).trans (hσ.val b hb.2),
@@ -126,6 +128,7 @@ structure Serves (img : SImage) (os : Os) : Prop where
   awaits : ∀ args a, args[0]? = some a → os.awaits 11 args = some a
   maps : ∀ n, n = 3 ∨ n = 4 ∨ n = 11 → ∀ args r, os.maps n args r = none
   reads : ∀ n, n = 3 ∨ n = 4 ∨ n = 11 → ∀ args, img.io.reads n args = none ∧ img.io.fills n args = none
+  asks : ∀ n, n = 3 ∨ n = 4 ∨ n = 11 → ∀ args, img.io.input n args = none
   regs : ∀ n, n = 3 ∨ n = 11 → ∀ args reg fl c, os.callRegs n args reg fl c = reg c
   shut : ∀ n, n = 3 ∨ n = 4 ∨ n = 11 → ∀ args, img.io.grants n args = none ∧ img.io.stops n = false
 
