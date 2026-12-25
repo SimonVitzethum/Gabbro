@@ -13,7 +13,7 @@ public import Core.Lang.M0a.Proofs.Image.Cast.Parts
 namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Ref
-open Gabbro.Core.S.Ledger (How Sites Sight Trail)
+open Gabbro.Core.S.Ledger (How Sites Sight Trail reach)
 
 /-- What a thread has told: it runs context `ctx`, which started the contexts `kids`, and its lines have come to `line`,
     where the mark `due` is still to come. -/
@@ -38,6 +38,11 @@ structure Bears (img : S.SImage) (σ : Sight) (o : S.SOp) : Prop where
   ann : img.ann σ.t.rip = some o
   code : img.code σ.t.rip ≠ some .syscall
 
+/-- What an instruction that is no step of the lines may read or write: what the lines reach where no mark is due, and
+    the words of context 0 for the numbers of the threads it started. -/
+def Cast.May (Z : Cast) (g : Tale) (a : Nat) : Prop :=
+  Reaches (Z.img g.ctx) g.line g.due a ∨ g.ctx = 0 ∧ g.due = .no ∧ ∃ e, Z.mem e ∧ e ≠ 0 ∧ a = 8 * Z.kid e
+
 /-- An instruction with a mark, or a call, takes a thread that sees `σ` to one that sees `τ`, and is a step of what the
     thread tells. -/
 inductive Cast.Acts (Z : Cast) (img : S.SImage) (W : Sites) (σ τ : Sight) : How → Tale → Tale → Prop where
@@ -55,7 +60,8 @@ inductive Cast.Acts (Z : Cast) (img : S.SImage) (W : Sites) (σ τ : Sight) : Ho
   | leave {c : Nat} {J : List Nat} {u : Mid} {r : S.GReg} : Bears img σ (.finishPrivate r) →
       σ.t.reg r = 8 * (Z.img c).base → (Z.img c).marked ≠ 0 →
       Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, u, .left⟩
-  | lent {T : Tale} : Bears img σ .shared → Acts Z img W σ τ .on T T
+  | lent {T : Tale} : Bears img σ .shared →
+      (∀ i a, img.code σ.t.rip = some i → reach σ.t i = some a → Z.May T a) → Acts Z img W σ τ .on T T
   | noted {c : Nat} {J : List Nat} {u v : Mid} {p : Pt} {o : S.SOp} : Bears img σ o → p.reg = σ.t.reg →
       Notes (Z.img c) p u o v → Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
   | map {c : Nat} {J : List Nat} {u v : Mid} {b n : Nat} : Asks img σ none 2 (8 * n) → 0 < n →
@@ -120,6 +126,7 @@ def Cast.trail (Z : Cast) (img : S.SImage) (os : S.Os) (W : Sites) : Trail Tale 
   there g _ σ := ∃ v p, Relation.ReflTransGen Hush g.line v ∧ Z.On W os g.ctx g.kids v g.due p σ
   link g σ w τ g' := ∃ v, Relation.ReflTransGen Hush g.line v ∧ Z.Acts img W σ τ w { g with line := v } g'
   born _ σ _ τ g' := ∃ e, Z.mem e ∧ e ≠ 0 ∧ Asks img σ none 3 (Z.entry e) ∧ τ.t.entry = (Z.entry e, 0) ∧ g' = Z.start e
+  still g a := Z.May g a
 
 variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {W : Sites} {c k : Nat} {J : List Nat} {d d' : Due}
   {p : Pt} {σ τ : Sight} {u v v' : Mid} {w : How} {L : List (Nat × Nat)} {i : S.SInstr} {m : Option S.SOp}
@@ -162,7 +169,8 @@ theorem Cast.Way.past (h : Z.Way c v' d' p) (hu : Relation.ReflTransGen Hush u v
   .link (g := ⟨c, J, v', d'⟩) ⟨v, hu, ha⟩ fun _ => h.there .refl hN hc hT hK
 
 /-- An instruction that shows nothing. -/
-theorem Cast.Way.stay (h : Z.Way c v d p) (hs : S.Ledger.Silent img σ) (hu : Relation.ReflTransGen Hush u v)
+theorem Cast.Way.stay (h : Z.Way c v d p) (hs : (Z.trail img os W).Rests img ⟨c, J, u, d⟩ σ)
+    (hu : Relation.ReflTransGen Hush u v)
     (hN : Z.Knows c J v) (hc : Z.mem c) (hT : Z.Tends os c (d.rooms v.rooms) p τ) (hK : Z.Keeps W c J v.regs.mine τ) :
     (Z.trail img os W).Past img (S.Ledger.Safe img os hw W (Z.trail img os W)) ⟨⟨c, J, u, d⟩, k⟩ σ .on k τ :=
   .rest (k := ⟨_, _⟩) hs (h.there hu hN hc hT hK)

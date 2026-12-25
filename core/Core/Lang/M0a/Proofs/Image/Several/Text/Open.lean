@@ -30,18 +30,22 @@ structure Told (y : Yard) (s c r a : Nat) (p q : Place) : Prop where
   alone : q.alone = p.alone
   small : (∀ g, p.reg g < 2 ^ 64) → ∀ g, q.reg g < 2 ^ 64
 
+/-- A tale `g` lets a thread keep the number of the one it started, and say whether it runs. -/
+def Trail.Keeps (G : Trail Γ) (y : Yard) (s c : Nat) (g : Γ) : Prop :=
+  G.still g (8 * y.word (y.kid c)) ∧ ∀ i, cellOf s = .slot i → G.still g (8 * y.word i)
+
 /-- The instructions behind the call of `spawn s c d` keep its answer and say in `s` whether a thread runs. -/
 theorem From.told {a : Nat} (hy : Low y) (o : Holds img a (spawnI y s c a)) (h0 : p.at_ = a + 6)
     (hb : p.reg .rbp = 8 * y.base) (hr : p.reg .rax = r) (hlt : r < 2 ^ 64) (hk : y.kid c < 2 ^ 28)
     (h1 : ∀ b, InWord (y.word (y.kid c)) b → p.own b)
     (hs : ∀ i, cellOf s = .slot i → i < 2 ^ 28 ∧ i ≠ y.kid c ∧ ∀ b, InWord (y.word i) b → p.own b)
-    (h : ∀ q, Told y s c r a p q → From img os hw W G k q) : From img os hw W G k p := by
+    (ht : G.Keeps y s c k.tale) (h : ∀ q, Told y s c r a p q → From img os hw W G k q) : From img os hw W G k p := by
   have g : ∀ i e, (spawnI y s c a)[6 + i]? = some e → img.code (p.at_ + i) = some e.1 ∧ img.ann (p.at_ + i) = e.2 :=
     fun i e h2 => by
       rw [h0, Nat.add_assoc]
       exact o (6 + i) e h2
   have top : 2 ^ 64 - 1 < 2 ^ 64 := Nat.sub_lt (Nat.two_pow_pos 64) (Nat.succ_pos 0)
-  refine From.of (.store (w := y.word (y.kid c)) (g 0 _ rfl).1 (g 0 _ rfl).2 (slot_addr hy hb hk) h1
+  refine From.of (.store (w := y.word (y.kid c)) (g 0 _ rfl).1 (g 0 _ rfl).2 (slot_addr hy hb hk) h1 ht.1
     (From.of ?_))
   refine .movRI (g 1 _ rfl).1 (g 1 _ rfl).2 (From.of ?_)
   refine .cmp (g 2 _ rfl).1 (g 2 _ rfl).2 (From.of ?_)
@@ -63,7 +67,7 @@ theorem From.told {a : Nat} (hy : Low y) (o : Holds img a (spawnI y s c a)) (h0 
       · exact Nat.two_pow_pos 64
       · exact small_word (by decide)
     refine From.putI (s := s) hy (by rw [c1]; exact (o 12 _ rfl).1) (by rw [c1]; exact (o 12 _ rfl).2)
-      (c2.trans hb) (c3 ▸ c0) (fun i hi => ⟨(hs i hi).1, by rw [c5]; exact (hs i hi).2.2⟩) fun u hu => h u
+      (c2.trans hb) (c3 ▸ c0) (fun i hi => ⟨(hs i hi).1, by rw [c5]; exact (hs i hi).2.2⟩) ht.2 fun u hu => h u
         ⟨hu.at_.trans (congrArg (· + 1) c1), fun g d1 d2 d3 => (hu.reg g d3).trans (c4 g d1 d2), hu.own.trans c5,
           fun b d1 d2 => (hu.val b d2).trans (by rw [c6]; exact if_neg d1), ?_, c3 ▸ hu.held, hu.stand.trans c7,
           hu.deal.trans c8, hu.alone.trans c9, fun h => hu.small (c10 h)⟩
@@ -138,6 +142,7 @@ theorem Next.spawnI (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (
     (hsp : y.stack c < 2 ^ 64) (hk : y.kid c < 2 ^ 28) (hs : ∀ i, cellOf s = .slot i → i < 2 ^ 28 ∧ i ≠ y.kid c ∧
       ∀ b, InWord (y.word i) b → ¬ Q b ∧ p.own b)
     (h1 : ∀ b, Q b → p.own b) (h2 : ∀ b, InWord (y.word (y.kid c)) b → ¬ Q b ∧ p.own b)
+    (h8 : G.Keeps y s c g₀) (h9 : G.Keeps y s c g₁)
     (h3 : ∀ r q, Begun y Q R s c r (p.at_ + 13) p q → From img os hw W G ⟨g₁, k.thread⟩ q)
     (h5 : ∀ q, Refused y s c (p.at_ + 13) p q → From img os hw W G ⟨g₀, k.thread⟩ q)
     (h4 : ∀ j q, j ≠ k.thread → Born Q R (y.entry c) (y.stack c) p q →
@@ -198,7 +203,7 @@ theorem Next.spawnI (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (
       (?_ : From img os hw W G _ _) τ hτ
     refine From.told (r := 2 ^ 64 - 1) hy o rfl (base fl (2 ^ 64 - 1)) ((ans fl (2 ^ 64 - 1)).trans (word_id top)) top
         hk
-      (fun b hb => (h2 b hb).2) (fun i hi => ⟨(hs i hi).1, (hs i hi).2.1, fun b hb => ((hs i hi).2.2 b hb).2⟩)
+      (fun b hb => (h2 b hb).2) (fun i hi => ⟨(hs i hi).1, (hs i hi).2.1, fun b hb => ((hs i hi).2.2 b hb).2⟩) h8
       fun q hq => h5 q ⟨hq.at_, fun g c1 c2 c3 c4 c5 c6 c7 => ?_, hq.own, hq.val, ?_, hq.stand, hq.deal, hq.alone,
         hq.small Place.answered_small⟩
     · exact (hq.reg g c1 c2 c7).trans ((kept fl (2 ^ 64 - 1) g c1 c2 c6).trans (congrArg word (e3 g c1 c3 c4 c5)))
@@ -211,7 +216,7 @@ theorem Next.spawnI (Q : Nat → Prop) (R : (Nat → Prop) → Bytes → Prop) (
       rw [hτ.reg]; exact ((ans fl r).trans (word_id hr')).trans_lt hr)) fun _ =>
       (?_ : From img os hw W G _ _) τ hτ
     refine From.told (r := r) hy o rfl (base fl r) ((ans fl r).trans (word_id hr')) hr' hk h2
-      (fun i hi => ⟨(hs i hi).1, (hs i hi).2.1, (hs i hi).2.2⟩)
+      (fun i hi => ⟨(hs i hi).1, (hs i hi).2.1, (hs i hi).2.2⟩) h9
       fun q hq => h3 r q ⟨hq.at_, fun g c1 c2 c3 c4 c5 c6 c7 => ?_, fun b => by rw [hq.own], hq.val, hq.kid, ?_, hr, hd,
         hq.stand,
         hq.deal.trans (congrArg (fun a => p.deal.started r ⟨(y.entry c, a), R⟩) e5), hq.small Place.answered_small⟩
@@ -245,12 +250,13 @@ structure Joined (got : Nat → Prop) (K : Kid) (j : Nat) (p q : Place) : Prop w
 /-- **The instructions for `join` wait for the end of a thread**, and from then on what it left is the waiting one's. -/
 theorem Next.joinI (hy : Low y) (hos : Serves img os) (o : Holds img p.at_ (joinI y c))
     (hb : p.reg .rbp = 8 * y.base) (hk : y.kid c < 2 ^ 28) (hx : y.ctx c < 2 ^ 64) (h1 : Slot y p (y.kid c) j)
+    (h0 : G.still k.tale (8 * y.word (y.kid c)))
     (hj : j < 2 ^ 64)
     (h2 : p.deal.kids j = some K) (h3 : img.decl.ctxOf K.entry = some (y.ctx c))
     (h : ∀ got q, Joined got K j p q → ∀ σ τ, Calling p (p.at_ + 5) 11 j σ → σ.t.reg .rcx = y.ctx c → Meets τ q →
       G.Past img (Safe img os hw W G) k σ .on k.thread τ) :
     Next img os hw W G (Safe img os hw W G) k p := by
-  refine .load (w := y.word (y.kid c)) (o 0 _ rfl).1 (o 0 _ rfl).2 (slot_addr hy hb hk) h1.own
+  refine .load (w := y.word (y.kid c)) (o 0 _ rfl).1 (o 0 _ rfl).2 (slot_addr hy hb hk) h1.own h0
     (From.of ?_)
   rw [h1.val]
   refine .movRI (o 1 _ rfl).1 (o 1 _ rfl).2 (From.of ?_)

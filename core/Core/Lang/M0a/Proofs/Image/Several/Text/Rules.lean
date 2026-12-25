@@ -24,7 +24,7 @@ theorem Next.enter (h1 : img.code p.at_ = some (.locked .xadd o d)) (h2 : p.addr
       stand := Function.update p.stand l (.waits v), clean := True }) : Next img os hw W G P k p := fun σ hσ => by
   refine .enter (l := l) (o := o) (d := d) (by rw [hσ.rip]; exact h1) (hσ.addr.trans h2) (by rw [hσ.reg]; exact h3)
     (by rw [hσ.stand]; exact h4) (by rw [hσ.rip]; exact quiet_at h5) fun v fl hv =>
-      .rest (hσ.silent h5 h1 nofun) (h v hv _ ?_)
+      .rest (hσ.rests h5 h1 nofun) (h v hv _ ?_)
   refine ⟨congrArg (· + 1) hσ.rip, hσ.buf, ?_, trivial, hσ.own, hσ.val, ?_, id, hσ.alone, hσ.deal⟩
   · show (fun q => if q = d then word v else σ.t.reg q) = _
     rw [hσ.reg]
@@ -44,7 +44,7 @@ theorem Next.look (h1 : img.code p.at_ = some (.locked .cmpxchg o d)) (h6 : img.
   refine .look (l := l) (v := v) (o := o) (d := d) (by rw [hσ.rip]; exact h1) (hσ.addr.trans h2)
     (by rw [hσ.reg]; exact h3) (by rw [hσ.reg]; exact h4) hv (by rw [hσ.stand]; exact h5)
     (by rw [hσ.rip]; exact quiet_at h6)
-    (.rest (hσ.silent h6 h1 nofun) (h _ ?_)) fun u hu hlt => .rest (hσ.silent h6 h1 nofun) (h' u hu hlt _ ?_)
+    (.rest (hσ.rests h6 h1 nofun) (h _ ?_)) fun u hu hlt => .rest (hσ.rests h6 h1 nofun) (h' u hu hlt _ ?_)
   · refine ⟨congrArg (· + 1) hσ.rip, hσ.buf, hσ.reg, rfl, hσ.own, hσ.val, ?_, id, hσ.alone, hσ.deal⟩
     show Function.update σ.stand l _ = _
     rw [hσ.stand]

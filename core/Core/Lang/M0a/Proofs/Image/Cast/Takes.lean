@@ -15,7 +15,7 @@ open Gabbro.Core Gabbro.Core.Ref
 open Gabbro.Core.S.Ledger (Case Sites Sight)
 
 variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {W : Sites} {c k : Nat} {J : List Nat} {d d' : Due}
-  {p q : Pt} {σ σ' : Sight} {u u₀ v : Mid} {i : S.SInstr}
+  {p q : Pt} {σ σ' : Sight} {u u₀ v : Mid} {i : S.SInstr} {m : Option S.SOp}
 
 theorem quiet_some {x : S.SOp} (h1 : x ≠ .atomic) (h2 : ∀ l r, x ≠ .acquire l r) (h3 : ∀ l, x ≠ .release l)
     (h4 : ∀ c, x ≠ .join c) : S.Ledger.Quiet (some x) := fun _ h => by
@@ -27,14 +27,27 @@ theorem Notes.quiet {I : Img} {o : S.SOp} (h : Notes I p u o v) : S.Ledger.Quiet
   | more _ hs => cases hs <;> exact quiet_some nofun nofun nofun nofun
   | free => exact quiet_some nofun nofun nofun nofun
 
+theorem allowed_reaches {a : Nat} (h : Allowed (Z.img c) u d p i) (ha : p.touches i = some a) :
+    Reaches (Z.img c) u d a := by
+  cases i with
+  | load | store => cases ha; exact h
+  | _ => cases ha
+
+/-- An instruction the lines allow reaches what the tale lets it. -/
+theorem allowed_may (O : Z.Ok img os hw W) (hc : Z.mem c) (hT : Z.Tends os c (d.rooms u.rooms) p σ)
+    (h1 : (Z.img c).code p.rip = some (i, m)) (h : Allowed (Z.img c) u d p i)
+    (hu : Relation.ReflTransGen Hush u₀ u) {x : S.SInstr} {a : Nat} (hx : img.code σ.t.rip = some x)
+    (ha : S.Ledger.reach σ.t x = some a) : Z.May ⟨c, J, u₀, d⟩ a := by
+  cases (hT.shows O hc h1).1.symm.trans hx
+  rw [reach_pt hT.reg] at ha
+  obtain ⟨h2, h3⟩ := allowed_reaches h ha
+  rw [hushes_rooms hu, hushes_mine hu] at h3
+  exact .inl ⟨h2, h3⟩
+
 /-- An instruction the lines allow touches what they have. -/
 theorem allowed_mine {a : Nat} (h : Allowed (Z.img c) u d p i) (ha : p.touches i = some a) :
     Z.Mine c u.regs.mine (d.rooms u.rooms) a := by
-  have h1 : Reaches (Z.img c) u d a := by
-    cases i with
-    | load | store => cases ha; exact h
-    | _ => cases ha
-  obtain ⟨rfl, ⟨l, h2, h3⟩ | ⟨x, l, h2, h3, h4⟩⟩ := h1
+  obtain ⟨rfl, ⟨l, h2, h3⟩ | ⟨x, l, h2, h3, h4⟩⟩ := allowed_reaches h ha
   · exact ⟨l, h2, .inl h3⟩
   · exact ⟨l, h4, .inr ⟨x, h2, h3⟩⟩
 
@@ -54,8 +67,9 @@ theorem Cast.On.takes (O : Z.Ok img os hw W) (h : Z.On W os c J u d p σ) (hu : 
   have small : 2 ^ 64 - 4 < 2 ^ 64 := Nat.sub_lt (Nat.two_pow_pos 64) (Nat.succ_pos 3)
   cases ht with
   | @go _ _ i h1 h2 h3 h4 =>
-    have hs : S.Ledger.Silent img σ :=
-      let ⟨g1, g2⟩ := hT.shows O hc h1
+    have hs : (Z.trail img os W).Rests img ⟨c, J, u₀, d⟩ σ := by
+      refine ⟨?_, fun x a => allowed_may O hc hT h1 h3 hu⟩
+      exact let ⟨g1, g2⟩ := hT.shows O hc h1
       ⟨g2, by rw [g1]; exact fun h => by cases Option.some.inj h; cases h2⟩
     exact hT.step O hc hK h1 h2 S.Ledger.quiet_none (fun a ha => allowed_mine h3 ha) (fun g hg => by
       subst hg
@@ -147,7 +161,8 @@ theorem Cast.On.takes (O : Z.Ok img os hw W) (h : Z.On W os c J u d p σ) (hu : 
     exact hT.step O hc hK h1 h2 (quiet_some nofun nofun nofun nofun) (fun a ha => allowed_mine h3 ha) (fun g hg => by
       subst hg
       exact h3) fun fr σ' hT' hK' =>
-      Cast.Way.past (h4 fr) hu (.lent (hT.bears O hc h1 fun h => by cases h; cases h2)) hN hc hT' hK'
+      Cast.Way.past (h4 fr) hu (.lent (hT.bears O hc h1 fun h => by cases h; cases h2)
+        fun x a => allowed_may O hc hT h1 h3 .refl) hN hc hT' hK'
   | noted _ h1 h2 h3 =>
     obtain ⟨_, h4, h5⟩ := h2.keeps
     have h6 : S.Ledger.Quiet (some _) := h2.quiet

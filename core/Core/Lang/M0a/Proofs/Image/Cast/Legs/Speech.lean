@@ -69,7 +69,7 @@ theorem Cast.Turn.sends (O : Z.Ok img os hw Q) (h : Z.Turn img os hw Q s (.call 
       | send h4 _ _ _ _ h5 =>
         cases hc.symm.trans h4.arg
         exact ⟨_, _, _, hv, h5⟩
-    · exact absurd h3 h7.2
+    · exact absurd h3 h7.1.2
   · cases hq
 
 /-- A step that asks for an answer is a line that looks for it. -/
@@ -107,7 +107,7 @@ theorem Cast.Turn.looks (O : Z.Ok img os hw Q) (h : Z.Turn img os hw Q s e s' γ
       | look h4 _ h5 | miss h4 _ h5 | wait h4 h5 | intr h4 h5 =>
         cases hc.symm.trans h4.arg
         exact ⟨_, _, _, hv, h5⟩
-    · exact absurd b3 h7.2
+    · exact absurd b3 h7.1.2
   have ended : ∀ {u : S.Thread}, o = .miss ∨ o = .intr → j = k → s.threads j = some u →
       img.io.input (u.reg .rax) u.args = some q →
       ∃ v w y, Relation.ReflTransGen Hush (γ k).line v ∧ v.Step (some (.look q y)) w := fun {u} ho hj h3 h4 => by
@@ -167,7 +167,7 @@ theorem Cast.Turn.lends (h : Z.Turn img os hw Q s e s' γ γ' k o μ ν t t') (h
           exact ⟨_, _, _, _, _, hv, rfl, by rw [← h6, h4, h2], .inl rfl⟩
         | grant _ _ h6 =>
           exact ⟨_, _, _, _, _, hv, rfl, by rw [← h6, h4, h2], .inr rfl⟩
-  · cases h1.symm.trans h7.1
+  · cases h1.symm.trans h7.1.1
 
 section run
 

@@ -88,7 +88,8 @@ inductive Retold (G : Trail Γ) (tr : STrace) (img : SImage) (os : Os) (hw : SHw
       s.threads k = some t → t.done = false → Sees tr img W n B s k t σ → Kin s σ → Safe img os hw W G ⟨γ k, k⟩ σ →
       (∀ j, j ≠ k → s.threads j ≠ none → γ' j = γ j) → (w = .gone → G.link (γ k) σ .gone σ (γ' k)) →
       (w ≠ .gone → ∀ t', s'.threads k = some t' → t'.done = false → ∃ τ, Sees tr img W (n + 1) B' s' k t' τ ∧
-        Safe img os hw W G ⟨γ' k, k⟩ τ ∧ (G.link (γ k) σ w τ (γ' k) ∨ Silent img σ ∧ w = .on ∧ γ' k = γ k)) →
+        Safe img os hw W G ⟨γ' k, k⟩ τ ∧
+          (G.link (γ k) σ w τ (γ' k) ∨ G.Rests img (γ k) σ ∧ w = .on ∧ γ' k = γ k)) →
       (∀ j t', j ≠ k → s.threads j = none → s'.threads j = some t' → t'.done = false →
         ∃ τ, Sees tr img W (n + 1) B' s' j t' τ ∧ Safe img os hw W G ⟨γ' j, j⟩ τ ∧ G.born (γ k) σ j τ (γ' j)) →
       Retold G tr img os hw W n B s e B' s' γ γ'
@@ -134,7 +135,7 @@ theorem Tales.goes {γ : Nat → Γ} {e : SEv} (hI : Tales G.shut tr img os hw W
         (j = k → w = .gone → G.shut.link (γ k) σ .gone σ g) ∧
         ∀ t', s'.threads j = some t' → t'.done = false → ∃ τ, Sees tr img W (n + 1) B' s' j t' τ ∧
           Safe img os hw W G.shut ⟨g, j⟩ τ ∧ τ.deal = D' j ∧
-          (j = k → G.shut.link (γ k) σ w τ g ∨ Silent img σ ∧ w = .on ∧ g = γ k) ∧
+          (j = k → G.shut.link (γ k) σ w τ g ∨ G.shut.Rests img (γ k) σ ∧ w = .on ∧ g = γ k) ∧
           (j ≠ k → s.threads j = none → G.shut.born (γ k) σ j τ g) := fun j => by
       by_cases hj : j = k
       · subst hj
