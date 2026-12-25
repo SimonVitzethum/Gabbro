@@ -30,7 +30,7 @@ fn run_all(name: &[]u8) -> bool else Failed {
     let mut jobs = List.create::[Job](64)?;
     for line in text.fields(bytes.items(), separator: '\n') {
         let program = begin(line) else {
-            files.print("{line}: not started\n");
+            files.print("{line}: not started\n") else { }
             good = false;
             continue;
         }
@@ -51,18 +51,13 @@ fn begin(line: &[]u8) -> Running else Failed {
     return programs.start(programs.Order(file, arguments, variables, output: .same, errors: .same))?;
 }
 
-/// Gives it a day, waits for its end and tells it, and whether it was a good one.
+/// Gives it a day, waits for its end and tells it. Did it end with 0? The other programs are waited for in any case.
 fn finish(job: Job) -> bool {
-    let mut program = job.program;
-    program.ended(time.seconds(DAY).from_now()) else { program.stop(); }
-    let ending = program.wait() else {
-        files.print("{job.line}: nothing is known of its end\n");
-        return false;
-    }
+    let ending = job.program.wait_or_stop(until: time.seconds(DAY).from_now()) else return false;
     match ending {
         .code(0) => return true;
-        .code(number) => files.print("{job.line}: ended with {number}\n");
-        .stopped(signal) => files.print("{job.line}: stopped by signal {signal}\n");
+        .code(number) => files.print("{job.line}: ended with {number}\n") else { }
+        .stopped(signal) => files.print("{job.line}: stopped by signal {signal}\n") else { }
     }
     return false;
 }

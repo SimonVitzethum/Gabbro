@@ -22,7 +22,7 @@ fn main() -> u8 on start {
     way.open(Address(host: sockets.HERE, port: 7004), time.seconds(1).from_now()) else return 1;
     let answer = look_up.spawn(crew, 17, 18) else return 1;
     let value = answer.wait() else return 1;
-    files.print("{text.hexadecimal(value)}\n");
+    files.print("{text.hexadecimal(value)}\n") else return 1;
     return 0;
 }
 

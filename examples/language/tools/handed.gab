@@ -33,8 +33,11 @@ fn give(name: &[]u8) else Failed {
     theirs.push(last)?;
     let order = programs.Order(file: SELF, arguments: &["take"], output: .same, errors: .same);
     let running = programs.start_giving(order, theirs)?;
-    here.send("here it is\n", &[&file], until: time.seconds(1).from_now()) else { running.stop(); }
-    let .code(0) = running.wait()? else fail Failed();
+    here.send("here it is\n", &[&file], until: time.seconds(1).from_now()) else {
+        let _ = running.stop()?;
+        fail Failed();
+    }
+    let .code(0) = running.wait_or_stop(until: time.seconds(5).from_now())? else fail Failed();
 }
 
 fn take(handoff: &mut host.Handoff) else Failed {
@@ -54,5 +57,5 @@ fn show(file: Handle) else Failed {
     let mut bytes = List.create::[u8](4096)?;
     defer bytes.free();
     let _ = reader.read(&mut bytes)?;
-    files.print("{bytes.items()}\n");
+    files.print("{bytes.items()}\n")?;
 }

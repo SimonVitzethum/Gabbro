@@ -59,7 +59,10 @@ use std.files;
 
 declare app: domain(memory: 8 << 20);
 
-fn main() on start { files.print("hello\n"); }
+fn main() -> u8 on start {
+    files.print("hello\n") else return 1;
+    return 0;
+}
 ```
 
 The next one needs no system: `console` is somebody outside, reached by a channel. The way there names the platform
@@ -2584,7 +2587,7 @@ The nodes lie side by side in the pages that the heap has cut (section 10.1). An
 
 **Items.** In an arena a part is a plain value, so a union or record holds as many as it likes, `item[[]T]` for a list
 of unknown length among them, and copying the tree is copying its array. A node is added after its parts; so the part
-has the smaller `index`, which one comparison shows and which then is the measure.
+has the smaller `index`, which one function shows by a comparison and which then is the measure.
 [tools/formula.gab](../examples/language/tools/formula.gab) reads, computes and prints a formula in this way:
 
 ```gabbro
@@ -2594,11 +2597,17 @@ pub union Formula {
     pair(operation: Operation, left: item[Formula], right: item[Formula]);
 }
 
+fn before(tree: &arena[Formula], part: item[Formula], whole: item[Formula]) -> item[Formula] else Failed
+    ensures tree.index(result) < tree.index(whole)
+{
+    if tree.index(part) >= tree.index(whole) { fail Failed(); }
+    return part;
+}
+
 // ... in the `match` of value_of
         .pair(operation, left, right) => {
-            if tree.index(*left) >= tree.index(at) || tree.index(*right) >= tree.index(at) { fail Failed(); }
-            let a = value_of(tree, *left)?;
-            let b = value_of(tree, *right)?;
+            let a = value_of(tree, before(tree, *left, at)?)?;
+            let b = value_of(tree, before(tree, *right, at)?)?;
 ```
 
 ```gabbro
@@ -4472,7 +4481,7 @@ These modules are ordinary Gabbro text in the folder [std](../std/README.md). Th
 
 | Module | Type | Operations |
 |---|---|---|
-| [`std.list`](../std/list.gab) | `List[T]`, an array that grows | `List.create(room)`, `push(v)`, `append(&xs)`, `pop()`, `swap_remove(i)`, `items()`, `items_mut()`, `len`, `reserve(n)`, `clear()` |
+| [`std.list`](../std/list.gab) | `List[T]`, an array that grows | `List.create(room)`, `List.of(&xs)`, `push(v)`, `append(&xs)`, `pop()`, `swap_remove(i)`, `items()`, `items_mut()`, `len`, `reserve(n)`, `clear()` |
 | [`std.deque`](../std/deque.gab) | `Deque[T]`, a row that grows and shrinks at both ends | `Deque.create(room)`, `push_back(v)`, `push_front(v)`, `pop_front()`, `pop_back()`, `get(i)`, `len`; `for v in row { }` empties it |
 | [`std.map`](../std/map.gab) | `Map[K, V]`; a `K: Key` is looked up by what names it, `K.N`: a number by itself, a `List[u8]` or `Short` by a text | `Map.create(room, seed)`, `get(n)`, `get_mut(n)`, `get_or_put(k, v)`, `put(k, v)`, `remove(n)`, `entries()`, `len`, `take_all()` |
 | [`std.ordered`](../std/ordered.gab) | `OrderedMap[K, V, F]`, entries in the order of a `Less[K.N]`, balanced | `OrderedMap.create(f)`, `get(n)`, `get_mut(n)`, `put(k, v)`, `remove(n)`, `first()`, `last()`, `next_key(n)`, `entries()`, `range(lo, hi)`, `len` |
@@ -4503,6 +4512,8 @@ pub fn Reader.read(self: &mut Reader, target: &mut List[u8]) -> usize else FileE
 pub fn read_all(name: &[]u8, most: usize) -> List[u8] else FileError;  // The whole file, if it has no more bytes
 /// For a file that holds a key: the bytes are labelled, and the buffer is erased. Not after `read` or `read_line`.
 pub fn Reader.read_secret(self: &mut Reader, target: &mut List[secret[u8]]) -> usize else FileError;
+/// Returns when `read` finds something or the end: for a pipe or the standard input, where somebody else writes.
+pub fn Reader.ready(self: &mut Reader, until: deadline) else Timeout;
 /// `line` becomes the next line without its end; false at the end of the file. So
 /// `while file.read_line(&mut line, most: 4096)? { }` runs over all lines; its measure is `left`, `1 << 62` at first.
 pub fn Reader.read_line(self: &mut Reader, line: &mut List[u8], most: usize) -> bool else FileError
@@ -4518,15 +4529,17 @@ pub fn Writer.append_to(name: &[]u8) -> Writer else FileError;
 /// The standard output. What is written waits in a buffer until it is full, or until `flush` or `finish`.
 pub fn Writer.output() -> Writer else FileError;
 pub fn Writer.write(self: &mut Writer, bytes: &[]u8) else FileError;
+pub fn Writer.print(self: &mut Writer, parts: &[]text.Part) else FileError;  // A text with holes
 pub fn Writer.flush(self: &mut Writer) else FileError;
 /// Returns when what was written would survive a loss of power, as far as the system and the disk keep their word.
 pub fn Writer.sync(self: &mut Writer) else FileError;
 /// Ends the file whatever happens; the error is that of the last bytes in the buffer.
 pub fn Writer.finish(self: Writer) else FileError;
 pub fn Writer.discard(self: Writer);  // What waits in the buffer is lost: the way out after a failure
-/// A message for whoever runs the program, at once, to the standard output or to that for errors. What the system does
-/// not take is lost. Output that counts goes to `Writer.output()`.
-pub fn print(parts: &[]text.Part);  // also: print_error
+/// One text to the standard output, at once. Many of them go through `Writer.output()`.
+pub fn print(parts: &[]text.Part) else FileError;
+/// A word to whoever runs the program. If the system does not take it, nobody is left to be told, so it is lost.
+pub fn print_error(parts: &[]text.Part);
 pub fn remove(name: &[]u8) else FileError;  // also: create_folder, remove_folder
 pub fn rename(old: &[]u8, new: &[]u8) else FileError;  // `new` replaces a file of that name in one step
 /// The names in a folder, each with a zero behind it.
@@ -4552,10 +4565,10 @@ pub fn start(order: Order) -> Running else StartError;
 pub fn start_giving(order: Order, mut others: List[files.Handle]) -> Running else StartError
     requires others.len <= MOST - 3;
 pub fn Running.ended(self: &mut Running, until: deadline) else Timeout;
-/// The only way to be rid of a program: how it ended is always asked for.
-pub fn Running.wait(self: Running) -> Ending else host.Refused;
 pub fn Running.ask_to_stop(self: &Running);
-pub fn Running.stop(self: &Running);  // Where it stands
+/// The two ways to be rid of a program; both tell how it ended. One that still runs at `until` is stopped.
+pub fn Running.wait_or_stop(self: Running, until: deadline) -> Ending else host.Refused;
+pub fn Running.stop(self: Running) -> Ending else host.Refused;  // At once, where it stands
 pub union Ending { code(u32); stopped(u32); }
 // std/linux/sockets.gab, signatures
 /// `{e}` tells it in words too.
@@ -4624,18 +4637,22 @@ fn version_of(file: &[]u8) -> List[u8] else Failed {
     defer answer.close();
     let order = Order(file, arguments: &["--version"], output: .given(writing), errors: .nothing);
     let program = programs.start(order)?;
-    defer { let _ = program.wait() else { } }
+    defer { let _ = program.stop() else { } }
     let mut said = List.create::[u8](256)?;
     defer else said.free();
-    loop bounded 64 {
+    let until = time.seconds(5).from_now();
+    loop bounded until {
+        answer.ready(until)?;
         if answer.read(&mut said)? == 0 { return said; }
     } else fail Failed();
 }
 ```
 
-A `Running` is linear, so no program is started and forgotten [`value-leaked`]: `wait` tells how it ended, `ended` waits
-for that until a deadline, and `stop` ends it. If the program that started it ends first, by a crash for instance, the
-new one goes on. [tools/together](../examples/language/tools/together.gab) runs the lines of a file side by side.
+A `Running` is linear, so no program is started and forgotten [`value-leaked`], and both ways to be rid of one come to
+an end: a program can fill a pipe that nobody reads any more, or wait for input that never comes, so none waits for its
+end without a deadline. A read of a file takes as long as the system does; where another program writes the bytes,
+`ready` waits first, with a deadline. If the program that started it ends first, by a crash for instance, the new one
+goes on. [tools/together](../examples/language/tools/together.gab) runs the lines of a file side by side.
 
 ## 15. Time and budgets
 
@@ -7124,12 +7141,13 @@ declare app: domain(memory: 8 << 20);
 static visits: Tallies[4] = Tallies.new();
 
 /// Counts how often a word of the text has one, two, three or more bytes.
-fn main(handoff: host.Handoff) on start {
+fn main(handoff: host.Handoff) -> u8 on start {
     let given = handoff.argument(1) else "";
     for word in text.words(given) { visits.add(word.len.min(4) -| 1); }
     let mut room: [80]u8 = [0; 80];
-    let line = report.line(&mut room, "long words", &visits, 3) else return;
-    files.print("{line}");
+    let line = report.line(&mut room, "long words", &visits, 3) else return 1;
+    files.print("{line}") else return 1;
+    return 0;
 }
 ```
 
