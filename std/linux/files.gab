@@ -87,11 +87,8 @@ pub fn Writer.append_to(name: &[]u8) -> Writer else FileError uses allocate, of 
 
 fn open_as(name: &[]u8, flags: u32) -> (number: u32, buffer: own[pages]) else FileError {
     let buffer = page_of(name, ROOM)?;
-    let number = calls.open(HERE, &buffer, flags, 0x1A4) else e {
-        buffer.free();
-        fail FileError.of(e);
-    }
-    return number, buffer;
+    defer else buffer.free();
+    return number: calls.open(HERE, &buffer, flags, 0x1A4)?, buffer;
 }
 
 /// Pages that begin with `name`; the zeros behind it end it, so a name that has one itself would open another file.
@@ -158,19 +155,13 @@ layout Ends { reading: u32 at 0; writing: u32 at 4; }
 @ends pub fn Handle.close(self: Handle) uses ask host.system { calls.close_quietly(self.number); }
 
 @ends pub fn Handle.reader(self: Handle) -> Reader else FileError uses allocate, ask host.system {
-    let buffer = pages.allocate(ROOM) else e {
-        self.close();
-        fail .no_memory(e);
-    }
-    return Reader(number: self.number, buffer);
+    defer else self.close();
+    return Reader(number: self.number, buffer: pages.allocate(ROOM)?);
 }
 
 @ends pub fn Handle.writer(self: Handle) -> Writer else FileError uses allocate, ask host.system {
-    let buffer = pages.allocate(ROOM) else e {
-        self.close();
-        fail .no_memory(e);
-    }
-    return Writer(number: self.number, buffer);
+    defer else self.close();
+    return Writer(number: self.number, buffer: pages.allocate(ROOM)?);
 }
 
 /// The standard input of the program, by a number of its own, so closing it closes no stream of others.
