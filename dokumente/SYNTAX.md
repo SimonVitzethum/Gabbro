@@ -2036,11 +2036,14 @@ no more objects.
     uses allocate;
 @field pub fn arena.count(self: &Self) -> usize ensures result <= 1 << 32;
 pub fn arena.add(self: &mut Self, value: T) -> item[T] else OutOfMemory
-    ensures self.index(result) == old(self.count) && self.count == old(self.count) + 1;
+    ensures self.index(result) == old(self.count) && self.count == old(self.count) + 1
+    ensures same_bits(self.objects()[old(self.count)], value)
+    ensures same_bits(&self.objects()[0 ..< old(self.count)], old(self.objects()));
 /// Objects side by side, as many as there are values.
 pub fn arena.add_all(self: &mut Self, values: &[]T) -> item[[]T] else OutOfMemory
     costs 32 + 16 * size_of::[[]T]();
-pub fn arena.get(self: &Self, i: item[T]) -> &T from self else Outside;
+pub fn arena.get(self: &Self, i: item[T]) -> &T from self else Outside
+    ensures self.index(i) < self.count && same_bits(*result, self.objects()[self.index(i)]);
 pub fn arena.get_all(self: &Self, i: item[[]T]) -> &[]T from self else Outside;
 /// All objects in the order in which they were added.
 pub fn arena.objects(self: &Self) -> &[]T from self ensures result.len == self.count;
