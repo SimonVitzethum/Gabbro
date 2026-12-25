@@ -142,8 +142,34 @@ implement[K: Key, V: type] Walk[Item[K, V]] for Entries[K, V] {
 
 pub fn Map.free[V: copied](self: Self) { self.places.free(); }
 
-/// Ends the map; the caller frees what is left in it.
-pub fn Map.take_apart(self: Self) -> own[[]optional[Item[K, V]], H] { return self.places; }
+/// Ends the map and gives what it holds: `for item in map.take_all() { ... }`; the order means nothing.
+@ends pub fn Map.take_all(self: Self) -> Items[K, V, H] {
+    return Items(places: self.places, at: 0);
+}
+
+pub record Items[K: Key, V: type, H: heap = heap] {
+    places: own[[]optional[Item[K, V]], H];
+    at: usize;
+    invariant at <= places.len;
+    invariant forall i in 0 ..< at: places[i].is_none();
+}
+
+implement[K: Key, V: type, H: heap = heap] Draining[Item[K, V]] for Items[K, V, H] {
+    fn left(self: &Self) -> usize { return self.places.len - self.at; }
+
+    fn next(self: &mut Self) -> Item[K, V] else Empty {
+        while self.at < self.places.len
+            invariant forall i in 0 ..< self.at: self.places[i].is_none()
+        {
+            let place = self.places[self.at].take();
+            self.at += 1;
+            if let .some(item) = place { return item; }
+        }
+        fail Empty();
+    }
+
+    @ends fn end(self: Self) { self.places.free(); }
+}
 
 fn Map.after(self: &Self, i: usize) -> usize
     requires i < self.places.len

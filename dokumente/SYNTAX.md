@@ -977,7 +977,7 @@ record NotFound;
 | `ensures else p` | holds at a failing return; `error` is the error value | the same |
 | `uses ...` | everything the function may touch besides its parameters, and the atomics it uses through a `&` parameter | inferred; required on `pub` if not empty |
 | `costs n` | at most `n` steps (section 15); `costs steps: n, stack: m, memory: k` also at most `m` bytes of stack and `k` bytes that it allocates | inferred; on `pub`: no bound is known |
-| `decreases e` | the measure of a recursion: a whole number, never below 0, that each call makes smaller | inferred for a decreasing parameter |
+| `decreases e` | the measure of a recursion: a whole number, never below 0, that no call back makes larger and every way round makes smaller | inferred for a decreasing parameter |
 | `on e` | the function is an entry: where and when it runs (section 11.1) | an ordinary function |
 | `needs c` | capability | inferred from the body, on `pub` too (section 5) |
 
@@ -1516,12 +1516,14 @@ of each. `@inline(.rare)` says beside this that the call is seldom reached: the 
 others and give way to them in the choice of registers. A way that ends in `fail`, in the `else` of a call or in a
 function with the result `never` counts as rare by itself. None of these changes a result or the `costs`.
 
-Recursion has a measure that decreases [`no-measure`] and a `requires` that limits it, `n <= 64`, unless every call to
-itself is a jump (`@tail`, below); both together bound the stack. The stack need of every entry is that of its
-translated code on the deepest way of calls, a recursion counted as often as its limit allows; it fits the stack, and a
-recursion without a limit fits none [`stack-too-small`]. A call through a function value or a `dyn` counts as a call of
-every function that became such a value in the program. If that closes a cycle, the function type or the function of the
-interface has the measure, `decreases left`, and each call through it is decided to make it smaller:
+A function that calls itself, by itself or through others, has a measure. No call that leads back to it makes the
+measure larger, and every way round makes it smaller [`no-measure`]: `value(n)` may call `chain(n)` if `chain(n)` calls
+`value(n - 1)`. A `requires` limits the measure, `n <= 64`, unless every call to itself is a jump (`@tail`, below); both
+together bound the stack. The stack need of every entry is that of its translated code on the deepest way of calls, a
+recursion counted as often as its limit allows; it fits the stack, and a recursion without a limit fits none
+[`stack-too-small`]. A call through a function value or a `dyn` counts as a call of every function that became such a
+value in the program. If that closes a cycle, the function type or the function of the interface has a measure like a
+function, `decreases left`, and a function that becomes such a value has none larger:
 
 ```gabbro
 type Step = fn(m: &mut Counter, left: usize) else Overflow
@@ -1743,6 +1745,7 @@ promises when the block ends, so like that of a bounded loop its `else` runs aft
 | `for x in xs { }`, `xs` an array or the owner of one, or a field of such a type | once per element, and `x` is the element itself; an owner frees its memory at the end |
 | `for i, x in &a { }` | the same with the number of the pass in `i`, a `usize` from 0; so for every source but a range [`type-mismatch`] |
 | `for x in it { }` | until `it.next()` fails with `Empty`, for a type that implements `Sequence[T]` or, where it gives a borrow of each `T`, `Walk[T]` (7.3); a `next` with the result `&mut T` lets the body write. Its `left()` falls. Two types of the language do it: `passes[T]` gives a borrow of each `T`, as `simd.chunks(xs)` and `text.fields(line, separator: ' ')` do, `drain[T]` is linear and gives each `T` itself, as `jobs.take_all()` of a `List` does |
+| `for x in all { }`, `all` linear with `Draining[T]` (14.1) | the same, and `x` is the `T` itself; the loop then ends the source by its `end`, as with a `Deque`, or with `map.take_all()` |
 | `for i in a ..< b backwards { }`, `for x in &a backwards { }` | the same passes, the last one first; not for a source with `next` [`type-mismatch`] |
 | `while c { }` | while `c` holds |
 | `loop { }` | until `break` or `return` |
@@ -1752,10 +1755,10 @@ loop: a value belongs to it, and a place is lent to it `&mut` until it ends, so 
 [`borrow-conflict`]. Afterwards the place stands where the loop left it, so behind a `break` the next `for` over it goes
 on with the element that follows. A source that is linear, `for area in areas { area.free(); }` with `areas:
 own[[]own[pages]]`, is consumed by the loop, which then is left at its end only, by no `break`, `return` or `?`
-[`value-leaked`]. Every loop ends: a `for` does; a `while` or `loop` needs a measure, a whole number that is not below 0
-when a pass begins and that each pass, its condition included, makes smaller, inferred or written with `decreases`
-[`no-measure`]. Where the end depends on something outside the program, the loop has a bound, tested at run time, and an
-`else` for the case that it is used up:
+[`value-leaked`]; one that is linear and has no `Draining` is no source [`value-leaked`]. Every loop ends: a `for` does;
+a `while` or `loop` needs a measure, a whole number that is not below 0 when a pass begins and that each pass, its
+condition included, makes smaller, inferred or written with `decreases` [`no-measure`]. Where the end depends on
+something outside the program, the loop has a bound, tested at run time, and an `else` for the case that it is used up:
 
 ```gabbro statements
 while !flag.load(.acquire) bounded 1000 {
@@ -1967,21 +1970,27 @@ processor (`cpu.nearby`), so contexts rarely wait for each other.
     uses allocate;
 pub fn unwritten.write(self: &mut Self, index: usize, value: T)
     requires index == written(self) && index < self.len
-    ensures written(self) == index + 1;
+    ensures written(self) == index + 1 && same_bits(self.filled()[index], value)
+    ensures same_bits(&self.filled()[0 ..< index], old(self.filled()));
 /// Copies of `source` behind what is written, as one block.
 pub fn unwritten.append[T: copied](self: &mut Self, source: &[]T)
     requires source.len <= self.len - written(self)
-    ensures written(self) == old(written(self)) + source.len;
+    ensures written(self) == old(written(self)) + source.len
+    ensures same_bits(&self.filled()[0 ..< old(written(self))], old(self.filled()))
+    ensures same_bits(&self.filled()[old(written(self)) ..< written(self)], source);
 pub fn unwritten.filled(self: &Self) -> &[]T from self ensures result.len == written(self);  // The part that is written
 pub fn unwritten.filled_mut(self: &mut Self) -> &mut []T from self
     ensures result.len == written(self) && written(self) == old(written(self));
 pub fn unwritten.take_last(self: &mut Self) -> T
     requires written(self) > 0
-    ensures written(self) == old(written(self)) - 1;
+    ensures written(self) == old(written(self)) - 1 && same_bits(result, old(self.filled()[written(self) - 1]))
+    ensures same_bits(self.filled(), old(&self.filled()[0 ..< written(self) - 1]));
 /// Moves everything that `source` holds behind what is written here.
 pub fn unwritten.move_from(self: &mut Self, source: &mut Self)
     requires written(source) <= self.len - written(self)
     ensures written(self) == old(written(self)) + old(written(source)) && written(source) == 0
+    ensures same_bits(&self.filled()[0 ..< old(written(self))], old(self.filled()))
+    ensures same_bits(&self.filled()[old(written(self)) ..< written(self)], old(source.filled()))
     costs 16 * source.len * size_of::[T]();
 pub fn unwritten.forget[T: copied](self: &mut Self) ensures written(self) == 0;
 /// The memory as an array, once all of it is written.
@@ -3999,6 +4008,14 @@ pub interface Sequence[T: type] {
     fn left(self: &Self) -> usize;
     fn next(self: &mut Self) -> T else Empty ensures self.left() < old(self.left());
 }
+/// A source that holds something linear. The `for` that it belongs to ends it by `end` (9.3).
+pub interface Draining[T: type] {
+    fn left(self: &Self) -> usize;
+    fn next(self: &mut Self) -> T else Empty
+        ensures self.left() < old(self.left())
+        ensures else self.left() == 0;
+    @ends fn end(self: Self) requires self.left() == 0;
+}
 pub interface Walk[T: type] {
     fn left(self: &Self) -> usize;
     fn next(self: &mut Self) -> &T from self else Empty ensures self.left() < old(self.left());
@@ -4326,9 +4343,9 @@ These modules are ordinary Gabbro text in the folder [std](../std/README.md). Th
 | Module | Type | Operations |
 |---|---|---|
 | [`std.list`](../std/list.gab) | `List[T]`, an array that grows | `List.create(room)`, `push(v)`, `append(&xs)`, `pop()`, `swap_remove(i)`, `items()`, `items_mut()`, `len`, `reserve(n)`, `clear()` |
-| [`std.deque`](../std/deque.gab) | `Deque[T]`, a row that grows and shrinks at both ends | `Deque.create(room)`, `push_back(v)`, `push_front(v)`, `pop_front()`, `pop_back()`, `get(i)`, `len` |
-| [`std.map`](../std/map.gab) | `Map[K, V]`, for a `K: Key` with `hash` and `equals` | `Map.create(room, seed)`, `get(&k)`, `get_mut(&k)`, `get_or_put(k, v)`, `put(k, v)`, `remove(&k)`, `entries()`, `len` |
-| [`std.slots`](../std/slots.gab) | `Slots[T]`, objects that come and go in any order, each with a plain `Name` that finds nothing once its object is gone | `Slots.create(room)`, `add(v)`, `get(name)`, `get_mut(name)`, `remove(name)` |
+| [`std.deque`](../std/deque.gab) | `Deque[T]`, a row that grows and shrinks at both ends | `Deque.create(room)`, `push_back(v)`, `push_front(v)`, `pop_front()`, `pop_back()`, `get(i)`, `len`; `for v in row { }` empties it |
+| [`std.map`](../std/map.gab) | `Map[K, V]`, for a `K: Key` with `hash` and `equals` | `Map.create(room, seed)`, `get(&k)`, `get_mut(&k)`, `get_or_put(k, v)`, `put(k, v)`, `remove(&k)`, `entries()`, `len`, `take_all()` |
+| [`std.slots`](../std/slots.gab) | `Slots[T]`, objects that come and go in any order, each with a plain `Name` that finds nothing once its object is gone | `Slots.create(room)`, `add(v)`, `get(name)`, `get_mut(name)`, `remove(name)`, `take_all()` |
 | [`std.short`](../std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
 | [`std.sort`](../std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by(&mut xs, f)`; the same `_by_heap` for code that owes a bound |
 | [`std.ranking`](../std/ranking.gab) | `Ranking[T, F]`, whose first value in the order `F` is at hand | `Ranking.create(room, f)`, `push(v)`, `pop()`, `first()`, `len` |
@@ -7250,11 +7267,12 @@ A clause outside it is refused with the smallest expression that leaves it [`cla
 formula     = formula ( "&&" | "||" | "==>" | "&" | "|" | "^" ) formula | "!" formula | truth | property
             | number ( "==" | "!=" | "<" | "<=" | ">" | ">=" ) number
             | word ( "==" | "!=" | "<" | "<=" | ">" | ">=" ) word
-            | float ( "==" | "!=" | "<" | "<=" | ">" | ">=" ) float | "same_bits" "(" value "," value ")"
+            | float ( "==" | "!=" | "<" | "<=" | ">" | ">=" ) float | "same_bits" "(" same ")"
             | value ( "==" | "!=" ) value | elements ( "==" | "!=" ) elements | "distinct" "(" slice ")"
             | range "==" range
             | ( "given" | "given_empty" ) "(" places "," place ")" ;
 property    = ( "forall" | "exists" ) INDEX [ "," INDEX ] "in" number "..<" number ":" [ guard "==>" ] body ;
+same        = value "," value | range "," range ;                (* `&` before a range changes nothing *)
 guard       = guard ( "&&" | "||" ) guard | INDEX ( "<=" | "==" ) INDEX
             | ( INDEX | above ) ( "<" | "<=" | "==" | "!=" | ">=" | ">" ) number ;
 above       = "(" INDEX "-" "1" ")" "/" "2" ;
@@ -7275,10 +7293,12 @@ unfolded, a `match` or `if` as a choice between its branches. A call that is not
 operation of a type of section 3.4, is an unknown function of its arguments of which its `ensures` are known. Of a
 recursive one whose body has a form that is unfolded, one step is known too, where its `requires` hold: that the call is
 the value of the body, in which the calls of the function itself are unknown and bring no further step. The measure
-makes that a definition, so no such fact contradicts another. `value` is of any plain or opaque type without floats,
-whole arrays included; `same_bits` compares values of every type, linear ones too, and is `==` for those without floats.
-Two `range`s are equal when they are equally long and each place holds what the same place of the other holds. Four side
-conditions complete the grammar:
+makes that a definition, so no such fact contradicts another. A call whose body is one `return` of a `&mut` part of an
+argument is unfolded at its caller too, as is `filled_mut`: what is written through `xs.items_mut()` is what
+`xs.items()` then reads. `value` is of any plain or opaque type without floats, whole arrays included; `same_bits`
+compares values and `range`s of every type, linear ones too, and is `==` for those without floats. Two `range`s are
+equal when they are equally long and each place holds what the same place of the other holds. Four side conditions
+complete the grammar:
 
 1. In a `body` an index `i` occurs in three ways only: as a whole subscript, `a[i]`, `a[i].f` or `a[i][n]` with a number
    `n` without an index, and where such an element is an index itself, `a[b[i]]`, there too; alone on one side of a
