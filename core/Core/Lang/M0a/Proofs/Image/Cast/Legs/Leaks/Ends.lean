@@ -21,13 +21,14 @@ variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {Q : Sites} {s s' 
   {a w : Bool} {needs : Nat → List Nat} {ls : List (Nat × Nat × Nat)} {r : Nat × Nat}
 
 /-- A mark that gives something away gives the place of a lock: context `0` to a context it started while it held the
-    gate, or that one back to context `0`. -/
+    gate, or that one back to context `0`. The thread has that place, or names it and did not give it back. -/
 theorem Cast.Turn.gives (O : Z.Ok img os hw Q) (G : Z.Gives) (N : Z.Racked) (hc : Z.mem (γ k).ctx)
     (T : Z.Turn img os hw Q s e s' γ γ' k o μ ν t t') (hq : tr[n]? = some (s, e)) (ht : Z.Tells (γ k) x)
     (hk : Z.Keyed (γ k).ctx x (γ k).line.regs) (hop : tr.op img n = some (.give d b a w)) :
     ∃ y l, (∀ e ∈ y, ¬ Loud e) ∧ b = S.word (8 * Z.latch (.cell l)) ∧
-      (((γ k).ctx = 0 ∧ Z.mem d ∧ l ∈ Z.gifts d ∧ Enclosed (x ++ y) d ∧ a = true) ∨
-        ((γ k).ctx ≠ 0 ∧ d = 0 ∧ l ∈ Z.gifts (γ k).ctx)) := by
+      (((γ k).ctx = 0 ∧ Z.mem d ∧ l ∈ Z.gifts d ∧ Enclosed (x ++ y) d ∧ a = true ∧
+        Z.Hand (γ k) (Z.seat l)) ∨ ((γ k).ctx ≠ 0 ∧ d = 0 ∧ l ∈ Z.gifts (γ k).ctx ∧ .back l ∉ x ++ y ∧
+          ∃ v t, x ++ y = .lock 0 v :: t)) := by
   obtain ⟨g₁, g₂, h1, h2, h3⟩ : ∃ g₁ g₂, img.ann μ.t.rip = some (.give g₁ g₂ a w) ∧ μ.t.reg g₁ = d ∧
       μ.t.reg g₂ = b := by
     rw [S.Ledger.op_read hq T.stepped.step T.stepped.before T.stepped.how] at hop
@@ -37,9 +38,11 @@ theorem Cast.Turn.gives (O : Z.Ok img os hw Q) (G : Z.Gives) (N : Z.Racked) (hc 
     cases o <;> cases h3
     exact ⟨_, _, rfl, rfl, rfl⟩
   rcases T.tale with ⟨v, hv, ha⟩ | ⟨h7, _⟩
-  · obtain ⟨y, h4, h5, _⟩ := ht.dull N G hc hk hv
-    generalize hg : ({ γ k with line := v } : Tale) = g at ha h5
+  · obtain ⟨y, h4, h5, hk'⟩ := ht.dull N G hc hk hv
+    have hh := Cast.Hand.hush N hc ht hv
+    generalize hg : ({ γ k with line := v } : Tale) = g at ha h5 hh
     have hx : (γ k).ctx = g.ctx := by rw [← hg]
+    replace hk' : Z.Keyed g.ctx (x ++ y) g.line.regs := by rw [← hg]; exact hk'
     rw [hx] at hc ⊢
     generalize γ' k = g' at ha
     cases ha with
@@ -54,19 +57,21 @@ theorem Cast.Turn.gives (O : Z.Ok img os hw Q) (G : Z.Gives) (N : Z.Racked) (hc 
         have m4 := (h5 rfl).here
         cases hx with
         | @share l x t b y h6 h7 h8 =>
-          obtain ⟨rfl, a1, a2, a3, _⟩ := G.hands hc m4
+          obtain ⟨rfl, a1, a2, a3, a4⟩ := G.hands hc m4
           cases h6.symm.trans (O.yard 0 hc)
           rw [G.home hc, m2] at h7
           rw [m2] at h8
           refine ⟨y, l, h4, h3.symm.trans h7, .inl ?_⟩
           rw [← h2, h8]
-          exact ⟨rfl, a1, a2, a3, rfl⟩
+          exact ⟨rfl, a1, a2, a3, rfl, (hh _).mp (.inr (.inr ⟨rfl, rfl, l, (G.seat a1 l a2).2, a4⟩))⟩
         | @grant l x t b y h6 h7 h8 =>
+          cases hd with | give b1 =>
+          have b2 := hk'.mine (G.back hc m4).1 l b1
           obtain ⟨a1, a2, a3⟩ := G.back hc m4
           cases h6.symm.trans (O.yard _ hc)
           rw [G.home hc, m2] at h7
           rw [m2, a2] at h8
-          exact ⟨y, l, h4, h3.symm.trans h7, .inr ⟨a1, h2.symm.trans h8, a3⟩⟩
+          exact ⟨_, l, h4, h3.symm.trans h7, .inr ⟨a1, h2.symm.trans h8, a3, b2.2⟩⟩
   · cases h1.symm.trans h7.1.1
 
 /-- Thread `k` ends at step `i`: `w` is its log, its lines came to a stop, and it has no region. -/
@@ -82,8 +87,8 @@ structure Cast.Left (Z : Cast) (tr : S.STrace) (img : S.SImage) (γ : Nat → Na
 /-- The end of a thread is the stop of its lines. -/
 theorem Cast.Turn.stopped (G : Z.Gives) (N : Z.Racked) (hc : Z.mem (γ k).ctx)
     (T : Z.Turn img os hw Q s e s' γ γ' k .gone μ ν t t') (hq : tr[n]? = some (s, e))
-    (ht : Z.Tells (γ k) x) (hk : Z.Keyed (γ k).ctx x (γ k).line.regs) : tr.op img n = none ∧ ∃ y S, (∀ e ∈ y, ¬ Loud e) ∧
-      Spot (Z.regs (γ k).ctx) (Z.tree (γ k).ctx) (x ++ y) .stop S := by
+    (ht : Z.Tells (γ k) x) (hk : Z.Keyed (γ k).ctx x (γ k).line.regs) : tr.op img n = none ∧
+      ∃ y S, (∀ e ∈ y, ¬ Loud e) ∧ Spot (Z.regs (γ k).ctx) (Z.tree (γ k).ctx) (x ++ y) .stop S := by
   rcases T.tale with ⟨v, hv, ha⟩ | ⟨_, h1, _⟩
   · obtain ⟨y, h4, h5, _⟩ := ht.dull N G hc hk hv
     generalize hg : ({ γ k with line := v } : Tale) = g at ha h5
