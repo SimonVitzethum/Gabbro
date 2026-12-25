@@ -5,7 +5,7 @@
 // Receiving waits for the used index under a deadline, copies one entry out, takes the page back and refills.
 
 const QUEUE_LEN: usize = 16;
-const PACKET: usize = 2048;
+pub const PACKET: usize = 2048;
 const RING: usize = size_of::[QueuePage]();
 
 layout NetRegs {
