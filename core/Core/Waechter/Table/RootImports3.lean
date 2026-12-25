@@ -451,7 +451,7 @@ public import Core.Trusted.Proofs.Solo.Walk
 public import Core.Lang.M0a.Proofs.Image.Several.Text.Satisfiable
 public import Core.Lang.M0a.Proofs.Image.Several.Text.Encodes
 public import Core.Lang.M0a.Proofs.Image.Cast.Text.Legs
-public import Core.Lang.M0a.Proofs.Image.Cast.Satisfiable
+public import Core.Lang.M0a.Proofs.Image.Cast.Both
 public import Core.Lang.M0a.Proofs.Image.Cast.OnA.Thin
 public import Core.Lang.M0a.Proofs.Image.Cast.OnA.Rooms
 public import Core.Lang.M0a.Proofs.Image.Cast.OnA.Turns
