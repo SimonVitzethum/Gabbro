@@ -182,7 +182,6 @@ theorem Rig.Runs.act {tr : Ctx → List Exchange} (h : G.Runs code decl hw w (u,
             · rw [hx, ite_eq_right h1]
               exact Nat.zero_le _
             · rw [show v.ref.ticket a = u.ref.ticket a by rw [hv]; exact upd_other _ _ hx]
-              exact Nat.le_refl _
           · show (if ∀ l, v.ref.ticket d l = none then 1 else 0) < if ∀ l, u.ref.ticket d l = none then 1 else 0
             rw [ite_eq_right h1, ite_eq_left h2]
             exact Nat.one_pos
