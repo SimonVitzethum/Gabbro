@@ -112,6 +112,18 @@ theorem threadOf_quiet {ins : Instr} (h : ins.readsArrival = false) (c c' : Ctx)
 abbrev _root_.Gabbro.Core.Ref.CSys.cost (hw : Hw) (u : CSys) (c : Ctx) (ins : Instr) : Nat :=
   hw.dur ins (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) ins)
 
+/-- The state of A is the same, or one step of a context or an outside party further. -/
+def Comes (code : Code) (decl : Decl) (hw : Hw) (u u' : CSys) : Prop :=
+  u' = u ∨ ∃ o, CEv.Acts o ∧ CStep code decl hw u o u'
+
+/-- The state of A is one instruction of the context `c` further. -/
+def Worked (code : Code) (decl : Decl) (hw : Hw) (c : Ctx) (u u' : CSys) : Prop :=
+  ∃ r b d cell w rd, CStep code decl hw u (some (.act c r b d cell w rd)) u'
+
+theorem Worked.comes {c : Ctx} {u u' : CSys} (h : Worked code decl hw c u u') : Comes code decl hw u u' :=
+  have ⟨_, _, _, _, _, _, h⟩ := h
+  .inr ⟨some (.act _ _ _ _ _ _ _), trivial, h⟩
+
 /-- A context of A runs an instruction. -/
 theorem Reached.act (hR : Rooted code decl hw dom R) (h : Reached code decl hw dom R u run L)
     (hc : decl.outside c = false)
@@ -121,14 +133,15 @@ theorem Reached.act (hR : Rooted code decl hw dom R) (h : Reached code decl hw d
     ∃ u' L' p q, p.Paces ∧ q.Paces ∧ p.ctx = c ∧ q.ctx = c ∧ p.ofHw = false ∧ q.ofHw = false ∧
       Reached code decl hw dom R u' (run ++ (r.toList ++ [p, q])) L' ∧ u'.ctl = upd u.ctl c l' ∧
       u'.ref = q.apply (p.apply (applyOpt u.ref r)) ∧
-      ∀ c', threadOf c' L' = threadOf c' L ++ (threadOf c' (r.toList.map (readStep u.ref L)) ++
-        threadOf c' [.tick c 0 ins.readsArrival]) := by
+      (∀ c', threadOf c' L' = threadOf c' L ++ (threadOf c' (r.toList.map (readStep u.ref L)) ++
+        threadOf c' [.tick c 0 ins.readsArrival])) ∧ Worked code decl hw c u u' := by
   have hf : ¬ CodeFinal decl u := fun h => by
     have := h c hs hc
     rw [h0] at this
     cases this
   refine ⟨_, _, .tick c _ _, .touch c _ _, trivial, trivial, rfl, rfl, rfl, rfl,
-    h.step hR (.act hf hc hs h0 hi hx) trivial (by cases r <;> rfl), rfl, rfl, fun c' => ?_⟩
+    h.step hR (.act hf hc hs h0 hi hx) trivial (by cases r <;> rfl), rfl, rfl, fun c' => ?_,
+    _, _, _, _, _, _, .act hf hc hs h0 hi hx⟩
   have h1 : ∀ d, threadOf c' [Ev.tick c d ins.readsArrival] = threadOf c' [.tick c 0 ins.readsArrival] :=
     fun d => threadOf_untimed rfl
   have h2 : ∀ a b, threadOf c' [Ev.touch c a b] = [] := fun a b => threadOf_nil (.inl rfl)
@@ -147,8 +160,10 @@ theorem Reached.env (hR : Rooted code decl hw dom R) (h : Reached code decl hw d
     {st : Step} (hl : st.Lends)
     (ho : OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref st) :
     ∃ u', Reached code decl hw dom R u' (run ++ [st]) (L ++ [readStep u.ref L st]) ∧ u'.ctl = u.ctl ∧
-      u'.ref = st.apply u.ref := by
-  refine ⟨⟨st.apply u.ref, u.ctl, u.uarch, u.timeline⟩, h.step hR (.env ho ⟨fun h => ?_, fun _ => ?_⟩) hl rfl, rfl, rfl⟩
+      u'.ref = st.apply u.ref ∧ Comes code decl hw u u' := by
+  have h1 : CStep code decl hw u (some (.env st)) ⟨st.apply u.ref, u.ctl, u.uarch, u.timeline⟩ :=
+    .env ho ⟨fun h => ?_, fun _ => ?_⟩
+  · exact ⟨_, h.step hR h1 hl rfl, rfl, rfl, .inr ⟨some (.env st), hl, h1⟩⟩
   · rcases h with rfl | rfl <;> exact hl.elim
   · cases st <;> first | rfl | exact hl.elim
 

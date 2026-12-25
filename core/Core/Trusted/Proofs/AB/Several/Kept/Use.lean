@@ -47,7 +47,7 @@ theorem Watch.step {i : Nat} {e : Ev} (he : x.event i = some e) (hh : e.ofHw = f
           AllSteps (State.empty dom none) r P) → P u.ref st := by
   have S := W.several
   obtain ⟨k, R, u, run, ix, L, H⟩ := W.exec.beside S W.start (Nat.le_of_lt (S.wf.lt_size he))
-  obtain ⟨u', run', ix', L', H', h1⟩ := H.next S he hh
+  obtain ⟨u', run', ix', L', H', -, h1⟩ := H.next S (fun _ => S.wf.lt_size he) he hh
   obtain ⟨st, ps, rfl, h2, h3, h4⟩ := h1 hi
   obtain ⟨es, h5, h6, h7⟩ := H'.reached.by_
   obtain ⟨hK, hr, hL⟩ := W.keeps R H'.root es u' h5 h6

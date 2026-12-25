@@ -85,4 +85,10 @@ public import Core.Trusted.Proofs.AB.Several.Kept.Within
 public import Core.Trusted.Proofs.AB.Several.Kept.Spawns
 public import Core.Trusted.Proofs.AB.Several.Kept.Public
 public import Core.Trusted.Proofs.AB.Several.Kept.All
+public import Core.Trusted.Proofs.AB.Several.Kept.Asked
+public import Core.Trusted.Proofs.AB.Several.Kept.Abreast
+public import Core.Trusted.Proofs.AB.Several.Kept.Reach
+public import Core.Trusted.Proofs.AB.Several.Kept.Drift
+public import Core.Trusted.Proofs.AB.Several.Kept.Again
+public import Core.Trusted.Proofs.AB.Several.Kept.Current
 public import Core.Lang.M0a.Proofs.Crew.Beside
