@@ -46,14 +46,22 @@ theorem image_compared {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} 
     rw [simage_decl]
     exact hp.headed.label q
   obtain ⟨T, R, tells⟩ := prog_tells M hr ho hp
-  refine ⟨fun _ => secure_self told label own, fun _ => secure_self told label own, fun _ => ?_,
+  have mine : ∀ tr, S.Runs (M.simage p.text) os hw tr → ∀ q ∈ tr, ∀ c a v, q.2 ≠ .outside c a v :=
+    fun tr h q hq c a v he => by
+      have h1 := own tr h q hq
+      rw [he] at h1
+      exact h1
+  refine ⟨fun _ => secure_self told label mine, fun _ => secure_self told label mine, fun _ => ?_,
     fun tr h _ => ?_, fun hw' tr _ _ _ hcr _ _ _ _ h => ?_, own_refines H.persistent own⟩
   · rw [told]
     have level : ∀ d, (M.simage p.text).decl.level d = 0 := fun d => by
       rw [simage_decl, sdecl_level]
       exact hp.headed.level d
-    refine drawn_secure R H b (fun h1 h2 => (tells hos hh h1 h2).1) (h0.no_reveal b) label (fun c => ?_) level
-      h0.code h0.ann
+    refine drawn_secure b H.told H.stableHw H.noRestore (fun h1 h2 => (tells hos hh h1 h2).1.mapped R H)
+      (h0.no_reveal b) label (fun c => ?_) level (fun ⟨_, _, _, _, h⟩ => by cases h0.code _ _ h)
+      fun rip _ _ l _ _ h => ?_
+    rotate_left
+    · rcases h0.ann rip with h1 | h1 | h1 | h1 | h1 | h1 <;> cases h1.symm.trans h <;> rfl
     rw [S.SDecl.partyLabel]
     split
     · exact level _
