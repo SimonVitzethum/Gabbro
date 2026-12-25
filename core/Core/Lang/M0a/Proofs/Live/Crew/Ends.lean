@@ -67,7 +67,8 @@ def Rig.Does (G : Rig) (code : Code) (decl : Decl) (hw : Hw) (w : CSys) (c : Ctx
 
 open Classical in
 /-- How many contexts of the program wait for no lock. -/
-noncomputable def Rig.idle (G : Rig) (s : State) : Nat := G.crew.countP fun c => decide (∀ l, s.ticket c l = none)
+noncomputable def Rig.idle (G : Rig) (s : State) : Nat :=
+  (G.crew.map fun c => if ∀ l, s.ticket c l = none then 1 else 0).sum
 
 /-- The order in which the runs of a program go down. -/
 def Rig.Down (G : Rig) (code : Code) (decl : Decl) (hw : Hw) (w : CSys) :
@@ -163,24 +164,28 @@ theorem Rig.Runs.act {tr : Ctx → List Exchange} (h : G.Runs code decl hw w (u,
         | lockWait _ m g6 =>
           have hv : v.ref.ticket = upd u.ref.ticket d (upd (u.ref.ticket d) k (some (u.ref.nextTicket k))) := by
             rw [g5]; rfl
-          refine count_less (fun a _ hp => decide_eq_true fun l => ?_) ⟨d, hm, decide_eq_true fun l => ?_,
-            decide_eq_false fun hx => ?_⟩
-          · have hp := of_decide_eq_true hp l
-            by_cases hx : a = d ∧ l = k
-            · rw [hx.1, hx.2]
-              exact g6
-            · rw [show (v, tr').1.ref.ticket = _ from hv, ticket_upd_other _ _ _ _ _ _ hx] at hp
-              exact hp
-          · cases ht : u.ref.ticket d l with
+          have h1 : ¬ ∀ l, v.ref.ticket d l = none := fun hx => by
+            have := hx k
+            rw [hv, ticket_upd_hit] at this
+            cases this
+          have h2 : ∀ l, u.ref.ticket d l = none := fun l => by
+            cases ht : u.ref.ticket d l with
             | none => rfl
             | some n =>
               obtain ⟨m', hm'⟩ := ha.ticks d l n ht
               rw [g3] at hm'
               cases hm'
               exact ht.symm.trans g6
-          · have := hx k
-            rw [show (v, tr').1.ref.ticket = _ from hv, ticket_upd_hit] at this
-            cases this
+          refine sum_less (fun a _ => ?_) ⟨d, hm, ?_⟩
+          · show (if ∀ l, v.ref.ticket a l = none then 1 else 0) ≤ if ∀ l, u.ref.ticket a l = none then 1 else 0
+            by_cases hx : a = d
+            · rw [hx, ite_eq_right h1]
+              exact Nat.zero_le _
+            · rw [show v.ref.ticket a = u.ref.ticket a by rw [hv]; exact upd_other _ _ hx]
+              exact Nat.le_refl _
+          · show (if ∀ l, v.ref.ticket d l = none then 1 else 0) < if ∀ l, u.ref.ticket d l = none then 1 else 0
+            rw [ite_eq_right h1, ite_eq_left h2]
+            exact Nat.one_pos
       | _ => exact hw'.elim
   · refine .inl ⟨d, hm, h1, ⟨h3 d g1, fun hg => ?_⟩, fun _ => ⟨0, [], u, i, _, .refl u, g2, g3, n, tl, r, rd, g4, g5,
       rfl, hw'⟩⟩

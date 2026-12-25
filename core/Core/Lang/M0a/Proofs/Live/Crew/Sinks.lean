@@ -105,23 +105,21 @@ theorem least {P : Nat → Prop} (h : ∃ n, P n) : ∃ n, P n ∧ ∀ m, m < n 
       exact ih m h1 h2
     · exact ⟨n, h, fun m h2 h3 => h1 ⟨m, h2, h3⟩⟩
 
-/-- Where a property holds of fewer elements of a list, there are fewer with it. -/
-theorem count_less {α : Type} {p q : α → Bool} : ∀ {l : List α}, (∀ a ∈ l, p a = true → q a = true) →
-    (∃ a ∈ l, q a = true ∧ p a = false) → l.countP p < l.countP q
+/-- A sum is smaller if one part of it is and no part is greater. -/
+theorem sum_less {α : Type} {f g : α → Nat} : ∀ {l : List α}, (∀ a ∈ l, f a ≤ g a) → (∃ a ∈ l, f a < g a) →
+    (l.map f).sum < (l.map g).sum
   | [], _, ⟨_, h, _⟩ => by cases h
-  | a :: l, h, ⟨b, hb, h1, h2⟩ => by
-    have hle : l.countP p ≤ l.countP q := List.countP_mono_left fun c hc => h c (List.mem_cons_of_mem _ hc)
-    rw [List.countP_cons, List.countP_cons]
+  | a :: l, h, ⟨b, hb, h1⟩ => by
+    have h2 := h a List.mem_cons_self
+    have h3 : ∀ {l : List α}, (∀ a ∈ l, f a ≤ g a) → (l.map f).sum ≤ (l.map g).sum := fun {l} h => by
+      induction l with
+      | nil => exact Nat.le_refl _
+      | cons a l ih =>
+        rw [List.map_cons, List.map_cons, List.sum_cons, List.sum_cons]
+        exact Nat.add_le_add (h a List.mem_cons_self) (ih fun c hc => h c (List.mem_cons_of_mem _ hc))
+    rw [List.map_cons, List.map_cons, List.sum_cons, List.sum_cons]
     rcases List.mem_cons.mp hb with rfl | hb
-    · rw [h1, h2, ite_eq_left rfl, ite_eq_right Bool.false_ne_true]
-      omega
-    · have := count_less (l := l) (fun c hc => h c (List.mem_cons_of_mem _ hc)) ⟨b, hb, h1, h2⟩
-      cases hp : p a with
-      | true =>
-        rw [h a List.mem_cons_self hp, ite_eq_left rfl]
-        omega
-      | false =>
-        rw [ite_eq_right Bool.false_ne_true]
-        omega
+    · exact Nat.add_lt_add_of_lt_of_le h1 (h3 fun c hc => h c (List.mem_cons_of_mem _ hc))
+    · exact Nat.add_lt_add_of_le_of_lt h2 (sum_less (fun c hc => h c (List.mem_cons_of_mem _ hc)) ⟨b, hb, h1⟩)
 
 end Gabbro.Core.Lang.M0a
