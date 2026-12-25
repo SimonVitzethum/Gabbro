@@ -964,7 +964,18 @@ is multiplied by hand. The elements of the last dimension lie side by side.
 
 The header has a fixed order: name, generic parameters, parameters, result, failure, `on`, then the clauses. A function
 that gives nothing back has no `->`: `fn flush(self: &mut Log) else Full`. Its result is `unit`, which a type parameter
-may stand for and which no header spells out [`value-unused`].
+may stand for and which no header spells out [`value-unused`]. A private function that nothing calls is refused the
+same way, like a constant that nothing names: the conditions its body leaves to its callers would be checked nowhere.
+A call, a place as a value, or a name in a test, a platform or an attribute counts as a use; an entry, an implementation
+and a literal stand on their own.
+
+```gabbro
+declare app: domain(memory: 1 << 20);
+
+fn counted(x: u32) -> u32 { return x + 1; }
+fn never_called(x: u32) -> u32 { return x + 2; } // refused [value-unused]
+fn start_here() on start { let _ = counted(1); }
+```
 
 ```gabbro
 pub fn find(xs: &[]u32, x: u32) -> usize else NotFound
