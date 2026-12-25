@@ -203,11 +203,11 @@ theorem Cast.bare_end {e : S.SEv} (hq : tr[i]? = some (V i, e)) (he : howOf os e
       have hg := Nat.le_of_lt (Nat.lt_trans h6 hi)
       have h8 := smooth_of h3 hj
       obtain ⟨w', L'⟩ := Cast.logged O R h G N g hg j t T.stepped.before
-      obtain ⟨y, l, b1, rfl, b2⟩ := T.gives O G hc hq' L'.tells h4
+      obtain ⟨y, l, b1, rfl, b2⟩ := T.gives O G N hc hq' L'.tells L'.keyed h4
       obtain ⟨rfl, u, hu⟩ := Cast.ctx_at O h h0 h1 (fun n hn k u hu => ((Cast.pointed O R h n hn) k u hu).1)
         (Nat.lt_trans h6 hi) h7
       obtain ⟨_, _, _, b3, _⟩ := Cast.slot h h8 (Nat.le_of_lt h6) hu (Nat.le_of_lt hi)
-      rcases b2 with ⟨_, _, b4, b5⟩ | ⟨b4, b5, b6⟩
+      rcases b2 with ⟨_, _, b4, b5, _⟩ | ⟨b4, b5, b6⟩
       · obtain ⟨m, c1, c2, c3, c4⟩ := Cast.gave O R P N G hap h hE h6 h8 hj hk
           (fun l h9 => by cases h4.symm.trans h9) L' b1 (b3 ▸ b5) hu L (b3 ▸ b4)
         exact absurd (.inl ⟨c3, _, _, c4⟩) (h5 m c1 c2)
