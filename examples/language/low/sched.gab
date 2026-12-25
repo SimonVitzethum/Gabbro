@@ -85,21 +85,6 @@ pub fn exit_thread() -> never uses write ready, switch, finish, wait event, quie
 
 fn bury(old: ended, q: &mut cpu.quiet) { old.stack().free(); }
 
-/// A thread that only passes time: the steering work of a priority queue demonstration.
-fn steering() -> never {
-    loop { time.sleep_until(time.milliseconds(2).from_now()); }
-}
-
-/// Prepares steering at a fixed priority and puts it in the ready queue.
-fn prepare_at(stack: own[pages], priority: u8) else Failed {
-    defer else stack.free();
-    let mut thread = steering.prepare(stack)?;
-    thread.set_priority(priority);
-    with q = cpu.interrupts_off() {
-        put(thread, q) else { cpu.stop(); }
-    }
-}
-
 fn sched_start(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
     timer.set(q, time.milliseconds(5).from_now());
     run_next(q);
