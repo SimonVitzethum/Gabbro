@@ -405,6 +405,17 @@ fn rebalance[K: Key, V: type](at: &mut optional[own[Node[K, V]]], total: usize)
     }
 }
 
+/// Puts `top`, one of whose sides has changed, back and turns it where a side stands out.
+fn settle[K: Key, V: type](at: &mut optional[own[Node[K, V]]], top: own[Node[K, V]]) -> usize
+    requires top.size == 1 + nodes_in(&top.left) + nodes_in(&top.right)
+    ensures result == old(top.size) && nodes_in(&*at) == result
+{
+    let total = top.size;
+    *at = .some(top);
+    rebalance(at, total);
+    return total;
+}
+
 fn insert_into[K: Key, V: type, F: Less[K.N]](
     at: &mut optional[own[Node[K, V]]],
     before: F,
@@ -414,6 +425,7 @@ fn insert_into[K: Key, V: type, F: Less[K.N]](
 ) -> (old: optional[Item[K, V]], size: usize) else Rejected[Item[K, V]]
     requires deep <= 128 && nodes_in(&*at) + room <= 1 << 32
     ensures result.size == old(nodes_in(&*at)) + select(!result.old.is_some(), 1, 0)
+    ensures result.old.is_some() || room > 0
     ensures nodes_in(&*at) == result.size
     ensures else unchanged(nodes_in(&*at))
     uses allocate
@@ -449,22 +461,16 @@ fn insert_into[K: Key, V: type, F: Less[K.N]](
     if before(&entry.key.name(), &top.item.key.name()) {
         defer else { *at = .some(top); }
         let (old: got, size: child_size) = insert_into(&mut top.left, before, entry, deep - 1, room)?;
-        let total = 1 + child_size + nodes_in(&top.right);
-        let mut slot: optional[own[Node[K, V]]] = .some(top);
-        rebalance(&mut slot, total);
-        *at = slot;
-        assert (*at).is_some();
-        return old: got, size: total;
+        top.height = next_height(&top.left, &top.right);
+        top.size = next_size(&top.left, &top.right);
+        return old: got, size: settle(at, top);
     }
     if before(&top.item.key.name(), &entry.key.name()) {
         defer else { *at = .some(top); }
         let (old: got, size: child_size) = insert_into(&mut top.right, before, entry, deep - 1, room)?;
-        let total = 1 + nodes_in(&top.left) + child_size;
-        let mut slot: optional[own[Node[K, V]]] = .some(top);
-        rebalance(&mut slot, total);
-        *at = slot;
-        assert (*at).is_some();
-        return old: got, size: total;
+        top.height = next_height(&top.left, &top.right);
+        top.size = next_size(&top.left, &top.right);
+        return old: got, size: settle(at, top);
     }
     let old_item = top.item.replace(entry);
     let whole_size = top.size;
@@ -494,12 +500,9 @@ fn detach_min[K: Key, V: type](
         assert top.size == 1 + nodes_in(&top.left) + nodes_in(&top.right);
         defer else { *at = .some(top); }
         let (item: got, size: child_size) = detach_min(&mut top.left, deep - 1)?;
-        let total = 1 + child_size + nodes_in(&top.right);
-        let mut slot: optional[own[Node[K, V]]] = .some(top);
-        rebalance(&mut slot, total);
-        *at = slot;
-        assert (*at).is_some();
-        return item: got, size: total;
+        top.height = next_height(&top.left, &top.right);
+        top.size = next_size(&top.left, &top.right);
+        return item: got, size: settle(at, top);
     }
     let .some(mut taken) = at.take() else { assert false; }
     let item = taken.item;
@@ -539,22 +542,16 @@ fn remove_into[K: Key, V: type, F: Less[K.N]](
     if before(&key, &top.item.key.name()) {
         defer else { *at = .some(top); }
         let (item: got, size: child_size) = remove_into(&mut top.left, before, key, deep - 1)?;
-        let total = 1 + child_size + nodes_in(&top.right);
-        let mut slot: optional[own[Node[K, V]]] = .some(top);
-        rebalance(&mut slot, total);
-        *at = slot;
-        assert (*at).is_some();
-        return item: got, size: total;
+        top.height = next_height(&top.left, &top.right);
+        top.size = next_size(&top.left, &top.right);
+        return item: got, size: settle(at, top);
     }
     if before(&top.item.key.name(), &key) {
         defer else { *at = .some(top); }
         let (item: got, size: child_size) = remove_into(&mut top.right, before, key, deep - 1)?;
-        let total = 1 + nodes_in(&top.left) + child_size;
-        let mut slot: optional[own[Node[K, V]]] = .some(top);
-        rebalance(&mut slot, total);
-        *at = slot;
-        assert (*at).is_some();
-        return item: got, size: total;
+        top.height = next_height(&top.left, &top.right);
+        top.size = next_size(&top.left, &top.right);
+        return item: got, size: settle(at, top);
     }
     let has_left = top.left.is_some();
     let has_right = top.right.is_some();
@@ -562,12 +559,9 @@ fn remove_into[K: Key, V: type, F: Less[K.N]](
         defer else { *at = .some(top); }
         let (item: next, size: right_size) = detach_min(&mut top.right, deep - 1)?;
         let old = top.item.replace(next);
-        let total = 1 + nodes_in(&top.left) + right_size;
-        let mut slot: optional[own[Node[K, V]]] = .some(top);
-        rebalance(&mut slot, total);
-        *at = slot;
-        assert (*at).is_some();
-        return item: old, size: total;
+        top.height = next_height(&top.left, &top.right);
+        top.size = next_size(&top.left, &top.right);
+        return item: old, size: settle(at, top);
     }
     let item = top.item;
     let left = top.left.take();
