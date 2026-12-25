@@ -51,6 +51,9 @@ Five mechanisms carry all guarantees. A form that cannot be derived from them sh
   is the sum over its functions, and a change stays local.
 - **No proofs by the user.** A clause language in which everything is decided is smaller than one in which proofs are
   possible, but it gives the same answer to everybody and in bounded time.
+- **What is meant can be said.** A function that nobody runs may say what a value means, in numbers without a width and
+  by calling itself. So the header of a parser holds its grammar, and that of a sum its result, and the checker compares
+  the code with it.
 - **Tests are written.** A test at run time is a branch with an `else`. Hidden tests would hide a cost and a way to
   fail.
 - **Orders of atomics are written, barriers are not.** An order states what the program relies on. Which instruction
