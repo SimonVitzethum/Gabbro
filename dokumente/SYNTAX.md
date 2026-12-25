@@ -691,10 +691,18 @@ interface counts where the file names the module of the interface or something o
 and where the module of the type implements it [`name-unknown`]. So no module elsewhere in the program changes what a
 call means.
 
-An `invariant` may be broken only while one function works on the value. It holds again where the value is passed, moved
-or lent on whole, before a call that reaches it through its `uses`, at the end of a `with` and of a borrow, and at every
-`return` [`invariant-broken`]. A call that is given only a part of it, or nothing, does not ask for it:
-`larger.place(item)` stands between two changes of `self`.
+An `invariant` may be broken only while one function works on the value. It holds again [`invariant-broken`]
+
+- where the value is given whole to a call, by itself or inside something else, and before a call that reaches it
+  through its `uses`;
+- where a record, union or array is built with it, and where it is assigned whole into a place;
+- where a borrow of the whole value or a `with` over it ends;
+- at the end of each pass of a loop that takes it whole at its head, at `break` and `continue` there, and before the
+  first pass;
+- at every `return`, `fail` and `?`.
+
+A call that is given only a part of the value, or nothing, does not ask for it: `larger.place(item)` stands between two
+changes of `self`. `at.replace(v)` asks for `v`; `at.take()`, `at.is_some()` and the `free` of an owner ask for nothing.
 
 **Kinds of values.** Every type has one of four kinds. A record, union or array has the strictest kind among its parts;
 an opaque one states its own, as those of section 3.4 do.
@@ -1370,7 +1378,7 @@ their size.
 |---|---|---|
 | Where | a borrow is a parameter, a local, a result, or a part of another value, which is then a borrow too, below. It stands in no static and behind no `own[dyn I]`: what is stored there is an owner, a handle (10.3), an item (10.7) or an index | `borrow-stored` |
 | Begin | the borrows of a call begin together, when all its arguments have been computed from left to right; so `f(r, r.len())` is allowed | |
-| End | after its last use, at the latest with its block; what a variable held before it is given another borrow has its last use before that; a borrow that came as a result keeps its sources lent until then, and one that `f.spawn(jobs, ...)` was given lasts until the scope of these jobs has ended | |
+| End | after its last use on the way taken, which may be a later part of the same statement (with `let t = &p.x;`, `add(t, change(p))` is refused and `if c { return change(p); }` is not), at the latest with its block; what a variable held before it is given another borrow has its last use before that; a borrow that came as a result keeps its sources lent until then, and one that `f.spawn(jobs, ...)` was given lasts until the scope of these jobs has ended | |
 | Reach | it does not outlive its place, and is given to nothing that runs later, below | `borrow-escapes` |
 | Lending on | a name `r` of type `&mut T` is lent on where a `&mut T` or `&T` is expected, as a receiver, and by `let a = r;`; `r` rests until the new borrow has ended and serves again then. It is written `r`, never `&mut *r`; a part is `&mut r.f` | `borrow-conflict` |
 | Moving forward | a `let mut` borrow is set to a borrow of a part of what it reached, `here = here.child(i) else ...`; the old one ends there | `borrow-conflict` |
@@ -2785,7 +2793,8 @@ fn before(tree: &arena[Formula], part: item[Formula], whole: item[Formula]) -> i
 
 ```gabbro
 // gabbro/core.gab, continued
-/// Frees an owner and all owners that it holds, those in `published` cells too. Everything else in them is `plain`.
+/// Frees an owner and all owners that it holds, those in `published` cells too. Everything else in them
+/// is `plain` [`value-leaked`].
 @ends pub fn own.free_all(self: Self) costs 1600 * objects_of(self);
 ```
 
