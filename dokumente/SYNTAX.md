@@ -4382,6 +4382,7 @@ These modules are ordinary Gabbro text in the folder [std](../std/README.md). Th
 | [`std.list`](../std/list.gab) | `List[T]`, an array that grows | `List.create(room)`, `push(v)`, `append(&xs)`, `pop()`, `swap_remove(i)`, `items()`, `items_mut()`, `len`, `reserve(n)`, `clear()` |
 | [`std.deque`](../std/deque.gab) | `Deque[T]`, a row that grows and shrinks at both ends | `Deque.create(room)`, `push_back(v)`, `push_front(v)`, `pop_front()`, `pop_back()`, `get(i)`, `len`; `for v in row { }` empties it |
 | [`std.map`](../std/map.gab) | `Map[K, V]`, for a `K: Key` with `hash` and `equals` | `Map.create(room, seed)`, `get(&k)`, `get_mut(&k)`, `get_or_put(k, v)`, `put(k, v)`, `remove(&k)`, `entries()`, `len`, `take_all()` |
+| [`std.ordered`](../std/ordered.gab) | `OrderedMap[K, V, F]`, entries in the order of a `Less[K]`, balanced | `OrderedMap.create(f)`, `insert(k, v)`, `get(&k)`, `get_mut(&k)`, `remove(&k)`, `first()`, `last()`, `next_key(&k)`, `entries()`, `range(&lo, &hi)`, `len` |
 | [`std.slots`](../std/slots.gab) | `Slots[T]`, objects that come and go in any order, each with a plain `Name` that finds nothing once its object is gone | `Slots.create(room)`, `add(v)`, `get(name)`, `get_mut(name)`, `remove(name)`, `take_all()` |
 | [`std.short`](../std/short.gab) | `Short[N]`, text of at most `N` bytes, a `Key` | `Short.of::[N](bytes)`, `text()` |
 | [`std.sort`](../std/sort.gab) | `Less[T]`, the type of an order | `sort.ascending(&mut xs)`, `sort.by(&mut xs, f)`; the same `_by_heap` for code that owes a bound |
@@ -7782,7 +7783,7 @@ a program has not, and a program may copy a module and change it.
 
 | Module | Holds |
 |---|---|
-| `std.list`, `std.deque`, `std.map`, `std.short`, `std.sort`, `std.ranking`, `std.text` | collections and text (14.3) |
+| `std.list`, `std.deque`, `std.map`, `std.ordered`, `std.short`, `std.sort`, `std.ranking`, `std.text` | collections and text (14.3) |
 | `std.slabs` | the heap behind `memory` where a program names none (16.11) |
 | `std.queue` | queues between contexts (11.6) |
 | `std.schedulers` | ready queues of a kernel (16.5) |
