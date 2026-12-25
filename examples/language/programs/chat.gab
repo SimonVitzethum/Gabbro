@@ -1,11 +1,16 @@
 // A chat server: several workers accept connections on one port, and each connection is talked to by the worker
-// that accepted it until it parts. The writing half of every connection stands in one shared list under one lock.
-// A worker that reads a line takes the whole list out from under the lock, writes the line to every writer, and
-// puts the writers still open back; no socket is written under the lock, because a write waits for the outside and
-// that is refused there. A writer that fails, or whose owner left while the list was out, is closed instead of
-// going back. Lines are at most `LINE` bytes and at most `MAX_CLIENTS` writers stand in the list.
+// that accepted it until it parts. One worker sends: it alone owns the writing half of every connection, in a list
+// no lock guards, because no other context touches it. The talkers put what happens in a bounded queue -- a join, a
+// line, a leave -- and the sender writes every line to all its writers, in the order the queue gives them.
+//
+// When the queue is full, a line waits up to five seconds for room and is then dropped: its list is freed and its
+// talker goes on reading. A join and a leave wait longer, a minute in all; a join that still finds no room closes
+// its connection, and a leave that still finds none is forgotten -- the sender closes that writer the next time a
+// write to it fails. A slow reader holds up the sender for at most one write deadline, ten seconds, per broadcast;
+// then the sender closes that writer and goes on to the others, and the queue fills meanwhile by the rule above.
+// Lines are at most `LINE` bytes and at most `MAX_CLIENTS` writers stand in the sender's list.
 
-use std.files, std.list.List, std.sockets, std.sockets.Address, std.sockets.Connection;
+use std.files, std.list.List, std.queue.Fifo, std.sockets, std.sockets.Address, std.sockets.Connection;
 use std.sockets.Listener, std.sockets.Outgoing, std.text;
 
 declare app: domain(memory: 512 << 20);
@@ -13,40 +18,40 @@ declare app: domain(memory: 512 << 20);
 const PORT: u16 = 7002;
 const LINE: usize = 512;
 const MAX_CLIENTS: usize = 64;
+const QUEUE: usize = 64;
 
-/// The writing half of one connection, with the number its owner was given under the lock.
+/// What a talker hands to the sender. Ownership of the writing half and of a line's text moves with the message.
+union Event {
+    join(id: u64, to: Outgoing);
+    say(id: u64, text: List[u8]);
+    leave(u64);
+}
+
+/// The writing half of one connection, with the number its talker took for it.
 record Writer {
     id: u64;
     to: Outgoing;
 }
 
-/// The shared list, the numbers of writers taken out by a leave while a broadcast holds them, and the next number.
-record Room {
-    writers: List[Writer];
-    gone: [MAX_CLIENTS]u64;
-    gone_at: usize;
-    next: u64;
-    invariant gone_at < MAX_CLIENTS;
-}
-
-type Shared = locked[Room];
+static queue: Fifo[Event, QUEUE] = Fifo.new();
+static next_id: atomic[u64] = atomic.new(1);
 
 fn main() on start(endless: true) {
-    let members = List.create::[Writer](MAX_CLIENTS) else return;
-    let room: Shared = locked.new(Room(writers: members, gone: [0; MAX_CLIENTS], gone_at: 0, next: 1));
+    let sender = send.start() else return;
+    sender.detach();
     with jobs = parallel.scope() {
         for _ in 0 ..< cpu.available() {
-            serve.spawn(jobs, &room) else { }
+            serve.spawn(jobs) else { }
         }
     }
 }
 
 /// One listener of the shared port; each connection is talked to until it parts.
-fn serve(room: &Shared) on worker(endless: true) {
+fn serve() on worker(endless: true) {
     let mut listener = Listener.open(Address(host: sockets.EVERY, port: PORT)) else return;
     while true {
         let connection = listener.accept(until: time.seconds(1).from_now()) else continue;
-        talk(connection, room);
+        talk(connection);
     }
     listener.close();
 }
@@ -56,101 +61,57 @@ fn close_writer(writer: Writer) {
     writer.to.close();
 }
 
-/// Puts `to` into the shared list and gives the number taken. The number 0 says the list was full, or the writer
-/// could not be put in, and `to` is closed then.
-fn join(room: &Shared, to: Outgoing) -> u64 {
-    with list = room.lock() {
-        if list.writers.len >= MAX_CLIENTS {
-            to.close();
-            return 0;
-        }
-        let id = list.next;
-        list.next +%= 1;
-        list.writers.push(Writer(id: id, to: to)) else e {
-            close_writer(e.value);
-            return 0;
-        }
-        return id;
+/// Frees what an event carries: a writing half by closing it, a line by freeing its text.
+fn free_event(event: Event) {
+    match event {
+        .join(id, to) => to.close();
+        .say(id, text) => text.free();
+        .leave(_) => { }
     }
 }
 
-/// Whether `id` is on the list of the gone.
-fn is_gone(list: &Room, id: u64) -> bool {
-    for number in &list.gone {
-        if *number == id { return true; }
+/// Puts `event` in the queue, waiting for room a minute in all. Where it still finds none, the event is freed
+/// and `false` comes back: a join then closes its connection, a leave is forgotten.
+fn enqueue(event: Event) -> bool {
+    let mut held: optional[Event] = .some(event);
+    for _ in 0 ..< 12 {
+        let .some(next) = held.take() else break;
+        queue.wait_push(next, until: time.seconds(5).from_now()) else e {
+            held = .some(e.value);
+            continue;
+        }
+        return true;
     }
+    if let .some(held_event) = held { free_event(held_event); }
     return false;
 }
 
-/// Takes the writer of `id` out of the shared list and closes it. Where a broadcast holds it just now, its number
-/// goes on the list of the gone, and the broadcast closes it instead of putting it back.
-fn leave(room: &Shared, id: u64) {
-    let mut mine: optional[Writer] = .none;
-    with list = room.lock() {
-        let mut at = list.writers.len;
-        for i in 0 ..< list.writers.len {
-            if list.writers.items()[i].id == id { at = i; }
-        }
-        if at < list.writers.len {
-            mine = .some(list.writers.swap_remove(at));
-        } else {
-            list.gone[list.gone_at] = id;
-            list.gone_at = (list.gone_at + 1) % MAX_CLIENTS;
-        }
-    }
-    if let .some(writer) = mine {
-        writer.to.close();
-    }
-}
-
-/// The whole shared list, replaced by an empty one; `none` where no empty list could be made.
-fn take_all(room: &Shared) -> optional[List[Writer]] {
-    let fresh = List.create::[Writer](MAX_CLIENTS) else return .none;
-    with list = room.lock() {
-        return .some(list.writers.replace(fresh));
+/// Puts one headed line in the queue, waiting five seconds for room. Ownership of `message` goes either way:
+/// where the queue stays full the line is dropped, freed, and nothing says so.
+fn enqueue_say(id: u64, message: List[u8]) {
+    queue.wait_push(.say(id: id, text: message), until: time.seconds(5).from_now()) else e {
+        free_event(e.value);
     }
 }
 
 /// Whether `message` went to this writer in time.
 fn write_to(to: &mut Outgoing, message: &[]u8) -> bool {
-    to.write(message, until: time.seconds(30).from_now()) else return false;
+    to.write(message, until: time.seconds(10).from_now()) else return false;
     return true;
 }
 
-/// Writes `message` to every writer of the shared list. The list is taken out under the lock and held by this
-/// worker while it writes, so the lock itself is free for joins and leaves; a writer that cannot be written, or
-/// whose owner left meanwhile, is closed, and the others go back. Where no empty list can be made, nothing is
-/// written: the message is lost rather than the lock held over a write.
-fn broadcast(room: &Shared, message: &[]u8) {
-    let .some(mut held) = take_all(room) else return;
-    let mut alive = List.create::[Writer](MAX_CLIENTS) else {
-        for writer in held.take_all() { writer.to.close(); }
-        return;
-    }
-    for one in held.take_all() {
-        let mut writer = one;
-        if write_to(&mut writer.to, message) {
-            alive.push(writer) else e { close_writer(e.value); }
+/// Writes `message` to every writer in `writers`, the sender's list. A writer that cannot be written in time is
+/// closed and taken out, and the writing goes on with the next.
+fn broadcast(writers: &mut List[Writer], message: &[]u8) {
+    let mut i: usize = 0;
+    while i < writers.len {
+        if write_to(&mut writers.items_mut()[i].to, message) {
+            i += 1;
         } else {
-            close_writer(writer);
+            let gone = writers.swap_remove(i);
+            gone.to.close();
         }
     }
-    let mut shut = List.create::[Writer](MAX_CLIENTS) else {
-        for writer in alive.take_all() { writer.to.close(); }
-        return;
-    }
-    with list = room.lock() {
-        for writer in alive.take_all() {
-            if is_gone(list, writer.id) {
-                shut.push(writer) else e { close_writer(e.value); }
-            } else {
-                list.writers.push(writer) else e {
-                    shut.push(e.value) else e2 { close_writer(e2.value); }
-                }
-            }
-        }
-    }
-    for writer in shut.take_all() { close_writer(writer); }
 }
 
 /// Appends `id`, the line and its end to `message`.
@@ -160,33 +121,66 @@ fn headed(id: u64, line: &[]u8, message: &mut List[u8]) else Failed uses allocat
     message.append("\n")?;
 }
 
-/// One connection: its writing half joins the shared list, and every line it reads goes to all writers. The line
-/// `quit` and an end of the connection part the writer from the list; the others are told that it left.
-fn talk(connection: Connection, room: &Shared) {
+/// Tells every writer that `id` did what `what` says, where a notice can be made.
+fn notice(writers: &mut List[Writer], id: u64, what: &[]u8) {
+    let mut message = List.create::[u8](64) else return;
+    headed(id, what, &mut message) else {
+        message.free();
+        return;
+    }
+    broadcast(writers, message.items());
+    message.free();
+}
+
+/// The one sender: it takes joins, lines and leaves from the queue and owns every writer alone. A writer whose
+/// line cannot be written is closed here, so no list of the gone is kept anywhere. It runs until the program ends.
+fn send() on worker(count: 1, endless: true) {
+    let mut writers = List.create::[Writer](MAX_CLIENTS) else return;
+    loop {
+        let event = queue.wait_pop(until: time.seconds(1).from_now()) else continue;
+        match event {
+            .join(id, to) => {
+                if writers.len >= MAX_CLIENTS {
+                    to.close();
+                } else {
+                    writers.push(Writer(id: id, to: to)) else e { close_writer(e.value); }
+                    notice(&mut writers, id, "joined the chat");
+                }
+            }
+            .say(id, text) => {
+                broadcast(&mut writers, text.items());
+                text.free();
+            }
+            .leave(id) => {
+                let mut at = writers.len;
+                for i in 0 ..< writers.len {
+                    if writers.items()[i].id == id { at = i; }
+                }
+                if at < writers.len {
+                    let gone = writers.swap_remove(at);
+                    gone.to.close();
+                    notice(&mut writers, id, "left the chat");
+                }
+            }
+        }
+    }
+}
+
+/// One connection: its writing half joins the sender, and every line it reads goes into the queue headed with its
+/// number. The line `quit` and an end of the connection part it from the chat; its leave is queued before its
+/// reading half closes, so the sender still holds what it closes.
+fn talk(connection: Connection) {
     let (mut incoming, outgoing) = connection.split() else e {
         e.value.close();
         return;
     }
-    let id = join(room, outgoing);
-    if id == 0 {
+    let id = next_id.fetch_add(1, .relaxed) +% 1;
+    if !enqueue(.join(id: id, to: outgoing)) {
         incoming.close();
         return;
     }
-    let mut message = List.create::[u8](LINE + 32) else {
-        leave(room, id);
-        incoming.close();
-        return;
-    }
-    defer message.free();
-    headed(id, "joined the chat", &mut message) else {
-        leave(room, id);
-        incoming.close();
-        return;
-    }
-    broadcast(room, message.items());
-    message.clear();
     let mut line = List.create::[u8](LINE) else {
-        leave(room, id);
+        let _ = enqueue(.leave(id));
         incoming.close();
         return;
     }
@@ -195,18 +189,15 @@ fn talk(connection: Connection, room: &Shared) {
         incoming.read_line(&mut line, most: LINE, until: time.seconds(600).from_now()) else break;
         if line.items().same("quit") { break; }
         if line.len == 0 { continue; }
-        message.clear();
-        headed(id, line.items(), &mut message) else break;
-        broadcast(room, message.items());
+        let mut message = List.create::[u8](LINE + 32) else break;
+        headed(id, line.items(), &mut message) else {
+            message.free();
+            break;
+        }
+        enqueue_say(id, message);
     } else {
     }
-    leave(room, id);
-    message.clear();
-    headed(id, "left the chat", &mut message) else {
-        incoming.close();
-        return;
-    }
-    broadcast(room, message.items());
+    let _ = enqueue(.leave(id));
     incoming.close();
 }
 
