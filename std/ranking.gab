@@ -27,7 +27,7 @@ pub fn Ranking.first(self: &Self) -> &T from self else Empty {
 
 pub fn Ranking.push(self: &mut Self, value: T) else Rejected[T]
     ensures self.len == old(self.len) + 1
-    ensures else self.len == old(self.len)
+    ensures else unchanged(self.len)
     uses allocate
 {
     let mut here = self.values.len;

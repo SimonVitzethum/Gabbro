@@ -265,7 +265,7 @@ the refusals and what to do about each.
 | `f::[u64](x)`, `Ring[u32, 64]` | with these types and numbers for the names in `[ ]` of the declaration (7.4) |
 | `sort.by(xs, \|a, b\| a.x < b.x)` | a function where it is used (7.5) |
 | `+%`, `+\|`, `+?` | wraps, stops at the end of the range, can fail; plain `+` is exact or refused (6.2) |
-| `==>`, `result`, `old(e)` | in clauses: implies; the result; `e` as it was before (7.1) |
+| `==>`, `result`, `old(e)`, `unchanged(e)` | in clauses: implies; the result; `e` as it was before; `e` is as it was before (7.2) |
 | `_`; `name:` before a loop | nothing is bound; a label for `break` and `continue` |
 
 ### 3.2 Attributes
@@ -1007,7 +1007,7 @@ record NotFound;
 | Clause | Meaning | Without it |
 |---|---|---|
 | `requires p` | the caller establishes `p` | inferred inside a module; on `pub`: `true` |
-| `ensures p` | holds at a normal return; `result` is the result, `old(e)` the value at entry | inferred; on `pub`: `true` |
+| `ensures p` | holds at a normal return; `result` is the result, `old(e)` the value at entry, `unchanged(e)` says that `e` still has it | inferred; on `pub`: `true` |
 | `ensures else p` | holds at a failing return; `error` is the error value | the same |
 | `uses ...` | everything the function may touch besides its parameters, and the atomics it uses through a `&` parameter | inferred; required on `pub` if not empty |
 | `costs n` | at most `n` steps (section 15); `costs steps: n, stack: m, memory: k` also at most `m` bytes of stack and `k` bytes that it allocates | inferred; on `pub`: no bound is known |
@@ -1088,13 +1088,14 @@ by value may be so too, `fn f(mut n: u32) { ... }`; it concerns the body alone a
 ### 7.2 The clause language
 
 A clause is an expression of type `bool` over parameters, locals, statics the function holds, `result`, `error` and
-`old(...)`. `assert p;` is a clause inside a body: decided there, then known. It never runs and is the usual answer to
-[`clause-needed`]. `assert false;` states that its place is never reached and ends the path. In a header a parameter is
-the one that the caller gave, also where the body has set it anew, and an `ensures` holds after the last `defer`. In a
-clause integers have no width: `a + b` cannot overflow, `a - b` may lie below 0 for a `u32` too, `a << n` is `a * 2^n`
-and `a >> n` is `a / 2^n` rounded down for every `n`, and `a as T` is `a`. `~a`, `a <<% n`, `a +% b` and their like have
-the width of their operands there too, so their result is that of the program. Of an element beyond the length and of
-the result of a division by 0 a clause knows nothing.
+`old(...)`. `unchanged(a, b)` is `same_bits(a, old(a)) && same_bits(b, old(b))`, and `unchanged(elements(xs))` is
+`elements(xs) == old(elements(xs))`. `assert p;` is a clause inside a body: decided there, then known. It never runs and
+is the usual answer to [`clause-needed`]. `assert false;` states that its place is never reached and ends the path. In a
+header a parameter is the one that the caller gave, also where the body has set it anew, and an `ensures` holds after
+the last `defer`. In a clause integers have no width: `a + b` cannot overflow, `a - b` may lie below 0 for a `u32` too,
+`a << n` is `a * 2^n` and `a >> n` is `a / 2^n` rounded down for every `n`, and `a as T` is `a`. `~a`, `a <<% n`, `a +%
+b` and their like have the width of their operands there too, so their result is that of the program. Of an element
+beyond the length and of the result of a division by 0 a clause knows nothing.
 
 ```gabbro
 record Accounts {
@@ -1107,7 +1108,7 @@ record Accounts {
 fn Accounts.move(self: &mut Accounts, source: usize, target: usize, amount: u64)
     requires source < 64 && target < 64 && source != target && !self.frozen[target]
     requires amount <= self.balance[source] && self.balance[target] + amount <= 1 << 40
-    ensures sum_of(i in 0 ..< 64: self.balance[i]) == old(sum_of(i in 0 ..< 64: self.balance[i]))
+    ensures unchanged(sum_of(i in 0 ..< 64: self.balance[i]))
 {
     self.balance[source] -= amount;
     self.balance[target] += amount;
@@ -1236,12 +1237,12 @@ pub fn inverse_of(n: u64) -> u64 else Failed
 | false for some values | it is refused with them [`assert-unproven`]: what data may make false is tested by an `if` |
 | undecided within the limit, or refused as `clause-form` | `p` runs. If it is false the block does, which leaves [`handler-falls-through`]; after it `p` is known, as after an `if` |
 
-`p` holds only what code can compute, so no `old`, `written`, `given` and the like [`check-impossible`], and nothing
-labelled [`secret-timing`]. A quantifier runs as a loop over its range, numbers have no width there either, and what it
-reads is proven as in any expression. The steps count in `costs`. No other clause ever runs and the compiler adds none;
-a caller may write a `check` before a call. A `check` with a `forall` before a loop takes the place of a test in each
-pass, `check forall i in 0 ..< n: place[i] < xs.len else { ... }`, and runs in vectors. Each stands in the build report
-with its cost, and `checks: n` of the policy is the most a program may have, 0 for none [`check-limit`].
+`p` holds only what code can compute, so no `old`, `unchanged`, `written`, `given` and the like [`check-impossible`],
+and nothing labelled [`secret-timing`]. A quantifier runs as a loop over its range, numbers have no width there either,
+and what it reads is proven as in any expression. The steps count in `costs`. No other clause ever runs and the compiler
+adds none; a caller may write a `check` before a call. A `check` with a `forall` before a loop takes the place of a test
+in each pass, `check forall i in 0 ..< n: place[i] < xs.len else { ... }`, and runs in vectors. Each stands in the build
+report with its cost, and `checks: n` of the policy is the most a program may have, 0 for none [`check-limit`].
 
 ### 7.3 Borrows
 
@@ -2081,7 +2082,7 @@ pub fn unwritten.append[T: copied](self: &mut Self, source: &[]T)
     ensures same_bits(&self.filled()[old(written(self)) ..< written(self)], source);
 /// The part that is written.
 pub fn unwritten.filled(self: &mut? Self) -> &mut? []T from self
-    ensures result.len == written(self) && written(self) == old(written(self));
+    ensures result.len == written(self) && unchanged(written(self));
 pub fn unwritten.take_last(self: &mut Self) -> T
     requires written(self) > 0
     ensures written(self) == old(written(self)) - 1 && same_bits(result, old(self.filled()[written(self) - 1]))
@@ -2137,10 +2138,10 @@ pub fn arena.add(self: &mut Self, value: T) -> item[T] else OutOfMemory
     ensures self.index(result) == old(self.len) && self.len == old(self.len) + 1
     ensures same_bits(self.objects()[old(self.len)], value)
     ensures same_bits(&self.objects()[0 ..< old(self.len)], old(self.objects()))
-    ensures else same_bits(self.objects(), old(self.objects()));
+    ensures else unchanged(self.objects());
 /// Objects side by side, as many as there are values.
 pub fn arena.add_all(self: &mut Self, values: &[]T) -> item[[]T] else OutOfMemory
-    ensures else same_bits(self.objects(), old(self.objects()))
+    ensures else unchanged(self.objects())
     costs 32 + 16 * size_of::[[]T]();
 pub fn arena.get(self: &mut? Self, i: item[T]) -> &mut? T from self else Outside
     ensures self.index(i) < self.len && same_bits(*result, self.objects()[self.index(i)]);
@@ -4271,8 +4272,8 @@ pub fn slice.split[T: type](self: &mut? []T, at_index: usize) -> (left: &mut? []
 pub fn slice.swap[T: type](self: &mut []T, i: usize, j: usize)
     requires i < self.len && j < self.len
     ensures same_bits(self[i], old(self[j])) && same_bits(self[j], old(self[i]))
-    ensures forall k in 0 ..< self.len: k != i && k != j ==> same_bits(self[k], old(self[k]))
-    ensures elements(self) == old(elements(self));
+    ensures forall k in 0 ..< self.len: k != i && k != j ==> unchanged(self[k])
+    ensures unchanged(elements(self));
 /// The bytes are equal; the time tells how many.
 pub fn slice.same(self: &[]u8, other: &[]u8) -> bool
     ensures result ==> same_bits(self, other)
@@ -4305,7 +4306,7 @@ pub fn slice.copy_from[T: copied](self: &mut []T, source: &[]T)
 pub fn slice.move_within[T: copied](self: &mut []T, source: usize, target: usize, count: usize)
     requires source + count <= self.len && target + count <= self.len
     ensures same_bits(&self[target ..< target + count], old(&self[source ..< source + count]))
-    ensures forall i in 0 ..< self.len: i < target || i >= target + count ==> same_bits(self[i], old(self[i]))
+    ensures forall i in 0 ..< self.len: i < target || i >= target + count ==> unchanged(self[i])
     costs 16 * count;
 @field pub fn view.extents(self: &Self) -> &[R]usize from self;
 @field pub fn view.len(self: &Self) -> usize;
@@ -4327,8 +4328,8 @@ names say, `wide[number]`, `wide[integer]` and `wide[floating]` by them and by t
 atomic holds (11.3), `register_value` by `wire` types, the address of a loan, a `message_target` and, as part of a
 register, `bool` and integers of any width. `decode` uses the clause `invariant` of `L` as its test. `x.replace` is an
 operation of every mutable place, `copy` of every one that has a copy, `min` and `max` of every number. Only clauses
-have `old`, `written`, `elements`, `distinct`, `ring`, `given`, `given_empty`, `uniform`, `together`, `objects_of`,
-`depth_of`.
+have `old`, `unchanged`, `written`, `elements`, `distinct`, `ring`, `given`, `given_empty`, `uniform`, `together`,
+`objects_of`, `depth_of`.
 
 A type with a range, `u32 in 1 ..= 9`, is `plain`, `copied` and `readable`, and `zeroable` if 0 lies in it. It
 implements none of the interfaces with which one computes, `number`, `integer`, `floating`, `register_word` and
@@ -4986,31 +4987,31 @@ pub fn table.child(self: &mut table, i: usize) -> &mut table from self else NoTa
 pub fn table.set_leaf(self: &mut table, i: usize, frame: own[pages], allowed: right)
     requires i < self.entries && self.state(i) == .empty && frame.len == span(self.level)
     requires allowed == .read || allowed == .read_write
-    ensures self.level == old(self.level) && self.entries == old(self.entries);
+    ensures unchanged(self.level, self.entries);
 /// The same for pages that several entries name.
 pub fn table.set_common_leaf(self: &mut table, i: usize, frame: own[common[pages]], allowed: right)
     requires i < self.entries && self.state(i) == .empty && frame.len == span(self.level)
     requires allowed == .read || allowed == .read_write
-    ensures self.level == old(self.level) && self.entries == old(self.entries);
+    ensures unchanged(self.level, self.entries);
 /// For `.execute`, as a loan for it: caches are cleaned and every processor fetches anew before it returns.
 pub fn table.set_code_leaf(self: &mut table, i: usize, frame: own[common[pages]])
     requires i < self.entries && self.state(i) == .empty && frame.len == span(self.level)
-    ensures self.level == old(self.level) && self.entries == old(self.entries)
+    ensures unchanged(self.level, self.entries)
     uses wait processors
     costs 1600 + 16 * frame.len + 400 * cpu.count();
 pub fn table.set_branch(self: &mut table, i: usize, child: own[table])
     requires i < self.entries && self.state(i) == .empty && child.level + 1 == self.level
-    ensures self.level == old(self.level) && self.entries == old(self.entries);
+    ensures unchanged(self.level, self.entries);
 pub fn table.clear_usage(self: &mut table, i: usize)
     requires i < self.entries
-    ensures self.level == old(self.level) && self.entries == old(self.entries);
+    ensures unchanged(self.level, self.entries);
 /// The entry is `.leaving` until `invalidate` gives the pages or the table, which no processor can reach then. So
 /// `state` is asked again before another page is set there. NoTable for an entry that is empty, leaving, lent or
 /// reserved, and for a table in which not every entry is empty.
 pub fn table.take(self: &mut table, i: usize) -> Stale else NoTable
     requires i < self.entries
-    ensures self.level == old(self.level) && self.entries == old(self.entries)
-    ensures else self.level == old(self.level) && self.entries == old(self.entries);
+    ensures unchanged(self.level, self.entries)
+    ensures else unchanged(self.level, self.entries);
 @ends pub fn Stale.invalidate(self: Stale) -> Removed else Quarantined
     uses wait processors
     costs 1600 + 400 * cpu.count();
@@ -5371,22 +5372,19 @@ pub interface PriorityScheduler {
     fn add[P: usize, N: u64](self: &mut Self, thread: own[execution]) -> usize else Rejected[own[execution]]
         ensures self.holds(result, old(thread.number)) && self.level(result) == old(thread.priority)
         ensures old(self.holds(P, N))
-            ==> self.holds(P, N) && self.level(P) == old(self.level(P)) && self.turn(P) == old(self.turn(P))
-            && self.turn(P) < self.turn(result)
-        ensures else old(self.holds(P, N))
-            ==> self.holds(P, N) && self.level(P) == old(self.level(P)) && self.turn(P) == old(self.turn(P));
+            ==> self.holds(P, N) && unchanged(self.level(P), self.turn(P)) && self.turn(P) < self.turn(result)
+        ensures else old(self.holds(P, N)) ==> self.holds(P, N) && unchanged(self.level(P), self.turn(P));
     fn next[P: usize, N: u64, Q: usize, M: u64](self: &mut Self) -> own[execution] else Empty
         ensures old(self.holds(P, N))
-            ==> result.number == N
-            || self.holds(P, N) && self.level(P) == old(self.level(P)) && self.turn(P) == old(self.turn(P))
+            ==> result.number == N || self.holds(P, N) && unchanged(self.level(P), self.turn(P))
         ensures old(self.holds(P, N) && self.holds(Q, M)
             && (self.level(P) < self.level(Q) || self.level(P) == self.level(Q) && self.turn(Q) < self.turn(P)))
             ==> self.holds(P, N)
         ensures else !old(self.holds(P, N));
     /// Gives the waiting thread `number` at least this priority; its turn stays.
     fn raise[P: usize, N: u64](self: &mut Self, number: u64, priority: u8)
-        ensures old(self.holds(P, N)) ==> self.holds(P, N) && self.turn(P) == old(self.turn(P))
-        ensures old(self.holds(P, N)) && N != number ==> self.level(P) == old(self.level(P))
+        ensures old(self.holds(P, N)) ==> self.holds(P, N) && unchanged(self.turn(P))
+        ensures old(self.holds(P, N)) && N != number ==> unchanged(self.level(P))
         ensures old(self.holds(P, number)) ==> self.level(P) == old(self.level(P)).max(priority);
 }
 // gabbro/fiber.gab
@@ -7592,18 +7590,18 @@ float       = single | FLOAT ;
 ```
 
 `single`, `truth`, `value`, `slice` and `place` are paths (`a.b[n].c`), constants, `true`, `false`, a case without parts
-(`state == .full`), `old` of a path, and calls of functions of the program without `uses`, loops and failure, which are
-unfolded, a `match` or `if` as a choice between its branches. A call that is not unfolded, because it is recursive or an
-operation of a type of section 3.4, is an unknown function of its arguments of which its `ensures` are known; but `min`
-and `max` of whole numbers are the choice between the two, and `wrap` is the rest modulo two to the width. Of a
-recursive one whose body has a form that is unfolded, one step is known too, where its `requires` hold: that the call is
-the value of the body, in which the calls of the function itself are unknown and bring no further step. The measure
-makes that a definition, so no such fact contradicts another. A call whose body is one `return` of a `&mut` part of an
-argument is unfolded at its caller too, as is `filled_mut`: what is written through `xs.items_mut()` is what
-`xs.items()` then reads. `value` is of any plain or opaque type without floats, whole arrays included; `same_bits`
-compares values and `range`s of every type, linear ones too, and is `==` for those without floats. Two `range`s are
-equal when they are equally long and each place holds what the same place of the other holds. Four side conditions
-complete the grammar:
+(`state == .full`), `old` of a path, `unchanged` as what it stands for (7.2), and calls of functions of the program
+without `uses`, loops and failure, which are unfolded, a `match` or `if` as a choice between its branches. A call that
+is not unfolded, because it is recursive or an operation of a type of section 3.4, is an unknown function of its
+arguments of which its `ensures` are known; but `min` and `max` of whole numbers are the choice between the two, and
+`wrap` is the rest modulo two to the width. Of a recursive one whose body has a form that is unfolded, one step is known
+too, where its `requires` hold: that the call is the value of the body, in which the calls of the function itself are
+unknown and bring no further step. The measure makes that a definition, so no such fact contradicts another. A call
+whose body is one `return` of a `&mut` part of an argument is unfolded at its caller too, as is `filled_mut`: what is
+written through `xs.items_mut()` is what `xs.items()` then reads. `value` is of any plain or opaque type without floats,
+whole arrays included; `same_bits` compares values and `range`s of every type, linear ones too, and is `==` for those
+without floats. Two `range`s are equal when they are equally long and each place holds what the same place of the other
+holds. Four side conditions complete the grammar:
 
 1. In a `body` an index `i` occurs in four ways only: as a whole subscript, `a[i]`, `a[i].f` or `a[i][n]` with a number
    `n` without an index, and where such an element is an index itself, `a[b[i]]`, there too; in a comparison that a
@@ -7655,7 +7653,7 @@ kinds is refused by its form; it is written as two clauses, as `sort.ascending_b
 // std/sort.gab, excerpt
 pub fn ascending_by_heap[T: integer](xs: &mut []T)
     ensures forall i, j in 0 ..< xs.len: i <= j ==> xs[i] <= xs[j]
-    ensures elements(xs) == old(elements(xs))
+    ensures unchanged(elements(xs))
     costs 21_000 + 400_000 * xs.len
 {
     let n = xs.len;
@@ -7866,9 +7864,9 @@ An endless loop or a callee without a bound has none. That is refused only where
 `requires` is the conjunction of the conditions of the partial operations of the body that are not proven there and that
 can be written over the parameters by substitution along the statements before the first loop, at most eight. `ensures`
 is `same_bits(result, e)` when the body is free of loops and has one `return e;`, the range of the result otherwise, and
-`same_bits(p, old(p))` for every place behind a `&mut` parameter that the body does not write. Here `e` is written by
-the same substitution over the parameters as they were given, and over the places behind them in the state in which `e`
-was computed; if a `defer` or the body changes one of these afterwards, or a step has no form there, the range is what
+`unchanged(p)` for every place behind a `&mut` parameter that the body does not write. Here `e` is written by the same
+substitution over the parameters as they were given, and over the places behind them in the state in which `e` was
+computed; if a `defer` or the body changes one of these afterwards, or a step has no form there, the range is what
 remains. Members of a cycle of calls write their clauses.
 
 ### 22.9 Expansions
