@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.Decls.Single
+public import Core.Lang.M0a.Proofs.Front.Held
 public import Core.Lang.M0a.Proofs.Goal.Bounded
 public import Core.Lang.M0a.Proofs.Goal.Entry
 
@@ -56,11 +57,35 @@ theorem model_form (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : �
   rw [CodeModel.code, hp.headed.devices, he] at hi
   exact hi
 
+/-- The text of a program in order, of one context or of several. -/
+def Ordered (t : String) : Prop := ∃ p : Prog, p.Ok ∧ p.text = t
+
+theorem Ordered.headed {t : String} (h : Ordered t) : ∃ a b c d e, Headed a b c d e t := by
+  obtain ⟨p, hp, rfl⟩ := h
+  exact ⟨_, _, _, _, _, hp.headed⟩
+
+theorem Ordered.row {t : String} (h : Ordered t) {i : Nat} (hi : i ∈ rowsNamed ∨ i = 29 ∨ i = 30) :
+    i ∈ rowsOfText t := by
+  obtain ⟨p, hp, rfl⟩ := h
+  exact hp.rows hi
+
+theorem Ordered.form {t : String} (h : Ordered t) (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t)
+    {pc : Nat} {i : Instr} (hi : (M.code t).instr pc = some i) : TeamForm i := by
+  obtain ⟨p, hp, rfl⟩ := h
+  refine (Prog.heldForm (p := p) (pc := pc) ?_).team
+  rw [CodeModel.code, hp.headed.devices, he] at hi
+  exact hi
+
 section model
 
 variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
 
 include ha
+
+theorem model_ordered {t : String} (h : M.accepts t = true) : Ordered t := by
+  rw [ha] at h
+  obtain ⟨p, hp, rfl⟩ := accepts_program h
+  exact ⟨p, hp.toOk, rfl⟩
 
 theorem model_headed {t : String} (h : M.accepts t = true) : ∃ a b c d e, Headed a b c d e t := by
   rw [ha] at h
