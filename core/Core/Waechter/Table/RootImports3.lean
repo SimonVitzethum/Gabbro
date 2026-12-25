@@ -245,6 +245,9 @@ public import Core.Lang.M0a.Proofs.Image.Live.Fair
 public import Core.Lang.M0a.Proofs.Image.Live.Program
 public import Core.Lang.M0a.Proofs.Image.Live.Step
 public import Core.Lang.M0a.Proofs.Image.Live.Moves
+public import Core.Lang.M0a.Proofs.Image.Live.Crew.Near
+public import Core.Lang.M0a.Proofs.Image.Live.Crew.Sum
+public import Core.Lang.M0a.Proofs.Image.Live.Crew.Kept
 public import Core.Lang.M0a.Proofs.Live.Stops
 public import Core.Lang.M0a.Proofs.Live.Loops
 public import Core.Lang.M0a.Proofs.Image.Compare.Call

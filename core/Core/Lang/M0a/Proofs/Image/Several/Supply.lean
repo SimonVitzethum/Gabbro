@@ -31,6 +31,23 @@ theorem Fresh.world (h : Fresh W B s) : World tr img W 0 B s where
   ended k _ hk := by cases (h.book.done k).symm.trans hk
   words := h.words
 
+theorem Fresh.ordered (h : Fresh W B s) : Ordered tr img W 0 B := by
+  refine ⟨fun _ _ _ _ i hi => absurd hi (Nat.not_lt_zero i), fun b k hb => .inl (h.book.own b k hb),
+    fun _ _ _ _ _ _ i hi => absurd hi (Nat.not_lt_zero i), fun k x hx => ?_,
+    fun i hi => absurd hi (Nat.not_lt_zero i), fun l => ?_⟩
+  · rw [h.book.pend k] at hx
+    cases hx
+  · obtain ⟨h2, h3, h4⟩ : (B.ring l).Unused := h.book.ring l
+    refine ⟨h2 ▸ List.nodup_nil, fun k hk => (none_in h2 hk).elim, fun h5 => ?_, ?_, fun b hb _ => ⟨?_, ?_⟩,
+      fun w b hw hb => ⟨?_, fun i hi => absurd hi (Nat.not_lt_zero i)⟩, fun r hr => ?_⟩
+    · cases h3.symm.trans h5
+    · rw [h2]
+      exact Nat.two_pow_pos 64
+    · exact h.book.locks l b (.inr hb)
+    · exact fun i hi => absurd hi (Nat.not_lt_zero i)
+    · exact h.book.locks l b (.inl ⟨w, hw, hb⟩)
+    · cases h4.symm.trans hr
+
 /-- The last step of a run leads to its last state. -/
 theorem SRun.last (h : SRun img os hw s tr s') : ∀ {i : Nat} {u : SState} {e : SEv}, tr[i]? = some (u, e) →
     i + 1 = tr.length → SStep img.code os hw u e s' := by
@@ -94,22 +111,7 @@ theorem SRun.books (hr : SRun img os hw s tr s') (hcold : tr.Cold)
     | zero =>
       intro u e hu
       cases hr.head hu
-      refine ⟨h0.world, ⟨fun _ _ _ _ i hi => absurd hi (Nat.not_lt_zero i), fun b k hb => .inl (h0.book.own b k hb),
-        fun _ _ _ _ _ _ i hi => absurd hi (Nat.not_lt_zero i), fun k x hx => ?_,
-        fun i hi => absurd hi (Nat.not_lt_zero i), fun l => ?_⟩, hI⟩
-      · rw [show (G 0).pend k = [] from h0.book.pend k] at hx
-        cases hx
-      · obtain ⟨h2, h3, h4⟩ : (B.ring l).Unused := h0.book.ring l
-        show Queued tr img W 0 B l (B.ring l)
-        refine ⟨h2 ▸ List.nodup_nil, fun k hk => (none_in h2 hk).elim, fun h5 => ?_, ?_, fun b hb _ => ⟨?_, ?_⟩,
-          fun w b hw hb => ⟨?_, fun i hi => absurd hi (Nat.not_lt_zero i)⟩, fun r hr => ?_⟩
-        · cases h3.symm.trans h5
-        · rw [h2]
-          exact Nat.two_pow_pos 64
-        · exact h0.book.locks l b (.inr hb)
-        · exact fun i hi => absurd hi (Nat.not_lt_zero i)
-        · exact h0.book.locks l b (.inl ⟨w, hw, hb⟩)
-        · cases h4.symm.trans hr
+      exact ⟨h0.world, h0.ordered, hI⟩
     | succ n ih => exact (hf n (G n) ih).2.2
   refine ⟨G, ⟨h0.book, fun n hn => (hf n (G n) (all n)).1 hn,
     fun n hn => (hf n (G n) (all n)).2.1 hn⟩, fun n s e hn => ⟨(all n s e hn).1, (all n s e hn).2.2⟩, ?_⟩
