@@ -4406,10 +4406,11 @@ A `&mut` slice gives chunks that can be stored to. `bits_of[N]` is the unsigned 
 **`std.text`.** Text is a row of bytes, by convention UTF-8. A line is a list of parts, each of which says what it is,
 and one call writes them all or, where the memory does not suffice, nothing. So it fails in one place, and `write` needs
 no heap. A text with holes is that list: `{e}` stands for the parts of `e.printed()`, where `e` is an expression without
-a `STRING` in it. Where `[N]Part` is expected, a text gives an array: its parts, then empty ones; more than `N` are
-refused [`type-mismatch`]. What a type prints is its implementation of `Printed`, found when the program is translated;
-a `secret` has none, so no secret gets into a line. No number is turned into text before the call that writes it, and
-nothing is kept behind the caller's back:
+a `STRING` in it. The holes are computed from left to right before the call, as arguments are, and none holds a `?`: a
+way out of the function stands in the code, never in a text [`exit-impossible`]. Where `[N]Part` is expected, a text
+gives an array: its parts, then empty ones; more than `N` are refused [`type-mismatch`]. What a type prints is its
+implementation of `Printed`, found when the program is translated; a `secret` has none, so no secret gets into a line.
+No number is turned into text before the call that writes it, and nothing is kept behind the caller's back:
 
 ```gabbro
 // std/text.gab
@@ -8414,7 +8415,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `stack-too-small` | an entry whose stack need exceeds its stack; a recursion whose measure has no limit; with `stack: 0` a recursion or a call through a value | no `stack:`, a larger one, `x.free_all()`, or a loop instead of the recursion |
 | `failure-unhandled` | a call that can fail without `else` or `?`, also as a part of a larger expression with an `else`; a bounded loop whose bound may be used up, without `else`; an `else` that nothing can reach | `?`, or an `else`; none where nothing fails |
 | `handler-falls-through` | a handler after `let` or an assignment, or the block of a `check`, that reaches its end | `return`, `break`, `continue`, or `else v` |
-| `exit-impossible` | a `defer` block that leaves itself by `return`, `?`, `break` or `continue`; a pass of a loop `on` a pool that leaves the loop | a value that is set there and tested behind the block, for a pass a fold, `found \|= true;` |
+| `exit-impossible` | a `defer` block that leaves itself by `return`, `?`, `break` or `continue`; a pass of a loop `on` a pool that leaves the loop; a `?` in a hole of a text | a `let` before the text; a value that is set there and tested behind the block, for a pass a fold, `found \|= true;` |
 | `loop-without-progress` | an endless loop with a pass that neither waits, asks nor synchronises | a wait with a deadline in each pass, or a bound |
 | `passes-conflict` | two passes or lanes that may touch one place, one of them writing; the report gives both. A fold by a function whose values have two types | write only at the index of the pass, or fold (9.4); else section 19.8 |
 | `entry-called` | an entry called like a function | `f.start(...)`, or a function that both call |
