@@ -226,13 +226,9 @@ theorem serialised (h : ExecutionOfFrom code hw decl.outside decl.device decl.cl
   exact H.same c hc
 
 /-- Race freedom on A of a memory safe and confined program is its race freedom on B. -/
-theorem raceFree_of_A (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t0 img ua x)
-    (h0 : ∀ c, RestartTCtlOk code c (t0 c))
-    (hd : x.durRegion = none) (hc : ∀ pc ins, code.instr pc = some ins → ins.Threaded) (ha : x.Alone decl.outside)
-    (hm : x.Heeds decl) (hz : hw.zeroesFresh = true) (hp : Pages decl hw) (hs : SafeOnA code decl hw dom)
-    (hr : NoRaceOnA code decl hw
-        dom) : RaceFree x := by
-  have S := h.several hd hc ha hm hz hp hs hr
+theorem ExecutionOfFrom.raceFree
+    (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t0 img ua x)
+    (S : Several code decl hw dom x) (h0 : ∀ c, RestartTCtlOk code c (t0 c)) : RaceFree x := by
   obtain ⟨k, R, u, run, ix, L, H⟩ := h.beside S h0 (Nat.le_refl _)
   have hO := H.ordered
   have sharp : ∀ {i h ev a d}, x.event i = some (.access h ev a d) → ev.order.atomic = false →
@@ -255,6 +251,15 @@ theorem raceFree_of_A (h : ExecutionOfFrom code hw decl.outside decl.device decl
   · exact fun _ _ _ _ _ _ _ _ _ _ h => (S.plain _ _ h).elim
   · exact fun _ _ _ _ _ _ _ _ _ _ _ h => (S.plain _ _ h).elim
   · exact fun _ _ _ _ _ _ _ _ _ _ h => (S.plain _ _ h).elim
+
+/-- Race freedom on A of a memory safe and confined program is its race freedom on B. -/
+theorem raceFree_of_A (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t0 img ua x)
+    (h0 : ∀ c, RestartTCtlOk code c (t0 c))
+    (hd : x.durRegion = none) (hc : ∀ pc ins, code.instr pc = some ins → ins.Threaded) (ha : x.Alone decl.outside)
+    (hm : x.Heeds decl) (hz : hw.zeroesFresh = true) (hp : Pages decl hw) (hs : SafeOnA code decl hw dom)
+    (hr : NoRaceOnA code decl hw
+        dom) : RaceFree x :=
+  h.raceFree (h.several hd hc ha hm hz hp hs hr) h0
 
 /-- The steps of an instruction of such a program are of its context and befall no one. -/
 theorem _root_.Gabbro.Core.Ref.Exec.own {s : State} {c d : Nat} {l l' : Ctl} {tl : List (Ctx × Nat)} {ins : Instr}
