@@ -26,7 +26,7 @@ theorem Cast.Turn.gives (O : Z.Ok img os hw Q) (G : Z.Gives) (hc : Z.mem (γ k).
     (T : Z.Turn img os hw Q s e s' γ γ' k o μ ν t t') (hq : tr[n]? = some (s, e)) (ht : Z.Tells (γ k) x)
     (hop : tr.op img n = some (.give d b a w)) :
     ∃ y l, (∀ e ∈ y, ¬ Loud e) ∧ b = S.word (8 * Z.latch (.cell l)) ∧
-      (((γ k).ctx = 0 ∧ Z.mem d ∧ l ∈ Z.gifts d ∧ Enclosed (x ++ y) d) ∨
+      (((γ k).ctx = 0 ∧ Z.mem d ∧ l ∈ Z.gifts d ∧ Enclosed (x ++ y) d ∧ a = true) ∨
         ((γ k).ctx ≠ 0 ∧ d = 0 ∧ l ∈ Z.gifts (γ k).ctx)) := by
   obtain ⟨g₁, g₂, h1, h2, h3⟩ : ∃ g₁ g₂, img.ann μ.t.rip = some (.give g₁ g₂ a w) ∧ μ.t.reg g₁ = d ∧
       μ.t.reg g₂ = b := by
@@ -60,7 +60,7 @@ theorem Cast.Turn.gives (O : Z.Ok img os hw Q) (G : Z.Gives) (hc : Z.mem (γ k).
           rw [m2] at h8
           refine ⟨y, l, h4, h3.symm.trans h7, .inl ?_⟩
           rw [← h2, h8]
-          exact ⟨rfl, a1, a2, a3⟩
+          exact ⟨rfl, a1, a2, a3, rfl⟩
         | @grant l x t b y h6 h7 h8 =>
           obtain ⟨a1, a2, a3⟩ := G.back hc m4
           cases h6.symm.trans (O.yard _ hc)
