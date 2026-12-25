@@ -4,7 +4,9 @@ public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Regions.Program
 public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Labels.Program
 public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Memory.Program
 public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Answers.Program
+public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Leaks.Program
 public import Core.Lang.M0a.Proofs.Image.Cast.Text.Speaks
+public import Core.Lang.M0a.Proofs.Image.Several.Text.Again
 
 /-
   The guarantees on machine S proved so far for the image of a program that starts contexts, in the wording of
@@ -21,7 +23,7 @@ open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal
     today's programs beyond that their text has no form they speak of: no mark shows it (`askProvenance`, `current`,
     `cryptoHygiene`, `constTime`, `switchesDeclared`), or no header declares it (`budgetsMet`, `holdWithin`,
     `crashConsistent`, `protocolsKept`, `releasesDeclared`). A form that brings one of these needs its own proof. -/
-structure CrewKept (tr : S.STrace) (img : S.SImage) : Prop where
+structure CrewKept (tr : S.STrace) (img : S.SImage) (s : S.SState) : Prop where
   raceFree : S.RaceFree tr img
   lockDiscipline : S.LockDiscipline tr img
   lockExclusive : S.LockExclusive tr img
@@ -45,16 +47,17 @@ structure CrewKept (tr : S.STrace) (img : S.SImage) : Prop where
   storesWithinLabel : S.StoresWithinLabel tr img
   answersCurrent : S.AnswersCurrent tr img
   memoryWithin : S.MemoryWithin tr img
+  noLeak : S.NoLeak tr img s
 
 theorem Crowded.kept {tr : S.STrace} {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} (h : Crowded img tr)
     (b : Bare img.decl) (hl : ∀ l, img.decl.holdLimit l = none) (hr : S.SRun img os hw (S.SState.start os) tr s)
     (hs : S.RaceFree tr img ∧ S.LockExclusive tr img ∧ S.LockDiscipline tr img)
     (hq : S.Required tr img) (hk : S.ReachKept tr img) (hd : S.Disjoint tr img)
     (hf : S.NoDownFlow tr img ∧ S.StoresWithinLabel tr img) (ha : S.AnswersCurrent tr img)
-    (hm : S.MemoryWithin tr img) : CrewKept tr img :=
+    (hm : S.MemoryWithin tr img) (hn : S.NoLeak tr img s) : CrewKept tr img s :=
   ⟨hs.1, hs.2.2, hs.2.1, h.clausesKept, h.askProvenance, h.ctxKnown, h.current, h.cryptoHygiene, h.constTime,
     h.budgetsMet b, h.holdWithin hl, h.crashConsistent b, h.protocolsKept b, h.releasesDeclared b, h.oncePerStart hr,
-    h.switchesDeclared, hq, hk, hd, hf.1, hf.2, ha, hm⟩
+    h.switchesDeclared, hq, hk, hd, hf.1, hf.2, ha, hm, hn⟩
 
 theorem sdecl_hold (M : CodeModel) {limit parties : Nat} {links questions starts : List Nat} {text : String}
     (cls : Headed limit parties links questions starts text) (l : Nat) : (M.sdeclOf text).holdLimit l = none :=
@@ -125,18 +128,35 @@ theorem Prog.Ok.crew_labels (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS
   exact ⟨⟨C.noDownFlow H hl h0 b.persistent hrun, C.storesWithinLabel H hl h0 b.persistent hrun⟩,
     C.erasure H hl h0 b.persistent hrun⟩
 
+omit hr ho in
+/-- **A thread of a program that starts contexts leaves no region and no lock behind**; the place of a lock that context
+    `0` gives up is free. -/
+theorem Prog.Ok.crew_leaks (hos : S.OsOk (M.scontract p.text) os) {tr : S.STrace} {s : S.SState}
+    {γ : Nat → Nat → Tale} {K : Nat → S.Ledger.Book} {V : Nat → S.SState}
+    (O : (p.cast hp).Ok (M.simage p.text) os hw (p.lockSites hp)) (hF : S.Ledger.Firm (M.simage p.text) os hw)
+    (C : Crowded (M.simage p.text) tr) (hE : S.LockExclusive tr (M.simage p.text))
+    (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
+    (h : S.Ledger.Annals ((p.cast hp).trail (M.simage p.text) os (p.lockSites hp)) tr (M.simage p.text) os hw
+      (p.lockSites hp) ((p.cast hp).start 0) tr.length γ K V) (hs : V tr.length = s) :
+    S.NoLeak tr (M.simage p.text) s := by
+  have hio : (M.simage p.text).io = (M.scontract p.text).io := by rw [CodeModel.simage, image_io]
+  exact Cast.noLeak O (Prog.Ok.orders hp) (Prog.Ok.plots hp hc) (Prog.Ok.racked hp) (Prog.Ok.gives hp)
+    hos.disjointMaps h (entry_main hp) C.first hE (fun _ _ => C.not_op rfl) (S.Ledger.run_cold hF hrun)
+    (fun n args r => (hos.mapsAgree n args r).trans (by rw [hio]))
+    (fun n args => (hos.unmapsAgree n args).trans (by rw [hio])) (fun _ _ => C.not_op rfl) hs
+
 /-- **Every run of the image of a program that starts contexts keeps the guarantees above.** -/
 theorem Prog.Ok.crew_run (hm : M.lockMemory = lockMemory) (hos : S.OsOk (M.scontract p.text) os)
     (hh : M.hwOkS p.text hw) {tr : S.STrace} {s : S.SState}
     (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
-    (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined) : CrewKept tr (M.simage p.text) := by
+    (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined) : CrewKept tr (M.simage p.text) s := by
   have b : Bare (M.simage p.text).decl := by
     rw [simage_decl]
     exact sdecl_bare M hp.headed
   have hl : ∀ l, (M.simage p.text).decl.holdLimit l = none := by
     rw [simage_decl]
     exact sdecl_hold M hp.headed
-  obtain ⟨_, _, _, h, _⟩ := Prog.Ok.crew_history hp hc M hr ho hos hh hrun hout
+  obtain ⟨_, _, _, h, hs, _⟩ := Prog.Ok.crew_history hp hc M hr ho hos hh hrun hout
   exact (Prog.Ok.crowded M hr ho hp hc hos hh hrun hout).kept b hl hrun
     (Prog.Ok.crew_legs hp hc M hr ho hos hh hrun hout)
     (Cast.required (Prog.Ok.cast hp hc M hr ho hos hh) (Prog.Ok.orders hp) h)
@@ -148,6 +168,8 @@ theorem Prog.Ok.crew_run (hm : M.lockMemory = lockMemory) (hos : S.OsOk (M.scont
     (Cast.memoryWithin (Prog.Ok.cast hp hc M hr ho hos hh) (Prog.Ok.orders hp) (Prog.Ok.plots hp hc)
       (Prog.Ok.racked hp) hos.disjointMaps (Prog.Ok.budget hp hc M ho) h
       (Prog.Ok.crew_disjoint hp hc M hm (Prog.Ok.cast hp hc M hr ho hos hh) hos.disjointMaps h))
+    (Prog.Ok.crew_leaks hp hc M hos (Prog.Ok.cast hp hc M hr ho hos hh) (firm_crew hp hc M hr ho hos hh)
+      (Prog.Ok.crowded M hr ho hp hc hos hh hrun hout) (Prog.Ok.crew_legs hp hc M hr ho hos hh hrun hout).2.1 hrun h hs)
 
 /-- **The guarantees of the image of a program that starts contexts that are proved.** Only `EffectsFaithful` speaks of
     what its runs do; the others hold because no header of today declares what they speak of. -/
