@@ -52,6 +52,7 @@ structure CrewKept (tr : S.STrace) (img : S.SImage) (hw : S.SHw) (s : S.SState) 
   memSafe : S.MemSafe tr img
   typed : S.Typed tr img
   confined : S.Confined tr img hw
+  sharedMarked : S.SharedMarked tr img hw
 
 theorem Crowded.kept {tr : S.STrace} {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} (h : Crowded img tr)
     (b : Bare img.decl) (hl : ∀ l, img.decl.holdLimit l = none) (hr : S.SRun img os hw (S.SState.start os) tr s)
@@ -59,10 +60,11 @@ theorem Crowded.kept {tr : S.STrace} {img : S.SImage} {os : S.Os} {hw : S.SHw} {
     (hq : S.Required tr img) (hk : S.ReachKept tr img) (hd : S.Disjoint tr img)
     (hf : S.NoDownFlow tr img ∧ S.StoresWithinLabel tr img) (ha : S.AnswersCurrent tr img)
     (hm : S.MemoryWithin tr img) (hn : S.NoLeak tr img s)
-    (hsafe : S.MemSafe tr img ∧ S.Typed tr img ∧ S.Confined tr img hw) : CrewKept tr img hw s :=
+    (hsafe : S.MemSafe tr img ∧ S.Typed tr img ∧ S.Confined tr img hw ∧ S.SharedMarked tr img hw) :
+    CrewKept tr img hw s :=
   ⟨hs.1, hs.2.2, hs.2.1, h.clausesKept, h.askProvenance, h.ctxKnown, h.current, h.cryptoHygiene, h.constTime,
     h.budgetsMet b, h.holdWithin hl, h.crashConsistent b, h.protocolsKept b, h.releasesDeclared b, h.oncePerStart hr,
-    h.switchesDeclared, hq, hk, hd, hf.1, hf.2, ha, hm, hn, hsafe.1, hsafe.2.1, hsafe.2.2⟩
+    h.switchesDeclared, hq, hk, hd, hf.1, hf.2, ha, hm, hn, hsafe.1, hsafe.2.1, hsafe.2.2.1, hsafe.2.2.2⟩
 
 theorem sdecl_hold (M : CodeModel) {limit parties : Nat} {links questions starts : List Nat} {text : String}
     (cls : Headed limit parties links questions starts text) (l : Nat) : (M.sdeclOf text).holdLimit l = none :=
@@ -152,14 +154,16 @@ theorem Prog.Ok.crew_leaks (hos : S.OsOk (M.scontract p.text) os) {tr : S.STrace
 
 /-- **A program that starts contexts is safe in memory**: each access of its threads lies in a live and mapped region
     its thread holds, on one word of its layout, or works on a lock in the words of that lock. What a context gives is
-    the place of a lock, live and held, and it goes to a context that runs; its private memory stays its own. -/
+    the place of a lock, live and held, and it goes to a context that runs; its private memory stays its own.
+    What another thread can see it marks. -/
 theorem Prog.Ok.crew_safe (hm : M.lockMemory = lockMemory) (hos : S.OsOk (M.scontract p.text) os)
     (hh : M.hwOkS p.text hw) {tr : S.STrace} {s : S.SState}
     (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
     (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined) {γ : Nat → Nat → Tale} {K : Nat → S.Ledger.Book}
     {V : Nat → S.SState} (h : S.Ledger.Annals ((p.cast hp).trail (M.simage p.text) os (p.lockSites hp)) tr
       (M.simage p.text) os hw (p.lockSites hp) ((p.cast hp).start 0) tr.length γ K V) :
-    S.MemSafe tr (M.simage p.text) ∧ S.Typed tr (M.simage p.text) ∧ S.Confined tr (M.simage p.text) hw := by
+    S.MemSafe tr (M.simage p.text) ∧ S.Typed tr (M.simage p.text) ∧ S.Confined tr (M.simage p.text) hw ∧
+      S.SharedMarked tr (M.simage p.text) hw := by
   have b : Bare (M.simage p.text).decl := by
     rw [simage_decl]
     exact sdecl_bare M hp.headed
@@ -184,7 +188,9 @@ theorem Prog.Ok.crew_safe (hm : M.lockMemory = lockMemory) (hos : S.OsOk (M.scon
       b.persistent hW b,
     Cast.typed O R P N G hos.disjointMaps (entry_main hp) C.first h hp' hw' F B hE hos.loads.symm b.persistent hW,
     Cast.confined O R P N G hos.disjointMaps (entry_main hp) C.first h hp' hw' hE b.durable (fun _ _ => C.not_op rfl)
-      fun c hc => Prog.Ok.inside hp M hc⟩
+      fun c hc => Prog.Ok.inside hp M hc,
+    Cast.sharedMarked O R P N G hos.disjointMaps (entry_main hp) C.first h hp' hw' F B hE hos.loads.symm b.persistent hW
+      (Prog.Ok.crew_disjoint hp hc M hm O hos.disjointMaps h)⟩
 
 /-- **Every run of the image of a program that starts contexts keeps the guarantees above.** -/
 theorem Prog.Ok.crew_run (hm : M.lockMemory = lockMemory) (hos : S.OsOk (M.scontract p.text) os)

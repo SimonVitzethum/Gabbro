@@ -76,21 +76,25 @@ theorem Cast.own_region (hk : tr.thread i = some k) (hu : (V i).threads k = some
   ⟨m, h1, Cast.alive O R P N hap h h1 hk, Cast.owned O R P N G hap h hp hw' h1 hk hu hd hr⟩
 
 omit R P G hap h0 hz h hp hw' in
-/-- What the lines may reach lies in a region of the thread. -/
+/-- What the lines may reach lies in the private memory of the thread, or in a room. -/
 theorem Cast.May.region (H : Z.Grounds ls) (hc : Z.mem g.ctx) {y : List Exchange} (ht : Z.Tells g y)
-    (hm : Z.May g a) : g.due = .no ∧ ∃ r, Z.Hand g r ∧ WordIn a r := by
+    (hm : Z.May g a) : g.due = .no ∧ ∃ r, Z.Hand g r ∧ WordIn a r ∧
+      (r = ((Z.img g.ctx).base, (Z.img g.ctx).marked) ∨ r ∈ g.rooms) := by
   rcases hm with ⟨v, hv, hd, l, rfl, c, h1, h2, h3⟩ | ⟨hc0, hd, e, h1, h2, rfl⟩
   · rcases List.mem_cons.mp h1 with rfl | h1
     · have h4 := Nat.lt_of_lt_of_le h3 (Nat.add_le_add_left (H.own _ hc) _)
-      refine ⟨hd, _, .inl ⟨rfl, fun h5 => ?_, by rw [hd]; exact nofun, by rw [hd]; exact nofun⟩, l, rfl, h2, h4⟩
+      refine ⟨hd, _, .inl ⟨rfl, fun h5 => ?_, by rw [hd]; exact nofun, by rw [hd]; exact nofun⟩, ⟨l, rfl, h2, h4⟩,
+        .inl rfl⟩
       rw [h5] at h4
       exact absurd h4 (Nat.not_lt_of_le h2)
-    · refine ⟨hd, c, (Cast.Hand.hush N hc ht hv c).mp (.inr (.inl ?_)), l, rfl, h2, h3⟩
-      show c ∈ v.used g.due
-      rw [hd]
-      exact h1
+    · refine ⟨hd, c, (Cast.Hand.hush N hc ht hv c).mp (.inr (.inl ?_)), ⟨l, rfl, h2, h3⟩, .inr ?_⟩
+      · show c ∈ v.used g.due
+        rw [hd]
+        exact h1
+      · rw [← Tale.rooms_on hv, Tale.rooms, hd]
+        exact h1
   · have h4 := H.kid e h1 h2
-    refine ⟨hd, _, .inl ⟨rfl, fun h5 => ?_, by rw [hd]; exact nofun, by rw [hd]; exact nofun⟩, _, rfl, ?_⟩
+    refine ⟨hd, _, .inl ⟨rfl, fun h5 => ?_, by rw [hd]; exact nofun, by rw [hd]; exact nofun⟩, ⟨_, rfl, ?_⟩, .inl rfl⟩
     · rw [hc0] at h5
       rw [h5] at h4
       exact absurd h4.2 (Nat.not_lt_of_le h4.1)
@@ -143,7 +147,7 @@ theorem Cast.lent_region (hE : S.LockExclusive tr img) (hk : tr.thread i = some 
 theorem Cast.reached (F : Reticent img) (H : Z.Grounds ls) (hE : S.LockExclusive tr img)
     (hx : tr.access img i = some x) (h1 : x.locked = false) : ∃ m j r, Made tr img i m j r ∧ LiveAt tr img m i ∧
       HoldsWith tr img x.thread (8 * r.1) i true ∧ WordIn x.addr r ∧ (γ i x.thread).due = .no ∧
-        (Z.Hand (γ i x.thread) r ∨ Z.Fixed 0 r) := by
+        (Z.Hand (γ i x.thread) r ∨ Z.Fixed 0 r ∧ ∃ l ∈ Z.locks, r = Z.seat l) := by
   obtain ⟨s, rip, t, c, hq, h2, h3, ⟨h4, _⟩ | ⟨_, h4⟩⟩ := access_exec hx
   · cases h1.symm.trans h4
   have hi := (List.getElem?_eq_some_iff.mp hq).1
@@ -159,7 +163,7 @@ theorem Cast.reached (F : Reticent img) (H : Z.Grounds ls) (hE : S.LockExclusive
   subst h5
   obtain ⟨w, L⟩ := Cast.logged O R h G N i (Nat.le_of_lt hi) _ t h2
   rcases T.reached F h3 h4 with h6 | ⟨_, v, hv, hd, a, l, h6, _, h7, h8⟩
-  · obtain ⟨h9, r, h7, h8⟩ := h6.region O N H hc L.tells
+  · obtain ⟨h9, r, h7, h8, _⟩ := h6.region O N H hc L.tells
     obtain ⟨m, b1, b2, b3⟩ := Cast.own_region O R P N G hap h hp hw' hk h2 T.runs h7
     exact ⟨m, _, r, b1, b2, b3, h8, h9, .inl h7⟩
   · obtain ⟨y', a1, _, a3⟩ := L.tells.dull N G hc L.keyed hv
@@ -182,7 +186,7 @@ theorem Cast.reached (F : Reticent img) (H : Z.Grounds ls) (hE : S.LockExclusive
           exact ⟨w', by rw [(List.cons.inj b3).1]⟩
       obtain ⟨m, c1, c2, c3⟩ := Cast.lent_region O R P N G hap h0 hz h hp hw' hE hk h2 T.runs h0' L b1
         (fun h9 => b2 (List.mem_append_left _ h9)) b4
-      exact ⟨m, _, _, c1, c2, c3, a6, hd, .inr (.inr ⟨rfl, rfl, a, (G.seat hc a b1).2⟩)⟩
+      exact ⟨m, _, _, c1, c2, c3, a6, hd, .inr ⟨.inr ⟨rfl, rfl, a, (G.seat hc a b1).2⟩, a, (G.seat hc a b1).1, rfl⟩⟩
 
 end run
 

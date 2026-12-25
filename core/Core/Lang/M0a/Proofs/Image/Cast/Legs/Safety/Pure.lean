@@ -71,7 +71,7 @@ include O R P N G hap h0 hz h hp hw' F H hE hl hd hW
 
 /-- An access lies in a region that was made, of its thread or the place of a lock, or in the words of a lock. -/
 theorem Cast.accessed (hx : tr.access img i = some x) : (∃ m j r, Made tr img i m j r ∧ WordIn x.addr r ∧
-    (γ i x.thread).due = .no ∧ (Z.Hand (γ i x.thread) r ∨ Z.Fixed 0 r)) ∨
+    (γ i x.thread).due = .no ∧ (Z.Hand (γ i x.thread) r ∨ Z.Fixed 0 r ∧ ∃ l ∈ Z.locks, r = Z.seat l)) ∨
       ∃ l ∈ Z.locks, WordIn x.addr (Z.latch (.next l), 2) := by
   cases h1 : x.locked with
   | false =>
@@ -105,7 +105,7 @@ theorem Cast.spares_fixed (hx : tr.access img i = some x) (hc : Z.mem c) (hf : Z
     · rcases a3.owns with h4 | h4
       · exact go (E.mem T.stepped.before) h4
       · exact E.room_off O.latched P T.stepped.before T.runs h4 hf hc
-    · exact go O.main a3
+    · exact go O.main a3.1
   · exact Off.no_byte (hf.no_lock O.latched P hc a1).symm a2 h2 h3
 
 /-- No access touches a room before it is made. -/
@@ -132,7 +132,7 @@ theorem Cast.spares_room (hx : tr.access img i = some x) (hu : (V i).threads k =
       · refine (E.off O.latched P T.stepped.before T.runs hu hd' (.inr h4) (.inr hr)).resolve_left fun h5 => ?_
         rw [h5.1] at a3
         cases a3.symm.trans h1
-    · exact (E.room_off O.latched P hu hd' hr a4 O.main).symm
+    · exact (E.room_off O.latched P hu hd' hr a4.1 O.main).symm
   · refine Off.no_byte (r := (Z.latch (.next l), 2)) (q := (c, z)) (.inl ?_) a2 h2 h3
     have h4 := (O.latched.under (.turn l) a1).2.1
     rw [P.pair l a1] at h4

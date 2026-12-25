@@ -3,9 +3,9 @@ module
 public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Leaks.Leaks
 
 /-
-  A region a running thread has is there since the step that made it (`Cast.opened`): no crash, no end of it and no other
-  region at its place came since, and it is the only thread that ends it (`Cast.ended_by`). So it is live at every step
-  of its thread (`Cast.alive`).
+  A region a running thread has is there since the step that made it (`Cast.opened`): no crash, no end of it and no
+  other region at its place came since, and it is the only thread that ends it (`Cast.ended_by`). So it is live at
+  every step of its thread (`Cast.alive`).
 -/
 
 @[expose] public section
@@ -35,13 +35,19 @@ theorem Made.next (h : Made tr img n m k r) (hc : ∀ s, tr[n]? ≠ some (s, .cr
   ⟨Nat.lt_succ_of_lt h.lt, h.thread, h.smooth.next hc, h.alloc, h.opened.next hc h1, fun c a l h3 h4 =>
     (Nat.lt_or_eq_of_le (Nat.le_of_lt_succ h4)).elim (h.last c a l h3) fun h5 => h5 ▸ h2 a l⟩
 
+/-- A region that is there was there at each step since it was made. -/
+theorem Made.earlier (h : Made tr img n m k r) (h1 : m < i) (h2 : i ≤ n) : Made tr img i m k r :=
+  ⟨h1, h.thread, h.smooth.sub (Nat.le_refl m) h2, h.alloc, h.opened.earlier h1 h2, fun c a l h3 h4 =>
+    h.last c a l h3 (Nat.lt_of_lt_of_le h4 h2)⟩
+
 /-- What was made at the last step is there. -/
 theorem Made.new (h1 : tr.thread n = some k) (hc : ∀ s, tr[n]? ≠ some (s, .crash))
     (h : Allocates tr img n (8 * r.1) (8 * r.2) 0) : Made tr img (n + 1) n k r :=
   ⟨Nat.lt_succ_self n, h1, fun m s h2 h3 h4 => by
     cases Nat.le_antisymm h2 (Nat.le_of_lt_succ h3)
     exact hc s h4, h, ⟨Nat.lt_succ_self n, nothing_between, fun _ h2 h3 => absurd h2
-      (Nat.not_lt_of_le (Nat.le_of_lt_succ h3))⟩, fun _ _ _ h2 h3 => absurd h2 (Nat.not_lt_of_le (Nat.le_of_lt_succ h3))⟩
+      (Nat.not_lt_of_le (Nat.le_of_lt_succ h3))⟩, fun _ _ _ h2 h3 =>
+        absurd h2 (Nat.not_lt_of_le (Nat.le_of_lt_succ h3))⟩
 
 /-- Two makings of regions at one place that are both there are one. -/
 theorem Made.same (h : Made tr img n m k r) (h' : Made tr img n c j q) (he : r.1 = q.1) : m = c ∧ k = j := by

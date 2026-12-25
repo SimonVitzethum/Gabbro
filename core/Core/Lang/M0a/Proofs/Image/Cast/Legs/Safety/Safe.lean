@@ -28,18 +28,18 @@ theorem no_second_name (hs : S.SStep img.code os hw s e s') (he : e = .crash ∨
 /-- An answer reads nothing of the memory of the program. -/
 theorem Cast.Turn.reads (O : Z.Ok img os hw Q)
     (h : Z.Turn img os hw Q s (.call j n args b ps) s' δ γ' k o μ ν t t') (hq : img.io.reads n args = some p) :
-    p.2 = 0 := by
+    p.1 = 0 ∧ p.2 = 0 := by
   obtain ⟨_, h1, h2, h3⟩ := h.called
   rw [O.host.io] at hq
   have hq : (if n = 1 then some (args.getD 3 0, args.getD 4 0) else none) = some p := hq
   split at hq
   · next hn =>
     subst hn
-    have hc : μ.t.reg .r8 = p.2 := by
-      have h4 := congrArg Prod.snd (Option.some.inj hq)
+    have hc : μ.t.reg .r10 = p.1 ∧ μ.t.reg .r8 = p.2 := by
+      have h4 := Option.some.inj hq
       rw [h2] at h4
       rw [h.sees]
-      exact h4
+      exact ⟨congrArg Prod.fst h4, congrArg Prod.snd h4⟩
     rcases h.tale with ⟨v, hv, ha⟩ | ⟨h7, _⟩
     · generalize ({ δ k with line := v } : Tale) = g at ha
       generalize γ' k = g' at ha
@@ -48,7 +48,7 @@ theorem Cast.Turn.reads (O : Z.Ok img os hw Q)
         exact absurd h3 h1.code
       | map h4 | noRoom h4 | unmap h4 | look h4 | miss h4 | wait h4 | intr h4 | exit h4 | joined _ _ _ h4
         | started _ _ _ h4 | refused _ _ _ h4 => exact absurd (h1.symm.trans h4.num) (by decide)
-      | send _ _ _ _ h5 => exact hc.symm.trans h5
+      | send _ _ _ h5 h6 => exact ⟨hc.1.symm.trans h5, hc.2.symm.trans h6⟩
     · exact absurd h3 h7.1.2
   · cases hq
 
@@ -185,7 +185,7 @@ theorem Cast.memSafe (b : Bare img.decl) : S.MemSafe tr img := by
       · rw [h5]; exact up' h7
   · obtain ⟨rfl, k', o, μ, ν, t, t', y, T, _, _⟩ := Cast.at_turn O R h hq nofun
     rcases hw with ⟨hw, _⟩ | ⟨hw, _⟩
-    · exact absurd (T.reads O hw) (Nat.ne_of_gt h0)
+    · exact absurd (T.reads O hw).2 (Nat.ne_of_gt h0)
     · rw [O.host.io] at hw
       cases hw
   · have hi := S.Ledger.thread_lt hk

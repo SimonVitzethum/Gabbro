@@ -2,7 +2,7 @@ module
 
 public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Safety.Safe
 public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Safety.Typed
-public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Safety.Confined
+public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Safety.Shared
 public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Regions.Program
 public import Core.Lang.M0a.Proofs.Image.Cast.Text.Marks
 public import Core.Lang.M0a.Proofs.Image.Legs.Program
