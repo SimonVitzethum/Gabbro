@@ -90,16 +90,24 @@ inductive Due where
   | gone (b n : Nat)
   | left
 
-/-- An access of the program: a word of private memory or of a room it has, or the place of a lock it holds. -/
+/-- An access of the program to memory of its own: a word of private memory or of a room it has. -/
 def Reaches (I : Img) (u : Mid) (d : Due) (a : Nat) : Prop :=
-  d = .no ∧ ((∃ l, a = 8 * l ∧ ∃ c, c ∈ (I.base, I.own) :: u.rooms ∧ c.1 ≤ l ∧ l < c.1 + c.2) ∨
-    ∃ x l, I.cell x = some l ∧ u.regs.mine x ≠ none ∧ a = 8 * l)
+  d = .no ∧ ∃ l, a = 8 * l ∧ ∃ c, c ∈ (I.base, I.own) :: u.rooms ∧ c.1 ≤ l ∧ l < c.1 + c.2
+
+/-- An access of the program to shared memory: the place of a lock it holds, behind a handle that is there. -/
+def Lends (I : Img) (u : Mid) (d : Due) (a : Nat) : Prop :=
+  d = .no ∧ ∃ x l, I.cell x = some l ∧ u.regs.mine x ≠ none ∧ u.regs.arr x ≠ none ∧ a = 8 * l
 
 /-- The instruction neither traps nor touches memory the program does not have. -/
 def Allowed (I : Img) (u : Mid) (d : Due) (p : Pt) : S.SInstr → Prop
   | .load _ o | .store o _ => Reaches I u d (p.addr o)
   | .div s => p.reg s ≠ 0 ∧ (p.reg .rdx * S.wordMod + p.reg .rax) / p.reg s < S.wordMod
   | _ => True
+
+/-- The instruction is an access to shared memory the program has. -/
+def LendsBy (I : Img) (u : Mid) (d : Due) (p : Pt) : S.SInstr → Prop
+  | .load _ o | .store o _ => Lends I u d (p.addr o)
+  | _ => False
 
 /-- The mark `op`, whose operands the thread `p` holds, is that of the line `x`, with the exchanges `ev`: a point of the
     order, the place of a lock that goes to another context, or a place whose room begins. -/
@@ -171,7 +179,7 @@ inductive Takes (I : Img) (T : Mid → Due → Pt → Prop) : Mid → Due → Pt
       d = .left ∨ d = .no ∧ I.marked = 0 → u.rooms = [] → u.Step none v → v.over = true →
       I.yard = none → Takes I T u d p
   | lent {u : Mid} {d : Due} {p : Pt} {i : S.SInstr} : I.yard ≠ none → I.code p.rip = some (i, some .shared) →
-      simple i = true → Allowed I u d p i → (∀ fr, T u d (p.after fr i)) → Takes I T u d p
+      simple i = true → LendsBy I u d p i → (∀ fr, T u d (p.after fr i)) → Takes I T u d p
   | noted {u v : Mid} {p : Pt} {g : S.GReg} {n : Nat} {o : S.SOp} : I.yard ≠ none →
       I.code p.rip = some (.movRI g n, some o) → Notes I p u o v → T v .no (p.set g n).next → Takes I T u .no p
 

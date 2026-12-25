@@ -149,7 +149,7 @@ theorem slot_addr (h : Fixed I p) {i : Nat} (hi : i < I.own) : p.addr (slotMem i
     (Nat.le_trans h.small.1 h.small.2)) (Nat.succ_pos 7)) (Nat.le_of_ble_eq_true rfl))
 
 theorem slot_reaches (h : Fixed I p) {i : Nat} (hi : i < I.own) : Reaches I u .no (p.addr (slotMem i)) :=
-  ⟨rfl, .inl ⟨_, slot_addr h hi, _, List.mem_cons_self, Nat.le_add_right _ _, Nat.add_lt_add_left hi _⟩⟩
+  ⟨rfl, _, slot_addr h hi, _, List.mem_cons_self, Nat.le_add_right _ _, Nat.add_lt_add_left hi _⟩
 
 /-- A register of the text into a register of the machine. -/
 theorem get_leads {g : S.GReg} (h : Fixed I p) (hr : Placed I r) (hc : I.code p.rip = some (getI g r, none))

@@ -78,7 +78,7 @@ theorem Act.rings (h : Act tr img os W n B s e s' B') (hn : tr[n]? = some (s, e)
     exact ⟨fun _ h => h, rfl⟩
   cases h with
   | @enter l' j rip o d t he' _ _ _ _ _ _ h0 =>
-    refine .inr (.inr ⟨h0 l, ?_⟩)
+    refine .inr (.inr ⟨S.Ledger.no_lock h0 l, ?_⟩)
     by_cases hll : l = l'
     · subst hll
       rw [turn_same]
@@ -104,7 +104,7 @@ theorem Act.rings (h : Act tr img os W n B s e s' B') (hn : tr[n]? = some (s, e)
     exact .inr (.inr ⟨by rw [op_drain hn]; exact ⟨nofun, nofun⟩, fun _ h => h, rfl⟩)
   | join _ _ _ _ _ h1 => exact .inr (.inr ⟨by rw [h1]; exact ⟨nofun, nofun⟩, fun _ h => h, rfl⟩)
   | run _ _ _ _ h0 => exact .inr (.inr ⟨h0 l, fun _ h => h, rfl⟩)
-  | look _ _ _ _ _ _ _ h0 => exact .inr (.inr ⟨h0 l, fun _ h => h, rfl⟩)
+  | look _ _ _ _ _ _ _ h0 => exact .inr (.inr ⟨S.Ledger.no_lock h0 l, fun _ h => h, rfl⟩)
   | start P _ _ _ _ h0 => exact .inr (.inr ⟨h0 l, fun _ h => h, rfl⟩)
   | finish _ _ _ _ _ h0 => exact .inr (.inr ⟨h0 l, fun _ h => h, rfl⟩)
   | gain _ _ _ _ _ h0 => exact .inr (.inr ⟨h0 l, fun _ h => h, rfl⟩)

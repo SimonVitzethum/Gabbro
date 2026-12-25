@@ -52,7 +52,8 @@ theorem Cast.On.joins (O : Z.Ok img os hw W) {on : (Extra.join x).on = true}
     (hr.holds.like (q := ⟨q.at_, q.reg, σ'.t.flags, σ'.val, p.mapped⟩) (fun g h4 => ?_) (fun l h4 h5 => ?_)
       (fun c hc l h4 h5 => ?_) (fun a x h4 h5 => ?_) rfl)
   · have h5 := hstand 5 _ rfl
-    refine Cast.Way.past (.here hR) hu (.joined he.mem he.other hin ⟨(congrArg img.code h₀.rip).trans h5.1,
+    refine Cast.Way.past (by rw [Unhurried, h₀.stand]; exact fun i => h.keeps.stands i) (.here hR)
+        hu (.joined he.mem he.other hin ⟨(congrArg img.code h₀.rip).trans h5.1,
       (congrArg img.ann h₀.rip).trans h5.2, h₀.num, h₀.arg⟩ (hx.trans he.ctx)
         ((congrFun (congrArg S.Ledger.Deal.kids h₀.deal) _).trans h2) h3)
       (fun _ => ⟨_, (startsOf_append ..).trans (List.append_nil _), hob.act (.more .join)⟩) O.main
@@ -109,6 +110,9 @@ theorem Cast.On.stops (O : Z.Ok img os hw W) (h : Z.On W os c J ⟨R, B, L, .ato
     rw [← h2]
     exact stand_ledger (O.code c h.mem) (stand_app.mp hF.here.stand).1
   obtain rfl : d = .no := hr.due
+  have still : ∀ {ρ : Sight}, S.Ledger.Calling (p.place σ) ((p.place σ).at_ + 5) 4 0 ρ → Unhurried img ρ := fun h1 => by
+    rw [Unhurried, h1.stand]
+    exact fun i => h.keeps.stands i
   -- the last call
   have last : ∀ {ρ : Sight} {d : Due}, S.Ledger.Calling (p.place σ) ((p.place σ).at_ + 5) 4 0 ρ →
       (d = .left ∨ d = .no ∧ (Z.img c).marked = 0) → Z.Acts img W ρ ρ .gone
@@ -119,15 +123,16 @@ theorem Cast.On.stops (O : Z.Ok img os hw W) (h : Z.On W os c J ⟨R, B, L, .ato
       obtain ⟨a, ws, _, h3, _⟩ := hr.holds.live q hq
       exact nomatch (hr.fine.here.2.1 a).symm.trans h3) hm .stop rfl
   refine S.Ledger.Next.endI (k := (⟨⟨c, _, _, _⟩, j⟩ : S.Ledger.Walk Tale)) (p := p.place σ) O.host.serves ?_ hstand
-    (fun l => (h.keeps.keys l).out (hm l)) (fun val _ => hT.due _ val) (fun σ₀ τ h1 h2 _ => ?_) σ hT.meets
+    (fun l => (h.keeps.keys l).out (hm l)) (fun val _ => hT.due _ val) (fun σ₀ τ h1 h2 h9 _ => ?_) σ hT.meets
   · show S.Ledger.Quiet (if _ then none else _)
     split
     · exact S.Ledger.quiet_none
     · exact quiet_some nofun nofun nofun nofun
   · by_cases h0 : (Z.img c).marked = 0
-    · exact ⟨_, .inr ⟨if_pos h0, rfl⟩, fun ρ h3 => ⟨_, _, hu, last h3 (.inr ⟨rfl, h0⟩)⟩⟩
-    · refine ⟨⟨c, startsOf t, ⟨R, B, L, .atom .stop k, K, false⟩, .left⟩, .inl ⟨_, hu, .leave (r := .rbp) ?_ ?_ h0⟩,
-        fun ρ h3 => ⟨_, _, .refl, last h3 (.inl rfl)⟩⟩
+    · exact ⟨_, .inr ⟨if_pos h0, rfl⟩, fun ρ h3 => ⟨_, _, hu, last h3 (.inr ⟨rfl, h0⟩), still h3⟩⟩
+    · refine ⟨⟨c, startsOf t, ⟨R, B, L, .atom .stop k, K, false⟩, .left⟩, .inl ⟨_, hu, .leave (r := .rbp) ?_ ?_ h0,
+        by rw [Unhurried, h9]; exact fun i => h.keeps.stands i⟩,
+        fun ρ h3 => ⟨_, _, .refl, last h3 (.inl rfl), still h3⟩⟩
       · exact ⟨((congrArg img.ann h1).trans (hstand 4 _ rfl).2).trans (if_neg h0), fun h4 =>
           nomatch ((congrArg img.code h1).trans (hstand 4 _ rfl).1).symm.trans h4⟩
       · exact h2.trans hr.holds.fixed.base

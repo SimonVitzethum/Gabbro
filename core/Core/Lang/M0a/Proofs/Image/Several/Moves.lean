@@ -97,7 +97,7 @@ theorem went_look (hw' : World tr img W n B s) (ho : Ordered tr img W n B)
     (hs' : Sees tr img W n B s k t σ) (ht : s.threads k = some t) (hn : tr[n]? = some (s, .exec k rip))
     (hs : SStep img.code os hw s (.exec k rip) s') (h1 : img.code σ.t.rip = some (.locked .cmpxchg o d))
     (h2 : σ.t.addr o = 8 * W.turn l) (h3 : σ.t.reg .rax = v) (h4 : σ.t.reg d = v) (h0 : v < 2 ^ 64)
-    (h5 : σ.stand l = .waits v) (h6 : Quiet (img.ann σ.t.rip))
+    (h5 : σ.stand l = .waits v) (h6 : img.ann σ.t.rip = none)
     (h7 : P k ⟨{ σ.t.next with flags := cmpFlags v v }, σ.own, σ.val, Function.update σ.stand l .turn, True, σ.alone,
       σ.deal⟩)
     (h8 : ∀ u, u ≠ v → u < 2 ^ 64 →
@@ -126,7 +126,8 @@ theorem went_look (hw' : World tr img W n B s) (ho : Ordered tr img W n B)
       show _ = write64 s.mem (t.addr o) _ b
       rw [show t.addr o = 8 * W.turn l from h2]
       exact (if_neg (own_apart ho (.inr rfl) ((hown b).mp hb'))).symm
-  refine ⟨_, .look rfl a3 ht h2 h3 h4 h0 (quiet_exec hn ht h6), fun t' ht' _ => ?_⟩
+  refine ⟨_, .look rfl a3 ht h2 h3 h4 h0 (bare_exec hn ht h6) ⟨c1 ▸ List.mem_append_right _ List.mem_cons_self,
+    fun h => hheld h.1 h.2⟩, fun t' ht' _ => ?_⟩
   cases a5.symm.trans ht'
   have hread : read64 s.mem (t.addr o) = wordOf s.mem (W.turn l) := by rw [show t.addr o = _ from h2]; rfl
   generalize s'.mem = mm at a4
@@ -177,7 +178,7 @@ theorem Few.short (h : Few s) (hw' : World tr img W n B s) (ho : Ordered tr img 
 theorem went_enter (hw' : World tr img W n B s) (ho : Ordered tr img W n B) (hf : Few s)
     (hs' : Sees tr img W n B s k t σ) (ht : s.threads k = some t) (hn : tr[n]? = some (s, .exec k rip))
     (hs : SStep img.code os hw s (.exec k rip) s') (h1 : img.code σ.t.rip = some (.locked .xadd o d))
-    (h2 : σ.t.addr o = 8 * W.next l) (h3 : σ.t.reg d = 1) (h5 : σ.stand l = .out) (h9 : Quiet (img.ann σ.t.rip))
+    (h2 : σ.t.addr o = 8 * W.next l) (h3 : σ.t.reg d = 1) (h5 : σ.stand l = .out) (h9 : img.ann σ.t.rip = none)
     (h10 : ∀ v fl, v < 2 ^ 64 → P k ⟨{ (σ.t.set d v).next with flags := fl }, σ.own, σ.val,
       Function.update σ.stand l (.waits v), True, σ.alone, σ.deal⟩) :
     Went tr img os W P n B s (.exec k rip) s' k := by
@@ -192,7 +193,7 @@ theorem went_enter (hw' : World tr img W n B s) (ho : Ordered tr img W n B) (hf 
   have hout : Stands tr img n (W.turn l) (B.ring l) k .out := (show st l = _ from h5) ▸ hstand l
   obtain ⟨d1, _, d2⟩ := step_xadd hs a3 ht
   rw [show t.addr o = _ from h2, show t.reg d = _ from h3, write_word] at d2
-  refine ⟨_, .enter rfl a3 ht h2 h3 hout (hf.short hw' ho ht hout) (quiet_exec hn ht h9), fun t' ht' _ => ?_⟩
+  refine ⟨_, .enter rfl a3 ht h2 h3 hout (hf.short hw' ho ht hout) (bare_exec hn ht h9), fun t' ht' _ => ?_⟩
   cases a5.symm.trans ht'
   have hread : read64 s.mem (t.addr o) = ((B.ring l).front + (B.ring l).line.length) % 2 ^ 64 := by
     rw [show t.addr o = _ from h2]

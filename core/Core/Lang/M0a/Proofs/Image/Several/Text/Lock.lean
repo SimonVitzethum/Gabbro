@@ -142,7 +142,8 @@ theorem store_apart {val : Bytes} (h : w ≠ n) : wordOf (storeWord val n v) w =
 /-- **The instructions for `lock` take the lock**, for any lock, any thread and any number of others. The last one, at
     the place `u`, shows it. -/
 theorem Next.lock (hy : Seats W y l) (hp : Holds img p.at_ (lockI y l (W.rank l) p.at_)) (h1 : Ready W l p)
-    (h : ∀ u q, u.at_ = p.at_ + 7 → Took W l p q → Passes img G (Safe img os hw W G) k u q) : Next img os hw W G (Safe
+    (h : ∀ u q, u.at_ = p.at_ + 7 → u.stand = Function.update p.stand l .turn → Took W l p q →
+        Passes img G (Safe img os hw W G) k u q) : Next img os hw W G (Safe
         img os hw W G) k p := by
   refine .movRI (hp 0 _ rfl).1 (hp 0 _ rfl).2 (From.of ?_)
   refine .movRI (hp 1 _ rfl).1 (hp 1 _ rfl).2 (From.of ?_)
@@ -160,7 +161,7 @@ theorem Next.lock (hy : Seats W y l) (hp : Holds img p.at_ (lockI y l (W.rank l)
     fun c d1 d2 => e1 ▸ put_apart d2 (put_apart d1 (a3 c d1 d2))
   refine From.wait (l := l) (v := v) hp rfl c1 hv c0 hy.room.2 (Function.update_self ..) (From.of ?_)
   refine .take (l := l) (hp 7 _ rfl).1 (hp 7 _ rfl).2 (Function.update_self ..) (fun l' h2 => ?_)
-    fun val hval => h _ _ rfl ?_
+    fun val hval => h _ _ rfl (Function.update_idem ..) ?_
   · by_cases hl : l' = l
     · rw [hl] at h2
       cases (Function.update_self ..).symm.trans h2
@@ -171,7 +172,8 @@ theorem Next.lock (hy : Seats W y l) (hp : Holds img p.at_ (lockI y l (W.rank l)
     rw [Function.update_idem, Function.update_idem]
 
 theorem From.lock (hy : Seats W y l) (hp : Holds img p.at_ (lockI y l (W.rank l) p.at_)) (h1 : Ready W l p)
-    (h : ∀ u q, u.at_ = p.at_ + 7 → Took W l p q → Passes img G (Safe img os hw W G) k u q) : From img os hw W G k p :=
+    (h : ∀ u q, u.at_ = p.at_ + 7 → u.stand = Function.update p.stand l .turn → Took W l p q →
+        Passes img G (Safe img os hw W G) k u q) : From img os hw W G k p :=
   .of (.lock hy hp h1 h)
 
 /-- The place behind the instructions for `unlock l`. -/
@@ -190,6 +192,7 @@ structure Left (W : Sites) (l : Nat) (p q : Place) : Prop where
     last one, at the place `u`, shows it. -/
 theorem Next.unlock (hy : Seats W y l) (hp : Holds img p.at_ (unlockI y l)) (h1 : p.stand l = .holds)
     (h2 : ∀ b, W.keeps l b → p.own b) (h : ∀ u q, u.at_ = p.at_ + 2 → u.own = p.own → u.val = p.val →
+        u.stand = p.stand →
       Left W l p q → Passes img G (Safe img os hw W G) k u q) :
     Next img os hw W G (Safe img os hw W G) k p := by
   refine .movRI (hp 0 _ rfl).1 (hp 0 _ rfl).2 (From.of ?_)
@@ -199,12 +202,13 @@ theorem Next.unlock (hy : Seats W y l) (hp : Holds img p.at_ (unlockI y l)) (h1 
     exact put_apart nofun (put_word hy.room.2)
   have a2 : put (put p.reg .rcx (8 * y.turn l)) .rax 1 .rax = 1 := put_word (small_word (by decide))
   refine .leave (l := l) (hp 2 _ rfl).1 (addr_zero a1 hy.room.2) a2
-    (hp 2 _ rfl).2 h1 h2 fun v hv => h _ _ rfl rfl rfl ?_
+    (hp 2 _ rfl).2 h1 h2 fun v hv => h _ _ rfl rfl rfl rfl ?_
   exact ⟨rfl, fun c c1 c2 => put_apart c1 (put_apart c1 (put_other c2)), fun b => Iff.rfl, rfl, rfl, id, trivial, rfl,
     fun h => put_small (put_small (put_small h))⟩
 
 theorem From.unlock (hy : Seats W y l) (hp : Holds img p.at_ (unlockI y l)) (h1 : p.stand l = .holds)
     (h2 : ∀ b, W.keeps l b → p.own b) (h : ∀ u q, u.at_ = p.at_ + 2 → u.own = p.own → u.val = p.val →
+        u.stand = p.stand →
       Left W l p q → Passes img G (Safe img os hw W G) k u q) : From img os hw W G k p :=
   .of (.unlock hy hp h1 h2 h)
 

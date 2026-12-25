@@ -53,6 +53,9 @@ def Ring.Unused (g : Ring) : Prop := g.line = [] ∧ g.held = false ∧ g.left =
 /-- Thread `k` is the first in the queue. -/
 def Ring.First (g : Ring) (k : Nat) : Prop := ∃ l, g.line = k :: l
 
+/-- Thread `k` stands in the queue and does not hold the lock. -/
+def Ring.Waits (g : Ring) (k : Nat) : Prop := k ∈ g.line ∧ ¬ (g.held = true ∧ g.First k)
+
 /-- The books before a step: the owner of each byte, the queue of each lock, the steps whose stores each thread still
     buffers, the threads that run, and the step at which a thread ended. -/
 structure Book where
