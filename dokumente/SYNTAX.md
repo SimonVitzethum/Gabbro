@@ -1885,7 +1885,8 @@ fn ask(place: u32) -> u32 else NoAnswer {
 fn load(place: u32) -> u32 else LoadError { return ask(place)? +% 1; }
 ```
 
-A type has this for one error, like every interface. Written out it is `fail LoadError.of(e);`.
+A type has this for one error, like every interface; any other goes into the one case that has its type, by `?` alone.
+Written out it is `fail LoadError.of(e);`.
 
 The error type of a function of the program contains no borrow. A linear value handed to a call that fails comes back in
 the error: `Rejected[T]` holds it as `value`, `Apart[T]` two of them, `NotStarted[f]` the arguments, borrows among them.
