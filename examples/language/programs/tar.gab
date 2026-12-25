@@ -1,0 +1,306 @@
+// A tar reader and writer for regular files and directories, ustar form: 512-byte blocks, the name in the first 100
+// bytes (longer names, or one in the prefix field, are refused), octal size, and a checksum over the block with its
+// own field blanked to spaces. Reading verifies every checksum; two zero blocks end the archive. Modes: `tar list A`,
+// `tar extract A` (a leading `/` or a `..` in a path is refused; folders must exist) and `tar create A FILE...`.
+
+use std.files, std.list.List, std.short.Short, std.text;
+
+declare app: domain(memory: 64 << 20);
+
+const BLOCK: usize = 512;
+const MAX_ARCHIVE: usize = 64 << 20;
+const MAX_FILE: usize = 16 << 20;
+
+record Entry { name: Short[100]; size: u64; dir: bool; offset: usize; }
+
+/// The octal number in a tar numeric field.
+fn parse_octal(bytes: &[]u8) -> u64 else Malformed {
+    let mut value: u64 = 0;
+    let mut seen = false;
+    let mut ended = false;
+    for byte in bytes {
+        let b = *byte;
+        if b >= '0' && b <= '7' {
+            if ended { fail Malformed(); }
+            let scaled = value *? 8 else fail Malformed();
+            value = (scaled +? (b - '0') as u64) else fail Malformed();
+            seen = true;
+        } else if b == ' ' || b == 0 {
+            ended = true;
+        } else {
+            fail Malformed();
+        }
+    }
+    if !seen { fail Malformed(); }
+    return value;
+}
+
+/// Writes `value` as octal in `width` bytes at `at`, the last byte a zero.
+fn put_octal(block: &mut [BLOCK]u8, at: usize, width: usize, value: u64) else Malformed
+    requires width >= 2 && width <= 12 && at + width <= BLOCK
+{
+    block[at + width - 1] = 0;
+    let mut rest = value;
+    let mut pos = at + width - 1;
+    while pos > at decreases pos - at {
+        pos -= 1;
+        block[pos] = ((rest % 8) as u8) + '0';
+        rest /= 8;
+    }
+    if rest > 0 { fail Malformed(); }
+}
+
+/// The header in one block, with its checksum.
+fn build_header(name: &[]u8, size: u64, dir: bool) -> [BLOCK]u8 else Malformed {
+    if name.len == 0 || name.len > 100 { fail Malformed(); }
+    let mut block: [BLOCK]u8 = [0; BLOCK];
+    block[0 ..< name.len].copy_from(name);
+    put_octal(&mut block, 100, 8, 420)?;
+    put_octal(&mut block, 108, 8, 0)?;
+    put_octal(&mut block, 116, 8, 0)?;
+    put_octal(&mut block, 124, 12, size)?;
+    put_octal(&mut block, 136, 12, 0)?;
+    if dir {
+        block[156] = '5';
+    } else {
+        block[156] = '0';
+    }
+    block[257 ..< 262].copy_from("ustar");
+    block[263] = '0';
+    block[264] = '0';
+    for i in 148 ..< 156 {
+        block[i] = ' ';
+    }
+    let mut sum: u64 = 0;
+    for byte in &block {
+        sum +|= *byte as u64;
+    }
+    put_octal(&mut block, 148, 8, sum)?;
+    return block;
+}
+
+/// Whether every byte of the block is zero.
+fn is_zero_block(block: &[BLOCK]u8) -> bool {
+    let mut sum: u32 = 0;
+    for byte in block {
+        sum +|= *byte as u32;
+    }
+    return sum == 0;
+}
+
+/// The entry a header block describes, its checksum verified.
+fn parse_header(block: &[BLOCK]u8) -> Entry else Malformed {
+    let mut sum: u64 = 0;
+    for at in 0 ..< BLOCK {
+        if at >= 148 && at < 156 {
+            sum +|= ' ' as u64;
+        } else {
+            sum +|= block[at] as u64;
+        }
+    }
+    let stored = parse_octal(&block[148 ..< 156])?;
+    if stored != sum { fail Malformed(); }
+    if !block[257 ..< 262].same("ustar") || block[262] != 0 { fail Malformed(); }
+    if block[345] != 0 { fail Malformed(); }
+    let mut name_len: usize = 0;
+    while name_len < 100 && block[name_len] != 0 decreases 100 - name_len {
+        name_len += 1;
+    }
+    let name = Short.of::[100](&block[0 ..< name_len]) else fail Malformed();
+    let size = parse_octal(&block[124 ..< 136])?;
+    let dir = block[156] == '5';
+    if !dir && block[156] != '0' && block[156] != 0 { fail Malformed(); }
+    return Entry(name: name, size: size, dir: dir, offset: 0);
+}
+
+/// Every entry of `data`, in order. The data of each entry is checked to lie in `data`.
+fn entries_of(data: &[]u8) -> List[Entry] else Malformed uses allocate {
+    let mut entries = List.create::[Entry](128) else fail Malformed();
+    defer else entries.free();
+    let mut at: usize = 0;
+    loop bounded 100000 {
+        if at > data.len { fail Malformed(); }
+        if data.len - at < BLOCK {
+            if at == data.len { return entries; }
+            fail Malformed();
+        }
+        let mut block: [BLOCK]u8 = [0; BLOCK];
+        block.copy_from(&data[at ..< at + BLOCK]);
+        if is_zero_block(&block) { return entries; }
+        let mut entry = parse_header(&block)?;
+        entry.offset = at + BLOCK;
+        if entry.size > (data.len - entry.offset) as u64 { fail Malformed(); }
+        let grown = entry.size as usize +? 511 else fail Malformed();
+        let padded = grown / BLOCK * BLOCK;
+        entries.push(entry) else fail Malformed();
+        if padded > data.len - entry.offset { fail Malformed(); }
+        at = entry.offset + padded;
+    } else {
+        fail Malformed();
+    }
+}
+
+/// An archive read whole, with its entries.
+fn load(name: &[]u8) -> (data: List[u8], entries: List[Entry]) else Failed {
+    let data = files.read_all(name, MAX_ARCHIVE)?;
+    let entries = entries_of(data.items()) else {
+        data.free();
+        fail Failed();
+    }
+    return data, entries;
+}
+
+fn fit_to_write(name: &[]u8) -> bool {
+    if text.starts_with(name, "/") { return false; }
+    let _ = text.find(name, "..") else return true;
+    return false;
+}
+
+/// Appends the entry for `name` and `data` to `archive`.
+fn append_entry(archive: &mut List[u8], name: &[]u8, data: &[]u8, dir: bool) else Failed
+    uses allocate
+{
+    let header = build_header(name, data.len as u64, dir) else fail Failed();
+    archive.append(&header)?;
+    archive.append(data)?;
+    let pad = (BLOCK - data.len % BLOCK) % BLOCK;
+    let zeros: [BLOCK]u8 = [0; BLOCK];
+    archive.append(&zeros[0 ..< pad])?;
+}
+
+fn list_archive(name: &[]u8) -> u8 {
+    let (data: bytes, entries: found) = load(name) else {
+        files.print_error("tar: cannot read {name}\n");
+        return 1;
+    }
+    defer bytes.free();
+    defer found.free();
+    for entry in &found.items() {
+        files.print("{entry.size} {entry.name.text()}\n") else return 1;
+    }
+    return 0;
+}
+
+fn extract_archive(name: &[]u8) -> u8 {
+    let (data: bytes, entries: found) = load(name) else {
+        files.print_error("tar: cannot read {name}\n");
+        return 1;
+    }
+    defer bytes.free();
+    defer found.free();
+    for entry in &found.items() {
+        let path = entry.name.text();
+        if !fit_to_write(path) {
+            files.print_error("tar: refusing path {path}\n");
+            return 1;
+        }
+        if entry.dir {
+            files.create_folder(path) else e {
+                match e {
+                    .name_taken => { }
+                    _ => {
+                        files.print_error("tar: cannot make folder {path}\n");
+                        return 1;
+                    }
+                }
+            }
+            continue;
+        }
+        if entry.size > (bytes.len as u64) || entry.offset > bytes.len - (entry.size as usize) {
+            files.print_error("tar: entry {path} runs past the archive\n");
+            return 1;
+        }
+        let size = entry.size as usize;
+        let mut sink = files.Writer.create(path) else {
+            files.print_error("tar: cannot create {path}\n");
+            return 1;
+        }
+        let part = &bytes.items()[entry.offset ..< entry.offset + size];
+        sink.write(part) else {
+            sink.discard();
+            files.print_error("tar: cannot write {path}\n");
+            return 1;
+        }
+        sink.finish() else {
+            files.print_error("tar: cannot finish {path}\n");
+            return 1;
+        }
+    }
+    return 0;
+}
+
+fn create_archive(handoff: &host.Handoff, archive_name: &[]u8) -> u8 {
+    let mut archive = List.create::[u8](8192) else return 1;
+    defer archive.free();
+    let mut at: usize = 3;
+    while at < handoff.count() {
+        let path = handoff.argument(at) else return 1;
+        at += 1;
+        let dir = !text.starts_with(path, "/") && path.len > 0 && path[path.len - 1] == '/';
+        if dir {
+            append_entry(&mut archive, path, &[], dir: true) else {
+                files.print_error("tar: bad name {path}\n");
+                return 1;
+            }
+            continue;
+        }
+        let bytes = files.read_all(path, MAX_FILE) else {
+            files.print_error("tar: cannot read {path}\n");
+            return 1;
+        }
+        append_entry(&mut archive, path, bytes.items(), dir: false) else {
+            bytes.free();
+            files.print_error("tar: bad name {path}\n");
+            return 1;
+        }
+        bytes.free();
+    }
+    let zeros: [BLOCK]u8 = [0; BLOCK];
+    archive.append(&zeros) else return 1;
+    archive.append(&zeros) else return 1;
+    let mut sink = files.Writer.create(archive_name) else {
+        files.print_error("tar: cannot create {archive_name}\n");
+        return 1;
+    }
+    sink.write(archive.items()) else {
+        sink.discard();
+        return 1;
+    }
+    sink.finish() else return 1;
+    return 0;
+}
+
+fn main(handoff: host.Handoff) -> u8 on start {
+    let mode = handoff.argument(1) else {
+        files.print_error("usage: tar list|extract ARCHIVE | tar create ARCHIVE FILE...\n");
+        return 2;
+    }
+    let archive = handoff.argument(2) else {
+        files.print_error("usage: tar list|extract ARCHIVE | tar create ARCHIVE FILE...\n");
+        return 2;
+    }
+    if mode.same("list") { return list_archive(archive); }
+    if mode.same("extract") { return extract_archive(archive); }
+    if mode.same("create") { return create_archive(&handoff, archive); }
+    files.print_error("tar: unknown mode {mode}\n");
+    return 2;
+}
+
+fn round_trips() -> bool on test {
+    let header = build_header("a.txt", 3, dir: false) else return false;
+    let mut arc: [2048]u8 = [0; 2048];
+    arc[0 ..< BLOCK].copy_from(&header);
+    arc[BLOCK ..< BLOCK + 3].copy_from("abc");
+    let entries = entries_of(&arc[0 ..< 1024]) else return false;
+    if entries.len != 1 {
+        entries.free();
+        return false;
+    }
+    let good = entries.items()[0].size == 3 && entries.items()[0].name.text().same("a.txt");
+    entries.free();
+    if !good { return false; }
+    arc[200] = 65;
+    let parsed = entries_of(&arc[0 ..< 1024]) else return true;
+    parsed.free();
+    return false;
+}

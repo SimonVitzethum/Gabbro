@@ -1,0 +1,122 @@
+// A grep with a small matcher: `?` matches one byte, `*` any run of bytes (including none), and every other byte
+// itself. Matching is case-sensitive unless the pattern begins with -i, which the caller passes as `fold`.
+// The matcher recurses on what is left of both texts, with a fuel the caller sets above the sum of both lengths, so
+// it ends by its measure and no clause is left undecided. The first argument is the pattern; the second, if there is
+// one, is the file, and standard input is searched without one. Matching lines are printed with their numbers; the
+// exit code is 0 where something matched, 1 where nothing did and 2 for a wrong call.
+
+use std.files, std.files.Reader, std.list.List;
+
+declare app: domain(memory: 64 << 20);
+
+const LONGEST_LINE: usize = 4096;
+
+/// The byte with its case folded, where `fold` holds.
+fn folded(byte: u8, fold: bool) -> u8 {
+    if fold && byte >= 'A' && byte <= 'Z' { return byte + 32; }
+    return byte;
+}
+
+/// Whether `pattern` matches the front of `text`. `fuel` is above both lengths in every call the search below makes,
+/// and below the stack bound the recursion is allowed.
+fn matches(text: &[]u8, pattern: &[]u8, fold: bool, fuel: usize) -> bool
+    requires fuel <= 8192
+    decreases fuel
+{
+    if pattern.len == 0 { return true; }
+    if fuel == 0 { return false; }
+    let next = fuel - 1;
+    if pattern[0] == '*' {
+        if matches(text, &pattern[1 ..], fold, next) { return true; }
+        if text.len == 0 { return false; }
+        return matches(&text[1 ..], pattern, fold, next);
+    }
+    if text.len == 0 { return false; }
+    if pattern[0] == '?' || folded(pattern[0], fold) == folded(text[0], fold) {
+        return matches(&text[1 ..], &pattern[1 ..], fold, next);
+    }
+    return false;
+}
+
+/// Whether `pattern` occurs anywhere in `line`. The starting places are tried left to right. A line or pattern of
+/// more than 4095 bytes has no match here: the recursion is bounded, and a line the reader gives is at most
+/// `LONGEST_LINE` bytes, so what is longer is cut by the search, not matched.
+pub fn finds(line: &[]u8, pattern: &[]u8, fold: bool) -> bool {
+    if line.len > 4096 || pattern.len > 4095 { return false; }
+    let fuel = line.len + pattern.len + 1;
+    let mut at: usize = 0;
+    while at <= line.len decreases line.len - at {
+        if matches(&line[at ..], pattern, fold, fuel) { return true; }
+        at += 1;
+    }
+    return false;
+}
+
+/// Whether an argument asks for folded case.
+fn asks_fold(first: &[]u8) -> bool {
+    return first.same("-i");
+}
+
+/// The file of argument `file_at`, or standard input where there is none.
+fn open_search(handoff: &host.Handoff, file_at: usize) -> Reader else Failed {
+    if handoff.count() > file_at {
+        let path = handoff.argument(file_at) else fail Failed();
+        return Reader.open(path)?;
+    }
+    return Reader.input()?;
+}
+
+fn search(file: &mut Reader, pattern: &[]u8, fold: bool) -> bool else Failed {
+    let mut line = List.create::[u8](LONGEST_LINE)?;
+    defer line.free();
+    let mut number: u64 = 0;
+    let mut found = false;
+    while file.read_line(&mut line, most: LONGEST_LINE)? {
+        number +|= 1;
+        if finds(line.items(), pattern, fold) {
+            files.print("{number}: {line.items()}\n") else fail Failed();
+            found = true;
+        }
+    }
+    return found;
+}
+
+fn main(handoff: host.Handoff) -> u8 on start {
+    let first = handoff.argument(1) else {
+        files.print_error("usage: grep [-i] PATTERN [FILE]\n");
+        return 2;
+    }
+    let mut fold = false;
+    let mut pattern = first;
+    let mut file_at: usize = 2;
+    if asks_fold(first) {
+        fold = true;
+        pattern = handoff.argument(2) else {
+            files.print_error("usage: grep -i PATTERN [FILE]\n");
+            return 2;
+        }
+        file_at = 3;
+    }
+    let mut file = open_search(&handoff, file_at) else {
+        files.print_error("grep: the file cannot be read\n");
+        return 2;
+    }
+    defer file.close();
+    let found = search(&mut file, pattern, fold) else {
+        files.print_error("grep: cannot be read, or has a line of more than {LONGEST_LINE} bytes\n");
+        return 2;
+    }
+    if found { return 0; }
+    return 1;
+}
+
+fn matches_what_is_written() -> bool on test {
+    return finds("the quick brown fox", "quick*brown", fold: false)
+        && finds("abc", "a?c", fold: false)
+        && !finds("abc", "a?d", fold: false)
+        && finds("Fox", "fox", fold: true)
+        && !finds("Fox", "fox", fold: false)
+        && finds("anything", "*", fold: false)
+        && finds("", "", fold: false)
+        && !finds("", "?", fold: false);
+}

@@ -1,0 +1,150 @@
+// A lock-free queue for many givers and one taker. The queue itself is a chain of links (section 11.6): a push
+// never waits and never allocates, because the room for the link is made before, at `give`. Each giver holds an
+// end of its own; the taker is the only context that holds the receiving end, and it is also the only one that
+// calls `drain`. Givers may run at any time and in any number; the taker takes everything that is there, in no
+// order that counts. There is no wake-up in this queue: the taker asks when it is ready, so a program that must
+// not busy-wait puts the asking behind a deadline of its own (as `main` does by joining the producers first).
+//
+// Losing a value is visible at exactly one place: `give` fails only when the link cannot be made, and then the
+// value comes back in the error. A push that has taken the link never fails. Freeing the taker's end while
+// givers still hold theirs stops nobody: their pushes land in a chain that nobody drains, so the program joins
+// its producers before it ends the taker, as `main` does.
+
+declare app: domain(memory: 8 << 20);
+
+const EACH: u32 = 100;
+
+/// The queue both ends name: common memory, so every end is an owner of it (section 10.5).
+pub record Queue[T: type] {
+    items: atomics.chain[T];
+}
+
+pub fn Queue.new() -> Self {
+    let items: atomics.chain[T] = atomics.chain.new::[T]();
+    return Queue(items);
+}
+
+/// The end that gives. Several contexts may each hold one, made by `another`.
+pub record Giver[T: type] {
+    queue: own[common[Queue[T]]];
+}
+
+/// The end that takes. One context holds it; only it drains.
+pub record Taker[T: type] {
+    queue: own[common[Queue[T]]];
+}
+
+/// Both ends of an empty queue. The giver may be multiplied with `Giver.another`.
+pub fn pair[T: type]() -> (giver: Giver[T], taker: Taker[T]) else OutOfMemory uses allocate {
+    let queue = memory.allocate(common.new(Queue.new::[T]())) else fail OutOfMemory();
+    let other = queue.another();
+    return giver: Giver(queue), taker: Taker(queue: other);
+}
+
+/// Another giver end of the same queue.
+pub fn Giver.another(self: &Self) -> Self {
+    return Giver(queue: self.queue.another());
+}
+
+/// Gives `value` to the taker. The room is made here, so this is the one place that can fail.
+pub fn Giver.give(self: &Self, value: T) else Rejected[T] uses allocate {
+    let node = atomics.link(value)?;
+    self.queue.items.push(node);
+}
+
+/// Everything the givers have given since the last drain. Only the taker calls this.
+pub fn Taker.drain(self: &Self) -> drain[T] uses allocate {
+    return self.queue.items.take_all();
+}
+
+@ends pub fn Giver.free[T: copied](self: Self) {
+    self.queue.free();
+}
+
+@ends pub fn Taker.free[T: copied](self: Self) {
+    self.queue.free();
+}
+
+/// One producer: `EACH` values from `base` on. A value whose link cannot be made is lost, as the comment in
+/// section 11.4 shows for a full ring; here that is the allocator speaking, and the count is checked in `main`.
+fn produce(giver: Giver[u64], base: u64) on worker(count: 3) {
+    for i in 0 ..< EACH {
+        giver.give(base +% i as u64) else { }
+    }
+    giver.free();
+}
+
+fn main() -> u8 on start {
+    let (giver, taker) = pair::[u64]() else return 1;
+    let second = giver.another();
+    let third = giver.another();
+    let job0 = produce.start(giver, 0) else e {
+        e.arguments.giver.free();
+        second.free();
+        third.free();
+        taker.free();
+        return 1;
+    }
+    let job1 = produce.start(second, 1000) else e {
+        e.arguments.giver.free();
+        job0.wait();
+        third.free();
+        taker.free();
+        return 1;
+    }
+    let job2 = produce.start(third, 2000) else e {
+        e.arguments.giver.free();
+        job0.wait();
+        job1.wait();
+        taker.free();
+        return 1;
+    }
+    job0.wait();
+    job1.wait();
+    job2.wait();
+    let mut count: u64 = 0;
+    let mut sum: u64 = 0;
+    for value in taker.drain() {
+        count += 1;
+        sum +%= value;
+    }
+    taker.free();
+    return if count == 300 && sum == 314850 { 0 } else { 1 }
+}
+
+fn drains_what_givers_gave() -> bool on test {
+    let (giver, taker) = pair::[u64]() else return false;
+    giver.give(10) else {
+        giver.free();
+        taker.free();
+        return false;
+    }
+    let other = giver.another();
+    other.give(20) else {
+        other.free();
+        giver.free();
+        taker.free();
+        return false;
+    }
+    other.free();
+    let mut count: u64 = 0;
+    let mut sum: u64 = 0;
+    for value in taker.drain() {
+        count += 1;
+        sum +%= value;
+    }
+    taker.free();
+    giver.free();
+    return count == 2 && sum == 30;
+}
+
+fn empty_drain_is_empty() -> bool on test {
+    let (giver, taker) = pair::[u64]() else return false;
+    let mut count: u64 = 0;
+    for _ in taker.drain() {
+        count += 1;
+    }
+    taker.free();
+    giver.free();
+    return count == 0;
+}

@@ -1,0 +1,125 @@
+// A scheduler of periodic tasks with priorities, simulated over virtual ticks. Each task releases a job every
+// `period` ticks; the job needs `work` ticks of the processor before its `deadline`, and the ready job with the
+// highest priority runs (ties go to the earliest absolute deadline, then to the order in the table). A job still
+// unfinished at its deadline is counted missed and dropped; a job unfinished when the next one releases is counted
+// missed there. The simulation writes one trace line per tick - which task ran, or idle - and ends with the counts.
+// The task table and the tick count are bounded so every counter stays well inside its range.
+
+use std.files, std.list.List, std.text;
+
+declare app: domain(memory: 8 << 20);
+
+record TaskSpec { id: u8; period: u32; work: u32; deadline: u32; priority: u8; }
+
+record Runtime {
+    remaining: u32;
+    next_release: u32;
+    absolute_deadline: u32;
+}
+
+record Stats { misses: u32; completed: u32; idle: u32; }
+
+/// The task table of the demonstration.
+fn tasks() -> [6]TaskSpec {
+    return [
+        TaskSpec(id: 1, period: 12, work: 3, deadline: 12, priority: 3),
+        TaskSpec(id: 2, period: 8, work: 2, deadline: 8, priority: 2),
+        TaskSpec(id: 3, period: 6, work: 2, deadline: 5, priority: 4),
+        TaskSpec(id: 4, period: 20, work: 4, deadline: 15, priority: 1),
+        TaskSpec(id: 5, period: 5, work: 1, deadline: 4, priority: 5),
+        TaskSpec(id: 6, period: 30, work: 5, deadline: 25, priority: 0)
+    ];
+}
+
+/// Whether the table can meet its deadlines at all, by total use: the sum of work over period is at most one.
+fn schedulable(specs: &[6]TaskSpec) -> bool {
+    let mut use_total: f32 = 0.0;
+    for spec in specs {
+        let work = spec.work.min(1_000_000) as f32;
+        let period = spec.period.max(1).min(1_000_000) as f32;
+        use_total += work / period;
+    }
+    return use_total <= 1.0;
+}
+
+/// Runs the table for `ticks` ticks, appending the trace to `trace`.
+fn simulate(specs: &[6]TaskSpec, ticks: u32 in 1 ..= 100_000, trace: &mut List[u8]) -> Stats else Failed
+    uses allocate
+{
+    let mut run: [6]Runtime = [Runtime(remaining: 0, next_release: 0, absolute_deadline: 0); 6];
+    let mut stats = Stats(misses: 0, completed: 0, idle: 0);
+    for tick in 0 ..< ticks {
+        for i in 0 ..< 6 {
+            if tick >= run[i].next_release {
+                if run[i].remaining > 0 {
+                    stats.misses +|= 1;
+                }
+                let period = specs[i].period.max(1).min(1000);
+                let work = specs[i].work.min(1000);
+                let slack = specs[i].deadline.min(1000);
+                run[i].remaining = work;
+                run[i].absolute_deadline = tick + slack;
+                run[i].next_release +|= period;
+            }
+        }
+        let mut found = false;
+        let mut best_at: usize = 0;
+        let mut best_priority: u8 = 0;
+        let mut best_deadline: u32 = 0;
+        for i in 0 ..< 6 {
+            if run[i].remaining == 0 { continue; }
+            let better = !found
+                || specs[i].priority > best_priority
+                || (specs[i].priority == best_priority && run[i].absolute_deadline < best_deadline);
+            if better {
+                found = true;
+                best_at = i;
+                best_priority = specs[i].priority;
+                best_deadline = run[i].absolute_deadline;
+            }
+        }
+        if found && best_at < 6 {
+            if run[best_at].remaining > 0 {
+                run[best_at].remaining -= 1;
+                if run[best_at].remaining == 0 {
+                    stats.completed +|= 1;
+                }
+            }
+            text.append(trace, "tick {tick}: task {specs[best_at].id}\n") else fail Failed();
+        } else {
+            stats.idle +|= 1;
+            text.append(trace, "tick {tick}: idle\n") else fail Failed();
+        }
+        for i in 0 ..< 6 {
+            if tick == run[i].absolute_deadline && run[i].remaining > 0 {
+                stats.misses +|= 1;
+                run[i].remaining = 0;
+            }
+        }
+    }
+    return stats;
+}
+
+fn main() -> u8 on start {
+    let table = tasks();
+    let mut trace = List.create::[u8](16384) else return 1;
+    defer trace.free();
+    let stats = simulate(&table, 120, &mut trace) else return 1;
+    files.print("{trace.items()}\n") else return 1;
+    if schedulable(&table) {
+        files.print("scheduler: schedulable yes") else return 1;
+    } else {
+        files.print("scheduler: schedulable no") else return 1;
+    }
+    files.print(", ticks 120, completed {stats.completed}, misses {stats.misses}, idle {stats.idle}\n") else return 1;
+    return 0;
+}
+
+fn one_task_meets_theirs() -> bool on test {
+    let mut table: [6]TaskSpec = [TaskSpec(id: 0, period: 10, work: 0, deadline: 10, priority: 0); 6];
+    table[0] = TaskSpec(id: 1, period: 2, work: 1, deadline: 1, priority: 1);
+    let mut trace = List.create::[u8](256) else return false;
+    defer trace.free();
+    let stats = simulate(&table, 10, &mut trace) else return false;
+    return stats.completed == 5 && stats.misses == 0 && stats.idle == 5;
+}

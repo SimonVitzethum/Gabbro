@@ -1,0 +1,192 @@
+// A DNS resolver for A records over UDP (std.sockets.Packets). It builds one query with recursion desired, sends it
+// to the resolver named by `SERVER`, and reads the answer: compression pointers are followed over their two bytes,
+// questions are skipped by their counts, and only type A records with four address bytes are kept. A response with
+// another id, a nonzero rcode, a name that runs past the message or a record that runs past its end is refused;
+// nothing is guessed. The name is the first argument, without a trailing point. There is no retry: the caller runs
+// the program again, which is also how a new id is drawn.
+
+use std.files, std.list.List, std.sockets, std.sockets.Address, std.sockets.Packets, std.text;
+
+declare app: domain(memory: 64 << 20);
+
+const SERVER: u32 = 0x0808_0808;
+const PORT: u16 = 53;
+const PACKET: usize = 512;
+const MOST_ANSWERS: usize = 16;
+
+record Answer { address: [4]u8; ttl: u32; }
+
+/// Writes `value` as two big-endian bytes at `at`.
+fn put_u16(target: &mut [PACKET]u8, at: usize, value: u16) requires at + 2 <= PACKET {
+    target[at] = ((value / 256) % 256) as u8;
+    target[at + 1] = (value % 256) as u8;
+}
+
+/// Two big-endian bytes at `at`, or `none` where they are not all there.
+fn get_u16(bytes: &[]u8, at: usize) -> optional[u16] {
+    if at > bytes.len { return .none; }
+    if bytes.len - at < 2 { return .none; }
+    return .some(((bytes[at] as u16) << 8) | (bytes[at + 1] as u16));
+}
+
+/// Four big-endian bytes at `at`, or `none` where they are not all there.
+fn get_u32(bytes: &[]u8, at: usize) -> optional[u32] {
+    if at > bytes.len { return .none; }
+    if bytes.len - at < 4 { return .none; }
+    let value = ((bytes[at] as u32) << 24) | ((bytes[at + 1] as u32) << 16)
+        | ((bytes[at + 2] as u32) << 8) | (bytes[at + 3] as u32);
+    return .some(value);
+}
+
+/// Writes the query for `name` with transaction `id` into `packet` and tells its length. A label is 1 to 63 bytes and
+/// the whole name at most 253, as DNS holds it.
+fn build_query(name: &[]u8, id: u16, packet: &mut [PACKET]u8) -> usize else Malformed
+    ensures result <= PACKET
+{
+    if name.len == 0 || name.len > 253 { fail Malformed(); }
+    put_u16(packet, 0, id);
+    packet[2] = 1;
+    packet[3] = 0;
+    put_u16(packet, 4, 1);
+    put_u16(packet, 6, 0);
+    put_u16(packet, 8, 0);
+    put_u16(packet, 10, 0);
+    let mut at: usize = 12;
+    for label in text.fields(name, separator: '.') {
+        if label.len == 0 || label.len > 63 { fail Malformed(); }
+        if at + 1 + label.len + 5 > PACKET { fail Malformed(); }
+        packet[at] = label.len as u8;
+        at += 1;
+        packet[at ..< at + label.len].copy_from(label);
+        at += label.len;
+    }
+    if at > PACKET - 5 { fail Malformed(); }
+    packet[at] = 0;
+    at += 1;
+    packet[at] = 0;
+    packet[at + 1] = 1;
+    packet[at + 2] = 0;
+    packet[at + 3] = 1;
+    at += 4;
+    return at;
+}
+
+/// The place behind the name at `at` in `msg`: a zero ends it, lengths of 1 to 63 walk over labels, and a pointer
+/// of 192 or more takes two bytes, behind which the name continues elsewhere and is not followed here.
+fn skip_name(msg: &[]u8, at: usize) -> usize else Malformed ensures result <= msg.len {
+    let mut here = at;
+    loop bounded 256 {
+        if here >= msg.len { fail Malformed(); }
+        let length = msg[here] as usize;
+        if length == 0 { return here + 1; }
+        if length >= 192 {
+            if msg.len - here < 2 { fail Malformed(); }
+            return here + 2;
+        }
+        if length > 63 { fail Malformed(); }
+        if msg.len - here < 1 + length { fail Malformed(); }
+        here += 1 + length;
+    } else {
+        fail Malformed();
+    }
+}
+
+/// The A records of a response `msg`. The id and rcode are the caller's to check before this.
+fn parse_answers(msg: &[]u8) -> List[Answer] else Malformed uses allocate {
+    if msg.len < 12 { fail Malformed(); }
+    let .some(questions16) = get_u16(msg, 4) else fail Malformed();
+    let .some(answers16) = get_u16(msg, 6) else fail Malformed();
+    let questions = questions16 as usize;
+    let expected = answers16 as usize;
+    let mut at: usize = 12;
+    for _ in 0 ..< questions {
+        at = skip_name(msg, at)?;
+        if msg.len - at < 4 { fail Malformed(); }
+        at += 4;
+    }
+    let mut answers = List.create::[Answer](MOST_ANSWERS) else fail Malformed();
+    defer else answers.free();
+    for _ in 0 ..< expected {
+        at = skip_name(msg, at)?;
+        if msg.len - at < 10 { fail Malformed(); }
+        let .some(kind) = get_u16(msg, at) else fail Malformed();
+        let .some(ttl) = get_u32(msg, at + 2) else fail Malformed();
+        let .some(size16) = get_u16(msg, at + 8) else fail Malformed();
+        let size = size16 as usize;
+        at += 10;
+        if size > msg.len - at { fail Malformed(); }
+        if kind == 1 && size == 4 && answers.len < MOST_ANSWERS {
+            let mut address: [4]u8 = [0; 4];
+            address.copy_from(&msg[at ..< at + 4]);
+            answers.push(Answer(address, ttl)) else fail Malformed();
+        }
+        at += size;
+    }
+    return answers;
+}
+
+/// Asks the resolver for the A records of `name` and gives them.
+fn query(name: &[]u8, id: u16) -> List[Answer] else Failed {
+    let there = Address(host: .four(SERVER), port: PORT);
+    let mut socket = Packets.open(Address(host: sockets.EVERY, port: 0))?;
+    defer socket.close();
+    let mut packet: [PACKET]u8 = [0; PACKET];
+    let size = build_query(name, id, &mut packet) else fail Failed();
+    socket.send(there, &packet[0 ..< size])?;
+    let mut buffer: [PACKET]u8 = uninit;
+    let (length: count, from: sender) = socket.receive(&out buffer, time.seconds(5).from_now())?;
+    if count < 12 { fail Failed(); }
+    let msg = &buffer[0 ..< count];
+    let .some(got) = get_u16(msg, 0) else fail Failed();
+    if got != id || msg[3] % 16 != 0 { fail Failed(); }
+    return parse_answers(msg) else fail Failed();
+}
+
+fn main(handoff: host.Handoff) -> u8 on start {
+    let name = handoff.argument(1) else {
+        files.print_error("usage: dns NAME\n");
+        return 2;
+    }
+    let id = random.public::[u16]();
+    let answers = query(name, id) else {
+        files.print_error("dns: no answer for {name}\n");
+        return 1;
+    }
+    defer answers.free();
+    if answers.len == 0 {
+        files.print("{name}: no A records\n") else return 1;
+        return 1;
+    }
+    for answer in &answers.items() {
+        files.print("{name}: {answer.address[0]}.{answer.address[1]}.") else return 1;
+        files.print("{answer.address[2]}.{answer.address[3]} (ttl {answer.ttl})\n") else return 1;
+    }
+    return 0;
+}
+
+fn reads_an_answer() -> bool on test {
+    let mut msg: [PACKET]u8 = [0; PACKET];
+    let size = build_query("example.com", 7, &mut msg) else return false;
+    if size > PACKET - 16 { return false; }
+    msg[2] = 0x81;
+    msg[3] = 0x80;
+    put_u16(&mut msg, 6, 1);
+    msg[size] = 0xC0;
+    msg[size + 1] = 12;
+    put_u16(&mut msg, size + 2, 1);
+    put_u16(&mut msg, size + 4, 1);
+    msg[size + 6] = 0;
+    msg[size + 7] = 0;
+    msg[size + 8] = 1;
+    msg[size + 9] = 44;
+    put_u16(&mut msg, size + 10, 4);
+    msg[size + 12] = 1;
+    msg[size + 13] = 2;
+    msg[size + 14] = 3;
+    msg[size + 15] = 4;
+    let answers = parse_answers(&msg[0 ..< size + 16]) else return false;
+    defer answers.free();
+    if answers.len != 1 { return false; }
+    let answer = &answers.items()[0];
+    return answer.ttl == 300 && answer.address[0] == 1 && answer.address[3] == 4;
+}
