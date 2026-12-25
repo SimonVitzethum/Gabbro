@@ -155,7 +155,7 @@ fn receive() -> own[pages] else Failed {
     defer else loan.free();
     board.nic.buffer.write(loan.address(0, 2048));
     let pending = arrived.begin(1)?;
-    let size = pending.wait(until: time.within(time.seconds(1))) else 0;
+    let size = pending.wait(until: time.seconds(1).from_now()) else 0;
     let filled = loan.take_back()?;
     if size == 0 {
         filled.free();
@@ -403,7 +403,9 @@ a change of a body never rechecks its users.
 names brought by `use`, names of the language; one that none has is refused [`name-unknown`]. A local is known from its
 declaration to the end of its block. A name of the language may be hidden by any other, so a new operation of the
 language changes no program that exists; no other name that is known at a place may be declared there again
-[`name-twice`]. The name of a module counts only before a `.`, and there too a local of the same name comes first:
+[`name-twice`]. A `use` of a declaration brings the name of its module too: after `use std.sockets.Address;` both
+`Address` and `sockets.HERE` are known, and where two modules so have one name, that name needs a `use` of its own
+[`name-ambiguous`]. The name of a module counts only before a `.`, and there too a local of the same name comes first:
 beside `thread: own[execution]` is `thread.number` the number of this thread. The order of declarations in a module has
 no meaning.
 
@@ -2162,7 +2164,7 @@ record Node {
     next: optional[slot[nodes]];
 }
 
-static nodes: locked[pool[Node, 1024]] = locked.new(pool.empty());
+static nodes: locked[pool[Node, 1024]] = locked.new(pool.new());
 
 pub fn add_first(first: optional[slot[nodes]], key: u32) -> slot[nodes] else Rejected[Node]
     uses lock nodes, wait
@@ -2174,7 +2176,7 @@ pub fn add_first(first: optional[slot[nodes]], key: u32) -> slot[nodes] else Rej
 ```gabbro
 // gabbro/core.gab, continued
 pub record Stale;
-pub fn pool.empty() -> Self;
+pub fn pool.new() -> Self;
 /// The place of the object, which is taken until `remove`.
 pub fn pool.insert[P: named_place](self: &mut Self, value: T) -> slot[P] else Rejected[T];
 pub fn pool.remove[P: named_place](self: &mut Self, s: slot[P]) -> T;
@@ -3068,9 +3070,10 @@ pub fn retired.reclaim(self: Self) -> own[T] uses wait;
 
 ### 11.6 Messages inside a program
 
-[std/queue.gab](../std/queue.gab) has two queues, written like any program. `Fifo[T, N]` keeps the order and can wait
-for room or for a message, over `lock_when`. `Shared[T, N]` is the queue of 11.4 for many contexts at both ends: it
-never waits, so interrupt handlers use it too, and it keeps no order.
+[std/queue.gab](../std/queue.gab) has two queues, written like any program. `Fifo[T, N]` keeps the order; its `push` and
+`pop` fail at once like those of every container, and `wait_push` and `wait_pop` wait for room or for a message, over
+`lock_when`. `Shared[T, N]` is the queue of 11.4 for many contexts at both ends: it never waits, so interrupt handlers
+use it too, and it keeps no order.
 
 ```gabbro
 use std.queue.Fifo;
@@ -3078,7 +3081,7 @@ use std.queue.Fifo;
 static orders: Fifo[u64, 32] = Fifo.new();
 
 fn order(number: u64) else Rejected[u64] {
-    orders.push(number, until: time.within(time.milliseconds(50)))?;
+    orders.wait_push(number, until: time.milliseconds(50).from_now())?;
 }
 ```
 
@@ -3258,7 +3261,7 @@ declare resolve: question[Lookup, Address] to resolver;
 
 pub fn address_of(name_hash: u64) -> u32 else Timeout uses ask resolve, wait event, machine {
     let pending = resolve.ask(Lookup(name_hash));
-    return pending.wait(until: time.within(time.seconds(2)))?.value;
+    return pending.wait(until: time.seconds(2).from_now())?.value;
 }
 ```
 
@@ -3429,7 +3432,7 @@ none of them; the description names them in `library: library_calls(...)`:
 | `start_thread`, `end_thread` | an entry `on worker`, a pool of `workers` |
 | `processors` | `cpu.available`: a call that writes the set of processors on which the program may run; with it `quota: "/sys/fs/cgroup/cpu.max"`, a file with a share of time and its period, read through the entries `openat`, `read` and `close` |
 | `sleep`, `wake` | `locked`, `locked_groups`, `wait_while`, `wait` of a worker or task, `sleep_until`, `parallel` |
-| `clock` | `time.now`, `time.within`, `time.passed` and `time.limit`: where the description of the platform names a counter (section 21), one read of it and a multiplication, else a call of the system each time, some hundred instructions; the source is the same. In a domain above `.public` always the call, whose answer is public (section 13.1). A wait with `until:` hands the time over and needs neither |
+| `clock` | `time.now`, `from_now`, `time.passed` and `time.limit`: where the description of the platform names a counter (section 21), one read of it and a multiplication, else a call of the system each time, some hundred instructions; the source is the same. In a domain above `.public` always the call, whose answer is public (section 13.1). A wait with `until:` hands the time over and needs neither |
 | `date` | `time.date` |
 | `random` | `random` in a program without a source of its own; the keys that `crypto` makes |
 | `end_program` | every program: the end of its entry `on start` |
@@ -3567,7 +3570,7 @@ everybody: a reading of the clock there has the level of the domain, since it ma
 secrets took. What has `clock` in its `uses` is refused there [`secret-timing`]. Keys are labelled too, so they live
 only in such a domain.
 
-**A deadline needs no clock.** `time.within(d)` gives a `deadline`, the moment `d` from now as whoever keeps the time
+**A deadline needs no clock.** `d.from_now()` gives a `deadline`, the moment `d` from now as whoever keeps the time
 names it: the system, or the timer of the kernel. The program passes it to each `until:`, stores and copies it, and
 cannot look at it. Two things are seen of it: the program learns one bit, whether it is over, and whoever keeps the time
 sees the moment at which it is made, like that of every question. Both are of level `.public`: no branch on a secret
@@ -3582,7 +3585,7 @@ declare friend: party(level: .secret);
 declare numbers: channel[u64] to friend;
 
 fn keep() on start {
-    let until = time.within(time.seconds(2));
+    let until = time.seconds(2).from_now();
     let first = next_number.ask(0).wait(until) else 0;
     let second = next_number.ask(first).wait(until) else 0; // Both together take two seconds at most
     numbers.send(first +| second);
@@ -3590,7 +3593,7 @@ fn keep() on start {
 
 fn keep_time() on start { // refused [secret-timing]: the time of the vault may tell its secrets
     let begin = time.now();
-    let number = next_number.ask(0).wait(until: time.within(time.seconds(1))) else 0;
+    let number = next_number.ask(0).wait(until: time.seconds(1).from_now()) else 0;
     numbers.send(number +| time.between(begin, time.now()).whole_milliseconds());
 }
 ```
@@ -3852,7 +3855,7 @@ pub fn transfer(k: &key[.authenticate], number: u64, amount: u64) -> u64 else cr
     uses ask ask_bank, wait event, machine
 {
     let pending = ask_bank.ask(Transfer(number, amount), key: k);
-    return pending.wait_signed(until: time.within(time.seconds(3)))?.balance;
+    return pending.wait_signed(until: time.seconds(3).from_now())?.balance;
 }
 ```
 
@@ -4419,7 +4422,7 @@ pub interface Printed[N: usize = 1] { fn printed(self: &Self) -> [N]Part from se
 ```
 
 ```gabbro
-use std.text, std.text.Part, std.text.Printed;
+use std.text.Part, std.text.Printed;
 
 record Point { x: i32; y: i32; }
 
@@ -4615,7 +4618,7 @@ pub fn Packets.twin(self: &Packets) -> Packets else SocketError;
 takes one line. What a program gives away it no longer has, so whoever reads the other end of a pipe finds its end:
 
 ```gabbro
-use std.files, std.list.List, std.programs, std.programs.Order;
+use std.files, std.list.List, std.programs.Order;
 
 declare app: domain(memory: 8 << 20);
 
@@ -4687,7 +4690,7 @@ declare axis: platform[Axis];
 fn steer(goal: u32) -> never on worker(count: 1, endless: true) {
     let period = time.milliseconds(1);
     let mut power: u32 = 0;
-    let mut next = time.within(period);
+    let mut next = period.from_now();
     loop {
         time.sleep_until(next);
         next = next.plus(period);
@@ -4705,8 +4708,8 @@ time after a tick is the handler of a timer line with `period:` and `deadline:` 
 
 ```gabbro
 // gabbro/time.gab
-pub fn within(d: Duration) -> deadline uses machine;
 pub record Duration { nanoseconds: u64; }
+pub fn Duration.from_now(self: Duration) -> deadline uses machine;
 pub record Instant { nanoseconds: u64; }
 /// The longest span, about 584 years, where `n` of them are more.
 pub fn nanoseconds(n: u64) -> Duration;  // also: microseconds, milliseconds, seconds
@@ -5229,11 +5232,11 @@ on it without an end:
 ```gabbro
 use std.schedulers.PriorityQueue;
 
-static ready: per_cpu[PriorityQueue[64]] = per_cpu.new(PriorityQueue.empty());
+static ready: per_cpu[PriorityQueue[64]] = per_cpu.new(PriorityQueue.new());
 declare threads: driver[thread.PriorityScheduler](ready);
 
 fn steer() -> never {
-    loop { time.sleep_until(time.within(time.milliseconds(2))); }
+    loop { time.sleep_until(time.milliseconds(2).from_now()); }
 }
 
 fn begin_to_steer(stack: own[pages], q: &mut cpu.quiet) else Failed {
@@ -5865,7 +5868,7 @@ pub fn Card.open(w: &mut own[boot.window], found: &bus.Found, memory: own[pages]
 pub fn Card.read(self: &mut Card, number: u31, target: &out [512]u8) else Failed
     uses read answers, wait event, machine
 {
-    let until = time.within(time.seconds(1));
+    let until = time.seconds(1).from_now();
     let mut seen = answers.load(.acquire);
     self.registers.sector.start(number as u32);
     let mut answer = self.registers.done.read();
@@ -6099,7 +6102,7 @@ fn main() -> u8 on start {
 }
 
 fn run() -> u32 else Failed {
-    let limit = time.within(time.seconds(1));
+    let limit = time.seconds(1).from_now();
     let mut queue = accelerator.open::[board.gpu](0, slots: 1, until: limit)?;
     defer queue.close(limit);
     let mut numbers = pages.allocate_slice::[u32](1024)?;
@@ -6417,7 +6420,7 @@ fn run_on_device(
 ) else Failed
     requires x.len == y.len
 {
-    add_scaled.run(queue, a: 2.0, x, y, until: time.within(time.milliseconds(50)))?;
+    add_scaled.run(queue, a: 2.0, x, y, until: time.milliseconds(50).from_now())?;
 }
 ```
 
@@ -7340,9 +7343,13 @@ bounded         = "bounded" expr ;  invariant = "invariant" clause ;  decreases 
 ```
 
 **One semicolon rule.** A statement or declaration ends with `;` unless its last token is `}`. Lists have no comma after
-the last element, so every program has one canonical text. A function without a body stands only in an interface and in
-the signatures of the language [`syntax-error`]. Other text is refused with the tokens that could have followed
-[`syntax-error`].
+the last element, so every program has one canonical text. Other text is refused with the tokens that could have
+followed [`syntax-error`].
+
+**Four rules beside the grammar**, each refused as `syntax-error`. A function without a body, a constant without a value
+and `mut` before a parameter of a function without a body stand only where they are signatures, in an interface and in
+the modules of the language: one grammar reads both. Attributes stand in the order of section 3.2, each once, and a row
+of a `match` over several values has a pattern for each: a grammar cannot count.
 
 ### 22.5 Determinism
 
@@ -7355,6 +7362,28 @@ five joining words of section 22.1 admitted wherever an `IDENT` stands. So it is
 - A function type with clauses stands only behind `type N =`, and `else` inside an expression stands in parentheses, its
   own or those of a call.
 - `f::[N]`, `x.y` and `f(x)` are one tree node each, whatever kind of thing the names denote; declarations decide.
+
+**Where one token is not enough.** Nine rules begin with a name of which the second token says what it is: `:` behind it
+makes it the name of a part or a label, in `argument`, `named`, `part`, `case`, `return_stmt` and, before a loop,
+`statement` and `loop_stmt`; `=` the name of a right, in `guard`; `{` or `=>` the name of a failure, in `end`. All
+others are decided by the token at hand, and none by what a name denotes.
+
+**Where one sign means two things** its place tells them apart: before a value it is a prefix, between two values an
+operator.
+
+| Sign | Before a value or a type | Behind a value or between two | Elsewhere |
+|---|---|---|---|
+| `&` | a borrow | the bits of both | |
+| `*` | what a borrow leads to | the product | |
+| `-` | the opposite number | the difference | |
+| `\|` | the parameters of a function, `\|x\| x + 1` | the bits of one or the other | between the rows of one `match` arm, or the moves of a protocol |
+| `[` | an array or the type of one | a place, `xs[i]`; behind `::` or the name of a type its arguments | parameters in a declaration |
+| `.` | a case of the expected union, `.full` | a field, a method or a name of a module | |
+| `?` | | hands a failure on | `&mut?`, a borrow of either kind |
+| `:` | | between a name and its value, or its type | a label; a state of a protocol |
+
+They stay because each is what readers of other languages expect at its place, and because the first group has no value
+before it and the second always has one: no text can be read both ways.
 
 The syntax tree has no node for parentheses. The printer writes the parentheses that the table requires and no others,
 one canonical spacing and no optional token. A line has at most 120 columns. A line that ends inside a list has one part
@@ -7826,7 +7855,7 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | `per_cpu`, `cpu.quiet`, interrupt entries, `execution`, `cpu.switch`, `fiber.switch`, schedulers | interrupt delivery, masks and suspended threads as owned values | X6; `nested:` and `deadline:` X26 |
 | `channel.send`, `reveal`; `session` | `send` with label, channel, released; `declare session`, `sends`, `asks` | core |
 | `question.ask`, `begin`, `ready`, `wait`, `poll` | `send`, `ask`, `take`, `msgPresent`, `msgPayload`; to a party with a carrier the calls of `Carrier`, whose devices or system are the outside then | core; derived |
-| `time.within`, the end of a wait at its deadline | in a public domain `clock`; in one above it, and for every wait that sleeps, a question at label 0 to whoever keeps the time, whose answer is the moment or that it is over. It is asked where nothing that depends on a label decides (`FlowsWithin`), and its answer is one that every observer knows (`inputs`), so no step is labelled | core |
+| `from_now`, the end of a wait at its deadline | in a public domain `clock`; in one above it, and for every wait that sleeps, a question at label 0 to whoever keeps the time, whose answer is the moment or that it is over. It is asked where nothing that depends on a label decides (`FlowsWithin`), and its answer is one that every observer knows (`inputs`), so no step is labelled | core |
 | `outside_call`; with `stack:`; with `size:` | `declare os`, a question, `share` and `revoke` of the pages; `spawn`; `allocP` | core |
 | `arguments:` of a call to a system or firmware, `ignored_signals:` | the kind of each argument in `declare os`; the row `noSignals`, selected, for a system that was told to ignore them | X22; until then only numbers and pages |
 | `level`, `domain`, `party`, `reveal`, `policy` | `declare level`, `channel`, `budget`, `memlimit`, `share`, `outside`, `release`, `consttime` (for every text with a label), `deterministic` | core |
@@ -8190,7 +8219,7 @@ duration rows of the target bound (section 15). The build report names each plac
 | a program whose image has several lengths of vectors | one question to the processor at its start, and calls of the chosen version through a table where it is not reached from another one | with one length |
 | a float seen as bits under the policy `deterministic` | a comparison and a selection | on processors with a single NaN; without the policy |
 | `load_grouped`, `matrix.load` | bringing the tile into the order of the unit | where the unit takes rows as they lie |
-| `time.now`, `time.within` and what reads the clock, in a hosted program | a call of the system; where the platform names a counter and the domain is public, one read of it and a multiplication | in a kernel; in a wait with `until:` |
+| `time.now`, `from_now` and what reads the clock, in a hosted program | a call of the system; where the platform names a counter and the domain is public, one read of it and a multiplication | in a kernel; in a wait with `until:` |
 | the start of a hosted program | a call of the system for each of its `ignored_signals` and `stop_signals`, and one for each worker that a pool begins with | on bare hardware; for a list that is empty |
 | `call`, `enable`, `route` of `interrupts` and what reads the clock, where the controller or timer is a `.driver` | interrupts off around it, two instructions | where they are off already |
 | `start`, `read`, `before_device` | the barrier towards the device | where stores and device accesses stay in order, but not for memory whose stores are combined |
@@ -8321,7 +8350,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `access-private` | a private declaration or field used in another module, or one of a dependency that its first module does not show | a `pub` function of that module, or `pub` at the field |
 | `name-twice` | two declarations, or a field and a method, with one name; two entities of a party whose full names have one hash (12.3); in stage M0.0a a name of a standard declaration | another name for the inner one, or for one of the two |
 | `declaration-cycle` | modules, constants or type names that need each other in a circle, a type that is a part of itself; the report prints the way round | a third module for what both need; `own[T]`, `handle[P]` or `item[T]` in the place of `T` |
-| `name-ambiguous` | a call `x.f(a)` for which two interfaces, or a type and an interface, have an `f` | `I.f(&x, a)` |
+| `name-ambiguous` | a call `x.f(a)` for which two interfaces, or a type and an interface, have an `f`; a module by a name that two modules have of which the file uses declarations | `I.f(&x, a)`; `use` of the one that is meant |
 | `dyn-form` | `dyn I` for an interface whose functions use `Self` beside `self`, take `self` neither behind a borrow nor as `own[Self]`, or have parameters in brackets, or that has constants | a type parameter, `[T: I]`; an interface of its own for what serves behind `dyn` |
 | `foreign-method` | a method declared outside the module of its type | a function with a parameter, or an interface of this module |
 | `type-mismatch` | a value of another type than the place expects; one name after `else` for guards that fail in different ways; a slot or handle of another pool | convert (`as`, `convert`), lend (`&x`, `&mut x`) or read (`*x`) |

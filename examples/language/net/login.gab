@@ -14,9 +14,9 @@ declare server: party;
 declare login: session[Login](side: .first) to server;
 
 fn log_in(answer_to: Challenge) -> bool else Timeout {
-    let start = login.open(until: time.within(time.seconds(1)))?;
+    let start = login.open(until: time.seconds(1).from_now())?;
     let waiting = start.send(answer_to);
-    match waiting.receive(until: time.within(time.seconds(1)))? {
+    match waiting.receive(until: time.seconds(1).from_now())? {
         .proof(value, next) => {
             next.close();
             return value.tag[0] == answer_to.value;

@@ -20,7 +20,7 @@ pub fn Fifo.new() -> Self requires N > 0 && N <= target.half {
 }
 
 /// Fails at once when no place is free.
-pub fn Fifo.try_push(self: &Self, value: T) else Rejected[T] uses lock self.items, wait {
+pub fn Fifo.push(self: &Self, value: T) else Rejected[T] uses lock self.items, wait {
     with q = self.items.lock() {
         if q.count == N { fail Rejected(value); }
         q.add(value);
@@ -28,14 +28,14 @@ pub fn Fifo.try_push(self: &Self, value: T) else Rejected[T] uses lock self.item
 }
 
 /// Waits for a free place.
-pub fn Fifo.push(self: &Self, value: T, until: deadline) else Rejected[T]
+pub fn Fifo.wait_push(self: &Self, value: T, until: deadline) else Rejected[T]
     uses lock self.items, wait event
 {
     with q = self.items.lock_when(|q| q.count < N, until) { q.add(value); } else fail Rejected(value);
 }
 
 /// Fails at once when no message is there.
-pub fn Fifo.try_pop(self: &Self) -> T else Empty uses lock self.items, wait {
+pub fn Fifo.pop(self: &Self) -> T else Empty uses lock self.items, wait {
     with q = self.items.lock() {
         if q.count == 0 { fail Empty(); }
         return q.take();
@@ -43,7 +43,9 @@ pub fn Fifo.try_pop(self: &Self) -> T else Empty uses lock self.items, wait {
 }
 
 /// Waits for a message.
-pub fn Fifo.pop(self: &Self, until: deadline) -> T else Timeout uses lock self.items, wait event {
+pub fn Fifo.wait_pop(self: &Self, until: deadline) -> T else Timeout
+    uses lock self.items, wait event
+{
     with q = self.items.lock_when(|q| q.count > 0, until)? { return q.take(); }
 }
 
@@ -81,7 +83,7 @@ record Place[T: type] {
     invariant state == .empty ==> given_empty(cell, state);
 }
 
-fn Place.empty() -> Self { return Place(cell: uninit, state: atomic.new(.empty)); }
+fn Place.new() -> Self { return Place(cell: uninit, state: atomic.new(.empty)); }
 
 pub record Shared[T: type, N: usize] {
     places: [N]Place[T];
@@ -93,7 +95,7 @@ pub record Shared[T: type, N: usize] {
 }
 
 pub fn Shared.new() -> Self requires N > 0 {
-    return Shared(places: [Place.empty(); N], put: atomic.new(0), got: atomic.new(0));
+    return Shared(places: [Place.new(); N], put: atomic.new(0), got: atomic.new(0));
 }
 
 pub fn Shared.push(self: &Self, value: T) else Rejected[T] uses write self.places, write self.put {
