@@ -17,7 +17,13 @@ fn mean[N: usize in 1 ..= 16](x: &[]f32, y: &mut []f32) on grid(y.len)
     y[lane.index] = sum / (2 * N + 1) as f32;
 }
 
-fn smooth(queue: &mut accelerator.queue[board.gpu], x: &Given, y: &mut Made, width: usize, limit: deadline) else Failed
+pub fn smooth(
+    queue: &mut accelerator.queue[board.gpu],
+    x: &Given,
+    y: &mut Made,
+    width: usize,
+    limit: deadline
+) else Failed
     requires x.len == y.len && x.len > 0
     uses device board.gpu, wait event, machine
 {

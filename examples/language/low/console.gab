@@ -1,0 +1,210 @@
+// A frame buffer console with scrolling. The picture is a slice of u32 pixels, lent to the display for
+// `.watched` while the program writes it: eight by eight glyphs, forty columns and thirty rows, and the
+// colour of every pixel is fg or bg, chosen by the bit. Writing past the last row scrolls the text up by
+// one line: the rows move in the slice itself with one pass, the freed lines take the background, and the
+// cursor stays on the last row. The pure half works on any slice of the picture's length, so the tests
+// scroll and draw without a display; the hardware half opens the board's frame buffer, writes, fences with
+// `before_device`, and rings the doorbell that shows the picture.
+
+declare app: domain(memory: 8 << 20);
+
+const WIDTH: usize = 320;
+const HEIGHT: usize = 240;
+const GLYPH_W: usize = 8;
+const GLYPH_H: usize = 8;
+const COLS: usize = WIDTH / GLYPH_W;
+const ROWS: usize = HEIGHT / GLYPH_H;
+const PIXELS: usize = WIDTH * HEIGHT;
+
+layout FbWatch {
+    base: register[device_address[self, .watched, PIXELS], .write] at 0x00;
+    refresh: register[u32, .starts] at 0x08;
+}
+
+interface FbBoard {
+    declare fb: device[FbWatch];
+}
+
+declare board: platform[FbBoard];
+
+/// Eight rows of eight bits for the characters the console prints; anything else is a full block.
+fn glyph(c: u8) -> [8]u8 {
+    if c == 32 { return [0, 0, 0, 0, 0, 0, 0, 0]; }
+    if c == 33 { return [0x18, 0x18, 0x18, 0x18, 0x18, 0, 0x18, 0]; }
+    if c == 43 { return [0, 0x18, 0x18, 0x7E, 0x18, 0x18, 0, 0]; }
+    if c == 45 { return [0, 0, 0, 0xFF, 0xFF, 0, 0, 0]; }
+    if c == 46 { return [0, 0, 0, 0, 0, 0, 0x18, 0x18]; }
+    if c == 47 { return [0x06, 0x06, 0x0C, 0x18, 0x30, 0x60, 0x60, 0]; }
+    if c == 48 { return [0x3C, 0x66, 0x6E, 0x76, 0x66, 0x66, 0x3C, 0]; }
+    if c == 49 { return [0x18, 0x38, 0x18, 0x18, 0x18, 0x18, 0x7E, 0]; }
+    if c == 50 { return [0x3C, 0x66, 0x06, 0x0C, 0x18, 0x30, 0x7E, 0]; }
+    if c == 51 { return [0x3C, 0x66, 0x06, 0x1C, 0x06, 0x66, 0x3C, 0]; }
+    if c == 52 { return [0x0C, 0x1C, 0x3C, 0x6C, 0x7E, 0x0C, 0x0C, 0]; }
+    if c == 53 { return [0x7E, 0x60, 0x7C, 0x06, 0x06, 0x66, 0x3C, 0]; }
+    if c == 54 { return [0x1C, 0x30, 0x60, 0x7C, 0x66, 0x66, 0x3C, 0]; }
+    if c == 55 { return [0x7E, 0x66, 0x0C, 0x18, 0x30, 0x30, 0x30, 0]; }
+    if c == 56 { return [0x3C, 0x66, 0x66, 0x3C, 0x66, 0x66, 0x3C, 0]; }
+    if c == 57 { return [0x3C, 0x66, 0x66, 0x3E, 0x06, 0x0C, 0x38, 0]; }
+    if c == 58 { return [0, 0x18, 0x18, 0, 0, 0x18, 0x18, 0]; }
+    if c == 61 { return [0, 0, 0x7E, 0, 0, 0x7E, 0, 0]; }
+    if c == 62 { return [0x30, 0x18, 0x0C, 0x06, 0x0C, 0x18, 0x30, 0]; }
+    if c == 65 { return [0x3C, 0x66, 0x66, 0x7E, 0x66, 0x66, 0x66, 0]; }
+    if c == 66 { return [0xFC, 0x66, 0x66, 0x7C, 0x66, 0x66, 0xFC, 0]; }
+    if c == 67 { return [0x3C, 0x66, 0x60, 0x60, 0x60, 0x66, 0x3C, 0]; }
+    if c == 68 { return [0xF8, 0x6C, 0x66, 0x66, 0x66, 0x6C, 0xF8, 0]; }
+    if c == 69 { return [0x7E, 0x60, 0x60, 0x7C, 0x60, 0x60, 0x7E, 0]; }
+    if c == 70 { return [0x7E, 0x60, 0x60, 0x7C, 0x60, 0x60, 0x60, 0]; }
+    if c == 95 { return [0, 0, 0, 0, 0, 0, 0, 0xFF]; }
+    if c == 97 { return [0, 0, 0x3C, 0x06, 0x3E, 0x66, 0x3E, 0]; }
+    if c == 98 { return [0x60, 0x60, 0x7C, 0x66, 0x66, 0x66, 0x7C, 0]; }
+    if c == 99 { return [0, 0, 0x3C, 0x66, 0x60, 0x66, 0x3C, 0]; }
+    if c == 100 { return [0x06, 0x06, 0x3E, 0x66, 0x66, 0x66, 0x3E, 0]; }
+    if c == 101 { return [0x3C, 0x66, 0x7E, 0x60, 0x62, 0x66, 0x3C, 0]; }
+    if c == 102 { return [0x3C, 0x66, 0x60, 0x7C, 0x60, 0x60, 0x60, 0]; }
+    return [0xFF, 0x81, 0x81, 0x81, 0x81, 0x81, 0xFF, 0];
+}
+
+/// The cursor in character cells: cx may stand one past the last column, where the next character wraps.
+record Text {
+    cx: usize in 0 ..= COLS;
+    cy: usize in 0 ..< ROWS;
+    fg: u32;
+    bg: u32;
+}
+
+fn clear(pixels: &mut []u32, bg: u32) requires pixels.len == PIXELS {
+    for i in 0 ..< PIXELS {
+        pixels[i] = bg;
+    }
+}
+
+/// Moves the picture up by `lines` text lines and fills the freed rows at the bottom with `bg`.
+fn scroll_up(pixels: &mut []u32, lines: usize in 0 ..= ROWS, bg: u32)
+    requires pixels.len == PIXELS
+{
+    let moved = lines * WIDTH * GLYPH_H;
+    for i in 0 ..< PIXELS - moved {
+        pixels[i] = pixels[i + moved];
+    }
+    for i in PIXELS - moved ..< PIXELS {
+        pixels[i] = bg;
+    }
+}
+
+fn newline(pixels: &mut []u32, text: &mut Text)
+    requires pixels.len == PIXELS
+    ensures text.cx == 0 && text.cy < ROWS && text.cy <= old(text.cy) + 1
+{
+    text.cx = 0;
+    if text.cy + 1 < ROWS {
+        text.cy += 1;
+        return;
+    }
+    scroll_up(pixels, 1, text.bg);
+}
+
+/// Draws one character, wrapping at the row end and scrolling at the bottom; control codes draw nothing.
+fn put_char(pixels: &mut []u32, text: &mut Text, c: u8) requires pixels.len == PIXELS {
+    if c == 10 {
+        newline(pixels, text);
+        return;
+    }
+    if text.cx >= COLS {
+        newline(pixels, text);
+    }
+    if c < 32 || c == 127 { return; }
+    let strokes = glyph(c);
+    for row in 0 ..< GLYPH_H {
+        for col in 0 ..< GLYPH_W {
+            let on = (strokes[row] >> (7 - col)) % 2 == 1;
+            let at = (text.cy * GLYPH_H + row) * WIDTH + text.cx * GLYPH_W + col;
+            pixels[at] = select(on, text.fg, text.bg);
+        }
+    }
+    text.cx += 1;
+}
+
+fn write_all(pixels: &mut []u32, text: &mut Text, data: &[]u8) requires pixels.len == PIXELS {
+    for byte in data {
+        put_char(pixels, text, *byte);
+    }
+}
+
+record Console {
+    fb: lent[[]u32, board.fb, .watched];
+    invariant fb.len == PIXELS;
+    text: Text;
+}
+
+fn Console.open() -> Console else Failed uses device board.fb, allocate, machine {
+    board.fb.enable_transfers() else fail Failed();
+    let memory = pages.allocate_slice::[u32](PIXELS)?;
+    let loan = lend memory to board.fb for .watched else refused {
+        refused.value.free();
+        fail Failed();
+    }
+    board.fb.base.write(loan.address(0, PIXELS));
+    let mut console = Console(fb: loan, text: Text(cx: 0, cy: 0, fg: 4026531839, bg: 0));
+    clear(&mut console.fb, 0);
+    console.fb.before_device();
+    return console;
+}
+
+fn Console.write(self: &mut Console, data: &[]u8) {
+    write_all(&mut self.fb, &mut self.text, data);
+    self.fb.before_device();
+}
+
+fn Console.present(self: &mut Console) {
+    self.fb.before_device();
+    board.fb.refresh.start(0);
+}
+
+fn Console.close(self: Console) -> own[[]u32, pages] else Quarantined {
+    return self.fb.take_back()?;
+}
+
+fn fb_start(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
+    let mut console = Console.open() else { cpu.stop(); }
+    console.write("gabbro console\n");
+    for _ in 0 ..< 40 {
+        console.write("line after line after line after line\n");
+    }
+    console.write("the first lines scrolled away\n");
+    console.present();
+    let memory = console.close() else { cpu.stop(); }
+    memory.free();
+    cpu.stop();
+}
+
+fn scroll_moves_the_picture_up() -> bool else Failed on test {
+    let mut pixels = pages.allocate_slice::[u32](PIXELS)?;
+    defer pixels.free();
+    for i in 0 ..< PIXELS {
+        pixels[i] = i as u32;
+    }
+    scroll_up(&mut pixels, 1, 0);
+    let ok = pixels[0] == 2560 && pixels[PIXELS - 1] == 0;
+    return ok;
+}
+
+fn draws_a_digit() -> bool else Failed on test {
+    let mut pixels = pages.allocate_slice::[u32](PIXELS)?;
+    defer pixels.free();
+    clear(&mut pixels, 0);
+    let mut text = Text(cx: 0, cy: 0, fg: 7, bg: 0);
+    put_char(&mut pixels, &mut text, 48);
+    let ok = pixels[0] == 0 && pixels[2] == 7 && text.cx == 1;
+    return ok;
+}
+
+fn wrap_at_the_bottom_scrolls() -> bool else Failed on test {
+    let mut pixels = pages.allocate_slice::[u32](PIXELS)?;
+    defer pixels.free();
+    clear(&mut pixels, 0);
+    let mut text = Text(cx: COLS - 1, cy: ROWS - 1, fg: 8, bg: 0);
+    put_char(&mut pixels, &mut text, 65);
+    put_char(&mut pixels, &mut text, 66);
+    let ok = text.cx == 1 && text.cy == ROWS - 1 && pixels[(ROWS - 1) * GLYPH_H * WIDTH] == 8;
+    return ok;
+}

@@ -27,8 +27,9 @@ pub fn pair[T: type, N: usize]() -> (sender: Sender[T, N], receiver: Receiver[T,
     requires bits.is_power_of_two(N)
     uses allocate
 {
-    let empty: Ring[T, N] = Ring(slots: uninit, head: atomic.new(0), tail: atomic.new(0));
-    let ring = memory.allocate(common.new(empty)) else fail OutOfMemory();
+    let ring: own[common[Ring[T, N]]] = memory.allocate(
+        common.new(Ring(slots: uninit, head: atomic.new(0), tail: atomic.new(0)))
+    ) else fail OutOfMemory();
     let other = ring.another();
     return sender: Sender(ring), receiver: Receiver(ring: other);
 }

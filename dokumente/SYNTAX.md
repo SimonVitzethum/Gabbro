@@ -390,6 +390,11 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 | Loops in vectors | [compute/lanes](../examples/language/compute/lanes.gab) | products, limits, pixels, a search, neighbours |
 | Kernels and batches | [compute/scaled](../examples/language/compute/scaled.gab), [compute/smooth](../examples/language/compute/smooth.gab), [compute/keep](../examples/language/compute/keep.gab), [compute/service](../examples/language/compute/service.gab) | dispatch, `hand_over`, group memory, reserving, several devices with batches on their way |
 | Drawing; sorting | [graphics/picture](../examples/language/graphics/picture.gab), [compute/radix](../examples/language/compute/radix.gab) | stages, a pipeline, a pass; places chosen by data, passes in one command list |
+| A chat server; a file server | [programs/chat](../examples/language/programs/chat.gab), [programs/http](../examples/language/programs/http.gab) | lines from many talkers sent by one worker; a path that cannot leave its root |
+| A store that survives a crash; a tree on pages | [programs/kv](../examples/language/programs/kv.gab), [programs/btree](../examples/language/programs/btree.gab) | a log replayed at the start, a key found by its text; pages read and written by number |
+| Packing, an archive, an editor buffer | [programs/lz77](../examples/language/programs/lz77.gab), [programs/tar](../examples/language/programs/tar.gab), [programs/piece](../examples/language/programs/piece.gab) | distances checked against what was made; a name and a size in every block; pieces that move without copying |
+| Secrets, words, names | [programs/crypto](../examples/language/programs/crypto.gab), [programs/grep](../examples/language/programs/grep.gab), [programs/dns](../examples/language/programs/dns.gab) | a hash and a sealed text; a matcher with fuel; a message taken apart by its lengths |
+| A picture, a game, tasks, a build | [programs/ray](../examples/language/programs/ray.gab), [programs/tetris](../examples/language/programs/tetris.gab), [programs/scheduler](../examples/language/programs/scheduler.gab), [programs/build](../examples/language/programs/build.gab) | lanes over a picture; a board no index leaves; priorities that hold; steps started as programs |
 
 ## 5. Modules and configurations
 
@@ -891,17 +896,17 @@ program writes its own in the same way:
 
 ```gabbro
 /// Tenths of a degree, from 40 degrees below zero.
-record Tenths { raw: u16; }
+record Tenths { raw: i32; }
 
 implement stored[i32] for Tenths {
-    fn load(self: &Self) -> i32 { return self.raw as i32 - 400; }
-    fn store(value: i32) -> Self requires value >= -400 && value <= 65_135 {
-        return Tenths(raw: (value + 400) as u16);
+    fn load(self: &Self) -> i32 { return self.raw -% 400; }
+    fn store(value: i32) -> Self {
+        return Tenths(raw: value +% 400);
     }
 }
 
-@size(8)
-layout Report { place: be[u32] at 0; outside: Tenths at 4; inside: Tenths at 6; }
+@size(12)
+layout Report { place: be[u32] at 0; outside: Tenths at 4; inside: Tenths at 8; }
 
 fn warmer_inside(r: &Report) -> bool { return r.inside > r.outside; }
 ```
@@ -977,7 +982,18 @@ is multiplied by hand. The elements of the last dimension lie side by side.
 
 The header has a fixed order: name, generic parameters, parameters, result, failure, `on`, then the clauses. A function
 that gives nothing back has no `->`: `fn flush(self: &mut Log) else Full`. Its result is `unit`, which a type parameter
-may stand for and which no header spells out [`value-unused`].
+may stand for and which no header spells out [`value-unused`]. A private function that nothing calls is refused the
+same way, like a constant that nothing names: the conditions its body leaves to its callers would be checked nowhere.
+A call, a place as a value, or a name in a test, a platform or an attribute counts as a use; an entry, an implementation
+and a literal stand on their own.
+
+```gabbro
+declare app: domain(memory: 1 << 20);
+
+fn counted(x: u32) -> u32 { return x + 1; }
+fn never_called(x: u32) -> u32 { return x + 2; } // refused [value-unused]
+fn start_here() on start { let _ = counted(1); }
+```
 
 ```gabbro
 pub fn find(xs: &[]u32, x: u32) -> usize else NotFound
@@ -2684,7 +2700,7 @@ fn count_all(xs: own[[]u64]) -> u64 on worker(count: 4) {
     return n;
 }
 
-fn run(xs: own[[]u64]) -> u64 {
+pub fn run(xs: own[[]u64]) -> u64 uses join count_all, wait {
     let job = count_all.start(xs) else {
         xs.free();
         return 0;
@@ -2778,17 +2794,17 @@ One order, and three programs that are refused in the line where the wait would 
 static account: locked[u64] = locked.new(0);
 static beats: locked[u64, .interrupt] after account = locked.new(0);
 
-fn right_order() uses lock account, lock beats, wait {
+pub fn right_order() uses lock account, lock beats, wait {
     with t = account.lock() { with n = beats.lock() { *t +|= *n; } }
 }
 
-fn wrong_order() uses lock account, lock beats, wait {
+pub fn wrong_order() uses lock account, lock beats, wait {
     with n = beats.lock() {
         with t = account.lock() { *t +|= *n; } // refused [wait-misplaced]: beats would wait for a sleeper
     }
 }
 
-fn pause(until: deadline) uses lock account, wait event {
+pub fn pause(until: deadline) uses lock account, wait event {
     with n = account.lock() { time.sleep_until(until); } // refused [wait-misplaced]: nobody knows how long
 }
 
@@ -3645,6 +3661,14 @@ then takes memory of labelled elements. Inside a module the mark is inferred. `s
 `min`, `max`, `bits`, `cipher` and what cannot fail in `simd` have it. A flow to a lower level is refused with the path
 of the flow [`flow-forbidden`]. Only the operations of 13.2 lower a label.
 
+**Levels in order.** `level.public` is below `level.secret`, and `declare hi: level(above: .secret);` puts the level
+it names above the one it stands after. A value of a lower level stands where a higher one is expected, and no value
+stands where a lower one is expected than its own: that is a flow to a lower level [`flow-forbidden`]. Behind `&mut`
+or `&out` a level does not rise: the borrow stands for memory of exactly its level, for whoever writes through it
+puts their level there [`flow-forbidden`]. Where two labelled values meet in an operation or a comparison, the result
+has the higher of their levels; where no declared level stands above both, the operation is refused [`type-mismatch`].
+A channel or question takes a value labelled up to its level (12.3, 22.6 rule 6).
+
 **The level of a domain** says who may see what its contexts load and how long they take. A labelled value is therefore
 held and computed on only in a domain that has its level, `declare vault: domain(level: .secret, ...)`; elsewhere a
 function that touches one is refused where it is started [`flow-forbidden`]. And the time of such a domain is not for
@@ -4280,7 +4304,11 @@ pub fn slice.same(self: &[]u8, other: &[]u8) -> bool
     costs 400 + 64 * self.len
 {
     if self.len != other.len { return false; }
-    for i, x in self { if *x != other[i] { return false; } }
+    for i, x in self
+        invariant forall j in 0 ..< i: self[j] == other[j]
+    {
+        if *x != other[i] { return false; }
+    }
     return true;
 }
 /// Where `value` stands first.
@@ -4290,7 +4318,11 @@ pub fn slice.position(self: &[]u8, value: u8) -> usize else Outside
     ensures else forall i in 0 ..< self.len: self[i] != value
     costs 400 + 64 * self.len
 {
-    for i, x in self { if *x == value { return i; } }
+    for i, x in self
+        invariant forall j in 0 ..< i: self[j] != value
+    {
+        if *x == value { return i; }
+    }
     fail Outside();
 }
 pub fn slice.array[N: usize, T: type](self: &mut? []T) -> &mut? [N]T from self
@@ -6506,7 +6538,7 @@ pub fn subgroup_id.rotate[T: plain](self: &subgroup_id, x: T, by: usize) -> T
 
 ```gabbro
 // compute/scaled.gab, excerpt
-fn run_on_device(
+pub fn run_on_device(
     queue: &mut accelerator.queue[board.gpu],
     x: &lent[[]f32, board.gpu, .read],
     y: &mut lent[[]f32, board.gpu, .read_write]
@@ -8388,7 +8420,7 @@ static own_count: per_context[u64] = per_context.new(0);
 
 fn exchange(a: &mut []u32, b: &mut []u32) { }
 
-fn twice(xs: &mut []u32) {
+pub fn twice(xs: &mut []u32) {
     exchange(xs, xs); // refused [borrow-conflict]: a and b would be one place
 }
 
@@ -8396,7 +8428,7 @@ pub fn reset() {
     with t = total.lock() { *t = 0; } // refused [contract-missing]: the header needs `uses lock total, wait`
 }
 
-fn wrong_way() {
+pub fn wrong_way() uses lock count, lock total, wait {
     with c = count.lock() {
         with t = total.lock() { *t = *c; } // refused [lock-order]: count is declared after total
     }
@@ -8406,7 +8438,7 @@ fn tick() on interrupt(line: .timer, priority: 1) {
     with e = events.lock() { *e +|= 1; } // refused [interrupt-deadlock]: the thread below may hold it
 }
 
-fn add_up() -> u64 {
+pub fn add_up() -> u64 uses lock ready, wait {
     let mut sum: u64 = 0;
     with r = ready.lock() { // refused [hold-too-long]: 1000 times 1024 passes
         for _ in 0 ..< 1000 { for x in r { sum +%= *x; } }
@@ -8414,7 +8446,7 @@ fn add_up() -> u64 {
     return sum;
 }
 
-fn wait_with_it(until: deadline) {
+pub fn wait_with_it(until: deadline) uses lock own_count, wait event {
     with n = own_count.mine() { time.sleep_until(until); } // refused [wait-misplaced]: a task gives its worker away
 }
 
@@ -8423,7 +8455,7 @@ fn fill(xs: &mut []u32) on grid(xs.len) {
     x.free();
 }
 
-fn split(xs: &mut []u32) {
+pub fn split(xs: &mut []u32) {
     let mut small: usize = 0;
     let mut large: usize = 0;
     for i in 0 ..< xs.len {
