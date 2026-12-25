@@ -177,7 +177,7 @@ theorem Stands.born {st : Stand} (h : Stands tr img n g k st) (hj : ∀ e ∈ g.
 /-- The thread the call starts, at `entry` on the stack `sp`. -/
 def newborn (os : Os) (t : Thread) (entry sp : Nat) : Thread :=
   ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args t.reg t.flags q),
-    os.spawnFlags (t.reg .rax) t.args t.reg t.flags, [], false, entry, false⟩
+    os.spawnFlags (t.reg .rax) t.args t.reg t.flags, [], false, (entry, t.args.getD 2 0), false⟩
 
 theorem went_spawn (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _ => none) (hf : Few s)
     (hs' : Sees tr img n B s k t σ) (ht : s.threads k = some t)
@@ -190,17 +190,19 @@ theorem went_spawn (hw' : World tr img W n B s) (ho : Ordered tr img W n B fun _
     (h8 : ∀ r h entry sp, r < 2 ^ 64 - 1 → σ.deal.kids r = none →
       os.spawn h (σ.t.reg .rax) σ.t.args = some (entry, sp) →
       P k ⟨called os hw σ.t r, fun b => ¬ Q b ∧ σ.own b, mask (fun b => ¬ Q b ∧ σ.own b) σ.val,
-        σ.stand, True, False, σ.deal.started r ⟨entry, R⟩⟩)
+        σ.stand, True, False, σ.deal.started r ⟨(entry, σ.t.args.getD 2 0), R⟩⟩)
     (h9 : ∀ j h entry sp, os.spawn h (σ.t.reg .rax) σ.t.args = some (entry, sp) →
       P j ⟨⟨entry, fun q => if q = .rsp then word sp
           else word (os.spawnRegs (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags q),
-        os.spawnFlags (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags, [], false, entry, false⟩,
+        os.spawnFlags (σ.t.reg .rax) σ.t.args σ.t.reg σ.t.flags, [], false,
+          (entry, σ.t.args.getD 2 0), false⟩,
         Q, mask Q σ.val, fun l => (σ.stand l).born, True, False, ⟨R, fun _ => none⟩⟩) :
     ∃ B' entry sp, Act tr img os W n B s (.call k nn args r []) s' B' ∧ s.threads r = none ∧
       s'.threads r = some (newborn os t entry sp) ∧ (∀ j, s.threads j = none → s'.threads j ≠ none → j = r) ∧
       (∃ σ', Sees tr img (n + 1) B' s' r (newborn os t entry sp) σ' ∧ P r σ' ∧ σ'.deal = ⟨R, fun _ => none⟩) ∧
       ∀ t', s'.threads k = some t' →
-        ∃ σ', Sees tr img (n + 1) B' s' k t' σ' ∧ P k σ' ∧ σ'.deal = σ.deal.started r ⟨entry, R⟩ := by
+        ∃ σ', Sees tr img (n + 1) B' s' k t' σ' ∧ P k σ' ∧
+          σ'.deal = σ.deal.started r ⟨(entry, σ.t.args.getD 2 0), R⟩ := by
   obtain ⟨_, a0, _, hr⟩ := step_code hs
   cases ht.symm.trans a0
   obtain ⟨j, d1, d2⟩ := hf.first

@@ -22,7 +22,7 @@ noncomputable def mask (P : Nat → Prop) (m : Bytes) : Bytes := fun b => if P b
 /-- A thread another one started: where it began, and what it leaves at its end, of the bytes it then owns and what they
     hold. -/
 structure Kid where
-  entry : Nat
+  entry : Nat × Nat
   brings : (Nat → Prop) → Bytes → Prop
 
 /-- What a thread has agreed with others: what it leaves at its own end, and the threads it started. -/

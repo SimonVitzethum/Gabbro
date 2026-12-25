@@ -41,7 +41,7 @@ def CodeModel.EntryBound (M : CodeModel) (p : String) : Prop :=
   (∀ c₁ l₁ c₂ l₂, (c₁, l₁) ∈ entriesOfText p → (c₂, l₂) ∈ entriesOfText p → c₁ ≠ c₂ →
     addrOfText p l₁ ≠ addrOfText p l₂) ∧
   (∀ c, (M.decl p).device c = false → (M.code p).entry c < deviceBaseOfText p) ∧
-  (∀ c, (M.decl p).device c = false → (∀ l, (c, l) ∉ entriesOfText p) →
+  (∀ c, (M.decl p).device c = false → (∀ l, (headOfText p c, l) ∉ entriesOfText p) →
     (M.code p).entry c = addrOfText p (headerLen p)) ∧
   (∀ c, (M.decl p).device c = false → (M.code p).instr ((M.code p).entry c) ≠ none) ∧
   (∀ c l, (c, l) ∈ entriesOfText p → l ∈ M.srules.formStartLines p) ∧

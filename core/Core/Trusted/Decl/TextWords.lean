@@ -107,9 +107,17 @@ def durableView (r : Option (Nat × Nat)) (w : Nat → Nat) (l : Nat) : Nat :=
   | some (b, n) => if b ≤ l ∧ l < b + n then w l else 0
   | none => 0
 
+/-- The families of contexts a program text declares, each with its first context, its line and its number. -/
+def familiesOfText (text : String) : List (Nat × Nat × Nat) :=
+  (declLines text).filterMap fun d => match d with | .entry c l n => some (c, l, n) | _ => none
+
+/-- The context whose lines speak of context `c`: the first one of its family, or itself. -/
+def headOfText (text : String) (c : Ctx) : Ctx :=
+  (((familiesOfText text).find? fun f => decide (f.1 ≤ c ∧ c < f.1 + f.2.2)).map Prod.fst).getD c
+
 /-- The entries a program text declares (`declare entry C L`): each context with the line its code begins at. -/
 def entriesOfText (text : String) : List (Nat × Nat) :=
-  (declLines text).filterMap fun d => match d with | .entry c l => some (c, l) | _ => none
+  (familiesOfText text).map fun f => (f.1, f.2.1)
 
 /-- The party and the level a program text declares for channel `n` (`declare channel N P L`), if any. -/
 def channelOfText (text : String) (n : Nat) : Option (Ctx × Nat) :=
@@ -124,7 +132,7 @@ def labelOfText (text : String) (q : Nat) : Nat :=
 
 /-- The domain every context of a program text starts in. -/
 def domainsOfText (text : String) (c : Ctx) : Domain :=
-  (declLines text).foldl (fun n d => match d with | .domain c' m => if c' = c then m else n | _ => n) 0
+  (declLines text).foldl (fun n d => match d with | .domain c' m => if c' = headOfText text c then m else n | _ => n) 0
 
 /-- The level of a domain of a program text. -/
 def levelOfText (text : String) (dom : Domain) : Nat :=
@@ -151,10 +159,10 @@ def Decl.ofText (text : String) : Decl where
       | .device _ c' _ => if busSide c' = c then levelOfText text (domainsOfText text c') else n
       | _ => n) 0
   release := fun c ch => (declLines text).any fun d => match d with
-    | .release c' ch' => c' == c && ch' == ch
+    | .release c' ch' => c' == headOfText text c && ch' == ch
     | _ => false
   reveal := fun c => (declLines text).foldl (fun n d => match d with
-    | .reveal c' m => if c' = c then m else n
+    | .reveal c' m => if c' = headOfText text c then m else n
     | _ => n) 0
   level := levelOfText text
   deterministic := (declLines text).any fun d => match d with
@@ -166,10 +174,10 @@ def Decl.ofText (text : String) : Decl where
     | .ends c n p r => some (c, n, p, r)
     | _ => none
   terminates := fun c => (declLines text).any fun d => match d with
-    | .terminates c' => c' == c
+    | .terminates c' => c' == headOfText text c
     | _ => false
   expected := fun c => (declLines text).foldl
-    (fun o d => match d with | .expected c' b => if c' = c then some b else o | _ => o) none
+    (fun o d => match d with | .expected c' b => if c' = headOfText text c then some b else o | _ => o) none
   privacy := fun q => (declLines text).foldl
     (fun o d => match d with | .privacy q' p r => if q' = q then some (p, r) else o | _ => o) none
   guess := fun q => (declLines text).foldl
@@ -179,7 +187,7 @@ def Decl.ofText (text : String) : Decl where
   share := fun dom => (declLines text).foldl
     (fun o d => match d with | .share d' n => if d' = dom then some n else o | _ => o) none
   reach := fun c =>
-    let ls := declLines text
+    let ls := declLines text; let c := headOfText text c
     if ls.any (fun d => match d with | .sends c' _ => c' == c | .asks c' _ => c' == c | _ => false) then
       some (ls.foldl (fun o d => match d with | .sends c' chs => if c' = c then chs else o | _ => o) [],
         ls.foldl (fun o d => match d with | .asks c' qs => if c' = c then qs else o | _ => o) [])

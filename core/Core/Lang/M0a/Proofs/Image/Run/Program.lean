@@ -88,8 +88,8 @@ theorem own_page : ownBase % 4096 = 0 := by
 theorem image_ann (R : S.Rules) (t : String) (d : S.SDecl) (c : S.OsContract) :
     (R.image t d c).ann = fun a => ((R.code t)[a]?).bind Prod.snd := rfl
 
-theorem simage_ctx (M : CodeModel) (t : String) (a : Nat) :
-    (M.simage t).decl.ctxOf a = M.srules.ctxOf t (entriesOfText t) a := rfl
+theorem simage_ctx (M : CodeModel) (t : String) (a : Nat × Nat) :
+    (M.simage t).decl.ctxOf a = M.srules.ctxOf t (familiesOfText t) a := rfl
 
 theorem simage_outside (M : CodeModel) (t : String) (c : Nat) :
     (M.simage t).decl.outside c = ((Decl.ofText t).outside c && decide (c < 2 ^ 64)) := rfl
@@ -199,7 +199,7 @@ theorem prog_host (hp : p.Accepted) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.sc
     rfl
   · rw [hi] at h
     exact (hp.image_closed (M.sdeclOf p.text) (M.scontract p.text) l i h).1
-  · rw [simage_ctx, hr, hp.ctxOf, if_pos rfl]
+  · exact (simage_ctx M _ 0).trans (by rw [hr, hp.ctxOf]; exact if_pos rfl)
   · rcases hc with hc | hc
     · rw [simage_outside] at hc
       exact h11 c (hp.confinedRows (Bool.and_eq_true_iff.mp hc).1).2

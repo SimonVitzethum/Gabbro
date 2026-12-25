@@ -127,7 +127,7 @@ theorem declsWellFormed_of (hf : HeadFits limit parties links questions es) {tex
     omega
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals first
     | exact fun _ h => (cls h).elim
     | exact fun _ _ h => (cls h).elim
@@ -137,17 +137,25 @@ theorem declsWellFormed_of (hf : HeadFits limit parties links questions es) {tex
     | exact fun _ _ h _ => (cls h).elim
     | skip
   · exact hsome
-  · intro c₁ l c₂ h1 h2
-    obtain ⟨h1, h3⟩ := cls h1
-    obtain ⟨h2, h4⟩ := cls h2
+  · intro c₁ l c₂ _ _ h1 h2
+    obtain ⟨_, h1, h3⟩ := cls h1
+    obtain ⟨_, h2, h4⟩ := cls h2
     have := (List.getElem?_inj (List.getElem?_eq_some_iff.mp h3).1 hf.entries).mp (h3.trans h4.symm)
     omega
+  · intro c l n h
+    obtain ⟨rfl, h1, h2⟩ := cls h
+    have h3 := (List.getElem?_eq_some_iff.mp h2).1
+    have h4 := hf.crew_lt
+    have h5 : c ≤ parties + es.length := by omega
+    exact ⟨Nat.one_pos, Nat.succ_le_of_lt (Nat.lt_of_le_of_lt h5 h4), fun _ => rfl,
+      fun _ _ q _ h5 h6 => ⟨Nat.le_antisymm (Nat.le_of_lt_succ h6) h5,
+        fun h => absurd h (Nat.lt_irrefl 1)⟩⟩
   · intro k h
     exact Nat.not_succ_le_zero 0 (cls h).1
-  · intro c l k h h'
-    exact Nat.not_lt.mpr (cls h').2.1 (cls h).1
-  · intro c l h
-    exact hentry l (List.mem_of_getElem? (cls h).2)
+  · intro c l n k h h'
+    exact Nat.not_lt.mpr (cls h').2.1 (cls h).2.1
+  · intro c l n h
+    exact hentry l (List.mem_of_getElem? (cls h).2.2)
   · intro i h
     obtain ⟨h1, h2, h3, h4, h5, h6⟩ := row h
     refine ⟨h1, h2, fun h => ?_, fun h => absurd h h5, ?_⟩
@@ -185,8 +193,8 @@ theorem declsWellFormed_of (hf : HeadFits limit parties links questions es) {tex
     refine ⟨lc h1, fun ch hc => ?_⟩
     rw [h2] at hc
     exact ll (hf.question ch hc).2
-  · intro c l h
-    obtain ⟨h1, h2⟩ := cls h
+  · intro c l n h
+    obtain ⟨_, h1, h2⟩ := cls h
     have h3 := (List.getElem?_eq_some_iff.mp h2).1
     exact ⟨lc (.inr ⟨h1, by omega⟩), hf.entry_lt l (List.mem_of_getElem? h2)⟩
   · intro n p l h

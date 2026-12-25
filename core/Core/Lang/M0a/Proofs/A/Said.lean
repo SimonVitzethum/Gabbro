@@ -71,6 +71,7 @@ theorem one_domain {n c d d' : Nat} (h : (c = 0 ∨ parties < c ∧ c ≤ partie
 /-- A context stands in the domain a line names. -/
 theorem Headed.domain {c d : Nat} (h : DeclLine.domain c d ∈ declLines text) : domainsOfText text c = d := by
   have hn := cls _ h
+  rw [domainsOfText, cls.head_self]
   refine foldl_said (fun d hd b => ?_) (.inr ⟨_, h, fun b => if_pos rfl⟩)
   have := cls d hd
   cases d with
@@ -87,6 +88,9 @@ theorem Headed.domain {c d : Nat} (h : DeclLine.domain c d ∈ declLines text) :
 theorem Headed.reachOf {c : Nat} (h : DeclLine.sends c ((List.range links.length).map (· + 1)) ∈ declLines text)
     (h' : DeclLine.asks c questions ∈ declLines text) :
     (Decl.ofText text).reach c = some ((List.range links.length).map (· + 1), questions) := by
+  unfold Decl.ofText
+  dsimp only
+  rw [cls.head_self]
   refine (if_pos (List.any_eq_true.mpr ⟨_, h, beq_self_eq_true c⟩)).trans (congrArg some (congrArg₂ Prod.mk ?_ ?_))
   · refine foldl_said (fun d hd b => ?_) (.inr ⟨_, h, fun b => if_pos rfl⟩)
     have := cls d hd
@@ -109,6 +113,9 @@ theorem Headed.reachOf {c : Nat} (h : DeclLine.sends c ((List.range links.length
 
 theorem Headed.reaches {c : Nat} {r : List Nat × List Nat} (h : (Decl.ofText text).reach c = some r) :
     c = 0 ∨ parties < c ∧ c ≤ parties + es.length := by
+  unfold Decl.ofText at h
+  dsimp only at h
+  rw [cls.head_self] at h
   by_cases h1 : (declLines text).any (fun d => match d with
       | .sends c' _ => c' == c | .asks c' _ => c' == c | _ => false) = true
   · obtain ⟨d, hd, h2⟩ := List.any_eq_true.mp h1

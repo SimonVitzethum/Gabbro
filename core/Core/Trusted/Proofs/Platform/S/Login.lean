@@ -12,7 +12,7 @@ public import Core.Trusted.Platform.S.Rules
 
 namespace Gabbro.Core.S
 
-variable {hw : SHw} {f : Nat → Nat → Bool}
+variable {hw : SHw} {f : Nat → Nat × Nat → Bool}
 
 /-- An instruction of the processor is one where more comparison results are free. -/
 theorem Exec.freed {st : Nat} {m m' : Bytes} {t t' : Thread} {i : SInstr}

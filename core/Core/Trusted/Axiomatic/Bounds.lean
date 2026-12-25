@@ -121,7 +121,7 @@ def Typed (x : Execution) : Prop :=
         ∃ content, x.event n = some (.allocFresh c h.base size h.gen owner label kind purpose dur ly shp content)) ∧
           n < i ∧ h.base ≤ e.loc ∧
         ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧ e.loc - h.base + e.width ≤ size ∧
-        (e.kind.writes = true → kind ≠ .code)) ∧
+        (e.kind.writes = true ∨ e.exch.isSome = true → kind ≠ .code)) ∧
   (∀ i c h d shp, x.event i = some (.free c h d shp) → h.write = true ∨
     ∃ a size owner label kind purpose dur ly shp,
       (x.event a = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∨

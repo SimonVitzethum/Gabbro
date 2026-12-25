@@ -138,7 +138,7 @@ structure Cast.Ok (Z : Cast) (img : S.SImage) (os : S.Os) (hw : S.SHw) (W : Site
   behind : ∀ d, Z.mem d → d ≠ 0 → (Z.img 0).base + (Z.img 0).own ≤ Z.kid d ∧ Z.kid d < Z.top ∧
     (Z.img 0).base + (Z.img 0).own ≤ (Z.img d).base
   kid : ∀ d e, Z.mem d → d ≠ 0 → Z.mem e → e ≠ 0 → Z.kid d < (Z.img e).base ∧ (Z.kid d = Z.kid e → d = e)
-  context : ∀ d, Z.mem d → d ≠ 0 → img.decl.ctxOf (Z.entry d) = some d
+  context : ∀ d, Z.mem d → d ≠ 0 → img.decl.ctxOf (Z.entry d, 0) = some d
   short : ∀ d, Z.mem d → Z.entry d < 2 ^ 64
   spawns : ∀ c, Z.mem c → ∀ {t s x d on S}, Spot (Z.regs c) (Z.tree c) t (.more (.spawn s x d) on) S →
     c = 0 ∧ S.num x ∉ startsOf t ∧ Z.Named (S.num x) x
@@ -184,7 +184,7 @@ structure Cast.Kids (Z : Cast) (J : List Nat) (σ : Sight) : Prop where
   own : ∀ d, Z.mem d → d ≠ 0 → ∀ b, InWord (Z.kid d) b → σ.own b
   fresh : ∀ d, Z.mem d → d ≠ 0 → d ∉ J → ∀ b, Z.Grants d b → σ.own b ∧ σ.val b = 0
   runs : ∀ d ∈ J, Z.mem d ∧ d ≠ 0 ∧ S.wordOf σ.val (Z.kid d) < 2 ^ 64 - 1 ∧
-    ∃ K, σ.deal.kids (S.wordOf σ.val (Z.kid d)) = some K ∧ K.entry = Z.entry d
+    ∃ K, σ.deal.kids (S.wordOf σ.val (Z.kid d)) = some K ∧ K.entry = (Z.entry d, 0)
 
 /-- How the thread of context `c` stands at lock `l`, which its lines hold with the rank `h` or do not hold:
     it is out of the queue with a node of its own, or it holds the lock, owns the place, and its words name its node

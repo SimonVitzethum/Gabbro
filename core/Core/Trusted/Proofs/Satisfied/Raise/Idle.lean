@@ -73,7 +73,7 @@ theorem idle_decl_facts (M : CodeModel) :
       (M.decl idleText).delivers 1 = true ∧ (M.decl idleText).faults = none ∧
       durableOfText idleText = none := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · simp only [CodeModel.initDom, domainsOfText, idle_lines]; rfl
+  · simp only [CodeModel.initDom, domainsOfText, headOfText, familiesOfText, idle_lines]; rfl
   · simp only [CodeModel.decl, Decl.ofText, idle_lines]; rfl
   · simp only [CodeModel.decl, Decl.ofText, idle_lines]; rfl
   · intro c hc

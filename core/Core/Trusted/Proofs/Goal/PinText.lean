@@ -28,7 +28,7 @@ theorem mem_rowKinds_of_le {k : Nat} (hk : k ≤ 31) : k ∈ rowKinds := by
 /-- The header facts of a printed declaration text: it strips, every line is a header line (so
     header length is line count, nothing follows it), and it declares no entry. -/
 theorem printDeclText_headerFacts {ds : List DeclLine} (hne : ds ≠ [])
-    (hds : ∀ d ∈ ds, DeclPrintable d) (hno : ∀ c l, DeclLine.entry c l ∉ ds) :
+    (hds : ∀ d ∈ ds, DeclPrintable d) (hno : ∀ c l n, DeclLine.entry c l n ∉ ds) :
     (stripText? 0 (printDeclText ds).toList).isSome = true ∧
     headerLen (printDeclText ds) = (lineForms (printDeclText ds)).length ∧
     (splitChars (· == '\n') (stripText 0 (printDeclText ds).toList)).dropWhile
@@ -98,23 +98,25 @@ theorem printDeclText_headerFacts {ds : List DeclLine} (hne : ds ≠ [])
   have hdrop : (splitChars (· == '\n') (stripText 0 (printDeclText ds).toList)).dropWhile headerLine = [] := by
     rw [hsplit]
     exact dropWhile_all_true hall
-  have hnil : ∀ (ds : List DeclLine), (∀ c l, DeclLine.entry c l ∉ ds) →
-      ds.filterMap (fun d => match d with | .entry c l => some (c, l) | _ => none) = [] := by
+  have hnil : ∀ (ds : List DeclLine), (∀ c l n, DeclLine.entry c l n ∉ ds) →
+      ds.filterMap (fun d => match d with | .entry c l n => some (c, l, n) | _ => none) = [] := by
     intro ds
     induction ds with
     | nil => intro _; rfl
     | cons d ds ih =>
       intro hnoDs
-      have ih' := ih (fun c l h => hnoDs c l (List.mem_cons_of_mem d h))
+      have ih' := ih (fun c l n h => hnoDs c l n (List.mem_cons_of_mem d h))
       simp only [List.filterMap_cons, ih', List.append_nil]
       cases d <;> first
         | rfl
-        | exact (hnoDs _ _ List.mem_cons_self).elim
+        | exact (hnoDs _ _ _ List.mem_cons_self).elim
   have hentries : entriesOfText (printDeclText ds) = [] := by
-    show (declLines (printDeclText ds)).filterMap (fun d => match d with
-      | .entry c l => some (c, l) | _ => none) = []
-    rw [declLines_printDeclText hds]
-    exact hnil ds hno
+    have h : familiesOfText (printDeclText ds) = [] := by
+      show (declLines (printDeclText ds)).filterMap (fun d => match d with
+        | .entry c l n => some (c, l, n) | _ => none) = []
+      rw [declLines_printDeclText hds]
+      exact hnil ds hno
+    exact congrArg (List.map fun f => (f.1, f.2.1)) h
   exact ⟨hstripSome, hhead, hdrop, hentries⟩
 
 /-- The lines of the pin texts: the rows they declare, question `0` at label `1`, `os 1`, one budget and one
@@ -179,8 +181,8 @@ theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ []) (hall : 
     intro i j h _
     have hne6 := (pinLine_row (hmemOf h)).1
     exact ⟨fun hi _ => (hne6 hi).elim, fun hi _ => (hne6 hi).elim⟩
-  have hno : ∀ c l, DeclLine.entry c l ∉ ds := by
-    intro c l h
+  have hno : ∀ c l n, DeclLine.entry c l n ∉ ds := by
+    intro c l n h
     exact absurd (hmem _ h) Bool.false_ne_true
   obtain ⟨hstripSome, hhead, hdrop, hentries⟩ := printDeclText_headerFacts hne hprint hno
   have hascii := printDeclText_ascii (ds := ds) fun d hd => by
@@ -194,7 +196,7 @@ theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ []) (hall : 
       | cases h
   refine ⟨hstripSome, hascii, ?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro d hd
       cases d with
@@ -215,7 +217,9 @@ theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ []) (hall : 
       exact absurd (hmemOf h) Bool.false_ne_true
     · intro b h
       exact absurd (hmemOf h) Bool.false_ne_true
-    · intro c₁ l c₂ h _
+    · intro c₁ l c₂ n₁ n₂ h _
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro c l n h
       exact absurd (hmemOf h) Bool.false_ne_true
     · intro k h
       exact absurd (hmemOf h) Bool.false_ne_true
@@ -235,9 +239,9 @@ theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ []) (hall : 
       exact absurd (hmemOf h) Bool.false_ne_true
     · intro q p r ws h
       exact absurd (hmemOf h) Bool.false_ne_true
-    · intro c l k h _
+    · intro c l n k h _
       exact absurd (hmemOf h) Bool.false_ne_true
-    · intro c l h
+    · intro c l n h
       exact absurd (hmemOf h) Bool.false_ne_true
     · intro n h
       exact absurd (hmemOf h) Bool.false_ne_true
@@ -310,7 +314,7 @@ theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ []) (hall : 
       exact ⟨by omega, by omega, by omega⟩
     · intro as h _
       exact absurd (hmemOf h) Bool.false_ne_true
-    · intro c l h
+    · intro c l n h
       exact absurd (hmemOf h) Bool.false_ne_true
     · intro d e h
       exact absurd (hmemOf h) Bool.false_ne_true

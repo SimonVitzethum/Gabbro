@@ -31,7 +31,7 @@ theorem step_new (hs : SStep img.code os hw s (.call k nn args r []) s') (h : s.
   have h2 : (callState os hw s k t r []).threads j = (match os.spawn s.hist (t.reg .rax) t.args with
       | some (entry, sp) => if (s.threads j).isNone ∧ (∀ j', j' < j → (s.threads j').isSome) then
           some ⟨entry, fun q => if q = .rsp then word sp else word (os.spawnRegs (t.reg .rax) t.args t.reg t.flags q),
-            os.spawnFlags (t.reg .rax) t.args t.reg t.flags, [], false, entry, false⟩
+            os.spawnFlags (t.reg .rax) t.args t.reg t.flags, [], false, (entry, t.args.getD 2 0), false⟩
         else s.threads j
       | none => s.threads j) := if_neg hj
   rw [h2] at h' ⊢

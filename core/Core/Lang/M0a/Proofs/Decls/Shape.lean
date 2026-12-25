@@ -23,7 +23,7 @@ def HeadShape (limit parties : Nat) (links questions es : List Nat) : DeclLine �
   | .channel c p l => 1 ≤ c ∧ c ≤ links.length ∧ links[c - 1]? = some p ∧ l = 0
   | .sends c cs => (c = 0 ∨ parties < c ∧ c ≤ parties + es.length) ∧ cs = (List.range links.length).map (· + 1)
   | .asks c cs => (c = 0 ∨ parties < c ∧ c ≤ parties + es.length) ∧ cs = questions
-  | .entry c l => parties < c ∧ es[c - parties - 1]? = some l
+  | .entry c l n => n = 1 ∧ parties < c ∧ es[c - parties - 1]? = some l
   | _ => False
 
 theorem headerLines_eq (limit parties : Nat) (links questions : List Nat) :

@@ -289,15 +289,17 @@ theorem Prog.crew_at {i : Nat} {b : Body} (h : p.crew[i]? = some b) : ∃ m : KC
 /-- The entry of each context the header names, and the code there. -/
 theorem Prog.entry_line {c l : Nat} (h : (c, l) ∈ entriesOfText p.text) : ∃ i b, p.crew[i]? = some b ∧
     c = p.firstStarted + i ∧ p.starts[i]? = some l := by
-  obtain ⟨d, hd, hc⟩ := List.mem_filterMap.mp h
+  obtain ⟨f, hf, he⟩ := List.mem_map.mp h
+  obtain ⟨d, hd, hc⟩ := List.mem_filterMap.mp hf
   rw [show p.text = coreText (headerWith _ _ _ _ _) p.whole from rfl, declLines_core] at hd
   obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hd
   have hs := shape_with hx
   generalize x.toDecl = d at hs hc
   cases d with
-  | entry c' l' =>
+  | entry c' l' n =>
     cases hc
-    obtain ⟨h1, h2⟩ := hs
+    cases he
+    obtain ⟨_, h1, h2⟩ := hs
     have h3 := (List.getElem?_eq_some_iff.mp h2).1
     rw [p.starts_length] at h3
     refine ⟨_, _, List.getElem?_eq_getElem h3, ?_, h2⟩
@@ -334,21 +336,30 @@ theorem Body.started_on (b : Body) : b.started ≠ [] → Thin.contexts.on = tru
     · exact (by assumption : Form.on .start = true)
     · exact absurd rfl h
 
+/-- Each context stands for itself in the text of a program. -/
+theorem Prog.head_self (p : Prog) (c : Ctx) : headOfText p.text c = c :=
+  Headed.head_self (limit := p.limit) (parties := p.parties.length) (questions := p.questionNumbers)
+    (links := p.links.map fun l => p.partyNumber l.party) (es := p.entries (p.headAt 0).length) (fun d hd => by
+      rw [show p.text = coreText (headerWith _ _ _ _ _) p.whole from rfl, declLines_core] at hd
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hd
+      exact shape_with hx) c
+
 /-- The entry a text without a line for the context gives it: its first instruction. -/
-theorem entry_none {t : String} {c : Ctx} (h : (entriesOfText t).find? (fun e => e.1 == c) = none) :
+theorem entry_none {t : String} {c : Ctx} (h : (entriesOfText t).find? (fun e => e.1 == headOfText t c) = none) :
     (elaborateText t).entry c = addrOfText t (headerLen t) := by
   show addrOfText t _ = _
   rw [h]
   rfl
 
-theorem entry_some {t : String} {c : Ctx} {e : Nat × Nat} (h : (entriesOfText t).find? (fun e => e.1 == c) = some e) :
+theorem entry_some {t : String} {c : Ctx} {e : Nat × Nat}
+    (h : (entriesOfText t).find? (fun e => e.1 == headOfText t c) = some e) :
     (elaborateText t).entry c = addrOfText t e.2 := by
   show addrOfText t _ = _
   rw [h]
   rfl
 
-theorem mem_entries {t : String} {c l : Nat} (h : DeclLine.entry c l ∈ declLines t) : (c, l) ∈ entriesOfText t :=
-  List.mem_filterMap.mpr ⟨_, h, rfl⟩
+theorem mem_entries {t : String} {c l n : Nat} (h : DeclLine.entry c l n ∈ declLines t) : (c, l) ∈ entriesOfText t :=
+  List.mem_map.mpr ⟨(c, l, n), List.mem_filterMap.mpr ⟨_, h, rfl⟩, rfl⟩
 
 /-- A context the entry starts begins at the first instruction of its code. -/
 theorem Prog.entry_crew {i : Nat} {b : Body} (hb : p.crew[i]? = some b) :
@@ -375,7 +386,7 @@ theorem Prog.entry_crew {i : Nat} {b : Body} (hb : p.crew[i]? = some b) :
     obtain ⟨i', b', hb', rfl, hl⟩ := p.entry_line h1
     obtain rfl : i' = i := Nat.add_left_cancel (beq_iff_eq.mp h2)
     obtain ⟨m, hw, hl'⟩ := p.crew_at hb
-    rw [entry_some hf]
+    rw [entry_some (by rw [p.head_self]; exact hf)]
     exact Prog.started_address hl hw hl'
 
 /-- A context the header does not name begins at the first instruction, as context `0` does. -/
@@ -383,7 +394,7 @@ theorem Prog.entry_other {c : Ctx} (hc : c = 0 ∨ c ∉ p.contexts)
     : (elaborateText p.text).entry c = p.headLines.length := by
   cases hf : (entriesOfText p.text).find? (fun e => e.1 == c) with
   | none =>
-    rw [entry_none hf, Prog.text, headerLen_core headLines_ne]
+    rw [entry_none (by rw [p.head_self]; exact hf), Prog.text, headerLen_core headLines_ne]
     exact addrOfText_core headLines_ne _
   | some e =>
     exfalso

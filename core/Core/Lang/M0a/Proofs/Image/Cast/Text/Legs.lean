@@ -153,7 +153,7 @@ theorem Prog.Ok.cast {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.text)
     obtain h1 | ⟨i, b, hb, rfl⟩ := p.mem_contexts.mp h
     · exact absurd h1 h0
     rw [simage_ctx, hr, cast_entry]
-    exact hp.ctxOf_started (List.getElem?_eq_some_iff.mp hb).1
+    exact hp.ctxOf_started (List.getElem?_eq_some_iff.mp hb).1 0
   short d h := by
     obtain rfl | ⟨i, b, hb, rfl⟩ := p.mem_contexts.mp h
     · rw [entry_main]
