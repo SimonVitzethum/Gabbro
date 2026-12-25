@@ -69,7 +69,7 @@ fn run_program(mut p: Program) -> never {
                 p.state.set_result(result);
             }
             .interrupted => yield_processor();
-            .fault | .illegal => break;
+            .fault(_) | .illegal => break;
         }
     }
     p.text.free();
