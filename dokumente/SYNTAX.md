@@ -2858,7 +2858,7 @@ pub record Ring[T: type, N: usize] {
     head: atomic[usize];
     @align(target.cache_line)
     tail: atomic[usize];
-    invariant N & (N -% 1) == 0 && N != 0 && tail -% head <= N;
+    invariant bits.is_power_of_two(N) && tail -% head <= N;
     invariant given(ring(slots, head, tail), tail);
     invariant given_empty(ring(slots, tail, head +% N), head);
 }
@@ -4111,6 +4111,7 @@ the steps.
 | `largest() -> T`, `smallest` | the largest and the smallest number of `T`, `bits.largest::[u32]()` | 0 |
 | `count_ones(x: T) -> T ensures result <= w` | how many bits of `x` are 1 | 32 |
 | `leading_zeros(x: T) -> T ensures result <= w && (x != 0 ==> result < w)`, `trailing_zeros` | the zeros above the highest, below the lowest 1; `w` for 0 | 64 |
+| `is_power_of_two(x: T) -> bool ensures result == (x != 0 && x & (x -% 1) == 0)` | exactly one bit of `x` is 1 | 24 |
 | `rotate_left(x: T, count: u32) -> T`, `rotate_right` | bit `i` moves to place `(i + count) % w`, `(i - count) % w` | 24 |
 | `choose(m: T, a: T, b: T) -> T` | the bits of `a` where `m` is 1, of `b` where it is 0 | 8 |
 | `reverse_bits(x: T) -> T`, `reverse_bytes` | bit `i` moves to place `w - 1 - i`; the same for bytes | 72 |
@@ -5320,13 +5321,12 @@ The heap of the library is written with nothing else.
 // gabbro/core.gab, continued
 @field pub fn own.room(self: &own[T, .block]) -> usize;
 /// The place and the size are multiples of it, a power of two.
-@field pub fn own.unit(self: &own[T, .block]) -> usize
-    ensures result > 0 && result & (result -% 1) == 0;
+@field pub fn own.unit(self: &own[T, .block]) -> usize ensures bits.is_power_of_two(result);
 /// Ends the object and returns its contents and its memory.
 pub fn own.take_apart(self: own[T, .block]) -> (value: T, rest: own[block])
     ensures result.rest.size == old(self.room) && result.rest.unit == old(self.unit);
 @field pub fn block.size(self: &block) -> usize;
-@field pub fn block.unit(self: &block) -> usize ensures result > 0 && result & (result -% 1) == 0;
+@field pub fn block.unit(self: &block) -> usize ensures bits.is_power_of_two(result);
 /// Cuts after `count` bytes. The size of a block is a multiple of its unit.
 pub fn block.split(self: own[block], count: usize) -> (left: own[block], right: own[block])
     requires count > 0 && count < self.size && count % self.unit == 0
@@ -5380,7 +5380,7 @@ pub interface Provider {
     fn give(self: &Self, p: own[pages]) uses of Self;
 }
 pub fn pages.into_block(self: own[pages], unit: usize) -> own[block]
-    requires unit > 0 && unit <= 4096 && unit & (unit -% 1) == 0
+    requires bits.is_power_of_two(unit) && unit <= 4096
     ensures result.size == old(self.len) && result.unit == unit;
 ```
 
