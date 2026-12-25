@@ -96,7 +96,7 @@ pub fn List.reserve(self: &mut Self, more: usize) else OutOfMemory
     ensures self.len == old(self.len) && more <= self.values.len - self.used
     ensures else self.len == old(self.len)
     uses allocate
-    costs 3000 + 16 * self.len * size_of::[T]()
+    costs 3100 + 16 * self.len * size_of::[T]()
 {
     if more > self.values.len - self.used { self.grow(more)?; }
 }
