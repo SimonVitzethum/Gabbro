@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Regions.Program
 public import Core.Lang.M0a.Proofs.Image.Cast.Text.Speaks
 
 /-
@@ -36,14 +37,15 @@ structure CrewKept (tr : S.STrace) (img : S.SImage) : Prop where
   switchesDeclared : S.SwitchesDeclared tr img
   required : S.Required tr img
   reachKept : S.ReachKept tr img
+  disjoint : S.Disjoint tr img
 
 theorem Crowded.kept {tr : S.STrace} {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} (h : Crowded img tr)
     (b : Bare img.decl) (hl : ∀ l, img.decl.holdLimit l = none) (hr : S.SRun img os hw (S.SState.start os) tr s)
     (hs : S.RaceFree tr img ∧ S.LockExclusive tr img ∧ S.LockDiscipline tr img)
-    (hq : S.Required tr img) (hk : S.ReachKept tr img) : CrewKept tr img :=
+    (hq : S.Required tr img) (hk : S.ReachKept tr img) (hd : S.Disjoint tr img) : CrewKept tr img :=
   ⟨hs.1, hs.2.2, hs.2.1, h.clausesKept, h.askProvenance, h.ctxKnown, h.current, h.cryptoHygiene, h.constTime,
     h.budgetsMet b, h.holdWithin hl, h.crashConsistent b, h.protocolsKept b, h.releasesDeclared b, h.oncePerStart hr,
-    h.switchesDeclared, hq, hk⟩
+    h.switchesDeclared, hq, hk, hd⟩
 
 theorem sdecl_hold (M : CodeModel) {limit parties : Nat} {links questions starts : List Nat} {text : String}
     (cls : Headed limit parties links questions starts text) (l : Nat) : (M.sdeclOf text).holdLimit l = none :=
@@ -76,6 +78,15 @@ theorem Prog.Ok.crew_history (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOk
     (fun n args r => (hos.mapsAgree n args r).trans (by rw [hio]))
     (fun n args => (hos.unmapsAgree n args).trans (by rw [hio])) hos.disjointMaps
 
+omit hr ho in
+/-- **The regions of a program that starts contexts are disjoint**, also over time and across its threads. -/
+theorem Prog.Ok.crew_disjoint (hm : M.lockMemory = lockMemory) {tr : S.STrace} {γ : Nat → Nat → Tale}
+    {K : Nat → S.Ledger.Book} {V : Nat → S.SState}
+    (O : (p.cast hp).Ok (M.simage p.text) os hw (p.lockSites hp)) (hap : S.Ledger.Apart os)
+    (h : S.Ledger.Annals ((p.cast hp).trail (M.simage p.text) os (p.lockSites hp)) tr (M.simage p.text) os hw
+      (p.lockSites hp) ((p.cast hp).start 0) tr.length γ K V) : S.Disjoint tr (M.simage p.text) :=
+  Cast.disjoint O (Prog.Ok.orders hp) (Prog.Ok.plots hp hc) (Prog.Ok.racked hp) hap h (congrFun hm _).symm
+
 omit hc hr ho in
 /-- **A program that starts contexts stays within its declared reach**: every context has the reach of the program. -/
 theorem Prog.Ok.crew_reach {tr : S.STrace} {γ : Nat → Nat → Tale} {K : Nat → S.Ledger.Book} {V : Nat → S.SState}
@@ -86,7 +97,8 @@ theorem Prog.Ok.crew_reach {tr : S.STrace} {γ : Nat → Nat → Tale} {K : Nat 
     (fun _ => question_in) (fun _ _ => Prog.Ok.reach_one hp M) fun _ => Prog.Ok.reach_all hp M
 
 /-- **Every run of the image of a program that starts contexts keeps the guarantees above.** -/
-theorem Prog.Ok.crew_run (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS p.text hw) {tr : S.STrace} {s : S.SState}
+theorem Prog.Ok.crew_run (hm : M.lockMemory = lockMemory) (hos : S.OsOk (M.scontract p.text) os)
+    (hh : M.hwOkS p.text hw) {tr : S.STrace} {s : S.SState}
     (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
     (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined) : CrewKept tr (M.simage p.text) := by
   have b : Bare (M.simage p.text).decl := by
@@ -100,6 +112,7 @@ theorem Prog.Ok.crew_run (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS p.
     (Prog.Ok.crew_legs hp hc M hr ho hos hh hrun hout)
     (Cast.required (Prog.Ok.cast hp hc M hr ho hos hh) (Prog.Ok.orders hp) h)
     (Prog.Ok.crew_reach hp M (Prog.Ok.cast hp hc M hr ho hos hh) h)
+    (Prog.Ok.crew_disjoint hp hc M hm (Prog.Ok.cast hp hc M hr ho hos hh) hos.disjointMaps h)
 
 /-- **The guarantees of the image of a program that starts contexts that are proved.** Only `EffectsFaithful` speaks of
     what its runs do; the others hold because no header of today declares what they speak of. -/

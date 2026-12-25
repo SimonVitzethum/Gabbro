@@ -206,7 +206,7 @@ theorem Next.endI (hos : Serves img os) {m : Option SOp} (hm : Quiet m) (hp : Ho
     · exact hos.within (.inr (.inl rfl))
   rcases h9 with h9 | ⟨h9, rfl⟩
   · exact .link h9 fun _ => h8
-  · exact .rest (c1.silent ((hp 4 _ rfl).2.trans h9) (hp 4 _ rfl).1 nofun) h8
+  · exact .rest (c1.rests ((hp 4 _ rfl).2.trans h9) (hp 4 _ rfl).1 nofun) h8
 
 /-- Register `s` of the text holds `v`. -/
 def Says (y : Yard) (q : Place) (s v : Nat) : Prop :=
@@ -230,6 +230,7 @@ structure Wrote (y : Yard) (s : Nat) (p q : Place) : Prop where
 theorem From.putI (hy : Low y) (h1 : img.code p.at_ = some (putI s .rax)) (h2 : img.ann p.at_ = none)
     (hb : p.reg .rbp = 8 * y.base) (hr : p.reg .rax < 2 ^ 64)
     (hs : ∀ i, cellOf s = .slot i → i < 2 ^ 28 ∧ ∀ b, InWord (y.word i) b → p.own b)
+    (ht : ∀ i, cellOf s = .slot i → G.still k.tale (8 * y.word i))
     (h : ∀ q, Wrote y s p q → From img os hw W G k q) : From img os hw W G k p := by
   rw [Lang.M0a.putI] at h1
   cases hc : cellOf s with
@@ -240,7 +241,7 @@ theorem From.putI (hy : Low y) (h1 : img.code p.at_ = some (putI s .rax)) (h2 : 
   | slot i =>
     rw [hc] at h1
     obtain ⟨h3, h4⟩ := hs i hc
-    exact From.of (.store (w := y.word i) h1 h2 (slot_addr hy hb h3) h4 (h _ ⟨rfl, fun _ _ => rfl,
+    exact From.of (.store (w := y.word i) h1 h2 (slot_addr hy hb h3) h4 (ht i hc) (h _ ⟨rfl, fun _ _ => rfl,
       fun b hb => if_neg (hb i hc), rfl, rfl, rfl, rfl, by rw [Says, hc]; exact wordOf_store hr, id⟩))
 
 end Gabbro.Core.S.Ledger

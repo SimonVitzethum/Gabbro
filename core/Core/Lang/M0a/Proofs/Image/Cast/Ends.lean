@@ -40,7 +40,9 @@ theorem Cast.On.joins (O : Z.Ok img os hw W) {on : (Extra.join x).on = true}
       (j := S.wordOf σ.val (Z.kid (R.num x)))
     (by rw [S.Ledger.Low, O.base]; exact (O.low 0 O.main).1) O.host.serves hstand
     (hr.holds.fixed.base.trans (congrArg (8 * ·) O.base.symm)) he.few (by rw [he.ctx]; exact hr.holds.words.num x)
-    ⟨by rw [hkid]; exact hK.own _ he.mem he.other, by rw [hkid]; rfl⟩ (Nat.lt_of_lt_of_le h1 (Nat.sub_le _ _)) h2
+    ⟨by rw [hkid]; exact hK.own _ he.mem he.other, by rw [hkid]; rfl⟩
+    (show Z.May ⟨0, _, u₀, .no⟩ _ from .inr ⟨rfl, rfl, _, he.mem, he.other, congrArg (8 * ·) hkid⟩)
+    (Nat.lt_of_lt_of_le h1 (Nat.sub_le _ _)) h2
     (by rw [h3, he.ctx]; exact O.context _ he.mem he.other) (fun got q hq σ₀ σ' h₀ hx hσ => ?_) σ hT.meets
   have hown : ∀ b, σ.own b → σ'.own b := fun b h4 => (hσ.own b).mpr ((hq.own b).mpr (.inr h4))
   have hsee : ∀ b, σ.own b → σ'.val b = σ.val b := fun b h4 =>

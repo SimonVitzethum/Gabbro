@@ -178,7 +178,7 @@ theorem Housed.turn (O : Z.Ok img os hw Q) (hf : Few s) (hap : S.Ledger.Apart os
         · obtain ⟨a1, a2, _⟩ := h.room hu hd r hr
           exact keep r a1 (h.across old T.runs hu hd (Ne.symm hj) (b, n) (by rw [h1]; exact .head _) r hr) a2
     · rw [h2] at less
-      exact less (fun _ => id) id (.inr h1.2)
+      exact less (fun _ => id) id (.inr h1.1.2)
   obtain ⟨off, own, stay⟩ := own
   -- a new thread has no room
   have which : ∀ {j u}, s'.threads j = some u → u.done = false →
