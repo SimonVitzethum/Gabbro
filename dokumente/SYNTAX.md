@@ -1776,9 +1776,10 @@ what `&mut` borrows, is a place: a variable, a part of one or the end of a refer
 gives is always a borrow that ends with the block, so `g` is written like every borrow, `ready.mine_mut(g)`, in the
 block as in a function that got it as a parameter, and cannot be stored or returned [`borrow-escapes`]. Several are
 acquired from left to right and released in the opposite order. If an acquisition can fail, `else` follows the block and
-runs without the guard, or `e?` hands the error on. `else e` names the error, which has one type: where several guards
-can fail in different ways, the name is refused [`type-mismatch`], and one `with` stands inside the other. `time.limit`
-promises when the block ends, so like that of a bounded loop its `else` runs after what has been done.
+runs without the guard, or `e?` hands the error on: an `else` runs where the guard did not keep its promise.
+`time.limit` promises when the block ends and is the one that breaks its promise there, so its `else` runs behind the
+block, like that of a bounded loop. `else e` names the error, which has one type: where several guards can fail in
+different ways, the name is refused [`type-mismatch`], and one `with` stands inside the other.
 
 ### 9.3 Loops and termination
 
@@ -2799,7 +2800,9 @@ waits for each byte it prints is used by threads, or without a lock, and not und
 
 **Conditions.** `lock_when(p, until: t)` of a `locked` value waits until the predicate holds and enters with the lock
 held. It has a deadline, because no local rule decides that another context will make the predicate true
-[`deadline-missing`]. Leaving a lock after a change of its data wakes who waits so.
+[`deadline-missing`]. Who leaves a lock after a change of its data wakes the first of those who wait so. He looks, and
+if his predicate does not hold, if his time is over or when he leaves the lock himself, he wakes the next one who has
+not seen that change. So each of them sees every change, and nobody wakes more than one.
 
 ```gabbro
 const CAPACITY: usize = 16;
@@ -7420,13 +7423,14 @@ compares values and `range`s of every type, linear ones too, and is `==` for tho
 equal when they are equally long and each place holds what the same place of the other holds. Four side conditions
 complete the grammar:
 
-1. In a `body` an index `i` occurs in three ways only: as a whole subscript, `a[i]`, `a[i].f` or `a[i][n]` with a number
-   `n` without an index, and where such an element is an index itself, `a[b[i]]`, there too; alone on one side of a
-   comparison with an element, `a[i] <= i + n`, where the body holds nothing but comparisons without factors; and as the
-   place above in a heap, where the body is `a[(i - 1) / 2] <= a[i]` or the same with `>=`. `a[i + 1]`, `a[b[i] + 1]`
-   and `i < j` for two indices are not admitted. "Sorted" is therefore written with two indices, `i <= j ==> a[i] <=
-   a[j]`, "all different" with `distinct`, and a shift by `n` places with two ranges, `a[0 ..< m] == old(a[n ..< n +
-   m])`.
+1. In a `body` an index `i` occurs in four ways only: as a whole subscript, `a[i]`, `a[i].f` or `a[i][n]` with a number
+   `n` without an index, and where such an element is an index itself, `a[b[i]]`, there too; in a comparison that a
+   guard could hold, `a[i].is_some() == (i < n)`, which stands for the two properties with this guard and with its
+   opposite; alone on one side of a comparison with an element, `a[i] <= i + n`, where the body holds nothing but
+   comparisons without factors; and as the place above in a heap, where the body is `a[(i - 1) / 2] <= a[i]` or the same
+   with `>=`. `a[i + 1]`, `a[b[i] + 1]` and `i < j` for two indices are not admitted. "Sorted" is therefore written with
+   two indices, `i <= j ==> a[i] <= a[j]`, "all different" with `distinct`, and a shift by `n` places with two ranges,
+   `a[0 ..< m] == old(a[n ..< n + m])`.
 2. A property may stand in the body of another. Rule 1 holds for each index by itself, in all bodies around the place:
    `forall i in 0 ..< a.len: exists j in 0 ..< b.len: a[i] == b[j]`. A `forall` that is chosen true and an `exists` that
    is chosen false give an instance for each term an index is compared with; the other two choices give a new unknown
@@ -7710,7 +7714,7 @@ of its own; it needs those on which its expansion rests, and its section names t
 | `R(a: x)` for a record `R` with `b: T = c;` | `R(a: x, b: c)` |
 | `x.f(a)` for a method | `T.f(&x, a)`, `T.f(&mut x, a)` or `T.f(x, a)` as `self` says |
 | `g(x, \|a\| e)`, `e` with the names `c` around it | a private `record R { c: &C; }` and `fn R.call(self: &R, a: A)` with the body `e`; `g(x, R(c: &c))`, and in this instance of `g` each `f(a)` is `f.call(a)`. For `F: later` the fields are values |
-| `lock_when(p, until: t)` | lock; while `p` fails: release, sleep on the word of the lock, lock |
+| `lock_when(p, until: t)` | lock; while `p` fails: release, wake the next one, sleep on the word of the lock, lock |
 | `for ... on p` | a queue of equal parts, taken by the workers of `p` and the context itself, and a join; for a fold a part of its own for each block, put together in order |
 | `for ... on lanes` | the same `for`; for a sum of floats in `lanes(N)` an array of `N` parts, `parts[(i - a) % N] += e;`, and a loop that puts them together at the end of a block |
 | a task | a union of its states, one per wait, and a function that advances it |
@@ -8116,6 +8120,8 @@ duration rows of the target bound (section 15). The build report names each plac
 | a field `be[T]` of a layout, and other bits than the value has | one to five instructions that turn the bytes | where the orders agree |
 | a field of more than one byte in a layout without `@align` (section 6.6) | an access for each byte | with `.unaligned_access` |
 | an object that is allocated alone | the rest of its block, less than half, or of its last page above 2048 bytes; one lock and four accesses, and a call of the system where a page is taken | in a list, map, arena or pool, but for their own memory |
+| leaving a `locked` that somebody waits for asleep or with `lock_when` | the wake-up of one context, in a hosted program a call of the system | where nobody waits: one comparison; for a spinning lock without `lock_when` |
+| waiting for a `locked` value, or for the end of a thread, under fixed priorities | the priority of the holder is raised, and of whom he waits for | where the holder has the higher one; under another scheduler |
 | `memory.write_past` | one barrier before the next store that hands data over, and before the function returns | where stores past the caches keep their order; where the compiler makes none |
 | `/`, `%`, `sqrt` | a routine of 10 to 40 instructions for whole numbers in vectors and for all numbers on accelerators, several times as many there for 64 bits | for single numbers on processors; with `flushed` |
 | an operator on a number of more than 64 bits | two to eight instructions; for `/` and `%` a routine of at most 200 | up to 64 bits |
