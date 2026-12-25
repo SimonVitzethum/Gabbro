@@ -2831,9 +2831,14 @@ waits for each byte it prints is used by threads, or without a lock, and not und
 
 **Conditions.** `lock_when(p, until: t)` of a `locked` value waits until the predicate holds and enters with the lock
 held. It has a deadline, because no local rule decides that another context will make the predicate true
-[`deadline-missing`]. Who leaves a lock after a change of its data wakes the first of those who wait so. He looks, and
-if his predicate does not hold, if his time is over or when he leaves the lock himself, he wakes the next one who has
-not seen that change. So each of them sees every change, and nobody wakes more than one.
+[`deadline-missing`]. No wake-up is lost and nobody sleeps past a change that should wake him: the lock keeps the list
+of those who wait so, the highest priority first and then the longest wait, and with each whether he has looked since
+the last change. *Every* way out of the lock ends with one step under it: it wakes the first in the list who has not
+looked, if he is not on his way yet. That holds for a block that ends or is left, for a predicate that does not hold,
+and for one whose time is over or whose task is stopped, since he takes the lock once more to leave the list. So a
+wake-up is never something that one context has to carry on: who is slow delays those behind him, by his priority, and
+who gives up passes it on. No context disappears in between, because nobody ends one from outside; a crash ends the
+domain with the lock and all who wait.
 
 ```gabbro
 const CAPACITY: usize = 16;
@@ -7850,7 +7855,7 @@ of its own; it needs those on which its expansion rests, and its section names t
 | `R(a: x)` for a record `R` with `b: T = c;` | `R(a: x, b: c)` |
 | `x.f(a)` for a method | `T.f(&x, a)`, `T.f(&mut x, a)` or `T.f(x, a)` as `self` says |
 | `g(x, \|a\| e)`, `e` with the names `c` around it | a private `record R { c: &C; }` and `fn R.call(self: &R, a: A)` with the body `e`; `g(x, R(c: &c))`, and in this instance of `g` each `f(a)` is `f.call(a)`. For `F: later` the fields are values |
-| `lock_when(p, until: t)` | lock; while `p` fails: release, wake the next one, sleep on the word of the lock, lock |
+| `lock_when(p, until: t)` | lock; while `p` fails: enter the list, leave the lock as every way out does, sleep on a word of its own, lock; when the time is over: lock, leave the list, leave the lock, fail |
 | `for ... on p` | a queue of equal parts, taken by the workers of `p` and the context itself, and a join; for a fold a part of its own for each block, put together in order |
 | `for ... on lanes` | the same `for`; for a sum of floats in `lanes(N)` an array of `N` parts, `parts[(i - a) % N] += e;`, and a loop that puts them together at the end of a block |
 | a task | a union of its states, one per wait, and a function that advances it |
@@ -8257,7 +8262,7 @@ duration rows of the target bound (section 15). The build report names each plac
 | a field `be[T]` of a layout, and other bits than the value has | one to five instructions that turn the bytes | where the orders agree |
 | a field of more than one byte in a layout without `@align` (section 6.6) | an access for each byte | with `.unaligned_access` |
 | an object that is allocated alone | the rest of its block, less than half, or of its last page above 2048 bytes; one lock and four accesses, and a call of the system where a page is taken | in a list, map, arena or pool, but for their own memory |
-| leaving a `locked` that somebody waits for asleep or with `lock_when` | the wake-up of one context, in a hosted program a call of the system | where nobody waits: one comparison; for a spinning lock without `lock_when` |
+| leaving a `locked` that somebody waits for asleep or with `lock_when` | the wake-up of one context, in a hosted program a call of the system; a change that no predicate fits is looked at by each who waits, one after the other: a wake-up, the lock twice and the predicate for each | where nobody waits: one comparison; for a spinning lock without `lock_when`. Who waits for different things waits at different locks |
 | waiting for a `locked` value, or for the end of a thread, under fixed priorities | the priority of the holder is raised, and of whom he waits for | where the holder has the higher one; under another scheduler |
 | `memory.write_past` | one barrier before the next store that hands data over, and before the function returns | where stores past the caches keep their order; where the compiler makes none |
 | `/`, `%`, `sqrt` | a routine of 10 to 40 instructions for whole numbers in vectors and for all numbers on accelerators, several times as many there for 64 bits | for single numbers on processors; with `flushed` |
