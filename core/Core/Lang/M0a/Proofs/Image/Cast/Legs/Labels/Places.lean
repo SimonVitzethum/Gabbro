@@ -56,7 +56,8 @@ theorem Labelled.step (h : Labelled I τ s) (H : Standing I img) (hd : ∀ l i, 
       | flush _ _ _ hc => cases hd _ _ hc) ht
     exact ⟨t, h1, h2, (h.faint hf).2 j⟩
   · cases hs with
-    | exec h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 => exact h.exec (os := os) (hw := hw) H hd (.exec h1 h2 h3 h4 h5 h6 h7 h8 h9 h10)
+    | exec h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 =>
+      exact h.exec (os := os) (hw := hw) H hd (.exec h1 h2 h3 h4 h5 h6 h7 h8 h9 h10)
     | crash =>
       refine ⟨⟨fun _ => h0.buf, fun x => ite_blank (h.dur x) rfl, h.dur, h.shape⟩, fun k t ht => ?_, fun k t ht => ?_⟩
       · exact h0.pcs
@@ -78,7 +79,8 @@ theorem Labelled.step (h : Labelled I τ s) (H : Standing I img) (hd : ∀ l i, 
       · cases h15 : s.threads j with
         | none => exact .inl (h14 j (.inr h15))
         | some u =>
-          have h16 := S.Ledger.other_thread hs (S.Ledger.Tame.calm (e := .call k _ _ _ []) rfl) (S.Ledger.alone_else (e := .call k _ _ _ []) rfl j hj) h15
+          have h16 := S.Ledger.other_thread hs (S.Ledger.Tame.calm (e := .call k _ _ _ []) rfl)
+              (S.Ledger.alone_else (e := .call k _ _ _ []) rfl j hj) h15
           cases ht'.symm.trans h16
           exact .inr ⟨t', rfl, rfl, call_unstirred hj (by rw [h15]; exact nofun)⟩
     | @miss k t ht _ hc =>

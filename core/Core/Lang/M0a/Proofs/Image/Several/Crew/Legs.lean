@@ -68,10 +68,10 @@ theorem Case.goes (h : Case img os hw W T k σ) (hI : Crew tr img os W P₀ D n 
     | step h1 h2 _ h3 h4 h5 =>
       exact same h4.no_join (went_step hs' ht hn hs h1 h2 h3 h4 fun _ _ _ h => ⟨h5 _ _ _ h, rfl⟩)
     | look h1 h2 h3 h4 h0 h5 h6 h7 h8 =>
-      exact same h6.no_join
+      exact same (fun c h => by cases h6.symm.trans h)
         (went_look hw' ho hs' ht hn hs h1 h2 h3 h4 h0 h5 h6 ⟨h7, rfl⟩ fun v c1 c2 => ⟨h8 v c1 c2, rfl⟩)
     | enter h1 h2 h3 h5 h9 h10 =>
-      exact same h9.no_join
+      exact same (fun c h => by cases h9.symm.trans h)
         (went_enter hw' ho hI.few hs' ht hn hs h1 h2 h3 h5 h9 fun v fl c1 => ⟨h10 v fl c1, rfl⟩)
     | take h1 h2 _ h3 h4 h5 h6 h7 =>
       exact same (fun c h => by cases h4.symm.trans h)

@@ -159,18 +159,20 @@ structure Calling (p : Place) (a n v : Nat) (σ : Sight) : Prop where
   own : ∀ b, σ.own b ↔ p.own b
   val : ∀ b, p.own b → σ.val b = p.val b
   deal : σ.deal = p.deal
+  stand : σ.stand = p.stand
 
 theorem Meets.calling {a n v : Nat} (h : Meets σ q) (h1 : q.at_ = a) (h2 : q.reg .rax = n) (h3 : q.reg .rdi = v)
-    (h4 : q.own = p.own) (h5 : q.val = p.val) (h6 : q.deal = p.deal) : Calling p a n v σ :=
+    (h4 : q.own = p.own) (h5 : q.val = p.val) (h6 : q.deal = p.deal) (h7 : q.stand = p.stand) : Calling p a n v σ :=
   ⟨h.rip.trans h1, by rw [h.reg, h2], by rw [h.reg, h3], fun b => h4 ▸ h.own b, fun b hb => by
-    rw [h.val b (h4 ▸ hb), h5], h.deal.trans h6⟩
+    rw [h.val b (h4 ▸ hb), h5], h.deal.trans h6, h.stand.trans h7⟩
 
 /-- **The instructions for `stop` end a thread** that stands out of every queue and has what it agreed to leave. The
     fifth one shows the mark `m`, if there is one, and the last one is the call. -/
 theorem Next.endI (hos : Serves img os) {m : Option SOp} (hm : Quiet m) (hp : Holds img p.at_ (endI m p.at_))
     (h1 : ∀ l, p.stand l = .out)
     (h2 : ∀ val, (∀ b, p.own b → val b = p.val b) → p.deal.due p.own val)
-    (h3 : ∀ σ τ, σ.t.rip = p.at_ + 4 → σ.t.reg .rbp = p.reg .rbp → Calling p (p.at_ + 5) 4 0 τ → ∃ g,
+    (h3 : ∀ σ τ, σ.t.rip = p.at_ + 4 → σ.t.reg .rbp = p.reg .rbp → σ.stand = p.stand →
+      Calling p (p.at_ + 5) 4 0 τ → ∃ g,
       (G.link k.tale σ .on τ g ∨ m = none ∧ g = k.tale) ∧
         ∀ ρ, Calling p (p.at_ + 5) 4 0 ρ → ∃ g', G.link g ρ .gone ρ g') :
     Next img os hw W G (Safe img os hw W G) k p := by
@@ -193,11 +195,11 @@ theorem Next.endI (hos : Serves img os) {m : Option SOp} (hm : Quiet m) (hp : Ho
       show (fun q => if q = .rax then _ else σ.t.reg q) = _
       rw [hσ.reg]
       rfl) hσ.flags rfl rfl rfl hσ.clean hσ.alone⟩
-  obtain ⟨g, h9, h7⟩ := h3 σ τ c1.rip ((congrFun c1.reg _).trans h6) (c2.calling rfl h4 h5 rfl rfl rfl)
+  obtain ⟨g, h9, h7⟩ := h3 σ τ c1.rip ((congrFun c1.reg _).trans h6) c1.stand (c2.calling rfl h4 h5 rfl rfl rfl rfl)
   have h8 : Safe img os hw W G ⟨g, k.thread⟩ τ := by
     refine From.of ?_ τ c2
     refine .exit (hp 5 _ rfl).1 ?_ ?_ ?_ ?_ ?_ (quiet_at (hp 5 _ rfl).2) trivial h1 h2
-      fun ρ hρ => h7 ρ (hρ.calling rfl h4 h5 rfl rfl rfl)
+      fun ρ hρ => h7 ρ (hρ.calling rfl h4 h5 rfl rfl rfl rfl)
     all_goals dsimp only; rw [h4]
     · exact hos.ends
     · exact fun h => (hos.still h _).1

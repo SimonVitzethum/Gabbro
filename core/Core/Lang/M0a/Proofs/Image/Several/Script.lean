@@ -83,7 +83,7 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : How → Nat 
       Case img os hw W P k σ
   /-- A look at the number the lock serves: the thread learns whether it is its own. -/
   | look {l v : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.locked .cmpxchg o d) → σ.t.addr o = 8 * W.turn l →
-      σ.t.reg .rax = v → σ.t.reg d = v → v < 2 ^ 64 → σ.stand l = .waits v → Quiet (img.ann σ.t.rip) →
+      σ.t.reg .rax = v → σ.t.reg d = v → v < 2 ^ 64 → σ.stand l = .waits v → img.ann σ.t.rip = none →
       P .on k ⟨{ σ.t.next with flags := cmpFlags v v }, σ.own, σ.val, Function.update σ.stand l .turn, True, σ.alone,
         σ.deal⟩ →
       (∀ u, u ≠ v → u < 2 ^ 64 →
@@ -91,7 +91,7 @@ inductive Case (img : SImage) (os : Os) (hw : SHw) (W : Sites) (P : How → Nat 
       Case img os hw W P k σ
   /-- The thread enters the queue and learns its number. -/
   | enter {l : Nat} {o : Mem} {d : GReg} : img.code σ.t.rip = some (.locked .xadd o d) → σ.t.addr o = 8 * W.next l →
-      σ.t.reg d = 1 → σ.stand l = .out → Quiet (img.ann σ.t.rip) →
+      σ.t.reg d = 1 → σ.stand l = .out → img.ann σ.t.rip = none →
       (∀ v fl, v < 2 ^ 64 → P .on k ⟨{ (σ.t.set d v).next with flags := fl }, σ.own, σ.val,
         Function.update σ.stand l (.waits v), True, σ.alone, σ.deal⟩) →
       Case img os hw W P k σ
@@ -212,6 +212,9 @@ theorem quiet_exec (hn : tr[n]? = some (s, .exec k rip)) (ht : s.threads k = som
     NoLock tr img n :=
   fun l => ⟨fun r h1 => (h.no ((op_exec hn ht).symm.trans h1)).1 l r rfl,
     fun h1 => (h.no ((op_exec hn ht).symm.trans h1)).2 l rfl⟩
+
+theorem bare_exec (hn : tr[n]? = some (s, .exec k rip)) (ht : s.threads k = some t) (h : img.ann rip = none) :
+    tr.op img n = none := by rw [op_exec hn ht, h]; rfl
 
 /-- A local instruction touches the bytes it reaches, and nothing atomically. -/
 theorem plain_local (hn : tr[n]? = some (s, .exec k rip)) (ht : s.threads k = some t) (hi : img.code rip = some ι)

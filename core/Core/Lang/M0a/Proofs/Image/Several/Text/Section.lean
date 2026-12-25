@@ -56,7 +56,7 @@ theorem From.section_ (hy : Seats W y l) (h : Section img os hw W G y T l a z) (
       q.deal = p.deal → q.reg .rbp = 8 * y.base → q.reg .r8 = 0 → From img os hw W (Trail.free G) k q) : From img os hw
           W (Trail.free G) k p := by
   subst ha
-  refine From.lock hy h.lock h1 fun _ t _ e => .free ?_
+  refine From.lock hy h.lock h1 fun _ t _ _ e => .free ?_
   have hs : t.stand l = .holds := by
     rw [e.stand]
     exact Function.update_self ..
@@ -64,7 +64,7 @@ theorem From.section_ (hy : Seats W y l) (h : Section img os hw W G y T l a z) (
   have r2 : t.reg .r8 = 0 := (e.reg .r8 nofun nofun nofun).trans hz
   refine h.body k t e.at_ hs (fun b hb => (e.own b).mpr (.inl hb)) r1 r2 fun u u1 u2 u3 => ?_
   subst u1
-  refine From.unlock (l := l) hy h.unlock (by rw [u2.stand]; exact hs) u2.keeps fun _ v _ _ _ g => .free ?_
+  refine From.unlock (l := l) hy h.unlock (by rw [u2.stand]; exact hs) u2.keeps fun _ v _ _ _ _ g => .free ?_
   refine h2 t u v e u3 g g.at_ ?_ (g.deal.trans (u2.deal.trans e.deal))
     ((g.reg .rbp nofun nofun).trans (u2.base.trans r1)) ((g.reg .r8 nofun nofun).trans (u2.zero.trans r2))
   rw [g.stand, u2.stand, e.stand, Function.update_idem, ← h1.out, Function.update_eq_self]

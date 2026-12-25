@@ -78,7 +78,7 @@ theorem word_reaches {c i : Nat} {ws : List Nat} {m : KCode} (hH : Holds P R B L
     show S.word (p.reg g + 0) = _
     rw [hg]
     exact word_small (word_addr (Nat.lt_of_lt_of_le (Nat.add_lt_add_left hl _) hr.2.2.1))
-  exact ⟨ha, rfl, .inl ⟨_, ha, _, List.mem_cons_of_mem _ hC.room, Nat.le_add_right _ _, Nat.add_lt_add_left hl _⟩⟩
+  exact ⟨ha, rfl, _, ha, _, List.mem_cons_of_mem _ hC.room, Nat.le_add_right _ _, Nat.add_lt_add_left hl _⟩
 
 theorem inside_cell {c i : Nat} (h : ¬ ∀ ws, R.arr c = some ws → ws.length ≤ R.num i) :
     ∃ ws, R.arr c = some ws ∧ R.num i < ws.length := by
@@ -104,12 +104,13 @@ theorem put_close {l n x v : Nat} {m : KCode} {e : Option Deed} {o' : Owed} (hf 
 /-- The place of a lock the thread holds, with its address in register `g`. -/
 theorem place_reaches {a c : Nat} {m : KCode} (hH : Holds P R B L p) (hb : I.cell a = some c) {g : S.GReg}
     (hg : p.reg g = S.word (8 * c)) :
-    p.addr ⟨g, 0⟩ = 8 * c ∧ (R.mine a ≠ none → Reaches I ⟨R, B, L, m, K, false⟩ .no (p.addr ⟨g, 0⟩)) := by
+    p.addr ⟨g, 0⟩ = 8 * c ∧
+      (R.mine a ≠ none → R.arr a ≠ none → Lends I ⟨R, B, L, m, K, false⟩ .no (p.addr ⟨g, 0⟩)) := by
   have h1 := word_small (word_addr (Nat.lt_of_lt_of_le (P.cells a c hb).2.2.1 hH.fixed.small.2))
   have ha : p.addr ⟨g, 0⟩ = 8 * c := by
     show S.word (p.reg g + 0) = _
     rw [hg, Nat.add_zero, h1, h1]
-  exact ⟨ha, fun h => ⟨rfl, .inr ⟨a, c, hb, h, ha⟩⟩⟩
+  exact ⟨ha, fun h h' => ⟨rfl, a, c, hb, h, h', ha⟩⟩
 
 theorem cell_yard {a c : Nat} (h : I.cell a = some c) : I.yard ≠ none := fun hy =>
   nomatch (Img.cell_none hy a).symm.trans h
@@ -131,7 +132,8 @@ theorem load_form {x c i : Nat} (h : Rel P M ⟨R, B, L, .atom (.load x c i) k, 
     refine num_leads (t := P.tmp) rfl hs.1 fun q k1 r1 e1 _ => ?_
     have hH := h.holds.frame k1
     obtain ⟨h3, h4⟩ := place_reaches hH hb e1
-    refine .take (.lent (i := .load .rax ⟨.rax, 0⟩) (cell_yard hb) (by rw [r1]; exact hs.2.1) rfl (h4 hm) fun _ => ?_)
+    refine .take (.lent (i := .load .rax ⟨.rax, 0⟩) (cell_yard hb) (by rw [r1]; exact hs.2.1) rfl
+      (h4 hm (by rw [hc]; exact nofun)) fun _ => ?_)
     show Leads I _ _ .no (q.set .rax (S.read64 q.view (q.addr ⟨.rax, 0⟩))).next
     have he : S.read64 q.view (8 * a) = w := by
       obtain ⟨-, w', h5, h6⟩ := hH.places.word c [w] a hc hb
@@ -249,7 +251,7 @@ theorem store_form {c i v : Nat} (h : Rel P M ⟨R, B, L, .atom (.store c i v) k
     have hH2 := hH.frame k2
     obtain ⟨h3, h4⟩ := place_reaches hH2 he ((f2 .rax nofun).trans e1)
     refine .take (.lent (i := .store ⟨.rax, 0⟩ .rcx) (cell_yard he) (by rw [r2, r1]; exact hs.2.2.1) rfl
-      (h4 (h.holds.places.word c ws a hc he).1) fun _ => ?_)
+      (h4 (h.holds.places.word c ws a hc he).1 (by rw [hc]; exact nofun)) fun _ => ?_)
     show Leads I _ _ .no { q2.next with view := S.Pending.apply ⟨q2.addr ⟨.rax, 0⟩, S.bytesOf (q2.reg .rcx)⟩ q2.view }
     rw [h3, e2]
     have hr : q2.next.rip = p.rip + 3 := by show q2.rip + 1 = _; rw [r2, r1]
