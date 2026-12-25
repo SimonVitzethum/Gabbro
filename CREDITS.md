@@ -37,7 +37,7 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | Language | Form | In Gabbro |
 |---|---|---|
 | Eiffel | contracts of a routine, class invariants, `old` | clauses in the head of a function, `invariant` in a record; they are decided; only one that its author writes as `check` can run |
-| Dafny | the words `requires`, `ensures`, `invariant`, `decreases`; `==>`, `forall`, `exists` in clauses | the same words; every clause that can be written is decided, so there are no proofs and no hints for a prover beyond `assert` |
+| Dafny | the words `requires`, `ensures`, `invariant`, `decreases`; `==>`, `forall`, `exists`, `unchanged` in clauses | the same words; every clause that can be written is decided, so there are no proofs and no hints for a prover beyond `assert`; `unchanged(e)` names values, not objects |
 | Dafny, SPARK | functions and values that only clauses use, and a function that is called for its `ensures` | `assert` begins every such statement, `assert let`, `assert f(x);`, and a use by code is refused |
 | Dafny, SPARK | `int` and `Big_Integer`, numbers without a width in specifications; one step of a recursive function known where it is called | the result `integer` of a function that nobody runs; exactly one step, written into the clause language |
 | Zig | `+%`, `-%`, `*%` for wrapping and `+\|`, `-\|`, `*\|` for saturating arithmetic | the same operators; `+?`, `-?`, `*?` are new: they fail when the result does not fit |
