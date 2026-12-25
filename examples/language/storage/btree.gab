@@ -93,14 +93,16 @@ pub fn Tree.put(self: &mut Tree, key: u64, value: u64) else Failed {
     } else fail Failed();
 }
 
-/// Parts the full node at `below[i]` of `parent`, which is not full itself.
+/// Parts the full node at `below[i]` of `parent`, which is not full itself. The new node is made first: where the
+/// arena has no room for it, the tree stays as it was.
 fn Tree.part(self: &mut Tree, parent: item[Node], i: usize) else Failed {
     if i > FULL { fail Failed(); }
     let .some(child) = self.nodes.get(parent)?.below[i] else fail Failed();
+    let above = self.nodes.add(Node())?;
     let node = self.nodes.get_mut(child)?;
     if node.used != FULL { fail Failed(); }
     let (upper, key, value) = node.split();
-    let above = self.nodes.add(upper)?;
+    *self.nodes.get_mut(above)? = upper;
     let holder = self.nodes.get_mut(parent)?;
     if holder.used == FULL || i > holder.used { fail Failed(); }
     holder.put(i, key, value, above: .some(above));
@@ -189,4 +191,21 @@ fn keeps_the_order() -> bool else Failed on test {
         count +|= 1;
     }
     return count == 50;
+}
+
+/// Where no node is left, a `put` fails and what stood in the tree stays there.
+fn keeps_what_it_has() -> bool else Failed on test {
+    let mut tree = Tree.create(3)?;
+    defer tree.free();
+    let mut stored: u64 = 0;
+    while stored < 100 {
+        tree.put(stored, stored) else break;
+        stored += 1;
+    }
+    let mut next: u64 = 0;
+    for entry in tree.from_key(0) {
+        if entry.key != next { return false; }
+        next +%= 1;
+    }
+    return stored < 100 && next == stored;
 }

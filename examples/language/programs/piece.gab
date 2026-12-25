@@ -119,10 +119,13 @@ fn push_undo(editor: &mut Editor) {
     editor.undo_count += 1;
 }
 
+/// An edit adds at most two pieces. It asks before it saves the state, so one that fails leaves nothing to undo.
+fn has_room(editor: &Editor) -> bool { return editor.count + 2 <= PIECES; }
+
 /// Inserts `text` at `pos`.
 fn insert(editor: &mut Editor, pos: usize, text: &[]u8) else Full {
     if pos > total_len(editor) { fail Full(); }
-    if text.len > BUFFER - editor.add_len { fail Full(); }
+    if text.len > BUFFER - editor.add_len || !has_room(editor) { fail Full(); }
     push_undo(editor);
     let at = split_at(editor, pos)?;
     if editor.count >= PIECES { fail Full(); }
@@ -142,7 +145,7 @@ fn insert(editor: &mut Editor, pos: usize, text: &[]u8) else Full {
 fn delete(editor: &mut Editor, pos: usize, len: usize) else Full {
     let total = total_len(editor);
     if pos > total { fail Full(); }
-    if len > total - pos { fail Full(); }
+    if len > total - pos || !has_room(editor) { fail Full(); }
     push_undo(editor);
     let first = split_at(editor, pos)?;
     let after = split_at(editor, pos + len)?;

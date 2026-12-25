@@ -152,8 +152,8 @@ fn load(name: &[]u8) -> (data: List[u8], entries: List[Entry]) else Failed {
 
 fn fit_to_write(name: &[]u8) -> bool {
     if text.starts_with(name, "/") { return false; }
-    let _ = text.find(name, "..") else return true;
-    return false;
+    for part in text.fields(name, '/') { if part.same("..") { return false; } }
+    return true;
 }
 
 /// Appends the entry for `name` and `data` to `archive`.

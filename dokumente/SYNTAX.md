@@ -1772,12 +1772,16 @@ fn higher(nodes: &[]Node, node: &Node, depth: usize in 0 ..= DEEPEST) -> usize e
 }
 ```
 
-The stack need of every entry is that of its translated code on the deepest way of calls, a recursion counted as often
-as its limit allows; it fits the stack, and a recursion without a limit fits none [`stack-too-small`]. A call through a
-function value or a `dyn` counts as a call of every function that became such a value in the program or implements the
-interface, and the `next` of a `for` as a call in each pass. If that closes a cycle, the function type or the function
-of the interface has a measure like a function, `decreases left`, and a function that becomes such a value has none
-larger:
+**The stack.** The need of every entry is finite and fits the stack that stands there [`stack-too-small`]; that nothing
+overflows is decided and rests on no guard page and on no promise of a system. The need is that of the deepest way of
+calls: of each function on it the parameters, locals, results given by value, bindings and temporaries, a recursion as
+often as its limit allows, so one without a limit fits nowhere. Where handlers interrupt on the same stack, the largest
+one of each priority and the largest exception handler come on top; the tasks and passes of a pool count against the
+stack of its workers. The checker counts the frames from the types. The build puts the measured frames of the translated
+code in their place and refuses by the same rule, with the way of calls. A call through a function value or a `dyn`
+counts as a call of every function that became such a value in the program or implements the interface, and the `next`
+of a `for` as a call in each pass. If that closes a cycle, the function type or the function of the interface has a
+measure like a function, `decreases left`, and a function that becomes such a value has none larger:
 
 ```gabbro
 type Step = fn(m: &mut Counter, left: usize) else Overflow
@@ -1796,6 +1800,14 @@ record Counter { steps: [2]Step; sum: u32; }
 In a function marked `@tail` every `return f(x);`, and every `return f(x)?;` with the error type of the function itself,
 compiles to a jump, since nothing is left to do: the failure of `f` is the failure of the function. It is refused where
 something remains, a `defer`, the end of a `with` or another error type [`attribute-impossible`].
+
+**As deep as its input.** Three forms go through nested data, and what happens at too much depth decides between them:
+
+| Form | When | Too deep |
+|---|---|---|
+| a recursion with a limit, `depth: usize in 0 ..= DEEPEST` | the format or the author limits the depth: an expression, a balanced tree | a failure of its own, `TooDeep`; the stack is paid for the limit, not for the input |
+| `@tail` | nothing is left to do behind the call: states, a list, the way down to one key | never; it is a loop |
+| a loop with a list of open work, [std/trees](../std/trees.gab) | the input decides the depth, and no limit would be right | the list grows in a domain, and its failure is that of any memory, `OutOfMemory` |
 
 ### 7.6 Signatures
 
@@ -2885,7 +2897,9 @@ wherever the rules ask for one, as for a device.
 
 **Stacks.** The need of an entry or a pool is known: the deepest way of calls in the entry, in each task and in each
 pass that runs there (section 7.5). Without `stack:` a context gets exactly that; `stack: n` states a limit that the
-need must keep [`stack-too-small`]. There is no guard page and no growth, since no program uses more.
+need must keep [`stack-too-small`]. There is no guard page and no growth, since no program uses more. The first context
+of a hosted program is no exception: what the system gives it as a stack has a size that nobody states, so it takes its
+own from the `memory` of its domain, before anything else runs.
 
 **Contexts without a stack.** With `stack: 0`, at an entry or a pool, every call is put in place, so what a context
 keeps is its registers and a frame of a few dozen or hundred bytes, whose size is known when the program is built. The
@@ -4850,6 +4864,8 @@ pub fn print_error(parts: &[]text.Part);
 pub fn give_up(parts: &[]text.Part) -> u8;
 pub fn remove(name: &[]u8) else FileError;  // also: create_folder, remove_folder
 pub fn rename(old: &[]u8, new: &[]u8) else FileError;  // `new` replaces a file of that name in one step
+/// Returns when what was made, renamed or removed in `folder` would survive a loss of power as well.
+pub fn sync_folder(folder: &[]u8) else FileError;
 /// The names in a folder, each with a zero behind it.
 pub fn names_in(folder: &[]u8, target: &mut List[u8]) else FileError;
 /// A `Handle` is an open file or an end of a pipe that is not used here: it is given to a program, closed by `close`,

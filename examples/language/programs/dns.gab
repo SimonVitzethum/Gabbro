@@ -75,6 +75,9 @@ fn parse_answers(message: &mut Source, id: u16) -> List[Answer] else Failed uses
 }
 
 /// Asks the resolver for the A records of `name` and gives them.
+/// Datagrams from somebody else than the server that are passed over before the program gives up.
+const STRANGERS: usize = 64;
+
 fn query(name: &[]u8, id: u16) -> List[Answer] else Failed {
     let there = Address(host: .four(SERVER), port: PORT);
     let mut socket = Packets.open(Address(host: sockets.EVERY, port: 0))?;
@@ -83,9 +86,13 @@ fn query(name: &[]u8, id: u16) -> List[Answer] else Failed {
     let mut asked = Target.new(&mut packet);
     build_query(name, id, &mut asked)?;
     socket.send(there, asked.bytes())?;
-    let mut buffer: [PACKET]u8 = uninit;
-    let (length, from: _) = socket.receive(&out buffer, time.seconds(5).from_now())?;
-    return parse_answers(&mut Source(rest: &buffer[0 ..< length]), id)?;
+    let until = time.seconds(5).from_now();
+    loop bounded STRANGERS {
+        let mut buffer: [PACKET]u8 = uninit;
+        let (length, from: sender) = socket.receive(&out buffer, until)?;
+        if sender != there { continue; }
+        return parse_answers(&mut Source(rest: &buffer[0 ..< length]), id)?;
+    } else fail Failed();
 }
 
 fn main(handoff: host.Handoff) -> u8 on start {

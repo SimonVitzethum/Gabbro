@@ -5,7 +5,7 @@
 //
 // A tick asks for a thread that is not below the one it interrupted, so the best ready thread runs after every
 // tick, and equals take turns. The switch hands the interrupted thread to `enqueue` after its registers are
-// saved, so another processor may continue it at once.
+// saved. A thread stays with the processor on which it was added; kernel/threads.gab has one queue for all.
 //
 // A thread below the highest priority is promised nothing, and every wait that is not a lock or a join carries a
 // deadline (section 16.5). The queues are per processor, so the tick has no lock to wait for.
@@ -42,15 +42,10 @@ fn enqueue(old: own[execution], q: &mut cpu.quiet) {
     put(old, q) else { cpu.stop(); }
 }
 
-/// Gives a new thread to the processors and wakes those that idle.
-pub fn add(thread: own[execution]) else Rejected[own[execution]] uses write ready, quiet, machine {
-    with q = cpu.interrupts_off() {
-        let _ = ready.mine_mut(q).add(thread)?;
-    }
-    interrupts.call(cpu.others());
+/// Gives a new thread to this processor.
+pub fn add(thread: own[execution]) else Rejected[own[execution]] uses write ready, quiet {
+    with q = cpu.interrupts_off() { let _ = ready.mine_mut(q).add(thread)?; }
 }
-
-fn look_again() on interrupt(line: .call, priority: 1) { }
 
 /// Raises a waiting thread to at least `at_least`; a thread that is not waiting is unchanged.
 pub fn boost(number: u64, at_least: u8) uses write ready, quiet {
