@@ -66,9 +66,11 @@ theorem goes_spawn (hI : Crew tr img os W P D n B s) (hw' : World tr img W n B s
   have hkr : k ≠ r := fun h => by
     subst h
     cases ht.symm.trans d1
-  let D' : Nat → Deal := Function.update (Function.update D k ((D k).started r ⟨(entry, σ.t.args.getD 2 0), R⟩)) r ⟨R, fun _ => none⟩
+  let D' : Nat → Deal :=
+    Function.update (Function.update D k ((D k).started r ⟨(entry, σ.t.args.getD 2 0), R⟩)) r ⟨R, fun _ => none⟩
   have e1 : D' r = ⟨R, fun _ => none⟩ := Function.update_self ..
-  have e2 : D' k = (D k).started r ⟨(entry, σ.t.args.getD 2 0), R⟩ := (Function.update_of_ne hkr ..).trans (Function.update_self ..)
+  have e2 : D' k = (D k).started r ⟨(entry, σ.t.args.getD 2 0), R⟩ :=
+    (Function.update_of_ne hkr ..).trans (Function.update_self ..)
   have e3 : ∀ j, j ≠ r → j ≠ k → D' j = D j := fun j c1 c2 =>
     (Function.update_of_ne c1 ..).trans (Function.update_of_ne c2 ..)
   have ran : ∀ {k' t'}, k' ≠ r → s'.threads k' = some t' → t'.done = false →
