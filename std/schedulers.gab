@@ -114,7 +114,7 @@ implement[SIZE: usize] thread.PriorityScheduler for PriorityQueue[SIZE] {
     fn raise(self: &mut Self, number: u64, priority: u8) {
         for i in 0 ..< SIZE
             invariant forall k in 0 ..< SIZE: !thread.is(&self.places[k], number) || k >= i
-                ==> self.levels[k] == old(self.levels[k])
+                ==> unchanged(self.levels[k])
             invariant forall k in 0 ..< i: thread.is(&self.places[k], number)
                 ==> self.levels[k] == old(self.levels[k]).max(priority)
         {

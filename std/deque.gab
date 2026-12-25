@@ -39,7 +39,7 @@ pub fn Deque.push_front(self: &mut Self, value: T) else Rejected[T] uses allocat
 }
 
 pub fn Deque.pop_front(self: &mut Self) -> T else Empty
-    ensures self.count == old(self.count) - 1 && self.places.len == old(self.places.len)
+    ensures self.count == old(self.count) - 1 && unchanged(self.places.len)
     ensures else self.count == 0
 {
     if self.count == 0 { fail Empty(); }
@@ -87,7 +87,7 @@ fn Deque.at(self: &Self, index: usize) -> usize
 
 fn Deque.put_last(self: &mut Self, value: T)
     requires self.count < self.places.len
-    ensures self.count == old(self.count) + 1 && self.places.len == old(self.places.len)
+    ensures self.count == old(self.count) + 1 && unchanged(self.places.len)
 {
     let place = self.at(self.count);
     self.places[place] = .some(value);
