@@ -73,9 +73,10 @@ theorem Cast.owned (h1 : Made tr img i m k r) (hk : tr.thread i = some k) (hu : 
     (Cast.unlost O R h hp hw' h1.smooth hi hu hd (fun l h2 h3 hl d w h4 => ?_)
       fun l h2 h3 h4 => h1.opened.whole l (S.shb_lt h2) (S.shb_lt h3) h4)
   obtain ⟨⟨s, e⟩, hq⟩ : ∃ q, tr[l]? = some q := ⟨_, List.getElem?_eq_getElem (Nat.lt_of_lt_of_le h3 hi)⟩
-  obtain ⟨rfl, j, o, μ, ν, t, t', x, T, hc, ht⟩ := Cast.at_turn O R h hq (op_how hq h4)
+  obtain ⟨rfl, j, o, μ, ν, t, t', _, T, hc, _⟩ := Cast.at_turn O R h hq (op_how hq h4)
   cases hl.symm.trans (thread_how hq T.stepped.how)
-  obtain ⟨y, a, _, a1, ⟨_, _, _, _, a2⟩ | ⟨a2, _, a3⟩⟩ := T.gives O G hc hq ht h4
+  obtain ⟨_, L⟩ := Cast.logged O R h G N l (Nat.le_trans (Nat.le_of_lt h3) hi) k t T.stepped.before
+  obtain ⟨y, a, _, a1, ⟨_, _, _, _, a2⟩ | ⟨a2, _, a3⟩⟩ := T.gives O G N hc hq L.tells L.keyed h4
   · cases a2
   obtain ⟨a4, a5⟩ := G.seat hc a a3
   have a6 := O.latched.under (.cell a) a4
