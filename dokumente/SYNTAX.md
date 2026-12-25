@@ -1105,8 +1105,8 @@ statement that is for the checker alone begins with `assert`, so nothing without
 - *A predicate.* A function that returns such a value, `fn sorted(xs: &[]u32) -> bool`, is a function for clauses. It
   has no effect and no loop.
 - *A meaning.* So is a function with the result `integer`, a whole number without a width, which no variable, field or
-  parameter holds [`check-impossible`]. It calls itself where the meaning is made of that of a part, and stands in a
-  clause for one step of its body: `meaning(text, i + 1)` is `meaning(text, i) * 10` and the last digit.
+  parameter holds [`check-impossible`] (extension X35). It calls itself where the meaning is made of that of a part, and
+  stands in a clause for one step of its body: `meaning(text, i + 1)` is `meaning(text, i) * 10` and the last digit.
 - *A statement about values.* A function without effect, result and failure is run by nobody. `assert sum_splits(xs,
   m);` gives its `ensures`, for which its `requires` are proven there; without `assert` the call is refused
   [`value-unused`]. In its body a loop with its `invariant` counts one element after the other, and a call of the
@@ -7456,8 +7456,9 @@ conditions.
 
 **Numbers without width on a machine with words.** Every `number` has a range that follows from the types of its parts.
 The core text of a clause represents it by as many words as that range needs, at most four, so no intermediate result
-wraps; a clause whose range needs more than 255 bits is refused [`clause-form`]. `old(e)` is saved at the entry of the
-function, a quantifier is a loop over its range. The compiler erases all of it but a `check` that was not decided
+wraps; a clause whose range needs more than 255 bits is refused [`clause-form`]. The value of a function with the result
+`integer` has no such range, and a clause with one has its core form by extension X35. `old(e)` is saved at the entry of
+the function, a quantifier is a loop over its range. The compiler erases all of it but a `check` that was not decided
 (section 23).
 
 ### 22.8 What is inferred
@@ -7577,6 +7578,7 @@ no other instruction depends on it; the checker reads it, the compiler erases it
 | comparisons, `+ - *`, `/ %` by a constant | `arith` on one to four words, exact: carries by `lt`, `div` and `mod` digit by digit | core |
 | words: `&`, `\|`, `+%`, `-%`, `*%` | `arith` | core; `^ ~ << >>` X3 |
 | `forall`, `exists`, `sum_of`; `select`; pure functions | a loop over the range that joins the values of the body; `branch`; their code | core |
+| a function with the result `integer`, one that calls itself | its value and one step of its body | X35 |
 | `old(e)` | a register filled at the entry; for an array a cell of the clause's own, copied at the entry | core |
 | `elements`, `distinct` | loops that count equal ones | core |
 | one writer (section 7.3) at a call with a `&mut` | for each other reference that could reach the same cell: `assert` that the cells differ or the ranges do not meet; the result of a borrow has the cell and range of its source | X19 |
@@ -7752,6 +7754,7 @@ The extensions, in the order in which they are worth having:
 | X32 | copies by a driver | a row `copyExact`: the memory that a copy of a batch wrote on a named accelerator holds, when the batch has ended, what its source held when it began | indices in memory of a device behind a driver |
 | X33 | start of a program | a second flow of the compiler's own instructions over the memory of a held context, which reads one block, writes one word of it and ends in a program of the outside; its handle as an owner of the outside | `host.start` and `std.programs`; until then a program asks a service that runs, over a socket |
 | X34 | parts of a program | the relation between a core text and the interfaces of its parts, and the theorem that parts accepted against each other's interfaces, with one order of locks and one sum of budgets, make an accepted whole | libraries (21.6), changes that do not recheck users |
+| X35 | meanings | numbers without a width and functions that call themselves with a smaller measure, in the clauses of a core text: values that no register holds, defined by one step of the body, with a theorem that such a definition contradicts nothing | functions with the result `integer`, recursive functions in clauses (7.2) |
 | X20 | released loan | `grant` and `share` with the mark `released`, admitted where the context has a declared release for this holder | labelled memory for a device (13.2) |
 
 ## 24. Capabilities
