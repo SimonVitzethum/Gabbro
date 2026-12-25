@@ -463,7 +463,9 @@ A constant may borrow, for what it borrows is constant too and lives as long as 
 its module as the source, `-> &[]u8 from colors`. A `static` is no such value, and it holds no borrow [`borrow-stored`].
 
 Every configuration that the flags allow is accepted or refused, also the ones that are never built; the refusal names
-the flag values. Each branch is checked once under its condition, and its names are visible where the condition holds.
+the flag values. Each branch is checked once under its condition, and its names are visible where the condition holds. A
+name that both branches declare may be used outside of them. It means there what the branch that is built declares, so
+that code is checked with each of the two, and with every pair where it uses names of two such `when`.
 
 **Capabilities.** `needs c;` states that a module needs the ability, instruction or promise `c` of section 24; `fn
 f(...) needs c` states it for one function. On a target without `c` the module, or the call of `f`, is refused
@@ -982,10 +984,10 @@ is multiplied by hand. The elements of the last dimension lie side by side.
 
 The header has a fixed order: name, generic parameters, parameters, result, failure, `on`, then the clauses. A function
 that gives nothing back has no `->`: `fn flush(self: &mut Log) else Full`. Its result is `unit`, which a type parameter
-may stand for and which no header spells out [`value-unused`]. A private function that nothing calls is refused the
-same way, like a constant that nothing names: the conditions its body leaves to its callers would be checked nowhere.
-A call, a place as a value, or a name in a test, a platform or an attribute counts as a use; an entry, an implementation
-and a literal stand on their own.
+may stand for and which no header spells out [`value-unused`]. A private function that nothing calls is refused the same
+way, like a constant that nothing names: the conditions its body leaves to its callers would be checked nowhere. A call,
+a place as a value, or a name in a test, a platform or an attribute counts as a use; an entry, an implementation and a
+literal stand on their own.
 
 ```gabbro
 declare app: domain(memory: 1 << 20);
@@ -1022,7 +1024,7 @@ record NotFound;
 
 | Clause | Meaning | Without it |
 |---|---|---|
-| `requires p` | the caller establishes `p` | inferred inside a module; on `pub`: `true` |
+| `requires p` | the caller establishes `p` | inferred for a function that is not `pub` and does not call itself, by itself or through others; else `true` |
 | `ensures p` | holds at a normal return; `result` is the result, `old(e)` the value at entry, `unchanged(e)` says that `e` still has it | inferred; on `pub`: `true` |
 | `ensures else p` | holds at a failing return; `error` is the error value | the same |
 | `uses ...` | everything the function may touch besides its parameters, and the atomics it uses through a `&` parameter | inferred; required on `pub` if not empty |
@@ -1306,7 +1308,7 @@ their size.
 |---|---|---|
 | Where | a borrow is a parameter, a local, a result, or a part of another value, which is then a borrow too, below. It stands in no static and behind no `own[dyn I]`: what is stored there is an owner, a handle (10.3), an item (10.7) or an index | `borrow-stored` |
 | Begin | the borrows of a call begin together, when all its arguments have been computed from left to right; so `f(r, r.len())` is allowed | |
-| End | after its last use, at the latest with its block; a borrow that came as a result keeps its sources lent until then, and one that `f.spawn(jobs, ...)` was given lasts until the scope of these jobs has ended | |
+| End | after its last use, at the latest with its block; what a variable held before it is given another borrow has its last use before that; a borrow that came as a result keeps its sources lent until then, and one that `f.spawn(jobs, ...)` was given lasts until the scope of these jobs has ended | |
 | Reach | it does not outlive its place, and is given to nothing that runs later, below | `borrow-escapes` |
 | Lending on | a name `r` of type `&mut T` is lent on where a `&mut T` or `&T` is expected, as a receiver, and by `let a = r;`; `r` rests until the new borrow has ended and serves again then. It is written `r`, never `&mut *r`; a part is `&mut r.f` | `borrow-conflict` |
 | Moving forward | a `let mut` borrow is set to a borrow of a part of what it reached, `here = here.child(i) else ...`; the old one ends there | `borrow-conflict` |
@@ -3661,13 +3663,13 @@ then takes memory of labelled elements. Inside a module the mark is inferred. `s
 `min`, `max`, `bits`, `cipher` and what cannot fail in `simd` have it. A flow to a lower level is refused with the path
 of the flow [`flow-forbidden`]. Only the operations of 13.2 lower a label.
 
-**Levels in order.** `level.public` is below `level.secret`, and `declare hi: level(above: .secret);` puts the level
-it names above the one it stands after. A value of a lower level stands where a higher one is expected, and no value
-stands where a lower one is expected than its own: that is a flow to a lower level [`flow-forbidden`]. Behind `&mut`
-or `&out` a level does not rise: the borrow stands for memory of exactly its level, for whoever writes through it
-puts their level there [`flow-forbidden`]. Where two labelled values meet in an operation or a comparison, the result
-has the higher of their levels; where no declared level stands above both, the operation is refused [`type-mismatch`].
-A channel or question takes a value labelled up to its level (12.3, 22.6 rule 6).
+**Levels in order.** `level.public` is below `level.secret`, and `declare hi: level(above: .secret);` puts the level it
+names above the one it stands after. A value of a lower level stands where a higher one is expected, and no value stands
+where a lower one is expected than its own: that is a flow to a lower level [`flow-forbidden`]. Behind `&mut` or `&out`
+a level does not rise: the borrow stands for memory of exactly its level, for whoever writes through it puts their level
+there [`flow-forbidden`]. Where two labelled values meet in an operation or a comparison, the result has the higher of
+their levels; where no declared level stands above both, the operation is refused [`type-mismatch`]. A channel or
+question takes a value labelled up to its level (12.3, 22.6 rule 6).
 
 **The level of a domain** says who may see what its contexts load and how long they take. A labelled value is therefore
 held and computed on only in a domain that has its level, `declare vault: domain(level: .secret, ...)`; elsewhere a
@@ -7899,7 +7901,9 @@ is `same_bits(result, e)` when the body is free of loops and has one `return e;`
 `unchanged(p)` for every place behind a `&mut` parameter that the body does not write. Here `e` is written by the same
 substitution over the parameters as they were given, and over the places behind them in the state in which `e` was
 computed; if a `defer` or the body changes one of these afterwards, or a step has no form there, the range is what
-remains. Members of a cycle of calls write their clauses.
+remains. Members of a cycle of calls write their clauses: a call that leads back would not owe a condition that is only
+inferred. So a condition that such a function needs and does not state is refused where it arises [`index-unproven`,
+`requires-unproven`, ...].
 
 ### 22.9 Expansions
 
