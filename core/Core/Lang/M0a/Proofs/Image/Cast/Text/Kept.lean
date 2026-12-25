@@ -2,6 +2,7 @@ module
 
 public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Regions.Program
 public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Labels.Program
+public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Memory.Program
 public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Answers.Program
 public import Core.Lang.M0a.Proofs.Image.Cast.Text.Speaks
 
@@ -43,15 +44,17 @@ structure CrewKept (tr : S.STrace) (img : S.SImage) : Prop where
   noDownFlow : S.NoDownFlow tr img
   storesWithinLabel : S.StoresWithinLabel tr img
   answersCurrent : S.AnswersCurrent tr img
+  memoryWithin : S.MemoryWithin tr img
 
 theorem Crowded.kept {tr : S.STrace} {img : S.SImage} {os : S.Os} {hw : S.SHw} {s : S.SState} (h : Crowded img tr)
     (b : Bare img.decl) (hl : ∀ l, img.decl.holdLimit l = none) (hr : S.SRun img os hw (S.SState.start os) tr s)
     (hs : S.RaceFree tr img ∧ S.LockExclusive tr img ∧ S.LockDiscipline tr img)
     (hq : S.Required tr img) (hk : S.ReachKept tr img) (hd : S.Disjoint tr img)
-    (hf : S.NoDownFlow tr img ∧ S.StoresWithinLabel tr img) (ha : S.AnswersCurrent tr img) : CrewKept tr img :=
+    (hf : S.NoDownFlow tr img ∧ S.StoresWithinLabel tr img) (ha : S.AnswersCurrent tr img)
+    (hm : S.MemoryWithin tr img) : CrewKept tr img :=
   ⟨hs.1, hs.2.2, hs.2.1, h.clausesKept, h.askProvenance, h.ctxKnown, h.current, h.cryptoHygiene, h.constTime,
     h.budgetsMet b, h.holdWithin hl, h.crashConsistent b, h.protocolsKept b, h.releasesDeclared b, h.oncePerStart hr,
-    h.switchesDeclared, hq, hk, hd, hf.1, hf.2, ha⟩
+    h.switchesDeclared, hq, hk, hd, hf.1, hf.2, ha, hm⟩
 
 theorem sdecl_hold (M : CodeModel) {limit parties : Nat} {links questions starts : List Nat} {text : String}
     (cls : Headed limit parties links questions starts text) (l : Nat) : (M.sdeclOf text).holdLimit l = none :=
@@ -142,6 +145,9 @@ theorem Prog.Ok.crew_run (hm : M.lockMemory = lockMemory) (hos : S.OsOk (M.scont
     (Prog.Ok.crew_labels hp hc M hr ho hos hh hrun hout).1
     (Cast.answersCurrent (Prog.Ok.crowded M hr ho hp hc hos hh hrun hout) (Prog.Ok.cast hp hc M hr ho hos hh)
       (Prog.Ok.orders hp) (Prog.Ok.fresh hp) h b.durable)
+    (Cast.memoryWithin (Prog.Ok.cast hp hc M hr ho hos hh) (Prog.Ok.orders hp) (Prog.Ok.plots hp hc)
+      (Prog.Ok.racked hp) hos.disjointMaps (Prog.Ok.budget hp hc M ho) h
+      (Prog.Ok.crew_disjoint hp hc M hm (Prog.Ok.cast hp hc M hr ho hos hh) hos.disjointMaps h))
 
 /-- **The guarantees of the image of a program that starts contexts that are proved.** Only `EffectsFaithful` speaks of
     what its runs do; the others hold because no header of today declares what they speak of. -/
