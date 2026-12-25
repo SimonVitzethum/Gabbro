@@ -1495,6 +1495,40 @@ constant parameter is an unknown number of which the clauses of the header are k
 branch in each instance. One that occurs only in clauses stands for every value at once: it needs no argument and makes
 no instance.
 
+**Numbers of any type.** `T: integer` admits every integer type, `u1` to `u128`, `i2` to `i128`, `usize` and `isize`;
+`T: register_word` admits `u8`, `u16`, `u32` and `u64`. There is no interface for the signed ones or the others: a
+clause says it where it matters. Since the body is checked once, an operation that is exact owes its fit for each type
+that the interface admits [`overflow-possible`]. What it needs of `T` is named by `bits.smallest::[T]()`,
+`bits.largest::[T]()` and `bits.width::[T]()`, for a concrete type its own numbers:
+
+```gabbro
+pub fn sum_both[T: integer](a: T, b: T) -> T
+    requires bits.smallest::[T]() <= a + b && a + b <= bits.largest::[T]()
+{
+    return a + b;
+}
+
+pub fn above[T: integer](a: T, count: u32) -> T requires count < bits.width::[T]() {
+    return a >> count;
+}
+
+fn both_small(x: u8, y: u8) -> u8 requires x < 100 && y < 100 { return sum_both(x, y); }
+```
+
+In the clause `a + b` has no width, so it cannot overflow there; the call with `u8` owes it with 0 and 255. A private
+function gets such a clause from its body, like every other (section 22.8), and its calls owe it too. By operation:
+
+| In a body with `T: integer` | Owes |
+|---|---|
+| `a + b`, `a - b`, `a * b`, `-a`, `a << n` | the exact result lies from the smallest to the largest number of `T`; so `-a` is refused without a clause, for an unsigned `T` fits only 0 |
+| `a / b`, `a % b` | `b != 0`, and for `/` that the result is not above the largest: the smallest number divided by -1 |
+| `a << n`, `a >> n`, `<<%` | `n < bits.width::[T]()` too |
+| a literal as a `T` | that every admitted type holds it: 0 and 1 for `integer`, 0 to 255 for `register_word` |
+| `x as T`, `a as u8` | that the value lies in the target type, `x <= bits.largest::[T]()`; `convert::[T](x)` tests it |
+| `+%`, `+\|`, `+?`, `&`, `^`, `~`, a comparison, `min`, `wrap`, `saturate` | nothing |
+
+A `T: wide[integer]` owes the same for each lane. For `T: floating` nothing overflows; there each instance rounds.
+
 **What follows from a type.** The parameter of an interface is a type that the implementing type brings with it, for a
 type implements an interface once. So `S: Walk` is enough, and `S.T` is what `S` gives for the `T` of `Walk[T]`; the
 argument is written where it is fixed, `S: Walk[u32]`. A function of the interface without `self` is called by the type,
@@ -4441,6 +4475,7 @@ the steps.
 | Function | Result | Steps |
 |---|---|---|
 | `largest() -> T`, `smallest` | the largest and the smallest number of `T`, `bits.largest::[u32]()` | 0 |
+| `width[T: integer]() -> u32` | how many bits a `T` has, `bits.width::[u32]()` is 32 | 0 |
 | `count_ones(x: T) -> T ensures result <= w` | how many bits of `x` are 1 | 32 |
 | `leading_zeros(x: T) -> T ensures result <= w && (x != 0 ==> result < w)`, `trailing_zeros` | the zeros above the highest, below the lowest 1; `w` for 0 | 64 |
 | `is_power_of_two(x: T) -> bool ensures result == (x != 0 && x & (x -% 1) == 0)` | exactly one bit of `x` is 1 | 24 |
