@@ -367,6 +367,7 @@ public import Core.Lang.M0a.Proofs.Place.Opener
 public import Core.Lang.M0a.Proofs.Place.Placed
 public import Core.Lang.M0a.Proofs.Place.Reads
 public import Core.Lang.M0a.Proofs.Place.Scan
+public import Core.Lang.M0a.Proofs.Port.Team
 public import Core.Lang.M0a.Proofs.Port.Cells
 public import Core.Lang.M0a.Proofs.Port.Control
 public import Core.Lang.M0a.Proofs.Port.Follow

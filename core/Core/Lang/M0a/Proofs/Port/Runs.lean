@@ -23,6 +23,8 @@ theorem at_end : g (f x.size) = x.size := by
   have h := (P.wf.domain x.size).mp (by rw [he]; rfl)
   exact (Nat.lt_irrefl _ h).elim
 
+theorem apart {i j : Nat} (h : i ≠ j) : g i ≠ g j := fun h' => h (by rw [← P.fg i, h', P.fg])
+
 theorem below {i : Nat} : i < y.size ↔ g i < x.size := by rw [P.size, P.lt_right P.at_end]
 
 theorem there {i : Nat} : (y.event i).isSome = true ↔ (x.event (g i)).isSome = true := by
@@ -155,7 +157,15 @@ theorem runtime (R : Runtime x) : Runtime y where
       · exact (P.zeroes_to k).2
       all_goals exact (P.simple _ _ k).elim
     exact ⟨P.survives hw h5, fun u k1 _ => P.overwritten hw (fun u k => h6 u k (meets P.simple h3 u)) u k1⟩
-  lockExclusive i j c c' l r r' h := (P.simple' _ _ h).elim
+  lockExclusive i j c c' l r r' h1 h2 h3 := by
+    rcases R.lockExclusive _ _ c c' l r r' (P.same_of h1 rfl) (P.same_of h2 rfl) (P.apart h3) with
+      ⟨t, h, h4, h5⟩ | ⟨t, h, h4, h5⟩ | h | h
+    · obtain ⟨k1, k2⟩ := P.same_to h rfl
+      exact .inl ⟨f t, k1, P.hb_iff.mpr (by rwa [k2]), P.hb_iff.mpr (by rwa [k2])⟩
+    · obtain ⟨k1, k2⟩ := P.same_to h rfl
+      exact .inr (.inl ⟨f t, k1, P.hb_iff.mpr (by rwa [k2]), P.hb_iff.mpr (by rwa [k2])⟩)
+    · exact .inr (.inr (.inl (P.crashBetween.mpr h)))
+    · exact .inr (.inr (.inr (P.crashBetween.mpr h)))
   fresh j h e a d h1 h2 h3 := by
     obtain ⟨e₀, d₀, h4, rfl, rfl⟩ := P.read h1
     have h5 : e₀.rf.map f = none := h3
@@ -164,15 +174,36 @@ theorem runtime (R : Runtime x) : Runtime y where
   crashTotal k i h h1 h2 :=
     (R.crashTotal _ _ (P.crash_of h) (P.below.mp h1) fun h' => h2 (by rw [← P.fg i, h', P.fg])).imp P.hb_iff.mpr
       P.hb_iff.mpr
-  waitsOrdered i j c c' l h := (P.simple' _ _ h).elim
-  lockFifo w₁ w₂ a₂ c₁ c₂ l r₂ h := (P.simple' _ _ h).elim
+  waitsOrdered i j c c' l h1 h2 h3 :=
+    (R.waitsOrdered _ _ c c' l (P.same_of h1 rfl) (P.same_of h2 rfl) (P.apart h3)).imp P.hb_iff.mpr P.hb_iff.mpr
+  lockFifo w₁ w₂ a₂ c₁ c₂ l r₂ h1 h2 h3 h4 h5 h6 h7 := by
+    obtain ⟨a, r, k1, k2, k3⟩ := R.lockFifo _ _ _ c₁ c₂ l r₂ (P.same_of h1 rfl) (P.same_of h2 rfl) h3 (P.hb_of h4)
+      (P.same_of h5 rfl) (P.hb_of h6) fun h => h7 (P.crashBetween.mpr h)
+    obtain ⟨k4, k5⟩ := P.same_to k1 rfl
+    exact ⟨f a, r, k4, P.hb_iff.mpr (by rwa [k5]), P.hb_iff.mpr (by rwa [k5])⟩
   scOrder := ⟨fun _ _ => False, fun _ h => h, fun _ _ _ h _ => h, fun i _ h => (no_sc P.simple' i h).elim,
     fun i _ h => (no_sc P.simple' i h).elim, fun j h e a d w v h1 h2 => ((P.simple' _ _ h1).2.2.1 h2).elim,
     fun j h e a d v h1 h2 => ((P.simple' _ _ h1).2.2.1 h2).elim⟩
   rmwAtomic i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂ h _ h1 := ((P.simple' _ _ h).2.2.2.1 h1).elim
-  joinEnded j c c' h := (P.simple' _ _ h).elim
-  waitBeforeAcquire a c l r h := (P.simple' _ _ h).elim
-  waitOnce w₁ w₂ c l h := (P.simple' _ _ h).elim
+  joinEnded j c c' h := by
+    obtain ⟨e, shp, h1 | ⟨_, _, _, h1⟩, h2, h3⟩ := R.joinEnded _ c c' (P.same_of h rfl)
+    · obtain ⟨k1, k2⟩ := P.same_to h1 rfl
+      have calm : ∀ k, f e < k → k < j → ¬ (y.event k = some .crash ∨ y.event k = some .crashWarm) := fun k k3 k4 h =>
+        (P.crash_of h).elim (h3 (g k) ((P.lt_left k2).mp k3) ((P.mono _ _).mpr k4)).1
+          (h3 (g k) ((P.lt_left k2).mp k3) ((P.mono _ _).mpr k4)).2
+      exact ⟨f e, shp, .inl k1, (P.lt_left k2).mpr h2, fun k k3 k4 =>
+        ⟨fun h => calm k k3 k4 (.inl h), fun h => calm k k3 k4 (.inr h)⟩⟩
+    · exact (P.simple _ _ h1).elim
+  waitBeforeAcquire a c l r h := by
+    obtain ⟨w, h1, h2, h3, h4⟩ := R.waitBeforeAcquire _ c l r (P.same_of h rfl)
+    obtain ⟨k1, k2⟩ := P.same_to h1 rfl
+    exact ⟨f w, k1, P.hb_iff.mpr (by rwa [k2]), fun h => h3 (by have := P.crashBetween.mp h; rwa [k2] at this),
+      fun k r' k3 k4 k5 => h4 _ r' (P.same_of k3 rfl) (by have := P.hb_of k4; rwa [k2] at this) (P.hb_of k5)⟩
+  waitOnce w₁ w₂ c l h1 h2 h3 := by
+    rcases R.waitOnce _ _ c l (P.same_of h1 rfl) (P.same_of h2 rfl) (P.hb_of h3) with h | ⟨a, r, k1, k2, k3⟩
+    · exact .inl (P.crashBetween.mpr h)
+    · obtain ⟨k4, k5⟩ := P.same_to k1 rfl
+      exact .inr ⟨f a, r, k4, P.hb_iff.mpr (by rwa [k5]), P.hb_iff.mpr (by rwa [k5])⟩
   partsInLine := partsInLine_whole fun _ _ _ _ _ h => (P.simple' _ _ h).2.2.2.2
 
 theorem outsideWrite {outside : Ctx → Bool} {i : Nat} (h : y.IsScOrOutside outside i) :

@@ -15,7 +15,7 @@ open Gabbro.Core.Ref Gabbro.Core.Axiomatic
 variable {x : Execution} {code : Code} {hw : Hw} {c : Ctx}
 
 theorem simple_emits {dur : Instr → Nat} {i : Nat} {t t' : TCtl} {ins : Instr} {e : Ev} (hz : hw.zeroesFresh = true)
-    (hi : InstrForm ins) (H : Emits x hw dur c i t ins e t') : Simple e := by
+    (hi : TeamForm ins) (H : Emits x hw dur c i t ins e t') : Simple e := by
   cases H with
   | load r k off order ty width rf v lb =>
     obtain ⟨rfl, -, rfl⟩ := hi
@@ -32,10 +32,13 @@ theorem simple_emits {dur : Instr → Nat} {i : Nat} {t t' : TCtl} {ins : Instr}
   | allocS => trivial
   | allocSFail => trivial
   | allocSFresh _ _ _ _ _ _ _ _ _ _ _ _ h => exact nomatch h.symm.trans hz
-  | _ => exact hi.elim
+  | grant k d a ai h =>
+    obtain rfl : a = none := hi
+    exact h
+  | _ => first | exact trivial | exact hi.elim
 
 /-- What a context of a program of the stage does is of the stage. -/
-theorem simple_thread (S : StillHw hw) (hi : ∀ pc i, code.instr pc = some i → InstrForm i)
+theorem simple_thread (S : StillHw hw) (hi : ∀ pc i, code.instr pc = some i → TeamForm i)
     {t : TCtl} {evs : List (Nat × Ev)} (H : Thread x code hw c t evs) :
     (∀ p ∈ evs, p.2 ≠ .crashWarm) → (∀ p ∈ evs, ∀ d, p.2 ≠ .resetDev d) → ∀ p ∈ evs, Simple p.2 := by
   have after : ∀ {dm i : Nat} {t : TCtl} {evs : List (Nat × Ev)}, Ended x hw c dm i t evs → ∀ p ∈ evs, Simple p.2 := by
@@ -101,7 +104,7 @@ theorem simple_outside (S : StillHw hw) {outside device : Ctx → Bool} {clearan
   · exact (hw2 _ h).elim
 
 /-- Every event of an execution of the stage is of the stage. -/
-theorem simple_of (S : StillHw hw) (hf : hw.faults = false) (hi : ∀ pc i, code.instr pc = some i → InstrForm i)
+theorem simple_of (S : StillHw hw) (hf : hw.faults = false) (hi : ∀ pc i, code.instr pc = some i → TeamForm i)
     {outside device : Ctx → Bool} {clearance dom0 : Ctx → Nat} {t0 : Ctx → TCtl} {img : Nat → Nat}
     (hdev : ∀ c, device c = false) (X : ExecutionButTime code hw outside device clearance dom0 t0 img x)
     (hT : ∀ c, outside c = false → ∃ evs, x.EventsOf c evs ∧ Thread x code hw c (t0 c) evs) :
