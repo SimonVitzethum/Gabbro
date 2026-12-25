@@ -4,9 +4,9 @@
 // The sealer of Sender counts. The receiver counts for itself, so a record that is repeated, left out or moved fails as
 // Forged. The next key of a direction is that of a secret derived from the present one under the label "traffic upd".
 
-const LARGEST: usize = 16384;
-const HEADER: usize = 5;
-const TAG: usize = 16;
+pub const LARGEST: usize = 16384;
+pub const HEADER: usize = 5;
+pub const TAG: usize = 16;
 
 /// The kinds of content.
 pub const HANDSHAKE: u8 = 22;
