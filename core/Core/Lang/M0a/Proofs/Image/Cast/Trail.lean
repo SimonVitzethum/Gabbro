@@ -33,24 +33,29 @@ structure Asks (img : S.SImage) (σ : Sight) (o : Option S.SOp) (n a : Nat) : Pr
   num : σ.t.reg .rax = n
   arg : σ.t.reg .rdi = a
 
+/-- The thread that sees `σ` is at an instruction with the mark `o`, which is no call. -/
+structure Bears (img : S.SImage) (σ : Sight) (o : S.SOp) : Prop where
+  ann : img.ann σ.t.rip = some o
+  code : img.code σ.t.rip ≠ some .syscall
+
 /-- An instruction with a mark, or a call, takes a thread that sees `σ` to one that sees `τ`, and is a step of what the
     thread tells. -/
 inductive Cast.Acts (Z : Cast) (img : S.SImage) (W : Sites) (σ τ : Sight) : How → Tale → Tale → Prop where
-  | held {c : Nat} {J : List Nat} {u v : Mid} {r : S.GReg} : img.ann σ.t.rip = some (.clause r) → σ.t.reg r ≠ 0 →
+  | held {c : Nat} {J : List Nat} {u v : Mid} {r : S.GReg} : Bears img σ (.clause r) → σ.t.reg r ≠ 0 →
       u.Step (some .held) v → Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
   | drop {c : Nat} {J : List Nat} {u v : Mid} {r : S.GReg} {b s : Nat} :
-      img.ann σ.t.rip = some (.finishRegion r true) → σ.t.reg r = 8 * b → (b, s) ∈ u.rooms →
+      Bears img σ (.finishRegion r true) → σ.t.reg r = 8 * b → (b, s) ∈ u.rooms →
       u.Step (some (.drop b s)) v → Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .gone b s⟩
-  | given {c : Nat} {J : List Nat} {u : Mid} {r l : S.GReg} {b s : Nat} : img.ann σ.t.rip = some (.alloc r l 0 0 0) →
+  | given {c : Nat} {J : List Nat} {u : Mid} {r l : S.GReg} {b s : Nat} : Bears img σ (.alloc r l 0 0 0) →
       σ.t.reg r = 8 * b → σ.t.reg l = 8 * s → Acts Z img W σ τ .on ⟨c, J, u, .room b s⟩ ⟨c, J, u, .no⟩
-  | enter {c : Nat} {J : List Nat} {u : Mid} {r l : S.GReg} : img.ann σ.t.rip = some (.alloc r l 0 S.privateKind 0) →
+  | enter {c : Nat} {J : List Nat} {u : Mid} {r l : S.GReg} : Bears img σ (.alloc r l 0 S.privateKind 0) →
       σ.t.reg r = 8 * (Z.img c).base → σ.t.reg l = 8 * (Z.img c).marked → (Z.img c).marked ≠ 0 →
       Acts Z img W σ τ .on ⟨c, J, u, .before⟩ ⟨c, J, u, .no⟩
-  | leave {c : Nat} {J : List Nat} {u : Mid} {r : S.GReg} : img.ann σ.t.rip = some (.finishPrivate r) →
+  | leave {c : Nat} {J : List Nat} {u : Mid} {r : S.GReg} : Bears img σ (.finishPrivate r) →
       σ.t.reg r = 8 * (Z.img c).base → (Z.img c).marked ≠ 0 →
       Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, u, .left⟩
-  | lent {T : Tale} : img.ann σ.t.rip = some .shared → Acts Z img W σ τ .on T T
-  | noted {c : Nat} {J : List Nat} {u v : Mid} {p : Pt} {o : S.SOp} : img.ann σ.t.rip = some o → p.reg = σ.t.reg →
+  | lent {T : Tale} : Bears img σ .shared → Acts Z img W σ τ .on T T
+  | noted {c : Nat} {J : List Nat} {u v : Mid} {p : Pt} {o : S.SOp} : Bears img σ o → p.reg = σ.t.reg →
       Notes (Z.img c) p u o v → Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
   | map {c : Nat} {J : List Nat} {u v : Mid} {b n : Nat} : Asks img σ none 2 (8 * n) → 0 < n →
       u.Step (some (.room b n)) v → τ.t.reg .rax = 8 * b →
@@ -74,14 +79,14 @@ inductive Cast.Acts (Z : Cast) (img : S.SImage) (W : Sites) (σ τ : Sight) : Ho
   /-- The context takes lock `l`, and finds in its place what lies there. -/
   | lock {c : Nat} {J : List Nat} {R V : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {l : Nat} {w : Option Nat}
       {on : (Extra.lock l (W.rank l)).on = true} {k : KCode} {K : List KCode} : l ∈ Z.locks →
-      img.ann σ.t.rip = some (.acquire l (W.rank l)) → (Extra.lock l (W.rank l)).Does R [.lock l w] V →
+      Bears img σ (.acquire l (W.rank l)) → (Extra.lock l (W.rank l)).Does R [.lock l w] V →
       (∀ x ∈ w, S.wordOf τ.val (Z.latch (.cell l)) = x) →
       Acts Z img W σ τ .on ⟨c, J, ⟨R, B, L, .atom (.more (.lock l (W.rank l)) on) k, K, false⟩, .no⟩
         ⟨c, J, ⟨V, B, L, k, K, false⟩, .no⟩
   /-- The context gives lock `l` back, and leaves in its place what lies there. -/
   | unlock {c : Nat} {J : List Nat} {R V : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {l : Nat} {w : Option Nat}
       {on : (Extra.unlock l).on = true} {k : KCode} {K : List KCode} : l ∈ Z.locks →
-      img.ann σ.t.rip = some (.release l) → (Extra.unlock l).Does R [.unlock l w] V →
+      Bears img σ (.release l) → (Extra.unlock l).Does R [.unlock l w] V →
       (∀ x ∈ w, S.wordOf σ.val (Z.latch (.cell l)) = x) →
       Acts Z img W σ τ .on ⟨c, J, ⟨R, B, L, .atom (.more (.unlock l) on) k, K, false⟩, .no⟩
         ⟨c, J, ⟨V, B, L, k, K, false⟩, .no⟩
@@ -132,6 +137,11 @@ theorem Cast.Tends.shows (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c
     (hi : (Z.img c).code p.rip = some (i, m)) : img.code σ.t.rip = some i ∧ img.ann σ.t.rip = m := by
   rw [h.rip]
   exact O.code c hc _ _ hi
+
+theorem Cast.Tends.bears {o : S.SOp} (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c L p σ)
+    (hi : (Z.img c).code p.rip = some (i, some o)) (hs : i ≠ .syscall) : Bears img σ o :=
+  let ⟨h1, h2⟩ := h.shows O hc hi
+  ⟨h2, fun h3 => hs (Option.some.inj (h1.symm.trans h3))⟩
 
 theorem Cast.Tends.asks {n a : Nat} (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c L p σ)
     (hi : (Z.img c).code p.rip = some (.syscall, m)) (h1 : p.reg .rax = n) (h2 : p.reg .rdi = a) : Asks img σ m n a :=

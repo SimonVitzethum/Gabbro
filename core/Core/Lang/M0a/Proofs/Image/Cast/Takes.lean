@@ -64,7 +64,8 @@ theorem Cast.On.takes (O : Z.Ok img os hw W) (h : Z.On W os c J u d p σ) (hu : 
     have e := h3
     cases e
     exact hT.step O hc hK h1 rfl (quiet_some nofun nofun nofun nofun) nofun nofun fun fr σ' hT' hK' =>
-      Cast.Way.past h4 hu (.held (hT.shows O hc h1).2 (by rw [hT.reg]; exact h2) h3) (hN.step h3) hc hT' (h3.mine ▸ hK')
+      Cast.Way.past h4 hu (.held (hT.bears O hc h1 nofun) (by rw [hT.reg]; exact h2) h3)
+        (hN.step h3) hc hT' (h3.mine ▸ hK')
   | @drop v _ r g n b s h1 h2 h3 h4 h5 h6 h7 =>
     have e := h3
     cases e
@@ -72,19 +73,19 @@ theorem Cast.On.takes (O : Z.Ok img os hw W) (h : Z.On W os c J u d p σ) (hu : 
     have hT₁ := hT.fewer (L' := (_, _) :: _) (List.forall_mem_cons.mpr ⟨h5, fun c hc => List.mem_of_mem_erase hc⟩)
       (List.pairwise_cons.mpr ⟨h6, hx.off.sublist List.erase_sublist⟩)
     exact hT₁.step O hc hK h1 rfl (quiet_some nofun nofun nofun nofun) nofun nofun fun fr σ' hT' hK' =>
-      Cast.Way.past h7 hu (.drop (hT.shows O hc h1).2 (by rw [hT.reg]; exact h2) h5 h3) (hN.step h3) hc hT'
+      Cast.Way.past h7 hu (.drop (hT.bears O hc h1 nofun) (by rw [hT.reg]; exact h2) h5 h3) (hN.step h3) hc hT'
         (h3.mine ▸ hK')
   | given h1 h2 h3 h4 =>
     exact hT.step O hc hK h1 rfl (quiet_some nofun nofun nofun nofun) nofun nofun fun fr σ' hT' hK' =>
-      Cast.Way.past h4 hu (.given (hT.shows O hc h1).2 (by rw [hT.reg]; exact h2) (by rw [hT.reg]; exact h3)) hN hc hT'
-          hK'
+      Cast.Way.past h4 hu (.given (hT.bears O hc h1 nofun) (by rw [hT.reg]; exact h2)
+        (by rw [hT.reg]; exact h3)) hN hc hT' hK'
   | enter h1 h2 h3 h4 h5 =>
     exact hT.step O hc hK h1 rfl (quiet_some nofun nofun nofun nofun) nofun nofun fun fr σ' hT' hK' =>
-      Cast.Way.past h5 hu (.enter (hT.shows O hc h1).2 (by rw [hT.reg]; exact h2) (by rw [hT.reg]; exact h3) h4) hN hc
-        hT' hK'
+      Cast.Way.past h5 hu (.enter (hT.bears O hc h1 nofun) (by rw [hT.reg]; exact h2)
+        (by rw [hT.reg]; exact h3) h4) hN hc hT' hK'
   | leave h1 h2 h3 h4 =>
     exact hT.step O hc hK h1 rfl (quiet_some nofun nofun nofun nofun) nofun nofun fun fr σ' hT' hK' =>
-      Cast.Way.past h4 hu (.leave (hT.shows O hc h1).2 (by rw [hT.reg]; exact h2) h3) hN hc hT' hK'
+      Cast.Way.past h4 hu (.leave (hT.bears O hc h1 nofun) (by rw [hT.reg]; exact h2) h3) hN hc hT' hK'
   | map h1 h2 h3 h4 h5 h6 h7 =>
     have a := hT.asks O hc h1 h2 h3
     refine hT.maps O hc hK h1 h2 h3 h4 (fun b c' e σ' h8 h9 hT' hK' => ?_) fun r c' e σ' h8 h9 hT' hK' => ?_
@@ -145,11 +146,12 @@ theorem Cast.On.takes (O : Z.Ok img os hw W) (h : Z.On W os c J u d p σ) (hu : 
   | @lent _ _ i _ h1 h2 h3 h4 =>
     exact hT.step O hc hK h1 h2 (quiet_some nofun nofun nofun nofun) (fun a ha => allowed_mine h3 ha) (fun g hg => by
       subst hg
-      exact h3) fun fr σ' hT' hK' => Cast.Way.past (h4 fr) hu (.lent (hT.shows O hc h1).2) hN hc hT' hK'
+      exact h3) fun fr σ' hT' hK' =>
+      Cast.Way.past (h4 fr) hu (.lent (hT.bears O hc h1 fun h => by cases h; cases h2)) hN hc hT' hK'
   | noted _ h1 h2 h3 =>
     obtain ⟨_, h4, h5⟩ := h2.keeps
     have h6 : S.Ledger.Quiet (some _) := h2.quiet
     exact hT.step O hc hK h1 rfl h6 nofun nofun fun fr σ' hT' hK' =>
-      Cast.Way.past h3 hu (.noted (hT.shows O hc h1).2 hT.reg.symm h2) (hN.noted h2) hc (h5 ▸ hT') (h4 ▸ hK')
+      Cast.Way.past h3 hu (.noted (hT.bears O hc h1 nofun) hT.reg.symm h2) (hN.noted h2) hc (h5 ▸ hT') (h4 ▸ hK')
 
 end Gabbro.Core.Lang.M0a.OnS

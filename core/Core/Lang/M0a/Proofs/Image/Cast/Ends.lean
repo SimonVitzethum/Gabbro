@@ -126,7 +126,8 @@ theorem Cast.On.stops (O : Z.Ok img os hw W) (h : Z.On W os c J ⟨R, B, L, .ato
     · exact ⟨_, .inr ⟨if_pos h0, rfl⟩, fun ρ h3 => ⟨_, _, hu, last h3 (.inr ⟨rfl, h0⟩)⟩⟩
     · refine ⟨⟨c, startsOf t, ⟨R, B, L, .atom .stop k, K, false⟩, .left⟩, .inl ⟨_, hu, .leave (r := .rbp) ?_ ?_ h0⟩,
         fun ρ h3 => ⟨_, _, .refl, last h3 (.inl rfl)⟩⟩
-      · exact ((congrArg img.ann h1).trans (hstand 4 _ rfl).2).trans (if_neg h0)
+      · exact ⟨((congrArg img.ann h1).trans (hstand 4 _ rfl).2).trans (if_neg h0), fun h4 =>
+          nomatch ((congrArg img.code h1).trans (hstand 4 _ rfl).1).symm.trans h4⟩
       · exact h2.trans hr.holds.fixed.base
 
 /-- **Every place of the program** leads on, whatever the hardware and the host do, and what shows is a step of the
