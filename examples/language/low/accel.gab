@@ -94,7 +94,7 @@ fn seed(i: usize) -> Quad {
 /// Copies the start to the device, at rest, and runs the pairs, all under one deadline.
 fn simulate(queue: &mut accelerator.queue[board.gpu], bodies: &mut Bodies) else Failed
     requires bodies.device == queue.device
-    uses device board.gpu, allocate, wait event, machine
+    uses device board.gpu, allocate, wait event, machine, dispatch bodies
 {
     let limit = time.seconds(2).from_now();
     let mut start = pages.allocate_slice::[Quad](BODIES)?;

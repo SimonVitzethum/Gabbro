@@ -25,7 +25,7 @@ pub fn smooth(
     limit: deadline
 ) else Failed
     requires x.len == y.len && x.len > 0
-    uses device board.gpu, wait event, machine
+    uses device board.gpu, wait event, machine, dispatch x, dispatch y
 {
     match width {
         1 => { mean::[1].run(queue, x, y, until: limit)?; }
