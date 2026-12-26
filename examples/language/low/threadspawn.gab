@@ -1,0 +1,30 @@
+// A spawned task runs on a measured stack: the spawn size rounds up to a page
+// with a 64 KiB floor, so small-need trampolines still create successfully
+// under --check (pthread_create rejects the bare 16 KiB rounding).
+declare app: domain(memory: 1 << 20);
+
+declare crew: workers(tasks: 256);
+
+pub union Failed {
+    io;
+}
+
+fn work(x: u64) -> u64 else Failed on task {
+    return (x % 100000) * 3 + 1;
+}
+
+fn spawn_runs_work() -> bool on test {
+    let a = work.spawn(crew, 3) else return false;
+    let b = work.spawn(crew, 3) else {
+        a.stop();
+        a.detach();
+        return false;
+    }
+    let winner = tasks.first(a, b) else return false;
+    let mut payload: u64 = 0;
+    match winner {
+        .left(x) => payload = x;
+        .right(x) => payload = x;
+    }
+    return payload == 10;
+}

@@ -10,6 +10,12 @@
 //!    on by the others. The one allowed exception is the entry guard for lanes past
 //!    the end of the grid: a branch on the lane index whose one arm goes straight to
 //!    `ret` — those lanes have exited and take no part in anything behind the guard.
+//! 3. Every register named must be declared (`.reg`) in its function or be a known
+//!    PTX special register (`%tid.x`, `%laneid`, ...). An invented name such as
+//!    `%activemask` is refused: the card's PTX assembler knows no such register.
+//! 4. Every opcode must be a known PTX opcode with its operand count in range
+//!    (the `match.sync.aligned` that no card accepts is refused here, before any
+//!    card is involved; `match.any.sync` with three operands is the known form).
 //!
 //! The analysis is deliberately plain text: registers are tracked as tainted by the
 //! depot or by lane specials (`%tid.*` and friends) through defining instructions,
@@ -61,7 +67,7 @@ fn parse_instr(text: &str, line: usize) -> Instr {
     let (pred, rest) = if let Some(r) = t.strip_prefix('@') {
         let r = r.trim_start_matches('!');
         match r.find(|c: char| c.is_whitespace()) {
-            Some(k) => (Some(format!("%{}", r[..k].trim_start_matches('%'))), t[k + 1..].trim_start().to_string()),
+            Some(k) => (Some(format!("%{}", r[..k].trim_start_matches('%'))), r[k..].trim_start().to_string()),
             None => (None, t.to_string()),
         }
     } else {
@@ -91,14 +97,19 @@ fn parse_instr(text: &str, line: usize) -> Instr {
     Instr { text: t.to_string(), opcode, pred, dest, regs: regs_of(t), addr_regs, line }
 }
 
-/// Split PTX text into functions of blocks of instructions (joined over line breaks).
-fn functions(text: &str) -> Vec<(String, Vec<Block>)> {
-    let mut out: Vec<(String, Vec<Block>)> = vec![];
-    let mut cur: Option<(String, Vec<Block>)> = None;
+/// Split PTX text into functions of blocks of instructions (joined over line breaks),
+/// each with the `.reg` declaration lines that stand in it.
+fn functions(text: &str) -> Vec<(String, Vec<Block>, Vec<String>)> {
+    let mut out: Vec<(String, Vec<Block>, Vec<String>)> = vec![];
+    let mut cur: Option<(String, Vec<Block>, Vec<String>)> = None;
     let mut buf = String::new();
     let mut buf_line = 0usize;
     let mut split_next = false;
     let mut anon = 0usize;
+    // Inside a function header (the `.param` lines up to the opening brace):
+    // those lines are declarations, not instructions, and must not merge
+    // into the first instruction block.
+    let mut in_header = false;
     for (ln, raw) in text.lines().enumerate() {
         let line = raw.split("//").next().unwrap_or("");
         let trimmed = line.trim();
@@ -115,35 +126,51 @@ fn functions(text: &str) -> Vec<(String, Vec<Block>)> {
                     .trim_end_matches('(')
                     .to_string();
                 let mut blocks = vec![Block { label: "$entry".to_string(), instrs: vec![] }];
-                cur = Some((name, std::mem::take(&mut blocks)));
+                cur = Some((name, std::mem::take(&mut blocks), vec![]));
+                in_header = !trimmed.contains('{');
+            }
+            continue;
+        }
+        if in_header {
+            if trimmed == "{" {
+                in_header = false;
+                buf.clear();
             }
             continue;
         }
         if trimmed == "}" {
             if !buf.is_empty() {
                 let ins = parse_instr(&buf, buf_line);
-                if let Some((_, blocks)) = cur.as_mut() {
+                if let Some((_, blocks, _)) = cur.as_mut() {
                     blocks.last_mut().unwrap().instrs.push(ins);
                 }
                 buf.clear();
             }
-            let (name, blocks) = cur.take().unwrap();
-            out.push((name, blocks));
+            let (name, blocks, decls) = cur.take().unwrap();
+            out.push((name, blocks, decls));
             continue;
         }
         if trimmed.ends_with(':') && !trimmed.contains(';') && !buf.is_empty() || (trimmed.ends_with(':') && !trimmed.contains(';') && trimmed.starts_with('$')) {
             if !buf.is_empty() {
                 let ins = parse_instr(&buf, buf_line);
-                if let Some((_, blocks)) = cur.as_mut() {
+                if let Some((_, blocks, _)) = cur.as_mut() {
                     blocks.last_mut().unwrap().instrs.push(ins);
                 }
                 buf.clear();
             }
             let label = trimmed.trim_end_matches(':').to_string();
             split_next = false;
-            if let Some((_, blocks)) = cur.as_mut() {
+            if let Some((_, blocks, _)) = cur.as_mut() {
                 blocks.push(Block { label, instrs: vec![] });
             }
+            continue;
+        }
+        if trimmed.starts_with(".reg") && trimmed.ends_with(';') {
+            if let Some((_, _, decls)) = cur.as_mut() {
+                decls.push(trimmed.to_string());
+            }
+            // A declaration line also ends any accumulated function header.
+            buf.clear();
             continue;
         }
         if trimmed.is_empty() {
@@ -151,7 +178,7 @@ fn functions(text: &str) -> Vec<(String, Vec<Block>)> {
         }
         if split_next && buf.is_empty() {
             anon += 1;
-            if let Some((_, blocks)) = cur.as_mut() {
+            if let Some((_, blocks, _)) = cur.as_mut() {
                 blocks.push(Block { label: format!("$fall{anon}"), instrs: vec![] });
             }
             split_next = false;
@@ -170,7 +197,7 @@ fn functions(text: &str) -> Vec<(String, Vec<Block>)> {
             let interesting = !ins.opcode.starts_with('.') && !ins.opcode.is_empty();
             if interesting {
                 let term = ins.opcode == "bra" || ins.opcode == "bra.uni" || ins.opcode == "ret" || ins.opcode == "exit";
-                if let Some((_, blocks)) = cur.as_mut() {
+                if let Some((_, blocks, _)) = cur.as_mut() {
                     blocks.last_mut().unwrap().instrs.push(ins);
                 }
                 if term {
@@ -199,8 +226,190 @@ fn is_lane_special(reg: &str) -> bool {
     reg.starts_with("%tid") || reg.starts_with("%ctaid") || reg.starts_with("%ntid") || reg.starts_with("%nctaid") || reg.starts_with("%laneid") || reg.starts_with("%warpid") || reg.starts_with("%size.")
 }
 
-fn check_function(name: &str, blocks: &[Block]) -> Vec<String> {
+/// The special registers the PTX ISA defines (read-only; `%tid.x` and friends,
+/// `%laneid`, the clock and cluster counters). Anything else shaped like a
+/// special register but absent here -- `%activemask` was the one -- is refused.
+const SPECIAL_REGS: &[&str] = &[
+    "%tid.x", "%tid.y", "%tid.z", "%ntid.x", "%ntid.y", "%ntid.z", "%ctaid.x", "%ctaid.y", "%ctaid.z",
+    "%nctaid.x", "%nctaid.y", "%nctaid.z", "%laneid", "%warpid", "%smid", "%nsmid", "%clock", "%clock64",
+    "%globaltimer", "%clusterid.x", "%clusterid.y", "%clusterid.z", "%cluster_ctaid.x", "%cluster_ctaid.y",
+    "%cluster_ctaid.z", "%cluster_nctaid.x", "%cluster_nctaid.y", "%cluster_nctaid.z", "%is_explicit_cluster",
+    "%target",
+];
+
+/// Declared registers of one function: exact names (`%SP`) and ranged bases
+/// (`%rd<94>` declares `%rd94` and below; numbering base does not matter here).
+fn declared_regs(decls: &[String]) -> (HashSet<String>, HashMap<String, u64>) {
+    let mut exact: HashSet<String> = HashSet::new();
+    let mut ranged: HashMap<String, u64> = HashMap::new();
+    for d in decls {
+        for tok in d.split(|c: char| c.is_whitespace() || c == ';') {
+            let Some(rest) = tok.strip_prefix('%') else { continue };
+            if let Some(lt) = rest.find('<') {
+                let n: u64 = rest[lt + 1..].trim_end_matches('>').parse().unwrap_or(0);
+                ranged.insert(rest[..lt].to_string(), n);
+            } else if !rest.is_empty() {
+                exact.insert(format!("%{rest}"));
+            }
+        }
+    }
+    (exact, ranged)
+}
+
+fn reg_known(reg: &str, exact: &HashSet<String>, ranged: &HashMap<String, u64>) -> bool {
+    if SPECIAL_REGS.contains(&reg) || reg.starts_with("%size.") || exact.contains(reg) {
+        return true;
+    }
+    let body = reg.trim_start_matches('%');
+    let digits = body.trim_end_matches(|c: char| c.is_ascii_digit());
+    if digits.len() < body.len() {
+        if let Ok(n) = body[digits.len()..].parse::<u64>() {
+            if let Some(&max) = ranged.get(digits) {
+                return n <= max;
+            }
+        }
+    }
+    false
+}
+
+/// Top-level operand count of an instruction: commas outside `[]`/`()` and
+/// strings, after the opcode. `call` is exempt (its operand list is a
+/// signature, not a count).
+fn operand_count(ins: &Instr) -> usize {
+    let t = ins.text.trim_end_matches(';').trim_end();
+    let after = match t.find(&ins.opcode) {
+        Some(k) => t[k + ins.opcode.len()..].trim(),
+        None => "",
+    };
+    // Two short instructions can share a line (`trap; exit;`); the count
+    // ends at the first semicolon.
+    let after = after.split(';').next().unwrap_or("").trim();
+    if after.is_empty() {
+        return 0;
+    }
+    let (mut depth_b, mut depth_p, mut depth_c, mut in_str, mut count) = (0i32, 0i32, 0i32, false, 1usize);
+    let mut prev = '\0';
+    for c in after.chars() {
+        if in_str {
+            if c == '"' && prev != '\\' {
+                in_str = false;
+            }
+        } else {
+            match c {
+                '"' => in_str = true,
+                '[' => depth_b += 1,
+                ']' => depth_b -= 1,
+                '(' => depth_p += 1,
+                ')' => depth_p -= 1,
+                '{' => depth_c += 1,
+                '}' => depth_c -= 1,
+                ',' if depth_b == 0 && depth_p == 0 && depth_c == 0 => count += 1,
+                _ => {}
+            }
+        }
+        prev = c;
+    }
+    count
+}
+
+/// Allowed operand counts per opcode base. An opcode absent here (or a family
+/// variant absent from the family check) is refused: llc's output is the
+/// corpus this table is measured against.
+fn opcode_operands(opcode: &str) -> Option<(usize, usize)> {
+    let base = opcode.split('.').next().unwrap_or(opcode);
+    let r = match base {
+        "mov" | "cvt" | "cvta" | "neg" | "abs" | "sqrt" | "rcp" | "rsq" | "lg2" | "ex2" | "sin" | "cos" | "tanh"
+        | "frnd" | "popc" | "clz" | "brev" | "nanosleep" | "isspacep" | "elect" | "not" => (2, 2),
+        "add" | "sub" | "addc" | "subc" | "mul" | "div" | "rem" | "and" | "or" | "xor" | "shl" | "shr" | "min"
+        | "max" | "setp" | "copysign" => (3, 3),
+        "fma" | "selp" | "mad" | "bfe" => (4, 4),
+        "ld" | "st" => (2, 3),
+        "atom" => (2, 3),
+        "red" => (2, 2),
+        "bra" => (1, 1),
+        "ret" | "exit" | "trap" | "brkpt" | "membar" | "fence" => (0, 0),
+        "bar" => {
+            if opcode.starts_with("bar.warp") {
+                (1, 1)
+            } else if opcode.starts_with("bar.arrive") {
+                (1, 2)
+            } else {
+                (0, 2)
+            }
+        }
+        "shfl" => (4, 4),
+        "vote" => (3, 3),
+        "match" => (3, 3),
+        "redux" => (3, 3),
+        "prefetch" | "discard" => (1, 2),
+        // Variable-shape families (tensor/matrix shapes, call signatures):
+        // the opcode must still be a known one, the count is not checked.
+        "call" | "ldmatrix" | "stmatrix" | "mma" | "wmma" | "movmatrix" | "createpolicy" | "mapa" => {
+            return Some((0, usize::MAX))
+        }
+        _ => return None,
+    };
+    Some(r)
+}
+
+fn check_registers_and_opcodes(name: &str, blocks: &[Block], decls: &[String]) -> Vec<String> {
+    let mut bad = vec![];
+    let (exact, ranged) = declared_regs(decls);
+    for ins in blocks.iter().flat_map(|b| b.instrs.iter()) {
+        // Register names, outside string literals.
+        let mut clean = String::with_capacity(ins.text.len());
+        let mut in_str = false;
+        for c in ins.text.chars() {
+            if c == '"' {
+                in_str = !in_str;
+            }
+            if !in_str {
+                clean.push(c);
+            }
+        }
+        for reg in regs_of(&clean) {
+            if !reg_known(&reg, &exact, &ranged) {
+                bad.push(format!("{name}:{}: unknown register {reg}: {}", ins.line, ins.text));
+            }
+        }
+        // Opcodes and their operand counts. The call-sequence braces llc
+        // puts around outgoing `.param` stores are not instructions.
+        if ins.opcode.is_empty() || ins.opcode.starts_with('.') || ins.opcode == "{" || ins.opcode == "}" {
+            continue;
+        }
+        let mut segs = ins.opcode.split('.');
+        let base = segs.next().unwrap_or("");
+        let second = segs.next().unwrap_or("");
+        let family_ok = match base {
+            "bar" => matches!(second, "sync" | "arrive" | "warp" | "red" | "cluster"),
+            "match" => matches!(second, "any" | "all"),
+            "shfl" => second == "sync",
+            "vote" => second == "sync",
+            _ => true,
+        };
+        match opcode_operands(&ins.opcode) {
+            None => bad.push(format!("{name}:{}: unknown opcode {}: {}", ins.line, ins.opcode, ins.text)),
+            Some((lo, hi)) => {
+                if !family_ok {
+                    bad.push(format!("{name}:{}: unknown opcode {}: {}", ins.line, ins.opcode, ins.text));
+                } else {
+                    let n = operand_count(ins);
+                    if n < lo || n > hi {
+                        bad.push(format!(
+                            "{name}:{}: opcode {} takes {}..={} operands, has {n}: {}",
+                            ins.line, ins.opcode, lo, hi, ins.text
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    bad
+}
+
+fn check_function(name: &str, blocks: &[Block], decls: &[String]) -> Vec<String> {
     let mut bad: Vec<String> = vec![];
+    bad.extend(check_registers_and_opcodes(name, blocks, decls));
     // Taint: depot-derived and lane-derived registers, propagated to a fixpoint.
     let mut depot: HashSet<String> = ["%SP".to_string(), "%SPL".to_string()].into_iter().collect();
     let mut lane: HashSet<String> = HashSet::new();
@@ -350,8 +559,8 @@ fn check_function(name: &str, blocks: &[Block]) -> Vec<String> {
 /// Every violation of the two rules in `text`, one string each; empty means the PTX is clean.
 pub fn check_ptx(text: &str) -> Vec<String> {
     let mut bad = vec![];
-    for (name, blocks) in functions(text) {
-        bad.extend(check_function(&name, &blocks));
+    for (name, blocks, decls) in functions(text) {
+        bad.extend(check_function(&name, &blocks, &decls));
     }
     bad
 }
@@ -370,6 +579,8 @@ mod tests {
 .reg .b64 %SPL;
 .reg .pred %p<5>;
 .reg .b64 %rd<42>;
+.reg .u32 %r<9>;
+.reg .f32 %f<9>;
 mov.u64 %SPL, __local_depot7;
 cvta.local.u64 %SP, %SPL;
 mov.u32 %r1, %tid.x;
@@ -395,10 +606,14 @@ ret;
 .shared .align 4 .b8 gab_shared_x[264];
 .reg .b64 %rd<9>;
 .reg .pred %p<3>;
+.reg .u32 %r<9>;
+.reg .f32 %f<9>;
 mov.u32 %r1, %tid.x;
 setp.ne.s32 %p1, %r1, 0;
 mov.u64 %rd1, gab_shared_x;
+bfe.u64 %rd2, %rd1, 1, 2;
 @%p1 bra $L__BB1_2;
+@!%p2 bra $L__BB1_2;
 $L__BB1_1:
 st.shared.u8 [%rd1], %r1;
 bra.uni $L__BB1_2;
@@ -416,6 +631,7 @@ ret;
 {
 .reg .b64 %rd<9>;
 .reg .pred %p<3>;
+.reg .u32 %r<9>;
 mov.u32 %r1, %tid.x;
 setp.ge.s32 %p1, %r1, 65;
 @%p1 bra $L__OUT;
@@ -469,6 +685,45 @@ ret;
     #[test]
     fn entry_guard_passes() {
         let bad = check_ptx(GUARD);
+        assert!(bad.is_empty(), "{bad:?}");
+    }
+
+    const INVENTED: &str = r#"
+.visible .entry kern(
+.param .u64 p0
+)
+{
+.reg .b64 %rd<9>;
+.reg .u32 %r<9>;
+mov.u32 %r1, %activemask;
+mov.u32 %r2, %r1, %r1;
+match.sync.aligned.b32 %r2, %r1, %r1;
+ret;
+}
+"#;
+
+    const MATCH_ANY: &str = r#"
+.visible .entry kern(
+.param .u64 p0
+)
+{
+.reg .u32 %r<9>;
+match.any.sync.b32 %r2, %r1, %r1;
+ret;
+}
+"#;
+
+    #[test]
+    fn invented_register_opcode_and_operand_count_are_caught() {
+        let bad = check_ptx(INVENTED);
+        assert!(bad.iter().any(|b| b.contains("%activemask")), "{bad:?}");
+        assert!(bad.iter().any(|b| b.contains("match.sync.aligned")), "{bad:?}");
+        assert!(bad.iter().any(|b| b.contains("operands")), "{bad:?}");
+    }
+
+    #[test]
+    fn match_any_sync_passes() {
+        let bad = check_ptx(MATCH_ANY);
         assert!(bad.is_empty(), "{bad:?}");
     }
 }

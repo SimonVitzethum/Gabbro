@@ -30,7 +30,71 @@ declare i64 @getrandom(ptr, i64, i32)
 
 const PLAIN_ALLOC_FREE: &str = r#"
 declare i64 @llvm.ctlz.i64(i64, i1 immarg)
+declare i32 @pthread_key_create(ptr, ptr)
+declare i32 @pthread_setspecific(i32, ptr)
+declare i32 @pthread_once(ptr, ptr)
 @gab_freelist = thread_local(localexec) global [12 x ptr] zeroinitializer
+@gab_freelist_key = global i32 0
+@gab_freelist_once = global i32 0
+@gab_freelist_armed = thread_local global i32 0
+
+; A thread's cached blocks are returned when the thread ends: the first
+; allocation or free on a thread arms a pthread key whose destructor walks
+; the twelve class lists and unmaps every cached block, so a thread that
+; ends leaves nothing mapped behind (before this, up to 32 blocks of each
+; class -- about 4 MB -- stayed mapped for every thread that ever ran).
+define void @gab_freelist_make_key() {
+entry:
+  %r = call i32 @pthread_key_create(ptr @gab_freelist_key, ptr @gab_freelist_dtor)
+  ret void
+}
+
+define void @gab_freelist_dtor(ptr %v) {
+entry:
+  %idx_slot = alloca i64
+  store i64 0, ptr %idx_slot
+  br label %ohead
+ohead:
+  %idx = load i64, ptr %idx_slot
+  %more = icmp ult i64 %idx, 12
+  br i1 %more, label %obody, label %odone
+obody:
+  %slot = getelementptr [12 x ptr], ptr @gab_freelist, i64 0, i64 %idx
+  %head = load ptr, ptr %slot
+  store ptr %head, ptr %slot
+  br label %ihead
+ihead:
+  %h = phi ptr [ %head, %obody ], [ %next, %itail ]
+  %null = icmp eq ptr %h, null
+  br i1 %null, label %onext, label %itail
+itail:
+  %total = load i64, ptr %h
+  %np = getelementptr i8, ptr %h, i64 8
+  %next = load ptr, ptr %np
+  %u = call i32 @munmap(ptr %h, i64 %total)
+  br label %ihead
+onext:
+  %nidx = add i64 %idx, 1
+  store i64 %nidx, ptr %idx_slot
+  br label %ohead
+odone:
+  ret void
+}
+
+define void @gab_freelist_arm() {
+entry:
+  %armed = load i32, ptr @gab_freelist_armed
+  %is = icmp ne i32 %armed, 0
+  br i1 %is, label %done, label %arm
+arm:
+  %o = call i32 @pthread_once(ptr @gab_freelist_once, ptr @gab_freelist_make_key)
+  %k = load i32, ptr @gab_freelist_key
+  %s = call i32 @pthread_setspecific(i32 %k, ptr inttoptr (i64 1 to ptr))
+  store i32 1, ptr @gab_freelist_armed
+  br label %done
+done:
+  ret void
+}
 
 ; Size classes are powers of two from 32 to 65536 bytes (the header word
 ; plus the request, rounded up). Blocks up to the largest class are reused
@@ -40,11 +104,12 @@ declare i64 @llvm.ctlz.i64(i64, i1 immarg)
 ; a fresh mapping did. The list is the allocating thread's own, so no lock
 ; is taken; a block freed by another thread joins that thread's list. Each
 ; class caches at most 32 blocks (the free path counts the list it is about
-; to extend), so a thread that exits leaves a bounded amount reachable only
-; to itself. Larger blocks go straight to mmap and
+; to extend); the destructor above returns the whole cache when its thread
+; ends. Larger blocks go straight to mmap and
 ; back to munmap.
 define noalias ptr @gab_alloc(i64 %n) {
 entry:
+  call void @gab_freelist_arm()
   %want = add i64 %n, 16
   %total = and i64 %want, -16
   %big = icmp ugt i64 %total, 65536
@@ -91,6 +156,7 @@ ok:
 
 define void @gab_free(ptr %p) {
 entry:
+  call void @gab_freelist_arm()
   %null = icmp eq ptr %p, null
   br i1 %null, label %done, label %go
 go:
@@ -1120,6 +1186,7 @@ doreport:
   br label %fin
 fin:
   %dd = call i32 @pthread_attr_destroy(ptr %attr)
+  call void @gab_free(ptr %m)
   ret ptr %res
 }
 
@@ -1154,10 +1221,10 @@ create:
 ; stand within what an empty main reaches (8824 bytes by --stack-report deepest);
 ; every hosted program's deepest stays within its need plus this share.
   %sz0 = add i64 %need, 16384
-  %szr = add i64 %sz0, 15
-  %sz = and i64 %szr, -16
-  %small = icmp ult i64 %sz, 16384
-  %szf = select i1 %small, i64 16384, i64 %sz
+  %szr = add i64 %sz0, 4095
+  %sz = and i64 %szr, -4096
+  %small = icmp ult i64 %sz, 65536
+  %szf = select i1 %small, i64 65536, i64 %sz
   %m = call ptr @gab_alloc(i64 48)
   store ptr %start, ptr %m
   %ap = getelementptr i8, ptr %m, i64 8
@@ -1173,16 +1240,22 @@ create:
   %as = call i32 @pthread_attr_setstacksize(ptr %attr, i64 %szf)
   %cr = call i32 @pthread_create(ptr %tid, ptr %attr, ptr @gab_stack_measure, ptr %m)
   %ad = call i32 @pthread_attr_destroy(ptr %attr)
+  %bad = icmp ne i32 %cr, 0
+  br i1 %bad, label %cfail, label %cdone
+cfail:
+  call void @gab_free(ptr %m)
+  br label %cdone
+cdone:
   ret i32 %cr
 }
 
 define i32 @gab_run_first(ptr %start, ptr %arg, i64 %need, ptr %name) {
 entry:
   %sz0 = add i64 %need, 16384
-  %szr = add i64 %sz0, 15
-  %sz = and i64 %szr, -16
-  %small = icmp ult i64 %sz, 16384
-  %szf = select i1 %small, i64 16384, i64 %sz
+  %szr = add i64 %sz0, 4095
+  %sz = and i64 %szr, -4096
+  %small = icmp ult i64 %sz, 65536
+  %szf = select i1 %small, i64 65536, i64 %sz
   %m = call ptr @gab_alloc(i64 48)
   store ptr %start, ptr %m
   %ap = getelementptr i8, ptr %m, i64 8
@@ -1202,6 +1275,7 @@ entry:
   %bad = icmp ne i32 %cr, 0
   br i1 %bad, label %fail, label %join
 fail:
+  call void @gab_free(ptr %m)
   ret i32 1
 join:
   %tid = load i64, ptr %tidp
