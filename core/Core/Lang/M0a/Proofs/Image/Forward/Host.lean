@@ -22,7 +22,7 @@ theorem willing {I : Img} (c : S.OsContract) (hs : I.waits → c.signals = true)
     refine .inl ⟨8 * b, h4.2.1, h4.1, by rw [h1]; exact h4.2.2, fun a l h => ?_, rfl⟩
     rw [h1]
     exact h3 (a, l) h
-  refuses := fun _ _ _ _ => .inr ⟨rfl, rfl, rfl⟩
+  refuses := fun _ _ _ _ => .inr ⟨.inl ⟨rfl, rfl⟩, rfl⟩
   sends := fun hist args view mapped => by
     obtain ⟨r, ps, h⟩ := S.osOk_genericOs.1.total hist 1 args view mapped
     have h1 := S.osOk_genericOs.1.answerWord _ _ _ _ _ _ _ h

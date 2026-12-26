@@ -112,10 +112,10 @@ theorem Cast.tolls_quiet {o : Option S.SOp} {t : S.Thread} {y : List Exchange} (
     Cast.hears_mute h5⟩
 
 /-- A mark of the lines tells its exchanges. -/
-theorem Cast.tolls_noted {J : List Nat} {c : Nat} {q : S.SOp} {p : Pt} (O : Z.Ok img os hw Q) (G : Z.Gives)
+theorem Cast.tolls_noted {J : List Nat} {c : Nat} {d : Due} {q : S.SOp} {p : Pt} (O : Z.Ok img os hw Q) (G : Z.Gives)
     (N : Z.Racked) (hc : Z.mem c) (h2 : p.reg = μ.t.reg) (h3 : Notes (Z.img c) p u q v)
-    (h : Z.Tells ⟨c, J, u, .no⟩ x) (hk : Z.Keyed c x u.regs) :
-    Z.Tolls (some (q.read μ.t)) ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩ x := by
+    (h : Z.Tells ⟨c, J, u, d⟩ x) (hk : Z.Keyed c x u.regs) :
+    Z.Tolls (some (q.read μ.t)) ⟨c, J, u, d⟩ ⟨c, J, v, .no⟩ x := by
   have mark : Unheard q → ∀ q' ∈ some q, Unheard q' := fun h1 _ h2 => Option.some.inj h2 ▸ h1
   cases h3 with
   | more hd hx =>

@@ -188,11 +188,20 @@ theorem Case.calm (h : Case img os hw W T k σ) : (∀ o, img.code σ.t.rip ≠ 
   | look h2 | enter h2 | leave h2 | call h2 | exit h2 | spawn _ _ h2 | join h2 | map h2 | unmap h2 =>
     cases h1.symm.trans h2
 
-/-- **A ripe thread whose buffer is empty can step.** -/
-theorem Rated.able (E : Home img os hw W) (T : Tagged img os hw W G tag) (O : Obliging os)
+/-- **What a ripe thread whose buffer is empty can do.** An instruction that is no call has an outcome; a call that
+    starts no thread takes every answer of the host, one that starts a thread the first free number, and a look may also
+    find nothing. -/
+theorem Rated.may (E : Home img os hw W) (T : Tagged img os hw W G tag) (O : Obliging os)
     (h : Rated tr img os hw W G tag R S D B s) (hroom : ∃ j < 2 ^ 64 - 1, s.threads j = none)
-    (hk : Ripe img os W R s S k) (hb : bufOf s k = []) : ∃ e s', SStep img.code os hw s e s' ∧ e.thread = some k ∧
-      Tame e ∧ ∃ w, howOf os e = some (k, w) := by
+    (hk : Ripe img os W R s S k) (hb : bufOf s k = []) :
+    (img.code (S k).t.rip ≠ some .syscall ∧ ∃ i s', SStep img.code os hw s (.exec k i) s') ∨
+    img.code (S k).t.rip = some .syscall ∧ ∃ t, s.threads k = some t ∧ t.done = false ∧ (S k).t.reg = t.reg ∧
+      (∀ r, os.answer s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped r [] →
+        (os.spawn s.hist (t.reg .rax) t.args).isSome = false → ∃ s', SStep img.code os hw s
+          (.call k (t.reg .rax) t.args r []) s') ∧
+      ((os.spawn s.hist (t.reg .rax) t.args).isSome = true → ∃ j s', j < 2 ^ 64 - 1 ∧ SStep img.code os hw s
+        (.call k (t.reg .rax) t.args j []) s') ∧
+      (os.looks (t.reg .rax) t.args = true → ∃ s', SStep img.code os hw s (.miss k) s') := by
   obtain ⟨tr', hon⟩ := Onward.some_ (s := s) (s' := s) (e := .crash) h.kept.cold nofun
   obtain ⟨hup, hserved⟩ := hk
   obtain ⟨t, h1, h2⟩ := id hup
@@ -209,6 +218,7 @@ theorem Rated.able (E : Home img os hw W) (T : Tagged img os hw W G tag) (O : Ob
   have hnostop := hcase.calm.2
   by_cases hi : i = .syscall
   · subst hi
+    refine .inr ⟨h3, t, h1, h2, hreg, ?_⟩
     have hblocks := hawake h3
     rw [hreg, hargs] at hblocks
     have hstop := hnostop h3
@@ -227,12 +237,12 @@ theorem Rated.able (E : Home img os hw W) (T : Tagged img os hw W G tag) (O : Ob
     have go : ∀ r, os.answer s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped r [] →
         ((os.spawn s.hist (t.reg .rax) t.args).isSome → t.buf = [] ∧
           ∀ j, (s.threads j).isNone → (∀ j', j' < j → (s.threads j').isSome) → r = j ∧ j < 2 ^ 64 - 1) →
-        ∃ e s', SStep img.code os hw s e s' ∧ e.thread = some k ∧ Tame e ∧ ∃ w, howOf os e = some (k, w) :=
-      fun r h4 h5 =>
-      ⟨_, _, .call h1 h2 h3 (fun h6 => by cases hstop.symm.trans (E.firm.stops _ _ _ h6)) h5
+        ∃ s', SStep img.code os hw s (.call k (t.reg .rax) t.args r []) s' := fun r h4 h5 =>
+      ⟨_, .call h1 h2 h3 (fun h6 => by cases hstop.symm.trans (E.firm.stops _ _ _ h6)) h5
         (fun n _ => by rw [hb]; exact Nat.zero_le _) (fun h6 => by cases hblocks.symm.trans h6) (O.small h4)
-        (fun _ h6 => by cases h6) h4 hstill hdone, rfl, rfl, _, rfl⟩
-    by_cases hsp : (os.spawn s.hist (t.reg .rax) t.args).isSome = true
+        (fun _ h6 => by cases h6) h4 hstill hdone⟩
+    refine ⟨fun r h4 h5 => go r h4 fun h6 => (nomatch h5.symm.trans h6), fun hsp => ?_, fun h4 =>
+      ⟨_, .miss h1 h2 h3 h4 hstill⟩⟩
     · obtain ⟨j, h4, h5⟩ := h.kept.few.first
       have h6 : j < 2 ^ 64 - 1 := by
         obtain ⟨j', h6, h7⟩ := hroom
@@ -240,7 +250,8 @@ theorem Rated.able (E : Home img os hw W) (T : Tagged img os hw W G tag) (O : Ob
         have h9 := h5 j' (Nat.lt_of_lt_of_le h6 h8)
         rw [h7] at h9
         cases h9
-      refine go j (O.any _ _ _ _ _ _ hsp (Nat.lt_of_lt_of_le h6 (Nat.sub_le _ _))) fun _ => ⟨hb, fun j' h7 h8 => ?_⟩
+      refine ⟨j, (go j (O.any _ _ _ _ _ _ hsp (Nat.lt_of_lt_of_le h6 (Nat.sub_le _ _)))
+        fun _ => ⟨hb, fun j' h7 h8 => ?_⟩).imp fun _ h => ⟨h6, h⟩⟩
       have h9 : j = j' := by
         rcases Nat.lt_trichotomy j j' with h9 | h9 | h9
         · have h10 := h8 j h9
@@ -251,18 +262,29 @@ theorem Rated.able (E : Home img os hw W) (T : Tagged img os hw W G tag) (O : Ob
           rw [Option.isNone_iff_eq_none.mp h7] at h10
           cases h10
       exact ⟨h9, h9 ▸ h6⟩
-    · obtain ⟨r, h4⟩ := O.total s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped
-      exact go r h4 fun h5 => absurd h5 hsp
   · obtain ⟨t₁, m₁, h4, h5⟩ := exec_able (hw := hw) (n := s.starts) (m := s.mem) hb hi
       (fun o h4 => hflush o (h4 ▸ h3)) (fun g h4 => by
         have h5 := hz g h4
         rwa [hreg] at h5)
-    refine ⟨_, _, .exec h1 h2 (h.kept.awake k t h1) (hrip ▸ h3) (E.firm.encodes _ _ h3) h4
+    refine .inl ⟨fun h => hi (Option.some.inj (h3.symm.trans h)), _, _, .exec h1 h2 (h.kept.awake k t h1) (hrip ▸ h3) (E.firm.encodes _ _ h3) h4
       (fun n _ => Nat.le_trans h5 (Nat.succ_le_succ (Nat.zero_le n))) (fun _ a => by
         rw [h.kept.flushed]; exact List.not_mem_nil)
-      (fun l o r h6 => .inr ?_) hstill, rfl, trivial, _, rfl⟩
+      (fun l o r h6 => .inr ?_) hstill⟩
     have h7 := (hcase.lands hself (h.kept.land _ hon.back.1) h3 (.inr (.inr (.inl ⟨l, r, h6⟩)))).1
     rw [show (S k).t.addr o = t.addr o by rw [Thread.addr, hreg]; rfl] at h7
     exact Nat.le_of_not_lt (word_line h7)
+
+/-- **A ripe thread whose buffer is empty can step.** -/
+theorem Rated.able (E : Home img os hw W) (T : Tagged img os hw W G tag) (O : Obliging os)
+    (h : Rated tr img os hw W G tag R S D B s) (hroom : ∃ j < 2 ^ 64 - 1, s.threads j = none)
+    (hk : Ripe img os W R s S k) (hb : bufOf s k = []) : ∃ e s', SStep img.code os hw s e s' ∧ e.thread = some k ∧
+      Tame e ∧ ∃ w, howOf os e = some (k, w) := by
+  rcases h.may E T O hroom hk hb with ⟨_, i, s', h1⟩ | ⟨_, t, _, _, _, h1, h2, _⟩
+  · exact ⟨_, s', h1, rfl, trivial, _, rfl⟩
+  · cases h3 : (os.spawn s.hist (t.reg .rax) t.args).isSome with
+    | true => exact let ⟨_, s', _, h4⟩ := h2 h3; ⟨_, s', h4, rfl, rfl, _, rfl⟩
+    | false =>
+      obtain ⟨r, h4⟩ := O.total s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped
+      exact let ⟨s', h5⟩ := h1 r h4 h3; ⟨_, s', h5, rfl, rfl, _, rfl⟩
 
 end Gabbro.Core.S.Ledger

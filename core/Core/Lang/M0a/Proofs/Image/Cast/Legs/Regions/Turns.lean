@@ -47,6 +47,7 @@ theorem Cast.Acts.waits (ha : Z.Acts img Q μ ν o g g') {b n : Nat} :
     replace h : d = _ := h
     rcases h2 with h2 | ⟨h2, _⟩ <;> cases h2.symm.trans h
   | drop => exact ⟨nofun, fun _ => nofun⟩
+  | noted _ _ _ hd => exact ⟨fun h => absurd (hd.symm.trans h) (dueAt_gone _ _), nofun⟩
   | _ => exact ⟨nofun, nofun⟩
 
 theorem Cast.Estate.settled (E : Z.Estate γ s) (h : s.threads k = some t) (hd : t.done = false)

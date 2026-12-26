@@ -63,7 +63,7 @@ theorem Takes.along (h : Takes I T u d p) :
       (let ⟨v, h7, h8⟩ := h6; ⟨v, h7, fun c e => ⟨h8 c e, one h7⟩⟩)
   | exit h1 h2 h3 h4 h5 h6 h7 => exact .exit h1 h2 h3 h4 h5 h6 h7
   | lent h1 h2 h3 h4 h5 => exact .lent h1 h2 h3 h4 fun fr => ⟨h5 fr, .inl rfl⟩
-  | noted h1 h2 h3 h4 => exact .noted h1 h2 h3 ⟨h4, .inr (.single h3.down)⟩
+  | noted h1 h2 h3 h4 h5 => exact .noted h1 h2 h3 h4 ⟨h5, .inr (.single h3.down)⟩
   | asked h1 h2 h3 h4 h5 =>
     exact .asked h1 h2 h3 (fun c e => ⟨h4 c e, .inl rfl⟩)
       (let ⟨v, h6, h7⟩ := h5; ⟨v, h6, fun r c e h8 h9 => ⟨h7 r c e h8 h9, .inr (.single h6.down)⟩⟩)

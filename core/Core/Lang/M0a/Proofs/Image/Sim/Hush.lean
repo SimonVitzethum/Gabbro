@@ -72,7 +72,7 @@ theorem pick_rel {a i : Nat} {on : (Extra.pick a i).on = true}
 /-- *mark n* and *require n*. -/
 theorem point_form {on : x.on = true} {o : S.SOp} {ev : List Exchange}
     (hx : ∀ y l, x.image y l = some [(.movRI .rax 0, some o)]) (hd : x.Does R ev R) (hs : Shows I p R x ev o)
-    (h : Rel P M ⟨R, B, L, .atom (.more x on) k, K, false⟩ d p) :
+    (h : Rel P M ⟨R, B, L, .atom (.more x on) k, K, false⟩ d p) (h0 : .no = dueAt o := by rfl) :
     Leads I (Next P M p.rip) ⟨R, B, L, .atom (.more x on) k, K, false⟩ d p := by
   obtain ⟨y, hy⟩ := h.yard
   obtain ⟨rfl, _, _, h⟩ := h.starts nofun
@@ -80,7 +80,7 @@ theorem point_form {on : x.on = true} {o : S.SOp} {ev : List Exchange}
   have hS := h.stand
   have hF := h.next
   rw [show (Atom.more x on).image I.size I.ends p.rip = _ from more_image hy _ _, hx, Option.getD_some] at hS hF
-  refine .take (.noted (yard_some hy) hS.1 (.more hd hs)
+  refine .take (.noted (yard_some hy) hS.1 (.more hd hs) h0
     (.here ⟨past_rel h.fine (.more hd) (hF _ rfl) ?_, Nat.lt_succ_self _⟩))
   exact h.holds.frame ((frame_set rfl _).trans frame_next)
 
@@ -103,7 +103,7 @@ theorem hand_form {on : x.on = true} {a c : Nat} {keep : Bool} {ev : List Exchan
   refine num_leads (t := P.tmp) rfl (by rw [r1]; exact hS.2.1) fun q2 k2 r2 e2 f2 => ?_
   have hr : (q2.set .rdx 0).next.rip = p.rip + 3 := by show q2.rip + 1 = _; rw [r2, r1]
   refine .take (.noted (yard_some hy) (by rw [r2, r1]; exact hS.2.2.1)
-    (.more hd (hs y q2 hy e2 ((f2 .rcx nofun).trans e1))) (.here ⟨past_rel h.fine (.more hd) (hF _ hr) ?_, ?_⟩))
+    (.more hd (hs y q2 hy e2 ((f2 .rcx nofun).trans e1))) rfl (.here ⟨past_rel h.fine (.more hd) (hF _ hr) ?_, ?_⟩))
   · exact hV _ (h.holds.frame ((k1.trans k2).trans ((frame_set rfl _).trans frame_next)))
   · rw [hr]
     exact Nat.lt_add_of_pos_right (Nat.succ_pos 2)
@@ -147,7 +147,7 @@ theorem leave_form {a c : Nat} (hc : I.cell a = some c) (h : Rel P M ⟨R, B, L,
   refine num_leads (t := P.tmp) rfl hS.1 fun q k1 r1 e1 _ => ?_
   have hH := h.holds.frame k1
   have hr : (q.set .rdx 0).next.rip = p.rip + 2 := by show q.rip + 1 = _; rw [r1]
-  refine .take (.noted (cell_yard hc) (by rw [r1]; exact hS.2.1) (.free hc ha (e1.trans (place_word hH hc)))
+  refine .take (.noted (cell_yard hc) (by rw [r1]; exact hS.2.1) (.free hc ha (e1.trans (place_word hH hc))) rfl
     (.here ⟨past_rel h.fine (.free ha) (hF _ hr) ?_, ?_⟩))
   · exact (hH.frame ((frame_set rfl _).trans frame_next)).leave hc
   · rw [hr]
@@ -194,12 +194,12 @@ theorem place_form {a s w l m n : Nat} {on : (Extra.allocL a s w l m n).on = tru
   have r4' : q4.rip = p.rip + 4 := by rw [r4, r3, r2, r1]
   clear k1 k2 k3 k4 r1 r2 r3 r4
   -- its answer, on both ways
-  have test : ∀ v r c' e, r < 2 ^ 64 →
-      (r = committed → ∀ q, Holds P R B L q → q.rip = p.rip + 8 → Leads I (Next P M p.rip) v .no q) →
+  have test : ∀ v d r c' e, r < 2 ^ 64 →
+      (r = committed → ∀ q, Holds P R B L q → q.rip = p.rip + 8 → Leads I (Next P M p.rip) v d q) →
       (r ≠ committed → ∀ q, Holds P R B L q → q.rip = p.rip + 13 → q.reg .rax = 0 →
-        Leads I (Next P M p.rip) v .no q) →
-      Leads I (Next P M p.rip) v .no (q4.answer r c' e) := by
-    intro v r c' e hr hy hn
+        Leads I (Next P M p.rip) v d q) →
+      Leads I (Next P M p.rip) v d (q4.answer r c' e) := by
+    intro v d r c' e hr hy hn
     have H5 : Holds P R B L (q4.answer r c' e) := H4.frame frame_answer
     have r5 : (q4.answer r c' e).rip = p.rip + 5 := congrArg (· + 1) r4'
     have e5 : (q4.answer r c' e).reg .rax = r := word_small hr
@@ -211,7 +211,7 @@ theorem place_form {a s w l m n : Nat} {on : (Extra.allocL a s w l m n).on = tru
     refine go_leads (i := .jcc .ne (p.rip + 13)) (by
       show I.code (q5.rip + 1 + 1) = _
       rw [r5]; exact c8) rfl trivial fun _ => ?_
-    show Leads I _ v .no (if S.Cond.ne.holds (S.cmpFlags (q5.reg .rax) (q5.reg .r8)) then _ else _)
+    show Leads I _ v d (if S.Cond.ne.holds (S.cmpFlags (q5.reg .rax) (q5.reg .r8)) then _ else _)
     have h8 : S.Cond.ne.holds (S.cmpFlags (q5.reg .rax) (q5.reg .r8)) = !decide (r = 0) := by
       show (!decide (S.word (q5.reg .rax) = S.word (q5.reg .r8))) = _
       rw [e5, H5.fixed.zero8, word_small hr, word_small (Nat.two_pow_pos 64)]
@@ -226,8 +226,8 @@ theorem place_form {a s w l m n : Nat} {on : (Extra.allocL a s w l m n).on = tru
     · rw [if_pos (by rw [decide_eq_false h0]; rfl)]
       exact hn h0 _ (H5.frame (.of k6 rfl rfl)) rfl rfl
   refine .take (.asked (yard_some hy) (by rw [r4']; exact c5) e4
-    (fun c' e => test _ committed c' e (Nat.two_pow_pos 64) (fun _ q H r => ?_) fun h => absurd rfl h)
-    ⟨_, .place hc hno, fun r c' e hr h0 => test _ r c' e hr (fun h => absurd h h0) fun _ q H r e => ?_⟩)
+    (fun c' e => test _ _ committed c' e (Nat.two_pow_pos 64) (fun _ q H r => ?_) fun h => absurd rfl h)
+    ⟨_, .place hc hno, fun r c' e hr h0 => test _ _ r c' e hr (fun h => absurd h h0) fun _ q H r e => ?_⟩)
   swap
   · -- without the room
     refine put_leads H.fixed hs.placed (by rw [r]; exact c14) ?_
@@ -243,7 +243,7 @@ theorem place_form {a s w l m n : Nat} {on : (Extra.allocL a s w l m n).on = tru
   refine num_leads (t := P.tmp) rfl (by rw [r]; exact c9) fun q1 k1 r1 e1 _ => ?_
   refine num_leads (t := P.tmp) rfl (by rw [r1, r]; exact c10) fun q2 k2 r2 e2 f2 => ?_
   have h8 : q2.reg .rax = 8 * c := (f2 .rax nofun).trans (e1.trans (place_word H hc))
-  refine .take (.noted (yard_some hy) (by rw [r2, r1, r]; exact c11) (.more hd (.place hc h8 e2)) ?_)
+  refine .take (.noted (yard_some hy) (by rw [r2, r1, r]; exact c11) (.more hd (.place hc h8 e2)) rfl ?_)
   have k3 := (k1.trans k2).trans ((frame_set (p := q2) (g := .rdx) rfl 0).trans frame_next)
   have r3 : (q2.set .rdx 0).next.rip = p.rip + 11 := by show q2.rip + 1 = _; rw [r2, r1, r]
   have e3 : (q2.set .rdx 0).next.reg .rdx = S.word 0 := rfl
