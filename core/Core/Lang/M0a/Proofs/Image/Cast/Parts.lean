@@ -130,6 +130,8 @@ def Due.rooms : Due → List (Nat × Nat) → List (Nat × Nat)
   | .gone b n, L => (b, n) :: L
   | _, L => L
 
+theorem dueAt_rooms (o : S.SOp) (L : List (Nat × Nat)) : (dueAt o).rooms L = L := by cases o <;> rfl
+
 /-- The ranges `r` the thread got from the host, and the rooms `L` among them. -/
 structure Rooms (top : Nat) (loaded : List (Nat × Nat)) (own : Nat → Prop) (L r : List (Nat × Nat)) : Prop where
   high : ∀ q ∈ r, 8 * top ≤ q.1

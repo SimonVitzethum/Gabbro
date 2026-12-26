@@ -51,7 +51,7 @@ theorem Cast.Turn.gives (O : Z.Ok img os hw Q) (G : Z.Gives) (N : Z.Racked) (hc 
     | map h2 | noRoom h2 | asked h2 | denied h2 | unmap h2 | send h2 | look h2 | miss h2 | wait h2 | intr h2
       | exit h2 | joined _ _ _ h2
       | started _ _ _ h2 | refused _ _ _ h2 => cases h1.symm.trans h2.ann
-    | @noted c J u v p o m1 m2 m3 =>
+    | @noted c J u v d p o m1 m2 m3 =>
       cases h1.symm.trans m1.ann
       cases m3 with
       | more hd hx =>

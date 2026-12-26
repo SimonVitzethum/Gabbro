@@ -143,7 +143,9 @@ theorem Cast.Acts.marking (h0 : Z.mem 0) (N : Z.Racked) (ht : Z.Tells g x) (ha :
   | held h1 _ hu => exact .same (step E.mem ht hu (fun a m hn => by cases hu; cases hn) hu.rooms_eq) (dull h1 trivial)
   | lent h1 => exact .same (fun _ => Iff.rfl) (dull h1 trivial)
   | noRoom h1 _ hu => exact .same (step E.mem ht hu (fun a m hn => by cases hu; cases hn) hu.rooms_eq) (none h1)
-  | asked h1 => exact .same (fun _ => Iff.rfl) (none h1)
+  | asked h1 =>
+    exact .same (fun r => or_congr_left ⟨fun h => ⟨h.1, h.2.1, nofun, nofun⟩, fun h => ⟨h.1, h.2.1, nofun, nofun⟩⟩)
+      (none h1)
   | @denied _ _ J _ _ h1 _ hu => exact .same (Cast.Hand.alike (J := J) hu.keeps.2.2.2 hu.alike) (none h1)
   | send h1 _ _ _ _ hu =>
     exact .same (step E.mem ht hu (fun a m hn => by cases hu; cases hn) hu.rooms_eq) (none h1)
@@ -256,7 +258,8 @@ theorem Cast.Acts.marking (h0 : Z.mem 0) (N : Z.Racked) (ht : Z.Tells g x) (ha :
       · exact .inl ⟨h.1, h.2.1, nofun, nofun⟩
       · exact .inr (.inl ⟨h', h⟩)
       · exact .inr (.inr h)
-  | @noted c J u v p o h1 h2 hn =>
+  | @noted c J u v d p o h1 h2 hn hdue =>
+    subst hdue
     cases hn with
     | @more R V B M y on k K ev _ hd hs =>
       have h3 := (ht rfl).here
@@ -282,7 +285,7 @@ theorem Cast.Acts.marking (h0 : Z.mem 0) (N : Z.Racked) (ht : Z.Tells g x) (ha :
             · cases L.cell_one h0 hl h
               cases hk.symm.trans h'
           · rintro (h | h | ⟨h4, h5, b, h, h'⟩)
-            · exact .inr (.inl h)
+            · exact .inr (.inl ⟨h.1, h.2.1, nofun, nofun⟩)
             · exact .inr (.inr (.inl h))
             · by_cases hb : b = a
               · subst hb
@@ -291,7 +294,7 @@ theorem Cast.Acts.marking (h0 : Z.mem 0) (N : Z.Racked) (ht : Z.Tells g x) (ha :
               · exact .inr (.inr (.inr ⟨h4, h5, b, h, (if_neg hb).symm.trans h'⟩))
           · rintro (rfl | h | h | ⟨h4, h5, b, h, h'⟩)
             · exact .inr (.inr ⟨rfl, rfl, a, hl, if_pos rfl⟩)
-            · exact .inl h
+            · exact .inl ⟨h.1, h.2.1, nofun, nofun⟩
             · exact .inr (.inl h)
             · refine .inr (.inr ⟨h4, h5, b, h, ?_⟩)
               by_cases hb : b = a

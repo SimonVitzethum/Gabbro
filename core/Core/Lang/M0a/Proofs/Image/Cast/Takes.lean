@@ -194,11 +194,12 @@ theorem Cast.At.takes (O : Z.Ok img os hw W) (h : Z.At W os c J u d p σ) (hu : 
       exact h3.elim) fun fr σ' hT' hK' =>
       Cast.Fed.past hK.unhurried (h4 fr) hu (.lent (hT.bears O hc h1 fun h => by cases h; cases h2)
         fun x a => lends_lends O hc hT h1 h3) hN hc hT' hK'
-  | noted _ h1 h2 h3 =>
+  | noted _ h1 h2 h7 h3 =>
     obtain ⟨_, h4, h5⟩ := h2.keeps
     have h6 : S.Ledger.Quiet (some _) := h2.quiet
+    have h8 : d.rooms u.rooms = _ := (h7 ▸ dueAt_rooms _ _ : d.rooms u.rooms = u.rooms).trans h5.symm
     exact hT.step O hc hK h1 rfl h6 nofun nofun fun fr σ' hT' hK' =>
-      Cast.Fed.past hK.unhurried h3 hu (.noted (hT.bears O hc h1 nofun) hT.reg.symm h2) (hN.noted h2) hc (h5 ▸ hT')
+      Cast.Fed.past hK.unhurried h3 hu (.noted (hT.bears O hc h1 nofun) hT.reg.symm h2 h7) (hN.noted h2) hc (h8 ▸ hT')
           (h4 ▸ hK')
   | asked _ h1 h2 h3 h4 =>
     have a := hT.asks O hc h1 h2 rfl
