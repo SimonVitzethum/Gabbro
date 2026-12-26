@@ -1,4 +1,30 @@
 //! Emitting one monomorphized function, its kernel wrapper, and thread trampolines.
+//!
+//! Calling convention (one shape for direct calls, function values, dyn
+//! calls, thread trampolines and the exports in `driver.rs`):
+//!
+//! - A function whose result is 1..=16 bytes, which has no error type, is
+//!   not a kernel and is not emitted for PTX returns `{ result, i1 }` in
+//!   registers: the i1 is the failed flag. Its signature carries no
+//!   `%out.result`/`%out.failed` pointers; the callee keeps local slots of
+//!   the same names' roles and loads them into the returned pair at every
+//!   exit. Callers store the extracted result into an ordinary (zeroed)
+//!   temporary, whose address no longer escapes, so the optimizer promotes
+//!   it instead of memory-carrying every call.
+//! - Every other function keeps the out-pointer shape:
+//!   `void (ptr %out.result, ptr %out.failed[, ptr %out.error], params...[, ptr %env])`.
+//!   Kernels always keep it (a PTX kernel returns nothing), as does any
+//!   function with an error type, a result over 16 bytes or of unknown size.
+//! - Parameters travel by value in a register when their LLVM type is a
+//!   scalar, a slice `{ptr, i64}`, a held `{ptr}` or a small aggregate of
+//!   at most 16 bytes (`param_reg_lt`); larger storage, locks and atomics
+//!   travel as a pointer to the caller's storage (`param_by_ptr`). The
+//!   callee immediately stores a by-value parameter into its place alloca,
+//!   which address-taken analysis promotes when the parameter is only read.
+//! - Thread trampolines and the entry thunks are ordinary callers of this
+//!   convention: they capture a register result and store it (and the
+//!   failed flag as a byte) into the thread record at the same offsets the
+//!   out-pointer shape used, so a reader of the record sees no difference.
 use std::sync::Arc;
 use super::types::Bind;
 use super::cx::*;
@@ -21,6 +47,9 @@ pub fn abi_param_type(cx: &mut Cx, t: &Ty) -> R<String> {
         let (_, fat) = held(&t).unwrap();
         return Ok(if fat { "%gab.slice".into() } else { "{ ptr }".into() });
     }
+    if let Some(lt) = param_reg_lt(cx, &t) {
+        return Ok(lt);
+    }
     if param_by_ptr(&t) {
         return Ok("ptr".into());
     }
@@ -36,11 +65,84 @@ pub fn param_by_ptr(t: &Ty) -> bool {
     is_storage(&t) || lock_kind(&t).is_some() || atomic_inner(&t).is_some()
 }
 
+/// The LLVM type of a small aggregate parameter travelling by value, or
+/// None when it keeps the pointer shape. Only on the CPU way: a PTX kernel
+/// parameter in a wrapper is a pointer into generic memory.
+pub fn param_reg_lt(cx: &mut Cx, t: &Ty) -> Option<String> {
+    if cx.is_ptx() {
+        return None;
+    }
+    let t = plain(t);
+    if !is_agg(&t) || lock_kind(&t).is_some() || atomic_inner(&t).is_some() {
+        return None;
+    }
+    // A named type whose declaration is a function type travels as the
+    // {ptr, ptr} pair through storage today; keep that shape.
+    if let Some(di) = tdecl(&t) {
+        if &*cx.p.d(di).kind == "fn" {
+            return None;
+        }
+    }
+    let (sz, _) = size_align(&cx.p, &t, 0)?;
+    if sz == 0 || sz > 16 {
+        return None;
+    }
+    let lt = cx.llty(&t).ok()?;
+    if lt.starts_with('[') || lt.contains("addrspace") {
+        return None;
+    }
+    Some(lt)
+}
+
+/// Whether a parameter travels as a pointer under the convention above.
+pub fn abi_by_ptr(cx: &mut Cx, t: &Ty) -> bool {
+    param_by_ptr(t) && param_reg_lt(cx, t).is_none()
+}
+
+/// The result LLVM type of a register-returning function (see the head
+/// comment), or None for the out-pointer shape.
+pub fn reg_result_lt(cx: &mut Cx, info: &FnInfo) -> Option<String> {
+    if info.kernel || info.error.is_some() || cx.is_ptx() {
+        return None;
+    }
+    let t = plain(&info.result);
+    if lock_kind(&t).is_some() || atomic_inner(&t).is_some() || ntype(&t) == "unit" || ntype(&t) == "never" {
+        return None;
+    }
+    let (sz, _) = size_align(&cx.p, &t, 0)?;
+    if sz == 0 || sz > 16 {
+        return None;
+    }
+    let lt = cx.llty(&t).ok()?;
+    if lt.starts_with('[') || lt.contains("addrspace") {
+        return None;
+    }
+    Some(lt)
+}
+
+/// Emit the exit of the current function under its convention: a register
+/// pair loaded from the local result/failed slots, or a plain `ret void`
+/// for the out-pointer shape.
+pub fn emit_ret(f: &mut FnCtx) {
+    match f.reg_ret.clone() {
+        Some(lt) => {
+            let rv = f.ins(&format!("load {lt}, ptr {}", f.ret_out));
+            let fv = f.ins(&format!("load i8, ptr {}", f.failed_slot.clone().unwrap_or_default()));
+            let fb = f.ins(&format!("icmp ne i8 {fv}, 0"));
+            let p1 = f.ins(&format!("insertvalue {{ {lt}, i1 }} undef, {lt} {rv}, 0"));
+            let p2 = f.ins(&format!("insertvalue {{ {lt}, i1 }} {p1}, i1 {fb}, 1"));
+            f.emit(format!("ret {{ {lt}, i1 }} {p2}"));
+        }
+        None => f.emit("ret void".into()),
+    }
+}
+
 /// Pointer attributes the checker\'s borrow rules justify: a `&mut`/`&out`
 /// parameter aliases nothing else in play, a shared `&` is not written through
 /// during the call, and every borrow points at a whole value.
-fn param_attrs(cx: &Cx, t: &Ty) -> String {
+fn param_attrs(cx: &mut Cx, t: &Ty) -> String {
     let pt = plain(t);
+    let by_ptr = abi_by_ptr(cx, &pt);
     let deref_of = |inner: &Ty| -> String {
         match size_align(&cx.p, &plain(inner), 0) {
             Some((sz, _)) if sz > 0 => format!(" dereferenceable({sz})"),
@@ -60,20 +162,21 @@ fn param_attrs(cx: &Cx, t: &Ty) -> String {
             }
             format!(" {a}")
         }
-        _ if param_by_ptr(&pt) => format!(" nonnull{}", deref_of(&pt)),
+        _ if by_ptr => format!(" nonnull{}", deref_of(&pt)),
         _ => String::new(),
     }
 }
 
 pub fn fn_sig_text(cx: &mut Cx, info: &FnInfo) -> R<String> {
-    let rsz = size_align(&cx.p, &plain(&info.result), 0).map(|x| x.0).unwrap_or(8).max(1);
-    let mut parts: Vec<String> = vec![
-        format!("ptr nonnull dereferenceable({rsz}) %out.result"),
-        "ptr nonnull dereferenceable(1) %out.failed".into(),
-    ];
-    if let Some(et) = &info.error {
-        let esz = size_align(&cx.p, &plain(et), 0).map(|x| x.0).unwrap_or(8).max(1);
-        parts.push(format!("ptr nonnull dereferenceable({esz}) %out.error"));
+    let mut parts: Vec<String> = vec![];
+    if reg_result_lt(cx, info).is_none() {
+        let rsz = size_align(&cx.p, &plain(&info.result), 0).map(|x| x.0).unwrap_or(8).max(1);
+        parts.push(format!("ptr nonnull dereferenceable({rsz}) %out.result"));
+        parts.push("ptr nonnull dereferenceable(1) %out.failed".into());
+        if let Some(et) = &info.error {
+            let esz = size_align(&cx.p, &plain(et), 0).map(|x| x.0).unwrap_or(8).max(1);
+            parts.push(format!("ptr nonnull dereferenceable({esz}) %out.error"));
+        }
     }
     for (i, (_, t)) in info.params.iter().enumerate() {
         parts.push(format!("{}{} %a{}", abi_param_type(cx, t)?, param_attrs(cx, t), i));
@@ -130,6 +233,7 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
         ret_out: "%out.result".into(),
         err_out: if error_ty.is_some() { Some("%out.error".into()) } else { None },
         failed_slot: Some("%out.failed".into()),
+        reg_ret: None,
         result_ty: result_ty.clone(),
         error_ty: error_ty.clone(),
         entry_bb: "entry".into(),
@@ -154,15 +258,33 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
     if std::env::var("GAB_DEBUG").is_ok() {
         eprintln!("emit fn {} decl {} {} params=[{}]", info.name, info.decl, decl.name, info.params.iter().map(|x| show(&x.1)).collect::<Vec<_>>().join(","));
     }
+    let reg_lt = reg_result_lt(f.cx, info);
     let sig = fn_sig_text(f.cx, info)?;
-    f.emit(format!("define void @{}({sig}) {{", info.name));
+    // Internal linkage: every emitted program is one module whose only
+    // entry is main, so no user function is reachable from outside; that
+    // leaves inlining and specialization to the LLVM optimizer.
+    let ret_ty = match &reg_lt {
+        Some(lt) => format!("{{ {lt}, i1 }}"),
+        None => "void".to_string(),
+    };
+    f.emit(format!("define internal {ret_ty} @{}({sig}) {{", info.name));
     f.start_bb("entry");
+    if reg_lt.is_some() {
+        // Local result/failed slots in place of the out parameters; every
+        // exit loads them into the returned pair (see `emit_ret`).
+        f.reg_ret = reg_lt;
+        let rp = f.alloca(&result_ty, false)?;
+        f.ret_out = rp;
+        let fs = f.alloca(&Arc::new(Tk::N("i8".into(), vec![], None, None)), false)?;
+        f.failed_slot = Some(fs);
+        f.err_out = None;
+    }
     // Parameters into places.
     let mut param_places: Vec<(String, Ty)> = vec![];
     for (i, (n, t)) in sig_params.iter().enumerate() {
         let t = plain(t);
         let arg = format!("%a{i}");
-        let place = if param_by_ptr(&t) {
+        let place = if abi_by_ptr(f.cx, &t) {
             arg.clone()
         } else {
             let p = f.alloca(&t, false)?;
@@ -197,7 +319,7 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
             let cont_bb = f.new_bb("lanein");
             f.cbr(&past, &exit_bb, &cont_bb);
             f.start_bb(&exit_bb);
-            f.emit("ret void".into());
+            emit_ret(&mut f);
             f.dead = true;
             f.start_bb(&cont_bb);
         }
@@ -819,7 +941,7 @@ pub fn finish_return(f: &mut FnCtx, result: Option<Val>, err: Option<(Ty, String
     if let (Some(slot), Some(prev)) = (&f.measure_slot.clone(), &f.measure_prev.clone()) {
         f.emit(format!("store i64 {prev}, ptr @{slot}"));
     }
-    f.emit("ret void".into());
+    emit_ret(f);
     f.dead = true;
     Ok(())
 }

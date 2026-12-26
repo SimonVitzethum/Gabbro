@@ -347,9 +347,12 @@ pub fn declared_device_value(f: &mut FnCtx, di: usize, ty: &Ty) -> R<Val> {
 
 /// The cells pointer inside a device value (borrowed or owned): device values are
 /// aggregates here, so the value is a place holding the `{ ptr }` cell pointer.
+/// A borrowed device value instead holds a pointer to that place (the borrow
+/// itself), so the handle is loaded through it.
 pub fn device_cells_ptr(f: &mut FnCtx, v: &Val) -> R<String> {
-    // Device values are aggregates: `v` is a place holding the `{ ptr }` cell
-    // pointer (also for `&device`, whose place holds the same one word).
+    // `v` is a place holding the `{ ptr }` handle, or, for a borrowed device,
+    // already the loaded pointer to that place; either way one load of the
+    // handle word does it.
     let loaded = f.ins(&format!("load {{ ptr }}, ptr {}", v.v));
     Ok(f.ins(&format!("extractvalue {{ ptr }} {loaded}, 0")))
 }
@@ -869,7 +872,15 @@ fn fld_value(f: &mut FnCtx, e: &Ex, a: &Ex, name: &str, ty: &Ty) -> R<Val> {
                         // `{ ptr }` register; go through its place when it has one.
                         let cells = match place(f, a) {
                             Ok((_, pl)) => {
-                                let loaded = f.ins(&format!("load {{ ptr }}, ptr {pl}"));
+                                // A borrowed device's place holds a pointer to
+                                // the handle place; an owned one's holds the
+                                // handle word itself.
+                                let hp = if matches!(&*plain(&ty_of(&a.ty)), Tk::R(..)) {
+                                    f.ins(&format!("load ptr, ptr {pl}"))
+                                } else {
+                                    pl.clone()
+                                };
+                                let loaded = f.ins(&format!("load {{ ptr }}, ptr {hp}"));
                                 f.ins(&format!("extractvalue {{ ptr }} {loaded}, 0"))
                             }
                             Err(_) => device_cells_ptr(f, &v)?,

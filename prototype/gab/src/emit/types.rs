@@ -725,7 +725,7 @@ pub fn size_align(p: &Prog, t: &Ty, depth: usize) -> Option<(u64, u64)> {
                             sa(&inner)?
                         }
                         None => {
-                            let has_stub = p.decls_all().iter().any(|x| &*x.kind == "fn" && &*x.name == &*decl.name && x.sig.is_some());
+                            let has_stub = p.decls_all().iter().any(|x| &*x.kind == "fn" && &*x.name == &*decl.name && x.m == decl.m && x.sig.is_some());
                             if has_stub {
                                 (16, 8)
                             } else {

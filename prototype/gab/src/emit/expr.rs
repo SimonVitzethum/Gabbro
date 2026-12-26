@@ -76,7 +76,12 @@ pub fn store_value(f: &mut FnCtx, t: &Ty, place: &str, v: &str) {
     }
 }
 
-/// A zeroed temporary holding a value of this type; returns its place.
+/// A temporary holding a value of this type; returns its place. Always
+/// zeroed: a temporary is read as a whole in places where not every byte
+/// was written (padding of a record, the unwritten arm of a variant,
+/// bytes of an array nobody filled, a buffer a runtime function reads
+/// past the bytes its caller stored), and the checker refusing a read
+/// before a write on a named place says nothing about those bytes.
 pub fn temp(f: &mut FnCtx, t: &Ty) -> R<String> {
     f.alloca(t, false)
 }
@@ -312,12 +317,16 @@ pub fn elem_place(f: &mut FnCtx, base: &Val, idxv: &str, line: i64) -> R<(Ty, St
     let bt = deref_ty(&base.ty);
     let is_array_place = matches!(&*plain(&bt), Tk::A(..))
         || (matches!(&*plain(&bt), Tk::N(..)) && matches!(ntype(&bt), "group_memory" | "vec"));
+    // In checked mode the checker has decided every index in bounds before
+    // emission, so the pointer arithmetic may promise it; unchecked, an
+    // index can leave the object and inbounds would be poison.
+    let ib = if f.cx.opts.unchecked { "" } else { " inbounds" };
     let p = if is_array_place {
         let lt = f.cx.llty(&bt)?;
-        f.ins(&format!("getelementptr {lt}, ptr {ptr}, i64 0, i64 {idxv}"))
+        f.ins(&format!("getelementptr{ib} {lt}, ptr {ptr}, i64 0, i64 {idxv}"))
     } else {
         let elt = f.cx.llty(&et)?;
-        f.ins(&format!("getelementptr {elt}, ptr {ptr}, i64 {idxv}"))
+        f.ins(&format!("getelementptr{ib} {elt}, ptr {ptr}, i64 {idxv}"))
     };
     Ok((et, p))
 }

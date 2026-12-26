@@ -178,7 +178,15 @@ pub fn scalar_bin(f: &mut FnCtx, e: &Ex, op: &str, x: &str, y: &str, ty: &Ty, xt
                 "-" => "sub",
                 _ => "mul",
             };
-            let plain_r = f.ins(&format!("{plain_op} {ilt} {x}, {y}"));
+            // A plain (non-wrapping) operator in checked mode cannot
+            // overflow: the checker decided it before emission, so the
+            // no-wrap flag is sound there and nowhere else.
+            let flags = if suffix.is_empty() && !f.cx.opts.unchecked {
+                if signed { " nsw" } else { " nuw" }
+            } else {
+                ""
+            };
+            let plain_r = f.ins(&format!("{plain_op}{flags} {ilt} {x}, {y}"));
             if suffix == "|" {
                 if w == 128 {
                     let r = sat128(f, x, y, base, signed, line)?;
@@ -229,13 +237,7 @@ pub fn scalar_bin(f: &mut FnCtx, e: &Ex, op: &str, x: &str, y: &str, ty: &Ty, xt
                 let ok = f.ins(&format!("xor i1 {zero}, true"));
                 f.check_trap(&ok, line, "division by zero");
             }
-            let mut yy = y.to_string();
-            if suffix == "%" {
-                let amt = amt64(f, y, &t)?;
-                let wv = f.ins(&format!("urem i64 {amt}, {w}"));
-                yy = if ilt == "i64" { wv } else { f.ins(&format!("trunc i64 {wv} to {ilt}")) };
-                let _ = yy;
-            }
+            let _ = suffix;
             let (o1, o2) = if signed { ("sdiv", "srem") } else { ("udiv", "urem") };
             let r = f.ins(&format!("{} {ilt} {x}, {y}", if base == "/" { o1 } else { o2 }));
             Ok(Val::new(ty.clone(), r))
@@ -256,6 +258,10 @@ pub fn scalar_bin(f: &mut FnCtx, e: &Ex, op: &str, x: &str, y: &str, ty: &Ty, xt
             };
             let amt_t = if ilt == "i64" {
                 masked.clone()
+            } else if w > 64 {
+                // amt64 narrowed the amount to i64; widen back (the amount is
+                // below the width, or already reduced modulo it).
+                f.ins(&format!("zext i64 {masked} to {ilt}"))
             } else {
                 f.ins(&format!("trunc i64 {masked} to {ilt}"))
             };
@@ -295,6 +301,12 @@ fn amt64(f: &mut FnCtx, y: &str, t: &Ty) -> R<String> {
     let signed = n.starts_with('i') || n == "isize";
     if w == 64 {
         return Ok(y.to_string());
+    }
+    if w > 64 {
+        // The amount arrives in the operand's own width (a literal converted
+        // to u128, say); its low 64 bits decide every use below, which all
+        // reduce the amount modulo the width or require it below the width.
+        return Ok(f.ins(&format!("trunc i{w} {y} to i64")));
     }
     let ext = if signed { "sext" } else { "zext" };
     Ok(f.ins(&format!("{ext} i{w} {y} to i64")))

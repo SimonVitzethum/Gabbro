@@ -771,16 +771,21 @@ fn first_thunk(cx: &mut Cx, info: &FnInfo, ii: usize) -> String {
     lines.push("entry:".into());
     lines.push(format!("  %res = getelementptr i8, ptr %rec, i64 {res_off}"));
     lines.push(format!("  %fail = getelementptr i8, ptr %rec, i64 {fail_off}"));
-    lines.push("  store i8 0, ptr %fail".into());
-    let mut parts: Vec<String> = vec!["ptr %res".into(), "ptr %fail".into()];
-    if info.error.is_some() {
-        lines.push(format!("  %err = getelementptr i8, ptr %rec, i64 {err_off}"));
-        parts.push("ptr %err".into());
+    let reg_lt = super::func::reg_result_lt(cx, info);
+    let mut parts: Vec<String> = vec![];
+    if reg_lt.is_none() {
+        lines.push("  store i8 0, ptr %fail".into());
+        parts.push("ptr %res".into());
+        parts.push("ptr %fail".into());
+        if info.error.is_some() {
+            lines.push(format!("  %err = getelementptr i8, ptr %rec, i64 {err_off}"));
+            parts.push("ptr %err".into());
+        }
     }
     for (k, ((_, pt), aoff)) in info.params.iter().zip(arg_offsets.iter()).enumerate() {
         let slot = format!("%arg{k}");
         lines.push(format!("  {slot} = getelementptr i8, ptr %rec, i64 {aoff}"));
-        if super::func::param_by_ptr(pt) && is_agg(&plain(pt)) {
+        if super::func::abi_by_ptr(cx, pt) && is_agg(&plain(pt)) {
             parts.push(format!("ptr {slot}"));
         } else {
             let lt = super::func::abi_param_type(cx, pt).unwrap_or_else(|_| "ptr".into());
@@ -792,7 +797,17 @@ fn first_thunk(cx: &mut Cx, info: &FnInfo, ii: usize) -> String {
     if info.env_ty.is_some() {
         parts.push("ptr null".into());
     }
-    lines.push(format!("  call void @{}({})", info.name, parts.join(", ")));
+    match &reg_lt {
+        Some(lt) => {
+            lines.push(format!("  %callr = call {{ {lt}, i1 }} @{}({})", info.name, parts.join(", ")));
+            lines.push(format!("  %callv = extractvalue {{ {lt}, i1 }} %callr, 0"));
+            lines.push(format!("  %callf = extractvalue {{ {lt}, i1 }} %callr, 1"));
+            lines.push(format!("  store {lt} %callv, ptr %res"));
+            lines.push("  %callfb = zext i1 %callf to i8".into());
+            lines.push("  store i8 %callfb, ptr %fail".into());
+        }
+        None => lines.push(format!("  call void @{}({})", info.name, parts.join(", "))),
+    }
     lines.push("  ret ptr null".into());
     lines.push("}".into());
     cx.trampolines.push(lines.join("\n"));
@@ -824,12 +839,27 @@ fn main_wrapper(cx: &mut Cx, mode: &Mode, test_list: &[usize], stacked: bool, ne
                 for dev in cx.devices.clone() {
                     lines.push(format!("  call void @llvm.memset.p0.i64(ptr @{dev}, i8 0, i64 2048, i1 false)"));
                 }
-                lines.push(format!("  store i8 0, ptr %tfail{k}"));
-                let mut cargs: Vec<String> = vec![format!("ptr %tres{k}"), format!("ptr %tfail{k}")];
-                if info.error.is_some() {
-                    cargs.push(format!("ptr %terr{k}"));
+                let reg_lt = super::func::reg_result_lt(cx, &info);
+                let mut cargs: Vec<String> = vec![];
+                if reg_lt.is_none() {
+                    lines.push(format!("  store i8 0, ptr %tfail{k}"));
+                    cargs.push(format!("ptr %tres{k}"));
+                    cargs.push(format!("ptr %tfail{k}"));
+                    if info.error.is_some() {
+                        cargs.push(format!("ptr %terr{k}"));
+                    }
                 }
-                lines.push(format!("  call void @{}({})", info.name, cargs.join(", ")));
+                match &reg_lt {
+                    Some(lt) => {
+                        lines.push(format!("  %tcall{k} = call {{ {lt}, i1 }} @{}()", info.name));
+                        lines.push(format!("  %tcallv{k} = extractvalue {{ {lt}, i1 }} %tcall{k}, 0"));
+                        lines.push(format!("  %tcallf{k} = extractvalue {{ {lt}, i1 }} %tcall{k}, 1"));
+                        lines.push(format!("  store {lt} %tcallv{k}, ptr %tres{k}"));
+                        lines.push(format!("  %tcallfb{k} = zext i1 %tcallf{k} to i8"));
+                        lines.push(format!("  store i8 %tcallfb{k}, ptr %tfail{k}"));
+                    }
+                    None => lines.push(format!("  call void @{}({})", info.name, cargs.join(", "))),
+                }
                 lines.push(format!("  %tf{k} = load i8, ptr %tfail{k}"));
                 lines.push(format!("  %tbad{k} = icmp ne i8 %tf{k}, 0"));
                 let good = if ntype(&rt) == "bool" {
@@ -909,10 +939,15 @@ fn main_wrapper(cx: &mut Cx, mode: &Mode, test_list: &[usize], stacked: bool, ne
                             let elt = cx.llty(&plain(info.error.as_ref().unwrap())).unwrap_or_else(|_| "i8".into());
                             lines.push(format!("  %err = alloca {elt}"));
                         }
-                        lines.push("  store i8 0, ptr %failed".into());
-                        let mut cargs: Vec<String> = vec!["ptr %res".into(), "ptr %failed".into()];
-                        if info.error.is_some() {
-                            cargs.push("ptr %err".into());
+                        let reg_lt = super::func::reg_result_lt(cx, &info);
+                        let mut cargs: Vec<String> = vec![];
+                        if reg_lt.is_none() {
+                            lines.push("  store i8 0, ptr %failed".into());
+                            cargs.push("ptr %res".into());
+                            cargs.push("ptr %failed".into());
+                            if info.error.is_some() {
+                                cargs.push("ptr %err".into());
+                            }
                         }
                         for (_, pt) in &info.params {
                             let ptt = plain(pt);
@@ -925,7 +960,17 @@ fn main_wrapper(cx: &mut Cx, mode: &Mode, test_list: &[usize], stacked: bool, ne
                                 cargs.push(zero_arg_text(cx, &ptt));
                             }
                         }
-                        lines.push(format!("  call void @{}({})", info.name, cargs.join(", ")));
+                        match &reg_lt {
+                            Some(lt) => {
+                                lines.push(format!("  %callr = call {{ {lt}, i1 }} @{}({})", info.name, cargs.join(", ")));
+                                lines.push(format!("  %callv = extractvalue {{ {lt}, i1 }} %callr, 0"));
+                                lines.push(format!("  %callf = extractvalue {{ {lt}, i1 }} %callr, 1"));
+                                lines.push(format!("  store {lt} %callv, ptr %res"));
+                                lines.push("  %callfb = zext i1 %callf to i8".into());
+                                lines.push("  store i8 %callfb, ptr %failed".into());
+                            }
+                            None => lines.push(format!("  call void @{}({})", info.name, cargs.join(", "))),
+                        }
                         ("%res".to_string(), "%failed".to_string())
                     };
                     let fb = f_load(&mut lines, &failed_place);
@@ -998,10 +1043,13 @@ fn f_load(lines: &mut Vec<String>, place: &str) -> String {
 }
 
 fn zero_arg_text(cx: &mut Cx, t: &Ty) -> String {
-    let _ = cx;
     let t = plain(t);
-    if super::func::param_by_ptr(&t) {
+    if super::func::abi_by_ptr(cx, &t) {
         return "ptr null".into();
+    }
+    if is_agg(&t) {
+        let lt = cx.llty(&t).unwrap_or_else(|_| "i64".into());
+        return format!("{lt} zeroinitializer");
     }
     match &*t {
         Tk::S(_) => {
@@ -1130,9 +1178,12 @@ fn cpu_kernel_main(cx: &mut Cx) -> Option<Harness> {
             } else if ntype(&pt) == "appender" {
                 dump_plan.push((slot.clone(), "32".to_string(), false));
                 arg_vals.push(slot.clone());
-            } else if super::func::param_by_ptr(&pt) {
+            } else if super::func::abi_by_ptr(f.cx, &pt) {
                 dump_plan.push((slot.clone(), size_align(&f.cx.p, &pt, 0).map(|x| x.0).unwrap_or(8).to_string(), false));
                 arg_vals.push(slot.clone());
+            } else if is_agg(&pt) {
+                let lt = f.cx.llty(&pt).unwrap_or_else(|_| "i64".into());
+                arg_vals.push(f.ins(&format!("load {lt}, ptr {slot}")));
             } else {
                 let lt = f.cx.llty(&pt).unwrap_or_else(|_| "i64".into());
                 arg_vals.push(match lt.as_str() {
@@ -1562,7 +1613,10 @@ fn compile_to(ll_text: &str, llp: &std::path::Path, exe: &std::path::Path, opt: 
         }
     }
     if opt {
-        cmd.arg("-O2");
+        // The language has no FP contraction (SYNTAX.md), so it stays off
+        // whatever the host features allow; -march=native is the host this
+        // build targets by construction.
+        cmd.arg("-O3").arg("-march=native").arg("-ffp-contract=off");
     }
     if debug {
         cmd.arg("-g");
@@ -2237,7 +2291,11 @@ fn cpu_kernel_case_main(cx: &mut Cx, kernel_name: &str, params: &[super::case::R
                     f.emit(format!("call void @llvm.memcpy.p0.p0.i64(ptr {inner_slot}, ptr {g}, i64 {}, i1 false)", rp.init.len()));
                 }
                 dump_plan.push((inner_slot.clone(), rp.init.len()));
-                (inner_slot.clone(), inner_slot)
+                let arg = match super::func::param_reg_lt(f.cx, &pt) {
+                    Some(lt) => f.ins(&format!("load {lt}, ptr {inner_slot}")),
+                    None => inner_slot.clone(),
+                };
+                (inner_slot.clone(), arg)
             }
             ParamShape::Scalar(_) => {
                 let slot = super::expr::temp(&mut f, &pt).ok()?;

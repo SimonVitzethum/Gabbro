@@ -12,9 +12,15 @@ pub fn ensure(cx: &mut Cx) {
              declare <2 x i64> @llvm.x86.aesni.aesdeclast(<2 x i64>, <2 x i64>)\n\
              declare <2 x i64> @llvm.x86.aesni.aesimc(<2 x i64>)\n\
              declare <2 x i64> @llvm.x86.pclmulqdq(<2 x i64>, <2 x i64>, i8 immarg)\n\
-             declare i64 @llvm.bswap.i64(i64)\n\
-             declare i64 @llvm.bitreverse.i64(i64)\n\
-             attributes #9 = { nounwind \"target-features\"=\"+aes,+pclmul,+sse4.1\" }"
+              declare i64 @llvm.bswap.i64(i64)\n\
+              declare i32 @llvm.bswap.i32(i32)\n\
+              declare i64 @llvm.bitreverse.i64(i64)\n\
+              declare <4 x i64> @llvm.x86.aesni.aesenc.256(<4 x i64>, <4 x i64>)\n\
+               declare <4 x i64> @llvm.x86.aesni.aesenclast.256(<4 x i64>, <4 x i64>)\n\
+               declare i64 @llvm.x86.xgetbv(i32)\n\
+               @gab_gcm_fast = global i64 -1, align 8\n\
+              attributes #9 = { nounwind \"target-features\"=\"+aes,+pclmul,+sse4.1\" }\n\
+              attributes #10 = { nounwind \"target-features\"=\"+aes,+pclmul,+sse4.1,+ssse3,+avx2,+vaes,+vpclmulqdq,+sha\" }"
                 .into(),
         );
     }
