@@ -17,7 +17,7 @@ open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal Forward
 
 /-- What is decided of a line of the program, at the registers where a context comes to it. -/
 def Law (G : Rig) (decl : Decl) (c : Ctx) (R : Regs) (a : Atom) : Prop :=
-  Lawful decl .many c (G.room c) R a ∧ ∃ t, Spot (.begin (G.gifts c)) (G.tree c) t a R
+  Lawful decl .many c (G.room c) R a ∧ (∃ t, Spot (.begin (G.gifts c)) (G.tree c) t a R) ∧ c ∈ G.crew
 
 /-- The first line of a context. -/
 def firstOf (G : Rig) (c : Ctx) : Mid := bare (.begin (G.gifts c)) (G.tree c) []
@@ -101,7 +101,7 @@ theorem Runs.spot (h : Runs G code decl hw ρ t W r w X Y Z u) (hs : u.ref.start
 theorem Runs.law (A : Able G code decl hw ρ t W) (h : Runs G code decl hw ρ t W r w X Y Z u)
     (hs : u.ref.started d = true) {R : Regs} {a : Atom} {k : KCode} {K : List KCode}
     (hl : Strolls (Z.lines d) (bare R (.atom a k) K)) : Law G decl d R a :=
-  ⟨A.ok.ok.lawful d (h.member hs) (Regs.begin_new _) (h.spot hs hl), _, h.spot hs hl⟩
+  ⟨A.ok.ok.lawful d (h.member hs) (Regs.begin_new _) (h.spot hs hl), ⟨_, h.spot hs hl⟩, h.member hs⟩
 
 /-- The questions of an instruction are those of its context, and it shows them. -/
 theorem exec_ask {s : State} {l l' : Ctl} {n q : Nat} {tl : List (Ctx × Nat)} (h : Exec hw s d l n tl i x l')
