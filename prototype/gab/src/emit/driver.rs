@@ -114,8 +114,16 @@ fn refusals_in<'a>(reps: &'a [crate::pass::Report], bases: &HashSet<String>) -> 
 
 /// Load a program and, unless unchecked, refuse what the checker refuses in the given files.
 fn load_checked(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Option<(Sem, Prog)> {
+    let timing = std::env::var_os("GAB_TIMING").is_some();
+    let mut mark = |what: &str, t: &std::time::Instant| {
+        if timing {
+            eprintln!("timing {what} {:.3} s", t.elapsed().as_secs_f32());
+        }
+    };
+    let t0 = std::time::Instant::now();
     let files = read_files(&cli.files);
-    let s = sem::top::check(sem::source::sources(d, &files), reader);
+    let s = sem::top::check(sem::source::sources_emit(d, &files), reader);
+    mark("sem", &t0);
     if !cli.unchecked {
         let bases: HashSet<String> = cli.files.iter().map(|f| base(f)).collect();
         let mut bad: Vec<String> = s
@@ -125,17 +133,23 @@ fn load_checked(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Option<(Sem, Prog)>
             .map(|r| format!("{r}"))
             .collect();
         if bad.is_empty() {
+            let t = std::time::Instant::now();
             let mut s2 = s.clone();
             bad.extend(refusals_in(&[crate::pass::bor::run(&mut s2)], &bases));
+            mark("bor+clone", &t);
         }
         if bad.is_empty() {
+            let t = std::time::Instant::now();
             let mut s3 = s.clone();
             bad.extend(refusals_in(&[crate::pass::rules::run(&mut s3)], &bases));
+            mark("rules+clone", &t);
         }
         if bad.is_empty() {
+            let t = std::time::Instant::now();
             let flags = crate::vc::Flags { files_only: true, threads: 4, ..Default::default() };
             let rep = crate::vc::run(&s, &flags);
             bad.extend(refusals_in(&[rep], &bases));
+            mark("vc", &t);
         }
         if !bad.is_empty() {
             for b in bad.iter().take(20) {

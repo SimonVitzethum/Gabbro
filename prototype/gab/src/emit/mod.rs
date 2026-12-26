@@ -39,7 +39,7 @@ use crate::vc::prog::Prog;
 use std::sync::Arc;
 
 pub fn load(d: &Doc, reader: &Arc<Reader>, files: &[(String, String)]) -> (Sem, Prog) {
-    let mut s = sem::top::check(sem::source::sources(d, files), reader);
+    let mut s = sem::top::check(sem::source::sources_emit(d, files), reader);
     let p = crate::vc::convert::program(&mut s);
     (s, p)
 }

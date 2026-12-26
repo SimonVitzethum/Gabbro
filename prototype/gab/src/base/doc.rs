@@ -57,6 +57,27 @@ impl Doc {
         d.find_blocks();
         d
     }
+
+    /// The document for compiling given files (`emit`, `build`, `run`): only the library files are read and
+    /// appended, and the excerpts of the document are not rewritten. Those commands take their pieces through
+    /// `source::sources_emit`, which drops every piece that is neither library nor given nor used, so the
+    /// example programs of the tree are never parsed for them. The text pass never runs on this document.
+    pub fn load_emit() -> Doc {
+        let mut paths = vec![];
+        programs(Path::new(LIBRARY), &mut paths);
+        let files = paths.iter().map(|p| (p.to_str().unwrap().to_string(), read(p))).collect();
+        let mut d = Doc { text: read(DOCUMENT), files, blocks: vec![], problems: vec![] };
+        for (f, t) in &d.files {
+            d.text += &format!("\n```gabbro\n// {f}\n{t}```\n");
+        }
+        d.find_blocks();
+        // As `with_programs` does for the whole tree: a signatures or excerpt block is no program text.
+        d.blocks.retain(|b| {
+            let first = b.text.lines().next().unwrap_or("");
+            !(first.ends_with(", signatures") || first.ends_with(", excerpt"))
+        });
+        d
+    }
     fn with_programs(&mut self) {
         let excerpt = rx(r"(?ms)^```gabbro\n// ([\w/]+\.gab), (?:excerpt|whole)\n(.*?)^```\n");
         let text = std::mem::take(&mut self.text);
