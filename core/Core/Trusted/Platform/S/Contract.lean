@@ -232,8 +232,9 @@ structure OsOk (c : OsContract) (os : Os) : Prop where
     and the host may map there again; answered with another word, it stays. Call `11` returns once the
     thread `rdi` has ended, by its exit or by a stop (a wait for a thread's exit, or a suspension that returns when the
     thread stands still): only after it does a program that stopped a thread use what it took over from it. Call
-    `12` reads the time of the clock `rdi`, where the program selects row 28 (`OsContract.clock`). Every other
-    call is no call of the contract (which `S.EffectsFaithful` refuses). -/
+    `12` reads the time of the clock `rdi`, where the program selects row 28 (`OsContract.clock`). Call `13` asks for
+    the memory behind the `rsi` bytes at `rdi`: answered with zero it is there until the program ends, and any other
+    answer refuses it. Every other call is no call of the contract (which `S.EffectsFaithful` refuses). -/
 def genericContract : OsContract where
   io :=
     { output := fun n args => if n = 1 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0) else none
@@ -257,6 +258,7 @@ def genericContract : OsContract where
       unmaps := fun n args => if n = 10 then some (args.getD 0 0, args.getD 1 0) else none
       awaits := fun n args => if n = 11 then some (args.getD 0 0) else none
       times := fun n => n == 12
+      commits := fun n args => if n = 13 then some (args.getD 0 0, args.getD 1 0) else none
       pageBytes := 4096 }
   spawnCall := 3
   exitCall := 4

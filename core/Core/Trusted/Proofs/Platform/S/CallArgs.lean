@@ -35,8 +35,8 @@ theorem taint_child (img : SImage) (τ : Taint) {s : SState} {k n r j : Nat} {ar
       ||| τ.args k ||| (match s.threads k, img.io.reads n args with
         | some t, some (a, len) => τ.range t k a len
         | _, _ => 0)) |||
-      (if img.io.mapsKind n args ∨ (img.io.unmaps n args).isSome = true ∨ img.io.spawns n = true then τ.shape
-      else 0)) := by
+      (if img.io.mapsKind n args ∨ (img.io.unmaps n args).isSome = true ∨ (img.io.commits n args).isSome = true ∨
+        img.io.spawns n = true then τ.shape else 0)) := by
     unfold Taint.step Taint.step0 Taint.pc
     simp only [hj, Option.isNone_none, if_true]
     rfl
