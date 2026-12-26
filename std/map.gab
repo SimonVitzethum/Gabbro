@@ -101,7 +101,7 @@ pub fn Map.put(self: &mut Self, key: K, value: V) -> optional[Item[K, V]] else R
     uses allocate
 {
     self.make_room() else fail Rejected(value: Item(key, value));
-    let i = self.seek(key.name());
+    let (i, _) = self.seek(key.name());
     let old = self.places[i].replace(.some(Item(key, value)));
     if old.is_none() { self.used += 1; }
     return old;
@@ -116,8 +116,8 @@ pub fn Map.get_or_put[K: Key + copied, V: copied](
     uses allocate
 {
     self.make_room()?;
-    let i = self.seek(key.name());
-    if self.places[i].is_none() {
+    let (i, hit) = self.seek(key.name());
+    if !hit {
         self.places[i] = .some(Item(key, value));
         self.used += 1;
     }
@@ -215,35 +215,45 @@ fn Map.home(self: &Self, key: K.N) -> usize
     requires self.places.len > 0
     ensures result < self.places.len
 {
-    return (key.hash(self.seed) % self.places.len as u64) as usize;
+    return self.at(key.hash(self.seed));
+}
+
+fn Map.at(self: &Self, h: u64) -> usize
+    requires self.places.len > 0
+    ensures result < self.places.len
+{
+    let len = self.places.len;
+    // A length that is a power of two takes the mask, which is the remainder; every other length the remainder.
+    if len & (len - 1) == 0 { return (h & (len as u64 - 1)) as usize; }
+    return (h % len as u64) as usize;
 }
 
 fn Map.find(self: &Self, key: K.N) -> usize else Missing
     ensures result < self.places.len && self.places[result].is_some()
 {
     if self.used == self.places.len { fail Missing(); }
-    let i = self.seek(key);
-    if self.places[i].is_none() { fail Missing(); }
+    let (i, hit) = self.seek(key);
+    if !hit { fail Missing(); }
     return i;
 }
 
-/// The place of `key`, or the empty one where it belongs.
-fn Map.seek(self: &Self, key: K.N) -> usize
+/// The place of `key`, or the empty one where it belongs, and whether `key` stands there.
+fn Map.seek(self: &Self, key: K.N) -> (i: usize, hit: bool)
     requires self.used < self.places.len
-    ensures result < self.places.len
+    ensures result.i < self.places.len && result.hit == self.places[result.i].is_some()
 {
     let first = self.home(key);
     for i in first ..< self.places.len
         invariant forall k in first ..< i: self.places[k].is_some()
     {
-        let .some(item) = &self.places[i] else return i;
-        if item.key.name().equals(&key) { return i; }
+        let .some(item) = &self.places[i] else return i: i, hit: false;
+        if item.key.name().equals(&key) { return i: i, hit: true; }
     }
     for i in 0 ..< first
         invariant forall k in 0 ..< i: self.places[k].is_some()
     {
-        let .some(item) = &self.places[i] else return i;
-        if item.key.name().equals(&key) { return i; }
+        let .some(item) = &self.places[i] else return i: i, hit: false;
+        if item.key.name().equals(&key) { return i: i, hit: true; }
     }
     assert false;
 }
