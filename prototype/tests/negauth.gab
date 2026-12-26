@@ -1,0 +1,20 @@
+// gabbro/negauth.gab
+@opaque pub record nokind; // kind-missing
+@opaque(.plain) pub record entry;
+@opaque(.linear) pub record frame;
+@fresh pub fn frame_new() -> frame;
+@ends pub fn frame.free(self: frame);
+pub fn leaf(f: frame) -> entry; // right-lost
+pub fn entry.back(self: &entry) -> frame; // right-from-nothing
+pub fn show(f: &frame) -> frame; // right-copied
+pub fn lose_on_failure(f: frame) -> frame else Unsupported; // right-lost
+pub fn swallow(f: frame); // right-lost
+pub fn mint() -> own[frame]; // right-from-nothing
+pub fn waits(f: &frame) -> u32 uses wait event;
+pub fn both(f: &mut frame, g: own[frame]) else Rejected[own[frame]]; // right-lost
+@opaque(.linear) pub record stuck; // type-not-ended
+@fresh pub fn stuck_new() -> stuck;
+@opaque(.unique) pub record unmade; // type-not-made
+pub fn unmade.f(self: &unmade);
+@fresh pub fn no_right() -> u32; // attribute-impossible
+@ends pub fn nothing_ends(n: u32); // attribute-impossible

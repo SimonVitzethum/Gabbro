@@ -1,0 +1,29 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare seal: question[u64, u64] to peer;
+declare second: question[u64, u64] to share;
+declare share: party(level: .public);
+declare audit: channel[u64] to share;
+fn main() on start(domain: app) {
+let f = seal.ask(0);
+let n = f.poll(103) else return;
+let mut i: u64 = 0;
+let mut readers = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(100);
+audit.send(0);
+if 0 < readers && 18446744073709551615 % readers < readers {
+while i < i decreases i - i {
+if n != (((n -% readers) +% 3) -% 9) && (((xs.len)) % (((((8) % 99)) + ((z) % 99) % 7 + 1)) / (((xs.len) % 99 + ((z +% xs.len)) % 99) % 7 + 1)) <= (((((9) % 99)) + ((readers as usize) % 99)) % 99 + ((((xs.len +% 18446744073709551615)) % 99 * (((z) % 99 + (2) % 99)) % 99)) % 99) {
+i = i + 0;
+} else {
+i = i - 1;
+}
+let mut uncached = xs[((3 -% i) -% n)];
+}
+}
+xs.free();
+}

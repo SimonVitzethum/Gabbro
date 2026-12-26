@@ -1,0 +1,62 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare steps: question[u64, u64] to unload;
+declare unload: party(level: .public);
+declare kind: channel[u64] to unload;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut batch_of = xs.len;
+log.send(0);
+kind.send(1);
+kind.send(5 as u64);
+batch_of = batch_of - 1;
+let mut v1 = j;
+i = i + 1;
+let p2 = steps.ask(batch_of as u64); let w3: u64 = p2.poll(1) else {
+if i <= 2 && v1 >= 10 {
+let reset = i / v1;
+while j > 0 decreases j {
+j = j - 1;
+}
+if (batch_of + 2 != batch_of + 8) {
+} else {
+}
+let mut v6 = xs.len as u64;
+assert reset <= 0 && reset <= i;
+i = i +% 63;
+}
+i = i *% j;
+i = xs[i as usize % xs.len];
+let l7 = xs[j as usize % xs.len];
+let mut v8: u64 = 8;
+if l7 <= 1 && 1 <= i && i <= 3 {
+batch_of = batch_of + 2;
+let q9 = l7 * i;
+let mut a13 = memory.allocate_slice::[u64](9) else {
+log.send(7);
+xs.free();
+return;
+}
+assert l7 <= q9 && q9 <= 3;
+a13.free();
+batch_of = batch_of - 1;
+}
+let mut v10 = j;
+xs.free();
+return;
+}
+if 1 <= j && j - 1 < 8 {
+while 0 < v1 && batch_of + 1 == 1 + 2 * 3 decreases v1 {
+v1 = v1 - 1;
+}
+}
+let v15: usize = ((batch_of) % 99 * (batch_of) % 99);
+v1 = v1 -% n;
+xs.free();
+}

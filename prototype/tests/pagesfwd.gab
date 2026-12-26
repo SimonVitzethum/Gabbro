@@ -1,0 +1,16 @@
+// A single borrow of &mut pages forwarded on to a callee: the slice value itself
+// travels, and must not be loaded again (fault 6: `load %gab.slice, ptr %v`
+// through a slice value, which clang rejects).
+
+fn touch(page: &mut pages) -> usize {
+    return page.bytes().len;
+}
+fn fwd(page: &mut pages) -> usize {
+    return touch(page);
+}
+fn forwarded_pages() -> bool on test {
+    let mut page = pages.allocate(1) else return false;
+    let n = fwd(&mut page);
+    page.free();
+    return n > 0;
+}

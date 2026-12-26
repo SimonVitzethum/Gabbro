@@ -1,0 +1,21 @@
+// A fused product is folded like a sum, with an order that is stated.
+declare app: domain(memory: 8 << 20);
+declare crew: workers;
+
+fn fused(a: &[]f32, b: &[]f32) -> f32 requires a.len == b.len uses wait {
+    let mut total: f32 = 0.0;
+    for i in 0 ..< a.len on crew, lanes(16) { total = fma(a[i], b[i], total); }
+    return total;
+}
+
+fn no_order(a: &[]f32, b: &[]f32) -> f32 requires a.len == b.len uses wait {
+    let mut total: f32 = 0.0;
+    for i in 0 ..< a.len on crew { total = fma(a[i], b[i], total); } // approximate-result
+    return total;
+}
+
+fn other_place(a: &[]f32, b: &[]f32) -> f32 requires a.len == b.len uses wait {
+    let mut total: f32 = 0.0;
+    for i in 0 ..< a.len on crew, lanes(16) { total = fma(total, a[i], b[i]); } // passes-conflict
+    return total;
+}

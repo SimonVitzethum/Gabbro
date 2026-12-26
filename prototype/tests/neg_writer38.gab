@@ -1,0 +1,7 @@
+record Node { n: u32; next: published[Node, w]; }
+
+static first: published[Node, w] = published.empty();
+static w: locked[writer[w]] = locked.new(writer.new());
+static v: locked[writer[w]] = locked.new(writer.new()); // made-twice
+
+fn f() { let q: writer[w] = writer.new(); } // made-twice

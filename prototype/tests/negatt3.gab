@@ -1,0 +1,8 @@
+fn show(x: u32) { }
+const LOCALSHIFT: usize = 1 << 2;
+fn a1() { let xs: [std.linux.rings.OPERATIONS]u8 = [0; 4]; show(xs[0] as u32); } // type-mismatch
+fn ok1() { let xs: [std.linux.rings.OPERATIONS]u8 = [0; 64]; show(xs[0] as u32); }
+fn a2() { let xs: [LOCALSHIFT]u8 = [0; 2]; show(xs[0] as u32); } // type-mismatch
+fn a3() { let xs: [1 << 3]u8 = [0; 4]; show(xs[0] as u32); } // type-mismatch
+fn ok3() { let xs: [1 << 3]u8 = [0; 8]; show(xs[0] as u32); }
+fn ok4() { let xs: [4]u8 = [0; 4]; show(xs[0] as u32); }

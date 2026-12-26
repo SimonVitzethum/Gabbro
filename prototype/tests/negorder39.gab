@@ -1,0 +1,22 @@
+// A lock behind `items` of a list is one of the place where the list lies.
+use std.list.List;
+pub record Parts39 { few: List[locked[u64]] ; last: locked[u64] after Parts39.few; }
+
+pub fn add39(p: &Parts39, i: usize) uses lock p.few, wait {
+    if i >= p.few.len { return; }
+    with n = p.few.items()[i].lock() { *n +%= 1; }
+}
+pub fn unnamed39(p: &Parts39, i: usize) uses lock p.last, wait { // contract-missing
+    if i >= p.few.len { return; }
+    with n = p.few.items()[i].lock() { *n +%= 1; }
+}
+pub fn both39(p: &Parts39, i: usize) uses lock p.few, lock p.last, wait {
+    if i >= p.few.len { return; }
+    with n = p.few.items()[i].lock() { with m = p.last.lock() { *m = *n; } }
+}
+pub fn turned39(p: &Parts39, i: usize) uses lock p.few, lock p.last, wait {
+    if i >= p.few.len { return; }
+    with m = p.last.lock() {
+        with n = p.few.items()[i].lock() { *n = *m; } // lock-order
+    }
+}

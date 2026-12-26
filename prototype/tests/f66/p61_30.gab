@@ -1,0 +1,62 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare continue_in: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let cull = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = cull % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+continue_in.send(0);
+audit.send(1);
+let mut v23: u64 = (j + ((i)) - (((0)) +% (j)));
+if 3 == (1 +% j) {
+let v15: usize = 2;
+if 3 > v15 {
+} else {
+}
+if j <= 7 && j >= 3 {
+let q29 = j / j;
+assert q29 <= 2 && q29 <= j;
+if cull <= 1000 && 1 <= j && j <= 10 {
+let q33 = cull * j;
+assert cull <= q33 && q33 <= 10000;
+}
+}
+let v24: u64 = v15 as u64;
+let mut version = (((i)) + (cull) - cull);
+if i <= 64 && 1 <= i && i <= 2 {
+let q9 = i * i;
+let mut derive: u64 = j;
+assert i <= q9 && q9 <= 128;
+}
+} else {
+}
+let mut v11 = cull;
+let mut v8 = i;
+j = j +% cull;
+if cull <= 1000 && 1 <= j && j <= 3 {
+let q2 = cull * j;
+assert cull <= q2 && q2 <= 3000;
+continue_in.send(cull);
+if v8 >= 10 && v8 <= 99 && cull >= 10 && cull <= 99 {
+let q19 = v8 * cull;
+assert q19 >= 100;
+}
+if j <= 1 && 1 <= cull && cull <= 2 {
+let q13 = j * cull;
+if v8 <= 7 && v11 >= 1 && v11 <= 91 {
+let q17 = v8 % v11;
+assert q17 < v11 && q17 <= v8;
+}
+assert j <= q13 && q13 <= 2;
+}
+}
+xs.free();
+}

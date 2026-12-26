@@ -1,0 +1,11 @@
+// The numbers of a policy and of a clause.
+declare rules: policy(clause_steps: 60, checks: 1);
+fn over(a: u64, b: u64, c: u64, d: u64) requires a < b && b < c && c < d {
+    assert a < 5 ==> a < d;
+    assert (a & 0xFF) + (b & 0xFF) <= 510; // clause-undecided
+    assert @clause_steps(1_000_000) (a & 0xFF) + (b & 0xFF) <= 510;
+}
+fn one(n: u32) -> bool { check n % 2 == 0 else return false; return true; }
+fn two(n: u32) -> bool { check n % 2 == 1 else return false; return true; } // check-limit
+fn small(n: u32) requires @clause_steps(1) n + 1 != 7 && n != 8 {}
+pub fn asks(n: u32) requires n > 9 { small(n); } // clause-undecided

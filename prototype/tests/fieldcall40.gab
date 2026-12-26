@@ -1,0 +1,13 @@
+record S[N: usize] { used: usize; invariant used <= N; }
+@field fn S.len(self: &Self) -> usize ensures result == self.used && result <= N { return self.used; }
+fn a(s: &mut S[8]) ensures s.len == 0 { s.used = 0; }
+record S2[N: usize] { used: usize; invariant used <= N; }
+@field fn S2.len(self: &Self) -> usize ensures result == self.used { return self.used; }
+fn b(s: &mut S2[8]) ensures s.len == 0 { s.used = 0; }
+record S3[N: usize] { used: usize; invariant used <= N; }
+@field fn S3.len(self: &Self) -> usize ensures result <= N && result == self.used { return self.used; }
+fn c(s: &mut S3[8]) ensures s.len == 0 { s.used = 0; }
+record S4[N: usize] { used: usize; invariant used <= N; }
+@field fn S4.size(self: &Self) -> usize ensures result <= N { return self.used; }
+fn d(s: &mut S4[8]) ensures s.size == 0 { s.used = 0; }
+fn e(s: &mut S4[8]) { s.used = 0; assert s.size == 0; }

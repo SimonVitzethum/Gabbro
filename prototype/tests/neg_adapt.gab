@@ -1,0 +1,23 @@
+use std.text;
+use std.walks;
+
+fn count(line: &[]u8, least: usize) -> usize {
+    let mut n: usize = 0;
+    for x in text.words(line).kept(|x| x.len > least) { n +%= x.len; }
+    return n;
+}
+
+fn held(row: &mut [64]u8) -> usize {
+    let mut n: usize = 0;
+    for x in text.words(row).kept(|x| x.len > 10) {
+        row[0] = 0; // borrow-conflict
+        n +%= x.len;
+    }
+    return n;
+}
+
+fn wrong(line: &[]u8) -> usize {
+    let mut n: usize = 0;
+    for x in text.words(line).kept(|x| *x > 3) { n +%= x.len; } // type-mismatch
+    return n;
+}

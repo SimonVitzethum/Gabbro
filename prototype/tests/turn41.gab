@@ -1,0 +1,42 @@
+// Turned indices behind a barrier: every lane has written its own place, so every place is written.
+const N: usize = 64;
+
+pub fn turned(to: &mut []u32) on grid(to.len, group: 64) requires to.len % 64 == 0 {
+    let part = group.memory::[u32, N]();
+    part[group.lane] = group.lane as u32;
+    group.barrier();
+    to[lane.index] = part[(group.lane + 5) % N];
+}
+
+pub fn turned_by(to: &mut []u32, by: usize) on grid(to.len, group: 64) requires to.len % 64 == 0 && by < 64 {
+    let part = group.memory::[u32, N]();
+    part[group.lane] = group.lane as u32;
+    group.barrier();
+    to[lane.index] = part[(group.lane + by) % N];
+}
+
+pub fn turned_write(to: &mut []u32) on grid(to.len, group: 64) requires to.len % 64 == 0 {
+    let part = group.memory::[u32, N]();
+    part[(group.lane + 7) % N] = group.lane as u32;
+    group.barrier();
+    to[lane.index] = part[group.lane];
+}
+
+pub fn turned_write_by(to: &mut []u32, by: usize) on grid(to.len, group: 64) requires to.len % 64 == 0 && by < 64 {
+    let part = group.memory::[u32, N]();
+    part[(group.lane + by) % N] = group.lane as u32;
+    group.barrier();
+    to[lane.index] = part[group.lane];
+}
+
+pub fn back(to: &mut []u32) on grid(to.len, group: 64) requires to.len % 64 == 0 {
+    let part = group.memory::[u32, N]();
+    part[N - 1 - group.lane] = group.lane as u32;
+    group.barrier();
+    to[lane.index] = part[group.lane];
+}
+
+pub fn folded(bins: &[]u32, to: &mut []u32) on grid(to.len, group: 64) requires to.len % 64 == 0 && bins.len == 64 {
+    let low = group.min(group.lane as u32);
+    to[lane.index] = bins[low as usize];
+}

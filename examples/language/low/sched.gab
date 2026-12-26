@@ -1,15 +1,14 @@
-// A scheduler with fixed priorities, a timer tick and context switches by the language's operations.
-// The ready queue is the library's PriorityQueue, one per processor and reached only under `quiet`:
-// the highest priority runs
-// first, and among equals the one that came first. Threads enter it with the priority they were prepared
-// with, and `boost` raises a waiting thread by its number without changing its turn. A tick that finds a
-// thread to preempt hands the interrupted thread to `enqueue` through the switch itself: the registers
-// are saved first, so another processor may continue the new thread while the old one is parked in the
-// queue. The tick also counts itself per processor, which the test reads back.
+// A scheduler with fixed priorities, a timer tick and context switches by the language's operations. The ready
+// queue is the library's PriorityQueue, one per processor and reached only under `quiet`: the highest priority
+// runs first, and among equals the one that came first. A thread enters with the priority it was prepared with,
+// and `boost` raises a waiting one by its number without changing its turn.
 //
-// One program has one scheduler interface (section 16.5): this one is PriorityScheduler, so a thread
-// below the highest priority is promised nothing, and every wait that is not a lock or a join carries
-// a deadline. The queues are per processor, so the tick needs no lock that it could wait behind.
+// A tick asks for a thread that is not below the one it interrupted, so the best ready thread runs after every
+// tick, and equals take turns. The switch hands the interrupted thread to `enqueue` after its registers are
+// saved. A thread stays with the processor on which it was added; kernel/threads.gab has one queue for all.
+//
+// A thread below the highest priority is promised nothing, and every wait that is not a lock or a join carries a
+// deadline (section 16.5). The queues are per processor, so the tick has no lock to wait for.
 
 use std.schedulers.PriorityQueue;
 
@@ -22,16 +21,20 @@ fn put(thread: own[execution], q: &mut cpu.quiet) else Rejected[own[execution]] 
     let _ = ready.mine_mut(q).add(thread)?;
 }
 
-fn take_next(q: &mut cpu.quiet) -> own[execution] else Empty costs 8000 {
-    return ready.mine_mut(q).next()?;
+fn take_next(q: &mut cpu.quiet, least: u8) -> own[execution] else Empty
+    ensures result.priority >= least
+    costs 8000
+{
+    return ready.mine_mut(q).next(least)?;
 }
 
-/// The tick: the next timer is set first, then the interrupted thread is switched for the best waiting one.
+/// The tick: the next timer is set first, then the interrupted thread gives way to one that is not below it.
 fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
     timer.set(q, time.milliseconds(5).from_now());
     ticks.add(q, 1);
     let mut running = cpu.interrupted(q) else return;
-    let thread = take_next(&mut running) else return;
+    let least = running.priority;
+    let thread = take_next(&mut running, least) else return;
     running.switch(thread, enqueue);
 }
 
@@ -39,15 +42,10 @@ fn enqueue(old: own[execution], q: &mut cpu.quiet) {
     put(old, q) else { cpu.stop(); }
 }
 
-/// Gives a new thread to the processors and wakes those that idle.
-pub fn add(thread: own[execution]) else Rejected[own[execution]] uses write ready, quiet, machine {
-    with q = cpu.interrupts_off() {
-        let _ = ready.mine_mut(q).add(thread)?;
-    }
-    interrupts.call(cpu.others());
+/// Gives a new thread to this processor.
+pub fn add(thread: own[execution]) else Rejected[own[execution]] uses write ready, quiet {
+    with q = cpu.interrupts_off() { let _ = ready.mine_mut(q).add(thread)?; }
 }
-
-fn look_again() on interrupt(line: .call, priority: 1) { }
 
 /// Raises a waiting thread to at least `at_least`; a thread that is not waiting is unchanged.
 pub fn boost(number: u64, at_least: u8) uses write ready, quiet {
@@ -63,7 +61,7 @@ fn tick_total() -> u64 {
 pub fn run_next(q: &mut cpu.quiet) -> never uses write ready, switch, wait event, machine {
     timer.set(q, time.milliseconds(5).from_now());
     loop {
-        let thread = take_next(q) else {
+        let thread = take_next(q, 0) else {
             cpu.wait_for_interrupt(q);
             continue;
         }
@@ -74,7 +72,7 @@ pub fn run_next(q: &mut cpu.quiet) -> never uses write ready, switch, wait event
 pub fn exit_thread() -> never uses write ready, switch, finish, wait event, quiet {
     with q = cpu.interrupts_off() {
         loop {
-            let thread = take_next(q) else {
+            let thread = take_next(q, 0) else {
                 cpu.wait_for_interrupt(q);
                 continue;
             }
@@ -99,7 +97,7 @@ fn counts_its_ticks() -> bool on test {
 fn boost_unknown_thread_is_quiet() -> bool on test {
     boost(18446744073709551615, 200);
     with q = cpu.interrupts_off() {
-        let thread = take_next(q) else return true;
+        let thread = take_next(q, 0) else return true;
         put(thread, q) else { cpu.stop(); }
     }
     return false;

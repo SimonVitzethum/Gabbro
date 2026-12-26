@@ -1,7 +1,7 @@
 # Low-level forms: what the model and the compiler owe
 
 The syntax of kernels, drivers, guests and accelerators is defined in [SYNTAX.md](SYNTAX.md), sections 16 to 20, with
-the platform description in section 5 and portability in section 29. This document holds what that definition does
+platforms and portability in section 21. This document holds what that definition does
 not contain: the neutral state behind the forms, the theorem or protocol each form owes, the hardware facts they rest
 on, and the order in which they are built and tested. Section numbers are referred to by other documents and by the
 inventory in `core/`.
@@ -12,7 +12,7 @@ inventory in `core/`.
    concepts, not instructions.
 2. The machine IR and the target tables belong to the compiler. One generic theorem per form covers every program.
 3. What is specific to a platform is data of the platform description. The kernel is the same source on x86-64,
-   AArch64 and RISC-V 64; gate K6 measures that its difference is zero lines.
+   AArch64 and RISC-V 64; that its difference is zero lines is measured (PLAN-COMPILER-READY.md §4, N4).
 4. A register that a form manages cannot be declared. Another register needs a modelled effect; a hardware contract
    does not replace a missing rule.
 5. Execution may begin at the reset vector, in any state the hardware has.
@@ -94,9 +94,9 @@ the firmware ends it. Firmware that stays resident has a row with its asynchrono
   replaced and unloaded in any order, is an accepted program. `Genuine` is established by the program.
 - Replacement takes effect in one step after a grace period; the state migration ensures the invariants of the new
   module.
-- The program's own code can be rearranged at run time from the relocation table of its image (PLAN-COMPILER-READY
-  C14): a new arrangement is published, every thread changes at its next safe point, the old one is revoked after a
-  grace period. Code addresses are found from the compiler's maps, since no integer is one.
+- The program's own code can be rearranged at run time from the relocation table of its image: a new arrangement is
+  published, every thread changes at its next safe point, the old one is revoked after a grace period. Code addresses
+  are found from the compiler's maps, since no integer is one.
 - Microcode is accepted by revision; each revision has a row.
 - Images for accelerators are built per family; retirement waits for every ticket before the mapping ends.
 
@@ -150,8 +150,8 @@ at the end.
 
 ### 4.19 Inventory
 
-The constructs and their counts by row of PLAN-COMPILER-READY; each needs a rule, an `accepts` rule, a satisfiability
-lemma and a lowering theorem.
+The constructs and their counts, by the rows of PLAN-COMPILER-READY.md §1, which gives their steps. Each needs a rule of
+the model, a rule of the checker, a satisfiability lemma and its case of `lower_correct`.
 
 | Row | Area | Count |
 |---|---|---|
@@ -247,12 +247,12 @@ the memory model. Where an address came from is never an assumption.
 
 ## 7. Order and validation
 
-Model first, with rule, preservation and satisfiability per form; then the theorem that no path reaches privileged
-state without a form; then parser and checker; then the compiler. Validation runs for each form a program that uses
-it and one that must be refused: start from reset and firmware, translation with invalidation, interrupts, a second
-processor, copies from user memory, a transfer with and without a translation unit, quarantine after a time-out, a
-module loaded, replaced and unloaded, a guest from its own reset, suspend with a new start of the devices, a world
-switch.
+The order is that of PERFECT-MODEL §8: what changes the state of the machine enters in M₀.0c, the forms in group 4 of
+M₀.1, accelerators in group 5. With group 4 goes the theorem that no path reaches privileged state without a form.
+Validation runs for each form a program that uses it and one that must be refused: start from reset and firmware,
+translation with invalidation, interrupts, a second processor, copies from user memory, a transfer with and without a
+translation unit, quarantine after a time-out, a module loaded, replaced and unloaded, a guest from its own reset,
+suspend with a new start of the devices, a world switch.
 
 ## 8. Limits
 

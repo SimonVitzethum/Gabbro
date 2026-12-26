@@ -1,0 +1,57 @@
+pub fn twice(a: f32, b: f32, xs: &[4]u32) -> u32 {
+    let x = a + b;
+    let y = a + b;
+    if same_bits(x, y) { return 0; }
+    return xs[9]; // index-unproven
+}
+
+pub fn root(a: f32, xs: &[4]u32) -> u32 {
+    let x = math.sqrt(a);
+    let y = math.sqrt(a);
+    if same_bits(x, y) { return 0; }
+    return xs[9]; // index-unproven
+}
+
+fn sum(a: f32, b: f32) -> f32 { return a + b; }
+
+pub fn called(a: f32, b: f32, xs: &[4]u32) -> u32 {
+    if same_bits(sum(a, b), sum(a, b)) { return 0; }
+    return xs[9]; // index-unproven
+}
+
+pub fn number(a: f32, b: f32, xs: &[4]u32) -> u32 {
+    let x = a + b;
+    let y = a + b;
+    if x != x || same_bits(x, y) { return 0; }
+    return xs[9];
+}
+
+pub fn seen(a: f32, b: f32, xs: &[4]u32) -> u32 {
+    if bits_as::[u32](a + b) == bits_as::[u32](a + b) { return 0; }
+    return xs[9]; // index-unproven
+}
+
+fn total(xs: &[4]f32) -> f32 {
+    let mut s: f32 = 0.0;
+    for x in xs { s += *x; }
+    return s;
+}
+
+fn total_bits(xs: &[4]f32) -> u32 { return bits_as::[u32](total(xs)); }
+
+pub fn totals(a: &[4]f32, xs: &[4]u32) -> u32 {
+    if same_bits(total(a), total(a)) { return 0; }
+    return xs[9]; // index-unproven
+}
+
+pub fn totals_seen(a: &[4]f32, xs: &[4]u32) -> u32 {
+    if total_bits(a) == total_bits(a) { return 0; }
+    return xs[9]; // index-unproven
+}
+
+pub fn totals_equal(a: &[4]f32, xs: &[4]u32) -> u32 {
+    let x = total(a);
+    let y = total(a);
+    if x != x || x == y { return 0; }
+    return xs[9];
+}

@@ -1,0 +1,52 @@
+// app_1.gab
+pub interface Key {
+    fn hash(self: &Self) -> u64;
+    fn same(self: &Self, other: &Self) -> bool;
+}
+
+pub record Map[K: Key + small, V: small, N: usize] {
+    entries: [N]optional[Pair[K, V]];
+    invariant N > 0 && N <= 1 << 32;
+}
+
+record Pair[K: Key + small, V: small] {
+    key: K;
+    value: V;
+}
+
+pub record Missing;
+
+pub fn Map.find[K: Key + small, V: small, N: usize](self: &Map[K, V, N], wanted: &K) -> &V from self else Missing {
+    let first = (wanted.hash() % N as u64) as usize;
+    for step in 0 ..< N {
+        match &self.entries[(first + step) % N] {
+            .some(value: pair) => {
+                if pair.key.same(wanted) {
+                    return &pair.value;
+                }
+            }
+            .none => {
+                fail Missing();
+            }
+        }
+    }
+    fail Missing();
+}
+
+pub fn Map.insert[K: Key + small, V: small, N: usize](self: &mut Map[K, V, N], k: K, v: V) -> unit else Full[V] {
+    let first = (k.hash() % N as u64) as usize;
+    for step in 0 ..< N {
+        let i = (first + step) % N;
+        match &self.entries[i] {
+            .some(value: pair) => {
+                if !pair.key.same(&k) {
+                    continue;
+                }
+            }
+            .none => { }
+        }
+        self.entries[i] = .some(value: Pair(key: k, value: v));
+        return;
+    }
+    fail Full(value: v);
+}

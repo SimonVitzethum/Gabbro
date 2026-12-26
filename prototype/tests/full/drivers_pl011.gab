@@ -1,0 +1,43 @@
+// drivers/pl011.gab
+use kernel.board.Console;
+use kernel.board.ConsoleFailed;
+
+pub layout Registers {
+    data: register[u32, .write] at 0x00;
+    status: register[u32, .read] at 0x18 {
+        cannot_send: bool at 5;
+    }
+    divisor: register[u32, .write] at 0x24;
+    fraction: register[u32, .write] at 0x28;
+    line: register[u32, .write] at 0x2C;
+    control: register[u32, .write] at 0x30;
+}
+
+pub record Pl011 {
+    pub uart: device[Registers];
+    pub divisor: u32;
+    pub fraction: u32;
+}
+
+implement drivers.Prepared for Pl011 {
+    fn prepare(self: &mut Self) -> unit else drivers.NotReady {
+        self.uart.control.write(0);
+        self.uart.divisor.write(self.divisor);
+        self.uart.fraction.write(self.fraction);
+        self.uart.line.write(0x70);
+        self.uart.control.write(0x101);
+    }
+}
+
+implement Console for Pl011 {
+    fn write(self: &mut Self, bytes: &[]u8) -> unit else ConsoleFailed {
+        for byte in bytes {
+            while self.uart.status.cannot_send.read() bounded 100_000 {
+                cpu.relax();
+            } else {
+                fail ConsoleFailed();
+            }
+            self.uart.data.write(*byte as u32);
+        }
+    }
+}

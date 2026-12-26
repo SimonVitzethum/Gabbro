@@ -16,7 +16,7 @@ pub record Deque[T: type, H: heap = heap] {
 
 pub fn Deque.create(room: usize) -> Self else OutOfMemory
     requires room <= 1 << 42
-    ensures result.count == 0 && result.places.len == room
+    ensures result.len == 0 && result.places.len == room
     uses allocate
 {
     let places: own[[]optional[T], H] = memory.allocate_empty(room)?;

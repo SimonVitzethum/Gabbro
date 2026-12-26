@@ -1,0 +1,15 @@
+// Two types of one name in different modules keep their own methods: drivers.card has a
+// Card whose read takes a sector and a target; this module's Card reads its own value.
+// The wrong one's read is refused by this module's signature, not taken for it.
+
+pub record Card {
+    v: u32;
+}
+
+pub fn Card.read(self: &Card) -> u32 ensures result == self.v { return self.v; }
+
+fn probe(c: &Card) -> u32 requires c.read() == c.v { return c.read(); }
+
+fn bad(c: &Card) -> u32 { return c.read(1); } // argument-mismatch
+
+fn make() -> Card { return Card(v: 3); }

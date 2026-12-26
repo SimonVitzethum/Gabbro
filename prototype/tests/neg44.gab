@@ -1,0 +1,23 @@
+// a lock behind a borrow stands in the order under the name of its place
+static a: locked[u32] = locked.new(0);
+static b: locked[u32] after a = locked.new(0);
+static ring: [4]locked[u32] = [locked.new(0); 4];
+pub record Node { pub size: locked[u32]; pub pages: locked[u32] after Node.size; }
+pub fn a1() uses lock a, lock b, wait { let l = &a; let m = &b; with x = l.lock() { with y = m.lock() { *y = *x; } } }
+pub fn a2() uses lock a, lock b, wait { let l = &a; let m = &b; with y = m.lock() { with x = l.lock() { *y = *x; } } } // lock-order
+pub fn a3() uses lock a, lock b, wait { let l = &a; with y = b.lock() { with x = l.lock() { *y = *x; } } } // lock-order
+pub fn a4() uses lock a, wait { let l = &a; with y = l.lock() { with x = a.lock() { *y = *x; } } } // lock-order
+pub fn b1(n: &Node) uses lock n.size, lock n.pages, wait { let s = &n.size; with x = s.lock() { with y = n.pages.lock() { *y = *x; } } }
+pub fn b2(n: &Node) uses lock n.size, lock n.pages, wait { let s = &n.size; with y = n.pages.lock() { with x = s.lock() { *y = *x; } } } // lock-order
+pub fn b3(n: &Node, m: &Node) uses lock n.size, wait { let s = &n.size; let t = &m.size; with y = s.lock() { with x = t.lock() { *y = *x; } } } // lock-order
+pub fn c1(k: bool) uses lock a, lock b, wait { let mut l = &a; if k { l = &b; } with x = l.lock() { *x = 1; } }
+pub fn c2(k: bool) uses lock a, lock b, wait { let mut l = &a; if k { l = &b; } with y = b.lock() { with x = l.lock() { *x = 1; } } } // lock-order
+fn take(l: &locked[u32]) uses lock l, wait { with x = l.lock() { *x = 1; } }
+pub fn d1() uses lock a, lock b, wait { let l = &a; with y = a.lock() { take(&b); } }
+pub fn d2() uses lock a, lock b, wait { let l = &a; with y = b.lock() { take(l); } } // lock-order
+pub fn e1() uses lock ring, wait { for l in &ring { with x = l.lock() { *x = 1; } } }
+pub fn e2() uses lock ring, wait { for l in &ring { for m in &ring { with x = l.lock() { with y = m.lock() { *x = *y; } } } } } // lock-order
+pub fn f1() uses lock a, wait { let l = &a; with x = l.lock() { *x = 1; } }
+pub fn f2() { let l = &a; with x = l.lock() { *x = 1; } } // contract-missing
+pub record Holds { l: &locked[u32]; }
+pub fn g1(h: &Holds) uses lock a, wait { with x = h.l.lock() { *x = 1; } } // lock-order

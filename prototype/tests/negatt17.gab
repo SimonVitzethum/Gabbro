@@ -1,0 +1,36 @@
+// Attacks: Map, slice and arena ensures; quarantine; draws; needs through a generic.
+use std.map.Map;
+use gabbro.memory.arena, gabbro.memory.item;
+use compute.histogram.ComputeBoard;
+
+fn bad_get(m: &mut Map[u32, u32]) -> u32 { return *m.get(1); } // failure-unhandled
+fn bad_len(m: &mut Map[u32, u32]) uses allocate { let old = m.put(1, 2) else return; assert m.len == 999; } // assert-unproven
+fn ok_len(m: &mut Map[u32, u32]) requires m.len == 0 uses allocate { let old = m.put(1, 2) else return; assert m.len <= 1; }
+
+pub fn bad_split(xs: &mut []u8) -> usize { let (left, right) = xs.split(3); return left.len + right.len; } // requires-unproven
+fn ok_split(xs: &mut []u8) -> usize { let (left, right) = xs.split(0); return left.len + right.len; }
+
+fn bad_after_reset(a: &mut arena[u32]) -> u32 uses allocate { let i = a.add(3) else return 0; a.reset(); return *a.get(i); } // failure-unhandled
+fn bad_index(a: &mut arena[u32]) -> u32 uses allocate { let i = a.add(3) else return 0; assert a.index(i) == 999; return 1; } // assert-unproven
+fn ok_index(a: &mut arena[u32]) -> u32 requires a.len == 0 uses allocate { let i = a.add(3) else return 0; assert a.index(i) == 0; return 1; }
+
+declare board: platform[ComputeBoard];
+fn zero_(xs: &mut []u32) on batch { accelerator.fill_zero(target: xs); }
+
+pub layout Vertex { place: [4]f32 at 0; uv: [2]f32 at 16; layer: u32 at 24; }
+record Corner { place: graphics.clip_position; uv: graphics.smooth[vec[f32, 2]]; layer: graphics.flat[u32]; }
+fn corner(vertices: &[]Vertex) -> Corner on vertices(vertices.len) {
+    let v = &vertices[lane.index];
+    return Corner(place: graphics.position(v.place as vec[f32, 4]), uv: v.uv as vec[f32, 2], layer: v.layer);
+}
+fn shade_bad(c: Corner) -> u8 on fragments { return 1; } // kernel-form
+fn shade(c: Corner, picture: &texture.image[.rgba8, 2], linear: texture.Sampler) -> optional[vec[f32, 4]] on fragments {
+    if c.layer == 0 { return .none; }
+    return .some(texture.sample(picture, &linear, c.uv, c.uv.across(), c.uv.down()));
+}
+declare solid: pipeline(vertex: corner, fragment: shade, cull: .back, depth: .less, blend: .replace);
+pub fn frame_bad(vertices: &[]Vertex, picture: &texture.image[.rgba8, 2], linear: texture.Sampler, color: &mut texture.image[.rgba8, 2], depth: &mut texture.image[.d32, 2]) on batch {
+    solid.draw(count: vertices.len, instances: 1, vertices, picture, linear, color, depth); // requires-unproven
+}
+
+fn fetch_generic[T: integer](x: &atomic[T]) -> T { return x.fetch_or(1, .relaxed); } // type-mismatch

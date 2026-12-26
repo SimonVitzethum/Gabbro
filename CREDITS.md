@@ -47,6 +47,7 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | D, C++ | `inout` functions, `this auto&& self`: one function for the constant and the changeable argument | `&mut?` at a parameter and at the result declares `f` and `f_mut`; both are checked where they are declared, and the name at the call says which one it is |
 | Zig | `errdefer` | `defer else { ... }`, for the values that are still there; a call that fails gives them back under their names |
 | Rust | `{name}` in the text of `format!`, a trait for what a type prints | a text with holes is an array of parts and an ordinary value; a type gives as many parts as it says; no macro, no formatting before the call that writes |
+| Rust | `pub use`, a module that shows names of another | the same words, for sets of effects too; a set that is private there stays private |
 | Rust | `if` and `match` as values | behind `=` and `return` only, one value per arm, so no statement hides in an expression |
 | Rust, Go | a project file with dependencies by name, a lock file written by the tool, sums of the texts | the file is a declaration of the language; a hash stands in the lock file alone, with the rights that a library asks for |
 | Rust, Go | `std::process::Command`, `os/exec`: a file, arguments that stay apart, streams that are named | an order is one record; nothing else that is open goes over, and how the program ended must be taken |
@@ -71,10 +72,10 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | C | blocks in braces, `;`, compound assignment, most operators | `&`, `\|`, `^` and shifts are not mixed with other operators without parentheses |
 | C++ | the names of the orders of atomic accesses: `relaxed`, `acquire`, `release` | written `.relaxed`, `.acquire`, `.release` |
 
-Similar to, without a claim of origin: number types with a range and Ada's subtypes; `protocol` and session types; `uses`
-in a head and effect systems; `on grid` and the grids of accelerator languages.
+Similar to, without a claim of origin: number types with a range and Ada's subtypes; `protocol` and session types;
+`uses` in a head and effect systems; `on grid` and the grids of accelerator languages.
 
-The reference procedure that decides clauses (SYNTAX.md, section 22.7) puts known methods together: search that learns
+The search described in CLAUSE-SEARCH.md puts known methods together: search that learns
 a clause from each contradiction, the simplex method with bounds, Bland's rule, Gomory cuts, and instances of properties
 of arrays at index terms.
 

@@ -1,0 +1,144 @@
+use std.files.Reader, std.list.List, std.text;
+
+declare app: domain(level: .secret, memory: 8 << 20);
+declare anybody: party;
+declare friend: party(level: .secret);
+declare loose: traffic_keys(began: "a", answered: "b") to anybody; // flow-forbidden
+declare held: traffic_keys(began: "k", answered: "h", prefix: "quic ") to friend;
+declare ends: traffic_keys(began: "c", answered: "s") to friend;
+
+layout Quiet { go: register[u32, .starts] at 0; }
+layout Busy2 { buffer: register[device_address[self, .shared, 4096], .write] at 0; go: register[u32, .starts] at 8; }
+
+interface Board { declare nic: device[Busy2]; declare gpu: accelerator(most: 1); declare leds: device[Quiet]; }
+declare board: platform[Board];
+
+// a number is no address
+fn a1(d: &device[Busy2], a: u64) { d.buffer.write(a); } // type-mismatch
+fn a2(d: &device[Busy2], p: &lent[pages, d, .shared]) { d.buffer.write(p.address(0, 4096)); }
+fn a3(d: &device[Busy2], e: &device[Busy2], p: &lent[pages, e, .shared]) { d.buffer.write(p.address(0, 4096)); } // type-mismatch
+fn a4(d: &device[Busy2], a: u64) { d.buffer.write(bits_as::[device_address[board.nic, .shared, 4096]](a)); } // type-mismatch
+layout Message { m: register[interrupts.message_target, .write] at 0; }
+fn a5(d: &device[Message], a: u64) { d.m.write(a); } // type-mismatch
+
+// taking away can fail
+fn b1(l: lent[pages, space, .read_write]) -> lent[pages, space, .read] else Quarantined uses wait confirmation { return l.allow::[.read]()?; }
+fn b2(l: lent[pages, space, .read_write]) -> lent[pages, space, .read] uses wait confirmation { return l.allow::[.read](); } // failure-unhandled
+fn b3(l: lent[pages, space, .read_write]) uses wait confirmation { let p = l.take_back(); } // failure-unhandled
+fn b4(t: &mut translation.table, i: usize) requires i < translation.entries { let s = t.take(i) else return; } // value-leaked
+fn b5(t: &mut translation.table, i: usize) -> own[pages] requires i < translation.entries { return t.take(i); } // type-mismatch
+
+// a place is under one value
+fn c1(p: own[pages]) -> own[pages] else Quarantined {
+    let l = lend p to anybody for .read else e { return e.value; }
+    p.free(); // used-after-move
+    return l.take_back()?;
+}
+
+// labels in generic code
+pub fn is_in[T: readable](xs: &[]T, x: T) -> bool { for y in xs { if *y == x { return true; } } return false; }
+fn g1(xs: &[]secret[u8], x: secret[u8]) -> bool { return is_in(xs, x); } // type-mismatch
+fn g2(xs: &[]u8, x: u8) -> bool { return is_in(xs, x); }
+fn g3[T: plain](a: T, b: T) -> bool { return a == b; } // type-mismatch
+fn g4[T: small](a: T, b: T) -> (first: T, second: T) { return first: b, second: a; }
+fn g5(a: secret[u8], b: secret[u8]) -> secret[u8] { let (first: x, second: y) = g4(a, b); return x ^ y; }
+pub fn g6[T: number](a: T, b: T) -> bool { return a < b; }
+fn g7(a: secret[u8], b: secret[u8]) -> bool { return g6(a, b); } // type-mismatch
+fn g8(a: secret[f32]) -> secret[f32] { return a * a; } // secret-timing
+fn g9(a: secret[f32]) -> secret[f32] { return math.exp(a); } // type-mismatch
+fn h1(key: &[]secret[u8]) -> u64 { return text.hash(key, 1); } // type-mismatch
+fn h2(a: secret[u32], b: secret[u32]) -> secret[u32] { return a / b; } // secret-timing
+fn h3(t: &mut List[secret[u8]], x: secret[u8]) else Failed uses allocate { t.push(x)?; }
+fn h4(xs: &[]secret[u8]) -> secret[bool] { return same_bits(xs[0], xs[1]); } // type-mismatch
+layout Leak { key: secret[u32] at 0; } // outside-type
+
+// what proves something is not plain
+fn k1(x: &mut []u32) on grid(x.len, group: 64) {
+    let mine = group.rank_by(lane.index % 4, 4);
+    let other = group.broadcast(mine, 0); // type-mismatch
+    x[lane.index] = 1;
+}
+fn k2(x: &mut []u32) on grid(x.len, group: 64) {
+    let m = group.memory::[rank, 64](); // type-mismatch
+    x[lane.index] = 1;
+}
+fn k3(x: &mut []u32) on grid(x.len, group: 64) {
+    let l = group.broadcast(lane, 0); // type-mismatch
+    x[lane.index] = 1;
+}
+fn k4(s: lent[offsets, board.gpu, .read_write]) -> own[offsets, pages] else Quarantined { return s.take_back()?; } // type-mismatch
+fn k5(s: lent[offsets, board.gpu, .read_write]) -> own[offsets, pages] else Failed requires s.blocks > 0 {
+    let sums = s.take_back()?;
+    if sums.len == 0 { sums.free(); fail Failed(); }
+    return offsets.from_sums(sums) else e { e.value.free(); fail Failed(); }
+}
+
+// one sealer for one key
+fn s1(s: &mut crypto.session_secret[.mine]) -> crypto.Opener[crypto.Aes128Gcm] else Failed {
+    let (o, start) = s.opener::[crypto.Aes128Gcm]()?; // type-mismatch
+    return o;
+}
+fn s2(o: &crypto.Opener[crypto.Aes128Gcm], text: &[]secret[u8], out_text: &out []u8) requires text.len == out_text.len {
+    o.seal("", text, out_text); // name-unknown
+}
+fn s3(key: &[32]secret[u8]) -> crypto.Sealer[crypto.ChaCha20Poly1305] { return crypto.Sealer.import(key); } // name-unknown
+fn s4(key: &[16]secret[u8]) -> crypto.Opener[crypto.Aes128Gcm] { return crypto.Opener.import(key); }
+fn s5() -> key[.exchange] uses random { let (mine, public) = crypto.exchange_begin::[anybody](); return mine; } // flow-forbidden
+fn s6() -> key[.exchange] uses random { let (mine, public) = crypto.exchange_begin::[friend](); return mine; }
+fn s7(k: crypto.Sealer[crypto.Aes128Gcm]) -> (a: crypto.Sealer[crypto.Aes128Gcm], b: crypto.Sealer[crypto.Aes128Gcm]) {
+    return a: k, b: k; // used-after-move
+}
+
+// a module that is loaded
+pub interface Plugin { fn run(self: &Self, x: u32) -> u32; }
+
+// matrix, floats, sums
+fn m1(o: &offsets, i: usize) -> u32 { return o[i]; } // type-mismatch
+
+// who confines a device
+interface Three { declare one: device[Busy2]; declare two: device[Busy2]; declare three: device[Busy2]; declare four: device[Busy2]; declare five: device[Quiet]; }
+declare board_three: platform[Three];
+declare small_board: platform(
+    architecture: .aarch64, page_sizes: [4096], translation_levels: 4, processors: 1,
+    boot: .direct, interrupt_controller: .distributor(shared: 0x0800_0000, processor: 0x080A_0000),
+    timer: .per_processor(line: 30), memory: [area(start: 0x4000_0000, size: 0x0800_0000)],
+    has: [.device_reads_quiet]);
+implement Three for small_board {
+    declare one: device[Busy2](window: 0x0900_0000); // declaration-argument
+    declare two: device[Busy2](window: 0x0901_0000, transfers: .none); // device-unconfined
+    declare three: device[Busy2](window: 0x0902_0000, transfers: .within(pages: 4, layouts: [Quiet])); // device-unconfined
+    declare four: device[Busy2](window: 0x0903_0000, transfers: .within(pages: 4, layouts: [Busy2]));
+    declare five: device[Quiet](window: 0x0904_0000, transfers: .none);
+}
+layout Hidden { raw: [8]u8 at 0; }
+layout Ring { data: device_part[self, .read_write] at 0 { address: u64 at 0; length: u32 at 64; } }
+fn w2(l: &mut lent[pages, board_three.four, .shared]) requires size_of::[Hidden]() <= l.len {
+    let zero: [8]u8 = [0; 8];
+    let h = l.as_layout_mut::[Hidden](); // device-unconfined
+    shared.copy_out(&zero, &mut h.raw);
+}
+fn w3(l: &mut lent[pages, board_three.four, .shared]) { l.write(0, "address"); } // device-unconfined
+
+// calls with addresses that are numbers
+type Fill = fn(file: u32, data: &pages, count: usize) -> i64 else host.Refused;
+declare by_number: outside_call[Fill](name: "read") to host.system; // outside-type
+
+// functions of a module that is loaded
+declare builder: party(signs: [7; 32]);
+type Step = fn(x: u32) -> u32 costs 100;
+pub interface Tells { fn step(self: &Self) -> Step; }
+fn n1(m: &code.Module[Plugin, .running]) -> u32 { return m.run(3); }
+fn n2(m: &code.Module[Plugin, .running]) -> Step { return m.run; } // borrow-stored
+fn n3(bytes: &[]u8, p: own[pages]) -> code.Module[Tells, .loaded] else Rejected[own[pages]] {
+    return code.load::[Tells, builder](bytes, into: p, least: 1)?; // borrow-escapes
+}
+fn n4(bytes: &[]u8, p: own[pages]) -> code.Module[Plugin, .loaded] else Rejected[own[pages]] {
+    return code.load::[Plugin, builder](bytes, into: p, least: 1)?;
+}
+fn n5(bytes: &[]u8, p: own[pages]) -> code.Module[Plugin, .loaded] else Rejected[own[pages]] {
+    return code.load::[Plugin, anybody](bytes, into: p, least: 1)?; // declaration-argument
+}
+fn side1(s: &mut crypto.session_secret[.answered]) else crypto.Used { let (mine: a, theirs: b) = ends.directions(s, "")?; a.free(); b.free(); }
+fn side2(s: &mut crypto.session_secret[.mine]) else crypto.Used { let (a, b) = ends.directions(s, "")?; a.free(); b.free(); } // requires-unproven
+fn side3(theirs: &[32]u8) -> crypto.session_secret[.began] else Failed uses random { let (s, public) = crypto.exchange_answer::[friend](theirs, "", "", "")?; return s; } // type-mismatch
+fn side4(theirs: &[32]u8) -> crypto.session_secret[.answered] else Failed uses random { let (agreed: s, public) = crypto.exchange_answer::[friend](theirs, "", "", "")?; return s; }

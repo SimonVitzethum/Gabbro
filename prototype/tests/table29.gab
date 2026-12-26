@@ -1,0 +1,35 @@
+// A table whose extents are known when the program runs, and a property that goes from one array into another.
+
+/// The cells of the rows, one row after the other.
+pub record Table { rows: usize; columns: usize; cells: own[[]u32]; invariant cells.len == rows * columns; }
+
+pub fn Table.create(rows: usize, columns: usize) -> Table else OutOfMemory
+    requires rows as u128 * columns as u128 < 1 << 32
+    ensures result.rows == rows && result.columns == columns
+    uses allocate
+{
+    return Table(rows, columns, cells: memory.allocate_slice::[u32](rows * columns)?);
+}
+
+pub fn Table.at(self: &Table, row: usize, column: usize) -> u32 requires row < self.rows && column < self.columns {
+    return self.cells[row * self.columns + column];
+}
+
+pub fn Table.row(self: &Table, row: usize) -> &[]u32 from self requires row < self.rows {
+    let start = row * self.columns;
+    return &self.cells[start ..< start + self.columns];
+}
+
+/// Does every element of `some` stand in `all`?
+pub fn contains(all: &[]u32, some: &[]u32) -> bool
+    ensures result ==> forall i in 0 ..< some.len: exists j in 0 ..< all.len: all[j] == some[i]
+{
+    for i in 0 ..< some.len invariant forall k in 0 ..< i: exists j in 0 ..< all.len: all[j] == some[k] {
+        let mut found = false;
+        for j in 0 ..< all.len invariant found ==> exists k in 0 ..< all.len: all[k] == some[i] {
+            found = found || all[j] == some[i];
+        }
+        if !found { return false; }
+    }
+    return true;
+}

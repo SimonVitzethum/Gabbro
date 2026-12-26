@@ -1,0 +1,29 @@
+declare bc3: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare through: channel[u64] to other;
+fn main() on start(domain: bc3) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut tables = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut boot_way = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+through.send(1);
+if tables <= 1 && n >= 3 && n <= 93 {
+let q1 = tables / n;
+assert q1 <= 0 && q1 <= tables;
+let mut a2 = memory.allocate_slice::[u64](xs.len) else {
+log.send(7);
+xs.free();
+return;
+}
+a2.free();
+}
+xs.free();
+}

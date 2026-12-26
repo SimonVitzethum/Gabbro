@@ -1,0 +1,30 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare items_mut: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let left = f.poll(2) else return;
+let mut r8: u64 = 0;
+let mut j = left % 9;
+let mut w = memory.allocate_slice::[u64](8) else return;
+let mut z = w.len;
+let s0 = second.ask(2); let s1 = s0.poll(1) else { w.free(); return; }
+log.send(0);
+items_mut.send(1);
+z = z + 2;
+if 1 <= r8 && 63 / r8 > 0 {
+let mut a4 = memory.allocate_slice::[u64](9223372036854775808) else {
+w.free();
+return;
+}
+a4.free();
+} else {
+let mut v2: u64 = j;
+}
+let v1: u64 = 3 as u64;
+w.free();
+}

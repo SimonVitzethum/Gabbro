@@ -1,0 +1,9 @@
+// A clause that the caller owes names nothing that he cannot read.
+pub record Purse39 { coins: u32; pub bills: u32; }
+pub fn spend39(p: &mut Purse39) requires p.coins > 0 { p.coins -= 1; } // access-private
+pub fn pay39(p: &mut Purse39) requires p.bills > 0 { p.bills -= 1; }
+pub fn fill39(p: &mut Purse39) ensures p.coins == 5 { p.coins = 5; }
+fn take39(p: &mut Purse39) requires p.coins > 0 { p.coins -= 1; }
+pub fn both39x(p: &mut Purse39) { p.coins = 1; take39(p); }
+const LEAST39: u32 = 3;
+pub fn least39(n: u32) -> u32 requires n >= LEAST39 { return n - LEAST39; } // access-private

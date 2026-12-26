@@ -1,0 +1,17 @@
+// A call that lends for reading gives nothing that can be written, with or without `&mut` before it.
+record Leaf39 { pub n: u32; }
+pub record Tree39 { pub a: [3]Leaf39; }
+fn Leaf39.up(self: &mut Leaf39) { self.n = 1; }
+fn up39(l: &mut Leaf39) { l.n = 1; }
+fn Tree39.at(self: &mut? Tree39, i: usize) -> &mut? Leaf39 from self requires i < 3 { return &mut? self.a[i]; }
+pub fn a1x39(t: &mut Tree39) { let x = &mut t.at(1); x.up(); } // assign-immutable
+pub fn a2x39(t: &mut Tree39) { t.at(1).up(); } // assign-immutable
+pub fn a3x39(t: &mut Tree39) { let x = &mut t.at(1); up39(x); } // assign-immutable
+pub fn a4x39(t: &mut Tree39) { let x = t.at(1); x.up(); } // assign-immutable
+pub fn a5x39(t: &mut Tree39) { let x = &mut t.at(1); x.n = 2; } // assign-immutable
+pub fn a6x39(t: &Tree39) { let x = &mut t.a[1]; x.n = 2; } // assign-immutable
+pub fn a9x39(t: &mut Tree39) { let x = t.at_mut(1); x.up(); }
+pub fn b4x39(t: &Leaf39) { up39(t); } // assign-immutable
+pub fn b5x39(t: &Leaf39) { let x: &mut Leaf39 = t; x.n = 1; } // type-mismatch
+pub fn b6x39(t: &mut Tree39) { up39(t.at(1)); } // type-mismatch
+pub fn b7x39(t: &Leaf39) { up39(&t); } // type-mismatch

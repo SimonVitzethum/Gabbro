@@ -1,0 +1,11 @@
+pub record Box { items: [4]u32; count: usize; }
+fn two(a: &mut u32, b: &mut u32) { *a = 1; *b = 2; }
+fn twos(a: &mut []u32, b: &mut []u32) { }
+pub fn a1(b: &mut Box) { let s = &mut b.items[0 ..< 2]; two(&mut s[0], &mut b.items[0]); } // borrow-conflict
+pub fn a2(b: &mut Box) { let s = &mut b.items[0 ..< 2]; two(s, &mut b.items[1]); } // borrow-conflict
+pub fn a3(b: &mut Box) { let s = &mut b.items[1]; two(s, &mut b.items[1]); } // borrow-conflict
+pub fn a4(xs: &mut [4]u32) { let s = &mut xs[0 ..< 3]; two(&mut s[2], &mut xs[2]); } // borrow-conflict
+pub fn ok1(b: &mut Box) { let s = &mut b.items[0 ..< 2]; two(&mut s[0], &mut b.items[1]); }
+pub fn ok2(b: &mut Box) { let s = &mut b.items[0 ..< 2]; two(&mut s[1], &mut b.items[0]); }
+pub fn ok3(b: &mut Box) { let s = &mut b.items[0 ..< 2]; twos(&mut s[0 ..< 1], &mut b.items[2 ..< 4]); }
+pub fn ok4(xs: &mut [4]u32) { let s = &mut xs[0 ..< 3]; two(&mut s[2], &mut xs[3]); }

@@ -1,0 +1,72 @@
+use std.linux.files.File, std.linux.calls, std.list.List, std.map.Map, std.short.Short, std.text;
+
+declare app: domain(level: .public, memory: 1 << 26);
+
+type Word = Short[32];
+
+record Count { word: Word; times: u64; }
+
+fn main(h: &host.handoff) on start(domain: app) {
+    if h.count() < 2 { return; }
+    count_file(h.argument(1)) else { }
+}
+
+fn read_all(name: &[]u8) -> List[u8] else Failed {
+    let mut contents = List.create::[u8](1 << 16) else fail Failed();
+    let mut file = File.open(name, .read) else { contents.free(); fail Failed(); }
+    defer { file.close(); }
+    loop bounded 1 << 20 {
+        let got = file.read(&mut contents) else { contents.free(); fail Failed(); }
+        if got == 0 { return contents; }
+    } else { contents.free(); fail Failed(); }
+}
+
+fn count_file(name: &[]u8) -> unit else Failed {
+    let seed = calls.seed()?;
+    let contents = read_all(name)?;
+    defer { contents.free(); }
+    let mut counts = Map.create::[Word, u64](1024, seed) else fail Failed();
+    defer { counts.free(); }
+    let mut rest = contents.items();
+    while rest.len > 0 decreases rest.len {
+        let (word, more) = text.field(rest, separator: ' ');
+        rest = more;
+        let key = Short.of::[32](text.trim(word)) else continue;
+        let times = counts.get_mut(&key) else {
+            counts.put(key, 1) else fail Failed();
+            continue;
+        }
+        *times +|= 1;
+    }
+    let mut sorted = List.create::[Count](counts.len) else fail Failed();
+    defer { sorted.free(); }
+    for entry in counts.entries() {
+        match entry {
+            .some(item) => { sorted.push(Count(word: item.key, times: item.value)) else fail Failed(); }
+            .none => { }
+        }
+    }
+    sort(sorted.items_mut());
+    let mut target = File.open("counts.txt", .replace)?;
+    defer { target.close(); }
+    let mut line = List.create::[u8](64) else fail Failed();
+    defer { line.free(); }
+    for c in sorted.items() {
+        line.clear();
+        text.append_integer(&mut line, c.times) else fail Failed();
+        line.append(" ") else fail Failed();
+        line.append(c.word.text()) else fail Failed();
+        line.append("\n") else fail Failed();
+        target.write(line.items())?;
+    }
+}
+
+fn sort(xs: &mut []Count) {
+    for i in 1 ..< xs.len {
+        let mut j = i;
+        while j > 0 && xs[j - 1].times < xs[j].times invariant j <= i decreases j {
+            xs.swap(j - 1, j);
+            j -= 1;
+        }
+    }
+}

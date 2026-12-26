@@ -1,0 +1,2 @@
+use cycb.g;
+pub fn f() -> u32 { return g(); }

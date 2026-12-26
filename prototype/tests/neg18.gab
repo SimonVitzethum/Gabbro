@@ -1,0 +1,64 @@
+fn may() else Failed { fail Failed(); }
+
+// `let` with a case
+fn a1(x: optional[u32]) -> u32 { let .some(n) = x else return 0; return n; }
+fn a2(x: &optional[u32]) -> u32 { let .some(n) = x else return 0; return *n; }
+fn a3(x: &optional[u32]) -> u32 { if let .some(n) = x { return *n; } else { return 0; } }
+fn a4(x: &mut optional[u32]) { if let .some(n) = x { *n = 1; } }
+fn b1(x: optional[u32]) -> u32 { // return-missing
+    let .some(n) = x else { } // handler-falls-through
+    return n;
+}
+fn b2(x: optional[u32]) -> u32 { let .one(n) = x else return 0; return 1; } // name-unknown
+fn b3(x: optional[own[u32]]) -> u32 { if let .some(n) = x { return 1; } return 0; } // value-leaked
+
+// `defer else`
+fn a5(n: usize) -> own[[]u32] else Failed {
+    let mut xs = memory.allocate_slice::[u32](n)?;
+    defer else { xs.free(); }
+    may()?;
+    if n == 7 { fail Failed(); }
+    return xs;
+}
+fn b5(n: usize) else Failed {
+    let xs = memory.allocate_slice::[u32](n)?;
+    defer else { xs.free(); }
+    may()?;
+    return; // value-leaked
+}
+fn b6(n: usize) else Failed {
+    let xs = memory.allocate_slice::[u32](n)?;
+    defer else { xs.free(); }
+    xs.free();
+    may()?;
+}
+
+// what runs later
+static spot: locked[[4]optional[own[execution]], .interrupt] = locked.new([.none; 4]);
+fn put(old: own[execution], q: &mut cpu.quiet, at: usize) {
+    let before: optional[own[execution]];
+    with p = spot.lock() { before = p[at % 4].replace(.some(old)); }
+    let .none = before else { cpu.stop(); }
+}
+fn a7(q: &mut cpu.quiet, next: own[execution], n: usize) { cpu.switch(q, next, |old, now| put(old, now, n)); }
+fn b7(q: &mut cpu.quiet, next: own[execution], n: &usize) {
+    cpu.switch(q, next, |old, now| put(old, now, n)); // borrow-escapes
+}
+fn b8(q: &mut cpu.quiet, next: own[execution], n: u8) {
+    cpu.switch(q, next, |old, now| dim(old)); // type-mismatch
+}
+fn dark(n: usize) -> never { power.off(); }
+fn dim(n: &usize) -> never { power.off(); }
+fn a9(p: own[pages]) -> own[execution] else Failed {
+    return dark.prepare(1, stack: p) else e { e.arguments.stack.free(); fail Failed(); }
+}
+fn b9(p: own[pages], n: usize) -> own[execution] else NotStarted[dim] {
+    return dim.prepare(&n, stack: p)?; // borrow-escapes
+}
+
+// keys
+fn a10(x: &[32]secret[u8]) { let k: key[.derive] = key.import(x); k.free(); }
+fn b10(x: &[32]u8) {
+    let k: key[.derive] = key.import(x); // key-misuse
+    k.free();
+}

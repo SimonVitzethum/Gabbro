@@ -1,0 +1,45 @@
+declare app: domain(level: .public, memory: 8 << 20);
+fn count(xs: &[]u8, sum: &mut u64) on worker(domain: app) { *sum = xs.len as u64; }
+fn good(xs: &[]u8, partial: &mut [4]u64) {
+    with jobs = parallel.scope() { for k in 0 ..< 4 { count.spawn(jobs, xs, &mut partial[k]) else { } } }
+}
+fn bad(xs: &[]u8, partial: &mut [4]u64) {
+    with jobs = parallel.scope() { for k in 0 ..< 4 { count.spawn(jobs, xs, &mut partial[k / 2]) else { } } } // borrow-conflict
+}
+fn twice(xs: &[]u8, partial: &mut [4]u64) {
+    with jobs = parallel.scope() {
+        for k in 0 ..< 4 { count.spawn(jobs, xs, &mut partial[k]) else { } }
+        partial[1] = 0; // borrow-conflict
+    }
+}
+/// Two starts of one pass, and two loops one after the other.
+fn pairs(xs: &[]u8, partial: &mut [8]u64) {
+    with jobs = parallel.scope() {
+        for k in 0 ..< 4 {
+            count.spawn(jobs, xs, &mut partial[2 * k]) else { }
+            count.spawn(jobs, xs, &mut partial[2 * k + 1]) else { }
+        }
+    }
+}
+fn same(xs: &[]u8, partial: &mut [8]u64) {
+    with jobs = parallel.scope() {
+        for k in 0 ..< 4 {
+            count.spawn(jobs, xs, &mut partial[k]) else { }
+            count.spawn(jobs, xs, &mut partial[k + 1]) else { } // borrow-conflict
+        }
+    }
+}
+fn again(xs: &[]u8, partial: &mut [4]u64) {
+    with jobs = parallel.scope() {
+        for k in 0 ..< 4 { count.spawn(jobs, xs, &mut partial[k]) else { } }
+        for k in 0 ..< 4 { count.spawn(jobs, xs, &mut partial[k]) else { } } // borrow-conflict
+    }
+}
+fn between(xs: &[]u8, partial: &mut [4]u64) {
+    with jobs = parallel.scope() {
+        for k in 0 ..< 4 {
+            count.spawn(jobs, xs, &mut partial[k]) else { }
+            partial[k] = 1; // borrow-conflict
+        }
+    }
+}

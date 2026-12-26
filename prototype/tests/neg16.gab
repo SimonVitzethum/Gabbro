@@ -1,0 +1,68 @@
+use gabbro.memory.arena, gabbro.memory.item;
+
+layout Port { go: register[u32, .starts] at 0; address: register[device_address[board.port, .read, 8], .write] at 8; }
+layout Ring { first: be[u32] at 0; next: optional[device_address[board.port, .shared, 8]] at 8; stay: atomic[u32] at 16; }
+interface PortBoard { declare port: device[Port]; }
+declare board: platform[PortBoard];
+declare app: domain(level: .public, memory: 8 << 20);
+declare crew: workers(domain: app, count: 1, stack: 16384, tasks: 4);
+fn look(p: &pages) { }
+fn change(p: &mut pages) { p.write(0, "a"); }
+fn might() -> u64 else Failed { fail Failed(); }
+fn unit_might() else Failed { fail Failed(); }
+fn both(a: &mut u32, b: usize) { *a = 0; }
+fn two(a: &mut u32, b: &mut u32) { *a = 0; *b = 0; }
+
+// lending on
+fn a1(r: &mut u32) { both(r, 1); both(r, 2); }
+fn b1(r: &mut u32) { two(r, r); } // borrow-conflict
+fn b2(r: &mut []u32) { let s = r; s.copy_from(r); } // borrow-conflict
+fn a3(r: &mut []u32) { let s = r; for x in s { *x = 0; } for x in r { *x = 1; } }
+
+// parameters
+fn a4(mut n: u32 in 0 ..= 9) -> u32 { while n > 0 { n -= 1; } return n; }
+fn b4(n: u32 in 0 ..= 9) -> u32 { n = 0; return n; } // assign-immutable
+
+// else
+fn a5() -> u64 { let x = (might() else 1) / 2 + (might() else 0) / 2; return x; }
+fn b5() -> u64 { let x = might() + might() else 0; return x; } // failure-unhandled
+fn b6(x: u64) -> u64 { let y = x / 2 + 1 else 0; return y; } // value-unused
+fn a7(x: u64) -> u64 { let y = x +? 1 else 0; return y; }
+fn b8(x: u64) { x == 3; } // value-unused
+fn b9(x: u64 in 0 ..= 9) { let mut i = x; while i > 0 { i -= 1; } else { } } // failure-unhandled
+
+// loans
+fn a10(l: &lent[pages, board.port, .read]) { look(l); }
+fn b10(l: &lent[pages, board.port, .write]) { look(l); } // type-mismatch
+fn b11(l: &mut lent[pages, board.port, .read]) { change(l); } // type-mismatch
+fn a11(r: &mut lent[Ring, board.port, .shared], q: &lent[pages, board.port, .shared]) { r.first = 7; r.next = .none; r.next = .some(q.address(0, 8)); }
+fn b12(r: &mut lent[Ring, board.port, .shared], n: u64) { r.next = .some(n); } // type-mismatch
+fn b13(r: &mut lent[Ring, board.port, .shared], n: u64) { r.next = n; } // type-mismatch
+
+// rooms: a device that no unit stands before
+fn a14() -> lent[pages, board.port, .shared] else Failed { return loans.room::[board.port](1)?; }
+
+// vectors
+fn a15(v: vec[f32, 8]) -> vec[f32, 8] { return v * 2.0; }
+fn a16() -> vec[u32, 4] { let v: vec[u32, 4] = 7; return v; }
+
+// arenas
+record Part { more: optional[item[Part]]; n: u32; }
+fn a17(t: &mut arena[Part]) -> item[Part] else Failed { let a = t.add(Part(more: .none, n: 1))?; return t.add(Part(more: .some(a), n: 2))?; }
+fn a18(t: &arena[Part], i: item[Part]) -> u32 { let p = t.get(i) else return 0; return p.n; }
+fn b18(t: &arena[Part], i: usize) -> u32 { let p = t.get(i) else return 0; return p.n; } // type-mismatch
+fn b19(t: &mut arena[Part], i: item[Part]) -> u32 { let p = t.get(i) else return 0; t.reset(); return p.n; } // borrow-conflict
+fn b20() else Failed { let t = memory.allocate_arena::[own[u32]](4)?; t.free(); } // type-mismatch
+
+// owners that hold owners
+record Link { next: optional[own[Link]]; n: u32; }
+fn a21(l: own[Link]) { l.free_all(); }
+fn b21(l: own[Link]) { l.free(); } // value-leaked
+
+// tasks
+fn work(n: u32) -> u32 on task { return n; }
+fn a23() { let t = work.spawn(crew, 1) else return; t.detach(); }
+fn b23() { let t = work.spawn(crew, 1) else return; } // value-leaked
+
+// check
+fn a24(a: u64, b: u64) -> u64 else Failed { check a *% b == 1 else fail Failed(); return a; }

@@ -1,0 +1,39 @@
+// what a copy on a device behind a driver says about contents (19.3): nothing without the line of the platform
+use compute.histogram.ComputeBoard, gabbro.accelerator, gabbro.time;
+declare board: platform[ComputeBoard];
+type Words = lent[[]u32, board.gpu, .read];
+type Place = lent[[]u32, board.gpu, .read_write];
+fn pick(at: &[]u32, y: &mut []u32) on grid(y.len)
+    requires at.len == y.len requires forall k in 0 ..< at.len: at[k] as usize < y.len
+{ y[lane.index] = at[lane.index]; }
+fn with_line(q: &mut accelerator.queue[board.gpu], at: &Words, near: &mut Place, y: &mut Place) else Failed
+    requires at.len == y.len && near.len == at.len requires forall k in 0 ..< at.len: at[k] as usize < y.len
+    needs .copies_exactly(board.gpu)
+{
+    let limit = time.seconds(1).from_now();
+    accelerator.copy.run(q, source: at, target: near, until: limit)?;
+    pick.run(q, at: near, y, until: limit)?;
+}
+fn without(q: &mut accelerator.queue[board.gpu], at: &Words, near: &mut Place, y: &mut Place) else Failed
+    requires at.len == y.len && near.len == at.len requires forall k in 0 ..< at.len: at[k] as usize < y.len
+{
+    let limit = time.seconds(1).from_now();
+    accelerator.copy.run(q, source: at, target: near, until: limit)?;
+    pick.run(q, at: near, y: y, until: limit)?; // requires-unproven
+}
+fn stale(q: &mut accelerator.queue[board.gpu], at: &Words, near: &mut Place, y: &mut Place) else Failed
+    requires at.len == y.len && near.len == at.len requires forall k in 0 ..< at.len: at[k] as usize < y.len
+    needs .copies_exactly(board.gpu)
+{
+    let limit = time.seconds(1).from_now();
+    accelerator.copy.run(q, source: at, target: near, until: limit)?;
+    accelerator.fill_zero.run(q, target: near, until: limit)?;
+    pick.run(q, at: near, y: y, until: limit)?; // requires-unproven
+}
+type Inbox = lent[[]u32, board.gpu, .watched];
+fn stream(input: &Inbox, x: &mut []u32) on batch requires input.len == x.len // ensures-unproven
+    ensures forall i in 0 ..< x.len: x[i] == input[i]
+{ accelerator.copy(source: input, target: x); }
+fn inside(input: &[]u32, x: &mut []u32) on batch requires input.len == x.len
+    ensures forall i in 0 ..< x.len: x[i] == input[i]
+{ accelerator.copy(source: input, target: x); }

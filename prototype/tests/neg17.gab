@@ -1,0 +1,109 @@
+const EMPTY: u32 = 0;
+const FULL: u32 = 1;
+const HELD: u32 = 2;
+
+record Slot {
+    cell: [1]u64;
+    state: atomic[u32];
+    invariant given(cell[0 ..< select(state == FULL, 1, 0)], state);
+    invariant given_empty(cell[0 ..< select(state == EMPTY, 1, 0)], state);
+}
+fn Slot.a1(self: &Self, v: u64) -> bool {
+    self.state.compare_exchange(EMPTY, HELD, .acquire) else return false;
+    self.cell[0] = v;
+    self.state.store(FULL, .release);
+    return true;
+}
+fn Slot.a2(self: &Self) -> u64 else Failed {
+    self.state.compare_exchange(FULL, HELD, .acquire) else fail Failed();
+    let v = self.cell[0];
+    self.state.store(EMPTY, .release);
+    return v;
+}
+fn Slot.b1(self: &Self) {
+    self.state.store(EMPTY, .release); // handover-conflict
+}
+fn Slot.b2(self: &Self) {
+    self.state.compare_exchange(EMPTY, HELD, .acquire) else return;
+    self.cell[0] = 1;
+    self.state.store(FULL, .relaxed); // order-invalid
+}
+fn Slot.b3(self: &Self) {
+    self.state.compare_exchange(EMPTY, HELD, .relaxed) else return; // race-possible
+    self.state.store(FULL, .release);
+}
+fn Slot.b4(self: &Self) -> u64 {
+    let v = self.state.load(.acquire); // handover-conflict
+    if v != FULL { return 0; }
+    return self.cell[0];
+}
+fn Slot.b5(self: &Self) -> u64 {
+    if self.state.load(.relaxed) != FULL { return 0; }
+    return self.cell[0]; // race-possible
+}
+fn Slot.b6(self: &Self) {
+    self.state.compare_exchange(EMPTY, HELD, .acquire) else return;
+    self.state.store(FULL, .release);
+    self.cell[0] = 1; // race-possible
+}
+
+// the value of the winner is one from which another operation goes on
+record Open {
+    cell: [1]u64;
+    mark: atomic[u32];
+    invariant given(cell[0 ..< select(mark == FULL, 1, 0)], mark);
+}
+fn Open.b7(self: &Self) {
+    self.mark.compare_exchange(FULL, HELD, .acquire) else return;
+    self.cell[0] = 1;
+    self.mark.store(FULL, .release); // handover-conflict
+}
+fn Open.a7(self: &Self) {
+    self.mark.compare_exchange(HELD, EMPTY, .acquire) else return;
+}
+
+// clauses
+fn a8(a: u64 in 0 ..= 1000, b: u64 in 0 ..= 1000) requires 8 * a <= b { }
+fn b8(a: u64 in 0 ..= 1000, b: u64 in 0 ..= 1000) requires a * b <= 500 { }
+fn a9(a: u64 in 0 ..= 1000, b: u64 in 0 ..= 1000) -> u64 { let area = a * b; return area; }
+fn b9(a: u64 in 1 ..= 1000, b: u64 in 1 ..= 1000) requires a % b == 0 { }
+
+fn a15(xs: &[8]u64)
+    requires forall i in 0 ..< 8: forall j in i ..< 8: xs[i] <= xs[j] { }
+fn b15(xs: &[8]u64)
+    requires forall i in 0 ..< 8: forall j in i ..< 8: xs[i] <= xs[j]
+    requires sum_of(i in 0 ..< 8: xs[i]) <= 9 { }
+
+// what a pattern binds
+union Coin { one(u32); none; }
+fn a10(c: &Coin) -> u32 { match c { .one(count) => { return *count; } .none => { return 0; } } }
+fn b10(c: &Coin) -> u32 { match c { .one(count) => { return count; } .none => { return 0; } } } // type-mismatch
+fn a11(c: &mut Coin) { match c { .one(count) => { *count = 0; } .none => { } } }
+fn b11(c: &mut Coin) { match c { .one(count) => { count = 0; } .none => { } } } // assign-immutable
+
+// steps under a lock
+static sum: locked[u64, .thread] = locked.new(0);
+fn a12(n: u64) uses lock sum {
+    with s = sum.lock() { // hold-too-long
+        let mut i = n;
+        while i > 0 {
+            i = i / 2;
+            *s +%= 1;
+        }
+    }
+}
+fn a13() uses lock sum { with s = sum.lock() { for _ in 0 ..< 1000 { *s +%= 1; } } }
+fn b13() uses lock sum {
+    with s = sum.lock() { // hold-too-long
+        for _ in 0 ..< 1_000_000 { *s +%= 1; }
+    }
+}
+fn b14(n: u64) uses lock sum {
+    with s = sum.lock() { // hold-too-long
+        let mut i = n;
+        while i > 0 {
+            i -= 1;
+            *s +%= 1;
+        }
+    }
+}

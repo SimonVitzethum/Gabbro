@@ -1,0 +1,57 @@
+// Ways round that nothing ends, and stacks that they do not fit.
+fn halves40(n: usize) -> u64 requires n <= 1000 { return halves40(n / 2) ^ 1; } // no-measure
+fn set40(mut n: usize) -> u64 requires n <= 1000 { n = 9; return set40(n - 1); } // no-measure
+fn here40(n: usize) -> bool { return n > 3 && there40(n); } // no-measure
+fn there40(n: usize) -> bool { return here40(n); }
+type Step40 = fn(left: usize) -> u64;
+record Box40 { step: Step40; }
+fn round40(b: &Box40, left: usize) -> u64 { return (b.step)(left) ^ 1; } // no-measure
+fn once40(left: usize) -> u64 { let b = Box40(step: once40); return round40(&b, left); }
+type Next40 = fn(left: usize) -> u64 requires left <= 9 decreases left;
+fn twice40(n: usize, f: Next40) -> u64 requires n <= 9 decreases n { return f(n); } // no-measure
+fn again40(n: usize) -> u64 requires n <= 9 decreases n { return twice40(n, again40); }
+interface Walk40 { fn walk40(self: &Self, n: usize) -> u64; }
+record Tree40 { x: u32; }
+fn outer40(w: &dyn Walk40, n: usize) -> u64 { return w.walk40(n); } // no-measure
+implement Walk40 for Tree40 { fn walk40(self: &Tree40, n: usize) -> u64 { return outer40(self, n) ^ 1; } }
+interface Climb40 { fn climb40(self: &Self, n: usize) -> u64 requires n <= 9 decreases n; }
+fn above40[W: Climb40](w: &W, n: usize) -> u64 requires n <= 9 decreases n { return w.climb40(n); } // no-measure
+implement Climb40 for Tree40 {
+    fn climb40(self: &Tree40, n: usize) -> u64 { return above40(self, n) ^ 1; }
+}
+record Items40 { at: usize; }
+fn Items40.next(self: &mut Items40) -> optional[usize] { // no-measure
+    if self.at == 0 { return .none; }
+    self.at -= 1;
+    return .some(total40(self.at));
+}
+fn total40(n: usize) -> usize {
+    let mut sum: usize = 0;
+    let mut items = Items40(at: n);
+    for x in &mut items { sum = sum +% x; } // no-measure
+    return sum;
+}
+@tail fn first40(n: usize) -> u64 requires n <= 100 decreases n { let x = other40(n); return x; } // attribute-impossible
+fn other40(n: usize) -> u64 requires n <= 100 decreases n { if n == 0 { return 1; } return first40(n - 1) ^ 1; }
+@tail fn work40(n: usize) -> u64 { if n == 0 { return 1; } return work40(n - 1) ^ 1; } // attribute-impossible
+const DEEPEST40: usize = 1000;
+fn named40(n: usize) -> u64 requires n <= DEEPEST40 decreases n {
+    let room: [64]u64 = [n as u64; 64];
+    return if n == 0 { room[3] } else { named40(n - 1) ^ room[n % 64] }
+}
+fn plain40(n: usize in 0 ..= DEEPEST40) -> u64 {
+    let room: [64]u64 = [n as u64; 64];
+    return if n == 0 { room[3] } else { plain40(n - 1) ^ room[n % 64] }
+}
+pub fn open40(n: usize, most: usize) -> u64 requires n <= most { return if n == 0 { 1 } else { open40(n - 1, most) } } // stack-too-small
+interface Large40 { fn large40(self: &Self, n: usize) -> u64; }
+implement Large40 for Tree40 {
+    fn large40(self: &Tree40, n: usize) -> u64 { let room: [2000]u64 = [n as u64; 2000]; return room[n % 2000]; }
+}
+fn behind40(w: &dyn Large40) -> u64 { return w.large40(3); }
+fn chosen40[W: Large40](w: &W) -> u64 { return w.large40(3); }
+static seen40: atomic[u64] = atomic.new(0);
+fn a40() on thread(stack: 8192) { seen40.store(named40(9), .relaxed); } // stack-too-small
+fn b40() on thread(stack: 8192) { seen40.store(plain40(9), .relaxed); } // stack-too-small
+fn c40() on thread(stack: 8192) { let t = Tree40(x: 1); seen40.store(behind40(&t), .relaxed); } // stack-too-small
+fn d40() on thread(stack: 8192) { let t = Tree40(x: 1); seen40.store(chosen40(&t), .relaxed); } // stack-too-small

@@ -1,0 +1,36 @@
+// The driver fragment of the comparison: a ring of descriptors and a doorbell.
+const COUNT: usize = 256;
+const SIZE: usize = 2048;
+const OWNED_BY_DEVICE: u16 = 1 << 15;
+
+layout Registers { doorbell: register[u32, .starts] at 0; }
+
+@size(16)
+layout Descriptor {
+    data: device_part[board.nic, .read] at 0 { address: u64 at 0; length: u32 at 64; }
+    flags: atomic[u16] at 12;
+}
+
+interface Board { declare nic: device[Registers]; }
+declare board: platform[Board];
+
+type Loan = lent[pages, board.nic, .read];
+
+record Sender {
+    ring: lent[[COUNT]Descriptor, board.nic, .shared];
+    held: [COUNT]optional[Loan];  // What the device may still read
+    tail: usize in 0 ..< COUNT;
+}
+
+/// Hands one packet to the device; the loan comes back while the device still owns the next place.
+fn Sender.post(self: &mut Sender, packet: Loan, length: usize) -> optional[Loan] else Rejected[Loan]
+    requires length <= packet.len
+{
+    let i = self.tail;
+    if self.ring[i].flags.load(.acquire) & OWNED_BY_DEVICE != 0 { fail Rejected(value: packet); }
+    self.ring[i].data = packet.part(0, length);
+    self.ring[i].flags.store(OWNED_BY_DEVICE, .release);
+    self.tail = (i + 1) % COUNT;
+    board.nic.doorbell.start(self.tail as u32);
+    return self.held[i].replace(.some(packet));
+}

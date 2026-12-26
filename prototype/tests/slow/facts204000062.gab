@@ -1,0 +1,228 @@
+record Pair_0 { p: u32; q: u32 in 0 ..= 50; }
+fn f0_0(p: i32, n: i32) -> i32 {
+    let mut x1: u64 = 138;
+    return n;
+}
+fn f1_0(p: usize, n: usize) -> i32 else Outside {
+    let mut a1: [4]u32 = [19, 3, 19, 0];
+    return 10;
+}
+pub fn f2_0(p0: u16, p1: usize, p2: i32) requires p2 <= 10 {
+    for i1 in 1 ..< 2 {
+        let mut x2: u16 = ((p0 | 4) +| 6);
+        let mut r3 = Pair_0(p: 19, q: 49);
+    }
+    if (p2 == 8388608) {
+        let mut v4: i32 = (f1_0((p1 % 9), p1) else p2);
+    } else {
+        let mut x5: u32 = 16777216;
+        for i6 in 1 ..< 5 {
+            x5 +%= (x5 & x5);
+            x5 +|= (x5 << 5);
+        }
+    }
+    let mut x7: u16 = (p0 / ((p0 & 15) + 1));
+}
+record Pair_1 { p: u32; q: u32 in 0 ..= 50; }
+fn f0_1(p: u16, n: u16) -> u8 requires p <= 3 {
+    let mut x1: u16 = (n % ((p & 15) + 1));
+    return 1;
+}
+fn f1_1(p: &mut []u32, n: i32) requires p.len == 4 {
+    let mut x1: u16 = 8;
+}
+fn f2_1(p: &mut i32, n: u8) {
+    for i1 in 1 ..< 6 {
+        let mut x2: usize = i1;
+        let mut x3: u64 = 12;
+    }
+    let mut r4 = Pair_1(p: 59, q: 9);
+    let mut r5 = Pair_1(p: 86, q: 12);
+}
+pub fn f3_1(p0: u8, p1: u8, p2: usize) requires p1 <= 10 && p2 <= 10 {
+    let mut r1 = Pair_1(p: 3, q: 31);
+    if ((p2 < 274877906944) && (p2 >= p2)) {
+        let mut x2: u8 = ((p1 / 9) -| p0);
+        r1.q = (9 % 51);
+    } else {
+        let mut x3: u64 = 50;
+        let mut x4: u64 = 11;
+    }
+    let mut a5: [4]u32 = [19, 11, 12, 12];
+    assert !(p0 == 1 && p1 == 0 && p2 == 0 && a5[0] == 19 && a5[1] == 11 && a5[2] == 12 && a5[3] == 12 && r1.p == 3 && r1.q == 9);
+}
+record Pair_2 { p: u32; q: u32 in 0 ..= 50; }
+fn f0_2(p: usize, n: usize) -> u64 requires p <= 10 {
+    let mut a1: [4]u32 = [17, 4, 3, 1];
+    let mut x2: u32 = 3;
+    let mut x3: u64 = 9;
+    return 11;
+}
+fn f1_2(p: u32, n: u32) -> u8 requires p <= 10 {
+    let mut x1: u32 = (p % 4);
+    while x1 >= 1 {
+        x1 -= 1;
+        if ((x1 >= p) || (p == n)) {
+            let mut x2: u8 = 10;
+            x2 +|= (x2 +| 32);
+        } else {
+            let mut x3: i32 = 5;
+            x3 +|= ((x1 % 128) as i32);
+        }
+        let mut x4: u8 = 64;
+        x4 = 2;
+    }
+    return (((n % 128) as u8) >> 0);
+}
+pub fn f2_2(p0: u16, p1: i32, p2: i32) requires p0 <= 100 && p1 <= 100 {
+    let mut x1: u64 = 162;
+    assert !(p0 == 100 && p1 == 100 && p2 == 2 && x1 == 162);
+    x1 = (x1 +| 0);
+}
+record Pair_3 { p: u32; q: u32 in 0 ..= 50; }
+fn f0_3(p: usize, n: usize) -> u16 {
+    if (p >= (p & 2)) {
+        let mut x1: u32 = 6;
+        let mut x2: i32 = 9;
+    }
+    let mut x3: i32 = (0 - 2147483645);
+    if (p <= p) {
+        x3 +%= 4;
+    } else {
+        for i4 in 0 ..< 2 {
+            let mut x5: i32 = ((x3 % ((x3 & 15) + 1)) -| 177);
+        }
+        x3 +%= (x3 >> 0);
+    }
+    return 158;
+}
+fn f1_3(p: &mut usize, n: u8) {
+    while *p >= 5 {
+        *p -= 4;
+        let mut x1: i32 = 9;
+    }
+    *p +%= 12;
+    *p +%= 166;
+}
+fn f2_3(p: &mut u64, n: u32) requires n <= 10 {
+    while *p >= 4 {
+        *p -= 3;
+        let mut x1: usize = (*p as usize);
+    }
+}
+fn f3_3(p: u32, n: u32) -> usize {
+    let mut x1: u16 = 1024;
+    let mut x2: i32 = 6;
+    return 18446744073709551608;
+}
+pub fn f4_3(p0: u64, p1: u32, p2: u64) requires p0 <= 10 && p1 <= 100 && p2 <= 100 {
+    for i1 in 0 ..< 1 {
+        for i2 in 2 ..< 6 {
+        }
+        let mut x3: u64 = ((p2 +% p0) +| (p0 & p2));
+        if (x3 > (p2 % 7)) {
+            let mut a4: [4]u32 = [9, 13, 10, 16];
+            a4[1] = p1;
+        } else {
+            x3 +%= (i1 as u64);
+        }
+    }
+    for i5 in 1 ..< 6 {
+        let mut x6: u32 = ((p1 & p1) -| ((p0 % 128) as u32));
+        let mut x7: u32 = ((x6 >> 2) +| (x6 % 6));
+    }
+    for i8 in 1 ..< 3 {
+        let mut x9: i32 = 2147483638;
+    }
+    if (p0 == (p2 | p2)) {
+        let mut x10: usize = (p1 as usize);
+        x10 +%= x10;
+    } else {
+        let mut r11 = Pair_3(p: 23, q: 1);
+        let mut r12 = Pair_3(p: 53, q: 5);
+    }
+    let mut x13: u32 = (p1 +| p1);
+    let mut x14: i32 = 82;
+    x13 = 8;
+    assert !(p0 == 0 && p1 == 0 && p2 == 63 && x13 == 8 && x14 == 82);
+}
+record Pair_4 { p: u32; q: u32 in 0 ..= 50; }
+fn f0_4(p: &mut u64, n: i32) {
+    for i1 in 2 ..< 3 {
+        for i2 in 0 ..< 5 {
+            *p -|= (*p -| *p);
+            *p +%= (*p ^ *p);
+            *p +|= (*p -% *p);
+        }
+        *p = (*p -| *p);
+        let mut x3: u16 = 0;
+    }
+    for i4 in 0 ..< 2 {
+        let mut x5: u8 = 4;
+    }
+    while *p >= 2 {
+        *p -= 1;
+        if (*p == *p) {
+            let mut x6: u8 = 119;
+        }
+        let mut x7: i32 = 3;
+        for i8 in 0 ..< 3 {
+            x7 -|= 2147483637;
+            x7 = n;
+        }
+    }
+}
+fn f1_4(p: u64, n: u64) -> u16 requires p <= 10 {
+    let mut x1: usize = 190;
+    x1 +|= (x1 +| x1);
+    let mut r2 = Pair_4(p: 50, q: 50);
+    return 11;
+}
+pub fn f2_4(p0: u64, p1: u64, p2: u64) requires p0 <= 100 && p1 <= 10 {
+    let mut x1: u64 = (p1 / 1);
+    let mut x2: u32 = 10;
+    x2 = 1;
+    let mut r3 = Pair_4(p: 97, q: 40);
+    f0_4(&mut x1, 4);
+    x1 -|= (p2 - p2);
+    x2 -|= (r3.q +| x2);
+    assert !(p0 == 100 && p1 == 0 && p2 == 71 && x1 == 0 && x2 == 0 && r3.p == 97 && r3.q == 40);
+}
+record Pair_5 { p: u32; q: u32 in 0 ..= 50; }
+fn f0_5(p: usize, n: usize) -> usize else Outside {
+    let mut x1: u8 = 162;
+    for i2 in 2 ..< 7 {
+        x1 +%= (x1 +% x1);
+    }
+    x1 = 0;
+    return ((n -| 5) >> 2);
+}
+fn f1_5(p: &mut u32, n: u32) {
+    for i1 in 1 ..< 4 {
+        while *p >= 4 {
+            *p -= 4;
+            let mut x2: u64 = 18446744073709551604;
+        }
+        if ((*p < (*p % 2)) && (i1 == 10)) {
+            *p = 4294967288;
+        }
+        *p = (n -| n);
+    }
+}
+fn f2_5(p: &mut u16, n: u64) requires n <= 3 {
+    while *p >= 4 {
+        *p -= 4;
+        let mut x1: usize = 0;
+    }
+}
+fn f3_5(p: u8, n: u8) -> u16 else Outside requires p <= 10 && n <= 3 {
+    let mut x1: u16 = (p as u16);
+    return 47;
+}
+pub fn f4_5(p0: i32, p1: u16, p2: u32) requires p0 <= 100 && p1 <= 3 && p2 <= 3 {
+    let mut x1: u16 = ((p1 & p1) -| 7);
+    x1 = 1024;
+    x1 = 2048;
+    x1 +%= p1;
+    assert !(p0 == -2147483648 && p1 == 3 && p2 == 3 && x1 == 2051);
+}

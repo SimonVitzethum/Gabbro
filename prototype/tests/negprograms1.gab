@@ -1,0 +1,83 @@
+// Wrong variants of the example programs, two each: a race, a leak, a missing bound, a secret on a wire, a lock
+// out of order, an unwritten read, a lost failure, a use after free. Every refused line is announced at its end.
+use std.files, std.list.List, std.map.Map, std.sockets.Connection, std.text;
+
+declare app: domain(memory: 64 << 20);
+
+record Malformed;
+record Failed;
+
+// lz77: the distance is never checked against what was produced, and the match starts before the input.
+pub fn lz_bad_distance(packed: &[]u8, dest: &mut List[u8]) -> u8 { return dest.items()[dest.len - packed[0] as usize]; } // index-unproven
+// overflow-possible
+pub fn lz_match_before(input: &[]u8, at: usize, back: usize) -> u8 { return input[at - back]; } // index-unproven
+// overflow-possible
+
+// grep: the fuel is not bounded for the matcher, and the first byte is read off an empty text.
+pub fn grep_matches(text: &[]u8, pattern: &[]u8, fuel: usize) -> bool requires fuel <= 8192 decreases fuel { return pattern.len == 0; }
+pub fn grep_unbounded_fuel(line: &[]u8) -> bool { return grep_matches(line, line, line.len + 1); } // requires-unproven
+pub fn grep_first_of_empty(text: &[]u8) -> u8 { return text[0]; } // index-unproven
+
+// http: a lost failure on the wire, and a status match that does not cover every refusal.
+pub fn http_lost_failure(connection: &mut Connection) uses ask host.system, machine, wait event { connection.write("x", until: time.within(time.seconds(1))); } // failure-unhandled
+pub fn http_status_partial(code: u16) -> u16 { // match-inexact
+    return match code {
+        403 => 403;
+        404 => 404;
+    }
+}
+
+// kv: record fields are written past the buffer, and the map is used after it is freed.
+pub fn kv_put_past(target: &mut [8]u8, at: usize, value: u32) { target[at] = (value % 256) as u8; target[at + 1] = ((value / 256) % 256) as u8; } // index-unproven
+pub fn kv_after_free() -> usize uses allocate { let mut entries = Map.create::[u32, u32](16, 7) else return 0; entries.free(); return entries.len; } // used-after-move
+
+// dns: a label length walks past the message, and a record body is taken past its end.
+pub fn dns_label_past(msg: &[]u8, at: usize) -> usize { let length = msg[at] as usize; return at + 1 + length; } // index-unproven
+pub fn dns_body_past(msg: &[]u8, at: usize, size: usize) -> u8 { return msg[at + size]; } // index-unproven
+// overflow-possible
+
+// tar: the offset grows without a checked sum, and the name scan runs past the block.
+pub fn tar_advance(offset: usize, size: u64) -> usize { return offset + size as usize; } // overflow-possible
+pub fn tar_name_run(block: &[512]u8) -> usize { let mut n: usize = 0; while block[n] != 0 { n += 1; } return n; } // clause-needed
+// no-measure
+
+// crypto: a secret word is handed back as a plain one, and a secret decides a branch.
+pub fn crypto_reads(data: &[]u8) -> secret[u8] { let mut s: secret[u8] = 0; for x in data { s ^= *x as secret[u8]; } return s; }
+pub fn crypto_leak(data: &[]u8) -> u8 { return crypto_reads(data); } // flow-forbidden
+pub fn crypto_branch_on_secret(key: secret[u32]) -> u8 { if key == 0 { return 1; } return 0; } // flow-forbidden
+// secret-timing
+
+// btree: a page number from the disk is followed unchecked, and a key slot is read without its bound.
+pub fn btree_page_byte(pages: &[32][256]u8, id: u32) -> u8 { return pages[id as usize][0]; } // index-unproven
+pub fn btree_key_at(page: &[256]u8, i: usize) -> u32 requires i < 6 { return (page[8 + 8 * i] as u32) * 16777216; }
+pub fn btree_key_word(page: &[256]u8, i: usize) -> u32 { return btree_key_at(page, i); } // requires-unproven
+
+// tetris: cells are indexed from unchecked coordinates, and a row is silenced from an unchecked cast.
+pub fn tetris_cell(board: &[200]u8, x: i32, y: i32) -> u8 { return board[(y * 10 + x) as usize]; } // index-unproven
+// overflow-possible
+pub fn tetris_silence(board: &mut [200]u8, row: i32) { board[(row * 10) as usize] = 0; } // index-unproven
+// overflow-possible
+
+// scheduler: the chosen task is indexed without its bound, and the deadline adds unchecked.
+pub fn sched_chosen(run: &[6]u32, at: usize, found: bool) -> u32 { if found { return run[at]; } return 0; } // index-unproven
+pub fn sched_deadline(tick: u32, slack: u32) -> u32 { return tick + slack; } // overflow-possible
+
+// build: a step past the list is read, and a failed push is dropped.
+pub fn build_past(steps: &[]u32) -> u32 { return steps[steps.len]; } // index-unproven
+pub fn build_dropped_push(order: &mut List[usize]) uses allocate { order.push(3); } // failure-unhandled
+
+// piece: a piece reads past its buffer, and an insertion writes past the piece list.
+record BadPiece { start: u32; len: u32; }
+pub fn piece_byte(orig: &[512]u8, piece: &BadPiece, k: usize) -> u8 { return orig[piece.start as usize + k]; } // index-unproven
+// overflow-possible
+pub fn piece_insert(pieces: &mut [32]u32, pos: usize, value: u32) { pieces[pos] = value; } // index-unproven
+
+// ray: the ramp is indexed past its end, and unwritten memory is read.
+pub fn ray_ramp(value: u8) -> u8 { let ramp: &[]u8 = " .:-=+*#%@"; return ramp[(value as usize) * 10 / 255]; } // index-unproven
+pub fn ray_unwritten() -> u8 { let pixels: [4]u8 = uninit; return pixels[0]; } // read-before-write
+
+// chat: a wait stands under the lock, and one list is lent twice for writing at once.
+static chat_counter: locked[u64] = locked.new(0);
+pub fn chat_wait_under_lock() uses lock chat_counter, machine, wait, wait event { with n = chat_counter.lock() { time.sleep_until(time.within(time.seconds(1))); } } // wait-misplaced
+pub fn chat_fill(first: &mut List[u8], second: &mut List[u8]) uses allocate { first.push(1) else { } }
+pub fn chat_two_borrows(list: &mut List[u8]) { chat_fill(list, list); } // borrow-conflict

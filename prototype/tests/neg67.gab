@@ -1,0 +1,25 @@
+use std.sort;
+
+pub record Point { pub x: i32; pub y: i32; }
+
+fn Point.far(self: &Point, o: &Point) -> i64 { return self.x as i64 - o.x as i64; }
+
+fn good(points: &mut []Point, origin: &Point) {
+    sort.by(points, |a, b| a.far(origin) < b.far(origin));
+}
+fn wrong_type(points: &mut []Point) {
+    sort.by(points, |a, b| a.x + b.x); // type-mismatch
+}
+fn wrong_count(points: &mut []Point) {
+    sort.by(points, |a| a.x > 0); // contract-mismatch
+}
+fn alias(points: &mut []Point) {
+    sort.by(points, |a, b| a.far(b) < points.len as i64); // borrow-conflict
+}
+fn write(points: &mut []Point) {
+    let mut n: usize = 0;
+    sort.by(points, |a, b| { n = 1; return a.x < b.x; }); // assign-immutable
+}
+fn unknown(points: &mut []Point) {
+    sort.by(points, |a, b| a.z < b.x); // name-unknown
+}

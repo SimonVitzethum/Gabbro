@@ -1,0 +1,7 @@
+// Data per context in an interrupt.
+static turns: per_context[u64] = per_context.new(0);
+declare line: interrupt(number: 33); // platform-fact-outside
+fn count() { with t = turns.mine() { *t +%= 1; } }
+fn tick(q: &mut cpu.quiet) on interrupt(line) { count(); } // interrupt-deadlock
+fn tock(q: &mut cpu.quiet) on interrupt(line) { with t = turns.mine() { *t +%= 1; } } // interrupt-deadlock
+fn work() { count(); }

@@ -1,0 +1,64 @@
+// app_5.gab
+
+const CAPACITY: usize = 16;
+
+declare app: domain(level: .public, memory: 1 << 16);
+declare printer: party(level: .public);
+declare output: channel[u64] to printer;
+
+record Queue {
+    items: [CAPACITY]u64;
+    head: usize in 0 ..< CAPACITY;
+    count: usize in 0 ..= CAPACITY;
+}
+
+static queue: monitor[Queue] = monitor.new(Queue(items: [0; CAPACITY], head: 0, count: 0));
+
+fn has_room(q: &Queue) -> bool {
+    return q.count < CAPACITY;
+}
+
+fn has_item(q: &Queue) -> bool {
+    return q.count > 0;
+}
+
+pub fn put(value: u64, until: instant) -> unit else Timeout uses lock queue, wait event {
+    with q = queue.lock_when(has_room, until: until) {
+        q.items[(q.head + q.count) % CAPACITY] = value;
+        q.count += 1;
+    } else {
+        fail Timeout();
+    }
+}
+
+pub fn get(until: instant) -> u64 else Timeout uses lock queue, wait event {
+    with q = queue.lock_when(has_item, until: until) {
+        let value = q.items[q.head];
+        q.head = (q.head + 1) % CAPACITY;
+        q.count -= 1;
+        return value;
+    } else {
+        fail Timeout();
+    }
+}
+
+fn produce(count: u64) on worker(domain: app, count: 1) {
+    for i in 0 ..< count {
+        put(i, until: time.seconds(1).from_now()) else {
+            return;
+        }
+    }
+}
+
+fn main() on start(domain: app) {
+    let producer = produce.start(100) else {
+        return;
+    }
+    for _ in 0 ..< 100 {
+        let value = get(until: time.seconds(1).from_now()) else {
+            break;
+        }
+        output.send(value);
+    }
+    producer.join();
+}

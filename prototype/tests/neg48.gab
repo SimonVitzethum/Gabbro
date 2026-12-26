@@ -1,0 +1,14 @@
+// a constant holds its value, texts included
+const NAMES: [3]&[]u8 = ["red", "green", "blue"];
+const WORD: &[]u8 = "word";
+union Color { red; green; blue; }
+fn name_of(i: usize) -> &[]u8 from neg48 requires i < 3 { return NAMES[i]; }
+fn len_of(i: usize) -> usize requires i < 3 { return NAMES[i].len; }
+static HELD: locked[Named] = locked.new(Named(text: "word")); // borrow-stored
+record Named { text: &[]u8; }
+pub const SECOND: &[]u8 = NAMES[1];
+static HITS: atomic[u32] = atomic.new(0);
+const LINE: &atomic[u32] = &HITS; // not-constant
+const PRIMES: &[]u32 = &[2, 3, 5];
+fn third() -> u32 { return PRIMES[2]; }
+pub fn wrong() -> u32 { return PRIMES[3]; } // index-unproven

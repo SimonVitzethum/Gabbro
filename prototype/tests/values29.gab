@@ -1,0 +1,42 @@
+// A function as a value: kept in a record, with the names it reads.
+use std.walks, std.text, std.sort;
+
+type Turn[A: type, B: type] = fn(a: &A) -> B;
+
+record Turned[S: Walk[A], F: Turn[A, B], A: type, B: type] { source: S; turn: F; }
+
+implement[S: Walk[A], F: Turn[A, B], A: type, B: type] Sequence[B] for Turned[S, F, A, B] {
+    fn left(self: &Self) -> usize { return self.source.left(); }
+    fn next(self: &mut Self) -> B else Empty {
+        let x = self.source.next()?;
+        return self.turn(x);
+    }
+}
+
+fn turned[F: Turn[A, B], S: Walk[A], A: type, B: type](source: S, turn: F) -> Turned[S, F, A, B] {
+    return Turned(source, turn);
+}
+
+fn long_words(line: &[]u8, limit: usize) -> usize {
+    let mut n: usize = 0;
+    for word in walks.kept(text.words(line), |w| w.len > limit) { n = n +| word.len; }
+    return n;
+}
+
+fn total(line: &[]u8, extra: usize) -> usize {
+    let mut n: usize = 0;
+    for k in turned(text.words(line), |w| w.len / 2) { n = n +| k +| extra; }
+    return n;
+}
+
+fn changed_below(line: &[]u8, mut limit: usize) -> usize {
+    let mut n: usize = 0;
+    let mut long = walks.kept(text.words(line), |w| w.len > limit);
+    limit = 3; // borrow-conflict
+    for word in long { n = n +| word.len; }
+    return n;
+}
+
+fn escapes(line: &[]u8, limit: usize) -> walks.Kept[text.fields_of, more, []u8] from line { // name-unknown
+    return walks.kept(text.words(line), |w| w.len > limit);
+}

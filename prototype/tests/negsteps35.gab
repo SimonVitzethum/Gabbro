@@ -1,0 +1,23 @@
+// Loops of variable length in one another: what a pass adds is known where its size stays the same.
+pub fn n1(w: usize, h: usize) -> usize requires w <= 1000 && h <= 1000 { let mut n: usize = 0; for y in 0 ..< h { for x in 0 ..< w { n += 1; } } return n; }
+pub fn n2(w: usize, h: usize) -> usize requires w * h <= 1000 { let mut n: usize = 0; for y in 0 ..< h { for x in 0 ..< w { n += 1; } } return n; }
+pub fn n3(w: usize, h: usize) -> usize requires w * h <= 1000 ensures result == w * h { let mut n: usize = 0; for y in 0 ..< h { for x in 0 ..< w { n += 1; } } return n; }
+pub fn n4(w: usize, h: usize, o: &mut []u8) requires o.len == w * h { let mut n: usize = 0; for y in 0 ..< h { for x in 0 ..< w { o[n] = 1; n += 1; } } }
+pub fn n5(w: usize, h: usize, o: &mut []u8) requires o.len == w * h { for y in 0 ..< h { for x in 0 ..< w { o[y * w + x] = 1; } } }
+pub fn n6(w: usize, h: usize, d: usize, o: &mut []u8) requires o.len == w * h * d { let mut n: usize = 0; for z in 0 ..< d { for y in 0 ..< h { for x in 0 ..< w { o[n] = 1; n += 1; } } } }
+pub fn n7(w: usize, h: usize, o: &out []u8) requires o.len == w * h { let mut n: usize = 0; for y in 0 ..< h { for x in 0 ..< w { o[n] = 1; n += 1; } } }
+pub fn n8(w: usize, h: usize, s: &[]u8) -> usize requires s.len == w * h { let mut n: usize = 0; for y in 0 ..< h { for x in 0 ..< w { if s[y * w + x] > 3 { n += 1; } } } return n; }
+pub fn n9(w: usize, h: usize) -> usize requires w * h <= 1000 { let mut n: usize = 0; for y in 0 ..< h { n += w; } return n; }
+pub fn n10(w: usize, h: usize, o: &mut []u8) requires o.len == 3 * w * h { let mut n: usize = 0; for y in 0 ..< h { for x in 0 ..< w { o[n] = 1; o[n + 1] = 2; o[n + 2] = 3; n += 3; } } }
+pub fn n11(w: usize, h: usize) -> usize { let mut n: usize = 0; for y in 0 ..< h { for x in 0 ..< w { n += 1; } } return n; } // overflow-possible
+pub fn n12(s: &[]u32) -> u64 { let mut n: u64 = 0; for x in s { n += *x as u64; } return n; } // clause-needed
+pub fn n13(n: usize) -> usize requires n <= 1000 { let mut k: usize = 0; for y in 0 ..< n { for x in 0 ..< y { k += 1; } } return k; } // clause-needed
+pub fn m1(w: usize, h: usize) -> usize requires w * h <= 1000 { let mut n: usize = 0; for y in 0 ..< h { for x in 0 ..= w { n += 1; } } return n; }
+pub fn m2(w: usize, h: usize, o: &mut []u8) requires o.len == w * h { let mut n: usize = 0; let mut v = w; for y in 0 ..< h { v = v.min(5) + 1; for x in 0 ..< v { o[n] = 1; n += 1; } } } // index-unproven
+pub fn m3(w: usize, h: usize, o: &out []u8) requires o.len == w * h { let mut n: usize = 0; for y in 0 ..< h { for x in 0 ..< w { if x == 3 { break; } o[n] = 1; n += 1; } } } // clause-needed
+pub fn m4(w: usize, h: usize, o: &mut []u8) requires o.len == w * h { let mut n: usize = 0; for y in 0 ..< h { for x in 0 ..< w { if x == 3 { break; } o[n] = 1; n += 1; } } }
+pub fn m5(w: usize, h: usize, o: &mut []u8) requires o.len == w * h { let mut n: usize = 0; for y in 0 ..< h { for x in 0 ..< w { o[n] = 1; // index-unproven
+    n += 1; } n += 1; } } // overflow-possible
+pub fn m6(from: usize, to: usize, h: usize, o: &mut []u8) requires from <= to && o.len == (to - from) * h { let mut n: usize = 0; for y in 0 ..< h { for x in from ..< to { o[n] = 1; n += 1; } } }
+pub fn m7(w: usize, h: usize, o: &mut []u8) requires o.len == w * h { let mut n: usize = o.len; for y in 0 ..< h { for x in 0 ..< w { n -= 1; o[n] = 1; } } }
+pub fn m8(rows: &[]u32, columns: &[]u32, o: &mut []u32) requires o.len == rows.len * columns.len { let mut n: usize = 0; for a in rows { for b in columns { o[n] = *a ^ *b; n += 1; } } }

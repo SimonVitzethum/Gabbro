@@ -1,0 +1,29 @@
+// What may run for ever, and what is known of places that a `&mut` moves along.
+static beats: locked[u64] = locked.new(0);
+fn holds() -> never { with n = beats.lock() { loop { *n +%= 1; cpu.relax(); } } } // no-measure
+fn counts() -> never { loop { with n = beats.lock() { *n +%= 1; } cpu.relax(); } }
+fn rests() -> never { with q = cpu.interrupts_off() { loop { cpu.wait_for_interrupt(q); } } }
+fn idles() { loop { cpu.relax(); } } // no-measure
+fn broken(x: &cpu.fault) -> never on exception(.fatal, stack: 8192) { loop { cpu.relax(); } } // time-unproven
+record Node { key: u64; left: optional[own[Node]]; right: optional[own[Node]]; }
+fn good(root: &mut optional[own[Node]], fresh: own[Node]) {
+    let mut here = root;
+    loop decreases objects_of(*here) {
+        match here { .some(node) => { here = &mut node.left; } .none => { break; } }
+    }
+    *here = .some(fresh);
+}
+fn bad(root: &mut optional[own[Node]], fresh: own[Node]) {
+    let mut here = root;
+    for i in 0 ..< 3 {
+        match here { .some(node) => { here = &mut node.left; } .none => { break; } }
+    }
+    *here = .some(fresh); // clause-needed
+}
+fn worse(root: &mut optional[own[Node]], fresh: own[Node]) {
+    let mut here = root;
+    loop decreases objects_of(*here) {
+        match here { .some(node) => { if node.key == 7 { break; } here = &mut node.left; } .none => { break; } }
+    }
+    *here = .some(fresh); // value-leaked
+}

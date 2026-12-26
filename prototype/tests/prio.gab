@@ -1,0 +1,42 @@
+pub record Two { a: optional[own[execution]]; b: optional[own[execution]]; level_a: u8; level_b: u8; turn_a: u64; turn_b: u64; last: u64; }
+
+implement thread.PriorityScheduler for Two {
+    fn holds(self: &Self, place: usize, number: u64) -> bool {
+        return place == 0 && self.turn_a <= self.last && thread.is(&self.a, number)
+            || place == 1 && self.turn_b <= self.last && thread.is(&self.b, number);
+    }
+    fn level(self: &Self, place: usize) -> u8 { if place == 0 { return self.level_a; } return self.level_b; }
+    fn turn(self: &Self, place: usize) -> u64 { if place == 0 { return self.turn_a; } return self.turn_b; }
+    fn add(self: &mut Self, thread: own[execution]) -> usize else Rejected[own[execution]] {
+        if self.last == 0xFFFF_FFFF_FFFF_FFFF || self.turn_a > self.last || self.turn_b > self.last { fail Rejected(value: thread); }
+        if !self.a.is_some() {
+            self.last += 1;
+            self.turn_a = self.last;
+            self.level_a = thread.priority;
+            self.a = .some(thread);
+            return 0;
+        }
+        if self.b.is_some() { fail Rejected(value: thread); }
+        self.last += 1;
+        self.turn_b = self.last;
+        self.level_b = thread.priority;
+        self.b = .some(thread);
+        return 1;
+    }
+    fn next(self: &mut Self, least: u8) -> own[execution] else Empty {
+        if self.b.is_some() && self.turn_b <= self.last && (self.a.is_none() || self.turn_a > self.last || self.level_b > self.level_a || self.level_b == self.level_a && self.turn_b < self.turn_a) {
+            if self.level_b < least { fail Empty(); }
+            let .some(mut thread) = self.b.take();
+            thread.inherit(self.level_b);
+            return thread;
+        }
+        if self.level_a < least { fail Empty(); }
+        let .some(mut thread) = self.a.take() else { fail Empty(); }
+        thread.inherit(self.level_a);
+        return thread;
+    }
+    fn raise(self: &mut Self, number: u64, priority: u8) {
+        if thread.is(&self.a, number) { self.level_a = self.level_a.max(priority); }
+        if thread.is(&self.b, number) { self.level_b = self.level_b.max(priority); }
+    }
+}

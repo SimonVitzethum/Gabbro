@@ -1,0 +1,28 @@
+record R { pub s: secret[u64]; pub p: u64; }
+record W { pub r: R; pub q: bool; }
+union U { a(secret[u64]); b(u64); }
+
+fn f1(a: R, b: R) -> u32 { if a == b { return 1; } return 0; } // flow-forbidden
+fn f2(a: R, b: R) -> u32 { return select(a == b, 1, 0); } // flow-forbidden
+fn f3(a: optional[secret[u64]], b: optional[secret[u64]]) -> u32 { if a == b { return 1; } return 0; } // flow-forbidden
+fn f4(a: optional[R], b: optional[R]) -> u32 { if a == b { return 1; } return 0; } // flow-forbidden
+fn f5(a: W, b: W) -> u32 { if a == b { return 1; } return 0; } // flow-forbidden
+fn f6(a: [2]R, b: [2]R) -> u32 { if a == b { return 1; } return 0; } // flow-forbidden
+fn f7(a: U, b: U) -> u32 { if a == b { return 1; } return 0; } // flow-forbidden
+fn f8(a: R, b: R) -> u32 { if same_bits(a, b) { return 1; } return 0; } // type-mismatch
+fn f9(a: [2]R, b: [2]R) -> u32 { if same_bits(a, b) { return 1; } return 0; } // type-mismatch
+fn f10(a: &[]R, b: &[]R) -> bool requires a.len == b.len { return a == b; } // flow-forbidden
+fn f14(a: R, b: R) -> bool { return a != b; } // flow-forbidden
+
+fn put_pub(y: &out u64, v: u64) { *y = v; }
+fn f11(x: secret[u64]) -> u64 { let mut y: u64 = 0; put_pub(&out y, x); return y; } // flow-forbidden
+@constant_time fn ct_put(y: &mut u64, v: u64) { *y = v; }
+fn f12(x: secret[u64]) -> u64 { let mut y: u64 = 0; ct_put(&mut y, x); return y; } // flow-forbidden
+fn setp(r: &mut R, v: u64) { r.p = v; }
+fn f13(x: secret[u64]) -> u64 { let mut r = R(s: 0, p: 0); setp(&mut r, x); return r.p; } // flow-forbidden
+
+fn f15(px: u64, si: secret[usize]) -> u64 { return px <<% si; } // flow-forbidden
+fn f16(sx: secret[u64]) -> u64 { let y: u64 = sx.min(7); return y; } // flow-forbidden
+fn ok1(a: R, b: R) -> secret[bool] { return a == b; }
+fn ok3(px: u64, si: secret[usize]) -> secret[u64] { return px <<% si; }
+fn ok2(x: secret[u64]) -> secret[u64] { let mut t: secret[u64] = 0; ct_put(&mut t, x); return t; }

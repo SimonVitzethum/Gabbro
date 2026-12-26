@@ -1,0 +1,28 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to worker;
+declare worker: party(level: .public);
+declare bc3: channel[u64] to worker;
+fn empty() on start(domain: app) {
+let f = first.ask(2);
+let n = f.poll(2) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut discard = memory.allocate_slice::[u64](8) else return;
+let mut atomics_only = discard.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { discard.free(); return; }
+log.send(0);
+bc3.send(1);
+if 101 <= n && 9 / n != 1 {
+while i < 3 decreases 3 - i {
+i = i;
+assert 2 <= discard.len;
+i = i + 1;
+}
+}
+log.send(discard.len as u64);
+i = i;
+discard.free();
+}

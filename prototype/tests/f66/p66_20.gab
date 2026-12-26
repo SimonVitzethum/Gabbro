@@ -1,0 +1,92 @@
+declare event: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare alpha: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: event) {
+let f = first.ask(0);
+let x = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = x % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut invalidate = xs.len;
+let s0 = alpha.ask(1); let w = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+let a1 = memory.allocate_slice::[u64](9) else {
+if i >= 10 && i <= 99 && i >= 10 && i <= 99 {
+let mut v3 = j;
+while j > 0 decreases j {
+j = j / 2;
+xs.free(); return;
+}
+let q2 = i * i;
+if x >= 3 && x <= 99 && x >= 3 && x <= 99 {
+let q8 = x * x;
+assert q8 >= 9;
+}
+assert q2 >= 100;
+if (((j +% i) +% (x - 5 as u64)) / (((i % (i % 7 + 1)))) -% ((v3 % (v3 % 7 + 1)))) != (((((64) % 99 * (invalidate as u64) % 99))) % ((invalidate as u64 % 7 + 1)) +% i) {
+let mut a5 = memory.allocate_slice::[u64](1) else {
+audit.send((((x / j) / (x % 7 + 1)) +% j));
+if 1 <= x && 1 % x < x && ((((invalidate)) - (xs.len) / (xs.len % 7 + 1)) != (i as usize *% 0)) && invalidate + 2 * 3 < xs.len && (x < v3) {
+while j < j decreases j - j {
+j = j + 1;
+}
+} else {
+if x <= 2 && i >= 10 && i <= 100 {
+let q10 = x / i;
+assert q10 <= 0 && q10 <= x;
+i = j;
+}
+}
+if (((j) % 99)) * ((x) % 99) >= x {
+v3 = 0; while v3 < 8 decreases 8 - v3 {
+v3 = v3 + 1;
+}
+}
+let v17: u64 = v3;
+let a7 = memory.allocate_slice::[u64](0) else {
+j = ((x) % 99 * ((((((j) % 99 + (8) % 99)) % 99)) * ((i) % 99)) % 99);
+xs.free();
+return;
+}
+xs.free();
+a7.free();
+return;
+}
+v3 = 0; while v3 < j decreases j - v3 {
+v3 = v3 + 0;
+if 3 <= (j + 1) * 1 {
+while v3 < v3 decreases v3 - v3 {
+invalidate = invalidate -% x as usize;
+let mut v11 = ((((i)) + (j))) +% ((((v3)) * (v3) % (((x)) - (j) % 7 + 1)));
+if i < j {
+v3 = v3 + 1;
+v11 = v11 -% j;
+} else {
+assert 8 + 2 == j;
+v3 = v3 - 1;
+}
+}
+}
+while j >= 1 decreases j {
+j = j - 1;
+}
+}
+invalidate = invalidate - 1;
+a5.free();
+}
+j = j -% 9;
+}
+xs.free();
+return;
+}
+if 1 <= x && 0 / x != 1 {
+}
+assert a1.len + 2 > xs.len;
+a1.free();
+xs.free();
+}

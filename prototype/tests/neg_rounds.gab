@@ -1,0 +1,57 @@
+// Recursion through one and through several functions: no call makes the measure larger, and each way round makes it
+// smaller.
+fn same(n: usize) -> usize requires n <= 64 decreases n {
+    if n == 0 { return 0; }
+    return same(n); // no-measure
+}
+
+fn left(n: usize) -> usize requires n <= 64 decreases n {
+    if n == 0 { return 0; }
+    return right(n - 1);
+}
+
+fn right(n: usize) -> usize requires n <= 64 decreases n { return left(n); }
+
+fn up(n: usize) -> usize requires n <= 64 decreases n {
+    return down(n); // no-measure
+}
+
+fn down(n: usize) -> usize requires n <= 64 decreases n {
+    return up(n);
+}
+
+fn wider(n: usize) -> usize requires n <= 64 decreases n {
+    if n == 0 || n == 64 { return 0; }
+    return back(n + 1); // no-measure
+}
+
+fn back(n: usize) -> usize requires n <= 64 decreases n {
+    if n < 2 { return 0; }
+    return wider(n - 2);
+}
+
+fn alone(n: usize) -> usize requires n <= 64 { // no-measure
+    if n == 0 { return 0; }
+    if n == 7 { return beside(n); }
+    return alone(n - 1);
+}
+
+fn beside(n: usize) -> usize requires n <= 64 decreases n { return alone(n); }
+
+type Next = fn(n: usize) -> usize requires n <= 64 decreases n;
+
+fn through(n: usize, next: Next) -> usize requires n <= 64 decreases n {
+    if n == 0 { return next(n); } // no-measure
+    return next(n - 1);
+}
+
+fn ends(n: usize) -> usize requires n <= 64 decreases n { return 0; }
+
+fn again(n: usize) -> usize requires n <= 64 decreases n { return through(n, ends) +| through(n, again); }
+
+fn more(n: usize) -> usize requires n <= 64 decreases n + 1 { return 0; }
+
+fn starts() -> usize {
+    let a = through(3, ends);
+    return through(3, more); // contract-mismatch
+}

@@ -1,0 +1,425 @@
+// Memory without contents (SYNTAX 10.1): reading it is never allowed, for any type.
+// Sources, down the file: `let x: T;` without a value, `= uninit` whole and in a part
+// (record field, array element, union part), an `&out` parameter inside its callee, a
+// place a failing `&out` call leaves, a loop that may not run. Reads: by value, by
+// field, by index and slice, `&x`, `&mut x`, passed, returned, stored, compared,
+// matched, captured by a function literal, in a `defer` at the exit where it runs.
+// What a callee's `ensures written(x) == n` promises is read through vc (neg_written);
+// here a whole read behind such a prefix and a read on the failing way are the rule's.
+// Accepted shapes are the same programs with every part written on every way.
+
+pub record P {
+    pub a: u32;
+    pub b: u32;
+}
+pub record Box {
+    pub bytes: [4]u8;
+}
+pub union U {
+    some(u32);
+    none;
+}
+pub record Failed {
+    pub code: u32;
+}
+interface Source {
+    fn fill(self: &Self, x: &out []u8, n: usize) -> usize requires n <= x.len ensures result <= x.len && written(x) == result;
+    fn fillpart(self: &Self, x: &out []u8);
+}
+fn mayfail(x: &out [4]u8) else Failed {
+    x[0] = 9;
+    fail Failed(code: 1);
+}
+pub fn show(x: u32) -> u32 { return x; }
+pub fn all(xs: &[]u8) -> usize { return xs.len; }
+pub fn see(p: &P) -> u32 { return p.a; }
+pub fn mutshow(x: &mut u32) -> u32 { return *x; }
+pub type Cap = fn(v: u32) -> u32;
+fn apply[F: Cap](f: F, v: u32) -> u32 { return f(v); }
+fn fill_whole(x: &out [4]u8) { x[0] = 1; x[1] = 2; x[2] = 3; x[3] = 4; }
+fn fill_short(x: &out [4]u8) { x[0] = 1; x[1] = 2; x[2] = 3; } // out-unwritten
+
+// scalar `= uninit`, read by value, returned, in a branch, compared, matched, copied
+pub fn c0() -> u32 {
+    let mut x: u32 = uninit;
+    return show(x); // read-before-write
+}
+pub fn c5() -> u32 {
+    let mut x: u32 = uninit;
+    return x; // read-before-write
+}
+pub fn c6(y: bool) -> u32 {
+    let mut x: u32 = uninit;
+    if y { x = 1; }
+    return x; // read-before-write
+}
+pub fn c7() -> bool {
+    let mut x: u32 = uninit;
+    return x == 1; // read-before-write
+}
+pub fn c8() -> u32 {
+    let mut x: u32 = uninit;
+    match x { // read-before-write
+        0 => { return 0; }
+        _ => { return 1; }
+    }
+}
+pub fn c9() -> u32 {
+    let mut x: u32 = uninit;
+    let y: u32 = x; // read-before-write
+    return show(y);
+}
+pub fn c10() -> u32 {
+    let mut x: bool = uninit;
+    x = !x; // read-before-write
+    return 0;
+}
+pub fn c11() -> u32 {
+    let mut x: u32 = uninit;
+    match 1 {
+        1 => { x = 1; }
+        _ => { }
+    }
+    return x; // read-before-write
+}
+
+// `let x: T;` without a value, and an unwritten element beside a written one
+pub fn d0() -> u32 {
+    let mut x: u32;
+    return show(x); // read-before-write
+}
+pub fn d1() -> u32 {
+    let mut x: [4]u32;
+    x[1] = 1;
+    return show(x[0]); // read-before-write
+}
+pub fn d2() -> u32 {
+    let mut x: u32;
+    x = 3;
+    return show(x);
+}
+
+// arrays `= uninit`: whole, index, slice, dynamic index, `&mut`
+pub fn e0() -> usize {
+    let mut x: [4]u8 = uninit;
+    return all(&x); // read-before-write
+}
+pub fn e1() -> u32 {
+    let mut x: [4]u32 = uninit;
+    return show(x[0]); // read-before-write
+}
+pub fn e2() -> usize {
+    let mut x: [4]u8 = uninit;
+    x[0] = 1;
+    return all(&x[0 ..< 2]); // read-before-write
+}
+pub fn e3(i: usize) -> u32 requires i < 2 {
+    let mut x: [4]u32 = uninit;
+    x[0] = 1;
+    x[1] = 2;
+    return show(x[i]);
+}
+pub fn e4() -> u32 {
+    let mut x: u32 = uninit;
+    return mutshow(&mut x); // read-before-write
+}
+pub fn e5() -> usize {
+    let mut x: [4]u8 = uninit;
+    x[0] = 1;
+    return all(&x[0 ..< 1]);
+}
+
+// records and arrays of records, a part given `uninit`
+pub fn f0() -> u32 {
+    let mut x: P = uninit;
+    x.a = 1;
+    return show(x.b); // read-before-write
+}
+pub fn f1() -> u32 {
+    let mut x: P = uninit;
+    x.a = 1;
+    return see(&x); // read-before-write
+}
+pub fn f2() -> u32 {
+    let mut x: P = P(a: 1, b: uninit);
+    return show(x.b); // read-before-write
+}
+pub fn f3() -> P {
+    let mut x: P = uninit;
+    x.a = 1;
+    return x; // read-before-write
+}
+pub fn f4() -> u32 {
+    let mut x: P = P(a: 1, b: uninit);
+    x.b = 2;
+    return show(x.b);
+}
+pub fn f5() -> u32 {
+    let mut x: [2]P = uninit;
+    x[0].a = 1;
+    return show(x[0].b); // read-before-write
+}
+pub fn f6() -> u32 {
+    let mut x: [2]P = uninit;
+    x[1].a = 1;
+    return show(x[0].a); // read-before-write
+}
+pub fn f7() -> u32 {
+    let mut x: [2]P = uninit;
+    x[0] = P(a: 1, b: 2);
+    return show(x[0].b);
+}
+pub fn f8() -> u32 {
+    let mut x: [4]u32 = [1, uninit, 3, 4];
+    return show(x[1]); // read-before-write
+}
+pub fn f9() -> u32 {
+    let mut x: [4]u32 = [1, uninit, 3, 4];
+    return show(x[0]);
+}
+pub fn f10() -> u32 {
+    let mut inner: P = uninit;
+    inner.a = 1;
+    let outer: P = P(a: inner.b, b: 2); // read-before-write
+    return show(outer.a);
+}
+pub fn f11() -> u32 {
+    let mut x: U = .some(uninit);
+    match x { // read-before-write
+        .some(v) => { return show(v); }
+        .none => { return 0; }
+    }
+}
+pub fn f12() -> u32 {
+    let mut x: U = .some(3);
+    match x {
+        .some(v) => { return show(v); }
+        .none => { return 0; }
+    }
+}
+pub fn f13() -> u32 {
+    let mut x: [4]u32 = [1, 2, 3, 4];
+    x[2] = uninit;
+    return show(x[2]); // read-before-write
+}
+pub fn f14() -> u32 {
+    let mut x: [4]u32 = [1, 2, 3, 4];
+    x[2] = uninit;
+    return show(x[1]);
+}
+pub fn f15() -> u32 {
+    let mut x: [2]P = uninit;
+    x[0] = P(a: 1, b: uninit);
+    return show(x[0].b); // read-before-write
+}
+pub fn f16() -> u32 {
+    let mut x: [2]P = uninit;
+    x[0] = P(a: 1, b: 2);
+    return show(x[0].b);
+}
+pub fn f17() -> u32 {
+    let mut x: Box = Box(bytes: uninit);
+    return show(x.bytes[0] as u32); // read-before-write
+}
+pub fn f18() -> u32 {
+    let mut x: Box = Box(bytes: [1, 2, 3, 4]);
+    return show(x.bytes[2] as u32);
+}
+pub fn f19(k: usize) -> u32 requires k < 4 {
+    let mut x: [4]u32 = [1, uninit, 3, 4];
+    return show(x[k]); // read-before-write
+}
+
+// loops: a range that runs writes its range, a range that may not run writes nothing
+pub fn g0() -> u32 {
+    let mut x: [4]u32 = uninit;
+    for i in 0 ..< 4 { x[i] = 7; }
+    return show(x[2]);
+}
+pub fn g1() -> u32 {
+    let mut x: u32 = uninit;
+    for i in 0 ..< 0 { x = 1; }
+    return x; // read-before-write
+}
+pub fn g2(y: bool) -> u32 {
+    let mut x: u32 = uninit;
+    let mut i: u32 = 0;
+    while i < 3 {
+        if y { x = 7; }
+        i += 1;
+    }
+    return x; // read-before-write
+}
+pub fn g3(n: usize) -> usize requires n <= 4 {
+    let mut x: [4]u8 = uninit;
+    for i in 0 ..< n { x[i] = 1; }
+    return (&x[0 ..< n]).len;
+}
+pub fn g4(n: usize) -> usize requires n <= 4 {
+    let mut x: [4]u8 = uninit;
+    for i in 0 ..< n { x[i] = 1; }
+    return all(&x[0 ..< 4]); // read-before-write
+}
+pub fn g5() -> u32 {
+    let mut x: u32 = uninit;
+    for i in 0 ..< 3 { x = i as u32; }
+    return x;
+}
+
+// branches that write on every way
+pub fn h0(y: bool) -> u32 {
+    let mut x: u32 = uninit;
+    if y { x = 1; } else { x = 2; }
+    return x;
+}
+pub fn h1() -> u32 {
+    let mut x: u32;
+    match 1 {
+        1 => { x = 1; }
+        _ => { x = 0; }
+    }
+    return x;
+}
+pub fn h2() -> u32 {
+    let mut x: u32 = uninit;
+    x = 4;
+    let y: u32 = x;
+    return show(y);
+}
+
+// `&out` parameters inside the callee: read before written, written in part, not at all
+pub fn i0(o: &out u32) {
+    let v = *o; // read-before-write
+    *o = v;
+}
+pub fn i1(o: &out u32) { } // out-unwritten
+pub fn i2(o: &out u32) { *o = 1; }
+pub fn i3(o: &out P) { o.a = 1; } // out-unwritten
+pub fn i4(o: &out P) { o.a = 1; o.b = 2; }
+pub fn i5(o: &out [4]u8) { o[0] = 1; } // out-unwritten
+pub fn i6(o: &out [4]u8) {
+    let v = o[0]; // read-before-write
+    o[0] = v;
+    o[1] = 2;
+    o[2] = 3;
+    o[3] = 4;
+}
+
+// `&out` at the caller: what the contract promises, whole or a prefix, nothing on failure
+pub fn j0() -> u32 {
+    let mut x: [4]u8 = uninit;
+    fill_whole(&out x);
+    return x[3] as u32;
+}
+pub fn j1() -> u32 {
+    let mut x: [4]u8 = uninit;
+    fill_short(&out x);
+    return x[2] as u32;
+}
+pub fn j3[S: Source](s: &S) -> u32 {
+    let mut x: [4]u8 = uninit;
+    let n = s.fill(&out x, 2);
+    if n == 0 { return 0; }
+    return x[0] as u32;
+}
+pub fn j4[S: Source](s: &S) -> usize {
+    let mut x: [4]u8 = uninit;
+    let n = s.fill(&out x, 2);
+    return all(&x); // read-before-write
+}
+pub fn j5() -> u32 {
+    let mut x: [4]u8 = [0, 0, 0, 0];
+    mayfail(&out x) else { return x[1] as u32; } // read-before-write
+    return x[1] as u32;
+}
+pub fn j6[S: Source](s: &S) -> u32 {
+    let mut x: [4]u8 = uninit;
+    s.fillpart(&out x[0 ..< 3]);
+    return x[2] as u32;
+}
+pub fn j7[S: Source](s: &S) -> u32 {
+    let mut x: [4]u8 = uninit;
+    s.fillpart(&out x[0 ..< 3]);
+    return x[3] as u32; // read-before-write
+}
+
+// captured by a function literal, read at the call
+pub fn k0() -> u32 {
+    let mut x: u32 = uninit;
+    return apply(|v| v + x, 0); // read-before-write
+}
+pub fn k1() -> u32 {
+    let mut x: u32 = uninit;
+    x = 4;
+    return apply(|v| v + x, 0);
+}
+
+// defer: its reads count at the exits where it runs, its writes only there
+pub fn m0(acc: &mut u32) {
+    let mut x: u32 = uninit;
+    defer { *acc = x; } // read-before-write
+}
+pub fn m1(acc: &mut u32) {
+    let mut x: u32 = uninit;
+    defer { x = 1; }
+    *acc = x; // read-before-write
+}
+pub fn m2(acc: &mut u32) {
+    let mut x: u32 = uninit;
+    defer { *acc = x; }
+    x = 1;
+}
+pub fn m3(acc: &mut u32) {
+    let mut x: u32 = uninit;
+    defer else { *acc = x; }
+    x = 1;
+    *acc = x;
+}
+pub fn m4(o: &out u32) {
+    defer { *o = 1; }
+}
+
+// a place after `take`: the `none` it leaves is written, its parts are not read through it
+pub fn n0() -> u32 {
+    let mut x: optional[u32] = .some(3);
+    let y = x.take();
+    match x {
+        .some(v) => { return show(v); }
+        .none => { return 0; }
+    }
+}
+pub fn n1() -> u32 {
+    let mut x: [4]u32 = uninit;
+    x = [1, 2, 3, 4];
+    return show(x[3]);
+}
+
+// an optional of an array, and of a record that holds one: the case part is decided here
+pub fn o0() -> u32 {
+    let mut x: optional[[4]u8] = .some(uninit);
+    match x { // read-before-write
+        .some(b) => { return show(b[1] as u32); }
+        .none => { return 0; }
+    }
+}
+pub fn o1() -> u32 {
+    let mut x: optional[[4]u8] = .some([1, 2, 3, 4]);
+    match x {
+        .some(b) => { return show(b[1] as u32); }
+        .none => { return 0; }
+    }
+}
+pub fn o2() -> u32 {
+    let mut x: optional[Box] = .some(uninit);
+    match x { // read-before-write
+        .some(b) => { return show(b.bytes[0] as u32); }
+        .none => { return 0; }
+    }
+}
+pub fn o3() -> u32 {
+    let mut x: optional[Box] = .some(Box(bytes: [1, 2, 3, 4]));
+    match x {
+        .some(b) => { return show(b.bytes[2] as u32); }
+        .none => { return 0; }
+    }
+}

@@ -1,0 +1,11 @@
+// Mutation holes found by chk6 (sem call contexts): clause-word argument counts,
+// calling a plain value, calling a union, making sealed or private-field records.
+use std.sorted.Sorted;
+use std.linux.files.Handle;
+fn c1() -> u32 requires together(.group, .quad) { return 1; } // argument-count
+fn c2(x: u32) -> u32 requires uniform(x) { return x; } // argument-count
+fn f1() -> u32 { let x: u32 = 1; return x(); } // type-mismatch
+union U { a(u32); b; }
+fn f2() -> U { return U(1); } // type-mismatch
+fn g1() -> u32 { let s: Sorted[u32, u32, 8] = Sorted(keys: [0, 0, 0, 0, 0, 0, 0, 0], values: [0, 0, 0, 0, 0, 0, 0, 0], used: 0); return 1; } // access-private
+fn g2() { let h = Handle(number: 1); } // access-private

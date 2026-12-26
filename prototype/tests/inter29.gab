@@ -1,0 +1,46 @@
+// Interfaces that ask for others, functions they write themselves, their parameters by name, parameters with a default.
+use std.text;
+
+interface Sized { fn size(self: &Self) -> usize; }
+interface Named { fn label(self: &Self) -> &[]u8 from self; }
+interface Listed: Sized + Named {
+    fn lines(self: &Self) -> usize;
+    fn total(self: &Self) -> usize { return self.lines() +| self.size(); }
+}
+interface Both: Sized + Named {}
+
+record File { bytes: usize; }
+implement Sized for File { fn size(self: &Self) -> usize { return self.bytes; } }
+implement Named for File { fn label(self: &Self) -> &[]u8 from self { return "file"; } }
+implement Listed for File { fn lines(self: &Self) -> usize { return self.bytes / 40; } }
+
+fn weight[T: Listed](x: &T) -> usize { return x.total() +| x.size() +| x.label().len; }
+fn either[T: Both](x: &T) -> usize { return x.size() +| x.label().len; }
+fn use_them(f: &File) -> usize { return weight(f) +| either(f) +| f.total(); }
+
+record Half { bytes: usize; }
+implement Sized for Half { fn size(self: &Self) -> usize { return self.bytes; } }
+fn not_named(h: &Half) -> usize { return either(h); } // type-mismatch
+
+fn count[S: Walk](mut walk: S) -> usize {
+    let mut n: usize = 0;
+    for x in walk { n = n +| 1; }
+    return n;
+}
+
+record First[S: Walk] { source: S; }
+implement[S: Walk] Walk[S.T] for First[S] {
+    fn left(self: &Self) -> usize { return self.source.left(); }
+    fn next(self: &mut Self) -> &S.T from self else Empty { return self.source.next()?; }
+}
+fn longest(line: &[]u8) -> usize {
+    let mut most: usize = 0;
+    for word in First(source: text.words(line)) { most = most.max(word.len); }
+    return most +| count(text.words(line));
+}
+
+record Box[T: type, N: usize = 4] { items: [N]T; }
+static four: Box[u32] = Box(items: [0; 4]);
+static eight: Box[u32, 8] = Box(items: [0; 8]);
+fn sum_four(b: &Box[u32]) -> u32 { return b.items[3] / 2; }
+fn wrong(b: &Box[u32, 8]) -> u32 { return sum_four(b); } // type-mismatch

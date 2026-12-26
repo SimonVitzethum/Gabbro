@@ -1,0 +1,10 @@
+// A sum over the lanes has no bound, and the largest of them none above.
+pub fn summed(bins: &[]u32, to: &mut []u32) on grid(to.len, group: 64) requires bins.len == 64 {
+    let all = group.add::[u32](1);
+    to[lane.index] = bins[all as usize]; // index-unproven
+}
+
+pub fn highest(bins: &[]u32, to: &mut []u32) on grid(to.len, group: 64) requires bins.len == 64 {
+    let high = group.max(bins[group.lane]);
+    to[lane.index] = bins[high as usize]; // index-unproven
+}

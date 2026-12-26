@@ -1,0 +1,85 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut inputs = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+log.send(0);
+audit.send(1);
+if ((((((i)) -% (0))) *% ((i *% 9)) % (((i)) *% ((2 % (0 % 7 + 1))) % 7 + 1)) < n) {
+inputs = inputs -% i;
+if 9 < n - 1 {
+if inputs <= 7 && n >= 10 {
+let lock = inputs % n;
+let texel = memory.allocate_slice::[u64](n as usize % 9) else {
+xs.free();
+return;
+}
+assert lock < n && lock <= inputs;
+texel.free();
+}
+if n <= 2 && n >= 3 {
+let q6 = n % n;
+assert q6 < n && q6 <= n;
+}
+} else {
+assert 8 == z;
+if i > 0 && 1 % i < i {
+let mut a19 = memory.allocate_slice::[u64](n as usize % 9) else {
+log.send(7);
+i = i *% i;
+xs.free();
+return;
+}
+a19.free();
+}
+}
+} else {
+z = z - 1;
+xs[n] = 1;
+if (1 - (inputs *% i)) != 1 {
+let p11 = second.ask((9 +% ((i * inputs) * (i + i)))); let w12: u64 = p11.poll(5) else {
+xs.free();
+return;
+}
+if n <= 1 && n >= 10 {
+while i +% 1 > 1 decreases i {
+i = i - 1;
+}
+let q15 = n % n;
+assert q15 < n && q15 <= n;
+}
+while i > 0 decreases i {
+i = i / 2;
+}
+} else {
+i = i *% 2;
+}
+}
+let a1 = memory.allocate_slice::[u64](2) else {
+if i <= 2 && 1 <= n && n <= 2 {
+while inputs > 0 decreases inputs {
+inputs = inputs - 1;
+}
+let q4 = i * n;
+assert i <= q4 && q4 <= 4;
+}
+xs.free();
+if inputs <= 1 && 1 <= n && n <= 10 {
+let q16 = inputs * n;
+assert inputs <= q16 && q16 <= 10;
+}
+return;
+}
+a1.free();
+let v9: u64 = (18446744073709551615 +% (1 -% 63));
+xs.free();
+}

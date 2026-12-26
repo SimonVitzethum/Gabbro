@@ -1,0 +1,47 @@
+// An owner is ended wherever it can be lost: without a name, in a call that fails, and behind a type parameter whose
+// interface says nothing of a copy.
+use std.list.List;
+
+record Node43 { v: u64; }
+record Own43 { v: u64; n: optional[own[Node43]]; }
+fn fresh() -> own[Node43] else OutOfMemory uses allocate { return memory.allocate(Node43(v: 1)) else fail OutOfMemory(); }
+fn list43() -> List[u8] else OutOfMemory uses allocate { return List.create(0)?; }
+fn size43(xs: &List[u8]) -> usize { return xs.len; }
+
+fn n1() -> usize else OutOfMemory uses allocate { let xs = list43()?.items(); return xs.len; } // value-leaked
+fn n2() -> usize else OutOfMemory uses allocate { return list43()?.len; } // value-leaked
+fn n3() -> usize else OutOfMemory uses allocate { return size43(&list43()?); } // value-leaked
+fn n4() -> u64 else OutOfMemory uses allocate { return fresh()?.v; } // value-leaked
+
+fn a1(xs: &mut List[own[Node43]]) else OutOfMemory uses allocate { xs.push(fresh()?) else fail OutOfMemory(); } // value-leaked
+fn a2(xs: &mut List[own[Node43]]) else OutOfMemory uses allocate { xs.push(fresh()?) else { return; } } // value-leaked
+fn a3(xs: &mut List[Own43]) uses allocate { xs.push(Own43(v: 1, n: .none)) else { return; } }
+fn a4(xs: &mut List[own[Node43]]) else OutOfMemory uses allocate { xs.push(fresh()?) else e { e.value.free(); fail OutOfMemory(); } }
+fn a5(xs: &mut List[own[Node43]]) else OutOfMemory uses allocate { let n = fresh()?; xs.push(n) else { n.free(); return; } }
+
+pub interface Count43 { fn count(self: &Self) -> usize; }
+pub interface Small43: copied { fn small(self: &Self) -> usize; }
+pub interface Lost43 { fn count(self: &Self) -> usize; fn over(self: Self) -> usize { return self.count(); } } // value-leaked
+pub fn t1[T: Count43](x: T) -> usize { return x.count(); } // value-leaked
+pub fn t2[T: Count43](x: T) { } // value-leaked
+pub fn t3[T: Count43](x: &T) -> T { return *x; } // value-leaked
+pub fn t4[T: fields[Count43]](x: T) -> usize { return 1; } // value-leaked
+pub fn t5[S: Draining](x: S) -> usize { return 1; } // value-leaked
+record Hold43[T: Count43] { x: T; }
+fn Hold43.lose(self: Self) -> usize { return self.x.count(); } // value-leaked
+pub fn t6[T: Small43](x: T) -> usize { return x.small(); }
+pub fn t7[T: Count43 + copied](x: T) -> usize { return x.count(); }
+pub fn t8[S: Walk](x: S) -> usize { return 1; }
+
+record Bag43 { p: own[pages]; n: u32; }
+implement Sequence[u32] for Bag43 {
+    fn left(self: &Self) -> usize { return self.n as usize; }
+    fn next(self: &mut Self) -> u32 else Empty { if self.n == 0 { fail Empty(); } self.n -= 1; return self.n; } // value-leaked
+}
+
+// A number beside a value of a type parameter is of that type.
+pub fn l1[T: integer](x: T) -> bool { return x == 2; } // overflow-possible
+pub fn l2[T: integer](x: T) -> bool { return 300 > x; } // overflow-possible
+pub fn l3[T: integer](x: T) -> T { return x +% 7; } // overflow-possible
+pub fn l4[T: integer](x: T) -> bool { return x == 1 || x > 0; }
+pub fn l5[T: register_word](x: T) -> T { return x +% 255; }

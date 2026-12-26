@@ -1,0 +1,43 @@
+// What a pass replaces whole is whole before the first pass; what it changes in part is not taken as whole.
+record R { a: u32; b: u32; invariant a <= b; }
+fn f(x: u32) -> u32 {
+    let mut r = R(a: 0, b: 1);
+    let mut sum: u32 = 0;
+    r.a = x;
+    for _ in 0 ..< 3 { sum = sum +% (r.b - r.a); r = R(a: 0, b: 0); }  // invariant-broken
+    return sum;
+}
+fn g(r: &mut R, x: u32) -> u32 {
+    let mut sum: u32 = 0;
+    r.a = x;
+    for _ in 0 ..< 3 { sum = sum +% (r.b - r.a); *r = R(a: 0, b: 0); }  // invariant-broken
+    return sum;
+}
+fn h(r: &mut R, x: u32) -> u32 {
+    let mut sum: u32 = 0;
+    r.a = x;
+    for _ in 0 ..< 3 { sum = sum +% (r.b - r.a); r.b = 7; }  // overflow-possible
+    *r = R(a: 0, b: 0);
+    return sum;
+}
+fn k(x: u32) -> u32 {
+    let mut r = R(a: 0, b: 1);
+    let mut sum: u32 = 0;
+    r.a = x;
+    for _ in 0 ..< 3 { sum = sum +% (r.b - r.a); r.b = 7; }  // overflow-possible
+    return sum;
+}
+fn m(r: &mut R, x: u32) -> u32 {
+    let mut sum: u32 = 0;
+    for _ in 0 ..< 3 { sum = sum +% (r.b - r.a); r.b = x; }  // invariant-broken
+    *r = R(a: 0, b: 0);
+    return sum;
+}
+fn change(r: &mut R) { *r = R(a: 0, b: 0); }
+fn n(r: &mut R, x: u32) -> u32 {
+    let mut sum: u32 = 0;
+    r.a = x;
+    while sum < 3 bounded 5 { sum = sum +% (r.b - r.a); if sum == 1 { change(r); } } else { *r = R(a: 0, b: 0); }  // invariant-broken
+    *r = R(a: 0, b: 0);
+    return sum;
+}

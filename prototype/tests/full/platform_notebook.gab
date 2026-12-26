@@ -1,0 +1,9 @@
+// platform/notebook.gab
+use compute.histogram.ComputeBoard;
+
+declare notebook: platform(architecture: .x86_64, byte_order: .little, boot: .hosted, has: [.device_coherent]);
+
+implement ComputeBoard for notebook {
+    declare gpu: accelerator(family: .xe2, window: .discovered(vendor: 0x8086, class: 0x0300),
+        subgroup_sizes: [16, 32], local_memory: 0, has: [.matrix_unit, .ray_unit, .unified_memory]);
+}

@@ -1,0 +1,29 @@
+// The deepest way of calls through nested and generic recursion, wide values in optionals, records and
+// temporaries of expressions. Each entry has a stack of 4096 bytes and needs more, or just fits where it says so.
+declare dom: domain(level: .public, memory: 8 << 20);
+fn inner41(n: u32) -> u32 requires n <= 9 { if n == 0 { return 0; } return inner41(n - 1) +% 1; }
+fn outer41(n: u32) -> u32 requires n <= 9 { if n == 0 { return inner41(9); } return outer41(n - 1) +% 1; }
+fn d1() -> u32 on worker(domain: dom, count: 1, stack: 2048) { return outer41(9); } // stack-too-small
+fn d2() -> u32 on worker(domain: dom, count: 1, stack: 65536) { return outer41(9); }
+fn fill41[T: number, N: usize](v: T) -> T requires N > 0 { let xs: [N]T = [v; N]; return xs[0]; }
+fn d3() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return fill41::[u8, 100](1); }
+fn d4() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return fill41::[u8, 6000](1); } // stack-too-small
+fn d5() -> u64 on worker(domain: dom, count: 1, stack: 4096) { return fill41::[u64, 600](1); } // stack-too-small
+fn opt41() -> optional[[5000]u8] { return .none; }
+fn d6() -> bool on worker(domain: dom, count: 1, stack: 4096) { let x = opt41().or([1; 5000]); return x[0] == 0; } // stack-too-small
+record Wide41 { a: [3000]u8; b: [3000]u8; }
+fn wide41() -> Wide41 { return Wide41(a: [0; 3000], b: [1; 3000]); }
+fn d7() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return wide41().b[1]; } // stack-too-small
+fn part41() -> [1500]u8 { return [1; 1500]; }
+fn d8() -> bool on worker(domain: dom, count: 1, stack: 4096) { return part41()[1] == part41()[2] && part41()[3] == part41()[4]; } // stack-too-small
+fn even41(n: u32) -> bool requires n <= 200 { if n == 0 { return true; } return odd41(n - 1); }
+fn odd41(n: u32) -> bool requires n <= 200 { if n == 0 { return false; } return even41(n - 1); }
+fn d9() -> bool on worker(domain: dom, count: 1, stack: 4096) { return even41(200); } // stack-too-small
+type Op41 = fn(v: u8) -> u8;
+fn apply41(f: Op41, v: u8) -> u8 { return f(v); }
+fn heavy41(v: u8) -> u8 { let xs: [6000]u8 = [v; 6000]; return xs[3]; }
+fn d10() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return apply41(heavy41, 1); } // stack-too-small
+fn late41() -> u8 { defer { let _ = heavy41(1); } return 1; }
+fn d11() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return late41(); } // stack-too-small
+fn copy41(xs: [3000]u8) -> [3000]u8 { let mut ys: [3000]u8 = [1; 3000]; ys[0] = xs[1]; return ys; }
+fn d12() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return copy41([0; 3000])[0]; } // stack-too-small

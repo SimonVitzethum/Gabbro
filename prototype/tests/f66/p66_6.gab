@@ -1,0 +1,50 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut authentic: u64 = 0;
+let mut j = n % 9;
+let mut table = memory.allocate_slice::[u64](8) else return;
+let mut z = table.len;
+let offset = second.ask(1); let page_sizes = offset.poll(1) else { table.free(); return; }
+log.send(0);
+audit.send(1);
+if z == 8 {
+if authentic >= 10 && authentic <= 99 && n >= 10 && n <= 99 {
+let q10 = authentic * n;
+assert q10 >= 100;
+}
+if authentic >= 1 && authentic <= 99 && authentic >= 1 && authentic <= 99 {
+let q11 = authentic * authentic;
+assert q11 >= 1;
+}
+}
+let a4 = memory.allocate_slice::[u64](n as usize % 9) else {
+table.free();
+return;
+}
+if 1 <= authentic && 7 % authentic < authentic {
+audit.send(9);
+}
+if (2 > n as usize) {
+if n <= 64 && 1 <= n && n <= 1 {
+let q2 = n * n;
+assert n <= q2 && q2 <= 64;
+}
+table[((((9 % (8 % 7 + 1))) % 99 + ((64 % (1 % 7 + 1))) % 99) +% authentic)] = j;
+let filled_mut = table[authentic as usize % table.len];
+} else {
+}
+a4.free();
+if authentic <= 7 && n >= 10 {
+let q13 = authentic / n;
+assert q13 <= 0 && q13 <= authentic;
+}
+table.free();
+}

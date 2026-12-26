@@ -1,0 +1,66 @@
+// What an exact operation on a type parameter owes (section 7.4): its fit for every type the
+// interface admits, in the ends bits.smallest::[T](), bits.largest::[T]() and bits.width::[T]() name.
+// A private function infers the fit like every other condition, and its calls owe it with numbers.
+
+pub fn sum_both39[T: integer](a: T, b: T) -> T { return a + b; } // overflow-possible
+pub fn less39[T: integer](a: T, b: T) -> T { return a - b; } // overflow-possible
+pub fn times39[T: integer](a: T) -> T { return a * 2; } // overflow-possible
+pub fn neg39[T: integer](a: T) -> T { return -a; } // overflow-possible
+pub fn down39[T: integer](a: T) -> T { return a >> 9; } // overflow-possible
+pub fn down_right39[T: integer](a: T, n: u32) -> T requires n < bits.width::[T]() { return a >> n; }
+pub fn made39[T: integer]() -> T { return 300; } // overflow-possible
+pub fn made_right39[T: integer]() -> T { return 1; }
+pub fn made_word39[T: register_word]() -> T { return 255; }
+pub fn made_more39[T: register_word]() -> T { return 256; } // overflow-possible
+pub fn from39[T: integer](a: u8) -> T { return a as T; } // overflow-possible
+pub fn from_right39[T: register_word](a: u8) -> T { return a as T; }
+pub fn from_fit39[T: integer](a: u8) -> T requires a <= bits.largest::[T]() { return a as T; }
+pub fn to39[T: integer](a: T) -> u8 { return a as u8; } // overflow-possible
+pub fn quotient39[T: integer](a: T, b: T) -> T requires b != 0 { return a / b; } // division-by-zero
+pub fn half39[T: register_word](a: T) -> T { return a / 2; }
+pub fn free39[T: integer](a: T, b: T) -> T { return (a +% b) ^ a.min(b); }
+fn inferred39[T: integer](a: T, b: T) -> T { return a + b; }
+pub fn call39(x: u8) -> u8 { return inferred39(x, 1); } // requires-unproven
+pub fn call_right39(x: u8) -> u8 requires x < 9 { return inferred39(x, 1); }
+pub fn shl_n39[T: integer](a: T, n: u32) -> T { return a << n; } // overflow-possible
+pub fn shl_139[T: integer](a: T) -> T { return a << 1; } // overflow-possible
+pub fn shlw39[T: integer](a: T, n: u32) -> T { return a <<% n; } // overflow-possible
+pub fn shr_w39[T: integer](a: T, b: T) -> T { return a >> b; } // overflow-possible
+pub fn shr8_39[T: register_word](a: T) -> T { return a >> 8; } // overflow-possible
+pub fn addto39[T: integer](x: &mut T, b: T) { *x += b; } // overflow-possible
+pub fn subto39[T: integer](x: &mut T, b: T) { *x -= b; } // overflow-possible
+pub fn multo39[T: integer](x: &mut T) { *x *= 2; } // overflow-possible
+pub fn let300_39[T: integer]() -> T { let y: T = 300; return y; } // overflow-possible
+pub fn letneg39[T: integer]() -> T { let y: T = -1; return y; } // overflow-possible
+pub fn ton16_39[T: integer](a: T) -> u16 { return a as u16; } // overflow-possible
+pub fn neglim39[T: integer]() -> T { return bits.largest::[T]() + 1; } // overflow-possible
+pub fn idx39[T: integer](xs: &[]u32, i: T) -> u32 { return xs[i as usize]; } // overflow-possible
+pub fn forto39[T: integer](a: T, b: T) -> T { for i in a ..= b { } return a; }
+pub fn forto39r[T: integer](n: T) -> T { for i in 0 ..< n { } return n; }
+pub fn foru8_39(b: u8) -> u8 { for i in 0 ..= b { } return b; }
+pub fn forus_39(b: usize) -> usize { for i in 0 ..= b { } return b; }
+pub fn fordown39(a: u8, b: u8) -> u8 { for i in a ..< b backwards { } return a; }
+pub fn fordownr39(a: u8, b: u8) -> u8 requires a > 0 { for i in a ..< b backwards { } return a; }
+pub fn mod39[T: integer](a: T, b: T) -> T requires b != 0 { return a % b; }
+pub fn div239[T: integer](a: T) -> T { return a / 2; } // overflow-possible
+pub fn mod239[T: integer](a: T) -> T { return a % 2; } // overflow-possible
+pub fn sh039[T: integer](a: T) -> T { return a << 0; }
+pub fn shr7w39[T: register_word](a: T) -> T { return a >> 7; }
+pub fn abs39[T: integer](a: T) -> T requires bits.smallest::[T]() < a { return if a < 0 { -a } else { a } }
+pub fn checked39[T: integer](a: T, b: T) -> T else Overflow { return (a +? b)?; }
+pub fn comp39[T: integer](a: T) -> T { return ~a; }
+pub fn bor39[T: integer](a: T, b: T) -> T { return a | b; }
+pub fn bxor39[T: integer](a: T, b: T) -> T { return a ^ b; }
+pub fn band39[T: integer](a: T, b: T) -> T { return a & b; }
+pub fn inc39[T: integer](x: &mut T) requires *x < bits.largest::[T]() { *x += 1; }
+pub fn tofit39[T: integer](a: T) -> u8 requires 0 <= a && a <= 255 { return a as u8; }
+pub fn largest39[T: integer]() -> T { return bits.largest::[T]() - bits.largest::[T](); }
+pub fn wrap39[T: integer](a: u32) -> T { return wrap::[T](a); }
+pub fn conv39[T: integer](a: u32) -> T else Overflow { return convert::[T](a)?; }
+pub fn sat39[T: integer](a: u32) -> T { return saturate::[T](a); }
+pub fn clamp39[T: integer](a: T, b: T) -> T { return (a +| b) -| b; }
+pub fn for300_39[T: integer](b: T) -> T { for i in 300 ..< b { return i; } return b; } // overflow-possible
+pub fn for300r39(b: u16) -> u16 { for i in 300 ..< b { return i; } return b; }
+pub fn shneg39(x: i32) -> i32 { return x >> -1; } // overflow-possible
+pub fn shneg40(x: i32) -> i32 { return x << -1; } // overflow-possible
+pub fn satmul39(y: i8) -> i8 { return (y -| y) *| y; }

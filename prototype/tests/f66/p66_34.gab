@@ -1,0 +1,86 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare protect: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn halted() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+protect.send(0);
+audit.send(1);
+assert (i as usize <= 0);
+if (i != 0 && 8 % i < i && z >= z) {
+}
+let mut a1 = memory.allocate_slice::[u64](9) else {
+protect.send(7);
+if n <= 2 && 1 <= n && n <= 10 {
+let q12 = n * n;
+assert n <= q12 && q12 <= 20;
+assert 2 < j as usize + 8;
+let a25 = memory.allocate_slice::[u64](9) else {
+protect.send(7);
+xs.free();
+return;
+}
+a25.free();
+}
+while i < j decreases j - i {
+if z > 0 && 2 / z < 1 {
+if z != (((8)) +% (2) / (((((xs.len)) *% (z))) *% (2) % 7 + 1)) && 9 != i {
+}
+i = i + 1;
+} else {
+j = j - 1;
+}
+}
+xs.free();
+if j <= 1000 && 1 <= j && j <= 2 {
+let up = j * j;
+assert j <= up && up <= 2000;
+if z >= 1 && 2 / z == 2 {
+z = z - 2;
+z = z +% i as usize;
+} else {
+let v27 = j;
+let mut page_sizes = j;
+if page_sizes <= 1000 && i >= 3 && i <= 6 {
+let q21 = page_sizes / i;
+let v24: usize = j as usize;
+i = (n - (((z as u64)) % ((n % 7 + 1)) / ((i + 8) % 7 + 1)));
+j = j + 1;
+assert q21 <= 333 && q21 <= page_sizes;
+}
+if i <= 2 && i >= 10 {
+let q10 = i % i;
+assert q10 < i && q10 <= i;
+}
+}
+if i >= 3 && i <= 99 && j >= 3 && j <= 99 {
+let q13 = j * i;
+j = j -% j;
+z = z - 1;
+assert q13 >= 9;
+}
+}
+return;
+}
+j = a1[j];
+a1.free();
+if j <= 64 && j >= 3 && j <= 93 {
+let q28 = j % j;
+assert q28 < j && q28 <= j;
+}
+let mut a8 = memory.allocate_slice::[u64](1) else {
+xs.free();
+return;
+}
+a8.free();
+xs.free();
+}

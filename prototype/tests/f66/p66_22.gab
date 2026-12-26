@@ -1,0 +1,84 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare deterministic: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let module = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = module % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+log.send(0);
+audit.send(1);
+if 9 >= z as u64 - 2 && j + 2 * 3 >= 64 {
+log.send(j);
+if module >= 1 && module <= 99 && j >= 1 && j <= 99 {
+audit.send(((j)) -% (5 as u64));
+j = j - 1;
+let q2 = module * j;
+assert q2 >= 1;
+assert (0 < j) && i >= module && module > 1 && module as usize == z - 2 && z > i as usize;
+let mut fragment = memory.allocate_slice::[u64](1) else {
+let p7 = deterministic.ask((i -% (((j)) + (i) - 1))); let w8: u64 = p7.poll(1) else {
+let mut l20 = xs[module % 8];
+xs.free();
+return;
+}
+if 1 <= i && i - 1 < 8 && module > j + 8 {
+let mut a12 = memory.allocate_slice::[u64]((z / ((((i as usize / (1 % 7 + 1)))) *% ((i as usize % (z % 7 + 1))) % 7 + 1))) else {
+xs.free();
+return;
+}
+a12.free();
+z = z - 1;
+i = i - 1;
+if j <= 1 && 1 <= j && j <= 10 {
+let q5 = j * j;
+audit.send(3);
+assert j <= q5 && q5 <= 10;
+if i <= 1 && j >= 3 && j <= 3 {
+let q11 = i / j;
+assert q11 <= 0 && q11 <= i;
+}
+}
+} else {
+let mut v19: usize = ((3) % 99 * (i as usize) % 99);
+let mut a14 = memory.allocate_slice::[u64](0) else {
+log.send((2 -% 0));
+xs.free();
+return;
+}
+a14.free();
+}
+xs.free();
+audit.send((((0)) +% (0) + ((((j) % 99)) + ((9) % 99) % (((3) % 99 + (8) % 99) % 7 + 1))));
+return;
+}
+fragment.free();
+}
+xs[j] = (((((module)) -% (module))) *% (module) +% (8 - 9223372036854775808));
+j = j +% j;
+xs.free(); return;
+} else {
+xs[i] = (((8 - 8) +% 5 as u64) % (j % 7 + 1));
+if module <= module {
+j = j +% i;
+}
+if i <= 7 && j >= 2 {
+let q3 = i % j;
+assert q3 < j && q3 <= i;
+}
+j = 0; while j < module invariant j <= module decreases module - j {
+j = j + 1;
+}
+}
+if 1 <= module && module - 1 < 8 && (j <= ((((((1) % 99)) * ((5 as u64) % 99) * j))) +% (i)) {
+let mut v9: u64 = i;
+} else {
+}
+xs.free();
+}

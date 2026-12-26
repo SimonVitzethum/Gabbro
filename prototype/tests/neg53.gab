@@ -1,0 +1,20 @@
+// What is written through a part of an array, a part of a part, or a row.
+fn hn0(xs: &mut [4]u32) { xs[3] = 1; let s = &mut xs[1 ..< 4]; s[2] = 7; assert xs[3] == 1; }  // assert-unproven
+fn hn1(xs: &mut [4]u32) { xs[3] = 1; let s = &mut xs[1 ..< 4]; let t = &mut s[0 ..< 3]; t[2] = 7; assert xs[3] == 1; }  // assert-unproven
+fn hn2(xs: &mut [4]u32) { xs[3] = 1; let s = &mut xs[1 ..< 4]; for i in 0 ..< 3 { s[i] = 7; } assert xs[3] == 1; }  // clause-needed
+fn hn3(xs: &mut [4]u32) { xs[3] = 1; let s = &mut xs[0 ..< 4]; for i in 0 ..< 3 { let t = &mut s[i]; *t = 7; } assert xs[3] == 1; }
+fn hn4(xs: &mut [4]u32) { xs[3] = 1; for i in 0 ..< 4 { let t = &mut xs[i ..< 4]; t[0] = 7; } assert xs[3] == 1; }  // clause-needed
+fn hn5(xs: &mut [4]u32) { xs[3] = 1; let s = &mut xs[1 ..< 4]; for i in 0 ..< 3 { let t = &mut s[i ..< 3]; if t.len > 0 { t[0] = 7; } } assert xs[3] == 1; }  // clause-needed
+fn two(m: &mut view[u32, 2]) requires m.extents[0] == 2 && m.extents[1] == 2 { m[1, 1] = 2; }
+fn p1(m: &mut view[u32, 2]) requires m.extents[0] == 4 && m.extents[1] == 4 { m[1, 1] = 1; let r = &mut m[0 ..< 2, 0 ..< 2]; r[1, 1] = 2; assert m[1, 1] == 1; }  // assert-unproven
+fn p2(m: &mut view[u32, 2]) requires m.extents[0] == 4 && m.extents[1] == 4 { m[1, 1] = 1; for i in 0 ..< 4 { m[i, i] = 2; } assert m[1, 1] == 1; }  // clause-needed
+fn p3(m: &mut view[u32, 2]) requires m.extents[0] == 4 && m.extents[1] == 4 { m[1, 1] = 1; let r = &mut m[1, 1]; *r = 2; assert m[1, 1] == 1; }  // assert-unproven
+fn p4(m: &mut view[u32, 2]) requires m.extents[0] == 4 && m.extents[1] == 4 { m[1, 1] = 1; two(&mut m[0 ..< 2, 0 ..< 2]); assert m[1, 1] == 1; }  // assert-unproven
+fn p0(m: &mut view[u32, 2]) requires m.extents[0] == 4 && m.extents[1] == 4 { m[1, 1] = 1; m[1, 1] = 2; assert m[1, 1] == 1; }  // assert-unproven
+fn p5(m: &mut view[u32, 2]) requires m.extents[0] == 4 && m.extents[1] == 4 { m[1, 1] = 1; let r = m.row_mut(1); r[1] = 2; assert m[1, 1] == 1; }  // assert-unproven
+fn p6(m: &mut [4][4]u32) { m[1][1] = 1; let r = &mut m[1]; r[1] = 2; assert m[1][1] == 1; }  // assert-unproven
+fn p7(m: &mut [4][4]u32) { m[1][1] = 1; let r = &mut m[1][0 ..< 2]; r.fill(2); assert m[1][1] == 1; }  // assert-unproven
+fn p8(m: &mut [4]u32) { m[1] = 1; let r = &mut m[0 ..< 3]; r.fill(2); assert m[1] == 1; }  // assert-unproven
+fn p9(m: &mut [4]u32) { m[1] = 1; m[0 ..< 3].fill(2); assert m[1] == 1; }  // assert-unproven
+fn q1(m: &mut [4]u32) { m[3] = 1; let r = &mut m[0 ..< 3]; r.fill(2); assert m[3] == 1; }
+fn q2(m: &mut [4]u32) { m[1] = 1; let r = &mut m[0 ..< 3]; r.swap(0, 1); assert m[0] == 1; }

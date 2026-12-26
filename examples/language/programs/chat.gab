@@ -8,7 +8,8 @@
 // its connection, and a leave that still finds none is forgotten -- the sender closes that writer the next time a
 // write to it fails. A slow reader holds up the sender for at most one write deadline, ten seconds, per broadcast;
 // then the sender closes that writer and goes on to the others, and the queue fills meanwhile by the rule above.
-// Lines are at most `LINE` bytes and at most `MAX_CLIENTS` writers stand in the sender's list.
+// Lines are at most `LINE` bytes and at most `MAX_CLIENTS` writers stand in the sender's list. As many clients talk at
+// once as the pool has workers; whoever connects behind them waits until one parts.
 
 use std.files, std.list.List, std.queue.Fifo, std.sockets, std.sockets.Address, std.sockets.Connection;
 use std.sockets.Listener, std.sockets.Outgoing, std.text;
@@ -89,7 +90,7 @@ fn enqueue(event: Event) -> bool {
 /// Puts one headed line in the queue, waiting five seconds for room. Ownership of `message` goes either way:
 /// where the queue stays full the line is dropped, freed, and nothing says so.
 fn enqueue_say(id: u64, message: List[u8]) {
-    queue.wait_push(.say(id: id, text: message), until: time.seconds(5).from_now()) else e {
+    queue.wait_push(.say(id, text: message), until: time.seconds(5).from_now()) else e {
         free_event(e.value);
     }
 }
@@ -143,7 +144,7 @@ fn send() on worker(count: 1, endless: true) {
                 if writers.len >= MAX_CLIENTS {
                     to.close();
                 } else {
-                    writers.push(Writer(id: id, to: to)) else e { close_writer(e.value); }
+                    writers.push(Writer(id, to)) else e { close_writer(e.value); }
                     notice(&mut writers, id, "joined the chat");
                 }
             }
@@ -175,7 +176,7 @@ fn talk(connection: Connection) {
         return;
     }
     let id = next_id.fetch_add(1, .relaxed) +% 1;
-    if !enqueue(.join(id: id, to: outgoing)) {
+    if !enqueue(.join(id, to: outgoing)) {
         incoming.close();
         return;
     }

@@ -1,0 +1,17 @@
+record Hidden { value: u32; }
+pub record Shown { count: u32; pub open: u32; }
+const limit: u32 = 9;
+pub const wide: u32 = 9;
+fn inner(s: &Shown) -> bool { return s.count < 3; }
+
+pub fn a1(h: &Hidden) -> u32 { return h.value; } // access-private
+pub fn a2() -> Hidden { return Hidden(value: 1); } // access-private
+pub fn a3(s: &Shown) -> u32 requires inner(s) { return 1; } // access-private
+pub fn a4(s: &Shown) -> u32 requires s.open < limit { return 1; } // access-private
+pub fn a5(xs: &[]Shown) -> u32 requires forall x in xs: x.count < 3 { return 1; } // access-private
+pub fn a6(x: optional[Hidden]) -> bool { return x.is_some(); } // access-private
+pub fn a8(s: &Shown) -> u32 requires s.open < wide { return s.count; }
+pub fn a9(s: &Shown) -> u32 requires s.open < 3 || (s.count == s.count) { return 1; } // access-private
+pub fn a10[T: plain](x: &T) -> u32 { return 1; }
+fn user() -> u32 { let h = Hidden(value: 2); return a10(&h); }
+pub fn a11() -> u32 { return user(); }

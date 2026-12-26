@@ -1,0 +1,14 @@
+// Kinds of types in types of the same name, and what free_all may end.
+@opaque(.linear) pub record File { n: u32; }
+@ends pub fn File.close(self: Self) { }
+record W[V: type] { v: V; }
+fn a(x: W[File]) { }  // value-leaked
+fn b(x: W[W[File]]) { }  // value-leaked
+fn c(x: optional[optional[File]]) { }  // value-leaked
+fn d(x: W[optional[W[File]]]) { }  // value-leaked
+fn e(x: W[W[atomic[u32]]]) -> u32 { let y = x; return x.v.v.load(.relaxed); }  // used-after-move
+record Node[V: type] { v: V; next: optional[own[Node[V]]]; }
+fn lose[V: type](x: own[Node[V]]) { x.free_all(); }  // value-leaked
+fn lose3(x: own[Node[File]]) { x.free_all(); }  // value-leaked
+fn t(x: own[Node[File]]) { lose(x); }
+fn t4[V: copied](x: own[Node[V]]) { x.free_all(); }

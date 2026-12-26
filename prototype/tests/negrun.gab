@@ -1,0 +1,60 @@
+// A kernel that is run and waited for in one call.
+use compute.histogram.ComputeBoard;
+
+declare app: domain(memory: 8 << 20);
+declare board: platform[ComputeBoard];
+
+fn double(xs: &mut []u32) on grid(xs.len, group: 64) { xs[lane.index] *%= 2; }
+
+fn pair(a: &[]u32, b: &mut []u32) on grid(b.len) requires a.len == b.len { b[lane.index] = a[lane.index]; }
+
+fn owned(queue: &mut accelerator.queue[board.gpu], n: own[[]u32, pages], until: deadline) -> own[[]u32, pages] else Failed {
+    let done = double.run(queue, xs: n, until)?;
+    return done.xs;
+}
+
+pub fn borrowed(queue: &mut accelerator.queue[board.gpu], a: &lent[[]u32, board.gpu, .read],
+    b: &mut lent[[]u32, board.gpu, .read_write], until: deadline) else Failed
+    uses device board.gpu, wait event, machine
+{
+    pair.run(queue, a: a, b: b, until: until)?; // requires-unproven
+}
+
+fn lost(queue: &mut accelerator.queue[board.gpu], n: own[[]u32, pages], until: deadline) else Failed {
+    let done = double.run(queue, xs: n, until: until)?; // value-leaked
+}
+
+fn twice(queue: &mut accelerator.queue[board.gpu], n: own[[]u32, pages], until: deadline) -> u32 else Failed {
+    let done = double.run(queue, xs: n, until)?;
+    done.xs.free();
+    return n[0]; // used-after-move
+}
+
+fn program_memory(queue: &mut accelerator.queue[board.gpu], n: &mut []u32, until: deadline) else Failed {
+    double.run(queue, xs: n, until: until)?; // type-mismatch
+}
+
+fn program_memory_sent(queue: &mut accelerator.queue[board.gpu], n: &mut []u32) else Failed {
+    let t = double.dispatch(queue, xs: n)?; // type-mismatch
+    t.wait(until: time.seconds(1).from_now())?;
+}
+
+fn owner_lent_out(queue: &mut accelerator.queue[board.gpu], n: own[[]u32, pages], until: deadline)
+    -> own[[]u32, pages] else Failed
+{
+    double.run(queue, xs: &mut n, until: until)?; // type-mismatch
+    return n;
+}
+
+fn no_end(queue: &mut accelerator.queue[board.gpu], n: own[[]u32, pages]) -> own[[]u32, pages] else Failed {
+    return double.run(queue, xs: n)?.xs; // deadline-missing
+}
+
+fn length_stays(queue: &mut accelerator.queue[board.gpu], n: own[[]u32, pages], until: deadline) -> u32 else Failed
+    requires n.len == 8
+{
+    let done = double.run(queue, xs: n, until)?;
+    defer done.xs.free();
+    assert done.xs.len == 8;
+    return done.xs[7];
+}

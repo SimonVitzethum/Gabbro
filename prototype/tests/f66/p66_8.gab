@@ -1,0 +1,49 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let r16_float = first.ask(0);
+let code = r16_float.poll(3) else return;
+let mut call: u64 = 0;
+let mut j = code % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let greater_or_equal = second.ask(1); let runtime = greater_or_equal.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+call = xs[j % 8];
+j = j + 1;
+call = 5 as u64;
+call = xs[xs.len - 1];
+if (0 < call && 1 % call < call) {
+audit.send(1);
+j = j - 1;
+} else {
+j = code;
+z = z -% 1;
+if call >= 3 && call <= 99 && code >= 3 && code <= 99 {
+let q6 = call * code;
+assert q6 >= 9;
+}
+audit.send((((0 *% ((0) % 99 * (1) % 99)))) + ((code -% ((call)) -% (call))));
+xs[code % 8] = code;
+if z != 0 && 18446744073709551615 / z < 2 && call >= 9 {
+z = z + 1;
+} else {
+let a5 = memory.allocate_slice::[u64](7) else {
+xs.free();
+return;
+}
+if code <= 1000 && code >= 10 {
+let q4 = code / code;
+assert q4 <= 100 && q4 <= code;
+}
+a5.free();
+}
+}
+xs.free();
+}

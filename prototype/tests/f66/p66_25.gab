@@ -1,0 +1,31 @@
+declare region: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: region) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let version = second.ask(1); let yes = version.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+let mut a3 = memory.allocate_slice::[u64](0) else {
+xs.free();
+return;
+}
+a3.free();
+if j != 9 {
+let mut v4 = (n -% ((((n)) -% (i))) - (i));
+} else {
+}
+let v1: usize = (i as usize -% z);
+z = z +% v1;
+let mut v2: u64 = (((((i) % 99 * (5 as u64) % 99) *% (n % (i % 7 + 1))))) - (((i)) / ((((j) % 99 + (i) % 99) % 7 + 1)));
+xs.free();
+}

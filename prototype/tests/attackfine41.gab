@@ -1,0 +1,93 @@
+// Right programs around the newest rules: tables that say what they hold, trees of any depth, numbers of any type,
+// loans in quarantine, borrows of parts of results.
+use std.sorted, std.sorted.Sorted, std.list.List, std.trees, std.walks;
+
+fn price(t: &Sorted[u32, u32, 16], item: u32) -> u32 { return t.get(item) else 0; }
+fn raised(t: &mut Sorted[u32, u32, 16], item: u32) else Unknown {
+    let now = t.get(item) else fail Unknown();
+    t.put(item, now +| 1) else { fail Unknown(); }
+    assert t.holds(item, now +| 1);
+}
+record Unknown;
+fn sold(t: &mut Sorted[u32, u32, 16], item: u32) -> optional[u32] ensures t.lacks(item) {
+    let v = t.remove(item) else return .none;
+    return .some(v);
+}
+fn table() -> Sorted[u16, u8, 4] {
+    let mut t: Sorted[u16, u8, 4] = Sorted.new(0, 0);
+    t.put(80, 1) else { assert false; }
+    assert t.holds(80, 1) && t.len == 1;
+    return t;
+}
+fn both(t: &Sorted[u32, u32, 16], a: u32, b: u32) -> u64 {
+    let x = t.get(a) else 0;
+    let y = t.get(b) else 0;
+    return x as u64 + y as u64;
+}
+
+pub fn largest[T: integer](xs: &[]T) -> T else NoneHere {
+    if xs.len == 0 { fail NoneHere(); }
+    let mut best = xs[0];
+    for x in xs[1 ..< xs.len] { best = best.max(x); }
+    return best;
+}
+pub record NoneHere;
+pub fn apart[T: integer](a: T, b: T) -> bool { return a > b || b > a; }
+pub fn halfway[T: register_word](low: T, high: T) -> T requires low >= 0 && low <= high ensures low <= result && result <= high {
+    return low + (high - low) / 2;
+}
+pub fn sum_all[T: register_word](xs: &[]T) -> u64 {
+    let mut s: u64 = 0;
+    for x in xs { s = s +% (*x as u64); }
+    return s;
+}
+pub fn swapped[A: type, B: type](a: A, b: B) -> (first: B, second: A) { return first: b, second: a; }
+pub fn kept_or[T: copied](x: optional[T], v: T) -> T { return match x { .some(y) => y; .none => v; } }
+
+pub interface Area { fn area(self: &Self) -> u64; }
+pub fn bigger[T: Area](a: &T, b: &T) -> bool { return a.area() > b.area(); }
+pub fn first_of[T: Area + copied](xs: &[]T) -> optional[T] { return if xs.len > 0 { .some(xs[0].copy()) } else { .none } }
+
+fn digits(n: u64, text: &mut List[u8]) else OutOfMemory requires n < 1 << 40 uses allocate decreases n {
+    if n >= 10 { digits(n / 10, text)?; }
+    text.push('0' + (n % 10) as u8) else fail OutOfMemory();
+}
+@tail fn gcd(a: u64, b: u64) -> u64 decreases b { return if b == 0 { a } else { gcd(a: b, b: a % b) } }
+fn find(xs: &[]u32, x: u32) -> optional[usize] { for i, y in xs { if *y == x { return .some(i); } } return .none; }
+
+record Words { all: List[u8]; ends: List[usize]; }
+fn Words.last(self: &Self) -> optional[usize] {
+    return if self.ends.len > 0 { .some(self.ends.items()[self.ends.len - 1]) } else { .none }
+}
+fn Words.bytes(self: &mut Self) -> &mut []u8 from self { return self.all.items_mut(); }
+fn upper(w: &mut Words) { for c in w.bytes() { if *c >= 'a' && *c <= 'z' { *c -= 32; } } }
+fn first_byte(w: &mut Words) -> u8 {
+    if w.all.len == 0 { return 0; }
+    let c = &mut w.bytes()[0];
+    *c = *c | 1;
+    let now = *c;
+    w.all.clear();
+    return now;
+}
+fn mirrored(xs: &mut []u32) {
+    let (left, right) = xs.split_mut(xs.len / 2);
+    exchanged(left, right);
+}
+fn exchanged(a: &mut []u32, b: &mut []u32) {
+    let n = a.len.min(b.len);
+    for i in 0 ..< n { let k = a[i]; a[i] = b[n - 1 - i]; b[n - 1 - i] = k; }
+}
+fn grown(xs: &mut List[u32]) else OutOfMemory uses allocate { let n = xs.len; xs.push(n as u32 & 0xFF) else fail OutOfMemory(); }
+fn greeting(night: bool) -> &[]u8 { return if night { "good night" } else { "good day" } }
+
+layout Lamp { go: register[u32, .starts] at 0; }
+interface Room { declare lamp: device[Lamp]; }
+declare room: platform[Room];
+fn shown(p: own[pages]) -> own[pages] else Quarantined {
+    let loan = lend p to room.lamp for .read else return p;
+    room.lamp.go.start(1);
+    return loan.take_back()?;
+}
+fn shown_or_new(p: own[pages]) -> own[pages] else OutOfMemory uses allocate, wait, device room.lamp {
+    return shown(p) else pages.allocate(1)?;
+}

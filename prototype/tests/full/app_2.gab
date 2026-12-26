@@ -1,0 +1,31 @@
+// app_2.gab
+use platform.files;
+
+declare app: domain(level: .public, memory: 1 << 20);
+declare policy_of_app: policy(deterministic: true);
+
+fn main() on start(domain: app) {
+    let mut buffer = pages.allocate(16) else {
+        return;
+    }
+    defer {
+        buffer.free();
+    }
+    let mut lines: u64 = 0;
+    loop bounded 1 << 30 {
+        let got = files.read(files.INPUT, &mut buffer) else {
+            break;
+        }
+        if got == 0 {
+            break;
+        }
+        for byte in &buffer.bytes()[0 ..< got] {
+            if *byte == '\n' {
+                lines +%= 1;
+            }
+        }
+    } else {
+        return;
+    }
+    files.print_number(files.OUTPUT, lines) else { }
+}

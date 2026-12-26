@@ -1,0 +1,62 @@
+// What a kernel changes comes through &mut.
+use compute.histogram.ComputeBoard;
+declare board: platform[ComputeBoard];
+
+fn count(bins: &[]atomic[u32], xs: &mut []u32) on grid(xs.len) requires bins.len == xs.len {
+    bins[lane.index].add(1, .relaxed); // kernel-form
+    xs[lane.index] = bins[lane.index].load(.relaxed);
+}
+
+fn add_one(bins: &[]atomic[u32], i: usize) requires i < bins.len { bins[i].add(1, .relaxed); }
+
+fn count_by(bins: &[]atomic[u32], xs: &mut []u32) on grid(xs.len) requires bins.len == xs.len {
+    add_one(bins, lane.index); // kernel-form
+    xs[lane.index] = 1;
+}
+
+fn count_right(bins: &mut []atomic[u32], xs: &mut []u32) on grid(xs.len) requires bins.len == xs.len {
+    add_one(bins, lane.index);
+    xs[lane.index] = 1;
+}
+
+fn take(kept: &appender[u32], xs: &mut []u32) on grid(xs.len) {
+    let p = kept.reserve(1) else return; // kernel-form
+    p[0] = 1;
+}
+
+fn two(now: &mut appender[u32], next: &mut appender[u32], n: usize) on grid(n) {
+    let p = now.reserve(1) else return;
+    p[0] = 1;
+    let q = next.reserve(1) else return;
+    q[0] = 1;
+}
+
+fn one_for_both(queue: &mut accelerator.queue[board.gpu], a: &mut lent[appender[u32], board.gpu, .read_write])
+    else Failed
+{
+    let t = two.dispatch(queue, now: a, next: a, n: 64)?; // borrow-conflict
+    t.wait(until: time.seconds(1).from_now())?;
+}
+
+fn sent_to_read(queue: &mut accelerator.queue[board.gpu], a: &lent[appender[u32], board.gpu, .read],
+    b: &mut lent[appender[u32], board.gpu, .read_write]) else Failed
+{
+    let t = two.dispatch(queue, now: a, next: b, n: 64)?; // assign-immutable
+    t.wait(until: time.seconds(1).from_now())?;
+}
+
+fn fails(xs: &mut []u32) else Failed on grid(xs.len) { // kernel-form
+    if xs[lane.index] == 0 { fail Failed(); }
+}
+
+fn waits(xs: &mut []u32) on grid(xs.len) {
+    let t = time.now(); // kernel-form
+    xs[lane.index] = 1;
+}
+
+static total: atomic[u32] = atomic.new(0);
+
+fn counts_outside(xs: &mut []u32) on grid(xs.len) {
+    total.add(1, .relaxed); // kernel-form
+    xs[lane.index] = 1;
+}

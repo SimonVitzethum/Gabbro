@@ -1,0 +1,45 @@
+use compute.histogram.ComputeBoard;
+
+declare board: platform[ComputeBoard];
+
+const WIDTH: usize = 64;
+
+/// weights[i, j] = softmax over j <= i of query i times key j
+fn weigh(query: &view[f32, 2], keys: &view[f32, 2], weights: &mut view[f32, 2])
+    on grid(weights.extents[0], group: 1)
+    requires query.extents[1] == WIDTH && keys.extents[1] == WIDTH
+    requires query.extents[0] == weights.extents[0] && keys.extents[0] == weights.extents[1]
+    requires weights.extents[0] == weights.extents[1] && weights.extents[1] < 1 << 20
+{
+    let i = lane.index;
+    let scale: f32 = 0.125;
+    let q = query.row(i);
+    let row = weights.row_mut(i);
+    let mut most: f32 = -1.0e30;
+    for j in 0 ..= i {
+        let k = keys.row(j);
+        let mut sum: f32 = 0.0;
+        for t in 0 ..< WIDTH { sum = fma(q[t], k[t], sum); }
+        row[j] = sum * scale;
+        most = most.max(row[j]);
+    }
+    let mut total: f32 = 0.0;
+    for j in 0 ..= i {
+        row[j] = approx.exp::[14](row[j] - most);
+        total += row[j];
+    }
+    let part = approx.reciprocal::[14](total);
+    for j in 0 ..< row.len {
+        if j <= i { row[j] *= part; } else { row[j] = 0.0; }
+    }
+}
+
+fn run(queue: &mut accelerator.queue[board.gpu], q: &lent[view[f32, 2], board.gpu, .read],
+        k: &lent[view[f32, 2], board.gpu, .read], w: lent[view[f32, 2], board.gpu, .read_write])
+    -> accelerator.ticket[weigh] from q, k else NotStarted[weigh]
+    requires q.extents[1] == WIDTH && k.extents[1] == WIDTH
+    requires q.extents[0] == w.extents[0] && k.extents[0] == w.extents[1]
+    requires w.extents[0] == w.extents[1] && w.extents[1] < 1 << 20
+{
+    return weigh.dispatch(queue, query: q, keys: k, weights: w)?;
+}

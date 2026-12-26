@@ -1,0 +1,54 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn above() on start(domain: app) {
+let sampler = first.ask(0);
+let allocate = sampler.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = allocate % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+log.send(0);
+audit.send(1);
+let mut a2 = memory.allocate_slice::[u64](1) else {
+i = allocate;
+if (8 > allocate) {
+} else {
+}
+log.send(7);
+if (((0) % 99 * (i as usize) % 99) * 2) >= (j as usize % (((0 * xs.len) +% xs.len) % 7 + 1)) {
+} else {
+z = z -% z;
+}
+xs.free();
+return;
+}
+a2.free();
+let p4 = second.ask((((((j) % 99)) + ((1) % 99) / (((8)) % ((z as u64 % 7 + 1)) % 7 + 1)) -% i)); let mut bc7 = p4.poll(5) else {
+let mut v10: u64 = (j / (i % 7 + 1));
+xs.free();
+if i <= 7 && j >= 3 {
+j = j + 1;
+let q11 = i / j;
+assert q11 <= 2 && q11 <= i;
+if v10 <= 2 && 1 <= v10 && v10 <= 3 {
+let q14 = v10 * v10;
+assert v10 <= q14 && q14 <= 6;
+}
+}
+j = 0; while j < 8 invariant 0 <= j && j <= 8 decreases 8 - j {
+if (allocate > 1) {
+let v17: u64 = 8;
+} else {
+}
+j = j + 1;
+}
+return;
+}
+j = xs[i];
+xs.free();
+}

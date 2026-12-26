@@ -1,0 +1,6 @@
+// t/q.gab
+fn a2(b: &[]u8, n: usize) { let part = n.min(b.len); assert part <= n; }
+fn a3(b: &[]u8, n: usize) { let part = n.min(5); assert part <= n; }
+fn a4(b: &[]u8, n: usize) { let part = n.min(5); assert part <= 5; }
+fn a5(b: &[]u8, n: usize) { let part = n.max(5); assert part >= 5; }
+fn a6(b: &[]u8, n: usize) { let part = b.len.min(n); assert part <= n; }

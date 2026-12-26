@@ -1,0 +1,27 @@
+declare app: domain(level: .public, memory: 66);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare arguments: channel[u64] to other;
+fn mask() on start(domain: app) {
+let f = first.ask(0);
+let stream_end = f.poll(3) else return;
+let mut default: u64 = 0;
+let mut j = stream_end % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(3); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+arguments.send(1);
+let mut v1: u64 = ((9)) *% (stream_end);
+let world = default as usize;
+j = j;
+if ((((j)) +% (j) % ((default *% j) % 7 + 1)) / (((((default) % 99)) * ((j) % 99) % 9) % 7 + 1)) != (((stream_end) % 99)) * (((((((v1) % 99)) + ((j) % 99))) *% ((stream_end *% default))) % 99) {
+let mut l4 = xs[v1 % 8];
+} else {
+let v3 = j;
+}
+xs.free();
+}

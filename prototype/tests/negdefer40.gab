@@ -1,0 +1,30 @@
+record Leaf { value: u32; }
+fn leaf(v: u32) -> own[Leaf] else OutOfMemory { return memory.allocate(Leaf(value: v)) else fail OutOfMemory(); }
+// A deferred block that reads what the end of the same block has given away.
+fn after_free() -> u32 else OutOfMemory {
+    let mut acc: u32 = 0;
+    {
+        let one = leaf(3)?;
+        defer { acc +%= one.value; } // used-after-move
+        one.free();
+    }
+    return acc;
+}
+fn after_free_in_loop(n: u32) -> u32 else OutOfMemory {
+    let mut acc: u32 = 0;
+    for i in 0 ..< n {
+        let one = leaf(i)?;
+        defer { acc +%= one.value; } // used-after-move
+        one.free();
+    }
+    return acc;
+}
+fn before_free() -> u32 else OutOfMemory {
+    let mut acc: u32 = 0;
+    {
+        let one = leaf(3)?;
+        defer one.free();
+        defer { acc +%= one.value; }
+    }
+    return acc;
+}

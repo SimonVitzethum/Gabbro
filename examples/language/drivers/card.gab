@@ -69,7 +69,9 @@ pub fn Card.read(self: &mut Card, number: u31, target: &out [512]u8) else Failed
     shared.copy_in(&self.memory.as_layout::[Sector]().bytes, target);
 }
 
-pub fn Card.close(self: Card, w: &mut own[boot.window]) -> own[pages] else Quarantined {
+pub fn Card.close(self: Card, w: &mut own[boot.window]) -> own[pages] else Quarantined
+    uses wait confirmation
+{
     defer w.join(self.registers.close());
     return self.memory.take_back()?;
 }

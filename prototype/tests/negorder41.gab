@@ -1,0 +1,42 @@
+// Uses that come later in the same statement, an invariant that only one way restores, and types inside themselves.
+pub record Range41 { pub low: u32; pub high: u32; invariant low <= high; }
+pub record Cell41 { pub value: u32; pub other: u32; }
+fn bump41(c: &mut Cell41) -> u32 { c.value = 7; return 1; }
+fn both41(a: &u32, b: u32) -> u32 { return *a & b; }
+fn take41(r: &Range41) -> u32 { return r.high - r.low; }
+
+pub fn sum41(c: &mut Cell41) -> u32 { let v = &c.value; return bump41(c) & *v; } // borrow-conflict
+pub fn cond41(c: &mut Cell41) -> u32 { let v = &c.value; if bump41(c) == 1 && *v == 7 { return 1; } return 0; } // borrow-conflict
+pub fn record41(c: &mut Cell41) -> Cell41 { let v = &c.value; return Cell41(value: bump41(c), other: *v); } // borrow-conflict
+pub fn index41(c: &mut Cell41, xs: &[8]u32) -> u32 { let v = &c.value; return xs[(bump41(c) & *v) as usize & 7]; } // borrow-conflict
+pub fn array41(c: &mut Cell41) -> [2]u32 { let v = &c.value; return [bump41(c), *v]; } // borrow-conflict
+pub fn fine41(c: &mut Cell41) -> u32 { let v = &c.value; let k = *v; return bump41(c) & k; }
+pub fn late41(c: &mut Cell41) -> u32 { return both41(&c.value, bump41(c)); } // borrow-conflict
+
+pub fn one_way41(r: &mut Range41, b: bool) -> u32 {
+    r.low = r.high;
+    r.high = 0;
+    if b { r.low = 0; }
+    return take41(r); // invariant-broken
+}
+pub fn swap_way41(r: &mut Range41, b: bool) -> u32 {
+    if b { r.high = 0; } else { r.low = 0; }
+    return take41(r); // invariant-broken
+}
+pub fn match_way41(r: &mut Range41, k: u32 in 0 ..= 2) -> u32 {
+    r.high = 0;
+    match k { 0 => { r.low = 0; } 1 => { r.low = 0; } _ => { } }
+    return take41(r); // invariant-broken
+}
+pub fn all_ways41(r: &mut Range41, k: u32 in 0 ..= 2) -> u32 {
+    r.high = 0;
+    match k { 0 => { r.low = 0; } 1 => { r.low = 0; } _ => { r.low = 0; } }
+    return take41(r);
+}
+pub fn loop41(r: &mut Range41, n: u32) -> u32 {
+    for i in 0 ..< n {
+        if i == 0 { r.high = 0; continue; } // invariant-broken
+        r.low = 0;
+    }
+    return take41(r);
+}

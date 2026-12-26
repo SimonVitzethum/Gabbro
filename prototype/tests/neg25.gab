@@ -1,0 +1,14 @@
+declare app: domain(level: .public, memory: 8 << 20);
+declare near: party(level: .public);
+declare far: party(level: .public);
+declare ask_near: question[u32, u32] to near;
+declare tell_near: channel[u32] to near;
+declare ask_far: question[u32, u32] to far; // role-unfilled
+record Quiet { box: locked[u32]; }
+implement carrier.Carrier[near] for Quiet {
+    fn send(self: &Self, message: &[]u8) { with b = self.box.lock() { *b +|= 1; } }
+    fn receive(self: &Self, message: &out []u8, until: deadline) -> usize else Timeout { with b = self.box.lock() { *b +|= 1; } time.sleep_until(until); fail Timeout(); }
+}
+static link: Quiet = Quiet(box: locked.new(0));
+declare near_link: driver[carrier.Carrier[near]](link); // lock-order
+fn main() on start(domain: app) { ask_near.ask(3).abandon(); ask_far.ask(3).abandon(); tell_near.send(1); }

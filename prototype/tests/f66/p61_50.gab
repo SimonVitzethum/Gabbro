@@ -1,0 +1,38 @@
+declare l: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare take_apart: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: l) {
+let microseconds = take_apart.ask(0);
+let n = microseconds.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut m = xs.len;
+let s0 = second.ask(1); let processor_start = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+let a1 = memory.allocate_slice::[u64](n as usize % 9) else {
+if j >= 3 && j <= 99 && i >= 3 && i <= 99 {
+if 2 <= 5 as u64 + 8 {
+j = j +% i;
+while i > 0 decreases i {
+i = i - 1;
+}
+if n <= 2 && j >= 10 && j <= 10 {
+let q4 = n % j;
+assert q4 < j && q4 <= n;
+}
+}
+let q2 = i * j;
+assert q2 >= 9;
+}
+xs.free();
+return;
+}
+a1.free();
+xs.free();
+}

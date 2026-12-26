@@ -1,0 +1,71 @@
+// Attacks: named effect sets, costs through values, borrows out of generics, loans, keys.
+static asked: atomic[u32] = atomic.new(0);
+static told: atomic[u32] = atomic.new(0);
+type Marks = uses write asked;
+pub fn exceeds_set() uses of Marks { told.add(1, .relaxed); } // contract-missing
+type Inner = uses write asked;
+type Outer = uses of Inner;
+pub fn nested_ok() uses of Outer { asked.add(1, .relaxed); }
+pub fn nested_exceeds() uses of Outer { told.add(1, .relaxed); } // contract-missing
+type Selfish = uses of Selfish;
+pub fn selfish() uses of Selfish { } // name-unknown
+type CycleA = uses of CycleB;
+type CycleB = uses of CycleA;
+pub fn cyclic() uses of CycleA { } // name-unknown
+
+type Fn8 = fn() -> u8;
+fn expensive() -> u8 costs 100000 { return 0; }
+fn cheap() -> u8 costs 5 { return 0; }
+fn applyg[F: Fn8](f: F) -> u8 costs 10 { return f(); } // costs-too-low
+fn applyg_ok[F: Fn8](f: F) -> u8 costs 200000 { return f(); }
+fn via_generic_cheap() -> u8 costs 400000 { return applyg_ok(cheap); }
+record Holder { f: Fn8; }
+fn field_cheap() -> u8 costs 100 { let h = Holder(f: cheap); return h.f(); }
+fn field_expensive() -> u8 costs 10 { let h = Holder(f: expensive); return h.f(); } // costs-too-low
+interface Getter { fn get(self: &Self) -> u8 costs 10; }
+record Box { v: u8; }
+implement Getter for Box { fn get(self: &Self) -> u8 costs 100000 { return self.v; } }
+fn via_dyn(b: &Box) -> u8 costs 1000 { let d: &dyn Getter = b; return d.get(); } // costs-too-low
+
+fn esc_generic[T: type](x: &T) -> &T { return x; } // source-missing
+fn ok_generic[T: type](x: &T) -> &T from x { return x; }
+interface Source { fn get(self: &Self) -> &u8; }
+record Cell { v: u8; }
+implement Source for Cell { fn get(self: &Self) -> &u8 { let local: u8 = 3; return &local; } } // borrow-escapes
+
+layout Port { go: register[u32, .starts] at 0; }
+interface Office { declare printer: device[Port]; declare scanner: device[Port]; }
+declare office: platform[Office];
+fn print_ok(p: own[pages]) -> own[pages] else Quarantined {
+    let loan = lend p to office.printer for .read else return p;
+    look_at(&loan);
+    return loan.take_back()?;
+}
+fn look_at(p: &pages) { }
+fn use_after(p: own[pages]) -> own[pages] else Quarantined {
+    let loan = lend p to office.printer for .read else return p;
+    look_at(&p); // used-after-move
+    return loan.take_back()?;
+}
+fn write_read(p: own[pages]) -> own[pages] else Quarantined {
+    let mut loan = lend p to office.printer for .read else return p;
+    fill(&mut loan); // type-mismatch
+    return loan.take_back()?;
+}
+fn fill(p: &mut pages) { }
+fn forget_loan(p: own[pages]) {
+    let loan = lend p to office.printer for .read else { return p.free(); } // value-leaked
+}
+fn mix_holder(p: own[pages]) -> own[pages] else Quarantined {
+    let loan = lend p to office.printer for .read else return p;
+    return scanned(loan)?; // type-mismatch
+}
+fn scanned(loan: lent[pages, office.scanner, .read]) -> own[pages] else Quarantined {
+    return loan.take_back()?;
+}
+record Quarantined;
+
+declare ctx: tag_context();
+fn sign_wrong(k: &key[.authenticate], data: &[]u8) -> [64]u8 { return k.sign(ctx, data); } // key-misuse
+fn import_public(b: &[32]u8) -> key[.sign] { return key.import(b); } // key-misuse
+fn sign_generic[P: key_purpose](k: &key[P], data: &[]u8) -> [64]u8 { return k.sign(ctx, data); } // key-misuse

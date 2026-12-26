@@ -1,0 +1,7 @@
+layout Plain { word: u32 at 0; data: u32 at 4; }
+const N: usize = size_of::[Plain]();
+fn d2(p: &pages) -> u32 requires p.len >= size_of::[Plain]() { return p.as_layout::[Plain]().data; }
+fn d3(p: &pages) ensures size_of::[Plain]() == 8 { }
+fn d6(p: &pages) ensures size_of::[Plain]() >= 8 { }
+fn d7(p: &pages) ensures size_of::[Plain]() <= 4096 { }
+fn d4() -> own[pages] else Full { let x = pages.allocate(1)?; let y = x.as_layout::[Plain]().data; return x; }

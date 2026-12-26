@@ -31,7 +31,6 @@ fn Reader.value(
     depth: usize
 ) -> Value from self.rest else Failed
     requires depth <= DEEPEST
-    decreases depth
 {
     if depth == 0 { fail Failed(); }
     if self.take('[') { return .list(self.chain(tree, depth - 1, ']')?); }
@@ -54,7 +53,6 @@ fn Reader.chain(
     end: u8
 ) -> optional[item[Node]] else Failed
     requires depth <= DEEPEST
-    decreases depth
 {
     let mut last: optional[item[Node]] = .none;
     if self.take(end) { return last; }

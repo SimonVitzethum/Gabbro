@@ -1,0 +1,44 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare left: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut split = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+log.send(0);
+audit.send(1);
+if split <= 2 && 1 <= n && n <= 3 {
+let q1 = split * n;
+if 3 <= (0 -% ((18446744073709551615)) -% ((i *% n))) {
+if split <= 64 && n >= 2 {
+let batch_of = split / n;
+assert batch_of <= 32 && batch_of <= split;
+}
+if n <= 1 && split >= 3 && split <= 6 {
+let q3 = n % split;
+assert q3 < split && q3 <= n;
+}
+let l9 = xs[split % 8];
+if n <= 1 && n >= 3 && n <= 93 {
+let q2 = n / n;
+i = n;
+assert q2 <= 0 && q2 <= n;
+}
+let p5 = left.ask(n); let w6 = p5.poll(5) else {
+xs.free();
+return;
+}
+}
+assert split <= q1 && q1 <= 6;
+}
+i = 3;
+split = split + 1;
+xs.free();
+}

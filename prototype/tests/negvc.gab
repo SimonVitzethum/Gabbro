@@ -1,0 +1,268 @@
+const PLACES: usize = 16;
+pub record Stack {
+    places: [PLACES]optional[own[execution]];
+    count: usize in 0 ..= PLACES;
+}
+implement thread.Scheduler for Stack {
+    fn holds(self: &Self, place: usize, number: u64) -> bool {
+        return place < self.count && place < PLACES && thread.is(&self.places[place], number);
+    }
+    fn ahead(self: &Self, place: usize) -> usize {
+        return self.count -% 1 -% place;
+    }
+    fn add(self: &mut Self, thread: own[execution]) -> usize else Rejected[own[execution]] {
+        let place = self.count;
+        if place == PLACES || self.places[place].is_some() {
+            fail Rejected(value: thread);
+        }
+        self.places[place] = .some(thread);
+        self.count = place + 1;
+        return place; // ensures-unproven
+    }
+    fn next(self: &mut Self) -> own[execution] else Empty {
+        if self.count == 0 { fail Empty(); }
+        self.count -= 1;
+        let .some(thread) = self.places[self.count].take() else { fail Empty(); } // ensures-unproven
+        return thread;
+    }
+}
+pub record Sorted { low: u32; high: u32; invariant low <= high; }
+fn v1(xs: &mut []u32) {
+    for i in 0 ..< xs.len {
+        xs[i + 1] = 0; // index-unproven
+    }
+}
+pub fn v2(x: u32) -> u32 {
+    return x + 1; // overflow-possible
+}
+pub fn v3(x: u32, y: u32) -> u32 {
+    return x / y; // division-by-zero
+}
+pub fn v4(x: u32, n: u32) -> u32 {
+    return x << n; // overflow-possible
+}
+pub fn v5(x: u32) -> u32
+    ensures result > x
+{
+    return x; // ensures-unproven
+}
+pub fn v6(a: u32, b: u32) -> Sorted {
+    return Sorted(low: a, high: b); // invariant-broken
+}
+pub fn v7(s: &mut Sorted) { // invariant-broken
+    s.low = 5;
+}
+pub fn v8(x: u64) -> u32 {
+    return x as u32; // overflow-possible
+}
+pub fn v9(p: own[pages]) -> (left: own[pages], right: own[pages]) {
+    return p.split(1); // requires-unproven
+}
+pub fn v10(x: u32) {
+    let mut i: u32 = x;
+    while i != 0 { // no-measure
+        i = i / 1;
+    }
+}
+pub fn v11(x: u32) {
+    assert x < 5; // assert-unproven
+}
+pub fn v12(i: usize) -> usize {
+    let j: usize in 0 ..< 10 = i; // overflow-possible
+    return j;
+}
+pub fn v13(xs: &mut own[pages], other: own[pages]) -> own[pages] {
+    return xs.replace(other); // length-mismatch
+}
+fn both(a: &mut u32, b: &mut u32) {
+    *a = 1;
+    *b = 2;
+}
+pub fn v14(xs: &mut []u32, i: usize, j: usize)
+    requires i < xs.len && j < xs.len
+{
+    both(&mut xs[i], &mut xs[j]); // borrow-conflict
+}
+pub fn v15(xs: &mut []u32, i: usize, j: usize)
+    requires i < xs.len && j < i
+{
+    both(&mut xs[i], &mut xs[j]);
+}
+fn shift(target: &mut []u8, source: &[]u8)
+    requires target.len == source.len
+{
+    for i in 0 ..< target.len {
+        target[i] = source[i];
+    }
+}
+pub fn v16(xs: &mut []u8, m: usize)
+    requires m < xs.len / 2
+{
+    shift(&mut xs[0 ..< m], &xs[m ..< 2 * m]);
+    shift(&mut xs[0 ..< m + 1], &xs[m ..< 2 * m + 1]); // borrow-conflict
+}
+fn tile(c: &mut view[f32, 2], a: &view[f32, 2]) {
+    c[0, 0] = a[0, 0]; // index-unproven
+}
+pub fn v17(c: &mut view[f32, 2], i: usize)
+    requires c.extents[0] >= 8 && c.extents[1] >= 16 && i < 8
+{
+    tile(&mut c[0 ..< 8, 0 ..< 8], &c[0 ..< 8, 8 ..< 16]);
+    tile(&mut c[0 ..< 8, 0 ..< 8], &c[i ..< i + 1, 4 ..< 16]); // borrow-conflict
+}
+fn k1(xs: &mut []u32) on grid(xs.len) {
+    xs[lane.index] = 1;
+}
+fn k2(xs: &mut []u32) on grid(xs.len)
+    requires xs.len > 0
+{
+    xs[0] = 1; // passes-conflict
+}
+fn k3(xs: &mut []u32) on grid(xs.len) {
+    xs[lane.index / 2] = 1; // passes-conflict
+}
+fn k4(xs: &mut []u32) on grid(xs.len) {
+    xs[xs.len - 1 - lane.index] = 1;
+}
+fn k5(xs: &mut []u32) on grid(xs.len) {
+    let left: u32;
+    if lane.index > 0 {
+        left = xs[lane.index - 1]; // passes-conflict
+    } else {
+        left = 0;
+    }
+    xs[lane.index] = left;
+}
+fn k6(c: &mut view[f32, 2]) on grid(c.extents[0], c.extents[1]) {
+    c[lane.row, lane.column] = 0.0;
+}
+pub type Small = fn(x: u32) -> u32
+    requires x < 100
+    ensures result < 200;
+fn good(x: u32) -> u32
+    requires x < 150
+    ensures result == x
+{
+    return x;
+}
+fn bad(x: u32) -> u32
+    requires x < 50
+{
+    return x;
+}
+static f1: locked[[2]Small] = locked.new([good; 2]);
+static f2: locked[[2]Small] = locked.new([bad; 2]); // contract-mismatch
+fn k7(c: &mut view[f32, 2]) on grid(c.extents[0] / 8, c.extents[1])
+    requires c.extents[0] >= 8 && c.extents[1] >= 1
+{
+    fresh_row(&mut c[8 * lane.row ..< 8 * lane.row + 8, lane.column ..< lane.column + 1]);
+}
+fn fresh_row(c: &mut view[f32, 2]) { }
+fn k8(c: &mut view[f32, 2]) on grid(c.extents[0] - 8, c.extents[1])
+    requires c.extents[0] >= 8 && c.extents[1] >= 1
+{
+    fresh_row(&mut c[lane.row ..< lane.row + 8, lane.column ..< lane.column + 1]); // passes-conflict
+}
+pub record Node {
+    dist: [8]f32;
+    sum: f32;
+}
+pub layout Edge {
+    source: u32 at 0;
+    target: u32 at 4;
+    weight: f32 at 8;
+}
+fn relax(target: &mut Node, source: &Node, weight: &f32) {
+    for i in 0 ..< 8 {
+        target.dist[i] += source.dist[i] * *weight;
+        target.sum += source.dist[i];
+    }
+}
+pub fn pass(nodes: &mut []Node, edges: &[]Edge)
+    requires forall e in edges: (e.source as usize) < nodes.len && (e.target as usize) < nodes.len
+{
+    for e in edges {
+        if e.source != e.target {
+            relax(&mut nodes[e.target as usize], &nodes[e.source as usize], &e.weight);
+        }
+    }
+}
+pub fn pass_wrong(nodes: &mut []Node, edges: &[]Edge)
+    requires forall e in edges: (e.source as usize) < nodes.len && (e.target as usize) < nodes.len
+{
+    for e in edges {
+        relax(&mut nodes[e.target as usize], &nodes[e.source as usize], &e.weight); // borrow-conflict
+    }
+}
+fn w1(xs: &mut [100]u32) {
+    let mut i: usize = 0;
+    let mut j: usize = 0;
+    while i < 40 {
+        xs[j] = 1; // clause-needed
+        i += 1;
+        j += 2;
+    }
+}
+fn w2(xs: &mut [100]u32) {
+    let mut i: usize = 0;
+    let mut j: usize = 0;
+    while i < 40 invariant j == 2 * i {
+        xs[j] = 1;
+        i += 1;
+        j += 2;
+    }
+}
+fn w3(xs: &mut [100]u32) {
+    let mut i: usize = 0;
+    while i < 40 {
+        xs[i + 100] = 1; // index-unproven
+        i += 1;
+    }
+}
+pub fn lanes1(v: vec[u8, 32]) -> u8 {
+    return v[32]; // index-unproven
+}
+pub fn lanes2(v: vec[u8, 32]) -> u8 {
+    return v[31];
+}
+pub fn lanes3(v: vec[u8, 32], w: vec[u8, 32]) -> vec[u8, 32] {
+    return v + w; // overflow-possible
+}
+pub fn lanes4(xs: [4]f32) -> f32 {
+    let v = xs as vec[f32, 4];
+    let i: usize = 4;
+    return (v * 2.0)[i]; // index-unproven
+}
+pub fn gm1(y: &mut []f32) on grid(y.len, group: 64) requires y.len % 64 == 0 {
+    let row = group.memory::[f32, 64]();
+    row[group.lane] = 1.0; // passes-conflict
+    y[lane.index] = row[0]; // read-before-write
+}
+pub fn gm2(y: &mut []f32) on grid(y.len, group: 64) requires y.len % 64 == 0 {
+    let row = group.memory::[f32, 64]();
+    if group.lane > 3 { row[group.lane] = 1.0; }
+    group.barrier();
+    y[lane.index] = row[group.lane]; // read-before-write
+}
+pub fn gm3(y: &mut []f32) on grid(y.len, group: 64) requires y.len % 64 == 0 {
+    let row = group.memory::[f32, 64]();
+    row[group.lane + 1] = 1.0; // index-unproven
+    group.barrier();
+    y[lane.index] = 0.0;
+}
+pub fn gm4(y: &mut []f32) on grid(y.len, group: 64) requires y.len % 64 == 0 {
+    let row = group.memory::[f32, 64]();
+    row[group.lane / 2] = 1.0; // passes-conflict
+    group.barrier();
+    y[lane.index] = 0.0;
+}
+pub fn mx1(x: usize, xs: &[16]u8) -> u8 { return xs[x & 13]; }
+pub fn mx2(x: u32) -> u32 requires x & 7 == 0 && x <= 1000 { return 1000 - (x | 7); } // overflow-possible
+pub fn mx3(x: u32) -> u32 requires x & 7 == 0 && x <= 992 { return 1000 - (x | 7); }
+pub fn mx4(x: u32, xs: &[16]u8) -> u8 { return xs[((x ^ 3) & 15) as usize]; }
+pub fn mx5(x: u32, y: u32) -> u32 requires x & 0xF0 == 0 && y <= 0xF ensures result >= x { return x | y; }
+pub fn a14(o: &mut optional[own[u32]]) { *o = .none; } // value-leaked
+pub fn a14b(o: &mut optional[own[u32]]) { if !o.is_some() { *o = .none; } }
+pub fn square(a: u8) { let r = a *% a; assert r <= 255; }
+pub fn square_wrong(a: u8) { let r = a *% a; assert r != 144; } // clause-undecided
+pub fn square_one(a: u8) requires a == 200 { let r = a *% a; assert r == 64; }

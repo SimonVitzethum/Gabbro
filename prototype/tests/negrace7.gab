@@ -1,0 +1,97 @@
+// Ends in arrays (11.4 rule 1): an array of the one end, each made by the builder for
+// its own line, pushes through the one push, at a literal or a computed index. An array
+// of a second end, an end made again to fill an array, and stores to lines in a static
+// array through no end at all, are refused.
+declare app: domain(memory: 1 << 20);
+
+pub record Line { slots: [8]u32; head: atomic[usize]; tail: atomic[usize];
+    invariant tail -% head <= 8;
+    invariant given(ring(slots, head, tail), tail);
+    invariant given_empty(ring(slots, tail, head +% 8), head);
+}
+pub record In { line: own[common[Line]]; }
+pub record Out { line: own[common[Line]]; }
+pub record Third { line: own[common[Line]]; }
+
+pub fn pair() -> (to: In, from_it: Out) else OutOfMemory uses allocate {
+    let line = memory.allocate(common.new(Line(slots: uninit, head: atomic.new(0), tail: atomic.new(0)))) else fail OutOfMemory();
+    let other = line.another();
+    return to: In(line), from_it: Out(line: other);
+}
+
+pub fn In.push(self: &mut In, x: u32) -> bool {
+    let t = self.line.tail.load(.relaxed);
+    let h = self.line.head.load(.acquire);
+    if t -% h == 8 { return false; }
+    self.line.slots[t % 8] = x;
+    self.line.tail.store(t +% 1, .release);
+    return true;
+}
+
+pub fn Out.pop(self: &mut Out) -> optional[u32] {
+    let h = self.line.head.load(.relaxed);
+    let t = self.line.tail.load(.acquire);
+    if t == h { return .none; }
+    let x = self.line.slots[h % 8];
+    self.line.head.store(h +% 1, .release);
+    return .some(x);
+}
+
+@ends pub fn In.free(self: In) { self.line.free(); }
+@ends pub fn Out.free(self: Out) { self.line.free(); }
+@ends pub fn Third.free(self: Third) { self.line.free(); }
+
+// Two ends of two lines in an array, both from the builder: through the one push.
+record Both { ends: [2]In; }
+
+fn Both.push_both(self: &mut Both) {
+    let _ = self.ends[0].push(1);
+    let _ = self.ends[1].push(2);
+}
+
+fn Both.push_at(self: &mut Both, i: usize) {
+    let _ = self.ends[i % 2].push(3);
+}
+
+fn Both.swap_ends(self: &mut Both) {
+    self.ends.swap(0, 1);
+}
+
+// An array of a second end, stored through at a literal and a computed index.
+record BothThird { ends: [2]Third; }
+
+fn BothThird.push_both(self: &mut BothThird) {
+    self.ends[0].line.tail.store(0, .release); // handover-conflict
+    self.ends[1].line.tail.store(0, .release); // handover-conflict
+}
+
+fn BothThird.push_at(self: &mut BothThird, i: usize) {
+    self.ends[i % 2].line.tail.store(0, .release); // handover-conflict
+}
+
+// An end made again to fill the second place of an array.
+fn make_both() -> Both else OutOfMemory uses allocate {
+    let (to: a, from_it: b) = pair() else fail OutOfMemory();
+    b.free();
+    let second = In(line: a.line.another()); // handover-conflict
+    let both = Both(ends: [a, second]);
+    return both;
+}
+
+// Lines in a static array, stored to through no end.
+static lines: [2]Line = [
+    Line(slots: uninit, head: atomic.new(0), tail: atomic.new(0)),
+    Line(slots: uninit, head: atomic.new(0), tail: atomic.new(0))
+];
+
+fn arr0() on worker(domain: app, count: 1) {
+    lines[0].tail.store(0, .release); // handover-conflict
+}
+
+fn arr1() on worker(domain: app, count: 1) {
+    lines[1].tail.store(0, .release); // handover-conflict
+}
+
+fn arrn(i: usize) on worker(domain: app, count: 1) {
+    lines[i % 2].tail.store(0, .release); // handover-conflict
+}

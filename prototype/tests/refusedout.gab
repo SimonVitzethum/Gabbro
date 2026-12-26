@@ -1,0 +1,8 @@
+// run-tests must name this module as refused (fault 2: the parameter is
+// named with the reserved word) instead of dropping it in silence.
+fn use_out(out: u32) -> u32 {
+    return out + 1;
+}
+fn t2() -> bool on test {
+    return use_out(41) == 42;
+}

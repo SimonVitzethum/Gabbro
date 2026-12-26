@@ -1,0 +1,11 @@
+layout Header39 { sum: u32 at 0; kind: u8 at 7; }
+const HE: usize = size_of::[Header39]();
+const KA: usize = 32;
+const KAB: usize = 32;
+const K_B: usize = 32;
+const MAX_KEY: usize = 32;
+fn d1(t: &mut [HE + KA]u8) -> usize ensures result <= t.len { return HE; }
+fn d2(t: &mut [HE + KAB]u8) -> usize ensures result <= t.len { return HE; }
+fn d3(t: &mut [HE + K_B]u8) -> usize ensures result <= t.len { return HE; }
+fn d4(t: &mut [HE + MAX_KEY]u8) -> usize ensures result <= t.len { return HE; }
+fn d5(t: &mut [HE + MAX_KEY]u8) -> usize ensures result == 40 { return t.len; }

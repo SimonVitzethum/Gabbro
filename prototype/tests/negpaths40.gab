@@ -1,0 +1,26 @@
+// What one path has asked of a value counts for that path alone.
+record R { a: u32; b: u32; invariant a <= b; }
+fn see(r: &R) -> u32 { return r.b - r.a; }
+fn f(x: u32) -> R {
+    let mut r = R(a: 0, b: 1);
+    r.a = x;
+    if x <= 1 { let _ = see(&r); return R(a: 0, b: 0); }
+    return r;  // invariant-broken
+}
+fn g(x: u32) -> R {
+    let mut r = R(a: 0, b: 1);
+    r.a = x;
+    if x <= 1 { let _ = see(&r); }
+    return r;  // invariant-broken
+}
+fn h(x: u32) -> R {
+    let mut r = R(a: 0, b: 1);
+    r.a = x;
+    if x <= 1 { for _ in 0 ..< 3 { r.b = r.b +| 1; } return R(a: 0, b: 0); }
+    return r;  // invariant-broken
+}
+fn k(x: u32) -> optional[R] {
+    let mut r = R(a: 0, b: 1);
+    r.a = x;
+    return if x <= 1 { .some(r) } else { .some(r) }  // invariant-broken
+}

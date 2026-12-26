@@ -1,0 +1,21 @@
+// A record built in a clause that the conditions rebuild from its syntax tree
+// (a bound of a type) takes the constant of the field it leaves out: the bound
+// below is 7, so the first clause holds and the second does not.
+declare app: domain(memory: 1 << 20);
+
+record R {
+    pub x: u32;
+    pub y: u32 = 7;
+}
+
+fn frange(a: u32 in R(x: 1).y ..= 100) -> u32
+    ensures result == a && result >= 7
+{
+    return a;
+}
+
+fn frange_false(a: u32 in R(x: 1).y ..= 100) -> u32
+    ensures result == a && result >= 8 // ensures-unproven
+{
+    return a;
+}

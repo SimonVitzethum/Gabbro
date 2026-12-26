@@ -1,0 +1,9 @@
+use std.linux.rings;
+
+type Wrong = fn(size: usize, rings: u32) -> lent[pages, host.system, .shared] else host.Refused;
+type Heads = fn(size: usize, rings: u32) -> lent[pages, host.system, .shared] else host.Refused;
+type Number = fn(size: usize, rings: u32) -> u64 else host.Refused;
+
+pub declare entries: outside_call[Wrong](name: "ring_entries") to host.system; // outside-type
+pub declare heads: outside_call[Heads](name: "ring_heads") to host.system;
+pub declare number: outside_call[Number](name: "ring_heads") to host.system; // outside-type

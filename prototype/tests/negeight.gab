@@ -1,0 +1,61 @@
+// Eight programs for an accelerator with their host part.
+use compute.histogram.ComputeBoard;
+use compute.sparse;
+use compute.product;
+use compute.heat;
+
+declare app: domain(memory: 8 << 30);
+declare board: platform[ComputeBoard];
+type Queue = accelerator.queue[board.gpu];
+type Numbers[T: type] = own[[]T, pages];
+
+// a, h
+fn axpy[T: floating + scalar](a: T, x: &[]T, y: &mut []T) on grid(y.len) requires x.len == y.len {
+    y[lane.index] = fma(a, x[lane.index], y[lane.index]);
+}
+
+fn clamp[T: floating + scalar](x: &mut []T, low: T, high: T) on grid(x.len) {
+    x[lane.index] = x[lane.index].max(low).min(high);
+}
+
+// b
+fn sum(queue: &mut Queue, xs: Numbers[f32], until: deadline) -> f32 else Failed {
+    let total = pages.allocate_value::[f32]() else { xs.free(); fail Failed(); }
+    let done = scan.total.run(queue, xs, sum: total, until)?;
+    defer { done.xs.free(); done.sum.free(); }
+    return *done.sum;
+}
+
+// c
+const BINS: usize = 256;
+fn count(data: &[]u8, bins: &mut [BINS]atomic[u32]) on grid(data.len, group: 256) {
+    let mine = group.memory::[atomic[u32], BINS]();
+    if group.lane == 0 { for b in 0 ..< BINS { mine[b].store(0, .relaxed); } }
+    group.barrier();
+    mine[data[lane.index] as usize].add(1, .relaxed);
+    group.barrier();
+    if group.lane == 0 { for b in 0 ..< BINS { bins[b].add(mine[b].load(.relaxed), .relaxed); } }
+}
+
+// d
+fn running(queue: &mut Queue, xs: Numbers[f32], until: deadline) -> Numbers[f32] else Failed {
+    let sums = pages.allocate_slice::[f32](xs.len) else { xs.free(); fail Failed(); }
+    let done = scan.prefix.run(queue, xs, sums, until: until)?;
+    done.xs.free();
+    return done.sums;
+}
+
+fn main() -> u8 on start(domain: app) { run() else return 1; return 0; }
+
+fn run() else Failed {
+    let limit = time.seconds(1).from_now();
+    let mut queue = accelerator.open::[board.gpu](0, slots: 1, until: limit)?;
+    defer queue.close(limit);
+    let x = pages.allocate_slice::[f32](1 << 20)?;
+    defer else x.free();
+    let y = pages.allocate_slice::[f32](1 << 20)?;
+    let done = axpy::[f32].run(&mut queue, a: 2.0, x, y, until: limit)?;
+    done.x.free();
+    let cut = clamp::[f32].run(&mut queue, x: done.y, low: 0.0, high: 1.0, until: limit)?;
+    let total = sum(&mut queue, cut.x, limit)?;
+}

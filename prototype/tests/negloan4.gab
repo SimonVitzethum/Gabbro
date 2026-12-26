@@ -1,0 +1,69 @@
+// More shapes: closures, a quarantined owner lent again, a batch taking a
+// quarantined loan, a ticket used after hand_over, fields of results.
+use compute.histogram.ComputeBoard;
+declare board: platform[ComputeBoard];
+type words = lent[[]u32, board.gpu, .read_write];
+type creads = lent[common[[]u32], board.gpu, .read];
+fn double(xs: &mut []u32) on grid(xs.len, group: 64) { xs[lane.index] *%= 2; }
+fn rd(xs: &[]u32) on grid(xs.len, group: 64) { }
+fn c2(q: &mut accelerator.queue[board.gpu], x: own[common[[]u32], pages]) else Failed uses machine, wait event {
+    let y = x.another();
+    let done = double.run(q, xs: x, until: time.seconds(1).from_now()) else {
+        let loan = lend y to board.gpu for .read?; // borrow-conflict
+        let back = loan.take_back() else { fail Failed(); }
+        back.free();
+        fail Failed();
+    }
+    done.xs.free();
+    y.free();
+}
+fn c3(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
+    let t = double.dispatch(q, xs: &mut loan) else { loan.free(); fail Failed(); }
+    let _ = t.wait(until: time.seconds(1).from_now()) else {
+        let mut batch = loans.batch::[4, []u32, board.gpu, .read_write]();
+        batch.add(loan); // borrow-conflict
+        for p in batch.finish() {
+            let .some(x) = p else continue;
+            x.free();
+        }
+        fail Failed();
+    }
+    loan.free();
+}
+fn c4(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machine, wait event {
+    let t = double.dispatch(q, xs: loan) else { loan.free(); fail Failed(); }
+    let held = t.hand_over();
+    let _ = t.wait(until: time.seconds(1).from_now()) else { fail Failed(); } // used-after-move
+    held.xs.free();
+}
+fn c5(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machine, wait event {
+    let mut done = double.run(q, xs: loan, until: time.seconds(1).from_now()) else fail Failed();
+    let t = double.dispatch(q, xs: &mut done.xs) else { done.xs.free(); fail Failed(); }
+    let back = done.xs.take_back() else fail Failed(); // borrow-conflict
+    let _ = t.wait(until: time.seconds(1).from_now()) else { back.free(); fail Failed(); }
+    back.free();
+}
+record Box { loan: words; }
+fn c6(q: &mut accelerator.queue[board.gpu], mut r: Box, sink: &mut u32) else Failed uses machine, wait event {
+    let t = double.dispatch(q, xs: &mut r.loan) else { r.loan.free(); fail Failed(); }
+    let _ = t.wait(until: time.seconds(1).from_now()) else {
+        *sink = r.loan.len as u32; // borrow-conflict
+        r.loan.free();
+        fail Failed();
+    }
+    r.loan.free();
+}
+fn c7(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
+    let mut again: bool = true;
+    while again bounded 2 {
+        again = false;
+        let t = double.dispatch(q, xs: &mut loan) else { loan.free(); fail Failed(); }
+        let _ = t.wait(until: time.seconds(1).from_now()) else {
+            let t2 = double.dispatch(q, xs: &mut loan) else { loan.free(); fail Failed(); } // borrow-conflict
+            let _ = t2.wait(until: time.seconds(1).from_now()) else { loan.free(); fail Failed(); }
+            loan.free();
+            fail Failed();
+        }
+    }
+    loan.free();
+}

@@ -1,0 +1,18 @@
+use std.map.Map;
+
+static hits: atomic[u32] = atomic.new(0);
+
+pub record Refused;
+fn answer(n: u32) -> bool else Refused uses of hits_of { hits.add(n, .relaxed); return n > 1; }
+type hits_of = uses write hits;
+
+pub fn a1(n: u32) else Refused uses of hits_of { let _ = answer(n)?; }
+pub fn a2(n: u32) uses of hits_of { let _ = answer(n) else { } }
+pub fn a3(n: u32) uses of hits_of { let _ = answer(n) else return; }
+pub fn b1(n: u32) else Refused uses of hits_of { answer(n)?; } // value-unused
+pub fn b2(n: u32) uses of hits_of { answer(n) else { } } // value-unused
+pub fn b3(n: u32) uses of hits_of { hits.fetch_add(n, .relaxed); } // value-unused
+pub fn b4(n: u32) uses of hits_of { hits.swap(n, .relaxed); } // value-unused
+pub fn b5(n: u32) -> u32 uses of hits_of { return hits.add(n, .relaxed); } // type-mismatch
+pub fn b6(n: u32) -> bool uses of hits_of { let x = answer(n) else { } return x; } // handler-falls-through
+pub fn b7(xs: &mut Map[u32, u32]) else Failed uses allocate { xs.put(1, 2)?; } // value-unused

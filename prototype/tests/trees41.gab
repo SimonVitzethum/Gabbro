@@ -1,0 +1,59 @@
+// std.trees: the order of the steps, two names for one object, and a depth that no recursion has.
+use std.trees, std.trees.Branches, std.list.List, gabbro.memory.arena, gabbro.memory.item;
+
+declare app: domain(memory: 8 << 20);
+
+record Node { name: u8; first: optional[item[Node]]; second: optional[item[Node]]; }
+
+implement Branches for Node {
+    fn branch(self: &Self, n: usize) -> item[Self] else Empty {
+        let place = match n { 0 => self.first; 1 => self.second; _ => .none; }
+        let .some(below) = place else fail Empty();
+        return below;
+    }
+}
+
+fn written(tree: &arena[Node], root: item[Node], line: &mut List[u8]) else Failed uses allocate {
+    let mut way = trees.create(tree, root)?;
+    defer way.free();
+    for step in way.steps() {
+        match step {
+            .enter(at) => { line.push('(')?; line.push(tree.get(at)?.name)?; }
+            .between(_) => line.push(',')?;
+            .leave(_) => line.push(')')?;
+            .again(at) => { line.push('*')?; line.push(tree.get(at)?.name)?; }
+        }
+    }
+}
+
+fn order() -> bool else Failed on test {
+    let mut tree = memory.allocate_arena::[Node](8)?;
+    defer tree.free();
+    let a = tree.add(Node(name: 'a', first: .none, second: .none))?;
+    let b = tree.add(Node(name: 'b', first: .none, second: .none))?;
+    let c = tree.add(Node(name: 'c', first: .some(a), second: .some(b)))?;
+    let d = tree.add(Node(name: 'd', first: .some(c), second: .some(a)))?;
+    let mut line = List.create::[u8](64)?;
+    defer line.free();
+    written(&tree, d, &mut line)?;
+    return line.items().same("(d(c(a),(b)),*a)");
+}
+
+fn deep() -> bool else Failed on test {
+    let mut tree = memory.allocate_arena::[Node](20_000)?;
+    defer tree.free();
+    let mut top = tree.add(Node(name: 'a', first: .none, second: .none))?;
+    for _ in 0 ..< 19_999 { top = tree.add(Node(name: 'b', first: .some(top), second: .none))?; }
+    let mut way = trees.create(&tree, top)?;
+    defer way.free();
+    let mut now: usize = 0;
+    let mut most: usize = 0;
+    for step in way.steps() {
+        match step {
+            .enter(_) => { now = now +| 1; most = most.max(now); }
+            .leave(_) => now = now -| 1;
+            _ => return false;
+        }
+    }
+    return most == 20_000 && now == 0;
+}

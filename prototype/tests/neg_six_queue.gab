@@ -1,0 +1,32 @@
+// The queue between one producer and one consumer of the comparison.
+use std.files, std.ring, std.ring.Sender;
+
+declare app: domain(memory: 8 << 20);
+
+fn produce(mut numbers: Sender[u64, 4]) on worker {
+    let mut i: u64 = 0;
+    while i < 1000 bounded 1 << 40 {
+        numbers.push(i) else { cpu.relax(); continue; }
+        i += 1;
+    } else { }
+    numbers.free();
+}
+
+fn main() -> u8 on start {
+    let (sender: giving, receiver: mut numbers) = ring.pair::[u64, 4]() else return 1;
+    let producer = produce.start(giving) else e {
+        e.arguments.numbers.free();
+        numbers.free();
+        return 1;
+    }
+    let mut sum: u64 = 0;
+    let mut n: u32 = 0;
+    while n < 1000 bounded 1 << 40 {
+        sum +%= numbers.pop() else { cpu.relax(); continue; }
+        n += 1;
+    } else { }
+    producer.wait();
+    numbers.free();
+    files.print("{sum}\n") else return 1;
+    return 0;
+}

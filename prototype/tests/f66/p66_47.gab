@@ -1,0 +1,101 @@
+declare app: domain(level: .public, memory: 64);
+declare whole: party(level: .public);
+declare log: channel[u64] to whole;
+declare first: question[u64, u64] to whole;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let bytes = first.ask(0);
+let n = bytes.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+log.send(0);
+audit.send(1);
+if xs.len - 2 > z {
+i = 0; while i < n % 9 invariant 0 <= i && i <= n % 9 decreases n % 9 - i {
+i = i + 2;
+}
+let mut l9 = xs[j];
+while j < i decreases i - j {
+while j < j decreases j - j {
+j = j + 1;
+j = l9;
+}
+if i <= 2 && 1 <= n && n <= 10 {
+let q3 = i * n;
+assert i <= q3 && q3 <= 20;
+}
+xs[((j)) -% (n)] = ((i / (1 % 7 + 1)) +% ((i % (n % 7 + 1)) -% i));
+if 2 <= ((xs.len + xs.len) *% 2) {
+j = j + 0;
+if (n < 1 && (1 -% ((j * n) * (1 % (i % 7 + 1)))) > 0) {
+} else {
+}
+if i <= 64 && i >= 1 {
+let drivers = i % i;
+assert drivers < i && drivers <= i;
+}
+} else {
+if j <= 64 && n >= 2 && n <= 2 {
+let q4 = j / n;
+assert q4 <= 32 && q4 <= j;
+}
+if i <= 64 && j >= 2 {
+let q17 = i % j;
+assert q17 < j && q17 <= i;
+}
+i = i - 1;
+}
+}
+j = 0; while j < n invariant 7 == 8 * 1 as u64 + 1 decreases n - j {
+if n <= 1000 && 1 <= l9 && l9 <= 10 {
+let q16 = n * l9;
+assert n <= q16 && q16 <= 10000;
+let v19: u64 = i;
+}
+j = j + 1;
+if ((3 -% j) / (((l9 *% j) / (8 % 7 + 1)) % 7 + 1)) >= (((8 *% (1 +% j))) % 99 * (2) % 99) {
+} else {
+let mut v18: u64 = 1;
+}
+z = i as usize;
+}
+} else {
+let p12 = second.ask(((1)) % (8)); let mut w13: u64 = p12.poll(2) else {
+xs.free();
+return;
+}
+while i < j decreases j - i {
+if n != 18446744073709551615 {
+i = i + 1;
+if j <= 2 && 1 <= n && n <= 10 {
+let argument = j * n;
+assert j <= argument && argument <= 20;
+}
+if 9 <= (((((xs.len as u64)) -% (n)) % 99 + (j) % 99) -% j) {
+}
+let mut v2: usize = 3;
+} else {
+if w13 >= 2 && w13 <= 99 && w13 >= 2 && w13 <= 99 {
+let q22 = w13 * w13;
+assert q22 >= 4;
+}
+if n <= 1 && i >= 2 {
+let branch_misses = n / i;
+assert branch_misses <= 0 && branch_misses <= n;
+if ((9) % 99 * (((7 / (n as usize % 7 + 1)) - (3 % (j as usize % 7 + 1)))) % 99) != z {
+}
+}
+j = j - 1;
+}
+}
+z = ((xs.len)) / (((((9)) -% (xs.len) *% j as usize) % 7 + 1));
+}
+while j < j decreases j - j {
+j = j + 1;
+}
+xs.free();
+}

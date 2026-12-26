@@ -13,6 +13,8 @@ fn keep_large(samples: &[]u32, kept: &mut appender[u32]) on grid(samples.len) {
 
 pub fn collect(
     kept: lent[appender[u32], board.gpu, .read_write]
-) -> (items: own[[]u32, pages], count: usize) else Quarantined {
+) -> (items: own[[]u32, pages], count: usize) else Quarantined
+    uses wait confirmation
+{
     return kept.take_back()?.finish();
 }

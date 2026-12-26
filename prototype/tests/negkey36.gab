@@ -1,0 +1,21 @@
+use std.list.List, std.map.Hashed, std.map.Key, std.map.Map, std.ordered.OrderedMap;
+
+pub record Symbol { text: List[u8]; line: u32; }
+implement Key[&[]u8] for Symbol { fn name(self: &Self) -> &[]u8 from self { return self.text.items(); } }
+pub record Point { x: u32; y: u32; }
+record File { number: atomic[u32]; }
+
+pub fn a1(m: &Map[Symbol, u32]) -> u32 else Missing2 { let n = m.get("main") else fail Missing2(); return *n; }
+pub record Missing2;
+pub fn a2(m: &mut Map[Symbol, u32], s: Symbol) else Missing2 uses allocate {
+    let old = m.put(s, 3) else r { r.value.key.text.free(); return; }
+    if let .some(e) = old { e.key.text.free(); }
+    let gone = m.remove("x") else return;
+    gone.key.text.free();
+}
+pub fn a3(m: &Map[Point, u32]) -> bool { let _ = m.get(Point(x: 1, y: 2)) else return false; return true; }
+pub fn b1(m: &Map[Symbol, u32]) { let _ = m.get(7) else return; } // type-mismatch
+pub fn b2(m: &Map[u32, u32]) { let _ = m.get("7") else return; } // type-mismatch
+pub fn b3(m: &mut Map[Symbol, u32], s: Symbol) uses allocate { let _ = m.put(s, 3) else return; } // value-leaked
+pub fn b4(m: &mut Map[Symbol, u32]) { let _ = m.remove("x") else return; } // value-leaked
+pub fn b5(m: Map[File, u32]) { m.free(); } // type-mismatch

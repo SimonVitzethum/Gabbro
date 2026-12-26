@@ -1,0 +1,13 @@
+declare first: domain(level: .public, memory: 8 << 20);
+declare second: domain(level: .public, memory: 8 << 20);
+interface Plain { }
+declare board: platform[Plain];
+declare box: platform(
+    architecture: .x86_64, page_sizes: [4096, 1 << 21, 1 << 30], translation_levels: 4,
+    processors: 1, boot: .firmware, memory: .from_firmware, disturbance: .guard_rows(2),
+    interrupt_controller: .local_and_shared(local: 0xFEE0_0000, shared: 0xFEC0_0000), timer: .per_processor(line: 48),
+    has: [.unaligned_access, .device_coherent, .device_reads_quiet, .address_tags]);
+implement Plain for box { }
+
+fn near() -> own[pages] else OutOfMemory uses allocate { return pages.allocate(4)?; } // rows-shared
+fn apart() -> own[pages] else OutOfMemory uses allocate { return pages.allocate_at(4, .rows_of(first))?; }

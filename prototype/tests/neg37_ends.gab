@@ -1,0 +1,57 @@
+// Who gives and who takes by an atomic holds an end (section 11.4, rule 1).
+pub record Line { slots: [8]u32; head: atomic[usize]; tail: atomic[usize];
+    invariant tail -% head <= 8;
+    invariant given(ring(slots, head, tail), tail);
+    invariant given_empty(ring(slots, tail, head +% 8), head);
+}
+pub record In { line: own[common[Line]]; }
+pub record Out { line: own[common[Line]]; }
+pub record Third { line: own[common[Line]]; }
+pub fn pair() -> (to: In, from_it: Out) else OutOfMemory uses allocate {
+    let line = memory.allocate(common.new(Line(slots: uninit, head: atomic.new(0), tail: atomic.new(0)))) else fail OutOfMemory();
+    let other = line.another();
+    return to: In(line), from_it: Out(line: other);
+}
+pub fn In.push(self: &mut In, x: u32) -> bool {
+    let t = self.line.tail.load(.relaxed);
+    let h = self.line.head.load(.acquire);
+    if t -% h == 8 { return false; }
+    self.line.slots[t % 8] = x;
+    self.line.tail.store(t +% 1, .release);
+    return true;
+}
+pub fn In.shared(self: &In) uses write self.line {
+    self.line.tail.store(0, .release); // handover-conflict
+}
+pub fn Line.bare(self: &Line) uses write self.tail {
+    self.tail.store(0, .release); // handover-conflict
+}
+pub fn Third.push(self: &mut Third) {
+    self.line.tail.store(0, .release); // handover-conflict
+}
+pub fn In.second(self: &In) -> Third {
+    return Third(line: self.line.another()); // handover-conflict
+}
+pub fn Out.pop(self: &mut Out) -> optional[u32] {
+    let h = self.line.head.load(.relaxed);
+    let t = self.line.tail.load(.acquire);
+    if t == h { return .none; }
+    let x = self.line.slots[h % 8];
+    self.line.head.store(h +% 1, .release);
+    return .some(x);
+}
+// Alone with the record
+pub fn Line.next(self: &mut Line) -> u32 else Empty ensures else self.head == self.tail {
+    let h = self.head.load(.relaxed);
+    let t = self.tail.load(.acquire);
+    if t == h { fail Empty(); }
+    let x = self.slots[h % 8];
+    self.head.store(h +% 1, .release);
+    return x;
+}
+pub fn Line.wrong(self: &mut Line) ensures self.tail == old(self.tail) { // ensures-unproven
+    self.tail.store(self.tail.load(.relaxed) +% 1, .release);
+}
+pub fn In.wrong(self: &mut In) -> usize ensures result == self.line.head { // ensures-unproven
+    return self.line.head.load(.relaxed);
+}

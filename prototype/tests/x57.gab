@@ -1,0 +1,8 @@
+fn bad(samples: &[]u8, bins: &mut [16]atomic[u32]) on grid(samples.len, group: 16)
+    requires samples.len % 16 == 0
+{
+    let own = group.memory::[atomic[u32], 16]();
+    own[group.lane].add(1, .relaxed);
+    group.barrier();
+    bins[group.lane].add(own[group.lane].load(.relaxed), .relaxed);
+}

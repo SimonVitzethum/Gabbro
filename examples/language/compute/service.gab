@@ -7,7 +7,7 @@ pub interface ServiceBoard { declare gpu: accelerator(most: 4); }
 
 declare board: platform[ServiceBoard];
 
-const WIDTH: usize = 256;
+pub const WIDTH: usize = 256;
 const FLYING: usize = 3;
 
 type Weights = lent[common[[]f32], board.gpu, .read];
@@ -24,7 +24,7 @@ fn apply(w: &[]f32, x: &[]f32, y: &mut []f32) on grid(y.len, group: 64)
     y[lane.index] = sum;
 }
 
-record Unit {
+pub record Unit {
     queue: own[accelerator.queue[board.gpu]];
     shared: Weights;
     flying: [FLYING]optional[Running];

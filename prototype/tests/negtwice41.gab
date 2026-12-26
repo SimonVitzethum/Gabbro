@@ -1,0 +1,18 @@
+// A name that says itself.
+record P { a: u32; b: u32; }
+union C { one(a: u32, b: u32); }
+fn f(a: u32, b: u32, c: u32) -> u32 requires a < 10 && b < 10 && c < 10 { return a + b + c; }
+
+pub fn right(a: u32, b: u32, c: u32) -> u32 requires a < 10 && b < 10 && c < 10 {
+    let p = P(b, a);
+    let q = P(b: a, a);
+    let r = C.one(a, b: 1);
+    let m = match r { .one(a: x, b: y) => x +% y; }
+    return f(a, b, c) +% f(b: b, a: 1, c) +% f(a, c: 1, b) +% p.a +% q.b +% m;
+}
+
+pub fn first(a: u32, b: u32) -> P { return P(a: a, b); } // argument-mismatch
+pub fn later(a: u32, b: u32) -> P { return P(b: a, a: a); } // argument-mismatch
+pub fn case(a: u32) -> C { return .one(a: a, b: 1); } // argument-mismatch
+pub fn place(a: u32, b: u32) -> u32 requires a < 10 && b < 10 { return f(a, b: b, c: 1); } // argument-mismatch
+pub fn behind(a: u32, b: u32) -> u32 requires a < 10 && b < 10 { return f(b: 1, a: a, c: b); } // argument-mismatch

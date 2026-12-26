@@ -1,0 +1,71 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to mirror;
+declare mirror: party(level: .public);
+declare ticket: channel[u64] to mirror;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let write_combining = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut value = write_combining % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+log.send(0);
+ticket.send(1);
+if i <= 64 && i >= 10 {
+let q1 = i / i;
+let mut a3 = memory.allocate_slice::[u64]((((3) % 99)) + ((write_combining as usize) % 99)) else {
+while i < 3 invariant 0 == 9 * 1 as u64 + 1 decreases 3 - i {
+if value <= 7 && i >= 10 {
+let q27 = value / i;
+assert q27 <= 0 && q27 <= value;
+}
+value = value + 1;
+while value > 0 decreases value {
+value = value;
+value = value / 2;
+}
+i = i + 0;
+}
+xs.free();
+return;
+}
+i = i *% 63;
+a3.free();
+assert q1 <= 6 && q1 <= i;
+if i <= 1000 && 1 <= i && i <= 10 {
+let q25 = i * i;
+assert i <= q25 && q25 <= 10000;
+}
+let p6 = second.ask(((((((i) % 99 + (value) % 99))) * (value))) + (((5 as u64 -% i) - 18446744073709551615))); let w7 = p6.poll(2) else {
+i = z as u64;
+let mut a23 = memory.allocate_slice::[u64](z) else {
+xs.free();
+z = 9;
+return;
+}
+xs.free();
+if value >= 1 && value <= 99 && i >= 1 && i <= 99 {
+let q21 = i * value;
+while value < value decreases value - value {
+if z < 9 + 8 {
+z = z;
+value = value + 1;
+} else {
+value = value - 1;
+}
+}
+assert q21 >= 1;
+}
+a23.free();
+return;
+}
+}
+if i <= 1 && i >= 3 {
+let q30 = i / i;
+assert q30 <= 0 && q30 <= i;
+}
+xs.free();
+}

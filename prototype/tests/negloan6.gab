@@ -1,0 +1,70 @@
+// A lock of level unmaskable behind a parameter, indirect dispatch in a
+// batch, and costs and hold through two levels of values.
+use compute.histogram.ComputeBoard;
+declare board: platform[ComputeBoard];
+type words = lent[[]u32, board.gpu, .read_write];
+fn double(xs: &mut []u32) on grid(xs.len, group: 64) { xs[lane.index] *%= 2; }
+fn f_unmask(l: &locked[u64, .unmaskable]) -> u64 uses lock l { with v = l.lock() { return *v; } } // interrupt-deadlock
+fn generic_lock[T: type](l: &locked[T, .unmaskable]) -> u64 uses lock l { with v = l.lock() { return *v; } } // interrupt-deadlock
+fn try_param(l: &locked[u64, .unmaskable]) -> u64 uses lock l {
+    with v = l.try_lock() { return *v; } else { return 0; }
+}
+static cell: locked[u64, .unmaskable] = locked.new(0);
+fn try_static() -> u64 uses lock cell {
+    with v = cell.try_lock() { return *v; } else { return 0; }
+}
+fn handler() on exception(.fatal) {
+    let _ = try_static();
+}
+fn twice(xs: &mut []u32, groups: &[]atomic[u32]) on batch {
+    double.indirect(groups: groups, xs);
+    double.indirect(groups: groups, xs);
+}
+fn ok_indirect(q: &mut accelerator.queue[board.gpu], mut loan: words, groups: &lent[[]atomic[u32], board.gpu, .read_write]) else Failed uses machine, wait event {
+    let t = twice.dispatch(q, xs: &mut loan, groups) else { loan.free(); fail Failed(); }
+    let _ = t.wait(until: time.seconds(1).from_now()) else { loan.free(); fail Failed(); }
+    loan.free();
+}
+fn bad_indirect(q: &mut accelerator.queue[board.gpu], mut loan: words, groups: &lent[[]atomic[u32], board.gpu, .read_write]) else Failed uses machine, wait event {
+    let t = twice.dispatch(q, xs: &mut loan, groups) else { loan.free(); fail Failed(); }
+    let back = loan.take_back() else { // borrow-conflict
+        let _ = t.wait(until: time.seconds(1).from_now()) else { fail Failed(); }
+        fail Failed();
+    }
+    let _ = t.wait(until: time.seconds(1).from_now()) else { back.free(); fail Failed(); }
+    back.free();
+}
+static hits: atomic[u64] = atomic.new(0);
+static told: atomic[u64] = atomic.new(0);
+type Fn8 = fn() -> u8 uses write hits;
+fn expensive() -> u8 uses write hits costs 100000 { hits.add(1, .relaxed); return 0; }
+fn bad_effect() -> u8 uses write told costs 100 { told.add(1, .relaxed); return 0; }
+record Holder { f: Fn8; }
+record Outer { hs: [2]Holder; }
+fn via_two_levels_bad() -> u8 costs 10 { let o = Outer(hs: [Holder(f: expensive), Holder(f: expensive)]); return o.hs[0].f(); } // costs-too-low
+fn via_two_levels_ok() -> u8 costs 200000 { let o = Outer(hs: [Holder(f: expensive), Holder(f: expensive)]); return o.hs[0].f(); }
+fn make_bad() -> u8 { let h = Holder(f: bad_effect); return h.f(); } // contract-mismatch
+fn apply2[F: Fn8](f: F) -> u8 costs 10 { return f(); } // costs-too-low
+fn give_on[F: Fn8](f: F) -> u8 costs 10 { return apply2(f); } // costs-too-low
+fn via_generic_give() -> u8 costs 10 { return give_on(expensive); } // costs-too-low
+fn via_generic_give_ok() -> u8 costs 200000 { return give_on(expensive); }
+interface Inner { fn work(self: &Self) -> u64 uses write hits costs 100000; }
+interface OuterI { fn go(self: &Self) -> u64 uses of Inner costs 10; }
+record Impl { inner: u64; }
+implement Inner for Impl { fn work(self: &Self) -> u64 uses write hits costs 100000 { hits.add(1, .relaxed); return self.inner; } }
+implement OuterI for Impl { fn go(self: &Self) -> u64 uses of Inner costs 10 { return self.work(); } } // costs-too-low
+fn via_both_interfaces(b: &Impl) -> u64 costs 200000 { return b.go(); }
+static spin1: locked[u64, .thread] = locked.new(0);
+type Step = fn(x: u64);
+fn long_loop(n: u64) { let mut i = n; while i > 0 { i -= 1; } }
+fn short_loop(n: u64) { for _ in 0 ..< n { } }
+record Runner { f: Step; }
+record OuterR { rs: [2]Runner; }
+fn mid_two() { let o = OuterR(rs: [Runner(f: short_loop), Runner(f: short_loop)]); o.rs[0].f(10); }
+fn locked_two() uses lock spin1 { with s = spin1.lock() { mid_two(); } }
+fn mid_two_huge() { let o = OuterR(rs: [Runner(f: long_loop), Runner(f: short_loop)]); o.rs[0].f(1_000_000); }
+fn locked_two_huge() uses lock spin1 { with s = spin1.lock() { mid_two_huge(); } } // hold-too-long
+fn mid_gen[F: Step](f: F) { f(10); }
+fn mid_gen2[G: Step](g: G) { mid_gen(g); }
+fn locked_gen_huge() uses lock spin1 { with s = spin1.lock() { mid_gen2(long_loop); } } // hold-too-long
+fn locked_gen_short() uses lock spin1 { with s = spin1.lock() { mid_gen2(short_loop); } }

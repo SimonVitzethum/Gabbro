@@ -1,0 +1,102 @@
+declare app: domain(level: .public, memory: 64);
+declare disable: party(level: .public);
+declare log: channel[u64] to disable;
+declare first: question[u64, u64] to disable;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn shuffle() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+log.send(0);
+audit.send(1);
+if (((((3 *% i))) / ((0 % 7 + 1)) / (((8 - i) % ((i % z as u64) % 7 + 1)) % 7 + 1)) >= 9 && (j > j)) && 3 < n && i < n {
+if n <= 2 && n >= 2 && n <= 92 {
+while j > 0 decreases j {
+j = j - 1;
+}
+let arena = n % n;
+assert arena < n && arena <= n;
+}
+while i > 0 decreases i {
+i = i / 2;
+}
+audit.send(8);
+audit.send(n);
+} else {
+let read_only = second.ask(n); let w20 = read_only.poll(5) else {
+xs.free();
+return;
+}
+}
+let a5 = memory.allocate_slice::[u64](1) else {
+xs.free();
+audit.send(i);
+return;
+}
+while j > 0 decreases j {
+j = j - 1;
+}
+if 2 >= ((n) % 99 * (i) % 99) {
+}
+a5.free();
+while i < i decreases i - i {
+if n + 2 > j + 2 {
+i = i + 1;
+audit.send(n);
+i = i + 0;
+} else {
+i = i - 1;
+}
+while i < i decreases i - i {
+if (i < 5 as u64) {
+i = i + 0;
+} else {
+i = i - 1;
+}
+}
+}
+while i > 0 decreases i {
+if i <= 2 && i >= 3 {
+if j <= 64 && i >= 3 {
+let q17 = j / i;
+i = i + 1;
+z = n as usize;
+assert q17 <= 21 && q17 <= j;
+}
+let q8 = i % i;
+i = i - 1;
+assert q8 < i && q8 <= i;
+}
+if j + 2 * 3 <= i {
+if 2 >= xs.len as u64 {
+if 8 >= i - 1 {
+}
+if n <= 2 && n >= 1 {
+let q13 = n / n;
+assert q13 <= 2 && q13 <= n;
+}
+}
+audit.send(5 as u64);
+} else {
+if j <= 1 && i >= 10 {
+let q15 = j / i;
+assert q15 <= 0 && q15 <= j;
+}
+if 3 == z {
+} else {
+}
+}
+let mut l4 = xs[n % 8];
+i = i - 1;
+if n <= 2 && 1 <= j && j <= 10 {
+let q1 = n * j;
+assert n <= q1 && q1 <= 20;
+}
+}
+xs.free();
+}

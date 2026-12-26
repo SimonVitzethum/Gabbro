@@ -1,0 +1,13 @@
+fn product(starts: &[]u32, columns: &[]u32, values: &[]f32, x: &[]f32, y: &mut []f32) on grid(y.len)
+    requires y.len < 1 << 31 && starts.len == y.len + 1 && columns.len == values.len
+    requires forall i, j in 0 ..< starts.len: i <= j ==> starts[i] <= starts[j]
+    requires forall i in 0 ..< starts.len: starts[i] as usize <= columns.len
+    requires forall k in 0 ..< columns.len: (columns[k] as usize) < x.len
+{
+    let row = lane.index;
+    let mut sum: f32 = 0.0;
+    for k in starts[row] as usize ..< starts[row + 1] as usize {
+        sum = fma(values[k], x[columns[k] as usize], sum);
+    }
+    y[row] = sum;
+}

@@ -110,6 +110,13 @@ pub fn Handle.open(name: &[]u8) -> Handle else FileError uses allocate, of Disk 
     return Handle(number);
 }
 
+/// A file of this name to read and write; what it held stands.
+pub fn Handle.open_read_write(name: &[]u8) -> Handle else FileError uses allocate, of Disk {
+    let (number, buffer) = open_as(name, 2)?;
+    buffer.free();
+    return Handle(number);
+}
+
 /// An empty file of this name, to read and write; what it held before is gone.
 pub fn Handle.create(name: &[]u8) -> Handle else FileError uses allocate, of Disk {
     let (number, buffer) = open_as(name, 0x242)?;
@@ -141,18 +148,24 @@ pub fn Handle.handed(handoff: &mut host.Handoff, number: u32) -> Handle else hos
     return Handle(number: handoff.handle(number)?);
 }
 
-/// What is written to `writing` is read from `reading`, which ends when every `writing` is closed.
-pub fn pipe() -> (reading: Handle, writing: Handle) else FileError uses allocate, ask host.system {
-    let mut ends = pages.allocate(1)?;
+/// What is written to `writing` is read from `reading`, which ends when every `writing` is closed. Both are for other
+/// programs; `std.pipes` keeps one end here.
+pub fn pipe() -> (reading: Handle, writing: Handle) else host.Refused
+    uses allocate, ask host.system
+{
+    let mut ends = pages.allocate(1) else fail host.Refused(cause: calls.NO_MEMORY);
     defer ends.free();
     calls.pipe(&mut ends, 0)?;
-    let both = decode::[Ends](ends.bytes()) else fail .no_room;
+    let both = decode::[Ends](ends.bytes()) else fail host.Refused(cause: calls.NO_ROOM);
     return reading: Handle(number: both.reading), writing: Handle(number: both.writing);
 }
 
 layout Ends { reading: u32 at 0; writing: u32 at 4; }
 
 @ends pub fn Handle.close(self: Handle) uses ask host.system { calls.close_quietly(self.number); }
+
+/// The number for another module of this folder, which gives it back.
+@ends pub fn Handle.into_number(self: Handle) -> u32 { return self.number; }
 
 @ends pub fn Handle.reader(self: Handle) -> Reader else FileError uses allocate, ask host.system {
     defer else self.close();
@@ -174,7 +187,8 @@ pub fn Writer.output() -> Writer else FileError uses allocate, ask host.system {
     return Handle.same(1)?.writer()?;
 }
 
-/// Waits until a read finds bytes or the end, at most until `until`: for a pipe and for the standard input.
+/// Waits until a read finds bytes or the end, at most until `until`: for the standard input, which may be
+/// a pipe.
 pub fn Reader.ready(self: &mut Reader, until: deadline) else Timeout
     uses wait event, ask host.system
 {
@@ -194,15 +208,22 @@ pub fn Reader.read(self: &mut Reader, target: &mut List[u8]) -> usize else FileE
 }
 
 /// All bytes of the file, at most `most`, else `.too_long`.
-pub fn read_all(name: &[]u8, most: usize) -> List[u8] else FileError uses allocate, of Disk {
+pub fn read_all(name: &[]u8, most: usize) -> List[u8] else FileError
+    ensures result.len <= most
+    uses allocate, of Disk
+{
     let mut file = Reader.open(name)?;
     defer file.close();
     let mut bytes = List.create::[u8](4096)?;
     defer else bytes.free();
-    loop bounded most {
-        if file.read(&mut bytes)? == 0 { return bytes; }
+    let mut i: u64 = 0;
+    while i < (most as u64) {
+        let n = file.read(&mut bytes)?;
         if bytes.len > most { fail .too_long; }
-    } else fail .too_long;
+        if n == 0 { return bytes; }
+        i += 1;
+    }
+    fail .too_long;
 }
 
 /// The same for a file that holds a key: the bytes are labelled, and nothing of them stays in the buffer. Refused after
@@ -413,6 +434,14 @@ pub fn rename(old: &[]u8, new: &[]u8) else FileError uses allocate, of Disk {
     let target = page_of(new, 1)?;
     defer target.free();
     calls.rename(HERE, &source, HERE, &target, 0)?;
+}
+
+/// Returns when what was made, renamed or removed in `folder` would survive a loss of power as well: `sync` of a file
+/// says nothing about its name.
+pub fn sync_folder(folder: &[]u8) else FileError uses allocate, of Disk {
+    let names = Handle.open(folder)?;
+    defer names.close();
+    calls.sync(names.number)?;
 }
 
 /// The start of an entry of a folder; its name follows and ends with a zero.

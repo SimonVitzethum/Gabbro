@@ -1,0 +1,83 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn value() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut state = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+log.send(0);
+audit.send(1);
+if state <= 2 && n >= 1 {
+let q5 = state / n;
+assert q5 <= 2 && q5 <= state;
+}
+xs[i % 8] = state;
+if n >= 10 && n <= 99 && i >= 10 && i <= 99 {
+let mut v12: usize = state as usize;
+let blocks = i * n;
+assert blocks >= 100;
+}
+if state >= 3 && state <= 99 && state >= 3 && state <= 99 {
+let q1 = state * state;
+let l3 = xs[xs.len - 1];
+if z + 1 != 63 {
+if (63 / (xs.len % 7 + 1)) >= (i as usize % (1 *% 1)) {
+let mut a6 = memory.allocate_slice::[u64](n as usize % 9) else {
+if l3 <= 64 && state >= 3 {
+let q7 = l3 % state;
+assert q7 < state && q7 <= l3;
+if i <= 1 && 1 <= l3 && l3 <= 2 {
+let q11 = i * l3;
+z = z - 1;
+assert i <= q11 && q11 <= 2;
+}
+z = z + 2;
+z = z + 2;
+}
+log.send(7);
+xs.free();
+z = z *% 3;
+return;
+}
+a6.free();
+} else {
+if n <= 64 && 1 <= state && state <= 1 {
+let q23 = n * state;
+assert n <= q23 && q23 <= 64;
+}
+}
+while state != 0 decreases state {
+state = state - 1;
+}
+i = i *% state;
+}
+assert q1 >= 9;
+z = xs.len;
+}
+if i <= 1 && n >= 2 && n <= 92 {
+let p16 = second.ask((3 + (n - state))); let w17: u64 = p16.poll(5) else {
+xs.free();
+return;
+}
+state = state +% w17;
+let q2 = i % n;
+let v8: usize = 8;
+assert q2 < n && q2 <= i;
+let products = memory.allocate_slice::[u64](0) else {
+xs.free();
+return;
+}
+while state != 0 decreases state {
+state = state - 1;
+}
+products.free();
+}
+xs.free();
+}

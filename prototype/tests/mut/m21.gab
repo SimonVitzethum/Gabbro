@@ -1,0 +1,55 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare add: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let general = second.ask(1); let s1 = general.poll(2) else { xs.free(); return; }
+log.send(0);
+add.send(1);
+let a3 = memory.allocate_slice::[u64](n as usize % 11) else {
+log.send(9);
+if n <= 7 && i >= 1 && i <= 4 {
+let q11 = n % i;
+let mut a17 = memory.allocate_slice::[u64](n as usize % 9) else {
+let mut v22: u64 = i;
+xs.free();
+z = z - 1;
+return;
+}
+let mut v12: usize = 64;
+assert q11 < i && q11 <= n;
+a17.free();
+}
+xs.free();
+log.send(i);
+let mut cpus: u64 = i;
+i = i + 2;
+return;
+}
+z = z + 2;
+z = z *% 2;
+z = 9;
+z = z - 2;
+a3.free();
+let mut v4 = i;
+let mut rgba16_float = memory.allocate_slice::[u64](7) else {
+v4 = v4 +% n;
+while v4 != 0 decreases v4 {
+v4 = v4 - 101;
+}
+xs.free();
+return;
+}
+rgba16_float.free();
+let v2: u64 = (18446744073709551615 - i);
+xs.free();
+}

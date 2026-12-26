@@ -1,0 +1,50 @@
+use compute.radix;
+
+record Pair { left: u32; right: u32; }
+record Box { items: [4]u32; count: usize; }
+union Holds { r(&u32); }
+static board: locked[Box] = locked.new(Box(items: [0; 4], count: 0));
+
+fn two(a: &mut u32, b: &mut u32) { *a = 1; *b = 2; }
+fn mixed(a: &mut u32, b: &u32) { *a = *b; }
+fn head(b: &mut Box) -> &mut u32 from b { return &mut b.items[0]; }
+fn look(b: &Box) -> &u32 from b { return &b.items[0]; }
+fn b0(p: &mut Pair) { two(&mut p.left, &mut p.right); }
+fn b1(p: &mut Pair) { two(&mut p.left, &mut p.left); } // borrow-conflict
+fn b2(p: &mut Pair) { mixed(&mut p.left, &p.left); } // borrow-conflict
+fn b3(b: &mut Box) { let h = head(b); b.count = 1; *h = 2; } // borrow-conflict
+fn b4(b: &mut Box) { let h = head(b); *h = 2; b.count = 1; }
+fn b5(b: &mut Box) -> u32 { let h = look(b); b.items[0] = 5; return *h; } // borrow-conflict
+fn b6(b: &mut Box) -> u32 { let h = look(b); let n = b.count; return *h + n as u32; } // overflow-possible
+fn b7() -> &u32 from b7 { let x: u32 = 5; return &x; } // borrow-escapes
+fn b8(a: &u32, b: &u32) -> &u32 from a { return b; } // source-missing
+fn b9(a: &u32, b: &u32) -> &u32 { return a; } // source-missing
+fn b10(a: &Pair) -> &mut u32 from a { return a; } // source-missing
+fn b11() -> u32 uses wait { let mut r: &u32 = &zero; with g = board.lock() { r = &g.items[0]; } return *r; } // borrow-escapes
+const zero: u32 = 0;
+fn b12(b: &mut Box) { for x in &mut b.items { b.items[1] = 1; *x = 0; } } // borrow-conflict
+fn b13(p: own[Pair]) { let r = &p.left; p.free(); let y: u32 = *r; } // borrow-conflict
+fn b14(b: &mut Box) { let mut h = head(b); loop { *h = 1; h = head(b); } } // loop-without-progress
+fn b15(xs: &mut [4]u32) { two(&mut xs[0], &mut xs[1]); }
+fn b16(xs: &mut [4]u32) { two(&mut xs[1], &mut xs[1]); } // borrow-conflict
+fn b17(o: &mut optional[Pair]) { match o { .some(p) => { let none: optional[Pair] = .none; *o = none; p.left = 1; } .none => { } } } // borrow-conflict
+fn b18(b: &mut Box) { with g = board.lock() { two(&mut g.items[0], &mut b.items[0]); } }
+fn b19(a: &mut u32) { two(a, a); } // borrow-conflict
+fn b20(b: &mut Box) { let h = head(b); let k = head(b); *h = 1; *k = 2; } // borrow-conflict
+fn b21() { let mut r: &u32 = &zero; if zero == 0 { let x: u32 = 5; r = &x; } let y: u32 = *r; } // borrow-escapes
+fn b22(xs: &mut [4]u32, i: usize in 0 ..< 4, j: usize in 0 ..< 4) { two(&mut xs[i], &mut xs[j]); }
+fn zero_(xs: &mut []u32) on batch { accelerator.fill_zero(target: xs); }
+fn b23(q: &mut accelerator.queue[radix.board.gpu], a: &mut lent[[]u32, radix.board.gpu, .read_write]) { let t = zero_.dispatch(q, xs: a) else return; let k = zero_.dispatch(q, xs: a) else { t.wait(until: time.now()) else { } return; } t.wait(until: time.now()) else { } k.wait(until: time.now()) else { } } // borrow-conflict
+fn b24(q: &mut accelerator.queue[radix.board.gpu], a: &mut lent[[]u32, radix.board.gpu, .read_write]) { let t = zero_.dispatch(q, xs: a) else return; t.wait(until: time.now()) else { } let k = zero_.dispatch(q, xs: a) else return; k.wait(until: time.now()) else { } } // access-private
+fn b25(q: &mut accelerator.queue[radix.board.gpu], a: &mut lent[[]u32, radix.board.gpu, .read_write]) -> accelerator.ticket[zero_, &mut lent[[]u32, radix.board.gpu, .read_write]] else Failed { return zero_.dispatch(q, xs: a) else fail Failed(); } // source-missing
+fn work_on(xs: &mut [4]u32) on worker(domain: app, count: 4) { xs[0] = 1; }
+declare app: domain(level: .public, memory: 512 << 10);
+fn b26(xs: &mut [4]u32) { with t = parallel.scope() { work_on.spawn(t, xs) else { } work_on.spawn(t, xs) else { } } } // borrow-conflict
+fn b27(xs: &mut [4]u32, ys: &mut [4]u32) { with t = parallel.scope() { work_on.spawn(t, xs) else { } work_on.spawn(t, ys) else { } } }
+fn b28(xs: &mut [4]u32) { with t = parallel.scope() { work_on.spawn(t, xs) else { } xs[1] = 2; } } // borrow-conflict
+fn a6(xs: &mut []u32) {
+    for c in simd.chunks(xs) {
+        xs[0] = 1; // borrow-conflict
+        c.store(c.load()); // requires-unproven
+    }
+}

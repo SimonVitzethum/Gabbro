@@ -1,0 +1,27 @@
+declare shared_unmaskable: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare port: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare entry: channel[u64] to other;
+fn main() on start(domain: shared_unmaskable) {
+let f = port.ask(0);
+let n = f.poll(5) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let mapping = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+entry.send(1);
+let mut v4: u64 = 0;
+let mut a1 = memory.allocate_slice::[u64](n as usize % 109) else {
+xs.free();
+entry.send(((i) % 99 + ((8 / (j % 7 + 1))) % 99));
+return;
+}
+let mut v3 = (2 +% i as usize);
+a1.free();
+xs.free();
+}

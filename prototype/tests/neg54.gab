@@ -1,0 +1,33 @@
+// A borrow under another name: a parameter set to another place, a part of a value, a result.
+fn p1(mut xs: &mut []u32) requires xs.len == 4 ensures xs[0] == 2 { xs = &mut xs[1 ..< 4]; xs[0] = 2; }  // ensures-unproven
+fn p2(mut xs: &mut []u32) requires xs.len == 4 ensures xs[1] == 2 { let ys = xs; xs = &mut ys[1 ..< 4]; xs[0] = 2; }
+fn p3(mut xs: &[]u32) requires xs.len == 4 ensures xs[0] == old(xs[0]) { xs = &xs[1 ..< 4]; }
+fn p4(mut p: &mut u32, q: &mut u32) ensures *p == 2 { p = q; *p = 2; }  // ensures-unproven
+fn p5(mut n: u32) -> u32 ensures result == n { n = 3; return 3; }  // ensures-unproven
+record H { r: &mut u32; k: u32; }
+record P { x: u32; y: u32; }
+union V { one(&mut u32); none; }
+fn q1(r: &mut u32) { *r = 1; { let h = H(r: r, k: 1); *h.r = 2; } assert *r == 1; }  // assert-unproven
+fn q2(r: &mut u32) { *r = 1; { let mut hs: [1]H = [H(r: r, k: 1)]; *hs[0].r = 2; } assert *r == 1; }  // assert-unproven
+fn q3(r: &mut u32) { *r = 1; { let v = V.one(r); if let .one(s) = v { *s = 2; } } assert *r == 1; }  // assert-unproven
+fn q4(r: &mut u32) { *r = 1; { let v: [1]&mut u32 = [r]; *v[0] = 2; } assert *r == 1; }  // assert-unproven
+fn q5(p: &mut P) { p.x = 1; { let s = &mut p.x; let mut h = H(r: &mut p.y, k: 1); h.r = s; *h.r = 2; } assert p.x == 1; }  // assert-unproven
+fn q6(r: &mut u32) -> H from r ensures *r == 1 { *r = 1; return H(r, k: 2); }
+fn q7(p: &mut P) { p.x = 1; let h = H(r: &mut p.x, k: 1); let r = h.r; *r = 2; assert p.x == 1; }  // assert-unproven
+fn q8(p: &mut P, q: &mut u32) { *q = 1; let mut r = &mut p.x; r = q; *r = 2; assert *q == 1; }  // assert-unproven
+fn q9(p: &mut P, q: &mut u32) { p.x = 1; let mut r = &mut p.x; r = q; *r = 2; assert p.x == 1; }
+fn r1(p: &mut P) -> &mut u32 from p ensures p.y == old(p.y) { let r = &mut p.x; return r; }
+fn r2(p: &mut P) { p.x = 1; p.y = 1; let r = r1(p); *r = 2; assert p.x == 1; }  // assert-unproven
+fn r3(p: &mut P) { p.y = 1; { let r = r1(p); *r = 2; } assert p.y == 1; }  // assert-unproven
+fn s1(p: &mut P) { let mut h = H(r: &mut p.x, k: 7); { let mut g = h.r; for i in 0 ..< 2 { if i == 0 { g = &mut h.k; } } *g = 0; } assert h.k == 7; }  // assert-unproven
+fn a1(p2: u32) { let mut x: u32 = 89; let mut b: u32 = 1; { let mut h: &mut u32 = &mut x; for i in 0 ..< 3 { *h -|= 6; if i == 1 { h = &mut b; } } } assert !(x == 77); }  // clause-needed
+fn a2(p2: u32) { let mut x: u32 = 89; let mut b: u32 = 1; { let mut h: &mut u32 = &mut x; for i in 0 ..< 3 { *h -|= 6; if i == 1 { h = &mut b; } } *h = 3; } assert !(x == 77); }  // clause-needed
+fn a3(p2: u32) { let mut x: u32 = 89; let mut b: u32 = 1; { let h4 = &mut x; { let mut h = h4; for i in 0 ..< 3 { *h -|= 6; if i == 1 { h = &mut b; } } *h = 3; } } assert !(x == 77); }  // clause-needed
+fn a4(p2: u32) { let mut x: u32 = 89; let mut b: u32 = 1; { let h4 = &mut x; { let mut h = h4; for i in 0 ..< 3 { *h -|= 6; if i == 1 { h = &mut b; } } h = &mut b; } } assert !(x == 77); }  // clause-needed
+fn a5(p2: u32) { let mut x: u32 = 89; let mut b: u32 = 1; { let h4 = &mut x; { let mut h = h4; for i in 0 ..< 3 { if i == 1 { h = &mut b; } } *h = 3; h = &mut b; } } assert !(x == 89); }  // clause-needed
+fn a6(p2: u32) { let mut x: u32 = 89; let mut b: u32 = 1; { let h4 = &mut x; { let mut h = h4; for i in 0 ..< 3 { *h -|= 6; h = &mut b; } } } assert !(x == 83); }  // clause-needed
+fn a7(p2: u32) { let mut x: u32 = 89; let mut b: [4]u32 = [1, 1, 1, 1]; { let h4 = &mut x; { let mut h = h4; for i in 0 ..< 3 { *h -|= 6; if i == 1 { h = &mut b[3]; } } } } assert !(x == 77); }  // clause-needed
+fn b1() { let mut x: u32 = 89; { let mut h = H(r: &mut x, k: 1); let s = &mut h; for i in 0 ..< 3 { *s.r = 2; } } assert x == 89; }  // clause-needed
+fn b2() { let mut x: u32 = 89; { let mut h = H(r: &mut x, k: 1); let s = &mut h; let t = s; for i in 0 ..< 3 { *t.r = 2; } } assert x == 89; }  // clause-needed
+fn b3() { let mut x: u32 = 89; { let mut h = H(r: &mut x, k: 1); let s = h.r; let t = s; for i in 0 ..< 3 { let u = t; *u = 2; } } assert x == 89; }  // clause-needed
+fn b4() { let mut a: [4]u32 = [1, 1, 1, 1]; { let s = &mut a[1 ..< 4]; let t = &mut s[1 ..< 3]; for i in 0 ..< 2 { t[i] = 3; } } assert a[2] == 1; }  // assert-unproven

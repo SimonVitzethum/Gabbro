@@ -1,0 +1,112 @@
+use kernel.network;
+
+record R { a: u32; b: own[u32]; }
+record P { x: u32; }
+union U { one(u32); two; }
+static spin: locked[P, .thread] = locked.new(P(x: 0));
+static sleepy: locked[P] = locked.new(P(x: 0));
+declare app: domain(level: .public, memory: 5);
+declare peer: party(level: .public);
+declare bad: channel[P] to peer; // outside-type
+declare bad2: domain(level: .public); // declaration-argument
+static raw: u32 = 5; // unshared-static
+
+fn n1() { foo(); } // name-unknown
+fn n2(x: u32) -> u32 { return x.y; } // name-unknown
+fn n3() -> u32 { let p = P(x: 1, y: 2); return p.x; } // argument-mismatch
+fn n4() -> u32 { let p = P(); return p.x; } // argument-mismatch
+fn n5(x: u32) -> u64 { return x; } // type-mismatch
+fn n6(x: u32, y: u64) -> bool { return x == y; } // type-mismatch
+fn n7() { let x = pages.allocate(1); } // failure-unhandled
+fn n8() else OutOfMemory { let x = pages.allocate(1)?; } // value-leaked
+fn n9(x: own[pages]) { x.free(); x.free(); } // used-after-move
+fn n10(x: own[pages], c: bool) { if c { x.free(); } } // value-leaked
+fn n11(x: own[pages]) { for i in 0 ..< 3 { x.free(); } } // used-after-move
+fn n12() -> u32 { let a: u32 = 1; a = 2; return a; } // assign-immutable
+fn n13(u: U) -> u32 { match u { .one(v) => { return v; } } } // match-inexact
+fn n14(u: U) -> u32 { match u { .one(v) => { return v; } .two => { return 1; } _ => { return 2; } } } // match-inexact
+fn n15(c: bool) -> u32 { if c { return 1; } } // return-missing
+pub fn n16() { with p = sleepy.lock() { p.x = 1; } } // contract-missing
+fn n17() uses wait { with p = spin.lock() { with q = sleepy.lock() { q.x = p.x; } } } // wait-misplaced
+fn n18() { with q = cpu.interrupts_off() { time.sleep_until(time.now()); } } // wait-misplaced
+fn n19() { let x = 5; } // type-needed
+fn n20(p: own[pages], s: &space) -> lent[pages, space, .read] else Rejected[own[pages]] { return (lend p to s[0] for .read_write)?; } // type-mismatch
+fn n21(p: own[u32], s: &space) { let l = lend p to s[0] for .read else return; l.free() else { } } // memory-kind
+fn n22(c: &mut network.Slot, l: &lent[pages, space, .write]) { c.buffer.store(l.address(0, 2048), .relaxed); } // access-private
+fn n23(x: &P) { x.x = 5; } // assign-immutable
+fn n24() else Timeout { let x = pages.allocate(1)?; x.free(); } // type-mismatch
+fn n25(x: u32) -> u32 { let x = 5 + x; return x; } // name-twice
+fn n26(xs: &[]u32, i: i32) -> u32 { return xs[i]; } // type-mismatch
+fn n27(p: own[pages]) { let _ = p; } // value-leaked
+fn n28() { let p = pages.allocate(1) else { } p.free(); } // handler-falls-through
+fn n29(x: bool) -> u32 { return x as u32; } // type-mismatch
+fn n30(r: R) { let b = r.b; b.free(); let c = r.b; c.free(); } // used-after-move
+fn n31(r: &mut R) { let b = r.b; b.free(); } // value-leaked
+fn n32() on interrupt(line: .timer, priority: 1) { with s = sleepy.lock() { s.x = 1; } } // wait-misplaced
+fn n33(xs: &[]u32) -> bool requires forall i in 0 ..< xs.len: xs[i] == 2 * i { return true; } // clause-form
+record Shadow { a: u32; }
+fn n34() -> u32 { loop bounded 5 { cpu.relax(); } return 1; } // failure-unhandled
+fn n35() uses everything { } // name-unknown
+fn n36(p: own[pages]) { if true { return; } p.free(); } // value-leaked
+fn n37() { n32(); } // entry-called
+fn n38(a: &mut P, b: &P) { n39(b); } // assign-immutable
+fn n39(a: &mut P) { a.x = 1; }
+fn n40(a: P) { n39(&mut a); } // assign-immutable
+use kernel.nothing; // name-unknown
+record handle { a: u32; }
+layout Lay { a: u32 at 0; }
+fn n41(l: &lent[Lay, network.board.nic, .shared]) -> u32 { return l.a; } // shared-access
+fn n42(p: own[pages]) { let o = p.copy(); o.free(); p.free(); } // type-mismatch
+fn n43(xs: own[[]own[u32]]) { xs.free(); } // value-leaked
+declare q1: question[P, u32] to peer; // outside-type
+fn n44(p: own[pages]) { defer { p.free(); } p.free(); } // used-after-move
+fn n45() -> u32 { return time; } // type-mismatch
+fn n46(x: optional[u32]) -> u32 { return x; } // type-mismatch
+fn n47(x: u32) -> u32 { return x.min(3, 4); } // argument-mismatch
+fn n48() { memory.allocate_slice::[own[u32]](4) else return; } // type-mismatch
+pub type Reader = fn(x: u32) -> u32 requires x < 4;
+fn needs2(x: u32, y: u32) -> u32 { return x + y; }
+static readers_of: locked[[2]Reader] = locked.new([needs2; 2]); // contract-mismatch
+fn n62(x: u32) { x.min(3); } // value-unused
+fn n63() uses wait { let g = sleepy.lock(); g.x = 1; } // borrow-escapes
+fn n64() uses wait { with a = sleepy.lock() { with b = first_lock.lock() { b.x = a.x; } } } // lock-order
+static first_lock: locked[P] = locked.new(P(x: 0));
+fn n65() -> u32 on worker(domain: app, count: 1) { let j = n66.start() else return 0; return j.wait(); } // lock-order
+fn n66() -> u32 on worker(domain: app, count: 1) { let j = n65.start() else return 0; return j.wait(); } // lock-order
+
+fn a1() { sleepy.contents().x = 1; } // assign-immutable
+record Wide { lanes: vec[u32, .native]; } // not-constant
+static wide: locked[[4]vec[u8, .native]] = uninit; // not-constant
+fn a7(xs: &[]u32) {
+    for c in simd.chunks(xs) { c.store(c.load()); } // assign-immutable
+}
+record Kept { row: group_memory[u32, 4]; } 
+fn a10(x: own[u32]) else R { with a = sleepy.lock() { a.x = 1; return; } } // value-leaked
+fn a11(x: own[u32], until: Instant) else Timeout { spin_wait(until)?; x.free(); } // value-leaked
+fn spin_wait(until: Instant) else Timeout { fail Timeout(); }
+fn a13(p: own[pages]) { defer { p.free(); } p.free(); } // used-after-move
+fn a15(k: &key[.sector], a: &[]secret[u8], b: &out []u8) { k.tag(1, a, b); } // name-unknown
+fn a16(k: &key[.sign], o: &key[.wrap]) -> [40]u8 { return k.wrap(o); } // key-misuse
+fn a17(m: &mut locked[own[u32]], v: own[u32]) { *m.contents() = v; } // value-leaked
+fn a18(v: vec[f32, 4]) -> vec[f32, 4] { return [1.0, 2.0, 3.0]; } // type-mismatch
+fn a19(v: vec[f32, 4]) -> f32 { return v; } // type-mismatch
+fn a20(a: vec[f32, 4], b: vec[f64, 4]) -> vec[f32, 4] { return a + b; } // type-mismatch
+fn a21() -> usize { return lane.index; } // name-unknown
+fn a22() -> usize requires together(.team) { return 1; } // declaration-argument
+fn q201(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) { cpu.wait_for_interrupt(q); } // wait-misplaced
+fn q202(q: &mut cpu.quiet) { with p = cpu.interrupts_off() { } } // guard-twice
+fn q203(q: &mut cpu.quiet, l: lent[pages, space, .read]) { let p = l.take_back() else return; p.free(); } // wait-misplaced
+fn q203b(q: &mut cpu.quiet, l: lent[pages, q_disk, .read]) { let p = l.take_back() else return; p.free(); } // wait-misplaced
+fn q204(s: &cpu.steady) { with g = q_names.lock() { g.x = 1; } } // wait-misplaced
+fn q205(x: &mut cpu.fault) on exception(.page_fault) { with l = q_events.lock() { l.x = 1; } } // interrupt-deadlock
+fn q206() { with l = q_events.lock() { q_off(); } } // wait-misplaced
+fn q_off() -> never { power.off(); }
+fn q207(p: own[pages], s: &space, q: &mut cpu.quiet) { let l = lend p to s[0] for .execute else e { e.value.free(); return; } l.free() else return; } // wait-misplaced
+fn q208(q: &mut cpu.quiet) { let t = cpu.interrupted(q) else return; let u = cpu.interrupted(q) else return; }
+fn q209(q: &mut cpu.quiet) { q202b(); } // guard-twice
+fn q202b() { with p = cpu.interrupts_off() { } }
+record QDot { x: u32; }
+layout QRegs { w: register[u32, .write] at 0; }
+declare q_disk: device[QRegs](window: 0x9000); // platform-fact-outside
+static q_names: locked[QDot] = locked.new(QDot(x: 0));
+static q_events: locked[QDot, .interrupt] = locked.new(QDot(x: 0));

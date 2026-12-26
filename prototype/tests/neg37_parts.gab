@@ -1,0 +1,17 @@
+union U { two(a: u32, b: u64); one(n: u32); none; }
+union L { page(memory: own[pages], n: u32); empty; }
+
+fn a1(u: U) -> u64 { return match u { .two(b, _) => b; .one(n) => n as u64; .none => 0; } }
+fn a2(u: U) -> u64 { return match u { .two(_) => 2; .one(_) => 1; .none => 0; } }
+fn a3(u: U, v: U) -> u64 {
+    return match u, v {
+        .two(a: 0, _), .one(_) => 1;
+        .two(b, _), _ => b;
+        _, _ => 0;
+    }
+}
+fn b1(u: U) -> u64 { return match u { .two(b) => b; .one(n) => n as u64; .none => 0; } } // match-inexact
+fn b2(u: U) -> u64 { return match u { .two => 2; .one(n) => n as u64; .none => 0; } } // match-inexact
+fn b3(u: U) -> u64 { return match u { .two(a, b, _) => b + a as u64; .one(n) => n as u64; .none => 0; } } // match-inexact
+fn b4(u: L) { if let .page(memory, _) = u { memory.free(); } }
+fn b5(u: L) { if let .page(n, _) = u { let _ = n; } } // value-leaked

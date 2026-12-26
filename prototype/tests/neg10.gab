@@ -1,0 +1,47 @@
+pub interface Mixed { declare disk: party; fn read(self: &Self) -> u8; } // interface-mixed
+pub interface GpuBoard { declare gpu: accelerator(most: 2); }
+declare board: platform[GpuBoard];
+declare stray: interrupt(number: 7); // platform-fact-outside
+declare half_a: domain(level: .public, memory: 512 << 10, share: 60); // budget-exceeded
+declare half_b: domain(level: .public, memory: 512 << 10, share: 60);
+
+record Pair { a: u64; b: u64; }
+static wide: atomic[Pair] = atomic.new(Pair(a: 0, b: 0)); // atomic-width
+
+record Dot { x: u32; }
+static outer: locked[Dot, .interrupt] = locked.new(Dot(x: 0));
+static inner: locked[Dot, .thread] = locked.new(Dot(x: 0));
+static slow: locked[Dot] = locked.new(Dot(x: 0));
+
+fn c1() { with o = outer.lock() { with i = inner.lock() { i.x = o.x; } } } // interrupt-deadlock
+fn c2() { with o = outer.lock() { with s = slow.lock() { s.x = o.x; } } } // wait-misplaced
+
+type Quick = fn(x: u32) -> u32;
+fn plain_one(x: u32) -> u32 { return x +% 1; }
+fn locking(x: u32) -> u32 uses lock slow, wait { with s = slow.lock() { s.x = x; } return x; }
+fn c3() -> Quick { return plain_one; }
+fn c4() -> Quick { return locking; } // contract-mismatch
+
+pub fn apply[F: Quick](x: u32) -> u32 uses of F { return F(x); }
+pub fn c5(x: u32) -> u32 { return apply::[plain_one](x); }
+pub fn c6(x: u32) -> u32 { return apply::[locking](x); } // contract-missing
+
+fn vary(x: u32) -> u32 requires together(.subgroup) ensures uniform(result, .subgroup) { return subgroup.broadcast_first(x); } // barrier-divergent
+fn skew(x: u32) -> u32 requires together(.group) ensures uniform(result, .group) { return x +% (group.lane as u32); } // barrier-divergent
+
+@constant_time fn c7(x: u32) -> u32 { if x > 3 { return 1; } return 0; } // secret-timing
+@constant_time fn c8(x: u32) -> u32 { return select(x > 3, 1, 0); }
+
+fn fill_one(xs: &mut []u32) on batch { accelerator.fill_zero(target: xs); }
+fn c9(q: &mut accelerator.queue[board.gpu], a: &mut lent[[]u32, board.gpu, .read_write]) {
+    let t = fill_one.dispatch(q, xs: a) else return;
+    let r = t.hand_over(); // borrow-escapes
+}
+fn c11(a: mask[8], b: mask[8]) -> mask[8] { return a + b; } // type-mismatch
+fn c12(a: mask[8], b: mask[8]) -> mask[8] { return (a & ~b) | b; }
+
+record Node { next: optional[own[Node]]; }
+fn c13(n: own[Node]) { n.free(); } // value-leaked
+fn c14(m: own[Node]) { let mut n = m; let rest = n.next.take(); n.free(); drop_all(rest); }
+fn drop_all(rest: optional[own[Node]]) { } // value-leaked
+fn c15(c: common_page) { } // name-unknown

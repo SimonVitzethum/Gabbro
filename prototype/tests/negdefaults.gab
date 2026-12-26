@@ -1,0 +1,17 @@
+// A record lends no constant to a record of the same name in another module:
+// tools.head has an Options whose lines is 10; this module's Options has none,
+// and its numbers is true where the other's is false.
+record Options {
+    lines: u64;
+    numbers: bool = true;
+}
+
+fn own_default() -> Options {
+    let o = Options(lines: 3);
+    assert o.numbers;
+    return o;
+}
+
+fn missing() -> Options { return Options(numbers: true); } // argument-mismatch
+
+fn all_given() -> Options { return Options(lines: 1, numbers: false); }

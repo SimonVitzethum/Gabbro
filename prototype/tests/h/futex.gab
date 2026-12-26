@@ -1,0 +1,28 @@
+const BUCKETS: usize = 64;
+const SLEEPERS: usize = 16;
+
+record Bucket {
+    places: [SLEEPERS]u64;
+    used: [SLEEPERS]bool;
+}
+
+static buckets: [BUCKETS]monitor[Bucket] = [monitor.new(Bucket(places: [0; SLEEPERS], used: [false; SLEEPERS])); BUCKETS];
+static calls: [BUCKETS]atomic[u32] = [atomic.new(0); BUCKETS];
+
+pub union Result { changed; fault; full; timeout; }
+
+fn bucket_of(a: u64) -> usize ensures result < BUCKETS { return (a / 4) as usize % BUCKETS; }
+
+pub fn sleep(memory: &space, a: u64, expected: u32, until: instant) -> unit else Result uses wait event {
+    let b = bucket_of(a);
+    let seen = calls[b].load(.acquire);
+    let now = user.load::[u32](memory, a, .sequential) else fail .fault;
+    if now != expected { fail .changed; }
+    calls[b].wait_while(seen, until) else fail .timeout;
+}
+
+pub fn wake(a: u64, count: usize) {
+    let b = bucket_of(a);
+    calls[b].fetch_add(1, .release);
+    calls[b].wake(count);
+}
