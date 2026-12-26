@@ -1,0 +1,13 @@
+// Mutation holes found by chk6 (sem statement contexts).
+use std.list.List;
+pub record Node { pub value: u64; }
+fn r1() -> u64 { return; } // return-missing
+fn r2() -> u64 { break outer; } // name-unknown
+fn r3(x: &u64) -> &u64 from x { return 1; } // type-mismatch
+fn r4(xs: List[own[Node]]) -> u64 { for x in xs.take_all() { return x.value; } return 0; } // value-leaked
+fn r5(xs: List[own[Node]]) -> u64 { for x in xs.take_all() { break; } return 0; } // value-leaked
+fn s1(s: secret[u32]) -> u32 { let mut p: u32 = 0; p += s; return p; } // flow-forbidden
+fn two(x: u32) -> (first: u32, second: u32) { return first: x, second: x; }
+fn p1() -> u32 { let (only) = two(1); return only; } // type-mismatch
+fn o1() else OutOfMemory uses allocate { let mut o = memory.allocate(Node(value: 1)) else fail OutOfMemory(); o = memory.allocate(Node(value: 2)) else fail OutOfMemory(); o.free(); } // value-leaked
+fn a1() { @fast { } } // attribute-impossible

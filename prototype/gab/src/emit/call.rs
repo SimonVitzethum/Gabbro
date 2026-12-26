@@ -640,10 +640,13 @@ pub fn direct_call(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, bind: &Bind, ty: 
 }
 
 pub fn emit_call(f: &mut FnCtx, e: &Ex, c: &Call, info: &FnInfo, ty: &Ty, dyn_ptr: Option<String>) -> R<Val> {
-    emit_call_env(f, e, c, info, ty, dyn_ptr, None)
+    emit_call_env(f, e, c, info, ty, dyn_ptr, None, None)
 }
 
-pub fn emit_call_env(f: &mut FnCtx, e: &Ex, c: &Call, info: &FnInfo, ty: &Ty, dyn_ptr: Option<String>, env_arg: Option<String>) -> R<Val> {
+/// `pre_recv` is the receiver, already evaluated by a dispatch that had to
+/// read its type first (`dyn_call`): the call takes that value, and the
+/// receiver expression is not evaluated a second time.
+pub fn emit_call_env(f: &mut FnCtx, e: &Ex, c: &Call, info: &FnInfo, ty: &Ty, dyn_ptr: Option<String>, env_arg: Option<String>, pre_recv: Option<Val>) -> R<Val> {
     f.cx.edges.entry(f.info.decl).or_default().insert(info.decl);
     // Map written arguments onto parameters.
     let params = &info.params;
@@ -652,23 +655,42 @@ pub fn emit_call_env(f: &mut FnCtx, e: &Ex, c: &Call, info: &FnInfo, ty: &Ty, dy
     if let Some(recv) = &c.recv {
         if !params.is_empty() && params[0].0 == "self" {
             let pty = &params[0].1;
-            let borrowed = if matches!(&*plain(pty), Tk::R(..)) {
-                match super::val::borrow_value(f, recv, recv, pty) {
-                    Ok(bv) => Some(bv),
-                    Err(err) => {
-                        if std::env::var("GAB_DEBUG").is_ok() { eprintln!("borrow self to {} failed: {err}", show(pty)); }
-                        None
+            values[0] = Some(match pre_recv {
+                Some(pv) => {
+                    if !matches!(&*plain(pty), Tk::R(..)) {
+                        super::stmt::note_move(f, recv);
+                    }
+                    match coerce_arg(f, pv.clone(), pty, e.l) {
+                        Ok(v) => v,
+                        // A word that stands in no place, for a parameter that borrows: it gets one.
+                        Err(_) if matches!(&*plain(pty), Tk::R(..)) => {
+                            let slot = temp(f, &pv.ty)?;
+                            store_value(f, &pv.ty, &slot, &pv.v);
+                            slot
+                        }
+                        Err(err) => return Err(err),
                     }
                 }
-            } else {
-                None
-            };
-            values[0] = Some(match borrowed {
-                Some(bv) => bv.v,
                 None => {
-                    super::stmt::note_move(f, recv);
-                    let rv = value(f, recv)?;
-                    coerce_arg(f, rv, pty, e.l)?
+                    let borrowed = if matches!(&*plain(pty), Tk::R(..)) {
+                        match super::val::borrow_value(f, recv, recv, pty) {
+                            Ok(bv) => Some(bv),
+                            Err(err) => {
+                                if std::env::var("GAB_DEBUG").is_ok() { eprintln!("borrow self to {} failed: {err}", show(pty)); }
+                                None
+                            }
+                        }
+                    } else {
+                        None
+                    };
+                    match borrowed {
+                        Some(bv) => bv.v,
+                        None => {
+                            super::stmt::note_move(f, recv);
+                            let rv = value(f, recv)?;
+                            coerce_arg(f, rv, pty, e.l)?
+                        }
+                    }
                 }
             });
         }
@@ -1199,7 +1221,7 @@ pub fn dyn_call(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, bind: &Bind, ty: &Ty
                 }
                 let info = f.cx.fns[info_i].clone();
                 c2.fun = Some(mi);
-                return emit_call(f, e, &c2, &info, ty, None);
+                return emit_call_env(f, e, &c2, &info, ty, None, None, Some(rv));
             }
             return super::ops::runtime_op(f, e, c, mi, ty);
         }
@@ -1226,7 +1248,7 @@ pub fn dyn_call(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, bind: &Bind, ty: &Ty
     let mut b = bind.clone();
     b.insert("Self".to_string(), iface.clone());
     let info = iface_info(f, di, &b)?;
-    emit_call(f, e, c, &info, ty, Some(format!("{fp}")))
+    emit_call_env(f, e, c, &info, ty, Some(format!("{fp}")), None, Some(rv))
 }
 
 
@@ -1372,7 +1394,7 @@ pub fn indirect_call(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
         info
     };
     let env_arg = if info.env_ty.is_some() { Some(env) } else { None };
-    emit_call_env(f, e, c, &info, ty, Some(fp.to_string()), env_arg)
+    emit_call_env(f, e, c, &info, ty, Some(fp.to_string()), env_arg, None)
 }
 
 pub fn find_fn_sig(f: &FnCtx, type_di: usize) -> Option<usize> {

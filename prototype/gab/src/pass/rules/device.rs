@@ -26,8 +26,8 @@ pub fn check(x: &mut Cx) {
         for l in w.whole.iter().filter(|_| !coherent) {
             x.r.refuse(&f.d, *l, "capability-missing", ".device_coherent, which one step on memory of a device asks for");
         }
-        for (l, t) in w.found {
-            x.r.refuse(&f.d, l, "order-missing", t);
+        for (l, t, site) in w.found {
+            x.r.refuse_site(&f.d, f.d.at.1 + l, "order-missing", t, site);
         }
     }
 }
@@ -66,7 +66,7 @@ struct Order<'a> {
     loop_defers: Vec<usize>,
     /// Set while a `defer` body itself is walked.
     in_defer: usize,
-    found: BTreeSet<(usize, String)>,
+    found: BTreeSet<(usize, String, u32)>,
     /// Where one step reads and writes memory of a device.
     whole: BTreeSet<usize>,
 }
@@ -82,13 +82,18 @@ impl<'a> Order<'a> {
         let callers = alias.values().copied().collect();
         Order { s, f, alias, callers, loops: vec![], defers: vec![], loop_defers: vec![], in_defer: 0, found: BTreeSet::new(), whole: BTreeSet::new() }
     }
+    #[track_caller]
     fn refuse(&mut self, l: usize, text: impl Into<String>) {
-        self.found.insert((l, text.into()));
+        let loc = std::panic::Location::caller();
+        let site = crate::mutate::site_at(loc.file(), loc.line());
+        if !crate::mutate::is_muted(site) {
+            self.found.insert((l, text.into(), site));
+        }
     }
     fn leave(&mut self, l: usize, s: &Way) {
         for k in s.iter().flat_map(|s| &s.stored) {
             if !self.callers.contains(&Some(*k)) {
-                self.found.insert((l, format!("returns before the stores for {k} are ordered")));
+                let site = crate::mutate::site_at(file!(), line!()); if !crate::mutate::is_muted(site) { self.found.insert((l, format!("returns before the stores for {k} are ordered"), site)); }
             }
         }
     }

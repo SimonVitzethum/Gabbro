@@ -187,6 +187,26 @@ impl Vc {
         for y in es {
             ts.push((txt(&y), Rc::new(move |vc, s| vc.at_int(&y, s))));
         }
+        // A remainder by a constant stands between 0 and the constant in every pass.
+        let mut mods_k: Vec<i64> = vec![];
+        walk(&x.b, &mut |a| {
+            if let At::E(e) = a {
+                if let K::Bin(o, _, b) = &e.k {
+                    if &**o == "%" {
+                        if let K::Lit(_, s, _) = &b.k {
+                            if let Ok(k) = s.parse::<i64>() {
+                                if k > 0 && !mods_k.contains(&k) {
+                                    mods_k.push(k);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        for &k in &mods_k {
+            ts.push((format!("{k}"), Rc::new(move |_, _| Ok(int(k)))));
+        }
         let mut ix = idxs(&x.b);
         if let Some(c) = &x.c {
             idxs_e(c, &mut ix);
@@ -217,6 +237,13 @@ impl Vc {
                 let (q1, f1, q2, f2) = (q.clone(), f.clone(), q.clone(), f.clone());
                 r.push(Box::new(move |vc, s| Ok(le(vc.path_int(s, &q1)?, f1(vc, s)?))));
                 r.push(Box::new(move |vc, s| Ok(le(f2(vc, s)?, vc.path_int(s, &q2)?))));
+            }
+        }
+        // A remainder by a constant is strictly below the constant in every pass.
+        for q in &ints {
+            for &k in &mods_k {
+                let (q1, k1) = (q.clone(), k);
+                r.push(Box::new(move |vc, s| Ok(lt(vc.path_int(s, &q1)?, int(k1)))));
             }
         }
         let mut vs = ints.clone();

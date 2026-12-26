@@ -33,17 +33,30 @@ impl Report {
         Report { pass, refusals: vec![], notes: vec![], summary: String::new() }
     }
     /// A refusal inside a declaration, each once.
+    #[track_caller]
     pub fn refuse(&mut self, d: &Decl, l: usize, name: Name, text: impl std::fmt::Display) {
         self.refuse_at(d, d.at.1 + l, name, text);
     }
     /// A refusal of the declaration itself.
+    #[track_caller]
     pub fn refuse_whole(&mut self, d: &Decl, name: Name, text: impl std::fmt::Display) {
         self.refuse(d, d.at.2, name, text);
     }
+    #[track_caller]
     fn refuse_at(&mut self, d: &Decl, line: usize, name: Name, text: impl std::fmt::Display) {
+        let loc = std::panic::Location::caller();
+        let site = crate::mutate::site_at(loc.file(), loc.line());
+        self.refuse_site(d, line, name, text, site);
+    }
+    /// A refusal whose place was recorded earlier (lanes/device collect first, flush here):
+    /// muting was already decided at the collecting place, so no caller check happens here.
+    pub fn refuse_site(&mut self, d: &Decl, line: usize, name: Name, text: impl std::fmt::Display, site: u32) {
+        if crate::mutate::is_muted(site) {
+            return;
+        }
         let owner = d.owner.map_or(String::new(), |o| format!("{o}."));
         let text = format!("{owner}{}: {text}", d.name);
-        let r = Refusal { file: d.at.0, line, name, text };
+        let r = Refusal { file: d.at.0, line, name, text, site };
         if !self.refusals.contains(&r) {
             self.refusals.push(r);
         }

@@ -1,0 +1,31 @@
+// Mutation holes found by chk6 (rules: durable order, unconfined
+// devices, stage writes, constructors that store borrows, stacks).
+layout LogR { count: u64 at 0; first: u64 at 64; second: u64 at 128; third: u64 at 192; }
+static logr: durable[LogR] = durable.region(name: "logr", version: 1);
+pub fn c1(v: u64) uses lock logr, wait { with j = logr.lock() {
+    j.first = v;
+    logr.write_back(&j.first);
+    j.count = 1; // crash-unsafe
+} }
+layout MainR { bar: register[u32, .read] at 0x00; }
+fn u1(w: &mut own[boot.window], one: own[device[MainR]], p: own[pages]) -> own[pages] requires p.len >= 4096 {
+    let loan = lend p to one for .shared else e { w.join(one.close()); return e.value; } // device-unconfined
+    let back = loan.take_back() else { loop { cpu.relax(); } } // loop-without-progress
+    w.join(one.close());
+    return back;
+}
+record VV { pub x: u32; }
+fn poke(v: &mut VV) { v.x = 1; }
+fn stage1(vs: &[]VV) -> VV on vertices(vs.len) { poke(&mut vs[0]); return vs[0]; } // kernel-form
+fn VV.touch(self: &mut Self) { self.x = 2; }
+fn stage2(s: &mut VV) -> VV on vertices(1) { s.touch(); return *s; } // kernel-form
+record handle { pub p: &u32; }
+fn b1(y: u32) { let h = handle(p: &y); } // borrow-stored
+declare dom: domain(level: .public, memory: 8 << 20);
+declare passes: workers(domain: dom, count: 1, stack: 0);
+fn rec(n: u32) -> u32 requires n <= 9 decreases n { if n == 0 { return 0; } return rec(n - 1) +% 1; }
+fn e8(xs: &mut [4]u8, n: u32) -> u32 requires n <= 9 decreases n {
+    for i in 0 ..< 4 on passes { xs[i] = rec(i as u32) as u8; } // stack-too-small
+    if n == 0 { return 0; }
+    return e8(xs, n - 1);
+}

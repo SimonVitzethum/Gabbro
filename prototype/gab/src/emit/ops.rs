@@ -1596,6 +1596,7 @@ pub fn barrier(f: &mut FnCtx) {
 /// (one arriving thread per CTA, the rest spinning on the generation).
 pub fn grid_barrier(f: &mut FnCtx) {
     if f.cx.is_ptx() {
+        f.cx.grid_barrier_fns.insert(f.info.name.clone());
         let rd = |f: &mut FnCtx, name: &str| -> String {
             let v = f.ins(&format!("call i32 @llvm.nvvm.read.ptx.sreg.{name}()"));
             f.ins(&format!("sext i32 {v} to i64"))
@@ -1661,9 +1662,170 @@ fn grid_scan(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, mode: &str) -> R<Val> {
     grid_scan_impl(f, e, c, ty, mode, &elem, &cv, inclusive)
 }
 
-/// The whole-grid scan of `grid_scan` over a value the caller already holds:
-/// `appender.reserve_in_order` scans its counts with it.
+/// The neutral element of a scan fold as the low bits of a 64-bit word, for
+/// the running value a grid chain carries between groups.
+fn neutral_bits(elem: &Ty, mode: &str) -> u64 {
+    let et = plain(elem);
+    let n = ntype(&et).to_string();
+    if is_float(&n) {
+        let inf: u64 = if n == "f64" || n == "double" { 0x7FF0_0000_0000_0000 } else if n == "f16" || n == "half" { 0x7C00 } else { 0x7F80_0000 };
+        return match mode {
+            "min" => inf,
+            "max" => inf | (1u64 << if n == "f64" || n == "double" { 63 } else if n == "f16" || n == "half" { 15 } else { 31 }),
+            _ => 0,
+        };
+    }
+    if n == "bool" {
+        return match mode { "and" => 1, _ => 0 };
+    }
+    let w = width(&n).min(64) as u32;
+    let mask: u64 = if w >= 64 { u64::MAX } else { (1u64 << w) - 1 };
+    let signed = n.starts_with('i') || n == "isize";
+    match mode {
+        "min" => if signed { (1u64 << (w - 1)) - 1 } else { mask },
+        "max" => if signed { (mask ^ (1u64 << (w - 1))) + 1 & mask } else { 0 },
+        "and" => mask,
+        _ => 0,
+    }
+}
+
+/// A scalar value as the low 64 bits of an i64 (the chain's running word).
+fn scalar_to_bits(f: &mut FnCtx, elem: &Ty, v: &str) -> R<String> {
+    let lt = f.cx.llty(&plain(elem))?;
+    Ok(match lt.as_str() {
+        "i64" | "double" => f.ins(&format!("bitcast {lt} {v} to i64")),
+        "i32" | "float" => { let b = f.ins(&format!("bitcast {lt} {v} to i32")); f.ins(&format!("zext i32 {b} to i64")) }
+        "i16" | "half" => { let b = f.ins(&format!("bitcast {lt} {v} to i16")); f.ins(&format!("zext i16 {b} to i64")) }
+        "i8" => f.ins(&format!("zext i8 {v} to i64")),
+        "i1" => f.ins(&format!("zext i1 {v} to i64")),
+        _ => return Err(notr("grid chain element width", 0)),
+    })
+}
+
+/// The low bits of an i64 back as a scalar of the element type.
+fn bits_to_scalar(f: &mut FnCtx, elem: &Ty, bits: &str) -> R<String> {
+    let lt = f.cx.llty(&plain(elem))?;
+    Ok(match lt.as_str() {
+        "i64" | "double" => f.ins(&format!("bitcast i64 {bits} to {lt}")),
+        "i32" | "float" => { let t = f.ins(&format!("trunc i64 {bits} to i32")); f.ins(&format!("bitcast i32 {t} to {lt}")) }
+        "i16" | "half" => { let t = f.ins(&format!("trunc i64 {bits} to i16")); f.ins(&format!("bitcast i16 {t} to {lt}")) }
+        "i8" => f.ins(&format!("trunc i64 {bits} to i8")),
+        "i1" => f.ins(&format!("trunc i64 {bits} to i1")),
+        _ => return Err(notr("grid chain element width", 0)),
+    })
+}
+
+/// The turn counter (and running word) of one grid chain site on PTX.
+fn chain_globals(f: &mut FnCtx, site: &str, run_bits: Option<u64>) -> (String, String) {
+    let turn = format!("gab_chain_{site}_turn");
+    let run = format!("gab_chain_{site}_run");
+    if f.cx.global_seen.insert(format!("chain:{site}")) {
+        f.cx.globals.push(format!("@{turn} = global i64 0"));
+        f.cx.chain_sites.push((turn.clone(), 8, vec![0u8; 8]));
+        if let Some(b) = run_bits {
+            f.cx.globals.push(format!("@{run} = global i64 {}", b as i64));
+            f.cx.chain_sites.push((run.clone(), 8, b.to_le_bytes().to_vec()));
+        }
+    }
+    (turn, run)
+}
+
+/// Spin, in the leader lane's branch, until this group is the next to publish
+/// in the chain. The ticket is the first turn value at or after a snapshot
+/// that is congruent to the group index modulo the group count: the counter
+/// cannot pass this group's ticket before the group itself publishes, and
+/// the snapshot is past this group's previous ticket, so the rounding is
+/// exact in every round. Groups start in order and a begun group runs on
+/// (`.ordered_groups`), so the predecessor that advances the counter is
+/// resident while this group spins.
+fn chain_wait_turn(f: &mut FnCtx, turn: &str, gi: &str, ngroups: &str) {
+    let snap = f.ins(&format!("load atomic i64, ptr @{turn} monotonic, align 8"));
+    let rem = f.ins(&format!("urem i64 {snap}, {ngroups}"));
+    let shifted = f.ins(&format!("add i64 {ngroups}, {gi}"));
+    let delta0 = f.ins(&format!("sub i64 {shifted}, {rem}"));
+    let delta = f.ins(&format!("urem i64 {delta0}, {ngroups}"));
+    let ticket = f.ins(&format!("add i64 {snap}, {delta}"));
+    let head = f.new_bb("chainhead");
+    let done = f.new_bb("chaindone");
+    f.br(&head);
+    f.start_bb(&head);
+    let cur = f.ins(&format!("load atomic i64, ptr @{turn} monotonic, align 8"));
+    let ok = f.ins(&format!("icmp eq i64 {cur}, {ticket}"));
+    f.cbr(&ok, &done, &head);
+    f.start_bb(&done);
+}
+
+/// `grid_id.scan_add`/`scan_min`/`scan_max` on the card, as a chain of
+/// atomics in memory (`needs .ordered_groups`): each group's leader waits
+/// for its turn, folds its group total into the running value the previous
+/// groups published there, and hands on, while its lanes wait at the group
+/// barrier. The last group resets the running value to the neutral element
+/// for the next round. No grid-wide barrier, so a grid with more groups
+/// than the card holds at once still completes: groups that have not
+/// started are simply later in the chain.
+fn grid_scan_chain(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, mode: &str, elem: &Ty, cv: &Val, inclusive: bool) -> R<Val> {
+    let excl = group_scan_impl(f, e, c, ty, false, mode, elem, cv, false)?;
+    let total = group_reduce_impl(f, e, c, ty, false, mode, elem, cv)?;
+    let elt = f.cx.llty(&plain(elem))?;
+    let gi = lane_slot(f, false, 1);
+    let glane = lane_slot(f, false, 0);
+    let threads = lane_slot(f, false, 6);
+    let total_lanes = lane_word(f, &f.grid_place.clone(), 1);
+    let tp1 = f.ins(&format!("add i64 {total_lanes}, {threads}"));
+    let tm1 = f.ins(&format!("sub i64 {tp1}, 1"));
+    let ngroups = f.ins(&format!("sdiv i64 {tm1}, {threads}"));
+    let site = mangle(&format!("{}:{}:{}:{}", f.info.name, e.l, mode, show(&plain(elem))));
+    let (turn, run) = chain_globals(f, &site, Some(neutral_bits(elem, mode)));
+    let buf_pre = group_buffer(f, elem, &format!("{site}:pre"))?;
+    let is_leader = f.ins(&format!("icmp eq i64 {glane}, 0"));
+    let lead_bb = f.new_bb("chainlead");
+    let join_bb = f.new_bb("chainjoin");
+    f.cbr(&is_leader, &lead_bb, &join_bb);
+    f.start_bb(&lead_bb);
+    chain_wait_turn(f, &turn, &gi, &ngroups);
+    let run_bits = f.ins(&format!("load i64, ptr @{run}"));
+    let before = bits_to_scalar(f, elem, &run_bits)?;
+    let comb = combine_values(f, elem, mode, &before, &total.v)?;
+    let lastm1 = f.ins(&format!("sub i64 {ngroups}, 1"));
+    let is_last = f.ins(&format!("icmp eq i64 {gi}, {lastm1}"));
+    let new_bits = scalar_to_bits(f, elem, &comb)?;
+    let neutral = neutral_bits(elem, mode).to_string();
+    let stored = f.ins(&format!("select i1 {is_last}, i64 {neutral}, i64 {new_bits}"));
+    f.emit(format!("store i64 {stored}, ptr @{run}"));
+    f.emit(format!("store {elt} {}, ptr {buf_pre}", before));
+    f.ins(&format!("atomicrmw add ptr @{turn}, i64 1 release"));
+    // The last group leaves the counter at zero for the next launch: every
+    // earlier group has already passed its ticket, so no spinner remains.
+    let reset_bb = f.new_bb("chainreset");
+    let after_bb = f.new_bb("chainafter");
+    f.cbr(&is_last, &reset_bb, &after_bb);
+    f.start_bb(&reset_bb);
+    f.emit(format!("store atomic i64 0, ptr @{turn} monotonic, align 8"));
+    f.br(&after_bb);
+    f.start_bb(&after_bb);
+    f.br(&join_bb);
+    f.start_bb(&join_bb);
+    collective_barrier(f, false);
+    let prefix_g = f.ins(&format!("load {elt}, ptr {buf_pre}"));
+    let excl2 = combine_values(f, elem, mode, &prefix_g, &excl.v)?;
+    let r = if inclusive {
+        combine_values(f, elem, mode, &excl2, &cv.v)?
+    } else {
+        excl2
+    };
+    let mut out = ok_wrap(ty.clone(), r);
+    if let Some((ft, fe)) = cv.fail.clone() {
+        out = out.with_fail(ft, fe);
+    }
+    let _ = c;
+    Ok(out)
+}
+
+/// The whole-grid scan of `grid_scan` over a value the caller already holds.
 fn grid_scan_impl(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, mode: &str, elem: &Ty, cv: &Val, inclusive: bool) -> R<Val> {
+    if f.cx.is_ptx() {
+        return grid_scan_chain(f, e, c, ty, mode, elem, cv, inclusive);
+    }
     let excl = group_scan_impl(f, e, c, ty, false, mode, elem, cv, false)?;
     let total = group_reduce_impl(f, e, c, ty, false, mode, &elem, &cv)?;
     let elt = f.cx.llty(&plain(&elem))?;
@@ -6015,6 +6177,23 @@ fn appender_struct(f: &mut FnCtx, c: &Call, line: i64) -> R<(String, String, Str
     Ok((sp.clone(), buf, sp.clone(), sp))
 }
 
+/// The `Rejected[count]` a failed reserve carries, and the byte flag that
+/// says this lane failed (`fits` is the lane's own success condition).
+fn rejected_count(f: &mut FnCtx, count: &str, fits: &str) -> R<(Ty, String, String)> {
+    let di = f.cx.p.core("Rejected").ok_or_else(|| notr("error Rejected", 0))?;
+    let usize_ty = Arc::new(Tk::N("usize".into(), vec![], None, None));
+    let et = Arc::new(Tk::N("Rejected".into(), vec![usize_ty], Some(di), None));
+    let ev = temp(f, &et)?;
+    if let Ok(lt) = f.cx.llty(&plain(&et)) {
+        let fp = f.ins(&format!("getelementptr {lt}, ptr {ev}, i64 0, i32 0"));
+        f.emit(format!("store i64 {count}, ptr {fp}"));
+    }
+    let flag = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
+    let byte = f.ins(&format!("select i1 {fits}, i8 0, i8 1"));
+    f.emit(format!("store i8 {byte}, ptr {flag}"));
+    Ok((et, ev, flag))
+}
+
 fn appender_reserve(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let bind = bind_of(f, c);
     let elem = bind.get("T").cloned().unwrap_or_else(|| Arc::new(Tk::Any));
@@ -6049,65 +6228,176 @@ fn appender_reserve(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     store_value(f, &slice_ty, &out_slot, &fs2);
     f.br(&done_bb);
     f.start_bb(&slow_bb);
-    // No room: take the reservation back, then grow as host code does (a kernel's appender
-    // is made with room for what it reserves, so this way is not taken there).
+    // No room: take the reservation back (the appender never grows, SYNTAX
+    // 19.1: it fails where fewer than `count` are left, and nobody gets
+    // these) and hand back an empty slice; the failure flag below says so.
     let neg = f.ins(&format!("sub i64 0, {count}"));
     let _ = f.ins(&format!("atomicrmw add ptr {lenp}, i64 {neg} {}monotonic", atom_scope(f, "monotonic")));
-    let len = f.ins(&format!("load i64, ptr {lenp}"));
-    let need2 = f.ins(&format!("add i64 {len}, {count}"));
-    let grow = f.ins(&format!("icmp ugt i64 {need2}, {cap}"));
-    let grow_bb = f.new_bb("appgrow");
-    let place_bb = f.new_bb("appplace");
-    f.cbr(&grow, &grow_bb, &place_bb);
-    f.start_bb(&grow_bb);
-    let dbl = f.ins(&format!("mul i64 {cap}, 2"));
-    let ge_need = f.ins(&format!("icmp uge i64 {dbl}, {need2}"));
-    let newcap = f.ins(&format!("select i1 {ge_need}, i64 {dbl}, i64 {need2}"));
-    let bytes = f.ins(&format!("mul i64 {newcap}, {esize}"));
-    let nbuf = f.ins(&format!("call ptr @gab_alloc(i64 {bytes})"));
-    let oldbuf = f.ins(&format!("load ptr, ptr {bufp}"));
-    let oldbytes = f.ins(&format!("mul i64 {len}, {esize}"));
-    let has_old = f.ins(&format!("icmp ne ptr {oldbuf}, null"));
-    let cp_bb = f.new_bb("appcopy");
-    let dp_bb = f.new_bb("appdone2");
-    f.cbr(&has_old, &cp_bb, &dp_bb);
-    f.start_bb(&cp_bb);
-    f.emit(format!("call void @llvm.memcpy.p0.p0.i64(ptr {nbuf}, ptr {oldbuf}, i64 {oldbytes}, i1 false)"));
-    f.emit(format!("call void @gab_free(ptr {oldbuf})"));
-    f.br(&dp_bb);
-    f.start_bb(&dp_bb);
-    f.emit(format!("store ptr {nbuf}, ptr {bufp}"));
-    f.emit(format!("store i64 {newcap}, ptr {capp}"));
-    f.br(&place_bb);
-    f.start_bb(&place_bb);
-    let buf2 = f.ins(&format!("load ptr, ptr {bufp}"));
-    let len2 = f.ins(&format!("load i64, ptr {lenp}"));
-    let off = f.ins(&format!("mul i64 {len2}, {esize}"));
-    let place = f.ins(&format!("getelementptr i8, ptr {buf2}, i64 {off}"));
-    let newlen = f.ins(&format!("add i64 {len2}, {count}"));
-    f.emit(format!("store i64 {newlen}, ptr {lenp}"));
-    let s1 = f.ins(&format!("insertvalue %gab.slice undef, ptr {place}, 0"));
-    let s2 = f.ins(&format!("insertvalue %gab.slice {s1}, i64 {count}, 1"));
+    let dbuf = f.ins(&format!("load ptr, ptr {bufp}"));
+    let s1 = f.ins(&format!("insertvalue %gab.slice undef, ptr {dbuf}, 0"));
+    let s2 = f.ins(&format!("insertvalue %gab.slice {s1}, i64 0, 1"));
     store_value(f, &slice_ty, &out_slot, &s2);
     f.br(&done_bb);
     f.start_bb(&done_bb);
     let loaded = load_value(f, &slice_ty, &out_slot)?;
-    let _ = (lt, capp);
-    Ok(ok_wrap(ty.clone(), loaded))
+    let _ = (lt, capp, cap);
+    let (et, ev, flag) = rejected_count(f, &count, &fits)?;
+    let mut out = Val::new(ty.clone(), loaded);
+    out.fail = Some((et, ev));
+    out.fail_flag = Some(flag);
+    Ok(out)
 }
 
 /// `reserve_in_order`: the places follow the order of the lanes (SYNTAX 19.1:
 /// "All lanes of the grid come here, each with its own count... the elements lie
 /// in the order of the groups, in a group in that of the lanes"), whatever the
-/// running order, on the CPU way and on a card alike. The exclusive grid scan of
-/// the counts (the two passes of `grid.scan_add`) gives each lane the counts of
-/// the lanes before it; each group's leader adds its group total into one atomic
-/// counter for this call site; after a grid barrier, lane 0 of group 0 takes the
-/// round's whole room with one atomic addition (growing the buffer first when it
-/// must, while every lane waits at the barrier) and publishes the base. The call
-/// is uniform over the grid (`together(.grid)`), so every lane reaches both
-/// barriers. The reference interpreter reserves in just this order, lane by lane.
+/// running order, on the CPU way and on a card alike. Allocation is greedy in
+/// lane order, as the reference interpreter does it lane by lane: a lane whose
+/// count does not fit in what is left fails with `Rejected[count]` and takes
+/// nothing, so `finish` reports exactly the places the successful lanes took.
+/// The appender never grows on either way.
 fn appender_reserve_ordered(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    if f.cx.is_ptx() {
+        return appender_reserve_ordered_ptx(f, e, c, ty);
+    }
+    let bind = bind_of(f, c);
+    let elem = bind.get("T").cloned().unwrap_or_else(|| Arc::new(Tk::Any));
+    let (sp, _, _, _) = appender_struct(f, c, e.l)?;
+    let lt = "{ ptr, ptr, i64, i64 }";
+    let lenp = f.ins(&format!("getelementptr {lt}, ptr {sp}, i64 0, i32 2"));
+    let capp = f.ins(&format!("getelementptr {lt}, ptr {sp}, i64 0, i32 3"));
+    let bufp = f.ins(&format!("getelementptr {lt}, ptr {sp}, i64 0, i32 0"));
+    let cv0 = value(f, &c.a[0].1)?;
+    let count = as_i64(f, &cv0)?;
+    let esize = size_align(&f.cx.p, &plain(&elem), 0).map(|x| x.0).unwrap_or(1).max(1);
+    let slice_ty = Arc::new(Tk::S(elem.clone()));
+    let out_slot = temp(f, &slice_ty)?;
+    // Every lane writes its count in lane order, a grid barrier publishes
+    // them, and each lane then walks the counts of the lanes before it,
+    // taking each that fits. A second barrier keeps the base (the length
+    // before this round) the same for every lane while they walk, and a
+    // third keeps this round's length additions inside the round.
+    let site = mangle(&format!("{}:{}", f.info.name, e.l));
+    let cptr = format!("gab_rioc_{site}_ptr");
+    let ccap = format!("gab_rioc_{site}_cap");
+    let basen = format!("gab_rioc_{site}_base");
+    if f.cx.global_seen.insert(format!("rioc:{site}")) {
+        f.cx.globals.push(format!("@{cptr} = global ptr null"));
+        f.cx.globals.push(format!("@{ccap} = global i64 0"));
+        f.cx.globals.push(format!("@{basen} = global i64 0"));
+    }
+    super::func::materialize_lane_group(f);
+    let total = lane_word(f, &f.grid_place.clone(), 1);
+    let lane_idx = lane_word(f, &f.lane_place.clone(), 0);
+    let need = f.ins(&format!("mul i64 {total}, 8"));
+    let cur = f.ins(&format!("load ptr, ptr @{cptr}"));
+    let capb = f.ins(&format!("load i64, ptr @{ccap}"));
+    let small = f.ins(&format!("icmp ult i64 {capb}, {need}"));
+    let grow_bb = f.new_bb("riogrow");
+    let have_bb = f.new_bb("riohave");
+    f.cbr(&small, &grow_bb, &have_bb);
+    f.start_bb(&grow_bb);
+    let nb = f.ins(&format!("call ptr @gab_alloc(i64 {need})"));
+    f.emit(format!("store ptr {nb}, ptr @{cptr}"));
+    f.emit(format!("store i64 {need}, ptr @{ccap}"));
+    f.br(&have_bb);
+    f.start_bb(&have_bb);
+    grid_barrier(f);
+    let counts = f.ins(&format!("load ptr, ptr @{cptr}"));
+    let coff = f.ins(&format!("mul i64 {lane_idx}, 8"));
+    let cslot = f.ins(&format!("getelementptr i8, ptr {counts}, i64 {coff}"));
+    f.emit(format!("store i64 {count}, ptr {cslot}"));
+    grid_barrier(f);
+    // Lane 0 of group 0 publishes the round's base length; the groups run
+    // one after another here, so later groups read the same published base
+    // instead of the length their predecessors have already extended.
+    let glane0 = lane_slot(f, false, 0);
+    let gi0 = lane_slot(f, false, 1);
+    let is_first = f.ins(&format!("icmp eq i64 {glane0}, 0"));
+    let is_g0 = f.ins(&format!("icmp eq i64 {gi0}, 0"));
+    let first = f.ins(&format!("and i1 {is_first}, {is_g0}"));
+    let pub_bb = f.new_bb("riopub");
+    let pub_done = f.new_bb("riopubdone");
+    f.cbr(&first, &pub_bb, &pub_done);
+    f.start_bb(&pub_bb);
+    let blen = f.ins(&format!("load i64, ptr {lenp}"));
+    f.emit(format!("store i64 {blen}, ptr @{basen}"));
+    f.br(&pub_done);
+    f.start_bb(&pub_done);
+    grid_barrier(f);
+    let base = f.ins(&format!("load i64, ptr @{basen}"));
+    let cap = f.ins(&format!("load i64, ptr {capp}"));
+    let counts = f.ins(&format!("load ptr, ptr @{cptr}"));
+    let succ_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
+    f.emit(format!("store i64 0, ptr {succ_slot}"));
+    let j_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
+    f.emit(format!("store i64 0, ptr {j_slot}"));
+    let head = f.new_bb("riowalkhead");
+    let body = f.new_bb("riowalkbody");
+    let done = f.new_bb("riowalkdone");
+    f.br(&head);
+    f.start_bb(&head);
+    let j = f.ins(&format!("load i64, ptr {j_slot}"));
+    let cont = f.ins(&format!("icmp ult i64 {j}, {lane_idx}"));
+    f.cbr(&cont, &body, &done);
+    f.start_bb(&body);
+    let joff = f.ins(&format!("mul i64 {j}, 8"));
+    let jp = f.ins(&format!("getelementptr i8, ptr {counts}, i64 {joff}"));
+    let cntj = f.ins(&format!("load i64, ptr {jp}"));
+    let succ = f.ins(&format!("load i64, ptr {succ_slot}"));
+    let room0 = f.ins(&format!("sub i64 {cap}, {base}"));
+    let room = f.ins(&format!("sub i64 {room0}, {succ}"));
+    let nonneg = f.ins(&format!("icmp sge i64 {room}, 0"));
+    let fitsj = f.ins(&format!("icmp sle i64 {cntj}, {room}"));
+    let take = f.ins(&format!("and i1 {nonneg}, {fitsj}"));
+    let addj = f.ins(&format!("add i64 {succ}, {cntj}"));
+    let new_succ = f.ins(&format!("select i1 {take}, i64 {addj}, i64 {succ}"));
+    f.emit(format!("store i64 {new_succ}, ptr {succ_slot}"));
+    let nj = f.ins(&format!("add i64 {j}, 1"));
+    f.emit(format!("store i64 {nj}, ptr {j_slot}"));
+    f.br(&head);
+    f.start_bb(&done);
+    let succ = f.ins(&format!("load i64, ptr {succ_slot}"));
+    let room0 = f.ins(&format!("sub i64 {cap}, {base}"));
+    let room = f.ins(&format!("sub i64 {room0}, {succ}"));
+    let nonneg = f.ins(&format!("icmp sge i64 {room}, 0"));
+    let fitsj = f.ins(&format!("icmp sle i64 {count}, {room}"));
+    let fits = f.ins(&format!("and i1 {nonneg}, {fitsj}"));
+    let take_bb = f.new_bb("riotake");
+    let skip_bb = f.new_bb("rioskip");
+    f.cbr(&fits, &take_bb, &skip_bb);
+    f.start_bb(&take_bb);
+    f.ins(&format!("atomicrmw add ptr {lenp}, i64 {count} monotonic"));
+    f.br(&skip_bb);
+    f.start_bb(&skip_bb);
+    grid_barrier(f);
+    let buf = f.ins(&format!("load ptr, ptr {bufp}"));
+    let idx = f.ins(&format!("add i64 {base}, {succ}"));
+    let off = f.ins(&format!("mul i64 {idx}, {esize}"));
+    let place = f.ins(&format!("getelementptr i8, ptr {buf}, i64 {off}"));
+    let ptr = f.ins(&format!("select i1 {fits}, ptr {place}, ptr {buf}"));
+    let len = f.ins(&format!("select i1 {fits}, i64 {count}, i64 0"));
+    let s1 = f.ins(&format!("insertvalue %gab.slice undef, ptr {ptr}, 0"));
+    let s2 = f.ins(&format!("insertvalue %gab.slice {s1}, i64 {len}, 1"));
+    store_value(f, &slice_ty, &out_slot, &s2);
+    let loaded = load_value(f, &slice_ty, &out_slot)?;
+    let (et, ev, flag) = rejected_count(f, &count, &fits)?;
+    let mut out = Val::new(ty.clone(), loaded);
+    out.fail = Some((et, ev));
+    out.fail_flag = Some(flag);
+    Ok(out)
+}
+
+/// `reserve_in_order` on the card: a chain of atomics over the groups, like
+/// the grid scan. Each lane writes its count in group memory; the group's
+/// leader waits for its turn, takes the appender length as it stands after
+/// the groups before it, walks the group's counts greedily against what is
+/// left of the array, publishes the group's starting length, extends the
+/// appender length by what its group took, and hands the turn on. The lanes
+/// then walk the counts before them in the group the same way. No grid-wide
+/// barrier: a grid of 200000 groups completes although only some groups run
+/// at once, groups starting in order.
+fn appender_reserve_ordered_ptx(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let bind = bind_of(f, c);
     let elem = bind.get("T").cloned().unwrap_or_else(|| Arc::new(Tk::Any));
     let (sp, _, _, _) = appender_struct(f, c, e.l)?;
@@ -6121,88 +6411,128 @@ fn appender_reserve_ordered(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> 
     let slice_ty = Arc::new(Tk::S(elem.clone()));
     let out_slot = temp(f, &slice_ty)?;
     let i64ty = Arc::new(Tk::N("i64".into(), vec![], None, None));
-    let cv = Val::new(i64ty.clone(), count.clone());
-    let prefix = grid_scan_impl(f, e, c, &i64ty, "add", &i64ty, &cv, false)?;
-    let gtotal = group_reduce_impl(f, e, c, &i64ty, false, "add", &i64ty, &cv)?;
-    let site = mangle(&format!("{}:{}", f.info.name, e.l));
-    let ctr = format!("gab_rio_ctr_{site}");
-    let basen = format!("gab_rio_base_{site}");
-    // The counter and base are i32 words, like the grid ticket's: the counts of
-    // one round and the length they extend stay within the lengths the language
-    // allows, and NVPTX selects 32-bit atomic operations it refuses in 64-bit.
-    if f.cx.global_seen.insert(format!("rio:{site}")) {
-        f.cx.globals.push(format!("@{ctr} = global i32 0"));
-        f.cx.globals.push(format!("@{basen} = global i32 0"));
-    }
+    let site = mangle(&format!("{}:{}:rio", f.info.name, e.l));
+    let (turn, _) = chain_globals(f, &site, None);
+    let buf_cnt = group_buffer(f, &i64ty, &format!("{site}:cnt"))?;
+    let buf_base = group_buffer(f, &i64ty, &format!("{site}:base"))?;
     let glane = lane_slot(f, false, 0);
     let gi = lane_slot(f, false, 1);
-    let is_gl0 = f.ins(&format!("icmp eq i64 {glane}, 0"));
-    let gl0_bb = f.new_bb("riogl0");
+    let present = lane_slot(f, false, 3);
+    let coff = f.ins(&format!("mul i64 {glane}, 8"));
+    let cslot = f.ins(&format!("getelementptr i8, ptr {buf_cnt}, i64 {coff}"));
+    f.emit(format!("store i64 {count}, ptr {cslot}"));
+    collective_barrier(f, false);
+    let threads = lane_slot(f, false, 6);
+    let total_lanes = lane_word(f, &f.grid_place.clone(), 1);
+    let tp1 = f.ins(&format!("add i64 {total_lanes}, {threads}"));
+    let tm1 = f.ins(&format!("sub i64 {tp1}, 1"));
+    let ngroups = f.ins(&format!("sdiv i64 {tm1}, {threads}"));
+    let is_leader = f.ins(&format!("icmp eq i64 {glane}, 0"));
+    let lead_bb = f.new_bb("riolead");
+    let join_bb = f.new_bb("riojoin");
+    f.cbr(&is_leader, &lead_bb, &join_bb);
+    f.start_bb(&lead_bb);
+    chain_wait_turn(f, &turn, &gi, &ngroups);
+    let cur = f.ins(&format!("load atomic i64, ptr {lenp} monotonic, align 8"));
+    let cap = f.ins(&format!("load i64, ptr {capp}"));
+    f.emit(format!("store i64 {cur}, ptr {buf_base}"));
+    let succ_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
+    f.emit(format!("store i64 0, ptr {succ_slot}"));
+    let j_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
+    f.emit(format!("store i64 0, ptr {j_slot}"));
+    let head = f.new_bb("riolhead");
+    let body = f.new_bb("riolbody");
+    let done = f.new_bb("rioldone");
+    f.br(&head);
+    f.start_bb(&head);
+    let j = f.ins(&format!("load i64, ptr {j_slot}"));
+    let cont = f.ins(&format!("icmp ult i64 {j}, {present}"));
+    f.cbr(&cont, &body, &done);
+    f.start_bb(&body);
+    let joff = f.ins(&format!("mul i64 {j}, 8"));
+    let jp = f.ins(&format!("getelementptr i8, ptr {buf_cnt}, i64 {joff}"));
+    let cntj = f.ins(&format!("load i64, ptr {jp}"));
+    let succ = f.ins(&format!("load i64, ptr {succ_slot}"));
+    let room0 = f.ins(&format!("sub i64 {cap}, {cur}"));
+    let room = f.ins(&format!("sub i64 {room0}, {succ}"));
+    let nonneg = f.ins(&format!("icmp sge i64 {room}, 0"));
+    let fitsj = f.ins(&format!("icmp sle i64 {cntj}, {room}"));
+    let take = f.ins(&format!("and i1 {nonneg}, {fitsj}"));
+    let addj = f.ins(&format!("add i64 {succ}, {cntj}"));
+    let new_succ = f.ins(&format!("select i1 {take}, i64 {addj}, i64 {succ}"));
+    f.emit(format!("store i64 {new_succ}, ptr {succ_slot}"));
+    let nj = f.ins(&format!("add i64 {j}, 1"));
+    f.emit(format!("store i64 {nj}, ptr {j_slot}"));
+    f.br(&head);
+    f.start_bb(&done);
+    let succ = f.ins(&format!("load i64, ptr {succ_slot}"));
+    let newlen = f.ins(&format!("add i64 {cur}, {succ}"));
+    f.emit(format!("store atomic i64 {newlen}, ptr {lenp} monotonic, align 8"));
+    f.ins(&format!("atomicrmw add ptr @{turn}, i64 1 release"));
+    let lastm1 = f.ins(&format!("sub i64 {ngroups}, 1"));
+    let is_last = f.ins(&format!("icmp eq i64 {gi}, {lastm1}"));
+    let reset_bb = f.new_bb("rioreset");
     let after_bb = f.new_bb("rioafter");
-    f.cbr(&is_gl0, &gl0_bb, &after_bb);
-    f.start_bb(&gl0_bb);
-    let gt32 = f.ins(&format!("trunc i64 {} to i32", gtotal.v));
-    f.ins(&format!("atomicrmw add ptr @{ctr}, i32 {gt32} {}monotonic", atom_scope(f, "monotonic")));
+    f.cbr(&is_last, &reset_bb, &after_bb);
+    f.start_bb(&reset_bb);
+    f.emit(format!("store atomic i64 0, ptr @{turn} monotonic, align 8"));
     f.br(&after_bb);
     f.start_bb(&after_bb);
-    grid_barrier(f);
-    let is_g0 = f.ins(&format!("icmp eq i64 {gi}, 0"));
-    let first = f.ins(&format!("and i1 {is_gl0}, {is_g0}"));
-    let work_bb = f.new_bb("riowork");
-    let done_bb = f.new_bb("riodone");
-    f.cbr(&first, &work_bb, &done_bb);
-    f.start_bb(&work_bb);
-    // Lane 0 of group 0 takes the round's room while the others wait at the
-    // barrier below: grow first when the round does not fit (the slow way of
-    // `appender_reserve`, safe here because no lane writes before the barrier).
-    let total32 = f.ins(&format!("load atomic i32, ptr @{ctr} {}monotonic, align 4", atom_scope(f, "monotonic")));
-    let total = f.ins(&format!("sext i32 {total32} to i64"));
-    let oldlen = f.ins(&format!("load i64, ptr {lenp}"));
+    f.br(&join_bb);
+    f.start_bb(&join_bb);
+    collective_barrier(f, false);
+    let base = f.ins(&format!("load i64, ptr {buf_base}"));
     let cap = f.ins(&format!("load i64, ptr {capp}"));
-    let need = f.ins(&format!("add i64 {oldlen}, {total}"));
-    let fits = f.ins(&format!("icmp ule i64 {need}, {cap}"));
-    let grow_bb = f.new_bb("riogrow");
-    let place_bb = f.new_bb("rioplace");
-    f.cbr(&fits, &place_bb, &grow_bb);
-    f.start_bb(&grow_bb);
-    let dbl = f.ins(&format!("mul i64 {cap}, 2"));
-    let ge_need = f.ins(&format!("icmp uge i64 {dbl}, {need}"));
-    let newcap = f.ins(&format!("select i1 {ge_need}, i64 {dbl}, i64 {need}"));
-    let bytes = f.ins(&format!("mul i64 {newcap}, {esize}"));
-    let nbuf = f.ins(&format!("call ptr @gab_alloc(i64 {bytes})"));
-    let oldbuf = f.ins(&format!("load ptr, ptr {bufp}"));
-    let oldbytes = f.ins(&format!("mul i64 {oldlen}, {esize}"));
-    let has_old = f.ins(&format!("icmp ne ptr {oldbuf}, null"));
-    let cp_bb = f.new_bb("riocopy");
-    let dp_bb = f.new_bb("riodp");
-    f.cbr(&has_old, &cp_bb, &dp_bb);
-    f.start_bb(&cp_bb);
-    f.emit(format!("call void @llvm.memcpy.p0.p0.i64(ptr {nbuf}, ptr {oldbuf}, i64 {oldbytes}, i1 false)"));
-    f.emit(format!("call void @gab_free(ptr {oldbuf})"));
-    f.br(&dp_bb);
-    f.start_bb(&dp_bb);
-    f.emit(format!("store ptr {nbuf}, ptr {bufp}"));
-    f.emit(format!("store i64 {newcap}, ptr {capp}"));
-    f.br(&place_bb);
-    f.start_bb(&place_bb);
-    let base = f.ins(&format!("atomicrmw add ptr {lenp}, i64 {total} {}monotonic", atom_scope(f, "monotonic")));
-    let base32 = f.ins(&format!("trunc i64 {base} to i32"));
-    f.ins(&format!("atomicrmw xchg ptr @{basen}, i32 {base32} release"));
-    f.ins(&format!("atomicrmw xchg ptr @{ctr}, i32 0 {}monotonic", atom_scope(f, "monotonic")));
-    f.br(&done_bb);
-    f.start_bb(&done_bb);
-    grid_barrier(f);
-    let base32 = f.ins(&format!("load atomic i32, ptr @{basen} {}monotonic, align 4", atom_scope(f, "monotonic")));
-    let base = f.ins(&format!("sext i32 {base32} to i64"));
+    let succ_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
+    f.emit(format!("store i64 0, ptr {succ_slot}"));
+    let j_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
+    f.emit(format!("store i64 0, ptr {j_slot}"));
+    let head = f.new_bb("riowhead");
+    let body = f.new_bb("riowbody");
+    let done = f.new_bb("riowdone");
+    f.br(&head);
+    f.start_bb(&head);
+    let j = f.ins(&format!("load i64, ptr {j_slot}"));
+    let cont = f.ins(&format!("icmp ult i64 {j}, {glane}"));
+    f.cbr(&cont, &body, &done);
+    f.start_bb(&body);
+    let joff = f.ins(&format!("mul i64 {j}, 8"));
+    let jp = f.ins(&format!("getelementptr i8, ptr {buf_cnt}, i64 {joff}"));
+    let cntj = f.ins(&format!("load i64, ptr {jp}"));
+    let succ = f.ins(&format!("load i64, ptr {succ_slot}"));
+    let room0 = f.ins(&format!("sub i64 {cap}, {base}"));
+    let room = f.ins(&format!("sub i64 {room0}, {succ}"));
+    let nonneg = f.ins(&format!("icmp sge i64 {room}, 0"));
+    let fitsj = f.ins(&format!("icmp sle i64 {cntj}, {room}"));
+    let take = f.ins(&format!("and i1 {nonneg}, {fitsj}"));
+    let addj = f.ins(&format!("add i64 {succ}, {cntj}"));
+    let new_succ = f.ins(&format!("select i1 {take}, i64 {addj}, i64 {succ}"));
+    f.emit(format!("store i64 {new_succ}, ptr {succ_slot}"));
+    let nj = f.ins(&format!("add i64 {j}, 1"));
+    f.emit(format!("store i64 {nj}, ptr {j_slot}"));
+    f.br(&head);
+    f.start_bb(&done);
+    let succ = f.ins(&format!("load i64, ptr {succ_slot}"));
+    let room0 = f.ins(&format!("sub i64 {cap}, {base}"));
+    let room = f.ins(&format!("sub i64 {room0}, {succ}"));
+    let nonneg = f.ins(&format!("icmp sge i64 {room}, 0"));
+    let fitsj = f.ins(&format!("icmp sle i64 {count}, {room}"));
+    let fits = f.ins(&format!("and i1 {nonneg}, {fitsj}"));
     let buf = f.ins(&format!("load ptr, ptr {bufp}"));
-    let idx = f.ins(&format!("add i64 {base}, {}", prefix.v));
+    let idx = f.ins(&format!("add i64 {base}, {succ}"));
     let off = f.ins(&format!("mul i64 {idx}, {esize}"));
     let place = f.ins(&format!("getelementptr i8, ptr {buf}, i64 {off}"));
-    let s1 = f.ins(&format!("insertvalue %gab.slice undef, ptr {place}, 0"));
-    let s2 = f.ins(&format!("insertvalue %gab.slice {s1}, i64 {count}, 1"));
+    let ptr = f.ins(&format!("select i1 {fits}, ptr {place}, ptr {buf}"));
+    let len = f.ins(&format!("select i1 {fits}, i64 {count}, i64 0"));
+    let s1 = f.ins(&format!("insertvalue %gab.slice undef, ptr {ptr}, 0"));
+    let s2 = f.ins(&format!("insertvalue %gab.slice {s1}, i64 {len}, 1"));
     store_value(f, &slice_ty, &out_slot, &s2);
     let loaded = load_value(f, &slice_ty, &out_slot)?;
-    Ok(ok_wrap(ty.clone(), loaded))
+    let (et, ev, flag) = rejected_count(f, &count, &fits)?;
+    let mut out = Val::new(ty.clone(), loaded);
+    out.fail = Some((et, ev));
+    out.fail_flag = Some(flag);
+    Ok(out)
 }
 
 fn appender_take_back(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {

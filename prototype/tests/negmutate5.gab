@@ -1,0 +1,23 @@
+// Mutation holes found by chk6 (derived entry calls: dispatch, run,
+// indirect, prepare, scoped start).
+use compute.radix;
+use compute.histogram.ComputeBoard;
+declare board: platform[ComputeBoard];
+fn zero_(xs: &mut []u32) on batch { accelerator.fill_zero(target: xs); }
+fn plain(xs: &mut []u32) { }
+fn d1(q: &mut accelerator.queue[radix.board.gpu], a: &mut lent[[]u32, radix.board.gpu, .read_write]) { let t = zero_.bogus(q, xs: a) else return; } // name-unknown
+fn d2(q: &mut accelerator.queue[radix.board.gpu], a: &mut lent[[]u32, radix.board.gpu, .read_write]) { let t = plain.dispatch(q, xs: a) else return; } // entry-called
+fn d4(q: &mut accelerator.queue[radix.board.gpu], a: &mut lent[[]u32, radix.board.gpu, .read_write]) { zero_.dispatch(q, xs: a); } // failure-unhandled
+fn d6(q: &mut accelerator.queue[radix.board.gpu], a: &mut lent[[]u32, radix.board.gpu, .read_write]) { let t = zero_.dispatch(1, xs: a) else return; } // type-mismatch
+fn prep2(x: u32) -> u32 { return x; }
+fn d3(p: own[pages]) -> own[execution] else Failed { return prep2.prepare(1, stack: p) else e { e.arguments.stack.free(); fail Failed(); } } // type-mismatch
+fn k2(xs: &mut []u32) on grid(1) { }
+fn i1(xs: &mut []u32) on batch { k2.indirect(xs); } // argument-mismatch
+fn i2(xs: &mut []u32) on batch { k2.indirect(groups: 1, xs); } // type-mismatch
+fn double2(xs: &mut []u32) on grid(xs.len, group: 64) { xs[lane.index] *%= 2; }
+fn r1(q: &mut accelerator.queue[board.gpu], a: &mut lent[[]u32, board.gpu, .read_write]) else Failed uses machine, wait event { let done = double2.run(q, xs: a, until: 1)?; } // type-mismatch
+fn r2(q: &mut accelerator.queue[board.gpu], a: &mut lent[[]u32, board.gpu, .read_write]) else Failed uses machine, wait event { let done = double2.run(q, xs: a)?; } // deadline-missing
+declare app: domain(memory: 512 << 10);
+static answered: atomic[u64] = atomic.new(0);
+fn forever() on worker(domain: app, count: 1, endless: true) { loop { answered.add(1, .relaxed); } }
+fn s1() { with jobs = parallel.scope() { forever.spawn(jobs) else { } } } // deadline-missing

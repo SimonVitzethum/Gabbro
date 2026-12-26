@@ -1,0 +1,16 @@
+// Mutation holes found by chk6 (loading: names hidden, private imports,
+// interfaces implemented without their parents, wrong contracts).
+use std.ordered.Node; // access-private
+fn use_node(n: &Node[u32, u32]) -> u32 { return 0; }
+fn old() -> u32 { return 1; } // name-twice
+pub interface I { fn a(self: &Self) -> u32; }
+pub interface J: I { fn b(self: &Self) -> u32; } // contract-mismatch
+pub record RR { pub v: u32; }
+implement J for RR { fn b(self: &Self) -> u32 { return 1; } }
+implement Nope for RR { fn m(self: &Self) -> u32 { return 1; } } // name-unknown
+pub interface II { fn m(self: &Self) -> u32; }
+pub record SS { pub v: u32; }
+implement II for SS { fn extra(self: &Self) -> u32 { return 1; } } // contract-mismatch
+implement II for SS { fn m(self: &Self, x: u32) -> u32 { return x; } } // contract-mismatch
+pub record GG[T: type] { pub v: T; }
+fn GG.bad[T: type](self: &Self) -> u32 { return 0; } // name-twice

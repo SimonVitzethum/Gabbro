@@ -64,7 +64,7 @@ fn entry(doc: &Doc, r: &mut Report) {
                     let w = w.g(0);
                     if all.contains(w) && w.starts_with(char::is_lowercase) && !entry.contains(w) && !joining.contains(&w) {
                         let text = format!("{w} in {}:{} is not in the entry part", f.path().display(), i + 1);
-                        r.refusals.push(Refusal { file: "SYNTAX", line: 0, name: "table", text });
+                        r.refusals.push(Refusal { file: "SYNTAX", line: 0, name: "table", text, site: 0 });
                     }
                 }
             }
@@ -93,7 +93,7 @@ pub fn run(s: &mut Sem, doc: &Doc) -> Report {
         for c in quoted.iter().map(|c| c.g(1)) {
             let mut bad = |t: &str| {
                 let text = format!("{t} in {}", c.chars().take(70).collect::<String>());
-                r.refusals.push(Refusal { file: "SYNTAX", line: i + 1, name: "name-unknown", text });
+                r.refusals.push(Refusal { file: "SYNTAX", line: i + 1, name: "name-unknown", text, site: 0 });
             };
             for m in rx(r"((?:\w+\.)*)(\w+)(?:::\[[^\]]*\])?\(").all(c) {
                 let (path, n) = (m.g(1), m.g(2));

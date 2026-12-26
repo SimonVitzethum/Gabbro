@@ -1,0 +1,5 @@
+// Mutation holes found by chk6 (field access: an interface that is not
+// in sight, and a case that a union does not have).
+fn a(x: u32) -> u32 { return x.name(); } // name-unknown
+union Holds { r(&u32); }
+fn u3() { Holds.bogus; } // name-unknown

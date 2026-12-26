@@ -23,7 +23,8 @@ pub fn run(s: &Sem) -> Report {
             if wrong {
                 let text = format!("{}: {k}", p.full(d));
                 let file = crate::base::name::name(&x.at.0);
-                report.refusals.push(Refusal { file, line: x.at.1 as usize, name: "clause-unmet", text });
+                let site = crate::mutate::site_for_vc("clause-unmet");
+                if !crate::mutate::is_muted(site) { report.refusals.push(Refusal { file, line: x.at.1 as usize, name: "clause-unmet", text, site }); }
             }
             *tot.entry(k).or_default() += 1;
         };

@@ -167,6 +167,7 @@ impl<'a> Fun<'a> {
             called: BTreeSet::new(),
         }
     }
+    #[track_caller]
     pub fn err(&mut self, l: usize, n: Name, text: impl Into<String>) {
         self.c.err(l, n, text);
     }

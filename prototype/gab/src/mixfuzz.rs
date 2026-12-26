@@ -194,3 +194,57 @@ pub fn accepted(d: &Doc, reader: &Arc<Reader>, text: &str) -> Option<String> {
     }
     why
 }
+
+/// A large mixture: K ordinary mix programs, their declarations renamed apart and merged
+/// into one program whose `main` runs every block's checks in its own braces. The result
+/// is still known by construction (exit 0 iff every block behaves), only larger: the
+/// features meet each other in one program instead of five at a time.
+pub fn gen_big_program(seed: u64, target_lines: usize) -> String {
+    const NAMES: [&str; 13] = ["BoxA", "BoxB", "Apply", "addv", "Job", "Cap", "capped", "tick", "fill", "Kept", "mayfail", "dfe", "choices"];
+    let rename = |text: &str, k: usize| -> String {
+        let mut out = text.to_string();
+        for n in NAMES {
+            let rx = crate::base::rx::rx(&format!(r"\b{}\b", n));
+            let mut done = String::new();
+            let mut pos = 0;
+            for m in rx.all(&out) {
+                done.push_str(&out[pos..m.start()]);
+                done.push_str(&format!("{n}_{k}"));
+                pos = m.end();
+            }
+            done.push_str(&out[pos..]);
+            out = done;
+        }
+        out
+    };
+    let mut decls = String::from("\ndeclare app: domain(memory: 1 << 20);\n");
+    let mut checks: Vec<String> = vec![];
+    let mut uses: Vec<String> = vec![];
+    let mut lines = 2usize;
+    for k in 0..40usize {
+        let sub = gen_program(seed.wrapping_add((k as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)));
+        let Some(mi) = sub.find("\nfn main() -> u8 on start") else { continue };
+        let (decl, mainpart) = sub.split_at(mi);
+        let decl = decl.replace("\ndeclare app: domain(memory: 1 << 20);\n", "");
+        let head_end = mainpart.find('{').expect("main body");
+        let header = &mainpart[..head_end];
+        if let Some(u) = header.find(" uses ") {
+            for one in header[u + 6..].split(", ") {
+                let one = rename(one.trim(), k);
+                if !one.is_empty() && !uses.contains(&one) {
+                    uses.push(one);
+                }
+            }
+        }
+        let body = &mainpart[head_end + 1..mainpart.rfind('}').expect("main end")];
+        let body = body.replace("return 0;\n", "");
+        decls.push_str(&rename(&decl, k));
+        lines += decl.matches('\n').count() + body.matches('\n').count();
+        checks.push(format!("{{\n{}\n}}", rename(&body, k)));
+        if lines >= target_lines {
+            break;
+        }
+    }
+    let alloc = if uses.is_empty() { String::new() } else { format!(" uses {}", uses.join(", ")) };
+    format!("{decls}\nfn main() -> u8 on start{alloc} {{\n{}\nreturn 0;\n}}\n", checks.join("\n"))
+}

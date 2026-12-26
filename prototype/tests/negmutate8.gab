@@ -1,0 +1,15 @@
+// Mutation holes found by chk6 (declarations: kinds, interface faces,
+// library names, clause names, kernel form, type arguments, joins).
+declare thing: u32; // declaration-argument
+declare ch: channel[u32]; // declaration-argument
+pub interface IF { fn m(self: &Self) -> u32; }
+pub record RR { pub v: u32; }
+implement IF for RR { fn m(self: &Self) -> u32 uses wait { return 1; } } // contract-mismatch
+fn lib() -> u32 { let y = map.get(1); return 0; } // name-unknown
+fn fall() -> never { let x: u32 = 1; } // return-missing
+fn cl() on worker(domain: nosuchdomain, count: 1) { } // name-unknown
+fn kern(xs: &mut []u32) on grid(8, group: 8, subgroup: 3) { } // kernel-form
+fn arrlen(x: &[std.ordered.MOST]u8) -> u32 { return 0; } // access-private
+fn optarg(x: optional[u32, u32]) -> u32 { return 0; } // argument-mismatch
+fn plain() { }
+fn w(s: started[plain]) { s.wait(); } // entry-called

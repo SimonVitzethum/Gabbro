@@ -648,3 +648,255 @@ pub fn run_mix(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
     println!("run-mix-fuzz: {count} generated, {accepted} accepted by sem/bor/rules/hold/hand, {refused} refused, {ran} executed exit 0, {findings} findings");
     findings == 0
 }
+
+// ---- template fuzzers (temfuzz): correct by construction, one fault in every tenth ----
+
+fn temp_pair(d: &Doc, reader: &Arc<Reader>, path: &str, vc_ok: bool, stem: &str) -> Result<(i32, String), String> {
+    let checked = build_run(d, reader, path, true, &format!("{stem}c"));
+    let plain = build_run(d, reader, path, false, &format!("{stem}p"));
+    match (&checked, &plain) {
+        (Err(e), _) => Err(format!("--check build: {e}")),
+        (_, Err(e)) => Err(format!("plain build: {e}")),
+        (Ok((c1, o1)), Ok((c2, o2))) => {
+            if *c1 == 124 || *c2 == 124 {
+                Err(format!("timeout (check {c1}, plain {c2})"))
+            } else if *c1 != *c2 && (*c1 >= 128 || *c2 >= 128) {
+                Err(format!("crash (check exits {c1}, plain exits {c2}); output: {}", o1.trim()))
+            } else if c1 != c2 || o1 != o2 {
+                if vc_ok {
+                    Err(format!("observable difference: --check exits {c1} with {:?}, plain exits {c2} with {:?}", o1.trim(), o2.trim()))
+                } else {
+                    Ok((*c2, plain_note(o2)))
+                }
+            } else {
+                Ok((*c2, o2.clone()))
+            }
+        }
+    }
+}
+
+fn plain_note(o: &str) -> String {
+    o.to_string()
+}
+
+pub fn run_borrow_temp(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
+    let dir = std::path::PathBuf::from(std::env::var("GAB_EMIT_OUT").unwrap_or_else(|_| "prototype/emit-out".into()));
+    let _ = std::fs::create_dir_all(&dir);
+    let (mut accepted, mut refused, mut ran, mut findings, mut mutant_accepted) = (0usize, 0usize, 0usize, 0usize, 0usize);
+    for i in 0..count {
+        let mutant = i % 10 == 9;
+        let s = seed.wrapping_add((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
+        let probe = crate::temfuzz::gen_borrow(s, mutant);
+        let mut text = crate::borfuzz::PREAMBLE.to_string();
+        text.push_str(&probe);
+        text.push_str(HARNESS);
+        let base = format!("btemp{i}.gab");
+        let path = dir.join(&base);
+        if std::fs::write(&path, &text).is_err() { continue; }
+        let start = crate::borfuzz::PREAMBLE.matches('\n').count() + 1;
+        let (base_ok, vc_ok) = probe_accepted(d, reader, &base, &text, start, start + probe.matches('\n').count());
+        if mutant {
+            if base_ok {
+                mutant_accepted += 1;
+                findings += 1;
+                println!("finding btemp{i}: mutated program accepted:\n{probe}");
+            } else {
+                refused += 1;
+            }
+            continue;
+        }
+        if !base_ok {
+            refused += 1;
+            if std::env::var("RUN_TEMP_DEBUG").is_ok() { println!("btemp{i} refused (correct program)"); }
+            continue;
+        }
+        accepted += 1;
+        match temp_pair(d, reader, &path.to_string_lossy(), vc_ok, &format!("btemp{i}")) {
+            Err(e) => { findings += 1; println!("finding btemp{i}: {e}\n{text}"); }
+            Ok((code, _)) => {
+                ran += 1;
+                if code != 0 { findings += 1; println!("finding btemp{i}: exit {code}\n{text}"); }
+            }
+        }
+    }
+    println!("run-borrow-temp: {count} generated, {accepted} accepted correct, {refused} refused, {ran} executed, {mutant_accepted} mutants accepted, {findings} findings");
+    findings == 0
+}
+
+pub fn run_uninit_temp(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
+    let dir = std::path::PathBuf::from(std::env::var("GAB_EMIT_OUT").unwrap_or_else(|_| "prototype/emit-out".into()));
+    let _ = std::fs::create_dir_all(&dir);
+    let (mut accepted, mut refused, mut ran, mut findings, mut mutant_accepted) = (0usize, 0usize, 0usize, 0usize, 0usize);
+    for i in 0..count {
+        let mutant = i % 10 == 9;
+        let s = seed.wrapping_add((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
+        let probe = crate::temfuzz::gen_uninit(s, mutant);
+        let mut text = "declare app: domain(memory: 1 << 20);\n".to_string();
+        text.push_str(crate::uninitfuzz::PREAMBLE);
+        text.push_str(&probe);
+        text.push_str(UNINIT_HARNESS);
+        let base = format!("utemp{i}.gab");
+        let path = dir.join(&base);
+        if std::fs::write(&path, &text).is_err() { continue; }
+        let start = crate::uninitfuzz::PREAMBLE.matches('\n').count() + 2;
+        let (base_ok, vc_ok) = probe_accepted(d, reader, &base, &text, start, start + probe.matches('\n').count());
+        if mutant {
+            if base_ok {
+                mutant_accepted += 1;
+                findings += 1;
+                println!("finding utemp{i}: mutated program accepted:\n{probe}");
+            } else {
+                refused += 1;
+            }
+            continue;
+        }
+        if !base_ok {
+            refused += 1;
+            if std::env::var("RUN_TEMP_DEBUG").is_ok() { println!("utemp{i} refused (correct program)"); }
+            continue;
+        }
+        accepted += 1;
+        match temp_pair(d, reader, &path.to_string_lossy(), vc_ok, &format!("utemp{i}")) {
+            Err(e) => { findings += 1; println!("finding utemp{i}: {e}\n{text}"); }
+            Ok(_) => { ran += 1; }
+        }
+    }
+    println!("run-uninit-temp: {count} generated, {accepted} accepted correct, {refused} refused, {ran} executed, {mutant_accepted} mutants accepted, {findings} findings");
+    findings == 0
+}
+
+pub fn run_race_temp(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
+    let dir = std::path::PathBuf::from(std::env::var("GAB_EMIT_OUT").unwrap_or_else(|_| "prototype/emit-out".into()));
+    let _ = std::fs::create_dir_all(&dir);
+    let runs: usize = std::env::var("RUN_RACE_RUNS").ok().and_then(|v| v.parse().ok()).unwrap_or(3).max(1);
+    let (mut accepted, mut refused, mut ran, mut findings, mut mutant_accepted, mut tsan_runs) = (0usize, 0usize, 0usize, 0usize, 0usize, 0usize);
+    for i in 0..count {
+        let mutant = i % 10 == 9;
+        let s = seed.wrapping_add((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
+        let mut text = crate::racefuzz::PREAMBLE.replace("declare peer: party;\ndeclare ch: channel[u64] to peer;\n", "");
+        text.push_str(&crate::temfuzz::gen_race(s, mutant));
+        let base = format!("rtemp{i}.gab");
+        let path = dir.join(&base);
+        if std::fs::write(&path, &text).is_err() { continue; }
+        let path_s = path.to_string_lossy().into_owned();
+        let why = crate::mixfuzz::accepted(d, reader, &text);
+        if mutant {
+            if why.is_none() {
+                mutant_accepted += 1;
+                findings += 1;
+                println!("finding rtemp{i}: same-slot mutant accepted:\n{text}");
+            } else {
+                refused += 1;
+            }
+            continue;
+        }
+        if let Some(w) = why {
+            refused += 1;
+            if std::env::var("RUN_TEMP_DEBUG").is_ok() { println!("rtemp{i} refused (correct program): {w}"); }
+            continue;
+        }
+        accepted += 1;
+        let plain = build_run_san(d, reader, &path_s, false, &format!("rtemp{i}p"), None);
+        std::env::set_var("GAB_SANITIZE", "thread");
+        let tsan = build_run_san(d, reader, &path_s, false, &format!("rtemp{i}t"), Some("thread"));
+        std::env::remove_var("GAB_SANITIZE");
+        let mut note: Option<String> = None;
+        match (&plain, &tsan) {
+            (Err(e), _) => note = Some(format!("plain build: {e}")),
+            (_, Err(e)) => note = Some(format!("tsan build: {e}")),
+            (Ok((pc, _po)), Ok((tc, to))) => {
+                tsan_runs += 1;
+                let exe = dir.join(format!("rtemp{i}t"));
+                let mut out = to.clone();
+                let mut code = *tc;
+                for _ in 1..runs {
+                    let (c, o) = super::driver::run_process_pub(&exe, 10);
+                    tsan_runs += 1;
+                    out.push_str(&o);
+                    if code == 0 { code = c; }
+                }
+                if out.contains("ThreadSanitizer") {
+                    let first = out.lines().find(|l| l.contains("ThreadSanitizer")).unwrap_or("");
+                    note = Some(format!("ThreadSanitizer: {first}"));
+                } else if *pc != 0 || code != 0 {
+                    note = Some(format!("exit plain {pc}, tsan {code}"));
+                }
+            }
+        }
+        match note {
+            Some(e) => { findings += 1; println!("finding rtemp{i}: {e}\n{text}"); }
+            None => { ran += 1; }
+        }
+    }
+    println!("run-race-temp (tsan): {count} generated, {accepted} accepted correct, {refused} refused, {ran} executed plain, {tsan_runs} tsan runs, {mutant_accepted} mutants accepted, {findings} findings");
+    findings == 0
+}
+
+/// run-mixbig-fuzz: large mixtures (mixfuzz::gen_big_program, 200..1000 lines). Judge per
+/// program: accepted by sem/bor/rules/hold/hand, then plain, --check and ASan builds all
+/// exit 0 with the same (empty) output, ASan reports nothing (leaks included), and the
+/// plain binary's --stack-report deepest use stays within its computed need.
+pub fn run_mixbig(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
+    let dir = std::path::PathBuf::from(std::env::var("GAB_EMIT_OUT").unwrap_or_else(|_| "prototype/emit-out".into()));
+    let _ = std::fs::create_dir_all(&dir);
+    let (mut accepted, mut refused, mut ran, mut findings, mut lines_total) = (0usize, 0usize, 0usize, 0usize, 0usize);
+    for i in 0..count {
+        let s = seed.wrapping_add((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
+        let mut rng = crate::base::rng::Rng(s ^ 0xB160);
+        let target = 200 + rng.to(801);
+        let text = crate::mixfuzz::gen_big_program(s, target);
+        let nlines = text.matches('\n').count();
+        lines_total += nlines;
+        if let Some(why) = crate::mixfuzz::accepted(d, reader, &text) {
+            refused += 1;
+            findings += 1;
+            println!("finding mixbig{i}: refused ({why}) lines={nlines}:\n{text}");
+            continue;
+        }
+        accepted += 1;
+        let path = dir.join(format!("mixbig{i}.gab"));
+        if std::fs::write(&path, &text).is_err() { continue; }
+        let path_s = path.to_string_lossy().into_owned();
+        let plain = build_run_san(d, reader, &path_s, false, &format!("mixbig{i}p"), None);
+        let checked = build_run_san(d, reader, &path_s, true, &format!("mixbig{i}c"), None);
+        std::env::set_var("GAB_SANITIZE", "address");
+        let asan = build_run_san(d, reader, &path_s, false, &format!("mixbig{i}a"), Some("address"));
+        std::env::remove_var("GAB_SANITIZE");
+        let mut note: Option<String> = None;
+        match (&plain, &checked, &asan) {
+            (Err(e), _, _) => note = Some(format!("plain build: {e}")),
+            (_, Err(e), _) => note = Some(format!("--check build: {e}")),
+            (_, _, Err(e)) => note = Some(format!("asan build: {e}")),
+            (Ok((pc, po)), Ok((cc, co)), Ok((ac, ao))) => {
+                if ao.contains("AddressSanitizer") || ao.contains("LeakSanitizer") {
+                    let first = ao.lines().find(|l| l.contains("Sanitizer")).unwrap_or("");
+                    note = Some(format!("asan: {first}"));
+                } else if *pc != 0 || *cc != 0 || *ac != 0 || po != co {
+                    note = Some(format!("exits plain {pc} check {cc} asan {ac}; outputs {:?} / {:?}", po.trim(), co.trim()));
+                }
+            }
+        }
+        if note.is_none() {
+            // Stack: --stack-report prints need and deepest per entry that ends.
+            let exe = dir.join(format!("mixbig{i}p"));
+            if let Ok(out) = std::process::Command::new(&exe).arg("--stack-report").output() {
+                let text_out = String::from_utf8_lossy(&out.stdout);
+                for line in text_out.lines() {
+                    let nums: Vec<i64> = line.split(|c: char| !c.is_ascii_digit() && c != '-').filter_map(|w| w.parse().ok()).collect();
+                    if line.contains("need") && nums.len() >= 2 {
+                        let (need, deep) = (nums[0], *nums.iter().max().unwrap_or(&0));
+                        if deep > need && need > 0 {
+                            note = Some(format!("stack deepest {deep} over need {need}: {line}"));
+                        }
+                    }
+                }
+            }
+        }
+        match note {
+            Some(e) => { findings += 1; println!("finding mixbig{i}: {e} lines={nlines}\n{text}"); }
+            None => { ran += 1; }
+        }
+    }
+    println!("run-mixbig-fuzz: {count} generated, {accepted} accepted, {refused} refused, {ran} executed (plain+check+asan), {lines_total} lines total, {findings} findings");
+    findings == 0
+}
