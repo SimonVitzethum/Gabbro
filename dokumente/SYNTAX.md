@@ -57,7 +57,7 @@ A program is a set of modules. The root module declares what exists for the whol
 ```gabbro
 use std.files;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 64 * MiB, ready: 16 * MiB);
 
 fn main() -> u8 on start {
     files.print("hello\n") else return 1;
@@ -69,7 +69,7 @@ The next one needs no system: `console` is somebody outside, reached by a channe
 (section 12.3).
 
 ```gabbro
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 declare console: party;
 declare log: channel[u64] to console;
 
@@ -297,7 +297,7 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | Kind | Arguments | Declares |
 |---|---|---|
 | `level` | `above: level_name` | a security level above a named one; `level.public` and `level.secret` exist (13.1) |
-| `domain` | `memory: usize, level?: level_name, share?: u8, isolated?: bool, node?: u16` | an isolation domain, `.public` if no `level` is given, with limits of memory, in bytes, and of processor time (15, 18.4); the node its memory comes from (16.12) |
+| `domain` | `memory: usize, ready?: usize, level?: level_name, share?: u8, isolated?: bool, node?: u16` | an isolation domain, `.public` if no `level` is given, with limits of memory, in bytes, and of processor time (15, 18.4); `ready` of the `memory` is really there before the entry begins, and more `ready` than `memory` is [`budget-exceeded`]; the node its memory comes from (16.12) |
 | `party` | `level?: level_name, domain?: domain, signs?: [32]u8` | somebody outside: a service, a peer, a host, a person; `level` is what it may learn, `.public` if none is given, `signs` the key that its signatures fit |
 | `channel[T: wire]` | `level?: level_name` | `to p`: messages in one direction; `level` is the highest that is sent, without it that of `p` (12.3) |
 | `question[Q: wire, R: wire]` | `level?: level_name, random?: random.Source, start?: register_name, by?: interrupt, value?: register_name` | `to p`: a request with an answer (12.3, 13.4, 17.1) |
@@ -516,6 +516,14 @@ pub const cache_line: usize;
 pub const vector_bytes: usize;
 pub fn has(c: capability) -> bool;
 pub fn flag(name: &[]u8, default: bool) -> bool;
+```
+
+```gabbro
+// gabbro/core.gab, continued
+pub const KiB: usize = 1 << 10;
+pub const MiB: usize = 1 << 20;
+pub const GiB: usize = 1 << 30;
+pub const TiB: usize = 1 << 40;
 ```
 
 ## 6. Types and values
@@ -1031,7 +1039,7 @@ a place as a value, or a name in a test, a platform or an attribute counts as a 
 literal stand on their own.
 
 ```gabbro
-declare app: domain(memory: 1 << 20);
+declare app: domain(memory: 1 * MiB);
 
 fn counted(x: u32) -> u32 { return x + 1; }
 fn never_called(x: u32) -> u32 { return x + 2; } // refused [value-unused]
@@ -2074,7 +2082,7 @@ lanes` into the core, where a body has nothing else.
 `p`, `on p, lanes` the workers, each with vectors. The body stays the one of a single element.
 
 ```gabbro
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 declare crew: workers;
 
 fn scale(xs: &mut []f32, factor: f32) {
@@ -2160,7 +2168,7 @@ part or up to the next wait of the task it has begun; a new one begins with the 
 ```gabbro
 use std.text;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 declare crew: workers;
 
 fn sum(xs: &[]u64, handoff: &host.Handoff) -> u64 uses wait, machine {
@@ -2899,7 +2907,7 @@ or a driver, has its tests in one of their own with 16 MiB:
 ```gabbro
 use std.text;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 fn reads_numbers() -> bool on test { return (text.read_integer::[u64]("17") else 0) == 17; }
 ```
@@ -2911,7 +2919,7 @@ section 11.2). A `started` is waited for, or given up with `s.detach()`, which o
 `endless: true` allow [`value-leaked`].
 
 ```gabbro
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 fn count_all(xs: own[[]u64]) -> u64 on worker(count: 4) {
     let mut n: u64 = 0;
@@ -2962,7 +2970,7 @@ three pass through memory of the kernel when the processor is taken away, so `st
 ```gabbro
 use std.queue.Shared;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 static requests: Shared[u64, 256] = Shared.new();
 static answered: atomic[u64] = atomic.new(0);
@@ -3302,7 +3310,7 @@ of the record; a plain access to one it does not hold is refused [`race-possible
 ```gabbro
 use std.ring, std.ring.Receiver, std.ring.Sender;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 fn measure(mut to: Sender[u32, 64]) on worker {
     for i in 0 ..< 1000 { to.push(i as u32) else { } }  // Full: this value is lost
@@ -3915,7 +3923,7 @@ decides whether a deadline is made or asked for. When this happens may still fol
 the hardware, below. So a program with secrets has time limits in the one domain that holds the secrets:
 
 ```gabbro
-declare vault: domain(level: .secret, memory: 8 << 20);
+declare vault: domain(level: .secret, memory: 8 * MiB);
 declare clerk: party;
 declare next_number: question[u64, u64] to clerk;
 declare friend: party(level: .secret);
@@ -3944,7 +3952,7 @@ labelled type like for any other, by a body that keeps to this section. A layout
 of a `secret[L]` each field and `bytes_of` are labelled.
 
 ```gabbro
-declare app: domain(level: .secret, memory: 8 << 20);
+declare app: domain(level: .secret, memory: 8 * MiB);
 declare friend: party(level: .secret);
 declare anybody: party;
 declare letters: channel[u64] to friend;
@@ -4996,7 +5004,7 @@ takes one line. What a program gives away it no longer has, so whoever reads the
 ```gabbro
 use std.list.List, std.pipes, std.pipes.Incoming, std.programs.Order;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 /// What the compiler `file` says of itself.
 fn version_of(file: &[]u8) -> List[u8] else Failed {
@@ -5037,8 +5045,11 @@ timer of the system that is waited for together with the connection, as in
 `with time.limit(d) { ... } else { ... }` runs a block that must end within `d`: interrupts and preemption are off, no
 wait, no allocation and no unbounded loop occurs in it, and its bound follows from the duration rows of the target
 [`time-unproven`]. If a non-maskable event delays it, the `else` block runs after it. `time.pause_at_least(d)` bounds
-from below. `declare control: domain(memory: 512 << 10, share: 20);` gives a domain at most `memory` bytes and at least
-`share` hundredths of each period. The sum of the shares of a processor is at most 100 [`budget-exceeded`].
+from below. `declare control: domain(memory: 512 * KiB, share: 20);` gives a domain at most `memory` bytes and at least
+`share` hundredths of each period. The sum of the shares of a processor is at most 100 [`budget-exceeded`]. `ready`
+states how many of the `memory` bytes are really there before the entry begins: the host gives them when the program
+starts, and if it cannot, the program does not start and says so [`budget-exceeded` covers `ready` over `memory`].
+Without `ready` nothing is taken before it is used; it changes durations, never a result.
 
 **Steps.** `costs`, `hold_steps`, `share` and `deadline` count the same thing, instructions of the core text:
 
@@ -5055,7 +5066,7 @@ step takes at most is a duration row of the target.
 counted from the last one and not from now, so it does not drift, and a pass that was late is made up for at once:
 
 ```gabbro
-declare control: domain(memory: 512 << 10, share: 20);
+declare control: domain(memory: 512 * KiB, share: 20);
 
 layout Motor { position: register[u32, .read] at 0; power: register[u32, .write] at 4; }
 interface Axis { declare motor: device[Motor]; }
@@ -6508,7 +6519,7 @@ Such a function is a *kernel*. A whole program with one, which doubles 1024 numb
 // compute/first.gab, whole
 use compute.histogram.ComputeBoard;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 declare board: platform[ComputeBoard];
 
 /// Runs once for each place of `xs`, 64 lanes side by side.
@@ -7633,7 +7644,7 @@ pub fn line[N: usize](
 // gather/main.gab, the program file for both targets
 use report, std.files, std.text, tallies.Tallies;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 static visits: Tallies[4] = Tallies.new();
 
@@ -8697,7 +8708,7 @@ column has what a program usually changes.
 The refusals that a new program meets first, each in the line where it stands:
 
 ```gabbro
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 interface Desk { declare lamp: device[Lamp]; }
 
@@ -8933,18 +8944,18 @@ the end of the block that contains it, so not in the `else` block of its own `le
 
 <!-- core names -->
 ```text
-Apart Busy Draining Empty ExecutableFormat Failed Fault Field LaneScope Malformed NotStarted OutOfMemory Outside
-Overflow Quarantined RegisterAccess Rejected ScanKind Sequence Spent Stale Timeout Trigger Unsupported Usage Walk
-accelerator align_of appender atomic atomic_word be bf16 bits_as block bool bytes_of caused_by channel cleared common
-convert copied copying costs_of cursor deadline decode decode_mut device device_address device_part domain drain
-driver durable either ended erase executable execution f16 f32 f64 f8 f8_wide fault_kind fields floating flushed fma
-grid grid_id group group_id group_memory handle integer interrupt inverted isize key key_purpose lane lane_id lent
-less_one level link lock_use locked memory messages never number offsets optional order outside_call own pages party
-passes pending per_context per_cpu pipeline plain platform policy pool precision project protected protection provides
-published question rank readable register register_value register_word retired reveal right same_bits saturate secret
-select session session_side signed_question size_of slot space started static_choice stored subgroup subgroup_id
-system_register tag_context timing_channel traffic_keys unit units unwritten usize view wide wire workers wrap writer
-zeroable
+Apart Busy Draining Empty ExecutableFormat Failed Fault Field GiB KiB LaneScope Malformed MiB NotStarted OutOfMemory
+Outside Overflow Quarantined RegisterAccess Rejected ScanKind Sequence Spent Stale TiB Timeout Trigger Unsupported
+Usage Walk accelerator align_of appender atomic atomic_word be bf16 bits_as block bool bytes_of caused_by channel
+cleared common convert copied copying costs_of cursor deadline decode decode_mut device device_address device_part
+domain drain driver durable either ended erase executable execution f16 f32 f64 f8 f8_wide fault_kind fields floating
+flushed fma grid grid_id group group_id group_memory handle integer interrupt inverted isize key key_purpose lane
+lane_id lent less_one level link lock_use locked memory messages never number offsets optional order outside_call own
+pages party passes pending per_context per_cpu pipeline plain platform policy pool precision project protected
+protection provides published question rank readable register register_value register_word retired reveal right
+same_bits saturate secret select session session_side signed_question size_of slot space started static_choice stored
+subgroup subgroup_id system_register tag_context timing_channel traffic_keys unit units unwritten usize view wide
+wire workers wrap writer zeroable
 ```
 <!-- end -->
 

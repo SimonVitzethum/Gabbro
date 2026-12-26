@@ -1,5 +1,5 @@
 use std.files;
-declare app: domain(level: .secret, memory: 64 << 20);
+declare app: domain(level: .secret, memory: 64 * MiB);
 declare rawtag: tag_context(raw: true);
 declare namedctx: tag_context(both_sides: true);
 declare shown: reveal(from_level: .secret, by: judged, times: 8);

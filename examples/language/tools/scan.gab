@@ -3,7 +3,7 @@
 
 use std.text;
 
-declare app: domain(memory: 1 << 20);
+declare app: domain(memory: 1 * MiB);
 
 /// What a field takes from the text up to the next part of the form.
 pub interface Scanned {

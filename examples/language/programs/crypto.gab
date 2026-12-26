@@ -5,7 +5,7 @@
 
 use std.files, std.text;
 
-declare vault: domain(level: .secret, memory: 32 << 20);
+declare vault: domain(level: .secret, memory: 32 * MiB);
 declare rules: policy(open_channel: .instruction_time);
 declare verdicts: reveal(from_level: .secret, by: seal_roundtrip, times: 4);
 declare shown: reveal(from_level: .secret, by: judged_word, values: 4);

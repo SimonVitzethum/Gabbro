@@ -7,7 +7,7 @@
 
 use std.files, std.list.List, std.pipes, std.programs, std.short.Short, std.text;
 
-declare app: domain(memory: 64 << 20);
+declare app: domain(memory: 64 * MiB);
 
 const MAX_JOB: usize = 1 << 16;
 const MOST_STEPS: usize = 32;

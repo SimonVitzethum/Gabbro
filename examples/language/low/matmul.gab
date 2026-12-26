@@ -8,7 +8,7 @@
 // The product overwrites `c`: it is zeroed first, then the blocked form accumulates into it. Shapes are
 // extents of views, so the requires are equalities of extents and every index is decided from them.
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 declare crew: workers(count: 4);
 declare rules: policy(vectors: &[64]);
 

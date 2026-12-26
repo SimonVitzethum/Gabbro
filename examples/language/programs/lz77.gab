@@ -6,7 +6,7 @@
 
 use std.files, std.list.List;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 const WINDOW: usize = 4096;
 const LONGEST_MATCH: usize = 130;

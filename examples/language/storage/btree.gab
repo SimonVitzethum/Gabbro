@@ -3,7 +3,7 @@
 
 use std.files, std.text, gabbro.memory.arena, gabbro.memory.item;
 
-declare app: domain(memory: 16 << 20);
+declare app: domain(memory: 16 * MiB);
 
 /// Keys of a node at most: odd, so a full one is two halves and the key between them.
 const FULL: usize = 7;

@@ -1,7 +1,7 @@
 // Reads a JSON text into a tree that lies in an arena, and prints how many values it has and the sum of its numbers.
 use std.files, gabbro.memory.arena, gabbro.memory.item, std.text;
 
-declare app: domain(memory: 512 << 20);
+declare app: domain(memory: 512 * MiB);
 
 const DEEPEST: usize = 64;
 
