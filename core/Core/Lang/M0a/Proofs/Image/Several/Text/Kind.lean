@@ -47,6 +47,18 @@ def Lap.served (L : Lap) : Place :=
 def Lap.Here (L : Lap) (σ : Sight) : Prop :=
   (∃ x, Meets σ (L.first x)) ∨ Meets σ L.second ∨ ∃ u, u ≠ L.v ∧ u < 2 ^ 64 ∧ Meets σ (L.third u)
 
+/-- One instruction of the loop takes the thread from `σ` to `τ`, and it is not served yet. -/
+inductive Lap.Turns (L : Lap) (σ τ : Sight) : Prop
+  | copy (x : Nat) : Meets σ (L.first x) → Meets τ L.second → L.Turns σ τ
+  | look (u : Nat) : Meets σ L.second → u ≠ L.v → u < 2 ^ 64 → Meets τ (L.third u) → L.Turns σ τ
+  | back (u : Nat) : u ≠ L.v → u < 2 ^ 64 → Meets σ (L.third u) → Meets τ (L.first u) → L.Turns σ τ
+
+theorem Lap.Turns.here {L : Lap} {σ τ : Sight} (h : L.Turns σ τ) : L.Here τ := by
+  cases h with
+  | copy x _ h => exact .inr (.inl h)
+  | look u _ h1 h2 h => exact .inr (.inr ⟨u, h1, h2, h⟩)
+  | back u _ _ _ h => exact .inl ⟨u, h⟩
+
 /-- What a thread in the loop brings: the instructions are there, its registers hold its number and the address of the
     one the lock serves, it waits for no other lock and holds only those of lower rank; and when it is served, it is one
     of `S`. -/
@@ -71,8 +83,8 @@ theorem Lap.Good.mono (h : L.Good img W S k) (hS : ∀ k σ, S k σ → S' k σ)
   ⟨h.text, h.num, h.small, h.addr, h.room, h.stand, h.others, fun σ hσ => hS _ _ (h.next σ hσ)⟩
 
 /-- **Each instruction of the loop** leads to the next one of it, or out of it where the thread is served. -/
-theorem Lap.Good.goes (h : L.Good img W S k) (hσ : L.Here σ) :
-    Goes img os hw W G (fun j τ => S j τ ∨ j = k ∧ L.Here τ) k σ := by
+theorem Lap.Good.turns (h : L.Good img W S k) (hσ : L.Here σ) :
+    Goes img os hw W G (fun j τ => S j τ ∨ j = k ∧ L.Turns σ τ) k σ := by
   obtain ⟨y, r, ht⟩ := h.text
   have twice : ∀ x y, put (put L.at_.reg .rax x) .rax y = put L.at_.reg .rax y := fun x y => by
     funext q
@@ -83,7 +95,7 @@ theorem Lap.Good.goes (h : L.Good img W S k) (hσ : L.Here σ) :
   have g2 : put L.at_.reg .rax L.v .rdi = 8 * W.turn L.l := (put_other (by exact nofun)).trans h.addr
   rcases hσ with ⟨x, hσ⟩ | hσ | ⟨u, hu, hlt, hσ⟩
   · obtain ⟨c1, c2⟩ := ht.at_ (p := L.first x) (i := 4) rfl rfl
-    refine Next.movRR c1 c2 (fun τ h5 => .inr ⟨rfl, .inr (.inl ?_)⟩) σ hσ
+    refine Next.movRR c1 c2 (fun τ h5 => .inr ⟨rfl, .copy x hσ ?_⟩) σ hσ
     refine ⟨h5.rip, h5.buf, h5.reg.trans ?_, h5.flags, h5.own, h5.val, h5.stand, h5.clean, h5.alone, h5.deal⟩
     show put (put L.at_.reg .rax x) .rax (put L.at_.reg .rax x .rsi) = put L.at_.reg .rax L.v
     rw [twice, g0]
@@ -91,14 +103,19 @@ theorem Lap.Good.goes (h : L.Good img W S k) (hσ : L.Here σ) :
     refine Next.look (l := L.l) (v := L.v) c1 c2
       (addr_zero g2 h.room)
       (show put L.at_.reg .rax L.v .rax = L.v from put_same.trans (word_id h.small)) (g0 L.v) h.small h.stand
-      (fun τ h5 => .inl (h.next τ h5)) (fun u hu hlt τ h5 => .inr ⟨rfl, .inr (.inr ⟨u, hu, hlt, ?_⟩)⟩) σ hσ
+      (fun τ h5 => .inl (h.next τ h5)) (fun u hu hlt τ h5 => .inr ⟨rfl, .look u hσ hu hlt ?_⟩) σ hσ
     exact ⟨h5.rip, h5.buf, h5.reg.trans (twice L.v u), h5.flags, h5.own, h5.val, h5.stand, h5.clean, h5.alone, h5.deal⟩
   · obtain ⟨c1, c2⟩ := ht.at_ (p := L.third u) (i := 6) rfl rfl
-    refine Next.jcc c1 c2 (fun τ h6 => .inr ⟨rfl, .inl ⟨u, h6.rip, h6.buf, h6.reg, trivial, h6.own,
+    refine Next.jcc c1 c2 (fun τ h6 =>
+      .inr ⟨rfl, .back u hu hlt hσ ⟨h6.rip, h6.buf, h6.reg, trivial, h6.own,
       h6.val, h6.stand, fun _ => h6.clean trivial, h6.alone, h6.deal⟩⟩) (fun τ h6 => ?_) σ hσ
     obtain ⟨h7, h8⟩ := h6.flags
     rw [show _ = _ from h7, flags_other hu h.small hlt] at h8
     cases h8
+
+theorem Lap.Good.goes (h : L.Good img W S k) (hσ : L.Here σ) :
+    Goes img os hw W G (fun j τ => S j τ ∨ j = k ∧ L.Here τ) k σ :=
+  (h.turns hσ).mono fun _ _ h1 => h1.imp_right fun h2 => ⟨h2.1, h2.2.here⟩
 
 /-- A set of threads a text can be followed with. -/
 structure Kind (img : SImage) (os : Os) (hw : SHw) (W : Sites) (G : Trail Γ) (S : Walk Γ → Sight → Prop) : Prop where
