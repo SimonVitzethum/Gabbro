@@ -835,11 +835,16 @@ pub fn ensure_kernel_globals(cx: &mut Cx) {
 pub fn bind_captures(f: &mut FnCtx, env_ty: &Ty) {
     let decl = f.cx.p.d(f.info.decl).clone_decl();
     let Some(body) = &decl.body else { return };
-    let free = super::ops::free_vars(body, &f.info.params.iter().map(|x| x.0.clone()).collect::<Vec<_>>());
     let tys: Vec<Ty> = match &*plain(env_ty) {
         Tk::Tup(v) => v.iter().map(|x| x.1.clone()).collect(),
         _ => vec![],
     };
+    // An env instance's parameters are the literal's explicit ones (the
+    // captures were trimmed in `instance_env`): free names are read against
+    // them, and each capture is bound to its env field below.
+    let all_params: Vec<String> = f.info.params.iter().map(|x| x.0.clone()).collect();
+    let explicit: Vec<String> = all_params.clone();
+    let free = super::ops::free_vars(body, &explicit);
     let lt = match f.cx.llty(env_ty) {
         Ok(x) => x,
         Err(_) => return,

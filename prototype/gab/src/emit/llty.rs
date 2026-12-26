@@ -65,7 +65,7 @@ impl Cx {
                     "half".into()
                 } else if &**n == "bf16" {
                     "bfloat".into()
-                } else if matches!(&**n, "secret" | "le" | "be" | "inverted" | "smooth" | "flat" | "exposed" | "register" | "flushed" | "cleared")
+                } else if matches!(&**n, "secret" | "le" | "be" | "inverted" | "smooth" | "flat" | "exposed" | "register" | "flushed" | "cleared" | "platform")
                     && !a.is_empty()
                 {
                     self.llty(&a[0])?
@@ -222,6 +222,12 @@ impl Cx {
             if has_stub {
                 return Ok("{ ptr, ptr }".into());
             }
+        }
+        // The optional of a held value stands as the held value itself
+        // (null is `.none`); see `nullable_optional`.
+        if &*decl.kind == "union" && &*decl.name == "optional" && args.first().is_some_and(|x| held(x).is_some()) {
+            let inner = args[0].clone();
+            return self.llty(&inner);
         }
         // A type alias stands for its type: `type Step = fn(x: u32) -> u32`
         // is the function type, not an empty record of its own.

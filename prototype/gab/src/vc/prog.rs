@@ -629,6 +629,13 @@ impl Prog {
             None => (self.core_idx(), if matches!(&**t, Tk::S(_)) { "slice".into() } else { ntype(t).into() }),
         };
         let r = self.method_raw(m, &o, n);
+        if r.is_none() && o == "driver" {
+            // A driver stands for its device: `driver[Console].write` is
+            // the `write` of Console.
+            if let Some(inner) = targs(t).first() {
+                return self.method(inner, n);
+            }
+        }
         if !self.active() {
             return r;
         }

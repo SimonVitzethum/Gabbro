@@ -61,6 +61,230 @@ impl Sem {
         }
     }
     /// The value of a constant as text, or the text itself.
+pub fn len_value(&mut self, expr: &str, types: &Bound, m: Mi) -> Option<u64> {
+    self.len_value_at(expr, types, m, 0)
+}
+
+fn len_value_at(&mut self, expr: &str, types: &Bound, m: Mi, depth: u32) -> Option<u64> {
+    // A constant that names itself through the bound, or a circle of
+    // constants, has no value here: unknown, never a walk without end.
+    if depth > 32 {
+        return None;
+    }
+    let x = self;
+    fn ws(s: &str, pos: &mut usize) {
+        while s.as_bytes().get(*pos).is_some_and(|c| c.is_ascii_whitespace()) {
+            *pos += 1;
+        }
+    }
+    fn eat(s: &str, pos: &mut usize, tok: &str) -> bool {
+        ws(s, pos);
+        if s[*pos..].starts_with(tok) {
+            *pos += tok.len();
+            true
+        } else {
+            false
+        }
+    }
+    fn ident(s: &str, pos: &mut usize) -> Option<String> {
+        ws(s, pos);
+        let bytes = s.as_bytes();
+        let start = *pos;
+        while *pos < bytes.len() && (bytes[*pos].is_ascii_alphanumeric() || bytes[*pos] == b'_') {
+            *pos += 1;
+        }
+        if *pos == start {
+            return None;
+        }
+        let mut name = s[start..*pos].to_string();
+        loop {
+            let save = *pos;
+            ws(s, pos);
+            if *pos < bytes.len() && bytes[*pos] == b'.' && bytes.get(*pos + 1).is_some_and(|c| c.is_ascii_alphabetic() || *c == b'_') {
+                *pos += 1;
+                let st = *pos;
+                while *pos < bytes.len() && (bytes[*pos].is_ascii_alphanumeric() || bytes[*pos] == b'_') {
+                    *pos += 1;
+                }
+                name.push('.');
+                name.push_str(&s[st..*pos]);
+            } else {
+                *pos = save;
+                break;
+            }
+        }
+        Some(name)
+    }
+    fn atom(x: &mut Sem, s: &str, pos: &mut usize, types: &Bound, m: Mi, depth: u32) -> Option<i128> {
+        ws(s, pos);
+        let bytes = s.as_bytes();
+        if *pos < bytes.len() && bytes[*pos].is_ascii_digit() {
+            let start = *pos;
+            while *pos < bytes.len() && (bytes[*pos].is_ascii_alphanumeric() || bytes[*pos] == b'_') {
+                *pos += 1;
+            }
+            let text: String = s[start..*pos].chars().filter(|c| *c != '_').collect();
+            return if let Some(hex) = text.strip_prefix("0x") {
+                i128::from_str_radix(hex, 16).ok()
+            } else {
+                text.parse::<i128>().ok()
+            };
+        }
+        let name = ident(s, pos)?;
+        if name == "size_of" {
+            if !eat(s, pos, "::") || !eat(s, pos, "[") {
+                return None;
+            }
+            ws(s, pos);
+            let start = *pos;
+            while *pos < bytes.len() && bytes[*pos] != b']' {
+                *pos += 1;
+            }
+            let inner = s[start..*pos].trim().to_string();
+            if !eat(s, pos, "]") || !eat(s, pos, "(") || !eat(s, pos, ")") {
+                return None;
+            }
+            let t = match types.get(&crate::base::name::name(&inner)) {
+                Some(t) => t.clone(),
+                None => {
+                    let head = inner.split('[').next().unwrap_or("").trim();
+                    let mut found = None;
+                    for kind in ["record", "layout", "union", "type"] {
+                        if let Some(d) = x.find_kind(m, crate::base::name::name(head), kind) {
+                            found = Some(d);
+                            break;
+                        }
+                    }
+                    T::N(crate::base::name::name(head), vec![].into(), found, None)
+                }
+            };
+            let t = x.subst(&t, types);
+            return match x.size(&t) {
+                Some(s) => Some(s as i128),
+                None => x.layout(&t, m, types).map(|(v, _)| v as i128),
+            };
+        }
+        if let Some(v) = types.get(&crate::base::name::name(&name)) {
+            return match v {
+                T::Const(c) if c.to_string() == name => None,
+                T::Const(c) => x.len_value_at(c, types, m, depth + 1).map(|v| v as i128),
+                T::Gen(g) if *g == crate::base::name::name(&name) => None,
+                other => other.to_string().parse::<i128>().ok(),
+            };
+        }
+        if let Some((head, tail)) = name.rsplit_once('.') {
+            let ht = types.get(&crate::base::name::name(head)).cloned().or_else(|| {
+                types.values().find_map(|v| {
+                    let d = v.decl()?;
+                    let pos = x.d(d).gens.iter().position(|g| &*g.0 == head)?;
+                    v.args().get(pos).cloned()
+                })
+            });
+            if let Some(ht) = &ht {
+                let key = x.owner_key(ht);
+                if let Some(v) = x.constants.get(&(key, crate::base::name::name(tail))) {
+                    return v.parse::<i128>().ok();
+                }
+            }
+            for mm in x.all_mods() {
+                let mn = x.m(mm).name;
+                if mn == crate::base::name::name(head) || mn.to_string().ends_with(&format!(".{head}")) {
+                    if let Some(d) = x.find_kind(mm, crate::base::name::name(tail), "const") {
+                        // A constant the target fixes (`cpu.vector_state_bytes`)
+                        // has no value here: the need is unknown and refused.
+                        let de = crate::sem::typ::expr_of(&x.d(d))?;
+                        let dm = x.d(d).m;
+                        return x.len_value_at(&crate::sem::typ::len_text(&de), types, dm, depth + 1).map(|v| v as i128);
+                    }
+                }
+            }
+            return None;
+        }
+        if let Some(d) = x.find_kind(m, crate::base::name::name(&name), "const") {
+            match crate::sem::typ::expr_of(&x.d(d)) {
+                None => return None,
+                Some(de) => {
+                    let dm = x.d(d).m;
+                    return x.len_value_at(&crate::sem::typ::len_text(&de), types, dm, depth + 1).map(|v| v as i128);
+                }
+            }
+        }
+        let v = x.value_of(Some(m), &name);
+        v.parse::<i128>().ok()
+    }
+    fn unary(x: &mut Sem, s: &str, pos: &mut usize, types: &Bound, m: Mi, depth: u32) -> Option<i128> {
+        if eat(s, pos, "-") {
+            return unary(x, s, pos, types, m, depth)?.checked_neg();
+        }
+        if eat(s, pos, "+") {
+            return unary(x, s, pos, types, m, depth);
+        }
+        if eat(s, pos, "(") {
+            let v = parse_expr(x, s, pos, types, m, depth)?;
+            if !eat(s, pos, ")") {
+                return None;
+            }
+            return Some(v);
+        }
+        atom(x, s, pos, types, m, depth)
+    }
+    fn mul(x: &mut Sem, s: &str, pos: &mut usize, types: &Bound, m: Mi, depth: u32) -> Option<i128> {
+        let mut v = unary(x, s, pos, types, m, depth)?;
+        loop {
+            if eat(s, pos, "*") {
+                v = v.checked_mul(unary(x, s, pos, types, m, depth)?)?;
+            } else if eat(s, pos, "/") {
+                let r = unary(x, s, pos, types, m, depth)?;
+                if r == 0 {
+                    return None;
+                }
+                v = v.checked_div(r)?;
+            } else if eat(s, pos, "%") {
+                let r = unary(x, s, pos, types, m, depth)?;
+                if r == 0 {
+                    return None;
+                }
+                v = v.checked_rem(r)?;
+            } else {
+                return Some(v);
+            }
+        }
+    }
+    fn add(x: &mut Sem, s: &str, pos: &mut usize, types: &Bound, m: Mi, depth: u32) -> Option<i128> {
+        let mut v = mul(x, s, pos, types, m, depth)?;
+        loop {
+            if eat(s, pos, "+") {
+                v = v.checked_add(mul(x, s, pos, types, m, depth)?)?;
+            } else if eat(s, pos, "-") {
+                v = v.checked_sub(mul(x, s, pos, types, m, depth)?)?;
+            } else {
+                return Some(v);
+            }
+        }
+    }
+    fn parse_expr(x: &mut Sem, s: &str, pos: &mut usize, types: &Bound, m: Mi, depth: u32) -> Option<i128> {
+        let mut v = add(x, s, pos, types, m, depth)?;
+        loop {
+            if eat(s, pos, "<<") {
+                let r = add(x, s, pos, types, m, depth)?;
+                v = v.checked_shl(r as u32)?;
+            } else if eat(s, pos, ">>") {
+                let r = add(x, s, pos, types, m, depth)?;
+                v = v.checked_shr(r as u32)?;
+            } else {
+                return Some(v);
+            }
+        }
+    }
+    let mut pos = 0usize;
+    let v = parse_expr(x, expr, &mut pos, types, m, depth)?;
+    ws(expr, &mut pos);
+    if pos != expr.len() {
+        return None;
+    }
+    u64::try_from(v).ok()
+}
+
     pub fn value_of(&mut self, m: Option<Mi>, s: &str) -> Name {
         let s = name(&without_gaps(s));
         if let Some(v) = number_literal(&s) {
@@ -354,8 +578,28 @@ impl Sem {
         let Some((head, c)) = n.split_once('.').filter(|(h, c)| !h.is_empty() && !c.contains('.')) else {
             return n;
         };
-        let key = b.get(head).map_or((self.core, ""), |t| self.owner_key(t));
-        self.constants.get(&(key, name(c))).copied().filter(|v| !v.is_empty()).unwrap_or(n)
+        let ht = b.get(&name(head)).cloned().or_else(|| {
+            b.values().find_map(|v| {
+                let d = v.decl()?;
+                let pos = self.d(d).gens.iter().position(|g| &*g.0 == head)?;
+                v.args().get(pos).cloned()
+            })
+        });
+        let Some(ht) = ht else { return n };
+        let key = self.owner_key(&ht);
+        if let Some(v) = self.constants.get(&(key, name(c))).copied().filter(|v| !v.is_empty()) {
+            return v;
+        }
+        // `A.KEY + 8` with `A` bound here: put the constant's value in and
+        // keep the rest of the length text for `len_value` to count.
+        let tail: String = c.chars().take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_').collect();
+        if tail.is_empty() {
+            return n;
+        }
+        match self.constants.get(&(key, name(&tail))).copied().filter(|v| !v.is_empty()) {
+            Some(v) => name(&n.replacen(&format!("{head}.{tail}"), &v, 1)),
+            None => n,
+        }
     }
     /// The types of all members of a record, a layout or a union.
     pub fn fields(&mut self, i: Di) -> Arc<Fields> {

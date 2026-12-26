@@ -13,6 +13,13 @@ use crate::vc::prog::*;
 use std::sync::Arc;
 
 pub fn op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, owner: &str, name: &str) -> R<Val> {
+    // A builtin operation has no emitted instance to instantiate its result
+    // type: `Opener.wrap` stands in the typed program as `[A.KEY + 8]u8` with
+    // `A` free, and only the call's bindings decide it. Substitute them here
+    // so every result below carries the concrete type (`[40]u8`) instead of a
+    // generic length the caller cannot materialise.
+    let concrete = f.cx.subst(ty, &bind_of(f, c));
+    let ty = &concrete;
     match (owner, name) {
         ("crypto", "hash") => hash_op(f, e, c, ty),
         ("crypto", "extract") => extract_op(f, e, c, ty),
@@ -29,6 +36,9 @@ pub fn op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, owner: &str, name: &str) -> 
         ("key", "sign_raw") => key_sign(f, e, c, ty),
         ("key", "public") => key_public(f, e, c, ty),
         ("key", "public_raw") => key_public(f, e, c, ty),
+        ("key", "import_sector") => key_import_sector(f, e, c, ty),
+        ("key", "seal_sector") => sector_op(f, e, c, ty, false),
+        ("key", "open_sector") => sector_op(f, e, c, ty, true),
         ("crypto", "verify_signature") => sig_verify(f, e, c, ty),
         ("key", "finish") => super::agree::finish_op(f, e, c, ty),
         ("key", "wrap") => super::session::key_wrap(f, e, c, ty),
@@ -311,6 +321,60 @@ fn key_import(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let purpose = purpose_of(f, c, ty);
     let mat = mix_purpose(f, &raw, &purpose)?;
     key_value(f, ty, &mat)
+}
+
+/// A sector key holds both 256-bit keys (tweak then data) in one 64-byte
+/// buffer, where an ordinary key's buffer holds 32.
+pub fn key_value64(f: &mut FnCtx, ty: &Ty, material: &str) -> R<Val> {
+    let buf = f.ins("call ptr @gab_alloc(i64 64)");
+    copy_to(f, &buf, "0", material, "64");
+    wrap_ptr(f, ty, &buf)
+}
+
+fn key_import_sector(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    let (_, p, n) = slice_arg(f, &c.a[0].1, e.l)?;
+    let raw = temp_bytes(f, 64)?;
+    f.emit(format!("call void @llvm.memset.p0.i64(ptr {raw}, i8 0, i64 64, i1 false)"));
+    let le = f.ins(&format!("icmp ule i64 {n}, 64"));
+    let take = f.ins(&format!("select i1 {le}, i64 {n}, i64 64"));
+    copy_to(f, &raw, "0", &p, &take);
+    key_value64(f, ty, &raw)
+}
+
+/// XTS-AES-256 with the sector number as the tweak (SYNTAX.md 13.3). The
+/// byte length is a multiple of 16 by the operation's requires; the helper
+/// reads whole blocks only.
+fn sector_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, decrypt: bool) -> R<Val> {
+    super::aead::ensure(f.cx);
+    let rv = recv_value(f, c, e.l)?;
+    let kp = opaque_ptr(f, &rv, e.l)?;
+    let numex = arg_named(c, "number", 0).ok_or_else(|| notr("sector number", e.l))?;
+    let nv = value(f, numex)?;
+    let twk = temp_bytes(f, 16)?;
+    {
+        let lt = f.cx.llty(&plain(&nv.ty)).unwrap_or_else(|_| "i128".into());
+        if lt == "i128" {
+            f.emit(format!("store i128 {}, ptr {twk}", nv.v));
+        } else {
+            let lo = f.ins(&format!("trunc {lt} {} to i64", nv.v));
+            f.emit(format!("store i64 {lo}, ptr {twk}"));
+            let hi_p = f.ins(&format!("getelementptr i8, ptr {twk}, i64 8"));
+            f.emit(format!("store i64 0, ptr {hi_p}"));
+        }
+    }
+    // seal: (text, sealed out); open: (sealed, text out).
+    let (inex, outex) = if decrypt {
+        (arg_named(c, "sealed", 1), arg_named(c, "text", 2))
+    } else {
+        (arg_named(c, "text", 1), arg_named(c, "sealed", 2))
+    };
+    let iex = inex.ok_or_else(|| notr("sector input", e.l))?;
+    let oex = outex.ok_or_else(|| notr("sector output", e.l))?;
+    let (_, ip, il) = slice_arg(f, iex, e.l)?;
+    let (_, op, _) = slice_arg(f, oex, e.l)?;
+    let helper = if decrypt { "gab_aes_xts_dec" } else { "gab_aes_xts_enc" };
+    f.emit(format!("call void @{helper}(ptr {kp}, ptr {twk}, ptr {ip}, ptr {op}, i64 {il})"));
+    Ok(Val::new(ty.clone(), "0".into()))
 }
 
 fn key_derive(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {

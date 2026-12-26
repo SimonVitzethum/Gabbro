@@ -334,6 +334,58 @@ pub fn held(t: &Ty) -> Option<(Ty, bool)> {
     None
 }
 
+/// Does a value of this type hold a handle that must be ended exactly once
+/// (an owner, a loan address, a page, a task, ...), itself or in a part?
+/// Used to tell a move of a whole value, which hands its handle on, from a
+/// copy of plain data, which does not.
+pub fn contains_handle(p: &Prog, t: &Ty) -> bool {
+    fn go(p: &Prog, t: &Ty, seen: &mut Vec<usize>, depth: usize) -> bool {
+        if depth > 24 {
+            return false;
+        }
+        let t = plain(t);
+        match &*t {
+            Tk::R(..) => false,
+            Tk::D(_) => true,
+            Tk::S(_) => false,
+            Tk::A(_, x) => go(p, x, seen, depth + 1),
+            Tk::Tup(v) => v.iter().any(|(_, x)| go(p, x, seen, depth + 1)),
+            Tk::N(n, a, d, _) => {
+                if matches!(&**n, "own" | "lent" | "common" | "pages" | "unwritten" | "moving" | "link" | "ticket" | "started" | "task" | "copying" | "session" | "channel" | "slot" | "handle" | "job_scope" | "published" | "writer" | "reader" | "cursor") {
+                    return true;
+                }
+                if a.iter().any(|x| go(p, x, seen, depth + 1)) {
+                    return true;
+                }
+                let Some(di) = *d else { return false };
+                if seen.contains(&di) {
+                    return false;
+                }
+                seen.push(di);
+                let hit = match &*p.d(di).kind {
+                    "record" | "layout" => field_types(p, &t).map_or(false, |fs| fs.iter().any(|(_, x)| go(p, x, seen, depth + 1))),
+                    "union" => case_types(p, &t).map_or(false, |cs| cs.iter().any(|(_, fs)| fs.iter().any(|(_, x)| go(p, x, seen, depth + 1)))),
+                    _ => false,
+                };
+                seen.pop();
+                hit
+            }
+            _ => false,
+        }
+    }
+    go(p, t, &mut vec![], 0)
+}
+
+/// The optional of a held value stands as the held value itself: an owner
+/// (or lent/common) is one address and never null, so null is `.none` and
+/// no tag is stored. An owner of a slice keeps its length and is wider.
+/// The checker lays these out the same way (sem `layout`); the two must
+/// agree, and `size-fuzz` holds them to it.
+pub fn nullable_optional(t: &Ty) -> bool {
+    let t = plain(t);
+    ntype(&t) == "optional" && targs(&t).first().is_some_and(|x| held(x).is_some())
+}
+
 /// A value that lives in storage and travels as a pointer to it.
 pub fn is_storage(t: &Ty) -> bool {
     is_agg(t) || matches!(ntype(&plain(t)), "vec" | "group_memory" | "tile" | "view" | "offsets" | "passes")
@@ -466,6 +518,17 @@ pub fn array_len(p: &Prog, n: &str) -> Option<u64> {
             }
         }
     }
+    // `cpu.most` is a bound-only constant (1..=4096): the count of processors
+    // is a catalogue row the checker keeps symbolic, and the simulated
+    // processor count of this compiler is the 4 of its cpu.count.
+    if n == "cpu.most" {
+        return Some(4);
+    }
+    // `cpu.vector_state_bytes` is likewise bound-only: the simulated
+    // vector-state area here is the 512 bytes of an FXSAVE image.
+    if n == "cpu.vector_state_bytes" {
+        return Some(512);
+    }
     // An implemented constant `T.NAME`.
     if let Some((t, k)) = n.split_once('.') {
         for (tn, kk, e, _) in p.implconst_all() {
@@ -542,6 +605,8 @@ pub fn size_align(p: &Prog, t: &Ty, depth: usize) -> Option<(u64, u64)> {
                 (8, 8)
             } else if &**n == "pages" {
                 (16, 8)
+            } else if &**n == "optional" && a.first().is_some_and(|x| held(x).is_some()) {
+                sa(&a[0])?
             } else if &**n == "atomic" {
                 sa(&a[0]).map(|(s, al)| (align_up(s, al), al))?
             } else if lock_kind(&t).is_some() {
@@ -649,6 +714,25 @@ pub fn size_align(p: &Prog, t: &Ty, depth: usize) -> Option<(u64, u64)> {
                     }
                 } else if &*decl.kind == "interface" {
                     (16, 8)
+                } else if &*decl.kind == "type" {
+                    // A type alias stands for its type (`type Apply = fn(..)` is
+                    // the {ptr, ptr} pair), as in llty; without this arm every
+                    // record holding an aliased fn has no size and its copies
+                    // silently vanish.
+                    match &decl.ty {
+                        Some(inner) => {
+                            let inner = subst_field(p, *di, inner, a);
+                            sa(&inner)?
+                        }
+                        None => {
+                            let has_stub = p.decls_all().iter().any(|x| &*x.kind == "fn" && &*x.name == &*decl.name && x.sig.is_some());
+                            if has_stub {
+                                (16, 8)
+                            } else {
+                                return None;
+                            }
+                        }
+                    }
                 } else {
                     return None;
                 }

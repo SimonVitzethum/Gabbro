@@ -1,0 +1,9 @@
+// An array length behind an interface constant: [A.KEY + 8]u8 is sized with the A of the call (Aes128Gcm KEY 16, Aes256Gcm KEY 32), also where A stands only in Self.
+declare dom: domain(level: .public, memory: 8 << 20);
+fn passthrough44[A: crypto.Sealing](b: [A.KEY + 8]u8) -> u8 { let xs: [120][A.KEY + 8]u8 = [b; 120]; return xs[0][0]; }
+fn e1() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return passthrough44::[crypto.Aes128Gcm]([7; 24]); }
+fn e2() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return passthrough44::[crypto.Aes256Gcm]([7; 40]); } // stack-too-small
+record Box44[A: crypto.Sealing] { b: [A.KEY + 8]u8; }
+fn Box44.get(self: &Self) -> u8 { let ys: [120][A.KEY + 8]u8 = [self.b; 120]; return ys[0][0]; }
+fn e3() -> u8 on worker(domain: dom, count: 1, stack: 4096) { let bx: Box44[crypto.Aes128Gcm] = Box44(b: [7; 24]); return bx.get(); }
+fn e4() -> u8 on worker(domain: dom, count: 1, stack: 4096) { let bx: Box44[crypto.Aes256Gcm] = Box44(b: [7; 40]); return bx.get(); } // stack-too-small

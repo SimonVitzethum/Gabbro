@@ -410,7 +410,7 @@ const EXPECTED: [6432]u8 = [
 
 /// FIPS 180-4: a million times "a" (sha256sum over the same bytes).
 fn million_a() -> bool on test {
-    let buf = memory.allocate_slice::[u8](1000000) else return false;
+    let mut buf = memory.allocate_slice::[u8](1000000) else return false;
     defer buf.free();
     for i in 0 ..< 1000000 {
         buf[i] = 97;
@@ -422,7 +422,7 @@ fn million_a() -> bool on test {
 }
 
 fn all_lengths() -> bool on test {
-    let expected = EXPECTED;
+    let expected = EXPECTED.copy();
     let mut buf: [200]u8 = [97; 200];
     for n in 0 ..< 201 {
         let got = crypto.hash(&buf[0 ..< n]);

@@ -1,0 +1,18 @@
+// A method of the bound interface on an owned value of a type parameter: the receiver
+// stands for `self`, borrowed or handed over as the method asks, and is ended where
+// the method ends it or the bound says it may be copied, leaked where it is neither.
+pub interface Plain {
+    fn count(self: &Self) -> usize;
+}
+pub interface WithParam[P: usize] {
+    fn capacity(self: &Self) -> u64 ensures result >= 1 uses of Self;
+    fn dispose(self: Self) uses of Self;
+}
+pub interface Copied43: copied {
+    fn small(self: &Self) -> usize;
+}
+pub fn c1[T: Plain](x: T) -> usize { return x.count(); } // value-leaked
+pub fn c2[T: Copied43](x: T) -> usize { return x.small(); }
+pub fn c3[T: Plain + copied](x: T) -> usize { return x.count(); }
+pub fn c4[P: usize, D: WithParam[P]](x: D) -> u64 uses of D { return x.capacity(); } // value-leaked
+pub fn c5[P: usize, D: WithParam[P]](x: D) uses of D { x.dispose(); }

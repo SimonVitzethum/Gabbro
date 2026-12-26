@@ -94,15 +94,224 @@ fn assigned_ty(b: &Blk, name: &str) -> Option<Ty> {
     None
 }
 
+/// The values a defer body names from outside itself, in the typed program
+/// the emitter walks: every variable it uses, less the names it binds
+/// itself. This mirrors `pass::bor::defer_roots` over the checker's trees
+/// (the two tree shapes differ; the definition is the same), and the
+/// decision at an exit is the borrow pass's `defer_else_decision` in both.
+fn defer_roots_vc(b: &Blk) -> Vec<crate::base::name::Name> {
+    use crate::base::name::name;
+    fn binds(bd: &Bd, into: &mut Vec<crate::base::name::Name>) {
+        match bd {
+            Bd::V(n) => into.push(name(n)),
+            Bd::Tup(ps) => ps.iter().for_each(|p| binds(p, into)),
+            Bd::Skip => {}
+        }
+    }
+    fn expr(e: &Ex, into: &mut Vec<crate::base::name::Name>) {
+        match &e.k {
+            K::Id(n) => into.push(name(n)),
+            K::Lit(..) | K::Dot(_) | K::Uninit => {}
+            K::Arr(es) => es.iter().for_each(|x| expr(x, into)),
+            K::Rep(a, b) => { expr(a, into); expr(b, into); }
+            K::Un(_, a) | K::As(a, _) | K::Try(a) => expr(a, into),
+            K::Bin(_, a, b) | K::Rng(_, a, b) | K::Orelse(a, b) => { expr(a, into); expr(b, into); }
+            K::Gen(a, _) => expr(a, into),
+            K::Fld(a, _) => expr(a, into),
+            K::Idx(a, b) => { expr(a, into); expr(b, into); }
+            K::Idxn(a, bs) => { expr(a, into); bs.iter().for_each(|x| expr(x, into)); }
+            K::Quant(_, _, a, b) | K::Sum(_, a, b) => { expr(a, into); expr(b, into); }
+            K::Lend(a, b, c) => { expr(a, into); expr(b, into); expr(c, into); }
+            K::Call(c) => {
+                expr(&c.f, into);
+                if let Some(r) = &c.recv { expr(r, into); }
+                c.a.iter().for_each(|(_, x)| expr(x, into));
+            }
+        }
+    }
+    fn end(e: &End, into: &mut Vec<crate::base::name::Name>) {
+        match e {
+            End::None => {}
+            End::Val(x) => expr(x, into),
+            End::Block(_, b) => blk(b, into),
+        }
+    }
+    fn blk(b: &Blk, into: &mut Vec<crate::base::name::Name>) {
+        for s in b.iter() {
+            stmt(s, into);
+        }
+    }
+    fn stmt(s: &S, into: &mut Vec<crate::base::name::Name>) {
+        match &s.k {
+            Sk::Let(_, _, v, e) => {
+                if let Some(x) = v { expr(x, into); }
+                end(e, into);
+            }
+            Sk::Assign(p, _, v, e) => { expr(p, into); expr(v, into); end(e, into); }
+            Sk::Expr(x, e) => { expr(x, into); end(e, into); }
+            Sk::Assert(x) => expr(x, into),
+            Sk::Defer(b, _) => blk(b, into),
+            Sk::Block(b) => blk(b, into),
+            Sk::Return(v, e, err, parts) => {
+                if let Some(x) = v { expr(x, into); }
+                end(e, into);
+                if let Some(x) = err { expr(x, into); }
+                if let Some(ps) = parts { ps.iter().for_each(|(_, x)| expr(x, into)); }
+            }
+            Sk::Break(_) | Sk::Continue(_) => {}
+            Sk::If(c, a, e) | Sk::When(c, a, e) => {
+                expr(c, into);
+                blk(a, into);
+                if let Some(x) = e { blk(x, into); }
+            }
+            Sk::Match(x, arms) => {
+                expr(x, into);
+                for (_, b) in arms { blk(b, into); }
+            }
+            Sk::With(guards, b, e) => {
+                guards.iter().for_each(|(_, x)| expr(x, into));
+                blk(b, into);
+                if let Some(x) = e { blk(x, into); }
+            }
+            Sk::Loop(l) => {
+                l.cl.iter().for_each(|(_, x)| expr(x, into));
+                if let Some(x) = &l.c { expr(x, into); }
+                if let Some(x) = &l.src { expr(x, into); }
+                blk(&l.b, into);
+                if let Some(x) = &l.e { blk(x, into); }
+            }
+        }
+    }
+    fn inner(s: &S, into: &mut Vec<crate::base::name::Name>) {
+        match &s.k {
+            Sk::Let(bd, ..) => binds(bd, into),
+            Sk::Loop(l) => {
+                if let Some(bd) = &l.v { binds(bd, into); }
+                if let Some(n) = &l.n { into.push(name(n)); }
+            }
+            Sk::Match(_, arms) => {
+                for (pats, _) in arms {
+                    for p in pats {
+                        if let Pat::Case(_, parts) = p {
+                            parts.iter().for_each(|(_, bd)| binds(bd, into));
+                        }
+                    }
+                }
+            }
+            Sk::With(guards, ..) => guards.iter().filter_map(|g| g.0.as_ref()).for_each(|n| into.push(name(n))),
+            _ => {}
+        }
+    }
+    let mut used = vec![];
+    blk(b, &mut used);
+    let mut bound = vec![];
+    fn walk_inner(b: &Blk, into: &mut Vec<crate::base::name::Name>) {
+        for s in b.iter() {
+            inner(s, into);
+            match &s.k {
+                Sk::Block(x) | Sk::Defer(x, _) => walk_inner(x, into),
+                Sk::If(_, a, e) | Sk::When(_, a, e) => {
+                    walk_inner(a, into);
+                    if let Some(x) = e { walk_inner(x, into); }
+                }
+                Sk::Match(_, arms) => arms.iter().for_each(|(_, x)| walk_inner(x, into)),
+                Sk::With(_, x, e) => {
+                    walk_inner(x, into);
+                    if let Some(y) = e { walk_inner(y, into); }
+                }
+                Sk::Loop(l) => {
+                    walk_inner(&l.b, into);
+                    if let Some(x) = &l.e { walk_inner(x, into); }
+                }
+                Sk::Let(_, _, _, e) | Sk::Assign(_, _, _, e) | Sk::Expr(_, e) | Sk::Return(_, e, _, _) => {
+                    if let End::Block(_, x) = e { walk_inner(x, into); }
+                }
+                _ => {}
+            }
+        }
+    }
+    walk_inner(b, &mut bound);
+    let bound: std::collections::BTreeSet<_> = bound.into_iter().collect();
+    used.into_iter().filter(|n| !bound.contains(n)).collect::<std::collections::BTreeSet<_>>().into_iter().collect()
+}
+
+/// A whole value stands in a by-value place: if it is a variable a standing
+/// `defer else` names, and its type holds a handle, the value is handed on
+/// here. Mark it, beside that defer, as handed on on this way. Borrows and
+/// plain data are not handed on and mark nothing.
+pub fn note_move(f: &mut FnCtx, e: &Ex) {
+    if f.defers.iter().all(|d| d.flags.is_empty()) {
+        return;
+    }
+    let root = match &e.k {
+        K::Id(n) => Some(n.clone()),
+        K::Gen(a, _) => match &a.k {
+            K::Id(n) => Some(n.clone()),
+            _ => None,
+        },
+        _ => None,
+    };
+    let Some(root) = root else { return };
+    let ty = e.ty.clone().map(|t| f.subst(&t)).or_else(|| f.lookup(&root.to_string()).map(|b| b.ty));
+    let Some(ty) = ty else { return };
+    let ty = plain(&ty);
+    if matches!(&*ty, Tk::R(..)) || !contains_handle(&f.cx.p, &ty) {
+        return;
+    }
+    let root = crate::base::name::name(&root);
+    let slots: Vec<String> = f
+        .defers
+        .iter()
+        .filter_map(|d| d.roots.iter().position(|r| *r == root).map(|i| d.flags[i].clone()))
+        .collect();
+    for slot in slots {
+        f.emit(format!("store i8 1, ptr {slot}"));
+    }
+}
+
+/// Run one defer at an exit, unless it is a `defer else` at a failing exit
+/// on a way where one of its values was handed on since it stood. There the
+/// body does not run: the borrow pass's decision for that exit is
+/// `Skipped` where all its values were handed on (and `Refused` where only
+/// some were, which an accepted program never reaches). The handed-on marks
+/// are runtime bytes, one per value, so a way that handed a value on in one
+/// arm and fails after the arms meet still skips the body on that way.
+fn run_defer_maybe(f: &mut FnCtx, d: &Defer, failing: bool) {
+    if d.on_error && !failing {
+        return;
+    }
+    if d.on_error && failing && !d.roots.is_empty() {
+        let mut still: Option<String> = None;
+        for slot in &d.flags {
+            let v = f.ins(&format!("load i8, ptr {slot}"));
+            let z = f.ins(&format!("icmp eq i8 {v}, 0"));
+            still = Some(match still {
+                None => z,
+                Some(a) => f.ins(&format!("and i1 {a}, {z}")),
+            });
+        }
+        if let Some(still) = still {
+            let run_bb = f.new_bb("deferelse");
+            let done_bb = f.new_bb("deferelse-done");
+            f.cbr(&still, &run_bb, &done_bb);
+            f.start_bb(&run_bb);
+            run_one_defer(f, d);
+            if !f.dead {
+                f.br(&done_bb);
+            }
+            f.start_bb(&done_bb);
+            return;
+        }
+    }
+    run_one_defer(f, d);
+}
+
 /// Run the defers registered at exactly `depth` (the fallthrough of their block).
 pub fn run_defers_depth(f: &mut FnCtx, depth: usize, failing: bool) {
     let pending: Vec<Defer> = f.defers.iter().filter(|d| d.depth == depth).cloned().collect();
     f.defers.retain(|d| d.depth != depth);
     for d in pending.iter().rev() {
-        if d.on_error && !failing {
-            continue;
-        }
-        run_one_defer(f, d);
+        run_defer_maybe(f, d, failing);
         if f.dead {
             break;
         }
@@ -113,10 +322,7 @@ pub fn run_defers_depth(f: &mut FnCtx, depth: usize, failing: bool) {
 pub fn run_defers(f: &mut FnCtx, depth: usize, failing: bool) {
     let pending: Vec<Defer> = f.defers.iter().filter(|d| d.depth > depth).cloned().collect();
     for d in pending.iter().rev() {
-        if d.on_error && !failing {
-            continue;
-        }
-        run_one_defer(f, d);
+        run_defer_maybe(f, d, failing);
         if f.dead {
             break;
         }
@@ -183,7 +389,23 @@ pub fn compile_stmt(f: &mut FnCtx, s: &S) -> R<()> {
             super::val::check_clause(f, e, "assert")
         }
         Sk::Defer(b, on_error) => {
-            f.defers.push(Defer { block: Some(b.clone()), on_error: *on_error, depth: f.depth, unlock: None });
+            let (roots, flags) = if *on_error {
+                // The borrow pass counts the values this body ends; the
+                // emitter keeps, beside each, a byte it sets when the value
+                // is handed on while the defer stands, so at a failing exit
+                // the body runs only on ways where its values are still
+                // there (their decision is `defer_else_decision` there too).
+                let roots = defer_roots_vc(b);
+                let mut flags = vec![];
+                for _ in &roots {
+                    let slot = temp(f, &Arc::new(Tk::N("u8".into(), vec![], None, None)))?;
+                    flags.push(slot);
+                }
+                (roots, flags)
+            } else {
+                (vec![], vec![])
+            };
+            f.defers.push(Defer { block: Some(b.clone()), on_error: *on_error, depth: f.depth, unlock: None, roots, flags });
             Ok(())
         }
         Sk::Block(b) => compile_block(f, b),
@@ -264,6 +486,9 @@ fn apply_end(f: &mut FnCtx, end: &End, v: Val, line: i64) -> R<Val> {
 fn stmt_let(f: &mut FnCtx, s: &S, b: &Bd, ty: &Option<Ty>, v: &Option<Ex>, end: &End) -> R<()> {
     let declared = ty.as_ref().map(|t| f.subst(t));
     if let Some(ve) = v {
+        if !declared.as_ref().is_some_and(|d| matches!(&*plain(d), Tk::R(..))) {
+            note_move(f, ve);
+        }
         let mut val = if declared.as_ref().is_some_and(|d| is_storage(d)) && matches!(&ve.k, K::Lit(..)) {
             super::val::lit_as(f, ve, declared.as_ref().unwrap())?
         } else {
@@ -359,6 +584,9 @@ pub fn bind_place_parts(f: &mut FnCtx, parts: &[Bd], ty: &Ty, place: &str) -> R<
 
 fn stmt_assign(f: &mut FnCtx, s: &S, p: &Ex, op: &str, v: &Ex, end: &End) -> R<()> {
     let base_op = op.trim_end_matches('!').trim_end_matches('=');
+    if base_op.is_empty() {
+        note_move(f, v);
+    }
     let mut val = value(f, v)?;
     val = apply_end(f, end, val, s.l)?;
     let (pty, pplace) = place(f, p)?;
@@ -429,6 +657,7 @@ fn stmt_if(f: &mut FnCtx, c: &Ex, a: &Blk, e: &Option<Blk>) -> R<()> {
 
 fn stmt_return(f: &mut FnCtx, s: &S, v: &Option<Ex>, end: &End, err: &Option<Ex>, parts: &Option<Vec<(Str, Ex)>>) -> R<()> {
     if let Some(ev) = err {
+        note_move(f, ev);
         let val = value(f, ev)?;
         let rt = f.error_ty.clone().unwrap_or_else(|| val.ty.clone());
         let cv = super::bin::convert_val(f, val, &rt, s.l)?;
@@ -442,6 +671,7 @@ fn stmt_return(f: &mut FnCtx, s: &S, v: &Option<Ex>, end: &End, err: &Option<Ex>
         if let Tk::Tup(fields) = &*t {
             for (i, (fname, fty)) in fields.iter().enumerate() {
                 if let Some((_, pe)) = parts.iter().find(|x| x.0.to_string() == fname.to_string()) {
+                    note_move(f, pe);
                     let pv = value(f, pe)?;
                     let lt = f.cx.llty(&t)?;
                     let fp = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i32 {i}"));
@@ -452,6 +682,7 @@ fn stmt_return(f: &mut FnCtx, s: &S, v: &Option<Ex>, end: &End, err: &Option<Ex>
         }
         result = Some(Val::new(rt, slot));
     } else if let Some(ve) = v {
+        note_move(f, ve);
         let mut val = value(f, ve)?;
         val = apply_end(f, end, val, s.l)?;
         result = Some(val);
@@ -557,6 +788,14 @@ fn pat_test(f: &mut FnCtx, sv: &Val, pat: &Pat, deref: &Ty, cases: Option<&Vec<(
                 return Err(notr("match case", _line));
             };
             let idx = cases.iter().position(|x| &x.0 == &**name).ok_or_else(|| notr(&format!("case {name}"), _line))?;
+            if nullable_optional(deref) {
+                // No tag is stored: `.none` is the null first word of the
+                // held value, `.some` the value itself. `optional` cases
+                // are exactly `some` then `none`.
+                let ptr = f.ins(&format!("load ptr, ptr {}", sv.v));
+                let is_null = f.ins(&format!("icmp eq ptr {ptr}, null"));
+                return Ok(if idx == 0 { f.ins(&format!("xor i1 {is_null}, true")) } else { is_null });
+            }
             let _ = deref;
             let lt = f.cx.llty(deref)?;
             let tp = f.ins(&format!("getelementptr {lt}, ptr {}, i64 0, i32 0", sv.v));
@@ -576,8 +815,14 @@ fn pat_bind(f: &mut FnCtx, sv: &Val, pat: &Pat, deref: &Ty, cases: Option<&Vec<(
     };
     let idx = cases.iter().position(|x| &x.0 == &**name).unwrap_or(0);
     let fields = &cases[idx].1;
-    let lt = f.cx.llty(deref)?;
-    let payload_p = f.ins(&format!("getelementptr {lt}, ptr {}, i64 0, i32 1", sv.v));
+    // A nullable optional's payload is the value itself at the slot; there
+    // is no tag word in front of it.
+    let payload_p = if nullable_optional(deref) {
+        sv.v.clone()
+    } else {
+        let lt = f.cx.llty(deref)?;
+        f.ins(&format!("getelementptr {lt}, ptr {}, i64 0, i32 1", sv.v))
+    };
     let mut claimed = vec![false; fields.len()];
     for (fname, _) in parts.iter() {
         if let Some(n) = fname {
@@ -707,7 +952,7 @@ fn stmt_with(f: &mut FnCtx, s: &S, guards: &[(Option<Str>, Ex)], b: &Blk, e: &Op
                 if super::call::is_lock_call(f, c) {
                     if let Ok(rv) = value(f, recv) {
                         let place = lock_place(f, &rv)?;
-                        f.defers.push(Defer { block: None, on_error: false, depth, unlock: Some((place, rv.ty.clone())) });
+                        f.defers.push(Defer { block: None, on_error: false, depth, unlock: Some((place, rv.ty.clone())), roots: vec![], flags: vec![] });
                     }
                 }
             }
@@ -1294,7 +1539,7 @@ fn slice_like_ty(t: &Ty) -> bool {
         Tk::S(_) | Tk::A(..) => true,
         Tk::R(_, x) => slice_like_ty(x),
         Tk::N(n, ..) => {
-            matches!(&**n, "vec" | "group_memory" | "drain" | "pages")
+            matches!(&**n, "vec" | "group_memory" | "drain" | "pages" | "batch_of")
                 || held(&t).map_or(false, |(_, fat)| fat)
         }
         _ => false,

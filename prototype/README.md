@@ -26,7 +26,7 @@ $gab run path/to/x.gab        translate and run a program
 $gab build path/to/x.gab      translate it to an executable
 $gab run-tests                run every `on test` function of the library and the examples
 $gab run-tests --check        the same with a check of every access to memory
-$gab test                     the files in tests/ (minutes, about 5 GB of memory)
+$gab test                     the files in tests/ (20 s, about 4 GB of memory)
 ```
 
 What it does not do yet: some operations have no translation (it names them), and the checks of the test compiler

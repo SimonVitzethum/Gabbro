@@ -16,6 +16,7 @@ const FOLDER: &str = "prototype/tests/";
 const PASSES: [Name; 10] = ["sem", "bor", "sig", "rules", "cost", "hold", "bnd", "hand", "auth", "vc"];
 
 /// What one file showed.
+#[derive(Clone)]
 struct Outcome {
     lines: Vec<String>,
     good: bool,
@@ -23,6 +24,7 @@ struct Outcome {
 }
 
 /// A text to check, and whether something in it has to be refused although no line says what.
+#[derive(Clone)]
 struct Case {
     file: File,
     wrong: bool,
@@ -61,16 +63,11 @@ fn cases(asked: &[String]) -> Vec<Case> {
     all
 }
 
-fn check_one(d: &Doc, reader: &Arc<Reader>, case: Case) -> Outcome {
+fn judge(case: &Case, mut reports: Vec<Report>) -> Outcome {
     let name = case.file.0.clone();
     let marks = expect::of_file(&case.file);
     let declared = rx(r"(@\w+(\(.*?\))? )?(pub )?(fn|record|layout|union|const|implement|type|interface)\b");
     let accepted = case.file.1.split('\n').filter(|l| declared.begin(l).is_some() && !l.contains(" // ")).count();
-    // One thread is enough, except for the files of thousands of small functions.
-    let threads = 1 + case.file.1.len() / 50_000;
-    let vc = Flags { files_only: true, threads, ..Flags::default() };
-    let q = Request { files: vec![case.file], passes: PASSES.map(String::from).to_vec(), vc };
-    let mut reports: Vec<Report> = check::timed(&format!("file {name}"), || check::run(d, reader, &q));
     reports.iter_mut().for_each(|r| r.refusals.retain(|x| x.file == name));
     let v = expect::judge(&reports, &marks);
     if case.wrong {
@@ -93,6 +90,36 @@ fn check_one(d: &Doc, reader: &Arc<Reader>, case: Case) -> Outcome {
     Outcome { lines, good, met }
 }
 
+/// Files of one batch share one checked program: the base (document, standard
+/// library) is parsed and analysed once for the batch, not once per file.
+/// Each file is still judged by its own refusals alone.
+fn check_batch(d: &Doc, reader: &Arc<Reader>, cases: &[Case]) -> Vec<Outcome> {
+    // One thread is enough, except for the files of thousands of small functions.
+    let threads = 1 + cases.iter().map(|c| c.file.1.len()).sum::<usize>() / 50_000;
+    let vc = Flags { files_only: true, threads, ..Flags::default() };
+    let q = Request {
+        files: cases.iter().map(|c| c.file.clone()).collect(),
+        passes: PASSES.map(String::from).to_vec(),
+        vc,
+    };
+    let reports: Vec<Report> = check::timed("batch", || check::run(d, reader, &q));
+    cases
+        .iter()
+        .map(|c| {
+            let mine: Vec<Report> = reports
+                .iter()
+                .map(|r| Report {
+                    pass: r.pass,
+                    refusals: r.refusals.iter().filter(|x| x.file == c.file.0).cloned().collect(),
+                    notes: vec![],
+                    summary: String::new(),
+                })
+                .collect();
+            judge(c, mine)
+        })
+        .collect()
+}
+
 /// The refusals of the table that neither a test nor an example of the document provokes.
 fn without_test<'a>(d: &'a Doc, met: &BTreeSet<Name>) -> (usize, Vec<&'a str>) {
     let (table, _) = d.marked("refusals").expect("the table of the refusals");
@@ -100,20 +127,53 @@ fn without_test<'a>(d: &'a Doc, met: &BTreeSet<Name>) -> (usize, Vec<&'a str>) {
     (all.len(), all.iter().map(|c| c.g(1)).filter(|n| !met.contains(n)).collect())
 }
 
+/// Files per shared checked program, and the batches that run at once.
+const BATCH: usize = 24;
+const WORKERS: usize = 6;
+
 pub fn run(d: &Doc, reader: &Arc<Reader>, asked: &[String]) -> bool {
-    // A thread for each file: the expressions of a file live as long as its thread. A file takes some 500 MB: six at a time stay below 4 GB.
-    // The largest file comes first, and the outcomes stand in the order of the files.
-    let mut all: Vec<(usize, Case)> = cases(asked).into_iter().enumerate().collect();
+    // A thread for each batch: the expressions of a batch live as long as its thread.
+    // The largest files come first, and the outcomes stand in the order of the files.
+    let orig: Vec<Case> = cases(asked);
+    let mut all: Vec<(usize, Case)> = orig.iter().cloned().enumerate().collect();
     all.sort_by_key(|(_, c)| std::cmp::Reverse(c.file.1.len()));
+    let batches: Vec<Vec<(usize, Case)>> = all.chunks(BATCH).map(|b| b.to_vec()).collect();
     let files = || {
-        let mut done = work::each_of(6, all, |(i, c)| {
-            let o = std::thread::scope(|s| {
-                let own = std::thread::Builder::new().stack_size(256 << 20).spawn_scoped(s, || check_one(d, reader, c));
-                own.expect("a thread").join().expect("a file that ends")
-            });
-            (i, o)
-        });
+        let mut done: Vec<(usize, Outcome)> = work::each_of(WORKERS, batches, |batch| {
+            std::thread::scope(|s| {
+                let own = std::thread::Builder::new().stack_size(256 << 20).spawn_scoped(s, || {
+                    let cases: Vec<Case> = batch.iter().map(|(_, c)| Case { file: c.file.clone(), wrong: c.wrong }).collect();
+                    check_batch(d, reader, &cases)
+                        .into_iter()
+                        .zip(batch.iter().map(|(i, _)| *i))
+                        .map(|(o, i)| (i, o))
+                        .collect::<Vec<_>>()
+                });
+                own.expect("a thread").join().expect("a batch that ends")
+            })
+        })
+        .into_iter()
+        .flatten()
+        .collect();
         done.sort_by_key(|x| x.0);
+        // A file shares its batch's program, so a batchmate can change what it
+        // shows (a name it also declares, a call it also answers). Any file
+        // whose batch outcome is not good is checked again by itself, and
+        // that outcome stands.
+        let alones: Vec<usize> = done.iter().filter(|(_, o)| !o.good).map(|(i, _)| *i).collect();
+        if !alones.is_empty() {
+            let redone: Vec<(usize, Outcome)> = work::each_of(WORKERS, alones, |i| {
+                std::thread::scope(|s| {
+                    let own = std::thread::Builder::new().stack_size(256 << 20).spawn_scoped(s, || {
+                        check_batch(d, reader, std::slice::from_ref(&orig[i])).into_iter().next().unwrap()
+                    });
+                    (i, own.expect("a thread").join().expect("a file that ends"))
+                })
+            });
+            for (i, o) in redone {
+                done[i].1 = o;
+            }
+        }
         done.into_iter().map(|x| x.1).collect::<Vec<Outcome>>()
     };
     // The refusals of the forms of the machine need a thread for as long as all the files together.

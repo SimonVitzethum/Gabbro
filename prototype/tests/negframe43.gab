@@ -1,0 +1,21 @@
+// Sizes a target fixes, lengths from other constants, and large values that no `let` names. Each entry has 4096 bytes.
+declare dom: domain(level: .public, memory: 8 << 20);
+const HALF43: usize = 1500;
+const FULL43: usize = HALF43 * 2;
+fn g1() -> u8 on worker(domain: dom, count: 1, stack: 256) { let xs: [cpu.vector_state_bytes]u8 = [1; cpu.vector_state_bytes]; for x in xs { return x; } return 0; } // stack-too-small
+fn g2() -> u8 on worker(domain: dom, count: 1, stack: 4096) { let xs: [FULL43 + HALF43]u8 = [1; FULL43 + HALF43]; return xs[0]; } // stack-too-small
+fn g3() -> u8 on worker(domain: dom, count: 1, stack: 4096) { let xs: [1 << 13]u8 = [1; 1 << 13]; return xs[0]; } // stack-too-small
+fn grid43[N: usize]() -> u8 requires N > 0 && N < 100 { let xs: [N][N]u8 = [[1; N]; N]; return xs[0][0]; }
+fn g4() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return grid43::[80](); } // stack-too-small
+fn g5() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return grid43::[20](); }
+type Big43 = [6000]u8;
+fn g6() -> u8 on worker(domain: dom, count: 1, stack: 4096) { let xs: Big43 = [1; 6000]; return xs[0]; } // stack-too-small
+record State43 { a: Big43; b: u8; }
+fn state43() -> State43 { return State43(a: [1; 6000], b: 2); }
+fn g7() -> u8 on worker(domain: dom, count: 1, stack: 4096) { return state43().b; } // stack-too-small
+record Pad43 { a: u8; b: u64; }
+fn g8() -> u8 on worker(domain: dom, count: 1, stack: 4096) { let xs: [400]Pad43 = [Pad43(a: 1, b: 2); 400]; return xs[0].a; } // stack-too-small
+record Wide43 { a: [5000]u8; }
+fn g9() -> Wide43 on worker(domain: dom, count: 1, stack: 65536) { return Wide43(a: [1; 5000]); }
+fn g10() -> u8 on worker(domain: dom, count: 1, stack: 4096) { let j = g9.start() else return 0; return j.wait().a[0]; } // stack-too-small
+fn g11() -> f32 on worker(domain: dom, count: 1, stack: 256) { let xs: [40]vec[f32, 4] = [[1.0; 4]; 40]; return xs[0][1]; } // stack-too-small

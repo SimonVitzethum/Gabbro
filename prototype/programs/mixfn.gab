@@ -1,0 +1,55 @@
+
+interface Cap {
+    const MAX: u64;
+    fn val(self: &Self) -> u64;
+}
+
+record Box { v: u64; }
+
+implement Cap for Box {
+    const MAX: u64 = 50;
+    fn val(self: &Self) -> u64 { return self.v; }
+}
+
+fn capped[T: Cap](b: &T) -> u64 {
+    let v = b.val();
+    if v > T.MAX as u64 { return T.MAX as u64; }
+    return v;
+}
+
+type Apply = fn(acc: &u64, v: u64) -> u64 requires *acc <= 100000 && v <= 100000 ensures result == *acc + v;
+
+fn addv(acc: &u64, v: u64) -> u64 requires *acc <= 100000 && v <= 100000 ensures result == *acc + v {
+    return *acc + v;
+}
+
+record Job { f: Apply; }
+
+fn choices(pick: u32) -> u64 {
+    let mut arr: [4]u64 = [0, 0, 0, 0];
+    arr[0] = select(pick == 1, 10, 20);
+    arr[1] = select(pick == 2, 10, 20);
+    arr[2] = select(pick == 3, 10, 20);
+    arr[3] = select(pick == 4, 10, 20);
+    return arr[0] + arr[1] + arr[2] + arr[3];
+}
+
+// A record holding an aliased fn type copies whole (its size is the pair's);
+// calling through the copy must reach the stored function.
+fn mix_test() -> bool on test {
+    let mut acc: u64 = 0;
+    let job = Job(f: addv);
+    acc = (job.f)(&acc, 7);
+    acc = (job.f)(&acc, 8);
+    if acc != 15 { return false; }
+    let job2 = job;
+    acc = (job2.f)(&acc, 100);
+    if acc != 115 { return false; }
+    let b = Box(v: 80);
+    if capped(&b) != 50 { return false; }
+    let b2 = Box(v: 30);
+    if capped(&b2) != 30 { return false; }
+    if choices(1) != 70 { return false; }
+    if choices(3) != 70 { return false; }
+    return true;
+}

@@ -63,6 +63,8 @@ pub struct Done {
     pub entry: HashMap<T, Entry>,
     pub ends: Vec<(i64, bool)>,
     pub through: Vec<Through>,
+    /// Every loop was unrolled to its literal bound (see Vc::full_unroll).
+    pub full_unroll: bool,
 }
 /// What a function verified as a job said, as structures without a table: as a callee it is taken from here,
 /// built into the table at hand, with the conditions and steps it had there. A function is verified as a job
@@ -160,6 +162,30 @@ impl Templates {
             m.borrow_mut().entry(d).or_insert_with(|| t.clone());
         });
         self.pending.lock().expect("templates").entry(d).or_insert(t);
+    }
+    /// Replace the obligations of a stored template: a complete unrolled
+    /// round proved one the abstract round refuted, and callers must not
+    /// replay the refusal from the template.
+    pub fn repair(&self, d: usize, obs: Vec<Ob>) {
+        if self.off {
+            return;
+        }
+        let Some(t) = self.get(d) else { return };
+        let t2 = std::sync::Arc::new(Template {
+            inferred: t.inferred.clone(),
+            entry: t.entry.clone(),
+            ends: t.ends.clone(),
+            obs,
+            kept: t.kept.clone(),
+            asked: t.asked,
+            total: t.total,
+        });
+        IMMEDIATE.with(|m| {
+            m.borrow_mut().insert(d, t2.clone());
+        });
+        self.pending.lock().expect("templates").insert(d, t2.clone());
+        self.visible.lock().expect("templates").insert(d, t2);
+        self.deferred.lock().expect("templates").remove(&d);
     }
     /// Forget what this thread stored for its group: another group on this thread must not see it, because
     /// which thread takes a group is decided by timing. Inside a group the jobs run one after another on
@@ -685,6 +711,9 @@ pub struct Vc {
     aw: HashSet<*const E>,
     inl: bool,
     pub unroll: bool,
+    /// Every loop of this function was unrolled to its literal bound, so
+    /// the exploration reached every way (no way was generalised away).
+    pub full_unroll: bool,
     never: bool,
     /// The clauses whose own steps were added to those of the function.
     granted: HashSet<*const E>,
@@ -871,6 +900,7 @@ impl Vc {
             aw: HashSet::default(),
             inl: false,
             unroll: false,
+            full_unroll: true,
             never: false,
             granted: HashSet::default(),
             under: 0,
@@ -1040,6 +1070,7 @@ pub fn verify(p: &Arc<Prog>, d: usize, o: &Rc<Opt>, sh: &Rc<RefCell<Shared>>, un
                     .collect(),
                 ends: t.ends.clone(),
                 through: vec![],
+                full_unroll: false,
             });
             {
                 let mut s = sh.borrow_mut();
@@ -1153,6 +1184,7 @@ pub fn verify(p: &Arc<Prog>, d: usize, o: &Rc<Opt>, sh: &Rc<RefCell<Shared>>, un
         entry: v.entry.clone(),
         ends: v.ends.clone(),
         through: v.through.clone(),
+        full_unroll: v.full_unroll,
     });
     if top && !unroll && v.through.is_empty() {
         let s = sh.borrow();

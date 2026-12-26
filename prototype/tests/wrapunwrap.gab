@@ -1,0 +1,27 @@
+// Fault 3: `opener.wrap(master)` with no annotation on the let. The result
+// stands in the typed program as `[A.KEY + 8]u8`; the emitter must decide
+// `A` from the receiver and materialise `[40]u8`.
+// Fault 4: `Opener.unwrap` given `A` by the expected result type of the
+// enclosing function, and by `::[...]` at the call.
+
+fn open_it(master: &key[.wrap], wrapped: &[40]u8) -> crypto.Opener[crypto.Aes256Gcm] else crypto.Forged {
+    return crypto.Opener.unwrap(master, wrapped)?;
+}
+
+fn wrap_unannotated() -> bool on test uses random {
+    let (sealer, opener) = crypto.Sealer.generate::[crypto.Aes256Gcm]();
+    defer sealer.free();
+    defer opener.free();
+    let master: key[.wrap] = key.generate();
+    defer master.free();
+    let wrapped = opener.wrap(&master);
+    let mut total: u32 = 0;
+    for i in 0 ..< 40 {
+        total += wrapped[i] as u32;
+    }
+    let opened = open_it(&master, &wrapped) else return false;
+    defer opened.free();
+    let direct = crypto.Opener.unwrap::[crypto.Aes256Gcm](&master, &wrapped) else return false;
+    defer direct.free();
+    return total < 40 * 256;
+}

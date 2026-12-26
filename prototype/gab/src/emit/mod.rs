@@ -52,6 +52,8 @@ pub fn run(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
         Some("run") => driver::run_prog(d, reader, &args[1..]),
         Some("run-tests") => driver::run_tests(d, reader, &args[1..]),
         Some("run-fuzz") => driver::run_fuzz(d, reader, &args[1..]),
+        Some("run-race-fuzz") => driver::run_race_fuzz(d, reader, &args[1..]),
+        Some("run-mix-fuzz") => driver::run_mix_fuzz(d, reader, &args[1..]),
         Some("run-uninit-fuzz") => driver::run_uninit_fuzz(d, reader, &args[1..]),
         Some("gpu-tests") => driver::gpu_tests(d, reader, &args[1..]),
         Some("gpu-one") => driver::gpu_one(&args[1..]),
@@ -65,6 +67,8 @@ pub fn run(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
             eprintln!("       gab run FILE... [-- args] [--check] [--unchecked] [--gpu]");
             eprintln!("       gab run-tests [FILE...] [--check] [--refused-too]");
             eprintln!("       gab run-fuzz SEED N");
+            eprintln!("       gab run-race-fuzz SEED N");
+            eprintln!("       gab run-mix-fuzz SEED N");
             eprintln!("       gab run-uninit-fuzz SEED N");
             eprintln!("       gab gpu-tests [--fake] [FILE...]");
             eprintln!("       gab gpu-one SPEC (one kernel launch, internal)");

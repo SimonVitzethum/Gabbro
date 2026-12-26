@@ -248,7 +248,10 @@ fn union_case_layout(p: &Prog, ty: &Ty, case_idx: usize) -> Option<(Vec<(usize, 
     for (_, ft) in parts {
         maxal = maxal.max(size_align(p, &plain(ft), 0).map(|x| x.1 as usize).unwrap_or(1));
     }
-    let base = 4usize.div_ceil(maxal) * maxal;
+    // A nullable optional of a held value has no tag: its payload is the
+    // value itself at offset 0, and the buffer is the value's own size.
+    let nullable = nullable_optional(ty);
+    let base = if nullable { 0 } else { 4usize.div_ceil(maxal) * maxal };
     let mut off = base;
     let mut out = vec![];
     for (_, ft) in parts {
@@ -257,6 +260,10 @@ fn union_case_layout(p: &Prog, ty: &Ty, case_idx: usize) -> Option<(Vec<(usize, 
         off = off.div_ceil(al) * al;
         out.push((off, ft.clone()));
         off += sz as usize;
+    }
+    if nullable {
+        let total = size_align(p, &plain(ty), 0).map(|x| x.0 as usize).unwrap_or(off).max(off);
+        return Some((out, total));
     }
     Some((out, off.max(4)))
 }
@@ -315,6 +322,8 @@ struct Compiler<'a> {
     p: &'a Prog,
     counter: usize,
     loops: Vec<LoopCtxC>,
+    /// The declaration whose body is being lowered (for closure resolution).
+    decl: usize,
 }
 
 struct LoopCtxC {
@@ -370,9 +379,31 @@ impl<'a> Compiler<'a> {
                 let _ = tname;
                 let entry = self.p.fnvalues_all().iter().find(|x| g == Some(x.0)).map(|x| x.1)
                     .or_else(|| {
+                        // A named function type (`type Step = fn(..)`): its
+                        // literal instances are fn declarations of the same
+                        // name in the same module.
+                        let (nm, md) = match g {
+                            Some(gi) => (self.p.d(gi).name.to_string(), self.p.d(gi).m),
+                            None => (String::new(), usize::MAX),
+                        };
+                        if !nm.is_empty() {
+                            let mut hits = self
+                                .p
+                                .fnvalues_all()
+                                .iter()
+                                .filter(|x| &*self.p.d(x.0).name == nm.as_str() && self.p.d(x.0).m == md);
+                            if let (Some(x), None) = (hits.next(), hits.next()) {
+                                return Some(x.1);
+                            }
+                        }
+                        None
+                    })
+                    .or_else(|| {
                         // The literal's type here is the bare `function`: its
-                        // fnvalues row is the one at this line, when unique.
-                        let mut hits = self.p.fnvalues_all().iter().filter(|x| x.3 == e.l);
+                        // fnvalues row is the one at this line in this module,
+                        // when unique.
+                        let md = self.p.d(self.decl).m;
+                        let mut hits = self.p.fnvalues_all().iter().filter(|x| x.3 == e.l && x.4 == md);
                         match (hits.next(), hits.next()) {
                             (Some(x), None) => Some(x.1),
                             _ => None,
@@ -685,9 +716,11 @@ impl<'a> Compiler<'a> {
         out.push(Instr::MakeRecord(total));
         let rec = self.fresh("union");
         out.push(Instr::StoreHidden(rec.clone()));
-        out.push(Instr::LoadHidden(rec.clone()));
-        out.push(Instr::Const(Val::I(idx as i128)));
-        out.push(Instr::StoreField(0, Arc::new(Tk::N("i32".into(), vec![], None, None))));
+        if !nullable_optional(&deref) {
+            out.push(Instr::LoadHidden(rec.clone()));
+            out.push(Instr::Const(Val::I(idx as i128)));
+            out.push(Instr::StoreField(0, Arc::new(Tk::N("i32".into(), vec![], None, None))));
+        }
         let case_parts = &cases[idx].1;
         for (pi, (off, fty)) in parts.iter().enumerate() {
             let ae = args
@@ -1395,9 +1428,18 @@ impl<'a> Compiler<'a> {
                                 match idx {
                                     Some(idx) => {
                                         out.push(Instr::LoadHidden(hid.clone()));
-                                        out.push(Instr::LoadField(0, Arc::new(Tk::N("i32".into(), vec![], None, None))));
-                                        out.push(Instr::Const(Val::I(idx as i128)));
-                                        out.push(Instr::CmpOp("==".to_string(), Arc::new(Tk::N("i32".into(), vec![], None, None))));
+                                        if nullable_optional(&sty) {
+                                            // No tag: `.none` is the null
+                                            // first word (case 1), `.some`
+                                            // the held address (case 0).
+                                            out.push(Instr::LoadField(0, Arc::new(Tk::N("i64".into(), vec![], None, None))));
+                                            out.push(Instr::Const(Val::I(0)));
+                                            out.push(Instr::CmpOp(if idx == 0 { "!=".to_string() } else { "==".to_string() }, Arc::new(Tk::N("i64".into(), vec![], None, None))));
+                                        } else {
+                                            out.push(Instr::LoadField(0, Arc::new(Tk::N("i32".into(), vec![], None, None))));
+                                            out.push(Instr::Const(Val::I(idx as i128)));
+                                            out.push(Instr::CmpOp("==".to_string(), Arc::new(Tk::N("i32".into(), vec![], None, None))));
+                                        }
                                     }
                                     None => {
                                         out.push(Instr::NoRef(format!("match case {name}")));
@@ -2166,7 +2208,7 @@ impl<'a> Interp<'a> {
             return Ok(c.clone());
         }
         let body = self.p.d(decl).body.clone().ok_or_else(|| format!("function {} has no body", self.p.d(decl).name))?;
-        let mut comp = Compiler { p: self.p, counter: 0, loops: vec![] };
+        let mut comp = Compiler { p: self.p, counter: 0, loops: vec![], decl };
         let mut code = vec![Instr::MarkScope];
         comp.block(&mut code, &body)?;
         code.push(Instr::PopScope);
@@ -2205,7 +2247,7 @@ impl<'a> Interp<'a> {
     fn run_pure(&mut self, decl: usize, args: Vec<Val>, nums: &LaneNums) -> Result<Val, String> {
         let sig = self.p.d(decl).sig.clone().ok_or_else(|| "combine signature".to_string())?;
         let code = {
-            let mut comp = Compiler { p: self.p, counter: 0, loops: vec![] };
+            let mut comp = Compiler { p: self.p, counter: 0, loops: vec![], decl };
             let body = self.p.d(decl).body.clone().ok_or_else(|| "combine body".to_string())?;
             let mut code = vec![Instr::MarkScope];
             comp.block(&mut code, &body)?;

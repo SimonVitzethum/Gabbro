@@ -174,7 +174,18 @@ impl Fun<'_> {
     /// The interface that a bound names; behind `std.core` the module of the same name.
     fn interface_of(&mut self, bound: Name) -> Option<Di> {
         let b = bound.split('[').next().unwrap().trim();
-        let i = self.c.find_d(self.m, b)?;
+        let i = self.c.find_d(self.m, b).or_else(|| {
+            // `crypto.Sealing`: the interface in the module it names.
+            let (head, tail) = b.trim().rsplit_once('.')?;
+            for cand in [format!("gabbro.{head}"), head.to_string(), format!("std.{head}")] {
+                if let Some(mm) = self.c.module_named(&cand) {
+                    if let Some(d) = self.c.find_kind(mm, tail, "interface") {
+                        return Some(d);
+                    }
+                }
+            }
+            None
+        })?;
         let d = self.c.d(i);
         let hidden = self.c.m(self.m).is_language() && d.m == self.c.core;
         (d.kind == "interface" && !(hidden && self.c.module_named(&format!("gabbro.{b}")).is_some())).then_some(i)
@@ -237,11 +248,36 @@ impl Fun<'_> {
         }
         match &t {
             T::Any => return T::Any,
+            T::Gen(g) => {
+                for bound in self.bounds(g).to_vec() {
+                    let iface = self.interface_of(bound).or_else(|| {
+                        // `A: crypto.Sealing`: the bound names the interface
+                        // by its module; find it by that last module name.
+                        let last = bound.rsplit('.').next().unwrap_or("");
+                        let head = bound.split('.').next().unwrap_or("");
+                        (0..self.c.decls.len() as u32).map(Di).find(|di| {
+                            let d = self.c.d(*di);
+                            d.kind == "interface" && &*d.name == last
+                                && (head == last || self.c.m(d.m).name.rsplit('.').next() == Some(head))
+                        })
+                    });
+                    if let Some(p) = iface.and_then(|i| self.c.d(i).part(n)) {
+                        if self.c.d(p).kind == "fn" {
+                            return self.method_of_parameter(g, n).map_or(T::Any, |f| T::Method(f, b.clone(), Arc::new(t.clone())));
+                        }
+                        // A constant of the interface bound, `A.KEY` for
+                        // `A: Sealing`: its value stands in the length text
+                        // until the call binds `A`, where it is put in.
+                        let own = self.c.d(p).node.one("type").is_some_and(|t| t.text() == "Self");
+                        return if own { T::Gen(g) } else { usize_() };
+                    }
+                }
+            }
             T::Param(g) => {
                 for bound in self.bounds(g).to_vec() {
                     if let Some(p) = self.interface_of(bound).and_then(|i| self.c.d(i).part(n)) {
                         if self.c.d(p).kind == "fn" {
-                            return self.method_of_parameter(g, n).map_or(T::Any, T::Fn);
+                            return self.method_of_parameter(g, n).map_or(T::Any, |f| T::Method(f, b.clone(), Arc::new(t.clone())));
                         }
                         // A constant of the type itself, `T.ZERO`, or a number.
                         let own = self.c.d(p).node.one("type").is_some_and(|t| t.text() == "Self");

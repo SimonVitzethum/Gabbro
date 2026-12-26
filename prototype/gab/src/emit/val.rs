@@ -421,6 +421,25 @@ fn id_value(f: &mut FnCtx, e: &Ex, name: &str, ty: &Ty) -> R<Val> {
             }
         }
     }
+    // A declared value of the environment stands for a zeroed global of its
+    // type (the typed program carries no type on a declare, so the type of
+    // this use is its type): `declare board: platform[Board]` is a Board.
+    {
+        let module = f.decl_module();
+        if let Some(Ent::D(di)) = f.cx.p.find(module, name) {
+            let pt = plain(ty);
+            if &*f.cx.p.d(di).kind == "declare" && ntype(&pt) != "fn" {
+                let eff = if ntype(&pt) == "platform" {
+                    targs(&pt).first().cloned().unwrap_or_else(|| ty.clone())
+                } else {
+                    ty.clone()
+                };
+                let g = super::expr::declare_global(f, di, &eff);
+                let v = load_value(f, &eff, &g)?;
+                return Ok(Val::new(eff, v));
+            }
+        }
+    }
     if let Some(r) = const_value(f, name, e.l) {
         let (t, p) = r?;
         let v = load_value(f, &t, &p)?;
@@ -470,9 +489,14 @@ fn dot_value(f: &mut FnCtx, e: &Ex, name: &str, ty: &Ty) -> R<Val> {
     let t = plain(ty);
     if let Some(di) = tdecl(&t) {
         if &*f.cx.p.d(di).kind == "union" {
+            let slot = temp(f, &t)?;
+            if nullable_optional(&t) {
+                // `.none` of a held value is the zeroed slot (null); a
+                // `.some` standing alone here carries no payload.
+                return Ok(Val::new(ty.clone(), slot));
+            }
             let cases = case_types(&f.cx.p, &t).unwrap_or_default();
             let idx = cases.iter().position(|x| x.0 == name).ok_or_else(|| notr(&format!("case {name}"), e.l))?;
-            let slot = temp(f, &t)?;
             let tlt = f.cx.llty(&t)?;
             let tagp = f.ins(&format!("getelementptr {tlt}, ptr {slot}, i64 0, i32 0"));
             f.emit(format!("store i32 {idx}, ptr {tagp}"));
@@ -679,19 +703,29 @@ pub fn borrow_value(f: &mut FnCtx, e: &Ex, a: &Ex, ty: &Ty) -> R<Val> {
     };
     let inner_want_slice = matches!(&*plain(ty), Tk::R(_, x) if is_slice_like(x));
     if inner_want_slice {
+        // The requested borrow type may still carry a generic length
+        // (`&[A.KEY + 8]u8` at an `Opener.unwrap` call) while the place itself
+        // stands concrete (`[40]u8`, from the value bound there). The value
+        // produced describes the place, so its type goes by the place's type
+        // under the same borrow mode; otherwise taking the slice apart
+        // cannot count the generic length.
+        let mode = match &*plain(ty) {
+            Tk::R(m, _) => m.clone(),
+            _ => "&".into(),
+        };
         if matches!(&*plain(&pty), Tk::R(_, x) if is_slice_like(x)) {
             // The place holds a slice borrow; load it before taking it apart.
             let sv = load_value(f, &pty, &pplace)?;
-            return Ok(Val::new(ty.clone(), sv));
+            return Ok(Val::new(pty.clone(), sv));
         }
         if is_slice_like(&pty) {
             let sv = load_value(f, &pty, &pplace)?;
-            return Ok(Val::new(ty.clone(), sv));
+            return Ok(Val::new(Arc::new(Tk::R(mode, pty.clone())), sv));
         }
-        let (_, ptr, len) = slice_of(f, &Val::new(pty.clone(), pplace.clone()), e.l)?;
+        let (et, ptr, len) = slice_of(f, &Val::new(pty.clone(), pplace.clone()), e.l)?;
         let s1 = f.ins(&format!("insertvalue %gab.slice undef, ptr {ptr}, 0"));
         let s2 = f.ins(&format!("insertvalue %gab.slice {s1}, i64 {len}, 1"));
-        return Ok(Val::new(ty.clone(), s2));
+        return Ok(Val::new(Arc::new(Tk::R(mode, Arc::new(Tk::S(et)))), s2));
     }
     if held(&pty).is_some() {
         let v = load_value(f, &pty, &pplace)?;
@@ -707,7 +741,15 @@ pub fn borrow_value(f: &mut FnCtx, e: &Ex, a: &Ex, ty: &Ty) -> R<Val> {
         let v = load_value(f, &pty, &pplace)?;
         return Ok(Val::new(ty.clone(), v));
     }
-    Ok(Val::new(ty.clone(), pplace))
+    // The value is the place itself, so under a single borrow it carries the
+    // place's type: the requested borrow type may still name a generic
+    // length (`&[A.KEY + 8]u8` for a `[40]u8` local) that nothing here can
+    // count, while the place stands concrete.
+    let out_ty = match &*plain(ty) {
+        Tk::R(m, x) if !matches!(&*plain(x), Tk::R(..)) => Arc::new(Tk::R(m.clone(), pty.clone())),
+        _ => ty.clone(),
+    };
+    Ok(Val::new(out_ty, pplace))
 }
 
 fn inner_unused(_t: Ty) {}
@@ -729,6 +771,9 @@ fn arr_value(f: &mut FnCtx, e: &Ex, elems: &[Ex], ty: &Ty) -> R<Val> {
     let slot = temp(f, &aty)?;
     let lt = f.cx.llty(&aty)?;
     for (i, el) in elems.iter().enumerate() {
+        if !matches!(&*plain(&et), Tk::R(..)) {
+            super::stmt::note_move(f, el);
+        }
         let v = value(f, el)?;
         let p = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i64 {i}"));
         store_value(f, &et, &p, &v.v);
@@ -812,20 +857,94 @@ fn fld_value(f: &mut FnCtx, e: &Ex, a: &Ex, name: &str, ty: &Ty) -> R<Val> {
     // of a register is one of its bit fields in that cell.
     {
         let bt = deref_ty_pub(&plain(&v.ty));
-        if ntype(&bt) == "device" {
-            if let Some(layout_ty) = targs(&bt).first().cloned() {
+        let bt_dev = match held(&bt) {
+            Some((inner, _)) => plain(&inner),
+            None => bt.clone(),
+        };
+        if ntype(&bt_dev) == "device" {
+            if let Some(layout_ty) = targs(&bt_dev).first().cloned() {
                 if let Some(fields) = field_types(&f.cx.p, &layout_ty) {
                     if let Some((fi, (_, fty))) = fields.iter().enumerate().find(|(_, (n, _))| n == name) {
-                        let cells = device_cells_ptr(f, &v)?;
+                        // The device value may travel as a place or as a
+                        // `{ ptr }` register; go through its place when it has one.
+                        let cells = match place(f, a) {
+                            Ok((_, pl)) => {
+                                let loaded = f.ins(&format!("load {{ ptr }}, ptr {pl}"));
+                                f.ins(&format!("extractvalue {{ ptr }} {loaded}, 0"))
+                            }
+                            Err(_) => device_cells_ptr(f, &v)?,
+                        };
                         let cellp = f.ins(&format!("getelementptr i64, ptr {cells}, i64 {fi}"));
                         return Ok(Val::new(fty.clone(), cellp));
                     }
                 }
             }
         }
+        // A bit field of a value read out of a register: the typed program
+        // carries only the plain integer, so the bits are recovered from the
+        // one register bit field of this name in the program (refused when
+        // the name is ambiguous).
+        if is_int(&ntype(&bt)) && !matches!(name, "len" | "count") {
+            let mut hits: Vec<u64> = vec![];
+            for di in 0..f.cx.p.decls_all().len() {
+                let d = f.cx.p.d(di);
+                if &*d.kind != "layout" {
+                    continue;
+                }
+                let layout_ty: Ty = Arc::new(Tk::N(d.name.clone(), vec![], Some(di), None));
+                let Some(fields) = field_types(&f.cx.p, &layout_ty) else { continue };
+                for (regname, rty) in &fields {
+                    if ntype(&plain(rty)) != "register" {
+                        continue;
+                    }
+                    for (bn, pos) in layout_bitfields(f, di, regname) {
+                        if &*bn == name {
+                            hits.push(pos);
+                        }
+                    }
+                }
+            }
+            hits.sort_unstable();
+            hits.dedup();
+            if hits.len() == 1 {
+                let pos = hits[0];
+                let x = as_i64(f, &v)?;
+                let shifted = if pos == 0 { x } else { f.ins(&format!("lshr i64 {x}, {pos}")) };
+                let ty_plain = plain(ty);
+                let width: u64 = if ntype(&ty_plain) == "bool" {
+                    1
+                } else {
+                    width(&ntype(&ty_plain)) as u64
+                };
+                let masked = if width >= 64 {
+                    shifted
+                } else {
+                    let mask = (1u64 << width) - 1;
+                    f.ins(&format!("and i64 {shifted}, {mask}"))
+                };
+                if ntype(&ty_plain) == "bool" {
+                    let c = f.ins(&format!("icmp ne i64 {masked}, 0"));
+                    let z = f.ins(&format!("zext i1 {c} to i64"));
+                    let out = match f.cx.llty(&ty_plain) {
+                        Ok(lt) if lt.starts_with('i') && lt != "i64" => f.ins(&format!("trunc i64 {z} to {lt}")),
+                        _ => z,
+                    };
+                    return Ok(Val::new(ty.clone(), out));
+                }
+                let out = match f.cx.llty(&ty_plain) {
+                    Ok(lt) if lt.starts_with('i') && lt != "i64" => f.ins(&format!("trunc i64 {masked} to {lt}")),
+                    _ => masked,
+                };
+                return Ok(Val::new(ty.clone(), out));
+            }
+        }
         if ntype(&bt) == "register" {
             if let K::Fld(dev_expr, regname) = &a.k {
-                let dev_ty = deref_ty_pub(&plain(&ty_of(&dev_expr.ty)));
+                let dev_ty0 = deref_ty_pub(&plain(&ty_of(&dev_expr.ty)));
+                let dev_ty = match held(&dev_ty0) {
+                    Some((inner, _)) => plain(&inner),
+                    None => dev_ty0,
+                };
                 if ntype(&dev_ty) == "device" {
                     if let Some(layout_ty) = targs(&dev_ty).first().cloned() {
                         if let Some(ldi) = tdecl(&layout_ty) {
@@ -837,6 +956,53 @@ fn fld_value(f: &mut FnCtx, e: &Ex, a: &Ex, name: &str, ty: &Ty) -> R<Val> {
                     }
                 }
             }
+        }
+    }
+    // @field accessors of a translation table (SYNTAX.md 16.2): the
+    // simulated table stands at level 0 with no entries.
+    {
+        let bt0 = deref_ty_pub(&plain(&v.ty));
+        let inner = held(&bt0).map(|(i, _)| plain(&i)).unwrap_or_else(|| bt0.clone());
+        if ntype(&inner) == "table" && matches!(name, "level" | "entries") {
+            return Ok(Val::new(ty.clone(), "0".into()));
+        }
+    }
+    // @field accessors of an execution or a paused thread (SYNTAX.md 16.5):
+    // number at 0, note at 8, priority the higher of own (16) and inherited
+    // (17), in the one buffer behind the value (see ops.rs).
+    {
+        let bt0 = deref_ty_pub(&plain(&v.ty));
+        let inner = held(&bt0).map(|(i, _)| plain(&i)).unwrap_or_else(|| bt0.clone());
+        if (ntype(&inner) == "execution" || ntype(&inner) == "paused") && matches!(name, "priority" | "number" | "note") {
+            let buf = super::ops::exec_buf(f, &v, e.l)?;
+            let at = |f: &mut FnCtx, off: i64| f.ins(&format!("getelementptr i8, ptr {buf}, i64 {off}"));
+            let got = if name == "priority" {
+                let own_p = at(f, 16);
+                let inh_p = at(f, 17);
+                let own = f.ins(&format!("load i8, ptr {own_p}"));
+                let inh = f.ins(&format!("load i8, ptr {inh_p}"));
+                let ow = f.ins(&format!("zext i8 {own} to i64"));
+                let iw = f.ins(&format!("zext i8 {inh} to i64"));
+                let hi = f.ins(&format!("icmp ugt i64 {ow}, {iw}"));
+                let best = f.ins(&format!("select i1 {hi}, i64 {ow}, i64 {iw}"));
+                match f.cx.llty(&plain(ty)) {
+                    Ok(lt) if lt == "i8" => f.ins(&format!("trunc i64 {best} to i8")),
+                    _ => best,
+                }
+            } else {
+                let off = if name == "note" { 8 } else { 0 };
+                let p = at(f, off);
+                f.ins(&format!("load i64, ptr {p}"))
+            };
+            return Ok(Val::new(ty.clone(), got));
+        }
+    }
+    // @field accessor of an accelerator queue (SYNTAX.md 19.3): the number
+    // of the queue's device; the simulated queue stands at device 0.
+    {
+        let btq = deref_ty_pub(&plain(&v.ty));
+        if ntype(&btq) == "queue" && name == "device" && targs(&btq).len() == 1 {
+            return Ok(Val::new(ty.clone(), "0".into()));
         }
     }
     let has_field = field_types(&f.cx.p, &deref_ty_pub(&plain(&v.ty))).map_or(false, |fs| fs.iter().any(|x| x.0 == name));
@@ -931,6 +1097,24 @@ fn fld_value(f: &mut FnCtx, e: &Ex, a: &Ex, name: &str, ty: &Ty) -> R<Val> {
                             return Ok(Val::new(ty.clone(), lv));
                         }
                     }
+                }
+            }
+        }
+        // A `len`/`count` method with a body of its own is called.
+        if let Some(mdi) = f.cx.p.method(&bt, name) {
+            if f.cx.p.d(mdi).body.is_some() {
+                let mut bind: Bind = Bind::new();
+                bind.insert("Self".to_string(), bt.clone());
+                for ((g, _), a) in f.cx.p.d(mdi).gens.iter().zip(targs(&bt).iter()) {
+                    bind.insert(g.to_string(), a.clone());
+                }
+                let ii = f.cx.instance(mdi, &bind);
+                if ii != usize::MAX {
+                    let info = f.cx.fns[ii].clone();
+                    let (_, rplace) = place(f, a)?;
+                    let dummy = Arc::new(E { k: K::Lit("INT".into(), "0".into(), 0), l: e.l, ty: Some(ty.clone()), steps: 0 });
+                    let r = super::call::emit_call_values(f, &dummy, &info, vec![rplace], &info.result, None, None)?;
+                    return Ok(Val::new(ty.clone(), r.v).with_fail_opt(r.fail.clone()));
                 }
             }
         }
@@ -1073,6 +1257,30 @@ fn fld_value(f: &mut FnCtx, e: &Ex, a: &Ex, name: &str, ty: &Ty) -> R<Val> {
                         return Ok(Val::new(ty.clone(), slot));
                     }
                 }
+            }
+        }
+    }
+    // A declared member of a platform interface (`board.console`): the
+    // member stands for a zeroed global of the access's type.
+    {
+        let bt = deref_ty_pub(&plain(&v.ty));
+        let bt = match held(&bt) {
+            Some((inner, _)) => plain(&inner),
+            None => bt,
+        };
+        let mdi = tdecl(&bt).and_then(|di| {
+            let d = f.cx.p.d(di);
+            if &*d.kind == "interface" {
+                d.fns.iter().find(|(n, _)| &**n == name).map(|x| x.1)
+            } else {
+                None
+            }
+        });
+        if let Some(mdi) = mdi {
+            if matches!(&*f.cx.p.d(mdi).kind, "declare" | "role") {
+                let g = super::expr::declare_global(f, mdi, ty);
+                let lv = load_value(f, ty, &g)?;
+                return Ok(Val::new(ty.clone(), lv));
             }
         }
     }

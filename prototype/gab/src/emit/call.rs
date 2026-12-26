@@ -32,6 +32,7 @@ pub fn call_value(f: &mut FnCtx, e: &Ex, ty: &Ty) -> R<Val> {
             "start" => return super::ops::start_worker(f, e, c, ty),
             "run" => return super::ops::run_kernel(f, e, c, ty),
             "spawn" => return super::ops::start_worker(f, e, c, ty),
+            "prepare" => return Ok(super::ops::prepare_op(f, e, c, ty)?),
             _ => {
                 if let Some(r) = super::ops::derived_op(f, e, c, ty, drv)? {
                     return Ok(r);
@@ -192,6 +193,32 @@ pub fn resolve_call(f: &mut FnCtx, e: &Ex, c: &Call) -> R<CallTarget> {
             if let Some(di) = f.cx.p.method(&d, name) {
                 return Ok(CallTarget::Runtime(di));
             }
+            // A method of a platform interface, reached through its
+            // driver or directly: the interface member stands as a
+            // runtime operation here.
+            {
+                let mut cand = vec![d.clone()];
+                if ntype(&d) == "driver" {
+                    if let Some(inner) = targs(&d).first() {
+                        cand.push(plain(inner));
+                    }
+                }
+                for ct in &cand {
+                    let fd = tdecl(ct).and_then(|di2| {
+                        let dd = f.cx.p.d(di2);
+                        if &*dd.kind == "interface" {
+                            dd.fns.iter().find(|x| &*x.0 == &**name).map(|x| x.1)
+                        } else {
+                            None
+                        }
+                    });
+                    if let Some(fd) = fd {
+                        let mut bind = bind_of(f, c);
+                        bind.entry("Self".to_string()).or_insert(ct.clone());
+                        return Ok(CallTarget::Runtime(fd));
+                    }
+                }
+            }
             return Err(notr(&format!("method {name} of {}", show(&d)), e.l));
         }
     }
@@ -322,6 +349,9 @@ pub fn construct(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val> 
             let sidx = if &*d.kind == "layout" { f.cx.layout_index(di, i) } else { i };
             let fp = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i32 {sidx}"));
             if let Some(ae) = arg {
+                if !matches!(&*plain(fty), Tk::R(..)) {
+                    super::stmt::note_move(f, ae);
+                }
                 let v = value(f, ae)?;
                 let cv = field_value(f, v, fty, e.l)?;
                 store_value(f, fty, &fp, &cv.v);
@@ -380,10 +410,17 @@ pub fn construct_union(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty, case
     let cases = case_types(&f.cx.p, &plain(ty)).unwrap_or_default();
     let idx = cases.iter().position(|x| x.0 == case).ok_or_else(|| notr(&format!("case {case}"), e.l))?;
     let slot = temp(f, ty)?;
-    let lt = f.cx.llty(&plain(ty))?;
-    let tp = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i32 0"));
-    f.emit(format!("store i32 {idx}, ptr {tp}"));
-    let pp = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i32 1"));
+    // The optional of a held value stands as the value itself: `.some`
+    // stores at the slot, `.none` is the zeroed slot (null). No tag.
+    let nullable = nullable_optional(ty);
+    let pp = if nullable {
+        slot.clone()
+    } else {
+        let lt = f.cx.llty(&plain(ty))?;
+        let tp = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i32 0"));
+        f.emit(format!("store i32 {idx}, ptr {tp}"));
+        f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i32 1"))
+    };
     let fields = &cases[idx].1;
     let mut tys = vec![];
     for (_, fty) in fields {
@@ -396,6 +433,7 @@ pub fn construct_union(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty, case
         let arg = assigned[i];
         let fp = f.ins(&format!("getelementptr {payload_ty}, ptr {pp}, i64 0, i32 {i}"));
         if let Some(ae) = arg {
+            super::stmt::note_move(f, ae);
             let v = value(f, ae)?;
             let cv = field_value(f, v, fty, e.l)?;
             store_value(f, fty, &fp, &cv.v);
@@ -512,6 +550,7 @@ pub fn emit_call_env(f: &mut FnCtx, e: &Ex, c: &Call, info: &FnInfo, ty: &Ty, dy
             values[0] = Some(match borrowed {
                 Some(bv) => bv.v,
                 None => {
+                    super::stmt::note_move(f, recv);
                     let rv = value(f, recv)?;
                     coerce_arg(f, rv, pty, e.l)?
                 }
@@ -539,6 +578,9 @@ pub fn emit_call_env(f: &mut FnCtx, e: &Ex, c: &Call, info: &FnInfo, ty: &Ty, dy
                     }
                 }
             } else {
+                if !matches!(&*plain(pty), Tk::R(..)) {
+                    super::stmt::note_move(f, ae);
+                }
                 value(f, ae)?
             };
             match coerce_arg(f, av.clone(), pty, e.l) {
@@ -1000,6 +1042,11 @@ pub fn dyn_call(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, bind: &Bind, ty: &Ty
             }
             return super::ops::runtime_op(f, e, c, mi, ty);
         }
+        if ntype(&concrete) == "driver" {
+            // A driver's interface method is the platform's to provide:
+            // here it stands as a runtime operation on the interface.
+            return super::ops::runtime_op(f, e, c, di, ty);
+        }
         return Err(notr(&format!("method {} of {}", f.cx.p.d(di).name, show(&concrete)), e.l));
     }
     // through the vtable
@@ -1131,7 +1178,10 @@ pub fn indirect_call(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
             }
         }
     }
-    let env_ty = super::ops::env_ty_of(f, sig_di);
+    // Every fn value in a {ptr, ptr} pair points at an env-shaped instance,
+    // so the trailing env argument is always passed; only its type (the
+    // capture count trimmed from the instance) varies.
+    let env_ty = super::ops::env_ty_of(f, sig_di).or_else(|| Some(Arc::new(Tk::Tup(vec![]))));
     let mut info = if f.cx.p.d(sig_di).body.is_none() {
         // The signature of a function type whose value is already in hand:
         // no instance to emit (the call goes through the value's pointer).
@@ -1187,7 +1237,10 @@ pub fn fn_value(f: &mut FnCtx, di: usize, e: &Ex, ty: &Ty) -> R<Val> {
         }
         let _ = tdi;
     }
-    let ii = f.cx.instance(di, &bind);
+    // The value points at the env-shaped instance (explicit parameters plus
+    // a trailing env pointer, null here), the one shape every indirect call
+    // through a {ptr, ptr} pair already supplies.
+    let ii = f.cx.instance_env(di, &bind, &Arc::new(Tk::Tup(vec![])));
     if ii == usize::MAX {
         return Err(notr("function value", e.l));
     }

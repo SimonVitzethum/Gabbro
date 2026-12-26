@@ -207,7 +207,14 @@ impl Convert<'_> {
             T::Param(n) => word("type", n),
             T::Fn(_) => word("fn", ""),
             T::Ctor(_) => word("ctor", ""),
-            T::Platform(_) => word("plat", ""),
+            T::Platform(di) => {
+                // A platform value stands for a value of its inner type: the
+                // type keeps the inner declaration, so the emitter can read
+                // a board's fields.
+                let nm = self.s.d(*di).name;
+                let inner = Arc::new(Tk::N(self.str(nm), vec![], Some(at(*di)), None));
+                Tk::N("platform".into(), vec![inner], Some(at(*di)), None)
+            }
             _ => word("other", ""),
         })
     }

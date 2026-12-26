@@ -2789,45 +2789,6 @@ pub(crate) fn gen_program(seed: u64, idx: usize) -> Prog {
     }
     // A fn no pub entry reaches would never run in the judge; make it pub so it is run (and
     // checked as an entry) rather than silently untested.
-    fn calls_in_e(e: &E, out: &mut BTreeSet<usize>) {
-        match e {
-            E::Call(f, args, _) => { out.insert(*f); for a in args { calls_in_e(a, out); } }
-            E::Bin(_, _, _, a, b) | E::Cmp(_, a, b) | E::Logic(_, a, b) | E::SameBits(a, b) | E::Min(a, b) | E::Max(a, b) => { calls_in_e(a, out); calls_in_e(b, out); }
-            E::Not(a) | E::Neg(_, _, a) | E::BitNot(_, a) | E::As(a, _) | E::WrapTo(a, _) | E::SatTo(a, _) | E::ConvertTo(a, _) | E::BitsAs(a, _) | E::OptSome(a) | E::OptOr(a, _) | E::Abs(a, _) | E::ApplyCap(a, _) | E::Try(a) | E::RoundFloat(a, _) | E::FloatOf(a, _) | E::SatFloat(a, _) | E::RoundInt(a, _) => calls_in_e(a, out),
-            E::OptOr(_, b) => calls_in_e(b, out),
-            E::IfE(c, a, b) => { calls_in_e(c, out); calls_in_e(a, out); calls_in_e(b, out); }
-            E::Index(_, i) => calls_in_e(i, out),
-            E::RecLit(a, b) | E::WrapLit(a, b) => { calls_in_e(a, out); calls_in_e(b, out); }
-            E::ArrLit(xs, _) => { for x in xs { calls_in_e(x, out); } }
-            E::MatchOpt(_, _, a, b) => { calls_in_e(a, out); calls_in_e(b, out); }
-            E::ApplyCap(_, b) => calls_in_e(b, out),
-            E::GetOr(_, i, d) => { calls_in_e(i, out); calls_in_e(d, out); }
-            E::ListItem(_, i) => calls_in_e(i, out),
-            E::ListCreate(a, _) => calls_in_e(a, out),
-            _ => {}
-        }
-    }
-    fn calls_in_s(s: &S, out: &mut BTreeSet<usize>) {
-        match s {
-            S::Let(_, _, e) | S::LetMut(_, _, e) | S::Assign(_, e) | S::LetQ(_, _, e) => calls_in_e(e, out),
-            S::Aug(_, _, _, e) => calls_in_e(e, out),
-            S::AssignField(_, _, e) | S::AssignIndex(_, _, e) => calls_in_e(e, out),
-            S::IfS(c, a, b) => { calls_in_e(c, out); for x in a { calls_in_s(x, out); } for x in b { calls_in_s(x, out); } }
-            S::Return(e) => calls_in_e(e, out),
-            S::For(_, lo, hi, _, _, b) => { calls_in_e(lo, out); calls_in_e(hi, out); for x in b { calls_in_s(x, out); } }
-            S::ForElem(_, _, _, b) => { for x in b { calls_in_s(x, out); } }
-            S::While(_, c, _, dec, b, bounded) => { calls_in_e(c, out); if let Some(d) = dec { calls_in_e(d, out); } for x in b { calls_in_s(x, out); } if let Some((be, els)) = bounded { calls_in_e(be, out); for x in els { calls_in_s(x, out); } } }
-            S::Check(c, els) => { calls_in_e(c, out); for x in els { calls_in_s(x, out); } }
-            S::LetElse(_, _, e, els) => { calls_in_e(e, out); for x in els { calls_in_s(x, out); } }
-            S::MatchOptStmt(_, _, a, b) => { for x in a { calls_in_s(x, out); } for x in b { calls_in_s(x, out); } }
-            S::Block(b) | S::Defer(b) | S::DeferElse(b) => { for x in b { calls_in_s(x, out); } }
-            S::CallStmt(f, args, _) => { out.insert(*f); for a in args { calls_in_e(a, out); } }
-            S::ListPush(_, e) => calls_in_e(e, out),
-            S::SliceFill(_, lo, hi, v) => { calls_in_e(lo, out); calls_in_e(hi, out); calls_in_e(v, out); }
-            S::SwapIdx(_, i, j) => { calls_in_e(i, out); calls_in_e(j, out); }
-            _ => {}
-        }
-    }
     let mut prog = Prog { idx, rec_t, rec_inv, use_rec, fns, constructs, wrap_inv, use_wrap };
     let mut reach: BTreeSet<usize> = (0..prog.fns.len()).filter(|&i| prog.fns[i].sig.pub_).collect();
     let mut frontier: Vec<usize> = reach.iter().copied().collect();
@@ -3079,6 +3040,7 @@ fn entry_runs(p: &Prog, f: usize, seed: u64, collect: bool) -> (Option<Finding>,
             Err(Flow::Bad(fd)) => {
                 any_checkfalse |= ctx.checkfalse;
                 if std::env::var("CONDFUZZ_TRACE").is_ok() && finding.is_none() { eprintln!("trace {}/{} {:?} combo={combo:?}", p.idx, sig.name, fd.kind); }
+                if matches!(fd.kind, Kind::Measure) && fd.msg == "run too long" && bounded_only(p, f) { break; }
                 if finding.is_none() { finding = Some(fd); if !collect { break; } }
             }
             Err(Flow::Skip) => {}
@@ -3585,6 +3547,99 @@ fn nudge_prog(p: &mut Prog, seed: u64) {
     let by = if r.x(0.5) { 1 } else { -1 };
     for s in &mut p.fns[f].body { nudge_s(s, &mut left, by); if left == 0 { break; } }
 }
+fn calls_in_e(e: &E, out: &mut BTreeSet<usize>) {
+    match e {
+        E::Call(f, args, _) => { out.insert(*f); for a in args { calls_in_e(a, out); } }
+        E::Bin(_, _, _, a, b) | E::Cmp(_, a, b) | E::Logic(_, a, b) | E::SameBits(a, b) | E::Min(a, b) | E::Max(a, b) => { calls_in_e(a, out); calls_in_e(b, out); }
+        E::Not(a) | E::Neg(_, _, a) | E::BitNot(_, a) | E::As(a, _) | E::WrapTo(a, _) | E::SatTo(a, _) | E::ConvertTo(a, _) | E::BitsAs(a, _) | E::OptSome(a) | E::OptOr(a, _) | E::Abs(a, _) | E::ApplyCap(a, _) | E::Try(a) | E::RoundFloat(a, _) | E::FloatOf(a, _) | E::SatFloat(a, _) | E::RoundInt(a, _) => calls_in_e(a, out),
+        E::OptOr(_, b) => calls_in_e(b, out),
+        E::IfE(c, a, b) => { calls_in_e(c, out); calls_in_e(a, out); calls_in_e(b, out); }
+        E::Index(_, i) => calls_in_e(i, out),
+        E::RecLit(a, b) | E::WrapLit(a, b) => { calls_in_e(a, out); calls_in_e(b, out); }
+        E::ArrLit(xs, _) => { for x in xs { calls_in_e(x, out); } }
+        E::MatchOpt(_, _, a, b) => { calls_in_e(a, out); calls_in_e(b, out); }
+        E::ApplyCap(_, b) => calls_in_e(b, out),
+        E::GetOr(_, i, d) => { calls_in_e(i, out); calls_in_e(d, out); }
+        E::ListItem(_, i) => calls_in_e(i, out),
+        E::ListCreate(a, _) => calls_in_e(a, out),
+        _ => {}
+    }
+}
+
+fn calls_in_s(s: &S, out: &mut BTreeSet<usize>) {
+    match s {
+        S::Let(_, _, e) | S::LetMut(_, _, e) | S::Assign(_, e) | S::LetQ(_, _, e) => calls_in_e(e, out),
+        S::Aug(_, _, _, e) => calls_in_e(e, out),
+        S::AssignField(_, _, e) | S::AssignIndex(_, _, e) => calls_in_e(e, out),
+        S::IfS(c, a, b) => { calls_in_e(c, out); for x in a { calls_in_s(x, out); } for x in b { calls_in_s(x, out); } }
+        S::Return(e) => calls_in_e(e, out),
+        S::For(_, lo, hi, _, _, b) => { calls_in_e(lo, out); calls_in_e(hi, out); for x in b { calls_in_s(x, out); } }
+        S::ForElem(_, _, _, b) => { for x in b { calls_in_s(x, out); } }
+        S::While(_, c, _, dec, b, bounded) => { calls_in_e(c, out); if let Some(d) = dec { calls_in_e(d, out); } for x in b { calls_in_s(x, out); } if let Some((be, els)) = bounded { calls_in_e(be, out); for x in els { calls_in_s(x, out); } } }
+        S::Check(c, els) => { calls_in_e(c, out); for x in els { calls_in_s(x, out); } }
+        S::LetElse(_, _, e, els) => { calls_in_e(e, out); for x in els { calls_in_s(x, out); } }
+        S::MatchOptStmt(_, _, a, b) => { for x in a { calls_in_s(x, out); } for x in b { calls_in_s(x, out); } }
+        S::Block(b) | S::Defer(b) | S::DeferElse(b) => { for x in b { calls_in_s(x, out); } }
+        S::CallStmt(f, args, _) => { out.insert(*f); for a in args { calls_in_e(a, out); } }
+        S::ListPush(_, e) => calls_in_e(e, out),
+        S::SliceFill(_, lo, hi, v) => { calls_in_e(lo, out); calls_in_e(hi, out); calls_in_e(v, out); }
+        S::SwapIdx(_, i, j) => { calls_in_e(i, out); calls_in_e(j, out); }
+        _ => {}
+    }
+}
+
+/// Every loop is bounded by a range, a list, a `bounded` count or a bounded
+/// loop, and no function calls in a circle: such a program ends, so the
+/// interpreter running out of budget on it says nothing about a measure.
+fn bounded_only(p: &Prog, root: usize) -> bool {
+    fn walk(ss: &[S]) -> bool {
+        ss.iter().all(|s| match s {
+            S::While(_, _, _, _, b, bounded) => bounded.is_some() && walk(b) && bounded.as_ref().map_or(true, |(_, els)| walk(els)),
+            S::IfS(_, a, b) => walk(a) && walk(b),
+            S::For(_, _, _, _, _, b) => walk(b),
+            S::ForElem(_, _, _, b) => walk(b),
+            S::BoundedLoop(_, b, els) => walk(b) && walk(els),
+            S::Block(b) | S::Defer(b) | S::DeferElse(b) => walk(b),
+            S::Check(_, els) | S::LetElse(_, _, _, els) => walk(els),
+            S::MatchOptStmt(_, _, a, b) => walk(a) && walk(b),
+            S::ListPop(_, _, b) => walk(b),
+            _ => true,
+        })
+    }
+    let mut edges: Vec<BTreeSet<usize>> = vec![BTreeSet::new(); p.fns.len()];
+    for (i, f) in p.fns.iter().enumerate() {
+        for s in &f.body {
+            calls_in_s(s, &mut edges[i]);
+        }
+    }
+    // Only what the judged function reaches can keep it running.
+    let mut reach: BTreeSet<usize> = BTreeSet::new();
+    let mut todo = vec![root];
+    while let Some(v) = todo.pop() {
+        if v >= p.fns.len() || !reach.insert(v) {
+            continue;
+        }
+        todo.extend(edges[v].iter().copied());
+    }
+    for &i in &reach {
+        if !walk(&p.fns[i].body) {
+            return false;
+        }
+    }
+    fn acyclic(edges: &[BTreeSet<usize>], v: usize, dark: &mut Vec<u8>) -> bool {
+        dark[v] = 1;
+        for &w in &edges[v] {
+            if w >= edges.len() || dark[w] == 1 || (dark[w] == 0 && !acyclic(edges, w, dark)) {
+                return false;
+            }
+        }
+        dark[v] = 2;
+        true
+    }
+    let mut dark = vec![0u8; p.fns.len()];
+    reach.iter().all(|&v| dark[v] != 0 || acyclic(&edges, v, &mut dark))
+}
+
 fn has_nontriv(p: &Prog) -> bool {
     fn walk(ss: &[S], found: &mut bool) {
         for s in ss {
