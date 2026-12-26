@@ -117,12 +117,33 @@ theorem Stage.off (hG : G.Ok code decl hw ρ t W) (h : Stage G code decl hw ρ t
   rw [← hl, h.scene.first d (.inr hg)]
   exact h1
 
+/-- A step of the lines that does no deed, but a `stop`. -/
+theorem Stage.quiet (hG : G.Ok code decl hw ρ t W) (h : Stage G code decl hw ρ t W P w X L σ a)
+    (hs : a.ref.started d = true) (hl : L d = u) (hu : u.Step none v) (hv : v.over = false) :
+    Comes code decl hw a d [] [] [] (Stages G code decl hw ρ t W P w X L σ d [] v) := by
+  have ho := hu.source
+  have hg : ¬ G.AtGate X d := h.off hG hs hl fun n on k hn => by cases hu <;> cases hn
+  have ht := h.told d (h.member hs) (hl ▸ ho)
+  rw [hl] at ht
+  refine ((h.at_ hs hg hl ho).quiet hG hg (fun s k hn => ?_) hu hv).mono fun b hb => h.lands hb (hu.told ht)
+  obtain ⟨R, B, N, n, K, o⟩ := u
+  cases hn
+  cases ho
+  exact h.lawful hG hs hl
+
+/-- *stop*. -/
+theorem Stage.ends (hG : G.Ok code decl hw ρ t W) (h : Stage G code decl hw ρ t W P w X L σ a)
+    (hs : a.ref.started d = true) (hl : L d = ⟨R, B, N, .atom .stop k, K, false⟩) :
+    Comes code decl hw a d [] [] [] (Stages G code decl hw ρ t W P w X L σ d [] ⟨R, B, N, k, K, true⟩) := by
+  have hg : ¬ G.AtGate X d := h.off hG hs hl nofun
+  exact ((h.at_ hs hg hl rfl).ends hG (h.lawful hG hs hl) hg).mono fun b hb => h.lands hb nofun
+
 /-- **A step of the lines of one context** is a run of A that shows what the step does. -/
 theorem Stage.go (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far W P) (hpw : hw.pageWords = 512)
     (h : Stage G code decl hw ρ t W P w X L σ a) (hs : a.ref.started d = true) (hl : L d = u) (hu : u.Step e v)
     (h1 : ∀ b n, e = some (.room b n) →
       ∀ c, a.ref.started c = true → (L c).over = false → ∀ r ∈ (L c).rooms, Off (b, n) r)
-    (h2 : ∀ g k, u.now = .atom (.free g) k → u.regs.key g = false) (h3 : v.over = true → u.rooms = []) :
+    (h2 : ∀ g k, u.now = .atom (.free g) k → u.regs.key g = false) :
     Comes code decl hw a d (showsOf d e) (marksOf e) (exOf e)
       (Stages G code decl hw ρ t W P w X L σ d (exOf e) v) := by
   have ho := hu.source
@@ -136,15 +157,10 @@ theorem Stage.go (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far W P) (h
   cases hv : v.over with
   | true =>
     cases hu <;> cases hv
-    cases (h3 rfl : _ = [])
-    exact on (A.ends hG (h.lawful hG hs hl) hg)
+    exact h.ends hG hs hl
   | false =>
     cases e with
-    | none => exact on (A.quiet hG hg (fun s k hn => by
-        obtain ⟨R, B, N, n, K, o⟩ := u
-        cases hn
-        cases ho
-        exact h.lawful hG hs hl) hu hv)
+    | none => exact h.quiet hG hs hl hu hv
     | some e =>
       refine on ?_
       cases hu with

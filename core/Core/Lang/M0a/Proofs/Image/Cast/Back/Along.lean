@@ -93,7 +93,7 @@ theorem Stage.hushes (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far W P
       cases h1 with
       | @quiet _ _ e h3 h4 =>
         have h5 := h.go hG hO hP hpw hs hl h3 (fun b n he => by subst he; exact h4.elim)
-          (fun g k hn => by cases h3 <;> first | exact h4.elim | nomatch hn) (fun he => by cases hv'.symm.trans he)
+          (fun g k hn => by cases h3 <;> first | exact h4.elim | nomatch hn)
         refine ⟨exOf e, ex_starts e, ex_stays e, ?_⟩
         cases e with
         | none => exact h5
@@ -167,11 +167,11 @@ theorem Stage.goes (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far W P) 
     (hh : Relation.ReflTransGen Hush (L d) u) (hu : u.Step e v)
     (h1 : ∀ b n, e = some (.room b n) →
       ∀ c, a.ref.started c = true → (L c).over = false → ∀ r ∈ (L c).rooms, Off (b, n) r)
-    (h2 : ∀ g k, u.now = .atom (.free g) k → u.regs.key g = false) (h3 : v.over = true → u.rooms = []) :
+    (h2 : ∀ g k, u.now = .atom (.free g) k → u.regs.key g = false) :
     Follows G code decl hw ρ t W P w X L d a (showsOf d e) (marksOf e) [] v (·.left = σ.left) :=
   h.follows hG hO hP hpw hs hh hu.source fun {X σ' b} hb hst hx => by
     refine ⟨exOf e, σ'.after ((exOf e).map (d, ·)), ex_starts e, fair_shows d e, (ex_stays e).left.trans hx, ?_⟩
-    refine hb.go hG hO hP hpw ((hst d).mpr hs) (upd_at ..) hu (fun b n he c hc ho r hr => ?_) h2 h3
+    refine hb.go hG hO hP hpw ((hst d).mpr hs) (upd_at ..) hu (fun b n he c hc ho r hr => ?_) h2
     have hc := (hst c).mp hc
     by_cases hcd : c = d
     · subst hcd

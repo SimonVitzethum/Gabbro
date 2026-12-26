@@ -125,6 +125,31 @@ theorem Stage.takes {on : (Extra.lock l n).on = true} (hG : G.Ok code decl hw ρ
       | none => exact g2
       | some y => cases (h3.1.trans g1 : true = false)
 
+/-- A context gives a lock back; where it leaves nothing, what was left before stays told. -/
+theorem Stage.unlocks {on : (Extra.unlock l).on = true} (hG : G.Ok code decl hw ρ t W)
+    (h : Stage G code decl hw ρ t W P w X L σ a) (hs : a.ref.started d = true)
+    (hl : L d = ⟨R, B, N, .atom (.more (.unlock l) on) k, K, false⟩) (hd : (Extra.unlock l).Does R [.unlock l v] V) :
+    Comes code decl hw a d [] [(5, l)] [.unlock l v]
+      (Stages G code decl hw ρ t W P w X L σ d [.unlock l v] ⟨V, B, N, k, K, false⟩) := by
+  have hL := h.lawful hG hs hl
+  have hg : ¬ G.AtGate X d := h.off hG hs hl nofun
+  have A := h.at_ hs hg hl rfl
+  have hu := A.here.carries
+  cases hd with
+  | unlock h1 h2 =>
+    refine h.does hs hl (.more (.unlock h1 h2)) (A.unlocks hG hL rfl hg h1 h2 ?_)
+    rcases (hu.locks rfl).finds hu.world hL.2.2 with ⟨g1, g2, _⟩ | ⟨g1, g2, _⟩
+    · cases v with
+      | none => cases (g1.symm.trans h2 : true = false)
+      | some y =>
+        obtain ⟨hlw, _⟩ := (hu.locks rfl).key l g1
+        obtain ⟨_, _, _, h4⟩ := hu.arr l hlw _ h2.2
+        have h5 : a.ref.word ((a.ctl d).cap (ρ l)).loc = y := h4 0 y rfl
+        rwa [h5] at g2
+    · cases v with
+      | some y => cases (g1.symm.trans h2.1 : false = true)
+      | none => exact g2
+
 /-- **A context gives a lock back** and leaves there what lies in its place; where it leaves nothing the lock has no
     place. -/
 theorem Stage.leaves {on : (Extra.unlock l).on = true} (hG : G.Ok code decl hw ρ t W)
@@ -136,22 +161,14 @@ theorem Stage.leaves {on : (Extra.unlock l).on = true} (hG : G.Ok code decl hw �
   have hg : ¬ G.AtGate X d := h.off hG hs hl nofun
   have A := h.at_ hs hg hl rfl
   have hu := A.here.carries
-  cases hd with
-  | unlock h1 h2 =>
-    rcases (hu.locks rfl).finds hu.world hL.2.2 with ⟨g1, g2, _⟩ | ⟨g1, g2, g3⟩
-    · cases v with
-      | none => cases (g1.symm.trans h2 : true = false)
-      | some y =>
-        have h3 := h2.2
-        obtain ⟨hlw, _⟩ := (hu.locks rfl).key l g1
-        obtain ⟨_, _, _, h4⟩ := hu.arr l hlw _ h3
-        have h5 : a.ref.word ((a.ctl d).cap (ρ l)).loc = y := h4 0 y rfl
-        rw [h5] at g2
-        exact h.does hs hl (.more (.unlock h1 h2)) (A.unlocks hG hL rfl hg h1 h2 g2)
-    · cases v with
-      | some y => cases (g1.symm.trans h2.1 : false = true)
-      | none =>
-        -- what was left stands for no place
+  cases v with
+  | some y => exact h.unlocks hG hs hl hd
+  | none =>
+    cases hd with
+    | unlock h1 h2 =>
+      rcases (hu.locks rfl).finds hu.world hL.2.2 with ⟨g1, g2, _⟩ | ⟨g1, g2, g3⟩
+      · cases (g1.symm.trans h2 : true = false)
+      · -- what was left stands for no place
         have h' : Stage G code decl hw ρ t W P w X L ⟨σ.holder, upd σ.left l none⟩ a :=
           { h with
             scene := { h.scene with

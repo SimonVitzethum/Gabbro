@@ -140,11 +140,11 @@ theorem At.draws {l n : Nat} {on : (Extra.lock l n).on = true} (hG : G.Ok code d
   exact ⟨_, b, .cons _ g1 (.refl _), .one (ev := []) g1 hi rfl, .act (x := some (.lockWait d l))
     (.plain rfl rfl rfl rfl (fun _ _ _ => rfl) rfl), hs, hh, by rw [g3]; rfl, hl, by rw [g3]; rfl, by rw [g3]; rfl⟩
 
-/-- *stop*: the context ends, without a room left. -/
+/-- *stop*: the context ends, without a room left; `N` may name rooms it gave back. -/
 theorem At.ends (hG : G.Ok code decl hw ρ t W)
-    (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, [], .atom .stop k, K, false⟩ a)
+    (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, N, .atom .stop k, K, false⟩ a)
     (hl : Lawful decl .many d (G.room d) R .stop) (hg : ¬ G.AtGate X d) :
-    Comes code decl hw a d [] [] [] (Lands G code decl hw ρ t W P w X L σ d [] ⟨R, B, [], k, K, true⟩) := by
+    Comes code decl hw a d [] [] [] (Lands G code decl hw ρ t W P w X L σ d [] ⟨R, B, N, k, K, true⟩) := by
   have hm := h.scene.crew.elim fun _ hc => hc.member d h.started
   have ho := hG.ok.inside d hm
   obtain ⟨hi, hr, _⟩ := h.here.lies.atom
@@ -166,9 +166,9 @@ theorem At.ends (hG : G.Ok code decl hw ρ t W)
   refine ⟨h6, h7.imp (fun ⟨l, k1, k2⟩ => ⟨l, hk.trans k1, k2⟩) fun ⟨k1, k2, k3, k4, k5⟩ => ?_⟩
   rw [hc', hs]
   have hne : a.ref.creator b' y.gen ≠ d := fun he => by
-    rw [he, h.line] at k5
-    exact absurd k5 List.not_mem_nil
-  rw [show upd L d (⟨R, B, [], k, K, true⟩ : Mid) (a.ref.creator b' y.gen) = L (a.ref.creator b' y.gen) from if_neg hne]
+    obtain ⟨g, _, hn, _⟩ := h.here.whole.2.cover b' y ⟨hy, h6, by rw [owner, k3, he]⟩
+    exact hn (hl.1.2.1 g)
+  rw [show upd L d (⟨R, B, N, k, K, true⟩ : Mid) (a.ref.creator b' y.gen) = L (a.ref.creator b' y.gen) from if_neg hne]
   exact ⟨k1, k2, hk.trans k3, k4, k5⟩
 
 /-- **The start of the program**: context 0 is at its first line, and no other one runs. -/

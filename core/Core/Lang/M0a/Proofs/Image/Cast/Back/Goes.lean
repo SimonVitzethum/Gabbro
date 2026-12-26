@@ -153,7 +153,6 @@ theorem _root_.Gabbro.Core.Lang.M0a.OnS.Cast.Acts.keeps (hG : G.Ok code decl hw 
       (∀ b s, e ≠ .drop b s) → (∀ b n, e ≠ .room b n) → Follows G code decl hw ρ t W P w X L g.ctx a
         (showsOf g.ctx (some e)) (marksOf (some e)) [] v (·.left = σ.left) := fun hh hu h4 h5 =>
     h.goes hG hO hP hpw hst hh hu (fun b n he => absurd (Option.some.inj he) (h5 b n)) (nofree hu h4)
-      (fun hv => by cases hu.goes_on.symm.trans hv)
   have stay : (L g.ctx).over = true ↔ How.on = How.gone := ⟨fun h => (by cases hov.symm.trans h), nofun⟩
   have on : ∀ {v : Mid}, v.over = false → ∀ {o : How}, o ≠ .gone → (v.over = true ↔ o = .gone) := fun hv _ ho =>
     ⟨fun h => (by cases hv.symm.trans h), fun h => absurd h ho⟩
@@ -166,16 +165,16 @@ theorem _root_.Gabbro.Core.Lang.M0a.OnS.Cast.Acts.keeps (hG : G.Ok code decl hw 
     rwa [show sMarkOf ((Gabbro.Core.S.SOp.clause r).read μ.t) = some (7, 1) from
       congrArg (fun x : Bool => some (7, if x then 1 else 0)) (decide_eq_true hr)] at this
   | @drop c J u v r b s hb hr hm hu hc =>
-    refine ⟨_, _, v, [], h.goes hG hO hP hpw hst hl hu nofun (fun x k hn => ?_)
-      (fun hv => by cases hu.goes_on.symm.trans hv), on hu.goes_on nofun, .refl, rfl, none_ _, hb.reveals⟩
+    refine ⟨_, _, v, [], h.goes hG hO hP hpw hst hl hu nofun (fun x k hn => ?_),
+      on hu.goes_on nofun, .refl, rfl, none_ _, hb.reveals⟩
     have hm := h.member hst
     obtain ⟨_, h4⟩ := hushes_obey hl hu.source (h.told c hm hov)
     rw [hn] at h4
     exact Bool.eq_false_iff.mpr fun hk => F.keys c hm h4.here hk (hc x k hn)
   | @given c J u r l b s hb hr hs' =>
     obtain ⟨x, y, h4, h5, h6⟩ := hl
-    refine ⟨_, _, y, [], h.goes hG hO hP hpw hst h4 h5 (fun b' n he => ?_) (nofree h5 nofun)
-      (fun hv => by cases h5.goes_on.symm.trans hv), on h5.goes_on nofun, h6, rfl, none_ _, ?_⟩
+    refine ⟨_, _, y, [], h.goes hG hO hP hpw hst h4 h5 (fun b' n he => ?_) (nofree h5 nofun),
+      on h5.goes_on nofun, h6, rfl, none_ _, ?_⟩
     · cases he
       exact h2 b s rfl
     · have : Reveals img os hs μ ν .on c [] _ := hb.reveals
@@ -267,12 +266,12 @@ theorem _root_.Gabbro.Core.Lang.M0a.OnS.Cast.Acts.keeps (hG : G.Ok code decl hw 
     · have : Reveals img os hs μ ν .on 0 [] _ := h6.plain H (.inr (.inr (.inr (.inl rfl))))
       rwa [show ((some (Gabbro.Core.S.SOp.join .rcx)).map fun o => o.read μ.t).bind sMarkOf = some (12, R.num x) from
         congrArg (fun x => some (12, x)) h7] at this
-  | @exit c J u v d h4 h5 h6 _ hu hv =>
+  | @exit c J u v d h4 h5 _ _ hu hv =>
     have hd : ∀ b n, d ≠ .room b n := fun b n he => by
       subst he
       exact h5.elim nofun fun h => nomatch h.1
-    exact ⟨_, _, v, [], h.goes hG hO hP hpw hst (hl.hush hd) hu nofun (fun g k hn => by cases hu <;> nomatch hn)
-      (fun _ => h6), ⟨fun _ => rfl, fun _ => hv⟩, .of hd .refl, rfl, none_ _, h4.quiet H (.inr (.inr rfl))⟩
+    exact ⟨_, _, v, [], h.goes hG hO hP hpw hst (hl.hush hd) hu nofun (fun g k hn => by cases hu <;> nomatch hn),
+      ⟨fun _ => rfl, fun _ => hv⟩, .of hd .refl, rfl, none_ _, h4.quiet H (.inr (.inr rfl))⟩
 
 /-- **An instruction that shows something of the lines is a run of machine A** that shows the same, and leaves in the
     place of a lock what the thread leaves there. -/
