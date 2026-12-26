@@ -13,7 +13,7 @@ namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal
 
-variable {p : Prog} (hp : p.Ok) (hc : p.crew ≠ [])
+variable {p : Prog} (hp : p.Ok) (hc : p.code.alone = false)
 
 include hp hc in
 /-- Context `0` clears what a start left. -/

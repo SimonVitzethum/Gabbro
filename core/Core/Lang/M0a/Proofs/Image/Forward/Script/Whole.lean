@@ -20,7 +20,7 @@ variable {p : Prog} (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory =
 /-- **No thread of a program that starts contexts stands still for ever**: a fair scheduler brings each to its end, and
     a crash shows or leaves only the thread of context `0`. -/
 theorem _root_.Gabbro.Core.Lang.M0a.Prog.Ok.crew_never_still (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
-    (hp : p.Ok) (hc : p.crew ≠ []) {os : S.Os} {hw : S.SHw} {st : Nat → S.SState} {lb : Nat → S.SEv} {k c n : Nat} :
+    (hp : p.Ok) (hc : p.code.alone = false) {os : S.Os} {hw : S.SHw} {st : Nat → S.SState} {lb : Nat → S.SEv} {k c n : Nat} :
     ¬ M.StandsStillS p.text os hw st lb k c n := by
   rintro ⟨hos, hh, h, _, hf, hs⟩
   have H := Prog.Ok.crew_going hp hc M hr ho hos hh
@@ -55,7 +55,7 @@ include ho
 
 /-- **The image of a program that starts contexts realises it**: machine S does what machine A does, and nothing else;
     no plain store is marked atomic; and no thread stands still for ever. -/
-theorem crew_srealises (he : ∀ t, M.elaborate t = elaborateText t) (hp : p.Ok) (hc : p.crew ≠ []) :
+theorem crew_srealises (he : ∀ t, M.elaborate t = elaborateText t) (hp : p.Ok) (hc : p.code.alone = false) :
     M.SRealises p.text := by
   refine ⟨crew_realises M hr ho he hp hc, ?_, fun _ _ _ _ _ _ _ _ _ _ _ rip _ _ _ _ => no_atomic M hr p.text rip,
     fun _ _ _ _ _ _ _ h => (Prog.Ok.crew_never_still M hr ho hp hc h).elim⟩

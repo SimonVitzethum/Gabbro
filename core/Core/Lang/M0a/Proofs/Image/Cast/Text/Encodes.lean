@@ -119,7 +119,7 @@ theorem lead_encoded (k : KCode) (own : Nat) (hl : k.latchEnd ≤ textLimit + 1)
 end locks
 
 /-- **Every instruction of the image has an encoding.** -/
-theorem Prog.Ok.crew_encodes (hp : p.Ok) (hc : p.crew ≠ [])
+theorem Prog.Ok.crew_encodes (hp : p.Ok) (hc : p.code.alone = false)
     (h : ∀ r ∈ p.code.names, p.code.yard.entry r < 2 ^ 64 ∧ p.code.yard.stack r < 2 ^ 64 ∧ p.code.yard.kid r < 2 ^ 28) :
     Encoded (srules.code p.text) := by
   obtain ⟨f, gs, h1, h2, -, h3, h4⟩ := hp.forms_crew hc

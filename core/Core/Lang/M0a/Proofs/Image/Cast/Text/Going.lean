@@ -93,7 +93,7 @@ theorem Prog.Ok.ctxOf_mem {a : Nat × Nat} {c : Nat} (h : srules.ctxOf p.text (f
       exact p.zero_context
     · cases h
 
-variable (hp : p.Ok) (hc : p.crew ≠ []) (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
+variable (hp : p.Ok) (hc : p.code.alone = false) (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 
 include hp in
 /-- There are fewer contexts than threads the machine has room for. -/

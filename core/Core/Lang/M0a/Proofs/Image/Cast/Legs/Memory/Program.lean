@@ -104,7 +104,7 @@ theorem pages_after {io : S.SysIO} (h : io.pageBytes = 4096) (n m : Nat) :
 
 namespace OnS
 
-variable (hc : p.crew ≠ []) (M : CodeModel) (ho : M.ownMemory = ownMemory)
+variable (hc : p.code.alone = false) (M : CodeModel) (ho : M.ownMemory = ownMemory)
 
 include hp hc ho in
 theorem Prog.Ok.loaded_le (d : Nat) : S.loadedWords (M.simage p.text) d ≤ (p.contexts.map p.frameAt).sum := by

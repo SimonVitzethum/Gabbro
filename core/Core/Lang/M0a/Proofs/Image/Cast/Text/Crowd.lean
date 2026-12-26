@@ -285,7 +285,7 @@ variable {p : Prog}
 
 /-- **What a run of the image of a program that starts contexts consists of.** -/
 theorem Prog.Ok.crowded (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory) (hp : p.Ok)
-    (hc : p.crew ≠ []) (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS p.text hw)
+    (hc : p.code.alone = false) (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS p.text hw)
     (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
     (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined) : Crowded (M.simage p.text) tr := by
   obtain ⟨-, h2, h3, -⟩ := prog_hw M hp hh

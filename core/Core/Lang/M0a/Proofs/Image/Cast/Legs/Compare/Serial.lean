@@ -66,7 +66,7 @@ theorem enough_ctx {t : String} (h : ∀ f ∈ formsOf t, Fine (template f)) {es
 
 section program
 
-variable (hp : p.Ok) (hc : p.crew ≠ []) (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
+variable (hp : p.Ok) (hc : p.code.alone = false) (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 
 include hp hc in
 /-- The code of each context reads only what is known. -/

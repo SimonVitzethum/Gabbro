@@ -13,7 +13,7 @@ namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal
 
-variable {p : Prog} (hp : p.Ok) (hc : p.crew ≠ [])
+variable {p : Prog} (hp : p.Ok) (hc : p.code.alone = false)
 
 theorem low_word {n : Nat} (h : n ≤ 2 ^ 41) : n < 2 ^ 64 := Nat.lt_of_le_of_lt h (Nat.le_of_ble_eq_true rfl)
 

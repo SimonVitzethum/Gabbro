@@ -70,7 +70,7 @@ theorem sdecl_hold (M : CodeModel) {limit parties : Nat} {links questions starts
     (cls : Headed limit parties links questions starts text) (l : Nat) : (M.sdeclOf text).holdLimit l = none :=
   cls.holdLimit l
 
-variable {p : Prog} (hp : p.Ok) (hc : p.crew ≠ []) (M : CodeModel) (hr : M.srules = srules)
+variable {p : Prog} (hp : p.Ok) (hc : p.code.alone = false) (M : CodeModel) (hr : M.srules = srules)
   (ho : M.ownMemory = ownMemory) {os : S.Os} {hw : S.SHw}
 
 /-- The lines of a program in order keep the order of the points. -/
