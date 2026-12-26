@@ -191,7 +191,7 @@ theorem _root_.Gabbro.Core.Lang.M0a.OnS.Cast.Acts.keeps (hG : G.Ok code decl hw 
     have hl : Relation.ReflTransGen Hush (L c) u := hl.hush (hd ▸ dueAt_room)
     refine ⟨[], (sMarkOf (q.read μ.t)).toList, v, [], ?_, on (Notes.goes_on hu) nofun, .refl, rfl, none_ _, hb.reveals⟩
     refine h.follows hG hO hP hpw hst hl hu.keeps.1 fun {X σ' b} h4 h5 h0 => ?_
-    obtain ⟨m, ev, h6, h7, h8, k9, h9⟩ := h4.notes hG hP hpw ((h5 c).mpr hst) (upd_at ..) hu hp fun e he ho r hr => by
+    obtain ⟨m, ev, h6, h8, k9, h9⟩ := h4.notes hG hP hpw ((h5 c).mpr hst) (upd_at ..) hu hp fun e he ho r hr => by
       by_cases hec : e = c
       · subst hec
         rw [upd_at] at hr
@@ -199,7 +199,7 @@ theorem _root_.Gabbro.Core.Lang.M0a.OnS.Cast.Acts.keeps (hG : G.Ok code decl hw 
       · rw [show upd L c u e = L e from if_neg hec] at ho hr
         exact h1 e ((h5 e).mp he) ho r hr
     rw [h6]
-    exact h8 ▸ (Follows.of k9 fair_nil (h7 ▸ h9)).mono fun _ h => h.trans h0
+    exact h8 ▸ (Follows.of k9 fair_nil h9).mono fun _ h => h.trans h0
   | @map c J u v b n h4 _ hu => exact ⟨_, _, _, [], rest, stay, ⟨u, v, hl, hu, .refl⟩, rfl, none_ _, h4.plain H (.inl
       rfl)⟩
   | @noRoom c J u v n h4 _ hu =>

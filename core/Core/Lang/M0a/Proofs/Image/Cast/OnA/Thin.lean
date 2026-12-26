@@ -23,7 +23,8 @@ variable {G : Rig} {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t :
 include hG h hl
 
 /-- *spawn s c n* that starts context `c`. -/
-theorem At.starts {s c n : Nat} (hx : x = .spawn s c n) (hg : ¬ G.AtGate X d) : Comes code decl hw a d [] [] []
+theorem At.starts {s c n : Nat} (hx : x = .spawn s c n) (hg : ¬ G.AtGate X d) :
+    Comes code decl hw a d [] [] [.start (R.num c) true]
     (Lands G code decl hw ρ t W P w X L σ d [.start (R.num c) true] ⟨R.set s 1, B, N, k, K, false⟩) := by
   subst hx
   have h1 := h.num (.tail _ (.head _))
@@ -34,7 +35,8 @@ theorem At.starts {s c n : Nat} (hx : x = .spawn s c n) (hg : ¬ G.AtGate X d) :
   rw [h1]
 
 /-- *spawn s c n* that the environment refuses. -/
-theorem At.startsNot {s c n : Nat} (hx : x = .spawn s c n) (hg : ¬ G.AtGate X d) : Comes code decl hw a d [] [] []
+theorem At.startsNot {s c n : Nat} (hx : x = .spawn s c n) (hg : ¬ G.AtGate X d) :
+    Comes code decl hw a d [] [] [.start (R.num c) false]
     (Lands G code decl hw ρ t W P w X L σ d [.start (R.num c) false] ⟨R.set s 0, B, N, k, K, false⟩) := by
   subst hx
   have h1 := h.num (.tail _ (.head _))
@@ -46,7 +48,7 @@ theorem At.startsNot {s c n : Nat} (hx : x = .spawn s c n) (hg : ¬ G.AtGate X d
 
 /-- *join c* once context `c` has ended. -/
 theorem At.joins {c : Nat} (hx : x = .join c) (hg : ¬ G.AtGate X d) (he : a.ref.ended (R.num c) = true) :
-    Comes code decl hw a d [] [(12, R.num c)] []
+    Comes code decl hw a d [] [(12, R.num c)] [.wait (R.num c)]
       (Lands G code decl hw ρ t W P w X L σ d [.wait (R.num c)] ⟨R, B, N, k, K, false⟩) := by
   subst hx
   have h1 := h.num (.head _)
@@ -60,14 +62,15 @@ theorem At.joins {c : Nat} (hx : x = .join c) (hg : ¬ G.AtGate X d) (he : a.ref
     exact .plain rfl rfl rfl rfl (fun _ _ _ => rfl) rfl
 
 /-- *mark n*. -/
-theorem At.marks {n : Nat} (hx : x = .mark n) (hg : ¬ G.AtGate X d) : Comes code decl hw a d [] [(8, n)] []
+theorem At.marks {n : Nat} (hx : x = .mark n) (hg : ¬ G.AtGate X d) : Comes code decl hw a d [] [(8, n)] [.mark n]
     (Lands G code decl hw ρ t W P w X L σ d [.mark n] ⟨R, B, N, k, K, false⟩) := by
   subst hx
   exact h.same (r := fun _ => some (.mark d n)) hG hl (.inl hg) (.more .mark) (fun _ _ => .mark _) (fun _ => rfl)
     (fun _ => .plain rfl rfl rfl rfl (fun _ _ _ => rfl) rfl) (fun _ => ⟨rfl, rfl, rfl⟩) fun _ _ hn hk => ⟨hn, hk, rfl⟩
 
 /-- *require n*. -/
-theorem At.requires {n : Nat} (hx : x = .require n) (hg : ¬ G.AtGate X d) : Comes code decl hw a d [] [(9, n)] []
+theorem At.requires {n : Nat} (hx : x = .require n) (hg : ¬ G.AtGate X d) :
+    Comes code decl hw a d [] [(9, n)] [.require n]
     (Lands G code decl hw ρ t W P w X L σ d [.require n] ⟨R, B, N, k, K, false⟩) := by
   subst hx
   exact h.same (r := fun _ => some (.require d n)) hG hl (.inl hg) (.more .require) (fun _ _ => .require _)
@@ -76,7 +79,7 @@ theorem At.requires {n : Nat} (hx : x = .require n) (hg : ¬ G.AtGate X d) : Com
 
 /-- *share l c*: the place of lock `l` goes to context `c` too. -/
 theorem At.shares {l c : Nat} (hx : x = .share l c) (hg : ¬ G.AtGate X d) (hk : R.key l = true) :
-    Comes code decl hw a d [] [(3, Nat.pair (R.num c) 1)] []
+    Comes code decl hw a d [] [(3, Nat.pair (R.num c) 1)] [.hand l (R.num c)]
       (Lands G code decl hw ρ t W P w X L σ d [.hand l (R.num c)] ⟨R, B, N, k, K, false⟩) := by
   subst hx
   have h1 := h.num (.tail _ (.head _))
@@ -94,7 +97,7 @@ theorem At.shares {l c : Nat} (hx : x = .share l c) (hg : ¬ G.AtGate X d) (hk :
 
 /-- *grant l c*: context `c` has the place of lock `l` alone again. -/
 theorem At.gives {l c : Nat} (hx : x = .grant l c) (hg : ¬ G.AtGate X d) (hk : R.key l = true) (hm : R.mine l = none)
-    (ha : R.arr l = none) : Comes code decl hw a d [] [(2, Nat.pair (R.num c) 1)] []
+    (ha : R.arr l = none) : Comes code decl hw a d [] [(2, Nat.pair (R.num c) 1)] [.back l]
       (Lands G code decl hw ρ t W P w X L σ d [.back l] ⟨R.back l, B, N, k, K, false⟩) := by
   subst hx
   have h1 := h.num (.tail _ (.head _))
@@ -122,7 +125,7 @@ theorem At.picks {l i : Nat} (hx : x = .pick l i) (hg : ¬ G.AtGate X d) (h1 : R
 
 /-- *unlock l*. -/
 theorem At.unlocks {l : Nat} {v : Option Nat} (hx : x = .unlock l) (hg : ¬ G.AtGate X d) (h1 : R.mine l ≠ none)
-    (h2 : R.Leaves l v) (h3 : placeWord a.ref d l = v) : Comes code decl hw a d [] [(5, l)] []
+    (h2 : R.Leaves l v) (h3 : placeWord a.ref d l = v) : Comes code decl hw a d [] [(5, l)] [.unlock l v]
       (Lands G code decl hw ρ t W P w X L σ d [.unlock l v] ⟨R.gave l v, B, N, k, K, false⟩) := by
   subst hx
   refine h.same (r := fun _ => some (.lockRelease d l)) hG hl (.inl hg) (.more (.unlock h1 h2)) (fun _ _ => .unlock _)

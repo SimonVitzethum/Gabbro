@@ -13,28 +13,32 @@ namespace Gabbro.Core.Lang.M0a.OnS.ByA
 
 open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal
 
-/-- From `a` a run of A comes to a state with `Q`; in it context `d` exchanges `ex`, marks `mk` and asks `as`. -/
+/-- From `a` a run of A comes to a state with `Q`; in it context `d` does the exchanges `ev`, of which the outside sees
+    `ex`, and marks `mk`. -/
 def Comes (code : Code) (decl : Decl) (hw : Hw) (a : CSys) (d : Ctx) (ex : List Shown) (mk : List (Nat × Nat))
-    (as : List Nat) (Q : CSys → Prop) : Prop :=
-  ∃ es b, ReachesBy (CStep code decl hw) a es b ∧ Tells es d ex mk as ∧ Q b
+    (ev : List Exchange) (Q : CSys → Prop) : Prop :=
+  ∃ es b, ReachesBy (CStep code decl hw) a es b ∧ GoesAll code decl hw es.length a (ev.map (d, ·)) b ∧
+    Tells es d ex mk (asksOf ev) ∧ Q b
 
 variable {G : Rig} {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {P : Nat → Nat}
-  {w a b : CSys} {X : Ctx → List Exchange} {L : Ctx → Mid} {σ : Shelf} {c d : Ctx} {u v : Mid} {ev : List Exchange}
-  {ex ex' : List Shown} {mk mk' : List (Nat × Nat)} {as as' : List Nat} {Q Q' : CSys → Prop} {R V : Regs}
+  {w a b : CSys} {X : Ctx → List Exchange} {L : Ctx → Mid} {σ : Shelf} {c d : Ctx} {u v : Mid} {ev ev' : List Exchange}
+  {ex ex' : List Shown} {mk mk' : List (Nat × Nat)} {Q Q' : CSys → Prop} {R V : Regs}
   {B B' : Nat → Nat} {N N' : List (Nat × Nat)} {s : Atom} {k : KCode} {K : List KCode}
 
-theorem Comes.here (h : Q a) : Comes code decl hw a d [] [] [] Q := ⟨_, a, .refl a, .nil, h⟩
+theorem Comes.here (h : Q a) : Comes code decl hw a d [] [] [] Q := ⟨_, a, .refl a, .refl a, .nil, h⟩
 
-theorem Comes.trans (h : Comes code decl hw a d ex mk as Q) (h' : ∀ b, Q b → Comes code decl hw b d ex' mk' as' Q') :
-    Comes code decl hw a d (ex ++ ex') (mk ++ mk') (as ++ as') Q' := by
-  obtain ⟨es, b, h1, h2, h3⟩ := h
-  obtain ⟨es', b', h4, h5, h6⟩ := h' b h3
-  exact ⟨_, b', reaches_trans h1 h4, h2.append h5, h6⟩
+theorem Comes.trans (h : Comes code decl hw a d ex mk ev Q) (h' : ∀ b, Q b → Comes code decl hw b d ex' mk' ev' Q') :
+    Comes code decl hw a d (ex ++ ex') (mk ++ mk') (ev ++ ev') Q' := by
+  obtain ⟨es, b, h1, g1, h2, h3⟩ := h
+  obtain ⟨es', b', h4, g2, h5, h6⟩ := h' b h3
+  refine ⟨_, b', reaches_trans h1 h4, ?_, by rw [asksOf_append]; exact h2.append h5, h6⟩
+  rw [List.length_append, List.map_append]
+  exact g1.trans g2
 
-theorem Comes.mono (h : Comes code decl hw a d ex mk as Q) (h' : ∀ b, Q b → Q' b) :
-    Comes code decl hw a d ex mk as Q' :=
-  let ⟨es, b, h1, h2, h3⟩ := h
-  ⟨es, b, h1, h2, h' b h3⟩
+theorem Comes.mono (h : Comes code decl hw a d ex mk ev Q) (h' : ∀ b, Q b → Q' b) :
+    Comes code decl hw a d ex mk ev Q' :=
+  let ⟨es, b, h1, h2, h3, h4⟩ := h
+  ⟨es, b, h1, h2, h3, h' b h4⟩
 
 theorem upd_same {α : Type} (f : Ctx → α) (d : Ctx) : upd f d (f d) = f := by
   funext c
@@ -132,9 +136,11 @@ theorem Heard.more (h : Heard X a) (hb : b.ref.received = a.ref.received) (ht : 
     exact answered_sub hx
   · exact hx
 
-theorem did_tells {r : Option Step} {i : Instr} (h : Told r.toList d ex mk as) {y : Bool} {n cell x : Nat} {rd : Bool}
-    (hs : CStep code decl hw a (some (.act d r y n cell x rd)) b) (hq : Q b) : Comes code decl hw a d ex mk as Q :=
-  ⟨_, b, .cons _ hs (.refl _), .act h, hq⟩
+theorem did_tells {r : Option Step} {i : Instr} (h : Told r.toList d ex mk (asksOf ev)) {y : Bool}
+    {n cell x : Nat} {rd : Bool} (hs : CStep code decl hw a (some (.act d r y n cell x rd)) b)
+    (hi : code.instr (a.ctl d).pc = some i) (hx : shown a.ref (a.ctl d) r i d = ev) (hq : Q b) :
+    Comes code decl hw a d ex mk ev Q :=
+  ⟨_, b, .cons _ hs (.refl _), .one hs hi hx, .act h, hq⟩
 
 /-- **The instruction of a line** of one context does what the line means and shows what its step shows; the others stay
     where they are. -/
@@ -143,14 +149,14 @@ theorem Scene.line {r : Nat → Option Step} {l : Ctl} (hG : G.Ok code decl hw �
     (H : Here code decl hw ρ t W (G.room d) d ⟨R, B, N, .atom s k, K, false⟩ a) (hd : s.Does R ev V)
     (hl : Lawful decl .many d (G.room d) R s)
     (h1 : ∀ n tl, Exec hw a.ref d ((a.ctl d).atJoin code) n tl (s.instr ρ) (r n) l)
-    (h2 : ∀ n, shown a.ref (a.ctl d) (r n) (s.instr ρ) d = ev) (h3 : ∀ n, Told (r n).toList d ex mk as)
+    (h2 : ∀ n, shown a.ref (a.ctl d) (r n) (s.instr ρ) d = ev) (h3 : ∀ n, Told (r n).toList d ex mk (asksOf ev))
     (h4 : ¬ G.AtGate (upd X d (X d ++ ev)) d)
     (h5 : ∀ (n : Nat) (rd : Bool) (b : CSys), b.ref = Step.apply (applyOpt a.ref (r n)) (.tick d n rd) → b.ctl d = l →
       (∀ c, a.ref.started c = true → b.ref.started c = true) →
       (∀ g ∈ W, V.arr g ≠ none → V.key g = false → (l.cap (ρ g)).loc = B' g) ∧
         ∀ b' x, b.ref.cells b' = some x → x.state ≠ .freed → Roomed P (upd L d ⟨V, B', N', k, K, false⟩) b.ref b' x)
     (h6 : ∀ n, ¬ Waits (r n) := by exact fun _ => id) :
-    Comes code decl hw a d ex mk as fun b => Scene G code decl hw ρ t W P w (upd X d (X d ++ ev))
+    Comes code decl hw a d ex mk ev fun b => Scene G code decl hw ρ t W P w (upd X d (X d ++ ev))
       (upd L d ⟨V, B', N', k, K, false⟩) (σ.after (ev.map (d, ·))) b ∧ b.ref.received = a.ref.received ∧
         ∃ n, b.ref.ticket = (applyOpt a.ref (r n)).ticket := by
   obtain ⟨see, hc⟩ := h.crew
@@ -169,7 +175,7 @@ theorem Scene.line {r : Nat → Option Step} {l : Ctl} (hG : G.Ok code decl hw �
       rw [k2]
       exact (exec_started k1 c).mpr (.inl hs)
     obtain ⟨g9, g10⟩ := h5 n rd b g3 g4 hstart
-    refine did_tells (i := s.instr ρ) (h3 n) g1 ⟨h.turn hG hsd hed g1 hi g2 (h2 n) g5 (fun _ => ?_)
+    refine did_tells (i := s.instr ρ) (h3 n) g1 hi (h2 n) ⟨h.turn hG hsd hed g1 hi g2 (h2 n) g5 (fun _ => ?_)
       (fun hx => absurd hx h4)
       (fun _ _ => ⟨⟨g7, did_covers hG.calm hG.ok.names hr H.carries H.whole.2 hl.1.2 hd g2 hl.2⟩,
         by rw [g4]; exact g9, by rw [g8]; exact hk⟩) g7.ended g10

@@ -67,11 +67,6 @@ theorem fair_shows (d : Ctx) (e : Option Deed) : Fair d (showsOf d e) (exOf e) :
         exact ⟨by unfold crashExchange; exact nofun, rfl, fun q hq A => by cases hq; exact .head _⟩
     | _ => cases hx
 
-theorem asks_shows (e : Option Deed) : asksOf (exOf e) = asksBy e := by
-  cases e with
-  | none => rfl
-  | some e => cases e <;> rfl
-
 theorem answers_fair {A : List Nat} (hf : Fair d ex ev) (hq : c = d → q ∉ Lang.M0a.answered A ev) :
     answersIn (E ++ ex) c q = answersIn E c q := by
   rw [answersIn, List.foldl_append]
@@ -86,10 +81,10 @@ theorem answers_fair {A : List Nat} (hf : Fair d ex ev) (hq : c = d → q ∉ La
     · exact hq ((congrArg Prod.fst he).symm.trans h2) (h3 q (congrArg Prod.snd he) A)
 
 /-- The run goes on with what one context shows. -/
-theorem Since.comes (h : Since code decl hw a₀ X E K es a) (hc : Comes code decl hw a d ex mk as Q)
-    (h1 : asksOf ev = as) (h2 : Fair d ex ev) : ∃ es' b, es <+: es' ∧
+theorem Since.comes (h : Since code decl hw a₀ X E K es a) (hc : Comes code decl hw a d ex mk ev Q)
+    (h2 : Fair d ex ev) : ∃ es' b, es <+: es' ∧
       Since code decl hw a₀ (upd X d (X d ++ ev)) (E ++ ex) (upd K d (K d ++ mk)) es' b ∧ Q b := by
-  obtain ⟨es', b, h3, h4, h5⟩ := hc
+  obtain ⟨es', b, h3, _, h4, h5⟩ := hc
   refine ⟨es ++ es', b, List.prefix_append _ _, ⟨reaches_trans h.run h3, ?_, fun c => ?_, fun x hx => ?_, fun x hx =>
       ?_,
     fun c q => ?_, fun c q hq => ?_⟩, h5⟩
@@ -110,7 +105,7 @@ theorem Since.comes (h : Since code decl hw a₀ X E K es a) (hc : Comes code de
     rw [emitted_append, List.foldl_append, h6, h4.told.asks, upd]
     split
     · rename_i hc
-      rw [hc, asksOf_append, List.count_append, h1]
+      rw [hc, asksOf_append, List.count_append]
     · rfl
   · rw [upd] at hq
     split at hq

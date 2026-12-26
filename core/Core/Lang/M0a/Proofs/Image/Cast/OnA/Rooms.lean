@@ -109,7 +109,8 @@ theorem At.room {g s q : Nat} (hG : G.Ok code decl hw ρ t W) (hP : Far W P) (hp
     (hl : Lawful decl .many d (G.room d) R (.allocS g s q)) (hg : ¬ G.AtGate X d) (h0 : R.num q ≠ 0)
     (h1 : ∀ e, a.ref.started e = true → (L e).over = false → ∀ r ∈ (L e).rooms, Off (c, R.num q) r)
     (h2 : Maps c (R.num q)) : Comes code decl hw a d []
-      [(0, Nat.pair 0 (Nat.pair 0 (Nat.pair (R.num q) (Nat.pair 0 (slotCode (List.replicate (R.num q) true))))))] []
+      [(0, Nat.pair 0 (Nat.pair 0 (Nat.pair (R.num q) (Nat.pair 0 (slotCode (List.replicate (R.num q) true))))))]
+      [.room (R.num q) true]
       (Lands G code decl hw ρ t W P w X L σ d [.room (R.num q) true]
         ⟨(R.setArr g (some (List.replicate (R.num q) 0))).set s 1, upd B g c, (c, R.num q) :: N, k, K, false⟩) := by
   have hq := h.num (.tail _ (.tail _ (.head _)))
@@ -163,7 +164,8 @@ theorem At.room {g s q : Nat} (hG : G.Ok code decl hw ρ t W) (hP : Far W P) (hp
 theorem At.noRoom {g s q : Nat} (hG : G.Ok code decl hw ρ t W)
     (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, N, .atom (.allocS g s q) k, K, false⟩ a)
     (hl : Lawful decl .many d (G.room d) R (.allocS g s q)) (hg : ¬ G.AtGate X d) (h0 : R.num q ≠ 0) :
-    Comes code decl hw a d [] [] [] (Lands G code decl hw ρ t W P w X L σ d [.room (R.num q) false]
+    Comes code decl hw a d [] [] [.room (R.num q) false]
+      (Lands G code decl hw ρ t W P w X L σ d [.room (R.num q) false]
         ⟨(R.setArr g none).set s 0, B, N, k, K, false⟩) := by
   have hq := h.num (.tail _ (.tail _ (.head _)))
   have hgw : g ∈ W := h.here.lies.atom.2.1 g (.head _)
@@ -182,7 +184,7 @@ theorem At.placesNot {l s q : Nat} (hG : G.Ok code decl hw ρ t W)
     (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, N, .atom (.more x on) k, K, false⟩ a)
     (hl : Lawful decl .many d (G.room d) R (.more x on)) (hx : x = .allocL l s q 0 0 l) (hg : ¬ G.AtGate X d)
     (h0 : l ≠ 0) (h1 : R.num q = 1) (h2 : R.mine l ≠ none) (h3 : R.key l = false) :
-    Comes code decl hw a d [] [] [] (Lands G code decl hw ρ t W P w X L σ d [.room 1 false]
+    Comes code decl hw a d [] [] [.room 1 false] (Lands G code decl hw ρ t W P w X L σ d [.room 1 false]
         ⟨(R.setArr l none).set s 0, B, N, k, K, false⟩) := by
   subst hx
   have hq := (h.num (.tail _ (.tail _ (.head _)))).trans h1
@@ -223,7 +225,7 @@ theorem At.places {l s q : Nat} (hG : G.Ok code decl hw ρ t W) (hP : Far W P) (
     (h0 : l ≠ 0) (h1 : R.num q = 1) (h2 : R.mine l ≠ none) (h3 : R.key l = false)
     (h4 : ∀ e, a.ref.started e = true → (L e).over = false → ∀ r ∈ (L e).rooms, r.1 + r.2 ≤ mapWords) :
     Comes code decl hw a d []
-      [(0, Nat.pair 0 (Nat.pair 0 (Nat.pair 1 (Nat.pair l (slotCode (List.replicate 1 true))))))] []
+      [(0, Nat.pair 0 (Nat.pair 0 (Nat.pair 1 (Nat.pair l (slotCode (List.replicate 1 true))))))] [.room 1 true]
       (Lands G code decl hw ρ t W P w X L σ d [.room 1 true]
         ⟨{ R.setArr l (some [0]) with key := upd R.key l true }.set s 1, B, N, k, K, false⟩) := by
   subst hx

@@ -72,11 +72,11 @@ theorem At.looks {m p : Nat} {v : Option Nat} (hG : G.Ok code decl hw ρ t W)
     (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, N, .atom (.take m p) k, K, false⟩ a)
     (hl : Lawful decl .many d (G.room d) R (.take m p)) (hg : ¬ G.AtGate X d) (hv : ∀ x ∈ v, x < wordBound)
     (hq : v = none → R.num p ∉ Lang.M0a.answered [] (X d)) :
-    Comes code decl hw a d (v.elim [] fun x => [(d, false, 0, R.num p, x, [])]) [] []
+    Comes code decl hw a d (v.elim [] fun x => [(d, false, 0, R.num p, x, [])]) [] [.look (R.num p) v]
       (Lands G code decl hw ρ t W P w X L σ d [.look (R.num p) v] ⟨R.setMsg m v, B, N, k, K, false⟩) := by
   have look : ∀ {a}, Scene G code decl hw ρ t W P w X L σ a → a.ref.started d = true →
       Here code decl hw ρ t W (G.room d) d ⟨R, B, N, .atom (.take m p) k, K, false⟩ a →
-      (shownAnswer a.ref d (R.num p)).map Msg.payload = v → Comes code decl hw a d [] [] [] fun b =>
+      (shownAnswer a.ref d (R.num p)).map Msg.payload = v → Comes code decl hw a d [] [] [.look (R.num p) v] fun b =>
         Scene G code decl hw ρ t W P w (upd X d (X d ++ [.look (R.num p) v]))
           (upd L d ⟨R.setMsg m v, B, N, k, K, false⟩)
           σ b ∧ b.ref.received = a.ref.received ∧ b.ref.ticket = a.ref.ticket := fun {a} h1 h2 h3 h4 => by
@@ -100,8 +100,9 @@ theorem At.looks {m p : Nat} {v : Option Nat} (hG : G.Ok code decl hw ρ t W)
     rfl
   | some x =>
     obtain ⟨b, h1, h2, h3, ht, h4, h5, h6⟩ := h.hears (q := R.num p) hG (hv x rfl)
-    obtain ⟨es, c, h7, h8, h9, h10, h11⟩ := look h2 h4 h5 (by rw [h6]; rfl)
-    refine ⟨_, c, .cons _ h1 h7, (Tells.env told_hears).append h8, h9, fun r hr => ?_,
+    obtain ⟨es, c, h7, g7, h8, h9, h10, h11⟩ := look h2 h4 h5 (by rw [h6]; rfl)
+    refine ⟨_, c, .cons _ h1 h7, .step h1 (fun h => by rcases h with h | h <;> cases h) g7,
+      (Tells.env told_hears).append h8, h9, fun r hr => ?_,
       fun c l => by rw [h11, ht]; exact h.heard.calm c l⟩
     rw [h10, h3] at hr
     rcases List.mem_append.mp hr with hr | hr
@@ -114,7 +115,8 @@ theorem At.looks {m p : Nat} {v : Option Nat} (hG : G.Ok code decl hw ρ t W)
 /-- **A context draws its turn** for a lock it is at; at the gate too. -/
 theorem At.draws {l n : Nat} {on : (Extra.lock l n).on = true} (hG : G.Ok code decl hw ρ t W)
     (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, N, .atom (.more (.lock l n) on) k, K, false⟩ a) :
-    ∃ es b, ReachesBy (CStep code decl hw) a es b ∧ Tells es d [] [] [] ∧ Scene G code decl hw ρ t W P w X L σ b ∧
+    ∃ es b, ReachesBy (CStep code decl hw) a es b ∧ GoesAll code decl hw es.length a [] b ∧
+      Tells es d [] [] [] ∧ Scene G code decl hw ρ t W P w X L σ b ∧
       Here code decl hw ρ t W (G.room d) d ⟨R, B, N, .atom (.more (.lock l n) on) k, K, false⟩ b ∧
         b.ref.received = a.ref.received ∧ Late a.ref b.ref ∧ b.ref.serving = a.ref.serving ∧
           b.ref.ticket = upd a.ref.ticket d (upd (a.ref.ticket d) l (some (a.ref.nextTicket l))) := by
@@ -135,7 +137,7 @@ theorem At.draws {l n : Nat} {on : (Extra.lock l n).on = true} (hG : G.Ok code d
     (h.scene.alive.elim fun _ hx => ⟨_, (hx.step hG g1).1⟩) hG.ok.names hl g5 (fun _ _ => h.line.symm) (fun _ _ _ => hh)
     (fun _ => h.line.symm) (by rw [h.line]) (by rw [h.line])
   rw [upd_line h.line] at hs
-  exact ⟨_, b, .cons _ g1 (.refl _), .act (x := some (.lockWait d l))
+  exact ⟨_, b, .cons _ g1 (.refl _), .one (ev := []) g1 hi rfl, .act (x := some (.lockWait d l))
     (.plain rfl rfl rfl rfl (fun _ _ _ => rfl) rfl), hs, hh, by rw [g3]; rfl, hl, by rw [g3]; rfl, by rw [g3]; rfl⟩
 
 /-- *stop*: the context ends, without a room left. -/
@@ -150,7 +152,7 @@ theorem At.ends (hG : G.Ok code decl hw ρ t W)
     (h.here.carries.awake ho) hi fun _ _ => .stop
   have g2 := g2 id
   obtain ⟨_, _, h4, h5, _⟩ := stopped (decl := decl) hG.calm h.here.carries.world g2 (.refl b) ho
-  refine did_tells (r := some (.endCtx d _)) (i := .stop) (.plain rfl rfl rfl rfl (fun _ _ _ => rfl) rfl) g1
+  refine did_tells (r := some (.endCtx d _)) (i := .stop) (.plain rfl rfl rfl rfl (fun _ _ _ => rfl) rfl) g1 hi rfl
       ⟨h.scene.turn hG h.started
     h.here.carries.ended g1 hi g2 rfl g5 (absurd rfl) (fun hx => absurd hx (gate_off (.inl hg))) nofun h4
     (fun b' y hy hn => ?_) (line_shows (a := .stop) hG.calm hr h.here.carries hl.1.1 g2 h.scene.shows).2,
