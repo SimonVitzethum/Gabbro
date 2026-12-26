@@ -25,20 +25,27 @@ theorem Cast.Ok.covered (O : Z.Ok img os hw W) {b : Nat} (h1 : 8 * ownWord ≤ b
   obtain ⟨n, h3, h4⟩ := O.loaded
   exact ⟨_, h4, h1, Nat.lt_of_lt_of_le h2 h3⟩
 
-/-- **The machine starts at the start of context 0**, whatever the registers hold then. -/
-theorem Cast.first (O : Z.Ok img os hw W) (h0 : Z.entry 0 = 0) :
-    S.Ledger.From img os hw W (Z.trail img os W) ⟨Z.start 0, 0⟩ (S.Ledger.Place.begin os W r fl) := by
+/-- **The machine starts at the start of context 0**, whatever the registers hold then: the first thread is one of `S'`
+    if those at the first line of context 0 are. -/
+theorem Cast.begins {S' : S.Ledger.Walk Tale → Sight → Prop} (O : Z.Ok img os hw W) (h0 : Z.entry 0 = 0)
+    (hS : ∀ {p}, Z.Way 0 (Mid.first (Z.tree 0) (Z.regs 0)) (.first (Z.img 0).marked) p →
+      Z.Fed os W S' 0 (Mid.first (Z.tree 0) (Z.regs 0)) (.first (Z.img 0).marked) p) :
+    S.Ledger.Into S' ⟨Z.start 0, 0⟩ (S.Ledger.Place.begin os W r fl) := by
   have A := O.latched
   have own : ∀ b, 8 * ownWord ≤ b → b < 8 * Z.top → (∀ x, Z.Has x → ¬ InWord (Z.latch x) b) →
       (S.Ledger.Place.begin os W r fl).own b := fun b h1 h2 h3 => ⟨O.covered h1 h2, fun l h4 =>
     (A.of h4).elim (fun ⟨x, h5, h6⟩ => h3 x h5 h6) fun h5 => Nat.not_lt_of_le h5.1 h2⟩
-  refine O.enters O.main Cast.Way.there ⟨fun h1 => absurd rfl h1, fun _ => S.Ledger.word_lt _, fun b hb => ?_, fun _ _ => rfl,
+  refine O.enters O.main hS ⟨fun h1 => absurd rfl h1, fun _ => S.Ledger.word_lt _, fun b hb => ?_, fun _ _ => rfl,
     fun _ => rfl, fun _ _ => trivial, fun _ d h2 h3 b hb => ⟨?_, rfl⟩⟩ h0.symm
   · exact own b (Nat.le_trans (Nat.mul_le_mul_left 8 (O.under 0 O.main).1) hb.1) (O.lands O.main hb)
       fun x hx h1 => word_lands (A.lands x hx 0 O.main) h1 hb
   · have h5 := O.sheds h2 h3 hb
     exact own b h5.1 h5.2.1 fun x hx h6 => hb.elim (fun h7 => A.kid x hx d h2 h3 (S.Ledger.word_same h6 h7))
       (word_lands (A.lands x hx d h2) h6)
+
+theorem Cast.first (O : Z.Ok img os hw W) (h0 : Z.entry 0 = 0) :
+    S.Ledger.From img os hw W (Z.trail img os W) ⟨Z.start 0, 0⟩ (S.Ledger.Place.begin os W r fl) :=
+  Cast.begins O h0 Cast.Way.there
 
 /-- **No run of a program of several contexts has a race**, whatever its lines are, the host answers and the parties do,
     and however often the machine crashes. -/
