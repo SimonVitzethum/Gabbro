@@ -12,7 +12,7 @@ same source, checked and compiled by programs that are proved for every input. W
 the clauses it writes and whatever it wants to prove about itself in Lean (PERFECT-MODEL §8.8).
 
 Three states are reached one after the other, and each is said only when its gate is met: the model is proved (M12), the
-deployed checker is (K), the deployed compiler and the bytes it writes are (E4).
+deployed checker accepts only what is `Local` (K), the deployed compiler and the bytes it writes are (E4).
 
 ## 1. Requirements and their steps
 
@@ -34,7 +34,7 @@ kept when the leg or theorem of the third column says it and the step is done.
 | isolation (B18), time between domains (B41), confinement of components (B42) | 16, 18.4, 21.6 | `confined`, `TimeIsolation`, `gabbro_confined` | G3, G6 |
 | real time (B8, B19) | 15 | `WithinBounds` with duration rows | M₀.5, G4 |
 | linearizability (B20) | 7.2 clauses with ghost states | clauses over the unit at its linearisation point | M₀.3 |
-| crash consistency (B22), migration of stored data (B38) | 10.6 | recovery leg, X15 | M₀.1 group 2 |
+| crash consistency (B22), migration of stored data (B38) | 10.6 | recovery leg, X15 | M₀.0c, M₀.1 group 2 |
 | no use of a stale answer (B23) | 12 | `ToctouFree` | done with M₀.4 |
 | no leak (B27) | 10 | `LeakFree` | M₀.4 |
 | same behaviour on every target (B28), sequential consistency (B29), determinism (B35) | 11.4, 22.5 | `gabbro_portable`, `gabbro_sc`, `gabbro_deterministic` | M₀.5 |
@@ -59,8 +59,8 @@ bound of the stack is always decided or the program is refused; there is no stop
 | Program | Written in | Does | Proved |
 |---|---|---|---|
 | C1 | Gabbro, in the forms of groups 1 and 2 and the calls of a host | reads sources, confirms a certificate, writes the bytes of `translate` | T3 |
-| `gpruef` | Gabbro | reads sources, searches, confirms, answers | K |
-| `gkomp` | Gabbro | the same front end, GIR, passes, emission by table | E3 |
+| `gpruef` | Gabbro | reads sources, searches, confirms, answers, writes the certificate | K |
+| `gkomp` | Gabbro | the same front end and checker, whose facts it uses, GIR, passes, emission by table | E3 |
 
 **What is proved of each, once and for every input:** it ends within its step limit; what it writes is a function of
 what it reads (no address, order of a table or time enters the output); and it computes what its line of PERFECT-MODEL
@@ -94,7 +94,7 @@ cipher of its own under the same rules, and `std` has no rights that it does not
 | `secret[T]`, levels, `@constant_time`, `select`, channels of the hardware | `Sealer`, `Opener`, `Sealing`, AES-GCM, ChaCha20-Poly1305, `nonce` |
 | `declare … reveal(...)` with one more kind, `key[P]` for any purpose `P`, `fresh[T]` | `exchange_*`, `session_secret`, `Side`, `extract`, `expand`, `traffic_keys` |
 | `erase`, erasure at every end | `tag`, `sign`, `hash`, `wrap`, `tag_context`, their fixed costs |
-| `random.fill`, `random.key`, `random.public` | sectors |
+| `random.fill`, `random.key`, `random.public` | sectors: XTS for disks that others wrote, a form of its own for new ones (3.6) |
 | `cipher` rounds, hash rounds, `carryless_multiply` in `simd` and `bits`, as total functions | `signed_question`, `wait_signed`: a question whose carrier tags |
 | `@opaque(.linear)`; the rows `noRestore`, `freshRandom`, and the family `hard` | `attest.verify` (the quote itself stays a question to the unit) |
 
@@ -116,10 +116,13 @@ declare sealing: reveal(
   right because it was checked, not because it was reviewed.
 - `number: .once` asks for an argument `number` and refuses a call that cannot be shown to take one that was not taken;
   it is taken from a private field that only grows. Without it the result has at least the level of the data.
+- `known_to:` names a party that may know the keys of this purpose too, because it takes part in an agreement or gets
+  the key in a wrap. What is sealed under such a key must be allowed to flow to it. Without `known_to:` nobody but the
+  program knows them, and no key of the purpose is shared, wrapped for somebody or derived from one that is.
 - `most:` is the number of uses that the row allows with one key.
 - `rests_on:` names the row. `hard.indistinguishable(f)`, `hard.unforgeable(f)` and `hard.one_way(f)` are the family of
   rows about functions. The program selects them by using the library; the build report lists each with its function,
-  and a policy may forbid one.
+  and a policy may forbid one. A row speaks of all releases of a purpose together, since they use one key.
 - The declaration may stand in a library. It is not counted among the bits a program reveals, since what it reveals
   tells nothing under its row.
 
@@ -130,9 +133,11 @@ What the library has today is built from this without another form:
 | seal | one use with a number: text of any level in, sealed bytes in the open out |
 | open | two uses without a number over the sealed bytes: *genuine* gives one public bit; *text* gives the text at the level of the secret, after the bit was tested |
 | tag, sign | one use without a number over public data |
+| prepared key | round keys and tables are derived once and are a key of their own; `known_to:` and newness pass on |
+| start value of the numbers | derived together with the key and part of it; associated data stands before the text in the data of the use |
 | wrap | a seal whose data is another key, in `carries:` |
-| exchange | the own half is a `key[Exchange]`; its open half is a use without a number over a constant; the common key is `derive` with the other half as info |
-| expand, extract, traffic keys | `derive` with info and a salt; each direction has its own info, so two ends never count numbers under one key |
+| exchange | the own half is a `key[Exchange]`; its open half is a use without a number over a constant; the common key is `derive` with the other half as info and `known_to:` the other end |
+| expand, extract, traffic keys | `derive` with info and a salt, one derivation for each purpose, never one key cut in two; each direction has its own info, so two ends never count numbers under one key |
 | hash | no key and no release: an ordinary total function |
 
 ### 3.3 A value drawn in this run
@@ -140,9 +145,9 @@ What the library has today is built from this without another form:
 `fresh[T]` is a `T` that the random source of this run wrote and nobody has read. It is linear, its only origin is
 `random.fresh::[T]()`, and it is consumed by one of three: `random.key(f)` makes the key of a purpose, `key.derive(...,
 salt: f)` a derived one and gives the salt back in the open, `f.publish()` an ordinary public number. So "drawn, and
-used once" is a type and not a sentence. A key is `New` when it was drawn or derived with a `fresh` in its history; only
-such a key takes part in a release with `number: .once`. A key from a file, a disk or another program opens, tags and
-derives.
+used once" is a type and not a sentence. The model says the same: a cell that was read is no longer a draw. A key is
+`New` when it was drawn or derived with a `fresh` in its history; only such a key takes part in a release with
+`number: .once`. A key from a file, a disk or another program opens, tags and derives.
 
 ### 3.4 Purposes and parties as parameters
 
@@ -174,7 +179,7 @@ pub interface Tagger[P] { const TAG: usize; fn tag(key: &key[P], data: &[]u8, ta
 
 ### 3.6 Order
 
-1. M₀.0c: the leg, `reveal`, `keyMake`, `draw`, `keyLoad`, `use` in the core; the old instructions leave.
+1. M₀.0c part 2: the leg, `draw`, `use`, `keyLoad`, `reveal`, `keyMake` in the core; the old instructions leave.
 2. SYNTAX.md section 13 gets the text of 3.7, with `Verifier` and `Tagger`; sections 12, 16, 18 their new parameters.
 3. The definitions of the ciphers as functions for clauses, checked against the published vectors at compile time.
 4. `std.crypto` in Gabbro: rounds of the hardware where the target has them, plain code elsewhere, one definition for
@@ -182,40 +187,45 @@ pub interface Tagger[P] { const TAG: usize; fn tag(key: &key[P], data: &[]u8, ta
 5. The names that programs use today (`crypto.Sealer`, `crypto.tag`, `exchange_begin`) stay the names in `std.crypto`;
    the examples change only where they name a purpose or a party.
 6. The old section goes when 4 passes. Until then the checker takes the present forms, whose meaning is an instance of
-   the new leg.
+   the new leg; `key.seal_sector` has none and leaves with step 1.
 
 Step 2 comes only after step 1 is proved: the text follows the model.
 
-**A wall.** Encrypting a sector in place (XTS) uses one number again for every new content of the sector, and equal
-contents look equal. The leg allows no number twice, so this form has no place in it. The sector form of `std` therefore
-keeps a number for each sector in blocks of their own and seals with a key derived at each start with a `fresh` salt,
-which also shows a changed sector. Reading and writing disks that others wrote with XTS would need a third kind of
-release that says *equal texts are told*. That is a change of the goal and is not made here.
+**Sectors.** Encrypting in place with the number of the sector (XTS) uses one number again for every new content, and
+the leg allows a number once with a key. So `std` opens sectors that others wrote with XTS, since opening takes no
+number of its own, and does not write them. What it writes has a format of its own: each start derives a key with a
+`fresh` salt, since a key from a disk seals nothing, and beside each sector stand its number, its tag and which salt was
+used, so a changed sector is seen as well. There is no release for repeated numbers.
 
 ### 3.7 Sketch of section 13 of SYNTAX.md
 
 > **13.1 Labels** as today, with one level more: `.key`, above every other, for keys and what is computed with them. No
 > declaration names it.
 >
-> **13.2 Reveal** as today, with one more row in its table: *`uses: key[P]` | `r.reveal(&mut x)` in the body of `by:` | what
-> the function computed with a key, when `x` is what `is:` gives; under the row `rests_on:`*. A `reveal` has exactly one of
-> `through:`, `times:`, `values:`, `loss:` and `uses:`.
+> **13.2 Reveal** as today, with one more row in its table: *`uses: key[P]` | `r.reveal(&mut x)` in the body of `by:` |
+> what the function computed with a key, when `x` is what `is:` gives; under the row `rests_on:`*. A `reveal` has
+> exactly one of `through:`, `times:`, `values:`, `loss:` and `uses:`.
 >
-> **13.3 Keys.** `key[P]` owns the bytes of a key for the purpose `P`, a type. It is linear, not readable, not comparable and
-> lives in a domain of level `.secret`. It comes from `random.key(f)`, from `parent.derive(info, salt:)` or from
-> `key.given(bytes)`. Its bytes are read by `k.words()`, in a function that a `reveal` with `uses: key[P]` names, and nowhere
-> else [`key-misuse`]. A release with `number: .once` takes only a key that is new in this run [`key-misuse`] and a number
-> that the checker shows to be new, normally the private counter beside the key [`undecided`]. A key is kept over the
-> run only inside the release of another key that lists it with `carries:`.
+> **13.3 Keys.** `key[P]` owns the bytes of a key for the purpose `P`, a type. It is linear, not readable, not
+> comparable and lives in a domain of level `.secret`. It comes from `random.key(f)`, from `parent.derive(info, salt:)`
+> or from `key.given(bytes)`. Its bytes are read by `k.words()`, in a function that a `reveal` with `uses: key[P]`
+> names, and nowhere else [`key-misuse`]. A release with `number: .once` takes only a key that is new in this run
+> [`key-misuse`] and a number that the checker shows to be new, normally the private counter beside the key
+> [`clause-undecided`]. A key is kept over the run only inside the release of another key that lists it with `carries:`.
 >
 > ```gabbro
-> declare tagging: reveal(from_level: .public, by: mac.tag, uses: key[Mac], is: hmac.value, rests_on: hard.unforgeable(hmac.value));
-> pub fn mac.tag(k: &key[Mac], data: &[]u8) -> [32]u8 { let mut t = hmac.run(k.words(), data); return tagging.reveal(&mut t); }
+> declare tagging: reveal(from_level: .public, by: mac.tag, uses: key[Mac],
+>     is: hmac.value, rests_on: hard.unforgeable(hmac.value));
+> pub fn mac.tag(k: &key[Mac], data: &[]u8) -> [32]u8 {
+>     let mut t = hmac.run(k.words(), data);
+>     return tagging.reveal(&mut t);
+> }
 > ```
 >
 > **Drawn values** as in 3.3. **Rows about functions** as in 3.2. **Interfaces** `Verifier` and `Tagger` as in 3.4.
 >
-> **13.4 Erasure, randomness, attestation** as today, without `attest.verify`. **13.5 Faults** as today, with `.authenticated(G)`.
+> **13.4 Erasure, randomness, attestation** as today, without `attest.verify`. **13.5 Faults** as today, with
+> `.authenticated(G)`.
 >
 > Everything else of today's 13.3 is the documentation of `std.crypto`.
 
@@ -239,8 +249,5 @@ in Gabbro, never less that is checked.
 ## 5. Open
 
 1. How large C1 and its certificate become, and so how long the kernel evaluates: measured by step P.
-2. The bound on instructions of a `reveal` in the row `most:` for each cipher is taken from the literature and is part
-   of the row.
-3. Whether disks written with XTS by others must be read and written (§3.6).
-4. How a certificate is found for the first compiler before the end checker exists: any program may do it, the prototype
+2. How a certificate is found for the first compiler before the end checker exists: any program may do it, the prototype
    included; none is trusted.

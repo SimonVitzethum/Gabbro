@@ -20,9 +20,10 @@ model, the checker or the compiler is wrong and is repaired there — the checke
 violation visible so the goal theorem cannot be proved. It is never booked as intended behaviour, an accepted gap,
 "not claimed" or the program's own logic.
 
-Order of work: the goal theorem over the Lean model in `core/` → a checker and compiler verified down to the bytes
-(the seed chain: a proved translation to x86-64, a first compiler in Gabbro, then the end compiler) → a kernel in Gabbro, with no assembly anywhere. Never say "Gabbro is
-verified" before the deployed checker and compiler are the ones in the statement.
+Order of work: the goal theorem over the Lean model in `core/` → a checker and compiler verified down to the bytes (the
+proved translation `translate` to x86-64 → the first compiler C1 in Gabbro → the end checker → the end compiler) → a
+kernel in Gabbro, with no assembly anywhere. Never say "Gabbro is verified" before the deployed checker and compiler are
+the ones in the statement.
 
 ## 2. The goal theorem — never weaken it
 
