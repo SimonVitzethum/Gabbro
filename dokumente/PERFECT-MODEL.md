@@ -466,9 +466,10 @@ violation. They hold on EVERY run, fair or not, and follow from `Local` alone:
   erases its secrets first.
 - `CryptoHygienic`: a number is used at most once with a key; a key is used only for the purpose of its cell and is read
   only inside a declared release; a value computed with a key loses its label only by a declared release that rests on a
-  selected row; no algorithm is chosen by an outside answer. The definitions, over A and over B, stand in §8.9. Which
-  cipher, hash or signature a release computes is a function of the library, never an instruction. That a tag or a
-  signature is genuine is what its row says about the function, never a consequence of an equality.
+  selected row, and only when it is the value of the function that the release names; no algorithm is chosen by an
+  outside answer. The definitions, over A and over B, stand in §8.9. Which cipher, hash or signature a release computes
+  is a function of the library, never an instruction. That a tag or a signature is genuine is what its row says about
+  the function, never a consequence of an equality.
 
 **2.3 Corollaries.** Two consequences of the theorems above are stated for users and pinned like them; they are
 proved from `gabbro_goal`, `I.Determined` and the memory model, add no premise, and each premise bundle has its
@@ -1661,7 +1662,7 @@ This is the only plan of steps; other documents name its steps and add none. Rul
 | **P Probe** | a first `translate` and a first `confirm` for the instructions of M₀.0a, without proofs, and one function of about 200 lines | M₀.0a | the Lean kernel checks `translate f = bytes` and `confirm f c = true` each within the limits of §6 item 8; time and memory per line are recorded. If it fails, the representation of code, bytes and certificate is changed before T1 to T3 are designed |
 | **D Duties** | the fields of the host contract, the rows and the obligations of the start code of the table in §7 | M₀.0b | no duty of §7 stands only in a comment of `core/`; the legs over S take the contract as a hypothesis |
 | **M₀.0c State** | the extensions that change the state of the machine, each in a thin form (§8.10), and the crypto leg in its general form (§8.9), in five parts (below) | M₀.0b | after each part every leg proved again for the whole family, and `goal_satisfiable` with one program for each new step kind; after the last no instruction adds a component to the state or changes the shape of an event |
-| **M₀.3a Clause core** | terms and clauses, numbers without width and recursive functions (X35), `same` (X19), their meaning, `confirm` for certificates, a computed search within a stated number of steps | M₀.0b | `checker_correct`, `checker_explains`, `checker_open` for clauses (§3.2); a certificate that `confirm` takes makes the clause true |
+| **M₀.3a Clause core** | terms and clauses, numbers without width and recursive functions (X35), `same` (X19), their meaning, `confirm` for certificates with one step for identities of products and of `^` (SYNTAX.md 22.7), a computed search within a stated number of steps | M₀.0b | `checker_correct`, `checker_explains`, `checker_open` for clauses (§3.2); a certificate that `confirm` takes makes the clause true |
 | **M₀.1 Forms** | the forms of SYNTAX.md as one family read by its grammar, in six groups (§8.1): values and functions, memory, concurrency, system, accelerators, secrets and protection | M₀.0c, M₀.3a | `lower_correct` for the whole family, group by group; `parse` round-trips |
 | **M₀.1L-a Function views** | items 1 to 10 of §8.8 | M₀.1, groups 1 and 2 | probes: a sorting function, a parser, a tree changed through a returned borrow |
 | **M₀.1L-c Views beyond functions** | item 11 of §8.8 | M₀.1L-a, M₀.4 | probes: a counter under a lock, then durable with a crash; a driver with a ring of descriptors; a reduction on lanes; a small kernel in which a process gains a right it did not hold at the start only after its own input came out equal to the secret stored for that right, and learns nothing of that secret but the outcome |
@@ -1695,10 +1696,10 @@ decides: M₀.4 → M₀.5 → M12 → E4 and T2 → T3 → K → E3 → E4, wit
 beside M₀.3a and M₀.1. The state comes before the clause core and the forms because every later proof goes by cases over
 the state and its steps; what enters the state late is proved twice.
 
-**Parts of M₀.0c.** Each is green by itself: (1) calls, X5; (2) keys, §8.9 with X20; (3) contexts, X6 with X26, X7, X8,
-X9, X14, X21; (4) memory, X4, X13, X15, X16, X24, X27, X28, X30; (5) scopes, X12. After part 1 step P measures once
-more, with calls and frames. T1 begins after part 1 and gets a rule for an instruction of another part only when a
-program of the bootstrap uses it.
+**Parts of M₀.0c.** Each is green by itself: (1) calls, X5, and `choose`; (2) keys, §8.9 with X20; (3) contexts, X6 with
+X26, X7, X8, X9, X14, X21; (4) memory, X4 with X18, X13, X15, X16, X24, X27, X28, X30; (5) scopes, X12. After part 1
+step P measures once more, with calls and frames. T1 begins after part 1 and gets a rule for an instruction of another
+part only when a program of the bootstrap uses it.
 
 **Groups.** M₀.1, M₀.2, M₀.3 and T2 are done group by group (§8.1); a group needs the parts of M₀.0c its forms use. C1
 and K need groups 1 and 2 and of group 4 the calls of a host, so T3 and K begin before the other groups end, and the
@@ -1725,15 +1726,15 @@ the state of A and of B or widens one, *event* that it changes the shape of an e
 | X7 sleep on a word | M₀.0c (state) | | X24 entries of a translation | M₀.0c (state) |
 | X8 richer locks | M₀.0c (state) | | X25 what a load may see | M₀.5 (a row) |
 | X9 grace period | M₀.0c (state) | | X26 levels of interrupts | M₀.0c (state): the mask of X6 is a level from the start |
-| X10 floats | M₀.1 group 1 | | X27 parts that come, go or fail | M₀.0c (state) |
+| X10 floats | M₀.1 group 1, over `choose` of M₀.0c | | X27 parts that come, go or fail | M₀.0c (state) |
 | X11 vectors | M₀.1 group 1 | | X28 lists that are handed over | M₀.0c (state) |
 | X12 scopes and groups | M₀.0c (state), forms in group 5 | | X29 faults of a run | M₀.1 group 6 |
 | X13 kinds of memory | M₀.0c (state) | | X30 rights without bytes | M₀.0c (state) |
 | X14 modes | M₀.0c (state) | | X31 contexts a run chooses | M₀.1 group 3: its parts are in the core |
 | X15 durable ranges | M₀.0c (state) | | X32 copies by a driver | M₀.1 group 5 (a row) |
 | X16 cells in cells | M₀.0c (state) | | X33 start of a program | M₀.1 group 4 |
-| X17 bounded results | M₀.1 group 1 | | X34 parts of a program | G6 |
-| X18 special stores | M₀.1 group 4 | | X35 meanings | M₀.3a |
+| X17 bounded results | M₀.1 group 1, over `choose` of M₀.0c | | X34 parts of a program | G6 |
+| X18 special stores | M₀.0c (event), forms in group 4 | | X35 meanings | M₀.3a |
 | | | | X36 a device in memory | M₀.1 group 4 |
 
 The devices are programs of libAB (§8.6 item 2) and enter with group 4, those of accelerators with group 5: DMA engine,
@@ -1848,16 +1849,16 @@ is no gap. None of them is checked per output. `F` are the forms of a source, `F
 | 4 | `checker_correct`, `checker_explains`, `checker_open` | §3.2, for the acceptance of the model; with line 3 this is `GabbroGoal M₀` | 3 | M₀.3, M12 | a program without a guarantee is accepted, or a right one is called false |
 | 5 | `confirm_correct` | `confirm p c = true → Local p` for every certificate `c`, whoever found it | clause core | T2 | as line 4, for C1 and for what K accepts |
 | 6 | `translate_correct` | for `Local p` every run of S over `translate p` shows the exchanges, marks, starts and ends of a run of A over `p`, and every leg over S holds | 3, S, the host contract | T1 | the bytes do something the program does not |
-| 7 | `c1_computes` | every run of A over C1 with the source `a` and a certificate `c` as input writes `translate p` where `Parse a F`, `c` names a full text of `F` and `confirm p c = true`, else a named refusal | 1, 2, 5, function views | T3 | the first compiler writes wrong bytes |
+| 7 | `c1_computes` | every run of A over C1 with the source `a` and a certificate `c` as input writes `translate p` where `Parse a F`, `c` names a full text of `F` and `confirm p c = true`, and otherwise a named refusal | 1, 2, 5, function views | T3 | the first compiler writes wrong bytes |
 | 8 | `c1_bytes`, `c1_confirmed` | `translate C1 = bytes` and `confirm C1 c = true`, evaluated by the Lean kernel | 5, 6 | T3 | the file is not C1, or C1 is not accepted |
 | 9 | `c1_deployed` | the bytes of line 8 on S do what line 7 says | 6, 7, 8 | T3 | as line 7 |
 | 10 | `gpruef_correct` | the end checker as a Gabbro program has the three theorems of §3.2 for every source text, and with `accepted` it writes a `c` with `confirm p c = true` | 1, 2, 5, function views | K | as line 4 |
-| 11 | `checker_deployed` | its bytes, written by C1 from a certificate that C1 confirmed, answer as line 10 says | 5, 6, 9, 10 | K | as line 4 |
-| 12 | `gir_sem`, `lower_ok`, one theorem per pass, `emit_ok` | for `confirm p c = true` every run of `gkomp T p c` on hardware that meets the table `Hardware T` shows what an execution of B over `p` shows, and what a run of A shows where `p` is `ScOnly` and reads no clock or has one thread; every leg holds for the image, also those that compare runs or ask that one exists: noninterference, constant time, erasure, probability, progress, a run from every start | 3, 5, `Hardware T` | E1, E2 | the end compiler changes what a program does |
+| 11 | `checker_deployed` | if the deployed C1 wrote bytes for the checker and a certificate `c`, they are `translate K` and answer as line 10 says | 5, 6, 9, 10 | K | as line 4 |
+| 12 | `gir_sem`, `lower_ok`, one theorem per pass, `emit_ok` | for `confirm p c = true` every run of `gkomp T p c` on hardware that meets the table `Hardware T` shows what an execution of B over `p` shows, and what a run of A shows where `p` is `ScOnly` and reads no clock or has one thread; every leg holds for the image, also those that compare runs or ask that one exists: noninterference with the same revealed words, constant time, erasure, probability, progress, a run from every start | 3, 5, `Hardware T` | E1, E2 | the end compiler changes what a program does |
 | 13 | `hardwareX86_in_S` | whatever `HardwareX86` lets a processor do with an image of `translate` is a run of S; so what holds of every single run passes from S to the table | the table, S | E2 | the bytes of C1 and the bytes of the end compiler rest on two different assumptions about one processor |
 | 14 | `gkomp_computes` | the end compiler as a Gabbro program writes `gkomp T p c` for every source for which the checker it contains accepts with `c`, else a named refusal | 1, 2, 10, 12 | E3 | as line 12 |
-| 15 | `compiler_deployed` | the end compiler, compiled by C1 (accepted by the deployed K), writes on `HardwareX86` its own bytes `gkomp x86 E e` (`E` its text, `e` its certificate); those bytes write `gkomp T p c` for every accepted source | 9, 11, 12, 13, 14 | E4 | as line 12 |
-| 16 | `gabbro_promise` | for every source text that the deployed checker accepts, every run of the bytes the deployed compiler wrote, on every hardware and host that meet the selected rows, is one of the program with every guarantee of §2 | 1, 2, 3, 11, 12, 15 | E4 | the promise of §1 is not kept |
+| 15 | `compiler_deployed` | if the deployed K accepted the text `E` of the end compiler with `e` and C1 wrote bytes for both, these write on `HardwareX86` the bytes `gkomp x86 E e`, and those write `gkomp T p c` for every accepted source | 9, 11, 12, 13, 14 | E4 | as line 12 |
+| 16 | `gabbro_promise` | for every source text that the deployed checker accepts, the deployed compiler writes bytes whose runs, on every hardware and host that meet the selected rows, are runs of the program, and every guarantee of §2 holds of them, each over one run or over all of them as §2 states it | 1, 2, 3, 5, 10, 11, 12, 14, 15 | E4 | the promise of §1 is not kept |
 
 - **Weak orders.** A is sequentially consistent, B is not: two threads that each store with `.release` and then load
   what the other stores may both read the old value on x86-64 and on AArch64, which B allows and A never shows. So
@@ -1870,7 +1871,8 @@ is no gap. None of them is checked per output. `F` are the forms of a source, `F
 - **What an equality of two outputs is worth.** That the end compiler reproduces itself is a consequence of lines 14 and
   15 and no argument for them.
 - **What the acceptance does** besides reading theorems: it compares the files on the disk with the bytes of the
-  statements, and the core text the programs wrote with the one Lean imported (§8.8 item 5).
+  statements, and the core text the programs wrote with the one Lean imported (§8.8 item 5). Since C1 may refuse, lines
+  11 and 15 begin with *if C1 wrote bytes*; the acceptance runs C1 and compares.
 - **From line 13 on S is no assumption** of its own: what is assumed of a processor is its table.
 - **For S and for the tables an image keeps the whole promise**, not only the reachable states: a run for every start
   the rows allow, every fair history of the hardware, noninterference with its second run, erasure (no pass drops an
@@ -2352,16 +2354,17 @@ itself.
 ### 8.9 The crypto leg in its general form
 
 The core knows no cipher, hash, tag or signature. It knows keys, draws, uses and releases. What a release computes is a
-function of the text; that its results tell nothing is said by the row that belongs to the release. The instructions
+function defined in the text; that its results tell nothing is said by the row of the release. The instructions
 `crypto`, `wrap` and `mac`, the state fields `noncesSeen`, `keysUsed` and `keysOnce`, the hardware functions `Hw.mac`
 and `Hw.keyOf`, the row `CryptoOk` and `TagPurpose` leave the core; single rounds of ciphers and hashes and the
 carryless product are ordinary total functions on words (X3).
 
 **The idea.** A key lives in a cell of its own kind whose label has a bit that nobody is cleared for (`keyBit`). What is
 computed with a key has this bit too, by the ordinary label rules, so it reaches no data cell, no output and no
-observer. One step takes the bit off: `reveal`, the end of a *use* of the key under a declared release. The run of a
-program is then exactly what the definitions of cryptography speak about: an opponent who sees the values of a named
-function under a key that was drawn, with every number at most once, and nothing else of that key.
+observer. One step takes the bit off: `reveal`, the end of a *use* of the key under a declared release, and only when
+the cell holds the value of the function that the release names. The run of a program is then exactly what the
+definitions of cryptography speak about: an opponent who sees the values of a named function under a key that was drawn,
+with every number at most once, and nothing else of that key.
 
 **Declarations and shared words** (`Trusted/Decl`, `Trusted/Event`):
 
@@ -2370,51 +2373,81 @@ function under a key that was drawn, with every number at most once, and nothing
     (`DeclsWellFormed`); bit 64 is the bit of leftovers. -/
 def keyBit : Nat := 1 <<< 65
 
-/-- Where the words of a key come from. Two key cells of one origin hold the same words. -/
+/-- Where the words of a key come from. Keys that the program could give equal words have one origin, or are `given`. -/
 inductive Origin where
-  | drawn (n : Nat)      -- the n-th draw of the run
-  | derived (parent : Origin) (fn : Nat) (info : List Nat) (salt : Option Nat)  -- by the function `fn`; `salt`: a draw
-  | given (n : Nat)      -- the n-th key of the run that came from outside; its words name nothing
+  | drawn (n : Nat)                                          -- the n-th draw of the run
+  | derived (parent : Origin) (fn : Nat) (info : List (List Nat))  -- by the function `fn` from the data `info`
+  | salted (n fn : Nat) (info : List (List Nat))             -- the same with draw `n` as salt, whatever the parent is
+  | given (n : Nat)                                          -- from outside, or out of a wrap; its words name nothing
 
-/-- The key is new in this run: drawn, or derived with a draw somewhere in its history. -/
+/-- The key is new in this run. -/
 def Origin.New : Origin → Prop
-  | .drawn _ => True
-  | .derived p _ _ s => p.New ∨ s.isSome = true
+  | .drawn _ | .salted .. => True
+  | .derived p .. => p.New
   | .given _ => False
 
 /-- `declare key N …`: what a release does. It rests on the row of kind 23 with the number of the release. -/
 structure KeyRelease where
   purpose : Nat                 -- of the key cells it uses
-  fn : Nat                      -- the function of the text that it computes
+  fn : Nat                      -- the function defined in the text that it computes
   derives : Option (List Nat)   -- it makes a key, which parties of these levels can compute too; `none`: it reveals
+  apart : Bool                  -- a derivation whose row says: other data or another salt, another key
   numbered : Bool               -- each use takes a number that no other use of the key takes
   level : Nat                   -- the label of what it reveals; never `keyBit`
   carries : List Nat            -- purposes of the keys it may take as data
   limit : Nat                   -- at most so many uses with one key
+  size : Nat                    -- at most so many bytes of data in one use
+
+/-- One use. A `Range` is a handle with an offset and a number of bytes. -/
+structure Use where
+  (key : Handle) (num : Option Nat) (data : List Range) (salt : Option Handle) (dst : Range) (rel : Nat)
+
+/-- What a use finds at its begin: the words of key, data and salt with the number of its draw, the whole cell of `dst`,
+    and the join of the labels of the data, where a carried key counts with the level of the release, since it is
+    protected by the key that carries it. -/
+structure Found where
+  (key : List Nat) (data : List (List Nat)) (salt : Option (Nat × List Nat)) (cell : List Nat) (label : Label)
+
+/-- What the cell of `dst` has to hold at the end: what it held, with the value of the function in the range (`put`
+    fills the range, with zeros where words are missing). -/
+def Decl.result (d : Decl) (u : Use) (f : Found) : List Nat :=
+  put f.cell u.dst (d.value u.rel f.key u.num (f.salt.map Prod.snd) f.data)
+/-- The same with zeros in the range: the use was given up. -/
+def Decl.cleared (u : Use) (f : Found) : List Nat := put f.cell u.dst []
+
+def KeyRelease.origin (ρ : KeyRelease) (parent : Origin) (f : Found) (k : Nat) : Origin :=
+  if ρ.apart then match f.salt with
+    | some (n, _) => .salted n ρ.fn f.data
+    | none => .derived parent ρ.fn f.data
+  else .given k
 ```
 
-`Decl.heldBy P` lists the levels of the parties that may know the keys of purpose `P` too; it is empty for a purpose
-whose keys only this program knows. `DeclsWellFormed` refuses a release without its row, a numbered one that derives,
-and one without a number that reveals and carries keys, because equal keys would show as equal results.
+`d.value` is the meaning of the definition that the text gives for `fn`: a term over words whose functions may call
+themselves with a smaller measure. Tier 1 holds this meaning, a total function; M₀.3a widens the terms by numbers
+without width and changes no component of the state. `Decl.heldBy P` lists the levels of the parties that may know the
+keys of purpose `P` too. `DeclsWellFormed` refuses a release without its row or its definition, a numbered one that
+derives, and one without a number that reveals and carries keys, because equal keys would show as equal results.
 
 **Instructions** (`Trusted/Instr`), each with one step in A and one event in B:
 
 | Instruction | Effect |
 |---|---|
-| `draw k q` | fills the cell of `k` with fresh answers to the declared random question `q`; the cell keeps the number of the draw until it is read, compared, written back, written, or the data or the result of a use |
-| `use key num data salt dst rel` | begins a use: takes the number and the draw of the salt, records the words and the label of `data` (a data cell or a key cell of a carried purpose) and raises the label of `dst` by `keyBit`; `dst` may be `data`, so work in place needs no copy |
+| `draw k q` | fills the cell of `k` with fresh answers to the declared random question `q`; the cell keeps the number of the draw until it is written, and the mark *unread* until it is read, compared, written back or part of a use |
+| `use u` | begins a use: records what it finds and raises the label of the cell of `u.dst` by `keyBit`; `dst` may be one of the data, so work in place needs no copy |
 | `keyLoad r k off rel` | reads a word of a key cell inside a use of release `rel`; the label of `r` gets `keyBit` |
-| `reveal dst ok` | ends a use: `ok` is the value of the clause that `dst` holds what the function of the release gives from the key, the number and the recorded data, as with `assert`; the label of the cell becomes the level of the release |
-| `keyMake k purpose from ok` | makes the data cell of `k`, held by this context alone, a key cell with `keyBit`: `from` is `drawn`, `given`, or `derived`, which ends the use of a release that derives into this cell, with `ok` as for `reveal` |
+| `reveal dst` | ends a use. The label of the cell becomes the level of the release, joined with the label it had before the use unless the range is the whole cell |
+| `keyMake k purpose from` | makes the data cell of `k`, held by this context alone, a key cell with `keyBit`: `from` is `drawn`, `given`, or `derived`, which ends the use of a release that derives into this cell |
 
-`draw` replaces a read of the random source into data where a key or a salt is meant; `Usable`, `sole` (no other context
-or party holds a handle of the cell) and `cellLabel` are those of the memory legs. Opening a sealed text is two uses of
-unnumbered releases over public data: one whose result is one public word (*genuine or not*), and one whose result is
-the text at the level of the secret.
+`draw` replaces a read of the random source into data where a key or a salt is meant; `Usable`, `Sole` (no other context
+or party holds a handle of the cell) and `cellLabel` are those of the memory legs. Recording is ghost: no instruction
+of this table but `draw` and `keyLoad` has code. In a transient run `reveal` and `keyMake` take no bit off, so a loop of
+rounds that is left too early in speculation shows nothing; a barrier (row 10) is needed only before a branch or an
+address made of what was revealed, as after a login.
 
 What a body computes with the key it keeps in registers and in cells that were allocated with `keyBit` in their label;
 such a cell is no data of a use, nobody reads it outside, and it is erased at its end like every labelled cell. A key
-that is prepared once for many uses (the round keys of a cipher) is a key of its own, derived.
+that is prepared once for many uses (the round keys of a cipher) is a key of its own, derived, with one layout for every
+implementation that uses it.
 
 **The leg over A** (`Trusted/Properties2`). The state gains `origin`, `made` (each origin with the purpose of a key that
 was made of it), `drawnAt`, `uses` and `openUses`. A crash keeps the first four and empties the last, since the contexts
@@ -2425,27 +2458,29 @@ def keyHygienicAt (d : Decl) (s : State) : Step → Prop
   | .access _ via .. | .persist _ via => ¬ s.IsKey via
   | .ctEq _ a b .. => ¬ s.IsKey a ∧ ¬ s.IsKey b
   | .draw c k q .. => d.random q ≠ [] ∧ d.uniform q ∧ s.Sole c k ∧ s.WritesData c k
-  | .use c key num data salt dst rel =>
-      ∃ ρ o, d.keyRelease rel = some ρ ∧ 32 * rel + 23 ∈ d.rows ∧ s.KeyFor c key ρ.purpose ∧ s.origin key = some o ∧
-        s.Sole c dst ∧ s.WritesData c dst ∧
-        (s.ReadsData c data ∨ ∃ P ∈ ρ.carries, s.KeyFor c data P ∧
+  | .use c u =>
+      ∃ ρ o, d.keyRelease u.rel = some ρ ∧ 32 * u.rel + 23 ∈ d.rows ∧ s.KeyFor c u.key ρ.purpose ∧
+        s.origin u.key = some o ∧ s.Sole c u.dst.via ∧ s.WritesData c u.dst.via ∧
+        (∀ r ∈ u.data, s.ReadsData c r.via ∨ ∃ P ∈ ρ.carries, s.KeyFor c r.via P ∧
           (ρ.derives = none → ∀ ℓ ∈ d.heldBy ρ.purpose, ℓ ∈ d.heldBy P)) ∧
-        ρ.numbered = num.isSome ∧
-        (∀ n, num = some n → o.New ∧ (∀ ℓ ∈ d.heldBy ρ.purpose, Flows (s.dataLabel data) ℓ) ∧
-          ∀ u ∈ s.uses, u.origin = o → u.num ≠ some n) ∧
-        (num = none → Flows (s.dataLabel data) ρ.level) ∧
-        (∀ w, salt = some w → ρ.derives.isSome ∧ s.drawnAt w ≠ none) ∧
-        (s.uses.countP fun u => decide (u.origin = o ∧ u.rel = rel)) < ρ.limit
-  | .keyLoad c key _ rel .. => ∃ u, s.openUse c rel = some u ∧ (key = u.key ∨ key = u.data)
-  | .reveal c dst holds => holds = true ∧ s.Sole c dst ∧
-      ∃ u ρ, s.openUseAt c dst = some u ∧ d.keyRelease u.rel = some ρ ∧ ρ.derives = none
-  | .keyMake c k P src holds => holds = true ∧ s.Sole c k ∧ s.WritesData c k ∧
+        (u.data.map Range.size).sum ≤ ρ.size ∧
+        ρ.numbered = u.num.isSome ∧
+        (∀ n, u.num = some n → o.New ∧ (∀ ℓ ∈ d.heldBy ρ.purpose, Flows (s.dataLabel u) ℓ) ∧
+          ∀ v ∈ s.uses, v.origin = o → v.num ≠ some n) ∧
+        (u.num = none → Flows (s.dataLabel u) ρ.level) ∧
+        (∀ w, u.salt = some w → ρ.derives.isSome ∧ ∃ n b, s.drawnAt w = some (n, b)) ∧
+        (s.uses.countP fun v => decide (v.origin = o ∧ v.rel = u.rel)) < ρ.limit
+  | .keyLoad c key _ rel .. => ∃ v, s.openUse c rel = some v ∧ (key = v.key ∨ key ∈ v.data.map Range.via)
+  | .reveal c dst => s.Sole c dst ∧ ∃ v ρ, s.openUseAt c dst = some v ∧ d.keyRelease v.rel = some ρ ∧
+      (s.words dst = d.cleared v.toUse v.found ∨ ρ.derives = none ∧ s.words dst = d.result v.toUse v.found)
+  | .keyMake c k P src => s.Sole c k ∧ s.WritesData c k ∧
       match src with
-      | .drawn => ∃ n, s.drawnAt k = some n ∧ ∀ P', (.drawn n, P') ∉ s.made
+      | .drawn => ∃ n, s.drawnAt k = some (n, true) ∧ ∀ P', (.drawn n, P') ∉ s.made
       | .given => s.cellLabel k ∈ d.heldBy P
-      | .derived => ∃ u ρ ps, s.openUseAt c k = some u ∧ d.keyRelease u.rel = some ρ ∧ ρ.derives = some ps ∧
+      | .derived => ∃ v ρ ps, s.openUseAt c k = some v ∧ d.keyRelease v.rel = some ρ ∧ ρ.derives = some ps ∧
+          v.dst.whole ∧ s.words k = d.result v.toUse v.found ∧
           (∀ ℓ ∈ d.heldBy ρ.purpose ++ ps, ℓ ∈ d.heldBy P) ∧
-          ∀ P', (.derived u.origin ρ.fn u.words u.salt, P') ∈ s.made → P' = P
+          ∀ P', (ρ.origin v.origin v.found s.steps, P') ∈ s.made → P' = P
   | .restore _ | .fork _ => False
   | _ => True
 
@@ -2458,37 +2493,41 @@ def CryptoHygienic (d : Decl) (init : State) (r : Run) : Prop :=
 ```
 
 `ReadsData c h` and `WritesData c h` say that `c` holds `h` with this right and that its cell is live, of kind data and
-without `keyBit`; for a cell in which a use of `c` is open, `WritesData` leaves out the bit. `s.dataLabel data` is the
-label of a data cell; for a key cell it is `ρ.level`, since a carried key is protected by the key that carries it.
+without `keyBit`; for a cell in which a use of `c` is open, `WritesData` leaves out the bit. `s.dataLabel u` is the
+label of `Found`. A context that is interrupted keeps its open uses; `leaves` is true of its end, a change of its domain
+and `drop`.
 
 What each condition stops:
 
 | Program | Condition |
 |---|---|
-| draws a key, copies it as data, then makes the key | the cell lost its draw when it was read |
+| reveals the key, a state after few rounds, or anything but the value; changes bytes beside the range | the words of the cell at `reveal` |
+| draws a key, copies it as data, then makes the key | the cell is no longer *unread* |
 | makes one draw, or one derivation, a key for two purposes, or splits one key in halves for two | `made`; two keys come from two derivations with two infos |
 | derives a key twice and starts its numbers again | both cells have one origin, and numbers count for the origin. Two releases of one function give one origin too |
+| takes one key out of two wraps, or from an exchange whose half serves often, and starts its numbers again | without `apart` the result is `given` and seals nothing before it is derived with a salt |
+| reads one key twice from a disk and derives with one salt and one info | the origin of a salted key leaves out the parent |
 | two threads take one number, or a run takes one again after a crash | `uses` belongs to the run and stays |
 | seals under a key that a peer has agreed to, for somebody else than the peer | `heldBy`: the label of the data must flow to every party that knows the key; a key that is derived from such a key or carried by it is known to the party as well |
 | names a row that says nothing of the release | the row is the one of kind 23 with the number of the release |
 
 **The leg over B** (`Trusted/Axiomatic/Flow`), written over events and without a list of what was used. A `use` carries
-the label and the words it read, `keyMake` the draw, the label or the use it rests on:
+what it found, `reveal` and `keyMake` the use they end and the words of the cell:
 
 ```lean
 /-- The origin of the key in the cell of `h`, read off the event that made it. -/
 inductive Execution.OriginOf (x : Execution) (d : Decl) : Handle → Origin → Prop
-  | drawn {i c h P n} : x.event i = some (.keyMake c h P (.drawn n) true) → x.OriginOf d h (.drawn n)
-  | given {i c h P ℓ} : x.event i = some (.keyMake c h P (.given ℓ) true) → x.OriginOf d h (.given i)
-  | derived {i c h P u key num data salt dst rel lb ws ρ o} :
-      x.event i = some (.keyMake c h P (.derived u) true) →
-      x.event u = some (.use c key num data salt dst rel lb ws) → d.keyRelease rel = some ρ → x.OriginOf d key o →
-      x.OriginOf d h (.derived o ρ.fn ws (salt.map Prod.snd))
+  | drawn {i c h P n ws} : x.event i = some (.keyMake c h P (.drawn n) ws) → x.OriginOf d h (.drawn n)
+  | given {i c h P ℓ ws} : x.event i = some (.keyMake c h P (.given ℓ) ws) → x.OriginOf d h (.given i)
+  | derived {i j c h P ws u f ρ o} :
+      x.event i = some (.keyMake c h P (.derived j) ws) → x.event j = some (.use c u f) →
+      d.keyRelease u.rel = some ρ → x.OriginOf d u.key o → x.OriginOf d h (ρ.origin o f i)
 
-/-- The cell of `h` holds before `i` the answers of draw `n`, and nobody has seen or changed them. -/
+/-- The cell of `h` holds before `i` the answers of draw `n`; `Unseen`: and nobody has read them. -/
+def Execution.Holds (x : Execution) (h : Handle) (n i : Nat) : Prop :=
+  ∃ m c q ws, m < i ∧ x.event m = some (.draw c h q n ws) ∧ ∀ j, m < j → j < i → ¬ x.Writes j h
 def Execution.Unseen (x : Execution) (h : Handle) (n i : Nat) : Prop :=
-  ∃ m c q ws, m < i ∧ x.event m = some (.draw c h q n ws) ∧ ∀ j, m < j → j < i →
-    ¬ x.TouchesAsData j h ∧ x.dataOf j ≠ some h ∧ x.dstOf j ≠ some h
+  ∃ m c q ws, m < i ∧ x.event m = some (.draw c h q n ws) ∧ ∀ j, m < j → j < i → ¬ x.Touches j h
 
 def CryptoHygiene (x : Execution) (d : Decl) : Prop :=
   -- an access, a comparison or a write-back touches no key cell; a use and `keyLoad` do not count as one
@@ -2496,71 +2535,83 @@ def CryptoHygiene (x : Execution) (d : Decl) : Prop :=
   (∀ i c h q n ws, x.event i = some (.draw c h q n ws) →
     d.random q ≠ [] ∧ d.uniform q ∧ x.AloneAt i c h ∧ x.WritesData c h i) ∧
   -- every use: its release, its key, its data, its number
-  (∀ i c key num data salt dst rel lb ws, x.event i = some (.use c key num data salt dst rel lb ws) →
-    ∃ ρ o, d.keyRelease rel = some ρ ∧ 32 * rel + 23 ∈ d.rows ∧ x.KeyFor c key ρ.purpose i ∧ x.OriginOf d key o ∧
-      x.AloneAt i c dst ∧ x.WritesData c dst i ∧
-      (x.ReadsData c data i ∨ ∃ P ∈ ρ.carries, x.KeyFor c data P i ∧
+  (∀ i c u f, x.event i = some (.use c u f) →
+    ∃ ρ o, d.keyRelease u.rel = some ρ ∧ 32 * u.rel + 23 ∈ d.rows ∧ x.KeyFor c u.key ρ.purpose i ∧
+      x.OriginOf d u.key o ∧ x.AloneAt i c u.dst.via ∧ x.WritesData c u.dst.via i ∧
+      (∀ r ∈ u.data, x.ReadsData c r.via i ∨ ∃ P ∈ ρ.carries, x.KeyFor c r.via P i ∧
         (ρ.derives = none → ∀ ℓ ∈ d.heldBy ρ.purpose, ℓ ∈ d.heldBy P)) ∧
-      ρ.numbered = num.isSome ∧
-      (∀ n, num = some n → o.New ∧ (∀ ℓ ∈ d.heldBy ρ.purpose, Flows lb ℓ) ∧
-        ∀ j c' key' data' salt' dst' rel' lb' ws', j ≠ i → x.OriginOf d key' o →
-          x.event j ≠ some (.use c' key' (some n) data' salt' dst' rel' lb' ws')) ∧
-      (num = none → Flows lb ρ.level) ∧
-      (∀ hs n, salt = some (hs, n) → ρ.derives.isSome ∧ x.Unseen hs n i) ∧
-      (x.usesOf o rel).length ≤ ρ.limit) ∧
-  -- a key word is read inside a use of this key or of the key it carries
+      (u.data.map Range.size).sum ≤ ρ.size ∧ ρ.numbered = u.num.isSome ∧
+      (∀ n, u.num = some n → o.New ∧ (∀ ℓ ∈ d.heldBy ρ.purpose, Flows f.label ℓ) ∧
+        ∀ j c' u' f', j ≠ i → x.OriginOf d u'.key o → u'.num = some n → x.event j ≠ some (.use c' u' f')) ∧
+      (u.num = none → Flows f.label ρ.level) ∧
+      (∀ w, u.salt = some w → ρ.derives.isSome ∧ ∃ n ws, f.salt = some (n, ws) ∧ x.Holds w n i) ∧
+      (x.usesOf o u.rel).length ≤ ρ.limit) ∧
+  -- a key word is read inside a use of this key or of a key it carries
   (∀ i c key off rel w, x.event i = some (.keyLoad c key off rel w) →
-    ∃ u, x.OpenAt u c i ∧ x.relOf u = some rel ∧ (x.keyOf u = some key ∨ x.dataOf u = some key)) ∧
-  (∀ i c dst u ws holds, x.event i = some (.reveal c dst u ws holds) → holds = true ∧ x.AloneAt i c dst ∧
-    x.OpenAt u c i ∧ x.dstOf u = some dst ∧
-    ∃ rel ρ, x.relOf u = some rel ∧ d.keyRelease rel = some ρ ∧ ρ.derives = none) ∧
+    ∃ j u, x.OpenAt j c u i ∧ u.rel = rel ∧ (u.key = key ∨ key ∈ u.data.map Range.via)) ∧
+  -- a use ends with the value of its function, or with zeros
+  (∀ i c dst j ws, x.event i = some (.reveal c dst j ws) → x.AloneAt i c dst ∧
+    ∃ u f ρ, x.event j = some (.use c u f) ∧ x.OpenAt j c u i ∧ u.dst.via = dst ∧ d.keyRelease u.rel = some ρ ∧
+      (ws = d.cleared u f ∨ ρ.derives = none ∧ ws = d.result u f)) ∧
   -- every key: where it comes from, and one purpose for one origin
-  (∀ i c h P src holds, x.event i = some (.keyMake c h P src holds) →
-    holds = true ∧ x.AloneAt i c h ∧ x.WritesData c h i ∧
+  (∀ i c h P src ws, x.event i = some (.keyMake c h P src ws) → x.AloneAt i c h ∧ x.WritesData c h i ∧
     match src with
-    | .drawn n => x.Unseen h n i ∧ ∀ j c' h' P', j ≠ i → x.event j ≠ some (.keyMake c' h' P' (.drawn n) true)
+    | .drawn n => x.Unseen h n i ∧ ∀ j c' h' P' ws', j ≠ i → x.event j ≠ some (.keyMake c' h' P' (.drawn n) ws')
     | .given ℓ => x.labelAt h i = ℓ ∧ ℓ ∈ d.heldBy P
-    | .derived u => x.OpenAt u c i ∧ x.dstOf u = some h ∧
-        (∃ rel ρ ps, x.relOf u = some rel ∧ d.keyRelease rel = some ρ ∧ ρ.derives = some ps ∧
-          ∀ ℓ ∈ d.heldBy ρ.purpose ++ ps, ℓ ∈ d.heldBy P) ∧
-        ∀ o j c' h' P' src', x.OriginOf d h o → x.OriginOf d h' o →
-          x.event j = some (.keyMake c' h' P' src' true) → P' = P) ∧
+    | .derived j => ∃ u f ρ ps, x.event j = some (.use c u f) ∧ x.OpenAt j c u i ∧ u.dst.via = h ∧ u.dst.whole ∧
+        d.keyRelease u.rel = some ρ ∧ ρ.derives = some ps ∧ ws = d.result u f ∧
+        (∀ ℓ ∈ d.heldBy ρ.purpose ++ ps, ℓ ∈ d.heldBy P) ∧
+        ∀ o k c' h' P' src' ws', x.OriginOf d h o → x.OriginOf d h' o →
+          x.event k = some (.keyMake c' h' P' src' ws') → P' = P) ∧
   -- every use is closed before its context goes
-  (∀ i c, x.Leaves i c → ∀ u, ¬ x.OpenAt u c i) ∧
+  (∀ i c, x.Leaves i c → ∀ j u, ¬ x.OpenAt j c u i) ∧
   (∀ i, x.event i ≠ some .restore ∧ x.event i ≠ some .fork)
 ```
 
 `AloneAt`, `KeyFor`, `IsKey`, `OpenAt`, `Leaves` and the two rights on data are read off the graph by the events before
-`i` of the context and by happens-before for what other contexts gave away, as `Holds` and `LiveAt` are today; none
-names a list of A. `Hb` orders the events between a draw and its key, since nobody else holds the cell. On S a use, a
-reveal and a `keyMake` are marks of the image (`tr.op`), as `crypto` is today.
+`i` of the context and by happens-before for what other contexts gave away, as `Holds` and `LiveAt` of the memory legs
+are today; none names a list of A. `Hb` orders the events between a draw and its key, since nobody else holds the cell.
+On S a use, a reveal and a `keyMake` are marks of the image (`tr.op`), as `crypto` is today, and the words are those of
+the memory at the mark.
+
+**How a program shows the value.** The condition of `reveal` is a clause like every other, and the checker decides it.
+The function of the release is a *definition*: short, without tables, written like the standard, and without code in the
+image. Each implementation (rounds of the hardware, lanes, plain words) has `out == f(…)` as an ordinary `ensures` that
+it reaches in steps, by the invariants of its loops and by statements about values (SYNTAX.md 7.2). So all of them share
+one release and one row, and a new processor adds no assumption. Rounds of a cipher stand in definition and code as the
+same function, so they are compared without looking at a bit; products with prepared powers and arithmetic in limbs need
+the identities of SYNTAX.md 22.7. A release whose definition is the code itself is sound too, but its row then speaks of
+a function that nobody compared with a published one.
 
 **What an observer learns.** `SecureA`, `Secure` and `S.Secure` take the words of every `reveal` whose level flows to
 the observer as inputs, as they take the result of a revealed comparison today: the run without secrets writes the same
-words at its `reveal` (`Hw.freeTold`), and every other thing the observer sees is the same. So the goal says: *of every
-secret the observer learns only the values of the declared releases, each under a key that keeps the leg above.* What
-these values tell is what the row of the release says of its function, in the words of the science of ciphers
-(`hard.indistinguishable(F)`, `hard.unforgeable(F)`), and the build report names it. The row speaks of `F` in the
-presence of all other releases of the same purpose, since they work with the same key: a block of the cipher in the open
-beside a seal, or two derivations whose results overlap, make the row false though each function alone is good; of a
-derivation it also says that different infos give different keys. The report therefore prints the releases of a purpose
-together.
+words at its `reveal` (`Hw.freeTold`; on the hardware a `reveal` leaves the words as they are), and every other thing
+the observer sees is the same. By the leg above these words are values of declared functions, so the goal says: *of
+every secret the observer learns only the values of the declared releases, each under a key that keeps the leg above.*
+Time, addresses, lengths and every other output depend on no secret and no key. What the values tell is what the row of
+the release says of its function, in the words of the science of ciphers (`hard.indistinguishable(F)`,
+`hard.unforgeable(F)`), and the build report names it; the probabilistic leg takes them as given and says nothing of
+their distribution. The row speaks of `F` in the presence of all other releases of the same purpose, since they work
+with the same key: a block of the cipher in the open beside a seal, or two derivations whose results overlap, make the
+row false though each function alone is good. With `apart` it also says that other data or another salt give another
+key, for as many uses as the limit allows: a half of an exchange that serves once has it, though two points may have one
+result. The report therefore prints the releases of a purpose together.
 
 **Definitions of `core/` that change.** `Instr` (five for three), `Ref.Step`, `Ref.State`, `Axiomatic.Ev`,
 `cryptoHygienicAt`, `CryptoHygienic`, `CryptoHygiene`, `S.CryptoHygiene`; `ReleasesDeclared` on all three (a reveal
 names a declared release with a selected row; the count of revealed comparisons stays); the inputs of `SecureA`,
 `Secure`, `ProbNoninterferent(B)`, `S.Secure`; `Hw` and row 23, which becomes a family of rows with the number of the
 release as argument; `rowsOfText`; `heldBy`; `CryptoTrigger` (a key cell or one of the five instructions); `Decl` with
-`declare key`; `NonVacuous`.
+`declare key` and the definitions of the functions; `NonVacuous`.
 
 **Not vacuous.** (1) `goal_satisfiable` needs an accepted program that draws a key, seals two secrets of different value
 under two numbers, sends both, opens one and answers on the outcome; its rows are satisfiable, since a row about a
 function restricts no machine. (2) One refused text for each part, as a conjunct of `NonVacuous`: a number used twice; a
 number used twice through two cells of one origin; one origin for two purposes; a key made of a draw that was read; a
-sealing for a reader under a key that another party holds; a release without its row; a sealing under a given key; a key
-read outside a use; a key as data of a release that does not carry it; a result revealed whose clause is false; the
-limit passed by one. (3) The leg speaks of runs in which a key is really used, since every use is an event of A and of
-B.
+sealing for a reader under a key that another party holds; a release without its row; a sealing under a given key and
+under one that came out of a wrap; a key read outside a use; a key as data of a release that does not carry it; a key
+word revealed instead of the value; a byte beside the range changed; the limit passed by one, the size by one. (3) The
+leg speaks of runs in which a key is really used, since every use is an event of A and of B.
 
 **Not weaker than the leg it follows.** Each part of the present leg is a case of the new one, except the last:
 
@@ -2572,7 +2623,7 @@ B.
 | a key without number serves once, or tags of public data | a release without number shows only what its data may show, with a limit |
 | a key leaves by `wrap` alone | a key leaves by a release that carries its purpose |
 | no restore, no fork | the same |
-| the result of `mac` is free of its label because of `CryptoOk` | it is free because of a declared release with a selected row |
+| the result of `mac` is free of its label because of `CryptoOk` | it is free because of a declared release with a selected row, whose function it is shown to be |
 
 `CryptoOk` says that one word of output is possible for every datum. It holds for the function `Hw.mac`, which no
 processor has, and is false for every cipher whose text is longer than its key, so with it no real library could be
@@ -2581,12 +2632,14 @@ the property that `CryptoOk` states (every output is reached from every datum by
 be inputs of the comparison. So whatever follows today follows still.
 
 **Limits, said openly.** The rows of releases are assumptions about functions, of the kind *selected row*; they are no
-statement about a machine and no part of a proof. A key that came from outside seals nothing itself, because the program
-cannot know where its numbers were used; it opens, tags within its limit, and derives a new key with a drawn salt.
-Whether two given keys have equal words the program cannot rule out either, so limit and purpose hold for each given key
-by itself. A limit counts the uses of this run. A signature that needs a secret number of its own (ECDSA) has no
-release; Ed25519, which computes that number from the key and the text, has. Two linked programs that derive one key
-from an exchange name the end that seals in the info of the derivation (X23, step M₀.5).
+statement about a machine and no part of a proof. A key that came from outside or out of a wrap seals nothing itself,
+because the program cannot know where its numbers were used; it opens, tags within its limit, and derives a new key with
+a drawn salt. Whether two given keys have equal words the program cannot rule out either, so limit and purpose hold for
+each given key by itself. A limit counts the uses of this run. The data of a use are there when it begins: a text that
+is still arriving is sealed record by record. A use in place whose range is only a part of its cell leaves the label of
+the cell, so it takes a cell of its own (X16) or writes to another one. A signature that needs a secret number of its
+own computes it from key and text, so the whole is one function (Ed25519, and ECDSA by RFC 6979). Two linked programs
+that derive one key from an exchange name the end that seals in the info of the derivation (X23, step M₀.5).
 
 ### 8.10 Thin forms of the extensions that change the state
 
@@ -2597,14 +2650,15 @@ and to their order. No entry names an architecture.
 | | State of A | Events and order of B | Instructions | Legs that see it |
 |---|---|---|---|---|
 | **X5** call | control: a list of frames (return address, saved registers from number `w` on, their labels and handles) | the same list in the thread; no event, since no other context can notice a call; the saved values are no reads | `call t w`: registers below `w` are shared with the callee, those from `w` on come back at `ret`; `ret`; `callr r T` jumps only to an entry of the declared table `T`; `tail t` ends the frame as `ret` does and goes to `t` (`@tail`) | memory safety and leaks (saved handles stay held), flow (the return follows the label of the call), bounds (`declare depth`), written before read, progress by the measure of a recursion; transient runs may return wrongly without row 12 |
-| **X6, X26** interruption | the processor of each context, a mask level for each processor, `standing`: contexts that were interrupted, each held through a handle of kind *thread* that owns registers, frames and handles | `interrupt h c` and `switch c c'`; both order everything before of the context that stops before everything later of the one that goes on, on this processor | `mask n`, `unmask n`, `switch k`, `drop k`; the delivery is a step of the environment between two instructions whose level is above the mask, early, twice or without a cause | races and atomicity of invariants (a handler may stand between any two unmasked steps), lock discipline (a lock of a level raises the mask), leaks (a standing thread is owed), budgets, erasure of saved registers, progress only with the row `lineDelivered`. An exception that cannot be masked gives its entry neither the fact that interrupts are off nor the data of the processor |
+| **X10, X17** what the hardware picks | none | `choose` names the word; in program order, ordering nothing | `choose r q rs`: any word of the set that `q` of the text gives for `rs`, with the labels of `rs`; an empty set is refused | written before read, flow, determinism (a text with `choose` has it only under a policy that leaves one word); a form that rounds or estimates rests on it |
+| **X6, X26** interruption | the processor of each context, a mask level for each processor, `standing`: contexts that were interrupted, each held through a handle of kind *thread* that owns registers, frames and handles | `interrupt h c` and `switch c c'`; both order everything before of the context that stops before everything later of the one that goes on, on this processor; what stands keeps its open uses of keys (§8.9) | `mask n`, `unmask n`, `switch k`, `drop k`; the delivery is a step of the environment between two instructions whose level is above the mask, early, twice or without a cause | races and atomicity of invariants (a handler may stand between any two unmasked steps), lock discipline (a lock of a level raises the mask), leaks (a standing thread is owed), budgets, erasure of saved registers, progress only with the row `lineDelivered`. An exception that cannot be masked gives its entry neither the fact that interrupts are off nor the data of the processor |
 | **X7** sleep | `asleep : Ctx → Option Loc` | `sleep` reads the word, `wake`; only the word orders, a wake promises nothing | `sleep k off v` stands still while the word is `v`; `wake k off n`; the environment may wake anybody | memory safety (the handle of the word), deadlock and progress: a sleeper excuses waiting only while some context that can write the word goes on |
 | **X8** locks | `locks` by class and number, with a mode and a set of holders | the acquire carries its mode; only a pair with a writer is ordered | `lock` with a register and a mode, `tryLock st` with a status | lock discipline with ranks of the class, races, deadlock, hold limits |
 | **X9** grace period | the open sections of readers, with their begin | `enter`, `leave`, `grace`; every `leave` of a section begun before a `grace` comes before its end | the same three | memory safety after the wait, progress of the wait |
 | **X12** scopes | the groups of a context, for each barrier who has arrived; cells of a group | `barrier s` orders all of the set before with all of the set after; an atomic carries its scope | `barrier s`, a scope on accesses, `group` starts and ends | races (two scopes that do not contain each other race), progress, erasure of the cells of a group |
 | **X13** kinds of memory | for each context the stores to device memory that wait or merge, the lines not yet cleaned | the edges *before reading* and *after clean*; a store that waits is no store for a device | the fence `before reading`, `clean k` | order with devices, races with a device |
 | **X14** modes | a mode for each context, with its domain and the space it stands in | `enterMode` in program order | `enterMode m t`: goes on at `t` in the named mode and space | confinement, flow, erasure at the change |
-| **X4, X15** width and durable ranges | the durable region becomes a list of ranges | one access names two words that share one store; `persist` names its part | `load`, `store`, `rmw` of 16 bytes; `persist k off n` | races and typed memory (both words at once), recovery and erasure for each range |
+| **X4, X15, X18** width and durable ranges | the durable region becomes a list of ranges | one access names up to eight words that share one store, and a store may carry an answer; `persist` names its part | `load`, `store`, `rmw` of 16 bytes, `store` of 16 to 64 bytes to a device, with an answer or without; `persist k off n` | races and typed memory (all words at once), recovery and erasure for each range |
 | **X16, X30** cells in cells, rights without bytes | a cell names the cell that holds it; the range is taken out of it; a cell of no bytes has a name and no address | the creation names the outer cell; the outer one is not live on the range while the inner one is | `carve k off size`, `uncarve k`; `allocS` with size 0 | memory safety, leaks, erasure (an inner secret is overwritten before its range goes back), layouts, whole units |
 | **X21** settings for a part | `steady : Ctx → Bool` | the event `steady c b` in program order | `steady b` | only the legs about time (M₀.5): the row `dataIndependent` binds while it is on |
 | **X24** translation | for each space and page: *empty*, *present*, *lent* or *leaving*, and what each processor still keeps | `map`, `unmap`, `settle` (the wait until no processor keeps the entry); an access by an old entry is an event of its own | the same three, `narrow`; the hardware fills and drops kept entries at any time | memory safety, W^X, leaks (frames go back only after the last confirmation), confinement. A *lent* or *leaving* entry is never overwritten or freed: `map` over it is refused |
