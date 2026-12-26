@@ -4,7 +4,7 @@ public import Core.Trusted.Machine
 public import Core.Trusted.Code
 
 /-
-  Catalogue-conformant starts (PERFECT-MODEL §8 step M2): no cell allocated, no context ended, no event
+  Catalogue-conformant starts (PERFECT-MODEL §2.7): no cell allocated, no context ended, no event
   recorded, no nonce/key used, no lock held, no answer received/asked; every context runs in its declared
   domain, context 0 started and others not; tickets/ranks initial. Durable-region contents are free
   (previous deployment, foreign disk, loader data) and the first creation of the region keeps them

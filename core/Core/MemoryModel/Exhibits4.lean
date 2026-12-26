@@ -3,7 +3,7 @@ module
 public import Core.MemoryModel.Exhibits3
 
 /-
-  The WRC execution (PERFECT-MODEL §8 step M3): RC11-consistent at relaxed orders, but not
+  The WRC execution (PERFECT-MODEL §2.3, §8.6 item 3): RC11-consistent at relaxed orders, but not
   TSO-consistent — the reads-from chain, program order and the initial reads-before edge
   close a cycle in the TSO order. The multi-copy-atomicity gap between RC11 and TSO,
   exhibited concretely (split from `MemoryModelExhibits3` at the line limit).

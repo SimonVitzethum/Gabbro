@@ -4,7 +4,7 @@ public import Core.MemoryModel.Exhibits
 public import Core.MemoryModel.Arch
 
 /-
-  The message-passing execution at relaxed orders (PERFECT-MODEL §8 step M3): thread 0 writes
+  The message-passing execution at relaxed orders (PERFECT-MODEL §2.3, §8.6 item 3): thread 0 writes
   the data (location 0) then the flag (location 1); thread 1 reads the flag from thread 0's
   write then reads the data location initially. At `rlx` the flag read-from carries no
   synchronisation (`SwR` needs release/acquire), so happens-before does not cross threads and
