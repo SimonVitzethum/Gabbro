@@ -67,7 +67,7 @@ fn check_result(s: &mut Sem, r: &mut Report, n: &mut Counts, i: Di) {
 }
 
 /// Types that a declaration, a conversion or the machine makes.
-const DERIVED: &str = " flushed moving Handoff started NotStarted execution ended lent task ticket argument_block \
+const DERIVED: &str = " f4 f6 f6_wide flushed moving Handoff started NotStarted execution ended lent task ticket argument_block \
 draw_command register link fault smooth flat chunk capability \
 be inverted cleared less_one exposed ";
 

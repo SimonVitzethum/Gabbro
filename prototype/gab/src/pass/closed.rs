@@ -51,7 +51,7 @@ pub fn run(s: &mut Sem, doc: &Doc) -> Report {
         let module = s.mod_name(&d);
         if module.starts_with("std.") {
             if is_std(module) { shown.insert(module) } else { checked.insert(module) };
-            for a in ["guard", "fresh", "error"].iter().filter(|a| d.has(a)) {
+            for a in ["guard", "fresh", "error", "outside"].iter().filter(|a| d.has(a)) {
                 r.refuse_whole(&d, "name-unknown", format!("@{a} in the library"));
             }
             continue;
