@@ -1,0 +1,76 @@
+// Light that a camera sees in a scene of triangles. Each lane is one pixel and follows one path: from surface to
+// surface until it leaves the scene or five of them have taken from it. The units for rays find what a path meets,
+// and on a family without them the same kernel walks the tree itself. Which triangle is met at a shared edge may
+// differ from device to device; that its number is one of the scene never does.
+
+use compute.histogram.ComputeBoard;
+
+declare board: platform[ComputeBoard];
+
+/// What a path needs of a triangle: the direction away from it, and how much light it gives back.
+pub record Surface { pub normal: [3]f32; pub shine: f32; }
+
+/// The next number of a sequence, from 0 up to 1.
+fn next(state: &mut u32) -> f32 {
+    *state = *state *% 747796405 +% 2891336453;
+    let word = ((*state >> 28) + 4) % 32;
+    let mixed = ((*state >> word) ^ *state) *% 277803737;
+    return (((mixed >> 22) ^ mixed) >> 8) as f32 / 16777216.0;
+}
+
+/// The ray that leaves the point of the hit, turned at random to the side of the normal.
+fn bounced(ray: &rays.Ray, hit: &rays.Hit, surface: &Surface, state: &mut u32) -> rays.Ray {
+    let mut normal = surface.normal as vec[f32, 3];
+    if !hit.front { normal = -normal; }
+    let height = 2.0 * next(state) - 1.0;
+    let turn = 6.2831855 * next(state);
+    let wide = math.sqrt((1.0 - height * height).max(0.0));
+    let round: vec[f32, 3] = [wide * approx.cos::[12](turn), wide * approx.sin::[12](turn), height];
+    return rays.Ray(
+        origin: ray.origin + ray.direction * hit.distance + normal * 0.001,
+        direction: normal * 1.001 + round,
+        least: 0.0,
+        most: 10000.0
+    );
+}
+
+fn follow(scene: &rays.scene, surfaces: &[]Surface, sample: u32, light: &mut view[f32, 2])
+    on grid(light.extents[0], light.extents[1])
+    requires surfaces.len == scene.triangles
+    requires light.extents[0] <= 16384 && light.extents[1] <= 16384
+{
+    let mut state = (lane.index % 0x1_0000_0000) as u32 *% 1973 +% sample *% 926699;
+    let across = lane.column as f32 / light.extents[1] as f32 - 0.5;
+    let up = 0.5 - lane.row as f32 / light.extents[0] as f32;
+    let mut ray = rays.Ray(origin: [0.0, 6.0, 16.0], direction: [across, up - 0.35, -1.0], least: 0.0, most: 10000.0);
+    let mut weight: f32 = 1.0;
+    let mut bright: f32 = 0.0;
+    for _ in 0 ..< 5 {
+        let hit = scene.nearest(&ray, 255) else {
+            bright = weight * (0.75 + 0.25 * ray.direction[1]);
+            break;
+        }
+        let surface = &surfaces[hit.triangle as usize];
+        weight *= surface.shine;
+        ray = bounced(&ray, &hit, surface, &mut state);
+    }
+    light[lane.row, lane.column] += bright;
+}
+
+/// Builds the scene, one part at one place, and adds sixteen samples for each pixel.
+fn draw(
+    scene: &mut rays.scene,
+    corners: &[][3]f32,
+    triangles: &[][3]u32,
+    places: &[]rays.Place,
+    surfaces: &[]Surface,
+    light: &mut view[f32, 2]
+) on batch
+    requires scene.parts == 1 && triangles.len <= scene.room(0) && places.len <= scene.places
+    requires surfaces.len == scene.triangles
+    requires light.extents[0] <= 16384 && light.extents[1] <= 16384
+{
+    rays.build(target: scene, part: 0, corners, triangles);
+    rays.arrange(target: scene, places);
+    for sample in 0 ..< 16 { follow(scene, surfaces, sample: sample as u32, light); }
+}
