@@ -72,38 +72,58 @@ theorem Near.leads (h : Near img os hw W G r f ⟨g, k⟩ σ) : ∃ P, Goes img 
     · exact ⟨r', f', h4, .inl h3⟩
     · exact ⟨r, some L, .of_loop h1 h3.here, .inr ⟨rfl, rfl, rfl, L, rfl, h3⟩⟩
 
-/-- How an instruction at the place of `σ` changes where its thread stands at the locks: one that shows something leaves
-    it at each lock where it was, or it holds the lock, or it is out of the queue; and a take leaves it holding. -/
-def Shifts (img : SImage) (σ τ : Sight) : Prop := Silent img σ ∨ ∀ l,
-  (τ.stand l = σ.stand l ∧ ∀ r, img.ann σ.t.rip ≠ some (.acquire l r)) ∨ τ.stand l = .holds ∨ τ.stand l = .out
+/-- How an instruction at the place of `σ` changes where its thread stands at each lock: nothing, or it takes the lock,
+    or gives it back; and one that shows nothing may enter the queue, or learn that the thread is served. -/
+def Shifts (img : SImage) (σ τ : Sight) : Prop := ∀ l,
+  (τ.stand l = σ.stand l ∧ (∀ r, img.ann σ.t.rip ≠ some (.acquire l r)) ∧ img.ann σ.t.rip ≠ some (.release l)) ∨
+    (τ.stand l = .holds ∧ ∃ r, img.ann σ.t.rip = some (.acquire l r)) ∨
+    (τ.stand l = .out ∧ img.ann σ.t.rip = some (.release l)) ∨
+    Silent img σ ∧ (σ.stand l = .out ∧ (∃ v, τ.stand l = .waits v) ∨ (∃ v, σ.stand l = .waits v) ∧ τ.stand l = .turn)
 
 /-- After its next instruction a thread stands at the locks as the instruction says, and one it starts in no queue. -/
 theorem Case.shifts {P : How → Nat → Sight → Prop} (h : Case img os hw W P k σ) :
     Case img os hw W (fun w j τ => P w j τ ∧ (j = k → Shifts img σ τ) ∧ (j ≠ k → ∀ l, τ.stand l = .out)) k σ := by
   have same : ∀ {τ : Sight}, τ.stand = σ.stand → Quiet (img.ann σ.t.rip) →
       (k = k → Shifts img σ τ) ∧ (k ≠ k → ∀ l, τ.stand l = .out) := fun h1 h2 =>
-    ⟨fun _ => .inr fun l => .inl ⟨congrFun h1 l, fun r h3 => (h2 _ h3).2.1 l r rfl⟩, fun h => absurd rfl h⟩
-  have mute : ∀ {τ : Sight} {i}, img.ann σ.t.rip = none → img.code σ.t.rip = some i → i ≠ .syscall →
-      (k = k → Shifts img σ τ) ∧ (k ≠ k → ∀ l, τ.stand l = .out) := fun h1 h2 h3 =>
-    ⟨fun _ => .inl ⟨h1, fun h4 => h3 (Option.some.inj (h2.symm.trans h4))⟩, fun h => absurd rfl h⟩
+    ⟨fun _ l => .inl ⟨congrFun h1 l, fun r h3 => (h2 _ h3).2.1 l r rfl, fun h3 => (h2 _ h3).2.2.1 l rfl⟩,
+      fun h => absurd rfl h⟩
+  have mute : img.ann σ.t.rip = none → Quiet (img.ann σ.t.rip) := fun h1 => by rw [h1]; exact nofun
+  -- an instruction that shows nothing and moves the thread at one lock
+  have move : ∀ {τ : Sight} {i l st}, img.ann σ.t.rip = none → img.code σ.t.rip = some i → i ≠ .syscall →
+      τ.stand = Function.update σ.stand l st →
+      (σ.stand l = .out ∧ (∃ v, st = .waits v) ∨ (∃ v, σ.stand l = .waits v) ∧ st = .turn) →
+      (k = k → Shifts img σ τ) ∧ (k ≠ k → ∀ l, τ.stand l = .out) := fun {τ i l st} h1 h2 h3 h4 h5 => by
+    refine ⟨fun _ l' => ?_, fun h => absurd rfl h⟩
+    by_cases hl : l' = l
+    · subst hl
+      have h6 : τ.stand l' = st := by rw [h4]; exact Function.update_self ..
+      exact .inr (.inr (.inr ⟨⟨h1, fun h => h3 (Option.some.inj (h2.symm.trans h))⟩, by rw [h6]; exact h5⟩))
+    · refine .inl ⟨by rw [h4]; exact Function.update_of_ne hl _ _, ?_⟩
+      rw [h1]
+      exact ⟨fun _ => nofun, nofun⟩
   cases h with
   | step h1 h2 h0 h3 h4 h5 => exact .step h1 h2 h0 h3 h4 fun a b c d => ⟨h5 a b c d, same rfl h4⟩
   | look h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
-    exact .look h1 h2 h3 h4 h5 h6 h7 ⟨h8, mute h7 h1 nofun⟩ fun a b c => ⟨h9 a b c, mute h7 h1 nofun⟩
-  | enter h1 h2 h3 h4 h5 h6 => exact .enter h1 h2 h3 h4 h5 fun a b c => ⟨h6 a b c, mute h5 h1 nofun⟩
+    exact .look h1 h2 h3 h4 h5 h6 h7 ⟨h8, move h7 h1 nofun rfl (.inr ⟨⟨_, h6⟩, rfl⟩)⟩ fun a b c =>
+      ⟨h9 a b c, same rfl (mute h7)⟩
+  | enter h1 h2 h3 h4 h5 h6 =>
+    exact .enter h1 h2 h3 h4 h5 fun a b c => ⟨h6 a b c, move h5 h1 nofun rfl (.inl ⟨h4, _, rfl⟩)⟩
   | @take l i h1 h2 h0 h3 h4 h5 h6 h7 =>
-    refine .take h1 h2 h0 h3 h4 h5 h6 fun a b c d e f => ⟨h7 a b c d e f,
-      fun _ => .inr fun l' => ?_, fun h => absurd rfl h⟩
+    refine .take h1 h2 h0 h3 h4 h5 h6 fun a b c d e f => ⟨h7 a b c d e f, fun _ l' => ?_, fun h => absurd rfl h⟩
     by_cases hl : l' = l
     · subst hl
-      exact .inr (.inl (Function.update_self ..))
-    · exact .inl ⟨Function.update_of_ne hl _ _, fun r h8 => by cases h4.symm.trans h8; exact hl rfl⟩
+      exact .inr (.inl ⟨Function.update_self .., _, h4⟩)
+    · refine .inl ⟨Function.update_of_ne hl _ _, fun r h8 => ?_, by rw [h4]; exact nofun⟩
+      cases h4.symm.trans h8
+      exact hl rfl
   | @leave l o d h1 h2 h3 h4 h5 h0 h6 =>
-    refine .leave h1 h2 h3 h4 h5 h0 fun a b c => ⟨h6 a b c, fun _ => .inr fun l' => ?_, fun h => absurd rfl h⟩
+    refine .leave h1 h2 h3 h4 h5 h0 fun a b c => ⟨h6 a b c, fun _ l' => ?_, fun h => absurd rfl h⟩
     by_cases hl : l' = l
     · subst hl
-      exact .inr (.inr (Function.update_self ..))
-    · exact .inl ⟨Function.update_of_ne hl _ _, fun r h8 => by cases h4.symm.trans h8⟩
+      exact .inr (.inr (.inl ⟨Function.update_self .., h4⟩))
+    · refine .inl ⟨Function.update_of_ne hl _ _, by rw [h4]; exact fun _ => nofun, fun h8 => ?_⟩
+      cases h4.symm.trans h8
+      exact hl rfl
   | call h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 =>
     exact .call h1 h2 h3 h4 h0 h5 h6 (fun a b => ⟨h7 a b, same rfl h6⟩) (fun a => ⟨h8 a, same rfl h6⟩) fun a b =>
       ⟨h9 a b, same rfl h6⟩
@@ -113,9 +133,10 @@ theorem Case.shifts {P : How → Nat → Sight → Prop} (h : Case img os hw W P
       (fun a b c d e f g => ⟨h9 a b c d e f g, same rfl h6⟩)
       (fun a b c d e f => ⟨h10 a b c d e f, fun h => absurd h e, fun _ _ => rfl⟩) h11
   | join h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 h10 =>
-    refine .join h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 fun a b c d e f g => ⟨h10 a b c d e f g, fun _ => .inr fun l =>
-      .inl ⟨rfl, fun r h11 => ?_⟩, fun h => absurd rfl h⟩
-    cases h6.1.symm.trans h11
+    refine .join h1 h2 h3 h4 h0 h5 h6 h7 h8 h9 fun a b c d e f g => ⟨h10 a b c d e f g, fun _ l => .inl ⟨rfl, ?_⟩,
+      fun h => absurd rfl h⟩
+    rw [h6.1]
+    exact ⟨fun _ => nofun, nofun⟩
   | map h1 h2 h3 h4 h5 h6 h7 h0 h8 h9 =>
     exact .map h1 h2 h3 h4 h5 h6 h7 h0 (fun a b c d e f g i j k => ⟨h8 a b c d e f g i j k, same rfl h7⟩)
       fun a b c => ⟨h9 a b c, same rfl h7⟩
