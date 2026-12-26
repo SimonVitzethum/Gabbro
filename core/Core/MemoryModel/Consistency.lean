@@ -4,7 +4,7 @@ public import Core.Trusted.Axiomatic.Execution
 public import Core.Trusted.Axiomatic.Memory
 
 /-
-  RC11-shaped consistency over executions of machine B (PERFECT-MODEL §8 step M3): the axiomatic
+  RC11-shaped consistency over executions of machine B (PERFECT-MODEL §2.3, §8.6 item 3): the axiomatic
   model of Lahav et al., "Repairing sequential consistency in C/C++11" (PLDI 2017), fence-free
   fragment, ported from the grammatical model's `Speichermodell/RC11` onto `Execution`, with three
   substitutions against the published model, each of which changes the predicate and is named here

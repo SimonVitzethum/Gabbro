@@ -3,7 +3,7 @@ module
 public import Core.MemoryModel.Exhibits4
 
 /-
-  The WRC execution, concluded (PERFECT-MODEL §8 step M3): coherence against the eco
+  The WRC execution, concluded (PERFECT-MODEL §2.3, §8.6 item 3): coherence against the eco
   classification, the remaining consistency fields, and the TSO cycle — reads-from
   (0→1, 2→3), program order (1→2, 3→4, neither write-to-read) and the initial
   reads-before edge (4→0) — separating RC11-shaped consistency from TSO consistency.

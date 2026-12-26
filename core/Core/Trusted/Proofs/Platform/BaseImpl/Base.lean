@@ -3,7 +3,7 @@ module
 public import Core.Trusted.Code
 
 /-
-  The base calculus, syntax and pure evaluation (PERFECT-MODEL §3.1, step M4). It is a layer of language
+  The base calculus, syntax and pure evaluation (PERFECT-MODEL §3.1, step M₀.1). It is a layer of language
   forms that the goal statement does not read, so it lies outside tier 1, beside the proofs. A structured
   kernel language over the word and handle register files of machine A (`Ctl.reg`,
   `Ctl.cap`, with message registers read through `msgPayload`/`msgPresent`; the `lab`, `rel`
