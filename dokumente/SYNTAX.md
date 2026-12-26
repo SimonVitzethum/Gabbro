@@ -3753,14 +3753,8 @@ does not know has its folder in the source tree of the program.
 closes its connection before the answer is written. The description of a hosted platform lists these signals,
 `ignored_signals: [13, 25]`; the start of the program tells the system to ignore them, and the call then fails like any
 other. That the list is complete and what the calls do is the contract of the system: the description is its text, and
-nothing else is believed of the system.
-
-*Files that are memory.* Where a system has files through which the memory of a program can be written, as
-`/proc/self/mem`, the description names them, `memory_files: .refused(kinds: [0x9FA0], names: ["/dev/mem"])`: the file
-systems of these kinds and these files. The start of the program makes the system refuse to open one for writing, for
-the program and all that it starts, through the calls `refuse_files` of `library:`; when the system does not confirm it,
-no entry begins and the program ends with a status. `.none` says that the system has no such file. A description of a
-hosted platform without the word is refused [`declaration-argument`].
+nothing else is believed of the system but this: memory that the program did not share is written by nobody and nothing
+outside it, by whatever way, a file such as `/proc/self/mem` that the program itself opens included.
 
 A program with a label takes one line more, which the build report lists: how long a call takes, and what it leaves in a
 cache, may follow the place and the size of what the system is given, and not what stands in it.
@@ -7495,8 +7489,7 @@ Every description has `architecture`, `boot` and `has`; a hosted one also `syste
 | `system`, `calls` | the folder with the modules of a hosting system; the calls of the system or firmware, `[call(name:, number:, arguments:), ...]`, where needed with `extension:`, `table:` and `slot:`, `waits:`, `gives:` (sections 12.5, 16.10) |
 | `clock` | in a hosted system `.call`, the entry `clock` of the platform, which holds where nothing is said; or `.counter(scale:)`, a counter that a program reads without a call, `scale: .own` where the processor tells its frequency, else the nanoseconds of `1 << 32` steps. It needs `.monotonic_clock` (section 15) |
 | `variable_time` | instructions whose duration follows their operands, beside division (section 13.1) |
-| `library` | `library_calls(start_thread:, end_thread:, sleep:, wake:, clock:, date:, random:, end_program:, start_program:, clear_program:, processors:, quota:, refuse_files:)`, each but the last the name of an entry of `calls`, `start_program` and `refuse_files` lists of them (section 12.5) |
-| `memory_files` | `.none`, or `.refused(kinds:, names:)`: the files through which the memory of a program can be written, which the start of a hosted program has refused (section 12.5) |
+| `library` | `library_calls(start_thread:, end_thread:, sleep:, wake:, clock:, date:, random:, end_program:, start_program:, clear_program:, processors:, quota:)`, each but the last the name of an entry of `calls`, `start_program` a list of them (section 12.5) |
 | `values`, `ignored_signals`, `stop_signals` | constants of the system that differ between architectures; the signals that a stranger can cause; those that ask the program to end (section 12.5) |
 | `firmware_calls` | `.monitor` or `.hypervisor`, the level that answers calls by number (section 16.10); absent where the architecture has one way |
 | `has` | abilities and promises of section 24 |
@@ -8325,7 +8318,7 @@ proved.
 | `question.ask`, `begin`, `ready`, `wait`, `poll` | `send`, `ask`, `take`, `msgPresent`, `msgPayload`; to a party with a carrier the calls of `Carrier`, whose devices or system are the outside then | core; derived |
 | `from_now`, the end of a wait at its deadline | in a public domain `clock`; in one above it, and for every wait that sleeps, a question at label 0 to whoever keeps the time, whose answer is the moment or that it is over. It is asked where nothing that depends on a label decides (`FlowsWithin`), and its answer is one that every observer knows (`inputs`), so no step is labelled | core |
 | `outside_call`; with `stack:`; with `size:` | `declare os`, a question, `share` and `revoke` of the pages; `spawn`; `allocP` | core |
-| `arguments:` of a call to a system or firmware, `ignored_signals:` | the kind of each argument in `declare os`; the row `noSignals`, selected, for a system that was told to ignore them; for `memory_files:` the field `noPeek` of its contract (PERFECT-MODEL §7) | X22; until then only numbers and pages |
+| `arguments:` of a call to a system or firmware, `ignored_signals:` | the kind of each argument in `declare os`; the row `noSignals`, selected, for a system that was told to ignore them | X22; until then only numbers and pages |
 | `level`, `domain`, `party`, `reveal`, `policy` | `declare level`, `channel`, `budget`, `memlimit`, `share`, `outside`, `release`, `consttime` (for every text with a label), `deterministic` | core |
 | `key`, `Sealer`, `session_secret` | cells of kind 1; the counter of a sealer makes the cells of kind 2; a raw key has a purpose number that no context with a name has | core |
 | `directions`, `traffic_keys(began:, answered:)`; `A.MOST` | the end that seals as a part of the purpose; the bytes sealed beside the number of messages | X23, for a peer that is a program too |
@@ -8698,7 +8691,7 @@ duration rows of the target bound (section 15). The build report names each plac
 | `match` on texts | the length and then the bytes, for one text after another | a length that no text has: one comparison each |
 | a text with holes | one part of 24 bytes on the stack for each hole and each piece of text; digits are made by the call that writes | a text without holes is a constant |
 | `time.now`, `from_now` and what reads the clock, in a hosted program | a call of the system; where the platform names a counter and the domain is public, one read of it and a multiplication | in a kernel; in a wait with `until:` |
-| the start of a hosted program | a call of the system for each of its `ignored_signals` and `stop_signals`, those of `refuse_files`, and one for each worker that a pool begins with | on bare hardware; for a list that is empty |
+| the start of a hosted program | a call of the system for each of its `ignored_signals` and `stop_signals`, and one for each worker that a pool begins with | on bare hardware; for a list that is empty |
 | `call`, `enable`, `route` of `interrupts` and what reads the clock, where the controller or timer is a `.driver` | interrupts off around it, two instructions | where they are off already |
 | `start`, `read`, `before_device` | the barrier towards the device | where stores and device accesses stay in order, but not for memory whose stores are combined |
 | `lend`, `take_back`, `free`, `split` | cleaning and invalidation of caches, the confirmation of all processors and of the unit before the device, as the bound in section 10.5 says | for coherent devices; after an entry was only added; where one instruction reaches all processors, or the space was active on this one only |
