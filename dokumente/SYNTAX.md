@@ -1238,7 +1238,7 @@ array, `forall i in 0 ..< n: a[i] < b`, about two, `i <= j ==> a[i] <= a[j]`, ab
 `forall i in 0 ..< a.len: exists j in 0 ..< b.len: a[i] == b[j]`, about those that others name, as every place in a list
 of free ones, `forall i in 0 ..< count: !used[free[i]]`, about their sum, and about bit patterns of words. It calls
 functions of the program that have no effect and no loop. Section 22.7 has the exact set; the rest is refused by its
-form [`clause-form`], such as an index worked out inside a property, `a[i + 1]`. Sums and orders are always decided with
+form [`clause-form`], such as an index worked out inside a property, `a[i + 1]`. Sums and orders are decided with
 enough steps; what needs more of a product of two unknown numbers than the facts of that section, or goes back and forth
 between `forall` and `exists` or along `a[b[i]]`, may end undecided. A false clause is refused with values that break
 it: [`requires-unproven`] at a call, [`ensures-unproven`] at a return, [`assert-unproven`], [`invariant-broken`] where
@@ -8029,7 +8029,7 @@ holds. Four side conditions complete the grammar:
    without rule 1.
 3. In `a * b` where one factor, and in `a / b` and `a % b` where the divisor, is a constant or a number to which the
    facts leave at most 64 values, these are tried one by one. With two unknowns the result is a number of its own, in a
-   clause as in the program, where `n *% n` is the same number if that fits. It is known by these facts:
+   clause as in the program, where `n *% n` is the same number if that fits. A checker knows of it at least:
    - `a * b == b * a`; `0 * b == 0` and `(a + 1) * b == a * b + b`;
    - for numbers that are not negative and every two products or quotients of the condition, `a <= c && b <= d ==> a * b
      <= c * d` and `a <= c && d <= b ==> a / b <= c / d`, where a number `x` is also the product `x * 1`;
@@ -8041,22 +8041,16 @@ holds. Four side conditions complete the grammar:
    - for `a >= 0` and `n > 0`: `a == (a / n) * n + a % n`, `0 <= a % n < n`, `a % n <= a` and `a / n <= a`; any other
      sign goes back to this one as the program computes it, toward zero: `-a / n == -(a / n)`, `-a % n == -(a % n)`, `a
      / -n == -(a / n)`, `a % -n == a % n`.
-   The *bounds* of a number, here and for the 64 values above, are taken in one case, that is, after every comparison of
-   the condition is chosen true or false (section 22.7): the smallest and the largest fraction with which the linear
-   facts of that case can be met, rounded inwards to a whole number; a number without one has no bound. The linear facts
-   are the chosen comparisons and what this rule has given before, and it is applied until nothing new follows. So the
-   answer does not depend on the order in which a checker works. Sums are multiplied out first, so `a * (b + c)` is `a *
-   b + a * c`. A `*%` of two unknown words is worked bit by bit, after both sides were brought into one normal form of a
-   ring.
+   The *bounds* of a number are what the facts of its place leave for it.
 4. The summand of a `sum_of` reads arrays at the index as a `body` does, or is a constant, `select(p, 1, 0)` to count.
 
 **Three kinds of facts.** What a clause can say about whole arrays is of the kind *order*, the properties with two
 indices and equal ranges, of the kind *heap*, those with the place above, or of the kind *count*, with `sum_of`,
 `elements` and `distinct`. Properties with one index and everything without one belong to each kind. No procedure is
-known that always ends when facts of two kinds meet, so each goal uses the facts of one, and those of the others are
-left out for it; nothing is refused for standing beside them. A heap has its largest element at 0: with a fact `a[i] <=
+known that always ends when facts of two kinds meet, so a program counts on the facts of one for each goal; nothing is
+refused for standing beside the others. A heap has its largest element at 0: with a fact `a[i] <=
 a[(i - 1) / 2]` for all `i in 1 ..< n` stands `a[i] <= a[0]` for the same `i`, and with `>=` the same the other way. A
-goal of a kind uses that kind, a goal of none is tried with each, in this order. One goal that itself speaks of two
+goal of a kind counts on that kind, a goal of none on any one of them. One goal that itself speaks of two
 kinds is refused by its form; it is written as two clauses, as `sort.ascending_by_heap` does:
 
 ```gabbro
@@ -8096,117 +8090,28 @@ each operation (section 6.3). So `a + b` twice is the same twice only where it i
 floats likewise, and one that also looks at bits, with `bits_as` or `same_bits`, may give two results for the same
 arguments; in a clause the bits of a computed NaN are 0, and under the policy `deterministic` they are so everywhere.
 
-**One procedure.** A verification condition is one goal with the facts known at its place. There is one for each goal,
-never one for each way to it: where ways meet, a variable that they leave with different values becomes a new unknown
-`x` with the fact `p ==> same_bits(x, v)` for each way, `p` its condition, and the other facts of a way stand under its
-`p`. One search decides it, whatever kinds of terms it mixes. This is the *reference procedure*, and it is normative: a
-checker may decide in another way, but accepts and refuses as this one does. It looks for values that make the facts
-true and the goal false. The comparisons, equalities, properties and bits of words in the condition are its *literals*;
-it keeps the literals chosen so far, a list of *clauses*, each of which needs one true literal, and a table of linear
-sums with their bounds.
-
-1. *The start.* A formula is entered part by part, in the order of the text. Each `&&`, `||`, `==>` and `!` over
-   literals gets a literal of its own with the clauses that define it, and a comparison is a bound of a sum without a
-   common factor, rounded: `2 * x <= 5` is `x <= 2`. `select(p, a, b)` is a new number `x` with `p ==> x == a` and `!p
-   ==> x == b`; `a / n` with `a >= 0` is a new number `q` with `0 <= a - n * q < n`; where the type of `a` has negative
-   numbers it is `select(a < 0, -q, q)`, `q` the quotient of `select(a < 0, -a, a)` by `n`. The goal enters first, as
-   false, then the conditions on the way to the place. The other facts of the place wait.
-2. *What follows.* For each literal that became false, in the order in which they did, the clauses with it are looked at
-   in the order in which they were made. One in which a single literal is open and none is true makes that one true; one
-   in which all are false is a *contradiction*. Then the new literals give their bounds to the table, one by one, and
-   each bound decides the literals over the same sum. At the end the table looks for values: it takes the first sum
-   whose value is outside its bounds and moves it to the bound by a number of its row that can move: the one in the
-   fewest rows, the first of these, and after 60 moves the first of all, so that this ends. A row in which none can is a
-   contradiction, whose clause says that not all bounds used there hold.
-3. *A contradiction* is learned. In its clause each literal that became false since the last choice on which the clause
-   depends is replaced by the others of the clause that made it false, the latest first, until only one such literal is
-   left. This clause is added, every choice after the second latest of its literals is taken back, and the one literal
-   is true. When no literal is left, the search ends: *it holds*. Nothing learned is dropped and the search never starts
-   anew.
-4. *A choice.* The first formula entered that the chosen literals do not make true yet gets its first open literal, in
-   the order of the text, chosen so that it helps. Then rule 2 applies again.
-5. *The values.* When every formula entered is true, each number has a value in the table. The first of these cases that
-   adds a clause leads back to rule 2:
-   1. A product or quotient in which the bounds leave one value to a factor or the divisor: it equals the product or
-      quotient by this value.
-   2. The first number `x` whose value is a fraction `v`: the waiting facts are entered, all at once. After that, of
-      every six such times the first four add a Gomory cut of its row where it has one, and the others choose `x <= n`.
-      Of every four times that `x` is met here, `n` is `v` rounded down in the first and last, and the middle between
-      this and the lower bound of `x`, 0 without one, in the others, so that a long range is not walked step by step.
-   3. Two calls of one function with the same arguments and different results: `same_bits(a, b) ==> same_bits(f(a),
-      f(b))`, for every such pair. An equality chosen false whose sides have the same value: `x < y || y < x`.
-   4. A property chosen false gets a new unknown for each index. One chosen true gets an instance at each choice of
-      index terms at which the values break it, at most twelve at a time. Each waiting fact that the values break is
-      entered.
-   5. A product, quotient or word whose value is not the computed one: when the condition is false with the computed
-      ones in place, the search ends with these values. Else the waiting facts as in 2. Then each one that is wrong
-      gives a clause, quotients first, then words, then products, and those in the goal before all others: a word that
-      of its first wrong bit, or its result for these two values where both sides have at most 64; the others the first
-      fact of rule 3 above that the values break, in the order in which they stand there. The smallest and the largest
-      of four products are asked only when this gives nothing. No value is guessed for a factor with more than 64.
-6. When none does, the condition is computed with these values and exact arithmetic, every product, word and sum in it.
-
-Each kind of term has its part in this. A scalar that is a `number` here and a `word` there, as `x` in `x & 7 == 0 && x
-+ 8 <= n`, is for the numbers the sum of its bits, `2^i * b_i`, each 0 or 1, of which the highest of a signed type
-counts below 0. Words are compared as the numbers of their type.
-
-| Kind of term | Theory | Procedure | Bound, `m` the size of the condition |
-|---|---|---|---|
-| comparisons of `x`, `x + n`, `x - y` | difference logic | shortest paths | `m^3` |
-| other `number` | linear integer arithmetic | cuts and branching over at most `v` variables | `2^(c * v * log m)` |
-| `word` | bit vectors of at most 128 bits | translation to propositional logic | `2^b`, `b` the bits of the unknowns |
-| `value`, unknown functions | equality | congruence closure | `m^2` |
-| `float` | a property *is a NaN*, and an order | the patterns as whole numbers, the two zeros one of them | as difference logic |
-| `property` | array property fragment | one instance per index term and index variable, at most two variables; beside `a[i] <= i + n` also at the places before and after each term | `t^2` instances of the parts above, `t` the index terms |
-| `property` with the place above | an order that falls or rises towards place 0 | as before, at the index terms and all places above them, at most 64 each | `64 * t` instances |
-| equal `range`s | - | an index term in one range gives its partner in the other, once for each fact and term | `t` times the facts |
-| `sum_of` | arrays as powers of the element theory, with cardinalities | one unknown count per kind of element, for each stretch between two bounds of ranges | as linear arithmetic, over `2^p` kinds, `p` the predicates on one element |
-| `elements`, `distinct` | multisets with cardinality | reduction to linear arithmetic | as linear arithmetic |
-| `ring`, `given` | intervals on a circle of `2^w` places | comparison of end points by bit vectors | `t^2` comparisons |
+**What a checker owes.** A verification condition is one goal with the facts known at its place. This document says
+which clauses can be written, what they mean, and which facts are known where; how a checker searches is its own
+choice, and none of the rules here depends on it. It owes three things: it accepts only what holds; it calls a clause
+false only with values that show it; and its answer depends on the text and the step limit alone, never on the clock,
+the memory or the number of threads.
 
 There are three answers:
 
 | Answer | When | Then |
 |---|---|---|
-| it holds | every choice ended in a contradiction | accepted |
-| it is false | computed with the values that were found, it is, and every fact known at the place is true, also those that were left out | refused with them, by the name of its clause (section 7.2) |
-| not decided | the steps are used up | [`clause-undecided`] with their number, and a hint at an `assert` of what is missing and at `check` |
+| it holds | a proof was found | accepted |
+| it is false | values break it: computed exactly, every known fact is true with them and the goal is not | refused with them, by the name of its clause (section 7.2) |
+| not decided | neither was found within the steps | [`clause-undecided`] with their number, and a hint at an `assert` of what is missing and at `check` |
 
-In two cases the values found are no answer, because the goal lies outside what is decided. It is refused with the place
-that makes it so. This name says only that: such a goal may hold or be false, and it is never called false without
-values that show it.
+Two kinds of goals may end undecided whatever the limit: one that needs facts of two kinds together, for which an
+`assert` of one kind between them says what it needs of the other, and one that needs more of a product or quotient of
+two unknowns than rule 3 says, for which an `if` or a `check` in the program supplies the fact. An operation whose
+condition is not decided is refused by its own name.
 
-- The values break a fact that was left out, or an equality of ranges that was followed once: the goal needs facts of
-  two kinds together [`clause-undecided`]. An `assert` of one kind between them says what it needs of the other.
-- The values break the goal only because a product or quotient of two unknowns has another value than rule 3 knows. A
-  clause is refused by [`clause-undecided`], an operation by its own name; an `if` or a `check` in the program supplies
-  the fact.
-
-**Why the values exist.** Where no instance contradicts another, the places that no index term names get values. With
-two indices each takes that of the nearest term, so the order holds. In a heap each takes that of the nearest place
-above it that has one, which place 0 always has, so each place equals the one above. With `a[i] <= i + n` both sides
-grow evenly between two terms, so what holds at the ends of a stretch holds in it. Enough steps thus give each condition
-one of the first two answers when its facts are of one kind, a heap has no other property over all its places beside it,
-each range is equal to one other at most, no `exists` stands in a `forall` or the other way round, and no two unknowns
-are multiplied. In the remaining cases [`clause-undecided`] is possible; the values are computed stretch by stretch, so
-testing them needs no pass over the places.
-
-**Limits** follow from the text, never from the clock or memory of a checker. The *steps* of a decision are those of the
-reference procedure, one for each
-
-- literal that is chosen, follows or is taken back, and clause looked at in rule 2;
-- literal of a clause that rule 3 replaces in, and part of a formula that rule 4 looks at, a part that occurs twice once
-  for each choice;
-- coefficient written into a sum, and coefficient or value written into the table; one whose numerator or denominator
-  has more than 128 bits counts as the square of the number of 128-bit parts of the longer one;
-- term computed with values, for a word each of its bits, and pair of arguments or index term compared.
-
-The number is compared with the limit after rule 2, before a contradiction is learned, and inside it after each row of
-the table that is written. The text of the procedure is its Lean definition in the checker of `core/`. It is a function
-of the condition and nothing else, so also near the limit every checker gives the same answer. A condition is refused
-before the search [`clause-undecided`] where, functions unfolded and short ranges written out, it has more than the
-`clause_size` of the policy in different expressions, 256 unknown numbers, 4096 bits of unknown words, 64 index terms
-`t` for a property with one index or 32 for one with two, or 8 predicates `p`. The report names the most expensive
+**Limits** follow from the text. What a checker counts as a *step* is its own unit, described with it, and the same on
+every machine. A condition that has, functions unfolded and short ranges written out, more than the `clause_size` of the
+policy in different expressions is refused before the search [`clause-undecided`]. The report names the most expensive
 conditions.
 
 **Numbers without width on a machine with words.** Every `number` has a range that follows from the types of its parts.
@@ -8218,7 +8123,7 @@ the function, a quantifier is a loop over its range. The compiler erases all of 
 
 ### 22.8 What is inferred
 
-The candidates and the procedure are fixed, so two checkers accept the same programs. Nothing is inferred across
+A checker finds at least what stands here, so a program knows what it need not write. Nothing is inferred across
 modules; the `pub` clauses are all that is known there. What a policy leaves out is `hold_steps: 100_000`, `instances:
 4096`, `clause_size: 10_000`, `clause_steps: 10_000_000`, `function_steps: 100_000_000`, `constant_steps: 10_000_000`
 and `checks` without a limit; an entry or pool without `stack:` gets what it needs.
@@ -8250,9 +8155,10 @@ of `match here`, then `*here` is `none` there, and `*here = .some(fresh);` loses
 
 All candidates that hold before the loop are assumed; a question about one takes at most a tenth of `clause_steps`, and
 one that is not decided then counts as false. Those that a pass does not keep are removed, until none is. The rest is
-the greatest set of candidates that the loop keeps, whatever the order. If it does not suffice, the refusal lists it and
-names the condition that failed [`clause-needed`]. One that the first three passes break, or that speaks only of the
-variable of a `for` and of what the function was given, has its own name: no fact about the loop would help.
+the greatest set of candidates that the loop keeps, whatever the order; a checker may try more. If it does not suffice,
+the refusal lists it and names the condition that failed [`clause-needed`]. One that the first three passes break, or
+that speaks only of the variable of a `for` and of what the function was given, has its own name: no fact about the
+loop would help.
 
 **Measures**, tried in this order: `b - a` for a condition `a < b`, `b - a + 1` for `a <= b`, `v` for a condition `v >
 0` or `v != 0`, `p.left()` for a place `p` whose method the condition calls, if its type has a `left`; for recursion the
@@ -8632,8 +8538,8 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
   form of each maker, for which the words of section 12.5 are too few.
 - *Libraries of a system's maker*, which are foreign code inside the program (section 12.6). Every other system is
   reached by its calls, as section 12.5 says: its platform description and its folder are written once, and a program
-  over `std` stays as it is. Where the maker changes the numbers of the calls between versions, as Windows and macOS may,
-  a description is for the versions that it names.
+  over `std` stays as it is. Where the maker changes the numbers of the calls between versions, as Windows and macOS
+  may, a description is for the versions that it names.
 - *A copy of a running program*, `fork` and its like: the description of a system may not have it (section 12.5).
   Another program is started by `std.programs`.
 - *Kinds and times of files, calendars, certificates of web servers*: `std` has nothing for them. A program declares the
@@ -8904,7 +8810,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `invariant-broken` | an invariant that may not hold where the value becomes visible | change the fields that belong together before the value is passed on, lent whole or left |
 | `clause-needed` | a private function or loop for which inference finds no sufficient clause; the span is the place for it | write the clause at the place shown; the candidates found are listed |
 | `clause-form` | a clause outside the grammar of section 22.7; the span is the smallest expression that leaves it | name a part with `let`, or `check` |
-| `clause-undecided` | a clause that was not decided within its steps or those of its function, with their number; one larger than `clause_size` or a limit of section 22.7; one that takes facts of two kinds together, with the fact that was left out, or more of a product of two unknowns than section 22.7 knows | an `assert` of what is missing before it, a step of its own (7.2), or more `@clause_steps` |
+| `clause-undecided` | a clause that was not decided within its steps or those of its function, with their number; one larger than `clause_size`; one that takes facts of two kinds together, with the fact that was left out, or more of a product of two unknowns than section 22.7 knows | an `assert` of what is missing before it, a step of its own (7.2), or more `@clause_steps` |
 | `check-impossible` | code, or a `check`, that uses what only clauses have or code cannot compute | a clause, or a condition over values |
 | `check-limit` | more `check`s than the policy allows | raise `checks:`, or help the checker with an `assert` |
 | `contract-missing` | a `pub` function that needs a clause it does not state, or any function that does more than its `uses` states | add the clause that the report prints |
