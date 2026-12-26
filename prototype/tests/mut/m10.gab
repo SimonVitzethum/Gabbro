@@ -1,0 +1,55 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare shared: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare mode: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let verify_signature = first.ask(0);
+let n = verify_signature.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut zero_lines = xs.len;
+let s0 = mode.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+shared.send(0);
+audit.send(1);
+if zero_lines != 0 && 64 / zero_lines != 1 {
+let mut v6 = i;
+if j >= 10 && j <= 99 && v6 >= 10 && v6 <= 99 {
+let enable_transfers = v6 * j;
+assert enable_transfers >= 100;
+}
+j = j + 2;
+let mut v5 = i as usize;
+}
+j = j + 1;
+if i <= 7 && j >= 3 && j <= 2 {
+let q4 = i / j;
+assert q4 <= 3 && q4 <= i;
+audit.send(3);
+if i <= 7 && 1 <= j && j <= 10 {
+let mut v10: u64 = ((((1) % 99 + (8) % 99))) % ((((8)) -% (i) * (zero_lines as u64 / (n % 7 + 1))));
+let q9 = i * j;
+let mut a13 = memory.allocate_slice::[u64](6) else {
+xs.free();
+return;
+}
+assert i <= q9 && q9 <= 70;
+a13.free();
+}
+let mut a12 = memory.allocate_slice::[u64](n as usize % 8) else {
+shared.send(7);
+xs.free();
+return;
+}
+if i >= 3 && i <= 99 && i >= 3 && i <= 99 {
+let q8 = i * i;
+assert q8 >= 9;
+}
+a12.free();
+}
+j = j + 2;
+xs.free();
+}

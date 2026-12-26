@@ -1,0 +1,43 @@
+const GROUP: usize = 256;
+
+fn count_kept(xs: &[]f32, least: f32, counts: &mut []atomic[u32]) on grid(xs.len, group: GROUP)
+    requires xs.len % GROUP == 0 && counts.len == xs.len / GROUP
+{
+    if xs[lane.index] >= least { counts[group.index].fetch_add(1, .relaxed); }
+}
+
+fn move_kept(xs: &[]f32, least: f32, starts: &offsets, kept: &mut []f32) on grid(xs.len, group: GROUP)
+    requires xs.len % GROUP == 0 && starts.blocks == xs.len / GROUP && kept.len == xs.len
+{
+    let x = xs[lane.index];
+    let rank = group.rank_by(select(x >= least, 0, 1), buckets: 2);
+    if x >= least {
+        let place = kept.place(starts, block: group.index, rank: rank) else return;
+        *place = x;
+    }
+}
+
+fn total(counts: &[]atomic[u32], size: &mut [1]atomic[u32]) on grid(counts.len, group: 64) {
+    size[0].fetch_add(counts[lane.index].load(.relaxed), .relaxed);
+}
+
+fn whole_groups(size: &mut [1]atomic[u32]) on grid(1, group: 1) {
+    let lanes = size[0].load(.relaxed);
+    size[0].store(lanes / 64 + select(lanes % 64 == 0, 0, 1), .relaxed);
+}
+
+fn double(xs: &mut []f32) on grid(xs.len, group: 64) { xs[lane.index] *= 2.0; }
+
+pub fn filter(xs: &[]f32, least: f32, counts: &mut []atomic[u32], starts: &mut offsets, size: &mut [1]atomic[u32],
+        kept: &mut []f32) on batch
+    requires xs.len % GROUP == 0 && counts.len == xs.len / GROUP && starts.blocks == counts.len && kept.len == xs.len
+{
+    accelerator.fill_zero(counts);
+    accelerator.fill_zero(size);
+    count_kept(xs: xs, least: least, counts: counts);
+    scan.sums(counts, starts);
+    move_kept(xs: xs, least: least, starts: starts, kept: kept);
+    total(counts: counts, size: size);
+    whole_groups(size: size);
+    double.indirect(groups: size, xs: kept);
+}

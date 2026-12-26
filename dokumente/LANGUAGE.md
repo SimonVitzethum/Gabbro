@@ -6,19 +6,20 @@ of its own.
 | For | Read |
 |---|---|
 | the syntax, the static rules, the refusals, example programs | [SYNTAX.md](SYNTAX.md) |
-| the guarantees, the model and the goal theorem | [PERFECT-MODEL.md](PERFECT-MODEL.md) |
+| the guarantees, the model and the goal theorem | [PERFECT-MODEL.md](PERFECT-MODEL.md), whose first part stands by itself |
 | what the model and the compiler owe for low-level forms | [LOW-LEVEL-SYNTAX-PLAN.md](LOW-LEVEL-SYNTAX-PLAN.md) |
 | the machine IR and code generation | [MACHINE-IR-PLAN.md](MACHINE-IR-PLAN.md) |
-| the order of the work | [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) |
+| the order of the work | [PERFECT-MODEL.md](PERFECT-MODEL.md) §8, and for programs, cryptography and kernels [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) |
 
 ## 1. The promise
 
 The user of Gabbro writes the logic of a program and selects named facts about hardware and environment. The language
 carries everything else: memory safety, freedom from races and deadlock, declared contracts and invariants, bounds,
-isolation, information flow. The checker decides every clause that can be written. A program is accepted, or it is
-refused with the place and the values that show the error; no proof is written. Deciding a clause has a limit of
-steps that the program states. A clause that is not decided within it is refused by that name, at the same place by every
-checker, and never called false. No clause runs in the program unless its author writes that, `check p else { ... }`.
+isolation, information flow. Every clause that can be written goes to the checker. It gives one of three answers: the
+clause holds; it does not, and these are the values that show it; or it was not decided within the steps the program
+allows. The first is accepted, the others are refused, each by its name. Both of the first two are right for every
+program, by theorem; the third says nothing about the clause. No proof of a clause is written, and no clause runs in the
+program unless its author writes that, `check p else { ... }`.
 
 Every error that can occur in an accepted program is a defect of the model, the checker or the compiler and is
 repaired there. A result that the language defines and the program handles, such as the `else` of a refused
@@ -48,9 +49,14 @@ Five mechanisms carry all guarantees. A form that cannot be derived from them sh
 - **Clauses only at module boundaries.** A contract is worth its line where another module relies on it. Inside a
   module the checker sees the body and infers what it needs.
 - **Checking function by function.** Every function is checked against the interfaces it uses. The cost of a program
-  is the sum over its functions, and a change stays local.
-- **No proofs by the user.** A clause language in which everything is decided is smaller than one in which proofs are
-  possible, but it gives the same answer to everybody and in bounded time.
+  is the sum over its functions, and a change stays local. What only the whole program can show, such as the order of
+  locks or the deepest stack, is joined from a short summary that each function leaves (section 21.3 of SYNTAX.md).
+- **A header says what a caller can use.** What he owes is written in names that he can read. An item of `uses` that is
+  passed up through every layer is not noise: it says that a call waits, allocates or takes a lock. A layer gives such a
+  set one name, so one more item changes one line and not every header.
+- **No proofs of clauses by the user.** A clause that no search settles is refused, and the program is changed: a clause
+  more in between, or a check with a way out. So an accepted program needs nothing but its text and bounded time. Who
+  wants to prove more about a program does so in Lean, over its exported text, and nothing waits for it.
 - **What is meant can be said.** A function that nobody runs may say what a value means, in numbers without a width and
   by calling itself. So the header of a parser holds its grammar, and that of a sum its result, and the checker compares
   the code with it.
@@ -68,16 +74,17 @@ Five mechanisms carry all guarantees. A form that cannot be derived from them sh
 
 ## 4. What does not exist
 
-Null, pointer arithmetic, conversion of numbers to references, uninitialised reads, implicit conversion, exceptions
-and unwinding, inheritance, garbage collection, destructors that run unseen, function values
-that hide a borrow or an allocation, macros and a preprocessor,
-reflection, assignment as an expression, mutable globals without synchronisation, inline assembly, foreign function
-declarations, a mode of the compiler that changes numerical results, and a built-in interface of an operating system.
+Null, pointer arithmetic, conversion of numbers to references, uninitialised reads, implicit conversion, exceptions and
+unwinding, inheritance, garbage collection, destructors that run unseen, function values that hide a borrow or an
+allocation, macros and a preprocessor, reflection, assignment as an expression, mutable globals without synchronisation,
+inline assembly, foreign function declarations, a mode of the compiler that changes numerical results, and a built-in
+interface of an operating system.
 
 ## 5. The checker
 
-The checker is a computed function in Lean, `accepts`. It is a sequence of passes: names and modules; types and
-ranges; layouts; ownership and borrows; loops and measures; effects, lock order and waiting; clauses; handovers and
+The checker is a program in Gabbro. It searches as it likes, and it is proved for every text that what it accepts keeps
+the rules and what it calls false is false (PERFECT-MODEL §3.2). It is a sequence of passes: names and modules; types
+and ranges; layouts; ownership and borrows; loops and measures; effects, lock order and waiting; clauses; handovers and
 races; labels; sessions; budgets and times; and the check of a platform description. A pass has a cost bound with a
 stated degree (PERFECT-MODEL §8.5), and for each refusal there is a program that shows it and one next to it that is
 accepted. The list of refusals is section 27 of SYNTAX.md.
@@ -85,9 +92,9 @@ accepted. The list of refusals is section 27 of SYNTAX.md.
 ## 6. Code generation
 
 What the checker decided is absent from the output: ranges, clauses, labels, ownership and measures cost no byte. The
-same source gives the same bytes. The seed chain builds the first compiler; the compiler in Gabbro lowers to the
-machine IR and to native code for each target, every pass with its theorem and without validation of single
-translations.
+same source with the same seed gives the same bytes. The end compiler, written in Gabbro, goes through a machine IR to
+native code for each target; every pass has its theorem, and no single output is checked. A small first compiler for
+x86-64 with one pattern of bytes per form exists only to build it.
 
 ### 6.1 Three architectures
 
@@ -175,11 +182,10 @@ architecture lacks; there the form is refused or its result is computed by code.
 | `simd` | SSE to AVX-512 | NEON, SVE | V |
 | `mask.to_bits` | `pmovmskb` | n: `shrn`, or `addv` with weights | `vmv.x.s` of the mask |
 | `simd.absolute_difference`, its sum | `psadbw` for the sum of bytes | `uabd`, `uabal` | n: `vwsubu`, `vmax` |
-| `cipher` rounds | `aesenc`, `sha256rnds2` | n: `aese`, `aesmc`, `sha256h` | `aes64esm`, `sha256sum0`, else n |
+| `cipher` rounds, also inside `crypto` | `aesenc`, `sha256rnds2` | n: `aese`, `aesmc`, `sha256h` | `aes64esm`, `sha256sum0`, else n |
 | directed rounding | embedded rounding, or n: mode set and reset | n: mode set and reset | a field of the instruction |
 | `shuffle`, `table_lookup` | `pshufb`, `vpermb`; for lanes outside the table a saturating addition or a mask before | `tbl` | `vrgather` |
 | `fma` | `vfmadd` | `fmadd` | `fmadd.d` |
-| `crypto` blocks | `aesenc`, `sha256rnds2` | `aese`, `sha256h` | `Zkn`, else n |
 | `random` | `rdseed` | `RNDRRS` where present | `seed` where present |
 | `guest.run` | `vmlaunch` or `vmrun`, by processor | `eret` to EL1 | `sret` with `hstatus` |
 | `iommu` | two kinds, by platform | SMMU | IOMMU |
@@ -291,5 +297,5 @@ and a cheaper form exists that needs a decision of the writer.
 | recursion with a large measure | a loop |
 | a loop that could not use vectors, with the reason | what the reason names |
 
-A report names its cost, for example `65536 passes of 7 steps, 93 % of close_all`. What is built from which texts says the project file
-([SYNTAX.md](SYNTAX.md), section 21.5).
+A report names its cost, for example `65536 passes of 7 steps, 93 % of close_all`. What is built from which texts says
+the project file ([SYNTAX.md](SYNTAX.md), section 21.5).

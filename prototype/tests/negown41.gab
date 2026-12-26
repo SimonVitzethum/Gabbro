@@ -1,0 +1,18 @@
+// Six flags: a declaration that needs three of them turned at once to go wrong. Each branch names a type.
+const F1: bool = target.flag("f1", default: false);
+const F2: bool = target.flag("f2", default: false);
+const F3: bool = target.flag("f3", default: false);
+const F4: bool = target.flag("f4", default: false);
+const F5: bool = target.flag("f5", default: false);
+const F6: bool = target.flag("f6", default: false);
+when F1 { type T1 = [1]u32; } else { type T1 = [2]u32; }
+when F2 { type T2 = [1]u32; } else { type T2 = [2]u32; }
+when F3 { type T3 = [1]u32; } else { type T3 = [2]u32; }
+when F4 { type T4 = [1]u32; } else { type T4 = [2]u32; }
+when F5 { type T5 = [1]u32; } else { type T5 = [2]u32; }
+when F6 { type T6 = [1]u32; } else { type T6 = [2]u32; }
+pub record Six { pub a: T1; pub b: T2; pub c: T3; pub d: T4; pub e: T5; pub f: T6; }
+pub fn third(s: &Six) -> u32 { return s.f[1]; } // index-unproven
+pub fn pair(s: &Six, i: usize) -> u32 requires i < s.a.len + s.b.len + s.c.len + s.d.len + s.e.len + s.f.len - 6 { return s.a[0]; }
+pub fn three(s: &Six) -> usize ensures result >= 7 { return s.a.len + s.b.len + s.c.len + s.d.len + s.e.len + s.f.len; } // ensures-unproven
+pub fn six(s: &Six) -> usize ensures result >= 6 { return s.a.len + s.b.len + s.c.len + s.d.len + s.e.len + s.f.len; }

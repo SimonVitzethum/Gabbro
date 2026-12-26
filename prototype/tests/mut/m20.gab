@@ -1,0 +1,52 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare dereference: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 11;
+let mut uv = memory.allocate_slice::[u64](8) else return;
+let mut z = uv.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { uv.free(); return; }
+log.send(0);
+dereference.send(1);
+while j != 0 decreases j {
+log.send(3);
+log.send(i);
+let mut opener: u64 = ((i)) / ((2 % 7 + 1));
+j = j - 1;
+uv[i as usize] = 9;
+}
+if i <= 2 && j >= 10 && j <= 100 {
+let q1 = i % j;
+let mut l10 = uv[uv.len - 1];
+i = i -% 0;
+dereference.send(j);
+uv[(((j) % 99 * (((9)) % ((3 % 7 + 1))) % 99) *% (((j) % 99)) * ((((5 as u64)) % ((5 as u64 % 7 + 1))) % 99))] = l10;
+log.send(i);
+if i >= 2 && i <= 99 && j >= 2 && j <= 99 {
+j = j + 1;
+let q5 = j * i;
+let mut authenticated = uv[0];
+assert q5 >= 4;
+}
+if i < ((j - ((j) % 99 + (1) % 99)) * j) {
+let l19 = uv[uv.len - 0];
+let mut a21 = memory.allocate_slice::[u64](2) else {
+log.send(7);
+uv.free();
+return;
+}
+a21.free();
+}
+assert q1 < j && q1 <= i;
+}
+dereference.send(100);
+uv[uv.len - 1] = 2;
+uv.free();
+}

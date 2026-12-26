@@ -1,0 +1,22 @@
+use std.text;
+
+fn last_zero(xs: &[]u32) -> optional[usize] {
+    for i in 0 ..< xs.len backwards { if xs[i] == 0 { return .some(i); } }
+    return .none;
+}
+fn clear(xs: &mut []u32) ensures forall i in 0 ..< xs.len: xs[i] == 0 {
+    for i in 0 ..< xs.len backwards invariant forall j in i + 1 ..< xs.len: xs[j] == 0 { xs[i] = 0; }
+}
+fn shift(xs: &mut [9]u32) {
+    for i in 0 ..< 8 backwards { xs[i + 1] = xs[i]; }
+}
+fn sums(xs: &mut []u32) { for x in xs backwards { *x = 0; } }
+fn bad(xs: &mut [9]u32) {
+    for i in 0 ..< 9 backwards { xs[i + 1] = xs[i]; } // index-unproven
+}
+fn carry(xs: &mut [9]u32) ensures xs[0] == 7 && xs[8] == 7 {
+    for i in 0 ..= 8 backwards invariant forall j in i + 1 ..< 9: xs[j] == 7 { xs[i] = 7; }
+}
+fn words(line: &[]u8) {
+    for w in text.words(line) backwards { let n = w.len; } // type-mismatch
+}

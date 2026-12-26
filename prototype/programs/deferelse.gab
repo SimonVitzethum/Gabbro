@@ -1,0 +1,115 @@
+
+record Kept { bytes: own[[]u8]; }
+fn made(fails: bool) -> Kept else OutOfMemory uses allocate {
+    let buf = memory.allocate_slice::[u8](4096)?;
+    defer else buf.free();
+    let kept = Kept(bytes: buf);
+    if fails { kept.bytes.free(); fail OutOfMemory(); }
+    return kept;
+}
+fn moved_then_fails() -> bool on test uses allocate {
+    let one = made(fails: true) else { return true; }
+    one.bytes.free();
+    return false;
+}
+
+fn mayfail(x: u32) -> u32 else Failed { if x == 0 { fail Failed(); } return x; }
+
+// The value stands at the exit: the `defer else` runs and frees it.
+fn still_there(x: u32) -> u32 else Failed uses allocate {
+    let buf = memory.allocate_slice::[u8](64)?;
+    defer else buf.free();
+    let _ = mayfail(x)?;
+    buf.free();
+    return x;
+}
+fn still_there_test() -> bool on test uses allocate {
+    let r = still_there(0) else { let ok = still_there(1) else { return false; } return ok == 1; }
+    return false;
+}
+
+// Given to a callee that fails: the callee ends it on its own failing way,
+// so the caller's `defer else` does not run at the exit the failure takes.
+fn consume(b: own[[]u8]) else Failed {
+    defer else b.free();
+    fail Failed();
+}
+fn h_callee() -> bool else Failed uses allocate {
+    let buf = memory.allocate_slice::[u8](64)?;
+    defer else buf.free();
+    consume(buf)?;
+    return true;
+}
+fn callee_fails() -> bool on test uses allocate {
+    let ok = h_callee() else { return true; }
+    return ok;
+}
+
+// Moved in one arm of a match, ended in the other, then a failure after
+// the match: handed on on every way to that exit, so the body does not run.
+fn h_match(pick: u32) -> u32 else Failed uses allocate {
+    let buf = memory.allocate_slice::[u8](64)?;
+    defer else buf.free();
+    match pick {
+        1 => { let kept = Kept(bytes: buf); kept.bytes.free(); }
+        _ => { buf.free(); }
+    }
+    let _ = mayfail(0)?;
+    return 0;
+}
+fn match_arm() -> bool on test uses allocate {
+    let r = h_match(1) else { let r2 = h_match(2) else { return true; } return false; }
+    return false;
+}
+
+// Moved in one arm, still there in the other, and the other arm fails: the
+// body runs on that way and frees it; the first arm returns instead.
+fn h_mixed(pick: u32) -> u32 else Failed uses allocate {
+    let buf = memory.allocate_slice::[u8](64)?;
+    defer else buf.free();
+    match pick {
+        1 => { let kept = Kept(bytes: buf); kept.bytes.free(); return 1; }
+        _ => { let _ = mayfail(0)?; buf.free(); return 2; }
+    }
+}
+fn mixed_arm() -> bool on test uses allocate {
+    let one = h_mixed(1) else { return false; }
+    if one != 1 { return false; }
+    let r = h_mixed(2) else { return true; }
+    return false;
+}
+
+// Two defers: at the failing exit the inner one's value was handed on and
+// the outer one's is still there; only the outer body runs.
+fn h_two(x: u32) -> u32 else Failed uses allocate {
+    let a = memory.allocate_slice::[u8](64)?;
+    defer else a.free();
+    let b = memory.allocate_slice::[u8](64)?;
+    defer else b.free();
+    let kept = Kept(bytes: b);
+    kept.bytes.free();
+    let _ = mayfail(x)?;
+    a.free();
+    return x;
+}
+fn two_defers() -> bool on test uses allocate {
+    let r = h_two(0) else { let ok = h_two(3) else { return false; } return ok == 3; }
+    return false;
+}
+
+// In a loop: handed into a record on every pass, and the first pass fails
+// after it; the body's defer else does not run on that pass.
+fn h_loop(n: u32) -> u32 else Failed uses allocate {
+    for i in 0..<n {
+        let buf = memory.allocate_slice::[u8](64)?;
+        defer else buf.free();
+        let kept = Kept(bytes: buf);
+        kept.bytes.free();
+        let _ = mayfail(i)?;
+    }
+    return n;
+}
+fn in_loop() -> bool on test uses allocate {
+    let r = h_loop(3) else { let ok = h_loop(0) else { return false; } return ok == 0; }
+    return false;
+}

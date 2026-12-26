@@ -1,0 +1,35 @@
+declare app: domain(level: .public, memory: 64);
+declare ticks_per_second: party(level: .public);
+declare restart: channel[u64] to ticks_per_second;
+declare first: question[u64, u64] to ticks_per_second;
+declare mine: question[u64, u64] to other;
+declare other: party(level: .public);
+declare write_combining: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(2) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut acquire = memory.allocate_slice::[u64](8) else return;
+let mut z = acquire.len;
+let s0 = mine.ask(1); let s1 = s0.poll(1) else { acquire.free(); return; }
+restart.send(0);
+write_combining.send(1);
+i = 0; while i < n invariant 2 != 3 * 1 as u64 + 1 decreases n - i {
+i = i + 1;
+}
+if j >= 2 && j <= 99 && j >= 2 && j <= 99 {
+let q2 = j * j;
+restart.send(i);
+assert q2 >= 4;
+if i <= 8 && 1 <= i && i <= 3 {
+let q3 = i * i;
+if j >= 3 && j <= 99 && i >= 3 && i <= 99 {
+let q5 = i * j;
+assert q5 >= 9;
+}
+assert i <= q3 && q3 <= 21;
+}
+}
+acquire.free();
+}

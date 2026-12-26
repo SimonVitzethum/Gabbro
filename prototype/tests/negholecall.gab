@@ -1,0 +1,300 @@
+// A call that stores a borrow of one part of a record in another part of it [borrow-stored],
+// by every way in; and the same shapes with the borrow from another value, which stand.
+use std.list.List, std.text;
+
+declare app: domain(memory: 1 << 20);
+
+pub record CNode {
+    pub value: u64;
+}
+
+@opaque(.linear) pub record CBox {
+    root: own[CNode];
+    gathered: List[&CNode];
+}
+
+pub fn CBox.create(value: u64) -> Self from CBox else OutOfMemory
+    uses allocate
+{
+    let node = memory.allocate(CNode(value)) else fail OutOfMemory();
+    let gathered: List[&CNode] = List.create(0) else {
+        node.free();
+        fail OutOfMemory();
+    }
+    return CBox(root: node, gathered);
+}
+
+fn store(list: &mut List[&CNode] from v, v: &CNode) else OutOfMemory
+    uses allocate
+{
+    list.push(v) else fail OutOfMemory();
+}
+
+fn store_twice(list: &mut List[&CNode] from v, v: &CNode) else OutOfMemory
+    uses allocate
+{
+    store(list, v) else fail OutOfMemory();
+}
+
+fn head(node: &CNode) -> &CNode from node { return node; }
+
+pub fn CBox.gather_put(self: &mut Self) else OutOfMemory
+    uses allocate
+{
+    store(&mut self.gathered, &*self.root) else fail OutOfMemory(); // borrow-stored
+}
+
+pub fn CBox.gather_twice(self: &mut Self) else OutOfMemory
+    uses allocate
+{
+    store_twice(&mut self.gathered, &*self.root) else fail OutOfMemory(); // borrow-stored
+}
+
+pub fn CBox.gather_head(self: &mut Self) else OutOfMemory
+    uses allocate
+{
+    self.gathered.push(head(&*self.root)) else fail OutOfMemory(); // borrow-stored
+}
+
+@opaque(.linear) pub record MBox {
+    maybe: optional[own[CNode]];
+    gathered: List[&CNode];
+}
+
+pub fn MBox.create(value: u64) -> Self from MBox else OutOfMemory
+    uses allocate
+{
+    let node = memory.allocate(CNode(value)) else fail OutOfMemory();
+    let gathered: List[&CNode] = List.create(0) else {
+        node.free();
+        fail OutOfMemory();
+    }
+    return MBox(maybe: .some(node), gathered);
+}
+
+pub fn MBox.gather_match(self: &mut MBox) else OutOfMemory
+    uses allocate
+{
+    match &self.maybe {
+        .some(node) => {
+            self.gathered.push(&*node) else fail OutOfMemory(); // borrow-stored
+        }
+        .none => { }
+    }
+}
+
+@ends pub fn MBox.free(self: MBox) {
+    self.gathered.free();
+    match self.maybe {
+        .some(node) => { node.free(); }
+        .none => { }
+    }
+}
+
+pub type IdC[T: type] = fn(x: &T) -> &T from x;
+
+fn apply1[F: IdC[CNode]](f: F, n: &CNode) -> &CNode from n { return f(n); }
+
+pub fn CBox.gather_closure(self: &mut Self) else OutOfMemory
+    uses allocate
+{
+    self.gathered.push(apply1(|n| n, &*self.root)) else fail OutOfMemory(); // borrow-stored
+}
+
+pub fn CBox.replace(self: &mut Self, value: u64) else OutOfMemory
+    uses allocate
+{
+    let fresh = memory.allocate(CNode(value)) else fail OutOfMemory();
+    self.root.replace(fresh).free();
+}
+
+@ends pub fn CBox.free(self: Self) {
+    self.gathered.free();
+    self.root.free();
+}
+
+record FNode {
+    pub value: u64;
+}
+
+@opaque(.linear) pub record FBox {
+    roots: List[FNode];
+    gathered: List[&FNode];
+}
+
+pub fn FBox.create(value: u64) -> Self from FBox else OutOfMemory
+    uses allocate
+{
+    let mut roots: List[FNode] = List.create(1) else fail OutOfMemory();
+    roots.push(FNode(value)) else {
+        roots.free();
+        fail OutOfMemory();
+    }
+    let gathered: List[&FNode] = List.create(0) else {
+        roots.free();
+        fail OutOfMemory();
+    }
+    return FBox(roots, gathered);
+}
+
+pub fn FBox.gather_for(self: &mut Self) else OutOfMemory
+    uses allocate
+{
+    for node in self.roots.items() {
+        self.gathered.push(&node) else fail OutOfMemory(); // borrow-stored
+    }
+}
+
+@opaque(.linear) pub record SBox2 {
+    refs: List[&CNode];
+    gathered: List[&CNode];
+}
+
+pub fn SBox2.create(nodes: &[]CNode) -> Self from nodes else OutOfMemory
+    uses allocate
+{
+    let mut refs: List[&CNode] = List.create(nodes.len) else fail OutOfMemory();
+    defer else refs.free();
+    for node in nodes {
+        refs.push(node) else fail OutOfMemory();
+    }
+    let gathered: List[&CNode] = List.create(0) else fail OutOfMemory();
+    return SBox2(refs, gathered);
+}
+
+pub fn SBox2.gather_slice(self: &mut SBox2) else OutOfMemory
+    uses allocate
+{
+    self.gathered.append(self.refs.items()) else fail OutOfMemory(); // borrow-stored
+}
+
+@ends pub fn SBox2.free(self: SBox2) {
+    self.gathered.free();
+    self.refs.free();
+}
+
+@ends pub fn FBox.free(self: Self) {
+    self.gathered.free();
+    self.roots.free();
+}
+
+@opaque(.linear) pub record Inner {
+    root: own[CNode];
+    gathered: List[&CNode];
+}
+
+pub record Outer {
+    inner: Inner;
+}
+
+pub fn Outer.gather_nested(self: &mut Outer) else OutOfMemory
+    uses allocate
+{
+    self.inner.gathered.push(&*self.inner.root) else fail OutOfMemory(); // borrow-stored
+}
+
+@opaque(.linear) pub record OBox2 {
+    root: own[CNode];
+    peek: optional[&CNode];
+}
+
+pub fn OBox2.gather_replace(self: &mut OBox2) {
+    self.peek.replace(&*self.root); // borrow-stored
+}
+
+@opaque(.linear) pub record Slot {
+    root: own[CNode];
+    gathered: List[&CNode];
+}
+
+pub record Bag {
+    slots: [2]Slot;
+}
+
+pub fn Bag.gather_element(self: &mut Bag) else OutOfMemory
+    uses allocate
+{
+    self.slots[0].gathered.push(&*self.slots[0].root) else fail OutOfMemory(); // borrow-stored
+}
+
+// What stands: a walk over a list in a local, two disjoint fields at once, a record that
+// borrows from another value, and references to values that live longer than the list.
+
+fn walk_local() -> u128 else OutOfMemory
+    uses allocate
+{
+    let mut xs: List[u64] = List.create(2) else fail OutOfMemory();
+    defer xs.free();
+    xs.push(1) else fail OutOfMemory();
+    xs.push(2) else fail OutOfMemory();
+    let mut sum: u128 = 0;
+    for x in xs.items() { sum += *x as u128; }
+    return sum;
+}
+
+record Pair2 {
+    left: u32;
+    right: u32;
+}
+
+fn disjoint(p: &Pair2) -> u32 {
+    let a = &p.left;
+    let b = &p.right;
+    return *a + *b;
+}
+
+fn two(a: &mut u32, b: &mut u32) {
+    *a = 1;
+    *b = 2;
+}
+
+fn both(p: &mut Pair2) {
+    two(&mut p.left, &mut p.right);
+}
+
+pub record Holder {
+    peek: &CNode;
+}
+
+fn wrap(node: &CNode) -> Holder from node { return Holder(peek: node); }
+
+fn fill(refs: &mut List[&CNode] from nodes, nodes: &[]CNode) else OutOfMemory
+    uses allocate
+{
+    for node in nodes {
+        refs.push(node) else fail OutOfMemory();
+    }
+}
+
+fn longer(nodes: &[]CNode) -> u64 else OutOfMemory
+    uses allocate
+{
+    let mut refs: List[&CNode] = List.create(nodes.len) else fail OutOfMemory();
+    defer refs.free();
+    fill(&mut refs, nodes) else fail OutOfMemory();
+    return refs.len as u64;
+}
+
+pub record Doc {
+    text: &[]u8;
+    firsts: List[&[]u8];
+}
+
+pub fn Doc.collect_words(self: &mut Doc) else Failed
+    uses allocate
+{
+    for word in text.words(self.text) {
+        self.firsts.push(word)?;
+    }
+}
+
+fn use_boxes() -> u64 else Failed
+    uses allocate
+{
+    let mut b = CBox.create(3)?;
+    defer b.free();
+    b.replace(4)?;
+    let node = CNode(value: 5);
+    let h = wrap(&node);
+    return h.peek.value + disjoint(&Pair2(left: 1, right: 2)) as u64;
+}

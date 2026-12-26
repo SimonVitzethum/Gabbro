@@ -1,0 +1,94 @@
+// A walk through a tree in an arena that keeps the open work in a list of its own and not on the stack, so the tree may
+// be as deep as its input made it. All memory is taken at the beginning, by the number of objects in the arena.
+//
+//     let mut way = trees.create(&tree, root)?;
+//     defer way.free();
+//     for step in way.steps() {
+//         match step {
+//             .enter(node) => ...;   // before its branches
+//             .between(node) => ...; // behind one of them and before the next
+//             .leave(node) => ...;   // behind all of them
+//             .again(node) => ...;   // no tree: two name it, or it stands above itself
+//         }
+//     }
+//
+// A recursion with a limit is shorter and needs no memory; it is right where the format limits the depth.
+
+use gabbro.memory.arena, gabbro.memory.item;
+
+/// What an object of an arena names below itself: `branch(0)`, `branch(1)` and so on, and `Empty` behind the last.
+pub interface Branches { fn branch(self: &Self, n: usize) -> item[Self] else Empty; }
+
+pub union Step[T: type] { enter(item[T]); between(item[T]); leave(item[T]); again(item[T]); }
+
+/// An object whose branches are not done. In an odd turn the next of them is entered, in an even one it is announced.
+record Open[T: type] { node: item[T]; turn: usize; }
+
+pub record Way[T: Branches + copied] {
+    nodes: &arena[T];
+    /// The objects from the root down to the one at hand; none stands there twice.
+    open: own[[]optional[Open[T]]];
+    depth: usize;
+    seen: own[[]bool];
+    invariant depth <= open.len;
+}
+
+pub fn create[T: Branches + copied](nodes: &arena[T], root: item[T]) -> Way[T] from nodes else OutOfMemory
+    uses allocate
+{
+    let open: own[[]optional[Open[T]]] = memory.allocate_empty(nodes.len + 1)?;
+    defer else open.free();
+    let seen = memory.allocate_slice::[bool](nodes.len)?;
+    let mut way = Way(nodes, open, depth: 1, seen);
+    way.open[0] = .some(Open(node: root, turn: 0));
+    return way;
+}
+
+@ends pub fn Way.free(self: Self) {
+    self.open.free();
+    self.seen.free();
+}
+
+/// The steps that are left, for a `for`. One that is left early goes on where it was.
+pub fn Way.steps(self: &mut Self) -> Steps[T] from self { return Steps(way: self, rest: 1 << 62); }
+
+pub record Steps[T: Branches + copied] { way: &mut Way[T]; rest: usize; }
+
+implement[T: Branches + copied] Sequence[Step[T]] for Steps[T] {
+    fn left(self: &Self) -> usize { return self.rest; }
+
+    fn next(self: &mut Self) -> Step[T] else Empty {
+        if self.rest == 0 { fail Empty(); }
+        self.rest -= 1;
+        return self.way.step()?;
+    }
+}
+
+fn Way.step(self: &mut Self) -> Step[T] else Empty {
+    if self.depth == 0 { fail Empty(); }
+    let top = self.depth - 1;
+    let .some(here) = self.open[top] else fail Empty();
+    self.open[top] = .some(Open(node: here.node, turn: here.turn +| 1));
+    if here.turn == 0 { return self.meet(here.node); }
+    let object = self.nodes.get(here.node) else fail Empty();
+    let below = object.branch(here.turn / 2) else {
+        self.depth = top;
+        return .leave(here.node);
+    }
+    if here.turn % 2 == 0 { return .between(here.node); }
+    if self.depth == self.open.len { return .again(below); }
+    self.open[self.depth] = .some(Open(node: below, turn: 1));
+    self.depth += 1;
+    return self.meet(below);
+}
+
+/// The object at the end of `open` is entered, unless it was met before.
+fn Way.meet(self: &mut Self, node: item[T]) -> Step[T] {
+    let at = self.nodes.index(node);
+    if at < self.seen.len && !self.seen[at] {
+        self.seen[at] = true;
+        return .enter(node);
+    }
+    self.depth = self.depth -| 1;
+    return .again(node);
+}

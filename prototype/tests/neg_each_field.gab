@@ -1,0 +1,39 @@
+// One field after the other: read from one value, written into another.
+
+interface Part { fn add(self: &mut Self, other: &Self); fn twice(self: &Self) -> u32; fn reset(self: &mut Self); }
+implement Part for u32 {
+    fn add(self: &mut Self, other: &Self) { *self = *self +% *other; }
+    fn twice(self: &Self) -> u32 { return *self *% 2; }
+    fn reset(self: &mut Self) { *self = 0; }
+}
+
+fn add_all[T: fields[Part]](to: &mut T, from_other: &T) {
+    for f in fields::[T]() { f.of_mut(to).add(f.of(from_other)); }
+}
+
+fn read_only[T: fields[Part]](to: &T, from_other: &T) {
+    for f in fields::[T]() { f.of_mut(to).add(f.of(from_other)); } // assign-immutable
+}
+
+fn same_value[T: fields[Part]](x: &mut T) {
+    for f in fields::[T]() { f.of_mut(x).add(f.of(x)); } // borrow-conflict
+}
+
+record Two { a: u32; b: u32; }
+fn run(x: &mut Two, y: &Two) { add_all(x, y); }
+fn run_wrong(x: &mut Wrong, y: &Wrong) { add_all(x, y); } // type-mismatch
+record Wrong { a: u32; b: bool; }
+
+/// In place, without a second value that lends the names.
+fn double[T: fields[Part]](x: &mut T) {
+    for f in fields::[T]() {
+        let more = f.of(x).twice();
+        if more > 0 { f.of_mut(x).reset(); }
+    }
+}
+
+fn other_type[T: fields[Part]](x: &T, y: &Two) -> u32 {
+    let mut n: u32 = 0;
+    for f in fields::[T]() { n = n +% f.of(y).twice(); } // type-mismatch
+    return n;
+}

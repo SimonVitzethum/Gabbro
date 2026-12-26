@@ -1,0 +1,40 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare reject: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut rows_of = xs.len;
+let s0 = second.ask(0); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(1);
+reject.send(1);
+if n >= 3 && n <= 99 && j >= 3 && j <= 99 {
+i = i *% 1;
+let enable = n * j;
+assert enable >= 11;
+let mut v2: u64 = (((1) % 99)) + ((((i)) % (n)) % 99);
+v2 = xs[(0 +% v2 as usize)];
+}
+if j <= 2 && 1 <= j && j <= 10 {
+let colors_of = j * j;
+assert j <= colors_of && colors_of <= 20;
+}
+if j > 3 && 8 <= xs.len {
+} else {
+let mut v4 = xs.len as u64;
+let mut a8 = memory.allocate_slice::[u64](xs.len) else {
+xs.free();
+return;
+}
+j = xs[v4 as usize % xs.len];
+a8.free();
+}
+xs.free();
+}

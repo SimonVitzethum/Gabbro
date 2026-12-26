@@ -1,7 +1,12 @@
 // A table whose extents are known when the program runs, and a property that goes from one array into another.
 
 /// The cells of the rows, one row after the other.
-pub record Table { rows: usize; columns: usize; cells: own[[]u32]; invariant cells.len == rows * columns; }
+pub record Table {
+    pub rows: usize;
+    pub columns: usize;
+    cells: own[[]u32];
+    invariant cells.len == rows * columns;
+}
 
 pub fn Table.create(rows: usize, columns: usize) -> Table else OutOfMemory
     requires rows * columns < 1 << 32

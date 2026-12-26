@@ -1,9 +1,7 @@
-// SHA-256 written out (FIPS 180-4) and ChaCha20-Poly1305 with secret keys. The hash is the author's own: padding,
-// the message schedule and sixty-four rounds in wrapping u32 arithmetic, with the round constants by their index.
-// The ChaCha20 block is written out too, over secret words. The authenticated encryption itself is the language's
-// `Sealer[ChaCha20Poly1305]`: a generated sealer owns its counter, so no nonce is ever used twice with one key, and
-// the key never leaves this secret domain. The one verdict the program prints about secret data goes through a
-// declared reveal, and one keystream word is published through another, with the counts the declarations state.
+// SHA-256 (FIPS 180-4) and the block of ChaCha20 (RFC 8439) written out, and a message sealed and opened under a secret
+// key. What is secret is computed on, never branched on and never an index. The sealing itself is `Sealer` of the
+// language: it owns its counter, so no nonce serves twice under one key. What the program says about secret data goes
+// through two declared reveals.
 
 use std.files, std.text;
 
@@ -12,89 +10,51 @@ declare rules: policy(open_channel: .instruction_time);
 declare verdicts: reveal(from_level: .secret, by: seal_roundtrip, times: 4);
 declare shown: reveal(from_level: .secret, by: judged_word, values: 4);
 
-/// The round constant of round `t`, the fractional part of the cube root of the (t+1)th prime, scaled by 2^32.
-fn k_word(t: usize) -> u32 {
-    return match t {
-        0 => 0x428a2f98; 1 => 0x71374491; 2 => 0xb5c0fbcf; 3 => 0xe9b5dba5;
-        4 => 0x3956c25b; 5 => 0x59f111f1; 6 => 0x923f82a4; 7 => 0xab1c5ed5;
-        8 => 0xd807aa98; 9 => 0x12835b01; 10 => 0x243185be; 11 => 0x550c7dc3;
-        12 => 0x72be5d74; 13 => 0x80deb1fe; 14 => 0x9bdc06a7; 15 => 0xc19bf174;
-        16 => 0xe49b69c1; 17 => 0xefbe4786; 18 => 0x0fc19dc6; 19 => 0x240ca1cc;
-        20 => 0x2de92c6f; 21 => 0x4a7484aa; 22 => 0x5cb0a9dc; 23 => 0x76f988da;
-        24 => 0x983e5152; 25 => 0xa831c66d; 26 => 0xb00327c8; 27 => 0xbf597fc7;
-        28 => 0xc6e00bf3; 29 => 0xd5a79147; 30 => 0x06ca6351; 31 => 0x14292967;
-        32 => 0x27b70a85; 33 => 0x2e1b2138; 34 => 0x4d2c6dfc; 35 => 0x53380d13;
-        36 => 0x650a7354; 37 => 0x766a0abb; 38 => 0x81c2c92e; 39 => 0x92722c85;
-        40 => 0xa2bfe8a1; 41 => 0xa81a664b; 42 => 0xc24b8b70; 43 => 0xc76c51a3;
-        44 => 0xd192e819; 45 => 0xd6990624; 46 => 0xf40e3585; 47 => 0x106aa070;
-        48 => 0x19a4c116; 49 => 0x1e376c08; 50 => 0x2748774c; 51 => 0x34b0bcb5;
-        52 => 0x391c0cb3; 53 => 0x4ed8aa4a; 54 => 0x5b9cca4f; 55 => 0x682e6ff3;
-        56 => 0x748f82ee; 57 => 0x78a5636f; 58 => 0x84c87814; 59 => 0x8cc70208;
-        60 => 0x90befffa; 61 => 0xa4506ceb; 62 => 0xbef9a3f7; 63 => 0xc67178f2;
-        _ => 0;
-    }
-}
-
-fn rotr(x: u32, n: u32) -> u32 {
-    return bits.rotate_right(x, n);
-}
+/// The fractional parts of the cube roots of the first 64 primes, scaled by 2^32.
+const ROUNDS: [64]u32 = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98,
+    0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786,
+    0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8,
+    0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13,
+    0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819,
+    0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a,
+    0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
+    0xc67178f2
+];
 
 /// Four big-endian bytes of `block` as a word.
 fn word_at(block: &[]u8, at: usize) -> u32 requires at + 4 <= block.len {
-    return (block[at] as u32) *% 16777216 +% (block[at + 1] as u32) *% 65536
-        +% (block[at + 2] as u32) *% 256 +% (block[at + 3] as u32);
+    let mut word: u32 = 0;
+    for byte in &block[at ..< at + 4] { word = (word <<% 8) | (*byte as u32); }
+    return word;
 }
 
 /// Writes `value` as eight big-endian bytes at `at`.
 fn put_u64_be(target: &mut [128]u8, at: usize, value: u64) requires at + 8 <= 128 {
-    for i in 0 ..< 8 {
-        target[at + i] = ((value / (1 << (56 - 8 * i))) % 256) as u8;
-    }
+    for i in 0 ..< 8 as u32 { target[at + i as usize] = wrap::[u8](value >> (56 - 8 * i)); }
 }
 
 /// One block of SHA-256 into `state`.
 fn compress(state: &mut [8]u32, block: &[]u8) requires block.len == 64 {
     let mut w: [64]u32 = [0; 64];
-    for t in 0 ..< 16 {
-        w[t] = word_at(block, t * 4);
-    }
+    for t in 0 ..< 16 { w[t] = word_at(block, t * 4); }
     for t in 16 ..< 64 {
-        let s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >> 3);
-        let s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >> 10);
+        let early = w[t - 15];
+        let late = w[t - 2];
+        let s0 = bits.rotate_right(early, 7) ^ bits.rotate_right(early, 18) ^ (early >> 3);
+        let s1 = bits.rotate_right(late, 17) ^ bits.rotate_right(late, 19) ^ (late >> 10);
         w[t] = w[t - 16] +% s0 +% w[t - 7] +% s1;
     }
-    let mut a = state[0];
-    let mut b = state[1];
-    let mut c = state[2];
-    let mut d = state[3];
-    let mut e = state[4];
-    let mut f = state[5];
-    let mut g = state[6];
-    let mut h = state[7];
+    let mut v = *state;  // a to h of the standard
     for t in 0 ..< 64 {
-        let big_s1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
-        let ch = (e & f) ^ ((~e) & g);
-        let temp1 = h +% big_s1 +% ch +% k_word(t) +% w[t];
-        let big_s0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
-        let maj = (a & b) ^ (a & c) ^ (b & c);
-        let temp2 = big_s0 +% maj;
-        h = g;
-        g = f;
-        f = e;
-        e = d +% temp1;
-        d = c;
-        c = b;
-        b = a;
-        a = temp1 +% temp2;
+        let s1 = bits.rotate_right(v[4], 6) ^ bits.rotate_right(v[4], 11) ^ bits.rotate_right(v[4], 25);
+        let chosen = (v[4] & v[5]) ^ (~v[4] & v[6]);
+        let down = v[7] +% s1 +% chosen +% ROUNDS[t] +% w[t];
+        let s0 = bits.rotate_right(v[0], 2) ^ bits.rotate_right(v[0], 13) ^ bits.rotate_right(v[0], 22);
+        let most = (v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]);
+        v = [down +% s0 +% most, v[0], v[1], v[2], v[3] +% down, v[4], v[5], v[6]];
     }
-    state[0] = state[0] +% a;
-    state[1] = state[1] +% b;
-    state[2] = state[2] +% c;
-    state[3] = state[3] +% d;
-    state[4] = state[4] +% e;
-    state[5] = state[5] +% f;
-    state[6] = state[6] +% g;
-    state[7] = state[7] +% h;
+    for i in 0 ..< 8 { state[i] = state[i] +% v[i]; }
 }
 
 /// SHA-256 of `data`, at most one megabit of it.
@@ -121,13 +81,7 @@ pub fn sha256(data: &[]u8) -> [32]u8 requires data.len <= 1 << 20 {
         compress(&mut state, &tail[64 ..< 128]);
     }
     let mut digest: [32]u8 = [0; 32];
-    for i in 0 ..< 8 {
-        let word = state[i];
-        digest[4 * i] = ((word / 16777216) % 256) as u8;
-        digest[4 * i + 1] = ((word / 65536) % 256) as u8;
-        digest[4 * i + 2] = ((word / 256) % 256) as u8;
-        digest[4 * i + 3] = (word % 256) as u8;
-    }
+    for i in 0 ..< 32 { digest[i] = wrap::[u8](state[i / 4] >> (24 - 8 * (i % 4) as u32)); }
     return digest;
 }
 
@@ -136,60 +90,41 @@ fn rotl_secret(x: secret[u32], n: u32) -> secret[u32] {
     return (x <<% n) | (x >> (32 -% n));
 }
 
-/// One ChaCha20 quarter round on four words of the state array.
+/// A quarter of a quarter round: word `to` grows by word `from`, and what it changes in word `other` is turned.
+fn mix(state: &mut [16]secret[u32], to: usize, from: usize, other: usize, by: u32)
+    requires to < 16 && from < 16 && other < 16 && by > 0 && by < 32
+{
+    state[to] = state[to] +% state[from];
+    state[other] = rotl_secret(state[other] ^ state[to], by);
+}
+
+/// One ChaCha20 quarter round on four words of the state.
 fn quarter(state: &mut [16]secret[u32], a: usize, b: usize, c: usize, d: usize)
     requires a < 16 && b < 16 && c < 16 && d < 16
 {
-    state[a] = state[a] +% state[b];
-    state[d] ^= state[a];
-    state[d] = rotl_secret(state[d], 16);
-    state[c] = state[c] +% state[d];
-    state[b] ^= state[c];
-    state[b] = rotl_secret(state[b], 12);
-    state[a] = state[a] +% state[b];
-    state[d] ^= state[a];
-    state[d] = rotl_secret(state[d], 8);
-    state[c] = state[c] +% state[d];
-    state[b] ^= state[c];
-    state[b] = rotl_secret(state[b], 7);
+    mix(state, a, b, d, 16);
+    mix(state, c, d, b, 12);
+    mix(state, a, b, d, 8);
+    mix(state, c, d, b, 7);
 }
 
-/// A secret word from four secret bytes, big-endian as the key schedule of the demo reads them.
-fn secret_word(bytes: &[32]secret[u8], at: usize) -> secret[u32] requires at + 4 <= 32 {
-    return (bytes[at] as u32) *% 16777216 +% (bytes[at + 1] as u32) *% 65536
-        +% (bytes[at + 2] as u32) *% 256 +% (bytes[at + 3] as u32);
-}
+/// "expand 32-byte k", read in little byte order.
+const START: [4]u32 = [0x61707865, 0x3320646e, 0x79622d32, 0x6b206574];
 
-/// The first ChaCha20 block under `key`, nonce 0 and counter 0, given back as secret bytes.
-fn chacha20_block(key: &[32]secret[u8]) -> [64]secret[u8] {
-    let mut state: [16]secret[u32] = [secret.new::[u32, .secret](0); 16];
-    state[0] = secret.new::[u32, .secret](0x61707865);
-    state[1] = secret.new::[u32, .secret](0x3320646e);
-    state[2] = secret.new::[u32, .secret](0x79622d32);
-    state[3] = secret.new::[u32, .secret](0x6b206574);
-    for i in 0 ..< 8 {
-        state[4 + i] = secret_word(key, i * 4);
-    }
-    let initial = state;
+/// The first ChaCha20 block under `key`, nonce 0 and counter 0 (RFC 8439, section 2.3), as words.
+fn chacha20_block(key: &[32]secret[u8]) -> [16]secret[u32] {
+    let mut state: [16]secret[u32] = [secret.new(0); 16];
+    for i in 0 ..< 4 { state[i] = secret.new(START[i]); }
+    for i in 0 ..< 32 { state[4 + i / 4] |= (key[i] as u32) <<% (8 * (i % 4) as u32); }
+    let start = state;
     for _ in 0 ..< 10 {
-        quarter(&mut state, 0, 4, 8, 12);
-        quarter(&mut state, 1, 5, 9, 13);
-        quarter(&mut state, 2, 6, 10, 14);
-        quarter(&mut state, 3, 7, 11, 15);
-        quarter(&mut state, 0, 5, 10, 15);
-        quarter(&mut state, 1, 6, 11, 12);
-        quarter(&mut state, 2, 7, 8, 13);
-        quarter(&mut state, 3, 4, 9, 14);
+        for i in 0 ..< 4 { quarter(&mut state, i, 4 + i, 8 + i, 12 + i); }
+        for i in 0 ..< 4 {
+            quarter(&mut state, i, 4 + (i + 1) % 4, 8 + (i + 2) % 4, 12 + (i + 3) % 4);
+        }
     }
-    let mut block: [64]secret[u8] = [secret.new::[u8, .secret](0); 64];
-    for i in 0 ..< 16 {
-        let word = state[i] +% initial[i];
-        block[4 * i] = (word >> 24) as u8;
-        block[4 * i + 1] = ((word >> 16) & 255) as u8;
-        block[4 * i + 2] = ((word >> 8) & 255) as u8;
-        block[4 * i + 3] = (word & 255) as u8;
-    }
-    return block;
+    for i in 0 ..< 16 { state[i] = state[i] +% start[i]; }
+    return state;
 }
 
 /// Seals `plain` under a freshly generated ChaCha20-Poly1305 key, opens it again, and tells through the declared
@@ -198,15 +133,15 @@ fn seal_roundtrip() -> bool {
     let (mut sealer, opener) = crypto.Sealer.generate::[crypto.ChaCha20Poly1305]();
     defer sealer.free();
     defer opener.free();
-    let mut plain: [32]secret[u8] = [secret.new::[u8, .secret](0); 32];
+    let mut plain: [32]secret[u8] = [secret.new(0); 32];
     plain[0 ..< 32].copy_from("attack at dawn, bring the maps!!");
     let mut sealed: [32]u8 = [0; 32];
     let (number: count, tag: proof) =
         sealer.seal("kv-store header", &plain[0 ..< 32], &out sealed[0 ..< 32]) else return false;
     let nonce = crypto.nonce::[crypto.ChaCha20Poly1305](&[0; 12], count);
-    let mut opened: [32]secret[u8] = [secret.new::[u8, .secret](0); 32];
+    let mut opened: [32]secret[u8] = [secret.new(0); 32];
     opener.open(&nonce, "kv-store header", &sealed[0 ..< 32], &proof, &out opened[0 ..< 32]) else return false;
-    let mut equal: secret[bool] = secret.new::[bool, .secret](true);
+    let mut equal: secret[bool] = secret.new(true);
     for i in 0 ..< 32 {
         equal = equal & (opened[i] == plain[i]);
     }
@@ -218,29 +153,21 @@ fn judged_word(word: secret[u32]) -> u32 {
     return shown.publish(word) else 0;
 }
 
-/// Draws a secret key, runs the ChaCha20 block over it, and publishes its first word through the declared reveal.
+/// Draws a secret key and publishes the first word of its key stream through the declared reveal.
 fn keystream_word() -> u32 uses random {
-    let mut key: [32]secret[u8] = [secret.new::[u8, .secret](0); 32];
-    random.fill(&out key[0 ..< 32]);
-    let block = chacha20_block(&key);
-    let first: secret[u32] = (block[0] as u32) *% 16777216 +% (block[1] as u32) *% 65536
-        +% (block[2] as u32) *% 256 +% (block[3] as u32);
-    return judged_word(first);
-}
-
-/// Four digest bytes at `at` as a word, for printing.
-fn hex_word(digest: &[32]u8, at: usize) -> u64 requires at + 4 <= 32 {
-    let word = word_at(digest, at);
-    return word as u64;
+    let mut key: [32]secret[u8] = [secret.new(0); 32];
+    random.fill(&out key);
+    return judged_word(chacha20_block(&key)[0]);
 }
 
 fn main() on start {
     let digest = sha256("abc");
-    files.print("sha256(abc) = {text.hexadecimal(hex_word(&digest, 0))}{text.hexadecimal(hex_word(&digest, 4))}")
-        else return;
-    files.print("{text.hexadecimal(hex_word(&digest, 8))}{text.hexadecimal(hex_word(&digest, 12))}") else return;
-    files.print("{text.hexadecimal(hex_word(&digest, 16))}{text.hexadecimal(hex_word(&digest, 20))}") else return;
-    files.print("{text.hexadecimal(hex_word(&digest, 24))}{text.hexadecimal(hex_word(&digest, 28))}\n") else return;
+    files.print("sha256(abc) = ") else return;
+    for i in 0 ..< 4 {
+        let eight = ((word_at(&digest, 8 * i) as u64) << 32) | (word_at(&digest, 8 * i + 4) as u64);
+        files.print("{text.hexadecimal(eight)}") else return;
+    }
+    files.print("\n") else return;
     if seal_roundtrip() {
         files.print("chacha20-poly1305: sealed and opened under a fresh secret key\n") else return;
     } else {
@@ -250,18 +177,24 @@ fn main() on start {
 }
 
 fn quarter_matches_rfc() -> bool on test {
-    let mut state: [16]secret[u32] = [secret.new::[u32, .secret](0); 16];
-    state[0] = secret.new::[u32, .secret](0x11111111);
-    state[1] = secret.new::[u32, .secret](0x01020304);
-    state[2] = secret.new::[u32, .secret](0x9b8d6f43);
-    state[3] = secret.new::[u32, .secret](0x01234567);
+    let mut state: [16]secret[u32] = [secret.new(0); 16];
+    state[0] = secret.new(0x11111111);
+    state[1] = secret.new(0x01020304);
+    state[2] = secret.new(0x9b8d6f43);
+    state[3] = secret.new(0x01234567);
     quarter(&mut state, 0, 1, 2, 3);
     let word = judged_word(state[0]);
     return word == 0xea2a92f4;
 }
 
 fn hash_matches_fips() -> bool on test {
-    let digest = sha256("abc");
-    return digest[0] == 0xBA && digest[1] == 0x78 && digest[2] == 0x16 && digest[3] == 0xBF
-        && digest[28] == 0x15 && digest[31] == 0xAD;
+    return sha256("abc") == [
+        0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea, 0x41, 0x41, 0x40, 0xde, 0x5d, 0xae, 0x22, 0x23, 0xb0, 0x03,
+        0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c, 0xb4, 0x10, 0xff, 0x61, 0xf2, 0x00, 0x15, 0xad
+    ];
+}
+
+/// The key stream of the key 0 begins with these four bytes, read in little byte order.
+fn block_matches_rfc() -> bool on test {
+    return judged_word(chacha20_block(&[secret.new(0); 32])[0]) == 0xade0b876;
 }

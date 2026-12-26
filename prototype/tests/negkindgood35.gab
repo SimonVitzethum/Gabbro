@@ -1,0 +1,82 @@
+// One declaration for both borrows: what it gives, and what it does not.
+use std.list.List;
+
+pub record Missing;
+
+pub record Grid { cells: List[u32]; wide: usize in 1 ..= 64; }
+
+pub fn Grid.row(self: &mut? Self, y: usize) -> &mut? []u32 from self else Outside
+    ensures result.len == self.wide
+{
+    let cells = &mut? self.cells.items();
+    if y >= cells.len / self.wide { fail Outside(); }
+    return &mut? cells[y * self.wide ..< y * self.wide + self.wide];
+}
+
+pub union Tree { leaf; node(own[Pair]); }
+pub record Pair { left: Tree; key: u64; right: Tree; value: u32; }
+
+pub fn Tree.find(self: &mut? Self, key: u64) -> &mut? u32 from self else Missing {
+    let mut here = &mut? *self;
+    loop bounded 64 {
+        match here {
+            .leaf => { fail Missing(); }
+            .node(n) => {
+                if key == n.key { return &mut? n.value; }
+                if key < n.key { here = &mut? n.left; } else { here = &mut? n.right; }
+            }
+        }
+    } else { fail Missing(); }
+}
+
+pub fn both(a: &mut? []u32, b: &mut? []u32, second: bool) -> &mut? []u32 from a, b {
+    if second { return b; }
+    return a;
+}
+
+fn used(g: &mut Grid, t: &mut Tree) -> u32 else Outside {
+    g.row_mut(3)?[0] = 5;
+    let row = g.row(3)?;
+    let sum = row[0];
+    let v = t.find_mut(7) else return sum;
+    *v = 9;
+    let w = t.find(7) else return sum;
+    return *w;
+}
+
+fn read_only(g: &Grid) else Outside {
+    g.row_mut(3)?[0] = 5; // assign-immutable
+}
+
+fn two(g: &mut Grid) else Outside {
+    let a = g.row_mut(0)?;
+    let b = g.row_mut(1)?; // borrow-conflict
+    a[0] = 1;
+    b[0] = 2;
+}
+
+fn while_read(g: &mut Grid) -> u32 else Outside {
+    let a = g.row(0)?;
+    g.row_mut(1)?[0] = 4; // borrow-conflict
+    return a[0];
+}
+
+// In an interface both are owed, and one declaration gives both.
+pub interface Holds {
+    fn at(self: &mut? Self, k: u64) -> &mut? u32 from self else Missing;
+}
+
+implement Holds for Tree {
+    fn at(self: &mut? Self, k: u64) -> &mut? u32 from self else Missing { return &mut? self.find(k)?; }
+}
+
+pub fn raise[T: Holds](t: &mut T, k: u64) else Missing {
+    let v = t.at_mut(k)?;
+    *v = *v +| 1;
+}
+
+// The two parts of a list at once.
+pub fn halves(xs: &mut? []u32) -> (low: &mut? []u32, high: &mut? []u32) from xs {
+    let (left, right) = &mut? xs.split(xs.len / 2);
+    return low: left, high: right;
+}

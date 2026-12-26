@@ -96,7 +96,7 @@ implement[SIZE: usize] thread.PriorityScheduler for PriorityQueue[SIZE] {
         return place;
     }
 
-    fn next(self: &mut Self) -> own[execution] else Empty costs 400 + 70 * SIZE {
+    fn next(self: &mut Self, least: u8) -> own[execution] else Empty costs 700 + 70 * SIZE {
         let mut best: usize = SIZE;
         for i in 0 ..< SIZE
             invariant best < SIZE ==> self.places[best].is_some()
@@ -108,8 +108,9 @@ implement[SIZE: usize] thread.PriorityScheduler for PriorityQueue[SIZE] {
             if self.places[i].is_none() { continue; }
             if best == SIZE || !self.goes_first(best, i) { best = i; }
         }
-        if best == SIZE { fail Empty(); }
-        let .some(thread) = self.places[best].take();
+        if best == SIZE || self.levels[best] < least { fail Empty(); }
+        let .some(mut thread) = self.places[best].take();
+        thread.inherit(self.levels[best]);
         return thread;
     }
 

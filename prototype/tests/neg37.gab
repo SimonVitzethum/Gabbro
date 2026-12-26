@@ -1,0 +1,37 @@
+
+declare a: domain(level: .public, memory: 8 << 20);
+declare gpu_user: domain(level: .public, memory: 8 << 20);
+interface Machine { declare gpu: accelerator(most: 1); }
+declare board: platform[Machine];
+
+// each function makes an instance of the next one
+fn g17[T: plain](x: T) { g18(x); }
+fn g18[T: plain](x: T) { }
+fn g16[T: plain](x: T) { g17(x); } // limit-exceeded
+fn g15[T: plain](x: T) { g16(x); }
+fn g14[T: plain](x: T) { g15(x); }
+fn g13[T: plain](x: T) { g14(x); }
+fn g12[T: plain](x: T) { g13(x); }
+fn g11[T: plain](x: T) { g12(x); }
+fn g10[T: plain](x: T) { g11(x); }
+fn g9[T: plain](x: T) { g10(x); }
+fn g8[T: plain](x: T) { g9(x); }
+fn g7[T: plain](x: T) { g8(x); }
+fn g6[T: plain](x: T) { g7(x); }
+fn g5[T: plain](x: T) { g6(x); }
+fn g4[T: plain](x: T) { g5(x); }
+fn g3[T: plain](x: T) { g4(x); }
+fn g2[T: plain](x: T) { g3(x); }
+fn g1[T: plain](x: T) { g2(x); }
+fn first(n: u32) { g1(n); }
+
+// a recursion takes its frame as often as its limit allows
+fn sum(n: u32) -> u32 requires n <= 1000 decreases n { if n == 0 { return 0; } return 1 +| sum(n - 1); }
+fn tight() -> u32 on worker(domain: a, count: 1, stack: 16384) { return sum(1000); } // stack-too-small
+fn roomy() -> u32 on worker(domain: a, count: 1, stack: 1048576) { return sum(1000); }
+
+// one code and its arguments
+fn k1(x: &mut []u32) on grid(x.len) { x[lane.index] = 1; }
+layout Lone { code: accelerator.launch[k1, board.gpu, .code] at 0; } // kernel-mismatch
+layout Many { code: [2]accelerator.launch[k1, board.gpu, .code] at 0; with_what: accelerator.launch[k1, board.gpu, .arguments] at 16; } // kernel-mismatch
+layout Pair { code: accelerator.launch[k1, board.gpu, .code] at 0; with_what: accelerator.launch[k1, board.gpu, .arguments] at 8; }

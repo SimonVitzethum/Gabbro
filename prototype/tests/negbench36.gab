@@ -1,0 +1,10 @@
+layout Lamp { power: register[u32, .write] at 0; state: register[u32, .read] at 4 { hot: bool at 0; } both: register[u32, .read_write] at 8; }
+fn light(lamp: &device[Lamp]) { lamp.power.write(1); }
+declare bench: device[Lamp](in_memory: true);
+
+fn a1() -> bool on test { light(&bench); bench.both.show(7); return bench.power.seen() == 1 && bench.both.read() == 7; }
+fn a2() -> bool else Failed on test { bench.state.show(hot: true); return bench.state.hot.read(); }
+fn b1() { light(&bench); } // register-access
+fn b2() -> u32 { return bench.power.seen(); } // register-access
+fn b4(lamp: &device[Lamp]) { lamp.state.show(1); } // register-access
+fn b5() -> bool on test { bench.state.write(1); return true; } // register-access

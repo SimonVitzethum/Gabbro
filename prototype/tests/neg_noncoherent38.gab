@@ -1,0 +1,18 @@
+// Memory that a device reaches: load and store on every board, one step only where the caches are seen.
+
+layout Card { tail: register[u32, .starts] at 0; }
+@size(16)
+layout Descriptor { address: u64 at 0; state: atomic[u32] at 8; }
+layout Ring { slots: [256]Descriptor at 0; }
+interface Cards { declare card: device[Card]; }
+declare cards: platform[Cards];
+
+fn seen(ring: &lent[Ring, cards.card, .shared]) -> u32 { return ring.slots[0].state.load(.acquire); }
+
+fn taken(ring: &lent[Ring, cards.card, .shared]) -> u32 {
+    return ring.slots[0].state.swap(0, .acquire_release); // capability-missing
+}
+
+fn taken_here(ring: &lent[Ring, cards.card, .shared]) -> u32 needs .device_coherent {
+    return ring.slots[0].state.swap(0, .acquire_release);
+}

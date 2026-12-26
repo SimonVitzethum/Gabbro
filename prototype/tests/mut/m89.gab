@@ -1,0 +1,41 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare event: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare counters: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = event.ask(0);
+let seed = f.poll(3) else return;
+let mut sampler: u64 = 0;
+let mut j = seed % 8;
+let mut xs = memory.allocate_slice::[u64](6) else return;
+let mut z = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+counters.send(1);
+while j < 3 decreases 3 - j {
+j = j + 1;
+}
+if j != sampler {
+} else {
+let mut finish = memory.allocate_slice::[u64](seed as usize % 9) else {
+log.send(7);
+xs.free();
+return;
+}
+finish.free();
+}
+if sampler >= 101 && sampler <= 99 && seed >= 1 && seed <= 99 {
+let q1 = seed * sampler;
+if z < z && (sampler >= 1 && 9 / sampler != 1 && 9 - 8 < j as usize) && (sampler as usize != z) && (1 <= seed && seed - 1 < 8 && j >= z as u64) {
+xs[j % 8] = 0;
+} else {
+z = z;
+assert (z + 1 <= 8 && (1 <= sampler) && seed + 8 <= (sampler + 1) * 1 && (1 - 1 < sampler - 1)) && seed + 1 >= j;
+}
+assert q1 >= 1;
+}
+xs.free();
+}

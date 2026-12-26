@@ -1,0 +1,24 @@
+declare app: domain(level: .public, memory: 524288);
+declare disk: device[DiskRegisters];
+
+layout DiskRegisters { go: register[u64, .write] at 0; }
+
+record Total { amount: u64; }
+
+static total: locked[Total] = locked.new(Total(amount: 0));
+
+fn add(n: u64) on worker(domain: app, count: 2) {
+    with t = total.lock() { t.amount = t.amount +% n; }
+}
+
+fn main() on start(domain: app) {
+    let first = add.start(1) else return;
+    first.wait();
+    let buffer = pages.allocate(1) else return;
+    let loan = lend buffer to disk for .write else full {
+        full.value.free();
+        return;
+    }
+    let back = loan.take_back() else return;
+    back.free();
+}

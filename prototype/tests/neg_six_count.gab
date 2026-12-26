@@ -1,0 +1,24 @@
+// The word count of the comparison, line for line beside the Rust text.
+use std.files, std.list.List, std.map.Map, std.sort, std.text, std.walks;
+
+declare app: domain(memory: 1 << 20);
+
+record Entry { word: &[]u8; count: u64; }
+
+fn print_top(bytes: &[]u8, n: usize) else Failed {
+    let mut counts = Map.create::[&[]u8, u64](64, random.public())?;
+    defer counts.free();
+    for word in text.words(bytes) {
+        let count = counts.get_or_put(word, 0)?;
+        *count +|= 1;
+    }
+    let mut order = List.collect(counts.entries().turned(|e| Entry(word: e.key, count: e.value)))?;
+    defer order.free();
+    sort.by(order.items_mut(), |a, b| a.count > b.count || a.count == b.count && text.before(a.word, b.word));
+    for e in &order.items()[0 ..< order.len.min(n)] { files.print("{e.count} {e.word}\n")?; }
+}
+
+fn main() -> u8 on start {
+    print_top("the cat and the dog and the bird saw the cat", 10) else return 1;
+    return 0;
+}

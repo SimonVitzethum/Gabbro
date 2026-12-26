@@ -1,0 +1,71 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let byte_order = first.ask(0);
+let n = byte_order.poll(3) else return;
+let mut i: u64 = 0;
+let mut cull = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut branch_misses = xs.len;
+log.send(0);
+audit.send(1);
+if n <= 1000 && cull >= 3 && cull <= 6 {
+let mut v9: u64 = 2;
+let a12 = memory.allocate_slice::[u64](3) else {
+i = i -% i;
+while 0 < v9 && n > i decreases v9 {
+while cull >= 1 decreases cull {
+cull = cull - 1;
+}
+v9 = v9 - 1;
+}
+xs.free();
+if v9 >= 10 && v9 <= 99 && n >= 10 && n <= 99 {
+let q13 = v9 * n;
+assert q13 >= 100;
+}
+return;
+}
+let q1 = n / cull;
+assert q1 <= 333 && q1 <= n;
+a12.free();
+}
+let p3 = second.ask(((i) % 99 + ((((cull) % 99 + (8) % 99) + (((branch_misses as u64) % 99)) * ((9) % 99))) % 99)); let w4 = p3.poll(5) else {
+xs.free();
+if (2 == 5 as u64 + 2) {
+cull = cull + 1;
+}
+return;
+}
+if n <= 1000 && 1 <= n && n <= 10 {
+let q11 = n * n;
+assert n <= q11 && q11 <= 10000;
+branch_misses = branch_misses -% branch_misses;
+}
+i = n;
+if w4 <= 64 && 1 <= cull && cull <= 2 {
+let q5 = w4 * cull;
+let mut challenge: u64 = ((((n / (cull % 7 + 1)) +% cull))) -% ((w4 *% ((branch_misses as u64)) * (9)));
+assert w4 <= q5 && q5 <= 128;
+if w4 <= 2 && challenge >= 2 && challenge <= 2 {
+audit.send(w4);
+let mut l14 = xs[xs.len - 1];
+let put = w4 % challenge;
+assert put < challenge && put <= w4;
+}
+}
+log.send(cull);
+i = ((((((n % (3 % 7 + 1))) % 99)) + ((3) % 99))) / ((i % 7 + 1));
+cull = cull + 1;
+let mut a24 = memory.allocate_slice::[u64](branch_misses) else {
+xs.free();
+return;
+}
+a24.free();
+xs.free();
+}

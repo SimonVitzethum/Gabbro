@@ -1,0 +1,107 @@
+// What a loop counts and adds up; when an owned argument changes hands.
+use std.files.Handle, std.text;
+
+fn often(xs: &[]u8, wanted: u8) -> usize ensures result <= xs.len {
+    let mut n: usize = 0;
+    for x in xs { if *x == wanted { n += 1; } }
+    return n;
+}
+
+fn words(line: &[]u8) -> usize {
+    let mut n: usize = 0;
+    for word in text.words(line) { if word.len > 3 { n += 1; } }
+    return n;
+}
+
+fn sum(xs: &[64]u32) -> u64 ensures result <= 64 * 0xFFFF_FFFF {
+    let mut all: u64 = 0;
+    for x in xs { all += *x as u64; }
+    return all;
+}
+
+fn down(xs: &[100]i16) -> i32 {
+    let mut all: i32 = 0;
+    for x in xs { all -= *x as i32; }
+    return all;
+}
+
+fn twice(xs: &[]u8, wanted: u8) -> usize {
+    let mut n: usize = 0;
+    for x in xs {
+        if *x == wanted { n += 1; } // clause-needed
+        n += 3; // clause-needed
+    }
+    return n;
+}
+
+fn narrow(xs: &[]u8) -> u32 {
+    let mut n: u32 = 0;
+    for x in xs { if *x == 0 { n += 1; } } // clause-needed
+    return n;
+}
+
+fn wide(xs: &[]u32) -> u64 {
+    let mut all: u64 = 0;
+    for x in xs { all += *x as u64; } // clause-needed
+    return all;
+}
+
+fn small(xs: &[64]u32) -> u32 {
+    let mut all: u32 = 0;
+    for x in xs { all += *x; } // overflow-possible
+    return all;
+}
+
+fn both(a: Handle, n: u64) { a.close(); }
+fn number(x: u64) -> u64 else Failed { if x > 3 { fail Failed(); } return x; }
+record Pair { a: Handle; n: u64; }
+
+fn lost(name: &[]u8) else Failed {
+    let a = Handle.open(name)?;
+    both(a, number(7)?); // value-leaked
+}
+
+fn lost_in_a_record(name: &[]u8) -> Pair else Failed {
+    let a = Handle.open(name)?;
+    return Pair(a, n: number(7)?); // value-leaked
+}
+
+fn lost_in_a_result(name: &[]u8) -> (a: Handle, n: u64) else Failed {
+    let a = Handle.open(name)?;
+    return a, n: number(7)?; // value-leaked
+}
+
+fn lost_without_a_name(name: &[]u8) else Failed {
+    both(Handle.open(name)?, number(7)?); // value-leaked
+}
+
+fn kept(name: &[]u8) -> Pair else Failed {
+    let a = Handle.open(name)?;
+    defer else a.close();
+    return Pair(a, n: number(7)?);
+}
+
+fn other_value(name: &[]u8) else Failed {
+    let a = Handle.open(name)?;
+    both(a, number(7) else 1);
+}
+
+fn first_the_number(name: &[]u8) else Failed {
+    let n = number(7)?;
+    both(Handle.open(name)?, n);
+}
+
+fn lost_in_an_array(name: &[]u8) -> [2]Handle else Failed {
+    let a = Handle.open(name)?;
+    return [a, Handle.open(name)?]; // value-leaked
+}
+
+fn lost_in_a_case(name: &[]u8) -> optional[Pair] else Failed {
+    return .some(Pair(a: Handle.open(name)?, n: number(7)?)); // value-leaked
+}
+
+fn kept_in_an_array(name: &[]u8) -> [2]Handle else Failed {
+    let a = Handle.open(name)?;
+    defer else a.close();
+    return [a, Handle.open(name)?];
+}

@@ -1,0 +1,102 @@
+// Conditions of a function given for a function type, a generic parameter, an implementation or an entry:
+// checked at the place where the function is given, against what that type, interface or entry says. A type
+// without `requires` admits only a function without conditions, stated or inferred. Accepted shapes stand
+// with the wrong ones: discharged by the type's own `requires`, or called with values that meet them.
+declare app: domain(memory: 1 << 20);
+
+pub type Step = fn(n: usize) -> usize;
+pub type StepS = fn(n: usize) -> usize requires n < 4;
+pub type StepE = fn(n: usize) -> usize ensures result < 4;
+pub type StepOv = fn(a: u32, b: u32) -> u32;
+pub type StepDiv = fn(n: u32) -> u32;
+pub type StepIdx = fn(xs: &[]u32, n: usize) -> u32;
+pub type StepIdx2 = fn(xs: &[]u32) -> u32;
+
+const TABLE: [4]usize = [10, 20, 30, 40];
+
+fn bad(n: usize) -> usize { return TABLE[n]; }
+fn plain(n: usize) -> usize { return n; }
+fn bad_strong(n: usize) -> usize requires n < 2 { return n; }
+fn bad_ensures(n: usize) -> usize requires n <= 100 ensures result <= 100 { return n; }
+fn bad_overflow(a: u32, b: u32) -> u32 { return a + b; }
+fn bad_divide(n: u32) -> u32 { return 100 / n; }
+fn bad_index(xs: &[]u32, n: usize) -> u32 { return xs[n]; }
+fn bad_index_at(xs: &[]u32) -> u32 { return xs[5]; }
+pub fn bad_exported(n: usize) -> usize { return TABLE[n]; } // index-unproven
+
+fn run[F: Step](f: F) -> usize { return f(9); }
+fn run_ok[F: Step](f: F, v: usize) -> usize { return f(v); }
+fn runS[F: StepS](f: F) -> usize { return f(3); }
+fn apply2[F: Step](v: usize) -> usize { return F(v); }
+fn inner[F: Step](f: F) -> usize { return f(9); }
+fn outer[F: Step](f: F) -> usize { return inner(f); }
+fn apply_typed(f: Step) -> usize { return f(9); }
+fn applyS(f: StepS) -> usize { return f(3); }
+fn applyE(f: StepE) -> usize { return f(1); }
+fn applyOv(f: StepOv) -> u32 { return f(1, 2); }
+fn applyDiv(f: StepDiv) -> u32 { return f(2); }
+fn applyIdx(f: StepIdx) -> u32 { return f(&[1, 2], 1); }
+fn applyIdx2(f: StepIdx2) -> u32 { return f(&[1, 2]); }
+
+record Box { f: Step; }
+
+pub fn t01_typed() -> usize { return apply_typed(bad); } // contract-mismatch
+pub fn t02_record() -> usize { let b = Box(f: bad); return b.f(1); } // contract-mismatch
+const G3: Step = bad; // contract-mismatch
+pub fn t04_return() -> Step { return bad; } // contract-mismatch
+pub fn t05_array() -> usize { let fs: [2]Step = [bad, bad]; return fs[0](1); } // contract-mismatch
+pub fn t06_generic() -> usize { return run(bad); } // contract-mismatch
+// requires-unproven
+pub fn t08_record_generic() -> usize { let b = Box(f: bad); return run(b.f); } // contract-mismatch
+pub fn t09_type_arg() -> usize { return apply2::[bad](9); } // requires-unproven
+// contract-mismatch
+pub fn t10_closure() -> usize { return run(|n| bad(n)); } // requires-unproven
+pub fn t11_closure_typed() -> usize { return apply_typed(|n| bad(n)); } // contract-mismatch
+pub fn t12_nested() -> usize { return outer(bad); } // contract-mismatch
+pub fn t13_const_generic() -> usize { return run(G3); } // requires-unproven
+pub fn t14_stronger() -> usize { return applyS(bad_strong); } // contract-mismatch
+pub fn t15_ensures() -> usize { return applyE(bad_ensures); } // contract-mismatch
+pub fn t16_overflow() -> u32 { return applyOv(bad_overflow); } // contract-mismatch
+pub fn t17_divide() -> u32 { return applyDiv(bad_divide); } // contract-mismatch
+pub fn t18_index() -> u32 { return applyIdx(bad_index); } // contract-mismatch
+pub fn t23_index_at() -> u32 { return applyIdx2(bad_index_at); } // contract-mismatch
+const GS: [2]Step = [bad, bad]; // contract-mismatch
+pub fn t19_defer() -> usize { defer { let _ = bad(9); } return 0; } // requires-unproven
+
+pub interface I1 { fn m(self: &Self, n: usize) -> usize requires n < 4; }
+record R1 { x: u32; }
+implement I1 for R1 { fn m(self: &Self, n: usize) -> usize requires n < 2 { return n; } } // contract-mismatch
+
+pub interface I2 { fn m(self: &Self, n: usize) -> usize; }
+record R2 { x: u32; }
+implement I2 for R2 { fn m(self: &Self, n: usize) -> usize { return TABLE[n]; } } // index-unproven
+
+pub interface I3 { fn m(self: &Self, n: usize) -> usize requires n < 4 ensures result < 4; }
+record R3 { x: u32; }
+implement I3 for R3 { fn m(self: &Self, n: usize) -> usize requires n < 4 ensures result <= 100 { return 50; } } // ensures-unproven
+
+fn run_i1[F: I1](v: &F) -> usize { return v.m(3); }
+
+fn work_a(n: usize) on worker(count: 1) { let _ = TABLE[n]; } // index-unproven
+fn work_b(n: usize) on worker(count: 1) { let _ = TABLE[n]; } // index-unproven
+fn handler_a(index: usize) on interrupt(line: .timer, priority: 1) { let _ = TABLE[index]; } // index-unproven
+
+pub fn t20_start() -> u32 uses join work_a, wait {
+    let job = work_a.start(9) else return 0;
+    job.wait();
+    return 0;
+}
+
+pub fn t21_spawn() {
+    with jobs = parallel.scope() { work_b.spawn(jobs, 9) else { } }
+}
+
+pub fn t22_impl_call() -> usize { let r = R1(x: 1); return run_i1(&r); }
+fn runS2[F: StepS](f: F) -> usize { return f(9); } // requires-unproven
+
+pub fn c01_discharged() -> usize { return applyS(bad); }
+pub fn c02_plain() -> usize { return apply_typed(plain); }
+pub fn c03_defer_good() -> usize { defer { let _ = bad(2); } return 0; }
+pub fn c04_closure_good() -> usize { return runS(|n| bad(n)); }
+pub fn c05_generic_good() -> usize { return run_ok(plain, 1); }
+pub fn c06_direct_good() -> usize { return bad(2); }

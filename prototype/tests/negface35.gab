@@ -1,0 +1,14 @@
+// The types of an implementation are those of its interface.
+interface Source[T: type] { fn give(self: &Self, m: &out []u8); fn more(self: &Self, m: &mut []u8); fn see(self: &Self, m: &[]u8); fn n(self: &Self, m: u8) -> u8; fn same(self: &Self, other: &Self) -> T; fn each[K: copied](self: &Self, k: K) -> K; fn failing(self: &Self) else Failed; }
+record Good;
+implement Source[u16] for Good { fn give(self: &Self, m: &out []u8) { m.fill(0); } fn more(self: &Self, m: &mut []u8) { } fn see(self: &Self, m: &[]u8) { } fn n(self: &Self, m: u8) -> u8 { return m; } fn same(self: &Good, other: &Good) -> u16 { return 1; } fn each[L: copied](self: &Self, k: L) -> L { return k; } fn failing(self: &Self) else Failed { fail Failed(); } }
+record One;
+implement Source[u16] for One {
+    fn give(self: &Self, m: &mut []u8) { } // contract-mismatch
+    fn more(self: &Self, m: &out []u8) { m.fill(0); } // contract-mismatch
+    fn see(self: &Self, m: &mut []u8) { } // contract-mismatch
+    fn n(self: &Self, m: u16) -> u8 { return 0; } // contract-mismatch
+    fn same(self: &Self, other: &Good) -> u32 { return 0; } // contract-mismatch
+    fn each[K: copied](self: &Self, k: u32) -> K { loop { } } // contract-mismatch
+    fn failing(self: &Self) else Empty { fail Empty(); } // contract-mismatch
+}

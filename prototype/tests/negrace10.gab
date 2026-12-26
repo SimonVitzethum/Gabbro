@@ -1,0 +1,105 @@
+// The steps under a spinning lock are counted through a closure, a `defer`, a function in a
+// record field, a method behind `dyn` (every implementation), and recursion through a generic
+// function value (11.2, hold time): a long loop behind any of them is refused at the `with`.
+declare app: domain(memory: 1 << 20);
+
+static spin1: locked[u64, .thread] = locked.new(0);
+
+fn long_loop(n: u64) {
+    let mut i = n;
+    while i > 0 { i -= 1; }
+}
+
+fn short_for(n: u64) {
+    for _ in 0 ..< n { }
+}
+
+fn rec_loop(n: u64) { // stack-too-small
+    if n > 0 { rec_loop(n - 1); }
+}
+
+type Step = fn(x: u64);
+
+fn run_generic[F: Step](f: F, n: u64) { f(n); }
+
+record Runner { f: Step; }
+
+pub interface Worker {
+    fn work(self: &Self, n: u64);
+}
+
+record Looper;
+
+implement Worker for Looper {
+    fn work(self: &Self, n: u64) { long_loop(n); }
+}
+
+record ShortLooper;
+
+implement Worker for ShortLooper {
+    fn work(self: &Self, n: u64) { short_for(n); }
+}
+
+fn via_closure() uses lock spin1 {
+    with s = spin1.lock() { // hold-too-long
+        run_generic(|n| { long_loop(n); }, 1_000_000);
+        *s +%= 1;
+    }
+}
+
+fn via_defer() uses lock spin1 {
+    with s = spin1.lock() { // hold-too-long
+        defer { long_loop(1_000_000); }
+        *s +%= 1;
+    }
+}
+
+fn via_field() uses lock spin1 {
+    let r = Runner(f: long_loop);
+    with s = spin1.lock() { // hold-too-long
+        r.f(1_000_000);
+        *s +%= 1;
+    }
+}
+
+fn via_dyn() uses lock spin1 {
+    let l = Looper();
+    let d: &dyn Worker = &l;
+    with s = spin1.lock() { // hold-too-long
+        d.work(1_000_000);
+        *s +%= 1;
+    }
+}
+
+fn via_generic_rec() uses lock spin1 {
+    with s = spin1.lock() { // hold-too-long
+        run_generic(rec_loop, 1_000_000);
+        *s +%= 1;
+    }
+}
+
+fn via_field_ok() uses lock spin1 {
+    let r = Runner(f: short_for);
+    with s = spin1.lock() {
+        r.f(10);
+        *s +%= 1;
+    }
+}
+
+// Behind `dyn` every implementation may stand there, so the short implementation does not
+// make the call short while a long one exists in the program.
+fn via_dyn_short_impl() uses lock spin1 {
+    let l = ShortLooper();
+    let d: &dyn Worker = &l;
+    with s = spin1.lock() { // hold-too-long
+        d.work(10);
+        *s +%= 1;
+    }
+}
+
+fn via_generic_ok() uses lock spin1 {
+    with s = spin1.lock() {
+        run_generic(short_for, 10);
+        *s +%= 1;
+    }
+}

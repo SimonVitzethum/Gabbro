@@ -1,0 +1,28 @@
+// lib/bytes.gab
+
+pub fn copy(target_bytes: &mut []u8, source: &[]u8)
+    requires target_bytes.len == source.len
+    costs 2 * source.len + 64
+{
+    let mut i: usize = 0;
+    when target.has(.vector_256) {
+        while source.len - i >= 32 {
+            simd.store(&mut target_bytes[i ..< i + 32], simd.load::[32](&source[i ..< i + 32]));
+            i += 32;
+        }
+    }
+    while i < source.len {
+        target_bytes[i] = source[i];
+        i += 1;
+    }
+}
+
+pub fn difference(a: &[64]u8, b: &[64]u8) -> u32 {
+    let mut total: u32 = 0;
+    for row in 0 ..< 4 {
+        let part = row * 16;
+        let x = simd.load::[16](&a[part ..< part + 16]);
+        total += simd.sum_absolute_differences(x, simd.load::[16](&b[part ..< part + 16]));
+    }
+    return total;
+}

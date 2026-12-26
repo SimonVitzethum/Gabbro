@@ -1,0 +1,65 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare complete_call: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn limit() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut wait = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut thread_pointer = xs.len;
+complete_call.send(0);
+audit.send(1);
+wait = wait *% 1;
+if n <= 2 && 1 <= n && n <= 1 {
+if 0 < i && i - 1 < 8 {
+wait = 0; while wait < wait decreases wait - wait {
+while i < n decreases n - i {
+if i + 2 * 3 != i && (((i *% wait) % (wait % 7 + 1)) + (n % ((1 +% i) % 7 + 1))) < i {
+assert (n <= wait);
+}
+i = i + 1;
+}
+wait = wait + 0;
+}
+let p9 = second.ask(((((n)) *% ((((1) % 99)) + ((3) % 99)))) * ((((wait -% i))) * (n))); let move_within = p9.poll(1) else {
+xs.free();
+return;
+}
+} else {
+if (((((n as usize + wait as usize)) % 99 + ((9 % thread_pointer)) % 99) +% xs.len) > xs.len) {
+wait = wait + 1;
+}
+if wait != i {
+} else {
+}
+}
+let q1 = n * n;
+assert n <= q1 && q1 <= 2;
+}
+if wait <= 7 && i >= 2 && i <= 5 {
+if wait <= n - 2 {
+xs.free(); return;
+} else {
+while i != 0 decreases i {
+i = i - 1;
+}
+}
+let q3 = wait % i;
+assert q3 < i && q3 <= wait;
+if i <= 2 && n >= 2 {
+let q7 = i % n;
+assert q7 < n && q7 <= i;
+}
+while wait +% 1 > 1 decreases wait {
+wait = wait - 1;
+}
+}
+thread_pointer = thread_pointer +% thread_pointer;
+xs[wait % 8] = wait;
+xs.free();
+}

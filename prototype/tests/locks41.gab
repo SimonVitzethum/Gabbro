@@ -1,0 +1,32 @@
+// All locks of an array at once.
+const SHARDS: usize = 16;
+record Shard { len: usize in 0 ..= 1000; sum: u64; }
+static shards: [SHARDS]locked[Shard] = [locked.new(Shard(len: 0, sum: 0)); SHARDS];
+
+pub fn count() -> usize uses wait, lock shards {
+    let mut total: usize = 0;
+    with held = locks.all(&shards) {
+        for i, s in held invariant total <= i * 1000 { total += s.len; }
+    }
+    return total;
+}
+
+pub fn clear() uses wait, lock shards {
+    with held = locks.all(&shards) {
+        for i in 0 ..< SHARDS { held[i].len = 0; held[i].sum = 0; }
+    }
+}
+
+fn move_one(a: usize, b: usize)
+    requires a < SHARDS && b < SHARDS && a != b
+    uses wait, lock shards
+{
+    with held = locks.all(&shards) {
+        if held[a].len > 0 && held[b].len < 1000 {
+            held[a].len -= 1;
+            held[b].len += 1;
+        }
+    }
+}
+
+pub fn used() uses wait, lock shards { move_one(0, 1); }

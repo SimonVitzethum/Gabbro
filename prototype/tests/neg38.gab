@@ -1,0 +1,8 @@
+// division goes toward zero, in clauses too
+pub fn d1(a: i32, n: i32) -> i32 requires n > 0 ensures result < n { return a % n; }
+pub fn d2(a: i32, n: i32) -> i32 requires n > 0 ensures result >= 0 { return a % n; } // ensures-unproven
+pub fn low(xs: &mut [16]i32, place: i32) { let slot = place % 16; xs[(slot + 15) as usize] = 1; } // index-unproven
+pub fn low2(xs: &mut [16]i32, place: i32) { let slot = place % 16; if slot >= 0 { xs[slot as usize] = 1; } }
+pub fn q1(a: i32) { if a > -8 && a < 0 { assert a / 8 == 0; assert a % 8 == a; } }
+pub fn q2(a: i32) { if a > -8 && a < 0 { assert a / 8 == -1; } } // assert-unproven
+pub fn q3(a: i32) { assert a & 7 >= 0; if a < 0 { assert a >> 31 == -1; } }

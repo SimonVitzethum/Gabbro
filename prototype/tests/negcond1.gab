@@ -1,0 +1,6 @@
+// Exact operations whose type a comparison with a literal leaves open still owe their fit:
+// the negation of the smallest i4, and a shift that leaves u32, inside a comparison.
+pub fn negmin(x: i4) -> bool { return (- -8) < x; } // overflow-possible
+pub fn shiftcmp(y: u32) -> bool { return (5 << (y & 31)) >= 0; } // overflow-possible
+pub fn smalladd(x: u8, y: u8) -> bool requires x <= 3 && y <= 3 { return (x + y) < 200; }
+pub fn sizeofarr(xs: &[4]u8) -> usize { return size_of::[[4]u8]() + xs.len; }

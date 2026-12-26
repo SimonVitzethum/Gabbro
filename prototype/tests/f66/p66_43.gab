@@ -1,0 +1,65 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare areas: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare load_pairs: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = areas.ask(0);
+let write = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = write % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut architecture = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+load_pairs.send(1);
+load_pairs.send(i);
+j = j +% write;
+load_pairs.send(xs.len as u64);
+log.send((i +% 5 as u64));
+i = write;
+if j <= 7 && i >= 1 && i <= 91 {
+let mut v9: u64 = 3;
+if j <= 64 && write >= 10 {
+let q8 = j / write;
+assert q8 <= 6 && q8 <= j;
+}
+let q6 = j % i;
+assert q6 < i && q6 <= j;
+let mut v10 = (((3)) +% ((v9 / (j % 7 + 1))) +% i);
+if j <= 64 && i >= 1 && i <= 4 {
+i = write;
+let mut v11: u64 = ((((v10 *% 8) % (((i)) / (2) % 7 + 1)))) -% (((((v10) % 99 + (3) % 99))) / ((v10 + 9)));
+let cpu = j / i;
+assert cpu <= 64 && cpu <= j;
+}
+}
+j = 9;
+let mut a4 = memory.allocate_slice::[u64](write as usize % 9) else {
+xs.free();
+while i < i decreases i - i {
+if ((((i % write))) *% (j) + ((write +% 5 as u64) * ((3)) +% (write))) == (write - (i - (i % (j % 7 + 1)))) {
+i = i + 1;
+assert (3 < i);
+} else {
+i = i - 1;
+j = j + 2;
+while i < 3 decreases 3 - i {
+i = i + 1;
+}
+}
+if 3 > (18446744073709551615 -% (write % ((i / (1 % 7 + 1)) % 7 + 1))) {
+i = i + 2;
+} else {
+let mut v19 = (2 +% j as usize);
+}
+j = j +% write;
+}
+return;
+}
+let mut v15: u64 = 2;
+a4.free();
+xs.free();
+}

@@ -1,0 +1,81 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare write_combining: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let less = first.ask(0);
+let n = less.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut kernel = xs.len;
+write_combining.send(0);
+audit.send(1);
+let mut v8: u64 = 0;
+if n <= 2 && 1 <= i && i <= 2 {
+xs[kernel] = v8;
+let q16 = n * i;
+i = 0; while i < n % 9 invariant i <= n % 9 decreases n % 9 - i {
+i = i + 1;
+}
+assert n <= q16 && q16 <= 4;
+}
+if j >= 2 && j <= 99 && i >= 2 && i <= 99 {
+write_combining.send(3);
+while i +% 1 > 1 decreases i {
+while i < v8 decreases v8 - i {
+if kernel == xs.len {
+i = i + 1;
+} else {
+v8 = v8 - 1;
+}
+}
+if i >= 3 && i <= 99 && n >= 3 && n <= 99 {
+let q14 = n * i;
+while v8 < n % 9 invariant v8 <= n % 9 decreases n % 9 - v8 {
+v8 = v8 + 2;
+}
+assert q14 >= 9;
+}
+i = i - 1;
+if n >= 3 && n <= 99 && j >= 3 && j <= 99 {
+let q18 = n * j;
+assert q18 >= 9;
+if n <= 64 && n >= 2 {
+let free_empty = n / n;
+assert free_empty <= 32 && free_empty <= n;
+}
+}
+}
+let q3 = i * j;
+assert q3 >= 4;
+}
+let v1 = (((j)) +% (i) -% j);
+if (n != 0 && 18446744073709551615 % n < n && (0 < kernel && 8 / kernel < 2)) {
+if j <= 64 && 1 <= i && i <= 2 {
+i = i - 1;
+let q22 = j * i;
+assert j <= q22 && q22 <= 128;
+}
+}
+let p10 = second.ask(8); let w11: u64 = p10.poll(1) else {
+xs.free();
+if n >= 2 && n <= 99 && v1 >= 2 && v1 <= 99 {
+let q30 = n * v1;
+assert q30 >= 4;
+}
+kernel = kernel - 1;
+return;
+}
+let mut a5 = memory.allocate_slice::[u64](9) else {
+write_combining.send(((i *% v1) -% n));
+xs.free();
+return;
+}
+let v24 = w11;
+a5.free();
+xs.free();
+}

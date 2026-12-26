@@ -1,0 +1,45 @@
+// What round 30 adds: holes of several parts, items that change, literals taken apart, a ranking.
+use gabbro.memory.arena, gabbro.memory.item, std.files, std.ranking.Ranking, std.text.Part, std.text.Printed;
+
+declare app: domain(memory: 1 << 20);
+
+record Point { x: i32; y: i32; }
+
+implement Printed[3] for Point {
+    fn printed(self: &Self) -> [3]Part from self {
+        return [.signed(self.x as i64), .text(" "), .signed(self.y as i64)];
+    }
+}
+
+record Bare { x: u32; }
+
+fn show(p: Point) { files.print("at {p}\n") else { } }
+
+fn show_bare(b: Bare) { files.print("at {b}\n"); } // name-unknown
+
+record Node { key: u32; next: optional[item[Node]] = .none; }
+
+fn chain(nodes: &mut arena[Node]) else Failed {
+    let first = nodes.add(Node(key: 1))?;
+    let second = nodes.add(Node(key: 2, next: .some(first)))?;
+    nodes.get_mut(first)?.next = .some(second);
+}
+
+fn read_only(nodes: &arena[Node], at: item[Node]) else Failed {
+    nodes.get_mut(at)?.key = 3; // assign-immutable
+}
+
+fn total() -> u32 {
+    let mut n: u32 = 0;
+    for x in [1, 2, 3] { n +|= x; }
+    return n;
+}
+
+fn wait_list() else Failed {
+    let mut next = Ranking.create::[u64](4, |a, b| *a < *b)?;
+    defer next.free();
+    next.push(7)?;
+    let first = next.first()?;
+    next.push(3)?; // borrow-conflict
+    files.print("{*first}\n")?;
+}

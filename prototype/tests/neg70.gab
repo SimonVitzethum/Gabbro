@@ -1,0 +1,15 @@
+use std.map.Hashed, std.short.Short;
+record Address { host: Short[32]; street: Short[32]; }
+record Bad { x: f32; }
+fn as_key[K: Hashed](a: &K, b: &K) -> bool { return a.equals(b); }
+fn e(a: &Address, b: &Address) -> bool { return as_key(a, b); }
+fn f(a: &Bad, b: &Bad) -> bool { return as_key(a, b); } // type-mismatch
+interface Shown { fn length(self: &Self) -> usize; }
+implement[T: integer] Shown for T { fn length(self: &Self) -> usize { return 20; } }
+implement[T: number] Shown for T { fn length(self: &Self) -> usize { return 30; } } // made-twice
+implement[T: fields[Shown]] Shown for T { fn length(self: &Self) -> usize { return 1; } }
+fn g[T: fields[Hashed]](a: &T) -> usize {
+    let mut n: usize = 0;
+    for g in fields::[T]() { n += g.of(a).nothing(); } // name-unknown
+    return n;
+}

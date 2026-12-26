@@ -1,0 +1,33 @@
+// sums over parts of an array
+fn a1(xs: &[]u32, m: usize) requires m < xs.len {
+    assert sum_of(i in 0 ..< m + 1: xs[i]) == sum_of(i in 0 ..< m: xs[i]) + xs[m];
+}
+fn a2(xs: &[]u32, m: usize) requires m < xs.len { assert sum_of(i in m ..< m: xs[i]) == 0; }
+fn b1(xs: &[]u32, m: usize) requires m < xs.len {
+    assert sum_of(i in 0 ..< m: xs[i]) == sum_of(i in 0 ..< m + 1: xs[i]); // assert-unproven
+}
+fn b2(xs: &[]u32, m: usize) requires m < xs.len {
+    assert sum_of(i in m ..< m: xs[i]) == sum_of(i in 0 ..< m: xs[i]); // assert-unproven
+}
+fn b3(xs: &[]u32, ys: &[]u32) requires xs.len == ys.len {
+    assert sum_of(i in 0 ..< xs.len: xs[i]) == sum_of(i in 0 ..< xs.len: ys[i]); // assert-unproven
+}
+fn b4(xs: &[]u32, m: u32, n: u32) {
+    assert sum_of(i in 0 ..< xs.len: select(xs[i] == m, 1, 0)) == sum_of(i in 0 ..< xs.len: select(xs[i] == n, 1, 0)); // assert-unproven
+}
+fn b5(xs: &[]u32, m: usize) requires m < xs.len {
+    assert sum_of(i in m ..< xs.len: xs[i]) == sum_of(i in 0 ..< xs.len: xs[i]); // assert-unproven
+}
+/// A sum is that of its two parts.
+fn a3(xs: &[]u32, m: usize)
+    requires m <= xs.len
+    ensures sum_of(i in 0 ..< xs.len: xs[i]) == sum_of(i in 0 ..< m: xs[i]) + sum_of(i in m ..< xs.len: xs[i])
+{
+    for k in m ..< xs.len
+        invariant sum_of(i in 0 ..< k: xs[i]) == sum_of(i in 0 ..< m: xs[i]) + sum_of(i in m ..< k: xs[i])
+    {}
+}
+fn a4(xs: &[]u32) requires xs.len > 9 {
+    assert a3(xs, 3);
+    assert sum_of(i in 0 ..< xs.len: xs[i]) == sum_of(i in 0 ..< 3: xs[i]) + sum_of(i in 3 ..< xs.len: xs[i]);
+}

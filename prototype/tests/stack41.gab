@@ -1,0 +1,49 @@
+// The same depths, with the stack that holds them.
+declare dom: domain(level: .public, memory: 8 << 20);
+declare crew: workers(domain: dom, count: 1, stack: 65536, tasks: 16);
+declare passes: workers(domain: dom, count: 1, stack: 65536);
+fn huge41() -> u8 { let xs: [6000]u8 = [1; 6000]; return xs[7]; }
+fn tiny41() -> u8 { return 0; }
+fn rec41(n: u32) -> u32 requires n <= 9 decreases n { if n == 0 { return 0; } return rec41(n - 1) +% 1; }
+fn cnt41(n: u32) -> integer requires n <= 9 decreases n { if n == 0 { return 0; } return cnt41(n - 1) + 1; }
+fn depth41(text: &[]u8, n: usize) -> integer
+    requires n <= text.len
+    ensures result <= n
+    decreases n
+{
+    if n == 0 { return 0; }
+    return depth41(text, n - 1) + 1;
+}
+pub fn within41(text: &[]u8) -> bool
+    ensures depth41(text, text.len) <= text.len
+{
+    return true;
+}
+fn e1() -> u8 on worker(domain: dom, count: 1, stack: 65536) { return huge41(); }
+fn e2() -> u8 on worker(domain: dom, count: 1, stack: 16384) { return tiny41(); }
+fn e3() -> u32 on worker(domain: dom, count: 1, stack: 16384) { return rec41(9); }
+fn e4() -> bool on worker(domain: dom, count: 1, stack: 16384) { return cnt41(9) == 0; }
+fn e5() -> u32 on worker(domain: dom, count: 1) { return rec41(9); }
+fn tick41(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) { let _ = huge41(); }
+fn e6() -> u8 on worker(domain: dom, count: 1, stack: 65536) { return huge41(); }
+fn job41() -> u8 else Failed on task { return huge41(); }
+fn e7() -> u8 on start(domain: dom) { let t = job41.spawn(crew) else return 1; return t.wait() else 2; }
+fn e8() -> u8 on worker(domain: dom, count: 1, stack: 65536) {
+    let mut xs: [4]u8 = [0; 4];
+    for i in 0 ..< 4 on passes { xs[i] = huge41(); }
+    return xs[0];
+}
+fn make41() -> [6000]u8 { return [1; 6000]; }
+fn e9() -> u8 on worker(domain: dom, count: 1, stack: 65536) { return make41()[7]; }
+fn sum41(xs: &[6000]u8) -> u8 { return xs[7]; }
+fn e10() -> u8 on worker(domain: dom, count: 1, stack: 65536) { return sum41(&[1; 6000]); }
+pub union U41 { big([6000]u8); small(u8); }
+fn e11() -> u8 on worker(domain: dom, count: 1, stack: 65536) {
+    let x = U41.small(3);
+    match x { .big(xs) => { return xs[7]; } .small(v) => { return v; } }
+}
+type Step41 = fn(n: u32) -> u32 requires n <= 9 decreases n;
+record Box41 { f: Step41; }
+@tail fn tail41(n: u32) -> u32 { if n == 0 { return 0; } return tail41(n - 1); }
+fn e12() -> u32 on worker(domain: dom, count: 1, stack: 0) { return tail41(3); }
+fn e13() -> bool on worker(domain: dom, count: 1, stack: 16384) { return within41(&[1, 2, 3]); }

@@ -1,0 +1,16 @@
+use std.list.List;
+record Shelf { idle: List[u64]; open: usize; }
+pub record Pool { shelf: locked[Shelf]; }
+
+pub fn first(p: &Pool, until: deadline) else Timeout uses lock p.shelf, wait event {
+    with s = p.shelf.lock_when(|s| s.open < 7, until)? { s.open += 1; }
+}
+pub fn third(p: &Pool, until: deadline) else Timeout uses lock p.shelf, wait event {
+    with s = p.shelf.lock_when(|s| s.idle.len > 0 || s.open < 7, until)? {
+        if s.idle.len > 0 { return; }
+        s.open += 1;
+    }
+}
+pub fn wrong(p: &Pool, until: deadline) else Timeout uses lock p.shelf, wait event {
+    with s = p.shelf.lock_when(|s| s.idle.len > 0 || s.open < 7, until)? { s.open += 1; } // overflow-possible
+}

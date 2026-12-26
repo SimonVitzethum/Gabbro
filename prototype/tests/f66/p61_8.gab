@@ -1,0 +1,59 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut move_from = memory.allocate_slice::[u64](8) else return;
+let mut z = move_from.len;
+log.send(0);
+audit.send(1);
+if move_from.len as u64 > (((9 *% j) *% ((3) % 99 + (i) % 99)) - i) {
+let v8 = z;
+let l3 = move_from[move_from.len - 1];
+if l3 <= 1 && l3 >= 1 && l3 <= 91 {
+let front = l3 / l3;
+assert front <= 1 && front <= l3;
+}
+let mut a2 = memory.allocate_slice::[u64](1) else {
+z = z - 1;
+if l3 <= 1000 && j >= 2 && j <= 92 {
+let w = l3 / j;
+assert w <= 500 && w <= l3;
+}
+move_from.free();
+if 1 <= i && i - 1 < 8 && j <= 0 {
+z = z + 1;
+}
+return;
+}
+if a2.len > z - 1 {
+let mut v14: u64 = 1;
+} else {
+while i != 0 decreases i {
+i = i - 1;
+}
+let mut v21 = a2.len;
+let mut v7: u64 = 0;
+if l3 <= 2 && l3 >= 3 && l3 <= 6 {
+assert 2 < v7;
+let q9 = l3 / l3;
+assert q9 <= 0 && q9 <= l3;
+}
+let mut v18 = 5 as u64;
+}
+a2.free();
+}
+i = 5 as u64;
+let p4 = second.ask(8); let mut isolated = p4.poll(1) else {
+move_from.free();
+return;
+}
+move_from.free();
+}

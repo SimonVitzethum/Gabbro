@@ -1,0 +1,21 @@
+// What an exact operation on a type parameter owes (section 7.4), decided for every type of the interface.
+pub fn sum_both39[T: integer](a: T, b: T) -> T { return a + b; } // overflow-possible
+pub fn less39[T: integer](a: T, b: T) -> T { return a - b; } // overflow-possible
+pub fn times39[T: integer](a: T) -> T { return a * 2; } // overflow-possible
+pub fn neg39[T: integer](a: T) -> T { return -a; } // overflow-possible
+pub fn down39[T: integer](a: T) -> T { return a >> 9; } // overflow-possible
+pub fn down_right39[T: integer](a: T, n: u32) -> T requires n < bits.width::[T]() { return a >> n; }
+pub fn made39[T: integer]() -> T { return 300; } // overflow-possible
+pub fn made_right39[T: integer]() -> T { return 1; }
+pub fn made_word39[T: register_word]() -> T { return 255; }
+pub fn made_more39[T: register_word]() -> T { return 256; } // overflow-possible
+pub fn from39[T: integer](a: u8) -> T { return a as T; } // overflow-possible
+pub fn from_right39[T: register_word](a: u8) -> T { return a as T; }
+pub fn from_fit39[T: integer](a: u8) -> T requires a <= bits.largest::[T]() { return a as T; }
+pub fn to39[T: integer](a: T) -> u8 { return a as u8; } // overflow-possible
+pub fn quotient39[T: integer](a: T, b: T) -> T requires b != 0 { return a / b; } // division-by-zero
+pub fn half39[T: register_word](a: T) -> T { return a / 2; }
+pub fn free39[T: integer](a: T, b: T) -> T { return (a +% b) ^ a.min(b); }
+fn inferred39[T: integer](a: T, b: T) -> T { return a + b; }
+pub fn call39(x: u8) -> u8 { return inferred39(x, 1); } // requires-unproven
+pub fn call_right39(x: u8) -> u8 requires x < 9 { return inferred39(x, 1); }

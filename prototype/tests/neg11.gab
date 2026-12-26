@@ -1,0 +1,105 @@
+type TakeAll = fn(size: usize) -> own[pages] else Failed requires size > 0;
+declare take_all: outside_call[TakeAll](name: "mmap") to host.system; // outside-type
+type TakeRing = fn(size: usize) -> lent[pages, host.system, .shared] else Failed requires size > 0;
+declare take_ring: outside_call[TakeRing](name: "mmap") to host.system; // value-unused
+
+declare app: domain(level: .public, memory: 8 << 20, share: 10);
+declare crew: workers(domain: app, count: 2, stack: 16384, tasks: 256);
+fn make_page() -> own[pages] else OutOfMemory on task { return pages.allocate(4096)?; }
+fn three() -> u64 on task { return 3; }
+fn a1() uses start make_page { let t = make_page.spawn(crew) else return; t.detach(); } // value-leaked
+fn a2() uses start three { let t = three.spawn(crew) else return; t.detach(); }
+fn a3() uses start three { let t = three.spawn(crew) else return; t.stop(); } // value-leaked
+
+layout Log { count: u64 at 0; first: u64 at 64; second: u64 at 128; third: u64 at 192; }
+static log: durable[Log] = durable.region(name: "log", version: 1);
+pub fn b1(v: u64) uses lock log, wait { with j = log.lock() {
+    j.first = v;
+    log.write_back(&j.first);
+    j.second = v;
+    log.write_back(&j.second);
+    log.persist(&j.third);
+    j.count = 1;
+    log.persist(&j.count);
+} }
+pub fn b2(v: u64) uses lock log, wait { with j = log.lock() {
+    j.first = v;
+    log.write_back(&j.first);
+    j.first = v; // crash-unsafe
+    log.persist(&j.third);
+    j.count = 1;
+    log.persist(&j.count);
+} }
+
+layout Main { bar: register[u32, .read] at 0x00; }
+layout Rings { tail: register[device_address[self, .shared, 4096], .write] at 0x00; bell: register[u32, .starts] at 0x08; }
+record Half { main: own[device[Main]]; rings: own[window.region[Rings, main]]; }
+fn d1(w: &mut own[boot.window], a: u64) else window.NotOwned {
+    let main = window.open::[Main](w, a)?;
+    let rings = main.region::[Rings](w, a + 4096) else e { w.join(main.close()); fail e; }
+    w.join(rings.close());
+    w.join(main.close());
+}
+fn d2(w: &mut own[boot.window], a: u64) else window.NotOwned {
+    let main = window.open::[Main](w, a)?;
+    let rings = main.region::[Rings](w, a + 4096) else e { w.join(main.close()); fail e; }
+    w.join(main.close()); // type-mismatch
+    w.join(rings.close());
+}
+fn d3(w: &mut own[boot.window], one: own[device[Main]], two: own[device[Main]], p: own[pages]) -> own[pages] requires p.len >= 4096 {
+    let rings = one.region::[Rings](w, 0x10000) else { w.join(one.close()); w.join(two.close()); return p; }
+    two.enable_transfers() else { w.join(rings.close()); w.join(one.close()); w.join(two.close()); return p; }
+    let loan = lend p to two for .shared else e { w.join(rings.close()); w.join(one.close()); w.join(two.close()); return e.value; }
+    rings.tail.write(loan.address(0, 4096)); // type-mismatch
+    let back = loan.take_back() else { loop { cpu.relax(); } } // loop-without-progress
+    w.join(rings.close()); w.join(one.close()); w.join(two.close());
+    return back;
+}
+
+fn c1(t: &mut translation.table, i: usize) else translation.NoTable requires i < t.entries {
+    let old = t.take(i)?; // value-leaked
+}
+fn c2(t: &mut translation.table, i: usize, p: own[pages]) -> translation.Stale else own[pages]
+    requires i < t.entries && p.len == translation.span(t.level) {
+    let old = t.take(i) else fail p;
+    t.set_leaf(i, p, .read); // requires-unproven
+    return old;
+}
+
+fn reads(data: &[]secret[u8]) -> secret[u8] { let mut s: secret[u8] = 0; for x in data { s ^= *x; } return s; }
+fn writes(data: &mut []secret[u8]) { for i in 0 ..< data.len { data[i] = 0; } }
+fn e1(data: &[]u8) -> secret[u8] { return reads(data); }
+fn e2(data: &mut []u8) { writes(data); } // type-mismatch
+fn e3(data: &[]u8) -> u8 { return reads(data); } // flow-forbidden
+fn raises(x: &secret[atomic[u32]], k: secret[u32]) { }
+fn e4(x: &atomic[u32], k: secret[u32]) { raises(x, k); } // type-mismatch
+
+pub interface Gpu { declare gpu: accelerator(most: 1); }
+declare rig: platform[Gpu];
+type seen = lent[[]f32, rig.gpu, .shared];
+type kept = lent[[]f32, rig.gpu, .read_write];
+fn twice(x: &[]f32, y: &mut []f32) on grid(y.len, group: 64) requires x.len == y.len { y[lane.index] = x[lane.index] * 2.0; }
+fn bring(x: &[]f32, y: &mut seen) on batch requires x.len == y.len { accelerator.copy(source: x, target: y); }
+fn wrong_batch(x: &[]f32, y: &mut seen) on batch requires x.len == y.len {
+    twice(x: x, y: y); // shared-access
+}
+fn f1(q: &mut accelerator.queue[rig.gpu], x: &kept, y: &mut seen) else Failed
+    requires x.len == y.len && x.serves(q.device) && y.serves(q.device) {
+    let t = twice.dispatch(q, x: x, y: y) else fail Failed(); // shared-access
+    t.wait(until: time.milliseconds(5).from_now())?;
+}
+fn f2(q: &mut accelerator.queue[rig.gpu], x: &kept, y: &mut seen) else Failed
+    requires x.len == y.len && x.serves(q.device) && y.serves(q.device) {
+    let t = bring.dispatch(q, x, y) else fail Failed();
+    t.wait(until: time.milliseconds(5).from_now())?;
+}
+fn f3(q: &mut accelerator.queue[rig.gpu], x: kept, y: kept) else Failed
+    requires x.len == y.len && x.serves(q.device) && y.serves(q.device) {
+    let t = twice.dispatch(q, x: x, y: y) else e { fail Failed(); } // value-leaked
+    let back = t.wait(until: time.milliseconds(5).from_now())?;
+    back.x.free();
+    back.y.free();
+}
+fn f4(y: &seen) -> f32 requires y.len > 0 { return y[0]; } // shared-access
+fn f5(y: &seen) -> f32 { let mut sum: f32 = 0.0; for v in y { sum += *v; } return sum; } // shared-access
+fn f6(y: &seen, z: &mut []f32) requires z.len == y.len { z.copy_from(y); } // shared-access

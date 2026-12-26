@@ -1,0 +1,30 @@
+// A union with codes: fields of registers and layouts that have names in place of numbers.
+pub union Length: u2 { five = 0; six = 1; seven = 2; eight = 3; }
+pub union Speed: u3 { one = 0; two = 1; other(u3); }
+pub layout Registers {
+    line: register[u32, .write] at 0x2C {
+        fifo: bool at 4;
+        length: Length at 5;
+    }
+    state: register[u32, .read] at 0x30 { speed: Speed at 2; }
+}
+pub record Port { uart: device[Registers]; }
+fn prepare(p: &Port) { p.uart.line.write(fifo: true, length: .eight); }
+fn speed_of(p: &Port) -> u32 {
+    match p.uart.state.speed.read() { .one => { return 1; } .two => { return 2; } .other(n) => { return n as u32 + 10; } }
+}
+@size(4) layout Head { kind: Kind at 0; rest: u8 at 1; }
+union Kind: u8 { hello = 1; data = 2; }
+fn kind_of(b: &[]u8) -> bool else Malformed { let h = decode::[Head](b)?; match h.kind { .hello => { return true; } .data => { return false; } } }
+union Bare { a; b; }
+layout Holds { x: Bare at 0; } // case-code
+union Twice: u2 { a = 1; b = 1; } // case-code
+union Large: u2 { a = 4; } // case-code
+union Without: u8 { a = 1; b; } // case-code
+union Untyped { a = 1; } // case-code
+union Gap: u2 { a = 0; b = 1; }
+layout Shared { word: register[u32, .read] at 0 { gap: Gap at 0; } bits: register[u32] at 4 { a: Length at 1; b: u4 at 2; } } // field-misplaced
+record Reads { d: device[Shared]; }
+fn read_gap(r: &Reads) -> bool { return r.d.word.gap.read() == .a; } // type-mismatch
+fn same(a: Length) -> u32 { match a { .five => { return 5; } .six => { return 6; } _ => { return 0; } } }
+fn number(a: Length) -> u32 { return a as u32; }

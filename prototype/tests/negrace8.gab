@@ -1,0 +1,114 @@
+// An end given to the jobs of a scope, or to tasks (11.4 rule 1 with 11.1): a job
+// entry for two contexts that pushes through the one end adds no giver of its own,
+// and one lending of the &mut to a scope is one giver. The same &mut lent twice to
+// jobs that run together, or an end by value given twice, is refused where the
+// second lending stands.
+declare app: domain(memory: 1 << 20);
+
+declare crew: workers(tasks: 8);
+
+pub record Line { slots: [8]u32; head: atomic[usize]; tail: atomic[usize];
+    invariant tail -% head <= 8;
+    invariant given(ring(slots, head, tail), tail);
+    invariant given_empty(ring(slots, tail, head +% 8), head);
+}
+pub record In { line: own[common[Line]]; }
+pub record Out { line: own[common[Line]]; }
+
+pub fn pair() -> (to: In, from_it: Out) else OutOfMemory uses allocate {
+    let line = memory.allocate(common.new(Line(slots: uninit, head: atomic.new(0), tail: atomic.new(0)))) else fail OutOfMemory();
+    let other = line.another();
+    return to: In(line), from_it: Out(line: other);
+}
+
+pub fn In.push(self: &mut In, x: u32) -> bool {
+    let t = self.line.tail.load(.relaxed);
+    let h = self.line.head.load(.acquire);
+    if t -% h == 8 { return false; }
+    self.line.slots[t % 8] = x;
+    self.line.tail.store(t +% 1, .release);
+    return true;
+}
+
+pub fn Out.pop(self: &mut Out) -> optional[u32] {
+    let h = self.line.head.load(.relaxed);
+    let t = self.line.tail.load(.acquire);
+    if t == h { return .none; }
+    let x = self.line.slots[h % 8];
+    self.line.head.store(h +% 1, .release);
+    return .some(x);
+}
+
+@ends pub fn In.free(self: In) { self.line.free(); }
+@ends pub fn Out.free(self: Out) { self.line.free(); }
+
+fn job1(s: &mut In) on worker(domain: app, count: 1) { let _ = s.push(1); }
+fn job2(s: &mut In) on worker(domain: app, count: 2) { let _ = s.push(2); }
+fn job_task(mut s: In) on task {
+    let _ = s.push(3);
+    s.free();
+}
+fn job_value(mut s: In) on worker(domain: app, count: 1) {
+    let _ = s.push(4);
+    s.free();
+}
+fn job_direct(s: &mut In) on worker(domain: app, count: 2) {
+    s.line.tail.store(0, .release);
+}
+
+// One lending to one job in a scope: one giver, at either count.
+fn scope_once(s: &mut In) {
+    with jobs = parallel.scope() {
+        job2.spawn(jobs, s) else { }
+    }
+}
+
+// The same &mut lent twice to jobs that run together.
+fn scope_twice(s: &mut In) {
+    with jobs = parallel.scope() {
+        job1.spawn(jobs, s) else { }
+        job1.spawn(jobs, s) else { } // borrow-conflict
+    }
+}
+
+fn scope_twice2(s: &mut In) {
+    with jobs = parallel.scope() {
+        job2.spawn(jobs, s) else { }
+        job2.spawn(jobs, s) else { } // borrow-conflict
+    }
+}
+
+fn scope_direct_twice(s: &mut In) {
+    with jobs = parallel.scope() {
+        job_direct.spawn(jobs, s) else { }
+        job_direct.spawn(jobs, s) else { } // borrow-conflict
+    }
+}
+
+// An end by value given once to a task, which waits for it: one giver.
+fn task_once(s: In) {
+    let a = job_task.spawn(crew, s) else e { e.arguments.s.free(); return; }
+    a.wait();
+}
+
+// The same end by value given twice to tasks.
+fn tasks_twice(s: In) {
+    let a = job_task.spawn(crew, s) else e { e.arguments.s.free(); return; }
+    let b = job_task.spawn(crew, s) else e { e.arguments.s.free(); return; } // used-after-move
+    b.wait();
+    a.wait();
+}
+
+// An end by value given once to a scope job, and given twice.
+fn scope_value_once(s: In) {
+    with jobs = parallel.scope() {
+        job_value.spawn(jobs, s) else e { e.arguments.s.free(); }
+    }
+}
+
+fn scope_value_twice(s: In) {
+    with jobs = parallel.scope() {
+        job_value.spawn(jobs, s) else e { e.arguments.s.free(); }
+        job_value.spawn(jobs, s) else e { e.arguments.s.free(); } // used-after-move
+    }
+}

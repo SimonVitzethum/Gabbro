@@ -1,0 +1,34 @@
+// objects with several owners
+use std.list.List;
+
+record Account { sum: locked[u64]; name: [8]u8; }
+
+fn open() -> own[common[Account]] else OutOfMemory {
+    return memory.allocate(common.new(Account(sum: locked.new(0), name: [0; 8]))) else fail OutOfMemory();
+}
+fn pay(a: &own[common[Account]], n: u64) {
+    with s = a.sum.lock() { *s = *s +% n; }
+}
+fn two(a: own[common[Account]]) {
+    let b = a.another();
+    pay(&a, 1);
+    a.free();
+    pay(&b, 2);
+    let .some(last) = b.leave() else return;
+    last.free();
+}
+fn after(a: own[common[Account]]) { a.free(); pay(&a, 1); } // used-after-move
+fn lost(a: own[common[Account]]) { let b = a.another(); a.free(); } // value-leaked
+fn write(a: &mut own[common[Account]]) { a.name[0] = 1; } // assign-immutable
+
+// a tree whose parts are common, never changed: no way round
+record Tree { left: optional[own[common[Tree]]]; key: u64; }
+record Ring { next: locked[optional[own[common[Ring]]]]; } // declaration-cycle
+record Hub { all: locked[List[own[Spoke]]]; } // declaration-cycle
+record Spoke { hub: own[common[Hub]]; } // declaration-cycle
+record Plain { next: locked[optional[own[Plain]]]; }
+fn fill(a: &mut Account) { a.name[0] = 1; }
+fn write2(a: &mut own[common[Account]]) { fill(a); } // type-mismatch
+fn write3(a: &mut own[common[Account]]) { let p = &mut a.name; p[0] = 1; } // assign-immutable
+fn give(a: own[common[Account]], s: &space) else Quarantined { let l = lend a to s for .read; } // memory-kind
+fn set(a: &mut own[common[Account]], b: own[common[Account]]) { a.replace(b).free(); }

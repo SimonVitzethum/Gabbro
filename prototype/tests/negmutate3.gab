@@ -1,0 +1,10 @@
+// Mutation holes found by chk6 (sem expression contexts).
+pub union Piece { word(u64); number(u64); }
+pub record Node { pub value: u64; }
+fn mayfail(x: u32) -> u32 else Failed { if x == 0 { fail Failed(); } return x; }
+fn f1() -> u32 { let y = mayfail(1)?; return y; } // failure-unhandled
+fn takes(f: u32) -> u32 { return f; }
+fn c1() -> u32 { return takes(|x| x); } // type-needed
+fn c3() -> Piece { return .word; } // argument-mismatch
+fn c4(o: own[Node]) -> u64 { let a = [o; 2]; return 1; } // not-constant
+fn c5() -> Piece { return .bogus; } // name-unknown

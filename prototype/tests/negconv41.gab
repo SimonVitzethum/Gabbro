@@ -1,0 +1,22 @@
+// repro convert i128->i32 range check
+pub union E {
+    overflow;
+    ok;
+}
+pub fn narrow(x: i128) -> i32 else E {
+    return convert::[i32](x) else fail .overflow;
+}
+fn t() -> bool on test {
+    let r = narrow(2147483648) else e {
+        return match e {
+            .overflow => true;
+            _ => false;
+        }
+    }
+    let _ = r;
+    return false;
+}
+fn t2() -> bool on test {
+    let r = narrow(41) else return false;
+    return r == 41;
+}

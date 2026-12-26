@@ -1,0 +1,8 @@
+pub union Shape { square(u32); line(u32); empty; }
+pub fn a1(s: Shape) -> u32 { if let .square(n) = s && n > 3 && n < 9 { return n; } return 0; }
+pub fn a2(s: Shape) -> u32 { return if let .square(n) = s && n > 3 { n } else { 1 } }
+pub fn a3(s: Shape) -> u32 ensures result <= 9 { if let .square(n) = s && n < 9 { return n; } else if let .line(m) = s && m < 5 { return m; } else { return 9; } }
+pub fn b1(s: Shape) -> u32 ensures result <= 7 { if let .square(n) = s && n < 9 { return n; } return 0; } // ensures-unproven
+pub fn b2(s: Shape) -> u32 { if let .square(n) = s && n < 9 { return 1; } return n; } // name-unknown
+pub fn b3(s: optional[own[u32]]) { if let .some(p) = s && *p > 3 { p.free(); } } // value-leaked
+pub fn b4(s: Shape) -> u32 { if let .square(n) = s && n { return n; } return 0; } // type-mismatch

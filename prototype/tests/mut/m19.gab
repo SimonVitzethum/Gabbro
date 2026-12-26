@@ -1,0 +1,37 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare fetch_add: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut shuffle = memory.allocate_slice::[u64](7) else return;
+let mut z = shuffle.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { shuffle.free(); return; }
+log.send(2);
+fetch_add.send(1);
+let l2 = shuffle[i];
+if l2 > 0 && l2 - 1 < 8 && n >= 1 && 9 / n > 2 {
+let mut a3 = memory.allocate_slice::[u64](n as usize % 9) else {
+shuffle.free();
+return;
+}
+a3.free();
+}
+if j <= 2 && n >= 3 {
+let mut a6 = memory.allocate_slice::[u64]((z / z)) else {
+log.send(7);
+shuffle.free();
+return;
+}
+a6.free();
+let q1 = j % n;
+assert q1 < n && q1 <= j;
+}
+shuffle.free();
+}

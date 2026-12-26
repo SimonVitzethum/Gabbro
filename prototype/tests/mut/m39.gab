@@ -1,0 +1,52 @@
+declare cpu: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: cpu) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut d16 = xs.len;
+let s0 = second.ask(1); let s1 = s0.poll(1) else { xs.free(); return; }
+log.send(0);
+audit.send(1);
+while j != 0 decreases j {
+if ((0 +% 1) <= ((((i)) % ((((9)) % ((i % 7 + 0)) % 7 + 1)))) -% (i)) {
+}
+if n <= 2 && i >= 0 {
+let q4 = n / i;
+assert q4 <= 2 && q4 <= n;
+j = j +% i;
+}
+j = j - 1;
+}
+if i <= 7 && 1 <= j && j <= 3 {
+if n <= 64 && 1 <= j && j <= 3 {
+let q2 = n * j;
+assert n <= q2 && q2 <= 192;
+i = i +% i;
+}
+let mut a7 = memory.allocate_slice::[u64](0) else {
+log.send(7);
+xs.free();
+return;
+}
+audit.send(j);
+let q1 = i * j;
+assert i <= q1 && q1 <= 21;
+a7.free();
+}
+if (9 - 1 == j) {
+while j < 3 invariant j <= 3 decreases 3 - j {
+j = j + 1;
+}
+} else {
+log.send(((((j) % 99 * (n) % 99) +% j) + (((((i) % 98)) * ((j) % 99)) % 99 + ((j -% i)) % 99)));
+}
+xs.free();
+}

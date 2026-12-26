@@ -1,0 +1,38 @@
+declare app: domain(level: .public, memory: 64);
+declare needed: party(level: .public);
+declare log: channel[u64] to needed;
+declare first: question[u64, u64] to needed;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut point = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+log.send(0);
+audit.send(1);
+if ((((((z) % 99)) + ((2) % 99) *% ((xs.len) % 99 * (0) % 99))) % 99 * (z) % 99) != 1 && (i + 2 != n) {
+} else {
+let p2 = second.ask((((((n) % 99 + (n) % 99))) -% ((i * point)) % ((((i) % 99 * (n) % 99) / (((n)) / ((2 % 7 + 1)) % 7 + 1)) % 7 + 1))); let w3: u64 = p2.poll(5) else {
+xs.free();
+while point != 0 decreases point {
+point = point - 1;
+}
+if i <= 64 && 1 <= i && i <= 8 {
+let q5 = i * i;
+assert i <= q5 && q5 <= 640;
+}
+return;
+}
+if i <= 63 && n >= 1 {
+let q1 = i % n;
+assert q1 < n && q1 <= i;
+}
+audit.send(i);
+}
+i = i + 1;
+xs.free();
+}

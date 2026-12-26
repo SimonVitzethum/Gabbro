@@ -1,0 +1,40 @@
+// app_0.gab
+
+type Row = secret[vec[u32, 4]];
+
+record State {
+    a: Row;
+    b: Row;
+    c: Row;
+    d: Row;
+}
+
+fn State.quarter_rounds(self: &mut State) {
+    self.a +%= self.b;
+    self.d = bits.rotate_left(self.d ^ self.a, 16);
+    self.c +%= self.d;
+    self.b = bits.rotate_left(self.b ^ self.c, 12);
+    self.a +%= self.b;
+    self.d = bits.rotate_left(self.d ^ self.a, 8);
+    self.c +%= self.d;
+    self.b = bits.rotate_left(self.b ^ self.c, 7);
+}
+
+pub fn chacha20_block(start: &State) -> State {
+    let mut s = start.copy();
+    for _ in 0 ..< 10 {
+        s.quarter_rounds();
+        s.b = simd.rotate_lanes::[1](s.b);
+        s.c = simd.rotate_lanes::[2](s.c);
+        s.d = simd.rotate_lanes::[3](s.d);
+        s.quarter_rounds();
+        s.b = simd.rotate_lanes::[3](s.b);
+        s.c = simd.rotate_lanes::[2](s.c);
+        s.d = simd.rotate_lanes::[1](s.d);
+    }
+    s.a +%= start.a;
+    s.b +%= start.b;
+    s.c +%= start.c;
+    s.d +%= start.d;
+    return s;
+}

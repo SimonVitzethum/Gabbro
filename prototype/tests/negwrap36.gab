@@ -1,0 +1,8 @@
+// tests/wrap.gab
+pub fn a() -> bool { return (9223372036854775808 +% 9) == 2; } // type-needed
+pub fn b(x: u64) -> bool { return 2 % (9223372036854775808 +% 9) == x; }
+pub fn c(x: u32) -> bool { return 2 / (4294967295 +% 1) == x; } // division-by-zero
+pub fn d(x: u64) -> bool { return x == 2 % (4294967296 *% 2); }
+pub fn e(x: u64) -> bool { return 2 / (9223372036854775808 +% 9) < x / 2; }
+pub fn f() { let y = 2 % (9223372036854775808 +% 9); } // type-needed
+pub fn g() -> bool { return 1 == 2; } // type-needed

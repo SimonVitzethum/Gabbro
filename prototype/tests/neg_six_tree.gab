@@ -1,0 +1,48 @@
+// The tree in an arena of the comparison.
+use gabbro.memory.arena, gabbro.memory.item, std.files;
+
+declare app: domain(memory: 1 << 20);
+
+record Node { key: i32; left: optional[item[Node]] = .none; right: optional[item[Node]] = .none; }
+
+const LARGEST: usize = 64;
+
+/// Adds `key` where it is not there yet. `nodes` begins with the root.
+fn insert(nodes: &mut own[arena[Node]], root: item[Node], key: i32) else Failed {
+    let mut here = root;
+    loop bounded LARGEST {
+        let node = *nodes.get(here)?;
+        if key == node.key { return; }
+        let next = if key < node.key { node.left } else { node.right }
+        if let .some(child) = next { here = child; continue; }
+        let fresh = nodes.add(Node(key))?;
+        let place = nodes.get_mut(here)?;
+        if key < node.key { place.left = .some(fresh); } else { place.right = .some(fresh); }
+        return;
+    } else fail Failed();
+}
+
+fn print_in_order(nodes: &arena[Node], from: optional[item[Node]], deepest: usize) else Failed
+    requires deepest <= LARGEST
+    decreases deepest
+{
+    let .some(at) = from else return;
+    if deepest == 0 { fail Failed(); }
+    let node = nodes.get(at)?;
+    print_in_order(nodes, node.left, deepest - 1)?;
+    files.print("{node.key} ")?;
+    print_in_order(nodes, node.right, deepest - 1)?;
+}
+
+fn run() else Failed {
+    let mut nodes = memory.allocate_arena::[Node](LARGEST)?;
+    defer nodes.free();
+    let root = nodes.add(Node(key: 5))?;
+    for key in [2, 8, 1, 9, 3] { insert(&mut nodes, root, key)?; }
+    print_in_order(&nodes, .some(root), LARGEST)?;
+}
+
+fn main() -> u8 on start {
+    run() else return 1;
+    return 0;
+}

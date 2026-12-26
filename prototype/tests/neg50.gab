@@ -1,0 +1,51 @@
+// What is written through a `&mut` that is held in a record, a union, an array or a scope is gone behind it.
+declare app: domain(level: .public, memory: 32 << 20);
+record Out;
+record P { x: u32; y: u32; }
+record H { r: &mut u32; k: u32; }
+record W { a: &mut P; b: &mut P; }
+record S { xs: &mut []u32; n: usize; }
+union V { one(&mut u32); none; }
+fn put(x: &mut u32) { *x = 5; }
+fn keep(p: &mut P) ensures p.y == old(p.y) { p.x = 9; }
+fn hold(p: &mut P) -> H from p ensures p.x == old(p.x) { return H(r: &mut p.x, k: 1); }
+fn both(p: &mut P, q: &mut P) -> W from p, q { return W(a: p, b: q); }
+fn swapped(p: &mut P, q: &mut P) -> W from p, q { return W(a: q, b: p); }
+fn half(xs: &mut []u32) -> S from xs { let n = xs.len; return S(xs, n); }
+fn a1(p: &mut P) { p.x = 1; let h = hold(p); *h.r = 2; assert p.x == 1; }  // assert-unproven
+fn a2(p: &mut P) { p.x = 1; let h = H(r: &mut p.x, k: 1); *h.r = 2; assert p.x == 1; }  // assert-unproven
+fn a3(p: &mut P) { p.x = 1; { let h = H(r: &mut p.x, k: 1); put(h.r); } assert p.x == 1; }  // assert-unproven
+fn a4(p: &mut P, q: &mut P) { p.x = 1; q.x = 1; let w = swapped(p, q); w.a.x = 2; assert q.x == 1; }  // assert-unproven
+fn a5(p: &mut P, q: &mut P) { p.x = 1; q.x = 1; let w = W(a: p, b: q); w.a.x = 2; assert p.x == 1; }  // assert-unproven
+fn a6(p: &mut P, q: &mut P) { p.x = 1; q.x = 1; let w = W(a: p, b: q); keep(w.b); assert q.x == 1; }  // assert-unproven
+fn a7(xs: &mut [4]u32) { xs[2] = 1; { let (l, r) = xs.split_mut(2); r[0] = 3; } assert xs[2] == 1; }  // assert-unproven
+fn a9(xs: &mut [4]u32, i: usize) requires i < 2 { xs[2] = 1; { let (l, r) = xs.split_mut(2); put(&mut r[i]); } assert xs[2] == 1; }  // assert-unproven
+fn b1(xs: &mut [4]u32) { xs[2] = 1; for x in xs { *x = 3; } assert xs[2] == 1; }  // clause-needed
+fn b2(p: &mut P) { p.x = 1; let v = V.one(&mut p.x); match v { .one(r) => { *r = 4; } .none => { } } assert p.x == 1; }  // assert-unproven
+fn b3(p: &mut P, c: bool) { p.x = 1; let mut r = &mut p.y; if c { r = &mut p.x; } *r = 7; assert p.x == 1; }  // assert-unproven
+fn b4(p: &mut P) { p.x = 1; let mut n: u32 = 0; let mut h = H(r: &mut p.x, k: 0); while n < 3 { *h.r = n; n += 1; } assert p.x == 1; }  // clause-needed
+fn b5(p: &mut P) { p.x = 1; let r = &mut p.x; let s = r; *s = 2; assert *r == 1; }  // assert-unproven
+fn b6(p: &mut P, q: &mut P, c: bool) { p.x = 1; q.x = 1; let mut r = p; if c { r = q; } r.x = 2; assert p.x == 1; }  // assert-unproven
+fn b7(p: &mut P) { p.x = 1; with jobs = parallel.scope() { job.spawn(jobs, p) else { } } assert p.x == 1; }  // assert-unproven
+fn job(p: &mut P) on worker(domain: app, count: 2) { p.x = 2; }
+fn pick(xs: &mut []u32, i: usize) -> &mut u32 from xs else Out { if i >= xs.len { fail Out(); } return &mut xs[i]; }
+fn b8(xs: &mut [4]u32) { xs[1] = 1; let r = pick(xs, 1) else return; *r = 2; assert xs[1] == 1; }  // assert-unproven
+fn b9(xs: &mut [4]u32) { xs[1] = 1; { let r = pick(xs, 1) else return; r.replace(2); } assert xs[1] == 1; }  // assert-unproven
+fn c1(h: &mut H) { *h.r = 1; h.k = 1; put(h.r); assert *h.r == 1; }  // assert-unproven
+fn c2(p: &mut P) { p.x = 1; { let mut h = H(r: &mut p.x, k: 1); c1b(&mut h); } assert p.x == 1; }  // assert-unproven
+fn c1b(h: &mut H) ensures h.k == old(h.k) { *h.r = 6; }
+fn c3(p: &mut P) { p.x = 1; let mut h = H(r: &mut p.x, k: 1); c1b(&mut h); assert *h.r == 1; }  // assert-unproven
+fn c4(p: &mut P) { p.x = 1; let mut hs: [1]H = [H(r: &mut p.x, k: 1)]; *hs[0].r = 2; assert p.x == 1; }  // assert-unproven
+fn c5(p: &mut P) { p.x = 1; { let r = &mut *p; r.x = 2; } assert p.x == 1; }  // assert-unproven
+fn c6(p: &mut P, q: &mut P) { p.x = 1; q.x = 1; { let a = p; let b = q; b.x = 3; } assert q.x == 1; }  // assert-unproven
+fn c7(xs: &mut [4]u32) { xs[3] = 1; { let mut rest: &mut []u32 = xs; while rest.len > 1 { rest = &mut rest[1 ..< rest.len]; } if rest.len == 1 { rest[0] = 2; } } assert xs[3] == 1; }  // clause-needed
+fn c8(p: &mut P) { p.x = 1; if false == false { let r = &mut p.x; *r = 2; } assert p.x == 1; }  // assert-unproven
+fn c9(p: &mut P) { let old_x = p.x; let r = &mut p.x; *r = 5; assert p.x == old_x; }  // assert-unproven
+fn d1(p: &mut P) { p.x = 1; let h = hold(p); put(h.r); assert p.x == 1; }  // assert-unproven
+fn d2(o: &mut optional[&mut u32]) { if let .some(r) = o { *r = 1; put(r); } }
+fn d3(p: &mut P) { p.x = 1; let o: optional[&mut u32] = .some(&mut p.x); if let .some(r) = o { *r = 2; } assert p.x == 1; }  // assert-unproven
+fn d4(p: &mut P) { p.x = 1; defer { p.x = 1; } let r = &mut p.x; *r = 3; assert p.x == 1; }  // assert-unproven
+fn d5(xs: &mut [4]u32, i: usize, j: usize) requires i < 4 && j < 4 { xs[i] = 1; xs[j] = 2; assert xs[i] == 1; }  // assert-unproven
+fn d6(xs: &mut [4]u32, i: usize) requires i < 4 { xs[1] = 1; let r = &mut xs[i]; *r = 2; assert xs[1] == 1; }  // assert-unproven
+fn d7(xs: &mut [2]P, i: usize) requires i < 2 { xs[1].x = 1; { let r = &mut xs[i]; keep(r); } assert xs[1].x == 1; }  // assert-unproven
+fn d8(p: &mut P) { p.x = 1; { let h = H(r: &mut p.x, k: 1); let g = h; *g.r = 2; } assert p.x == 1; }  // assert-unproven

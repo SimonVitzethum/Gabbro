@@ -1,0 +1,42 @@
+// What locks.all does not allow.
+static cells: [4]locked[u32] = [locked.new(0); 4];
+static later: locked[u32] after cells = locked.new(0);
+
+fn twice() uses wait, lock cells {
+    with held = locks.all(&cells) {
+        with one = cells[2].lock() { *one = held[0]; } // lock-order
+    }
+}
+
+fn wrong_way() uses wait, lock cells, lock later {
+    with l = later.lock() {
+        with held = locks.all(&cells) { *held[0] = *l; } // lock-order
+    }
+}
+
+fn after_one() uses wait, lock cells {
+    with one = cells[1].lock() {
+        with held = locks.all(&cells) { *held[0] = *one; } // lock-order
+    }
+}
+
+pub fn silent() { // contract-missing
+    with held = locks.all(&cells) { *held[0] = 1; }
+}
+
+static a: locked[u32] = locked.new(0);
+static b: locked[u32] = locked.new(0);
+
+pub fn waits_all(until: deadline) uses lock cells, wait event {
+    with held = locks.all(&cells) { *held[0] = 1; time.sleep_until(until); } // wait-misplaced
+}
+
+pub fn waits_both(until: deadline) else Failed uses lock a, lock b, wait event {
+    with held = locks.both(&a, &b)? { *held.first = 1; time.sleep_until(until); } // wait-misplaced
+}
+
+pub fn again() else Failed uses lock a, lock b, wait {
+    with held = locks.both(&a, &b)? {
+        with x = a.lock() { *x = 1; } // lock-order
+    }
+}

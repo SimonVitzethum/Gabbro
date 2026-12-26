@@ -1,0 +1,52 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut make = xs.len;
+log.send(0);
+audit.send(1);
+xs[(((make - xs.len))) / (1)] = make as u64;
+xs[j % 8] = 8;
+j = 1;
+let mut v11: u64 = j;
+if (1 <= make && make - 1 < 8) {
+i = i *% 5 as u64;
+while i >= 1 decreases i {
+i = i - 1;
+}
+let v18: u64 = 2;
+} else {
+j = 0; while j < 8 invariant 1 != 63 * 1 as u64 + 1 decreases 8 - j {
+j = j + 1;
+}
+j = j;
+make = make + 2;
+let unlink = second.ask(i); let mut w4 = unlink.poll(2) else {
+let mut mine_mut = memory.allocate_slice::[u64](1) else {
+j = j - 1;
+xs.free();
+return;
+}
+xs.free();
+mine_mut.free();
+return;
+}
+let mut a17 = memory.allocate_slice::[u64](2) else {
+xs.free();
+return;
+}
+let mut v5: u64 = j;
+a17.free();
+}
+j = j - 1;
+xs.free();
+}

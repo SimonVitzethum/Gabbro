@@ -1,0 +1,4 @@
+record Route { target: u32; }
+fn a() else Failed uses allocate { let r = memory.allocate(Route(target: 1))?; b(r)?; }
+fn b(r: own[Route]) else Rejected[own[Route]] { fail Rejected(value: r); }
+fn c() uses allocate { let r = memory.allocate(Route(target: 1)) else return; let x: u32 = r; } // value-leaked

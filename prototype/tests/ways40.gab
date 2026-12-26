@@ -1,0 +1,28 @@
+// A number that every way round makes smaller is found without a clause, over several functions too.
+const DEEPEST40: usize = 64;
+pub union Bad40 { deep; }
+pub fn sum40(text: &[]u8, depth: usize in 0 ..= 64) -> usize else Bad40 {
+    let mut total = product40(text, depth)?;
+    if text.len > 9 { total = total +| product40(text, depth)?; }
+    return total;
+}
+fn product40(text: &[]u8, depth: usize in 0 ..= 64) -> usize else Bad40 { return atom40(text, depth)?; }
+fn atom40(text: &[]u8, depth: usize in 0 ..= 64) -> usize else Bad40 {
+    if text.len == 0 { return 1; }
+    if depth == 0 { fail .deep; }
+    return sum40(&text[1 ..], depth - 1)?;
+}
+pub fn even40(n: usize) -> bool requires n <= 1 << 6 { return n == 0 || odd40(n - 1); }
+fn odd40(n: usize) -> bool requires DEEPEST40 >= n { return n != 0 && even40(n - 1); }
+pub fn small40(n: u8) -> bool { return n > 3 && small40(n - 1); }
+type Step40 = fn(left: usize) -> u64 requires left <= 9 decreases left;
+fn twice40(n: usize, f: Step40) -> u64 requires n <= 9 decreases n { return f(n); }
+pub fn again40(n: usize) -> u64 requires n <= 9 decreases n { return if n == 0 { 1 } else { twice40(n - 1, again40) } }
+interface Walk40 { fn walk40(self: &Self, n: usize) -> u64 requires n <= 9 decreases n; }
+record Wood40 { x: u32; }
+fn outer40(w: &dyn Walk40, n: usize) -> u64 requires n <= 9 decreases n { return if n == 0 { 1 } else { w.walk40(n - 1) } }
+implement Walk40 for Wood40 {
+    fn walk40(self: &Wood40, n: usize) -> u64 { return outer40(self, n) ^ self.x as u64; }
+}
+@tail pub fn jumps40(n: usize) -> u64 { if n == 0 { return 1; } return jumps40(n - 1); }
+fn run40() on thread(stack: 32768) { let _ = even40(9); let _ = again40(3); }

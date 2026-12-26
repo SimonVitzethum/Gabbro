@@ -1,0 +1,97 @@
+// lib/growing.gab
+
+pub record Table[V: type] {
+    places: own[[]optional[Item[V]]];
+    used: usize;
+    invariant used == sum_of(i in 0 ..< places.len: select(places[i].is_some(), 1, 0));
+}
+
+record Item[V: type] {
+    key: u64;
+    value: V;
+}
+
+fn nothing[V: type](i: usize) -> optional[Item[V]] {
+    return .none;
+}
+
+pub fn Table.create[V: type](capacity: usize) -> Table[V] else OutOfMemory
+    ensures result.places.len == capacity && result.used == 0
+    uses allocate
+{
+    let places: own[[]optional[Item[V]]] = memory.allocate_with(capacity, nothing)?;
+    return Table(places: places, used: 0);
+}
+
+pub fn Table.add[V: type](self: &mut Table[V], key: u64, value: V) else Rejected[V] uses allocate {
+    if self.used == self.places.len {
+        self.grow() else {
+            fail Rejected(value: value);
+        }
+    }
+    let i = self.free_place(key);
+    self.places[i] = .some(Item(key: key, value: value));
+    self.used += 1;
+}
+
+pub fn Table.remove[V: type](self: &mut Table[V], key: u64) -> optional[V] {
+    for i in 0 ..< self.places.len {
+        match self.places[i].take() {
+            .none => { }
+            .some(item) => {
+                if item.key == key {
+                    self.used -= 1;
+                    return .some(item.value);
+                }
+                self.places[i] = .some(item);
+            }
+        }
+    }
+    return .none;
+}
+
+fn Table.free_place[V: type](self: &Table[V], key: u64) -> usize
+    requires self.used < self.places.len
+    ensures result < self.places.len && !self.places[result].is_some()
+{
+    let first = (key % self.places.len as u64) as usize;
+    for i in first ..< self.places.len
+        invariant forall k in first ..< i: self.places[k].is_some()
+    {
+        if !self.places[i].is_some() {
+            return i;
+        }
+    }
+    for i in 0 ..< first
+        invariant forall k in 0 ..< i: self.places[k].is_some()
+    {
+        if !self.places[i].is_some() {
+            return i;
+        }
+    }
+    assert false;
+}
+
+fn Table.grow[V: type](self: &mut Table[V]) else OutOfMemory
+    ensures self.used < self.places.len
+    uses allocate
+{
+    if self.places.len > 1 << 40 {
+        fail OutOfMemory();
+    }
+    let mut larger = Table.create::[V](self.places.len * 2 + 8)?;
+    for i in 0 ..< self.places.len
+        invariant larger.used <= i && larger.places.len > self.places.len
+    {
+        match self.places[i].take() {
+            .none => { }
+            .some(item) => {
+                let place = larger.free_place(item.key);
+                larger.places[place] = .some(item);
+                larger.used += 1;
+            }
+        }
+    }
+    self.used = larger.used;
+    self.places.replace(larger.places).free();
+}

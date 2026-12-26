@@ -1,0 +1,18 @@
+// platform/virt_riscv.gab
+use drivers.ns16550.Ns16550;
+use drivers.ns16550.Registers;
+use kernel.board.Board;
+use kernel.board.Console;
+
+declare virt_riscv: platform(
+    architecture: .riscv64, byte_order: .little, page_sizes: [4096, 1 << 21, 1 << 30], translation_levels: 3,
+    processors: 1, boot: .direct, memory: [area(start: 0x8000_0000, size: 0x0800_0000)],
+    reserved: [area(start: 0x8000_0000, size: 0x0020_0000)],
+    interrupt_controller: .platform_level(address: 0x0C00_0000), timer: .per_processor(line: 5),
+    has: [.device_coherent]);
+
+declare uart0: device[Registers[u8, 1]](window: 0x1000_0000);
+
+implement Board for virt_riscv {
+    declare console: driver[Console](Ns16550(uart: uart0, divisor: 2));
+}

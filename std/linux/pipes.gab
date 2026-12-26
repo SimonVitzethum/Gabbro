@@ -1,0 +1,42 @@
+// std.pipes of this system: pipes to other programs. One end stays here, the other is a `Handle` that is given away, by
+// `programs.start` for instance. Each operation has the deadline at which it ends, for the program at the other end may
+// neither read nor write and never end. The end here is read and written like a connection.
+
+use std.linux.calls, std.linux.files, std.linux.sockets, std.sockets.Reading, std.sockets.Writing;
+
+/// Reads what another program writes; its end is the end of that program or of its interest.
+pub record Incoming { half: sockets.Incoming; }
+
+/// Writes what another program reads.
+pub record Outgoing { half: sockets.Outgoing; }
+
+/// A pipe whose writing end is given away.
+pub fn incoming() -> (here: Incoming, there: files.Handle) else sockets.SocketError
+    uses allocate, ask host.system
+{
+    let (reading, writing) = files.pipe()?;
+    defer else writing.close();
+    return here: Incoming(half: sockets.incoming_of(reading)?), there: writing;
+}
+
+/// A pipe whose reading end is given away.
+pub fn outgoing() -> (here: Outgoing, there: files.Handle) else sockets.SocketError
+    uses allocate, ask host.system
+{
+    let (reading, writing) = files.pipe()?;
+    defer else reading.close();
+    return here: Outgoing(half: sockets.outgoing_of(writing)?), there: reading;
+}
+
+pub fn Incoming.close(self: Incoming) uses ask host.system { self.half.close(); }
+
+/// The other program finds the end after what was written.
+pub fn Outgoing.close(self: Outgoing) uses ask host.system { self.half.close(); }
+
+implement Reading for Incoming {
+    fn source(self: &mut Self) -> sockets.Source from self { return self.half.source(); }
+}
+
+implement Writing for Outgoing {
+    fn sink(self: &mut Self) -> sockets.Sink from self { return self.half.sink(); }
+}

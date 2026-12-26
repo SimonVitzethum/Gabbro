@@ -1,0 +1,26 @@
+// `unchanged` compares with the entry, so it has no code, and a float is compared by its bits.
+
+pub record Gauge { reading: f32; count: u32; }
+
+pub fn reset(self: &mut Gauge) // ensures-unproven
+    ensures unchanged(self.reading, self.count)
+{
+    self.count = 0;
+}
+
+pub fn zeroed(self: &mut Gauge) // ensures-unproven
+    ensures unchanged(self.reading)
+{
+    if self.reading == 0.0 { self.reading = 0.0; }
+}
+
+pub fn before(self: &mut Gauge) -> bool {
+    self.count = 1;
+    return unchanged(self.count); // name-unknown
+}
+
+pub fn tested(self: &mut Gauge) -> bool {
+    self.count = 1;
+    check unchanged(self.count) else return false; // check-impossible
+    return true;
+}

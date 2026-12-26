@@ -1,0 +1,237 @@
+record P { x: u32; y: u32; }
+record Big { a: [32]u64; }
+record Lin { page: own[pages]; }
+record Fl { f: f32; }
+record E1; record E2;
+union U { one(u32); two(a: u32, b: u64); three; }
+union UL { some_page(page: own[pages], n: u32); empty; }
+union W1 { wrap(OutOfMemory); other; }
+union W2 { wrap(OutOfMemory); again(OutOfMemory); }
+interface Named { fn id(self: &Self) -> u32; }
+implement Named for P { fn id(self: &P) -> u32 { return self.x; } }
+type Op = fn(a: u32) -> u32 requires a < 10 costs 100;
+fn op_ok(a: u32) -> u32 requires a < 20 costs 50 { return a; }
+fn op_more(a: u32) -> u32 requires a < 5 costs 50 { return a; }
+
+// 6.2
+fn a1(a: u8, b: u8) -> u8 { if a < 100 && b < 100 { return a + b; } return 0; }
+pub fn b1(a: u8, b: u8) -> u8 { return a + b; } // overflow-possible
+fn a2(a: u8, b: u8) -> u8 { return a +% b; }
+fn a3(a: u8, b: u8) -> u8 else Overflow { return (a +? b)?; }
+fn b3(a: u8, b: u8) -> u8 { return a +? b; } // failure-unhandled
+fn a4(a: u32, b: u32) -> u32 { if b != 0 { return a / b; } return 0; }
+pub fn b4(a: u32, b: u32) -> u32 { return a / b; } // division-by-zero
+pub fn b5(a: i32) -> i32 { return a / -1; } // division-by-zero
+fn a5(a: i32) -> i32 { if a > -100 { return a / -1; } return 0; }
+fn a6(a: u32, b: u32) -> u32 { if b < 32 { return a >> b; } return 0; }
+pub fn b6(a: u32, b: u32) -> u32 { return a >> b; } // overflow-possible
+fn b7(a: u32, b: u64) -> bool { return a == b; } // type-mismatch
+fn a8(xs: &[]u32, i: usize) -> u32 { if i < xs.len { return xs[i]; } return 0; }
+pub fn b8(xs: &[]u32, i: usize) -> u32 { return xs[i]; } // index-unproven
+fn a9(a: u32) -> u8 { if a < 256 { return a as u8; } return 0; }
+pub fn b9(a: u32) -> u8 { return a as u8; } // overflow-possible
+fn a10(a: u16) -> f32 { return a as f32; }
+pub fn b10x(a: u32) -> f32 { return a as f32; } // overflow-possible
+fn a10x(a: u32) -> f64 { return a as f64; }
+fn a10y(a: u32) -> f32 { return float.round_to::[f32](a, .nearest); }
+fn a10z(a: u32 in 0 ..= 1 << 20) -> f32 { return (a * 256) as f32; }
+fn b10(a: f32) -> u32 { return a as u32; } // type-mismatch
+fn a11(a: u64) -> u8 else Overflow { return convert::[u8](a)?; }
+fn b11(a: u64) -> u8 { return convert::[u8](a); } // failure-unhandled
+fn a12(a: f32) -> u8 { return saturate::[u8](a); }
+const C12: u8 = 300 - 100;
+const D12: u8 = 300; // overflow-possible
+fn a13(v: vec[u32, 4], w: vec[u32, 4]) -> vec[u32, 4] { return v +% w; }
+fn a14[T: floating](x: T) -> T { return x * 0.1; }
+// 6.3
+fn b15(v: vec[secret[u32], 4]) { } // type-mismatch
+fn a15(v: secret[vec[u32, 4]]) { }
+fn a16(v: vec[f32, 4]) -> vec[f32, 4] { return v * 2.0; }
+record R17 { v: vec[f32, .native]; } // not-constant
+record R18 { v: vec[f32, 8]; }
+fn a18(a: u32, b: u32) -> u32 { let s: u32; if a < b { s = a; } else { s = b; } return s; }
+fn b18(a: u32, b: u32) -> u32 { let s: u32; if a < b { s = a; } return s; } // read-before-write
+fn b19(a: u32) -> u32 { let s: u32; s = a; s = 2; return s; } // assign-immutable
+pub fn b20(xs: &[]f32) -> f32 { for p in simd.chunks_of::[4](xs) { let v = p.load(); return v[0]; } return 0.0; } // requires-unproven
+fn a20(xs: &[]f32) -> f32 { for p in simd.chunks_of::[4](xs) { let v = p.load_or(0.0); return v[0]; } return 0.0; }
+fn b21(x: f32 in 0 ..< 2) { } // type-mismatch
+fn a22(x: flushed[f32]) -> f32 { return (x * x) as f32; }
+// 6.4
+fn a23() -> u32 { let p = P(x: 1, y: 2); return p.x; }
+fn b23() -> u32 { let p = P(x: 1); return p.x; } // argument-mismatch
+fn b24() -> u32 { let p = P(1, 2); return p.x; } // argument-mismatch
+record F25 { f: u32; } // name-twice
+fn F25.f(self: &F25) -> u32 { return 0; }
+fn b26(b: &Big) -> u64 { let c = *b; return c.a[0]; } // large-copy
+fn a26(b: &Big) -> u64 { let c = b.copy(); return c.a[0]; }
+fn b27(p: own[pages]) { } // value-leaked
+fn a27(p: own[pages]) { p.free(); }
+fn b28(p: own[pages]) { p.free(); p.free(); } // used-after-move
+fn b29[T: plain](x: &T) -> T { return *x; } // large-copy
+fn a29[T: small](x: &T) -> T { return *x; }
+fn a30[T: number](x: T, y: T) -> bool { return x < y; }
+fn b30[T: number](x: T, y: T) -> T { return x + y; } // type-mismatch
+fn a31[T: integer](x: T, y: T) -> T { return x +% y; }
+fn b32(l: &mut Lin) -> own[pages] { return l.page; } // value-leaked
+fn a32(l: &mut Lin, new: own[pages]) -> own[pages] { return l.page.replace(new); }
+fn a33(o: &mut optional[own[pages]]) -> optional[own[pages]] { return o.take(); }
+record B34 { x: &u32; } 
+fn only[T: plain](x: T) { }
+fn a35(p: P) { only(p); }
+fn b35(p: own[pages]) { only(p); } // type-mismatch
+// 6.5
+fn a36(u: U) -> u64 { match u { .one(other) => { return other as u64; } .two(b, _) => { return b; } .three => { return 0; } } }
+fn b36(u: U) -> u64 { match u { .one(v) => { return v as u64; } .two(x, y) => { return y; } .three => { return 0; } } } // name-unknown
+fn a37(u: U) -> u64 { match u { .one(v) => { return v as u64; } .two(b: q, a) => { return q; } .three => { return a4(1, 2) as u64; } } }
+fn b38(u: U) -> u32 { match u { .one(v) => { return v; } } } // match-inexact
+fn b39(u: U) -> u32 { match u { .one(v) => { return v; } .one(v) => { return v; } _ => { return 0; } } } // match-inexact
+fn b40(u: U) -> u32 { match u { .one(v) => { return v; } .two(a) => { return a; } .three => { return 1; } _ => { return 0; } } } // match-inexact
+fn a40(u: U) -> u32 { match u { .one(v) => { return v; } _ => { return 0; } } }
+fn a41(x: u32) -> u32 { match x { 0 => { return 1; } 1 ..< 9 => { return 2; } _ => { return 3; } } }
+fn b41(x: u32) -> u32 { match x { 0 => { return 1; } 1 ..< 9 => { return 2; } } } // match-inexact
+fn b42(x: u32) -> u32 { match x { 0 ..< 5 => { return 1; } 3 ..< 9 => { return 2; } _ => { return 3; } } } // match-inexact
+fn b43(u: U) -> u32 { return u.v; } // name-unknown
+fn b44() { let x = .three; } // type-needed
+fn a44() { let x = U.three; }
+fn b45(u: UL) { match u { .some_page(n) => { } .empty => { } } } // value-leaked
+fn a45(u: UL) { match u { .some_page(page, _) => { page.free(); } .empty => { } } }
+fn b46(u: U) -> u32 { match u { .two(a, a: b) => { return b; } _ => { return 0; } } } // name-twice
+fn a47(o: optional[u32]) -> u32 { match o { .some(item) => { return item; } .none => { return 0; } } }
+// 6.6
+layout L48 { a: u32 at 0; b: u16 at 2; } // field-misplaced
+@size(4) layout L49 { a: u32 at 2; } // field-misplaced
+@size(8) layout L50 { a: be[u32] at 0; b: u8 at 4 { c: u4 at 0; d: u4 at 4; } }
+layout L51 { b: u8 at 0 { c: u4 at 0; d: u4 at 3; } } // field-misplaced
+fn a50(l: &L50) -> u32 { return l.a; }
+fn a52(b: &[]u8) -> u32 { let l = decode::[L50](b) else return 0; return l.a; }
+fn b52(b: &[]u8) -> u32 { let l = decode::[L50](b); return l.a; } // failure-unhandled
+// 6.7
+pub fn b53(a: &mut []u8, b: &[]u8) { a.copy_from(b); } // length-mismatch
+fn a53(a: &mut []u8, b: &[]u8) requires a.len == b.len { a.copy_from(b); }
+fn b54(a: &[]u8, i: i32) -> u8 { return a[i]; } // type-mismatch
+fn a54(a: &[300]u8, i: u8) -> u8 { return a[i]; }
+fn a55(a: &mut []u32) { if a.len > 3 { a.swap(1, 2); } }
+pub fn b55(a: &mut []u32) { let (left, right) = a.split_mut(9); } // requires-unproven
+fn a56(a: &[4]u32) -> u32 { return a3x(a); }
+pub fn a3x(a: &[]u32) -> u32 { return a.len as u8 as u32; } // overflow-possible
+fn a57(m: &view[f32, 2]) -> f32 { if m.extents[0] > 3 && m.extents[1] > 5 { return m[2, 5]; } return 0.0; }
+fn b57(m: &view[f32, 2]) -> f32 { if m.extents[0] > 3 && m.extents[1] > 5 { return m[5, 2]; } return 0.0; } // index-unproven
+// 6.8
+fn b58() { let x = 5; } // type-needed
+fn a58() { let x: u16 = 5; }
+fn b59() { let x: u8 = 256; } // overflow-possible
+fn b60() { let x = 1.5; } // type-needed
+fn b61(a: own[pages], b: own[pages]) -> bool { let r = a == b; a.free(); b.free(); return r; } // type-mismatch
+fn a61(a: P, b: P) -> bool { return a == b; }
+fn b62(a: bool, b: bool) -> bool { return a < b; } // type-mismatch
+fn b63(a: bool, b: bool) -> bool { return a ==> b; } // type-mismatch
+fn a63(a: bool, b: bool) requires a ==> b { }
+fn b64(a: u32) -> u32 { return -a; } // type-mismatch
+fn a64(a: i32) -> i32 { if a > 0 { return -a; } return 0; }
+fn b65(a: f32) -> f32 { return ~a; } // type-mismatch
+fn b66(a: u32) -> u32 { return *a; } // type-mismatch
+fn b67() { let x: u32 = 1; let y = &mut x; } // assign-immutable
+fn a67() { let mut x: u32 = 1; let y = &mut x; *y = 2; }
+fn b68(a: &[]u32) { if a.len > 3 { let b = a[1 ..< 2]; } } // type-mismatch
+fn a68(a: &[]u32) { if a.len > 3 { let b = &a[1 ..< 2]; } }
+fn b69(a: bool) -> u32 { return a as u32; } // type-mismatch
+fn b70(a: &u32) -> usize { return a as usize; } // type-mismatch
+fn a71(x: u32 in 0 ..< 5) -> u32 { return x; }
+fn a72(x: u32) -> u32 { if x < 5 { return a71(x); } return 0; }
+pub fn b72(x: u32) -> u32 { return a71(x); } // overflow-possible
+fn wants_ref(x: &u32) { }
+fn wants_slice(x: &[]u32) { }
+fn wants_pages(x: &pages) { }
+fn wants_dyn(x: &dyn Named) { }
+fn wants_secret(x: secret[u32]) { }
+pub fn wants_plain(x: u32) { }
+fn a73(x: &mut u32) { wants_ref(x); }
+fn b73(x: &u32) { let y: &mut u32 = x; } // type-mismatch
+fn a74(x: &[4]u32) { wants_slice(x); }
+fn a75(p: &own[pages]) { wants_pages(p); }
+fn a76(p: &P) { wants_dyn(p); }
+fn b76(p: &Big) { wants_dyn(p); } // type-mismatch
+fn a77(x: u32) { wants_secret(x); }
+fn b77(x: secret[u32]) { wants_plain(x); } // flow-forbidden
+fn a78() -> Op { return op_ok; }
+fn b78() -> Op { return op_more; } // contract-mismatch
+fn first_of[T: type](xs: &[]T) -> usize { return xs.len; }
+fn zero_of[T: zeroable]() { }
+fn a79(xs: &[]u32) -> usize { return first_of(xs); }
+fn b79() { zero_of(); } // type-needed
+fn a79b() { zero_of::[u32](); }
+fn two(a: u32, b: u32) -> u32 { return a; }
+fn a80() -> u32 { return two(1, b: 2); }
+fn b80() -> u32 { return two(1, c: 2); } // argument-mismatch
+fn b81() -> u32 { return two(1); } // argument-mismatch
+fn b82() -> u32 { return two(1, 2, 3); } // argument-mismatch
+fn b83() -> u32 { return two(1, a: 2); } // argument-mismatch
+fn b84(a: bool) -> u32 { if a { return 1; } } // return-missing
+fn a84(a: bool) -> u32 { if a { return 1; } assert a; return 2; } // assert-unproven
+fn b85(a: u32) { a = 2; } // assign-immutable
+// 7.1
+pub fn b86() { let p = pages.allocate(1) else return; p.free(); } // contract-missing
+pub fn a86() uses allocate { let p = pages.allocate(1) else return; p.free(); }
+fn b87() uses telephone { } // name-unknown
+fn a88(x: u32) -> u32 ensures result == x { return x; }
+fn b88(x: u32) -> u32 ensures result == x { return 1; } // ensures-unproven
+fn a89(x: u32) -> u32 else E1 ensures else x > 5 { if x > 5 { fail E1(); } return x; }
+fn b89(x: u32) -> u32 else E1 ensures else x > 5 { fail E1(); } // ensures-unproven
+// 7.2
+fn b90(x: u32) { assert x < 5; } // assert-unproven
+fn a90(x: u32) requires x < 4 { assert x < 5; }
+fn a91(x: u32) requires x + 1 > x { }
+fn b92(a: &[]u32) requires forall i in 0 ..< a.len: a[i + 1] == 0 { } // clause-form
+fn a92(a: &[]u32) requires forall i in 0 ..< a.len: a[i] == 0 { }
+fn b93(a: &[]u32) requires forall i, j in 0 ..< a.len: i < j ==> a[i] < a[j] { } // clause-form
+fn a93(a: &[]u32) requires forall i, j in 0 ..< a.len: i <= j ==> a[i] <= a[j] { }
+fn b94(a: &[]u32, b: &[]u32) requires forall i in 0 ..< a.len: exists j in 0 ..< b.len: a[i] == b[j] { }
+fn a94(a: &[8]u32) requires forall i in 0 ..< 7: a[i + 1] > a[i] { }
+fn b95(a: &[]u32, b: &[]usize) requires forall i in 0 ..< b.len: a[b[i] + 1] == 0 { } // clause-form
+fn a96(a: usize, b: usize) requires a < 1000 && b < 1000 { assert a * b <= 1000 * 1000; }
+fn b97(a: u32) { assert false; } // assert-unproven
+// 7.3
+fn b98(x: &out u32) { } // out-unwritten
+fn a98(x: &out u32) { *x = 1; }
+fn b99(x: &u32, y: &u32) -> &u32 { return x; } // source-missing
+fn a99(x: &u32, y: &u32) -> &u32 from x { return x; }
+fn b100() -> &u32 from program { let x: u32 = 1; return &x; } // borrow-escapes
+fn both(a: &mut u32, b: &mut u32) { }
+fn b101() { let mut x: u32 = 1; both(&mut x, &mut x); } // borrow-conflict
+fn a101() { let mut p = P(x: 1, y: 2); both(&mut p.x, &mut p.y); }
+pub fn b102(xs: &mut [8]u32, i: usize in 0 ..< 8, j: usize in 0 ..< 8) { both(&mut xs[i], &mut xs[j]); } // borrow-conflict
+fn a102(xs: &mut [8]u32, i: usize in 0 ..< 8, j: usize in 0 ..< 8) { if i != j { both(&mut xs[i], &mut xs[j]); } }
+fn b103() -> u32 { let mut x: u32 = 1; let y = &x; x = 2; return *y; } // borrow-conflict
+fn a103() -> u32 { let mut x: u32 = 1; let y = &x; let z = *y; x = 2; return z; }
+fn b104(x: &u32) -> &mut u32 from x { return x; } // source-missing
+// 7.4
+fn b105() { let x: u32 = 1; named(&x); } // type-mismatch
+fn named[T: Named](x: &T) { }
+fn a105(p: &P) { named(p); }
+implement Named for E2 { fn id(self: &E2) -> u32 { return 1; } }
+implement Named for E2 { fn id(self: &E2) -> u32 { return 2; } } // made-twice
+// 7.5
+fn a106(f: Op) -> u32 { return f(3); }
+pub fn b106(f: Op, a: u32) -> u32 { return f(a); } // requires-unproven
+// 7.6
+fn b107(a: u32) -> u32 { return b107(a); } // no-measure
+fn a107(a: u32) -> u32 requires a <= 64 { if a == 0 { return 0; } return a107(a - 1); }
+@tail fn b108(a: u32) -> u32 { if a == 0 { return 0; } let r = b108(a - 1); return r; } // attribute-impossible
+@tail fn a108(a: u32) -> u32 { if a == 0 { return 0; } return a108(a - 1); }
+// 7.7
+fn a109(xs: &[]u32) -> usize { let mut i: usize = 0; while i < xs.len && xs[i] != 7 { i += 1; } return i; }
+pub fn b110(xs: &mut []u32, n: usize) requires xs.len == 2 * n { let mut i: usize = 0; let mut k: usize = 0; while k < n { xs[i] = 1; i = 2 * k; k += 1; } } // clause-needed
+// 8, the short failures
+fn a111() else Failed { let p = pages.allocate(1)?; p.free(); }
+fn a112() else W1 { let p = pages.allocate(1)?; p.free(); }
+fn b112() else W2 { let p = pages.allocate(1)?; p.free(); } // type-mismatch
+fn b113(p: own[pages], q: own[pages]) -> own[pages] else Failed { let r = pages.join(p, q)?; return r; } // value-leaked
+fn b114() else P { let p = pages.allocate(1)?; p.free(); } // type-mismatch
+pub fn b10z(a: u16) -> f16 { return (a & 0xFFE0) as f16; } // overflow-possible
+pub fn a10w(a: u16) -> f16 { return ((a >> 1) & 0x7FF0) as f16; }
+fn both_run(a: bool, b: bool, x: u8) -> bool ensures result == (a && b || x > 3) { return (a & b) | (x > 3); }
+fn one_of(a: bool, b: bool) -> bool ensures result == (a != b) { return a ^ b; }
+pub fn one_wrong(a: bool, b: bool) -> bool ensures result == (a || b) { return a ^ b; } // ensures-unproven
+fn no_sum(a: bool, b: bool) -> bool { return a + b; } // type-mismatch
+fn hidden(a: secret[u64], b: secret[u64]) -> secret[bool] { return (a == b) | (a > b); }
+fn hidden_sum(a: secret[u64], b: secret[u64]) -> secret[bool] { return (a == b) + (a > b); } // type-mismatch

@@ -11,17 +11,19 @@ A Gabbro user writes only the logic of their own program and selects named catal
 environment; everything else — memory safety, race freedom, locks, declared contracts and invariants, bounds,
 isolation, information flow, in concurrent runs and on every target — is carried by the language. The checker decides
 every clause that can be written (accept, refuse with a counterexample, or refuse as not decided within the step limit the
-program states); there are no proofs of clauses and no user premise, and no clause is checked at run time unless the
-program writes that check itself, with the path taken when it fails.
+program states); there are no proofs of clauses and no user premise (theorems beyond clauses are optional for a
+program and proved in Lean about the exported text, PERFECT-MODEL §8.8), and no clause is checked at run time unless
+the program writes that check itself, with the path taken when it fails.
 
 **Every error that can occur is a defect of the language.** If a run of an accepted program can break a guarantee, the
 model, the checker or the compiler is wrong and is repaired there — the checker refuses, or the model makes the
 violation visible so the goal theorem cannot be proved. It is never booked as intended behaviour, an accepted gap,
 "not claimed" or the program's own logic.
 
-Order of work: the goal theorem over the Lean model in `core/` → a checker and compiler verified down to the bytes
-(the seed chain: a proved translation to x86-64, a first compiler in Gabbro, then the end compiler) → a kernel in Gabbro, with no assembly anywhere. Never say "Gabbro is
-verified" before the deployed checker and compiler are the ones in the statement.
+Order of work: the goal theorem over the Lean model in `core/` → a checker and compiler verified down to the bytes (the
+proved translation `translate` to x86-64 → the first compiler C1 in Gabbro → the end checker → the end compiler) → a
+kernel in Gabbro, with no assembly anywhere. Never say "Gabbro is verified" before the deployed checker and compiler are
+the ones in the statement.
 
 ## 2. The goal theorem — never weaken it
 
@@ -71,10 +73,12 @@ definitions and statements only, under a size guard.
   `grep -rnwE 'simp|simp_all|simpa' <files> | grep -vE '(simp|simp_all|simpa) only|@\[simp'` must be empty.
 - **Fast proofs:** every declaration in seconds (`maxHeartbeats` 100000), every module well under two minutes and 2 GiB.
   Never evaluate strings, whole programs, runs or images in the kernel; prove from general lemmas and the program's
-  text/code facts. A slow module is a finding. One exception: the equation `translate C1 = bytes` of the bootstrap
-  image (PERFECT-MODEL §8.7 item 6), checked function by function under the same limits.
+  text/code facts. A slow module is a finding. Two exceptions: the equation `translate C1 = bytes` of the
+  bootstrap image and the check of its certificate `confirm C1 c = true` (PERFECT-MODEL §8.7 item 7), each function by
+  function under the same limits.
 - **Factor, don't multiply:** a recurring proof pattern becomes one general lemma. Never generate Lean text with a
-  script.
+  script, except the exported forms and definitions of PERFECT-MODEL §8.8 and their equations, which lie outside `core/`
+  and pass the same guards.
 - **Tactics that hold:** `split`, not `split_ifs`; `cases h : … with` for `Except`/`Option`; `match`/`termination_by` for
   recursion; generalise a fixed index of an indexed family; a dependent `match` used in a statement is a named
   function (two inline copies are two different constants).
@@ -150,10 +154,14 @@ was measured. Estimates as ranges with the critical path.
 
 | What | Where |
 |---|---|
-| The goal, the model and the way there (binding) | `dokumente/PERFECT-MODEL.md` |
+| The goal, the model and the way there (binding) | `dokumente/PERFECT-MODEL.md`; its §8.8 `dokumente/MODEL-PROGRAM-PROOFS.md`, its §8.9 `dokumente/MODEL-CRYPTO.md` |
 | The goal statement | `core/Core/Trusted/Goal/Statement.lean`, `StatementNonVacuous.lean` |
 | The trusted base (tier 1) | `core/Core/Trusted/` without `Proofs/` |
 | Architecture of the trusted base | `dokumente/PLAN-TRUSTED-BASE.md` |
 | Tests against hardware and attackers (no part of any proof) | `tests/README.md` |
-| Plans | `dokumente/` (`PLAN-COMPILER-READY.md` first) |
+| The prototype of checker and compiler, for trying and planning the language; temporary, unverified, deleted when the ones of the model exist | `prototype/README.md` |
+| The steps, their gates and the critical path | `dokumente/PERFECT-MODEL.md` §8 |
+| Checker and compiler as programs, cryptography as a library, the kernel | `dokumente/PLAN-COMPILER-READY.md` |
+| The IR and the machine layer of the end compiler | `dokumente/MACHINE-IR-PLAN.md` |
+| Syntax and rules of the language; the search of the checker | `dokumente/SYNTAX.md`; `dokumente/CLAUSE-SEARCH.md` |
 | The acceptance | `instrumente/abnahme.py` |

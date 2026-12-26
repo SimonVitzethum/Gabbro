@@ -1,0 +1,24 @@
+// The borrows of a call begin together, when its arguments are there. A place that one of them names is read by the
+// arguments behind it and changed by none: what it reaches may have ended or moved by then.
+use std.list.List;
+record Node41 { pub value: u64; }
+record Tree41 { pub root: own[Node41]; pub count: u64; }
+fn renew(t: &mut Tree41) -> u64 else OutOfMemory uses allocate {
+    let fresh = memory.allocate(Node41(value: 9)) else fail OutOfMemory();
+    t.root.replace(fresh).free();
+    return 1;
+}
+fn count_up(n: &mut u64) -> u64 { *n = 1; return 2; }
+fn put(n: &mut Node41, v: u64) { n.value = v; }
+fn Node41.set(self: &mut Self, v: u64) { self.value = v; }
+fn w1(t: &mut Tree41) else OutOfMemory uses allocate { put(&mut *t.root, renew(t)?); } // borrow-conflict
+fn w2(t: &mut Tree41) else OutOfMemory uses allocate { put(&mut *t.root, t.count +% renew(t)?); } // borrow-conflict
+fn w3(t: &mut Tree41) else OutOfMemory uses allocate { t.root.set(renew(t)?); } // borrow-conflict
+fn w4(t: &mut Tree41) else OutOfMemory uses allocate { let r = t; put(&mut *r.root, renew(r)?); } // borrow-conflict
+fn r1(t: &mut Tree41) { put(&mut *t.root, t.count); }
+fn r2(t: &mut Tree41) { put(&mut *t.root, count_up(&mut t.count)); }
+fn r3(t: &mut Tree41) { t.root.set(t.root.value); }
+fn r4(t: &mut Tree41) else OutOfMemory uses allocate { let v = renew(t)?; put(&mut *t.root, v); }
+fn w5(xs: &mut List[u64]) { count_two(&mut xs.items_mut()[0], emptied(xs)); } // borrow-conflict
+fn emptied(xs: &mut List[u64]) -> u64 { xs.clear(); return 1; }
+fn count_two(n: &mut u64, v: u64) { *n = v; }

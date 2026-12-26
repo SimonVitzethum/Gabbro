@@ -1,8 +1,10 @@
 // A map from keys to values, both of which may be linear. A key is looked up by what names it: a number by itself, a
-// `List[u8]` by a text, `lines.get("main")`. So no key is made to ask for one. After the two loops of seek and of
-// free_place every place is taken; then the invariant of Map makes used equal to the length, which requires excludes,
-// so assert false holds: the place is not reached, and nothing is compiled for it. A quarter of the places stays empty,
-// so a search ends after a few steps unless many keys fall together. Each operation computes one hash and walks once.
+// `List[u8]` by a text, `lines.get("main")`. So no key is made to ask for one. Each operation computes one hash and
+// walks once, and a quarter of the places stays empty, so a search ends after a few steps unless many keys fall
+// together.
+//
+// After the two loops of seek and of free_place every place is taken; then the invariant of Map makes used equal to the
+// length, which requires excludes, so assert false holds: the place is not reached, and nothing is compiled for it.
 
 use std.list.List, std.text;
 
@@ -71,7 +73,7 @@ pub record Map[K: Key, V: type, H: heap = heap] {
 
 /// Keys that a stranger chooses fall together only by chance if the stranger does not know `seed`.
 pub fn Map.create(room: usize, seed: u64) -> Self else OutOfMemory
-    ensures result.places.len == room && result.used == 0
+    ensures result.len == 0 && result.places.len == room
     uses allocate
 {
     let places: own[[]optional[Item[K, V]], H] = memory.allocate_empty(room)?;
@@ -99,7 +101,7 @@ pub fn Map.put(self: &mut Self, key: K, value: V) -> optional[Item[K, V]] else R
     uses allocate
 {
     self.make_room() else fail Rejected(value: Item(key, value));
-    let i = self.seek(key.name());
+    let (i, _) = self.seek(key.name());
     let old = self.places[i].replace(.some(Item(key, value)));
     if old.is_none() { self.used += 1; }
     return old;
@@ -114,8 +116,8 @@ pub fn Map.get_or_put[K: Key + copied, V: copied](
     uses allocate
 {
     self.make_room()?;
-    let i = self.seek(key.name());
-    if self.places[i].is_none() {
+    let (i, hit) = self.seek(key.name());
+    if !hit {
         self.places[i] = .some(Item(key, value));
         self.used += 1;
     }
@@ -190,9 +192,7 @@ implement[K: Key, V: type, H: heap = heap] Draining[Item[K, V]] for Items[K, V, 
     fn left(self: &Self) -> usize { return self.places.len - self.at; }
 
     fn next(self: &mut Self) -> Item[K, V] else Empty {
-        while self.at < self.places.len
-            invariant forall i in 0 ..< self.at: self.places[i].is_none()
-        {
+        while self.at < self.places.len {
             let place = self.places[self.at].take();
             self.at += 1;
             if let .some(item) = place { return item; }
@@ -215,35 +215,45 @@ fn Map.home(self: &Self, key: K.N) -> usize
     requires self.places.len > 0
     ensures result < self.places.len
 {
-    return (key.hash(self.seed) % self.places.len as u64) as usize;
+    return self.at(key.hash(self.seed));
+}
+
+fn Map.at(self: &Self, h: u64) -> usize
+    requires self.places.len > 0
+    ensures result < self.places.len
+{
+    let len = self.places.len;
+    // A length that is a power of two takes the mask, which is the remainder; every other length the remainder.
+    if len & (len - 1) == 0 { return (h & (len as u64 - 1)) as usize; }
+    return (h % len as u64) as usize;
 }
 
 fn Map.find(self: &Self, key: K.N) -> usize else Missing
     ensures result < self.places.len && self.places[result].is_some()
 {
     if self.used == self.places.len { fail Missing(); }
-    let i = self.seek(key);
-    if self.places[i].is_none() { fail Missing(); }
+    let (i, hit) = self.seek(key);
+    if !hit { fail Missing(); }
     return i;
 }
 
-/// The place of `key`, or the empty one where it belongs.
-fn Map.seek(self: &Self, key: K.N) -> usize
+/// The place of `key`, or the empty one where it belongs, and whether `key` stands there.
+fn Map.seek(self: &Self, key: K.N) -> (i: usize, hit: bool)
     requires self.used < self.places.len
-    ensures result < self.places.len
+    ensures result.i < self.places.len && result.hit == self.places[result.i].is_some()
 {
     let first = self.home(key);
     for i in first ..< self.places.len
         invariant forall k in first ..< i: self.places[k].is_some()
     {
-        let .some(item) = &self.places[i] else return i;
-        if item.key.name().equals(&key) { return i; }
+        let .some(item) = &self.places[i] else return i: i, hit: false;
+        if item.key.name().equals(&key) { return i: i, hit: true; }
     }
     for i in 0 ..< first
         invariant forall k in 0 ..< i: self.places[k].is_some()
     {
-        let .some(item) = &self.places[i] else return i;
-        if item.key.name().equals(&key) { return i; }
+        let .some(item) = &self.places[i] else return i: i, hit: false;
+        if item.key.name().equals(&key) { return i: i, hit: true; }
     }
     assert false;
 }

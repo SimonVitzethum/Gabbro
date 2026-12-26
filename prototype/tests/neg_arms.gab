@@ -1,0 +1,104 @@
+// Arms for errors, cases without else, errors out of errors, promises that loops keep.
+use std.list.List;
+
+union Bad { low(u32); high; }
+record Cause { number: u32; }
+union Mine { gone; old(Cause); }
+
+implement caused_by[Cause] for Mine {
+    fn of(error: Cause) -> Self { return if error.number == 2 { .gone } else { .old(error) } }
+}
+
+fn pick(n: u32) -> u32 else Bad {
+    if n == 0 { fail .low(n); }
+    if n > 9 { fail .high; }
+    return n;
+}
+
+fn deep(n: u32) -> u32 else Cause {
+    if n > 3 { fail Cause(number: 2); }
+    return n;
+}
+
+fn through(n: u32) -> u32 else Mine { return deep(n)?; }
+
+fn by_hand(n: u32) -> u32 else Mine { return deep(n) else e => fail Mine.of(e); }
+
+fn number_of(b: Bad) -> u32 {
+    return match b {
+        .low(n) => n;
+        .high => 9;
+    }
+}
+
+fn a(n: u32) -> u32 ensures result <= 9 {
+    let x = pick(n) else e => match e {
+        .low(_) => 0;
+        .high => 9;
+    }
+    return x.min(9);
+}
+
+fn b(n: u32) -> u32 { return pick(n) else e => number_of(e); }
+
+fn c(n: u32) -> u32 {
+    let mut x: u32 = 1;
+    x +|= pick(n) else e => number_of(e);
+    x = pick(n) else e => 3;
+    return x;
+}
+
+fn d(n: u32) -> u32 else Mine {
+    let x = pick(n) else e => match e {
+        .low(m) => m;
+        .high => return 4;
+    }
+    let y = deep(x) else e => fail .old(e);
+    return y;
+}
+
+fn known(x: optional[u32]) -> u32 requires x.is_some() {
+    let .some(n) = x;
+    return n;
+}
+
+fn unknown(x: optional[u32]) -> u32 {
+    let .some(n) = x; // assert-unproven
+    return n;
+}
+
+fn twice(n: u32) -> u32 {
+    let x = pick(n) else e => fail .high; // type-mismatch
+    return x;
+}
+
+fn wrong(n: u32) -> u32 {
+    let x: u32 = pick(n) else e => true; // type-mismatch
+    return x;
+}
+
+fn clear_from(xs: &mut []u32, start: usize)
+    requires start <= xs.len
+    ensures forall i in 0 ..< start: xs[i] == old(xs[i])
+    ensures forall i in start ..< xs.len: xs[i] == 0
+{
+    let mut i = xs.len;
+    while i > start
+        invariant start <= i && i <= xs.len
+        invariant forall k in i ..< xs.len: xs[k] == 0
+    {
+        i -= 1;
+        xs[i] = 0;
+    }
+}
+
+fn clear_wrong(xs: &mut []u32, start: usize)
+    requires start < xs.len
+    ensures forall i in 0 ..< start: xs[i] == old(xs[i]) // ensures-unproven
+{
+    let mut i = xs.len;
+    while i > 0 {
+        i -= 1;
+        xs[i] = 0;
+    }
+}

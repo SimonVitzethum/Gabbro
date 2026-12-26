@@ -1,0 +1,26 @@
+use std.sort, kernel.threads;
+
+// an order belongs to one value; a vector has none
+pub fn clamp[T: number](x: T, low: T, high: T) -> T { if x < low { return low; } if high < x { return high; } return x; }
+pub fn clamp_any[T: wide[number]](x: T, low: T) -> T { if x < low { return low; } return x; } // type-mismatch
+pub fn one(x: f32) -> f32 { return clamp(x, 0.0, 1.0); }
+pub fn all(v: vec[f32, 8], w: vec[f32, 8]) -> vec[f32, 8] { return clamp(v, w, w); } // type-mismatch
+pub fn less(v: vec[f32, 8], w: vec[f32, 8]) -> bool { return v < w; } // type-mismatch
+pub fn order(xs: &mut []vec[u32, 4]) { sort.ascending(xs); } // type-mismatch
+pub fn fits[T: integer](x: T, y: T) -> bool { return x < y; }
+
+// a float has four operators
+pub fn rest(x: f32) -> f32 { return x % 2.0; } // type-mismatch
+pub fn wrap(x: f32) -> f32 { return x +% 2.0; } // type-mismatch
+pub fn bits(x: f32) -> f32 { return x & 2.0; } // type-mismatch
+
+// who finishes leaves nothing linear behind
+fn job1() -> never {
+    let room = pages.allocate(4) else { threads.exit_thread(); }
+    threads.exit_thread(); // value-leaked
+}
+fn job2() -> never {
+    let room = pages.allocate(4) else { threads.exit_thread(); }
+    room.free();
+    threads.exit_thread();
+}

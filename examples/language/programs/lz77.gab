@@ -20,7 +20,7 @@ fn emit_literals(dest: &mut List[u8], input: &[]u8, lo: usize, hi: usize) else F
     let mut at = lo;
     while at < hi decreases hi - at {
         let room = (hi - at).min(128);
-        dest.push((room - 1) as u8) else fail Failed();
+        dest.push((room - 1) as u8)?;
         dest.append(&input[at ..< at + room])?;
         at += room;
     }
@@ -29,11 +29,12 @@ fn emit_literals(dest: &mut List[u8], input: &[]u8, lo: usize, hi: usize) else F
 /// The length of the match of `input` at `start` with the bytes at `start - distance`, at most `LONGEST_MATCH`.
 fn match_length(input: &[]u8, start: usize, distance: usize) -> usize
     requires distance >= 1 && distance <= start && start <= input.len
-    ensures result <= LONGEST_MATCH
+    ensures result <= LONGEST_MATCH && start + result <= input.len
 {
     let mut length: usize = 0;
     while length < LONGEST_MATCH && start + length < input.len
-        && input[start - distance + length] == input[start + length] decreases input.len - start - length
+        && input[start - distance + length] == input[start + length]
+        invariant start + length <= input.len
     {
         length += 1;
     }
@@ -44,27 +45,24 @@ fn match_length(input: &[]u8, start: usize, distance: usize) -> usize
 pub fn pack(input: &[]u8, dest: &mut List[u8]) else Failed uses allocate {
     let mut at: usize = 0;
     let mut literals: usize = 0;
-    while at < input.len decreases input.len - at {
-        let window = at.min(WINDOW);
+    while at < input.len {
         let mut best_length: usize = 0;
         let mut best_distance: usize = 0;
-        let mut back: usize = window;
-        while back > 0 decreases back {
-            back -= 1;
-            if back == at { continue; }
-            let distance = at - back;
+        for distance in 1 ..= at.min(WINDOW)
+            invariant best_length <= LONGEST_MATCH.min(input.len - at) && best_distance <= WINDOW
+        {
             let length = match_length(input, at, distance);
-            if length > best_length && distance <= 65535 {
+            if length > best_length {
                 best_length = length;
                 best_distance = distance;
             }
         }
-        if best_length >= SMALLEST_MATCH && best_length <= LONGEST_MATCH {
+        if best_length >= SMALLEST_MATCH {
             emit_literals(dest, input, literals, at)?;
-            dest.push((best_length - SMALLEST_MATCH + 128) as u8) else fail Failed();
-            dest.push((best_distance % 256) as u8) else fail Failed();
-            dest.push(((best_distance / 256) % 256) as u8) else fail Failed();
-            at += best_length.min(input.len - at);
+            dest.push((best_length - SMALLEST_MATCH + 128) as u8)?;
+            dest.push((best_distance % 256) as u8)?;
+            dest.push((best_distance / 256) as u8)?;
+            at += best_length;
             literals = at;
         } else {
             at += 1;
@@ -73,30 +71,31 @@ pub fn pack(input: &[]u8, dest: &mut List[u8]) else Failed uses allocate {
     emit_literals(dest, input, literals, input.len)?;
 }
 
+pub union UnpackError { malformed; memory(OutOfMemory); }
+
 /// Unpacks `packed` behind what `dest` already holds. A distance of 0, a distance past the start and a token that runs
-/// past the end of `packed` fail with `Malformed`; `dest` then holds what the whole tokens before it produced.
-pub fn unpack(packed: &[]u8, dest: &mut List[u8]) else Malformed uses allocate {
+/// past the end of `packed` are `malformed`; `dest` then holds what the whole tokens before it produced.
+pub fn unpack(packed: &[]u8, dest: &mut List[u8]) else UnpackError uses allocate {
     let mut at: usize = 0;
     while at < packed.len decreases packed.len - at {
         let control = packed[at];
         at += 1;
         if control < 128 {
             let count = control as usize + 1;
-            if count > packed.len - at { fail Malformed(); }
-            dest.append(&packed[at ..< at + count]) else fail Malformed();
+            if count > packed.len - at { fail .malformed; }
+            dest.append(&packed[at ..< at + count])?;
             at += count;
         } else {
             let length = (control - 128) as usize + SMALLEST_MATCH;
-            if packed.len - at < 2 { fail Malformed(); }
+            if packed.len - at < 2 { fail .malformed; }
             let distance = packed[at] as usize + 256 * (packed[at + 1] as usize);
             at += 2;
-            if distance == 0 || distance > dest.len { fail Malformed(); }
-            let mut step: usize = 0;
-            while step < length decreases length - step {
-                if distance == 0 || distance > dest.len { fail Malformed(); }
+            if distance == 0 || distance > dest.len { fail .malformed; }
+            for _ in 0 ..< length
+                invariant distance <= dest.len
+            {
                 let byte = dest.items()[dest.len - distance];
-                dest.push(byte) else fail Malformed();
-                step += 1;
+                dest.push(byte) else fail .memory(OutOfMemory());
             }
         }
     }
@@ -132,6 +131,17 @@ fn main() on start {
     } else {
         files.print_error("lz77: a text did not come back\n");
     }
+}
+
+/// 5000 bytes without a repetition of three, and then the last 1000 of them again.
+fn finds_what_lies_far_behind() -> bool on test {
+    let mut data: [6000]u8 = [0; 6000];
+    for i in 0 ..< 5000 { data[i] = if i % 2 == 0 { (i / 512) as u8 } else { (i / 2 % 256) as u8 } }
+    data.move_within(source: 4000, target: 5000, count: 1000);
+    let mut packed = List.create::[u8](8192) else return false;
+    defer packed.free();
+    pack(&data, &mut packed) else return false;
+    return packed.len < 5200 && round_trips(&data);
 }
 
 fn packs_repeats() -> bool on test {

@@ -1,0 +1,47 @@
+// Loans in quarantine that change their place, and deferred blocks over values that were exchanged or given on.
+use compute.histogram.ComputeBoard;
+declare board: platform[ComputeBoard];
+type words = lent[[]u32, board.gpu, .read_write];
+fn double(xs: &mut []u32) on grid(xs.len, group: 64) { xs[lane.index] *%= 2; }
+record Two { a: words; b: words; }
+record Leaf { value: u32; }
+fn leaf(v: u32) -> own[Leaf] else OutOfMemory { return memory.allocate(Leaf(value: v)) else fail OutOfMemory(); }
+
+fn moved_then_used(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
+    double.run(q, xs: &mut loan, until: time.seconds(1).from_now()) else {
+        let mut other = loan; // borrow-conflict
+        let t = double.dispatch(q, xs: &mut other) else { other.free(); fail Failed(); }  // borrow-conflict
+        let _ = t.wait(until: time.seconds(1).from_now()) else { other.free(); fail Failed(); }
+        other.free();
+        fail Failed();
+    }
+    loan.free();
+}
+fn into_record(q: &mut accelerator.queue[board.gpu], mut a: words, b: words) else Failed uses machine, wait event {
+    double.run(q, xs: &mut a, until: time.seconds(1).from_now()) else {
+        let mut two = Two(a, b);
+        double.run(q, xs: &mut two.a, until: time.seconds(1).from_now()) else { } // borrow-conflict
+        two.a.free();
+        two.b.free();
+        fail Failed();
+    }
+    a.free();
+    b.free();
+}
+fn give_back(q: &mut accelerator.queue[board.gpu], mut loan: words) -> words uses machine, wait event {
+    double.run(q, xs: &mut loan, until: time.seconds(1).from_now()) else { return loan; } // borrow-conflict
+    return loan;
+}
+fn through_borrow(q: &mut accelerator.queue[board.gpu], loan: &mut words) uses machine, wait event {
+    double.run(q, xs: loan, until: time.seconds(1).from_now()) else { return; } // borrow-conflict
+}
+fn deferred_on_one_way(b: bool) -> u32 else OutOfMemory {
+    let mut acc: u32 = 0;
+    {
+        let one = leaf(3)?;
+        defer { acc +%= one.value; } // used-after-move
+        if b { one.free(); return acc; }
+        one.free();
+    }
+    return acc;
+}

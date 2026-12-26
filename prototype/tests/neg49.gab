@@ -1,0 +1,92 @@
+// Ways out of a body that has an end of its own, jobs of a scope, literals of floats and the two values of `bool`.
+declare app: domain(level: .public, memory: 32 << 20);
+declare crew: workers(domain: app, count: 7, stack: 65536);
+
+pub fn find(xs: &[]u32, y: u32) uses wait {
+    for x in xs on crew {
+        if *x == y { break; }  // exit-impossible
+    }
+}
+
+pub fn leave(xs: &[]u32, y: u32) uses wait {
+    for x in xs on crew {
+        if *x == y { return; }  // exit-impossible
+    }
+}
+
+pub fn outer(xs: &[]u32, y: u32) uses wait {
+    all: for i in 0 ..< 3 {
+        for x in xs on crew {
+            if *x == y { continue all; }  // exit-impossible
+        }
+    }
+}
+
+pub fn inner(xs: &[]u32, y: u32) uses wait {
+    for x in xs on crew {
+        for i in 0 ..< 3 {
+            if *x == y { break; }
+        }
+        if *x == y { continue; }
+    }
+}
+
+fn may(x: u32) -> u32 else Failed {
+    if x > 9 { fail Failed(); }
+    return x;
+}
+
+pub fn hand(xs: &[]u32) else Failed uses wait {
+    for x in xs on crew {
+        let y = may(*x)?;  // exit-impossible
+    }
+}
+
+pub fn late(x: u32) else Failed {
+    defer {
+        let y = may(x)?;  // exit-impossible
+    }
+    defer {
+        for i in 0 ..< 3 {
+            if i == 1 { break; }
+        }
+    }
+}
+
+fn silent(xs: &[]u64) on worker(domain: app, count: 2) { }
+fn fails(xs: &[]u64) else Failed on worker(domain: app, count: 2) { fail Failed(); }
+fn gives(xs: &[]u64) -> usize on worker(domain: app, count: 2) { return xs.len; }
+
+pub fn start_all(a: &[]u64) {
+    with jobs = parallel.scope() {
+        silent.spawn(jobs, a) else { }
+        fails.spawn(jobs, a) else { }  // type-mismatch
+        gives.spawn(jobs, a) else { }  // type-mismatch
+    }
+}
+
+pub fn exact() -> f32 { return 16_777_216; }
+pub fn between() -> f32 { return 16_777_217; }  // overflow-possible
+pub fn high() -> f32 { return 1.0e40; }  // overflow-possible
+pub fn wide() -> f64 { return 1.0e40; }
+
+pub fn both(b: bool) -> u32 {
+    match b {
+        true => { return 1; }
+        false => { return 2; }
+    }
+}
+
+pub fn more(b: bool) -> u32 {
+    match b {
+        true => { return 1; }
+        false => { return 2; }
+        _ => { return 3; }  // match-inexact
+    }
+}
+
+pub fn one(b: bool) {
+    match b {  // match-inexact
+        true => { }
+    }
+}

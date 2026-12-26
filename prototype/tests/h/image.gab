@@ -1,0 +1,26 @@
+record Image {
+    pixels: own[view[f32, 2]];
+}
+
+fn blur_row(source: &view[f32, 2], y: usize, row: &mut []f32)
+    requires y < source.extents[0] && row.len == source.extents[1]
+{
+    let height = source.extents[0];
+    let above = source.row(y.max(1) - 1);
+    let here = source.row(y);
+    let below = source.row((y + 1).min(height - 1));
+    for x in 0 ..< row.len {
+        row[x] = (above[x] + 2.0 * here[x] + below[x]) * 0.25;
+    }
+}
+
+pub fn Image.blur(self: &mut Image) -> unit else OutOfMemory uses allocate {
+    let source: &view[f32, 2] = &self.pixels;
+    let height = source.extents[0];
+    let width = source.extents[1];
+    let mut target = memory.allocate_view::[f32, 2]([height, width])?;
+    for y in 0 ..< height on parallel.workers(8) {
+        blur_row(source, y, target.row_mut(y));
+    }
+    self.pixels.replace(target).free();
+}

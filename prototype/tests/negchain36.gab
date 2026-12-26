@@ -1,0 +1,15 @@
+use std.text, std.walks;
+
+pub fn a1(line: &[]u8, n: usize) -> usize {
+    let mut c: usize = 0;
+    for w in text.words(line).kept(|w| w.len > n).kept(|w| w.len < 9) { c +|= w.len; }
+    return c;
+}
+pub fn a2(xs: &[]u32) -> u64 {
+    let mut c: u64 = 0;
+    for x in walks.parts(xs, 4).turned(|p| p.len as u64) { c +|= x; }
+    return c;
+}
+pub fn a3[S: Walk](source: S) -> usize { let mut n: usize = 0; for _ in source.kept(|x| true) { n +|= 1; } return n; }
+pub fn b1(n: u32) { let _ = n.kept(|x| true); } // name-unknown
+pub fn b2(line: &[]u8) { for w in text.words(line).kept(|w| w > 4) { } } // type-mismatch

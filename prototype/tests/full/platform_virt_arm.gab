@@ -1,0 +1,17 @@
+// platform/virt_arm.gab
+use drivers.pl011.Pl011;
+use drivers.pl011.Registers;
+use kernel.board.Board;
+use kernel.board.Console;
+
+declare virt_arm: platform(
+    architecture: .aarch64, byte_order: .little, page_sizes: [4096, 1 << 21, 1 << 30], translation_levels: 4,
+    processors: 1, boot: .direct, memory: [area(start: 0x4000_0000, size: 0x0800_0000)],
+    interrupt_controller: .distributor_registers(shared: 0x0800_0000, local: 0x080A_0000),
+    timer: .per_processor(line: 30), has: [.unaligned_access, .device_coherent, .address_tags]);
+
+declare uart0: device[Registers](window: 0x0900_0000);
+
+implement Board for virt_arm {
+    declare console: driver[Console](Pl011(uart: uart0, divisor: 13, fraction: 1));
+}

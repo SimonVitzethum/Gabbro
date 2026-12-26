@@ -1,0 +1,15 @@
+use std.files.Handle;
+fn end(a: Handle) -> u64 { a.close(); return 1; }
+fn both(a: Handle, n: u64) { a.close(); }
+fn two(a: Handle, b: Handle) { a.close(); b.close(); }
+fn number(x: u64) -> u64 else Failed { if x > 3 { fail Failed(); } return x; }
+fn end_or(a: Handle) -> u64 else Failed { a.close(); fail Failed(); }
+record Pair { a: Handle; n: u64; }
+
+fn d1(name: &[]u8) else Failed { let a = Handle.open(name)?; two(a, a); } // used-after-move
+fn d2(name: &[]u8) else Failed { let a = Handle.open(name)?; both(a, end(a)); } // used-after-move
+fn d3(name: &[]u8) -> Pair else Failed { let a = Handle.open(name)?; return Pair(a, n: end(a)); } // used-after-move
+fn d4(name: &[]u8) -> [2]Handle else Failed { let a = Handle.open(name)?; return [a, a]; } // used-after-move
+fn d5(name: &[]u8) else Failed { let a = Handle.open(name)?; defer else a.close(); both(a, end_or(a)?); } // used-after-move
+fn d6(name: &[]u8) else Failed { let a = Handle.open(name)?; defer else a.close(); let n = end_or(a)?; } 
+fn d7(name: &[]u8) -> (a: Handle, n: u64) else Failed { let a = Handle.open(name)?; return a, n: end(a); } // used-after-move

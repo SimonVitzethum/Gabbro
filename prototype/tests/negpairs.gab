@@ -1,0 +1,179 @@
+// Two arguments of one call that reach one object through two stored references of one record,
+// one of them written [borrow-conflict]. Section 7.3: while a `&` borrow lives nothing writes
+// its place, and the borrows of a call begin together. Two stored references of one record may
+// name one object, however they are read out; a write through either meets a reading loan
+// through the other. The same shapes that cannot alias, belong to different records, or do
+// not write, stand.
+declare app: domain(memory: 1 << 20);
+
+pub record Node {
+    pub value: u64;
+}
+
+pub record FNode {
+    pub value: u64;
+}
+
+/// Two stored references for reading; either may name the same node.
+pub record PairB {
+    peek: &Node;
+    other: &Node;
+}
+
+pub fn PairB.see(self: &Self) -> &Node from self.peek {
+    return self.peek;
+}
+
+pub fn PairB.other_ref(self: &Self) -> &Node from self.other {
+    return self.other;
+}
+
+/// One stored reference for reading, one for writing; either may name the same node.
+pub record PairM {
+    peek: &Node;
+    other: &mut Node;
+}
+
+pub fn PairM.see(self: &Self) -> &Node from self.peek {
+    return self.peek;
+}
+
+/// A stored reference and a stored slice for writing.
+pub record PairSlice {
+    peek: &Node;
+    nodes: &mut []Node;
+}
+
+/// Stored references to values of different types: they cannot name one object.
+pub record PairDiff {
+    peek: &Node;
+    other: &mut FNode;
+}
+
+fn both(read: &Node, written: &mut Node) {
+    written.value = read.value;
+}
+
+fn both_first(written: &mut Node, read: &Node) {
+    written.value = read.value;
+}
+
+fn both_read(a: &Node, b: &Node) -> u64 {
+    return a.value +% b.value;
+}
+
+fn both_diff(read: &Node, written: &mut FNode) {
+    written.value = read.value;
+}
+
+fn both_nodes(a: &mut Node, b: &mut Node) {
+    a.value = 1;
+    b.value = 2;
+}
+
+fn give(x: &Node) -> &Node from x {
+    return x;
+}
+
+pub type IdN = fn(x: &Node) -> &Node from x;
+
+fn apply[F: IdN](f: F, n: &Node) -> &Node from n {
+    return f(n);
+}
+
+fn bad_direct(b: &PairM) {
+    both(b.peek, b.other); // borrow-conflict
+}
+
+fn bad_deref(b: &mut PairM) {
+    both(b.peek, &mut *b.other); // borrow-conflict
+}
+
+fn bad_copies(b: &PairM) {
+    let w = b.other;
+    let r = b.peek;
+    both(r, w); // borrow-conflict
+}
+
+fn bad_method_read(b: &PairM) {
+    both(b.see(), b.other); // borrow-conflict
+}
+
+fn bad_result(b: &PairM) {
+    both(give(b.peek), b.other); // borrow-conflict
+}
+
+fn bad_value(b: &PairM) {
+    both(apply(|n| n, b.peek), b.other); // borrow-conflict
+}
+
+fn bad_slice(b: &mut PairSlice) {
+    both(b.peek, &mut b.nodes[0]); // borrow-conflict
+}
+
+fn bad_first(b: &PairM) {
+    both_first(b.other, b.peek); // borrow-conflict
+}
+
+fn good_reads(b: &PairB) -> u64 {
+    return both_read(b.peek, b.other) +% both_read(b.see(), b.other_ref());
+}
+
+fn good_diff(b: &PairDiff) {
+    both_diff(b.peek, b.other);
+}
+
+fn good_two_records(x: &PairM, y: &PairM) {
+    both(y.peek, x.other);
+}
+
+fn good_slice(b: &mut PairSlice) {
+    both_nodes(&mut b.nodes[0], &mut b.nodes[1]);
+}
+
+record Pair2 {
+    left: u32;
+    right: u32;
+}
+
+fn two(a: &mut u32, b: &mut u32) {
+    *a = 1;
+    *b = 2;
+}
+
+fn good_fields(p: &mut Pair2) {
+    two(&mut p.left, &mut p.right);
+}
+
+fn take_with_read(read: &Node, owned: own[Node]) -> u64 {
+    owned.free();
+    return read.value;
+}
+
+fn take_with_written(written: &mut Node, owned: own[Node]) {
+    written.value = 1;
+    owned.free();
+}
+
+fn bad_owned_read() -> u64 else OutOfMemory
+    uses allocate
+{
+    let owned = memory.allocate(Node(value: 1)) else fail OutOfMemory();
+    let r = &*owned;
+    return take_with_read(r, owned); // borrow-conflict
+}
+
+fn bad_owned_written() else OutOfMemory
+    uses allocate
+{
+    let owned = memory.allocate(Node(value: 1)) else fail OutOfMemory();
+    take_with_written(&mut *owned, owned); // borrow-conflict
+}
+
+fn good_owned() -> u64 else OutOfMemory
+    uses allocate
+{
+    let owned = memory.allocate(Node(value: 1)) else fail OutOfMemory();
+    let other = Node(value: 2);
+    return take_with_read(&other, owned);
+}

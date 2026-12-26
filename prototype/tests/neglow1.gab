@@ -1,0 +1,172 @@
+// Two wrong variants for each program in examples/language/low, as a practitioner might write them.
+// Each annotated line is refused with the name after //.
+
+use std.queue.Fifo;
+
+declare rules: policy(open_channel: .instruction_time);
+declare vault: domain(level: .secret, memory: 8 << 20);
+declare crew: workers(count: 2);
+
+interface NegBoard {
+    declare dev: device[NegRegs];
+}
+
+declare board: platform[NegBoard];
+
+layout NegRegs {
+    door: register[u32, .starts] at 0;
+    level: register[u32, .write] at 4;
+}
+
+layout Word {
+    word: u32 at 0;
+}
+
+static sa: locked[u64] = locked.new(0);
+static sb: locked[u64] after sa = locked.new(0);
+static fq: Fifo[u64, 4] = Fifo.new();
+
+pub interface NegBlocks {
+    fn flush(self: &mut Self) else Failed uses of Self;
+}
+
+// virtio: the doorbell is a .starts register; a plain write does not start anything.
+fn vq_doorbell_write() {
+    board.dev.door.write(1); // register-access
+}
+
+// virtio: a store into device memory, then a register store with no fence between.
+fn vq_no_fence(loan: &mut lent[Word, board.dev, .watched], value: u32) {
+    loan.word = value;
+    board.dev.level.write(value); // order-missing
+}
+
+// console: a cursor from outside used as a pixel index without a bound.
+pub fn fb_unchecked_cursor(pixels: &mut []u32, x: usize, y: usize, colour: u32) {
+    pixels[y * 320 + x] = colour; // index-unproven
+}
+
+// console: a glyph row read before anything wrote it.
+fn fb_unwritten_glyph() -> u8 {
+    let strokes: [4]u8 = uninit;
+    return strokes[0]; // read-before-write
+}
+
+// slab: a block used after it was given back.
+fn neg_give(block: own[block]) {
+    block.free();
+}
+
+fn sl_use_after_give(block: own[block]) -> usize {
+    neg_give(block);
+    return block.size; // used-after-move
+}
+
+// slab: a class number from outside shifted without a bound.
+pub fn sl_unbounded_class(class: usize) -> usize {
+    return 32 << class; // overflow-possible
+}
+
+// scheduler: the locks taken against their declared order.
+fn sc_wrong_order() {
+    with b = sb.lock() {
+        with a = sa.lock() { let _ = *a + *b; } // lock-order
+    }
+}
+
+// scheduler: a tick handler taking a sleeping lock.
+fn sc_handler_sleeping() on interrupt(line: .timer, priority: 1) { // wait-misplaced
+    with a = sa.lock() { let _ = *a; } // wait-misplaced
+}
+
+// mpsc: two givers writing the one slot at once.
+record NegPair { x: u32; y: u32; }
+
+fn neg_two(a: &mut u32, b: &mut u32) {
+    *a = *b;
+}
+
+fn mp_same_slot(pair: &mut NegPair) {
+    neg_two(&mut pair.x, &mut pair.x); // borrow-conflict
+}
+
+// mpsc: a push whose rejection is dropped on the floor.
+fn mp_lost_rejection() {
+    fq.push(1); // failure-unhandled
+}
+
+// wal: an entry offset used without checking it against the log.
+pub fn wl_unchecked_offset(data: &[4096]u8, at: usize) -> u8 {
+    return data[at]; // index-unproven
+}
+
+// wal: a flush whose failure is ignored, so the checkpoint may not be kept.
+fn wl_lost_flush[D: NegBlocks](disk: &mut D) {
+    disk.flush(); // failure-unhandled
+}
+
+// matmul: a float sum folded over a crew, in no decided order.
+fn mm_crew_float_fold(xs: &[]f32) -> f32 uses wait {
+    let mut total: f32 = 0.0;
+    for x in xs on crew { total += *x; } // approximate-result
+    return total;
+}
+
+// matmul: a flat index multiplied out without a bound.
+fn mm_index_product(i: usize, j: usize) -> usize {
+    return i * j + 1; // overflow-possible
+}
+
+// accel: a kernel that reaches for the machine.
+fn ac_kernel_relax(xs: &mut []f32) on grid(xs.len, group: 64) {
+    cpu.relax(); // kernel-form
+}
+
+// accel: a kernel reading the place the next lane writes, with no barrier.
+fn ac_kernel_race(xs: &mut []f32) on grid(xs.len, group: 64) {
+    xs[lane.index] = xs[lane.index + 1]; // passes-conflict
+}
+
+// mixer: two samples added in their own width.
+pub fn mx_plain_add(a: i16, b: i16) -> i16 {
+    return a + b; // overflow-possible
+}
+
+// mixer: sleeping on the device while the mix lock is held.
+fn mx_sleep_under_lock(until: deadline) uses lock sa, wait event {
+    with n = sa.lock() { time.sleep_until(until); } // wait-misplaced
+}
+
+// sandbox: a user-given length used as an index into the kernel buffer.
+pub fn sb_user_length(buf: &mut [256]u8, len: u64) {
+    buf[len as usize] = 0; // index-unproven
+}
+
+// sandbox: a user run whose ending is never looked at.
+fn sb_ignored_exit() else Failed {
+    let mut state = user.State.new(entry: 0, stack: 0, argument: 0);
+    let memory = space.create() else { fail Failed(); }
+    user.run(&mut state, &memory); // value-unused
+}
+
+// password: a branch on the secret, however short the branch is.
+fn pw_branch_on_secret(a: secret[u64], b: secret[u64]) -> secret[u64] {
+    if a > b { return a; } // secret-timing
+    return b;
+}
+
+// password: the secret itself handed back as a public number.
+fn pw_secret_as_public(a: secret[u64]) -> u64 {
+    return a; // flow-forbidden
+}
+
+// pagetable: a table index the caller did not bound.
+fn pg_unbounded_entry(table: &translation.table, i: usize) {
+    let _ = table.state(i); // requires-unproven
+}
+
+// pagetable: a frame freed twice, as if unmapping twice handed it back twice.
+fn pg_double_free(frame: own[pages]) {
+    frame.free();
+    frame.free(); // used-after-move
+}

@@ -1,0 +1,93 @@
+// Answers many requests at once on every accelerator the machine has: one copy of the weights at each device, several
+// batches on their way that share it.
+
+use compute.histogram.ComputeBoard;
+
+pub interface ServiceBoard { declare gpu: accelerator(most: 4); }
+
+declare board: platform[ServiceBoard];
+
+const WIDTH: usize = 256;
+const FLYING: usize = 3;
+
+type weights = lent[common[[]f32], board.gpu, .read];
+type floats = lent[[]f32, board.gpu, .read_write];
+type running = accelerator.ticket[apply, weights, floats, floats];
+
+fn apply(w: &[]f32, x: &[]f32, y: &mut []f32) on grid(y.len, group: 64)
+    requires w.len == WIDTH * WIDTH && x.len == y.len && y.len % WIDTH == 0
+{
+    let row = lane.index / WIDTH;
+    let column = lane.index % WIDTH;
+    let mut sum: f32 = 0.0;
+    for k in 0 ..< WIDTH { sum = fma(x[row * WIDTH + k], w[k * WIDTH + column], sum); }
+    y[lane.index] = sum;
+}
+
+record Unit {
+    queue: own[accelerator.queue[board.gpu]];
+    shared: weights;
+    flying: [FLYING]optional[running];
+    next: usize in 0 ..< FLYING;
+    invariant shared.len == WIDTH * WIDTH && shared.serves(queue.device);
+}
+
+fn open_unit(index: usize, values: &lent[[]f32, board.gpu, .read]) -> Unit else Failed
+    requires index < accelerator.count_of::[board.gpu]() && values.len == WIDTH * WIDTH
+{
+    let limit = time.seconds(1).from_now();
+    let mut queue = accelerator.open::[board.gpu](index, slots: 8, until: limit) else fail Failed();
+    let place = queue.allocate_slice::[f32](WIDTH * WIDTH) else {
+        queue.close(limit) else { }
+        fail Failed();
+    }
+    let place_len = place.len;
+    let copying = accelerator.copy.dispatch(&mut queue, source: values, target: place) else e {
+        e.arguments.target.free() else { }
+        queue.close(limit) else { }
+        fail Failed();
+    }
+    let done = copying.wait(until: limit) else {
+        queue.close(limit) else { }
+        fail Failed();
+    }
+    assert done.target.len == values.len;
+    assert place_len == WIDTH * WIDTH;
+    let k = done.target.into_common();
+    assert k.len == values.len;
+    return Unit(queue: queue, shared: k, flying: [.none; FLYING], next: 0);
+}
+
+/// Starts one batch; the oldest one ends first if the ring is full.
+fn Unit.submit(self: &mut Unit, x: floats, y: floats) -> optional[floats] else Failed
+    requires x.len == y.len && y.len % WIDTH == 0 && x.serves(self.queue.device) && y.serves(self.queue.device)
+{
+    let n = self.next;
+    let mut answer: optional[floats] = .none;
+    match self.flying[n].take() {
+        .some(old) => {
+            let done = old.wait(until: time.milliseconds(100).from_now()) else {
+                x.free() else { }
+                y.free() else { }
+                fail Failed();
+            }
+            done.w.free() else { }
+            done.x.free() else { }
+            answer = .some(done.y);
+        }
+        .none => { }
+    }
+    let started = apply.dispatch(&mut self.queue, w: self.shared.another(), x: x, y: y) else e {
+        e.arguments.w.free() else { }
+        e.arguments.x.free() else { }
+        e.arguments.y.free() else { }
+        match answer {
+            .some(ready) => { ready.free() else { } }
+            .none => { }
+        }
+        fail Failed();
+    }
+    self.flying[n] = .some(started);
+    self.next = (n + 1) % FLYING;
+    return answer;
+}

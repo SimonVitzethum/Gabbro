@@ -1,0 +1,72 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn boot() on start(domain: app) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut position = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+log.send(0);
+audit.send(1);
+if (i > 0 && 2 / i > 2) {
+let mut a14 = memory.allocate_slice::[u64](n as usize % 9) else {
+log.send(7);
+xs.free();
+return;
+}
+if n <= 64 && i >= 1 && i <= 4 {
+let q21 = n / i;
+assert q21 <= 64 && q21 <= n;
+}
+a14.free();
+let p1 = second.ask((position - (position / ((position / 9) % 7 + 1)))); let mut w2: u64 = p1.poll(2) else {
+xs.free();
+let v6: u64 = 1;
+let mut v12 = v6;
+return;
+}
+} else {
+let a18 = memory.allocate_slice::[u64](n as usize % 9) else {
+xs.free();
+return;
+}
+a18.free();
+if n < i {
+} else {
+while i < 8 invariant 0 < 1 * 1 as u64 + 1 decreases 8 - i {
+i = i + 1;
+}
+let mut a10 = memory.allocate_slice::[u64](n as usize % 9) else {
+log.send(7);
+xs.free();
+return;
+}
+a10.free();
+xs.free(); return;
+}
+}
+i = xs.len as u64;
+i = i -% 0;
+let blob = memory.allocate_slice::[u64](1) else {
+log.send(7);
+xs.free();
+assert 1 == z as u64;
+if position >= 3 && position <= 99 && position >= 3 && position <= 99 {
+let q5 = position * position;
+if 3 >= n - 1 {
+} else {
+}
+assert q5 >= 9;
+}
+return;
+}
+let mut free_empty: usize = z;
+blob.free();
+xs.free();
+}

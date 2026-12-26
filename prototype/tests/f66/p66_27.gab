@@ -1,0 +1,78 @@
+declare app: domain(level: .public, memory: 64);
+declare wake: party(level: .public);
+declare log: channel[u64] to wake;
+declare interrupt_priorities: question[u64, u64] to wake;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = interrupt_priorities.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+log.send(0);
+audit.send(1);
+let mut v2 = i;
+if n <= 7 && i >= 1 && i <= 4 {
+let returned = n % i;
+j = xs[0];
+if (i as usize + 2 * 3 >= 18446744073709551615) && ((z as u64 == (n - n)) && ((((2)) *% ((z % z)))) % ((n as usize - xs.len)) > n as usize) {
+while v2 < 3 invariant xs.len != z decreases 3 - v2 {
+if v2 <= 64 && 1 <= i && i <= 3 {
+let v17: usize = 7;
+let none = v2 * i;
+assert v2 <= none && none <= 192;
+if i <= 1 && 1 <= i && i <= 10 {
+let q25 = i * i;
+assert i <= q25 && q25 <= 10;
+}
+}
+j = 0; while j < n % 9 decreases n % 9 - j {
+j = j + 1;
+}
+v2 = v2 + 1;
+}
+if v2 <= 1 && 1 <= v2 && v2 <= 3 {
+let q7 = v2 * v2;
+assert v2 <= q7 && q7 <= 3;
+if n >= 2 && n <= 99 && v2 >= 2 && v2 <= 99 {
+let q9 = n * v2;
+assert q9 >= 4;
+v2 = v2 - 1;
+}
+}
+if (1 - 1 < j) {
+xs.free(); return;
+}
+}
+assert returned < i && returned <= n;
+if v2 <= 2 && 1 <= v2 && v2 <= 10 {
+let q23 = v2 * v2;
+assert v2 <= q23 && q23 <= 20;
+}
+let mut a21 = memory.allocate_slice::[u64](3) else {
+xs.free();
+return;
+}
+while v2 != 0 decreases v2 {
+xs[n % 8] = n;
+let mut forget = xs[j as usize % xs.len];
+v2 = v2 - 1;
+}
+a21.free();
+}
+let p3 = second.ask(n); let mut w4: u64 = p3.poll(2) else {
+log.send(((2 +% 1) * 8));
+i = 1;
+xs.free();
+return;
+}
+if j >= 1 {
+}
+let mut v13: u64 = (j -% v2);
+let v5: u64 = (63 +% n);
+assert z as u64 + 2 * 3 >= 1;
+xs.free();
+}

@@ -1,0 +1,58 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare b: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn map() on start(domain: app) {
+let f = b.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+log.send(1);
+audit.send(1);
+xs[i as usize % xs.len] = 8;
+let mut v1: u64 = 0;
+v1 = v1 *% i;
+if i >= 1 && i <= 99 && i >= 1 && i <= 99 {
+let q2 = i * i;
+audit.send((62 + (2 / (xs.len as u64 % 7 + 1))));
+if v1 >= 3 && v1 <= 99 && j >= 3 && j <= 99 {
+let mut v19: u64 = i;
+v1 = j;
+let q14 = v1 * j;
+assert q14 >= 9;
+}
+if j >= 2 && j <= 99 && j >= 2 && j <= 99 {
+log.send((((((2 *% v1))) * ((v1 -% v1))) % 99 * (18446744073709551615) % 99));
+let q6 = j * j;
+assert q6 >= 4;
+let mut v16 = j as usize;
+let mut a8 = memory.allocate_slice::[u64](0) else {
+v1 = 1;
+let mut stream: u64 = j;
+let p26 = second.ask(3); let mut w27: u64 = p26.poll(2) else {
+xs.free();
+return;
+}
+xs.free();
+return;
+}
+a8.free();
+}
+audit.send((((9 +% xs.len as u64))) +% ((((1 % (9 % 7 + 1)))) + (v1)));
+assert q2 >= 1;
+v1 = v1 - 1;
+v1 = 0;
+}
+let v3: usize = j as usize;
+let a7 = memory.allocate_slice::[u64](8) else {
+xs.free();
+return;
+}
+a7.free();
+xs.free();
+}

@@ -1,0 +1,44 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare fresh: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn speculation_barrier() on start(domain: app) {
+let size = fresh.ask(0);
+let n = size.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+log.send(0);
+audit.send(1);
+if j <= 7 && j >= 2 && j <= 92 {
+if i <= 64 && i >= 3 && i <= 93 {
+let even = i / i;
+assert even <= 21 && even <= i;
+let a7 = memory.allocate_slice::[u64](1) else {
+xs.free();
+return;
+}
+a7.free();
+}
+let q1 = j % j;
+let authenticated = second.ask((((xs.len as u64) % 99)) + ((1) % 99)); let w4: u64 = authenticated.poll(1) else {
+xs.free();
+return;
+}
+assert q1 < j && q1 <= j;
+if j <= 1000 && n >= 2 && n <= 92 {
+let q5 = j / n;
+assert q5 <= 500 && q5 <= j;
+}
+}
+let mut a6 = memory.allocate_slice::[u64](n as usize % 9) else {
+xs.free();
+return;
+}
+a6.free();
+xs.free();
+}

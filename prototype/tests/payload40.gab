@@ -1,0 +1,24 @@
+// Payloads behind a &mut: their type, their count of objects, and what an operation of the language gives back.
+record Node { key: u64; left: optional[own[Node]]; right: optional[own[Node]]; }
+fn down(root: &mut optional[own[Node]], key: u64) {
+    let mut here = root;
+    loop decreases objects_of(*here) {
+        match here {
+            .some(node) => { here = &mut node.left; }
+            .none => break;
+        }
+    }
+}
+fn down2(root: &mut optional[own[Node]], key: u64) {
+    let mut here = root;
+    loop decreases objects_of(*here) {
+        match here {
+            .some(node) => { if key < node.key { here = &mut node.left; } else { here = &mut node.right; } }
+            .none => break;
+        }
+    }
+}
+fn put(x: &mut u32) { *x = 5; }
+fn d2(o: &mut optional[&mut u32]) { if let .some(r) = o { *r = 1; put(r); } }
+fn d2b(o: &mut optional[&mut u32]) { if let .some(r) = o { *r = 1; } }
+fn d2c(o: &mut optional[&mut u32]) { if let .some(r) = o { put(r); } }

@@ -1,0 +1,16 @@
+// What an atomic holds is known only while nobody else can reach the record.
+pub record Alone39 { n: atomic[u32]; }
+fn hit39(c: &Alone39) uses write c.n { c.n.store(5, .relaxed); }
+pub fn o0x39(c: own[Alone39]) uses write c.n { c.n.store(1, .relaxed); assert c.n.load(.relaxed) == 1; c.free(); }
+pub fn o1x39(c: own[Alone39]) uses write c.n { c.n.store(1, .relaxed); hit39(&c); assert c.n.load(.relaxed) == 1; c.free(); } // assert-unproven
+pub fn o2x39(c: own[Alone39]) uses write c.n { let r = &*c; c.n.store(1, .relaxed); r.n.store(2, .relaxed); assert c.n.load(.relaxed) == 1; c.free(); } // assert-unproven
+pub fn m1x39(c: &mut Alone39) uses write c.n { c.n.store(1, .relaxed); hit39(c); assert c.n.load(.relaxed) == 1; } // assert-unproven
+pub fn m2x39(c: &mut Alone39) uses write c.n { let r = &*c; c.n.store(1, .relaxed); r.n.store(2, .relaxed); assert c.n.load(.relaxed) == 1; } // assert-unproven
+pub fn m3x39(c: &mut Alone39) uses write c.n { let r = &c.n; c.n.store(1, .relaxed); r.store(2, .relaxed); assert c.n.load(.relaxed) == 1; } // assert-unproven
+pub fn l1x39() { let c = Alone39(n: atomic.new(0)); let r = &c; c.n.store(1, .relaxed); r.n.store(2, .relaxed); assert c.n.load(.relaxed) == 1; } // assert-unproven
+fn far39(n: &atomic[u32]) uses write n { n.store(5, .relaxed); }
+pub fn m4x39(c: &mut Alone39) uses write c.n { c.n.store(1, .relaxed); far39(&c.n); assert c.n.load(.relaxed) == 1; } // assert-unproven
+pub fn o4x39(c: own[Alone39]) uses write c.n { c.n.store(1, .relaxed); far39(&c.n); assert c.n.load(.relaxed) == 1; c.free(); } // assert-unproven
+record Held39 { r: &Alone39; }
+pub fn o5x39(c: own[Alone39]) uses write c.n { let h = Held39(r: &*c); c.n.store(1, .relaxed); h.r.n.store(2, .relaxed); assert c.n.load(.relaxed) == 1; c.free(); } // assert-unproven
+pub fn m5x39(c: &mut Alone39) uses write c.n { let h = Held39(r: &*c); c.n.store(1, .relaxed); hit39(h.r); assert c.n.load(.relaxed) == 1; } // assert-unproven

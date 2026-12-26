@@ -1,0 +1,30 @@
+declare k: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare waits: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare noisy: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: k) {
+let f = first.ask(0);
+let n = f.poll(3) else return;
+let mut done: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let written = noisy.ask(1); let s1 = written.poll(1) else { xs.free(); return; }
+waits.send(0);
+audit.send(1);
+z = z + 2;
+let v5: u64 = n;
+let mut a1 = memory.allocate_slice::[u64](9) else {
+xs.free();
+return;
+}
+a1.free();
+let v2: u64 = 0;
+done = 0; while done < v2 invariant 0 <= done && done <= v2 decreases v2 - done {
+done = done + 1;
+}
+xs.free();
+}

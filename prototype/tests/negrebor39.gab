@@ -1,0 +1,211 @@
+record P { a: u32; }
+
+pub fn line() {
+    let mut p = P(a: 1);
+    let mut q = P(a: 2);
+    let mut r = &mut p.a;
+    *r = 3;
+    r = &mut q.a;
+    p.a = 4;
+    *r = 5;
+}
+
+pub fn too_early() {
+    let mut p = P(a: 1);
+    let mut q = P(a: 2);
+    let mut r = &mut p.a;
+    p.a = 4; // borrow-conflict
+    *r = 3;
+    r = &mut q.a;
+    *r = 5;
+}
+
+pub fn new_one_counts() {
+    let mut p = P(a: 1);
+    let mut q = P(a: 2);
+    let mut r = &mut p.a;
+    *r = 3;
+    r = &mut q.a;
+    q.a = 4; // borrow-conflict
+    *r = 5;
+}
+
+pub fn branch(c: bool) {
+    let mut p = P(a: 1);
+    let mut q = P(a: 2);
+    let mut r = &mut p.a;
+    *r = 3;
+    if c { r = &mut q.a; }
+    p.a = 4; // borrow-conflict
+    *r = 5;
+}
+
+pub fn both_branches(c: bool) {
+    let mut p = P(a: 1);
+    let mut q = P(a: 2);
+    let mut s = P(a: 3);
+    let mut r = &mut p.a;
+    *r = 3;
+    if c { r = &mut q.a; } else { r = &mut s.a; }
+    p.a = 4;
+    *r = 5;
+}
+
+pub fn both_branches_second(c: bool) {
+    let mut p = P(a: 1);
+    let mut q = P(a: 2);
+    let mut s = P(a: 3);
+    let mut r = &mut p.a;
+    *r = 3;
+    if c { r = &mut q.a; } else { r = &mut s.a; }
+    s.a = 4; // borrow-conflict
+    *r = 5;
+}
+
+pub fn round(n: usize in 0 ..< 9) {
+    let mut p = P(a: 1);
+    let mut q = P(a: 2);
+    for i in 0 ..< n {
+        let mut r = &mut p.a;
+        *r = 3;
+        r = &mut q.a;
+        p.a = 4;
+        *r = 5;
+    }
+}
+
+pub fn round_continue(n: usize in 0 ..< 9) {
+    let mut p = P(a: 1);
+    let mut q = P(a: 2);
+    let mut r = &mut p.a;
+    for i in 0 ..< n {
+        if i % 2 == 0 { continue; }
+        r = &mut q.a;
+        *r = 5;
+    }
+    p.a = 4; // borrow-conflict
+    *r = 6;
+}
+
+pub fn round_back(n: usize in 0 ..< 9) {
+    let mut p = P(a: 1);
+    let mut q = P(a: 2);
+    let mut r = &mut p.a;
+    for i in 0 ..< n {
+        *r = 3;
+        r = &mut q.a;
+        p.a = 4;
+        r = &mut p.a;
+    }
+}
+
+pub fn round_kept(n: usize in 0 ..< 9) {
+    let mut p = P(a: 1);
+    let mut q = P(a: 2);
+    let mut r = &mut p.a;
+    for i in 0 ..< n {
+        *r = 3;
+        if i == 2 { continue; }
+        r = &mut q.a;
+        p.a = 4;
+    }
+}
+
+pub fn round_early(n: usize in 0 ..< 9) {
+    let mut p = P(a: 1);
+    let mut q = P(a: 2);
+    let mut r = &mut p.a;
+    for i in 0 ..< n {
+        *r = 3;
+        p.a = 4; // borrow-conflict
+        if i == 2 { continue; }
+        r = &mut q.a;
+    }
+}
+
+pub fn through_another() {
+    let mut p = P(a: 1);
+    let mut q = P(a: 2);
+    let mut r = &mut p.a;
+    let mut s = &mut q.a;
+    *s = 2;
+    s = r;
+    r = &mut q.a;
+    p.a = 4; // borrow-conflict
+    *s = 5;
+    *r = 5;
+}
+
+pub fn copy_shared() -> u32 {
+    let mut p = P(a: 1);
+    let q = P(a: 2);
+    let mut r = &p.a;
+    let s = r;
+    r = &q.a;
+    p.a = 4; // borrow-conflict
+    return *s + *r;
+}
+
+pub fn copy_ended() -> u32 {
+    let mut p = P(a: 1);
+    let q = P(a: 2);
+    let mut r = &p.a;
+    let s = r;
+    let before = *s;
+    r = &q.a;
+    p.a = 4;
+    return before + *r;
+}
+
+pub fn deferred() {
+    let mut p = P(a: 1);
+    let mut q = P(a: 2);
+    let mut r = &mut p.a;
+    defer { *r = 7; }
+    r = &mut q.a;
+    p.a = 4;
+}
+
+pub fn deferred_new() {
+    let mut p = P(a: 1);
+    let mut q = P(a: 2);
+    let mut r = &mut p.a;
+    defer { *r = 7; }
+    r = &mut q.a;
+    q.a = 4; // borrow-conflict
+}
+
+pub fn deferred_on_a_way(c: bool) {
+    let mut p = P(a: 1);
+    let mut q = P(a: 2);
+    let mut r = &mut p.a;
+    defer { *r = 7; }
+    if c {
+        p.a = 9; // borrow-conflict
+        return;
+    }
+    r = &mut q.a;
+    p.a = 4;
+}
+
+pub fn parts() {
+    let mut p = P(a: 1);
+    let mut q = P(a: 2);
+    let mut r = &mut p;
+    let s = &mut r.a;
+    r = &mut q;
+    p.a = 4; // borrow-conflict
+    *s = 5;
+    r.a = 6;
+}
+
+pub fn parts_ended() {
+    let mut p = P(a: 1);
+    let mut q = P(a: 2);
+    let mut r = &mut p;
+    let s = &mut r.a;
+    *s = 5;
+    r = &mut q;
+    p.a = 4;
+    r.a = 6;
+}

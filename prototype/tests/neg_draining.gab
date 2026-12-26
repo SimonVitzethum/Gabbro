@@ -1,0 +1,55 @@
+// A linear source of a `for` belongs to the loop: it gives each value and is ended by it.
+use std.deque.Deque, std.map.Map;
+
+record Stack { pages: [4]optional[own[pages]]; count: usize; invariant count <= 4;
+    invariant forall i in 0 ..< count: pages[i].is_some();
+    invariant forall i in count ..< 4: pages[i].is_none();
+}
+
+implement Draining[own[pages]] for Stack {
+    fn left(self: &Self) -> usize { return self.count; }
+    fn next(self: &mut Self) -> own[pages] else Empty {
+        if self.count == 0 { fail Empty(); }
+        let .some(page) = self.pages[self.count - 1].take();
+        self.count -= 1;
+        return page;
+    }
+    @ends fn end(self: Self) { for place in self.pages { if let .some(page) = place { page.free(); } } }
+}
+
+fn f1(all: Stack) { for page in all { page.free(); } }
+fn f2(all: Stack) { for page in all { } } // value-leaked
+fn f3(all: Stack) { for page in all { page.free(); break; } } // value-leaked
+
+record Bare { pages: [4]optional[own[pages]]; count: usize; invariant count <= 4;
+    invariant forall i in 0 ..< count: pages[i].is_some();
+}
+implement Sequence[own[pages]] for Bare {
+    fn left(self: &Self) -> usize { return self.count; }
+    fn next(self: &mut Self) -> own[pages] else Empty { // value-leaked
+        if self.count == 0 { fail Empty(); }
+        let .some(page) = self.pages[self.count - 1].take();
+        self.count -= 1;
+        return page;
+    }
+}
+fn f4(all: Bare) { for page in all { page.free(); } } // value-leaked
+
+/// Says that nothing is left while two pages are still there.
+record Early { pages: [4]optional[own[pages]]; count: usize; invariant count <= 4;
+    invariant forall i in 0 ..< count: pages[i].is_some();
+}
+implement Draining[own[pages]] for Early {
+    fn left(self: &Self) -> usize { return self.count; }
+    fn next(self: &mut Self) -> own[pages] else Empty { // ensures-unproven
+        if self.count < 2 { fail Empty(); }
+        let .some(page) = self.pages[self.count - 1].take();
+        self.count -= 1;
+        return page;
+    }
+    @ends fn end(self: Self) { for place in self.pages { if let .some(page) = place { page.free(); } } }
+}
+
+/// Whoever takes a row or a map gives back each thing in it.
+fn rows(jobs: Deque[own[pages]]) { for page in jobs { page.free(); } }
+fn maps(all: Map[u64, own[pages]]) { for item in all.take_all() { item.value.free(); } }

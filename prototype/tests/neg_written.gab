@@ -1,0 +1,26 @@
+// A callee that writes a part of memory without contents: the caller reads that part.
+interface Source {
+    fn fill(self: &Self, x: &out []u8, n: usize) -> usize requires n <= x.len ensures result <= x.len && written(x) == result;
+}
+pub fn first[S: Source](s: &S) -> u8 {
+    let mut b: [8]u8 = uninit;
+    let n = s.fill(&out b, 3);
+    if n == 0 { return 0; }
+    return b[0];
+}
+pub fn behind[S: Source](s: &S) -> u8 {
+    let mut b: [8]u8 = uninit;
+    let n = s.fill(&out b, 3);
+    return b[4]; // read-before-write
+}
+pub fn part[S: Source](s: &S, sum: &mut u32) {
+    let mut b: [8]u8 = uninit;
+    let n = s.fill(&out b, 3);
+    for x in &b[0 ..< n] { *sum +%= *x as u32; }
+    for x in &b[0 ..< 5] { *sum +%= *x as u32; } // read-before-write
+}
+pub fn one_way[S: Source](s: &S, c: bool) -> u8 {
+    let mut b: [8]u8 = [0; 8];
+    if c { let n = s.fill(&out b, 3); if n > 9 { return 0; } }
+    return b[1]; // read-before-write
+}

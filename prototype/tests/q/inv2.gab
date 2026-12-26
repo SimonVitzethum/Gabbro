@@ -1,0 +1,8 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+fn main() on start(domain: app) {
+ log.send(1);
+ let mut i: u64 = 0;
+ while i < 8 invariant i <= 8 invariant i + 1 <= 9 decreases 8 - i { i = i + 1; }
+}

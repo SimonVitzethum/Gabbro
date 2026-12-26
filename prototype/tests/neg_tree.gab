@@ -1,0 +1,12 @@
+// What an arena says of its objects.
+use gabbro.memory.arena, gabbro.memory.item;
+
+fn two(nodes: &mut arena[u32]) else Failed requires nodes.len == 3 && nodes.objects()[1] == 5 {
+    let i = nodes.add(7)?;
+    let j = nodes.add(8)?;
+    assert nodes.objects()[3] == 7 && nodes.objects()[4] == 8 && nodes.objects()[1] == 5;
+    let x = nodes.get(j)?;
+    assert nodes.index(j) == 4 && *x == 8;
+    let y = nodes.get(i)?;
+    assert *y == 7; // assert-unproven
+}

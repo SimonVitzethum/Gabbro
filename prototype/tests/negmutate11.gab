@@ -1,0 +1,34 @@
+// Mutation holes found by chk6 (expressions and statements: uninit,
+// lends, indices, shifts and comparisons at levels, loop sources,
+// match patterns, bounded loops, protected blocks, fields).
+fn un() -> u32 { let x = uninit; return 0; } // type-needed
+layout Main11 { bar: register[u32, .read] at 0x00; }
+fn lendbare(p: own[pages], one: own[device[Main11]]) { lend p to one for .shared; } // failure-unhandled
+fn lendread(p: own[unwritten[pages]], one: own[device[Main11]]) { let l = lend p to one for .read else return; } // read-before-write
+declare anybody11: party(level: .public);
+fn lendwrite(p: own[common[pages]]) { let l = lend p to anybody11 for .write else return; } // type-mismatch
+fn multi(xs: &[4]u32) -> u32 { return xs[0, 1]; } // type-mismatch
+fn fshift(x: f32) -> f32 { return x << 1; } // type-mismatch
+fn badindex(xs: &[4]u32) -> u32 { return xs[true]; } // type-mismatch
+declare hi11: level(above: .secret);
+declare lo11: level(above: .secret);
+fn sh3[l: level_name](a: secret[u32, l], b: secret[u32, .hi11]) -> secret[u32] { return a << b; } // flow-forbidden
+fn cmp2(a: secret[u32, .hi11], b: secret[u32, .lo11]) -> secret[bool] { return a == b; } // type-mismatch
+fn cmp3[l: level_name](a: secret[u32, l], b: secret[u32, .hi11]) -> secret[bool] { return a == b; } // flow-forbidden
+fn forover() { for x in 5 { } } // type-mismatch
+union Piece11 { aa(u32); bb; }
+fn caseofint(x: u32) -> u32 { match x { .foo => { return 1; } _ => { return 0; } } } // type-mismatch
+fn valpat(p: Piece11) -> u32 { match p { 1 => { return 1; } _ => { return 0; } } } // type-mismatch
+fn bnd2(x: f32) { loop bounded x { break; } } // type-mismatch
+static lk11: locked[u32] = locked.new(0);
+fn prot() { @protected(.detect) { with g = lk11.lock() { } } else { } } // attribute-impossible
+union UE11 { two(a: u32, b: u64); one(n: u32); none; }
+fn unfit(u: UE11, v: UE11) -> u64 { match u, v { .one(n) => { return n as u64; } _, _ => { return 0; } } return 0; } // syntax-error
+union Inner11 { aa(u32); bb; }
+union Outer11 { wrap(Inner11); plain; }
+fn unmet(o: Outer11) -> u32 { match o { .wrap(.aa(x)) => { return x; } .wrap(.aa(y)) => { return y; } .wrap(.bb) => { return 0; } .plain => { return 1; } } } // match-inexact
+record Counter11 { pub n: u32; }
+fn Counter11.next(self: &mut Self) -> u32 { let v = self.n; self.n = 0; return v; }
+fn forcounter() { let c = Counter11(n: 3); for x in c { } } // assign-immutable
+fn fieldsbad[T: plain](x: &T) { for f in fields::[T]() { } } // type-mismatch
+fn s2(s: secret[u32]) -> u32 { let mut p: u32 = 0; p <<= s; return p; } // flow-forbidden

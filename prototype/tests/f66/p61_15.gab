@@ -1,0 +1,52 @@
+declare vector_bytes: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare log: channel[u64] to peer;
+declare first: question[u64, u64] to peer;
+declare less: question[u64, u64] to priority_held;
+declare priority_held: party(level: .public);
+declare audit: channel[u64] to priority_held;
+fn main() on start(domain: vector_bytes) {
+let f = first.ask(0);
+let microcode = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = microcode % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+log.send(0);
+audit.send(1);
+while j >= 1 decreases j {
+xs[xs.len - 1] = (((j +% j) +% 2) % z as u64);
+j = j - 1;
+}
+let p2 = less.ask(j); let mut w3: u64 = p2.poll(1) else {
+let mut a14 = memory.allocate_slice::[u64](8) else {
+xs.free();
+return;
+}
+a14.free();
+xs.free();
+return;
+}
+z = z *% z;
+while i >= 1 decreases i {
+if 3 < j as usize + 2 && w3 as usize == w3 as usize + 8 {
+while i > 0 decreases i {
+assert i + 8 > w3;
+i = i / 2;
+}
+if j <= 1000 && w3 >= 10 {
+if w3 <= 64 && w3 >= 10 {
+let q7 = w3 / w3;
+assert q7 <= 6 && q7 <= w3;
+i = i + 1;
+}
+let q5 = j % w3;
+audit.send((i -% w3));
+assert q5 < w3 && q5 <= j;
+}
+let mut v11: u64 = ((((w3 *% w3))) + ((1 + j)) - ((8) % 99 * (((j) % 99 + (j) % 99)) % 99));
+}
+i = i - 1;
+}
+xs.free();
+}

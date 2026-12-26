@@ -1,0 +1,75 @@
+declare app: domain(level: .public, memory: 64);
+declare peer: party(level: .public);
+declare release: channel[u64] to peer;
+declare detach: question[u64, u64] to peer;
+declare second: question[u64, u64] to other;
+declare other: party(level: .public);
+declare audit: channel[u64] to other;
+fn main() on start(domain: app) {
+let f = detach.ask(0);
+let n = f.poll(3) else return;
+let mut i: u64 = 0;
+let mut j = n % 9;
+let mut xs = memory.allocate_slice::[u64](8) else return;
+let mut z = xs.len;
+let detect = second.ask(1); let s1 = detect.poll(1) else { xs.free(); return; }
+release.send(0);
+audit.send(1);
+release.send(i);
+audit.send(j);
+let mut vector_bytes = xs[xs.len - 1];
+if (z < xs.len - 8 && (2 - 8 > i + 2 && (i as usize < 8))) {
+if n >= 10 && n <= 99 && i >= 10 && i <= 99 {
+if vector_bytes <= 64 && vector_bytes >= 3 {
+let q20 = vector_bytes % vector_bytes;
+assert q20 < vector_bytes && q20 <= vector_bytes;
+}
+let mut v2: usize = (((xs.len)) / ((7 % 7 + 1)) +% ((xs.len)) * (z));
+let q1 = i * n;
+assert q1 >= 100;
+}
+if i >= 64 + 8 {
+while i +% 1 > 1 decreases i {
+j = 2;
+release.send(vector_bytes);
+if j >= 3 && j <= 99 && n >= 3 && n <= 99 {
+let q4 = n * j;
+assert q4 >= 9;
+}
+j = (((j) % 99 + ((xs.len as u64 +% 7)) % 99) *% j);
+i = i - 1;
+}
+while j >= 1 decreases j {
+j = j - 1;
+while i > 0 decreases i {
+while i < vector_bytes invariant 9 > 2 * 1 as u64 + 1 decreases vector_bytes - i {
+i = i + 1;
+}
+let v6: u64 = (((i) % 99)) + ((j) % 99);
+i = i - 1;
+xs[j] = ((n * (3 + 8)) + (((vector_bytes -% j))) +% ((64 * n)));
+let v8: u64 = (((9)) / ((j -% vector_bytes)) % ((n)) / (((3 +% 2) % 7 + 1)));
+audit.send((((((v8 / (3 % 7 + 1)) * j)) % 99)) * ((((v8)) *% (((1) % 99 * (j) % 99))) % 99));
+}
+i = 0; while i < n % 9 invariant 3 + 1 > i invariant i <= n % 9 + 1 decreases n % 9 - i {
+i = i + 1;
+}
+}
+} else {
+i = 0; while i < n % 9 decreases n % 9 - i {
+i = i + 1;
+}
+}
+assert z != xs.len;
+} else {
+while j < i decreases i - j {
+if 8 + 2 * 3 != z - 1 && j >= 1 && 9223372036854775808 / j > 0 {
+j = j + 1;
+} else {
+i = i - 1;
+}
+}
+let mut v16: u64 = 63;
+}
+xs.free();
+}

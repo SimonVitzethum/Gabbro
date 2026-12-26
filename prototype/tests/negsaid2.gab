@@ -1,0 +1,3 @@
+// What is for the checker alone begins with `assert`.
+fn below(xs: &[]u32, m: usize) requires m <= xs.len ensures forall i in 0 ..< m: xs[i] <= 0xffff_ffff { }
+pub fn unmet(xs: &[]u32) requires xs.len > 2 { assert below(xs, 4); } // requires-unproven

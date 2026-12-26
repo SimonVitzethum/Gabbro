@@ -109,7 +109,7 @@ fn fill_noise(state: &mut u32, dest: &mut [BLOCK]i16) {
 }
 
 fn Mixer.open() -> Mixer else Failed uses device board.dac, allocate, machine {
-    board.dac.enable_transfers() else fail Failed();
+    board.dac.enable_transfers()?;
     let memory = pages.allocate_slice::[i16](STEREO)?;
     let loan = lend memory to board.dac for .watched else refused {
         refused.value.free();
@@ -149,7 +149,7 @@ fn Mixer.silence(self: &mut Mixer) {
     board.dac.start.start(0);
 }
 
-fn Mixer.close(self: Mixer) -> own[[]i16, pages] else Quarantined {
+fn Mixer.close(self: Mixer) -> own[[]i16, pages] else Quarantined uses wait confirmation {
     return self.buffer.take_back()?;
 }
 

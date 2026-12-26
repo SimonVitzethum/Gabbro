@@ -1,0 +1,33 @@
+// drivers/bcm_pins.gab
+use drivers.pl011.Pl011;
+use kernel.board.Console;
+use kernel.board.ConsoleFailed;
+
+pub layout Pins {
+    select_1: register[u32, .read_write] at 0x04 {
+        pin_14: u3 at 12;
+        pin_15: u3 at 15;
+    }
+    pull_0: register[u32, .read_write] at 0xE4 {
+        pins_14_15: u4 at 28;
+    }
+}
+
+pub record PinnedPl011 {
+    pub pins: device[Pins];
+    pub serial: Pl011;
+}
+
+implement drivers.Prepared for PinnedPl011 {
+    fn prepare(self: &mut Self) -> unit else drivers.NotReady {
+        self.pins.select_1.change(pin_14: 4, pin_15: 4);
+        self.pins.pull_0.change(pins_14_15: 0);
+        self.serial.prepare()?;
+    }
+}
+
+implement Console for PinnedPl011 {
+    fn write(self: &mut Self, bytes: &[]u8) -> unit else ConsoleFailed {
+        self.serial.write(bytes)?;
+    }
+}

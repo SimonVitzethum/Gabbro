@@ -1,0 +1,135 @@
+// kernel/block.gab
+
+const ENTRIES: usize = 128;
+const SECTOR: usize = 512;
+const READ: u32 = 0;
+const WRITE: u32 = 1;
+const NEXT: u16 = 1;
+const DEVICE_WRITES: u16 = 2;
+
+pub layout Registers {
+    descriptors: register[device_address[board.disk, .shared, 2048], .write] at 0x80;
+    available: register[device_address[board.disk, .shared, 260], .write] at 0x90;
+    used: register[device_address[board.disk, .shared, 1028], .write] at 0xA0;
+    notify: register[u32, .write] at 0x50;
+    interrupt_status: register[u32, .read] at 0x60;
+    acknowledge: register[u32, .write] at 0x64;
+}
+
+pub interface DiskBoard {
+    declare disk: device[Registers];
+    declare disk_line: interrupt;
+}
+
+pub declare board: platform[DiskBoard];
+declare done: question[unit, u32](by: board.disk_line, value: .interrupt_status) to board.disk;
+
+layout Header {
+    kind: le[u32] at 0;
+    reserved: le[u32] at 4;
+    sector: le[u64] at 8;
+}
+
+layout Status {
+    value: u8 at 0;
+}
+
+@size(16)
+layout HeaderSlot {
+    data: device_part[board.disk, .read] at 0 {
+        address: le[u64] at 0;
+        length: le[u32] at 64;
+    }
+    flags: le[u16] at 12;
+    next: le[u16] at 14;
+}
+
+@size(16)
+layout DataSlot {
+    data: device_part[board.disk, .write] at 0 {
+        address: le[u64] at 0;
+        length: le[u32] at 64;
+    }
+    flags: le[u16] at 12;
+    next: le[u16] at 14;
+}
+
+layout Queue {
+    header: HeaderSlot at 0;
+    data: DataSlot at 16;
+    status: DataSlot at 32;
+    available_flags: le[u16] at 2048;
+    available_index: atomic[le[u16]] at 2050;
+    available_ring: [ENTRIES]le[u16] at 2052;
+    used_index: atomic[le[u16]] at 2314;
+}
+
+pub record Disk {
+    queue: lent[Queue, board.disk, .shared];
+    sent: u16;
+}
+
+pub union DiskError {
+    timeout(cause: Timeout);
+    no_memory(cause: OutOfMemory);
+    lost;
+    failed;
+}
+
+pub fn Disk.read(self: &mut Disk, sector: u64, target: own[pages]) -> own[pages] else DiskError
+    uses ask done, device board.disk, allocate, wait, clock
+{
+    let mut header = pages.allocate(1) else e {
+        target.free();
+        fail .no_memory(e);
+    }
+    header.write(0, bytes_of(&Header(kind: READ, reserved: 0, sector: sector)));
+    let status = pages.allocate(1) else e {
+        target.free();
+        header.free();
+        fail .no_memory(e);
+    }
+    let header_loan = lend header to board.disk for .read else full {
+        full.value.free();
+        target.free();
+        status.free();
+        fail .lost;
+    }
+    let data_loan = lend target to board.disk for .write else full {
+        full.value.free();
+        status.free();
+        header_loan.free() else { }
+        fail .lost;
+    }
+    let status_loan = lend status to board.disk for .write else full {
+        full.value.free();
+        header_loan.free() else { }
+        data_loan.free() else { }
+        fail .lost;
+    }
+    self.queue.header.data = header_loan.part(0, 16);
+    self.queue.data.data = data_loan.part(0, data_loan.len);
+    self.queue.status.data = status_loan.part(0, 1);
+    let pending = done.ask();
+    self.sent +%= 1;
+    self.queue.available_index.store(self.sent, .release);
+    board.disk.notify.start(0);
+    let answered = pending.wait(until: time.seconds(5).from_now()) else 0;
+    let data = data_loan.take_back() else {
+        header_loan.free() else { }
+        status_loan.free() else { }
+        fail .lost;
+    }
+    header_loan.free() else { }
+    let result = status_loan.take_back() else {
+        data.free();
+        fail .lost;
+    }
+    let good = result.as_layout::[Status]().value == 0;
+    result.free();
+    if answered == 0 || !good {
+        data.free();
+        fail .failed;
+    }
+    return data;
+}

@@ -1,0 +1,7 @@
+use compute.histogram.ComputeBoard;
+declare board: platform[ComputeBoard];
+fn combine(a: u64, b: u64) -> u64 { return a +| b; }
+fn k(a: &[]u32, b: &mut []u64) on grid(b.len, group: 64, subgroup: 32) requires a.len == b.len {
+    let x = a[lane.index] as u64;
+    b[lane.index] = group.scan_add(x, .inclusive);
+}
