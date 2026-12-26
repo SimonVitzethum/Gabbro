@@ -1,0 +1,14 @@
+// A length behind a constant that the target fixes counts with the range its
+// declaration gives: the frame is charged the high end, never the high end of
+// a subtracted term. cpu.vector_state_bytes stands for any of 0 ..= 12288.
+declare dom49: domain(level: .public, memory: 8 << 20);
+record State49 { vectors: [cpu.vector_state_bytes]u8; }
+fn new49() -> State49 { return State49(vectors: [0; cpu.vector_state_bytes]); }
+fn take49(s: &State49) -> u8 { return 0; }
+fn e49a() -> u8 on worker(domain: dom49, count: 1, stack: 2048) { let s = new49(); return take49(&s); } // stack-too-small
+fn e49b() -> u8 on worker(domain: dom49, count: 1, stack: 1048576) { let s = new49(); return take49(&s); }
+record Rest49 { rest: [16384 - cpu.vector_state_bytes]u8; }
+fn newrest49() -> Rest49 { return Rest49(rest: [0; 16384 - cpu.vector_state_bytes]); }
+fn takerest49(s: &Rest49) -> u8 { return 0; }
+fn e49c() -> u8 on worker(domain: dom49, count: 1, stack: 1048576) { let s = newrest49(); return takerest49(&s); }
+fn e49d() -> u8 on worker(domain: dom49, count: 1, stack: 2048) { let s = newrest49(); return takerest49(&s); } // stack-too-small

@@ -653,9 +653,21 @@ impl Sem {
     /// its alignment, the whole at the largest, a union's tag before its
     /// largest case. `types` binds the generic parameters of the instance
     /// being measured; `m` is the module the type stands in, for its
-    /// constants.
+    /// constants. A length that is a range (a constant the target fixes,
+    /// whose declaration gives the range) is charged at its high end here:
+    /// the size a frame must reserve.
     pub fn layout(&mut self, t: &T, m: Mi, types: &Bound) -> Option<(u64, u64)> {
-        self.layout_in(t, m, types, 0)
+        self.layout_in(t, m, types, 0, true)
+    }
+
+    /// The size of a type as an interval: low, high and alignment. Both
+    /// ends are `layout_in` at the two ends of every ranged length in it,
+    /// so an exact size is the interval with equal ends (`size_span`'s
+    /// caller asks `len_value` for exactness where an offset needs it).
+    pub fn layout_span(&mut self, t: &T, m: Mi, types: &Bound) -> Option<(u64, u64, u64)> {
+        let (hi, al) = self.layout_in(t, m, types, 0, true)?;
+        let (lo, _) = self.layout_in(t, m, types, 0, false)?;
+        Some((lo, hi, al))
     }
 
     /// The arguments an implementation of interface `head` gives for the
@@ -727,7 +739,7 @@ impl Sem {
     /// type `hv`: a number of its owner, or the parameter `tail` of an
     /// interface `hv` implements, at every such interface (the largest,
     /// where the head names none). Unknown where one of them is.
-    fn assoc_layout(&mut self, hv: &T, tail: &str, m: Mi, types: &Bound, depth: usize) -> Option<(u64, u64)> {
+    fn assoc_layout(&mut self, hv: &T, tail: &str, m: Mi, types: &Bound, depth: usize, hi: bool) -> Option<(u64, u64)> {
         if matches!(hv, T::Gen(_)) {
             return None;
         }
@@ -749,11 +761,11 @@ impl Sem {
                 let im = dd.m;
                 let cand = self.iface_args(hv, &dd.name.to_string()).into_iter().nth(pos);
                 let Some(cand) = cand else { continue };
-                match self.layout_in(&cand, im, types, depth + 1) {
+                match self.layout_in(&cand, im, types, depth + 1, hi) {
                     Some((s, al)) => {
                         best = Some(match best {
                             None => (s, al),
-                            Some((bs, ba)) => (bs.max(s), ba.max(al)),
+                            Some((bs, ba)) => (if hi { bs.max(s) } else { bs.min(s) }, ba.max(al)),
                         });
                     }
                     None => return None,
@@ -764,7 +776,7 @@ impl Sem {
         best
     }
 
-    fn layout_in(&mut self, t: &T, m: Mi, types: &Bound, depth: usize) -> Option<(u64, u64)> {
+    fn layout_in(&mut self, t: &T, m: Mi, types: &Bound, depth: usize, hi: bool) -> Option<(u64, u64)> {
         if depth > 40 {
             return None;
         }
@@ -779,15 +791,16 @@ impl Sem {
             }
             T::Slice(_) | T::Dyn(_) => Some((16, 8)),
             T::Array(n, x) => {
-                let len = self.len_value(n, types, m)?;
-                let (s, al) = self.layout_in(x, m, types, depth + 1)?;
+                let span = self.len_interval(n, types, m)?;
+                let len = if hi { span.1 } else { span.0 };
+                let (s, al) = self.layout_in(x, m, types, depth + 1, hi)?;
                 Some((len.saturating_mul(s), al))
             }
             T::Tuple(ps) => {
                 let mut off: u64 = 0;
                 let mut al: u64 = 1;
                 for (_, f) in &**ps {
-                    let (s, a2) = self.layout_in(f, m, types, depth + 1)?;
+                    let (s, a2) = self.layout_in(f, m, types, depth + 1, hi)?;
                     al = al.max(a2);
                     off = align_up(off, a2).saturating_add(s);
                 }
@@ -796,7 +809,7 @@ impl Sem {
             T::Gen(n) => {
                 if let Some(v) = types.get(n) {
                     if v != t {
-                        return self.layout_in(v, m, types, depth + 1);
+                        return self.layout_in(v, m, types, depth + 1, hi);
                     }
                 }
                 // A concrete `Self` (or other type in the bound) carries the
@@ -826,10 +839,10 @@ impl Sem {
                         if hv == t || matches!(hv, T::Gen(_)) && hv.to_string() == head {
                             continue;
                         }
-                        if let Some((s, al)) = self.assoc_layout(hv, tail, m, types, depth) {
+                        if let Some((s, al)) = self.assoc_layout(hv, tail, m, types, depth, hi) {
                             best = Some(match best {
                                 None => (s, al),
-                                Some((bs, ba)) => (bs.max(s), ba.max(al)),
+                                Some((bs, ba)) => (if hi { bs.max(s) } else { bs.min(s) }, ba.max(al)),
                             });
                         }
                     }
@@ -846,10 +859,10 @@ impl Sem {
                                 if a == t {
                                     continue;
                                 }
-                                if let Some((s, al)) = self.layout_in(a, m, types, depth + 1) {
+                                if let Some((s, al)) = self.layout_in(a, m, types, depth + 1, hi) {
                                     best = Some(match best {
                                         None => (s, al),
-                                        Some((bs, ba)) => (bs.max(s), ba.max(al)),
+                                        Some((bs, ba)) => (if hi { bs.max(s) } else { bs.min(s) }, ba.max(al)),
                                     });
                                 }
                             }
@@ -862,10 +875,10 @@ impl Sem {
             T::Any | T::Int | T::Float => Some((8, 8)),
             T::Const(_) | T::Fn(_) | T::Method(..) | T::Ctor(_) => Some((16, 8)),
             T::Word(_) | T::Mod(_) | T::Platform(_) | T::Param(_) | T::Entry(..) | T::Case(..) => Some((8, 8)),
-            T::Session(_, _, x) | T::With(x, _) => self.layout_in(x, m, types, depth + 1),
+            T::Session(_, _, x) | T::With(x, _) => self.layout_in(x, m, types, depth + 1, hi),
             T::Outcome(a, b) => {
-                let (sa, aa) = self.layout_in(a, m, types, depth + 1)?;
-                let (sb, ab) = self.layout_in(b, m, types, depth + 1)?;
+                let (sa, aa) = self.layout_in(a, m, types, depth + 1, hi)?;
+                let (sb, ab) = self.layout_in(b, m, types, depth + 1, hi)?;
                 let al = aa.max(ab).max(4);
                 Some((align_up(align_up(4, al).saturating_add(sa.max(sb)), al), al))
             }
@@ -912,16 +925,16 @@ impl Sem {
                     // its length beside the address and is wider.
                     if let Some(inner) = a.first() {
                         if matches!(inner.deref().n(), "own" | "lent" | "common") {
-                            return self.layout_in(inner, m, types, depth + 1);
+                            return self.layout_in(inner, m, types, depth + 1, hi);
                         }
                     }
                 }
                 if &**n == "atomic" {
-                    let (s, al) = self.layout_in(&a[0], m, types, depth + 1)?;
+                    let (s, al) = self.layout_in(&a[0], m, types, depth + 1, hi)?;
                     return Some((align_up(s, al), al));
                 }
                 if matches!(&**n, "locked" | "spin_locked" | "rw_locked") {
-                    let (s, al0) = self.layout_in(&a[0], m, types, depth + 1)?;
+                    let (s, al0) = self.layout_in(&a[0], m, types, depth + 1, hi)?;
                     let al = al0.max(4);
                     return Some((align_up(4, al).saturating_add(s), al));
                 }
@@ -932,17 +945,23 @@ impl Sem {
                     return Some((8, 8));
                 }
                 if &**n == "group_memory" {
-                    let len = self.len_value(&a[1].to_string(), types, m)?;
-                    let (s, al) = self.layout_in(&a[0], m, types, depth + 1)?;
+                    let text = a[1].to_string();
+                    let span = self.len_interval(&text, types, m)?;
+                    let len = if hi { span.1 } else { span.0 };
+                    let (s, al) = self.layout_in(&a[0], m, types, depth + 1, hi)?;
                     return Some((len.saturating_mul(s), al));
                 }
                 if &**n == "vec" {
-                    let len = self.len_value(&a[1].to_string(), types, m)?;
-                    let (s, al) = self.layout_in(&a[0], m, types, depth + 1)?;
+                    let text = a[1].to_string();
+                    let span = self.len_interval(&text, types, m)?;
+                    let len = if hi { span.1 } else { span.0 };
+                    let (s, al) = self.layout_in(&a[0], m, types, depth + 1, hi)?;
                     return Some((len.saturating_mul(s), al.max(1)));
                 }
                 if &**n == "mask" {
-                    let len = self.len_value(&a[0].to_string(), types, m)?;
+                    let text = a[0].to_string();
+                    let span = self.len_interval(&text, types, m)?;
+                    let len = if hi { span.1 } else { span.0 };
                     return Some((len.max(1), 1));
                 }
                 if &**n == "result_of" {
@@ -955,7 +974,7 @@ impl Sem {
                     };
                     if let Some(di) = di {
                         let r = self.signature(di).result.clone();
-                        return self.layout_in(&r, m, types, depth + 1);
+                        return self.layout_in(&r, m, types, depth + 1, hi);
                     }
                     // The name alone does not say which module's function it
                     // is: the largest result over the functions of that
@@ -970,10 +989,10 @@ impl Sem {
                             }
                             seen.push(d);
                             let r = self.signature(d).result.clone();
-                            if let Some((s, al)) = self.layout_in(&r, self.d(d).m, types, depth + 1) {
+                            if let Some((s, al)) = self.layout_in(&r, self.d(d).m, types, depth + 1, hi) {
                                 best = Some(match best {
                                     None => (s, al),
-                                    Some((bs, ba)) => (bs.max(s), ba.max(al)),
+                                    Some((bs, ba)) => (if hi { bs.max(s) } else { bs.min(s) }, ba.max(al)),
                                 });
                             } else {
                                 return None;
@@ -987,7 +1006,7 @@ impl Sem {
                     let mut best: u64 = 1;
                     let mut al: u64 = 1;
                     for p in a.iter() {
-                        let (s, a2) = self.layout_in(p, m, types, depth + 1)?;
+                        let (s, a2) = self.layout_in(p, m, types, depth + 1, hi)?;
                         let padded = if a2 <= 1 { s } else { s.div_ceil(a2).saturating_mul(a2) };
                         best = best.max(padded);
                         al = al.max(a2);
@@ -1009,16 +1028,26 @@ impl Sem {
                     return Some((24, 8));
                 }
                 if &**n == "view" {
-                    let r = a.get(1).and_then(|x| self.len_value(&x.to_string(), types, m)).unwrap_or(0);
+                    let r = match a.get(1) {
+                        Some(x) => {
+                            let text = x.to_string();
+                            self.len_interval(&text, types, m).map_or(0, |span| if hi { span.1 } else { span.0 })
+                        }
+                        None => 0,
+                    };
                     return Some((8 + 8 * r, 8));
                 }
                 if &**n == "tile" {
                     if a.len() < 3 {
                         return None;
                     }
-                    let rows = self.len_value(&a[1].to_string(), types, m)?;
-                    let cols = self.len_value(&a[2].to_string(), types, m)?;
-                    let (s, al) = self.layout_in(&a[0], m, types, depth + 1)?;
+                    let rows_text = a[1].to_string();
+                    let rows_span = self.len_interval(&rows_text, types, m)?;
+                    let cols_text = a[2].to_string();
+                    let cols_span = self.len_interval(&cols_text, types, m)?;
+                    let rows = if hi { rows_span.1 } else { rows_span.0 };
+                    let cols = if hi { cols_span.1 } else { cols_span.0 };
+                    let (s, al) = self.layout_in(&a[0], m, types, depth + 1, hi)?;
                     return Some((rows.saturating_mul(cols).saturating_mul(s), al));
                 }
                 if &**n == "offsets" {
@@ -1034,11 +1063,11 @@ impl Sem {
                     return None;
                 }
                 if matches!(&**n, "secret" | "be" | "le") {
-                    return self.layout_in(&a[0], m, types, depth + 1);
+                    return self.layout_in(&a[0], m, types, depth + 1, hi);
                 }
                 if let Some(v) = types.get(n).or_else(|| types.get(&crate::base::name::name(&t.to_string()))) {
                     if v != t {
-                        return self.layout_in(v, m, types, depth + 1);
+                        return self.layout_in(v, m, types, depth + 1, hi);
                     }
                 }
                 if let Some((head, tail)) = t.to_string().rsplit_once('.') {
@@ -1053,7 +1082,7 @@ impl Sem {
                         })
                     });
                     if let Some(hv) = hv {
-                        if let Some(r) = self.assoc_layout(&hv, tail, m, types, depth) {
+                        if let Some(r) = self.assoc_layout(&hv, tail, m, types, depth, hi) {
                             return Some(r);
                         }
                     }
@@ -1074,10 +1103,10 @@ impl Sem {
                         cands.extend(types.values().cloned());
                         let mut best: Option<(u64, u64)> = None;
                         for hv in &cands {
-                            if let Some((s, al)) = self.assoc_layout(hv, &decl.name, decl.m, types, depth) {
+                            if let Some((s, al)) = self.assoc_layout(hv, &decl.name, decl.m, types, depth, hi) {
                                 best = Some(match best {
                                     None => (s, al),
-                                    Some((bs, ba)) => (bs.max(s), ba.max(al)),
+                                    Some((bs, ba)) => (if hi { bs.max(s) } else { bs.min(s) }, ba.max(al)),
                                 });
                             }
                         }
@@ -1091,7 +1120,7 @@ impl Sem {
                     let gens = decl.gens.clone();
                     self.add_assoc(&gens, decl.m, &mut b);
                     let rt = self.typ(&rn, decl.m, &decl.gen_names(), None);
-                    return self.layout_in(&rt, decl.m, &b, depth + 1);
+                    return self.layout_in(&rt, decl.m, &b, depth + 1, hi);
                 }
                 if decl.kind == "union" {
                     let mut b2 = types.clone();
@@ -1103,7 +1132,7 @@ impl Sem {
                     let mut best: u64 = 1;
                     let mut al: u64 = 1;
                     for p in self.parts_of_layout(di, t) {
-                        let (s, a2) = self.layout_in(&p, decl.m, &b2, depth + 1)?;
+                        let (s, a2) = self.layout_in(&p, decl.m, &b2, depth + 1, hi)?;
                         let padded = align_up(s, a2);
                         best = best.max(padded);
                         al = al.max(a2);
@@ -1126,7 +1155,7 @@ impl Sem {
                     let mut off: u64 = 0;
                     let mut al: u64 = 1;
                     for p in &parts {
-                        let (s, a2) = self.layout_in(p, decl.m, &b2, depth + 1)?;
+                        let (s, a2) = self.layout_in(p, decl.m, &b2, depth + 1, hi)?;
                         al = al.max(a2);
                         off = align_up(off, a2).saturating_add(s);
                     }

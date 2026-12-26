@@ -214,6 +214,291 @@ impl Cx {
     }
 }
 
+/// The wide lets of a body that may stand pending: bound once, a wide
+/// construction with no call inside it, used exactly once — straight into
+/// a record or layout field, an array slot, or the result — with no call
+/// in any statement between the let and that use, so deferring its
+/// construction to the use crosses no other call's effects. The stack
+/// rule reads the same shape off the checked program (`limits.rs`).
+fn pending_lets(f: &FnCtx, body: &Blk) -> std::collections::HashSet<String> {
+    use std::collections::{HashMap, HashSet};
+    let mut binds: HashMap<String, usize> = HashMap::new();
+    let mut lets: Vec<(usize, String, Ex, bool)> = vec![]; // stmt pos, name, rhs, end none
+    let mut uses: Vec<(usize, String, bool)> = vec![]; // stmt pos, name, is a move into a place
+    let mut has_call: Vec<bool> = vec![];
+    fn bd_names(b: &Bd, out: &mut Vec<String>) {
+        match b {
+            Bd::V(n) => out.push(n.to_string()),
+            Bd::Tup(v) => {
+                for x in v {
+                    bd_names(x, out);
+                }
+            }
+            Bd::Skip => {}
+        }
+    }
+    fn walk_e(f: &FnCtx, e: &Ex, mv: bool, pos: usize, uses: &mut Vec<(usize, String, bool)>, has_call: &mut Vec<bool>) {
+        match &e.k {
+            K::Id(n) => uses.push((pos, n.to_string(), mv)),
+            K::Call(c) => {
+                has_call[pos] = true;
+                let ctor = c.ctor.map_or(false, |di| {
+                    let k = &f.cx.p.d(di).kind;
+                    &**k == "record" || &**k == "layout"
+                });
+                walk_e(f, &c.f, false, pos, uses, has_call);
+                if let Some(r) = &c.recv {
+                    walk_e(f, r, false, pos, uses, has_call);
+                }
+                for (_, a) in &c.a {
+                    walk_e(f, a, ctor, pos, uses, has_call);
+                }
+            }
+            K::Arr(v) => {
+                for x in v {
+                    walk_e(f, x, true, pos, uses, has_call);
+                }
+            }
+            K::Gen(a, _) => walk_e(f, a, mv, pos, uses, has_call),
+            K::Rep(a, b) | K::Bin(_, a, b) | K::Rng(_, a, b) => {
+                walk_e(f, a, false, pos, uses, has_call);
+                walk_e(f, b, false, pos, uses, has_call);
+            }
+            K::Un(_, a) | K::As(a, _) | K::Try(a) => walk_e(f, a, false, pos, uses, has_call),
+            K::Idx(a, b) => {
+                walk_e(f, a, false, pos, uses, has_call);
+                walk_e(f, b, false, pos, uses, has_call);
+            }
+            K::Fld(a, _) => walk_e(f, a, false, pos, uses, has_call),
+            K::Idxn(a, v) => {
+                walk_e(f, a, false, pos, uses, has_call);
+                for x in v {
+                    walk_e(f, x, false, pos, uses, has_call);
+                }
+            }
+            K::Lend(a, b, c) => {
+                walk_e(f, a, false, pos, uses, has_call);
+                walk_e(f, b, false, pos, uses, has_call);
+                walk_e(f, c, false, pos, uses, has_call);
+            }
+            K::Orelse(a, b) => {
+                walk_e(f, a, false, pos, uses, has_call);
+                walk_e(f, b, false, pos, uses, has_call);
+            }
+            K::Quant(_, _, r, b) | K::Sum(_, r, b) => {
+                walk_e(f, r, false, pos, uses, has_call);
+                walk_e(f, b, false, pos, uses, has_call);
+            }
+            _ => {}
+        }
+    }
+    fn has_inner_call(e: &Ex) -> bool {
+        // Any call strictly inside `e` (its root excluded by the caller).
+        let mut found = false;
+        fn go(e: &Ex, root: bool, found: &mut bool) {
+            match &e.k {
+                K::Call(c) => {
+                    if !root {
+                        *found = true;
+                    }
+                    go(&c.f, false, found);
+                    if let Some(r) = &c.recv {
+                        go(r, false, found);
+                    }
+                    for (_, a) in &c.a {
+                        go(a, false, found);
+                    }
+                }
+                K::Arr(v) => {
+                    for x in v {
+                        go(x, false, found);
+                    }
+                }
+                K::Gen(a, _) | K::Un(_, a) | K::As(a, _) | K::Try(a) | K::Fld(a, _) => go(a, false, found),
+                K::Rep(a, b) | K::Bin(_, a, b) | K::Rng(_, a, b) | K::Idx(a, b) | K::Orelse(a, b) => {
+                    go(a, false, found);
+                    go(b, false, found);
+                }
+                K::Idxn(a, v) => {
+                    go(a, false, found);
+                    for x in v {
+                        go(x, false, found);
+                    }
+                }
+                K::Lend(a, b, c) => {
+                    go(a, false, found);
+                    go(b, false, found);
+                    go(c, false, found);
+                }
+                K::Quant(_, _, r, b) | K::Sum(_, r, b) => {
+                    go(r, false, found);
+                    go(b, false, found);
+                }
+                _ => {}
+            }
+        }
+        go(e, true, &mut found);
+        found
+    }
+    fn walk_end(f: &FnCtx, end: &End, pos: usize, uses: &mut Vec<(usize, String, bool)>, has_call: &mut Vec<bool>, binds: &mut HashMap<String, usize>, lets: &mut Vec<(usize, String, Ex, bool)>) {
+        match end {
+            End::Val(x) => walk_e(f, x, false, pos, uses, has_call),
+            End::Block(_, b) => walk_b(f, b, uses, has_call, binds, lets),
+            End::None => {}
+        }
+    }
+    fn walk_b(
+        f: &FnCtx,
+        b: &Blk,
+        uses: &mut Vec<(usize, String, bool)>,
+        has_call: &mut Vec<bool>,
+        binds: &mut HashMap<String, usize>,
+        lets: &mut Vec<(usize, String, Ex, bool)>,
+    ) {
+        for s in b.iter() {
+            let pos = has_call.len();
+            has_call.push(false);
+            match &s.k {
+                Sk::Let(bd, _, v, end) => {
+                    if let Some(ve) = v {
+                        walk_e(f, ve, false, pos, uses, has_call);
+                        if let Bd::V(n) = bd {
+                            lets.push((pos, n.to_string(), ve.clone(), matches!(end, End::None)));
+                        }
+                    }
+                    walk_end(f, end, pos, uses, has_call, binds, lets);
+                    let mut names = vec![];
+                    bd_names(bd, &mut names);
+                    for n in names {
+                        *binds.entry(n).or_default() += 1;
+                    }
+                }
+                Sk::Assign(p, _, v, end) => {
+                    walk_e(f, p, false, pos, uses, has_call);
+                    walk_e(f, v, false, pos, uses, has_call);
+                    walk_end(f, end, pos, uses, has_call, binds, lets);
+                }
+                Sk::Expr(x, end) => {
+                    walk_e(f, x, false, pos, uses, has_call);
+                    walk_end(f, end, pos, uses, has_call, binds, lets);
+                }
+                Sk::Assert(x) => walk_e(f, x, false, pos, uses, has_call),
+                Sk::Defer(bb, _) | Sk::Block(bb) => walk_b(f, bb, uses, has_call, binds, lets),
+                Sk::Return(v, end, err, parts) => {
+                    if let Some(ve) = v {
+                        walk_e(f, ve, true, pos, uses, has_call);
+                    }
+                    if let Some(ev) = err {
+                        walk_e(f, ev, false, pos, uses, has_call);
+                    }
+                    if let Some(parts) = parts {
+                        for (_, pe) in parts {
+                            walk_e(f, pe, false, pos, uses, has_call);
+                        }
+                    }
+                    walk_end(f, end, pos, uses, has_call, binds, lets);
+                }
+                Sk::If(x, a, e) | Sk::When(x, a, e) => {
+                    walk_e(f, x, false, pos, uses, has_call);
+                    walk_b(f, a, uses, has_call, binds, lets);
+                    if let Some(e) = e {
+                        walk_b(f, e, uses, has_call, binds, lets);
+                    }
+                }
+                Sk::Match(x, arms) => {
+                    walk_e(f, x, false, pos, uses, has_call);
+                    for (pats, bb) in arms {
+                        for p in pats {
+                            match p {
+                                Pat::Case(_, parts) => {
+                                    for (_, bd) in parts {
+                                        let mut names = vec![];
+                                        bd_names(bd, &mut names);
+                                        for n in names {
+                                            *binds.entry(n).or_default() += 1;
+                                        }
+                                    }
+                                }
+                                Pat::Val(es) => {
+                                    for e in es {
+                                        walk_e(f, e, false, pos, uses, has_call);
+                                    }
+                                }
+                                _ => {}
+                            }
+                        }
+                        walk_b(f, bb, uses, has_call, binds, lets);
+                    }
+                }
+                Sk::With(gs, bb, e) => {
+                    for (_, x) in gs {
+                        walk_e(f, x, false, pos, uses, has_call);
+                    }
+                    for (n, _) in gs {
+                        if let Some(n) = n {
+                            *binds.entry(n.to_string()).or_default() += 1;
+                        }
+                    }
+                    walk_b(f, bb, uses, has_call, binds, lets);
+                    if let Some(e) = e {
+                        walk_b(f, e, uses, has_call, binds, lets);
+                    }
+                }
+                Sk::Loop(l) => {
+                    for (_, x) in &l.cl {
+                        walk_e(f, x, false, pos, uses, has_call);
+                    }
+                    if let Some(x) = &l.c {
+                        walk_e(f, x, false, pos, uses, has_call);
+                    }
+                    if let Some(x) = &l.src {
+                        walk_e(f, x, false, pos, uses, has_call);
+                    }
+                    if let Some(bd) = &l.v {
+                        let mut names = vec![];
+                        bd_names(bd, &mut names);
+                        for n in names {
+                            *binds.entry(n).or_default() += 1;
+                        }
+                    }
+                    walk_b(f, &l.b, uses, has_call, binds, lets);
+                    if let Some(bb) = &l.e {
+                        walk_b(f, bb, uses, has_call, binds, lets);
+                    }
+                }
+                Sk::Break(_) | Sk::Continue(_) => {}
+            }
+        }
+    }
+    walk_b(f, body, &mut uses, &mut has_call, &mut binds, &mut lets);
+    let mut out = HashSet::new();
+    for &(pos, ref name, ref rhs, end_none) in &lets {
+        if binds.get(name).copied().unwrap_or(0) != 1 || !end_none {
+            continue;
+        }
+        if !matches!(&rhs.k, K::Call(_) | K::Arr(_) | K::Rep(..)) || has_inner_call(rhs) {
+            continue;
+        }
+        let rty = f.subst(&ty_of(&rhs.ty));
+        if !size_align(&f.cx.p, &plain(&rty), 0).map_or(false, |(sz, _)| sz > 64) {
+            continue;
+        }
+        let mine: Vec<&(usize, String, bool)> = uses.iter().filter(|u| &u.1 == name).collect();
+        if mine.len() != 1 || !mine[0].2 {
+            continue;
+        }
+        let use_pos = mine[0].0;
+        if use_pos < pos {
+            continue;
+        }
+        if (pos + 1..use_pos).any(|p| has_call.get(p).copied().unwrap_or(false)) {
+            continue;
+        }
+        out.insert(name.clone());
+    }
+    out
+}
+
 pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
     let decl = cx.p.d(info.decl).clone_decl();
     let sig_params = info.params.clone();
@@ -227,6 +512,9 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
         n: 0,
         bb: 0,
         scopes: vec![HashMap::new()],
+        pending: vec![HashMap::new()],
+        dests: vec![],
+        pending_ok: std::collections::HashSet::new(),
         defers: vec![],
         depth: 0,
         loops: vec![],
@@ -255,6 +543,10 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
         captures: vec![],
         field_index: HashMap::new(),
     };
+    if let Some(body) = &decl.body {
+        let ok = pending_lets(&f, body);
+        f.pending_ok = ok;
+    }
     if std::env::var("GAB_DEBUG").is_ok() {
         eprintln!("emit fn {} decl {} {} params=[{}]", info.name, info.decl, decl.name, info.params.iter().map(|x| show(&x.1)).collect::<Vec<_>>().join(","));
     }
@@ -267,7 +559,12 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
         Some(lt) => format!("{{ {lt}, i1 }}"),
         None => "void".to_string(),
     };
-    f.emit(format!("define internal {ret_ty} @{}({sig}) {{", info.name));
+    // inlinehint, not alwaysinline: the zeroed-temporary shape inflates the
+    // inliner's cost model, so small hot helpers (a map seek, a node search)
+    // stay out of line at the default threshold and every caller pays the
+    // call. A hint only lowers the threshold; recursive and large functions
+    // are still left alone by the optimizer's own bounds.
+    f.emit(format!("define internal {ret_ty} @{}({sig}) inlinehint {{", info.name));
     f.start_bb("entry");
     if reg_lt.is_some() {
         // Local result/failed slots in place of the out parameters; every
@@ -929,7 +1226,10 @@ pub fn finish_return(f: &mut FnCtx, result: Option<Val>, err: Option<(Ty, String
             f.emit(format!("store i8 0, ptr {slot}"));
         }
         if let Some(v) = result {
-            super::expr::store_value(f, &v.ty, &f.ret_out.clone(), &v.v);
+            // A result built straight into the out place is already there.
+            if v.v != f.ret_out {
+                super::expr::store_value(f, &v.ty, &f.ret_out.clone(), &v.v);
+            }
         } else if fallthrough {
             // The caller's out slot is zeroed; a unit result needs nothing.
         }

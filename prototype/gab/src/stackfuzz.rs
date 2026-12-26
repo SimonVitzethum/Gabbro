@@ -401,7 +401,7 @@ pub(crate) fn gen_hosted(i: usize, seed: u64) -> String {
     let big = pick(&mut r, &[400, 3000, 6000]);
     let dom = format!("declare dom{s}: domain(level: .public, memory: 8 << 20);\n");
     let bigfn = format!("fn big{s}() -> u8 {{ let xs: [{big}]u8 = [1; {big}]; return xs[7]; }}\n");
-    let body = match r.to(8) {
+    let body = match r.to(9) {
         0 => format!("{bigfn}fn mid{s}() -> u8 {{ return big{s}(); }}\nfn main() -> u8 on start(domain: dom{s}) {{ return mid{s}(); }}\n"),
         1 => format!("type StepH{s} = fn(x: u32) -> u32;\nfn bigv{s}(x: u32) -> u32 {{ let xs: [{big}]u8 = [1; {big}]; return x +% xs[3] as u32; }}\nfn applyh{s}(f: StepH{s}) -> u32 {{ return f(3); }}\nfn main() -> u8 on start(domain: dom{s}) {{ return (applyh{s}(bigv{s}) % 251) as u8; }}\n"),
         2 => {
@@ -412,7 +412,10 @@ pub(crate) fn gen_hosted(i: usize, seed: u64) -> String {
         4 => format!("type StepC{s} = fn(x: u32) -> u8;\nfn applyc{s}[F: StepC{s}](f: F) -> u8 {{ return f(3); }}\nfn main() -> u8 on start(domain: dom{s}) {{ let xs: [{big}]u8 = [1; {big}]; return applyc{s}(|x| xs[x as usize % {big}] +% x as u8); }}\n"),
         5 => format!("interface IG{s} {{ fn m{s}(self: &Self, x: u32) -> u32; }}\nrecord BG{s}[N: usize] {{ xs: [N]u8; }}\nimplement[N: usize] IG{s} for BG{s}[N] {{ fn m{s}(self: &Self, x: u32) -> u32 {{ let ys: [N]u8 = [1; N]; return x +% self.xs.len as u32 +% ys.len as u32; }} }}\nfn callg{s}(w: &dyn IG{s}, x: u32) -> u32 {{ return w.m{s}(x); }}\nfn main() -> u8 on start(domain: dom{s}) {{ let b = BG{s}(xs: [1; {big}]); return (callg{s}(&b, 3) % 251) as u8; }}\n"),
         6 => format!("fn rech{s}(n: u32) -> u32 requires n <= 9 decreases n {{ let xs: [400]u8 = [1; 400]; if n == 0 {{ return xs[3] as u32; }} return rech{s}(n - 1) +% xs[3] as u32; }}\nfn main() -> u8 on start(domain: dom{s}) {{ return (rech{s}(9) % 251) as u8; }}\n"),
-        _ => format!("{bigfn}fn work{s}() -> u8 on worker(domain: dom{s}, count: 1) {{ return big{s}(); }}\nfn main() -> u8 on start(domain: dom{s}) {{ let w = work{s}.start() else return 1; return w.wait(); }}\n"),
+        7 => format!("{bigfn}fn work{s}() -> u8 on worker(domain: dom{s}, count: 1) {{ return big{s}(); }}\nfn main() -> u8 on start(domain: dom{s}) {{ let w = work{s}.start() else return 1; return w.wait(); }}\n"),
+        // A component of mutually recursive functions: the machine stack of
+        // a real run against the need of its component (graphfuzz).
+        _ => return crate::graphfuzz::hosted_text(i, seed),
     };
     format!("{dom}{body}")
 }

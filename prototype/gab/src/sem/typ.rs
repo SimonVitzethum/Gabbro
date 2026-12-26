@@ -60,230 +60,317 @@ impl Sem {
             _ => None,
         }
     }
-    /// The value of a constant as text, or the text itself.
-pub fn len_value(&mut self, expr: &str, types: &Bound, m: Mi) -> Option<u64> {
-    self.len_value_at(expr, types, m, 0)
-}
-
-fn len_value_at(&mut self, expr: &str, types: &Bound, m: Mi, depth: u32) -> Option<u64> {
-    // A constant that names itself through the bound, or a circle of
-    // constants, has no value here: unknown, never a walk without end.
-    if depth > 32 {
-        return None;
+    /// The declared range of a constant that has no value of its own, as the
+    /// texts of its ends and whether the high end is excluded:
+    /// `usize in 0 ..= 12288`, `usize in 1 ..< 4096`.
+    fn const_range(d: &Decl) -> Option<(String, String, bool)> {
+        let mut found: Option<(String, String, bool)> = None;
+        d.node.visit(&mut |n| {
+            if found.is_some() || n.n != "range" || n.c.len() < 3 {
+                return;
+            }
+            let end = |k: usize| n.c[k].node().map_or_else(|| n.c[k].text(), |q| q.spaced());
+            found = Some((end(0), end(2), n.c[1].text().trim() == "..<"));
+        });
+        found
     }
-    let x = self;
-    fn ws(s: &str, pos: &mut usize) {
-        while s.as_bytes().get(*pos).is_some_and(|c| c.is_ascii_whitespace()) {
-            *pos += 1;
-        }
-    }
-    fn eat(s: &str, pos: &mut usize, tok: &str) -> bool {
-        ws(s, pos);
-        if s[*pos..].starts_with(tok) {
-            *pos += tok.len();
-            true
-        } else {
-            false
-        }
-    }
-    fn ident(s: &str, pos: &mut usize) -> Option<String> {
-        ws(s, pos);
-        let bytes = s.as_bytes();
-        let start = *pos;
-        while *pos < bytes.len() && (bytes[*pos].is_ascii_alphanumeric() || bytes[*pos] == b'_') {
-            *pos += 1;
-        }
-        if *pos == start {
+    /// The interval of a constant declared with a range: its low end to its
+    /// high end (less one where the range excludes it).
+    fn range_interval(&mut self, rg: &(String, String, bool), types: &Bound, dm: Mi, depth: u32) -> Option<(i128, i128)> {
+        let lo = self.len_interval_at(&rg.0, types, dm, depth + 1)?;
+        let hi = self.len_interval_at(&rg.1, types, dm, depth + 1)?;
+        let hi = if rg.2 { hi.1.checked_sub(1)? } else { hi.1 };
+        if lo.0 > hi {
             return None;
         }
-        let mut name = s[start..*pos].to_string();
-        loop {
-            let save = *pos;
-            ws(s, pos);
-            if *pos < bytes.len() && bytes[*pos] == b'.' && bytes.get(*pos + 1).is_some_and(|c| c.is_ascii_alphabetic() || *c == b'_') {
+        Some((lo.0, hi))
+    }
+    /// The value of a constant as text, or the text itself.
+    /// A length as an interval `[low, high]`: a constant that the target
+    /// fixes and whose declaration gives a range stands for that range, a
+    /// constant with a value for that value twice. See `len_value` for the
+    /// exact end and `len_high` for the end a frame is charged.
+    pub fn len_interval(&mut self, expr: &str, types: &Bound, m: Mi) -> Option<(u64, u64)> {
+        let (lo, hi) = self.len_interval_at(expr, types, m, 0)?;
+        Some((u64::try_from(lo).ok()?, u64::try_from(hi).ok()?))
+    }
+    /// The high end of a length interval: what a frame is charged for it.
+    pub fn len_high(&mut self, expr: &str, types: &Bound, m: Mi) -> Option<u64> {
+        self.len_interval(expr, types, m).map(|(_, hi)| hi)
+    }
+    /// The low end of a length interval.
+    pub fn len_low(&mut self, expr: &str, types: &Bound, m: Mi) -> Option<u64> {
+        self.len_interval(expr, types, m).map(|(lo, _)| lo)
+    }
+    /// The exact value of a length, where the interval is one value. An
+    /// offset that must be exact asks here and stays unknown (`None`) where
+    /// the length is a range.
+    pub fn len_value(&mut self, expr: &str, types: &Bound, m: Mi) -> Option<u64> {
+        let (lo, hi) = self.len_interval(expr, types, m)?;
+        if lo == hi { Some(lo) } else { None }
+    }
+
+    fn len_interval_at(&mut self, expr: &str, types: &Bound, m: Mi, depth: u32) -> Option<(i128, i128)> {
+        // A constant that names itself through the bound, or a circle of
+        // constants, has no value here: unknown, never a walk without end.
+        if depth > 32 {
+            return None;
+        }
+        let x = self;
+        fn ws(s: &str, pos: &mut usize) {
+            while s.as_bytes().get(*pos).is_some_and(|c| c.is_ascii_whitespace()) {
                 *pos += 1;
-                let st = *pos;
-                while *pos < bytes.len() && (bytes[*pos].is_ascii_alphanumeric() || bytes[*pos] == b'_') {
-                    *pos += 1;
-                }
-                name.push('.');
-                name.push_str(&s[st..*pos]);
-            } else {
-                *pos = save;
-                break;
             }
         }
-        Some(name)
-    }
-    fn atom(x: &mut Sem, s: &str, pos: &mut usize, types: &Bound, m: Mi, depth: u32) -> Option<i128> {
-        ws(s, pos);
-        let bytes = s.as_bytes();
-        if *pos < bytes.len() && bytes[*pos].is_ascii_digit() {
+        fn eat(s: &str, pos: &mut usize, tok: &str) -> bool {
+            ws(s, pos);
+            if s[*pos..].starts_with(tok) {
+                *pos += tok.len();
+                true
+            } else {
+                false
+            }
+        }
+        fn ident(s: &str, pos: &mut usize) -> Option<String> {
+            ws(s, pos);
+            let bytes = s.as_bytes();
             let start = *pos;
             while *pos < bytes.len() && (bytes[*pos].is_ascii_alphanumeric() || bytes[*pos] == b'_') {
                 *pos += 1;
             }
-            let text: String = s[start..*pos].chars().filter(|c| *c != '_').collect();
-            return if let Some(hex) = text.strip_prefix("0x") {
-                i128::from_str_radix(hex, 16).ok()
-            } else {
-                text.parse::<i128>().ok()
-            };
+            if *pos == start {
+                return None;
+            }
+            let mut name = s[start..*pos].to_string();
+            loop {
+                let save = *pos;
+                ws(s, pos);
+                if *pos < bytes.len() && bytes[*pos] == b'.' && bytes.get(*pos + 1).is_some_and(|c| c.is_ascii_alphabetic() || *c == b'_') {
+                    *pos += 1;
+                    let st = *pos;
+                    while *pos < bytes.len() && (bytes[*pos].is_ascii_alphanumeric() || bytes[*pos] == b'_') {
+                        *pos += 1;
+                    }
+                    name.push('.');
+                    name.push_str(&s[st..*pos]);
+                } else {
+                    *pos = save;
+                    break;
+                }
+            }
+            Some(name)
         }
-        let name = ident(s, pos)?;
-        if name == "size_of" {
-            if !eat(s, pos, "::") || !eat(s, pos, "[") {
-                return None;
-            }
+        fn atom(x: &mut Sem, s: &str, pos: &mut usize, types: &Bound, m: Mi, depth: u32) -> Option<(i128, i128)> {
             ws(s, pos);
-            let start = *pos;
-            while *pos < bytes.len() && bytes[*pos] != b']' {
-                *pos += 1;
+            let bytes = s.as_bytes();
+            if *pos < bytes.len() && bytes[*pos].is_ascii_digit() {
+                let start = *pos;
+                while *pos < bytes.len() && (bytes[*pos].is_ascii_alphanumeric() || bytes[*pos] == b'_') {
+                    *pos += 1;
+                }
+                let text: String = s[start..*pos].chars().filter(|c| *c != '_').collect();
+                let v = if let Some(hex) = text.strip_prefix("0x") {
+                    i128::from_str_radix(hex, 16).ok()?
+                } else {
+                    text.parse::<i128>().ok()?
+                };
+                return Some((v, v));
             }
-            let inner = s[start..*pos].trim().to_string();
-            if !eat(s, pos, "]") || !eat(s, pos, "(") || !eat(s, pos, ")") {
-                return None;
+            let name = ident(s, pos)?;
+            if name == "size_of" {
+                if !eat(s, pos, "::") || !eat(s, pos, "[") {
+                    return None;
+                }
+                ws(s, pos);
+                let start = *pos;
+                while *pos < bytes.len() && bytes[*pos] != b']' {
+                    *pos += 1;
+                }
+                let inner = s[start..*pos].trim().to_string();
+                if !eat(s, pos, "]") || !eat(s, pos, "(") || !eat(s, pos, ")") {
+                    return None;
+                }
+                let t = match types.get(&crate::base::name::name(&inner)) {
+                    Some(t) => t.clone(),
+                    None => {
+                        let head = inner.split('[').next().unwrap_or("").trim();
+                        let mut found = None;
+                        for kind in ["record", "layout", "union", "type"] {
+                            if let Some(d) = x.find_kind(m, crate::base::name::name(head), kind) {
+                                found = Some(d);
+                                break;
+                            }
+                        }
+                        T::N(crate::base::name::name(head), vec![].into(), found, None)
+                    }
+                };
+                let t = x.subst(&t, types);
+                return x.layout_span(&t, m, types).map(|(lo, hi, _)| (lo as i128, hi as i128));
             }
-            let t = match types.get(&crate::base::name::name(&inner)) {
-                Some(t) => t.clone(),
-                None => {
-                    let head = inner.split('[').next().unwrap_or("").trim();
-                    let mut found = None;
-                    for kind in ["record", "layout", "union", "type"] {
-                        if let Some(d) = x.find_kind(m, crate::base::name::name(head), kind) {
-                            found = Some(d);
-                            break;
+            if let Some(v) = types.get(&crate::base::name::name(&name)) {
+                return match v {
+                    T::Const(c) if c.to_string() == name => None,
+                    T::Const(c) => {
+                        let c = c.to_string();
+                        x.len_interval_at(&c, types, m, depth + 1)
+                    }
+                    T::Gen(g) if *g == crate::base::name::name(&name) => None,
+                    other => other.to_string().parse::<i128>().ok().map(|v| (v, v)),
+                };
+            }
+            if let Some((head, tail)) = name.rsplit_once('.') {
+                let ht = types.get(&crate::base::name::name(head)).cloned().or_else(|| {
+                    types.values().find_map(|v| {
+                        let d = v.decl()?;
+                        let pos = x.d(d).gens.iter().position(|g| &*g.0 == head)?;
+                        v.args().get(pos).cloned()
+                    })
+                });
+                if let Some(ht) = &ht {
+                    let key = x.owner_key(ht);
+                    if let Some(v) = x.constants.get(&(key, crate::base::name::name(tail))) {
+                        let v = v.parse::<i128>().ok()?;
+                        return Some((v, v));
+                    }
+                }
+                for mm in x.all_mods() {
+                    let mn = x.m(mm).name;
+                    if mn == crate::base::name::name(head) || mn.to_string().ends_with(&format!(".{head}")) {
+                        if let Some(d) = x.find_kind(mm, crate::base::name::name(tail), "const") {
+                            let decl = x.d(d).clone();
+                            let dm = decl.m;
+                            if let Some(de) = expr_of(&decl) {
+                                let text = len_text(&de);
+                                return x.len_interval_at(&text, types, dm, depth + 1);
+                            }
+                            // A constant the target fixes (`cpu.vector_state_bytes`)
+                            // stands for the range its declaration gives.
+                            if let Some(rg) = Sem::const_range(&decl) {
+                                return x.range_interval(&rg, types, dm, depth + 1);
+                            }
+                            return None;
                         }
                     }
-                    T::N(crate::base::name::name(head), vec![].into(), found, None)
                 }
-            };
-            let t = x.subst(&t, types);
-            return match x.size(&t) {
-                Some(s) => Some(s as i128),
-                None => x.layout(&t, m, types).map(|(v, _)| v as i128),
-            };
-        }
-        if let Some(v) = types.get(&crate::base::name::name(&name)) {
-            return match v {
-                T::Const(c) if c.to_string() == name => None,
-                T::Const(c) => x.len_value_at(c, types, m, depth + 1).map(|v| v as i128),
-                T::Gen(g) if *g == crate::base::name::name(&name) => None,
-                other => other.to_string().parse::<i128>().ok(),
-            };
-        }
-        if let Some((head, tail)) = name.rsplit_once('.') {
-            let ht = types.get(&crate::base::name::name(head)).cloned().or_else(|| {
-                types.values().find_map(|v| {
-                    let d = v.decl()?;
-                    let pos = x.d(d).gens.iter().position(|g| &*g.0 == head)?;
-                    v.args().get(pos).cloned()
-                })
-            });
-            if let Some(ht) = &ht {
-                let key = x.owner_key(ht);
-                if let Some(v) = x.constants.get(&(key, crate::base::name::name(tail))) {
-                    return v.parse::<i128>().ok();
-                }
-            }
-            for mm in x.all_mods() {
-                let mn = x.m(mm).name;
-                if mn == crate::base::name::name(head) || mn.to_string().ends_with(&format!(".{head}")) {
-                    if let Some(d) = x.find_kind(mm, crate::base::name::name(tail), "const") {
-                        // A constant the target fixes (`cpu.vector_state_bytes`)
-                        // has no value here: the need is unknown and refused.
-                        let de = crate::sem::typ::expr_of(&x.d(d))?;
-                        let dm = x.d(d).m;
-                        return x.len_value_at(&crate::sem::typ::len_text(&de), types, dm, depth + 1).map(|v| v as i128);
-                    }
-                }
-            }
-            return None;
-        }
-        if let Some(d) = x.find_kind(m, crate::base::name::name(&name), "const") {
-            match crate::sem::typ::expr_of(&x.d(d)) {
-                None => return None,
-                Some(de) => {
-                    let dm = x.d(d).m;
-                    return x.len_value_at(&crate::sem::typ::len_text(&de), types, dm, depth + 1).map(|v| v as i128);
-                }
-            }
-        }
-        let v = x.value_of(Some(m), &name);
-        v.parse::<i128>().ok()
-    }
-    fn unary(x: &mut Sem, s: &str, pos: &mut usize, types: &Bound, m: Mi, depth: u32) -> Option<i128> {
-        if eat(s, pos, "-") {
-            return unary(x, s, pos, types, m, depth)?.checked_neg();
-        }
-        if eat(s, pos, "+") {
-            return unary(x, s, pos, types, m, depth);
-        }
-        if eat(s, pos, "(") {
-            let v = parse_expr(x, s, pos, types, m, depth)?;
-            if !eat(s, pos, ")") {
                 return None;
             }
-            return Some(v);
-        }
-        atom(x, s, pos, types, m, depth)
-    }
-    fn mul(x: &mut Sem, s: &str, pos: &mut usize, types: &Bound, m: Mi, depth: u32) -> Option<i128> {
-        let mut v = unary(x, s, pos, types, m, depth)?;
-        loop {
-            if eat(s, pos, "*") {
-                v = v.checked_mul(unary(x, s, pos, types, m, depth)?)?;
-            } else if eat(s, pos, "/") {
-                let r = unary(x, s, pos, types, m, depth)?;
-                if r == 0 {
-                    return None;
+            if let Some(d) = x.find_kind(m, crate::base::name::name(&name), "const") {
+                let decl = x.d(d).clone();
+                let dm = decl.m;
+                if let Some(de) = expr_of(&decl) {
+                    let text = len_text(&de);
+                    return x.len_interval_at(&text, types, dm, depth + 1);
                 }
-                v = v.checked_div(r)?;
-            } else if eat(s, pos, "%") {
-                let r = unary(x, s, pos, types, m, depth)?;
-                if r == 0 {
-                    return None;
+                if let Some(rg) = Sem::const_range(&decl) {
+                    return x.range_interval(&rg, types, dm, depth + 1);
                 }
-                v = v.checked_rem(r)?;
-            } else {
-                return Some(v);
+                return None;
             }
+            let v = x.value_of(Some(m), &name);
+            let v = v.parse::<i128>().ok()?;
+            Some((v, v))
         }
-    }
-    fn add(x: &mut Sem, s: &str, pos: &mut usize, types: &Bound, m: Mi, depth: u32) -> Option<i128> {
-        let mut v = mul(x, s, pos, types, m, depth)?;
-        loop {
+        fn unary(x: &mut Sem, s: &str, pos: &mut usize, types: &Bound, m: Mi, depth: u32) -> Option<(i128, i128)> {
+            if eat(s, pos, "-") {
+                let (lo, hi) = unary(x, s, pos, types, m, depth)?;
+                return Some((hi.checked_neg()?, lo.checked_neg()?));
+            }
             if eat(s, pos, "+") {
-                v = v.checked_add(mul(x, s, pos, types, m, depth)?)?;
-            } else if eat(s, pos, "-") {
-                v = v.checked_sub(mul(x, s, pos, types, m, depth)?)?;
-            } else {
+                return unary(x, s, pos, types, m, depth);
+            }
+            if eat(s, pos, "(") {
+                let v = parse_expr(x, s, pos, types, m, depth)?;
+                if !eat(s, pos, ")") {
+                    return None;
+                }
                 return Some(v);
             }
+            atom(x, s, pos, types, m, depth)
         }
-    }
-    fn parse_expr(x: &mut Sem, s: &str, pos: &mut usize, types: &Bound, m: Mi, depth: u32) -> Option<i128> {
-        let mut v = add(x, s, pos, types, m, depth)?;
-        loop {
-            if eat(s, pos, "<<") {
-                let r = add(x, s, pos, types, m, depth)?;
-                v = v.checked_shl(r as u32)?;
-            } else if eat(s, pos, ">>") {
-                let r = add(x, s, pos, types, m, depth)?;
-                v = v.checked_shr(r as u32)?;
-            } else {
-                return Some(v);
+        fn mul(x: &mut Sem, s: &str, pos: &mut usize, types: &Bound, m: Mi, depth: u32) -> Option<(i128, i128)> {
+            let mut v = unary(x, s, pos, types, m, depth)?;
+            loop {
+                if eat(s, pos, "*") {
+                    let r = unary(x, s, pos, types, m, depth)?;
+                    let cs = [v.0.checked_mul(r.0)?, v.0.checked_mul(r.1)?, v.1.checked_mul(r.0)?, v.1.checked_mul(r.1)?];
+                    v = (*cs.iter().min()?, *cs.iter().max()?);
+                } else if eat(s, pos, "/") {
+                    let r = unary(x, s, pos, types, m, depth)?;
+                    if r.0 <= 0 && 0 <= r.1 {
+                        return None;
+                    }
+                    let cs = [v.0.checked_div(r.0)?, v.0.checked_div(r.1)?, v.1.checked_div(r.0)?, v.1.checked_div(r.1)?];
+                    v = (*cs.iter().min()?, *cs.iter().max()?);
+                } else if eat(s, pos, "%") {
+                    let r = unary(x, s, pos, types, m, depth)?;
+                    v = if v.0 == v.1 && r.0 == r.1 {
+                        if r.0 == 0 {
+                            return None;
+                        }
+                        let q = v.0.checked_rem(r.0)?;
+                        (q, q)
+                    } else if v.0 >= 0 && r.0 > 0 {
+                        (0, v.1.min(r.1 - 1))
+                    } else if v.1 <= 0 && r.0 > 0 {
+                        (v.0.max(-(r.1 - 1)), 0)
+                    } else {
+                        return None;
+                    };
+                } else {
+                    return Some(v);
+                }
             }
         }
+        fn add(x: &mut Sem, s: &str, pos: &mut usize, types: &Bound, m: Mi, depth: u32) -> Option<(i128, i128)> {
+            let mut v = mul(x, s, pos, types, m, depth)?;
+            loop {
+                if eat(s, pos, "+") {
+                    let r = mul(x, s, pos, types, m, depth)?;
+                    v = (v.0.checked_add(r.0)?, v.1.checked_add(r.1)?);
+                } else if eat(s, pos, "-") {
+                    // The high end of a difference takes the low end of the
+                    // term subtracted, never its high end.
+                    let r = mul(x, s, pos, types, m, depth)?;
+                    v = (v.0.checked_sub(r.1)?, v.1.checked_sub(r.0)?);
+                } else {
+                    return Some(v);
+                }
+            }
+        }
+        fn parse_expr(x: &mut Sem, s: &str, pos: &mut usize, types: &Bound, m: Mi, depth: u32) -> Option<(i128, i128)> {
+            let mut v = add(x, s, pos, types, m, depth)?;
+            loop {
+                if eat(s, pos, "<<") || eat(s, pos, ">>") {
+                    // The operator just eaten decides; recover it from the text before pos.
+                    let left = matches!(s[..*pos].trim_end().strip_suffix("<<"), Some(_));
+                    let r = add(x, s, pos, types, m, depth)?;
+                    let mut lo: Option<i128> = None;
+                    let mut hi: Option<i128> = None;
+                    for b in [v.0, v.1] {
+                        for sh in [r.0, r.1] {
+                            if !(0..=1024).contains(&sh) {
+                                return None;
+                            }
+                            let q = if left { b.checked_shl(sh as u32)? } else { b.checked_shr(sh as u32)? };
+                            lo = Some(lo.map_or(q, |z: i128| z.min(q)));
+                            hi = Some(hi.map_or(q, |z: i128| z.max(q)));
+                        }
+                    }
+                    v = (lo?, hi?);
+                } else {
+                    return Some(v);
+                }
+            }
+        }
+        let mut pos = 0usize;
+        let v = parse_expr(x, expr, &mut pos, types, m, depth)?;
+        ws(expr, &mut pos);
+        if pos != expr.len() {
+            return None;
+        }
+        Some(v)
     }
-    let mut pos = 0usize;
-    let v = parse_expr(x, expr, &mut pos, types, m, depth)?;
-    ws(expr, &mut pos);
-    if pos != expr.len() {
-        return None;
-    }
-    u64::try_from(v).ok()
-}
+
 
     pub fn value_of(&mut self, m: Option<Mi>, s: &str) -> Name {
         let s = name(&without_gaps(s));

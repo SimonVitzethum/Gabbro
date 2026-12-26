@@ -999,12 +999,13 @@ fn deep_ok(p: &Prog, v: &V) -> bool {
     }
 }
 /// The invariants of the places a loop head assumes whole, at the end of a pass and at break and continue: the
-/// places the pass changed, against what stood there at the head.
+/// places the pass changed, against what stood there at the head. A place already broken at the head keeps
+/// its obligation if the pass changes it and leaves it broken: the checker owes every root the pass touches.
 fn owed_ok(p: &Prog, frame: &Frame, pre: &BTreeMap<String, V>) -> Res<()> {
     for (n, was) in pre {
         if let Some(c) = frame.env.get(n) {
             let now = c.borrow().clone();
-            if deep_ok(p, was) && now != *was && !deep_ok(p, &now) {
+            if now != *was && !deep_ok(p, &now) {
                 return Err(bad(Kind::Invariant, frame, p, "record invariant at the end of a pass"));
             }
         }
@@ -1225,7 +1226,6 @@ fn exec_stmt(p: &Prog, ctx: &mut Ctx, frame: &mut Frame, s: &S) -> Res<()> {
             let trip = if lom.cmp_m(him) == std::cmp::Ordering::Greater { 0u128 } else { him.as_u128().unwrap_or(0).saturating_sub(lom.as_u128().unwrap_or(0)) + if *incl { 1 } else { 0 } };
             if trip > 20000 { return Err(Flow::Skip); }
             let mut cur = lom;
-            let pre: BTreeMap<String, V> = snap(&frame.env);
             let had = frame.env.get(v).cloned();
             loop {
                 let done = if *incl { cur.cmp_m(him) == std::cmp::Ordering::Greater } else { cur.cmp_m(him) != std::cmp::Ordering::Less };
@@ -1234,6 +1234,7 @@ fn exec_stmt(p: &Prog, ctx: &mut Ctx, frame: &mut Frame, s: &S) -> Res<()> {
                     if matches!(eval_c(p, ctx, frame, ic, false), Some(false)) { return Err(bad(Kind::Invariant, frame, p, "loop invariant")); }
                 }
                 if done { break; }
+                let pre: BTreeMap<String, V> = snap(&frame.env);
                 match exec_block(p, ctx, frame, body) {
                     Ok(()) | Err(Flow::Continue) => { owed_ok(p, frame, &pre)?; }
                     Err(Flow::Break) => { owed_ok(p, frame, &pre)?; break; }
@@ -1248,12 +1249,12 @@ fn exec_stmt(p: &Prog, ctx: &mut Ctx, frame: &mut Frame, s: &S) -> Res<()> {
             let base = frame.env.get(src).map(|c| c.borrow().clone()).ok_or_else(|| bad(Kind::Assert, frame, p, "for source"))?;
             let xs = match base { V::A(xs) => xs, V::L(xs) => xs, _ => return Err(bad(Kind::Assert, frame, p, "for over non-array")) };
             if xs.len() > 20000 { return Err(Flow::Skip); }
-            let pre: BTreeMap<String, V> = snap(&frame.env);
             let had = frame.env.get(v).cloned();
             for (i, x) in xs.iter().enumerate() {
                 frame.env.insert(v.clone(), cell(x.clone()));
                 frame.env.insert("__idx".into(), cell(V::I(M::U(i as u128))));
                 if let Some(ic) = inv { if matches!(eval_c(p, ctx, frame, ic, false), Some(false)) { return Err(bad(Kind::Invariant, frame, p, "loop invariant")); } }
+                let pre: BTreeMap<String, V> = snap(&frame.env);
                 match exec_block(p, ctx, frame, body) {
                     Ok(()) | Err(Flow::Continue) => { owed_ok(p, frame, &pre)?; }
                     Err(Flow::Break) => { owed_ok(p, frame, &pre)?; break; }
@@ -1264,7 +1265,6 @@ fn exec_stmt(p: &Prog, ctx: &mut Ctx, frame: &mut Frame, s: &S) -> Res<()> {
             Ok(())
         }
         S::While(_v, c, inv, dec, body, bounded) => {
-            let pre: BTreeMap<String, V> = snap(&frame.env);
             let bound = match bounded { Some((b, _)) => Some(as_int(&eval(p, ctx, frame, b)?).and_then(|m| m.as_u128()).unwrap_or(0)), None => None };
             let mut prev: Option<M> = None;
             let mut passes: u64 = 0;
@@ -1282,6 +1282,7 @@ fn exec_stmt(p: &Prog, ctx: &mut Ctx, frame: &mut Frame, s: &S) -> Res<()> {
                 }
                 passes += 1;
                 if passes > 20000 { return Err(bad(Kind::Measure, frame, p, "while passes too many")); }
+                let pre: BTreeMap<String, V> = snap(&frame.env);
                 match exec_block(p, ctx, frame, body) {
                     Ok(()) | Err(Flow::Continue) => { owed_ok(p, frame, &pre)?; }
                     Err(Flow::Break) => { owed_ok(p, frame, &pre)?; break; }
@@ -1292,8 +1293,8 @@ fn exec_stmt(p: &Prog, ctx: &mut Ctx, frame: &mut Frame, s: &S) -> Res<()> {
         }
         S::BoundedLoop(bound, body, els) => {
             let bd = as_int(&eval(p, ctx, frame, bound)?).and_then(|m| m.as_u128()).unwrap_or(0);
-            let pre: BTreeMap<String, V> = snap(&frame.env);
             for _ in 0..bd.min(20000) {
+                let pre: BTreeMap<String, V> = snap(&frame.env);
                 match exec_block(p, ctx, frame, body) {
                     Ok(()) | Err(Flow::Continue) => { owed_ok(p, frame, &pre)?; }
                     Err(Flow::Break) => { owed_ok(p, frame, &pre)?; return Ok(()); }

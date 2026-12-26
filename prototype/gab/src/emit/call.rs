@@ -41,10 +41,10 @@ pub fn call_value(f: &mut FnCtx, e: &Ex, ty: &Ty) -> R<Val> {
         }
     }
     if let Some(di) = c.ctor {
-        return construct(f, e, c, di, ty);
+        return construct(f, e, c, di, ty, None);
     }
     // A case constructor `.some(x)` / `Type.case(x)` written as a call.
-    if let Some(v) = try_case_ctor(f, e, c, ty)? {
+    if let Some(v) = try_case_ctor(f, e, c, ty, None)? {
         return Ok(v);
     }
     // A named function, a method, or a local function value.
@@ -295,7 +295,7 @@ pub fn field_value(f: &mut FnCtx, v: Val, fty: &Ty, line: i64) -> R<Val> {
     super::bin::convert_val(f, v, fty, line)
 }
 
-pub fn construct(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val> {
+pub fn construct(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty, dest: Option<String>) -> R<Val> {
     let d = f.cx.p.d(di).clone_decl();
     let bind = bind_of(f, c);
     if &*d.kind == "record" || &*d.kind == "layout" {
@@ -305,7 +305,10 @@ pub fn construct(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val> 
                 .map(|(n, t)| (n.to_string(), subst(&f.cx.p, t, &bind)))
                 .collect()
         });
-        let slot = temp(f, ty)?;
+        let slot = match dest.clone() {
+            Some(s) => s,
+            None => temp(f, ty)?,
+        };
         let lt = f.cx.llty(&plain(ty))?;
         if &*d.kind == "layout" {
             // The bytes between the fields are written as zero (6.3).
@@ -320,8 +323,8 @@ pub fn construct(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val> 
                 for (i, (_fname, fty)) in fields.iter().enumerate() {
                     let Some(ae) = assigned[i] else { continue };
                     let fp = f.ins(&format!("getelementptr i8, ptr {slot}, i64 {}", offsets[i]));
-                    let v = value(f, ae)?;
                     if let Some(code_ty) = coded_union_code(&f.cx.p, fty) {
+                        let v = value(f, ae)?;
                         let udi = tdecl(&plain(fty)).unwrap_or(usize::MAX);
                         let codes = if udi != usize::MAX { f.cx.p.d(udi).codes.clone() } else { vec![] };
                         let ult = f.cx.llty(&plain(fty))?;
@@ -335,7 +338,10 @@ pub fn construct(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val> 
                         let i32ty = Arc::new(Tk::N("i32".into(), vec![], None, None));
                         let cv = super::bin::convert_val(f, Val::new(i32ty, code), &code_ty, e.l)?;
                         store_value(f, &code_ty, &fp, &cv.v);
+                    } else if dest.is_some() {
+                        let _ = value_into(f, ae, &fp, fty)?;
                     } else {
+                        let v = value(f, ae)?;
                         let cv = field_value(f, v, fty, e.l)?;
                         store_value(f, fty, &fp, &cv.v);
                     }
@@ -352,15 +358,16 @@ pub fn construct(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val> 
                 if !matches!(&*plain(fty), Tk::R(..)) {
                     super::stmt::note_move(f, ae);
                 }
-                let v = value(f, ae)?;
-                let cv = field_value(f, v, fty, e.l)?;
-                store_value(f, fty, &fp, &cv.v);
+                // Built into the field: a pending let or a nested wide
+                // construction written straight there, one place with the
+                // record either way.
+                let _ = value_into(f, ae, &fp, fty)?;
             }
         }
         return Ok(Val::new(ty.clone(), slot));
     }
     if &*d.kind == "union" {
-        return construct_union(f, e, c, di, ty, &case_name_of(c));
+        return construct_union(f, e, c, di, ty, &case_name_of(c), dest);
     }
     Err(notr(&format!("constructor of {}", d.kind), e.l))
 }
@@ -378,7 +385,7 @@ pub fn case_name_of(c: &Call) -> String {
     }
 }
 
-pub fn try_case_ctor(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Option<Val>> {
+pub fn try_case_ctor(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, dest: Option<String>) -> R<Option<Val>> {
     let t = plain(ty);
     let Some(di) = tdecl(&t) else { return Ok(None) };
     if &*f.cx.p.d(di).kind != "union" {
@@ -403,13 +410,16 @@ pub fn try_case_ctor(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Option<Val>>
             }
         }
     }
-    Ok(Some(construct_union(f, e, c, di, ty, &name)?))
+    Ok(Some(construct_union(f, e, c, di, ty, &name, dest)?))
 }
 
-pub fn construct_union(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty, case: &str) -> R<Val> {
+pub fn construct_union(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty, case: &str, dest: Option<String>) -> R<Val> {
     let cases = case_types(&f.cx.p, &plain(ty)).unwrap_or_default();
     let idx = cases.iter().position(|x| x.0 == case).ok_or_else(|| notr(&format!("case {case}"), e.l))?;
-    let slot = temp(f, ty)?;
+    let slot = match dest {
+        Some(s) => s,
+        None => temp(f, ty)?,
+    };
     // The optional of a held value stands as the value itself: `.some`
     // stores at the slot, `.none` is the zeroed slot (null). No tag.
     let nullable = nullable_optional(ty);
@@ -434,13 +444,91 @@ pub fn construct_union(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty, case
         let fp = f.ins(&format!("getelementptr {payload_ty}, ptr {pp}, i64 0, i32 {i}"));
         if let Some(ae) = arg {
             super::stmt::note_move(f, ae);
-            let v = value(f, ae)?;
-            let cv = field_value(f, v, fty, e.l)?;
-            store_value(f, fty, &fp, &cv.v);
+            let _ = value_into(f, ae, &fp, fty)?;
         }
     }
     let _ = e;
     Ok(Val::new(ty.clone(), slot))
+}
+
+/// Build a pending let's value into its own slot, at its first use that
+/// needs the place itself. The binding it held stands in the scope that
+/// declared it, so a later use in an outer scope still finds the place.
+pub fn materialize(f: &mut FnCtx, n: &str) -> R<bool> {
+    let Some((at, rhs)) = f.pending_get(n) else { return Ok(false) };
+    let ty = f.lookup(n).map(|b| b.ty).unwrap_or_else(|| f.subst(&ty_of(&rhs.ty)));
+    f.pending[at].remove(n);
+    let slot = temp(f, &ty)?;
+    let _ = value_into(f, &rhs, &slot, &ty)?;
+    f.scopes[at].insert(n.to_string(), Binding { ty, place: slot });
+    Ok(true)
+}
+
+/// Build `e` straight into the place `dest` (of type `dty`) instead of
+/// evaluating it into a temporary and copying: a wide call, constructor,
+/// array or repeat writes where it lands — a let's slot, a record field,
+/// the result place of the caller — and a pending let so handed on is
+/// built there and never stands as a place of its own. Anything else is
+/// evaluated and stored, as before. The failure of the root expression,
+/// where the old path handed one on, is returned.
+pub fn value_into(f: &mut FnCtx, e: &Ex, dest: &str, dty: &Ty) -> R<Option<Val>> {
+    if let K::Id(n) = &e.k {
+        if let Some((at, rhs)) = f.pending_get(n) {
+            f.pending[at].remove(&**n);
+            f.scopes[at].remove(&**n);
+            return value_into(f, &rhs, dest, dty);
+        }
+    }
+    let ety = f.subst(&ty_of(&e.ty));
+    let wide = size_align(&f.cx.p, &plain(&ety), 0).map_or(false, |(s, _)| s > 16);
+    let same_ty = f.cx.llty(&plain(&ety)).ok() == f.cx.llty(&plain(dty)).ok();
+    if wide && same_ty {
+        match &e.k {
+            K::Call(c) => {
+                if let Some(di) = c.ctor {
+                    let v = construct(f, e, c, di, &ety, Some(dest.to_string()))?;
+                    return Ok(Some(v));
+                }
+                if let Some(v) = try_case_ctor(f, e, c, &ety, Some(dest.to_string()))? {
+                    return Ok(Some(v));
+                }
+                // Only a plain call reaches `emit_call_values` with this very
+                // expression and takes its result place from `dests`: a derived
+                // or runtime operation builds its own place and hands that
+                // back, leaving the destination unwritten.
+                let plain_call = c.drv.is_none()
+                    && !matches!(&c.f.k, K::Id(n) if &**n == "old")
+                    && matches!(resolve_call(f, e, c), Ok(CallTarget::Direct(..) | CallTarget::Dyn(..) | CallTarget::Value));
+                if plain_call {
+                    let mine = Arc::as_ptr(e) as usize;
+                    f.dests.push((mine, dest.to_string()));
+                    let got = call_value(f, e, &ety);
+                    f.dests.retain(|(id, _)| *id != mine);
+                    let v = got?;
+                    return Ok(Some(v));
+                }
+            }
+            K::Arr(elems) => {
+                let v = super::val::arr_value(f, e, elems, &ety, Some(dest.to_string()))?;
+                return Ok(Some(v));
+            }
+            K::Rep(a, cnt) => {
+                let v = super::val::rep_value(f, e, a, cnt, &ety, Some(dest.to_string()))?;
+                return Ok(Some(v));
+            }
+            _ => {}
+        }
+    }
+    let v = value(f, e)?;
+    let keep = v.clone();
+    if matches!(&*plain(dty), Tk::R(..)) {
+        let cv = coerce_arg(f, v, dty, e.l)?;
+        store_value(f, dty, dest, &cv);
+    } else {
+        let cv = super::bin::convert_val(f, v, dty, e.l)?;
+        store_value(f, dty, dest, &cv.v);
+    }
+    Ok(Some(keep))
 }
 
 /// Map written arguments onto fields: named by name, positional to the next unfilled field.
@@ -606,7 +694,13 @@ pub fn emit_call_env(f: &mut FnCtx, e: &Ex, c: &Call, info: &FnInfo, ty: &Ty, dy
 pub fn emit_call_values(f: &mut FnCtx, e: &Ex, info: &FnInfo, vals: Vec<String>, ty: &Ty, dyn_ptr: Option<String>, env_arg: Option<String>) -> R<Val> {
     let result_ty = info.result.clone();
     let reg_lt = super::func::reg_result_lt(f.cx, info);
-    let out_res = temp(f, &result_ty)?;
+    // A destination set by `value_into` for this call: the result is built
+    // there, in the caller's place, with no temporary besides it.
+    let mine = Arc::as_ptr(e) as usize;
+    let out_res = match f.dests.iter().position(|(id, _)| *id == mine) {
+        Some(at) => f.dests.remove(at).1,
+        None => temp(f, &result_ty)?,
+    };
     let mut out_fail: Option<String> = None;
     let mut out_err: Option<String> = None;
     let mut args: Vec<String> = vec![];

@@ -334,6 +334,7 @@ pub fn elem_place(f: &mut FnCtx, base: &Val, idxv: &str, line: i64) -> R<(Ty, St
 pub fn place(f: &mut FnCtx, e: &Ex) -> R<(Ty, String)> {
     match &e.k {
         K::Id(n) => {
+            super::call::materialize(f, n)?;
             if let Some(b) = f.lookup(n) {
                 return Ok((b.ty.clone(), b.place));
             }
@@ -492,6 +493,88 @@ pub fn lane_values(f: &mut FnCtx, n: &str) -> (Ty, String) {
     }
 }
 
+/// The LLVM constant text of a literal array value, or None when the value
+/// is not built from literals alone. Elements carry their types, as LLVM
+/// array constants require.
+fn const_array_text(f: &mut FnCtx, t: &Ty, val: &Ex) -> Option<String> {
+    let t = plain(t);
+    let Tk::A(len, elem) = &*t else { return None };
+    let n = array_len(&f.cx.p, len)?;
+    if n == 0 || n > 1_000_000 {
+        return None;
+    }
+    let parts: Vec<String> = match &val.k {
+        K::Arr(v) => {
+            if v.len() as u64 != n {
+                return None;
+            }
+            v.iter().map(|e| const_elem_text(f, elem, e)).collect::<Option<Vec<_>>>()?
+        }
+        K::Rep(e, count) => {
+            let K::Lit(kind, s, _) = &count.k else { return None };
+            if &**kind != "INT" || s.replace('_', "").parse::<u64>().ok()? != n {
+                return None;
+            }
+            let one = const_elem_text(f, elem, e)?;
+            (0..n).map(|_| one.clone()).collect()
+        }
+        _ => return None,
+    };
+    Some(format!("[{}]", parts.join(", ")))
+}
+
+/// One typed literal element of a constant array: a scalar literal, or a
+/// nested literal array. Anything todays readers would compute stays None.
+fn const_elem_text(f: &mut FnCtx, t: &Ty, e: &Ex) -> Option<String> {
+    let t = plain(t);
+    if matches!(&*t, Tk::A(..)) {
+        let lt = f.cx.llty(&t).ok()?;
+        return Some(format!("{lt} {}", const_array_text(f, &t, e)?));
+    }
+    let lt = f.cx.llty(&t).ok()?;
+    let negated = |s: &str, w: u64| -> String {
+        let mask: u128 = if w >= 128 { u128::MAX } else { (1u128 << w) - 1 };
+        let v: u128 = s.replace('_', "").parse().unwrap_or(0);
+        ((0u128.wrapping_sub(v)) & mask).to_string()
+    };
+    match &e.k {
+        K::Lit(kind, s, _) if &**kind == "INT" || &**kind == "CHAR" => {
+            let w = int_of(&Some(t.clone())).map(|x| width(&x) as u64).unwrap_or(64);
+            if !lt.starts_with('i') {
+                return None;
+            }
+            Some(format!("{lt} {}", super::val::int_bits(s, w)))
+        }
+        K::Un(op, inner) if &**op == "-" => {
+            let K::Lit(kind, s, _) = &inner.k else { return None };
+            if &**kind != "INT" && &**kind != "CHAR" {
+                return None;
+            }
+            let w = int_of(&Some(t.clone())).map(|x| width(&x) as u64).unwrap_or(64);
+            if !lt.starts_with('i') {
+                return None;
+            }
+            Some(format!("{lt} {}", negated(s, w)))
+        }
+        K::Lit(kind, s, _) if &**kind == "FLOAT" => {
+            let v: f64 = s.replace('_', "").parse().ok()?;
+            match lt.as_str() {
+                "float" => Some(format!("float bitcast (i32 {} to float)", (v as f32).to_bits())),
+                "double" => Some(format!("double bitcast (i64 {} to double)", v.to_bits() as i64)),
+                _ => None,
+            }
+        }
+        K::Lit(kind, s, _) if matches!(&**kind, "true" | "false" | "bool") => {
+            if lt == "i1" {
+                Some(format!("i1 {}", if &**s == "true" { "true" } else { "false" }))
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
 pub fn const_value(f: &mut FnCtx, n: &str, line: i64) -> Option<R<(Ty, String)>> {
     let m = f.info.decl;
     let module = f.cx.p.d(m).m;
@@ -501,6 +584,21 @@ pub fn const_value(f: &mut FnCtx, n: &str, line: i64) -> Option<R<(Ty, String)>>
     if &*d.kind == "const" {
         let val = d.val.clone()?;
         let t = d.ty.clone().unwrap_or_else(|| ty_of(&val.ty));
+        // A literal array constant stands as one read-only global, not a
+        // fresh stack copy stored at every reference: a table read inside a
+        // loop (the SHA-256 round constants) otherwise re-stores every
+        // element on every pass. Only literal elements are folded this way;
+        // anything else keeps the evaluated-temporary path below.
+        if !f.cx.is_ptx() {
+            if let Some(text) = const_array_text(f, &t, &val) {
+                let gname = format!("@gab_const_{di}");
+                if f.cx.global_seen.insert(format!("const{di}")) {
+                    let lt = f.cx.llty(&t).unwrap_or_else(|_| "i8".into());
+                    f.cx.globals.push(format!("{gname} = private unnamed_addr constant {lt} {text}"));
+                }
+                return Some(Ok((t, gname)));
+            }
+        }
         return Some((|| {
             let slot = temp(f, &t)?;
             let v = value(f, &val)?;

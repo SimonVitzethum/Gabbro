@@ -4870,7 +4870,8 @@ pub union FileError { not_found; not_allowed; name_taken; no_room; too_long; no_
 pub fn Reader.open(name: &[]u8) -> Reader else FileError;
 pub fn Reader.input() -> Reader else FileError;  // The standard input
 pub fn Reader.read(self: &mut Reader, target: &mut List[u8]) -> usize else FileError;  // How many came; 0 is the end
-pub fn read_all(name: &[]u8, most: usize) -> List[u8] else FileError;  // The whole file, if it has no more bytes
+/// The whole file, if it has no more than `most` bytes.
+pub fn read_all(name: &[]u8, most: usize) -> List[u8] else FileError ensures result.len <= most;
 /// For a file that holds a key: the bytes are labelled, and the buffer is erased. Not after `read` or `read_line`.
 pub fn Reader.read_secret(self: &mut Reader, target: &mut List[secret[u8]]) -> usize else FileError;
 /// Returns when `read` finds something or the end: for the standard input, where somebody else may write.

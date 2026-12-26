@@ -159,7 +159,9 @@ fn load_checked(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Option<(Sem, Prog)>
             return None;
         }
     }
+    let t = std::time::Instant::now();
     let p = crate::vc::convert::program(&mut s.clone());
+    mark("convert+clone", &t);
     Some((s, p))
 }
 
@@ -1289,12 +1291,21 @@ pub fn emit(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
         return false;
     }
     let mode = if cli.target == Target::Ptx { Mode::Ptx } else { Mode::Main };
+    let timing = std::env::var_os("GAB_TIMING").is_some();
     let Some((s, p)) = load_checked(d, reader, &cli) else { return false };
+    let tb = std::time::Instant::now();
     let (mut cx, notes) = build_cx(s, p, &cli, &mode, &cli.files);
+    if timing {
+        eprintln!("timing build_cx {:.3} s", tb.elapsed().as_secs_f32());
+    }
     for n in &notes {
         eprintln!("note: {n}");
     }
+    let tf = std::time::Instant::now();
     cx.finish();
+    if timing {
+        eprintln!("timing finish {:.3} s", tf.elapsed().as_secs_f32());
+    }
     if !cx.errors.is_empty() {
         for e in cx.errors.iter().take(10) {
             eprintln!("{e}");
@@ -1304,7 +1315,11 @@ pub fn emit(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
         }
     }
     let errs_before = cx.errors.len();
+    let ta = std::time::Instant::now();
     let text = assemble(&mut cx, mode.clone(), &[], false);
+    if timing {
+        eprintln!("timing assemble {:.3} s", ta.elapsed().as_secs_f32());
+    }
     if !report_new_errors(&cx, errs_before) {
         return false;
     }
@@ -1484,7 +1499,17 @@ const LIBC_FRAMES: &[(&str, u64)] = &[
 fn libc_frame(name: &str) -> Option<u64> {
     let base = name.strip_prefix("llvm.").unwrap_or(name);
     let base = base.split('.').next().unwrap_or(base);
-    LIBC_FRAMES.iter().find(|(n, _)| *n == base).map(|(_, v)| *v)
+    if let Some((_, v)) = LIBC_FRAMES.iter().find(|(n, _)| *n == base) {
+        return Some(*v);
+    }
+    // Untabled `llvm.*` names are intrinsics: the backend lowers them to
+    // instructions in the calling frame (signed min/max, bit operations,
+    // shuffles, the aes and pclmul instructions, the PTX register reads),
+    // so they take no frame of their own. The memory intrinsics stay
+    // counted above, because a backend may turn them into libcalls. A
+    // runtime helper under a C name (or a compiler-rt call under its own
+    // name) is no intrinsic: untabled, it still refuses the build.
+    name.starts_with("llvm.").then_some(0)
 }
 
 /// The deepest way over measured frames from `start`. A cycle is cut at the
@@ -2067,6 +2092,30 @@ pub(crate) fn build_ptx_full(d: &Doc, reader: &Arc<Reader>, files: &[String], un
         let _ = std::fs::remove_file(&llp);
         return Some((None, prog_out, infos));
     }
+    // Launch facts a host cannot read out of the module text (the matrix
+    // tile sizes above all) go to the head of the PTX as comments, one
+    // line per kernel entry; the bench harness reads them back to launch.
+    {
+        let mut head = String::new();
+        for info in &infos {
+            let (ds, group_expr, _) = super::func::kernel_grid_parts(&cx.p, info.decl);
+            let block = launch_block(&cx.p, &group_expr);
+            head.push_str(&format!(
+                "// gab-launch entry=gab_kernel_{} block={},{},{} grid_dims={}",
+                info.name, block.0, block.1, block.2, ds.len()
+            ));
+            for (r, c, d) in &cx.tile_shapes {
+                head.push_str(&format!(" tiles={r}x{c}x{d}"));
+            }
+            head.push('\n');
+        }
+        if !head.is_empty() {
+            if let Ok(mut text) = std::fs::read_to_string(&ptxp) {
+                text = head + &text;
+                let _ = std::fs::write(&ptxp, text);
+            }
+        }
+    }
     // The PTX text itself is checked: no shared access through the local depot, and
     // every bar.sync where all lanes arrive (see emit::ptxcheck).
     let ptx_text = std::fs::read_to_string(&ptxp).unwrap_or_default();
@@ -2080,6 +2129,26 @@ pub(crate) fn build_ptx_full(d: &Doc, reader: &Arc<Reader>, files: &[String], un
     }
     eprintln!("PTX written to {}", ptxp.display());
     Some((Some(ptxp), prog_out, infos))
+}
+
+/// The block of a kernel launch, as the case builder derives it: the
+/// group shape, or 32 lanes in x when the kernel names no group.
+fn launch_block(p: &crate::vc::prog::Prog, group_expr: &Option<Ex>) -> (u64, u64, u64) {
+    match group_expr.as_ref().map(|e| &e.k) {
+        Some(K::Arr(items)) => {
+            let vals: Vec<u64> = items.iter().map(|it| const_int(p, it, &mut vec![]).unwrap_or(32) as u64).collect();
+            match vals.len() {
+                2 => (vals[1], vals[0], 1),
+                3 => (vals[2], vals[1], vals[0]),
+                _ => (vals.first().copied().unwrap_or(32), 1, 1),
+            }
+        }
+        Some(_) => {
+            let g = group_expr.as_ref().and_then(|e| const_int(p, e, &mut vec![])).unwrap_or(32);
+            (g.max(1) as u64, 1, 1)
+        }
+        None => (32, 1, 1),
+    }
 }
 
 fn ceil_div(a: u64, b: u64) -> u64 {

@@ -30,15 +30,19 @@ declare i64 @getrandom(ptr, i64, i32)
 
 const PLAIN_ALLOC_FREE: &str = r#"
 declare i64 @llvm.ctlz.i64(i64, i1 immarg)
-@gab_freelist = global [12 x ptr] zeroinitializer
-@gab_freelist_lock = global i32 0
+@gab_freelist = thread_local(localexec) global [12 x ptr] zeroinitializer
 
 ; Size classes are powers of two from 32 to 65536 bytes (the header word
 ; plus the request, rounded up). Blocks up to the largest class are reused
-; through a per-class list under @gab_freelist_lock: a freed block keeps its
-; total in the header word and its next pointer in the second word, and a
-; reused block is zeroed again, so an allocation always arrives empty, as a
-; fresh mapping did. Larger blocks go straight to mmap and back to munmap.
+; through a per-class list held in thread-local storage: a freed block keeps
+; its total in the header word and its next pointer in the second word, and
+; a reused block is zeroed again, so an allocation always arrives empty, as
+; a fresh mapping did. The list is the allocating thread's own, so no lock
+; is taken; a block freed by another thread joins that thread's list. Each
+; class caches at most 32 blocks (the free path counts the list it is about
+; to extend), so a thread that exits leaves a bounded amount reachable only
+; to itself. Larger blocks go straight to mmap and
+; back to munmap.
 define noalias ptr @gab_alloc(i64 %n) {
 entry:
   %want = add i64 %n, 16
@@ -54,7 +58,6 @@ classify:
   %cls = select i1 %small, i64 5, i64 %cls0
   %size = shl i64 1, %cls
   %idx = sub i64 %cls, 5
-  call void @gab_lock(ptr @gab_freelist_lock)
   %slot = getelementptr [12 x ptr], ptr @gab_freelist, i64 0, i64 %idx
   %head = load ptr, ptr %slot
   %empty = icmp eq ptr %head, null
@@ -63,13 +66,11 @@ pop:
   %np = getelementptr i8, ptr %head, i64 8
   %next = load ptr, ptr %np
   store ptr %next, ptr %slot
-  call void @gab_unlock(ptr @gab_freelist_lock)
   %q = getelementptr i8, ptr %head, i64 16
   %ulen = sub i64 %size, 16
   call void @llvm.memset.p0.i64(ptr %q, i8 0, i64 %ulen, i1 false)
   ret ptr %q
 miss:
-  call void @gab_unlock(ptr @gab_freelist_lock)
   br label %mmapit
 mmapbig:
   %size2 = phi i64 [ %total, %entry ]
@@ -102,13 +103,24 @@ pushit:
   %lz = call i64 @llvm.ctlz.i64(i64 %tm1, i1 false)
   %bits = sub i64 63, %lz
   %idx = sub i64 %bits, 4
-  call void @gab_lock(ptr @gab_freelist_lock)
   %slot = getelementptr [12 x ptr], ptr @gab_freelist, i64 0, i64 %idx
   %head = load ptr, ptr %slot
+  br label %walk
+walk:
+  %w = phi ptr [ %head, %pushit ], [ %wnext, %walknext ]
+  %wc = phi i64 [ 0, %pushit ], [ %wc1, %walknext ]
+  %wnull = icmp eq ptr %w, null
+  br i1 %wnull, label %pushit2, label %walknext
+walknext:
+  %wnp = getelementptr i8, ptr %w, i64 8
+  %wnext = load ptr, ptr %wnp
+  %wc1 = add i64 %wc, 1
+  %full = icmp sge i64 %wc1, 32
+  br i1 %full, label %unmap, label %walk
+pushit2:
   %np = getelementptr i8, ptr %h, i64 8
   store ptr %head, ptr %np
   store ptr %h, ptr %slot
-  call void @gab_unlock(ptr @gab_freelist_lock)
   br label %done
 unmap:
   %r = call i32 @munmap(ptr %h, i64 %total)
@@ -1221,6 +1233,7 @@ declare i32 @llvm.nvvm.read.ptx.sreg.warpid()
 declare i32 @llvm.nvvm.read.ptx.sreg.laneid()
 declare void @llvm.nvvm.barrier0()
 declare void @llvm.nvvm.barrier(i32)
+declare void @llvm.nvvm.bar.warp.sync(i32)
 declare i32 @llvm.nvvm.shfl.sync.idx.i32(i32, i32, i32, i32)
 declare i32 @llvm.nvvm.shfl.up.sync.i32(i32, i32, i32, i32)
 declare i32 @llvm.nvvm.shfl.down.sync.i32(i32, i32, i32, i32)

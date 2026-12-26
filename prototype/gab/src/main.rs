@@ -6,6 +6,7 @@ mod loanfuzz;
 mod racefuzz;
 mod mixfuzz;
 mod stackfuzz;
+mod graphfuzz;
 mod sizefuzz;
 mod chain;
 mod wakes;
@@ -232,6 +233,10 @@ fn run() -> bool {
         Some("stack-fuzz") => {
             let n = |i: usize, or: u64| args.get(i).map_or(or, |x| x.parse().expect("a number"));
             stackfuzz::run(&d, &reader, n(1, 0), n(2, 0) as usize)
+        }
+        Some("stackgraph-fuzz") => {
+            let n = |i: usize, or: u64| args.get(i).map_or(or, |x| x.parse().expect("a number"));
+            graphfuzz::run(&d, &reader, n(1, 0), n(2, 0) as usize, n(3, 0) as usize)
         }
         Some("race-fuzz") => {
             let n = |i: usize, or: u64| args.get(i).map_or(or, |x| x.parse().expect("a number"));

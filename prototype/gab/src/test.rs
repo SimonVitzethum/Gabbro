@@ -127,9 +127,10 @@ fn without_test<'a>(d: &'a Doc, met: &BTreeSet<Name>) -> (usize, Vec<&'a str>) {
     (all.len(), all.iter().map(|c| c.g(1)).filter(|n| !met.contains(n)).collect())
 }
 
-/// Files per shared checked program, and the batches that run at once.
-const BATCH: usize = 24;
-const WORKERS: usize = 6;
+/// Files per shared checked program, and the batches that run at once. Two
+/// batches of twelve at once keep the whole test run below two gigabytes.
+const BATCH: usize = 12;
+const WORKERS: usize = 2;
 
 pub fn run(d: &Doc, reader: &Arc<Reader>, asked: &[String]) -> bool {
     // A thread for each batch: the expressions of a batch live as long as its thread.
