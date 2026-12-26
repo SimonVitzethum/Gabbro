@@ -362,9 +362,10 @@ fn build_cx(s: Sem, p: Prog, cli: &Cli, mode: &Mode, files: &[String]) -> (Cx, V
                     }
                 }
             } else if starts.is_empty() && kernels.is_empty() {
-                // A library: emit what the given files define.
+                // A library: emit what the given files define. A generic
+                // template stands only through its instances at call sites.
                 for di in 0..cx.p.decls_len() {
-                    if &*&*cx.p.d(di).kind == "fn" && cx.p.d(di).body.is_some() && in_files(&cx.p, di, &bases) {
+                    if &*&*cx.p.d(di).kind == "fn" && cx.p.d(di).body.is_some() && cx.p.d(di).gens.is_empty() && in_files(&cx.p, di, &bases) {
                         root(&mut cx, di, &mut notes, "function");
                     }
                 }
@@ -373,7 +374,17 @@ fn build_cx(s: Sem, p: Prog, cli: &Cli, mode: &Mode, files: &[String]) -> (Cx, V
                     root(&mut cx, *di, &mut notes, "entry");
                 }
                 for di in &kernels {
-                    root(&mut cx, *di, &mut notes, "kernel");
+                    if cx.p.d(*di).gens.is_empty() {
+                        root(&mut cx, *di, &mut notes, "kernel");
+                    } else {
+                        for w in dispatch_widths(&cx.p, *di) {
+                            let mut bind: Bind = Bind::new();
+                            for (g, _) in &cx.p.d(*di).gens {
+                                bind.insert(g.to_string(), Arc::new(Tk::C(w.clone())));
+                            }
+                            let _ = cx.instance(*di, &bind);
+                        }
+                    }
                 }
             }
             let _ = cx.p.order_all().to_vec();
@@ -1350,10 +1361,10 @@ fn call_graph(text: &str) -> (std::collections::HashMap<String, Vec<String>>, st
         if cur.is_empty() {
             continue;
         }
-        let Some(ci) = line.find(" call ") else { continue };
-        match line[ci + 6..].find('@') {
+        let Some(ci) = line.find("call ") else { continue };
+        match line[ci + 5..].find('@') {
             Some(off) => {
-                if let Some(n) = name_of(line, ci + 6 + off + 1) {
+                if let Some(n) = name_of(line, ci + 5 + off + 1) {
                     let v = graph.entry(cur.clone()).or_default();
                     if !v.contains(&n) {
                         v.push(n);
@@ -1368,15 +1379,81 @@ fn call_graph(text: &str) -> (std::collections::HashMap<String, Vec<String>>, st
     (graph, indirect)
 }
 
+/// Frames of the C library functions the runtime calls, measured per
+/// function (deepest use in a release build minus the thread-start
+/// constant and the frames above it; unlisted functions refuse the build):
+/// the lock, clock, allocation and spawn paths measure 0 beyond the start
+/// constant (their release deepest is the trivial program's 8824), and
+/// `getrandom` measures 12368 (deepest 21112 at need 264 in a loop calling
+/// it: 21112 - 8696 thread-start - 48 graph frames).
+const LIBC_FRAMES: &[(&str, u64)] = &[
+    ("getrandom", 12368),
+    ("clock_gettime", 0),
+    ("syscall", 0),
+    ("mmap", 0),
+    ("munmap", 0),
+    ("write", 0),
+    ("strlen", 0),
+    ("strcmp", 0),
+    ("memcmp", 0),
+    ("memcpy", 0),
+    ("memmove", 0),
+    ("memset", 0),
+    ("exit", 0),
+    ("getenv", 0),
+    ("sched_yield", 0),
+    ("pthread_create", 0),
+    ("pthread_join", 0),
+    ("pthread_attr_init", 0),
+    ("pthread_attr_setstacksize", 0),
+    ("pthread_attr_destroy", 0),
+    ("pthread_attr_getstack", 0),
+    ("pthread_getattr_np", 0),
+    ("pthread_self", 0),
+    ("pthread_mutex_lock", 0),
+    ("pthread_mutex_unlock", 0),
+    ("pthread_cond_broadcast", 0),
+    ("pthread_cond_timedwait", 0),
+];
+
+fn libc_frame(name: &str) -> Option<u64> {
+    let base = name.strip_prefix("llvm.").unwrap_or(name);
+    let base = base.split('.').next().unwrap_or(base);
+    LIBC_FRAMES.iter().find(|(n, _)| *n == base).map(|(_, v)| *v)
+}
+
 /// The deepest way over measured frames from `start`. A cycle is cut at the
 /// frame already counted; the caller then takes the checker's need for the
-/// entry, whose limits bound the recursion.
+/// entry, whose limits bound the recursion. An external callee with no
+/// measured constant is unknown.
 fn measured_deepest(
     graph: &std::collections::HashMap<String, Vec<String>>,
     indirect: &std::collections::HashSet<String>,
     sizes: &std::collections::HashMap<String, u64>,
     start: &str,
-) -> (u64, bool) {
+) -> (u64, bool, Option<String>) {
+    fn frame_of(
+        node: &str,
+        graph: &std::collections::HashMap<String, Vec<String>>,
+        sizes: &std::collections::HashMap<String, u64>,
+        unknown: &mut Option<String>,
+    ) -> u64 {
+        if let Some(s) = sizes.get(node) {
+            return *s;
+        }
+        if graph.contains_key(node) {
+            return 0;
+        }
+        match libc_frame(node) {
+            Some(v) => v,
+            None => {
+                if unknown.is_none() {
+                    *unknown = Some(node.to_string());
+                }
+                0
+            }
+        }
+    }
     fn go(
         node: &str,
         graph: &std::collections::HashMap<String, Vec<String>>,
@@ -1385,14 +1462,16 @@ fn measured_deepest(
         memo: &mut std::collections::HashMap<String, u64>,
         on: &mut Vec<String>,
         cyclic: &mut bool,
+        unknown: &mut Option<String>,
         all: &[String],
     ) -> u64 {
         if let Some(v) = memo.get(node) {
             return *v;
         }
+        let mine = frame_of(node, graph, sizes, unknown);
         if on.iter().any(|n| n == node) {
             *cyclic = true;
-            return sizes.get(node).copied().unwrap_or(0);
+            return mine;
         }
         on.push(node.to_string());
         let mut below = 0u64;
@@ -1401,23 +1480,74 @@ fn measured_deepest(
             targets.extend(all.iter().filter(|s| *s != node).cloned());
         }
         for t in &targets {
-            if graph.contains_key(t) || sizes.contains_key(t) {
-                below = below.max(go(t, graph, indirect, sizes, memo, on, cyclic, all));
-            }
+            below = below.max(go(t, graph, indirect, sizes, memo, on, cyclic, unknown, all));
         }
         on.pop();
-        let v = sizes.get(node).copied().unwrap_or(0).saturating_add(below);
+        let v = mine.saturating_add(below);
         memo.insert(node.to_string(), v);
         v
     }
     let all: Vec<String> = graph.keys().cloned().collect();
     let mut memo = std::collections::HashMap::new();
     let mut cyclic = false;
-    let v = go(start, graph, indirect, sizes, &mut memo, &mut vec![], &mut cyclic, &all);
-    (v, cyclic)
+    let mut unknown: Option<String> = None;
+    let v = go(start, graph, indirect, sizes, &mut memo, &mut vec![], &mut cyclic, &mut unknown, &all);
+    (v, cyclic, unknown)
+}
+
+/// Clang instruments only functions carrying the sanitizer attribute, and
+/// IR written by hand has none: without this pass a sanitized build links
+/// the runtime but checks nothing. Add the attribute group the requested
+/// sanitizer needs to every definition header.
+fn sanitize_attrs(ll_text: &str, san: &str) -> String {
+    let mut groups: Vec<&str> = Vec::new();
+    if san.contains("thread") {
+        groups.push("sanitize_thread");
+    }
+    if san.contains("address") {
+        groups.push("sanitize_address");
+    }
+    if groups.is_empty() {
+        return ll_text.to_string();
+    }
+    let mut max_group = 0u32;
+    for part in ll_text.split("attributes #") {
+        let n: String = part.chars().take_while(|c| c.is_ascii_digit()).collect();
+        if let Ok(v) = n.parse::<u32>() {
+            max_group = max_group.max(v);
+        }
+    }
+    let refs: Vec<String> = groups.iter().enumerate().map(|(i, _)| format!("#{}", max_group + 1 + i as u32)).collect();
+    let suffix = format!(" {} ", refs.join(" "));
+    let mut out = String::with_capacity(ll_text.len() + 4096);
+    for line in ll_text.lines() {
+        if line.starts_with("define ") {
+            if let Some(pos) = line.rfind('{') {
+                out.push_str(&line[..pos]);
+                out.push_str(&suffix);
+                out.push_str(&line[pos..]);
+                out.push('\n');
+                continue;
+            }
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    for (i, g) in groups.iter().enumerate() {
+        out.push_str(&format!("attributes #{} = {{ {} }}\n", max_group + 1 + i as u32, g));
+    }
+    out
 }
 
 fn compile_to(ll_text: &str, llp: &std::path::Path, exe: &std::path::Path, opt: bool, sanitize: Option<&str>, debug: bool) -> Result<(), String> {
+    let with_attrs;
+    let ll_text = match sanitize {
+        Some(san) if !san.is_empty() => {
+            with_attrs = sanitize_attrs(ll_text, san);
+            &with_attrs
+        }
+        _ => ll_text,
+    };
     std::fs::write(llp, ll_text).map_err(|e| e.to_string())?;
     if let Some(parent) = exe.parent() {
         if !parent.as_os_str().is_empty() {
@@ -1739,10 +1869,37 @@ pub fn build_prog(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
                     if !matches!(on.as_deref(), Some("start") | Some("worker") | Some("task")) || !shown.insert(info.decl) {
                         continue;
                     }
-                    let (deep, cyclic) = measured_deepest(&graph, &indirect, &sizes, &info.name);
+                    let (deep, cyclic, unknown) = {
+                        // The entry runs through its wrapper (a trampoline
+                        // for a worker, the first-context runner for start):
+                        // measure from every defined caller of its symbol.
+                        let mut starts: Vec<String> = vec![info.name.clone()];
+                        for (node, tos) in &graph {
+                            if tos.iter().any(|x| x == &info.name) {
+                                starts.push(node.clone());
+                            }
+                        }
+                        let mut best = (0u64, false, None::<String>);
+                        for st in &starts {
+                            let (d0, c0, u0) = measured_deepest(&graph, &indirect, &sizes, st);
+                            if d0 > best.0 {
+                                best = (d0, c0, u0.clone());
+                            }
+                            if c0 {
+                                best.1 = true;
+                            }
+                            if best.2.is_none() {
+                                best.2 = u0;
+                            }
+                        }
+                        best
+                    };
                     let counted = need_of(&checker_needs, &cx, info.decl).unwrap_or(0);
-                    let adj = deep.saturating_sub(THREAD_START_BYTES);
-                    let effective = if cyclic { adj.max(counted) } else { adj };
+                    if let Some(name) = &unknown {
+                        refused = Some(format!("stack-too-small: {} calls {name}, whose frame is not measured", cx.p.full(info.decl)));
+                        break;
+                    }
+                    let effective = if cyclic { deep.max(counted) } else { deep };
                     fn lit_val(e: &crate::vc::prog::Ex) -> Option<u64> {
                         match &e.k {
                             crate::vc::prog::K::Lit(_, t, _) => t.parse::<u64>().ok(),
@@ -2005,7 +2162,7 @@ fn cpu_kernel_case_main(cx: &mut Cx, kernel_name: &str, params: &[super::case::R
         let (slot, arg) = match &rp.shape {
             ParamShape::Slice { .. } => {
                 let slot = super::expr::temp(&mut f, &pt).ok()?;
-                let buf = f.ins(&format!("call ptr @gab_alloc(i64 {})", (rp.len as usize) * rp.elem_bytes.max(1)));
+                let buf = f.ins(&format!("call ptr @gab_alloc(i64 {})", ((rp.len as usize) * rp.elem_bytes.max(1)).max(rp.init.len()).max(1)));
                 if !rp.init.is_empty() {
                     let g = f.cx.binary_global(&rp.init);
                     f.emit(format!("call void @llvm.memcpy.p0.p0.i64(ptr {buf}, ptr {g}, i64 {}, i1 false)", rp.init.len()));
@@ -2591,18 +2748,48 @@ fn gpu_fake_test(d: &Doc, reader: &Arc<Reader>, files: &[String]) -> bool {
 }
 
 
-/// The semantics pass's refusals in the given files, grouped by file name.
+/// The semantics pass's refusals, grouped by the module they fall in.
 /// Only this pass runs here: over a whole-tree program the borrow pass
 /// recurses without bound and aborts the process (measured: stack
 /// overflow even on a 2 GB thread stack, where a single program's load
 /// is fine), and the vc pass would dominate the run. Build and run keep
 /// the full chain per program through `load_checked`.
-fn refusals_by_file(s: &Sem, bases: &HashSet<String>) -> HashMap<String, Vec<String>> {
+///
+/// A refusal names only a file and a line. Over the whole tree every
+/// program file stands in the document under the one file `SYNTAX`, cut
+/// into pieces at its `// file.gab` lines, so the piece a line falls in
+/// gives the module. With files given, only their own pieces count: the
+/// document copies of the same programs are not the text asked about.
+/// The document's own short examples (`block` modules) are announced
+/// refusals and never count here.
+fn refusals_by_module(s: &Sem, srcs: &[sem::source::Src], bases: &HashSet<String>) -> HashMap<String, Vec<String>> {
     let mut out: HashMap<String, Vec<String>> = HashMap::new();
     for r in s.refusals() {
-        let file = r.file.to_string();
-        if bases.contains(&file) {
-            out.entry(file).or_default().push(format!("{r}"));
+        let mut found: Option<&sem::source::Src> = None;
+        for src in srcs {
+            if src.file != r.file {
+                continue;
+            }
+            let lo = src.line + 1;
+            let hi = src.line + src.text.lines().count();
+            if r.line >= lo && r.line <= hi {
+                found = Some(src);
+                break;
+            }
+            if src.line < r.line && found.is_none_or(|f| src.line > f.line) {
+                found = Some(src);
+            }
+        }
+        let Some(src) = found else { continue };
+        let (module, _) = src.module();
+        let mname = module.to_string();
+        let include = if bases.is_empty() {
+            src.file.to_string() == sem::source::DOCUMENT && !mname.starts_with("block")
+        } else {
+            bases.contains(&src.file.to_string())
+        };
+        if include {
+            out.entry(mname).or_default().push(format!("{r}"));
         }
     }
     out
@@ -2610,9 +2797,10 @@ fn refusals_by_file(s: &Sem, bases: &HashSet<String>) -> HashMap<String, Vec<Str
 
 pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     let cli = parse(args, &["run-tests"]);
-    let files = read_files(&cli.files);
-    let s = sem::top::check(sem::source::sources(d, &files), reader);
-    let p = crate::vc::convert::program(&mut s.clone());
+    // The full chain stands before the tests run: what sem, bor, rules or vc
+    // refuse in the given files is refused here, not emitted and run.
+    let Some((s, p)) = load_checked(d, reader, &cli) else { return false };
+    let srcs = sem::source::sources(d, &read_files(&cli.files));
     let bases: HashSet<String> = cli.files.iter().map(|f| base(f)).collect();
     // Group test entries by module.
     let mut by_mod: Vec<(usize, Vec<usize>)> = vec![];
@@ -2627,12 +2815,20 @@ pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     }
     // Only what the checker accepts is run; a refused module is named,
     // counted and fails the run (unless --refused-too, for compiler work).
-    let refused = if cli.refused_too { HashMap::new() } else { refusals_by_file(&s, &bases) };
+    // A module whose test declarations the refusal took away never reaches
+    // the loop below, so what it did not claim is named after the loop:
+    // no module drops out of this command in silence.
+    let refused = if cli.refused_too { HashMap::new() } else { refusals_by_module(&s, &srcs, &bases) };
     let (mut ran, mut passed, mut notr_count, mut refused_count) = (0usize, 0usize, 0usize, 0usize);
+    let mut claimed: HashSet<String> = HashSet::new();
+    let mut seen_files: HashSet<String> = HashSet::new();
     for (module, tests) in &by_mod {
         let mname = p.m(*module).name.to_string();
-        let mfile = tests.first().map(|&di| base(&p.d(di).at.0.to_string())).unwrap_or_default();
-        if let Some(bad) = refused.get(&mfile) {
+        if let Some(&di) = tests.first() {
+            seen_files.insert(base(&p.d(di).at.0.to_string()));
+        }
+        if let Some(bad) = refused.get(&mname) {
+            claimed.insert(mname.clone());
             refused_count += 1;
             if bad.len() > 1 {
                 println!("{mname}: refused: {} (+{} more)", bad[0], bad.len() - 1);
@@ -2673,6 +2869,28 @@ pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
             }
         }
     }
+    let mut unclaimed: Vec<&String> = refused.keys().filter(|m| !claimed.contains(*m)).collect();
+    unclaimed.sort();
+    for mname in unclaimed {
+        let bad = &refused[mname];
+        refused_count += 1;
+        if bad.len() > 1 {
+            println!("{mname}: refused: {} (+{} more)", bad[0], bad.len() - 1);
+        } else {
+            println!("{mname}: refused: {}", bad[0]);
+        }
+    }
+    if !bases.is_empty() {
+        let refused_files: HashSet<String> =
+            s.refusals().iter().map(|r| r.file.to_string()).filter(|f| bases.contains(f)).collect();
+        let mut given: Vec<&String> = bases.iter().collect();
+        given.sort();
+        for f in given {
+            if !seen_files.contains(f) && !refused_files.contains(f) {
+                println!("{f}: 0 tests");
+            }
+        }
+    }
     println!("run-tests: {ran} ran, {passed} passed, {notr_count} modules not translated, {refused_count} modules refused");
     passed == ran && refused_count == 0
 }
@@ -2687,6 +2905,18 @@ pub fn run_front_fuzz(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     let seed: u64 = args.first().and_then(|x| x.parse().ok()).unwrap_or(0);
     let count: usize = args.get(1).and_then(|x| x.parse().ok()).unwrap_or(10);
     super::fuzz::run_front(d, reader, seed, count)
+}
+
+pub fn run_race_fuzz(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
+    let seed: u64 = args.first().and_then(|x| x.parse().ok()).unwrap_or(0);
+    let count: usize = args.get(1).and_then(|x| x.parse().ok()).unwrap_or(10);
+    super::fuzz::run_race(d, reader, seed, count)
+}
+
+pub fn run_mix_fuzz(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
+    let seed: u64 = args.first().and_then(|x| x.parse().ok()).unwrap_or(0);
+    let count: usize = args.get(1).and_then(|x| x.parse().ok()).unwrap_or(10);
+    super::fuzz::run_mix(d, reader, seed, count)
 }
 
 pub fn run_uninit_fuzz(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {

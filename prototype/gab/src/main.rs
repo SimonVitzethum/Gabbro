@@ -4,7 +4,9 @@ mod biggen;
 mod borfuzz;
 mod loanfuzz;
 mod racefuzz;
+mod mixfuzz;
 mod stackfuzz;
+mod sizefuzz;
 mod chain;
 mod wakes;
 mod check;
@@ -176,7 +178,7 @@ fn run() -> bool {
             sums::run(&d, &reader, number(1, 1), number(2, 300) as usize)
         }
         Some("stage") => stage::run(&d, &reader, &args.split_off(1)),
-        Some("emit") | Some("build") | Some("run") | Some("run-tests") | Some("run-fuzz") | Some("run-uninit-fuzz") | Some("gpu-tests") | Some("gpu-one") | Some("run-kernel-fuzz") | Some("run-front-fuzz") | Some("run-check-fuzz") | Some("run-check-fuzz-loanprobe") => {
+        Some("emit") | Some("build") | Some("run") | Some("run-tests") | Some("run-fuzz") | Some("run-race-fuzz") | Some("run-mix-fuzz") | Some("run-uninit-fuzz") | Some("gpu-tests") | Some("gpu-one") | Some("run-kernel-fuzz") | Some("run-front-fuzz") | Some("run-check-fuzz") | Some("run-check-fuzz-loanprobe") => {
             emit::run(&d, &reader, &args)
         }
         Some("front-fuzz") => {
@@ -212,6 +214,10 @@ fn run() -> bool {
         Some("cond-fuzz") => {
             let n = |i: usize, or: u64| args.get(i).map_or(or, |x| x.parse().expect("a number"));
             condfuzz::run(&d, &reader, n(1, 0), n(2, 0) as usize, n(3, 0) as usize)
+        }
+        Some("size-fuzz") => {
+            let n = |i: usize, or: u64| args.get(i).map_or(or, |x| x.parse().expect("a number"));
+            sizefuzz::run(&d, &reader, n(1, 0), n(2, 0) as usize)
         }
         Some("stack-truth") => {
             let n = |i: usize, or: u64| args.get(i).map_or(or, |x| x.parse().expect("a number"));

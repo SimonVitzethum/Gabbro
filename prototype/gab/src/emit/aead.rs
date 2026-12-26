@@ -25,6 +25,8 @@ pub fn ensure(cx: &mut Cx) {
         ("gab_aes_dec_expanded", dec_fn()),
         ("gab_aes_kw_wrap", kw_fn(true)),
         ("gab_aes_kw_unwrap", kw_fn(false)),
+        ("gab_aes_xts_enc", xts_fn(false)),
+        ("gab_aes_xts_dec", xts_fn(true)),
     ] {
         if cx.helper_seen.insert(name.into()) {
             cx.helpers.push(text);
@@ -377,6 +379,74 @@ fn kw_fn(wrap: bool) -> String {
         g.emit("bad:".into());
         g.emit("ret i32 0".into());
     }
+    g.lines.push("}".into());
+    g.lines.join("\n")
+}
+
+/// XTS-AES-256 (IEEE 1619): the 64-byte key is the tweak key then the data
+/// key; the tweak is the 16-byte sector number, little-endian, encrypted
+/// under the tweak key and multiplied by x in GF(2^128) after each block.
+/// `len` is a multiple of 16 (the operation requires it).
+fn xts_fn(decrypt: bool) -> String {
+    let mut g = Gen::new();
+    let name = if decrypt { "gab_aes_xts_dec" } else { "gab_aes_xts_enc" };
+    let crypt = if decrypt { "gab_aes_dec_expanded" } else { "gab_aes_enc_expanded" };
+    g.lines.push(format!("define void @{name}(ptr %key, ptr %twk, ptr %in, ptr %out, i64 %len) #9 {{"));
+    g.lines.push("entry:".into());
+    g.emit("%rk1 = alloca [240 x i8], align 16".into());
+    g.emit("%rk2 = alloca [240 x i8], align 16".into());
+    g.emit("call void @gab_aes256_expand(ptr %key, ptr %rk1)".into());
+    let key2 = g.ins("getelementptr i8, ptr %key, i64 32".into());
+    g.emit(format!("call void @gab_aes256_expand(ptr {key2}, ptr %rk2)"));
+    g.emit("%pp = alloca [16 x i8], align 16".into());
+    g.emit("call void @llvm.memcpy.p0.p0.i64(ptr %pp, ptr %twk, i64 16, i1 false)".into());
+    g.emit("call void @gab_aes_enc_expanded(ptr %rk1, i64 14, ptr %pp, ptr %pp)".into());
+    g.emit("%tmp = alloca [16 x i8], align 16".into());
+    g.emit("%i = alloca i64, align 8".into());
+    g.emit("store i64 0, ptr %i".into());
+    g.emit("br label %loop".into());
+    g.emit("loop:".into());
+    let i = g.ins("load i64, ptr %i".into());
+    let cont = g.ins(format!("icmp ult i64 {i}, %len"));
+    g.emit(format!("br i1 {cont}, label %body, label %done"));
+    g.emit("body:".into());
+    let blk = g.gep("%in", &i);
+    let ob = g.gep("%out", &i);
+    let bin = g.load128(&blk);
+    let tv = g.load128("%pp");
+    let x1 = g.ins(format!("xor <2 x i64> {bin}, {tv}"));
+    g.emit(format!("store <2 x i64> {x1}, ptr %tmp"));
+    g.emit(format!("call void @{crypt}(ptr %rk2, i64 14, ptr %tmp, ptr %tmp)"));
+    let cv = g.load128("%tmp");
+    let x2 = g.ins(format!("xor <2 x i64> {cv}, {tv}"));
+    g.emit(format!("store <2 x i64> {x2}, ptr {ob}"));
+    // pp *= alpha: shift the little-endian polynomial left by one bit; a
+    // carry out of the top byte xor's 0x87 into byte 0.
+    let mut carry = "0".to_string();
+    for b in 0..16 {
+        let at = g.ins(format!("getelementptr i8, ptr %pp, i64 {b}"));
+        let byte = g.ins(format!("load i8, ptr {at}"));
+        let wide = g.ins(format!("zext i8 {byte} to i64"));
+        let sh1 = g.ins(format!("shl i64 {wide}, 1"));
+        let shifted = g.ins(format!("or i64 {sh1}, {carry}"));
+        let ncarry = g.ins(format!("lshr i64 {shifted}, 8"));
+        let nb = g.ins(format!("trunc i64 {shifted} to i8"));
+        g.emit(format!("store i8 {nb}, ptr {at}"));
+        carry = ncarry;
+    }
+    let carried = g.ins(format!("icmp ne i64 {carry}, 0"));
+    let red = g.ins(format!("select i1 {carried}, i64 135, i64 0"));
+    let p0 = g.ins("getelementptr i8, ptr %pp, i64 0".into());
+    let b0 = g.ins(format!("load i8, ptr {p0}"));
+    let b0w = g.ins(format!("zext i8 {b0} to i64"));
+    let bx = g.ins(format!("xor i64 {b0w}, {red}"));
+    let b0n = g.ins(format!("trunc i64 {bx} to i8"));
+    g.emit(format!("store i8 {b0n}, ptr {p0}"));
+    let ni = g.ins(format!("add i64 {i}, 16"));
+    g.emit(format!("store i64 {ni}, ptr %i"));
+    g.emit("br label %loop".into());
+    g.emit("done:".into());
+    g.emit("ret void".into());
     g.lines.push("}".into());
     g.lines.join("\n")
 }

@@ -33,7 +33,7 @@ use crate::sem;
 use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
 
-const PREAMBLE: &str = r#"declare app: domain(memory: 1 << 20);
+pub const PREAMBLE: &str = r#"declare app: domain(memory: 1 << 20);
 needs .atomic_double, .atomic_exchange;
 declare crew: workers(tasks: 8);
 declare peer: party;
@@ -435,7 +435,7 @@ struct Ctx {
 }
 
 #[derive(Clone)]
-struct Prog {
+pub struct Prog {
     seed: u64,
     ctxs: Vec<Ctx>,
     has_irq: bool,
@@ -1855,7 +1855,7 @@ fn schedules_arg() -> usize {
     std::env::var("RACEFUZZ_SCHED").ok().and_then(|v| v.parse().ok()).unwrap_or(48)
 }
 
-fn replay(p: &Prog) -> Vec<String> {
+pub fn replay(p: &Prog) -> Vec<String> {
     let mut out = vec![];
     if p.total_steps() <= 18 {
         if let Some(f) = explore_dfs(p) {
@@ -2133,7 +2133,7 @@ fn gen_op(rng: &mut Rng) -> Op {
     }
 }
 
-fn gen_program(seed: u64) -> Prog {
+pub fn gen_program(seed: u64) -> Prog {
     let mut rng = Rng(seed);
     let nw = 2 + rng.to(3); // 2..4 workers
     let mut p = Prog { seed, ctxs: vec![], has_irq: false };
@@ -2849,7 +2849,64 @@ fn render_ctx(p: &Prog, ci: usize, idx: usize) -> String {
     out.join("\n")
 }
 
-fn render_fn(p: &Prog, idx: usize) -> String {
+/// A `main` that starts every worker context of the program on its own
+/// thread and waits for each, for the executed runs (`run-race-fuzz`):
+/// the ring ends the contexts take as parameters stand here, one pair
+/// for the (single) pushing and the (single) popping context, the end
+/// no context takes freed here after the waits. `None` where the
+/// program has an interrupt entry, which no harness can run.
+pub fn start_harness(p: &Prog, idx: usize) -> Option<String> {
+    if p.has_irq {
+        return None;
+    }
+    let pushes = p.ctxs.iter().any(|c| ring_role(&c.ops, true));
+    let pops = p.ctxs.iter().any(|c| ring_role(&c.ops, false));
+    let mut out: Vec<String> = vec![];
+    if pushes || pops {
+        out.push("use std.ring.Ring;".into());
+    }
+    out.push("fn main() -> u8 on start {".into());
+    if pushes || pops {
+        out.push("    let (send, recv) = Ring.pair() else return 1;".into());
+    }
+    let mut handles: Vec<String> = vec![];
+    for (ci, c) in p.ctxs.iter().enumerate() {
+        if c.kind != CtxKind::Worker {
+            continue;
+        }
+        let mut args: Vec<String> = vec![];
+        if ring_role(&c.ops, true) {
+            args.push("send".into());
+        }
+        if ring_role(&c.ops, false) {
+            args.push("recv".into());
+        }
+        let h = format!("h{ci}");
+        if handles.is_empty() {
+            out.push(format!("    let {h} = e{idx}_{ci}.start({}) else return 1;", args.join(", ")));
+        } else {
+            // A start that fails still waits for the workers already
+            // standing, so no started handle is left behind.
+            let waits: Vec<String> = handles.iter().map(|p| format!("let _ = {p}.wait() else {{ 0 }} ")).collect();
+            out.push(format!("    let {h} = e{idx}_{ci}.start({}) else {{ {}; return 1; }}", args.join(", "), waits.join("")));
+        }
+        handles.push(h);
+    }
+    for h in &handles {
+        out.push(format!("    let _ = {h}.wait() else {{ 0 }}"));
+    }
+    if pushes && !pops {
+        out.push("    recv.free();".into());
+    }
+    if pops && !pushes {
+        out.push("    send.free();".into());
+    }
+    out.push("    return 0;".into());
+    out.push("}".into());
+    Some(out.join("\n"))
+}
+
+pub fn render_fn(p: &Prog, idx: usize) -> String {
     let mut text = render_helpers(p, idx);
     for ci in 0..p.ctxs.len() {
         text.push_str(&render_ctx(p, ci, idx));
@@ -2859,7 +2916,7 @@ fn render_fn(p: &Prog, idx: usize) -> String {
 
 // ---------------- checking, in batches of whole files ----------------
 
-fn accepted(d: &Doc, reader: &Arc<Reader>, progs: &[&Prog]) -> (Vec<bool>, Vec<Option<String>>, bool) {
+pub fn accepted(d: &Doc, reader: &Arc<Reader>, progs: &[&Prog]) -> (Vec<bool>, Vec<Option<String>>, bool) {
     let mut text = PREAMBLE.to_string();
     let preamble_lines = text.matches('\n').count();
     let mut ranges = vec![];
@@ -2958,7 +3015,7 @@ fn sub_variants(p: &Prog) -> Vec<Prog> {
     out
 }
 
-fn shrink(d: &Doc, reader: &Arc<Reader>, p: &Prog) -> Prog {
+pub fn shrink(d: &Doc, reader: &Arc<Reader>, p: &Prog) -> Prog {
     let mut cur = p.clone();
     loop {
         let cands: Vec<Prog> = sub_variants(&cur)

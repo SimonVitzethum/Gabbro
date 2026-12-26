@@ -1,0 +1,12 @@
+// run-tests must name this module as refused (fault 5: a `;` after what
+// ends with a block) instead of dropping it in silence.
+fn maybe(n: u32) -> optional[u32] {
+    if n == 0 { return .none; }
+    return .some(n);
+}
+fn t5() -> bool on test {
+    let x = maybe(3) else e {
+        return false;
+    };
+    return x == 3;
+}

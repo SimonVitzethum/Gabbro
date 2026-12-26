@@ -5478,7 +5478,7 @@ pub fn per_cpu.all[T: atomics_only](self: &Self) -> passes[T] from self;
 // gabbro/cpu.gab, continued
 pub union Level { core; cache; package; }
 pub union Register { general(u8); program_counter; stack_pointer; status; thread_pointer; system(u32); }
-pub const vector_state_bytes: usize;
+pub const vector_state_bytes: usize in 0 ..= 12288;
 pub const most: usize in 1 ..= 4096;
 /// The processors of the machine or guest: the numbers below it are their names. It never changes in a run.
 pub fn count() -> usize ensures result > 0 && result <= most;

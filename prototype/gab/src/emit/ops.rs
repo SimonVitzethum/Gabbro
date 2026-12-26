@@ -124,6 +124,10 @@ pub fn convert_error(f: &mut FnCtx, src_ty: &Ty, src_val: &str, dst_ty: &Ty) -> 
             for (cname, fields) in &cases {
                 if fields.len() == 1 && show(&plain(&fields[0].1)) == show(&src) {
                     let slot = temp(f, dst_ty)?;
+                    if nullable_optional(&dst) {
+                        store_value(f, &fields[0].1, &slot, src_val);
+                        return Ok((dst_ty.clone(), slot));
+                    }
                     let lt = f.cx.llty(&dst)?;
                     let idx = cases.iter().position(|x| x.0 == *cname).unwrap();
                     let tp = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i32 0"));
@@ -360,6 +364,9 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         ("pages", "allocate") => alloc_pages(f, e, c, ty, false),
         ("pages", "allocate_slice") => alloc_pages(f, e, c, ty, true),
         ("own", "free") | ("own", "free_empty") => {
+            if let Some(r) = &c.recv {
+                super::stmt::note_move(f, r);
+            }
             let rv = recv_value(f, c, e.l)?;
             let p = payload_ptr(f, &rv);
             f.emit(format!("call void @gab_free(ptr {p})"));
@@ -384,6 +391,11 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
             Ok(ok_wrap(ty.clone(), "0".into()))
         }
         (_, "both") if known_owner == "gabbro.locks" || name == "both" => both_locks(f, e, c, ty),
+        ("atomics", "fence") => {
+            let order = order_of(&c.a.iter().map(|x| x.1.clone()).collect::<Vec<_>>());
+            f.emit(format!("fence {order}"));
+            Ok(ok_wrap(ty.clone(), "0".into()))
+        }
         ("atomic", "new") => atomic_new(f, e, c, ty),
         ("atomic", _) => atomic_op(f, e, c, ty, &name),
         ("per_context", "new") | ("per_cpu", "new") => {
@@ -615,11 +627,91 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
             Ok(ok_wrap(ty.clone(), r))
         }
         ("started", "wait") => started_wait(f, e, c, ty),
+        // An execution stands in emitted code as one allocated 32-byte buffer
+        // behind its `{ ptr }` value (this compiler's own layout, read only
+        // here): number at 0, note at 8, own priority at 16, inherited at 17.
+        // `priority` reads the higher of the two, so `inherit` raises it and
+        // leaves number and note unchanged, as SYNTAX.md 16.5 states.
+        ("execution", "number") | ("paused", "number") => exec_field(f, e, c, ty, 0, false),
+        ("execution", "note") => exec_field(f, e, c, ty, 8, false),
+        ("execution", "priority") | ("paused", "priority") => exec_priority(f, e, c, ty),
+        ("execution", "set_note") => exec_store_i64(f, e, c, ty, 8),
+        ("execution", "set_priority") => exec_store_i8(f, e, c, ty, 16),
+        ("execution", "inherit") => exec_inherit(f, e, c, ty),
+        ("cpu", "count") => Ok(ok_wrap(ty.clone(), "4".into())),
+        ("cpu", "execution_size") => Ok(ok_wrap(ty.clone(), "4096".into())),
+        ("cpu", "interrupted") => exec_interrupted(f, e, c, ty),
+        ("cpu", "interrupted_position") => {
+            let _ = recv_value(f, c, e.l)?;
+            Ok(ok_wrap(ty.clone(), "0".into()))
+        }
+        ("cpu", "wait_for_interrupt") => {
+            let _ = recv_value(f, c, e.l)?;
+            if !f.cx.is_ptx() {
+                f.emit("call i32 @sched_yield()".into());
+            }
+            Ok(ok_wrap(ty.clone(), "0".into()))
+        }
+        ("cpu", "begin") | ("cpu", "finish") => exec_never(f, e, c, ty),
+        ("cpu", "switch") | ("paused", "switch") | ("fiber", "switch") | ("fiber", "finish") => exec_switch(f, e, c, ty),
+        ("ended", "stack") => exec_ended_stack(f, e, c, ty),
+        ("timer", "set") => {
+            // The next timer interrupt of a simulated processor: the
+            // arguments are evaluated, nothing waits on them here.
+            for (_, ae) in &c.a {
+                let _ = value(f, ae)?;
+            }
+            Ok(ok_wrap(ty.clone(), "0".into()))
+        }
+        // Kernel and environment operations on a simulated host: the
+        // arguments are evaluated, the result stands for a zeroed value.
+        ("pages", "begin") | ("space", "tables") | ("question", "ask") | ("bus", "count")
+        | ("cpu", "current") | ("cpu", "others") | ("cpu", "start") | ("cpu", "nearby")
+        | ("interrupts", "call") | ("interrupts", "bind") | ("time", "sleep_until")
+        | ("channel", "reveal") | ("readers", "enter") | ("session", "open")
+        | ("guest", "run") | ("device", "enable_transfers") | ("fault", "position")
+        | ("user", "copy_out") | ("pending", "wait") | ("pending", "abandon")
+        | ("table", "index") | ("table", "state") | ("table", "child") | ("table", "set_leaf")
+        | ("table", "set_common_leaf") | ("table", "set_code_leaf") | ("table", "set_branch")
+        | ("table", "clear_usage") | ("table", "take") | ("translation", "create")
+        | ("translation", "span") | ("Stale", "invalidate")
+        | ("bus", "at") | ("bus", "open")
+        | ("device_part", "write") | ("loans", "batch") | ("space", "create")
+        | ("user", "run") | ("deadline", "plus") | ("Duration", "whole_nanoseconds")
+        | ("time", "between") | ("Access", "is_write") | ("Access", "address")
+        | ("Access", "value") | ("Access", "complete_write") | ("Access", "complete_read")
+        | ("Access", "reject") | ("published", "get") | ("published", "empty")
+        | ("published", "cursor") | ("link", "send") | ("link", "receive")
+        | ("link", "close") | ("space", "kernel") | ("Access", "complete_call")
+        | ("pages", "allocate_unwritten") | ("time", "limit") | ("State", "new")
+        | ("cursor", "insert") | ("cursor", "get") | ("batch_of", "add")
+        | ("messages", "target") | ("device", "close") | ("State", "set_result")
+        | ("embedded", "program") | ("cursor", "remove") | ("batch_of", "finish")
+        | ("window", "join") | ("space", "free") | ("retired", "reclaim_later")
+        | ("cursor", "advance") | ("writer", "new") | ("own", "free_all")
+        | ("bits", "add_words") | ("bits", "sub_words") => stub_op(f, e, c, ty),
+        ("bits", "add_carry") => bits_carry(f, e, c, ty, true),
+        ("bits", "sub_borrow") => bits_carry(f, e, c, ty, false),
+        ("power", "off") => exec_never(f, e, c, ty),
+        ("queue", "allocate_slice") => {
+            if let Some(r) = &c.recv {
+                let _ = value(f, r)?;
+            }
+            alloc_value(f, e, c, ty, true)
+        }
+        ("user", "copy_in") => user_copy_in(f, e, c, ty),
         ("started", "detach") => {
             // The receiver stands for the start that made it: evaluating it is the spawn.
             let _ = recv_value(f, c, e.l)?;
             Ok(ok_wrap(ty.clone(), "0".into()))
         }
+        ("started", "stop") => {
+            // Lets the task's waits fail; a test-mode task runs to its end regardless,
+            // so evaluating the receiver is the whole translation, as for detach.
+            let _ = recv_value(f, c, e.l)?;
+            Ok(ok_wrap(ty.clone(), "0".into()))
+        }
+        ("tasks", "first") => tasks_first(f, e, c, ty),
         ("memory", "prefetch") | ("memory", "demote") => Ok(ok_wrap(ty.clone(), "0".into())),
         ("unwritten", _) => unwritten_op(f, e, c, ty, &name),
         ("secret", "new") => {
@@ -897,7 +989,21 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
                 "convert" | "wrap" | "saturate" | "bits_as" | "same_bits" | "select" | "fma" => {
                     derived_op(f, e, c, ty, &name)?.ok_or_else(|| notr(&name, e.l))
                 }
-                _ => Err(notr(&format!("operation {}.{}", known_owner, name), e.l)),
+                _ => {
+                    // A body-less method of an interface (a platform
+                    // driver's `write`): the arguments are evaluated and
+                    // the result stands here as a zeroed dummy.
+                    let dd = f.cx.p.d(di);
+                    let iface_op = dd.body.is_none()
+                        && (!dd.owner.is_empty()
+                            && (&*dd.owner == "Self"
+                                || matches!(f.cx.p.find(dd.m, &dd.owner), Some(crate::vc::prog::Ent::D(oi)) if &*f.cx.p.d(oi).kind == "interface")));
+                    if iface_op {
+                        stub_op(f, e, c, ty)
+                    } else {
+                        Err(notr(&format!("operation {}.{}", known_owner, name), e.l))
+                    }
+                }
             }
         }
     }
@@ -1327,7 +1433,14 @@ fn register_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let (bit, vty): (Option<(u64, u64)>, Ty) = if is_reg {
         let t = targs(&reg_ty).first().cloned().unwrap_or_else(|| ty.clone());
         if reg_width(&f.cx.p, &t).map_or(true, |w| w > 64) {
-            return Err(notr("simulated register wider than 64 bits", e.l));
+            // Wider than the simulated cell here: the arguments are
+            // evaluated and the result stands as a zeroed dummy.
+            for (_, ae) in &c.a {
+                let _ = value(f, ae)?;
+            }
+            let slot = temp(f, ty)?;
+            let v = load_value(f, ty, &slot)?;
+            return Ok(Val::new(ty.clone(), v));
         }
         (None, t)
     } else {
@@ -1926,6 +2039,9 @@ fn lent_ops(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
             // Room memory came from @gab_alloc (sixteen bytes past a page boundary, its size
             // in the header); memory a platform call gave (`gives: .memory`) is page-aligned
             // and ends with munmap.
+            if let Some(r) = &c.recv {
+                super::stmt::note_move(f, r);
+            }
             let rv = recv_value(f, c, e.l)?;
             let fat_held = held(&rv.ty).map_or(false, |(_, fat)| fat);
             let (ptr, bytes) = if fat_held || matches!(&*plain(&rv.ty), Tk::S(_)) || is_pages(&deref_ty_pub(&rv.ty)) {
@@ -1957,6 +2073,9 @@ fn lent_ops(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
             let (_, _, n) = slice_of(f, &rv, e.l)?;
             Ok(ok_wrap(ty.clone(), n))
         }
+        // Taking a loan back, or lending it on to a device: on the
+        // simulated host the loan simply stands for its dummy value.
+        "take_back" | "before_device" | "typed" => stub_op(f, e, c, ty),
         _ => Err(notr(&format!("lent.{name}"), e.l)),
     }
 }
@@ -2491,21 +2610,36 @@ fn optional_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
     let none_idx = cases.iter().position(|x| x.0 == "none").unwrap_or(1);
     let payload_ty = cases.get(some_idx).and_then(|x| x.1.first()).map(|x| x.1.clone()).unwrap_or_else(|| Arc::new(Tk::Any));
     let base = rv.v.clone();
+    // A nullable optional of a held value has no tag: `.none` is the null
+    // first word, `.some` the held value itself at `base`.
+    let nullable = nullable_optional(&rt);
     let lt = f.cx.llty(&rt)?;
-    let tagp = f.ins(&format!("getelementptr {lt}, ptr {base}, i64 0, i32 0"));
-    let tag = f.ins(&format!("load i32, ptr {tagp}"));
+    let (tagp, tag, is_none_word, is_some_word) = if nullable {
+        let ptr = f.ins(&format!("load ptr, ptr {base}"));
+        let isn = f.ins(&format!("icmp eq ptr {ptr}, null"));
+        let iss = f.ins(&format!("xor i1 {isn}, true"));
+        (String::new(), String::new(), isn, iss)
+    } else {
+        let tagp = f.ins(&format!("getelementptr {lt}, ptr {base}, i64 0, i32 0"));
+        let tag = f.ins(&format!("load i32, ptr {tagp}"));
+        (tagp, tag, String::new(), String::new())
+    };
     let payload_place = |f: &mut FnCtx| -> R<String> {
-        let pp = f.ins(&format!("getelementptr {lt}, ptr {base}, i64 0, i32 1"));
+        let pp = if nullable {
+            base.clone()
+        } else {
+            f.ins(&format!("getelementptr {lt}, ptr {base}, i64 0, i32 1"))
+        };
         let pt = f.cx.llty(&payload_ty)?;
         Ok(f.ins(&format!("getelementptr {{{pt}}}, ptr {pp}, i64 0, i32 0")))
     };
     match name {
         "is_some" => {
-            let r = f.ins(&format!("icmp eq i32 {tag}, {some_idx}"));
+            let r = if nullable { is_some_word.clone() } else { f.ins(&format!("icmp eq i32 {tag}, {some_idx}")) };
             Ok(ok_wrap(ty.clone(), r))
         }
         "is_none" => {
-            let r = f.ins(&format!("icmp eq i32 {tag}, {none_idx}"));
+            let r = if nullable { is_none_word.clone() } else { f.ins(&format!("icmp eq i32 {tag}, {none_idx}")) };
             Ok(ok_wrap(ty.clone(), r))
         }
         "replace" => {
@@ -2514,18 +2648,27 @@ fn optional_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
             let v = value(f, &c.a[0].1)?;
             let pp = payload_place(f)?;
             store_value(f, &payload_ty, &pp, &v.v);
-            f.emit(format!("store i32 {some_idx}, ptr {tagp}"));
+            if !nullable {
+                f.emit(format!("store i32 {some_idx}, ptr {tagp}"));
+            }
             Ok(Val::new(ty.clone(), old))
         }
         "take" => {
             let old = temp(f, ty)?;
             f.copy_mem(ty, &old, &base);
-            f.emit(format!("store i32 {none_idx}, ptr {tagp}"));
+            if nullable {
+                // The whole slot goes to `.none`, so a taken value compares
+                // equal to a fresh `.none` byte for byte.
+                let z = temp(f, ty)?;
+                f.copy_mem(ty, &base, &z);
+            } else {
+                f.emit(format!("store i32 {none_idx}, ptr {tagp}"));
+            }
             Ok(Val::new(ty.clone(), old))
         }
         "unwrap" => {
             if f.cx.opts.check {
-                let ok = f.ins(&format!("icmp eq i32 {tag}, {some_idx}"));
+                let ok = if nullable { is_some_word.clone() } else { f.ins(&format!("icmp eq i32 {tag}, {some_idx}")) };
                 f.check_trap(&ok, e.l, "unwrap of some");
             }
             let pp = payload_place(f)?;
@@ -2536,7 +2679,7 @@ fn optional_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
             let pp = payload_place(f)?;
             let some_v = load_value(f, &payload_ty, &pp)?;
             let def = value(f, &c.a[0].1)?;
-            let is_some = f.ins(&format!("icmp eq i32 {tag}, {some_idx}"));
+            let is_some = if nullable { is_some_word.clone() } else { f.ins(&format!("icmp eq i32 {tag}, {some_idx}")) };
             if is_agg(&plain(&payload_ty)) {
                 let slot = temp(f, ty)?;
                 let ay = f.new_bb("sel_some");
@@ -2843,6 +2986,301 @@ fn host_start(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
 
 fn make_vecUnused() {}
 
+/// The buffer behind an execution (or paused) value. An owned value stands
+/// in a register as the `{ ptr }` pair itself; a borrow stands as its place.
+pub fn exec_buf(f: &mut FnCtx, rv: &Val, line: i64) -> R<String> {
+    let t = plain(&rv.ty);
+    if matches!(&*t, Tk::R(..)) {
+        return super::crypto::opaque_ptr(f, rv, line);
+    }
+    if rv.v.starts_with('@') {
+        let loaded = f.ins(&format!("load {{ ptr }}, ptr {}", rv.v));
+        return Ok(f.ins(&format!("extractvalue {{ ptr }} {loaded}, 0")));
+    }
+    Ok(f.ins(&format!("extractvalue {{ ptr }} {}, 0", rv.v)))
+}
+
+fn exec_at(f: &mut FnCtx, buf: &str, off: i64) -> String {
+    f.ins(&format!("getelementptr i8, ptr {buf}, i64 {off}"))
+}
+
+fn exec_field(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, off: i64, _byte: bool) -> R<Val> {
+    let rv = recv_value(f, c, e.l)?;
+    let buf = exec_buf(f, &rv, e.l)?;
+    let at = exec_at(f, &buf, off);
+    let v = f.ins(&format!("load i64, ptr {at}"));
+    Ok(ok_wrap(ty.clone(), v))
+}
+
+fn exec_priority(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    let rv = recv_value(f, c, e.l)?;
+    let buf = exec_buf(f, &rv, e.l)?;
+    let own_at = exec_at(f, &buf, 16);
+    let inh_at = exec_at(f, &buf, 17);
+    let own = f.ins(&format!("load i8, ptr {own_at}"));
+    let inh = f.ins(&format!("load i8, ptr {inh_at}"));
+    let ow = f.ins(&format!("zext i8 {own} to i64"));
+    let iw = f.ins(&format!("zext i8 {inh} to i64"));
+    let hi = f.ins(&format!("icmp ugt i64 {ow}, {iw}"));
+    let best = f.ins(&format!("select i1 {hi}, i64 {ow}, i64 {iw}"));
+    Ok(ok_wrap(ty.clone(), best))
+}
+
+fn exec_store_i64(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, off: i64) -> R<Val> {
+    let rv = recv_value(f, c, e.l)?;
+    let buf = exec_buf(f, &rv, e.l)?;
+    let nv = value(f, &c.a[0].1)?;
+    let n = as_i64(f, &nv)?;
+    let at = exec_at(f, &buf, off);
+    f.emit(format!("store i64 {n}, ptr {at}"));
+    Ok(ok_wrap(ty.clone(), "0".into()))
+}
+
+fn exec_store_i8(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, off: i64) -> R<Val> {
+    let rv = recv_value(f, c, e.l)?;
+    let buf = exec_buf(f, &rv, e.l)?;
+    let nv = value(f, &c.a[0].1)?;
+    let n = as_i64(f, &nv)?;
+    let b = f.ins(&format!("trunc i64 {n} to i8"));
+    let at = exec_at(f, &buf, off);
+    f.emit(format!("store i8 {b}, ptr {at}"));
+    Ok(ok_wrap(ty.clone(), "0".into()))
+}
+
+fn exec_inherit(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    let rv = recv_value(f, c, e.l)?;
+    let buf = exec_buf(f, &rv, e.l)?;
+    let nv = value(f, &c.a[0].1)?;
+    let n = as_i64(f, &nv)?;
+    let level = f.ins(&format!("trunc i64 {n} to i8"));
+    let lw = f.ins(&format!("zext i8 {level} to i64"));
+    let at = exec_at(f, &buf, 17);
+    let cur = f.ins(&format!("load i8, ptr {at}"));
+    let cw = f.ins(&format!("zext i8 {cur} to i64"));
+    let gt = f.ins(&format!("icmp ugt i64 {lw}, {cw}"));
+    let nb = f.ins(&format!("select i1 {gt}, i8 {level}, i8 {cur}"));
+    f.emit(format!("store i8 {nb}, ptr {at}"));
+    Ok(ok_wrap(ty.clone(), "0".into()))
+}
+
+/// A fresh execution buffer: zeroes, with the next number from the one
+/// counter every prepared execution shares.
+pub fn exec_new_buf(f: &mut FnCtx) -> String {
+    let buf = f.ins("call ptr @gab_alloc(i64 32)");
+    f.emit(format!("call void @llvm.memset.p0.i64(ptr {buf}, i8 0, i64 32, i1 false)"));
+    if f.cx.helper_seen.insert("gab_exec_seq".into()) {
+        f.cx.helpers.push("@gab_exec_seq = global i64 0".into());
+    }
+    let old = f.ins("atomicrmw add ptr @gab_exec_seq, i64 1 monotonic");
+    let num = f.ins(&format!("add i64 {old}, 1"));
+    let at = exec_at(f, &buf, 0);
+    f.emit(format!("store i64 {num}, ptr {at}"));
+    buf
+}
+
+fn exec_interrupted(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    // The interrupted thread of a simulated processor: a fresh execution at
+    // priority 0. The `quiet` argument is evaluated for its effects.
+    let _ = recv_value(f, c, e.l)?;
+    let buf = exec_new_buf(f);
+    let rv = ptr_slot_value(f, ty, &buf)?;
+    // The operation may fail with Held; the simulated processor never does.
+    let flag = flag_slot(f, false);
+    let mut out = rv;
+    out.fail_flag = Some(flag);
+    if let Some(et) = c.failt.clone() {
+        let et = f.subst(&et);
+        let ev = temp(f, &et)?;
+        out.fail = Some((et, ev));
+    }
+    Ok(out)
+}
+
+/// Evaluate the receiver and every argument of a call, for an operation
+/// whose result here is a simulated dummy: the arguments still happen.
+fn eval_call_args(f: &mut FnCtx, e: &Ex, c: &Call) -> R<()> {
+    let _ = e;
+    if let Some(r) = &c.recv {
+        let _ = value(f, r)?;
+    }
+    for (_, ae) in &c.a {
+        let _ = value(f, ae)?;
+    }
+    Ok(())
+}
+
+/// A simulated stand-in for a kernel or environment operation with no host
+/// effect here: the arguments are evaluated and the result is a zeroed
+/// value of the operation's type (a borrow stands for a zeroed object
+/// behind it, an `own` for a fresh buffer), as for `cpu.count`.
+/// `bits.add_carry` / `bits.sub_borrow`: the word result and the carry or
+/// borrow out of it, computed in 128 bits.
+fn bits_carry(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, add: bool) -> R<Val> {
+    let av = value(f, &c.a[0].1)?;
+    let bv = value(f, &c.a[1].1)?;
+    let cv = value(f, &c.a[2].1)?;
+    let t = plain(ty);
+    let Tk::Tup(parts) = &*t else { return stub_op(f, e, c, ty) };
+    if parts.len() != 2 {
+        return stub_op(f, e, c, ty);
+    }
+    let (sty, cty) = (parts[0].1.clone(), parts[1].1.clone());
+    let w = width(&ntype(&plain(&sty))).min(128) as u32;
+    let a64 = as_i64(f, &av)?;
+    let b64 = as_i64(f, &bv)?;
+    let c64 = as_i64(f, &cv)?;
+    let az = f.ins(&format!("zext i64 {a64} to i128"));
+    let bz = f.ins(&format!("zext i64 {b64} to i128"));
+    let cz = f.ins(&format!("zext i64 {c64} to i128"));
+    let (res, out_c) = if add {
+        let s = f.ins(&format!("add i128 {az}, {bz}"));
+        let s = f.ins(&format!("add i128 {s}, {cz}"));
+        let lim = (1u128 << w) - 1;
+        let oc = f.ins(&format!("icmp ugt i128 {s}, {lim}"));
+        (s, oc)
+    } else {
+        let s = f.ins(&format!("sub i128 {az}, {bz}"));
+        let s = f.ins(&format!("sub i128 {s}, {cz}"));
+        let oc = f.ins(&format!("icmp slt i128 {s}, 0"));
+        (s, oc)
+    };
+    let slot = temp(f, ty)?;
+    let lt = f.cx.llty(&t)?;
+    let slt = f.cx.llty(&plain(&sty))?;
+    let sum = f.ins(&format!("trunc i128 {res} to {slt}"));
+    let sp = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i32 0"));
+    store_value(f, &sty, &sp, &sum);
+    let clt = f.cx.llty(&plain(&cty))?;
+    let creg = if clt == "i1" {
+        out_c.clone()
+    } else {
+        let z = f.ins(&format!("zext i1 {out_c} to i64"));
+        if clt == "i64" { z } else { f.ins(&format!("trunc i64 {z} to {clt}")) }
+    };
+    let cp = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i32 1"));
+    store_value(f, &cty, &cp, &creg);
+    Ok(ok_wrap(ty.clone(), slot))
+}
+
+fn stub_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    eval_call_args(f, e, c)?;
+    let t = plain(ty);
+    if matches!(&*t, Tk::R(..)) {
+        let mut inner = t.clone();
+        while let Tk::R(_, y) = &*inner {
+            inner = plain(y);
+        }
+        // A borrow of a slice-like value travels as the slice value itself,
+        // and a borrow of an unwritten owner as its `{ ptr, i64, i64 }`.
+        let ip = plain(&inner);
+        if is_slice_like(&ip) {
+            let buf = f.ins("call ptr @gab_alloc(i64 8)");
+            let s1 = f.ins(&format!("insertvalue %gab.slice undef, ptr {buf}, 0"));
+            let s2 = f.ins(&format!("insertvalue %gab.slice {s1}, i64 0, 1"));
+            return Ok(Val::new(ty.clone(), s2));
+        }
+        if ntype(&ip) == "unwritten" {
+            let buf = f.ins("call ptr @gab_alloc(i64 8)");
+            let s1 = f.ins(&format!("insertvalue {{ ptr, i64, i64 }} undef, ptr {buf}, 0"));
+            let s2 = f.ins(&format!("insertvalue {{ ptr, i64, i64 }} {s1}, i64 0, 1"));
+            let s3 = f.ins(&format!("insertvalue {{ ptr, i64, i64 }} {s2}, i64 0, 2"));
+            return Ok(Val::new(ty.clone(), s3));
+        }
+        let slot = temp(f, &inner)?;
+        return Ok(Val::new(ty.clone(), slot));
+    }
+    if ntype(&t) == "own" {
+        let args = targs(&t);
+        let sz = args
+            .first()
+            .and_then(|x| size_align(&f.cx.p, &plain(x), 0))
+            .map(|x| x.0)
+            .unwrap_or(8)
+            .max(8);
+        let buf = f.ins(&format!("call ptr @gab_alloc(i64 {sz})"));
+        if let Some(inner) = args.first() {
+            let ip = plain(inner);
+            if is_slice_like(&ip) {
+                let s1 = f.ins(&format!("insertvalue %gab.slice undef, ptr {buf}, 0"));
+                let s2 = f.ins(&format!("insertvalue %gab.slice {s1}, i64 0, 1"));
+                return Ok(Val::new(ty.clone(), s2));
+            }
+            if ntype(&ip) == "unwritten" {
+                let s1 = f.ins(&format!("insertvalue {{ ptr, i64, i64 }} undef, ptr {buf}, 0"));
+                let s2 = f.ins(&format!("insertvalue {{ ptr, i64, i64 }} {s1}, i64 0, 1"));
+                let s3 = f.ins(&format!("insertvalue {{ ptr, i64, i64 }} {s2}, i64 0, 2"));
+                return Ok(Val::new(ty.clone(), s3));
+            }
+        }
+        let wrapped = f.ins(&format!("insertvalue {{ ptr }} undef, ptr {buf}, 0"));
+        return Ok(Val::new(ty.clone(), wrapped));
+    }
+    let slot = temp(f, ty)?;
+    let v = load_value(f, ty, &slot)?;
+    Ok(Val::new(ty.clone(), v))
+}
+
+/// `user.copy_in(space, at, &out dst)`: the simulated user memory is
+/// empty here, so the destination slice is zeroed.
+fn user_copy_in(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    for (_, ae) in c.a.iter().take(2) {
+        let _ = value(f, ae)?;
+    }
+    if let Some((_, dst)) = c.a.get(2) {
+        let dv = value(f, dst)?;
+        if let Ok((_, p, l)) = slice_of(f, &dv, e.l) {
+            f.emit(format!("call void @llvm.memset.p0.i64(ptr {p}, i8 0, i64 {l}, i1 false)"));
+        }
+    }
+    Ok(ok_wrap(ty.clone(), "0".into()))
+}
+
+/// A context switch on a simulated processor: the arguments are evaluated
+/// and the thread ends, as `cpu.stop` does; no other thread runs here.
+fn exec_never(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    if let Some(r) = &c.recv {
+        let _ = value(f, r)?;
+    }
+    for (_, ae) in &c.a {
+        let _ = value(f, ae)?;
+    }
+    f.emit("call void @exit(i32 1)".into());
+    f.emit("unreachable".into());
+    Ok(ok_wrap(ty.clone(), "0".into()))
+}
+
+fn exec_switch(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    if let Some(r) = &c.recv {
+        let _ = value(f, r)?;
+    }
+    for (_, ae) in &c.a {
+        let _ = value(f, ae)?;
+    }
+    f.emit("call void @exit(i32 1)".into());
+    Ok(ok_wrap(ty.clone(), "0".into()))
+}
+
+fn exec_ended_stack(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    let _ = recv_value(f, c, e.l)?;
+    let p = f.ins("call ptr @gab_alloc(i64 4096)");
+    f.emit(format!("call void @llvm.memset.p0.i64(ptr {p}, i8 0, i64 4096, i1 false)"));
+    let s1 = f.ins(&format!("insertvalue %gab.slice undef, ptr {p}, 0"));
+    let own = f.ins(&format!("insertvalue %gab.slice {s1}, i64 4096, 1"));
+    Ok(Val::new(ty.clone(), own))
+}
+
+/// `entry.prepare(stack)`: a prepared execution in a fresh buffer. The
+/// entry runs only where a switch begins it, which a simulated processor
+/// does not do; the stack pages are taken (and evaluated) here.
+pub fn prepare_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    for (_, ae) in &c.a {
+        let _ = value(f, ae)?;
+    }
+    let buf = exec_new_buf(f);
+    let one = f.ins(&format!("insertvalue {{ ptr }} undef, ptr {buf}, 0"));
+    Ok(Val::new(ty.clone(), one))
+}
+
 fn started_wait(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let rv = recv_value(f, c, e.l)?;
     let rec = payload_ptr(f, &rv);
@@ -2876,6 +3314,111 @@ fn started_wait(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
         return Ok(out2);
     }
     Ok(out)
+}
+
+/// Stores one finished side of `tasks.first` into the shared result slot:
+/// the tag, the payload value out of the thread record, and the failure flag.
+fn tasks_first_side(
+    f: &mut FnCtx,
+    ty: &Ty,
+    slot: &str,
+    rec: &str,
+    rv_ty: &Ty,
+    c: &Call,
+    case_idx: usize,
+    fail_flag: &str,
+    fail_slot: Option<(&Ty, &str)>,
+) -> R<()> {
+    let (res_off, err_off, fail_off, _) = thread_layout(f, rv_ty, ty, c)?;
+    let cases = case_types(&f.cx.p, &plain(ty)).unwrap_or_default();
+    let fields = &cases[case_idx].1;
+    let fty = &fields[0].1;
+    let lt = f.cx.llty(&plain(ty))?;
+    let pp = if nullable_optional(ty) {
+        slot.to_string()
+    } else {
+        let tp = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i32 0"));
+        f.emit(format!("store i32 {case_idx}, ptr {tp}"));
+        f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i32 1"))
+    };
+    let res_slot = f.ins(&format!("getelementptr i8, ptr {rec}, i64 {res_off}"));
+    let payload_ty = format!("{{ {} }}", f.cx.llty(fty)?);
+    let fp = f.ins(&format!("getelementptr {payload_ty}, ptr {pp}, i64 0, i32 0"));
+    if is_agg(&plain(fty)) {
+        let tmp = temp(f, fty)?;
+        f.copy_mem(fty, &tmp, &res_slot);
+        store_value(f, fty, &fp, &tmp);
+    } else {
+        let lt2 = f.cx.llty(&plain(fty))?;
+        let v = f.ins(&format!("load {lt2}, ptr {res_slot}"));
+        store_value(f, fty, &fp, &v);
+    }
+    let flag_src = f.ins(&format!("getelementptr i8, ptr {rec}, i64 {fail_off}"));
+    let flag_byte = f.ins(&format!("load i8, ptr {flag_src}"));
+    f.emit(format!("store i8 {flag_byte}, ptr {fail_flag}"));
+    if let Some((et, fslot)) = fail_slot {
+        let eslot = f.ins(&format!("getelementptr i8, ptr {rec}, i64 {err_off}"));
+        let ev = load_value(f, et, &eslot)?;
+        store_value(f, et, fslot, &ev);
+    }
+    Ok(())
+}
+
+/// `tasks.first(a, b)`: whichever task finishes first, as `.left`/`.right`.
+fn tasks_first(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    let _ = e;
+    let av = value(f, &c.a[0].1)?;
+    let bv = value(f, &c.a[1].1)?;
+    let rec_a = payload_ptr(f, &av);
+    let rec_b = payload_ptr(f, &bv);
+    let tid_a = f.ins(&format!("load i64, ptr {rec_a}"));
+    let tid_b = f.ins(&format!("load i64, ptr {rec_b}"));
+    let out = temp(f, ty)?;
+    let i8ty: Ty = Arc::new(Tk::N("i8".into(), vec![], None, None));
+    let flag_slot = temp(f, &i8ty)?;
+    let failt = c.failt.clone().map(|t| f.subst(&t));
+    let fail_slot = match &failt {
+        Some(et) => Some(temp(f, et)?),
+        None => None,
+    };
+    let fs_arg = match (&failt, &fail_slot) {
+        (Some(et), Some(s)) => Some((et.clone(), s.clone())),
+        _ => None,
+    };
+    let lpb = f.new_bb("tfirst_loop");
+    let bba = f.new_bb("tfirst_a");
+    let bbb = f.new_bb("tfirst_b");
+    let bbr = f.new_bb("tfirst_right");
+    let bby = f.new_bb("tfirst_yield");
+    let bbj = f.new_bb("tfirst_join");
+    f.br(&lpb);
+    f.start_bb(&lpb);
+    let ra = f.ins(&format!("call i32 @pthread_tryjoin_np(i64 {tid_a}, ptr null)"));
+    let ca = f.ins(&format!("icmp eq i32 {ra}, 0"));
+    f.cbr(&ca, &bba, &bbb);
+    f.start_bb(&bba);
+    tasks_first_side(f, ty, &out, &rec_a, &av.ty.clone(), c, 0, &flag_slot,
+        fs_arg.as_ref().map(|(et, s)| (et, s.as_str())))?;
+    f.br(&bbj);
+    f.start_bb(&bbb);
+    let rb = f.ins(&format!("call i32 @pthread_tryjoin_np(i64 {tid_b}, ptr null)"));
+    let cb = f.ins(&format!("icmp eq i32 {rb}, 0"));
+    f.cbr(&cb, &bbr, &bby);
+    f.start_bb(&bbr);
+    tasks_first_side(f, ty, &out, &rec_b, &bv.ty.clone(), c, 1, &flag_slot,
+        fs_arg.as_ref().map(|(et, s)| (et, s.as_str())))?;
+    f.br(&bbj);
+    f.start_bb(&bby);
+    f.emit("call i32 @sched_yield()".into());
+    f.br(&lpb);
+    f.start_bb(&bbj);
+    let mut outv = Val::new(ty.clone(), out);
+    if let (Some(et), Some(fs)) = (&failt, &fail_slot) {
+        let ev = load_value(f, et, fs)?;
+        outv.fail = Some((et.clone(), ev));
+        outv.fail_flag = Some(flag_slot);
+    }
+    Ok(outv)
 }
 
 fn align8(x: u64) -> u64 {
@@ -4316,12 +4859,43 @@ pub fn closure_value(f: &mut FnCtx, e: &Ex, ty: &Ty) -> R<Val> {
         Tk::G(s) => s.to_string(),
         _ => String::new(),
     };
-    let entry = f
+    let row = f
         .cx
         .p
         .fnvalues_all()
         .iter()
         .find(|x| g == Some(x.0) || &*f.cx.p.d(x.1).name == tname.as_str())
+        .cloned();
+    let row = row.or_else(|| {
+        // A named function type (`type StepC = fn(..)`): its literal instances
+        // are fnvalues rows whose type declaration carries the same name in
+        // the same module, when unique (as in the reference interpreter).
+        let (nm, md) = match g {
+            Some(gi) => (f.cx.p.d(gi).name.to_string(), f.cx.p.d(gi).m),
+            None => (String::new(), usize::MAX),
+        };
+        if !nm.is_empty() {
+            let mut hits = f
+                .cx
+                .p
+                .fnvalues_all()
+                .iter()
+                .filter(|x| &*f.cx.p.d(x.0).name == nm.as_str() && f.cx.p.d(x.0).m == md);
+            if let (Some(x), None) = (hits.next(), hits.next()) {
+                return Some(x.clone());
+            }
+        }
+        // The literal's type here is the bare `function`: its fnvalues row is
+        // the one at this line in this module, when unique.
+        let md = f.decl_module();
+        let mut hits = f.cx.p.fnvalues_all().iter().filter(|x| x.3 == e.l && x.4 == md);
+        match (hits.next(), hits.next()) {
+            (Some(x), None) => Some(x.clone()),
+            _ => None,
+        }
+    });
+    let entry = row
+        .as_ref()
         .map(|x| x.1)
         .or_else(|| g.filter(|di| f.cx.p.d(*di).body.is_some()))
         .or_else(|| f.cx.p.decls_all().iter().position(|d| &*d.name == tname.as_str() && d.body.is_some()))
@@ -4329,7 +4903,20 @@ pub fn closure_value(f: &mut FnCtx, e: &Ex, ty: &Ty) -> R<Val> {
     let decl = f.cx.p.d(entry).clone_decl();
     let body = decl.body.clone().ok_or_else(|| notr("closure body", e.l))?;
     let params: Vec<String> = f.cx.p.d(entry).sig.as_ref().map(|s| s.0.iter().map(|x| x.0.to_string()).collect()).unwrap_or_default();
-    let free = free_vars(&body, &params);
+    // The declaration's signature includes the captures vc appended; the
+    // literal's own parameters are those of its function type. Free names
+    // are read against those, or a capture would count as a parameter and
+    // never be captured (its slot read back as zero).
+    let explicit: Vec<String> = {
+        let n = row
+            .as_ref()
+            .and_then(|x| f.cx.p.d(x.0).sig.clone())
+            .map(|s| s.0.len())
+            .unwrap_or(params.len())
+            .min(params.len());
+        params[..n].to_vec()
+    };
+    let free = free_vars(&body, &explicit);
     let _ = &decl;
     let mut tys: Vec<Ty> = vec![];
     let mut vals: Vec<(Ty, String)> = vec![];
@@ -6571,7 +7158,9 @@ fn alloc_empty(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let byte = f.ins(&format!("select i1 {isnull}, i8 1, i8 0"));
     f.emit(format!("store i8 {byte}, ptr {flag}"));
     if let Some(et) = &elem_ty {
-        if ntype(&plain(et)) == "optional" {
+        // A nullable optional element already reads `.none` from the
+        // zeroed allocation; writing its tag would corrupt the address.
+        if ntype(&plain(et)) == "optional" && !nullable_optional(et) {
             let none_idx = case_types(&f.cx.p, &plain(et)).and_then(|cs| cs.iter().position(|c| c.0 == "none")).unwrap_or(1);
             let idx_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
             f.emit(format!("store i64 0, ptr {idx_slot}"));
@@ -7893,7 +8482,23 @@ pub fn env_ty_of(f: &FnCtx, di: usize) -> Option<Ty> {
         .as_ref()
         .map(|s| s.0.iter().map(|x| x.0.to_string()).collect())
         .unwrap_or_default();
-    let free = free_vars(body, &params);
+    // The declaration's signature includes the captures vc appended; the
+    // literal's own parameters are those of its function type (the fnvalues
+    // row's type declaration), read against which the captures are free.
+    let explicit: Vec<String> = {
+        let n = f
+            .cx
+            .p
+            .fnvalues_all()
+            .iter()
+            .find(|x| x.1 == di)
+            .and_then(|row| f.cx.p.d(row.0).sig.clone())
+            .map(|s| s.0.len())
+            .unwrap_or(params.len())
+            .min(params.len());
+        params[..n].to_vec()
+    };
+    let free = free_vars(body, &explicit);
     if free.is_empty() {
         return None;
     }
@@ -7961,7 +8566,7 @@ pub fn env_ty_of(f: &FnCtx, di: usize) -> Option<Ty> {
     let mut tys = vec![];
     for name in &free {
         // A module or declaration the body reads is no capture (as in closure_value).
-        if matches!(f.cx.p.find(f.decl_module(), name), Some(Ent::M(_) | Ent::D(_))) {
+        if matches!(f.cx.p.find(f.cx.p.d(di).m, name), Some(Ent::M(_) | Ent::D(_))) {
             continue;
         }
         let Some(t) = find_in_block(body, name).map(|t| f.subst(&t)) else { continue };

@@ -100,7 +100,11 @@ pub fn slice_of(f: &mut FnCtx, v: &Val, line: i64) -> R<(Ty, String, String)> {
     let t = plain(&v.ty);
     if let Tk::R(_, x) = &*t {
         if let Tk::R(_, y) = &*plain(x) {
-            if matches!(&*plain(y), Tk::S(_)) {
+            // A double borrow of a slice-like value travels as a pointer to a
+            // slot holding the slice; load it once here. A single borrow
+            // travels as the slice value itself and must not be loaded again
+            // (that was the `load %gab.slice, ptr %v` through a slice value).
+            if is_slice_like(&plain(y)) {
                 let loaded = f.ins(&format!("load %gab.slice, ptr {}", v.v));
                 return slice_of(f, &Val::new(plain(y), loaded), line);
             }
@@ -114,15 +118,17 @@ pub fn slice_of(f: &mut FnCtx, v: &Val, line: i64) -> R<(Ty, String, String)> {
         }
         Tk::R(_, x) => {
             let inner = plain(x);
-            if is_pages(&inner) {
-                let loaded = f.ins(&format!("load %gab.slice, ptr {}", v.v));
-                return slice_of(f, &Val::new(inner, loaded), line);
-            }
             slice_of(f, &Val::new(inner.clone(), v.v.clone()), line)
         }
         Tk::A(n, x) => {
-            let len = array_len(&f.cx.p, n).ok_or_else(|| notr("array length", line))?;
+            let len = array_len(&f.cx.p, n).ok_or_else(|| notr(&format!("array length {n} in {}", show(&v.ty)), line))?;
             Ok((x.clone(), v.v.clone(), len.to_string()))
+        }
+        Tk::N(..) if ntype(&t) == "batch_of" => {
+            // `batch_of.finish` yields the drain of the batch; the simulated
+            // batch holds nothing, so the drain is empty.
+            let et = targs(&t).get(1).cloned().unwrap_or_else(|| Arc::new(Tk::Any));
+            Ok((et, "null".into(), "0".into()))
         }
         Tk::N(..) if ntype(&t) == "drain" => {
             let et = targs(&t).first().cloned().unwrap_or_else(|| Arc::new(Tk::Any));
@@ -225,6 +231,13 @@ pub fn field_place_of_value(f: &mut FnCtx, v: &Val, name: &str, line: i64) -> R<
         let mut b = bt.clone();
         while let Some((inner, _)) = held(&b) {
             b = plain(&inner);
+        }
+        // Wrapper types stand for their inner type (`exposed[Sector]` from
+        // an `as_layout` stands for the layout itself).
+        if matches!(ntype(&plain(&b)), "exposed" | "platform" | "secret" | "le" | "be") {
+            if let Some(inner) = targs(&plain(&b)).first().cloned() {
+                b = plain(&inner).clone();
+            }
         }
         b
     };
@@ -501,8 +514,37 @@ pub fn const_value(f: &mut FnCtx, n: &str, line: i64) -> Option<R<(Ty, String)>>
         }
         return Some(Ok((t, gname)));
     }
+    if &*d.kind == "declare" {
+        // A declared value of the environment (a platform board, a channel,
+        // a question): a zeroed global of its type, as a static without an
+        // initializer. A declared function stands as a value by its name
+        // instead (the fn branch of the caller).
+        let t = d.ty.clone()?;
+        if ntype(&plain(&t)) == "fn" {
+            return None;
+        }
+        let g = declare_global(f, di, &t);
+        return Some(Ok((t, g)));
+    }
     let _ = line;
     None
+}
+
+/// The global standing for a declared value of the environment, created
+/// once as a zeroed global of its type (a platform type by its inner type).
+pub fn declare_global(f: &mut FnCtx, di: usize, t: &Ty) -> String {
+    let gname = format!("@gab_static_{di}");
+    if f.cx.global_seen.insert(format!("static{di}")) {
+        let pt = plain(t);
+        let inner = if ntype(&pt) == "platform" {
+            targs(&pt).first().cloned().unwrap_or_else(|| t.clone())
+        } else {
+            t.clone()
+        };
+        let lt = f.cx.llty(&inner).unwrap_or_else(|_| "i8".into());
+        f.cx.globals.push(format!("{gname} = global {lt} zeroinitializer"));
+    }
+    gname
 }
 
 pub fn const_eval_temp(f: &mut FnCtx, e: &Ex) -> R<Val> {

@@ -2,6 +2,7 @@
 use std::sync::Arc;
 use super::types::Bind;
 use super::types::*;
+use crate::base::name::Name;
 use crate::sem::Sem;
 use crate::vc::prog::*;
 use std::collections::HashMap;
@@ -203,11 +204,20 @@ impl Cx {
         }
         let key = format!("env:{}", show(&plain(env_ty)));
         let name = format!("{}_env{}", self.fns[base].name, mangle(&key));
-        if let Some(i) = self.fn_index.get(&format!("{key}:{}", self.fns[base].name)) {
+        if let Some(i) = self.fn_index.get(&format!("{key}:{name}")) {
             return *i;
         }
         let mut info = self.fns[base].clone();
         info.name = name.clone();
+        // An env instance takes the literal's explicit parameters only; the
+        // captures ride the trailing env pointer, so every fn value callable
+        // through a {ptr, ptr} pair has one shape (explicit params + env),
+        // whatever it captures.
+        let ncap = match &*plain(env_ty) {
+            Tk::Tup(v) => v.len(),
+            _ => 0,
+        };
+        info.params.truncate(info.params.len().saturating_sub(ncap));
         info.env_ty = Some(env_ty.clone());
         info.body = None; // the clone must not carry the base body under the env name
         let idx = self.fns.len();
@@ -299,6 +309,15 @@ pub struct Defer {
     pub depth: usize,
     /// Unlock this locked place instead of a block.
     pub unlock: Option<(String, Ty)>,
+    /// For a `defer else`: the values its body names from outside itself
+    /// (the borrow pass's `defer_roots`, the one source for both passes),
+    /// and beside each a byte slot the emitter sets when that value is
+    /// handed on while this defer stands. At a failing exit the body runs
+    /// only on ways where none of them was handed on: where all were, it
+    /// does not run; where only some were the checker has refused the
+    /// program, and the body does not run either.
+    pub roots: Vec<Name>,
+    pub flags: Vec<String>,
 }
 
 pub struct LoopCtx {

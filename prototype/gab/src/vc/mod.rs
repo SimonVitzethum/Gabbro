@@ -325,18 +325,33 @@ fn relabel(p: &Arc<Prog>, d: usize, o: &Rc<Opt>, sh: &Notes) {
     }
     let kept = sh.borrow_mut().done.remove(&d);
     let n = sh.borrow().obs.len();
-    verify(p, d, o, sh, true, true);
+    let done = verify(p, d, o, sh, true, true);
+    let complete = done.as_ref().is_some_and(|dn| dn.full_unroll);
     let mut s = sh.borrow_mut();
     if let Some(k) = kept {
         s.done.insert(d, k);
     }
     let unrolled = s.obs.split_off(n);
+    let mut repaired = false;
     for k in bad {
         let b = s.obs[k].clone();
         let mut same = unrolled.iter().filter(|q| q.kind == b.kind && q.l == b.l && q.what == b.what).peekable();
         if same.peek().is_some() && same.all(|q| q.r == Out::Proved) {
-            s.obs[k] = Ob { kind: "clause", what: format!("{} {}", b.kind, b.what), ..b };
+            if complete {
+                // The unrolled round reached every way and proved the
+                // condition on all of them: the abstract round's refusal
+                // was its own generalisation, not the program's.
+                s.obs[k] = Ob { r: Out::Proved, ..b };
+                repaired = true;
+            } else {
+                s.obs[k] = Ob { kind: "clause", what: format!("{} {}", b.kind, b.what), ..b };
+            }
         }
+    }
+    if repaired {
+        let obs: Vec<Ob> = s.obs.iter().filter(|o| o.d == d).cloned().collect();
+        drop(s);
+        o.templates.repair(d, obs);
     }
 }
 

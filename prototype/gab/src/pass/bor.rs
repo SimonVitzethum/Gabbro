@@ -401,6 +401,60 @@ fn bind_names_of(bn: &Bind, into: &mut Names) {
     }
 }
 
+/// The values a defer body names from outside itself: every name it uses,
+/// less the names it binds itself. The emitter counts the same values over
+/// the typed program it walks (`defer_roots_vc` there); the decision at an
+/// exit below is the one both passes share.
+pub fn defer_roots(b: &[Arc<S>]) -> Names {
+    let mut roots = Names::new();
+    named(b, &mut roots);
+    let mut inner_names = Names::new();
+    for s in b {
+        s.visit(&mut |x| {
+            match &x.k {
+                Sk::Let { b: bn, .. } => bind_names_of(bn, &mut inner_names),
+                Sk::Loop(l) => {
+                    if let Some(Bind::Name { n, .. }) = &l.v { inner_names.insert(*n); }
+                    l.n.iter().for_each(|n| { inner_names.insert(n); });
+                }
+                Sk::Match { arms, .. } => {
+                    for a in arms {
+                        for p in &a.pats {
+                            if let Pat::Case(_, Some(parts)) = p {
+                                for (_, bn) in parts { bind_names_of(bn, &mut inner_names); }
+                            }
+                        }
+                    }
+                }
+                Sk::With { guards, .. } => guards.iter().filter_map(|g| g.0).for_each(|n| { inner_names.insert(n); }),
+                _ => {}
+            }
+        });
+    }
+    roots.difference(&inner_names).copied().collect()
+}
+
+/// What a `defer else` does at one failing exit, decided for that exit alone:
+/// it runs where none of its values were handed on since it stood, it does
+/// not run where all of them were, and only some handed on is refused.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum DeferElse {
+    Runs,
+    Skipped,
+    Refused,
+}
+
+pub fn defer_else_decision(roots: &Names, gone: &Names) -> DeferElse {
+    let hit = roots.intersection(gone).count();
+    if hit == 0 {
+        DeferElse::Runs
+    } else if !roots.is_empty() && hit == roots.len() {
+        DeferElse::Skipped
+    } else {
+        DeferElse::Refused
+    }
+}
+
 /// Does every way through this body leave it: by a return, a jump or a failure?
 fn definite_leaves(s: &Sem, b: &[Arc<S>]) -> bool {
     fn never(s: &Sem, e: &Ep) -> bool {
@@ -2553,40 +2607,17 @@ impl Bor<'_> {
             }
             // A body runs at this exit, the last defer first. What it names must
             // still be there: not given away since it stood, and not ended by a
-            // defer that ran before it at this exit. A `defer else` whose values
-            // were all handed on is no longer its concern and does not run.
-            let mut roots = Names::new();
-            named(b, &mut roots);
-            let mut inner_names = Names::new();
-            for s in b {
-                s.visit(&mut |x| {
-                    match &x.k {
-                        Sk::Let { b: bn, .. } => bind_names_of(bn, &mut inner_names),
-                        Sk::Loop(l) => {
-                            if let Some(Bind::Name { n, .. }) = &l.v { inner_names.insert(*n); }
-                            l.n.iter().for_each(|n| { inner_names.insert(n); });
-                        }
-                        Sk::Match { arms, .. } => {
-                            for a in arms {
-                                for p in &a.pats {
-                                    if let Pat::Case(_, Some(parts)) = p {
-                                        for (_, bn) in parts { bind_names_of(bn, &mut inner_names); }
-                                    }
-                                }
-                            }
-                        }
-                        Sk::With { guards, .. } => guards.iter().filter_map(|g| g.0).for_each(|n| { inner_names.insert(n); }),
-                        _ => {}
-                    }
-                });
-            }
-            let roots: Names = roots.difference(&inner_names).copied().collect();
+            // defer that ran before it at this exit. A `defer else` is decided
+            // for this exit alone (`defer_else_decision`): where all its values
+            // were handed on it does not run and is no longer its concern;
+            // where only some were, it is refused.
+            let roots = defer_roots(b);
             let at = |root: &Name, gone: &BTreeSet<Path>| gone.contains(&Path { root: *root, way: vec![] });
             let gone_entry: Vec<Name> = roots.iter().filter(|r| at(r, &entry_loan.4)).copied().collect();
             let gone_now: Vec<Name> = roots.iter().filter(|r| at(r, &self.gone_paths)).copied().collect();
             let mut skip = false;
             if *on_error {
-                if !roots.is_empty() && gone_entry.len() == roots.len() {
+                if defer_else_decision(&roots, &gone_entry.iter().copied().collect::<Names>()) == DeferElse::Skipped {
                     continue;
                 }
                 if !gone_entry.is_empty() {

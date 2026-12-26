@@ -640,32 +640,517 @@ impl Sem {
         }
         name(".public")
     }
-    /// Bytes of a plain value where they are constant.
-    pub fn size(&self, t: &T) -> Option<u64> {
-        self.size_in(t, None)
+    /// Bytes of a plain value where they are constant: the padded size of
+    /// its layout (`layout`).
+    pub fn size(&mut self, t: &T) -> Option<u64> {
+        let m = t.decl().map(|i| self.d(i).m).unwrap_or(self.core);
+        self.layout(t, m, &Bound::new()).map(|(s, _)| s)
     }
-    fn size_in(&self, t: &T, seen: Seen) -> Option<u64> {
-        match t {
-            T::Array(n, x) => {
-                let (n, x) = (n.parse::<u64>().ok()?, self.size_in(x, seen)?);
-                (x > 0).then(|| n.saturating_mul(x))
+
+    /// Size and alignment of a type, when both are known (zero where a
+    /// length does not resolve). This is the one layout: the stack rule
+    /// and the emitter measure by it, padding included -- each field at
+    /// its alignment, the whole at the largest, a union's tag before its
+    /// largest case. `types` binds the generic parameters of the instance
+    /// being measured; `m` is the module the type stands in, for its
+    /// constants.
+    pub fn layout(&mut self, t: &T, m: Mi, types: &Bound) -> Option<(u64, u64)> {
+        self.layout_in(t, m, types, 0)
+    }
+
+    /// The arguments an implementation of interface `head` gives for the
+    /// concrete type `v`, as `Fun::interface_arguments` computes them while
+    /// checking: the implementation whose target meets `v` (its own first,
+    /// then one for a type parameter), its interface arguments put in.
+    /// Empty where no implementation meets `v` (or `v` is abstract).
+    pub fn iface_args(&mut self, v: &T, head: &str) -> Vec<T> {
+        if matches!(v, T::Gen(_)) {
+            return vec![];
+        }
+        if v.n() == "passes" && head == "Walk" || v.n() == "drain" && head == "Sequence" {
+            return vec![v.arg(0).clone()];
+        }
+        let impls = self.impls.clone();
+        let (own, all): (Vec<_>, Vec<_>) =
+            impls.iter().filter(|i| &*i.interface == head).partition(|i| i.target == v.n());
+        for i in own.into_iter().chain(all) {
+            let bounds = super::load::gens(&i.node);
+            let gens: Vec<Name> = bounds.iter().map(|g| g.0).collect();
+            let target = self.typ(i.node.the("type"), i.m, &gens, None);
+            let mut b = Bound::new();
+            let ok = self.unify(&target, v, &mut b);
+            if !ok {
+                continue;
             }
-            T::Ref(..) => Some(8),
-            T::N("bool", ..) => Some(1),
-            T::N(n, ..) if is_int(n) => Some((width(n) as u64 / 8).max(1)),
-            T::N("bf16", ..) => Some(2),
-            T::N("f8_wide", ..) => Some(1),
-            T::N(n, ..) if is_float(n) && *n != "flushed" => Some(width(n) as u64 / 8),
-            T::N(n, ..) => {
-                let i = t.decl()?;
-                let d = self.d(i);
-                if !matches!(d.kind, "record" | "layout") || sealed(&d) || again(seen, t).is_some() {
+            for g in &gens {
+                b.entry(*g).or_insert(T::Any);
+            }
+            let mut types: Vec<T> = vec![];
+            if let Some(args) = i.node.the("name_type").one("generic_args") {
+                let args: Vec<_> = args.all(&["generic_arg"]).map(|a| a.one("type").cloned()).collect();
+                types = args.iter().flatten().map(|t| self.typ(t, i.m, &gens, None)).collect();
+                types = types.iter().map(|t| self.subst(t, &b)).collect();
+            }
+            if let Some(face) = self.find_kind(i.m, head, "interface") {
+                let face = self.d(face);
+                for (j, g) in face.gen_names().into_iter().enumerate() {
+                    if j >= types.len() {
+                        let Some(t) = self.default_of(&face, g) else { break };
+                        types.push(self.subst(&t, &b));
+                    }
+                }
+            }
+            return types;
+        }
+        vec![]
+    }
+
+    /// Put `G.P` for every interface parameter `P` of a bound of `G` into
+    /// `b`, where `b` already binds `G` to a concrete type.
+    pub fn add_assoc(&mut self, gens: &[(Name, Vec<Name>)], m: Mi, b: &mut Bound) {
+        for (g, bounds) in gens.to_vec() {
+            let Some(q) = b.get(&g).cloned() else { continue };
+            if matches!(q, T::Gen(_)) {
+                continue;
+            }
+            for x in bounds.iter().filter(|x| !x.contains('[')) {
+                let Some(of) = self.find_kind(m, x, "interface") else { continue };
+                let given = self.iface_args(&q, x);
+                for (n, t) in self.d(of).gen_names().into_iter().zip(given) {
+                    b.entry(super::joined(g, &n)).or_insert(t);
+                }
+            }
+        }
+    }
+
+    /// The layout of an associated type or constant `tail` of the concrete
+    /// type `hv`: a number of its owner, or the parameter `tail` of an
+    /// interface `hv` implements, at every such interface (the largest,
+    /// where the head names none). Unknown where one of them is.
+    fn assoc_layout(&mut self, hv: &T, tail: &str, m: Mi, types: &Bound, depth: usize) -> Option<(u64, u64)> {
+        if matches!(hv, T::Gen(_)) {
+            return None;
+        }
+        let key = self.owner_key(hv);
+        if let Some(txt) = self.constants.get(&(key, crate::base::name::name(tail))).cloned() {
+            if let Ok(v) = txt.parse::<u64>() {
+                return Some((v, 1));
+            }
+        }
+        let mut best: Option<(u64, u64)> = None;
+        for mm in self.all_mods() {
+            for di in self.m(mm).all() {
+                let dd = self.d(di);
+                if dd.kind != "interface" {
+                    continue;
+                }
+                let names = dd.gen_names();
+                let Some(pos) = names.iter().position(|g| &**g == tail) else { continue };
+                let im = dd.m;
+                let cand = self.iface_args(hv, &dd.name.to_string()).into_iter().nth(pos);
+                let Some(cand) = cand else { continue };
+                match self.layout_in(&cand, im, types, depth + 1) {
+                    Some((s, al)) => {
+                        best = Some(match best {
+                            None => (s, al),
+                            Some((bs, ba)) => (bs.max(s), ba.max(al)),
+                        });
+                    }
+                    None => return None,
+                }
+            }
+        }
+        let _ = m;
+        best
+    }
+
+    fn layout_in(&mut self, t: &T, m: Mi, types: &Bound, depth: usize) -> Option<(u64, u64)> {
+        if depth > 40 {
+            return None;
+        }
+        let align_up = |v: u64, a: u64| if a <= 1 { v } else { v.div_ceil(a).saturating_mul(a) };
+        match t {
+            T::Ref(_, x) => {
+                let inner = x.deref();
+                let fat = matches!(inner, T::Slice(_))
+                    || inner.n() == "secret" && inner.arg(0).deref().n() == "pages"
+                    || inner.n() == "secret" && matches!(inner.arg(0).deref(), T::Slice(_));
+                Some(if fat { (16, 8) } else { (8, 8) })
+            }
+            T::Slice(_) | T::Dyn(_) => Some((16, 8)),
+            T::Array(n, x) => {
+                let len = self.len_value(n, types, m)?;
+                let (s, al) = self.layout_in(x, m, types, depth + 1)?;
+                Some((len.saturating_mul(s), al))
+            }
+            T::Tuple(ps) => {
+                let mut off: u64 = 0;
+                let mut al: u64 = 1;
+                for (_, f) in &**ps {
+                    let (s, a2) = self.layout_in(f, m, types, depth + 1)?;
+                    al = al.max(a2);
+                    off = align_up(off, a2).saturating_add(s);
+                }
+                Some((align_up(off, al.max(1)), al.max(1)))
+            }
+            T::Gen(n) => {
+                if let Some(v) = types.get(n) {
+                    if v != t {
+                        return self.layout_in(v, m, types, depth + 1);
+                    }
+                }
+                // A concrete `Self` (or other type in the bound) carries the
+                // instance's arguments under its own parameter names.
+                let mut carriers: Vec<T> = vec![];
+                if let Some(s) = types.get(&crate::base::name::name("Self")) {
+                    carriers.push(s.clone());
+                }
+                carriers.extend(types.values().cloned());
+                if let Some((head, tail)) = n.to_string().rsplit_once('.') {
+                    let mut best: Option<(u64, u64)> = None;
+                    let mut hvs: Vec<T> = vec![];
+                    if let Some(hv) = types.get(&crate::base::name::name(head)) {
+                        hvs.push(hv.clone());
+                    }
+                    for v in &carriers {
+                        if let Some(d) = v.decl() {
+                            let pos = self.d(d).gens.iter().position(|g| &*g.0 == head);
+                            if let Some(p) = pos {
+                                if let Some(a) = v.args().get(p) {
+                                    hvs.push(a.clone());
+                                }
+                            }
+                        }
+                    }
+                    for hv in &hvs {
+                        if hv == t || matches!(hv, T::Gen(_)) && hv.to_string() == head {
+                            continue;
+                        }
+                        if let Some((s, al)) = self.assoc_layout(hv, tail, m, types, depth) {
+                            best = Some(match best {
+                                None => (s, al),
+                                Some((bs, ba)) => (bs.max(s), ba.max(al)),
+                            });
+                        }
+                    }
+                    if best.is_some() {
+                        return best;
+                    }
+                }
+                let mut best: Option<(u64, u64)> = None;
+                for v in &carriers {
+                    if let Some(d) = v.decl() {
+                        let pos = self.d(d).gens.iter().position(|g| g.0 == *n);
+                        if let Some(p) = pos {
+                            if let Some(a) = v.args().get(p) {
+                                if a == t {
+                                    continue;
+                                }
+                                if let Some((s, al)) = self.layout_in(a, m, types, depth + 1) {
+                                    best = Some(match best {
+                                        None => (s, al),
+                                        Some((bs, ba)) => (bs.max(s), ba.max(al)),
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+                best
+            }
+            T::Nil => Some((1, 1)),
+            T::Any | T::Int | T::Float => Some((8, 8)),
+            T::Const(_) | T::Fn(_) | T::Method(..) | T::Ctor(_) => Some((16, 8)),
+            T::Word(_) | T::Mod(_) | T::Platform(_) | T::Param(_) | T::Entry(..) | T::Case(..) => Some((8, 8)),
+            T::Session(_, _, x) | T::With(x, _) => self.layout_in(x, m, types, depth + 1),
+            T::Outcome(a, b) => {
+                let (sa, aa) = self.layout_in(a, m, types, depth + 1)?;
+                let (sb, ab) = self.layout_in(b, m, types, depth + 1)?;
+                let al = aa.max(ab).max(4);
+                Some((align_up(align_up(4, al).saturating_add(sa.max(sb)), al), al))
+            }
+            T::N(n, a, d, _) => {
+                let w = width(n);
+                if is_int(n) {
+                    let s = (w.div_ceil(8) as u64).max(1);
+                    return Some((s, s.min(16)));
+                }
+                if matches!(&**n, "bool" | "unit" | "never") {
+                    return Some((1, 1));
+                }
+                if &**n == "f32" {
+                    return Some((4, 4));
+                }
+                if &**n == "f64" {
+                    return Some((8, 8));
+                }
+                if matches!(&**n, "f16" | "bf16") {
+                    return Some((2, 2));
+                }
+                if &**n == "f8_wide" {
+                    return Some((1, 1));
+                }
+                if matches!(&**n, "own" | "lent" | "common") {
+                    let inner = a.first()?;
+                    let it = inner.deref();
+                    if it.n() == "unwritten" {
+                        return Some((24, 8));
+                    }
+                    if matches!(it, T::Slice(_)) || it.n() == "pages" {
+                        return Some((16, 8));
+                    }
+                    return Some((8, 8));
+                }
+                if &**n == "pages" {
+                    return Some((16, 8));
+                }
+                if &**n == "optional" {
+                    // The optional of a held value is the held value itself:
+                    // an owner (or lent/common) of a sized type is one
+                    // address and never null, so null stands for `.none`
+                    // and no tag byte is stored. An owner of a slice keeps
+                    // its length beside the address and is wider.
+                    if let Some(inner) = a.first() {
+                        if matches!(inner.deref().n(), "own" | "lent" | "common") {
+                            return self.layout_in(inner, m, types, depth + 1);
+                        }
+                    }
+                }
+                if &**n == "atomic" {
+                    let (s, al) = self.layout_in(&a[0], m, types, depth + 1)?;
+                    return Some((align_up(s, al), al));
+                }
+                if matches!(&**n, "locked" | "spin_locked" | "rw_locked") {
+                    let (s, al0) = self.layout_in(&a[0], m, types, depth + 1)?;
+                    let al = al0.max(4);
+                    return Some((align_up(4, al).saturating_add(s), al));
+                }
+                if matches!(&**n, "started" | "task" | "job_scope" | "copying" | "queue" | "ticket" | "moving" | "session" | "link" | "channel" | "handle" | "slot" | "published" | "writer" | "retired" | "reader" | "cursor" | "per_context" | "per_cpu" | "chain" | "linked" | "window" | "space" | "memory" | "party" | "level" | "key" | "sealer" | "Sealer" | "Opener" | "session_secret" | "device" | "register_file" | "code" | "fiber" | "execution" | "cpu" | "interrupt" | "timer" | "power" | "counter" | "debug" | "trace" | "firmware" | "bus" | "attest" | "protected") {
+                    return Some((8, 8));
+                }
+                if matches!(&**n, "deadline" | "Instant") {
+                    return Some((8, 8));
+                }
+                if &**n == "group_memory" {
+                    let len = self.len_value(&a[1].to_string(), types, m)?;
+                    let (s, al) = self.layout_in(&a[0], m, types, depth + 1)?;
+                    return Some((len.saturating_mul(s), al));
+                }
+                if &**n == "vec" {
+                    let len = self.len_value(&a[1].to_string(), types, m)?;
+                    let (s, al) = self.layout_in(&a[0], m, types, depth + 1)?;
+                    return Some((len.saturating_mul(s), al.max(1)));
+                }
+                if &**n == "mask" {
+                    let len = self.len_value(&a[0].to_string(), types, m)?;
+                    return Some((len.max(1), 1));
+                }
+                if &**n == "result_of" {
+                    let f = &a[0];
+                    let di = match f.deref() {
+                        T::Fn(di) | T::Method(di, ..) => Some(*di),
+                        T::Const(c) => self.find_d(m, c),
+                        T::N(nn, ..) => self.find_d(m, nn),
+                        _ => None,
+                    };
+                    if let Some(di) = di {
+                        let r = self.signature(di).result.clone();
+                        return self.layout_in(&r, m, types, depth + 1);
+                    }
+                    // The name alone does not say which module's function it
+                    // is: the largest result over the functions of that
+                    // name in the program bounds it (never undercounts).
+                    if let T::Const(c) = f.deref() {
+                        let mut best: Option<(u64, u64)> = None;
+                        let mut seen: Vec<Di> = vec![];
+                        for mm in self.all_mods() {
+                            let Some(d) = self.find_d(mm, c).filter(|d| self.d(*d).m == mm && self.d(*d).kind == "fn" && self.d(*d).on.is_some()) else { continue };
+                            if seen.contains(&d) {
+                                continue;
+                            }
+                            seen.push(d);
+                            let r = self.signature(d).result.clone();
+                            if let Some((s, al)) = self.layout_in(&r, self.d(d).m, types, depth + 1) {
+                                best = Some(match best {
+                                    None => (s, al),
+                                    Some((bs, ba)) => (bs.max(s), ba.max(al)),
+                                });
+                            } else {
+                                return None;
+                            }
+                        }
+                        return best;
+                    }
                     return None;
                 }
-                let next = Chain { t, up: seen };
-                self.members_of(i, t).iter().map(|x| self.size_in(x, Some(&next))).sum()
+                if &**n == "either" {
+                    let mut best: u64 = 1;
+                    let mut al: u64 = 1;
+                    for p in a.iter() {
+                        let (s, a2) = self.layout_in(p, m, types, depth + 1)?;
+                        let padded = if a2 <= 1 { s } else { s.div_ceil(a2).saturating_mul(a2) };
+                        best = best.max(padded);
+                        al = al.max(a2);
+                    }
+                    let al = al.max(4);
+                    let total = (if al <= 1 { 4 } else { 4u64.div_ceil(al).saturating_mul(al) }).saturating_add(best);
+                    return Some((if al <= 1 { total } else { total.div_ceil(al).saturating_mul(al) }, al));
+                }
+                if &**n == "appender" {
+                    return Some((32, 8));
+                }
+                if matches!(&**n, "lane_id" | "group_id" | "grid_id" | "subgroup_id") {
+                    return Some((64, 8));
+                }
+                if &**n == "rank" {
+                    return Some((16, 8));
+                }
+                if &**n == "unwritten" {
+                    return Some((24, 8));
+                }
+                if &**n == "view" {
+                    let r = a.get(1).and_then(|x| self.len_value(&x.to_string(), types, m)).unwrap_or(0);
+                    return Some((8 + 8 * r, 8));
+                }
+                if &**n == "tile" {
+                    if a.len() < 3 {
+                        return None;
+                    }
+                    let rows = self.len_value(&a[1].to_string(), types, m)?;
+                    let cols = self.len_value(&a[2].to_string(), types, m)?;
+                    let (s, al) = self.layout_in(&a[0], m, types, depth + 1)?;
+                    return Some((rows.saturating_mul(cols).saturating_mul(s), al));
+                }
+                if &**n == "offsets" {
+                    return Some((16, 8));
+                }
+                if &**n == "passes" {
+                    return Some((32, 8));
+                }
+                if &**n == "item" {
+                    return Some((8, 8));
+                }
+                if matches!(&**n, "matrix" | "texture") {
+                    return None;
+                }
+                if matches!(&**n, "secret" | "be" | "le") {
+                    return self.layout_in(&a[0], m, types, depth + 1);
+                }
+                if let Some(v) = types.get(n).or_else(|| types.get(&crate::base::name::name(&t.to_string()))) {
+                    if v != t {
+                        return self.layout_in(v, m, types, depth + 1);
+                    }
+                }
+                if let Some((head, tail)) = t.to_string().rsplit_once('.') {
+                    // An associated type or constant of a generic head
+                    // (`K.N`): the head's value here, or the corresponding
+                    // argument of a type in the instance, fixes it.
+                    let hv = types.get(&crate::base::name::name(head)).cloned().or_else(|| {
+                        types.values().find_map(|v| {
+                            let d = v.decl()?;
+                            let pos = self.d(d).gens.iter().position(|g| g.0 == crate::base::name::name(head))?;
+                            v.args().get(pos).cloned()
+                        })
+                    });
+                    if let Some(hv) = hv {
+                        if let Some(r) = self.assoc_layout(&hv, tail, m, types, depth) {
+                            return Some(r);
+                        }
+                    }
+                }
+
+                let di = (*d)?;
+
+                let decl = self.d(di).clone();
+                if decl.kind == "type" {
+                    if decl.node.one("fn_type").is_some() {
+                        // A function type travels as a word pair.
+                        return Some((16, 8));
+                    }
+                    if decl.result.is_none() {
+                        // An associated type (`K.N`): every head value the
+                        // instance or this type itself carries bounds it.
+                        let mut cands: Vec<T> = t.extra().map(|x| x.bound.values().cloned().collect()).unwrap_or_default();
+                        cands.extend(types.values().cloned());
+                        let mut best: Option<(u64, u64)> = None;
+                        for hv in &cands {
+                            if let Some((s, al)) = self.assoc_layout(hv, &decl.name, decl.m, types, depth) {
+                                best = Some(match best {
+                                    None => (s, al),
+                                    Some((bs, ba)) => (bs.max(s), ba.max(al)),
+                                });
+                            }
+                        }
+                        return best;
+                    }
+                    let rn = decl.result.clone()?;
+                    let mut b = types.clone();
+                    for (g, arg) in decl.gens.iter().zip(t.args().iter()) {
+                        b.insert(g.0, arg.clone());
+                    }
+                    let gens = decl.gens.clone();
+                    self.add_assoc(&gens, decl.m, &mut b);
+                    let rt = self.typ(&rn, decl.m, &decl.gen_names(), None);
+                    return self.layout_in(&rt, decl.m, &b, depth + 1);
+                }
+                if decl.kind == "union" {
+                    let mut b2 = types.clone();
+                    for (g, arg) in decl.gens.iter().zip(t.args().iter()) {
+                        b2.insert(g.0, arg.clone());
+                    }
+                    let gens = decl.gens.clone();
+                    self.add_assoc(&gens, decl.m, &mut b2);
+                    let mut best: u64 = 1;
+                    let mut al: u64 = 1;
+                    for p in self.parts_of_layout(di, t) {
+                        let (s, a2) = self.layout_in(&p, decl.m, &b2, depth + 1)?;
+                        let padded = align_up(s, a2);
+                        best = best.max(padded);
+                        al = al.max(a2);
+                    }
+                    let al = al.max(4);
+                    let total = align_up(4, al).saturating_add(best);
+                    return Some((align_up(total, al), al));
+                }
+                if matches!(decl.kind, "record" | "layout") {
+                    let parts = self.parts_of_layout(di, t);
+                    if parts.is_empty() {
+                        return Some((1, 1));
+                    }
+                    let mut b2 = types.clone();
+                    for (g, arg) in decl.gens.iter().zip(t.args().iter()) {
+                        b2.insert(g.0, arg.clone());
+                    }
+                    let gens = decl.gens.clone();
+                    self.add_assoc(&gens, decl.m, &mut b2);
+                    let mut off: u64 = 0;
+                    let mut al: u64 = 1;
+                    for p in &parts {
+                        let (s, a2) = self.layout_in(p, decl.m, &b2, depth + 1)?;
+                        al = al.max(a2);
+                        off = align_up(off, a2).saturating_add(s);
+                    }
+                    return Some((align_up(off, al), al));
+                }
+                if decl.kind == "interface" {
+                    return Some((16, 8));
+                }
+                None
             }
-            _ => None,
         }
+    }
+
+    /// The parts of a record, union or layout as laid out: the prepared
+    /// fields where `members_of` has none, each substituted with the
+    /// type's arguments. Counted whether a reader may name them or not.
+    fn parts_of_layout(&mut self, i: Di, t: &T) -> Vec<T> {
+        let parts = self.members_of(i, t);
+        if !parts.is_empty() {
+            return parts;
+        }
+        let d = self.d(i).clone();
+        let fields = self.fields(i).clone();
+        let b: Bound = d.gens.iter().map(|g| g.0).zip(t.args().iter().cloned()).collect();
+        fields.iter().map(|(_, ft)| self.subst(ft, &b)).collect()
     }
 }

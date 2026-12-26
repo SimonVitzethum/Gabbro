@@ -50,6 +50,10 @@ fn probe_accepted(d: &Doc, reader: &Arc<Reader>, base: &str, text: &str, lo: usi
 }
 
 fn build_run(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &str) -> Result<(i32, String), String> {
+    build_run_san(d, reader, path, check, stem, None)
+}
+
+fn build_run_san(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &str, sanitize: Option<&str>) -> Result<(i32, String), String> {
     let cli = super::driver::Cli {
         files: vec![path.to_string()],
         target: super::cx::Target::X86,
@@ -59,7 +63,7 @@ fn build_run(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &str)
         refused_too: true,
         gpu: false,
         opt: true,
-        sanitize: None,
+        sanitize: sanitize.map(str::to_string),
         after: vec![],
     };
     let Some((s, pp)) = super::driver::load_checked_pub(d, reader, &cli) else {
@@ -498,5 +502,149 @@ pub fn run_kernel_fuzz(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -
     println!(
         "run-kernel-fuzz: {count} generated, {accepted} accepted, {refused} refused, {compared} cpu-compared, {gpu_compared} gpu-compared, {no_ref} no-reference, {findings} findings"
     );
+    findings == 0
+}
+
+/// run-race-fuzz: the race generator's programs, executed for real. A program
+/// the checker accepts (sem, bor, rules, hold, hand, as race-fuzz judges it)
+/// is built plain and with ThreadSanitizer and run several times on real
+/// threads (its worker contexts started from a `main` harness). A
+/// ThreadSanitizer report in an accepted program is a finding. A timeout or
+/// crash the interpreter already condemns (a deadlocking schedule among
+/// others) is counted apart; one it does not condemn is a finding.
+pub fn run_race(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
+    let dir = std::path::PathBuf::from("prototype/emit-out");
+    let _ = std::fs::create_dir_all(&dir);
+    let runs: usize = std::env::var("RUN_RACE_RUNS").ok().and_then(|v| v.parse().ok()).unwrap_or(3).max(1);
+    let (mut accepted, mut refused, mut skipped, mut ran, mut tsan_runs, mut findings, mut interp_only) = (0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize);
+    for i in 0..count {
+        let p = crate::racefuzz::gen_program(seed.wrapping_add((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)));
+        let Some(harness) = crate::racefuzz::start_harness(&p, 0) else {
+            skipped += 1;
+            continue;
+        };
+        let (ok, why, preamble_bad) = crate::racefuzz::accepted(d, reader, &[&p]);
+        if std::env::var("RUN_RACE_DEBUG").is_ok() && i < 5 {
+            eprintln!("race{i}: ok={} preamble_bad={} why={:?}", ok[0], preamble_bad, why[0]);
+        }
+        if preamble_bad || !ok[0] {
+            refused += 1;
+            continue;
+        }
+        accepted += 1;
+        let condemned = crate::racefuzz::replay(&p);
+        let mut text = crate::racefuzz::PREAMBLE.to_string();
+        text.push_str(&crate::racefuzz::render_fn(&p, 0));
+        text.push_str(&harness);
+        text.push('\n');
+        let path = dir.join(format!("race{i}.gab"));
+        if std::fs::write(&path, &text).is_err() {
+            continue;
+        }
+        let path_s = path.to_string_lossy().into_owned();
+        let plain = build_run_san(d, reader, &path_s, false, &format!("race{i}p"), None);
+        // The clang driver flag comes from the environment (compile_exe);
+        // the IR's sanitize hooks come from the Cli. Set both, this loop
+        // is single-threaded.
+        std::env::set_var("GAB_SANITIZE", "thread");
+        let tsan = build_run_san(d, reader, &path_s, false, &format!("race{i}t"), Some("thread"));
+        std::env::remove_var("GAB_SANITIZE");
+        let mut note: Option<String> = None;
+        match (&plain, &tsan) {
+            (Err(e), _) => note = Some(format!("plain build: {e}")),
+            (_, Err(e)) => note = Some(format!("tsan build: {e}")),
+            (Ok((pc, po)), Ok((tc, to))) => {
+                ran += 1;
+                // The tsan binary is built once but run `runs` times; build_run_san ran it once.
+                tsan_runs += 1;
+                let exe = dir.join(format!("race{i}t"));
+                let mut tsan_out = to.clone();
+                let mut tsan_code = *tc;
+                for _ in 1..runs {
+                    let (c, o) = super::driver::run_process_pub(&exe, 10);
+                    tsan_runs += 1;
+                    tsan_out.push_str(&o);
+                    if tsan_code == 0 {
+                        tsan_code = c;
+                    }
+                }
+                let plain_bad = *pc == 124 || *pc >= 128;
+                let tsan_bad = tsan_code == 124 || tsan_code >= 128;
+                if tsan_out.contains("ThreadSanitizer") {
+                    let first = tsan_out.lines().find(|l| l.contains("ThreadSanitizer")).unwrap_or("");
+                    note = Some(format!("ThreadSanitizer: {first}; plain exits {pc}, tsan exits {tsan_code}"));
+                } else if plain_bad || tsan_bad {
+                    if condemned.is_empty() {
+                        note = Some(format!("real run breaks (plain {pc}, tsan {tsan_code}) where the interpreter condemns nothing: {}", po.trim()));
+                    } else {
+                        interp_only += 1;
+                    }
+                }
+            }
+        }
+        if let Some(note) = note {
+            findings += 1;
+            println!("finding race{i}: {note}");
+            let small = crate::racefuzz::shrink(d, reader, &p);
+            if let Some(h) = crate::racefuzz::start_harness(&small, 0) {
+                let mut t = crate::racefuzz::PREAMBLE.to_string();
+                t.push_str(&crate::racefuzz::render_fn(&small, 0));
+                t.push_str(&h);
+                t.push('\n');
+                print!("{t}");
+            }
+        }
+    }
+    println!(
+        "run-race-fuzz (tsan): {count} generated, {accepted} accepted by sem/bor/rules/hold/hand, {refused} refused, {skipped} not executable (interrupt entry), {ran} executed plain, {tsan_runs} tsan runs, {findings} findings, {interp_only} broken runs the interpreter already condemns"
+    );
+    findings == 0
+}
+
+/// run-mix-fuzz: combined-feature programs (see mixfuzz), executed for
+/// real. Each block's result is known by construction, so an accepted
+/// program must exit 0; anything else (nonzero exit, crash, timeout, a
+/// build failure in the emitter) is a finding, printed in full.
+pub fn run_mix(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
+    let dir = std::path::PathBuf::from("prototype/emit-out");
+    let _ = std::fs::create_dir_all(&dir);
+    let (mut accepted, mut refused, mut ran, mut findings) = (0usize, 0usize, 0usize, 0usize);
+    for i in 0..count {
+        let text = crate::mixfuzz::gen_program(seed.wrapping_add((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)));
+        if std::env::var("RUN_MIX_DEBUG").is_ok() && i < 5 {
+            eprintln!("mix{i}:\n{text}");
+        }
+        match crate::mixfuzz::accepted(d, reader, &text) {
+            Some(why) => {
+                refused += 1;
+                if std::env::var("RUN_MIX_DEBUG").is_ok() {
+                    eprintln!("mix{i}: refused: {why}");
+                }
+                continue;
+            }
+            None => {}
+        }
+        accepted += 1;
+        let path = dir.join(format!("mix{i}.gab"));
+        if std::fs::write(&path, &text).is_err() {
+            continue;
+        }
+        let path_s = path.to_string_lossy().into_owned();
+        match build_run_san(d, reader, &path_s, false, &format!("mix{i}"), None) {
+            Err(e) => {
+                findings += 1;
+                println!("finding mix{i}: build: {e}\n{text}");
+            }
+            Ok((code, out)) => {
+                if code != 0 {
+                    findings += 1;
+                    println!("finding mix{i}: exit {code}: {}\n{text}", out.trim());
+                } else {
+                    ran += 1;
+                }
+            }
+        }
+    }
+    println!("run-mix-fuzz: {count} generated, {accepted} accepted by sem/bor/rules/hold/hand, {refused} refused, {ran} executed exit 0, {findings} findings");
     findings == 0
 }

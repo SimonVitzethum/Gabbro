@@ -347,7 +347,7 @@ fn bits(s: &Sem, t: &T) -> Option<u64> {
         T::N("le" | "be" | "atomic" | "register", a, ..) if !a.is_empty() => bits(s, &a[0]),
         T::N("usize" | "isize", ..) => None,
         T::N(n, ..) if is_int(n) => Some((width(n) as u64).div_ceil(8).max(1) * 8),
-        T::N(n, ..) if is_float(n) => s.size(t).map(|b| b * 8),
+        T::N(n, ..) if is_float(n) => Some((width(n).div_ceil(8).max(1) as u64) * 8),
         T::Array(n, t) => Some(n.parse::<u64>().ok()? * bits(s, t)?).filter(|b| *b > 0),
         _ => None,
     }

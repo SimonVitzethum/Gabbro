@@ -578,9 +578,9 @@ impl Vc {
         let locs: HashSet<Str> = st.env.keys().cloned().collect();
         v.retain(|q, _| locs.contains(&q[0]));
         let changed = self.changed(x, v.clone(), &st)?;
-        // Owed at the end of a pass: the roots the head takes whole with their invariants standing - those clean
-        // at the entry, and those the pass assigns whole, which the head replaces with a fresh value. A root
-        // already broken at the entry and only touched inside keeps its broken invariant local to the pass.
+        // Owed at the end of a pass: every root the pass touches. A root already
+        // broken at the entry keeps its obligation: the pass begins again from
+        // it, so what stands at the end of one pass is what the next pass reads.
         let mut owed: Vec<Str> = vec![];
         for q in changed.all.keys().chain(changed.lent.keys()) {
             let whole = changed.all.keys().chain(changed.lent.keys()).any(|x| x.len() == 1 && x[0] == q[0]);
@@ -590,8 +590,8 @@ impl Vc {
                     self.check_inv(&v, &mut st, l, "at the start of a loop")?;
                 }
             }
-            let clean = whole || self.whole_here(&q[0], &st)?;
-            if clean && !owed.contains(&q[0]) {
+            let _ = self.whole_here(&q[0], &st)?;
+            if !owed.contains(&q[0]) {
                 owed.push(q[0].clone());
             }
         }
@@ -661,9 +661,16 @@ impl Vc {
         let bounded = x.cl.iter().any(|c| &*c.0 == "bounded");
         let mut out;
         if self.unroll && self.q == 0 {
+            // A literal bound of at most 16 passes is unrolled whole: every
+            // way reaches its exit, its break or its used-up passes, so the
+            // exploration is complete for this loop.
+            let full = if bounded && !isfor { bound_lit(x) } else { None };
+            if full.is_none() {
+                self.full_unroll = false;
+            }
             let mut cur = vec![st];
             out = vec![];
-            for _ in 0..3 {
+            for _ in 0..full.unwrap_or(3) {
                 let mut nx = vec![];
                 for h in cur {
                     if isfor {
@@ -680,10 +687,28 @@ impl Vc {
                 cur = nx;
             }
             if let (true, Some(e)) = (bounded, &x.e) {
-                let r = self.block(e, cur)?;
+                // At the next head the condition is asked first: where it is
+                // false the loop exits without the else, and where it holds
+                // with the passes used up the else block runs (SYNTAX 9.3).
+                // Split the remaining states both ways.
+                let mut els = vec![];
+                for mut q in cur {
+                    if let Some(c) = &x.c {
+                        if !bound_zero(x) {
+                            let cv = self.evb(c, &mut q)?;
+                            let mut qx = q.clone();
+                            qx.pc.push(not(cv));
+                            out.push(qx);
+                            q.pc.push(cv);
+                        }
+                    }
+                    els.push(q);
+                }
+                let r = self.block(e, els)?;
                 out.extend(r);
             }
         } else {
+            self.full_unroll = false;
             for (k, c) in &x.cl {
                 if &**k == "bounded" {
                     self.ev(c, &mut st)?;
@@ -771,7 +796,13 @@ impl Vc {
                 out.push(h);
             }
             if let (true, Some(e)) = (bounded, &x.e) {
-                let h = self.head(x, &st, &changed, lo, hi, &act)?;
+                let mut h = self.head(x, &st, &changed, lo, hi, &act)?;
+                if let Some(c) = &x.c {
+                    if !bound_zero(x) {
+                        let cv = self.evb(c, &mut h)?;
+                        h.pc.push(cv);
+                    }
+                }
                 let r = self.block(e, vec![h])?;
                 out.extend(r);
             }
@@ -950,6 +981,24 @@ impl Vc {
     pub fn truth(&mut self, e: &Ex, st: &mut St) -> R<T> {
         self.evb(e, st)
     }
+}
+
+/// The literal `bounded n` of a loop, when n is at most 16.
+fn bound_lit(x: &Loop) -> Option<usize> {
+    let c = x.cl.iter().find(|c| &*c.0 == "bounded")?.1.clone();
+    if let K::Lit(_, n, _) = &c.k {
+        let v: i64 = n.replace('_', "").parse().ok()?;
+        if (0..=16).contains(&v) {
+            return Some(v as usize);
+        }
+    }
+    None
+}
+
+/// A `bounded 0` loop uses up its passes before the condition is ever
+/// asked, so its `else` runs unguarded.
+fn bound_zero(x: &Loop) -> bool {
+    x.cl.iter().any(|(k, c)| &**k == "bounded" && matches!(&c.k, K::Lit(_, n, _) if n.replace('_', "").parse::<i64>().unwrap_or(1) == 0))
 }
 
 /// The variable that is the number of the pass: that of a range, or the first of `for i, x in xs`.

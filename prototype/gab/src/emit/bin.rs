@@ -117,7 +117,10 @@ pub fn scalar_bin(f: &mut FnCtx, e: &Ex, op: &str, x: &str, y: &str, ty: &Ty, xt
         };
         return Ok(Val::new(rt, res));
     }
-    if n == "bool" {
+    // A comparison of integers carries the bool result type; its operands
+    // decide, not the result.
+    let operand_int = int_name(&plain(xty)).is_some() || matches!(&*plain(xty), Tk::Lit) || ntype(&plain(xty)) == "int";
+    if n == "bool" && !(operand_int && matches!(op, "<" | "<=" | ">" | ">=")) {
         let res = match op {
             "&" => f.ins(&format!("and i1 {x}, {y}")),
             "|" => f.ins(&format!("or i1 {x}, {y}")),
@@ -581,9 +584,9 @@ pub fn bin_value_ops(f: &mut FnCtx, e: &Ex, op: &str, va: Val, vb: Val, ty: &Ty,
         at.clone()
     } else if is_float(&ntype(&plain(&bt))) {
         bt.clone()
-    } else if int_name(&plain(&at)).is_some() {
+    } else if int_name(&plain(&at)).is_some() || matches!(&*plain(&at), Tk::Lit) || ntype(&plain(&at)) == "int" {
         at.clone()
-    } else if int_name(&plain(&bt)).is_some() {
+    } else if int_name(&plain(&bt)).is_some() || matches!(&*plain(&bt), Tk::Lit) || ntype(&plain(&bt)) == "int" {
         bt.clone()
     } else {
         ty.clone()
@@ -629,14 +632,37 @@ pub fn convert_val_m(f: &mut FnCtx, va: Val, ty: &Ty, line: i64, mode: ConvMode)
     if tdecl(&from) == tdecl(&to) && tdecl(&from).is_some() && is_agg(&from) {
         return Ok(Val::new(ty.clone(), va.v).with_fail_opt(fail));
     }
+    // An unwritten owner lent onward stands as the slice of its capacity:
+    // `{ ptr, capacity, written }` becomes `{ ptr, capacity }`.
+    {
+        let from_held = held(&from);
+        let to_held = held(&to);
+        let unwritten_slice = from_held.as_ref().map_or(false, |(inner, _)| ntype(&plain(inner)) == "unwritten")
+            && to_held.as_ref().map_or(false, |(inner, _)| is_slice_like(&plain(inner)));
+        if unwritten_slice {
+            let p = f.ins(&format!("extractvalue {{ ptr, i64, i64 }} {}, 0", va.v));
+            let cap = f.ins(&format!("extractvalue {{ ptr, i64, i64 }} {}, 1", va.v));
+            let s1 = f.ins(&format!("insertvalue %gab.slice undef, ptr {p}, 0"));
+            let s2 = f.ins(&format!("insertvalue %gab.slice {s1}, i64 {cap}, 1"));
+            return Ok(Val::new(ty.clone(), s2).with_fail_opt(fail));
+        }
+    }
     // Union to its case code as an integer.
     if let Some(n) = int_name(&to) {
         if let Some(di) = tdecl(&from) {
             if &*f.cx.p.d(di).kind == "union" {
                 let taglt = "i32";
-                let from_lt2 = f.cx.llty(&from)?;
-                let tagp = f.ins(&format!("getelementptr {from_lt2}, ptr {}, i64 0, i32 0", va.v));
-                let tag = f.ins(&format!("load {taglt}, ptr {tagp}"));
+                // A nullable optional has no tag word: `.none` (index 1)
+                // is the null first word, `.some` (index 0) the value.
+                let tag = if nullable_optional(&from) {
+                    let ptr = f.ins(&format!("load ptr, ptr {}", va.v));
+                    let isn = f.ins(&format!("icmp eq ptr {ptr}, null"));
+                    f.ins(&format!("select i1 {isn}, i32 1, i32 0"))
+                } else {
+                    let from_lt2 = f.cx.llty(&from)?;
+                    let tagp = f.ins(&format!("getelementptr {from_lt2}, ptr {}, i64 0, i32 0", va.v));
+                    f.ins(&format!("load {taglt}, ptr {tagp}"))
+                };
                 let codes = f.cx.p.d(di).codes.clone();
                 let mut cur = codes.last().copied().unwrap_or(0).to_string();
                 for (i, c) in codes.iter().enumerate().rev().skip(1) {
@@ -649,6 +675,25 @@ pub fn convert_val_m(f: &mut FnCtx, va: Val, ty: &Ty, line: i64, mode: ConvMode)
                 let _ = r;
                 return Ok(Val::new(ty.clone(), cur).with_fail_opt(fail));
             }
+        }
+    }
+    // A borrow of an array as a borrow of its slice: the array's pointer
+    // and its known length.
+    if let (Tk::R(_, fa), Tk::R(_, ta)) = (&*from, &*to) {
+        if let (Tk::A(n, fe), Tk::S(te)) = (&**fa, &**ta) {
+            if show(&plain(fe)) == show(&plain(te)) {
+                if let Some(len) = array_len(&f.cx.p, n) {
+                    let s1 = f.ins(&format!("insertvalue %gab.slice undef, ptr {}, 0", va.v));
+                    let s2 = f.ins(&format!("insertvalue %gab.slice {s1}, i64 {len}, 1"));
+                    return Ok(Val::new(ty.clone(), s2).with_fail_opt(fail));
+                }
+            }
+        }
+    }
+    // A storage value standing at its place, borrowed: the place is the borrow.
+    if let Tk::R(_, inner) = &*to {
+        if plain(&from) == plain(inner) && is_storage(&from) {
+            return Ok(Val::new(ty.clone(), va.v).with_fail_opt(fail));
         }
     }
     // Array to array with another element type of the same total size: the same bytes.
@@ -684,7 +729,7 @@ pub fn convert_val_m(f: &mut FnCtx, va: Val, ty: &Ty, line: i64, mode: ConvMode)
             let mid = f.ins(&format!("fpext {from_lt} {} to double", va.v));
             f.ins(&format!("fptrunc double {mid} to {to_lt}"))
         }
-    } else if fl && int_name(&to).is_some() {
+    } else if fl && (int_name(&to).is_some() || ntype(&to) == "int" || matches!(&*to, Tk::Lit)) {
         let signed = ntype(&to).starts_with('i');
         let src = if from_lt == "double" || from_lt == "float" {
             va.v.clone()
@@ -706,11 +751,11 @@ pub fn convert_val_m(f: &mut FnCtx, va: Val, ty: &Ty, line: i64, mode: ConvMode)
         } else {
             f.ins(&format!("{o} {from_lt} {} to {to_lt}", va.v))
         }
-    } else if fb && int_name(&to).is_some() {
+    } else if fb && (int_name(&to).is_some() || ntype(&to) == "int" || matches!(&*to, Tk::Lit)) {
         f.ins(&format!("zext i1 {} to {to_lt}", va.v))
     } else if tb && from_int {
         f.ins(&format!("icmp ne {from_lt} {}, 0", va.v))
-    } else if from_int && int_name(&to).is_some() {
+    } else if from_int && (int_name(&to).is_some() || ntype(&to) == "int" || matches!(&*to, Tk::Lit)) {
         let fw = if ntype(&from).is_empty() { 64 } else { width(&ntype(&from)) as u64 };
         let tw = width(&ntype(&to)) as u64;
         match mode {
@@ -901,6 +946,13 @@ fn gen_eq_body(f: &mut FnCtx, t: &Ty, name: &str) -> R<Vec<String>> {
             if let Some(fields) = field_types(&f.cx.p, &t) {
                 fields.iter().enumerate().map(|(i, x)| (x.1.clone(), Some(i))).collect()
             } else if let Some(cases) = case_types(&f.cx.p, &t) {
+                if nullable_optional(&t) {
+                    // No tag word: the whole value is the comparison (null
+                    // against a held address decides `.none` against
+                    // `.some`); the no-parts fallback below compares bytes.
+                    let _ = cases;
+                    vec![]
+                } else {
                 // Union: tags equal and the payloads equal under the first case is wrong in
                 // general; compare the whole payload bytes through the tag first.
                 let lt = f.cx.llty(&t)?;
@@ -920,6 +972,7 @@ fn gen_eq_body(f: &mut FnCtx, t: &Ty, name: &str) -> R<Vec<String>> {
                 conds.push("%eqb".into());
                 let _ = cases;
                 vec![]
+                }
             } else {
                 vec![]
             }

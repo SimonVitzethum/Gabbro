@@ -33,7 +33,7 @@ struct Flow {
 pub fn check(x: &mut Cx) {
     // Frames are counted per instance, as they are called: a generic
     // function's frame is that of the instance on the way (`frame_of`).
-    let mut frames = Frames { cache: HashMap::new(), instances: HashMap::new() };
+    let mut frames = Frames { cache: HashMap::new(), instances: HashMap::new(), why: HashMap::new(), unknown: None };
     for f in x.all.clone() {
         if x.mine(&f) {
             instances(x, &f);
@@ -72,7 +72,7 @@ pub fn check(x: &mut Cx) {
         {
             let body2 = body.clone();
             super::ways::each_run(&body2, &mut |e| {
-                let info = x.s.i(e);
+                let info = x.s.i(e).clone();
                 let Some(bound) = &info.bound else { return };
                 if bound.values().any(|v| v.has_gen()) {
                     return;
@@ -83,6 +83,13 @@ pub fn check(x: &mut Cx) {
                 }
                 if let Some(c) = info.ctor {
                     targets.push(c);
+                }
+                if let crate::base::ast::K::Gen(a, _) = &e.k {
+                    if let crate::base::ast::K::Id(n) = &a.k {
+                        if let Some(d0) = x.s.find_d(x.s.d(di).m, n) {
+                            targets.push(d0);
+                        }
+                    }
                 }
                 if let Some((via, _)) = e.call() {
                     match &x.s.i(via).ty {
@@ -240,6 +247,12 @@ const SAVED: u64 = 128;
 struct Frames {
     cache: HashMap<(Di, String), Option<u64>>,
     instances: HashMap<Di, Vec<Bound>>,
+    /// Why a frame or a walk has no known need, by instance: the first
+    /// sizeless type met while measuring it, so a refusal can name it
+    /// instead of printing a number that is not one.
+    why: HashMap<(Di, String), String>,
+    /// The cause of the current walk's unknown need, if one was met.
+    unknown: Option<String>,
 }
 
 /// A rule of the stack check switched off, for `stack-fuzz` planted errors.
@@ -257,25 +270,7 @@ pub fn stack_plant() -> u8 {
 /// the frame takes the most over its statements. A size that is not known
 /// makes the frame unknown (`None`): it is refused as too small wherever a
 /// stack is measured against it, never counted as nothing.
-/// Names whose values are one word pair wherever they stand: owners and
-/// handles to memory or work elsewhere, never the memory itself.
-const WORD_PAIR: [&str; 14] = [
-    "own", "lent", "common", "pages", "moving", "ticket", "started", "execution", "pending", "channel", "question",
-    "signed_question", "session", "link",
-];
 
-/// The parts of a record, union or layout, counted whether a reader may
-/// name them or not: the prepared fields where `members_of` has none.
-fn parts_of(x: &mut Cx, i: Di, t: &T) -> Vec<T> {
-    let parts = x.s.members_of(i, t);
-    if !parts.is_empty() {
-        return parts;
-    }
-    let d = x.s.d(i).clone();
-    let fields = x.s.fields(i).clone();
-    let b: Bound = d.gens.iter().map(|g| g.0).zip(t.args().iter().cloned()).collect();
-    fields.iter().map(|(_, ft)| x.s.subst(ft, &b)).collect()
-}
 
 /// A length expression at an instance: numbers, the instance's constants,
 /// constants of module `m` (the module the type stands in), `size_of`, and
@@ -385,10 +380,9 @@ fn eval_len(x: &mut Cx, expr: &str, types: &Bound, m: Mi) -> Option<u64> {
                 let mn = x.s.m(mm).name;
                 if mn == crate::base::name::name(head) || mn.to_string().ends_with(&format!(".{head}")) {
                     if let Some(d) = x.s.find_kind(mm, crate::base::name::name(tail), "const") {
-                        // A target constant without a value in the text
-                        // (`cpu.vector_state_bytes`): named guess, a word
-                        // pair; the build's measured frames are the backstop.
-                        let Some(de) = crate::sem::typ::expr_of(&x.s.d(d)) else { return Some(16) };
+                        // A constant the target fixes (`cpu.vector_state_bytes`)
+                        // has no value here: the need is unknown and refused.
+                        let de = crate::sem::typ::expr_of(&x.s.d(d))?;
                         let dm = x.s.d(d).m;
                         return eval_len(x, &crate::sem::typ::len_text(&de), types, dm).map(|v| v as i128);
                     }
@@ -398,7 +392,7 @@ fn eval_len(x: &mut Cx, expr: &str, types: &Bound, m: Mi) -> Option<u64> {
         }
         if let Some(d) = x.s.find_kind(m, crate::base::name::name(&name), "const") {
             match crate::sem::typ::expr_of(&x.s.d(d)) {
-                None => return Some(16),
+                None => return None,
                 Some(de) => {
                     let dm = x.s.d(d).m;
                     return eval_len(x, &crate::sem::typ::len_text(&de), types, dm).map(|v| v as i128);
@@ -482,91 +476,17 @@ fn eval_len(x: &mut Cx, expr: &str, types: &Bound, m: Mi) -> Option<u64> {
 }
 
 fn est(x: &mut Cx, t: &T, seen: &[Name], m: Mi, types: &Bound) -> Option<u64> {
-
-    let round = |s: u64| s.div_ceil(8).saturating_mul(8);
+    let _ = seen;
     if stack_plant() == 4 {
+        let round = |s: u64| s.div_ceil(8).saturating_mul(8);
         return Some(if t.is_ref() { 16 } else { round(x.s.size(t).unwrap_or(16)) });
     }
-    if t.is_ref() {
+    let v = x.s.layout(&x.s.subst(t, types), m, types).map(|(s, _)| s);
+    if v.is_none() && stack_plant() == 7 {
+        // Planted: the declaration frame, unknown sizes a word pair.
         return Some(16);
     }
-    if let Some(s) = x.s.size(t) {
-        return Some(round(s));
-    }
-    match t.deref() {
-        T::Array(n, e) => {
-            let len = eval_len(x, n, types, m)?;
-            Some(est(x, e, seen, m, types)?.saturating_mul(len))
-        }
-        T::Tuple(ps) => {
-            let mut sum: u64 = 0;
-            for (_, p) in &**ps {
-                sum = sum.saturating_add(est(x, p, seen, m, types)?);
-            }
-            Some(sum)
-        }
-        // A generic parameter an abstract walk did not bind counts a word
-        // pair here; `frame_of` bounds it by the concrete instances, whose
-        // slots are exact. (Named guess: with no concrete instance in the
-        // program the word pair stands.)
-        T::Gen(_) => Some(16),
-        T::Slice(_) | T::Fn(_) | T::Method(..) | T::Dyn(_) | T::Nil | T::Any | T::Const(_) | T::Int | T::Float | T::Word(_)
-        | T::Mod(_) | T::Platform(_) | T::Param(_) | T::Entry(..) | T::Case(..) => Some(16),
-        T::Session(_, _, t) | T::With(t, _) => est(x, t, seen, m, types),
-        T::Outcome(a, b) => {
-            let ra = est(x, a, seen, m, types)?;
-            let rb = est(x, b, seen, m, types)?;
-            Some(ra.max(rb))
-        }
-        T::N(..) => {
-            if WORD_PAIR.contains(&t.n().as_ref()) {
-                return Some(16);
-            }
-            match t.decl() {
-                Some(i) => {
-                    let d = x.s.d(i).clone();
-                    if seen.contains(&d.name) {
-                        // A cycle only through an owner or a borrow, whose
-                        // place is above: a word pair there.
-                        return Some(16);
-                    }
-                    let mut seen2: Vec<Name> = seen.to_vec();
-                    seen2.push(d.name);
-                    let parts = parts_of(x, i, t);
-                    if d.kind == "union" {
-                        if parts.is_empty() {
-                            // Cases without a payload: the tag alone.
-                            return Some(16);
-                        }
-                        let mut best: Option<u64> = None;
-                        for p in &parts {
-                            let s = est(x, p, &seen2, d.m, types)?;
-                            best = Some(best.map_or(s, |b: u64| b.max(s)));
-                        }
-                        Some(best.unwrap_or(16).saturating_add(16))
-                    } else if matches!(d.kind, "record" | "layout") {
-                        if parts.is_empty() {
-                            if d.parts.is_empty() {
-                                return Some(8);
-                            }
-                            return None;
-                        }
-                        let mut sum: u64 = 0;
-                        for p in &parts {
-                            sum = sum.saturating_add(est(x, p, &seen2, d.m, types)?);
-                        }
-                        Some(sum)
-                    } else {
-                        // A type with no parts to count here (an alias, a
-                        // function type): a word pair.
-                        Some(16)
-                    }
-                }
-                None => Some(16),
-            }
-        }
-        _ => None,
-    }
+    v
 }
 
 /// The temporaries one expression tree leaves standing to the end of its
@@ -597,18 +517,73 @@ fn inst_key(types: &Bound) -> String {
     types.iter().map(|(n, t)| format!("{n}={t};")).collect()
 }
 
+/// A bound completed from itself: what a concrete type in it carries as
+/// its own arguments (`Self = Turned[passes[[]u8], ..]` carries `S`), and
+/// the associated parameters of the bounds of `gens` and of those types
+/// (`K.N` where `K` is bound). Nothing is invented: a name already bound,
+/// or bound only abstractly, stands as it was.
+fn enriched(x: &mut Cx, types: &Bound, gens: &[(Name, Vec<Name>)], m: Mi) -> Bound {
+    let mut b = types.clone();
+    for _ in 0..6 {
+        let mut changed = false;
+        let vals: Vec<T> = b.values().cloned().collect();
+        for v in &vals {
+            let Some(d) = v.decl() else { continue };
+            let decl = x.s.d(d);
+            for (g, arg) in decl.gens.iter().zip(v.args().iter()) {
+                if !b.contains_key(&g.0) {
+                    b.insert(g.0, arg.clone());
+                    changed = true;
+                }
+            }
+            let before = b.len();
+            x.s.add_assoc(&decl.gens.clone(), decl.m, &mut b);
+            if b.len() != before {
+                changed = true;
+            }
+        }
+        let before = b.len();
+        x.s.add_assoc(&gens.to_vec(), m, &mut b);
+        if b.len() != before {
+            changed = true;
+        }
+        if !changed {
+            break;
+        }
+    }
+    b
+}
+
+/// Does `t` mention a constant standing for itself (`P` bound to `Const(P)`)?
+/// Such a binding is abstract, like a `Gen` of the same name: no length
+/// through it is known, and the frame is the largest concrete instance's.
+fn mentions_self_const(t: &T, gens: &BTreeSet<Name>) -> bool {
+    match t {
+        T::Const(c) => gens.contains(c),
+        _ => t.args().iter().any(|a| mentions_self_const(a, gens)),
+    }
+}
+
+fn abstract_instance(x: &Cx, i: Di, types: &Bound) -> bool {
+    let gens: BTreeSet<Name> = x.s.d(i).gens.iter().map(|(g, _)| *g).collect();
+    x.s.d(i).gens.iter().any(|(g, _)| !types.contains_key(g))
+        || types.values().any(|v| v.has_gen() || mentions_self_const(v, &gens))
+}
+
 fn frame_of(x: &mut Cx, i: Di, types: &Bound, frames: &mut Frames) -> Option<u64> {
     let types: &Bound = if stack_plant() == 7 { &Bound::new() } else { types };
     let key = inst_key(types);
     if let Some(v) = frames.cache.get(&(i, key.clone())) {
+        if v.is_none() && frames.unknown.is_none() {
+            frames.unknown = frames.why.get(&(i, key.clone())).cloned();
+        }
         return *v;
     }
-    let v = frame_inst(x, i, types);
+    let v = frame_inst(x, i, types, frames);
     // Standing in the cache before the abstract maximum below walks the
     // instances, so a cycle of instances finds this frame and stops.
     frames.cache.insert((i, key.clone()), v);
-    let is_abstract = stack_plant() != 7
-        && (x.s.d(i).gens.iter().any(|g| !types.contains_key(&g.0)) || types.values().any(|v| v.has_gen()));
+    let is_abstract = stack_plant() != 7 && abstract_instance(x, i, types);
     let v = if is_abstract {
         // No instance is named here (a `dyn`, a candidate through a value):
         // the frame is the largest concrete instance in the program, and
@@ -616,6 +591,9 @@ fn frame_of(x: &mut Cx, i: Di, types: &Bound, frames: &mut Frames) -> Option<u64
         let insts: Vec<Bound> = frames.instances.get(&i).cloned().unwrap_or_default();
         let mut best = v;
         for conc in &insts {
+            if abstract_instance(x, i, conc) {
+                continue;
+            }
             match frame_of(x, i, conc, frames) {
                 Some(f) => best = Some(best.map_or(f, |b: u64| b.max(f))),
                 None => {
@@ -628,25 +606,75 @@ fn frame_of(x: &mut Cx, i: Di, types: &Bound, frames: &mut Frames) -> Option<u64
     } else {
         v
     };
+    if v.is_none() && frames.unknown.is_none() {
+        frames.unknown = frames.why.get(&(i, key.clone())).cloned();
+    }
     frames.cache.insert((i, key), v);
     v
 }
 
-fn frame_inst(x: &mut Cx, i: Di, types: &Bound) -> Option<u64> {
+/// What of `st` has no size: the type itself, and one named part of it
+/// (a field, an argument) that has none either, down a few steps.
+fn size_cause(x: &mut Cx, st: &T, types: &Bound, m: Mi) -> String {
+    fn go(x: &mut Cx, t: &T, types: &Bound, m: Mi, depth: usize, out: &mut String) {
+        if depth > 3 {
+            return;
+        }
+        for (fname, fty) in x.s.members(t) {
+            let fty = x.s.subst(&fty, types);
+            if est(x, &fty, &[], m, types).is_none() {
+                out.push_str(&format!(" (field {fname}: {fty}"));
+                go(x, &fty, types, m, depth + 1, out);
+                out.push(')');
+                return;
+            }
+        }
+        for a in t.args() {
+            let a2 = x.s.subst(&a, types);
+            if est(x, &a2, &[], m, types).is_none() {
+                out.push_str(&format!(" (argument {a2}"));
+                go(x, &a2, types, m, depth + 1, out);
+                out.push(')');
+                return;
+            }
+        }
+    }
+    let mut s = format!("the size of {st} is not known");
+    let mut extra = String::new();
+    go(x, st, types, m, 0, &mut extra);
+    s.push_str(&extra);
+    s
+}
+
+/// Records, once per instance, why its frame has no known size.
+fn note_unknown(frames: &mut Frames, i: Di, key: &str, text: String) {
+    frames.why.entry((i, key.to_string())).or_insert(text);
+}
+
+fn frame_inst(x: &mut Cx, i: Di, types: &Bound, frames: &mut Frames) -> Option<u64> {
     let f = Func::of(x.s, i);
-    fn slot(x: &mut Cx, t: &T, types: &Bound, m: Mi) -> Option<u64> {
-        let r = est(x, &x.s.subst(t, types), &[], m, types);
+    let types_owned = enriched(x, types, &f.d.gens.clone(), f.d.m);
+    let types = &types_owned;
+    fn slot(x: &mut Cx, frames: &mut Frames, i: Di, key: &str, t: &T, types: &Bound, m: Mi) -> Option<u64> {
+        let st = x.s.subst(t, types);
+        let r = est(x, &st, &[], m, types);
+        if r.is_none() {
+            let name = x.s.d(i).name.to_string();
+            let cause = size_cause(x, &st, types, m);
+            note_unknown(frames, i, key, format!("{cause} in {name}"));
+        }
         r
     }
+    let key = inst_key(types);
     let mut sum: u64 = SAVED;
     for p in &f.sig.params {
-        match slot(x, &p.1, types, f.d.m) {
+        match slot(x, frames, i, &key, &p.1, types, f.d.m) {
             Some(s) => sum = sum.saturating_add(s.max(8)),
-            None => {  return None; }
+            None => return None,
         }
     }
     if stack_plant() != 4 {
-        let r = slot(x, &f.sig.result, types, f.d.m)?;
+        let r = slot(x, frames, i, &key, &f.sig.result, types, f.d.m)?;
         if r > 16 {
             sum = sum.saturating_add(r);
         }
@@ -667,9 +695,13 @@ fn frame_inst(x: &mut Cx, i: Di, types: &Bound) -> Option<u64> {
     let mut failed = false;
     f.each(&mut |s| {
         match &s.k {
-            Sk::Let { b, v: Some(v), .. } => {
+            Sk::Let { b, t: declared, v: Some(v), .. } => {
                 bind_names(b, &mut held);
-                match slot(x, &x.s.i(v).ty.clone(), types, f.d.m) {
+                let place = match declared {
+                    Some(t) => x.s.typ(t, f.d.m, &f.d.gen_names(), None),
+                    None => x.s.i(v).ty.clone(),
+                };
+                match slot(x, frames, i, &key, &place, types, f.d.m) {
                     Some(s) => sum = sum.saturating_add(s.max(8)),
                     None => failed = true,
                 }
@@ -718,6 +750,7 @@ fn frame_inst(x: &mut Cx, i: Di, types: &Bound) -> Option<u64> {
             temp = temp.max(stmt);
         });
         if bad {
+            note_unknown(frames, i, &key, format!("a temporary in {} has no known size", f.d.name));
             return None;
         }
         if let Some(body) = &f.body {
@@ -731,13 +764,19 @@ fn frame_inst(x: &mut Cx, i: Di, types: &Bound) -> Option<u64> {
                     {
                         return;
                     }
-                    match est(x, &x.s.subst(&x.s.i(e).ty.clone(), types), &[], f.d.m, types) {
+                    let tt = x.s.subst(&x.s.i(e).ty.clone(), types);
+                    match est(x, &tt, &[], f.d.m, types) {
                         Some(s) if s > 16 => {
                             let v = bound.entry(*n).or_insert(0);
                             *v = (*v).max(s);
                         }
                         Some(_) => {}
-                        None => bad2 = true,
+                        None => {
+                            bad2 = true;
+                            let fname = f.d.name.to_string();
+                            let cause = size_cause(x, &tt, types, f.d.m);
+                            note_unknown(frames, i, &key, format!("{cause} in {fname}"));
+                        }
                     }
                 }
             });
@@ -886,12 +925,30 @@ fn record_need(x: &Cx, f: &Func, need: u64) {
     }
 }
 
+/// The cause to refuse with where a need is not a number at all: what
+/// has no size, named. `None` where the need stands as a number.
+fn unnamed_need(frames: &Frames, need: u64) -> Option<String> {
+    if need == u64::MAX {
+        Some(frames.unknown.clone().unwrap_or_else(|| "its stack need is not known".to_string()))
+    } else {
+        None
+    }
+}
+
 /// The deepest need of a function standing alone, counted once per check.
 fn deepest_entry(x: &mut Cx, i: Di, frames: &mut Frames, cand: &BTreeMap<(u32, String), BTreeSet<Di>>, flow: &Flow, memo: &mut HashMap<Di, u64>) -> u64 {
     if let Some(v) = memo.get(&i) {
-        return *v;
+        let v = *v;
+        if v == u64::MAX {
+            frames.unknown = frames.why.get(&(i, "entry".to_string())).cloned();
+        }
+        return v;
     }
-    let v = deepest(x, i, frames, cand, flow, &HashMap::new(), &Bound::new(), &mut vec![]);
+    let v = deepest(x, i, frames, cand, flow, &HashMap::new(), &Bound::new(), &mut HashMap::new());
+    if v == u64::MAX {
+        let why = frames.unknown.clone().unwrap_or_else(|| "its stack need is not known".to_string());
+        frames.why.insert((i, "entry".to_string()), why);
+    }
     memo.insert(i, v);
     v
 }
@@ -1003,7 +1060,8 @@ fn stack(x: &mut Cx, f: &Func, frames: &mut Frames, cand: &BTreeMap<(u32, String
     }
     if let Some(have) = have {
         if need > have {
-            x.r.refuse_whole(&f.d, "stack-too-small", format!("it may need {need} bytes of {have}"));
+            let text = unnamed_need(frames, need).unwrap_or_else(|| format!("it may need {need} bytes of {have}"));
+            x.r.refuse_whole(&f.d, "stack-too-small", text);
         }
         return;
     }
@@ -1023,7 +1081,8 @@ fn stack(x: &mut Cx, f: &Func, frames: &mut Frames, cand: &BTreeMap<(u32, String
     };
     if let Some(mem) = bound {
         if need > mem {
-            x.r.refuse_whole(&f.d, "stack-too-small", format!("it may need {need} bytes of a domain of {mem}"));
+            let text = unnamed_need(frames, need).unwrap_or_else(|| format!("it may need {need} bytes of a domain of {mem}"));
+            x.r.refuse_whole(&f.d, "stack-too-small", text);
         }
     }
 }
@@ -1076,7 +1135,8 @@ fn pools(x: &mut Cx, frames: &mut Frames, cand: &BTreeMap<(u32, String), BTreeSe
                 let add = handler_add(x, x.s.d(*pi).m, handler_list, handler_cache);
                 let need = deepest_entry(x, f.i, frames, cand, flow, memo).saturating_add(add);
                 if need > *stack {
-                    x.r.refuse_whole(&f.d, "stack-too-small", format!("it may need {need} bytes of the stack {stack} of {pname}"));
+                    let text = unnamed_need(frames, need).unwrap_or_else(|| format!("it may need {need} bytes of the stack {stack} of {pname}"));
+                    x.r.refuse_whole(&f.d, "stack-too-small", text);
                 }
             }
         }
@@ -1111,31 +1171,31 @@ fn pools(x: &mut Cx, frames: &mut Frames, cand: &BTreeMap<(u32, String), BTreeSe
                         let with: Bound = x.s.i(&site.call).bound.clone().iter().flat_map(|b| b.iter().map(|(n, t)| (*n, t.clone()))).collect();
                         if let Some(next) = &site.next {
                             for g in super::ways::runs(x.s, *c, Some(&next.clone())) {
-                                below = below.max(deepest(x, g, frames, cand, flow, &HashMap::new(), &Bound::from([("Self", next.clone())]), &mut vec![]));
+                                below = below.max(deepest(x, g, frames, cand, flow, &HashMap::new(), &Bound::from([("Self", next.clone())]), &mut HashMap::new()));
                             }
                         } else if d.interface.is_some() {
                             let b = flow.child(x, f.i, site, *c, &HashMap::new());
                             for g in super::ways::runs(x.s, *c, with.get("Self")) {
-                                below = below.max(deepest(x, g, frames, cand, flow, &b, &with, &mut vec![]));
+                                below = below.max(deepest(x, g, frames, cand, flow, &b, &with, &mut HashMap::new()));
                             }
                         } else if d.node.n == "type_item" {
                             match flow.value(x, f.i, &site.via, &HashMap::new()) {
                                 Some(g) => {
                                     let b = flow.child(x, f.i, site, g, &HashMap::new());
-                                    below = below.max(deepest(x, g, frames, cand, flow, &b, &with, &mut vec![]));
+                                    below = below.max(deepest(x, g, frames, cand, flow, &b, &with, &mut HashMap::new()));
                                 }
                                 None => match cand.get(&(d.m.0, d.name.to_string())) {
                                     Some(set) if !set.is_empty() => {
                                         for g in set.clone() {
-                                            below = below.max(deepest(x, g, frames, cand, flow, &HashMap::new(), &Bound::new(), &mut vec![]));
+                                            below = below.max(deepest(x, g, frames, cand, flow, &HashMap::new(), &Bound::new(), &mut HashMap::new()));
                                         }
                                     }
-                                    _ => below = below.max(deepest(x, *c, frames, cand, flow, &HashMap::new(), &Bound::new(), &mut vec![])),
+                                    _ => below = below.max(deepest(x, *c, frames, cand, flow, &HashMap::new(), &Bound::new(), &mut HashMap::new())),
                                 },
                             }
                         } else {
                             let b = flow.child(x, f.i, site, *c, &HashMap::new());
-                            below = below.max(deepest(x, *c, frames, cand, flow, &b, &with, &mut vec![]));
+                            below = below.max(deepest(x, *c, frames, cand, flow, &b, &with, &mut HashMap::new()));
                         }
                     }
                 }
@@ -1146,7 +1206,8 @@ fn pools(x: &mut Cx, frames: &mut Frames, cand: &BTreeMap<(u32, String), BTreeSe
                         x.r.refuse(&f.d, line, "stack-too-small", format!("{pname} has no stack, and a pass calls in a circle"));
                     }
                 } else if need > *stack {
-                    x.r.refuse(&f.d, line, "stack-too-small", format!("a pass may need {need} bytes of the stack {stack} of {pname}"));
+                    let text = unnamed_need(frames, need).unwrap_or_else(|| format!("a pass may need {need} bytes of the stack {stack} of {pname}"));
+                    x.r.refuse(&f.d, line, "stack-too-small", text);
                 }
             }
             let _ = body;
@@ -1248,10 +1309,29 @@ impl Flow {
     }
 }
 
+fn binds_key(binds: &HashMap<String, Di>) -> String {
+    let mut parts: Vec<String> = binds.iter().map(|(n, g)| format!("{n}={}", g.0)).collect();
+    parts.sort();
+    parts.join(";")
+}
+
 /// The deepest stack a call chain from `i` may need. A call through a function
 /// value follows the value given at that call where it is known there (a parameter
 /// given at the call, a closure given to a generic, a field built in the caller);
 /// where it is not known, what may stand for the function type stands there.
+///
+/// The instances reachable from `i` are gathered once, as a graph, and its
+/// strong components taken: the value of an instance is its frame over the
+/// deepest value below it, where a step back to an instance already on the
+/// way counts nothing, as the walk itself counted. Inside a component that
+/// value depends only on which of its instances stand on the way, and is
+/// taken exactly over those subsets; a component too large for that is
+/// bounded by the sum of its frames over its deepest exit, which no way
+/// through it exceeds. A way over 1024 instances, an instance whose types'
+/// text passes 4096, or a graph over two million instances is not known,
+/// and the entry is refused for it. The walk is a loop over the heap: no
+/// call chain is walked on the call stack, and the checker never aborts
+/// on one.
 fn deepest(
     x: &mut Cx,
     i: Di,
@@ -1260,56 +1340,337 @@ fn deepest(
     flow: &Flow,
     binds: &HashMap<String, Di>,
     types: &Bound,
-    way: &mut Vec<(Di, String)>,
+    _memo: &mut HashMap<(Di, String, String, Vec<(Di, String)>), (u64, usize)>,
 ) -> u64 {
-    // An instance that stands on the way already is counted there, as often as its measure allows.
-    let own = (i, types.iter().map(|(n, t)| format!("{n}={t};")).collect::<String>());
-    if own.1.len() > 4096 || way.len() > 1024 {
-        // Instances that grow without end (or a way longer than any program
-        // has): the need is not known, and the entry is refused for it.
+    struct GNode {
+        i: Di,
+        types: Bound,
+        binds: HashMap<String, Di>,
+        children: Vec<usize>,
+    }
+    fn own_text(types: &Bound) -> String {
+        types.iter().map(|(n, t)| format!("{n}={t};")).collect()
+    }
+    fn instance(x: &mut Cx, ci: Di, ctypes: &Bound, cbinds: &HashMap<String, Di>) -> Option<(Bound, (Di, String, String))> {
+        let gens_i = x.s.d(ci).gens.clone();
+        let ct_owned = enriched(x, ctypes, &gens_i, x.s.d(ci).m);
+        let own = own_text(&ct_owned);
+        if own.len() > 4096 {
+            return None;
+        }
+        let key = (ci, own, binds_key(cbinds));
+        Some((ct_owned, key))
+    }
+    frames.unknown = None;
+    // The reachable instances, each gathered once.
+    let Some((root_types, root_key)) = instance(x, i, types, binds) else {
+        frames.unknown = Some(format!("the instance of {} is not measured: its types stand over 4096 characters", x.s.d(i).name));
+        return u64::MAX;
+    };
+    let mut nodes: Vec<GNode> = vec![GNode { i, types: root_types, binds: binds.clone(), children: vec![] }];
+    let mut index: HashMap<(Di, String, String), usize> = HashMap::from([(root_key, 0)]);
+    let mut work: Vec<usize> = vec![0];
+    while let Some(idx) = work.pop() {
+        if nodes.len() > 2_000_000 {
+            frames.unknown = Some(format!("over two million instances stand under {}", x.s.d(i).name));
+            return u64::MAX;
+        }
+        let (ci, ctypes, cbinds) = (nodes[idx].i, nodes[idx].types.clone(), nodes[idx].binds.clone());
+        let children = deep_children(x, ci, cand, flow, &cbinds, &ctypes);
+        let mut edges: Vec<usize> = vec![];
+        for (g, gb, gt) in children {
+            let Some((ctg, key)) = instance(x, g, &gt, &gb) else {
+                frames.unknown = Some(format!("the instance of {} is not measured: its types stand over 4096 characters", x.s.d(g).name));
+                return u64::MAX;
+            };
+            let at = match index.get(&key) {
+                Some(&j) => j,
+                None => {
+                    let j = nodes.len();
+                    index.insert(key, j);
+                    nodes.push(GNode { i: g, types: ctg, binds: gb, children: vec![] });
+                    work.push(j);
+                    j
+                }
+            };
+            if !edges.contains(&at) {
+                edges.push(at);
+            }
+        }
+        nodes[idx].children = edges;
+    }
+    // Concrete instances this walk reached stand as instances for the
+    // abstract frames of other walks: a function called only generically
+    // is still instantiated wherever a concrete way reaches it.
+    for node in &nodes {
+        if !abstract_instance(x, node.i, &node.types) {
+            let list = frames.instances.entry(node.i).or_default();
+            if !list.contains(&node.types) {
+                list.push(node.types.clone());
+            }
+        }
+    }
+    let n = nodes.len();
+    // Strong components of the instance graph (iterative Tarjan).
+    let (mut order, mut low, mut on_stack) = (vec![usize::MAX; n], vec![0usize; n], vec![false; n]);
+    let mut comp_id = vec![0usize; n];
+    let mut comps: Vec<Vec<usize>> = vec![];
+    let (mut stack, mut count) = (vec![], 0usize);
+    for start in 0..n {
+        if order[start] != usize::MAX {
+            continue;
+        }
+        let mut open: Vec<(usize, usize)> = vec![(start, 0)];
+        while let Some((v, k)) = open.pop() {
+            if k == 0 {
+                (order[v], low[v], on_stack[v], count) = (count, count, true, count + 1);
+                stack.push(v);
+            }
+            if let Some(&w) = nodes[v].children.get(k) {
+                open.push((v, k + 1));
+                if order[w] == usize::MAX {
+                    open.push((w, 0));
+                } else if on_stack[w] {
+                    low[v] = low[v].min(order[w]);
+                }
+                continue;
+            }
+            if low[v] == order[v] {
+                let mut part = vec![];
+                loop {
+                    let w = stack.pop().expect("a component stands");
+                    on_stack[w] = false;
+                    comp_id[w] = comps.len();
+                    part.push(w);
+                    if w == v {
+                        break;
+                    }
+                }
+                comps.push(part);
+            }
+            if let Some(&(u, _)) = open.last() {
+                low[u] = low[u].min(low[v]);
+            }
+        }
+    }
+    let nc = comps.len();
+    // Component edges, and the longest way from the root's component in
+    // instances (the sum of component sizes bounds every way's length).
+    let mut comp_edges: Vec<BTreeSet<usize>> = vec![BTreeSet::new(); nc];
+    for (v, node) in nodes.iter().enumerate() {
+        for &w in &node.children {
+            if comp_id[w] != comp_id[v] {
+                comp_edges[comp_id[v]].insert(comp_id[w]);
+            }
+        }
+    }
+    let root_comp = comp_id[0];
+    let mut down = vec![0usize; nc];
+    {
+        let mut seen = vec![false; nc];
+        let mut post: Vec<usize> = vec![];
+        let mut open = vec![(root_comp, 0usize)];
+        seen[root_comp] = true;
+        while let Some((c, k)) = open.pop() {
+            let succ: Vec<usize> = comp_edges[c].iter().copied().collect();
+            if let Some(&w) = succ.get(k) {
+                open.push((c, k + 1));
+                if !seen[w] {
+                    seen[w] = true;
+                    open.push((w, 0));
+                }
+                continue;
+            }
+            post.push(c);
+        }
+        for c in post {
+            let below = comp_edges[c].iter().map(|&w| down[w]).max().unwrap_or(0);
+            down[c] = comps[c].len() + below;
+        }
+    }
+    if down[root_comp] > 1025 {
+        frames.unknown = Some(format!("a way over 1024 instances stands under {}", x.s.d(i).name));
         return u64::MAX;
     }
-    if way.contains(&own) {
-        return 0;
+    // Component values, sinks first.
+    let mut topo: Vec<usize> = vec![];
+    {
+        let (mut indeg, mut seen) = (vec![0usize; nc], vec![false; nc]);
+        for c in 0..nc {
+            for &w in &comp_edges[c] {
+                indeg[w] += 1;
+            }
+        }
+        let mut ready: Vec<usize> = (0..nc).filter(|&c| indeg[c] == 0).collect();
+        while let Some(c) = ready.pop() {
+            if seen[c] {
+                continue;
+            }
+            seen[c] = true;
+            topo.push(c);
+            for &w in &comp_edges[c] {
+                indeg[w] -= 1;
+                if indeg[w] == 0 {
+                    ready.push(w);
+                }
+            }
+        }
     }
-    way.push(own);
-    let mut below = 0u64;
+    let mut values = vec![0u64; n];
+    fn frame_at(x: &mut Cx, frames: &mut Frames, nodes: &[GNode], v: usize) -> u64 {
+        frame_of(x, nodes[v].i, &nodes[v].types, frames).unwrap_or(u64::MAX)
+    }
+    for &c in topo.iter().rev() {
+        let members = comps[c].clone();
+        let size = members.len();
+        let self_loop = size == 1 && nodes[members[0]].children.contains(&members[0]);
+        if size == 1 && !self_loop {
+            let v = members[0];
+            let below = nodes[v].children.iter().map(|&w| values[w]).max().unwrap_or(0);
+            values[v] = below.saturating_add(frame_at(x, frames, &nodes, v));
+            continue;
+        }
+        let local: HashMap<usize, usize> = members.iter().enumerate().map(|(l, &v)| (v, l)).collect();
+        let fr: Vec<u64> = members.iter().map(|&v| frame_at(x, frames, &nodes, v)).collect();
+        let exit_of = |l: usize, values: &[u64]| -> u64 {
+            nodes[members[l]].children.iter().filter(|w| comp_id[**w] != c).map(|&w| values[w]).max().unwrap_or(0)
+        };
+        if size <= 22 {
+            fn eval(
+                l: usize, mask: u64, members: &[usize], nodes: &[GNode], local: &HashMap<usize, usize>,
+                fr: &[u64], comp_id: &[usize], c: usize, values: &[u64], memo: &mut HashMap<(usize, u64), u64>,
+            ) -> u64 {
+                if let Some(&v) = memo.get(&(l, mask)) {
+                    return v;
+                }
+                let v = members[l];
+                let here = mask | (1u64 << l);
+                let mut below = 0u64;
+                for &w in &nodes[v].children {
+                    let got = if comp_id[w] == c {
+                        let lw = local[&w];
+                        if here & (1u64 << lw) != 0 { 0 } else { eval(lw, here, members, nodes, local, fr, comp_id, c, values, memo) }
+                    } else {
+                        values[w]
+                    };
+                    below = below.max(got);
+                }
+                let out = below.saturating_add(fr[l]);
+                memo.insert((l, mask), out);
+                out
+            }
+            let mut memo: HashMap<(usize, u64), u64> = HashMap::new();
+            for l in 0..size {
+                values[members[l]] = eval(l, 0, &members, &nodes, &local, &fr, &comp_id, c, &values, &mut memo);
+            }
+        } else {
+            // No way through the component exceeds the sum of its frames
+            // over its deepest exit.
+            let total = fr.iter().fold(0u64, |a, f| a.saturating_add(*f));
+            let exit = (0..size).map(|l| exit_of(l, &values)).max().unwrap_or(0);
+            let v = total.saturating_add(exit);
+            for &m in &members {
+                values[m] = v;
+            }
+        }
+    }
+    values[0]
+}
+
+/// The calls `i` makes, as instances: whom each may run, the givings its
+/// parameters stand under there, and the types they stand under. `deepest`
+/// walks these on a heap stack, so no call chain, however long its ways
+/// grow, is walked on the call stack.
+fn deep_children(
+    x: &mut Cx,
+    i: Di,
+    cand: &BTreeMap<(u32, String), BTreeSet<Di>>,
+    flow: &Flow,
+    binds: &HashMap<String, Di>,
+    types: &Bound,
+) -> Vec<(Di, HashMap<String, Di>, Bound)> {
+    let mut out = Vec::new();
     if let Some(sites) = flow.sites.get(&i) {
         for site in sites {
             let Some(c) = &site.callee else { continue };
             let call = &site.call;
             let d = x.s.d(*c);
-            let with = x.s.i(call).bound.clone();
-            let with: Bound = with.iter().flat_map(|b| b.iter()).map(|(n, t)| (*n, x.s.subst(t, types))).collect();
+            let with_raw = x.s.i(call).bound.clone();
+            let with: Bound = with_raw.iter().flat_map(|b| b.iter()).map(|(n, t)| (*n, x.s.subst(t, types))).collect();
+            let gens_c = x.s.d(*c).gens.clone();
+            let with = enriched(x, &with, &gens_c, x.s.d(*c).m);
             if let Some(next) = &site.next {
                 let of = x.s.subst(next, types);
                 for g in super::ways::runs(x.s, *c, Some(&of)) {
-                    let with = Bound::from([("Self", of.clone())]);
-                    below = below.max(deepest(x, g, frames, cand, flow, &HashMap::new(), &with, way));
+                    out.push((g, HashMap::new(), Bound::from([("Self", of.clone())])));
                 }
             } else if d.interface.is_some() {
                 let b = flow.child(x, i, site, *c, binds);
-                for g in super::ways::runs(x.s, *c, with.get("Self")) {
-                    below = below.max(deepest(x, g, frames, cand, flow, &b, &with, way));
+                // A receiver `f.of(to)` of a `fields::[S]()` loop stands for
+                // some field of the concrete `S` in the bound: every field
+                // type of `S` is a receiver it may run on.
+                let field_of: Option<T> = with.get("Self").and_then(|s| {
+                    if !matches!(s, T::Gen(_)) {
+                        return None;
+                    }
+                    let from_field = with.values().find_map(|v| {
+                        let v = v.deref().clone();
+                        (v.n() == "Field").then(|| v.arg(0).clone())
+                    });
+                    let from_caller = x.s.d(i).gens.iter().find_map(|(g, bounds)| {
+                        bounds.iter().any(|b| b.starts_with("fields[")).then(|| types.get(g).cloned()).flatten()
+                    });
+                    from_field.or(from_caller)
+                        .or_else(|| with.get(&crate::base::name::name("S")).cloned())
+                        .or_else(|| types.get(&crate::base::name::name("S")).cloned())
+                        .filter(|s| s.decl().is_some() && !s.has_gen())
+                });
+                if let Some(s_ty) = field_of {
+                    let fields = x.s.members(&s_ty.clone());
+                    if !fields.is_empty() {
+                        for (_, ft) in &fields {
+                            for g in super::ways::runs(x.s, *c, Some(ft)) {
+                                let mut w2 = with.clone();
+                                w2.insert(crate::base::name::name("Self"), ft.clone());
+                                if let Some(pat) = x.s.d(g).self_type.clone() {
+                                    let mut bb = Bound::new();
+                                    if x.s.unify(&pat, ft, &mut bb) {
+                                        for (k, v) in bb {
+                                            w2.entry(k).or_insert(v);
+                                        }
+                                    }
+                                }
+                                out.push((g, b.clone(), w2));
+                            }
+                        }
+                    } else {
+                        for g in super::ways::runs(x.s, *c, with.get("Self")) {
+                            out.push((g, b.clone(), with.clone()));
+                        }
+                    }
+                } else {
+                    for g in super::ways::runs(x.s, *c, with.get("Self")) {
+                        out.push((g, b.clone(), with.clone()));
+                    }
                 }
             } else if d.node.n == "type_item" {
                 match flow.value(x, i, &site.via, binds) {
                     Some(g) => {
                         let b = flow.child(x, i, site, g, binds);
-                        below = below.max(deepest(x, g, frames, cand, flow, &b, &with, way));
+                        out.push((g, b, with.clone()));
                     }
                     None => match cand.get(&(d.m.0, d.name.to_string())) {
                         Some(set) if !set.is_empty() => {
                             for g in set.clone() {
-                                below = below.max(deepest(x, g, frames, cand, flow, &HashMap::new(), &Bound::new(), way));
+                                out.push((g, HashMap::new(), Bound::new()));
                             }
                         }
-                        _ => below = below.max(deepest(x, *c, frames, cand, flow, &HashMap::new(), &Bound::new(), way)),
+                        _ => out.push((*c, HashMap::new(), Bound::new())),
                     },
                 }
             } else {
                 let b = flow.child(x, i, site, *c, binds);
-                below = below.max(deepest(x, *c, frames, cand, flow, &b, &with, way));
+                out.push((*c, b, with.clone()));
             }
         }
     } else {
@@ -1318,8 +1679,8 @@ fn deepest(
             Some(c) => c.iter().copied().collect(),
             None => {
                 let mut v = vec![];
-                if let Some(b) = x.s.known(i).body.clone() {
-                    crate::base::ast::each_expr(&b, &mut |e| v.extend(e.call().and(x.s.i(e).func)));
+                if let Some(bd) = x.s.known(i).body.clone() {
+                    crate::base::ast::each_expr(&bd, &mut |e| v.extend(e.call().and(x.s.i(e).func)));
                 }
                 v
             }
@@ -1329,15 +1690,14 @@ fn deepest(
             match cand.get(&(d.m.0, d.name.to_string())).filter(|_| d.node.n == "type_item") {
                 Some(set) if !set.is_empty() => {
                     for g in set.clone() {
-                        below = below.max(deepest(x, g, frames, cand, flow, &HashMap::new(), &Bound::new(), way));
+                        out.push((g, HashMap::new(), Bound::new()));
                     }
                 }
-                _ => below = below.max(deepest(x, c, frames, cand, flow, &HashMap::new(), &Bound::new(), way)),
+                _ => out.push((c, HashMap::new(), Bound::new())),
             }
         }
     }
-    way.pop();
-    below.saturating_add(frame_of(x, i, types, frames).unwrap_or(u64::MAX))
+    out
 }
 
 /// Where memory keeps rows apart, a program of several domains says whose rows it allocates.

@@ -1,0 +1,20 @@
+// run-tests must name this module as refused (a block arm inside a match
+// expression, faults 1) instead of dropping it in silence: 0 ran is a lie.
+fn pick(n: u32) -> optional[u32] {
+    if n == 0 { return .none; }
+    return .some(n);
+}
+fn val(n: u32) -> u32 {
+    let x = pick(n);
+    let y: u32 = match x {
+        .some(v) => v;
+        .none => {
+            let z: u32 = 7;
+            z
+        }
+    };
+    return y;
+}
+fn t1() -> bool on test {
+    return val(3) == 3 && val(0) == 7;
+}

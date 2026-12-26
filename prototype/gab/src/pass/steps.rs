@@ -38,20 +38,65 @@ struct Sizes<'a> {
     fns: HashMap<String, Di>,
 }
 
+/// Bytes of a plain value where they are constant, with the padding of
+/// `Sem::layout` for the shapes that reach here (literal lengths only).
+fn plain_size(s: &Sem, t: &T) -> Option<u64> {
+    fn up(v: u64, a: u64) -> u64 {
+        if a <= 1 { v } else { v.div_ceil(a).saturating_mul(a) }
+    }
+    match t {
+        T::Ref(..) => Some(8),
+        T::N("bool", ..) => Some(1),
+        T::N(n, ..) if crate::sem::ty::is_int(n) => Some((crate::sem::ty::width(n).div_ceil(8) as u64).max(1)),
+        T::N("bf16", ..) => Some(2),
+        T::N("f8_wide", ..) => Some(1),
+        T::N(n, ..) if crate::sem::ty::is_float(n) && *n != "flushed" => Some((crate::sem::ty::width(n) / 8) as u64),
+        T::Tuple(ps) => {
+            let mut off: u64 = 0;
+            let mut al: u64 = 1;
+            for (_, f) in &**ps {
+                let (sz, a2) = (plain_size(s, f)?, {
+                    let mut a = 1u64;
+                    let mut cur = f;
+                    while let crate::sem::ty::T::Ref(_, x) = cur.deref() { cur = x; let _ = cur; }
+                    a
+                });
+                let _ = (sz, a2);
+                off = off.saturating_add(plain_size(s, f)?);
+                al = al.max(1);
+            }
+            Some(up(off, al))
+        }
+        T::N(..) => {
+            let i = t.decl()?;
+            let d = s.d(i);
+            if !matches!(d.kind, "record" | "layout") {
+                return None;
+            }
+            let mut off: u64 = 0;
+            for x in s.members_of(i, t) {
+                off = off.saturating_add(plain_size(s, &x)?);
+            }
+            Some(off)
+        }
+        _ => None,
+    }
+}
+
 /// Bytes of a value, at most: what an opaque type of the library holds in place counts as 256.
 fn bytes(s: &Sem, t: &T) -> Option<Steps> {
     match t {
         T::N("optional", a, ..) => Some(8 + bytes(s, a.first()?)?),
         T::Array(n, t) => Some(n.parse::<Steps>().ok()?.saturating_mul(bytes(s, t)?)),
         T::Slice(_) => Some(16),
-        T::N(..) if s.size(t).is_none() => {
+        T::N(..) if plain_size(s, t).is_none() => {
             let i = t.decl()?;
             if s.d(i).has("opaque") {
                 return Some(256);
             }
             s.members_of(i, t).iter().map(|x| bytes(s, x)).sum()
         }
-        _ => s.size(t).map(Steps::from),
+        _ => plain_size(s, t).map(Steps::from),
     }
 }
 

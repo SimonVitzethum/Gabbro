@@ -1171,6 +1171,15 @@ fn replay(p: &Prog) -> Vec<String> {
     for st in &mut states {
         apply_defers(st, false, &mut findings);
     }
+    // A loan still outstanding when the program ends was never waited for,
+    // taken back or freed: the memory it lent is never given back.
+    for st in &states {
+        for (place, s) in &st.loan {
+            if matches!(s, LS::TicketB | LS::TicketV | LS::Moving | LS::Quarantine) {
+                bad(&mut findings, format!("loan {place} still {s:?} at the end"));
+            }
+        }
+    }
     findings
 }
 

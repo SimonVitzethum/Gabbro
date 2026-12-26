@@ -50,6 +50,24 @@ pub fn sources(d: &Doc, files: &[(String, String)]) -> Vec<Src> {
     for (f, text) in files {
         all.push(Src::new(f, 0, text.clone()));
     }
+    // The document already carries every program file as its own block; a file
+    // given on the command line must not stand twice, or its declarations are
+    // counted twice (name-twice on a project declaration).
+    if !files.is_empty() {
+        let head = rx(r"^// [\w/]+\.gab(, continued)?$");
+        let given: Vec<String> = all
+            .iter()
+            .filter(|s| s.file.to_string() != DOCUMENT)
+            .map(|s| piece_body(head, &s.text).trim_end_matches('\n').to_string())
+            .collect();
+        all.retain(|s| {
+            if s.file.to_string() != DOCUMENT {
+                return true;
+            }
+            let Some((first, _)) = s.text.split_once('\n') else { return true };
+            !(head.full(first).is_some() && given.iter().any(|t| t == piece_body(head, &s.text).trim_end_matches('\n')))
+        });
+    }
     all.push(Src::new("hidden", 0, HIDDEN.into()));
     all.push(Src::new("locks", 0, LOCKS.into()));
     let of = |t: &str, c: &str, w: &str| format!("implement Printed for {t} {{ fn printed(self: &Self) -> [1]Part from self costs 16 {{ return [.{c}(*self as {w})]; }} }}\n");
@@ -234,6 +252,14 @@ const HIDDEN: &str = "// gabbro/hidden.gab
 pub fn own.free_empty[E: type](self: own[[]optional[E], H]) \
 requires forall i in 0 ..< self.len: !self[i].is_some();
 ";
+
+/// The piece without its `// file.gab` head line, if it has one.
+fn piece_body<'a>(head: &crate::base::rx::Rx, text: &'a str) -> &'a str {
+    match text.split_once('\n') {
+        Some((first, body)) if head.full(first).is_some() => body,
+        _ => text,
+    }
+}
 
 fn cut(text: &str, line: usize, all: &mut Vec<Src>) {
     let lines: Vec<&str> = text.split('\n').collect();

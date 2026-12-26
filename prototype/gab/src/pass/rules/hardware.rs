@@ -66,7 +66,7 @@ fn atomic_widths(x: &mut Cx, i: Di, d: &Decl) {
 }
 
 /// An atomic of more than 8 bytes, or of 16 where the program asks for that.
-fn wide_atomic(s: &Sem, t: &T, double: bool) -> Option<T> {
+fn wide_atomic(s: &mut Sem, t: &T, double: bool) -> Option<T> {
     if t.n() == "atomic" && s.size(t.arg(0)).unwrap_or(0) > if double { 16 } else { 8 } {
         return Some(t.clone());
     }
