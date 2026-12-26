@@ -8,7 +8,7 @@
 use std.bytes.Source, std.bytes.Target, std.files, std.list.List, std.sockets, std.sockets.Address;
 use std.sockets.Packets, std.text;
 
-declare app: domain(memory: 64 << 20);
+declare app: domain(memory: 64 * MiB);
 
 const SERVER: u32 = 0x0808_0808;
 const PORT: u16 = 53;

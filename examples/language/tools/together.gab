@@ -3,7 +3,7 @@
 
 use std.files, std.list.List, std.programs.Running, std.text;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 const MOST_BYTES: usize = 1 << 16;
 const DAY: u64 = 24 * 3600;

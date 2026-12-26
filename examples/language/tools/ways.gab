@@ -3,7 +3,7 @@
 
 use std.files, std.ranking.Ranking;
 
-declare app: domain(memory: 1 << 20);
+declare app: domain(memory: 1 * MiB);
 
 record Road { from: usize; to: usize; length: u32; }
 

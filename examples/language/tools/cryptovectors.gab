@@ -4,7 +4,7 @@
 // (RFC 7748, RFC 5869, RFC 8446). Keys stand as secrets in a secret domain;
 // what a test compares under a secret is said through the declared reveal.
 
-declare app: domain(level: .secret, memory: 1 << 20);
+declare app: domain(level: .secret, memory: 1 * MiB);
 declare rawtag: tag_context(raw: true);
 declare namedctx: tag_context(both_sides: true);
 declare shown: reveal(from_level: .secret, by: judged, times: 8);

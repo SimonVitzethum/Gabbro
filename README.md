@@ -1,9 +1,8 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="dokumente/images/logo-dark.svg">
-  <img src="dokumente/images/logo.svg" alt="Gabbro logo: an angular G on a faceted hexagonal stone inside a ring of six cut stone blocks" width="128">
-</picture>
+<picture> <source media="(prefers-color-scheme: dark)" srcset="dokumente/images/logo-dark.svg"> <img
+src="dokumente/images/logo.svg" alt="Gabbro logo: an angular G on a faceted hexagonal stone inside a ring of six cut
+stone blocks" width="128"> </picture>
 
 # Gabbro
 
@@ -25,11 +24,11 @@ environment. Everything else is carried by the language: memory safety, race fre
 contracts and invariants, time and memory bounds, isolation and information flow — in concurrent runs too, on every
 supported target.
 
-The checker decides everything that can be written: every clause lies in a decidable clause language and is decided
-completely — true, and the program is accepted; false, and it is refused with a counterexample; not decided within the
-step limit the program states, and it is refused by that name. No clause is checked at run time unless the program writes
-that check itself, with the path taken when it fails. There is no `unsafe`, no integer → pointer cast and no assembly;
-memory from outside comes as a region, never from a number.
+Every clause that can be written goes to the checker, and it gives one of three answers: true, and the program is
+accepted; false, and it is refused with a counterexample; not decided within the step limit the program states, and it
+is refused by that name. The first two are right by theorem. No proof of a clause is ever asked for, and no clause is
+checked at run time unless the program writes that check itself, with the path taken when it fails. There is no
+`unsafe`, no integer → pointer cast and no assembly; memory from outside comes as a region, never from a number.
 
 What acceptance means is one statement in Lean, the **goal theorem** `GabbroGoal`: for every program text the checker
 accepts and every run of it, on every machine of the model, every guarantee holds. Any run of an accepted program that
@@ -43,17 +42,17 @@ program's own logic.
 
 ## Status
 
-The verified part is one Lean 4 package, [`core/`](core/) (1 044 Lean files, about 222 000 lines, on Mathlib).
+The verified part is one Lean 4 package, [`core/`](core/), on Mathlib.
 
 | Part | Where | State |
 |---|---|---|
-| **The trusted base** — everything a reader must trust | [`core/Core/Trusted/`](core/Core/Trusted/) without `Proofs/` | About 22 600 lines, capped by a size guard. Machines A (a state machine with per-step guarantees), B (an event graph with happens-before, independent of A) and S (x86-64, for fuzzing and the bootstrap proof), the declaration semantics, and the goal statement `GabbroGoal`. Imports only Mathlib. |
+| **The trusted base** — everything a reader must trust | [`core/Core/Trusted/`](core/Core/Trusted/) without `Proofs/` | Capped by a size guard of the build. Machines A (a state machine with per-step guarantees), B (an event graph with happens-before, independent of A) and S (x86-64, for fuzzing and the bootstrap proof), the declaration semantics, and the goal statement `GabbroGoal`. Imports only Mathlib. |
 | **The goal statement** | [`Goal/Statement.lean`](core/Core/Trusted/Goal/Statement.lean), [`Goal/StatementNonVacuous.lean`](core/Core/Trusted/Goal/StatementNonVacuous.lean) | Stated: refinement of the ideal run, the safety legs over A and B, noninterference (timed and probabilistic), progress, determinism, portability, sequential consistency, faithful effects. `NonVacuous` requires every leg to be exercised and every refusal to happen, so the goal cannot hold trivially. Open items are listed in [PERFECT-MODEL §2](dokumente/PERFECT-MODEL.md). |
 | **Every leg for the first stage** | [`core/Core/Lang/M0a/`](core/Core/Lang/M0a/) | Proved: `stage_legs : GabbroLegs stage`, every leg of the goal except `NonVacuous`, for every accepted program of a small first language (arithmetic, branch, bounded loop, allocation, load and store, free, send and receive), on the three standard axioms. |
-| **The whole goal** | `core/Core/Lang/` | Open: `goal_satisfiable : ∃ M, GabbroGoal M` needs a language with a form for every kind of step (M₀.0b). |
+| **The whole goal** | `core/Core/Lang/` | Open: `goal_satisfiable : ∃ M, GabbroGoal M` needs a language with a form for every kind of step (M₀.0b); it is proved again as the language grows, last at M12. |
 | **The language forms** | `core/Core/Lang/` | The forms of the first stage, translated into core text with a proved theorem; the rest is open (M₀.0b, M₀.1). |
-| **The checker** | `core/Core/Lang/M0a/` | `accepts` of the first stage is a computed function that accepts or refuses; the checker of the whole language is open (M₀.3). |
-| **The compiler** | — | Not started: a translation to x86-64 with a proof per language form, a first compiler in Gabbro built by it, then the full compiler written in Gabbro, for x86-64, AArch64 and RISC-V 64 through target tables. |
+| **The checker** | `core/Core/Lang/M0a/` | `accepts` of the first stage is a computed function that accepts or refuses; the checker of the whole language is open (M₀.3a, M₀.3); its program in Gabbro is step K. |
+| **The compiler** | — | Not started: a translation to x86-64 with a proof per form (T1), a first compiler C1 in Gabbro (T3), then the end compiler in Gabbro through an IR and target tables (E1 to E5). |
 | **The prototype** (temporary) | [`prototype/`](prototype/) | A checker and a test compiler in Rust, only for trying, testing and planning the language. Not verified, no part of the trusted base; deleted when the checker and compiler of the finished model exist. |
 
 ## How it works
@@ -64,14 +63,14 @@ it.
 
 **Small machines that catch errors.** Machines A and B are small, safe abstractions — at most an abstract CPU:
 contexts, memory cells with handles and generations, accesses and fences, locks, questions and answers to the outside,
-domains, a clock, budgets, keys and nonces. Almost every error the full machine could make — an out-of-bounds or stale
-access, a race, leaked or forged authority, a downward flow, a secret left behind, a reused nonce, an exceeded budget —
-has a visible image in A or B. Every leg of the goal is stated over A and again over B, written independently, so one
-machine's blind spot is not the goal's.
+domains, a clock, budgets, keys and their numbers. Almost every error the full machine could make — an out-of-bounds
+or stale access, a race, leaked or forged authority, a downward flow, a secret left behind, a number used twice with a
+key, an exceeded budget — has a visible image in A or B. Every leg of the goal is stated over A and again over B,
+written independently, so one machine's blind spot is not the goal's.
 
 **Core text and forms.** The goal fixes only the *core text* of a program: one instruction, declaration or clause per
-line. The richer language forms (blocks, loops, regions, calls) live outside the trusted base and are translated into
-core text with a proved theorem per form. A wrong translation can change what a program computes, never break a
+line. The richer language forms (blocks, loops, regions, functions) live outside the trusted base and are translated
+into core text with a proved theorem per form. A wrong translation can change what a program computes, never break a
 guarantee: every leg holds over the core text the checker and compiler actually read.
 
 **Four assumptions, nothing else.** The goal assumes the user's program logic, the Lean kernel, the hardware rows a
@@ -81,8 +80,7 @@ work of the model, not an accepted gap.
 **No witnesses, no shortcuts.** Guarantees come from theorems about all programs. There is no `sorry`, no
 `native_decide`, no `axiom`; every premise bundle that could be contradictory carries a proved satisfiability lemma.
 
-<details>
-<summary><b>Glossary</b></summary>
+<details> <summary><b>Glossary</b></summary>
 
 | Term | Meaning |
 |---|---|
@@ -125,7 +123,8 @@ The last command should print exactly the three standard axioms:
 ```
 
 The full acceptance — the build with its guards, the pinned elaboration budget, build times, type and axioms of the
-proved goal theorems, and an independent recheck of the whole export by the verified checker con-leche — is `./instrumente/abnahme.py`.
+proved goal theorems, and an independent recheck of the whole export by the verified checker con-leche — is
+`./instrumente/abnahme.py`.
 
 What the axiom list can't tell you is whether the *statement* is the right one. That is the part worth reading:
 [`Goal/Statement.lean`](core/Core/Trusted/Goal/Statement.lean) and the coverage table in
@@ -140,59 +139,60 @@ The order of [PERFECT-MODEL §8](dokumente/PERFECT-MODEL.md); each step is merge
 | **H** Hygiene | tier 1 holds definitions and statements only | done |
 | **M₀.0a** The minimal language | every leg but `NonVacuous` for every accepted program of a minimal language | done |
 | **M₀.0b** Every step kind | a form for every kind of step; `goal_satisfiable : ∃ M, GabbroGoal M` | in progress |
-| **M₀.1** Syntax | the forms in `Lang/`, outside the trusted base, with a proved translation per form | open |
-| **M₀.2** Fragments | every form elaborates into a fragment of instructions with its interface | open |
-| **M₀.3** Checker | `accepts` decides every clause or refuses | open |
-| **M₀.4** Preservation | one invariant kept by every instruction, outside step, crash and fault | open |
-| **M₀.5** Relational and liveness legs | noninterference, refinement, progress, determinism, probability for all programs | open |
-| **G2–G6** | clause kinds, erasure and time isolation, stack and cost bounds, the ideal run, modules and attestation | open |
+| **P** Probe | the Lean kernel evaluates `translate f = bytes` and `confirm` for one function of about 200 lines, within its limits | open |
+| **D** Duties | what platform and host owe stands in rows, in the contract of the OS, or is shown by the start code | open |
+| **M₀.0c** State | calls, interrupts, sleep, address spaces and the other extensions of the machines' state; the leg on keys in its general form | open |
+| **M₀.3a** Clause core | clauses, `confirm` and its theorem | open |
+| **M₀.1** Forms | the forms of the language in six groups, outside the trusted base, each with its translation proved | open |
+| **M₀.1L** Views | functions and invariants of a program as Lean functions, for proofs about it | open |
+| **M₀.2, M₀.3** Interfaces, checker | the meaning of a function by its interface; `accepts` for the whole language | open |
+| **M₀.4, M₀.5** Legs | one invariant kept by every step; noninterference, refinement, progress, determinism, probability | open |
+| **G2–G6** | clause kinds, erasure and isolation in time, bounds of stack and cost, the ideal run, modules and attestation | open |
 | **M12** Closing | every promise item stated and proved | open |
+| **T1–T3** Bootstrap | `translate` to x86-64, `confirm` as a program, the first compiler C1, its bytes accepted once by the Lean kernel | open |
+| **K** Checker | the end checker in Gabbro, proved for every input | open |
+| **E1–E5** End compiler | the IR, the table of x86-64, the end compiler in Gabbro, proved for every input; its bytes; further targets | open |
 
-After the model: the seed chain to machine bytes, then the compiler written in Gabbro, then a kernel written in Gabbro
-— with no assembly anywhere.
+After that comes a kernel written in Gabbro, with no assembly anywhere.
 
 ## FAQ
 
-<details>
-<summary><b>Can I use Gabbro today?</b></summary>
+<details> <summary><b>Can I use Gabbro today?</b></summary>
 
 No. There is no compiler and no checker you can run on a program. What you can do today is read the goal statement,
-rebuild the model and check what is proved.
-</details>
+rebuild the model and check what is proved. </details>
 
-<details>
-<summary><b>How does it differ from Rust, Dafny, F* or Verus?</b></summary>
+<details> <summary><b>How does it differ from Rust, Dafny, F* or Verus?</b></summary>
 
 Rust's type system gives memory safety but stops at `unsafe` and says nothing about contracts or cost. Dafny, F\* and
 Verus can prove far more than Gabbro's checker decides, at the price of writing specifications and proofs yourself.
-Gabbro sits between them: a fixed, decidable set of properties that the checker decides for every program, so you owe
-no proof for them, and one theorem that says what acceptance means.
-</details>
+Gabbro sits between them: you write clauses and never a proof of one, a clause the checker cannot decide is refused, and
+one theorem says what acceptance means. </details>
 
-<details>
-<summary><b>What is a "named assumption"?</b></summary>
+<details> <summary><b>What is a "named assumption"?</b></summary>
 
 Something nobody can prove: that a CPU behaves like its model, that a host OS keeps its declared contract. Each one is a
-catalogue row with a name; a program selects rows and never writes its own.
-</details>
+catalogue row with a name; a program selects rows and never writes its own. </details>
 
-<details>
-<summary><b>Why the name?</b></summary>
+<details> <summary><b>Why the name?</b></summary>
 
 Gabbro is a dark, coarse-grained rock that forms deep in the Earth's crust, under much of the ocean floor. A language
-meant to sit underneath kernels and compilers should be made of something like it.
-</details>
+meant to sit underneath kernels and compilers should be made of something like it. </details>
 
 ## Documentation
 
 | Read this | To learn |
 |---|---|
-| [PERFECT-MODEL.md](dokumente/PERFECT-MODEL.md) | the goal theorem, the model and the way there (binding) |
-| [PLAN-TRUSTED-BASE.md](dokumente/PLAN-TRUSTED-BASE.md) | the architecture of the trusted base and its legs |
-| [PLAN-COMPILER-READY.md](dokumente/PLAN-COMPILER-READY.md) | the way from the model to a kernel written in Gabbro |
+| [PERFECT-MODEL.md](dokumente/PERFECT-MODEL.md) | the goal theorem, the model and the way there (binding); its first part can be read by itself |
+| [MODEL-CRYPTO.md](dokumente/MODEL-CRYPTO.md) | its section 8.9: what is guaranteed about keys, for any cipher |
+| [MODEL-PROGRAM-PROOFS.md](dokumente/MODEL-PROGRAM-PROOFS.md) | its section 8.8: proofs in Lean about one program |
+| [PLAN-TRUSTED-BASE.md](dokumente/PLAN-TRUSTED-BASE.md) | what a reader must trust, and the table of the legs |
+| [PLAN-COMPILER-READY.md](dokumente/PLAN-COMPILER-READY.md) | requirements and their steps, checker and compiler as programs, cryptography as a library, the kernel |
 | [LANGUAGE.md](dokumente/LANGUAGE.md) | what the language is and why (no syntax) |
 | [SYNTAX.md](dokumente/SYNTAX.md) | the syntax, complete, with programs (design) |
+| [CLAUSE-SEARCH.md](dokumente/CLAUSE-SEARCH.md) | how the checker may search; replaceable, no part of the language |
 | [LOW-LEVEL-SYNTAX-PLAN.md](dokumente/LOW-LEVEL-SYNTAX-PLAN.md) | what model and compiler owe for kernels and accelerators |
+| [MACHINE-IR-PLAN.md](dokumente/MACHINE-IR-PLAN.md) | the IR and the machine layer of the end compiler |
 | [CREDITS.md](CREDITS.md) | which forms of the syntax come from which language |
 | [AGENTS.md](AGENTS.md) | the rules for working on the repository |
 

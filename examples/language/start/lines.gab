@@ -2,7 +2,7 @@
 
 use std.files.Reader, std.list.List;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 const LONGEST: usize = 4096;
 

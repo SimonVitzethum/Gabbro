@@ -1,7 +1,7 @@
 // A matrix whose extents are part of its type: a product of two that don't fit together is refused where it is written,
 // and no test of a shape is left at run time.
 
-declare app: domain(memory: 1 << 20);
+declare app: domain(memory: 1 * MiB);
 
 pub record Matrix[R: usize, C: usize] { cells: [R][C]f32; }
 

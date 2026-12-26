@@ -8,7 +8,7 @@
 // The buffer is lent to the dac for `.watched`: the program writes it while the dac reads it, and the fence
 // before the doorbell (`start`) is what orders the stores of a block against the dac's next pass.
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 const BLOCK: usize = 256;
 const STEREO: usize = 2 * BLOCK;

@@ -3,7 +3,7 @@
 
 use std.map.Item, std.map.Key, std.map.Map;
 
-declare app: domain(memory: 1 << 20);
+declare app: domain(memory: 1 * MiB);
 
 pub record Missing;
 

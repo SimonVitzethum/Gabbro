@@ -72,10 +72,10 @@ Rust is the largest source of the surface syntax and of the idea that ownership 
 | C | blocks in braces, `;`, compound assignment, most operators | `&`, `\|`, `^` and shifts are not mixed with other operators without parentheses |
 | C++ | the names of the orders of atomic accesses: `relaxed`, `acquire`, `release` | written `.relaxed`, `.acquire`, `.release` |
 
-Similar to, without a claim of origin: number types with a range and Ada's subtypes; `protocol` and session types; `uses`
-in a head and effect systems; `on grid` and the grids of accelerator languages.
+Similar to, without a claim of origin: number types with a range and Ada's subtypes; `protocol` and session types;
+`uses` in a head and effect systems; `on grid` and the grids of accelerator languages.
 
-The reference procedure that decides clauses (SYNTAX.md, section 22.7) puts known methods together: search that learns
+The search described in CLAUSE-SEARCH.md puts known methods together: search that learns
 a clause from each contradiction, the simplex method with bounds, Bland's rule, Gomory cuts, and instances of properties
 of arrays at index terms.
 

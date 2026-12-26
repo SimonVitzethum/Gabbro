@@ -1,0 +1,24 @@
+// A board whose accelerators start their groups in order, so a kernel may wait
+// for the groups before its own (`.ordered_groups`): compute/ordered.gab. The
+// workstation has no such promise; a program that needs the order selects this
+// board instead. The drivers' contracts are the workstation's.
+
+use compute.ordered.OrderedBoard, platform.linux_x86_64;
+
+declare system_driver: party;
+
+declare cluster: platform(
+    like: linux_x86_64,
+    has: [
+        .unaligned_access,
+        .closed(.instruction_time),
+        .device_coherent,
+        .lend_in_place(gpu),
+        .copies_exactly(gpu),
+        .ordered_groups
+    ]
+);
+
+implement OrderedBoard for cluster {
+    declare gpu: accelerator(units: [unit(family: .ga100, window: .through(system_driver)), unit(family: .processor)]);
+}
