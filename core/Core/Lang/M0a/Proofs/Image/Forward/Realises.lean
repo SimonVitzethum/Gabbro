@@ -25,11 +25,6 @@ theorem start_begins {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain
     (by cases h.1), rfl,
     fun _ => .inr rfl, fun _ => rfl, fun _ _ _ h => by cases h.1⟩
 
-/-- The books of the start of A are empty. -/
-theorem startA_booked {code : Code} {decl : Decl} {dom : Ctx → Domain} {w : Loc → Nat} :
-    Booked decl (dom 0) [] (startA code dom w).ref :=
-  .start (fun _ => rfl) (fun _ => rfl) rfl ⟨rfl, rfl⟩
-
 /-- Without a durable region it does not matter what was found there. -/
 theorem startA_eq (code : Code) (dom : Ctx → Domain) (w w' : Loc → Nat) : startA code dom w = startA code dom w' := by
   have h : ∀ v : Loc → Nat, (fun l => if (State.empty dom none).inDurable l then v l else 0) = fun _ => 0 :=
@@ -40,12 +35,6 @@ namespace Forward
 
 variable {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {u : CSys} {r : Ref.Run}
   {Q : List (Option Deed) → Mid → Prop} {l : List (Option Deed)} {P : CSys → Prop}
-
-theorem Soon.ended (h : Soon code decl hw 0 .alone P u) (h' : ∀ u, P u → u.ref.ended 0 = false) :
-    u.ref.ended 0 = false := by
-  cases h with
-  | here h => exact h' _ h
-  | act _ h => exact h
 
 /-- The program has ended on A where the follower has. -/
 theorem Stage.ended (h : Stage code decl hw ρ t W Q l r u) : ∃ m, Q l m ∧ u.ref.ended 0 = m.over := by
@@ -95,12 +84,7 @@ theorem prog_forth (hp : p.Accepted) {h : Hw} {w : Loc → Nat} {es : List (Opti
   obtain ⟨⟨l, h1, h2⟩, _⟩ := main es hask u hrun
   obtain ⟨m, h3, h4⟩ := h2.ended
   obtain ⟨tr, s, t, h5, h6, h7, h8, h9⟩ := h3.thread
-  have hbook := books_run (D := domainsOfText p.text 0) H.calm H.form
-    startA_booked (fun es₁ es₂ v he hv => by
-        obtain ⟨⟨_, _, g⟩, _⟩ := main es₁ (fun a m b hab => hask a m (b ++ es₂) (by
-          rw [he, hab, List.append_assoc]
-          rfl)) v hv
-        exact g.world) hg hs u hrun
+  obtain ⟨hbook, hdom⟩ := prog_booked hp.toOk hsel hrun hg hs
   have hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined := own_keeps fun q hq => mine_own (h5.mine q hq)
   have hos := hostOf_ok M hp
   have hseen := prog_seen M hr ho hp hos hh h5.run hout
@@ -110,7 +94,7 @@ theorem prog_forth (hp : p.Accepted) {h : Hw} {w : Loc → Nat} {es : List (Opti
     ⟨fun k t' ht hk => ?_, fun h0 hst => ?_⟩⟩
   · rw [exchangesAll_eq, h5.shown, h1.ex]
     exact (List.filter_eq_self.mpr fun e _ => by rw [hdev]; rfl).symm
-  · rw [mine_bytes h5.mine, hbook.writes H.calm.main (hc.resolve_right fun h => by rw [hdev] at h; cases h)]
+  · rw [mine_bytes h5.mine, hbook.writes (hc.resolve_right fun h => by rw [hdev] at h; cases h)]
     rfl
   · by_cases h0 : c = 0
     · subst h0
@@ -130,7 +114,7 @@ theorem prog_forth (hp : p.Accepted) {h : Hw} {w : Loc → Nat} {es : List (Opti
       · rw [h7]
         exact hctx
       · rw [sdecl_domain]
-        exact hbook.dom.1.symm
+        exact (congrFun hdom 0).symm
     · cases ht
   · rw [h2.world.started] at hst
     exact absurd ((decide_eq_true_iff (p := c = 0)).mp hst) h0

@@ -31,25 +31,25 @@ structure Follower (crashes : Bool) (o : Mid) (Q : List (Option Deed) → Mid �
   asks : ∀ {l R B L z k K}, Q l ⟨R, B, L, .atom (.ask z) k, K, false⟩ → R.num z ≠ 0
   closes : ∀ {l R B L}, ¬ Q l ⟨R, B, L, .done, [], false⟩
 
-/-- Whether context 0 asked the question and has no answer since. -/
-def openStep (q : Nat) (b : Bool) : Step → Bool
-  | .ask c q' => if c = 0 ∧ q' = q then true else b
-  | .recv c m => if c = 0 ∧ m.qid = q then false else b
+/-- Whether context `me` asked the question and has no answer since. -/
+def openStep (me : Ctx) (q : Nat) (b : Bool) : Step → Bool
+  | .ask c q' => if c = me ∧ q' = q then true else b
+  | .recv c m => if c = me ∧ m.qid = q then false else b
   | .crash | .crashWarm => false
   | _ => b
 
 /-- The question is open after the steps. -/
-def Opened (q : Nat) (r : Ref.Run) : Bool := r.foldl (openStep q) false
+def Opened (me : Ctx) (q : Nat) (r : Ref.Run) : Bool := r.foldl (openStep me q) false
 
 /-- An answer comes only to an open question, and where the program looks for it. -/
 def Asked (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (es : List (Option CEv)) : Prop :=
-  ∀ es₁ m es₂, es = es₁ ++ some (.env (.recv 0 m)) :: es₂ → Opened m.qid (emitted CEv.emit es₁) = true ∧
+  ∀ es₁ m es₂, es = es₁ ++ some (.env (.recv 0 m)) :: es₂ → Opened 0 m.qid (emitted CEv.emit es₁) = true ∧
     ∃ v i q, ReachesBy (CStep code decl hw) u₀ es₁ v ∧ code.instr (v.ctl 0).pc = some i ∧ i.answerRead = some q ∧
       (v.ctl 0).reg q = m.qid
 
-variable {q : Nat} {r r' : Ref.Run} {b : Bool} {l l' : List (Option Deed)} {s : State}
+variable {me : Ctx} {q : Nat} {r r' : Ref.Run} {b : Bool} {l l' : List (Option Deed)} {s : State}
 
-theorem open_keep (h : ∀ c q', Step.ask c q' ∉ r) : r.foldl (openStep q) b = true → b = true := by
+theorem open_keep (h : ∀ c q', Step.ask c q' ∉ r) : r.foldl (openStep me q) b = true → b = true := by
   induction r generalizing b with
   | nil => exact id
   | cons x r ih =>
@@ -58,14 +58,14 @@ theorem open_keep (h : ∀ c q', Step.ask c q' ∉ r) : r.foldl (openStep q) b =
     cases x with
     | ask c q' => exact absurd (.head _) (h c q')
     | recv c m =>
-      replace h2 : (if c = 0 ∧ m.qid = q then false else b) = true := h2
+      replace h2 : (if c = me ∧ m.qid = q then false else b) = true := h2
       split at h2
       · cases h2
       · exact h2
     | crash | crashWarm => cases h2
     | _ => exact h2
 
-theorem open_ask : r.foldl (openStep q) b = true → b = true ∨ Step.ask 0 q ∈ r := by
+theorem open_ask : r.foldl (openStep me q) b = true → b = true ∨ Step.ask me q ∈ r := by
   induction r generalizing b with
   | nil => exact .inl
   | cons x r ih =>
@@ -73,12 +73,12 @@ theorem open_ask : r.foldl (openStep q) b = true → b = true ∨ Step.ask 0 q �
     rcases ih h1 with h2 | h2
     · cases x with
       | ask c q' =>
-        replace h2 : (if c = 0 ∧ q' = q then true else b) = true := h2
+        replace h2 : (if c = me ∧ q' = q then true else b) = true := h2
         split at h2
         · next h => rw [h.1, h.2]; exact .inr (.head _)
         · exact .inl h2
       | recv c m =>
-        replace h2 : (if c = 0 ∧ m.qid = q then false else b) = true := h2
+        replace h2 : (if c = me ∧ m.qid = q then false else b) = true := h2
         split at h2
         · cases h2
         · exact .inl h2
@@ -86,8 +86,8 @@ theorem open_ask : r.foldl (openStep q) b = true → b = true ∨ Step.ask 0 q �
       | _ => exact .inl h2
     · exact .inr (.tail _ h2)
 
-theorem opened_shut (h : Opened q r = false) (h' : ∀ c q', Step.ask c q' ∉ r') : Opened q (r ++ r') = false := by
-  cases hb : Opened q (r ++ r') with
+theorem opened_shut (h : Opened me q r = false) (h' : ∀ c q', Step.ask c q' ∉ r') : Opened me q (r ++ r') = false := by
+  cases hb : Opened me q (r ++ r') with
   | false => rfl
   | true =>
     rw [Opened, List.foldl_append] at hb
@@ -112,16 +112,22 @@ theorem since_asked (h : q ∉ asksOf (exs l)) : q ∉ (since l).asked :=
 variable {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {u v : CSys}
   {Q : List (Option Deed) → Mid → Prop} {o : Mid} {P : CSys → Prop} {es : List (Option CEv)} {e : Option CEv}
 
-theorem Soon.world (h : Soon code decl hw 0 .alone P u) (h' : ∀ u, P u → World decl hw.pageWords u.ref) :
-    World decl hw.pageWords u.ref := by
+theorem Soon.world {mo : Crowd} (h : Soon code decl hw me mo P u) (h' : ∀ u, P u → World decl hw.pageWords u.ref mo) :
+    World decl hw.pageWords u.ref mo := by
   cases h with
   | here h => exact h' _ h
   | act h => exact h
 
+theorem Soon.ended {mo : Crowd} (h : Soon code decl hw me mo P u) (h' : ∀ u, P u → u.ref.ended me = false) :
+    u.ref.ended me = false := by
+  cases h with
+  | here h => exact h' _ h
+  | act _ h => exact h
+
 /-- What the program does not notice does not lead it away. -/
-theorem Soon.near (h : Soon code decl hw 0 .alone P u)
-    (h' : ∀ u v, P u → Calmly decl hw u v → (v.ctl 0).pc = (u.ctl 0).pc → P v)
-    (h1 : Calmly decl hw u v) (h2 : (v.ctl 0).pc = (u.ctl 0).pc) : Soon code decl hw 0 .alone P v := by
+theorem Soon.near {mo : Crowd} (h : Soon code decl hw me mo P u)
+    (h' : ∀ u v, P u → Calmly decl hw u v me mo → (v.ctl me).pc = (u.ctl me).pc → P v)
+    (h1 : Calmly decl hw u v me mo) (h2 : (v.ctl me).pc = (u.ctl me).pc) : Soon code decl hw me mo P v := by
   cases h with
   | here h => exact .here (h' _ _ h h1 h2)
   | act _ g2 g3 g4 =>
@@ -138,7 +144,7 @@ inductive Stage (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : Re
   | ahead {R B L m p w k K} : Q l ⟨R.setMsg m (some w), B, L, k, K, false⟩ →
       Line code decl hw ρ t W ⟨R, B, L, .atom (.take m p) k, K, false⟩ u →
       (shownAnswer u.ref 0 (R.num p)).map Msg.payload = some w →
-      (since l).Of u.ref → Opened (R.num p) r = false →
+      (since l).Of u.ref → Opened 0 (R.num p) r = false →
       Stage code decl hw ρ t W Q l r u
 
 /-- The next stage, after the steps `r'`. -/

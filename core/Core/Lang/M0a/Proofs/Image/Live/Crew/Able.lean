@@ -266,8 +266,8 @@ theorem Rated.may (E : Home img os hw W) (T : Tagged img os hw W G tag) (O : Obl
       (fun o h4 => hflush o (h4 ▸ h3)) (fun g h4 => by
         have h5 := hz g h4
         rwa [hreg] at h5)
-    refine .inl ⟨fun h => hi (Option.some.inj (h3.symm.trans h)), _, _, .exec h1 h2 (h.kept.awake k t h1) (hrip ▸ h3) (E.firm.encodes _ _ h3) h4
-      (fun n _ => Nat.le_trans h5 (Nat.succ_le_succ (Nat.zero_le n))) (fun _ a => by
+    refine .inl ⟨fun h => hi (Option.some.inj (h3.symm.trans h)), _, _, .exec h1 h2 (h.kept.awake k t h1) (hrip ▸ h3)
+      (E.firm.encodes _ _ h3) h4 (fun n _ => Nat.le_trans h5 (Nat.succ_le_succ (Nat.zero_le n))) (fun _ a => by
         rw [h.kept.flushed]; exact List.not_mem_nil)
       (fun l o r h6 => .inr ?_) hstill⟩
     have h7 := (hcase.lands hself (h.kept.land _ hon.back.1) h3 (.inr (.inr (.inl ⟨l, r, h6⟩)))).1
