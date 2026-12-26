@@ -112,7 +112,9 @@ pub record Rings {
 
 pub union Result { bytes(usize in 0 ..= BLOCK); refused(host.Refused); }
 
-pub fn Rings.open() -> Rings else host.Refused uses allocate, ask host.system, wait confirmation {
+pub fn Rings.open() -> Rings else host.Refused
+    uses allocate, wait confirmation, ask blocks, ask calls.close, ask new_rings, ask ring_entries, ask ring_heads
+{
     let mut page = pages.allocate(1) else fail host.Refused(cause: calls.NO_ROOM);
     defer else page.free();
     let number = new_rings(OPERATIONS as u32, &mut page)?;
@@ -165,7 +167,7 @@ pub fn Rings.add(self: &mut Rings, file: files.Handle) -> File else Rejected[fil
 
 /// Gives the file back after the system has taken all operations so far; refused, to be tried again, while it has not.
 pub fn Rings.remove(self: &mut Rings, file: File) -> files.Handle else host.Refused
-    uses wait event, ask host.system
+    uses wait event, ask enter
 {
     self.submit(0)?;
     if self.heads.taken.load(.acquire) != self.asked { fail host.Refused(cause: calls.AGAIN); }
@@ -242,9 +244,7 @@ fn Rings.put(self: &mut Rings, code: Code, file: u32, at: u64, place: usize, cou
 
 /// Tells the system of all operations so far with one call, and returns when `least` have ended,
 /// or all if there are fewer.
-pub fn Rings.submit(self: &mut Rings, least: u32) else host.Refused
-    uses wait event, ask host.system
-{
+pub fn Rings.submit(self: &mut Rings, least: u32) else host.Refused uses wait event, ask enter {
     let fresh = self.asked -% self.heads.taken.load(.acquire);
     // What the system did not take yet stays in the ring and goes with the next call.
     let _ = enter(self.number, fresh, least.min(self.under_way() as u32), 1)?;
@@ -259,7 +259,7 @@ pub fn Rings.under_way(self: &Rings) -> usize ensures result <= OPERATIONS {
 
 /// Waits until an operation has ended. The operations go on after `until`; `stop` ends them.
 pub fn Rings.wait(self: &mut Rings, until: deadline) else Timeout
-    uses wait event, ask host.system, of ready
+    uses wait event, of ready, of ready.Waiting
 {
     if self.heads.answered.load(.acquire) != self.seen { return; }
     ready.wait(self.number, ready.READABLE, &mut self.page, until)?;
@@ -299,7 +299,7 @@ pub fn Rings.take(self: &Rings, done: &Done, target: &mut []u8) -> usize
 }
 
 /// The system ends what is under way by itself; the room stays with it.
-@ends pub fn Rings.close(mut self: Rings) uses ask host.system, wait confirmation {
+@ends pub fn Rings.close(mut self: Rings) uses wait confirmation, ask calls.close {
     calls.close_quietly(self.number);
     self.heads.free();
     self.entries.free();

@@ -5,7 +5,7 @@
 // slots[t % N] when t -% h is not N. The place is empty, so the assignment loses nothing. By rule 2 the store gives it
 // away.
 
-pub record Ring[T: type, N: usize] {
+pub record Ring[T: copied, N: usize] {
     slots: [N]T;
     @align(target.cache_line)
     head: atomic[usize];
@@ -17,13 +17,13 @@ pub record Ring[T: type, N: usize] {
 }
 
 /// The end that gives.
-pub record Sender[T: type, N: usize] { ring: own[common[Ring[T, N]]]; }
+pub record Sender[T: copied, N: usize] { ring: own[common[Ring[T, N]]]; }
 
 /// The end that takes.
-pub record Receiver[T: type, N: usize] { ring: own[common[Ring[T, N]]]; }
+pub record Receiver[T: copied, N: usize] { ring: own[common[Ring[T, N]]]; }
 
 /// An empty ring with room for `N` values, as its two ends.
-pub fn pair[T: type, N: usize]() -> (sender: Sender[T, N], receiver: Receiver[T, N]) else OutOfMemory
+pub fn pair[T: copied, N: usize]() -> (sender: Sender[T, N], receiver: Receiver[T, N]) else OutOfMemory
     requires bits.is_power_of_two(N)
     uses allocate
 {
@@ -52,9 +52,9 @@ pub fn Receiver.pop(self: &mut Self) -> T else Empty {
 }
 
 /// Ends the end, and the second of the two the ring, with what nobody has taken.
-@ends pub fn Sender.free[T: copied](self: Self) { self.ring.free(); }
+@ends pub fn Sender.free(self: Self) { self.ring.free(); }
 
-@ends pub fn Receiver.free[T: copied](self: Self) { self.ring.free(); }
+@ends pub fn Receiver.free(self: Self) { self.ring.free(); }
 
 /// The same for values that somebody must end: the second of the two gets the ring.
 @ends pub fn Sender.leave(self: Self) -> optional[own[Ring[T, N]]] { return self.ring.leave(); }

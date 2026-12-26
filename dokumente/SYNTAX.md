@@ -230,7 +230,7 @@ the refusals and what to do about each.
 <!-- reserved -->
 | Words | Written | Read |
 |---|---|---|
-| `use`, `pub` | `use net.ring;` | brings a module or declaration into scope; `pub` shows a declaration to other modules, `pub(folder)` to those of its folder (5) |
+| `use`, `pub`, `folder` | `use net.ring;` | brings a module or declaration into scope; `pub` shows a declaration to other modules, `pub(folder)` to those of its folder (5) |
 | `const`, `static` | `static x: atomic[u32] = atomic.new(0);` | a value known at compile time; a place for the whole run, whose type says how it is shared (11.1) |
 | `type`, `record`, `union`, `layout` | `union U { a(n: u8); b; }` | a name for a type; fields; exactly one of the cases; fields at fixed bytes (6) |
 | `fn` | `fn f(x: T) -> R else E { }` | a function that gives an `R` or fails with an `E` (7, 8) |
@@ -3267,7 +3267,7 @@ in [std/ring.gab](../std/ring.gab):
 
 ```gabbro
 // std/ring.gab, excerpt
-pub record Ring[T: type, N: usize] {
+pub record Ring[T: copied, N: usize] {
     slots: [N]T;
     @align(target.cache_line)
     head: atomic[usize];
@@ -5306,8 +5306,12 @@ pub fn table.set_leaf(self: &mut table, i: usize, frame: own[pages], allowed: ri
     ensures unchanged(self.level, self.entries)
     ensures else unchanged(self.level, self.entries);
 /// The same for pages that several entries name.
-pub fn table.set_common_leaf(self: &mut table, i: usize, frame: own[common[pages]], allowed: right)
-    else Rejected[own[common[pages]]]
+pub fn table.set_common_leaf(
+    self: &mut table,
+    i: usize,
+    frame: own[common[pages]],
+    allowed: right
+) else Rejected[own[common[pages]]]
     requires i < self.entries && frame.len == span(self.level)
     requires allowed == .read || allowed == .read_write
     ensures unchanged(self.level, self.entries)
@@ -8946,7 +8950,7 @@ the end of the text. No `IDENT` is one of the reserved words
 
 ```text
 after as assert at backwards bounded break check const continue costs declare decreases defer dyn else ensures
-exists fail false fn for forall from if implement in interface invariant layout lend let loop match mut needs on
+exists fail false fn for folder forall from if implement in interface invariant layout lend let loop match mut needs on
 out protocol pub record requires return static sum_of to true type uninit union use uses when while with
 ```
 

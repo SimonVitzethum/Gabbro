@@ -8,6 +8,10 @@ use std.linux.calls;
 pub const READABLE: u16 = 1;
 pub const WRITABLE: u16 = 4;
 
+/// The calls to the system that waiting makes.
+pub type Waiting = uses ask calls.ask_list, ask calls.change_list, ask calls.close,
+    ask calls.new_list, ask calls.new_timer, ask calls.poll_alone, ask calls.set_timer;
+
 /// Of the numbers below this one each has a place of its own to look at first, so a free one is found at once.
 const PLACES: usize = 4096;
 
@@ -37,7 +41,7 @@ const ONCE: u32 = 0x4000_0000;
 /// Waits until `file` is ready for `event`; it may also return early, so the caller tries and waits again. `page` is
 /// memory for the call.
 pub fn wait(file: u32, event: u16, page: &mut pages, until: deadline) else Timeout
-    uses read bell, write places, wait event, ask host.system
+    uses read bell, write places, wait event, of Waiting
 {
     let i = free_place(file) else {
         let _ = ask(file, event, page, until)?;
@@ -69,7 +73,7 @@ pub fn wait(file: u32, event: u16, page: &mut pages, until: deadline) else Timeo
 /// The same, but it returns only when the system has said that `file` is ready, so a call that waits may follow. The
 /// context is held meanwhile.
 pub fn wait_sure(file: u32, event: u16, page: &mut pages, until: deadline) else Timeout
-    uses wait event, ask host.system
+    uses wait event, ask calls.close, ask calls.new_timer, ask calls.poll_alone, ask calls.set_timer
 {
     loop bounded until {
         if ask(file, event, page, until)? { return; }
@@ -118,7 +122,7 @@ pub record Attendant {
 const ANSWERS: usize = 256;
 
 pub fn Attendant.open() -> Attendant else Failed
-    uses write bell, write lasting, allocate, wait event, ask host.system
+    uses write bell, write lasting, allocate, wait event, ask calls.close, ask calls.new_list
 {
     let answers = pages.allocate(1)?;
     defer else answers.free();
@@ -146,7 +150,7 @@ pub fn Attendant.close(self: Attendant) uses write bell, write places {
 
 /// Waits for whatever comes first, a second at most, and wakes whom it concerns. The system keeps the list and tells
 /// only what is ready, so the work grows with that and not with who waits.
-pub fn Attendant.serve(self: &mut Attendant) uses write places, wait event, ask host.system {
+pub fn Attendant.serve(self: &mut Attendant) uses write places, wait event, ask calls.ask_list {
     let count = calls.ask_list(self.list, &mut self.answers, 1000) else return;
     let bytes = self.answers.bytes();
     let size = behind_event() + 8;

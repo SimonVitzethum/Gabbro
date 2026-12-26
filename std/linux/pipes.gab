@@ -12,7 +12,7 @@ pub record Outgoing { half: sockets.Outgoing; }
 
 /// A pipe whose writing end is given away.
 pub fn incoming() -> (here: Incoming, there: files.Handle) else sockets.SocketError
-    uses allocate, ask host.system
+    uses allocate, ask calls.close, ask calls.pipe, ask calls.stop_waiting
 {
     let (reading, writing) = files.pipe()?;
     defer else writing.close();
@@ -21,17 +21,17 @@ pub fn incoming() -> (here: Incoming, there: files.Handle) else sockets.SocketEr
 
 /// A pipe whose reading end is given away.
 pub fn outgoing() -> (here: Outgoing, there: files.Handle) else sockets.SocketError
-    uses allocate, ask host.system
+    uses allocate, ask calls.close, ask calls.pipe, ask calls.stop_waiting
 {
     let (reading, writing) = files.pipe()?;
     defer else reading.close();
     return here: Outgoing(half: sockets.outgoing_of(writing)?), there: reading;
 }
 
-pub fn Incoming.close(self: Incoming) uses ask host.system { self.half.close(); }
+pub fn Incoming.close(self: Incoming) uses ask calls.close { self.half.close(); }
 
 /// The other program finds the end after what was written.
-pub fn Outgoing.close(self: Outgoing) uses ask host.system { self.half.close(); }
+pub fn Outgoing.close(self: Outgoing) uses ask calls.close { self.half.close(); }
 
 implement Reading for Incoming {
     fn source(self: &mut Self) -> sockets.Source from self { return self.half.source(); }

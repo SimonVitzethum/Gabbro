@@ -56,7 +56,12 @@ pub const MOST: usize = 16;
 
 /// Starts it. The new program holds the three streams and nothing else that is open here. What was given to it is
 /// closed in this one, also after a failure, so whoever reads the other end of a pipe finds its end.
-pub fn start(order: Order) -> Running else StartError uses allocate, wait event, ask host.system {
+pub fn start(order: Order) -> Running else StartError
+    uses allocate, wait event, ask calls.close, ask calls.new_timer, ask calls.poll_alone, ask calls.set_timer,
+        ask calls.list, ask calls.make_folder, ask calls.open, ask calls.pipe, ask calls.read, ask calls.remove,
+        ask calls.rename, ask calls.seek, ask calls.state, ask calls.sync, ask calls.twin, ask calls.write,
+        ask host.system
+{
     defer else order.close();
     return start_giving(order, List.create::[files.Handle](0)?)?;
 }
@@ -70,7 +75,10 @@ fn Order.close(self: Order) {
 /// The same; the new program holds `others` too, as its numbers 3, 4 and so on.
 pub fn start_giving(order: Order, mut others: List[files.Handle]) -> Running else StartError
     requires others.len <= MOST - 3
-    uses allocate, wait event, ask host.system
+    uses allocate, wait event, ask calls.close, ask calls.new_timer, ask calls.poll_alone, ask calls.set_timer,
+        ask calls.list, ask calls.make_folder, ask calls.open, ask calls.pipe, ask calls.read, ask calls.remove,
+        ask calls.rename, ask calls.seek, ask calls.state, ask calls.sync, ask calls.twin, ask calls.write,
+        ask host.system
 {
     defer { for file in others.take_all() { file.close(); } }
     defer else order.errors.close();
@@ -120,7 +128,7 @@ fn Stream.close(self: Stream) { match self { .given(handle) => handle.close(); _
 
 /// Waits until the program has ended, at most until `until`.
 pub fn Running.ended(self: &mut Running, until: deadline) else Timeout
-    uses wait event, ask host.system, of ready
+    uses wait event, of ready, of ready.Waiting, ask calls.look_at_end
 {
     loop bounded until {
         calls.look_at_end(self.number, &mut self.page) else fail Timeout();
@@ -132,7 +140,8 @@ pub fn Running.ended(self: &mut Running, until: deadline) else Timeout
 
 /// Waits for the end of the program. One that still runs at `until` is stopped where it stands.
 @ends pub fn Running.wait_or_stop(self: Running, until: deadline) -> Ending else host.Refused
-    uses wait event, ask host.system, of ready
+    uses wait event, of ready, of ready.Waiting, ask calls.close, ask calls.ending, ask calls.look_at_end,
+        ask calls.signal
 {
     let mut running = self;
     running.ended(until) else { }
@@ -141,7 +150,7 @@ pub fn Running.ended(self: &mut Running, until: deadline) else Timeout
 
 /// Stops the program where it stands, if it has not ended yet. Its own programs go on.
 @ends pub fn Running.stop(self: Running) -> Ending else host.Refused
-    uses wait event, ask host.system
+    uses wait event, ask calls.close, ask calls.ending, ask calls.signal
 {
     let mut running = self;
     defer {
@@ -160,6 +169,6 @@ const BY_ITSELF: u32 = 1;
 layout End { way: u32 at 8; number: u32 at 24; }
 
 /// Asks the program to end. It may take its time, or not follow.
-pub fn Running.ask_to_stop(self: &Running) uses ask host.system {
+pub fn Running.ask_to_stop(self: &Running) uses ask calls.signal {
     calls.signal(self.number, ASK) else { }
 }
