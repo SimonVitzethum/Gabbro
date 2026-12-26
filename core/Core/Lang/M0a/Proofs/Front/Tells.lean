@@ -143,6 +143,44 @@ theorem num_set {q v : Nat} (h : ∀ r, R.num r < wordBound) (r : Nat) : (R.set 
   · rw [set_num_ne _ _ hr]
     exact h r
 
+/-- The registers once the place of a lock is made and given its value. -/
+theorem Regs.Ready.placed {d ws : List Nat} {l x y a b v : Nat} (hR : R.Ready d) :
+    ((((({ ((R.took l l none).set n x).setArr l (some [0]) with key := upd R.key l true }.set (n + 1) 1).set (n + 2)
+      y).set n a).set (n + 2) b).setArr l (some ws) |>.gave l (some v)).Ready (d ++ [l]) := by
+  refine .of ?_ hR.words.msg (fun a => ?_) (fun a => ?_) fun a => ?_
+  · refine num_set (num_set (num_set (num_set fun r => ?_)))
+    exact num_set (R := R) (q := n) hR.words.num r
+  · show upd _ l none a = none
+    by_cases ha : a = l
+    · exact if_pos ha
+    · exact (if_neg ha).trans ((if_neg ha).trans ((if_neg ha).trans (hR.bare a)))
+  · show upd _ l none a = none
+    by_cases ha : a = l
+    · exact if_pos ha
+    · exact (if_neg ha).trans ((if_neg ha).trans (hR.mine a))
+  · show upd R.key l true a = true ↔ _
+    by_cases ha : a = l
+    · exact ⟨fun _ => List.mem_append_right _ (List.mem_singleton.mpr ha), fun _ => if_pos ha⟩
+    · rw [show upd R.key l true a = R.key a from if_neg ha, hR.key, List.mem_append, List.mem_singleton]
+      exact ⟨.inl, fun h => h.resolve_right ha⟩
+
+theorem Regs.Ready.refused_key {d : List Nat} {l : Nat} (hR : R.Ready d) :
+    ((R.took l l none).setArr l none).key = R.key :=
+  if_neg (by rw [show (R.took l l none).arr l = R.arr l from rfl, hR.bare]; exact nofun)
+
+/-- The registers once the place of a lock was refused and the lock given back. -/
+theorem Regs.Ready.unplaced {d : List Nat} {l x y z : Nat} (hR : R.Ready d) :
+    ((((((R.took l l none).set n x).setArr l none).set (n + 1) y).set (n + 2) z).gave l none).Ready d := by
+  refine .of (((hR.words.set n x).set (n + 1) y).set (n + 2) z).num hR.words.msg (fun a => ?_) (fun a => ?_)
+    fun a => ?_
+  · by_cases ha : a = l
+    · exact if_pos ha
+    · exact (if_neg ha).trans (hR.bare a)
+  · by_cases ha : a = l
+    · exact if_pos ha
+    · exact (if_neg ha).trans ((if_neg ha).trans (hR.mine a))
+  · exact (iff_of_eq (congrArg (· = true) (congrFun hR.refused_key a))).trans (hR.key a)
+
 /-- The lines that make the places of the locks and give them their values. -/
 theorem placeAll_tells : ∀ (ls : List (Nat × Nat)) (d : List Nat) {Q : List Exchange → End → Prop}
     {R : Regs}, (ls ≠ [] → wholePages 1 ≤ M) → R.Ready d → (d ++ ls.map Prod.fst).Nodup → 0 ∉ ls.map Prod.fst →
@@ -225,32 +263,15 @@ theorem placeAll_tells : ∀ (ls : List (Nat × Nat)) (d : List Nat) {Q : List E
           rw [upd_at] at h1
           have h1 := List.singleton_inj.mp ((hz _ _ _).symm.trans (Option.some.inj h1))
           subst h1
-          refine placeAll_tells ls (d ++ [l]) (Q := fun t e => Q (gotPlace l v ++ t) e) (fun _ => hM)
-            (.of ?_ hR.words.msg (fun a => ?_) (fun a => ?_) fun a => ?_)
+          refine placeAll_tells ls (d ++ [l]) (Q := fun t e => Q (gotPlace l v ++ t) e) (fun _ => hM) hR.placed
             (by rw [List.append_assoc]; exact hn) (fun h => h0 (List.mem_cons_of_mem _ h))
             (fun x hx => hv x (List.mem_cons_of_mem _ hx)) (fun h => hr (.placed h)) (fun h => hc (.placed h))
             fun h' hS => ?_
-          · refine num_set (num_set (num_set (num_set fun r => ?_)))
-            exact num_set (R := R) (q := n) hR.words.num r
-          · show upd _ l none a = none
-            by_cases ha : a = l
-            · exact if_pos ha
-            · exact (if_neg ha).trans ((if_neg ha).trans ((if_neg ha).trans (hR.bare a)))
-          · show upd _ l none a = none
-            by_cases ha : a = l
-            · exact if_pos ha
-            · exact (if_neg ha).trans ((if_neg ha).trans (hR.mine a))
-          · show upd R.key l true a = true ↔ _
-            by_cases ha : a = l
-            · exact ⟨fun _ => List.mem_append_right _ (List.mem_singleton.mpr ha), fun _ => if_pos ha⟩
-            · rw [show upd R.key l true a = R.key a from if_neg ha, hR.key, List.mem_append, List.mem_singleton]
-              exact ⟨.inl, fun h => h.resolve_right ha⟩
-          · have h2 := h (.placed h') (by rw [List.map_cons, ← List.singleton_append, ← List.append_assoc]; exact hS)
-            exact h2.mono fun t e hq => by rwa [← List.append_assoc]
+          have h2 := h (.placed h') (by rw [List.map_cons, ← List.singleton_append, ← List.append_assoc]; exact hS)
+          exact h2.mono fun t e hq => by rwa [← List.append_assoc]
     | notPlaced _ _ _ _ =>
       -- the memory is refused: the places made so far are given up
-      have hk1 : ((R.took l l none).setArr l none).key = R.key :=
-        if_neg (by rw [show (R.took l l none).arr l = R.arr l from rfl, hR.bare]; exact nofun)
+      have hk1 := hR.refused_key (l := l)
       refine tells_set (tells_in ?_ (tells_atom nofun (.inr (.inl rfl)) (fun hb => ?_) ⟨trivial, hq ⟨_, rfl⟩⟩
         fun ev S hd => ?_))
       · rw [isZero_reg (w := 0) (set_val _ word_pos), set_val _ (by exact one_lt_word)]
@@ -265,27 +286,16 @@ theorem placeAll_tells : ∀ (ls : List (Nat × Nat)) (d : List Nat) {Q : List E
         cases w with
         | some w => exact nomatch ((congrFun hk1 l).trans hk).symm.trans hw'.1
         | none =>
-        have hS : ∀ {x y z : Nat}, ((((((R.took l l none).set n x).setArr l none).set (n + 1) y).set (n + 2) z).gave l
-            none).Ready d := fun {x y z} => by
-          refine .of (((hR.words.set n x).set (n + 1) y).set (n + 2) z).num hR.words.msg (fun a => ?_) (fun a => ?_)
-            fun a => ?_
-          · by_cases ha : a = l
-            · exact if_pos ha
-            · exact (if_neg ha).trans (hR.bare a)
-          · by_cases ha : a = l
-            · exact if_pos ha
-            · exact (if_neg ha).trans ((if_neg ha).trans (hR.mine a))
-          · exact (iff_of_eq (congrArg (· = true) (congrFun hk1 a))).trans (hR.key a)
         have hd : ((madeOf d).drops ++ (madeOf d).backs).Nodup := by
           rw [show (madeOf d).drops ++ (madeOf d).backs = d ++ [] from rfl, List.append_nil]
           exact (List.nodup_append.mp hn).1
         have hi : ∀ {T : Regs}, T.Ready d → T.Idle ((madeOf d).drops ++ (madeOf d).backs) := fun h => by
           rw [show (madeOf d).drops ++ (madeOf d).backs = d ++ [] from rfl, List.append_nil]
           exact h.idle
-        refine ⟨(fine_close (E := fun _ => True) (madeOf_at d) hd (hi hS) hS.bare (fun l => (hS.key l).mp) fun _ =>
-          hM).at_,
+        refine ⟨(fine_close (E := fun _ => True) (madeOf_at d) hd (hi hR.unplaced) hR.unplaced.bare
+          (fun l => (hR.unplaced.key l).mp) fun _ => hM).at_,
           fun hl => ?_⟩
-        obtain ⟨w, hw2, ⟨h1, rfl⟩ | ⟨rfl, rfl⟩⟩ := (lines_close hd (hi hS)).mp hl
+        obtain ⟨w, hw2, ⟨h1, rfl⟩ | ⟨rfl, rfl⟩⟩ := (lines_close hd (hi hR.unplaced)).mp hl
         · exact ⟨trivial, hc (.cut hw2 (.inr ((List.prefix_append_right_inj [_, _, _]).mpr h1)))⟩
         · exact ⟨trivial, hr (.refused hw2)⟩
 

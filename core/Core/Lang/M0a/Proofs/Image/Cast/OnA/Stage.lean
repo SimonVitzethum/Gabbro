@@ -180,9 +180,10 @@ theorem Stage.go (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far W P) (h
 /-- A line does its exchanges. -/
 theorem Stage.does {ex : List Shown} {mk : List (Nat × Nat)}
     (h : Stage G code decl hw ρ t W P w X L σ a) (hs : a.ref.started d = true)
-    (hl : L d = ⟨R, B, N, .atom s k, K, false⟩) (hd : s.Does R ev V) {N' : List (Nat × Nat)}
-    (hc : Comes code decl hw a d ex mk ev (Lands G code decl hw ρ t W P w X L σ d ev ⟨V, B, N', k, K, false⟩)) :
-    Comes code decl hw a d ex mk ev (Stages G code decl hw ρ t W P w X L σ d ev ⟨V, B, N', k, K, false⟩) := by
+    (hl : L d = ⟨R, B, N, .atom s k, K, false⟩) (hd : s.Does R ev V) {B' : Nat → Nat}
+    {N' : List (Nat × Nat)}
+    (hc : Comes code decl hw a d ex mk ev (Lands G code decl hw ρ t W P w X L σ d ev ⟨V, B', N', k, K, false⟩)) :
+    Comes code decl hw a d ex mk ev (Stages G code decl hw ρ t W P w X L σ d ev ⟨V, B', N', k, K, false⟩) := by
   have ht := h.told d (h.member hs) (by rw [hl])
   rw [hl] at ht
   exact hc.mono fun b hb => h.lands hb fun _ => ht.act hd

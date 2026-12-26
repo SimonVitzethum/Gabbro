@@ -107,13 +107,4 @@ theorem Prog.Lone.preserved (hp : p.Lone) (M : CodeModel) (he : ∀ t, M.elabora
   rw [CodeModel.step, CodeModel.init, hcode]
   exact ⟨fun es u hg hn => hp.backEvents hw' hg hn, fun tr o hg hf => hp.there hw' hg hf⟩
 
-/-- Preservation in the terms of the goal: every accepted text is the core text of a program in order that never goes
-    wrong and, when it is the text of one context, has the runs of the model over the text. -/
-theorem model_preserves (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
-    (he : ∀ t, M.elaborate t = elaborateText t) {t : String} (h : M.accepts t = true) :
-    ∃ p : Prog, p.Ok ∧ p.text = t ∧ (∀ c ∈ p.contexts, p.Sound c) ∧ (p.code.alone = true → p.RunsAlike M) := by
-  rw [ha] at h
-  obtain ⟨p, hp, rfl⟩ := accepts_program h
-  exact ⟨p, hp, rfl, fun _ => hp.sound, fun h => Prog.Lone.preserved ⟨hp, h⟩ M he⟩
-
 end Gabbro.Core.Lang.M0a
