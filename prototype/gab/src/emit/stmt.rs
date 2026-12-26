@@ -489,6 +489,44 @@ fn stmt_let(f: &mut FnCtx, s: &S, b: &Bd, ty: &Option<Ty>, v: &Option<Ex>, end: 
         if !declared.as_ref().is_some_and(|d| matches!(&*plain(d), Tk::R(..))) {
             note_move(f, ve);
         }
+        // A wide let whose value is never read as a place of its own stands
+        // pending (`pending_lets` in func.rs): nothing is built and no slot
+        // is laid down here; the one move of it builds the value straight
+        // into that move's place. A wide let that is read goes straight
+        // into its own slot, with no temporary beside it.
+        if matches!(end, End::None) && !declared.as_ref().is_some_and(|d| matches!(&*plain(d), Tk::R(..))) {
+            if let Bd::V(name) = b {
+                if f.pending_ok.contains(&name.to_string()) {
+                    if let Some(s2) = f.pending.last_mut() {
+                        s2.insert(name.to_string(), ve.clone());
+                    }
+                    return Ok(());
+                }
+                let vt0 = declared.clone().unwrap_or_else(|| f.subst(&ty_of(&ve.ty)));
+                let ety0 = f.subst(&ty_of(&ve.ty));
+                let wide = size_align(&f.cx.p, &plain(&vt0), 0).map_or(false, |(s, _)| s > 16);
+                let same_ty = f.cx.llty(&plain(&ety0)).ok() == f.cx.llty(&plain(&vt0)).ok();
+                let plain_vt = plain(&vt0);
+                if wide
+                    && same_ty
+                    && matches!(&ve.k, K::Call(_) | K::Arr(_) | K::Rep(..))
+                    && !matches!(ntype(&plain_vt), "vec" | "group_memory" | "tile" | "view" | "offsets" | "passes")
+                    && lock_kind(&plain_vt).is_none()
+                    && atomic_inner(&plain_vt).is_none()
+                {
+                    let slot = temp(f, &vt0)?;
+                    let rootv = super::call::value_into(f, ve, &slot, &vt0)?;
+                    if let Some(rv) = rootv {
+                        if rv.fail.is_some() {
+                            let v2 = apply_end(f, end, rv, s.l)?;
+                            store_value(f, &vt0, &slot, &v2.v);
+                        }
+                    }
+                    f.bind_var(name, Binding { ty: vt0, place: slot });
+                    return Ok(());
+                }
+            }
+        }
         let mut val = if declared.as_ref().is_some_and(|d| is_storage(d)) && matches!(&ve.k, K::Lit(..)) {
             super::val::lit_as(f, ve, declared.as_ref().unwrap())?
         } else {
@@ -585,10 +623,76 @@ pub fn bind_place_parts(f: &mut FnCtx, parts: &[Bd], ty: &Ty, place: &str) -> R<
     Ok(())
 }
 
+/// Whether an expression reads the named place anywhere inside it. A wide
+/// right-hand side built straight into that place would overwrite the place
+/// it still has to read (an array rebuilt from its own elements). In the
+/// typed program a closure's captures stand as explicit arguments, so
+/// walking the arguments sees every read.
+fn reads_name(e: &Ex, root: &str) -> bool {
+    match &e.k {
+        K::Id(n) => &**n == root,
+        K::Call(c) => {
+            reads_name(&c.f, root)
+                || c.recv.as_ref().map_or(false, |r| reads_name(r, root))
+                || c.a.iter().any(|(_, a)| reads_name(a, root))
+        }
+        K::Arr(v) => v.iter().any(|x| reads_name(x, root)),
+        K::Gen(a, _) => reads_name(a, root),
+        K::Rep(a, b) | K::Bin(_, a, b) | K::Rng(_, a, b) | K::Orelse(a, b) => {
+            reads_name(a, root) || reads_name(b, root)
+        }
+        K::Un(_, a) | K::As(a, _) | K::Try(a) | K::Fld(a, _) => reads_name(a, root),
+        K::Idx(a, b) => reads_name(a, root) || reads_name(b, root),
+        K::Idxn(a, v) => reads_name(a, root) || v.iter().any(|x| reads_name(x, root)),
+        K::Lend(a, b, c) => reads_name(a, root) || reads_name(b, root) || reads_name(c, root),
+        K::Quant(_, _, r, b) | K::Sum(_, r, b) => reads_name(r, root) || reads_name(b, root),
+        _ => false,
+    }
+}
+
 fn stmt_assign(f: &mut FnCtx, s: &S, p: &Ex, op: &str, v: &Ex, end: &End) -> R<()> {
     let base_op = op.trim_end_matches('!').trim_end_matches('=');
     if base_op.is_empty() {
         note_move(f, v);
+    }
+    // A plain assignment to a named place builds a wide right-hand side
+    // straight into that place (the place's naming reads nothing, so the
+    // order against the right-hand side changes nothing).
+    if (base_op.is_empty() || op.starts_with('='))
+        && matches!(end, End::None)
+        && matches!(&p.k, K::Id(_))
+    {
+        let (pty, pplace) = place(f, p)?;
+        let ety = f.subst(&ty_of(&v.ty));
+        let wide = size_align(&f.cx.p, &plain(&pty), 0).map_or(false, |(s, _)| s > 16);
+        let same_ty = f.cx.llty(&plain(&ety)).ok() == f.cx.llty(&plain(&pty)).ok();
+        let is_pending = matches!(&v.k, K::Id(n) if f.pending_get(n).is_some());
+        // Building into the place the right-hand side reads would clobber
+        // what it still has to read; then the value is built apart and
+        // stored, as before. A pending let's right-hand side is the value
+        // that would be built in.
+        let reads_place = match &p.k {
+            K::Id(root) => {
+                let eff: Ex = match &v.k {
+                    K::Id(n) => f.pending_get(n).map_or_else(|| v.clone(), |(_, rhs)| rhs),
+                    _ => v.clone(),
+                };
+                reads_name(&eff, root)
+            }
+            _ => true,
+        };
+        if wide && (same_ty || is_pending) && !reads_place {
+            let rootv = super::call::value_into(f, v, &pplace, &pty)?;
+            if let Some(rv) = rootv {
+                if rv.fail.is_some() {
+                    let v2 = apply_end(f, end, rv, s.l)?;
+                    store_value(f, &pty, &pplace, &v2.v);
+                    return Ok(());
+                }
+                return check_checked(f, &rv, s.l);
+            }
+            return Ok(());
+        }
     }
     let mut val = value(f, v)?;
     val = apply_end(f, end, val, s.l)?;
@@ -675,17 +779,35 @@ fn stmt_return(f: &mut FnCtx, s: &S, v: &Option<Ex>, end: &End, err: &Option<Ex>
             for (i, (fname, fty)) in fields.iter().enumerate() {
                 if let Some((_, pe)) = parts.iter().find(|x| x.0.to_string() == fname.to_string()) {
                     note_move(f, pe);
-                    let pv = value(f, pe)?;
                     let lt = f.cx.llty(&t)?;
                     let fp = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i32 {i}"));
-                    let cv = super::bin::convert_val(f, pv, fty, s.l)?;
-                    store_value(f, fty, &fp, &cv.v);
+                    let _ = super::call::value_into(f, pe, &fp, fty)?;
                 }
             }
         }
         result = Some(Val::new(rt, slot));
     } else if let Some(ve) = v {
         note_move(f, ve);
+        // A wide result with no defer standing is built straight into the
+        // caller's out place: no local place of its own beside it. (With a
+        // defer standing the value is built after the defers run, as
+        // before, which the finish step below keeps.)
+        let rty = f.result_ty.clone();
+        let ety = f.subst(&ty_of(&ve.ty));
+        let wide = size_align(&f.cx.p, &plain(&rty), 0).map_or(false, |(s, _)| s > 16);
+        let same_ty = f.cx.llty(&plain(&ety)).ok() == f.cx.llty(&plain(&rty)).ok();
+        let is_pending = matches!(&ve.k, K::Id(n) if f.pending_get(n).is_some());
+        if matches!(end, End::None) && f.defers.is_empty() && wide && (same_ty || is_pending) {
+            let rootv = super::call::value_into(f, ve, &f.ret_out.clone(), &rty)?;
+            if let Some(rv) = rootv {
+                if rv.fail.is_some() {
+                    let v2 = apply_end(f, end, rv, s.l)?;
+                    let cv = super::bin::convert_val(f, v2, &rty, s.l)?;
+                    return super::func::finish_return(f, Some(cv), None, false);
+                }
+            }
+            return super::func::finish_return(f, Some(Val::new(rty, f.ret_out.clone())), None, false);
+        }
         let mut val = value(f, ve)?;
         val = apply_end(f, end, val, s.l)?;
         result = Some(val);

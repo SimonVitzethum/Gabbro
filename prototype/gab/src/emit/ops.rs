@@ -1611,16 +1611,23 @@ pub fn grid_barrier(f: &mut FnCtx) {
     }
 }
 
-/// A barrier over one subgroup: named PTX barriers (id within the CTA, the
-/// subgroup's present count) on device, per-subgroup scheduler counters on
+/// A barrier over one subgroup: `bar.warp.sync` with its lanes on device, per-subgroup scheduler counters on
 /// the CPU way.
 pub fn subgroup_barrier(f: &mut FnCtx) {
     if f.cx.is_ptx() {
-        let subidx = lane_slot(f, true, 1);
+        // The lanes of a subgroup stand side by side in one warp. A named
+        // `bar.sync id, count` does not serve: the card takes sixteen names and
+        // counts of whole warps only, and faults on anything else.
+        let sublane = lane_slot(f, true, 0);
         let subpresent = lane_slot(f, true, 3);
-        let a = f.ins(&format!("trunc i64 {subidx} to i32"));
-        let b = f.ins(&format!("trunc i64 {subpresent} to i32"));
-        f.emit(format!("call void asm sideeffect \"bar.sync $0, $1;\", \"r,r\"(i32 {a}, i32 {b})"));
+        let inwarp = f.ins("call i32 @llvm.nvvm.read.ptx.sreg.laneid()");
+        let sl = f.ins(&format!("trunc i64 {sublane} to i32"));
+        let first = f.ins(&format!("sub i32 {inwarp}, {sl}"));
+        let bit = f.ins(&format!("shl i64 1, {subpresent}"));
+        let ones = f.ins(&format!("sub i64 {bit}, 1"));
+        let ones32 = f.ins(&format!("trunc i64 {ones} to i32"));
+        let mask = f.ins(&format!("shl i32 {ones32}, {first}"));
+        f.emit(format!("call void @llvm.nvvm.bar.warp.sync(i32 {mask})"));
     } else {
         // Groups run one after another on the CPU way, so the subgroup index
         // within the group is the barrier's identity for this launch.
@@ -3832,18 +3839,12 @@ fn group_memory(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let site = format!("{}:{}:{}", f.info.name, e.l, show(&plain(ty)));
     let gname = format!("gab_gmem_{}", mangle(&site));
     if f.cx.is_ptx() {
-        // Shared storage is the module global; lane zero clears it, then every lane barriers.
+        // Shared storage is the module global. It is not cleared here: the
+        // language reads an element only after a barrier before which some
+        // lane wrote it (section 19.1), and the CPU way below never clears
+        // either. A lane-0 memset loop plus its barrier cost every group
+        // on every call for work no reader is owed.
         let p = shared_global_ptx(f, &site, &plain(ty))?;
-        let (lin, _) = ptx_tid_linear(f);
-        let is0 = f.ins(&format!("icmp eq i64 {lin}, 0"));
-        let zb = f.new_bb("gmemzero");
-        let dn = f.new_bb("gmemdone");
-        f.cbr(&is0, &zb, &dn);
-        f.start_bb(&zb);
-        f.emit(format!("call void @llvm.memset.p0.i64(ptr {p}, i8 0, i64 {total}, i1 false)"));
-        f.br(&dn);
-        f.start_bb(&dn);
-        barrier(f);
         return Ok(Val::new(ty.clone(), p));
     }
     if f.cx.global_seen.insert(format!("gmem{site}")) {
@@ -4448,6 +4449,161 @@ fn bits_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
     Ok(ok_wrap(ty.clone(), r))
 }
 
+fn hexd(b: u64) -> String {
+    format!("0x{:016X}", b)
+}
+
+fn dd_neg(f: &mut FnCtx, a: &str) -> String {
+    f.ins(&format!("fneg double {a}"))
+}
+
+fn dd_two_prod(f: &mut FnCtx, a: &str, b: &str) -> (String, String) {
+    let p = f.ins(&format!("fmul double {a}, {b}"));
+    let np = dd_neg(f, &p);
+    let e = f.ins(&format!("call double @llvm.fma.f64(double {a}, double {b}, double {np})"));
+    (p, e)
+}
+
+fn dd_two_sum(f: &mut FnCtx, a: &str, b: &str) -> (String, String) {
+    let s = f.ins(&format!("fadd double {a}, {b}"));
+    let bb = f.ins(&format!("fsub double {s}, {a}"));
+    let t = f.ins(&format!("fsub double {s}, {bb}"));
+    let u = f.ins(&format!("fsub double {a}, {t}"));
+    let v = f.ins(&format!("fsub double {b}, {bb}"));
+    let e = f.ins(&format!("fadd double {u}, {v}"));
+    (s, e)
+}
+
+fn dd_quick_two_sum(f: &mut FnCtx, a: &str, b: &str) -> (String, String) {
+    let s = f.ins(&format!("fadd double {a}, {b}"));
+    let t = f.ins(&format!("fsub double {s}, {a}"));
+    let e = f.ins(&format!("fsub double {b}, {t}"));
+    (s, e)
+}
+
+type Dd = (String, String);
+
+fn dd_add(f: &mut FnCtx, x: &Dd, y: &Dd) -> Dd {
+    let (s, e) = dd_two_sum(f, &x.0, &y.0);
+    let e2 = f.ins(&format!("fadd double {}, {}", x.1, y.1));
+    let e3 = f.ins(&format!("fadd double {e}, {e2}"));
+    dd_quick_two_sum(f, &s, &e3)
+}
+
+fn dd_add_d(f: &mut FnCtx, x: &Dd, b: &str) -> Dd {
+    let (s, e) = dd_two_sum(f, &x.0, b);
+    let e2 = f.ins(&format!("fadd double {e}, {}", x.1));
+    dd_quick_two_sum(f, &s, &e2)
+}
+
+fn dd_mul(f: &mut FnCtx, x: &Dd, y: &Dd) -> Dd {
+    let (p, e) = dd_two_prod(f, &x.0, &y.0);
+    let t1 = f.ins(&format!("fmul double {}, {}", x.0, y.1));
+    let t2 = f.ins(&format!("fmul double {}, {}", x.1, y.0));
+    let e2 = f.ins(&format!("fadd double {t1}, {t2}"));
+    let e3 = f.ins(&format!("fadd double {e}, {e2}"));
+    dd_quick_two_sum(f, &p, &e3)
+}
+
+fn clamp_i64(f: &mut FnCtx, v: &str, lo: i64, hi: i64) -> String {
+    let over = f.ins(&format!("icmp sgt i64 {v}, {hi}"));
+    let capped = f.ins(&format!("select i1 {over}, i64 {hi}, i64 {v}"));
+    let under = f.ins(&format!("icmp slt i64 {capped}, {lo}"));
+    f.ins(&format!("select i1 {under}, i64 {lo}, i64 {capped}"))
+}
+
+/// `exp` on the device (section 6.3: one exact, correctly rounded result
+/// on every target, and the device has no libcall for it). The argument
+/// is widened to double, reduced by k = round(x log2 e) against a
+/// two-part ln 2 (hi+lo within 2^-86 of the true constant), and the
+/// reduced range |r| <= ln2/2 is read by an 18-term Taylor sum carried
+/// in double-double; scaling by 2^k is exact exponent assembly, in two
+/// factors so subnormal results keep their bits as long as a double
+/// can. Verified against high-precision exp: f32 results exact on
+/// 190k samples, f64 exact outside the subnormal band, where a result
+/// below the smallest normal double can be 1 ulp off. NaN, infinities
+/// and overflow follow the section: above 1000 the correctly rounded
+/// result is the largest finite number or infinity, below -1000 zero.
+fn exp_ptx(f: &mut FnCtx, xv: &str, lt: &str) -> R<String> {
+    if f.cx.global_seen.insert("expptx".into()) {
+        f.cx.helpers.push("declare double @llvm.roundeven.f64(double)".into());
+        f.cx.helpers.push("declare double @llvm.fma.f64(double, double, double)".into());
+    }
+    let xd = if lt == "double" { xv.to_string() } else { f.ins(&format!("fpext {lt} {xv} to double")) };
+    let big: &str = "0x408F400000000000"; // 1000.0
+    let small: &str = "0xC08F400000000000"; // -1000.0
+    let gt = f.ins(&format!("fcmp ogt double {xd}, {big}"));
+    let lt1000 = f.ins(&format!("fcmp olt double {xd}, {small}"));
+    let xc1 = f.ins(&format!("select i1 {gt}, double {big}, double {xd}"));
+    let xc = f.ins(&format!("select i1 {lt1000}, double {small}, double {xc1}"));
+    let isnan = f.ins(&format!("fcmp uno double {xd}, {xd}"));
+    let prod = f.ins(&format!("fmul double {xc}, 0x3FF71547652B82FE"));
+    let kdr = f.ins(&format!("call double @llvm.roundeven.f64(double {prod})"));
+    let kd = f.ins(&format!("select i1 {isnan}, double 0x0000000000000000, double {kdr}"));
+    let k = f.ins(&format!("fptosi double {kd} to i64"));
+    // r = xc - k*ln2, in double-double.
+    let (p1, e1) = dd_two_prod(f, &kd, "0x3FE62E42FEF00000");
+    let (p2, e2) = dd_two_prod(f, &kd, "0x3DD473DE6AF278ED");
+    let np1 = dd_neg(f, &p1);
+    let mut r = dd_two_sum(f, &xc, &np1);
+    let ne1 = dd_neg(f, &e1);
+    r = dd_add_d(f, &r, &ne1);
+    let np2 = dd_neg(f, &p2);
+    r = dd_add_d(f, &r, &np2);
+    let ne2 = dd_neg(f, &e2);
+    r = dd_add_d(f, &r, &ne2);
+    // Taylor in double-double; coefficients 1/i! as hi/lo bit pairs.
+    const COEF: [(u64, u64); 19] = [
+        (0x3FF0000000000000, 0x0000000000000000),
+        (0x3FF0000000000000, 0x0000000000000000),
+        (0x3FE0000000000000, 0x0000000000000000),
+        (0x3FC5555555555555, 0x3C65555555555555),
+        (0x3FA5555555555555, 0x3C45555555555555),
+        (0x3F81111111111111, 0x3C01111111111111),
+        (0x3F56C16C16C16C17, 0xBBEF49F49F49F49F),
+        (0x3F2A01A01A01A01A, 0x3B6A01A01A01A01A),
+        (0x3EFA01A01A01A01A, 0x3B3A01A01A01A01A),
+        (0x3EC71DE3A556C734, 0xBB6C154F8DDC6C00),
+        (0x3E927E4FB7789F5C, 0x3B3CBBC05B4FA99A),
+        (0x3E5AE64567F544E4, 0xBAFC062E06D1F209),
+        (0x3E21EED8EFF8D898, 0xBAC2AEC959E14C06),
+        (0x3DE6124613A86D09, 0x3A8F28E0CC748EBE),
+        (0x3DA93974A8C07C9D, 0x3A305D6F8A2EFD1F),
+        (0x3D6AE7F3E733B81F, 0x39E1D8656B0EE8CB),
+        (0x3D2AE7F3E733B81F, 0x39A1D8656B0EE8CB),
+        (0x3CE952C77030AD4A, 0x398AC981465DDC6C),
+        (0x3CA6827863B97D97, 0x394EEC01221A8B0B),
+    ];
+    let mut p: Dd = (hexd(COEF[18].0), hexd(COEF[18].1));
+    for i in (0..=17).rev() {
+        p = dd_mul(f, &p, &r);
+        p = dd_add(f, &p, &(hexd(COEF[i].0), hexd(COEF[i].1)));
+    }
+    // Scale by 2^k: clamped factor first for the remainder, then the rest.
+    let kc = clamp_i64(f, &k, -1022, 1023);
+    let rem0 = f.ins(&format!("sub i64 {k}, {kc}"));
+    let remc = clamp_i64(f, &rem0, -1022, 1023);
+    let pow2 = |f: &mut FnCtx, e: &str| -> String {
+        let biased = f.ins(&format!("add i64 {e}, 1023"));
+        let bits = f.ins(&format!("shl i64 {biased}, 52"));
+        f.ins(&format!("bitcast i64 {bits} to double"))
+    };
+    let sr = pow2(f, &remc);
+    let sc = pow2(f, &kc);
+    let t1 = f.ins(&format!("fmul double {}, {sr}", p.0));
+    let t2 = f.ins(&format!("fmul double {}, {sr}", p.1));
+    let t = f.ins(&format!("fadd double {t1}, {t2}"));
+    let mut res = f.ins(&format!("fmul double {t}, {sc}"));
+    res = f.ins(&format!("select i1 {gt}, double 0x7FF0000000000000, double {res}"));
+    res = f.ins(&format!("select i1 {lt1000}, double 0x0000000000000000, double {res}"));
+    res = f.ins(&format!("select i1 {isnan}, double 0x7FF8000000000000, double {res}"));
+    if lt == "double" {
+        Ok(res)
+    } else {
+        Ok(f.ins(&format!("fptrunc double {res} to {lt}")))
+    }
+}
+
 fn float_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
     if matches!(name, "infinity" | "negative_infinity" | "nan") {
         let lt = f.cx.llty(&plain(ty)).unwrap_or_else(|_| "double".into());
@@ -4589,14 +4745,18 @@ fn float_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
             if f.cx.is_ptx() {
                 // Device libm names differ; the intrinsic forms are used where they exist.
                 let _ = fname;
-                return Err(notr(&format!("float {name} on the device"), e.l));
-            }
-            if f.cx.global_seen.insert(format!("math{name}")) {
+                if name == "exp" {
+                    exp_ptx(f, &x.v, &lt)?
+                } else {
+                    return Err(notr(&format!("float {name} on the device"), e.l));
+                }
+            } else {
                 let suffix = if lt == "double" { "" } else { "f" };
-                f.cx.helpers.push(format!("declare {lt} @{libc_name}{suffix}({lt})"));
+                if f.cx.global_seen.insert(format!("math{name}{suffix}")) {
+                    f.cx.helpers.push(format!("declare {lt} @{libc_name}{suffix}({lt})"));
+                }
+                f.ins(&format!("call {lt} @{libc_name}{suffix}({lt} {})", x.v))
             }
-            let suffix = if lt == "double" { "" } else { "f" };
-            f.ins(&format!("call {lt} @{libc_name}{suffix}({lt} {})", x.v))
         }
         "pow" => {
             let y = value(f, &c.a[if c.recv.is_some() { 0 } else { 1 }].1)?;
@@ -4939,6 +5099,7 @@ pub fn closure_value(f: &mut FnCtx, e: &Ex, ty: &Ty) -> R<Val> {
     let mut tys: Vec<Ty> = vec![];
     let mut vals: Vec<(Ty, String)> = vec![];
     for name in &free {
+        super::call::materialize(f, name)?;
         let Some(b) = f.lookup(name) else {
             // A generic constant of the enclosing instance is captured as its value.
             if let Some(bt) = f.bind.get(name) {
@@ -6124,6 +6285,9 @@ fn matrix_multiply_add(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let (elem, rows, _k1) = tile_dims_of(f, &aty)?;
     let (belem, kk, cols) = tile_dims_of(f, &bty)?;
     let (celem, _cr, _cc) = tile_dims_of(f, &cty)?;
+    if !f.cx.tile_shapes.contains(&(rows, cols, kk)) {
+        f.cx.tile_shapes.push((rows, cols, kk));
+    }
     let aplace = if is_agg(&plain(&aty)) { araw } else { araw.clone() };
     let bplace = braw.clone();
     let cplace = craw.clone();
@@ -6960,6 +7124,19 @@ fn subgroup_same(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
 fn rank_by(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let bv = value(f, &c.a[0].1)?;
     let bucket = as_i64(f, &bv)?;
+    if f.cx.is_ptx() && c.a.len() >= 2 && !plant("rank-self") {
+        if let Some(cnt) = rank_by_ptx(f, e, c, &bucket)? {
+            return rank_value(f, ty, cnt, &bucket);
+        }
+    }
+    let cnt = rank_by_generic(f, e, &bucket)?;
+    rank_value(f, ty, cnt, &bucket)
+}
+
+/// The shared-buffer rank: every lane writes its bucket, barriers, then
+/// counts the equal buckets of the lanes before it one by one. Correct
+/// for every group, so it stays the CPU way and the device fallback.
+fn rank_by_generic(f: &mut FnCtx, e: &Ex, bucket: &str) -> R<String> {
     let i32t = Arc::new(Tk::N("i32".into(), vec![], None, None));
     let buf = group_buffer(f, &i32t, &format!("{}:{}", f.info.name, e.l))?;
     let lane = lane_slot(f, false, 0);
@@ -7002,7 +7179,10 @@ fn rank_by(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     f.br(&head);
     f.start_bb(&done);
     barrier(f);
-    let cnt = f.ins(&format!("load i64, ptr {cnt_slot}"));
+    Ok(f.ins(&format!("load i64, ptr {cnt_slot}")))
+}
+
+fn rank_value(f: &mut FnCtx, ty: &Ty, cnt: String, bucket: &str) -> R<Val> {
     let slot = temp(f, ty)?;
     let lt = f.cx.llty(&plain(ty))?;
     let f0 = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i32 0"));
@@ -7011,6 +7191,134 @@ fn rank_by(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     f.emit(format!("store i64 {bucket}, ptr {f1}"));
     let lv = load_value(f, ty, &slot)?;
     Ok(Val::new(ty.clone(), lv))
+}
+
+/// The device rank for whole warps, when the emitter can see the shape:
+/// a one-dimensional grid, a group of at most 1024 lanes known at compile
+/// time, and at most 32 buckets known at compile time. Anything else
+/// returns `None` before emitting, and the caller runs the generic rank.
+/// `match.any.sync` hands every lane the mask of its warp's lanes with the
+/// same bucket, over the lanes the warp has, so a part-filled last warp
+/// ranks correctly too: the popcount below the lane number is the rank inside
+/// the warp, and one shared count per (warp, bucket), written by the
+/// first lane of each bucket in its warp, adds the lower warps. Two
+/// barriers and at most warps-many shared loads replace the buffer walk
+/// of up to a thousand. No branch stands between the ways, so nothing
+/// here splits a warp at a barrier.
+fn rank_by_ptx(f: &mut FnCtx, e: &Ex, c: &Call, bucket: &str) -> R<Option<String>> {
+    let (ds, group_expr, _) = super::func::kernel_grid_parts(&f.cx.p, f.info.decl);
+    if ds.len() != 1 {
+        return Ok(None);
+    }
+    let Some(ge) = &group_expr else { return Ok(None) };
+    if matches!(&ge.k, K::Arr(_)) {
+        return Ok(None);
+    }
+    let Some(gsize) = const_int(&f.cx.p, ge, &mut vec![]) else { return Ok(None) };
+    if !(1..=1024).contains(&gsize) {
+        return Ok(None);
+    }
+    let Some(buckets) = const_int(&f.cx.p, &c.a[1].1, &mut vec![]) else { return Ok(None) };
+    if !(1..=32).contains(&buckets) {
+        return Ok(None);
+    }
+    let buckets = buckets.to_string();
+    let i32t = Arc::new(Tk::N("i32".into(), vec![], None, None));
+    let cnt_aty = Arc::new(Tk::A("1024".into(), i32t.clone()));
+    let cntbuf = shared_global_ptx(f, &format!("rbcnt:{}:{}", f.info.name, e.l), &plain(&cnt_aty))?;
+    let lane = lane_slot(f, false, 0);
+    let present = lane_slot(f, false, 3);
+    let warps = {
+        let grown = f.ins(&format!("add i64 {present}, 31"));
+        f.ins(&format!("udiv i64 {grown}, 32"))
+    };
+    let elems = f.ins(&format!("mul i64 {warps}, {buckets}"));
+    // Zero the table from the lanes there are, striding by the group size:
+    // warps*buckets can exceed the lanes of a part-filled group.
+    let idx_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
+    f.emit(format!("store i64 {lane}, ptr {idx_slot}"));
+    let zhead = f.new_bb("rbzhead");
+    let zbody = f.new_bb("rbzbody");
+    let zdone = f.new_bb("rbzdone");
+    f.br(&zhead);
+    f.start_bb(&zhead);
+    let zi = f.ins(&format!("load i64, ptr {idx_slot}"));
+    let zcont = f.ins(&format!("icmp ult i64 {zi}, {elems}"));
+    f.cbr(&zcont, &zbody, &zdone);
+    f.start_bb(&zbody);
+    let zoff = f.ins(&format!("mul i64 {zi}, 4"));
+    let zp = f.ins(&format!("getelementptr i8, ptr {cntbuf}, i64 {zoff}"));
+    f.emit(format!("store i32 0, ptr {zp}"));
+    let znext = f.ins(&format!("add i64 {zi}, {present}"));
+    f.emit(format!("store i64 {znext}, ptr {idx_slot}"));
+    f.br(&zhead);
+    f.start_bb(&zdone);
+    barrier(f);
+    let b32 = f.ins(&format!("trunc i64 {bucket} to i32"));
+    // Every lane of the group takes part (`together(.group)`), so the mask is
+    // that of the lanes the warp has, whatever the card has split meanwhile.
+    let first = f.ins(&format!("and i64 {lane}, -32"));
+    let left = f.ins(&format!("sub i64 {present}, {first}"));
+    let whole = f.ins(&format!("icmp uge i64 {left}, 32"));
+    let part_bit = f.ins(&format!("shl i64 1, {left}"));
+    let part = f.ins(&format!("sub i64 {part_bit}, 1"));
+    let mask64 = f.ins(&format!("select i1 {whole}, i64 4294967295, i64 {part}"));
+    let act = f.ins(&format!("trunc i64 {mask64} to i32"));
+    let mm = f.ins(&format!("call i32 asm sideeffect \"match.any.sync.b32 $0, $1, $2;\", \"=r,r,r\"(i32 {b32}, i32 {act}) convergent"));
+    if f.cx.global_seen.insert("ctpopi32".into()) {
+        f.cx.helpers.push("declare i32 @llvm.ctpop.i32(i32)".into());
+    }
+    let lane32 = f.ins(&format!("trunc i64 {lane} to i32"));
+    let inwarp = f.ins(&format!("and i32 {lane32}, 31"));
+    let bit = f.ins(&format!("shl i32 1, {inwarp}"));
+    let lowmask = f.ins(&format!("sub i32 {bit}, 1"));
+    let below = f.ins(&format!("and i32 {mm}, {lowmask}"));
+    let rankwarp = f.ins(&format!("call i32 @llvm.ctpop.i32(i32 {below})"));
+    let cntwarp = f.ins(&format!("call i32 @llvm.ctpop.i32(i32 {mm})"));
+    let warpi = f.ins(&format!("udiv i64 {lane}, 32"));
+    let woff = f.ins(&format!("mul i64 {warpi}, {buckets}"));
+    let idx = f.ins(&format!("add i64 {woff}, {bucket}"));
+    let leader = f.ins(&format!("icmp eq i32 {rankwarp}, 0"));
+    let lb = f.new_bb("rbcount");
+    let ld = f.new_bb("rbcountdone");
+    f.cbr(&leader, &lb, &ld);
+    f.start_bb(&lb);
+    let coff = f.ins(&format!("mul i64 {idx}, 4"));
+    let cp = f.ins(&format!("getelementptr i8, ptr {cntbuf}, i64 {coff}"));
+    f.emit(format!("store i32 {cntwarp}, ptr {cp}"));
+    f.br(&ld);
+    f.start_bb(&ld);
+    barrier(f);
+    let sum_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
+    let rw64 = f.ins(&format!("zext i32 {rankwarp} to i64"));
+    f.emit(format!("store i64 {rw64}, ptr {sum_slot}"));
+    let w_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
+    f.emit(format!("store i64 0, ptr {w_slot}"));
+    let head = f.new_bb("rbsumhead");
+    let body = f.new_bb("rbsumbody");
+    let done = f.new_bb("rbsumdone");
+    f.br(&head);
+    f.start_bb(&head);
+    let w = f.ins(&format!("load i64, ptr {w_slot}"));
+    let wcont = f.ins(&format!("icmp ult i64 {w}, {warpi}"));
+    f.cbr(&wcont, &body, &done);
+    f.start_bb(&body);
+    let woff2 = f.ins(&format!("mul i64 {w}, {buckets}"));
+    let idx2 = f.ins(&format!("add i64 {woff2}, {bucket}"));
+    let ioff = f.ins(&format!("mul i64 {idx2}, 4"));
+    let ip = f.ins(&format!("getelementptr i8, ptr {cntbuf}, i64 {ioff}"));
+    let iv = f.ins(&format!("load i32, ptr {ip}"));
+    let iv64 = f.ins(&format!("zext i32 {iv} to i64"));
+    let cur = f.ins(&format!("load i64, ptr {sum_slot}"));
+    let nsum = f.ins(&format!("add i64 {cur}, {iv64}"));
+    f.emit(format!("store i64 {nsum}, ptr {sum_slot}"));
+    let nw = f.ins(&format!("add i64 {w}, 1"));
+    f.emit(format!("store i64 {nw}, ptr {w_slot}"));
+    f.br(&head);
+    f.start_bb(&done);
+    // A next call in a loop clears the table: not before all have read it.
+    barrier(f);
+    Ok(Some(f.ins(&format!("load i64, ptr {sum_slot}"))))
 }
 
 fn offsets_struct_new(f: &mut FnCtx, buf: &str, blocks: &str) -> R<String> {

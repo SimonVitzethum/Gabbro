@@ -2,7 +2,7 @@
 //! table has, rows of memory between domains, the code of a kernel beside the arguments of another.
 use super::super::Func;
 use super::Cx;
-use crate::base::ast::{Bind, Ep, Sk, K};
+use crate::base::ast::{Bind, Body, End, Ep, Pat, Sk, K};
 use crate::base::name::Name;
 use crate::base::rx::rx;
 use crate::sem::ty::*;
@@ -33,7 +33,7 @@ struct Flow {
 pub fn check(x: &mut Cx) {
     // Frames are counted per instance, as they are called: a generic
     // function's frame is that of the instance on the way (`frame_of`).
-    let mut frames = Frames { cache: HashMap::new(), instances: HashMap::new(), why: HashMap::new(), unknown: None };
+    let mut frames = Frames { cache: HashMap::new(), instances: HashMap::new(), why: HashMap::new(), unknown: None, rounds: HashMap::new() };
     for f in x.all.clone() {
         if x.mine(&f) {
             instances(x, &f);
@@ -246,6 +246,8 @@ const SAVED: u64 = 128;
 /// through a value) that cannot name their instance.
 struct Frames {
     cache: HashMap<(Di, String), Option<u64>>,
+    /// How often a recursive function may nest on its measure, by declaration.
+    rounds: HashMap<Di, u64>,
     instances: HashMap<Di, Vec<Bound>>,
     /// Why a frame or a walk has no known need, by instance: the first
     /// sizeless type met while measuring it, so a refusal can name it
@@ -272,208 +274,11 @@ pub fn stack_plant() -> u8 {
 /// stack is measured against it, never counted as nothing.
 
 
-/// A length expression at an instance: numbers, the instance's constants,
-/// constants of module `m` (the module the type stands in), `size_of`, and
-/// `+ - * / % << >>` with parentheses. Nothing else names a length.
-fn eval_len(x: &mut Cx, expr: &str, types: &Bound, m: Mi) -> Option<u64> {
-    fn ws(s: &str, pos: &mut usize) {
-        while s.as_bytes().get(*pos).is_some_and(|c| c.is_ascii_whitespace()) {
-            *pos += 1;
-        }
-    }
-    fn eat(s: &str, pos: &mut usize, tok: &str) -> bool {
-        ws(s, pos);
-        if s[*pos..].starts_with(tok) {
-            *pos += tok.len();
-            true
-        } else {
-            false
-        }
-    }
-    fn ident(s: &str, pos: &mut usize) -> Option<String> {
-        ws(s, pos);
-        let bytes = s.as_bytes();
-        let start = *pos;
-        while *pos < bytes.len() && (bytes[*pos].is_ascii_alphanumeric() || bytes[*pos] == b'_') {
-            *pos += 1;
-        }
-        if *pos == start {
-            return None;
-        }
-        let mut name = s[start..*pos].to_string();
-        loop {
-            let save = *pos;
-            ws(s, pos);
-            if *pos < bytes.len() && bytes[*pos] == b'.' && bytes.get(*pos + 1).is_some_and(|c| c.is_ascii_alphabetic() || *c == b'_') {
-                *pos += 1;
-                let st = *pos;
-                while *pos < bytes.len() && (bytes[*pos].is_ascii_alphanumeric() || bytes[*pos] == b'_') {
-                    *pos += 1;
-                }
-                name.push('.');
-                name.push_str(&s[st..*pos]);
-            } else {
-                *pos = save;
-                break;
-            }
-        }
-        Some(name)
-    }
-    fn atom(x: &mut Cx, s: &str, pos: &mut usize, types: &Bound, m: Mi) -> Option<i128> {
-        ws(s, pos);
-        let bytes = s.as_bytes();
-        if *pos < bytes.len() && bytes[*pos].is_ascii_digit() {
-            let start = *pos;
-            while *pos < bytes.len() && (bytes[*pos].is_ascii_alphanumeric() || bytes[*pos] == b'_') {
-                *pos += 1;
-            }
-            let text: String = s[start..*pos].chars().filter(|c| *c != '_').collect();
-            return if let Some(hex) = text.strip_prefix("0x") {
-                i128::from_str_radix(hex, 16).ok()
-            } else {
-                text.parse::<i128>().ok()
-            };
-        }
-        let name = ident(s, pos)?;
-        if name == "size_of" {
-            if !eat(s, pos, "::") || !eat(s, pos, "[") {
-                return None;
-            }
-            ws(s, pos);
-            let start = *pos;
-            while *pos < bytes.len() && bytes[*pos] != b']' {
-                *pos += 1;
-            }
-            let inner = s[start..*pos].trim().to_string();
-            if !eat(s, pos, "]") || !eat(s, pos, "(") || !eat(s, pos, ")") {
-                return None;
-            }
-            let t = match types.get(&crate::base::name::name(&inner)) {
-                Some(t) => t.clone(),
-                None => {
-                    let head = inner.split('[').next().unwrap_or("").trim();
-                    let mut found = None;
-                    for kind in ["record", "layout", "union", "type"] {
-                        if let Some(d) = x.s.find_kind(m, crate::base::name::name(head), kind) {
-                            found = Some(d);
-                            break;
-                        }
-                    }
-                    T::N(crate::base::name::name(head), vec![].into(), found, None)
-                }
-            };
-            let t = x.s.subst(&t, types);
-            return match x.s.size(&t) {
-                Some(s) => Some(s as i128),
-                None => est(x, &t, &[], m, types).map(|v| v as i128),
-            };
-        }
-        if let Some(v) = types.get(&crate::base::name::name(&name)) {
-            return match v {
-                T::Const(c) => eval_len(x, c, types, m).map(|v| v as i128),
-                T::Gen(g) if *g == crate::base::name::name(&name) => None,
-                other => other.to_string().parse::<i128>().ok(),
-            };
-        }
-        if let Some((head, tail)) = name.rsplit_once('.') {
-            for mm in x.s.all_mods() {
-                let mn = x.s.m(mm).name;
-                if mn == crate::base::name::name(head) || mn.to_string().ends_with(&format!(".{head}")) {
-                    if let Some(d) = x.s.find_kind(mm, crate::base::name::name(tail), "const") {
-                        // A constant the target fixes (`cpu.vector_state_bytes`)
-                        // has no value here: the need is unknown and refused.
-                        let de = crate::sem::typ::expr_of(&x.s.d(d))?;
-                        let dm = x.s.d(d).m;
-                        return eval_len(x, &crate::sem::typ::len_text(&de), types, dm).map(|v| v as i128);
-                    }
-                }
-            }
-            return None;
-        }
-        if let Some(d) = x.s.find_kind(m, crate::base::name::name(&name), "const") {
-            match crate::sem::typ::expr_of(&x.s.d(d)) {
-                None => return None,
-                Some(de) => {
-                    let dm = x.s.d(d).m;
-                    return eval_len(x, &crate::sem::typ::len_text(&de), types, dm).map(|v| v as i128);
-                }
-            }
-        }
-        let v = x.s.value_of(Some(m), &name);
-        v.parse::<i128>().ok()
-    }
-    fn unary(x: &mut Cx, s: &str, pos: &mut usize, types: &Bound, m: Mi) -> Option<i128> {
-        if eat(s, pos, "-") {
-            return unary(x, s, pos, types, m)?.checked_neg();
-        }
-        if eat(s, pos, "+") {
-            return unary(x, s, pos, types, m);
-        }
-        if eat(s, pos, "(") {
-            let v = parse_expr(x, s, pos, types, m)?;
-            if !eat(s, pos, ")") {
-                return None;
-            }
-            return Some(v);
-        }
-        atom(x, s, pos, types, m)
-    }
-    fn mul(x: &mut Cx, s: &str, pos: &mut usize, types: &Bound, m: Mi) -> Option<i128> {
-        let mut v = unary(x, s, pos, types, m)?;
-        loop {
-            if eat(s, pos, "*") {
-                v = v.checked_mul(unary(x, s, pos, types, m)?)?;
-            } else if eat(s, pos, "/") {
-                let r = unary(x, s, pos, types, m)?;
-                if r == 0 {
-                    return None;
-                }
-                v = v.checked_div(r)?;
-            } else if eat(s, pos, "%") {
-                let r = unary(x, s, pos, types, m)?;
-                if r == 0 {
-                    return None;
-                }
-                v = v.checked_rem(r)?;
-            } else {
-                return Some(v);
-            }
-        }
-    }
-    fn add(x: &mut Cx, s: &str, pos: &mut usize, types: &Bound, m: Mi) -> Option<i128> {
-        let mut v = mul(x, s, pos, types, m)?;
-        loop {
-            if eat(s, pos, "+") {
-                v = v.checked_add(mul(x, s, pos, types, m)?)?;
-            } else if eat(s, pos, "-") {
-                v = v.checked_sub(mul(x, s, pos, types, m)?)?;
-            } else {
-                return Some(v);
-            }
-        }
-    }
-    fn parse_expr(x: &mut Cx, s: &str, pos: &mut usize, types: &Bound, m: Mi) -> Option<i128> {
-        let mut v = add(x, s, pos, types, m)?;
-        loop {
-            if eat(s, pos, "<<") {
-                let r = add(x, s, pos, types, m)?;
-                v = v.checked_shl(r as u32)?;
-            } else if eat(s, pos, ">>") {
-                let r = add(x, s, pos, types, m)?;
-                v = v.checked_shr(r as u32)?;
-            } else {
-                return Some(v);
-            }
-        }
-    }
-    let mut pos = 0usize;
-    let v = parse_expr(x, expr, &mut pos, types, m)?;
-    ws(expr, &mut pos);
-    if pos != expr.len() {
-        return None;
-    }
-    u64::try_from(v).ok()
-}
+/// A length expression at an instance is evaluated in one place only:
+/// `Sem::len_interval` in `sem/typ.rs`, which `Sem::layout` reads. Interval
+/// lengths (a constant the target fixes, with the range its declaration
+/// gives) are charged at their high end by `layout`, so a frame reserves
+/// the high end and never the high end of a subtracted term.
 
 fn est(x: &mut Cx, t: &T, seen: &[Name], m: Mi, types: &Bound) -> Option<u64> {
     let _ = seen;
@@ -487,6 +292,18 @@ fn est(x: &mut Cx, t: &T, seen: &[Name], m: Mi, types: &Bound) -> Option<u64> {
         return Some(16);
     }
     v
+}
+
+/// Whether an expression reads the named place anywhere inside it. An
+/// assignment whose right-hand side reads its own place is built apart by
+/// the emitter and stored, so its temporary stands: the mirror of
+/// `reads_name` in the emitter. A closure literal may capture anything.
+fn reads_place(e: &Ep, root: &Name) -> bool {
+    match &e.k {
+        K::Id(n) => n == root,
+        K::Fun(_) => true,
+        _ => e.parts().iter().any(|x| reads_place(x, root)),
+    }
 }
 
 /// The temporaries one expression tree leaves standing to the end of its
@@ -506,9 +323,26 @@ fn temp_sum(x: &mut Cx, e: &Ep, direct: &BTreeSet<u32>, types: &Bound, m: Mi) ->
         // Planted: only the largest single array counts (the old rule).
         return Some(0);
     }
+    // A wide argument built straight into the field or slot of `e` — a
+    // constructor's field, an element of an array itself built into a
+    // place — leaves no temporary of its own beside `e`.
+    let mut child_direct: BTreeSet<u32> = direct.clone();
+    match &e.k {
+        K::Call(fe, args) if ctor_of(x, fe, e, m, &["record", "layout", "union"]) => {
+            for (_, a) in args {
+                child_direct.insert(a.id);
+            }
+        }
+        K::Arr(elems) if direct.contains(&e.id) => {
+            for el in elems {
+                child_direct.insert(el.id);
+            }
+        }
+        _ => {}
+    }
     let mut sum: u64 = 0;
     for p in e.parts() {
-        sum = sum.saturating_add(temp_sum(x, p, direct, types, m)?);
+        sum = sum.saturating_add(temp_sum(x, p, &child_direct, types, m)?);
     }
     Some(sum)
 }
@@ -570,7 +404,21 @@ fn abstract_instance(x: &Cx, i: Di, types: &Bound) -> bool {
         || types.values().any(|v| v.has_gen() || mentions_self_const(v, &gens))
 }
 
-fn frame_of(x: &mut Cx, i: Di, types: &Bound, frames: &mut Frames) -> Option<u64> {
+fn rounds_of(x: &mut Cx, frames: &mut Frames, i: Di) -> u64 {
+    if let Some(v) = frames.rounds.get(&i) {
+        return *v;
+    }
+    let f = Func::of(x.s, i);
+    let v = super::ways::deepest_round(x, &f).unwrap_or(1);
+    frames.rounds.insert(i, v);
+    v
+}
+
+/// The frame of one instance before its measure rounds: what one nesting
+/// of the function costs. `frame_of` charges the rounds on top of it for
+/// a frame standing alone; `deepest` charges them once per recursive
+/// function on a way, not once per instance.
+fn frame_base(x: &mut Cx, i: Di, types: &Bound, frames: &mut Frames) -> Option<u64> {
     let types: &Bound = if stack_plant() == 7 { &Bound::new() } else { types };
     let key = inst_key(types);
     if let Some(v) = frames.cache.get(&(i, key.clone())) {
@@ -594,7 +442,7 @@ fn frame_of(x: &mut Cx, i: Di, types: &Bound, frames: &mut Frames) -> Option<u64
             if abstract_instance(x, i, conc) {
                 continue;
             }
-            match frame_of(x, i, conc, frames) {
+            match frame_base(x, i, conc, frames) {
                 Some(f) => best = Some(best.map_or(f, |b: u64| b.max(f))),
                 None => {
                     best = None;
@@ -611,6 +459,14 @@ fn frame_of(x: &mut Cx, i: Di, types: &Bound, frames: &mut Frames) -> Option<u64
     }
     frames.cache.insert((i, key), v);
     v
+}
+
+/// The frame of an instance standing alone: its base frame over every
+/// round of its measure (`rounds_of`).
+fn frame_of(x: &mut Cx, i: Di, types: &Bound, frames: &mut Frames) -> Option<u64> {
+    let b = frame_base(x, i, types, frames)?;
+    let m = rounds_of(x, frames, i);
+    Some(b.saturating_mul(m))
 }
 
 /// What of `st` has no size: the type itself, and one named part of it
@@ -651,6 +507,318 @@ fn note_unknown(frames: &mut Frames, i: Di, key: &str, text: String) {
     frames.why.entry((i, key.to_string())).or_insert(text);
 }
 
+/// Is the callee of a call a constructor of one of `kinds` (a record or
+/// layout built field by field, a union case)? The emitter builds such a
+/// call's arguments straight into the constructed place, so their wide
+/// temporaries stand nowhere beside it.
+fn ctor_of(x: &mut Cx, f: &Ep, e: &Ep, m: Mi, kinds: &[&str]) -> bool {
+    match &f.k {
+        K::Id(n) => kinds.iter().any(|k| x.s.find_kind(m, n, k).is_some()),
+        K::Gen(inner, _) => ctor_of(x, inner, e, m, kinds),
+        K::Fld(recv, _) => {
+            if !kinds.contains(&"union") {
+                return false;
+            }
+            match &recv.k {
+                K::Id(tn) => x.s.find_kind(m, tn, "union").is_some(),
+                _ => false,
+            }
+        }
+        K::Dot(_) => {
+            if !kinds.contains(&"union") {
+                return false;
+            }
+            match x.s.i(e).ty.decl() {
+                Some(d) => kinds.iter().any(|k| &*x.s.d(d).kind == *k),
+                None => false,
+            }
+        }
+        _ => false,
+    }
+}
+
+/// The wide lets of a body that stand pending in the emitter and so lay
+/// down no slot of their own here: bound once, a wide construction with
+/// no call inside it, used exactly once straight into a record or layout
+/// field, an array slot or the result, with no call in any statement
+/// between the let and that use (the emitter drops such a let's
+/// construction to the use). Any shape this walk cannot read exactly —
+/// a closure literal, a value pattern — leaves every let counted.
+fn pending_names(x: &mut Cx, f: &Func, types: &Bound) -> BTreeSet<Name> {
+    let mut out: BTreeSet<Name> = BTreeSet::new();
+    let Some(body) = &f.body else { return out };
+    let m = f.d.m;
+    let mut binds: BTreeMap<Name, usize> = BTreeMap::new();
+    let mut lets: Vec<(usize, Name, Ep, bool, T)> = vec![]; // pos, name, rhs, end none, the let's type
+    let mut uses: Vec<(usize, Name, bool)> = vec![]; // pos, name, a move into a place
+    let mut has_call: Vec<bool> = vec![];
+    let mut unreadable = false;
+    fn bd_names(b: &Bind, into: &mut Vec<Name>) {
+        match b {
+            Bind::Name { n, .. } => into.push(*n),
+            Bind::Parts(ps) => {
+                for (_, p) in ps {
+                    bd_names(p, into);
+                }
+            }
+            Bind::Skip => {}
+        }
+    }
+    fn walk_e(
+        x: &mut Cx,
+        e: &Ep,
+        mv: bool,
+        pos: usize,
+        uses: &mut Vec<(usize, Name, bool)>,
+        has_call: &mut Vec<bool>,
+        m: Mi,
+        unreadable: &mut bool,
+    ) {
+        match &e.k {
+            K::Id(n) => uses.push((pos, *n, mv)),
+            K::Call(fe, args) => {
+                has_call[pos] = true;
+                let ctor = ctor_of(x, fe, e, m, &["record", "layout"]);
+                walk_e(x, fe, false, pos, uses, has_call, m, unreadable);
+                for (_, a) in args {
+                    walk_e(x, a, ctor, pos, uses, has_call, m, unreadable);
+                }
+            }
+            K::Arr(v) => {
+                for el in v {
+                    walk_e(x, el, true, pos, uses, has_call, m, unreadable);
+                }
+            }
+            K::Gen(a, _) => walk_e(x, a, mv, pos, uses, has_call, m, unreadable),
+            K::Fun(_) => *unreadable = true,
+            K::Rep(a, b) | K::Bin(_, a, b) | K::Rng(_, a, b) | K::OrElse(a, b) => {
+                walk_e(x, a, false, pos, uses, has_call, m, unreadable);
+                walk_e(x, b, false, pos, uses, has_call, m, unreadable);
+            }
+            K::Un(_, a) | K::As(a, _) | K::Try(a) | K::Fld(a, _) | K::Idx(a, _) => {
+                walk_e(x, a, false, pos, uses, has_call, m, unreadable);
+            }
+            K::Idxn(a, v) => {
+                walk_e(x, a, false, pos, uses, has_call, m, unreadable);
+                for el in v {
+                    walk_e(x, el, false, pos, uses, has_call, m, unreadable);
+                }
+            }
+            K::Lend(a, b, c) => {
+                walk_e(x, a, false, pos, uses, has_call, m, unreadable);
+                walk_e(x, b, false, pos, uses, has_call, m, unreadable);
+                walk_e(x, c, false, pos, uses, has_call, m, unreadable);
+            }
+            K::Quant(_, _, a, b) | K::Sum(_, a, b) => {
+                walk_e(x, a, false, pos, uses, has_call, m, unreadable);
+                walk_e(x, b, false, pos, uses, has_call, m, unreadable);
+            }
+            _ => {}
+        }
+    }
+    fn has_inner_call(e: &Ep) -> bool {
+        fn go(e: &Ep, root: bool) -> bool {
+            match &e.k {
+                K::Call(fe, args) => {
+                    (!root && true) || go(fe, false) || args.iter().any(|(_, a)| go(a, false))
+                }
+                _ => e.parts().iter().any(|p| go(p, false)),
+            }
+        }
+        go(e, true)
+    }
+    fn walk_end(
+        x: &mut Cx,
+        end: &End,
+        pos: usize,
+        uses: &mut Vec<(usize, Name, bool)>,
+        has_call: &mut Vec<bool>,
+        binds: &mut BTreeMap<Name, usize>,
+        lets: &mut Vec<(usize, Name, Ep, bool, T)>,
+        m: Mi,
+        unreadable: &mut bool,
+    ) {
+        match end {
+            End::Val(v) => walk_e(x, v, false, pos, uses, has_call, m, unreadable),
+            End::Block(_, b) | End::Arm(_, b) => walk_b(x, b, uses, has_call, binds, lets, m, unreadable),
+            End::None => {}
+        }
+    }
+    fn walk_b(
+        x: &mut Cx,
+        b: &Body,
+        uses: &mut Vec<(usize, Name, bool)>,
+        has_call: &mut Vec<bool>,
+        binds: &mut BTreeMap<Name, usize>,
+        lets: &mut Vec<(usize, Name, Ep, bool, T)>,
+        m: Mi,
+        unreadable: &mut bool,
+    ) {
+        for s in b.iter() {
+            let pos = has_call.len();
+            has_call.push(false);
+            match &s.k {
+                Sk::Let { b: bd, t: _declared, v, end } => {
+                    if let Some(ve) = v {
+                        walk_e(x, ve, false, pos, uses, has_call, m, unreadable);
+                        if let Bind::Name { n, .. } = bd {
+                            let pty = x.s.i(ve).ty.clone();
+                            lets.push((pos, *n, ve.clone(), matches!(end, End::None), pty));
+                        }
+                    }
+                    walk_end(x, end, pos, uses, has_call, binds, lets, m, unreadable);
+                    let mut names = vec![];
+                    bd_names(bd, &mut names);
+                    for n in names {
+                        *binds.entry(n).or_default() += 1;
+                    }
+                }
+                Sk::Assign { p, v, end, .. } => {
+                    walk_e(x, p, false, pos, uses, has_call, m, unreadable);
+                    walk_e(x, v, false, pos, uses, has_call, m, unreadable);
+                    walk_end(x, end, pos, uses, has_call, binds, lets, m, unreadable);
+                }
+                Sk::Expr { e, end } => {
+                    walk_e(x, e, false, pos, uses, has_call, m, unreadable);
+                    walk_end(x, end, pos, uses, has_call, binds, lets, m, unreadable);
+                }
+                Sk::Assert(e) => walk_e(x, e, false, pos, uses, has_call, m, unreadable),
+                Sk::Defer { b: bb, .. } | Sk::Block(bb) => {
+                    walk_b(x, bb, uses, has_call, binds, lets, m, unreadable);
+                }
+                Sk::Repeated { b: bb, e, .. } => {
+                    walk_b(x, bb, uses, has_call, binds, lets, m, unreadable);
+                    if let Some((_, eb)) = e {
+                        walk_b(x, eb, uses, has_call, binds, lets, m, unreadable);
+                    }
+                }
+                Sk::Return { v, end, err, parts } => {
+                    if let Some(ve) = v {
+                        walk_e(x, ve, true, pos, uses, has_call, m, unreadable);
+                    }
+                    if let Some(ev) = err {
+                        walk_e(x, ev, false, pos, uses, has_call, m, unreadable);
+                    }
+                    if let Some(parts) = parts {
+                        for (_, pe) in parts {
+                            walk_e(x, pe, false, pos, uses, has_call, m, unreadable);
+                        }
+                    }
+                    walk_end(x, end, pos, uses, has_call, binds, lets, m, unreadable);
+                }
+                Sk::If { c, a, e, .. } => {
+                    walk_e(x, c, false, pos, uses, has_call, m, unreadable);
+                    walk_b(x, a, uses, has_call, binds, lets, m, unreadable);
+                    if let Some(e) = e {
+                        walk_b(x, e, uses, has_call, binds, lets, m, unreadable);
+                    }
+                }
+                Sk::Match { e, arms, .. } => {
+                    walk_e(x, e, false, pos, uses, has_call, m, unreadable);
+                    for arm in arms {
+                        for p in &arm.pats {
+                            match p {
+                                Pat::Case(_, parts) => {
+                                    if let Some(parts) = parts {
+                                        for (_, bd) in parts {
+                                            let mut names = vec![];
+                                            bd_names(bd, &mut names);
+                                            for n in names {
+                                                *binds.entry(n).or_default() += 1;
+                                            }
+                                        }
+                                    }
+                                }
+                                Pat::Val(_) => *unreadable = true,
+                                _ => {}
+                            }
+                        }
+                        walk_b(x, &arm.b, uses, has_call, binds, lets, m, unreadable);
+                    }
+                }
+                Sk::With { guards, b: bb, e, .. } => {
+                    for (_, ge) in guards {
+                        walk_e(x, ge, false, pos, uses, has_call, m, unreadable);
+                    }
+                    for (n, _) in guards {
+                        if let Some(n) = n {
+                            *binds.entry(*n).or_default() += 1;
+                        }
+                    }
+                    walk_b(x, bb, uses, has_call, binds, lets, m, unreadable);
+                    if let Some(e) = e {
+                        walk_b(x, e, uses, has_call, binds, lets, m, unreadable);
+                    }
+                }
+                Sk::Loop(l) => {
+                    for (_, ce) in &l.clauses {
+                        walk_e(x, ce, false, pos, uses, has_call, m, unreadable);
+                    }
+                    if let Some(ce) = &l.c {
+                        walk_e(x, ce, false, pos, uses, has_call, m, unreadable);
+                    }
+                    if let Some(ce) = &l.on {
+                        walk_e(x, ce, false, pos, uses, has_call, m, unreadable);
+                    }
+                    if let Some(ce) = &l.src {
+                        walk_e(x, ce, false, pos, uses, has_call, m, unreadable);
+                    }
+                    for le in l.left.iter() {
+                        walk_e(x, le, false, pos, uses, has_call, m, unreadable);
+                    }
+                    if let Some(bd) = &l.v {
+                        let mut names = vec![];
+                        bd_names(bd, &mut names);
+                        for n in names {
+                            *binds.entry(n).or_default() += 1;
+                        }
+                    }
+                    if let Some(n) = &l.n {
+                        *binds.entry(*n).or_default() += 1;
+                    }
+                    walk_b(x, &l.b, uses, has_call, binds, lets, m, unreadable);
+                    if let Some(bb) = &l.e {
+                        walk_b(x, bb, uses, has_call, binds, lets, m, unreadable);
+                    }
+                }
+                Sk::Jump { .. } => {}
+            }
+        }
+    }
+    walk_b(x, body, &mut uses, &mut has_call, &mut binds, &mut lets, m, &mut unreadable);
+    if unreadable {
+        return out;
+    }
+    for &(pos, name, ref rhs, end_none, ref pty) in &lets {
+        if binds.get(&name).copied().unwrap_or(0) != 1 || !end_none {
+            continue;
+        }
+        if x.s.subst(pty, types).is_ref() {
+            continue;
+        }
+        if !matches!(&rhs.k, K::Call(..) | K::Arr(_) | K::Rep(..)) || has_inner_call(rhs) {
+            continue;
+        }
+        let rty = x.s.subst(&x.s.i(rhs).ty.clone(), types);
+        if !est(x, &rty, &[], m, types).map_or(false, |s| s > 64) {
+            continue;
+        }
+        let mine: Vec<&(usize, Name, bool)> = uses.iter().filter(|u| u.1 == name).collect();
+        if mine.len() != 1 || !mine[0].2 {
+            continue;
+        }
+        let use_pos = mine[0].0;
+        if use_pos < pos {
+            continue;
+        }
+        if (pos + 1..use_pos).any(|p| has_call.get(p).copied().unwrap_or(false)) {
+            continue;
+        }
+        out.insert(name);
+    }
+    out
+}
+
 fn frame_inst(x: &mut Cx, i: Di, types: &Bound, frames: &mut Frames) -> Option<u64> {
     let f = Func::of(x.s, i);
     let types_owned = enriched(x, types, &f.d.gens.clone(), f.d.m);
@@ -675,7 +843,32 @@ fn frame_inst(x: &mut Cx, i: Di, types: &Bound, frames: &mut Frames) -> Option<u
     }
     if stack_plant() != 4 {
         let r = slot(x, frames, i, &key, &f.sig.result, types, f.d.m)?;
-        if r > 16 {
+        // The result slot stands in this frame only where some return of a
+        // wide value is not built straight into the caller's out place:
+        // every return built there needs no place of its own beside it.
+        let mut has_defer = false;
+        let mut result_needed = false;
+        let mut any_value_return = false;
+        f.each(&mut |s| match &s.k {
+            Sk::Defer { .. } => has_defer = true,
+            Sk::Return { v, end, err, parts } => {
+                if v.is_some() || parts.is_some() {
+                    any_value_return = true;
+                    let dest_shape = match v {
+                        Some(ve) => matches!(ve.k, K::Call(..) | K::Arr(_) | K::Rep(..) | K::Id(_)),
+                        None => false,
+                    };
+                    if !(dest_shape && err.is_none() && parts.is_none() && matches!(end, End::None)) {
+                        result_needed = true;
+                    }
+                }
+            }
+            _ => {}
+        });
+        if has_defer && any_value_return {
+            result_needed = true;
+        }
+        if r > 16 && result_needed {
             sum = sum.saturating_add(r);
         }
     }
@@ -692,6 +885,9 @@ fn frame_inst(x: &mut Cx, i: Di, types: &Bound, frames: &mut Frames) -> Option<u
     // A value written straight into a `let`, a result or an assignment takes
     // that place, not a temporary besides it.
     let mut direct: BTreeSet<u32> = BTreeSet::new();
+    // A pending let's value is built at its one move, into that move's
+    // place: no slot of its own stands here.
+    let pending = if stack_plant() == 4 { BTreeSet::new() } else { pending_names(x, &f, types) };
     let mut failed = false;
     f.each(&mut |s| {
         match &s.k {
@@ -701,17 +897,39 @@ fn frame_inst(x: &mut Cx, i: Di, types: &Bound, frames: &mut Frames) -> Option<u
                     Some(t) => x.s.typ(t, f.d.m, &f.d.gen_names(), None),
                     None => x.s.i(v).ty.clone(),
                 };
-                match slot(x, frames, i, &key, &place, types, f.d.m) {
-                    Some(s) => sum = sum.saturating_add(s.max(8)),
-                    None => failed = true,
+                let is_pending = matches!(b, Bind::Name { n, .. } if pending.contains(n));
+                if !is_pending {
+                    match slot(x, frames, i, &key, &place, types, f.d.m) {
+                        Some(s) => sum = sum.saturating_add(s.max(8)),
+                        None => failed = true,
+                    }
                 }
                 direct.insert(v.id);
             }
-            Sk::Return { v: Some(v), .. } => {
+            Sk::Return { v: Some(v), parts, .. } => {
                 direct.insert(v.id);
+                if let Some(parts) = parts {
+                    for (_, pe) in parts {
+                        direct.insert(pe.id);
+                    }
+                }
             }
-            Sk::Assign { v, .. } => {
-                direct.insert(v.id);
+            Sk::Assign { p, v, .. } => {
+                // An assignment whose right-hand side reads its own place is
+                // built apart and stored by the emitter, so its temporary
+                // stands and is counted. A pending let's right-hand side is
+                // not visible here; those assignments count the temporary
+                // too, which overcounts, never undercounts.
+                let aliased = match &p.k {
+                    K::Id(root) => {
+                        reads_place(v, root)
+                            || matches!(&v.k, K::Id(n) if pending.contains(n))
+                    }
+                    _ => false,
+                };
+                if !aliased {
+                    direct.insert(v.id);
+                }
             }
             _ => {}
         }
@@ -788,8 +1006,12 @@ fn frame_inst(x: &mut Cx, i: Di, types: &Bound, frames: &mut Frames) -> Option<u
     if stack_plant() != 4 {
         sum = sum.saturating_add(bound.values().sum::<u64>()).saturating_add(temp);
     }
-    let mult = super::ways::deepest_round(x, &f).unwrap_or(1);
-    Some(sum.saturating_mul(mult))
+    // The measure rounds are not multiplied in here: `frame_of` charges
+    // them for a frame standing alone, and `deepest` charges them once
+    // per recursive function on a way through a component, never once
+    // per instance of it (the measure falls across instances too).
+    let _ = &f;
+    Some(sum)
 }
 
 /// The need of every handler that meets a context on its stack, by its module:
@@ -1325,9 +1547,17 @@ fn binds_key(binds: &HashMap<String, Di>) -> String {
 /// deepest value below it, where a step back to an instance already on the
 /// way counts nothing, as the walk itself counted. Inside a component that
 /// value depends only on which of its instances stand on the way, and is
-/// taken exactly over those subsets; a component too large for that is
-/// bounded by the sum of its frames over its deepest exit, which no way
-/// through it exceeds. A way over 1024 instances, an instance whose types'
+/// taken exactly over those subsets: a table over the subsets of a small
+/// component, and over the (instance, on-the-way) states a larger one
+/// actually reaches, gathered and evaluated back from the fullest way.
+/// A recursive function's measure rounds are charged once per function
+/// on a way through a component, at its first instance there; later
+/// instances of it on the same way stand at their base frame, the
+/// measure having fallen across them.
+/// A component whose states pass the cap keeps the bound of the sum over
+/// its functions of their rounds times their largest instance frame with
+/// its exit below, which no way through it exceeds (argued at the cap).
+/// A way over 1024 instances, an instance whose types'
 /// text passes 4096, or a graph over two million instances is not known,
 /// and the entry is refused for it. The walk is a loop over the heap: no
 /// call chain is walked on the call stack, and the checker never aborts
@@ -1520,6 +1750,9 @@ fn deepest(
     fn frame_at(x: &mut Cx, frames: &mut Frames, nodes: &[GNode], v: usize) -> u64 {
         frame_of(x, nodes[v].i, &nodes[v].types, frames).unwrap_or(u64::MAX)
     }
+    fn base_at(x: &mut Cx, frames: &mut Frames, nodes: &[GNode], v: usize) -> u64 {
+        frame_base(x, nodes[v].i, &nodes[v].types, frames).unwrap_or(u64::MAX)
+    }
     for &c in topo.iter().rev() {
         let members = comps[c].clone();
         let size = members.len();
@@ -1531,14 +1764,15 @@ fn deepest(
             continue;
         }
         let local: HashMap<usize, usize> = members.iter().enumerate().map(|(l, &v)| (v, l)).collect();
-        let fr: Vec<u64> = members.iter().map(|&v| frame_at(x, frames, &nodes, v)).collect();
+        let fr: Vec<u64> = members.iter().map(|&v| base_at(x, frames, &nodes, v)).collect();
+        let mults: Vec<u64> = members.iter().map(|&v| rounds_of(x, frames, nodes[v].i)).collect();
         let exit_of = |l: usize, values: &[u64]| -> u64 {
             nodes[members[l]].children.iter().filter(|w| comp_id[**w] != c).map(|&w| values[w]).max().unwrap_or(0)
         };
         if size <= 22 {
             fn eval(
                 l: usize, mask: u64, members: &[usize], nodes: &[GNode], local: &HashMap<usize, usize>,
-                fr: &[u64], comp_id: &[usize], c: usize, values: &[u64], memo: &mut HashMap<(usize, u64), u64>,
+                fr: &[u64], mults: &[u64], same: &[u64], comp_id: &[usize], c: usize, values: &[u64], memo: &mut HashMap<(usize, u64), u64>,
             ) -> u64 {
                 if let Some(&v) = memo.get(&(l, mask)) {
                     return v;
@@ -1549,28 +1783,246 @@ fn deepest(
                 for &w in &nodes[v].children {
                     let got = if comp_id[w] == c {
                         let lw = local[&w];
-                        if here & (1u64 << lw) != 0 { 0 } else { eval(lw, here, members, nodes, local, fr, comp_id, c, values, memo) }
+                        if here & (1u64 << lw) != 0 { 0 } else { eval(lw, here, members, nodes, local, fr, mults, same, comp_id, c, values, memo) }
                     } else {
                         values[w]
                     };
                     below = below.max(got);
                 }
-                let out = below.saturating_add(fr[l]);
+                // The measure rounds are charged once per recursive function
+                // on the way, at the largest base frame of it on the way: this
+                // instance adds its base frame, plus the rounds' extra over
+                // the largest same-function frame already on the way (the
+                // measure having fallen across the instances between them,
+                // so the rounds are spent once, at the largest frame).
+                let mut prevmax = 0u64;
+                let mut bits = mask & same[l];
+                while bits != 0 {
+                    prevmax = prevmax.max(fr[bits.trailing_zeros() as usize]);
+                    bits &= bits - 1;
+                }
+                let wgt = fr[l].saturating_add(mults[l].saturating_sub(1).saturating_mul(fr[l].saturating_sub(prevmax)));
+                let out = below.saturating_add(wgt);
                 memo.insert((l, mask), out);
                 out
             }
+            let same: Vec<u64> = (0..size)
+                .map(|l| {
+                    members.iter().enumerate().filter(|(_, &m)| nodes[m].i == nodes[members[l]].i).fold(0u64, |a, (j, _)| a | (1u64 << j))
+                })
+                .collect();
             let mut memo: HashMap<(usize, u64), u64> = HashMap::new();
             for l in 0..size {
-                values[members[l]] = eval(l, 0, &members, &nodes, &local, &fr, &comp_id, c, &values, &mut memo);
+                values[members[l]] = eval(l, 0, &members, &nodes, &local, &fr, &mults, &same, &comp_id, c, &values, &mut memo);
             }
         } else {
-            // No way through the component exceeds the sum of its frames
-            // over its deepest exit.
-            let total = fr.iter().fold(0u64, |a, f| a.saturating_add(*f));
-            let exit = (0..size).map(|l| exit_of(l, &values)).max().unwrap_or(0);
-            let v = total.saturating_add(exit);
-            for &m in &members {
-                values[m] = v;
+            // The exact longest way through the component, gathered as
+            // (instance, instances on the way) states and evaluated from
+            // the fullest way back: a successor way stands over one more
+            // instance, so popcount order evaluates every successor first.
+            // No way through the component exceeds its frames with their
+            // rounds, and a component whose states pass the cap keeps the
+            // bound below, which every way respects.
+            const STATE_CAP: usize = 1_000_000;
+            // The fallback bound: over the functions of the component, the
+            // rounds of the function times the largest frame of any of its
+            // instances, the frame taken with what that instance calls
+            // outside the component. Every way through the component is at
+            // most this: a way's activations of a function f are never more
+            // than its rounds (`rounds_of`, over the measure `deepest_round`
+            // reads). Between two activations of f on a way, every call
+            // that leads back into the circle is decided: with a written
+            // `decreases`, `vc`'s `falls` proves the callee's measure
+            // smaller than the caller's at such a call, or no larger and
+            // marks the call kept, and a round of kept calls alone is
+            // refused (`vc/mod.rs`, "a way round keeps its measure"); a call
+            // through a handed-over function in a circle is refused in
+            // `flow` ("a way round through a function that is handed
+            // over"), and an inferred measure has no hidden edge at all
+            // (`ways::falls`). So the sub-way from one activation of f to
+            // the next falls strictly in f's own measure — with two
+            // measures in mutual recursion the obligations compose as
+            // integers, each call comparing the callee's measure with the
+            // caller's, and the composition round to f is strict. Without
+            // a written measure, `ways::falling` finds the one unsigned
+            // parameter every function of the circle has, never set, that
+            // every call in the circle passes on or makes smaller by a
+            // constant and no round of calls passes on alone, so every
+            // round falls in it. The measure stands between 0 and its
+            // limit (`limit`: the `requires` bound or the type's range),
+            // strictly falls between activations of f, and so f stands at
+            // most limit+1 times — its rounds — whatever the instances:
+            // the measure and its limit are read off the function's values
+            // alone, and a generic instance changes only the frame, which
+            // this bound takes at the largest over the instances. A
+            // function in no circle stands once, a jump stands once (its
+            // frame is replaced, not added). Each activation of f here
+            // costs at most the largest such frame (the last activation of
+            // the way through the component costs its base frame with its
+            // exit below, which that largest frame also covers), so the
+            // sum over the functions bounds every way. The exact counts
+            // above charge the same rounds once per function on a way at
+            // its largest frame so far, which is never less than the
+            // activations of the way cost; only this fallback may stand
+            // in their place, and it must never stand below a way.
+            let mut by_fn: HashMap<crate::sem::ty::Di, (u64, u64)> = HashMap::new();
+            for l in 0..size {
+                let e = by_fn.entry(nodes[members[l]].i).or_insert((0, mults[l]));
+                e.0 = e.0.max(fr[l].saturating_add(exit_of(l, &values)));
+            }
+            let sum_value = by_fn.values().fold(0u64, |a, (frame, mult)| a.saturating_add(frame.saturating_mul(*mult)));
+            let exits: Vec<u64> = (0..size).map(|l| exit_of(l, &values)).collect();
+            let words = size.div_ceil(64).max(1);
+            let has = |mask: &[u64], l: usize| mask[l / 64] >> (l % 64) & 1 == 1;
+            let adj: Vec<Vec<usize>> = (0..size)
+                .map(|l| nodes[members[l]].children.iter().filter(|w| comp_id[**w] == c).map(|&w| local[&w]).collect())
+                .collect();
+            if words == 1 {
+                // The same gather and count with the way as one word: a
+                // state is its instance and its word, keyed packed.
+                let same1: Vec<u64> = (0..size)
+                    .map(|l| members.iter().enumerate().filter(|(_, &m)| nodes[m].i == nodes[members[l]].i).fold(0u64, |a, (j, _)| a | (1u64 << j)))
+                    .collect();
+                let mut states1: Vec<(usize, u64, u32)> = vec![];
+                let mut at1: HashMap<u128, usize> = HashMap::new();
+                let mut start1 = vec![usize::MAX; size];
+                let mut open1: Vec<(usize, u64)> = (0..size).map(|l| (l, 0)).collect();
+                let mut capped1 = false;
+                while let Some((v, mask)) = open1.pop() {
+                    let key = ((v as u128) << 64) | mask as u128;
+                    if at1.contains_key(&key) {
+                        continue;
+                    }
+                    if states1.len() >= STATE_CAP {
+                        capped1 = true;
+                        break;
+                    }
+                    let id = states1.len();
+                    at1.insert(key, id);
+                    let pop = mask.count_ones();
+                    if pop == 0 {
+                        start1[v] = id;
+                    }
+                    states1.push((v, mask, pop));
+                    let nmask = mask | (1u64 << v);
+                    for &w in &adj[v] {
+                        if nmask >> w & 1 == 0 {
+                            open1.push((w, nmask));
+                        }
+                    }
+                }
+                if capped1 {
+                    for &m in &members {
+                        values[m] = sum_value;
+                    }
+                } else {
+                    let mut val1 = vec![0u64; states1.len()];
+                    let mut order1: Vec<usize> = (0..states1.len()).collect();
+                    order1.sort_by_key(|&s| std::cmp::Reverse(states1[s].2));
+                    for s in order1 {
+                        let (v, mask, _) = states1[s];
+                        let nmask = mask | (1u64 << v);
+                        let mut below = exits[v];
+                        for &w in &adj[v] {
+                            if nmask >> w & 1 == 0 {
+                                below = below.max(val1[at1[&(((w as u128) << 64) | nmask as u128)]]);
+                            }
+                        }
+                        let mut prevmax = 0u64;
+                        let mut bits = mask & same1[v];
+                        while bits != 0 {
+                            prevmax = prevmax.max(fr[bits.trailing_zeros() as usize]);
+                            bits &= bits - 1;
+                        }
+                        let charged = fr[v].saturating_add(mults[v].saturating_sub(1).saturating_mul(fr[v].saturating_sub(prevmax)));
+                        val1[s] = below.saturating_add(charged);
+                    }
+                    for l in 0..size {
+                        values[members[l]] = val1[start1[l]];
+                    }
+                }
+            }
+            if words != 1 {
+            struct St {
+                v: usize,
+                mask: Vec<u64>,
+                succ: Vec<usize>,
+                pop: u32,
+            }
+            let mut states: Vec<St> = vec![];
+            let mut at: HashMap<(usize, Vec<u64>), usize> = HashMap::new();
+            let mut start_of = vec![usize::MAX; size];
+            let mut open: Vec<(usize, Vec<u64>)> = (0..size).map(|l| (l, vec![0; words])).collect();
+            let mut capped = false;
+            while let Some((v, mask)) = open.pop() {
+                if at.contains_key(&(v, mask.clone())) {
+                    continue;
+                }
+                if states.len() >= STATE_CAP {
+                    capped = true;
+                    break;
+                }
+                let pop: u32 = mask.iter().map(|w| w.count_ones()).sum();
+                let id = states.len();
+                at.insert((v, mask.clone()), id);
+                if pop == 0 {
+                    start_of[v] = id;
+                }
+                states.push(St { v, mask: mask.clone(), succ: vec![], pop });
+                let mut nmask = mask;
+                nmask[v / 64] |= 1u64 << (v % 64);
+                for &w in &adj[v] {
+                    if !has(&nmask, w) {
+                        open.push((w, nmask.clone()));
+                    }
+                }
+            }
+            if capped {
+                for &m in &members {
+                    values[m] = sum_value;
+                }
+            } else {
+                for st in states.iter_mut() {
+                    let mut nmask = st.mask.clone();
+                    nmask[st.v / 64] |= 1u64 << (st.v % 64);
+                    // A successor stands where the gather put one: outside
+                    // the way with this instance added (a step back to an
+                    // instance already on the way, this one included,
+                    // counts nothing, as the gather counted it).
+                    st.succ = adj[st.v].iter().filter(|&&w| !has(&nmask, w)).map(|&w| at[&(w, nmask.clone())]).collect();
+                }
+                let mut order: Vec<usize> = (0..states.len()).collect();
+                order.sort_by_key(|&s| std::cmp::Reverse(states[s].pop));
+                let mut val = vec![0u64; states.len()];
+                let same_words: Vec<Vec<u64>> = (0..size)
+                    .map(|l| {
+                        let mut w = vec![0u64; words];
+                        for (j, &m) in members.iter().enumerate() {
+                            if nodes[m].i == nodes[members[l]].i {
+                                w[j / 64] |= 1u64 << (j % 64);
+                            }
+                        }
+                        w
+                    })
+                    .collect();
+                for s in order {
+                    let below = states[s].succ.iter().map(|&t| val[t]).max().unwrap_or(0).max(exits[states[s].v]);
+                    let v = states[s].v;
+                    let mut prevmax = 0u64;
+                    for wi in 0..words {
+                        let mut bits = states[s].mask[wi] & same_words[v][wi];
+                        while bits != 0 {
+                            prevmax = prevmax.max(fr[wi * 64 + bits.trailing_zeros() as usize]);
+                            bits &= bits - 1;
+                        }
+                    }
+                    let charged = fr[v].saturating_add(mults[v].saturating_sub(1).saturating_mul(fr[v].saturating_sub(prevmax)));
+                    val[s] = below.saturating_add(charged);
+                }
+                for l in 0..size {
+                    values[members[l]] = val[start_of[l]];
+                }
+            }
             }
         }
     }

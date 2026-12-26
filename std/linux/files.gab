@@ -208,15 +208,22 @@ pub fn Reader.read(self: &mut Reader, target: &mut List[u8]) -> usize else FileE
 }
 
 /// All bytes of the file, at most `most`, else `.too_long`.
-pub fn read_all(name: &[]u8, most: usize) -> List[u8] else FileError uses allocate, of Disk {
+pub fn read_all(name: &[]u8, most: usize) -> List[u8] else FileError
+    ensures result.len <= most
+    uses allocate, of Disk
+{
     let mut file = Reader.open(name)?;
     defer file.close();
     let mut bytes = List.create::[u8](4096)?;
     defer else bytes.free();
-    loop bounded most {
-        if file.read(&mut bytes)? == 0 { return bytes; }
+    let mut i: u64 = 0;
+    while i < (most as u64) {
+        let n = file.read(&mut bytes)?;
         if bytes.len > most { fail .too_long; }
-    } else fail .too_long;
+        if n == 0 { return bytes; }
+        i += 1;
+    }
+    fail .too_long;
 }
 
 /// The same for a file that holds a key: the bytes are labelled, and nothing of them stays in the buffer. Refused after

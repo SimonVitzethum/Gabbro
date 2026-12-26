@@ -1,0 +1,21 @@
+// Probes for simple facts vc decides: fixed-array and slice lengths convert
+// to u32, a loop counter plus one does not overflow, and a list filled by
+// a counted push loop has the pushed length at its items.
+use std.list.List;
+fn f49(a: &[1048576]u8) -> u32 { return a.len as u32; }
+fn g49(xs: &[]u8) -> u32 { return xs.len as u32; }
+fn h49(xs: &[]u8) -> usize {
+    for i in 0 ..< xs.len {
+        return i + 1;
+    }
+    return 0;
+}
+fn take49(s: &[]u8) -> u8 { return 0; }
+fn p49(n: usize) -> u8 uses allocate {
+    let mut xs = List.create::[u8](n) else return 0;
+    defer xs.free();
+    for _ in 0 ..< n {
+        xs.push(0) else return 1;
+    }
+    return take49(&xs.items_mut()[0 ..< n]);
+}

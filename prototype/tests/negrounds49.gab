@@ -1,0 +1,14 @@
+// The measure rounds of a recursive function are charged once on a way
+// through its component, not once per instance of it: down49::[u16] and
+// down49::[u64] call each other on one falling fuel, so the way through
+// both instances (one component) costs the rounds once, at the largest
+// base frame of the function on the way, and each instance its base frame.
+declare dom49: domain(level: .public, memory: 8 << 20);
+fn down49[T: type](fuel: u64 in 0 ..= 1000) -> u64 decreases fuel {
+    if fuel == 0 { return 0; }
+    let pad: [512]u8 = [0; 512];
+    if fuel == 1000 { return down49::[u64](fuel - 1) + pad[0] as u64; }
+    if fuel == 999 { return down49::[u16](fuel - 1) + pad[0] as u64; }
+    return down49::[T](fuel - 1) + pad[0] as u64;
+}
+fn e49() -> u8 on worker(domain: dom49, count: 1, stack: 800000) { let n = down49::[u16](1000); return if n > 255 { 1 } else { 2 } }

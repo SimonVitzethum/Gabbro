@@ -84,6 +84,10 @@ pub struct Cx {
     pub trampolines: Vec<String>,
     /// Direct call edges by declaration, recorded at emission, for stack accounting.
     pub edges: std::collections::HashMap<usize, std::collections::BTreeSet<usize>>,
+    /// Matrix tile shapes (rows, columns, deep) met at emission, for the
+    /// launch comments at the head of the PTX: a host launcher cannot
+    /// read a tile size out of the module text.
+    pub tile_shapes: Vec<(u64, u64, u64)>,
 }
 
 impl Cx {
@@ -114,6 +118,7 @@ impl Cx {
             platform_values: HashMap::new(),
             trampolines: vec![],
             edges: HashMap::new(),
+            tile_shapes: vec![],
         }
     }
 
@@ -256,6 +261,15 @@ pub struct FnCtx<'a> {
     pub n: usize,
     pub bb: usize,
     pub scopes: Vec<HashMap<String, Binding>>,
+    /// Lets whose wide value is not built until a use asks for its place:
+    /// built straight into the destination of a move (a record field, a
+    /// result), or into their own slot at the first other use. Parallel
+    /// to `scopes`.
+    pub pending: Vec<HashMap<String, Ex>>,
+    /// Destinations a call result is built into, by the call expression.
+    pub dests: Vec<(usize, String)>,
+    /// Names whose wide let stands pending (`pending_lets` in func.rs).
+    pub pending_ok: std::collections::HashSet<String>,
     pub defers: Vec<Defer>,
     pub depth: usize,
     pub loops: Vec<LoopCtx>,
@@ -393,6 +407,9 @@ impl<'a> FnCtx<'a> {
             n: 0,
             bb: 0,
             scopes: vec![HashMap::new()],
+        pending: vec![HashMap::new()],
+        dests: vec![],
+        pending_ok: std::collections::HashSet::new(),
             defers: vec![],
             depth: 0,
             loops: vec![],
@@ -619,13 +636,32 @@ impl<'a> FnCtx<'a> {
         if let Some(s) = self.scopes.last_mut() {
             s.insert(n.to_string(), b);
         }
+        if let Some(s) = self.pending.last_mut() {
+            s.remove(n);
+        }
+    }
+    /// The deferred expression of a pending let, innermost first, with the
+    /// scope holding it.
+    pub fn pending_get(&self, n: &str) -> Option<(usize, Ex)> {
+        for (i, s) in self.pending.iter().enumerate().rev() {
+            if let Some(e) = s.get(n) {
+                return Some((i, e.clone()));
+            }
+        }
+        None
+    }
+    pub fn pending_take(&mut self, n: &str) -> Option<Ex> {
+        let (i, _) = self.pending_get(n)?;
+        self.pending[i].remove(n)
     }
     pub fn push_scope(&mut self) {
         self.scopes.push(HashMap::new());
+        self.pending.push(HashMap::new());
         self.depth += 1;
     }
     pub fn pop_scope(&mut self) {
         self.scopes.pop();
+        self.pending.pop();
         self.depth -= 1;
     }
     pub fn subst(&self, t: &Ty) -> Ty {

@@ -282,7 +282,8 @@ impl Vc {
             }
         }
         if isfor {
-            let sums = summands(&x.b, &mut |y| self.known_step(y, v, st));
+            let p = self.p.clone();
+            let sums = summands(&p, &x.b, &mut |y| self.known_step(y, v, st));
             for (q, (least, most)) in sums {
                 let Ok(v0) = self.path_int(st, &q) else { continue };
                 let passes = |s: &St| match (s.env.get("#i"), s.env.get("#lo")) {
@@ -1056,6 +1057,26 @@ impl Vc {
         }
     }
 }
+/// What one `List.push` statement adds to the receiver's length: one, on the way that falls through.
+fn push_step(p: &Prog, e: &Ex) -> Option<Summands> {
+    match &e.k {
+        K::Try(a) => push_step(p, a),
+        K::Call(Call { fun: Some(g), recv: Some(r), .. }) => {
+            let d = p.d(*g);
+            let list = r.ty.as_ref().and_then(|t| tdecl(&deref(t))).is_some_and(|x| {
+                let x = p.d(x);
+                &*x.name == "List" && x.fields.iter().any(|(f, _)| &**f == "used")
+            });
+            if &*d.name != "push" || &*d.owner != "List" || !list {
+                return None;
+            }
+            let mut q = path(r)?;
+            q.push("used".into());
+            Some([(q, (int(1), int(1)))].into())
+        }
+        _ => None,
+    }
+}
 /// What `known_step` is asked for: a summand, the passes of a loop, an end of its range.
 enum Asked<'a> {
     Of(&'a Ex),
@@ -1074,8 +1095,8 @@ fn ends(e: &Ex) -> Option<(T, T)> {
 }
 /// What one pass adds to each number at least and at most, by the statements `v += e` and `v -= e` of its body.
 type Summands = std::collections::BTreeMap<Path, (T, T)>;
-fn summands(b: &Blk, passes: &mut dyn FnMut(Asked) -> Option<T>) -> Summands {
-    let (on, off) = adds(b, passes);
+fn summands(p: &Prog, b: &Blk, passes: &mut dyn FnMut(Asked) -> Option<T>) -> Summands {
+    let (on, off) = adds(p, b, passes);
     widest(on.into_iter().chain(off).collect())
 }
 fn widest(ways: Vec<Summands>) -> Summands {
@@ -1099,7 +1120,7 @@ fn both(a: &Summands, b: &Summands) -> Summands {
     all
 }
 /// The ways of a block that reach its end, as one, and those that leave it.
-fn adds(b: &[S], passes: &mut dyn FnMut(Asked) -> Option<T>) -> (Option<Summands>, Vec<Summands>) {
+fn adds(p: &Prog, b: &[S], passes: &mut dyn FnMut(Asked) -> Option<T>) -> (Option<Summands>, Vec<Summands>) {
     let (mut so_far, mut left) = (Summands::new(), vec![]);
     for s in b {
         let mut on = vec![];
@@ -1137,10 +1158,15 @@ fn adds(b: &[S], passes: &mut dyn FnMut(Asked) -> Option<T>) -> (Option<Summands
                 left.push(so_far);
                 return (None, left);
             }
+            Sk::Expr(e, _) | Sk::Let(_, _, Some(e), _) => {
+                if let Some(step) = push_step(p, e) {
+                    drop(so_far = both(&so_far, &step));
+                }
+            }
             Sk::Loop(x) => {
                 if let Some(n) = passes(Asked::Passes(x)) {
                     // As many passes as are known, or fewer where a way leaves.
-                    let (end, gone) = adds(&x.b, passes);
+                    let (end, gone) = adds(p, &x.b, passes);
                     let whole = gone.is_empty();
                     let one = widest(end.into_iter().chain(gone).collect());
                     let all = one.into_iter().map(|(q, (lo, hi))| (q, (mul(lo, n), mul(hi, n)))).collect();
@@ -1160,7 +1186,7 @@ fn adds(b: &[S], passes: &mut dyn FnMut(Asked) -> Option<T>) -> (Option<Summands
             on.push(so_far.clone());
         }
         for a in blocks {
-            let (end, gone) = adds(a, passes);
+            let (end, gone) = adds(p, a, passes);
             on.extend(end.map(|x| both(&so_far, &x)));
             left.extend(gone.iter().map(|x| both(&so_far, x)));
         }

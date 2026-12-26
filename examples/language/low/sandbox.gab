@@ -214,7 +214,7 @@ fn launch() -> never {
     run_program(program);
 }
 
-fn sandbox_start(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
+fn sandbox_start(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 32768) {
     pages.begin(handoff.memory);
     let stack = pages.allocate(STACK_PAGES) else { cpu.stop(); }
     let thread = launch.prepare(stack) else { cpu.stop(); }

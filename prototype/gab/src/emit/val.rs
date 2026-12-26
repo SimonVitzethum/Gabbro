@@ -37,7 +37,7 @@ pub fn unquote(t: &str) -> Vec<u8> {
     out
 }
 
-fn int_bits(s: &str, width: u64) -> String {
+pub fn int_bits(s: &str, width: u64) -> String {
     let v: u128 = s.replace('_', "").parse::<u128>().unwrap_or(0);
     let mask: u128 = if width >= 128 { u128::MAX } else { (1u128 << width) - 1 };
     (v & mask).to_string()
@@ -115,8 +115,8 @@ pub fn value(f: &mut FnCtx, e: &Ex) -> R<Val> {
         K::Un(op, a) => un_value(f, e, op, a, &ty)?,
         K::As(a, _) => convert(f, e, a, &ty)?,
         K::Bin(op, a, b) => bin_value(f, e, op, a, b, &ty)?,
-        K::Arr(elems) => arr_value(f, e, elems, &ty)?,
-        K::Rep(a, cnt) => rep_value(f, e, a, cnt, &ty)?,
+        K::Arr(elems) => arr_value(f, e, elems, &ty, None)?,
+        K::Rep(a, cnt) => rep_value(f, e, a, cnt, &ty, None)?,
         K::Gen(a, _) => value(f, a)?,
         K::Fld(a, name) => fld_value(f, e, a, name, &ty)?,
         K::Idx(a, x) => idx_value(f, e, a, x, &ty)?,
@@ -405,6 +405,7 @@ pub fn layout_bitfields(f: &FnCtx, layout_di: usize, field: &str) -> Vec<(String
 }
 
 fn id_value(f: &mut FnCtx, e: &Ex, name: &str, ty: &Ty) -> R<Val> {
+    super::call::materialize(f, name)?;
     if let Some(b) = f.lookup(name) {
         let v = load_value(f, &b.ty, &b.place)?;
         return Ok(Val::new(b.ty.clone(), v));
@@ -609,6 +610,9 @@ fn un_value(f: &mut FnCtx, e: &Ex, op: &str, a: &Ex, ty: &Ty) -> R<Val> {
 }
 
 pub fn borrow_value(f: &mut FnCtx, e: &Ex, a: &Ex, ty: &Ty) -> R<Val> {
+    if let K::Id(n) = &a.k {
+        super::call::materialize(f, n)?;
+    }
     // A borrow whose type the typed program did not record (a spawn argument, say)
     // takes the type of the place it borrows: the shape is all the callers read.
     let any_ty;
@@ -757,7 +761,7 @@ pub fn borrow_value(f: &mut FnCtx, e: &Ex, a: &Ex, ty: &Ty) -> R<Val> {
 
 fn inner_unused(_t: Ty) {}
 
-fn arr_value(f: &mut FnCtx, e: &Ex, elems: &[Ex], ty: &Ty) -> R<Val> {
+pub fn arr_value(f: &mut FnCtx, e: &Ex, elems: &[Ex], ty: &Ty, dest: Option<String>) -> R<Val> {
     let t = plain(ty);
     let (len, et) = match &*t {
         Tk::A(n, x) => (array_len(&f.cx.p, n).unwrap_or(elems.len() as u64), x.clone()),
@@ -771,14 +775,26 @@ fn arr_value(f: &mut FnCtx, e: &Ex, elems: &[Ex], ty: &Ty) -> R<Val> {
         }
     };
     let aty = Arc::new(Tk::A(len.to_string().into(), et.clone()));
-    let slot = temp(f, &aty)?;
+    let has_dest = dest.is_some();
+    let slot = match dest {
+        Some(d) => d,
+        None => temp(f, &aty)?,
+    };
     let lt = f.cx.llty(&aty)?;
     for (i, el) in elems.iter().enumerate() {
         if !matches!(&*plain(&et), Tk::R(..)) {
             super::stmt::note_move(f, el);
         }
-        let v = value(f, el)?;
         let p = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i64 {i}"));
+        if has_dest {
+            if let Some(fv) = super::call::value_into(f, el, &p, &et)? {
+                if let Some((ft, fe)) = fv.fail.clone() {
+                    return Ok(Val::new(ty.clone(), slot).with_fail(ft, fe));
+                }
+            }
+            continue;
+        }
+        let v = value(f, el)?;
         store_value(f, &et, &p, &v.v);
         if let Some((ft, fe)) = v.fail.clone() {
             return Ok(Val::new(ty.clone(), slot).with_fail(ft, fe));
@@ -787,7 +803,7 @@ fn arr_value(f: &mut FnCtx, e: &Ex, elems: &[Ex], ty: &Ty) -> R<Val> {
     Ok(Val::new(ty.clone(), slot))
 }
 
-fn rep_value(f: &mut FnCtx, e: &Ex, a: &Ex, cnt: &Ex, ty: &Ty) -> R<Val> {
+pub fn rep_value(f: &mut FnCtx, e: &Ex, a: &Ex, cnt: &Ex, ty: &Ty, dest: Option<String>) -> R<Val> {
     let t = plain(ty);
     let (len, et) = match &*t {
         Tk::A(n, x) => {
@@ -805,7 +821,11 @@ fn rep_value(f: &mut FnCtx, e: &Ex, a: &Ex, cnt: &Ex, ty: &Ty) -> R<Val> {
     let cv = value(f, cnt)?;
     let _ = cv;
     let aty = Arc::new(Tk::A(len.to_string().into(), et.clone()));
-    let slot = temp(f, &aty)?;
+    let has_dest = dest.is_some();
+    let slot = match dest {
+        Some(d) => d,
+        None => temp(f, &aty)?,
+    };
     let lt = f.cx.llty(&aty)?;
     for i in 0..len {
         let p = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i64 {i}"));
@@ -1506,6 +1526,7 @@ pub fn check_clause(f: &mut FnCtx, e: &Ex, what: &str) -> R<()> {
         f.field_index.clone(),
         f.olds.clone(),
         f.entry_allocas.len(),
+        f.pending.clone(),
     );
     let was_clause = f.in_clause;
     f.in_clause = true;
@@ -1518,7 +1539,7 @@ pub fn check_clause(f: &mut FnCtx, e: &Ex, what: &str) -> R<()> {
             Ok(())
         }
         Err(err) => {
-            let (nlines, bb, n, dead, cur_bb, scopes, bind, depth, field_index, olds, nallocas) = saved;
+            let (nlines, bb, n, dead, cur_bb, scopes, bind, depth, field_index, olds, nallocas, pending) = saved;
             f.lines.truncate(nlines);
             f.entry_allocas.truncate(nallocas);
             f.bb = bb;
@@ -1526,6 +1547,7 @@ pub fn check_clause(f: &mut FnCtx, e: &Ex, what: &str) -> R<()> {
             f.dead = dead;
             f.cur_bb = cur_bb;
             f.scopes = scopes;
+            f.pending = pending;
             f.bind = bind;
             f.loops = saved_loops;
             f.defers = saved_defers;
