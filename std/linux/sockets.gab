@@ -5,7 +5,11 @@
 use std.linux.calls, std.linux.files, std.linux.ready, std.list.List, std.text.Part, std.text.Printed;
 
 /// What it takes to talk to the other side: calls of the system, and waiting until it is ready.
-type Talk = uses wait event, ask host.system, of ready;
+type Talk = uses wait event, of ready, ask calls.accept, ask calls.ask_list, ask calls.bind, ask calls.change_list,
+    ask calls.close, ask calls.connect, ask calls.listen, ask calls.new_list, ask calls.new_timer, ask calls.pass_on,
+    ask calls.poll_alone, ask calls.read, ask calls.receive, ask calls.send, ask calls.set_option,
+    ask calls.set_timer, ask calls.shutdown, ask calls.socket, ask calls.stop_waiting, ask calls.twin,
+    ask calls.write_parts;
 
 pub union SocketError {
     timeout(Timeout);
@@ -166,7 +170,9 @@ pub record Packets {
 }
 
 /// Listens for connections to `address`. Several contexts may do so at one address, each with a listener of its own.
-pub fn Listener.open(address: Address) -> Listener else SocketError uses allocate, ask host.system {
+pub fn Listener.open(address: Address) -> Listener else SocketError
+    uses allocate, ask calls.bind, ask calls.close, ask calls.listen, ask calls.set_option, ask calls.socket
+{
     let mut page = pages.allocate(1)?;
     defer else page.free();
     let socket = bound(address, STREAM, &mut page)?;
@@ -212,7 +218,7 @@ fn Listener.next(self: &mut Listener, until: deadline) -> Socket else SocketErro
     } else fail .timeout(Timeout());
 }
 
-pub fn Listener.close(self: Listener) uses ask host.system {
+pub fn Listener.close(self: Listener) uses ask calls.close {
     self.socket.close();
     self.page.free();
 }
@@ -248,13 +254,13 @@ fn Connection.reach(self: &mut Connection, until: deadline) else SocketError {
 }
 
 /// Tells the other side that nothing more comes; reading goes on.
-pub fn Connection.finish(self: &mut Connection) uses ask host.system {
+pub fn Connection.finish(self: &mut Connection) uses ask calls.shutdown {
     calls.shutdown(self.socket.number, 1) else { }
 }
 
 /// Two halves, so that one context reads while another one writes. The system has a second number for the same end.
 pub fn Connection.split(self: Connection) -> (incoming: Incoming, outgoing: Outgoing) else Rejected[Connection]
-    uses allocate, ask host.system
+    uses allocate, ask calls.twin
 {
     let page = pages.allocate(1) else fail Rejected(value: self);
     defer else page.free();
@@ -263,31 +269,33 @@ pub fn Connection.split(self: Connection) -> (incoming: Incoming, outgoing: Outg
         outgoing: Outgoing(socket: second, page);
 }
 
-pub fn Connection.close(self: Connection) uses ask host.system {
+pub fn Connection.close(self: Connection) uses ask calls.close {
     self.socket.close();
     self.page.free();
     self.arrived.free();
 }
 
-pub fn Incoming.close(self: Incoming) uses ask host.system {
+pub fn Incoming.close(self: Incoming) uses ask calls.close {
     self.socket.close();
     self.page.free();
     self.arrived.free();
 }
 
 /// Tells the other side that nothing more comes, and ends this half.
-pub fn Outgoing.finish(self: Outgoing) uses ask host.system {
+pub fn Outgoing.finish(self: Outgoing) uses ask calls.close, ask calls.shutdown {
     calls.shutdown(self.socket.number, 1) else { }
     self.close();
 }
 
-pub fn Outgoing.close(self: Outgoing) uses ask host.system {
+pub fn Outgoing.close(self: Outgoing) uses ask calls.close {
     self.socket.close();
     self.page.free();
 }
 
 /// A half made of a file on which a call may wait, a pipe; for the modules of this folder.
-pub fn incoming_of(file: files.Handle) -> Incoming else SocketError uses allocate, ask host.system {
+pub fn incoming_of(file: files.Handle) -> Incoming else SocketError
+    uses allocate, ask calls.close, ask calls.stop_waiting
+{
     let socket = Socket(number: file.into_number());
     defer else socket.close();
     calls.stop_waiting(socket.number)?;
@@ -296,7 +304,9 @@ pub fn incoming_of(file: files.Handle) -> Incoming else SocketError uses allocat
     return Incoming(socket, page, arrived: Arrived(buffer: pages.allocate(4)?));
 }
 
-pub fn outgoing_of(file: files.Handle) -> Outgoing else SocketError uses allocate, ask host.system {
+pub fn outgoing_of(file: files.Handle) -> Outgoing else SocketError
+    uses allocate, ask calls.close, ask calls.stop_waiting
+{
     let socket = Socket(number: file.into_number());
     defer else socket.close();
     calls.stop_waiting(socket.number)?;
@@ -468,7 +478,9 @@ const MOST_PARTS: usize = 1024;
 /// The longest message that a packet holds.
 pub const LONGEST: usize = 65_507;
 
-pub fn Packets.open(address: Address) -> Packets else SocketError uses allocate, ask host.system {
+pub fn Packets.open(address: Address) -> Packets else SocketError
+    uses allocate, ask calls.bind, ask calls.close, ask calls.set_option, ask calls.socket
+{
     let mut page = pages.allocate(1)?;
     defer else page.free();
     let buffer = pages.allocate(pages.needed(LONGEST).max(1))?;
@@ -479,7 +491,7 @@ pub fn Packets.open(address: Address) -> Packets else SocketError uses allocate,
 
 /// Hands the message to the system at once. One for which it has no room is lost, as on the way.
 pub fn Packets.send(self: &mut Packets, to: Address, bytes: &[]u8) else SocketError
-    uses ask host.system
+    uses ask calls.send
     costs 4000 + 32 * bytes.len
 {
     if bytes.len > LONGEST || bytes.len > self.buffer.len { fail .too_long; }
@@ -511,7 +523,7 @@ pub fn Packets.receive(
 }
 
 /// A second owner of the same address, so that one context receives while another one sends.
-pub fn Packets.twin(self: &Packets) -> Packets else SocketError uses allocate, ask host.system {
+pub fn Packets.twin(self: &Packets) -> Packets else SocketError uses allocate, ask calls.twin {
     let page = pages.allocate(1)?;
     defer else page.free();
     let buffer = pages.allocate(pages.needed(LONGEST).max(1))?;
@@ -520,7 +532,7 @@ pub fn Packets.twin(self: &Packets) -> Packets else SocketError uses allocate, a
     return Packets(socket: second, page, buffer);
 }
 
-pub fn Packets.close(self: Packets) uses ask host.system {
+pub fn Packets.close(self: Packets) uses ask calls.close {
     self.socket.close();
     self.page.free();
     self.buffer.free();
