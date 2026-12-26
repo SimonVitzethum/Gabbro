@@ -157,15 +157,15 @@ theorem _root_.Gabbro.Core.Lang.M0a.OnS.Cast.Acts.wished (H : Hosted img os hw) 
       | free h8 =>
         exact .inr (.bears h1 nofun (.inr ⟨_, h6, nofun, fun _ _ he => by cases he; exact h3⟩) rfl
           (.inr (.inr ⟨_, _, rfl⟩)) rfl (fun _ => rfl) rfl rfl)
-  | given h1 h2 h3 => exact .inl (.bears h1 nofun .refl (by rw [room_read h3]; rfl) nofun)
+  | given h1 h2 h3 => exact .inl (.bears h1 nofun .refl (by rw [room_read h3]; rfl) (.inl rfl))
   | @enter _ _ _ r l h1 =>
-    refine .inl (.bears h1 nofun .refl ?_ nofun)
+    refine .inl (.bears h1 nofun .refl ?_ (.inl rfl))
     rw [show sMarkOf ((Gabbro.Core.S.SOp.alloc r l 0 Gabbro.Core.S.privateKind 0).read σ.t) = none from if_pos rfl]
     rfl
-  | leave h1 => exact .inl (.bears h1 nofun .refl rfl nofun)
-  | lent h1 => exact .inl (.bears h1 nofun .refl rfl id)
-  | unmap h1 => exact .inl (.asks H h1 (.inr (.inl rfl)) .refl rfl nofun)
-  | asked h1 h2 => exact .inl (.asks H h1 (.inr (.inr rfl)) .refl rfl fun _ => ⟨rfl, h2⟩)
+  | leave h1 => exact .inl (.bears h1 nofun .refl rfl (.inr (.inl rfl)))
+  | lent h1 => exact .inl (.bears h1 nofun .refl rfl (.inr (.inr rfl)))
+  | unmap h1 => exact .inl (.asks H h1 (.inr (.inl rfl)) .refl rfl (.inl rfl))
+  | asked h1 h2 => exact .inl (.asks H h1 (.inr (.inr rfl)) .refl rfl (.inr ⟨rfl, rfl, h2⟩))
   | wait _ _ h1 | intr _ _ h1 => exact absurd h1 hn
   | exit _ _ _ _ h1 h2 =>
     cases h1 with

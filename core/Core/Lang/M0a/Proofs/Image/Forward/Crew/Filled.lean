@@ -5,8 +5,8 @@ public import Core.Lang.M0a.Proofs.Image.Several.Crew.Legs
 
 /-
   What the host has given a program and not got back (`Filled`): it is what the program was loaded with, and the
-  rooms the running threads tell, where the host takes back every room it is given back. So a range that is apart from these is
-  free.
+  rooms the running threads tell, where the host takes back every room it is given back. So a range that is apart from
+  these is free.
 -/
 
 @[expose] public section
