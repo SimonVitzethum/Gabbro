@@ -9,16 +9,17 @@ of its own.
 | the guarantees, the model and the goal theorem | [PERFECT-MODEL.md](PERFECT-MODEL.md) |
 | what the model and the compiler owe for low-level forms | [LOW-LEVEL-SYNTAX-PLAN.md](LOW-LEVEL-SYNTAX-PLAN.md) |
 | the machine IR and code generation | [MACHINE-IR-PLAN.md](MACHINE-IR-PLAN.md) |
-| the order of the work | [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) |
+| the order of the work | [PERFECT-MODEL.md](PERFECT-MODEL.md) §8, and for programs, cryptography and kernels [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) |
 
 ## 1. The promise
 
 The user of Gabbro writes the logic of a program and selects named facts about hardware and environment. The language
 carries everything else: memory safety, freedom from races and deadlock, declared contracts and invariants, bounds,
-isolation, information flow. The checker decides every clause that can be written. A program is accepted, or it is
-refused with the place and the values that show the error; no proof is written. Deciding a clause has a limit of
-steps that the program states. A clause that is not decided within it is refused by that name, at the same place by every
-checker, and never called false. No clause runs in the program unless its author writes that, `check p else { ... }`.
+isolation, information flow. Every clause that can be written goes to the checker. It gives one of three answers: the
+clause holds; it does not, and these are the values that show it; or it was not decided within the steps the program
+allows. The first is accepted, the others are refused, each by its name. Both of the first two are right for every
+program, by theorem; the third says nothing about the clause. No proof of a clause is written, and no clause runs in the
+program unless its author writes that, `check p else { ... }`.
 
 Every error that can occur in an accepted program is a defect of the model, the checker or the compiler and is
 repaired there. A result that the language defines and the program handles, such as the `else` of a refused
@@ -53,8 +54,9 @@ Five mechanisms carry all guarantees. A form that cannot be derived from them sh
 - **A header says what a caller can use.** What he owes is written in names that he can read. An item of `uses` that is
   passed up through every layer is not noise: it says that a call waits, allocates or takes a lock. A layer gives such a
   set one name, so one more item changes one line and not every header.
-- **No proofs by the user.** A clause language in which everything is decided is smaller than one in which proofs are
-  possible, but it gives the same answer to everybody and in bounded time.
+- **No proofs of clauses by the user.** A clause that no search settles is refused, and the program is changed: a clause
+  more in between, or a check with a way out. So an accepted program needs nothing but its text and bounded time. Who
+  wants to prove more about a program does so in Lean, over its exported text, and nothing waits for it.
 - **What is meant can be said.** A function that nobody runs may say what a value means, in numbers without a width and
   by calling itself. So the header of a parser holds its grammar, and that of a sum its result, and the checker compares
   the code with it.
@@ -80,18 +82,18 @@ declarations, a mode of the compiler that changes numerical results, and a built
 
 ## 5. The checker
 
-The checker is a computed function in Lean, `accepts`. It is a sequence of passes: names and modules; types and
-ranges; layouts; ownership and borrows; loops and measures; effects, lock order and waiting; clauses; handovers and
-races; labels; sessions; budgets and times; and the check of a platform description. A pass has a cost bound with a
-stated degree (PERFECT-MODEL §8.5), and for each refusal there is a program that shows it and one next to it that is
-accepted. The list of refusals is section 27 of SYNTAX.md.
+The checker is a function defined in Lean and a program in Gabbro proved to compute it. It is a sequence of passes:
+names and modules; types and ranges; layouts; ownership and borrows; loops and measures; effects, lock order and
+waiting; clauses; handovers and races; labels; sessions; budgets and times; and the check of a platform description. A
+pass has a cost bound with a stated degree (PERFECT-MODEL §8.5), and for each refusal there is a program that shows it
+and one next to it that is accepted. The list of refusals is section 27 of SYNTAX.md.
 
 ## 6. Code generation
 
 What the checker decided is absent from the output: ranges, clauses, labels, ownership and measures cost no byte. The
-same source gives the same bytes. The seed chain builds the first compiler; the compiler in Gabbro lowers to the
-machine IR and to native code for each target, every pass with its theorem and without validation of single
-translations.
+same source with the same seed gives the same bytes. The end compiler, written in Gabbro, goes through a machine IR to
+native code for each target; every pass has its theorem, and no single output is checked. A small first compiler for
+x86-64 with one pattern of bytes per form exists only to build it.
 
 ### 6.1 Three architectures
 
@@ -295,5 +297,5 @@ and a cheaper form exists that needs a decision of the writer.
 | recursion with a large measure | a loop |
 | a loop that could not use vectors, with the reason | what the reason names |
 
-A report names its cost, for example `65536 passes of 7 steps, 93 % of close_all`. What is built from which texts says the project file
-([SYNTAX.md](SYNTAX.md), section 21.5).
+A report names its cost, for example `65536 passes of 7 steps, 93 % of close_all`. What is built from which texts says
+the project file ([SYNTAX.md](SYNTAX.md), section 21.5).
