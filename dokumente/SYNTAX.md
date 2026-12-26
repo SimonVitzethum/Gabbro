@@ -5048,8 +5048,9 @@ wait, no allocation and no unbounded loop occurs in it, and its bound follows fr
 from below. `declare control: domain(memory: 512 * KiB, share: 20);` gives a domain at most `memory` bytes and at least
 `share` hundredths of each period. The sum of the shares of a processor is at most 100 [`budget-exceeded`]. `ready`
 states how many of the `memory` bytes are really there before the entry begins: the host gives them when the program
-starts, and if it cannot, the program does not start and says so [`budget-exceeded` covers `ready` over `memory`].
-Without `ready` nothing is taken before it is used; it changes durations, never a result.
+starts, and if it cannot, the program does not start and says so. More than `memory` is refused [`budget-exceeded`].
+Without `ready` nothing is taken before it is used. An allocation takes from the memory that the domain already has
+first, and `free` gives back to it. So `ready` changes durations, never a result.
 
 **Steps.** `costs`, `hold_steps`, `share` and `deadline` count the same thing, instructions of the core text:
 
