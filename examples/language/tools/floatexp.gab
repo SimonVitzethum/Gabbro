@@ -1,0 +1,11 @@
+// The device exp aside, one module that calls math.exp at both float
+// widths: each width needs its own libm declaration (expf and exp), and
+// a module that declares only the first width it meets fails to link.
+
+fn exps_at_both_widths() -> bool on test {
+    let df: f32 = math.exp(0.0);
+    let dd: f64 = math.exp(0.0);
+    let ef: f32 = math.exp(1.0);
+    let ed: f64 = math.exp(1.0);
+    return df == 1.0 && dd == 1.0 && ef == 2.7182817 && ed == 2.718281828459045;
+}
