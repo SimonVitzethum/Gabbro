@@ -24,8 +24,8 @@ structure Home (img : SImage) (os : Os) (hw : SHw) (W : Sites) : Prop where
   apart : Apart os
   loaded : ∀ l b, W.Of l b → b < 2 ^ 64 → Covered os.loaded b
 
-/-- Before every step after `tr`, thread `k` that runs sees `S k` and has the agreements `D k`, and `B` are the books. No
-    flush is under way, and no thread waits in a call. -/
+/-- Before every step after `tr`, thread `k` that runs sees `S k` and has the agreements `D k`, and `B` are the books.
+    No flush is under way, and no thread waits in a call. -/
 structure Kept (tr : STrace) (img : SImage) (os : Os) (W : Sites) (S : Nat → Sight) (D : Nat → Deal)
     (B : Book) (s : SState) : Prop where
   cold : tr.Cold
@@ -64,7 +64,8 @@ theorem Onward.back (h : Onward (tr ++ [(s, e)]) s' tr') :
   refine ⟨⟨⟨e, _, rfl⟩, hc⟩, ?_, e', ?_⟩
   · rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]
     rfl
-  · rw [List.getElem?_append_right (Nat.le_succ _), show tr.length.succ - tr.length = 1 from Nat.add_sub_cancel_left (n := tr.length) (m := 1)]
+  · rw [List.getElem?_append_right (Nat.le_succ _), show tr.length.succ - tr.length = 1
+    from Nat.add_sub_cancel_left (n := tr.length) (m := 1)]
     rfl
 
 theorem Onward.agree (h : Onward (tr ++ [(s, e)]) s' tr') (h' : Onward (tr ++ [(s, e)]) s' tr'') :
@@ -115,7 +116,8 @@ theorem Kept.grown (E : Home img os hw W) (h : Kept tr img os W S D B s) (h' : O
   exact ⟨ha', g3, ho.goes (ha'.uses h''.2 ho hw' hn hs) g1 g2⟩
 
 /-- No thread waits in a call after a step, if no thread that runs comes to a call that lets it wait. -/
-theorem awake_next (hs : SStep img.code os hw s e s') (he : Tame e) (h : ∀ k t, s.threads k = some t → t.blocked = false)
+theorem awake_next (hs : SStep img.code os hw s e s') (he : Tame e)
+    (h : ∀ k t, s.threads k = some t → t.blocked = false)
     (h1 : ∀ k t, s.threads k = some t → t.done = false → img.code t.rip = some .syscall →
       os.blocks (t.reg .rax) t.args = false) : ∀ k t, s'.threads k = some t → t.blocked = false := by
   have upd : ∀ {j : Nat} {u' : Thread} {z : SState},
@@ -152,7 +154,8 @@ theorem awake_next (hs : SStep img.code os hw s e s') (he : Tame e) (h : ∀ k t
   | _ => first | exact he.elim | exact h
 
 /-- Nothing starts a flush but the instruction. -/
-theorem flushed_next (hs : SStep img.code os hw s e s') (he : Tame e) (h : s.flushing = []) (h1 : ∀ k a, e ≠ .flush k a) :
+theorem flushed_next (hs : SStep img.code os hw s e s') (he : Tame e) (h : s.flushing = [])
+    (h1 : ∀ k a, e ≠ .flush k a) :
     s'.flushing = [] := by
   cases hs with
   | flush => exact absurd rfl (h1 _ _)
@@ -161,12 +164,19 @@ theorem flushed_next (hs : SStep img.code os hw s e s') (he : Tame e) (h : s.flu
     cases a1
   | _ => first | exact he.elim | exact h
 
+/-- The books go on from `B` to `B'` by the event `e` in every run that goes on from here, and no flush begins. -/
+structure Booked (tr : STrace) (img : SImage) (os : Os) (W : Sites) (B : Book) (s : SState) (e : SEv) (B' : Book)
+    (s' : SState) : Prop where
+  act : ∀ tr', Onward (tr ++ [(s, e)]) s' tr' → Act tr' img os W tr.length B s e s' B'
+  still : ∀ k a, e ≠ .flush k a
+
 /-- **A step takes the threads on.** -/
 theorem Kept.goes (E : Home img os hw W) (h : Kept tr img os W S D B s) (hs : SStep img.code os hw s e s') (he : Tame e)
     (hcase : ∀ k t, s.threads k = some t → t.done = false → Case img os hw W (T k) k (S k))
     (hb : ∀ k t, s.threads k = some t → t.done = false → img.code t.rip = some .syscall →
       os.blocks (t.reg .rax) t.args = false) :
-    ∃ S' D' B', Kept (tr ++ [(s, e)]) img os W S' D' B' s' ∧ Moves os T S s e s' S' := by
+    ∃ S' D' B', Kept (tr ++ [(s, e)]) img os W S' D' B' s' ∧ Moves os T S s e s' S'
+      ∧ Booked tr img os W B s e B' s' := by
   classical
   obtain ⟨tr₀, h0⟩ := Onward.some_ (s := s) (s' := s') h.cold fun h1 : e = .crashWarm => by subst h1; exact he
   obtain ⟨h1, hn, e₁, hn1⟩ := h0.back
@@ -195,7 +205,7 @@ theorem Kept.goes (E : Home img os hw W) (h : Kept tr img os W S D B s) (hs : SS
       rintro k a rfl
       cases h2
   refine ⟨S', D', B', ⟨?_, a2.few, a2.bound, fun k t h2 h3 => (hS' k t h2 h3).2.2, flushed_next hs he h.flushed hf,
-    awake_next hs he h.awake hb, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+    awake_next hs he h.awake hb, ?_, ?_, ?_, ?_, ?_⟩, ?_, fun tr' h' => (hg tr' h').1, hf⟩
   · refine cold_append h.cold fun p hp h2 => ?_
     rw [List.mem_singleton.mp hp] at h2
     change e = _ at h2
@@ -225,7 +235,8 @@ theorem Kept.goes (E : Home img os hw W) (h : Kept tr img os W S D B s) (hs : SS
       cases h2
     | @step k t σ w h2 h3 h4 _ _ h5 h6 =>
       obtain ⟨rfl, _⟩ := h5
-      exact .step h2 h3 h4 h6 fun j t' h7 h8 => (hS' j t' h7 h8).2.1.imp id (Or.imp id fun h9 => ⟨h9.1, h9.2.1, h9.2.2.1⟩)
+      exact .step h2 h3 h4 h6
+        fun j t' h7 h8 => (hS' j t' h7 h8).2.1.imp id (Or.imp id fun h9 => ⟨h9.1, h9.2.1, h9.2.2.1⟩)
 
 /-- The first thread starts with the registers `r` and the flags `fl`, and is the only one that runs. -/
 structure Fresh.Alone (os : Os) (W : Sites) (S : Nat → Sight) (s : SState) (r : GReg → Nat) (fl : Flags) : Prop where
@@ -233,7 +244,8 @@ structure Fresh.Alone (os : Os) (W : Sites) (S : Nat → Sight) (s : SState) (r 
   there : s.threads 0 = some (Thread.start r fl)
   meets : Meets (S 0) (Place.begin os W r fl)
 
-theorem alone_of {r : GReg → Nat} {fl : Flags} (h : s.threads = fun k => if k = 0 then some (Thread.start r fl) else none)
+theorem alone_of {r : GReg → Nat} {fl : Flags}
+    (h : s.threads = fun k => if k = 0 then some (Thread.start r fl) else none)
     (hS : Meets (S 0) (Place.begin os W r fl)) : Fresh.Alone os W S s r fl := by
   refine ⟨fun k t h1 => ?_, by rw [h]; exact if_pos rfl, hS⟩
   rw [h] at h1
