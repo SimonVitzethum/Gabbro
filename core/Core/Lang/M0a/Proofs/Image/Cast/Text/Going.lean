@@ -164,4 +164,8 @@ theorem Prog.Ok.crew_goes_on (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOk
   have H := Prog.Ok.crew_going hp hc M hr ho hos hh
   ⟨H.progresses, H.continues⟩
 
+/-- The same behind the envelope of the program, as a system of several programs takes it. -/
+theorem Prog.Ok.crew_onward (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS p.text hw) :
+    S.GoesOn (M.simage p.text) os hw := (Prog.Ok.crew_going hp hc M hr ho hos hh).goesOn
+
 end Gabbro.Core.Lang.M0a.OnS

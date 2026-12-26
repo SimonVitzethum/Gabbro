@@ -44,6 +44,10 @@ theorem image_onward {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} (h
     (hh : M.hwOkS t hw) : S.GoesOn (M.simage t) os hw := by
   rw [ha] at ht
   obtain ⟨p, hp, rfl⟩ := accepts_program ht
+  cases hc : p.code.alone with
+  | false => exact OnS.Prog.Ok.crew_onward hp hc M hr ho hos hh
+  | true =>
+  replace hp : p.Lone := ⟨hp, hc⟩
   have H := OnS.prog_host M hr ho hp hos hh
   have R := OnS.prog_ends hp
   intro tr s k th hrun h1 hk hd _

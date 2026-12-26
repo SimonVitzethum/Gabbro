@@ -77,15 +77,20 @@ theorem fine_layout {T : String → SCode} : ∀ (fs : List String) (off : Nat),
 
 /-- The first instructions of a context, and code behind them. -/
 theorem fine_prologue {v : Nat} (hi : i = .movRI .rbp v ∨ i = .movRR .rbp .rsp) (hs : scan false c = true)
-    (hj : Clear (prologueAt i n) c d) (hd : scan false d = true) (hd' : d.filterMap goes = [])
+    (hj : Clear (prologueAt i n) c d) (hd : scan false d = true) (hd' : ∀ t ∈ d.filterMap goes, t = 0)
     (ha : ∀ x ∈ c ++ d, dry x.1 = true) : Fine (prologueAt i n ++ (c ++ d)) := by
   have h0 : (prologueAt i n).filterMap goes = [] := by
     unfold prologueAt
     rcases hi with rfl | rfl <;> split <;> rfl
   have h1 : ∀ x ∈ prologueAt i n, dry x.1 = true := fun x hx =>
     (wide_prologue (by rcases hi with rfl | rfl <;> rfl) n x hx).2.1
-  refine ⟨check_prologue hi (scan_check (scan_append hs hd) ha), fun t ht => ?_⟩
-  rw [List.filterMap_append, h0, List.nil_append, List.filterMap_append, hd', List.append_nil] at ht
+  have h4 := check_prologue (n := n) hi (scan_check (scan_append hs hd) ha)
+  refine ⟨h4, fun t ht => ?_⟩
+  rw [List.filterMap_append, h0, List.nil_append, List.filterMap_append] at ht
+  rcases List.mem_append.mp ht with ht | ht
+  rotate_left
+  · cases hd' t ht
+    exact ⟨Nat.zero_le _, check_mono (Know.start_le rfl) h4⟩
   obtain ⟨h2, h3⟩ := hj t ht
   exact ⟨h2, scan_check h3 fun x hx => (List.mem_append.mp (List.mem_of_mem_drop hx)).elim (h1 x) (ha x)⟩
 
@@ -100,7 +105,7 @@ theorem fine_lines {v : Nat} {k : KCode} {y : Option Yard} (hi : i = .movRI .rbp
     (hw : WideCode (prologueAt i n ++ k.image k.sizeReg ⟨(ownEnd n).mark, y⟩ k.tmp (prologueAt i n).length)) :
     Fine (prologueAt i n ++ k.image k.sizeReg ⟨(ownEnd n).mark, y⟩ k.tmp (prologueAt i n).length) := by
   have h1 := fine_prologue hi (scan_image (m := ⟨(ownEnd n).mark, y⟩) (ownEnd_mark n) k _)
-    (clear_image (m := ⟨(ownEnd n).mark, y⟩) (c := []) (ownEnd_mark n) k rfl rfl) rfl rfl fun x hx =>
+    (clear_image (m := ⟨(ownEnd n).mark, y⟩) (c := []) (ownEnd_mark n) k rfl rfl) rfl nofun fun x hx =>
       (hw x (List.mem_append_right _ (List.append_nil (KCode.image _ _ _ k _) ▸ hx))).2.1
   rwa [List.append_nil] at h1
 
@@ -111,15 +116,15 @@ theorem fine_main (k : KCode) : Fine k.mainImage := fine_lines (.inl rfl) (wide_
 theorem fine_worker (k : KCode) : Fine k.workerImage := by
   have h0 : k.workerImage = k.enter (.movRR .rbp .rsp) ++ (k.image k.sizeReg ⟨(ownEnd k.words).mark,
       some (k.yardAt 0)⟩ k.tmp (k.enter (.movRR .rbp .rsp)).length ++
-        plain (List.replicate (workerRoom - k.workerCode.length) (.movRI .rax 0))) := by
+        plain (List.replicate (workerRoom - k.workerCode.length) (.jmp 0))) := by
     rw [KCode.workerImage, padded, KCode.workerCode, List.append_assoc]
   have hw := h0 ▸ wide_worker k
   rw [h0]
-  have pad : ∀ n, scan false (plain (List.replicate n (.movRI .rax 0))) = true ∧
-      (plain (List.replicate n (.movRI .rax 0))).filterMap goes = [] := fun n => by
+  have pad : ∀ n, scan false (plain (List.replicate n (.jmp 0))) = true ∧
+      ∀ t ∈ (plain (List.replicate n (.jmp 0))).filterMap goes, t = 0 := fun n => by
     induction n with
-    | zero => exact ⟨rfl, rfl⟩
-    | succ n ih => exact ih
+    | zero => exact ⟨rfl, nofun⟩
+    | succ n ih => exact ⟨ih.1, fun t ht => (List.mem_cons.mp ht).elim id (ih.2 t)⟩
   exact fine_prologue (v := 0) (.inr rfl)
     (scan_image (m := ⟨(ownEnd k.words).mark, some (k.yardAt 0)⟩) (ownEnd_mark _) k _)
     (clear_image (m := ⟨(ownEnd k.words).mark, some (k.yardAt 0)⟩) (ownEnd_mark _) k rfl (pad _).1)

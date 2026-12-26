@@ -34,19 +34,19 @@ theorem asker_split {t₁ t₂ : List Exchange} {q x : Nat}
 
 namespace OnS
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+variable (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t)
   (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 
-include ha he hr ho
+include he hr ho
 
-/-- A run of an accepted text whose program has ended goes on for ever, fairly. -/
-theorem goes_on_ended {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract t) os)
-    (hh : M.hwOkS t hw) {tr : S.STrace} {s : S.SState} (hrun : S.SRun (M.simage t) os hw (S.SState.start os) tr s)
-    (hout : S.OutsideKeeps tr (M.simage t) hw hw.confined) (hend : ∀ k u, s.threads k = some u → u.done = true) :
-    ∃ st lb, S.InfRun (M.simage t) os hw st lb ∧ S.Fair (M.simage t) os hw st lb ∧
+omit he in
+/-- A run of a text of one context whose program has ended goes on for ever, fairly. -/
+theorem goes_on_ended {p : Prog} (hp : p.Lone) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.text) os)
+    (hh : M.hwOkS p.text hw) {tr : S.STrace} {s : S.SState}
+    (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
+    (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined) (hend : ∀ k u, s.threads k = some u → u.done = true) :
+    ∃ st lb, S.InfRun (M.simage p.text) os hw st lb ∧ S.Fair (M.simage p.text) os hw st lb ∧
       ∀ i x, tr[i]? = some x → (st i, lb i) = x := by
-  rw [ha] at ht
-  obtain ⟨p, hp, rfl⟩ := accepts_program ht
   have hs := prog_seen M hr ho hp hos hh hrun hout
   obtain ⟨u, h1, _, h2⟩ := hs.last
   have h3 : u.done = true := hend 0 u (by rw [h1]; rfl)
@@ -91,11 +91,11 @@ def _root_.Gabbro.Core.Lang.M0a.AnsweredRun (M : CodeModel) : Prop :=
       ∀ i x, tr[i]? = some x → (st i, lb i) = x
 
 /-- **The premises of the legs hold together of a run with an answer.** -/
-theorem answered_erfuellbar : AnsweredRun M := by
+theorem answered_erfuellbar (ha : ∀ t, M.accepts t = accepts t) : AnsweredRun M := by
   unfold AnsweredRun
   have hp := Prog.asker_ok
   have ht : M.accepts Prog.asker.text := (ha _).trans hp.accepts
-  obtain ⟨h, hw, hrows, hcpu, hh, h1, h2, h3, h4, h5, h6, h7, _⟩ := realises_forth_erfuellbar M ha hr ht false
+  obtain ⟨h, hw, hrows, hcpu, hh, h1, h2, h3, h4, h5, h6, h7, _⟩ := realises_forth_erfuellbar M hr Prog.asker_ok false
   generalize hR : ([.send 1 1, .ask 1, .look 1 (some 1), .send 2 1] : List Exchange) = R
   have hruns := hR ▸ Prog.asker_runs
   obtain ⟨n, u, hplay, hend⟩ := hp.played ⟨hrows.1, hrows.2.1⟩ hruns (by rw [← hR]; exact Nat.zero_le _)
@@ -147,7 +147,7 @@ theorem answered_erfuellbar : AnsweredRun M := by
     rw [CodeModel.initFrom, CodeModel.init, hp.headed.durable]
     rfl
   have henv : WithinEnvelope (M.decl Prog.asker.text) es := fun _ _ h => by rw [hfaults] at h; cases h
-  obtain ⟨os, tr, s, h20, _, h21, h22, h23, _, _, h24⟩ := realises_forth M hr ho ha he ht (fun _ => 0) h es u
+  obtain ⟨os, tr, s, h20, _, h21, h22, h23, _, _, h24⟩ := realises_forth M hr ho he Prog.asker_ok (fun _ => 0) h es u
     (fun _ => Nat.two_pow_pos 64) hrows (hfrom ▸ h8) henv (hfrom ▸ hasked) hgrant hshare hcpu hw hh h1 h2 h3 h4 h5 h6 h7
   have hdone : ∀ k x, s.threads k = some x → x.done = true := fun k x hx => by
     have hseen := prog_seen M hr ho hp h20 hh h21 h22
@@ -167,7 +167,7 @@ theorem answered_erfuellbar : AnsweredRun M := by
   refine ⟨_, h, es, u, os, hw, tr, s, ht, hrows, ?_, hcpu, ⟨h8, henv, hasked, ⟨i, 0, m, hi⟩, hgrant, hshare,
     fairRun_after h8 fun _ c _ hc => absurd
       ((congrFun (hp.calm ⟨hrows.1, hrows.2.1⟩).delivers c).symm.trans hc) Bool.false_ne_true⟩, hh, h20, h21, h22, fun
-          _ _ h => ?_, h23, goes_on_ended M ha he hr ho ht h20 hh h21 h22 hdone⟩
+          _ _ h => ?_, h23, goes_on_ended M hr ho Prog.asker_ok h20 hh h21 h22 hdone⟩
   · exact (hp.calm ⟨hrows.1, hrows.2.1⟩).faults
   · have h' : (M.decl Prog.asker.text).faults = _ := h
     rw [hfaults] at h'

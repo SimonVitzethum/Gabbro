@@ -41,45 +41,44 @@ structure Prog.Ok (p : Prog) : Prop where
   accept : p.accept = .ok ()
   short : p.text.toList.length ≤ textLimit
 
-/-- The program is accepted: in order, and with no form the stage does not build yet. -/
-structure Prog.Accepted (p : Prog) : Prop extends p.Ok where
-  staged : p.staged = true
+/-- The program is in order and has one context and no lock: every line is one of a program of one context. -/
+structure Prog.Lone (p : Prog) : Prop extends p.Ok where
+  alone : p.code.alone = true
 
-instance {p : Prog} : Coe p.Accepted p.Ok := ⟨Prog.Accepted.toOk⟩
+instance {p : Prog} : Coe p.Lone p.Ok := ⟨Prog.Lone.toOk⟩
 
 /-- An accepted text is the text of a program in order. -/
-theorem accepts_program {text : String} (h : accepts text = true) : ∃ p : Prog, p.Accepted ∧ p.text = text := by
+theorem accepts_program {text : String} (h : accepts text = true) : ∃ p : Prog, p.Ok ∧ p.text = text := by
   obtain ⟨⟨p, h⟩, _⟩ := Option.isSome_iff_exists.mp h
-  rw [Prog.fitsText, Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨h1, h4⟩, h2⟩, h3⟩ := h
-  refine ⟨p, ⟨⟨?_, by rw [h2]; exact h3⟩, h4⟩, h2⟩
+  rw [Prog.fitsText, Bool.and_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
+  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  refine ⟨p, ⟨?_, by rw [h2]; exact h3⟩, h2⟩
   cases ha : p.accept with
   | ok u => rfl
   | error e => rw [ha] at h1; cases h1
 
-/-- The text of every accepted program is accepted. -/
-theorem Prog.Accepted.accepts {p : Prog} (hp : p.Accepted) : accepts p.text = true := by
+/-- The text of every program in order is accepted. -/
+theorem Prog.Ok.accepts {p : Prog} (hp : p.Ok) : accepts p.text = true := by
   obtain ⟨_, _, h⟩ := bind_ok hp.accept
   obtain ⟨_, _, h⟩ := bind_ok h
   obtain ⟨_, h, _⟩ := bind_ok h
   have h1 : p.fitsText p.text = true := by
-    rw [Prog.fitsText, hp.accept, hp.staged, Bool.and_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]
+    rw [Prog.fitsText, hp.accept, Bool.and_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq]
     exact ⟨⟨rfl, rfl⟩, hp.short⟩
   exact miss (ofProg_finds p sizeLimit (decide_eq_true_eq.mp (need_ok h)) _ (by rw [dif_pos h1]; rfl))
 
-/-- The checker accepts exactly the texts of the accepted programs. -/
-theorem accepts_iff {text : String} : Gabbro.Core.Lang.M0a.accepts text = true ↔ ∃ p : Prog, p.Accepted ∧ p.text = text
+/-- The checker accepts exactly the texts of the programs in order. -/
+theorem accepts_iff {text : String} : Gabbro.Core.Lang.M0a.accepts text = true ↔ ∃ p : Prog, p.Ok ∧ p.text = text
     :=
   ⟨accepts_program, fun ⟨_, hp, h⟩ => h ▸ hp.accepts⟩
 
 /-- What the compiler makes is the text of the program it read, and that program is in order. -/
 theorem compile_ok {source text : String} (h : compile source = .ok text) :
-    ∃ p : Prog, parse source.toList = .ok p ∧ p.Accepted ∧ p.text = text := by
+    ∃ p : Prog, parse source.toList = .ok p ∧ p.Ok ∧ p.text = text := by
   obtain ⟨p, h1, h⟩ := bind_ok h
   obtain ⟨_, h2, h⟩ := bind_ok h
-  obtain ⟨_, h4, h⟩ := bind_ok h
   obtain ⟨_, h3, h⟩ := bind_ok h
-  exact ⟨p, h1, ⟨⟨h2, decide_eq_true_eq.mp (need_ok h3)⟩, need_ok h4⟩, by cases h; rfl⟩
+  exact ⟨p, h1, ⟨h2, decide_eq_true_eq.mp (need_ok h3)⟩, by cases h; rfl⟩
 
 /-- Every text the compiler makes is accepted: what the goal says of accepted texts holds for all that it makes. -/
 theorem compile_accepts {source text : String} (h : compile source = .ok text) :

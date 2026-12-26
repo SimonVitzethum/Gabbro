@@ -6,10 +6,8 @@ public import Core.Trusted.Decl.Text
   The thin forms of the second stage and one flag for each. A form that is off cannot be built: the constructors
   that carry forms (`Body.more`, `Item`, `Atom.more`, `HLine.more`) hold the proof that their form is on. So the closed
   lists have their last constructor now, and an accepted text has no instruction without a rule. Two forms
-  are on (`Thin.on_cases`), `contexts` and `locks`: the lowering writes their lines, and the checker refuses a program
-  that uses one until the theorems about accepted texts are there for several contexts (`Prog.staged`). To
-  switch a form on, change its line in `Thin.on`; what still has no case for it stops compiling, at each use of
-  `Thin.on_cases`.
+  are on (`Thin.on_cases`), `contexts` and `locks`: the lowering writes their lines. To switch a form on, change its
+  line in `Thin.on`; what still has no case for it stops compiling, at each use of `Thin.on_cases`.
 -/
 
 @[expose] public section

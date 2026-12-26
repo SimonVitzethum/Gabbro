@@ -6,7 +6,7 @@ public import Core.Lang.M0a.Proofs.Image.Compare.Program
 public import Core.Trusted.Proofs.Platform.S.Stalls
 
 /-
-  The legs on S that follow runs without end, for the image of every accepted text.
+  The legs on S that follow runs without end, for the image of every text of one context.
 -/
 
 @[expose] public section
@@ -15,15 +15,13 @@ namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Goal
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
-include ha hr ho
+variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
+include hr ho
 
-/-- The thread of the image of an accepted text advances again and again until it ends or looks for an answer, and
+/-- The thread of the image of a text of one context advances again and again until it ends or looks for an answer, and
     from every state it reaches the run can go on to an advance. -/
-theorem image_goes_on {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract t) os)
-    (hh : M.hwOkS t hw) : S.Progresses (M.simage t) os hw ∧ S.Continues (M.simage t) os hw := by
-  rw [ha] at ht
-  obtain ⟨p, hp, rfl⟩ := accepts_program ht
+theorem image_goes_on {p : Prog} (hp : p.Lone) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.text) os)
+    (hh : M.hwOkS p.text hw) : S.Progresses (M.simage p.text) os hw ∧ S.Continues (M.simage p.text) os hw := by
   have H := prog_host M hr ho hp hos hh
   have R := prog_ends hp
   have seen : ∀ {tr s}, S.SRun (M.simage p.text) os hw (S.SState.start os) tr s →

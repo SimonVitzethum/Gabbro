@@ -22,7 +22,7 @@ variable {u0 : CSys}
 /-- An accepted text in the terms of the goal. -/
 theorem model_text (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
     {t : String} {h : Hw} (hp : M.accepts t) (hr : M.rowsHold t h) :
-    ∃ p : Prog, p.Accepted ∧ p.text = t ∧ Selected p.text h ∧ M.code t = elaborateText t ∧ durableOfText t = none := by
+    ∃ p : Prog, p.Ok ∧ p.text = t ∧ Selected p.text h ∧ M.code t = elaborateText t ∧ durableOfText t = none := by
   rw [ha] at hp
   obtain ⟨p, hok, rfl⟩ := accepts_program hp
   replace hp := hok
@@ -37,7 +37,7 @@ variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.el
 include ha he
 
 theorem starts_init {t : String} {h : Hw} (hp : M.accepts t) (hr : M.rowsHold t h) :
-    ∃ p : Prog, p.Accepted ∧ p.text = t ∧ Selected p.text h ∧ M.code t = elaborateText t ∧ Starts p h (M.init t) := by
+    ∃ p : Prog, p.Ok ∧ p.text = t ∧ Selected p.text h ∧ M.code t = elaborateText t ∧ Starts p h (M.init t) := by
   obtain ⟨p, h1, rfl, h2, h3, _⟩ := model_text M ha he hp hr
   refine ⟨p, h1, rfl, h2, h3, ?_⟩
   rw [CodeModel.init, h3]
@@ -46,7 +46,7 @@ theorem starts_init {t : String} {h : Hw} (hp : M.accepts t) (hr : M.rowsHold t 
 theorem starts_free {t : String} {h : Hw} (hp : M.accepts t) (hr : M.rowsHold t h) {s : State} {ctl : Ctx → Ctl}
     {ua : Nat → Nat} (hs : AdmissibleStart s) (hm : s.dom = domainsOfText t) (hd : s.durRegion = durableOfText t)
     (hc : AdmissibleCtl (M.code t) ctl) :
-    ∃ p : Prog, p.Accepted ∧ p.text = t ∧ Selected p.text h ∧ M.code t = elaborateText t ∧ Starts p h ⟨s, ctl, ua, []⟩
+    ∃ p : Prog, p.Ok ∧ p.text = t ∧ Selected p.text h ∧ M.code t = elaborateText t ∧ Starts p h ⟨s, ctl, ua, []⟩
         := by
   obtain ⟨p, h1, rfl, h2, h3, _⟩ := model_text M ha he hp hr
   rw [h3] at hc
@@ -109,13 +109,13 @@ theorem goal_progressA : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults
     M.Progresses p state label := by
   intro t h hp hr _ state label
   obtain ⟨p, h1, rfl, h2, h3, h4⟩ := starts_init M ha he hp hr
-  exact (progress_from M ha h1.toOk h2 h3 h4).1 state label
+  exact (progress_from M ha h1 h2 h3 h4).1 state label
 
 /-- From every state of a run of A the program can go on. -/
 theorem goal_continues : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → M.Continues p h := by
   intro t h hp hr _
   obtain ⟨p, h1, rfl, h2, h3, h4⟩ := starts_init M ha he hp hr
-  exact (progress_from M ha h1.toOk h2 h3 h4).2
+  exact (progress_from M ha h1 h2 h3 h4).2
 
 /-- The same from every start the goal admits. -/
 theorem goal_progressAFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
@@ -126,7 +126,7 @@ theorem goal_progressAFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFa
           ⟨s, ctl, ua, []⟩ := by
   intro t h hp hr _ s ctl ua hs hm hd hc
   obtain ⟨p, h1, rfl, h2, h3, h4⟩ := starts_free M ha he hp hr hs hm hd hc (ua := ua)
-  exact progress_from M ha h1.toOk h2 h3 h4
+  exact progress_from M ha h1 h2 h3 h4
 
 end goal
 

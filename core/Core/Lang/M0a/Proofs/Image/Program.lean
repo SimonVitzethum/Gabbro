@@ -177,7 +177,7 @@ theorem headed_text {h : List HLine} (hh : h ≠ []) {k : KCode} {t : String} (h
     cases joinWords l.words <;> rfl
 
 /-- The code of the text of a program is read back as its tree. -/
-theorem readCode_text (hp : p.Accepted) : readCode (splitText p.text).2 = some p.code := by
+theorem readCode_text (hp : p.Lone) : readCode (splitText p.text).2 = some p.code := by
   rw [hp.text_eq, splitText_core (code_lines_ne p)]
   exact readCode_lines (code_lines_ne p)
 
@@ -187,7 +187,7 @@ theorem reloc_zero (c : SCode) : c.map (fun q => (q.1.reloc 0, q.2)) = c := by
   cases i <;> rfl
 
 /-- The image of the text of a program is the image of its code tree. -/
-theorem Prog.Accepted.code_text (hp : p.Accepted) : srules.code p.text = p.code.fullImage := by
+theorem Prog.Lone.code_text (hp : p.Lone) : srules.code p.text = p.code.fullImage := by
   have h : template p.text = p.code.fullImage := by
     rw [template, readCode_text hp, Option.elim_some, headed_text (h := p.headLines) headLines_ne hp.text_eq
       (code_lines_ne p), KCode.alone_of hp.code_plain]
@@ -195,20 +195,19 @@ theorem Prog.Accepted.code_text (hp : p.Accepted) : srules.code p.text = p.code.
   rw [S.Rules.code, srules_forms, formsOf_one hp.noEntry, S.layout, S.layout,
     List.append_nil, reloc_zero, srules_template, h]
 
-/-- **The image of an accepted text is made by the rules alone.** Every code line has a rule, so the call that stands
-    for a line without one is only in the code of a refused text. -/
-theorem accepted_hasRules {t : String} (h : accepts t = true) :
-    refusedLine (splitText t).2 = none ∧ ∃ k, readCode (splitText t).2 = some k ∧ srules.code t = k.fullImage := by
-  obtain ⟨p, hp, rfl⟩ := accepts_program h
-  exact ⟨refused_none (readCode_text hp), p.code, readCode_text hp, hp.code_text⟩
+/-- **The image of a text of one context is made by the rules alone.** Every code line has a rule, so the call that
+    stands for a line without one is only in the code of a refused text. -/
+theorem Prog.Lone.hasRules (hp : p.Lone) : refusedLine (splitText p.text).2 = none ∧
+    readCode (splitText p.text).2 = some p.code ∧ srules.code p.text = p.code.fullImage :=
+  ⟨refused_none (readCode_text hp), readCode_text hp, hp.code_text⟩
 
-theorem ownMemory_text (hp : p.Accepted) : ownMemory p.text =
+theorem ownMemory_text (hp : p.Lone) : ownMemory p.text =
     if p.code.slots = 0 then none else some (ownBase, (8 * p.code.slots + 4095) / 4096 * 4096) := by
   rw [ownMemory, formsOf_one hp.noEntry, List.headD_cons, readCode_text hp, Option.bind_some, KCode.room,
     KCode.words, hp.code_starts, hp.code_latchEnd, List.length_nil, Nat.zero_add, Nat.add_zero,
         List.length_singleton, Nat.sub_self, Nat.mul_zero, Nat.add_zero, pageBytes]
 
-theorem lockMemory_text (hp : p.Accepted) : lockMemory p.text = [] := by
+theorem lockMemory_text (hp : p.Lone) : lockMemory p.text = [] := by
   rw [lockMemory, formsOf_one hp.noEntry, List.headD_cons, readCode_text hp, Option.elim_some, hp.code_latchEnd]
   rfl
 

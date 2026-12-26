@@ -3,8 +3,7 @@ module
 public import Core.Lang.M0a.Proofs.Decls.Program
 
 /-
-  An accepted program is its entry: it has no static variable and starts no context (`Prog.staged`). Each fact here
-  falls away with the stage that builds more.
+  A program whose lines are all those of one context is its entry (`Prog.Lone`): it has no lock and starts no context.
 -/
 
 @[expose] public section
@@ -57,19 +56,6 @@ theorem KCode.alone_starts {k : KCode} (h : k.alone = true) : k.starts = [] :=
       | _ => rfl
     | _ => rfl
 
-theorem Body.plain_starts : ∀ b : Body, b.plain = true → b.started = []
-  | .done, _ | .ret, _ => rfl
-  | .letNum _ _ _ _ k, h | .letLoad _ _ _ _ k, h | .store _ _ _ k, h | .free _ k, h | .setNum _ _ k, h
-  | .setLoad _ _ _ k, h | .assert _ k, h | .send _ _ k, h | .ask _ _ _ k, h => k.plain_starts h
-  | .alloc _ _ _ b k, h | .poll _ _ _ _ b k, h | .ite _ b k, h | .loop _ _ _ b k, h => by
-    have h := Bool.and_eq_true_iff.mp h
-    rw [Body.started, b.plain_starts h.1, k.plain_starts h.2, List.append_nil]
-  | .alt _ t e k, h => by
-    have h := Bool.and_eq_true_iff.mp h
-    have h1 := Bool.and_eq_true_iff.mp h.1
-    rw [Body.started, t.plain_starts h1.1, e.plain_starts h1.2, k.plain_starts h.2, List.append_nil, List.append_nil]
-  | .more .., h => by cases h
-
 /-- No program has a static variable while their form is off. -/
 theorem Prog.no_statics (p : Prog) : p.statics = [] := by
   rw [Prog.statics]
@@ -103,27 +89,33 @@ theorem Prog.runs_iff {num : Numbers} {tr : List Exchange} {o : Outcome} (hn : p
     exact .cut _ _
   · exact h
 
-namespace Prog.Accepted
+namespace Prog.Lone
 
-variable (hp : p.Accepted)
+variable (hp : p.Lone)
 
 include hp
 
-theorem no_items : p.items = [] := List.isEmpty_iff.mp (Bool.and_eq_true_iff.mp hp.staged).1
+/-- The place of a lock is made by lines of a thin form. -/
+theorem no_locks : p.locks = [] := by
+  cases h : p.locks with
+  | nil => rfl
+  | cons l ls =>
+    have h1 := hp.alone
+    rw [Prog.code, p.no_statics, Prog.places, Prog.latches, h] at h1
+    exact absurd h1 nofun
 
-theorem no_locks : p.locks = [] := by rw [Prog.locks, hp.no_items]; rfl
-
-theorem plain : p.body.plain = true := (Bool.and_eq_true_iff.mp hp.staged).2
-
-theorem no_starts : p.body.started = [] := p.body.plain_starts hp.plain
-
-theorem no_crew : p.crew = [] := by rw [Prog.crew, hp.no_starts]; rfl
+theorem no_crew : p.crew = [] := by
+  have h := hp.fixed.1.symm.trans (KCode.alone_starts hp.alone)
+  cases hl : p.crew with
+  | nil => rfl
+  | cons b l => rw [hl, List.length_cons, List.range_succ_eq_map] at h; exact absurd h nofun
 
 /-- The code has no line of a thin form. -/
-theorem code_plain : p.code.All Atom.Plain := by
-  rw [p.code_split hp.no_locks, p.lowBody_eq hp.no_locks]
-  exact KCode.All.app (m := .atom .stop .done) ⟨trivial, trivial⟩
-    (low_plain _ _ _ _ hp.plain (p.number_bare hp.no_locks))
+theorem code_plain : p.code.All Atom.Plain := .of fun a ha => by
+  have h := List.all_eq_true.mp hp.alone _ ha
+  cases a with
+  | more => cases h
+  | _ => trivial
 
 theorem code_latchEnd : p.code.latchEnd = 0 := KCode.latchEnd_none (hp.code_plain.mono fun a h => by
   cases a with
@@ -164,6 +156,6 @@ theorem instrForm {pc : Nat} {i : Instr} (h : (elaborateText p.text).instr pc = 
   · obtain ⟨x, hx, rfl⟩ := Option.map_eq_some_iff.mp h
     exact instrForm_code _ _ _ (hp.whole_one ▸ hp.code_plain) _ _ x (List.mem_of_getElem? hx)
 
-end Prog.Accepted
+end Prog.Lone
 
 end Gabbro.Core.Lang.M0a

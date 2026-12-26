@@ -117,7 +117,7 @@ theorem marksWithin (hM : ∀ i, i ≤ tr.length → ((f i).mid.rooms.map Prod.s
 end Traced
 
 /-- The memory limit of a program leaves room for the pages of its private memory. -/
-theorem limit_fits {p : Prog} (hp : p.Accepted) {R : Nat} {parties : Nat} {links questions starts : List Nat}
+theorem limit_fits {p : Prog} (hp : p.Lone) {R : Nat} {parties : Nat} {links questions starts : List Nat}
     (cls : Headed p.limit parties links questions starts p.text) (hR : (Ref.Decl.ofText p.text).memLimit R = some c) :
     wholePages (treeImg p.code).own + p.decls.memory ≤ c := by
   obtain ⟨_, rfl⟩ := Headed.memLimit cls hR

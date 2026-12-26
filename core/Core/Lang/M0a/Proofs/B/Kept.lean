@@ -20,7 +20,7 @@ open Gabbro.Core.Ref Gabbro.Core.Axiomatic Gabbro.Core.Goal
 variable {x : Execution} {hw : Hw} {p : Prog} {t0 : Ctx → TCtl}
 
 /-- The program context of an accepted text does its duty in every execution. -/
-theorem Ran.dutiful (hp : p.Accepted) (hs : Selected p.text hw) (R : Ran p hw t0 x) : Dutiful x hw p.decls.memory where
+theorem Ran.dutiful (hp : p.Lone) (hs : Selected p.text hw) (R : Ran p hw t0 x) : Dutiful x hw p.decls.memory where
   solo := R.solo hp hs
   tidy n f _ h d sh he := (R.deeds hp hs he rfl rfl).2.2 f (Nat.lt_succ_self f) h d sh he
   own i e he hc hh := by
@@ -77,21 +77,21 @@ include ha he
 /-- The executions of B of an accepted text, from any free start, are runs of the program. -/
 theorem ran_from {t : String} {h : Hw} {t0 : Ctx → TCtl} {img ua0 : Nat → Nat} (hac : M.accepts t)
     (hr : M.rowsHold t h) (hx : M.execsBFrom t h t0 img ua0 x) :
-    ∃ p : Prog, p.Accepted ∧ p.text = t ∧ Selected p.text h ∧ Ran p h t0 x := by
+    ∃ p : Prog, p.Ok ∧ p.text = t ∧ Selected p.text h ∧ Ran p h t0 x := by
   rw [ha] at hac
   obtain ⟨p, hp, rfl⟩ := accepts_program hac
   exact ⟨p, hp, rfl, ⟨hr.1, hr.2.1⟩, hp.ranFrom M he hr hx⟩
 
 /-- The executions of B of an accepted text from its canonical start are runs of the program. -/
 theorem ran_init {t : String} {h : Hw} (hac : M.accepts t) (hr : M.rowsHold t h) (hx : M.execsB t h x) :
-    ∃ p : Prog, p.Accepted ∧ p.text = t ∧ Selected p.text h ∧ Ran p h (TCtl.init (elaborateText p.text)) x := by
+    ∃ p : Prog, p.Ok ∧ p.text = t ∧ Selected p.text h ∧ Ran p h (TCtl.init (elaborateText p.text)) x := by
   rw [ha] at hac
   obtain ⟨p, hp, rfl⟩ := accepts_program hac
   exact ⟨p, hp, rfl, ⟨hr.1, hr.2.1⟩, hp.ranInit M he hr hx⟩
 
 /-- All of it for one program: the code the model runs, the rows, and the executions from every start. -/
 theorem on_text {t : String} {h : Hw} (hac : M.accepts t) (hr : M.rowsHold t h) :
-    ∃ p : Prog, p.Accepted ∧ p.text = t ∧ Selected p.text h ∧ M.code t = elaborateText p.text ∧
+    ∃ p : Prog, p.Ok ∧ p.text = t ∧ Selected p.text h ∧ M.code t = elaborateText p.text ∧
       (∀ x, M.execsB t h x → ∃ t0, Ran p h t0 x) ∧
         ∀ t0 img ua0 x, M.execsBFrom t h t0 img ua0 x → ∃ t0, Ran p h t0 x := by
   have hac' := hac

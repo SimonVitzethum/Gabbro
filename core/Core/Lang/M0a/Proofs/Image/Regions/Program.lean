@@ -5,8 +5,8 @@ public import Core.Lang.M0a.Proofs.Image.Regions.Lent
 public import Core.Lang.M0a.Proofs.Image.Regions.Reach
 
 /-
-  The guarantees on machine S about regions, reach and erasure, for the image of every accepted text, in the wording of
-  `S.ImageKept`.
+  The guarantees on machine S about regions, reach and erasure, for the image of every text of one context, in the
+  wording of `S.ImageKept`.
 -/
 
 @[expose] public section
@@ -29,7 +29,7 @@ theorem simage_memLimit (M : CodeModel) (t : String) : (M.simage t).decl.memLimi
 theorem simage_channel (M : CodeModel) (t : String) : (M.simage t).decl.channel = channelOfText t := rfl
 theorem simage_reach (M : CodeModel) (t : String) : (M.simage t).decl.reach = (Decl.ofText t).reach := rfl
 
-variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory) {p : Prog} (hp : p.Accepted)
+variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory) {p : Prog} (hp : p.Lone)
     {os : S.Os}
   {hw : S.SHw} {tr : S.STrace} {s : S.SState}
 
@@ -97,17 +97,11 @@ theorem prog_rooms {T : Mid → Due → Pt → Prop} {f : Nat → Place} (K : Tr
 
 omit hp
 
-variable (ha : ∀ t, M.accepts t = accepts t)
-
-include ha
-
-/-- Every run of the image of an accepted text keeps the guarantees above. -/
-theorem image_walked (hk : M.lockMemory = lockMemory) {t : String} (ht : M.accepts t)
-    (hos : S.OsOk (M.scontract t) os) (hh : M.hwOkS t hw)
-    (hrun : S.SRun (M.simage t) os hw (S.SState.start os) tr s)
-    (hout : S.OutsideKeeps tr (M.simage t) hw hw.confined) : WalkKept tr (M.simage t) hw s := by
-  rw [ha] at ht
-  obtain ⟨p, hp, rfl⟩ := accepts_program ht
+/-- Every run of the image of a text of one context keeps the guarantees above. -/
+theorem image_walked (hk : M.lockMemory = lockMemory) {p : Prog} (hp : p.Lone)
+    (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS p.text hw)
+    (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
+    (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined) : WalkKept tr (M.simage p.text) hw s := by
   obtain ⟨T, f, K⟩ := prog_traced M hr ho hp hos hh hrun hout
   have b : Bare (M.simage p.text).decl := by
     rw [simage_decl]
@@ -115,17 +109,15 @@ theorem image_walked (hk : M.lockMemory = lockMemory) {t : String} (ht : M.accep
   exact ⟨K.memSafe b, K.disjoint ((congrFun hk _).trans (lockMemory_text hp)), K.confined b, K.noLeak,
     prog_rooms M hr ho hp K, K.reachKept hp (fun _ => by rw [simage_channel]) fun _ => by rw [simage_reach], K.typed⟩
 
-/-- **Erasure** for the image of every accepted text, from what its taint says. -/
-theorem image_erased {t : String} (ht : M.accepts t) (hos : S.OsOk (M.scontract t) os) (hh : M.hwOkS t hw)
-    (hrun : S.SRun (M.simage t) os hw (S.SState.start os) tr s)
-    (hout : S.OutsideKeeps tr (M.simage t) hw hw.confined)
-    (hs : ∀ i a, tr.access (M.simage t) i = some a → a.writes = true → tr.writeLabel (M.simage t) i = 0)
+/-- **Erasure** for the image of every text of one context, from what its taint says. -/
+theorem image_erased {p : Prog} (hp : p.Lone) (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS p.text hw)
+    (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
+    (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined)
+    (hs : ∀ i a, tr.access (M.simage p.text) i = some a → a.writes = true → tr.writeLabel (M.simage p.text) i = 0)
     (hc : ∀ {i : Nat} {s : S.SState} {k n : Nat} {args : List Nat} {r : Nat} {ps : List S.Pending},
       tr[i]? = some (s, .call k n args r ps) →
-        (∀ q, (tr.taint (M.simage t) i).reg k q = 0) ∧ (tr.taint (M.simage t) i).flag k = 0) :
-    S.Erasure tr (M.simage t) s := by
-  rw [ha] at ht
-  obtain ⟨p, hp, rfl⟩ := accepts_program ht
+        (∀ q, (tr.taint (M.simage p.text) i).reg k q = 0) ∧ (tr.taint (M.simage p.text) i).flag k = 0) :
+    S.Erasure tr (M.simage p.text) s := by
   obtain ⟨T, f, K⟩ := prog_traced M hr ho hp hos hh hrun hout
   exact K.erasure hs hc
 

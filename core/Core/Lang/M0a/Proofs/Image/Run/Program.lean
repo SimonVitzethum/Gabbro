@@ -42,14 +42,14 @@ theorem prog_awake (hl : p.Lockless) : ¬ (treeImg p.code).waits := fun ⟨m, hm
     exact Typed.app (t := .atom .stop .done) ⟨.no, ⟨rfl, rfl⟩, rfl⟩ h1
   exact ht.awake (fun r h => absurd h (hro.2 (fun _ => nofun) r)) (fun r h1 h2 => by cases h1.symm.trans h2) m hm
 
-/-- What holds at every line of an accepted program: it has one context. -/
-theorem _root_.Gabbro.Core.Lang.M0a.Prog.Accepted.spotSound (hp : p.Accepted) {tr : List Exchange} {a : Atom} {S : Regs}
+/-- What holds at every line of a program of one context. -/
+theorem _root_.Gabbro.Core.Lang.M0a.Prog.Lone.spotSound (hp : p.Lone) {tr : List Exchange} {a : Atom} {S : Regs}
     (h : Spot Regs.zero p.code tr a S) : Sound none p.decls.memory a S :=
   let ⟨h1, h2⟩ := hp.spotEntry hp.no_locks Regs.new_zero h
   ⟨h1, .of h2, fun _ => h.all hp.code_plain⟩
 
 /-- The lines of a program, and that a thread that begins them goes on along them. -/
-theorem prog_runs (hp : p.Accepted) : ∃ T, Runs (treeImg p.code) T (Mid.first p.code) (.first p.code.slots) := by
+theorem prog_runs (hp : p.Lone) : ∃ T, Runs (treeImg p.code) T (Mid.first p.code) (.first p.code.slots) := by
   obtain ⟨ro, hro, h1⟩ := typed_low p.number p.main hp.lockless.main [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
   have ht : By ro .no p.code := by
     rw [p.code_split hp.no_locks, p.lowBody_main hp.no_locks]
@@ -114,7 +114,7 @@ variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 
 include ho in
 /-- What the loader maps for a program. -/
-theorem loaded_text (hp : p.Accepted) : M.loaded p.text =
+theorem loaded_text (hp : p.Lone) : M.loaded p.text =
     if p.code.slots = 0 then [] else [(ownBase, (8 * p.code.slots + 4095) / 4096 * 4096)] := by
   have h3 : (8 * p.code.slots + 4095) / 4096 * 4096 ≤ 8 * 2 ^ 28 + 4095 :=
     Nat.le_trans (Nat.div_mul_le_self _ _) (Nat.add_le_add_right (Nat.mul_le_mul_left 8 hp.small.2.1) _)
@@ -126,7 +126,7 @@ theorem loaded_text (hp : p.Accepted) : M.loaded p.text =
 
 include ho in
 /-- The private memory lies in what the loader maps. -/
-theorem loaded_own (hp : p.Accepted) (h0 : p.code.slots ≠ 0) :
+theorem loaded_own (hp : p.Lone) (h0 : p.code.slots ≠ 0) :
     ∃ n, 8 * p.code.slots ≤ n ∧ (8 * ownWord, n) ∈ M.loaded p.text := by
   refine ⟨_, round_up (8 * p.code.slots), ?_⟩
   rw [loaded_text M ho hp, if_neg h0]
@@ -173,7 +173,7 @@ theorem prog_service (hp : p.Ok) {os : S.Os} (hos : S.OsOk (M.scontract p.text) 
     simp only [or_true, true_or]
 
 include ho in
-theorem prog_os (hp : p.Accepted) {os : S.Os} (hos : S.OsOk (M.scontract p.text) os) :
+theorem prog_os (hp : p.Lone) {os : S.Os} (hos : S.OsOk (M.scontract p.text) os) :
     (M.scontract p.text).io = S.genericContract.io ∧ (M.scontract p.text).spawnCall = 3 ∧
       (M.scontract p.text).exitCall = 4 ∧ (∀ x, os.persistent x = false) ∧ os.zeroesMaps = true ∧
       (p.code.slots ≠ 0 → ∃ n, 8 * p.code.slots ≤ n ∧ (8 * ownWord, n) ∈ os.loaded) := by
@@ -183,7 +183,7 @@ theorem prog_os (hp : p.Accepted) {os : S.Os} (hos : S.OsOk (M.scontract p.text)
   exact loaded_own M ho hp h0
 
 include hr ho in
-theorem prog_host (hp : p.Accepted) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.text) os)
+theorem prog_host (hp : p.Lone) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.text) os)
     (hh : M.hwOkS p.text hw) : Host (treeImg p.code) (M.simage p.text) os hw := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := prog_hw M hp hh
   obtain ⟨g1, g2, g3, g4, g5, g6⟩ := prog_os M ho hp hos
@@ -212,7 +212,7 @@ include hr ho in
 /-- **The runs of the image of a program tell the story of its lines**: whatever the host answers, wherever it maps,
     however often the machine crashes, no step traps, no party reaches the memory, and the exchanges and marks of the
     trace, at its end and before every step, are those of the lines. -/
-theorem prog_tells (hp : p.Accepted) : ∃ T, Runs (treeImg p.code) T (Mid.first p.code) (.first p.code.slots) ∧
+theorem prog_tells (hp : p.Lone) : ∃ T, Runs (treeImg p.code) T (Mid.first p.code) (.first p.code.slots) ∧
     ∀ {os : S.Os} {hw : S.SHw} {tr : S.STrace} {s : S.SState}, S.OsOk (M.scontract p.text) os → M.hwOkS p.text hw →
       S.SRun (M.simage p.text) os hw (S.SState.start os) tr s →
       S.OutsideKeeps tr (M.simage p.text) hw hw.confined →

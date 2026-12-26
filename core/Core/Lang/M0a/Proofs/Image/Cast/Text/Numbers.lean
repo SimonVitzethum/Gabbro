@@ -71,11 +71,11 @@ variable {num : Numbers} {b : Body}
 
 theorem low_lockUnder (h : b.Names num N) (h0 : 0 < N) (vs : Homes) (n : Nat) :
     (b.low num vs n).1.All (Atom.LockUnder N) :=
-  low_all Atom.Plain.lockUnder num (T := b.takes) b vs n (.inr ⟨⟨fun _ _ _ _ => trivial, fun _ _ => trivial,
+  low_all Atom.Plain.lockUnder num (T := b.takes) b vs n ⟨⟨fun _ _ _ _ => trivial, fun _ _ => trivial,
     fun x hx _ => h.1 x hx, fun x hx _ => h.1 x hx, fun _ _ _ => h0, fun _ _ _ => h0,
     fun c l hl _ _ => h.2.gifts c l hl, fun l hl _ => h.2.drops l hl, fun l hl => ⟨trivial, fun _ => h.2.drops l hl⟩,
     fun l hl _ _ => h.2.backs l hl⟩,
-      fun _ h => h⟩)
+      fun _ h => h⟩
 
 theorem close_lockUnder (h : ∀ l ∈ num.drops, l < N) (hb : ∀ l ∈ num.backs, l < N) (n : Nat) :
     (num.close n).All (Atom.LockUnder N) :=

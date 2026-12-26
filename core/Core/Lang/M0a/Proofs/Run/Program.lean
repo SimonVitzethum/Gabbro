@@ -102,7 +102,7 @@ theorem Prog.Ok.holding : AllAt (Holding (elaborateText p.text)) p.headLines.len
   exact h
 
 /-- A run from the start follows the lines of the program. -/
-theorem Prog.Accepted.follows (hp : p.Accepted) (hw' : Selected p.text hw) {n : Nat} {tr : List Exchange}
+theorem Prog.Lone.follows (hp : p.Lone) (hw' : Selected p.text hw) {n : Nat} {tr : List Exchange}
     {u : CSys} (h : RunsA p.text hw n tr u) : Follows (elaborateText p.text) (Decl.ofText p.text) hw (wordReg p.text)
       p.code.regs p.decls.memory Regs.zero p.code (p.headLines.length + p.code.size) n tr u := by
   have hc := hp.calm hw'
@@ -140,7 +140,7 @@ theorem Prog.Ok.source (hp : p.Ok) {R : Regs} (hR : R.New) {code : Code} {decl :
 /-- Every run of machine A over the text of a program in order that never goes wrong, with everything the outside may do
     on hardware with the selected rows, does the exchanges of a run of the source; and where the program has ended on A,
     that run has come to its end. -/
-theorem Prog.Accepted.back (hp : p.Accepted) (hw' : Selected p.text hw) {n : Nat} {tr : List Exchange} {u : CSys}
+theorem Prog.Lone.back (hp : p.Lone) (hw' : Selected p.text hw) {n : Nat} {tr : List Exchange} {u : CSys}
     (h : RunsA p.text hw n tr u) :
     ∃ o, p.Runs p.number tr o ∧ o ≠ .wrong ∧ (u.ref.ended 0 = true → o.over) := by
   rcases hp.follows hw' h with h | ⟨S, _, _, t1, t2, _, h1, _⟩
@@ -148,7 +148,7 @@ theorem Prog.Accepted.back (hp : p.Accepted) (hw' : Selected p.text hw) {n : Nat
   · exact (hp.unfinished Regs.new_zero h1).elim
 
 /-- The same for the runs of machine A as the goal writes them: event by event, without a crash. -/
-theorem Prog.Accepted.backEvents (hp : p.Accepted) (hw' : Selected p.text hw) {es : List (Option CEv)} {u : CSys}
+theorem Prog.Lone.backEvents (hp : p.Lone) (hw' : Selected p.text hw) {es : List (Option CEv)} {u : CSys}
     (h : ReachesBy (CStep (elaborateText p.text) (Decl.ofText p.text) hw) (start p.text) es u)
     (hn : ∀ e ∈ es, ¬ Crash e) :
     ∃ tr o, RunsA p.text hw es.length tr u ∧ p.Runs p.number tr o ∧ o ≠ .wrong ∧

@@ -291,7 +291,7 @@ theorem Regs.Reset.pull (h : M.Reset) (ρ : Nat → Reg) (W : List Nat) :
 /-- Wherever the machine of an accepted text stands, after whatever start: at an instruction without exchange, or at
     one that breaks no guarantee, puts an array only into an empty register where it has room, and leaves none behind;
     and its exchanges with those before are the ones of a run of the source. -/
-theorem Prog.Accepted.stand {p : Prog} (hp : p.Accepted) {M0 : Regs} (h0 : M0.Reset)
+theorem Prog.Lone.stand {p : Prog} (hp : p.Lone) {M0 : Regs} (h0 : M0.Reset)
     (h : Path (elaborateText p.text) n (p.headLines.length, M0) tr z) : Quiet (elaborateText p.text) z ∨
       ∃ s : Atom, (elaborateText p.text).instr z.1 = some (s.instr id) ∧ Safely p.decls.memory s z.2 ∧
         ∀ ev N, s.Does z.2 ev N → ∃ o, p.Runs p.number (tr ++ ev) o := by

@@ -4,12 +4,14 @@ public import Core.Lang.M0a.Proofs.Image.Forward.Program
 public import Core.Lang.M0a.Proofs.Image.OnA.Realises
 public import Core.Lang.M0a.Proofs.Image.OnA.Ends
 public import Core.Lang.M0a.Proofs.Image.Forward.Hardware
-public import Core.Lang.M0a.Proofs.Goal.MachineS
+public import Core.Lang.M0a.Image.Model
+public import Core.Lang.M0a.Proofs.Image.Compare.Program
+public import Core.Lang.M0a.Proofs.Image.Conjuncts
 
 /-
-  The second part of `SRealises`, in the wording of the goal: every run of machine A of an accepted text in which the
-  outside answers what was asked is one of its image (`realises_forth`); and with the other parts the whole statement
-  (`srealises`). `forward_leg` is the same as the premise of the assembly of the goal.
+  The second part of `SRealises`, in the wording of the goal: every run of machine A of a text of one context in which
+  the outside answers what was asked is one of its image (`realises_forth`); and with the other parts the whole
+  statement (`srealises`).
 -/
 
 @[expose] public section
@@ -60,7 +62,7 @@ variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 include hr ho
 
 /-- **Every run of A of a program, its questions answered as they are asked, is one of its image on S.** -/
-theorem prog_forth (hp : p.Accepted) {h : Hw} {w : Loc → Nat} {es : List (Option CEv)} {u : CSys}
+theorem prog_forth (hp : p.Lone) {h : Hw} {w : Loc → Nat} {es : List (Option CEv)} {u : CSys}
     (hsel : Selected p.text h)
     (hrun : ReachesBy (CStep (elaborateText p.text) (Decl.ofText p.text) h)
       (startA (elaborateText p.text) (domainsOfText p.text) w) es u)
@@ -84,7 +86,7 @@ theorem prog_forth (hp : p.Accepted) {h : Hw} {w : Loc → Nat} {es : List (Opti
   obtain ⟨⟨l, h1, h2⟩, _⟩ := main es hask u hrun
   obtain ⟨m, h3, h4⟩ := h2.ended
   obtain ⟨tr, s, t, h5, h6, h7, h8, h9⟩ := h3.thread
-  obtain ⟨hbook, hdom⟩ := prog_booked hp.toOk hsel hrun hg hs
+  obtain ⟨hbook, hdom⟩ := prog_booked hp hsel hrun hg hs
   have hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined := own_keeps fun q hq => mine_own (h5.mine q hq)
   have hos := hostOf_ok M hp
   have hseen := prog_seen M hr ho hp hos hh h5.run hout
@@ -119,32 +121,30 @@ theorem prog_forth (hp : p.Accepted) {h : Hw} {w : Loc → Nat} {es : List (Opti
   · rw [h2.world.started] at hst
     exact absurd ((decide_eq_true_iff (p := c = 0)).mp hst) h0
 
-variable (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+variable (he : ∀ t, M.elaborate t = elaborateText t)
 
-include ha he
+include he
 
 /-- **The second part of `SRealises`**: S does what A does. -/
-theorem realises_forth {p : String} (ht : M.accepts p) : ∀ w h es u, (∀ l, w l < 2 ^ 64) → M.rowsHold p h →
-    ReachesBy (M.step p h) (M.initFrom p w) es u → WithinEnvelope (M.decl p) es →
-    M.AnswersAsked p h (M.initFrom p w) es u →
-    (∀ c d cap a shp, (M.decl p).outside c = true → Step.grant c d cap a shp ∉ emitted CEv.emit es) →
-    (∀ c d cap shp, (M.decl p).outside c = true → Step.share c d cap shp ∉ emitted CEv.emit es) →
+theorem realises_forth {p : Prog} (hp : p.Lone) : ∀ w h es u, (∀ l, w l < 2 ^ 64) → M.rowsHold p.text h →
+    ReachesBy (M.step p.text h) (M.initFrom p.text w) es u → WithinEnvelope (M.decl p.text) es →
+    M.AnswersAsked p.text h (M.initFrom p.text w) es u →
+    (∀ c d cap a shp, (M.decl p.text).outside c = true → Step.grant c d cap a shp ∉ emitted CEv.emit es) →
+    (∀ c d cap shp, (M.decl p.text).outside c = true → Step.share c d cap shp ∉ emitted CEv.emit es) →
     h.cpuFaults = false →
-    ∀ hw : S.SHw, M.hwOkS p hw → hw.keyOf = h.keyOf →
+    ∀ hw : S.SHw, M.hwOkS p.text hw → hw.keyOf = h.keyOf →
     hw.hash = h.hash → hw.mac = h.mac → hw.crashes = h.crashes → hw.faults = h.faults → hw.cpuFaults = h.cpuFaults →
     hw.pageBytes = 8 * h.pageWords →
-    ∃ os tr s, S.OsOk (M.scontract p) os ∧ M.initOn p (S.SState.start os) = M.initFrom p w ∧
-      S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧
-      S.OutsideKeeps tr (M.simage p) hw hw.confined ∧
-      S.exchangesAll (M.simage p) tr =
-        (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
-      (∀ party, (M.decl p).outside party = true ∨ (M.sdeclOf p).device party = true →
+    ∃ os tr s, S.OsOk (M.scontract p.text) os ∧ M.initOn p.text (S.SState.start os) = M.initFrom p.text w ∧
+      S.SRun (M.simage p.text) os hw (S.SState.start os) tr s ∧
+      S.OutsideKeeps tr (M.simage p.text) hw hw.confined ∧
+      S.exchangesAll (M.simage p.text) tr =
+        (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p.text).device e.1) ∧
+      (∀ party, (M.decl p.text).outside party = true ∨ (M.sdeclOf p.text).device party = true →
         sOutsideBytes tr party = (aOutsideWrites (emitted CEv.emit es) party).flatMap wordBytes) ∧
-      (∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
-        sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧ M.EndRel p tr s u := by
+      (∀ c, (M.decl p.text).outside c = false → (M.sdeclOf p.text).device c = false →
+        sMarksOf (M.simage p.text) tr c = aMarksOf (emitted CEv.emit es) c) ∧ M.EndRel p.text tr s u := by
   intro w h es u _ hrows hrun _ hask hg hs _ hw hh _ _ _ hcr _ _ _
-  rw [ha] at ht
-  obtain ⟨p, hp, rfl⟩ := accepts_program ht
   have hcode : M.code p.text = elaborateText p.text := by
     rw [CodeModel.code, hp.headed.devices, he]
     rfl
@@ -159,12 +159,9 @@ theorem realises_forth {p : String} (ht : M.accepts p) : ∀ w h es u, (∀ l, w
   rw [CodeModel.initOn, h0, h0]
   exact startA_eq ..
 
-/-- The leg of the assembly. -/
-theorem forward_leg : ForwardLeg M := fun _ ht => realises_forth M hr ho ha he ht
-
-/-- **The image of every accepted text realises it**: all of `SRealises`. -/
-theorem srealises {p : String} (ht : M.accepts p) : M.SRealises p :=
-  ⟨realises_back M ha hr ho he ht, realises_forth M hr ho ha he ht, realises_stores M ha hr ho ht,
-    stalls_as_a M ha hr ho ht⟩
+/-- **The image of every text of one context realises it**: all of `SRealises`. -/
+theorem srealises {p : Prog} (hp : p.Lone) : M.SRealises p.text :=
+  ⟨realises_back M hr ho he hp, realises_forth M hr ho he hp, realises_stores M hr ho hp,
+    stalls_as_a M hr ho hp⟩
 
 end Gabbro.Core.Lang.M0a.OnS

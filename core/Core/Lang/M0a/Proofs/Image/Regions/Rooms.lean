@@ -153,7 +153,7 @@ theorem Within.step (h : Within M u) (hs : u.Step e v) : Within M v := by
     | _ => exact h.sum
 
 /-- The first line of an accepted program. -/
-theorem within_first {p : Prog} (hp : p.Accepted) : Within p.decls.memory (Mid.first p.code) :=
+theorem within_first {p : Prog} (hp : p.Lone) : Within p.decls.memory (Mid.first p.code) :=
   ⟨fun _ => ⟨fun h => hp.spotSound h, fun _ => trivial⟩, ⟨.nil, nofun⟩, Nat.zero_le _⟩
 
 end Gabbro.Core.Lang.M0a.OnS

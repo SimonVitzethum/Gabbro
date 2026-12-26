@@ -240,7 +240,7 @@ variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.el
 include ha he
 
 theorem model_starts {t : String} {hw : Hw} (h : M.accepts t = true) (hr : M.rowsHold t hw) :
-    ∃ p : Prog, p.Accepted ∧ p.text = t ∧ M.code p.text = elaborateText p.text ∧ Selected p.text hw ∧
+    ∃ p : Prog, p.Ok ∧ p.text = t ∧ M.code p.text = elaborateText p.text ∧ Selected p.text hw ∧
       Starts p hw (M.init p.text) ∧
       ∀ s ctl ua, AdmissibleStart s → s.dom = M.initDom p.text → s.durRegion = durableOfText p.text →
         AdmissibleCtl (M.code p.text) ctl → Starts p hw ⟨s, ctl, ua, []⟩ := by
@@ -256,7 +256,7 @@ theorem aAnswers : ∀ p h, M.accepts p → M.rowsHold p h →
     AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p).outside := by
   intro t hw h1 h2
   obtain ⟨p, hp, rfl, hc, hw', h3, _⟩ := model_starts M ha he h1 h2
-  have := h3.current hp.toOk hw'
+  have := h3.current hp hw'
   rw [CodeModel.step, hc]
   exact this
 
@@ -266,7 +266,7 @@ theorem aAnswersFrom : ∀ p h, M.accepts p → M.rowsHold p h → ∀ (s : Stat
       AnswersCurrent (M.step p h) (M.code p) ⟨s, ctl, ua, []⟩ (M.decl p).outside := by
   intro t hw h1 h2 s ctl ua h5 h6 h7 h8
   obtain ⟨p, hp, rfl, hc, hw', _, h3⟩ := model_starts M ha he h1 h2
-  have := (h3 s ctl ua h5 h6 h7 h8).current hp.toOk hw'
+  have := (h3 s ctl ua h5 h6 h7 h8).current hp hw'
   rw [CodeModel.step, hc]
   exact this
 
@@ -279,8 +279,8 @@ theorem aEffects : ∀ p h, M.accepts p → M.rowsHold p h →
   intro t hw h1 h2
   obtain ⟨p, hp, rfl, hc, hw', h3, _⟩ := model_starts M ha he h1 h2
   rw [CodeModel.step, hs]
-  have h4 := h3.effects hp.toOk hw' (deviceCtx p.text)
-  have h5 := h3.flows hp.toOk hw' (level := (M.decl p.text).level) (chan := (M.decl p.text).channelLevel)
+  have h4 := h3.effects hp hw' (deviceCtx p.text)
+  have h5 := h3.flows hp hw' (level := (M.decl p.text).level) (chan := (M.decl p.text).channelLevel)
   rw [hc]
   exact ⟨h4, h5⟩
 
@@ -293,8 +293,8 @@ theorem aEffectsFrom : ∀ p h, M.accepts p → M.rowsHold p h → ∀ (s : Stat
   obtain ⟨p, hp, rfl, hc, hw', _, h3⟩ := model_starts M ha he h1 h2
   have h3 := h3 s ctl ua h5 h6 h7 h8
   rw [CodeModel.step, hs]
-  have h4 := h3.effects hp.toOk hw' (deviceCtx p.text)
-  have h5 := h3.flows hp.toOk hw' (level := (M.decl p.text).level) (chan := (M.decl p.text).channelLevel)
+  have h4 := h3.effects hp hw' (deviceCtx p.text)
+  have h5 := h3.flows hp hw' (level := (M.decl p.text).level) (chan := (M.decl p.text).channelLevel)
   rw [hc]
   exact ⟨h4, h5⟩
 

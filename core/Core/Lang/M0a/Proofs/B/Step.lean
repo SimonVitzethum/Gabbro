@@ -84,7 +84,7 @@ theorem Joined.place (S : Solo x hw) (J : Joined p x n t z len M0 M tr) {k off :
   exact ⟨ws, h1, h2, Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (Nat.add_lt_add_left h2 _) (J.cells.inside S h1))⟩
 
 /-- An instruction with an event keeps the control on a path, one step longer. -/
-theorem Joined.emit (hp : p.Accepted) (S : Solo x hw) (J : Joined p x n t z len M0 M tr) {dur : Instr → Nat}
+theorem Joined.emit (hp : p.Lone) (S : Solo x hw) (J : Joined p x n t z len M0 M tr) {dur : Instr → Nat}
     {ins : Instr}
     {e : Ev} {u : TCtl} (he : x.event n = some e) (h1 : (elaborateText p.text).instr t.pc = some ins)
     (h : Emits x hw dur 0 n (t.atJoin (elaborateText p.text).joinAt) ins e u) :

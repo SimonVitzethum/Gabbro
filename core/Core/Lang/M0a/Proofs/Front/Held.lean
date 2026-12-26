@@ -49,9 +49,9 @@ theorem heldForm_atom (ρ : Nat → Reg) {a : Atom} (h : a.Held L) : HeldForm L 
   | _ => exact InstrForm.held (instrForm_atom ρ _ fun _ _ h => by cases h)
 
 theorem low_held (num : Numbers) (b : Body) (vs : Homes) (n : Nat) : (b.low num vs n).1.All (Atom.Held L) :=
-  low_all Atom.Plain.held num (T := b.takes) b vs n (.inr ⟨⟨fun _ _ _ _ => trivial, fun _ _ => trivial,
+  low_all Atom.Plain.held num (T := b.takes) b vs n ⟨⟨fun _ _ _ _ => trivial, fun _ _ => trivial,
     fun _ _ _ => rfl, fun _ _ _ => trivial, fun _ _ _ => rfl, fun _ _ _ => trivial, fun _ _ _ _ _ => trivial,
-    fun _ _ _ => rfl, fun _ _ => ⟨trivial, fun _ => trivial⟩, fun _ _ _ _ => trivial⟩, fun _ h => h⟩)
+    fun _ _ _ => rfl, fun _ _ => ⟨trivial, fun _ => trivial⟩, fun _ _ _ _ => trivial⟩, fun _ h => h⟩
 
 theorem close_held (num : Numbers) (n : Nat) : (num.close n).All (Atom.Held L) :=
   close_ind (Q := KCode.All (Atom.Held L)) ⟨trivial, trivial⟩ (fun _ _ hk => hk)

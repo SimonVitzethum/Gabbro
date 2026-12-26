@@ -16,22 +16,6 @@ open Gabbro.Core.Ref
 
 variable {R S : Regs} {k : KCode} {tr : List Exchange} {a : Atom} {N : Nat}
 
-/-- What holds of every instruction line of a tree holds all over it. -/
-theorem KCode.All.of {P : Atom → Prop} : ∀ {k : KCode}, (∀ a, KLine.atom a ∈ k.lines → P a) → k.All P
-  | .done, _ => trivial
-  | .set _ _ k, h => KCode.All.of (k := k) fun a ha => h a (List.mem_cons_of_mem _ ha)
-  | .atom a k, h => ⟨h a List.mem_cons_self, KCode.All.of (k := k) fun a ha => h a (List.mem_cons_of_mem _ ha)⟩
-  | .cond _ t k, h | .loop _ t k, h =>
-    ⟨KCode.All.of (k := t) fun a ha => h a (List.mem_cons_of_mem _ (List.mem_append_left _ ha)),
-      KCode.All.of (k := k) fun a ha => h a (List.mem_cons_of_mem _ (List.mem_append_right _
-        (List.mem_cons_of_mem _ ha)))⟩
-  | .alt _ t e k, h =>
-    ⟨KCode.All.of (k := t) fun a ha => h a (List.mem_cons_of_mem _ (List.mem_append_left _ ha)),
-      KCode.All.of (k := e) fun a ha => h a (List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_cons_of_mem _
-        (List.mem_append_left _ ha)))),
-      KCode.All.of (k := k) fun a ha => h a (List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_cons_of_mem _
-        (List.mem_append_right _ (List.mem_cons_of_mem _ ha)))))⟩
-
 /-- The line takes only a lock below `N`. -/
 def Atom.TakesUnder (N : Nat) : Atom → Prop
   | .more (.lock l _) _ => l < N

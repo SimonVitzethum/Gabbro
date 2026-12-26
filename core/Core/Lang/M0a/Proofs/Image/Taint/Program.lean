@@ -4,7 +4,7 @@ public import Core.Lang.M0a.Proofs.Image.Taint.Current
 public import Core.Lang.M0a.Proofs.Image.Regions.Program
 
 /-
-  The legs on S that read the labels and answers of a run, for every run of the image of an accepted text.
+  The legs on S that read the labels and answers of a run, for every run of the image of a text of one context.
 -/
 
 @[expose] public section
@@ -82,17 +82,16 @@ structure TaintKept (tr : S.STrace) (img : S.SImage) : Prop where
   storesWithinLabel : S.StoresWithinLabel tr img
   answersCurrent : S.AnswersCurrent tr img
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
+variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 
-include ha hr ho
+include hr ho
 
-/-- **Every run of the image of an accepted text** shows no label below its own, stores within the labels of its regions
-    and acts on current answers only. -/
-theorem image_taint {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract t) os)
-    (hh : M.hwOkS t hw) {tr : S.STrace} {s : S.SState} (hrun : S.SRun (M.simage t) os hw (S.SState.start os) tr s)
-    (hout : S.OutsideKeeps tr (M.simage t) hw hw.confined) : TaintKept tr (M.simage t) := by
-  rw [ha] at ht
-  obtain ⟨p, hp, rfl⟩ := accepts_program ht
+/-- **Every run of the image of a text of one context** shows no label below its own, stores within the labels of its
+    regions and acts on current answers only. -/
+theorem image_taint {p : Prog} (hp : p.Lone) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.text) os)
+    (hh : M.hwOkS p.text hw) {tr : S.STrace} {s : S.SState}
+    (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
+    (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined) : TaintKept tr (M.simage p.text) := by
   obtain ⟨T, f, K⟩ := prog_traced M hr ho hp hos hh hrun hout
   have b : Bare (M.simage p.text).decl := by
     rw [simage_decl]

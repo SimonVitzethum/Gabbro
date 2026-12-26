@@ -4,6 +4,7 @@ public import Core.Lang.M0a.Model
 public import Core.Lang.M0a.Proofs.Decls.Image
 public import Core.Lang.M0a.Proofs.Decls.Single
 public import Core.Lang.M0a.Proofs.Flow.Tree
+public import Core.Lang.M0a.Proofs.Image.Cast.Text.Closed
 public import Core.Trusted.Goal.Legs2
 
 /-
@@ -96,13 +97,17 @@ theorem goal_entryBound (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
     · exact Nat.ne_of_gt (p.before_lt h (Nat.le_of_lt hi)) h5
   · rw [entry_none (List.find?_eq_none.mpr fun e he' h => hc e.2 (by rw [← beq_iff_eq.mp h]; exact he'))]
 
-/-- An accepted program starts no context (`Prog.staged`), so no line of a text is the entry of another. -/
-theorem goal_entryBoundOne (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
-    (he : ∀ t, M.elaborate t = elaborateText t) : ∀ p, M.accepts p → M.EntryBound p :=
+/-- Each started context begins at a form of its own; a program of one context has no entry line. -/
+theorem goal_entryBoundAll (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t) (hr : M.srules = srules) : ∀ p, M.accepts p → M.EntryBound p :=
   goal_entryBound M ha he fun t ht => by
     rw [ha] at ht
     obtain ⟨p, hp, rfl⟩ := accepts_program ht
-    rw [hp.noEntry]
-    exact ⟨fun _ _ h => (by cases h), fun _ _ _ _ h => (by cases h)⟩
+    rw [hr]
+    cases hc : p.code.alone with
+    | false => exact hp.crew_entries hc
+    | true =>
+      rw [Prog.Lone.noEntry ⟨hp, hc⟩]
+      exact ⟨fun _ _ h => (by cases h), fun _ _ _ _ h => (by cases h)⟩
 
 end Gabbro.Core.Lang.M0a

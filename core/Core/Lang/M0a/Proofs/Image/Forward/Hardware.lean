@@ -4,8 +4,8 @@ public import Core.Lang.M0a.Proofs.Image.OnA.Back
 import Core.Trusted.Proofs.Platform.S.Whole.Pages
 
 /-
-  The premises about the hardware in the second part of `SRealises` hold together for every accepted text, with crashes
-  and without.
+  The premises about the hardware in the second part of `SRealises` hold together for every text of one context, with
+  crashes and without.
 -/
 
 @[expose] public section
@@ -85,19 +85,18 @@ theorem keeping_ok (M : CodeModel) {t : String} {h : Hw} {c : Bool}
     fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ _ => rfl, fun _ => rfl, fun _ => rfl,
     fun _ => rfl, fun _ => rfl, fun _ => rfl, fun _ => rfl, ⟨0, rfl⟩, keeping_confined, rfl, fun _ _ => rfl⟩
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (hr : M.srules = srules)
+variable (M : CodeModel) (hr : M.srules = srules)
 
-include ha hr
+include hr
 
-/-- For every accepted text there is hardware of S and of A as the second part of `SRealises` asks, one that crashes
-    and one that does not. -/
-theorem realises_forth_erfuellbar {t : String} (ht : M.accepts t) (c : Bool) : ∃ (h : Hw) (hw : S.SHw),
-    M.rowsHold t h ∧ h.cpuFaults = false ∧ M.hwOkS t hw ∧ hw.keyOf = h.keyOf ∧ hw.hash = h.hash ∧ hw.mac = h.mac ∧
+/-- For every text of one context there is hardware of S and of A as the second part of `SRealises` asks, one that
+    crashes and one that does not. -/
+theorem realises_forth_erfuellbar {p : Prog} (hp : p.Lone) (c : Bool) : ∃ (h : Hw) (hw : S.SHw),
+    M.rowsHold p.text h ∧ h.cpuFaults = false ∧ M.hwOkS p.text hw ∧ hw.keyOf = h.keyOf ∧ hw.hash = h.hash ∧
+    hw.mac = h.mac ∧
     hw.crashes = h.crashes ∧ hw.faults = h.faults ∧ hw.cpuFaults = h.cpuFaults ∧ hw.pageBytes = 8 * h.pageWords ∧
     h.crashes = c := by
-  have hlen := (image_conjuncts M ha hr t ht).1
-  rw [ha] at ht
-  obtain ⟨p, hp, rfl⟩ := accepts_program ht
+  have hlen := (image_conjuncts M hr hp).1
   obtain ⟨h, h1, h2⟩ := Selected_erfuellbar hp.toOk
   have hin : ∀ i, ((M.simage p.text).code i).isSome → i < 2 ^ 32 := fun i hi => by
     refine Nat.lt_of_lt_of_le (Nat.lt_of_not_le fun hn => ?_) hlen

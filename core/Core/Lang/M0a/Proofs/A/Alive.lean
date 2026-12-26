@@ -24,8 +24,8 @@ open Gabbro.Core.Ref Gabbro.Core.Goal
 open Gabbro.Core.AB (allSteps_cons)
 
 /-- The state `u` of a run of the text of `p`. `seg`: since the last start `w` the program has done the exchanges `tr`;
-    where it stands in its lines, with which registers and cells, is `Prog.Accepted.stands`, and that `tr` belongs to a
-    run of the source is `Prog.Accepted.backNew`. `tidy`: what holds of the memory. `blank`: which labels its registers
+    where it stands in its lines, with which registers and cells, is `Prog.Lone.stands`, and that `tr` belongs to a
+    run of the source is `Prog.Lone.backNew`. `tidy`: what holds of the memory. `blank`: which labels its registers
     carry. -/
 structure Alive (p : Prog) (hw : Hw) (u : CSys) : Prop where
   seg : ∃ w n tr, Begins (elaborateText p.text) (Decl.ofText p.text) hw w ∧
@@ -47,7 +47,7 @@ theorem Atom.Fit.form {decl : Decl} {me : Ctx} {S : Regs} {ρ : Nat → Reg} {a 
 
 section alive
 
-variable (hp : p.Accepted) (hw' : Selected p.text hw)
+variable (hp : p.Lone) (hw' : Selected p.text hw)
 
 include hp hw'
 

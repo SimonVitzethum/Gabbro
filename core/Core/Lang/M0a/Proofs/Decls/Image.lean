@@ -73,7 +73,8 @@ theorem size_lines (k : KCode) : k.size ≤ ((k.lines.map KLine.text).map List.l
       show KLine.elseL.text.length = 8 from rfl]
     omega
 
-theorem coreText_size (h : List HLine) (k : KCode) : h.length + k.size ≤ (coreText h k).toList.length + (coreText h k).toList.length := by
+theorem coreText_size (h : List HLine) (k : KCode) :
+    h.length + k.size ≤ (coreText h k).toList.length + (coreText h k).toList.length := by
   have h1 := coreText_length h k
   have h2 := joinLines_sum (coreLines h k)
   have h3 := size_lines k
@@ -144,7 +145,7 @@ theorem code_conjuncts (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he
   rw [hcode, he, hd.deviceBase]
   have hos : osOfText p.text = 0 :=
     foldl_keep fun d h => by have := hd d h; cases d <;> first | exact this.elim | rfl
-  refine ⟨by rw [hos]; rfl, fun b n h => ?_, hp.closed, fun pc k s l kd pu ly ex h => (hp.crewForm h).elim,
+  refine ⟨by rw [hos]; rfl, fun b n h => ?_, hp.closed, fun pc k s l kd pu ly ex h => (Prog.heldForm h).team.elim,
     fun a h => ?_, fun pc q _ h => ((hp.placed h).2 q (List.mem_singleton.mpr rfl)).1,
     fun pc r q _ h => ((hp.placed h).2 q ?_).1, fun pc i hpc h => ?_, fun n h => (hd _ h).elim⟩
   · exact (hd (.durable b n) (List.mem_filterMap.mpr ⟨_, h, rfl⟩)).elim
@@ -161,7 +162,7 @@ theorem code_conjuncts (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he
         | exact List.mem_cons_of_mem _ List.mem_cons_self
         | exact absurd (.inl ⟨_, rfl⟩) hn
         | exact absurd (.inr rfl) hn
-        | exact (hp.crewForm h).elim
+        | exact (Prog.heldForm h).team.elim
     exact absurd ((hp.placed h).2 _ hs).1 (by omega)
 
 end Gabbro.Core.Lang.M0a

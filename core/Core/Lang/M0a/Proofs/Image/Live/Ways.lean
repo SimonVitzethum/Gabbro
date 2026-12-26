@@ -198,7 +198,7 @@ theorem Rel.ends (hy : I.yard = none) (hN : ∀ l, N ≤ l → I.code l = none) 
     exact fun {d p} h => key _ d p rfl h
 
 /-- Every way from the start of an accepted program ends. -/
-theorem prog_ends (hp : p'.Accepted) : Quits (treeImg p'.code) (Mid.first p'.code) (.first p'.code.slots) := by
+theorem prog_ends (hp : p'.Lone) : Quits (treeImg p'.code) (Mid.first p'.code) (.first p'.code.slots) := by
   obtain ⟨ro, hro, h1⟩ := typed_low p'.number p'.main hp.lockless.main [] 0 (fun _ => .num) nofun ⟨rfl, nofun⟩
   have ht : By ro .no p'.code := by
     rw [p'.code_split hp.no_locks, p'.lowBody_main hp.no_locks]

@@ -4,8 +4,9 @@ public import Core.Lang.M0a.Proofs.Decls.Program
 public import Core.Lang.M0a.Proofs.Text.Room
 
 /-
-  Accepted texts exist: two small programs that together compute, branch, loop, allocate, ask, poll, send and end are in
-  order, so their texts are accepted. The texts themselves are never computed.
+  Accepted texts exist: small programs that together compute, branch, loop, allocate, ask, poll, send, start a context,
+  share a lock with it, wait for its end and end are in order, so their texts are accepted. The texts themselves are
+  never computed.
 -/
 
 @[expose] public section
@@ -35,9 +36,9 @@ theorem Prog.ok_of {p : Prog} (h : p.accept = .ok ())
     (hr : (p.headLines.map HLine.room).sum + (p.whole.lines.map KLine.room).sum ≤ textLimit) : p.Ok :=
   ⟨h, Nat.le_trans (coreText_short p.headLines p.whole) hr⟩
 
-theorem Prog.asker_ok : asker.Accepted := ⟨Prog.ok_of rfl (Nat.le_of_ble_eq_true rfl), rfl⟩
+theorem Prog.asker_ok : asker.Lone := ⟨Prog.ok_of rfl (Nat.le_of_ble_eq_true rfl), rfl⟩
 
-theorem Prog.filler_ok : filler.Accepted := ⟨Prog.ok_of rfl (Nat.le_of_ble_eq_true rfl), rfl⟩
+theorem Prog.filler_ok : filler.Lone := ⟨Prog.ok_of rfl (Nat.le_of_ble_eq_true rfl), rfl⟩
 
 /-- Sends, starts a second context, which computes, and waits for its end. -/
 def Prog.starter : Prog :=
@@ -46,8 +47,7 @@ def Prog.starter : Prog :=
         .done,
     [⟨.worker, rfl, [['w'], ['d']], [1], .letNum ['a'] false (some .u64) (.lit 1) .done⟩]⟩
 
-/-- There are programs in order that start a context. The checker refuses them (`Prog.staged`), but what is proved of
-    `Prog.Ok` speaks of them. -/
+/-- There are programs in order that start a context. -/
 theorem Prog.crew_erfuellbar : ∃ p : Prog, p.Ok ∧ p.crew ≠ [] :=
   ⟨starter, Prog.ok_of rfl (Nat.le_of_ble_eq_true rfl), List.cons_ne_nil _ _⟩
 
@@ -61,18 +61,20 @@ def Prog.locker : Prog :=
       .more .lock rfl [['g'], ['l']] [] (.setNum (guarded ['g']) (.bin .addW (.var (guarded ['g'])) (.lit 1)) .done)
         .done .done⟩]⟩
 
-/-- There are programs in order with a lock that two contexts take. The checker refuses them (`Prog.staged`), but what
-    is proved of `Prog.Ok` speaks of them. -/
+theorem Prog.locker_ok : locker.Ok := Prog.ok_of rfl (Nat.le_of_ble_eq_true rfl)
+
+/-- There are programs in order with a lock that two contexts take. -/
 theorem Prog.locks_erfuellbar : ∃ p : Prog, p.Ok ∧ p.crew ≠ [] ∧ p.locks ≠ [] ∧ p.main.takes ≠ [] ∧
     ∀ b ∈ p.crew, b.takes ≠ [] :=
-  ⟨locker, Prog.ok_of rfl (Nat.le_of_ble_eq_true rfl), List.cons_ne_nil _ _, List.cons_ne_nil _ _, List.cons_ne_nil _ _,
+  ⟨locker, Prog.locker_ok, List.cons_ne_nil _ _, List.cons_ne_nil _ _, List.cons_ne_nil _ _,
     fun b hb => by
       rw [List.mem_singleton.mp hb]
       exact List.cons_ne_nil _ _⟩
 
-/-- There are accepted texts: one of a program that asks, polls, sends and ends, and one of a program that computes,
-    branches, loops and allocates. -/
-theorem accepts_erfuellbar : accepts Prog.asker.text = true ∧ accepts Prog.filler.text = true :=
-  ⟨Prog.asker_ok.accepts, Prog.filler_ok.accepts⟩
+/-- There are accepted texts: one of a program that asks, polls, sends and ends, one of a program that computes,
+    branches, loops and allocates, and one of a program that starts a context and shares a lock with it. -/
+theorem accepts_erfuellbar : accepts Prog.asker.text = true ∧ accepts Prog.filler.text = true ∧
+    accepts Prog.locker.text = true ∧ Prog.locker.crew ≠ [] ∧ Prog.locker.locks ≠ [] :=
+  ⟨Prog.asker_ok.accepts, Prog.filler_ok.accepts, Prog.locker_ok.accepts, List.cons_ne_nil _ _, List.cons_ne_nil _ _⟩
 
 end Gabbro.Core.Lang.M0a

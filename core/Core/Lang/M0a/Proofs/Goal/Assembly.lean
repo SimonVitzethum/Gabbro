@@ -10,8 +10,7 @@ public import Core.Lang.M0a.Proofs.Live.OnA
 public import Core.Lang.M0a.Proofs.Live.OnB
 public import Core.Lang.M0a.Proofs.Image.OnA.Realises
 public import Core.Lang.M0a.Proofs.Image.OnA.Ends
-public import Core.Lang.M0a.Proofs.Image.Taint.Goal
-public import Core.Lang.M0a.Proofs.Image.Forward.Realises
+public import Core.Lang.M0a.Proofs.Image.Forward.Script.Whole
 public import Core.Lang.M0a.Proofs.Goal.Bounded
 public import Core.Lang.M0a.Proofs.Goal.Code
 public import Core.Lang.M0a.Proofs.Goal.Compose
@@ -87,6 +86,16 @@ theorem goal_effectsFree (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
     goal_flowsBFrom M ha he p h hp hr hf hc t0 img ua0 h6,
     aAnswersFrom M ha he p h hp hr s ctl ua h2 h3 h4 h5, goal_answersBFrom M ha he p h hp hr hf hc t0 img ua0 h6⟩
 
+/-- The image of every accepted text realises it: machine S does what machine A does, and nothing else. -/
+theorem goal_realises (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+    (hr : M.srules = srules) (ho : M.ownMemory = ownMemory) : ∀ t, M.accepts t → M.SRealises t := by
+  intro t ht
+  rw [ha] at ht
+  obtain ⟨p, hp, rfl⟩ := accepts_program ht
+  cases hc : p.code.alone with
+  | true => exact OnS.srealises M hr ho he ⟨hp, hc⟩
+  | false => exact OnS.Script.crew_srealises M hr ho he hp hc
+
 /-- Every leg of the goal holds for a model with the checker, the elaboration, the sites, the loader and the forms of
     the stage. No theorem of the goal: the stage is too small for `NonVacuous` (no durable region, no device), whose
     place is a later stage. -/
@@ -112,14 +121,11 @@ theorem legs_of (M : CodeModel)
     goal_compose M ha, goal_composeFree M ha, goal_effects M ha he hsite,
     goal_effectsFree M ha he hsite, goal_faultsMasked M ha,
     goal_faultsMaskedFree M ha, goal_splits M hrules, goal_machineS M ha hrules hown hlock
-      (runs_noDownFlow M ha hrules hown) (runs_storesWithinLabel M ha hrules hown)
-      (runs_answersCurrent M ha hrules hown) (goal_system M ha hrules hown),
+      (goal_system M ha hrules hown),
     fun p hp => ⟨goal_osCatalogue M ha he p hp, goal_durableMappable M ha he p hp,
-      (image_conjuncts M ha hrules p hp).1, ⟨OnS.realises_back M ha hrules hown he hp,
-        OnS.forward_leg M hrules hown ha he p hp,
-        OnS.realises_stores M ha hrules hown hp, OnS.stalls_as_a M ha hrules hown hp⟩,
-      goal_entryBoundOne M ha he p hp, goal_bounded M ha he p hp, goal_closed M ha he p hp,
-      (image_conjuncts M ha hrules p hp).2,
+      (goal_image M ha hrules p hp).1, goal_realises M ha he hrules hown p hp, goal_entryBoundAll M ha he hrules p hp,
+      goal_bounded M ha he p hp, goal_closed M ha he p hp,
+      (goal_image M ha hrules p hp).2,
       goal_noAlloc M ha he p hp, goal_belowDevices M ha he p hp, goal_jumps M ha he p hp, goal_branches M ha he p hp,
       goal_lastInstr M ha he p hp⟩,
     goal_siteOf M hsite, goal_isolated M ha, goal_refinesB M ha guaranteesB guaranteesBFree, goal_clockPrefixA M,
