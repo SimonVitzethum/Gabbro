@@ -132,7 +132,7 @@ pub fn Handle.nothing() -> Handle else FileError uses allocate, of Disk {
 }
 
 /// A number that the system has just given to this program and that nobody else holds; for the modules of this folder.
-pub fn given(number: u32) -> Handle { return Handle(number); }
+pub(folder) fn given(number: u32) -> Handle { return Handle(number); }
 
 /// One more for the standard input, output or errors of this program, 0, 1 or 2.
 pub fn Handle.same(stream: u32) -> Handle else FileError
