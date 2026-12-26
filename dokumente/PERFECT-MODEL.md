@@ -11,14 +11,13 @@ shown as a concrete diff of this file before merge; nothing else restates, exten
 > and OS fairness of the selected rows no thread hangs whose next `I` step is enabled, and no secret leaks within
 > the modelled effects (§7 names what they exclude).**
 
-Everything `I` allows is the program's logic. Every violation of the
-properties of §2.2 and of the legs of `GoalLegs`, is an error and is excluded; the properties of §2.2 are defined
-over machine primitives, so an error class nobody thought of still violates them.
-"Effects" are all effects the pinned semantics records: outside questions and answers, device accesses, outputs,
-stops, internal state changes and authority effects — an unauthorised internal write that is undone before any
-output is an error too. The promise is over the machines of `core/`. The user is not a premise. Hardware enters only as
-catalogue rows. Every guarantee in this promise is a leg of two small, independent base machines, stated directly over
-their runs (§7.1).
+Everything `I` allows is the program's logic. Every violation of the properties of §2.2 and of the legs of `GoalLegs`,
+is an error and is excluded; the properties of §2.2 are defined over machine primitives, so an error class nobody
+thought of still violates them. "Effects" are all effects the pinned semantics records: outside questions and answers,
+device accesses, outputs, stops, internal state changes and authority effects — an unauthorised internal write that is
+undone before any output is an error too. The promise is over the machines of `core/`. The user is not a premise.
+Hardware enters only as catalogue rows. Every guarantee in this promise is a leg of two small, independent base
+machines, stated directly over their runs (§7.1).
 
 **Every error is a defect of the language.** A violation that a run of an accepted program can show — of a
 property of §2.2, of a leg, of a declared contract, invariant or bound — is a defect of the model, the checker or
@@ -45,14 +44,14 @@ that handles high data, budget enforcement only for declared budgets, and the br
 AArch64 and RISC-V. A program that uses none of these runs as a plain compiled program.
 
 Some hardware rows a secret needs are settings of the machine, not of the code that handles it. A text selects rows 12
-and 15, and they hold for every context of its machine, as soon as it has one of these: a key cell (its allocation or
-an instruction on one; it selects rows 10 and 23 too); a label above zero on a question, on
-the clearance of an outside party, on a domain (with a device or without: a clock read there has that label), on a
-channel, on an allocation (durable contents keep the label of theirs) or on a send; a
-question declared random, with a privacy budget or with a guessing bound; a constant-time comparison, whatever it
-compares. No label comes from anywhere else, so a text that has none of these holds no label above zero but the one of
-leftovers. Each but the keyed operations also selects the host contract that hides what a call shows the host. The list
-is wider than the secrets a text really holds: a public random number costs these rows too.
+and 15, and they hold for every context of its machine, as soon as it has one of these: a key cell (its allocation or an
+instruction on one; it selects rows 10 and 23 too); a label above zero on a question, on the clearance of an outside
+party, on a domain (with a device or without: a clock read there has that label), on a channel, on an allocation
+(durable contents keep the label of theirs) or on a send; a question declared random, with a privacy budget or with a
+guessing bound; a constant-time comparison, whatever it compares. No label comes from anywhere else, so a text that has
+none of these holds no label above zero but the one of leftovers. Each but the keyed operations also selects the host
+contract that hides what a call shows the host. The list is wider than the secrets a text really holds: a public random
+number costs these rows too.
 
 Time that follows no value has two rows. Row 5 (`dataIndependent`) says that at one clock frequency no duration
 follows one, and row 37 (`fixedFrequency`) that the frequency follows none either; constant time holds over cycles
@@ -178,10 +177,9 @@ theorem gabbro_ni :
   ∧ TimeIsolation                                         -- §2.1: no timing channel between time-isolated domains
 ```
 
-`gabbro_goal` says that the promise is not vacuous and that every run of every accepted program refines ONE run of
-`I`; `gabbro_ni` says, for the same programs and with the same definitions, that no secret leaks. Both hold for
-every accepted program without exception. `a` ranges over RAW TEXT. The
-names are pinned definitions (§2.1):
+`gabbro_goal` says that the promise is not vacuous and that every run of every accepted program refines ONE run of `I`;
+`gabbro_ni` says, for the same programs and with the same definitions, that no secret leaks. Both hold for every
+accepted program without exception. `a` ranges over RAW TEXT. The names are pinned definitions (§2.1):
 
 ```lean
 def NonEmpty : Prop :=
@@ -248,10 +246,9 @@ def NINonEmpty : Prop :=
                                                           -- domain A really differs while B is compared
 ```
 
-**2.1 What the names mean.** `#print axioms` of the goal theorem is exactly `propext`, `Classical.choice`,
-`Quot.sound`. `GabbroGoal` is ONE pinned concrete definition, and the pin covers every definition it depends on (a
-wrapper with an unchanged hash over a changed helper fails).
-Bindings that are part of the definitions:
+**2.1 What the names mean.** `#print axioms` of the goal theorem is exactly `propext`, `Classical.choice`, `Quot.sound`.
+`GabbroGoal` is ONE pinned concrete definition, and the pin covers every definition it depends on (a wrapper with an
+unchanged hash over a changed helper fails). Bindings that are part of the definitions:
 - Text: `a` is raw text. An independent, source-spanned parse relation accounts for EVERY semantic token of `a` (a
   parser that reads `print 1; print 2` as `print 1` violates it); the deployed parser is proved to agree with it.
   `WellFormedText` is grammar and typing as Lean predicates, defined without acceptance or any parser; printing and
@@ -259,16 +256,15 @@ Bindings that are part of the definitions:
   of the surface forms (§8.7). `Realises f a E` ties ONE occurrence of the constructor in `a` to its transitions in one
   admissible run (for a declaration form: its effect on the unit).
 - Catalogue: `CatalogueWellFormed K` is an approved row selection whose composition is valid; `Accepted E →
-  CatalogueWellFormed (catalogue E)` follows from `Local`. `Hardware K H` says the environment `H` behaves as the
-  rows say on the OUTSIDE side of the interaction (when and whether it answers, mandatory answers included);
-  permitted non-answers are explicit
-  in the rows. `hw ρ` is the run's exogenous opportunity schedule (core steps, interrupt and delivery opportunities, and
-  crash points with their recovery continuation under the persistence envelope)
-  together with the total reactive outside policy; request-specific replies are separate events of the run, and an
-  offered delivery is recorded even when the implementation fails to consume it, so a failure never makes a run
-  inadmissible or unfair. `FairRuns K H` are the schedules and policies that are fair in the rows' sense — over
-  hardware alone, independently of any program and of refinement success; the seventh conjunct proves that every
-  such history lifts to a run from every admissible start of every accepted program denoted by raw text.
+  CatalogueWellFormed (catalogue E)` follows from `Local`. `Hardware K H` says the environment `H` behaves as the rows
+  say on the OUTSIDE side of the interaction (when and whether it answers, mandatory answers included); permitted
+  non-answers are explicit in the rows. `hw ρ` is the run's exogenous opportunity schedule (core steps, interrupt and
+  delivery opportunities, and crash points with their recovery continuation under the persistence envelope) together
+  with the total reactive outside policy; request-specific replies are separate events of the run, and an offered
+  delivery is recorded even when the implementation fails to consume it, so a failure never makes a run inadmissible or
+  unfair. `FairRuns K H` are the schedules and policies that are fair in the rows' sense — over hardware alone,
+  independently of any program and of refinement success; the seventh conjunct proves that every such history lifts to a
+  run from every admissible start of every accepted program denoted by raw text.
 - Starts: `AdmissibleStart E H s` are the catalogue-conformant starts (every legal boot input, start assignment and
   initial outside state the rows allow), defined independently of loader success; every run starts at one. For
   EVERY admissible start a run exists and every admissible fair history lifts to a run from it, so a loader that
@@ -391,11 +387,11 @@ theorem gabbro_safety :
 The six are defined over the machine primitives only, never over `I`, `Refines` or `Accepted` (a guard of §6 checks
 their dependency closure), so an error in the ideal meaning, in the refinement or in the checker cannot hide a
 violation. They hold on EVERY run, fair or not, and follow from `Local` alone:
-- `MemorySafe`: every memory access is to an allocated, live (current generation), in-extent location through
-  a handle the acting context holds with the needed right, with the type and width of the layout that
-  generation was allocated for; no write to executable code; no release of a released or foreign object; a free one
-  with the write right or by the cell's creator, an erase one with the write right; no
-  integer becomes an address. Every releasable slot, frame and scope region is an allocation of its own (§8.3).
+- `MemorySafe`: every memory access is to an allocated, live (current generation), in-extent location through a handle
+  the acting context holds with the needed right, with the type and width of the layout that generation was allocated
+  for; no write to executable code; no release of a released or foreign object; a free one with the write right or by
+  the cell's creator, an erase one with the write right; no integer becomes an address. Every releasable slot, frame and
+  scope region is an allocation of its own (§8.3).
 - `InvariantsPreserved`: every declared invariant (type, lock-protected, module, loop) holds at every cut at which
   no context is inside a writer of it, at every release and at every acquisition of its lock.
 - `RaceFree`: in the run's happens-before over the base machines (`StepHb` in A, `Hb` in B) every two
@@ -838,29 +834,26 @@ reference machine `Ref`, and three proved checks keep the statements from saying
   data-race freedom in the C11 sense; `NI` implies termination-insensitive noninterference in the standard
   two-run formulation; `ToctouFree` implies that no effect depends on an answer older than its commit. Each is a
   proved theorem over the pinned definitions.
-- **Every conjunct is used.** For the legs with executed independence theorems below, for every conjunct of every
-  safety property, every leg of `GoalLegs` that a program can break and every part of `NI`, `Erasure` and
-  `TimeIsolation`, `ConjunctNonEmpty` exhibits a program whose run
-  violates exactly that conjunct and which `Local` refuses; replacing any such conjunct by `True` makes one of these
-  theorems false, so no part of a definition is decoration. In the built goal the refuters stand as conjuncts of
-  `CodeModel.NonVacuous`, each over a well-formed text (the `DeclsWellFormed` refuter, the text-leg refuter and
-  the closedness refuter excepted — the closedness refuter shows a text whose lines all parse to forms past its
-  header but whose successor check refuses it, the successor check being part of well-formedness itself, so no
-  well-formed text over the elaboration is unclosed): for the A/B legs executed independence theorems in
-  `Proofs/` exhibit them, while for the structural legs (entry bound, boundedness, closedness, S
-  image closure — every present S instruction and each successor (targets, fall-through, syscall
-  return) holds an encodable word, where running past the end
-  would trap on S though a CPU decodes the following bytes — the device tail, the text leg) the
-  refuter conjuncts are asserted there and no executed independence theorem exists yet — that
-  remainder is open work, like the clause kinds below,
-  and `ConjunctNonEmpty` claims nothing about it beyond the asserted refuter. Two further classes have no program
-refuter: definitional conjuncts (the unconditional elaboration and site-map pinning, the start leg
-`AdmissibleStart (M.start p)` — definitional, since the start is by definition the empty start — and the
-unconditional `Splits` of the program rules, whose templates are pinned with their forms), and the clause kinds,
-whose refusers remain open (the G2 row above). The start leg being definitional for the model's own start does not
-make start contents vacuous: `AdmissibleStart` admits every durable contents the declared region holds (free at a
-start, `State.at`), free entry registers at the top label (`AdmissibleCtl` — no text form hands a register over
-at a declared public label, so there is no declarable public entry parameter), and a free timing-cell state.
+- **Every conjunct is used.** For the legs with executed independence theorems below, for every conjunct of every safety
+  property, every leg of `GoalLegs` that a program can break and every part of `NI`, `Erasure` and `TimeIsolation`,
+  `ConjunctNonEmpty` exhibits a program whose run violates exactly that conjunct and which `Local` refuses; replacing
+  any such conjunct by `True` makes one of these theorems false, so no part of a definition is decoration. In the built
+  goal the refuters stand as conjuncts of `CodeModel.NonVacuous`, each over a well-formed text (the `DeclsWellFormed`
+  refuter, the text-leg refuter and the closedness refuter excepted — the closedness refuter shows a text whose lines
+  all parse to forms past its header but whose successor check refuses it, the successor check being part of
+  well-formedness itself, so no well-formed text over the elaboration is unclosed): for the A/B legs executed
+  independence theorems in `Proofs/` exhibit them, while for the structural legs (entry bound, boundedness, closedness,
+  S image closure — every present S instruction and each successor (targets, fall-through, syscall return) holds an
+  encodable word, where running past the end would trap on S though a CPU decodes the following bytes — the device tail,
+  the text leg) the refuter conjuncts are asserted there and no executed independence theorem exists yet — that
+  remainder is open work, like the clause kinds below, and `ConjunctNonEmpty` claims nothing about it beyond the
+  asserted refuter. Two further classes have no program refuter: definitional conjuncts (the unconditional elaboration
+  and site-map pinning, the start leg `AdmissibleStart (M.start p)` — definitional, since the start is by definition the
+  empty start — and the unconditional `Splits` of the program rules, whose templates are pinned with their forms), and
+  the clause kinds, whose refusers remain open (the G2 row above). The start leg being definitional for the model's own
+  start does not make start contents vacuous: `AdmissibleStart` admits every durable contents the declared region holds
+  (free at a start, `State.at`), free entry registers at the top label (`AdmissibleCtl` — no text form hands a register
+  over at a declared public label, so there is no declarable public entry parameter), and a free timing-cell state.
 
 **Starts.** The A safety legs, the B legs (`execsBFrom` at every `AdmissibleTCtl` and every start image `img`/`ua0`: the
 durable contents and the timing-cell state the execution starts with, read by `ReadValue`/`ReadsAt` at a first read, by
@@ -1134,11 +1127,11 @@ configuration, decided symbolically over the configuration space, so no configur
 error; a unit without flags has one configuration. It is a computed function of the text.
 
 - `Local`: the rules of the language as a predicate on the text — types, ownership, lock ranks and wait ranks, units,
-  provenance of outside answers, waits only on conditions, a stack bound, catalogue rows selected by
-  name, the labelled-flow rule, every partial operation guarded by a decided fact or an `else`, and every written
-  clause valid through its verification conditions (§2.1); data shared with a
-  handler is accessed by the interrupted context only under the mask, and a lock shared between a handler and the
-  context it interrupts is refused. `Local` is a predicate, not an algorithm, and it is not claimed to be decidable.
+  provenance of outside answers, waits only on conditions, a stack bound, catalogue rows selected by name, the
+  labelled-flow rule, every partial operation guarded by a decided fact or an `else`, and every written clause valid
+  through its verification conditions (§2.1); data shared with a handler is accessed by the interrupted context only
+  under the mask, and a lock shared between a handler and the context it interrupts is refused. `Local` is a predicate,
+  not an algorithm, and it is not claimed to be decidable.
 - **What is proved of a checker `C`**, with `answer E` one of `accepted`, `refuted w` and `undecided c`:
 
   ```lean
@@ -1275,10 +1268,9 @@ in-image bindings are ordinary Gabbro functions.
   wider than the table, and the invariant `TlbRightsCovered` says a cached cell grants more than the table only inside a
   pending narrowing. `map` maps only pages with no table entry and no pending release token, and `tlbCovered_reachable`
   proves that no cached cell of such a range exists, so `map` needs no clearing of the range.
-- States carry lock owners, the ticket queue and hand-off, so a lock section with several units
-  keeps ownership, hand-off and its protected invariant. A wait
-  is enabled exactly when its condition holds. Lock acquisition is strong-fair (carried by the language's
-  queue/ticket lock).
+- States carry lock owners, the ticket queue and hand-off, so a lock section with several units keeps ownership,
+  hand-off and its protected invariant. A wait is enabled exactly when its condition holds. Lock acquisition is
+  strong-fair (carried by the language's queue/ticket lock).
 - Atomics behave as written: `seq_cst` truly sequentially consistent; `acquire`/`release`/`relaxed` with exactly
   their RC11 outcomes, with `po ∪ rf` acyclic (no load buffering). The compiler preserves it without a change of
   the model: on AArch64 and RISC-V, after every relaxed load, relaxed exchange that fails or read of a relaxed
@@ -1310,9 +1302,8 @@ in-image bindings are ordinary Gabbro functions.
   logic only when it follows from the program's own scheduler executing in `I`; once that code dispatches a
   context, executing the dispatch is a language obligation. Dispatch and step obligations are defined at the
   current cut, before a scheduling choice can hide an eligible context.
-- Outcome type pinned to two kinds: a written value or reason exit, and a catalogue event. A failed run-time check
-  is never an outcome: it continues on its `else` path. No logic, budget, check or
-  visibility stop exists in `I`.
+- Outcome type pinned to two kinds: a written value or reason exit, and a catalogue event. A failed run-time check is
+  never an outcome: it continues on its `else` path. No logic, budget, check or visibility stop exists in `I`.
 - `I.Determined E`: deterministic up to named choice points (scheduler order at sync points, environment answers,
   explicit choice forms, the reads-from and coherence choices of the RC11 witness); no garbage values (every value
   has provenance from inputs).
@@ -1390,25 +1381,22 @@ message last taken by another context never makes a stale answer current.
 
 ## 4. Inside and outside — how TOCTOU is excluded without being named
 
-- **Inside Gabbro** every state and every interference is known. Every condition an effect relies on — written
-  clause or generated guard — is decided by the checker under the rely of the whole program
-  (§2.1); a clause over current outside state cannot be written, only answer data appear in clauses. A stale
-  decision that violates no
-  written clause, no generated guard, no internal effect rule and no authority rule is logic.
+- **Inside Gabbro** every state and every interference is known. Every condition an effect relies on — written clause or
+  generated guard — is decided by the checker under the rely of the whole program (§2.1); a clause over current outside
+  state cannot be written, only answer data appear in clauses. A stale decision that violates no written clause, no
+  generated guard, no internal effect rule and no authority rule is logic.
 - **Outside Gabbro** (operating system, file system, devices, firmware, guests, VMs, guest memory,
   hardware-changed state): knowledge is valid only at the moment of the answer; the rely for the outside is
   arbitrary change, except a stability a catalogue row states.
-- Every outside answer carries the outside object and its generation. Outside provenance flows transitively
-  through data, control, aliases, derived handles and object generations. An old answer is historical data: it
-  never proves current authority, identity or a precondition, also not after being stored. Every current
-  identity, right, generation and precondition an effect uses holds at its COMMIT, across every object it
-  touches: established in the same catalogue event through its own handle, or by a pinned row's stability. For an
-  asynchronous outside operation this holds at the effect's commit, not at the request: what was checked when the
-  request left is established again atomically at commit or proved stable through commit under the arbitrary-change
-  rely. A
-  copied snapshot may supply historical data, never currency. An effect whose authorisation (on any object)
-  rests on an earlier answer is refused. An atomically revalidated
-  operation stays writable even when its choice depended on an earlier answer.
+- Every outside answer carries the outside object and its generation. Outside provenance flows transitively through
+  data, control, aliases, derived handles and object generations. An old answer is historical data: it never proves
+  current authority, identity or a precondition, also not after being stored. Every current identity, right, generation
+  and precondition an effect uses holds at its COMMIT, across every object it touches: established in the same catalogue
+  event through its own handle, or by a pinned row's stability. For an asynchronous outside operation this holds at the
+  effect's commit, not at the request: what was checked when the request left is established again atomically at commit
+  or proved stable through commit under the arbitrary-change rely. A copied snapshot may supply historical data, never
+  currency. An effect whose authorisation (on any object) rests on an earlier answer is refused. An atomically
+  revalidated operation stays writable even when its choice depended on an earlier answer.
 - Catalogue interfaces are admitted only if every query goes through a handle the program owns and every
   precondition is checked in the same question (handle-based, atomic, failure channel); name resolution only in
   operations that return a handle. `access`→`open`, double fetch of guest memory and "check, act later" on outside
@@ -1448,29 +1436,27 @@ no ratchet:
    constructor without its rule, its check and its proof does not build.
 6. No hardware or stop kind outside the catalogue.
 7. No `sorry`, `admit`, `native_decide`, `axiom`, `unsafe`, `_zeuge`, `decide +kernel`, no witness modules.
-8. Fast builds: `core/` is elaborated under `maxHeartbeats` 100 000 (half of Lean's default,
-   set in its lakefile, whose budget arguments the acceptance compares exactly); a source scan fails
-   the build on any `set_option` in a `core/` source outside `Core.Waechter` (there is no
-   allowed source option; the budget names `maxHeartbeats`, `synthInstance.maxHeartbeats` and
-   `maxRecDepth` are covered by the general ban), on `decide` over anything but small finite goals, on `simp`,
-   `simp_all`, `simpa` or `simp?` without `only`, and on `aesop` without explicit bounded limits. The source scan is
-   lexical: it does not reconstruct macro expansions from imported libraries or inspect code
-   inside string antiquotations; the elaborated nets (axiom audit, decision guard, tier-1
-   audit) catch the soundness consequences of such expansions, and the fast-build policy for
-   macro expansions beyond them is open work. Proofs go by structure (`induction`,
-   `cases`, named lemmas, `simp only [...]`, `omega` on small goals), never by evaluating programs, strings or
-   large terms. Budget: every declaration under 2 s, every
-   module under 30 s, a full build of `core/` under 15 min with 12 threads. The acceptance reads the times of a
-   build from the sources: above 30 s is a finding, above 120 s it is red.
-9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3
-   (the module list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard
-   counts the lines of those files in the build log and fails above `trustedBaseLimit`; tier 3
-   (`trustedHardwareModules`) is counted separately against `trustedHardwareLimit`. The two constants in that file are
-   the only place where the sizes are stated, and they equal the measured value. They rise only when a new core
-   instruction, a declaration or a leg of §8 needs trusted text, or a verified finding does, and then only to the
-   measured value. For the closure audit theorems are leaves (`Core/Waechter/Dependencies.lean`), but
-   their lines in a listed file count toward the budget — which is why proof-only files live outside the list
-   (`Core/Trusted/Proofs/`). Every growth of tier 1 shows in the diff of its count.
+8. Fast builds: `core/` is elaborated under `maxHeartbeats` 100 000 (half of Lean's default, set in its lakefile, whose
+   budget arguments the acceptance compares exactly); a source scan fails the build on any `set_option` in a `core/`
+   source outside `Core.Waechter` (there is no allowed source option; the budget names `maxHeartbeats`,
+   `synthInstance.maxHeartbeats` and `maxRecDepth` are covered by the general ban), on `decide` over anything but small
+   finite goals, on `simp`, `simp_all`, `simpa` or `simp?` without `only`, and on `aesop` without explicit bounded
+   limits. The source scan is lexical: it does not reconstruct macro expansions from imported libraries or inspect code
+   inside string antiquotations; the elaborated nets (axiom audit, decision guard, tier-1 audit) catch the soundness
+   consequences of such expansions, and the fast-build policy for macro expansions beyond them is open work. Proofs go
+   by structure (`induction`, `cases`, named lemmas, `simp only [...]`, `omega` on small goals), never by evaluating
+   programs, strings or large terms. Budget: every declaration under 2 s, every module under 30 s, a full build of
+   `core/` under 15 min with 12 threads. The acceptance reads the times of a build from the sources: above 30 s is a
+   finding, above 120 s it is red.
+9. Trusted size: tier 1 is exactly the modules under `core/Core/Trusted/` outside `Proofs/`, minus tier 3 (the module
+   list `trustedBaseModules` in `Core/Waechter/Package.lean`); the guard counts the lines of those files in the build
+   log and fails above `trustedBaseLimit`; tier 3 (`trustedHardwareModules`) is counted separately against
+   `trustedHardwareLimit`. The two constants in that file are the only place where the sizes are stated, and they equal
+   the measured value. They rise only when a new core instruction, a declaration or a leg of §8 needs trusted text, or a
+   verified finding does, and then only to the measured value. For the closure audit theorems are leaves
+   (`Core/Waechter/Dependencies.lean`), but their lines in a listed file count toward the budget — which is why
+   proof-only files live outside the list (`Core/Trusted/Proofs/`). Every growth of tier 1 shows in the diff of its
+   count.
 
 The enforceable promise: **a new constructor keeps the build red until its complete rules, its jointly satisfiable
 premises, the generic preservation of the pinned guarantees and the approved semantic diff exist.** No guarantee rests
@@ -1698,8 +1684,9 @@ the state and its steps; what enters the state late is proved twice.
 
 **Parts of M₀.0c.** Each is green by itself: (1) calls, X5, and `choose`; (2) keys, §8.9 with X20; (3) contexts, X6 with
 X26, X7, X8, X9, X14, X21; (4) memory, X4 with X18, X13, X15, X16, X24, X27, X28, X30; (5) scopes, X12. After part 1
-step P measures once more, with calls and frames. T1 begins after part 1 and gets a rule for an instruction of another
-part only when a program of the bootstrap uses it.
+step P measures once more, with calls and frames. The checker of part 2 decides that a revealed cell holds the value of
+its function by comparing terms along a body without loops; M₀.3a brings the general case. T1 begins after part 1 and
+gets a rule for an instruction of another part only when a program of the bootstrap uses it.
 
 **Groups.** M₀.1, M₀.2, M₀.3 and T2 are done group by group (§8.1); a group needs the parts of M₀.0c its forms use. C1
 and K need groups 1 and 2 and of group 4 the calls of a host, so T3 and K begin before the other groups end, and the
@@ -1713,8 +1700,8 @@ gives the guarantees is known after M12.
 
 ### 8.1 Extensions of the core and devices, each with its step
 
-Every extension of SYNTAX.md 23.2 has its place here. *State* means that it adds a component to
-the state of A and of B or widens one, *event* that it changes the shape of an event.
+Every extension of SYNTAX.md 23.2 has its place here. *State* means that it adds a component to the state of A and of B
+or widens one, *event* that it changes the shape of an event.
 
 | Extension | Step | | Extension | Step |
 |---|---|---|---|---|
@@ -1849,16 +1836,16 @@ is no gap. None of them is checked per output. `F` are the forms of a source, `F
 | 4 | `checker_correct`, `checker_explains`, `checker_open` | §3.2, for the acceptance of the model; with line 3 this is `GabbroGoal M₀` | 3 | M₀.3, M12 | a program without a guarantee is accepted, or a right one is called false |
 | 5 | `confirm_correct` | `confirm p c = true → Local p` for every certificate `c`, whoever found it | clause core | T2 | as line 4, for C1 and for what K accepts |
 | 6 | `translate_correct` | for `Local p` every run of S over `translate p` shows the exchanges, marks, starts and ends of a run of A over `p`, and every leg over S holds | 3, S, the host contract | T1 | the bytes do something the program does not |
-| 7 | `c1_computes` | every run of A over C1 with the source `a` and a certificate `c` as input writes `translate p` where `Parse a F`, `c` names a full text of `F` and `confirm p c = true`, and otherwise a named refusal | 1, 2, 5, function views | T3 | the first compiler writes wrong bytes |
+| 7 | `c1_computes` | what a run of A over C1 with the source `a` and a certificate `c` as input writes is `translate p`, where `Parse a F`, `c` names a full text of `F` and `confirm p c = true`, or a named refusal; it refuses such a source only where the outside refused memory or a file | 1, 2, 5, function views | T3 | the first compiler writes wrong bytes |
 | 8 | `c1_bytes`, `c1_confirmed` | `translate C1 = bytes` and `confirm C1 c = true`, evaluated by the Lean kernel | 5, 6 | T3 | the file is not C1, or C1 is not accepted |
 | 9 | `c1_deployed` | the bytes of line 8 on S do what line 7 says | 6, 7, 8 | T3 | as line 7 |
 | 10 | `gpruef_correct` | the end checker as a Gabbro program has the three theorems of §3.2 for every source text, and with `accepted` it writes a `c` with `confirm p c = true` | 1, 2, 5, function views | K | as line 4 |
 | 11 | `checker_deployed` | if the deployed C1 wrote bytes for the checker and a certificate `c`, they are `translate K` and answer as line 10 says | 5, 6, 9, 10 | K | as line 4 |
 | 12 | `gir_sem`, `lower_ok`, one theorem per pass, `emit_ok` | for `confirm p c = true` every run of `gkomp T p c` on hardware that meets the table `Hardware T` shows what an execution of B over `p` shows, and what a run of A shows where `p` is `ScOnly` and reads no clock or has one thread; every leg holds for the image, also those that compare runs or ask that one exists: noninterference with the same revealed words, constant time, erasure, probability, progress, a run from every start | 3, 5, `Hardware T` | E1, E2 | the end compiler changes what a program does |
 | 13 | `hardwareX86_in_S` | whatever `HardwareX86` lets a processor do with an image of `translate` is a run of S; so what holds of every single run passes from S to the table | the table, S | E2 | the bytes of C1 and the bytes of the end compiler rest on two different assumptions about one processor |
-| 14 | `gkomp_computes` | the end compiler as a Gabbro program writes `gkomp T p c` for every source for which the checker it contains accepts with `c`, else a named refusal | 1, 2, 10, 12 | E3 | as line 12 |
-| 15 | `compiler_deployed` | if the deployed K accepted the text `E` of the end compiler with `e` and C1 wrote bytes for both, these write on `HardwareX86` the bytes `gkomp x86 E e`, and those write `gkomp T p c` for every accepted source | 9, 11, 12, 13, 14 | E4 | as line 12 |
-| 16 | `gabbro_promise` | for every source text that the deployed checker accepts, the deployed compiler writes bytes whose runs, on every hardware and host that meet the selected rows, are runs of the program, and every guarantee of §2 holds of them, each over one run or over all of them as §2 states it | 1, 2, 3, 5, 10, 11, 12, 14, 15 | E4 | the promise of §1 is not kept |
+| 14 | `gkomp_computes` | the end compiler as a Gabbro program contains the text of K; for a source that K accepts with `c` it writes `gkomp T p c`, or refuses because the outside refused memory or a file; for every other source it writes a named refusal | 1, 2, 10, 12 | E3 | as line 12 |
+| 15 | `compiler_deployed` | if the deployed K accepted the text `E` of the end compiler with `e` and C1 wrote bytes for both, these write on `HardwareX86` the bytes `gkomp x86 E e`, and those write `gkomp T p c` for every accepted source | 6, 9, 11, 12, 13, 14 | E4 | as line 12 |
+| 16 | `gabbro_promise` | for every source text that the deployed checker accepts, the bytes that the deployed compiler writes (it refuses only as in line 14) are such that their runs, on every hardware and host that meet the selected rows, are runs of the program, and every guarantee of §2 holds of them, each over one run or over all of them as §2 states it | 1, 2, 3, 5, 10, 11, 12, 14, 15 | E4 | the promise of §1 is not kept |
 
 - **Weak orders.** A is sequentially consistent, B is not: two threads that each store with `.release` and then load
   what the other stores may both read the old value on x86-64 and on AArch64, which B allows and A never shows. So
@@ -1871,8 +1858,9 @@ is no gap. None of them is checked per output. `F` are the forms of a source, `F
 - **What an equality of two outputs is worth.** That the end compiler reproduces itself is a consequence of lines 14 and
   15 and no argument for them.
 - **What the acceptance does** besides reading theorems: it compares the files on the disk with the bytes of the
-  statements, and the core text the programs wrote with the one Lean imported (§8.8 item 5). Since C1 may refuse, lines
-  11 and 15 begin with *if C1 wrote bytes*; the acceptance runs C1 and compares.
+  statements, and the core text the programs wrote with the one Lean imported (§8.8 item 5). No program can promise that
+  the outside gives it memory or takes its file, so lines 11 and 15 begin with *if C1 wrote bytes*; the acceptance runs
+  C1 and compares.
 - **From line 13 on S is no assumption** of its own: what is assumed of a processor is its table.
 - **For S and for the tables an image keeps the whole promise**, not only the reachable states: a run for every start
   the rows allow, every fair history of the hardware, noninterference with its second run, erasure (no pass drops an
@@ -2025,18 +2013,16 @@ lies around them is `lower`, the hardware rows, the declarations and the checker
    (`cstep_faithful` needs the row, which every accepted text with a device or an outside party selects, so the goal leg
    is unchanged), and its B counterpart `FaithfulB` binds every read of B to the write it reads from, coherently, as A's
    `Faithful` binds it to the current word.
-4. **The outside may do anything.** In both machines answers arrive at any point with any payload,
-   outside parties write any word of any cell they hold, and a crash comes at any point. A guarantee never
-   rests on the behaviour of the outside. The value written and the address reached are free; an outside
-   read returns the value of the update it names (the start word when it names none), coherently, as
-   A's `Faithful` binds a read to the current word; an access's
-   `ty` and `width` are no capability of the party but the recording of the access, conditionally: where it
-   lands inside a cell no step has ended, at an offset whose layout defines a slot there, the recorded pair
-   is that slot (in A and in B alike); at a hole of the layout (an interior word, padding, an untyped
-   field) the recording stays free and the leg marks the access; on the rest of the page, and through a
-   cached translation after an ending step, the recording stays free. A partial, sub-word access is
-   recorded as a whole-word access with a free value: an over-approximation (every byte-merged outcome is
-   a free whole-word value), and the survival of the untouched bytes is never assumed.
+4. **The outside may do anything.** In both machines answers arrive at any point with any payload, outside parties write
+   any word of any cell they hold, and a crash comes at any point. A guarantee never rests on the behaviour of the
+   outside. The value written and the address reached are free; an outside read returns the value of the update it names
+   (the start word when it names none), coherently, as A's `Faithful` binds a read to the current word; an access's `ty`
+   and `width` are no capability of the party but the recording of the access, conditionally: where it lands inside a
+   cell no step has ended, at an offset whose layout defines a slot there, the recorded pair is that slot (in A and in B
+   alike); at a hole of the layout (an interior word, padding, an untyped field) the recording stays free and the leg
+   marks the access; on the rest of the page, and through a cached translation after an ending step, the recording stays
+   free. A partial, sub-word access is recorded as a whole-word access with a free value: an over-approximation (every
+   byte-merged outcome is a free whole-word value), and the survival of the untouched bytes is never assumed.
 5. **Only accepted programs, and every one of them.** Every guarantee is stated for exactly the programs
    the checker accepts, never for fewer. The checker and the elaboration are computed functions of the
    program text (`accepts : String → Bool`); the guard refuses a goal theorem whose model uses a Core
@@ -2050,28 +2036,24 @@ lies around them is `lower`, the hardware rows, the declarations and the checker
     The selection itself is fixed: every program selects row 7 (`reliableCompute`), so no register of a
     computer faults, and a program that declares no fault envelope also selects row 3 (`reliable`); a
     declared envelope covers faults of memory only (`FaultsMasked`), never faults of registers.
-7. **The goal is `GabbroGoal M₀`** (`Trusted/Goal`) for the one model `M₀` of `core/`: for every accepted
-   program and every hardware choice its rows admit, the A safety legs hold from the model's empty start
-   and from every catalogue-conformant start at the text's declared domains and durable region alike,
-   durable contents, entry registers and timing-cell state free — and the B, relational, probabilistic,
-   progress, shares, determinism, composition (under `faults = false ∧ cpuFaults = false` for every
-   composed program's hardware, over A, B and S alike: a fault step may flip the word that selects
-   which message is sent), effects/flows/answers and fault legs hold from every such
-   free start on their machine as well, at every B start image (`img`/`ua0`), with every in-run crash
-   restarting from a free admissible or canonical control chosen per context (the timing-cell state
-   itself carries over a crash, a warm restart, on both machines); §2.1 names the remaining restrictions:
-   the site-reachability, `ScOnly`, deterministic-transport and B-ideal legs still quantify from the
-   empty start; the model's loader field is judged separately
-   (`LoaderOkFreeCtl M.loadFree`) — every
-   execution in B satisfies every guarantee of B, every run of A from the model's empty start read event
-   by event is an execution in B, and likewise every run of A from a free start at its corresponding
-   start image,
-   every release is declared, the runs of A and the executions of B are noninterferent at every observer
-   level with timed observations, the program refines its ideal run, on every fair infinite run every started
-   context of the program that has not ended advances again (a synchronising step, or waiting for the
-   outside) unless the outside crashes, and every execution of B in which a context acted and has not ended
-   extends without a crash to one in which it acts again; `M₀` is not degenerate: every non-structural leg
-   is broken by some refused program.
+7. **The goal is `GabbroGoal M₀`** (`Trusted/Goal`) for the one model `M₀` of `core/`: for every accepted program and
+   every hardware choice its rows admit, the A safety legs hold from the model's empty start and from every
+   catalogue-conformant start at the text's declared domains and durable region alike, durable contents, entry registers
+   and timing-cell state free — and the B, relational, probabilistic, progress, shares, determinism, composition (under
+   `faults = false ∧ cpuFaults = false` for every composed program's hardware, over A, B and S alike: a fault step may
+   flip the word that selects which message is sent), effects/flows/answers and fault legs hold from every such free
+   start on their machine as well, at every B start image (`img`/`ua0`), with every in-run crash restarting from a free
+   admissible or canonical control chosen per context (the timing-cell state itself carries over a crash, a warm
+   restart, on both machines); §2.1 names the remaining restrictions: the site-reachability, `ScOnly`,
+   deterministic-transport and B-ideal legs still quantify from the empty start; the model's loader field is judged
+   separately (`LoaderOkFreeCtl M.loadFree`) — every execution in B satisfies every guarantee of B, every run of A from
+   the model's empty start read event by event is an execution in B, and likewise every run of A from a free start at
+   its corresponding start image, every release is declared, the runs of A and the executions of B are noninterferent at
+   every observer level with timed observations, the program refines its ideal run, on every fair infinite run every
+   started context of the program that has not ended advances again (a synchronising step, or waiting for the outside)
+   unless the outside crashes, and every execution of B in which a context acted and has not ended extends without a
+   crash to one in which it acts again; `M₀` is not degenerate: every non-structural leg is broken by some refused
+   program.
 
 8. **Nothing else changes state.** `core/` contains no state and no step of the language outside `Core/Trusted` and
    libAB; the package guard refuses a declaration that names a state or a step anywhere else. The relations in
@@ -2373,17 +2355,18 @@ with every number at most once, and nothing else of that key.
     (`DeclsWellFormed`); bit 64 is the bit of leftovers. -/
 def keyBit : Nat := 1 <<< 65
 
-/-- Where the words of a key come from. Keys that the program could give equal words have one origin, or are `given`. -/
+/-- Where the words of a key come from. Two keys of one origin have the same words, or words that nobody can tell
+    apart beforehand; `apart` says that keys of different origins have different words. -/
 inductive Origin where
   | drawn (n : Nat)                                          -- the n-th draw of the run
-  | derived (parent : Origin) (fn : Nat) (info : List (List Nat))  -- by the function `fn` from the data `info`
+  | derived (parent : Origin) (fn : Nat) (info : List (List Nat)) (apart : Bool)  -- by `fn` from `info`
   | salted (n fn : Nat) (info : List (List Nat))             -- the same with draw `n` as salt, whatever the parent is
-  | given (n : Nat)                                          -- from outside, or out of a wrap; its words name nothing
+  | given (n : Nat)                                          -- from outside; its words name nothing
 
-/-- The key is new in this run. -/
+/-- The key is new in this run, and no key of another origin has its words. -/
 def Origin.New : Origin → Prop
   | .drawn _ | .salted .. => True
-  | .derived p .. => p.New
+  | .derived p _ _ apart => apart = true ∧ p.New
   | .given _ => False
 
 /-- `declare key N …`: what a release does. It rests on the row of kind 23 with the number of the release. -/
@@ -2392,6 +2375,7 @@ structure KeyRelease where
   fn : Nat                      -- the function defined in the text that it computes
   derives : Option (List Nat)   -- it makes a key, which parties of these levels can compute too; `none`: it reveals
   apart : Bool                  -- a derivation whose row says: other data or another salt, another key
+  keyWords : Nat                -- the length of the key that the function takes
   numbered : Bool               -- each use takes a number that no other use of the key takes
   level : Nat                   -- the label of what it reveals; never `keyBit`
   carries : List Nat            -- purposes of the keys it may take as data
@@ -2402,11 +2386,16 @@ structure KeyRelease where
 structure Use where
   (key : Handle) (num : Option Nat) (data : List Range) (salt : Option Handle) (dst : Range) (rel : Nat)
 
-/-- What a use finds at its begin: the words of key, data and salt with the number of its draw, the whole cell of `dst`,
-    and the join of the labels of the data, where a carried key counts with the level of the release, since it is
-    protected by the key that carries it. -/
+/-- What a use finds at its begin: the words of key, data and salt with the number of its draw, the whole cell of `dst`;
+    `label`, the join of the labels of the data, where a carried key counts with the level of the release, since it is
+    protected by the key that carries it; and `shape`, the join of the control and of the labels of the number, the
+    offsets and the sizes. -/
 structure Found where
-  (key : List Nat) (data : List (List Nat)) (salt : Option (Nat × List Nat)) (cell : List Nat) (label : Label)
+  (key : List Nat) (data : List (List Nat)) (salt : Option (Nat × List Nat)) (cell : List Nat) (label shape : Label)
+
+/-- What the state of A records of a use. -/
+structure Used extends Use where
+  (origin : Origin) (found : Found)
 
 /-- What the cell of `dst` has to hold at the end: what it held, with the value of the function in the range (`put`
     fills the range, with zeros where words are missing). -/
@@ -2415,34 +2404,37 @@ def Decl.result (d : Decl) (u : Use) (f : Found) : List Nat :=
 /-- The same with zeros in the range: the use was given up. -/
 def Decl.cleared (u : Use) (f : Found) : List Nat := put f.cell u.dst []
 
-def KeyRelease.origin (ρ : KeyRelease) (parent : Origin) (f : Found) (k : Nat) : Origin :=
-  if ρ.apart then match f.salt with
-    | some (n, _) => .salted n ρ.fn f.data
-    | none => .derived parent ρ.fn f.data
-  else .given k
+def KeyRelease.origin (ρ : KeyRelease) (parent : Origin) (f : Found) : Origin :=
+  match f.salt, ρ.apart with
+  | some (n, _), true => .salted n ρ.fn f.data
+  | s, a => .derived parent ρ.fn ((s.map Prod.snd).toList ++ f.data) a
 ```
 
 `d.value` is the meaning of the definition that the text gives for `fn`: a term over words whose functions may call
 themselves with a smaller measure. Tier 1 holds this meaning, a total function; M₀.3a widens the terms by numbers
 without width and changes no component of the state. `Decl.heldBy P` lists the levels of the parties that may know the
 keys of purpose `P` too. `DeclsWellFormed` refuses a release without its row or its definition, a numbered one that
-derives, and one without a number that reveals and carries keys, because equal keys would show as equal results.
+derives, one without a number that reveals and carries keys, because equal keys would show as equal results, and two
+releases of one function that differ in `apart`. `d.fullWord q` says that the declared random question `q` draws every
+word below `2 ^ 64` alike: a key drawn from fewer values is no key.
 
 **Instructions** (`Trusted/Instr`), each with one step in A and one event in B:
 
 | Instruction | Effect |
 |---|---|
-| `draw k q` | fills the cell of `k` with fresh answers to the declared random question `q`; the cell keeps the number of the draw until it is written, and the mark *unread* until it is read, compared, written back or part of a use |
+| `draw k q` | fills the cell of `k` with fresh answers to the declared random question `q`, each a full word; the cell keeps the number of the draw until it is written, and the mark *unread* until it is read, compared, written back or part of a use |
 | `use u` | begins a use: records what it finds and raises the label of the cell of `u.dst` by `keyBit`; `dst` may be one of the data, so work in place needs no copy |
 | `keyLoad r k off rel` | reads a word of a key cell inside a use of release `rel`; the label of `r` gets `keyBit` |
-| `reveal dst` | ends a use. The label of the cell becomes the level of the release, joined with the label it had before the use unless the range is the whole cell |
+| `reveal dst` | ends a use. The label of the cell becomes the level of the release and the control, joined with the label it had before the use unless the range is the whole cell |
 | `keyMake k purpose from` | makes the data cell of `k`, held by this context alone, a key cell with `keyBit`: `from` is `drawn`, `given`, or `derived`, which ends the use of a release that derives into this cell |
 
 `draw` replaces a read of the random source into data where a key or a salt is meant; `Usable`, `Sole` (no other context
-or party holds a handle of the cell) and `cellLabel` are those of the memory legs. Recording is ghost: no instruction
-of this table but `draw` and `keyLoad` has code. In a transient run `reveal` and `keyMake` take no bit off, so a loop of
-rounds that is left too early in speculation shows nothing; a barrier (row 10) is needed only before a branch or an
-address made of what was revealed, as after a login.
+or party holds a handle of the cell) and `cellLabel` are those of the memory legs. No allocation makes a key cell; only
+`keyMake` does. A cell has at most one open use. For the legs on memory, races and erasure `draw` is a write of the
+cell, `keyLoad` a read, `use` a read of key, data and salt, and `reveal` and `keyMake` an access of the whole cell of
+`dst`, each through its handle. Recording is ghost: no instruction of this table but `draw` and `keyLoad` has code. In a
+transient run `reveal` and `keyMake` take no bit off, so a loop of rounds that is left too early in speculation shows
+nothing; a barrier (row 10) is needed only before a branch or an address made of what was revealed, as after a login.
 
 What a body computes with the key it keeps in registers and in cells that were allocated with `keyBit` in their label;
 such a cell is no data of a use, nobody reads it outside, and it is erased at its end like every labelled cell. A key
@@ -2457,10 +2449,11 @@ that would end those uses are gone.
 def keyHygienicAt (d : Decl) (s : State) : Step → Prop
   | .access _ via .. | .persist _ via => ¬ s.IsKey via
   | .ctEq _ a b .. => ¬ s.IsKey a ∧ ¬ s.IsKey b
-  | .draw c k q .. => d.random q ≠ [] ∧ d.uniform q ∧ s.Sole c k ∧ s.WritesData c k
+  | .draw c k q .. => d.fullWord q ∧ s.Sole c k ∧ s.WritesData c k
   | .use c u =>
       ∃ ρ o, d.keyRelease u.rel = some ρ ∧ 32 * u.rel + 23 ∈ d.rows ∧ s.KeyFor c u.key ρ.purpose ∧
-        s.origin u.key = some o ∧ s.Sole c u.dst.via ∧ s.WritesData c u.dst.via ∧
+        s.origin u.key = some o ∧ s.keyWords u.key = ρ.keyWords ∧ s.Sole c u.dst.via ∧ s.WritesData c u.dst.via ∧
+        s.openUseAt c u.dst.via = none ∧ s.inDurable u.dst.via.loc = false ∧ Flows (s.shapeLabel u) ρ.level ∧
         (∀ r ∈ u.data, s.ReadsData c r.via ∨ ∃ P ∈ ρ.carries, s.KeyFor c r.via P ∧
           (ρ.derives = none → ∀ ℓ ∈ d.heldBy ρ.purpose, ℓ ∈ d.heldBy P)) ∧
         (u.data.map Range.size).sum ≤ ρ.size ∧
@@ -2470,17 +2463,17 @@ def keyHygienicAt (d : Decl) (s : State) : Step → Prop
         (u.num = none → Flows (s.dataLabel u) ρ.level) ∧
         (∀ w, u.salt = some w → ρ.derives.isSome ∧ ∃ n b, s.drawnAt w = some (n, b)) ∧
         (s.uses.countP fun v => decide (v.origin = o ∧ v.rel = u.rel)) < ρ.limit
-  | .keyLoad c key _ rel .. => ∃ v, s.openUse c rel = some v ∧ (key = v.key ∨ key ∈ v.data.map Range.via)
+  | .keyLoad c key _ rel .. => ∃ v ∈ s.openUses c, v.rel = rel ∧ (key = v.key ∨ key ∈ v.data.map Range.via)
   | .reveal c dst => s.Sole c dst ∧ ∃ v ρ, s.openUseAt c dst = some v ∧ d.keyRelease v.rel = some ρ ∧
       (s.words dst = d.cleared v.toUse v.found ∨ ρ.derives = none ∧ s.words dst = d.result v.toUse v.found)
-  | .keyMake c k P src => s.Sole c k ∧ s.WritesData c k ∧
+  | .keyMake c k P src => s.Sole c k ∧ s.WritesData c k ∧ s.inDurable k.loc = false ∧
       match src with
       | .drawn => ∃ n, s.drawnAt k = some (n, true) ∧ ∀ P', (.drawn n, P') ∉ s.made
       | .given => s.cellLabel k ∈ d.heldBy P
       | .derived => ∃ v ρ ps, s.openUseAt c k = some v ∧ d.keyRelease v.rel = some ρ ∧ ρ.derives = some ps ∧
           v.dst.whole ∧ s.words k = d.result v.toUse v.found ∧
           (∀ ℓ ∈ d.heldBy ρ.purpose ++ ps, ℓ ∈ d.heldBy P) ∧
-          ∀ P', (ρ.origin v.origin v.found s.steps, P') ∈ s.made → P' = P
+          ∀ P', (ρ.origin v.origin v.found, P') ∈ s.made → P' = P
   | .restore _ | .fork _ => False
   | _ => True
 
@@ -2493,9 +2486,11 @@ def CryptoHygienic (d : Decl) (init : State) (r : Run) : Prop :=
 ```
 
 `ReadsData c h` and `WritesData c h` say that `c` holds `h` with this right and that its cell is live, of kind data and
-without `keyBit`; for a cell in which a use of `c` is open, `WritesData` leaves out the bit. `s.dataLabel u` is the
-label of `Found`. A context that is interrupted keeps its open uses; `leaves` is true of its end, a change of its domain
-and `drop`.
+without `keyBit`; for a cell in which a use of `c` is open, `WritesData` leaves out the bit. `s.KeyFor c h P` says that
+`c` holds `h`, and that its cell is live, of kind key and of purpose `P`; `s.keyWords` is its length. `s.openUses c` are
+the open uses of `c`, `s.openUseAt c h` the one whose `dst` lies in the cell of `h`; `s.dataLabel u` and `s.shapeLabel
+u` are `label` and `shape` of `Found`. A context that is interrupted keeps its open uses; `leaves` is true of its end, a
+change of its domain and `drop`.
 
 What each condition stops:
 
@@ -2503,9 +2498,12 @@ What each condition stops:
 |---|---|
 | reveals the key, a state after few rounds, or anything but the value; changes bytes beside the range | the words of the cell at `reveal` |
 | draws a key, copies it as data, then makes the key | the cell is no longer *unread* |
+| draws a key from few values, or takes a short key for a function that wants a long one | `fullWord`; `keyWords` |
+| chooses the number, the place or the length by a secret | `shape` flows to the level of the release |
+| makes a key, crashes before its words are durable, and seals with what it finds | no key cell and no open use lies in the durable region |
 | makes one draw, or one derivation, a key for two purposes, or splits one key in halves for two | `made`; two keys come from two derivations with two infos |
 | derives a key twice and starts its numbers again | both cells have one origin, and numbers count for the origin. Two releases of one function give one origin too |
-| takes one key out of two wraps, or from an exchange whose half serves often, and starts its numbers again | without `apart` the result is `given` and seals nothing before it is derived with a salt |
+| takes one key out of two wraps, or from an exchange whose half serves often, and starts its numbers again | without `apart` the result is not `New` and seals nothing before it is derived with a salt; made twice from the same data it has one origin, so one purpose and one limit |
 | reads one key twice from a disk and derives with one salt and one info | the origin of a salted key leaves out the parent |
 | two threads take one number, or a run takes one again after a crash | `uses` belongs to the run and stays |
 | seals under a key that a peer has agreed to, for somebody else than the peer | `heldBy`: the label of the data must flow to every party that knows the key; a key that is derived from such a key or carried by it is known to the party as well |
@@ -2521,7 +2519,7 @@ inductive Execution.OriginOf (x : Execution) (d : Decl) : Handle → Origin → 
   | given {i c h P ℓ ws} : x.event i = some (.keyMake c h P (.given ℓ) ws) → x.OriginOf d h (.given i)
   | derived {i j c h P ws u f ρ o} :
       x.event i = some (.keyMake c h P (.derived j) ws) → x.event j = some (.use c u f) →
-      d.keyRelease u.rel = some ρ → x.OriginOf d u.key o → x.OriginOf d h (ρ.origin o f i)
+      d.keyRelease u.rel = some ρ → x.OriginOf d u.key o → x.OriginOf d h (ρ.origin o f)
 
 /-- The cell of `h` holds before `i` the answers of draw `n`; `Unseen`: and nobody has read them. -/
 def Execution.Holds (x : Execution) (h : Handle) (n i : Nat) : Prop :=
@@ -2533,11 +2531,12 @@ def CryptoHygiene (x : Execution) (d : Decl) : Prop :=
   -- an access, a comparison or a write-back touches no key cell; a use and `keyLoad` do not count as one
   (∀ i h, x.TouchesAsData i h → ¬ x.IsKey h i) ∧
   (∀ i c h q n ws, x.event i = some (.draw c h q n ws) →
-    d.random q ≠ [] ∧ d.uniform q ∧ x.AloneAt i c h ∧ x.WritesData c h i) ∧
+    d.fullWord q ∧ x.AloneAt i c h ∧ x.WritesData c h i) ∧
   -- every use: its release, its key, its data, its number
   (∀ i c u f, x.event i = some (.use c u f) →
     ∃ ρ o, d.keyRelease u.rel = some ρ ∧ 32 * u.rel + 23 ∈ d.rows ∧ x.KeyFor c u.key ρ.purpose i ∧
-      x.OriginOf d u.key o ∧ x.AloneAt i c u.dst.via ∧ x.WritesData c u.dst.via i ∧
+      x.OriginOf d u.key o ∧ f.key.length = ρ.keyWords ∧ x.AloneAt i c u.dst.via ∧ x.WritesData c u.dst.via i ∧
+      (∀ j v, x.OpenAt j c v i → v.dst.via ≠ u.dst.via) ∧ ¬ x.InDurable u.dst.via ∧ Flows f.shape ρ.level ∧
       (∀ r ∈ u.data, x.ReadsData c r.via i ∨ ∃ P ∈ ρ.carries, x.KeyFor c r.via P i ∧
         (ρ.derives = none → ∀ ℓ ∈ d.heldBy ρ.purpose, ℓ ∈ d.heldBy P)) ∧
       (u.data.map Range.size).sum ≤ ρ.size ∧ ρ.numbered = u.num.isSome ∧
@@ -2555,7 +2554,7 @@ def CryptoHygiene (x : Execution) (d : Decl) : Prop :=
       (ws = d.cleared u f ∨ ρ.derives = none ∧ ws = d.result u f)) ∧
   -- every key: where it comes from, and one purpose for one origin
   (∀ i c h P src ws, x.event i = some (.keyMake c h P src ws) → x.AloneAt i c h ∧ x.WritesData c h i ∧
-    match src with
+    ¬ x.InDurable h ∧ match src with
     | .drawn n => x.Unseen h n i ∧ ∀ j c' h' P' ws', j ≠ i → x.event j ≠ some (.keyMake c' h' P' (.drawn n) ws')
     | .given ℓ => x.labelAt h i = ℓ ∧ ℓ ∈ d.heldBy P
     | .derived j => ∃ u f ρ ps, x.event j = some (.use c u f) ∧ x.OpenAt j c u i ∧ u.dst.via = h ∧ u.dst.whole ∧
@@ -2571,6 +2570,8 @@ def CryptoHygiene (x : Execution) (d : Decl) : Prop :=
 `AloneAt`, `KeyFor`, `IsKey`, `OpenAt`, `Leaves` and the two rights on data are read off the graph by the events before
 `i` of the context and by happens-before for what other contexts gave away, as `Holds` and `LiveAt` of the memory legs
 are today; none names a list of A. `Hb` orders the events between a draw and its key, since nobody else holds the cell.
+The words in `use`, `keyLoad`, `reveal` and `keyMake` are bound to the writes they read, like those of a load; the
+number of a draw is the place of its event; being part of a use counts for `Touches`; a crash closes every use.
 On S a use, a reveal and a `keyMake` are marks of the image (`tr.op`), as `crypto` is today, and the words are those of
 the memory at the mark.
 
@@ -2607,11 +2608,12 @@ release as argument; `rowsOfText`; `heldBy`; `CryptoTrigger` (a key cell or one 
 **Not vacuous.** (1) `goal_satisfiable` needs an accepted program that draws a key, seals two secrets of different value
 under two numbers, sends both, opens one and answers on the outcome; its rows are satisfiable, since a row about a
 function restricts no machine. (2) One refused text for each part, as a conjunct of `NonVacuous`: a number used twice; a
-number used twice through two cells of one origin; one origin for two purposes; a key made of a draw that was read; a
-sealing for a reader under a key that another party holds; a release without its row; a sealing under a given key and
-under one that came out of a wrap; a key read outside a use; a key as data of a release that does not carry it; a key
-word revealed instead of the value; a byte beside the range changed; the limit passed by one, the size by one. (3) The
-leg speaks of runs in which a key is really used, since every use is an event of A and of B.
+number used twice through two cells of one origin; one origin for two purposes, with `apart` and without; a key made of
+a draw that was read, of a coin, or too short; a number chosen by a secret; a second use of an open cell; a key in the
+durable region; a sealing for a reader under a key that another party holds; a release without its row; a sealing under
+a given key and under one that came out of a wrap; a key read outside a use; a key as data of a release that does not
+carry it; a key word revealed instead of the value; a byte beside the range changed; the limit passed by one, the size
+by one. (3) The leg speaks of runs in which a key is really used, since every use is an event of A and of B.
 
 **Not weaker than the leg it follows.** Each part of the present leg is a case of the new one, except the last:
 
@@ -2635,11 +2637,13 @@ be inputs of the comparison. So whatever follows today follows still.
 statement about a machine and no part of a proof. A key that came from outside or out of a wrap seals nothing itself,
 because the program cannot know where its numbers were used; it opens, tags within its limit, and derives a new key with
 a drawn salt. Whether two given keys have equal words the program cannot rule out either, so limit and purpose hold for
-each given key by itself. A limit counts the uses of this run. The data of a use are there when it begins: a text that
-is still arriving is sealed record by record. A use in place whose range is only a part of its cell leaves the label of
-the cell, so it takes a cell of its own (X16) or writes to another one. A signature that needs a secret number of its
-own computes it from key and text, so the whole is one function (Ed25519, and ECDSA by RFC 6979). Two linked programs
-that derive one key from an exchange name the end that seals in the info of the derivation (X23, step M₀.5).
+each given key by itself. The rows speak of keys whose words were drawn alike: how hard a given key is to guess (a
+password) no row says, and the build report names the releases that work with given keys. A limit counts the uses of
+this run. The data of a use are there when it begins: a text that is still arriving is sealed record by record. A use in
+place whose range is only a part of its cell leaves the label of the cell, so it takes a cell of its own (X16) or writes
+to another one. A signature that needs a secret number of its own computes it from key and text, so the whole is one
+function (Ed25519, and ECDSA by RFC 6979). Two linked programs that derive one key from an exchange name the end that
+seals in the info of the derivation (X23, step M₀.5).
 
 ### 8.10 Thin forms of the extensions that change the state
 
@@ -2667,7 +2671,10 @@ and to their order. No entry names an architecture.
 
 `ready:` and `memory:` of a domain need no state of their own beside the limit of a domain and the cells of its pool:
 the memory is allocated before the first entry of the domain begins, an allocation takes from this pool first, and
-`free` gives back to it. The rule is part of the form (group 2) and its promise is a leg of G4.
+`free` gives back to it. The rule is part of the form (group 2) and its promise is a leg of G4. What a domain holds is
+counted by the model alone, never by an instruction: no leg asks an image for one shared count, an atomic, a lock or a
+scan where an allocation is served from the pool. A context may take from the pool in batches, as long as an allocation
+of at most what is left succeeds; before one is refused, what other contexts have in unused batches is called back.
 
 What a program holds when it calls a function that never returns is owed as at an end: the leg about leaks and the one
 about erasure treat a call of such a function as `endCtx` of what the caller still holds in frames.
