@@ -132,6 +132,10 @@ inductive Cast.Acts (Z : Cast) (img : S.SImage) (W : Sites) (σ τ : Sight) : Ho
 def Unhurried (img : S.SImage) (σ : Sight) : Prop :=
   ∀ l, (∃ r, img.ann σ.t.rip = some (.acquire l r)) ∨ σ.stand l = .out ∨ σ.stand l = .holds
 
+/-- The lines behind `u` that show nothing come to one that waits for context `c`. -/
+def Joining (u : Mid) (c : Nat) : Prop := ∃ R B L x on k K,
+  Relation.ReflTransGen Hush u ⟨R, B, L, .atom (.more (.join x) on) k, K, false⟩ ∧ c = R.num x
+
 /-- What the threads of a program tell: each is on the way of its lines behind what it told; what shows is a step of the
     lines behind those that show nothing, and no thread shows anything while it waits for a lock; a started thread
     tells its context from the first line on; and only context 0 waits for another one, and holds no lock then. -/
@@ -141,7 +145,8 @@ def Cast.trail (Z : Cast) (img : S.SImage) (os : S.Os) (W : Sites) : Trail Tale 
     Unhurried img σ
   born _ σ _ τ g' := ∃ e, Z.mem e ∧ e ≠ 0 ∧ Asks img σ none 3 (Z.entry e) ∧ τ.t.entry = (Z.entry e, 0) ∧ g' = Z.start e
   still g a := Z.May g a
-  waits g σ := g.ctx = 0 ∧ (∀ l, σ.stand l = .out) ∧ img.ann σ.t.rip = some (.join .rcx) ∧ σ.t.reg .rcx ≠ 0
+  waits g σ := g.ctx = 0 ∧ (∀ l, σ.stand l = .out) ∧ img.ann σ.t.rip = some (.join .rcx) ∧ σ.t.reg .rcx ≠ 0 ∧
+    g.due = .no ∧ Joining g.line (σ.t.reg .rcx)
 
 variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {W : Sites} {c k : Nat} {J : List Nat} {d d' : Due}
   {p : Pt} {σ τ : Sight} {u v v' : Mid} {w : How} {L : List (Nat × Nat)} {i : S.SInstr} {m : Option S.SOp}
