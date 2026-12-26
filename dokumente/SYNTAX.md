@@ -3046,7 +3046,8 @@ bound of the handler.
 
 **Guards and others who run.** No guard is held where its context goes away or gives the processor to another one: at a
 wait of a task, at a switch, at a call that never returns, in a loop that may run for ever; and what `per_context` or
-`per_cpu` gives, at no wait at all. Only a `quiet` stays, at a switch the one that it takes.
+`per_cpu` gives, at no wait at all. Only a `quiet` stays, at a switch the one that it takes, and the guards of sleeping
+locks stay at a wait of the table below that allows them, in a task too.
 
 **Kinds of waiting.** This table has all of them. Holding something else than it says is refused [`wait-misplaced`].
 
@@ -5337,14 +5338,16 @@ inside it. The same sum is taken for a `time.limit`, and for the longest section
 
 **Faults.** A handler `on exception` runs in the context in whose code the fault arose. `x.cause()` says what happened
 and `x.position()` where, a place in the text of the image; `x.address()` is the place in memory, `x.register(r)` a
-register of the code, in a program without labels [`flow-forbidden`]. To return is to repeat the access. So a handler of
-`.page_fault` mends the cause first, by a `lend` for instance, or ends in a call that never returns; if nothing has
-changed, the fault comes again. It takes no lock (section 11.2) and so allocates nothing: what it lends, it holds before
-the fault comes, a page per processor for instance. After `.breakpoint` and `.watchpoint` the program goes on. Accepted
-code raises a fault only at a place whose translation is being changed (section 16.2), in memory that fails, or where
-the hardware does. A fault in a handler, or when a stack is used up, is `.fatal`. That handler has a stack of its own,
-can rely on nothing that others hold, and halts. It prints through a driver whose functions take `&Self`, so without a
-lock, as `broken` in [kernel/hello.gab](../examples/language/kernel/hello.gab) does.
+register of the code, in a program without labels [`flow-forbidden`]. To return is to repeat the access. So a handler
+of `.page_fault` mends the cause first, by a `lend` for instance, or ends in a call that never returns; if nothing has
+changed, the fault comes again. The code it interrupted may hold anything, so it takes no `quiet`, but the one that a
+`.fatal` entry is given, and nothing of `per_context` or `per_cpu` [`guard-twice`]. It takes no lock (section 11.2) and
+so allocates nothing: what it lends, it holds before the fault comes, a page per processor for instance. After
+`.breakpoint` and `.watchpoint` the program goes on. Accepted code raises a fault only at a place whose translation is
+being changed (section 16.2), in memory that fails, or where the hardware does. A fault in a handler, or when a stack
+is used up, is `.fatal`. That handler has a stack of its own, can rely on nothing that others hold, and halts. It
+prints through a driver whose functions take `&Self`, so without a lock, as `broken` in
+[kernel/hello.gab](../examples/language/kernel/hello.gab) does.
 
 **The end of a processor.** `cpu.stop()` ends the processor that calls it. In a handler it ends all of them, for the
 code that was interrupted may hold what the others wait for, and nobody will give it back. They end at once where the
@@ -7999,19 +8002,19 @@ places      = place | slice "[" number "..<" number "]" | "ring" "(" slice "," w
 float       = single | FLOAT ;
 ```
 
-`single`, `truth`, `value`, `slice` and `place` are paths (`a.b[n].c`), constants, `true`, `false`, a case without parts
-(`state == .full`), `old` of a path, `unchanged` as what it stands for (7.2), and calls of functions of the program
-without `uses`, loops and failure, which are unfolded, a `match` or `if` as a choice between its branches. A call that
-is not unfolded, because it is recursive or an operation of a type of section 3.4, is an unknown function of its
-arguments of which its `ensures` are known; but `min` and `max` of whole numbers are the choice between the two, and
-`wrap` is the rest modulo two to the width. Of a recursive one whose body has a form that is unfolded, one step is known
-too, where its `requires` hold: that the call is the value of the body, in which the calls of the function itself are
-unknown and bring no further step. The measure makes that a definition, so no such fact contradicts another. A call
-whose body is one `return` of a `&mut` part of an argument is unfolded at its caller too, as is `filled_mut`: what is
-written through `xs.items_mut()` is what `xs.items()` then reads. `value` is of any plain or opaque type without floats,
-whole arrays included; `same_bits` compares values and `range`s of every type, linear ones too, and is `==` for those
-without floats. Two `range`s are equal when they are equally long and each place holds what the same place of the other
-holds. Four side conditions complete the grammar:
+`single`, `truth`, `value`, `slice` and `place` are paths (`a.b[n].c`), constants, `true`, `false`, a case without
+parts (`state == .full`), `old` of a path, `unchanged` as what it stands for (7.2), and calls of functions of the
+program without `uses`, loops and failure, which are unfolded, a `match` or `if` as a choice between its branches. A
+call that is not unfolded, because it is recursive or an operation of a type of section 3.4, is an unknown function of
+its arguments of which its `ensures` are known where the arguments meet its `requires`; but `min` and `max` of whole
+numbers are the choice between the two, and `wrap` is the rest modulo two to the width. Of a recursive one whose body
+has a form that is unfolded, one step is known too, where its `requires` hold: that the call is the value of the body,
+in which the calls of the function itself are unknown and bring no further step. The measure makes that a definition,
+so no such fact contradicts another. A call whose body is one `return` of a `&mut` part of an argument is unfolded at
+its caller too, as is `filled_mut`: what is written through `xs.items_mut()` is what `xs.items()` then reads. `value`
+is of any plain or opaque type without floats, whole arrays included; `same_bits` compares values and `range`s of every
+type, linear ones too, and is `==` for those without floats. Two `range`s are equal when they are equally long and each
+place holds what the same place of the other holds. Four side conditions complete the grammar:
 
 1. In a `body` an index `i` occurs in four ways only: as a whole subscript, `a[i]`, `a[i].f` or `a[i][n]` with a number
    `n` without an index, and where such an element is an index itself, `a[b[i]]`, there too; in a comparison that a
@@ -8177,16 +8180,17 @@ An endless loop or a callee without a bound has none. That is refused only where
 [`ensures-unproven`], a spinning lock [`hold-too-long`], a `time.limit` or interrupt handler, a `deadline:` of a handler
 [`time-unproven`].
 
-**Private functions.** `uses` is computed from the body, bottom-up, and `needs` for every function that has one.
-`requires` is the conjunction of the conditions of the partial operations of the body that are not proven there and that
-can be written over the parameters by substitution along the statements before the first loop, at most eight. `ensures`
-is `same_bits(result, e)` when the body is free of loops and has one `return e;`, the range of the result otherwise, and
-`unchanged(p)` for every place behind a `&mut` parameter that the body does not write. Here `e` is written by the same
-substitution over the parameters as they were given, and over the places behind them in the state in which `e` was
-computed; if a `defer` or the body changes one of these afterwards, or a step has no form there, the range is what
-remains. Members of a cycle of calls write their clauses: a call that leads back would not owe a condition that is only
-inferred. So a condition that such a function needs and does not state is refused where it arises [`index-unproven`,
-`requires-unproven`, ...].
+**Private functions.** An entry owes its caller nothing that is inferred: `on start`, `on interrupt` and every other
+entry, and a function that fills an interface, get no `requires`, and what they need is proved in the body. `uses` is
+computed from the body, bottom-up, and `needs` for every function that has one. `requires` is the conjunction of the
+conditions of the partial operations of the body that are not proven there and that can be written over the parameters
+by substitution along the statements before the first loop, at most eight. `ensures` is `same_bits(result, e)` when the
+body is free of loops and has one `return e;`, the range of the result otherwise, and `unchanged(p)` for every place
+behind a `&mut` parameter that the body does not write. Here `e` is written by the same substitution over the
+parameters as they were given, and over the places behind them in the state in which `e` was computed; if a `defer` or
+the body changes one of these afterwards, or a step has no form there, the range is what remains. Members of a cycle of
+calls write their clauses: a call that leads back would not owe a condition that is only inferred. So a condition that
+such a function needs and does not state is refused where it arises [`index-unproven`, `requires-unproven`, ...].
 
 ### 22.9 Expansions
 
@@ -8844,7 +8848,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `unshared-static` | a mutable static without a sharing type | `locked`, `atomic`, `per_context` or `published` around the type |
 | `guard-twice` | a second right to this processor or context while one exists | hand the right on as a parameter, `q: &mut cpu.quiet` |
 | `hold-too-long` | a lock held for more steps than allowed | copy out under the lock and work behind it, or a larger `hold_steps:` |
-| `wait-misplaced` | a wait where none may be: for the outside under a lock, for a sleeping lock under a spinning one or with preemption off, inside a reader section, in an interrupt handler, or with a guard held across it by a task | end the `with` before the wait, `lock_when`, or `wake` a thread that waits |
+| `wait-misplaced` | a wait where none may be: for the outside under a lock, for a sleeping lock under a spinning one or with preemption off, inside a reader section, in an interrupt handler, or with a guard held across it that section 11.2 does not allow there | end the `with` before the wait, `lock_when`, or `wake` a thread that waits |
 | `interrupt-deadlock` | a lock of thread level or the place of a `per_context` in an interrupt entry, or any but a `locked[T, .unmaskable]` in an unmaskable one, and `lock()` of one of these | `locked[T, .interrupt]`; `try_lock` of a `locked[T, .unmaskable]`; or hand the work to a thread |
 | `order-invalid` | a memory order that the operation cannot have | the order named in the report |
 | `atomic-width` | an atomic wider than the target accesses in one piece, or reached at another width too | a smaller type, or a lock |

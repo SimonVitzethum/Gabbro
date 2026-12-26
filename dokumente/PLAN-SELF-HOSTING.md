@@ -45,7 +45,7 @@ already exist.
 | `translate` | Lean, over the model in `core/` | the translation of accepted programs to x86-64, one proved rule per form (PERFECT-MODEL §8.7 item 6) |
 | C1 | Gabbro, translated by `translate` | the first compiler: small, x86-64 only, no optimisation, proved to compute `translate`; the Lean kernel checks the bytes of its image |
 | end compiler | Gabbro, built by C1 | `gpruef` and `gkomp` (the checker and the compiler of §1) |
-| self-hosting | Gabbro | the compiled `gkomp` compiles its own source; the compiled compiler compiles itself again (fixpoint), and diverse double compilation compares C1's output with the compiled compiler's output |
+| self-hosting | Gabbro | the compiled `gkomp` compiles its own source; the compiled compiler compiles itself again (fixpoint): the second and the third image are equal. This is a test and no part of a proof |
 
 The order and gates of the seed chain are those of
 [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md), phase B. A construct enters the checker and the
@@ -55,11 +55,8 @@ compiler only with a model rule in `core/`; where the model has no rule yet, the
   unvalidated code is on that path (`AGENTS.md` §4): it would void every guarantee.
 * **The whole language, form by form.** The compiler written in Gabbro needs every form it is to
   compile, each with its model rule and its generic lowering theorem.
-* **Checked and certified lowering.** A lowering emits exactly the checks the model requires. A check
-  whose failure the program's certificate (its program logic, proved in Lean over the generic model)
-  excludes is not emitted; which stop kinds a certificate excludes is read from that certificate,
-  never assumed. Budget outcomes — call depth, `forever` passes and `retry` exhaustion — are outcomes
-  of the model for some budget, stay exact and are never erased.
+* **No check is added.** A lowering emits no check that the program does not write. The only one is a written `check`,
+  with the path taken when it fails; depth of calls and passes of loops are decided by the checker and never end a run.
 * **Lowering is proved, not trusted.** Every lowering is proved once, for every program, and connected
   through the pipeline to the image theorem. There is no per-program validator in place of that proof.
 * **Speed.** The compiled compiler must compile its own source within the performance requirement of
