@@ -56,4 +56,4 @@ the transformation as a lowering.
 ## 3. Self-hosted checker and compiler
 
 See [`PLAN-SELF-HOSTING.md`](PLAN-SELF-HOSTING.md): checker and compiler written in Gabbro,
-every computation in Gabbro, Lean for specification and proof; both tools proved through M and N and logic proofs.
+every computation in Gabbro, Lean for specification and proof; both tools proved by logic proofs for every input.

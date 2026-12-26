@@ -198,9 +198,9 @@ library('internal', 'helper.gab')            program('app', 'app.gab', install: 
 
 ### 7.5 The Lean side: reuse without re-proof (before the build accepts dependencies)
 
-Lean first: the build feature is merged only with these theorems, each with a proved satisfiability lemma -- two projects
-where EVERY row of 7.1 crosses the boundary at once (a callback, a shared atomic, an arena handed over, a lock held
-across, a thread spawned back, differing but compatible assumptions). Where the statement moves: a reviewed
+Lean first: the build feature is merged only with these theorems, each with a proved satisfiability lemma -- two
+projects where EVERY row of 7.1 crosses the boundary at once (a callback, a shared atomic, an arena handed over, a
+lock held across, a thread spawned back, differing but compatible assumptions). Where the statement moves: a reviewed
 statement diff.
 
 * **L1 -- composition.** `compose : List (Project D) → Unit D`: programs, lock families, initial memory, arenas
@@ -252,9 +252,9 @@ Required, not optional, but ONLY in a form that gives exactly what 7.2 gives:
    order) -- a reviewed statement diff -- with a theorem that "each unit accepted alone + link check" implies the
    whole-program acceptance. Then a dependency is checked ONCE and its verdict reused by content fingerprint.
 2. The compiler backend emits units with external linkage, every static defined once.
-3. Translation validation covers each object and the link step.
-Until all three hold, the check results of a dependency are cached by content fingerprint (the check is
-deterministic), and the program is compiled as one unit.
+3. The theorem of the compiler speaks of each object and of the link step, for every program; no single result is
+   checked. Until all three hold, the check results of a dependency are cached by content fingerprint (the check is
+   deterministic), and the program is compiled as one unit.
 
 ### 7.8 Order of work and size (ranges; critical path L2 → L6)
 
@@ -265,7 +265,7 @@ deterministic), and the program is compiled as one unit.
 | 3 | Lean L1, L3, L4, L5 with satisfiability lemmas | 1-2 weeks |
 | 4 | Lean L2 (open-world rely, callbacks, n-ary (b)) and L6; then the build accepts dependencies | 2-3 weeks |
 | 5 | per-project certificates reused by fingerprint; automatic re-check of grown rely for closed-world libraries | 1-2 weeks |
-| 6 | separate compilation (7.7): Verbund extension, linkage, TV | after the TV backend |
+| 6 | separate compilation (7.7): Verbund extension, linkage, the theorem of the compiler for objects and linking | after the proved compiler |
 
 ### 7.9 Design: the embedding theorem (reuse without re-proof)
 
@@ -303,20 +303,20 @@ events.
   the transfer holds for every library, with a real callback (one function outside the image conforms to
   the signature of the library function `g₀`, which is its head).
 
-**E4: callbacks across the boundary without a change of the goal statement.** A foreign function has no name
-in `D`, so `ZeigerfreiD` keeps every function pointer out of a project's state and interface unless the
-design below applies. The project declares, per pointer signature `n` it hands out or calls through, a HEAD `ext n` (a function
-without a body, conforming to `n`) whose contract is the pointer's contract (source: a contract on the `fnptr` type;
-sugar over the existing model, no new form of G or `accepts`). The project's proof treats a call through a
-pointer like any call: against the callee's contract, which for a foreign callee is `ext n`'s. The embedding then
-relates a pointer value of `D` to one of `D'` instead of mapping it: an image function to its image, `ext n` to
-every function of `D'` outside the image that conforms to `num n` (there is no equality test on function pointers,
-so nothing observes the difference). `Treu` and `eval_exE` become relations at `fnptr` types; the keys also record
-the callee of an indirect call; the induced handler answers for `ext n` what the `D'`-handler answered for the actual
-callee. What the link adds is one obligation of the linking program, a premise of the transfer (not of
-`GabbroGoal`): every foreign function it passes as a pointer of signature `num n` refines the contract of `ext n`
-(its `requires` follows from `ext n`'s, its `ensures` implies `ext n`'s). A program that does not want to prove it
-re-proves the library instead; nothing is assumed.
+**E4: callbacks across the boundary without a change of the goal statement.** A foreign function has no name in `D`,
+so `ZeigerfreiD` keeps every function pointer out of a project's state and interface unless the design below applies.
+The project declares, per pointer signature `n` it hands out or calls through, a HEAD `ext n` (a function without a
+body, conforming to `n`) whose contract is the pointer's contract (source: a contract on the `fnptr` type; sugar over
+the existing model, no new form of G or `accepts`). The project's proof treats a call through a pointer like any call:
+against the callee's contract, which for a foreign callee is `ext n`'s. The embedding then relates a pointer value of
+`D` to one of `D'` instead of mapping it: an image function to its image, `ext n` to every function of `D'` outside
+the image that conforms to `num n` (there is no equality test on function pointers, so nothing observes the
+difference). `Treu` and `eval_exE` become relations at `fnptr` types; the keys also record the callee of an indirect
+call; the induced handler answers for `ext n` what the `D'`-handler answered for the actual callee. What the link adds
+is one obligation of the linking program, a premise of the transfer (not of `GabbroGoal`): every foreign function it
+passes as a pointer of signature `num n` refines the contract of `ext n` (its `requires` follows from `ext n`'s, its
+`ensures` implies `ext n`'s). A program that does not want to prove it re-proves the library instead; nothing is
+assumed.
 
 **E4 design rules:**
 * The head is chosen by the embedding, not declared anew: `Rueck.rep n` names a function of `D` conforming to `n`,

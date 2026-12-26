@@ -14,11 +14,17 @@ order are [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md).
 * **Gabbro** is the implementation language of the later checker and full compiler. The compiler lowers
   source to GIR, transforms it with proved passes, tiles neutral cells and emits bytes from a
   per-target table. A pass proof is a Lean statement over the generic model, as program logic of the
-  compiler, independent of the measurement programs M and N
+  compiler, independent of every test and measurement
   ([MACHINE-IR-PLAN.md](MACHINE-IR-PLAN.md) §8, §10).
 * **The verification route** is generic: `lower_ok`, the pass theorems, tiling, location assignment,
   scheduling and emission (MACHINE-IR-PLAN §8). M measures table rows and supplies evidence for
   `Hardware T`; it does not replace a pass proof. No per-program IR validator is part of this design.
+
+* **Full logic proofs, for every input.** Checker and compiler are each proved once in Lean, as programs, for every
+  text they can be given. Afterwards nothing checks their single results: no Lean kernel, no validator and no test
+  stands between a program and its image. A test or a measurement is a premise of no theorem. The Lean kernel appears
+  where every proof needs it, for the proofs themselves, and once for the bytes of C1, which exist before there is a
+  proved compiler.
 
 ## 1. The programs
 
@@ -26,12 +32,10 @@ order are [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md).
 |---|---|---|
 | `gpruef` | the checker: lex, parse, elaborate, the ten components of the acceptance predicate | the Lean checker specification in `core/` |
 | `gkomp` | the compiler: shared front end, GIR, proved passes, cell tiling and table-driven emission | the generic GIR theorems of MACHINE-IR-PLAN §8, with one pass proof per pass |
-| `ggen` | the test sets: M (valid), N (refused by exactly one component), R (text-level refusals), by exact size, and their printed texts | the Lean generators, with their soundness and completeness theorems, and the Lean printer specification |
-| `gabdeck` | coverage: the cells and fine cells each program covers, the open cells, the greedy cover, the witness search | the coverage predicates of the Lean specification |
-| `glauf` | the campaign: checker verdicts against labels; compiler M over GIR cells and target rows | checker comparison predicates (§4); emitter shape contract and `m_vollstaendig` (MACHINE-IR-PLAN §9) |
+| `ggen`, `gabdeck`, `glauf` | tests: programs that cover every rule, what they cover, and the comparison of the verdicts; the measurement of the target rows on processors | nothing; they are no part of any proof |
 
-These are planned ordinary Gabbro programs, to be accepted by the checker and proved terminating,
-deterministic and correct against their Lean specifications; this table is not a claim that they
+These are planned ordinary Gabbro programs, to be accepted by the checker; `gpruef` and `gkomp` are
+proved terminating, deterministic and correct against their Lean specifications. This table is not a claim that they
 already exist.
 
 ## 2. Bootstrap: the seed chain on the finished model
@@ -81,57 +85,29 @@ recursion carries a measure accepted by the checker; the bound is a theorem.
 * The first versions are single-threaded (no `concurrent`). A parallel version owes schedule
   independence: race freedom from the goal theorem plus deterministic joins.
 
-### 3.3 Neutrality obligations as theorems
+### 3.3 The checker, `gpruef`
 
-* **H1, syntax-directed with finite state:** the core of the tool is a fold
-  `node : Ctor → List St → St` over the elaborated tree with a FINITE state type `St`. Theorem: a
-  finite automaton with `m = |St|` states computes the same as the tool on every tree; at the fine
-  level, the tool is an instance of the corresponding neutral fold.
-* **H2, names:** renaming identifiers renames the output's symbols and changes nothing else.
-* **H3, data:** constants reach the control only through their range class, otherwise they are
-  copied (noninterference with the class as the public part).
-* **H4, order:** reordering independent items permutes the output's items.
-* **H5** is §3.2. **H6** (bounded mark multiplicity) and **H7** (whole-program conditions are bounded
-  patterns: a function's verdict and code depend on its body and the signatures it uses) are theorems
-  about the fold.
-* The compiler's correctness follows the generic GIR pass proofs and table-driven emission of
-  MACHINE-IR-PLAN §8–§9, with no per-compilation validation.
+* **It accepts only what is accepted by the specification.** For every source text on which it says yes, the text
+  parses to the forms the parse relation gives, and `Accepted` of the Lean specification holds. Lexer, parser,
+  elaborator and each component of the acceptance have a proof against their specification.
+* **Clauses.** The search for a proof is free and may be exchanged; what it finds is a certificate that `confirm`, a
+  function of the same program, accepts or not. `confirm` is proved for every condition and every certificate. So a
+  fault of the search can refuse a program, and accept none. That the search ends within the step limit is proved too.
+* **A refusal is true.** What it calls false is broken by the values it prints, by the proof of the evaluator; the
+  place and the name of the refusal are those of the specification.
 
-### 3.4 Logic proofs where the test route does not reach
+### 3.4 The compiler, `gkomp`
 
-* **The checker, `gpruef`:** besides §3.1-§3.3, Lean proofs over the generic model cover the parts
-  the test sets do not decide: the lexer and the parser against the text-level specification (R),
-  the elaborator against its specification, and the refusal report (the refused component). The ten
-  components are written as the fold of §3.3, so their correctness comes from the test route, not
-  from ten functional proofs.
-* **The compiler, `gkomp`:** lowering, every pass, location assignment, scheduling and emission
-  follow the generic proof route of MACHINE-IR-PLAN §8; M is evidence for the target rows, never for
-  an optimisation's correctness.
-* **The helpers:** `ggen` against the Lean generator (it emits exactly M, N, R with the right
-  labels: soundness and completeness by exact size), `gabdeck` against the cell functions, `glauf`
-  against the comparison predicates. These are functional proofs in Lean over the generic model; the
-  helpers are small and loop over data, so the proofs are simulations, one per function.
+Lowering, every pass, location assignment, scheduling and emission are proved by the route of MACHINE-IR-PLAN §8, each
+for every program. Two parts of proof meet for each step: the generic theorem says that the transformation keeps the
+behaviour, and the proof about the Gabbro function says that it computes this transformation. Together: for every
+accepted text, the bytes `gkomp` writes behave as the text says, under `Hardware T`, the selected hardware rows.
 
-## 4. Correct on every program: M, N and the adequacy theorem
+## 4. What tests are for
 
-* **Coverage first:** M ∪ N must cover every cell. `gabdeck` closes open cells by witnesses, or a
-  Lean theorem proves a cell unreachable.
-* **The campaign:** `glauf` runs `gpruef` on every program of M ∪ N (label: accept, or refuse by
-  exactly one component) and of R (refuse at the text level); compiler M is over GIR cells and
-  measures the emitter's rows (MACHINE-IR-PLAN §9).
-* **The theorems:**
-  * Checker correctness: for every source text, `run_gpruef` gives the verdict of the Lean checker
-    specification — from §3.1-§3.4 and the sufficiency of the coverage over the agreement on
-    M ∪ N, plus the Lean proofs for R.
-  * Compiler correctness follows `lower_ok`, the pass theorems and `emit_ok` under `Hardware T`
-    (MACHINE-IR-PLAN §8), with no per-compilation validation.
-* **Where the computation enters the proof.** The agreement on M ∪ N is a computed fact: the verified
-  `glauf` ran on the compiled checker. It enters the theorems as the named premise *campaign*, with
-  the ledger as its record. It is not circular in the dangerous way: the campaign's binaries are
-  produced by the fixpoint compiler, and the diverse double compilation of §2 compares the
-  seed-chain compiler's output with the compiled compiler's output. Where a kernel-sized certificate
-  exists for a test (the verdict of a small program), the premise is replaced by a kernel check.
-  `native_decide` stays forbidden.
+They find faults early, before a proof is written, and they measure what no proof can say: whether a row of a target
+table is what the processor does. Coverage tells whether every rule and every row was tried. None of it enters a
+theorem.
 
 ## 5. What the language needs first (Lean model first)
 
@@ -202,12 +178,11 @@ measured on a bare-metal harness.
 
 All decided:
 
-1. The premise *campaign* (§4) is accepted: the agreement on M ∪ N, computed by the verified `glauf`
-   run of the compiled checker, enters the correctness theorems as a named premise; where a kernel
-   certificate fits, it replaces the premise.
+1. Checker and compiler are proved for every input; no test run, no check of single results and no measured agreement
+   is a premise (§0, §4).
 2. The first `gpruef`/`gkomp` are single-threaded.
 3. All three targets are designed in from the start, with the same kernel sources measured on the
    second binding (AArch64, K6); this is a plan, not a build claim.
 
-First step: the seed chain on the finished model (§2). The pass-proof route of §3.4 and §4 rests on
+First step: the seed chain on the finished model (§2). The proof route of §3.4 rests on
 the generic theorems of MACHINE-IR-PLAN §8.

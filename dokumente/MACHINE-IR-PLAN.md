@@ -8,9 +8,10 @@ the model in `core/` ([PLAN-SELF-HOSTING.md](PLAN-SELF-HOSTING.md) §2). The ord
 1. **No refinement and no translation validation.** Nothing is checked per compilation and refused. Every pass,
    register allocation and scheduling included, has a logic proof.
 2. **Every optimisation is proved in Lean over the generic model**, as program logic of the compiler.
-3. **A pass proof is independent of M and N.** Its correctness comes from a Lean proof over the generic
+3. **A pass proof is independent of M.** Its correctness comes from a Lean proof over the generic
    model, not from a measurement run.
-4. **M proves that the compiler emits correct machine code.**
+4. **The emitter is proved, for every program.** M only measures on processors whether the rows of a target table are
+   what the hardware does; it proves nothing about the compiler.
 5. **Extreme optimisations on every CPU architecture**, special instructions included.
 6. **A GIR operation is not a real instruction.** GIR is one powerful, architecture-neutral IR that expresses
    nearly every real instruction by several of its own operations. Real instructions are assigned to *cells* of
@@ -40,7 +41,7 @@ architecture is a table of data (§7) plus a run of M on its CPUs (§9).
 |---|---|---|
 | Is this transformation of the program right? | a logic proof in Lean over the generic model | tests, M, a per-compilation check |
 | Are these bytes the cell they stand for? | M on the CPU, under `Hardware T` | a CPU model, a proof about instructions |
-| Is the pass proof itself right? | a Lean proof over the generic model, checked by the Lean kernel | M or N |
+| Is the pass proof itself right? | a Lean proof over the generic model, checked by the Lean kernel | M |
 
 ## 3. No undefined behaviour, facts instead
 
@@ -112,9 +113,9 @@ GIR has **no flags, no registers, no addressing modes, no instruction mnemonics*
   token. Accesses to different regions are independent by construction and need no alias analysis.
 - **Access classes.** `plain` (race-free by `RennfreiBis`, so sequential reasoning is valid), `atomic ord` (a
   barrier for reordering), `device` (never duplicated, removed or reordered), `stack`.
-- **Observable events:** system calls, atomic and device accesses, stores into shared regions, `else` exits, the function
-  result. `Beh(P)` is the set of event traces of `P` over machine B. Pure computation moves freely between events; an `else`
-  exit does not cross an event.
+- **Observable events:** system calls, atomic and device accesses, stores into shared regions, `else` exits, the
+  function result. `Beh(P)` is the set of event traces of `P` over machine B. Pure computation moves freely between
+  events; an `else` exit does not cross an event.
 - **Cost.** Every function carries its bound from `ZeitAb`. A pass proves `cost(P') ≤ bound` in the abstract cost
   model, so the time guarantee survives optimisation.
 
@@ -140,12 +141,12 @@ the unit:
 | ray tracing units (RT cores, ray accelerators) | `intersect_box`, `intersect_triangle`, `traverse` over a declared BVH layout, `reorder` by key | slab tests, the watertight ray–triangle test, a stack-based traversal loop calling the hit closures, a sort of lanes by key |
 | texture units | `sample`, `gather` over a declared texture layout and sampler | address computation, filtering as a weighted sum |
 
-A unit that is reachable only as a whole traversal behind a vendor driver (opaque BVH formats) is a row whose
-bytes come from that driver, named as an environment row. A GPU target table has the wave width as the vector length, the register
-files as location counts (with occupancy as part of a row's cost), the scopes in `memoryModel`, and rows for its
-memory spaces. `lower_ok`, `tile_ok`, `assign_ok` and `emit_ok` are generic in the table and cover accelerator
-tables without change; M runs its programs as kernels on the accelerator. Where an accelerator's bytes are produced
-by a vendor compiler in its driver, the table's last step is that compiler as a named environment row.
+A unit that is reachable only as a whole traversal behind a vendor driver (opaque BVH formats) is a row whose bytes
+come from that driver, named as an environment row. A GPU target table has the wave width as the vector length, the
+register files as location counts (with occupancy as part of a row's cost), the scopes in `memoryModel`, and rows for
+its memory spaces. `lower_ok`, `tile_ok`, `assign_ok` and `emit_ok` are generic in the table and cover accelerator
+tables without change; M runs its programs as kernels on the accelerator. Where an accelerator's bytes are produced by
+a vendor compiler in its driver, the table's last step is that compiler as a named environment row.
 
 ## 5. Optimisation
 
@@ -179,11 +180,12 @@ is uniform as soon as one source is uniform and independent of the others; the s
 seed; debug builds use the fixed seed 0. The image is a function of source and seed alone, and the probability of
 every placement not fixed by a declared layout is bounded by `2^-k` (PLAN C13, `gabbro_diverse`).
 
-**Re-randomisation at run time.** An image can carry its cells, its relocation table and its stack maps, so that
-the program re-arranges its own code while it runs (`rerandomize code`, LOW-LEVEL-SYNTAX-PLAN §4.9, PLAN C14). A new
-arrangement is one of the arrangements of the diversity above, drawn with a fresh seed, so its behaviour is the
-same by the same proofs; only the switch of the running threads at their safe points needs its own theorem. Cost: the equal-cost restriction keeps the optimiser's decisions; what remains is lost
-alignment and locality, measured per workload class against the performance target (C8).
+**Re-randomisation at run time.** An image can carry its cells, its relocation table and its stack maps, so that the
+program re-arranges its own code while it runs (`rerandomize code`, LOW-LEVEL-SYNTAX-PLAN §4.9, PLAN C14). A new
+arrangement is one of the arrangements of the diversity above, drawn with a fresh seed, so its behaviour is the same
+by the same proofs; only the switch of the running threads at their safe points needs its own theorem. Cost: the
+equal-cost restriction keeps the optimiser's decisions; what remains is lost alignment and locality, measured per
+workload class against the performance target (C8).
 
 ## 6. Cells, tiling and locations
 
@@ -277,14 +279,14 @@ Every theorem with a ∀-over-syntax premise gets its `_satisfiable` lemma (AGEN
 - **The emitter's shape contract** (a logic proof in Lean over the generic model): the bytes of a tiled program are the
   concatenation of its rows' encodings, with branch targets as operand fields. It is the only place where a
   cell-wise shape is required, and the emitter has it by nature.
-- **What M proves:** (a) the Gabbro emitter's bytes equal the Lean reference's on M, hence on every program;
-  (b) every row was measured on silicon against its cell.
+- **What M shows:** every row was measured on silicon against its cell. That the Gabbro emitter writes, for every
+  program, the bytes of the Lean reference is a logic proof about the emitter, as for every other function of the
+  compiler.
 - **`Hardware T`, the one named assumption:** every row's bytes compute its cell for all operand values, touching
   only the locations its constraints declare, in any surrounding code. It speaks about cells in neutral GIR terms
   and contains no instruction semantics. M is its evidence, not its proof.
 - **M grows with the tables, not with the optimisations.** A new pass needs a proof and no new test; a new row
   needs tests and no new proof.
-- **N has no role here.** Refusals belong to the checker.
 
 ## 10. Pass proofs in this route
 
@@ -292,7 +294,7 @@ Every theorem with a ∀-over-syntax premise gets its `_satisfiable` lemma (AGEN
   directly as the specification, and the compiler's Gabbro source is proved against them.
 - **Bootstrap.** The compiler written in Gabbro is built by the seed chain on the model in `core/`
   ([PLAN-SELF-HOSTING.md](PLAN-SELF-HOSTING.md) §2); its pass proofs are Lean statements over
-  `gir_sem`, checked independently of the seed chain and of M and N.
+  `gir_sem`, checked independently of the seed chain and of M.
 
 ## 11. What is hard
 
@@ -316,8 +318,8 @@ Every theorem with a ∀-over-syntax premise gets its `_satisfiable` lemma (AGEN
 4. **`lower_ok`** for the accepted source fragment, then form by form.
 5. **One small target table** and its `TargetOk`; the emitter with its shape contract; M for the base cells;
    `emit_ok` and `m_vollstaendig`; the first measured run on a CPU.
-6. **One medium pass proved in Lean over the generic model** (GVN with per-region memory) to measure what a pass proof costs. The
-   plan for the remaining passes is written after this measurement, not before.
+6. **One medium pass proved in Lean over the generic model** (GVN with per-region memory) to measure what a pass proof
+   costs. The plan for the remaining passes is written after this measurement, not before.
 7. **Location assignment and scheduling**, generic in the table.
 8. **Idiom cells and optimisation passes**, each chosen by a measurement against C.
 9. **Further tables** (AArch64 first as the target direction, RISC-V 64) and length-parametric vector cells;
