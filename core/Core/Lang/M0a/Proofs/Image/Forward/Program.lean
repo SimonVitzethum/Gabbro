@@ -75,7 +75,8 @@ theorem prog_fits (hp : p.Accepted) {h : Hw} (hs : Selected p.text h) : Fits (el
   form := fun _ _ h => hp.instrForm h
   first := hp.writesFirst
   begins := fun v hb => by
-    refine ⟨rfl, ?_, found (wordReg p.text) v, [], (hb.whole _ _ 0).left, ⟨rfl, rfl, nofun, rfl, rfl, rfl⟩, prog_fed hp,
+    refine ⟨rfl, ?_, found (wordReg p.text) v, [], (hb.whole _ _ 0).left, nofun,
+        ⟨rfl, rfl, nofun, rfl, rfl, rfl⟩, prog_fed hp,
         nofun⟩
     rw [hb.pc]
     exact prog_lies hp

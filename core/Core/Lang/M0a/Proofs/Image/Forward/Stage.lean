@@ -112,15 +112,16 @@ theorem since_asked (h : q ∉ asksOf (exs l)) : q ∉ (since l).asked :=
 variable {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {u v : CSys}
   {Q : List (Option Deed) → Mid → Prop} {o : Mid} {P : CSys → Prop} {es : List (Option CEv)} {e : Option CEv}
 
-theorem Soon.world (h : Soon code decl hw P u) (h' : ∀ u, P u → World decl hw.pageWords u.ref) :
+theorem Soon.world (h : Soon code decl hw 0 .alone P u) (h' : ∀ u, P u → World decl hw.pageWords u.ref) :
     World decl hw.pageWords u.ref := by
   cases h with
   | here h => exact h' _ h
   | act h => exact h
 
 /-- What the program does not notice does not lead it away. -/
-theorem Soon.near (h : Soon code decl hw P u) (h' : ∀ u v, P u → Calmly decl hw u v → (v.ctl 0).pc = (u.ctl 0).pc → P v)
-    (h1 : Calmly decl hw u v) (h2 : (v.ctl 0).pc = (u.ctl 0).pc) : Soon code decl hw P v := by
+theorem Soon.near (h : Soon code decl hw 0 .alone P u)
+    (h' : ∀ u v, P u → Calmly decl hw u v → (v.ctl 0).pc = (u.ctl 0).pc → P v)
+    (h1 : Calmly decl hw u v) (h2 : (v.ctl 0).pc = (u.ctl 0).pc) : Soon code decl hw 0 .alone P v := by
   cases h with
   | here h => exact .here (h' _ _ h h1 h2)
   | act _ g2 g3 g4 =>
@@ -132,7 +133,7 @@ inductive Stage (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : Re
     (Q : List (Option Deed) → Mid → Prop) (l : List (Option Deed)) (r : Ref.Run) (u : CSys) : Prop where
   | over {m : Mid} : u.ref.ended 0 = true → World decl hw.pageWords u.ref → (∀ q, (u.ctl 0).reg q = 0) → Q l m →
       m.over = true → Stage code decl hw ρ t W Q l r u
-  | going {m : Mid} : Q l m → m.over = false → Soon code decl hw (Line code decl hw ρ t W m) u →
+  | going {m : Mid} : Q l m → m.over = false → Soon code decl hw 0 .alone (Line code decl hw ρ t W m) u →
       (since l).Of u.ref → Stage code decl hw ρ t W Q l r u
   | ahead {R B L m p w k K} : Q l ⟨R.setMsg m (some w), B, L, k, K, false⟩ →
       Line code decl hw ρ t W ⟨R, B, L, .atom (.take m p) k, K, false⟩ u →
@@ -157,8 +158,8 @@ theorem quiet_over {m n : Mid} (h : m.Step none n) (hn : ∀ s k, m.now ≠ .ato
 
 /-- The program computes, or it is at an instruction line. -/
 theorem poised {c : Bool} (F : Follower c o Q) (hn : Names ρ t W) : ∀ {m : Mid}, Q l m → m.over = false →
-    Soon code decl hw (Line code decl hw ρ t W m) u → ∃ m, Q l m ∧ m.over = false ∧
-      (Turns code decl hw (Soon code decl hw (Line code decl hw ρ t W m)) u ∨
+    Soon code decl hw 0 .alone (Line code decl hw ρ t W m) u → ∃ m, Q l m ∧ m.over = false ∧
+      (Turns code decl hw (Soon code decl hw 0 .alone (Line code decl hw ρ t W m)) u ∨
         ∃ R B L a k K, m = ⟨R, B, L, .atom a k, K, false⟩ ∧ Line code decl hw ρ t W m u) := by
   intro ⟨R, B, L, k, K, o'⟩
   induction K generalizing k with
@@ -187,7 +188,7 @@ theorem poised {c : Bool} (F : Follower c o Q) (hn : Names ρ t W) : ∀ {m : Mi
 theorem line_reads {R : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {a : Atom} {k : KCode} {K : List KCode}
     (h : Line code decl hw ρ t W ⟨R, B, L, .atom a k, K, false⟩ u) {r : Nat} (h1 : (false, r) ∈ a.gets)
     (h2 : r ∈ a.reads) : (u.ctl 0).reg (ρ r) = R.num r := by
-  obtain ⟨_, hl, R', L', hc, hs, hf⟩ := h
+  obtain ⟨_, hl, R', L', hc, _, hs, hf⟩ := h
   exact (hc.num r (hl.atom.2.1 r (List.mem_append_right _ h2))).trans (hs.num r (hf.1.1 h1))
 
 end Gabbro.Core.Lang.M0a.OnS.Forward
