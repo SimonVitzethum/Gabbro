@@ -192,6 +192,7 @@ meant to sit underneath kernels and compilers should be made of something like i
 | [PLAN-COMPILER-READY.md](dokumente/PLAN-COMPILER-READY.md) | the way from the model to a kernel written in Gabbro |
 | [LANGUAGE.md](dokumente/LANGUAGE.md) | what the language is and why (no syntax) |
 | [SYNTAX.md](dokumente/SYNTAX.md) | the syntax, complete, with programs (design) |
+| [CLAUSE-SEARCH.md](dokumente/CLAUSE-SEARCH.md) | how the checker may search; replaceable, no part of the language |
 | [LOW-LEVEL-SYNTAX-PLAN.md](dokumente/LOW-LEVEL-SYNTAX-PLAN.md) | what model and compiler owe for kernels and accelerators |
 | [CREDITS.md](CREDITS.md) | which forms of the syntax come from which language |
 | [AGENTS.md](AGENTS.md) | the rules for working on the repository |
