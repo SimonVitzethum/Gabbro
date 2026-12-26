@@ -293,6 +293,7 @@ by one. (3) The leg speaks of runs in which a key is really used, since every us
 | a number is not used twice with one key *cell* | not with one *key*: two cells with the same words count as one |
 | a key without number serves once, or tags of public data | a release without number shows only what its data may show, with a limit |
 | a key leaves by `wrap` alone | a key leaves by a release that carries its purpose |
+| no outside answer is named as the choice of the algorithm | there is no such operand: the release is a number in the text, and its function, purpose and row are fixed there |
 | no restore, no fork | the same |
 | the result of `mac` is free of its label because of `CryptoOk` | it is free because of a declared release with a selected row, whose function it is shown to be |
 

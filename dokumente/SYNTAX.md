@@ -3754,8 +3754,8 @@ does not know has its folder in the source tree of the program.
 closes its connection before the answer is written. The description of a hosted platform lists these signals,
 `ignored_signals: [13, 25]`; the start of the program tells the system to ignore them, and the call then fails like any
 other. That the list is complete and what the calls do is the contract of the system: the description is its text, and
-nothing else is believed of the system but this: memory that the program did not share is written by nobody and nothing
-outside it, by whatever way, a file such as `/proc/self/mem` that the program itself opens included.
+nothing else is believed of the system but this: memory that the program did not share is read and written by nobody and
+nothing outside it, by whatever way, a file such as `/proc/self/mem` that the program itself opens included.
 
 A program with a label takes one line more, which the build report lists: how long a call takes, and what it leaves in a
 cache, may follow the place and the size of what the system is given, and not what stands in it.
