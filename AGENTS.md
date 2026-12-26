@@ -20,9 +20,10 @@ model, the checker or the compiler is wrong and is repaired there — the checke
 violation visible so the goal theorem cannot be proved. It is never booked as intended behaviour, an accepted gap,
 "not claimed" or the program's own logic.
 
-Order of work: the goal theorem over the Lean model in `core/` → a checker and compiler verified down to the bytes
-(the seed chain: a proved translation to x86-64, a first compiler in Gabbro, then the end compiler) → a kernel in Gabbro, with no assembly anywhere. Never say "Gabbro is
-verified" before the deployed checker and compiler are the ones in the statement.
+Order of work: the goal theorem over the Lean model in `core/` → a checker and compiler verified down to the bytes (the
+proved translation `translate` to x86-64 → the first compiler C1 in Gabbro → the end checker → the end compiler) → a
+kernel in Gabbro, with no assembly anywhere. Never say "Gabbro is verified" before the deployed checker and compiler are
+the ones in the statement.
 
 ## 2. The goal theorem — never weaken it
 
@@ -153,11 +154,14 @@ was measured. Estimates as ranges with the critical path.
 
 | What | Where |
 |---|---|
-| The goal, the model and the way there (binding) | `dokumente/PERFECT-MODEL.md` |
+| The goal, the model and the way there (binding) | `dokumente/PERFECT-MODEL.md`; its §8.8 `dokumente/MODEL-PROGRAM-PROOFS.md`, its §8.9 `dokumente/MODEL-CRYPTO.md` |
 | The goal statement | `core/Core/Trusted/Goal/Statement.lean`, `StatementNonVacuous.lean` |
 | The trusted base (tier 1) | `core/Core/Trusted/` without `Proofs/` |
 | Architecture of the trusted base | `dokumente/PLAN-TRUSTED-BASE.md` |
 | Tests against hardware and attackers (no part of any proof) | `tests/README.md` |
 | The prototype of checker and compiler, for trying and planning the language; temporary, unverified, deleted when the ones of the model exist | `prototype/README.md` |
-| Plans | `dokumente/` (`PLAN-COMPILER-READY.md` first) |
+| The steps, their gates and the critical path | `dokumente/PERFECT-MODEL.md` §8 |
+| Checker and compiler as programs, cryptography as a library, the kernel | `dokumente/PLAN-COMPILER-READY.md` |
+| The IR and the machine layer of the end compiler | `dokumente/MACHINE-IR-PLAN.md` |
+| Syntax and rules of the language; the search of the checker | `dokumente/SYNTAX.md`; `dokumente/CLAUSE-SEARCH.md` |
 | The acceptance | `instrumente/abnahme.py` |
