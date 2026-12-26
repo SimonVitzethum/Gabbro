@@ -1,7 +1,7 @@
 // A conversation with a deadline in every phase: greet, exchange, part. The rules are functions that touch nothing,
 // so a test asks them without a network and without a clock; one loop around them asks, waits and hands over what came.
 
-declare app: domain(memory: 1 << 20);
+declare app: domain(memory: 1 * MiB);
 declare peer: party;
 
 declare talk: question[Frame, Frame] to peer;

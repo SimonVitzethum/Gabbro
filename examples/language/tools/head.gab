@@ -1,7 +1,7 @@
 // Prints the first lines of a file: head [--lines N] [--numbers] FILE
 use std.files.Reader, std.list.List, std.text;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 const LONGEST: usize = 1 << 16;
 

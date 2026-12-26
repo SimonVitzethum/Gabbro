@@ -11,7 +11,7 @@
 // decides at every push. The counts per class are a policy, not a safety fact: the owners are linear
 // either way, and the cap only decides between magazine and shared pool.
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 const CLASSES: usize = 5;
 pub const LARGEST: usize = 512;

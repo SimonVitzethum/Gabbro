@@ -1,0 +1,24 @@
+// The ordered forms over the whole grid: scans and `reserve_in_order` wait
+// only for the groups before them (`.ordered_groups`, which the cluster board
+// promises and the workstation does not), never for the whole grid. gpu-tests
+// also runs each kernel here with 200000 groups of 32 lanes and a 20 s limit
+// on the launch, although a card holds only some of the groups at once: a
+// form that waited for every group would never finish.
+
+pub interface OrderedBoard { declare gpu: accelerator; }
+
+declare board: platform[OrderedBoard];
+
+fn scan_sum(a: &[]u32, b: &mut []u32) on grid(b.len, group: 32) requires a.len == b.len {
+    b[lane.index] = grid.scan_add(a[lane.index], .exclusive);
+}
+
+fn scan_inclusive(a: &[]u32, b: &mut []u32) on grid(b.len, group: 32) requires a.len == b.len {
+    b[lane.index] = grid.scan_add(a[lane.index], .inclusive);
+}
+
+fn keep_above(samples: &[]u32, kept: &mut appender[u32]) on grid(samples.len, group: 32) {
+    let x = samples[lane.index];
+    let place = kept.reserve_in_order(select(x > 50, 1, 0)) else return;
+    if place.len > 0 { place[0] = x; }
+}

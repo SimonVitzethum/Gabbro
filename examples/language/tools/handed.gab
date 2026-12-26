@@ -3,7 +3,7 @@
 
 use std.files.Handle, std.local.Local, std.list.List, std.programs;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 /// The file of this program itself.
 const SELF: &[]u8 = "/proc/self/exe";

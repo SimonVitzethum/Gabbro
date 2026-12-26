@@ -4,7 +4,7 @@
 
 use std.files, std.list.List;
 
-declare app: domain(memory: 64 << 20);
+declare app: domain(memory: 64 * MiB);
 
 const PAGES: usize = 32;
 const MOST_KEYS: usize = 5;

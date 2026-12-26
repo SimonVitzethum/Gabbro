@@ -14,7 +14,7 @@
 use std.files, std.list.List, std.queue.Fifo, std.sockets, std.sockets.Address, std.sockets.Connection;
 use std.sockets.Listener, std.sockets.Outgoing, std.text;
 
-declare app: domain(memory: 512 << 20);
+declare app: domain(memory: 512 * MiB);
 
 const PORT: u16 = 7002;
 const LINE: usize = 512;

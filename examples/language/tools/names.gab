@@ -3,7 +3,7 @@
 
 use std.files, std.list.List, std.map.Map, std.text;
 
-declare app: domain(memory: 16 << 20);
+declare app: domain(memory: 16 * MiB);
 
 pub record Names { numbers: Map[List[u8], usize]; }
 

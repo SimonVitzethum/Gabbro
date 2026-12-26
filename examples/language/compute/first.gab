@@ -2,7 +2,7 @@
 
 use compute.histogram.ComputeBoard;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 declare board: platform[ComputeBoard];
 
 /// Runs once for each place of `xs`, 64 lanes side by side.

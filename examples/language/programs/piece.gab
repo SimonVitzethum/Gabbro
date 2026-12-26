@@ -6,7 +6,7 @@
 
 use std.files;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 const BUFFER: usize = 512;
 const PIECES: usize = 32;
