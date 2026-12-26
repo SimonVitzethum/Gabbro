@@ -3267,7 +3267,7 @@ in [std/ring.gab](../std/ring.gab):
 
 ```gabbro
 // std/ring.gab, excerpt
-pub record Ring[T: type, N: usize] {
+pub record Ring[T: copied, N: usize] {
     slots: [N]T;
     @align(target.cache_line)
     head: atomic[usize];

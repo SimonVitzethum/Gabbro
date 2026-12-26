@@ -76,7 +76,7 @@ fn Items.take(self: &mut Self) -> T requires self.count > 0 {
 /// spread the contexts over the places, so an old value of them costs a retry.
 union State { empty; full; held; }
 
-record Place[T: type] {
+record Place[T: copied] {
     cell: T;
     state: atomic[State];
     invariant state == .full ==> given(cell, state);
@@ -85,7 +85,7 @@ record Place[T: type] {
 
 fn Place.new() -> Self { return Place(cell: uninit, state: atomic.new(.empty)); }
 
-pub record Shared[T: type, N: usize] {
+pub record Shared[T: copied, N: usize] {
     places: [N]Place[T];
     @align(target.cache_line)
     put: atomic[usize];
