@@ -134,7 +134,7 @@ the unit:
 | Unit | Cell family | Neutral computation |
 |---|---|---|
 | matrix units (tensor and matrix cores, NPUs) | `mma m n k A B C`, structured-sparse variants | a fold of multiply-adds over tiles |
-| ray tracing units (RT cores, ray accelerators) | `intersect_box`, `intersect_triangle`, `traverse` over a declared BVH layout, `reorder` by key | slab tests, the watertight ray–triangle test, a stack-based traversal loop calling the hit closures, a sort of lanes by key |
+| ray tracing units (RT cores, ray accelerators) | `intersect_box`, `intersect_triangle`, `traverse` over a scene whose layout only the row knows, `reorder` by key | any answer within the bound of SYNTAX.md section 19.9; as code: slab tests, the watertight ray–triangle test, a stack-based traversal loop calling the hit closures, a sort of lanes by key |
 | texture units | `sample`, `gather` over a declared texture layout and sampler | address computation, filtering as a weighted sum |
 
 A unit that is reachable only as a whole traversal behind a vendor driver (opaque BVH formats) is a row whose bytes
