@@ -137,6 +137,14 @@ pub fn emit_ret(f: &mut FnCtx) {
     }
 }
 
+/// The alignment fact for a pointer parameter of type `t` (after
+/// dereferencing): the one source for both the `align` attribute in
+/// the signature and the --check trap at entry, so a wrong fact is
+/// caught by its own trap (the param-align mutation).
+pub fn fact_align(cx: &Cx, t: &Ty) -> u64 {
+    size_align(&cx.p, &super::val::deref_ty_pub(t), 0).map(|(_, a)| a.max(1)).unwrap_or(1)
+}
+
 /// Pointer attributes the checker\'s borrow rules justify: a `&mut`/`&out`
 /// parameter aliases nothing else in play, a shared `&` is not written through
 /// during the call, and every borrow points at a whole value.
@@ -145,7 +153,13 @@ fn param_attrs(cx: &mut Cx, t: &Ty) -> String {
     let by_ptr = abi_by_ptr(cx, &pt);
     let deref_of = |inner: &Ty| -> String {
         match size_align(&cx.p, &plain(inner), 0) {
-            Some((sz, _)) if sz > 0 => format!(" dereferenceable({sz})"),
+            Some((sz, al)) if sz > 0 => {
+                if cx.opts.no_facts {
+                    format!(" dereferenceable({sz})")
+                } else {
+                    format!(" dereferenceable({sz}) align {}", fact_align(cx, inner))
+                }
+            }
             _ => String::new(),
         }
     };
@@ -157,7 +171,10 @@ fn param_attrs(cx: &mut Cx, t: &Ty) -> String {
             let mut a = format!("nonnull{}", deref_of(inner));
             if mode.contains("mut") || mode.contains("out") {
                 a = format!("noalias {a}");
-            } else {
+            } else if !mode.contains("shared") && super::types::still(&cx.p, inner, 0) {
+                // `readonly` promises that nobody writes through this
+                // pointer in the callee: false for an atomic or a lock
+                // anywhere inside, which `&` may change.
                 a = format!("readonly {a}");
             }
             format!(" {a}")
@@ -170,12 +187,15 @@ fn param_attrs(cx: &mut Cx, t: &Ty) -> String {
 pub fn fn_sig_text(cx: &mut Cx, info: &FnInfo) -> R<String> {
     let mut parts: Vec<String> = vec![];
     if reg_result_lt(cx, info).is_none() {
-        let rsz = size_align(&cx.p, &plain(&info.result), 0).map(|x| x.0).unwrap_or(8).max(1);
-        parts.push(format!("ptr nonnull dereferenceable({rsz}) %out.result"));
-        parts.push("ptr nonnull dereferenceable(1) %out.failed".into());
+        let (rsz, ral) = size_align(&cx.p, &plain(&info.result), 0).map(|(s, a)| (s.max(1), a.max(1))).unwrap_or((8, 8));
+        let na = if cx.opts.no_facts { "" } else { "noalias " };
+        let al = if cx.opts.no_facts { String::new() } else { format!(" align {ral}") };
+        parts.push(format!("ptr {na}nonnull dereferenceable({rsz}){al} %out.result"));
+        parts.push(format!("ptr {na}nonnull dereferenceable(1) align 1 %out.failed"));
         if let Some(et) = &info.error {
-            let esz = size_align(&cx.p, &plain(et), 0).map(|x| x.0).unwrap_or(8).max(1);
-            parts.push(format!("ptr nonnull dereferenceable({esz}) %out.error"));
+            let (esz, eal) = size_align(&cx.p, &plain(et), 0).map(|(s, a)| (s.max(1), a.max(1))).unwrap_or((8, 8));
+            let eal = if cx.opts.no_facts { String::new() } else { format!(" align {eal}") };
+            parts.push(format!("ptr {na}nonnull dereferenceable({esz}){eal} %out.error"));
         }
     }
     for (i, (_, t)) in info.params.iter().enumerate() {
@@ -589,6 +609,23 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
             f.emit(format!("store {lt} {arg}, ptr {p}"));
             p
         };
+        // The align fact of param_attrs, as a trap under --check: a
+        // deliberately wrong align (mutation) must be caught here.
+        let travels_ptr = match &*t {
+            Tk::R(_, x) => !is_slice_like(x),
+            _ => abi_by_ptr(f.cx, &t),
+        };
+        if f.cx.opts.check && !f.cx.opts.no_facts && travels_ptr {
+            let al = fact_align(f.cx, &t);
+            {
+                if al > 1 {
+                    let ia = f.ins(&format!("ptrtoint ptr {arg} to i64"));
+                    let rem = f.ins(&format!("and i64 {ia}, {}", al - 1));
+                    let ok = f.ins(&format!("icmp eq i64 {rem}, 0"));
+                    f.check_trap(&ok, decl.line, "param align");
+                }
+            }
+        }
         param_places.push((n.clone(), t.clone()));
         f.bind_var(n, Binding { ty: t.clone(), place: place.clone() });
         let _ = (n, place);

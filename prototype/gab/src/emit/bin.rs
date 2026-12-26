@@ -456,6 +456,14 @@ pub fn bin_value_ops(f: &mut FnCtx, e: &Ex, op: &str, va: Val, vb: Val, ty: &Ty,
     // literal still takes its width and float type from the context.
     let va = deref_borrowed(f, va)?;
     let vb = deref_borrowed(f, vb)?;
+    // Elementwise arithmetic on tiles (`even + odd`, SYNTAX 19.5): both
+    // operands and the result are tile slots, combined cell by cell.
+    if !f.in_clause && matches!(op, "+" | "-" | "*" | "/" | "%") {
+        let is_tile = |t: &Ty| matches!(&*plain(&deref_ty_pub(t)), Tk::N(n, ..) if &**n == "tile");
+        if is_tile(ty) && is_tile(&va.ty) && is_tile(&vb.ty) {
+            return super::ops::tile_binop(f, e, op, &va, &vb, ty);
+        }
+    }
     // In a clause integers have no width (SYNTAX 7.2): `a + b` cannot overflow
     // and `a >> n` is `a / 2^n` rounded down. Clause arithmetic is mathematical
     // i128 here; a division by 0 and an element beyond the length are unknown

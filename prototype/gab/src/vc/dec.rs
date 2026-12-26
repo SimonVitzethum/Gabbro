@@ -77,6 +77,7 @@ pub struct Dec {
     forms: HashMap<Vec<(u32, N)>, u32>,
     on: Vec<On>,
     defs: Vec<(T, u32, N, N, bool)>,
+    def_at: HashMap<u32, usize>,
     dh: usize,
     done: HashSet<T>,
     pub apps: Vec<T>,
@@ -96,6 +97,8 @@ pub struct Dec {
     epoch: u32,
     visit: Vec<u32>,
     pub model: Option<Model>,
+    pub(crate) choice_cache: HashMap<T, bool>,
+    pub(crate) uses_cache: HashMap<String, (usize, Vec<(T, T, T)>)>,
     /// How often `open` was entered, and how often the products were asked for (counting only).
     pub open_calls: usize,
     pub prod_calls: usize,
@@ -136,6 +139,7 @@ impl Dec {
             forms: HashMap::default(),
             on: vec![],
             defs: vec![],
+            def_at: HashMap::default(),
             dh: 0,
             done: HashSet::default(),
             apps: vec![],
@@ -147,7 +151,9 @@ impl Dec {
             whose: HashMap::default(),
             broken: None,
             settled: HashSet::default(),
-            trace: std::env::var("QLOG").map_or(false, |v| v == "4"),
+            trace: super::solve::qlog() == "4",
+            choice_cache: HashMap::default(),
+            uses_cache: HashMap::default(),
             terms: vec![],
             insts: HashSet::default(),
             lemmas: HashSet::default(),
@@ -284,6 +290,7 @@ impl Dec {
                     let h = g.abs();
                     let up = |v: &N| v.neg().divmod(&h).0.neg();
                     let (l, u) = if neg { (up(&hi.neg()), lo.neg().divmod(&h).0) } else { (up(&lo), hi.divmod(&h).0) };
+                    self.def_at.insert(t.0, self.defs.len());
                     self.defs.push((t, x, l, u, neg));
                     self.whose.insert(v, x);
                 }
@@ -316,12 +323,14 @@ impl Dec {
     }
     // ---- truths
     pub fn lit(&mut self, t: T) -> Lit {
+        // A `Not` term is never entered (this function returns for it before
+        // `enter`), so a term already in the table is never a `Not`.
+        if let Some(v) = self.var.get(&t) {
+            return v * 2;
+        }
         let n = node(t);
         if n.op == Op::Not {
             return self.lit(n.a[0]) ^ 1;
-        }
-        if let Some(v) = self.var.get(&t) {
-            return v * 2;
         }
         let kind = match &n.op {
             Op::Le | Op::Eq if sort(n.a[0]) != Sort::Bool => {
@@ -443,29 +452,43 @@ impl Dec {
     pub fn lemma(&mut self, c: Vec<Lit>, s: Step) -> bool {
         let mut k = c.clone();
         k.sort();
-        if !self.lemmas.insert(k) {
+        if !self.lemmas.insert(k.clone()) {
             return false;
         }
-        if let Some(i) = self.clause(c, s) {
+        if let Some(i) = self.clause_sorted(k, c, s) {
             self.roots.push(i);
             return true;
         }
         false
     }
     fn clause(&mut self, c: Vec<Lit>, s: Step) -> Option<u32> {
-        let i = self.cl.len() as u32;
         let mut l = c.clone();
         l.sort();
+        self.clause_sorted(l, c, s)
+    }
+    /// `l` is `c` sorted, duplicates kept; the step keeps `c` as it was given.
+    fn clause_sorted(&mut self, mut l: Vec<Lit>, c: Vec<Lit>, s: Step) -> Option<u32> {
+        let i = self.cl.len() as u32;
         l.dedup();
         if l.windows(2).any(|w| w[0] ^ 1 == w[1]) {
             return None;
         }
         self.steps.push((c, s));
         self.enter_clause(&l);
-        let first = l.iter().copied().find(|x| self.is(*x) == 0).unwrap_or(0);
-        let one = l.len() > 1
-            && l.iter().filter(|x| self.is(**x) == 0).count() == 1
-            && l.iter().all(|x| *x == first || self.is(*x) < 0);
+        let (mut first, mut unassigned, mut others_false) = (0, 0, true);
+        for x in &l {
+            match self.is(*x) {
+                0 => {
+                    unassigned += 1;
+                    if unassigned == 1 {
+                        first = *x;
+                    }
+                }
+                -1 => {}
+                _ => others_false = false,
+            }
+        }
+        let one = l.len() > 1 && unassigned == 1 && others_false;
         self.cl.push(l);
         if one {
             self.enqueue(first, i);
@@ -662,7 +685,7 @@ impl Dec {
                     Prem::Lit(i, up != flip)
                 }
                 Why::Def(t) => {
-                    let neg = self.defs.iter().find(|x| x.0 .0 == t).expect("definition").4;
+                    let neg = self.defs[self.def_at[&t]].4;
                     if up != neg {
                         Prem::Hi(T(t))
                     } else {
@@ -725,7 +748,8 @@ impl Dec {
         let uip;
         loop {
             self.steps_done.literals += self.cl[c as usize].len();
-            for l in self.cl[c as usize].clone() {
+            for k in 0..self.cl[c as usize].len() {
+                let l = self.cl[c as usize][k];
                 let v = (l >> 1) as usize;
                 if self.seen[v] || self.is(l) > 0 {
                     continue;
@@ -837,12 +861,32 @@ impl Dec {
         let mut j = if all { 0 } else { self.jp };
         while j < self.roots.len() {
             let i = self.roots[j];
-            let c = self.cl[i as usize].clone();
-            self.steps_done.literals += c.len();
-            if c.iter().all(|l| self.is(*l) < 0) {
+            self.steps_done.literals += self.cl[i as usize].len();
+            let (mut sat, mut free) = (None, None);
+            for k in 0..self.cl[i as usize].len() {
+                let l = self.cl[i as usize][k];
+                match self.is(l) {
+                    0 => {
+                        if free.is_none() {
+                            free = Some(l);
+                        }
+                    }
+                    -1 => {}
+                    _ => {
+                        sat = Some(l);
+                        break;
+                    }
+                }
+            }
+            // `any` on the clause: a true literal opened, else the first free one.
+            let picked = match sat {
+                Some(l) => self.open(l),
+                None => free,
+            };
+            if sat.is_none() && free.is_none() {
                 return Err(i);
             }
-            if let Some(l) = self.any(&c) {
+            if let Some(l) = picked {
                 return Ok(Some(l));
             }
             j += 1;

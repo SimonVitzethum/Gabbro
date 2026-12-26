@@ -391,6 +391,20 @@ pub fn place(f: &mut FnCtx, e: &Ex) -> R<(Ty, String)> {
         }
         K::Idxn(a, idxs) => {
             let base = value(f, a)?;
+            // A tile element place `t[i, j] = v`: the [0, i, j] cell of the
+            // tile slot (reads in val.rs address it the same way).
+            {
+                let bt = super::val::deref_ty_pub(&plain(&base.ty));
+                if ntype(&bt) == "tile" && idxs.len() == 2 && idxs.iter().all(|x| !matches!(&x.k, K::Rng(..))) {
+                    let (elem, _r, _c) = super::ops::tile_dims_of(f, &base.ty)?;
+                    let i0v = value(f, &idxs[0])?;
+                    let i0 = as_i64(f, &i0v)?;
+                    let i1v = value(f, &idxs[1])?;
+                    let i1 = as_i64(f, &i1v)?;
+                    let cell = super::ops::tile_cell(f, &base.v, &base.ty, &i0, &i1)?;
+                    return Ok((elem, cell));
+                }
+            }
             let (et, data, _exts, strides, _rank) = view_parts(f, &base, e.l)?;
             let mut flat_regs: Vec<String> = vec![];
             for ix in idxs {

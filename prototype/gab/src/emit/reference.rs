@@ -491,6 +491,19 @@ impl<'a> Compiler<'a> {
             },
             K::Idxn(a, idxs) => {
                 let all_ranges = idxs.iter().all(|x| matches!(&x.k, K::Rng(..)));
+                // A tile element `t[i, j]`: flat index i*cols + j over the
+                // tile buffer, then the ordinary element load.
+                if !all_ranges && idxs.len() == 2 && tname(&deref_ty_pub(&plain(&ty_of(&a.ty)))) == "tile" {
+                    let cols = tile_dims(self.p, &plain(&ty_of(&a.ty))).1;
+                    self.expr(out, a)?;
+                    self.expr(out, &idxs[0])?;
+                    out.push(Instr::Const(Val::I(cols as i128)));
+                    out.push(Instr::BinOp("*".to_string(), I64TY()));
+                    self.expr(out, &idxs[1])?;
+                    out.push(Instr::BinOp("+".to_string(), I64TY()));
+                    out.push(Instr::LoadElem(ty_of(&e.ty)));
+                    return Ok(());
+                }
                 self.expr(out, a)?;
                 for ix in idxs {
                     if let K::Rng(_, lo, hi) = &ix.k {
@@ -663,6 +676,16 @@ impl<'a> Compiler<'a> {
                 }
             },
             K::Idxn(a, idxs) => {
+                if !idxs.iter().all(|x| matches!(&x.k, K::Rng(..))) && idxs.len() == 2 && tname(&deref_ty_pub(&plain(&ty_of(&a.ty)))) == "tile" {
+                    let cols = tile_dims(self.p, &plain(&ty_of(&a.ty))).1;
+                    self.expr(out, a)?;
+                    self.expr(out, &idxs[0])?;
+                    out.push(Instr::Const(Val::I(cols as i128)));
+                    out.push(Instr::BinOp("*".to_string(), I64TY()));
+                    self.expr(out, &idxs[1])?;
+                    out.push(Instr::BinOp("+".to_string(), I64TY()));
+                    return Ok(());
+                }
                 self.expr(out, a)?;
                 for ix in idxs {
                     self.expr(out, ix)?;
@@ -1004,7 +1027,7 @@ impl<'a> Compiler<'a> {
                     out.push(Instr::MatrixLoadOr(elem, rows, cols));
                     return Ok(());
                 }
-                ("matrix", "multiply_add_approx") => {
+                ("matrix", "multiply_add_approx") | ("matrix", "multiply_add") => {
                     for i in 0..3 {
                         arg(out, self, i)?;
                     }
@@ -2398,6 +2421,9 @@ impl<'a> Interp<'a> {
                         let c = lane.stack.pop().ok_or_else(|| "fma underflow".to_string())?;
                         let r = binop_fma(self.p, &c, &a, &b, &ty)?;
                         lane.stack.push(r);
+                    } else if matches!((&a, &b), (Val::Buf(..), Val::Buf(..))) && tname(&ty) == "tile" {
+                        let r = self.tile_binop(&op, &a, &b, &ty)?;
+                        lane.stack.push(r);
                     } else {
                         let r = binop(self.p, &op, &a, &b, &ty)?;
                         lane.stack.push(r);
@@ -2933,6 +2959,29 @@ impl<'a> Interp<'a> {
                 }
             }
         }
+    }
+
+    fn tile_binop(&mut self, op: &str, a: &Val, b: &Val, ty: &Ty) -> Result<Val, String> {
+        let pt = plain(ty);
+        let (rows, cols) = tile_dims(self.p, &pt);
+        let elem = targs(&pt).first().cloned().unwrap_or_else(|| Arc::new(Tk::Any));
+        let buf_of = |v: &Val| -> Result<(usize, usize), String> {
+            match v {
+                Val::Buf(id, base) => Ok((*id, *base)),
+                _ => Err("tile binop on a non-tile in reference".to_string()),
+            }
+        };
+        let (aid, abase) = buf_of(a)?;
+        let (bid, bbase) = buf_of(b)?;
+        let esz = elem_size(self.p, &elem).unwrap_or(8).max(1);
+        let id = self.new_buf(vec![0u8; (rows * cols) as usize * esz], elem.clone());
+        for n in 0..(rows * cols) as usize {
+            let av = self.elem_at(aid, abase + n * esz, &elem)?;
+            let bv = self.elem_at(bid, bbase + n * esz, &elem)?;
+            let r = binop(self.p, op, &av, &bv, &elem)?;
+            self.store_at(id, n * esz, &elem, &r)?;
+        }
+        Ok(Val::Buf(id, 0))
     }
 
     fn load_elem(&self, h: &Val, idx: i128, ty: &Ty) -> Result<Val, String> {

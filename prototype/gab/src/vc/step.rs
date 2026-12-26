@@ -36,4 +36,7 @@ impl Count {
     pub fn take(&self) -> usize {
         self.0.take()
     }
+    pub fn get(&self) -> usize {
+        self.0.get()
+    }
 }

@@ -15,6 +15,8 @@ pub fn check(x: &mut Cx) {
         let declared: Vec<&Arc<Decl>> = all.iter().map(|d| &d.1).filter(|d| d.kind == "declare").collect();
         board_facts(x, m, &declared);
         shares(x, &declared);
+        ready_within_memory(x, &declared);
+        size_names(x, &all);
         for (i, d) in &all {
             atomic_widths(x, *i, d);
             if d.kind == "declare" {
@@ -36,6 +38,45 @@ fn board_facts(x: &mut Cx, m: Mi, declared: &[&Arc<Decl>]) {
         let fact = [r":device\[.*\]\([^)]*(window|ports):", r":interrupt\([^)]*number:", r":accelerator\([^)]*window:"];
         if fact.iter().any(|p| rx(p).is(&t)) {
             x.r.refuse_whole(d, "platform-fact-outside", "a fact of the board stands in its description");
+        }
+    }
+}
+
+/// `ready` of a domain is part of its `memory`: more ready bytes than the
+/// domain may hold cannot be given before the entry begins.
+fn ready_within_memory(x: &mut Cx, declared: &[&Arc<Decl>]) {
+    for d in declared {
+        let text = d.text();
+        if !(text.contains(": domain(") || text.contains(":domain(")) {
+            continue;
+        }
+        let Some(node) = d.node.one("arguments") else { continue };
+        let mut memory: Option<i128> = None;
+        let mut ready: Option<i128> = None;
+        for (n, e) in crate::base::ast::args(&node) {
+            if n == Some(name("memory")) {
+                memory = x.s.const_value(&e, d.m, 0);
+            } else if n == Some(name("ready")) {
+                ready = x.s.const_value(&e, d.m, 0);
+            }
+        }
+        if let (Some(mem), Some(rdy)) = (memory, ready) {
+            if rdy > mem {
+                x.r.refuse_whole(d, "budget-exceeded", format!("ready of {rdy} over memory of {mem}"));
+            }
+        }
+    }
+}
+
+/// `KiB`, `MiB`, `GiB` and `TiB` are constants of the core, known
+/// everywhere; a program does not give these names itself.
+fn size_names(x: &mut Cx, all: &[(Di, Arc<Decl>)]) {
+    for (_, d) in all {
+        if x.s.m(d.m).name.to_string().starts_with("gabbro") {
+            continue;
+        }
+        if [name("KiB"), name("MiB"), name("GiB"), name("TiB")].contains(&d.name) {
+            x.r.refuse_whole(d, "name-twice", format!("{}", d.name));
         }
     }
 }
