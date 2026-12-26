@@ -104,22 +104,25 @@ cipher of its own under the same rules, and `std` has no rights that it does not
 declare sealing: reveal(
     from_level: .secret, to_level: .public,
     by: Sealer.seal, uses: key[Seal[A]],
-    number: .once, most: A.MOST / 16,
+    number: .once, most: 1 << 32, size: A.MOST,
     is: aes_gcm.sealed, rests_on: hard.indistinguishable(aes_gcm.sealed)
 );
 ```
 
 - `by:` names the function whose body is the use; only there `k.words()` reads the key, and what is computed from it has
   the level `.key`, which stands above every declared level and which no domain, party or channel has.
-- `is:` names a function for clauses, the definition of the cipher. At the end of the body `sealing.reveal(&mut sealed)`
-  is accepted when the checker decides that `sealed` holds what `is:` gives from key, number and text. So the library is
-  right because it was checked, not because it was reviewed.
+- `is:` names a function for clauses, the definition of the cipher, without tables and shared by every implementation.
+  At the end of the body `sealing.reveal(&mut sealed)` is accepted when the checker decides that `sealed` holds what
+  `is:` gives from key, number and text, normally by an `ensures` of the function that computed it. It costs nothing at
+  run time. A use that is given up, as after a wrong tag, overwrites its result with zeros and ends the same way.
 - `number: .once` asks for an argument `number` and refuses a call that cannot be shown to take one that was not taken;
   it is taken from a private field that only grows. Without it the result has at least the level of the data.
 - `known_to:` names a party that may know the keys of this purpose too, because it takes part in an agreement or gets
   the key in a wrap. What is sealed under such a key must be allowed to flow to it. Without `known_to:` nobody but the
   program knows them, and no key of the purpose is shared, wrapped for somebody or derived from one that is.
-- `most:` is the number of uses that the row allows with one key.
+- `most:` is the number of uses that the row allows with one key, `size:` the bytes of data in one use.
+- `apart: true` stands at a release that derives a key when its row says that other data give another key. Without it,
+  as for a key out of a wrap, the result opens, tags and derives, and seals nothing.
 - `rests_on:` names the row. `hard.indistinguishable(f)`, `hard.unforgeable(f)` and `hard.one_way(f)` are the family of
   rows about functions. The program selects them by using the library; the build report lists each with its function,
   and a policy may forbid one. A row speaks of all releases of a purpose together, since they use one key.
@@ -133,21 +136,23 @@ What the library has today is built from this without another form:
 | seal | one use with a number: text of any level in, sealed bytes in the open out |
 | open | two uses without a number over the sealed bytes: *genuine* gives one public bit; *text* gives the text at the level of the secret, after the bit was tested |
 | tag, sign | one use without a number over public data |
+| check a tag | a release of its own whose value is one public bit, *genuine or not*. To reveal the expected tag and compare it in the open would give its sender, through time, a tag for his own text |
 | prepared key | round keys and tables are derived once and are a key of their own; `known_to:` and newness pass on |
 | start value of the numbers | derived together with the key and part of it; associated data stands before the text in the data of the use |
-| wrap | a seal whose data is another key, in `carries:` |
-| exchange | the own half is a `key[Exchange]`; its open half is a use without a number over a constant; the common key is `derive` with the other half as info and `known_to:` the other end |
+| wrap, unwrap | a seal whose data is another key, in `carries:`; *genuine* as above, then a derivation without `apart:`. A key out of a wrap (a ticket of TLS) seals after a derivation with a salt |
+| exchange | the own half is a `key[Exchange]` with `most: 1`, since two points can give one result; its open half is a use without a number over a constant; the common key is `derive` with the other half as info and `known_to:` the other end |
 | expand, extract, traffic keys | `derive` with info and a salt, one derivation for each purpose, never one key cut in two; each direction has its own info, so two ends never count numbers under one key |
 | hash | no key and no release: an ordinary total function |
 
 ### 3.3 A value drawn in this run
 
 `fresh[T]` is a `T` that the random source of this run wrote and nobody has read. It is linear, its only origin is
-`random.fresh::[T]()`, and it is consumed by one of three: `random.key(f)` makes the key of a purpose, `key.derive(...,
-salt: f)` a derived one and gives the salt back in the open, `f.publish()` an ordinary public number. So "drawn, and
-used once" is a type and not a sentence. The model says the same: a cell that was read is no longer a draw. A key is
-`New` when it was drawn or derived with a `fresh` in its history; only such a key takes part in a release with
-`number: .once`. A key from a file, a disk or another program opens, tags and derives.
+`random.fresh::[T]()`, and it is consumed by one of two: `random.key(f)` makes the key of a purpose, `f.publish()` a
+`salt[T]`, which everybody may read and nobody may write. `key.derive(..., salt: &s)` borrows one, so a random number
+that a hello has sent still serves when the keys are made. So "drawn, and used once" is a type and not a sentence. The
+model says the same: a key is made of a draw that nobody has read, a salt of one that nobody has changed. A key is `New`
+when it was drawn or derived with a salt in its history; only such a key takes part in a release with `number: .once`. A
+key from a file, a disk, a wrap or another program opens, tags and derives.
 
 ### 3.4 Purposes and parties as parameters
 
@@ -181,9 +186,12 @@ pub interface Tagger[P] { const TAG: usize; fn tag(key: &key[P], data: &[]u8, ta
 
 1. M₀.0c part 2: the leg, `draw`, `use`, `keyLoad`, `reveal`, `keyMake` in the core; the old instructions leave.
 2. SYNTAX.md section 13 gets the text of 3.7, with `Verifier` and `Tagger`; sections 12, 16, 18 their new parameters.
-3. The definitions of the ciphers as functions for clauses, checked against the published vectors at compile time.
+3. The definitions of the ciphers as functions for clauses, checked against the published vectors at compile time. An
+   exchange is the ladder of its standard. The multiple of the base point in a signature is defined as the sum over the
+   digits of the number, as fast code computes it, because its equality with doubling and adding needs that the addition
+   of points is associative, which clauses do not reach in reasonable size; the vectors test it.
 4. `std.crypto` in Gabbro: rounds of the hardware where the target has them, plain code elsewhere, one definition for
-   both.
+   both. Its steps are statements about values: powers of the key of GHASH and of Poly1305, limbs, prefixes of a hash.
 5. The names that programs use today (`crypto.Sealer`, `crypto.tag`, `exchange_begin`) stay the names in `std.crypto`;
    the examples change only where they name a purpose or a party.
 6. The old section goes when 4 passes. Until then the checker takes the present forms, whose meaning is an instance of
@@ -194,7 +202,7 @@ Step 2 comes only after step 1 is proved: the text follows the model.
 **Sectors.** Encrypting in place with the number of the sector (XTS) uses one number again for every new content, and
 the leg allows a number once with a key. So `std` opens sectors that others wrote with XTS, since opening takes no
 number of its own, and does not write them. What it writes has a format of its own: each start derives a key with a
-`fresh` salt, since a key from a disk seals nothing, and beside each sector stand its number, its tag and which salt was
+salt, since a key from a disk seals nothing, and beside each sector stand its number, its tag and which salt was
 used, so a changed sector is seen as well. There is no release for repeated numbers.
 
 ### 3.7 Sketch of section 13 of SYNTAX.md

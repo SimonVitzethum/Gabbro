@@ -67,7 +67,7 @@ Every leg is one guarantee of A and one of B. A leg missing on one side is open 
 | answer provenance | `askProvenance` | `askProvenance` |
 | constant-time comparison | `constTime` | `constTime` |
 | no downward flow | `noDownFlow` | `noDownFlow` |
-| use of keys: a number once with a key, a key for its purpose, no given key under a number (PERFECT-MODEL §8.9) | `keyHygienicAt` | `CryptoHygiene` |
+| use of keys: a number once with a key, a key for its purpose, no given key under a number, a revealed cell holds the value of its function (PERFECT-MODEL §8.9) | `keyHygienicAt` | `CryptoHygiene` |
 | erasure | `erasure` | `erasure` |
 | budgets | `budgetsMet` | `budgetsMet` |
 | order obligations | `required` | `required` |

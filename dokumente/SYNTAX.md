@@ -1261,9 +1261,10 @@ statement that is for the checker alone begins with `assert`, so nothing without
   `forall`, `sum_of`, `==>`, `old`. Code that uses such a value or name is refused [`check-impossible`].
 - *A predicate.* A function that returns such a value, `fn sorted(xs: &[]u32) -> bool`, is a function for clauses. It
   has no effect and no loop.
-- *A meaning.* So is a function with the result `integer`, a whole number without a width, which no variable, field or
-  parameter holds [`check-impossible`] (extension X35). It calls itself where the meaning is made of that of a part, and
-  stands in a clause for one step of its body: `meaning(text, i + 1)` is `meaning(text, i) * 10` and the last digit.
+- *A meaning.* So is a function with the result `integer`, a whole number without a width, which no variable, field
+  or parameter of code holds [`check-impossible`] (extension X35); a name of `assert let` and a parameter of a function
+  for clauses may. It calls itself where the meaning is made of that of a part, and stands in a clause for one step of
+  its body: `meaning(text, i + 1)` is `meaning(text, i) * 10` and the last digit.
 - *A statement about values.* A function without effect, result and failure is run by nobody. `assert sum_splits(xs,
   m);` gives its `ensures`, for which its `requires` are proven there; without `assert` the call is refused
   [`value-unused`]. In its body a loop with its `invariant` counts one element after the other, and a call of the
@@ -8069,7 +8070,13 @@ place holds what the same place of the other holds. Four side conditions complet
    - for `a >= 0` and `n > 0`: `a == (a / n) * n + a % n`, `0 <= a % n < n`, `a % n <= a` and `a / n <= a`; any other
      sign goes back to this one as the program computes it, toward zero: `-a / n == -(a / n)`, `-a % n == -(a % n)`, `a
      / -n == -(a / n)`, `a % -n == a % n`.
-   The *bounds* of a number are what the facts of its place leave for it.
+   - every identity of sums and products: both sides are multiplied out and compared, also after known equations were
+     added to them, each times a constant or a number that an `assert let` names for this. So limbs times limbs are the
+     product of the numbers they mean, and `x == q * p + y` gives the rest of `x * z` modulo `p`.
+
+   The same holds of words under `^`: two words that are built with `^`, `&` and shifts or rotations by constants, and
+   calls, are equal when both are the same `^` of the same parts at each bit. The *bounds* of a number are what the
+   facts of its place leave for it.
 4. The summand of a `sum_of` reads arrays at the index as a `body` does, or is a constant, `select(p, 1, 0)` to count.
 
 **Three kinds of facts.** What a clause can say about whole arrays is of the kind *order*, the properties with two
@@ -8462,7 +8469,7 @@ The extensions, in the order in which they are worth having:
 | X32 | copies by a driver | a row `copyExact`: the memory that a copy of a batch wrote on a named accelerator holds, when the batch has ended, what its source held when it began | indices in memory of a device behind a driver |
 | X33 | start of a program | a second flow of the compiler's own instructions over the memory of a held context, which reads one block, writes one word of it and ends in a program of the outside; its handle as an owner of the outside | `host.start` and `std.programs`; until then a program asks a service that runs, over a socket |
 | X34 | parts of a program | the relation between a core text and the interfaces of its parts, and the theorem that parts accepted against each other's interfaces, with one order of locks and one sum of budgets, make an accepted whole | libraries (21.6), changes that do not recheck users |
-| X35 | meanings | numbers without a width and functions that call themselves with a smaller measure, in the clauses of a core text: values that no register holds, defined by one step of the body, with a theorem that such a definition contradicts nothing | functions with the result `integer`, recursive functions in clauses (7.2) |
+| X35 | meanings | numbers without a width, also as parameters, and functions that call themselves with a smaller measure, in the clauses of a core text: values that no register holds, defined by one step of the body, with a theorem that such a definition contradicts nothing | functions with the result `integer`, recursive functions in clauses (7.2) |
 | X36 | a device in memory | a device whose registers are a cell of the program: a read and a write are accesses of an atomic there, and the outside does nothing to it | drivers under test, `in_memory:` (17.1) |
 | X20 | released loan | `grant` and `share` with the mark `released`, admitted where the context has a declared release for this holder | labelled memory for a device (13.2) |
 
