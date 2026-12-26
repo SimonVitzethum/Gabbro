@@ -265,6 +265,10 @@ does not need.
 | `fold`, `scan_add` of a group | n: over the lanes of a wave, then group memory | the same | the same; for whole numbers the subgroup operation |
 | `add` on floats | `global_atomic_add_f32` | atomic float message | where promised, else a loop |
 | `texture` | image instructions | sampler messages | operations of the intermediate form |
+| `rays` | n: `image_bvh_intersect_ray` for each node, the walk in the kernel | ray unit by its messages | ray unit where the vendor's compiler or the instructions of the family reach it, else n: a walk in the kernel |
+| `lane.regroup` | - | thread sorting unit | where promised |
+| `packing.unpack` | n: a kernel | n: a kernel | the copy unit where it unpacks, else n: a kernel |
+| `video` | the unit for video through its rings | the unit for video through its commands | the vendor's driver as a party |
 | dispatch | packet in a user queue | command in a ring or batch | queue of the vendor's driver as a party |
 | `.unified_memory` | on parts with one memory | on parts with one memory | where promised |
 
