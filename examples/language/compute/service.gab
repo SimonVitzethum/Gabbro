@@ -34,7 +34,7 @@ pub record Unit {
 
 pub fn open_unit(index: usize, values: &lent[[]f32, board.gpu, .read]) -> Unit else Failed
     requires index < accelerator.count_of::[board.gpu]() && values.len == WIDTH * WIDTH
-    uses allocate, machine, wait event
+    uses allocate, machine, wait event, dispatch values
 {
     let limit = time.seconds(1).from_now();
     let mut queue = accelerator.open::[board.gpu](index, slots: 8, until: limit)?;
