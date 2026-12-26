@@ -70,7 +70,7 @@ theorem Cast.Ok.tagged (O : Z.Ok img os hw W) (hn : ∀ c, ¬ (Z.img c).waits) :
     generalize ({ g with line := v } : Tale) = g₁ at h
     cases h <;> rfl
   born := fun ⟨e, h1, h2, _, h3, h4⟩ => by rw [h3, h4]; exact O.context e h1 h2
-  waits h := ⟨h.1, h.2.1, .rcx, h.2.2.1, h.2.2.2⟩
+  waits h := ⟨h.1, h.2.1, .rcx, h.2.2.1, h.2.2.2.1⟩
   awake h := Cast.awake O.host hn h
 
 variable {p : Prog}

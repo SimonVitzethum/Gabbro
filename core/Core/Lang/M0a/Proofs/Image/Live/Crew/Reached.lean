@@ -52,11 +52,12 @@ theorem run_snoc {u : SState} (h : SRun img os hw u tr s) (hs : SStep img.code o
   | nil => exact .cons hs (.nil _)
   | cons h1 _ ih => exact .cons h1 (ih hs)
 
-/-- The only thread after a start of the machine has a rank. -/
+/-- The only thread after a start of the machine tells the first tale and has a rank. -/
 theorem Going.fresh (H : Going img os hw W G tag g) {r : GReg → Nat} {fl : Flags} (h : Kept tr img os W S D B s)
-    (h1 : Fresh.Alone os W S s r fl) : ∃ R, Rated tr img os hw W G tag R S D B s := by
+    (h1 : Fresh.Alone os W S s r fl) : ∃ R : Rates Γ, (∀ k, R.tale k = g) ∧
+      Rated tr img os hw W G tag R S D B s := by
   obtain ⟨q, f, h2⟩ := H.begins r fl _ h1.meets
-  refine ⟨⟨fun _ => g, fun _ => q, fun _ => f⟩, h, fun k ⟨t, h3, _⟩ => ?_, fun k t h3 _ => ?_⟩
+  refine ⟨⟨fun _ => g, fun _ => q, fun _ => f⟩, fun _ => rfl, h, fun k ⟨t, h3, _⟩ => ?_, fun k t h3 _ => ?_⟩
   · obtain ⟨rfl, _⟩ := h1.only k t h3
     exact h2
   · obtain ⟨_, rfl⟩ := h1.only k t h3
@@ -71,13 +72,21 @@ theorem Reached.next (H : Going img os hw W G tag g) (h : Reached tr img os hw W
   let ⟨R', S', D', B', h1, h2⟩ := h.rated.goes H.home H.tagged hs he
   ⟨R', S', D', B', ⟨run_snoc h.run hs, quiet_snoc h.quiet (.inr he), h1⟩, h2⟩
 
-/-- And so does a crash. -/
+/-- And so does a crash, after which one thread is there, which tells the first tale. -/
+theorem Reached.fell (H : Going img os hw W G tag g) (h : Reached tr img os hw W G tag R S D B s)
+    (hs : SStep img.code os hw s .crash s') : ∃ (R' : Rates Γ) (S' : Nat → Sight) (D' : Nat → Deal) (B' : Book)
+      (r : GReg → Nat) (fl : Flags),
+      Reached (tr ++ [(s, .crash)]) img os hw W G tag R' S' D' B' s' ∧ (∀ k, R'.tale k = g) ∧
+        Fresh.Alone os W S' s' r fl :=
+  let ⟨S', D', B', h1, h2⟩ := h.rated.kept.crash H.home hs
+  let ⟨R', h4, h3⟩ := H.fresh h1 h2
+  ⟨R', S', D', B', _, _, ⟨run_snoc h.run hs, quiet_snoc h.quiet (.inl rfl), h3⟩, h4, h2⟩
+
 theorem Reached.fall (H : Going img os hw W G tag g) (h : Reached tr img os hw W G tag R S D B s)
     (hs : SStep img.code os hw s .crash s') : ∃ R' S' D' B',
       Reached (tr ++ [(s, .crash)]) img os hw W G tag R' S' D' B' s' :=
-  let ⟨S', D', B', h1, h2⟩ := h.rated.kept.crash H.home hs
-  let ⟨R', h3⟩ := H.fresh h1 h2
-  ⟨R', S', D', B', run_snoc h.run hs, quiet_snoc h.quiet (.inl rfl), h3⟩
+  let ⟨R', S', D', B', _, _, h1, _⟩ := h.fell H hs
+  ⟨R', S', D', B', h1⟩
 
 /-- Every step of the image is tame or a crash. -/
 theorem Reached.tame (H : Going img os hw W G tag g) (h : Reached tr img os hw W G tag R S D B s)
@@ -90,11 +99,18 @@ theorem Reached.tame (H : Going img os hw W G tag g) (h : Reached tr img os hw W
   subst h3
   exact (h.rated.fates H.tagged h4).1
 
+/-- **At the start** one thread is there, which tells the first tale. -/
+theorem Going.begun (H : Going img os hw W G tag g) : ∃ (R : Rates Γ) (S : Nat → Sight) (D : Nat → Deal) (B : Book)
+    (r : GReg → Nat) (fl : Flags), Reached [] img os hw W G tag R S D B (SState.start os) ∧ (∀ k, R.tale k = g) ∧
+      Fresh.Alone os W S (SState.start os) r fl :=
+  let ⟨S, D, B, h1, h2⟩ := Kept.first H.home
+  let ⟨R, h4, h3⟩ := H.fresh h1 h2
+  ⟨R, S, D, B, _, _, ⟨.nil _, nofun, h3⟩, h4, h2⟩
+
 theorem Going.first (H : Going img os hw W G tag g) : ∃ R S D B,
     Reached [] img os hw W G tag R S D B (SState.start os) :=
-  let ⟨S, D, B, h1, h2⟩ := Kept.first H.home
-  let ⟨R, h3⟩ := H.fresh h1 h2
-  ⟨R, S, D, B, .nil _, nofun, h3⟩
+  let ⟨R, S, D, B, _, _, h1, _⟩ := H.begun
+  ⟨R, S, D, B, h1⟩
 
 /-- **Every run of the image has ranks for its threads.** -/
 theorem Going.reached (H : Going img os hw W G tag g) (hr : SRun img os hw (SState.start os) tr s)
