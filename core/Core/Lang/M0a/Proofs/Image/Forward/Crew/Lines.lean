@@ -30,22 +30,23 @@ structure Paces (img : S.SImage) (os : S.Os) (hw : S.SHw) (u : Mid) (σ τ : Sig
   ctx : g'.ctx = c
   kids : g'.kids = J
   line : Relation.ReflTransGen Hush g'.line u
-  granted : g'.due = .granted → d = .granted ∨ ∃ a, Asks img σ none commitCall a ∧ τ.t.reg .rax = committed
+  due : g'.due = .no ∨ g'.due = .left ∨ g'.due = d ∨
+    g'.due = .granted ∧ ∃ a, Asks img σ none commitCall a ∧ τ.t.reg .rax = committed
   marks : ∃ mk, Reveals img os hw σ τ o c [] mk ∧ mk ++ owe g'.due = owe d
   keeps : ∀ l, img.ann σ.t.rip ≠ some (.release l)
   calls : img.code σ.t.rip = some .syscall → σ.t.reg .rax ≠ 3
 
 theorem Paces.bears {m : S.SOp} {d' : Due} (h : Bears img σ m) (hm : ∀ l, m ≠ .release l)
     (h1 : Relation.ReflTransGen Hush v u) (h2 : (sMarkOf (m.read σ.t)).toList ++ owe d' = owe d)
-    (h3 : d' = .granted → d = .granted) : Paces img os hw u σ τ .on c J d ⟨c, J, v, d'⟩ :=
-  ⟨rfl, rfl, rfl, h1, fun h => .inl (h3 h), ⟨_, h.reveals, h2⟩,
+    (h3 : d' = .no ∨ d' = .left ∨ d' = d) : Paces img os hw u σ τ .on c J d ⟨c, J, v, d'⟩ :=
+  ⟨rfl, rfl, rfl, h1, h3.imp id fun h => h.imp id .inl, ⟨_, h.reveals, h2⟩,
     fun l h' => hm l (Option.some.inj (h.ann.symm.trans h')), fun h' => absurd h' h.code⟩
 
 theorem Paces.asks {n a : Nat} {d' : Due} (H : Hosted img os hw) (h : Asks img σ none n a)
     (hn : n = 2 ∨ n = 10 ∨ n = commitCall) (h1 : Relation.ReflTransGen Hush v u) (h2 : owe d' = owe d)
-    (h3 : d' = .granted → n = commitCall ∧ τ.t.reg .rax = committed) :
+    (h3 : d' = .no ∨ d' = .granted ∧ n = commitCall ∧ τ.t.reg .rax = committed) :
     Paces img os hw u σ τ .on c J d ⟨c, J, v, d'⟩ :=
-  ⟨rfl, rfl, rfl, h1, fun h' => .inr ⟨a, (h3 h').1 ▸ h, (h3 h').2⟩,
+  ⟨rfl, rfl, rfl, h1, h3.elim .inl fun h' => .inr (.inr (.inr ⟨h'.1, a, h'.2.1 ▸ h, h'.2.2⟩)),
     ⟨_, h.plain H (hn.imp id fun h => .inr (h.imp id .inr)), h2⟩,
     fun l h' => (nomatch h.ann.symm.trans h'), fun _ h' => by
       rcases hn with rfl | rfl | rfl <;> cases h.num.symm.trans h'⟩
@@ -97,13 +98,13 @@ theorem _root_.Gabbro.Core.Lang.M0a.OnS.Cast.Acts.paces (H : Hosted img os hw) (
   cases ha with
   | held h1 h2 h3 => exact .inr (.inl (Shut.at_ hv h3 id nofun))
   | drop h1 h2 h3 h4 => exact .inr (.inl (Shut.at_ hv h4 id nofun))
-  | given h1 h2 h3 => exact .inl (.bears h1 nofun hv (by rw [room_read h3]; rfl) nofun)
+  | given h1 h2 h3 => exact .inl (.bears h1 nofun hv (by rw [room_read h3]; rfl) (.inl rfl))
   | @enter _ _ _ r l h1 =>
-    refine .inl (.bears h1 nofun hv ?_ nofun)
+    refine .inl (.bears h1 nofun hv ?_ (.inl rfl))
     rw [show sMarkOf ((Gabbro.Core.S.SOp.alloc r l 0 Gabbro.Core.S.privateKind 0).read σ.t) = none from if_pos rfl]
     rfl
-  | leave h1 => exact .inl (.bears h1 nofun hv rfl nofun)
-  | lent h1 => exact .inl (.bears h1 nofun hv rfl id)
+  | leave h1 => exact .inl (.bears h1 nofun hv rfl (.inr (.inl rfl)))
+  | lent h1 => exact .inl (.bears h1 nofun hv rfl (.inr (.inr rfl)))
   | noted h1 h2 h3 =>
     refine .inr (.inl ?_)
     cases h3 with
@@ -120,10 +121,10 @@ theorem _root_.Gabbro.Core.Lang.M0a.OnS.Cast.Acts.paces (H : Hosted img os hw) (
     | room _ _ h4 => exact Nat.le_trans (Nat.le_add_left _ _) h4.2.2
   | @noRoom _ _ _ v' n h1 h2 h3 =>
     by_cases h4 : mapWords < n
-    · exact .inl (.asks H h1 (.inl rfl) (hu.past hv h3 h4) rfl nofun)
+    · exact .inl (.asks H h1 (.inl rfl) (hu.past hv h3 h4) rfl (.inl rfl))
     · exact .inr (.inl (Shut.at_ hv h3 h4 nofun))
-  | unmap h1 => exact .inl (.asks H h1 (.inr (.inl rfl)) hv rfl nofun)
-  | asked h1 h2 => exact .inl (.asks H h1 (.inr (.inr rfl)) hv rfl fun _ => ⟨rfl, h2⟩)
+  | unmap h1 => exact .inl (.asks H h1 (.inr (.inl rfl)) hv rfl (.inl rfl))
+  | asked h1 h2 => exact .inl (.asks H h1 (.inr (.inr rfl)) hv rfl (.inr ⟨rfl, rfl, h2⟩))
   | denied h1 _ h2 => cases h2 with | place => exact .inr (.inl (Shut.more hv nofun))
   | send h1 _ _ _ _ h2 => exact .inr (.inl (Shut.at_ hv h2 id nofun))
   | look h1 _ h2 | miss h1 _ h2 | wait h1 h2 | intr h1 h2 => exact .inr (.inl (Shut.at_ hv h2 id nofun))

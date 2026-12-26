@@ -97,7 +97,6 @@ public import Core.Lang.M0a.Proofs.Image.Forward.Crew.Twin
 public import Core.Lang.M0a.Proofs.Image.Forward.Crew.Host
 public import Core.Lang.M0a.Proofs.Image.Forward.Crew.Strides
 public import Core.Lang.M0a.Proofs.Image.Forward.Crew.Handy
-public import Core.Lang.M0a.Proofs.Image.Forward.Crew.Mate
-public import Core.Lang.M0a.Proofs.Image.Forward.Crew.Rife
+public import Core.Lang.M0a.Proofs.Image.Forward.Crew.Played
 public import Core.Lang.M0a.Proofs.Image.Live.Crew.Led
 public import Core.Lang.M0a.Proofs.Image.Live.Crew.Drives
