@@ -248,7 +248,12 @@ pub fn field_place_of_value(f: &mut FnCtx, v: &Val, name: &str, line: i64) -> R<
     };
     let fields = field_types(&f.cx.p, &bt).ok_or_else(|| notr(&format!("field {name} of {}", show(&bt)), line))?;
     let mut idx = fields.iter().position(|x| x.0 == name).ok_or_else(|| notr(&format!("field {name}"), line))?;
-    let fty = fields[idx].1.clone();
+    let mut fty = fields[idx].1.clone();
+    if name == "arguments" && ntype(&bt) == "NotStarted" {
+        if let Some(tup) = super::types::started_arguments_ty(&f.cx.p, &bt) {
+            fty = tup;
+        }
+    }
     let raw_idx = idx;
     if let Some(di) = tdecl(&bt) {
         if &*f.cx.p.d(di).kind == "layout" {

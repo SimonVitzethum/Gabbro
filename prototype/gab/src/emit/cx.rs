@@ -169,9 +169,42 @@ impl Cx {
         for (k, v) in bind {
             full.entry(k.clone()).or_insert_with(|| v.clone());
         }
+        // Generic variables the signature mentions key the instance even when
+        // the declaration does not spell them (implicit generics): two
+        // substitutions of such a variable are two different functions.
+        fn var_names(t: &Ty, out: &mut Vec<String>) {
+            match &*plain(t) {
+                Tk::G(g) | Tk::C(g) => {
+                    let n = g.to_string();
+                    if !out.contains(&n) {
+                        out.push(n);
+                    }
+                }
+                Tk::N(_, a, ..) => {
+                    for x in a {
+                        var_names(x, out);
+                    }
+                }
+                Tk::R(_, x) | Tk::S(x) | Tk::D(x) | Tk::A(_, x) => var_names(x, out),
+                Tk::Tup(v) => {
+                    for x in v {
+                        var_names(&x.1, out);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let mut sig_vars: Vec<String> = Vec::new();
+        for (_, t) in &sig.0 {
+            var_names(t, &mut sig_vars);
+        }
+        var_names(&sig.1, &mut sig_vars);
+        if let Some(e) = &sig.2 {
+            var_names(e, &mut sig_vars);
+        }
         let mut key_parts: Vec<String> = full
             .iter()
-            .filter(|(k, _)| d.gens.iter().any(|(g, _)| &**g == *k) || &**k == "Self")
+            .filter(|(k, _)| d.gens.iter().any(|(g, _)| &**g == *k) || &**k == "Self" || sig_vars.iter().any(|v| v == &**k))
             .map(|(k, v)| format!("{k}={}", show(v)))
             .collect();
         key_parts.sort(); // a map's order must not mint a second instance of one function

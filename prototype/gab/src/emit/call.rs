@@ -219,6 +219,34 @@ pub fn resolve_call(f: &mut FnCtx, e: &Ex, c: &Call) -> R<CallTarget> {
                     }
                 }
             }
+            // `e.arguments.x` stands typed `any` in the typed program: the
+            // field's true type is the entry parameter's, named by the
+            // failure type. Resolve the method on that type.
+            if matches!(&*plain(&st), Tk::Any) {
+                if let K::Fld(args_e, fname) = &recv.k {
+                    let mut root_ty = args_e.ty.clone();
+                    if let K::Fld(rb, _) = &args_e.k {
+                        root_ty = rb.ty.clone();
+                    }
+                    if let Some(at) = root_ty {
+                        let at = f.subst(&at);
+                        if let Some(tup) = super::types::started_arguments_ty(&f.cx.p, &at) {
+                            if let Tk::Tup(parts) = &*plain(&tup) {
+                                if let Some((_, fty)) = parts.iter().find(|x| &*x.0 == &**fname) {
+                                    if let Some(di) = f.cx.p.method(fty, name) {
+                                        let mut bind = bind_of(f, c);
+                                        bind.entry("Self".to_string()).or_insert(plain(fty));
+                                        if f.cx.p.d(di).body.is_some() {
+                                            return Ok(CallTarget::Direct(di, bind));
+                                        }
+                                        return Ok(CallTarget::Runtime(di));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             return Err(notr(&format!("method {name} of {}", show(&d)), e.l));
         }
     }

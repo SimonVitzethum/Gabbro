@@ -1147,8 +1147,12 @@ fn stmt_with(f: &mut FnCtx, s: &S, guards: &[(Option<Str>, Ex)], b: &Blk, e: &Op
             let off = f.ins(&format!("mul i64 {idx}, 8"));
             let off2 = f.ins(&format!("add i64 {off}, 24"));
             let tp = f.ins(&format!("getelementptr i8, ptr {sp}, i64 {off2}"));
-            let tid = f.ins(&format!("load i64, ptr {tp}"));
+            // The slot holds the started thread's record (first word: its
+            // thread number); join it, then give the record back.
+            let jobrec = f.ins(&format!("load ptr, ptr {tp}"));
+            let tid = f.ins(&format!("load i64, ptr {jobrec}"));
             f.emit(format!("call i32 @pthread_join(i64 {tid}, ptr null)"));
+            f.emit(format!("call void @gab_free(ptr {jobrec})"));
             let idx1 = f.ins(&format!("add i64 {idx}, 1"));
             f.emit(format!("store i64 {idx1}, ptr {curp}"));
             f.br(&head);

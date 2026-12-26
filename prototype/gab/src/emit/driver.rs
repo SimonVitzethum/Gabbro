@@ -1328,12 +1328,27 @@ pub fn emit(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
         format!("{stem}.ll")
     });
     if out_path == "-" {
+        // The text still goes through the verifier (via a scratch file)
+        // before it is handed out; a refusal prints nothing.
+        let scratch = out_dir().join(format!("emit-stdout-{}.ll", std::process::id()));
+        if std::fs::write(&scratch, &text).is_ok() {
+            if let Err(e) = verify_ll(scratch.to_str().unwrap_or("")) {
+                eprintln!("{e}");
+                return false;
+            }
+        }
         println!("{text}");
         return cx.errors.is_empty();
     }
     if let Err(e) = std::fs::write(&out_path, &text) {
         eprintln!("{out_path}: {e}");
         return false;
+    }
+    if cli.target != Target::Ptx {
+        if let Err(e) = verify_ll(&out_path) {
+            eprintln!("{e}");
+            return false;
+        }
     }
     eprintln!("wrote {out_path} ({} functions)", cx.fns.len());
     if cli.target == Target::Ptx {
@@ -1367,10 +1382,64 @@ fn clang() -> String {
 fn llc() -> String {
     tool_path("GAB_LLC", &["/usr/lib/llvm-19/bin/llc", "/usr/lib/llvm-19/bin/llc-19", "/usr/bin/llc-19", "llc-19", "llc"])
 }
+fn opt_tool() -> String {
+    tool_path("GAB_OPT", &["/usr/lib/llvm-19/bin/opt", "/usr/lib/llvm-19/bin/opt-19", "/usr/bin/opt-19", "opt-19", "opt"])
+}
+
+/// Every LLVM text gab writes goes through LLVM's verifier before it is
+/// compiled (host and device alike): a malformed module -- a phi whose
+/// labels do not match its predecessors, say -- stops the build here with
+/// the verifier's own words, instead of reaching a compiler that may or
+/// may not notice. The opt binary must be the same LLVM series as the
+/// clang/llc that compiles the text.
+fn verify_ll(ll: &str) -> Result<(), String> {
+    let out = Command::new(opt_tool())
+        .args(["-passes=verify", "-disable-output", ll])
+        .output()
+        .map_err(|e| format!("verifier {} not run: {e}", opt_tool()))?;
+    if out.status.success() {
+        Ok(())
+    } else {
+        Err(format!(
+            "LLVM verifier refused {ll}:\n{}",
+            String::from_utf8_lossy(&out.stderr).chars().take(3000).collect::<String>()
+        ))
+    }
+}
 
 fn run_llc(ll: &str, ptx: &str) -> Result<(), String> {
+    verify_ll(ll)?;
+    // The device pipeline: every user function that is not recursive is marked
+    // `alwaysinline` in the text (the kernel wrappers and the runtime helpers
+    // keep their shape), then opt runs always-inline, infer-address-spaces and
+    // SROA, an O3 pipeline, and infer-address-spaces and SROA again, and drops
+    // what is then unreferenced. Inlining the device functions puts their
+    // parameters in registers instead of memory and lets the generic pointers
+    // they took become the address space they came from; convergent calls
+    // (barriers, ballots) stay calls, as the PTX shows.
+    let text = std::fs::read_to_string(ll).map_err(|e| format!("cannot read {ll}: {e}"))?;
+    let marked = mark_alwaysinline(&text);
+    let marked_path = format!("{}.ai.ll", ll.trim_end_matches(".ll"));
+    std::fs::write(&marked_path, &marked).map_err(|e| format!("cannot write {marked_path}: {e}"))?;
+    let opt_path = format!("{}.opt.ll", ll.trim_end_matches(".ll"));
+    let out = Command::new(opt_tool())
+        .args([
+            "-passes=always-inline,infer-address-spaces,sroa,default<O3>,infer-address-spaces,sroa,globaldce",
+            "-S",
+            &marked_path,
+            "-o",
+            &opt_path,
+        ])
+        .output()
+        .map_err(|e| format!("device opt {} not run: {e}", opt_tool()))?;
+    if !out.status.success() {
+        return Err(format!(
+            "device opt refused {marked_path}:\n{}",
+            String::from_utf8_lossy(&out.stderr).chars().take(3000).collect::<String>()
+        ));
+    }
     let out = Command::new(llc())
-        .args(["-march=nvptx64", "-mcpu=sm_90", ll, "-o", ptx])
+        .args(["-march=nvptx64", "-mcpu=sm_90", &opt_path, "-o", ptx])
         .output()
         .map_err(|e| e.to_string())?;
     if out.status.success() {
@@ -1378,6 +1447,51 @@ fn run_llc(ll: &str, ptx: &str) -> Result<(), String> {
     } else {
         Err(String::from_utf8_lossy(&out.stderr).chars().take(2000).collect())
     }
+}
+
+/// Mark every non-recursive user function `alwaysinline` in the emitted text:
+/// a user function is a `gab_f<decl>...` name (kernel wrappers are
+/// `gab_kernel_...`, runtime helpers carry their own names). Recursion is
+/// reachability in the text's own call graph, indirect callers included, so a
+/// self-calling shape through a function value never forces inlining.
+fn mark_alwaysinline(text: &str) -> String {
+    let (graph, indirect) = call_graph(text);
+    let reaches_self = |name: &str| -> bool {
+        let mut seen: Vec<String> = vec![];
+        let mut stack: Vec<String> = graph.get(name).cloned().unwrap_or_default();
+        while let Some(n) = stack.pop() {
+            if n == name {
+                return true;
+            }
+            if seen.contains(&n) {
+                continue;
+            }
+            seen.push(n.clone());
+            if let Some(next) = graph.get(&n) {
+                stack.extend(next.iter().cloned());
+            }
+        }
+        false
+    };
+    let mut out = String::with_capacity(text.len());
+    for line in text.lines() {
+        if line.starts_with("define internal ") && line.contains(" inlinehint") {
+            let name = line
+                .split('@')
+                .nth(1)
+                .and_then(|r| r.split(|c: char| c == '(' || c == ' ').next())
+                .unwrap_or("");
+            let is_user = name.strip_prefix("gab_f").map_or(false, |r| r.starts_with(|c: char| c.is_ascii_digit()));
+            if is_user && !indirect.contains(name) && !reaches_self(name) {
+                out.push_str(&line.replace(" inlinehint", " alwaysinline"));
+                out.push('\n');
+                continue;
+            }
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    out
 }
 
 fn out_dir() -> std::path::PathBuf {
@@ -1484,6 +1598,8 @@ const LIBC_FRAMES: &[(&str, u64)] = &[
     ("sched_yield", 0),
     ("pthread_create", 0),
     ("pthread_join", 0),
+    ("pthread_tryjoin_np", 0),
+    ("__errno_location", 0),
     ("pthread_attr_init", 0),
     ("pthread_attr_setstacksize", 0),
     ("pthread_attr_destroy", 0),
@@ -1639,6 +1755,7 @@ fn compile_to(ll_text: &str, llp: &std::path::Path, exe: &std::path::Path, opt: 
         _ => ll_text,
     };
     std::fs::write(llp, ll_text).map_err(|e| e.to_string())?;
+    verify_ll(llp.to_str().unwrap_or(""))?;
     if let Some(parent) = exe.parent() {
         if !parent.as_os_str().is_empty() {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -1876,13 +1993,36 @@ pub fn build_prog(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
         eprintln!("usage: gab build PROJECT-FILE -o BINARY [--release] [--check] [--asan|--tsan] [--refused-too]");
         return false;
     };
-    let files = match project_files(&project) {
+    let mut files = match project_files(&project) {
         Ok(f) => f,
         Err(e) => {
             eprintln!("build: {e}");
             return false;
         }
     };
+    // A project names its programs: build those entry files, and let the
+    // checker load their modules as a program build does. (Giving every
+    // file of the source folder would name each module by its full path,
+    // and no `use` of the project would find it.)
+    {
+        let text = std::fs::read_to_string(&project).unwrap_or_default();
+        if text.contains(": project(") {
+            let root = std::path::Path::new(&project).parent().map(|p| p.to_path_buf()).unwrap_or_default();
+            let source = crate::base::rx::rx(r#"source:\s*"([^"]*)""#).cap(&text).map(|c| c.g(1).to_string()).unwrap_or_else(|| ".".into());
+            let src_root = root.join(&source);
+            let entries: Vec<String> = crate::base::rx::rx(r#"project\.Program\(file:\s*"([^"]+)""#)
+                .all(&text)
+                .iter()
+                .map(|c| c.g(1).to_string())
+                .collect();
+            if !entries.is_empty() {
+                files = entries
+                    .iter()
+                    .map(|e| src_root.join(format!("{e}.gab")).to_string_lossy().into_owned())
+                    .collect();
+            }
+        }
+    }
     let out = out.unwrap_or_else(|| {
         let text = std::fs::read_to_string(&project).unwrap_or_default();
         let entry = crate::base::rx::rx(r#"project\.Program\(file:\s*"([^"]+)""#).cap(&text).map(|c| c.g(1).to_string());

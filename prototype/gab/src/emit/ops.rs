@@ -422,7 +422,7 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
             let buf = ptr_of_value(f, &rv);
             let nv = value(f, &c.a[1].1)?;
             let n = as_i64(f, &nv)?;
-            f.emit(format!("atomicrmw add ptr {buf}, i64 {n} monotonic"));
+            f.emit(format!("atomicrmw add ptr {buf}, i64 {n} {}monotonic", atom_scope(f, "monotonic")));
             Ok(ok_wrap(ty.clone(), "0".into()))
         }
         ("per_cpu", "total") => {
@@ -570,7 +570,7 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
             Ok(ok_wrap(ty.clone(), p))
         }
         ("appender", "reserve") => appender_reserve(f, e, c, ty),
-        ("appender", "reserve_in_order") => appender_reserve(f, e, c, ty),
+        ("appender", "reserve_in_order") => appender_reserve_ordered(f, e, c, ty),
         ("appender", "take_back") => appender_take_back(f, e, c, ty),
         ("appender", "finish") => appender_finish(f, e, c, ty),
         ("appender", "of") => appender_of(f, e, c, ty),
@@ -1658,7 +1658,13 @@ fn grid_scan(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, mode: &str) -> R<Val> {
     let xv = value(f, &c.a[0].1)?;
     let cv = convert_val(f, xv, &elem, e.l)?;
     let inclusive = c.a.iter().any(|x| matches!(&x.1.k, K::Dot(n) if n.contains("incl")));
-    let excl = group_scan_impl(f, e, c, ty, false, mode, &elem, &cv, false)?;
+    grid_scan_impl(f, e, c, ty, mode, &elem, &cv, inclusive)
+}
+
+/// The whole-grid scan of `grid_scan` over a value the caller already holds:
+/// `appender.reserve_in_order` scans its counts with it.
+fn grid_scan_impl(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, mode: &str, elem: &Ty, cv: &Val, inclusive: bool) -> R<Val> {
+    let excl = group_scan_impl(f, e, c, ty, false, mode, elem, cv, false)?;
     let total = group_reduce_impl(f, e, c, ty, false, mode, &elem, &cv)?;
     let elt = f.cx.llty(&plain(&elem))?;
     let esize = size_align(&f.cx.p, &plain(&elem), 0).map(|x| x.0).unwrap_or(8).max(1);
@@ -1998,6 +2004,19 @@ fn both_locks(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     Ok(out)
 }
 
+/// The syncscope a relaxed atomic carries on PTX: without one the atomic
+/// stands at `.sys` scope, the slowest the card has. The places that emit
+/// relaxed atomics here name card memory (kernel parameters, the appender,
+/// counters), so the scope is `device`; stronger orders keep the default,
+/// the language text asking for more. The host way takes no scope.
+fn atom_scope(f: &FnCtx, order: &str) -> &'static str {
+    if f.cx.is_ptx() && order == "monotonic" {
+        "syncscope(\"device\") "
+    } else {
+        ""
+    }
+}
+
 fn order_of(args: &[Ex]) -> &'static str {
     for a in args {
         if let K::Dot(n) = &a.k {
@@ -2185,6 +2204,7 @@ fn atomic_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
     };
     let lt = agg_word.clone().unwrap_or_else(|| f.cx.llty(&it).unwrap_or_default());
     let order = order_of(&c.a.iter().map(|x| x.1.clone()).collect::<Vec<_>>());
+    let scope = atom_scope(f, order);
     // A word access to an aggregate element is naturally aligned: elements lie a word apart.
     let align = if agg_word.is_some() {
         size_align(&f.cx.p, &it, 0).map(|x| x.0).unwrap_or(1)
@@ -2212,10 +2232,13 @@ fn atomic_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
     };
     match name {
         "load" => {
-            let r = if f.cx.is_ptx() {
-                let r = f.ins(&format!("load volatile {ilt}, ptr {base}"));
-
-                r
+            // On PTX a relaxed load is a plain device-scoped atomic load (a
+            // 32/64-bit word needs no volatile to stay one access); stronger
+            // orders keep the volatile load NVPTX selects for them here.
+            let r = if f.cx.is_ptx() && order == "monotonic" {
+                f.ins(&format!("load atomic {ilt}, ptr {base} {}monotonic, align {align}", atom_scope(f, order)))
+            } else if f.cx.is_ptx() {
+                f.ins(&format!("load volatile {ilt}, ptr {base}"))
             } else {
                 f.ins(&format!("load atomic {ilt}, ptr {base} {order}, align {align}"))
             };
@@ -2230,8 +2253,9 @@ fn atomic_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
         }
         "store" => {
             let v = arg_val8(f, 0)?;
-            if f.cx.is_ptx() {
-
+            if f.cx.is_ptx() && order == "monotonic" {
+                f.emit(format!("store atomic {ilt} {v}, ptr {base} {}monotonic, align {align}", atom_scope(f, order)));
+            } else if f.cx.is_ptx() {
                 f.emit(format!("store volatile {ilt} {v}, ptr {base}"));
             } else {
                 f.emit(format!("store atomic {ilt} {v}, ptr {base} {order}, align {align}"));
@@ -2240,7 +2264,7 @@ fn atomic_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
         }
         "swap" => {
             let v = arg_val8(f, 0)?;
-            let r = f.ins(&format!("atomicrmw xchg ptr {base}, {ilt} {v} {order}"));
+            let r = f.ins(&format!("atomicrmw xchg ptr {base}, {ilt} {v} {scope}{order}"));
             let r = if lt == "i1" { f.ins(&format!("trunc i8 {r} to i1")) } else { r };
             if agg_word.is_some() {
                 let slot = temp(f, &it)?;
@@ -2258,7 +2282,7 @@ fn atomic_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
             } else {
                 "sub"
             };
-            let r = f.ins(&format!("atomicrmw {op} ptr {base}, {ilt} {v} {order}"));
+            let r = f.ins(&format!("atomicrmw {op} ptr {base}, {ilt} {v} {scope}{order}"));
             let r = if lt == "i1" { f.ins(&format!("trunc i8 {r} to i1")) } else { r };
             if agg_word.is_some() {
                 let slot = temp(f, &it)?;
@@ -2276,7 +2300,7 @@ fn atomic_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
                 "fetch_or" => "or",
                 _ => "xor",
             };
-            let r = f.ins(&format!("atomicrmw {op} ptr {base}, {ilt} {v} {order}"));
+            let r = f.ins(&format!("atomicrmw {op} ptr {base}, {ilt} {v} {scope}{order}"));
             let r = if lt == "i1" { f.ins(&format!("trunc i8 {r} to i1")) } else { r };
             if agg_word.is_some() {
                 let slot = temp(f, &it)?;
@@ -2288,7 +2312,7 @@ fn atomic_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
         "compare_exchange" | "compare_exchange_weak" => {
             let exp = arg_val8(f, 0)?;
             let des = arg_val8(f, 1)?;
-            let r = f.ins(&format!("cmpxchg ptr {base}, {ilt} {exp}, {ilt} {des} {order} monotonic"));
+            let r = f.ins(&format!("cmpxchg ptr {base}, {ilt} {exp}, {ilt} {des} {scope}{order} monotonic"));
             let old = f.ins(&format!("extractvalue {{ {ilt}, i1 }} {r}, 0"));
             let old = if lt == "i1" { f.ins(&format!("trunc i8 {old} to i1")) } else { old };
             let ok = f.ins(&format!("extractvalue {{ {lt}, i1 }} {r}, 1"));
@@ -2319,7 +2343,7 @@ fn atomic_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
             let bit = arg_val(f, 0)?;
             let mask = f.ins(&format!("shl {lt} 1, {bit}"));
             let _ = mask;
-            let r = f.ins(&format!("load atomic {lt}, ptr {base} {order}, align {align}"));
+            let r = f.ins(&format!("load atomic {lt}, ptr {base} {scope}{order}, align {align}"));
             Ok(ok_wrap(ty.clone(), r))
         }
         "wait_while" => {
@@ -3077,7 +3101,7 @@ pub fn exec_new_buf(f: &mut FnCtx) -> String {
     if f.cx.helper_seen.insert("gab_exec_seq".into()) {
         f.cx.helpers.push("@gab_exec_seq = global i64 0".into());
     }
-    let old = f.ins("atomicrmw add ptr @gab_exec_seq, i64 1 monotonic");
+    let old = f.ins(&format!("atomicrmw add ptr @gab_exec_seq, i64 1 {}monotonic", atom_scope(f, "monotonic")));
     let num = f.ins(&format!("add i64 {old}, 1"));
     let at = exec_at(f, &buf, 0);
     f.emit(format!("store i64 {num}, ptr {at}"));
@@ -3317,8 +3341,12 @@ fn started_wait(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
         let mut out2 = out;
         out2.fail = Some((et, ev));
         out2.fail_flag = Some(flag);
+        // `wait` consumes the handle (`self: Self`): the record is done
+        // once the result, flag and error above are copied out.
+        f.emit(format!("call void @gab_free(ptr {rec})"));
         return Ok(out2);
     }
+    f.emit(format!("call void @gab_free(ptr {rec})"));
     Ok(out)
 }
 
@@ -3611,17 +3639,27 @@ pub fn start_worker(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let tramp = trampoline(f, ii);
     let r = f.ins(&format!("call i32 @gab_spawn(ptr {rec}, ptr @{tramp}, ptr {rec})"));
     let failed = f.ins(&format!("icmp ne i32 {r}, 0"));
+    // A spawn that did not start owns its record for nobody: give it back
+    // here (`wait` and the scope-end join give back the started ones).
+    let spawnfail_bb = f.new_bb("spawnfail");
+    let spawnok_bb = f.new_bb("spawnok");
+    f.cbr(&failed, &spawnfail_bb, &spawnok_bb);
+    f.start_bb(&spawnfail_bb);
+    f.emit(format!("call void @gab_free(ptr {rec})"));
+    f.br(&spawnok_bb);
+    f.start_bb(&spawnok_bb);
     if let Some(sp) = &scope_ptr {
         let add_bb = f.new_bb("scopeadd");
         let done_bb = f.new_bb("scopedone");
         f.cbr(&failed, &done_bb, &add_bb);
         f.start_bb(&add_bb);
-        let tid = f.ins(&format!("load i64, ptr {rec}"));
+        // The slot holds the record itself (its first word is the thread
+        // number); the scope-end join reads it back and frees the record.
         let idx = f.ins(&format!("load i64, ptr {sp}"));
         let off = f.ins(&format!("mul i64 {idx}, 8"));
         let off2 = f.ins(&format!("add i64 {off}, 24"));
         let tp = f.ins(&format!("getelementptr i8, ptr {sp}, i64 {off2}"));
-        f.emit(format!("store i64 {tid}, ptr {tp}"));
+        f.emit(format!("store ptr {rec}, ptr {tp}"));
         let idx1 = f.ins(&format!("add i64 {idx}, 1"));
         f.emit(format!("store i64 {idx1}, ptr {sp}"));
         f.br(&done_bb);
@@ -5994,7 +6032,7 @@ fn appender_reserve(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let out_slot = temp(f, &slice_ty)?;
     // The counter is atomic (the `appender` of SYNTAX 19.1 is an array with an atomic
     // counter): one addition takes this lane's places, so no two lanes get the same one.
-    let taken = f.ins(&format!("atomicrmw add ptr {lenp}, i64 {count} monotonic"));
+    let taken = f.ins(&format!("atomicrmw add ptr {lenp}, i64 {count} {}monotonic", atom_scope(f, "monotonic")));
     let old_len = taken;
     let need = f.ins(&format!("add i64 {old_len}, {count}"));
     let fits = f.ins(&format!("icmp ule i64 {need}, {cap}"));
@@ -6014,7 +6052,7 @@ fn appender_reserve(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     // No room: take the reservation back, then grow as host code does (a kernel's appender
     // is made with room for what it reserves, so this way is not taken there).
     let neg = f.ins(&format!("sub i64 0, {count}"));
-    let _ = f.ins(&format!("atomicrmw add ptr {lenp}, i64 {neg} monotonic"));
+    let _ = f.ins(&format!("atomicrmw add ptr {lenp}, i64 {neg} {}monotonic", atom_scope(f, "monotonic")));
     let len = f.ins(&format!("load i64, ptr {lenp}"));
     let need2 = f.ins(&format!("add i64 {len}, {count}"));
     let grow = f.ins(&format!("icmp ugt i64 {need2}, {cap}"));
@@ -6055,6 +6093,115 @@ fn appender_reserve(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     f.start_bb(&done_bb);
     let loaded = load_value(f, &slice_ty, &out_slot)?;
     let _ = (lt, capp);
+    Ok(ok_wrap(ty.clone(), loaded))
+}
+
+/// `reserve_in_order`: the places follow the order of the lanes (SYNTAX 19.1:
+/// "All lanes of the grid come here, each with its own count... the elements lie
+/// in the order of the groups, in a group in that of the lanes"), whatever the
+/// running order, on the CPU way and on a card alike. The exclusive grid scan of
+/// the counts (the two passes of `grid.scan_add`) gives each lane the counts of
+/// the lanes before it; each group's leader adds its group total into one atomic
+/// counter for this call site; after a grid barrier, lane 0 of group 0 takes the
+/// round's whole room with one atomic addition (growing the buffer first when it
+/// must, while every lane waits at the barrier) and publishes the base. The call
+/// is uniform over the grid (`together(.grid)`), so every lane reaches both
+/// barriers. The reference interpreter reserves in just this order, lane by lane.
+fn appender_reserve_ordered(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    let bind = bind_of(f, c);
+    let elem = bind.get("T").cloned().unwrap_or_else(|| Arc::new(Tk::Any));
+    let (sp, _, _, _) = appender_struct(f, c, e.l)?;
+    let lt = "{ ptr, ptr, i64, i64 }";
+    let lenp = f.ins(&format!("getelementptr {lt}, ptr {sp}, i64 0, i32 2"));
+    let capp = f.ins(&format!("getelementptr {lt}, ptr {sp}, i64 0, i32 3"));
+    let bufp = f.ins(&format!("getelementptr {lt}, ptr {sp}, i64 0, i32 0"));
+    let cv0 = value(f, &c.a[0].1)?;
+    let count = as_i64(f, &cv0)?;
+    let esize = size_align(&f.cx.p, &plain(&elem), 0).map(|x| x.0).unwrap_or(1).max(1);
+    let slice_ty = Arc::new(Tk::S(elem.clone()));
+    let out_slot = temp(f, &slice_ty)?;
+    let i64ty = Arc::new(Tk::N("i64".into(), vec![], None, None));
+    let cv = Val::new(i64ty.clone(), count.clone());
+    let prefix = grid_scan_impl(f, e, c, &i64ty, "add", &i64ty, &cv, false)?;
+    let gtotal = group_reduce_impl(f, e, c, &i64ty, false, "add", &i64ty, &cv)?;
+    let site = mangle(&format!("{}:{}", f.info.name, e.l));
+    let ctr = format!("gab_rio_ctr_{site}");
+    let basen = format!("gab_rio_base_{site}");
+    // The counter and base are i32 words, like the grid ticket's: the counts of
+    // one round and the length they extend stay within the lengths the language
+    // allows, and NVPTX selects 32-bit atomic operations it refuses in 64-bit.
+    if f.cx.global_seen.insert(format!("rio:{site}")) {
+        f.cx.globals.push(format!("@{ctr} = global i32 0"));
+        f.cx.globals.push(format!("@{basen} = global i32 0"));
+    }
+    let glane = lane_slot(f, false, 0);
+    let gi = lane_slot(f, false, 1);
+    let is_gl0 = f.ins(&format!("icmp eq i64 {glane}, 0"));
+    let gl0_bb = f.new_bb("riogl0");
+    let after_bb = f.new_bb("rioafter");
+    f.cbr(&is_gl0, &gl0_bb, &after_bb);
+    f.start_bb(&gl0_bb);
+    let gt32 = f.ins(&format!("trunc i64 {} to i32", gtotal.v));
+    f.ins(&format!("atomicrmw add ptr @{ctr}, i32 {gt32} {}monotonic", atom_scope(f, "monotonic")));
+    f.br(&after_bb);
+    f.start_bb(&after_bb);
+    grid_barrier(f);
+    let is_g0 = f.ins(&format!("icmp eq i64 {gi}, 0"));
+    let first = f.ins(&format!("and i1 {is_gl0}, {is_g0}"));
+    let work_bb = f.new_bb("riowork");
+    let done_bb = f.new_bb("riodone");
+    f.cbr(&first, &work_bb, &done_bb);
+    f.start_bb(&work_bb);
+    // Lane 0 of group 0 takes the round's room while the others wait at the
+    // barrier below: grow first when the round does not fit (the slow way of
+    // `appender_reserve`, safe here because no lane writes before the barrier).
+    let total32 = f.ins(&format!("load atomic i32, ptr @{ctr} {}monotonic, align 4", atom_scope(f, "monotonic")));
+    let total = f.ins(&format!("sext i32 {total32} to i64"));
+    let oldlen = f.ins(&format!("load i64, ptr {lenp}"));
+    let cap = f.ins(&format!("load i64, ptr {capp}"));
+    let need = f.ins(&format!("add i64 {oldlen}, {total}"));
+    let fits = f.ins(&format!("icmp ule i64 {need}, {cap}"));
+    let grow_bb = f.new_bb("riogrow");
+    let place_bb = f.new_bb("rioplace");
+    f.cbr(&fits, &place_bb, &grow_bb);
+    f.start_bb(&grow_bb);
+    let dbl = f.ins(&format!("mul i64 {cap}, 2"));
+    let ge_need = f.ins(&format!("icmp uge i64 {dbl}, {need}"));
+    let newcap = f.ins(&format!("select i1 {ge_need}, i64 {dbl}, i64 {need}"));
+    let bytes = f.ins(&format!("mul i64 {newcap}, {esize}"));
+    let nbuf = f.ins(&format!("call ptr @gab_alloc(i64 {bytes})"));
+    let oldbuf = f.ins(&format!("load ptr, ptr {bufp}"));
+    let oldbytes = f.ins(&format!("mul i64 {oldlen}, {esize}"));
+    let has_old = f.ins(&format!("icmp ne ptr {oldbuf}, null"));
+    let cp_bb = f.new_bb("riocopy");
+    let dp_bb = f.new_bb("riodp");
+    f.cbr(&has_old, &cp_bb, &dp_bb);
+    f.start_bb(&cp_bb);
+    f.emit(format!("call void @llvm.memcpy.p0.p0.i64(ptr {nbuf}, ptr {oldbuf}, i64 {oldbytes}, i1 false)"));
+    f.emit(format!("call void @gab_free(ptr {oldbuf})"));
+    f.br(&dp_bb);
+    f.start_bb(&dp_bb);
+    f.emit(format!("store ptr {nbuf}, ptr {bufp}"));
+    f.emit(format!("store i64 {newcap}, ptr {capp}"));
+    f.br(&place_bb);
+    f.start_bb(&place_bb);
+    let base = f.ins(&format!("atomicrmw add ptr {lenp}, i64 {total} {}monotonic", atom_scope(f, "monotonic")));
+    let base32 = f.ins(&format!("trunc i64 {base} to i32"));
+    f.ins(&format!("atomicrmw xchg ptr @{basen}, i32 {base32} release"));
+    f.ins(&format!("atomicrmw xchg ptr @{ctr}, i32 0 {}monotonic", atom_scope(f, "monotonic")));
+    f.br(&done_bb);
+    f.start_bb(&done_bb);
+    grid_barrier(f);
+    let base32 = f.ins(&format!("load atomic i32, ptr @{basen} {}monotonic, align 4", atom_scope(f, "monotonic")));
+    let base = f.ins(&format!("sext i32 {base32} to i64"));
+    let buf = f.ins(&format!("load ptr, ptr {bufp}"));
+    let idx = f.ins(&format!("add i64 {base}, {}", prefix.v));
+    let off = f.ins(&format!("mul i64 {idx}, {esize}"));
+    let place = f.ins(&format!("getelementptr i8, ptr {buf}, i64 {off}"));
+    let s1 = f.ins(&format!("insertvalue %gab.slice undef, ptr {place}, 0"));
+    let s2 = f.ins(&format!("insertvalue %gab.slice {s1}, i64 {count}, 1"));
+    store_value(f, &slice_ty, &out_slot, &s2);
+    let loaded = load_value(f, &slice_ty, &out_slot)?;
     Ok(ok_wrap(ty.clone(), loaded))
 }
 
@@ -6212,6 +6359,36 @@ fn tile_dims_of(f: &mut FnCtx, ty: &Ty) -> R<(Ty, u64, u64)> {
     Ok((a[0].clone(), r as u64, c as u64))
 }
 
+/// A tile loop with constant bounds, emitted unrolled while the tile stays
+/// small: every cell address is then a constant, so SROA puts the tile in
+/// registers instead of the local depot. Past the cap the emitted loops stand.
+fn tile_unroll2(rows: u64, cols: u64) -> bool {
+    rows.saturating_mul(cols) <= 1024
+}
+
+fn matrix_load_cell(f: &mut FnCtx, e: &Ex, slot: &str, ty: &Ty, elem: &Ty, elt: &str, data: &str, exts: &[String], strides: &[String], fillv: &str, i: &str, j: &str) -> R<()> {
+    let cell = tile_cell(f, slot, ty, i, j)?;
+    let in_rows = if exts.is_empty() { "true".to_string() } else { f.ins(&format!("icmp ult i64 {i}, {}", exts[0])) };
+    let take_bb = f.new_bb("mltake");
+    let fill_bb = f.new_bb("mlfill");
+    let after_bb = f.new_bb("mlafter");
+    let in_cols = if exts.len() < 2 { "true".to_string() } else { f.ins(&format!("icmp ult i64 {j}, {}", exts[1])) };
+    let both = f.ins(&format!("and i1 {in_rows}, {in_cols}"));
+    f.cbr(&both, &take_bb, &fill_bb);
+    f.start_bb(&take_bb);
+    let flat = super::expr::view_flat(f, strides, &[i.to_string(), j.to_string()]);
+    let sp = f.ins(&format!("getelementptr {elt}, ptr {data}, i64 {flat}"));
+    let sv = f.ins(&format!("load {elt}, ptr {sp}"));
+    let cv = convert_val(f, Val::new(elem.clone(), sv), elem, e.l)?;
+    f.emit(format!("store {elt} {}, ptr {cell}", cv.v));
+    f.br(&after_bb);
+    f.start_bb(&fill_bb);
+    f.emit(format!("store {elt} {fillv}, ptr {cell}"));
+    f.br(&after_bb);
+    f.start_bb(&after_bb);
+    Ok(())
+}
+
 fn matrix_load_or(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let arg = value(f, &c.a[0].1)?;
     let (et, data, exts, strides, _r) = super::expr::view_parts(f, &arg, e.l)?;
@@ -6220,6 +6397,14 @@ fn matrix_load_or(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let fill = value(f, &c.a[1].1)?;
     let slot = temp(f, ty)?;
     let elt = f.cx.llty(&elem)?;
+    if tile_unroll2(rows, cols) {
+        for i in 0..rows {
+            for j in 0..cols {
+                matrix_load_cell(f, e, &slot, ty, &elem, &elt, &data, &exts, &strides, &fill.v, &i.to_string(), &j.to_string())?;
+            }
+        }
+        return Ok(Val::new(ty.clone(), slot));
+    }
     let i_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
     let j_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
     f.emit(format!("store i64 0, ptr {i_slot}"));
@@ -6242,26 +6427,7 @@ fn matrix_load_or(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let jcont = f.ins(&format!("icmp ult i64 {j}, {cols}"));
     f.cbr(&jcont, &jbody, &jdone);
     f.start_bb(&jbody);
-    let cell = tile_cell(f, &slot, ty, &i, &j)?;
-    let in_rows = if exts.is_empty() { "true".to_string() } else { f.ins(&format!("icmp ult i64 {i}, {}", exts[0])) };
-    let take_bb = f.new_bb("mltake");
-    let fill_bb = f.new_bb("mlfill");
-    let after_bb = f.new_bb("mlafter");
-    let in_cols = if exts.len() < 2 { "true".to_string() } else { f.ins(&format!("icmp ult i64 {j}, {}", exts[1])) };
-    let both = f.ins(&format!("and i1 {in_rows}, {in_cols}"));
-    f.cbr(&both, &take_bb, &fill_bb);
-    f.start_bb(&take_bb);
-    let flat = super::expr::view_flat(f, &strides, &[i.clone(), j.clone()]);
-    let sp = f.ins(&format!("getelementptr {elt}, ptr {data}, i64 {flat}"));
-    let sv = f.ins(&format!("load {elt}, ptr {sp}"));
-    let cv = convert_val(f, Val::new(elem.clone(), sv), &elem, e.l)?;
-    f.emit(format!("store {elt} {}, ptr {cell}", cv.v));
-    f.br(&after_bb);
-    f.start_bb(&fill_bb);
-    let fe = (fill.v.clone(), elt.clone());
-    f.emit(format!("store {} {}, ptr {cell}", fe.1, fe.0));
-    f.br(&after_bb);
-    f.start_bb(&after_bb);
+    matrix_load_cell(f, e, &slot, ty, &elem, &elt, &data, &exts, &strides, &fill.v, &i, &j)?;
     let nj = f.ins(&format!("add i64 {j}, 1"));
     f.emit(format!("store i64 {nj}, ptr {j_slot}"));
     f.br(&jhead);
@@ -6271,6 +6437,26 @@ fn matrix_load_or(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     f.br(&ihead);
     f.start_bb(&idone);
     Ok(Val::new(ty.clone(), slot))
+}
+
+/// One multiply-add step of `matrix_multiply_add` at tile indices i, k, j
+/// (registers in the looped shape, literals in the unrolled one).
+#[allow(clippy::too_many_arguments)]
+fn matrix_mma_cell(f: &mut FnCtx, e: &Ex, aplace: &str, aty: &Ty, elt: &str, elem: &Ty, bplace: &str, bty: &Ty, belt: &str, belem: &Ty, cplace: &str, cty: &Ty, celt: &str, celem: &Ty, i: &str, k: &str, j: &str) -> R<()> {
+    let ap = tile_cell(f, aplace, aty, i, k)?;
+    let bp = tile_cell(f, bplace, bty, k, j)?;
+    let cp = tile_cell(f, cplace, cty, i, j)?;
+    let av = f.ins(&format!("load {elt}, ptr {ap}"));
+    let bv = f.ins(&format!("load {belt}, ptr {bp}"));
+    let cvv = f.ins(&format!("load {celt}, ptr {cp}"));
+    // The accumulator tile has its own element type (f32 over f16 inputs in
+    // product.gab): loading or storing it at the input width corrupts it.
+    let avc = convert_val(f, Val::new(elem.clone(), av), celem, e.l)?;
+    let bvc = convert_val(f, Val::new(belem.clone(), bv), celem, e.l)?;
+    let prod = f.ins(&format!("fmul {celt} {}, {}", avc.v, bvc.v));
+    let sum = f.ins(&format!("fadd {celt} {cvv}, {prod}"));
+    f.emit(format!("store {celt} {sum}, ptr {cp}"));
+    Ok(())
 }
 
 fn matrix_multiply_add(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
@@ -6294,6 +6480,16 @@ fn matrix_multiply_add(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let elt = f.cx.llty(&elem)?;
     let belt = f.cx.llty(&belem)?;
     let celt = f.cx.llty(&celem)?;
+    if rows.saturating_mul(kk).saturating_mul(cols) <= 8192 {
+        for i in 0..rows {
+            for j in 0..cols {
+                for k in 0..kk {
+                    matrix_mma_cell(f, e, &aplace, &aty, &elt, &elem, &bplace, &bty, &belt, &belem, &cplace, &cty, &celt, &celem, &i.to_string(), &k.to_string(), &j.to_string())?;
+                }
+            }
+        }
+        return Ok(ok_wrap(ty.clone(), "0".into()));
+    }
     let i_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
     let j_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
     let k_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
@@ -6327,19 +6523,7 @@ fn matrix_multiply_add(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let kcont = f.ins(&format!("icmp ult i64 {kreg}, {kk}"));
     f.cbr(&kcont, &kbody, &kdone);
     f.start_bb(&kbody);
-    let ap = tile_cell(f, &aplace, &aty, &i, &kreg)?;
-    let bp = tile_cell(f, &bplace, &bty, &kreg, &j)?;
-    let cp = tile_cell(f, &cplace, &cty, &i, &j)?;
-    let av = f.ins(&format!("load {elt}, ptr {ap}"));
-    let bv = f.ins(&format!("load {belt}, ptr {bp}"));
-    let cvv = f.ins(&format!("load {celt}, ptr {cp}"));
-    // The accumulator tile has its own element type (f32 over f16 inputs in
-    // product.gab): loading or storing it at the input width corrupts it.
-    let avc = convert_val(f, Val::new(elem.clone(), av), &celem, e.l)?;
-    let bvc = convert_val(f, Val::new(belem.clone(), bv), &celem, e.l)?;
-    let prod = f.ins(&format!("fmul {celt} {}, {}", avc.v, bvc.v));
-    let sum = f.ins(&format!("fadd {celt} {cvv}, {prod}"));
-    f.emit(format!("store {celt} {sum}, ptr {cp}"));
+    matrix_mma_cell(f, e, &aplace, &aty, &elt, &elem, &bplace, &bty, &belt, &belem, &cplace, &cty, &celt, &celem, &i, &kreg, &j)?;
     let nk = f.ins(&format!("add i64 {kreg}, 1"));
     f.emit(format!("store i64 {nk}, ptr {k_slot}"));
     f.br(&khead);
@@ -6355,6 +6539,26 @@ fn matrix_multiply_add(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     Ok(ok_wrap(ty.clone(), "0".into()))
 }
 
+fn matrix_store_cell(f: &mut FnCtx, e: &Ex, tilev: &str, tilety: &Ty, elem: &Ty, et: &Ty, elt: &str, data: &str, exts: &[String], strides: &[String], i: &str, j: &str) -> R<()> {
+    let cp = tile_cell(f, tilev, tilety, i, j)?;
+    let selt = f.cx.llty(&plain(elem))?;
+    let sv = f.ins(&format!("load {selt}, ptr {cp}"));
+    let cv = convert_val(f, Val::new(elem.clone(), sv), et, e.l)?;
+    let in_rows = if exts.is_empty() { "true".to_string() } else { f.ins(&format!("icmp ult i64 {i}, {}", exts[0])) };
+    let in_cols = if exts.len() < 2 { "true".to_string() } else { f.ins(&format!("icmp ult i64 {j}, {}", exts[1])) };
+    let both = f.ins(&format!("and i1 {in_rows}, {in_cols}"));
+    let take_bb = f.new_bb("mstake");
+    let skip_bb = f.new_bb("msskip");
+    f.cbr(&both, &take_bb, &skip_bb);
+    f.start_bb(&take_bb);
+    let flat = super::expr::view_flat(f, strides, &[i.to_string(), j.to_string()]);
+    let dp = f.ins(&format!("getelementptr {elt}, ptr {data}, i64 {flat}"));
+    f.emit(format!("store {elt} {}, ptr {dp}", cv.v));
+    f.br(&skip_bb);
+    f.start_bb(&skip_bb);
+    Ok(())
+}
+
 fn matrix_store(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let _ = ty;
     let targ = value(f, &c.a[0].1)?;
@@ -6362,6 +6566,14 @@ fn matrix_store(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let tile = value(f, &c.a[1].1)?;
     let (elem, rows, cols) = tile_dims_of(f, &tile.ty)?;
     let elt = f.cx.llty(&et)?;
+    if tile_unroll2(rows, cols) {
+        for i in 0..rows {
+            for j in 0..cols {
+                matrix_store_cell(f, e, &tile.v, &tile.ty, &elem, &et, &elt, &data, &exts, &strides, &i.to_string(), &j.to_string())?;
+            }
+        }
+        return Ok(ok_wrap(ty.clone(), "0".into()));
+    }
     let i_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
     let j_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
     f.emit(format!("store i64 0, ptr {i_slot}"));
@@ -6384,22 +6596,7 @@ fn matrix_store(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let jcont = f.ins(&format!("icmp ult i64 {j}, {cols}"));
     f.cbr(&jcont, &jbody, &jdone);
     f.start_bb(&jbody);
-    let cp = tile_cell(f, &tile.v, &tile.ty, &i, &j)?;
-    let selt = f.cx.llty(&elem)?;
-    let sv = f.ins(&format!("load {selt}, ptr {cp}"));
-    let cv = convert_val(f, Val::new(elem.clone(), sv), &et, e.l)?;
-    let in_rows = if exts.is_empty() { "true".to_string() } else { f.ins(&format!("icmp ult i64 {i}, {}", exts[0])) };
-    let in_cols = if exts.len() < 2 { "true".to_string() } else { f.ins(&format!("icmp ult i64 {j}, {}", exts[1])) };
-    let both = f.ins(&format!("and i1 {in_rows}, {in_cols}"));
-    let take_bb = f.new_bb("mstake");
-    let skip_bb = f.new_bb("msskip");
-    f.cbr(&both, &take_bb, &skip_bb);
-    f.start_bb(&take_bb);
-    let flat = super::expr::view_flat(f, &strides, &[i.clone(), j.clone()]);
-    let dp = f.ins(&format!("getelementptr {elt}, ptr {data}, i64 {flat}"));
-    f.emit(format!("store {elt} {}, ptr {dp}", cv.v));
-    f.br(&skip_bb);
-    f.start_bb(&skip_bb);
+    matrix_store_cell(f, e, &tile.v, &tile.ty, &elem, &et, &elt, &data, &exts, &strides, &i, &j)?;
     let nj = f.ins(&format!("add i64 {j}, 1"));
     f.emit(format!("store i64 {nj}, ptr {j_slot}"));
     f.br(&jhead);
@@ -6418,6 +6615,18 @@ fn tile_round_to(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let slot = temp(f, ty)?;
     let elt = f.cx.llty(&elem)?;
     let selt = f.cx.llty(&selem)?;
+    if tile_unroll2(rows, cols) {
+        for i in 0..rows {
+            for j in 0..cols {
+                let sp = tile_cell(f, &tile.v, &tile.ty, &i.to_string(), &j.to_string())?;
+                let sv = f.ins(&format!("load {selt}, ptr {sp}"));
+                let cv = convert_val(f, Val::new(selem.clone(), sv), &elem, e.l)?;
+                let dp = tile_cell(f, &slot, ty, &i.to_string(), &j.to_string())?;
+                f.emit(format!("store {elt} {}, ptr {dp}", cv.v));
+            }
+        }
+        return Ok(Val::new(ty.clone(), slot));
+    }
     let i_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
     let j_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
     f.emit(format!("store i64 0, ptr {i_slot}"));

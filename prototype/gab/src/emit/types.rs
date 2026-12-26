@@ -793,6 +793,39 @@ pub fn subst_field(p: &Prog, di: usize, f: &Ty, args: &[Ty]) -> Ty {
     subst(p, f, &b)
 }
 
+/// The argument tuple of a `NotStarted[F, ...]`: the entry's parameters in
+/// order, a reference parameter taking the type the failure type stores for
+/// it (the types behind the borrows, in order). The typed program types the
+/// `arguments` field as `any`; this names what stands there.
+pub fn started_arguments_ty(p: &Prog, t: &Ty) -> Option<Ty> {
+    let t = plain(t);
+    if ntype(&t) != "NotStarted" {
+        return None;
+    }
+    let args = targs(&t);
+    let ename = match &*plain(args.first()?) {
+        Tk::C(s) | Tk::X(_, s) => s.to_string(),
+        Tk::N(n, ..) => n.to_string(),
+        _ => return None,
+    };
+    let di = p
+        .decls_all()
+        .iter()
+        .position(|d| &*d.name == ename && &*d.kind == "fn")?;
+    let sig = p.d(di).sig.as_ref()?;
+    let mut behind = args.iter().skip(1);
+    let mut parts: Vec<(Str, Ty)> = vec![];
+    for (n, pt) in &sig.0 {
+        let pt = if matches!(&*plain(pt), Tk::R(..)) {
+            behind.next().cloned().unwrap_or_else(|| pt.clone())
+        } else {
+            pt.clone()
+        };
+        parts.push((n.clone(), pt));
+    }
+    Some(Arc::new(Tk::Tup(parts)))
+}
+
 pub fn field_types(p: &Prog, t: &Ty) -> Option<Vec<(String, Ty)>> {
     let t = plain(t);
     let di = tdecl(&t)?;
