@@ -68,7 +68,16 @@ pub record Map[K: Key, V: type, H: heap = heap] {
     places: own[[]optional[Item[K, V]], H];
     used: usize;
     seed: u64;
+    // places.len / 4 * 3, kept so a put does not recompute it.
+    room_at: usize;
+    // Whether places.len is a power of two; mask is then places.len - 1
+    // and the home takes the mask, else the home remainders.
+    pow2: bool;
+    mask: u64;
     invariant used == sum_of(i in 0 ..< places.len: select(places[i].is_some(), 1, 0));
+    invariant room_at == places.len / 4 * 3;
+    invariant pow2 == (places.len != 0 && places.len & (places.len -% 1) == 0);
+    invariant mask == places.len as u64 -% 1;
 }
 
 /// Keys that a stranger chooses fall together only by chance if the stranger does not know `seed`.
@@ -77,7 +86,8 @@ pub fn Map.create(room: usize, seed: u64) -> Self else OutOfMemory
     uses allocate
 {
     let places: own[[]optional[Item[K, V]], H] = memory.allocate_empty(room)?;
-    return Map(places, used: 0, seed);
+    let pow2 = room != 0 && room & (room -% 1) == 0;
+    return Map(places, used: 0, seed, room_at: room / 4 * 3, pow2, mask: room as u64 -% 1);
 }
 
 pub fn Map.get(self: &mut? Self, key: K.N) -> &mut? V from self else Missing
@@ -130,7 +140,7 @@ fn Map.make_room(self: &mut Self) else OutOfMemory
     ensures self.used < self.places.len && unchanged(self.used)
     ensures else unchanged(self.used)
 {
-    if self.used >= self.places.len / 4 * 3 { self.grow()?; }
+    if self.used >= self.room_at { self.grow()?; }
 }
 
 pub fn Map.remove(self: &mut Self, key: K.N) -> Item[K, V] else Missing
@@ -222,10 +232,9 @@ fn Map.at(self: &Self, h: u64) -> usize
     requires self.places.len > 0
     ensures result < self.places.len
 {
-    let len = self.places.len;
     // A length that is a power of two takes the mask, which is the remainder; every other length the remainder.
-    if len & (len - 1) == 0 { return (h & (len as u64 - 1)) as usize; }
-    return (h % len as u64) as usize;
+    if self.pow2 { return (h & self.mask) as usize; }
+    return (h % self.places.len as u64) as usize;
 }
 
 fn Map.find(self: &Self, key: K.N) -> usize else Missing
@@ -304,6 +313,9 @@ fn Map.grow(self: &mut Self) else OutOfMemory
         }
     }
     self.used = larger.used;
+    self.room_at = larger.room_at;
+    self.pow2 = larger.pow2;
+    self.mask = larger.mask;
     self.places.replace(larger.places).free();
 }
 
