@@ -81,14 +81,24 @@ def Img.cell (I : Img) (a : Nat) : Option Nat := I.yard.bind (·.cell a)
 theorem Img.cell_none {I : Img} (h : I.yard = none) (a : Nat) : I.cell a = none := by rw [Img.cell, h]; rfl
 
 /-- Where a program is between two marks that belong together: before private memory is marked, in its lines, between
-    the call that made a room and its mark, between the mark that ends a room and the call that gives it back, or after
-    the end of private memory. -/
+    the call that made a room and its mark, between the mark that ends a room and the call that gives it back, after the
+    end of private memory, or between the call that grants the memory of a place and the mark of its room. -/
 inductive Due where
   | before
   | no
   | room (b n : Nat)
   | gone (b n : Nat)
   | left
+  | granted
+
+/-- What is due where a line shows the mark `op`: the room of a place begins only where its memory is granted. -/
+def dueAt : S.SOp → Due
+  | .alloc .. => .granted
+  | _ => .no
+
+theorem dueAt_room {o : S.SOp} (b n : Nat) : dueAt o ≠ .room b n := by cases o <;> exact nofun
+
+theorem dueAt_gone {o : S.SOp} (b n : Nat) : dueAt o ≠ .gone b n := by cases o <;> exact nofun
 
 /-- An access of the program to memory of its own: a word of private memory or of a room it has. -/
 def Reaches (I : Img) (u : Mid) (d : Due) (a : Nat) : Prop :=
@@ -187,12 +197,13 @@ inductive Takes (I : Img) (T : Mid → Due → Pt → Prop) : Mid → Due → Pt
       I.yard = none → Takes I T u d p
   | lent {u : Mid} {d : Due} {p : Pt} {i : S.SInstr} : I.yard ≠ none → I.code p.rip = some (i, some .shared) →
       simple i = true → LendsBy I u d p i → (∀ fr, T u d (p.after fr i)) → Takes I T u d p
-  | noted {u v : Mid} {p : Pt} {g : S.GReg} {n : Nat} {o : S.SOp} : I.yard ≠ none →
-      I.code p.rip = some (.movRI g n, some o) → Notes I p u o v → T v .no (p.set g n).next → Takes I T u .no p
+  | noted {u v : Mid} {d : Due} {p : Pt} {g : S.GReg} {n : Nat} {o : S.SOp} : I.yard ≠ none →
+      I.code p.rip = some (.movRI g n, some o) → Notes I p u o v → d = dueAt o → T v .no (p.set g n).next →
+      Takes I T u d p
   /-- The host is asked for the memory of a place. One answer grants it, and the lines stay where they are; with any
       other one they go on without the room. -/
   | asked {u : Mid} {p : Pt} : I.yard ≠ none → I.code p.rip = some (.syscall, none) → p.reg .rax = commitCall →
-      (∀ c e, T u .no (p.answer committed c e)) →
+      (∀ c e, T u .granted (p.answer committed c e)) →
       (∃ v, Refuses I u v ∧ ∀ r c e, r < 2 ^ 64 → r ≠ committed → T v .no (p.answer r c e)) → Takes I T u .no p
 
 theorem Takes.mono {I : Img} {T T' : Mid → Due → Pt → Prop} (h : ∀ u d p, T u d p → T' u d p) {u : Mid} {d : Due}
@@ -218,7 +229,7 @@ theorem Takes.mono {I : Img} {T T' : Mid → Due → Pt → Prop} (h : ∀ u d p
       (let ⟨v, h7, h8⟩ := h6; ⟨v, h7, fun c e => h _ _ _ (h8 c e)⟩)
   | exit h1 h2 h3 h4 h5 h6 h7 => exact .exit h1 h2 h3 h4 h5 h6 h7
   | lent h1 h2 h3 h4 h5 => exact .lent h1 h2 h3 h4 fun fr => h _ _ _ (h5 fr)
-  | noted h1 h2 h3 h4 => exact .noted h1 h2 h3 (h _ _ _ h4)
+  | noted h1 h2 h3 h4 h5 => exact .noted h1 h2 h3 h4 (h _ _ _ h5)
   | asked h1 h2 h3 h4 h5 =>
     exact .asked h1 h2 h3 (fun c e => h _ _ _ (h4 c e))
       (let ⟨v, h6, h7⟩ := h5; ⟨v, h6, fun r c e h8 h9 => h _ _ _ (h7 r c e h8 h9)⟩)

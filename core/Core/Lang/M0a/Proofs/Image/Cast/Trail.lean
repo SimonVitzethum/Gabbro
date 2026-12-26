@@ -64,8 +64,8 @@ inductive Cast.Acts (Z : Cast) (img : S.SImage) (W : Sites) (σ τ : Sight) : Ho
   | lent {T : Tale} : Bears img σ .shared →
       (∀ i a, img.code σ.t.rip = some i → reach σ.t i = some a → Lends (Z.img T.ctx) T.line T.due a) →
       Acts Z img W σ τ .on T T
-  | noted {c : Nat} {J : List Nat} {u v : Mid} {p : Pt} {o : S.SOp} : Bears img σ o → p.reg = σ.t.reg →
-      Notes (Z.img c) p u o v → Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
+  | noted {c : Nat} {J : List Nat} {u v : Mid} {d : Due} {p : Pt} {o : S.SOp} : Bears img σ o → p.reg = σ.t.reg →
+      Notes (Z.img c) p u o v → d = dueAt o → Acts Z img W σ τ .on ⟨c, J, u, d⟩ ⟨c, J, v, .no⟩
   | map {c : Nat} {J : List Nat} {u v : Mid} {b n : Nat} : Asks img σ none 2 (8 * n) → 0 < n →
       u.Step (some (.room b n)) v → τ.t.reg .rax = 8 * b →
       Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .room b n⟩
@@ -76,7 +76,7 @@ inductive Cast.Acts (Z : Cast) (img : S.SImage) (W : Sites) (σ τ : Sight) : Ho
       Acts Z img W σ τ .on ⟨c, J, u, .gone b n⟩ ⟨c, J, u, .no⟩
   /-- The host is asked for the memory of a place: it grants it, or the place gets no room. -/
   | asked {c a : Nat} {J : List Nat} {u : Mid} : Asks img σ none commitCall a → τ.t.reg .rax = committed →
-      Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, u, .no⟩
+      Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, u, .granted⟩
   | denied {c a : Nat} {J : List Nat} {u v : Mid} : Asks img σ none commitCall a → τ.t.reg .rax ≠ committed →
       Refuses (Z.img c) u v → Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
   | send {c : Nat} {J : List Nat} {u v : Mid} {q x : Nat} : Asks img σ none 1 q → σ.t.reg .rsi = q → σ.t.reg .rdx = x →

@@ -59,14 +59,17 @@ theorem Cast.Acts.trade (ha : Z.Acts img Q μ ν o g g') :
     exact (List.perm_cons_erase h2).symm.mem_iff
   | given h1 | enter h1 | leave h1 => exact .inl ⟨fun _ => Iff.rfl, .inr h1.code, nofun⟩
   | lent h1 => exact .inl ⟨fun _ => Iff.rfl, .inr h1.code, fun _ _ h => ⟨h, rfl⟩⟩
-  | noted h1 _ hu => exact .inl (same hu.keeps.2.2 rfl (.inr h1.code))
+  | @noted c J u v d p q h1 _ hu hd =>
+    refine .inl ⟨fun r => ?_, .inr h1.code, nofun⟩
+    show r ∈ v.rooms ↔ r ∈ d.rooms u.rooms
+    rw [hd, dueAt_rooms, hu.keeps.2.2]
   | @map c J u v b n h1 h2 hu h3 =>
     refine .inr (.inl ⟨b, n, rfl, hu.rooms_eq, hu.rooms_eq, h1, h3, h2, ?_, rfl⟩)
     cases hu
     assumption
   | noRoom h1 _ hu => exact .inl (same hu.rooms_eq rfl (num h1 (by decide)))
   | @unmap c J u b n h1 h2 => exact .inr (.inr ⟨b, n, rfl, rfl, rfl, h1, h2, rfl⟩)
-  | asked h1 => exact .inl (same rfl rfl (num h1 (by decide)))
+  | asked h1 => exact .inl ⟨fun _ => Iff.rfl, num h1 (by decide), nofun⟩
   | denied h1 _ hu => exact .inl (same hu.keeps.2.2.2 rfl (num h1 (by decide)))
   | send h1 _ _ _ _ hu => exact .inl (same hu.rooms_eq rfl (num h1 (by decide)))
   | look h1 _ hu | miss h1 _ hu => exact .inl (same hu.rooms_eq rfl (num h1 (by decide)))

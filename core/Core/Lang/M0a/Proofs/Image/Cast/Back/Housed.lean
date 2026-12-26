@@ -51,7 +51,7 @@ theorem Cast.Acts.rooms (ha : Z.Acts img Q μ ν o g g') :
       exact (List.perm_cons_erase h2).symm
     exact .inl ⟨fun r hr => hp.subset hr, fun h => (hp.pairwise_iff Off.symm).mpr h, .inr h1.code⟩
   | given h1 | enter h1 | leave h1 | lent h1 => exact .inl (less rfl (.inr h1.code))
-  | noted h1 _ hu => exact .inl (less hu.keeps.2.2 (.inr h1.code))
+  | noted h1 _ hu hd => exact .inl (less (hu.keeps.2.2.trans (hd ▸ dueAt_rooms _ _).symm) (.inr h1.code))
   | @map c J u v b n h1 h2 hu h3 =>
     refine .inr (.inl ⟨b, n, hu.rooms_eq, h1, h3, h2, ?_, rfl, ?_⟩) <;> cases hu <;> assumption
   | noRoom h1 _ hu => exact .inl (less hu.rooms_eq (num h1 (by decide)))
