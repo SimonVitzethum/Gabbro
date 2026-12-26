@@ -159,5 +159,8 @@ was measured. Estimates as ranges with the critical path.
 | Architecture of the trusted base | `dokumente/PLAN-TRUSTED-BASE.md` |
 | Tests against hardware and attackers (no part of any proof) | `tests/README.md` |
 | The prototype of checker and compiler, for trying and planning the language; temporary, unverified, deleted when the ones of the model exist | `prototype/README.md` |
-| Plans | `dokumente/` (`PLAN-COMPILER-READY.md` first) |
+| The steps, their gates and the critical path | `dokumente/PERFECT-MODEL.md` §8 |
+| Checker and compiler as programs, cryptography as a library, the kernel | `dokumente/PLAN-COMPILER-READY.md` |
+| The IR and the machine layer of the end compiler | `dokumente/MACHINE-IR-PLAN.md` |
+| Syntax and rules of the language; the search of the checker | `dokumente/SYNTAX.md`; `dokumente/CLAUSE-SEARCH.md` |
 | The acceptance | `instrumente/abnahme.py` |

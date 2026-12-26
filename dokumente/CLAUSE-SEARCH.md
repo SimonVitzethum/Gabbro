@@ -1,10 +1,11 @@
 # How the checker searches
 
 A design of the search for the clauses of [SYNTAX.md](SYNTAX.md), section 22.7. It binds nobody: SYNTAX.md says what a
-clause means and what a checker owes, and this search may be replaced by any that is faster or finds more. Nothing of
-it is trusted, since every proof it finds is a certificate that `confirm`, a proved function of the checker, accepts,
-and every counterexample is computed. A new search is taken when it accepts all of `std`, the examples and the tests
-under the limits they have. "Rule 3" with facts about products is the side condition 3 of section 22.7.
+clause means and what a checker owes, and this search may be replaced by any that is faster or finds more. Nothing of it
+is trusted, since every proof it finds is a certificate that `confirm`, a proved function of the checker, accepts, and
+every counterexample is computed. What it does not find is refused as not decided, and that is all it can do wrong. A
+new search is taken when it accepts all of `std`, the examples and the tests under the limits they have. "Rule 3" with
+facts about products is the side condition 3 of section 22.7.
 
 ## The search
 
