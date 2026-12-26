@@ -81,44 +81,50 @@ def FedOn (L : List M0a.Cell) (k : KCode) (K : List KCode) : Prop := k.Fed L ∧
 theorem FedOn.mono {M : List M0a.Cell} {K : List KCode} (h : FedOn L k K) (hs : L ⊆ M) : FedOn M k K :=
   ⟨h.1.mono hs, fun m hm => (h.2 m hm).mono hs⟩
 
-/-- Machine A stands before the line of `u`. -/
-structure Line (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : Reg) (W : List Nat) (u : Mid) (a : CSys) :
-    Prop where
+/-- Context `me` of machine A stands before the line of `u`. Where it is one of many, its cells are those behind its
+    handles. -/
+structure Line (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : Reg) (W : List Nat) (u : Mid) (a : CSys)
+    (me : Ctx := 0) (mo : Crowd := .alone) (M : Nat := 0) : Prop where
   over : u.over = false
-  lies : Lies code ρ t W (a.ctl 0).pc u.now u.rest
-  regs : ∃ R L, Carries decl hw ρ W R a ∧ Same L R u.regs ∧ FedOn L u.now u.rest
+  lies : Lies code ρ t W (a.ctl me).pc u.now u.rest
+  regs : ∃ R L, Carries decl hw ρ W R a me mo ∧ (mo = .many → Covers ρ W M R a me) ∧ Same L R u.regs
+    ∧ FedOn L u.now u.rest
 
 variable {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {u v : Mid} {a b : CSys}
+  {me : Ctx} {mo : Crowd} {M : Nat}
 
-theorem Line.world (h : Line code decl hw ρ t W u a) : World decl hw.pageWords a.ref :=
+theorem Line.world (h : Line code decl hw ρ t W u a me mo M) : World decl hw.pageWords a.ref mo :=
   let ⟨_, _, h, _⟩ := h.regs; h.world
 
-theorem Line.ended (h : Line code decl hw ρ t W u a) : a.ref.ended 0 = false :=
+theorem Line.ended (h : Line code decl hw ρ t W u a me mo M) : a.ref.ended me = false :=
   let ⟨_, _, h, _⟩ := h.regs; h.ended
 
-theorem Line.near (hn : Names ρ t W) (h : Line code decl hw ρ t W u a) (h1 : Calmly decl hw a b)
-    (h2 : (b.ctl 0).pc = (a.ctl 0).pc) : Line code decl hw ρ t W u b :=
-  let ⟨R, L, h3, h4⟩ := h.regs
-  ⟨h.over, by rw [h2]; exact h.lies, R, L, h3.near hn h1 fun _ => False.elim, h4⟩
+theorem Line.near (hn : Names ρ t W) (h : Line code decl hw ρ t W u a me mo M) (h1 : Calmly decl hw a b me mo)
+    (h2 : (b.ctl me).pc = (a.ctl me).pc) : Line code decl hw ρ t W u b me mo M :=
+  let ⟨R, L, h3, h5, h4⟩ := h.regs
+  ⟨h.over, by rw [h2]; exact h.lies, R, L, h3.near hn h1 fun _ => False.elim,
+    fun hm => (h5 hm).near h1, h4⟩
 
 
 /-- From a line that is no instruction line the program computes until the next line. -/
-theorem quiet_line (hn : Names ρ t W) (h : Line code decl hw ρ t W u a) (ha : ∀ s k, u.now ≠ .atom s k)
+theorem quiet_line (hn : Names ρ t W) (h : Line code decl hw ρ t W u a me mo M) (ha : ∀ s k, u.now ≠ .atom s k)
     (hd : u.now ≠ .done) : ∃ v, u.Step none v ∧
-      Turns code decl hw (Soon code decl hw (Line code decl hw ρ t W v)) a := by
+      Turns code decl hw (Soon code decl hw me mo (Line code decl hw ρ t W v · me mo M)) a me mo := by
   obtain ⟨R', B, L', m, K, o⟩ := u
-  obtain ⟨rfl, hl, R, L, hc, hs, hf⟩ := h
+  obtain ⟨rfl, hl, R, L, hc, hv, hs, hf⟩ := h
   dsimp only at hl hs hf ha hd
   -- a branch into a block or past it
   have opens : ∀ {r q : Nat} {m' : KCode} {K' : List KCode},
-      code.instr (a.ctl 0).pc = some (.branch (ρ r) ((a.ctl 0).pc + 2)) →
-      code.instr ((a.ctl 0).pc + 1) = some (.jump q) → r ∈ W → (false, r) ∈ L →
-      Lies code ρ t W (if R'.num r = 0 then q else (a.ctl 0).pc + 2) m' K' → FedOn L m' K' →
-      Turns code decl hw (Soon code decl hw (Line code decl hw ρ t W ⟨R', B, L', m', K', false⟩)) a := by
+      code.instr (a.ctl me).pc = some (.branch (ρ r) ((a.ctl me).pc + 2)) →
+      code.instr ((a.ctl me).pc + 1) = some (.jump q) → r ∈ W → (false, r) ∈ L →
+      Lies code ρ t W (if R'.num r = 0 then q else (a.ctl me).pc + 2) m' K' → FedOn L m' K' →
+      Turns code decl hw (Soon code decl hw me mo (Line code decl hw ρ t W ⟨R', B, L', m', K', false⟩ · me mo M))
+        a me mo := by
     intro r q m' K' h1 h2 h3 h4 h5 h6
     obtain ⟨g1, g2, g3, g4⟩ := turns_open hc h3 rfl h1 h2
     refine ⟨g1, g2, g3, fun i u' tr w hi hn' hp ha => (g4 i u' tr w hi hn' hp ha).mono fun x hx => ?_⟩
-    exact ⟨rfl, by rw [hx.2, hs.num r h4]; exact h5, R, L, hc.near hn hx.1 fun _ => False.elim, hs, h6⟩
+    exact ⟨rfl, by rw [hx.2, hs.num r h4]; exact h5, R, L, hc.near hn hx.1 fun _ => False.elim,
+      fun hm => (hv hm).near hx.1, hs, h6⟩
   cases m with
   | done => exact absurd rfl hd
   | atom s k => exact absurd rfl (ha s k)
@@ -131,9 +137,10 @@ theorem quiet_line (hn : Names ρ t W) (h : Line code decl hw ρ t W u a) (ha : 
       omega
     refine ⟨h5.world, h5.ended, h5.next, fun i u' tr w hi hn' hp ha => (h5.leads i u' tr w hi hn' hp ha).mono
       fun x hx => ?_⟩
-    have h6 : Carries decl hw ρ W (R.set r (e.val R)) x := hc.set (x := e.val R) hn hx.1 h2 (fun _ => id)
+    have h6 : Carries decl hw ρ W (R.set r (e.val R)) x me mo := hc.set (x := e.val R) hn hx.1 h2 (fun _ => id)
       (by rw [hx.2.2, Nat.mod_eq_of_lt (val_lt hc.word e)])
-    refine ⟨rfl, by rw [hx.2.1]; exact h4, _, (false, r) :: L, h6, ?_, hf.1.2, fun m hm =>
+    refine ⟨rfl, by rw [hx.2.1]; exact h4, _, (false, r) :: L, h6, fun hm => ((hv hm).near hx.1).same
+      (fun _ _ => id) (fun _ _ => id) fun _ _ _ => rfl, ?_, hf.1.2, fun m hm =>
       (hf.2 m hm).mono (List.subset_cons_self _ _)⟩
     rw [hs.val hf.1.1]
     exact hs.set r _
@@ -159,11 +166,12 @@ theorem quiet_line (hn : Names ρ t W) (h : Line code decl hw ρ t W u a) (ha : 
 
 /-- Behind a block the program goes on with the blocks around it. -/
 theorem pop_line (hn : Names ρ t W) {R' : Regs} {B : Nat → Nat} {L' : List (Nat × Nat)} {K : List KCode}
-    (h : Line code decl hw ρ t W ⟨R', B, L', .done, k :: K, false⟩ a) :
-    Soon code decl hw (Line code decl hw ρ t W ⟨R', B, L', k, K, false⟩) a := by
-  obtain ⟨_, hl, R, L, hc, hs, hf⟩ := h
+    (h : Line code decl hw ρ t W ⟨R', B, L', .done, k :: K, false⟩ a me mo M) :
+    Soon code decl hw me mo (Line code decl hw ρ t W ⟨R', B, L', k, K, false⟩ · me mo M) a := by
+  obtain ⟨_, hl, R, L, hc, hv, hs, hf⟩ := h
   obtain ⟨_, _, q, h1, h2⟩ := hl
   exact (soon_hops h1 hc.world hc.ended rfl).mono fun x hx => ⟨rfl, by rw [hx.2]; exact h2, R, L,
-    hc.near hn hx.1 fun _ => False.elim, hs, hf.2 k (.head _), fun m hm => hf.2 m (.tail _ hm)⟩
+    hc.near hn hx.1 fun _ => False.elim, fun hm => (hv hm).near hx.1, hs, hf.2 k (.head _),
+      fun m hm => hf.2 m (.tail _ hm)⟩
 
 end Gabbro.Core.Lang.M0a.OnS.Forward

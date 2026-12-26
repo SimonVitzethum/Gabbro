@@ -56,6 +56,8 @@ theorem Cast.Acts.rooms (ha : Z.Acts img Q μ ν o g g') :
     refine .inr (.inl ⟨b, n, hu.rooms_eq, h1, h3, h2, ?_, rfl, ?_⟩) <;> cases hu <;> assumption
   | noRoom h1 _ hu => exact .inl (less hu.rooms_eq (num h1 (by decide)))
   | @unmap c J u b n h1 h2 => exact .inr (.inr ⟨b, n, rfl, h1, h2, rfl⟩)
+  | asked h1 => exact .inl (less rfl (num h1 (by decide)))
+  | denied h1 _ hu => exact .inl (less hu.keeps.2.2.2 (num h1 (by decide)))
   | send h1 _ _ _ _ hu => exact .inl (less hu.rooms_eq (num h1 (by decide)))
   | look h1 _ hu | miss h1 _ hu => exact .inl (less hu.rooms_eq (num h1 (by decide)))
   | wait h1 hu | intr h1 hu => exact .inl (less hu.rooms_eq (num h1 (by decide)))

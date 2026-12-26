@@ -99,7 +99,7 @@ theorem Alive.exec_does (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive 
     obtain ⟨e1, e2, _, _, fr, e5⟩ := exec_pt (mp := s.mapped) H.told he hs
     exact ⟨e2.trans hd, fr, by rw [ptOf, h2, h3, e1]; exact e5⟩
   cases ht with
-  | lent hy | noted hy => exact absurd H.alone.yard hy
+  | lent hy | noted hy | asked hy => exact absurd H.alone.yard hy
   | go hc hs ha hl =>
     cases hcode hc
     obtain ⟨g1, g2⟩ := at_ hs

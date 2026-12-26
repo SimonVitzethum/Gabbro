@@ -114,11 +114,15 @@ theorem place_atom (x : Atom) (l a : Nat) : x.image size m (l + a) = place a (x.
         rw [lockI, moved l 4]
         rfl
       | allocL b s =>
-        show ((y.cell b).map (placeI · s b)).getD [] = place a (((y.cell b).map (placeI · s b)).getD [])
+        show ((y.cell b).map (placeI · s b (l + a))).getD [] = place a (((y.cell b).map (placeI · s b l)).getD [])
         cases y.cell b with
         | none => rfl
-        | some c => exact place_cons (fun _ => rfl) _ a (place_cons (fun _ => rfl) _ a (place_cons (fun _ => rfl) _ a
-            (place_cons (fun _ => rfl) _ a (place_cons (fun _ => rfl) _ a (place_cons (q _ _) _ a rfl)))))
+        | some c =>
+          show placeI c s b (l + a) = place a (placeI c s b l)
+          have q1 := fun d r => q d r a
+          rw [placeI, moved l 13]
+          simp only [placeI, commitI, place, plain, List.cons_append, List.nil_append, List.map_cons, List.map_nil, q1]
+          rfl
       | share | grant => exact place_cons (g _ _) _ a (place_cons (fun _ => rfl) _ a rfl)
       | _ => rfl
   | assert r =>

@@ -66,7 +66,8 @@ theorem Going.fresh (H : Going img os hw W G tag g) {r : GReg → Nat} {fl : Fla
 theorem Reached.next (H : Going img os hw W G tag g) (h : Reached tr img os hw W G tag R S D B s)
     (hs : SStep img.code os hw s e s') (he : Tame e) : ∃ R' S' D' B',
       Reached (tr ++ [(s, e)]) img os hw W G tag R' S' D' B' s' ∧
-      (Drops (2 ^ 64 - 1) (R'.of s') (R.of s) ∨ R' = R ∧ Rests R os s e s' S S') :=
+      (Drops (2 ^ 64 - 1) (R'.of s') (R.of s) ∨ R' = R ∧ Rests R os s e s' S S') ∧
+      Carried G img os s e s' R.tale S S' R'.tale ∧ Booked tr img os W B s e B' s' :=
   let ⟨R', S', D', B', h1, h2⟩ := h.rated.goes H.home H.tagged hs he
   ⟨R', S', D', B', ⟨run_snoc h.run hs, quiet_snoc h.quiet (.inr he), h1⟩, h2⟩
 
@@ -84,7 +85,7 @@ theorem Reached.tame (H : Going img os hw W G tag g) (h : Reached tr img os hw W
     (hs : SStep img.code os hw s e s') : Tame e ∨ e = .crash := by
   have h1 : Onward tr s (tr ++ (s, e) :: tr') := ⟨⟨_, _, rfl⟩, hc⟩
   have h2 := h.rated.kept.crew (P := fun k τ => τ = S k ∧ Up s k) h1 fun k t h2 h3 => ⟨rfl, t, h2, h3⟩
-  refine h2.tame (Q := fun k _ => Fates img os hw W G tag R S k) H.home.firm (h.rated.kept.lasting' h1) hout
+  refine h2.tame (Q := fun k _ => Fates img os hw W G R S k) H.home.firm (h.rated.kept.lasting' h1) hout
     (fun k σ ⟨h3, h4⟩ _ => ?_) (by rw [List.getElem?_append_right (Nat.le_refl _), Nat.sub_self]; rfl) hs
   subst h3
   exact (h.rated.fates H.tagged h4).1
@@ -164,7 +165,7 @@ theorem Going.ends (H : Going img os hw W G tag g) : ∀ {tr R S D B s}, Reached
             rcases List.mem_cons.mp hq with rfl | hq
             · exact h7
             · exact g2 q hq, g3⟩
-        obtain ⟨R', S', D', B', h10, h11 | ⟨rfl, h11⟩⟩ := h1.next H h6 h7
+        obtain ⟨R', S', D', B', h10, h11 | ⟨rfl, h11⟩, _⟩ := h1.next H h6 h7
         · exact go (ih _ (h2 ▸ h11) h10 rfl h9)
         · obtain ⟨g1, g2, g3, g4, g5⟩ := h1.rated.stays h6 h7 h10.rated h11 h4
           have g6 : far R' s' S' j < n := by

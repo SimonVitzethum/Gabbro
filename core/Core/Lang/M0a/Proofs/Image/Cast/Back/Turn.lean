@@ -144,7 +144,8 @@ theorem Cast.Turn.kids (O : Z.Ok img os hw Q) (hf : Few s) (h : Z.Turn img os hw
     cases ha with
     | held h1 | drop h1 | given h1 | enter h1 | leave h1 | lent h1 | noted h1 | lock _ h1 | unlock _ h1 =>
       exact .inl ⟨rfl, mark h1⟩
-    | map h1 | noRoom h1 | unmap h1 | send h1 | look h1 | miss h1 | wait h1 | intr h1 | exit h1 =>
+    | map h1 | noRoom h1 | asked h1 | denied h1 | unmap h1 | send h1 | look h1 | miss h1 | wait h1 | intr h1
+      | exit h1 =>
       exact .inl ⟨rfl, other h1 (by decide)⟩
     | joined _ _ _ h1 => exact .inl ⟨rfl, other h1 (by decide)⟩
     | @started J R B N s₁ x n ov k₁ K h1 h2 h3 h4 h5 =>

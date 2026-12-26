@@ -25,7 +25,7 @@ theorem atom_yard {y y' : Yard} (h : y.cell = y'.cell) (a : Atom) (l : Nat) :
   cases a with
   | more x _ =>
     cases x with
-    | allocL a s => exact congrArg (fun f : Nat → Option Nat => (((f a).map (placeI · s a)).getD []).length) h
+    | allocL a s => exact congrArg (fun f : Nat → Option Nat => (((f a).map (placeI · s a l)).getD []).length) h
     | _ => rfl
   | load x a i => exact congrArg (fun f : Nat → Option Nat => (loadBy x a i (f a)).length) h
   | store a i v => exact congrArg (fun f : Nat → Option Nat => (storeBy a i v (f a)).length) h

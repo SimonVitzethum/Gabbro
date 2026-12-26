@@ -52,7 +52,8 @@ theorem Cast.Turn.kinds {γ γ' : Nat → Tale} (O : Z.Ok img os hw Q) (N : Z.Ra
     | held d1 | drop d1 | leave d1 | lent d1 | lock _ d1 | unlock _ d1 =>
       cases h1.symm.trans d1.ann
       cases h2
-    | map d1 | noRoom d1 | unmap d1 | send d1 | look d1 | miss d1 | wait d1 | intr d1 | exit d1 | joined _ _ _ d1
+    | map d1 | noRoom d1 | asked d1 | denied d1 | unmap d1 | send d1 | look d1 | miss d1 | wait d1 | intr d1
+      | exit d1 | joined _ _ _ d1
       | started _ _ _ d1 | refused _ _ _ d1 =>
       cases h1.symm.trans d1.ann
       try cases h2

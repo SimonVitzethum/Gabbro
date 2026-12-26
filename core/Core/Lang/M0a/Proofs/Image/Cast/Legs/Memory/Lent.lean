@@ -60,7 +60,8 @@ theorem Cast.Turn.mapped_by {m r : Nat} {ps : List S.Pending} (he : e = .call j 
       cases ha with
       | held h4 | drop h4 | given h4 | enter h4 | leave h4 | lent h4 | noted h4 | lock _ h4 | unlock _ h4 =>
         exact absurd h3 h4.code
-      | unmap h4 | send h4 | look h4 | miss h4 | wait h4 | intr h4 | exit h4 | joined _ _ _ h4 | started _ _ _ h4
+      | unmap h4 | asked h4 | denied h4 | send h4 | look h4 | miss h4 | wait h4 | intr h4 | exit h4
+        | joined _ _ _ h4 | started _ _ _ h4
         | refused _ _ _ h4 => exact (no h4 (by decide) (by decide)).elim
       | map => exact ⟨_, _, rfl, rfl⟩
       | @noRoom _ _ _ _ n h4 _ _ h5 =>

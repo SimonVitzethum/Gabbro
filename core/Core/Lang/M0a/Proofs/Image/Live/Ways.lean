@@ -35,6 +35,10 @@ theorem Notes.down {o : S.SOp} (h : Notes I p u o v) : Down v u := by
   | more h => exact .does (.more h)
   | free _ h => exact .does (.free h)
 
+theorem Refuses.down (h : Refuses I u v) : Down v u := by
+  cases h with
+  | place _ h => exact .does (.more h)
+
 theorem Takes.along (h : Takes I T u d p) :
     Takes I (fun v d q => T v d q ∧ Behinds v u) u d p := by
   have one : ∀ {e v}, u.Step e v → Behinds v u := fun h => .inr (.single (.step h))
@@ -60,6 +64,9 @@ theorem Takes.along (h : Takes I T u d p) :
   | exit h1 h2 h3 h4 h5 h6 h7 => exact .exit h1 h2 h3 h4 h5 h6 h7
   | lent h1 h2 h3 h4 h5 => exact .lent h1 h2 h3 h4 fun fr => ⟨h5 fr, .inl rfl⟩
   | noted h1 h2 h3 h4 => exact .noted h1 h2 h3 ⟨h4, .inr (.single h3.down)⟩
+  | asked h1 h2 h3 h4 h5 =>
+    exact .asked h1 h2 h3 (fun c e => ⟨h4 c e, .inl rfl⟩)
+      (let ⟨v, h6, h7⟩ := h5; ⟨v, h6, fun r c e h8 h9 => ⟨h7 r c e h8 h9, .inr (.single h6.down)⟩⟩)
 
 theorem Behinds.trans {w : Mid} (h : Behinds w v) (h' : Behinds v u) : Behinds w u := by
   rcases h with rfl | h

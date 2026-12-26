@@ -46,7 +46,8 @@ theorem Cast.Turn.reads (O : Z.Ok img os hw Q)
       cases ha with
       | held h1 | drop h1 | given h1 | enter h1 | leave h1 | lent h1 | noted h1 | lock _ h1 | unlock _ h1 =>
         exact absurd h3 h1.code
-      | map h4 | noRoom h4 | unmap h4 | look h4 | miss h4 | wait h4 | intr h4 | exit h4 | joined _ _ _ h4
+      | map h4 | noRoom h4 | asked h4 | denied h4 | unmap h4 | look h4 | miss h4 | wait h4 | intr h4
+        | exit h4 | joined _ _ _ h4
         | started _ _ _ h4 | refused _ _ _ h4 => exact absurd (h1.symm.trans h4.num) (by decide)
       | send _ _ _ h5 h6 => exact ⟨hc.1.symm.trans h5, hc.2.symm.trans h6⟩
     · exact absurd h3 h7.1.2
@@ -68,7 +69,8 @@ theorem Cast.Turn.silent (O : Z.Ok img os hw Q)
       cases ha with
       | held h1 | drop h1 | given h1 | enter h1 | leave h1 | lent h1 | noted h1 | lock _ h1 | unlock _ h1 =>
         exact absurd h3 h1.code
-      | map h4 | noRoom h4 | send h4 | look h4 | miss h4 | wait h4 | intr h4 | exit h4 | joined _ _ _ h4
+      | map h4 | noRoom h4 | asked h4 | denied h4 | send h4 | look h4 | miss h4 | wait h4 | intr h4 | exit h4
+        | joined _ _ _ h4
         | started _ _ _ h4 | refused _ _ _ h4 => exact absurd (h1.symm.trans h4.num) (by decide)
       | unmap h4 => exact h4.ann
     · exact absurd h3 h7.1.2

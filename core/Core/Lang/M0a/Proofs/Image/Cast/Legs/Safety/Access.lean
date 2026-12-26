@@ -47,7 +47,8 @@ theorem Cast.Turn.reached {γ γ' : Nat → Tale} (T : Z.Turn img os hw Q s e s'
       subst h7
       cases h6 with
       | more _ hx => cases hx
-    | map h5 | noRoom h5 | unmap h5 | send h5 | look h5 | miss h5 | wait h5 | intr h5 | exit h5 | joined _ _ _ h5
+    | map h5 | noRoom h5 | asked h5 | denied h5 | unmap h5 | send h5 | look h5 | miss h5 | wait h5 | intr h5
+      | exit h5 | joined _ _ _ h5
       | started _ _ _ h5 | refused _ _ _ h5 => exact (call h5).elim
     | lent h5 h6 =>
       refine .inr ⟨h3 ▸ h5.ann, v, hv, ?_⟩

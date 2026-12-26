@@ -144,4 +144,14 @@ theorem key_else {ws : Option (List Nat)} {a b : Nat} (h : a ≠ b) : (R.setArr 
     · exact if_neg h
     · rfl
 
+/-- Where an array ends whose register names no place, every register names what it named. -/
+theorem key_kept {b : Nat} (h : R.key b = false) (a : Nat) : (R.setArr b none).key a = R.key a := by
+  by_cases hb : a = b
+  · subst hb
+    show (if (R.arr a).isSome = true then upd R.key a false else R.key) a = _
+    split
+    · exact (if_pos rfl).trans h.symm
+    · rfl
+  · exact key_else (ws := none) hb
+
 end Gabbro.Core.Lang.M0a

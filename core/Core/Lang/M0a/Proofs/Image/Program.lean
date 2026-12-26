@@ -64,7 +64,7 @@ theorem length_atom (a : Atom) (l : Nat) : (a.image size m l).length ≤ 28 := b
     | some y =>
       cases x with
       | allocL a s =>
-        show (((y.cell a).map (placeI · s a)).getD []).length ≤ 28
+        show (((y.cell a).map (placeI · s a l)).getD []).length ≤ 28
         cases y.cell a <;> exact Nat.le_of_ble_eq_true rfl
       | _ => exact Nat.le_of_ble_eq_true rfl
   case stop =>

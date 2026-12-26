@@ -153,7 +153,7 @@ theorem leave_form {a c : Nat} (hc : I.cell a = some c) (h : Rel P M ⟨R, B, L,
   · rw [hr]
     exact Nat.lt_add_of_pos_right (Nat.succ_pos 1)
 
-/-- *allocL a s*. -/
+/-- *allocL a s*: the host is asked for the memory of the place; what it says is the status. -/
 theorem place_form {a s w l m n : Nat} {on : (Extra.allocL a s w l m n).on = true}
     (h : Rel P M ⟨R, B, L, .atom (.more (.allocL a s w l m n) on) k, K, false⟩ d p) :
     Leads I (Next P M p.rip) ⟨R, B, L, .atom (.more (.allocL a s w l m n) on) k, K, false⟩ d p := by
@@ -171,28 +171,87 @@ theorem place_form {a s w l m n : Nat} {on : (Extra.allocL a s w l m n).on = tru
   obtain rfl := not_ne_iff.mp h2
   obtain rfl := not_ne_iff.mp h3
   obtain ⟨c, hc⟩ := h.holds.places.known n h6 h4
-  have himg : (Atom.more (.allocL n s w 0 0 n) on).image I.size I.ends p.rip = placeI c s n := by
+  have himg : (Atom.more (.allocL n s w 0 0 n) on).image I.size I.ends p.rip = placeI c s n p.rip := by
     refine (more_image hy _ _).trans ?_
-    show ((y.cell n).map (placeI · s n)).getD [] = _
+    show ((y.cell n).map (placeI · s n p.rip)).getD [] = _
     rw [Img.cell, hy] at hc
     rw [show y.cell n = some c from hc]
     rfl
-  have hd := Extra.Does.placed (s := s) h4 (not_ne_iff.mp h5) h6 (Bool.not_eq_true _ ▸ h7)
+  have hk : R.key n = false := Bool.not_eq_true _ ▸ h7
+  have h5 := not_ne_iff.mp h5
+  have hd := Extra.Does.placed (s := s) h4 h5 h6 hk
+  have hno := Extra.Does.notPlaced (s := s) h4 h5 h6 hk
   have hS := h.stand
   have hF := h.next
   rw [himg] at hS hF
-  refine num_leads (t := P.tmp) rfl hS.1 fun q1 k1 r1 e1 _ => ?_
-  refine num_leads (t := P.tmp) rfl (by rw [r1]; exact hS.2.1) fun q2 k2 r2 e2 f2 => ?_
-  have h8 : q2.reg .rax = 8 * c := (f2 .rax nofun).trans (e1.trans (place_word h.holds hc))
-  refine .take (.noted (yard_some hy) (by rw [r2, r1]; exact hS.2.2.1) (.more hd (.place hc h8 e2)) ?_)
+  obtain ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, _⟩ := hS
+  -- the call
+  refine num_leads (t := P.tmp) rfl c1 fun q1 k1 r1 _ _ => ?_
+  refine num_leads (t := P.tmp) rfl (by rw [r1]; exact c2) fun q2 k2 r2 _ _ => ?_
+  refine num_leads (t := P.tmp) rfl (by rw [r2, r1]; exact c3) fun q3 k3 r3 _ _ => ?_
+  refine num_leads (t := P.tmp) rfl (by rw [r3, r2, r1]; exact c4) fun q4 k4 r4 e4 _ => ?_
+  have H4 := h.holds.frame (((k1.trans k2).trans k3).trans k4)
+  have r4' : q4.rip = p.rip + 4 := by rw [r4, r3, r2, r1]
+  clear k1 k2 k3 k4 r1 r2 r3 r4
+  -- its answer, on both ways
+  have test : ∀ v r c' e, r < 2 ^ 64 →
+      (r = committed → ∀ q, Holds P R B L q → q.rip = p.rip + 8 → Leads I (Next P M p.rip) v .no q) →
+      (r ≠ committed → ∀ q, Holds P R B L q → q.rip = p.rip + 13 → q.reg .rax = 0 →
+        Leads I (Next P M p.rip) v .no q) →
+      Leads I (Next P M p.rip) v .no (q4.answer r c' e) := by
+    intro v r c' e hr hy hn
+    have H5 : Holds P R B L (q4.answer r c' e) := H4.frame frame_answer
+    have r5 : (q4.answer r c' e).rip = p.rip + 5 := congrArg (· + 1) r4'
+    have e5 : (q4.answer r c' e).reg .rax = r := word_small hr
+    generalize q4.answer r c' e = q5 at H5 r5 e5
+    refine go_leads (i := .cmp .rax .r8) (by rw [r5]; exact c6) rfl trivial fun _ => ?_
+    refine go_leads (i := .movRI .rax committed) (by
+      show I.code (q5.rip + 1) = _
+      rw [r5]; exact c7) rfl trivial fun _ => ?_
+    refine go_leads (i := .jcc .ne (p.rip + 13)) (by
+      show I.code (q5.rip + 1 + 1) = _
+      rw [r5]; exact c8) rfl trivial fun _ => ?_
+    show Leads I _ v .no (if S.Cond.ne.holds (S.cmpFlags (q5.reg .rax) (q5.reg .r8)) then _ else _)
+    have h8 : S.Cond.ne.holds (S.cmpFlags (q5.reg .rax) (q5.reg .r8)) = !decide (r = 0) := by
+      show (!decide (S.word (q5.reg .rax) = S.word (q5.reg .r8))) = _
+      rw [e5, H5.fixed.zero8, word_small hr, word_small (Nat.two_pow_pos 64)]
+    rw [h8]
+    have k6 : ∀ g, scratch g = false → (if g = .rax then S.word committed else q5.reg g) = q5.reg g :=
+      fun g hg => if_neg fun h => by rw [h] at hg; cases hg
+    by_cases h0 : r = 0
+    · rw [if_neg (by rw [decide_eq_true h0]; exact nofun)]
+      refine hy h0 _ (H5.frame (.of k6 rfl rfl)) ?_
+      show q5.rip + 1 + 1 + 1 = _
+      rw [r5]
+    · rw [if_pos (by rw [decide_eq_false h0]; rfl)]
+      exact hn h0 _ (H5.frame (.of k6 rfl rfl)) rfl rfl
+  refine .take (.asked (yard_some hy) (by rw [r4']; exact c5) e4
+    (fun c' e => test _ committed c' e (Nat.two_pow_pos 64) (fun _ q H r => ?_) fun h => absurd rfl h)
+    ⟨_, .place hc hno, fun r c' e hr h0 => test _ r c' e hr (fun h => absurd h h0) fun _ q H r e => ?_⟩)
+  swap
+  · -- without the room
+    refine put_leads H.fixed hs.placed (by rw [r]; exact c14) ?_
+    rw [e]
+    have r6 : (q.put s 0).next.rip = p.rip + 14 := by
+      show (q.put s 0).rip + 1 = _
+      rw [put_rip, r]
+    refine .here ⟨past_rel h.fine (.more hno) (hF _ r6) ?_, by rw [r6]; exact Nat.lt_add_of_pos_right (Nat.succ_pos 13)⟩
+    rw [setArr_none (Classical.not_not.mp fun h => nomatch
+      (H.places.named n (by rw [hc]; exact nofun) h).symm.trans hk)]
+    exact (H.setNum hs (Nat.two_pow_pos 64)).frame frame_next
+  -- the room begins
+  refine num_leads (t := P.tmp) rfl (by rw [r]; exact c9) fun q1 k1 r1 e1 _ => ?_
+  refine num_leads (t := P.tmp) rfl (by rw [r1, r]; exact c10) fun q2 k2 r2 e2 f2 => ?_
+  have h8 : q2.reg .rax = 8 * c := (f2 .rax nofun).trans (e1.trans (place_word H hc))
+  refine .take (.noted (yard_some hy) (by rw [r2, r1, r]; exact c11) (.more hd (.place hc h8 e2)) ?_)
   have k3 := (k1.trans k2).trans ((frame_set (p := q2) (g := .rdx) rfl 0).trans frame_next)
-  have r3 : (q2.set .rdx 0).next.rip = p.rip + 3 := by show q2.rip + 1 = _; rw [r2, r1]
+  have r3 : (q2.set .rdx 0).next.rip = p.rip + 11 := by show q2.rip + 1 = _; rw [r2, r1, r]
   have e3 : (q2.set .rdx 0).next.reg .rdx = S.word 0 := rfl
   have g3 : (q2.set .rdx 0).next.reg .rax = 8 * c := h8
   generalize (q2.set .rdx 0).next = q3 at k3 r3 e3 g3 ⊢
-  have H3 := h.holds.frame k3
+  have H3 := H.frame k3
   have h9 := (place_reaches (K := K) (m := k) H3 hc (g3.trans (place_word H3 hc).symm)).1
-  refine .take (.lent (i := .store ⟨.rax, 0⟩ .rdx) (yard_some hy) (by rw [r3]; exact hS.2.2.2.1) rfl
+  refine .take (.lent (i := .store ⟨.rax, 0⟩ .rdx) (yard_some hy) (by rw [r3]; exact c12) rfl
     ⟨rfl, n, c, hc, h6, fun h => Option.some_ne_none [0] ((if_pos rfl).symm.trans h), h9⟩ fun _ => ?_)
   show Leads I _ _ .no { q3.next with view := S.Pending.apply ⟨q3.addr ⟨.rax, 0⟩, S.bytesOf (q3.reg .rdx)⟩ q3.view }
   rw [h9, e3]
@@ -203,18 +262,19 @@ theorem place_form {a s w l m n : Nat} {on : (Extra.allocL a s w l m n).on = tru
       cases hl; rw [List.mem_singleton.mp hw]; exact word_pos).arr, hw.msg⟩ rfl rfl rfl h6
           (fun _ h => ⟨rfl, if_neg h⟩) (if_pos rfl) rfl rfl
       (fun l hl => S.wordOf_other hl) (S.wordOf_store (Nat.two_pow_pos 64))
-  have r4 : ({ q3.next with view := S.storeWord q3.view c (S.word 0) } : Pt).rip = p.rip + 4 := by
+  have r4 : ({ q3.next with view := S.storeWord q3.view c (S.word 0) } : Pt).rip = p.rip + 12 := by
     show q3.rip + 1 = _
     rw [r3]
   change Leads I _ _ .no { q3.next with view := S.storeWord q3.view c (S.word 0) }
   generalize ({ q3.next with view := S.storeWord q3.view c (S.word 0) } : Pt) = q4 at H4 r4 ⊢
-  refine num_leads (t := P.tmp) rfl (by rw [r4]; exact hS.2.2.2.2.1) fun q5 k5 r5 e5 _ => ?_
+  refine num_leads (t := P.tmp) rfl (by rw [r4]; exact c13) fun q5 k5 r5 e5 _ => ?_
   have H5 := H4.frame k5
-  refine put_leads H5.fixed hs.placed (by rw [r5, r4]; exact hS.2.2.2.2.2.1) ?_
+  refine put_leads H5.fixed hs.placed (by rw [r5, r4]; exact c14) ?_
   rw [e5]
-  have r6 : (q5.put s (S.word 1)).next.rip = p.rip + 6 := by
+  have r6 : (q5.put s (S.word 1)).next.rip = p.rip + 14 := by
     show (q5.put s (S.word 1)).rip + 1 = _
     rw [put_rip, r5, r4]
-  exact .here ⟨past_rel h.fine (.more hd) (hF _ r6) ((H5.setNum hs one_word).frame frame_next), by rw [r6]; omega⟩
+  exact .here ⟨past_rel h.fine (.more hd) (hF _ r6) ((H5.setNum hs one_word).frame frame_next),
+    by rw [r6]; exact Nat.lt_add_of_pos_right (Nat.succ_pos 13)⟩
 
 end Gabbro.Core.Lang.M0a.OnS

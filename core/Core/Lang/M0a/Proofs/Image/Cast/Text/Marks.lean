@@ -82,9 +82,9 @@ theorem wide_extra (y : Yard) (x : Extra) (l : Nat) : WideCode ((x.image y l).ge
     cases y.cell a with
     | none => exact wide_nil
     | some c =>
-      show WideCode (placeI c s' a)
-      exact wide_cons rfl rfl (wide_cons rfl rfl (wide_cons rfl rfl (wide_cons rfl rfl (wide_cons rfl rfl
-        (wide_cons rfl (dry_putI _ _) wide_nil)))))
+      show WideCode (placeI c s' a l)
+      exact wide_append (wide_plain rfl) (wide_cons rfl rfl (wide_cons rfl rfl (wide_cons rfl rfl
+        (wide_cons rfl (dry_putI _ _) wide_nil))))
   | mark | require => exact wide_cons rfl rfl wide_nil
   | share | grant => exact wide_cons rfl (dry_getI _ _) (wide_cons rfl rfl (wide_cons rfl rfl wide_nil))
   | _ => exact wide_nil

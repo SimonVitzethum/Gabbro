@@ -30,14 +30,15 @@ of the call, under row 31 a mapping one zeroes the fresh range outside the durab
 trapping thread's buffer — the other buffers stay — and clears every register but `rsp`, the flags and the quotient; see
 `SStep.call`/`SStep.trap`); the result of a system call, and what the operating system stores with it, carries the
 arguments and control of the call, the range of memory the call reads and, for an input, the label the text declares for
-its question, and for a call of a mapping kind (`img.io.mapsKind n args`, whether it maps or fails) also the memory
-shape before it (`τ.shape`, to which the call's arguments and control then contribute when it maps, as do the arguments
-of a call that unmaps a window and the base register and control of an instruction ending a region); at an answered look
-the register that tells whether an answer came (`rdx`) carries the call's arguments and control only, for that is
-public, and what the answer says is in `rax`; a thread the call starts begins with the labels of the whole register
-file, the flags and the control of the starting thread in its registers and flags (`Taint.whole`: the host may copy any
-register), and with the label of the call as its control, which decides that and where it starts; a flush or a
-write-back gives durable memory the labels and answers of memory; a fault of memory or of a register changes a value,
+its question, and for a call of a mapping kind (`img.io.mapsKind n args`, whether it maps or fails), or one that asks
+for the memory of a range, also the memory shape before it (`τ.shape`, to which the call's arguments and control then
+contribute when it maps, as do the arguments of a call that unmaps a window and the base register and control of an
+instruction ending a region); at an answered look the register that tells whether an answer came (`rdx`) carries the
+call's arguments and control only, for that is public, and what the answer says is in `rax`; a thread the call starts
+begins with the labels of the whole register file, the flags and the control of the starting thread in its registers
+and flags (`Taint.whole`: the host may copy any register), and with the label of the call as its control, which decides
+that and where it starts; a flush or a write-back gives durable memory the labels and answers of memory; a fault of
+memory or of a register changes a value,
 not where it comes from: the byte or register keeps its label, so a secret stays one in a byte a fault hit, and its
 answers, so code that masks a fault may act on the vote. A and B mark the answers of such a word, and their currency
 legs bind without faults; S binds with them, and what a corrupted value may do there is bound by `FaultsMasked` and by
@@ -215,14 +216,15 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       | _, _ => 0
     let isMap : Bool := (img.io.maps n args r).isSome
     let unmap : Bool := (img.io.unmaps n args).isSome
+    let commit : Bool := (img.io.commits n args).isSome
     let drained : Bool := img.io.drains n args r
     let l := (((img.io.input n args).map img.decl.qlabel).getD 0 ||| τ.args k ||| lr) |||
-      (if img.io.mapsKind n args ∨ unmap = true ∨ img.io.spawns n = true then τ.shape else 0)
+      (if img.io.mapsKind n args ∨ unmap = true ∨ commit = true ∨ img.io.spawns n = true then τ.shape else 0)
     let ra := match s.threads k, img.io.reads n args with
       | some t, some (a, len) => τ.rangeAns t k a len
       | _, _ => []
     let as := ((img.io.input n args).map fun q => (q, τ.now)).toList ++ τ.argsAns k ++ ra ++
-      (if img.io.mapsKind n args ∨ unmap = true ∨ img.io.spawns n = true then τ.shapeAns else [])
+      (if img.io.mapsKind n args ∨ unmap = true ∨ commit = true ∨ img.io.spawns n = true then τ.shapeAns else [])
     let caller : List (Pending × Nat) := match s.threads k with | some t => t.buf.zip (τ.buf k) | none => []
     let callerA : List (Pending × List (Nat × Nat)) := match s.threads k with
       | some t => t.buf.zip (τ.bufAns k) | none => []
@@ -240,9 +242,9 @@ noncomputable def Taint.step0 (img : SImage) (τ : Taint) : SState × SEv → Ta
       | some (a, len) => fun x => if a ≤ x ∧ x < a + len ∧ Taint.inDurable img x = false ∧ img.zeroesMaps then []
           else applyA (applyA memAns1 callerA) (ps.map fun p => (p, as)) x
       | none => if drained then applyA (applyA memAns1 callerA) (ps.map fun p => (p, as)) else memAns1
-    { τ with shape := τ.shape ||| (if isMap || unmap then τ.args k ||| τ.pc k else 0) |||
+    { τ with shape := τ.shape ||| (if isMap || unmap || commit then τ.args k ||| τ.pc k else 0) |||
                  (if (img.io.revokes n args).isSome then τ.args k else 0),
-             shapeAns := τ.shapeAns ++ (if isMap || unmap then τ.argsAns k else []) ++
+             shapeAns := τ.shapeAns ++ (if isMap || unmap || commit then τ.argsAns k else []) ++
                  (if (img.io.revokes n args).isSome then τ.argsAns k else []),
              reg := fun k' q => if k' = k ∧ res q = true then
                  (if q = .rax then l else if img.io.keeps q = true then τ.args k else τ.whole k)

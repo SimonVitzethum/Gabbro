@@ -146,4 +146,10 @@ theorem Notes.obeys {I : Img} {p : Pt} {o : Gabbro.Core.S.SOp} (h : Notes I p u 
     cases hs <;> exact List.append_nil _
   | free _ h1 _ => exact ⟨_, by rw [startsOf_append]; exact List.append_nil _, hf.act (.free h1)⟩
 
+/-- A refused room starts none either. -/
+theorem Refuses.obeys {I : Img} (h : Refuses I u v) (hf : Obeys G u.rest t u.regs u.now) :
+    ∃ t', startsOf t' = startsOf t ∧ Obeys G v.rest t' v.regs v.now := by
+  cases h with
+  | place _ hd => exact ⟨_, by rw [startsOf_append]; exact List.append_nil _, hf.act (.more hd)⟩
+
 end Gabbro.Core.Lang.M0a.OnS

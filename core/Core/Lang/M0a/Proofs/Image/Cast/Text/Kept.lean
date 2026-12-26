@@ -232,6 +232,6 @@ theorem Prog.Ok.crew_image (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS 
   obtain ⟨⟨⟨s', h1⟩, h2⟩, _⟩ := hrun
   obtain ⟨_, _, _, h3, _⟩ := Prog.Ok.crew_history hp hc M hr ho hos hh h1 h2
   exact .imp_right (.imp_right (.imp_right (.imp_right (.imp_right (.imp_right (.imp_right (.imp_right
-    (.imp_right .inl)))))))) (Cast.named (Prog.Ok.cast hp hc M hr ho hos hh) h3 hq)
+    (.imp_right (.imp_right .inl))))))))) (Cast.named (Prog.Ok.cast hp hc M hr ho hos hh) h3 hq)
 
 end Gabbro.Core.Lang.M0a.OnS
