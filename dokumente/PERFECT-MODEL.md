@@ -1815,6 +1815,42 @@ granularity the language offers:
 Placement: items 1, 3, 5 and 7 with the memory group of M₀.1 and with M₀.0c (cells in cells), items 2 and 9 with M₀.3,
 item 6 is the rule of A and B, item 8 with §8.6, item 10 with each.
 
+### 8.4 The chain from source text to deployed bytes
+
+Each line rests only on lines above it, so there is no circle, and the output of each is the input of the next, so there
+is no gap. None of them is checked per output.
+
+| | Theorem | What it says | Rests on | Step | If it were false |
+|---|---|---|---|---|---|
+| 1 | `parse_correct` | the parser returns `F` exactly when the text stands for `F` (`Parse a F`); otherwise it reports an error with its place | grammar | M₀.1; for the programs T3, K, E3 | a program is checked and compiled that is not the one that was written |
+| 2 | `lower_correct` | the core text of a form does what the form says; labels, contracts and bounds pass unchanged | 1 | M₀.1, M₀.2 | a program computes something else than its forms say; no leg breaks |
+| 3 | `legs_of_local` | every leg over A and every leg over B holds for each text with `Local` | A, B, the rows | M₀.4, M₀.5 | a guarantee is wrong |
+| 4 | `checker_correct`, `checker_explains`, `checker_open` | §3.2, for the acceptance of the model; with line 3 this is `GabbroGoal M₀` | 3 | M₀.3, M12 | a program without a guarantee is accepted, or a right one is called false |
+| 5 | `confirm_correct` | `confirm p c = true → Local p` for every certificate `c`, whoever found it | clause core | T2 | as line 4, for C1 and for what K accepts |
+| 6 | `translate_correct` | for `Local p` every run of S over `translate p` is a run of A over `p` with the same exchanges, marks, starts and ends, and every leg over S holds | 3, S, the host contract | T1 | the bytes do something the program does not |
+| 7 | `c1_computes` | every run of A over C1 with the source `a` and a certificate `c` as input writes `translate (lower F)` where `Parse a F` and `confirm (lower F) c = true`, else a named refusal | 1, 2, 5, function views | T3 | the first compiler writes wrong bytes |
+| 8 | `c1_bytes`, `c1_confirmed` | `translate C1 = bytes` and `confirm C1 c = true`, evaluated by the Lean kernel | 5, 6 | T3 | the file is not C1, or C1 is not accepted |
+| 9 | `c1_deployed` | the bytes of line 8 on S do what line 7 says | 6, 7, 8 | T3 | as line 7 |
+| 10 | `gpruef_correct` | the end checker as a Gabbro program has the three theorems of §3.2 for every source text | 1, 2, 5, function views | K | as line 4 |
+| 11 | `checker_deployed` | its bytes, written by C1 from a certificate that C1 confirmed, answer as line 10 says | 9, 10 | K | as line 4 |
+| 12 | `gir_sem`, `lower_ok`, one theorem per pass, `emit_ok` | for `Local p` every run of `gkomp T p` on hardware that meets the table `Hardware T` is a run of A over `p`; erasure, constant time and the legs about time are kept | 3, `Hardware T` | E1, E2 | the end compiler changes what a program does |
+| 13 | `hardwareX86_in_S` | whatever `HardwareX86` lets a processor do with an image of `translate` is a run of S | the table, S | E2 | the bytes of C1 and the bytes of the end compiler rest on two different assumptions about one processor |
+| 14 | `gkomp_computes` | the end compiler as a Gabbro program writes `gkomp T (lower F)` for every source that is accepted, else a named refusal | 1, 2, 10, 12 | E3 | as line 12 |
+| 15 | `compiler_deployed` | the end compiler, compiled by C1 (accepted by the deployed K), writes on `HardwareX86` its own bytes `gkomp x86 E`; those bytes write `gkomp T p` for every accepted `p` | 9, 11, 12, 13, 14 | E4 | as line 12 |
+| 16 | `gabbro_promise` | for every source text that the deployed checker accepts, every run of the bytes the deployed compiler wrote, on every hardware and host that meet the selected rows, is a run of the program with every guarantee of §2 | 2, 4, 11, 15 | E4 | the promise of §1 is not kept |
+
+- **Who accepts whom.** C1 is accepted by the Lean kernel (line 8), once. The checker is accepted by the `confirm`
+  inside the deployed C1. The compiler is accepted by the deployed checker. Nothing accepts itself.
+- **What an equality of two outputs is worth.** That the end compiler reproduces itself is a consequence of lines 14 and
+  15 and no argument for them.
+- **What the acceptance does** besides reading theorems: it compares the files on the disk with the bytes of the
+  statements, and the core text the programs wrote with the one Lean imported (§8.8 item 5).
+- **From line 13 on S is no assumption** of its own: what is assumed of a processor is its table.
+- **For S and for the tables an image keeps the whole promise**, not only the reachable states: a run for every start
+  the rows allow, every fair history of the hardware, noninterference with its second run, erasure (no pass drops an
+  overwrite), the code at the border to foreign code (§2.4), the redundant runs of §2.5, and this for every diversity
+  seed, so that images of one source differ in where things lie and not in what they do.
+
 ### 8.5 Checker cost — the checker is fast by theorem
 
 A checker that may run for ever, or for hours on a hostile source, is a defect of the tool that no goal theorem
