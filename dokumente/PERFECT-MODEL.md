@@ -1546,8 +1546,9 @@ over (since its last clean cut); a crash of a waiting member; a crash of the sen
 sending on; the loss of an expected message; or a sender that has ended for ever while the session on that link is
 complete as the waiting end sees it. A wait that no crash touched, within one program or caused elsewhere, stays
 forbidden, and so does one after a crash that a clean cut followed. The clause for finite runs (a waiting group can be
-extended until a member advances) is excused by the first alone. A signal that ends a wait on S is no message. Losses
-are counted by `BufferFair`; on S an input takes from every link that feeds its channel.
+extended until a member advances) is excused by the first alone. A signal that ends a wait on S is no message, and a
+peer whose start the environment refused counts as a lost message. Losses are counted by `BufferFair`; on S an input
+takes from every link that feeds its channel.
 
 **Domains declared `isolated n`** never share their timing cell (rows `32n + 2` and 14), and `cstep_time_isolated`
 proves for every program that no step of another domain or of the outside touches their clock and timing state. Where a

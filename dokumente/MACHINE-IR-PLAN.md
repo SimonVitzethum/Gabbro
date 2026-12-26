@@ -9,10 +9,9 @@ those of the source language and of S is PERFECT-MODEL §8.4.
 1. **No refinement and no translation validation.** Nothing is checked per compilation and refused. Every pass,
    register allocation and scheduling included, has a logic proof.
 2. **Every optimisation is proved in Lean**, once, for every program it is given.
-3. **A pass proof is independent of M.** Its correctness comes from a Lean proof over the
-   semantics of GIR, not from a measurement run.
-4. **The emitter is proved, for every program.** M only measures on processors whether the rows of a target table are
-   what the hardware does; it proves nothing about the compiler.
+3. **A pass proof speaks about the semantics of GIR alone**, never about a measurement.
+4. **The emitter is proved, for every program.** The tests M (§9) measure on processors whether the rows of a target
+   table are what the hardware does; they prove nothing about the compiler and are a premise of nothing.
 5. **Extreme optimisations on every CPU architecture**, special instructions included.
 6. **A GIR operation is not a real instruction.** GIR is one powerful, architecture-neutral IR that expresses
    nearly every real instruction by several of its own operations. Real instructions are assigned to *cells* of
@@ -31,18 +30,14 @@ those of the source language and of S is PERFECT-MODEL §8.4.
 | source → core text → **GIR** | `lower` of the model, then neutral SSA micro-operations | `lower_ok`, generic over programs (Lean) |
 | GIR → GIR | every optimisation | one generic pass proof per pass in Lean: `Beh(pass P) = Beh(P)` |
 | GIR → **tiled GIR** | the program is cut into cells; values get abstract locations; cells get an order | `tile_ok`, `assign_ok`, `schedule_ok`, generic in the target table |
-| tiled GIR → bytes | each cell is replaced by the bytes the target table assigns | `emit_ok` under the assumption `Hardware T`; M is evidence for the assumption and a premise of nothing |
+| tiled GIR → bytes | each cell is replaced by the bytes the target table assigns | `emit_ok` under the assumption `Hardware T` |
 
 There is ONE IR and ONE semantics. No operation, no pass and no proof is specific to an architecture. An
 architecture is a table of data (§7) plus a run of M on its CPUs (§9).
 
-**Three things are kept apart** and must never be mixed:
-
-| Question | Answered by | Never by |
-|---|---|---|
-| Is this transformation of the program right? | a proof in Lean over `gir_sem` | tests, M, a per-compilation check |
-| Are these bytes the cell they stand for? | the row, a named assumption that M tests; for x86-64 with sequential code also the proof `hardwareX86_in_S` | a check per compilation |
-| Is the pass proof itself right? | the Lean kernel | M |
+Whether a transformation is right is answered by its proof over `gir_sem`. Whether bytes are the cell they stand for is
+what the row says, a named assumption that M tests; for the instructions of x86-64 that S has it is also proved
+(`hardwareX86_in_S`).
 
 ## 3. No undefined behaviour, facts instead
 
@@ -110,8 +105,8 @@ GIR has **no flags, no registers, no addressing modes, no instruction mnemonics*
 - **Graph.** Functions of basic blocks with block parameters. A call carries its contract and effect summary, so
   inlining and interprocedural passes read what the checker read.
 - **Memory.** Byte-addressed; endianness from the target profile; an address is the pair (space, byte) of the goal
-  theorem. Memory is in SSA form **per region**: every access threads its region's memory
-  token. Accesses to different regions are independent by construction and need no alias analysis.
+  theorem. Memory is in SSA form **per region**: every access threads its region's memory token. Accesses to different
+  regions are independent by construction and need no alias analysis.
 - **Access classes.** `plain` (race-free by the race leg, so sequential reasoning is valid), `atomic ord` (a
   barrier for reordering), `device` (never duplicated, removed or reordered), `stack`.
 - **Observable events:** system calls, atomic and device accesses, stores into shared regions, `else` exits, the
@@ -264,8 +259,8 @@ proof is added.
 | `tile_ok` | every tiling of `P` denotes `P` | Lean, generic |
 | `assign_ok`, `schedule_ok` | location assignment and scheduling preserve `Beh` for every `T` with `TargetOk T`, respecting every row's constraints | Lean, generic in `T` |
 | `encode_inj` | a well-formed field layout encodes injectively | Lean, generic |
-| `emit_ok` | under `Hardware T`, the bytes of a tiled program behave as the program | Lean, generic in `T` |
-| `m_complete` | M covers every row the emitter can use | Lean, generic in `T`; a premise of nothing |
+| `emit_ok` | under `Hardware T`, what the bytes of a tiled program show is a behaviour of the program (over B; over A where PERFECT-MODEL §8.4 line 12 says) | Lean, generic in `T` |
+| `m_complete` | M covers every row the emitter can use | Lean, generic in `T` |
 | `hardwareX86_in_S` | the rows of the x86-64 table that S has instructions for hold in S | Lean (E2) |
 | `gkomp_computes`, `gkomp_correct`, `compiler_deployed` | the program `gkomp` computes this pipeline; its output keeps the promise; the deployed bytes are that program | PERFECT-MODEL §8.4 (E3, E4) |
 
@@ -282,9 +277,6 @@ Every bundle of premises gets its satisfiability lemma (AGENTS.md §2).
 - **The emitter's shape contract** (proved in Lean): the bytes of a tiled program are the
   concatenation of its rows' encodings, with branch targets as operand fields. It is the only place where a
   cell-wise shape is required, and the emitter has it by nature.
-- **What M shows:** every row was measured on silicon against its cell. That the Gabbro emitter writes, for every
-  program, the bytes of the Lean reference is a logic proof about the emitter, as for every other function of the
-  compiler.
 - **`Hardware T`, the one named assumption:** every row's bytes compute its cell for all operand values, touching
   only the locations its constraints declare, in any surrounding code. It speaks about cells in neutral GIR terms
   and contains no instruction semantics. M is its evidence, not its proof.
@@ -294,9 +286,9 @@ Every bundle of premises gets its satisfiability lemma (AGENTS.md §2).
 ## 10. Pass proofs in this route
 
 A pass is a function in Lean with its theorem over `gir_sem`, and a function of `gkomp` in Gabbro that is proved to
-compute it (PERFECT-MODEL §8.8). The second proof is one of data structures and never speaks about the meaning of
-programs. How a program with a proof gets into bytes that run it is the chain of PERFECT-MODEL §8.4, for `gkomp` as for
-`gpruef`.
+compute it ([MODEL-PROGRAM-PROOFS.md](MODEL-PROGRAM-PROOFS.md)), the emitter like every other function. The second proof
+is one of data structures and never speaks about the meaning of programs. How a program with a proof gets into bytes
+that run it is the chain of PERFECT-MODEL §8.4.
 
 ## 11. What is hard
 

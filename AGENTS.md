@@ -154,7 +154,7 @@ was measured. Estimates as ranges with the critical path.
 
 | What | Where |
 |---|---|
-| The goal, the model and the way there (binding) | `dokumente/PERFECT-MODEL.md` |
+| The goal, the model and the way there (binding) | `dokumente/PERFECT-MODEL.md`; its §8.8 `dokumente/MODEL-PROGRAM-PROOFS.md`, its §8.9 `dokumente/MODEL-CRYPTO.md` |
 | The goal statement | `core/Core/Trusted/Goal/Statement.lean`, `StatementNonVacuous.lean` |
 | The trusted base (tier 1) | `core/Core/Trusted/` without `Proofs/` |
 | Architecture of the trusted base | `dokumente/PLAN-TRUSTED-BASE.md` |
