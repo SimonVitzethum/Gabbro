@@ -187,7 +187,8 @@ theorem _root_.Gabbro.Core.Lang.M0a.OnS.Cast.Acts.keeps (hG : G.Ok code decl hw 
         this
   | leave hb => exact ⟨_, _, _, [], rest, stay, hl, rfl, none_ _, hb.reveals⟩
   | lent hb => exact ⟨_, _, _, [], rest, stay, hl, rfl, none_ _, hb.reveals⟩
-  | @noted c J u v p q hb hp hu =>
+  | @noted c J u v d p q hb hp hu hd =>
+    have hl : Relation.ReflTransGen Hush (L c) u := hl.hush (hd ▸ dueAt_room)
     refine ⟨[], (sMarkOf (q.read μ.t)).toList, v, [], ?_, on (Notes.goes_on hu) nofun, .refl, rfl, none_ _, hb.reveals⟩
     refine h.follows hG hO hP hpw hst hl hu.keeps.1 fun {X σ' b} h4 h5 h0 => ?_
     obtain ⟨m, ev, h6, h7, h8, k9, h9⟩ := h4.notes hG hP hpw ((h5 c).mpr hst) (upd_at ..) hu hp fun e he ho r hr => by

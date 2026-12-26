@@ -137,4 +137,18 @@ theorem planOs_refuses {c : S.OsContract} {plan : Nat → Bool} (hist : S.HostHi
     (mapped : List (Nat × Nat)) : (planOs c plan).answer hist 3 args view mapped (2 ^ 64 - 1) [] :=
   ⟨.inl ⟨rfl, Nat.sub_lt (Nat.two_pow_pos 64) Nat.one_pos⟩, fun _ _ => rfl⟩
 
+/-- It says of the memory of a range what is wanted. -/
+theorem planOs_asked {c : S.OsContract} {plan : Nat → Bool} (hist : S.HostHist) (args : List Nat) (view : S.Bytes)
+    (mapped : List (Nat × Nat)) (b : Bool) :
+    (planOs c plan).answer hist commitCall args view mapped (if b = true then committed else 1) [] := by
+  refine ⟨?_, nofun⟩
+  cases b with
+  | false => exact .inr ⟨.inr ⟨rfl, rfl⟩, rfl⟩
+  | true =>
+    refine .inl ⟨rfl, ?_⟩
+    rw [show commitCall = 13 from rfl, if_neg (nofun : (13 : Nat) ≠ 0), if_neg (nofun : (13 : Nat) ≠ 1),
+      if_neg (nofun : (13 : Nat) ≠ 2), if_neg (nofun : (13 : Nat) ≠ 3), if_neg (nofun : (13 : Nat) ≠ 5),
+      if_neg (nofun : (13 : Nat) ≠ 9), if_neg (nofun : (13 : Nat) ≠ 12)]
+    rfl
+
 end Gabbro.Core.Lang.M0a.OnS.Forward

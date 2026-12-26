@@ -21,7 +21,8 @@ variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {W : Sites} {c j x
   {S' : S.Ledger.Walk Tale → Sight → Prop}
 
 /-- **The line that waits for a context.** -/
-theorem Cast.At.joins (N : S.Ledger.Kind img os hw W (Z.trail img os W) S') (O : Z.Ok img os hw W) {on : (Extra.join x).on = true}
+theorem Cast.At.joins (N : S.Ledger.Kind img os hw W (Z.trail img os W) S') (O : Z.Ok img os hw W)
+    {on : (Extra.join x).on = true}
     (h : Z.At W os c J ⟨R, B, L, .atom (.more (.join x) on) k, K, false⟩ d p σ)
     (hu : Relation.ReflTransGen Hush u₀ ⟨R, B, L, .atom (.more (.join x) on) k, K, false⟩)
     (hr : Rel (Z.plan c) (Z.memory c) ⟨R, B, L, .atom (.more (.join x) on) k, K, false⟩ d p)
@@ -39,7 +40,8 @@ theorem Cast.At.joins (N : S.Ledger.Kind img os hw W (Z.trail img os W) S') (O :
     exact stand_ledger (O.code 0 O.main) (stand_app.mp hF.here.stand).1
   have hkid : (Z.yard 0).word ((Z.yard 0).kid x) = Z.kid (R.num x) := he.kid
   obtain ⟨_, _, h1, K', h2, h3⟩ := hK.runs _ hin
-  refine S.Ledger.Next.joinI N (k := (⟨⟨0, _, _, _⟩, j⟩ : S.Ledger.Walk Tale)) (y := Z.yard 0) (p := p.place σ) (K := K')
+  refine S.Ledger.Next.joinI N (k := (⟨⟨0, _, _, _⟩, j⟩ : S.Ledger.Walk Tale)) (y := Z.yard 0) (p := p.place σ)
+      (K := K')
       (j := S.wordOf σ.val (Z.kid (R.num x)))
     (by rw [S.Ledger.Low, O.base]; exact (O.low 0 O.main).1) O.host.serves hstand
     (hr.holds.fixed.base.trans (congrArg (8 * ·) O.base.symm)) he.few (by rw [he.ctx]; exact hr.holds.words.num x)
@@ -49,7 +51,8 @@ theorem Cast.At.joins (N : S.Ledger.Kind img os hw W (Z.trail img os W) S') (O :
     (by rw [h3, he.ctx]; exact O.context _ he.mem he.other)
     (fun σ' h4 h5 h6 => ⟨rfl, fun l => by
       rw [h4]
-      exact (h.keeps.keys l).out (O.latched.joins 0 O.main hob.here l), h5, by rw [h6, he.ctx]; exact he.other⟩)
+      exact (h.keeps.keys l).out (O.latched.joins 0 O.main hob.here l), h5, by rw [h6, he.ctx]; exact he.other, rfl,
+        _, _, _, _, _, _, _, hu, h6.trans he.ctx⟩)
     (fun got q hq σ₀ σ' h₀ hx hσ => ?_) σ hT.meets
   have hown : ∀ b, σ.own b → σ'.own b := fun b h4 => (hσ.own b).mpr ((hq.own b).mpr (.inr h4))
   have hsee : ∀ b, σ.own b → σ'.val b = σ.val b := fun b h4 =>
@@ -96,7 +99,8 @@ theorem Cast.At.joins (N : S.Ledger.Kind img os hw W (Z.trail img os W) S') (O :
     exact (hsee b h9).trans (hT.val b h9)
 
 /-- **The line that ends a context.** -/
-theorem Cast.At.stops (N : S.Ledger.Kind img os hw W (Z.trail img os W) S') (O : Z.Ok img os hw W) (h : Z.At W os c J ⟨R, B, L, .atom .stop k, K, false⟩ d p σ)
+theorem Cast.At.stops (N : S.Ledger.Kind img os hw W (Z.trail img os W) S') (O : Z.Ok img os hw W)
+    (h : Z.At W os c J ⟨R, B, L, .atom .stop k, K, false⟩ d p σ)
     (hu : Relation.ReflTransGen Hush u₀ ⟨R, B, L, .atom .stop k, K, false⟩)
     (hr : Rel (Z.plan c) (Z.memory c) ⟨R, B, L, .atom .stop k, K, false⟩ d p) :
     Z.Goes img os hw W S' ⟨c, J, u₀, d⟩ j σ := by
