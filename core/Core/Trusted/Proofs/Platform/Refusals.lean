@@ -60,7 +60,8 @@ theorem osOk_refusingOs {c : OsContract} (hio : c.io = genericContract.io) (h3 :
     spawnAnswers := fun hist n args view mapped r h1 h2 =>
       let ⟨ps, h⟩ := hg.spawnAnswers hist n args view mapped r h1 h2; ⟨ps, .inl h⟩
     spawnFails := fun hist n args view mapped r ps h1 h2 h => h.elim
-      (hg.spawnFails hist n args view mapped r ps (hio ▸ h1) h2) fun h => no (f := c.io.spawns) h1 h.1 (by rw [hio]; rfl) (by rw [hio]; rfl)
+      (hg.spawnFails hist n args view mapped r ps (hio ▸ h1) h2) fun h => no (f := c.io.spawns) h1 h.1
+        (by rw [hio]; rfl) (by rw [hio]; rfl)
     stopAnswer := fun hist n args view mapped r ps h1 h => h.elim
       (hg.stopAnswer hist n args view mapped r ps (hio ▸ h1)) fun h => no (f := c.io.stops) h1 h.1 (by rw [hio]; rfl)
         (by rw [hio]; rfl)
@@ -71,8 +72,8 @@ theorem osOk_refusingOs {c : OsContract} (hio : c.io = genericContract.io) (h3 :
     blindAnswers := fun hist hist' n args args' view mapped r ps _ h => by rw [hio] at h; cases h
     blindSpawns := fun _ _ _ _ _ _ => rfl
     revokeAnswer := fun hist n args view mapped r ps h1 h => h.elim
-      (hg.revokeAnswer hist n args view mapped r ps (hio ▸ h1)) fun h => no (f := fun n => (c.io.revokes n args).isSome) h1 h.1
-        (by rw [hio]; rfl) (by rw [hio]; rfl)
+      (hg.revokeAnswer hist n args view mapped r ps (hio ▸ h1)) fun h => no
+        (f := fun n => (c.io.revokes n args).isSome) h1 h.1 (by rw [hio]; rfl) (by rw [hio]; rfl)
     keepsRegs := fun _ _ _ _ _ _ => rfl
     keepsFlags := fun _ _ _ _ _ => rfl
     mapsAgree := fun n args r => by rw [hio]; exact hg.mapsAgree n args r
