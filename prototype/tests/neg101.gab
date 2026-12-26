@@ -1,0 +1,21 @@
+// An atomic through a `&` touches its place: the header names that place,
+// through the local one it was let from included. Naming only the other
+// atomic does not cover it.
+pub record Pair {
+    xs: atomic[usize];
+    ys: atomic[usize];
+}
+pub fn Pair.bump(self: &Self) -> usize uses write self.xs { // contract-missing
+    let a = self.xs.fetch_add(1, .relaxed);
+    let b = self.ys.fetch_add(1, .relaxed);
+    return a.max(b);
+}
+pub fn Pair.both(self: &Self) -> usize uses write self.xs, write self.ys {
+    let a = self.xs.fetch_add(1, .relaxed);
+    let b = self.ys.fetch_add(1, .relaxed);
+    return a.max(b);
+}
+pub fn Pair.via(self: &Self) -> usize uses write self.xs { // contract-missing
+    let p = &self.ys;
+    return p.fetch_add(1, .relaxed);
+}

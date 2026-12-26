@@ -348,8 +348,9 @@ pub struct Sem {
     pub within: HashMap<(Mi, Name), BTreeSet<Name>>,
     pub system: Arc<system::System>,
     pub reader: Arc<Reader>,
-    /// A channel by the module that declares it, and the party it is addressed to.
-    pub addressed: HashMap<(Mi, Name), Name>,
+    /// A channel, question or call by the module that declares it, and the
+    /// party declaration (module and name) it is addressed to.
+    pub addressed: HashMap<(Mi, Name), (Mi, Name)>,
     /// A level and the level directly below it: `.secret` above `.public`, and what
     /// `declare name: level(above: ...)` adds, under the name of its declaration
     /// (module and name), so a level of the same name elsewhere is another level.
@@ -474,7 +475,10 @@ impl Sem {
         (m, n)
     }
     /// The module and name a dotted name written in `m` denotes: a first part that is a
-    /// module brought in by a `use` gives that module and what follows it; else `named_key`.
+    /// module brought in by a `use` gives that module and what follows it; else the
+    /// longest leading part that is a module of the program (a whole dotted name
+    /// included), else a language module `gabbro.<head>` as `find` reaches it
+    /// (`host.system`), else `named_key`.
     pub fn qualified_key(&self, m: Mi, n: &str) -> (Mi, Name) {
         let parts: Vec<&str> = n.split('.').collect();
         if parts.len() > 1 {
@@ -483,8 +487,53 @@ impl Sem {
                     return (x, name(&parts[1..].join(".")));
                 }
             }
+            for k in (1..parts.len()).rev() {
+                let head: Vec<Name> = parts[..k].iter().map(|s| name(s)).collect();
+                if let Some(x) = self.module_at(&head) {
+                    return (x, name(&parts[k..].join(".")));
+                }
+            }
+            if let Some(x) = self.module_named(&format!("gabbro.{}", parts[0])) {
+                return (x, name(&parts[1..].join(".")));
+            }
         }
         self.named_key(m, name(n))
+    }
+    /// The resolved name of a declaration written in `m`: its module and its
+    /// name, joined by `#`, which no written name holds. Two declarations of
+    /// one name in different modules get different resolved names, and a
+    /// caller compares resolved names, never texts with their module left off.
+    pub fn resolved_name(&self, m: Mi, written: &str) -> Name {
+        let key = self.qualified_key(m, written.split('[').next().unwrap_or(written));
+        name(&format!("{}#{}", self.m(key.0).name, key.1))
+    }
+    /// The declaration (module and name) a resolved name stands for.
+    pub fn use_key(&self, resolved: &str) -> Option<(Mi, Name)> {
+        let (module, decl) = resolved.split_once('#')?;
+        Some((self.module_named(module)?, name(decl)))
+    }
+    /// A use with its named declaration resolved from the place it was
+    /// written (`m`): `ask` and `send` name a declaration, and `of` a module
+    /// (what only that module may name), so both take the resolved form.
+    /// Every other use names a place of the function itself and stands as
+    /// written. Idempotent: a resolved name stands already.
+    pub fn canonical_use(&self, m: Mi, u: Use) -> Use {
+        let (w, p) = u;
+        if matches!(w, "ask" | "send") && !p.contains('#') {
+            return (w, self.resolved_name(m, p));
+        }
+        if w == "of" && p != "Self" {
+            let parts: Vec<&str> = p.split('[').next().unwrap_or("").split('.').collect();
+            let full = self
+                .module_named(p)
+                .map(|mi| self.m(mi).name.to_string())
+                .or_else(|| self.m(m).uses.iter().find(|u| u.0 == parts[0]).and_then(|u| self.module_at(&u.1)).map(|mi| self.m(mi).name.to_string()))
+                .or_else(|| self.module_at(&[name(parts[0])]).map(|mi| self.m(mi).name.to_string()));
+            if let Some(f) = full {
+                return (w, name(&f));
+            }
+        }
+        u
     }
     pub fn method_at(&self, owner: (Mi, Name), n: Name) -> Option<Di> {
         self.methods.get(&(owner, n)).copied()

@@ -52,7 +52,12 @@ impl Sem {
         let mut all = Uses::new();
         for (w, p) in r {
             let p = if matches!(w, "lock" | "shared") { self.lock_place(f, p) } else { p };
-            all.insert((w, if w != "lock" && p.starts_with("self") { "" } else { p }));
+            // The uses as a caller sees them carry resolved names: an `ask`,
+            // `send` or `of` written in this function's module stands for the
+            // declaration or module it denotes there, so a caller compares
+            // declarations and never a text without its module.
+            let u = self.canonical_use(d.m, (w, p));
+            all.insert((u.0, if u.0 != "lock" && u.1.starts_with("self") { "" } else { u.1 }));
         }
         all
     }
@@ -152,7 +157,7 @@ impl Sem {
                 let d = self.m(m).d.get(head.split('[').next().unwrap()).copied();
                 d.is_some_and(|d| self.d(d).kind == "static" && !self.d(d).public)
             }
-            "of" => matches!(self.find(m, head), Some(super::Named::M(_))),
+            "of" => self.module_named(p).is_some() || matches!(self.find(m, head), Some(super::Named::M(_))),
             _ => false,
         }
     }
@@ -423,7 +428,12 @@ impl Fun<'_> {
         let Some(e) = entity.map(|e| self.c.d(e)) else {
             let own = self.get(local).is_some_and(|v| v.t.mode().is_none_or(|m| m == "mut"));
             if d.owner == Some("atomic") && self.d.on.is_none() && self.get(local).is_some() && !own {
-                self.uses.insert(("atomic", rn));
+                // Through a local, the place it was let from is the place touched.
+                let placed = match self.places.get(local) {
+                    Some(o) => name(&format!("{o}{}", &rn[local.len()..])),
+                    None => rn,
+                };
+                self.uses.insert(("atomic", placed));
             }
             return;
         };
@@ -435,10 +445,10 @@ impl Fun<'_> {
         }
         match d.owner {
             Some("question" | "signed_question") => {
-                self.uses.insert(("ask", rn));
+                self.uses.insert(self.c.canonical_use(self.m, ("ask", rn)));
             }
             Some("channel") => {
-                self.uses.insert(("send", rn));
+                self.uses.insert(self.c.canonical_use(self.m, ("send", rn)));
             }
             Some("register") => {
                 let short: Vec<&str> = rn.split('.').take(2).collect();

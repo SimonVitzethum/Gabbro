@@ -1,0 +1,17 @@
+// Bounds that name interfaces: a core interface (`Draining`) and a name that
+// is no interface at all (`Nosuchiface`) are met by no concrete type, and a
+// user interface (`Wibble`) neither. A generic parameter meets a core
+// interface only where its own bounds say so.
+
+pub interface Wibble { fn wob(self: &Self) -> u32; }
+
+fn a1[T: Draining[u32]](x: T) -> T { return x; }
+fn a2(n: u32) -> u32 { return a1(n); } // type-mismatch
+
+fn a3[T: Nosuchiface](x: T) -> T { return x; }
+fn a4(n: u32) -> u32 { return a3(n); } // type-mismatch
+
+fn a5[T: Wibble](x: T) -> T { return x; }
+fn a6(n: u32) -> u32 { return a5(n); } // type-mismatch
+
+fn a7[T: type](x: T) -> T { return a1(x); } // type-mismatch

@@ -73,20 +73,77 @@ impl Fun<'_> {
             }
             "zeroable" => self.zeroable(v, m),
             "atomics_only" => self.atomics_only(v),
-            _ => match self.c.find_kind(m, x, "interface") {
-                Some(d) if !self.c.mod_name(&self.c.d(d)).starts_with("gabbro.core") => {
-                    let all = self.c.parents(d);
-                    if self.c.d(d).parts.is_empty() && !all.is_empty() {
-                        return all.into_iter().all(|q| self.meets(v, self.c.d(q).name, self.c.d(q).m));
+            _ => {
+                let head = x.split('[').next().unwrap();
+                let tail = head.rsplit('.').next().unwrap();
+                // The bound as written may be qualified (`crypto.Sealing`), and its
+                // own bounds stand in the interface's module, not the caller's:
+                // a unique interface of the tail name in any module is that bound.
+                let iface = self
+                    .c
+                    .find_kind(m, head, "interface")
+                    .or_else(|| self.c.find_kind(m, tail, "interface"))
+                    .or_else(|| {
+                        let mut found: Vec<_> = self
+                            .c
+                            .all_mods()
+                            .filter_map(|mi| self.c.m(mi).d.get(tail).copied())
+                            .filter(|d| self.c.d(*d).kind == "interface")
+                            .collect();
+                        found.sort_unstable();
+                        found.dedup();
+                        match found.len() {
+                            1 => found.pop(),
+                            _ => None,
+                        }
+                    });
+                // A bound that is no interface but a declaration of the language
+                // (`pub type Test[T]`, a record) is checked where it is used, by
+                // unification, not here.
+                let alias = iface.is_none()
+                    && (self.c.find_d(m, head).is_some()
+                        || self.c.find_d(m, tail).is_some()
+                        || self
+                            .c
+                            .all_mods()
+                            .any(|mi| self.c.m(mi).d.get(tail).is_some_and(|d| self.c.d(*d).kind != "interface")));
+                match iface {
+                    Some(d) => {
+                        let all = self.c.parents(d);
+                        // A core interface with no members and no parents is a word of the
+                        // language (`atomic_word`, `wide[I]`), not a contract: it is met as
+                        // the bare words `plain` and `copied` are, by their own rules above.
+                        // A core interface with members (`Draining`, `Walk`) is a contract.
+                        if self.c.d(d).parts.is_empty() && all.is_empty() && self.c.mod_name(&self.c.d(d)).starts_with("gabbro.core") {
+                            return true;
+                        }
+                        if self.c.d(d).parts.is_empty() && !all.is_empty() {
+                            return all.into_iter().all(|q| self.meets(v, self.c.d(q).name, self.c.d(q).m));
+                        }
+                        if self.c.implemented.get(&self.c.owner_key(v)).is_some_and(|i| i.contains(x) || i.contains(tail)) {
+                            return true;
+                        }
+                        // The language's own sources meet their interface by
+                        // construction, with no `implement` to find (as
+                        // `interface_arguments` knows).
+                        if v.n() == "passes" && tail == "Walk" || v.n() == "drain" && tail == "Sequence" {
+                            return true;
+                        }
+                        let dm = self.c.d(d).m;
+                        let all: Vec<_> = self.c.for_all.iter().filter(|a| a.0 == x || a.0 == tail).map(|a| a.1.clone()).collect();
+                        v.n() != "vec" && all.into_iter().any(|b| b.into_iter().all(|b| self.meets(v, b, dm)))
                     }
-                    if self.c.implemented.get(&self.c.owner_key(v)).is_some_and(|i| i.contains(x)) {
-                        return true;
+                    // No interface and no declaration of that name stands anywhere.
+                    // A capitalised name is an interface name: met by nothing. A
+                    // lowercase word is a bound word of the language (`small`), met
+                    // as the classes are.
+                    None => {
+                        alias
+                            || super::typ::is_class(tail)
+                            || !tail.bytes().next().is_some_and(|c| c.is_ascii_uppercase())
                     }
-                    let all: Vec<_> = self.c.for_all.iter().filter(|a| a.0 == x).map(|a| a.1.clone()).collect();
-                    v.n() != "vec" && all.into_iter().any(|b| b.into_iter().all(|b| self.meets(v, b, m)))
                 }
-                _ => true,
-            },
+            }
         }
     }
     fn parameter_meets(&mut self, g: Name, x: Name, m: Mi) -> bool {
@@ -105,7 +162,13 @@ impl Fun<'_> {
         }
         match implied(x) {
             Some(by) => bounds.iter().any(|b| by.contains(b)),
-            None => !self.c.m(m).d.get(x).is_some_and(|d| self.c.d(*d).kind == "interface"),
+            // A parameter meets an interface it does not name only where no such
+            // interface stands; a word of the language (`small`) is met by any
+            // parameter, as a class is met by any type.
+            None => {
+                let head = x.split('[').next().unwrap();
+                !(self.c.find_kind(m, head, "interface").is_some() || self.c.find_kind(self.m, head, "interface").is_some())
+            }
         }
     }
     /// Atomics, and arrays and records of them.

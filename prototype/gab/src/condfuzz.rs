@@ -1888,7 +1888,7 @@ impl<'a> BG<'a> {
     fn arg_for(&mut self, callee: &FnSig, prm: &Param, allow_fail: bool) -> E {
         match &prm.ty {
             Ty::Slice(_) | Ty::MutSlice(_) | Ty::OutSlice(_) | Ty::Arr(_, _) => {
-                if let Some((n, _, _)) = self.arrays.iter().find(|(n, _, _)| n == &prm.name || true).cloned().filter(|_| !self.arrays.is_empty()) {
+                if let Some((n, _, _)) = self.arrays.iter().find(|(n, _, _)| n == &prm.name).or_else(|| self.arrays.first()).cloned() {
                     return ev(&n);
                 }
                 return ev("x");
@@ -3304,6 +3304,62 @@ fn judge(p: &Prog, seed: u64) -> (Option<Finding>, bool) {
     }
     (None, checkfalse)
 }
+
+/// One atom of a fact, read in an entry frame: a numeral, or a plain name
+/// holding an integer. Anything else is not evaluated here.
+fn fact_atom(env: &Env, a: &str) -> Option<i128> {
+    let a = a.trim();
+    if let Ok(n) = a.parse::<i128>() {
+        return Some(n);
+    }
+    if !a.is_empty() && a.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+        return env.get(a).and_then(|c| as_int(&c.borrow())).and_then(|m| m.as_i128());
+    }
+    None
+}
+fn fact_holds(env: &Env, f: &crate::pass::Fact) -> Option<bool> {
+    use crate::pass::Fact::*;
+    let both = |a: &str, b: &str| match (fact_atom(env, a), fact_atom(env, b)) {
+        (Some(x), Some(y)) => Some((x, y)),
+        _ => None,
+    };
+    match f {
+        Eq(a, b) => both(a, b).map(|(x, y)| x == y),
+        Ne(a, b) => both(a, b).map(|(x, y)| x != y),
+        Le(a, b) => both(a, b).map(|(x, y)| x <= y),
+        Lt(a, b) => both(a, b).map(|(x, y)| x < y),
+        Multiple(a, b) => both(a, b).map(|(x, y)| y != 0 && x % y == 0),
+        Holds(_) => None,
+    }
+}
+/// Entry facts in the reference interpreter: at every entry the combos give
+/// `f` (its `requires` honoured, as in `entry_runs`), each fact over plain
+/// names must hold. A false fact is a finding against the checker.
+pub(crate) fn fact_runs(p: &Prog, f: usize, seed: u64, facts: &[crate::pass::Fact]) -> Option<String> {
+    if facts.is_empty() {
+        return None;
+    }
+    let sig = &p.fns[f].sig;
+    for combo in entry_combos(p, f, seed) {
+        let mut env: Env = BTreeMap::new();
+        for (prm, v) in sig.params.iter().zip(&combo) {
+            env.insert(prm.name.clone(), cell(v.clone()));
+        }
+        if let Some(rc) = &sig.requires {
+            let mut fr = Frame { fnidx: f, env: env.clone(), old_env: env.clone(), defers: vec![], written: BTreeMap::new(), gt: sig.generic.map(|(_, e)| e) };
+            let mut cctx = Ctx { depth: 0, budget: 100000, obs: BTreeMap::new(), checkfalse: false, collect: false, fail_obs: BTreeMap::new() };
+            if matches!(eval_c(p, &mut cctx, &mut fr, rc, false), Some(false)) {
+                continue;
+            }
+        }
+        for fact in facts {
+            if fact_holds(&env, fact) == Some(false) {
+                return Some(format!("fact {fact:?} false at entry of {}", sig.name));
+            }
+        }
+    }
+    None
+}
 fn collect_obs(p: &Prog, seed: u64) -> (BTreeMap<usize, Vec<Obs>>, BTreeMap<usize, Vec<Obs>>) {
     let mut all: BTreeMap<usize, Vec<Obs>> = BTreeMap::new();
     let mut all_fail: BTreeMap<usize, Vec<Obs>> = BTreeMap::new();
@@ -3486,6 +3542,41 @@ pub(crate) fn check_batch(d: &Doc, reader: &Arc<Reader>, progs: &[Prog], tag: us
     for (i, w) in whereof.iter().enumerate() {
         if w.iter().any(|(f, _)| syntax_files.contains(f)) && !out[i].iter().any(|r| r.name == "syntax") {
             out[i].push(Ref { file: w[0].0.clone(), line: w[0].1, name: "syntax-file".into(), text: "a syntax error in this file".into(), pass: "sem".into() });
+        }
+    }
+    // The vc run's entry facts, evaluated in the reference interpreter at the
+    // entry of the function they stand for: a false fact is a finding.
+    {
+        let mut spans: Vec<Vec<(usize, usize)>> = vec![vec![]; progs.len()];
+        for (i, p) in progs.iter().enumerate() {
+            let Some((_, start)) = whereof[i].first() else { continue };
+            let lines = prog_lines(p);
+            for f in 0..p.fns.len() {
+                let head = format!("fn {}(", p.fns[f].sig.name);
+                let head_gen = format!("fn {}[", p.fns[f].sig.name);
+                if let Some(j) = lines.iter().position(|line| line.contains(&head) || line.contains(&head_gen)) {
+                    spans[i].push((start + j, f));
+                }
+            }
+        }
+        let mut by_fn: BTreeMap<(usize, usize), Vec<crate::pass::Fact>> = BTreeMap::new();
+        let mut at_of: BTreeMap<(usize, usize), (String, usize)> = BTreeMap::new();
+        for pf in reports.iter().flat_map(|r| &r.facts) {
+            if pf.kind != "entry" {
+                continue;
+            }
+            let line = pf.line.max(0) as usize;
+            let Some(i) = whereof.iter().position(|w| w.iter().any(|(f, l)| *f == pf.file && *l == line)) else { continue };
+            let Some(&(_, f)) = spans[i].iter().filter(|(start, _)| *start <= line).max_by_key(|(start, _)| *start) else { continue };
+            by_fn.entry((i, f)).or_default().push(pf.fact.clone());
+            at_of.entry((i, f)).or_insert((pf.file.clone(), line));
+        }
+        for ((i, f), facts) in by_fn {
+            if let Some(msg) = fact_runs(&progs[i], f, (tag as u64).wrapping_add((i as u64).wrapping_mul(7919)).wrapping_add(f as u64), &facts) {
+                let (file, line) = at_of[&(i, f)].clone();
+                eprintln!("FACT-FALSE {file}:{line}: {msg}");
+                out[i].push(Ref { file, line, name: "fact-false".into(), text: msg, pass: "facts".into() });
+            }
         }
     }
     out

@@ -76,8 +76,8 @@ pub fn share(module: Name, std: bool, tree: &Np, all: &mut Shared, again: &mut A
         for _ in 0..own.len() {
             sets = sets.iter().map(|(n, c)| (*n, items(c, &own))).collect();
         }
-        // Outside, `of M` stands for what only the module can name.
-        let last = crate::base::name::name(module.rsplit('.').next().unwrap());
+        // Outside, `of M` stands for what only the module can name: the whole
+        // module, so a marker never stands for every module of the same last part.
         let hides = |x: &X| {
             let head = x.node().and_then(|n| n.c.get(1)?.node().map(|p| p.text())).unwrap_or_default();
             private.iter().any(|p| **p == *head.split(['.', '[']).next().unwrap_or(""))
@@ -87,7 +87,7 @@ pub fn share(module: Name, std: bool, tree: &Np, all: &mut Shared, again: &mut A
             let word = |s: Name| X::T(Tok { t: "IDENT", s, l });
             let node = |n: Name, c: Vec<X>| X::N(Arc::new(Node { n, c, l, mutable: false, steps: 0 }));
             c.retain(|x| !hides(x));
-            c.push(node("use", vec![word("of"), node("use_place", vec![word(last)])]));
+            c.push(node("use", vec![word("of"), node("use_place", vec![word(module)])]));
         }
         all.entry((module, std)).or_default().extend(sets);
     }

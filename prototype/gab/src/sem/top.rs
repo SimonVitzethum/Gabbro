@@ -390,7 +390,7 @@ inverted be le ";
             (k, if els { !then_at } else { then_at })
         });
         let build = |vals: &std::collections::HashMap<usize, bool>| -> Vec<(usize, bool)> {
-            keys.iter().map(|k| (*k, vals.get(k).copied().unwrap_or(true))).collect()
+            keys.iter().map(|k| (*k, vals.get(k).copied().expect("configs_for values every key"))).collect()
         };
         let at = |k: usize, v: bool, fixed: Option<(usize, bool)>| {
             fixed.filter(|(fk, _)| *fk == k).map_or(v, |(_, fv)| fv)
@@ -652,7 +652,8 @@ inverted be le ";
     /// Does the function given use more than its function type admits?
     pub fn contract_uses(&mut self, ft: Di, f: Di, l: usize) {
         let g = self.function_of(ft);
-        let allowed = self.d(g).uses.clone();
+        // The allowed uses as written in the function type's module, resolved there.
+        let allowed: Vec<Use> = self.d(g).uses.iter().map(|u| self.canonical_use(self.d(g).m, *u)).collect();
         let more: Vec<String> = self
             .uses_of(f)
             .into_iter()
@@ -841,7 +842,18 @@ inverted be le ";
             let n = super::first_part(bare(p));
             let given = d.params.iter().any(|x| x.0 == n) || d.gen_names().contains(&n);
             // A set hides what is private as `of table`, also from one who reaches it through another module.
-            let from_set = self.effect_sets.iter().any(|s| s.0.rsplit('.').next() == Some(n));
+            // The module is the one `p` resolves to in this module (whole, or
+            // already whole), never every module whose name ends in `n`.
+            let parts: Vec<&str> = bare(p).split('.').collect();
+            let full = self
+                .module_named(bare(p))
+                .map(|mi| self.m(mi).name.to_string())
+                .or_else(|| self.m(d.m).uses.iter().find(|u| u.0 == parts[0]).and_then(|u| self.module_at(&u.1)).map(|mi| self.m(mi).name.to_string()))
+                .or_else(|| self.module_at(&[name(parts[0])]).map(|mi| self.m(mi).name.to_string()));
+            // `p` whole is the module itself (the marker a set leaves for what
+            // only its module may name); `alias.Set` names one set of it.
+            let whole = self.module_named(bare(p)).is_some() || parts.len() < 2;
+            let from_set = full.is_some_and(|f| self.effect_sets.iter().any(|s| s.0.to_string() == f && (whole || s.1.to_string() == parts[1])));
             if !given && !from_set && self.find(d.m, n).is_none() && self.core_d(n).is_none() {
                 self.err(d.node.l, "name-unknown", *p);
             }
@@ -943,53 +955,58 @@ inverted be le ";
         let (d, face) = (self.d(i), self.d(of));
         let Some(part) = face.part(d.name) else { return };
         self.check_types_against(i, part, face.name);
-        let have = self.d(part).uses.clone();
-        if have.contains(&("of", "Self")) {
+        let have_raw = self.d(part).uses.clone();
+        if have_raw.contains(&("of", "Self")) {
             return;
         }
+        // The interface part's uses, resolved in the interface's module; the
+        // implementation's needs arrive resolved from their own places.
+        let have: Vec<Use> = have_raw.iter().map(|u| self.canonical_use(face.m, *u)).collect();
         for (a, b) in need.iter().chain(&d.uses).copied().collect::<Uses>() {
-            let event = matches!((a, b), ("wait", "" | "confirmation")) && have.contains(&("wait", "event"));
-            if !event && !matches!(a, "read" | "write" | "shared") && !covers(&have, a, bare(b)) {
+            let (a, b) = self.canonical_use(d.m, (a, b));
+            if !matches!(a, "read" | "write" | "shared") && !self.stated(face.m, &have, a, b) {
                 let (o, n) = (d.owner.unwrap_or(""), d.name);
-                self.err(d.node.l, "contract-mismatch", format!("{o}.{n} uses {a} {b}, {}.{n} does not", face.name));
+                self.err(d.node.l, "contract-mismatch", format!("{o}.{n} uses {a} {}, {}.{n} does not", b.replace('#', "."), face.name));
             }
         }
     }
     /// Do the stated uses contain this one? `wait` and `wait confirmation` are parts of `wait event`, and `ask p` stands for every question and
-    /// call to the party `p`.
+    /// call to the party `p`. Both sides are resolved names (module and
+    /// declaration, from the place each was written): a needed `ask` or
+    /// `send` stands only for the declaration it resolves to, or, for `ask`,
+    /// for a question or call addressed to the party a stated `ask` names.
+    /// No name is ever matched by its last part or by a shared prefix.
     pub fn stated(&self, m: Mi, have: &[Use], a: Name, b: Name) -> bool {
+        let have: Vec<Use> = have.iter().map(|u| self.canonical_use(m, *u)).collect();
         let event = have.contains(&("wait", "event"));
         if a == "wait" && matches!(b, "" | "event" | "confirmation") {
-            return event || b != "event" && covers(have, a, b);
+            return event || b != "event" && covers(&have, a, b);
         }
-        let to = self.addressed.get(&self.qualified_key(m, bare(b))).copied();
-        let party = |u: &Use| u.0 == "ask" && to.is_some_and(|t| last_part(u.1) == t);
-        if a == "ask" && have.iter().any(party) {
-            return true;
-        }
-        // The uses of a called function are texts of its own module, which this one may not see. So the needed name stands for every
-        // declaration of that name, in a module that ends as it is written; only when all of them go to one party do that party and
-        // each such call, resolved from here, stand for it.
-        if a == "ask" {
-            let (q, bn) = bare(b).rsplit_once('.').unwrap_or(("", bare(b)));
-            let end = last_part(q);
-            let same = |d: &&Arc<super::Decl>| d.name == bn && d.kind == "declare" && (q.is_empty() || self.m(d.m).name.rsplit('.').next() == Some(end));
-            let keys: BTreeSet<(Mi, Name)> = self.decls.iter().filter(same).map(|d| (d.m, d.name)).collect();
-            let parties: BTreeSet<Option<Name>> = keys.iter().map(|k| self.addressed.get(k).copied()).collect();
-            if let (1, Some(Some(to))) = (parties.len(), parties.first()) {
-                let names = |u: &Use| u.0 == "ask" && (last_part(u.1) == *to || keys.contains(&self.qualified_key(m, bare(u.1))));
-                if have.iter().any(names) {
-                    return true;
+        if matches!(a, "ask" | "send") {
+            let need = self.canonical_use(m, (a, b));
+            if have.contains(&need) {
+                return true;
+            }
+            if a == "ask" {
+                if let Some(key) = self.use_key(need.1) {
+                    if let Some(party) = self.addressed.get(&key).copied() {
+                        let p = name(&format!("{}#{}", self.m(party.0).name, party.1));
+                        return have.iter().any(|u| u.0 == "ask" && u.1 == p);
+                    }
                 }
             }
+            return false;
         }
-        covers(have, a, bare(b))
+        covers(&have, a, bare(b))
     }
     /// A public function states what it uses.
     fn check_stated(&mut self, i: Di, e: &Uses, need: &Uses) {
         let d = self.d(i);
         let l = d.node.l;
-        let place = |(w, p): &Use| (*w, if *w == "lock" { self.lock_place(i, p) } else { *p });
+        let place = |(w, p): &Use| {
+            let u = self.canonical_use(d.m, (*w, *p));
+            (u.0, if u.0 == "lock" { self.lock_place(i, u.1) } else { u.1 })
+        };
         let have: &Vec<Use> = &d.uses.iter().map(place).collect();
         let missing = |s: &mut Sem, text: String| s.err(l, "contract-missing", format!("{} {text}", d.name));
         for (_, b) in e.iter().filter(|u| u.0 == "touch") {
@@ -999,9 +1016,26 @@ inverted be le ";
                 missing(self, format!("touches {b}"));
             }
         }
-        let atomics: Uses = e.iter().filter(|u| u.0 == "atomic").copied().collect();
-        if !atomics.is_empty() && !have.iter().any(|u| matches!(u.0, "read" | "write" | "device" | "of")) {
-            missing(self, format!("uses {}", shown(atomics)));
+        // An atomic through a `&` touches its place: the header names that
+        // place (through the local it was let from, already resolved), not
+        // any place at all.
+        for (_, b) in e.iter().filter(|u| u.0 == "atomic") {
+            let head = super::first_part(bare(b));
+            let textual = d.params.iter().any(|p| p.0 == head) || self.m(d.m).d.contains_key(head);
+            if !textual {
+                continue;
+            }
+            let root: String = b
+                .split('.')
+                .take(2)
+                .map(|s| s.split('[').next().unwrap())
+                .collect::<Vec<_>>()
+                .join(".");
+            let named = rx(&format!(r"(^|\.){}(\.|\[|$)", quote(&root)));
+            let states = |u: &Use| matches!(u.0, "read" | "write" | "shared" | "lock" | "device" | "of") && named.is(u.1);
+            if !have.iter().any(states) {
+                missing(self, format!("uses atomic {b}"));
+            }
         }
         // What a function that is called does to a static of the module.
         for (a, b) in e.iter().filter(|u| matches!(u.0, "read" | "write")) {
@@ -1014,7 +1048,7 @@ inverted be le ";
         }
         for (a, b) in need {
             if !self.stated(d.m, have, *a, *b) {
-                missing(self, format!("uses {a} {b}"));
+                missing(self, format!("uses {a} {}", b.replace('#', ".")));
             }
         }
     }
@@ -1395,6 +1429,12 @@ fn after_name(p: &str) -> Name {
 }
 
 fn covers(have: &[Use], a: Name, b: &str) -> bool {
+    // A declaration named by `ask` or `send` is covered only by itself: a
+    // prefix of its resolved name names no declaration. Other uses name a
+    // place, and a place's prefix is its part (`read x` covers `x.field`).
+    if matches!(a, "ask" | "send") {
+        return have.iter().any(|(x, y)| *x == a && *y == b);
+    }
     have.iter().any(|(x, y)| *x == a && (*y == b || b.is_empty() || b.starts_with(y)))
 }
 

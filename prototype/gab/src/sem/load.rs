@@ -553,11 +553,11 @@ impl Sem {
             }
             let at = d.node.c.iter().position(|c| c.is(&["to"]));
             if let Some(p) = at.and_then(|p| d.node.c.get(p + 1)).and_then(X::node) {
-                let party = p.text();
-                let party = party.rsplit('.').next().unwrap_or("");
-                if !party.is_empty() {
-                    self.addressed.insert((d.m, d.name), name(party));
-                }
+                // The party as written in this declaration's module, resolved
+                // to its declaration: two parties of one name in different
+                // modules stay apart.
+                let party = self.qualified_key(d.m, p.text().split('[').next().unwrap_or(""));
+                self.addressed.insert((d.m, d.name), party);
             }
         }
         let mut rows: Vec<(Di, Name, Option<Name>)> = vec![];

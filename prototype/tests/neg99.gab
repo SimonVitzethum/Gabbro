@@ -1,0 +1,29 @@
+// Resolved uses: an `ask` or `send` stands for its declaration, a party only
+// for its own questions; a name that is a prefix of another names nothing
+// [contract-missing].
+use std.linux.calls;
+
+declare clerk: party;
+declare list: question[u32, u32] to clerk;
+declare list_extra: question[u32, u32] to clerk;
+declare letters: channel[u32] to clerk;
+
+fn asks_list(x: u32) uses ask list { let p = list.ask(x); p.abandon(); }
+
+fn asks_extra(x: u32) uses ask list_extra { let p = list_extra.ask(x); p.abandon(); }
+
+fn by_party(x: u32) uses ask clerk { asks_list(x); }
+
+fn by_prefix(x: u32) uses ask list { asks_extra(x); } // contract-missing
+
+fn by_other_party(x: u32) uses ask host.system { asks_list(x); } // contract-missing
+
+fn by_close(number: u32) uses ask calls.close { calls.close_quietly(number); }
+
+fn by_fn_name(number: u32) uses ask calls.close_quietly { calls.close_quietly(number); } // contract-missing
+
+fn sends(x: u32) uses send letters { letters.send(x); }
+
+fn sends_by_party(x: u32) uses send clerk { letters.send(x); } // contract-missing
+
+fn sends_as_ask(x: u32) uses ask clerk { letters.send(x); } // contract-missing

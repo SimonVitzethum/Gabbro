@@ -17,7 +17,7 @@ library_roles media_format provider scheduler_place channel_name session_side in
 function_name tag_context_name arguments moving_arguments result_of received fields_of values bits_of texel tickets \
 area ";
 
-fn is_class(n: &str) -> bool {
+pub fn is_class(n: &str) -> bool {
     CLASSES.contains(&format!(" {n} "))
 }
 
