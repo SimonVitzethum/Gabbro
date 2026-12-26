@@ -64,7 +64,8 @@ theorem Cast.Turn.starts (O : Z.Ok img os hw Q) (h : Z.Turn img os hw Q s e s' Î
     cases ha with
     | held h1 | drop h1 | given h1 | enter h1 | leave h1 | lent h1 | noted h1 | lock _ h1 | unlock _ h1 =>
       exact (h5.not_bears h1).elim
-    | map h1 | noRoom h1 | unmap h1 | send h1 | look h1 | miss h1 | wait h1 | intr h1 | exit h1 | joined _ _ _ h1 =>
+    | map h1 | noRoom h1 | asked h1 | denied h1 | unmap h1 | send h1 | look h1 | miss h1 | wait h1 | intr h1
+      | exit h1 | joined _ _ _ h1 =>
       exact absurd (h5.number h1) (by decide)
     | started m1 m2 _ h1 | refused m1 m2 _ h1 =>
       cases O.entry_one h3 m1 h4 m2 (h5.arg.symm.trans h1.arg)
@@ -99,7 +100,8 @@ theorem Cast.Turn.requires {p : Nat} (h : Z.Turn img os hw Q s e s' Î³ Î³' k o Î
     cases ha with
     | held h2 | drop h2 | given h2 | enter h2 | leave h2 | lent h2 | lock _ h2 | unlock _ h2 =>
       cases h1.symm.trans h2.ann
-    | map h2 | noRoom h2 | unmap h2 | send h2 | look h2 | miss h2 | wait h2 | intr h2 | exit h2 | joined _ _ _ h2
+    | map h2 | noRoom h2 | asked h2 | denied h2 | unmap h2 | send h2 | look h2 | miss h2 | wait h2 | intr h2
+      | exit h2 | joined _ _ _ h2
       | started _ _ _ h2 | refused _ _ _ h2 => cases h1.symm.trans h2.ann
     | noted h2 _ h3 =>
       cases h1.symm.trans h2.ann

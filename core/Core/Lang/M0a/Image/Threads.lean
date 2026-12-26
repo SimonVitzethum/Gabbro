@@ -88,11 +88,16 @@ def loadAt (x c : Nat) : SCode :=
 def storeAt (c v : Nat) : SCode :=
   [(.movRI .rax (8 * c), none), (getI .rcx v, none), (.store ⟨.rax, 0⟩ .rcx, some .shared)]
 
-/-- *allocL a s* where the lock of `a` has the place `c`, which is always there: its room begins, it becomes zero, and
-    `s` says yes. -/
-def placeI (c s a : Nat) : SCode :=
-  [(.movRI .rax (8 * c), none), (.movRI .rcx 8, none), (.movRI .rdx 0, some (.alloc .rax .rcx 0 0 a)),
-    (.store ⟨.rax, 0⟩ .rdx, some .shared), (.movRI .rax 1, none), (putI s .rax, none)]
+/-- *allocL a s* at address `l`, where the lock of `a` has the place `c`. The address is there from the start, the
+    memory behind it need not be: the host is asked for the word before its first use. Where it says `committed` the
+    memory of the range is there for as long as the program runs, so that no later access to it can fail for want of
+    memory; then the room begins, the word becomes zero, and `s` says yes. With any other answer there is no room, and
+    `s` says no. The number, the arguments and the zero the answer is compared with stand in the text. -/
+def placeI (c s a l : Nat) : SCode :=
+  plain (commitI c 1 ++
+      [.cmp .rax .r8, .movRI .rax committed, .jcc .ne (l + 13), .movRI .rax (8 * c), .movRI .rcx 8]) ++
+    (.movRI .rdx 0, some (.alloc .rax .rcx 0 0 a)) :: (.store ⟨.rax, 0⟩ .rdx, some .shared) ::
+    plain [.movRI .rax 1, putI s .rax]
 
 /-- *load x a i*, by whether `a` is the handle of a lock. -/
 def loadBy (x a i : Nat) : Option Nat → SCode
@@ -121,7 +126,7 @@ def Extra.image (y : Yard) : Extra → Nat → Option SCode
   | .join c, _ => some (joinI y c)
   | .lock l r, a => some (lockI y l r a)
   | .unlock l, _ => some (unlockI y l)
-  | .allocL a s _ _ _ _, _ => (y.cell a).map (placeI · s a)
+  | .allocL a s _ _ _ _, l => (y.cell a).map (placeI · s a l)
   | .mark n, _ => some [(.movRI .rax 0, some (.mark n))]
   | .require n, _ => some [(.movRI .rax 0, some (.require n))]
   | .share a c, _ => some (handI y a c true)

@@ -43,7 +43,7 @@ theorem Alive.calls_far (H : Host I img os hw) (h : Bound I u d t s) (ht : Takes
     · cases hs
     · exact h4 ((H.exits _).mp hs)
   cases ht with
-  | lent hy | noted hy => exact absurd H.alone.yard hy
+  | lent hy | noted hy | asked hy => exact absurd H.alone.yard hy
   | go hc hs => rw [hcode hc] at hs; cases hs
   | held hc | drop hc | given hc | enter hc | leave hc => exact (move hc).elim
   | map hc hx h1 h2 h3 h4 h5 => exact .inr (mute hx rfl rfl nofun (.map hc hx h1 h2 h3 h4 h5))
@@ -103,7 +103,7 @@ theorem Alive.misses_far (H : Host I img os hw) (h : Bound I u d t s) (hd : t.do
     exact ((decide_eq_true_iff (p := t.reg .rax = 9 ∧ _)).mp hlk).1
   have other : ∀ {n : Nat}, (ptOf t s).reg .rax = n → n = 9 := fun hx => (show t.reg .rax = _ from hx) ▸ h9
   cases ht with
-  | lent hy | noted hy => exact absurd H.alone.yard hy
+  | lent hy | noted hy | asked hy => exact absurd H.alone.yard hy
   | go hc hs => rw [hcode hc] at hs; cases hs
   | held hc | drop hc | given hc | enter hc | leave hc => exact (move hc).elim
   | map _ hx | unmap _ hx | send _ hx | wait _ _ hx | exit _ hx => exact absurd (other hx) nofun

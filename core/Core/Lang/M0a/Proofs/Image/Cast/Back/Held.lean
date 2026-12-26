@@ -80,6 +80,8 @@ theorem Cast.Acts.mine (h : Z.Acts img Q μ ν o g g') (hm : g'.line.regs.mine l
     exact fun h => h2.no_release (Option.some.inj h)
   | map h1 _ h2 | noRoom h1 _ h2 | send h1 _ _ _ _ h2 | look h1 _ h2 | miss h1 _ h2 | wait h1 h2 | intr h1 h2
   | exit h1 _ _ _ h2 => exact .inr (same h1.ann nofun h2 hm)
+  | asked h1 => exact .inr ⟨by rw [h1.ann]; exact nofun, hm⟩
+  | denied h1 _ h2 => exact .inr ⟨by rw [h1.ann]; exact nofun, h2.keeps.2.2.1 ▸ hm⟩
   | unmap h1 => exact .inr ⟨by rw [h1.ann]; exact nofun, hm⟩
   | started _ _ _ h1 | refused _ _ _ h1 | joined _ _ _ h1 => exact .inr ⟨by rw [h1.ann]; exact nofun, hm⟩
   | @lock c J R V N L l' w on k K _ h1 h2 =>

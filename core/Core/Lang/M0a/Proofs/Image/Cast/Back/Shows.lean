@@ -144,13 +144,13 @@ theorem shown_by (H : Hosted img os hw) (h3 : s.threads k = some t) (hc : img.de
 
 /-- A call with a mark that exchanges nothing. -/
 theorem Asks.plain {m : Option S.SOp} (H : Hosted img os hw) (h : Asks img σ m n a)
-    (hn : n = 2 ∨ n = 3 ∨ n = 10 ∨ n = 11) :
+    (hn : n = 2 ∨ n = 3 ∨ n = 10 ∨ n = 11 ∨ n = commitCall) :
     Reveals img os hw σ τ .on c [] ((m.map fun o => o.read σ.t).bind sMarkOf).toList := by
   intro s e s' k t t' hs hσ _ hc
   obtain ⟨r, rfl, _, _, _, h4, _⟩ := h.called hs hσ
   refine ⟨?_, fun d => ?_⟩
-  · rw [shown_by H hs.before hc (by rcases hn with rfl | rfl | rfl | rfl <;> exact nofun)]
-    rcases hn with rfl | rfl | rfl | rfl <;> rfl
+  · rw [shown_by H hs.before hc (by rcases hn with rfl | rfl | rfl | rfl | rfl <;> exact nofun)]
+    rcases hn with rfl | rfl | rfl | rfl | rfl <;> rfl
   · rw [mark_at rfl rfl hs.before hc, h4, hσ]
     cases m with
     | none => rfl

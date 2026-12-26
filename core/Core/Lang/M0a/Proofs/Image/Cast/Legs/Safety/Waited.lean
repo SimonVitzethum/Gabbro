@@ -67,7 +67,8 @@ theorem Cast.Turn.sheds {γ γ' : Nat → Tale} (L : Z.Latched Q) (P : Z.Plots l
       exact absurd (d4 ▸ P.first (.cell l) hl c hc) (Nat.lt_irrefl _)
     | held d1 | given d1 | enter d1 | lent d1 | lock _ d1 | unlock _ d1 =>
       rcases h4 with h4 | h4 <;> cases d1.ann.symm.trans h4
-    | map d1 | noRoom d1 | unmap d1 | send d1 | look d1 | miss d1 | wait d1 | intr d1 | exit d1 | joined _ _ _ d1
+    | map d1 | noRoom d1 | asked d1 | denied d1 | unmap d1 | send d1 | look d1 | miss d1 | wait d1 | intr d1
+      | exit d1 | joined _ _ _ d1
       | started _ _ _ d1 | refused _ _ _ d1 => rcases h4 with h4 | h4 <;> cases d1.ann.symm.trans h4
     | noted d1 _ d2 =>
       rcases h4 with h4 | h4 <;> cases d1.ann.symm.trans h4

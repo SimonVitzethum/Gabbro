@@ -114,6 +114,15 @@ def KExpr.evalI : KExpr → Nat → List S.SInstr
 def wordAt (a i : Nat) : List S.SInstr :=
   [getI .rax a, getI .rcx i, .movRI .rdx 8, .alu .imul .rcx .rdx, .alu .add .rax .rcx]
 
+/-- The number of the call that asks for the memory of a range, and the one answer that grants it. The contract of the
+    host says what kind of call it is (`SysIO.commits`) and leaves the answer free: every other word is a refusal. -/
+def commitCall : Nat := 13
+def committed : Nat := 0
+
+/-- The call with its arguments: the first byte of the `n` words from word `b` on, and how many bytes they are. -/
+def commitI (b n : Nat) : List S.SInstr :=
+  [.movRI .rdi (8 * b), .movRI .rsi (8 * n), .movRI .rdx 0, .movRI .rax commitCall, .syscall]
+
 /-- The most words one mapping can have: `2 ^ 47` bytes. -/
 def mapWords : Nat := 2 ^ 44
 

@@ -131,6 +131,13 @@ inductive Notes (I : Img) (p : Pt) : Mid → S.SOp → Mid → Prop
       {r : S.GReg} : I.cell a = some c → R.arr a = some ws → p.reg r = 8 * c →
       Notes I p ⟨R, B, L, .atom (.free a) k, K, false⟩ (.finishRegion r true) ⟨R.setArr a none, B, L, k, K, false⟩
 
+/-- The host refuses the room of a place, which is a step of the lines from `u` to `v` that no mark shows. -/
+inductive Refuses (I : Img) : Mid → Mid → Prop
+  | place {R V : Regs} {B : Nat → Nat} {L : List (Nat × Nat)} {a s w c : Nat}
+      {on : (Extra.allocL a s w 0 0 a).on = true} {k : KCode} {K : List KCode} : I.cell a = some c →
+      (Extra.allocL a s w 0 0 a).Does R [.room 1 false] V →
+      Refuses I ⟨R, B, L, .atom (.more (.allocL a s w 0 0 a) on) k, K, false⟩ ⟨V, B, L, k, K, false⟩
+
 /-- What a call leaves: `r` in `rax`, and words nobody relies on in `rcx` and `r11`. -/
 def Pt.answer (p : Pt) (r c e : Nat) : Pt := (((p.set .rax r).set .rcx c).set .r11 e).next
 
@@ -182,6 +189,11 @@ inductive Takes (I : Img) (T : Mid → Due → Pt → Prop) : Mid → Due → Pt
       simple i = true → LendsBy I u d p i → (∀ fr, T u d (p.after fr i)) → Takes I T u d p
   | noted {u v : Mid} {p : Pt} {g : S.GReg} {n : Nat} {o : S.SOp} : I.yard ≠ none →
       I.code p.rip = some (.movRI g n, some o) → Notes I p u o v → T v .no (p.set g n).next → Takes I T u .no p
+  /-- The host is asked for the memory of a place. One answer grants it, and the lines stay where they are; with any
+      other one they go on without the room. -/
+  | asked {u : Mid} {p : Pt} : I.yard ≠ none → I.code p.rip = some (.syscall, none) → p.reg .rax = commitCall →
+      (∀ c e, T u .no (p.answer committed c e)) →
+      (∃ v, Refuses I u v ∧ ∀ r c e, r < 2 ^ 64 → r ≠ committed → T v .no (p.answer r c e)) → Takes I T u .no p
 
 theorem Takes.mono {I : Img} {T T' : Mid → Due → Pt → Prop} (h : ∀ u d p, T u d p → T' u d p) {u : Mid} {d : Due}
     {p : Pt} (ht : Takes I T u d p) : Takes I T' u d p := by
@@ -207,6 +219,9 @@ theorem Takes.mono {I : Img} {T T' : Mid → Due → Pt → Prop} (h : ∀ u d p
   | exit h1 h2 h3 h4 h5 h6 h7 => exact .exit h1 h2 h3 h4 h5 h6 h7
   | lent h1 h2 h3 h4 h5 => exact .lent h1 h2 h3 h4 fun fr => h _ _ _ (h5 fr)
   | noted h1 h2 h3 h4 => exact .noted h1 h2 h3 (h _ _ _ h4)
+  | asked h1 h2 h3 h4 h5 =>
+    exact .asked h1 h2 h3 (fun c e => h _ _ _ (h4 c e))
+      (let ⟨v, h6, h7⟩ := h5; ⟨v, h6, fun r c e h8 h9 => h _ _ _ (h7 r c e h8 h9)⟩)
 
 /-- A step of the lines no instruction shows: one without a deed, a question, or a room larger than any host has. -/
 def Quiet : Option Deed → Prop

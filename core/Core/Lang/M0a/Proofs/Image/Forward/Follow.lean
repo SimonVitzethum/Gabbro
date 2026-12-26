@@ -141,7 +141,7 @@ theorem Stood.ends (H : Host I img os hw) (W : Willing I os) (h : Stood P M os u
     rw [h6.over] at hv
     cases hv
   cases h4 with
-  | lent hy | noted hy => exact absurd H.alone.yard hy
+  | lent hy | noted hy | asked hy => exact absurd H.alone.yard hy
   | go _ _ _ h => exact (stay (h ⟨false, false, false, false, false, false⟩)).elim
   | given _ _ _ h | enter _ _ _ _ h | leave _ _ _ h => exact (stay h).elim
   | unmap _ _ _ _ _ h => exact (stay (h 0 0)).elim

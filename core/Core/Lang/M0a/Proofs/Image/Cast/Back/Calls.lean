@@ -36,7 +36,8 @@ theorem Cast.history (O : Z.Ok img os hw Q) (h0 : Z.entry 0 = 0) (hF : S.Ledger.
 def Declares (img : S.SImage) (os : S.Os) (n : Nat) (args : List Nat) : Prop :=
   (img.io.output n args).isSome ∨ (img.io.input n args).isSome ∨ img.io.mapsKind n args ∨
     (img.io.grants n args).isSome ∨ (img.io.revokes n args).isSome ∨ img.io.spawns n = true ∨ os.exits n = true ∨
-    img.io.stops n = true ∨ (img.io.unmaps n args).isSome ∨ (img.io.awaits n args).isSome
+    img.io.stops n = true ∨ (img.io.unmaps n args).isSome ∨ (img.io.awaits n args).isSome ∨
+    (img.io.commits n args).isSome
 
 /-- A call of a thread is one the declarations name. -/
 theorem Cast.Turn.named (O : Z.Ok img os hw Q) (h : Z.Turn img os hw Q s (.call j n args r ps) s' γ γ' k o μ ν t t') :
@@ -95,7 +96,10 @@ theorem Cast.Turn.named (O : Z.Ok img os hw Q) (h : Z.Turn img os hw Q s (.call 
       exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl rfl))))))))
     | joined _ _ _ h1 =>
       rw [num h1, Declares, O.host.io]
-      exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr rfl))))))))
+      exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl rfl)))))))))
+    | asked h1 | denied h1 =>
+      rw [num h1, Declares, O.host.io]
+      exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr rfl)))))))))
   · exact absurd code h1.1.2
 
 /-- **Every call of a run is one the declarations name.** -/

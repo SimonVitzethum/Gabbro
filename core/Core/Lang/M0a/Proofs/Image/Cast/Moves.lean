@@ -80,9 +80,10 @@ theorem Cast.Tends.turn (h : Z.Tends os c L p σ) {t : S.Thread} (h0 : t.buf = [
     (h6 : q.mapped = p.mapped) : Z.Tends os c L q { σ with t := t } :=
   ⟨h0, h1, h2, h3, h4, fun b hb => by rw [h5]; exact h.val b hb, h.own, by rw [h6]; exact h.rooms, h.due⟩
 
-/-- **A call that asks or sends.** -/
+/-- **A call that asks or sends**, or asks for the memory of a place. -/
 theorem Cast.Tends.calls (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c L p σ) (hK : Z.Keeps W c J H σ)
-    (hi : (Z.img c).code p.rip = some (.syscall, none)) (hn : p.reg .rax = 0 ∨ p.reg .rax = 1 ∨ p.reg .rax = 9)
+    (hi : (Z.img c).code p.rip = some (.syscall, none))
+    (hn : p.reg .rax = 0 ∨ p.reg .rax = 1 ∨ p.reg .rax = 9 ∨ p.reg .rax = commitCall)
     (h8 : p.reg .rax = 1 → p.reg .r8 = 0)
     (hT : ∀ r c' e σ', r < 2 ^ 64 → Z.Tends os c L (p.answer r c' e) σ' → Z.Keeps W c J H σ' → T .on k σ')
     (hl : p.reg .rax = 9 → ∀ c' e σ', Z.Tends os c L ((((p.set .rax 0).set .rdx 0).set .rcx c').set .r11 e).next σ' →
@@ -91,16 +92,17 @@ theorem Cast.Tends.calls (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c
       T .intr k σ') : Case img os hw W T k σ := by
   obtain ⟨e1, e2⟩ := O.code c hc _ _ hi
   have hr : σ.t.reg .rax = p.reg .rax := congrFun h.reg _
-  have ne : ∀ n, n ≠ 0 → n ≠ 1 → n ≠ 9 → σ.t.reg .rax ≠ n := fun n h1 h2 h3 h4 => by
+  have ne : ∀ n, n ≠ 0 → n ≠ 1 → n ≠ 9 → n ≠ commitCall → σ.t.reg .rax ≠ n := fun n h1 h2 h3 h6 h4 => by
     rw [hr] at h4
-    rcases hn with h5 | h5 | h5
+    rcases hn with h5 | h5 | h5 | h5
     · exact h1 (h4.symm.trans h5)
     · exact h2 (h4.symm.trans h5)
     · exact h3 (h4.symm.trans h5)
-  refine .call (by rw [h.rip]; exact e1) (O.host.not_exits (ne 4 nofun nofun nofun))
-    (fun s => O.host.no_spawn (ne 3 nofun nofun nofun) s _) (O.host.maps_other (ne 2 nofun nofun nofun)
-      (ne 5 nofun nofun nofun) _) (O.host.unmaps_other (ne 10 nofun nofun nofun) _)
-    (O.host.within (fun h1 => ?_) (ne 6 nofun nofun nofun) (ne 8 nofun nofun nofun))
+    · exact h6 (h4.symm.trans h5)
+  refine .call (by rw [h.rip]; exact e1) (O.host.not_exits (ne 4 nofun nofun nofun nofun))
+    (fun s => O.host.no_spawn (ne 3 nofun nofun nofun nofun) s _) (O.host.maps_other (ne 2 nofun nofun nofun nofun)
+      (ne 5 nofun nofun nofun nofun) _) (O.host.unmaps_other (ne 10 nofun nofun nofun nofun) _)
+    (O.host.within (fun h1 => ?_) (ne 6 nofun nofun nofun nofun) (ne 8 nofun nofun nofun nofun))
       (by rw [h.rip]; exact S.Ledger.quiet_at e2) (fun r h1 => ?_) (fun h1 => ?_)
     fun h1 _ => ?_
   · show σ.t.reg .r8 = 0
