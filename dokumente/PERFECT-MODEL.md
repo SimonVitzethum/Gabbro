@@ -1490,7 +1490,7 @@ place that `core/` still leaves to its comments.
 
 | Duty | Place |
 |---|---|
-| nobody undeclared reads or writes memory, registers or flags, no counter of the execution is shown | row `noUndeclaredAccess`; hosted, the field `noPeek` of the contract (no `ptrace`, `perf`, `/proc` for another program) |
+| nobody undeclared reads or writes memory, registers or flags, no counter of the execution is shown | row `noUndeclaredAccess`; hosted, the field `noPeek` of the contract (no `ptrace`, `perf`, `/proc` for another program); files through which the program could write its own memory are refused by the system from its start on, and the start code shows that it was told so (SYNTAX.md 12.5) |
 | no foreign handler runs in a thread, none is stopped alone | row `noSignals` |
 | the image is mapped where its file says, with nothing of the host there, and zero where it asks for memory | field `loads` (`OsOk.loads`) |
 | a call keeps the registers and flags the contract names; a signal may end a blocking call with `-EINTR` unless `noSignals` | fields `keeps`, `signals` |
