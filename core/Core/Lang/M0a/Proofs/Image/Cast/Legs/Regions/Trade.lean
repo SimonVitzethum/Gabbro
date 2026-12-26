@@ -66,6 +66,8 @@ theorem Cast.Acts.trade (ha : Z.Acts img Q μ ν o g g') :
     assumption
   | noRoom h1 _ hu => exact .inl (same hu.rooms_eq rfl (num h1 (by decide)))
   | @unmap c J u b n h1 h2 => exact .inr (.inr ⟨b, n, rfl, rfl, rfl, h1, h2, rfl⟩)
+  | asked h1 => exact .inl (same rfl rfl (num h1 (by decide)))
+  | denied h1 _ hu => exact .inl (same hu.keeps.2.2.2 rfl (num h1 (by decide)))
   | send h1 _ _ _ _ hu => exact .inl (same hu.rooms_eq rfl (num h1 (by decide)))
   | look h1 _ hu | miss h1 _ hu => exact .inl (same hu.rooms_eq rfl (num h1 (by decide)))
   | wait h1 hu | intr h1 hu => exact .inl (same hu.rooms_eq rfl (num h1 (by decide)))

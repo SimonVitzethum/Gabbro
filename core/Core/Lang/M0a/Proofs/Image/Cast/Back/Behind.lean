@@ -62,7 +62,7 @@ theorem Cast.Acts.asks (H : Hosted img os hw) (ha : Z.Acts img Q μ ν o g g') (
   cases ha with
   | held h1 | drop h1 | given h1 | enter h1 | leave h1 | lent h1 | noted h1 | lock _ h1 | unlock _ h1 =>
     exact absurd hc h1.code
-  | map h1 | noRoom h1 | unmap h1 | send h1 | exit h1 => exact (off h1 rfl).elim
+  | map h1 | noRoom h1 | asked h1 | denied h1 | unmap h1 | send h1 | exit h1 => exact (off h1 rfl).elim
   | started _ _ _ h1 | refused _ _ _ h1 | joined _ _ _ h1 => exact (off h1 rfl).elim
   | look h1 h2 h3 | miss h1 h2 h3 => cases nine h1 h2; exact ⟨rfl, _, _, h3⟩
   | wait h1 h3 | intr h1 h3 => cases zero h1; exact ⟨rfl, _, _, h3⟩

@@ -155,7 +155,7 @@ theorem Alive.calls (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T 
     exact Option.some.inj hi
   have move : ∀ {g n m}, I.code (ptOf t s).rip = some (.movRI g n, m) → False := fun hc => by cases hcode hc
   cases ht with
-  | lent hy | noted hy => exact absurd H.alone.yard hy
+  | lent hy | noted hy | asked hy => exact absurd H.alone.yard hy
   | go hc hs => rw [hcode hc] at hs; cases hs
   | held hc | drop hc | given hc | enter hc | leave hc => exact (move hc).elim
   | @map _ n hc hx hn hn0 hnm hy hz =>
@@ -384,7 +384,7 @@ theorem Alive.misses (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T
     exact ((decide_eq_true_iff (p := t.reg .rax = 9 ∧ _)).mp hlk).1
   have other : ∀ {n : Nat}, (ptOf t s).reg .rax = n → n = 9 := fun hx => (show t.reg .rax = _ from hx) ▸ h9
   cases ht with
-  | lent hy | noted hy => exact absurd H.alone.yard hy
+  | lent hy | noted hy | asked hy => exact absurd H.alone.yard hy
   | go hc hs => rw [hcode hc] at hs; cases hs
   | held hc | drop hc | given hc | enter hc | leave hc => exact (move hc).elim
   | map _ hx | unmap _ hx | send _ hx | wait _ _ hx | exit _ hx => exact absurd (other hx) nofun
@@ -431,7 +431,7 @@ theorem Alive.waiting (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I 
     exact beq_iff_eq.mp hb
   have other : ∀ {n : Nat}, (ptOf t s).reg .rax = n → n = 0 := fun hx => (show t.reg .rax = _ from hx) ▸ h0
   cases ht with
-  | lent hy | noted hy => exact absurd H.alone.yard hy
+  | lent hy | noted hy | asked hy => exact absurd H.alone.yard hy
   | go hc hs => rw [hcode hc] at hs; cases hs
   | held hc | drop hc | given hc | enter hc | leave hc => exact (move hc).elim
   | map _ hx | unmap _ hx | send _ hx | look _ hx | exit _ hx => exact absurd (other hx) nofun

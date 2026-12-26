@@ -232,6 +232,18 @@ theorem Stage.notes {I : Img} {p : Pt} {o : Gabbro.Core.S.SOp} {T : Gabbro.Core.
     have hL := h.lawful hG hs hl
     exact ⟨_, [], rfl, rfl, rfl, stays_nil, h.does hs hl (.free g2) (A.drops hG hL hg g2 fun _ hr _ => hr)⟩
 
+/-- The place of a lock gets no room. -/
+theorem Stage.refuses {I : Img} (hG : G.Ok code decl hw ρ t W) (h : Stage G code decl hw ρ t W P w X L σ a)
+    (hs : a.ref.started d = true) (hl : L d = u) (hu : Refuses I u v) :
+    Comes code decl hw a d [] [] [] (Stages G code decl hw ρ t W P w X L σ d [.room 1 false] v) := by
+  have hg : ¬ G.AtGate X d := h.off hG hs hl fun n on k hn => by cases hu; cases hn
+  have A := h.at_ hs hg hl hu.keeps.1
+  cases hu with
+  | place _ hd =>
+    cases hd with
+    | notPlaced g4 g5 g6 g7 =>
+      exact h.does hs hl (.more (.notPlaced g4 g5 g6 g7)) (A.placesNot hG (h.lawful hG hs hl) rfl hg g4 g5 g6 g7)
+
 end ByA
 
 end Gabbro.Core.Lang.M0a.OnS

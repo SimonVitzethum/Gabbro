@@ -143,7 +143,13 @@ theorem Cast.Acts.stocked (A : Z.Asked M) (N : Z.Racked) (L : Z.Latched Q) (h : 
     show pagesOf ((b, s) :: v.rooms) ≤ _
     rw [show v.rooms = u.rooms.erase (b, s) from hu.rooms_eq, pagesOf_erase hm]
     exact h.sum
-  | given | enter | leave | unmap => exact plain h fun _ => rfl
+  | given | enter | leave | unmap | asked => exact plain h fun _ => rfl
+  | denied _ _ hn =>
+    refine plain ?_ fun _ => rfl
+    cases hn with
+    | place hl hd =>
+      cases hd
+      exact h.arr rfl rfl (upd_cell (by rw [hl]; exact nofun))
   | lent => exact ⟨h, h'⟩
   | noted _ _ hn =>
     refine plain ?_ fun _ => rfl

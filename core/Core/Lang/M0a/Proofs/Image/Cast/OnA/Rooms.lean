@@ -177,6 +177,26 @@ theorem At.noRoom {g s q : Nat} (hG : G.Ok code decl hw ρ t W)
     show upd (a.ctl d).cap (ρ g) _ (ρ r) = _
     rw [upd, if_neg fun h => he (hG.ok.names.inj r hr g hgw h)]
 
+/-- The environment refuses the place of a lock. -/
+theorem At.placesNot {l s q : Nat} (hG : G.Ok code decl hw ρ t W)
+    (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, N, .atom (.more x on) k, K, false⟩ a)
+    (hl : Lawful decl .many d (G.room d) R (.more x on)) (hx : x = .allocL l s q 0 0 l) (hg : ¬ G.AtGate X d)
+    (h0 : l ≠ 0) (h1 : R.num q = 1) (h2 : R.mine l ≠ none) (h3 : R.key l = false) :
+    Comes code decl hw a d [] [] [] (Lands G code decl hw ρ t W P w X L σ d [.room 1 false]
+        ⟨(R.setArr l none).set s 0, B, N, k, K, false⟩) := by
+  subst hx
+  have hq := (h.num (.tail _ (.tail _ (.head _)))).trans h1
+  have hgw : l ∈ W := h.here.lies.atom.2.1 l (.head _)
+  refine h.same (r := fun e => some (.allocFail d _ 0 (kindOf 0) l e (fun _ => some (0, 1)) false _ _)) hG hl (.inl hg)
+    (.more (.notPlaced h0 h1 h2 h3)) (fun _ _ => .allocSFail ..) (fun _ => ?_)
+    (fun _ => .plain rfl rfl rfl rfl (fun _ _ _ => rfl) rfl) (fun _ => ⟨rfl, rfl, rfl⟩) fun r hr hn hk => ?_
+  · show [Exchange.room ((a.ctl d).reg (ρ q)) false] = _
+    rw [hq]
+  · have he : r ≠ l := fun he => hn (if_pos he)
+    refine ⟨fun h' => hn ((if_neg he).trans h'), key_beside he hk, ?_⟩
+    show upd (a.ctl d).cap (ρ l) _ (ρ r) = _
+    rw [upd, if_neg fun h => he (hG.ok.names.inj r hr l hgw h)]
+
 /-- *free g*: a room ends, or the place of a lock. -/
 theorem At.drops {g : Nat} {ws : List Nat} {N' : List (Nat × Nat)} (hG : G.Ok code decl hw ρ t W)
     (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, N, .atom (.free g) k, K, false⟩ a)

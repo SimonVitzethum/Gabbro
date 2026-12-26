@@ -82,8 +82,8 @@ structure Cast.Hears (Z : Cast) (o : Option S.SOpV) (x y : List Exchange) : Prop
   frees : ∀ l, o = some (.release l) → ∃ w, .unlock l w ∈ y
   backs : ∀ d b w, o = some (.give d b false w) → ∃ l ∈ Z.locks, b = S.word (8 * Z.latch (.cell l)) ∧
     .back l ∈ y
-  makes : ∀ b n q r a z, o = some (.alloc b n q r a z) → a ≠ 0 → ∃ v t e y', y = y' ++ [e] ∧ x ++ y' = t ++ [.lock a v] ∧
-    ∀ v, .lock a v ∉ t
+  makes : ∀ b n q r a z, o = some (.alloc b n q r a z) → a ≠ 0 → ∃ v t e y', y = y' ++ [e] ∧
+    x ++ y' = t ++ [.lock a v] ∧ ∀ v, .lock a v ∉ t
 
 /-- The mark is none of those. -/
 def Unheard : S.SOp → Prop
@@ -187,7 +187,12 @@ theorem Cast.Acts.heard (O : Z.Ok img os hw Q) (G : Z.Gives) (N : Z.Racked) (hc 
     exact Cast.tolls_quiet (y := []) rfl nofun (by rw [List.append_nil]; exact h) same (mark h1 trivial)
   | given h1 | enter h1 =>
     exact Cast.tolls_quiet (y := []) rfl nofun (by rw [List.append_nil]; exact h) same (mark h1 rfl)
-  | unmap h1 => exact Cast.tolls_quiet (y := []) rfl nofun (by rw [List.append_nil]; exact h) same (bare h1)
+  | denied h1 _ hu =>
+    cases hu with
+    | place _ hd =>
+      exact Cast.tolls_quiet rfl (fun e he h => by cases List.mem_singleton.mp he; exact h)
+        (fun _ => (h rfl).act (.more hd)) (hk.act N G hc (h rfl).here (.more hd)) (bare h1)
+  | unmap h1 | asked h1 => exact Cast.tolls_quiet (y := []) rfl nofun (by rw [List.append_nil]; exact h) same (bare h1)
   | lock _ h1 hd =>
     refine ⟨_, fun _ => (h rfl).act (.more hd), hk.act N G hc (h rfl).here (.more hd), (List.append_nil _).symm,
       fun e he => ?_, Cast.hears_mute (mark h1 trivial)⟩
@@ -226,7 +231,8 @@ theorem Cast.Acts.awaited {d : Nat} (ha : Z.Acts img Q μ ν o g g')
   have mark : ∀ {q}, Bears img μ q → q.read μ.t = .join d := fun h1 => by rw [h1.ann] at h; exact Option.some.inj h
   cases ha with
   | held h1 | drop h1 | given h1 | enter h1 | leave h1 | lent h1 | lock _ h1 | unlock _ h1 => cases mark h1
-  | map h1 | noRoom h1 | unmap h1 | send h1 | look h1 | miss h1 | wait h1 | intr h1 | exit h1 | started _ _ _ h1
+  | map h1 | noRoom h1 | asked h1 | denied h1 | unmap h1 | send h1 | look h1 | miss h1 | wait h1 | intr h1
+    | exit h1 | started _ _ _ h1
     | refused _ _ _ h1 => exact (ask h1).elim
   | joined h1 h2 _ h3 h4 h5 h6 =>
     rw [h3.ann] at h
@@ -307,7 +313,8 @@ theorem Cast.Turn.heard (O : Z.Ok img os hw Q) (G : Z.Gives) (N : Z.Racked) (hf 
     · obtain ⟨v', t0, e, y', rfl, h7, h8⟩ := h6.makes b n q r a z' h h0
       exact ⟨v', t0, e, y ++ y', (List.append_assoc _ _ _).symm, by rw [← List.append_assoc]; exact h7, h8⟩
   · rw [h2]
-    refine ⟨[], by rw [List.append_nil]; exact ht, by rw [List.append_nil]; exact hk, (List.append_nil _).symm, nofun, ?_⟩
+    refine ⟨[], by rw [List.append_nil]; exact ht, by rw [List.append_nil]; exact hk, (List.append_nil _).symm,
+      nofun, ?_⟩
     exact Cast.hears_mute (fun q hq => by cases h1.1.1.symm.trans hq)
 
 end Gabbro.Core.Lang.M0a.OnS

@@ -69,7 +69,7 @@ theorem Alive.runs (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u
     obtain ⟨rfl, _⟩ := hcode hc
     cases he
   cases ht with
-  | lent hy | noted hy => exact absurd H.alone.yard hy
+  | lent hy | noted hy | asked hy => exact absurd H.alone.yard hy
   | go hc hs _ hl =>
     obtain ⟨rfl, hm⟩ := hcode hc
     refine ⟨v, d, t', h.exec H.told hd he hs h1 h2 h3 h4 hk hl, ?_⟩
@@ -147,7 +147,7 @@ theorem Alive.safe (R : Runs I T o d₀) (H : Host I img os hw) (h : Alive I T u
       ((∃ g n, i = .movRI g n) ∨ simple i = true ∨ i = .syscall) := fun hc =>
     ⟨_, hcode hc, rfl, nofun, fun _ _ h => (h.elim nofun nofun), .inr (.inr rfl)⟩
   cases ht with
-  | lent hy | noted hy => exact absurd H.alone.yard hy
+  | lent hy | noted hy | asked hy => exact absurd H.alone.yard hy
   | go hc hs ha _ =>
     refine ⟨_, hcode hc, H.encodes _ _ (hcode hc), ?_, ?_, .inr (.inl hs)⟩
     · rintro g rfl

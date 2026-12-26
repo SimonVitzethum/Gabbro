@@ -145,7 +145,8 @@ theorem Seen.effect (h : Seen img tr s) (hx : ∀ n, os.exits n = true ↔ n = 4
     {args : List Nat} {ps : List S.Pending} (hq : tr[i]? = some (s₁, .call k n args r ps)) :
     (img.io.output n args).isSome ∨ (img.io.input n args).isSome ∨ img.io.mapsKind n args ∨
       (img.io.grants n args).isSome ∨ (img.io.revokes n args).isSome ∨ img.io.spawns n = true ∨ os.exits n = true ∨
-      img.io.stops n = true ∨ (img.io.unmaps n args).isSome ∨ (img.io.awaits n args).isSome := by
+      img.io.stops n = true ∨ (img.io.unmaps n args).isSome ∨ (img.io.awaits n args).isSome ∨
+        (img.io.commits n args).isSome := by
   rw [h.io]
   rcases h.calls _ (List.mem_of_getElem? hq) k n args r ps rfl with rfl | rfl | rfl | ⟨rfl, h2⟩ | rfl | rfl
   · exact .inl rfl

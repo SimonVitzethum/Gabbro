@@ -79,6 +79,13 @@ theorem Cast.Hand.alike (hr : v.rooms = u.rooms) (hk : Z.Alike c u.regs v.regs) 
     and_congr_right fun ha => ?_))
   rw [hk h0 a (by rw [ha]; exact nofun)]
 
+/-- A place that is refused is no register that names one. -/
+theorem Refuses.alike {I : Img} {u v : Mid} (h : Refuses I u v) : Z.Alike c u.regs v.regs := by
+  cases h with
+  | place _ hd =>
+    cases hd with
+    | notPlaced _ _ _ h1 => exact fun _ b _ => key_kept h1 b
+
 /-- What nobody sees makes and ends nothing. -/
 theorem Cast.Hand.hush (N : Z.Racked) (hc : Z.mem g.ctx) (ht : Z.Tells g x)
     (hu : Relation.ReflTransGen Hush g.line v) (r : Nat × Nat) : Z.Hand { g with line := v } r ↔ Z.Hand g r := by
@@ -136,6 +143,8 @@ theorem Cast.Acts.marking (h0 : Z.mem 0) (N : Z.Racked) (ht : Z.Tells g x) (ha :
   | held h1 _ hu => exact .same (step E.mem ht hu (fun a m hn => by cases hu; cases hn) hu.rooms_eq) (dull h1 trivial)
   | lent h1 => exact .same (fun _ => Iff.rfl) (dull h1 trivial)
   | noRoom h1 _ hu => exact .same (step E.mem ht hu (fun a m hn => by cases hu; cases hn) hu.rooms_eq) (none h1)
+  | asked h1 => exact .same (fun _ => Iff.rfl) (none h1)
+  | @denied _ _ J _ _ h1 _ hu => exact .same (Cast.Hand.alike (J := J) hu.keeps.2.2.2 hu.alike) (none h1)
   | send h1 _ _ _ _ hu =>
     exact .same (step E.mem ht hu (fun a m hn => by cases hu; cases hn) hu.rooms_eq) (none h1)
   | look h1 _ hu | miss h1 _ hu =>
