@@ -226,12 +226,13 @@ pub fn idxs(b: &[S]) -> Vec<Ex> {
     });
     o
 }
-pub const SIZES: [(&str, &[&str]); 5] = [
+pub const SIZES: [(&str, &[&str]); 6] = [
     ("pages", &["len", "count"]),
     ("unwritten", &["len", "count"]),
     ("offsets", &["blocks"]),
     ("view", &["extents"]),
     ("block", &["size", "unit"]),
+    ("scene", &["rooms", "places", "triangles"]),
 ];
 pub fn sizes(n: &str) -> &'static [&'static str] {
     SIZES.iter().find(|x| x.0 == n).map_or(&[], |x| x.1)

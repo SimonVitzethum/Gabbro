@@ -10,9 +10,9 @@ use crate::sem::{last_part, Decl, Sem};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
-const ATTRIBUTES: [&str; 14] = [
+const ATTRIBUTES: [&str; 15] = [
     "constant_time", "inline", "align", "size", "tail", "bank", "sealed", "kind", "field", "guard", "fresh", "ends",
-    "error", "protected",
+    "error", "outside", "protected",
 ];
 
 pub fn check(x: &mut Cx) {
@@ -269,9 +269,9 @@ fn integers(x: &mut Cx, d: &Decl, clause_fn: bool, f: Option<&Func>) {
 }
 
 fn attributes(x: &mut Cx, d: &Decl) {
-    const ORDER: [&str; 14] = [
+    const ORDER: [&str; 15] = [
         "align", "size", "bank", "clause_effort", "inline", "tail", "protected", "constant_time", "opaque", "ends", "guard", "fresh",
-        "field", "error",
+        "field", "error", "outside",
     ];
     let at: Vec<usize> = d.attrs.iter().filter_map(|a| ORDER.iter().position(|o| o == a)).collect();
     if at.windows(2).any(|w| w[0] >= w[1]) {
@@ -285,7 +285,7 @@ fn attributes(x: &mut Cx, d: &Decl) {
     }
     // `@guard`, `@fresh` and `@error` are rights of the operations of the language themselves.
     if !x.s.m(d.m).is_std() {
-        for a in ["guard", "fresh", "error"].into_iter().filter(|a| d.has(a)) {
+        for a in ["guard", "fresh", "error", "outside"].into_iter().filter(|a| d.has(a)) {
             x.r.refuse_whole(d, "attribute-impossible", format!("@{a} is for the library"));
         }
     }

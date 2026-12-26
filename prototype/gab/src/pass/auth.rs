@@ -16,11 +16,11 @@ const HOLDERS: [&str; 15] = [
 ];
 const ENDLESS: [&str; 6] = ["pending.wait_endless", "wait_for_interrupt", "idle", "run", "step", "suspend"];
 /// Types that a form of the language makes, not an operation.
-const MADE_BY_FORMS: &str = " started task ended register launch memory tables window fault \
+const MADE_BY_FORMS: &str = " f4 f6 f6_wide started task ended register launch memory tables window fault \
 Handoff capability lane_id group_id subgroup_id cluster_id grid_id pixel_id smooth flat ticket flushed \
 moving chunk be inverted cleared less_one units exposed ";
 /// Types that a form of the language or the hardware uses.
-const USED_BY_FORMS: &str = " passes drain job_scope lanes message_target launch \
+const USED_BY_FORMS: &str = " f4 f6 f6_wide passes drain job_scope lanes message_target launch \
 draw_command fair_queue priority_queue slot group_memory flushed window inverted cleared less_one ";
 
 /// The rights that a value of the type holds, not behind a borrow: type parameters and linear types.
