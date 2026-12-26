@@ -111,11 +111,11 @@ fn split_at(editor: &mut Editor, pos: usize) -> usize else Full ensures result <
 fn push_undo(editor: &mut Editor) {
     if editor.undo_count == UNDO {
         for i in 1 ..< UNDO {
-            editor.undo[i - 1] = editor.undo[i];
+            editor.undo[i - 1] = editor.undo[i].copy();
         }
         editor.undo_count = UNDO - 1;
     }
-    editor.undo[editor.undo_count] = Snapshot(pieces: editor.pieces, count: editor.count);
+    editor.undo[editor.undo_count] = Snapshot(pieces: editor.pieces.copy(), count: editor.count);
     editor.undo_count += 1;
 }
 
@@ -164,7 +164,7 @@ fn delete(editor: &mut Editor, pos: usize, len: usize) else Full {
 fn undo(editor: &mut Editor) -> bool {
     if editor.undo_count == 0 { return false; }
     editor.undo_count -= 1;
-    editor.pieces = editor.undo[editor.undo_count].pieces;
+    editor.pieces = editor.undo[editor.undo_count].pieces.copy();
     editor.count = editor.undo[editor.undo_count].count;
     return true;
 }
