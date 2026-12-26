@@ -8630,8 +8630,10 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
   `write_file`.
 - *Memory that a network card of another machine writes*, RDMA: its commands to the system hold lists of addresses in a
   form of each maker, for which the words of section 12.5 are too few.
-- *Systems whose calls have no fixed numbers*, Windows and macOS among them: they are entered only through a library of
-  their maker, which is foreign code inside the program (section 12.6).
+- *Libraries of a system's maker*, which are foreign code inside the program (section 12.6). Every other system is
+  reached by its calls, as section 12.5 says: its platform description and its folder are written once, and a program
+  over `std` stays as it is. Where the maker changes the numbers of the calls between versions, as Windows and macOS may,
+  a description is for the versions that it names.
 - *A copy of a running program*, `fork` and its like: the description of a system may not have it (section 12.5).
   Another program is started by `std.programs`.
 - *Kinds and times of files, calendars, certificates of web servers*: `std` has nothing for them. A program declares the
