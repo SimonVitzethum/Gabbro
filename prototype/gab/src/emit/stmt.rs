@@ -493,6 +493,11 @@ fn apply_end(f: &mut FnCtx, end: &End, v: Val, line: i64) -> R<Val> {
     let done_bb = f.new_bb("elsedone");
     let slot = temp(f, &v.ty)?;
     store_value(f, &v.ty, &slot, &v.v);
+    let handled_flag = if matches!(end, End::Block(..)) {
+        Some(temp(f, &Arc::new(Tk::N("u8".into(), vec![], None, None)))?)
+    } else {
+        None
+    };
     let fail_cond = match &v.fail_cond {
         Some(c) => c.clone(),
         None => {
@@ -529,6 +534,9 @@ fn apply_end(f: &mut FnCtx, end: &End, v: Val, line: i64) -> R<Val> {
             // A fresh scope was already pushed by compile_block; the binding scope pops here.
             f.pop_scope();
             if !f.dead {
+                if let Some(fl) = &handled_flag {
+                    f.emit(format!("store i8 1, ptr {fl}"));
+                }
                 f.br(&done_bb);
             }
         }
@@ -537,7 +545,9 @@ fn apply_end(f: &mut FnCtx, end: &End, v: Val, line: i64) -> R<Val> {
     // failure handler returned (End::None): start it and continue on the ok path.
     f.start_bb(&done_bb);
     let lv = load_value(f, &v.ty, &slot)?;
-    Ok(Val::new(v.ty.clone(), lv))
+    let mut out = Val::new(v.ty.clone(), lv);
+    out.handled = handled_flag;
+    Ok(out)
 }
 
 
@@ -768,6 +778,22 @@ fn stmt_assign(f: &mut FnCtx, s: &S, p: &Ex, op: &str, v: &Ex, end: &End) -> R<(
     val = apply_end(f, end, val, s.l)?;
     let (pty, pplace) = place(f, p)?;
     if base_op.is_empty() || op.starts_with('=') {
+        if let Some(fl) = val.handled.clone() {
+            // The handler fell through: its arms assigned the place
+            // themselves (`else e => ...`), so the failed call's dummy
+            // result in the slot must not overwrite them.
+            let fv = f.ins(&format!("load i8, ptr {fl}"));
+            let cond = f.ins(&format!("icmp ne i8 {fv}, 0"));
+            let store_bb = f.new_bb("assignstore");
+            let after_bb = f.new_bb("assignafter");
+            f.cbr(&cond, &after_bb, &store_bb);
+            f.start_bb(&store_bb);
+            let cv = super::bin::convert_val(f, val.clone(), &pty, s.l)?;
+            store_value(f, &pty, &pplace, &cv.v);
+            f.br(&after_bb);
+            f.start_bb(&after_bb);
+            return check_checked(f, &val, s.l);
+        }
         let cv = super::bin::convert_val(f, val.clone(), &pty, s.l)?;
         store_value(f, &pty, &pplace, &cv.v);
         scrub_after_move(f, &src, &pplace);

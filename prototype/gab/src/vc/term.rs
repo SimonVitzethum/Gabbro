@@ -1,6 +1,6 @@
 //! Terms: a table of shared nodes, built with constants folded, and their text for the decision procedure.
 use super::big::Big;
-use crate::vc::fast::HashMap;
+use crate::vc::fast::{HashMap, HashSet};
 use std::{cell::RefCell, rc::Rc};
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct T(pub u32);
@@ -407,6 +407,7 @@ pub fn not(a: T) -> T {
 }
 fn junction(v: Vec<T>, and: bool) -> T {
     let mut o: Vec<T> = vec![];
+    let mut seen: HashSet<T> = HashSet::default();
     let op = if and { Op::And } else { Op::Or };
     for t in v {
         let n = node(t);
@@ -418,10 +419,10 @@ fn junction(v: Vec<T>, and: bool) -> T {
         }
         let l: Vec<T> = if n.op == op { n.a.to_vec() } else { vec![t] };
         for x in l {
-            if o.contains(&not(x)) {
+            if seen.contains(&not(x)) {
                 return tru(!and);
             }
-            if !o.contains(&x) {
+            if seen.insert(x) {
                 o.push(x);
             }
         }

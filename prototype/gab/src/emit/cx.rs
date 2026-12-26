@@ -26,6 +26,8 @@ pub enum LaneOrder {
 
 #[derive(Clone)]
 pub struct Opts {
+    /// Suppress the point-0 fact attributes (measurement baseline).
+    pub no_facts: bool,
     pub check: bool,
     pub unchecked: bool,
     pub target: Target,
@@ -105,6 +107,9 @@ pub struct Cx {
     /// Kernel instances whose body calls `grid.barrier` on PTX: the host must
     /// refuse a grid larger than the groups the card holds at once.
     pub grid_barrier_fns: std::collections::HashSet<String>,
+    /// Declared domains of a host program, (reserved bytes, secret), in
+    /// declaration order; index 0 is the entry thread's current domain.
+    pub domains: Vec<(u64, bool, u64)>,
     /// By declaration (the sem index is the Prog index, `vc::convert::at`): the
     /// binding names whose checked type holds a labelled value (13.1). The
     /// converted program strips `secret`, so erasure reads the labels here.
@@ -374,6 +379,7 @@ impl Cx {
             tile_shapes: vec![],
             chain_sites: vec![],
             grid_barrier_fns: Default::default(),
+            domains: vec![],
             proved_checks: Default::default(),
             facts_at: HashMap::new(),
             facts_decl: HashMap::new(),
@@ -653,11 +659,16 @@ pub struct Val {
     pub fail_flag: Option<String>,
     /// An i1 condition that is true exactly when a checked operation failed.
     pub fail_cond: Option<String>,
+    /// A byte place holding 1 when a block handler fell through after
+    /// assigning the target itself (the `else e => ...` arm form, whose
+    /// arms assign the place): the store that would follow must not
+    /// overwrite what the handler assigned.
+    pub handled: Option<String>,
 }
 
 impl Val {
     pub fn new(ty: Ty, v: String) -> Val {
-        Val { ty, v, fail: None, fail_flag: None, fail_cond: None }
+        Val { ty, v, fail: None, fail_flag: None, fail_cond: None, handled: None }
     }
     pub fn with_fail(mut self, t: Ty, e: String) -> Val {
         self.fail = Some((t, e));
@@ -920,7 +931,24 @@ impl<'a> FnCtx<'a> {
         self.dead = false;
     }
     pub fn cbr(&mut self, cond: &str, a: &str, b: &str) {
-        self.emit(format!("br i1 {cond}, label %{a}, label %{b}"));
+        // Cold successors (refusal/fail/trap blocks, by hint): mark the
+        // branch so the hot side lays out straight (point 0f). The token
+        // is resolved to a branch_weights node in driver::mark_facts.
+        const COLD: [&str; 14] = ["checkfail", "checkedfail", "elsefail", "withfail", "tryfail", "orfail", "spawnfail", "appbad", "hxbad", "rfbad", "ribad", "sealbad", "ubad", "ujbad"];
+        let cold = |lbl: &str| -> bool {
+            let hint = lbl.rsplit('_').next().unwrap_or("");
+            COLD.contains(&hint)
+        };
+        let tok = if self.cx.opts.no_facts {
+            ""
+        } else if cold(a) && !cold(b) {
+            ", !prof !gabcold1"
+        } else if cold(b) && !cold(a) {
+            ", !prof !gabcold2"
+        } else {
+            ""
+        };
+        self.emit(format!("br i1 {cond}, label %{a}, label %{b}{tok}"));
     }
     pub fn lookup(&self, n: &str) -> Option<Binding> {
         for s in self.scopes.iter().rev() {

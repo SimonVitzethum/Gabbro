@@ -1,6 +1,9 @@
 //! SHA-256 (FIPS 180-4) and HMAC-SHA-256 (RFC 2104) as LLVM helper text, generated
-//! unrolled by this module and pushed once per program. The compression loop streams
-//! segments through a 64-byte buffer, so a keyed hash never copies its data together.
+//! by this module and pushed once per program, per variant actually called: the
+//! scalar compression is one outlined noinline function shared by every call site
+//! (inlining its unrolled body at each site cost megabytes of IR on the server
+//! build). The compression loop streams segments through a 64-byte buffer, so a
+//! keyed hash never copies its data together.
 use super::cx::*;
 
 const H: [u32; 8] = [
@@ -17,31 +20,46 @@ const K: [u32; 64] = [
     0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
 ];
 
-pub fn ensure(cx: &mut Cx) {
+/// The one-segment hash and the two compression paths everything else calls.
+pub fn ensure_base(cx: &mut Cx) {
     if cx.helper_seen.insert("gab_sha_attr".into()) {
         cx.helpers.push(
             "declare <4 x i32> @llvm.x86.sha256rnds2(<4 x i32>, <4 x i32>, <4 x i32>)\n\
              declare <4 x i32> @llvm.x86.sha256msg1(<4 x i32>, <4 x i32>)\n\
              declare <4 x i32> @llvm.x86.sha256msg2(<4 x i32>, <4 x i32>)\n\
              @gab_sha_fast = global i64 -1, align 8\n\
-             attributes #11 = { nounwind \"target-features\"=\"+sha,+ssse3,+sse4.1\" }"
+             attributes #11 = { nounwind \"target-features\"=\"+sha,+ssse3,+sse4.1\" }\n\
+             attributes #12 = { noinline nounwind }"
                 .into(),
         );
     }
     if cx.helper_seen.insert("gab_sha256_compress_ni".into()) {
         cx.helpers.push(compress_ni_fn());
     }
+    if cx.helper_seen.insert("gab_sha256_compress_scalar".into()) {
+        cx.helpers.push(compress_scalar_fn());
+    }
     if cx.helper_seen.insert("gab_sha256".into()) {
         cx.helpers.push(sha256_multi("gab_sha256", 1));
     }
+}
+
+/// HMAC over two data segments (which hashes three: ipad, d1, d2).
+pub fn ensure_hmac(cx: &mut Cx) {
+    ensure_base(cx);
     if cx.helper_seen.insert("gab_sha256_3".into()) {
         cx.helpers.push(sha256_multi("gab_sha256_3", 3));
     }
-    if cx.helper_seen.insert("gab_sha256_4".into()) {
-        cx.helpers.push(sha256_multi("gab_sha256_4", 4));
-    }
     if cx.helper_seen.insert("gab_hmac_sha256".into()) {
         cx.helpers.push(hmac_fn());
+    }
+}
+
+/// HMAC over three data segments (which hashes four: ipad, d1, d2, d3).
+pub fn ensure_hmac3(cx: &mut Cx) {
+    ensure_base(cx);
+    if cx.helper_seen.insert("gab_sha256_4".into()) {
+        cx.helpers.push(sha256_multi("gab_sha256_4", 4));
     }
     if cx.helper_seen.insert("gab_hmac_sha256_3".into()) {
         cx.helpers.push(hmac3_fn());
@@ -235,9 +253,22 @@ fn compress(g: &mut Gen, state: &str, blk: &str, tag: &str) {
     g.emit(format!("call void @gab_sha256_compress_ni(ptr {state}, ptr {blk})"));
     g.emit(format!("br label %{tag}done"));
     g.emit(format!("{tag}sc:"));
-    compress_scalar(g, state, blk);
+    g.emit(format!("call void @gab_sha256_compress_scalar(ptr {state}, ptr {blk})"));
     g.emit(format!("br label %{tag}done"));
     g.emit(format!("{tag}done:"));
+}
+
+/// The scalar compression as one outlined function (#12: noinline), called
+/// from every site that branches to it; inlining its unrolled body at each
+/// site duplicated ~3,600 lines per site into the module.
+fn compress_scalar_fn() -> String {
+    let mut g = Gen { lines: vec![], n: 0 };
+    g.lines.push("define void @gab_sha256_compress_scalar(ptr %state, ptr %blk) #12 {".into());
+    g.lines.push("entry:".into());
+    compress_scalar(&mut g, "%state", "%blk");
+    g.emit("ret void".into());
+    g.lines.push("}".into());
+    g.lines.join("\n")
 }
 
 fn compress_scalar(g: &mut Gen, state: &str, blk: &str) {

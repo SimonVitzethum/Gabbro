@@ -1,5 +1,6 @@
 //! What the search knows of products and quotients of two unknowns: rule 3 of section 7.2, each fact where the values break it.
 use super::{cert::*, dec::Dec, eval::*, num::*, term::*};
+use crate::vc::fast::{HashMap, HashSet};
 use std::collections::BTreeSet;
 type Sum = Vec<(super::big::Big, Src, Src)>;
 struct Fact {
@@ -9,18 +10,28 @@ struct Fact {
 const I: i64 = 1;
 /// the values of a choice between numbers
 pub fn choices(t: T) -> Option<BTreeSet<N>> {
-    if let Some(v) = val(t) {
-        return Some([N::of(&v)].into());
-    }
-    let n = node(t);
-    if n.op == Op::Ite {
-        let mut a = choices(n.a[1])?;
-        a.extend(choices(n.a[2])?);
-        if a.len() <= 64 {
-            return Some(a);
+    let mut out: BTreeSet<N> = BTreeSet::new();
+    let mut seen: HashSet<T> = HashSet::default();
+    let mut stack = vec![t];
+    while let Some(t) = stack.pop() {
+        if !seen.insert(t) {
+            continue;
         }
+        if let Some(v) = val(t) {
+            out.insert(N::of(&v));
+            if out.len() > 64 {
+                return None;
+            }
+            continue;
+        }
+        let n = node(t);
+        if n.op != Op::Ite {
+            return None;
+        }
+        stack.push(n.a[1]);
+        stack.push(n.a[2]);
     }
-    None
+    Some(out)
 }
 impl Fact {
     fn new() -> Fact {
@@ -85,7 +96,7 @@ impl Dec {
         (lo.map(|v| v.mul(&g).add(&c)), hi.map(|v| v.mul(&g).add(&c)))
     }
     fn few(&mut self, t: T) -> bool {
-        if choices(t).is_some() {
+        if *self.choice_cache.entry(t).or_insert_with(|| choices(t).is_some()) {
             return true;
         }
         let (l, h) = self.range(t);
@@ -312,6 +323,7 @@ impl Dec {
         if more {
             return true;
         }
+        let mut all: Option<Vec<(T, T, T)>> = None;
         for &(p, a, b) in &mine {
             if self.spent() > self.limit {
                 return true;
@@ -319,7 +331,15 @@ impl Dec {
             let (pv, av, bv) = (m.ev(p), m.ev(a), m.ev(b));
             let t = av.mul(&bv);
             if t != pv {
-                more |= self.product(m, &muls, p, a, b, pv > t);
+                let all = all.get_or_insert_with(|| {
+                    let mut all = muls.to_vec();
+                    let mut nums: Vec<T> = muls.iter().flat_map(|x| [x.1, x.2]).collect();
+                    nums.sort();
+                    nums.dedup();
+                    all.extend(nums.into_iter().map(|x| (x, x, int(1))));
+                    all
+                });
+                more |= self.product(m, all, p, a, b, pv > t);
             }
         }
         if more {
@@ -574,23 +594,33 @@ impl Dec {
         }
         more
     }
-    fn uses(&self, g: &str) -> Vec<(T, T, T)> {
-        self.apps
-            .iter()
-            .filter_map(|t| {
-                let n = node(*t);
-                if matches!(&n.op, Op::App(f) if &**f == g) {
-                    Some((*t, n.a[0], n.a[1]))
-                } else {
-                    None
-                }
-            })
-            .collect()
+    fn uses(&mut self, g: &str) -> Vec<(T, T, T)> {
+        let start = self.uses_cache.get(g).map_or(0, |(at, _)| *at);
+        let mut found = vec![];
+        for t in &self.apps[start..] {
+            let n = node(*t);
+            if matches!(&n.op, Op::App(f) if &**f == g) {
+                found.push((*t, n.a[0], n.a[1]));
+            }
+        }
+        let at = self.apps.len();
+        let out = self.uses_cache.entry(g.to_string()).or_insert((0, vec![]));
+        out.1.extend(found);
+        out.0 = at;
+        out.1.clone()
     }
     /// p stands for a * b and is too high (too low)
-    fn product(&mut self, m: &Model, muls: &[(T, T, T)], p: T, a: T, b: T, high: bool) -> bool {
+    fn product(&mut self, m: &Model, all: &[(T, T, T)], p: T, a: T, b: T, high: bool) -> bool {
         let (z, one) = (int(0), int(1));
-        let v = |t: T| m.ev(t);
+        let mut cache: HashMap<T, N> = HashMap::default();
+        let mut v = |t: T| {
+            if let Some(x) = cache.get(&t) {
+                return x.clone();
+            }
+            let x = m.ev(t);
+            cache.insert(t, x.clone());
+            x
+        };
         let side =
             |f: Fact, s: &mut Dec, x: T, y: T| if high { f.gives(s, x, y) } else { f.gives(s, y, x) };
         let sg = if high { 1 } else { -1 };
@@ -615,13 +645,8 @@ impl Dec {
                 }
             }
         }
-        let mut all = muls.to_vec();
-        let mut nums: Vec<T> = muls.iter().flat_map(|x| [x.1, x.2]).collect();
-        nums.sort();
-        nums.dedup();
-        all.extend(nums.into_iter().map(|x| (x, x, one)));
         for (x, y) in [(a, b), (b, a)] {
-            for &(t, c, d) in &all {
+            for &(t, c, d) in all {
                 for (u, w) in [(c, d), (d, c)] {
                     if v(y) == v(w) && v(x) == v(u).add(&ONE) && {
                         let r = v(t).add(&v(w));
@@ -649,7 +674,7 @@ impl Dec {
             }
         }
         for (x, y) in [(a, b), (b, a)] {
-            for &(t, c, d) in &all {
+            for &(t, c, d) in all {
                 if t == p {
                     continue;
                 }
@@ -672,7 +697,7 @@ impl Dec {
             }
         }
         for (x, y) in [(a, b), (b, a)] {
-            for &(t, c, d) in &all {
+            for &(t, c, d) in all {
                 for (u, w) in [(c, d), (d, c)] {
                     // x < u, 0 <= y: x * y + y <= u * y, a whole row lies between two rows
                     let (l, h) = if high { ((p, x, y), (t, u, w)) } else { ((t, u, w), (p, x, y)) };

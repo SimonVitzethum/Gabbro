@@ -79,10 +79,28 @@ type Question = (Vec<T>, Option<T>, Vec<T>, usize);
 thread_local! {
     /// Questions that reached the limit. A function is gone through several times: asked again, they would reach it again.
     static LONG: std::cell::RefCell<crate::vc::fast::HashMap<Question, (usize, String)>> = Default::default();
+    /// Questions decided with a certificate or with values. The same
+    /// question (same facts, goal and limit) is decided the same way by
+    /// the search, and the certificate resp. the values carry over, so a
+    /// repeat on this thread takes the stored answer.
+    static CACHE: std::cell::RefCell<crate::vc::fast::HashMap<Question, (Ans, usize, String, Option<super::eval::Model>)>> = Default::default();
+    static ARRAY_CACHE: std::cell::RefCell<crate::vc::fast::HashMap<T, HashSet<String>>> = Default::default();
+    static COUNTS_CACHE: std::cell::RefCell<crate::vc::fast::HashMap<T, bool>> = Default::default();
+    static ORDERS_CACHE: std::cell::RefCell<crate::vc::fast::HashMap<T, bool>> = Default::default();
 }
 /// Terms are numbers of the table: with a new table the questions are others.
 pub fn forget() {
     LONG.take();
+    CACHE.take();
+    ARRAY_CACHE.take();
+    COUNTS_CACHE.take();
+    ORDERS_CACHE.take();
+}
+
+/// The `QLOG` mode of this process, read once.
+pub fn qlog() -> &'static str {
+    static ON: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    ON.get_or_init(|| std::env::var("QLOG").unwrap_or_default()).as_str()
 }
 /// Counting, with `QCOUNT=1`: what the search did, not how long it took. Nothing depends on it.
 pub fn counting() -> bool {
@@ -112,6 +130,7 @@ pub struct Counts {
     pub ring_len: usize,
     pub ring_pc: usize,
     pub dup_questions: usize,
+    pub cache_hits: usize,
     pub goal_in_facts: usize,
 }
 impl Counts {
@@ -136,6 +155,7 @@ impl Counts {
         self.ring_len += o.ring_len;
         self.ring_pc += o.ring_pc;
         self.dup_questions += o.dup_questions;
+        self.cache_hits += o.cache_hits;
         self.goal_in_facts += o.goal_in_facts;
     }
     fn sub(&self, o: &Counts) -> Counts {
@@ -160,12 +180,13 @@ impl Counts {
             ring_len: self.ring_len - o.ring_len,
             ring_pc: self.ring_pc - o.ring_pc,
             dup_questions: self.dup_questions - o.dup_questions,
+            cache_hits: self.cache_hits - o.cache_hits,
             goal_in_facts: self.goal_in_facts - o.goal_in_facts,
         }
     }
     pub fn show(&self, what: &str) {
         eprintln!(
-            "qcount {what} questions={} rounds={} repeat_facts={} repeat_all={} long_hits={} open={} pivots={} rows={} entries={} prod={} certs={} cert_needed={} cert_given={} pc={} facts={} cone={} cone_pc={} ring={} ring_pc={} dup={} goal_in_facts={}",
+            "qcount {what} questions={} rounds={} repeat_facts={} repeat_all={} long_hits={} open={} pivots={} rows={} entries={} prod={} certs={} cert_needed={} cert_given={} pc={} facts={} cone={} cone_pc={} ring={} ring_pc={} dup={} cache={} goal_in_facts={}",
             self.questions,
             self.ask_rounds,
             self.repeat_facts,
@@ -186,6 +207,7 @@ impl Counts {
             self.ring_len,
             self.ring_pc,
             self.dup_questions,
+            self.cache_hits,
             self.goal_in_facts
         );
     }
@@ -434,6 +456,17 @@ impl Solver {
             (self.took, self.note) = old;
             return Ans::Unknown;
         }
+        if let Some((ans, took, note, model)) = CACHE.with_borrow(|x| {
+            x.get(&key)
+                .map(|(a, tk, n, m)| (*a, *tk, n.clone(), m.as_ref().map(|mm| mm.fork())))
+        }) {
+            bump(|c| c.cache_hits += 1);
+            self.took = took;
+            self.total += took;
+            self.note = note;
+            self.model = model;
+            return ans;
+        }
         let mut d = Dec::new(self.limit);
         if let Some(g) = g {
             d.give(not(g));
@@ -459,28 +492,28 @@ impl Solver {
         self.model = d.model.take();
         let (w, n) = (self.took, d.given.len());
         let parts = d.steps_done.clone();
-        let ks = if std::env::var("QLOG").map_or(false, |v| v == "3") && e == End::Steps {
-            d.kinds()
+        let qlog = qlog();
+        let ks = if qlog == "3" && e == End::Steps { d.kinds() } else { String::new() };
+        let gs = if qlog == "2" { d.given.clone() } else { vec![] };
+        let given: Option<HashSet<T>> = if e == End::Holds || !qlog.is_empty() {
+            Some(g.map(not).into_iter().chain(pc.iter().copied()).chain(self.facts.iter().copied()).collect())
         } else {
-            String::new()
+            None
         };
-        let gs = if std::env::var("QLOG").map_or(false, |v| v == "2") { d.given.clone() } else { vec![] };
-        let given: HashSet<T> =
-            g.map(not).into_iter().chain(pc.iter().copied()).chain(self.facts.iter().copied()).collect();
         let r = match e {
             End::Holds => {
                 let p = d.proof();
                 audit::certificate(&p);
                 let t = cert::Checker::run(&p).unwrap_or_else(|e| panic!("the certificate fails: {e}"));
                 if counting() {
-                    let (needed, given_n) = (t.from.len(), given.len());
+                    let (needed, given_n) = (t.from.len(), given.as_ref().map_or(0, HashSet::len));
                     bump(|c| {
                         c.certs += 1;
                         c.cert_needed += needed;
                         c.cert_given += given_n;
                     });
                 }
-                if let Some(x) = t.from.iter().find(|x| !given.contains(x)) {
+                if let Some(x) = t.from.iter().find(|x| !given.as_ref().expect("given for Holds").contains(x)) {
                     panic!("a condition that nobody gave: {}", tshow(*x));
                 }
                 Ans::Proved
@@ -490,11 +523,15 @@ impl Solver {
             End::Form => Ans::Form,
             End::Mixed => Ans::Mixed,
             End::Steps => {
-                LONG.with_borrow_mut(|x| x.insert(key, (self.took, self.note.clone())));
+                LONG.with_borrow_mut(|x| x.insert(key.clone(), (self.took, self.note.clone())));
                 Ans::Unknown
             }
         };
-        if std::env::var("QLOG").is_ok() {
+        if matches!(r, Ans::Proved | Ans::Refuted) {
+            let m = if r == Ans::Refuted { self.model.as_ref().map(|mm| mm.fork()) } else { None };
+            CACHE.with_borrow_mut(|x| x.insert(key, (r, self.took, self.note.clone(), m)));
+        }
+        if !qlog.is_empty() {
             let s = t.elapsed().as_secs_f32();
             if s > 0.0005 || matches!(r, Ans::Unknown | Ans::Form | Ans::Mixed) {
                 eprintln!(
@@ -503,7 +540,7 @@ impl Solver {
                     parts.coefficients,
                     parts.terms,
                     parts.pairs,
-                    given.len(),
+                    given.as_ref().map_or(0, HashSet::len),
                     self.note,
                     g.map_or(String::new(), tshow).chars().take(300).collect::<String>()
                 );
@@ -520,27 +557,54 @@ impl Solver {
 }
 /// Do facts about the arrays of the goal say something of their order and something of their contents as a whole? The
 /// contents are an unknown of their own here, so values that were found prove nothing then.
-fn two_kinds(g: Option<T>, pc: &[T], facts: &[T]) -> bool {
-    let arrays = |t: T| -> HashSet<String> {
-        let mut all = vec![];
-        unknowns(t, &mut HashSet::default(), &mut all);
-        let named = all.into_iter().filter_map(|x| match &node(x).op {
+fn arrays_of(t: T) -> HashSet<String> {
+    let mut all = vec![];
+    unknowns(t, &mut HashSet::default(), &mut all);
+    all.into_iter()
+        .filter_map(|x| match &node(x).op {
             Op::Const(n) => n.strip_prefix("elements ").map(|b| format!("{b}[]")),
             Op::App(n) if n.ends_with("[]") => Some(n.to_string()),
             _ => None,
-        });
-        named.collect()
-    };
+        })
+        .collect()
+}
+fn cached_arrays(t: T) -> HashSet<String> {
+    if let Some(x) = ARRAY_CACHE.with_borrow(|x| x.get(&t).cloned()) {
+        return x;
+    }
+    let x = arrays_of(t);
+    ARRAY_CACHE.with_borrow_mut(|c| c.insert(t, x.clone()));
+    x
+}
+fn cached_counts(t: T) -> bool {
+    if let Some(x) = COUNTS_CACHE.with_borrow(|x| x.get(&t).copied()) {
+        return x;
+    }
+    let x = counts(t);
+    COUNTS_CACHE.with_borrow_mut(|c| c.insert(t, x));
+    x
+}
+fn cached_orders(t: T) -> bool {
+    if let Some(x) = ORDERS_CACHE.with_borrow(|x| x.get(&t).copied()) {
+        return x;
+    }
+    let x = orders(t);
+    ORDERS_CACHE.with_borrow_mut(|c| c.insert(t, x));
+    x
+}
+fn two_kinds(g: Option<T>, pc: &[T], facts: &[T]) -> bool {
     let Some(g) = g else { return false };
-    let mut open: Vec<(T, HashSet<String>)> = pc.iter().chain(facts).map(|t| (*t, arrays(*t))).collect();
-    let (mut near, mut kinds) = (arrays(g), (counts(g), orders(g)));
+    let mut open: Vec<(T, HashSet<String>)> = pc.iter().chain(facts).map(|t| (*t, cached_arrays(*t))).collect();
+    let (mut near, mut kinds) = (cached_arrays(g), (cached_counts(g), cached_orders(g)));
     loop {
         let (hit, rest): (Vec<_>, Vec<_>) = open.into_iter().partition(|(_, a)| a.iter().any(|x| near.contains(x)));
         if hit.is_empty() {
             return kinds.0 && kinds.1;
         }
         for (t, a) in hit {
-            kinds = (kinds.0 || counts(t), kinds.1 || orders(t));
+            if !(kinds.0 && kinds.1) {
+                kinds = (kinds.0 || cached_counts(t), kinds.1 || cached_orders(t));
+            }
             near.extend(a);
         }
         open = rest;

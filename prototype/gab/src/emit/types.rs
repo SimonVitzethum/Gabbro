@@ -583,6 +583,35 @@ pub fn const_of(p: &Prog, s: &str) -> Option<i128> {
     None
 }
 
+/// Can nobody write behind a `&` to this type? Only what is known to be plain says yes: numbers, arrays, borrows and owners (the pointer
+/// itself), and records, layouts and unions of these. An atomic, a lock, a cell or a type of the language inside says no.
+pub fn still(p: &Prog, t: &Ty, depth: usize) -> bool {
+    let t = plain(t);
+    let all = |xs: &mut dyn Iterator<Item = Ty>| { let mut ok = true; for x in xs { ok = ok && still(p, &x, depth + 1); } ok };
+    depth < 40
+        && match &*t {
+            Tk::R(..) => true,
+            Tk::A(_, x) => still(p, x, depth + 1),
+            Tk::N(n, a, d, _) => {
+                if is_int(n) || matches!(&**n, "bool" | "unit" | "f16" | "bf16" | "f32" | "f64" | "own") {
+                    return true;
+                }
+                if matches!(&**n, "be" | "le" | "secret" | "optional" | "vec") && !a.is_empty() {
+                    return still(p, &a[0], depth + 1);
+                }
+                let Some(di) = d else { return false };
+                let decl = p.d(*di);
+                match &*decl.kind {
+                    "record" | "layout" => all(&mut decl.fields.iter().map(|(_, f)| subst_field(p, *di, f, a))),
+                    "union" => all(&mut decl.cases.iter().flat_map(|(_, fs)| fs.iter().map(|(_, f)| subst_field(p, *di, f, a)))),
+                    _ => false,
+                }
+            }
+            _ => false,
+        }
+}
+
+
 /// Size and alignment of a type, when both are known at compile time.
 pub fn size_align(p: &Prog, t: &Ty, depth: usize) -> Option<(u64, u64)> {
     if depth > 40 {

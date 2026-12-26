@@ -152,7 +152,7 @@ pub fn key_value(f: &mut FnCtx, ty: &Ty, material: &str) -> R<Val> {
 }
 
 fn hash_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
-    sha256::ensure(f.cx);
+    sha256::ensure_base(f.cx);
     let (_, p, n) = slice_arg(f, &c.a[0].1, e.l)?;
     let slot = result_array(f, ty, 32)?;
     f.emit(format!("call void @gab_sha256(ptr {p}, i64 {n}, ptr {slot})"));
@@ -160,7 +160,7 @@ fn hash_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
 }
 
 pub fn hmac_to(f: &mut FnCtx, key: &str, klen: &str, d1: (&str, &str), d2: (&str, &str)) -> R<String> {
-    sha256::ensure(f.cx);
+    sha256::ensure_hmac(f.cx);
     let out = temp_bytes(f, 32)?;
     f.emit(format!("call void @gab_hmac_sha256(ptr {key}, i64 {klen}, ptr {}, i64 {}, ptr {}, i64 {}, ptr {out})", d1.0, d1.1, d2.0, d2.1));
     Ok(out)
@@ -193,7 +193,7 @@ fn extract_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
 
 /// HKDF-Expand (RFC 5869) into `out`, `out_len` bytes, one block at a time.
 pub fn expand_to(f: &mut FnCtx, secret: &str, info: &str, info_len: &str, out_len: usize, out: &str) -> R<()> {
-    sha256::ensure(f.cx);
+    sha256::ensure_hmac3(f.cx);
     let prev = temp_bytes(f, 32)?;
     let blk = temp_bytes(f, 32)?;
     let ctrb = temp_bytes(f, 1)?;

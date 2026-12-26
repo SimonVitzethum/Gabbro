@@ -199,7 +199,7 @@ pub fn secret_sealer(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, sealing: bool) ->
 }
 
 fn salt_key(f: &mut FnCtx, sp: &str, sn: &str) -> R<String> {
-    sha256::ensure(f.cx);
+    sha256::ensure_base(f.cx);
     let key = temp_bytes(f, 64)?;
     let over = f.ins(&format!("icmp ugt i64 {sn}, 64"));
     let hb = f.new_bb("skhash");
@@ -218,7 +218,7 @@ fn salt_key(f: &mut FnCtx, sp: &str, sn: &str) -> R<String> {
 }
 
 fn agreed_secret(f: &mut FnCtx, sp: &str, sn: &str, before: (&str, &str), common: &str, behind: (&str, &str)) -> R<String> {
-    sha256::ensure(f.cx);
+    sha256::ensure_hmac3(f.cx);
     let key = salt_key(f, sp, sn)?;
     let out = temp_bytes(f, 32)?;
     f.emit(format!("call void @gab_hmac_sha256_3(ptr {key}, i64 64, ptr {}, i64 {}, ptr {common}, i64 32, ptr {}, i64 {}, ptr {out})", before.0, before.1, behind.0, behind.1));

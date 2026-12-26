@@ -297,9 +297,96 @@ enum Mode {
     Ptx,
 }
 
+/// The domains a host program declares, in declaration order, with the
+/// `memory:` of each (its pool reservation) and whether its level is
+/// secret (its blocks are erased on free). Domain 0 is the first declared
+/// domain and the current domain of the entry thread; spawned threads
+/// inherit it. A program that declares none gets one range of 1 GiB, as
+/// the old per-block mmap had no stated bound. More than the pool table
+/// holds (16) are dropped: their allocations would charge domain 0 --
+/// prototypes declare one domain, and a program that needs the split
+/// says so by declaring its domains.
+fn gather_domains(cx: &mut Cx) {
+    let mut doms: Vec<(u64, bool, u64)> = vec![];
+    let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+    'outer: for mi in cx.sem.all_mods() {
+        for di in cx.sem.m(mi).all() {
+            let d = cx.sem.d(di).clone();
+            if &*d.kind != "declare" {
+                continue;
+            }
+            let text = d.text();
+            if !(text.contains(": domain(") || text.contains(":domain(")) {
+                continue;
+            }
+            if !seen.insert(format!("{}|{}", cx.sem.m(d.m).name, d.name)) {
+                continue;
+            }
+            let secret = text.contains(".secret");
+            let mut cap: u64 = 1 << 30;
+            let mut ready: u64 = 0;
+            if let Some(node) = d.node.one("arguments") {
+                for (an, ae) in crate::base::ast::args(&node) {
+                    let v = cx.sem.const_value(&ae, d.m, 0).and_then(|v| u64::try_from(v).ok());
+                    if an == Some(crate::base::name::name("memory")) {
+                        if let Some(u) = v.filter(|u| *u > 0) {
+                            cap = u.min(1 << 46);
+                        }
+                    } else if an == Some(crate::base::name::name("ready")) {
+                        ready = v.unwrap_or(0).min(cap);
+                    }
+                }
+            }
+            doms.push((cap, secret, ready));
+            if doms.len() >= 16 {
+                break 'outer;
+            }
+        }
+    }
+    if doms.is_empty() {
+        doms.push((1 << 30, false, 0));
+    }
+    cx.domains = doms.clone();
+    if !cx.is_ptx() {
+        let n = doms.len();
+        let caps: Vec<String> = doms.iter().map(|(c, _, _)| format!("i64 {c}")).collect();
+        let secs: Vec<String> = doms.iter().map(|(_, s, _)| format!("i64 {}", if *s { 1 } else { 0 })).collect();
+        cx.globals.push(format!("@gab_dom_caps = global [{n} x i64] [{}]", caps.join(", ")));
+        cx.globals.push(format!("@gab_dom_secrets = global [{n} x i64] [{}]", secs.join(", ")));
+        // An internal constant: with one domain the loads of it in the
+        // allocator fold away and the clamp of the current domain is
+        // constant 0 (speed8 point 1c).
+        cx.globals.push(format!("@gab_ndomains = internal constant i64 {n}"));
+        // `ready` bytes of each domain stand in the image in `.bss`
+        // (point 0b): a zeroinitializer there takes no room in the file,
+        // the loader maps it with the program, and the start code
+        // populates its pages before the entry begins. The tables are
+        // padded to the pool table's sixteen domains so the runtime can
+        // index them by domain without a bound check of its own.
+        let mut sizes: Vec<String> = vec!["i64 0".to_string(); 16];
+        let mut ptrs: Vec<String> = vec!["ptr null".to_string(); 16];
+        for (i, (_, _, r)) in doms.iter().enumerate() {
+            sizes[i] = format!("i64 {r}");
+            // Above 1 GiB of `ready:` the image must not carry the array:
+            // the kernel's exec can die on a huge `.bss` with no word
+            // (speed8 point 2). There the start code reserves the pages
+            // by mmap instead (`@gab_ready_reserve_all` in the runtime)
+            // and refuses with a word where they cannot be had.
+            if *r > 0 && *r <= (1 << 30) {
+                let align: u64 = if *r >= (2 << 20) { 2 << 20 } else { 4096 };
+                cx.globals.push(format!("@gab_ready_{i} = global [{r} x i8] zeroinitializer, section \".bss\", align {align}"));
+                ptrs[i] = format!("ptr @gab_ready_{i}");
+            }
+        }
+        cx.globals.push(format!("@gab_ready_sizes = global [16 x i64] [{}]", sizes.join(", ")));
+        cx.globals.push(format!("@gab_ready_ptrs = global [16 x ptr] [{}]", ptrs.join(", ")));
+    }
+}
+
 fn build_cx(s: Sem, p: Prog, proved_checks: std::collections::HashSet<(String, i64)>, facts: super::cx::LoadedFacts, cli: &Cli, mode: &Mode, files: &[String]) -> (Cx, Vec<String>) {
     let bases: HashSet<String> = files.iter().map(|f| base(f)).collect();
     let mut cx = Cx::new(p, s, Opts {
+        no_facts: std::env::var("GAB_NO_FACTS").is_ok(),
         check: cli.check,
         unchecked: cli.unchecked,
         target: cli.target,
@@ -320,6 +407,7 @@ fn build_cx(s: Sem, p: Prog, proved_checks: std::collections::HashSet<(String, i
         }
     }
     parse_platform(&mut cx);
+    gather_domains(&mut cx);
     let mut notes: Vec<String> = vec![];
     let root = |cx: &mut Cx, di: usize, notes: &mut Vec<String>, what: &str| {
         if cx.p.d(di).body.is_none() {
@@ -701,7 +789,83 @@ fn assemble(cx: &mut Cx, mode: Mode, test_list: &[usize], stacked: bool) -> Stri
     // line. The measured-stack check reads frames from the binary: an
     // inlined function contributes no frame of its own and its caller's
     // frame carries its locals, which is the stack it actually uses.
-    if cx.is_ptx() { text } else { mark_alwaysinline_bounded(&text) }
+    // Functions whose declaration states a `costs` clause (the checker
+    // proved termination against it): `willreturn mustprogress` in
+    // mark_facts. Checked builds only - an unchecked build states the
+    // clause without the proof behind it.
+    let willret: std::collections::HashSet<String> = if cx.opts.unchecked || cx.opts.no_facts || std::env::var_os("GAB_NO_WILLRETURN").is_some() {
+        std::collections::HashSet::new()
+    } else {
+        cx.fns.iter().filter(|i| cx.has_costs(i.decl)).map(|i| i.name.clone()).collect()
+    };
+    if cx.is_ptx() { mark_facts(&text, &willret) } else { mark_facts(&mark_alwaysinline_bounded(&text), &willret) }
+}
+
+/// Point-0 facts (speed9 note): attributes the checker/emitter knows hold,
+/// given to LLVM at the one place host and device text are finished.
+/// `nounwind` on every define: the module contains no invoke, landingpad
+/// or resume (Gabbro has no unwinding; failures travel as values), so no
+/// frame in the module ever unwinds. Perf-only for the optimizer's
+/// legality of speculation/inlining; it asserts nothing about values.
+/// `willreturn mustprogress` on the defines named in `willret`: their
+/// declarations state a `costs` clause the checker proved termination
+/// against (Cx::has_costs, lead-r53 facts harvest).
+fn mark_facts(text: &str, willret: &std::collections::HashSet<String>) -> String {
+    if std::env::var("GAB_NO_FACTS").is_ok() {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len() + 4096);
+    for line in text.lines() {
+        if line.starts_with("define ") {
+            let mut l = line.to_string();
+            let mut add = String::new();
+            if !l.contains("nounwind") {
+                add.push_str(" nounwind");
+            }
+            if !willret.is_empty() && !l.contains("willreturn") {
+                if let Some(at) = l.find('@') {
+                    let name: String = l[at + 1..].chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '.').collect();
+                    if willret.contains(&name) {
+                        add.push_str(" willreturn mustprogress");
+                    }
+                }
+            }
+            if !add.is_empty() {
+                add.push(' ');
+                if let Some(pos) = l.rfind('{') {
+                    l.insert_str(pos, &add);
+                }
+            }
+            out.push_str(&l);
+            out.push('\n');
+            continue;
+        }
+        out.push_str(line);
+        out.push('\n');
+    }
+    // Resolve the cold-branch tokens of FnCtx::cbr to branch_weights nodes
+    // with fresh numbers (above every metadata id already in the text).
+    if out.contains("!gabcold") {
+        let mut max_id = 0u32;
+        for line in out.lines() {
+            let t = line.trim_start();
+            if let Some(rest) = t.strip_prefix('!') {
+                let num: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+                if let Ok(v) = num.parse::<u32>() {
+                    if rest[num.len()..].starts_with(" =") {
+                        max_id = max_id.max(v);
+                    }
+                }
+            }
+        }
+        let (c1, c2) = (max_id + 1, max_id + 2);
+        let mut out = out.replace("!gabcold1", &format!("!{c1}")).replace("!gabcold2", &format!("!{c2}"));
+        out.push_str(&format!("!{c1} = !{{!\"branch_weights\", i32 1, i32 999}}\n"));
+        out.push_str(&format!("!{c2} = !{{!\"branch_weights\", i32 999, i32 1}}\n"));
+        out
+    } else {
+        out
+    }
 }
 
 fn kernel_wrapper(cx: &mut Cx, info: &FnInfo, meta_id: usize) -> (String, String) {
@@ -865,6 +1029,7 @@ fn main_wrapper(cx: &mut Cx, mode: &Mode, test_list: &[usize], stacked: bool, ne
             lines.push("entry:".into());
             lines.push("  store i32 %argc, ptr @gab_argc".into());
             lines.push("  store ptr %argv, ptr @gab_argv".into());
+            lines.push("  call void @gab_pool_populate_all()".into());
             lines.push("  call void @gab_init_statics()".into());
             for (k, &di) in test_list.iter().enumerate() {
                 let Some(info) = cx.fns.iter().find(|x| x.decl == di).cloned() else { continue };
@@ -941,6 +1106,7 @@ fn main_wrapper(cx: &mut Cx, mode: &Mode, test_list: &[usize], stacked: bool, ne
             lines.push("entry:".into());
             lines.push("  store i32 %argc, ptr @gab_argc".into());
             lines.push("  store ptr %argv, ptr @gab_argv".into());
+            lines.push("  call void @gab_pool_populate_all()".into());
             if stacked {
                 lines.push("  call void @gab_stack_report_init(i32 %argc, ptr %argv)".into());
             }
@@ -1059,6 +1225,7 @@ fn main_wrapper(cx: &mut Cx, mode: &Mode, test_list: &[usize], stacked: bool, ne
             lines.push("entry:".into());
             lines.push("  store i32 %argc, ptr @gab_argc".into());
             lines.push("  store ptr %argv, ptr @gab_argv".into());
+            lines.push("  call void @gab_pool_populate_all()".into());
             lines.push("  call void @gab_init_statics()".into());
             if let Some(s) = cpu_kernel_main(cx) {
                 lines.extend(s.lines);
@@ -1700,13 +1867,20 @@ fn call_graph(text: &str) -> (std::collections::HashMap<String, Vec<String>>, st
 /// the lock, clock, allocation and spawn paths measure 0 beyond the start
 /// constant (their release deepest is the trivial program's 8824), and
 /// `getrandom` measures 12368 (deepest 21112 at need 264 in a loop calling
-/// it: 21112 - 8696 thread-start - 48 graph frames).
+/// it: 21112 - 8696 thread-start - 48 graph frames). `mprotect` and
+/// `madvise` (the pool's touch and page-giving) and `sysinfo` (the ready
+/// refusal's machine-memory question; a bare syscall stub in glibc,
+/// no frame of its own) are syscall stubs like `mmap` and measure 0
+/// the same way.
 const LIBC_FRAMES: &[(&str, u64)] = &[
     ("getrandom", 12368),
     ("clock_gettime", 0),
     ("syscall", 0),
     ("mmap", 0),
     ("munmap", 0),
+    ("mprotect", 0),
+    ("madvise", 0),
+    ("sysinfo", 0),
     ("write", 0),
     ("strlen", 0),
     ("strcmp", 0),
@@ -2285,7 +2459,14 @@ pub fn build_prog(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
                     let d = cx.p.d(info.decl);
                     let key = format!("{}|{}|{}", cx.p.m(d.m).name, d.owner, d.name);
                     let want = effective.max(counted);
-                    if want > counted {
+                    // Compare against what was baked into this binary (the
+                    // deeper of the checker's need and the deepest emitted
+                    // frame path, see used_need), not against the checker's
+                    // figure alone: when the baked need already covers the
+                    // measured way, a rebuild would bake the same table and
+                    // only repeat the whole compile (the server measured
+                    // 522488 under a baked 875960 and still rebuilt).
+                    if effective > used_need(&cx, info.decl, counted) {
                         crate::pass::rules::limits::put_need(key, want);
                         raised = true;
                     }

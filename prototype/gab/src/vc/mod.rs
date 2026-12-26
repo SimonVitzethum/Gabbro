@@ -814,50 +814,51 @@ pub fn proved(s: &Sem, functions: &[Di], about: fn(&str, &str) -> bool) -> BTree
             }
         }
     };
+    // The jobs in rounds, as in `run`: a template counts only from the round
+    // after its own, groups run whole on one thread in their fixed order,
+    // and how many threads share a round changes only who computes a
+    // group, never what it sees (speed8 point 3). The earlier form cut the
+    // functions into contiguous chunks per thread and committed each
+    // chunk's templates when its thread ended: what a caller saw depended
+    // on the chunking, hence on the thread count.
     let templates = std::sync::Arc::new(run::Templates::new());
     templates.clear_immediate();
-    // The questions are independent jobs over the same program and the same
-    // templates, as in `run`: each thread takes a contiguous part, commits its
-    // templates when it ends, and the answers are gathered.
+    let jobs: Vec<Job> = functions.iter().map(|i| Job::Fn(i.0 as usize)).collect();
+    let groups = rounds(&p, &jobs);
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).clamp(1, 8);
-    if threads == 1 || functions.len() < 8 {
-        let o = Rc::new(Opt { limit: step::CLAUSE_STEPS, verbose: false, join: true, templates });
-        return functions
-            .iter()
-            .copied()
-            .filter(|i| {
-                let found = one(&p, &o, Job::Fn(i.0 as usize), false, &[0; 32], false);
-                o.templates.commit();
-                let mut asked = found.rows.iter().filter(|r| about(&r.at.3, &r.at.4)).peekable();
-                asked.peek().is_some() && asked.all(|r| r.out == Out::Proved)
-            })
-            .collect();
-    }
-    let chunk = functions.len().div_ceil(threads);
-    let parts: Vec<&[Di]> = functions.chunks(chunk).collect();
-    std::thread::scope(|scope| {
-        let mut handles = vec![];
-        for part in parts {
-            let (p, templates) = (p.clone(), templates.clone());
-            let work = std::thread::Builder::new().stack_size(1 << 28);
-            handles.push(work.spawn_scoped(scope, move || {
-                let o = Rc::new(Opt { limit: step::CLAUSE_STEPS, verbose: false, join: true, templates: templates.clone() });
-                let mut out = BTreeSet::new();
-                for i in part {
-                    let found = one(&p, &o, Job::Fn(i.0 as usize), false, &[0; 32], false);
-                    let mut asked = found.rows.iter().filter(|r| about(&r.at.3, &r.at.4)).peekable();
-                    if asked.peek().is_some() && asked.all(|r| r.out == Out::Proved) {
-                        out.insert(*i);
+    let mut all = BTreeSet::new();
+    for level in &groups {
+        let next = AtomicUsize::new(0);
+        let got: Vec<BTreeSet<Di>> = std::thread::scope(|scope| {
+            let next_ref = &next;
+            let start = |_| {
+                let (p, templates) = (p.clone(), templates.clone());
+                let work = std::thread::Builder::new().stack_size(1 << 28);
+                work.spawn_scoped(scope, move || {
+                    let o = Rc::new(Opt { limit: step::CLAUSE_STEPS, verbose: false, join: true, templates: templates.clone() });
+                    let mut out = BTreeSet::new();
+                    while let Some(group) = level.get(next_ref.fetch_add(1, Relaxed)) {
+                        templates.clear_immediate();
+                        for job in group {
+                            let Job::Fn(d) = *job else { continue };
+                            let found = one(&p, &o, Job::Fn(d), false, &[0; 32], false);
+                            let mut asked = found.rows.iter().filter(|r| about(&r.at.3, &r.at.4)).peekable();
+                            if asked.peek().is_some() && asked.all(|r| r.out == Out::Proved) {
+                                out.insert(Di(d as u32));
+                            }
+                        }
+                        templates.clear_immediate();
                     }
-                }
-                templates.commit();
-                out
-            }));
+                    out
+                }).expect("a thread")
+            };
+            let handles: Vec<_> = (0..threads.min(level.len().max(1))).map(start).collect();
+            handles.into_iter().map(|h| h.join().expect("a run")).collect()
+        });
+        templates.commit();
+        for g in got {
+            all.extend(g);
         }
-        let mut all = BTreeSet::new();
-        for h in handles {
-            all.extend(h.expect("a thread").join().expect("a run"));
-        }
-        all
-    })
+    }
+    all
 }

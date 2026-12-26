@@ -104,7 +104,7 @@ impl Model {
             Op::Num(b) => return N::of(b),
             Op::Tru(v) => return b(*v),
             Op::Const(_) => return self.c.get(&t).cloned().unwrap_or(ZERO),
-            Op::Bound(_) => return env.iter().find(|e| e.0 == t).map_or(ZERO, |e| e.1.clone()),
+            Op::Bound(_) => return env.iter().rev().find(|e| e.0 == t).map_or(ZERO, |e| e.1.clone()),
             _ => {}
         }
         let ground = n.bound.is_empty();
@@ -404,6 +404,21 @@ impl Model {
                 }
             }
             _ => {}
+        }
+    }
+}
+
+impl Model {
+    /// A copy without the memo tables: what the values say is unchanged
+    /// (the memos only remember evaluations), for the question cache.
+    pub fn fork(&self) -> Model {
+        Model {
+            c: self.c.clone(),
+            f: self.f.iter().map(|(k, t)| (k.clone(), Table { rows: t.rows.clone(), at: t.at.clone() })).collect(),
+            memo: RefCell::new(Default::default()),
+            far: RefCell::new(Default::default()),
+            terms: { let c = Count::default(); c.add(self.terms.get()); c },
+            pairs: { let c = Count::default(); c.add(self.pairs.get()); c },
         }
     }
 }

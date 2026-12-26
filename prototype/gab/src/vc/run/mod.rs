@@ -140,14 +140,19 @@ impl Templates {
         if self.off {
             return None;
         }
-        let v = self.visible.lock().expect("templates").get(&d).cloned();
-        let v = v.or_else(|| IMMEDIATE.with(|m| m.borrow().get(&d).cloned()));
+        // This thread's own stored or repaired template for its group
+        // stands before the committed one: a repair must count for the
+        // jobs that follow in the same group (speed8 point 3).
+        let v = IMMEDIATE.with(|m| m.borrow().get(&d).cloned());
+        let v = v.or_else(|| self.visible.lock().expect("templates").get(&d).cloned());
         if v.is_some() {
             return v;
         }
         // Asked for at last: decode the stored bytes and put the template where a
-        // run of `d` would have put it.
-        let blob = self.deferred.lock().expect("templates").remove(&d)?;
+        // run of `d` would have put it. The bytes stay: taking them out would
+        // leave a second caller in another group with no template at all,
+        // by scheduling alone.
+        let blob = self.deferred.lock().expect("templates").get(&d).cloned()?;
         match decode_template(&blob) {
             Some(t) => {
                 self.store(d, t);
@@ -187,7 +192,11 @@ impl Templates {
             m.borrow_mut().insert(d, t2.clone());
         });
         self.pending.lock().expect("templates").insert(d, t2.clone());
-        self.visible.lock().expect("templates").insert(d, t2);
+        // Not into the visible map: that map is read by every group of the
+        // round alike, and a repair landing there mid-round makes the
+        // answer depend on which thread finished first. The repair counts
+        // at once for its own group (the immediate map above) and for the
+        // next round at `commit`.
         self.deferred.lock().expect("templates").remove(&d);
     }
     /// Forget what this thread stored for its group: another group on this thread must not see it, because
@@ -200,7 +209,9 @@ impl Templates {
         let mut pending = self.pending.lock().expect("templates");
         let mut visible = self.visible.lock().expect("templates");
         for (d, t) in pending.drain() {
-            visible.entry(d).or_insert(t);
+            // A repaired template in the pending map replaces the committed
+            // one; a first store for a new function commits beside it.
+            visible.insert(d, t);
         }
     }
     /// The template of `d` as bytes, for the store of answers: a replayed job must leave

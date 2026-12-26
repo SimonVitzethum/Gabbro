@@ -165,6 +165,22 @@ pub fn value(f: &mut FnCtx, e: &Ex) -> R<Val> {
                 let lv = load_value(f, &ety, &eplace)?;
                 return Ok(Val::new(ty.clone(), lv));
             }
+            // A tile element `t[i, j]`: the tile stands in a slot, the cell
+            // is its [0, i, j] element (the matrix ops address it the same).
+            {
+                let bt = deref_ty_pub(&plain(&base.ty));
+                if matches!(&*bt, Tk::N(n, ..) if &**n == "tile") && idxs.len() == 2 && idxs.iter().all(|x| !matches!(&x.k, K::Rng(..))) {
+                    let (elem, _r, _c) = super::ops::tile_dims_of(f, &base.ty)?;
+                    let i0v = value(f, &idxs[0])?;
+                    let i0 = as_i64(f, &i0v)?;
+                    let i1v = value(f, &idxs[1])?;
+                    let i1 = as_i64(f, &i1v)?;
+                    let cell = super::ops::tile_cell(f, &base.v, &base.ty, &i0, &i1)?;
+                    let elt = f.cx.llty(&plain(&elem))?;
+                    let lv = f.ins(&format!("load {elt}, ptr {cell}"));
+                    return Ok(Val::new(ty.clone(), lv));
+                }
+            }
             Err(notr("view index", e.l))?
         }
         K::Try(a) => {
@@ -827,6 +843,70 @@ pub fn rep_value(f: &mut FnCtx, e: &Ex, a: &Ex, cnt: &Ex, ty: &Ty, dest: Option<
         None => temp(f, &aty)?,
     };
     let lt = f.cx.llty(&aty)?;
+    // A literal fill whose every byte is the same (zero of any element size,
+    // or any literal of a one-byte element) is one memset: the elementwise
+    // stores below would name each element in the IR (a `[0; 4096]` block
+    // cost 4,178 stores on the server build).
+    fn fill_byte(f: &FnCtx, et: &Ty, a: &Ex) -> Option<u8> {
+        let lit: Option<i128> = match &a.k {
+            K::Lit(kind, s, _) if &**kind == "INT" || &**kind == "CHAR" => s.replace('_', "").parse::<i128>().ok(),
+            K::Lit(kind, s, _) if &**kind == "FLOAT" => {
+                if s.replace('_', "").parse::<f64>().ok()? == 0.0 {
+                    Some(0)
+                } else {
+                    return None;
+                }
+            }
+            K::Un(op, inner) if &**op == "-" => match &inner.k {
+                K::Lit(_, s, _) => s.replace('_', "").parse::<i128>().ok().map(|x| -x),
+                _ => return None,
+            },
+            _ => return None,
+        };
+        let v = lit?;
+        let (esz, _) = size_align(&f.cx.p, &plain(et), 0)?;
+        if esz == 1 {
+            Some(v as u8)
+        } else if v == 0 {
+            Some(0)
+        } else {
+            None
+        }
+    }
+    if len >= 8 {
+        if let Some(byte) = fill_byte(f, &et, a) {
+            if let Some((esz, _)) = size_align(&f.cx.p, &plain(&et), 0) {
+                let total = len * esz;
+                if f.cx.opts.check {
+                    f.emit(format!("call void @gab_shadow_write(ptr {slot}, i64 {total})"));
+                }
+                f.emit(format!("call void @llvm.memset.p0.i64(ptr {slot}, i8 {byte}, i64 {total}, i1 false)"));
+                return Ok(Val::new(ty.clone(), slot));
+            }
+        }
+    }
+    if len > 64 {
+        // Large fills loop at run time instead of naming every element:
+        // the unrolled form cost 4,096 stores for one server static.
+        let i_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
+        f.emit(format!("store i64 0, ptr {i_slot}"));
+        let head = f.new_bb("rep");
+        let body = f.new_bb("repb");
+        let done = f.new_bb("repd");
+        f.br(&head);
+        f.start_bb(&head);
+        let i = f.ins(&format!("load i64, ptr {i_slot}"));
+        let cont = f.ins(&format!("icmp ult i64 {i}, {len}"));
+        f.cbr(&cont, &body, &done);
+        f.start_bb(&body);
+        let p = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i64 {i}"));
+        store_value(f, &et, &p, &v.v);
+        let ni = f.ins(&format!("add i64 {i}, 1"));
+        f.emit(format!("store i64 {ni}, ptr {i_slot}"));
+        f.br(&head);
+        f.start_bb(&done);
+        return Ok(Val::new(ty.clone(), slot));
+    }
     for i in 0..len {
         let p = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i64 {i}"));
         store_value(f, &et, &p, &v.v);
