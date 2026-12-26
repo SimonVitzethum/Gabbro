@@ -130,7 +130,13 @@ fn show(d: &Doc, a: &Asked, reports: &[Report]) -> bool {
 fn run() -> bool {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let t = Instant::now();
-    let d = Doc::load();
+    // Compiling given files reads only the library of the tree (`Doc::load_emit`); every other command
+    // reads the whole tree as it did.
+    let d = if matches!(args.first().map(String::as_str), Some("emit") | Some("build") | Some("run")) {
+        Doc::load_emit()
+    } else {
+        Doc::load()
+    };
     let rules = read_rules(&d.rules("ebnf")).expect("the grammar of the document");
     let (undefined, _) = loose(&rules, "file");
     if !undefined.is_empty() {

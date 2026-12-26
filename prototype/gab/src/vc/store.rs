@@ -571,16 +571,38 @@ pub fn text_key(text: &str) -> [u8; 32] {
 }
 
 fn exe_digest() -> Option<[u8; 32]> {
+    // The binary itself, by its length, its place and its stamps, and by its first and last megabytes:
+    // a rebuild changes the stamps (and the edges), so a store of another binary is never read, and no
+    // run hashes the whole binary to learn what the stamps already say.
+    use std::io::{Read, Seek, SeekFrom};
+    use std::os::unix::fs::MetadataExt;
     let exe = std::env::current_exe().ok()?;
-    let mut f = fs::File::open(exe).ok()?;
+    let md = fs::metadata(&exe).ok()?;
+    let mut f = fs::File::open(&exe).ok()?;
     let mut h = Sha256::new();
-    let mut buf = [0u8; 64 << 10];
-    loop {
-        let n = f.read(&mut buf).ok()?;
-        if n == 0 {
-            break;
+    h.update(b"gab-store-exe-v2");
+    for v in [md.len(), md.dev(), md.ino(), md.mtime() as u64, md.mtime_nsec() as u64, md.ctime() as u64, md.ctime_nsec() as u64] {
+        h.update(&v.to_le_bytes());
+    }
+    let edge = 1u64 << 20;
+    let mut buf = vec![0u8; edge.min(md.len()) as usize];
+    let mut read_edge = |f: &mut fs::File, buf: &mut [u8]| {
+        let mut at = 0usize;
+        while at < buf.len() {
+            match f.read(&mut buf[at..]) {
+                Ok(0) => break,
+                Ok(n) => at += n,
+                Err(_) => return 0,
+            }
         }
-        h.update(&buf[..n]);
+        at
+    };
+    let got = read_edge(&mut f, &mut buf);
+    h.update(&buf[..got]);
+    if md.len() > edge {
+        f.seek(SeekFrom::Start(md.len() - buf.len() as u64)).ok()?;
+        let got = read_edge(&mut f, &mut buf);
+        h.update(&buf[..got]);
     }
     Some(h.finish())
 }

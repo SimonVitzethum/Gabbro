@@ -79,6 +79,70 @@ pub fn sources(d: &Doc, files: &[(String, String)]) -> Vec<Src> {
     all
 }
 
+/// The pieces for compiling the given files: the given ones, the core of the language (`gabbro.*`), and the
+/// library pieces the kept ones name in a `use` or a qualified `std.`/`gabbro.` name, to a fixed point.
+/// Every other piece of the tree (the example programs, the fragments of the document) is dropped unread
+/// by the later passes, which is what makes a build of given files cost what those files cost.
+pub fn sources_emit(d: &Doc, files: &[(String, String)]) -> Vec<Src> {
+    use std::collections::HashSet;
+    if files.is_empty() {
+        // No file given: the whole tree stands, as in `sources` (the tests of `run-tests`).
+        return sources(d, files);
+    }
+    let all = sources(d, files);
+    let given: HashSet<String> = files.iter().map(|(f, _)| name(f).to_string()).collect();
+    let module = |s: &Src| s.module().0.to_string();
+    let mut wanted: HashSet<String> = HashSet::new();
+    let mut kept: Vec<bool> = all
+        .iter()
+        .map(|s| given.contains(&s.file.to_string()) || module(s).starts_with("gabbro."))
+        .collect();
+    loop {
+        let mut grew = false;
+        for (i, s) in all.iter().enumerate() {
+            if !kept[i] {
+                continue;
+            }
+            let mut names: Vec<String> = vec![];
+            for c in rx(r"(?m)^use ([\w., ]+);").all(&s.text) {
+                for p in c.g(1).split(',').map(str::trim).filter(|p| !p.is_empty()) {
+                    names.push(p.to_string());
+                }
+            }
+            for c in rx(r"\b(std|gabbro)\.(\w+)").all(&s.text) {
+                names.push(format!("{}.{}", c.g(1), c.g(2)));
+            }
+            for p in names {
+                let mut at = String::new();
+                for part in p.split('.') {
+                    if !at.is_empty() {
+                        at.push('.');
+                    }
+                    at.push_str(part);
+                    if wanted.insert(at.clone()) {
+                        grew = true;
+                    }
+                }
+            }
+        }
+        for (i, s) in all.iter().enumerate() {
+            // `std.x` stands for `std.linux.x` (load::module_named), so a wanted `std.x` keeps that piece too.
+            let m = module(s);
+            let aliased = m.strip_prefix("std.linux.").is_some_and(|r| wanted.contains(&format!("std.{r}")));
+            if !kept[i] && (wanted.contains(&m) || aliased) {
+                kept[i] = true;
+                grew = true;
+            }
+        }
+        if !grew {
+            break;
+        }
+    }
+    all.into_iter().zip(kept).filter(|(_, k)| *k).map(|(s, _)| s).collect()
+}
+
+
+
 /// `"a {x} b"` is `&[.text("a "), x.part(), .text(" b")]`; the text that `print` gets is its one part.
 /// Entries and pools of a module with one domain that name none belong to it.
 fn one_domain(text: String) -> String {
