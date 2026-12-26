@@ -8968,8 +8968,8 @@ the end of the block that contains it, so not in the `else` block of its own `le
 ```text
 Apart Busy Draining Empty ExecutableFormat Failed Fault Field LaneScope Malformed NotStarted OutOfMemory Outside
 Overflow Quarantined RegisterAccess Rejected ScanKind Sequence Spent Stale Timeout Trigger Unsupported Usage Walk
-accelerator align_of any_bits appender atomic atomic_word be bf16 bits_as block bool bytes_of caused_by channel cleared common
-convert copied copying costs_of cursor deadline decode decode_mut device device_address device_part domain drain
+accelerator align_of any_bits appender atomic atomic_word be bf16 bits_as block bool bytes_of caused_by channel cleared
+common convert copied copying costs_of cursor deadline decode decode_mut device device_address device_part domain drain
 driver durable either ended erase executable execution f16 f32 f64 f8 f8_wide fault_kind fields floating flushed fma
 grid grid_id group group_id group_memory handle integer interrupt inverted isize key key_purpose lane lane_id lent
 less_one level link lock_use locked memory messages never number offsets optional order outside_call own pages party
