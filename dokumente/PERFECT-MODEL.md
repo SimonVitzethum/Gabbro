@@ -2365,8 +2365,10 @@ while the trusted base stays the size of A, B and the goal (§7):
    invariants, sets of loans, the arithmetic steps of each decided clause), any program may have found it, and the
    function `confirm` in `core/Core/Lang/` decides whether it fits the core text, with the theorem
    `confirm p c = true → Accepted p`. The Lean kernel evaluates `confirm C1 c` function by function. The program that
-   finds certificates is no part of any statement. The end checker keeps this division: it searches, and only the
-   `confirm` it contains is proved. C1 compiles
+   finds certificates is no part of any statement. The end checker and the end compiler are proved in Lean for
+   every input, and nothing checks their single results. The end checker searches freely; its parser, its rules, the
+   `confirm` it contains, the evaluation of counterexamples and its end within the step limit are proved, so a fault of
+   the search can only refuse. C1 compiles
    the end compiler, which is written in Gabbro and compiles itself. The program that runs the Lean kernel is itself
    the output of a C compiler, so the acceptance of the image checks the equation and the proofs it rests on with the
    kernel built twice from one source, by GCC and by Clang, and with the second checker. All of them must accept, and
