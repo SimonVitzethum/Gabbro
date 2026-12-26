@@ -4,14 +4,14 @@ public import Core.Trusted.Platform.Hardware
 public import Core.Trusted.Proofs.Platform.Hardware
 
 /-
-  The platforms of the catalogue (PERFECT-MODEL §3.3, step M2): the named target configurations
+  The platforms of the catalogue (PERFECT-MODEL §3.3, §7.2): the named target configurations
   x86-64, AArch64 and RISC-V 64. A platform row states, beyond `Hw.PlatformOk` (which every
   platform requires), the architecture guarantees of the platform and the granule of the named
   configuration, as one named `Row`. A program never writes a platform row; it selects the
   platform, and selecting the platform row is a duty of the future checker `M₀`: today
   `rowsOfText` selects catalogue rows by Nat index and `CodeModel.rowsHold` ranges over the
   catalogue only, so no platform row is selected or assumed by the goal yet (the same open
-  checker duty as `rowsHold` itself, PERFECT-MODEL §8 step M1). Claimed here are exactly the
+  checker duty as `rowsHold` itself, PERFECT-MODEL §2.4). Claimed here are exactly the
   architecture guarantees: multi-copy atomicity on x86-64 (TSO, for WB normal memory) and on
   AArch64 (for Normal memory) — read exactly as the catalogue row `multiCopyAtomic` reads it,
   since `Hw` distinguishes no access type — and on RISC-V neither multi-copy atomicity (base

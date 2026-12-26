@@ -5,7 +5,7 @@ public import Mathlib.Order.Extension.Linear
 public import Core.MemoryModel.DRFScA
 
 /-
-  DRF-SC over executions of B (PERFECT-MODEL §8 step M3), completing the decomposition of
+  DRF-SC over executions of B (PERFECT-MODEL §2.3, §8.6 item 3), completing the decomposition of
   `MemoryModelDRF`: every step of `po ∪ rf ∪ co ∪ rb` lies in RC11 happens-before or in `psc`
   reachability, the folded order `FoldedChainB` is transitive and irreflexive, and so a consistent
   execution with only `seq_cst` atomics and no race over `hbR` is sequentially consistent

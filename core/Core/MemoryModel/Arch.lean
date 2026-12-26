@@ -3,7 +3,7 @@ module
 public import Core.MemoryModel.DRFSc
 
 /-
-  Hardware models over B executions (PERFECT-MODEL §8 step M3): the TSO order and its
+  Hardware models over B executions (PERFECT-MODEL §2.3, §8.6 item 3): the TSO order and its
   consistency (store-buffer relaxation of exactly the write-to-read program-order edges)
   and the satisfiability of the DRF-SC premise bundle at the empty execution. AArch64 and
   RVWMO enter as their published axiomatic models with dependencies and fences, never as
