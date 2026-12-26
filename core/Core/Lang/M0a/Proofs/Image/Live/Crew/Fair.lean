@@ -82,13 +82,14 @@ theorem Rated.own (T : Tagged img os hw W G tag) (h : Rated tr img os hw W G tag
   | _ => first | exact he.elim | cases h1
 
 /-- **Under a fair scheduler every thread comes to its end**, unless the machine crashes. -/
-theorem Going.progresses (H : Going img os hw W G tag g) : Progresses img os hw := by
+theorem Going.finishes (H : Going img os hw W G tag g) {st : Nat → SState} {lb : Nat → SEv}
+    (hrun : InfRun img os hw st lb) (hfair : Fair img os hw st lb) {n k : Nat} {t : Thread}
+    (hk : (st n).threads k = some t) (hd : t.done = false) :
+    ∃ m, n ≤ m ∧ (lb m = .crash ∨ ∃ t', (st m).threads k = some t' ∧ t'.done = true) := by
   classical
-  intro st lb hrun _ hfair _ n k t hk hd
   by_contra hno
   have hall : ∀ m, n ≤ m → lb m ≠ .crash ∧ ∀ t', (st m).threads k = some t' → t'.done = false := fun m hm =>
-    ⟨fun h => hno ⟨m, hm, .inr (.inr (.inr (.inl h)))⟩, fun t' h1 => Bool.eq_false_iff.mpr fun h2 =>
-      hno ⟨m, hm, .inr (.inr (.inr (.inr (.inr ⟨t', h1, h2⟩))))⟩⟩
+    ⟨fun h => hno ⟨m, hm, .inl h⟩, fun t' h1 => Bool.eq_false_iff.mpr fun h2 => hno ⟨m, hm, .inr ⟨t', h1, h2⟩⟩⟩
   have run : ∀ m, SRun img os hw (SState.start os) (prefixOf st lb m) (st m) := fun m => by
     induction m with
     | zero => rw [hrun.1]; exact .nil _
@@ -193,5 +194,10 @@ theorem Going.progresses (H : Going img os hw W G tag g) : Progresses img os hw 
     · obtain ⟨_, _, _, _, _, ⟨⟨u', h4, _⟩, _⟩, _, h5⟩ := stands (m + 1) (Nat.le_succ_of_le h2)
       rw [bufOf_some h4, h3 u' h4, bufOf_some h1] at h5
       exact hb (List.eq_nil_of_length_eq_zero h5.symm)
+
+theorem Going.progresses (H : Going img os hw W G tag g) : Progresses img os hw :=
+  fun _ _ hrun _ hfair _ _ _ _ hk hd =>
+    let ⟨m, h1, h2⟩ := H.finishes hrun hfair hk hd
+    ⟨m, h1, h2.elim (fun h => .inr (.inr (.inr (.inl h)))) fun h => .inr (.inr (.inr (.inr (.inr h))))⟩
 
 end Gabbro.Core.S.Ledger

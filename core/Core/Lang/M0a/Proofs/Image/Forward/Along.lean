@@ -83,7 +83,7 @@ theorem did_going (F : Follower c o Q) (hc : Calm decl hw) (hn : Names ρ t W)
 
 /-- An answer arrives. -/
 theorem hears_on (F : Follower c o Q) (hn : Names ρ t W) {m : Msg} (h : Stage code decl hw ρ t W Q l r u)
-    (hd : Hears decl hw u m e v) (h1 : Opened m.qid r = true) (h2 : ∀ q, Step.ask 0 q ∈ r → q ≠ 0) {g q : Reg}
+    (hd : Hears decl hw u m e v) (h1 : Opened 0 m.qid r = true) (h2 : ∀ q, Step.ask 0 q ∈ r → q ≠ 0) {g q : Reg}
     (h3 : code.instr (u.ctl 0).pc = some (.take g q)) (h4 : (u.ctl 0).reg q = m.qid) :
     Onward code decl hw ρ t W Q l r (CEv.emit e) v := by
   obtain ⟨rfl, hnear, hctl, hword, _, href⟩ := hd

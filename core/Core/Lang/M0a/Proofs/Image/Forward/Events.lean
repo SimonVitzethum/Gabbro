@@ -56,7 +56,7 @@ theorem tells_none {x : Step} (hm : decl.outside 0 = false) (h1 : aExchangesAll 
   exact ⟨h1, h 0 hm, fun c hc _ => h c hc⟩
 
 /-- A step of the outside that is no crash and no answer shows nothing. -/
-theorem outside_tells {s : State} {x : Step} (hc : Calm decl hw) (hw' : World decl hw.pageWords s)
+theorem outside_tells {s : State} {x : Step} {mo : Crowd} (hc : Calm decl hw) (hw' : World decl hw.pageWords s mo)
     (h : OutsideStep decl hw hw.confined hw.faults hw.crashes s x) (h1 : x ≠ .crash) (h2 : x ≠ .crashWarm)
     (h3 : ∀ c m, x ≠ .recv c m) :
     Tells decl [x] [] ∧ (x.apply s).received = s.received ∧
