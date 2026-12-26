@@ -605,16 +605,24 @@ pub fn emit_call_env(f: &mut FnCtx, e: &Ex, c: &Call, info: &FnInfo, ty: &Ty, dy
 
 pub fn emit_call_values(f: &mut FnCtx, e: &Ex, info: &FnInfo, vals: Vec<String>, ty: &Ty, dyn_ptr: Option<String>, env_arg: Option<String>) -> R<Val> {
     let result_ty = info.result.clone();
+    let reg_lt = super::func::reg_result_lt(f.cx, info);
     let out_res = temp(f, &result_ty)?;
-    let out_fail = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
-    f.emit(format!("store i8 0, ptr {out_fail}"));
-    let out_err = match &info.error {
-        Some(et) => Some(temp(f, et)?),
-        None => None,
-    };
-    let mut args: Vec<String> = vec![format!("ptr {out_res}"), format!("ptr {out_fail}")];
-    if let Some(oe) = &out_err {
-        args.push(format!("ptr {oe}"));
+    let mut out_fail: Option<String> = None;
+    let mut out_err: Option<String> = None;
+    let mut args: Vec<String> = vec![];
+    if reg_lt.is_none() {
+        let of = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
+        f.emit(format!("store i8 0, ptr {of}"));
+        out_fail = Some(of.clone());
+        out_err = match &info.error {
+            Some(et) => Some(temp(f, et)?),
+            None => None,
+        };
+        args.push(format!("ptr {out_res}"));
+        args.push(format!("ptr {of}"));
+        if let Some(oe) = &out_err {
+            args.push(format!("ptr {oe}"));
+        }
     }
     for (v, (_, pt)) in vals.iter().zip(info.params.iter()) {
         let lt = super::func::abi_param_type(f.cx, pt)?;
@@ -627,10 +635,29 @@ pub fn emit_call_values(f: &mut FnCtx, e: &Ex, info: &FnInfo, vals: Vec<String>,
     if let Some(env) = env_arg {
         args.push(format!("ptr {env}"));
     }
-    if let Some(dp) = dyn_ptr {
-        f.emit(format!("call void {dp}({})", args.join(", ")));
-    } else {
-        f.emit(format!("call void @{}({})", info.name, args.join(", ")));
+    match &reg_lt {
+        Some(lt) => {
+            let call = match &dyn_ptr {
+                Some(dp) => format!("call {{ {lt}, i1 }} {dp}({})", args.join(", ")),
+                None => format!("call {{ {lt}, i1 }} @{}({})", info.name, args.join(", ")),
+            };
+            let r = f.ins(&call);
+            let rv = f.ins(&format!("extractvalue {{ {lt}, i1 }} {r}, 0"));
+            let pt = plain(&result_ty);
+            let fn_pair = f.cx.llty(&pt).map_or(false, |l| l == "{ ptr, ptr }");
+            if (is_storage(&pt) || lock_kind(&pt).is_some() || atomic_inner(&pt).is_some()) && !fn_pair {
+                f.emit(format!("store {lt} {rv}, ptr {out_res}"));
+            } else {
+                store_value(f, &result_ty, &out_res, &rv);
+            }
+        }
+        None => {
+            if let Some(dp) = dyn_ptr {
+                f.emit(format!("call void {dp}({})", args.join(", ")));
+            } else {
+                f.emit(format!("call void @{}({})", info.name, args.join(", ")));
+            }
+        }
     }
     let rv = load_value(f, &result_ty, &out_res)?;
     // The value loaded is of the instance's result type, which is concrete where
@@ -639,7 +666,7 @@ pub fn emit_call_values(f: &mut FnCtx, e: &Ex, info: &FnInfo, vals: Vec<String>,
     if let Some(et) = &info.error {
         let ev = load_value(f, et, &out_err.unwrap())?;
         out.fail = Some((et.clone(), ev));
-        out.fail_flag = Some(out_fail);
+        out.fail_flag = out_fail;
     }
     Ok(out)
 }
@@ -652,7 +679,7 @@ pub fn zero_arg(f: &mut FnCtx, t: &Ty) -> R<String> {
             return Ok(f.ins(&format!("insertvalue %gab.slice {s}, i64 0, 1")));
         }
     }
-    if param_by_ptr(&t) {
+    if super::func::abi_by_ptr(f.cx, &t) {
         let slot = temp(f, &t)?;
         return Ok(slot);
     }
@@ -663,7 +690,10 @@ pub fn zero_arg(f: &mut FnCtx, t: &Ty) -> R<String> {
         "half" | "bfloat" => format!("bitcast (i16 0 to {lt})"),
         "i1" => "false".into(),
         _ => {
-            if lt.starts_with('{') || lt == "%gab.slice" {
+            if is_agg(&t) {
+                let slot = temp(f, &t)?;
+                f.ins(&format!("load {lt}, ptr {slot}"))
+            } else if lt.starts_with('{') || lt == "%gab.slice" {
                 let slot = temp(f, &t)?;
                 let v = load_value(f, &t, &slot)?;
                 v
@@ -776,8 +806,9 @@ pub fn coerce_arg(f: &mut FnCtx, v: Val, pty: &Ty, line: i64) -> R<String> {
         }
         return Err(notr(&format!("borrow from {}", show(&at)), line));
     }
-    // A by-value aggregate travels as a pointer to a copy.
-    if param_by_ptr(&pty) {
+    // A by-value aggregate travels as a pointer to a copy, or, when small
+    // enough for a register, as the loaded value itself.
+    if super::func::abi_by_ptr(f.cx, &pty) {
         if held(&pty).is_some() {
             return Ok(v.v);
         }
@@ -799,6 +830,14 @@ pub fn coerce_arg(f: &mut FnCtx, v: Val, pty: &Ty, line: i64) -> R<String> {
             return Ok(cv.v);
         }
         return Ok(v.v);
+    }
+    if is_agg(&pty) {
+        if matches!(&*at, Tk::R(..)) || is_agg(&at) || show(&at) == show(&pty) {
+            let lt = f.cx.llty(&pty)?;
+            return Ok(f.ins(&format!("load {lt}, ptr {}", v.v)));
+        }
+        let cv = super::bin::convert_val(f, v, &pty, line)?;
+        return Ok(cv.v);
     }
     if matches!(&*pty, Tk::S(_)) {
         return Ok(v.v);

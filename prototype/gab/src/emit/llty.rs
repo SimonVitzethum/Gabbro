@@ -330,6 +330,10 @@ impl Cx {
 impl super::cx::FnCtx<'_> {
     /// A fresh zeroed alloca (or shared alloca in a kernel) holding a value of this type.
     pub fn alloca(&mut self, t: &Ty, shared: bool) -> R<String> {
+        self.alloca_z(t, shared, true)
+    }
+
+    fn alloca_z(&mut self, t: &Ty, shared: bool, zero: bool) -> R<String> {
         let lt = self.cx.llty(t)?;
         let r = self.fresh();
         if shared && self.cx.is_ptx() {
@@ -343,7 +347,7 @@ impl super::cx::FnCtx<'_> {
         if !shared {
             if let Some((size, _)) = size_align(&self.cx.p, &plain(t), 0) {
                 self.frame_bytes += size;
-                if size > 0 {
+                if zero && size > 0 {
                     self.emit(format!("call void @llvm.memset.p0.i64(ptr {r}, i8 0, i64 {size}, i1 false)"));
                 }
             }

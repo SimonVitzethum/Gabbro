@@ -29,20 +29,63 @@ declare i64 @getrandom(ptr, i64, i32)
 }
 
 const PLAIN_ALLOC_FREE: &str = r#"
-define ptr @gab_alloc(i64 %n) {
+declare i64 @llvm.ctlz.i64(i64, i1 immarg)
+@gab_freelist = global [12 x ptr] zeroinitializer
+@gab_freelist_lock = global i32 0
+
+; Size classes are powers of two from 32 to 65536 bytes (the header word
+; plus the request, rounded up). Blocks up to the largest class are reused
+; through a per-class list under @gab_freelist_lock: a freed block keeps its
+; total in the header word and its next pointer in the second word, and a
+; reused block is zeroed again, so an allocation always arrives empty, as a
+; fresh mapping did. Larger blocks go straight to mmap and back to munmap.
+define noalias ptr @gab_alloc(i64 %n) {
 entry:
   %want = add i64 %n, 16
   %total = and i64 %want, -16
-  %p = call ptr @mmap(ptr null, i64 %total, i32 3, i32 34, i32 -1, i64 0)
+  %big = icmp ugt i64 %total, 65536
+  br i1 %big, label %mmapbig, label %classify
+classify:
+  %tm1 = sub i64 %total, 1
+  %lz = call i64 @llvm.ctlz.i64(i64 %tm1, i1 false)
+  %bits = sub i64 63, %lz
+  %cls0 = add i64 %bits, 1
+  %small = icmp slt i64 %cls0, 5
+  %cls = select i1 %small, i64 5, i64 %cls0
+  %size = shl i64 1, %cls
+  %idx = sub i64 %cls, 5
+  call void @gab_lock(ptr @gab_freelist_lock)
+  %slot = getelementptr [12 x ptr], ptr @gab_freelist, i64 0, i64 %idx
+  %head = load ptr, ptr %slot
+  %empty = icmp eq ptr %head, null
+  br i1 %empty, label %miss, label %pop
+pop:
+  %np = getelementptr i8, ptr %head, i64 8
+  %next = load ptr, ptr %np
+  store ptr %next, ptr %slot
+  call void @gab_unlock(ptr @gab_freelist_lock)
+  %q = getelementptr i8, ptr %head, i64 16
+  %ulen = sub i64 %size, 16
+  call void @llvm.memset.p0.i64(ptr %q, i8 0, i64 %ulen, i1 false)
+  ret ptr %q
+miss:
+  call void @gab_unlock(ptr @gab_freelist_lock)
+  br label %mmapit
+mmapbig:
+  %size2 = phi i64 [ %total, %entry ]
+  br label %mmapit
+mmapit:
+  %sz = phi i64 [ %size, %miss ], [ %size2, %mmapbig ]
+  %p = call ptr @mmap(ptr null, i64 %sz, i32 3, i32 34, i32 -1, i64 0)
   %pi = ptrtoint ptr %p to i64
   %bad = icmp eq i64 %pi, -1
   br i1 %bad, label %fail, label %ok
 fail:
   ret ptr null
 ok:
-  store i64 %total, ptr %p
-  %q = getelementptr i8, ptr %p, i64 16
-  ret ptr %q
+  store i64 %sz, ptr %p
+  %q2 = getelementptr i8, ptr %p, i64 16
+  ret ptr %q2
 }
 
 define void @gab_free(ptr %p) {
@@ -52,6 +95,22 @@ entry:
 go:
   %h = getelementptr i8, ptr %p, i64 -16
   %total = load i64, ptr %h
+  %big = icmp ugt i64 %total, 65536
+  br i1 %big, label %unmap, label %pushit
+pushit:
+  %tm1 = sub i64 %total, 1
+  %lz = call i64 @llvm.ctlz.i64(i64 %tm1, i1 false)
+  %bits = sub i64 63, %lz
+  %idx = sub i64 %bits, 4
+  call void @gab_lock(ptr @gab_freelist_lock)
+  %slot = getelementptr [12 x ptr], ptr @gab_freelist, i64 0, i64 %idx
+  %head = load ptr, ptr %slot
+  %np = getelementptr i8, ptr %h, i64 8
+  store ptr %head, ptr %np
+  store ptr %h, ptr %slot
+  call void @gab_unlock(ptr @gab_freelist_lock)
+  br label %done
+unmap:
   %r = call i32 @munmap(ptr %h, i64 %total)
   br label %done
 done:
@@ -82,7 +141,7 @@ const CHECKED_ALLOC_FREE: &str = r#"
 @gab_msg_dbl = private unnamed_addr constant [13 x i8] c"double free\0A\00"
 @gab_msg_unw = private unnamed_addr constant [21 x i8] c"read before written\0A\00"
 
-define ptr @gab_alloc(i64 %n) {
+define noalias ptr @gab_alloc(i64 %n) {
 entry:
   %w0 = add i64 %n, 15
   %want = and i64 %w0, -16
@@ -429,6 +488,7 @@ done:
 
 declare i64 @llvm.smin.i64(i64, i64)
 declare i64 @llvm.smax.i64(i64, i64)
+declare void @llvm.x86.sse2.pause()
 
 "#;
 
@@ -498,21 +558,42 @@ settail:
 ");
     s.push_str(if check { CHECKED_ALLOC_FREE } else { PLAIN_ALLOC_FREE });
     s.push_str("
-; Locks sleep on their own word (futex, syscall 202 on x86-64 Linux: WAIT_PRIVATE
-; is op 128, WAKE_PRIVATE is op 129) instead of spinning. The word holds 0 or 1.
+; Locks spin briefly on their own word, then sleep on it (futex, syscall 202
+; on x86-64 Linux: WAIT_PRIVATE is op 128, WAKE_PRIVATE is op 129). The word
+; holds 0 (free), 1 (held) or 2 (held, with a waiter asleep or about to
+; sleep): the holder wakes the waiters only from state 2, so the
+; uncontended path never enters the kernel.
 define void @gab_lock(ptr %w) {
 entry:
   br label %try
 try:
   %r = cmpxchg ptr %w, i32 0, i32 1 acquire monotonic
   %ok = extractvalue { i32, i1 } %r, 1
-  br i1 %ok, label %done, label %contend
-contend:
+  br i1 %ok, label %done, label %spininit
+spininit:
+  br label %spin
+spin:
+  %k = phi i32 [ 0, %spininit ], [ %k1, %dospin ]
+  %k1 = add i32 %k, 1
   %cur = load atomic i32, ptr %w monotonic, align 4
-  %is1 = icmp eq i32 %cur, 1
-  br i1 %is1, label %waitl, label %try
+  %free = icmp eq i32 %cur, 0
+  br i1 %free, label %try, label %notfree
+notfree:
+  %more = icmp ult i32 %k1, 2000
+  br i1 %more, label %dospin, label %slow
+dospin:
+  call void @llvm.x86.sse2.pause()
+  br label %spin
+slow:
+  %r2 = cmpxchg ptr %w, i32 1, i32 2 acquire monotonic
+  %ok2 = extractvalue { i32, i1 } %r2, 1
+  br i1 %ok2, label %waitl, label %slowcheck
+slowcheck:
+  %cur2 = load atomic i32, ptr %w monotonic, align 4
+  %is2 = icmp eq i32 %cur2, 2
+  br i1 %is2, label %waitl, label %try
 waitl:
-  %s = call i64 @syscall(i64 202, ptr %w, i32 128, i32 1, ptr null, ptr null, i64 0)
+  %s = call i64 @syscall(i64 202, ptr %w, i32 128, i32 2, ptr null, ptr null, i64 0)
   br label %try
 done:
   ret void
@@ -520,8 +601,13 @@ done:
 
 define void @gab_unlock(ptr %w) {
 entry:
-  store atomic i32 0, ptr %w release, align 4
-  %s = call i64 @syscall(i64 202, ptr %w, i32 129, i32 1, ptr null, ptr null, i64 0)
+  %old = atomicrmw xchg ptr %w, i32 0 release
+  %wake = icmp eq i32 %old, 2
+  br i1 %wake, label %dowake, label %done
+dowake:
+  %s = call i64 @syscall(i64 202, ptr %w, i32 129, i32 2147483647, ptr null, ptr null, i64 0)
+  br label %done
+done:
   ret void
 }
 

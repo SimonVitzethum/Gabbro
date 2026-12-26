@@ -18,6 +18,19 @@ const K: [u32; 64] = [
 ];
 
 pub fn ensure(cx: &mut Cx) {
+    if cx.helper_seen.insert("gab_sha_attr".into()) {
+        cx.helpers.push(
+            "declare <4 x i32> @llvm.x86.sha256rnds2(<4 x i32>, <4 x i32>, <4 x i32>)\n\
+             declare <4 x i32> @llvm.x86.sha256msg1(<4 x i32>, <4 x i32>)\n\
+             declare <4 x i32> @llvm.x86.sha256msg2(<4 x i32>, <4 x i32>)\n\
+             @gab_sha_fast = global i64 -1, align 8\n\
+             attributes #11 = { nounwind \"target-features\"=\"+sha,+ssse3,+sse4.1\" }"
+                .into(),
+        );
+    }
+    if cx.helper_seen.insert("gab_sha256_compress_ni".into()) {
+        cx.helpers.push(compress_ni_fn());
+    }
     if cx.helper_seen.insert("gab_sha256".into()) {
         cx.helpers.push(sha256_multi("gab_sha256", 1));
     }
@@ -81,7 +94,153 @@ fn state_ptr(g: &mut Gen, state: &str, i: usize) -> String {
     g.ins(format!("getelementptr [8 x i32], ptr {state}, i64 0, i64 {i}"))
 }
 
-fn compress(g: &mut Gen, state: &str, blk: &str) {
+/// Shuffle a <4 x i32> vector by the lane indices of an SSE shuffle
+/// immediate (result lane i takes lane `lanes[i]`).
+fn shuf4(g: &mut Gen, v: &str, lanes: [i32; 4]) -> String {
+    g.ins(format!(
+        "shufflevector <4 x i32> {v}, <4 x i32> {v}, <4 x i32> <i32 {}, i32 {}, i32 {}, i32 {}>",
+        lanes[0], lanes[1], lanes[2], lanes[3]
+    ))
+}
+
+/// The SHA extension compression function: rounds through SHA256RNDS2 with
+/// the state held as [B,A,F,E] and [D,C,H,G] lane orders (the forms the
+/// instruction consumes and returns), the message schedule through
+/// SHA256MSG1/MSG2. Verified lane-for-lane against the scalar path.
+fn compress_ni_fn() -> String {
+    let mut g = Gen { lines: vec![], n: 0 };
+    g.lines.push("define void @gab_sha256_compress_ni(ptr %state, ptr %blk) #11 {".into());
+    g.lines.push("entry:".into());
+    let s0 = g.ins("load <4 x i32>, ptr %state, align 1".into());
+    let sp = g.ins("getelementptr i8, ptr %state, i64 16".into());
+    let s1 = g.ins(format!("load <4 x i32>, ptr {sp}, align 1"));
+    let tmp = shuf4(&mut g, &s0, [1, 0, 3, 2]);
+    let s1sh = shuf4(&mut g, &s1, [3, 2, 1, 0]);
+    let mut state0 = g.ins(format!("shufflevector <4 x i32> {s1sh}, <4 x i32> {tmp}, <4 x i32> <i32 2, i32 3, i32 4, i32 5>"));
+    let mut state1 = g.ins(format!("shufflevector <4 x i32> {s1sh}, <4 x i32> {tmp}, <4 x i32> <i32 0, i32 1, i32 6, i32 7>"));
+    let save0 = state0.clone();
+    let save1 = state1.clone();
+    let bmask = "<16 x i32> <i32 3, i32 2, i32 1, i32 0, i32 7, i32 6, i32 5, i32 4, i32 11, i32 10, i32 9, i32 8, i32 15, i32 14, i32 13, i32 12>";
+    let mut slot: [String; 4] = Default::default();
+    for i in 0..4 {
+        let at = if i == 0 {
+            "%blk".to_string()
+        } else {
+            g.ins(format!("getelementptr i8, ptr %blk, i64 {}", 16 * i))
+        };
+        let v = g.ins(format!("load <4 x i32>, ptr {at}, align 1"));
+        let vb = g.ins(format!("bitcast <4 x i32> {v} to <16 x i8>"));
+        let sh = g.ins(format!("shufflevector <16 x i8> {vb}, <16 x i8> {vb}, {bmask}"));
+        slot[i] = g.ins(format!("bitcast <16 x i8> {sh} to <4 x i32>"));
+    }
+    for gr in 0..16 {
+        if gr >= 4 {
+            let partials = g.ins(format!(
+                "call <4 x i32> @llvm.x86.sha256msg1(<4 x i32> {}, <4 x i32> {})",
+                slot[(gr - 4) & 3],
+                slot[(gr - 3) & 3]
+            ));
+            let w7 = g.ins(format!(
+                "shufflevector <4 x i32> {}, <4 x i32> {}, <4 x i32> <i32 1, i32 2, i32 3, i32 4>",
+                slot[(gr - 2) & 3],
+                slot[(gr - 1) & 3]
+            ));
+            let base = g.ins(format!("add <4 x i32> {partials}, {w7}"));
+            slot[gr & 3] = g.ins(format!(
+                "call <4 x i32> @llvm.x86.sha256msg2(<4 x i32> {base}, <4 x i32> {})",
+                slot[(gr - 1) & 3]
+            ));
+        }
+        let kk = format!(
+            "<i32 {}, i32 {}, i32 {}, i32 {}>",
+            K[4 * gr] as i32,
+            K[4 * gr + 1] as i32,
+            K[4 * gr + 2] as i32,
+            K[4 * gr + 3] as i32
+        );
+        let t = g.ins(format!("add <4 x i32> {}, {kk}", slot[gr & 3]));
+        state1 = g.ins(format!("call <4 x i32> @llvm.x86.sha256rnds2(<4 x i32> {state1}, <4 x i32> {state0}, <4 x i32> {t})"));
+        let t2 = shuf4(&mut g, &t, [2, 3, 0, 1]);
+        state0 = g.ins(format!("call <4 x i32> @llvm.x86.sha256rnds2(<4 x i32> {state0}, <4 x i32> {state1}, <4 x i32> {t2})"));
+    }
+    let state0 = g.ins(format!("add <4 x i32> {state0}, {save0}"));
+    let state1 = g.ins(format!("add <4 x i32> {state1}, {save1}"));
+    let tmp = shuf4(&mut g, &state0, [1, 0, 3, 2]);
+    let s1sh = shuf4(&mut g, &state1, [3, 2, 1, 0]);
+    let abcd = g.ins(format!("shufflevector <4 x i32> {tmp}, <4 x i32> {s1sh}, <4 x i32> <i32 2, i32 3, i32 4, i32 5>"));
+    let efgh = g.ins(format!("shufflevector <4 x i32> {tmp}, <4 x i32> {s1sh}, <4 x i32> <i32 0, i32 1, i32 6, i32 7>"));
+    g.emit(format!("store <4 x i32> {abcd}, ptr %state, align 1"));
+    let sp = g.ins("getelementptr i8, ptr %state, i64 16".into());
+    g.emit(format!("store <4 x i32> {efgh}, ptr {sp}, align 1"));
+    g.emit("ret void".into());
+    g.lines.push("}".into());
+    g.lines.join("\n")
+}
+
+/// Probe the SHA extension (leaf 7 EBX bit 29) with SSE3/SSSE3/SSE4.1 (leaf
+/// 1 ECX bits 0/9/19) by CPUID, cached in @gab_sha_fast: store 1 or 0 into
+/// the %shafast i64 alloca of the enclosing function.
+fn compute_sha_fast(g: &mut Gen) {
+    let fc = g.ins("load atomic i64, ptr @gab_sha_fast acquire, align 8".into());
+    let known = g.ins(format!("icmp ne i64 {fc}, -1"));
+    g.emit(format!("br i1 {known}, label %shave, label %shanext"));
+    g.emit("shave:".into());
+    g.emit(format!("store i64 {fc}, ptr %shafast"));
+    g.emit("br label %shadone".into());
+    g.emit("shanext:".into());
+    let cpuid = |g: &mut Gen, leaf: i32| -> [String; 4] {
+        let r = g.ins(format!(
+            "call {{ i32, i32, i32, i32 }} asm \"  xchgq  %rbx,${{1:q}}\\0A  cpuid\\0A  xchgq  %rbx,${{1:q}}\", \"={{ax}},=r,={{cx}},={{dx}},0,2,~{{dirflag}},~{{fpsr}},~{{flags}}\"(i32 {leaf}, i32 0)"
+        ));
+        [
+            g.ins(format!("extractvalue {{ i32, i32, i32, i32 }} {r}, 0")),
+            g.ins(format!("extractvalue {{ i32, i32, i32, i32 }} {r}, 1")),
+            g.ins(format!("extractvalue {{ i32, i32, i32, i32 }} {r}, 2")),
+            g.ins(format!("extractvalue {{ i32, i32, i32, i32 }} {r}, 3")),
+        ]
+    };
+    let maxleaf = cpuid(g, 0)[0].clone();
+    let has7 = g.ins(format!("icmp uge i32 {maxleaf}, 7"));
+    g.emit(format!("br i1 {has7}, label %sha7, label %shamiss"));
+    g.emit("sha7:".into());
+    let c1 = cpuid(g, 1);
+    let c7 = cpuid(g, 7);
+    let bit = |g: &mut Gen, v: &str, b: i32| -> String {
+        let a = g.ins(format!("and i32 {v}, {}", 1 << b));
+        g.ins(format!("icmp ne i32 {a}, 0"))
+    };
+    let mut all = bit(g, &c1[2], 0);
+    for b in [bit(g, &c1[2], 9), bit(g, &c1[2], 19), bit(g, &c7[1], 29)] {
+        all = g.ins(format!("and i1 {all}, {b}"));
+    }
+    g.emit(format!("br i1 {all}, label %shahit, label %shamiss"));
+    g.emit("shahit:".into());
+    g.emit("store i64 1, ptr %shafast".into());
+    g.emit("store atomic i64 1, ptr @gab_sha_fast release, align 8".into());
+    g.emit("br label %shadone".into());
+    g.emit("shamiss:".into());
+    g.emit("store i64 0, ptr %shafast".into());
+    g.emit("store atomic i64 0, ptr @gab_sha_fast release, align 8".into());
+    g.emit("br label %shadone".into());
+    g.emit("shadone:".into());
+}
+
+/// One compression: the SHA extension path when probed present, else the
+/// scalar body below. %shafast is probed once at function entry.
+fn compress(g: &mut Gen, state: &str, blk: &str, tag: &str) {
+    let flag = g.ins("load i64, ptr %shafast".into());
+    let isfast = g.ins(format!("icmp ne i64 {flag}, 0"));
+    g.emit(format!("br i1 {isfast}, label %{tag}ni, label %{tag}sc"));
+    g.emit(format!("{tag}ni:"));
+    g.emit(format!("call void @gab_sha256_compress_ni(ptr {state}, ptr {blk})"));
+    g.emit(format!("br label %{tag}done"));
+    g.emit(format!("{tag}sc:"));
+    compress_scalar(g, state, blk);
+    g.emit(format!("br label %{tag}done"));
+    g.emit(format!("{tag}done:"));
+}
+
+fn compress_scalar(g: &mut Gen, state: &str, blk: &str) {
     let mut w: Vec<String> = Vec::with_capacity(64);
     for t in 0..16 {
         let mut acc: Option<String> = None;
@@ -187,7 +346,7 @@ fn feed_segment(g: &mut Gen, seg: &str, seglen: &str, state: &str, buf: &str, ha
     let full = g.ins(format!("icmp eq i64 {nhav}, 64"));
     g.emit(format!("br i1 {full}, label %{comp_bb}, label %{loop_bb}"));
     g.emit(format!("{comp_bb}:"));
-    compress(g, state, buf);
+    compress(g, state, buf, &format!("{tag}c"));
     g.emit("store i64 0, ptr ".to_string() + have);
     g.emit(format!("br label %{loop_bb}"));
     g.emit(format!("{done_bb}:"));
@@ -206,6 +365,8 @@ fn sha256_multi(name: &str, nseg: usize) -> String {
     g.emit("%buf = alloca [64 x i8], align 1".into());
     g.emit("%have = alloca i64, align 8".into());
     g.emit("store i64 0, ptr %have".into());
+    g.emit("%shafast = alloca i64, align 8".into());
+    compute_sha_fast(&mut g);
     for i in 0..nseg {
         g.emit(format!("%s{i}_pos = alloca i64, align 8"));
     }
@@ -231,7 +392,7 @@ fn sha256_multi(name: &str, nseg: usize) -> String {
         let at = g.ins(format!("getelementptr i8, ptr %tail, i64 {}", 56 + i));
         g.emit(format!("store i8 {byte}, ptr {at}"));
     }
-    compress(&mut g, "%state", "%tail");
+    compress(&mut g, "%state", "%tail", "pd1");
     g.emit("br label %paddone".into());
     g.emit("pad2:".into());
     for i in 0..8 {
@@ -240,9 +401,9 @@ fn sha256_multi(name: &str, nseg: usize) -> String {
         let at = g.ins(format!("getelementptr i8, ptr %tail, i64 {}", 120 + i));
         g.emit(format!("store i8 {byte}, ptr {at}"));
     }
-    compress(&mut g, "%state", "%tail");
+    compress(&mut g, "%state", "%tail", "pd2a");
     let second = g.ins("getelementptr i8, ptr %tail, i64 64".into());
-    compress(&mut g, "%state", &second);
+    compress(&mut g, "%state", &second, "pd2b");
     g.emit("br label %paddone".into());
     g.emit("paddone:".into());
     for i in 0..8 {

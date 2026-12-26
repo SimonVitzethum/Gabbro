@@ -359,7 +359,7 @@ pub fn fail_exit(f: &mut FnCtx, err_ty: Ty, err_val: String, _line: i64) -> R<()
     if let Some(slot) = f.failed_slot.clone() {
         f.emit(format!("store i8 1, ptr {slot}"));
     }
-    f.emit("ret void".into());
+    super::func::emit_ret(f);
     f.dead = true;
     Ok(())
 }
@@ -534,9 +534,12 @@ pub fn bind_value(f: &mut FnCtx, b: &Bd, ty: &Ty, v: String) -> R<()> {
                 f.bind_var(n, Binding { ty: ty.clone(), place: v });
                 return Ok(());
             }
-            if is_storage(ty) || lock_kind(ty).is_some() || atomic_inner(ty).is_some() {
+            let fn_pair = f.cx.llty(&plain(ty)).map_or(false, |l| l == "{ ptr, ptr }");
+            if (is_storage(ty) || lock_kind(ty).is_some() || atomic_inner(ty).is_some()) && !fn_pair {
                 // `v` is the storage itself; a local that aliases it is right for a move we own,
-                // but a let copies: make our own storage and copy.
+                // but a let copies: make our own storage and copy. A function-pair
+                // type travels as the value itself ({ptr, ptr}), never through
+                // copy_mem, whose size lookup has no size for it.
                 let slot = temp(f, ty)?;
                 f.copy_mem(ty, &slot, &v);
                 f.bind_var(n, Binding { ty: ty.clone(), place: slot });

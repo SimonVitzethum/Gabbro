@@ -262,6 +262,10 @@ pub struct FnCtx<'a> {
     pub ret_out: String,
     pub err_out: Option<String>,
     pub failed_slot: Option<String>,
+    /// Result LLVM type when this function returns `{ result, i1 }` in
+    /// registers (see `func.rs` head comment); then `ret_out`/`failed_slot`
+    /// are local slots, not parameters.
+    pub reg_ret: Option<String>,
     pub result_ty: Ty,
     pub error_ty: Option<Ty>,
     pub entry_bb: String,
@@ -395,6 +399,7 @@ impl<'a> FnCtx<'a> {
             ret_out: "%out.result".into(),
             err_out: None,
             failed_slot: Some("%out.failed".into()),
+            reg_ret: None,
             entry_bb: "entry".into(),
             entry_allocas: vec![],
             measure_slot: None,

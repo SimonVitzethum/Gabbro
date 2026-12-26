@@ -4,7 +4,6 @@ use super::types::Bind;
 use super::bin::*;
 use super::call::*;
 use super::cx::*;
-use super::func::param_by_ptr;
 use super::expr::*;
 use super::types::*;
 use super::val::*;
@@ -3593,7 +3592,7 @@ pub fn start_worker(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
         off = align8(off);
         let slotp = f.ins(&format!("getelementptr i8, ptr {rec}, i64 {off}"));
         let (s, _) = size_align(&f.cx.p, &plain(pt), 0).unwrap_or((8, 8));
-        if param_by_ptr(pt) && is_agg(&plain(pt)) {
+        if super::func::abi_by_ptr(f.cx, pt) && is_agg(&plain(pt)) {
             f.copy_mem(pt, &slotp, v);
         } else {
             let lt = f.cx.llty(&plain(pt))?;
@@ -3684,11 +3683,16 @@ fn trampoline(f: &mut FnCtx, ii: usize) -> String {
     }
     let res_p = gep!(lines, res_off);
     let fail_p = gep!(lines, fail_off);
-    lines.push(format!("  store i8 0, ptr {fail_p}"));
-    let mut parts: Vec<String> = vec![format!("ptr {res_p}"), format!("ptr {fail_p}")];
-    if info.error.is_some() {
-        let err_p = gep!(lines, err_off);
-        parts.push(format!("ptr {err_p}"));
+    let reg_lt = super::func::reg_result_lt(f.cx, &info);
+    let mut parts: Vec<String> = vec![];
+    if reg_lt.is_none() {
+        lines.push(format!("  store i8 0, ptr {fail_p}"));
+        parts.push(format!("ptr {res_p}"));
+        parts.push(format!("ptr {fail_p}"));
+        if info.error.is_some() {
+            let err_p = gep!(lines, err_off);
+            parts.push(format!("ptr {err_p}"));
+        }
     }
     for (pt, aoff) in info.params.iter().map(|x| x.1.clone()).zip(arg_offsets.iter()) {
         let slot = {
@@ -3696,7 +3700,7 @@ fn trampoline(f: &mut FnCtx, ii: usize) -> String {
             lines.push(format!("  {r} = getelementptr i8, ptr %rec, i64 {aoff}"));
             r
         };
-        if param_by_ptr(&pt) && is_agg(&plain(&pt)) {
+        if super::func::abi_by_ptr(f.cx, &pt) && is_agg(&plain(&pt)) {
             parts.push(format!("ptr {slot}"));
         } else {
             let lt = match super::func::abi_param_type(f.cx, &pt) {
@@ -3711,7 +3715,21 @@ fn trampoline(f: &mut FnCtx, ii: usize) -> String {
     if info.env_ty.is_some() {
         parts.push("ptr null".into());
     }
-    lines.push(format!("  call void @{}({})", info.name, parts.join(", ")));
+    match &reg_lt {
+        Some(lt) => {
+            let r = next(&mut lines);
+            lines.push(format!("  {r} = call {{ {lt}, i1 }} @{}({})", info.name, parts.join(", ")));
+            let rv = next(&mut lines);
+            lines.push(format!("  {rv} = extractvalue {{ {lt}, i1 }} {r}, 0"));
+            let fv = next(&mut lines);
+            lines.push(format!("  {fv} = extractvalue {{ {lt}, i1 }} {r}, 1"));
+            lines.push(format!("  store {lt} {rv}, ptr {res_p}"));
+            let fb = next(&mut lines);
+            lines.push(format!("  {fb} = zext i1 {fv} to i8"));
+            lines.push(format!("  store i8 {fb}, ptr {fail_p}"));
+        }
+        None => lines.push(format!("  call void @{}({})", info.name, parts.join(", "))),
+    }
     lines.push("  ret ptr null".into());
     lines.push("}".into());
     f.cx.trampolines.push(lines.join("\n"));
@@ -3995,7 +4013,7 @@ pub fn lane_loop(f: &mut FnCtx, info: &FnInfo, slots: &[(String, Ty, String)], a
     let mut param_lts: Vec<String> = vec![];
     let mut alloc_bytes: u64 = 48;
     for ((_, pty, _), _) in slots.iter().zip(arg_vals.iter()) {
-        if param_by_ptr(pty) && is_agg(&plain(pty)) {
+        if super::func::abi_by_ptr(f.cx, pty) && is_agg(&plain(pty)) {
             param_lts.push("ptr".to_string());
             alloc_bytes += 8;
         } else {
@@ -4115,7 +4133,7 @@ pub fn lane_loop(f: &mut FnCtx, info: &FnInfo, slots: &[(String, Ty, String)], a
     for (j, ((_, pty, slot), av)) in slots.iter().zip(arg_vals.iter()).enumerate() {
         let lt = &param_lts[j];
         let fp = f.ins(&format!("getelementptr {struct_lt}, ptr {argp}, i64 0, i32 {}", 6 + j));
-        if param_by_ptr(pty) && is_agg(&plain(pty)) {
+        if super::func::abi_by_ptr(f.cx, pty) && is_agg(&plain(pty)) {
             f.emit(format!("store ptr {slot}, ptr {fp}"));
         } else {
             f.emit(format!("store {lt} {av}, ptr {fp}"));
@@ -4197,7 +4215,7 @@ pub fn lane_loop(f: &mut FnCtx, info: &FnInfo, slots: &[(String, Ty, String)], a
             call_args.push(format!("ptr {oe}"));
         }
         for ((_, pty, slot), av) in slots.iter().zip(arg_vals.iter()) {
-            if param_by_ptr(pty) && is_agg(&plain(pty)) {
+            if super::func::abi_by_ptr(f.cx, pty) && is_agg(&plain(pty)) {
                 call_args.push(format!("ptr {slot}"));
             } else {
                 let lt = super::func::abi_param_type(f.cx, pty).unwrap_or_else(|_| "ptr".into());
@@ -4309,7 +4327,7 @@ pub fn run_kernel(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
         };
         arg_vals.push(v.clone());
         let slot = temp(f, pty)?;
-        let stored = if param_by_ptr(pty) && is_agg(&plain(pty)) {
+        let stored = if super::func::abi_by_ptr(f.cx, pty) && is_agg(&plain(pty)) {
             f.copy_mem(pty, &slot, &v);
             slot.clone()
         } else {
@@ -6692,13 +6710,18 @@ fn group_fold(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, subgroup: bool) -> R<Val
     let bp = f.ins(&format!("getelementptr i8, ptr {buf}, i64 {boffb}"));
     let bv = f.ins(&format!("load {elt}, ptr {bp}"));
     // Call the combining function value on (buf[2i], buf[2i+1]).
+    let reg_lt = super::func::reg_result_lt(f.cx, &info);
     let out_slot = temp(f, &elem)?;
-    let fail_slot = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
-    f.emit(format!("store i8 0, ptr {fail_slot}"));
-    let mut cargs: Vec<String> = vec![format!("ptr {out_slot}"), format!("ptr {fail_slot}")];
-    if info.error.is_some() {
-        let eslot = temp(f, info.error.as_ref().unwrap())?;
-        cargs.push(format!("ptr {eslot}"));
+    let mut cargs: Vec<String> = vec![];
+    if reg_lt.is_none() {
+        let fail_slot = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
+        f.emit(format!("store i8 0, ptr {fail_slot}"));
+        cargs.push(format!("ptr {out_slot}"));
+        cargs.push(format!("ptr {fail_slot}"));
+        if info.error.is_some() {
+            let eslot = temp(f, info.error.as_ref().unwrap())?;
+            cargs.push(format!("ptr {eslot}"));
+        }
     }
     for (idx, (_pname, pty)) in info.params.iter().enumerate() {
         let lt2 = super::func::abi_param_type(f.cx, pty)?;
@@ -6708,15 +6731,28 @@ fn group_fold(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, subgroup: bool) -> R<Val
     if info.env_ty.is_some() {
         cargs.push(format!("ptr {env}"));
     }
-    if direct_call {
-        // A bare combining function: its value in the typed program is `uninit`,
-        // which materializes as a zeroed {ptr, ptr} — calling through it jumps to
-        // null (the card hangs). Call the resolved instance directly instead.
-        f.emit(format!("call void @{}({})", info.name, cargs.join(", ")));
-    } else {
-        f.emit(format!("call void {fp}({})", cargs.join(", ")));
-    }
-    let nv = load_value(f, &elem, &out_slot)?;
+    let nv = match &reg_lt {
+        Some(lt) => {
+            let call = if direct_call {
+                format!("call {{ {lt}, i1 }} @{}({})", info.name, cargs.join(", "))
+            } else {
+                format!("call {{ {lt}, i1 }} {fp}({})", cargs.join(", "))
+            };
+            let r = f.ins(&call);
+            f.ins(&format!("extractvalue {{ {lt}, i1 }} {r}, 0"))
+        }
+        None => {
+            if direct_call {
+                // A bare combining function: its value in the typed program is `uninit`,
+                // which materializes as a zeroed {ptr, ptr} — calling through it jumps to
+                // null (the card hangs). Call the resolved instance directly instead.
+                f.emit(format!("call void @{}({})", info.name, cargs.join(", ")));
+            } else {
+                f.emit(format!("call void {fp}({})", cargs.join(", ")));
+            }
+            load_value(f, &elem, &out_slot)?
+        }
+    };
     let doff = f.ins(&format!("add i64 {start}, {i}"));
     let doffb = f.ins(&format!("mul i64 {doff}, {esize}"));
     let dp = f.ins(&format!("getelementptr i8, ptr {buf}, i64 {doffb}"));
