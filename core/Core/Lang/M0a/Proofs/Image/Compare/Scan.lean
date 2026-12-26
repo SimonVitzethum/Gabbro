@@ -133,7 +133,7 @@ theorem scan_extra (y : Yard) (l : Nat) (x : Extra) : scan false ((x.image y l).
   cases x with
   | spawn s => exact scan_putI (b := true) (c := []) (.inl rfl) s
   | allocL a s =>
-    show scan false (((y.cell a).map (placeI · s a)).getD []) = true
+    show scan false (((y.cell a).map (placeI · s a l)).getD []) = true
     cases y.cell a with
     | none => rfl
     | some c => exact scan_putI (b := true) (c := []) (.inl rfl) s

@@ -84,6 +84,22 @@ theorem hand_sits {y : Yard} {a c l : Nat} {keep : Bool} (hc : InReach c) (ha : 
   Sits.straight (straight_cons' (straight_getI _ hc) (straight_cons' (straight_movRI _ ha)
     (straight_cons' (straight_movRI _ zero_fits) straight_nil'))) (Nat.le_refl _)
 
+theorem place_sits {c s a l : Nat} (hc : 8 * c < 2 ^ 64) (hs : InReach s) : Sits (placeI c s a l) l (l + 14) := by
+  refine Sits.append (a := plain [_, _, _, _, _, _, _, _, _, _]) ?_ (Sits.straight
+    (straight_cons' (straight_movRI _ zero_fits) (straight_cons' (straight_store _ (Nat.two_pow_pos 31)) (straight_cons'
+      (straight_movRI _ (Nat.le_of_ble_eq_true rfl)) (straight_cons' (straight_putI _ hs) straight_nil'))))
+    (Nat.le_refl _))
+  refine Sits.append (a := plain [_, _, _, _, _, _, _])
+    (Sits.plain ?_ (Nat.add_le_add_left (Nat.le_of_ble_eq_true rfl) l))
+    (Sits.cons (sits_jcc (Nat.le_succ _) (Nat.add_le_add_left (Nat.le_of_ble_eq_true rfl : 8 ≤ 14) l))
+      (Sits.plain (straight_cons (straight_movRI _ hc) (straight_cons
+        (straight_movRI _ (Nat.le_of_ble_eq_true rfl)) straight_nil))
+        (Nat.add_le_add_left (Nat.le_of_ble_eq_true rfl : 10 ≤ 14) l)))
+  exact straight_cons (straight_movRI _ hc) (straight_cons (straight_movRI _ (Nat.le_of_ble_eq_true rfl))
+    (straight_cons (straight_movRI _ zero_fits) (straight_cons (straight_movRI _ (Nat.le_of_ble_eq_true rfl))
+      (straight_cons straight_syscall (straight_cons (straight_cmp _ _) (straight_cons
+        (straight_movRI _ zero_fits) straight_nil))))))
+
 /-- A line of the thin forms is closed. -/
 theorem sits_more {x : Extra} {on : x.on = true} {l hi : Nat} (hf : m.Fits (.more x on))
     (ha : ∀ r ∈ (Atom.more x on).writes ++ (Atom.more x on).reads, InReach r)
@@ -110,13 +126,9 @@ theorem sits_more {x : Extra} {on : x.on = true} {l hi : Nat} (hf : m.Fits (.mor
         exact sits_nil
       | some c =>
         have h1 : 8 * c < 2 ^ 64 := hf c (by rw [Around.cell, hy]; exact hc)
-        have h2 : (Extra.allocL a s w b n q).image y l = some (placeI c s a) := congrArg (Option.map _) hc
+        have h2 : (Extra.allocL a s w b n q).image y l = some (placeI c s a l) := congrArg (Option.map _) hc
         rw [h2] at hl ⊢
-        exact Sits.straight (straight_cons' (straight_movRI _ h1) (straight_cons'
-          (straight_movRI _ (Nat.le_of_ble_eq_true rfl)) (straight_cons' (straight_movRI _ zero_fits)
-            (straight_cons' (straight_store _ (Nat.two_pow_pos 31)) (straight_cons'
-              (straight_movRI _ (Nat.le_of_ble_eq_true rfl)) (straight_cons'
-                (straight_putI _ (ha s (List.mem_cons_of_mem _ List.mem_cons_self))) straight_nil')))))) hl
+        exact (place_sits h1 (ha s (List.mem_cons_of_mem _ List.mem_cons_self))).mono hl
     | mark | require => exact Sits.straight (straight_cons' (straight_movRI _ zero_fits) straight_nil') hl
     | share a c | grant a c =>
       exact (hand_sits (ha c (List.mem_cons_of_mem _ List.mem_cons_self)) (hf y hy)).mono hl

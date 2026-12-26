@@ -64,7 +64,8 @@ theorem Cast.Turn.sends (O : Z.Ok img os hw Q) (h : Z.Turn img os hw Q s (.call 
       cases ha with
       | held h1 | drop h1 | given h1 | enter h1 | leave h1 | lent h1 | noted h1 | lock _ h1 | unlock _ h1 =>
         exact absurd h3 h1.code
-      | map h4 | noRoom h4 | unmap h4 | look h4 | miss h4 | wait h4 | intr h4 | exit h4 | joined _ _ _ h4
+      | map h4 | noRoom h4 | asked h4 | denied h4 | unmap h4 | look h4 | miss h4 | wait h4 | intr h4
+        | exit h4 | joined _ _ _ h4
         | started _ _ _ h4 | refused _ _ _ h4 => exact absurd (h1.symm.trans h4.num) (by decide)
       | send h4 _ _ _ _ h5 =>
         cases hc.symm.trans h4.arg
@@ -102,7 +103,8 @@ theorem Cast.Turn.looks (O : Z.Ok img os hw Q) (h : Z.Turn img os hw Q s e s' γ
       cases ha with
       | held h1 | drop h1 | given h1 | enter h1 | leave h1 | lent h1 | noted h1 | lock _ h1 | unlock _ h1 =>
         exact absurd b3 h1.code
-      | map h4 | noRoom h4 | unmap h4 | send h4 | exit h4 | joined _ _ _ h4 | started _ _ _ h4 | refused _ _ _ h4 =>
+      | map h4 | noRoom h4 | asked h4 | denied h4 | unmap h4 | send h4 | exit h4 | joined _ _ _ h4
+        | started _ _ _ h4 | refused _ _ _ h4 =>
         exact (no h4 (by decide) (by decide)).elim
       | look h4 _ h5 | miss h4 _ h5 | wait h4 h5 | intr h4 h5 =>
         cases hc.symm.trans h4.arg
@@ -156,7 +158,8 @@ theorem Cast.Turn.lends (h : Z.Turn img os hw Q s e s' γ γ' k o μ ν t t') (h
     cases ha with
     | held h2 | drop h2 | given h2 | enter h2 | leave h2 | lent h2 | lock _ h2 | unlock _ h2 =>
       cases h1.symm.trans h2.ann
-    | map h2 | noRoom h2 | unmap h2 | send h2 | look h2 | miss h2 | wait h2 | intr h2 | exit h2 | joined _ _ _ h2
+    | map h2 | noRoom h2 | asked h2 | denied h2 | unmap h2 | send h2 | look h2 | miss h2 | wait h2 | intr h2
+      | exit h2 | joined _ _ _ h2
       | started _ _ _ h2 | refused _ _ _ h2 => cases h1.symm.trans h2.ann
     | noted h3 h4 h5 =>
       cases h1.symm.trans h3.ann

@@ -27,6 +27,7 @@ theorem leads_over {I : Img} {T : Mid → Due → Pt → Prop} (hT : ∀ u d p, 
     cases h with
     | go _ _ _ h | lent _ _ _ _ h => exact ih _ _ _ (h ⟨false, false, false, false, false, false⟩)
     | noted _ _ h => cases h <;> rfl
+    | asked _ _ _ h => exact ih _ _ _ (h 0 0)
     | held _ _ h | drop _ _ h | send _ _ _ _ _ _ _ h | exit _ _ _ _ h => exact h.source
     | given _ _ _ h | enter _ _ _ _ h | leave _ _ _ h => exact ih _ _ _ h
     | map _ _ _ _ _ _ h | look _ _ _ _ _ h | wait _ _ _ _ _ h => exact h.choose_spec.1.source

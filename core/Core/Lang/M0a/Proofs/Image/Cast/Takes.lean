@@ -82,7 +82,8 @@ theorem Cast.At.waitless {T : Mid → Due → Pt → Prop} {g : Tale} (O : Z.Ok 
   cases ht with
   | go h1 h2 | lent _ h1 h2 => exact (go h1 h2).elim
   | held h1 | drop h1 | given h1 | enter h1 | leave h1 | noted _ h1 => exact (go h1 rfl).elim
-  | map _ h1 | unmap _ h1 | send _ h1 | look _ h1 | wait _ _ h1 | exit _ h1 => exact nomatch h1.symm.trans h3
+  | map _ h1 | unmap _ h1 | send _ h1 | look _ h1 | wait _ _ h1 | exit _ h1
+    | asked _ _ h1 => exact nomatch h1.symm.trans h3
 
 /-- **A move of the lines** of context `c` is a step of the books, and of what the thread tells. -/
 theorem Cast.At.takes (O : Z.Ok img os hw W) (h : Z.At W os c J u d p σ) (hu : Relation.ReflTransGen Hush u₀ u)
@@ -160,7 +161,7 @@ theorem Cast.At.takes (O : Z.Ok img os hw W) (h : Z.At W os c J u d p σ) (hu : 
       (fun h10 => nomatch h2.symm.trans h10) fun h10 => nomatch h2.symm.trans h10
   | look h1 h2 h3 h4 h5 h6 =>
     have a := hT.asks O hc h1 h2 h3
-    refine hT.calls O hc hK h1 (.inr (.inr h2)) (fun h10 => nomatch h2.symm.trans h10)
+    refine hT.calls O hc hK h1 (.inr (.inr (.inl h2))) (fun h10 => nomatch h2.symm.trans h10)
       (fun r c' e σ' h10 hT' hK' => ?_) (fun _ c' e σ' hT' hK' => ?_) fun h10 => nomatch h2.symm.trans h10
     · obtain ⟨v, h11, h12⟩ := h5 r h10
       have h13 := h11
@@ -199,5 +200,17 @@ theorem Cast.At.takes (O : Z.Ok img os hw W) (h : Z.At W os c J u d p σ) (hu : 
     exact hT.step O hc hK h1 rfl h6 nofun nofun fun fr σ' hT' hK' =>
       Cast.Fed.past hK.unhurried h3 hu (.noted (hT.bears O hc h1 nofun) hT.reg.symm h2) (hN.noted h2) hc (h5 ▸ hT')
           (h4 ▸ hK')
+  | asked _ h1 h2 h3 h4 =>
+    have a := hT.asks O hc h1 h2 rfl
+    refine hT.calls O hc hK h1 (.inr (.inr (.inr h2))) (fun h => nomatch h2.symm.trans h)
+      (fun r c' e σ' h5 hT' hK' => ?_) (fun h => nomatch h2.symm.trans h) fun h => nomatch h2.symm.trans h
+    have h6 := answer_rax hT' rfl h5
+    by_cases h7 : r = committed
+    · subst h7
+      exact Cast.Fed.past hK.unhurried (h3 c' e) hu (.asked a h6) hN hc hT' hK'
+    · obtain ⟨v, h8, h9⟩ := h4
+      obtain ⟨_, _, h10, h11⟩ := h8.keeps
+      exact Cast.Fed.past hK.unhurried (h9 r c' e h5 h7) hu (.denied a (h6 ▸ h7) h8) (hN.denied h8) hc (h11 ▸ hT')
+        (h10 ▸ hK')
 
 end Gabbro.Core.Lang.M0a.OnS

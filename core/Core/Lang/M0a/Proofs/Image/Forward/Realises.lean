@@ -41,7 +41,8 @@ namespace Forward
 variable {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {u : CSys} {r : Ref.Run}
   {Q : List (Option Deed) → Mid → Prop} {l : List (Option Deed)} {P : CSys → Prop}
 
-theorem Soon.ended (h : Soon code decl hw P u) (h' : ∀ u, P u → u.ref.ended 0 = false) : u.ref.ended 0 = false := by
+theorem Soon.ended (h : Soon code decl hw 0 .alone P u) (h' : ∀ u, P u → u.ref.ended 0 = false) :
+    u.ref.ended 0 = false := by
   cases h with
   | here h => exact h' _ h
   | act _ h => exact h

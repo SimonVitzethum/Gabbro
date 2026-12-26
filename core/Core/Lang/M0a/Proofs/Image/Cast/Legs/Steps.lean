@@ -96,7 +96,10 @@ theorem Cast.Acts.tells (ha : Z.Acts img Q μ ν o T T') (h : Z.Tells T x) :
       | free _ hr _ =>
         exact ⟨[], fun _ => (h rfl).act (.free hr), nofun⟩
   | exit _ _ _ _ h1 => exact step h1 h
-  | given | enter | leave | unmap | lent => exact ⟨[], by rw [List.append_nil]; exact h, nofun⟩
+  | denied _ _ hu =>
+    cases hu with
+    | place _ hd => exact ⟨_, fun _ => (h rfl).act (.more hd), fun p hp => by cases List.mem_singleton.mp hp⟩
+  | given | enter | leave | unmap | lent | asked => exact ⟨[], by rw [List.append_nil]; exact h, nofun⟩
   | lock _ _ hd | unlock _ _ hd =>
     exact ⟨_, fun _ => (h rfl).act (.more hd), fun p hp => by cases List.mem_singleton.mp hp⟩
   | started => exact ⟨_, fun _ => (h rfl).act (.more .started), fun p hp => by cases List.mem_singleton.mp hp⟩

@@ -125,7 +125,7 @@ theorem _root_.Gabbro.Core.Lang.M0a.OnS.Cast.Acts.gives {l : Nat} (h : Z.Acts im
     exact ⟨_, _, _, _, _, _, _, _, _, _, h1, h2, h3, h4, rfl, rfl, rfl⟩
   | noted h1 _ h2 => exact absurd (Option.some.inj (h1.ann.symm.trans hr)) h2.no_release
   | held h1 | drop h1 | given h1 | enter h1 | leave h1 | lent h1 | lock _ h1 => cases h1.ann.symm.trans hr
-  | map h1 | noRoom h1 | unmap h1 | send h1 | look h1 | miss h1 | wait h1 | intr h1 | exit h1 =>
+  | map h1 | noRoom h1 | asked h1 | denied h1 | unmap h1 | send h1 | look h1 | miss h1 | wait h1 | intr h1 | exit h1 =>
     cases h1.ann.symm.trans hr
   | started _ _ _ h1 | refused _ _ _ h1 | joined _ _ _ h1 => cases h1.ann.symm.trans hr
 
@@ -203,6 +203,12 @@ theorem _root_.Gabbro.Core.Lang.M0a.OnS.Cast.Acts.keeps (hG : G.Ok code decl hw 
       rfl)⟩
   | @noRoom c J u v n h4 _ hu =>
     exact ⟨_, _, v, [], go hl hu nofun nofun, on hu.goes_on nofun, .refl, rfl, none_ _, h4.plain H (.inl rfl)⟩
+  | asked h4 => exact ⟨_, _, _, [], rest, stay, hl, rfl, none_ _, h4.plain H (.inr (.inr (.inr (.inr rfl))))⟩
+  | @denied c d J u v h4 _ hu =>
+    refine ⟨[], [], v, [], ?_, on hu.keeps.2.1 nofun, .refl, rfl, none_ _, h4.plain H (.inr (.inr (.inr (.inr rfl))))⟩
+    refine h.follows hG hO hP hpw hst hl hu.keeps.1 fun {X σ' b} h5 h6 h0 => ?_
+    exact (Follows.of (ev := [.room 1 false]) (stays_one nofun) fair_nil
+      (h5.refuses hG ((h6 c).mpr hst) (upd_at ..) hu)).mono fun _ h => h.trans h0
   | unmap h4 => exact ⟨_, _, _, [], rest, stay, hl, rfl, none_ _, h4.plain H (.inr (.inr (.inl rfl)))⟩
   | @send c J u v q x h4 h5 h6 _ h7 hu =>
     exact ⟨_, _, v, [], go hl hu nofun nofun, on hu.goes_on nofun, .refl, rfl, none_ _, h4.sends H h5 h6 h7⟩
@@ -257,7 +263,7 @@ theorem _root_.Gabbro.Core.Lang.M0a.OnS.Cast.Acts.keeps (hG : G.Ok code decl hw 
         ((h5'.at_ hst' hg (upd_at ..) rfl).joins hG (h5'.lawful hG hst' (upd_at ..)) rfl hg ?_)
       rw [h5'.scene.over _ ((h6' _).mpr g1), show upd L 0 _ (R.num x) = L (R.num x) from if_neg h5]
       exact g2
-    · have : Reveals img os hs μ ν .on 0 [] _ := h6.plain H (.inr (.inr (.inr rfl)))
+    · have : Reveals img os hs μ ν .on 0 [] _ := h6.plain H (.inr (.inr (.inr (.inl rfl))))
       rwa [show ((some (Gabbro.Core.S.SOp.join .rcx)).map fun o => o.read μ.t).bind sMarkOf = some (12, R.num x) from
         congrArg (fun x => some (12, x)) h7] at this
   | @exit c J u v d h4 h5 h6 _ hu hv =>

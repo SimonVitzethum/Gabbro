@@ -138,7 +138,8 @@ theorem Cast.no_stop : ¬ tr.stops img i j := fun ⟨_, _, n, _, _, _, _, hq, h1
     cases ha with
     | held h4 | drop h4 | given h4 | enter h4 | leave h4 | lent h4 | noted h4 | lock _ h4 | unlock _ h4 =>
       exact h4.code h3
-    | map h4 | noRoom h4 | unmap h4 | send h4 | look h4 | miss h4 | wait h4 | intr h4 | exit h4 | joined _ _ _ h4
+    | map h4 | noRoom h4 | asked h4 | denied h4 | unmap h4 | send h4 | look h4 | miss h4 | wait h4 | intr h4
+      | exit h4 | joined _ _ _ h4
       | started _ _ _ h4 | refused _ _ _ h4 => exact absurd (h2.symm.trans h4.num) (by decide)
   · exact h4.1.2 h3
 

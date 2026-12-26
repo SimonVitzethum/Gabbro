@@ -71,7 +71,8 @@ theorem Cast.Turn.hears (O : Z.Ok img os hw Q) (F : Z.Fresh) (h : Z.Turn img os 
       cases ha with
       | held h1 | drop h1 | given h1 | enter h1 | leave h1 | lent h1 | noted h1 | lock _ h1 | unlock _ h1 =>
         exact absurd b3 h1.code
-      | map h4 | noRoom h4 | unmap h4 | send h4 | exit h4 | joined _ _ _ h4 | started _ _ _ h4 | refused _ _ _ h4 =>
+      | map h4 | noRoom h4 | asked h4 | denied h4 | unmap h4 | send h4 | exit h4 | joined _ _ _ h4
+        | started _ _ _ h4 | refused _ _ _ h4 =>
         exact (no h4 (by decide) (by decide)).elim
       | look h4 _ h5 =>
         cases hc.symm.trans h4.arg

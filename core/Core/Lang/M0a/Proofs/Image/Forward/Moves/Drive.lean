@@ -116,7 +116,7 @@ theorem drive (H : Host I img os hw) (W : Willing I os) (h : Leads I T u d p) : 
       obtain ⟨tr', t'', s'', d', N, h4, h5, h6, h7, h8⟩ := ih _ _ _ (ht fr) hu h2 (h3 _ _ hr)
       exact ⟨_, t'', s'', d', _, h1.trans h4, by rw [ho, h5, List.append_assoc], h6, h7, h8 ∘ hg⟩
     cases h with
-    | lent hy | noted hy => exact absurd H.alone.yard hy
+    | lent hy | noted hy | asked hy => exact absurd H.alone.yard hy
     | go hc hi ha ht => exact go hc hi (fun g h => by subst h; exact ha) ht rfl A.maps id
     | held _ _ h | drop _ _ h | send _ _ _ _ _ _ _ h | exit _ _ _ _ h => exact absurd h no
     | map _ _ _ _ _ _ h | look _ _ _ _ _ h | wait _ _ _ _ _ h => exact absurd h.choose_spec.1 no

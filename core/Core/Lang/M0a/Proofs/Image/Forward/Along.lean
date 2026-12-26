@@ -30,7 +30,7 @@ theorem none_asks (h : ∀ c q, Step.ask c q ∉ r) : ∀ c q, Step.ask c q ∈ 
 /-- One instruction of a program on the way to a line. -/
 theorem did_going (F : Follower c o Q) (hc : Calm decl hw) (hn : Names ρ t W)
     {m : Mid} (hq : Q l m) (hv : m.over = false)
-    (hs : Soon code decl hw (Line code decl hw ρ t W m) u)
+    (hs : Soon code decl hw 0 .alone (Line code decl hw ρ t W m) u)
     (hr : (since l).Of u.ref) (hd : Did code hw u i x e v) :
     Onward code decl hw ρ t W Q l r (CEv.emit e) v := by
   obtain ⟨m, hq, hv, h | ⟨R, B, L, a, k, K, rfl, h⟩⟩ := poised F hn hq hv hs

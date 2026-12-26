@@ -108,6 +108,6 @@ theorem image_kept {t : String} (ht : M.accepts t) {hw : S.SHw} (hh : M.hwOkS t 
   · obtain ⟨⟨⟨s', h1⟩, h2⟩, _⟩ := hrun
     have h := (prog_seen M hr ho hp hos hh h1 h2).effect (prog_host M hr ho hp hos hh).exits hq
     exact .imp_right (.imp_right (.imp_right (.imp_right (.imp_right (.imp_right (.imp_right (.imp_right
-      (.imp_right .inl)))))))) h
+      (.imp_right (.imp_right .inl))))))))) h
 
 end Gabbro.Core.Lang.M0a.OnS

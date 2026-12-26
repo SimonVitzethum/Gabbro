@@ -122,6 +122,9 @@ structure SysIO where
   awaits : Nat → List Nat → Option Nat := fun _ _ => none
   /-- The calls that read the time, of the clock their first argument names (`OsOk.timeForward`). -/
   times : Nat → Bool := fun _ => false
+  /-- The calls that ask for the memory behind a range the program has, with the range: the answer says whether it is
+      there. Such a call maps nothing and gives nothing back. -/
+  commits : Nat → List Nat → Option (Nat × Nat) := fun _ _ => none
   /-- The bytes of a page: the host maps memory in whole pages. -/
   pageBytes : Nat
 

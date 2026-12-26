@@ -69,7 +69,7 @@ theorem Alive.goes_on (H : Host I img os hw) (h : Bound I u d t s) (hd : t.done 
     obtain rfl := hcode hc
     exact h.goes H.told hd he hs h1 h2 h3 h4 hk hT hl
   cases ht with
-  | lent hy | noted hy => exact absurd H.alone.yard hy
+  | lent hy | noted hy | asked hy => exact absurd H.alone.yard hy
   | go hc hs _ hl => exact go hc hs hk hl
   | held hc _ hs hl => exact go hc rfl (hk.same hs.rooms_eq) fun _ => hl
   | @drop w _ _ _ _ b n hc _ hs _ hin hoff hl =>
@@ -97,7 +97,7 @@ theorem Alive.calls_on (H : Host I img os hw) (h : Bound I u d t s) (ht : Takes 
     exact Option.some.inj hi
   have move : ∀ {g n m}, I.code (ptOf t s).rip = some (.movRI g n, m) → False := fun hc => by cases hcode hc
   cases ht with
-  | lent hy | noted hy => exact absurd H.alone.yard hy
+  | lent hy | noted hy | asked hy => exact absurd H.alone.yard hy
   | go hc hs => rw [hcode hc] at hs; cases hs
   | held hc | drop hc | given hc | enter hc | leave hc => exact (move hc).elim
   | send _ hx =>

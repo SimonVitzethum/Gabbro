@@ -125,33 +125,55 @@ theorem same_breaks (hb : a.Breaks R) (h : Same L R R') (hg : a.gets ⊆ L) : a.
 
 variable {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {x v : CSys} {i : Instr}
   {y : Option Step} {e : Option CEv} {B : Nat → Nat} {L' : List (Nat × Nat)} {k : KCode} {K : List KCode}
+  {me : Ctx} {mo : Crowd}
+
+/-- A register a thin form gets is one it reads. -/
+theorem extra_reads {x : Extra} (on : x.on = true) {r : Nat} (hr : (false, r) ∈ x.gets) :
+    r ∈ (Atom.more x on).reads := by
+  rcases Extra.on_cases on with ⟨_, _, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, rfl⟩
+      | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, _, _, rfl⟩ <;>
+    simp only [Extra.gets, List.mem_cons, Prod.mk.injEq, true_and, Bool.false_eq_true, false_and, List.not_mem_nil,
+      or_false, reduceCtorEq] at hr <;>
+    simp only [Atom.reads, Extra.reads, List.mem_cons, List.not_mem_nil, or_false] <;>
+    first | exact hr | exact .inr hr
 
 /-- What comes of an instruction line, whatever the rooms are. -/
 structure Next' (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : Reg) (W : List Nat) (R' : Regs) (a : Atom)
-    (k : KCode) (K : List KCode) (x : CSys) (i : Instr) (y : Option Step) (S : Regs) (v : CSys) : Prop where
+    (k : KCode) (K : List KCode) (x : CSys) (i : Instr) (y : Option Step) (S : Regs) (v : CSys)
+    (me : Ctx := 0) (mo : Crowd := .alone) (M : Nat := 0) : Prop where
   instr : i = a.instr ρ
-  does : a.Does R' (shown x.ref (x.ctl 0) y i) S
-  line : ∀ B L', Line code decl hw ρ t W ⟨S, B, L', k, K, false⟩ v
-  reads : ∀ r, (false, r) ∈ a.gets → (x.ctl 0).reg (ρ r) = R'.num r
+  does : a.Does R' (shown x.ref (x.ctl me) y i me) S
+  line : ∀ B L', Line code decl hw ρ t W ⟨S, B, L', k, K, false⟩ v me mo M
+  reads : ∀ r, (false, r) ∈ a.gets → (x.ctl me).reg (ρ r) = R'.num r
 
-theorem line_next (hc : Calm decl hw) (hn : Names ρ t W)
-    (h : Line code decl hw ρ t W ⟨R', B, L', .atom a k, K, false⟩ x)
-    (hd : Did code hw x i y e v) (hs : a ≠ .stop) (hb : ¬ a.Breaks R')
-    (hpl : a.Plain := by exact trivial) :
-    ∃ S, Next' code decl hw ρ t W R' a k K x i y S v := by
-  obtain ⟨_, hl, R, L, hcar, hsame, hf⟩ := h
+/-- An instruction line of context `me`, one of many or alone. -/
+theorem next_line {M : Nat} (hc : Calm decl hw) (hn : Names ρ t W)
+    (h : Line code decl hw ρ t W ⟨R', B, L', .atom a k, K, false⟩ x me mo M)
+    (hd : Did code hw x i y e v me) (hs : a ≠ .stop) (hb : ¬ a.Breaks R')
+    (hy : i = a.instr ρ → ¬ Waits y) (hme : decl.outside me = false) (hf' : ∀ R, R.arr = R'.arr → R.mine = R'.mine →
+      R.key = R'.key →
+      (∀ r, (false, r) ∈ a.gets → R.num r = R'.num r) → a.Fit decl mo me R ∧ (mo = .many → InHand M me a R))
+    (hp : mo = .alone → a.Plain) :
+    ∃ S, Next' code decl hw ρ t W R' a k K x i y S v me mo M := by
+  obtain ⟨_, hl, R, L, hcar, hcov, hsame, hf⟩ := h
   dsimp only at hl hsame hf
   obtain ⟨h1, h2, h3⟩ := hl.atom
   have hi : i = a.instr ρ := Option.some.inj (hd.instr.symm.trans h1)
   subst hi
-  rcases did hc hn hs h2 hcar (hd.acts' (hd.awake hpl)) (hf := .off hpl) (hb0 := (absurd hpl ·)) with
+  obtain ⟨hfit, hin⟩ := hf' R hsame.arr hsame.mine hsame.key fun r hr => hsame.num r (hf.1.1 hr)
+  have ha := hd.acts' (hy rfl)
+  rcases did hc hn hs h2 hcar ha (hf := hfit) (hb0 := fun hq => (hcov (by
+    cases mo with
+    | alone => exact absurd (hp rfl) hq
+    | many => rfl)).bare) with
     ⟨S, h4, h5, h6⟩ | h4
   · obtain ⟨S', h7, h8⟩ := same_does h4 hsame hf.1.1
-    refine ⟨S', rfl, h7, fun B L' => ⟨rfl, by rw [h6]; exact h3, S, _, h5, h8, hf.1.2, fun m hm =>
+    refine ⟨S', rfl, h7, fun B L' => ⟨rfl, by rw [h6]; exact h3, S, _, h5, fun hm =>
+      did_covers hc hn h2 hcar (hcov hm) (hin hm) h4 ha hfit, h8, hf.1.2, fun m hm =>
       (hf.2 m hm).mono (List.subset_append_right _ _)⟩, fun r hr => ?_⟩
     refine (hcar.num r (h2 r (List.mem_append_right _ ?_))).trans (hsame.num r (hf.1.1 hr))
     cases a with
-    | more => exact hpl.elim
+    | more x on => exact extra_reads on hr
     | load x g j | store g j w | allocS g s w | free g | send z w c | ask z | take m p | assert j =>
       simp only [Atom.gets, List.mem_cons, Prod.mk.injEq, true_and, Bool.false_eq_true, false_and, List.not_mem_nil,
         or_false, reduceCtorEq] at hr <;>
@@ -159,6 +181,14 @@ theorem line_next (hc : Calm decl hw) (hn : Names ρ t W)
       first | exact hr | exact .inr hr | (rcases hr with hr | hr <;> [exact .inr (.inl hr); exact .inr (.inr hr)])
     | present | payload | stop => cases hr
   · exact absurd (same_breaks h4 hsame hf.1.1) hb
+
+theorem line_next (hc : Calm decl hw) (hn : Names ρ t W)
+    (h : Line code decl hw ρ t W ⟨R', B, L', .atom a k, K, false⟩ x)
+    (hd : Did code hw x i y e v) (hs : a ≠ .stop) (hb : ¬ a.Breaks R')
+    (hpl : a.Plain := by exact trivial) :
+    ∃ S, Next' code decl hw ρ t W R' a k K x i y S v :=
+  next_line hc hn h hd hs hb (fun hi => by subst hi; exact hd.awake hpl) hc.main
+    (fun _ _ _ _ _ => ⟨.off hpl, nofun⟩) fun _ => hpl
 
 /-- After the event `e` the program is before the next line, and `d` is what it showed. -/
 structure Moved (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t : Reg) (W : List Nat) (u : Mid) (x : CSys)

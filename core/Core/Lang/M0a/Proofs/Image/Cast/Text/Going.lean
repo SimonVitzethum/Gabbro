@@ -39,7 +39,7 @@ theorem Cast.awake (H : Hosted img os hw) (hn : ∀ c, ¬ (Z.img c).waits) {P : 
     · generalize ({ k.tale with line := v } : Tale) = g' at h2
       cases h2 with
       | wait _ _ h3 => exact hn _ h3
-      | map h3 | noRoom h3 | unmap h3 | send h3 | look h3 => exact nomatch h3.num.symm.trans h0
+      | map h3 | noRoom h3 | asked h3 | denied h3 | unmap h3 | send h3 | look h3 => exact nomatch h3.num.symm.trans h0
       | started _ _ _ h3 | refused _ _ _ h3 | joined _ _ _ h3 => exact nomatch h3.num.symm.trans h0
       | held h3 | drop h3 | given h3 | enter h3 | leave h3 | lent h3 | noted h3 => exact h3.code hc
       | lock _ h3 | unlock _ h3 => exact h3.code hc

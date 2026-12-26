@@ -125,7 +125,7 @@ theorem Going.progresses (H : Going img os hw W G tag g) : Progresses img os hw 
         Reached (prefixOf st lb (m + 1)) img os hw W G tag R S' D' B' (st (m + 1)) ∧
         R.of (st (m + 1)) = R₀.of (st m₀) ∧ Rests R os (st m) (lb m) (st (m + 1)) S S' := fun {m R S D B} hm h h1 => by
     have hm' := Nat.le_trans hm₀ hm
-    obtain ⟨R', S', D', B', h2, h3 | ⟨rfl, h3⟩⟩ := h.next H (hrun.2.1 m) (tame hm' h) <;>
+    obtain ⟨R', S', D', B', h2, h3 | ⟨rfl, h3⟩, _⟩ := h.next H (hrun.2.1 m) (tame hm' h) <;>
       rw [← prefixOf_succ] at h2
     · exact absurd (h1 ▸ h3) (hmin _ ⟨m + 1, Nat.le_succ_of_le hm', R', S', D', B', h2, rfl⟩)
     · exact ⟨S', D', B', h2, same h1 h3, h3⟩

@@ -76,8 +76,8 @@ abbrev Cast.Way (Z : Cast) (c : Nat) (u : Mid) (d : Due) (p : Pt) : Prop :=
 
 /-- What the locks of a program need: their words lie apart from everything else, the sites are these words and the
     places, the templates know them, and the lines take each lock in the order of the ranks, give back only what they
-    hold, and hold none where they wait for a context and at their end. Lock 0, the gate, has no place the lines name. No address reaches the words of a
-    number the program has no lock for. -/
+    hold, and hold none where they wait for a context and at their end. Lock 0, the gate, has no place the lines name.
+    No address reaches the words of a number the program has no lock for. -/
 structure Cast.Latched (Z : Cast) (W : Sites) : Prop where
   under : ∀ x, Z.Has x → ownWord ≤ Z.latch x ∧ Z.latch x < Z.top ∧ 8 * Z.latch x < 2 ^ 64
   lands : ∀ x, Z.Has x → ∀ c, Z.mem c → Z.latch x < (Z.img c).base ∨ (Z.img c).base + (Z.img c).own ≤ Z.latch x
@@ -348,6 +348,12 @@ theorem Notes.keeps {o : S.SOp} (h : Notes I p u o v) :
   | more hd hs => cases hs <;> cases hd <;> exact ⟨rfl, rfl, rfl⟩
   | free => exact ⟨rfl, rfl, rfl⟩
 
+/-- A refused room changes neither, and the lines go on. -/
+theorem Refuses.keeps (h : Refuses I u v) :
+    u.over = false ∧ v.over = false ∧ v.regs.mine = u.regs.mine ∧ v.rooms = u.rooms := by
+  cases h with
+  | place _ hd => cases hd; exact ⟨rfl, rfl, rfl, rfl⟩
+
 theorem hushes_mine (h : Relation.ReflTransGen Hush u v) : v.regs.mine = u.regs.mine := by
   induction h with
   | refl => rfl
@@ -368,6 +374,11 @@ theorem Cast.Knows.step {e : Option Deed} (h : Z.Knows c J u) (hs : u.Step e v) 
   exact ⟨t', h3.trans h1, h4⟩
 
 theorem Cast.Knows.noted {o : S.SOp} (h : Z.Knows c J u) (hs : Notes I p u o v) : Z.Knows c J v := fun _ => by
+  obtain ⟨t, h1, h2⟩ := h hs.keeps.1
+  obtain ⟨t', h3, h4⟩ := hs.obeys h2
+  exact ⟨t', h3.trans h1, h4⟩
+
+theorem Cast.Knows.denied (h : Z.Knows c J u) (hs : Refuses I u v) : Z.Knows c J v := fun _ => by
   obtain ⟨t, h1, h2⟩ := h hs.keeps.1
   obtain ⟨t', h3, h4⟩ := hs.obeys h2
   exact ⟨t', h3.trans h1, h4⟩

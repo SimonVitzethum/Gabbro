@@ -135,10 +135,19 @@ theorem clear_extra (y : Yard) (a : SCode) {c : SCode} (h : scan false c = true)
     rw [List.length_append]
     exact Nat.le_trans (Nat.le_of_ble_eq_true rfl) (Nat.le_add_right 8 _)
   | allocL b s =>
-    show Clear a (((y.cell b).map (placeI · s b)).getD []) c
+    show Clear a (((y.cell b).map (placeI · s b a.length)).getD []) c
     cases y.cell b with
     | none => exact clear_none rfl
-    | some _ => exact clear_none (List.filterMap_cons_none (goes_putI .rax none s))
+    | some d =>
+      intro t ht
+      have h1 : (placeI d s b a.length).filterMap goes = [a.length + 13] :=
+        congrArg (_ :: ·) (List.filterMap_cons_none (goes_putI .rax none s))
+      replace ht : t ∈ (placeI d s b a.length).filterMap goes := ht
+      rw [h1] at ht
+      rw [List.mem_singleton.mp ht]
+      refine lands_in (c := placeI d s b a.length ++ c) ?_ ((scan_putI (.inl rfl) s).trans h)
+      rw [List.length_append]
+      exact Nat.le_trans (Nat.le_succ 13) (Nat.le_add_right 14 _)
   | share _ d | grant _ d => exact clear_none (List.filterMap_cons_none (goes_getI .rcx none d))
   | _ => exact clear_none rfl
 

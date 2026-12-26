@@ -63,7 +63,8 @@ theorem Cast.Acts.seals (L : Z.Latched Q) (P : Z.Plots ls) (E : Z.Settled g) (ha
   | @leave c J u r d1 d2 d3 =>
     cases h.symm.trans d1.ann
     exact ⟨c, E.mem, d3, d2⟩
-  | map d1 | noRoom d1 | unmap d1 | send d1 | look d1 | miss d1 | wait d1 | intr d1 | exit d1 | started _ _ _ d1
+  | map d1 | noRoom d1 | asked d1 | denied d1 | unmap d1 | send d1 | look d1 | miss d1 | wait d1 | intr d1
+    | exit d1 | started _ _ _ d1
     | refused _ _ _ d1 => cases h.symm.trans d1.ann
   | noted d1 d2 d3 =>
     cases h.symm.trans d1.ann

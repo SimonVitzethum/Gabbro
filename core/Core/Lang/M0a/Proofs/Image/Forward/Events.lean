@@ -123,12 +123,13 @@ structure Hears (decl : Decl) (hw : Hw) (u : CSys) (m : Msg) (e : Option CEv) (v
   received : v.ref.received = u.ref.received ++ [(0, m)]
   ref : v.ref = goOn e u.ref
 
-/-- The program executes `i`, whose reference step is `x`. -/
-structure Did (code : Code) (hw : Hw) (u : CSys) (i : Instr) (x : Option Step) (e : Option CEv) (v : CSys) : Prop where
-  ended : u.ref.ended 0 = false
-  instr : code.instr (u.ctl 0).pc = some i
-  acts : ∃ d tl rd, Exec hw u.ref 0 ((u.ctl 0).atJoin code) d tl i x (v.ctl 0) ∧
-    v.ref = Step.apply (applyOpt u.ref x) (.tick 0 d rd) ∧ ∃ b cell w, e = some (.act 0 x b d cell w rd)
+/-- Context `me` executes `i`, whose reference step is `x`. -/
+structure Did (code : Code) (hw : Hw) (u : CSys) (i : Instr) (x : Option Step) (e : Option CEv) (v : CSys)
+    (me : Ctx := 0) : Prop where
+  ended : u.ref.ended me = false
+  instr : code.instr (u.ctl me).pc = some i
+  acts : ∃ d tl rd, Exec hw u.ref me ((u.ctl me).atJoin code) d tl i x (v.ctl me) ∧
+    v.ref = Step.apply (applyOpt u.ref x) (.tick me d rd) ∧ ∃ b cell w, e = some (.act me x b d cell w rd)
 
 theorem event_cases {e : Option CEv} (hc : Calm decl hw) (hu : World decl hw.pageWords u.ref)
     (h : CStep code decl hw u e v) (hn : ¬ Crash e) :
@@ -182,22 +183,23 @@ theorem event_cases {e : Option CEv} (hc : Calm decl hw) (hu : World decl hw.pag
   | undSet _ h => exact (ff hc.undeclared h).elim
   | restore h => exact (ff hc.restore h).elim
 
-variable {i : Instr} {x : Option Step} {e : Option CEv}
+variable {i : Instr} {x : Option Step} {e : Option CEv} {me : Ctx}
 
-theorem Did.event (h : Did code hw u i x e v) : ∃ b d cell w rd, e = some (.act 0 x b d cell w rd) :=
+theorem Did.event (h : Did code hw u i x e v me) : ∃ b d cell w rd, e = some (.act me x b d cell w rd) :=
   let ⟨d, _, rd, _, _, b, cell, w, h1⟩ := h.acts
   ⟨b, d, cell, w, rd, h1⟩
 
 /-- A line waits for no lock. -/
-theorem Did.awake {a : Atom} {ρ : Nat → Reg} (h : Did code hw u (a.instr ρ) x e v)
+theorem Did.awake {a : Atom} {ρ : Nat → Reg} (h : Did code hw u (a.instr ρ) x e v me)
     (hpl : a.Plain := by exact trivial) : ¬ Waits x := fun hx => by
   obtain ⟨d, tl, rd, h1, _⟩ := h.acts
-  generalize v.ctl 0 = l at h1
+  generalize v.ctl me = l at h1
   cases a with
   | more x on => exact hpl.elim
   | _ => cases h1 <;> exact hx
 
-theorem Did.acts' (h : Did code hw u i x e v) (hx : ¬ Waits x) : Acts code hw u i (shown u.ref (u.ctl 0) x i) v :=
+theorem Did.acts' (h : Did code hw u i x e v me) (hx : ¬ Waits x) :
+    Acts code hw u i (shown u.ref (u.ctl me) x i me) v me :=
   let ⟨d, tl, rd, h1, h2, _⟩ := h.acts
   ⟨d, tl, x, rd, h1, h2, rfl, hx⟩
 
