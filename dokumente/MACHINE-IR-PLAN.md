@@ -1,17 +1,17 @@
-# GIR: the IR and the verification route of the full Gabbro compiler
+# GIR: the IR and the machine layer of the end compiler
 
-**Approved design.** GIR is the IR of the later compiler written in Gabbro, built by the seed chain on
-the model in `core/` ([PLAN-SELF-HOSTING.md](PLAN-SELF-HOSTING.md) §2). The order of work is §12.
+GIR is the IR of the end compiler `gkomp`, which is written in Gabbro (steps E1 to E5 of
+[PERFECT-MODEL.md](PERFECT-MODEL.md) §8). The bootstrap (`translate`, C1) does not use it. How the theorems here join
+those of the source language and of S is PERFECT-MODEL §8.4.
 
 ## 1. Fixed design decisions
 
 1. **No refinement and no translation validation.** Nothing is checked per compilation and refused. Every pass,
    register allocation and scheduling included, has a logic proof.
-2. **Every optimisation is proved in Lean over the generic model**, as program logic of the compiler.
-3. **A pass proof is independent of M.** Its correctness comes from a Lean proof over the generic
-   model, not from a measurement run.
-4. **The emitter is proved, for every program.** M only measures on processors whether the rows of a target table are
-   what the hardware does; it proves nothing about the compiler.
+2. **Every optimisation is proved in Lean**, once, for every program it is given.
+3. **A pass proof speaks about the semantics of GIR alone**, never about a measurement.
+4. **The emitter is proved, for every program.** The tests M (§9) measure on processors whether the rows of a target
+   table are what the hardware does; they prove nothing about the compiler and are a premise of nothing.
 5. **Extreme optimisations on every CPU architecture**, special instructions included.
 6. **A GIR operation is not a real instruction.** GIR is one powerful, architecture-neutral IR that expresses
    nearly every real instruction by several of its own operations. Real instructions are assigned to *cells* of
@@ -19,29 +19,25 @@ the model in `core/` ([PLAN-SELF-HOSTING.md](PLAN-SELF-HOSTING.md) §2). The ord
 7. **An SSA IR is allowed.**
 8. **Length-parametric vectors** (SVE, RVV) are in the types from the start; their cells and passes follow the
    fixed-width ones.
-9. **Privileged and boot cells** use the same mechanism and are part of the first x86-64 table the kernel gate
-   needs ([PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) §3, K2); M measures their rows on a bare-metal harness,
-   since user-mode M cannot run them, under the model of [LOW-LEVEL-SYNTAX-PLAN.md](LOW-LEVEL-SYNTAX-PLAN.md).
+9. **Privileged and boot cells** use the same mechanism and are part of the first x86-64 table a kernel needs
+   ([PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) §4, N1); M measures their rows on a bare machine, since a user
+   program cannot run them.
 
 ## 2. The pipeline
 
 | Stage | What happens | Who carries its correctness |
 |---|---|---|
-| source → **GIR** | lowering into neutral SSA micro-operations | `lower_ok`, generic over programs (Lean) |
+| source → core text → **GIR** | `lower` of the model, then neutral SSA micro-operations | `lower_ok`, generic over programs (Lean) |
 | GIR → GIR | every optimisation | one generic pass proof per pass in Lean: `Beh(pass P) = Beh(P)` |
 | GIR → **tiled GIR** | the program is cut into cells; values get abstract locations; cells get an order | `tile_ok`, `assign_ok`, `schedule_ok`, generic in the target table |
-| tiled GIR → bytes | each cell is replaced by the bytes the target table assigns | the emitter's shape contract, M, and the assumption `Hardware T` |
+| tiled GIR → bytes | each cell is replaced by the bytes the target table assigns | `emit_ok` under the assumption `Hardware T` |
 
 There is ONE IR and ONE semantics. No operation, no pass and no proof is specific to an architecture. An
 architecture is a table of data (§7) plus a run of M on its CPUs (§9).
 
-**Three things are kept apart** and must never be mixed:
-
-| Question | Answered by | Never by |
-|---|---|---|
-| Is this transformation of the program right? | a logic proof in Lean over the generic model | tests, M, a per-compilation check |
-| Are these bytes the cell they stand for? | M on the CPU, under `Hardware T` | a CPU model, a proof about instructions |
-| Is the pass proof itself right? | a Lean proof over the generic model, checked by the Lean kernel | M |
+Whether a transformation is right is answered by its proof over `gir_sem`. Whether bytes are the cell they stand for is
+what the row says, a named assumption that M tests; for the instructions of x86-64 that S has it is also proved
+(`hardwareX86_in_S`).
 
 ## 3. No undefined behaviour, facts instead
 
@@ -60,11 +56,11 @@ rules). Gabbro does not need it: the source checker and the pass proofs *prove* 
   | non-aliasing of two accesses | a pair of accesses | region disjointness, ownership |
   | trip-count bound, measure | a loop | `decreases`, loop bounds |
   | purity, effect set | a call | `effects` clauses |
-  | invariant | a region or table | proved invariants, program logic proved in Lean over the generic model |
+  | invariant | a region or table | invariants the checker decided |
 
-- **`FaktenGueltig P`** (a Lean `Prop`): every fact of `P` holds in every run of `P`. A program with a false fact
+- **`FactsHold P`** (a Lean `Prop`): every fact of `P` holds in every run of `P`. A program with a false fact
   is not ill-behaved, it is not well-formed; no pass may produce one.
-- **Every pass preserves `FaktenGueltig`.** A pass that cannot keep a fact drops it. A pass that adds a fact
+- **Every pass preserves `FactsHold`.** A pass that cannot keep a fact drops it. A pass that adds a fact
   proves it.
 
 ## 4. GIR
@@ -109,14 +105,14 @@ GIR has **no flags, no registers, no addressing modes, no instruction mnemonics*
 - **Graph.** Functions of basic blocks with block parameters. A call carries its contract and effect summary, so
   inlining and interprocedural passes read what the checker read.
 - **Memory.** Byte-addressed; endianness from the target profile; an address is the pair (space, byte) of the goal
-  theorem's `speicherAdressen`. Memory is in SSA form **per region**: every access threads its region's memory
-  token. Accesses to different regions are independent by construction and need no alias analysis.
-- **Access classes.** `plain` (race-free by `RennfreiBis`, so sequential reasoning is valid), `atomic ord` (a
+  theorem. Memory is in SSA form **per region**: every access threads its region's memory token. Accesses to different
+  regions are independent by construction and need no alias analysis.
+- **Access classes.** `plain` (race-free by the race leg, so sequential reasoning is valid), `atomic ord` (a
   barrier for reordering), `device` (never duplicated, removed or reordered), `stack`.
 - **Observable events:** system calls, atomic and device accesses, stores into shared regions, `else` exits, the
-  function result. `Beh(P)` is the set of event traces of `P` over machine B. Pure computation moves freely between
-  events; an `else` exit does not cross an event.
-- **Cost.** Every function carries its bound from `ZeitAb`. A pass proves `cost(P') ≤ bound` in the abstract cost
+  function result. `Beh(P)` is the set of event traces of `P`, stated over A and again over B. Pure computation moves
+  freely between events; an `else` exit does not cross an event.
+- **Cost.** Every function carries the bound the checker decided. A pass proves `cost(P') ≤ bound` in the abstract cost
   model, so the time guarantee survives optimisation.
 
 ### 4.4 Accelerators
@@ -178,14 +174,14 @@ compiler reads directly (`RDSEED`/`RDRAND`, `RNDR`, the RISC-V entropy source, a
 is uniform as soon as one source is uniform and independent of the others; the seed is recorded OUTSIDE the image
 (the build record), so the image does not reveal its own layout and the build stays reproducible from source and
 seed; debug builds use the fixed seed 0. The image is a function of source and seed alone, and the probability of
-every placement not fixed by a declared layout is bounded by `2^-k` (PLAN C13, `gabbro_diverse`).
+every placement not fixed by a declared layout is bounded by `2^-k` (`gabbro_diverse`).
 
 **Re-randomisation at run time.** An image can carry its cells, its relocation table and its stack maps, so that the
-program re-arranges its own code while it runs (`rerandomize code`, LOW-LEVEL-SYNTAX-PLAN §4.9, PLAN C14). A new
+program re-arranges its own code while it runs (`rerandomize code`, LOW-LEVEL-SYNTAX-PLAN §4.9). A new
 arrangement is one of the arrangements of the diversity above, drawn with a fresh seed, so its behaviour is the same
 by the same proofs; only the switch of the running threads at their safe points needs its own theorem. Cost: the
 equal-cost restriction keeps the optimiser's decisions; what remains is lost alignment and locality, measured per
-workload class against the performance target (C8).
+workload class against the target of §13.
 
 ## 6. Cells, tiling and locations
 
@@ -244,9 +240,9 @@ Row    = { cell        : a library cell with its operand classes,
   requirement of its profile; multi-versioning is several variants and a dispatcher written in GIR.
 - **ABI.** Calls, returns and system calls are cells whose rows carry `fixed` constraints from the checked ABI
   profile; nothing about a calling convention is in GIR.
-- **Oracles and atomics.** `rdtsc`, `cpuid`, `rdrand` are rows of oracle cells under a named assumption, as
-  `AxVertragO` at source level. `memoryModel` matters only for `atomic` cells: the table states which row
-  implements which ordering.
+- **Oracles and atomics.** `rdtsc`, `cpuid`, `rdrand` are rows of oracle cells under a named assumption, as the row of a
+  counter or of a random source at source level. `memoryModel` matters only for `atomic` cells: the table states which
+  row implements which ordering.
 - **Vendor neutrality.** A row may use only behaviour that every CPU of the architecture defines. M runs on
   several vendors for that reason.
 
@@ -257,16 +253,18 @@ proof is added.
 
 | Name | Statement | Proved |
 |---|---|---|
-| `gir_sem` | the small-step semantics of GIR over machine B, with `Beh` | definition, with satisfiability lemmas |
-| `lower_ok` | `Beh(lower S) = Beh(S)` for every accepted source program `S` | Lean, generic |
-| pass theorems | `Beh(pass P) = Beh(P)`, `FaktenGueltig` preserved, cost bound kept | stated in Lean over the generic model, proved on the Gabbro code of the pass |
+| `gir_sem` | the small-step semantics of GIR over A and over B, with `Beh` | definition, with satisfiability lemmas |
+| `lower_ok` | `Beh(gir p) = Beh(p)` for every core text `p` with `Local p` | Lean, generic |
+| pass theorems | `Beh(pass P) = Beh(P)`, `FactsHold` preserved, cost bound kept | Lean, one per pass; that the code in Gabbro computes the pass is proved with `gkomp_computes` |
 | `tile_ok` | every tiling of `P` denotes `P` | Lean, generic |
-| `assign_ok`, `schedule_ok` | location assignment and scheduling preserve `Beh` for every `T` with `TargetOk T`, respecting every row's constraints | Lean over the generic model, generic in `T`, no per-compilation check |
+| `assign_ok`, `schedule_ok` | location assignment and scheduling preserve `Beh` for every `T` with `TargetOk T`, respecting every row's constraints | Lean, generic in `T` |
 | `encode_inj` | a well-formed field layout encodes injectively | Lean, generic |
-| `emit_ok` | under `Hardware T`, the bytes of a tiled program behave as the program | Lean, generic in `T` |
-| `m_vollstaendig` | M is complete for the emitter of `T` | Lean, generic in `T` |
+| `emit_ok` | under `Hardware T`, what the bytes of a tiled program show is a behaviour of the program (over B; over A where PERFECT-MODEL §8.4 line 12 says) | Lean, generic in `T` |
+| `m_complete` | M covers every row the emitter can use | Lean, generic in `T` |
+| `hardwareX86_in_S` | the rows of the x86-64 table that S has instructions for hold in S | Lean (E2) |
+| `gkomp_computes`, `gkomp_correct`, `compiler_deployed` | the program `gkomp` computes this pipeline; its output keeps the promise; the deployed bytes are that program | PERFECT-MODEL §8.4 (E3, E4) |
 
-Every theorem with a ∀-over-syntax premise gets its `_satisfiable` lemma (AGENTS.md §3).
+Every bundle of premises gets its satisfiability lemma (AGENTS.md §2).
 
 ## 9. M and the hardware assumption
 
@@ -274,14 +272,11 @@ Every theorem with a ∀-over-syntax premise gets its `_satisfiable` lemma (AGEN
   exercise the cell at the boundaries of its operand classes and of its family parameter. A target runs the part
   of M whose cells have rows in its table.
 - **Expected results** come from the GIR semantics in Lean, never from another compiler or CPU.
-- **Complete** (`m_vollstaendig`): every row the emitter can use occurs in M in every operand class. The emitter
+- **Complete** (`m_complete`): every row the emitter can use occurs in M in every operand class. The emitter
   only concatenates rows, so this covers every byte sequence a user binary can contain.
-- **The emitter's shape contract** (a logic proof in Lean over the generic model): the bytes of a tiled program are the
+- **The emitter's shape contract** (proved in Lean): the bytes of a tiled program are the
   concatenation of its rows' encodings, with branch targets as operand fields. It is the only place where a
   cell-wise shape is required, and the emitter has it by nature.
-- **What M shows:** every row was measured on silicon against its cell. That the Gabbro emitter writes, for every
-  program, the bytes of the Lean reference is a logic proof about the emitter, as for every other function of the
-  compiler.
 - **`Hardware T`, the one named assumption:** every row's bytes compute its cell for all operand values, touching
   only the locations its constraints declare, in any surrounding code. It speaks about cells in neutral GIR terms
   and contains no instruction semantics. M is its evidence, not its proof.
@@ -290,11 +285,10 @@ Every theorem with a ∀-over-syntax premise gets its `_satisfiable` lemma (AGEN
 
 ## 10. Pass proofs in this route
 
-- The proof duties of every pass are Lean statements over the generic model; they use `gir_sem`
-  directly as the specification, and the compiler's Gabbro source is proved against them.
-- **Bootstrap.** The compiler written in Gabbro is built by the seed chain on the model in `core/`
-  ([PLAN-SELF-HOSTING.md](PLAN-SELF-HOSTING.md) §2); its pass proofs are Lean statements over
-  `gir_sem`, checked independently of the seed chain and of M.
+A pass is a function in Lean with its theorem over `gir_sem`, and a function of `gkomp` in Gabbro that is proved to
+compute it ([MODEL-PROGRAM-PROOFS.md](MODEL-PROGRAM-PROOFS.md)), the emitter like every other function. The second proof
+is one of data structures and never speaks about the meaning of programs. How a program with a proof gets into bytes
+that run it is the chain of PERFECT-MODEL §8.4.
 
 ## 11. What is hard
 
@@ -305,26 +299,25 @@ Every theorem with a ∀-over-syntax premise gets its `_satisfiable` lemma (AGEN
 | rule equations over bit vectors | `bv_decide` is on the guardian's forbidden list | hand proofs, or a reflective procedure with its own soundness theorem |
 | long rows | a row whose bytes are a loop is a larger assumption than one instruction | long rows stay few; what short rows can build is built in GIR |
 | vector and loop passes | invariants over memory | region tokens and facts keep them local; unmeasured until one is done |
-| weak memory beyond DRF-SC | claimed in `core/` (`SchwachJenseitsScAussage`): every safety leg holds over all RC11 executions in any mode; SC equality holds exactly for DRF (`drf_sc` + interleaving, negated otherwise by relaxed store buffering reached by the graph machine); every x86-TSO and RVWMO hardware execution of a lowered program is an RC11 execution, AArch64 under the stated ordering obligations | the unconditional AArch64 transfer and the cheap RVWMO mapping stay open (named in `SchwachJenseitsSc.lean`) |
+| weak memory | a row that implements an ordering must allow no more than B does | x86-TSO and RVWMO are inside B; AArch64 under the stated ordering duties of its rows (E5) |
 | the 100 % target against `-O3` | every optimisation costs a proof | measure pass by pass; no speed claim before measurement |
 
 ## 12. Order of work
 
-1. **The seed chain on the finished model** in `core/` (`translate` → C1 → end compiler), which builds the
-   compiler written in Gabbro.
-2. **Proof duties in Lean** over the generic model for the passes of the compiler written in Gabbro,
-   with an initial Lean proof covering the derivation from the compiler's source.
-3. **`gir_sem`** with witnesses; the base cells; `tile_ok`; `encode_inj`.
-4. **`lower_ok`** for the accepted source fragment, then form by form.
-5. **One small target table** and its `TargetOk`; the emitter with its shape contract; M for the base cells;
-   `emit_ok` and `m_vollstaendig`; the first measured run on a CPU.
-6. **One medium pass proved in Lean over the generic model** (GVN with per-region memory) to measure what a pass proof
-   costs. The plan for the remaining passes is written after this measurement, not before.
-7. **Location assignment and scheduling**, generic in the table.
-8. **Idiom cells and optimisation passes**, each chosen by a measurement against C.
-9. **Further tables** (AArch64 first as the target direction, RISC-V 64) and length-parametric vector cells;
-   privileged and boot cells belong to the first x86-64 table required by the kernel gate, with M on a bare-metal
-   harness ([PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) §3, K2), rather than waiting for further tables.
+1. **E1.** `gir_sem` with its satisfiability lemmas; the base cells; the front from core text, form by form; `tile_ok`;
+   `encode_inj`. Then one medium pass (GVN with memory per region), to measure what a pass proof costs before the others
+   are planned.
+2. **E2.** The table of x86-64 with `TargetOk`, the emitter with its shape contract, `emit_ok`, M for the base cells
+   with `m_complete` and a first measured run, and `hardwareX86_in_S`.
+3. **E3.** Location assignment and scheduling, generic in the table; the passes and idiom cells, each chosen by a
+   measurement against C; the program `gkomp`.
+4. **E5.** AArch64 first, then RISC-V 64 with length-parametric vectors, then accelerators. The privileged rows of
+   x86-64 come before them, when the kernel needs them.
 
-Steps 3 to 5 are proved in Lean over the generic model and need no pass-proof derivation; steps 6
-to 8 need step 2.
+## 13. Speed
+
+The target is the minimum per workload class of [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) §2. The classes are
+integer code, floating point, loops over arrays that a vectoriser takes, code full of pointers, calls and dispatch,
+atomics and locks, and whole programs, among them the compiler. For each the geometric mean of the ratios to the faster
+of the two C compilers is given, with the slowest program beside it; the time a compilation takes is measured with it. A
+number names its processor, its flags and the command that gives it again.

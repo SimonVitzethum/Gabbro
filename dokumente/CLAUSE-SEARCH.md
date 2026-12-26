@@ -1,10 +1,11 @@
 # How the checker searches
 
 A design of the search for the clauses of [SYNTAX.md](SYNTAX.md), section 22.7. It binds nobody: SYNTAX.md says what a
-clause means and what a checker owes, and this search may be replaced by any that is faster or finds more. Nothing of
-it is trusted, since every proof it finds is a certificate that `confirm`, a proved function of the checker, accepts,
-and every counterexample is computed. A new search is taken when it accepts all of `std`, the examples and the tests
-under the limits they have. "Rule 3" with facts about products is the side condition 3 of section 22.7.
+clause means and what a checker owes, and this search may be replaced by any that is faster or finds more. Nothing of it
+is trusted, since every proof it finds is a certificate that `confirm`, a proved function of the checker, accepts, and
+every counterexample is computed. What it does not find is refused as not decided, and that is all it can do wrong. A
+new search is taken when it accepts all of `std`, the examples and the tests under the limits they have. "Rule 3" with
+facts about products is the side condition 3 of section 22.7.
 
 ## The search
 
@@ -107,11 +108,17 @@ search, one for each
 - term computed with values, for a word each of its bits, and pair of arguments or index term compared.
 
 The number is compared with the limit after rule 2, before a contradiction is learned, and inside it after each row of
-the table that is written. It is a function of the condition and nothing else. A condition is refused
-before the search [`clause-undecided`] where, functions unfolded and short ranges written out, it has more than the
-`clause_size` of the policy in different expressions, 256 unknown numbers, 4096 bits of unknown words, 64 index terms
-`t` for a property with one index or 32 for one with two, or 8 predicates `p`. The report names the most expensive
-conditions.
+the table that is written. It is a function of the condition and nothing else. The effort 1 of SYNTAX.md 7.2 is ten
+million steps here. A condition is refused before the search [`clause-undecided`] where, functions unfolded and short
+ranges written out, it has more than 10,000 different expressions, 256 unknown numbers, 4096 bits of unknown words, 64
+index terms `t` for a property with one index or 32 for one with two, or 8 predicates `p`. These are limits of this
+search, far above what SYNTAX.md 22.7 asks of every checker. The report names the most expensive conditions.
+
+**Candidates of loops** (SYNTAX.md 22.8). All that hold before the loop are assumed; a question about one takes at most
+a tenth of the effort, and one that is not decided then counts as false. Those that a pass does not keep are removed,
+until none is. More candidates than those of the section may be tried. A refusal tells apart what no fact about the loop
+would help: a condition that the first three passes break, or one that speaks only of the variable of a `for` and of
+what the function was given.
 
 ## Bounds in products
 
