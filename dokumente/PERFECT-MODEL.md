@@ -1484,13 +1484,14 @@ fifth. No limit of the language is restated as one of the four; every other limi
 model.
 
 **The duties of platform and host.** What a run needs beyond the program is a row the text selects, a field of the
-contract of the host OS, or an obligation the start code proves. Each duty has exactly one of these places; the goal
-quantifies over all hardware and hosts that meet them, so none is said only in prose. Step D of §8 puts those into their
-place that `core/` still leaves to its comments.
+contract of the host OS, or an obligation the start code proves; the goal quantifies over all hardware and
+hosts that meet them, so none is said only in prose. The table names those that `core/` still leaves to its comments, and
+step D of §8 puts them into their place; the rows and fields that exist (fairness, random answers, clocks, cleared and
+disjoint maps, resident memory and the like) stand in §2.4.
 
 | Duty | Place |
 |---|---|
-| nobody undeclared reads or writes memory, registers or flags, no counter of the execution is shown | row `noUndeclaredAccess`; hosted, the field `noPeek` of the contract (no `ptrace`, `perf`, `/proc` for another program); files through which the program could write its own memory are refused by the system from its start on, and the start code shows that it was told so (SYNTAX.md 12.5) |
+| memory that is not shared, registers and flags are written and read by nobody and nothing outside the program, by whatever way (another program, a debugger, the system, a file such as `/proc/self/mem`, also one the program itself opens), and no counter of the execution is shown | bare metal, row `noUndeclaredAccess`; hosted, the field `noPeek` of the contract, a plain assumption: nothing tests it, at the start or later |
 | no foreign handler runs in a thread, none is stopped alone | row `noSignals` |
 | the image is mapped where its file says, with nothing of the host there, and zero where it asks for memory | field `loads` (`OsOk.loads`) |
 | a call keeps the registers and flags the contract names; a signal may end a blocking call with `-EINTR` unless `noSignals` | fields `keeps`, `signals` |
