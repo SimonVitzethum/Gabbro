@@ -6,7 +6,7 @@
 // scroll and draw without a display; the hardware half opens the board's frame buffer, writes, fences with
 // `before_device`, and rings the doorbell that shows the picture.
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 const WIDTH: usize = 320;
 const HEIGHT: usize = 240;

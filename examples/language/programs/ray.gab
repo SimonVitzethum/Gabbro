@@ -5,7 +5,7 @@
 
 use std.files, std.list.List;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 const WIDTH: usize = 64;
 const HEIGHT: usize = 32;

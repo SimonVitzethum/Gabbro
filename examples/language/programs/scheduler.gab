@@ -7,7 +7,7 @@
 
 use std.files, std.list.List, std.text;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 record TaskSpec { id: u8; period: u32; work: u32; deadline: u32; priority: u8; }
 

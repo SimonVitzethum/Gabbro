@@ -3,7 +3,7 @@
 
 use std.files, std.list.List;
 
-declare app: domain(memory: 1 << 20);
+declare app: domain(memory: 1 * MiB);
 
 /// A value that can be written behind other bytes and read from the front of some.
 pub interface Packed {

@@ -8,7 +8,7 @@
 use std.files, std.files.FileError, std.list.List, std.short.Short, std.sockets, std.sockets.Address;
 use std.sockets.Connection, std.sockets.Listener, std.text;
 
-declare app: domain(memory: 512 << 20);
+declare app: domain(memory: 512 * MiB);
 
 const PORT: u16 = 8080;
 const ROOT: &[]u8 = "public";

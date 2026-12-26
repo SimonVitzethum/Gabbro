@@ -10,7 +10,7 @@
 // givers still hold theirs stops nobody: their pushes land in a chain that nobody drains, so the program joins
 // its producers before it ends the taker, as `main` does.
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 const EACH: u32 = 100;
 

@@ -7,7 +7,7 @@
 
 use std.files, std.files.Reader, std.list.List;
 
-declare app: domain(memory: 64 << 20);
+declare app: domain(memory: 64 * MiB);
 
 const LONGEST_LINE: usize = 4096;
 

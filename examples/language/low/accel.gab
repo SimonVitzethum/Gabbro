@@ -4,7 +4,7 @@
 
 use compute.histogram.ComputeBoard;
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 declare board: platform[ComputeBoard];
 
 const BODIES: usize = 64;

@@ -220,7 +220,7 @@ fn scenario(disk: &mut MemDisk) -> bool {
     return last.next == 3 && final_seen.count == 3 && final_seen.matches(2, "dd") && disk.flushes == 4;
 }
 
-declare app: domain(memory: 8 << 20);
+declare app: domain(memory: 8 * MiB);
 
 fn main() -> u8 on start {
     let mut disk = MemDisk.new() else return 1;

@@ -5,7 +5,7 @@
 
 use std.files, std.list.List, std.short.Short, std.text;
 
-declare app: domain(memory: 64 << 20);
+declare app: domain(memory: 64 * MiB);
 
 const BLOCK: usize = 512;
 const MAX_ARCHIVE: usize = 64 << 20;
