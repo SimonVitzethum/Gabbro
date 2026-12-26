@@ -1,0 +1,24 @@
+// Moving out of a place that others still see: from a static, behind a borrow, a loan
+// or a shared owner only plain values are copied out (SYNTAX 6.4 kinds; chk7).
+record Box { inner: locked[u64]; n: u64; }
+record Count { hits: atomic[u64]; }
+static box: Box = Box(inner: locked.new(0), n: 0);
+static hits: atomic[u64] = atomic.new(0);
+static count: Count = Count(hits: atomic.new(0));
+fn take(b: Box) -> u64 { return b.n; }
+fn take_hits(h: atomic[u64]) -> u64 { return h.load(.relaxed); }
+fn take_count(c: Count) -> u64 { return c.hits.load(.relaxed); }
+fn a1() -> u64 { return take(box); } // used-after-move
+fn a2() -> u64 { return take_hits(hits); } // used-after-move
+fn a3() -> u64 { return take_count(count); } // used-after-move
+fn a4() -> u64 { let x = box; return x.n; } // used-after-move
+fn a5() -> locked[u64] { return box.inner; } // used-after-move
+fn a6() -> atomic[u64] { return count.hits; } // used-after-move
+fn a7() -> u64 { let x = box.inner; with g = x.lock() { return *g; } } // used-after-move
+fn ok1() -> u64 { return box.n; }
+fn ok2() -> u64 { return hits.load(.relaxed); }
+fn ok3() -> u64 { with g = box.inner.lock() { return *g; } }
+fn b1(r: &Box) -> Box { return *r; } // value-leaked
+fn b2(r: &mut Box) -> locked[u64] { return r.inner; } // value-leaked
+fn ok4(r: &Box) -> u64 { return r.n; }
+fn ok5() -> u64 { let b = Box(inner: locked.new(0), n: 1); return take(b); }

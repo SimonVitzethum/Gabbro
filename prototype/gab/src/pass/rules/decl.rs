@@ -70,6 +70,7 @@ fn durable_names(x: &mut Cx, decls: &[Arc<Decl>]) {
 }
 
 fn complete(x: &mut Cx, decls: &[Arc<Decl>]) {
+    let clause_fns = clause_functions(x);
     for d in decls {
         if d.kind == "const" && d.node.one("expr").is_none() {
             x.r.refuse_whole(d, "syntax-error", "a constant without a value");
@@ -81,6 +82,9 @@ fn complete(x: &mut Cx, decls: &[Arc<Decl>]) {
             }
         }
         attributes(x, d);
+        if d.kind != "fn" {
+            integers(x, d, false, None);
+        }
     }
     for f in x.all.clone() {
         if !x.mine(&f) {
@@ -94,6 +98,7 @@ fn complete(x: &mut Cx, decls: &[Arc<Decl>]) {
             x.r.refuse_whole(d, "syntax-error", "a function without a body");
         }
         attributes(x, d);
+        integers(x, d, clause_fns.contains(&f.i), Some(&f));
         let elsewhere = d.owner.is_some_and(|o| o != "Self" && !x.s.m(d.m).d.contains_key(o));
         let head: String = d.node.text_first(60);
         if elsewhere && !library && d.implements.is_none() && head.contains('.') {
@@ -143,9 +148,10 @@ fn of_clauses(s: &Sem, e: &Ep, names: &BTreeSet<Name>, functions: &BTreeSet<Di>)
     found
 }
 
-/// The locals of a function that hold such a value.
-fn ghosts(s: &Sem, f: &Func, functions: &BTreeSet<Di>) -> BTreeSet<Name> {
-    let mut names = BTreeSet::new();
+/// The locals of a function that hold such a value, and its `integer`
+/// parameters: only a clause holds those.
+fn ghosts(s: &mut Sem, f: &Func, functions: &BTreeSet<Di>) -> BTreeSet<Name> {
+    let mut names: BTreeSet<Name> = s.signature(f.i).params.iter().filter(|p| p.1 == T::Int).map(|p| p.0).collect();
     f.each(&mut |t| {
         if let Sk::Let { b: Bind::Name { n, .. }, v: Some(v), .. } = &t.k {
             if t.said || of_clauses(s, v, &names, functions) {
@@ -164,14 +170,15 @@ pub fn without_code(x: &mut Cx, i: Di) -> bool {
     nothing && !s.params.iter().any(|p| changes(&p.1)) && x.uses(i).is_empty()
 }
 
-/// What only clauses have makes no code: no code uses it.
-fn values_of_clauses(x: &mut Cx) {
+/// The functions that are for clauses alone: a meaning, with the result
+/// `integer`, and what returns what only a clause has (a predicate).
+fn clause_functions(x: &mut Cx) -> BTreeSet<Di> {
     let mut functions = BTreeSet::new();
     loop {
         let before = functions.len();
         functions.extend(x.all.iter().map(|f| f.i).filter(|i| x.s.signature(*i).result == T::Int));
         for f in &x.all {
-            let names = ghosts(x.s, f, &functions);
+            let names = ghosts(&mut x.s, f, &functions);
             let mut found = false;
             f.each(&mut |t| {
                 if let Sk::Return { v: Some(v), .. } = &t.k {
@@ -186,6 +193,12 @@ fn values_of_clauses(x: &mut Cx) {
             break;
         }
     }
+    functions
+}
+
+/// What only clauses have makes no code: no code uses it.
+fn values_of_clauses(x: &mut Cx) {
+    let functions = clause_functions(x);
     for f in x.all.clone() {
         if !x.mine(&f) {
             continue;
@@ -198,7 +211,7 @@ fn values_of_clauses(x: &mut Cx) {
             }
             continue;
         }
-        let names = ghosts(x.s, &f, &functions);
+        let names = ghosts(&mut x.s, &f, &functions);
         let mut runs = BTreeSet::new();
         f.d.node.visit(&mut |n| {
             if n.c.first().is_some_and(|c| c.is(&["check"])) {
@@ -229,24 +242,35 @@ fn values_of_clauses(x: &mut Cx) {
     }
 }
 
-/// An `integer` has no width, so nothing holds one: it is the result of a function for clauses and nothing else.
-fn integers(x: &mut Cx, d: &Decl) {
+/// An `integer` has no width, so nothing of code holds one: no variable, field
+/// or parameter of code [check-impossible]. A parameter of a function for
+/// clauses may hold one, and so may a name of `assert let` (7.2); the result
+/// of a meaning is one.
+fn integers(x: &mut Cx, d: &Decl, clause_fn: bool, f: Option<&Func>) {
     let mut bad = vec![];
     d.node.visit(&mut |n| {
-        let holds = matches!(n.n, "param" | "member" | "let_stmt" | "static_item" | "const_item");
+        let holds = matches!(n.n, "member" | "static_item" | "const_item") || n.n == "param" && !clause_fn;
         if holds && n.one("type").is_some_and(|t| t.text() == "integer") {
             bad.push(n.l);
         }
     });
+    if let Some(f) = f {
+        f.each(&mut |t| {
+            if let Sk::Let { t: Some(ty), .. } = &t.k {
+                if ty.text() == "integer" && !t.said {
+                    bad.push(t.l);
+                }
+            }
+        });
+    }
     for l in bad {
         x.r.refuse(d, l, "check-impossible", "nothing holds an integer without a width");
     }
 }
 
 fn attributes(x: &mut Cx, d: &Decl) {
-    integers(x, d);
     const ORDER: [&str; 14] = [
-        "align", "size", "bank", "clause_steps", "inline", "tail", "protected", "constant_time", "opaque", "ends", "guard", "fresh",
+        "align", "size", "bank", "clause_effort", "inline", "tail", "protected", "constant_time", "opaque", "ends", "guard", "fresh",
         "field", "error",
     ];
     let at: Vec<usize> = d.attrs.iter().filter_map(|a| ORDER.iter().position(|o| o == a)).collect();

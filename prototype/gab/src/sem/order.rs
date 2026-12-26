@@ -117,7 +117,8 @@ impl Sem {
             let of = inside(&t).clone();
             let record = of.decl().map(|i| self.d(i)).filter(|r| r.kind == "record");
             let named = |x: &&crate::base::tree::Np| x.names().first() == Some(&name(part));
-            if record.is_some_and(|r| r.node.all(&["member"]).find(named).is_some_and(|x| !x.has("pub"))) {
+            let f_m = self.d(f).m;
+            if record.is_some_and(|r| r.node.all(&["member"]).find(named).is_some_and(|x| !self.member_visible(x, r.m, f_m))) {
                 return true;
             }
             let Some(field) = self.members(&of).iter().find(|x| x.0 == part).cloned() else { return false };
@@ -133,7 +134,8 @@ impl Sem {
         for part in parts {
             let (part, of) = (part.split('[').next().unwrap(), inside(&t).clone());
             let record = of.decl().map(|i| self.d(i)).filter(|r| r.kind == "record" && r.m != m);
-            let public = |x: &&crate::base::tree::Np| x.names().first() == Some(&name(part)) && x.has("pub");
+            let record_m = record.as_ref().map(|r| r.m);
+            let public = |x: &&crate::base::tree::Np| x.names().first() == Some(&name(part)) && record_m.is_some_and(|rm| self.member_visible(x, rm, m));
             if record.is_some_and(|r| !r.node.all(&["member"]).any(|x| public(&x))) {
                 return true;
             }
@@ -448,6 +450,10 @@ impl Fun<'_> {
     }
     /// The lock stands after every lock that is held.
     fn check_order(&mut self, p: Name, l: usize) {
+        let held = self.held.clone();
+        self.check_order_held(p, l, &held);
+    }
+    fn check_order_held(&mut self, p: Name, l: usize, held: &[Name]) {
         let new = self.c.named_key(self.m, lock_name(p));
         let level = self.c.levels.get(&new).copied();
         let rank = |v: Option<Name>| match v {
@@ -457,12 +463,12 @@ impl Fun<'_> {
         };
         if let Some(lv) = level.filter(|v| *v != ".context") {
             let of = |h: &Name| self.c.levels.get(&self.c.named_key(self.m, lock_name(h))).copied();
-            if let Some(held) = self.held.iter().filter_map(of).find(|h| rank(Some(h)) > rank(level)) {
+            if let Some(held) = held.iter().filter_map(of).find(|h| rank(Some(h)) > rank(level)) {
                 let text = format!("{p} of level {lv} under a lock of level {held}");
                 self.err(l, "interrupt-deadlock", text);
             }
         }
-        for h in self.held.clone() {
+        for h in held.iter().cloned().collect::<Vec<_>>() {
             let old = self.c.named_key(self.m, lock_name(&h));
             if old != new && !(self.c.locks.contains_key(&new) && self.c.locks.contains_key(&old)) {
                 let pair = (lock_name(p), lock_name(&h));
@@ -479,6 +485,67 @@ impl Fun<'_> {
                 let text = format!("{} is taken while {} is held and does not stand after it", new.1, old.1);
                 self.err(l, "lock-order", text);
             }
+        }
+    }
+    /// One job of a scope, joined at the end of the scope: `join F` counts as
+    /// taking every lock `F` uses (11.2), and the wait stands under whatever
+    /// stood held when the scope began — the locks of guards inside the scope
+    /// are already let go by then, on every way out alike.
+    fn check_scope(&mut self, rec: &mut super::fun::ScopeJobs, l: usize) {
+        for g in rec.jobs.clone() {
+            let fname = self.c.d(g).name;
+            self.uses.insert(("join", fname));
+            self.uses.insert(("wait", name("")));
+            let mut fx = Uses::new();
+            self.joined(l, fname, &mut fx);
+            for (w, x) in fx {
+                if w == "lock" && !rec.reported.contains(&x) {
+                    rec.reported.push(x);
+                    let held = rec.held.clone();
+                    self.check_order_held(x, l, &held);
+                }
+            }
+            if let Some((kind, h)) = rec.no_wait.last().cloned() {
+                let text = format!("join {fname} waits while {h} is held");
+                if !rec.said.contains(&text) {
+                    rec.said.push(text.clone());
+                    self.err(l, kind, text);
+                }
+            }
+            if let Some(h) = rec.spinning.last().cloned() {
+                let text = format!("join {fname} waits while {h} is held");
+                if !rec.said.contains(&text) {
+                    rec.said.push(text.clone());
+                    self.err(l, "wait-misplaced", text);
+                }
+            }
+        }
+    }
+    /// Every implicit join that stands open at this line: an exit of a block
+    /// (`return`, `fail`, `break`, `continue`, `?`) joins the scopes it leaves,
+    /// and the end of a `with` joins its own. With `remove` the scopes from
+    /// `from` are ended here and taken off the stack.
+    pub fn implicit_scope_waits(&mut self, l: usize, from: usize, remove: bool) {
+        let all = std::mem::take(&mut self.scope_jobs);
+        let mut rest = vec![];
+        for (i, mut rec) in all.into_iter().enumerate() {
+            if i >= from {
+                self.check_scope(&mut rec, l);
+            }
+            if i < from || !remove {
+                rest.push(rec);
+            }
+        }
+        self.scope_jobs = rest;
+    }
+    /// The end of a loop on a pool waits for its passes, under what stood held
+    /// when the loop began.
+    pub fn pool_wait(&mut self, l: usize, no_wait: &[(Name, String)], spinning: &[String]) {
+        if let Some((kind, h)) = no_wait.last() {
+            self.err(l, *kind, format!("the passes wait while {h} is held"));
+        }
+        if let Some(h) = spinning.last() {
+            self.err(l, "wait-misplaced", format!("the passes wait while {h} is held"));
         }
     }
     fn stands_after(&self, new: (Mi, Name), old: (Mi, Name)) -> bool {
@@ -542,6 +609,38 @@ impl Fun<'_> {
             }
         }
     }
+    /// Does the declaration state `costs steps:` and `stack:` by name?
+    fn states_steps_stack(node: &crate::base::tree::Np) -> bool {
+        fn walk(x: &crate::base::tree::X, costs: &mut bool, steps: &mut bool, stack: &mut bool) {
+            match x {
+                crate::base::tree::X::T(t) => {
+                    *costs = t.t == "costs"
+                        || *costs && !matches!(t.t, "requires" | "ensures" | "uses" | "on" | "decreases" | "needs");
+                }
+                crate::base::tree::X::N(n) => {
+                    if *costs && n.n == "arguments" {
+                        for a in n.all(&["argument"]) {
+                            if a.c.len() > 1 && a.c[1].is(&[":"]) {
+                                match a.c[0].s() {
+                                    "steps" => *steps = true,
+                                    "stack" => *stack = true,
+                                    _ => {}
+                                }
+                            }
+                        }
+                    }
+                    for c in &n.c {
+                        walk(c, costs, steps, stack);
+                    }
+                }
+            }
+        }
+        let (mut steps, mut stack, mut costs) = (false, false, false);
+        for c in &node.c {
+            walk(c, &mut costs, &mut steps, &mut stack);
+        }
+        steps && stack
+    }
     /// Loaded code gives no functions away, and its source has a key.
     fn check_loaded(&mut self, c: &Call) {
         let l = c.e.l;
@@ -551,6 +650,11 @@ impl Fun<'_> {
                 let r = if self.c.d(f).kind == "fn" { self.c.signature(f).result.clone() } else { T::Nil };
                 if matches!(r, T::Dyn(_)) || r.decl().is_some_and(|d| self.c.d(d).kind == "type") {
                     self.err(l, "borrow-escapes", format!("{n} gives a function away"));
+                }
+                // A caller of a loaded interface knows no body: each function
+                // states `costs steps:` and `stack:` (18.3).
+                if self.c.d(f).kind == "fn" && !Self::states_steps_stack(&self.c.d(f).node) {
+                    self.err(l, "contract-missing", format!("{n} states no `costs steps:, stack:`"));
                 }
             }
         }

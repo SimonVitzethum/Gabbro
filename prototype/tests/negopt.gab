@@ -1,0 +1,25 @@
+// optional.or and is_some in clauses: the value a case carries is the one
+// the branch holds, in the clause of the function and at its callers.
+fn known(x: usize, n: usize) -> optional[usize]
+    ensures result.is_some() ==> result.or(0) < n
+{
+    if x < n { return .some(x); }
+    return .none;
+}
+fn use_known(x: usize, n: usize) -> usize {
+    if let .some(p) = known(x, n) { assert p < n; return p; }
+    return 0;
+}
+fn none_case(x: usize) -> optional[usize]
+    ensures result.is_none() ==> result.or(0) == 0
+{
+    if x < 1 { return .some(x); }
+    return .none;
+}
+fn some_case(x: usize, n: usize) -> optional[usize]
+    requires x < n
+    ensures result.is_some() ==> result.or(0) < n
+{
+    return .some(x);
+}
+pub fn top(x: usize) -> usize { return use_known(x, 9); }

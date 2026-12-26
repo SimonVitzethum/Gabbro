@@ -708,11 +708,10 @@ impl Vc {
         }
         let mut t2 = self.callst(f, &args, &b, st);
         for x in self.clauses(f, "requires") {
-            let g = match self.evb(&x, &mut t2) {
-                Ok(g) => g,
-                Err(_) => fresh("undecided", Sort::Bool),
-            };
-            self.ob_of(&x, st, "requires", e.l, g, format!("{}: {}", d.name, txt(&x)));
+            match self.evb(&x, &mut t2) {
+                Ok(g) => self.ob_of(&x, st, "requires", e.l, g, format!("{}: {}", d.name, txt(&x))),
+                Err(_) => self.note("requires", e.l, Out::Unknown, format!("{}: {}", d.name, txt(&x))),
+            }
         }
         self.falls(f, &t2, st, e.l);
         if d.body.is_some() && !p.m(d.m).std {
@@ -1252,14 +1251,16 @@ impl Vc {
                     None => ok = false,
                 }
             }
-            let g = if ok { replace(*fm, &mut map) } else { fresh("undecided", Sort::Bool) };
-            self.ob(
-                st,
-                "requires",
-                l,
-                g,
-                format!("{}: inferred {}", d.name, tshow(*fm).chars().take(90).collect::<String>()),
-            );
+            if ok {
+                let g = replace(*fm, &mut map);
+                self.ob(
+                    st,
+                    "requires",
+                    l,
+                    g,
+                    format!("{}: inferred {}", d.name, tshow(*fm).chars().take(90).collect::<String>()),
+                );
+            }
         }
     }
     /// A call of a parameter of this function, or of a name it is generic in, with its values
@@ -1870,7 +1871,15 @@ impl Vc {
             }
             ("is_some", Some(Val::Uni(u)), _) => Val::T(eq(u.tag, int(0))),
             ("or", Some(Val::Uni(u)), Some(y)) => {
-                let x = u.p(self, "some", "value")?;
+                // The field of `some` is unnamed in the declaration (`some(T)`); ask under its own name.
+                let fld = u
+                    .ty
+                    .as_ref()
+                    .and_then(tdecl)
+                    .and_then(|d| self.p.d(d).cases.iter().find(|c| &*c.0 == "some").and_then(|c| c.1.first()))
+                    .map(|f| f.0.clone())
+                    .unwrap_or_else(|| "value".into());
+                let x = u.p(self, "some", &fld)?;
                 choose(self, eq(u.tag, int(0)), &x, y)?
             }
             ("take", Some(Val::Uni(u)), _) if o == "optional" => {

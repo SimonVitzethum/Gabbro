@@ -57,7 +57,7 @@ fn silent(xs: &[]u64) on worker(domain: app, count: 2) { }
 fn fails(xs: &[]u64) else Failed on worker(domain: app, count: 2) { fail Failed(); }
 fn gives(xs: &[]u64) -> usize on worker(domain: app, count: 2) { return xs.len; }
 
-pub fn start_all(a: &[]u64) {
+pub fn start_all(a: &[]u64) uses join silent, join fails, join gives, wait {
     with jobs = parallel.scope() {
         silent.spawn(jobs, a) else { }
         fails.spawn(jobs, a) else { }  // type-mismatch

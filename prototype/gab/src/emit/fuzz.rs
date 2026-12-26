@@ -54,6 +54,10 @@ fn build_run(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &str)
 }
 
 fn build_run_san(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &str, sanitize: Option<&str>) -> Result<(i32, String), String> {
+    build_run_san_stacked(d, reader, path, check, stem, sanitize, false)
+}
+
+fn build_run_san_stacked(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &str, sanitize: Option<&str>, stacked: bool) -> Result<(i32, String), String> {
     let cli = super::driver::Cli {
         files: vec![path.to_string()],
         target: super::cx::Target::X86,
@@ -66,7 +70,7 @@ fn build_run_san(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &
         sanitize: sanitize.map(str::to_string),
         after: vec![],
     };
-    let Some((s, pp)) = super::driver::load_checked_pub(d, reader, &cli) else {
+    let Some((s, pp, _proved_checks, _facts)) = super::driver::load_checked_pub(d, reader, &cli) else {
         return Err("load failed".to_string());
     };
     let (mut cx, _notes) = super::driver::build_for_fuzz(s, pp, &cli);
@@ -74,7 +78,7 @@ fn build_run_san(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &
     if !cx.errors.is_empty() {
         return Err(format!("compiler refuses an accepted program: {}", cx.errors[0]));
     }
-    let ll = super::driver::assemble_pub(&mut cx);
+    let ll = super::driver::assemble_pub_stacked(&mut cx, stacked);
     let exe = super::driver::compile_exe_pub(&ll, stem)?;
     Ok(super::driver::run_process_pub(&exe, 10))
 }
@@ -409,7 +413,7 @@ pub fn run_kernel_fuzz(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -
             sanitize: None,
             after: vec![],
         };
-        let Some((_s, _p)) = super::driver::load_checked_pub(d, reader, &cli) else {
+        let Some((_s, _p, _proved_checks, _facts)) = super::driver::load_checked_pub(d, reader, &cli) else {
             refused += 1;
             if refused <= 3 {
                 eprintln!("run-kernel-fuzz {i}: checker refused (program kept at {path_s})");
@@ -832,21 +836,46 @@ pub fn run_race_temp(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> 
     findings == 0
 }
 
-/// run-mixbig-fuzz: large mixtures (mixfuzz::gen_big_program, 200..1000 lines). Judge per
-/// program: accepted by sem/bor/rules/hold/hand, then plain, --check and ASan builds all
-/// exit 0 with the same (empty) output, ASan reports nothing (leaks included), and the
-/// plain binary's --stack-report deepest use stays within its computed need.
+/// run-mixbig-fuzz: large mixtures (mixfuzz::gen_big_program, 200..1000 lines). Half of
+/// the programs carry one planted fault (mixfuzz::gen_big_program_fault, kinds cycling);
+/// those the checker must refuse with the refusal of their kind. Judge per accepted
+/// program: plain (stacked), --check and ASan builds agree on exit and output — exit
+/// 124 is read as a result like any other, only the runner's own timeout mark is a
+/// timeout — ASan reports nothing (leaks included), and the plain binary's
+/// --stack-report measured deepest use stays within its computed need plus the
+/// runtime's share (16384 bytes, as the runtime itself charges).
 pub fn run_mixbig(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
     let dir = std::path::PathBuf::from(std::env::var("GAB_EMIT_OUT").unwrap_or_else(|_| "prototype/emit-out".into()));
     let _ = std::fs::create_dir_all(&dir);
-    let (mut accepted, mut refused, mut ran, mut findings, mut lines_total) = (0usize, 0usize, 0usize, 0usize, 0usize);
+    let (mut accepted, mut refused, mut ran, mut findings, mut lines_total, mut fault_refused) = (0usize, 0usize, 0usize, 0usize, 0usize, 0usize);
     for i in 0..count {
         let s = seed.wrapping_add((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
         let mut rng = crate::base::rng::Rng(s ^ 0xB160);
         let target = 200 + rng.to(801);
-        let text = crate::mixfuzz::gen_big_program(s, target);
+        let fault_kind: Option<usize> = if i % 2 == 1 { Some((i / 2) % 6) } else { None };
+        let text = match fault_kind {
+            Some(k) => crate::mixfuzz::gen_big_program_fault(s, target, k),
+            None => crate::mixfuzz::gen_big_program(s, target),
+        };
         let nlines = text.matches('\n').count();
         lines_total += nlines;
+        if let Some(k) = fault_kind {
+            match crate::mixfuzz::accepted(d, reader, &text) {
+                None => {
+                    findings += 1;
+                    println!("finding mixbig{i}: planted fault {k} accepted lines={nlines}:\n{text}");
+                }
+                Some(why) if why.contains(crate::mixfuzz::fault_marker(k)) => {
+                    refused += 1;
+                    fault_refused += 1;
+                }
+                Some(why) => {
+                    findings += 1;
+                    println!("finding mixbig{i}: planted fault {k} refused otherwise ({why}) lines={nlines}:\n{text}");
+                }
+            }
+            continue;
+        }
         if let Some(why) = crate::mixfuzz::accepted(d, reader, &text) {
             refused += 1;
             findings += 1;
@@ -857,7 +886,7 @@ pub fn run_mixbig(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> boo
         let path = dir.join(format!("mixbig{i}.gab"));
         if std::fs::write(&path, &text).is_err() { continue; }
         let path_s = path.to_string_lossy().into_owned();
-        let plain = build_run_san(d, reader, &path_s, false, &format!("mixbig{i}p"), None);
+        let plain = build_run_san_stacked(d, reader, &path_s, false, &format!("mixbig{i}p"), None, true);
         let checked = build_run_san(d, reader, &path_s, true, &format!("mixbig{i}c"), None);
         std::env::set_var("GAB_SANITIZE", "address");
         let asan = build_run_san(d, reader, &path_s, false, &format!("mixbig{i}a"), Some("address"));
@@ -868,26 +897,49 @@ pub fn run_mixbig(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> boo
             (_, Err(e), _) => note = Some(format!("--check build: {e}")),
             (_, _, Err(e)) => note = Some(format!("asan build: {e}")),
             (Ok((pc, po)), Ok((cc, co)), Ok((ac, ao))) => {
+                // The runner marks its own kill with exit 124 and the output
+                // "timeout"; a program that itself exits 124 is a result and
+                // is compared like any other.
+                let timed_out = |c: &i32, o: &str| *c == 124 && o.trim() == "timeout";
                 if ao.contains("AddressSanitizer") || ao.contains("LeakSanitizer") {
                     let first = ao.lines().find(|l| l.contains("Sanitizer")).unwrap_or("");
                     note = Some(format!("asan: {first}"));
-                } else if *pc != 0 || *cc != 0 || *ac != 0 || po != co {
+                } else if timed_out(pc, po) || timed_out(cc, co) || timed_out(ac, ao) {
+                    note = Some(format!("timeout (plain {pc}, check {cc}, asan {ac})"));
+                } else if *pc != *cc || *ac != *pc || po != co {
                     note = Some(format!("exits plain {pc} check {cc} asan {ac}; outputs {:?} / {:?}", po.trim(), co.trim()));
                 }
             }
         }
         if note.is_none() {
-            // Stack: --stack-report prints need and deepest per entry that ends.
+            // Stack: the plain binary is built stacked; --stack-report prints
+            // `stack-report <entry> need=N stack=S deepest=D` per entry that
+            // ends. The measured deepest must stay within the computed need
+            // plus the runtime's own share.
             let exe = dir.join(format!("mixbig{i}p"));
-            if let Ok(out) = std::process::Command::new(&exe).arg("--stack-report").output() {
-                let text_out = String::from_utf8_lossy(&out.stdout);
-                for line in text_out.lines() {
-                    let nums: Vec<i64> = line.split(|c: char| !c.is_ascii_digit() && c != '-').filter_map(|w| w.parse().ok()).collect();
-                    if line.contains("need") && nums.len() >= 2 {
-                        let (need, deep) = (nums[0], *nums.iter().max().unwrap_or(&0));
-                        if deep > need && need > 0 {
-                            note = Some(format!("stack deepest {deep} over need {need}: {line}"));
+            match std::process::Command::new(&exe).arg("--stack-report").output() {
+                Err(e) => note = Some(format!("stack-report run: {e}")),
+                Ok(out) => {
+                    let text_out = String::from_utf8_lossy(&out.stdout);
+                    let mut reports = 0usize;
+                    for line in text_out.lines() {
+                        if !line.starts_with("stack-report ") {
+                            continue;
                         }
+                        reports += 1;
+                        let field = |key: &str| -> Option<i64> {
+                            line.split_whitespace().find_map(|w| w.strip_prefix(key)).and_then(|v| v.parse().ok())
+                        };
+                        match (field("need="), field("deepest=")) {
+                            (Some(need), Some(deep)) if deep > need + 16384 => {
+                                note = Some(format!("stack deepest {deep} over need {need} plus runtime share: {line}"));
+                            }
+                            (Some(_), Some(_)) => {}
+                            _ => note = Some(format!("stack-report line unparsed: {line}")),
+                        }
+                    }
+                    if reports == 0 && note.is_none() {
+                        note = Some("stack-report printed nothing: the stack judge saw no entry".to_string());
                     }
                 }
             }
@@ -897,6 +949,6 @@ pub fn run_mixbig(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> boo
             None => { ran += 1; }
         }
     }
-    println!("run-mixbig-fuzz: {count} generated, {accepted} accepted, {refused} refused, {ran} executed (plain+check+asan), {lines_total} lines total, {findings} findings");
+    println!("run-mixbig-fuzz: {count} generated, {accepted} accepted, {refused} refused ({fault_refused} of them planted faults refused by kind), {ran} executed (plain+check+asan), {lines_total} lines total, {findings} findings");
     findings == 0
 }

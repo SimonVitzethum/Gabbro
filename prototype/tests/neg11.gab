@@ -62,7 +62,7 @@ fn c1(t: &mut translation.table, i: usize) else translation.NoTable requires i <
 fn c2(t: &mut translation.table, i: usize, p: own[pages]) -> translation.Stale else own[pages]
     requires i < t.entries && p.len == translation.span(t.level) {
     let old = t.take(i) else fail p;
-    t.set_leaf(i, p, .read); // requires-unproven
+    t.set_leaf(i, p, .read) else e { e.value.free(); return old; }
     return old;
 }
 

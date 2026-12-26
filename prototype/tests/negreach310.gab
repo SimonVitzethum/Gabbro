@@ -1,0 +1,9 @@
+use compute.histogram.ComputeBoard;
+declare board: platform[ComputeBoard];
+declare app: domain(memory: 8 << 20);
+type words = lent[[]u32, board.gpu, .read_write];
+fn double(xs: &mut []u32) on grid(xs.len, group: 64) { }
+fn fin(t: accelerator.ticket[double, &mut words, u64]) else Failed uses machine, wait event {
+    let _ = t.wait(until: time.seconds(1).from_now()) else fail Failed(); // argument-mismatch
+}
+fn main() -> u8 on start { return 0; }

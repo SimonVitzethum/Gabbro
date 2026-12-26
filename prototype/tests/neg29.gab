@@ -40,7 +40,7 @@ fn a1(t: &mut translation.table, i: usize, p: own[pages]) -> optional[translatio
         p.free();
         return .none;
     }
-    t.set_leaf(i, p, .read); // requires-unproven
+    t.set_leaf(i, p, .read) else e { e.value.free(); return .some(old); }
     return .some(old);
 }
 
@@ -51,7 +51,7 @@ fn a2(t: &mut translation.table, i: usize, p: own[pages]) -> optional[translatio
         p.free();
         return .none;
     }
-    if t.state(i) == .empty { t.set_leaf(i, p, .read); } else { p.free(); }
+    if t.state(i) == .empty { t.set_leaf(i, p, .read) else e { e.value.free(); } } else { p.free(); }
     return .some(old);
 }
 

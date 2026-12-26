@@ -1,4 +1,16 @@
-// a function without a result has no arrow; one that fails neither
-pub fn a1(x: u32) requires x < 9 {}
-pub fn a2(x: u32) -> unit {} // value-unused
-pub fn a3(x: u32) -> u32 { return x; }
+record Holder { memory: own[pages]; n: u32; }
+record PlainRec { a: u32; b: [4]u8; }
+
+// a type that holds something linear is never `uninit`, in whole or in a part
+fn u1() { let mut x: own[u32] = uninit; } // value-leaked
+fn u2() { let mut h: Holder = uninit; h.n = 1; } // value-leaked
+fn u3() { let mut a: [4]own[u32] = uninit; a[0] = pages.allocate(1)?; } // value-leaked
+fn u4() { let mut h: Holder = Holder(memory: uninit, n: 1); h.n = 2; } // value-leaked
+fn u5() { let mut buf: [8]u8 = uninit; buf[0] = 1; }
+fn u6() { let mut p: PlainRec = uninit; p.a = 1; p.b[0] = 2; }
+
+// and no `&out` parameter has such a type
+fn o1(x: &out own[u32]) { } // value-leaked
+fn o2(h: &out Holder) { } // value-leaked
+fn o3(x: &out []u8) { x[0] = 1; }
+fn o4(x: &out u32) { *x = 1; }

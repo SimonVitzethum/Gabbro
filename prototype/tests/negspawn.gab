@@ -1,0 +1,29 @@
+// A borrow given to a job of a scope lasts until the scope ends, but a
+// refused start gives it back at once: the else of the spawn may use the
+// name again, what stands after the spawn on the way that started may not.
+declare app: domain(level: .public, memory: 8 << 20);
+fn wm(x: &mut u64) on worker(domain: app, count: 1) { *x = *x +% 1; }
+fn wr(x: &u64) on worker(domain: app, count: 1) { let y = *x; }
+pub fn topm() -> u64 uses join wm, wait {
+    let mut a: u64 = 3;
+    with jobs = parallel.scope() {
+        wm.spawn(jobs, &mut a) else { a = 5; return a; }
+    }
+    return a;
+}
+pub fn topr() -> u64 uses join wr, wait {
+    let a: u64 = 3;
+    let r = &a;
+    with jobs = parallel.scope() {
+        wr.spawn(jobs, r) else { return *r; }
+    }
+    return *r;
+}
+pub fn topafter() -> u64 uses join wm, wait {
+    let mut a: u64 = 3;
+    with jobs = parallel.scope() {
+        wm.spawn(jobs, &mut a) else { a = 5; }
+        a = 9; // borrow-conflict
+    }
+    return a;
+}

@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 /// The words that can stand after `uses`.
 const USES: &str =
-    " read write lock shared send ask device allocate wait start random clock switch join quiet of machine finish ";
+    " read write lock shared send ask device allocate wait start dispatch random clock switch join quiet of machine finish ";
 /// Uses that a function states where others see it.
 const STATED: &str = " machine wait allocate clock random switch finish join lock ask send device quiet of ";
 /// Types whose values processes may share.
@@ -830,6 +830,13 @@ inverted be le ";
             }
         }
         self.check_header_names(i);
+        // `uses dispatch x`: `x` is a borrow of this function (19.3).
+        for (_, p) in d.uses.iter().filter(|u| u.0 == "dispatch") {
+            let n = super::first_part(bare(p));
+            if n != "self" && !d.params.iter().any(|x| x.0 == n) {
+                self.err(d.node.l, "name-unknown", *p);
+            }
+        }
         for (_, p) in d.uses.iter().filter(|u| u.0 == "of" && u.1 != "Self") {
             let n = super::first_part(bare(p));
             let given = d.params.iter().any(|x| x.0 == n) || d.gen_names().contains(&n);
@@ -957,7 +964,26 @@ inverted be le ";
         }
         let to = self.addressed.get(&self.qualified_key(m, bare(b))).copied();
         let party = |u: &Use| u.0 == "ask" && to.is_some_and(|t| last_part(u.1) == t);
-        a == "ask" && have.iter().any(party) || covers(have, a, bare(b))
+        if a == "ask" && have.iter().any(party) {
+            return true;
+        }
+        // The uses of a called function are texts of its own module, which this one may not see. So the needed name stands for every
+        // declaration of that name, in a module that ends as it is written; only when all of them go to one party do that party and
+        // each such call, resolved from here, stand for it.
+        if a == "ask" {
+            let (q, bn) = bare(b).rsplit_once('.').unwrap_or(("", bare(b)));
+            let end = last_part(q);
+            let same = |d: &&Arc<super::Decl>| d.name == bn && d.kind == "declare" && (q.is_empty() || self.m(d.m).name.rsplit('.').next() == Some(end));
+            let keys: BTreeSet<(Mi, Name)> = self.decls.iter().filter(same).map(|d| (d.m, d.name)).collect();
+            let parties: BTreeSet<Option<Name>> = keys.iter().map(|k| self.addressed.get(k).copied()).collect();
+            if let (1, Some(Some(to))) = (parties.len(), parties.first()) {
+                let names = |u: &Use| u.0 == "ask" && (last_part(u.1) == *to || keys.contains(&self.qualified_key(m, bare(u.1))));
+                if have.iter().any(names) {
+                    return true;
+                }
+            }
+        }
+        covers(have, a, bare(b))
     }
     /// A public function states what it uses.
     fn check_stated(&mut self, i: Di, e: &Uses, need: &Uses) {
@@ -1072,15 +1098,22 @@ inverted be le ";
             }
         }
     }
-    /// What a channel, a question or the disk carries has a form outside the program.
+    /// What a channel, a question or the disk carries has a form outside the program;
+    /// what comes in of it has every bit pattern a value (`any_bits`, 12.2): both ways
+    /// for a channel, the answer for a question. Durable memory carries `wire` only;
+    /// its invariant is kept at every store and `persist` instead (`crash-unsafe`, 10.6).
     fn check_boundary(&mut self, n: Name, t: &T, l: usize) {
         let carried = match t.n() {
             "channel" | "question" | "signed_question" => t.args(),
             "durable" => &t.args()[..1],
             _ => return,
         };
-        for x in carried {
-            if !self.wire(x) || t.n() != "durable" && self.atomic_inside(x) {
+        for (i, x) in carried.iter().enumerate() {
+            let incoming = t.n() == "channel" || i > 0;
+            if !self.wire(x)
+                || incoming && !self.any_bits(x)
+                || t.n() != "durable" && self.atomic_inside(x)
+            {
                 self.err(l, "outside-type", format!("{n}: {x}"));
             }
         }
@@ -1135,7 +1168,13 @@ inverted be le ";
                 continue;
             }
             need.remove(n);
-            f.ex(&x, &want);
+            if kind == "driver" && matches!(x.k, crate::base::ast::K::Id(_)) {
+                // `driver[I](ready)` names the place that serves the role; it is not
+                // copied out of it, so it stands by name, never by value.
+                f.ex_place(&x);
+            } else {
+                f.ex(&x, &want);
+            }
         }
         if !need.is_empty() {
             let need: Vec<Name> = need.into_iter().collect();
@@ -1311,7 +1350,7 @@ inverted be le ";
                 let own = format!(
                     r"\b(let|mut|for|with|[(,])\s*(mut )?{n}\b\s*[:=,)]|\b{n}\s*:|for {n} in|[(,] ?{n}\)|{n} = "
                 );
-                if self.core_d(n).is_none() && !rx(&own).is(&t) {
+                if self.core_d(n).is_none() && !rx(&own).is(&t) && !self.bad_syntax.contains(&m) {
                     self.at = (q.file, q.line);
                     let l = t[..z.start()].matches('\n').count() + 1;
                     self.err(l, "name-unknown", format!("{n}: no use std.{n}"));

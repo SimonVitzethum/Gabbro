@@ -20,9 +20,43 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 /// What a pass found.
+/// One fact a pass proved at a place, for the emitter: structure read from
+/// the proved statement itself. Atoms are the names the proving pass speaks
+/// (vc term text, borrow paths); the emitter matches them to its places.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum Fact {
+    /// Two atoms are equal (lengths included).
+    Eq(String, String),
+    /// The left atom is at most the right.
+    Le(String, String),
+    /// The left atom is below the right.
+    Lt(String, String),
+    /// Two atoms differ.
+    Ne(String, String),
+    /// The atom (text) is a multiple of the second (text, usually a numeral).
+    Multiple(String, String),
+    /// A proved statement no smaller shape was read from: its text.
+    Holds(String),
+}
+
+/// A condition the vc proved or inferred, at its place. `decl` is the
+/// declaration index: the checker, the converted program and the emitter
+/// number declarations alike (`vc::convert::at`).
+#[derive(Clone, Debug)]
+pub struct ProvedFact {
+    pub file: String,
+    pub line: i64,
+    pub decl: usize,
+    pub kind: String,
+    pub fact: Fact,
+}
+
 pub struct Report {
     pub pass: &'static str,
     pub refusals: Vec<Refusal>,
+    /// What the pass proved, for the emitter: never a hope, never an
+    /// undecided condition. Empty unless the pass fills it (vc, bor).
+    pub facts: Vec<ProvedFact>,
     /// Lines that are no refusals: they are shown on request.
     pub notes: Vec<String>,
     pub summary: String,
@@ -30,7 +64,7 @@ pub struct Report {
 
 impl Report {
     pub fn new(pass: &'static str) -> Report {
-        Report { pass, refusals: vec![], notes: vec![], summary: String::new() }
+        Report { pass, refusals: vec![], facts: vec![], notes: vec![], summary: String::new() }
     }
     /// A refusal inside a declaration, each once.
     #[track_caller]

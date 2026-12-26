@@ -1,0 +1,8 @@
+declare app: domain(level: .secret, memory: 8 << 20);
+declare la: level(above: .secret);
+declare lb: level(above: .secret);
+record Pair { x: secret[u64, .la]; y: secret[u64, .lb]; }
+fn lv225d(a: secret[Pair, .secret], b: secret[Pair, .secret]) -> bool { // type-mismatch
+    return a == b; } // flow-forbidden
+fn lv146b(a: secret[u64, .lb]) -> secret[u64, .la] { return bits.rotate_left(a, 1); } // flow-forbidden
+fn main() -> u8 on start { return 0; }

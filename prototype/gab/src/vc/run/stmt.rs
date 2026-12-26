@@ -448,8 +448,14 @@ impl Vc {
                 });
                 r
             }
-            Sk::If(c, a, e) => {
-                let c = self.evb(c, &mut st)?;
+            Sk::If(ce, a, e) => {
+                let c = self.evb(ce, &mut st)?;
+                if x.check {
+                    // A `check` is asked like an `assert`, but what it finds is no refusal:
+                    // proved, the test is needless; false for some values, a warning with them.
+                    let p = not(c.clone());
+                    self.ob_of(ce, &mut st, "check", l, p, txt(ce));
+                }
                 let mut s1 = st.clone();
                 s1.pc.push(c);
                 let mut s2 = st;
@@ -740,8 +746,11 @@ impl Vc {
         t2.res = res;
         t2.err = err;
         for x in self.clauses(self.d, k) {
-            let g = self.evb(&x, &mut t2).unwrap_or_else(|_| fresh("undecided", Sort::Bool));
-            self.ob_of(&x, st, "ensures", l, g, txt(&x));
+            // A clause whose term cannot be built is not decided, never refuted by an invented goal.
+            match self.evb(&x, &mut t2) {
+                Ok(g) => self.ob_of(&x, st, "ensures", l, g, txt(&x)),
+                Err(_) => self.note("ensures", l, Out::Unknown, txt(&x)),
+            }
         }
         Ok(())
     }

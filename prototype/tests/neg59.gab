@@ -1,9 +1,11 @@
-// A function has a number of steps for all its questions, and a clause that names its own adds them.
-declare rules: policy(function_steps: 300);
+// A function has an effort for all its questions, and a clause that names its own adds them.
+declare rules: policy(function_effort: 300);
 fn long(a: u32, b: u32, c: u32) requires a < 1000 && b < 1000 && c < 1000 {
     assert a & b <= a;
     assert (a & b) + (a | b) == a + b;
-    assert (a ^ b) + 2 * (a & b) == a + b; // clause-undecided
-    assert (a ^ c) + 2 * (a & c) == a + c; // clause-undecided
-    assert (c ^ b) + 2 * (c & b) == c + b; // clause-undecided
+    assert (a ^ b) + 2 * (a & b) == a + b;
+    assert (a ^ c) + 2 * (a & c) == a + c;
+    assert (c ^ b) + 2 * (c & b) == c + b;
 }
+
+fn wide(x: u8, n: u32) requires n >= 8 { assert x >> n == 0; } // clause-undecided

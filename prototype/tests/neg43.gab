@@ -1,41 +1,10 @@
-// what a result that borrows for writing changes is no longer known of its source
-pub record Box { items: [4]u32; pub count: u32; }
-fn head(b: &mut Box) -> &mut u32 from b ensures b.items[0] == 3 { b.items[0] = 3; return &mut b.items[0]; }
-pub fn a1(b: &mut Box) { let h = head(b); *h = 2; assert b.items[0] == 3; } // assert-unproven
-pub fn a2(b: &mut Box) { let h = head(b); assert b.items[0] == 3; } // assert-unproven
-// what cannot lie behind the result stays known
-pub record Few { part: [8]u32; used: usize in 0 ..= 8; flag: bool; invariant used <= 4; }
-pub fn Few.part_mut(self: &mut Few) -> &mut []u32 from self ensures result.len == 8 && self.used == old(self.used) { return &mut self.part; }
-pub fn a3(f: &mut Few) { let u = f.used; let p = f.part_mut(); p[0] = 2; assert f.used == u; assert f.used <= 4; }
-pub fn a4(f: &mut Few) requires f.part[1] == 1 { let p = f.part_mut(); p[1] = 2; assert f.part[1] == 1; } // assert-unproven
-fn Few.used_mut(self: &mut Few) -> &mut usize from self { return &mut self.used; } // invariant-broken
-pub fn a5(b: &mut Box) { let mut n: u32 = 0; loop bounded 4 { let h = head(b); *h = 2; n = 1; } else { } assert b.items[0] == 3; } // assert-unproven
-record Two { left: &mut u32; right: &mut u32; }
-fn two(b: &mut Box) -> Two from b ensures b.items[0] == 7 { b.items[0] = 7; return Two(left: &mut b.items[0], right: &mut b.count); }
-pub fn a6(b: &mut Box) { let t = two(b); *t.left = 1; assert b.items[0] == 7; } // assert-unproven
-pub fn a7(x: &mut u32, y: &mut u32) requires *x == 0 { for i in 0 ..< 3 { let t = Two(left: x, right: y); *t.left = 1; } assert *x == 0; } // clause-needed
-pub fn a8(x: &mut u32, y: &mut u32) requires *x == 0 { let t = Two(left: x, right: y); for i in 0 ..< 3 { *t.left = 1; } assert *x == 0; } // clause-needed
-fn one(t: Two) else Timeout { *t.left = 1; fail Timeout(); }
-pub fn a9(x: &mut u32, y: &mut u32) requires *x == 0 { one(Two(left: x, right: y)) else { assert *x == 0; return; } } // assert-unproven
-// a borrow handed on is the same place
-pub fn b1(r: &mut u32) requires *r == 0 { let a = r; *a = 1; assert *r == 0; } // assert-unproven
-pub fn b2(x: &mut u32, y: &mut u32) requires *x == 0 { let t = Two(left: x, right: y); let a = t.left; *a = 1; assert *x == 0; } // assert-unproven
-union Way { one(&mut u32); none; }
-pub fn b3(x: &mut u32) requires *x == 0 { let w = Way.one(x); match w { .one(p) => { *p = 1; } .none => {} } assert *x == 0; } // assert-unproven
-fn hit(w: Way) { match w { .one(p) => { *p = 1; } .none => {} } }
-pub fn b4(x: &mut u32) requires *x == 0 { hit(.one(x)); assert *x == 0; } // assert-unproven
-pub fn b5(b: &mut Box) requires b.count == 1 { let t = Two(left: &mut b.items[1], right: &mut b.items[2]); hit(.one(t.left)); assert b.count == 1; }
-pub record Part { n: u32 in 0 ..= 8; m: u32; }
-fn Part.any(self: &mut Part) -> &mut u32 from self { return &mut self.n; } // overflow-possible
-fn Part.free(self: &mut Part) -> &mut u32 from self { return &mut self.m; }
-fn Part.two(self: &mut Part) -> Two from self { return Two(left: &mut self.m, right: &mut self.n); } // overflow-possible
-fn bump(x: &mut u32) { *x = 100; }
-fn Part.give(self: &mut Part) { bump(&mut self.n); } // overflow-possible
-fn Part.local(self: &mut Part) { let x = &mut self.n; *x = 9; } // overflow-possible
-fn Few.both(self: &mut Few, y: &mut u32) -> Three from self, y { return Three(left: &mut self.used, right: y); } // invariant-broken
-record Three { left: &mut usize; right: &mut u32; }
-fn fill(xs: &mut []u32) { for x in xs { *x = 100; } }
-record Digits { d: [4]u32 in 0 ..= 9; }
-pub fn c1(d: &mut Digits) { fill(&mut d.d); } // type-mismatch
-fn clear(x: &mut u32) ensures *x == 0 { *x = 0; }
-pub fn c2(p: &mut Part) { clear(&mut p.n); }
+// `pub(folder)`, and a `check` that is always meant.
+use std.linux.files;
+
+pub fn a1(number: u32) -> u32 { return files.given(number).into_number(); } // access-private
+pub(folder) fn a2(n: u32) -> u32 { return n % 7; }
+pub fn a3(n: u32) -> u32 { return a2(n); }
+pub fn c1(n: u32) -> u32 costs 10 { check n >= 0 else return 0; return n; } // costs-too-low
+pub fn c2(n: u32) -> u32 costs 12 { check n >= 0 else return 0; return n; }
+pub fn c3(n: u32) -> u32 { check n % 2 == 0 else return 0; return n; }
+pub fn c4(n: u32) -> u32 { check n >= 0 else return 0; return n; }

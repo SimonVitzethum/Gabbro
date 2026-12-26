@@ -1,0 +1,4 @@
+use std.slabs;
+declare app: domain(memory: 8 << 20);
+fn f244() -> usize { return slabs.size_of_class(3); } // access-private
+fn main() -> u8 on start { return 0; }

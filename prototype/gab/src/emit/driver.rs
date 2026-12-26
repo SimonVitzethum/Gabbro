@@ -113,7 +113,7 @@ fn refusals_in<'a>(reps: &'a [crate::pass::Report], bases: &HashSet<String>) -> 
 }
 
 /// Load a program and, unless unchecked, refuse what the checker refuses in the given files.
-fn load_checked(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Option<(Sem, Prog)> {
+fn load_checked(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Option<(Sem, Prog, std::collections::HashSet<(String, i64)>, super::cx::LoadedFacts)> {
     let timing = std::env::var_os("GAB_TIMING").is_some();
     let mut mark = |what: &str, t: &std::time::Instant| {
         if timing {
@@ -124,6 +124,8 @@ fn load_checked(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Option<(Sem, Prog)>
     let files = read_files(&cli.files);
     let s = sem::top::check(sem::source::sources_emit(d, &files), reader);
     mark("sem", &t0);
+    let mut proved: HashSet<(String, i64)> = HashSet::new();
+    let mut facts = super::cx::LoadedFacts::default();
     if !cli.unchecked {
         let bases: HashSet<String> = cli.files.iter().map(|f| base(f)).collect();
         let mut bad: Vec<String> = s
@@ -135,7 +137,8 @@ fn load_checked(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Option<(Sem, Prog)>
         if bad.is_empty() {
             let t = std::time::Instant::now();
             let mut s2 = s.clone();
-            bad.extend(refusals_in(&[crate::pass::bor::run(&mut s2)], &bases));
+            let bor_rep = crate::pass::bor::run(&mut s2);
+            bad.extend(refusals_in(&[bor_rep], &bases));
             mark("bor+clone", &t);
         }
         if bad.is_empty() {
@@ -148,6 +151,12 @@ fn load_checked(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Option<(Sem, Prog)>
             let t = std::time::Instant::now();
             let flags = crate::vc::Flags { files_only: true, threads: 4, ..Default::default() };
             let rep = crate::vc::run(&s, &flags);
+            facts.facts = rep.facts.clone();
+            proved = rep.notes.iter().filter_map(|n| {
+                let head = n.split(": needless check:").next()?;
+                let (file, l) = head.rsplit_once(':')?;
+                Some((file.to_string(), l.parse().ok()?))
+            }).collect();
             bad.extend(refusals_in(&[rep], &bases));
             mark("vc", &t);
         }
@@ -162,7 +171,7 @@ fn load_checked(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Option<(Sem, Prog)>
     let t = std::time::Instant::now();
     let p = crate::vc::convert::program(&mut s.clone());
     mark("convert+clone", &t);
-    Some((s, p))
+    Some((s, p, proved, facts))
 }
 
 fn parse_platform(cx: &mut Cx) {
@@ -288,7 +297,7 @@ enum Mode {
     Ptx,
 }
 
-fn build_cx(s: Sem, p: Prog, cli: &Cli, mode: &Mode, files: &[String]) -> (Cx, Vec<String>) {
+fn build_cx(s: Sem, p: Prog, proved_checks: std::collections::HashSet<(String, i64)>, facts: super::cx::LoadedFacts, cli: &Cli, mode: &Mode, files: &[String]) -> (Cx, Vec<String>) {
     let bases: HashSet<String> = files.iter().map(|f| base(f)).collect();
     let mut cx = Cx::new(p, s, Opts {
         check: cli.check,
@@ -300,6 +309,16 @@ fn build_cx(s: Sem, p: Prog, cli: &Cli, mode: &Mode, files: &[String]) -> (Cx, V
         case_kernel: None,
         case_params: None,
     });
+    cx.proved_checks = proved_checks;
+    for pf in &facts.facts {
+        cx.facts_at.entry((pf.file.clone(), pf.line)).or_default().push(pf.clone());
+        cx.facts_decl.entry(pf.decl).or_default().push(pf.clone());
+    }
+    if std::env::var_os("GAB_FACTS_DUMP").is_some() {
+        for pf in &facts.facts {
+            eprintln!("fact {}:{} d{} {} {:?}", pf.file, pf.line, pf.decl, pf.kind, pf.fact);
+        }
+    }
     parse_platform(&mut cx);
     let mut notes: Vec<String> = vec![];
     let root = |cx: &mut Cx, di: usize, notes: &mut Vec<String>, what: &str| {
@@ -1299,9 +1318,9 @@ pub fn emit(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     }
     let mode = if cli.target == Target::Ptx { Mode::Ptx } else { Mode::Main };
     let timing = std::env::var_os("GAB_TIMING").is_some();
-    let Some((s, p)) = load_checked(d, reader, &cli) else { return false };
+    let Some((s, p, proved_checks, facts)) = load_checked(d, reader, &cli) else { return false };
     let tb = std::time::Instant::now();
-    let (mut cx, notes) = build_cx(s, p, &cli, &mode, &cli.files);
+    let (mut cx, notes) = build_cx(s, p, proved_checks, facts, &cli, &mode, &cli.files);
     if timing {
         eprintln!("timing build_cx {:.3} s", tb.elapsed().as_secs_f32());
     }
@@ -1979,12 +1998,12 @@ pub fn run_prog(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     if cli.gpu || cli.target == Target::Ptx {
         return gpu_run(d, reader, &cli);
     }
-    let Some((s, p)) = load_checked(d, reader, &cli) else { return false };
+    let Some((s, p, proved_checks, facts)) = load_checked(d, reader, &cli) else { return false };
     // Decide the mode by whether a start entry exists in the given files.
     let bases: HashSet<String> = cli.files.iter().map(|f| base(f)).collect();
     let has_start = p.decls_all().iter().enumerate().any(|(i, x)| &*&*x.kind == "fn" && in_files(&p, i, &bases) && on_name(&p, i).as_deref() == Some("start"));
     let mode = if has_start { Mode::Main } else { Mode::CpuKernels };
-    let (mut cx, notes) = build_cx(s, p, &cli, &mode, &cli.files);
+    let (mut cx, notes) = build_cx(s, p, proved_checks, facts, &cli, &mode, &cli.files);
     for n in &notes {
         eprintln!("note: {n}");
     }
@@ -2147,14 +2166,14 @@ pub fn build_prog(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
         sanitize: sanitize.clone(),
         after: vec![],
     };
-    let Some((s, p)) = load_checked(d, reader, &cli) else { return false };
+    let Some((s, p, proved_checks, facts)) = load_checked(d, reader, &cli) else { return false };
     let bases: HashSet<String> = cli.files.iter().map(|f| base(f)).collect();
     let has_start = p.decls_all().iter().enumerate().any(|(i, x)| &*&*x.kind == "fn" && in_files(&p, i, &bases) && on_name(&p, i).as_deref() == Some("start"));
     if !has_start {
         eprintln!("build: {} has no entry `on start` in its files", files_join(&cli.files));
         return false;
     }
-    let (mut cx, notes) = build_cx(s, p, &cli, &Mode::Main, &cli.files);
+    let (mut cx, notes) = build_cx(s, p, proved_checks, facts, &cli, &Mode::Main, &cli.files);
     for n in &notes {
         eprintln!("note: {n}");
     }
@@ -2308,9 +2327,9 @@ fn files_join(files: &[String]) -> String {
 /// caller can count them as failed rather than lose them.
 pub(crate) fn build_ptx_full(d: &Doc, reader: &Arc<Reader>, files: &[String], unchecked: bool) -> Option<(Option<std::path::PathBuf>, Prog, Vec<FnInfo>)> {
     let cli2 = Cli { files: files.to_vec(), target: Target::Ptx, out: None, check: false, unchecked, refused_too: unchecked, gpu: true, opt: true, sanitize: None, after: vec![], };
-    let (s, p) = load_checked(d, reader, &cli2)?;
+    let (s, p, proved_checks, facts) = load_checked(d, reader, &cli2)?;
     let prog_out = crate::vc::convert::program(&mut s.clone());
-    let (mut cx, notes) = build_cx(s, p, &cli2, &Mode::Ptx, files);
+    let (mut cx, notes) = build_cx(s, p, proved_checks, facts, &cli2, &Mode::Ptx, files);
     for n in &notes {
         eprintln!("note: {n}");
     }
@@ -2523,8 +2542,8 @@ pub(crate) fn cpu_case_bytes(
     order: super::cx::LaneOrder,
 ) -> Result<Vec<u8>, String> {
     let cli = Cli { files: files.to_vec(), target: Target::X86, out: None, check: false, unchecked: true, refused_too: true, gpu: false, opt: true, sanitize: None, after: vec![] };
-    let (s, p) = load_checked(d, reader, &cli).ok_or_else(|| "checker refused".to_string())?;
-    let (mut cx, _notes) = build_cx(s, p, &cli, &Mode::CpuKernels, files);
+    let (s, p, proved_checks, facts) = load_checked(d, reader, &cli).ok_or_else(|| "checker refused".to_string())?;
+    let (mut cx, _notes) = build_cx(s, p, proved_checks, facts, &cli, &Mode::CpuKernels, files);
     cx.opts.case_kernel = Some(info_name.to_string());
     cx.opts.case_params = Some(case.params.clone());
     cx.opts.lane_order = order;
@@ -3260,7 +3279,7 @@ pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     let cli = parse(args, &["run-tests"]);
     // The full chain stands before the tests run: what sem, bor, rules or vc
     // refuse in the given files is refused here, not emitted and run.
-    let Some((s, p)) = load_checked(d, reader, &cli) else { return false };
+    let Some((s, p, proved_checks, facts)) = load_checked(d, reader, &cli) else { return false };
     let srcs = sem::source::sources(d, &read_files(&cli.files));
     let bases: HashSet<String> = cli.files.iter().map(|f| base(f)).collect();
     // Group test entries by module.
@@ -3298,7 +3317,7 @@ pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
             }
             continue;
         }
-        let (mut cx, _notes) = build_cx(s.clone(), crate::vc::convert::program(&mut s.clone()), &cli, &Mode::Tests(tests.clone()), &cli.files);
+        let (mut cx, _notes) = build_cx(s.clone(), crate::vc::convert::program(&mut s.clone()), proved_checks.clone(), facts.clone(), &cli, &Mode::Tests(tests.clone()), &cli.files);
         cx.finish();
         if !cx.errors.is_empty() {
             notr_count += 1;
@@ -3401,14 +3420,17 @@ pub fn check_refusals_pub(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Vec<Strin
     bad
 }
 
-pub fn load_checked_pub(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Option<(Sem, Prog)> {
+pub fn load_checked_pub(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Option<(Sem, Prog, std::collections::HashSet<(String, i64)>, super::cx::LoadedFacts)> {
     load_checked(d, reader, cli)
 }
 pub fn build_for_fuzz(s: Sem, p: Prog, cli: &Cli) -> (Cx, Vec<String>) {
-    build_cx(s, p, cli, &Mode::Main, &cli.files)
+    build_cx(s, p, Default::default(), Default::default(), cli, &Mode::Main, &cli.files)
 }
 pub fn assemble_pub(cx: &mut Cx) -> String {
     assemble(cx, Mode::Main, &[], false)
+}
+pub fn assemble_pub_stacked(cx: &mut Cx, stacked: bool) -> String {
+    assemble(cx, Mode::Main, &[], stacked)
 }
 pub fn compile_exe_pub(ll: &str, stem: &str) -> Result<std::path::PathBuf, String> {
     compile_exe(ll, stem, true)

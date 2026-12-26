@@ -369,7 +369,7 @@ impl Convert<'_> {
         }
     }
     fn block(&mut self, b: &Body) -> Blk {
-        Arc::new(b.iter().map(|s| S { l: s.l as i64, k: self.statement(s) }).collect())
+        Arc::new(b.iter().map(|s| S { l: s.l as i64, check: s.check, k: self.statement(s) }).collect())
     }
     fn other(&mut self, b: &Option<Body>) -> Option<Blk> {
         b.as_ref().map(|b| self.block(b))
@@ -682,7 +682,9 @@ impl Convert<'_> {
             names.insert(self.str(n), e);
         }
         let d = own.d.iter().map(|(n, d)| (self.str(n), at(*d))).collect();
-        let [steps, size, whole] = ["clause_steps", "clause_size", "function_steps"].map(|w| self.s.policy_number(m, w));
+        let steps = self.s.policy_number(m, "clause_effort").map(|e| e.saturating_mul(crate::vc::step::CLAUSE_STEPS));
+        let whole = self.s.policy_number(m, "function_effort").map(|e| e.saturating_mul(crate::vc::step::CLAUSE_STEPS));
+        let size = None;
         Mod { name: self.str(name(own.name)), d, names, std: own.is_std(), steps, size, whole }
     }
 }

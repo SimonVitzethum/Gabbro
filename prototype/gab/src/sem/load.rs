@@ -86,6 +86,7 @@ fn blank(src: Vec<Src>, reader: &Arc<Reader>) -> Sem {
         received_cache: HashMap::new(),
         literals: HashMap::new(),
         captured: HashMap::new(),
+        bad_syntax: BTreeSet::new(),
     }
 }
 
@@ -95,7 +96,7 @@ pub fn load(src: Vec<Src>, reader: &Arc<Reader>) -> Sem {
     let mut impls = vec![];
     let (mut shared, mut again) = (effects::Shared::new(), vec![]);
     for src in srcs.iter() {
-        if let Ok(tree) = reader.read(&src.text) {
+        if let Some(tree) = reader.read_all(&src.text).0 {
             effects::share(src.module().0, src.is_std(), &tree, &mut shared, &mut again);
         }
     }
@@ -103,18 +104,22 @@ pub fn load(src: Vec<Src>, reader: &Arc<Reader>) -> Sem {
     for (i, src) in srcs.iter().enumerate() {
         let m = s.module(src.module().0);
         s.at = (src.file, src.line);
-        match reader.read(&src.text) {
-            Ok(tree) => {
-                let (tree, bad) = twins::expanded(&effects::named(&tree, src.is_std(), &shared));
-                for l in bad {
-                    s.err(l, "kind-misplaced", "`&mut?` needs a parameter and the result of one function");
-                }
-                tree.c.iter().filter_map(X::node).for_each(|x| {
-                    let ctx = Ctx { m, public: false, attrs: vec![], choice: false, branch: None };
-                    s.collect(x, &ctx, &mut impls)
-                })
+        let (tree, errs) = reader.read_all(&src.text);
+        for e in &errs {
+            s.err(line_of(e), "syntax", e.clone());
+        }
+        if !errs.is_empty() {
+            s.bad_syntax.insert(m);
+        }
+        if let Some(tree) = tree {
+            let (tree, bad) = twins::expanded(&effects::named(&tree, src.is_std(), &shared));
+            for l in bad {
+                s.err(l, "kind-misplaced", "`&mut?` needs a parameter and the result of one function");
             }
-            Err(e) => s.err(line_of(&e), "syntax", e),
+            tree.c.iter().filter_map(X::node).for_each(|x| {
+                let ctx = Ctx { m, public: false, folder: false, attrs: vec![], choice: false, branch: None };
+                s.collect(x, &ctx, &mut impls)
+            })
         }
         let module = &mut s.mods[m.0 as usize];
         module.sources.push(i);
@@ -187,6 +192,7 @@ fn line_of(e: &str) -> usize {
 struct Ctx {
     m: Mi,
     public: bool,
+    folder: bool,
     attrs: Vec<Name>,
     /// Inside `when`: a name may stand in both branches.
     choice: bool,
@@ -256,6 +262,7 @@ impl Sem {
             gens: vec![],
             attrs: vec![],
             public: false,
+            folder_pub: false,
             at: (self.at.0, self.at.1, node.l),
             params: vec![],
             mutable: BTreeSet::new(),
@@ -337,7 +344,7 @@ impl Sem {
         self.method_order = order;
     }
     fn collect(&mut self, x: &Np, ctx: &Ctx, impls: &mut Vec<Impl>) {
-        let inner = |c: &Ctx, choice, branch| Ctx { m: c.m, public: false, attrs: vec![], choice, branch };
+        let inner = |c: &Ctx, choice, branch| Ctx { m: c.m, public: false, folder: false, attrs: vec![], choice, branch };
         match x.n {
             "item" => x.c.iter().filter_map(X::node).for_each(|c| self.collect(c, &inner(ctx, ctx.choice, ctx.branch), impls)),
             "when_item" => {
@@ -375,8 +382,8 @@ impl Sem {
                 impls.push(Impl { m: ctx.m, node: x.clone(), at: self.at, interface, target });
             }
             "declaration" => {
-                let own = Ctx { m: ctx.m, public: x.has("pub"), attrs: attributes(x), choice: ctx.choice, branch: ctx.branch };
-                let parts = x.c.iter().filter_map(X::node).filter(|c| c.n != "attribute");
+                let own = Ctx { m: ctx.m, public: x.pub_vis() > 0, folder: x.pub_vis() == 2, attrs: attributes(x), choice: ctx.choice, branch: ctx.branch };
+                let parts = x.c.iter().filter_map(X::node).filter(|c| c.n != "attribute" && c.n != "visible");
                 parts.for_each(|c| self.collect(c, &own, impls))
             }
             "use_item" => self.collect_use(x, ctx),
@@ -405,8 +412,16 @@ impl Sem {
     fn collect_use(&mut self, x: &Np, ctx: &Ctx) {
         let m = ctx.m;
         for y in x.all(&["used"]) {
-            let path = y.c[0].node().unwrap().names();
-            let n = y.c.get(2).map_or(*path.last().unwrap(), X::s);
+            let Some(first) = y.c.first().and_then(X::node) else {
+                self.err(x.l, "syntax", "a `use` without a path");
+                continue;
+            };
+            let path = first.names();
+            let Some(last) = path.last() else {
+                self.err(x.l, "syntax", "a `use` without a name");
+                continue;
+            };
+            let n = y.c.get(2).map_or(*last, X::s);
             let uses = &mut self.mods[m.0 as usize].uses;
             uses.retain(|u| u.0 != n);
             uses.push((n, path.clone(), x.l));
@@ -418,9 +433,12 @@ impl Sem {
     fn collect_decl(&mut self, x: &Np, ctx: &Ctx) {
         let kind = name(&x.n.replace("_item", ""));
         let ids = x.names();
-        let n = ids[0];
+        let Some(n) = ids.first().copied() else {
+            self.err(x.l, "syntax", format!("the checker does not know the form `{}`", x.n));
+            return;
+        };
         let mut d = self.blank_decl(kind, ctx.m, n, x);
-        (d.public, d.attrs, d.gens) = (ctx.public, ctx.attrs.clone(), gens(x));
+        (d.public, d.folder_pub, d.attrs, d.gens) = (ctx.public, ctx.folder, ctx.attrs.clone(), gens(x));
         if !is_std(self.m(ctx.m).name) {
             // a module of a program sees into its own types: only the kind is stated
             d.attrs.iter_mut().filter(|a| **a == "opaque").for_each(|a| *a = "sealed");
@@ -470,6 +488,10 @@ impl Sem {
         let m = self.d(i).m;
         let mut parts: Vec<(Name, Di)> = vec![];
         for p in x.all(&["interface_part"]).map(bare) {
+            if p.c.len() < 2 {
+                self.err(p.l, "syntax", format!("the checker does not know the form `{}`", p.n));
+                continue;
+            }
             let n = p.c[1].s();
             let is_fn = p.c[0].is(&["fn"]);
             let mut f = self.blank_decl(if is_fn { "fn" } else { "role" }, m, n, &p);
@@ -614,6 +636,24 @@ impl Sem {
         }
         found
     }
+    /// Is the module `viewer` in the folder of the module `owner`, or below it?
+    pub fn in_folder(&self, viewer: Mi, owner: Mi) -> bool {
+        let folder = |n: Name| n.rsplit_once('.').map_or("", |(h, _)| h);
+        let (v, o) = (folder(self.m(viewer).name), folder(self.m(owner).name));
+        o.is_empty() || v == o || self.m(viewer).name.starts_with(&format!("{o}."))
+    }
+    /// May the module `viewer` name this declaration? `pub` everywhere, `pub(folder)` in its folder.
+    pub fn visible_to(&self, d: &Decl, viewer: Mi) -> bool {
+        d.m == viewer || d.public && (!d.folder_pub || self.in_folder(viewer, d.m))
+    }
+    /// May `viewer` name this member of a record of module `record_m`? As for a declaration.
+    pub fn member_visible(&self, x: &Np, record_m: Mi, viewer: Mi) -> bool {
+        match x.pub_vis() {
+            0 => record_m == viewer,
+            1 => true,
+            _ => self.in_folder(viewer, record_m),
+        }
+    }
     /// The declaration or module that a name denotes in a module.
     pub fn find(&mut self, m: Mi, n: &str) -> Option<Named> {
         let module = self.m(m);
@@ -626,7 +666,7 @@ impl Sem {
             }
             let (last, folder) = p.split_last().unwrap();
             let d = self.module_at(folder).and_then(|x| self.m(x).d.get(last).copied())?;
-            if !self.d(d).public {
+            if !self.visible_to(&self.d(d).clone(), m) {
                 self.err(l, "access-private", p.join("."));
             }
             return Some(Named::D(d));
@@ -855,6 +895,7 @@ impl Sem {
     pub(super) fn method_gens(&mut self) {
         for (owner, n) in self.method_order.clone() {
             let i = self.methods[&(owner, n)];
+            self.enter(i);
             let d = self.d(i);
             let Some(o) = self.m(owner.0).d.get(owner.1).copied().or_else(|| self.core_d(owner.1)) else { continue };
             let o = self.d(o);

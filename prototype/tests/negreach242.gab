@@ -1,0 +1,5 @@
+use std.slabs;
+declare app: domain(memory: 8 << 20);
+fn f242() -> slabs.Slabs { // large-copy
+    return slabs.blocks; } // used-after-move
+fn main() -> u8 on start { return 0; }

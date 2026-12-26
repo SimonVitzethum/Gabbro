@@ -6,6 +6,19 @@ use std::collections::HashMap;
 
 pub type Bind = HashMap<String, Ty>;
 
+/// Does the type hold a labelled value anywhere (13.1)? A `secret` at any
+/// depth, a key with its sealer or opener, or a session secret. The
+/// converted program strips `secret` itself; `Cx::binding_labelled` reads
+/// that label from the checked types.
+pub fn is_labelled(t: &Ty) -> bool {
+    match &**t {
+        Tk::N(n, a, ..) => matches!(&**n, "secret" | "key" | "Sealer" | "Opener" | "session_secret") || a.iter().any(is_labelled),
+        Tk::R(_, x) | Tk::S(x) | Tk::A(_, x) | Tk::D(x) => is_labelled(x),
+        Tk::Tup(v) => v.iter().any(|x| is_labelled(&x.1)),
+        _ => false,
+    }
+}
+
 pub fn subst(p: &Prog, t: &Ty, b: &Bind) -> Ty {
     if b.is_empty() {
         return resolve_assoc(p, &plain(t), 0);

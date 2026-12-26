@@ -335,6 +335,9 @@ pub fn choose(vc: &mut Vc, c: T, a: &Val, b: &Val) -> R<Val> {
             Val::Arr(a)
         }
         (Val::T(_), Val::T(_)) => vc.unknown(),
+        // A part a case has not is an unknown of no sort; the choice still holds the typed side's value on its way.
+        (Val::T(x), Val::Obj(..)) => Val::T(ite(c, *x, fresh("v", sort(*x)))),
+        (Val::Obj(..), Val::T(y)) => Val::T(ite(c, fresh("v", sort(*y)), *y)),
         _ if matches!(a, Val::T(_) | Val::Obj(..)) => b.clone(),
         _ => a.clone(),
     })

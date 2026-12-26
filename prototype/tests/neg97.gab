@@ -1,0 +1,9 @@
+// A header may name one host call: `ask calls.close` covers the wrapper
+// whose own header says `ask close`, and the call itself [contract-missing].
+use std.linux.calls;
+
+fn quiet(number: u32) uses ask calls.close { calls.close_quietly(number); }
+
+fn direct(number: u32) uses ask calls.close { calls.close(number) else { } }
+
+fn wrong(number: u32) uses ask calls.read { calls.close_quietly(number); } // contract-missing

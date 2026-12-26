@@ -1,0 +1,11 @@
+declare app: domain(memory: 8 << 20);
+layout Busy2 { buffer: register[device_address[self, .shared, 4096], .write] at 0; }
+interface Board { declare nic: device[Busy2]; }
+declare board2: platform[Board];
+fn g51(l: &mut lent[pages, board2.nic, .shared]) { }
+fn f51(p: own[pages]) uses wait confirmation {
+    let mut l = lend p to board2.nic for .shared else return; // value-leaked
+    g51(&mut l);
+    return; // order-missing
+}
+fn main() -> u8 on start { return 0; }

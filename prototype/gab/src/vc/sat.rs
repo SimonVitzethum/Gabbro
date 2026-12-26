@@ -114,7 +114,7 @@ fn one(v: &mut Vc, d: usize, say: &mut dyn FnMut(String, bool)) -> R<()> {
             qs.push(q);
         }
         let no = forall(qs, not(replace(all, &mut m)));
-        let mut so = Solver::new(CLAUSE_STEPS, super::step::CLAUSE_SIZE);
+        let mut so = Solver::new(CLAUSE_STEPS, usize::MAX);
         so.sums = v.so.sums.clone();
         for f in v.so.facts.iter().filter(|f| !own.contains(f)) {
             so.fact(*f);

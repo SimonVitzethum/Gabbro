@@ -1,6 +1,6 @@
 //! Statements: which values have moved away on which way, what loops and handlers leave behind.
 use super::expr::show_use;
-use super::fun::{Change, Fail, Fun, LoopState, Moved, Place, Var};
+use super::fun::{Change, Fail, Fun, LoopState, Moved, Place, ScopeJobs, Var};
 use super::ty::*;
 use super::typ::{literal_value, number_literal};
 use crate::base::ast::{self, Arm, Bind, Body, End, Ep, Loop, Match, Pat, Sk, K, S};
@@ -255,7 +255,16 @@ impl Fun<'_> {
         self.expect(&w, &t, l, "let ");
         let mut of_clauses = false;
         v.visit(&mut |e| of_clauses |= matches!(e.k, crate::base::ast::K::Sum(..) | crate::base::ast::K::Quant(..)));
-        if t.is_literal() && w.is_nil() && !of_clauses {
+        fn all_lit(e: &Ep) -> bool {
+            match &e.k {
+                K::Lit(..) => true,
+                K::Bin(_, a, b) => all_lit(a) && all_lit(b),
+                K::Un(_, a) => all_lit(a),
+                K::As(a, _) => all_lit(a),
+                _ => false,
+            }
+        }
+        if t.is_literal() && w.is_nil() && !of_clauses && (t != T::Int || all_lit(v)) {
             self.err(l, "type-needed", "let with a literal");
             t = T::Any;
         }
@@ -521,6 +530,8 @@ impl Fun<'_> {
         } else if !r.is_unit() {
             self.err(l, "return-missing", "return without a value");
         }
+        // Leaving by `return` or `fail` joins every scope stood open here.
+        self.implicit_scope_waits(l, 0, false);
         self.check_end(0, l, "this return", err.is_some());
         self.moved = None;
     }
@@ -538,6 +549,12 @@ impl Fun<'_> {
             return;
         };
         let depth = self.loops[i].depth;
+        // A jump out joins the scopes it leaves and, out of a pool loop, its passes.
+        self.implicit_scope_waits(l, 0, false);
+        if self.loops[i].on_pool {
+            let (no_wait, spinning) = (self.loops[i].no_wait.clone(), self.loops[i].spinning.clone());
+            self.pool_wait(l, &no_wait, &spinning);
+        }
         self.check_end(depth, l, word, false);
         let outer = |x: &Name| self.vars[..depth].iter().flatten().any(|v| v.0 == root(x));
         let way: Moved = self.moved.take().unwrap_or_default().into_iter().filter(outer).collect();
@@ -573,6 +590,7 @@ impl Fun<'_> {
         &mut self, guards: &[(Option<Name>, Ep)], b: &Body, e: Option<&Body>, error: Option<Name>, l: usize,
     ) {
         let marks = (self.spinning.len(), self.held.len(), self.no_event.len(), self.no_wait.len());
+        let scope_mark = self.scope_jobs.len();
         let before = self.moved.clone();
         self.vars.push(vec![]);
         for (n, g) in guards {
@@ -590,6 +608,9 @@ impl Fun<'_> {
             self.err(l, "type-mismatch", format!("else with a value after {} and {}", ways[0], ways[1]));
         }
         self.block(b, None);
+        // The end of the block joins what the scope started, while the locks
+        // that stood held outside it are still held.
+        self.implicit_scope_waits(l, scope_mark, true);
         let mut out = self.moved.take();
         self.vars.pop();
         self.spinning.truncate(marks.0);
@@ -615,6 +636,21 @@ impl Fun<'_> {
         if let Some(n) = n {
             self.declare(n, t.clone(), Change::Guard, l);
             self.guards.insert(n, place);
+        }
+        // A job scope joins its jobs when it ends: from now on they are judged
+        // against what stands held (this guard itself holds no lock).
+        if t.deref().n() == "job_scope" {
+            if let Some(n) = n {
+                self.scope_jobs.push(ScopeJobs {
+                    name: n,
+                    jobs: vec![],
+                    held: self.held.clone(),
+                    no_wait: self.no_wait.clone(),
+                    spinning: self.spinning.clone(),
+                    reported: vec![],
+                    said: vec![],
+                });
+            }
         }
         let of_t = self.c.i(of).ty.clone();
         let lock = of_t.deref();
@@ -805,7 +841,16 @@ impl Fun<'_> {
                 !s.is_range() && self.c.linear(t) && t.n() != "lent"
             });
         let depth = self.vars.len();
-        self.loops.push(LoopState { linear, label: x.label, depth, breaks: vec![], passes: vec![] });
+        self.loops.push(LoopState {
+            linear,
+            label: x.label,
+            depth,
+            breaks: vec![],
+            passes: vec![],
+            on_pool: x.on.is_some(),
+            no_wait: self.no_wait.clone(),
+            spinning: self.spinning.clone(),
+        });
         if let Some(v) = &x.v {
             self.vars.push(vec![]);
             if let Some(n) = x.n {
@@ -830,6 +875,9 @@ impl Fun<'_> {
             self.leave_scope();
         }
         let state = self.loops.pop().unwrap();
+        if state.on_pool {
+            self.pool_wait(l, &state.no_wait, &state.spinning);
+        }
         for way in state.passes.iter().chain(&self.moved.clone()) {
             self.check_pass(way, &before, l);
         }

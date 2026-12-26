@@ -40,6 +40,7 @@ fn run_batch(d: &Doc, reader: &Arc<Reader>, batch: &[File]) -> Vec<(String, BTre
         let mine: Vec<crate::pass::Report> = reports.iter().map(|r| crate::pass::Report {
             pass: r.pass,
             refusals: r.refusals.iter().filter(|x| &x.file.to_string() == &f.0).cloned().collect(),
+            facts: vec![],
             notes: vec![],
             summary: String::new(),
         }).collect();

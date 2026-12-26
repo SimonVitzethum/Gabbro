@@ -1,0 +1,21 @@
+declare app: domain(memory: 8 << 20);
+record Box[T: type] { v: T; }
+fn d0[T: type](x: T) -> u64 { return d1(Box(v: x)); }
+fn d1[T: type](x: T) -> u64 { return d2(Box(v: x)); }
+fn d2[T: type](x: T) -> u64 { return d3(Box(v: x)); }
+fn d3[T: type](x: T) -> u64 { return d4(Box(v: x)); }
+fn d4[T: type](x: T) -> u64 { return d5(Box(v: x)); }
+fn d5[T: type](x: T) -> u64 { return d6(Box(v: x)); }
+fn d6[T: type](x: T) -> u64 { return d7(Box(v: x)); }
+fn d7[T: type](x: T) -> u64 { return d8(Box(v: x)); }
+fn d8[T: type](x: T) -> u64 { return d9(Box(v: x)); }
+fn d9[T: type](x: T) -> u64 { return d10(Box(v: x)); }
+fn d10[T: type](x: T) -> u64 { return d11(Box(v: x)); }
+fn d11[T: type](x: T) -> u64 { return d12(Box(v: x)); }
+fn d12[T: type](x: T) -> u64 { return d13(Box(v: x)); }
+fn d13[T: type](x: T) -> u64 { return d14(Box(v: x)); }
+fn d14[T: type](x: T) -> u64 { return d15(Box(v: x)); }
+fn d15[T: type](x: T) -> u64 { return d16(Box(v: x)); }
+fn d16[T: type](x: T) -> u64 { return d17(Box(v: x)); }
+fn d17[T: type](x: T) -> u64 { return 0; } // value-leaked
+fn main() -> u8 on start { return d0(1); } // limit-exceeded

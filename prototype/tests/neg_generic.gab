@@ -87,7 +87,7 @@ pub fn t20_start() -> u32 uses join work_a, wait {
     return 0;
 }
 
-pub fn t21_spawn() {
+pub fn t21_spawn() uses join work_b, wait {
     with jobs = parallel.scope() { work_b.spawn(jobs, 9) else { } }
 }
 

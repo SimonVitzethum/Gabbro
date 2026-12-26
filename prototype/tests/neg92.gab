@@ -1,0 +1,21 @@
+// While a `space.tables()` guard lives, its context lends nothing to
+// that space; lending outside the guard, or to another space under it,
+// is fine.
+fn lent_under_guard(memory: &space, frame: own[pages]) else OutOfMemory uses wait {
+    with root = memory.tables() {
+        let p = lend frame to memory[0] for .read_write else { frame.free(); fail OutOfMemory(); } // borrow-conflict
+        p.free();
+    }
+}
+
+fn lent_free(memory: &space, frame: own[pages]) else OutOfMemory {
+    let p = lend frame to memory[0] for .read_write else { frame.free(); fail OutOfMemory(); }
+    p.free();
+}
+
+fn lent_other(memory: &space, other: &space, frame: own[pages]) else OutOfMemory uses wait {
+    with root = memory.tables() {
+        let p = lend frame to other[0] for .read_write else { frame.free(); fail OutOfMemory(); }
+        p.free();
+    }
+}

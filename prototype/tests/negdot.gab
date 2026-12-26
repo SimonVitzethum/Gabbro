@@ -1,0 +1,27 @@
+// A dotted name names a case of a union. Against a record (Failed is one,
+// written Failed()) or any concrete type without cases it is unknown —
+// never a value of that type, and never a function to call.
+declare app: domain(memory: 1 << 20);
+record Rec { pub v: u64; }
+union U { some(u64); none; }
+union StoreError { full; too_large(u32); }
+fn put(n: u32) -> u32 else StoreError { if n > 3 { fail .too_large(n); } return n; }
+fn failfrom() -> u32 else Failed {
+    let got = put(9) else e { fail .from(e); } // name-unknown
+    return got;
+}
+fn failok() -> u32 else Failed {
+    let got = put(9) else e { fail Failed(); }
+    return got;
+}
+fn da() -> u64 { return .foo; } // name-unknown
+fn db() -> Rec { return .from(1); } // name-unknown
+fn dc() -> u64 { return .some(1); } // name-unknown
+fn dd() -> U { // tool-model
+    return .bogus; // name-unknown
+}
+fn de() -> U { return .some(1); }
+fn df() -> u64 { let x: u64 = .relaxed; return x; } // name-unknown
+fn dg() -> bool { return .foo; } // name-unknown
+fn dh(x: atomic[u64]) -> u64 { return x.load(.relaxed); }
+fn di() -> optional[u64] { return .some(3); }

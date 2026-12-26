@@ -254,6 +254,9 @@ struct Bor<'a> {
     loans: BTreeMap<Name, Loans>,
     scopes: Vec<Names>,
     guards: Names,
+    /// Guards taken from `space.tables()`, by the name of the space's place:
+    /// while one lives its context lends nothing to that space (16.x).
+    space_guards: BTreeMap<Name, Name>,
     /// The loops around whose passes run at the same time.
     passes: Vec<Passes>,
     /// The loops around, each by its place in memory.
@@ -825,12 +828,28 @@ impl Bor<'_> {
             let err = self.s.signature(f).error.clone();
             (fx, err)
         };
-        let mut yes = fx.iter().any(|u| u.0 == "wait" && u.1 == "event") || fx.iter().any(|u| u.0 == "of");
+        let mut yes = fx.iter().any(|u| u.0 == "wait" && u.1 == "event") || fx.iter().any(|u| u.0 == "of")
+            || fx.iter().any(|u| u.0 == "dispatch");
         if !err.is_nil() && err.to_string().contains("Quarantine") {
             yes = true;
         }
         self.qual_cache.insert(f, yes);
         yes
+    }
+    /// The loans a function says may be in quarantine when it fails, by
+    /// `uses dispatch x` (19.3): only the loans behind those parameters.
+    /// `None` where it says none, and the header alone then decides.
+    fn dispatch_names(&mut self, f: Di) -> Option<Vec<Name>> {
+        let d = self.s.d(f);
+        let fx: Vec<(Name, Name)> = if !d.uses.is_empty() {
+            d.uses.iter().copied().collect()
+        } else if let Some(u) = &self.s.known(f).uses {
+            u.iter().copied().collect()
+        } else {
+            vec![]
+        };
+        let names: Vec<Name> = fx.iter().filter(|u| u.0 == "dispatch").map(|u| u.1).collect();
+        (!names.is_empty()).then_some(names)
     }
     /// The callee declaration and signature of a call, also behind a
     /// function value or `dyn` where the call names it.
@@ -925,20 +944,30 @@ impl Bor<'_> {
     }
     /// The loans reachable through the arguments of a call, other than
     /// through an `&out` parameter: by value, behind `&`, or behind `&mut`,
-    /// at any depth inside a record, array or option.
+    /// at any depth inside a record, array or option. With `only`, only
+    /// through the callee parameters it names (`uses dispatch x`, 19.3).
     fn arg_loans(&mut self, e: &Ep, info: &crate::sem::Info) -> Vec<Path> {
+        self.arg_loans_only(e, info, None)
+    }
+    fn arg_loans_only(&mut self, e: &Ep, info: &crate::sem::Info, only: Option<&[Name]>) -> Vec<Path> {
         let mut r: Vec<Path> = vec![];
         let Some((_, params, _)) = self.callee_sig(e, info) else { return r };
         let K::Call(_, ar) = &e.k else { return r };
         let mut cand: Vec<(Option<Ep>, Option<T>)> = vec![];
         if let Some(recv) = &info.receiver {
-            cand.push((Some(recv.clone()), params.first().map(|p| p.1.clone())));
+            let named = only.is_none_or(|ns| params.first().is_some_and(|p| ns.contains(&p.0)));
+            if named {
+                cand.push((Some(recv.clone()), params.first().map(|p| p.1.clone())));
+            }
         }
         let skip = usize::from(info.receiver.is_some() && params.first().is_some_and(|p| p.0 == "self"));
         for (i, (an, x)) in ar.iter().enumerate() {
-            let pt = params.iter().find(|p| an.is_some_and(|a| a == p.0)).map_or_else(
-                || params.get(i + skip).map(|p| p.1.clone()), |p| Some(p.1.clone()));
-            cand.push((Some(x.clone()), pt));
+            let pp = params.iter().find(|p| an.is_some_and(|a| a == p.0))
+                .or_else(|| params.get(i + skip));
+            if !only.is_none_or(|ns| pp.is_some_and(|p| ns.contains(&p.0))) {
+                continue;
+            }
+            cand.push((Some(x.clone()), pp.map(|p| p.1.clone())));
         }
         for (x, pt) in cand {
             let (Some(x), Some(pt)) = (x, pt) else { continue };
@@ -1747,7 +1776,14 @@ impl Bor<'_> {
                 }
             };
         }
-        if let K::Lend(x, ..) = &e.k {
+        if let K::Lend(x, holder, _) = &e.k {
+            // While a `space.tables()` guard of the holder lives, its
+            // context lends nothing to that space.
+            if let Some(root) = self.source_root(holder) {
+                if let Some(guard) = self.space_guards.iter().find(|(_, r)| **r == root).map(|(g, _)| *g) {
+                    self.refuse(e.l, "borrow-conflict", format!("{root} is lent to while its guard {guard} lives"));
+                }
+            }
             let place = self.canon_loan(x);
             if let Some(p) = &place {
                 self.check_loan(p, &[LState::Held], e.l);
@@ -2070,6 +2106,11 @@ impl Bor<'_> {
                     self.lent.insert((z, q.clone()), std::ptr::null());
                 }
             }
+            // A refused start gives the borrows back: on the failing way they are held again.
+            if !q.is_empty() {
+                let ps: Vec<Path> = q.iter().map(|(p, _)| p.clone()).collect();
+                self.loan_fails.push((ps, LState::Held, e.l, vec![], 0));
+            }
             kept.push((z, q));
         }
         kept.extend(self.taken_up(&info, &parts, e.l));
@@ -2224,6 +2265,11 @@ impl Bor<'_> {
                     self.set_lstate(p, LState::Ticket);
                 }
                 if !loans.is_empty() {
+                    // `uses dispatch x`: only the loans behind x (19.3).
+                    if let Some(ns) = info.func.and_then(|f| self.dispatch_names(f)) {
+                        let named = self.arg_loans_only(e, &info, Some(&ns));
+                        loans.retain(|p| named.contains(p));
+                    }
                     let st = if info.func.is_some_and(|f| self.callee_qualifies(f)) {
                         LState::Quarantine
                     } else {
@@ -2259,7 +2305,13 @@ impl Bor<'_> {
                 _ => false,
             };
             if qualifies && !(self.s.holds(&self.t(e), &|x| x.n() == "ticket")) {
-                let loans = self.arg_loans(e, &info);
+                // `uses dispatch x`: only the loans behind x are in quarantine
+                // when it fails, every other loan as it was (19.3).
+                let names = info.func.and_then(|f| self.dispatch_names(f));
+                let loans = match &names {
+                    Some(ns) => self.arg_loans_only(e, &info, Some(ns)),
+                    None => self.arg_loans(e, &info),
+                };
                 if !loans.is_empty() {
                     let qs = self.note_queue_loans(&info, ar, &loans);
                     self.loan_fails.push((loans, LState::Quarantine, e.l, qs, 0));
@@ -2786,6 +2838,35 @@ impl Bor<'_> {
     /// The `else` of a statement: the handler runs in the state of the failure,
     /// the way after the statement in the state of the success, joined where
     /// the handler itself can fall through to it.
+    /// Unlend what the failing call gives back on its failing way, for the handler alone.
+    fn unlend_back(&mut self, ff: usize) -> Vec<(Name, Path, bool)> {
+        let ps: Vec<Path> = self.loan_fails[ff.min(self.loan_fails.len())..]
+            .iter()
+            .filter(|(_, s, _, _, _)| *s == LState::Held)
+            .flat_map(|(ps, _, _, _, _)| ps.iter().cloned())
+            .collect();
+        let mut back = vec![];
+        for (root, set) in &self.loans {
+            for (p, w) in set {
+                if ps.contains(p) {
+                    back.push((*root, p.clone(), *w));
+                }
+            }
+        }
+        for (root, p, w) in &back {
+            if let Some(set) = self.loans.get_mut(root) {
+                set.remove(&(p.clone(), *w));
+            }
+        }
+        back
+    }
+
+    fn relend(&mut self, back: &[(Name, Path, bool)]) {
+        for (root, p, w) in back {
+            self.loans.entry(*root).or_default().insert((p.clone(), *w));
+        }
+    }
+
     fn end(&mut self, e: &End, live: &Names, before: &LoanSnap, ff: usize, binds: bool) {
         match e {
             End::None => {}
@@ -2793,7 +2874,9 @@ impl Bor<'_> {
                 let success = self.loan_snap();
                 let fail = self.loan_fail_snap(before, ff);
                 self.loan_restore(fail);
+                let back = self.unlend_back(ff);
                 self.value(v, live);
+                self.relend(&back);
                 let after = self.loan_snap();
                 self.loan_restore(success);
                 self.loan_join(after);
@@ -2802,6 +2885,7 @@ impl Bor<'_> {
                 let success = self.loan_snap();
                 let fail = self.loan_fail_snap(before, ff);
                 self.loan_restore(fail);
+                let back = self.unlend_back(ff);
                 n.iter().for_each(|n| {
                     self.set(n, T::Nil, Loans::new());
                     let ep = Path { root: *n, way: vec![] };
@@ -2812,6 +2896,7 @@ impl Bor<'_> {
                     }
                 });
                 self.block(b, live);
+                self.relend(&back);
                 let after = self.loan_snap();
                 let falls = if matches!(e, End::Block(..)) && binds { false } else { !definite_leaves(self.s, b) };
                 self.loan_restore(success);
@@ -3171,6 +3256,7 @@ impl Bor<'_> {
         gone.iter().for_each(|v| {
             self.loans.remove(v);
             self.own.remove(v);
+            self.space_guards.remove(v);
         });
         self.forget_loan_roots(&gone);
         gone
@@ -3188,7 +3274,16 @@ impl Bor<'_> {
             });
             let loans = self.value(g, &later);
             if let Some(n) = n {
-                if let Some(r) = self.source_root(g) { self.own.insert(*n, r); }
+                if let Some(r) = self.source_root(g) {
+                    self.own.insert(*n, r);
+                    // `space.tables()`: while this guard lives its context
+                    // lends nothing to that space.
+                    let tables = self.s.i(g).func.is_some_and(|f| self.s.d(f).name == "tables")
+                        && self.s.i(g).receiver.as_ref().is_some_and(|r| self.t(r).deref().n() == "space");
+                    if tables {
+                        self.space_guards.insert(*n, r);
+                    }
+                }
                 let vi = self.describe(g);
                 self.set(n, self.t(g), loans);
                 self.guards.insert(n);
@@ -3380,9 +3475,12 @@ impl Bor<'_> {
     /// A function may not fail while a loan behind one of its borrows is in
     /// quarantine, unless its header says it may (`wait event`, an opaque
     /// `of`, or `Quarantined`): the caller then finds it quarantined by the
-    /// header alone. The refusal stands at the call that put it there.
+    /// header alone. With `uses dispatch x` it may fail with the loans
+    /// behind `x` in quarantine, and with no others (19.3). The refusal
+    /// stands at the call that put it there.
     fn check_fail(&mut self, l: usize) {
-        if loan_plant() == 7 || self.in_defer > 0 || self.callee_qualifies(self.me) {
+        let named = self.dispatch_names(self.me);
+        if loan_plant() == 7 || self.in_defer > 0 || named.is_none() && self.callee_qualifies(self.me) {
             return;
         }
         for (pname, pt) in self.sig.params.clone() {
@@ -3391,6 +3489,9 @@ impl Bor<'_> {
             }
             for (rep, st) in self.loan_state.clone() {
                 if st != LState::Quarantine {
+                    continue;
+                }
+                if named.as_ref().is_some_and(|ns| ns.contains(&pname)) {
                     continue;
                 }
                 let behind = rep.root == pname
@@ -3590,7 +3691,7 @@ fn run_one(s: &mut Sem, r: &mut Report, n: &mut Counts, i: Di) {
             s.visit(&mut |s| if let Sk::Defer { b, .. } = &s.k { named(b, &mut deferred) });
         }
         let mut f =
-            Bor { s, r, n, d, me: i, sig, ty, loans, scopes, guards, passes: vec![], around: vec![], lent: BTreeMap::new(), starting: None, temps: 0, siblings: BTreeMap::new(), groups: 0, begin: None, own: BTreeMap::new(), defers: vec![], loop_defers: vec![], in_defer: 0, deferred,
+            Bor { s, r, n, d, me: i, sig, ty, loans, scopes, guards, space_guards: BTreeMap::new(), passes: vec![], around: vec![], lent: BTreeMap::new(), starting: None, temps: 0, siblings: BTreeMap::new(), groups: 0, begin: None, own: BTreeMap::new(), defers: vec![], loop_defers: vec![], in_defer: 0, deferred,
                 loan_state: BTreeMap::new(), loan_groups: vec![], ticket_holds: BTreeMap::new(), queue_loans: BTreeMap::new(), gone_paths: BTreeSet::new(), memory_groups: vec![], loan_fails: vec![], loan_cause: BTreeMap::new(), loan_kind: BTreeMap::new(), loop_exits: vec![], qual_cache: std::collections::HashMap::new(), loan_suppress: false, loan_defer_check: false };
         let params0: Vec<(Name, T)> = f.sig.params.iter().cloned().collect();
         for (pname, pt) in &params0 {

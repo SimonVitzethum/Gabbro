@@ -1,0 +1,10 @@
+// bits on labelled values: a labelled integer is a scalar and takes the
+// bit operations of the plain one (the call is labelled and constant-time);
+// a labelled float is none of them.
+declare app: domain(level: .secret, memory: 8 << 20);
+fn r1(x: secret[u32]) -> secret[u32] { return bits.rotate_left(x, 7); }
+fn r2(x: secret[u64]) -> secret[u64] { return bits.rotate_right(x, 7); }
+fn r3(x: secret[u32]) -> secret[u32] { return bits.count_ones(x); }
+fn r4(x: u32) -> u32 { return bits.rotate_left(x, 7); }
+fn r5(x: secret[f32]) -> secret[f32] { return bits.rotate_left(x, 7); } // type-mismatch
+fn r6(x: secret[f32]) -> secret[f32] { return bits.count_ones(x); } // type-mismatch

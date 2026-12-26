@@ -1,0 +1,37 @@
+// Implicit joins: the end of a job scope (and every way out of it) joins its
+// jobs, and a join counts as taking every lock the job uses (SYNTAX 11.2).
+declare app: domain(memory: 1 << 20);
+declare crew: workers(tasks: 4);
+static total: locked[u64] = locked.new(0);
+static other: locked[u64] = locked.new(0);
+static turns: per_context[u64] = per_context.new(0);
+fn wait_in(n: usize) on worker { with t = total.lock() { *t = *t +% 1; } }
+fn wait_other(n: usize) on worker { with t = other.lock() { *t = *t +% 1; } }
+fn pure(n: usize) on worker { }
+fn boom() -> u64 else Failed { return 1; }
+fn spawner() uses lock total, join wait_in, wait {
+    with jobs = parallel.scope() { wait_in.spawn(jobs, 1) else { } }
+}
+fn f1() { with t = total.lock() { with j = parallel.scope() { wait_in.spawn(j, 1) else { } } } } // lock-order
+fn f2(go: bool) -> u8 { with t = total.lock() { with j = parallel.scope() { wait_in.spawn(j, 1) else { } if go { return 7; } } } return 0; } // lock-order
+fn f3() else Failed { with t = total.lock() { with j = parallel.scope() { wait_in.spawn(j, 1) else { } fail Failed(); } } } // lock-order
+fn f4() {
+    with t = total.lock() {
+        for i in 0 ..< 2 { // tool-model
+            with j = parallel.scope() { wait_in.spawn(j, 1) else { } break; } // lock-order
+        }
+    }
+}
+fn f5() else Failed { with t = total.lock() { with j = parallel.scope() { wait_in.spawn(j, 1) else { } let _ = boom()?; } } } // lock-order
+fn f6() { with t = total.lock() { spawner(); } } // lock-order
+fn f7() { with t = total.lock(), j = parallel.scope() { wait_in.spawn(j, 1) else { } } } // lock-order
+fn f8() { with j = parallel.scope(), t = total.lock() { wait_in.spawn(j, 1) else { } } }
+fn f9() { with t = total.lock() { with j = parallel.scope() { wait_other.spawn(j, 1) else { } } } } // lock-order
+fn f10() { with t = total.lock() { with j = parallel.scope() { pure.spawn(j, 1) else { } } } }
+fn f11() { with j = parallel.scope() { wait_in.spawn(j, 1) else { } with t = total.lock() { *t = *t +% 1; } } }
+fn f12() { with q = cpu.interrupts_off() { with j = parallel.scope() { wait_in.spawn(j, 1) else { } } } } // wait-misplaced
+fn f13() { with t = turns.mine() { with j = parallel.scope() { pure.spawn(j, 1) else { } } } } // wait-misplaced
+fn f14(xs: &[]u64) { with t = turns.mine() { for x in xs on crew { let _ = *x; } } } // wait-misplaced
+fn f15() { with t = total.lock() { let j = wait_in.start(1) else return; defer { j.wait(); } } } // lock-order
+fn f16() { let j = wait_in.start(1) else return; with t = total.lock() { *t = *t +% 1; } defer { j.wait(); } }
+fn f17(go: bool) -> u8 { with j = parallel.scope() { wait_in.spawn(j, 1) else { } if go { return 7; } } return 0; }

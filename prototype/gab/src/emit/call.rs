@@ -504,7 +504,14 @@ pub fn value_into(f: &mut FnCtx, e: &Ex, dest: &str, dty: &Ty) -> R<Option<Val>>
         if let Some((at, rhs)) = f.pending_get(n) {
             f.pending[at].remove(&**n);
             f.scopes[at].remove(&**n);
-            return value_into(f, &rhs, dest, dty);
+            let src = super::stmt::move_root(f, &rhs);
+            let r = value_into(f, &rhs, dest, dty);
+            if !matches!(&*plain(dty), Tk::R(..)) {
+                if let Ok(_) = &r {
+                    super::stmt::scrub_after_move(f, &src, dest);
+                }
+            }
+            return r;
         }
     }
     let ety = f.subst(&ty_of(&e.ty));
@@ -547,6 +554,7 @@ pub fn value_into(f: &mut FnCtx, e: &Ex, dest: &str, dty: &Ty) -> R<Option<Val>>
             _ => {}
         }
     }
+    let src = super::stmt::move_root(f, e);
     let v = value(f, e)?;
     let keep = v.clone();
     if matches!(&*plain(dty), Tk::R(..)) {
@@ -555,6 +563,7 @@ pub fn value_into(f: &mut FnCtx, e: &Ex, dest: &str, dty: &Ty) -> R<Option<Val>>
     } else {
         let cv = super::bin::convert_val(f, v, dty, e.l)?;
         store_value(f, dty, dest, &cv.v);
+        super::stmt::scrub_after_move(f, &src, dest);
     }
     Ok(Some(keep))
 }
@@ -652,6 +661,9 @@ pub fn emit_call_env(f: &mut FnCtx, e: &Ex, c: &Call, info: &FnInfo, ty: &Ty, dy
     let params = &info.params;
     let mut used: Vec<bool> = vec![false; c.a.len()];
     let mut values: Vec<Option<String>> = vec![None; params.len()];
+    // The places arguments move out of, scrubbed once the call has run:
+    // a labelled value's end erases it (13.1).
+    let mut moved: Vec<(Ty, String, bool)> = vec![];
     if let Some(recv) = &c.recv {
         if !params.is_empty() && params[0].0 == "self" {
             let pty = &params[0].1;
@@ -659,6 +671,9 @@ pub fn emit_call_env(f: &mut FnCtx, e: &Ex, c: &Call, info: &FnInfo, ty: &Ty, dy
                 Some(pv) => {
                     if !matches!(&*plain(pty), Tk::R(..)) {
                         super::stmt::note_move(f, recv);
+                        if let Some(s) = super::stmt::move_root(f, recv) {
+                            moved.push(s);
+                        }
                     }
                     match coerce_arg(f, pv.clone(), pty, e.l) {
                         Ok(v) => v,
@@ -687,6 +702,9 @@ pub fn emit_call_env(f: &mut FnCtx, e: &Ex, c: &Call, info: &FnInfo, ty: &Ty, dy
                         Some(bv) => bv.v,
                         None => {
                             super::stmt::note_move(f, recv);
+                            if let Some(s) = super::stmt::move_root(f, recv) {
+                                moved.push(s);
+                            }
                             let rv = value(f, recv)?;
                             coerce_arg(f, rv, pty, e.l)?
                         }
@@ -718,6 +736,9 @@ pub fn emit_call_env(f: &mut FnCtx, e: &Ex, c: &Call, info: &FnInfo, ty: &Ty, dy
             } else {
                 if !matches!(&*plain(pty), Tk::R(..)) {
                     super::stmt::note_move(f, ae);
+                    if let Some(s) = super::stmt::move_root(f, ae) {
+                        moved.push(s);
+                    }
                 }
                 value(f, ae)?
             };
@@ -738,7 +759,13 @@ pub fn emit_call_env(f: &mut FnCtx, e: &Ex, c: &Call, info: &FnInfo, ty: &Ty, dy
         }
     }
     let vals: Vec<String> = values.into_iter().map(|v| v.unwrap_or_else(|| "0".into())).collect();
-    emit_call_values(f, e, info, vals, ty, dyn_ptr, env_arg)
+    let r = emit_call_values(f, e, info, vals, ty, dyn_ptr, env_arg);
+    if !matches!(&*plain(ty), Tk::N(n, ..) if &**n == "never") {
+        for s in &moved {
+            super::stmt::scrub_after_move(f, &Some(s.clone()), "");
+        }
+    }
+    r
 }
 
 pub fn emit_call_values(f: &mut FnCtx, e: &Ex, info: &FnInfo, vals: Vec<String>, ty: &Ty, dyn_ptr: Option<String>, env_arg: Option<String>) -> R<Val> {
@@ -778,6 +805,13 @@ pub fn emit_call_values(f: &mut FnCtx, e: &Ex, info: &FnInfo, vals: Vec<String>,
     }
     if let Some(env) = env_arg {
         args.push(format!("ptr {env}"));
+    }
+    if matches!(&*plain(&result_ty), Tk::N(n, ..) if &**n == "never") {
+        // Before a call that never returns, every labelled place still in
+        // scope is overwritten (13.1); places handed over as arguments are
+        // the callee's to end.
+        let except: std::collections::HashSet<String> = vals.iter().cloned().collect();
+        super::stmt::scrub_labelled_locals(f, &except);
     }
     match &reg_lt {
         Some(lt) => {

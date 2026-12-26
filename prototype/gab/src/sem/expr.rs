@@ -207,6 +207,10 @@ impl Fun<'_> {
                     self.err(l, "type-needed", "uninit");
                     return T::Any;
                 }
+                // A type that holds something linear is never `uninit` (10.1).
+                if self.c.linear(&want.deref()) {
+                    self.err(l, "value-leaked", format!("{want} holds linear values: no `uninit` of it"));
+                }
                 want.clone()
             }
             K::OrElse(a, b) => {
@@ -359,7 +363,7 @@ impl Fun<'_> {
         }
         if let Some(Named::D(i)) = d {
             let own = self.c.d(i);
-            if self.c.facing && own.m == self.m && !own.public && own.kind != "role" {
+            if self.c.facing && own.m == self.m && !(own.public && !own.folder_pub) && own.kind != "role" {
                 self.err(l, "access-private", format!("{n}, which a caller cannot name"));
             }
         }
@@ -367,18 +371,14 @@ impl Fun<'_> {
             Some(Named::M(m)) => T::Mod(m),
             Some(Named::D(i)) => {
                 let t = self.entity(i);
-                // A static is a place for the whole run: given by value, a locked static would be
-                // copied into a second cell that shares nothing but its bits. A lock is taken by
-                // borrow (`&core`, `core.lock()`), never handed on by value. A record static that
-                // names a driver place (`driver[I](way)`) is named, not copied, and stands exempt.
-                if place == Place::Value && !self.clause && self.c.d(i).kind == "static" {
-                    let mut u = &t;
-                    while let Some(el) = u.element() {
-                        u = el;
-                    }
-                    if u.n() == "locked" {
-                        self.err(l, "used-after-move", format!("{n}: a static locked is borrowed, never given by value"));
-                    }
+                // A static is a place for the whole run: given by value, anything in it that
+                // is not plain would be copied into a second place that shares nothing but
+                // its bits — a second lock cell, a second counter, a second owner. From a
+                // static only plain values are copied out; every other value stays there,
+                // used by borrow (`&core`, `core.lock()`), unless something is put in its
+                // place (`replace`, `take`, which name the place and never copy it).
+                if place == Place::Value && !self.clause && matches!(self.c.d(i).kind, "static" | "const") && self.c.movable_only(&t) {
+                    self.err(l, "used-after-move", format!("{n}: a static {t} is borrowed, never given by value"));
                 }
                 t
             }
@@ -413,16 +413,27 @@ impl Fun<'_> {
         if is_int(first) { u(first) } else { T::Param(n) }
     }
     fn case_name(&mut self, n: Name, want: &T, place: Place, l: usize) -> T {
-        if let Some(i) = want.decl().filter(|i| self.c.d(*i).kind == "union") {
-            match self.c.case(i, n) {
-                None => {
-                    let text = format!("case .{n} of {}", self.c.d(i).name);
-                    self.err(l, "name-unknown", text);
+        // A dotted name names a case, and only a union has cases: against any
+        // other named type (a record such as `Failed`, whose written form is
+        // `Failed()`) it is unknown, not a function value to call. Against a
+        // type parameter or `Any` the decision waits for the type that stands
+        // there; against a concrete type without a declaration there is
+        // nothing a dot could name.
+        if let Some(i) = want.deref().decl() {
+            if self.c.d(i).kind == "union" {
+                match self.c.case(i, n) {
+                    None => {
+                        let text = format!("case .{n} of {}", self.c.d(i).name);
+                        self.err(l, "name-unknown", text);
+                    }
+                    Some(f) if !f.is_empty() && place != Place::Called => {
+                        self.err(l, "argument-mismatch", format!("case .{n} has fields"));
+                    }
+                    _ => {}
                 }
-                Some(f) if !f.is_empty() && place != Place::Called => {
-                    self.err(l, "argument-mismatch", format!("case .{n} has fields"));
-                }
-                _ => {}
+            } else {
+                let text = format!("case .{n} of {}", self.c.d(i).name);
+                self.err(l, "name-unknown", text);
             }
             return want.clone();
         }
@@ -432,7 +443,13 @@ impl Fun<'_> {
             }
             return T::Any;
         }
-        want.clone()
+        match want.deref() {
+            T::Any | T::Gen(_) | T::Param(_) => want.clone(),
+            _ => {
+                self.err(l, "name-unknown", format!("case .{n} of {want}"));
+                want.clone()
+            }
+        }
     }
     fn lanes(&mut self, xs: &[Ep], n: String, want: &T, l: usize) -> T {
         for x in xs {
@@ -645,6 +662,8 @@ impl Fun<'_> {
             }
         }
         if !self.clause {
+            // A failing `?` leaves by way of the function and joins its scopes.
+            self.implicit_scope_waits(l, 0, false);
             self.check_end(0, l, "this `?`", true);
         }
         self.moved = before;

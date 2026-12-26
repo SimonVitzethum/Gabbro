@@ -1,0 +1,14 @@
+// A use of another kind does not stand for a question [contract-missing].
+use std.linux.calls;
+
+fn allocates_only(number: u32) uses allocate { calls.close_quietly(number); } // contract-missing
+
+fn waits_only(number: u32) uses wait { calls.close(number) else { } } // contract-missing
+
+/// A question to another party with the name of a call of the system.
+declare clerk: party;
+declare list: question[u32, u32] to clerk;
+
+fn asks(x: u32) uses ask list { let p = list.ask(x); p.abandon(); }
+
+fn other_party(x: u32) uses ask host.system { asks(x); } // contract-missing

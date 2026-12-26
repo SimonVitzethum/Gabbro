@@ -26,7 +26,7 @@ pub fn run() -> Report {
     let base = vec![le(one, n), le(z, h), lt(h, n)];
     let (mut ok, mut all) = (0, 0);
     let mut ask = |name: &str, hyp: Vec<T>, goal: T, good: bool| {
-        let mut s = Solver::new(super::step::CLAUSE_STEPS, super::step::CLAUSE_SIZE);
+        let mut s = Solver::new(super::step::CLAUSE_STEPS, usize::MAX);
         let mut pc = base.clone();
         pc.extend(hyp);
         let r = s.prove(&pc, goal);

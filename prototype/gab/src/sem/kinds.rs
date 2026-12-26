@@ -322,18 +322,84 @@ impl Sem {
             _ => false,
         }
     }
-    /// Has the type a form outside the program?
+    /// Has the type a form outside the program? A layout with the address of a loan has
+    /// none: an address is built by a loan and by nothing else (10.5).
     pub fn wire(&self, t: &T) -> bool {
         match t {
             T::Nil | T::Any => true,
             T::Array(_, x) => self.wire(x),
             T::N("u8" | "u16" | "u32" | "u64" | "i8" | "i16" | "i32" | "i64" | "unit", ..) => true,
-            T::N("le" | "be" | "device_address" | "device_part", ..) => true,
+            T::N("le" | "be", ..) => true,
             T::N("secret", a, ..) => self.wire(&a[0]),
             T::N("vec", ..) => !Sem::is_native(t),
-            T::N(n, ..) => is_float(n) || t.decl().is_some_and(|d| self.d(d).kind == "layout"),
+            T::N(n, ..) => {
+                (is_float(n) || t.decl().is_some_and(|d| self.d(d).kind == "layout"))
+                    && !self.has_address_in(t, None)
+            }
             _ => false,
         }
+    }
+    /// Does the type hold the address of a loan, at any depth?
+    fn has_address_in(&self, t: &T, seen: Seen) -> bool {
+        match t {
+            T::Array(_, x) | T::Slice(x) | T::Dyn(x) => self.has_address_in(x, seen),
+            T::Tuple(p) => p.iter().any(|x| self.has_address_in(&x.1, seen)),
+            T::Ref(_, x) => self.has_address_in(x, seen),
+            T::N("device_address" | "device_part", ..) => true,
+            T::N(_, a, ..) => {
+                if a.iter().any(|x| self.has_address_in(x, seen)) {
+                    return true;
+                }
+                let Some(i) = t.decl().filter(|i| matches!(self.d(*i).kind, "layout" | "record")) else {
+                    return false;
+                };
+                if let Some(strict) = again(seen, t) {
+                    return strict;
+                }
+                let next = Chain { t, up: seen };
+                self.members_of(i, t).iter().any(|x| self.has_address_in(x, Some(&next)))
+            }
+            _ => false,
+        }
+    }
+    /// Is every bit pattern a value of the type (`any_bits`, 12.2): no range, no
+    /// `invariant`, no union with gaps, and a `bool` only as one bit of a layout,
+    /// which stands in a word field and is not asked about here.
+    pub fn any_bits(&self, t: &T) -> bool {
+        self.any_bits_in(t, &mut vec![])
+    }
+    fn any_bits_in(&self, t: &T, seen: &mut Vec<Name>) -> bool {
+        match t {
+            T::Nil | T::Any | T::Int | T::Float | T::Const(_) | T::Gen(_) => return true,
+            T::Array(_, x) | T::Slice(x) => return self.any_bits_in(x, seen),
+            T::Tuple(p) => return p.iter().all(|x| self.any_bits_in(&x.1, seen)),
+            T::N(_, _, _, Some(x)) if x.range.is_some() => return false,
+            T::N("bool" | "inverted" | "less_one" | "units" | "optional", ..) => return false,
+            T::N("atomic" | "le" | "be" | "secret", a, ..) => {
+                return !a.is_empty() && self.any_bits_in(&a[0], seen);
+            }
+            T::N("device_address" | "device_part", ..) => return true,
+            T::N("vec", a, ..) => return !a.is_empty() && self.any_bits_in(&a[0], seen),
+            _ => {}
+        }
+        let Some(i) = t.decl().or_else(|| self.core_d(t.n())) else { return true };
+        let d = self.d(i);
+        if d.kind == "union" {
+            return self.codes(t).is_some_and(|c| c.1);
+        }
+        if seen.contains(&d.name) {
+            return true;
+        }
+        seen.push(d.name);
+        let ok = if matches!(d.kind, "layout" | "record") {
+            !super::derived::has_invariant(&d)
+                && self.members_of(i, t).iter().all(|x| self.any_bits_in(x, seen))
+                && t.args().iter().all(|x| self.any_bits_in(x, seen))
+        } else {
+            t.args().iter().all(|x| self.any_bits_in(x, seen))
+        };
+        seen.pop();
+        ok
     }
     /// A function value or a deadline inside: no `==`.
     pub fn incomparable(&self, t: &T) -> bool {

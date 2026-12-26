@@ -9,7 +9,7 @@ mod value;
 mod whole;
 pub use value::may_be_nan;
 use crate::vc::fast::{HashMap, HashSet};
-use super::{prog::*, solve::*, step::{CLAUSE_SIZE, FUNCTION_STEPS}, term::*, value::*, walk::*, word};
+use super::{prog::*, solve::*, step::{CLAUSE_STEPS, FUNCTION_STEPS}, term::*, value::*, walk::*, word};
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -41,6 +41,9 @@ pub struct Ob {
     pub steps: usize,
     /// It speaks only of variables of `for` and of what the function was given.
     pub given: bool,
+    /// Structure read from the goal where proved or inferred, for the
+    /// emitter; empty where the goal was not decided or not read.
+    pub facts: Vec<crate::pass::Fact>,
 }
 #[derive(Clone)]
 pub enum Entry {
@@ -577,7 +580,7 @@ fn decode_template(blob: &[u8]) -> Option<Template> {
         let note = r.name()?;
         let steps = r.u64()? as usize;
         let given = r.u8()? != 0;
-        obs.push(Ob { d, kind, l, r: rr, what, note, steps, given });
+        obs.push(Ob { d, kind, l, r: rr, what, note, steps, given, facts: vec![] });
     }
     let n = r.u32()? as usize;
     if n > r.left() / 24 {
@@ -613,6 +616,10 @@ pub struct Shared {
     /// function to one of its values there is no place.
     pub kept: Vec<(usize, usize, i64)>,
     reach: HashMap<usize, HashSet<usize>>,
+    /// Entry conditions of the functions walked, by declaration: what holds
+    /// at every place of the function (its clauses and parameter bounds),
+    /// read from the seeded path conditions when the walk begins.
+    pub entry_facts: Vec<(usize, Vec<crate::pass::Fact>)>,
 }
 pub struct Opt {
     pub limit: usize,
@@ -772,6 +779,42 @@ impl Out {
         }
     }
 }
+/// The facts a proved goal states, read from its term: conjuncts split,
+/// equalities, bounds, difference and multiples kept; anything else
+/// stands whole as `Holds`. Reading only: no new search, and nothing is
+/// stated of a goal that was not proved or inferred.
+fn facts_of(g: T) -> Vec<crate::pass::Fact> {
+    use crate::pass::Fact;
+    let n = node(g);
+    match &n.op {
+        Op::And => n.a.iter().flat_map(|&c| facts_of(c)).collect(),
+        Op::Eq => {
+            let (a, b) = (n.a[0], n.a[1]);
+            for (m, z) in [(a, b), (b, a)] {
+                let mn = node(m);
+                if matches!(mn.op, Op::Mod) && matches!(&node(z).op, Op::Num(b) if b.text() == "0") {
+                    return vec![Fact::Multiple(tshow(mn.a[0]), tshow(mn.a[1]))];
+                }
+            }
+            vec![Fact::Eq(tshow(a), tshow(b))]
+        }
+        Op::Le => vec![Fact::Le(tshow(n.a[0]), tshow(n.a[1]))],
+        Op::Not => match &node(n.a[0]).op {
+            Op::Eq => {
+                let k = node(n.a[0]);
+                vec![Fact::Ne(tshow(k.a[0]), tshow(k.a[1]))]
+            }
+            Op::Le => {
+                let k = node(n.a[0]);
+                vec![Fact::Lt(tshow(k.a[1]), tshow(k.a[0]))]
+            }
+            _ => vec![Fact::Holds(tshow(g))],
+        },
+        Op::Tru(true) => vec![],
+        _ => vec![Fact::Holds(tshow(g))],
+    }
+}
+
 impl Vc {
     /// A function used as a value keeps what the type of the function promises.
     pub fn conform(&mut self, g: usize, f: usize, l: i64) -> R<()> {
@@ -857,7 +900,7 @@ impl Vc {
     }
     pub fn new(p: Arc<Prog>, d: usize, o: Rc<Opt>, sh: Rc<RefCell<Shared>>) -> Vc {
         let m = p.d(d).m;
-        let mut so = Solver::new(p.m(m).steps.unwrap_or(o.limit), p.m(m).size.unwrap_or(CLAUSE_SIZE));
+        let mut so = Solver::new(p.m(m).steps.unwrap_or(o.limit), p.m(m).size.unwrap_or(usize::MAX));
         so.whole = p.m(m).whole.unwrap_or(FUNCTION_STEPS);
         Vc {
             p,
@@ -921,7 +964,7 @@ impl Vc {
     pub fn note(&mut self, kind: &'static str, l: i64, r: Out, what: String) {
         if self.q == 0 {
             let d = self.d;
-            self.sh.borrow_mut().obs.push(Ob { d, kind, l, r, what, note: String::new(), given: false, steps: self.so.took });
+            self.sh.borrow_mut().obs.push(Ob { d, kind, l, r, what, note: String::new(), given: false, steps: self.so.took, facts: vec![] });
         }
     }
     /// The numbers of a function whose result is an `integer` have no width.
@@ -932,10 +975,10 @@ impl Vc {
     pub fn ob_of(&mut self, c: &Ex, st: &mut St, kind: &'static str, l: i64, g: T, what: String) {
         let of_policy = self.so.limit;
         if c.steps > 0 {
-            self.so.limit = c.steps;
+            self.so.limit = c.steps.saturating_mul(CLAUSE_STEPS);
             // What the source grants comes on top.
             if self.granted.insert(Arc::as_ptr(c)) {
-                self.so.whole += c.steps;
+                self.so.whole += c.steps.saturating_mul(CLAUSE_STEPS);
             }
         }
         self.ob(st, kind, l, g, what);
@@ -985,7 +1028,8 @@ impl Vc {
             let mut u = vec![];
             unknowns(g, &mut HashSet::default(), &mut u);
             let given = u.iter().any(|x| self.counted.contains(x)) && u.iter().all(|x| self.entry.contains_key(x) || self.counted.contains(x));
-            self.sh.borrow_mut().obs.push(Ob { d, kind, l, r, what, note, steps, given });
+            let facts = if matches!(r, Out::Proved | Out::Inferred) { facts_of(g) } else { vec![] };
+            self.sh.borrow_mut().obs.push(Ob { d, kind, l, r, what, note, steps, given, facts });
         }
         if !st.pc.contains(&g) {
             st.pc.push(g);

@@ -1,0 +1,8 @@
+declare app: domain(memory: 8 << 20);
+declare crew: workers(domain: app, count: 2, stack: 16384, tasks: 16);
+fn loopy(q: &cpu.quiet, xs: &[]u64) -> u64 uses wait {
+    let mut t: u64 = 0;
+    for x in xs on crew { t +%= *x; } // wait-misplaced
+    return 0;
+}
+fn main() -> u8 on start { return 0; }
