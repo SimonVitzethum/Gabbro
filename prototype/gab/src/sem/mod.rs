@@ -62,6 +62,8 @@ pub struct Decl {
     pub gens: Vec<(Name, Vec<Name>)>,
     pub attrs: Vec<Name>,
     pub public: bool,
+    /// Shown with `pub(folder)`: to the modules of its folder and those below it only.
+    pub folder_pub: bool,
     /// File, line before the block, line in the block.
     pub at: (Name, usize, usize),
     pub params: Vec<(Name, Np)>,
@@ -384,6 +386,8 @@ pub struct Sem {
     pub received_cache: HashMap<(Di, String, String), Di>,
     pub literals: HashMap<usize, (Name, Np)>,
     pub captured: HashMap<Di, (Arc<Vec<Ep>>, bool)>,
+    /// Modules with a source that could not be read whole: what they import is not known for certain.
+    pub bad_syntax: BTreeSet<Mi>,
 }
 
 impl Sem {

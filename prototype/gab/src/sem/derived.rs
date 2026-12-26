@@ -52,19 +52,25 @@ impl Fun<'_> {
             return !parts.is_empty() && parts.iter().all(|p| self.meets(p, i, m));
         }
         match (v, x) {
-            (T::Slice(t), "wire" | "zeroable" | "plain") => return self.meets(&(**t).clone(), x, m),
+            (T::Slice(t), "wire" | "zeroable" | "plain" | "any_bits") => return self.meets(&(**t).clone(), x, m),
             (_, "readable") if self.c.incomparable(v) => return false,
             _ => {}
         }
         match x {
             "copied" => !self.c.movable_only(v) && !v.is_mut() && !matches!(v, T::Dyn(_)),
             "plain" | "readable" => !self.c.movable_only(v) && !self.c.borrows(v) && !matches!(v, T::Dyn(_)),
-            "number" => v.is_number() || matches!(v.n(), "vec" | "tile" | "secret"),
-            "scalar" => v.is_number(),
-            "integer" => v.is_int() || matches!(v.n(), "vec" | "secret"),
+            "number" => v.is_number() || matches!(v.n(), "vec" | "tile") || (v.n() == "secret" && self.meets(&v.arg(0).clone(), "number", m)),
+            "scalar" => v.is_number() || (v.n() == "secret" && self.meets(&v.arg(0).clone(), "scalar", m)),
+            "integer" => v.is_int() || v.n() == "vec" || (v.n() == "secret" && self.meets(&v.arg(0).clone(), "integer", m)),
             "floating" => v.is_float() || matches!(v.n(), "vec" | "tile"),
             "wire" => self.c.wire(v) && !self.c.atomic_inside(v),
-            "register_value" => self.c.codes(v).is_some_and(|c| c.1) || self.c.wire(v) || v.is_int() || matches!(v.n(), "bool" | "message_target"),
+            "any_bits" => self.c.any_bits(v),
+            "register_value" => {
+                self.c.codes(v).is_some_and(|c| c.1)
+                    || self.c.wire(v)
+                    || v.is_int()
+                    || matches!(v.n(), "bool" | "message_target" | "device_address" | "device_part")
+            }
             "zeroable" => self.zeroable(v, m),
             "atomics_only" => self.atomics_only(v),
             _ => match self.c.find_kind(m, x, "interface") {
@@ -139,23 +145,6 @@ impl Fun<'_> {
         let low = text.split("..").next().unwrap().to_string();
         low.is_empty() || low.starts_with('-') || &*self.c.value_of(Some(*m), &low) == "0"
     }
-    /// Is every bit pattern a value of the type (12.2)?
-    pub fn every_pattern(&mut self, v: &T) -> bool {
-        match v {
-            T::Array(_, t) | T::Slice(t) => return self.every_pattern(&(**t).clone()),
-            T::N(_, _, _, Some(x)) if x.range.is_some() => return false,
-            T::N("bool" | "inverted" | "less_one" | "units", ..) => return false,
-            _ => {}
-        }
-        let Some(d) = v.decl().map(|d| self.c.d(d)) else { return true };
-        if let Some((_, all)) = self.c.codes(v) {
-            return all;
-        }
-        if d.kind != "layout" {
-            return v.args().iter().all(|t| self.every_pattern(t));
-        }
-        !has_invariant(&d) && self.c.members(v).iter().all(|(_, t)| self.every_pattern(t))
-    }
     /// `scope.start(entry, arguments)`: a worker that ends before the scope does.
     pub fn scoped_start(&mut self, e: &Ep, f: &Ep, ar: &Args, fail: Fail) -> Option<T> {
         let K::Fld(scope, "start_job") = &f.k else { return None };
@@ -168,6 +157,12 @@ impl Fun<'_> {
         self.scoped = true;
         let r = self.derived(e, g, "start", &ar[1..].to_vec(), fail);
         self.scoped = false;
+        // The scope joins this job when it ends; remember it there.
+        if let Some(name) = scope.id() {
+            if let Some(rec) = self.scope_jobs.iter_mut().rev().find(|rec| rec.name == name) {
+                rec.jobs.push(g);
+            }
+        }
         Some(r)
     }
     pub fn derived(&mut self, e: &Ep, f: Di, n: Name, ar: &Args, fail: Fail) -> T {
@@ -333,6 +328,6 @@ impl Fun<'_> {
         (ticket, error.with_args([own].into_iter().chain(held).collect()))
     }
 }
-fn has_invariant(d: &super::Decl) -> bool {
+pub fn has_invariant(d: &super::Decl) -> bool {
     d.node.all(&["member", "place"]).any(|m| m.c[0].is(&["invariant"]))
 }

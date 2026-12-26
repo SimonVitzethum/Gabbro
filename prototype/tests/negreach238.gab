@@ -1,0 +1,9 @@
+use std.list.List;
+declare app: domain(memory: 8 << 20);
+fn f238() uses allocate {
+    let xs = List.create::[u8](2) else return;
+    let n = xs.name(); // name-unknown
+    let _ = n;
+    xs.free();
+}
+fn main() -> u8 on start { return 0; }

@@ -3,7 +3,7 @@ use std.list.List;
 fn fillout[T: plain](z: &out T, v: T) { *z = v; }
 fn fillout2[T: plain](v: T, z: &out T) { *z = v; }
 fn fillmut[T: plain](y: &mut T, v: T) { *y = v; }
-fn fillany[T: type](z: &out T, v: T) { *z = v; }
+fn fillany[T: type](z: &out T, v: T) { *z = v; } // value-leaked
 fn a1(z: &out secret[u64], v: secret[u64, .hi]) { fillout(z, v); } // flow-forbidden
 fn a2(z: &out secret[u64], v: secret[u64, .hi]) { fillout2(v, z); } // flow-forbidden
 fn a3(y: &mut secret[u64], v: secret[u64, .hi]) { fillmut(y, v); } // flow-forbidden
@@ -13,4 +13,4 @@ fn ok1(z: &out secret[u64], v: secret[u64]) { fillout(z, v); }
 fn ok2(y: &mut secret[u64], v: secret[u64]) { fillmut(y, v); }
 fn ok3(z: &out secret[u64, .hi], v: secret[u64]) { fillout(z, v); }
 fn twice(z: &out List[u64], v: List[u64], w: List[u64]) { *z = v; *z = w; } // value-leaked
-fn once(z: &out List[u64], v: List[u64]) { *z = v; }
+fn once(z: &out List[u64], v: List[u64]) { *z = v; } // value-leaked

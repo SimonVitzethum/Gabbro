@@ -436,7 +436,13 @@ impl Sem {
                                 if let Some(mi) = self.mods.iter().position(|mm| mm.name == name(head)).map(|i| Mi(i as u32)) {
                                     if mi != m || self.facing {
                                         if let Some(d) = self.find_kind(mi, tail, "const") {
-                                            if !self.d(d).public {
+                                            let dcl = self.d(d);
+                                            let hidden = if mi != m {
+                                                !self.visible_to(&dcl, m)
+                                            } else {
+                                                !(dcl.public && !dcl.folder_pub)
+                                            };
+                                            if hidden {
                                                 self.err(x.l, "access-private", path);
                                             }
                                         }
@@ -522,7 +528,14 @@ impl Sem {
         };
         let d = self.d(i);
         let named = d.m != m || self.facing && matches!(d.kind, "record" | "union" | "layout");
-        if !single && named && !d.public && d.kind != "role" {
+        let hidden = if d.m != m {
+            !self.visible_to(&d, m)
+        } else if self.facing {
+            !(d.public && !d.folder_pub)
+        } else {
+            false
+        };
+        if !single && named && hidden && d.kind != "role" {
             self.err(x.l, "access-private", format!("type {}", p.join(".")));
         }
         match d.kind {
@@ -822,11 +835,17 @@ impl Sem {
         }
         let own = self.owner_type(&d);
         let hold = std::mem::replace(&mut self.hold, d.params.iter().map(|p| p.0).collect());
-        let params = d.params.iter().map(|(n, t)| (*n, self.typ(t, d.m, &gs, Some(&own)))).collect();
+        let params: Vec<(Name, T)> = d.params.iter().map(|(n, t)| (*n, self.typ(t, d.m, &gs, Some(&own)))).collect();
         let result = d.result.as_ref().map_or(unit(), |r| self.result_type(r, &d, &gs, &own));
         let error = d.error.as_ref().map_or(T::Nil, |e| self.typ(e, d.m, &gs, Some(&own)));
         if d.result.is_some() && result.is_unit() {
             self.err(d.node.l, "value-unused", format!("{} spells out that it gives nothing back", d.name));
+        }
+        // No `&out` parameter has a type that holds something linear (10.1).
+        for (n, t) in &params {
+            if t.mode() == Some("out") && self.linear(&t.deref()) {
+                self.err(d.node.l, "value-leaked", format!("{n}: {t} holds linear values"));
+            }
         }
         self.at = before;
         self.hold = hold;

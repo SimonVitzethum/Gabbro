@@ -226,7 +226,7 @@ impl Fun<'_> {
             self.err(l, "type-mismatch", format!("{} is a union", d.name));
             return T::Any;
         }
-        let private = |x: &crate::base::tree::Np| x.one("type").is_some() && !x.has("pub");
+        let private = |x: &crate::base::tree::Np| x.one("type").is_some() && !self.c.member_visible(x, d.m, self.m);
         if d.m != self.m && d.has("sealed") {
             self.err(l, "access-private", format!("{} is made in its module", d.name));
         } else if d.m != self.m && d.kind == "record" && d.node.all(&["member"]).any(private) {
@@ -1309,15 +1309,16 @@ impl Fun<'_> {
                 let ft = if let T::Const(f) = v { self.c.find_d(d.m, head).map(|q| (q, f)) } else { None };
                 if let Some((q, f)) = ft.filter(|q| self.c.is_function_type(q.0)) {
                     self.check_function_argument(c, (g, x), q, f, l);
+                } else if matches!(d.name, "as_slice" | "as_slice_mut" | "as_layout" | "as_layout_mut" | "typed" | "typed_common")
+                    && self.c.m(d.m).is_std()
+                    && !self.c.any_bits(&v)
+                {
+                    // What comes in from outside memory: every bit pattern must be a value (12.2).
+                    self.err(l, "outside-type", format!("{}: not every bit pattern is a {v}", d.name));
                 } else if !self.meets(&v, head, d.m) {
                     let atomic = head == "wire" && self.c.atomic_inside(&v);
                     let kind = if atomic { "atomic-width" } else { "type-mismatch" };
                     self.err(l, kind, format!("{}: {g} = {v} is not {x}", d.name));
-                } else if matches!(d.name, "as_slice" | "as_slice_mut" | "as_layout" | "as_layout_mut" | "typed")
-                    && self.c.m(d.m).is_std()
-                    && !self.every_pattern(&v)
-                {
-                    self.err(l, "outside-type", format!("{}: not every bit pattern is a {v}", d.name));
                 }
             }
         }

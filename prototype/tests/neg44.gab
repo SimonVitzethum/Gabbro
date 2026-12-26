@@ -1,23 +1,34 @@
-// a lock behind a borrow stands in the order under the name of its place
-static a: locked[u32] = locked.new(0);
-static b: locked[u32] after a = locked.new(0);
-static ring: [4]locked[u32] = [locked.new(0); 4];
-pub record Node { pub size: locked[u32]; pub pages: locked[u32] after Node.size; }
-pub fn a1() uses lock a, lock b, wait { let l = &a; let m = &b; with x = l.lock() { with y = m.lock() { *y = *x; } } }
-pub fn a2() uses lock a, lock b, wait { let l = &a; let m = &b; with y = m.lock() { with x = l.lock() { *y = *x; } } } // lock-order
-pub fn a3() uses lock a, lock b, wait { let l = &a; with y = b.lock() { with x = l.lock() { *y = *x; } } } // lock-order
-pub fn a4() uses lock a, wait { let l = &a; with y = l.lock() { with x = a.lock() { *y = *x; } } } // lock-order
-pub fn b1(n: &Node) uses lock n.size, lock n.pages, wait { let s = &n.size; with x = s.lock() { with y = n.pages.lock() { *y = *x; } } }
-pub fn b2(n: &Node) uses lock n.size, lock n.pages, wait { let s = &n.size; with y = n.pages.lock() { with x = s.lock() { *y = *x; } } } // lock-order
-pub fn b3(n: &Node, m: &Node) uses lock n.size, wait { let s = &n.size; let t = &m.size; with y = s.lock() { with x = t.lock() { *y = *x; } } } // lock-order
-pub fn c1(k: bool) uses lock a, lock b, wait { let mut l = &a; if k { l = &b; } with x = l.lock() { *x = 1; } }
-pub fn c2(k: bool) uses lock a, lock b, wait { let mut l = &a; if k { l = &b; } with y = b.lock() { with x = l.lock() { *x = 1; } } } // lock-order
-fn take(l: &locked[u32]) uses lock l, wait { with x = l.lock() { *x = 1; } }
-pub fn d1() uses lock a, lock b, wait { let l = &a; with y = a.lock() { take(&b); } }
-pub fn d2() uses lock a, lock b, wait { let l = &a; with y = b.lock() { take(l); } } // lock-order
-pub fn e1() uses lock ring, wait { for l in &ring { with x = l.lock() { *x = 1; } } }
-pub fn e2() uses lock ring, wait { for l in &ring { for m in &ring { with x = l.lock() { with y = m.lock() { *x = *y; } } } } } // lock-order
-pub fn f1() uses lock a, wait { let l = &a; with x = l.lock() { *x = 1; } }
-pub fn f2() { let l = &a; with x = l.lock() { *x = 1; } } // contract-missing
-pub record Holds { l: &locked[u32]; }
-pub fn g1(h: &Holds) uses lock a, wait { with x = h.l.lock() { *x = 1; } } // lock-order
+declare app: domain(level: .public, memory: 8 << 20);
+declare peer: party(level: .public);
+layout Engine { work: register[device_address[board.engine, .shared, 64], .write] at 0x00; }
+interface EngineBoard { declare engine: device[Engine]; }
+declare board: platform[EngineBoard];
+layout Plain { a: u32 at 0; }
+layout Flag { on: bool at 0; rest: [7]u8 at 1; }
+layout Ranged { a: u32 in 1 ..= 3 at 0; }
+layout WithAddr { target: device_address[board.engine, .shared, 64] at 0; len: u32 at 8; }
+layout Slot { target: device_address[board.engine, .shared, 64] at 0; word: atomic[u32] at 8; }
+union Gaps: u8 { one = 1; two = 2; }
+
+// a layout with the address of a loan is not wire: no bytes become one
+fn a1(p: &pages) -> u32 { return p.as_layout::[WithAddr]().len; } // type-mismatch
+fn a2(p: &pages) -> usize { return p.as_slice::[WithAddr]().len; } // type-mismatch
+fn a3(b: &[]u8) -> u32 else Malformed { return decode::[WithAddr](b)?.len; } // type-mismatch
+
+// what comes in has every bit pattern a value
+fn b1(p: &pages) -> usize { return p.as_slice::[bool]().len; } // outside-type
+fn b2(p: &pages) -> usize { return p.as_slice::[Gaps]().len; } // outside-type
+fn b3(p: &pages) -> usize { return p.as_slice::[[4]Plain]().len; }
+fn b4(p: lent[pages, board.engine, .shared]) -> lent[WithAddr, board.engine, .shared] requires p.len >= 16 { return p.typed::[WithAddr](); }
+
+// channels and questions: wire out, wire and any_bits in
+declare flag_ch: channel[Flag] to peer; // outside-type
+declare ranged_ch: channel[Ranged] to peer; // outside-type
+pub declare plain_ch: channel[Plain] to peer;
+pub declare ranged_out: question[Ranged, u32] to peer;
+declare ranged_in: question[u32, Ranged] to peer; // outside-type
+
+// an address in shared memory is stored, never loaded
+fn s1(w: &mut lent[Slot, board.engine, .shared], a: device_address[board.engine, .shared, 64]) { w.target = a; }
+fn s2(w: &lent[Slot, board.engine, .shared]) -> u32 { return w.word.load(.acquire); }
+fn s3(w: &lent[Slot, board.engine, .shared]) -> device_address[board.engine, .shared, 64] { return w.target; } // shared-access

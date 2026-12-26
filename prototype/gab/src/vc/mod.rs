@@ -99,6 +99,14 @@ struct Found {
     notes: Vec<String>,
     /// Calls that keep the measure: file and line, from which function to which.
     kept: Vec<(String, i64, String, String)>,
+    /// Proved facts with their place, for the emitter. A job replayed from
+    /// the store contributes none (its rows still count for the merge).
+    facts: Vec<(Place, crate::pass::ProvedFact)>,
+    /// Entry facts per appearance: (declaration, file, line, facts).
+    entry: Vec<(usize, String, i64, Vec<crate::pass::Fact>)>,
+    /// Declarations whose job a store replay answered: their entry facts
+    /// are not known here and are dropped at the merge.
+    replayed: Vec<usize>,
 }
 
 fn jobs(p: &Prog, o: &Flags) -> Vec<Job> {
@@ -198,6 +206,12 @@ fn one(p: &Arc<Prog>, o: &Rc<Opt>, job: Job, steps: bool, grammar: &[u8; 32], us
                     rows: r.rows.into_iter().map(|x| Row { at: x.at, out: x.out, note: x.note, steps: x.steps }).collect(),
                     notes: r.notes,
                     kept: r.kept,
+                    facts: vec![],
+                    entry: vec![],
+                    replayed: match job {
+                        Job::Fn(d) | Job::Static(d) => vec![d],
+                        Job::Value(i) => vec![p.fnvalues_all()[i].1],
+                    },
                 };
             }
         }
@@ -276,13 +290,32 @@ fn run_job(p: &Arc<Prog>, o: &Rc<Opt>, job: Job, steps: bool) -> Found {
     if let Some((what, n)) = s.ways.last().filter(|_| steps) {
         notes.push(format!("conditions {n:06} {what}"));
     }
-    let rows = s.obs.iter().map(|b| {
+    let rows: Vec<Row> = s.obs.iter().map(|b| {
         let d = p.d(b.d);
         let at = (d.at.0.to_string(), d.at.1 + b.l, p.full(b.d), b.kind.to_string(), b.what.clone());
         Row { at, out: b.r, note: b.note.clone(), steps: b.steps }
-    });
+    }).collect();
+    let facts: Vec<(Place, crate::pass::ProvedFact)> = s.obs.iter().filter(|b| matches!(b.r, Out::Proved | Out::Inferred)).flat_map(|b| {
+        let d = p.d(b.d);
+        let at = (d.at.0.to_string(), d.at.1 + b.l, p.full(b.d), b.kind.to_string(), b.what.clone());
+        let fs: Vec<crate::pass::Fact> = if b.facts.is_empty() {
+            vec![crate::pass::Fact::Holds(b.what.clone())]
+        } else {
+            b.facts.clone()
+        };
+        fs.into_iter().map(move |fact| {
+            (
+                at.clone(),
+                crate::pass::ProvedFact { file: at.0.clone(), line: at.1, decl: b.d, kind: b.kind.to_string(), fact },
+            )
+        }).collect::<Vec<_>>()
+    }).collect();
+    let entry: Vec<(usize, String, i64, Vec<crate::pass::Fact>)> = s.entry_facts.iter().map(|(d, fs)| {
+        let dd = p.d(*d);
+        (*d, dd.at.0.to_string(), dd.line, fs.clone())
+    }).collect();
     let kept = s.kept.iter().map(|(a, b, l)| (p.d(*a).at.0.to_string(), (p.d(*a).at.1).saturating_add(*l).max(0), p.full(*a), p.full(*b)));
-    Found { jobs: 1, questions: s.queries, rows: rows.collect(), notes, kept: kept.collect() }
+    Found { jobs: 1, questions: s.queries, rows, notes, facts, entry, replayed: vec![], kept: kept.collect() }
 }
 
 /// Ends of a function that no run reaches. What a called function says of itself is noted there.
@@ -344,7 +377,9 @@ fn relabel(p: &Arc<Prog>, d: usize, o: &Rc<Opt>, sh: &Notes) {
                 s.obs[k] = Ob { r: Out::Proved, ..b };
                 repaired = true;
             } else {
-                s.obs[k] = Ob { kind: "clause", what: format!("{} {}", b.kind, b.what), ..b };
+                if b.kind != "check" {
+                    s.obs[k] = Ob { kind: "clause", what: format!("{} {}", b.kind, b.what), ..b };
+                }
             }
         }
     }
@@ -529,6 +564,9 @@ fn worker(p: &std::sync::Arc<Prog>, o: &Flags, next: &AtomicUsize, groups: &[Vec
             found.rows.extend(f.rows);
             found.notes.extend(f.notes);
             found.kept.extend(f.kept);
+            found.facts.extend(f.facts);
+            found.entry.extend(f.entry);
+            found.replayed.extend(f.replayed);
         }
         templates.clear_immediate();
     }
@@ -630,8 +668,14 @@ pub fn run(s: &Sem, o: &Flags) -> Report {
     let (mut n, mut questions, mut decisions) = (0, 0, 0);
     let (mut lines, mut rows) = (vec![], BTreeMap::<Place, (Out, String)>::new());
     let mut kept = BTreeSet::new();
+    let mut facts_raw: Vec<(Place, crate::pass::ProvedFact)> = vec![];
+    let mut entry_raw: Vec<(usize, String, i64, Vec<crate::pass::Fact>)> = vec![];
+    let mut replayed_raw: Vec<usize> = vec![];
     for f in found {
         kept.extend(f.kept);
+        facts_raw.extend(f.facts);
+        entry_raw.extend(f.entry);
+        replayed_raw.extend(f.replayed);
         (n, questions, decisions) = (n + f.jobs, questions + f.questions, decisions + f.rows.len());
         lines.extend(f.notes);
         dear.extend(f.rows.iter().map(|r| (r.steps, format!("{}:{} {}: {}", r.at.0, r.at.1, r.at.2, r.at.4))));
@@ -649,11 +693,59 @@ pub fn run(s: &Sem, o: &Flags) -> Report {
     let most = dear.first().map_or(0, |d| d.0);
     lines.extend(dear.iter().take(12).filter(|_| o.steps).map(|(n, what)| format!("steps {n:>9} {what}")));
     let mut report = Report::new("vc");
+    // A fact stands only where every answer at its place, over all jobs and
+    // worlds, was proved or inferred (the merged row above).
+    {
+        let mut seen = std::collections::HashSet::new();
+        let mut kept_facts = vec![];
+        for (at, pf) in facts_raw {
+            let ok = matches!(rows.get(&at).map(|x| x.0), Some(Out::Proved | Out::Inferred));
+            if ok && seen.insert((pf.file.clone(), pf.line, pf.decl, pf.kind.clone(), pf.fact.clone())) {
+                kept_facts.push(pf);
+            }
+        }
+        report.facts = kept_facts;
+    }
+    // Entry facts: kept where every fresh walk of the declaration seeded
+    // them and no replay answered for the declaration.
+    {
+        let replayed_decl: std::collections::HashSet<usize> = replayed_raw.into_iter().collect();
+        let mut by_decl: std::collections::HashMap<usize, Vec<(String, i64, std::collections::HashSet<crate::pass::Fact>)>> = std::collections::HashMap::new();
+        for (d, file, line, fs) in entry_raw {
+            if replayed_decl.contains(&d) {
+                continue;
+            }
+            by_decl.entry(d).or_default().push((file, line, fs.into_iter().collect()));
+        }
+        let mut have: std::collections::HashSet<(String, i64, usize, String, crate::pass::Fact)> =
+            report.facts.iter().map(|pf| (pf.file.clone(), pf.line, pf.decl, pf.kind.clone(), pf.fact.clone())).collect();
+        for (d, sets) in by_decl {
+            let Some((file, line, first)) = sets.first() else { continue };
+            let mut inter = first.clone();
+            for (_, _, s2) in &sets[1..] {
+                inter = inter.intersection(s2).cloned().collect();
+            }
+            for fact in inter {
+                let pf = crate::pass::ProvedFact { file: file.clone(), line: *line, decl: d, kind: "entry".into(), fact: fact.clone() };
+                if have.insert((pf.file.clone(), pf.line, d, pf.kind.clone(), fact)) {
+                    report.facts.push(pf);
+                }
+            }
+        }
+    }
     let mut count: BTreeMap<&str, usize> = BTreeMap::new();
     for ((file, l, f, kind, what), (r, note)) in &rows {
         *count.entry(name(*r)).or_default() += 1;
         let text = format!("{f}: {kind} {}: {}", name(*r), what.chars().take(150).collect::<String>());
         let note = if note.is_empty() { String::new() } else { format!(" ({note})") };
+        if kind == "check" {
+            if matches!(r, Out::Proved | Out::Inferred) {
+                lines.push(format!("{file}:{l}: needless check: {text}{note}"));
+            } else if matches!(r, Out::Refuted) {
+                lines.push(format!("{file}:{l}: a check that values break (test it with an if): {text}{note}"));
+            }
+            continue;
+        }
         if matches!(r, Out::Proved | Out::Inferred) {
             lines.push(format!("{file}:{l}: {text}{note}"));
             continue;

@@ -342,6 +342,15 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         ("memory", "allocate_empty") => alloc_empty(f, e, c, ty),
         ("memory", "allocate_slice") => alloc_value(f, e, c, ty, true),
         ("memory", "allocate_view") => alloc_view(f, e, c, ty),
+        ("Duration", "whole_nanoseconds") => {
+            let ns = duration_ns(f, e, c)?;
+            Ok(ok_wrap(ty.clone(), ns))
+        }
+        ("Duration", "whole_milliseconds") => {
+            let ns = duration_ns(f, e, c)?;
+            let ms = f.ins(&format!("udiv i64 {ns}, 1000000"));
+            Ok(ok_wrap(ty.clone(), ms))
+        }
         ("Duration", "from_now") => {
             let dv = recv_value(f, c, e.l)?;
             let slot = temp(f, &plain(&dv.ty))?;
@@ -676,7 +685,7 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         | ("translation", "span") | ("Stale", "invalidate")
         | ("bus", "at") | ("bus", "open")
         | ("device_part", "write") | ("loans", "batch") | ("space", "create")
-        | ("user", "run") | ("deadline", "plus") | ("Duration", "whole_nanoseconds")
+        | ("user", "run") | ("deadline", "plus")
         | ("time", "between") | ("Access", "is_write") | ("Access", "address")
         | ("Access", "value") | ("Access", "complete_write") | ("Access", "complete_read")
         | ("Access", "reject") | ("published", "get") | ("published", "empty")
@@ -3352,6 +3361,14 @@ fn bits_carry(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, add: bool) -> R<Val> {
     let cp = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i32 1"));
     store_value(f, &cty, &cp, &creg);
     Ok(ok_wrap(ty.clone(), slot))
+}
+
+/// The nanoseconds a Duration holds, loaded from the receiver's slot.
+fn duration_ns(f: &mut FnCtx, e: &Ex, c: &Call) -> R<String> {
+    let dv = recv_value(f, c, e.l)?;
+    let slot = temp(f, &plain(&dv.ty))?;
+    store_value(f, &plain(&dv.ty), &slot, &dv.v);
+    Ok(f.ins(&format!("load i64, ptr {slot}")))
 }
 
 fn stub_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {

@@ -90,7 +90,7 @@ fn s7(k: crypto.Sealer[crypto.Aes128Gcm]) -> (a: crypto.Sealer[crypto.Aes128Gcm]
 }
 
 // a module that is loaded
-pub interface Plugin { fn run(self: &Self, x: u32) -> u32; }
+pub interface Plugin { fn run(self: &Self, x: u32) -> u32 costs steps: 100, stack: 4096; }
 
 // matrix, floats, sums
 fn m1(o: &offsets, i: usize) -> u32 { return o[i]; } // type-mismatch

@@ -2,12 +2,10 @@
 //! condition alone, the same on every machine.
 use std::cell::Cell;
 
-/// What a policy that says nothing gives to one clause.
+/// The steps of one effort: what a policy that says nothing (`clause_effort: 1`) gives to one clause.
 pub const CLAUSE_STEPS: usize = 10_000_000;
-/// The steps for all questions about one function.
+/// The steps for all questions about one function without a policy (`function_effort: 10`).
 pub const FUNCTION_STEPS: usize = 100_000_000;
-/// And the different expressions that a condition may have.
-pub const CLAUSE_SIZE: usize = 10_000;
 
 #[derive(Default, Clone, Debug)]
 pub struct Steps {

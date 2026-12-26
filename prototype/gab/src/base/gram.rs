@@ -42,7 +42,7 @@ pub struct Grammar {
 
 const NONE: u8 = 255;
 /// The words that are names where a name is expected.
-const JOINING: [&str; 5] = ["at", "to", "from", "after", "on"];
+const JOINING: [&str; 6] = ["at", "to", "from", "after", "on", "folder"];
 
 pub fn read_rules(ebnf: &str) -> Result<BTreeMap<Name, Alts>, String> {
     let text = rx(r"(?s)\(\*.*?\*\)").replace(ebnf, |_| String::new());

@@ -3,9 +3,10 @@ use std::sync::Arc;
 use super::types::Bind;
 use super::types::*;
 use crate::base::name::Name;
+use crate::sem::ty::{Di, T};
 use crate::sem::Sem;
 use crate::vc::prog::*;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Target {
@@ -93,16 +94,260 @@ pub struct Cx {
     /// aligned multiple of the group count, so a launch that follows another
     /// with a different group count resets them (see emit::gpu).
     pub chain_sites: Vec<(String, usize, Vec<u8>)>,
+    /// Places (file, line) of a `check` that the checker proved: its test is left out.
+    pub proved_checks: std::collections::HashSet<(String, i64)>,
+    /// Facts the checker proved, by the place they hold (file, line) and by
+    /// declaration index: harvested in `load_checked` from the vc decisions,
+    /// empty in unchecked mode. A fact that is absent
+    /// says nothing; a fact that stands was proved at that place.
+    pub facts_at: HashMap<(String, i64), Vec<crate::pass::ProvedFact>>,
+    pub facts_decl: HashMap<usize, Vec<crate::pass::ProvedFact>>,
     /// Kernel instances whose body calls `grid.barrier` on PTX: the host must
     /// refuse a grid larger than the groups the card holds at once.
     pub grid_barrier_fns: std::collections::HashSet<String>,
+    /// By declaration (the sem index is the Prog index, `vc::convert::at`): the
+    /// binding names whose checked type holds a labelled value (13.1). The
+    /// converted program strips `secret`, so erasure reads the labels here.
+    pub labelled: HashMap<usize, HashSet<String>>,
+}
+
+/// What the checker hands the emitter from its passes, harvested where the
+/// passes already decided: proven facts (vc).
+/// Empty pieces say nothing; nothing here was searched for separately.
+#[derive(Clone, Default)]
+pub struct LoadedFacts {
+    pub facts: Vec<crate::pass::ProvedFact>,
 }
 
 impl Cx {
-    pub fn new(p: Prog, sem: Sem, opts: Opts) -> Cx {
+    /// The proven facts that hold at a place (file, line).
+    pub fn facts_at(&self, file: &str, line: i64) -> &[crate::pass::ProvedFact] {
+        self.facts_at.get(&(file.to_string(), line)).map_or(&[], |v| v.as_slice())
+    }
+
+    /// Every proven fact of a declaration, over all its places.
+    pub fn facts_of(&self, decl: usize) -> &[crate::pass::ProvedFact] {
+        self.facts_decl.get(&decl).map_or(&[], |v| v.as_slice())
+    }
+
+    /// The numeric range proved for an atom of one declaration, from its
+    /// `<=` facts against numerals; an open end stays open.
+    pub fn int_range(&self, decl: usize, atom: &str) -> (Option<i128>, Option<i128>) {
+        let (mut lo, mut hi): (Option<i128>, Option<i128>) = (None, None);
+        for pf in self.facts_of(decl) {
+            if let crate::pass::Fact::Le(a, b) = &pf.fact {
+                if b == atom {
+                    if let Ok(n) = a.parse::<i128>() {
+                        lo = Some(lo.map_or(n, |x| x.max(n)));
+                    }
+                }
+                if a == atom {
+                    if let Ok(n) = b.parse::<i128>() {
+                        hi = Some(hi.map_or(n, |x| x.min(n)));
+                    }
+                }
+            }
+        }
+        (lo, hi)
+    }
+
+    /// The effects the checker settled for a declaration: its stated `uses`
+    /// where it states any, else the inferred ones.
+    pub fn effects_of(&self, decl: usize) -> crate::sem::Uses {
+        let di = crate::sem::ty::Di(decl as u32);
+        if let Some(u) = &self.sem.known(di).uses {
+            return (**u).clone();
+        }
+        self.sem.d(di).uses.iter().copied().collect()
+    }
+
+    /// Whether the declaration states a `costs` clause: what the checker
+    /// proved termination against, where it states one.
+    pub fn has_costs(&self, decl: usize) -> bool {
+        self.sem.d(crate::sem::ty::Di(decl as u32)).costs.is_some()
+    }
+}
+
+/// Types whose values carry a label (13.1, 13.3), as the checker names them.
+const SEM_LABELLED: [&str; 5] = ["secret", "key", "Sealer", "Opener", "session_secret"];
+
+/// Does the checked type hold a labelled value anywhere, in an argument, a
+/// field, or a payload part the members reach?
+fn sem_is_labelled(s: &mut Sem, t: &T) -> bool {
+    fn go(s: &mut Sem, t: &T, seen: &mut Vec<Name>) -> bool {
+        match t {
+            T::N(n, a, d, _) => {
+                if SEM_LABELLED.contains(&n.to_string().as_str()) {
+                    return true;
+                }
+                if a.iter().any(|x| go(s, x, seen)) {
+                    return true;
+                }
+                if d.is_none() || seen.contains(n) {
+                    return false;
+                }
+                seen.push(*n);
+                let hit = s.members(t).iter().any(|x| go(s, &x.1, seen));
+                seen.pop();
+                hit
+            }
+            T::Ref(_, x) | T::Slice(x) | T::Dyn(x) | T::Array(_, x) => go(s, x, seen),
+            T::Tuple(p) => p.iter().any(|x| go(s, &x.1, seen)),
+            _ => false,
+        }
+    }
+    go(s, t, &mut vec![])
+}
+
+fn bind_walk(s: &mut Sem, b: &crate::base::ast::Bind, ty: &T, out: &mut HashSet<String>) {
+    use crate::base::ast::Bind;
+    match b {
+        Bind::Name { n, .. } => {
+            if sem_is_labelled(s, ty) {
+                out.insert(n.to_string());
+            }
+        }
+        Bind::Parts(parts) => {
+            if let T::Tuple(fields) = ty {
+                for (j, (_, part)) in parts.iter().enumerate() {
+                    if let Some((_, ft)) = fields.get(j) {
+                        bind_walk(s, part, ft, out);
+                    }
+                }
+            } else {
+                let members = s.members(ty);
+                for (fname, part) in parts {
+                    let ft = fname
+                        .and_then(|f| members.iter().find(|m| m.0 == f).map(|m| m.1.clone()))
+                        .unwrap_or_else(|| ty.clone());
+                    bind_walk(s, part, &ft, out);
+                }
+            }
+        }
+        Bind::Skip => {}
+    }
+}
+
+fn labelled_walk(s: &mut Sem, out: &mut HashSet<String>, body: &crate::base::ast::Body, m: crate::sem::ty::Mi, gs: &[Name]) {
+    use crate::base::ast::{End, Pat, Sk};
+    fn walk_end(s: &mut Sem, out: &mut HashSet<String>, e: &End, m: crate::sem::ty::Mi, gs: &[Name]) {
+        match e {
+            End::Block(_, b) | End::Arm(_, b) => labelled_walk(s, out, b, m, gs),
+            End::Val(_) | End::None => {}
+        }
+    }
+    for st in body.iter() {
+        match &st.k {
+            Sk::Let { b, t, v, end } => {
+                let ty = v.as_ref().map(|e| s.i(e).ty.clone()).or_else(|| t.as_ref().map(|tn| s.typ(tn, m, gs, None)));
+                if let Some(ty) = &ty {
+                    bind_walk(s, b, ty, out);
+                }
+                walk_end(s, out, end, m, gs);
+            }
+            Sk::Assign { end, .. } | Sk::Expr { end, .. } => walk_end(s, out, end, m, gs),
+            Sk::Defer { b, .. } => labelled_walk(s, out, b, m, gs),
+            Sk::Assert(_) | Sk::Jump { .. } => {}
+            Sk::If { a, e, .. } => {
+                labelled_walk(s, out, a, m, gs);
+                if let Some(e) = e {
+                    labelled_walk(s, out, e, m, gs);
+                }
+            }
+            Sk::Block(b) => labelled_walk(s, out, b, m, gs),
+            Sk::Match { e, arms, .. } => {
+                let ty = s.i(e).ty.clone();
+                for arm in arms {
+                    for pat in &arm.pats {
+                        if let Pat::Case(_, Some(parts)) = pat {
+                            for (_, b) in parts {
+                                bind_walk(s, b, &ty, out);
+                            }
+                        }
+                    }
+                    labelled_walk(s, out, &arm.b, m, gs);
+                }
+            }
+            Sk::With { guards, b, e, .. } => {
+                for (n, ge) in guards {
+                    if let Some(n) = n {
+                        let gt = s.i(ge).ty.clone();
+                        if sem_is_labelled(s, &gt) {
+                            out.insert(n.to_string());
+                        }
+                    }
+                }
+                labelled_walk(s, out, b, m, gs);
+                if let Some(e) = e {
+                    labelled_walk(s, out, e, m, gs);
+                }
+            }
+            Sk::Return { end, .. } => walk_end(s, out, end, m, gs),
+            Sk::Loop(l) => {
+                if let Some(b) = &l.v {
+                    let et = l.src.as_ref().and_then(|e| s.i(e).each.clone()).unwrap_or_else(|| match l.src.as_ref() {
+                        Some(e) => s.i(e).ty.element().cloned().unwrap_or_else(|| s.i(e).ty.clone()),
+                        None => T::Nil,
+                    });
+                    bind_walk(s, b, &et, out);
+                }
+                labelled_walk(s, out, &l.b, m, gs);
+                if let Some(e) = &l.e {
+                    labelled_walk(s, out, e, m, gs);
+                }
+            }
+            Sk::Repeated { b, e, .. } => {
+                labelled_walk(s, out, b, m, gs);
+                if let Some((_, e)) = e {
+                    labelled_walk(s, out, e, m, gs);
+                }
+            }
+        }
+    }
+}
+
+/// The binding names of every declaration whose checked type holds a
+/// labelled value (13.1), by the declaration's index.
+pub fn labelled_bindings(s: &mut Sem) -> HashMap<usize, HashSet<String>> {
+    let mut all: HashMap<usize, HashSet<String>> = HashMap::new();
+    for idx in 0..s.decls.len() {
+        let di = Di(idx as u32);
+        let d = s.d(di);
+        let mut out: HashSet<String> = HashSet::new();
+        if let Some(sig) = s.known(di).sig.clone() {
+            for (n, t) in &sig.params {
+                if sem_is_labelled(s, t) {
+                    out.insert(n.to_string());
+                }
+            }
+        } else if !d.params.is_empty() {
+            let gs = d.gen_names();
+            let own = s.owner_type(&d);
+            for (n, tn) in &d.params {
+                let t = s.typ(tn, d.m, &gs, Some(&own));
+                if sem_is_labelled(s, &t) {
+                    out.insert(n.to_string());
+                }
+            }
+        }
+        if let Some(body) = s.known(di).body.clone() {
+            let gs = d.gen_names();
+            labelled_walk(s, &mut out, &body, d.m, &gs);
+        }
+        if !out.is_empty() {
+            all.insert(idx, out);
+        }
+    }
+    all
+}
+
+impl Cx {
+    pub fn new(p: Prog, mut sem: Sem, opts: Opts) -> Cx {
+        let labelled = labelled_bindings(&mut sem);
         Cx {
             p,
             sem,
+            labelled,
             opts,
             fns: vec![],
             fn_index: HashMap::new(),
@@ -129,11 +374,21 @@ impl Cx {
             tile_shapes: vec![],
             chain_sites: vec![],
             grid_barrier_fns: Default::default(),
+            proved_checks: Default::default(),
+            facts_at: HashMap::new(),
+            facts_decl: HashMap::new(),
         }
     }
 
     pub fn is_ptx(&self) -> bool {
         self.opts.target == Target::Ptx
+    }
+
+    /// Does this binding hold a labelled value (13.1)? The converted type
+    /// keeps every label but `secret`; the checked types keep that one.
+    pub fn binding_labelled(&self, decl: usize, name: &str, ty: &Ty) -> bool {
+        super::types::is_labelled(ty)
+            || self.labelled.get(&decl).is_some_and(|s| s.contains(name))
     }
 
     pub fn subst(&self, t: &Ty, b: &Bind) -> Ty {

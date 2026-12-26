@@ -108,6 +108,34 @@ impl Vc {
                 }
             }
         }
+        // For the emitter: the conditions seeded here (clauses, type
+        // ranges, grid and vertex bounds) hold at every place below: the
+        // path conditions and the solver facts built while the parameters
+        // were read (their type ends live only there).
+        {
+            let mut fs = vec![];
+            for &t in &st.pc {
+                fs.extend(facts_of(t));
+            }
+            for &t in &self.so.facts {
+                if !matches!(node(t).op, Op::All(_)) {
+                    fs.extend(facts_of(t));
+                }
+            }
+            // The ends of a parameter's own type (`usize in 1 ..< 9`) ride
+            // on its value, not in the conditions: read them as `rng` does.
+            for (i, (_, t)) in sg.0.iter().enumerate() {
+                let v = self.entry.iter().find(|(_, e)| matches!(e, Entry::Arg(j, at) if *j == i && at.is_empty())).map(|(t, _)| *t);
+                let Some(v) = v else { continue };
+                let cx = st.cx.clone();
+                if let Ok(r) = self.rng(t, v, &cx) {
+                    fs.extend(facts_of(r));
+                }
+            }
+            if !fs.is_empty() {
+                self.sh.borrow_mut().entry_facts.push((self.d, fs));
+            }
+        }
         let b = d.body.clone().ok_or("body")?;
         self.keep_borrows(&b, &mut st);
         self.top = st.clone();

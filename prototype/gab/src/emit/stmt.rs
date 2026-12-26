@@ -239,6 +239,63 @@ fn defer_roots_vc(b: &Blk) -> Vec<crate::base::name::Name> {
 /// `defer else` names, and its type holds a handle, the value is handed on
 /// here. Mark it, beside that defer, as handed on on this way. Borrows and
 /// plain data are not handed on and mark nothing.
+/// The place a move of `e` leaves, taken before `e` is evaluated: the
+/// binding of its root name, with that binding's type and whether the
+/// binding holds a labelled value (13.1).
+pub fn move_root(f: &FnCtx, e: &Ex) -> Option<(Ty, String, bool)> {
+    let root = match &e.k {
+        K::Id(n) => Some(n.clone()),
+        K::Gen(a, _) => match &a.k {
+            K::Id(n) => Some(n.clone()),
+            _ => None,
+        },
+        _ => None,
+    }?;
+    let b = f.lookup(&root)?;
+    let labelled = f.cx.binding_labelled(f.info.decl, &root, &b.ty);
+    Some((b.ty, b.place, labelled))
+}
+
+/// Overwrite a place its labelled value leaves: the end of a labelled value
+/// erases it (13.1). Callers decide from the checked types that the place
+/// is labelled, so a type without a label emits nothing and code without
+/// labels stays byte for byte the same.
+pub fn scrub_place(f: &mut FnCtx, ty: &Ty, place: &str) {
+    if let Some((size, _)) = size_align(&f.cx.p, &plain(ty), 0) {
+        if size > 0 {
+            f.emit(format!("call void @llvm.memset.p0.i64(ptr {place}, i8 0, i64 {size}, i1 false)"));
+        }
+    }
+}
+
+/// Scrub the place a move left, when the moved binding is labelled, the
+/// moved type holds a handle and so is moved rather than copied, and the
+/// value did not land back in that place.
+pub fn scrub_after_move(f: &mut FnCtx, src: &Option<(Ty, String, bool)>, dest: &str) {
+    if let Some((ty, place, labelled)) = src {
+        if *labelled && place != dest && contains_handle(&f.cx.p, &plain(ty)) {
+            scrub_place(f, ty, place);
+        }
+    }
+}
+
+/// Overwrite every labelled place in scope, before a call that never
+/// returns: no end of theirs runs after it. Places handed to the call as
+/// arguments (`except`) are the callee's to end, not the caller's.
+pub fn scrub_labelled_locals(f: &mut FnCtx, except: &std::collections::HashSet<String>) {
+    let mut slots: Vec<(Ty, String)> = vec![];
+    for s in &f.scopes {
+        for (name, b) in s.iter() {
+            if f.cx.binding_labelled(f.info.decl, name, &b.ty) && !except.contains(&b.place) && !slots.iter().any(|x| x.1 == b.place) {
+                slots.push((b.ty.clone(), b.place.clone()));
+            }
+        }
+    }
+    for (ty, place) in slots {
+        scrub_place(f, &ty, &place);
+    }
+}
+
 pub fn note_move(f: &mut FnCtx, e: &Ex) {
     if f.defers.iter().all(|d| d.flags.is_empty()) {
         return;
@@ -409,7 +466,8 @@ pub fn compile_stmt(f: &mut FnCtx, s: &S) -> R<()> {
             Ok(())
         }
         Sk::Block(b) => compile_block(f, b),
-        Sk::If(c, a, e) | Sk::When(c, a, e) => stmt_if(f, c, a, e),
+        Sk::If(c, a, e) => stmt_if(f, s, c, a, e),
+        Sk::When(c, a, e) => stmt_if(f, s, c, a, e),
         Sk::Match(e, arms) => stmt_match(f, s, e, arms),
         Sk::With(guards, b, e) => stmt_with(f, s, guards, b, e),
         Sk::Return(v, end, err, parts) => stmt_return(f, s, v, end, err, parts),
@@ -486,6 +544,7 @@ fn apply_end(f: &mut FnCtx, end: &End, v: Val, line: i64) -> R<Val> {
 fn stmt_let(f: &mut FnCtx, s: &S, b: &Bd, ty: &Option<Ty>, v: &Option<Ex>, end: &End) -> R<()> {
     let declared = ty.as_ref().map(|t| f.subst(t));
     if let Some(ve) = v {
+        let src = move_root(f, ve);
         if !declared.as_ref().is_some_and(|d| matches!(&*plain(d), Tk::R(..))) {
             note_move(f, ve);
         }
@@ -546,6 +605,11 @@ fn stmt_let(f: &mut FnCtx, s: &S, b: &Bd, ty: &Option<Ty>, v: &Option<Ex>, end: 
             val = super::bin::convert_val(f, val, &vt, s.l)?;
         }
         bind_value(f, b, &vt, val.v)?;
+        let dest = match b {
+            Bd::V(n) => f.lookup(n).map_or_else(String::new, |x| x.place),
+            _ => String::new(),
+        };
+        scrub_after_move(f, &src, &dest);
         return Ok(());
     }
     let vt = declared.ok_or_else(|| notr("let without a type or value", s.l))?;
@@ -652,9 +716,15 @@ fn reads_name(e: &Ex, root: &str) -> bool {
 
 fn stmt_assign(f: &mut FnCtx, s: &S, p: &Ex, op: &str, v: &Ex, end: &End) -> R<()> {
     let base_op = op.trim_end_matches('!').trim_end_matches('=');
-    if base_op.is_empty() {
+    let src = if base_op.is_empty() {
         note_move(f, v);
-    }
+        match &v.k {
+            K::Id(n) => f.pending_get(n).map_or_else(|| move_root(f, v), |(_, rhs)| move_root(f, &rhs)),
+            _ => move_root(f, v),
+        }
+    } else {
+        None
+    };
     // A plain assignment to a named place builds a wide right-hand side
     // straight into that place (the place's naming reads nothing, so the
     // order against the right-hand side changes nothing).
@@ -700,6 +770,7 @@ fn stmt_assign(f: &mut FnCtx, s: &S, p: &Ex, op: &str, v: &Ex, end: &End) -> R<(
     if base_op.is_empty() || op.starts_with('=') {
         let cv = super::bin::convert_val(f, val.clone(), &pty, s.l)?;
         store_value(f, &pty, &pplace, &cv.v);
+        scrub_after_move(f, &src, &pplace);
         return check_checked(f, &val, s.l);
     }
     // Compound: operate on the place's current value, then store. A vector
@@ -736,7 +807,10 @@ fn stmt_expr(f: &mut FnCtx, s: &S, e: &Ex, end: &End) -> R<()> {
     check_checked(f, &v, s.l)
 }
 
-fn stmt_if(f: &mut FnCtx, c: &Ex, a: &Blk, e: &Option<Blk>) -> R<()> {
+fn stmt_if(f: &mut FnCtx, s: &S, c: &Ex, a: &Blk, e: &Option<Blk>) -> R<()> {
+    if s.check && f.cx.proved_checks.contains(&(f.cx.p.d(f.info.decl).at.0.to_string(), s.l)) {
+        return Ok(());
+    }
     let cv = value(f, c)?;
     if let Some((et, ev)) = cv.fail.clone() {
         fail_exit(f, et, ev, c.l)?;

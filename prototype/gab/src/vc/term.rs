@@ -283,6 +283,87 @@ pub fn le(a: T, b: T) -> T {
 pub fn lt(a: T, b: T) -> T {
     not(le(b, a))
 }
+/// A term as a sum of products of atoms, or `None` past the bounds: at most
+/// 48 monomials, each of at most 8 atoms, over at most 512 nodes visited.
+/// Products are multiplied out, so `a * (b + c)` stands as `a * b + a * c`
+/// (22.7: identities of sums and products are decided).
+fn ring(t: T, budget: &mut usize) -> Option<std::collections::BTreeMap<Vec<T>, Big>> {
+    if *budget == 0 {
+        return None;
+    }
+    *budget -= 1;
+    let n = node(t);
+    let mut one = |mono: Vec<T>| {
+        let mut p = std::collections::BTreeMap::new();
+        p.insert(mono, Big::from(1));
+        Some(p)
+    };
+    match &n.op {
+        Op::Num(b) => {
+            let mut p = std::collections::BTreeMap::new();
+            if !b.is_zero() {
+                p.insert(vec![], b.clone());
+            }
+            Some(p)
+        }
+        Op::Add => {
+            let (mut p, q) = (ring(n.a[0], budget)?, ring(n.a[1], budget)?);
+            for (m, c) in q {
+                let e = p.entry(m).or_insert_with(|| Big::from(0));
+                *e = e.add(&c);
+            }
+            p.retain(|_, c| !c.is_zero());
+            if p.len() > 48 {
+                return None;
+            }
+            Some(p)
+        }
+        Op::Mul => {
+            let (p, q) = (ring(n.a[0], budget)?, ring(n.a[1], budget)?);
+            let mut o = std::collections::BTreeMap::new();
+            for (a, x) in &p {
+                for (b, y) in &q {
+                    if a.len() + b.len() > 8 {
+                        return None;
+                    }
+                    let mut m = a.clone();
+                    m.extend(b.iter());
+                    m.sort();
+                    let e = o.entry(m).or_insert_with(|| Big::from(0));
+                    *e = e.add(&x.mul(y));
+                }
+            }
+            o.retain(|_, c| !c.is_zero());
+            if o.len() > 48 {
+                return None;
+            }
+            Some(o)
+        }
+        Op::App(f) if &**f == "mul!" => {
+            let (p, q) = (ring(n.a[0], budget)?, ring(n.a[1], budget)?);
+            let mut o = std::collections::BTreeMap::new();
+            for (a, x) in &p {
+                for (b, y) in &q {
+                    if a.len() + b.len() > 8 {
+                        return None;
+                    }
+                    let mut m = a.clone();
+                    m.extend(b.iter());
+                    m.sort();
+                    let e = o.entry(m).or_insert_with(|| Big::from(0));
+                    *e = e.add(&x.mul(y));
+                }
+            }
+            o.retain(|_, c| !c.is_zero());
+            if o.len() > 48 {
+                return None;
+            }
+            Some(o)
+        }
+        _ => one(vec![t]),
+    }
+}
+
 pub fn eq(a: T, b: T) -> T {
     if a == b {
         return tru(true);
@@ -294,6 +375,14 @@ pub fn eq(a: T, b: T) -> T {
     if x.sort == Sort::Int {
         if let Some(d) = gap(a, b) {
             return tru(d.is_zero());
+        }
+        // An identity of sums and products: both sides in one normal form
+        // of a ring are the same term.
+        let (mut ba, mut bb) = (512usize, 512usize);
+        if let (Some(p), Some(q)) = (ring(a, &mut ba), ring(b, &mut bb)) {
+            if p == q {
+                return tru(true);
+            }
         }
     }
     if let (Op::Tru(p), _) = (&x.op, 0) {

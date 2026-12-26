@@ -58,7 +58,7 @@ pub fn share(module: Name, std: bool, tree: &Np, all: &mut Shared, again: &mut A
     declarations(tree, &mut all_of);
     for x in all_of {
         let inner = x.c.iter().filter_map(X::node).last();
-        if x.has("pub") {
+        if x.pub_vis() > 0 {
             collect(x, &mut sets);
             for y in inner.filter(|i| i.n == "use_item").into_iter().flat_map(|i| i.all(&["used"])) {
                 let path = y.c[0].text();

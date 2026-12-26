@@ -36,6 +36,7 @@ mod uninitfuzz;
 mod layout;
 mod emit;
 mod labelmatrix;
+mod movematrix;
 mod plantfuzz;
 mod tidy;
 mod vc;
@@ -222,6 +223,7 @@ fn run() -> bool {
             flowfuzz::run(&d, &reader, n(1, 0), n(2, 0) as usize)
         }
         Some("label-matrix") => labelmatrix::run(&d, &reader),
+        Some("move-matrix") => movematrix::run(&d, &reader),
         Some("cond-fuzz") => {
             let n = |i: usize, or: u64| args.get(i).map_or(or, |x| x.parse().expect("a number"));
             condfuzz::run(&d, &reader, n(1, 0), n(2, 0) as usize, n(3, 0) as usize)

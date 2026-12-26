@@ -52,6 +52,26 @@ pub struct LoopState {
     pub depth: usize,
     pub breaks: Vec<Moved>,
     pub passes: Vec<Moved>,
+    /// The passes run on a pool: the end of the loop waits for them, judged
+    /// against what stood held when the loop began.
+    pub on_pool: bool,
+    pub no_wait: Vec<(Name, String)>,
+    pub spinning: Vec<String>,
+}
+
+/// Jobs started into one job scope, with what stood held when the scope began:
+/// the end of the scope joins them all, so every job is judged against that
+/// snapshot, at the end of the block and at every way out of it.
+pub struct ScopeJobs {
+    pub name: Name,
+    pub jobs: Vec<Di>,
+    pub held: Vec<Name>,
+    pub no_wait: Vec<(Name, String)>,
+    pub spinning: Vec<String>,
+    /// Locks (and wait texts) a job was already judged on, so one way out does
+    /// not report the same join twice.
+    pub reported: Vec<Name>,
+    pub said: Vec<String>,
 }
 
 pub struct Fun<'a> {
@@ -89,6 +109,8 @@ pub struct Fun<'a> {
     pub taken: Vec<Name>,
     pub no_wait: Vec<(Name, String)>,
     pub guards: HashMap<Name, Name>,
+    /// The job scopes that stand open, innermost last.
+    pub scope_jobs: Vec<ScopeJobs>,
     /// The locks that a borrow of one may be.
     pub behind: HashMap<Name, BTreeSet<Name>>,
     pub scoped: bool,
@@ -155,6 +177,7 @@ impl<'a> Fun<'a> {
             taken: vec![],
             no_wait: vec![],
             guards: HashMap::new(),
+            scope_jobs: vec![],
             behind: HashMap::new(),
             scoped: false,
             borrow_take: false,
@@ -334,10 +357,118 @@ impl<'a> Fun<'a> {
             None => text.contains("given_empty("),
         }
     }
+    /// The root text when `others still see` the place `e` stands in: a static (or a
+    /// constant) reached by fields, elements or dereferences, or a variable behind a
+    /// borrow, a loan or a shared owner that a field, element or dereference reaches
+    /// through. A plain local that is itself moved whole is not such a place: moving a
+    /// part out of it is the ordinary way to take a record apart, and the moved set
+    /// keeps the rest honest. `Some(true)`: the root is a static place; `Some(false)`:
+    /// it is reached through a borrow.
+    pub fn shared_root(&mut self, e: &Ep) -> Option<(Name, bool)> {
+        let mut x = e;
+        let mut through = false;
+        loop {
+            match &x.k {
+                K::Fld(a, _) | K::Idx(a, _) => {
+                    through = true;
+                    x = a;
+                }
+                K::Un(op, a) if *op == "*" => {
+                    through = true;
+                    x = a;
+                }
+                _ => break,
+            }
+        }
+        let deref_borrow = {
+            let mut y = e;
+            let mut found = false;
+            loop {
+                match &y.k {
+                    K::Fld(a, _) | K::Idx(a, _) => y = a,
+                    K::Un(op, a) if *op == "*" => {
+                        let at = &self.c.i(a).ty;
+                        if at.is_ref() {
+                            found = true;
+                        }
+                        y = a;
+                    }
+                    _ => break,
+                }
+            }
+            found
+        };
+        if let K::Id(n) = &x.k {
+            if let Some(v) = self.get(n) {
+                let vt = v.t.deref();
+                if through && (v.t.is_ref() || vt.n() == "lent" || vt.n() == "common") {
+                    return Some((Self::txt(e), false));
+                }
+                if deref_borrow {
+                    return Some((Self::txt(e), false));
+                }
+                return None;
+            }
+            if let Some(super::Named::D(i)) = self.c.find(self.m, n) {
+                let d = self.c.d(i);
+                if matches!(d.kind, "static" | "const") {
+                    return Some((*n, true));
+                }
+            }
+            // `other.box`, a static of another module reached through the module name:
+            // the field directly above the module name is the static.
+            if let Some(super::Named::M(mm)) = self.c.find(self.m, n) {
+                let mut y = e;
+                while let K::Fld(a, f) = &y.k {
+                    if std::ptr::eq(a, x) {
+                        if let Some(&si) = self.c.m(mm).d.get(f) {
+                            let d = self.c.d(si);
+                            if matches!(d.kind, "static" | "const") {
+                                return Some((Self::txt(e), true));
+                            }
+                        }
+                        break;
+                    }
+                    y = a;
+                }
+            }
+            return None;
+        }
+        if deref_borrow {
+            return Some((Self::txt(e), false));
+        }
+        None
+    }
     /// The value of the place is moved.
     pub fn take(&mut self, e: &Ep, t: &T) {
         if self.clause || !self.c.movable_only(t) {
             return;
+        }
+        // From a place that others still see — a static, what stands behind a borrow,
+        // a loan or a shared owner, a field or element of such a place, what a closure
+        // captured by borrow — only plain values are copied out. Every other value
+        // stays there, unless the place is one that is handed back filled
+        // (`given_empty`), or something is put in its place (`replace`, `take`, which
+        // reach the place by name, never by value, and so never stand here).
+        if let Some((root, is_static)) = self.shared_root(e) {
+            let p = self.path(e);
+            let refilled = !is_static
+                && (match &p {
+                    Some(p) if p.contains('.') => self.refills(Some(super::last_part(p))),
+                    _ => match &e.k {
+                        K::Idx(..) => self.refills(None),
+                        K::Fld(_, f) => self.refills(Some(f)) && self.refills(None),
+                        _ => false,
+                    },
+                });
+            if !refilled {
+                if is_static {
+                    self.err(e.l, "used-after-move", format!("{}: a static {t} is borrowed, never given by value", root));
+                } else {
+                    self.err(e.l, "value-leaked", format!("{} moved out of a borrow", p.unwrap_or_else(|| Self::txt(e))));
+                }
+                return;
+            }
         }
         let Some(p) = self.path(e) else {
             let stays = match &e.k {

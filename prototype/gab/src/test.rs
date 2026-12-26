@@ -111,6 +111,7 @@ fn check_batch(d: &Doc, reader: &Arc<Reader>, cases: &[Case]) -> Vec<Outcome> {
                 .map(|r| Report {
                     pass: r.pass,
                     refusals: r.refusals.iter().filter(|x| x.file == c.file.0).cloned().collect(),
+                    facts: vec![],
                     notes: vec![],
                     summary: String::new(),
                 })

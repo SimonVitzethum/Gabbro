@@ -1,0 +1,4 @@
+declare app: domain(memory: 8 << 20);
+record Sack[T: type] { v: T; }
+fn Sack.m[T: type](self: &Sack[T]) -> u64 { return 0; } // name-twice
+fn main() -> u8 on start { return 0; }

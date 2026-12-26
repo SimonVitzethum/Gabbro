@@ -137,6 +137,8 @@ pub enum Sk {
 }
 pub struct S {
     pub l: i64,
+    /// A `check` in the words of a clause.
+    pub check: bool,
     pub k: Sk,
 }
 pub type Sig = (Vec<(Str, Ty)>, Ty, Option<Ty>);

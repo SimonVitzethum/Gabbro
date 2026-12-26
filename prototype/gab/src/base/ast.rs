@@ -379,6 +379,8 @@ pub struct S {
     pub l: usize,
     /// It stands behind `assert`: for clauses, without code.
     pub said: bool,
+    /// A `check` in the words of a clause: an `if` that the checker also asks.
+    pub check: bool,
     pub k: Sk,
 }
 pub type Body = Vec<Arc<S>>;
@@ -468,7 +470,7 @@ pub enum Sk {
 }
 
 pub fn stmt(l: usize, k: Sk) -> Arc<S> {
-    Arc::new(S { id: number(), l, said: false, k })
+    Arc::new(S { id: number(), l, said: false, check: false, k })
 }
 
 fn binding(x: &Np) -> Bind {
@@ -667,12 +669,14 @@ fn statement(x: &Np) -> Arc<S> {
             "assert" if c[1].is(&["let"]) => {
                 let b = Bind::Name { n: x.names()[0], mutable: false, l };
                 let k = Sk::Let { b, t: None, v: Some(expr(x.the("expr"))), end: End::None };
-                Arc::new(S { id: number(), l, said: true, k })
+                Arc::new(S { id: number(), l, said: true, check: false, k })
             }
             "assert" => stmt(l, Sk::Assert(expr(node_of(&c[1])))),
             "check" => {
                 let c0 = made(l, K::Un("!", expr(node_of(&c[1]))));
-                stmt(l, Sk::If { c: c0, a: other(node_of(&c[3])), e: None, when: false })
+                let mut s = stmt(l, Sk::If { c: c0, a: other(node_of(&c[3])), e: None, when: false });
+                Arc::get_mut(&mut s).unwrap().check = true;
+                s
             }
             word => panic!("line {l}: {word} begins no statement"),
         },

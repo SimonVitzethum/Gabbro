@@ -56,7 +56,7 @@ fn corpus() -> Vec<(String, String)> {
 }
 
 const BASE: &str = r#"// attack corpus base
-declare rules: policy(clause_steps: 100000);
+declare rules: policy(clause_effort: 1);
 
 pub const CAP: usize = 2 + 2;
 pub const LIMIT: u32 = 100;

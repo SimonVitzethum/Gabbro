@@ -1,0 +1,25 @@
+// Each function of an interface that is loaded states `costs steps:`
+// and `stack:`; a caller knows no body (18.3).
+declare builder: party(signs: BUILDER_KEY);
+
+interface Bare { fn get(self: &Self) -> u32; }
+interface Half { fn get(self: &Self) -> u32 costs 100; }
+interface Full { fn get(self: &Self) -> u32 costs steps: 100, stack: 4096; }
+
+fn load_bare(bytes: &[]u8, into: own[pages]) -> u64 else Rejected[own[pages]] {
+    let m = code.load::[Bare, builder](bytes, into, 1)?; // contract-missing
+    m.into_pages().free();
+    return 0;
+}
+
+fn load_half(bytes: &[]u8, into: own[pages]) -> u64 else Rejected[own[pages]] {
+    let m = code.load::[Half, builder](bytes, into, 1)?; // contract-missing
+    m.into_pages().free();
+    return 0;
+}
+
+fn load_full(bytes: &[]u8, into: own[pages]) -> u64 else Rejected[own[pages]] {
+    let m = code.load::[Full, builder](bytes, into, 1)?;
+    m.into_pages().free();
+    return 0;
+}

@@ -1,0 +1,35 @@
+// `f.prepare(args, stack: p)` fails `NotStarted[f]` when `p` holds less
+// than the bound of `f`. Where the size of `p` stands in the text and even
+// the largest page holds less than the need of `f`, the checker refuses
+// [stack-too-small]; a size it does not state is left to that failure.
+
+fn heavy(n: usize) -> never {
+    let mut buf: [70000]u8 = [0; 70000];
+    buf[0] = 1;
+    if buf[0] == 42 { power.off(); }
+    power.off();
+}
+
+fn light(n: usize) -> never { power.off(); }
+
+fn prep_small() -> own[execution] else Failed uses allocate {
+    let p = pages.allocate(1)?;
+    return heavy.prepare(1, stack: p) else e { e.arguments.stack.free(); fail Failed(); } // stack-too-small
+}
+
+fn prep_small_in_place() -> own[execution] else Failed uses allocate {
+    return heavy.prepare(1, stack: pages.allocate(1)?) else e { e.arguments.stack.free(); fail Failed(); } // stack-too-small
+}
+
+fn prep_big() -> own[execution] else Failed uses allocate {
+    let p = pages.allocate(2)?;
+    return heavy.prepare(1, stack: p) else e { e.arguments.stack.free(); fail Failed(); }
+}
+
+fn prep_any(p: own[pages]) -> own[execution] else Failed {
+    return heavy.prepare(1, stack: p) else e { e.arguments.stack.free(); fail Failed(); }
+}
+
+fn prep_light() -> own[execution] else Failed uses allocate {
+    return light.prepare(1, stack: pages.allocate(1)?) else e { e.arguments.stack.free(); fail Failed(); }
+}

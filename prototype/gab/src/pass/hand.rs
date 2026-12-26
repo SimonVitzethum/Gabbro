@@ -205,7 +205,7 @@ fn holds_end(s: &mut Sem, end: Di, q: Di) -> bool {
     }
     let fields = s.fields(end);
     fields.iter().any(|(fname, fty)| {
-        let public = ed.node.all(&["member"]).any(|m| m.names().first() == Some(fname) && m.has("pub"));
+        let public = ed.node.all(&["member"]).any(|m| m.names().first() == Some(fname) && m.pub_vis() > 0);
         if public {
             return false;
         }

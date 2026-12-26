@@ -1,0 +1,10 @@
+use compute.histogram.ComputeBoard;
+declare board: platform[ComputeBoard];
+declare app: domain(memory: 8 << 20);
+fn grab(xs: own[pages]) on grid(1, group: 64) { xs.free(); }
+fn fresh() -> own[pages] else OutOfMemory uses allocate { return pages.allocate(1)?; }
+fn f(q: &mut accelerator.queue[board.gpu]) else Failed uses allocate, machine, wait confirmation, wait event {
+    let t = grab.dispatch(q, xs: fresh())?; // value-leaked
+    let _ = t.wait(until: time.seconds(1).from_now()) else fail Failed();
+}
+fn main() -> u8 on start { return 0; }

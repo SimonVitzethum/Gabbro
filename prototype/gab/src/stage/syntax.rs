@@ -7,7 +7,7 @@ pub type R<T> = Result<T, Er>;
 pub fn no<T>(n: &'static str, w: impl Into<String>) -> R<T> {
     Err(Er(n, w.into()))
 }
-pub const KW: &str = " after as assert at backwards bounded break check const continue costs declare decreases defer dyn else ensures exists fail false fn for forall from if implement in interface invariant layout lend let loop match mut needs on out protocol pub record requires return static sum_of to true type uninit union use uses when while with ";
+pub const KW: &str = " after as assert at backwards bounded break check const continue costs declare decreases defer dyn else ensures exists fail false fn for folder forall from if implement in interface invariant layout lend let loop match mut needs on out protocol pub record requires return static sum_of to true type uninit union use uses when while with ";
 pub fn kw(w: &str) -> bool {
     KW.contains(&format!(" {w} "))
 }

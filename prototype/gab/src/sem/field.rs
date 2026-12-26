@@ -285,7 +285,19 @@ impl Fun<'_> {
                     }
                 }
             }
-            T::Mod(m) => return self.in_module(*m, n, l),
+            T::Mod(m) => {
+                let t = self.in_module(*m, n, l);
+                // `other.box` given by value stands where the static itself stands.
+                if place == Place::Value && !self.clause && self.c.movable_only(&t) {
+                    if let Some(&si) = self.c.m(*m).d.get(n) {
+                        let d = self.c.d(si);
+                        if matches!(d.kind, "static" | "const") {
+                            self.err(l, "used-after-move", format!("{}: a static {t} is borrowed, never given by value", Self::txt(e)));
+                        }
+                    }
+                }
+                return t;
+            }
             T::Platform(p) => {
                 let p = self.c.d(*p);
                 return match p.part(n) {
@@ -330,7 +342,15 @@ impl Fun<'_> {
         let Some(d) = self.c.m(m).d.get(n).copied() else {
             return self.unknown(l, format!("{n} in module {module}"));
         };
-        if !self.c.d(d).public && (m != self.m || self.c.facing) {
+        let dcl = self.c.d(d);
+        let hidden = if m != self.m {
+            !self.c.visible_to(&dcl, self.m)
+        } else if self.c.facing {
+            !(dcl.public && !dcl.folder_pub)
+        } else {
+            false
+        };
+        if hidden {
             self.err(l, "access-private", format!("{module}.{n}"));
         }
         self.entity(d)
@@ -458,7 +478,14 @@ impl Fun<'_> {
         if let Some((f, st)) = self.method(&t, n) {
             let of = self.c.d(f);
             let far = self.c.facing || of.m != self.m;
-            if far && !of.public && of.interface.is_none() && of.implements.is_none() && !self.c.m(of.m).is_language() {
+            let hidden = if of.m != self.m {
+                !self.c.visible_to(&of, self.m)
+            } else if self.c.facing {
+                !(of.public && !of.folder_pub)
+            } else {
+                false
+            };
+            if far && hidden && of.interface.is_none() && of.implements.is_none() && !self.c.m(of.m).is_language() {
                 self.err(l, "access-private", format!("{}.{n}", of.owner.unwrap_or("")));
             }
             if of.has("field") {
@@ -506,7 +533,7 @@ impl Fun<'_> {
         let ft = self.c.fields(i).iter().find(|f| f.0 == n)?.1.clone();
         let mut bound = self.c.bound_of(q);
         if d.kind == "record" && (d.m != self.m || self.c.facing) {
-            let public = |x: &&Np| x.names().first() == Some(&n) && x.has("pub");
+            let public = |x: &&Np| x.names().first() == Some(&n) && self.c.member_visible(x, d.m, self.m) && (!self.c.facing || x.pub_vis() == 1);
             if !d.node.all(&["member"]).any(|x| public(&x)) {
                 self.err(e.l, "access-private", format!("{}.{n}", d.name));
             }

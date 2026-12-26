@@ -2,12 +2,16 @@
 //! once — a fn value stored in a record and called with a loan, a generic
 //! over an interface constant, `parallel.scope` threads writing through
 //! loans into array places (plus an atomic tick), a `defer else` whose
-//! value is handed on in one match arm and still there in the other, and
-//! `select` choices stored in an array. Each block is a template whose
-//! result is known by construction, so `main` returns 0 exactly when
-//! every block matches its folded expectation. A checker refusal counts
-//! as refused; an accepted program that exits nonzero, crashes or times
-//! out is a finding.
+//! value is handed on in one match arm and still there in the other,
+//! `select` choices stored in an array, and a lock held across the end of
+//! a job scope whose job takes that lock — the implicit join deadlock of
+//! SYNTAX 11.2, beside its two safe neighbours (the lock taken inside the
+//! scope, a job that takes nothing). The deadlock shape must be refused;
+//! were it accepted, the run would hang and the timeout is a finding.
+//! Each block is a template whose result is known by construction, so
+//! `main` returns 0 exactly when every block matches its folded
+//! expectation. A checker refusal counts as refused; an accepted program
+//! that exits nonzero, crashes or times out is a finding.
 
 use crate::base::doc::Doc;
 use crate::base::rng::Rng;
@@ -17,16 +21,22 @@ use crate::sem;
 use std::sync::Arc;
 
 /// One generated program (valid by construction; `main` exits 0 iff every
-/// block behaves as folded at generation time).
+/// block behaves as folded at generation time). With `fault` the lock block
+/// may take the deadlock shape (a lock held across the join of a job that
+/// takes it), which the checker must refuse; without, only its safe shapes.
 pub fn gen_program(seed: u64) -> String {
+    gen_program_fault(seed, true)
+}
+
+pub fn gen_program_fault(seed: u64, fault: bool) -> String {
     let mut rng = Rng(seed);
-    // Pick 3..5 of the 5 blocks.
-    let mut blocks: Vec<usize> = vec![0, 1, 2, 3, 4];
+    // Pick 3..6 of the 6 blocks.
+    let mut blocks: Vec<usize> = vec![0, 1, 2, 3, 4, 5];
     for i in (1..blocks.len()).rev() {
         let j = rng.to(i + 1);
         blocks.swap(i, j);
     }
-    let take: Vec<usize> = blocks[..3 + rng.to(3)].to_vec();
+    let take: Vec<usize> = blocks[..3 + rng.to(4)].to_vec();
     let has = |b: usize| take.contains(&b);
 
     let mut out = String::from("\ndeclare app: domain(memory: 1 << 20);\n");
@@ -145,13 +155,50 @@ pub fn gen_program(seed: u64) -> String {
         code += 1;
     }
 
+    // Block 5: a lock and the implicit join at the end of a job scope.
+    // Shape 0 holds the lock across the join of a job that takes it (the
+    // deadlock; refused, and a hang if ever accepted); shape 1 takes the
+    // lock inside the scope only; shape 2 joins a job that takes nothing.
+    let mut block5_uses: Vec<&str> = vec![];
+    if has(5) {
+        let v = 3 + rng.to(40) as u64;
+        let shape = if fault { rng.to(3) } else { 1 + rng.to(2) };
+        out.push_str(
+            "\nstatic tally: locked[u64] = locked.new(0);\n\
+             fn tallyjob(n: u64) on worker(count: 2) { with t = tally.lock() { *t = *t +% n; } }\n\
+             fn purejob(n: u64) on worker(count: 2) { }\n",
+        );
+        let body = match shape {
+            0 => format!(
+                "{{ with t = tally.lock() {{ with s = parallel.scope() {{ tallyjob.spawn(s, {}) else {{ }} }} }} with t = tally.lock() {{ if *t != {} {{ return {}; }} }} }}",
+                v, v, code
+            ),
+            1 => format!(
+                "{{ with s = parallel.scope() {{ tallyjob.spawn(s, {}) else {{ }} with t = tally.lock() {{ *t = *t +% {}; }} }} with t = tally.lock() {{ if *t != {} {{ return {}; }} }} }}",
+                v, v, 2 * v, code
+            ),
+            _ => format!(
+                "{{ with t = tally.lock() {{ with s = parallel.scope() {{ purejob.spawn(s, {}) else {{ }} }} }} with t = tally.lock() {{ if *t != 0 {{ return {}; }} }} }}",
+                v, code
+            ),
+        };
+        block5_uses.push("lock tally");
+        block5_uses.push(if shape == 2 { "join purejob" } else { "join tallyjob" });
+        block5_uses.push("wait");
+        checks.push(body);
+        code += 1;
+    }
+
     let mut uses: Vec<&str> = vec![];
     if has(2) {
         uses.push("read tick");
+        uses.push("join fill");
+        uses.push("wait");
     }
     if has(3) {
         uses.push("allocate");
     }
+    uses.extend(block5_uses);
     let alloc = if uses.is_empty() { String::new() } else { format!(" uses {}", uses.join(", ")) };
     out.push_str(&format!("\nfn main() -> u8 on start{} {{\n", alloc));
     for c in &checks {
@@ -200,7 +247,7 @@ pub fn accepted(d: &Doc, reader: &Arc<Reader>, text: &str) -> Option<String> {
 /// is still known by construction (exit 0 iff every block behaves), only larger: the
 /// features meet each other in one program instead of five at a time.
 pub fn gen_big_program(seed: u64, target_lines: usize) -> String {
-    const NAMES: [&str; 13] = ["BoxA", "BoxB", "Apply", "addv", "Job", "Cap", "capped", "tick", "fill", "Kept", "mayfail", "dfe", "choices"];
+    const NAMES: [&str; 16] = ["BoxA", "BoxB", "Apply", "addv", "Job", "Cap", "capped", "tick", "fill", "Kept", "mayfail", "dfe", "choices", "tally", "tallyjob", "purejob"];
     let rename = |text: &str, k: usize| -> String {
         let mut out = text.to_string();
         for n in NAMES {
@@ -222,7 +269,7 @@ pub fn gen_big_program(seed: u64, target_lines: usize) -> String {
     let mut uses: Vec<String> = vec![];
     let mut lines = 2usize;
     for k in 0..40usize {
-        let sub = gen_program(seed.wrapping_add((k as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)));
+        let sub = gen_program_fault(seed.wrapping_add((k as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)), false);
         let Some(mi) = sub.find("\nfn main() -> u8 on start") else { continue };
         let (decl, mainpart) = sub.split_at(mi);
         let decl = decl.replace("\ndeclare app: domain(memory: 1 << 20);\n", "");
@@ -247,4 +294,54 @@ pub fn gen_big_program(seed: u64, target_lines: usize) -> String {
     }
     let alloc = if uses.is_empty() { String::new() } else { format!(" uses {}", uses.join(", ")) };
     format!("{decls}\nfn main() -> u8 on start{alloc} {{\n{}\nreturn 0;\n}}\n", checks.join("\n"))
+}
+
+/// A large mixture with one planted fault of the given kind appended (a
+/// function the checker checks whether main calls it or not): 0 use after
+/// move, 1 race (two jobs writing one place), 2 missing lock (a lock given
+/// by value, never taken), 3 bound (300 in a u8), 4 label (a secret word
+/// where a plain one is asked), 5 leak (a list never freed). The checker
+/// must refuse the program, and with the refusal of its kind
+/// (`fault_marker`); accepted, or refused otherwise, is a finding.
+pub fn gen_big_program_fault(seed: u64, target_lines: usize, kind: usize) -> String {
+    let mut text = gen_big_program(seed, target_lines);
+    let k = seed % 100000;
+    let fault = match kind % 6 {
+        0 => format!(
+            "\nfn faultmov{k}() -> u64 uses allocate {{\n    let xs = List.create::[u64](2) else return 0;\n    let ys = xs;\n    let n = xs.len;\n    ys.free();\n    if n == 2 {{ return 1; }}\n    return 0;\n}}\n"
+        ),
+        1 => format!(
+            "\nfn fracewr{k}(v: &mut u64) on worker(count: 2) {{ *v = 1; }}\nfn faultrace{k}() -> u64 uses join fracewr{k}, wait {{\n    let mut x: u64 = 0;\n    with s = parallel.scope() {{ fracewr{k}.spawn(s, &mut x) else {{ }} fracewr{k}.spawn(s, &mut x) else {{ }} }}\n    return x;\n}}\n"
+        ),
+        2 => format!(
+            "\nstatic faultlk{k}: locked[u64] = locked.new(0);\nfn faultlock{k}() -> locked[u64] {{ return faultlk{k}; }}\n"
+        ),
+        3 => format!("\nfn faultbound{k}() -> u8 {{ let x: u8 = 300; return x; }}\n"),
+        4 => format!(
+            "\nfn faulttakep{k}(v: u64) -> u64 {{ return v; }}\nfn faultlab{k}(x: secret[u64]) -> u64 {{ return faulttakep{k}(x); }}\n"
+        ),
+        _ => format!(
+            "\nfn faultleak{k}() -> u64 uses allocate {{\n    let xs = List.create::[u64](2) else return 0;\n    let n = xs.len;\n    if n == 2 {{ return 1; }}\n    return 0;\n}}\n"
+        ),
+    };
+    if kind % 6 == 0 || kind % 6 == 5 {
+        text = format!("use std.list.List;\n{text}");
+    }
+    if kind % 6 == 4 {
+        text = text.replace("domain(memory: 1 << 20)", "domain(level: .secret, memory: 1 << 20)");
+    }
+    text.push_str(&fault);
+    text
+}
+
+/// The words of the refusal each planted fault kind must draw.
+pub fn fault_marker(kind: usize) -> &'static str {
+    match kind % 6 {
+        0 => "used-after-move",
+        1 => "written while",
+        2 => "never given by value",
+        3 => "overflow-possible",
+        4 => "flow-forbidden",
+        _ => "value-leaked",
+    }
 }

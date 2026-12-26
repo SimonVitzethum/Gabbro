@@ -374,7 +374,11 @@ impl Solver {
                 }
             }
             if wrong.is_empty() && wide.is_empty() {
-                answer = r;
+                // The evaluator has the last word: the values must make every fact true and the goal not true,
+                // computed exactly. What it does not confirm is not decided, never refuted.
+                let confirmed = pc.iter().chain(self.facts.iter()).all(|f| model.truth(*f))
+                    && g.map_or(true, |g| !model.truth(g));
+                answer = if confirmed { r } else { Ans::Mixed };
                 break;
             }
             self.facts.extend(wrong);

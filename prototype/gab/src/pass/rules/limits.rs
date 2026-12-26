@@ -128,6 +128,7 @@ pub fn check(x: &mut Cx) {
         }
     }
     pools(x, &mut frames, &cand, &flow, &handler_list, &mut handler_cache, &mut memo);
+    prepares(x, &mut frames, &cand, &flow, &mut memo);
     for f in x.all.clone() {
         if x.s.d(f.i).interface.is_none() {
             continue;
@@ -1309,6 +1310,124 @@ fn stack(x: &mut Cx, f: &Func, frames: &mut Frames, cand: &BTreeMap<(u32, String
     }
 }
 
+/// `f.prepare(args, stack: p)` fails `NotStarted[f]` when `p` holds less than
+/// the bound of `f` (the derived-operations table, 11.1). Where the size of
+/// `p` stands in the text — `pages.allocate(k)` under a `let`, or in place —
+/// and even the largest page (`pages.size() <= 1 << 16`) holds less than the
+/// need of `f`, the start fails on every target: refused [stack-too-small].
+/// A size the text does not state is left to the failure the operation gives.
+fn prepares(x: &mut Cx, frames: &mut Frames, cand: &BTreeMap<(u32, String), BTreeSet<Di>>, flow: &Flow, memo: &mut HashMap<Di, u64>) {
+    fn pages_of(e: &Ep) -> Option<u64> {
+        match &e.k {
+            K::Try(a) => pages_of(a),
+            K::OrElse(a, _) => pages_of(a),
+            K::Call(f, args) => {
+                let t = crate::sem::fun::Fun::txt(f).to_string();
+                if !(t == "pages.allocate" || t.ends_with(".pages.allocate")) {
+                    return None;
+                }
+                let a = args.first()?.1.clone();
+                u64::try_from(literal_value(&a)?).ok().filter(|v| *v > 0)
+            }
+            _ => None,
+        }
+    }
+    fn collect(body: &Body, m: &mut HashMap<String, u64>) {
+        for s in body {
+            match &s.k {
+                Sk::Let { b: Bind::Name { n, .. }, v: Some(e), .. } => {
+                    match pages_of(e) {
+                        Some(k) => {
+                            m.insert(n.to_string(), k);
+                        }
+                        None => {
+                            m.remove(&n.to_string());
+                        }
+                    }
+                }
+                Sk::Assign { p, v, .. } => {
+                    if let K::Id(n) = &p.k {
+                        match pages_of(v) {
+                            Some(k) => {
+                                m.insert(n.to_string(), k);
+                            }
+                            None => {
+                                m.remove(&n.to_string());
+                            }
+                        }
+                    }
+                }
+                Sk::Defer { b, .. } => collect(b, m),
+                Sk::If { a, e, .. } => {
+                    collect(a, m);
+                    if let Some(e) = e {
+                        collect(e, m);
+                    }
+                }
+                Sk::Block(b) => collect(b, m),
+                Sk::Match { arms, .. } => {
+                    for a in arms {
+                        collect(&a.b, m);
+                    }
+                }
+                Sk::With { b, e, .. } => {
+                    collect(b, m);
+                    if let Some(e) = e {
+                        collect(e, m);
+                    }
+                }
+                Sk::Loop(l) => {
+                    collect(&l.b, m);
+                    if let Some(e) = &l.e {
+                        collect(e, m);
+                    }
+                }
+                Sk::Repeated { b, e, .. } => {
+                    collect(b, m);
+                    if let Some((_, e)) = e {
+                        collect(e, m);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    for di in 0..x.s.decls.len() as u32 {
+        let di = Di(di);
+        if x.s.d(di).kind != "fn" || x.s.d(di).body.is_none() {
+            continue;
+        }
+        let Some(body) = x.s.known(di).body.clone() else { continue };
+        let mut sizes: HashMap<String, u64> = HashMap::new();
+        collect(&body, &mut sizes);
+        let mut sites: Vec<(Ep, Di, Ep)> = vec![];
+        super::ways::each_run(&body, &mut |e| {
+            let info = x.s.i(e).clone();
+            if info.derived.as_deref() != Some("prepare") {
+                return;
+            }
+            let (Some(g), Some((_, args))) = (info.func, e.call()) else { return };
+            let Some((_, stack)) = args.iter().find(|a| a.0.as_deref() == Some("stack")) else { return };
+            sites.push((e.clone(), g, stack.clone()));
+        });
+        for (e, g, stack) in sites {
+            let count = pages_of(&stack).or_else(|| match &stack.k {
+                K::Id(n) => sizes.get(&n.to_string()).copied(),
+                _ => None,
+            });
+            let Some(count) = count else { continue };
+            let need = deepest_entry(x, g, frames, cand, flow, memo);
+            if need == u64::MAX {
+                continue;
+            }
+            let most = (count as u128) * (1 << 16);
+            if most < need as u128 {
+                x.r.refuse(&x.s.d(di), e.l, "stack-too-small", format!("{} holds at most {most} bytes, and {} may need {need} bytes of stack", x.s.d(g).name, x.s.d(g).name));
+            }
+        }
+    }
+}
+
 /// The stack of a pool of workers: every task of the program and every pass of
 /// a loop `on` the pool runs on it, beside what an interrupt adds there.
 fn pools(x: &mut Cx, frames: &mut Frames, cand: &BTreeMap<(u32, String), BTreeSet<Di>>, flow: &Flow, handler_list: &[(Mi, bool, i128, u64)], handler_cache: &mut HashMap<Mi, u64>, memo: &mut HashMap<Di, u64>) {
@@ -1555,8 +1674,9 @@ fn binds_key(binds: &HashMap<String, Di>) -> String {
 /// instances of it on the same way stand at their base frame, the
 /// measure having fallen across them.
 /// A component whose states pass the cap keeps the bound of the sum over
-/// its functions of their rounds times their largest instance frame with
-/// its exit below, which no way through it exceeds (argued at the cap).
+/// its functions of their rounds times their largest instance base frame,
+/// plus its largest exit below charged once, which no way through it
+/// exceeds (argued at the cap).
 /// A way over 1024 instances, an instance whose types'
 /// text passes 4096, or a graph over two million instances is not known,
 /// and the entry is refused for it. The walk is a loop over the heap: no
@@ -1825,9 +1945,9 @@ fn deepest(
             // bound below, which every way respects.
             const STATE_CAP: usize = 1_000_000;
             // The fallback bound: over the functions of the component, the
-            // rounds of the function times the largest frame of any of its
-            // instances, the frame taken with what that instance calls
-            // outside the component. Every way through the component is at
+            // rounds of the function times the largest base frame of any of
+            // its instances, plus the largest exit below any instance,
+            // charged once. Every way through the component is at
             // most this: a way's activations of a function f are never more
             // than its rounds (`rounds_of`, over the measure `deepest_round`
             // reads). Between two activations of f on a way, every call
@@ -1857,10 +1977,11 @@ fn deepest(
             // this bound takes at the largest over the instances. A
             // function in no circle stands once, a jump stands once (its
             // frame is replaced, not added). Each activation of f here
-            // costs at most the largest such frame (the last activation of
-            // the way through the component costs its base frame with its
-            // exit below, which that largest frame also covers), so the
-            // sum over the functions bounds every way. The exact counts
+            // costs at most the largest such base frame, and at any moment
+            // only the innermost activation's calls outside the component
+            // stand below the way, so the exits are charged once, at the
+            // largest exit of any instance; the sum over the functions
+            // with that one exit bounds every way. The exact counts
             // above charge the same rounds once per function on a way at
             // its largest frame so far, which is never less than the
             // activations of the way cost; only this fallback may stand
@@ -1868,9 +1989,11 @@ fn deepest(
             let mut by_fn: HashMap<crate::sem::ty::Di, (u64, u64)> = HashMap::new();
             for l in 0..size {
                 let e = by_fn.entry(nodes[members[l]].i).or_insert((0, mults[l]));
-                e.0 = e.0.max(fr[l].saturating_add(exit_of(l, &values)));
+                e.0 = e.0.max(fr[l]);
             }
-            let sum_value = by_fn.values().fold(0u64, |a, (frame, mult)| a.saturating_add(frame.saturating_mul(*mult)));
+            let sum_value = by_fn.values()
+                .fold(0u64, |a, (frame, mult)| a.saturating_add(frame.saturating_mul(*mult)))
+                .saturating_add((0..size).map(|l| exit_of(l, &values)).max().unwrap_or(0));
             let exits: Vec<u64> = (0..size).map(|l| exit_of(l, &values)).collect();
             let words = size.div_ceil(64).max(1);
             let has = |mask: &[u64], l: usize| mask[l / 64] >> (l % 64) & 1 == 1;

@@ -1,0 +1,44 @@
+// `uses dispatch x`: when the function fails, only the loan behind `x`
+// is in quarantine for the caller, every other loan as it was (19.3).
+use compute.histogram.ComputeBoard;
+
+declare board: platform[ComputeBoard];
+declare app: domain(level: .public, memory: 8 << 20);
+
+fn one(a: &mut []u32) on grid(a.len, group: 64) { if lane.index < a.len { a[lane.index] *%= 2; } }
+fn both(a: &mut []u32, b: &mut []u32) on grid(a.len, group: 64) { if lane.index < a.len { a[lane.index] *%= 2; } }
+
+fn inner1(q: &mut accelerator.queue[board.gpu], xs: &mut lent[[]u32, board.gpu, .read_write], ys: &mut lent[[]u32, board.gpu, .read_write]) else Failed uses machine, wait event, dispatch xs {
+    one.run(q, xs, until: time.seconds(1).from_now())?;
+}
+
+fn innerbad(q: &mut accelerator.queue[board.gpu], xs: &mut lent[[]u32, board.gpu, .read_write], ys: &mut lent[[]u32, board.gpu, .read_write]) else Failed uses machine, wait event, dispatch xs {
+    both.run(q, xs, ys, until: time.seconds(1).from_now())?; // borrow-conflict
+}
+
+fn inner2(q: &mut accelerator.queue[board.gpu], xs: &mut lent[[]u32, board.gpu, .read_write], ys: &mut lent[[]u32, board.gpu, .read_write]) else Failed uses machine, wait event {
+    one.run(q, xs, until: time.seconds(1).from_now())?;
+}
+
+fn outer(q: &mut accelerator.queue[board.gpu], xs: &mut lent[[]u32, board.gpu, .read_write], ys: &mut lent[[]u32, board.gpu, .read_write], sink: &mut u32) else Failed uses machine, wait event {
+    inner1(q, xs, ys) else {
+        *sink = ys[0];
+        fail Failed();
+    }
+}
+
+fn outerbad(q: &mut accelerator.queue[board.gpu], xs: &mut lent[[]u32, board.gpu, .read_write], ys: &mut lent[[]u32, board.gpu, .read_write], sink: &mut u32) else Failed uses machine, wait event {
+    inner1(q, xs, ys) else {
+        *sink = xs[0]; // borrow-conflict
+        fail Failed();
+    }
+}
+
+fn outerblanket(q: &mut accelerator.queue[board.gpu], xs: &mut lent[[]u32, board.gpu, .read_write], ys: &mut lent[[]u32, board.gpu, .read_write], sink: &mut u32) else Failed uses machine, wait event {
+    inner2(q, xs, ys) else {
+        *sink = ys[0]; // borrow-conflict
+        fail Failed();
+    }
+}
+
+fn badname(xs: &mut lent[[]u32, board.gpu, .read_write]) else Failed uses dispatch nope { fail Failed(); } // name-unknown

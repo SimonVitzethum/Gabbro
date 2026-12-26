@@ -28,7 +28,7 @@ fn build_run(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &str)
         sanitize: None,
         after: vec![],
     };
-    let Some((s, pp)) = super::driver::load_checked_pub(d, reader, &cli) else {
+    let Some((s, pp, _proved_checks, _facts)) = super::driver::load_checked_pub(d, reader, &cli) else {
         return Err("load failed".to_string());
     };
     let (mut cx, _notes) = super::driver::build_for_fuzz(s, pp, &cli);
