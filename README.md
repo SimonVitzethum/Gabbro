@@ -1,9 +1,8 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="dokumente/images/logo-dark.svg">
-  <img src="dokumente/images/logo.svg" alt="Gabbro logo: an angular G on a faceted hexagonal stone inside a ring of six cut stone blocks" width="128">
-</picture>
+<picture> <source media="(prefers-color-scheme: dark)" srcset="dokumente/images/logo-dark.svg"> <img
+src="dokumente/images/logo.svg" alt="Gabbro logo: an angular G on a faceted hexagonal stone inside a ring of six cut
+stone blocks" width="128"> </picture>
 
 # Gabbro
 
@@ -81,8 +80,7 @@ work of the model, not an accepted gap.
 **No witnesses, no shortcuts.** Guarantees come from theorems about all programs. There is no `sorry`, no
 `native_decide`, no `axiom`; every premise bundle that could be contradictory carries a proved satisfiability lemma.
 
-<details>
-<summary><b>Glossary</b></summary>
+<details> <summary><b>Glossary</b></summary>
 
 | Term | Meaning |
 |---|---|
@@ -125,7 +123,8 @@ The last command should print exactly the three standard axioms:
 ```
 
 The full acceptance — the build with its guards, the pinned elaboration budget, build times, type and axioms of the
-proved goal theorems, and an independent recheck of the whole export by the verified checker con-leche — is `./instrumente/abnahme.py`.
+proved goal theorems, and an independent recheck of the whole export by the verified checker con-leche — is
+`./instrumente/abnahme.py`.
 
 What the axiom list can't tell you is whether the *statement* is the right one. That is the part worth reading:
 [`Goal/Statement.lean`](core/Core/Trusted/Goal/Statement.lean) and the coverage table in
@@ -145,6 +144,7 @@ The order of [PERFECT-MODEL §8](dokumente/PERFECT-MODEL.md); each step is merge
 | **M₀.0c** State | calls, interrupts, sleep, address spaces and the other extensions of the machines' state; the leg on keys in its general form | open |
 | **M₀.3a** Clause core | clauses, `confirm` and its theorem | open |
 | **M₀.1** Forms | the forms of the language in six groups, outside the trusted base, each with its translation proved | open |
+| **M₀.1L** Views | functions and invariants of a program as Lean functions, for proofs about it | open |
 | **M₀.2, M₀.3** Interfaces, checker | the meaning of a function by its interface; `accepts` for the whole language | open |
 | **M₀.4, M₀.5** Legs | one invariant kept by every step; noninterference, refinement, progress, determinism, probability | open |
 | **G2–G6** | clause kinds, erasure and isolation in time, bounds of stack and cost, the ideal run, modules and attestation | open |
@@ -157,41 +157,35 @@ After that comes a kernel written in Gabbro, with no assembly anywhere.
 
 ## FAQ
 
-<details>
-<summary><b>Can I use Gabbro today?</b></summary>
+<details> <summary><b>Can I use Gabbro today?</b></summary>
 
 No. There is no compiler and no checker you can run on a program. What you can do today is read the goal statement,
-rebuild the model and check what is proved.
-</details>
+rebuild the model and check what is proved. </details>
 
-<details>
-<summary><b>How does it differ from Rust, Dafny, F* or Verus?</b></summary>
+<details> <summary><b>How does it differ from Rust, Dafny, F* or Verus?</b></summary>
 
 Rust's type system gives memory safety but stops at `unsafe` and says nothing about contracts or cost. Dafny, F\* and
 Verus can prove far more than Gabbro's checker decides, at the price of writing specifications and proofs yourself.
 Gabbro sits between them: you write clauses and never a proof of one, a clause the checker cannot decide is refused, and
-one theorem says what acceptance means.
-</details>
+one theorem says what acceptance means. </details>
 
-<details>
-<summary><b>What is a "named assumption"?</b></summary>
+<details> <summary><b>What is a "named assumption"?</b></summary>
 
 Something nobody can prove: that a CPU behaves like its model, that a host OS keeps its declared contract. Each one is a
-catalogue row with a name; a program selects rows and never writes its own.
-</details>
+catalogue row with a name; a program selects rows and never writes its own. </details>
 
-<details>
-<summary><b>Why the name?</b></summary>
+<details> <summary><b>Why the name?</b></summary>
 
 Gabbro is a dark, coarse-grained rock that forms deep in the Earth's crust, under much of the ocean floor. A language
-meant to sit underneath kernels and compilers should be made of something like it.
-</details>
+meant to sit underneath kernels and compilers should be made of something like it. </details>
 
 ## Documentation
 
 | Read this | To learn |
 |---|---|
-| [PERFECT-MODEL.md](dokumente/PERFECT-MODEL.md) | the goal theorem, the model and the way there (binding) |
+| [PERFECT-MODEL.md](dokumente/PERFECT-MODEL.md) | the goal theorem, the model and the way there (binding); its first part can be read by itself |
+| [MODEL-CRYPTO.md](dokumente/MODEL-CRYPTO.md) | its section 8.9: what is guaranteed about keys, for any cipher |
+| [MODEL-PROGRAM-PROOFS.md](dokumente/MODEL-PROGRAM-PROOFS.md) | its section 8.8: proofs in Lean about one program |
 | [PLAN-TRUSTED-BASE.md](dokumente/PLAN-TRUSTED-BASE.md) | what a reader must trust, and the table of the legs |
 | [PLAN-COMPILER-READY.md](dokumente/PLAN-COMPILER-READY.md) | requirements and their steps, checker and compiler as programs, cryptography as a library, the kernel |
 | [LANGUAGE.md](dokumente/LANGUAGE.md) | what the language is and why (no syntax) |

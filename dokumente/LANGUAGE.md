@@ -6,7 +6,7 @@ of its own.
 | For | Read |
 |---|---|
 | the syntax, the static rules, the refusals, example programs | [SYNTAX.md](SYNTAX.md) |
-| the guarantees, the model and the goal theorem | [PERFECT-MODEL.md](PERFECT-MODEL.md) |
+| the guarantees, the model and the goal theorem | [PERFECT-MODEL.md](PERFECT-MODEL.md), whose first part stands by itself |
 | what the model and the compiler owe for low-level forms | [LOW-LEVEL-SYNTAX-PLAN.md](LOW-LEVEL-SYNTAX-PLAN.md) |
 | the machine IR and code generation | [MACHINE-IR-PLAN.md](MACHINE-IR-PLAN.md) |
 | the order of the work | [PERFECT-MODEL.md](PERFECT-MODEL.md) §8, and for programs, cryptography and kernels [PLAN-COMPILER-READY.md](PLAN-COMPILER-READY.md) |
@@ -74,19 +74,20 @@ Five mechanisms carry all guarantees. A form that cannot be derived from them sh
 
 ## 4. What does not exist
 
-Null, pointer arithmetic, conversion of numbers to references, uninitialised reads, implicit conversion, exceptions
-and unwinding, inheritance, garbage collection, destructors that run unseen, function values
-that hide a borrow or an allocation, macros and a preprocessor,
-reflection, assignment as an expression, mutable globals without synchronisation, inline assembly, foreign function
-declarations, a mode of the compiler that changes numerical results, and a built-in interface of an operating system.
+Null, pointer arithmetic, conversion of numbers to references, uninitialised reads, implicit conversion, exceptions and
+unwinding, inheritance, garbage collection, destructors that run unseen, function values that hide a borrow or an
+allocation, macros and a preprocessor, reflection, assignment as an expression, mutable globals without synchronisation,
+inline assembly, foreign function declarations, a mode of the compiler that changes numerical results, and a built-in
+interface of an operating system.
 
 ## 5. The checker
 
-The checker is a function defined in Lean and a program in Gabbro proved to compute it. It is a sequence of passes:
-names and modules; types and ranges; layouts; ownership and borrows; loops and measures; effects, lock order and
-waiting; clauses; handovers and races; labels; sessions; budgets and times; and the check of a platform description. A
-pass has a cost bound with a stated degree (PERFECT-MODEL §8.5), and for each refusal there is a program that shows it
-and one next to it that is accepted. The list of refusals is section 27 of SYNTAX.md.
+The checker is a program in Gabbro. It searches as it likes, and it is proved for every text that what it accepts keeps
+the rules and what it calls false is false (PERFECT-MODEL §3.2). It is a sequence of passes: names and modules; types
+and ranges; layouts; ownership and borrows; loops and measures; effects, lock order and waiting; clauses; handovers and
+races; labels; sessions; budgets and times; and the check of a platform description. A pass has a cost bound with a
+stated degree (PERFECT-MODEL §8.5), and for each refusal there is a program that shows it and one next to it that is
+accepted. The list of refusals is section 27 of SYNTAX.md.
 
 ## 6. Code generation
 
@@ -181,11 +182,10 @@ architecture lacks; there the form is refused or its result is computed by code.
 | `simd` | SSE to AVX-512 | NEON, SVE | V |
 | `mask.to_bits` | `pmovmskb` | n: `shrn`, or `addv` with weights | `vmv.x.s` of the mask |
 | `simd.absolute_difference`, its sum | `psadbw` for the sum of bytes | `uabd`, `uabal` | n: `vwsubu`, `vmax` |
-| `cipher` rounds | `aesenc`, `sha256rnds2` | n: `aese`, `aesmc`, `sha256h` | `aes64esm`, `sha256sum0`, else n |
+| `cipher` rounds, also inside `crypto` | `aesenc`, `sha256rnds2` | n: `aese`, `aesmc`, `sha256h` | `aes64esm`, `sha256sum0`, else n |
 | directed rounding | embedded rounding, or n: mode set and reset | n: mode set and reset | a field of the instruction |
 | `shuffle`, `table_lookup` | `pshufb`, `vpermb`; for lanes outside the table a saturating addition or a mask before | `tbl` | `vrgather` |
 | `fma` | `vfmadd` | `fmadd` | `fmadd.d` |
-| `crypto` blocks | `aesenc`, `sha256rnds2` | `aese`, `sha256h` | `Zkn`, else n |
 | `random` | `rdseed` | `RNDRRS` where present | `seed` where present |
 | `guest.run` | `vmlaunch` or `vmrun`, by processor | `eret` to EL1 | `sret` with `hstatus` |
 | `iommu` | two kinds, by platform | SMMU | IOMMU |

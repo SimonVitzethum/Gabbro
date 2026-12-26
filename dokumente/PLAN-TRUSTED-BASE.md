@@ -1,7 +1,7 @@
 # The trusted base and its legs
 
-What a reader must trust for the guarantees of the language, the rules it keeps, and the table of its legs over A and
-over B. The honest limits are PERFECT-MODEL §7.1, the legs in full §8.6, the order of the work §8.
+The table of the legs over A and over B, a picture of how they are used, and the rules for texts of the trusted base.
+What is trusted and why is PERFECT-MODEL §7 and §7.1, what the machines do §8.6, the order of the work §8.
 
 ## 1. Architecture
 
@@ -17,38 +17,24 @@ over B. The honest limits are PERFECT-MODEL §7.1, the legs in full §8.6, the o
                                     I: the runs of A in which every unit runs whole
 ```
 
-- **The language runs on A and B.** Every form is elaborated into code of `Instr`. A gives every
-  instruction one operational meaning on `Ref.State` (`Code`); B gives the same code an independent
-  meaning as event graphs (`Axiomatic/Thread`). The model supplies the elaboration, the declarations, the
-  hardware rows and the predicate the checker decides; it chooses no step, reports nothing and projects nothing.
-- **A and B catch the errors of the model and the checker.** Nothing is guarded: an unsafe instruction
-  executes and violates a guarantee. The goal (`Goal.GabbroGoal`) claims every guarantee of A for every run
-  and every guarantee of B for every execution of every accepted program, so a checker rule that admits an
-  unsafe program, or a translation of a form that drops a check, makes the goal unprovable.
-- **Two different machines.** A is sequentially consistent and operational; B is axiomatic and admits weak
-  reads (coherent reads from real writes). They share only `Event` and the syntax of `Instr`.
-- **libAB around them.** Devices (IOMMU, DMA, accelerator and ray-tracing cores, interrupt controllers,
-  timers) are not in A or B: they are programs of `Instr` in `Core/Katalog/Rows/LibAB`, run as contexts, with their
-  tables as cells; a hardware row names a device's program. libAB is untrusted and proved.
-- **The outside is free in both.** The premises are the hardware rows and, of a hosted program, the contract of its
-  OS, whose fairness and answers the progress legs use.
-- **At M12 the base is pinned by hash and stays unchanged.**
+- **A and B catch the errors of the model and the checker.** Nothing is guarded: an unsafe instruction executes and
+  violates a guarantee. So a checker rule that admits an unsafe program, or a translation of a form that drops a check,
+  makes the goal unprovable.
+- **Two different machines.** A is sequentially consistent and operational; B is axiomatic and admits weak reads
+  (coherent reads from real writes). Their cores share only `Event` and the syntax of `Instr`.
+- **At M12 the base is pinned by hash and stays unchanged.** Until then it changes only as PERFECT-MODEL §7.1 says.
 
 ## 2. Rules of the base
 
-- Location `core/Core/Trusted/` (definitions, statements, doc comments); proofs only in `core/Core/Trusted/Proofs/`.
-  It imports nothing but itself and Mathlib/Init; the guard's `trustedBaseModules` lists every counted module.
-- Size and content: the limit of the guard `trustedBaseLimit`, doc comments included; a doc
-  comment for every declaration; no tactics, `decide`, meta definitions or computed tables in base files;
-  every module under `core/Core/Trusted/` outside `Proofs/` stands in exactly one trusted list (tier 1 or
-  tier 3) and lies in the import closure of `Goal.Statement`; modules a later step brings into the goal
-  wait in `core/Core/Staged/` and are trusted only once moved there.
-- **Axioms are ZFC only:** no `axiom` declaration; `#print axioms` shows `propext`, `Classical.choice`,
-  `Quot.sound`.
-- **Not vacuous:** every guarantee of A and B is refutable by a run that violates exactly it, one non-trivial run
-  satisfies all (`NonVacuous`), and every event kind of B occurs in a consistent run.
-- **Statements are about the path taken.** A run guarantee is stated over the reference run that exactly this
-  run emits (`ReachesBy`, `emitted`), never over "some run reaching the same state".
+Beside the guards of PERFECT-MODEL §6 and the place and imports of §7.1:
+
+- a doc comment for every declaration; no tactics, `decide`, meta definitions or computed tables in base files;
+- every module under `core/Core/Trusted/` outside `Proofs/` stands in exactly one trusted list (tier 1 or tier 3) and
+  lies in the import closure of `Goal.Statement`;
+- **not vacuous:** every guarantee of A and B is refutable by a run that violates exactly it, one non-trivial run
+  satisfies all (`NonVacuous`), and every event kind of B occurs in a consistent run;
+- **statements are about the path taken:** a run guarantee is stated over the reference run that exactly this run emits
+  (`ReachesBy`, `emitted`), never over "some run reaching the same state".
 
 ## 3. Guarantees of A and B
 
@@ -67,7 +53,7 @@ Every leg is one guarantee of A and one of B. A leg missing on one side is open 
 | answer provenance | `askProvenance` | `askProvenance` |
 | constant-time comparison | `constTime` | `constTime` |
 | no downward flow | `noDownFlow` | `noDownFlow` |
-| use of keys: a number once with a key, a key for its purpose, no given key under a number, a revealed cell holds the value of its function (PERFECT-MODEL §8.9) | `keyHygienicAt` | `CryptoHygiene` |
+| use of keys: a number once with a key, a key for its purpose, no given key under a number, a revealed cell holds the value of its function ([MODEL-CRYPTO.md](MODEL-CRYPTO.md)) | `keyHygienicAt` | `CryptoHygiene` |
 | erasure | `erasure` | `erasure` |
 | budgets | `budgetsMet` | `budgetsMet` |
 | order obligations | `required` | `required` |

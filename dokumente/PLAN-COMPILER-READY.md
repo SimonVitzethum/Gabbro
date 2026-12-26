@@ -9,10 +9,10 @@ defined in [SYNTAX.md](SYNTAX.md) alone; a spelling here that differs from it is
 
 A kernel written entirely in Gabbro, with no assembly anywhere, that boots on x86-64, AArch64 and RISC-V 64 from the
 same source, checked and compiled by programs that are proved for every input. What is left to its author is its logic:
-the clauses it writes and whatever it wants to prove about itself in Lean (PERFECT-MODEL §8.8).
+the clauses it writes and whatever it wants to prove about itself in Lean
+([MODEL-PROGRAM-PROOFS.md](MODEL-PROGRAM-PROOFS.md)).
 
-Three states are reached one after the other, and each is said only when its gate is met: the model is proved (M12), the
-deployed checker accepts only what is `Local` (K), the deployed compiler and the bytes it writes are (E4).
+What may be said after which step (M12, K, E4) is in the first part of PERFECT-MODEL.
 
 ## 1. Requirements and their steps
 
@@ -42,7 +42,7 @@ kept when the leg or theorem of the third column says it and the step is done.
 | protection against faults (B32), hammering (B44) | 13.5 | `gabbro_faults`, X29 | M₀.1 group 6 |
 | accelerators (B33, L19, C12) | 19 | every leg over their contexts, X12, X32 | M₀.0c, M₀.1 group 5, E5 |
 | protocols (B34) | 12.3 | `gabbro_compose` | M₀.5 |
-| cryptography (B36) | 13.3 and §3 here | PERFECT-MODEL §8.9 | M₀.0c, then §3 |
+| cryptography (B36) | 13.3 and §3 here | [MODEL-CRYPTO.md](MODEL-CRYPTO.md) | M₀.0c, then §3 |
 | attestation (B37) | 13.4 | `gabbro_attested` | G6 |
 | every configuration (B39, L14) | 5, 21 | `Accepted` over all of them | M₀.3 |
 | raw addresses, spaces, frames (L1, L3, L5, L6) | 10.4, 16.2, 16.11 | X16, X24 | M₀.0c, M₀.1 group 4 |
@@ -84,8 +84,8 @@ it is measured on hardware ([MACHINE-IR-PLAN.md](MACHINE-IR-PLAN.md) §13). C1 m
 
 The language keeps what no library can give: labels, constant time, erasure, declared releases, keys as a kind of
 memory, draws, and single instructions of the processor. Everything that has a name in the science of ciphers becomes
-ordinary Gabbro in `std`, checked like every program. The leg is general (PERFECT-MODEL §8.9), so a program may bring a
-cipher of its own under the same rules, and `std` has no rights that it does not have.
+ordinary Gabbro in `std`, checked like every program. The leg is general ([MODEL-CRYPTO.md](MODEL-CRYPTO.md)), so a
+program may bring a cipher of its own under the same rules, and `std` has no rights that it does not have.
 
 ### 3.1 What stays and what moves
 
@@ -209,12 +209,10 @@ used, so a changed sector is seen as well. There is no release for repeated numb
 ### 3.7 Sketch of section 13 of SYNTAX.md
 
 > **13.1 Labels** as today, with one level more: `.key`, above every other, for keys and what is computed with them. No
-> declaration names it.
->
+> declaration names it. >
 > **13.2 Reveal** as today, with one more row in its table: *`uses: key[P]` | `r.reveal(&mut x)` in the body of `by:` |
 > what the function computed with a key, when `x` is what `is:` gives; under the row `rests_on:`*. A `reveal` has
-> exactly one of `through:`, `times:`, `values:`, `loss:` and `uses:`.
->
+> exactly one of `through:`, `times:`, `values:`, `loss:` and `uses:`. >
 > **13.3 Keys.** `key[P]` owns the bytes of a key for the purpose `P`, a type. It is linear, not readable, not
 > comparable and lives in a domain of level `.secret`. It comes from `random.key(f)`, from `parent.derive(info, salt:)`
 > or from `key.given(bytes)`. Its bytes are read by `k.words()`, in a function that a `reveal` with `uses: key[P]`
@@ -229,13 +227,11 @@ used, so a changed sector is seen as well. There is no release for repeated numb
 >     let mut t = hmac.run(k.words(), data);
 >     return tagging.reveal(&mut t);
 > }
-> ```
->
+> ``` >
 > **Drawn values** as in 3.3. **Rows about functions** as in 3.2. **Interfaces** `Verifier` and `Tagger` as in 3.4.
 >
 > **13.4 Erasure, randomness, attestation** as today, without `attest.verify`. **13.5 Faults** as today, with
-> `.authenticated(G)`.
->
+> `.authenticated(G)`. >
 > Everything else of today's 13.3 is the documentation of `std.crypto`.
 
 ## 4. After the deployed compiler: the kernel
@@ -245,7 +241,7 @@ The kernel starts when E4 is done and rests on groups 3 and 4 of M₀.1 and on t
 | Step | Builds | Gate |
 |---|---|---|
 | N1 | images that boot: UEFI, boot sector, flash with a reset vector; privileged rows, and those of 16 and 32 bits, measured on a bare machine | a Gabbro image starts from each of the three boundaries |
-| N2 | the kernel: frames, spaces, threads, interrupts, system calls, one driver of each kind, users that are not trusted | accepted; the theorem that a user process gains a right only by a call that gives it, proved as in PERFECT-MODEL §8.8 |
+| N2 | the kernel: frames, spaces, threads, interrupts, system calls, one driver of each kind, users that are not trusted | accepted; the theorem that a user process gains a right only by a call that gives it, proved as [MODEL-PROGRAM-PROOFS.md](MODEL-PROGRAM-PROOFS.md) says |
 | N3 | further processors, a guest that boots from its own reset, unloading of modules | the same |
 | N4 | AArch64 and RISC-V 64 | the same source but for the platform module |
 
