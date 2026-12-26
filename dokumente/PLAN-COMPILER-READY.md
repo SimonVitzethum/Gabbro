@@ -122,7 +122,8 @@ declare sealing: reveal(
   program knows them, and no key of the purpose is shared, wrapped for somebody or derived from one that is.
 - `most:` is the number of uses that the row allows with one key, `size:` the bytes of data in one use.
 - `apart: true` stands at a release that derives a key when its row says that other data give another key. Without it,
-  as for a key out of a wrap, the result opens, tags and derives, and seals nothing.
+  as for a key out of a wrap, the result opens, tags and derives, and seals nothing; derived twice from the same data it
+  is one key, with one purpose and one count of uses.
 - `rests_on:` names the row. `hard.indistinguishable(f)`, `hard.unforgeable(f)` and `hard.one_way(f)` are the family of
   rows about functions. The program selects them by using the library; the build report lists each with its function,
   and a policy may forbid one. A row speaks of all releases of a purpose together, since they use one key.
