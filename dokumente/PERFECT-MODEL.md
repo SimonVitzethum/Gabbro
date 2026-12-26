@@ -778,6 +778,7 @@ stand under every leg of S like the rest:
 | start of the two runs | both hold the same words in the durable region, whatever a former use of the disk left | `CodeModel.initOn`, `OsOk.persists` |
 | memory limit | counts what the host gives away: the pages of the image and of every range mapped by a call, from the call until one asks the host to take it back. Whole pages of the size the contract states | `MemoryWithin`, `HeldMap`, `SysIO.pageBytes` |
 | giving memory back (call `10`) | names one whole mapped range, never the durable one, after every region in it was freed or ended in happens-before; quarantined and revoked memory is not given back. Zero as answer: the stores of the thread have landed, the range is gone (an access traps) and happens before every later mapping there. The host may refuse, or keep the range and then maps nothing else there | `SysIO.unmaps`, `SysIO.drains`, `Os.leavesMapped`, `OsOk.disjointMaps`, `FreesFrom`, `STrace.Sync` |
+| asking for the memory behind a range (call `13`) | maps nothing, gives nothing back and stores nothing. The host may refuse with any word but zero. Zero as answer: the memory is there (§7, field `backs`). An image asks for the place of a lock before its first use and does not use it after a refusal; that is a rule of its translation, not of the contract | `SysIO.commits`, `placeI` |
 | a store and its arrival | are two accesses; the arrival is atomic where the store was, and comes before every later one of the buffer and every later step of the thread that leaves the buffer empty. A new mapping is a write of zeros. Accesses of no common byte do not conflict | `STrace.WritesMem` |
 | erasure | at every end of a region, private memory too, each secret word was overwritten with zero after its store, in happens-before; later zeros make up for nothing. A store that itself writes zero under secret control is its own overwrite. A word only a fault touched is owed nothing. A thread that exits holds no secret in registers or flags; one forced out is cleared at its standstill, and the copy the host saved is the host's | `Erasure` on S |
 | determinism | an address is compared by the mapping it lies in, and private memory is not compared | `placed` |
@@ -1094,10 +1095,11 @@ in their place. The fields that exist stand in §2.4 and §2.7.
 |---|---|
 | memory that is not shared, registers and flags are written and read by nobody and nothing outside the program, by whatever way (another program, a debugger, the system, a file such as `/proc/self/mem`, also one the program itself opens), and no counter of the execution is shown | bare metal, row `noUndeclaredAccess`; hosted, the field `noPeek` of the contract, a plain assumption: nothing tests it, at the start or later |
 | no foreign handler runs in a thread, none is stopped alone | row `noSignals` |
-| the image is mapped where its file says, with nothing of the host there, and zero where it asks for memory | field `loads` (`OsOk.loads`) |
+| the image is mapped where its file says, with nothing of the host there, and zero where it asks for memory; for the place of a lock this gives the address, and call `13` the memory | field `loads` (`OsOk.loads`) |
 | a call keeps the registers and flags the contract names; a signal may end a blocking call with `-EINTR` unless `noSignals` | fields `keeps`, `signals` |
 | a stop has happened and a window is closed before the call that asks for it returns zero | field `closes` |
 | the host reads and writes only the ranges a call names, answers `-EFAULT` or a short count outside mapped memory, and stores an answer word by word | field `touches` |
+| no access to memory that the host gave fails for want of memory, until this start ends or the program gives the range back. Given is a range that a mapping call returned, one for which call `13` was answered with zero, and what the file asks for beside the places of locks. That the host ends the whole program is no failing access | field `backs`; S has no image of such a failure yet, which is open work |
 | what a party did before it hands memory over is ordered before the hand-over | hosted, field `ordered`; bare metal, rows `dmaCoherent` and `messageOrdered` |
 | the only bus masters are the declared ones | hosted, field `masters`; bare metal, the start code proves that it denied every requester it does not own (LOW-LEVEL-SYNTAX-PLAN §4.12) |
 | durable memory is changed only by the program, also between two starts; a write-back is durable at once | field `persists`, row `persistAtomic` for eight bytes at once |
@@ -1320,8 +1322,9 @@ or widens one, *event* that it changes the shape of an event.
 The devices are programs of libAB (§8.6 item 2) and enter with group 4, those of accelerators with group 5: DMA engine,
 serial, network and block device, the translation engine for the IOMMU and for the MMU, interrupt controller, timer,
 power controller, random source, measurement unit, persistence unit, performance counter, watchpoint unit, scrubber,
-flush unit, vCPU, microcode unit of a boot, secure monitor; command processor, group barrier, ray tracing, texture and
-matrix unit. All their accesses and those of the processors are events of the one memory graph, each through a handle.
+flush unit, vCPU, microcode unit of a boot, secure monitor; command processor, group barrier, ray tracing, texture,
+matrix, video and unpacking unit. All their accesses and those of the processors are events of the one memory graph,
+each through a handle.
 
 ### 8.2 Contracts on function values and module interfaces
 
