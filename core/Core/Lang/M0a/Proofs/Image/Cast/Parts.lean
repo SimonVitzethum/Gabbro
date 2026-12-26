@@ -76,7 +76,7 @@ abbrev Cast.Way (Z : Cast) (c : Nat) (u : Mid) (d : Due) (p : Pt) : Prop :=
 
 /-- What the locks of a program need: their words lie apart from everything else, the sites are these words and the
     places, the templates know them, and the lines take each lock in the order of the ranks, give back only what they
-    hold, and hold none at their end. Lock 0, the gate, has no place the lines name. No address reaches the words of a
+    hold, and hold none where they wait for a context and at their end. Lock 0, the gate, has no place the lines name. No address reaches the words of a
     number the program has no lock for. -/
 structure Cast.Latched (Z : Cast) (W : Sites) : Prop where
   under : ∀ x, Z.Has x → ownWord ≤ Z.latch x ∧ Z.latch x < Z.top ∧ 8 * Z.latch x < 2 ^ 64
@@ -93,6 +93,7 @@ structure Cast.Latched (Z : Cast) (W : Sites) : Prop where
       (l ≠ 0 → (Z.img c).cell l ≠ none)
   unlocks : ∀ c, Z.mem c → ∀ {t l on S}, Spot (Z.regs c) (Z.tree c) t (.more (.unlock l) on) S →
     S.mine l ≠ none ∧ (∃ w, S.Leaves l w) ∧ (l = 0 → S.key l = false) ∧ (l ≠ 0 → (Z.img c).cell l ≠ none)
+  joins : ∀ c, Z.mem c → ∀ {t x on S}, Spot (Z.regs c) (Z.tree c) t (.more (.join x) on) S → ∀ l, S.mine l = none
   stops : ∀ c, Z.mem c → ∀ {t S}, Spot (Z.regs c) (Z.tree c) t .stop S → ∀ l ∈ Z.locks, S.mine l = none
 
 /-- What the images need of each other, of the image of the whole, and of the host. -/
@@ -174,13 +175,17 @@ structure Cast.Keeps (Z : Cast) (W : Sites) (c : Nat) (J : List Nat) (H : Nat �
 def Cast.Knows (Z : Cast) (c : Nat) (J : List Nat) (u : Mid) : Prop :=
   u.over = false → ∃ t, startsOf t = J ∧ Obeys (Spot (Z.regs c) (Z.tree c)) u.rest t u.regs u.now
 
-/-- The thread that sees `σ` is that of context `c`, on the way of its lines. -/
-structure Cast.On (Z : Cast) (W : Sites) (os : S.Os) (c : Nat) (J : List Nat) (u : Mid) (d : Due) (p : Pt)
+/-- The thread that sees `σ` is that of context `c`, at the lines `u`. -/
+structure Cast.At (Z : Cast) (W : Sites) (os : S.Os) (c : Nat) (J : List Nat) (u : Mid) (d : Due) (p : Pt)
     (σ : Sight) : Prop where
   mem : Z.mem c
   tends : Z.Tends os c (d.rooms u.rooms) p σ
   keeps : Z.Keeps W c J u.regs.mine σ
   knows : Z.Knows c J u
+
+/-- And on the way of these lines. -/
+structure Cast.On (Z : Cast) (W : Sites) (os : S.Os) (c : Nat) (J : List Nat) (u : Mid) (d : Due) (p : Pt)
+    (σ : Sight) : Prop extends Z.At W os c J u d p σ where
   way : Z.Way c u d p
 
 variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {W : Sites} {c d e b : Nat} {J : List Nat}

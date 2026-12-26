@@ -18,6 +18,7 @@ open Gabbro.Core.S.Ledger (Case Sites Sight InWord From Meets)
 
 variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {W : Sites} {c e j l n b : Nat} {J : List Nat}
   {H : Nat → Option Nat} {σ : Sight} {p q : S.Ledger.Place}
+  {S' : S.Ledger.Walk Tale → Sight → Prop}
 
 /-- A word the lines of a context use is one of its private memory. -/
 theorem lands_word (h1 : (Z.img c).base ≤ l) (h2 : l < (Z.img c).base + (Z.img c).own) (h : InWord l b) :
@@ -84,17 +85,19 @@ theorem Cast.Ok.seats (O : Z.Ok img os hw W) (hc : Z.mem c) (hl : l ∈ Z.locks)
   exact ⟨h3, h4, h1 ▸ (O.latched.under (.next l) hl).2.2, h2 ▸ (O.latched.under (.turn l) hl).2.2⟩
 
 /-- **A context begins.** -/
-theorem Cast.Ok.enters (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Enter c p) (ha : p.at_ = Z.entry c) :
-    From img os hw W (Z.trail img os W) ⟨Z.start c, j⟩ p := fun σ hσ => by
+theorem Cast.Ok.enters (O : Z.Ok img os hw W) (hc : Z.mem c)
+    (hS : ∀ {p}, Z.Way c (Mid.first (Z.tree c) (Z.regs c)) (.first (Z.img c).marked) p →
+      Z.Fed os W S' c (Mid.first (Z.tree c) (Z.regs c)) (.first (Z.img c).marked) p)
+    (h : Z.Enter c p) (ha : p.at_ = Z.entry c) : S.Ledger.Into S' ⟨Z.start c, j⟩ p := fun σ hσ => by
   have hown : ∀ b, Z.Lands c b → σ.own b := fun b h1 => (hσ.own b).mpr (h.own b h1)
   have hval : ∀ b, σ.own b → σ.val b = p.val b := fun b h1 => hσ.val b ((hσ.own b).mp h1)
   have h2 := O.begins c hc ⟨p.at_, p.reg, σ.t.flags, p.val, os.loaded⟩ ha h.stack h.zero rfl
   have h3 : (Due.first (Z.img c).marked).rooms [] = [] := by
     rw [Due.first]
     split <;> rfl
-  refine Cast.Way.there (J := []) h2 .refl (fun _ => ⟨[], rfl, fun hl => hl, fun _ => trivial⟩) hc
-    ⟨hσ.buf, hσ.rip, hσ.reg, rfl, h.words, hval, hown, ?_, ?_⟩ ⟨fun h0 => ?_, fun l => ⟨nofun, fun h4 => absurd rfl h4,
-      fun _ => by rw [hσ.stand]; exact h.stand l⟩⟩
+  refine hS (J := []) h2 .refl ⟨hc, ⟨hσ.buf, hσ.rip, hσ.reg, rfl, h.words, hval, hown, ?_, ?_⟩, ⟨fun h0 => ?_, fun l =>
+    ⟨nofun, fun h4 => absurd rfl h4, fun _ => by rw [hσ.stand]; exact h.stand l⟩⟩,
+      fun _ => ⟨[], rfl, fun hl => hl, fun _ => trivial⟩⟩
   · show ∃ r, _ ∧ Rooms _ _ _ ((Due.first (Z.img c).marked).rooms []) r
     rw [h3]
     exact ⟨[], rfl, nofun, nofun, nofun, .nil, nofun, nofun, .nil⟩

@@ -173,7 +173,7 @@ theorem From.start {s c t : Nat} (Q : Nat → Prop) (R : (Nat → Prop) → Byte
       show wordOf x.val _ = v
       rw [c2]
       exact c3
-  refine From.of (.spawnI (g₀ := ()) (g₁ := ()) Q R hy hos o hb he hsp hk hs h1 h2 ⟨trivial, fun _ _ => trivial⟩
+  refine From.of (.spawnI Safe.kind (g₀ := ()) (g₁ := ()) Q R hy hos o hb he hsp hk hs h1 h2 ⟨trivial, fun _ _ => trivial⟩
     ⟨trivial, fun _ _ => trivial⟩ (fun r q d => ?_) (fun q d => ?_)
     (fun j q hj d σ τ _ _ hτ => .born (g := ()) hj trivial (h4 ⟨(), j⟩ q d τ hτ)) (fun _ _ _ _ => trivial)
       fun _ _ _ _ => trivial)
@@ -208,7 +208,7 @@ theorem From.set_ (hy : Low y) (o : Holds img p.at_ (setI y))
   exact .movRI (o 1 _ rfl).1 (o 1 _ rfl).2 (h _ rfl e1 e2 rfl rfl rfl rfl)
 
 /-- A thread that stands at no lock is ready for one. -/
-theorem ready_out (h : ∀ l, p.stand l = .out) : Ready W l p := ⟨h l, fun l' h1 => by cases (h l').symm.trans h1⟩
+theorem ready_out (h : ∀ l, p.stand l = .out) : Ready W l p := ⟨h l, fun l => .inl (h l), fun l' h1 => by cases (h l').symm.trans h1⟩
 
 /-- The end of a thread, where a trail tells nothing. -/
 theorem silent_end {F : Nat → Sight → Prop} {k : Walk Unit} {m : Option SOp} (σ τ : Sight)
@@ -229,7 +229,7 @@ theorem Team.second_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1
     (fun b hb => ⟨by rw [c6, a4]; exact (h2 b).mpr hb, fun h5 => (g.loaded b (.inr hb)).2 π.l (.inr h5)⟩)
     fun w d1 d2 d3 _ _ d5 => ?_
   obtain ⟨m, e1, e2⟩ := h.end₁
-  refine From.of (.endI g.serves e1 (d1 ▸ e2) (by rw [d2]; exact hv) (fun val e3 => ?_) silent_end)
+  refine From.of (.endI Safe.kind g.serves e1 (d1 ▸ e2) (by rw [d2]; exact hv) (fun val e3 => ?_) silent_end)
   rw [d3, c3, a7, h4]
   refine ⟨fun b hb => (d5 b hb).1, g.local_ _ _ (fun b hb => ?_) c8⟩
   exact (d5 b hb).2.symm.trans (e3 b (d5 b hb).1).symm
@@ -258,9 +258,9 @@ theorem Team.first_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1 
     refine From.visit (Z := π.kid) g.fits₀.seats h.sect₀ (by rw [d.at_, at₀]) (ready_out wout) base zero
       (fun b hb => ⟨(d.own b).mpr (slot₀ _ g.kid b hb), g.fits₀.keeps _ b g.kid hb⟩) fun x e1 e2 e3 e4 _ e5 => ?_
     have x1 : x.deal = v.deal.started r ⟨(π.y₀.entry π.c, 0), π.leaves⟩ := e3.trans d.deal
-    refine From.of (.joinI (y := π.y₀) (c := π.c) (j := r) (K := ⟨(π.y₀.entry π.c, 0), π.leaves⟩) g.fits₀.high
+    refine From.of (.joinI Safe.kind (y := π.y₀) (c := π.c) (j := r) (K := ⟨(π.y₀.entry π.c, 0), π.leaves⟩) g.fits₀.high
       g.serves (e1 ▸ h.waits) e4 g.kid g.number ⟨fun b hb => (e5 b hb).1, ?_⟩ trivial
-      (Nat.lt_of_lt_of_le d.small (Nat.sub_le _ _)) ?_ g.context
+      (Nat.lt_of_lt_of_le d.small (Nat.sub_le _ _)) ?_ g.context (fun _ _ _ _ => trivial)
       fun got z f _ τ _ _ c =>
         .link (g := ()) trivial fun _ => (?_ : From img os hw W (Trail.free G) k z) τ c)
     · exact (read64_congr fun b f1 f2 => (e5 b ⟨f1, f2⟩).2).trans d.kid
@@ -270,11 +270,11 @@ theorem Team.first_safe (h : Team img os hw W G π) (g : π.Sound img os W) (h1 
       refine h.rest k z (by rw [f.at_, e1]) (fun b hb => (f.own b).mpr (.inl (f1 b hb)))
         (g.local_ _ _ (fun b hb => mask_in (f1 b hb)) f2) fun z' i1 i2 i3 => ?_
       obtain ⟨m, i4, i5⟩ := h.end₀
-      refine From.of (.endI g.serves i4 (i1 ▸ i5) (by rw [i2, f.stand, e2]; exact wout) (fun _ _ => ?_) silent_end)
+      refine From.of (.endI Safe.kind g.serves i4 (i1 ▸ i5) (by rw [i2, f.stand, e2]; exact wout) (fun _ _ => ?_) silent_end)
       rw [i3, f.deal, x1, a7, h5]
       trivial
   · obtain ⟨m, i4, i5⟩ := h.gone
-    refine From.of (.endI g.serves i4 (d.at_ ▸ i5) (by rw [d.stand]; exact hout) (fun _ _ => ?_) silent_end)
+    refine From.of (.endI Safe.kind g.serves i4 (d.at_ ▸ i5) (by rw [d.stand]; exact hout) (fun _ _ => ?_) silent_end)
     rw [d.deal, a7, h5]
     trivial
   · exact h.second_safe g d.at_ d.own d.stand (by rw [d.deal])

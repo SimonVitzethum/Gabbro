@@ -3,7 +3,7 @@ module
 public import Core.MemoryModel.DRFSc
 
 /-
-  Allowed outcomes of the classic litmus shapes (PERFECT-MODEL §8 step M3): concrete executions
+  Allowed outcomes of the classic litmus shapes (PERFECT-MODEL §2.3, §8.6 item 3): concrete executions
   satisfying `Rc11ConsistentB`, exhibited here so that the prohibitions of `MemoryModel` have
   their allowed counterparts. The store-buffering execution below is consistent at relaxed
   orders: both reads read the initial write, no `sw` edge exists at `rlx`, and happens-before

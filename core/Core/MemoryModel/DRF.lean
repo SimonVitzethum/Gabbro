@@ -3,8 +3,8 @@ module
 public import Core.MemoryModel.Consistency
 
 /-
-  The happens-before of RC11 over executions of B, and the first half of DRF-SC (PERFECT-MODEL §8
-  step M3): `hbR` is RC11's happens-before on a B execution — program order and the synchronising
+  The happens-before of RC11 over executions of B, and the first half of DRF-SC (PERFECT-MODEL
+  §2.3, §8.6 item 3): `hbR` is RC11's happens-before on a B execution — program order and the synchronising
   read-from of a releasing write read by an acquiring read — as a tail-inductive reachability, so
   that paths decompose one step at a time from a `seq_cst` start. `hbR` is inside B's `Hb`, and
   the coherence axiom of `Rc11ConsistentB` is stated over `Hb`, so every `hbR` fact below feeds

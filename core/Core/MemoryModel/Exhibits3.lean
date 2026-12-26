@@ -4,7 +4,7 @@ public import Core.MemoryModel.Exhibits
 public import Core.MemoryModel.Arch
 
 /-
-  TSO against the exhibits (PERFECT-MODEL §8 step M3): the store-buffering execution satisfies
+  TSO against the exhibits (PERFECT-MODEL §2.3, §8.6 item 3): the store-buffering execution satisfies
   TSO consistency (its only TSO steps are the two initial reads-before edges, which do not
   cycle), while the WRC execution in `MemoryModelExhibits4` — thread 0 writes `x`, thread 1 reads `x` then writes
   `y`, thread 2 reads `y` then reads `x` initially, all relaxed — satisfies RC11-shaped

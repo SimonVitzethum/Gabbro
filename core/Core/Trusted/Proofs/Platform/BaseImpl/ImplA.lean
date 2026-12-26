@@ -4,7 +4,7 @@ public import Core.Trusted.Proofs.Platform.BaseImpl.Base
 public import Core.Trusted.Runs.CodeTransient
 
 /-
-  The implementation rules of the base calculus on machine A (PERFECT-MODEL §3.5, step M4),
+  The implementation rules of the base calculus on machine A (PERFECT-MODEL §3.5, step M₀.1),
   first tranche: structured control and assignment; second tranche: alloc, free, load, store,
   lock, unlock, spawn, join, send, ask and take, delegated to `Exec` on their mirror
   instructions under `CStep.act`'s premises, with usable-cap premises on the accesses

@@ -128,26 +128,34 @@ def Unhurried (img : S.SImage) (σ : Sight) : Prop :=
   ∀ l, (∃ r, img.ann σ.t.rip = some (.acquire l r)) ∨ σ.stand l = .out ∨ σ.stand l = .holds
 
 /-- What the threads of a program tell: each is on the way of its lines behind what it told; what shows is a step of the
-    lines behind those that show nothing, and no thread shows anything while it waits for a lock; and a started thread
-    tells its context from the first line on. -/
+    lines behind those that show nothing, and no thread shows anything while it waits for a lock; a started thread
+    tells its context from the first line on; and only context 0 waits for another one, and holds no lock then. -/
 def Cast.trail (Z : Cast) (img : S.SImage) (os : S.Os) (W : Sites) : Trail Tale where
   there g _ σ := ∃ v p, Relation.ReflTransGen Hush g.line v ∧ Z.On W os g.ctx g.kids v g.due p σ
   link g σ w τ g' := ∃ v, Relation.ReflTransGen Hush g.line v ∧ Z.Acts img W σ τ w { g with line := v } g' ∧
     Unhurried img σ
   born _ σ _ τ g' := ∃ e, Z.mem e ∧ e ≠ 0 ∧ Asks img σ none 3 (Z.entry e) ∧ τ.t.entry = (Z.entry e, 0) ∧ g' = Z.start e
   still g a := Z.May g a
+  waits g σ := g.ctx = 0 ∧ (∀ l, σ.stand l = .out) ∧ img.ann σ.t.rip = some (.join .rcx) ∧ σ.t.reg .rcx ≠ 0
 
 variable {Z : Cast} {img : S.SImage} {os : S.Os} {hw : S.SHw} {W : Sites} {c k : Nat} {J : List Nat} {d d' : Due}
   {p : Pt} {σ τ : Sight} {u v v' : Mid} {w : How} {L : List (Nat × Nat)} {i : S.SInstr} {m : Option S.SOp}
+  {S' : S.Ledger.Walk Tale → Sight → Prop}
 
 /-- Thread `k`, which told `g`, can go on as the lines of the program say. -/
 abbrev Cast.Can (Z : Cast) (img : S.SImage) (os : S.Os) (hw : S.SHw) (W : Sites) (g : Tale) (k : Nat) (σ : Sight) :
     Prop := S.Ledger.Safe img os hw W (Z.trail img os W) ⟨g, k⟩ σ
 
-/-- The next instruction of thread `k`, which told `g`, and what holds behind it. -/
-abbrev Cast.Goes (Z : Cast) (img : S.SImage) (os : S.Os) (hw : S.SHw) (W : Sites) (g : Tale) (k : Nat) (σ : Sight) :
-    Prop := S.Ledger.Case img os hw W
-  ((Z.trail img os W).Past img (S.Ledger.Safe img os hw W (Z.trail img os W)) ⟨g, k⟩ σ) k σ
+/-- The next instruction of thread `k`, which told `g`, leads into `S'`. -/
+abbrev Cast.Goes (Z : Cast) (img : S.SImage) (os : S.Os) (hw : S.SHw) (W : Sites)
+    (S' : S.Ledger.Walk Tale → Sight → Prop) (g : Tale) (k : Nat) (σ : Sight) : Prop :=
+  S.Ledger.Goes img os hw W (Z.trail img os W) S' ⟨g, k⟩ σ
+
+/-- Every thread of context `c` at the lines `u` is one of `S'`, also where it told less: the lines in between show
+    nothing. -/
+def Cast.Fed (Z : Cast) (os : S.Os) (W : Sites) (S' : S.Ledger.Walk Tale → Sight → Prop) (c : Nat) (u : Mid) (d : Due)
+    (p : Pt) : Prop :=
+  ∀ ⦃J u₁ σ k⦄, Relation.ReflTransGen Hush u₁ u → Z.At W os c J u d p σ → S' ⟨⟨c, J, u₁, d⟩, k⟩ σ
 
 /-- What the image of the program shows where the lines of context `c` are. -/
 theorem Cast.Tends.shows (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z.Tends os c L p σ)
@@ -166,9 +174,8 @@ theorem Cast.Tends.asks {n a : Nat} (O : Z.Ok img os hw W) (hc : Z.mem c) (h : Z
   ⟨h3, h4, (congrFun h.reg _).trans h1, (congrFun h.reg _).trans h2⟩
 
 /-- A context on the way of its lines, behind what its thread told, is safe. -/
-theorem Cast.Way.there (h : Z.Way c v d p) (hu : Relation.ReflTransGen Hush u v) (hN : Z.Knows c J v) (hc : Z.mem c)
-    (hT : Z.Tends os c (d.rooms v.rooms) p σ) (hK : Z.Keeps W c J v.regs.mine σ) : Z.Can img os hw W ⟨c, J, u, d⟩ k σ :=
-  S.Ledger.Safe.there ⟨v, p, hu, hc, hT, hK, hN, h⟩
+theorem Cast.Way.there (h : Z.Way c v d p) : Z.Fed os W (S.Ledger.Safe img os hw W (Z.trail img os W)) c v d p :=
+  fun _ _ _ _ hu h1 => S.Ledger.Safe.there ⟨v, p, hu, h1, h⟩
 
 /-- A thread between two lines stands out of the queue of each lock, or holds it. -/
 theorem Cast.Keeps.stands {H : Nat → Option Nat} (h : Z.Keeps W c J H σ) (l : Nat) {P : Prop} :
@@ -180,18 +187,24 @@ theorem Cast.Keeps.stands {H : Nat → Option Nat} (h : Z.Keeps W c J H σ) (l :
 
 theorem Cast.Keeps.unhurried {H : Nat → Option Nat} (h : Z.Keeps W c J H σ) : Unhurried img σ := fun l => h.stands l
 
-/-- An instruction that shows a step of the lines from `v` to `v'`, behind which the context is on the way from `v'`. -/
-theorem Cast.Way.past (hs : Unhurried img σ) (h : Z.Way c v' d' p) (hu : Relation.ReflTransGen Hush u v)
+/-- An instruction that shows a step of the lines from `v` to `v'`, behind which the context is at `v'`. -/
+theorem Cast.Fed.past (hs : Unhurried img σ) (h : Z.Fed os W S' c v' d' p) (hu : Relation.ReflTransGen Hush u v)
     (ha : Z.Acts img W σ τ w ⟨c, J, v, d⟩ ⟨c, J, v', d'⟩) (hN : Z.Knows c J v') (hc : Z.mem c)
     (hT : Z.Tends os c (d'.rooms v'.rooms) p τ) (hK : Z.Keeps W c J v'.regs.mine τ) :
-    (Z.trail img os W).Past img (S.Ledger.Safe img os hw W (Z.trail img os W)) ⟨⟨c, J, u, d⟩, k⟩ σ w k τ :=
-  .link (g := ⟨c, J, v', d'⟩) ⟨v, hu, ha, hs⟩ fun _ => h.there .refl hN hc hT hK
+    (Z.trail img os W).Past img S' ⟨⟨c, J, u, d⟩, k⟩ σ w k τ :=
+  .link (g := ⟨c, J, v', d'⟩) ⟨v, hu, ha, hs⟩ fun _ => h .refl ⟨hc, hT, hK, hN⟩
 
 /-- An instruction that shows nothing. -/
-theorem Cast.Way.stay (h : Z.Way c v d p) (hs : (Z.trail img os W).Rests img ⟨c, J, u, d⟩ σ)
+theorem Cast.Fed.stay (h : Z.Fed os W S' c v d p) (hs : (Z.trail img os W).Rests img ⟨c, J, u, d⟩ σ)
     (hu : Relation.ReflTransGen Hush u v)
     (hN : Z.Knows c J v) (hc : Z.mem c) (hT : Z.Tends os c (d.rooms v.rooms) p τ) (hK : Z.Keeps W c J v.regs.mine τ) :
-    (Z.trail img os W).Past img (S.Ledger.Safe img os hw W (Z.trail img os W)) ⟨⟨c, J, u, d⟩, k⟩ σ .on k τ :=
-  .rest (k := ⟨_, _⟩) hs (h.there hu hN hc hT hK)
+    (Z.trail img os W).Past img S' ⟨⟨c, J, u, d⟩, k⟩ σ .on k τ :=
+  .rest (k := ⟨_, _⟩) hs (h hu ⟨hc, hT, hK, hN⟩)
+
+/-- A step of the lines no instruction shows. -/
+theorem Cast.Fed.hush (h : Z.Fed os W S' c v d p) (hs : Relation.ReflTransGen Hush u v) : Z.Fed os W S' c u d p :=
+  fun _ _ _ _ hu h1 => h (hu.trans hs)
+    ⟨h1.mem, by rw [show d.rooms v.rooms = _ from congrArg d.rooms (hushes_rooms hs)]; exact h1.tends,
+      (hushes_mine hs).symm ▸ h1.keeps, h1.knows.hush hs⟩
 
 end Gabbro.Core.Lang.M0a.OnS

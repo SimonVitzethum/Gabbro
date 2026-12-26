@@ -3,17 +3,17 @@ module
 public import Core.Trusted.Decl.Ast
 
 /-
-  The inventory of the language's forms as data (PERFECT-MODEL §8, M1): every fenced production
+  The inventory of the language's forms as data (PERFECT-MODEL §8, step M₀.1): every fenced production
   of `dokumente/SYNTAX.md` (hyphenated names and repeated names included, one entry per production
   occurrence), the productions of the root `SYNTAX.md` supplement that the main grammar does not
   already name, every construct section of `LOW-LEVEL-SYNTAX-PLAN` §4 (whose §4.19 inventory-of-
   constructs section is meta and carries no entry), and the further forms the plan rows name
   (async and the M6F categories, the §0 forms, P1, B11, B22) — each with its source and the step
-  that owns its registry entry. A form enters the language only with its registry entry (§6.5);
+  that owns its registry entry. A form enters the language only with its registry entry (§6 item 5);
   this table is the checklist that entry is owed for.
   Staged: checklist only today — no goal leg reads the table (`Decl.Elaborate` reads line forms without
-  it); it enters the trusted base only with the registry-completeness step (§3.1, §6.5; M0.1 syntax
-  inventory), when that leg reads `inventory` to require every surface form's complete registry entry.
+  it); it enters the trusted base only with the registry-completeness step (§3.1, §6 item 5, step
+  M₀.1), when that leg reads `inventory` to require every surface form's complete registry entry.
 -/
 
 @[expose] public section
@@ -21,8 +21,8 @@ public import Core.Trusted.Decl.Ast
 namespace Gabbro.Core.Ref
 
 /-- One inventoried form: its name, where the plan writes it, and the step that owns its
-    registry entry. The Lexis productions (the token layer itself) are owned by M1; the existing
-    language's forms, the §0 forms and P1 by M6. -/
+    registry entry. The names of the last column (`M1` for the token layer, `M6` and `M9` with
+    their letters for all other forms) stand for groups of step M₀.1 of PERFECT-MODEL §8. -/
 structure InventoryEntry where
   form : String
   source : String

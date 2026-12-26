@@ -31,12 +31,11 @@ def Place.begin (os : Os) (W : Sites) (r : GReg → Nat) (fl : Flags) : Place wh
   deal := ⟨fun _ _ => True, fun _ => none⟩
 
 /-- **The machine at a start fits the books of a start**, whatever was accessed before a crash. -/
-theorem Crew.begin {g : Γ} (h : From img os hw W G.shut ⟨g, 0⟩ (Place.begin os W r fl))
+theorem Crew.begin (h : ∀ σ, Meets σ (Place.begin os W r fl) → P 0 σ)
     (ht : s.threads = fun k => if k = 0 then some (Thread.start r fl) else none) (hm : ∀ b, s.mem b = 0)
     (hw' : ∀ l b, W.Of l b → b < 2 ^ 64 → Covered os.loaded b) (hl : s.mapped = os.loaded)
     (hb : ∀ i < n, ∀ b, Hits tr img i b → CrashBetween tr i n) :
-    Crew tr img os W (fun k τ => Safe img os hw W G.shut ⟨g, k⟩ τ) (fun _ => ⟨fun _ _ => True, fun _ => none⟩) n
-      (Book.first os W) s := by
+    Crew tr img os W P (fun _ => ⟨fun _ _ => True, fun _ => none⟩) n (Book.first os W) s := by
   have only : ∀ {k t}, s.threads k = some t → k = 0 ∧ t = Thread.start r fl := fun {k t} h1 => by
     rw [ht] at h1
     change (if k = 0 then some _ else none) = _ at h1
@@ -211,7 +210,8 @@ theorem From.follows (hF : Firm img os hw) (hw' : ∀ l b, W.Of l b → b < 2 ^ 
     rfl
   have h0 : Tales G.shut tr img os hw W (fun _ => γ₀ os.startRegs os.startFlags) _ 0 (Book.first os W)
       (SState.start os) :=
-    Crew.begin (h os.startRegs os.startFlags) rfl (fun b => zero (fun b => os.startDurable b % 256) b) hw' rfl
+    Crew.begin (P := fun k τ => Safe img os hw W G.shut ⟨_, k⟩ τ) (h os.startRegs os.startFlags) rfl
+      (fun b => zero (fun b => os.startDurable b % 256) b) hw' rfl
       fun i hi => absurd hi (Nat.not_lt_zero i)
   have h0m : ∀ b, (SState.start os).mem b = 0 := zero (fun b => os.startDurable b % 256)
   obtain ⟨K, h1, _, B, ⟨γ, D, h2, h3⟩, h4⟩ := SRun.books hr (run_cold hF hr) hmap hun (first_fresh h0m)
@@ -226,8 +226,8 @@ theorem From.follows (hF : Firm img os hw) (hw' : ∀ l b, W.Of l b → b < 2 ^ 
         cases h6 with
         | crash =>
           refine ⟨Book.first os W, .crash rfl first_book (fun _ => Iff.rfl) (first_words (zero s.durable)), ⟨_, _,
-              .begin
-            (h (os.restartRegs (s.starts + 1)) (os.restartFlags (s.starts + 1))) rfl (zero s.durable) hw' rfl
+              Crew.begin
+            (P := fun k τ => Safe img os hw W G.shut ⟨_, k⟩ τ) (h (os.restartRegs (s.starts + 1)) (os.restartFlags (s.starts + 1))) rfl (zero s.durable) hw' rfl
               fun i hi b h7 => ?_, hR'⟩, fun g hg u k nn args r ps h7 => ?_, rfl, hF.loaded⟩
           · rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | rfl
             · exact ⟨n, s, hi, Nat.lt_succ_self n, h5⟩
