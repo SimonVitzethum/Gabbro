@@ -123,6 +123,18 @@ declare sealing: reveal(
 - The declaration may stand in a library. It is not counted among the bits a program reveals, since what it reveals
   tells nothing under its row.
 
+What the library has today is built from this without another form:
+
+| Operation | Releases and keys |
+|---|---|
+| seal | one use with a number: text of any level in, sealed bytes in the open out |
+| open | two uses without a number over the sealed bytes: *genuine* gives one public bit; *text* gives the text at the level of the secret, after the bit was tested |
+| tag, sign | one use without a number over public data |
+| wrap | a seal whose data is another key, in `carries:` |
+| exchange | the own half is a `key[Exchange]`; its open half is a use without a number over a constant; the common key is `derive` with the other half as info |
+| expand, extract, traffic keys | `derive` with info and a salt; each direction has its own info, so two ends never count numbers under one key |
+| hash | no key and no release: an ordinary total function |
+
 ### 3.3 A value drawn in this run
 
 `fresh[T]` is a `T` that the random source of this run wrote and nobody has read. It is linear, its only origin is
