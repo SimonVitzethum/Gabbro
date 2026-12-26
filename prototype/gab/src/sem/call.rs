@@ -576,7 +576,7 @@ impl Fun<'_> {
     fn outside_call(&mut self, e: &Ep, f: &Ep, ft: Di, ar: &Args, want: &T, fail: Fail) -> T {
         let g = self.c.function_of(ft);
         let entity = Self::txt(f);
-        self.uses.insert(("ask", entity));
+        self.uses.insert(self.c.canonical_use(self.m, ("ask", entity)));
         let i = match self.c.find(self.m, super::first_part(entity)) {
             Some(Named::M(m)) => entity.split('.').nth(1).and_then(|n| self.c.m(m).d.get(n).copied()),
             Some(Named::D(d)) => Some(d),
@@ -785,7 +785,9 @@ impl Fun<'_> {
         let shared = receiver.is_some_and(of_parameter);
         let fields = shared && d.uses.iter().any(|u| self.c.private_field(f, u.1, self.m));
         if fields || !hidden.is_empty() {
-            self.uses.insert(("of", name(super::last_part(self.c.m(d.m).name))));
+            // The module of the called function, whole: a marker by its last
+            // part would stand for every module ending in that name alike.
+            self.uses.insert(("of", self.c.m(d.m).name));
         }
     }
     fn apply_to(

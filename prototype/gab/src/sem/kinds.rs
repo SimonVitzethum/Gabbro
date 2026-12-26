@@ -688,18 +688,8 @@ impl Sem {
             return lv;
         }
         if let Some(p) = self.addressed.get(&(d.m, d.name)).copied() {
-            let party = self
-                .find_d(d.m, p)
-                .filter(|i| self.d(*i).kind == "declare")
-                .or_else(|| {
-                    self.all_mods()
-                        .flat_map(|m| self.m(m).all())
-                        .find(|i| {
-                            let x = self.d(*i);
-                            x.name == p && x.kind == "declare"
-                        })
-                });
-            if let Some(i) = party {
+            // The party declaration the addressed key names, in its own module.
+            if let Some(i) = self.m(p.0).d.get(p.1).copied().filter(|i| self.d(*i).kind == "declare") {
                 let x = self.d(i);
                 return self.own_level(&x).unwrap_or_else(|| name(".public"));
             }

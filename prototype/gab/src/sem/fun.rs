@@ -125,6 +125,9 @@ pub struct Fun<'a> {
     pub shared_result: bool,
     /// Borrows of memory that is lent, and who has the loan.
     pub seen_by: BTreeMap<Name, Name>,
+    /// The place a local was let from (`let p = &self.places[i]` gives
+    /// `p ↦ self.places`), for the uses of what goes through the local.
+    pub places: HashMap<Name, Name>,
     pub line: usize,
     pub called: BTreeSet<Name>,
 }
@@ -186,6 +189,7 @@ impl<'a> Fun<'a> {
             label_fits: false,
             shared_result: false,
             seen_by: BTreeMap::new(),
+            places: HashMap::new(),
             line: 0,
             called: BTreeSet::new(),
         }

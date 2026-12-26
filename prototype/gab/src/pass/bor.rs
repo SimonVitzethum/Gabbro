@@ -334,7 +334,7 @@ fn fails_out(s: &S) -> bool {
             Sk::Let { end, .. } | Sk::Assign { end, .. } | Sk::Expr { end, .. } | Sk::Return { end, .. } => {
                 !matches!(end, End::None)
             }
-            _ => true,
+            _ => false,
         };
         if !handled && s.exprs().iter().any(|e| e.any(&mut |x| matches!(x.k, K::Try(_)))) {
             return true;
@@ -3707,6 +3707,42 @@ fn run_one(s: &mut Sem, r: &mut Report, n: &mut Counts, i: Di) {
             let taken: Names = f.loans.get(p).into_iter().flatten().map(|q| q.0.root).collect();
             for q in taken.into_iter().filter(|q| *q != p && !from.iter().any(|x| (x.0, x.1) == (p, *q))) {
                 f.r.refuse_whole(&f.d, "source-missing", format!("{p} takes up a borrow from {q}, the header names it nowhere"));
+            }
+        }
+        // Disjointness the rules above proved: pairs of writing loans of this
+        // function whose paths cannot overlap (`Path::overlaps` false) — two
+        // fields of one owner, or two parameters. Their loan lines bound the
+        // range in which both stood.
+        {
+            let mut paths: Vec<Path> = vec![];
+            for loans in f.loans.values() {
+                for (p, writes) in loans {
+                    if *writes && !paths.contains(p) {
+                        paths.push(p.clone());
+                    }
+                }
+            }
+            let param_roots: BTreeSet<Name> = params0.iter().map(|p| p.0).collect();
+            for (x, a) in paths.iter().enumerate() {
+                for b in &paths[x + 1..] {
+                    if a.overlaps(b) {
+                        continue;
+                    }
+                    if a.root != b.root && !(param_roots.contains(&a.root) && param_roots.contains(&b.root)) {
+                        continue;
+                    }
+                    let ca = f.loan_cause.get(a).copied().unwrap_or(f.d.at.2);
+                    let cb = f.loan_cause.get(b).copied().unwrap_or(f.d.at.2);
+                    let (lo, hi) = (ca.min(cb), ca.max(cb));
+                    let fact = super::Fact::Holds(format!("{a} disjoint {b} (loans at lines {}..{})", f.d.at.1 + lo, f.d.at.1 + hi));
+                    f.r.facts.push(super::ProvedFact {
+                        file: f.d.at.0.to_string(),
+                        line: (f.d.at.1 + lo) as i64,
+                        decl: i.0 as usize,
+                        kind: "disjoint".into(),
+                        fact,
+                    });
+                }
             }
         }
 }

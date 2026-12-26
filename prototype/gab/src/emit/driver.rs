@@ -138,6 +138,7 @@ fn load_checked(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Option<(Sem, Prog, 
             let t = std::time::Instant::now();
             let mut s2 = s.clone();
             let bor_rep = crate::pass::bor::run(&mut s2);
+            facts.facts.extend(bor_rep.facts.clone());
             bad.extend(refusals_in(&[bor_rep], &bases));
             mark("bor+clone", &t);
         }
@@ -151,7 +152,7 @@ fn load_checked(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Option<(Sem, Prog, 
             let t = std::time::Instant::now();
             let flags = crate::vc::Flags { files_only: true, threads: 4, ..Default::default() };
             let rep = crate::vc::run(&s, &flags);
-            facts.facts = rep.facts.clone();
+            facts.facts.extend(rep.facts.clone());
             proved = rep.notes.iter().filter_map(|n| {
                 let head = n.split(": needless check:").next()?;
                 let (file, l) = head.rsplit_once(':')?;
@@ -3422,10 +3423,15 @@ fn gpu_fake_test(d: &Doc, reader: &Arc<Reader>, files: &[String]) -> bool {
 /// gives the module. With files given, only their own pieces count: the
 /// document copies of the same programs are not the text asked about.
 /// The document's own short examples (`block` modules) are announced
-/// refusals and never count here.
-fn refusals_by_module(s: &Sem, srcs: &[sem::source::Src], bases: &HashSet<String>) -> HashMap<String, Vec<String>> {
+/// refusals and never count here. A refusal the text announces (a mark of
+/// `expect`, in the document or in a given file) never counts either: a
+/// module whose refusals are all announced counts as announced, not refused.
+fn refusals_by_module(s: &Sem, srcs: &[sem::source::Src], bases: &HashSet<String>, unannounced: &std::collections::BTreeSet<(crate::base::name::Name, usize, crate::base::name::Name, String)>) -> HashMap<String, Vec<String>> {
     let mut out: HashMap<String, Vec<String>> = HashMap::new();
     for r in s.refusals() {
+        if !unannounced.contains(&(r.file, r.line, r.name, r.text.clone())) {
+            continue;
+        }
         let mut found: Option<&sem::source::Src> = None;
         for src in srcs {
             if src.file != r.file {
@@ -3461,8 +3467,22 @@ pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     // The full chain stands before the tests run: what sem, bor, rules or vc
     // refuse in the given files is refused here, not emitted and run.
     let Some((s, p, proved_checks, facts)) = load_checked(d, reader, &cli) else { return false };
-    let srcs = sem::source::sources(d, &read_files(&cli.files));
+    let given_files = read_files(&cli.files);
+    let srcs = sem::source::sources(d, &given_files);
     let bases: HashSet<String> = cli.files.iter().map(|f| base(f)).collect();
+    // The refusals the text does not announce: the document's marks and a
+    // given file's own marks judge the sem refusals exactly as the document
+    // run judges them (see `expect::judge`).
+    let unannounced: std::collections::BTreeSet<(crate::base::name::Name, usize, crate::base::name::Name, String)> = {
+        let report = crate::pass::Report { pass: "sem", refusals: s.refusals().into_iter().cloned().collect(), facts: vec![], notes: vec![], summary: String::new() };
+        let mut marks = crate::expect::of_document(&d.text);
+        marks.extend(given_files.iter().flat_map(crate::expect::of_file));
+        crate::expect::judge(std::slice::from_ref(&report), &marks)
+            .unexpected
+            .iter()
+            .map(|(_, r)| (r.file, r.line, r.name, r.text.clone()))
+            .collect()
+    };
     // Group test entries by module.
     let mut by_mod: Vec<(usize, Vec<usize>)> = vec![];
     for (di, x) in p.decls_all().iter().enumerate() {
@@ -3479,7 +3499,7 @@ pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     // A module whose test declarations the refusal took away never reaches
     // the loop below, so what it did not claim is named after the loop:
     // no module drops out of this command in silence.
-    let refused = if cli.refused_too { HashMap::new() } else { refusals_by_module(&s, &srcs, &bases) };
+    let refused = if cli.refused_too { HashMap::new() } else { refusals_by_module(&s, &srcs, &bases, &unannounced) };
     let (mut ran, mut passed, mut notr_count, mut refused_count) = (0usize, 0usize, 0usize, 0usize);
     let mut claimed: HashSet<String> = HashSet::new();
     let mut seen_files: HashSet<String> = HashSet::new();

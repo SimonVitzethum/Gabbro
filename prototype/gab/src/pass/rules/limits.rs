@@ -621,7 +621,7 @@ fn pending_names(x: &mut Cx, f: &Func, types: &Bound) -> BTreeSet<Name> {
         fn go(e: &Ep, root: bool) -> bool {
             match &e.k {
                 K::Call(fe, args) => {
-                    (!root && true) || go(fe, false) || args.iter().any(|(_, a)| go(a, false))
+                    !root || go(fe, false) || args.iter().any(|(_, a)| go(a, false))
                 }
                 _ => e.parts().iter().any(|p| go(p, false)),
             }

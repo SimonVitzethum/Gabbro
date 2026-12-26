@@ -7,6 +7,7 @@ mod racefuzz;
 mod mixfuzz;
 mod mutate;
 mod mutcheck;
+mod headermut;
 mod temfuzz;
 mod stackfuzz;
 mod graphfuzz;
@@ -190,6 +191,7 @@ fn run() -> bool {
         }
         Some("stage") => stage::run(&d, &reader, &args.split_off(1)),
         Some("mutate-check") => mutcheck::run(&d, &reader, &args.split_off(1)),
+        Some("header-run") | Some("gen-texts") => { let a: Vec<&str> = std::iter::once(args[0].as_str()).chain(args[1..].iter().map(String::as_str)).collect(); headermut::run(&d, &reader, &a) }
         Some("emit") | Some("build") | Some("run") | Some("run-tests") | Some("run-fuzz") | Some("run-race-fuzz") | Some("run-mix-fuzz") | Some("run-borrow-temp") | Some("run-uninit-temp") | Some("run-race-temp") | Some("run-mixbig-fuzz") | Some("run-uninit-fuzz") | Some("gpu-tests") | Some("gpu-one") | Some("run-kernel-fuzz") | Some("run-front-fuzz") | Some("run-check-fuzz") | Some("run-check-fuzz-loanprobe") => {
             emit::run(&d, &reader, &args)
         }

@@ -1184,7 +1184,8 @@ impl IndexRule<'_> {
 }
 
 pub fn show_use(u: super::Use) -> String {
-    format!("{} {}", u.0, u.1).trim_end().to_string()
+    // A resolved name reads as the dotted name it resolves: module, then declaration.
+    format!("{} {}", u.0, u.1.replace('#', ".")).trim_end().to_string()
 }
 
 /// The parameter that a level of `t` stands by, where `secret[T, l]` names none.

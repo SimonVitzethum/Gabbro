@@ -281,6 +281,31 @@ impl Fun<'_> {
                 Some(holder) => self.seen_by.insert(n, holder),
                 None => self.seen_by.remove(n),
             };
+            // The place the local stands for, through borrows and fields, so
+            // an atomic operation through it names that place in the uses.
+            let mut e = v;
+            while let K::Un(op, a) = &e.k {
+                if matches!(&**op, "&" | "&mut" | "*") {
+                    e = a;
+                } else {
+                    break;
+                }
+            }
+            let text = Self::txt(e);
+            let root = text.split('[').next().unwrap_or("").to_string();
+            let plain = !root.is_empty()
+                && root.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'.')
+                && root.bytes().next().is_some_and(|c| c.is_ascii_alphabetic() || c == b'_');
+            if plain {
+                let head = root.split('.').next().unwrap_or("");
+                let full = match self.places.get(head) {
+                    Some(o) => format!("{o}{}", &root[head.len()..]),
+                    None => root,
+                };
+                if full != *n.to_string() {
+                    self.places.insert(*n, name(&full));
+                }
+            }
         }
         if let (Bind::Name { n, .. }, true) = (b, v.is_dot("none")) {
             self.move_away(name(&format!("{n}=none")));

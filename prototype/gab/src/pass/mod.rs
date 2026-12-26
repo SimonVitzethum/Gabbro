@@ -23,6 +23,11 @@ use std::sync::Arc;
 /// One fact a pass proved at a place, for the emitter: structure read from
 /// the proved statement itself. Atoms are the names the proving pass speaks
 /// (vc term text, borrow paths); the emitter matches them to its places.
+/// How long a fact holds: at its place (`file`, `line`, `decl`) and, for
+/// every kind, until a name in its atoms is written in a place that reaches
+/// it. Entry facts (kind `entry`) hold from the declaration's entry to the
+/// same limit. Disjoint facts (kind `disjoint`, from bor) hold while both
+/// loans stand, between the lines their text names.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Fact {
     /// Two atoms are equal (lengths included).
