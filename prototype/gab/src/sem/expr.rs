@@ -365,7 +365,23 @@ impl Fun<'_> {
         }
         match d {
             Some(Named::M(m)) => T::Mod(m),
-            Some(Named::D(i)) => self.entity(i),
+            Some(Named::D(i)) => {
+                let t = self.entity(i);
+                // A static is a place for the whole run: given by value, a locked static would be
+                // copied into a second cell that shares nothing but its bits. A lock is taken by
+                // borrow (`&core`, `core.lock()`), never handed on by value. A record static that
+                // names a driver place (`driver[I](way)`) is named, not copied, and stands exempt.
+                if place == Place::Value && !self.clause && self.c.d(i).kind == "static" {
+                    let mut u = &t;
+                    while let Some(el) = u.element() {
+                        u = el;
+                    }
+                    if u.n() == "locked" {
+                        self.err(l, "used-after-move", format!("{n}: a static locked is borrowed, never given by value"));
+                    }
+                }
+                t
+            }
             None if matches!(n, "result" | "error") && self.clause => {
                 let s = self.c.signature(self.i);
                 let t = if n == "result" { &s.result } else { &s.error };

@@ -187,6 +187,7 @@ pub fn launch_one(ptx: &Path, desc: &KernelDesc) -> Result<Vec<u8>, String> {
 
         let text = std::fs::read(ptx).map_err(|e| format!("{}: {e}", ptx.display()))?;
         let entries = kernel_entry_names(&String::from_utf8_lossy(&text));
+        let head_text = String::from_utf8_lossy(&text).into_owned();
         let ctext = CString::new(text).map_err(|_| "PTX is not text".to_string())?;
         let load_ex: CuModuleLoadEx = sym(h, "cuModuleLoadDataEx")?;
         // cuda.h, CUjit_option: CU_JIT_ERROR_LOG_BUFFER = 5, CU_JIT_ERROR_LOG_BUFFER_SIZE_BYTES = 6; the size is the value itself.
@@ -337,6 +338,63 @@ pub fn launch_one(ptx: &Path, desc: &KernelDesc) -> Result<Vec<u8>, String> {
             }
             Some(word)
         };
+        // Grid chains (scan, ordered reserve) start their turn counters at
+        // zero for every launch, whatever launch ran before them in this
+        // module; the emitter lists their globals at the head of the PTX.
+        // A kernel that waits for the whole grid (`grid.barrier`) is refused
+        // here where more groups are launched than the card can hold at
+        // once, instead of spinning for groups that never start.
+        {
+            let head = &head_text;
+            let needs_barrier = head.lines().any(|l| l.contains("grid_barrier=1") && l.contains(&format!("entry={}", desc.name)));
+            if needs_barrier {
+                type CuOccupancy = unsafe extern "C" fn(*mut i32, *mut c_void, i32, usize) -> i32;
+                type CuDeviceGetAttribute = unsafe extern "C" fn(*mut i32, i32, i32) -> i32;
+                let occ: Option<CuOccupancy> = sym(h, "cuOccupancyMaxActiveBlocksPerMultiprocessor").ok();
+                let attr: Option<CuDeviceGetAttribute> = sym(h, "cuDeviceGetAttribute").ok();
+                if let (Some(occ), Some(attr)) = (occ, attr) {
+                    let mut per_sm: i32 = 0;
+                    let mut sms: i32 = 0;
+                    let block_threads = (bx as i32).saturating_mul(by as i32).saturating_mul(bz as i32);
+                    let _ = occ(&mut per_sm, func, block_threads, 0);
+                    // CU_DEVICE_ATTRIBUTE_MULTIPROCESSOR_COUNT
+                    let _ = attr(&mut sms, 16, device);
+                    let capacity = (per_sm.max(0) as u64).saturating_mul(sms.max(0) as u64);
+                    let groups = (gx as u64).saturating_mul(gy as u64).saturating_mul(gz as u64);
+                    if per_sm > 0 && sms > 0 && groups > capacity {
+                        return Err(format!(
+                            "Unsupported: grid.barrier needs all {groups} groups resident, the card holds {capacity}"
+                        ));
+                    }
+                }
+            }
+            for line in head.lines() {
+                let Some(rest) = line.trim_start().strip_prefix("// gab-chain ") else { continue };
+                let (mut gname, mut gsize, mut ginit) = (String::new(), 0usize, String::new());
+                for tok in rest.split_whitespace() {
+                    if let Some(v) = tok.strip_prefix("name=") { gname = v.to_string(); }
+                    if let Some(v) = tok.strip_prefix("size=") { gsize = v.parse().unwrap_or(0); }
+                    if let Some(v) = tok.strip_prefix("init=") { ginit = v.to_string(); }
+                }
+                if gname.is_empty() || gsize == 0 { continue; }
+                let mut init = vec![0u8; gsize];
+                for i in (0..ginit.len().min(gsize * 2)).step_by(2) {
+                    if let Ok(b) = u8::from_str_radix(&ginit[i..i + 2], 16) {
+                        init[i / 2] = b;
+                    }
+                }
+                type CuModuleGetGlobal2 = unsafe extern "C" fn(*mut u64, *mut c_void, *const c_char) -> i32;
+                let get_global: Option<CuModuleGetGlobal2> = sym(h, "cuModuleGetGlobalByName").ok();
+                if let Some(get_global) = get_global {
+                    if let Ok(cname) = CString::new(gname) {
+                        let mut dev = 0u64;
+                        if get_global(&mut dev, module, cname.as_ptr()) == 0 && dev != 0 {
+                            let _ = htod(dev, init.as_ptr() as *const c_void, init.len());
+                        }
+                    }
+                }
+            }
+        }
         let rc = launch(func, gx, gy, gz, bx, by, bz, 0, std::ptr::null_mut(), final_args.as_mut_ptr(), std::ptr::null_mut());
         if rc != 0 {
             return Err(match trap_word(module) {

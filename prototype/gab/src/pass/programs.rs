@@ -157,17 +157,17 @@ pub fn run(doc: &Doc) -> Report {
     for n in &hosted {
         for (of, name, text) in check(&all, &all[*n]) {
             let text = format!("{of} on {n}: {text}");
-            r.refusals.push(Refusal { file: "examples", line: 0, name, text });
+            r.refusals.push(Refusal { file: "examples", line: 0, name, text, site: 0 });
         }
     }
     for (n, t) in all.iter().filter(|a| !a.0.starts_with("std.") && !a.0.starts_with("platform.") && a.1.contains("std.linux.")) {
         if rx(r"(?m)^\s*(pub )?use [^;]*std\.linux\.").is(t) {
-            r.refusals.push(Refusal { file: "examples", line: 0, name: "access-private", text: n.clone() });
+            r.refusals.push(Refusal { file: "examples", line: 0, name: "access-private", text: n.clone(), site: 0 });
         }
     }
     let (n, missed) = tests(&all);
     for text in &missed {
-        r.refusals.push(Refusal { file: "tests", line: 0, name: "test-missed", text: text.clone() });
+        r.refusals.push(Refusal { file: "tests", line: 0, name: "test-missed", text: text.clone(), site: 0 });
     }
     r.summary = format!("{} platforms, {} of {n} tests as the text says", hosted.len(), n - missed.len());
     r

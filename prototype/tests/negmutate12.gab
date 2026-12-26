@@ -1,0 +1,11 @@
+// Mutation holes found by chk6 (a generic argument outside its bound,
+// array elements with another range, a lane index that is no lane,
+// and a value the prover does not model).
+fn nb[T: number](x: T) -> T { return x; }
+fn u1() -> bool { return nb::[bool](true); } // type-mismatch
+type Small3 = u32 in 0 ..< 3;
+type Small4 = u32 in 0 ..< 4;
+fn rng5(xs: &mut [4]Small3) -> &mut [4]Small4 from xs { return xs; } // type-mismatch
+fn kern4(v: vec[f32, 4]) on grid(1) { let x = v[0 ..< 2]; } // type-mismatch
+union Holds12 { r(&u32); }
+fn u3() { Holds12.bogus; } // tool-model

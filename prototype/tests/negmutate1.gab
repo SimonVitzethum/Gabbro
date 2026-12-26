@@ -1,0 +1,35 @@
+// Mutation holes found by chk6: places that fired on no test file, isolated one per case.
+// &out parameter whose type borrows, header only (bor check_header).
+pub record Cursor { pub text: &[]u8; at: usize in 0 ..= 1 << 40; }
+pub fn Cursor.new(text: &[]u8) -> Cursor from text { return Cursor(text, at: 0); }
+pub fn hh(c: &out Cursor, x: &[]u8) { } // borrow-stored
+// an outside call whose result is owned (sem top).
+type TG = fn(x: usize) -> own[pages] else Failed requires x > 0;
+declare tg: outside_call[TG](name: "mmap") to host.system; // outside-type
+// &mut result whose named source field is not a plain & field (bor check_header).
+pub record R4 { pub v: &mut u64; }
+pub fn g(r: &mut R4) -> &mut u64 from r.v { return r.v; } // source-missing
+// a result that borrows from a lock guard (bor check_result).
+static counter: locked[u64] = locked.new(0);
+pub fn rd() -> &u64 { with c = counter.lock() { return &*c; } } // borrow-escapes
+// defer else over values handed on on some ways only (bor run_defers).
+pub fn v2(p: own[pages], q: own[pages]) else Failed { // used-after-move
+    defer else { p.free(); q.free(); }
+    if true { p.free(); }
+    q.free();
+    fail Failed();
+} // value-leaked
+// a question start on a .starts register: sem is content, rules refuses the managed start.
+layout Wire { go: register[u32, .starts] at 0; status: register[u32, .read] at 4; }
+interface Board { declare wire: device[Wire]; declare line: interrupt; }
+declare board: platform[Board];
+declare loud: platform( // capability-missing
+    architecture: .aarch64, page_sizes: [4096], translation_levels: 4, processors: 1,
+    boot: .direct, interrupt_controller: .distributor(shared: 0x0800_0000, processor: 0x080A_0000),
+    timer: .per_processor(line: 30), memory: [area(start: 0x4000_0000, size: 0x0800_0000)], has: []);
+implement Board for loud {
+    declare wire: device[Wire](window: 0x0900_0000, transfers: .none);
+    declare line: interrupt(number: 33, trigger: .level);
+}
+pub declare sent: question[unit, u32](start: .go, by: board.line, value: .status) to board.wire;
+fn r1() uses device board.wire { board.wire.go.start(1); } // register-access

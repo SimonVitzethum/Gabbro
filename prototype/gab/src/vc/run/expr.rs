@@ -1053,8 +1053,44 @@ impl Vc {
                 _ => return Ok(Val::T(or(vec![and(vec![*x, not(*y)]), and(vec![not(*x), *y])]))),
             },
             _ => {
-                let v = self.uf(&format!("op{op}"), &[a.clone(), b.clone()], &e.ty, &cx);
-                return Ok(if self.runs || !st.clause { computed(v) } else { v });
+                // An integer result over whole values: their number terms, so the operation is a
+                // term (a remainder and a product), not an opaque application. A whole value
+                // whose own type the program leaves open (the result of a started task) takes
+                // the type of this operation.
+                let ity: Option<Ty> = int_of(&e.ty)
+                    .or_else(|| int_of(&hint))
+                    .map(|n| crate::vc::prog::named(&n));
+                let num = |vc: &mut Vc, v: &Val| -> Option<T> {
+                    match v {
+                        Val::T(t) if sort(*t) == Sort::Int => Some(*t),
+                        Val::Obj(c, t) => {
+                            let t2 = if int_of(t).is_some() { t.clone() } else { ity.clone() };
+                            match t2 {
+                                Some(tt) => match vc.named(&Some(tt), &format!("num{}", c.0), &[*c], &cx) {
+                                    Val::T(x) => Some(x),
+                                    _ => None,
+                                },
+                                None => None,
+                            }
+                        }
+                        _ => None,
+                    }
+                };
+                let whole = if ity.is_some() {
+                    match (num(self, a), num(self, b)) {
+                        (Some(x), Some(y)) => Some((x, y)),
+                        _ => None,
+                    }
+                } else {
+                    None
+                };
+                match whole {
+                    Some(p) => p,
+                    None => {
+                        let v = self.uf(&format!("op{op}"), &[a.clone(), b.clone()], &e.ty, &cx);
+                        return Ok(if self.runs || !st.clause { computed(v) } else { v });
+                    }
+                }
             }
         };
         let w = it.as_ref().map(|n| width(n));
@@ -1114,6 +1150,17 @@ impl Vc {
             "/" | "%" => {
                 self.ob(st, "division", l, not(eq(y, int(0))), txt(e));
                 if let Some(ends) = sym {
+                    // A non-negative type divided by a positive constant needs no sign case:
+                    // the plain remainder already stands between 0 and the constant.
+                    if val(ends.0).is_some_and(|z| z.is_zero())
+                        && val(y).is_some_and(|k| !k.is_neg() && !k.is_zero())
+                    {
+                        let r = if op == "/" { div(x, y) } else { rem(x, y) };
+                        if op == "%" {
+                            self.fact(and(vec![le(int(0), r), lt(r, y)]));
+                        }
+                        return Ok(Val::T(r));
+                    }
                     if op == "/" {
                         self.ob(
                             st,
@@ -1148,7 +1195,11 @@ impl Vc {
                 if op == "/" {
                     div(x, y)
                 } else {
-                    rem(x, y)
+                    let r = rem(x, y);
+                    if val(y).is_some_and(|k| !k.is_neg() && !k.is_zero()) {
+                        self.fact(and(vec![le(int(0), r), lt(r, y)]));
+                    }
+                    r
                 }
             }
             ">>" => {

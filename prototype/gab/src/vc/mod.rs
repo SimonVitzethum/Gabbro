@@ -659,7 +659,9 @@ pub fn run(s: &Sem, o: &Flags) -> Report {
             continue;
         }
         let (file, line) = (crate::base::name::name(file), *l as usize);
-        report.refusals.push(Refusal { file, line, name: refusal(kind, what, *r), text: text + &note });
+        let nm = refusal(kind, what, *r);
+        let site = crate::mutate::site_for_vc(nm);
+        if !crate::mutate::is_muted(site) { report.refusals.push(Refusal { file, line, name: nm, text: text + &note, site }); }
     }
     // Calls that keep their measure and lead round among themselves.
     let mut round = kept.clone();
@@ -681,7 +683,8 @@ pub fn run(s: &Sem, o: &Flags) -> Report {
         way.rotate_left(at);
         let names: Vec<&str> = way.iter().map(|k| &*k.2).chain([&*first.2]).collect();
         let text = format!("{}: a way round keeps its measure: {}", first.2, names.join(" -> "));
-        report.refusals.push(Refusal { file: crate::base::name::name(&first.0), line: first.1 as usize, name: "no-measure", text });
+        let site = crate::mutate::site_for_vc("no-measure(round)");
+        if !crate::mutate::is_muted(site) { report.refusals.push(Refusal { file: crate::base::name::name(&first.0), line: first.1 as usize, name: "no-measure", text, site }); }
     }
     let count: Vec<String> = count.iter().map(|x| format!("{} {}", x.0, x.1)).collect();
     report.notes = lines;

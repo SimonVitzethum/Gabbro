@@ -36,7 +36,7 @@ pub fn run(s: &mut Sem, d: &Doc) -> Report {
 
 impl Pass<'_> {
     fn say(&mut self, line: usize, name: Name, text: String) {
-        self.r.refusals.push(Refusal { file: "SYNTAX", line, name, text });
+        self.r.refusals.push(Refusal { file: "SYNTAX", line, name, text, site: 0 });
     }
     /// The list of the names of `core` in the first stage has every name that the core declares, and no other.
     fn core_names(&mut self, s: &Sem) {

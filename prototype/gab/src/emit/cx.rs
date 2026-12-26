@@ -88,6 +88,14 @@ pub struct Cx {
     /// launch comments at the head of the PTX: a host launcher cannot
     /// read a tile size out of the module text.
     pub tile_shapes: Vec<(u64, u64, u64)>,
+    /// PTX grid-chain globals a host launcher must reset before a launch:
+    /// (global name, byte size, initial bytes). The turn counters start at an
+    /// aligned multiple of the group count, so a launch that follows another
+    /// with a different group count resets them (see emit::gpu).
+    pub chain_sites: Vec<(String, usize, Vec<u8>)>,
+    /// Kernel instances whose body calls `grid.barrier` on PTX: the host must
+    /// refuse a grid larger than the groups the card holds at once.
+    pub grid_barrier_fns: std::collections::HashSet<String>,
 }
 
 impl Cx {
@@ -119,6 +127,8 @@ impl Cx {
             trampolines: vec![],
             edges: HashMap::new(),
             tile_shapes: vec![],
+            chain_sites: vec![],
+            grid_barrier_fns: Default::default(),
         }
     }
 

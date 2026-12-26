@@ -30,12 +30,20 @@ use ty::{Bound, Di, Fields, Mi, T};
 pub type Use = (Name, Name);
 pub type Uses = BTreeSet<Use>;
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone)]
 pub struct Refusal {
     pub file: Name,
     pub line: usize,
     pub name: Name,
     pub text: String,
+    /// The checker place that refused (see mutate.rs); 0 when not a listed place.
+    pub site: u32,
+}
+
+impl PartialEq for Refusal {
+    fn eq(&self, o: &Refusal) -> bool {
+        self.file == o.file && self.line == o.line && self.name == o.name && self.text == o.text
+    }
 }
 
 impl std::fmt::Display for Refusal {
@@ -487,8 +495,14 @@ impl Sem {
         self.known.push(Known::default());
         Di(self.decls.len() as u32 - 1)
     }
+    #[track_caller]
     pub fn err(&mut self, l: usize, n: Name, text: impl Into<String>) {
-        self.errs.push(Refusal { file: self.at.0, line: self.at.1 + l, name: n, text: text.into() });
+        let loc = std::panic::Location::caller();
+        let site = crate::mutate::site_at(loc.file(), loc.line());
+        if crate::mutate::is_muted(site) {
+            return;
+        }
+        self.errs.push(Refusal { file: self.at.0, line: self.at.1 + l, name: n, text: text.into(), site });
     }
     pub fn enter(&mut self, d: Di) {
         let at = self.decls[d.0 as usize].at;

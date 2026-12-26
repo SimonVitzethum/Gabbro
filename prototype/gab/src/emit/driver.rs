@@ -675,7 +675,14 @@ fn assemble(cx: &mut Cx, mode: Mode, test_list: &[usize], stacked: bool) -> Stri
     } else {
         out.push(main_text);
     }
-    out.join("\n")
+    let text = out.join("\n");
+    // Host text gets the bounded alwaysinline marking (see
+    // mark_alwaysinline_bounded): small hot helpers inline and specialize
+    // under clang -O3 where the inlinehint threshold leaves them out of
+    // line. The measured-stack check reads frames from the binary: an
+    // inlined function contributes no frame of its own and its caller's
+    // frame carries its locals, which is the stack it actually uses.
+    if cx.is_ptx() { text } else { mark_alwaysinline_bounded(&text) }
 }
 
 fn kernel_wrapper(cx: &mut Cx, info: &FnInfo, meta_id: usize) -> (String, String) {
@@ -1494,8 +1501,103 @@ fn mark_alwaysinline(text: &str) -> String {
     out
 }
 
+/// Bounded form of the marking above for the host pipeline: only small
+/// bodies (at most 80 lines of IR) and only until the module's estimated
+/// inlined mass (body lines times call sites) reaches 4096 lines, cheapest
+/// first. Unbounded marking on a large module makes the host optimizer's
+/// inliner explode (a 1.4 MB test module took minutes where the hinted
+/// text takes seconds); the bound keeps the win on the small hot helpers
+/// (a List push, a bit reader) without the blow-up.
+fn mark_alwaysinline_bounded(text: &str) -> String {
+    const MAX_BODY: usize = 80;
+    const MAX_MASS: usize = 4096;
+    let (graph, indirect) = call_graph(text);
+    let reaches_self = |name: &str| -> bool {
+        let mut seen: Vec<String> = vec![];
+        let mut stack: Vec<String> = graph.get(name).cloned().unwrap_or_default();
+        while let Some(n) = stack.pop() {
+            if n == name {
+                return true;
+            }
+            if seen.contains(&n) {
+                continue;
+            }
+            seen.push(n.clone());
+            if let Some(next) = graph.get(&n) {
+                stack.extend(next.iter().cloned());
+            }
+        }
+        false
+    };
+    let name_of = |line: &str| -> String {
+        line.split('@')
+            .nth(1)
+            .and_then(|r| r.split(|c: char| c == '(' || c == ' ').next())
+            .unwrap_or("")
+            .to_string()
+    };
+    let mut sizes: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    let mut cur: Option<String> = None;
+    let mut n = 0usize;
+    for line in text.lines() {
+        if line.starts_with("define ") {
+            if let Some(c) = cur.take() {
+                sizes.insert(c, n);
+            }
+            cur = Some(name_of(line));
+            n = 0;
+        } else if line == "}" {
+            if let Some(c) = cur.take() {
+                sizes.insert(c, n);
+            }
+            n = 0;
+        } else if cur.is_some() {
+            n += 1;
+        }
+    }
+    if let Some(c) = cur {
+        sizes.insert(c, n);
+    }
+    let mut cand: Vec<(usize, String)> = vec![];
+    for line in text.lines() {
+        if line.starts_with("define internal ") && line.contains(" inlinehint") {
+            let name = name_of(line);
+            let is_user = name.strip_prefix("gab_f").map_or(false, |r| r.starts_with(|c: char| c.is_ascii_digit()));
+            let size = sizes.get(&name).copied().unwrap_or(usize::MAX);
+            if is_user && size <= MAX_BODY && !indirect.contains(&name) && !reaches_self(&name) {
+                let sites = text.matches(&format!("@{name}(")).count().saturating_sub(1);
+                cand.push((size.saturating_mul(sites.max(1)), name));
+            }
+        }
+    }
+    cand.sort();
+    cand.dedup();
+    let mut marked: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut mass = 0usize;
+    for (m, name) in cand {
+        if mass + m > MAX_MASS {
+            break;
+        }
+        mass += m;
+        marked.insert(name);
+    }
+    if marked.is_empty() {
+        return text.to_string();
+    }
+    let mut out = String::with_capacity(text.len());
+    for line in text.lines() {
+        if line.starts_with("define internal ") && line.contains(" inlinehint") && marked.contains(&name_of(line)) {
+            out.push_str(&line.replace(" inlinehint", " alwaysinline"));
+        } else {
+            out.push_str(line);
+        }
+        out.push('\n');
+    }
+    out
+}
+
 fn out_dir() -> std::path::PathBuf {
-    let p = std::path::PathBuf::from("prototype/emit-out");
+    let p = std::path::PathBuf::from(std::env::var("GAB_EMIT_OUT").unwrap_or_else(|_| "prototype/emit-out".into()));
     let _ = std::fs::create_dir_all(&p);
     p
 }
@@ -1606,6 +1708,9 @@ const LIBC_FRAMES: &[(&str, u64)] = &[
     ("pthread_attr_getstack", 0),
     ("pthread_getattr_np", 0),
     ("pthread_self", 0),
+    ("pthread_once", 0),
+    ("pthread_key_create", 0),
+    ("pthread_setspecific", 0),
     ("pthread_mutex_lock", 0),
     ("pthread_mutex_unlock", 0),
     ("pthread_cond_broadcast", 0),
@@ -2218,6 +2323,32 @@ pub(crate) fn build_ptx_full(d: &Doc, reader: &Arc<Reader>, files: &[String], un
         return Some((None, prog_out, infos));
     }
     let text = assemble(&mut cx, Mode::Ptx, &[], false);
+    // The device has no allocator: text that calls one is a fault on the
+    // card (the PTX `@gab_alloc` is `unreachable`), so it is refused here
+    // instead of reaching llc, whose optimizer would hide the call behind
+    // an assumption and leave a trap where the card takes the branch.
+    {
+        let mut cur = String::new();
+        let mut bad: Vec<String> = vec![];
+        for line in text.lines() {
+            let t = line.trim_start();
+            if let Some(rest) = t.strip_prefix("define ") {
+                cur = rest.chars().skip_while(|c| *c != '@').skip(1).take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '.').collect();
+            } else if line.contains("call") && !cur.is_empty() && cur != "gab_alloc" && cur != "gab_free" {
+                for callee in ["gab_alloc", "gab_free"] {
+                    if line.contains(&format!("@{callee}(")) && !bad.iter().any(|b| b == &format!("{cur} calls @{callee}")) {
+                        bad.push(format!("{cur} calls @{callee}"));
+                    }
+                }
+            }
+        }
+        if !bad.is_empty() {
+            for b in &bad {
+                eprintln!("ptxcheck: device text allocates: {b} (allocation on the device is refused)");
+            }
+            return Some((None, prog_out, infos));
+        }
+    }
     let stem = format!("gpu-{}", std::process::id());
     let dir = out_dir();
     let llp = dir.join(format!("{stem}.ll"));
@@ -2247,7 +2378,14 @@ pub(crate) fn build_ptx_full(d: &Doc, reader: &Arc<Reader>, files: &[String], un
             for (r, c, d) in &cx.tile_shapes {
                 head.push_str(&format!(" tiles={r}x{c}x{d}"));
             }
+            if cx.grid_barrier_fns.contains(&info.name) {
+                head.push_str(" grid_barrier=1");
+            }
             head.push('\n');
+        }
+        for (name, size, init) in &cx.chain_sites {
+            let hex: String = init.iter().map(|b| format!("{b:02x}")).collect();
+            head.push_str(&format!("// gab-chain name={name} size={size} init={hex}\n"));
         }
         if !head.is_empty() {
             if let Ok(mut text) = std::fs::read_to_string(&ptxp) {
@@ -2843,6 +2981,48 @@ fn test_kernel(
                 ulp
             );
             status = Verdict::Differing;
+        }
+    }
+    // One large case for the chained kernels (grid scans, reserve_in_order:
+    // their PTX carries gab-chain globals for this entry): 200000 groups,
+    // more than a card holds at once, with a 20 s limit on the launch. The
+    // point of the case is completion (no hang waiting for groups that never
+    // start, no illegal address); the values are already compared against
+    // the CPU way and the reference at the small sizes above, and the CPU
+    // forward way does not finish at this size in reasonable time.
+    if status == Verdict::Equal && !ref_missing {
+        let mangled = super::types::mangle(&info.name);
+        let chained = std::fs::read(ptxp).map_or(false, |b| {
+            let head = String::from_utf8_lossy(&b[..b.len().min(1 << 20)]);
+            head.lines().any(|l| l.starts_with("// gab-chain") && l.contains(&info.name))
+        });
+        if chained {
+            if let Ok(case) = super::case::make_case(prog, info, super::case::LARGE_SEED, 0x1A26_E0001) {
+                let groups = case.total / case.group_size.max(1);
+                if groups >= 200_000 {
+                    eprintln!("gpu-tests {file} {disp}: large case ({} lanes, {} groups)", case.total, groups);
+                    let desc = desc_from_case(info, &case);
+                    let spec = out_dir().join(format!("case-{}-{}-large.spec", std::process::id(), mangled));
+                    match super::gpu::save_spec(&spec, ptxp, &desc) {
+                        Ok(()) => {
+                            let exe = std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from("gab"));
+                            let (code, gpu) = run_process_bytes(&exe, &["gpu-one".to_string(), spec.to_string_lossy().into_owned()], 20);
+                            let _ = std::fs::remove_file(&spec);
+                            if code != 0 {
+                                let tail: String = String::from_utf8_lossy(&gpu).chars().rev().take(400).collect::<String>().chars().rev().collect();
+                                println!("{file} {disp}: large case GPU run failed (exit {code}): {tail}");
+                                status = Verdict::Failed;
+                            } else {
+                                println!("{file} {disp}: large case completed ({} lanes, {} groups, {} of {} output bytes changed)", case.total, groups, bytes_differ(&gpu, &desc.initial_bytes()), gpu.len());
+                            }
+                        }
+                        Err(e) => {
+                            println!("{file} {disp}: large case spec failed: {e}");
+                            status = Verdict::Failed;
+                        }
+                    }
+                }
+            }
         }
     }
     if status == Verdict::Equal && ref_missing {

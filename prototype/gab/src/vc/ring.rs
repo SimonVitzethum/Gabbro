@@ -34,7 +34,7 @@ pub fn run() -> Report {
             all += 1;
             ok += (r == Ans::Proved) as i32;
         }
-        let refused = |text: &str| Refusal { file: "ring", line: 0, name: "ring", text: format!("{name}: {text}") };
+        let refused = |text: &str| Refusal { file: "ring", line: 0, name: "ring", text: format!("{name}: {text}"), site: 0 };
         match (r, good) {
             (Ans::Proved, true) | (Ans::Refuted, false) => {}
             (Ans::Proved, false) => report.refusals.push(refused("a wrong ring is accepted")),

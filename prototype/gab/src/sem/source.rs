@@ -89,10 +89,27 @@ pub fn sources_emit(d: &Doc, files: &[(String, String)]) -> Vec<Src> {
         // No file given: the whole tree stands, as in `sources` (the tests of `run-tests`).
         return sources(d, files);
     }
-    let all = sources(d, files);
+    let mut all = sources(d, files);
     let given: HashSet<String> = files.iter().map(|(f, _)| name(f).to_string()).collect();
+    // Roots a named module may stand under on disk, for the modules a kept piece names that no loaded
+    // piece carries (a multi-file program outside the library, whose pieces `load_emit` never read).
+    let mut roots: Vec<String> = vec![String::new(), "examples/language/".into(), "std/".into()];
+    for (f, _) in files {
+        if let Some(dir) = std::path::Path::new(f).parent() {
+            if !dir.as_os_str().is_empty() {
+                roots.push(format!("{}/", dir.to_string_lossy().trim_end_matches('/')));
+                if let Some(up) = dir.parent() {
+                    if !up.as_os_str().is_empty() {
+                        roots.push(format!("{}/", up.to_string_lossy().trim_end_matches('/')));
+                    }
+                }
+            }
+        }
+    }
+    roots.dedup();
     let module = |s: &Src| s.module().0.to_string();
     let mut wanted: HashSet<String> = HashSet::new();
+    let mut tried: HashSet<String> = HashSet::new();
     let mut kept: Vec<bool> = all
         .iter()
         .map(|s| given.contains(&s.file.to_string()) || module(s).starts_with("gabbro."))
@@ -132,6 +149,32 @@ pub fn sources_emit(d: &Doc, files: &[(String, String)]) -> Vec<Src> {
             if !kept[i] && (wanted.contains(&m) || aliased) {
                 kept[i] = true;
                 grew = true;
+            }
+        }
+        // A wanted module with no piece among the loaded ones stands in a file the document never
+        // carried: read it where its name says it stands, under a root above, and keep it.
+        {
+            let have: HashSet<String> = all.iter().map(|s| module(s)).collect();
+            let missing: Vec<String> = wanted
+                .iter()
+                .filter(|w| !tried.contains(*w) && !have.contains(*w) && !have.contains(&format!("std.linux.{}", w.strip_prefix("std.").unwrap_or(w))))
+                .cloned()
+                .collect();
+            for w in missing {
+                tried.insert(w.clone());
+                let rel = format!("{}.gab", w.replace('.', "/"));
+                let mut text: Option<String> = None;
+                for root in &roots {
+                    if let Ok(t) = std::fs::read_to_string(format!("{root}{rel}")) {
+                        text = Some(t);
+                        break;
+                    }
+                }
+                if let Some(t) = text {
+                    all.push(Src::new(&rel, 0, t));
+                    kept.push(true);
+                    grew = true;
+                }
             }
         }
         if !grew {

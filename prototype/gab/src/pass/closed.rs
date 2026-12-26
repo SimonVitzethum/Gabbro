@@ -15,7 +15,7 @@ struct Row {
 
 fn rows(doc: &Doc, r: &mut Report) -> Vec<Row> {
     let Some((table, from)) = doc.marked("operations") else {
-        r.refusals.push(Refusal { file: "SYNTAX", line: 0, name: "table", text: "no table of the operations".into() });
+        r.refusals.push(Refusal { file: "SYNTAX", line: 0, name: "table", text: "no table of the operations".into(), site: 0 });
         return vec![];
     };
     let mut all = vec![];
@@ -25,11 +25,11 @@ fn rows(doc: &Doc, r: &mut Report) -> Vec<Row> {
         let image = c.last().unwrap_or(&"");
         for x in rx(r"\bX\d+\b").all(image) {
             if !doc.text.contains(&format!("\n| {} |", x.g(0))) {
-                r.refusals.push(Refusal { file: "SYNTAX", line, name: "table", text: format!("no {}", x.g(0)) });
+                r.refusals.push(Refusal { file: "SYNTAX", line, name: "table", text: format!("no {}", x.g(0)), site: 0 });
             }
         }
         if !rx(r"\b(core|body|checker|value|X\d+)\b").is(image) {
-            r.refusals.push(Refusal { file: "SYNTAX", line, name: "table", text: "a row without an image".into() });
+            r.refusals.push(Refusal { file: "SYNTAX", line, name: "table", text: "a row without an image".into(), site: 0 });
         }
         for p in rx("`([^`]*)`").all(c[0]) {
             all.push(Row { pattern: p.g(1).to_string(), line, met: 0 });
@@ -72,7 +72,7 @@ pub fn run(s: &mut Sem, doc: &Doc) -> Report {
     }
     for x in rows.iter().filter(|x| x.met == 0) {
         let text = format!("{} is no operation, or a longer pattern has all of it", x.pattern);
-        r.refusals.push(Refusal { file: "SYNTAX", line: x.line, name: "table", text });
+        r.refusals.push(Refusal { file: "SYNTAX", line: x.line, name: "table", text, site: 0 });
     }
     r.summary = format!(
         "{operations} operations of the language in {} rows; {} modules of the library checked as programs, {} by their \

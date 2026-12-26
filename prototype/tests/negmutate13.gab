@@ -1,0 +1,29 @@
+// Mutation holes found by chk6 (a missing function argument, a generic
+// argument that is no function, a function literal where a parameter
+// takes one, `?` over moved arguments and in a linear loop, view
+// indices, shift-assignments by labelled values, a shared receiver,
+// and a private module member named as a value).
+fn nb13[T: number](x: T) -> T { return x; }
+fn u13() -> u32 { return nb13::[C13](1); } // type-mismatch
+fn cf13[F: function](g: F, x: u32) -> u32 { return x; }
+fn u13b() -> u32 { return cf13(x: 1); } // argument-mismatch
+fn gt13[T: type](g: T, x: u32) -> T { return g; }
+fn u13c() -> u32 { return gt13(|v| v, 1); } // type-needed
+pub union F13 { bad; }
+record C13 { pub x: u32; }
+fn may13(p: own[C13]) -> u32 else F13 { return p.x; }
+fn use13(p: own[C13]) -> u32 else F13 { let q = may13(p)?; return q; } // value-leaked
+@linear record It13 { pub n: u32; }
+fn It13.next(self: &mut Self) -> u32 { let v = self.n; self.n = 0; return v; }
+fn may0() -> u32 else F13 { return 1; }
+fn loop13() -> u32 else F13 { let it = It13(n: 3); for v in it { let q = may0()?; } return 0; } // value-leaked
+fn v13(m: &mut view[u32, 2]) { m[true, 1] = 2; } // type-mismatch
+fn v13b(m: &mut view[u32, 2]) { m[1, 2, 3] = 2; } // type-mismatch
+fn v13c(m: &mut view[u32, 2]) -> u32 { let r = m[0 ..< 2, 0 ..< 2]; return r[0, 0]; } // type-mismatch
+declare hi13: level(above: .secret);
+record Sec13 { pub s: secret[u64, .hi13]; }
+fn s13a(p: &mut u64, r: Sec13) { p <<= r; } // flow-forbidden
+fn s13b(p: &mut secret[u64, .hi13], s: secret[bool, .hi13]) { p <<= s; } // type-mismatch
+record Sh13 { pub x: u32; }
+fn Sh13.bump13(self: &mut Self) { self.x += 1; }
+fn sh13(p: lent[Sh13, host.system, .shared]) { p.bump13(); } // shared-access

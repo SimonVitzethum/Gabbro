@@ -310,8 +310,8 @@ fn module_cycles(x: &mut Cx) {
         if seen.contains(a.name) {
             let first = &x.s.srcs[a.sources[0]];
             let text = a.name.to_string();
-            let r = crate::sem::Refusal { file: first.file, line: first.line + 1, name: "declaration-cycle", text };
-            x.r.refusals.push(r);
+            let r = crate::sem::Refusal { file: first.file, line: first.line + 1, name: "declaration-cycle", text, site: crate::mutate::site_at(file!(), line!()) };
+            if !crate::mutate::is_muted(r.site) { x.r.refusals.push(r); }
         }
     }
 }
@@ -331,8 +331,8 @@ fn implemented_twice(x: &mut Cx) {
                     ""
                 };
                 let text = format!("{} for {}{more}", i.interface, i.target);
-                let r = crate::sem::Refusal { file: at.0, line: at.1, name: "made-twice", text };
-                x.r.refusals.push(r);
+                let r = crate::sem::Refusal { file: at.0, line: at.1, name: "made-twice", text, site: crate::mutate::site_at(file!(), line!()) };
+                if !crate::mutate::is_muted(r.site) { x.r.refusals.push(r); }
             }
         }
     }

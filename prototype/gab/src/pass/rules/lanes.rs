@@ -28,8 +28,8 @@ pub fn check(x: &mut Cx) {
             let mut w = Lanes::new(x, &f);
             w.scopes_of_atomics();
             w.go(f.body.as_deref().map_or(&[][..], |b| b), GRID);
-            for (l, n, t) in w.found {
-                x.r.refuse(&f.d, l, n, t);
+            for (l, n, t, site) in w.found {
+                x.r.refuse_site(&f.d, f.d.at.1 + l, n, t, site);
             }
             kernel_form(x, &f, kind);
         }
@@ -278,7 +278,7 @@ struct Lanes<'a> {
     left: Level,
     loops: Vec<Level>,
     result: Option<Level>,
-    found: Vec<(usize, Name, String)>,
+    found: Vec<(usize, Name, String, u32)>,
 }
 
 fn names(b: &Bind, all: &mut Vec<Name>) {
@@ -312,8 +312,13 @@ impl<'a> Lanes<'a> {
         let (level, dirty, loops, found) = Default::default();
         Lanes { s: x.s, f, level, wrote, dirty, left: GRID, loops, result, found }
     }
+    #[track_caller]
     fn refuse(&mut self, l: usize, name: Name, text: String) {
-        self.found.push((l, name, text));
+        let loc = std::panic::Location::caller();
+        let site = crate::mutate::site_at(loc.file(), loc.line());
+        if !crate::mutate::is_muted(site) {
+            self.found.push((l, name, text, site));
+        }
     }
     /// The atomics of an array have one scope: that of the group by its part, or that of the grid.
     fn scopes_of_atomics(&mut self) {

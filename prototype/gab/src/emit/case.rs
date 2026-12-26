@@ -598,6 +598,11 @@ impl<'a> Solver<'a> {
 const SLICE_BASES: [i128; 8] = [64, 63, 65, 37, 255, 257, 1000, 3];
 const EXTENT_BASES: [i128; 5] = [13, 29, 7, 17, 11];
 
+/// Seed index of the large gpu-tests case: the first grid slice is sized to
+/// LARGE_TOTAL lanes (200000 groups of 32) instead of a SLICE_BASES entry.
+pub const LARGE_SEED: usize = 9999;
+const LARGE_TOTAL: i128 = 6_400_000;
+
 fn collect_vars(e: &Ex, s: &Solver, out: &mut Vec<(usize, VarKind)>) {
     if let Some(v) = s.var_of(e) {
         if !out.contains(&v) {
@@ -708,7 +713,11 @@ pub fn make_case(p: &Prog, info: &FnInfo, seed_idx: usize, seed: u64) -> Result<
         }
         let is_extent = matches!(var.1, VarKind::Ext(_));
         let bases: &[i128] = if is_extent { &EXTENT_BASES } else { &SLICE_BASES };
-        let base = bases[(seed_idx + *order) % bases.len()];
+        let base = if seed_idx == LARGE_SEED && *order == 0 && !is_extent {
+            LARGE_TOTAL
+        } else {
+            bases[(seed_idx + *order) % bases.len()]
+        };
         *order += 1;
         let v = solver.adjust(var, base).ok_or_else(|| "no length satisfies the bounds".to_string())?;
         env.assign.insert(var, v);
@@ -746,7 +755,8 @@ pub fn make_case(p: &Prog, info: &FnInfo, seed_idx: usize, seed: u64) -> Result<
         grid_dims.push(v as u64);
     }
     let total: u64 = grid_dims.iter().try_fold(1u64, |a, b| a.checked_mul(*b)).ok_or("grid total overflow")?;
-    if total > 2_000_000 {
+    let cap: u64 = if seed_idx == LARGE_SEED { 64_000_000 } else { 2_000_000 };
+    if total > cap {
         return Err(format!("grid total {total} out of range for a test case"));
     }
     let group_arr = matches!(group_expr.as_ref().map(|e| &e.k), Some(K::Arr(_)));

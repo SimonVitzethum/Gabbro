@@ -538,6 +538,7 @@ impl Bor<'_> {
     fn t(&self, e: &Ep) -> T {
         self.s.i(e).ty.clone()
     }
+    #[track_caller]
     fn refuse(&mut self, l: usize, n: Name, text: String) {
         self.r.refuse(&self.d, l, n, text);
     }
@@ -3490,7 +3491,7 @@ fn check_sources(s: &mut Sem, r: &mut Report, face: Di, own: Di, at: Option<(Nam
             let d = s.d(own);
             let text = format!("{} borrows from {n}, {} names no such source", d.name, s.d(face).name);
             match at {
-                Some((file, line)) => r.refusals.push(super::Refusal { file, line, name: "source-missing", text }),
+                Some((file, line)) => { let site = crate::mutate::site_at(file!(), line!()); if !crate::mutate::is_muted(site) { r.refusals.push(super::Refusal { file, line, name: "source-missing", text, site }); } }
                 None => r.refuse_whole(&d, "source-missing", text),
             }
         }

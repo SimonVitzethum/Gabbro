@@ -5,6 +5,9 @@ mod borfuzz;
 mod loanfuzz;
 mod racefuzz;
 mod mixfuzz;
+mod mutate;
+mod mutcheck;
+mod temfuzz;
 mod stackfuzz;
 mod graphfuzz;
 mod sizefuzz;
@@ -185,7 +188,8 @@ fn run() -> bool {
             sums::run(&d, &reader, number(1, 1), number(2, 300) as usize)
         }
         Some("stage") => stage::run(&d, &reader, &args.split_off(1)),
-        Some("emit") | Some("build") | Some("run") | Some("run-tests") | Some("run-fuzz") | Some("run-race-fuzz") | Some("run-mix-fuzz") | Some("run-uninit-fuzz") | Some("gpu-tests") | Some("gpu-one") | Some("run-kernel-fuzz") | Some("run-front-fuzz") | Some("run-check-fuzz") | Some("run-check-fuzz-loanprobe") => {
+        Some("mutate-check") => mutcheck::run(&d, &reader, &args.split_off(1)),
+        Some("emit") | Some("build") | Some("run") | Some("run-tests") | Some("run-fuzz") | Some("run-race-fuzz") | Some("run-mix-fuzz") | Some("run-borrow-temp") | Some("run-uninit-temp") | Some("run-race-temp") | Some("run-mixbig-fuzz") | Some("run-uninit-fuzz") | Some("gpu-tests") | Some("gpu-one") | Some("run-kernel-fuzz") | Some("run-front-fuzz") | Some("run-check-fuzz") | Some("run-check-fuzz-loanprobe") => {
             emit::run(&d, &reader, &args)
         }
         Some("front-fuzz") => {

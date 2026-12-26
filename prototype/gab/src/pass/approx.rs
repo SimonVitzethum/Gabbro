@@ -92,7 +92,7 @@ pub fn run() -> Report {
         shown.push(format!("{name} {one:.2} of the bound, sums of 4, 64, 1024 terms {sums}"));
         if one > 1.0 || sum.iter().any(|x| *x > 1.0) {
             let text = format!("{name}: a bound that no method meets");
-            r.refusals.push(Refusal { file: "SYNTAX", line: 0, name: "bound-not-met", text });
+            r.refusals.push(Refusal { file: "SYNTAX", line: 0, name: "bound-not-met", text, site: 0 });
         }
     }
     r.summary = shown.join("; ");
