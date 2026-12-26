@@ -289,7 +289,7 @@ Several stand in the order of this table, each once [`syntax-error`].
 | `@fresh` | an operation where a right of the language begins |
 | `@field` | read like a field, without parentheses, `xs.len`; costs one step; in a program for a method that gives a field of `self` |
 | `@error(...)` | the bound of an approximate operation (6.3) |
-| `@outside` | what the operation gives or writes is an outside value but for what it `ensures` (19.5) |
+| `@outside` | what the operation gives or writes is an outside value (19.5) |
 
 ### 3.3 Kinds of `declare`
 
@@ -351,7 +351,7 @@ or unique, or that only its module makes it, is an ordinary record of its module
 | guests, loaded code | 18 | - | `world.world` | - | - |
 | kernels | 19.1, 19.2 | `copying` | `offsets`, `appender[T: plain]`, `lane_id`, `group_id`, `grid_id`, `subgroup_id`, `rank` | - | `group_memory[T: zeroable, N: usize]` |
 | dispatch, memory of accelerators | 19.3, 19.4 | `accelerator.queue[D: device_name]`, `accelerator.ticket[K: function, H: type]`, `accelerator.moving[L: type]`, `resources.resources[R: type, N: usize, D: device_name]` | - | `accelerator.launch[K: function, D: device_name, P: LaunchPart]` | - |
-| matrices, images, rays, video, drawing | 19.5, 19.9, 19.10, 20 | - | `texture.image[F: PixelFormat, R: usize]`, `texture.samples[F: PixelFormat]`, `texture.cube[F: PixelFormat]`, `rays.scene`, `video.decoder`, `video.encoder` | `matrix.tile[T: number, R: usize, C: usize]`, `matrix.f6`, `matrix.f6_wide`, `matrix.f4`, `graphics.clip_position`, `graphics.smooth[T: wide[number]]`, `graphics.flat[T: wide[number]]` | - |
+| matrices, images, rays, video, drawing | 19.5, 19.9, 19.10, 20 | - | `texture.image[F: PixelFormat, R: usize]`, `texture.samples[F: PixelFormat]`, `texture.cube[F: PixelFormat]`, `rays.scene`, `video.decoder`, `video.encoder`, `video.stream` | `matrix.tile[T: number, R: usize, C: usize]`, `matrix.f6`, `matrix.f6_wide`, `matrix.f4`, `video.picture`, `graphics.clip_position`, `graphics.smooth[T: wide[number]]`, `graphics.flat[T: wide[number]]` | - |
 <!-- end -->
 
 ### 3.5 Which form for what
@@ -542,7 +542,7 @@ pub const TiB: usize = 1 << 40;
 | `u32 in 0 ..< N` | an integer with a range; the range is part of a type that is written, and what is known of a value goes with the value, so `let mut p = q.head;` is a plain number that may leave the range of `head` (section 22.6) |
 | `f16`, `bf16`, `f32`, `f64` | IEEE 754 binary floating point |
 | `f8`, `f8_wide` | floats of 8 bits, both with `-0.0`: 4 exponent and 3 fraction bits, up to 448, one NaN of each sign and no infinity; 5 and 2, with infinities and NaNs as in IEEE 754; elements of matrices. They implement `number`, not `floating`: elsewhere they are stored, compared and converted |
-| `matrix.f6`, `matrix.f6_wide`, `matrix.f4` | floats of 6 and 4 bits with `-0.0`, without infinities and NaNs: 2 exponent and 3 fraction bits, up to 7.5; 3 and 2, up to 28; 2 and 1, up to 6. The first two take a byte each. Elements of matrices like `f8` (19.5) |
+| `matrix.f6`, `matrix.f6_wide`, `matrix.f4` | floats of 6 and 4 bits with `-0.0`, without infinities and NaNs: 2 exponent and 3 fraction bits, up to 7.5; 3 and 2, up to 28; 2 and 1, up to 6. The first two take a byte each. They implement `number` like `f8`; `float.round_to` gives the largest, with the sign, for what lies beyond it and for a NaN |
 | `flushed[f32]`, of the other floats too | the same numbers with operators that may count a subnormal one as zero (section 6.3) |
 | `vec[T, N]`, `mask[N]` | a vector of `N` lanes; one truth value per lane |
 | `[N]T`, `[]T` | an array of `N` elements; a slice, always behind a borrow or an owner |
@@ -1427,7 +1427,7 @@ their size.
 | Moving forward | a `let mut` borrow is set to a borrow of a part of what it reached, `here = here.child(i) else ...`; the old one ends there | `borrow-conflict` |
 | Results | a result that borrows names its sources, `-> &V from self` or `from a, b`; one that names none lives as long as the program, like a text of the program itself, and a `&mut` always names one; what stands for a function type or for a function of an interface names no more than that does; `from self.text` names what the `&` in the field `text` reaches, and leaves `self` free; a result `N` of an interface names the source for the `N` that contain a borrow | `source-missing` |
 | Parts | where one part of a value, a result or a call is borrowed for writing, no other reaches the same place: `Pair(a: &mut xs[0], b: &mut xs[1])`. Of two indices that are no numbers a call asks `i != j`; in a value or a result they are no such parts, but `xs[0 ..< k]` and `xs[k ..< n]` are. So what a `let` takes apart stays apart | `borrow-conflict` |
-| Size | behind a `&mut` parameter the length, the number of pages and the extents are at every return those of the call | `length-mismatch` |
+| Size | behind a `&mut` parameter the length, the number of pages, the extents and the numbers of a `rays.scene` are at every return those of the call | `length-mismatch` |
 
 **One declaration for both borrows.** Many functions give a part of what they are given, once to read and once to write.
 They are written once, with `&mut?` at the parameter and at the result:
@@ -6931,7 +6931,7 @@ A ticket is linear. What it was given, a loan borrowed or moved into it, is in o
 |---|---|---|---|
 | lent | `lend`, `allocate_slice` | what its right leaves (section 10.5), and dispatch | `dispatch`, `take_back`, `free` |
 | at work | a `dispatch` that succeeds, `run` while it waits | nothing beside the ticket; `done`, `done_until` and `hand_over` leave it there | `wait`, which gives it back, lent, once the work has ended; if `wait` or `run` fails, into quarantine |
-| in quarantine | the work was given up and may still go on | end it with `free`, which waits for nothing; every other use, also a move, is refused [`borrow-conflict`] | `free`: the memory goes back to the system when the work has ended; `queue.reset`: lent again, what was lent for writing with unknown contents |
+| in quarantine | the work was given up and may still go on | end it with `free`, which waits for nothing; every other use, also a move, is refused [`borrow-conflict`] | `free`: the memory goes back to the system when the work has ended; `queue.reset`: lent again, what was lent for writing with unknown contents, a `rays.scene`, `video.decoder` or `video.encoder` as it was made |
 | ended | `take_back`, `free` | use the memory, after `take_back` | |
 
 A loan that was only borrowed for the work keeps its name in quarantine; one that was moved into the ticket has none
@@ -7116,8 +7116,10 @@ That keeps no unit out: the meaning names every answer that is allowed, and each
 | any value of its type | `@outside` | a picture or a stream of a video unit |
 
 In all three a number that comes out of a unit and leads to a place is compared with the length before a program gets
-it or, in the third, before it is an index. So a unit that is wrong, or whose maker tells little of it, makes a wrong
-picture and never an access. A `deterministic` program has the first kind only [`approximate-result`].
+it or, in the third, before it is an index. The comparison is part of the instructions of the row, so no family trusts
+the unit for it. What a unit reads and writes itself is held to the loans by whoever stands before the device (section
+10.5). So a unit that is wrong, or whose maker tells little of it, makes a wrong picture and no access that the program
+has not lent. A `deterministic` program has the first kind only [`approximate-result`].
 
 **Matrices.** A `tile` is the value that the unit takes.
 `matrix.rows::[S, T, U]()`, `columns` and `inner` tell the shape that the family multiplies at once for these types, and
@@ -7185,13 +7187,6 @@ pub fn requantize[S: integer, R: usize, C: usize](
 ) -> tile[S, R, C]
     requires forall j in 0 ..< C: shift[j] > 0 && shift[j] < 63
     costs 32 * R * C;
-/// The nearest value, of two the even one; the largest, with the sign of x, for what lies beyond it and for a NaN.
-pub fn to_f4(x: f32) -> f4;
-pub fn to_f6(x: f32) -> f6;
-pub fn to_f6_wide(x: f32) -> f6_wide;
-pub fn from_f4(x: f4) -> f32;
-pub fn from_f6(x: f6) -> f32;
-pub fn from_f6_wide(x: f6_wide) -> f32;
 // gabbro/texture.gab
 pub union Filter { nearest; linear; }
 pub union Edge { clamp; repeat; mirror; zero; }
@@ -7250,8 +7245,8 @@ pub fn clear[F: PixelFormat](target: &mut image[F, 2], value: [4]f32) on batch;
     uv: vec[f32, R],
     level: f32
 ) -> texel[F];
-/// `sample` with the mean of up to `most` samples along the longer of across and down, for surfaces seen from the side;
-/// the level is that of the shorter one, or higher where more samples would be needed.
+/// `sample` with up to `most` samples along the longer of across and down, for surfaces seen from the side; how many
+/// and with which weights is open. The level is that of the shorter one, or higher where more samples would be needed.
 @error(inputs: target.texel_bits) pub fn sample_along[F: PixelFormat](
     t: &image[F, 2],
     s: &Sampler,
@@ -7260,14 +7255,15 @@ pub fn clear[F: PixelFormat](target: &mut image[F, 2], value: [4]f32) on batch;
     down: vec[f32, 2],
     most: u32 in 1 ..= 16
 ) -> texel[F];
-/// Each of the four texels counts as 1 where `reference < texel`, else 0, and these are filtered: how much light
-/// passes.
+/// Each of the four texels of level 0 counts as 1 where `reference < texel`, else 0, and these are filtered: how much
+/// light passes.
 @error(inputs: target.texel_bits) pub fn sample_nearer[F: PixelFormat](
     t: &image[F, 2],
     s: &Sampler,
     uv: vec[f32, 2],
     reference: f32
-) -> f32;
+) -> f32
+    requires F == .d16 || F == .d32;
 /// The first channel of the four texels around uv.
 @error(inputs: target.texel_bits) pub fn gather[F: PixelFormat](
     t: &image[F, 2],
@@ -7417,32 +7413,44 @@ no test of its own: `nearest` ensures a number below `scene.triangles`, and the 
 long.
 
 **The scene.** A `rays.scene` is one piece of memory of the device with *parts* and *places*. A part is a set of
-triangles or of boxes, built from arrays; a place puts a part somewhere, turned and scaled, and many places may name one
-part. All lies in one loan, so nothing in it can name memory that has ended. Only the functions of this module see how
-it is laid out. `build` makes a part anew, `move_part` keeps its tree and takes other corners, which is faster to do and
-slower to search; `arrange` sets the places and comes after both. A search in a scene whose `arrange` is missing or
-older than a part is as safe as any other, and its answer an outside value.
+triangles or of boxes, built from arrays; a place puts a part somewhere, turned and scaled, and many places may name
+one part. All lies in one loan, so nothing in it can name memory that has ended. Only the functions of this module see
+how it is laid out. `build` makes a part anew, `move_part` keeps its tree and takes other corners, which is faster to
+do and slower to search; `arrange` sets the places and comes after both: where it is missing or older than a part, a
+search meets what was there before, or nothing. In a new scene nothing is met, nor in one that `queue.reset` gives
+back: a tree that was written in part is never searched.
 
 **Numbers.** The triangles are counted through all parts, those of part 0 first, each part with the room that it was
-created with; `create` fixes these numbers, like the length of a slice. So one array describes the surfaces of a whole
-scene, and one comparison of lengths covers every hit.
+created with. `create` fixes these numbers, like the length of a slice, and the program knows them without reading
+memory of the device. So one array describes the surfaces of a whole scene, and one comparison of lengths covers every
+hit.
 
 **What a hit is.** The two units of two makers do not agree on every ray: at an edge one finds the left triangle, one
-the right. The meaning admits both. `@error(inputs: n)` says here that the answer is the exact one for a ray and corners
-of which each coordinate is at most `2^-n` of the largest amount in both away, with one place for each corner that
-several triangles share: so no ray passes between two triangles that share an edge, and which of them it meets stays
-open, as does which of two at one distance. `target.ray_bits` is `n` for the family. What is open is a number, a
-distance or a hit instead of a miss close to an edge, never an access.
+the right. The meaning admits both. `@error(inputs: n)` says here that the answer is the exact one for a ray and
+corners that are a little different: each coordinate of the direction by at most `2^-n` of its largest one; each of the
+origin and of a corner, and each number of a matrix, by at most `2^-n` of the largest amount among origin and corners,
+before and after the place has moved them. A corner that several triangles of a part name is moved once for all of
+them. So no ray passes between two triangles of one part that share an edge, and which of them it meets stays open, as
+does which of two at one distance. `target.ray_bits` is `n` for the family. What is open is a number, a distance or a
+hit instead of a miss close to an edge, never an access.
 
-**A choice for each candidate.** `scene.search(&ray, mask, |c| ...)` asks a function about what the ray meets, in any
-order, and some candidates more than once: leaves with holes, or shapes that a program computes itself in the boxes of a
-part. It gives the distance of the hit, or `.none` to let the ray pass. It captures by `&` only and changes nothing
-[`kernel-form`], so how often it runs does not show.
+A ray with a coordinate that is not finite, a direction of zero, a `least` below 0 or one above `most` meets nothing.
+The instructions of the row test this before the unit gets the ray, except what the checker has decided. Whether a hit
+at exactly `least` or `most` counts is open.
+
+**A choice for each candidate.** `scene.search(&ray, mask, |c| ...)` asks a function `(c: &Hit) -> optional[f32]` about
+what the ray meets, in any order, and each at most twice: leaves with holes, or shapes that a program computes itself
+in the boxes of a part. `.none` lets the ray pass. For a triangle any number accepts it, at `c.distance`; for a box the
+number is the distance of the hit, and one outside the box or outside `least` to `most` counts as `.none`. A unit
+leaves out what lies behind a hit that it has, and where the function answers a second time otherwise, either answer
+may count. It captures by `&` only, changes nothing and cannot fail, and the scope inside it is `.lane`
+[`kernel-form`]: so how often it runs does not show.
 
 **Lanes that part ways.** After a hit each lane goes on with another surface, and a subgroup takes one step for each
 kind. `lane.regroup(key)` lets the device put lanes with equal keys together before they go on; a family without that
-ability does nothing. A lane keeps its place and all its values, so no result changes. A kernel that calls it uses
-`lane` and neither `group` nor `subgroup` [`kernel-form`].
+ability does nothing. A lane keeps its place and all its values, so no result changes. A kernel that calls it has
+neither `group:` nor `subgroup:` in its header, uses `lane` alone of the names of section 19.1, and no operation that
+needs lanes together [`kernel-form`].
 
 ```gabbro
 // gabbro/rays.gab
@@ -7468,51 +7476,46 @@ pub record Place {
 /// Nothing between `least` and `most`.
 pub record Missed;
 /// A scene with rooms[p] triangles or boxes in part p, and up to `places` places. Nothing is in it yet.
-/// More than 1 << 31 triangles are OutOfMemory.
+/// More triangles in all or in one part, or more places, than the device can hold are OutOfMemory.
 @fresh pub fn create[D: device_name](
     queue: &accelerator.queue[D],
-    rooms: &[]u32,
+    rooms: &[]usize,
     places: usize
 ) -> lent[scene, D, .read_write] else OutOfMemory
     requires rooms.len > 0 && places > 0
-    ensures result.parts == rooms.len && result.places == places && result.serves(queue.device)
+    ensures result.rooms.len == rooms.len && result.places == places && result.serves(queue.device)
+    ensures forall p in 0 ..< rooms.len: result.rooms[p] == rooms[p]
+    ensures result.triangles == sum_of(p in 0 ..< rooms.len: rooms[p])
     uses allocate;
-@field pub fn scene.parts(self: &scene) -> usize;
+/// How many triangles or boxes each part has room for.
+@field pub fn scene.rooms(self: &scene) -> &[]usize from self;
 @field pub fn scene.places(self: &scene) -> usize;
 /// The sum of all rooms.
 @field pub fn scene.triangles(self: &scene) -> usize ensures result <= 1 << 31;
-/// The first number of a part, and how many it has room for.
-pub fn scene.first(self: &scene, part: usize) -> usize requires part < self.parts;
-pub fn scene.room(self: &scene, part: usize) -> usize requires part < self.parts;
 /// A triangle that names no corner, or one whose corner is not finite, is never met.
 pub fn build(target: &mut scene, part: usize, corners: &[][3]f32, triangles: &[][3]u32) on batch
-    requires part < target.parts && triangles.len <= target.room(part)
-    ensures target.parts == old(target.parts) && target.places == old(target.places)
-    ensures target.triangles == old(target.triangles);
+    requires part < target.rooms.len && triangles.len <= target.rooms[part];
 /// The least and the greatest corner of each box.
 pub fn build_boxes(target: &mut scene, part: usize, boxes: &[][2][3]f32) on batch
-    requires part < target.parts && boxes.len <= target.room(part)
-    ensures target.parts == old(target.parts) && target.places == old(target.places)
-    ensures target.triangles == old(target.triangles);
-/// The triangles of the last `build` with other corners.
+    requires part < target.rooms.len && boxes.len <= target.rooms[part];
+/// The triangles of the last `build` with other corners; a part that has none stays as it is. A triangle that names no
+/// corner now or did not at the `build` is never met, nor one with a corner that is or was not finite.
 pub fn move_part(target: &mut scene, part: usize, corners: &[][3]f32) on batch
-    requires part < target.parts
-    ensures target.parts == old(target.parts) && target.places == old(target.places)
-    ensures target.triangles == old(target.triangles);
+    requires part < target.rooms.len;
 /// A place that names no part, or whose matrix has no inverse, is empty.
-pub fn arrange(target: &mut scene, places: &[]Place) on batch
-    requires places.len <= target.places
-    ensures target.parts == old(target.parts) && target.places == old(target.places)
-    ensures target.triangles == old(target.triangles);
+pub fn arrange(target: &mut scene, places: &[]Place) on batch requires places.len <= target.places;
 /// The nearest triangle; boxes are passed over.
 @error(inputs: target.ray_bits) pub fn scene.nearest(self: &scene, ray: &Ray, mask: u8) -> Hit else Missed
     ensures result.triangle as usize < self.triangles && result.place as usize < self.places
-    costs 400 + 200 * self.triangles;
+    costs 400 + 200 * self.places * (1 + self.triangles);
 /// Whether there is any triangle, for shadows.
 @error(inputs: target.ray_bits) pub fn scene.blocked(self: &scene, ray: &Ray, mask: u8) -> bool
-    costs 400 + 200 * self.triangles;
-/// The nearest of those for which `take` gives a distance between `least` and `most`. A candidate that is a box has the
-/// distance at which the ray enters it, and u and v are 0.
+    costs 400 + 200 * self.places * (1 + self.triangles);
+/// Whether there is anything that `take` accepts.
+@error(inputs: target.ray_bits) pub fn scene.blocked_by[F: function](self: &scene, ray: &Ray, mask: u8, take: F) -> bool
+    costs 400 + (200 + 2 * costs_of::[F]()) * self.places * (1 + self.triangles);
+/// The nearest hit that `take` accepts. For a box `c.distance` is where the ray enters it, u and v are 0 and front is
+/// false.
 @error(inputs: target.ray_bits) pub fn scene.search[F: function](
     self: &scene,
     ray: &Ray,
@@ -7520,7 +7523,7 @@ pub fn arrange(target: &mut scene, places: &[]Place) on batch
     take: F
 ) -> Hit else Missed
     ensures result.triangle as usize < self.triangles && result.place as usize < self.places
-    costs 400 + (200 + costs_of::[F]()) * self.triangles;
+    costs 400 + (200 + 2 * costs_of::[F]()) * self.places * (1 + self.triangles);
 // gabbro/core.gab, continued
 pub fn lane_id.regroup(self: &lane_id, key: u32);
 ```
@@ -7531,26 +7534,36 @@ Units for video take a stream or pictures and give the other. No body stands beh
 many right streams an encoder makes; what they write is an *outside value*, and `@outside` marks it. A program needs the
 ability, `needs .video_decode(.av1)`, or asks the device with `accelerator.has`.
 
-A decoder is memory of the device that holds the pictures to which later ones refer. A stream comes from outside and may
-be anything: the unit reads `source` and its own memory, writes the two images and `state`, and nothing else is in its
-reach. `video.encode` never writes behind `target`; `made.bytes` is compared with its length before the program sees it.
-`video.motion` tells for each square of 4 texels where it was in the picture before; a program that relies on it for
-more than a picture tests it.
+A decoder is memory of the device that holds the pictures to which later ones refer. They are zeros at first, so a
+stream that refers to one that it never sent shows zeros. A stream comes from outside and may be anything.
+`video.read_headers` takes one picture with its headers apart on the processor, in Gabbro, and `video.decode` gets what
+it found, as the drivers of all makers want it. The unit reads `source` and its own memory, writes the two images and
+`state`, and nothing else is in its reach; a stream or an image with other extents than the decoder leaves the images
+as they were and sets `broken`.
 
-`packing.unpack` is a function with a body like any other, exact on every device: a block that is broken is zeros.
+`video.encode` never writes behind `target`; `made.bytes` is an outside value like the rest, so a program compares it
+with `target.len` before it takes that part. `video.motion` tells for each square of 4 by 4 texels where it was in the
+picture before; a square for which `moved` has no place is left out, a place without a square is zero.
+
+`packing.unpack` is exact on every device. A block is broken if its end lies before that of the block before or beyond
+`source`, if it is not well formed by the text of its packing, or if it gives more than `block` bytes. The ends are
+compared before a unit gets them. What a block does not fill of its `block` bytes is zeros, and a broken one is zeros
+as a whole. A unit has a row only where its answer is this one for broken blocks too.
 
 ```gabbro
 // gabbro/video.gab
 pub union Coding { h264; h265; av1; vp9; jpeg; }
-pub record Decoded { pub bytes: u32; pub shown: bool; pub broken: bool; }
-pub record Encoded { pub bytes: u32; pub whole: bool; }
+pub union NotOpened { unsupported; no_memory; }  // The device has no unit for this coding or these extents
+pub record Broken;
+pub layout Decoded { bytes: u32 at 0; shown: u32 at 4; broken: u32 at 8; }  // 0 is no
+pub layout Encoded { bytes: u32 at 0; whole: u32 at 4; }
 /// For pictures of these extents, rows and columns, with 8 or 10 bits; `kept` earlier ones stay at hand.
 @fresh pub fn open_decoder[D: device_name](
     queue: &accelerator.queue[D],
     coding: Coding,
     extents: [2]usize,
     kept: usize
-) -> lent[decoder, D, .read_write] else OutOfMemory
+) -> lent[decoder, D, .read_write] else NotOpened
     requires kept <= 16
     uses allocate;
 @fresh pub fn open_encoder[D: device_name](
@@ -7558,16 +7571,22 @@ pub record Encoded { pub bytes: u32; pub whole: bool; }
     coding: Coding,
     extents: [2]usize,
     bits_each_second: u64
-) -> lent[encoder, D, .read_write] else OutOfMemory
+) -> lent[encoder, D, .read_write] else NotOpened
     uses allocate;
+pub fn new_stream(coding: Coding) -> stream;
+/// `source` holds exactly one picture with its headers.
+pub fn read_headers(stream: &mut stream, source: &[]u8) -> picture else Broken
+    costs 4000 + 64 * source.len;
 /// One picture: its brightness, and at half the size its two colors.
 @outside pub fn decode[F: texture.PixelFormat, G: texture.PixelFormat](
     decoder: &mut decoder,
+    picture: picture,
     source: &[]u8,
     bright: &mut texture.image[F, 2],
     color: &mut texture.image[G, 2],
     state: &mut Decoded
-) on batch;
+) on batch
+    requires F == .r8 && G == .rg8 || F == .r16 && G == .rg16;
 @outside pub fn encode[F: texture.PixelFormat, G: texture.PixelFormat](
     encoder: &mut encoder,
     bright: &texture.image[F, 2],
@@ -7576,7 +7595,7 @@ pub record Encoded { pub bytes: u32; pub whole: bool; }
     target: &mut []u8,
     made: &mut Encoded
 ) on batch
-    ensures made.bytes as usize <= target.len;
+    requires F == .r8 && G == .rg8 || F == .r16 && G == .rg16;
 /// How far each square has moved, rows and columns in quarters of a texel.
 @outside pub fn motion[F: texture.PixelFormat](
     before: &texture.image[F, 2],
@@ -7584,8 +7603,8 @@ pub record Encoded { pub bytes: u32; pub whole: bool; }
     moved: &mut view[[2]i16, 2]
 ) on batch;
 // gabbro/packing.gab
-pub union Packing { deflate; lz4; snappy; }
-pub record Unpacked { pub bytes: u32; pub whole: bool; }
+pub union Packing { deflate; lz4; snappy; }  // Raw deflate, a block of lz4, raw snappy: no frame, no checksum
+pub layout Unpacked { bytes: u32 at 0; whole: u32 at 4; }
 /// Block i lies in source before ends[i] and behind the block before, and its bytes go to target from i * block on.
 pub fn unpack(source: &[]u8, ends: &[]u32, packing: Packing, block: usize, target: &mut []u8, made: &mut []Unpacked)
     on batch
@@ -8612,7 +8631,7 @@ proved.
 | `code.load`, `publish`, `code.build` | cells with the executable flag | derived, calls into them X5 |
 | exact floats | arithmetic of IEEE 754 | X10 |
 | `approx`, `..._approx`, `texture.sample`, `rays` | an outside choice within a bound, tested by the reference | X17 |
-| `video` | an outside choice among all values of the type | X17 |
+| `video` | a device to which the images are lent for writing; what it writes is the outside's choice | derived, as other devices |
 | `offsets`, `place`, `appender` | cells per block; `rmw` add for `appender` | derived |
 | `vec`, `mask` | operations on several registers | X11, or lane by lane without speed |
 | `on grid`, barriers, subgroups, scoped atomics | contexts per lane, group cells, a barrier of a scope | X12 |
@@ -8682,7 +8701,7 @@ runs and which a row of section 24.1 replaces by instructions.
 | `matrix.*` | the units for tiles | machine | body; the units X17 |
 | `rays.*` | the units for rays | right: only they see how a scene is laid out; machine | body; the units X17 |
 | `packing.*` | the units that unpack | machine | body |
-| `video.*` | the units for video | machine | an outside choice X17 |
+| `video.*` | the units for video | machine | a device program; `read_headers` body |
 | `texture.*`, `graphics.*` | the units for images and drawing | machine | X17 |
 <!-- end -->
 
@@ -8883,8 +8902,9 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
   *The clock inside a kernel*: lanes would read it in no order; `accelerator.write_time` stands between the kernels of a
   batch.
 - *Numbers of a block that share one scale, views with another order of elements*: a kernel multiplies out, or copies.
-- *Undocumented units of an accelerator* have a row only where they do no more than read what is lent to them and what
-  they answer is compared (section 19.5); any other is reached through the vendor's own component. *Equal lanes of one
+- *Undocumented units of an accelerator* have a row only where they reach nothing but what is lent to them for this work
+  and what they answer is compared or an outside value (section 19.5); any other is reached through the vendor's own
+  component. *Equal lanes of one
   vector, SHA-1, SM3 and SM4* have no row: a program writes them.
 - *Drawing beyond section 20*: a kernel makes or divides geometry before `p.indirect` draws it, not a stage; a fragment
   stage for each sample, an exchange between the four pixels of a square beside `across` and `down`, and the way
@@ -8892,6 +8912,10 @@ There is no assembly in Gabbro and no intrinsic of a compiler. These tasks have 
 - *Orders between running groups* beside `grid.barrier`, `grid.scan_add` and `reserve_in_order`: groups need not run at
   the same time. *Clusters of groups that read each other's memory*, which one maker has: a larger group, or memory of
   the device.
+- *Rays through a scene that moves within one picture, through curves, and tables of holes in a triangle*: several
+  scenes, boxes with `search`, and its function. *Images of which only a part is in memory*: a table of images. *Packing
+  data by a unit, and sums that the network between devices computes*: kernels. *Units that only run a whole network of
+  layers*: a device with questions (section 12.3).
 - *A kernel that starts kernels*: the batch does, with `k.indirect` for as much work as a kernel before it has found,
   and none where that is 0. *Derivatives of a function*: the program writes the function that gives them.
 - *Lists that several contexts change without a lock*: `atomics.chain` and `published` are the two shapes, everything

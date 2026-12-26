@@ -66,7 +66,7 @@ fn draw(
     surfaces: &[]Surface,
     light: &mut view[f32, 2]
 ) on batch
-    requires scene.parts == 1 && triangles.len <= scene.room(0) && places.len <= scene.places
+    requires scene.rooms.len == 1 && triangles.len <= scene.rooms[0] && places.len <= scene.places
     requires surfaces.len == scene.triangles
     requires light.extents[0] <= 16384 && light.extents[1] <= 16384
 {
