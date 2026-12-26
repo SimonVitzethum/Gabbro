@@ -24,7 +24,7 @@ pub fn count_samples(
     bins: &mut lent[[BINS]atomic[u32], board.gpu, .read_write]
 ) else Failed
     requires samples.len % BINS == 0
-    uses device board.gpu, wait event, machine
+    uses device board.gpu, wait event, machine, dispatch samples, dispatch bins
 {
     histogram.run(queue, samples, bins, until: time.milliseconds(100).from_now())?;
 }

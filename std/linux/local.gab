@@ -35,7 +35,9 @@ layout Head { size: u64 at 0; level: u32 at 8; kind: u32 at 12; }
 layout Ends { first: u32 at 0; second: u32 at 4; }
 
 /// Two ends that belong together; one of them is given to another program with `Local.into_handle`.
-pub fn pair() -> (here: Local, there: Local) else LocalError uses allocate, ask host.system {
+pub fn pair() -> (here: Local, there: Local) else LocalError
+    uses allocate, ask calls.close, ask calls.pair
+{
     let mut page = pages.allocate(1)?;
     defer page.free();
     calls.pair(FAMILY, KIND, 0, &mut page)?;
@@ -49,7 +51,7 @@ pub fn pair() -> (here: Local, there: Local) else LocalError uses allocate, ask 
 
 /// An end that the program was given, `Handle.handed` or one that arrived.
 @ends pub fn Local.of(socket: files.Handle) -> Local else LocalError
-    uses allocate, ask host.system
+    uses allocate, ask calls.close
 {
     defer else socket.close();
     let data = pages.allocate(16)?;
@@ -63,12 +65,12 @@ pub fn pair() -> (here: Local, there: Local) else LocalError uses allocate, ask 
     return self.socket;
 }
 
-@ends pub fn Local.close(self: Local) uses ask host.system { self.into_handle().close(); }
+@ends pub fn Local.close(self: Local) uses ask calls.close { self.into_handle().close(); }
 
 /// One message with `bytes` and one more owner of each of `files`, which stay open here too.
 pub fn Local.send(self: &mut Local, bytes: &[]u8, handed: &[]&files.Handle, until: deadline) else LocalError
     requires bytes.len > 0 && bytes.len <= MOST_BYTES && handed.len <= MOST_FILES
-    uses wait event, ask host.system, of ready
+    uses wait event, of ready, of ready.Waiting, ask calls.hand_over
 {
     let size = size_of::[Head]() + 4 * handed.len;
     loop bounded until {
@@ -94,7 +96,7 @@ pub fn Local.receive(
     handed: &mut List[files.Handle],
     until: deadline
 ) else LocalError
-    uses allocate, wait event, ask host.system, of ready
+    uses allocate, wait event, of ready, of ready.Waiting, ask calls.take_over, ask calls.accept, ask calls.close
 {
     handed.reserve(MOST_FILES)?;
     target.reserve(MOST_BYTES)?;
@@ -144,7 +146,9 @@ fn put_name(page: &mut pages, name: &[]u8) -> usize else LocalError
     return name.len + 3;
 }
 
-pub fn Local.open(name: &[]u8) -> Local else LocalError uses allocate, wait event, ask host.system {
+pub fn Local.open(name: &[]u8) -> Local else LocalError
+    uses allocate, wait event, ask calls.close, ask calls.connect, ask calls.socket
+{
     let number = calls.socket(FAMILY, KIND, 0)?;
     let mut made = Local.of(files.given(number))?;
     defer else made.close();
@@ -154,7 +158,9 @@ pub fn Local.open(name: &[]u8) -> Local else LocalError uses allocate, wait even
 }
 
 /// Listens under a name in the file system, which must be free; `files.remove` takes it away again.
-pub fn Door.open(name: &[]u8) -> Door else LocalError uses allocate, ask host.system {
+pub fn Door.open(name: &[]u8) -> Door else LocalError
+    uses allocate, ask calls.bind, ask calls.close, ask calls.listen, ask calls.socket
+{
     let mut page = pages.allocate(1)?;
     defer else page.free();
     let number = calls.socket(FAMILY, KIND, 0)?;
@@ -167,7 +173,7 @@ pub fn Door.open(name: &[]u8) -> Door else LocalError uses allocate, ask host.sy
 }
 
 pub fn Door.accept(self: &mut Door, until: deadline) -> Local else LocalError
-    uses allocate, wait event, ask host.system, of ready
+    uses allocate, wait event, of ready, of ready.Waiting, ask calls.take_over, ask calls.accept, ask calls.close
 {
     loop bounded until {
         let number = calls.accept(self.socket.number, &mut self.page, 0x8_0800) else e {
@@ -178,7 +184,7 @@ pub fn Door.accept(self: &mut Door, until: deadline) -> Local else LocalError
     } else fail .timeout(Timeout());
 }
 
-@ends pub fn Door.close(self: Door) uses ask host.system {
+@ends pub fn Door.close(self: Door) uses ask calls.close {
     self.socket.close();
     self.page.free();
 }

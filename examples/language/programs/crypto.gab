@@ -85,17 +85,12 @@ pub fn sha256(data: &[]u8) -> [32]u8 requires data.len <= 1 << 20 {
     return digest;
 }
 
-/// A left rotation of a secret word by a plain count, by shifts.
-fn rotl_secret(x: secret[u32], n: u32) -> secret[u32] {
-    return (x <<% n) | (x >> (32 -% n));
-}
-
 /// A quarter of a quarter round: word `to` grows by word `from`, and what it changes in word `other` is turned.
 fn mix(state: &mut [16]secret[u32], to: usize, from: usize, other: usize, by: u32)
     requires to < 16 && from < 16 && other < 16 && by > 0 && by < 32
 {
     state[to] = state[to] +% state[from];
-    state[other] = rotl_secret(state[other] ^ state[to], by);
+    state[other] = bits.rotate_left(state[other] ^ state[to], by);
 }
 
 /// One ChaCha20 quarter round on four words of the state.

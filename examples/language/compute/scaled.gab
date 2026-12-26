@@ -14,7 +14,7 @@ pub fn run_on_device(
     y: &mut lent[[]f32, board.gpu, .read_write]
 ) else Failed
     requires x.len == y.len
-    uses machine, wait event
+    uses machine, wait event, dispatch x, dispatch y
 {
     add_scaled.run(queue, a: 2.0, x, y, until: time.milliseconds(50).from_now())?;
 }

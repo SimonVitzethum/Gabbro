@@ -34,7 +34,8 @@ pub fn product(
     requires starts.len == y.len + 1 && columns.len == values.len
     requires forall r in 0 ..< starts.len: starts[r] as usize <= values.len
     requires forall k in 0 ..< columns.len: columns[k] as usize < x.len
-    uses device board.gpu, wait event, machine
+    uses device board.gpu, wait event, machine, dispatch starts, dispatch columns, dispatch values, dispatch x,
+        dispatch y
 {
     let limit = time.seconds(1).from_now();
     multiply.run(queue, starts, columns, values, x, y, until: limit)?;
@@ -54,7 +55,8 @@ pub fn repeat(
     requires starts.len == y.len + 1 && columns.len == values.len && columns.serves(queue.device)
     requires forall r in 0 ..< starts.len: starts[r] as usize <= values.len
     requires forall k in 0 ..< columns.len: columns[k] as usize < x.len
-    uses device board.gpu, wait event, machine, allocate
+    uses device board.gpu, wait event, machine, allocate, dispatch starts, dispatch columns, dispatch values,
+        dispatch x, dispatch y
     needs .copies_exactly(board.gpu)
 {
     let limit = time.seconds(1).from_now();
