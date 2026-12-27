@@ -20,6 +20,7 @@ mod condfuzz;
 mod edges;
 mod passes;
 mod prof;
+mod crates;
 mod expect;
 mod facts;
 mod forms;
@@ -192,6 +193,7 @@ fn run() -> bool {
             let number = |i: usize, other| args.get(i).and_then(|x: &String| x.parse().ok()).unwrap_or(other);
             sums::run(&d, &reader, number(1, 1), number(2, 300) as usize)
         }
+        Some("check") => emit::driver::check_crate(&d, &reader, &args[1..]),
         Some("stage") => stage::run(&d, &reader, &args.split_off(1)),
         Some("mutate-check") => mutcheck::run(&d, &reader, &args.split_off(1)),
         Some("header-run") | Some("gen-texts") => { let a: Vec<&str> = std::iter::once(args[0].as_str()).chain(args[1..].iter().map(String::as_str)).collect(); headermut::run(&d, &reader, &a) }

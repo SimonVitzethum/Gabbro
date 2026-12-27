@@ -1,0 +1,3 @@
+pub record Cap { idx: usize; invariant idx < 2; }
+pub fn mk() -> Cap { return Cap(idx: 0); }
+pub fn read(a: &[2]u8, c: &Cap) -> u8 { return a[c.idx]; }

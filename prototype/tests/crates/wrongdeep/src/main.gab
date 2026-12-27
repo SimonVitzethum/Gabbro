@@ -1,0 +1,3 @@
+use shows.deep;
+fn main() -> u8 on start { return deep.deepf(); }
+declare app: domain(memory: 8 * MiB);

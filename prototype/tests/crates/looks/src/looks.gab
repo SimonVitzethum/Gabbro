@@ -1,0 +1,3 @@
+use shelf;
+
+pub fn one() -> u32 { return shelf.ONE; }

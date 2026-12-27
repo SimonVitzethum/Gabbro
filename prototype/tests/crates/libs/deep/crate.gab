@@ -1,0 +1,1 @@
+declare deep: crate(library: "deep");

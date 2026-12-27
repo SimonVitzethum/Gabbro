@@ -1,0 +1,17 @@
+use net.records;
+use report;
+use counts;
+use sums.sum;
+
+const TRACE: bool = target.flag("trace", default: false);
+
+when TRACE { fn level() -> u8 ensures result <= 40 { return 40; } } else { fn level() -> u8 ensures result <= 40 { return 0; } }
+
+declare app: domain(memory: 8 * MiB);
+
+/// The report counts into the same library: its table is one, reached on two ways.
+fn main() -> u8 on start {
+    records.note(2);
+    report.write(3);
+    return if sum(records.seen(), counts.seen()) == 4 { level() } else { 99 }
+}

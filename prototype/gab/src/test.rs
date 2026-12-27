@@ -165,6 +165,63 @@ fn buildcheck(d: &Doc, reader: &Arc<Reader>) -> bool {
     good
 }
 
+/// Crates (21.5): each command in a process of its own, for a process reads one crate.
+fn crates() -> bool {
+    let bin = std::path::Path::new("prototype/emit-out/crates");
+    let run = |args: &[&str]| {
+        let mut c = std::process::Command::new(std::env::current_exe().expect("its own path"));
+        let out = c.args(args).output().expect("a run");
+        (out.status.success(), String::from_utf8_lossy(&out.stdout).into_owned() + &String::from_utf8_lossy(&out.stderr))
+    };
+    let mut good = true;
+    let mut say = |what: &str, ok: bool, text: &str| {
+        println!("crate {what}: {}", if ok { "as expected".to_string() } else { format!("WRONG: {text}") });
+        good &= ok;
+    };
+    for p in ["app/crates/tallies", "app/crates/report", "app"] {
+        let (ok, text) = run(&["check", &format!("{FOLDER}crates/{p}")]);
+        say(&format!("check {p}"), ok, &text);
+    }
+    let app = format!("{FOLDER}crates/app");
+    let ends = |name: &str| std::process::Command::new(bin.join(name)).status().ok().and_then(|s| s.code());
+    // Without the flag, then with it: the two programs, their dependencies and what `when` chooses.
+    for (flags, code) in [(vec![], 0), (vec!["--flag", "trace"], 40)] {
+        let to = bin.to_string_lossy().into_owned();
+        let (ok, text) = run(&[vec!["build", &app, "-o", &to], flags.clone()].concat());
+        let codes = (ends("main"), ends("tool"));
+        say(&format!("build app {}", flags.join(" ")), ok && codes == (Some(code), Some(7)), &format!("{codes:?} {text}"));
+    }
+    let flags = format!("{FOLDER}crates/flags");
+    for (on, code) in [(vec![], 21), (vec!["--flag", "trace"], 24), (vec!["--flag", "deep"], 21), (vec!["--flag", "trace", "--flag", "deep"], 164)] {
+        let to = bin.join("flags").to_string_lossy().into_owned();
+        let (ok, text) = run(&[vec!["build", &flags, "-o", &to], on.clone()].concat());
+        say(&format!("build flags {}", on.join(" ")), ok && ends("flags") == Some(code), &format!("{:?} {text}", ends("flags")));
+    }
+    for (p, name) in [
+        ("wrongflag", "declaration-argument: the crate file lists no flag"),
+        ("wrongprivate", "access-private"),
+        ("wronguser", "name-unknown: use shelf"),
+        ("wrongargument", "declaration-argument: `crate` knows no `warnings`"),
+        ("wrongtwo", "declaration-argument: a crate file holds one"),
+        ("wrongcycle", "declaration-cycle"),
+        ("wrongstd", "name-twice"),
+        ("wronglanguage", "name-twice"),
+        ("wrongpath", "name-unknown: `a.b` is no name"),
+        ("wrongeffort", "declaration-argument: the efforts"),
+        ("wrongpolicy", "declaration-argument: a policy"),
+        ("wronglayout", "declaration-argument: the crate file lists no flag"),
+        // Two types of one name, and one of a library with two sets of flags.
+        ("wrongtype", "type-mismatch"),
+        ("wrongflags", "type-mismatch"),
+        ("wrongdeep", "access-private"),
+        ("wrongimplement", "tool-model"),
+    ] {
+        let (ok, text) = run(&["check", &format!("{FOLDER}crates/{p}")]);
+        say(p, !ok && text.contains(name), &text);
+    }
+    good
+}
+
 /// The refusals of the table that neither a test nor an example of the document provokes.
 fn without_test<'a>(d: &'a Doc, met: &BTreeSet<Name>) -> (usize, Vec<&'a str>) {
     let (table, _) = d.marked("refusals").expect("the table of the refusals");
@@ -232,7 +289,7 @@ pub fn run(d: &Doc, reader: &Arc<Reader>, asked: &[String]) -> bool {
         (files(), stage.map(|t| t.join().expect("the refusals")).unwrap_or_default())
     });
     done.iter().flat_map(|o| &o.lines).for_each(|l| println!("{l}"));
-    let good = done.iter().all(|o| o.good) && (asked.is_empty() && buildcheck(d, reader) || !asked.is_empty());
+    let good = done.iter().all(|o| o.good) && (asked.is_empty() && { let b = buildcheck(d, reader); crates() && b } || !asked.is_empty());
     if asked.is_empty() {
         let mut met: BTreeSet<Name> = done.iter().flat_map(|o| o.met.iter().copied()).collect();
         met.extend(expect::of_document(&d.text).iter().map(|m| m.name));

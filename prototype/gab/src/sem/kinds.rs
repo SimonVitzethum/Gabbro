@@ -42,7 +42,10 @@ impl Sem {
             let after = t.split_once("policy(")?.1.split_once(&format!("{word}:"))?.1.to_string();
             after.replace('_', "").split(|c: char| !c.is_ascii_digit()).next()?.parse().ok()
         };
-        self.m(m).d.values().map(|d| self.d(*d)).filter(|d| d.kind == "declare").find_map(|d| of(&d))
+        self.m(m).d.values().map(|d| self.d(*d)).filter(|d| d.kind == "declare").find_map(|d| of(&d)).or_else(|| {
+            // A library has no policy: its crate file says its efforts.
+            crate::crates::current().and_then(|p| p.effort(self.m(m).name, word))
+        })
     }
     /// The declaration of a named type; one of `std.core` is found by its name too.
     fn decl_of(&self, t: &T) -> Option<(Di, Arc<Decl>)> {

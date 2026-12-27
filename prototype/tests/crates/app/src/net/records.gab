@@ -1,0 +1,6 @@
+use net.records.table;
+
+/// What the rest of the crate sees; the parts stand in the folder of the same name.
+pub fn note(times: u32) uses of table costs 400 { table.add(times.min(3)); }
+
+pub use net.records.table.seen;

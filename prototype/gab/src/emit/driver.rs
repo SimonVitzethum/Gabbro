@@ -101,7 +101,7 @@ fn base(p: &str) -> String {
 }
 
 fn read_files(files: &[String]) -> Vec<(String, String)> {
-    files.iter().map(|f| (f.clone(), read(f))).collect()
+    files.iter().map(|f| (f.clone(), crate::crates::read(f).unwrap_or_else(|_| read(f)))).collect()
 }
 
 /// Load a program and, unless unchecked, refuse what the checker refuses in
@@ -2435,51 +2435,16 @@ pub fn run_prog(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     }
 }
 
-/// The `.gab` files of a project file: every file under its `source` folder,
-/// or the file itself when the argument is a program file, not a project.
-/// A project file holds one declaration (21.5); nothing in it runs.
-fn project_files(project: &str) -> Result<Vec<String>, String> {
-    let text = std::fs::read_to_string(project).map_err(|e| format!("{project}: {e}"))?;
-    if !text.contains(": project(") {
-        if project.ends_with(".gab") {
-            return Ok(vec![project.to_string()]);
-        }
-        return Err(format!("{project}: not a project file and not a .gab program"));
-    }
-    let root = std::path::Path::new(project).parent().map(|p| p.to_path_buf()).unwrap_or_default();
-    let source = crate::base::rx::rx(r#"source:\s*"([^"]*)""#).cap(&text).map(|c| c.g(1).to_string()).unwrap_or_else(|| ".".into());
-    let src_root = root.join(&source);
-    let project_abs = std::fs::canonicalize(project).unwrap_or_else(|_| std::path::PathBuf::from(project));
-    fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
-        let Ok(rd) = std::fs::read_dir(dir) else { return };
-        let mut entries: Vec<std::path::PathBuf> = rd.flatten().map(|e| e.path()).collect();
-        entries.sort();
-        for p in entries {
-            if p.is_dir() {
-                walk(&p, out);
-            } else if p.extension().is_some_and(|x| x == "gab") {
-                out.push(p);
-            }
-        }
-    }
-    let mut all = vec![];
-    walk(&src_root, &mut all);
-    // The file of the project declaration itself is no module of the program.
-    all.retain(|p| std::fs::canonicalize(p).unwrap_or_else(|_| p.clone()) != project_abs);
-    if all.is_empty() {
-        return Err(format!("{project}: no .gab files under {}", src_root.display()));
-    }
-    Ok(all.iter().map(|p| p.to_string_lossy().into_owned()).collect())
-}
-
-/// `gab build PROJECT-FILE -o BINARY [--release] [--check] [--asan|--tsan]`:
-/// a whole hosted program as one binary. The entry runs on a first context
+/// `gab build CRATE [-o OUT] [--program NAME] [--flag NAME]... [--release] [--check] [--asan|--tsan]`: the
+/// programs of a crate, or the one of a program file, each as one binary; with several, OUT is their folder. The entry runs on a first context
 /// of its computed stack need; a started thread gets the need of its entry.
 /// `--stack-report` at the front of the built binary's arguments prints,
 /// for each entry that ends, its need, its stack and its deepest use.
 pub fn build_prog(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
-    let mut project: Option<String> = None;
+    let mut krate: Option<String> = None;
     let mut out: Option<String> = None;
+    let mut flags: Vec<String> = vec![];
+    let mut only: Option<String> = None;
     let mut release = false;
     let mut check = false;
     let mut unchecked = false;
@@ -2493,6 +2458,14 @@ pub fn build_prog(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
                 i += 1;
                 out = args.get(i).cloned();
             }
+            "--flag" => {
+                i += 1;
+                flags.extend(args.get(i).cloned());
+            }
+            "--program" => {
+                i += 1;
+                only = args.get(i).cloned();
+            }
             "--release" => release = true,
             "--check" => check = true,
             "--simulated-machine" => simulated = true,
@@ -2503,60 +2476,143 @@ pub fn build_prog(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
             _ if a.starts_with("--sanitize=") => sanitize = Some(a["--sanitize=".len()..].to_string()),
             _ if a.starts_with("--") => {
                 eprintln!("build: unknown argument {a}");
-                eprintln!("usage: gab build PROJECT-FILE -o BINARY [--release] [--check] [--asan|--tsan] [--refused-too]");
+                eprintln!("usage: gab build CRATE [-o OUT] [--program NAME] [--flag NAME]... [--release] [--check] [--asan|--tsan] [--refused-too]");
                 return false;
             }
             _ => {
-                if project.is_some() {
-                    eprintln!("build: one project file, not two");
+                if krate.is_some() {
+                    eprintln!("build: one crate, not two");
                     return false;
                 }
-                project = Some(a.clone());
+                krate = Some(a.clone());
             }
         }
         i += 1;
     }
-    let Some(project) = project else {
-        eprintln!("usage: gab build PROJECT-FILE -o BINARY [--release] [--check] [--asan|--tsan] [--refused-too]");
+    let Some(krate) = krate else {
+        eprintln!("usage: gab build CRATE [-o OUT] [--program NAME] [--flag NAME]... [--release] [--check] [--asan|--tsan] [--refused-too]");
         return false;
     };
-    let mut files = match project_files(&project) {
-        Ok(f) => f,
+    let krate = crate::crates::file_of(&krate);
+    let mut all: Vec<(Vec<String>, String)> = vec![];
+    if crate::crates::is_crate(&std::fs::read_to_string(&krate).unwrap_or_default()) {
+        let p = match opened(&krate, &flags) {
+            Ok(p) => p,
+            Err(e) => {
+                eprintln!("{e}");
+                return false;
+            }
+        };
+        if p.programs.is_empty() {
+            eprintln!("{krate}: a crate without programs has nothing to build; `gab check {krate}` checks it");
+            return false;
+        }
+        let asked = |q: &&crate::crates::Program| only.as_ref().is_none_or(|n| *n == q.file || q.file.rsplit('.').next() == Some(n));
+        let list: Vec<_> = p.programs.iter().filter(asked).collect();
+        for q in &list {
+            for on in q.on.iter().filter(|o| *o != HOSTED) {
+                eprintln!("note: {} for {on} is not built: this prototype translates {HOSTED} alone", q.file);
+            }
+        }
+        let list: Vec<_> = list.into_iter().filter(|q| q.on.iter().any(|o| o == HOSTED)).collect();
+        let last = |n: &str| n.rsplit('.').next().unwrap_or(n).to_string();
+        for q in &list {
+            let name = if list.iter().filter(|o| last(&o.file) == last(&q.file)).count() > 1 { q.file.clone() } else { last(&q.file) };
+            let to = match &out {
+                Some(o) if list.len() > 1 => format!("{o}/{name}"),
+                Some(o) => o.clone(),
+                None => name,
+            };
+            all.push((p.module_file(&q.file), to));
+        }
+        if all.is_empty() {
+            eprintln!("build: {krate} has no program for this command");
+            return false;
+        }
+        if let Some(o) = out.as_ref().filter(|_| all.len() > 1) {
+            if let Err(e) = std::fs::create_dir_all(o) {
+                eprintln!("{o}: {e}");
+                return false;
+            }
+        }
+    } else if krate.ends_with(".gab") {
+        if let Some(what) = flags.first().map(|f| format!("--flag {f}")).or(only.map(|p| format!("--program {p}"))) {
+            eprintln!("build: {what} needs a crate file");
+            return false;
+        }
+        let to = out.unwrap_or_else(|| base(&krate).trim_end_matches(".gab").to_string());
+        all.push((vec![krate], to));
+    } else {
+        eprintln!("build: {krate}: no crate file and no .gab program");
+        return false;
+    }
+    let how = How { simulated, check, unchecked, release, sanitize };
+    all.into_iter().fold(true, |good, (files, out)| build_one(d, reader, files, out, &how) && good)
+}
+
+/// The one description of a hosted system that is translated.
+const HOSTED: &str = "platform.linux_x86_64";
+
+/// Reads a crate and those it needs.
+fn opened(file: &str, flags: &[String]) -> Result<&'static crate::crates::Crates, String> {
+    let p = crate::crates::load(file, flags)?;
+    p.notes.iter().for_each(|n| eprintln!("note: {n}"));
+    Ok(p)
+}
+
+/// `gab check CRATE`: every module below the source root, each program with what it reaches, then what no program
+/// reaches; a library whole.
+pub fn check_crate(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
+    let [file] = args else {
+        eprintln!("usage: gab check CRATE");
+        return false;
+    };
+    let file = crate::crates::file_of(file);
+    let p = match opened(&file, &[]) {
+        Ok(p) => p,
         Err(e) => {
-            eprintln!("build: {e}");
+            eprintln!("{e}");
             return false;
         }
     };
-    // A project names its programs: build those entry files, and let the
-    // checker load their modules as a program build does. (Giving every
-    // file of the source folder would name each module by its full path,
-    // and no `use` of the project would find it.)
-    {
-        let text = std::fs::read_to_string(&project).unwrap_or_default();
-        if text.contains(": project(") {
-            let root = std::path::Path::new(&project).parent().map(|p| p.to_path_buf()).unwrap_or_default();
-            let source = crate::base::rx::rx(r#"source:\s*"([^"]*)""#).cap(&text).map(|c| c.g(1).to_string()).unwrap_or_else(|| ".".into());
-            let src_root = root.join(&source);
-            let entries: Vec<String> = crate::base::rx::rx(r#"project\.Program\(file:\s*"([^"]+)""#)
-                .all(&text)
-                .iter()
-                .map(|c| c.g(1).to_string())
-                .collect();
-            if !entries.is_empty() {
-                files = entries
-                    .iter()
-                    .map(|e| src_root.join(format!("{e}.gab")).to_string_lossy().into_owned())
-                    .collect();
+    let mut left = p.all_files();
+    let (mut good, mut n) = (true, 0);
+    let mut groups: Vec<(String, Vec<String>)> = p.programs.iter().map(|q| (q.file.clone(), p.module_file(&q.file))).collect();
+    groups.push((String::new(), vec![]));
+    for (name, mut files) in groups {
+        let what = if name.is_empty() { p.library.clone().map_or("the modules of no program".into(), |l| format!("the library {l} and the modules of no program")) } else { format!("program {name}") };
+        if name.is_empty() {
+            files = std::mem::take(&mut left);
+            if files.is_empty() {
+                continue;
             }
         }
+        let checked = crate::check::check_program(d, reader, &read_files(&files), &crate::vc::Flags { threads: 4, ..Default::default() });
+        let bad = crate::check::reached_refusals(&checked);
+        let kept: HashSet<String> = checked.kept.iter().map(|s| s.file.to_string()).collect();
+        left.retain(|f| !kept.contains(f));
+        n += bad.len();
+        good &= bad.is_empty();
+        bad.iter().for_each(|b| println!("{b}"));
+        println!("{what}: {}", if bad.is_empty() { "accepted".to_string() } else { format!("{} refusals", bad.len()) });
     }
-    let out = out.unwrap_or_else(|| {
-        let text = std::fs::read_to_string(&project).unwrap_or_default();
-        let entry = crate::base::rx::rx(r#"project\.Program\(file:\s*"([^"]+)""#).cap(&text).map(|c| c.g(1).to_string());
-        let stem = entry.as_deref().map(|e| e.rsplit(['.', '/']).next().unwrap_or(e).to_string())
-            .unwrap_or_else(|| base(&project).trim_end_matches(".gab").to_string());
-        stem
-    });
+    if !good {
+        println!("{n} refusals");
+    }
+    good
+}
+
+struct How {
+    simulated: bool,
+    check: bool,
+    unchecked: bool,
+    release: bool,
+    sanitize: Option<String>,
+}
+
+fn build_one(d: &Doc, reader: &Arc<Reader>, files: Vec<String>, out: String, how: &How) -> bool {
+    let How { simulated, check, unchecked, release, sanitize } = how;
+    let (simulated, check, unchecked, release) = (*simulated, *check, *unchecked, *release);
     let cli = Cli {
         simulated_machine: simulated,
         files,

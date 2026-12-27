@@ -1,0 +1,7 @@
+declare app: crate(
+    programs: &[crate.Program(file: "main", on: &["platform.linux_x86_64"])],
+    dependencies: &[
+        crate.Dependency(name: "one", from: "../libs/steps"),
+        crate.Dependency(name: "two", from: "../libs/steps", flags: &["big"])
+    ]
+);

@@ -1,0 +1,4 @@
+use one;
+use two;
+declare app: domain(memory: 8 * MiB);
+fn main() -> u8 on start { return two.eat(one.mk()).min(9) as u8; }

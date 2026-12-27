@@ -1,0 +1,4 @@
+use parse.numbers;
+use tallies;
+
+pub fn write(n: u32) uses of tallies costs 400 { tallies.count(numbers.even(n)); }

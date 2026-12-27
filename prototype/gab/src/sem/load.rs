@@ -50,6 +50,11 @@ fn blank(src: Vec<Src>, reader: &Arc<Reader>) -> Sem {
         branches: vec![],
         conds: vec![],
         branch_cond: vec![],
+        when_parent: vec![],
+        when_exprs: vec![],
+        when_built: vec![],
+        when_now: vec![],
+        branch_methods: vec![],
         when_applied: vec![],
         when_saved: vec![],
         when_checked: BTreeSet::new(),
@@ -98,7 +103,7 @@ pub fn load(src: Vec<Src>, reader: &Arc<Reader>) -> Sem {
     let (mut shared, mut again) = (effects::Shared::new(), vec![]);
     for src in srcs.iter() {
         if let Some(tree) = reader.read_all(&src.text).0 {
-            effects::share(src.module().0, src.is_std(), &tree, &mut shared, &mut again);
+            effects::share(src.file, src.module().0, src.is_std(), &tree, &mut shared, &mut again);
         }
     }
     effects::close(&mut shared, &again);
@@ -113,7 +118,7 @@ pub fn load(src: Vec<Src>, reader: &Arc<Reader>) -> Sem {
             s.bad_syntax.insert(m);
         }
         if let Some(tree) = tree {
-            let (tree, bad) = twins::expanded(&effects::named(&tree, src.is_std(), &shared));
+            let (tree, bad) = twins::expanded(&effects::named(src.file, &tree, src.is_std(), &shared));
             for l in bad {
                 s.err(l, "kind-misplaced", "`&mut?` needs a parameter and the result of one function");
             }
@@ -126,8 +131,35 @@ pub fn load(src: Vec<Src>, reader: &Arc<Reader>) -> Sem {
         module.sources.push(i);
         Arc::make_mut(&mut module.text).push_str(&src.text);
     }
+    if let Some(p) = crate::crates::current() {
+        for src in srcs.iter().filter(|q| p.name_of(q.file).is_some()) {
+            s.at = (src.file, src.line);
+            // The code alone, line for line.
+            let code: Vec<&str> = src.text.split('\n').map(|t| t.split("//").next().unwrap_or("")).collect();
+            let code = code.join("\n");
+            let line = |at: usize| code[..at].matches('\n').count() + 1;
+            let known = rx(crate::crates::FLAG).all(&code);
+            for c in known.iter().filter(|c| !p.lists_flag(src.file, c.g(2))) {
+                s.err(line(c.start()), "declaration-argument", format!("the crate file lists no flag `{}`", c.g(2)));
+            }
+            let asked = rx(r"\btarget\s*\.\s*flag\b|\buse\s[^;]*\bgabbro\s*\.\s*target\s*(?:;|,|as\b)").all(&code);
+            if asked.len() > known.len() {
+                s.err(line(asked[0].start()), "declaration-argument", "a flag is asked for as `target.flag(\"trace\", default: false)`");
+            }
+            for c in rx(r"(?m)^declare\s+\w+\s*:\s*policy\s*\(").all(&code).iter().filter(|_| !p.has_policy(src.file)) {
+                s.err(line(c.start()), "declaration-argument", "a policy stands in a program file alone");
+            }
+        }
+    }
     s.impls = Arc::new(impls);
     s.core = s.module_named("gabbro.core").expect("the module core");
+    for src in srcs.iter().filter(|q| !q.is_std() && q.file != super::source::DOCUMENT && q.module().0.starts_with("gabbro.")) {
+        s.at = (src.file, src.line);
+        s.err(1, "name-twice", "`gabbro` belongs to the language");
+    }
+    s.show_again();
+    s.rekey_methods();
+    s.settle_when();
     // The conditions each module reaches, once: a declaration is checked under the
     // choices of the conditions of its module.
     s.when_keys = (0..s.mods.len() as u32)
@@ -144,8 +176,6 @@ pub fn load(src: Vec<Src>, reader: &Arc<Reader>) -> Sem {
         .collect();
     s.read_levels();
     s.effect_sets = shared.iter().flat_map(|((m, _), of)| of.keys().map(|n| (*m, *n))).collect();
-    s.show_again();
-    s.rekey_methods();
     s.find_constants();
     s
 }
@@ -312,30 +342,7 @@ impl Sem {
         let mut order = vec![];
         for k in self.method_order.clone() {
             let i = self.methods[&k];
-            let d = self.d(i);
-            let owner = d
-                .self_type
-                .as_ref()
-                .map_or_else(|| self.named_owner(d.m, d.owner.unwrap_or("")), |t| self.owner_key(t));
-            // `window.join` stands in gabbro.window for boot.window: where the name is
-            // declared in one module only, that module is the owner's.
-            let owner = if self.m(owner.0).d.contains_key(owner.1) || matches!(owner.1, "slice" | "place" | "value" | "integer" | "atomic") {
-                owner
-            } else {
-                let mut only = None;
-                for m in self.all_mods() {
-                    if let Some(i) = self.m(m).d.get(owner.1).copied().filter(|i| self.d(*i).is_data()) {
-                        if only.is_some() {
-                            only = None;
-                            break;
-                        }
-                        let o = self.d(i);
-                        only = Some((o.m, o.name));
-                    }
-                }
-                only.unwrap_or(owner)
-            };
-            let key = (owner, d.name);
+            let key = self.method_key(i);
             if !methods.contains_key(&key) {
                 methods.insert(key, i);
                 order.push(key);
@@ -343,6 +350,37 @@ impl Sem {
         }
         self.methods = methods;
         self.method_order = order;
+        for x in 0..self.branch_methods.len() {
+            let i = self.branch_methods[x].0;
+            self.branch_methods[x].1 = self.method_key(i);
+        }
+    }
+    /// The type a method belongs to, by the module that declares the type, and the name of the method.
+    fn method_key(&self, i: Di) -> ((Mi, Name), Name) {
+        let d = self.d(i);
+        let owner = d
+            .self_type
+            .as_ref()
+            .map_or_else(|| self.named_owner(d.m, d.owner.unwrap_or("")), |t| self.owner_key(t));
+        // `window.join` stands in gabbro.window for boot.window: where the name is
+        // declared in one module only, that module is the owner's.
+        let owner = if self.m(owner.0).d.contains_key(owner.1) || matches!(owner.1, "slice" | "place" | "value" | "integer" | "atomic") {
+            owner
+        } else {
+            let mut only = None;
+            for m in self.all_mods() {
+                if let Some(i) = self.m(m).d.get(owner.1).copied().filter(|i| self.d(*i).is_data()) {
+                    if only.is_some() {
+                        only = None;
+                        break;
+                    }
+                    let o = self.d(i);
+                    only = Some((o.m, o.name));
+                }
+            }
+            only.unwrap_or(owner)
+        };
+        (owner, d.name)
     }
     fn collect(&mut self, x: &Np, ctx: &Ctx, impls: &mut Vec<Impl>) {
         let inner = |c: &Ctx, choice, branch| Ctx { m: c.m, public: false, folder: false, attrs: vec![], choice, branch };
@@ -351,8 +389,11 @@ impl Sem {
             "when_item" => {
                 let group = self.branches.len();
                 self.branches.push((vec![], vec![]));
+                let text = x.one("expr").map_or_else(String::new, |e| e.text());
+                let Some(cond) = x.one("expr").map(expr) else { return };
+                self.when_parent.push(ctx.branch);
+                self.when_exprs.push((cond, ctx.m, self.at));
                 let (key, then_at) = {
-                    let text = x.one("expr").map_or_else(String::new, |e| e.text());
                     let (bare, neg) = canonical_cond(&text);
                     let id = match self.conds.iter().position(|c| *c == bare) {
                         Some(k) => k,
@@ -377,6 +418,10 @@ impl Sem {
             }
             "needs_item" => {}
             "implement_item" => {
+                if ctx.choice {
+                    // The passes know one implementation for each type: which branch it is of would be lost.
+                    self.err(x.l, "tool-model", "an `implement` within a `when`: put the `when` into its functions");
+                }
                 let last = |t: &str| name(t.split('[').next().unwrap().rsplit('.').next().unwrap().trim());
                 let (interface, target) = (last(&x.the("name_type").text()), last(&x.the("type").text()));
                 let target = if target == "&" { "slice" } else { target };
@@ -393,7 +438,7 @@ impl Sem {
     }
     /// `pub use a.b.Name;` makes the declaration one of this module too, for all that ask it by name. It stays one of
     /// its own module, so its methods, its private parts and its type are the same on both ways.
-    fn show_again(&mut self) {
+    pub(super) fn show_again(&mut self) {
         let shown = self.shown.clone();
         // One module may show what another shows again; the ways form no cycle, so the last round finds nothing.
         for _ in 0..=shown.len() {
@@ -423,6 +468,7 @@ impl Sem {
                 continue;
             };
             let n = y.c.get(2).map_or(*last, X::s);
+            let path: Vec<Name> = crate::crates::meant(self.at.0, &path.join(".")).split('.').map(name).collect();
             let uses = &mut self.mods[m.0 as usize].uses;
             uses.retain(|u| u.0 != n);
             uses.push((n, path.clone(), x.l));
@@ -451,10 +497,13 @@ impl Sem {
             if let Some(method) = ids.get(1) {
                 (d.owner, d.name) = (Some(n), method);
                 let key = (self.named_owner(ctx.m, n), *method);
-                if self.methods.contains_key(&key) && !is_std(self.m(ctx.m).name) {
+                if self.methods.contains_key(&key) && !ctx.choice && !is_std(self.m(ctx.m).name) {
                     self.err(x.l, "name-twice", format!("{n}.{method}"));
                 }
                 let i = self.add_decl(d);
+                if ctx.choice {
+                    self.branch_methods.push((i, key));
+                }
                 self.add_method(key, i);
                 if ctx.choice {
                     self.work.push(i);
@@ -642,11 +691,14 @@ impl Sem {
         }
         found
     }
-    /// Is the module `viewer` in the folder of the module `owner`, or below it?
+    /// Is the module `viewer` in the folder of the module `owner`, below it, or the one with the name of the folder?
     pub fn in_folder(&self, viewer: Mi, owner: Mi) -> bool {
+        if let Some(r) = crate::crates::current().and_then(|p| p.in_folder(self.m(viewer).name, self.m(owner).name)) {
+            return r;
+        }
         let folder = |n: Name| n.rsplit_once('.').map_or("", |(h, _)| h);
         let (v, o) = (folder(self.m(viewer).name), folder(self.m(owner).name));
-        o.is_empty() || v == o || self.m(viewer).name.starts_with(&format!("{o}."))
+        o.is_empty() || v == o || self.m(viewer).name == o || self.m(viewer).name.starts_with(&format!("{o}."))
     }
     /// May the module `viewer` name this declaration? `pub` everywhere, `pub(folder)` in its folder.
     pub fn visible_to(&self, d: &Decl, viewer: Mi) -> bool {

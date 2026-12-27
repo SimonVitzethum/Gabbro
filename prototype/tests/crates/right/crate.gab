@@ -1,0 +1,4 @@
+declare right: crate(
+    library: "right",
+    dependencies: &[crate.Dependency(name: "left", from: "../left")]
+);

@@ -1,0 +1,5 @@
+use net.records;
+
+declare tool: domain(memory: 8 * MiB);
+
+fn main() -> u8 on start { records.note(1); return if records.seen() == 1 { 7 } else { 1 } }

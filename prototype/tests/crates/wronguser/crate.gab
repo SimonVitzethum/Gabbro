@@ -1,0 +1,4 @@
+declare wronguser: crate(
+    programs: &[crate.Program(file: "main", on: &["platform.linux_x86_64"])],
+    dependencies: &[crate.Dependency(name: "looks", from: "../looks")]
+);

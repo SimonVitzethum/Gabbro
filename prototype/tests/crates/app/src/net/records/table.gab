@@ -1,0 +1,5 @@
+static total: atomic[u32] = atomic.new(0);
+
+pub(folder) fn add(n: u32) uses write total costs 200 { total.add(n, .relaxed); }
+
+pub fn seen() -> u32 uses read total costs 200 { return total.load(.relaxed); }

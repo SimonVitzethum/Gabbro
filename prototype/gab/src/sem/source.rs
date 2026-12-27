@@ -20,6 +20,10 @@ pub const DOCUMENT: &str = "SYNTAX";
 
 impl Src {
     fn new(file: &str, line: usize, text: String) -> Src {
+        let text = match crate::crates::current() {
+            Some(p) => p.with_flags(file, text),
+            None => text,
+        };
         let text = one_domain(holes(&lock_kinds(&text)));
         let std = text.starts_with("// std/") || text.starts_with("// gabbro/");
         let outside = text.contains("outside_call[");
@@ -27,6 +31,9 @@ impl Src {
     }
     /// The module it belongs to, and whether it continues it.
     pub fn module(&self) -> (Name, bool) {
+        if let Some(n) = crate::crates::current().and_then(|p| p.name_of(self.file)) {
+            return (name(&n), false);
+        }
         if let Some(c) = rx(r"^// ([\w/]+)\.gab(, \w+)?").cap(&self.text) {
             return (name(&c.g(1).replace('/', ".")), c.has(2));
         }
@@ -68,6 +75,9 @@ pub fn sources(d: &Doc, files: &[(String, String)]) -> Vec<Src> {
             !(head.full(first).is_some() && given.iter().any(|t| t == piece_body(head, &s.text).trim_end_matches('\n')))
         });
     }
+    if let Some(p) = crate::crates::current() {
+        all.retain(|s| s.file != DOCUMENT || s.std || p.file_called(s.module().0).is_none());
+    }
     all.push(Src::new("hidden", 0, HIDDEN.into()));
     all.push(Src::new("locks", 0, LOCKS.into()));
     let of = |t: &str, c: &str, w: &str| format!("implement Printed for {t} {{ fn printed(self: &Self) -> [1]Part from self costs 16 {{ return [.{c}(*self as {w})]; }} }}\n");
@@ -90,6 +100,11 @@ pub fn sources_emit(d: &Doc, files: &[(String, String)]) -> Vec<Src> {
         return sources(d, files);
     }
     let mut all = sources(d, files);
+    let of_crate = crate::crates::current();
+    if of_crate.is_some() {
+        // A crate reaches its own texts, those of its dependencies and the library, and no example.
+        all.retain(|s| s.file != DOCUMENT || s.std || s.module().0.starts_with("gabbro."));
+    }
     let given: HashSet<String> = files.iter().map(|(f, _)| name(f).to_string()).collect();
     // Roots a named module may stand under on disk, for the modules a kept piece names that no loaded
     // piece carries (a multi-file program outside the library, whose pieces `load_emit` never read).
@@ -121,9 +136,9 @@ pub fn sources_emit(d: &Doc, files: &[(String, String)]) -> Vec<Src> {
                 continue;
             }
             let mut names: Vec<String> = vec![];
-            for c in rx(r"(?m)^use ([\w., ]+);").all(&s.text) {
+            for c in rx(r"(?m)^(?:pub )?use ([\w., ]+);").all(&s.text) {
                 for p in c.g(1).split(',').map(str::trim).filter(|p| !p.is_empty()) {
-                    names.push(p.to_string());
+                    names.push(crate::crates::meant(s.file, p.split(" as ").next().unwrap_or(p).trim()));
                 }
             }
             for c in rx(r"\b(std|gabbro)\.(\w+)").all(&s.text) {
@@ -162,6 +177,16 @@ pub fn sources_emit(d: &Doc, files: &[(String, String)]) -> Vec<Src> {
                 .collect();
             for w in missing {
                 tried.insert(w.clone());
+                if let Some(p) = of_crate {
+                    for f in p.file_called(&w) {
+                        if let Some(t) = crate::crates::read(&f).ok().filter(|_| !given.contains(&f)) {
+                            all.push(Src::new(&f, 0, t));
+                            kept.push(true);
+                            grew = true;
+                        }
+                    }
+                    continue;
+                }
                 let rel = format!("{}.gab", w.replace('.', "/"));
                 let mut text: Option<String> = None;
                 for root in &roots {

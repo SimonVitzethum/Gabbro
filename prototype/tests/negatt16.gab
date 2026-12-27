@@ -63,7 +63,6 @@ fn mix_holder(p: own[pages]) -> own[pages] else Quarantined {
 @ends fn scanned(loan: lent[pages, office.scanner, .read]) -> own[pages] else Quarantined {
     return loan.take_back()?;
 }
-record Quarantined;
 
 declare ctx: tag_context();
 fn sign_wrong(k: &key[.authenticate], data: &[]u8) -> [64]u8 { return k.sign(ctx, data); } // key-misuse

@@ -1,0 +1,6 @@
+declare report: crate(
+    library: "writer",
+    dependencies: &[crate.Dependency(name: "tallies", from: "../tallies")],
+    clause_effort: 2,
+    function_effort: 8
+);

@@ -1,0 +1,4 @@
+declare wrongtwo: crate(
+    programs: &[crate.Program(file: "main", on: &["platform.linux_x86_64"])]
+);
+const N: usize = 1;

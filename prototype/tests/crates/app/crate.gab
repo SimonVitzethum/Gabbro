@@ -1,0 +1,11 @@
+declare app: crate(
+    programs: &[
+        crate.Program(file: "main", on: &["platform.linux_x86_64", "platform.linux_aarch64"]),
+        crate.Program(file: "net.tool", on: &["platform.linux_x86_64"])
+    ],
+    dependencies: &[
+        crate.Dependency(name: "report", from: "crates/report"),  // brings its own `tallies`
+        crate.Dependency(name: "counts", from: "crates/tallies")
+    ],
+    flags: &["trace"]
+);

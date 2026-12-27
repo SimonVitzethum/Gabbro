@@ -1,0 +1,1 @@
+declare tallies: crate(source: ".", library: "tallies");

@@ -1,0 +1,8 @@
+const BIG: bool = target.flag("big", default: false);
+static total: atomic[u32] = atomic.new(0);
+when BIG { fn step() -> u32 ensures result <= 10 { return 10; } } else { fn step() -> u32 ensures result <= 10 { return 1; } }
+pub record Box { pub v: u32; }
+pub fn mk() -> Box { return Box(v: 1); }
+pub fn eat(b: Box) -> u32 { return b.v; }
+pub fn hit() uses write total costs 200 { total.add(step(), .relaxed); }
+pub fn seen() -> u32 uses read total costs 200 { return total.load(.relaxed); }

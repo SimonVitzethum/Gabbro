@@ -324,6 +324,15 @@ pub struct Sem {
     pub conds: Vec<Name>,
     /// The condition key of every group, and whether its `then` branch stands at the key.
     pub branch_cond: Vec<(usize, bool)>,
+    /// The branch that a `when` stands in itself.
+    pub when_parent: Vec<Option<(usize, bool)>>,
+    /// Each condition as written, its module and its file, until it has its value.
+    pub when_exprs: Vec<(crate::base::ast::Ep, Mi, (Name, usize))>,
+    /// Whether each `when` has its `else` branch: in the program that is built, and in the choice that is installed.
+    pub when_built: Vec<bool>,
+    pub when_now: Vec<bool>,
+    /// The methods that stand in a branch, by the keys they have.
+    pub branch_methods: Vec<(Di, ((Mi, Name), Name))>,
     /// The choice now installed in the modules, and what swaps installed it.
     pub when_applied: Vec<(usize, bool)>,
     pub when_saved: Vec<(Vec<(Mi, Name, Option<Di>)>, Vec<(((Mi, Name), Name), Option<Di>)>)>,
@@ -557,6 +566,9 @@ impl Sem {
     }
     #[track_caller]
     pub fn err(&mut self, l: usize, n: Name, text: impl Into<String>) {
+        // The name of a part of a library within the build is no name a text knows (`Crates::called`).
+        let text: String = text.into();
+        let text = if text.contains("~.") { crate::base::rx::rx(r"[\w.~]*~\.").replace(&text, |_| String::new()) } else { text };
         let loc = std::panic::Location::caller();
         let site = crate::mutate::site_at(loc.file(), loc.line());
         if crate::mutate::is_muted(site) {

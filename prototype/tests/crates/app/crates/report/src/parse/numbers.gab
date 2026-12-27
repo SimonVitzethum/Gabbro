@@ -1,0 +1,2 @@
+/// For the library itself: a user of it cannot name this module.
+pub fn even(n: u32) -> u32 { return n & ~1; }

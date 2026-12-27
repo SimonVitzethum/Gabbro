@@ -1,0 +1,1 @@
+declare shows: crate(library: "shows", dependencies: &[crate.Dependency(name: "deep", from: "../deep")]);

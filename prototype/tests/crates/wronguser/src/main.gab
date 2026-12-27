@@ -1,0 +1,5 @@
+use looks;
+
+declare app: domain(memory: 8 * MiB);
+
+fn main() -> u8 on start { return 0; }

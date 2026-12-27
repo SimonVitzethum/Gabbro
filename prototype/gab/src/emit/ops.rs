@@ -1290,8 +1290,11 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
             Ok(ok_wrap(ty.clone(), "true".into()))
         }
         ("target", "flag") => {
-            sim_gate(f, e, c)?;
-            Ok(ok_wrap(ty.clone(), "false".into()))
+            // The value of the flag stands where the text has its default (`Crates::with_flags`).
+            match c.a.iter().find(|(n, _)| n.as_deref() == Some("default")).or(c.a.get(1)) {
+                Some((_, x)) => value(f, x),
+                None => Ok(ok_wrap(ty.clone(), "false".into())),
+            }
         }
         (o, n) if matches!(o, "crypto" | "key" | "Sealer" | "Opener" | "session_secret" | "traffic_keys") => {
             super::crypto::op(f, e, c, ty, o, n)

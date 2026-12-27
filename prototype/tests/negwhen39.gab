@@ -1,3 +1,4 @@
+const TRACE: bool = target.flag("trace", default: false);
 when TRACE {
     pub const N: usize = 8;
     const M: usize = 2;

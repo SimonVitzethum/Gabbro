@@ -1,5 +1,6 @@
 //! The whole program: every declaration checked, and what holds between declarations.
 use super::fun::{Change, Fun, Var};
+use super::typ::expr_of;
 use super::stmt::{shown, unrepeatable};
 use super::ty::*;
 use super::{is_std, last_part, load, Known, Named, Sem, Sig, Use, Uses};
@@ -232,7 +233,9 @@ inverted be le ";
                 let (last, folder) = p.split_last().unwrap();
                 let known = self.module_at(folder).is_some_and(|x| self.m(x).d.contains_key(last));
                 let set = self.effect_sets.contains(&(name(&folder.join(".")), *last));
-                if self.module_at(p).is_none() && !known && !set {
+                if self.module_at(p).is_none() && !known && !set && crate::crates::current().is_some_and(|c| c.hidden(&p.join("."))) {
+                    self.err(*l, "access-private", format!("{}: only the first module of a library is for its user", p.join(".")));
+                } else if self.module_at(p).is_none() && !known && !set {
                     self.err(*l, "name-unknown", format!("use {}", p.join(".")));
                 }
             }
@@ -324,12 +327,17 @@ inverted be le ";
     /// Install the declarations of one branch of a `when` in place of the other's,
     /// and give back what stood there. A branch is checked under its own names.
     fn swap_branch(&mut self, g: usize, els: bool) -> (Vec<(Mi, Name, Option<Di>)>, Vec<(((Mi, Name), Name), Option<Di>)>) {
-        let (a, b) = &self.branches[g];
-        let (chosen, other) = if els { (b.clone(), a.clone()) } else { (a.clone(), b.clone()) };
+        let (a, b) = self.branches[g].clone();
+        let stands = self.when_parent[g].is_none_or(|p| self.stands(p));
+        // In a branch that is not there, no branch of a `when` within it is there.
+        let (chosen, other) = if !stands { (vec![], [a, b].concat()) } else if els { (b, a) } else { (a, b) };
         let mut saved: Vec<(Mi, Name, Option<Di>)> = vec![];
         for &i in other.iter().filter(|i| !chosen.contains(i)) {
             let (m, n) = (self.d(i).m, self.d(i).name);
-            saved.push((m, n, self.mods[m.0 as usize].d.remove(&n)));
+            // Another declaration may have the name by now, that of the `when` around this one.
+            if self.mods[m.0 as usize].d.get(n) == Some(&i) {
+                saved.push((m, n, self.mods[m.0 as usize].d.remove(&n)));
+            }
         }
         for &i in &chosen {
             let (m, n) = (self.d(i).m, self.d(i).name);
@@ -343,12 +351,7 @@ inverted be le ";
                 saved_m.push((k, self.methods.remove(&k)));
             }
         }
-        let chosen_keys: Vec<(((Mi, Name), Name), Di)> = self
-            .methods
-            .iter()
-            .filter(|(_, v)| in_list(&other, **v) || in_list(&chosen, **v))
-            .map(|(k, v)| (*k, *v))
-            .collect();
+        let chosen_keys: Vec<(((Mi, Name), Name), Di)> = self.branch_methods.iter().filter(|(i, _)| in_list(&chosen, *i)).map(|(i, k)| (*k, *i)).collect();
         for &i in &chosen {
             for (k, _) in chosen_keys.iter().filter(|(_, v)| *v == i) {
                 saved_m.push((*k, self.methods.insert(*k, i)));
@@ -379,7 +382,147 @@ inverted be le ";
             }
         }
     }
-    /// The group and side a declaration of a branch stands in.
+    /// Is the branch there, in the choice that is installed: its own `when` and all around it?
+    fn stands(&self, (g, els): (usize, bool)) -> bool {
+        self.when_now[g] == els && self.when_parent[g].is_none_or(|p| self.stands(p))
+    }
+    /// Gives each `when` its branch that is built. The condition is a constant of the texts, the flags and the target.
+    pub(super) fn settle_when(&mut self) {
+        let all = std::mem::take(&mut self.when_exprs);
+        self.when_now = vec![true; self.branches.len()];
+        // The same condition is one that names the same constants, whatever they are called where it stands.
+        self.conds.clear();
+        for (g, (e, m, at)) in all.iter().enumerate() {
+            self.at = *at;
+            let (key, neg) = super::load::canonical_cond(&self.cond_key(e, *m));
+            let k = self.conds.iter().position(|c| *c == key).unwrap_or(self.conds.len());
+            if k == self.conds.len() {
+                self.conds.push(key);
+            }
+            self.branch_cond[g] = (k, !neg);
+        }
+        // A condition may use a name that another `when` gives, so once more until nothing changes.
+        let mut undecided = vec![];
+        for _ in 0..=all.len() {
+            let before = self.when_now.clone();
+            undecided.clear();
+            for (g, (e, m, at)) in all.iter().enumerate() {
+                self.at = *at;
+                let v = self.cond(e, *m, 0);
+                if v.is_none() {
+                    undecided.push((g, *at, e.l));
+                }
+                self.when_now[g] = !v.unwrap_or(false);
+                self.swap_branch(g, self.when_now[g]);
+            }
+            if self.when_now == before {
+                break;
+            }
+        }
+        for (g, at, l) in undecided {
+            if self.when_parent[g].is_none_or(|p| self.stands(p)) {
+                self.at = at;
+                self.err(l, "not-constant", "the condition of this `when` is not decided by constants, flags and the target");
+            }
+        }
+        let gone: BTreeSet<_> = self.method_order.iter().filter(|k| !self.methods.contains_key(k)).copied().collect();
+        self.method_order.retain(|k| !gone.contains(k));
+        let more: Vec<_> = self.branch_methods.iter().map(|x| x.1).filter(|k| self.methods.contains_key(k) && !self.method_order.contains(k)).collect();
+        more.into_iter().for_each(|k| if !self.method_order.contains(&k) { self.method_order.push(k) });
+        self.when_built = self.when_now.clone();
+        self.show_branches();
+        self.bump_prog();
+    }
+    /// What a module shows again by `pub use` is the declaration of the branch that is installed.
+    fn show_branches(&mut self) {
+        if self.branches.is_empty() || self.shown.is_empty() {
+            return;
+        }
+        for (m, n, _, _) in self.shown.clone() {
+            if self.m(m).d.get(n).is_some_and(|d| self.branch_of(*d).is_some() && self.d(*d).m != m) {
+                self.mods[m.0 as usize].d.remove(n);
+            }
+        }
+        self.show_again();
+    }
+    fn cond_key(&mut self, e: &Ep, m: Mi) -> String {
+        match &e.k {
+            K::Un("!", a) => format!("!{}", self.cond_key(a, m)),
+            K::Bin(op, a, b) => format!("({}{op}{})", self.cond_key(a, m), self.cond_key(b, m)),
+            K::Id(n) => self.find_kind(m, n, "const").map_or_else(|| n.to_string(), |d| format!("{n}#{}", d.0)),
+            _ => {
+                let t = super::fun::Fun::txt(e);
+                let d = t.rsplit_once('.').and_then(|(h, n)| match self.find(m, h) {
+                    Some(super::Named::M(x)) => self.find_kind(x, n, "const"),
+                    _ => None,
+                });
+                d.map_or(format!("{t}@{}", self.m(m).name), |d| format!("{}#{}", self.d(d).name, d.0))
+            }
+        }
+    }
+    /// The value of a condition; `None` where it is no constant.
+    fn cond(&mut self, e: &Ep, m: Mi, depth: u32) -> Option<bool> {
+        if depth > 16 {
+            return None;
+        }
+        let named = |s: &mut Sem, d: Di| {
+            let d = s.d(d);
+            let de = expr_of(&d)?;
+            s.cond(&de, d.m, depth + 1)
+        };
+        match &e.k {
+            K::Lit(_, "true") => Some(true),
+            K::Lit(_, "false") => Some(false),
+            K::Un("!", a) => self.cond(a, m, depth + 1).map(|v| !v),
+            K::Bin("&&", a, b) => match (self.cond(a, m, depth + 1), self.cond(b, m, depth + 1)) {
+                (Some(false), _) | (_, Some(false)) => Some(false),
+                (a, b) => Some(a? && b?),
+            },
+            K::Bin("||", a, b) => match (self.cond(a, m, depth + 1), self.cond(b, m, depth + 1)) {
+                (Some(true), _) | (_, Some(true)) => Some(true),
+                (a, b) => Some(a? || b?),
+            },
+            K::Bin(op @ ("==" | "!=" | "<" | "<=" | ">" | ">="), a, b) => {
+                if let (Some(x), Some(y)) = (self.cond(a, m, depth + 1), self.cond(b, m, depth + 1)) {
+                    return match &**op {
+                        "==" => Some(x == y),
+                        "!=" => Some(x != y),
+                        _ => None,
+                    };
+                }
+                let (x, y) = (self.const_value(a, m, depth + 1)?, self.const_value(b, m, depth + 1)?);
+                Some(match &**op {
+                    "==" => x == y,
+                    "!=" => x != y,
+                    "<" => x < y,
+                    "<=" => x <= y,
+                    ">" => x > y,
+                    _ => x >= y,
+                })
+            }
+            K::Id(n) => self.find_kind(m, n, "const").and_then(|d| named(self, d)),
+            K::Fld(h, n) => match self.find(m, &super::fun::Fun::txt(h)) {
+                Some(super::Named::M(x)) => self.find_kind(x, n, "const").and_then(|d| named(self, d)),
+                _ => None,
+            },
+            K::Call(f, a) => match &*super::fun::Fun::txt(f) {
+                // The value of the flag stands where the text has its default (`Crates::with_flags`).
+                "target.flag" => a.get(1).and_then(|x| self.cond(&x.1, m, depth + 1)),
+                // The one target that is translated gives no ability beyond the least by itself.
+                "target.has" => Some(false),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+    /// The sides a declaration stands in: that of its `when` first, then those around it.
+    fn branches_of(&self, i: Di) -> Vec<(usize, bool)> {
+        let mut all: Vec<(usize, bool)> = self.branch_of(i).into_iter().collect();
+        while let Some(p) = all.last().and_then(|(g, _)| self.when_parent[*g]) {
+            all.push(p);
+        }
+        all
+    }
     fn branch_of(&self, i: Di) -> Option<(usize, bool)> {
         self.branches.iter().enumerate().find_map(|(g, (a, b))| {
             if a.contains(&i) {
@@ -429,17 +572,21 @@ inverted be le ";
         if keys.is_empty() {
             return vec![vec![]];
         }
-        let fixed = self.branch_of(i).map(|(g, els)| {
+        let fixed: Vec<(usize, bool)> = self.branches_of(i).into_iter().map(|(g, els)| {
             let (k, then_at) = self.branch_cond[g];
             (k, if els { !then_at } else { then_at })
-        });
+        }).collect();
+        // Two sides of one condition around each other: such a declaration is in no program.
+        if fixed.iter().any(|(k, v)| fixed.iter().any(|(kk, vv)| kk == k && vv != v)) {
+            return vec![];
+        }
+        let mut keys = keys;
+        keys.extend(fixed.iter().map(|f| f.0));
         let build = |vals: &std::collections::HashMap<usize, bool>| -> Vec<(usize, bool)> {
             keys.iter().map(|k| (*k, vals.get(k).copied().expect("configs_for values every key"))).collect()
         };
-        let at = |k: usize, v: bool, fixed: Option<(usize, bool)>| {
-            fixed.filter(|(fk, _)| *fk == k).map_or(v, |(_, fv)| fv)
-        };
-        let vars: Vec<usize> = keys.iter().copied().filter(|k| fixed.map_or(true, |(fk, _)| fk != *k)).collect();
+        let at = |k: usize, v: bool| fixed.iter().find(|(fk, _)| *fk == k).map_or(v, |(_, fv)| *fv);
+        let vars: Vec<usize> = keys.iter().copied().filter(|k| fixed.iter().all(|(fk, _)| fk != k)).collect();
         let mut out = vec![];
         if vars.len() <= 4 {
             for mask in 0..(1usize << vars.len()) {
@@ -447,9 +594,7 @@ inverted be le ";
                 for (j, k) in vars.iter().enumerate() {
                     vals.insert(*k, (mask >> j) & 1 == 1);
                 }
-                if let Some((fk, fv)) = fixed {
-                    vals.insert(fk, fv);
-                }
+                vals.extend(fixed.iter().copied());
                 out.push(build(&vals));
             }
         } else {
@@ -459,7 +604,7 @@ inverted be le ";
                 let mut vals = std::collections::HashMap::new();
                 for k in &keys {
                     let v = if Some(*k) == flip { false } else { true };
-                    vals.insert(*k, at(*k, v, fixed));
+                    vals.insert(*k, at(*k, v));
                 }
                 build(&vals)
             };
@@ -467,7 +612,15 @@ inverted be le ";
             for k in &vars {
                 out.push(one(Some(*k)));
             }
-            out.dedup();
+            // The choice that is built is always one of them.
+            let mut vals = std::collections::HashMap::new();
+            for (g, els) in self.when_built.iter().enumerate() {
+                let (k, then_at) = self.branch_cond[g];
+                vals.insert(k, at(k, *els != then_at));
+            }
+            out.push(build(&vals));
+            let mut seen: Vec<Vec<(usize, bool)>> = vec![];
+            out.retain(|c| if seen.contains(c) { false } else { seen.push(c.clone()); true });
         }
         out
     }
@@ -496,19 +649,18 @@ inverted be le ";
         }
         worlds
     }
-    fn swap_key(&mut self, k: usize, v: bool) -> Vec<(Vec<(Mi, Name, Option<Di>)>, Vec<(((Mi, Name), Name), Option<Di>)>)> {
+    /// Installs the choice in every `when`, the outer ones first.
+    fn install(&mut self, cfg: &[(usize, bool)]) -> Vec<(Vec<(Mi, Name, Option<Di>)>, Vec<(((Mi, Name), Name), Option<Di>)>)> {
         let mut out = vec![];
-        let groups: Vec<usize> = self
-            .branch_cond
-            .iter()
-            .enumerate()
-            .filter(|(_, (key, _))| *key == k)
-            .map(|(g, _)| g)
-            .collect();
-        for g in groups {
-            let (_, then_at) = self.branch_cond[g];
-            out.push(self.swap_branch(g, v != then_at));
+        for g in 0..self.branches.len() {
+            let (k, then_at) = self.branch_cond[g];
+            let v = cfg.iter().find(|(kk, _)| *kk == k).map(|(_, v)| *v != then_at);
+            self.when_now[g] = v.unwrap_or(self.when_built[g]);
         }
+        for g in 0..self.branches.len() {
+            out.push(self.swap_branch(g, self.when_now[g]));
+        }
+        self.show_branches();
         out
     }
     /// Give back the branches the installed choice put in place of the other's.
@@ -519,6 +671,8 @@ inverted be le ";
             self.restore_branch(s);
         }
         self.when_applied.clear();
+        self.when_now = self.when_built.clone();
+        self.show_branches();
     }
     /// The declarations whose names a `when` can reach: those of a module that reaches
     /// a branch, and of the branch modules themselves.
@@ -555,14 +709,11 @@ inverted be le ";
         }
     }
     fn fixed_consistent(&self, i: Di, w: &[(usize, bool)]) -> bool {
-        match self.branch_of(i) {
-            None => true,
-            Some((g, els)) => {
-                let (k, then_at) = self.branch_cond[g];
-                let want = if els { !then_at } else { then_at };
-                w.iter().find(|(kk, _)| *kk == k).map_or(true, |(_, v)| *v == want)
-            }
-        }
+        self.branches_of(i).into_iter().all(|(g, els)| {
+            let (k, then_at) = self.branch_cond[g];
+            let want = if els { !then_at } else { then_at };
+            w.iter().find(|(kk, _)| *kk == k).map_or(true, |(_, v)| *v == want)
+        })
     }
     /// Install one choice of the conditions, forget what was found under another,
     /// and check the declaration under this one.
@@ -571,11 +722,7 @@ inverted be le ";
         if self.when_applied.as_slice() != cfg {
             self.restore_when();
             self.clear_tainted();
-            let mut saved = vec![];
-            for &(k, v) in cfg {
-                saved.extend(self.swap_key(k, v));
-            }
-            self.when_saved = saved;
+            self.when_saved = self.install(cfg);
             self.when_applied = cfg.to_vec();
             self.when_checked.clear();
         }
@@ -607,11 +754,7 @@ inverted be le ";
         self.bump_prog();
         self.restore_when();
         self.clear_tainted();
-        let mut saved = vec![];
-        for &(k, v) in w {
-            saved.extend(self.swap_key(k, v));
-        }
-        self.when_saved = saved;
+        self.when_saved = self.install(w);
         self.when_applied = w.to_vec();
         self.when_checked.clear();
         for di in self.tainted_decls() {

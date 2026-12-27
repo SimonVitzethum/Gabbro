@@ -1,0 +1,8 @@
+const TRACE: bool = target.flag("trace", default: false);
+const DEEP: bool = target.flag("deep", default: false);
+interface Go { fn go(self: &Self) -> u8; }
+record P { v: u8; }
+when TRACE { implement Go for P { fn go(self: &Self) -> u8 { return 3; } } } else { implement Go for P { fn go(self: &Self) -> u8 { return 4; } } }
+fn use_it[T: Go](t: &T) -> u8 { return t.go(); }
+fn main() -> u8 on start { let p = P(v: 1); return use_it(&p); }
+declare app: domain(memory: 8 * MiB);

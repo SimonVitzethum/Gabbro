@@ -1,0 +1,28 @@
+use config.TRACE;
+use one;
+use two;
+
+const BOTH: bool = TRACE && target.flag(
+    "deep",
+    default: false
+);
+
+record P { v: u8; }
+
+when TRACE { fn P.go(self: &Self) -> u8 ensures result <= 4 { return 4; } } else { fn P.go(self: &Self) -> u8 ensures result <= 4 { return 1; } }
+when !BOTH {
+    fn level() -> u8 ensures result <= 60 { return 20; }
+} else {
+    when TRACE { fn level() -> u8 ensures result <= 60 { return 60; } } else { fn level() -> u8 ensures result <= 60 { return 0; } }
+}
+
+declare app: domain(memory: 8 * MiB);
+
+/// Two sets of statics for the two forms of one library, 1 and 10; a method and a function of a `when` each.
+fn main() -> u8 on start {
+    one.hit();
+    two.hit();
+    let own = P(v: 0).go() + level();
+    when BOTH { return own + 100; }
+    return if one.seen() == 1 && two.seen() == 10 { own } else { 99 }
+}

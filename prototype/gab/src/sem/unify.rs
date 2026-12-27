@@ -238,8 +238,14 @@ impl Sem {
         }
         !matches!(right, ".write" | ".read_write")
     }
+    /// The language names some of its types in two places; those of one name are one there.
+    fn one_type(&self, x: super::ty::Di, y: super::ty::Di) -> bool {
+        let of = |d| self.mod_name(&self.d(d));
+        super::is_std(of(x)) && super::is_std(of(y))
+    }
     fn unify_type(&self, p: &T, a: &T, b: &mut Bound, var: Var) -> bool {
-        let same = p.n() == a.n();
+        // Two declarations of one name are two types.
+        let same = p.n() == a.n() && !matches!((p.decl(), a.decl()), (Some(x), Some(y)) if x != y && !self.one_type(x, y));
         if is_varying(p) && same {
             return self.unify_v(p.arg(0), a.arg(0), b, var);
         }

@@ -1,0 +1,4 @@
+declare wrongprivate: crate(
+    programs: &[crate.Program(file: "main", on: &["platform.linux_x86_64"])],
+    dependencies: &[crate.Dependency(name: "report", from: "../app/crates/report")]
+);

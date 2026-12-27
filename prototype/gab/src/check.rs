@@ -127,7 +127,7 @@ pub fn check_program(d: &Doc, reader: &Arc<Reader>, files: &[File], vc_flags: &v
 }
 
 fn module_of(file: &str) -> String {
-    file.trim_start_matches("./").trim_end_matches(".gab").replace('/', ".")
+    crate::crates::current().and_then(|p| p.name_of(file)).unwrap_or_else(|| file.trim_start_matches("./").trim_end_matches(".gab").replace('/', "."))
 }
 
 /// The refusals of a checked program that stand in a module it reached, by

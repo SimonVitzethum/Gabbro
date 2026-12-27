@@ -52,7 +52,7 @@ pub type Shared = BTreeMap<(Name, bool), Sets>;
 pub type Again = Vec<((Name, bool), Name, String, String)>;
 
 /// Adds those of a module.
-pub fn share(module: Name, std: bool, tree: &Np, all: &mut Shared, again: &mut Again) {
+pub fn share(file: Name, module: Name, std: bool, tree: &Np, all: &mut Shared, again: &mut Again) {
     let (mut sets, mut private) = (Sets::new(), vec![]);
     let mut all_of = vec![];
     declarations(tree, &mut all_of);
@@ -62,8 +62,10 @@ pub fn share(module: Name, std: bool, tree: &Np, all: &mut Shared, again: &mut A
             collect(x, &mut sets);
             for y in inner.filter(|i| i.n == "use_item").into_iter().flat_map(|i| i.all(&["used"])) {
                 let path = y.c[0].text();
+                let Some(name) = path.rsplit_once('.').map(|p| crate::base::name::name(p.1)) else { continue };
+                let path = crate::crates::meant(file, &path);
                 let Some((from, last)) = path.rsplit_once('.') else { continue };
-                let name = y.c.get(2).map_or(crate::base::name::name(last), X::s);
+                let name = y.c.get(2).map_or(name, X::s);
                 again.push(((module, std), name, from.into(), last.into()));
             }
         } else if let Some(i) = inner {
@@ -116,12 +118,12 @@ pub fn close(all: &mut Shared, again: &Again) {
 }
 
 /// The text of a module without its sets, whose items stand where the names stood.
-pub fn named(tree: &Np, std: bool, shared: &Shared) -> Np {
+pub fn named(file: Name, tree: &Np, std: bool, shared: &Shared) -> Np {
     let mut sets = Sets::new();
     let mut all_of = vec![];
     declarations(tree, &mut all_of);
     let uses = all_of.iter().flat_map(|d| d.c.iter().filter_map(X::node)).filter(|x| x.n == "use_item");
-    let used: Vec<String> = uses.flat_map(|x| x.all(&["used"]).map(|u| u.text()).collect::<Vec<_>>()).collect();
+    let used: Vec<String> = uses.flat_map(|x| x.all(&["used"]).map(|u| crate::crates::meant(file, &u.text())).collect::<Vec<_>>()).collect();
     for ((m, s), of) in shared {
         // `use a.b;` and `use a.b.Name;` both bring the name `b`.
         let near = used.iter().any(|u| u == &**m || u.rsplit_once('.').is_some_and(|x| x.0 == &**m));

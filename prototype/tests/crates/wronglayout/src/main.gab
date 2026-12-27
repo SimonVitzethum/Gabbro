@@ -1,0 +1,8 @@
+const A: bool = target.flag(
+    "trace",
+    default: false
+);
+
+declare app: domain(memory: 8 * MiB);
+
+fn main() -> u8 on start { return 0; }

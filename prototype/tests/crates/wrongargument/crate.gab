@@ -1,0 +1,4 @@
+declare wrongargument: crate(
+    programs: &[crate.Program(file: "main", on: &["platform.linux_x86_64"])],
+    warnings: 0
+);

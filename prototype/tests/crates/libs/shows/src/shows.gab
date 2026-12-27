@@ -1,0 +1,3 @@
+use deep;
+
+pub fn shown() -> u8 { return deep.deepf(); }

@@ -1,0 +1,3 @@
+declare wrongstd: crate(
+    programs: &[crate.Program(file: "main", on: &["platform.linux_x86_64"])]
+);

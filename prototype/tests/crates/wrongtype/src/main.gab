@@ -1,0 +1,4 @@
+use caps;
+declare app: domain(memory: 8 * MiB);
+record Cap { idx: usize; }
+fn main() -> u8 on start { let a: [2]u8 = [7, 8]; return caps.read(&a, &Cap(idx: 77777777)); }
