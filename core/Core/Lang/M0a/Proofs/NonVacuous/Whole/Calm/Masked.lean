@@ -218,7 +218,7 @@ theorem bare_breaks : ¬ S.FaultsMasked (stage.simage p) (textHost p) (calmHw p 
   intro h
   obtain ⟨tr, h1, h2, ch, q, b, h3⟩ := bare_sends T hl
   obtain ⟨tr', h4, h5, h6, h7⟩ := h.2 1 none (bare_faults T) tr h1 h2
-  have h7 : S.exchanges (stage.simage p) tr 0 = S.exchanges (stage.simage p) tr' 0 := h7 0
+  have h7 : S.exchanges (stage.simage p) tr 0 = S.exchanges (stage.simage p) tr' 0 := (h7 0).1
   rw [h7] at h3
   cases bare_run T hl h4 h5 h3
 

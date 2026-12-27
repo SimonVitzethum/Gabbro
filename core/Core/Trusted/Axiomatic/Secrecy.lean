@@ -43,6 +43,8 @@ inductive Obs where
   | regRead (c r v : Nat)
   /-- A physical trace saw context `c` at `pc` go to `next` (row 26), at level zero. -/
   | physCF (c pc next : Nat)
+  /-- A context of the program sent on a channel above the level: that it did, and where, is public. -/
+  | sentAbove (c : Ctx) (channel : Nat)
   deriving DecidableEq
 
 /-- What enters a run from outside the program: an answer, a write of an outside party, a crash or a fault
@@ -138,7 +140,7 @@ noncomputable def Execution.obsOf (x : Execution) (hw : Hw) (outside conf : Ctx 
   | some (.send c m ch rel _) =>
     if outside c = false ∧ Flows (chan ch) ℓ then
       some (.sent c ch m.qid (if rel = true ∧ release c ch = true then 0 else m.payload))
-    else none
+    else if outside c = false then some (.sentAbove c ch) else none
   | some (.ask c q) => if outside c = false then some (.asked c q) else none
   | some (.access h e _ _) =>
     if outside e.ctx = false ∧ e.kind.writes = true ∧ (x.ReadableCell outside conf clearance ℓ h.base h.gen ∨

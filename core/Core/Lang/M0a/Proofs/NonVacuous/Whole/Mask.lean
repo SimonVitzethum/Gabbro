@@ -130,7 +130,7 @@ theorem no_mask : WRefuted 12 := by
   obtain ⟨tr, hr, h1, ch, q, v, l, h2, h3⟩ := T.told_all
   obtain ⟨tr', h4, h5, h6, h7⟩ := (show S.FaultsMasked _ _ _ from h).2 1 none T.envelope _ hr.1 (hr.2 1 none T.envelope)
   have h6 : S.envMasked tr' = S.envMasked tr := h6
-  have h7 : S.exchanges (stage.simage p) tr 0 = S.exchanges (stage.simage p) tr' 0 := h7 0
+  have h7 : S.exchanges (stage.simage p) tr 0 = S.exchanges (stage.simage p) tr' 0 := (h7 0).1
   rw [← h6] at h1
   rw [h7] at h2
   cases T.sends_zero rfl rfl h4 h5 h1 h2 1 h3

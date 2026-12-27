@@ -75,13 +75,10 @@ def exchangesAll (img : SImage) (tr : STrace) : List (Nat × Bool × Nat × Nat 
     | some (_, SEv.trap _) => some (0, false, 3, 0, 0, [])
     | _ => none
 
-/-- The first step at which context `c` marks the point `p` after a fault came, if any. -/
-def detection (img : SImage) (tr : STrace) (c p : Nat) : Option Nat :=
+/-- The first step at which some context marks the point `p` after a fault came, if any. -/
+def detection (img : SImage) (tr : STrace) (p : Nat) : Option Nat :=
   (List.range tr.length).find? fun i =>
     decide (tr.op img i = some (.mark p)) &&
-      (match tr.thread i with
-        | some k => decide (tr.ctx img i k = some c)
-        | none => false) &&
       (List.range i).any fun m => match tr[m]? with
         | some (_, SEv.fault ..) => true
         | _ => false
@@ -91,41 +88,52 @@ def detection (img : SImage) (tr : STrace) (c p : Nat) : Option Nat :=
     a fault step may stand where one is taken, and a hand-on is history a `WindowOpen.transfer` rests on, as an outside
     grant/share is named in B's `envUpTo`) (as A's and B's `envUpTo`). Not fixed: where these steps fall between the
     steps of the program, and the places of the program's own cells, but where a write of a confined party or a store of
-    the host lands. A step of the environment after the last detection (of any context) is not compared: the contexts
-    that detected follow their fault logic and the environment answers it; so a confined party's write before the last
-    detection into a window only fault logic opened has no fault-free counterpart, and such a program fails this leg. -/
+    the host lands. A step of the environment after the first detection (of any context) is not compared: from there the
+    contexts follow the fault logic of the program and the environment answers it. -/
 def envMasked (tr : STrace) : List SEv :=
   tr.filterMap fun p => match p.2 with
     | .outside .. | .crash | .crashWarm | .glitch .. | .glitchPc .. | .evict _ | .evictTorn .. | .giveWin .. => some p.2
     | _ => none
 
-/-- The last step at which some context detects a fault at the point `p`, if any. -/
-def lastDetection (img : SImage) (tr : STrace) (p : Nat) : Option Nat :=
-  ((List.range tr.length).filter fun i => decide (tr.op img i = some (.mark p)) &&
-    (List.range i).any fun m => match tr[m]? with
-      | some (_, SEv.fault ..) => true
-      | _ => false).getLast?
+
+/-- The region of the program the byte `a` lies in before step `i`, and the offset of the byte in it. A region is named
+    by the context that made it and how many it made before, as a run of A can name its cell too; private memory of the
+    image has no name. -/
+def cellAt (img : SImage) (tr : STrace) (i a : Nat) : Option ((Nat × Nat) × Nat) :=
+  let made (j : Nat) : Option (Nat × Nat × Nat) := match tr.op img j, (tr.thread j).bind (tr.ctx img j) with
+    | some (.alloc b s _ kd _ _), some c => if kd = privateKind then none else some (c, b, s)
+    | _, _ => none
+  (List.range i).reverse.findSome? fun j => (made j).bind fun q =>
+    if q.2.1 ≤ a ∧ a < q.2.1 + q.2.2 then
+      some ((q.1, (List.range j).countP fun m => (made m).any (·.1 == q.1)), a - q.2.1)
+    else none
+
+/-- What the threads of context `c` store into regions of the program, in order: region and offset, value. A fault may
+    hit the word after a correct store, so what a party reads there is not compared. -/
+def stores (img : SImage) (tr : STrace) (c : Nat) : List (((Nat × Nat) × Nat) × Nat) :=
+  (List.range tr.length).filterMap fun i => match tr.access img i with
+    | some a => if a.writes = true ∧ tr.ctx img i a.thread = some c then
+        (cellAt img tr i a.addr).map fun q => (q, a.value) else none
+    | none => none
 
 /-- Faults are masked on S: with the declared bound `k` and detection point `p`, every run with at most `k` faults has a
-    fault-free run in which every context sent and received what it did, in order: exactly that when it detected no
-    fault, and at least what it did up to the point at which it detected a fault after one came when it detected one.
+    fault-free run in which every context sent, received and stored what it did, in order: exactly that when no context
+    detected
+    a fault, and at least what it did up to the first point at which some context detected one after one came.
     The fault-free run takes the steps `envMasked` lists of the run, in that order (not where they fall between the
-    steps of the program), up to the last detection (all of them when none came): after it the contexts that detected
-    follow their fault logic and the environment answers what they do. As in A and B, no fault-free run marks the
+    steps of the program), up to that detection (all of them when none came): after it the contexts follow the fault
+    logic of the program and the environment answers what they do. As in A and B, no fault-free run marks the
     detection point, so it detects faults only. -/
 def FaultsMasked (img : SImage) (os : Os) (hw : SHw) : Prop :=
   (∀ k pt, img.decl.faults = some (k, some pt) → ∀ tr, Runs img os hw tr → faultsIn tr = 0 →
     ∀ i, tr.op img i ≠ some (.mark pt)) ∧
   ∀ k p, img.decl.faults = some (k, p) → ∀ tr, Runs img os hw tr → faultsIn tr ≤ k →
     ∃ tr', Runs img os hw tr' ∧ faultsIn tr' = 0 ∧
-      (match p.bind (lastDetection img tr) with
-        | some n => envMasked (tr.take (n + 1)) <+: envMasked tr'
-        | none => envMasked tr' = envMasked tr) ∧ ∀ c,
-      (match p with
-        | some p => match detection img tr c p with
-          | some i => exchanges img (tr.take i) c <+: exchanges img tr' c
-          | none => exchanges img tr c = exchanges img tr' c
-        | none => exchanges img tr c = exchanges img tr' c)
+      match p.bind (detection img tr) with
+        | some n => envMasked (tr.take (n + 1)) <+: envMasked tr' ∧
+          ∀ c, exchanges img (tr.take n) c <+: exchanges img tr' c ∧ stores img (tr.take n) c <+: stores img tr' c
+        | none => envMasked tr' = envMasked tr ∧
+          ∀ c, exchanges img tr c = exchanges img tr' c ∧ stores img tr c = stores img tr' c
 
 /-- A link: channel `ch₁` of program `a` joined to channel `ch₂` of program `b`, with the wire contexts: `c₂` is the
     context of `b` the wire names for messages `a` sends (as `Wire.dst` on A and B), `c₁` that of `a` for messages `b`

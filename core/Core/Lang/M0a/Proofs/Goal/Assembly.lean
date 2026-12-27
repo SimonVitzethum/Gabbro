@@ -129,7 +129,9 @@ theorem legs_of (M : CodeModel)
       goal_lastInstr M ha he p hp⟩,
     goal_siteOf M hsite, goal_isolated M ha, goal_refinesB M ha guaranteesB guaranteesBFree, goal_clockPrefixA M,
     goal_clockPrefixB M, fun p _ hp hh => clockForwardA (goal_clockRow M ha he p hp) hh,
-    fun p _ hp hh => clockForwardB (goal_clockRow M ha he p hp) hh⟩
+    fun p _ hp hh => clockForwardB (goal_clockRow M ha he p hp) hh,
+    fun p _ hp hh t0 img ua0 _ => (clocksB_from (goal_clockRow M ha he p hp) hh t0 img ua0).imp_left
+      fun h _ _ => h⟩
 
 /-! The model of the stage meets the premises of `legs_of` about the model. -/
 

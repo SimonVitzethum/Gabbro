@@ -341,7 +341,12 @@ def GabbroLegs (M : CodeModel) : Prop :=
   (∀ p h, M.accepts p → M.rowsHold p h → Gabbro.Core.Ref.ClockForward h.isolated
     (fun sr => ∃ (ctl : Ctx → Ctl) (ua : Nat → Nat) (es : List (Option CEv)) (u : CSys),
       ReachesBy (M.step p h) ⟨sr.1, ctl, ua, []⟩ es u ∧ sr.2 = emitted CEv.emit es)) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → Gabbro.Core.Axiomatic.ClockForward h.isolated (M.execsB p h))
+  (∀ p h, M.accepts p → M.rowsHold p h → Gabbro.Core.Axiomatic.ClockForward h.isolated (M.execsB p h)) ∧
+  -- Both over B from every start, as over A.
+  (∀ p h, M.accepts p → M.rowsHold p h → ∀ (t0 : Ctx → TCtl) (img ua0 : Nat → Nat), AdmissibleTCtl (M.code p) t0 →
+    (h.faults = false → h.cpuFaults = false → Gabbro.Core.Axiomatic.ClockPrefix
+      (fun d => DeclLine.isolated d ∈ declLines p) h.clock (M.execsBFrom p h t0 img ua0)) ∧
+    Gabbro.Core.Axiomatic.ClockForward h.isolated (M.execsBFrom p h t0 img ua0))
 
 /-- The goal over the trusted base for the model `M`: the model is not degenerate, and every leg holds. -/
 def GabbroGoal (M : CodeModel) : Prop :=

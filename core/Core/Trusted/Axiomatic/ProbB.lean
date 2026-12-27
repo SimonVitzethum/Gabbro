@@ -156,16 +156,10 @@ def Execution.answersBut (x : Execution) (q : Nat) : List (Ctx × Message) :=
     | some (.recv c m) => if m.qid = q then none else some (c, m)
     | _ => none
 
-/-- The answers that arrived in an execution. -/
-def Execution.answersAll (x : Execution) : Nat :=
-  ((List.range x.size).filter fun i => match x.event i with
-    | some (.recv _ _) => true
-    | _ => false).length
-
-/-- The payload of the first answer to question `q` in an execution. -/
-def Execution.firstAnswer (x : Execution) (q : Nat) : Option Nat :=
-  (List.range x.size).findSome? fun i => match x.event i with
-    | some (.recv _ m) => if m.qid = q then some m.payload else none
+/-- The answers that arrived in an execution, each with its question. -/
+def Execution.answered (x : Execution) : List (Nat × Nat) :=
+  (List.range x.size).filterMap fun i => match x.event i with
+    | some (.recv _ m) => some (m.qid, m.payload)
     | _ => none
 
 /-- The event happens to the program: the hardware or an undeclared party decides it, all of it. -/
@@ -456,9 +450,9 @@ def ProbGuaranteesB (E : Execution → Prop) (decl : Decl) (shared : Nat → Boo
     (∀ q p r b, decl.guess q = some (p, r, b) → kept → decl.random q ≠ [] →
       A.BlindF freshRandom E decl shared wall isolated ℓ dom0 →
       ∀ (G : List (List (Option (Ev × Bool)) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) ×
-          List Nat) × List ((Ctx → Prop) × Nat) → Nat) k,
-        probBF freshRandom decl dom0 A (fun h => (lastExec dom0 h).answersAll ≤ b ∧
-          (lastExec dom0 h).firstAnswer q =
+          List Nat) × List ((Ctx → Prop) × Nat) → Nat) j k,
+        probBF freshRandom decl dom0 A (fun h => (answersFrom q j (lastExec dom0 h).answered).length ≤ b ∧
+          answerAt q j (lastExec dom0 h).answered =
             some (G ((h.map (viewB decl shared wall isolated)), enabledChangesB E decl wall isolated ℓ dom0 h))) k ≤ (p
               : ℚ) / r)
 

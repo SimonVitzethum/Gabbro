@@ -25,19 +25,10 @@ variable {p : Prog}
 
 namespace OnS
 
-/-- Whatever the memory that lasts holds, a start of a program that declares none is admissible. -/
-theorem at_admissible (dom : Ctx → Domain) (w : Loc → Nat) : AdmissibleStart (State.at dom none w) :=
-  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-
 section start
 
 variable {code : Code} {decl : Decl} {h : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {P : Nat → Nat} {G : Rig}
   {dom : Ctx → Domain}
-
-theorem startA_begins (hm : decl.outside 0 = false) (w : Loc → Nat) : Begins code decl h (startA code dom w) :=
-  ⟨.empty hm (fun _ => rfl) rfl (fun _ => rfl) (fun _ => rfl) rfl rfl fun _ => rfl, fun _ => rfl,
-    fun _ _ _ h => (by cases h.1), rfl, fun _ => .inr rfl, fun _ => rfl, fun _ _ _ h => by cases h.1⟩
 
 /-- At the start of machine A on which something may be found each context is at its first line. -/
 theorem ByA.Stage.first (hG : G.Ok code decl h ρ t W) (hm : decl.outside 0 = false) (w : Loc → Nat)
@@ -49,13 +40,6 @@ theorem ByA.Stage.first (hG : G.Ok code decl h ρ t W) (hm : decl.outside 0 = fa
     (fun c _ => .of_ctl (hb.ended c) (hb.bare c) (hb.ctl c) nofun fun _ => hb.places) (fun _ _ _ => rfl) rfl rfl
     (fun _ => rfl) nofun ha fun _ _ => rfl
   exact ⟨h1, h2, fun _ _ _ => ⟨fun h => h, fun _ => trivial⟩⟩
-
-theorem startA_free (hm : decl.outside 0 = false) (w : Loc → Nat) : Tidy decl.outside (startA code dom w).ref ∧
-    (startA code dom w).ref.dom = dom ∧ Unlocked (startA code dom w).ref ∧
-      (∀ l, (startA code dom w).ref.lockRank l = none) ∧ (∀ c, (startA code dom w).ref.held c = []) ∧
-        (startA code dom w).ref.serving = (startA code dom w).ref.nextTicket :=
-  ⟨free_tidy hm (at_admissible _ w) rfl, rfl, unlocked_empty (fun _ => rfl) (fun _ _ => rfl) fun _ => rfl, fun _ => rfl,
-    fun _ => rfl, rfl⟩
 
 end start
 
@@ -81,7 +65,8 @@ theorem Prog.Ok.crew_explained (hp : p.Ok) (hc : p.code.alone = false) {os : S.O
     (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined) (hsel : Selected p.text h) (hpw : h.pageWords = 512)
     (hcr : h.crashes = hw.crashes) :
     ∃ es u, ReachesBy (CStep (elaborateText p.text) (Decl.ofText p.text) h)
-        (startA (elaborateText p.text) (domainsOfText p.text) w) es u ∧ M.Matches p.text tr s es u := by
+        (startA (elaborateText p.text) (domainsOfText p.text) w) es u ∧
+      M.Matches p.text tr s (startA (elaborateText p.text) (domainsOfText p.text) w) es u := by
   have hio : (M.simage p.text).io = (M.scontract p.text).io := by rw [CodeModel.simage, image_io]
   obtain ⟨γ, B, K, hs, ht⟩ := ByA.Kept.run (Prog.Ok.cast hp hc M hr ho hos hh) (entry_main hp)
     (firm_crew hp hc M hr ho hos hh) hrun hout (fun n args r => (hos.mapsAgree n args r).trans (by rw [hio]))
@@ -104,7 +89,7 @@ theorem Prog.Ok.crew_explained (hp : p.Ok) (hc : p.code.alone = false) {os : S.O
   have h1 := N.since.shown
   rw [List.take_length] at h1
   refine ⟨es, a, N.since.run, ?_, ?_, ?_, fun c _ _ => ?_, fun c _ _ => ⟨fun k t h hc => ?_, fun h0 h => ?_⟩,
-    fun i c q ha => ?_⟩
+    fun i c q ha => ?_, fun c hc => ?_⟩
   · exact Nat.le_trans (Nat.le_of_eq (congrArg List.length (no_faults N.since.sound))) (Nat.zero_le _)
   · refine (no_glitches N.since.clean).trans (List.filterMap_eq_nil_iff.mpr fun q hq => ?_).symm
     obtain ⟨s, e⟩ := q
@@ -125,6 +110,12 @@ theorem Prog.Ok.crew_explained (hp : p.Ok) (hc : p.code.alone = false) {os : S.O
     show List.filter _ (aExchangesAll (emitted CEv.emit es₁)) <+: _ ∧ _
     rw [hfil, h2]
     exact ⟨List.prefix_refl _, rfl, h3⟩
+  · rw [sees_nothing (fun q hq => ?_), Forward.prog_sees hp hsel N.since.run N.since.clean
+      (hc.resolve_right fun h => by rw [hdev] at h; cases h)]
+    · exact .nil
+    · obtain ⟨s, e⟩ := q
+      have h2 := ht _ hq
+      cases e <;> first | (rcases h2 with h2 | h2 <;> cases h2 <;> done) | exact ⟨nofun, nofun⟩
 
 /-- The first part of `SRealises` for a program that starts contexts: S only does what A does, and asks only what A
     asks. -/
@@ -136,7 +127,8 @@ theorem crew_realises (he : ∀ t, M.elaborate t = elaborateText t) (hp : p.Ok) 
         (M.simage p.text).decl.ctxOf t.entry = some c → (M.sdeclOf p.text).device c = false) ∧
       ∃ h es u, M.rowsHold p.text h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.keyOf = hw.keyOf ∧
         h.crashes = hw.crashes ∧ h.faults = hw.faults ∧ h.cpuFaults = hw.cpuFaults ∧ hw.pageBytes = 8 * h.pageWords ∧
-        ReachesBy (M.step p.text h) (M.initOn p.text (S.SState.start os)) es u ∧ M.Matches p.text tr s es u := by
+        ReachesBy (M.step p.text h) (M.initOn p.text (S.SState.start os)) es u ∧
+        M.Matches p.text tr s (M.initOn p.text (S.SState.start os)) es u := by
   intro os hw tr s hos hh hrun hout _
   have hcode : M.code p.text = elaborateText p.text := by
     rw [CodeModel.code, hp.headed.devices, he]
@@ -146,13 +138,15 @@ theorem crew_realises (he : ∀ t, M.elaborate t = elaborateText t) (hp : p.Ok) 
   obtain ⟨h, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := hardware M hp hh h2 h3
   obtain ⟨es, u, h10, h11⟩ := Prog.Ok.crew_explained M hr ho hp hc
     (w := fun l => S.read64 (S.SState.start os).durable (8 * l)) hos hh hrun hout ⟨h1.1, h1.2.1⟩ h9 h5
-  refine ⟨h, es, u, h1, h2, h3, h4, h5, h6, h7, h8, ?_, h11⟩
   have h0 : M.initOn p.text (S.SState.start os) = startA (elaborateText p.text) (domainsOfText p.text)
       fun l => S.read64 (S.SState.start os).durable (8 * l) := by
     rw [CodeModel.initOn, CodeModel.initFrom, CodeModel.init, hcode, hp.headed.durable]
     rfl
-  rw [h0, CodeModel.step, hcode]
-  exact h10
+  refine ⟨h, es, u, h1, h2, h3, h4, h5, h6, h7, h8, ?_, ?_⟩
+  · rw [h0, CodeModel.step, hcode]
+    exact h10
+  · rw [h0]
+    exact h11
 
 omit ho in
 /-- There is such a program, with a lock that two contexts take, with a host and hardware its text admits, and a run
