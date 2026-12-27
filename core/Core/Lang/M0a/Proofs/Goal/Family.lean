@@ -63,7 +63,7 @@ theorem ctxOf_member (R : S.Rules) (t : String) {es : List (Nat × Nat × Nat)} 
   exact if_neg (Nat.ne_of_gt h1)
 
 /-- The header of a text with a family: four contexts from number `1` on, whose code begins at line `5`. -/
-def familyHead : List HLine := [.domain 0 0, .level 0 0, .domain 1 0, .more (.entry 1 5 4) rfl]
+def familyHead : List HLine := [.domain 0 0, .level 0 0, .domain 1 0, .more (.entry 1 5 4) trivial]
 
 /-- A text with a family: context `0` stops, and so does each member. -/
 def familyText : String := coreText familyHead (.atom .stop (.atom .stop .done))
@@ -152,7 +152,7 @@ theorem family_erfuellbar : DeclsWellFormed familyText ∧ (1, 5, 4) ∈ familie
     ∀ c, 1 ≤ c → c < 5 → headOfText familyText c = 1 := by
   have h : (1, 5, 4) ∈ familiesOfText familyText := by
     rw [mem_families, familyText, declsOf_core (h := familyHead) (List.cons_ne_nil _ _)]
-    exact List.mem_map.mpr ⟨.more (.entry 1 5 4) rfl,
+    exact List.mem_map.mpr ⟨.more (.entry 1 5 4) trivial,
       List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)), rfl⟩
   exact ⟨family_wellFormed, h, fun c h1 h2 => headOfText_member family_wellFormed h h1 h2⟩
 

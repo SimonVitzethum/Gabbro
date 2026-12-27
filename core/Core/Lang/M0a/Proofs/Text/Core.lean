@@ -149,7 +149,8 @@ theorem coreLines_ne {h : List HLine} {k : KCode} : ∀ l ∈ coreLines h k, l �
   · obtain ⟨x, _, rfl⟩ := List.mem_map.mp hl
     intro he
     have := wordsOf_words (alnum_head x)
-    rw [he] at this
+    obtain ⟨a, ws, hw⟩ := head_words x
+    rw [he, hw] at this
     cases this
   · obtain ⟨x, _, rfl⟩ := List.mem_map.mp hl
     intro he
@@ -206,7 +207,11 @@ theorem declsOf_core {h : List HLine} (hh : h ≠ []) (k : KCode) :
   | nil => rfl
   | cons l h ih =>
     rw [List.map_cons, List.map_cons, List.filterMap_cons, ih, wordsOf_words (alnum_head l)]
-    simp only [HLine.words, beq_self_eq_true, ↓reduceIte, declOfWords_head]
+    obtain ⟨a, ws, he⟩ := head_words l
+    have hd := declOfWords_head l
+    rw [he] at hd ⊢
+    simp only [beq_self_eq_true, ↓reduceIte]
+    exact congrArg (· :: _) hd
 
 theorem toNat_alnum {c : Char} (h : c.isAlphanum = true) : 48 ≤ c.toNat ∧ c.toNat ≤ 122 := by
   have h65 : 'A'.val.toNat = 65 := rfl

@@ -58,29 +58,44 @@ theorem head_of {n : Nat} (h : headOk ds n = true) : TextHead ds n := by
   rintro rfl
   cases h4.1
 
-namespace Readable
+/-- What the test of the header needs to know of a text: its declarations, all printed, are its first lines, and it has
+    `n` lines. -/
+structure Reads (t : String) (ds : List DeclLine) (n : Nat) : Prop where
+  declsOf : Ref.declsOf t = ds.map some
+  headerLen : Ref.headerLen t = ds.length
+  lines : (Ref.rawLines t).length = n
+  after : ∀ l ∈ (splitChars (· == '\n') (stripText 0 t.toList)).dropWhile headerLine, declareLine l = false
 
-theorem label (R : Readable ds ss) (q : Nat) : labelOfText (refText ds ss) q = labelIn ds q := by
+namespace Reads
+
+variable {t : String} {n : Nat}
+
+theorem declLines (R : Reads t ds n) : Ref.declLines t = ds := by
+  rw [Ref.declLines, R.declsOf]
+  exact filterMap_some_map ds
+
+theorem label (R : Reads t ds n) (q : Nat) : labelOfText t q = labelIn ds q := by
   rw [labelOfText, channelOfText, R.declLines]
   rfl
 
-theorem declsWell (R : Readable ds ss) (H : TextHead ds (ds.length + ss.length)) : DeclsWellFormed (refText ds ss) := by
-  have mem : ∀ {d}, some d ∈ Ref.declsOf (refText ds ss) → d ∈ ds := fun {d} h => by
+/-- A text whose declarations pass the test has a well-formed header. -/
+theorem declsWell (R : Reads t ds n) (H : TextHead ds n) : DeclsWellFormed t := by
+  have mem : ∀ {d}, some d ∈ Ref.declsOf t → d ∈ ds := fun {d} h => by
     rw [R.declsOf] at h
     obtain ⟨e, he, h⟩ := List.mem_map.mp h
     exact Option.some.inj h ▸ he
-  have mem' : ∀ {d}, d ∈ ds → some d ∈ Ref.declsOf (refText ds ss) := fun {d} h => by
+  have mem' : ∀ {d}, d ∈ ds → some d ∈ Ref.declsOf t := fun {d} h => by
     rw [R.declsOf]
     exact List.mem_map.mpr ⟨d, h, rfl⟩
-  have one : ∀ {d : DeclLine} {P : Prop} [Decidable P], some d ∈ Ref.declsOf (refText ds ss) →
-      lineOk ds.length (ds.length + ss.length) d = decide P → P := fun {d P} _ h e =>
+  have one : ∀ {d : DeclLine} {P : Prop} [Decidable P], some d ∈ Ref.declsOf t →
+      lineOk ds.length n d = decide P → P := fun {d P} _ h e =>
     decide_eq_true_iff.mp (e ▸ H.line d (mem h))
-  have fst : ∀ {d : DeclLine} {P : Prop} [Decidable P] {b : Bool}, some d ∈ Ref.declsOf (refText ds ss) →
-      lineOk ds.length (ds.length + ss.length) d = (decide P && b) → P ∧ b = true := fun {d P} _ {b} h e =>
+  have fst : ∀ {d : DeclLine} {P : Prop} [Decidable P] {b : Bool}, some d ∈ Ref.declsOf t →
+      lineOk ds.length n d = (decide P && b) → P ∧ b = true := fun {d P} _ {b} h e =>
     have h := Bool.and_eq_true_iff.mp (e ▸ H.line d (mem h))
     ⟨decide_eq_true_iff.mp h.1, h.2⟩
-  have two : ∀ {d e : DeclLine} {P : Prop} [Decidable P] {b : Bool}, some d ∈ Ref.declsOf (refText ds ss) →
-      some e ∈ Ref.declsOf (refText ds ss) → pairOk ds d e = (b && decide P) → P := fun {d e P} _ {b} h h' q =>
+  have two : ∀ {d e : DeclLine} {P : Prop} [Decidable P] {b : Bool}, some d ∈ Ref.declsOf t →
+      some e ∈ Ref.declsOf t → pairOk ds d e = (b && decide P) → P := fun {d e P} _ {b} h h' q =>
     decide_eq_true_iff.mp (Bool.and_eq_true_iff.mp (q ▸ H.pair d (mem h) e (mem h'))).2
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_,
@@ -136,12 +151,10 @@ theorem declsWell (R : Readable ds ss) (H : TextHead ds (ds.length + ss.length))
     exact ⟨_, beq_iff_eq.mp h1 ▸ mem' hd⟩
   · exact fun q p r ws h h' => two h h' rfl rfl
   · exact fun c l n k h h' => two h h' rfl rfl
-  · intro c l n h
+  · intro c l i h
     have h1 := one h rfl
     have h2 := R.headerLen
-    have h3 : (splitCharsAll (· == '\n') (stripText 0 (refText ds ss).toList)).length = ds.length + ss.length := by
-      show (Ref.rawLines (refText ds ss)).length = _
-      rw [R.rawLines, refLines, List.length_append, List.length_map, List.length_map]
+    have h3 : (splitCharsAll (· == '\n') (stripText 0 t.toList)).length = n := R.lines
     refine ⟨?_, h3 ▸ h1.2.2.2.2.1⟩
     exact Nat.le_trans (Nat.le_of_eq h2) h1.2.2.2.1
   · exact fun n h => one h rfl
@@ -231,9 +244,21 @@ theorem declsWell (R : Readable ds ss) (H : TextHead ds (ds.length + ss.length))
       obtain ⟨d, hd, h2⟩ := List.any_eq_true.mp (H.need _ (mem h))
       cases d <;> first | cases h2 | exact ⟨_, beq_iff_eq.mp h2 ▸ mem' hd⟩
   · intro l hl
+    exact .inl (R.after l hl)
+
+end Reads
+
+namespace Readable
+
+theorem reads (R : Readable ds ss) : Reads (refText ds ss) ds (ds.length + ss.length) where
+  declsOf := R.declsOf
+  headerLen := R.headerLen
+  lines := by rw [R.rawLines, refLines, List.length_append, List.length_map, List.length_map]
+  after := by
+    intro l hl
     rw [R.pieces, R.take_drop.2] at hl
     obtain ⟨s, hs, rfl⟩ := List.mem_map.mp hl
-    exact .inl (headerLine_stmt (R.code s hs)).2
+    exact (headerLine_stmt (R.code s hs)).2
 
 /-- A tested text is well formed. -/
 theorem well (R : Readable ds ss) (H : TextHead ds (ds.length + ss.length)) (hc : codeOk ds.length ss = true) :
@@ -254,7 +279,7 @@ theorem well (R : Readable ds ss) (H : TextHead ds (ds.length + ss.length)) (hc 
     dsimp only at h3
     rw [h3, refInstr, if_neg (Nat.not_lt.mpr h1), List.getElem?_eq_getElem (by omega)]
     rfl
-  refine ⟨R.strips, R.ascii, R.declsWell H, fun i f h => ?_, fun c l h => ?_⟩
+  refine ⟨R.strips, R.ascii, R.reads.declsWell H, fun i f h => ?_, fun c l h => ?_⟩
   · by_cases hi : i < ds.length
     · exact .inl (R.headerLen ▸ hi)
     have hi' := Nat.le_of_not_lt hi

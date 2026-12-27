@@ -1,7 +1,8 @@
 module
 
-public import Core.Lang.M0a.Proofs.Text.Ruled
-public import Core.Lang.M0a.Proofs.Text.Line
+public import Core.Lang.M0a.Proofs.Text.Decl
+import Core.Trusted.Proofs.Decl.DeclRoundTrip
+import Core.Trusted.Proofs.Decl.PrintDeclText
 
 /-
   The lines of the header read as their declarations, and no line of the code is a header line.
@@ -21,16 +22,20 @@ theorem wordsOf_words {ws : List (List Char)} (h : ∀ w ∈ ws, Alnum w) : word
   rw [not_isSepChar ((h w hw).2 c hc)]
   exact Bool.false_ne_true
 
+theorem wordsOf_decl (d : DeclLine) : wordsOf (declLine d) = "declare".toList :: declWordsOf d :=
+  wordsOf_words (alnum_decl d)
+
 theorem alnum_head (l : HLine) : ∀ w ∈ l.words, Alnum w := by
-  intro w hw
-  rcases List.mem_cons.mp hw with rfl | hw
-  · exact .lit rfl
-  · rcases List.mem_cons.mp hw with rfl | hw
-    · cases l with
-      | more d hd => obtain ⟨c, l, n, rfl⟩ := decl_ruled hd; exact .lit rfl
-      | _ => exact .lit rfl
-    · obtain ⟨n, _, rfl⟩ := List.mem_map.mp hw
-      exact .dec n
+  cases l with
+  | more d hd => exact alnum_decl d
+  | _ => exact alnum_cons (.lit rfl) (alnum_cons (.lit rfl) fun w hw => by
+      obtain ⟨n, _, rfl⟩ := List.mem_map.mp hw
+      exact .dec n)
+
+theorem head_words (l : HLine) : ∃ a ws, l.words = "declare".toList :: a :: ws := by
+  cases l with
+  | more d hd => exact decl_words d
+  | _ => exact ⟨_, _, rfl⟩
 
 theorem declOfWords_one {k : List Char} (n : Nat) (hk : k = "row".toList ∨ k = "confined".toList) :
     declOfWords [k, decimal n] = some (.row (if k = "row".toList then n else 32 * n)) := by
@@ -55,12 +60,14 @@ theorem all_some (ns : List Nat) : (ns.map some).all Option.isSome = true ∧ (n
 theorem declList_sends (c : Nat) (ns : List Nat) :
     declList "sends".toList ((c :: ns).map decimal) = some (.sends c ns) := by
   simp only [declList, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq, List.cons_ne_nil, and_false,
-    false_and, ↓reduceIte, Bool.or_eq_true, true_or, natOfChars_decimal, all_decimal, List.map_cons, (all_some ns).1, (all_some ns).2]
+    false_and, ↓reduceIte, Bool.or_eq_true, true_or, natOfChars_decimal, all_decimal, List.map_cons, (all_some ns).1,
+    (all_some ns).2]
 
 theorem declList_asks (c : Nat) (ns : List Nat) :
     declList "asks".toList ((c :: ns).map decimal) = some (.asks c ns) := by
   simp only [declList, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq, List.cons_ne_nil, and_false,
-    false_and, ↓reduceIte, Bool.or_eq_true, or_true, natOfChars_decimal, all_decimal, List.map_cons, (all_some ns).1, (all_some ns).2]
+    false_and, ↓reduceIte, Bool.or_eq_true, or_true, natOfChars_decimal, all_decimal, List.map_cons, (all_some ns).1,
+    (all_some ns).2]
 
 /-- A word with no one-, two- or three-number form of its own. -/
 theorem declOfWords_list {k : List Char} (hk : k = "sends".toList ∨ k = "asks".toList) (ns : List Nat) :
@@ -76,7 +83,7 @@ theorem declOfWords_list {k : List Char} (hk : k = "sends".toList ∨ k = "asks"
         String.reduceToList, List.cons.injEq, Char.reduceEq, false_and, and_false, ↓reduceIte]
     | a :: b :: c :: r => rfl
 
-theorem declOfWords_head (l : HLine) : declOfWords (l.parts.1 :: l.parts.2.map decimal) = some l.toDecl := by
+theorem declOfWords_head (l : HLine) : declOfWords l.words.tail = some l.toDecl := by
   cases l with
   | row i => exact declOfWords_one i (.inl rfl)
   | confined p =>
@@ -85,21 +92,14 @@ theorem declOfWords_head (l : HLine) : declOfWords (l.parts.1 :: l.parts.2.map d
   | sends c ns => exact (declOfWords_list (.inl rfl) (c :: ns)).trans (declList_sends c ns)
   | asks c ns => exact (declOfWords_list (.inr rfl) (c :: ns)).trans (declList_asks c ns)
   | channel n p l =>
-    simp only [HLine.parts, List.map_cons, List.map_nil, declOfWords, declList, beq_iff_eq, String.reduceToList,
+    simp only [HLine.words, HLine.parts, List.tail_cons, List.map_cons, List.map_nil, declOfWords, declList,
+    beq_iff_eq, String.reduceToList,
       List.cons.injEq, Char.reduceEq, List.cons_ne_nil, and_false, false_and, ↓reduceIte, natOfChars_decimal,
       HLine.toDecl, Bool.or_eq_true, or_false]
-  | more d h =>
-    obtain ⟨c, l, n, rfl⟩ := decl_ruled h
-    by_cases hn : n = 1
-    · subst hn
-      simp only [HLine.parts, moreParts, List.map_cons, List.map_nil, declOfWords, beq_iff_eq, String.reduceToList,
-        List.cons.injEq, Char.reduceEq, List.cons_ne_nil, and_false, false_and, ↓reduceIte, natOfChars_decimal,
-        HLine.toDecl]
-    · simp only [HLine.parts, moreParts, List.map_cons, List.map_nil, declOfWords, declList, hn, beq_iff_eq,
-        String.reduceToList, List.cons.injEq, Char.reduceEq, List.cons_ne_nil, and_false, false_and, ↓reduceIte,
-        natOfChars_decimal, HLine.toDecl]
+  | more d h => exact declOfWords_printDecl h
   | domain c d | level c d | memLimit c d | outside c d =>
-    simp only [HLine.parts, List.map_cons, List.map_nil, declOfWords, beq_iff_eq, String.reduceToList,
+    simp only [HLine.words, HLine.parts, List.tail_cons, List.map_cons, List.map_nil, declOfWords, beq_iff_eq,
+    String.reduceToList,
       List.cons.injEq, Char.reduceEq, List.cons_ne_nil, and_false, false_and, ↓reduceIte, natOfChars_decimal,
       HLine.toDecl]
 
@@ -107,17 +107,12 @@ theorem headerLine_head (l : HLine) : headerLine (joinWords l.words) = true := b
   have hw := alnum_head l
   have hn : isAssignHead (joinWords l.words) = false := by
     simp only [isAssignHead, contains_false ((Wordy.join hw).ne (d := '=') rfl (cne rfl)), Bool.false_and]
-  have hk : (l.parts.1 == "=".toList) = false := by
-    cases l with
-    | more d hd =>
-      obtain ⟨c, l, n, rfl⟩ := decl_ruled hd
-      simp only [HLine.parts, moreParts, String.reduceToList, beq_eq_false_iff_ne, ne_eq, List.cons.injEq,
-        Char.reduceEq, false_and, not_false_eq_true]
-    | _ =>
-      simp only [HLine.parts, String.reduceToList, beq_eq_false_iff_ne, ne_eq, List.cons.injEq, Char.reduceEq,
-      false_and, not_false_eq_true]
-  simp only [headerLine, hn, Bool.false_eq_true, ↓reduceIte, wordsOf_words hw]
-  simp only [HLine.words, beq_self_eq_true, hk, Bool.not_false, Bool.and_self]
+  cases l with
+  | more d hd => exact headerLine_decl d
+  | _ =>
+    simp only [headerLine, hn, Bool.false_eq_true, ↓reduceIte, wordsOf_words hw]
+    simp only [HLine.words, HLine.parts, beq_self_eq_true, Bool.true_and, String.reduceToList, Bool.not_eq_true',
+      beq_eq_false_iff_ne, ne_eq, List.cons.injEq, Char.reduceEq, false_and, not_false_eq_true]
 
 theorem foldr_word {sep : Char → Bool} : ∀ {w : List Char} (x : List Char) (xs : List (List Char)),
     (∀ c ∈ w, ¬ sep c = true) → w.foldr (pieceStep sep) (x :: xs) = (w ++ x) :: xs
@@ -180,15 +175,9 @@ theorem headerLine_text (l : KLine) : headerLine l.text = false := by
 
 /-- A line of the header is no statement. -/
 theorem classifyLine_head (l : HLine) : classifyLine (joinWords l.words) = .bad := by
-  have hw := Wordy.join (alnum_head l)
-  have hr : ∀ a ws, parseRmw ['d', 'e', 'c', 'l', 'a', 'r', 'e'] (a :: ws) = none := fun _ _ => rfl
-  have hp : parseLineWords l.words = none := by
-    simp only [HLine.words, parseLineWords, hr, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq,
-        false_and,
-      and_false, ↓reduceIte, Bool.or_eq_true, or_false]
-  simp only [classifyLine, contains_false (hw.ne (d := '{') rfl (cne rfl)),
-    contains_false (hw.ne (d := '}') rfl (cne rfl)), contains_false (hw.ne (d := '=') rfl (cne rfl)), hw.all,
-    Bool.or_false, Bool.false_eq_true, ↓reduceIte, parseLine, splitChars_words (alnum_head l), hp]
-  rfl
+  have hw := alnum_head l
+  obtain ⟨a, ws, he⟩ := head_words l
+  rw [he] at hw ⊢
+  exact classifyLine_declare hw
 
 end Gabbro.Core.Lang.M0a

@@ -1,6 +1,7 @@
 module
 
-public import Core.Lang.M0a.Proofs.Refuted.Line
+public import Core.Lang.M0a.Proofs.Text.Line
+public import Core.Staged.Decl.PrintDecl
 import Core.Trusted.Proofs.Decl.PrintDeclText
 
 /-
@@ -12,6 +13,23 @@ import Core.Trusted.Proofs.Decl.PrintDeclText
 namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref
+
+theorem Alnum.num (n : Nat) : Alnum (numWord n) := alnum_numWord n
+
+/-- All words of the lists are of letters and digits. -/
+theorem alnum_cons {w : List Char} {ws : List (List Char)} (h : Alnum w) (hs : ∀ w ∈ ws, Alnum w) :
+    ∀ x ∈ w :: ws, Alnum x := by
+  intro x hx
+  rcases List.mem_cons.mp hx with rfl | hx
+  · exact h
+  · exact hs x hx
+
+theorem alnum_nil : ∀ x ∈ ([] : List (List Char)), Alnum x := fun _ h => absurd h List.not_mem_nil
+
+theorem alnum_nums (ns : List Nat) : ∀ x ∈ ns.map numWord, Alnum x := by
+  intro x hx
+  obtain ⟨n, _, rfl⟩ := List.mem_map.mp hx
+  exact .num n
 
 theorem alnum_app {a b : List (List Char)} (ha : ∀ w ∈ a, Alnum w) (hb : ∀ w ∈ b, Alnum w) :
     ∀ w ∈ a ++ b, Alnum w := fun w hw => (List.mem_append.mp hw).elim (ha w) (hb w)
@@ -68,25 +86,29 @@ def declLine (d : DeclLine) : List Char := joinWords (printDeclWords d)
 
 theorem headerLine_decl (d : DeclLine) : headerLine (declLine d) = true := headerLine_joinWords_printDeclWords d
 
-theorem classifyLine_decl (d : DeclLine) : classifyLine (declLine d) = .bad := by
-  have hw := Wordy.join (alnum_decl d)
+theorem decl_words (d : DeclLine) : ∃ a ws, printDeclWords d = "declare".toList :: a :: ws := by
+  cases d
+  case faults k p => cases p <;> exact ⟨_, _, rfl⟩
+  all_goals exact ⟨_, _, rfl⟩
+
+/-- A line that begins with the word of a declaration is no instruction. -/
+theorem classifyLine_declare {a : List Char} {ws : List (List Char)} (h : ∀ w ∈ "declare".toList :: a :: ws, Alnum w) :
+    classifyLine (joinWords ("declare".toList :: a :: ws)) = .bad := by
+  have hw := Wordy.join h
   have hr : ∀ a ws, parseRmw ['d', 'e', 'c', 'l', 'a', 'r', 'e'] (a :: ws) = none := fun _ _ => rfl
-  have hn : ∃ a ws, declWordsOf d = a :: ws := by
-    cases d
-    case faults k p => cases p <;> exact ⟨_, _, rfl⟩
-    all_goals exact ⟨_, _, rfl⟩
-  obtain ⟨a, ws, hn⟩ := hn
-  have hp : parseLineWords (printDeclWords d) = none := by
-    rw [printDeclWords, hn]
+  have hp : parseLineWords ("declare".toList :: a :: ws) = none := by
     simp only [parseLineWords, hr, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq, false_and,
       and_false, ↓reduceIte, Bool.or_eq_true, or_false]
-  simp only [declLine, classifyLine, contains_false (hw.ne (d := '{') rfl (cne rfl)),
+  simp only [classifyLine, contains_false (hw.ne (d := '{') rfl (cne rfl)),
     contains_false (hw.ne (d := '}') rfl (cne rfl)), contains_false (hw.ne (d := '=') rfl (cne rfl)), hw.all,
-    Bool.or_false, Bool.false_eq_true, ↓reduceIte, parseLine, splitChars_words (alnum_decl d), hp]
-  rw [printDeclWords]
+    Bool.or_false, Bool.false_eq_true, ↓reduceIte, parseLine, splitChars_words h, hp]
   rfl
 
-theorem wordsOf_decl (d : DeclLine) : wordsOf (declLine d) = "declare".toList :: declWordsOf d :=
-  wordsOf_words (alnum_decl d)
+theorem classifyLine_decl (d : DeclLine) : classifyLine (declLine d) = .bad := by
+  have hw := alnum_decl d
+  obtain ⟨a, ws, he⟩ := decl_words d
+  rw [he] at hw
+  rw [declLine, he]
+  exact classifyLine_declare hw
 
 end Gabbro.Core.Lang.M0a

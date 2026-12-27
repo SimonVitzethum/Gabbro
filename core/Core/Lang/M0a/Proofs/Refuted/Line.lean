@@ -1,7 +1,6 @@
 module
 
 public import Core.Lang.M0a.Proofs.Text.Core
-public import Core.Staged.Decl.PrintDecl
 import Core.Trusted.Proofs.Decl.PrintDeclText
 import Core.Trusted.Proofs.Decl.RoundTrip
 
@@ -32,26 +31,9 @@ theorem Numbered.num {s : Stmt} (h : Numbered s) {o : Operand} (ho : o ∈ stmtO
   | num n => exact ⟨n, rfl⟩
   | name w => cases this
 
-theorem Alnum.num (n : Nat) : Alnum (numWord n) := alnum_numWord n
-
 theorem Alnum.order (o : Order) : Alnum (wordOfOrder o) := by cases o <;> exact .lit rfl
 
 theorem Alnum.arith (o : ArithOp) : Alnum (wordOfArith o) := by cases o <;> exact .lit rfl
-
-/-- All words of the lists are of letters and digits. -/
-theorem alnum_cons {w : List Char} {ws : List (List Char)} (h : Alnum w) (hs : ∀ w ∈ ws, Alnum w) :
-    ∀ x ∈ w :: ws, Alnum x := by
-  intro x hx
-  rcases List.mem_cons.mp hx with rfl | hx
-  · exact h
-  · exact hs x hx
-
-theorem alnum_nil : ∀ x ∈ ([] : List (List Char)), Alnum x := fun _ h => absurd h List.not_mem_nil
-
-theorem alnum_nums (ns : List Nat) : ∀ x ∈ ns.map numWord, Alnum x := by
-  intro x hx
-  obtain ⟨n, _, rfl⟩ := List.mem_map.mp hx
-  exact .num n
 
 local macro "words" : tactic =>
   `(tactic|

@@ -28,7 +28,7 @@ theorem crewLines_entries (hon : Thin.contexts.on = true) (links questions : Lis
     ((crewLines links questions c es).map HLine.toDecl).filterMap entryOf = (es.zipIdx c).map fun x => (x.2, x.1, 1)
   | [], _ => rfl
   | l :: es, c => by
-    have h : entryLine c l = [.more (.entry c l) hon] := dif_pos hon
+    have h : entryLine c l = [.more (.entry c l) trivial] := if_pos hon
     rw [crewLines, h, List.map_append, List.filterMap_append, crewLines_entries hon links questions es (c + 1)]
     rfl
 

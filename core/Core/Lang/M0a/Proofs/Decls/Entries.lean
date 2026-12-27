@@ -123,9 +123,9 @@ theorem crewLines_entry (hon : Thin.contexts.on = true) {links questions : List 
   | e' :: es, c, 0, e, h => by
     cases h
     rw [crewLines, List.map_append]
-    refine List.mem_append_left _ (List.mem_map.mpr ⟨.more (.entry c e') hon, List.mem_append_right _ ?_, rfl⟩)
+    refine List.mem_append_left _ (List.mem_map.mpr ⟨.more (.entry c e') trivial, List.mem_append_right _ ?_, rfl⟩)
     unfold entryLine
-    rw [dif_pos (show declOn (.entry c e') = true from hon)]
+    rw [if_pos (show declOn (.entry c e') = true from hon)]
     exact List.mem_singleton_self _
   | e' :: es, c, i + 1, e, h => by
     rw [show c + (i + 1) = c + 1 + i by omega, crewLines, List.map_append]

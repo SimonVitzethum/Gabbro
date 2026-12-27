@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.Refuted.Decl
+public import Core.Lang.M0a.Proofs.Refuted.Line
 public import Core.Trusted.Decl.Elaborate
 import Core.Trusted.Proofs.Decl.PrintDeclText
 import Core.Trusted.Proofs.Decl.PrintDeclTheorems

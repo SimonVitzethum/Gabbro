@@ -39,16 +39,4 @@ theorem Extra.ruled {x : Extra} (h : x.on = true) : (∃ s c d, x = .spawn s c d
       | (rcases ht with h | h | h <;> cases h)
   | _ => rcases ht with h | h | h <;> cases h
 
-theorem decl_ruled {d : DeclLine} (h : declOn d = true) : ∃ c l n, d = .entry c l n := by
-  unfold declOn at h
-  cases hd : declThin d with
-  | none => rw [hd] at h; cases h
-  | some t =>
-    rw [hd] at h
-    obtain ⟨h, hn⟩ := Bool.and_eq_true_iff.mp h
-    rcases Thin.ruled h with rfl | rfl | rfl
-    · cases d <;> first | exact ⟨_, _, _, rfl⟩ | cases hd
-    · cases d <;> cases hd
-    · cases hn
-
 end Gabbro.Core.Lang.M0a
