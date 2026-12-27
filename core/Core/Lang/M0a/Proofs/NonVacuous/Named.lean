@@ -149,33 +149,37 @@ def looseA (crashes faults cpu : Bool) : Hw :=
   { hwZero with crashes := crashes, faults := faults, cpuFaults := cpu, pageWords := 512, hash := fun _ _ => 0,
                 dur := fun _ _ _ => 1, stableHw := true, noPartialReset := true }
 
-/-- A text that selects no row runs on it. -/
-theorem bare_ok (M : CodeModel) {p : String} (hr : rowsOfText p = [29, 30]) (hl : (M.srules.code p).length ≤ 2 ^ 32)
-    (crashes faults cpu und restores intact : Bool) :
-    M.hwOkS p { someHw crashes faults cpu und restores with imageIntact := intact } := by
-  have two : ∀ {i : Nat}, i ∈ M.rowsOfS p → i = 29 ∨ i = 30 := fun {i} hi => by
-    rw [show M.rowsOfS p = rowsOfText p from rfl, hr] at hi
-    rcases List.mem_cons.mp hi with h | h
-    · exact .inl h
-    · exact .inr (List.mem_singleton.mp h)
-  have no : ∀ {k : Nat} {P : Prop}, k ≠ 29 → k ≠ 30 → (∃ i ∈ M.rowsOfS p, i % 32 = k) → P := by
-    rintro k P h1 h2 ⟨i, hi, h⟩
-    rcases two hi with rfl | rfl
+/-- A text that selects no row but those of parties that keep to what they were given runs on hardware that keeps them
+    there, whether its core forwards what it holds (`leaky`) or not. -/
+theorem lent_ok (M : CodeModel) {p : String} {conf : Nat → Bool}
+    (hr : ∀ i ∈ rowsOfText p, i = 29 ∨ i = 30 ∨ i % 32 = 0) (hc : ∀ c, conf c = true ↔ 32 * c ∈ rowsOfText p)
+    (hl : (M.srules.code p).length ≤ 2 ^ 32) (crashes faults cpu und restores intact leaky : Bool) :
+    M.hwOkS p { someHw crashes faults cpu und restores with
+      imageIntact := intact, sampling := leaky, confined := conf } := by
+  have no : ∀ {k : Nat} {P : Prop}, k ≠ 29 ∧ k ≠ 30 ∧ k ≠ 0 → (∃ i ∈ M.rowsOfS p, i % 32 = k) → P := by
+    rintro k P ⟨h1, h2, h3⟩ ⟨i, hi, h⟩
+    rcases hr i hi with rfl | rfl | h4
     · exact (h1 h.symm).elim
     · exact (h2 h.symm).elim
+    · exact (h3 (h.symm.trans h4)).elim
   have no₂ : ∀ {d : Nat} {P : Prop}, (∃ i ∈ M.rowsOfS p, (i % 32 = 1 ∨ i % 32 = 2) ∧ i / 32 = d) → P := by
     rintro d P ⟨i, hi, h, -⟩
     rcases h with h | h
-    · exact no (by omega) (by omega) ⟨i, hi, h⟩
-    · exact no (by omega) (by omega) ⟨i, hi, h⟩
-  refine ⟨looseA crashes faults cpu, fun i hi => ?_, ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, 
-    rfl, rfl, (contractOf_page p).symm, id, id, id, fun i => Nat.mod_lt _ (Nat.two_pow_pos 32),
-    fun i j hi hj hij => ?_, fun h => ?_, fun _ => rfl, no (by omega) (by omega), no (by omega) (by omega),
-    no (by omega) (by omega), no (by omega) (by omega), no (by omega) (by omega), no (by omega) (by omega),
-    fun _ => rfl, fun _ => rfl, fun _ => no₂, no (by omega) (by omega), no (by omega) (by omega),
-    no (by omega) (by omega), no (by omega) (by omega), no (by omega) (by omega), no (by omega) (by omega), ⟨7, rfl⟩,
-    fun c => ⟨nofun, fun ⟨i, hi, h, _⟩ => no (k := 0) (by omega) (by omega) ⟨i, hi, h⟩⟩, rfl, fun _ => no₂⟩
-  · rcases two hi with rfl | rfl <;> exact rfl
+    · exact no (by omega) ⟨i, hi, h⟩
+    · exact no (by omega) ⟨i, hi, h⟩
+  refine ⟨{ looseA crashes faults cpu with confined := fun _ => true }, fun i hi => ?_,
+    ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl, rfl, (contractOf_page p).symm, id, id, id,
+    fun i => Nat.mod_lt _ (Nat.two_pow_pos 32), fun i j hi hj hij => ?_, fun h => ?_, fun _ => rfl, no (by omega),
+    no (by omega), no (by omega), no (by omega), no (by omega), no (by omega), fun _ => rfl, fun _ => rfl,
+    fun _ => no₂, no (by omega), no (by omega), no (by omega), no (by omega), no (by omega), no (by omega), ⟨7, rfl⟩,
+    fun c => (hc c).trans ⟨fun h => ⟨_, h, Nat.mul_mod_right 32 c, Nat.mul_div_cancel_left c (Nat.succ_pos 31)⟩,
+      fun ⟨i, hi, h1, h2⟩ => ?_⟩, rfl, fun _ => no₂⟩
+  · rcases hr i hi with rfl | rfl | h
+    · exact rfl
+    · exact rfl
+    · unfold catalogue
+      rw [h]
+      exact ⟨rfl, rfl, nofun⟩
   · have lt : ∀ {i}, ((M.simage p).code i).isSome → i < 2 ^ 32 := by
       intro i h
       obtain ⟨x, h⟩ := Option.isSome_iff_exists.mp h
@@ -184,7 +188,24 @@ theorem bare_ok (M : CodeModel) {p : String} (hr : rowsOfText p = [29, 30]) (hl 
     show i % 2 ^ 32 < j % 2 ^ 32
     rw [Nat.mod_eq_of_lt (lt hi), Nat.mod_eq_of_lt (lt hj)]
     exact hij
-  · rcases two h with h | h <;> cases h
+  · exact no (k := 5) (by omega) ⟨5, h, rfl⟩
+  · rw [← h2, Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero h1)]
+    exact hi
+
+/-- A text that selects no row runs on it. -/
+theorem bare_ok (M : CodeModel) {p : String} (hr : rowsOfText p = [29, 30]) (hl : (M.srules.code p).length ≤ 2 ^ 32)
+    (crashes faults cpu und restores intact : Bool) :
+    M.hwOkS p { someHw crashes faults cpu und restores with imageIntact := intact } := by
+  refine lent_ok M (conf := fun _ => false) (fun i hi => ?_) (fun c => ⟨nofun, fun h => ?_⟩) hl
+    crashes faults cpu und restores intact false
+  · rw [hr] at hi
+    rcases List.mem_cons.mp hi with h | h
+    · exact .inl h
+    · exact .inr (.inl (List.mem_singleton.mp h))
+  · rw [hr] at h
+    rcases List.mem_cons.mp h with h | h
+    · exact Nat.noConfusion ((Nat.mul_mod_right 32 c).symm.trans (congrArg (· % 32) h))
+    · exact Nat.noConfusion ((Nat.mul_mod_right 32 c).symm.trans (congrArg (· % 32) (List.mem_singleton.mp h)))
 
 theorem some_ok (M : CodeModel) {p : String} (hr : rowsOfText p = [29, 30]) (hl : (M.srules.code p).length ≤ 2 ^ 32)
     (crashes faults cpu und restores : Bool) : M.hwOkS p (someHw crashes faults cpu und restores) :=

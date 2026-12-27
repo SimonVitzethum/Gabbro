@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.NonVacuous.HardS
+public import Core.Lang.M0a.Proofs.NonVacuous.Hard.S
 public import Core.Lang.M0a.Proofs.Image.Conjuncts
 
 /-

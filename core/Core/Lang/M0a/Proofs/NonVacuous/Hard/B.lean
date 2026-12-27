@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.NonVacuous.Hard
+public import Core.Lang.M0a.Proofs.NonVacuous.Hard.Base
 
 /-
   Hardware without a row breaks the leg of machine B the row protects: for each row an execution of a refused text with

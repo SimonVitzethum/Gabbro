@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.NonVacuous.HardB
+public import Core.Lang.M0a.Proofs.NonVacuous.Hard.B
 
 /-
   Hardware that resets a part of the machine, hands out memory it did not clear or queues the writes of devices: the

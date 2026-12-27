@@ -74,6 +74,8 @@ def paceI (v : Nat) (m : Cells) (o : Option S.SOpV) : S.SInstr → S.Thread → 
   | .alu f d q, t => some ({ (t.set d (f.eval (t.reg d) (t.reg q))).next with
       flags := S.aluFlags flat f (t.reg d) (t.reg q) }, m, [(.exec 0 t.rip, o)])
   | .cmp a b, t => some ({ t.next with flags := S.cmpFlags (t.reg a) (t.reg b) }, m, [(.exec 0 t.rip, o)])
+  | .setcc d cc, t => some ((t.set d (S.word (t.reg d / 256 * 256 + if cc.holds t.flags then 1 else 0))).next, m,
+      [(.exec 0 t.rip, o)])
   | .jmp k, t => some ({ t with rip := k }, m, [(.exec 0 t.rip, o)])
   | .jcc cc k, t => some (if cc.holds t.flags then { t with rip := k } else t.next, m, [(.exec 0 t.rip, o)])
   | .load d w, t => some ((t.set d (Cells.look m (t.addr w / 8))).next, m, [(.exec 0 t.rip, o)])
@@ -334,6 +336,9 @@ theorem Stance.pace (H : Stance p tr s m t) {i : S.SInstr} (hc : (stage.simage p
   | movRR d q => cases hx; exact go rfl (by rw [hm']; exact .movRR _ _) rfl rfl rfl rfl
   | alu f d q => cases hx; exact go rfl (by rw [hm']; exact .alu _ _ _ _) rfl rfl rfl rfl
   | cmp a b => cases hx; exact go rfl (by rw [hm']; exact .cmp _ _) rfl rfl rfl rfl
+  | setcc d cc =>
+    cases hx
+    exact go rfl (by rw [hm']; exact .setcc _ _ _ (by split <;> omega) fun _ => rfl) rfl rfl rfl rfl
   | jmp k => cases hx; exact go rfl (by rw [hm']; exact .jmp _) rfl rfl rfl rfl
   | load d w =>
     replace h8 := Nat.eq_of_beq_eq_true h8

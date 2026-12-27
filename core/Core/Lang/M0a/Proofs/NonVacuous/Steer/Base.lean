@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.NonVacuous.HardS2
+public import Core.Lang.M0a.Proofs.NonVacuous.Hard.S2
 public import Core.Lang.M0a.Proofs.NonVacuous.Named
 public import Core.Lang.M0a.Proofs.Goal.Assembly
 
@@ -50,9 +50,13 @@ theorem On.put {t' : S.Thread} {b : Nat} (U : On s t a) (h1 : t'.done = t.done) 
 theorem on_start (os : S.Os) : On (S.SState.start os) (S.Thread.start os.startRegs os.startFlags) 0 :=
   ⟨rfl, rfl, rfl, rfl, rfl, Nat.zero_le _⟩
 
+theorem On.leap {hw : S.SHw} (hf : hw.cpuFaults = true) (U : On s t a) (r : S.GReg) {v b : Nat} (hv : v < 2 ^ 64)
+    (hb : b < 2 ^ 64) : S.SStep img.code os hw s (.glitchPc 0 r v b flat) (putT s (jumped t r v b)) :=
+  .glitchPc (.inl hf) hv hb U.first U.runs U.awake U.calm
+
 theorem On.jump {cr fa un re : Bool} (U : On s t a) (r : S.GReg) {v b : Nat} (hv : v < 2 ^ 64) (hb : b < 2 ^ 64) :
     S.SStep img.code os (someHw cr fa true un re) s (.glitchPc 0 r v b flat) (putT s (jumped t r v b)) :=
-  .glitchPc (.inl rfl) hv hb U.first U.runs U.awake U.calm
+  U.leap rfl r hv hb
 
 theorem On.jumped (U : On s t a) (r : S.GReg) (v b : Nat) : On (putT s (jumped t r v b)) (jumped t r v b) b :=
   U.put rfl rfl rfl U.room
