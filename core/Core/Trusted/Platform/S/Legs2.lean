@@ -337,11 +337,12 @@ def Renewed (i j a : Nat) : Prop :=
   (∀ x, a ≤ x → x < a + 8 → ¬ Taint.inDurable img x) ∧ ∃ m b n l, (i < m ∧ m < j ∨ j < m ∧ m < i) ∧
     Allocates tr img m b n l ∧ b ≤ a ∧ a + 8 ≤ b + n
 
-/-- Accesses others can see are marked: a plain load or store of a word that another thread or a party outside the image
-accesses in the same life of its memory (`Renewed`), before or after, that lies in a window open to a party (which reads
-it), in a region another thread allocated or ends (unless a stop stands the accessing thread still before) or in a line
-another thread flushes, carries the mark `shared` (or is atomic), so S's ideal run shows it, as A shows an access to a
-cell that was given or shared; a thread that polls a window reaches the end of a unit at each poll. -/
+/-- Accesses others can see are marked: a plain load or store of a word that another thread or a party outside the
+image accesses in the same life of its memory (`Renewed`), before or after, that lies in a window open to a party
+(which reads it), in a region another thread allocated or ends (unless a stop stands the accessing thread still
+before), in a line another thread flushes or in a revoked region it wipes (`Wipes`), carries the mark `shared` (or is
+atomic), so S's ideal run shows it, as A shows an access to a cell that was given or shared; a thread that polls a
+window reaches the end of a unit at each poll. -/
 def SharedMarked : Prop :=
   ∀ (i : Nat) (acc : SAccess) (s : SState) (k rip : Nat), tr.access img i = some acc →
     tr[i]? = some (s, SEv.exec k rip) → acc.locked = false →
@@ -353,7 +354,7 @@ def SharedMarked : Prop :=
           tr.thread f = some k' ∧ EndsRegion tr img f base ∧ (∀ m s l, c < m → m < f → ¬ Allocates tr img m base s l) ∧
           ∀ m s' kk, i < m → m < f → tr[m]? ≠ some (s', SEv.stopNow acc.thread kk))) ∨
       ∃ (j : Nat) (s' : SState) (k' a : Nat), tr[j]? = some (s', SEv.flush k' a) ∧ k' ≠ acc.thread ∧
-        a / 64 * 64 < acc.addr + 8 ∧ acc.addr < a / 64 * 64 + 64) →
+        a / 64 * 64 < acc.addr + 8 ∧ acc.addr < a / 64 * 64 + 64) ∨ Wipes tr img i acc →
     img.ann rip = some .shared ∨ isAtomicMark (img.ann rip) = true
 
 /-- The further guarantees of a run of a compiled program on S. -/

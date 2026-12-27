@@ -78,11 +78,16 @@ theorem sessionWalks_erfuellbar :
 theorem erasureTrap_erfuellbar : ∃ (s s' : SState),
     SStep (fun a => if a = 0 then some (.div .rax) else none) genericOs shwZero s (.trap 0) s' ∧
     Erasure [(s, SEv.trap 0)] witImg s' := by
-  refine ⟨SState.start genericOs, _, SStep.trap rfl rfl rfl rfl (fun h => h.1 rfl) List.not_mem_nil, ⟨?_, ?_, ?_, ?_⟩⟩
+  refine ⟨SState.start genericOs, _, SStep.trap rfl rfl rfl rfl (fun h => h.1 rfl) List.not_mem_nil,
+    ⟨?_, ?_, ?_, ?_, ?_⟩⟩
   · intro f base c size label hf
     match f, hf with
     | 0, hf => rcases hf with ⟨_, hf⟩ | hf | hf <;> cases hf
     | f + 1, hf => rcases hf with ⟨_, hf⟩ | hf | hf <;> cases hf
+  · intro f base c size label hf
+    match f, hf with
+    | 0, hf => cases hf
+    | f + 1, hf => cases hf
   · intro i st k n args r ps htr
     match i, htr with
     | 0, htr => cases htr

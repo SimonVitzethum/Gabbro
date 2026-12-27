@@ -123,7 +123,8 @@ theorem Cast.none_else (M : Made tr img i m k r) (hr : ∀ l ∈ Z.locks, r ≠ 
       exact .inr (Nat.le_trans h5 (E.high b1 b2 _ h4))
 
 /-- **What others can see is marked.** -/
-theorem Cast.sharedMarked (hD : S.Disjoint tr img) : S.SharedMarked tr img hw := by
+theorem Cast.sharedMarked (hD : S.Disjoint tr img) (hv : ∀ i b, tr.op img i ≠ some (.revoke b)) :
+    S.SharedMarked tr img hw := by
   intro i x s k rip hx hq h1 hor
   refine .inl (Classical.byContradiction fun h2 => ?_)
   obtain ⟨rfl, m, r, M, hv, hw₁, hr⟩ := Cast.alone O R P N G hap h hp hw' F H hx hq h1 h2
@@ -157,7 +158,7 @@ theorem Cast.sharedMarked (hD : S.Disjoint tr img) : S.SharedMarked tr img hw :=
   have old : ∀ {j}, j < m → S.Renewed tr img i j x.addr := fun h3 =>
     anew (.inr ⟨h3, M.lt⟩) M.alloc hw₁.low.1 hw₁.low.2
   rcases hor with ⟨j, y, a1, a2, a3, a4, a5⟩ | ⟨_, _, _, _, a1⟩ | ⟨c, b, z, l, k', a1, a2, a3, a4, a5, a6⟩ |
-    ⟨j, _, _, _, a1, _⟩
+    ⟨j, _, _, _, a1, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, a1, _⟩
   · obtain ⟨b1, b2⟩ := Cast.touched O R h a1
     replace a2 : y.who ≠ x.thread := a2.resolve_left fun h3 => nomatch b1.symm.trans h3
     rcases b2 with ⟨y', c1, c2, c3, c4⟩ | ⟨s', p, c1, c2, c3⟩ | ⟨c1, c2⟩
@@ -211,6 +212,7 @@ theorem Cast.sharedMarked (hD : S.Disjoint tr img) : S.SharedMarked tr img hw :=
       cases c1.symm.trans b2
       exact a5 (Option.some.inj (c2.thread.symm.trans M.thread))
   · exact Cast.no_flush h a1
+  · exact hv _ _ a1
 
 end run
 

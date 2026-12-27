@@ -48,9 +48,11 @@ theorem completes_label : ∀ l : Option (CEv × Bool),
   | none => rfl
   | some (e, b) => by cases e <;> rfl
 
-/-- What is hidden after a step of somebody else is hidden before it: a cell not shared yet was not shared before. -/
+/-- What is hidden after a step of somebody else is hidden before it: a cell not shared or not revoked yet was not
+    before. -/
 theorem visible_before {s v : State} {r : Option Step} (hh : Hides r)
-    (hs : ∀ a, v.sharedCells.contains a = false → s.sharedCells.contains a = false) (hd : v.durRegion = s.durRegion)
+    (hs : ∀ a, v.sharedCells.contains a = false → s.sharedCells.contains a = false)
+    (hr : ∀ p, v.revoked.contains p = false → s.revoked.contains p = false) (hd : v.durRegion = s.durRegion)
     (h : visibleTo v r = false) : visibleTo s r = false := by
   cases r with
   | none => rfl
@@ -62,7 +64,9 @@ theorem visible_before {s v : State} {r : Option Step} (hh : Hides r)
           refine Bool.or_eq_false_iff.mpr ⟨Bool.or_eq_false_iff.mpr ⟨h3, hs _ h4⟩, ?_⟩
           unfold State.inDurable at h2 ⊢
           rw [← hd]; exact h2
-      | erase c via => exact hs _ h
+      | erase c via =>
+          obtain ⟨h1, h2⟩ := Bool.or_eq_false_iff.mp h
+          exact Bool.or_eq_false_iff.mpr ⟨hs _ h1, hr _ h2⟩
       | wrap c key dest =>
           obtain ⟨h1, h2⟩ := Bool.or_eq_false_iff.mp h
           exact Bool.or_eq_false_iff.mpr ⟨hs _ h1, hs _ h2⟩
@@ -187,9 +191,11 @@ theorem open_back {u v w : CSys} {x e : Option (CEv × Bool)} {c : Ctx} (hx : (i
       have hended : v.ref.ended = ((stepOf rx).apply u.ref).ended := hframe State.ended fun _ _ h => by cases h; rfl
       have hshared : v.ref.sharedCells = ((stepOf rx).apply u.ref).sharedCells :=
         hframe State.sharedCells fun _ _ h => by cases h; rfl
+      have hrev : v.ref.revoked = ((stepOf rx).apply u.ref).revoked :=
+        hframe State.revoked fun _ _ h => by cases h; rfl
       have hdur : v.ref.durRegion = ((stepOf rx).apply u.ref).durRegion :=
         hframe State.durRegion fun _ _ h => by cases h; rfl
-      obtain ⟨p1, p2, p3, p4⟩ := Step.passes_ctx (s := u.ref) hinx.2
+      obtain ⟨p1, p2, p3, p4, p5⟩ := Step.passes_ctx (s := u.ref) hinx.2
       have hdc : v.ref.dom c = u.ref.dom c := (congrFun hdom c).trans p1
       have hb : Before u.ref v.ref (stepOf r) := by
         by_cases hwbx : ∃ l, stepOf rx = .writeBack l
@@ -288,7 +294,7 @@ theorem open_back {u v w : CSys} {x e : Option (CEv × Bool)} {c : Ctx} (hx : (i
           have hs : ∀ a, v.ref.sharedCells.contains a = false → u.ref.sharedCells.contains a = false := fun a h => by
             rw [hshared] at h; exact p4 a h
           have hd : v.ref.durRegion = u.ref.durRegion := hdur.trans p3
-          exact visible_before hh hs hd hvis.1
+          exact visible_before hh hs (fun p h => p5 p (hrev ▸ h)) hd hvis.1
         have hread' : readsOthers code u (.act c r' (visibleTo u.ref r') (hw.dur i
             (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i)) (hw.timingCell (u.ref.dom c))
             (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf u.ref (u.ctl c) l i))

@@ -41,7 +41,7 @@ include O R P N G hap h0 hz h hp hw' F H hE hl hd hW
 /-- **Typed memory.** -/
 theorem Cast.typed : S.Typed tr img := fun i x hx => by
   cases h1 : x.locked with
-  | true => exact .inr (Cast.on_lock O R P N hap h H hl hd (hW i) hx h1)
+  | true => exact .inr <| .inl (Cast.on_lock O R P N hap h H hl hd (hW i) hx h1)
   | false =>
     obtain ⟨m, j, r, h2, h3, _, ⟨z, h5, h6, h7⟩, _⟩ := Cast.reached O R P N G hap h0 hz h hp hw' F H hE hx h1
     obtain ⟨k, p, ly, h8⟩ := h2.alloc

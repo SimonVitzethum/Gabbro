@@ -28,14 +28,14 @@ theorem Born.region (hm : MemSafe tr img)
     {q k a : Nat} {u v : SState} {e : SEv} {p : Pending} (hq : tr[q]? = some (u, e))
     (hx : SStep img.code os hw u e v) (h : Born img u e k p) (h1 : p.addr ≤ a) (h2 : a < p.addr + p.bytes.length) :
     (∃ z ∈ tr.touches img q, z.outside = false ∧ z.who = k ∧ z.addr ≤ a ∧ a < z.addr + z.len) ∧
-      ∃ c b s l, Allocates tr img c b s l ∧ b ≤ a ∧ a < b + s ∧ LiveAt tr img c q := by
+      ∃ c b s l, Allocates tr img c b s l ∧ b ≤ a ∧ a < b + s ∧ Stands tr img c b q := by
   rcases h with ⟨t, o, r, rfl, h3, h4, rfl⟩ | ⟨n, args, r, ps, rfl, h3⟩
   · have h5 := STrace.access_exec hq h3 h4
     have h6 : (bytesOf (t.reg r)).length = 8 := by unfold bytesOf; rw [List.length_map, List.length_range]
     change a < t.addr o + (bytesOf (t.reg r)).length at h2
     rw [h6] at h2
     refine ⟨⟨_, STrace.access_touches h5, rfl, rfl, h1, h2⟩, ?_⟩
-    obtain ⟨c, b, s, l, g1, g2, g3, g4, -⟩ := hm.accessLive h5 rfl
+    obtain ⟨c, b, s, l, g1, g2, g3, g4⟩ := hm.accessStands h5 rfl
     exact ⟨c, b, s, l, g1, Nat.le_trans g2 h1, Nat.lt_of_lt_of_le h2 g3, g4⟩
   · obtain ⟨p', h4, h5, h6⟩ := wordPendings_inside h3
     refine ⟨⟨⟨k, false, p'.addr, p'.bytes.length, true, false⟩, ?_, rfl, rfl, by show p'.addr ≤ a; omega,
@@ -48,7 +48,7 @@ theorem Born.region (hm : MemSafe tr img)
           obtain ⟨b₀, len, g2, g3, g4⟩ := hfill _ _ _ _ _ _ _ g1 p' h4
           obtain ⟨c, b, s, l, kd, pp, ly, g5, -, g6, g7, g8, -⟩ :=
             hm.2.2.2.2.2.2.2.1 _ _ _ _ _ _ _ _ _ hq true (.inr ⟨g2, rfl⟩) (by omega)
-          exact ⟨c, b, s, l, ⟨kd, pp, ly, g5⟩, by omega, by omega, g8⟩
+          exact ⟨c, b, s, l, ⟨kd, pp, ly, g5⟩, by omega, by omega, g8.stands ⟨kd, pp, ly, g5⟩⟩
 
 /-- **An older store of another thread.** Where a store over a word that `i` accesses as its own still stands in the
     buffer of another thread at `j`, the word was allocated anew between `i` and `j`. -/
@@ -57,6 +57,7 @@ theorem SRun.renewed {t : SState} (hr : SRun img os hw (SState.start os) tr t) (
     (hfill : ∀ hist n args view mapped r ps, os.answer hist n args view mapped r ps → ∀ p ∈ ps, ∃ a len,
       img.io.fills n args = some (a, len) ∧ a ≤ p.addr ∧ p.addr + p.bytes.length ≤ a + len)
     {i j k a : Nat} {acc : SAccess} (hacc : tr.access img i = some acc) (hl : acc.locked = false)
+    (hw' : ¬ Wipes tr img i acc)
     (ha1 : acc.addr ≤ a) (ha2 : a < acc.addr + 8)
     (own : ∀ c b s l, Allocates tr img c b s l → LiveAt tr img c i → b ≤ acc.addr → acc.addr + 8 ≤ b + s →
       tr.thread c = some acc.thread)
@@ -69,10 +70,10 @@ theorem SRun.renewed {t : SState} (hr : SRun img os hw (SState.start os) tr t) (
   obtain ⟨v, hx, -⟩ := hr.at_ q1
   obtain ⟨⟨z, z1, z2, z3, z4, z5⟩, cr, br, sr, lr, r1, r2, r3, r4⟩ := q2.region hm hfill q1 hx h3 h4
   obtain ⟨hn, m, b, n, l, m1, m2, m3, m4⟩ := mark q z z1 z2 (fun h => kc (z3.symm.trans h)) z4 z5
-  obtain ⟨cq, bq, sq, lq, c1, c2, c3, c4, -, -⟩ := hm.accessLive hacc hl
+  obtain ⟨cq, bq, sq, lq, c1, c2, c3, c4, -, -⟩ := hm.accessLive hacc hl hw'
   have c5 := own cq bq sq lq c1 c4 c2 c3
   have c6 : cq < i := by obtain ⟨-, -, -, -, h, -⟩ := id c4; exact shb_lt h
-  have r5 : cr < q := by obtain ⟨-, -, -, -, h, -⟩ := id r4; exact shb_lt h
+  have r5 : cr < q := r4.lt
   obtain ⟨-, -, -, hd4⟩ := hd
   have m5 : q < m ∧ m < i := by
     rcases m1 with m1 | m1
@@ -97,16 +98,13 @@ theorem SRun.renewed {t : SState} (hr : SRun img os hw (SState.start os) tr t) (
     rw [thread_drain h] at c5; cases c5
   rcases hd4 cr cq _ _ _ _ _ _ (by omega) r1 c1 (by omega) (by omega) with ⟨d, sd, d1, d2, d3⟩ | ⟨f, f1, f2⟩
   · rcases Nat.lt_trichotomy d q with h | rfl | h
-    · obtain ⟨-, -, -, -, -, h', -⟩ := id r4
-      exact h' ⟨d, sd, d1, h, d3⟩
+    · exact r4.calm ⟨d, sd, d1, h, d3⟩
     · obtain ⟨h, -⟩ := q2.thread q1
       unfold STrace.thread at h
       rw [d3] at h; cases h
     · exact q4 ⟨d, sd, h, Nat.lt_trans d2 c8, d3⟩
-  · obtain ⟨b', s', l', g1, -, -, g2⟩ := id r4
-    obtain ⟨rfl, -, -⟩ := r1.same g1
-    have g3 : SHb tr img q cq := by
-      rcases g2 f f1.1 f1.ends f1.2.2 with rfl | g3
+  · have g3 : SHb tr img q cq := by
+      rcases r4.kept f f1 with rfl | g3
       · exact f2
       · exact g3.trans f2
     exact kc (Option.some.inj ((q5 cq g3 c8 c9).symm.trans c5))
@@ -159,9 +157,9 @@ theorem SRun.whole {t : SState} (hr : SRun img os hw (SState.start os) tr t) (hm
     obtain ⟨q, u, d, w, h5, h6, h7⟩ := hr.flushed hres _ hj h1
     subst h7
     have h8 : 8 * w + 8 ≤ 64 := Nat.mul_le_mul_left 8 h6
-    exact k7 (marks (Or.inr (Or.inr (Or.inr ⟨q, u, _, d, h5, fun h => h2 (h.trans k2),
+    exact k7 (marks (Or.inr (Or.inr (Or.inr (.inl ⟨q, u, _, d, h5, fun h => h2 (h.trans k2),
       Nat.lt_of_le_of_lt ((Nat.le_add_right _ _).trans h3) k4,
-      Nat.lt_of_le_of_lt k3 (h4.trans_le ((Nat.le_of_eq (Nat.add_assoc _ _ _)).trans (Nat.add_le_add_left h8 _)))⟩))))
+      Nat.lt_of_le_of_lt k3 (h4.trans_le ((Nat.le_of_eq (Nat.add_assoc _ _ _)).trans (Nat.add_le_add_left h8 _)))⟩)))))
   obtain ⟨w', hy, -⟩ := hr.at_ hj
   cases e' with
   | exec k rip' =>
@@ -214,6 +212,7 @@ theorem SRun.whole {t : SState} (hr : SRun img os hw (SState.start os) tr t) (hm
               (implS img os hw).visible z.2 = true ∨ (implS img os hw).ends z.2 c = true) := by
         intro b len m1 m2 m3
         obtain ⟨q, base, size, label, n1, n2, n3, n4, n5, -⟩ := hm.accessLive k1 k6
+          fun h => k7 (marks (Or.inr (Or.inr (Or.inr (Or.inr h)))))
         obtain ⟨b₀, s₀, l₀, n0, n6, n7, n8⟩ := id n4
         obtain ⟨rfl, rfl, rfl⟩ := n1.same n0
         obtain ⟨kd, pp, ly, q1⟩ := id n1
@@ -310,7 +309,8 @@ theorem SRun.whole {t : SState} (hr : SRun img os hw (SState.start os) tr t) (hm
                     rw [m2] at h7
                     obtain ⟨p, m3, m4, m5⟩ := word_of h7
                     refine (new (hr.renewed ⟨hres, hm.traps, fun n args r => by
-                        rw [Os.drains, SysIO.drains, hmap, hunm]⟩ (hr.cold h30) hm hd hfill k1 k6 k3 k4
+                        rw [Os.drains, SysIO.drains, hmap, hunm]⟩ (hr.cold h30) hm hd hfill k1 k6
+                      (fun h => k7 (marks (Or.inr (Or.inr (Or.inr (Or.inr h)))))) k3 k4
                       (fun cq bq sq lq c1 c2 c3 c4 => ?_) (fun q z z1 z2 z3 z4 z5 => ?_) hj
                       (by unfold STrace.thread; rw [hj]; rfl) (fun h => kc (h.trans k2)) m2 m3 m4 m5)).elim
                     · obtain ⟨kd, pp, ly, c5⟩ := id c1
@@ -356,7 +356,7 @@ theorem SharedMarked.flushed (h : SharedMarked tr img hw) {i j k rip k' a : Nat}
     (ha : tr.access img i = some acc) (hi : tr[i]? = some (s, SEv.exec k rip)) (hl : acc.locked = false)
     (h1 : tr[j]? = some (s', SEv.flush k' a)) (h2 : k' ≠ acc.thread) (h3 : a / 64 * 64 < acc.addr + 8)
     (h4 : acc.addr < a / 64 * 64 + 64) : img.ann rip = some .shared ∨ isAtomicMark (img.ann rip) = true :=
-  h i acc s k rip ha hi hl (Or.inr (Or.inr (Or.inr ⟨j, s', k', a, h1, h2, h3, h4⟩)))
+  h i acc s k rip ha hi hl (Or.inr (Or.inr (Or.inr (Or.inl ⟨j, s', k', a, h1, h2, h3, h4⟩))))
 
 /-- The mark is asked for and given: a marked load of a line another thread flushes. -/
 theorem sharedMarked_erfuellbar : ∃ (img : SImage) (tr : STrace) (acc : SAccess) (s : SState) (k a : Nat),

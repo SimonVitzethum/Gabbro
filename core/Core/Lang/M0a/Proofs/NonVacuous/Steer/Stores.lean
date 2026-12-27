@@ -101,7 +101,7 @@ theorem ending_fails {s s' : S.SState} {t : S.Thread} (W : AtStore (stage.simage
     ¬ S.Erasure (ending p a b s t) (stage.simage p) s' := by
   intro h
   obtain ⟨m, hx⟩ := access_store (tr := ending p a b s t) (i := 1) (t := jumped (first p) .rcx 1 a) rfl rfl W.code
-  have h2 := (h.2.2.1 3 0 0 _ rfl).2.2.2.1 1 0 0 (by omega) (.inl ⟨_, hx, rfl, rfl, rfl, ?_⟩)
+  have h2 := (h.2.2.2.1 3 0 0 _ rfl).2.2.2.1 1 0 0 (by omega) (.inl ⟨_, hx, rfl, rfl, rfl, ?_⟩)
     0 (Nat.le_refl 0) (Nat.succ_pos 7) hd
   · exact Nat.one_ne_zero (h0.symm.trans h2)
   · rw [label_store (i := 1) (t := jumped (first p) .rcx 1 a) rfl rfl W.code]

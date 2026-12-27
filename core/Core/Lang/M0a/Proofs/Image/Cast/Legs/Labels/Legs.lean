@@ -88,8 +88,9 @@ theorem Crowded.no_secret {w a : Nat} : ¬ S.StoresSecret tr img w k a := by
 
 /-- **Nothing secret is left behind.** -/
 theorem Crowded.erasure : S.Erasure tr img f := by
-  refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => absurd h (C.no_secret H hl h0 hD hr), fun i st k n args r ps hq _ => ?_,
-    fun i k kt st hq => ?_, fun i k d' _ ho => absurd ho (C.not_op rfl)⟩
+  refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => absurd h (C.no_secret H hl h0 hD hr),
+    fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hq => ((C.quiet_at hq).resolve_left nofun).elim,
+    fun i st k n args r ps hq _ => ?_, fun i k kt st hq => ?_, fun i k d' _ ho => absurd ho (C.not_op rfl)⟩
   · obtain ⟨_, _, h⟩ := C.call_blank H hl h0 hD hr hq
     exact ⟨fun q => by rw [h.reg q], by rw [h.flag]⟩
   · exact ((C.quiet_at hq).resolve_left nofun).elim

@@ -15,11 +15,6 @@ namespace Gabbro.Core.S
 
 variable {img : SImage} {os : Os} {hw : SHw} {tr : STrace}
 
-theorem FreesFrom.ends {c f b : Nat} (h : FreesFrom tr img c f b) : EndsRegion tr img f b := by
-  rcases h.2.1 with h | h
-  · exact Or.inl ⟨_, h⟩
-  · exact Or.inr (Or.inr h)
-
 /-- The first end of a region that is live at a step comes after the step, or is the step. -/
 theorem LiveAt.first {c i f b s l : Nat} (h : LiveAt tr img c i) (ha : Allocates tr img c b s l)
     (hf : FreesFrom tr img c f b) : i ≤ f := by
@@ -69,8 +64,9 @@ theorem regionsWhole (hm : MemSafe tr img) (hd : Disjoint tr img) (hs : SharedMa
   intro i j cr k rip a br sr lr s acc hi hv hacc ha1 ha2 hsh hR hr1 hr2 hj
   obtain ⟨hk, hl, hno⟩ := hx i k rip s acc hi hv hacc
   subst hk
-  obtain ⟨cq, bq, sq, lq, hQ, q1, q2, hlive, -, -⟩ := hm.accessLive hacc hl
   have marks := fun h => hno (hs i acc s _ rip hacc hi hl h)
+  obtain ⟨cq, bq, sq, lq, hQ, q1, q2, hlive, -, -⟩ := hm.accessLive hacc hl
+    fun h => marks (Or.inr (Or.inr (Or.inr (Or.inr h))))
   have qi : cq < i := by obtain ⟨-, -, -, -, h, -⟩ := id hlive; exact shb_lt h
   have ncr : ∀ d sd, cq < d → d < i → tr[d]? ≠ some (sd, SEv.crash) := fun d sd h h' h'' => by
     obtain ⟨-, -, -, -, -, h3, -⟩ := id hlive; exact h3 ⟨d, sd, h, h', h''⟩

@@ -190,7 +190,7 @@ theorem Prog.Ok.crew_safe (hm : M.lockMemory = lockMemory) (hos : S.OsOk (M.scon
     Cast.confined O R P N G hos.disjointMaps (entry_main hp) C.first h hp' hw' hE b.durable (fun _ _ => C.not_op rfl)
       fun c hc => Prog.Ok.inside hp M hc,
     Cast.sharedMarked O R P N G hos.disjointMaps (entry_main hp) C.first h hp' hw' F B hE hos.loads.symm b.persistent hW
-      (Prog.Ok.crew_disjoint hp hc M hm O hos.disjointMaps h)⟩
+      (Prog.Ok.crew_disjoint hp hc M hm O hos.disjointMaps h) fun _ _ => C.not_op rfl⟩
 
 /-- **Every run of the image of a program that starts contexts keeps the guarantees above.** -/
 theorem Prog.Ok.crew_run (hm : M.lockMemory = lockMemory) (hos : S.OsOk (M.scontract p.text) os)

@@ -35,12 +35,12 @@ def FreesFrom (c f base : Nat) : Prop :=
 
 /-- The access at `i` writes zero into a region revoked before it and not given back yet, by a thread that held it with
     the right to write at the revoke: it overwrites what a party left there, before the memory is used again (as an
-    erasure of a revoked cell on A and B). -/
+    erasure of a revoked cell on A and B, whose races order it before the free). -/
 def Wipes (i : Nat) (a : SAccess) : Prop :=
   a.writes = true ∧ a.value = 0 ∧ a.addr % 8 = 0 ∧ ∃ c base size label r, Allocates tr img c base size label ∧
     base ≤ a.addr ∧ a.addr + 8 ≤ base + size ∧ Mapped tr img c ∧ tr.op img r = some (.revoke base) ∧ SHb tr img r i ∧
     ¬ CrashBetween tr r i ∧ LiveAt tr img c r ∧ HoldsWith tr img a.thread base r true ∧
-    ∀ m, r < m → m < i → tr.op img m ≠ some (.finishRegion base true)
+    ∀ f, FreesFrom tr img c f base → SHb tr img i f
 
 /-- Memory safety on S: every access lies inside a live, mapped region its thread holds, a write one it holds with the
     right to write (as A's and B's write right), or works on a lock in the words of that lock (`OnLock`), or wipes a

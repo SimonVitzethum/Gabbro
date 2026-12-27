@@ -160,7 +160,8 @@ theorem Step.cells_off {c : Ctx} {s : State} {r : Step} (hp : r.Passes c) (hi : 
 /-- What a step leaves of a context it passes. -/
 theorem Step.passes_ctx {c : Ctx} {s : State} {r : Step} (hp : r.Passes c) :
     (r.apply s).dom c = s.dom c ∧ (r.apply s).ended c = s.ended c ∧ (r.apply s).durRegion = s.durRegion ∧
-      ∀ a, (r.apply s).sharedCells.contains a = false → s.sharedCells.contains a = false := by
+      (∀ a, (r.apply s).sharedCells.contains a = false → s.sharedCells.contains a = false) ∧
+      ∀ p, (r.apply s).revoked.contains p = false → s.revoked.contains p = false := by
   have grow : ∀ (A : List Loc) (a : Loc), (A ++ s.sharedCells).contains a = false →
       s.sharedCells.contains a = false := fun A a h => by
     refine Bool.eq_false_iff.mpr fun h1 => Bool.false_ne_true (h.symm.trans ?_)
@@ -169,13 +170,17 @@ theorem Step.passes_ctx {c : Ctx} {s : State} {r : Step} (hp : r.Passes c) :
   | crash => cases hp
   | crashWarm => cases hp
   | restore snap => cases hp
-  | spawn d c' dm => exact ⟨if_neg (Ne.symm hp), rfl, rfl, fun _ h => h⟩
-  | switchDomain c' dm shp => exact ⟨if_neg (Ne.symm hp), rfl, rfl, fun _ h => h⟩
-  | endCtx c' shp => exact ⟨rfl, if_neg (Ne.symm hp), rfl, fun _ h => h⟩
-  | preempt d c' shp => exact ⟨rfl, if_neg (Ne.symm hp), rfl, fun a h => grow _ a h⟩
-  | grant d d' cap auth shp => exact ⟨rfl, rfl, rfl, fun a h => grow [cap.loc] a h⟩
-  | share d d' cap shp => exact ⟨rfl, rfl, rfl, fun a h => grow [cap.loc] a h⟩
-  | _ => exact ⟨rfl, rfl, rfl, fun _ h => h⟩
+  | spawn d c' dm => exact ⟨if_neg (Ne.symm hp), rfl, rfl, fun _ h => h, fun _ h => h⟩
+  | switchDomain c' dm shp => exact ⟨if_neg (Ne.symm hp), rfl, rfl, fun _ h => h, fun _ h => h⟩
+  | endCtx c' shp => exact ⟨rfl, if_neg (Ne.symm hp), rfl, fun _ h => h, fun _ h => h⟩
+  | preempt d c' shp => exact ⟨rfl, if_neg (Ne.symm hp), rfl, fun a h => grow _ a h, fun _ h => h⟩
+  | grant d d' cap auth shp => exact ⟨rfl, rfl, rfl, fun a h => grow [cap.loc] a h, fun _ h => h⟩
+  | share d d' cap shp => exact ⟨rfl, rfl, rfl, fun a h => grow [cap.loc] a h, fun _ h => h⟩
+  | revoke c' via shp =>
+      refine ⟨rfl, rfl, rfl, fun _ h => h, fun p h => Bool.eq_false_iff.mpr fun h1 =>
+        Bool.false_ne_true (h.symm.trans ?_)⟩
+      exact List.contains_iff_mem.mpr (List.mem_cons_of_mem _ (List.contains_iff_mem.mp h1))
+  | _ => exact ⟨rfl, rfl, rfl, fun _ h => h, fun _ h => h⟩
 
 /-- Every step but a crash and a restore lets a running context run. -/
 theorem Step.started_mono {c : Ctx} {s : State} {r : Step} (h1 : r ≠ .crash) (h2 : r ≠ .crashWarm)

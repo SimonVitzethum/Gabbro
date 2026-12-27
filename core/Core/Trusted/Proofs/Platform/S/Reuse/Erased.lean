@@ -38,7 +38,7 @@ theorem unerased_end_refused {s : SState} {f base c size label w k a : Nat} (hf 
 theorem secret_at_exit_refused {s st : SState} {i k n r : Nat} {args : List Nat} {ps : List Pending} {q : GReg}
     (hi : tr[i]? = some (st, .call k n args r ps)) (he : tr.ends i k ∨ tr.endsEnd s i k)
     (hq : (tr.taint img i).reg k q % 2 ^ 64 ≠ 0) : ¬ Erasure tr img s :=
-  fun h => hq ((h.2.1 i st k n args r ps hi he).1 q)
+  fun h => hq ((h.2.2.1 i st k n args r ps hi he).1 q)
 
 /-- An image that stores a register holding a secret in a private region and ends it; `z` overwrites the word before. -/
 def spillImg (z : SInstr) : SImage := { witImg with
@@ -89,7 +89,7 @@ theorem erasure_end_erfuellbar : ∃ img tr s, Erasure tr img s ∧ (∃ w k a, 
     | 3, h => cases h; exact ⟨by decide, rfl⟩
     | 4, h => cases h; exact ⟨by decide, rfl⟩
     | i + 5, h => cases h
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, fun _ _ _ _ _ _ _ _ _ _ w st _ _ _ h => (by cases (hexec w st _ h).2), ?_, ?_, ?_⟩
   · intro f base c size label hf hc _ _ w k a hwf hw _ _ _
     have hw2 : w = 2 ∧ a = 2 ^ 32 := by
       rcases hw with ⟨acc, hacc, _, _, ha, hl⟩ | ⟨s, n, args, r, ps, _, h, _⟩
@@ -237,7 +237,7 @@ theorem loop_end {n f b : Nat} (h : EndsRegion (loopRun n) loopImg f b) : f < 3 
 
 /-- **Zeros written under a secret branch are their own overwrite**, however often the loop runs. -/
 theorem loop_erases (n : Nat) (s : SState) : Erasure (loopRun n) loopImg s := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h => (by cases (loop_step h).2), ?_, ?_, ?_⟩
   · intro f base c size label hf _ _ _ w k a hwf hw _ _ _
     rcases hw with ⟨acc, hacc, hwr, -, ha, -⟩ | ⟨s, n, args, r, ps, _, h, _⟩
     · have h1 := loop_end hf

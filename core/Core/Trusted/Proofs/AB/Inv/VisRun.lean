@@ -70,10 +70,11 @@ theorem cellSizeIn_of_unique {h : Handle} {sz : Nat} :
 /-- The extent of the cell of a usable handle among the events read so far is the extent A uses. -/
 theorem cellSize_usable (dom : Ctx → Domain) (run : Run) {n : Nat} (hn : n ≤ run.length)
     (hres : ∀ snap : Snap, .restore snap ∉ run) {c : Ctx} {via : Cap}
-    (hu : Usable ((State.empty dom dR).after (run.take n)) c via) :
+    (hu : Usable ((State.empty dom dR).after (run.take n)) c via ∨
+      Reclaims ((State.empty dom dR).after (run.take n)) via) :
     cellSizeIn (readRun (State.empty dom dR) [] (run.take n)) (toHandle via) =
       some (capSize ((State.empty dom dR).after (run.take n)) via) := by
-  obtain ⟨_, cell, hcell, _, hgen⟩ := hu
+  obtain ⟨cell, hcell, hgen⟩ := erasable_cell hu
   obtain ⟨a, c', o, k, p, du, shp, han, ha⟩ := cells_created dom run hres n hn via.loc cell hcell
   have hcap : capSize ((State.empty dom dR).after (run.take n)) via = cell.size := by
     unfold capSize
@@ -200,7 +201,7 @@ theorem vis_run (dom : Ctx → Domain) (run : Run) (hms : MemorySafe (State.empt
       have hms' := allSteps_at hms hnl
       rcases hr with hr | hr <;> rw [hr] at hms'
       · exact cellSize_usable dom run (by omega) hres hms'.1
-      · exact cellSize_usable dom run (by omega) hres hms'
+      · exact cellSize_usable dom run (by omega) hres (.inl hms')
     have hms'' := allSteps_at hms hnl
     have hpart : ∀ c via ev a d, run[n] = .access c via ev a d → ev.part.Ok ∧ (ev.kind.writes = true →
         ev.part.set ev.value (ev.part.get (((State.empty dom dR).after (run.take n)).word ev.loc)) =

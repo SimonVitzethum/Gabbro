@@ -49,6 +49,7 @@ public import Core.Trusted.Proofs.Runs.Flow.Clock.Login
 public import Core.Trusted.Proofs.Platform.S.LoginAgain
 public import Core.Trusted.Proofs.Platform.S.Stalls
 public import Core.Trusted.Proofs.Platform.S.Reuse.Unmap
+public import Core.Trusted.Proofs.Platform.S.Whole.Stands
 public import Core.Trusted.Proofs.Platform.S.Reuse.Standstill
 public import Core.Trusted.Proofs.Platform.S.Reuse.ForcedOut
 public import Core.Trusted.Proofs.Runs.Flow.Retry

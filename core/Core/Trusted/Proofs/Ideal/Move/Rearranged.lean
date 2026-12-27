@@ -169,7 +169,10 @@ theorem inside_of_safe {s : State} {r : Step} (h : memorySafeAt s r)
     exact ⟨cell, h1⟩
   cases r with
   | access c via ev auth dur => obtain ⟨-, -, cell, h1, h2, h3, -⟩ := h; exact ⟨cell, h1, h2, h3⟩
-  | erase c via => exact usable h.1
+  | erase c via =>
+      rcases h.1 with h | ⟨-, -, cell, h1, -⟩
+      · exact usable h
+      · exact ⟨cell, h1⟩
   | persist c via => exact usable h
   | free c via dur shp =>
       rcases h with h | ⟨-, -, cell, h1, -⟩

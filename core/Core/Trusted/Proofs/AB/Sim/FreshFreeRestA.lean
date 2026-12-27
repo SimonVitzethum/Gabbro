@@ -57,7 +57,7 @@ theorem freshFree_append_erase {dom : Ctx → Domain} {dur : Option (Nat × Nat)
   constructor
   ·
     have hmsr' : memorySafeAt ((State.empty dom dur).after run) (.erase c via) := hmsr
-    obtain ⟨⟨-, cell, hcell, -, hgen⟩, -⟩ := hmsr'
+    obtain ⟨cell, hcell, hgen⟩ := erasable_cell hmsr'.1
     have hsize : (((State.empty dom dur).after run).cells via.loc).elim 1 (fun cell => cell.size) = cell.size := by
       rw [hcell]
       rfl
