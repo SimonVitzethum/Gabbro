@@ -1,0 +1,7 @@
+declare app: domain(memory: 8 * MiB);
+static sum: locked[u64, .thread] = locked.new(0);
+pub fn work() uses lock sum, wait {
+    with s = sum.lock() {
+        loop { *s +%= 1; }
+    }
+}

@@ -121,6 +121,50 @@ fn check_batch(d: &Doc, reader: &Arc<Reader>, cases: &[Case]) -> Vec<Outcome> {
         .collect()
 }
 
+/// A wrong library behind a right `main`, for each pass (chk11 note): the
+/// build goes through `check::check_program` and must refuse what the
+/// library alone is refused for, in whichever pass refuses it. The last
+/// pair is the same file name in two folders: wrong behind A, right behind
+/// B — B builds although A/bshared.gab stands wrong in the tree.
+fn buildcheck(d: &Doc, reader: &Arc<Reader>) -> bool {
+    const CASES: [(&str, Option<&str>); 13] = [
+        ("sem", Some("sem")),
+        ("bor", Some("bor")),
+        ("sig", Some("sig")),
+        ("rules", Some("rules")),
+        ("cost", Some("cost")),
+        ("hold", Some("hold")),
+        ("bnd", Some("bnd")),
+        ("hand", Some("hand")),
+        ("auth", Some("auth")),
+        ("vc", Some("vc")),
+        ("baseA", Some("sem")),
+        ("baseB", None),
+        ("ambig", Some("sem")),
+    ];
+    let mut good = true;
+    for (case, pass) in CASES {
+        let path = format!("{FOLDER}buildcheck/{case}/main.gab");
+        let checked = check::check_program(d, reader, &[(path.clone(), read(&path))], &Flags::default());
+        let bad = check::reached_refusals(&checked);
+        let (ok, line) = match pass {
+            Some(p) => {
+                let ok = bad.iter().any(|l| l.starts_with(&format!("{p} ")));
+                let line = if ok { format!("buildcheck {case}: refused by {p}") } else { format!("buildcheck {case}: ACCEPTED although the library is wrong; reached: {}", bad.join(" | ")) };
+                (ok, line)
+            }
+            None => {
+                let ok = bad.is_empty();
+                let line = if ok { format!("buildcheck {case}: builds") } else { format!("buildcheck {case}: REFUSED although only its own library stands behind it: {}", bad.join(" | ")) };
+                (ok, line)
+            }
+        };
+        println!("{line}");
+        good &= ok;
+    }
+    good
+}
+
 /// The refusals of the table that neither a test nor an example of the document provokes.
 fn without_test<'a>(d: &'a Doc, met: &BTreeSet<Name>) -> (usize, Vec<&'a str>) {
     let (table, _) = d.marked("refusals").expect("the table of the refusals");
@@ -128,10 +172,11 @@ fn without_test<'a>(d: &'a Doc, met: &BTreeSet<Name>) -> (usize, Vec<&'a str>) {
     (all.len(), all.iter().map(|c| c.g(1)).filter(|n| !met.contains(n)).collect())
 }
 
-/// Files per shared checked program, and the batches that run at once. Two
-/// batches of twelve at once keep the whole test run below two gigabytes.
-const BATCH: usize = 12;
-const WORKERS: usize = 2;
+/// Files per shared checked program, and the batches that run at once. Four
+/// batches of forty-eight at once keep the whole test run bounded; a batch
+/// re-analyses the standard library, so batches are as large as memory allows.
+const BATCH: usize = 48;
+const WORKERS: usize = 4;
 
 pub fn run(d: &Doc, reader: &Arc<Reader>, asked: &[String]) -> bool {
     // A thread for each batch: the expressions of a batch live as long as its thread.
@@ -187,7 +232,7 @@ pub fn run(d: &Doc, reader: &Arc<Reader>, asked: &[String]) -> bool {
         (files(), stage.map(|t| t.join().expect("the refusals")).unwrap_or_default())
     });
     done.iter().flat_map(|o| &o.lines).for_each(|l| println!("{l}"));
-    let good = done.iter().all(|o| o.good);
+    let good = done.iter().all(|o| o.good) && (asked.is_empty() && buildcheck(d, reader) || !asked.is_empty());
     if asked.is_empty() {
         let mut met: BTreeSet<Name> = done.iter().flat_map(|o| o.met.iter().copied()).collect();
         met.extend(expect::of_document(&d.text).iter().map(|m| m.name));

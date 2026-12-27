@@ -1,0 +1,50 @@
+// Refusal places of chk11 point 4 that no test file reached, each with
+// the smallest program that reaches it: a function written where a
+// parameter takes one (type-needed), a result spelled out as unit
+// (value-unused), a linear part moved out of a borrow (value-leaked),
+// a lock no statement names (lock-order), an interface default method
+// out of sight (name-unknown). A syntax error cannot stand here: it
+// makes the whole file unreadable to the test judge, so the reader's
+// syntax place (load.rs) is reached by the document check instead.
+// The places that stay unseen have their reasons in chk11cover.txt:
+// shadowed by an earlier place (expr.rs params-vs-named level), a shape
+// no instantiation binds (call.rs function argument), forms the reader
+// refuses before the loader sees them (load.rs use/interface forms),
+// a name hash collision (top.rs), and a std signature no clause can
+// meet (vc/sat.rs). Site 278 (two modules x) stands in t/buildcheck.
+use std.list.List;
+
+declare app: domain(memory: 8 * MiB);
+
+fn take184(n: u32) -> u32 { return n; }
+fn use184() -> u32 { return take184(|x| x +% 1); } // type-needed
+
+fn unit458() -> unit { } // value-unused
+
+record Holder261 { p: own[pages]; }
+fn take261(h: &Holder261) -> own[pages] { return h.p; } // value-leaked
+
+static cell291: locked[u64] = locked.new(0);
+
+fn pick291(b: bool) -> &locked[u64] {
+    if b { return &cell291; }
+    return &cell291;
+}
+
+pub fn use291(b: bool) { // contract-missing
+    let l = pick291(b); // lock-order
+    with g = l.lock() { *g = 0; } // lock-order
+}
+
+fn big245(v: &u32) -> bool { return *v > 1; }
+
+pub fn use245() -> u8 else OutOfMemory uses allocate {
+    let mut xs = List.create::[u32](4)?;
+    defer xs.free();
+    xs.push(3) else { return 0; }
+    for x in xs.items().kept(big245) { let _ = x; } // name-unknown
+    return 0;
+}
+
+fn main() -> u8 on start { return 1; }
+

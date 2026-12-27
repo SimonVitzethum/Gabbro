@@ -1,0 +1,132 @@
+// A `&mut` hidden in a value of any shape is still a loan of its place:
+// while it lives the place may not be read, written, moved or lent
+// again, through an optional, an array, a record field, a loop variable,
+// a call result or a list (chk11; the direct case is the control).
+use std.list.List;
+
+declare app: domain(memory: 8 * MiB);
+
+record Row { hits: atomic[u32]; name: u32; }
+pub record Table { rows: [4]Row; others: [4]Row; }
+record View { row: &mut Row; }
+
+fn get(t: &mut Table) -> &mut Row from t { return &mut t.rows[0]; }
+fn pickm(a: &mut Row, b: &mut Row, first: bool) -> &mut Row from a, b { if first { return a; } return b; }
+
+pub fn direct(t: &mut Table) {
+    let r = &mut t.rows[0];
+    t.rows[0].name = 1; // borrow-conflict
+    r.name = 2;
+}
+
+pub fn in_optional(t: &mut Table) {
+    let o: optional[&mut Row] = .some(&mut t.rows[0]);
+    if let .some(r) = o {
+        t.rows[0].name = 1; // borrow-conflict
+        r.name = 2;
+    }
+}
+
+pub fn in_optional_var(t: &mut Table) {
+    let o: optional[&mut Row] = .some(&mut t.rows[0]);
+    t.rows[0].name = 1; // borrow-conflict
+    if let .some(r) = o { r.name = 2; }
+}
+
+pub fn in_array(t: &mut Table) {
+    let rs = [&mut t.rows[0]];
+    t.rows[0].name = 1; // borrow-conflict
+    rs[0].name = 2;
+}
+
+pub fn in_array_el(t: &mut Table) {
+    let rs = [&mut t.rows[0]];
+    let r = rs[0];
+    t.rows[0].name = 1; // borrow-conflict
+    r.name = 2;
+}
+
+pub fn in_array_assign(t: &mut Table) {
+    let mut rs = [&mut t.others[0]];
+    rs[0] = &mut t.rows[0];
+    t.rows[0].name = 1; // borrow-conflict
+    rs[0].name = 2;
+}
+
+pub fn in_loop_var(t: &mut Table) {
+    let mut r = &mut t.others[0];
+    for i in 0 ..< 4 {
+        t.rows[0].name = 1; // borrow-conflict
+        r.name = 2;
+        r = &mut t.rows[i];
+    }
+}
+
+pub fn in_loop_over(t: &mut Table) {
+    let rs = [&mut t.rows[0], &mut t.others[0]];
+    for r in rs {
+        t.rows[0].name = 1; // borrow-conflict
+        r.name = 2;
+    }
+}
+
+pub fn in_record(t: &mut Table) {
+    let v = View(row: &mut t.rows[0]);
+    t.rows[0].name = 1; // borrow-conflict
+    v.row.name = 2;
+}
+
+pub fn in_record_assign(t: &mut Table) {
+    let mut v = View(row: &mut t.others[0]);
+    v.row = &mut t.rows[0];
+    t.rows[0].name = 1; // borrow-conflict
+    v.row.name = 2;
+}
+
+pub fn in_helper(t: &mut Table) {
+    let r = get(t);
+    t.rows[0].name = 1; // borrow-conflict
+    r.name = 2;
+}
+
+pub fn in_pick(t: &mut Table, b: bool) {
+    let r = pickm(&mut t.others[0], &mut t.rows[0], first: b);
+    t.rows[0].name = 1; // borrow-conflict
+    r.name = 2;
+}
+
+pub fn in_list(t: &mut Table) uses allocate {
+    let mut xs = List.create::[&mut Row](4) else { return; }
+    xs.push(&mut t.rows[0]) else { for q in xs.take_all() { } return; }
+    t.rows[0].name = 1; // borrow-conflict
+    let r = xs.items()[0];
+    r.name = 2;
+    for q in xs.take_all() { }
+}
+
+pub fn in_match(t: &mut Table, n: optional[u32]) {
+    let r = match n { .some(_) => &mut t.rows[0]; .none => &mut t.others[0]; }
+    t.rows[0].name = 1; // borrow-conflict
+    r.name = 2;
+}
+
+pub fn good_optional(t: &mut Table) {
+    let o: optional[&mut Row] = .some(&mut t.rows[0]);
+    if let .some(r) = o { r.name = 2; }
+}
+
+pub fn good_after(t: &mut Table) {
+    let mut r = &mut t.rows[0];
+    r.name = 1;
+    r = &mut t.others[0];
+    t.rows[0].name = 3;
+    r.name = 2;
+}
+
+pub fn good_loop(t: &mut Table) {
+    let mut r = &mut t.others[1];
+    for i in 0 ..< 4 { r.name = 2; r = &mut t.rows[i]; }
+    r.name = 3;
+}
+
+fn main() on start { }

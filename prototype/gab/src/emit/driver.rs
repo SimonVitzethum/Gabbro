@@ -101,22 +101,13 @@ fn base(p: &str) -> String {
 }
 
 fn read_files(files: &[String]) -> Vec<(String, String)> {
-    files.iter().map(|f| (base(f), read(f))).collect()
+    files.iter().map(|f| (f.clone(), read(f))).collect()
 }
 
-fn refusals_in<'a>(reps: &'a [crate::pass::Report], bases: &HashSet<String>) -> Vec<String> {
-    let mut out = vec![];
-    for r in reps {
-        for x in &r.refusals {
-            if bases.contains(&x.file.to_string()) {
-                out.push(format!("{}:{} {}: {}", x.file, x.line, x.name, x.text));
-            }
-        }
-    }
-    out
-}
-
-/// Load a program and, unless unchecked, refuse what the checker refuses in the given files.
+/// Load a program and, unless unchecked, refuse what the checker refuses in
+/// any module the program reaches: the one check of `check::check_program`
+/// (all passes, the vc over every reached module), never only the given
+/// files and never only the passes that happen to run first.
 fn load_checked(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Option<(Sem, Prog, std::collections::HashSet<(String, i64)>, super::cx::LoadedFacts)> {
     let timing = std::env::var_os("GAB_TIMING").is_some();
     let mut mark = |what: &str, t: &std::time::Instant| {
@@ -126,53 +117,39 @@ fn load_checked(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Option<(Sem, Prog, 
     };
     let t0 = std::time::Instant::now();
     let files = read_files(&cli.files);
-    let s = sem::top::check(sem::source::sources_emit(d, &files), reader);
-    mark("sem", &t0);
     let mut proved: HashSet<(String, i64)> = HashSet::new();
     let mut facts = super::cx::LoadedFacts::default();
-    if !cli.unchecked {
-        let bases: HashSet<String> = cli.files.iter().map(|f| base(f)).collect();
-        let mut bad: Vec<String> = s
-            .refusals()
-            .iter()
-            .filter(|r| bases.contains(&r.file.to_string()))
-            .map(|r| format!("{r}"))
-            .collect();
-        if bad.is_empty() {
-            let t = std::time::Instant::now();
-            let mut s2 = s.clone();
-            let bor_rep = crate::pass::bor::run(&mut s2);
-            facts.facts.extend(bor_rep.facts.clone());
-            bad.extend(refusals_in(&[bor_rep], &bases));
-            mark("bor+clone", &t);
+    let s = if cli.unchecked {
+        eprintln!("unchecked: the checker did not run (--unchecked)");
+        sem::top::check(sem::source::sources_emit(d, &files), reader)
+    } else {
+        let flags = crate::vc::Flags { files_only: false, threads: 4, ..Default::default() };
+        let checked = crate::check::check_program(d, reader, &files, &flags);
+        mark("check_program", &t0);
+        for r in &checked.reports {
+            if r.pass == "bor" || r.pass == "vc" {
+                facts.facts.extend(r.facts.clone());
+            }
+            if r.pass == "vc" {
+                proved = r.notes.iter().filter_map(|n| {
+                    let head = n.split(": needless check:").next()?;
+                    let (file, l) = head.rsplit_once(':')?;
+                    Some((file.to_string(), l.parse().ok()?))
+                }).collect();
+            }
         }
-        if bad.is_empty() {
-            let t = std::time::Instant::now();
-            let mut s3 = s.clone();
-            bad.extend(refusals_in(&[crate::pass::rules::run(&mut s3)], &bases));
-            mark("rules+clone", &t);
-        }
-        if bad.is_empty() {
-            let t = std::time::Instant::now();
-            let flags = crate::vc::Flags { files_only: true, threads: 4, ..Default::default() };
-            let rep = crate::vc::run(&s, &flags);
-            facts.facts.extend(rep.facts.clone());
-            proved = rep.notes.iter().filter_map(|n| {
-                let head = n.split(": needless check:").next()?;
-                let (file, l) = head.rsplit_once(':')?;
-                Some((file.to_string(), l.parse().ok()?))
-            }).collect();
-            bad.extend(refusals_in(&[rep], &bases));
-            mark("vc", &t);
-        }
+        let bad = crate::check::reached_refusals(&checked);
         if !bad.is_empty() {
-            for b in bad.iter().take(20) {
+            let take = if std::env::var_os("GAB_ALL_REFUSALS").is_some() { usize::MAX } else { 20 };
+            for b in bad.iter().take(take) {
                 eprintln!("refused: {b}");
             }
-            eprintln!("the checker refuses this program ({} findings in the given files)", bad.len());
+            eprintln!("the checker refuses this program ({} findings in reached modules)", bad.len());
             return None;
         }
-    }
+        checked.sem
+    };
+    mark("sem", &t0);
     let t = std::time::Instant::now();
     let p = crate::vc::convert::program(&mut s.clone());
     mark("convert+clone", &t);
@@ -390,7 +367,7 @@ fn gather_domains(cx: &mut Cx) {
 }
 
 fn build_cx(s: Sem, p: Prog, proved_checks: std::collections::HashSet<(String, i64)>, facts: super::cx::LoadedFacts, cli: &Cli, mode: &Mode, files: &[String]) -> (Cx, Vec<String>) {
-    let bases: HashSet<String> = files.iter().map(|f| base(f)).collect();
+    let bases: HashSet<String> = files.iter().map(|f| f.clone()).collect();
     let mut cx = Cx::new(p, s, Opts {
         no_facts: std::env::var("GAB_NO_FACTS").is_ok(),
         no_memory: std::env::var("GAB_NO_MEMORY").is_ok(),
@@ -2426,7 +2403,7 @@ pub fn run_prog(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     }
     let Some((s, p, proved_checks, facts)) = load_checked(d, reader, &cli) else { return false };
     // Decide the mode by whether a start entry exists in the given files.
-    let bases: HashSet<String> = cli.files.iter().map(|f| base(f)).collect();
+    let bases: HashSet<String> = cli.files.iter().map(|f| f.clone()).collect();
     let has_start = p.decls_all().iter().enumerate().any(|(i, x)| &*&*x.kind == "fn" && in_files(&p, i, &bases) && on_name(&p, i).as_deref() == Some("start"));
     let mode = if has_start { Mode::Main } else { Mode::CpuKernels };
     let (mut cx, notes) = build_cx(s, p, proved_checks, facts, &cli, &mode, &cli.files);
@@ -2596,7 +2573,7 @@ pub fn build_prog(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
         after: vec![],
     };
     let Some((s, p, proved_checks, facts)) = load_checked(d, reader, &cli) else { return false };
-    let bases: HashSet<String> = cli.files.iter().map(|f| base(f)).collect();
+    let bases: HashSet<String> = cli.files.iter().map(|f| f.clone()).collect();
     let has_start = p.decls_all().iter().enumerate().any(|(i, x)| &*&*x.kind == "fn" && in_files(&p, i, &bases) && on_name(&p, i).as_deref() == Some("start"));
     if !has_start {
         eprintln!("build: {} has no entry `on start` in its files", files_join(&cli.files));
@@ -3715,9 +3692,9 @@ fn gpu_fake_test(d: &Doc, reader: &Arc<Reader>, files: &[String]) -> bool {
 /// refusals and never count here. A refusal the text announces (a mark of
 /// `expect`, in the document or in a given file) never counts either: a
 /// module whose refusals are all announced counts as announced, not refused.
-fn refusals_by_module(s: &Sem, srcs: &[sem::source::Src], bases: &HashSet<String>, unannounced: &std::collections::BTreeSet<(crate::base::name::Name, usize, crate::base::name::Name, String)>) -> HashMap<String, Vec<String>> {
+fn refusals_by_module(reports: &[crate::pass::Report], srcs: &[sem::source::Src], bases: &HashSet<String>, unannounced: &std::collections::BTreeSet<(crate::base::name::Name, usize, crate::base::name::Name, String)>) -> HashMap<String, Vec<String>> {
     let mut out: HashMap<String, Vec<String>> = HashMap::new();
-    for r in s.refusals() {
+    for r in reports.iter().flat_map(|r| r.refusals.iter()) {
         if !unannounced.contains(&(r.file, r.line, r.name, r.text.clone())) {
             continue;
         }
@@ -3753,12 +3730,28 @@ fn refusals_by_module(s: &Sem, srcs: &[sem::source::Src], bases: &HashSet<String
 
 pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     let cli = parse(args, &["run-tests"]);
-    // The full chain stands before the tests run: what sem, bor, rules or vc
-    // refuse in the given files is refused here, not emitted and run.
-    let Some((s, p, proved_checks, facts)) = load_checked(d, reader, &cli) else { return false };
+    // With files given, the full chain stands before the tests run, as for
+    // a build: what any pass refuses in a reached module is refused here,
+    // not emitted and run. Without files the whole tree is the document
+    // run: modules are named per refusal below instead of stopping at the
+    // first, and announced refusals stay announced there.
+    let load_cli = Cli {
+        files: cli.files.clone(),
+        target: cli.target,
+        out: cli.out.clone(),
+        check: cli.check,
+        unchecked: cli.unchecked || cli.files.is_empty(),
+        simulated_machine: cli.simulated_machine,
+        refused_too: cli.refused_too,
+        gpu: cli.gpu,
+        opt: cli.opt,
+        sanitize: cli.sanitize.clone(),
+        after: cli.after.clone(),
+    };
+    let Some((s, p, proved_checks, facts)) = load_checked(d, reader, &load_cli) else { return false };
     let given_files = read_files(&cli.files);
     let srcs = sem::source::sources(d, &given_files);
-    let bases: HashSet<String> = cli.files.iter().map(|f| base(f)).collect();
+    let bases: HashSet<String> = cli.files.iter().map(|f| f.clone()).collect();
     // The refusals the text does not announce: the document's marks and a
     // given file's own marks judge the sem refusals exactly as the document
     // run judges them (see `expect::judge`).
@@ -3788,7 +3781,20 @@ pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     // A module whose test declarations the refusal took away never reaches
     // the loop below, so what it did not claim is named after the loop:
     // no module drops out of this command in silence.
-    let refused = if cli.refused_too { HashMap::new() } else { refusals_by_module(&s, &srcs, &bases, &unannounced) };
+    let refused = if cli.refused_too {
+        HashMap::new()
+    } else if cli.files.is_empty() {
+        // The whole-tree run judges every pass, through the one function.
+        let flags = crate::vc::Flags { files_only: false, threads: 4, ..Default::default() };
+        let checked = crate::check::check_program(d, reader, &[], &flags);
+        let marks = crate::expect::of_document(&d.text);
+        let unannounced: std::collections::BTreeSet<(crate::base::name::Name, usize, crate::base::name::Name, String)> =
+            crate::expect::judge(&checked.reports, &marks).unexpected.iter().map(|(_, r)| (r.file, r.line, r.name, r.text.clone())).collect();
+        refusals_by_module(&checked.reports, &srcs, &bases, &unannounced)
+    } else {
+        let report = crate::pass::Report { pass: "sem", refusals: s.refusals().into_iter().cloned().collect(), facts: vec![], notes: vec![], summary: String::new() };
+        refusals_by_module(std::slice::from_ref(&report), &srcs, &bases, &unannounced)
+    };
     let (mut ran, mut passed, mut notr_count, mut refused_count) = (0usize, 0usize, 0usize, 0usize);
     let (mut sim_count, mut sim_tests) = (0usize, 0usize);
     let mut claimed: HashSet<String> = HashSet::new();
@@ -3796,7 +3802,7 @@ pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     for (module, tests) in &by_mod {
         let mname = p.m(*module).name.to_string();
         if let Some(&di) = tests.first() {
-            seen_files.insert(base(&p.d(di).at.0.to_string()));
+            seen_files.insert(p.d(di).at.0.to_string());
         }
         if let Some(bad) = refused.get(&mname) {
             claimed.insert(mname.clone());
@@ -3906,17 +3912,9 @@ pub fn run_uninit_fuzz(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
 
 pub fn check_refusals_pub(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Vec<String> {
     let files = read_files(&cli.files);
-    let s = sem::top::check(sem::source::sources(d, &files), reader);
-    let bases: HashSet<String> = cli.files.iter().map(|f| base(f)).collect();
-    let mut bad: Vec<String> = s
-        .refusals()
-        .iter()
-        .filter(|r| bases.contains(&r.file.to_string()))
-        .map(|r| format!("{r}"))
-        .collect();
-    let mut s2 = s.clone();
-    bad.extend(refusals_in(&[crate::pass::bor::run(&mut s2)], &bases));
-    bad
+    let flags = crate::vc::Flags { files_only: false, threads: 4, ..Default::default() };
+    let checked = crate::check::check_program(d, reader, &files, &flags);
+    crate::check::reached_refusals(&checked)
 }
 
 pub fn load_checked_pub(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Option<(Sem, Prog, std::collections::HashSet<(String, i64)>, super::cx::LoadedFacts)> {

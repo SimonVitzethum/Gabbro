@@ -1,0 +1,3 @@
+use lib.work;
+declare app: domain(memory: 8 * MiB);
+fn main() on start { work(); }

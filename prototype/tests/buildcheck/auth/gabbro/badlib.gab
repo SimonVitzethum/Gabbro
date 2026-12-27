@@ -1,0 +1,4 @@
+// gabbro/badlib.gab
+declare app: domain(memory: 8 * MiB);
+@opaque(.unique) pub record Badlib { v: u32; }
+pub fn work() -> u32 { return 1; }

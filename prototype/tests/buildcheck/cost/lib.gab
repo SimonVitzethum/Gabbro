@@ -1,0 +1,2 @@
+declare app: domain(memory: 8 * MiB);
+pub fn work() costs 1 { let mut i: u32 = 0; while i < 1000 { i += 1; } }

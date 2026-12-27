@@ -1,0 +1,2 @@
+declare app: domain(memory: 8 * MiB);
+pub fn work() -> u32 ensures result > 0 { return 0; }

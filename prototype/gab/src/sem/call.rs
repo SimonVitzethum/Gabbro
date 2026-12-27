@@ -899,6 +899,7 @@ impl Fun<'_> {
         let fx = self.effects(c, &ar);
         self.check_waits(c, &fx, params);
         self.entity_uses(c, &fx);
+        self.note_stored(c, &ar);
         self.result(c, &ar, &fx, first_mut, fail)
     }
     /// The join of the levels of receiver and arguments: a labelled operation gives it,

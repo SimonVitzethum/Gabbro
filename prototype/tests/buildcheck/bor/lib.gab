@@ -1,0 +1,4 @@
+declare app: domain(memory: 8 * MiB);
+pub record Row { hits: u32; }
+pub record T { r: Row; }
+pub fn work() { let mut t = T(r: Row(hits: 0)); let x = &mut t.r; t.r.hits = 1; x.hits = 2; }

@@ -278,6 +278,15 @@ impl Fun<'_> {
     /// a call result for the origins of the argument its `from` names.
     /// Every origin is one a stated use must cover; an origin that is not
     /// known is `?`, and no stated use covers it.
+    /// Does a value of this type carry a borrow, whatever the shape: a
+    /// borrow itself, or one behind a record, union, optional, tuple,
+    /// array, slice, a generic argument, a captured function value, a
+    /// guard, or a `dyn` (whose concrete value may hold one). This is the
+    /// one test by which every rule that needs the origins of a local
+    /// decides whether to record them.
+    pub fn carries(&self, t: &T) -> bool {
+        self.c.borrows(t) || matches!(t.deref(), T::Dyn(_))
+    }
     pub fn origins(&mut self, e: &Ep) -> Vec<Name> {
         match &e.k {
             K::Un(op, a) if matches!(&**op, "&" | "&mut" | "*") => self.origins(a),
@@ -303,7 +312,17 @@ impl Fun<'_> {
                 self.origins(a).iter().map(|o| super::joined(o, f)).collect()
             }
             K::Idx(a, _) | K::Idxn(a, _) => self.origins(a).iter().map(|o| name(&format!("{o}[]"))).collect(),
-            K::Try(a) | K::As(a, _) | K::Gen(a, _) | K::OrElse(a, _) | K::Lend(a, ..) => self.origins(a),
+            K::Try(a) | K::As(a, _) | K::Gen(a, _) | K::Lend(a, ..) => self.origins(a),
+            // A choice stands for both ways, never only the first.
+            K::OrElse(a, b) => {
+                let mut out = self.origins(a);
+                for o in self.origins(b) {
+                    if !out.contains(&o) {
+                        out.push(o);
+                    }
+                }
+                out
+            }
             K::Arr(v) => {
                 let mut out: Vec<Name> = vec![];
                 for x in v {
@@ -326,33 +345,119 @@ impl Fun<'_> {
         let K::Call(fexpr, ar) = &e.k else { return unknown() };
         let info = self.c.i(e).clone();
         let Some(f) = info.func else {
-            // A call through a function value or `dyn`: the result stands
-            // for the place of the value it was called on, where it has one.
+            // A call through a function value or `dyn` (or a value a call
+            // gives): the result may stand for the place of the value it
+            // was called on, for its receiver, or for any borrowed
+            // argument. Coarser is allowed, missing never: take them all.
             let mut x = fexpr;
-            while let K::Fld(a, _) | K::Gen(a, _) | K::Try(a) = &x.k {
+            while let K::Fld(a, _) | K::Gen(a, _) | K::Try(a) | K::Un(_, a) | K::Idx(a, _) = &x.k {
                 x = a;
             }
-            return match &x.k {
-                K::Id(_) => self.origins(x),
-                _ => unknown(),
+            let mut out: Vec<Name> = vec![];
+            let mut add = |o: &mut Vec<Name>, v: Vec<Name>| {
+                for n in v {
+                    if !o.contains(&n) {
+                        o.push(n);
+                    }
+                }
             };
+            match &x.k {
+                K::Id(_) | K::Call(..) => {
+                    let v = self.origins(x);
+                    add(&mut out, v);
+                }
+                _ => {}
+            }
+            if let Some(r) = &info.receiver {
+                let r = r.clone();
+                let v = self.origins(&r);
+                add(&mut out, v);
+            }
+            for (_, a) in ar {
+                if self.carries(&self.c.i(a).ty.clone()) {
+                    let a = a.clone();
+                    let v = self.origins(&a);
+                    add(&mut out, v);
+                }
+            }
+            return if out.is_empty() { unknown() } else { out };
         };
+        // A value built here (record, union case, optional) stands for the
+        // origins of every borrowed part put into it.
+        if info.ctor.is_some() {
+            let mut out: Vec<Name> = vec![];
+            for (_, a) in ar {
+                if self.carries(&self.c.i(a).ty.clone()) {
+                    for o in self.origins(a) {
+                        if !out.contains(&o) {
+                            out.push(o);
+                        }
+                    }
+                }
+            }
+            if !out.is_empty() {
+                let v = out;
+                return v;
+            }
+        }
         let d = self.c.d(f);
         let sig = self.c.signature(f);
         let text = d.node.the("signature").one("result").map_or(String::new(), |r| r.text());
-        let tail = text.split_once("from").map(|(_, t)| t.trim()).and_then(|t| t.split_whitespace().next()).map(|t| t.trim_end_matches(','));
-        if let Some(tail) = tail {
-            let head = tail.split('.').next().unwrap_or("");
-            if sig.params.iter().any(|x| &*x.0 == head) {
-                let Some(arg) = argument_for(&sig.params.iter().map(|x| x.0).collect::<Vec<_>>(), info.receiver.as_ref(), ar, head) else {
-                    return unknown();
-                };
-                let suffix = &tail[head.len()..];
-                return self.origins(&arg).iter().map(|o| name(&format!("{o}{suffix}"))).collect();
+        if let Some((_, tail)) = text.split_once("from") {
+            // Every name the `from` names: `from a, b`, `from self.rows`.
+            // The written text joins the words without spaces (`&Rowfroma,b`),
+            // so split on commas and blanks, keeping a suffix with its name.
+            let mut toks: Vec<String> = vec![];
+            let mut cur = String::new();
+            let mut depth = 0i32;
+            for ch in tail.chars() {
+                match ch {
+                    '[' => {
+                        depth += 1;
+                        cur.push(ch);
+                    }
+                    ']' => {
+                        depth -= 1;
+                        cur.push(ch);
+                    }
+                    ',' | ' ' | '\t' if depth <= 0 => {
+                        if !cur.is_empty() {
+                            toks.push(std::mem::take(&mut cur));
+                        }
+                    }
+                    _ => cur.push(ch),
+                }
             }
-            // `from net.pool`: a borrow of a module's own place, whose part
-            // no caller text names.
-            return unknown();
+            if !cur.is_empty() {
+                toks.push(cur);
+            }
+            if toks.is_empty() {
+                return unknown();
+            }
+            let params: Vec<Name> = sig.params.iter().map(|x| x.0).collect();
+            let mut out: Vec<Name> = vec![];
+            for tail in &toks {
+                let head = tail.split('.').next().unwrap_or("").split('[').next().unwrap_or("");
+                if sig.params.iter().any(|x| &*x.0 == head) {
+                    let Some(arg) = argument_for(&params, info.receiver.as_ref(), ar, head) else {
+                        return unknown();
+                    };
+                    let suffix = &tail[head.len()..];
+                    for o in self.origins(&arg) {
+                        let n = name(&format!("{o}{suffix}"));
+                        if !out.contains(&n) {
+                            out.push(n);
+                        }
+                    }
+                } else {
+                    // `from net.pool`: a borrow of a module's own place, whose part
+                    // no caller text names. Unknown, never skipped.
+                    if !out.contains(&name("?")) {
+                        out.push(name("?"));
+                    }
+                }
+            }
+            return if out.is_empty() { unknown() } else { out };
         }
         // No `from`: a borrow result of a method stands for its receiver,
         // of a function for its first borrowed argument, where it has one.
@@ -367,6 +472,64 @@ impl Fun<'_> {
             }
         }
         unknown()
+    }
+    /// A call may store a borrowed argument into a local container it is
+    /// given (the receiver of `push`, a `&mut` argument): the container
+    /// stands afterwards for the origins of everything borrowed that was
+    /// given to the call, beside what it already held. Only an owned
+    /// local that is no parameter is widened; a parameter's places are
+    /// its own, and a borrow parameter stands for itself.
+    pub fn note_stored(&mut self, c: &Call, ar: &Args) {
+        fn root_id(mut e: &Ep) -> Option<Name> {
+            loop {
+                match &e.k {
+                    K::Id(n) => return Some(*n),
+                    K::Fld(a, _) | K::Idx(a, _) | K::Idxn(a, _) | K::Un(_, a) | K::Gen(a, _) | K::Try(a) => e = a,
+                    _ => return None,
+                }
+            }
+        }
+        let mut targets: Vec<Name> = vec![];
+        if let Some(r) = c.receiver {
+            if let Some(h) = root_id(r) {
+                targets.push(h);
+            }
+        }
+        for (_, a) in ar {
+            let place = match &a.k {
+                K::Un(op, inner) if matches!(&**op, "&mut" | "&out" | "&") => inner,
+                _ => continue,
+            };
+            if let Some(h) = root_id(place) {
+                targets.push(h);
+            }
+        }
+        targets.sort();
+        targets.dedup();
+        for h in targets {
+            let Some(v) = self.get(&h).cloned() else { continue };
+            if v.t.is_ref() || !self.carries(&v.t) {
+                continue;
+            }
+            if self.c.signature(self.i).params.iter().any(|p| p.0 == h) {
+                continue;
+            }
+            for (_, a) in ar {
+                if self.carries(&self.c.i(a).ty.clone()) {
+                    let os = self.origins(a);
+                    self.places.entry(h).or_default().extend(os);
+                }
+            }
+            // A fresh container (`List.create`) is seeded with the unknown
+            // `?` because its call has no borrowed input. Once a store has
+            // put known borrows in, that seed is no place of the container:
+            // drop the bare `?` where real origins stand beside it.
+            if let Some(set) = self.places.get_mut(&h) {
+                if set.iter().any(|o| *o != "?") {
+                    set.retain(|o| *o != "?");
+                }
+            }
+        }
     }
     /// The paths of a lock for a use: the places the receiver stands for.
     /// The key by type is for the order of locks only (see `lock_keys`).
@@ -422,6 +585,15 @@ impl Fun<'_> {
             let root = head_name(o);
             let own = self.get(&root).is_some_and(|v| matches!(v.t.mode(), None | Some("mut") | Some("out")));
             if own && !matches!(ptype.mode(), Some("")) {
+                // An owned local holding borrows whose origins were never
+                // recorded stands for a place that is not known.
+                if self.get(&root).is_some_and(|v| self.carries(&v.t.clone()))
+                    && !self.places.contains_key(&root)
+                    && !self.c.signature(self.i).params.iter().any(|p| &*p.0 == root)
+                    && o == root
+                {
+                    out.push(name(&format!("?{suffix}")));
+                }
                 continue;
             }
             if matches!(mode, Some("mut") | Some("out")) && matches!(w, "read" | "write" | "shared" | "atomic" | "touch" | "device") {
@@ -650,6 +822,18 @@ impl Fun<'_> {
                     let root = head_name(o);
                     let own = self.get(&root).is_some_and(|v| matches!(v.t.mode(), None | Some("mut") | Some("out")));
                     if own {
+                        // An owned local that holds borrows but whose origins
+                        // were never recorded (its type was not known to
+                        // carry one) stands for places that are not known:
+                        // taken up as `?`, never skipped as its own.
+                        let unrecorded = self.get(&root).is_some_and(|v| self.carries(&v.t.clone()))
+                            && !self.places.contains_key(&root)
+                            && !self.c.signature(self.i).params.iter().any(|p| &*p.0 == root)
+                            && o == root;
+                        if unrecorded {
+                            self.uses.insert(("atomic", name("?")));
+                            self.uses.insert((if read { name("read") } else { name("write") }, name("?")));
+                        }
                         continue;
                     }
                     self.uses.insert(("atomic", o));

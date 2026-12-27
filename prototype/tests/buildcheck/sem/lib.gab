@@ -1,0 +1,4 @@
+declare app: domain(memory: 8 * MiB);
+record Row { hits: atomic[u32]; }
+static total: atomic[u32] = atomic.new(0);
+pub fn work() { total.add(1, .relaxed); }

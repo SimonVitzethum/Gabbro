@@ -156,11 +156,11 @@ impl Cx {
         self.facts_decl.get(&decl).map_or(&[], |v| v.as_slice())
     }
 
-    /// The numeric range proved for an atom of one declaration, from its
-    /// `<=` facts against numerals; an open end stays open.
-    pub fn int_range(&self, decl: usize, atom: &str) -> (Option<i128>, Option<i128>) {
+    /// The numeric range of a parameter at the entry of its function, from the
+    /// `<=` facts against numerals that hold there; an open end stays open.
+    pub fn entry_range(&self, decl: usize, atom: &str) -> (Option<i128>, Option<i128>) {
         let (mut lo, mut hi): (Option<i128>, Option<i128>) = (None, None);
-        for pf in self.facts_of(decl) {
+        for pf in self.facts_of(decl).iter().filter(|pf| pf.kind == "entry") {
             if let crate::pass::Fact::Le(a, b) = &pf.fact {
                 if b == atom {
                     if let Ok(n) = a.parse::<i128>() {

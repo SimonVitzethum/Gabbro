@@ -1,0 +1,132 @@
+// The origins of a borrow are a set, by the type that holds it: a value
+// in a loop variable, an optional, an array, a tuple, a slice or a list
+// stands for every place put into it, and a use through it needs a
+// statement for each. A loop head joins the places of the end of a pass
+// (chk11, probes b1/b2 of the lead).
+use std.list.List;
+
+declare app: domain(memory: 8 * MiB);
+
+record Row { hits: atomic[u32]; name: u32; }
+pub record Table { rows: [4]Row; others: [4]Row; }
+record View { row: &Row; }
+record Holder { o: optional[&Row]; }
+
+interface Rowed { fn row(self: &Self) -> &Row from self; }
+record Wrap { r: &Row; }
+implement Rowed for Wrap { fn row(self: &Self) -> &Row from self { return self.r; } }
+
+fn pick(a: &Row, b: &Row, first: bool) -> &Row from a, b { if first { return a; } return b; }
+fn both(t: &Table) -> (a: &Row, b: &Row) from t { return a: &t.rows[0], b: &t.others[0]; }
+fn pass(r: &Row) { r.hits.add(1, .relaxed); }
+
+pub fn in_loop_var(t: &Table) uses write t.others { // contract-missing
+    let mut r = &t.others[0];
+    for i in 0 ..< 4 { r.hits.add(1, .relaxed); r = &t.rows[i]; }
+}
+
+pub fn in_loop_chain(t: &Table) uses write t.others { // contract-missing
+    let mut r = &t.others[0];
+    let mut s = &t.rows[0];
+    for i in 0 ..< 4 { r = s; s = &t.others[1]; r.hits.add(1, .relaxed); }
+}
+
+pub fn in_optional(t: &Table) uses write t.others { // contract-missing
+    let o: optional[&Row] = .some(&t.rows[0]);
+    if let .some(r) = o { r.hits.add(1, .relaxed); }
+}
+
+pub fn in_array(t: &Table) uses write t.others { // contract-missing
+    let rs = [&t.others[0], &t.rows[0]];
+    rs[1].hits.add(1, .relaxed);
+}
+
+pub fn in_array_assign(t: &Table) uses write t.others { // contract-missing
+    let mut rs = [&t.others[0], &t.others[1]];
+    rs[1] = &t.rows[0];
+    rs[1].hits.add(1, .relaxed);
+}
+
+pub fn in_nested(t: &Table) uses write t.others { // contract-missing
+    let rs: [2]optional[&Row] = [.some(&t.others[0]), .some(&t.rows[0])];
+    if let .some(r) = rs[1] { r.hits.add(1, .relaxed); }
+}
+
+pub fn in_opt_of_arr(t: &Table) uses write t.others { // contract-missing
+    let o: optional[[2]&Row] = .some([&t.others[0], &t.rows[0]]);
+    if let .some(rs) = o { rs[1].hits.add(1, .relaxed); }
+}
+
+pub fn in_record_opt(t: &Table) uses write t.others { // contract-missing
+    let h = Holder(o: .some(&t.rows[0]));
+    if let .some(r) = h.o { r.hits.add(1, .relaxed); }
+}
+
+pub fn in_tuple(t: &Table) uses write t.others { // contract-missing
+    let (a, _) = both(t);
+    a.hits.add(1, .relaxed);
+}
+
+pub fn in_slice(t: &Table) uses write t.others { // contract-missing
+    let rs: &[]&Row = &[&t.rows[0]];
+    rs[0].hits.add(1, .relaxed);
+}
+
+pub fn in_loop_array(t: &Table) uses write t.others { // contract-missing
+    let rs = [&t.rows[0], &t.others[0]];
+    for r in rs { r.hits.add(1, .relaxed); }
+}
+
+pub fn in_branch_none(t: &Table, b: bool) uses write t.others { // contract-missing
+    let mut o: optional[&Row] = .none;
+    if b { o = .some(&t.rows[0]); }
+    if let .some(r) = o { r.hits.add(1, .relaxed); }
+}
+
+pub fn in_dyn(t: &Table) uses write t.others { // contract-missing
+    let w = Wrap(r: &t.rows[0]);
+    let d: &dyn Rowed = &w;
+    d.row().hits.add(1, .relaxed);
+}
+
+pub fn in_list(t: &Table) uses write t.others, allocate { // contract-missing
+    let mut xs = List.create::[&Row](4) else { return; }
+    xs.push(&t.rows[0]) else { for q in xs.take_all() { } return; }
+    xs.items()[0].hits.add(1, .relaxed);
+    for q in xs.take_all() { }
+}
+
+pub fn in_view_var(t: &Table) uses write t.others { // contract-missing
+    let mut v = View(row: &t.others[0]);
+    v.row = &t.rows[0];
+    v.row.hits.add(1, .relaxed);
+}
+
+pub fn good_two(t: &Table, b: bool) uses write t.rows, write t.others {
+    pick(&t.others[0], &t.rows[1], first: b).hits.add(1, .relaxed);
+}
+
+pub fn good_view(t: &Table) uses write t.others {
+    let mut v = View(row: &t.rows[0]);
+    v.row = &t.others[0];
+    v.row.hits.add(1, .relaxed);
+}
+
+pub fn good_none(t: &Table, b: bool) uses write t.others {
+    let mut o: optional[&Row] = .none;
+    if b { o = .some(&t.others[0]); }
+    if let .some(r) = o { r.hits.add(1, .relaxed); }
+}
+
+pub fn good_loop(t: &Table) uses write t.rows {
+    for r in &t.rows { r.hits.add(1, .relaxed); }
+}
+
+pub fn good_list(t: &Table) uses write t.rows, allocate {
+    let mut xs = List.create::[&Row](4) else { return; }
+    xs.push(&t.rows[0]) else { for q in xs.take_all() { } return; }
+    xs.items()[0].hits.add(1, .relaxed);
+    for q in xs.take_all() { }
+}
+
+fn main() on start { }

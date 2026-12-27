@@ -8,6 +8,7 @@ mod mixfuzz;
 mod mutate;
 mod mutcheck;
 mod headermut;
+mod bodymut;
 mod temfuzz;
 mod stackfuzz;
 mod graphfuzz;
@@ -97,7 +98,8 @@ fn asked(mut args: Vec<String>) -> Asked {
 
 /// Prints what is refused and not announced, what is announced and not refused, and a line for each pass.
 fn show(d: &Doc, a: &Asked, reports: &[Report]) -> bool {
-    let mut marks = if a.all { vec![] } else { expect::of_document(&d.text) };
+    // The marks of the document count where the document is what is checked, not beside given files.
+    let mut marks = if a.all || !a.q.files.is_empty() { vec![] } else { expect::of_document(&d.text) };
     marks.extend(a.q.files.iter().filter(|_| !a.all).flat_map(expect::of_file));
     let v = expect::judge(reports, &marks);
     let shown = |file: &str| !a.files_only || a.q.files.iter().any(|f| f.0 == file);
@@ -193,6 +195,7 @@ fn run() -> bool {
         Some("stage") => stage::run(&d, &reader, &args.split_off(1)),
         Some("mutate-check") => mutcheck::run(&d, &reader, &args.split_off(1)),
         Some("header-run") | Some("gen-texts") => { let a: Vec<&str> = std::iter::once(args[0].as_str()).chain(args[1..].iter().map(String::as_str)).collect(); headermut::run(&d, &reader, &a) }
+        Some("body-gen") | Some("body-agg") => bodymut::run(&args),
         Some("emit") | Some("build") | Some("run") | Some("run-tests") | Some("run-fuzz") | Some("run-race-fuzz") | Some("run-mix-fuzz") | Some("run-borrow-temp") | Some("run-uninit-temp") | Some("run-race-temp") | Some("run-mixbig-fuzz") | Some("run-uninit-fuzz") | Some("gpu-tests") | Some("gpu-one") | Some("run-kernel-fuzz") | Some("run-front-fuzz") | Some("run-check-fuzz") | Some("run-check-fuzz-loanprobe") => {
             emit::run(&d, &reader, &args)
         }

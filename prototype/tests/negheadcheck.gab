@@ -1,0 +1,31 @@
+// The header-run findings of chk11 point 3, kind by kind, are not real:
+// where a clause or statement is truly needed the checker refuses its
+// removal (these four), and every one of the 126 findings is a clause the
+// body does not need, a promise no caller in the corpus relies on, or a
+// statement another statement covers. See headerfindings.txt.
+use std.list.List;
+
+declare app: domain(memory: 8 * MiB);
+
+pub fn first_no_requires(xs: &[]u32) -> u32 { // index-unproven
+    return xs[0];
+}
+
+pub fn write_through_borrow(x: &u32) { // assign-immutable
+    let y = x;
+    *y = 3;
+}
+
+pub fn make_no_uses() -> u32 else OutOfMemory { // contract-missing
+    let mut xs = List.create::[u32](4)?;
+    defer xs.free();
+    xs.push(3) else { return 0; }
+    return xs.len as u32;
+}
+
+pub fn make_wrong_uses() -> u32 else OutOfMemory uses wait { // contract-missing
+    let mut xs = List.create::[u32](4)?;
+    defer xs.free();
+    xs.push(3) else { return 0; }
+    return xs.len as u32;
+}

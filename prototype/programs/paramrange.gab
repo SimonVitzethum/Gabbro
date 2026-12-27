@@ -1,0 +1,15 @@
+// What the compiler tells LLVM about a parameter holds for every call: the greatest value of the type,
+// a negative one, and a value outside of what is known only behind a test.
+fn is_top8(x: u8) -> bool { return x == 255; }
+fn is_top(x: u128) -> bool { let r = x *? 2 else return true; return r == 0; }
+fn is_negative(x: i32) -> bool requires x >= -5 { return x < 0; }
+fn picked(table: &[10]u32, x: u32) -> u32 { if x < 10 { return table[x]; } return x; }
+fn low(x: u32) -> bool { if x <= 9 { let y: u32 in 0 ..= 9 = x; return y < 10; } return x < 10; }
+
+fn tops() -> bool on test { let u: u128 = 0 -% 1; return is_top8(255) && !is_top8(3) && is_top(u) && !is_top(3); }
+fn negatives() -> bool on test { return is_negative(-5) && !is_negative(5); }
+fn behind_a_test() -> bool on test { let t: [10]u32 = [1; 10]; return picked(&t, 50) == 50 && picked(&t, 2) == 1 && !low(77) && low(2); }
+
+fn ranged(x: u32 in 3 ..= 50, y: i32 in -7 ..= 9) -> bool { return x < 51 && y > -8; }
+fn required(x: u32) -> bool requires x >= 3 && x <= 50 { return x < 51; }
+fn at_the_entry() -> bool on test { return ranged(3, y: -7) && ranged(50, y: 9) && required(50) && required(3); }

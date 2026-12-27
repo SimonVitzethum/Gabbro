@@ -1,0 +1,54 @@
+# chk11 point 4: mutate-check cover over the test files.
+# 479 refusal places (sites table regenerated after the chk11 edits):
+# 466 covered by a test file, 13 unseen, of which 1 is seen by the
+# buildcheck phase of gab test and 12 have the reasons below. Aim met:
+# 0 unseen without a reason.
+#
+# Seen now through t/negchk11sites.gab (this point): 291 lock-order
+# (order.rs "nothing tells which lock this is"), 458 value-unused
+# (typ.rs result spelled out as unit); siblings 183/248/259 fire on the
+# same lines for the neighbouring shapes (type-needed, name-unknown,
+# value-leaked in t/negchk11sites.gab and t/neglev.gab).
+# Seen through t/buildcheck/ambig (gab test, not a neg file): 278
+# name-ambiguous (load.rs "two modules `x`") — two folders holding a
+# module of one name; cover counts neg files only.
+#
+# 229 flow-forbidden (sem/expr.rs:966): shadowed. The same condition
+# (a level by a parameter meets a named level) is refused at
+# expr.rs:919 (site 227) first, and the operands are joined there, so
+# the later place never fires; t/neglev.gab g1/g3 reach 227.
+# 141 type-mismatch (sem/call.rs:1341): no instantiation binds the
+# shape it guards. A function-typed generic bound to a named fn type
+# takes the Some branch (expect), to a generic parameter the gs branch;
+# the None branch needs a Const binding naming no fn kind and no
+# generic in scope, which neither turbofish on an alias nor a plain
+# value produces (both tried under chk11).
+# 184 type-needed (sem/expr.rs:308): unreachable shape. With a
+# function type standing in `want`, closures and fn names are
+# elaborated; a non-const, non-closure fun value is refused as a
+# generic type mismatch (call.rs) before this place. The reachable
+# neighbour (expr.rs:304, site 183) stands in t/negchk11sites.gab.
+# 245 name-unknown (sem/field.rs:146): the corpus shape (an interface
+# default method on a std iterator type, kept on &[]u32) is refused at
+# field.rs:337 (site 248 in t/negchk11sites.gab). The given_by place
+# needs an implementor in another module than the caller, with the
+# interface not in sight there; a one-file program cannot state the
+# implement without putting the interface in sight.
+# 261 value-leaked (sem/fun.rs:497): moving a &mut field out of a
+# borrow is refused by sig/bor first (borrow-escapes, source-missing);
+# moving a & field out is a copy and no refusal. The reachable
+# neighbour (fun.rs:479, site 259) stands in t/negchk11sites.gab.
+# 266 syntax (sem/load.rs:110): reached, but by the document check
+# (SYNTAX fragments), not by a test file: a syntax error makes the
+# whole test file unreadable to the test judge (tried under chk11).
+# 268, 269, 270, 274 syntax (sem/load.rs use/interface forms): dead
+# for program text. The reader refuses every malformed use and
+# interface part first (site 266's path, tried with `use ;`, `use .;`,
+# a bare fn part and an unknown top-level form); these places guard
+# tree shapes the reader never produces.
+# 436 name-twice (sem/top.rs:1556): needs two opaque names with one
+# first hash word — a hash collision no program in reach produces.
+# 479 clause-unmet (vc/sat.rs): the sat pass asks of every std
+# signature that its clauses can be met; a place fires only on a std
+# signature that cannot, and std has none (NonVacuous). No test file
+# can state one.

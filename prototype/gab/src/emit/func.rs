@@ -184,63 +184,48 @@ fn param_attrs(cx: &mut Cx, t: &Ty) -> String {
     }
 }
 
-/// The proved range of an integer parameter (speed10 point 2): the
-/// checker's entry facts for the parameter's name (`Cx::int_range`),
-/// as (low, high, bits) with high inclusive, only where LLVM's
-/// unsigned range attribute can state the interval exactly: a proved
-/// low of zero or more (an unsigned type's implied zero counts), and
-/// a high below the type's full unsigned span. An open high stays
-/// open. Returns None where no exact statement can be made.
-pub fn param_range(cx: &Cx, decl: usize, name: &str, t: &Ty, abi: &str) -> Option<(i128, Option<i128>, u32)> {
+/// The proved range of an integer parameter, both ends inclusive and read as the type reads them, with the
+/// bits of the type and whether it is signed. An end that nothing is known of is `None`, which is the end of
+/// the type. Only facts that hold at the entry of the function count: what a test inside the body shows says
+/// nothing about the argument.
+pub fn param_range(cx: &Cx, decl: usize, name: &str, t: &Ty, abi: &str) -> Option<ParamRange> {
     let bits: u32 = abi.strip_prefix('i')?.parse().ok()?;
     if bits <= 1 || bits > 128 {
         return None;
     }
     let pt = plain(t);
     let tn = ntype(&pt);
-    let unsigned = tn == "usize" || (tn.starts_with('u') && tn[1..].chars().all(|c| c.is_ascii_digit()) && tn.len() > 1);
-    let signed = tn == "isize" || (tn.starts_with('i') && tn[1..].chars().all(|c| c.is_ascii_digit()) && tn.len() > 1);
+    let digits = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit());
+    let unsigned = tn == "usize" || tn.strip_prefix('u').map_or(false, digits);
+    let signed = tn == "isize" || tn.strip_prefix('i').map_or(false, digits);
     if !unsigned && !signed {
         return None;
     }
-    let (lo_f, hi_f) = cx.int_range(decl, name);
-    let lo: i128 = match lo_f {
-        Some(l) => l.max(0),
-        None => {
-            if unsigned {
-                0
-            } else {
-                return None;
-            }
-        }
-    };
-    if lo < 0 {
+    // The ends of the type, where an `i128` holds them.
+    let least = if signed { i128::MIN >> (128 - bits) } else { 0 };
+    let greatest = if signed { Some(i128::MAX >> (128 - bits)) } else { (bits < 128).then(|| i128::MAX >> (127 - bits)) };
+    let (lo, hi) = cx.entry_range(decl, name);
+    let lo = lo.filter(|l| *l > least);
+    let hi = hi.filter(|h| greatest.map_or(true, |g| *h < g));
+    if lo.is_none() && hi.is_none() || lo.unwrap_or(least) > hi.or(greatest).unwrap_or(i128::MAX) {
         return None;
     }
-    let hi: Option<i128> = match hi_f {
-        Some(h) => {
-            if h < lo {
-                return None;
-            }
-            // A high at or past the full unsigned span states nothing
-            // beyond the type; leave the end open instead.
-            let full = if bits >= 128 { None } else { Some((1i128 << bits) - 1) };
-            match full {
-                Some(f) if h >= f => None,
-                _ => Some(h),
-            }
-        }
-        None => None,
-    };
-    Some((lo, hi, bits))
+    Some(ParamRange { lo, hi, bits, signed })
 }
 
-/// `range(iN lo, hi)` attribute text for `param_range`, high exclusive.
-fn param_range_attr(lo: i128, hi: Option<i128>, bits: u32) -> String {
-    match hi {
-        Some(h) => format!("range(i{} {}, {})", bits, lo, h + 1),
-        None => format!("range(i{} {}, -1)", bits, lo),
-    }
+pub struct ParamRange {
+    pub lo: Option<i128>,
+    pub hi: Option<i128>,
+    pub bits: u32,
+    pub signed: bool,
+}
+
+/// The attribute: its upper end is exclusive and wraps, so the end of the type is the value behind the greatest,
+/// `0` for an unsigned type and the least value for a signed one.
+fn param_range_attr(r: &ParamRange) -> String {
+    let least = if r.signed { i128::MIN >> (128 - r.bits) } else { 0 };
+    let end = r.hi.map_or(least, |h| h + 1);
+    format!("range(i{} {}, {})", r.bits, r.lo.unwrap_or(least), end)
 }
 
 pub fn fn_sig_text(cx: &mut Cx, info: &FnInfo) -> R<String> {
@@ -265,7 +250,7 @@ pub fn fn_sig_text(cx: &mut Cx, info: &FnInfo) -> R<String> {
     for (i, (pname, t)) in info.params.iter().enumerate() {
         let abi = abi_param_type(cx, t)?;
         let rg = if range_on {
-            param_range(cx, info.decl, pname, t, &abi).map(|(lo, hi, bits)| format!(" {}", param_range_attr(lo, hi, bits))).unwrap_or_default()
+            param_range(cx, info.decl, pname, t, &abi).map(|r| format!(" {}", param_range_attr(&r))).unwrap_or_default()
         } else {
             String::new()
         };
@@ -705,32 +690,26 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
         }
         // The range fact of fn_sig_text, as a trap under --check: a
         // deliberately wrong bound (GAB_MUTATE_RANGE) must be caught
-        // here. The trap compares unsigned: every emitted range has
-        // a proved low of zero or more, so a value below the low (in
-        // the type's own signed reading) is huge unsigned and fails
-        // the high test or the low test as it should.
+        // here, in the type's own reading.
         if f.cx.opts.check && !f.cx.opts.unchecked && !f.cx.opts.no_facts && !f.cx.opts.no_range {
             let abi = abi_param_type(f.cx, &t).unwrap_or_default();
-            if let Some((lo, hi, bits)) = param_range(f.cx, info.decl, n, &t, &abi) {
-                let (lo_t, hi_t) = if std::env::var_os("GAB_MUTATE_RANGE").is_some() {
-                    match hi {
-                        Some(h) if h > lo => (lo, Some(h - 1)),
-                        _ => match lo.checked_add(1) {
-                            Some(l1) => (l1, hi),
-                            None => (lo, hi.map(|h| h - 1)),
-                        },
+            if let Some(mut r) = param_range(f.cx, info.decl, n, &t, &abi) {
+                if std::env::var_os("GAB_MUTATE_RANGE").is_some() {
+                    match (r.lo, r.hi) {
+                        (_, Some(h)) => r.hi = Some(h - 1),
+                        (Some(l), None) => r.lo = Some(l + 1),
+                        (None, None) => {}
                     }
-                } else {
-                    (lo, hi)
-                };
-                let ge = f.ins(&format!("icmp uge i{} {}, {}", bits, arg, lo_t));
-                let ok0 = match hi_t {
-                    Some(h) => {
-                        let le = f.ins(&format!("icmp ule i{} {}, {}", bits, arg, h));
-                        f.ins(&format!("and i1 {}, {}", ge, le))
-                    }
-                    None => ge,
-                };
+                }
+                let sign = if r.signed { "s" } else { "u" };
+                let mut ok0 = "true".to_string();
+                if let Some(l) = r.lo {
+                    ok0 = f.ins(&format!("icmp {sign}ge i{} {arg}, {l}", r.bits));
+                }
+                if let Some(h) = r.hi {
+                    let le = f.ins(&format!("icmp {sign}le i{} {arg}, {h}", r.bits));
+                    ok0 = f.ins(&format!("and i1 {ok0}, {le}"));
+                }
                 f.check_trap(&ok0, decl.line, "param range");
             }
         }

@@ -1,0 +1,2 @@
+declare app: domain(memory: 8 * MiB);
+pub fn work(x: u32) -> u32 from x { return x; }

@@ -1,0 +1,7 @@
+declare app: domain(memory: 8 * MiB);
+pub record Box {
+    data: u32;
+    state: u32;
+    invariant given(data, state);
+}
+pub fn work() -> u32 { let b = Box(data: 1, state: 0); return b.data; }
