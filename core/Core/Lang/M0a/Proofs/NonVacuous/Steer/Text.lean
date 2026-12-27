@@ -29,22 +29,15 @@ def steerTree : KCode :=
 theorem steer_named : namedOk steerDecls steerTree = true := rfl
 
 /-- The text, as far as its runs need it. -/
-structure Steered (p : String) : Prop where
-  well : WellFormedText p
-  reads : ∃ n, Reads p steerDecls n
-  code : srules.code p = KCode.whole.image steerTree
-  alone : entriesOfText p = []
+abbrev Steered (p : String) : Prop := Speaks steerDecls steerTree p
 
-theorem steered : Steered (namedText steerDecls steerTree steer_named) :=
-  ⟨named_well _, ⟨_, named_reads _⟩, named_code _, named_entries _⟩
+theorem steered : Steered (namedText steerDecls steerTree steer_named) := named_speaks _
 
 namespace Steered
 
 variable {p : String} (T : Steered p)
 
 include T
-
-theorem lines : declLines p = steerDecls := T.reads.choose_spec.declLines
 
 theorem rows : rowsOfText p = [29, 30] := by
   unfold rowsOfText
@@ -61,27 +54,10 @@ theorem driven : Driven p := by
     rw [T.lines]
     rfl
 
-/-- The instruction at an address, with its mark. -/
-theorem at_line {a : Nat} {i : S.SInstr} {o : Option S.SOp} (ha : (KCode.whole.image steerTree)[a]? = some (i, o)) :
-    (stage.simage p).code a = some i ∧ (stage.simage p).ann a = o := by
-  obtain ⟨h1, h2⟩ := image_of T.code a
-  rw [ha] at h1 h2
-  exact ⟨h1, h2⟩
-
 theorem mark {a w : Nat} {d : S.GReg} {o : S.SOp} (na : a < 2 ^ 64)
     (ha : (KCode.whole.image steerTree)[a]? = some (.movRI d w, some o))
     (he : (S.SInstr.movRI d w).encodable = true) : AtMark (stage.simage p) a o :=
   ⟨⟨d, w, (T.at_line ha).1, he⟩, (T.at_line ha).2, na⟩
-
-theorem starts : (stage.simage p).decl.ctxOf (0, 0) = some 0 := by
-  show srules.ctxOf p (familiesOfText p) (0, 0) = _
-  rw [S.Rules.ctxOf, List.map_eq_nil_iff.mp T.alone]
-  rfl
-
-theorem no_other : (stage.simage p).decl.ctxOf (1, 0) = none := by
-  show srules.ctxOf p (familiesOfText p) (1, 0) = _
-  rw [S.Rules.ctxOf, List.map_eq_nil_iff.mp T.alone]
-  rfl
 
 theorem domain : (stage.simage p).decl.domain0 0 = 0 := by
   show domainsOfText p 0 = 0

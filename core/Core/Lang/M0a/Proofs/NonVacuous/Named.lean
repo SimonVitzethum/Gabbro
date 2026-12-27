@@ -54,20 +54,23 @@ theorem named_text : namedText ds k h = coreText (namedHead ds (named_printable 
   unfold namedText
   rfl
 
-theorem named_reads : Reads (namedText ds k h) ds (namedLength ds k) := by
-  have hh := named_ne h
-  have hl : (namedHead ds (named_printable h)).length = ds.length := by
+/-- What a text of the declarations and any tree says of itself. -/
+theorem head_reads {ds : List DeclLine} {hd : ∀ d ∈ ds, DeclPrintable d} (hh : namedHead ds hd ≠ []) (k : KCode) :
+    Reads (coreText (namedHead ds hd) k) ds (ds.length + k.lines.length) := by
+  have hl : (namedHead ds hd).length = ds.length := by
     rw [namedHead, List.length_map, List.length_attach]
-  rw [named_text h]
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [declsOf_core hh, named_decls]
   · rw [headerLen_core hh, hl]
   · rw [rawLines_core hh, coreLines, List.length_append, List.length_map, List.length_map, hl]
-    rfl
   · rw [pieces_core hh, dropWhile_core]
     intro line hl
     obtain ⟨l, _, rfl⟩ := List.mem_map.mp hl
     exact declareLine_text l
+
+theorem named_reads : Reads (namedText ds k h) ds (namedLength ds k) := by
+  rw [named_text h]
+  exact head_reads (named_ne h) k.whole
 
 theorem named_entries : entriesOfText (namedText ds k h) = [] := by
   rw [entriesOfText, families_eq, (named_reads h).declLines, List.isEmpty_iff.mp (Bool.and_eq_true_iff.mp h).2]
@@ -123,21 +126,24 @@ theorem named_line {a : Nat} {i : S.SInstr} {o : Option S.SOp} (ha : (KCode.whol
 
 section platform
 
-/-- Hardware without a row but the two every text has: faults of the processor and of memory, crashes and restores
-    happen, and the image may change. -/
-def looseHw : S.SHw :=
-  { S.shwZero with crashes := true, faults := true, cpuFaults := true, retAddr := fun i => i % 2 ^ 32,
-                   bufLimit := some 7, noRestore := false, fixedFreq := true, stableHw := true, noPartialReset := true,
-                   imageIntact := false }
+/-- Hardware without a row but the two every text has, on which what is named happens: crashes, faults of memory,
+    faults of the processor, accesses of undeclared parties and restores of an earlier state. The image may change. -/
+def someHw (crashes faults cpu und restores : Bool) : S.SHw :=
+  { S.shwZero with crashes := crashes, faults := faults, cpuFaults := cpu, noUndeclaredAccess := !und,
+                   noRestore := !restores, retAddr := fun i => i % 2 ^ 32, bufLimit := some 7, fixedFreq := true,
+                   stableHw := true, noPartialReset := true, imageIntact := false }
+
+/-- Hardware on which everything but undeclared accesses happens. -/
+def looseHw : S.SHw := someHw true true true false true
 
 /-- The same hardware as A sees it. -/
-def looseA : Hw :=
-  { hwZero with crashes := true, faults := true, cpuFaults := true, pageWords := 512, hash := fun _ _ => 0,
+def looseA (crashes faults cpu : Bool) : Hw :=
+  { hwZero with crashes := crashes, faults := faults, cpuFaults := cpu, pageWords := 512, hash := fun _ _ => 0,
                 dur := fun _ _ _ => 1, stableHw := true, noPartialReset := true }
 
 /-- A text that selects no row runs on it. -/
-theorem loose_ok (M : CodeModel) {p : String} (hr : rowsOfText p = [29, 30])
-    (hl : (M.srules.code p).length ≤ 2 ^ 32) : M.hwOkS p looseHw := by
+theorem some_ok (M : CodeModel) {p : String} (hr : rowsOfText p = [29, 30]) (hl : (M.srules.code p).length ≤ 2 ^ 32)
+    (crashes faults cpu und restores : Bool) : M.hwOkS p (someHw crashes faults cpu und restores) := by
   have two : ∀ {i : Nat}, i ∈ M.rowsOfS p → i = 29 ∨ i = 30 := fun {i} hi => by
     rw [show M.rowsOfS p = rowsOfText p from rfl, hr] at hi
     rcases List.mem_cons.mp hi with h | h
@@ -153,8 +159,8 @@ theorem loose_ok (M : CodeModel) {p : String} (hr : rowsOfText p = [29, 30])
     rcases h with h | h
     · exact no (by omega) (by omega) ⟨i, hi, h⟩
     · exact no (by omega) (by omega) ⟨i, hi, h⟩
-  refine ⟨looseA, fun i hi => ?_, ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl, rfl,
-    (contractOf_page p).symm, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun i => Nat.mod_lt _ (Nat.two_pow_pos 32),
+  refine ⟨looseA crashes faults cpu, fun i hi => ?_, ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, 
+    rfl, rfl, (contractOf_page p).symm, id, id, id, fun i => Nat.mod_lt _ (Nat.two_pow_pos 32),
     fun i j hi hj hij => ?_, fun h => ?_, fun _ => rfl, no (by omega) (by omega), no (by omega) (by omega),
     no (by omega) (by omega), no (by omega) (by omega), no (by omega) (by omega), no (by omega) (by omega),
     fun _ => rfl, fun _ => rfl, fun _ => no₂, no (by omega) (by omega), no (by omega) (by omega),
@@ -170,6 +176,9 @@ theorem loose_ok (M : CodeModel) {p : String} (hr : rowsOfText p = [29, 30])
     rw [Nat.mod_eq_of_lt (lt hi), Nat.mod_eq_of_lt (lt hj)]
     exact hij
   · rcases two h with h | h <;> cases h
+
+theorem loose_ok (M : CodeModel) {p : String} (hr : rowsOfText p = [29, 30])
+    (hl : (M.srules.code p).length ≤ 2 ^ 32) : M.hwOkS p looseHw := some_ok M hr hl _ _ _ _ _
 
 /-- The generic host as a text selects it. -/
 def hostFor (c : S.OsContract) : S.Os :=
@@ -198,5 +207,42 @@ theorem host_ok (M : CodeModel) (p : String) : S.OsOk (M.scontract p) (hostFor (
   exact S.osOk_generic c hc.1 hc.2.1 hc.2.2
 
 end platform
+
+/-- What a text of the declarations `ds` and the tree `k` says, as far as its runs need it. -/
+structure Speaks (ds : List DeclLine) (k : KCode) (p : String) : Prop where
+  well : WellFormedText p
+  reads : ∃ n, Reads p ds n
+  code : srules.code p = KCode.whole.image k
+  alone : entriesOfText p = []
+
+theorem named_speaks {ds : List DeclLine} {k : KCode} (h : namedOk ds k = true) : Speaks ds k (namedText ds k h) :=
+  ⟨named_well _, ⟨_, named_reads _⟩, named_code _, named_entries _⟩
+
+namespace Speaks
+
+variable {ds : List DeclLine} {k : KCode} {p : String} (T : Speaks ds k p)
+
+include T
+
+theorem lines : declLines p = ds := T.reads.choose_spec.declLines
+
+/-- The instruction at an address, with its mark. -/
+theorem at_line {a : Nat} {i : S.SInstr} {o : Option S.SOp} (ha : (KCode.whole.image k)[a]? = some (i, o)) :
+    (stage.simage p).code a = some i ∧ (stage.simage p).ann a = o := by
+  obtain ⟨h1, h2⟩ := image_of T.code a
+  rw [ha] at h1 h2
+  exact ⟨h1, h2⟩
+
+theorem starts : (stage.simage p).decl.ctxOf (0, 0) = some 0 := by
+  show srules.ctxOf p (familiesOfText p) (0, 0) = _
+  rw [S.Rules.ctxOf, List.map_eq_nil_iff.mp T.alone]
+  rfl
+
+theorem no_other : (stage.simage p).decl.ctxOf (1, 0) = none := by
+  show srules.ctxOf p (familiesOfText p) (1, 0) = _
+  rw [S.Rules.ctxOf, List.map_eq_nil_iff.mp T.alone]
+  rfl
+
+end Speaks
 
 end Gabbro.Core.Lang.M0a

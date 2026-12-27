@@ -19,7 +19,8 @@ open Gabbro.Core.Ref Gabbro.Core.Goal
 open Gabbro.Core
 
 /-- The state with thread `0` as `t`. -/
-def putT (s : S.SState) (t : S.Thread) : S.SState := { s with threads := fun j => if j = 0 then some t else s.threads j }
+def putT (s : S.SState) (t : S.Thread) : S.SState :=
+  { s with threads := fun j => if j = 0 then some t else s.threads j }
 
 /-- Thread `0` runs in the state at address `a`. -/
 structure On (s : S.SState) (t : S.Thread) (a : Nat) : Prop where
@@ -49,21 +50,23 @@ theorem On.put {t' : S.Thread} {b : Nat} (U : On s t a) (h1 : t'.done = t.done) 
 theorem on_start (os : S.Os) : On (S.SState.start os) (S.Thread.start os.startRegs os.startFlags) 0 :=
   ⟨rfl, rfl, rfl, rfl, rfl, Nat.zero_le _⟩
 
-theorem On.jump (U : On s t a) (r : S.GReg) {v b : Nat} (hv : v < 2 ^ 64) (hb : b < 2 ^ 64) :
-    S.SStep img.code os looseHw s (.glitchPc 0 r v b flat) (putT s (jumped t r v b)) :=
+theorem On.jump {cr fa un re : Bool} (U : On s t a) (r : S.GReg) {v b : Nat} (hv : v < 2 ^ 64) (hb : b < 2 ^ 64) :
+    S.SStep img.code os (someHw cr fa true un re) s (.glitchPc 0 r v b flat) (putT s (jumped t r v b)) :=
   .glitchPc (.inl rfl) hv hb U.first U.runs U.awake U.calm
 
 theorem On.jumped (U : On s t a) (r : S.GReg) (v b : Nat) : On (putT s (jumped t r v b)) (jumped t r v b) b :=
   U.put rfl rfl rfl U.room
 
-theorem On.turn (U : On s t a) (r : S.GReg) {v : Nat} (hv : v < 2 ^ 64) :
-    S.SStep img.code os looseHw s (.glitch 0 r v) (putT s (t.set r v)) :=
+theorem On.turn {cr fa un re : Bool} (U : On s t a) (r : S.GReg) {v : Nat} (hv : v < 2 ^ 64) :
+    S.SStep img.code os (someHw cr fa true un re) s (.glitch 0 r v) (putT s (t.set r v)) :=
   .glitch (.inl rfl) hv U.first U.runs U.awake U.calm
 
 theorem On.turned (U : On s t a) (r : S.GReg) (v : Nat) : On (putT s (t.set r v)) (t.set r v) a :=
   U.put rfl rfl U.place U.room
 
-theorem room_fits {n k : Nat} (h : k ≤ 8) : looseHw.bufLimit = some n → k ≤ n + 1 := fun hn => by
+theorem room_fits {n k : Nat} {hw : S.SHw} (h : k ≤ 8) (hh : hw.bufLimit = some 7 := by rfl) :
+    hw.bufLimit = some n → k ≤ n + 1 := fun hn => by
+  rw [hh] at hn
   cases hn
   exact h
 
@@ -88,8 +91,9 @@ theorem On.load (U : On s t a) {d : S.GReg} {o : S.Mem} (hc : img.code a = some 
 def stored (t : S.Thread) (o : S.Mem) (r : S.GReg) : S.Thread :=
   { t.next with buf := t.buf ++ [⟨t.addr o, S.bytesOf (t.reg r)⟩] }
 
-theorem On.store (U : On s t a) {r : S.GReg} {o : S.Mem} (hc : img.code a = some (.store o r))
-    (he : o.encodable = true) : S.SStep img.code os looseHw s (.exec 0 a) (putT s (stored t o r)) := by
+theorem On.store {cr fa cp un re : Bool} (U : On s t a) {r : S.GReg} {o : S.Mem} (hc : img.code a = some (.store o r))
+    (he : o.encodable = true) :
+    S.SStep img.code os (someHw cr fa cp un re) s (.exec 0 a) (putT s (stored t o r)) := by
   obtain rfl := U.place
   refine .exec U.first U.runs U.awake hc he (.store o r) (fun _ => room_fits ?_) nofun nofun U.calm
   show (t.buf ++ [_]).length ≤ 8
@@ -121,8 +125,8 @@ section trace
 
 variable {tr : S.STrace} {img : S.SImage}
 
-theorem op_exec {i k a : Nat} {s : S.SState} {t : S.Thread} (h : tr[i]? = some (s, .exec k a)) (ht : s.threads k = some t)
-    : tr.op img i = (img.ann a).map (·.read t) := by
+theorem op_exec {i k a : Nat} {s : S.SState} {t : S.Thread} (h : tr[i]? = some (s, .exec k a))
+    (ht : s.threads k = some t) : tr.op img i = (img.ann a).map (·.read t) := by
   unfold S.STrace.op
   rw [h]
   show (img.ann a).bind (fun o => (s.threads k).map fun t => o.read t) = _
@@ -182,7 +186,8 @@ theorem runs_list {tr : S.STrace} {img : S.SImage} {hw : S.SHw} {s : S.SState} (
   | 28 => exact H.sharedMarked
   | _ + 29 => trivial
 
-/-- A text that runs on hardware with no row but the two every text has, under the generic host, and declares no faults of memory. -/
+/-- A text that runs on hardware with no row but the two every text has, under the generic host, and declares no faults
+    of memory. -/
 structure Driven (p : String) : Prop where
   well : WellFormedText p
   hw : stage.hwOkS p looseHw
