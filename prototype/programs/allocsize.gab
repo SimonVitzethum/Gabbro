@@ -1,0 +1,97 @@
+// An allocation whose bytes do not fit into a number fails with OutOfMemory: the count
+// times the element size is no small block. Every form of allocation, with a count and
+// with extents whose product wraps to 0 or to 8.
+
+declare app: domain(memory: 64 * MiB);
+
+fn two_to(k: u64) -> usize {
+    let mut x: usize = 1;
+    for i in 0 ..< k { x = x *% 2; }
+    return x;
+}
+
+fn slice_of_words(n: usize) -> bool uses allocate {
+    let mut a = memory.allocate_slice::[u64](n) else return true;
+    defer a.free();
+    if a.len > 999 { a[999] = 77; }
+    return false;
+}
+
+fn slice_wraps() -> bool on test {
+    return slice_of_words(two_to(61) +% 1) && slice_of_words(two_to(61)) && slice_of_words(two_to(63) +% 2);
+}
+
+fn slice_of_bytes_wraps() -> bool on test {
+    let mut a = memory.allocate_slice::[u8](0 -% two_to(3)) else return true;
+    defer a.free();
+    if a.len > 999 { a[999] = 77; }
+    return false;
+}
+
+fn view_wraps() -> bool on test {
+    let n = two_to(33);
+    let mut v = memory.allocate_view::[u64, 2]([n, n]) else return true;
+    defer v.free();
+    if n > 5 { v[5, 5] = 77; }
+    return false;
+}
+
+fn view_of_no_row() -> bool on test {
+    let n = two_to(40);
+    let v = memory.allocate_view::[u64, 3]([n, n, 0]) else return false;
+    defer v.free();
+    return true;
+}
+
+fn view_that_is_too_large() -> bool on test {
+    for k in 0 ..< 100 {
+        let v = memory.allocate_view::[u64, 2]([two_to(30), two_to(30)]) else { continue; }
+        defer v.free();
+        return false;
+    }
+    return true;
+}
+
+fn unwritten_wraps() -> bool on test {
+    let a = memory.allocate_unwritten::[u64](two_to(61) +% 1) else return true;
+    defer a.free();
+    return false;
+}
+
+fn empty_wraps() -> bool on test {
+    let mut a = memory.allocate_empty::[u64](two_to(60) +% 1) else return true;
+    defer a.free();
+    return false;
+}
+
+fn tenx(i: usize) -> u64 { return i as u64 *% 10; }
+
+fn with_wraps() -> bool on test {
+    let a: own[[]u64] = memory.allocate_with(two_to(61) +% 1, tenx) else return true;
+    defer a.free();
+    return false;
+}
+
+record Pair { a: u64; b: u64; }
+
+fn arena_wraps() -> bool on test {
+    let a = memory.allocate_arena::[Pair](two_to(60) +% 1) else return true;
+    defer a.free();
+    return false;
+}
+
+fn arena_that_is_too_large() -> bool on test {
+    let a = memory.allocate_arena::[Pair](two_to(50)) else return true;
+    defer a.free();
+    return false;
+}
+
+fn a_small_one_still_works() -> bool on test {
+    let mut v = memory.allocate_view::[u64, 2]([3, 4]) else return false;
+    defer v.free();
+    v[2, 3] = 9;
+    let mut a = memory.allocate_slice::[u64](1000) else return false;
+    defer a.free();
+    a[999] = 77;
+    return v[2, 3] == 9 && a[999] == 77 && a[0] == 0;
+}

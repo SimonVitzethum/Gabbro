@@ -54,34 +54,61 @@ fn build_run(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &str)
 }
 
 fn build_run_san(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &str, sanitize: Option<&str>) -> Result<(i32, String), String> {
-    build_run_san_stacked(d, reader, path, check, stem, sanitize, false)
+    build_run_san_stacked(d, reader, path, check, stem, sanitize, false, true, false)
 }
 
-fn build_run_san_stacked(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &str, sanitize: Option<&str>, stacked: bool) -> Result<(i32, String), String> {
+/// One build at one optimization level (`opt` false is `-O0`, true is
+/// `--release`): the wide fuzzer compares the two against its model.
+fn build_run_opt(d: &Doc, reader: &Arc<Reader>, path: &str, stem: &str, opt: bool) -> Result<(i32, String), String> {
+    build_run_opt_mode(d, reader, path, stem, opt, false)
+}
+
+/// One build at one optimization level, with (`facts`) or without
+/// (`--unchecked`) the checker and its facts. The mix and race fuzzers build
+/// both ways and compare: a fact the compiler tells LLVM is proved by the
+/// checker, so only the checked build can go wrong through it.
+fn build_run_opt_mode(d: &Doc, reader: &Arc<Reader>, path: &str, stem: &str, opt: bool, facts: bool) -> Result<(i32, String), String> {
+    build_run_san_stacked(d, reader, path, false, stem, None, false, opt, facts)
+}
+
+/// A checked `--release` build with its IR handed back: the mix fuzzer reads
+/// the range attributes the boundary block's functions carry, which a wrong
+/// end, a dropped sign or a branch fact at the entry would falsify whether
+/// or not this clang exploits them (the calls inline away, constants and
+/// all, so execution alone does not always show a lying attribute).
+fn build_run_ll(d: &Doc, reader: &Arc<Reader>, path: &str, stem: &str) -> Result<(String, (i32, String)), String> {
+    build_run_san_stacked_ll(d, reader, path, false, stem, None, false, true, true)
+}
+
+fn build_run_san_stacked(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &str, sanitize: Option<&str>, stacked: bool, opt: bool, facts: bool) -> Result<(i32, String), String> {
+    build_run_san_stacked_ll(d, reader, path, check, stem, sanitize, stacked, opt, facts).map(|(_, r)| r)
+}
+
+fn build_run_san_stacked_ll(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &str, sanitize: Option<&str>, stacked: bool, opt: bool, facts: bool) -> Result<(String, (i32, String)), String> {
     let cli = super::driver::Cli {
         simulated_machine: false,
         files: vec![path.to_string()],
         target: super::cx::Target::X86,
         out: None,
         check,
-        unchecked: true,
-        refused_too: true,
+        unchecked: !facts,
+        refused_too: !facts,
         gpu: false,
-        opt: true,
+        opt,
         sanitize: sanitize.map(str::to_string),
         after: vec![],
     };
-    let Some((s, pp, _proved_checks, _facts)) = super::driver::load_checked_pub(d, reader, &cli) else {
-        return Err("load failed".to_string());
+    let Some((s, pp, proved_checks, loaded_facts)) = super::driver::load_checked_pub(d, reader, &cli) else {
+        return Err(if facts { "checked load failed (the checker refuses)".to_string() } else { "load failed".to_string() });
     };
-    let (mut cx, _notes) = super::driver::build_for_fuzz(s, pp, &cli);
+    let (mut cx, _notes) = super::driver::build_for_fuzz_facts(s, pp, proved_checks, loaded_facts, &cli);
     cx.finish();
     if !cx.errors.is_empty() {
         return Err(format!("compiler refuses an accepted program: {}", cx.errors[0]));
     }
     let ll = super::driver::assemble_pub_stacked(&mut cx, stacked);
-    let exe = super::driver::compile_exe_pub(&ll, stem)?;
-    Ok(super::driver::run_process_pub(&exe, 10))
+    let exe = super::driver::compile_exe_pub_opt(&ll, stem, opt)?;
+    Ok((ll, super::driver::run_process_pub(&exe, 10)))
 }
 
 pub fn run(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
@@ -522,7 +549,7 @@ pub fn run_race(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool 
     let dir = std::path::PathBuf::from("prototype/emit-out");
     let _ = std::fs::create_dir_all(&dir);
     let runs: usize = std::env::var("RUN_RACE_RUNS").ok().and_then(|v| v.parse().ok()).unwrap_or(3).max(1);
-    let (mut accepted, mut refused, mut skipped, mut ran, mut tsan_runs, mut findings, mut interp_only) = (0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize);
+    let (mut accepted, mut refused, mut skipped, mut ran, mut tsan_runs, mut findings, mut interp_only, mut checked_refused) = (0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize);
     for i in 0..count {
         let p = crate::racefuzz::gen_program(seed.wrapping_add((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)));
         let Some(harness) = crate::racefuzz::start_harness(&p, 0) else {
@@ -549,6 +576,31 @@ pub fn run_race(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool 
         }
         let path_s = path.to_string_lossy().into_owned();
         let plain = build_run_san(d, reader, &path_s, false, &format!("race{i}p"), None);
+        // The same program built with the checker and its facts: it must
+        // not break where the unchecked build stands. A checked load that
+        // refuses (acceptance ran without the vc over the harness) is
+        // counted apart, not as a finding.
+        let checked = build_run_opt_mode(d, reader, &path_s, &format!("race{i}c"), true, true);
+        let _checked_bad = match &checked {
+            Err(e) if e.starts_with("checked load failed") => {
+                checked_refused += 1;
+                false
+            }
+            Err(e) => {
+                findings += 1;
+                println!("finding race{i}: checked build: {e}");
+                true
+            }
+            Ok((cc, co)) => {
+                let bad = (*cc == 124 || *cc >= 128) && matches!(&plain, Ok((pc, _)) if *pc != 124 && *pc < 128)
+                    || matches!(&plain, Ok((pc, _)) if *pc == 0) && *cc != 0;
+                if bad {
+                    findings += 1;
+                    println!("finding race{i}: checked exits {cc} ({}) where unchecked exits {}", co.trim(), plain.as_ref().map_or(-1, |r| r.0));
+                }
+                bad
+            }
+        };
         // The clang driver flag comes from the environment (compile_exe);
         // the IR's sanitize hooks come from the Cli. Set both, this loop
         // is single-threaded.
@@ -602,20 +654,118 @@ pub fn run_race(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool 
         }
     }
     println!(
-        "run-race-fuzz (tsan): {count} generated, {accepted} accepted by sem/bor/rules/hold/hand, {refused} refused, {skipped} not executable (interrupt entry), {ran} executed plain, {tsan_runs} tsan runs, {findings} findings, {interp_only} broken runs the interpreter already condemns"
+        "run-race-fuzz (tsan): {count} generated, {accepted} accepted by sem/bor/rules/hold/hand/vc, {refused} refused, {skipped} not executable (interrupt entry), {ran} executed plain, {tsan_runs} tsan runs, {findings} findings, {interp_only} broken runs the interpreter already condemns, {checked_refused} checked loads refused"
     );
+    findings == 0
+}
+
+/// One wide-locals program under the three-way comparison: its printed
+/// checksum must be the model's (`expected`), and the `-O0` and
+/// `--release` builds must agree with it and each other.
+fn wide_pair(d: &Doc, reader: &Arc<Reader>, path: &str, expected: u64, stem: &str) -> Result<(), String> {
+    // Checked at -O0 and at --release (the facts travel), unchecked at
+    // --release beside them: all three against the model.
+    let o0 = build_run_opt_mode(d, reader, path, &format!("{stem}o0c"), false, true);
+    let rel = build_run_opt_mode(d, reader, path, &format!("{stem}rc"), true, true);
+    let raw = build_run_opt(d, reader, path, &format!("{stem}r"), true);
+    let want = format!("wide={expected}");
+    let runs = [("-O0 checked", &o0), ("--release checked", &rel), ("--release unchecked", &raw)];
+    for (what, r) in &runs {
+        match r {
+            Err(e) => return Err(format!("{what} build: {e}")),
+            Ok((c, out)) => {
+                if *c == 124 {
+                    return Err(format!("timeout ({what} {c})"));
+                } else if *c != 0 {
+                    return Err(format!("exit {what} {c} ({:?})", out.trim()));
+                } else if out.trim() != want {
+                    return Err(format!("checksum {what} {:?}, model wants {want:?}", out.trim()));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// run-wide-fuzz: wide-locals programs (see mixfuzz::gen_wide_program),
+/// each valid by construction, so a checker refusal is a finding here,
+/// as are a build failure, a nonzero exit or a checksum the model,
+/// `-O0` or `--release` disagree on. The first finding's index is
+/// printed so a plant (`GAB_PLANT=...`) can be measured by how many
+/// programs it took.
+pub fn run_wide(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
+    let dir = std::path::PathBuf::from("prototype/emit-out");
+    let _ = std::fs::create_dir_all(&dir);
+    let (mut accepted, mut ran, mut findings) = (0usize, 0usize, 0usize);
+    let mut first: Option<usize> = None;
+    for i in 0..count {
+        let (text, expected) = crate::mixfuzz::gen_wide_program(seed.wrapping_add((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)));
+        let mut note: Option<String> = None;
+        match crate::mixfuzz::accepted(d, reader, &text) {
+            Some(why) => note = Some(format!("refused by sem/bor/rules/hold/hand: {why}")),
+            None => {
+                accepted += 1;
+                let path = dir.join(format!("wide{i}.gab"));
+                if std::fs::write(&path, &text).is_ok() {
+                    let path_s = path.to_string_lossy().into_owned();
+                    if let Err(e) = wide_pair(d, reader, &path_s, expected, &format!("wide{i}")) {
+                        note = Some(e);
+                    }
+                }
+            }
+        }
+        match note {
+            Some(e) => {
+                findings += 1;
+                if first.is_none() {
+                    first = Some(i);
+                }
+                println!("finding wide{i}: {e}\n{text}");
+            }
+            None => ran += 1,
+        }
+    }
+    let first_note = first.map_or_else(String::new, |i| format!(", first finding at program {i} ({} programs to it)", i + 1));
+    println!("run-wide-fuzz: {count} generated, {accepted} accepted, {ran} executed (model, -O0 and --release agree), {findings} findings{first_note}");
     findings == 0
 }
 
 /// run-mix-fuzz: combined-feature programs (see mixfuzz), executed for
 /// real. Each block's result is known by construction, so an accepted
 /// program must exit 0; anything else (nonzero exit, crash, timeout, a
-/// build failure in the emitter) is a finding, printed in full.
+/// build failure in the emitter) is a finding, printed in full. Every
+/// second program is a wide-locals program (`gen_wide_program`) under
+/// the three-way model/`-O0`/`--release` checksum comparison.
 pub fn run_mix(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
     let dir = std::path::PathBuf::from("prototype/emit-out");
     let _ = std::fs::create_dir_all(&dir);
     let (mut accepted, mut refused, mut ran, mut findings) = (0usize, 0usize, 0usize, 0usize);
     for i in 0..count {
+        if i % 2 == 1 {
+            // A wide-locals program under the three-way comparison.
+            let (wtext, expected) = crate::mixfuzz::gen_wide_program(seed.wrapping_add((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)));
+            match crate::mixfuzz::accepted(d, reader, &wtext) {
+                Some(why) => {
+                    findings += 1;
+                    println!("finding mix{i} (wide): refused: {why}\n{wtext}");
+                }
+                None => {
+                    accepted += 1;
+                    let path = dir.join(format!("mix{i}.gab"));
+                    if std::fs::write(&path, &wtext).is_ok() {
+                        let path_s = path.to_string_lossy().into_owned();
+                        match wide_pair(d, reader, &path_s, expected, &format!("mix{i}")) {
+                            Err(e) => {
+                                findings += 1;
+                                println!("finding mix{i} (wide): {e}\n{wtext}");
+                            }
+                            Ok(()) => ran += 1,
+                        }
+                    }
+                }
+            }
+            continue;
+        }
         let text = crate::mixfuzz::gen_program(seed.wrapping_add((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)));
         if std::env::var("RUN_MIX_DEBUG").is_ok() && i < 5 {
             eprintln!("mix{i}:\n{text}");
@@ -636,19 +786,79 @@ pub fn run_mix(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
             continue;
         }
         let path_s = path.to_string_lossy().into_owned();
-        match build_run_san(d, reader, &path_s, false, &format!("mix{i}"), None) {
-            Err(e) => {
-                findings += 1;
-                println!("finding mix{i}: build: {e}\n{text}");
-            }
-            Ok((code, out)) => {
-                if code != 0 {
-                    findings += 1;
-                    println!("finding mix{i}: exit {code}: {}\n{text}", out.trim());
-                } else {
-                    ran += 1;
+        // Checked at -O0 and at --release (the checker's facts travel into
+        // the checked builds), unchecked at --release beside them. The
+        // programs check their own answers and exit 0 only when they hold,
+        // so any other exit, and any difference between the builds, is a
+        // finding. A checked load that refuses is counted apart: acceptance
+        // here already ran the checker, so it should not happen.
+        let unchecked = build_run_opt_mode(d, reader, &path_s, &format!("mix{i}u"), true, false);
+        let plain_checked = build_run_opt_mode(d, reader, &path_s, &format!("mix{i}p"), false, true);
+        let rel_checked = build_run_ll(d, reader, &path_s, &format!("mix{i}r"));
+        // The boundary block's range attributes, as the generator states them:
+        // a stated low bound and an open top (the end wraps to the least
+        // value), a negative low bound signed, and no attribute at all on
+        // the branch-tested table index. A plant that falsifies one (range-
+        // top, range-sign, range-place) is a finding here even where the
+        // inliner would hide it at run time.
+        const WANT: [&str; 10] = [
+            "range(i8 3, 0)", "range(i16 3, 0)", "range(i32 3, 0)", "range(i64 3, 0)", "range(i128 3, 0)",
+            "range(i8 -127, -128)", "range(i16 -32767, -32768)", "range(i32 -2147483647, -2147483648)",
+            "range(i64 -9223372036854775807, -9223372036854775808)",
+            "range(i128 -170141183460469231731687303715884105727, -170141183460469231731687303715884105728)",
+        ];
+        const NEVER: [&str; 16] = [
+            "range(i8 3, 255)", "range(i16 3, 65535)", "range(i32 3, 4294967295)",
+            "range(i64 3, 9223372036854775807)", "range(i128 3, 170141183460469231731687303715884105727)",
+            "range(i8 -127, 127)", "range(i16 -32767, 32767)", "range(i32 -2147483647, 2147483647)",
+            "range(i64 -9223372036854775807, 9223372036854775807)",
+            "range(i128 -170141183460469231731687303715884105727, 170141183460469231731687303715884105727)",
+            "range(i8 0, -128)", "range(i16 0, -32768)", "range(i32 0, -2147483648)",
+            "range(i64 0, -9223372036854775808)", "range(i128 0, -170141183460469231731687303715884105728)",
+            "range(i32 0, 10)",
+        ];
+        let mut attr_bad: Option<String> = None;
+        if let Ok((ll, _)) = &rel_checked {
+            for w in WANT {
+                if !ll.contains(w) {
+                    attr_bad = Some(format!("checked IR lacks {w}"));
+                    break;
                 }
             }
+            if attr_bad.is_none() {
+                for w in NEVER {
+                    if ll.contains(w) {
+                        attr_bad = Some(format!("checked IR carries {w}, which no entry fact states"));
+                        break;
+                    }
+                }
+            }
+        }
+        let rel_run = rel_checked.map(|(_, r)| r);
+        let builds = [("unchecked --release", &unchecked), ("checked -O0", &plain_checked), ("checked --release", &rel_run)];
+        let mut bad: Option<String> = None;
+        for (what, b) in &builds {
+            match b {
+                Err(e) => bad = Some(format!("{what} build: {e}")),
+                Ok((code, out)) => {
+                    if *code != 0 {
+                        bad = Some(format!("{what} exit {code}: {}", out.trim()));
+                    }
+                }
+            }
+            if bad.is_some() {
+                break;
+            }
+        }
+        if bad.is_none() {
+            bad = attr_bad;
+        }
+        match bad {
+            Some(e) => {
+                findings += 1;
+                println!("finding mix{i}: {e}\n{text}");
+            }
+            None => ran += 1,
         }
     }
     println!("run-mix-fuzz: {count} generated, {accepted} accepted by sem/bor/rules/hold/hand, {refused} refused, {ran} executed exit 0, {findings} findings");
@@ -888,7 +1098,7 @@ pub fn run_mixbig(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> boo
         let path = dir.join(format!("mixbig{i}.gab"));
         if std::fs::write(&path, &text).is_err() { continue; }
         let path_s = path.to_string_lossy().into_owned();
-        let plain = build_run_san_stacked(d, reader, &path_s, false, &format!("mixbig{i}p"), None, true);
+        let plain = build_run_san_stacked(d, reader, &path_s, false, &format!("mixbig{i}p"), None, true, true, false);
         let checked = build_run_san(d, reader, &path_s, true, &format!("mixbig{i}c"), None);
         std::env::set_var("GAB_SANITIZE", "address");
         let asan = build_run_san(d, reader, &path_s, false, &format!("mixbig{i}a"), Some("address"));

@@ -1,0 +1,49 @@
+// A lock on a locked place, taken inside another lock: a frame page inside the shard
+// lock or its meta lock, from one thread and from sixteen at once. The order is stated
+// on the fields: the page stands after the meta lock, the meta lock after the shard.
+
+declare app: domain(memory: 64 * MiB);
+
+record Frame { page: locked[[64]u8] after Shard.meta; }
+record Meta { n: u64; }
+record Shard { meta: locked[Meta] after shard; frames: [16]Frame; }
+
+static shard: locked[Shard] = locked.new(Shard(meta: locked.new(Meta(n: 0)), frames: [Frame(page: locked.new([0; 64])); 16]));
+
+fn bump(i: usize, dst: &mut u64) on worker requires i < 16 uses lock shard, lock shard.frames, wait {
+    let mut acc: u64 = 0;
+    for k in 0 ..< 200 {
+        with s = shard.lock() {
+            with m = s.meta.lock() { m.n = m.n +% 1; }
+            with p = s.frames[i].page.lock() { p[0] = p[0] +% 1; acc = acc +% p[0] as u64; }
+        }
+    }
+    *dst = acc;
+}
+
+fn sixteen_threads() -> bool on test uses lock shard, lock shard.frames, wait, join bump {
+    let mut slots: [16]u64 = [0; 16];
+    with t = parallel.scope() {
+        for i in 0 ..< 16 { bump.spawn(t, i, &mut slots[i]) else { } }
+    }
+    if slots[0] != 20100 || slots[15] != 20100 { return false; }
+    with s = shard.lock() {
+        with p = s.frames[3].page.lock() { if p[0] != 200 { return false; } }
+    }
+    with s2 = shard.lock() {
+        with m = s2.meta.lock() { return m.n == 3200; }
+    }
+}
+
+fn nested_in_one_thread() -> bool on test uses lock local, lock local.meta, lock local.frames, wait {
+    let local: locked[Shard] = locked.new(Shard(meta: locked.new(Meta(n: 0)), frames: [Frame(page: locked.new([0; 64])); 16]));
+    with s = local.lock() {
+        with m = s.meta.lock() {
+            m.n = m.n +% 1;
+            with p = s.frames[5].page.lock() { p[3] = 7; }
+        }
+    }
+    with s = local.lock() {
+        with p = s.frames[5].page.lock() { return p[3] == 7; }
+    }
+}

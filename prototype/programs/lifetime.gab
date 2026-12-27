@@ -1,0 +1,41 @@
+// Hoisted locals carry llvm.lifetime.start at their let and
+// llvm.lifetime.end at every way out of their scope (fallthrough,
+// break, continue, return, fail), so LLVM colours the stack itself.
+// Disjoint block, branch and loop locals share a frame place only
+// while none of them is live; every value below must still read back
+// whole on each way out.
+record W { f0: u64; f1: u64; f2: u64; f3: u64; }
+pub union Oops { bad; }
+fn sumw(w: &W) -> u64 { return w.f0 +% w.f1 *% 3 +% w.f2 *% 5 +% w.f3 *% 7; }
+fn mkwide(x: u64) -> W { return W(f0: x, f1: x +% 1, f2: x +% 2, f3: x +% 3); }
+fn mayfail(x: u64) -> u64 else Oops { if x == 0 { fail .bad; } return x; }
+fn probe(x: u64) -> u64 {
+    let mut acc: u64 = 0;
+    { let a = mkwide(x); acc +%= sumw(&a); }
+    if x > 0 {
+        let b = mkwide(x +% 10);
+        acc +%= sumw(&b);
+        if x > 1000 { return acc; }
+    } else {
+        let c = mkwide(0);
+        acc +%= sumw(&c);
+    }
+    for i in 0 ..< 10 {
+        let d = mkwide(i as u64);
+        acc +%= sumw(&d);
+        if i as u64 == x { break; }
+        if i % 2 == 1 { continue; }
+    }
+    { let e = mkwide(77); acc +%= sumw(&e); return acc; }
+}
+fn probe2(x: u64) -> u64 else Oops {
+    { let w = mkwide(5); let r = mayfail(x)?; return sumw(&w) +% r; }
+}
+fn lifetime_test() -> bool on test {
+    let v7 = probe2(7) else 999;
+    return probe(1) == 1610 && probe(2000) == 64228 && probe(0) == 1368 && v7 == 121;
+}
+fn lifetime_fail_test() -> bool on test {
+    let v = probe2(0) else 999;
+    return v == 999;
+}

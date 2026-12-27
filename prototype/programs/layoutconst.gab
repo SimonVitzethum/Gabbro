@@ -1,0 +1,25 @@
+// A layout literal of constants keeps its declared offsets and byte order, also where a
+// record literal of constants would stand as a read-only global.
+
+declare app: domain(memory: 16 * MiB);
+
+layout Entry { id: u32 at 0; len: u32 at 4; }
+layout Holes { b: u8 at 0; w: u32 at 8; }
+record Plain { b: u8; w: u32; }
+
+fn sum(e: &Entry) -> u64 { return e.id as u64 +% e.len as u64; }
+
+fn entry_of_constants() -> bool on test {
+    let good = Entry(id: 3, len: 60);
+    return sum(&good) == 63 && good.id == 3 && good.len == 60;
+}
+
+fn holes_of_constants() -> bool on test {
+    let h = Holes(b: 7, w: 900);
+    return h.b == 7 && h.w == 900;
+}
+
+fn record_of_constants() -> bool on test {
+    let p = Plain(b: 7, w: 900);
+    return p.b == 7 && p.w == 900;
+}

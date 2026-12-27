@@ -1,0 +1,117 @@
+// memory.allocate_with builds every element in place, by the constructor it is given:
+// a named function, a function value in a variable, a capturing closure, elements that
+// hold atomics, locked pages, and owners; a constructor that fails in the middle leaves
+// no block behind.
+
+declare app: domain(memory: 64 * MiB);
+
+fn tenx(i: usize) -> u64 { return i as u64 *% 10; }
+
+fn bare_fn() -> bool on test {
+    let a: own[[]u64] = memory.allocate_with(4, tenx) else return false;
+    defer a.free();
+    return a[0] == 0 && a[1] == 10 && a[2] == 20 && a[3] == 30;
+}
+
+type G = fn(i: usize) -> u64;
+
+fn fn_value() -> bool on test {
+    let f: G = tenx;
+    let a: own[[]u64] = memory.allocate_with(3, f) else return false;
+    defer a.free();
+    return a[0] == 0 && a[1] == 10 && a[2] == 20;
+}
+
+fn capturing_closure() -> bool on test {
+    let base: u64 = 7;
+    let a: own[[]u64] = memory.allocate_with(3, |i| base +% i as u64) else return false;
+    defer a.free();
+    return a[0] == 7 && a[1] == 8 && a[2] == 9;
+}
+
+record Cell { n: atomic[u64]; tag: u64; }
+
+fn new_cell(i: usize) -> Cell { return Cell(n: atomic.new(i as u64 *% 3), tag: i as u64 *% 100); }
+
+fn atomic_elements() -> bool on test {
+    let cells: own[[]Cell] = memory.allocate_with(3, new_cell) else return false;
+    defer cells.free();
+    return cells[2].tag == 200 && cells[1].n.load(.relaxed) == 3 && cells[0].n.load(.relaxed) == 0;
+}
+
+pub union Oops { bad; }
+
+fn mayfail(i: usize) -> u64 else Oops { if i == 2 { fail .bad; } return i as u64 *% 10; }
+
+fn failing_ctor_frees_the_block() -> bool on test {
+    for k in 0 ..< 50 {
+        let a: own[[]u64] = memory.allocate_with(64, mayfail) else { continue; }
+        defer a.free();
+        return false;
+    }
+    return true;
+}
+
+record Slot { buf: own[[]u8, pages]; tag: u64; }
+
+fn new_slot(i: usize) -> optional[Slot] else OutOfMemory {
+    let mut buf: own[[]u8, pages] = memory.allocate_slice::[u8](4)?;
+    buf[0] = i as u8;
+    return .some(Slot(buf, tag: i as u64 *% 100));
+}
+
+fn owner_elements() -> bool on test {
+    let mut cells: own[[]optional[Slot]] = memory.allocate_with(3, new_slot) else return false;
+    let mut ok: bool = true;
+    for i in 0 ..< cells.len {
+        match cells[i].take() {
+            .none => { ok = false; }
+            .some(c) => {
+                if c.tag != i as u64 *% 100 { ok = false; }
+                if c.buf.len != 4 || c.buf[0] != i as u8 { ok = false; }
+                c.buf.free();
+            }
+        }
+    }
+    cells.free();
+    return ok;
+}
+
+record Frame { page: locked[[64]u8] after shard; }
+
+fn new_frame(i: usize) -> Frame { return Frame(page: locked.new([0; 64])); }
+
+static shard: locked[u64] = locked.new(0);
+
+fn locked_elements() -> bool on test uses allocate, lock shard, lock frames, wait {
+    let frames: own[[]Frame] = memory.allocate_with(16, new_frame) else return false;
+    defer frames.free();
+    with s = shard.lock() {
+        with p = frames[5].page.lock() { p[3] = 7; *s = 7; }
+    }
+    with s2 = shard.lock() {
+        with p = frames[5].page.lock() { return p[3] == 7 && *s2 == 7; }
+    }
+}
+
+record BigFrame { page: locked[[8192]u8] after shard; }
+
+fn new_big_frame(i: usize) -> BigFrame {
+    let fr = BigFrame(page: locked.new([0; 8192]));
+    with p = fr.page.lock() {
+        for k in 0 ..< 8192 { p[k] = (k % 251) as u8; }
+    }
+    return fr;
+}
+
+fn big_pages_built_in_place() -> bool on test uses allocate, lock shard, lock frames, wait {
+    let frames: own[[]BigFrame] = memory.allocate_with(4, new_big_frame) else return false;
+    defer frames.free();
+    let mut sum: u64 = 0;
+    with p = frames[2].page.lock() {
+        for k in 0 ..< 8192 { sum = sum +% p[k] as u64; }
+        if p[0] != 0 || p[250] != 250 || p[251] != 0 || p[8191] != (8191 % 251) as u8 { return false; }
+    }
+    // sum over k of (k % 251) for k in 0..<8192: 32 full cycles of 0..=250 (31375) plus 0..=159 (12720).
+    return sum == 32 * 31375 + 12720;
+}

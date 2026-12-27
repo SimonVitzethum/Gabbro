@@ -356,6 +356,19 @@ impl super::cx::FnCtx<'_> {
 
     fn alloca_z(&mut self, t: &Ty, shared: bool, zero: bool) -> R<String> {
         let lt = self.cx.llty(t)?;
+        // Plant wide-slot: a later wide temporary takes the place of an
+        // earlier one of the same type, living or not (the removed
+        // dead-slot reuse, entry keeping its old name). The wide fuzzer
+        // reads the earlier local after the later one is built.
+        if !shared && super::cx::gab_plant("wide-slot") {
+            if let Some((size, _)) = size_align(&self.cx.p, &plain(t), 0) {
+                if size > 16 {
+                    if let Some((_, p)) = self.plant_wide_slots.iter().find(|(l2, _)| l2 == &lt) {
+                        return Ok(p.clone());
+                    }
+                }
+            }
+        }
         let r = self.fresh();
         if shared && self.cx.is_ptx() {
             self.emit(format!("{r} = alloca {lt}, addrspace(3)"));
@@ -373,7 +386,14 @@ impl super::cx::FnCtx<'_> {
         if !shared {
             if let Some((size, _)) = size_align(&self.cx.p, &plain(t), 0) {
                 self.frame_bytes += size;
-                if zero && size > 0 {
+                if super::cx::gab_plant("wide-slot") && size > 16 {
+                    self.plant_wide_slots.push((lt.clone(), r.clone()));
+                }
+                // Plant skip-zero: a temporary that must stand zeroed (an
+                // optional's `.none`, a union's empty arm) keeps the bytes
+                // of the previous pass over this hoisted slot. The wide
+                // fuzzer alternates `.some`/`.none` in a loop over it.
+                if zero && size > 0 && !super::cx::gab_plant("skip-zero") {
                     self.emit(format!("call void @llvm.memset.p0.i64(ptr {r}, i8 0, i64 {size}, i1 false)"));
                 }
             }

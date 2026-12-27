@@ -1,0 +1,29 @@
+// A literal of constants bound once and only read stands as a constant
+// global, never built at run time; a literal the program writes through
+// keeps its stack place. The order-sensitive checksum turns on the
+// entries standing in their written order.
+record Pair { a: u64; b: u64; }
+type Op = fn(x: u64, y: u64) -> u64;
+fn op_add(x: u64, y: u64) -> u64 { return x +% y; }
+fn op_mul(x: u64, y: u64) -> u64 { return x *% (y | 1); }
+
+fn consttable_test() -> bool on test {
+    let table: [4]u64 = [10, 20, 30, 40];
+    let ops: [2]Op = [op_add, op_mul];
+    let rec = Pair(a: 3, b: 4);
+    let recs: [2]Pair = [Pair(a: 1, b: 2), Pair(a: 5, b: 6)];
+    let mut acc: u64 = 0;
+    for i in 0 ..< 4 { acc = acc *% 31 +% table[i]; }
+    for i in 0 ..< 2 {
+        let f: Op = ops[i];
+        acc = f(acc, recs[i].a);
+    }
+    acc +%= rec.a *% rec.b;
+    return acc == 1590517;
+}
+
+fn written_test() -> bool on test {
+    let mut t: [3]u64 = [1, 2, 3];
+    t[1] = 20;
+    return t[0] +% t[1] *% 100 +% t[2] *% 10000 == 32001;
+}

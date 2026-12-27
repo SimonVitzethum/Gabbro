@@ -881,7 +881,12 @@ pub fn rep_value(f: &mut FnCtx, e: &Ex, a: &Ex, cnt: &Ex, ty: &Ty, dest: Option<
                 if f.cx.opts.check {
                     f.emit(format!("call void @gab_shadow_write(ptr {slot}, i64 {total})"));
                 }
-                f.emit(format!("call void @llvm.memset.p0.i64(ptr {slot}, i8 {byte}, i64 {total}, i1 false)"));
+                // Plant skip-zero (with the temporary zeroing in
+                // llty::alloca_z): the one-memset literal fill is
+                // skipped, so the array keeps the slot's old bytes.
+                if !super::cx::gab_plant("skip-zero") {
+                    f.emit(format!("call void @llvm.memset.p0.i64(ptr {slot}, i8 {byte}, i64 {total}, i1 false)"));
+                }
                 return Ok(Val::new(ty.clone(), slot));
             }
         }

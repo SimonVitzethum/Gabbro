@@ -420,6 +420,7 @@ pub fn fail_exit(f: &mut FnCtx, err_ty: Ty, err_val: String, _line: i64) -> R<()
     if let Some(slot) = f.failed_slot.clone() {
         f.emit(format!("store i8 1, ptr {slot}"));
     }
+    f.life_end_from(0);
     super::func::emit_ret(f);
     f.dead = true;
     Ok(())
@@ -531,6 +532,7 @@ fn apply_end(f: &mut FnCtx, end: &End, v: Val, line: i64) -> R<Val> {
             f.push_scope();
             if let Some(n) = name {
                 let eslot = temp(f, &et)?;
+                f.life_start(&eslot, &et);
                 store_value(f, &et, &eslot, &ev);
                 f.bind_var(n, Binding { ty: et.clone(), place: eslot });
             }
@@ -565,15 +567,51 @@ fn stmt_let(f: &mut FnCtx, s: &S, b: &Bd, ty: &Option<Ty>, v: &Option<Ex>, end: 
                     match b {
                         Bd::V(n) => {
                             let slot = temp_uninit(f, d)?;
+                            f.life_start(&slot, d);
                             f.bind_var(n, Binding { ty: d.clone(), place: slot });
                         }
                         Bd::Tup(parts) => {
                             let slot = temp_uninit(f, d)?;
+                            f.life_start(&slot, d);
                             bind_place_parts(f, parts, d, &slot)?;
                         }
                         Bd::Skip => {}
                     }
                     return Ok(());
+                }
+            }
+        }
+        // A literal of constants bound once and only read in this body
+        // stands as a read-only global, never built at run time (speed13
+        // point 4): `const_ok` is the whole-body walk of func.rs. A table
+        // the program writes through keeps its stack place.
+        if !f.cx.is_ptx() && matches!(end, End::None) {
+            if let Bd::V(name) = b {
+                // GAB_PLANT=const-table-write: the planted wrong variant
+                // that globalizes written literals too (writes then land
+                // in read-only storage).
+                if f.const_ok.contains(&**name) || gab_plant("const-table-write") {
+                    let vt0 = declared.clone().unwrap_or_else(|| f.subst(&ty_of(&ve.ty)));
+                    let pt0 = plain(&vt0);
+                    let shape_ok = matches!(&*pt0, Tk::A(..) | Tk::R(..))
+                        || tdecl(&pt0).is_some_and(|di| matches!(&*f.cx.p.d(di).kind, "record" | "layout"));
+                    if shape_ok && !contains_handle(&f.cx.p, &pt0) {
+                        if let Some(text) = const_literal_text(f, &vt0, ve) {
+                            // By the literal node, not the line: two lets on
+                            // one line (both arms of an if) are two tables.
+                            let id = Arc::as_ptr(ve) as usize;
+                            let gname = format!("@gab_constlit_{id:x}");
+                            if f.cx.global_seen.insert(format!("constlit{id:x}")) {
+                                f.cx.globals.push(format!("{gname} = private unnamed_addr constant {text}"));
+                            }
+                            f.pending_ok.remove(&**name);
+                            for sc in f.pending.iter_mut() {
+                                sc.remove(&**name);
+                            }
+                            f.bind_var(name, Binding { ty: vt0, place: gname });
+                            return Ok(());
+                        }
+                    }
                 }
             }
         }
@@ -609,6 +647,7 @@ fn stmt_let(f: &mut FnCtx, s: &S, b: &Bd, ty: &Option<Ty>, v: &Option<Ex>, end: 
                     // The constructor writes into this slot (value_into), so
                     // it needs no zeroing first.
                     let slot = temp_uninit(f, &vt0)?;
+                    f.life_start(&slot, &vt0);
                     let rootv = super::call::value_into(f, ve, &slot, &vt0)?;
                     if let Some(rv) = rootv {
                         if rv.fail.is_some() {
@@ -651,10 +690,12 @@ fn stmt_let(f: &mut FnCtx, s: &S, b: &Bd, ty: &Option<Ty>, v: &Option<Ex>, end: 
     match b {
         Bd::V(n) => {
             let slot = temp(f, &vt)?;
+            f.life_start(&slot, &vt);
             f.bind_var(n, Binding { ty: vt, place: slot });
         }
         Bd::Tup(parts) => {
             let slot = temp(f, &vt)?;
+            f.life_start(&slot, &vt);
             bind_place_parts(f, parts, &vt, &slot)?;
         }
         Bd::Skip => {}
@@ -673,15 +714,25 @@ pub fn bind_value(f: &mut FnCtx, b: &Bd, ty: &Ty, v: String) -> R<()> {
             }
             let fn_pair = f.cx.llty(&plain(ty)).map_or(false, |l| l == "{ ptr, ptr }") || declared_fn_ty(&f.cx.p, ty);
             if (is_storage(ty) || lock_kind(ty).is_some() || atomic_inner(ty).is_some()) && !fn_pair {
+                // Plant skip-copy: the let binds the source place itself
+                // instead of copying it, so a later write to the source
+                // shows in the copy. The wide fuzzer mutates the source
+                // after copying and checksums the copy.
+                if gab_plant("skip-copy") {
+                    f.bind_var(n, Binding { ty: ty.clone(), place: v.to_string() });
+                    return Ok(());
+                }
                 // `v` is the storage itself; a local that aliases it is right for a move we own,
                 // but a let copies: make our own storage and copy. A function-pair
                 // type travels as the value itself ({ptr, ptr}), never through
                 // copy_mem, whose size lookup has no size for it.
                 let slot = temp(f, ty)?;
+                f.life_start(&slot, ty);
                 f.copy_mem(ty, &slot, &v);
                 f.bind_var(n, Binding { ty: ty.clone(), place: slot });
             } else {
                 let slot = temp(f, ty)?;
+                f.life_start(&slot, ty);
                 store_value(f, ty, &slot, &v);
                 f.bind_var(n, Binding { ty: ty.clone(), place: slot });
             }
@@ -689,6 +740,7 @@ pub fn bind_value(f: &mut FnCtx, b: &Bd, ty: &Ty, v: String) -> R<()> {
         }
         Bd::Tup(parts) => {
             let slot = temp(f, ty)?;
+            f.life_start(&slot, ty);
             if !is_storage(ty) {
                 store_value(f, ty, &slot, &v);
             } else {
@@ -786,7 +838,10 @@ fn stmt_assign(f: &mut FnCtx, s: &S, p: &Ex, op: &str, v: &Ex, end: &End) -> R<(
             }
             _ => true,
         };
-        if wide && (same_ty || is_pending) && !reads_place {
+        // Plant assign-self: the reads-place guard is skipped, so a wide
+        // right-hand side that reads the place it assigns to is built
+        // straight into it and clobbers what it still has to read.
+        if wide && (same_ty || is_pending) && (!reads_place || gab_plant("assign-self")) {
             let rootv = super::call::value_into(f, v, &pplace, &pty)?;
             if let Some(rv) = rootv {
                 if rv.fail.is_some() {
@@ -959,6 +1014,9 @@ fn exit_jump(f: &mut FnCtx, label: &Option<Str>, is_break: bool) -> R<()> {
     if f.dead {
         return Ok(());
     }
+    // The defers ran; the lifetimes of the scopes this jump leaves end
+    // here, on this way out (break and continue alike).
+    f.life_end_from(depth + 1);
     f.br(if is_break { &brk } else { &cont });
     f.dead = false;
     // The jump ended this path; the following code is unreachable until a label restarts it.
@@ -1034,6 +1092,11 @@ fn pat_test(f: &mut FnCtx, sv: &Val, pat: &Pat, deref: &Ty, cases: Option<&Vec<(
             Ok(acc.unwrap_or_else(|| "false".into()))
         }
         Pat::Case(name, _) => {
+            // Plant skip-match-check: the tag test is skipped and the
+            // first arm whose pattern is reached always matches.
+            if gab_plant("skip-match-check") {
+                return Ok("true".into());
+            }
             let Some(cases) = cases else {
                 return Err(notr("match case", _line));
             };
@@ -1599,28 +1662,70 @@ fn loop_for_fields(f: &mut FnCtx, _s: &S, l: &Loop, src: &crate::vc::prog::Ex) -
     })())
 }
 
-/// Whether a loop body can leave the loop early (a break or return
-/// statement anywhere inside, including let/assign else blocks and
-/// nested loops): exact trip metadata is then not the range size.
+/// Whether a loop body can leave the loop early: a break or return
+/// anywhere inside (including let/assign else blocks and nested
+/// loops), or a failure leaving the function — a `fail` statement
+/// (converted to a return), a `?` propagation, a fallible call whose
+/// failure reaches an unhandled end, a checked `?` operator, or a
+/// `with` guard failure without an else block. Exact trip metadata
+/// is then not the range size. Conservative: a fallible call counts
+/// even where its end handles the failure.
 fn blk_has_exit(b: &Blk) -> bool {
     b.iter().any(stmt_has_exit)
 }
 fn end_has_exit(e: &End) -> bool {
     match e {
         End::Block(_, b) => blk_has_exit(b),
+        End::Val(x) => ex_may_exit(x),
+        End::None => false,
+    }
+}
+fn ex_may_exit(e: &Ex) -> bool {
+    match &e.k {
+        K::Try(_) => true,
+        K::Call(c) => {
+            c.failt.is_some()
+                || c.never
+                || ex_may_exit(&c.f)
+                || c.recv.as_ref().map_or(false, |r| ex_may_exit(r))
+                || c.a.iter().any(|(_, a)| ex_may_exit(a))
+        }
+        K::Bin(op, a, b) => op.ends_with('?') || ex_may_exit(a) || ex_may_exit(b),
+        K::Arr(xs) => xs.iter().any(ex_may_exit),
+        K::Idxn(a, xs) => ex_may_exit(a) || xs.iter().any(ex_may_exit),
+        K::Rep(a, b) | K::Rng(_, a, b) | K::Idx(a, b) | K::Orelse(a, b) => ex_may_exit(a) || ex_may_exit(b),
+        K::Un(_, a) | K::As(a, _) | K::Gen(a, _) | K::Fld(a, _) => ex_may_exit(a),
+        K::Quant(_, _, a, b) | K::Sum(_, a, b) => ex_may_exit(a) || ex_may_exit(b),
+        K::Lend(a, b, c) => ex_may_exit(a) || ex_may_exit(b) || ex_may_exit(c),
+        K::Lit(..) | K::Id(_) | K::Dot(_) | K::Uninit => false,
+    }
+}
+fn pat_may_exit(p: &Pat) -> bool {
+    match p {
+        Pat::Val(xs) => xs.iter().any(ex_may_exit),
         _ => false,
     }
 }
 fn stmt_has_exit(s: &S) -> bool {
     match &s.k {
         Sk::Break(_) | Sk::Return(..) => true,
-        Sk::Let(_, _, _, end) | Sk::Assign(_, _, _, end) | Sk::Expr(_, end) => end_has_exit(end),
+        Sk::Let(_, _, v, end) => v.as_ref().map_or(false, ex_may_exit) || end_has_exit(end),
+        Sk::Assign(p, _, v, end) => ex_may_exit(p) || ex_may_exit(v) || end_has_exit(end),
+        Sk::Expr(e, end) => ex_may_exit(e) || end_has_exit(end),
+        Sk::Assert(e) => ex_may_exit(e),
         Sk::Defer(b, _) | Sk::Block(b) => blk_has_exit(b),
-        Sk::If(_, a, b) | Sk::When(_, a, b) => blk_has_exit(a) || b.as_ref().map_or(false, blk_has_exit),
-        Sk::Match(_, arms) => arms.iter().any(|(_, b)| blk_has_exit(b)),
-        Sk::With(_, a, b) => blk_has_exit(a) || b.as_ref().map_or(false, blk_has_exit),
+        Sk::If(c, a, b) | Sk::When(c, a, b) => ex_may_exit(c) || blk_has_exit(a) || b.as_ref().map_or(false, blk_has_exit),
+        Sk::Match(x, arms) => {
+            ex_may_exit(x)
+                || arms.iter().any(|(ps, b)| ps.iter().any(pat_may_exit) || blk_has_exit(b))
+        }
+        Sk::With(g, a, b) => {
+            g.iter().any(|(_, e)| ex_may_exit(e))
+                || blk_has_exit(a)
+                || b.as_ref().map_or(false, blk_has_exit)
+        }
         Sk::Loop(l2) => blk_has_exit(&l2.b) || l2.e.as_ref().map_or(false, blk_has_exit),
-        Sk::Continue(_) | Sk::Assert(_) => false,
+        Sk::Continue(_) => false,
     }
 }
 
@@ -1669,7 +1774,10 @@ fn loop_for(f: &mut FnCtx, _s: &S, l: &Loop) -> R<()> {
         let on = !f.cx.opts.unchecked && !f.cx.opts.no_facts && !f.cx.opts.no_loop_meta && !f.cx.is_ptx();
         if on && !blk_has_exit(&l.b) {
             range_lits.and_then(|(ln, hn)| {
-                let trip = (hn - ln).abs() + if range_inclusive { 1 } else { 0 };
+                // Signed by direction: an empty range (bounds the
+                // wrong way for the direction) runs zero times.
+                let span = if l.down { ln - hn } else { hn - ln };
+                let trip = span + if range_inclusive { 1 } else { 0 };
                 if trip > 0 && trip <= i64::MAX as i128 {
                     Some(f.cx.next_loop_trip(trip))
                 } else {

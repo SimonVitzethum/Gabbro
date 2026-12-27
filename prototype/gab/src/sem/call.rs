@@ -65,6 +65,20 @@ impl Fun<'_> {
         }
         let t = self.call_of(e, f, ar, want, fail);
         self.hole = outer;
+        // `cpu.preemption_off` and `cpu.interrupts_off` act on the processor device of a kernel;
+        // a hosted program (its entry is `on start`) has no such device, so the checker refuses
+        // the call there [`capability-missing`] instead of the emitter's `not translated`.
+        let guard_cpu = self.c.i(e).func.and_then(|f| {
+            let d = self.c.d(f);
+            matches!(d.name, "preemption_off" | "interrupts_off")
+                .then(|| (d.name.clone(), super::last_part(&self.c.m(d.m).name).to_string()))
+        });
+        if let Some((name, owner)) = guard_cpu {
+            if owner == "cpu" && self.c.hosted_below(self.m) {
+                self.err(l, "capability-missing", format!(
+                    "cpu.{name} needs a kernel entry (on arrival(.kernel)); a hosted program (on start) has no processor device"));
+            }
+        }
         t
     }
     fn call_of(&mut self, e: &Ep, f: &Ep, ar: &Args, want: &T, fail: Fail) -> T {

@@ -970,12 +970,11 @@ fn mark_facts(text: &str, willret: &std::collections::HashSet<String>, memmap: &
         }
         out.push_str(&defs);
     }
-    // Resolve invariant.load and alias scope tokens (speed10 point 2).
+    // Resolve alias scope tokens (speed10 point 2).
     // Forms verified against opt -passes=verify (llvm-19):
-    //   !invariant.load !N        with !N = !{!"invariant.load"}
     //   !alias.scope !{!S}        with !S = !{!S, !D}, !D = !{!"domain"}
     //   !noalias !{!S, ...}
-    if out.contains("!gabinv") || out.contains("!gabsc") {
+    if out.contains("!gabsc") {
         let mut max_id = 0u32;
         for line in out.lines() {
             let t = line.trim_start();
@@ -989,12 +988,6 @@ fn mark_facts(text: &str, willret: &std::collections::HashSet<String>, memmap: &
             }
         }
         let mut defs = String::new();
-        if out.contains("!gabinv") {
-            max_id += 1;
-            let inv = max_id;
-            out = out.replace("!gabinv", &format!("!{inv}"));
-            defs.push_str(&format!("!{inv} = !{{!\"invariant.load\"}}\n"));
-        }
         if out.contains("!gabsc") {
             // Collect every (scope, domain) token in the text.
             let mut pairs: Vec<(u32, u32)> = vec![];
@@ -3795,6 +3788,9 @@ pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
         let report = crate::pass::Report { pass: "sem", refusals: s.refusals().into_iter().cloned().collect(), facts: vec![], notes: vec![], summary: String::new() };
         refusals_by_module(std::slice::from_ref(&report), &srcs, &bases, &unannounced)
     };
+    // A module that is not translated ran no test, so the run failed; the one kernel module
+    // whose device a hosted target lacks is named here.
+    let mut notr_new = false;
     let (mut ran, mut passed, mut notr_count, mut refused_count) = (0usize, 0usize, 0usize, 0usize);
     let (mut sim_count, mut sim_tests) = (0usize, 0usize);
     let mut claimed: HashSet<String> = HashSet::new();
@@ -3818,6 +3814,7 @@ pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
         cx.finish();
         if !cx.errors.is_empty() {
             notr_count += 1;
+            notr_new |= mname != "low.sched";
             println!("{mname}: {} tests, not translated: {}", tests.len(), cx.errors.first().cloned().unwrap_or_default());
             continue;
         }
@@ -3850,6 +3847,7 @@ pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
             }
             Err(e) => {
                 notr_count += 1;
+                notr_new = true;
                 println!("{mname}: {} tests, not translated: {}", tests.len(), e.lines().take(4).collect::<Vec<_>>().join(" | "));
             }
         }
@@ -3877,7 +3875,7 @@ pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
         }
     }
     println!("run-tests: {ran} ran, {passed} passed, {sim_count} modules simulated ({sim_tests} tests), {notr_count} modules not translated, {refused_count} modules refused");
-    passed + sim_tests == ran && refused_count == 0
+    passed + sim_tests == ran && refused_count == 0 && !notr_new
 }
 
 pub fn run_fuzz(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
@@ -3904,6 +3902,12 @@ pub fn run_mix_fuzz(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     super::fuzz::run_mix(d, reader, seed, count)
 }
 
+pub fn run_wide_fuzz(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
+    let seed: u64 = args.first().and_then(|x| x.parse().ok()).unwrap_or(0);
+    let count: usize = args.get(1).and_then(|x| x.parse().ok()).unwrap_or(10);
+    super::fuzz::run_wide(d, reader, seed, count)
+}
+
 pub fn run_uninit_fuzz(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     let seed: u64 = args.first().and_then(|x| x.parse().ok()).unwrap_or(0);
     let count: usize = args.get(1).and_then(|x| x.parse().ok()).unwrap_or(10);
@@ -3923,6 +3927,13 @@ pub fn load_checked_pub(d: &Doc, reader: &Arc<Reader>, cli: &Cli) -> Option<(Sem
 pub fn build_for_fuzz(s: Sem, p: Prog, cli: &Cli) -> (Cx, Vec<String>) {
     build_cx(s, p, Default::default(), Default::default(), cli, &Mode::Main, &cli.files)
 }
+
+/// As `build_for_fuzz`, with the proved checks and the checker's facts from
+/// the checked load: a facts build of a fuzz program must carry them, or
+/// the comparison against the unchecked build compares nothing.
+pub fn build_for_fuzz_facts(s: Sem, p: Prog, proved: std::collections::HashSet<(String, i64)>, facts: super::cx::LoadedFacts, cli: &Cli) -> (Cx, Vec<String>) {
+    build_cx(s, p, proved, facts, cli, &Mode::Main, &cli.files)
+}
 pub fn assemble_pub(cx: &mut Cx) -> String {
     assemble(cx, Mode::Main, &[], false)
 }
@@ -3931,6 +3942,9 @@ pub fn assemble_pub_stacked(cx: &mut Cx, stacked: bool) -> String {
 }
 pub fn compile_exe_pub(ll: &str, stem: &str) -> Result<std::path::PathBuf, String> {
     compile_exe(ll, stem, true)
+}
+pub fn compile_exe_pub_opt(ll: &str, stem: &str, opt: bool) -> Result<std::path::PathBuf, String> {
+    compile_exe(ll, stem, opt)
 }
 pub fn run_process_pub(exe: &std::path::Path, timeout_secs: u64) -> (i32, String) {
     run_process(exe, &[], timeout_secs)

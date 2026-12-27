@@ -12,6 +12,19 @@
 //! `main` returns 0 exactly when every block matches its folded
 //! expectation. A checker refusal counts as refused; an accepted program
 //! that exits nonzero, crashes or times out is a finding.
+//!
+//! `gen_wide_program` (below) is the wide-locals generator: records,
+//! arrays, optionals and unions by value of 17 to 4096 bytes, several
+//! living at once (dead and living mixed), in branches, loops and match
+//! arms (payload bound by place), returned, passed, written in part and
+//! `uninit` filled on part of the paths. It maintains a small model of
+//! every value it builds (the interpreter of the run: the folded
+//! expectation), prints one checksum of everything it holds, and the
+//! runner compares that checksum between the model, a `-O0` build and a
+//! `--release` build. Each compiler shortcut it guards carries a
+//! planted wrong variant (`GAB_PLANT=wide-slot`, `skip-copy`,
+//! `skip-zero`, `skip-load`, `skip-match-check`, `assign-self`) that
+//! this generator catches; see `emit/cx.rs` (`gab_plant`).
 
 use crate::base::doc::Doc;
 use crate::base::rng::Rng;
@@ -189,6 +202,56 @@ pub fn gen_program_fault(seed: u64, fault: bool) -> String {
         code += 1;
     }
 
+    // Block 6 (always): values at the ends of every integer type, signed ones
+    // included, and a use behind a branch test. The functions state no upper
+    // bound (unsigned) or only a negative low bound (signed), so the range
+    // the compiler tells LLVM rests on entry facts alone; a wrong end, a
+    // dropped sign or a branch fact taken at the entry changes an answer
+    // here (plants range-top, range-sign, range-place).
+    {
+        let unsigned: [(&str, &str); 6] = [
+            ("u8", "255"),
+            ("u16", "65535"),
+            ("u32", "4294967295"),
+            ("u64", "18446744073709551615"),
+            ("u128", "340282366920938463463374607431768211455"),
+            ("usize", "18446744073709551615"),
+        ];
+        let signed: [(&str, &str, &str); 6] = [
+            ("i8", "-127", "127"),
+            ("i16", "-32767", "32767"),
+            ("i32", "-2147483647", "2147483647"),
+            ("i64", "-9223372036854775807", "9223372036854775807"),
+            ("i128", "-170141183460469231731687303715884105727", "170141183460469231731687303715884105727"),
+            ("isize", "-9223372036854775807", "9223372036854775807"),
+        ];
+        let mut decls = String::new();
+        let mut body = String::new();
+        for (i, (t, max)) in unsigned.iter().enumerate() {
+            // A stated low bound, so the open top carries an attribute at all.
+            decls.push_str(&format!("fn bnd{i}(x: {t}) -> u64 requires x >= 3 {{ if x == {max} {{ return 1; }} return 3; }}\n"));
+            body.push_str(&format!(
+                "if bnd{i}({max}) != 1 || bnd{i}(3) != 3 || bnd{i}(4) != 3 {{ return {code}; }}\n",
+                i = i
+            ));
+        }
+        for (j, (t, lo, max)) in signed.iter().enumerate() {
+            let i = unsigned.len() + j;
+            decls.push_str(&format!("fn bnd{i}(x: {t}) -> u64 requires x >= {lo} {{ if x < 0 {{ return 1; }} if x == {max} {{ return 2; }} return 3; }}\n"));
+            body.push_str(&format!(
+                "if bnd{i}({lo}) != 1 || bnd{i}(-1) != 1 || bnd{i}({max}) != 2 || bnd{i}(0) != 3 {{ return {code}; }}\n",
+                i = i
+            ));
+        }
+        decls.push_str("fn bnd_tab(t: &[10]u32, x: u32) -> u32 { if x < 10 { return t[x]; } return x; }\n");
+        body.push_str(&format!(
+            "{{ let bt: [10]u32 = [1; 10]; if bnd_tab(&bt, 2) != 1 || bnd_tab(&bt, 10) != 10 || bnd_tab(&bt, 4294967295) != 4294967295 {{ return {code}; }} }}\n"
+        ));
+        out.push_str(&decls);
+        checks.push(body);
+        code += 1;
+    }
+
     let mut uses: Vec<&str> = vec![];
     if has(2) {
         uses.push("read tick");
@@ -237,6 +300,12 @@ pub fn accepted(d: &Doc, reader: &Arc<Reader>, text: &str) -> Option<String> {
     }
     let mut own = s.clone();
     for r in &hand::run(&mut own).refusals {
+        mark(r.line, &r.file, &r.name, &r.text, &mut why);
+    }
+    // The vc too: the checked builds below refuse what it refuses, and the
+    // facts it proves are what the checked compiler may tell LLVM.
+    let flags = crate::vc::Flags { files_only: true, threads: 2, ..Default::default() };
+    for r in &crate::vc::run(&s, &flags).refusals {
         mark(r.line, &r.file, &r.name, &r.text, &mut why);
     }
     why
@@ -344,4 +413,235 @@ pub fn fault_marker(kind: usize) -> &'static str {
         4 => "flow-forbidden",
         _ => "value-leaked",
     }
+}
+
+// ---------------- the wide-locals generator ----------------
+
+const WIDE_COEFF: [u64; 8] = [1, 3, 5, 7, 11, 13, 17, 19];
+
+fn ckw_model(fields: &[u64]) -> u64 {
+    fields.iter().enumerate().fold(0u64, |s, (i, v)| s.wrapping_add(v.wrapping_mul(WIDE_COEFF[i % WIDE_COEFF.len()])))
+}
+
+fn ckarr_model(vals: &[u64], tag: u64) -> u64 {
+    vals.iter().enumerate().fold(tag, |s, (i, v)| s.wrapping_add(v.wrapping_mul(i as u64 + 1)))
+}
+
+fn wexpr(fields: &[u64]) -> String {
+    let parts: Vec<String> = fields.iter().enumerate().map(|(i, v)| format!("f{i}: {v}")).collect();
+    format!("W({})", parts.join(", "))
+}
+
+fn mkfields(rng: &mut Rng, k: usize) -> Vec<u64> {
+    (0..k).map(|_| 1 + rng.to(1000) as u64).collect()
+}
+
+fn mkw_fields(x: u64, k: usize) -> Vec<u64> {
+    (0..k).map(|i| x.wrapping_add(i as u64)).collect()
+}
+
+/// One wide-locals program and the checksum its model (the interpreter
+/// of the run: every value is folded in wrapping u64 arithmetic here,
+/// as the generated text computes it) expects it to print as
+/// `wide=<n>`. Records `W` (3..8 u64 fields), array records `A`
+/// (3..511 u64 plus a tag: 32..4096 bytes) and `[..]u64` arrays
+/// (3..512 entries) stand several-at-once in `main`; see the module
+/// comment for the shapes and the plants each shape baits.
+pub fn gen_wide_program(seed: u64) -> (String, u64) {
+    let mut rng = Rng(seed);
+    let k = 3 + rng.to(6) as usize;
+    let la_choices: [usize; 7] = [3, 5, 17, 64, 129, 256, 511];
+    let la = la_choices[rng.to(la_choices.len())];
+    let lu_choices: [usize; 6] = [3, 9, 33, 128, 300, 512];
+    let lu = lu_choices[rng.to(lu_choices.len())];
+
+    let wfields: Vec<String> = (0..k).map(|i| format!("f{i}: u64;")).collect();
+    let wcoeff_body: Vec<String> = (0..k).map(|i| {
+        if i == 0 { "w.f0".to_string() } else { format!("w.f{i} *% {}", WIDE_COEFF[i]) }
+    }).collect();
+    let mkw_body: Vec<String> = (0..k).map(|i| {
+        if i == 0 { "f0: x".to_string() } else { format!("f{i}: x +% {i}") }
+    }).collect();
+    let mut out = String::from("use std.files;\ndeclare app: domain(memory: 64 * MiB);\n");
+    out.push_str(&format!(
+        "record W {{ {} }}\nrecord A {{ xs: [{la}]u64; tag: u64; }}\nrecord B16 {{ xs: [16]u8; tag: u64; }}\nunion Ch {{ big(W); also(W); empty; }}\n\
+         fn ckw(w: &W) -> u64 {{ return {}; }}\n\
+         fn ckarr(a: &A) -> u64 {{ let mut s: u64 = a.tag; for i in 0 ..< {la} {{ s +%= a.xs[i as usize] *% ((i as u64) +% 1); }} return s; }}\n\
+         fn ck16(a: &B16) -> u64 {{ let mut s: u64 = a.tag; for i in 0 ..< 16 {{ s +%= (a.xs[i as usize] as u64) *% ((i as u64) +% 1); }} return s; }}\n\
+         fn mkw(x: u64) -> W {{ return W({}); }}\n\
+         fn passw(w: W) -> u64 {{ return ckw(&w); }}\n\
+         fn backw(x: u64) -> W {{ return mkw(x); }}\n",
+        wfields.join(" "),
+        wcoeff_body.join(" +% "),
+        mkw_body.join(", ")
+    ));
+    out.push_str("fn main() -> u8 on start {\nlet mut acc: u64 = 0;\n");
+
+    let mut acc: u64 = 0;
+    let mut living_w: Vec<(String, Vec<u64>)> = vec![];
+    let mut living_a: Vec<(String, Vec<u64>, u64)> = vec![];
+
+    // Dead and living mixed (baits wide-slot): a0 is read once into s0,
+    // then a1, a2, ... of the same type are built; every one of them is
+    // checksummed at the end, so a shared place shows.
+    let nextra = 3 + rng.to(3) as usize;
+    let mut s0val: u64 = 0;
+    for idx in 0..nextra {
+        let fields = mkfields(&mut rng, k);
+        if idx == 0 {
+            s0val = fields[0];
+            out.push_str(&format!("let a{idx} = {};\nlet s0 = a0.f0;\n", wexpr(&fields)));
+        } else {
+            out.push_str(&format!("let a{idx} = {};\n", wexpr(&fields)));
+        }
+        living_w.push((format!("a{idx}"), fields));
+    }
+
+    // Copy, then mutate the source (baits skip-copy) and write the copy
+    // in part.
+    let ofields = mkfields(&mut rng, k);
+    let d1 = 1 + rng.to(500) as u64;
+    let d2 = 1 + rng.to(500) as u64;
+    out.push_str(&format!("let mut orig = {};\nlet mut dupw = orig;\n", wexpr(&ofields)));
+    out.push_str(&format!("orig.f0 = orig.f0 +% {d1};\ndupw.f1 = dupw.f1 +% {d2};\n"));
+    let mut of = ofields.clone();
+    of[0] = of[0].wrapping_add(d1);
+    let mut df = ofields;
+    df[1] = df[1].wrapping_add(d2);
+    living_w.push(("orig".to_string(), of));
+    living_w.push(("dupw".to_string(), df));
+
+    // Assign a value built from the place itself (baits assign-self):
+    // the fields stand reversed, so building into the place field by
+    // field clobbers the last field read.
+    let sfields = mkfields(&mut rng, k);
+    let rev: Vec<u64> = sfields.iter().rev().copied().collect();
+    let revrhs: Vec<String> = (0..k).map(|i| format!("f{i}: sw.f{}", k - 1 - i)).collect();
+    out.push_str(&format!("let mut sw = {};\nsw = W({});\n", wexpr(&sfields), revrhs.join(", ")));
+    living_w.push(("sw".to_string(), rev));
+
+    // Returned and passed by value.
+    let x = 20 + rng.to(500) as u64;
+    out.push_str(&format!("let retw = backw({x});\n"));
+    living_w.push(("retw".to_string(), mkw_fields(x, k)));
+    let y = 30 + rng.to(500) as u64;
+    out.push_str(&format!("acc +%= passw(mkw({y}));\n"));
+    acc = acc.wrapping_add(ckw_model(&mkw_fields(y, k)));
+    let byv = mkfields(&mut rng, k);
+    out.push_str(&format!("let byv = {};\nacc +%= passw(byv);\n", wexpr(&byv)));
+    acc = acc.wrapping_add(ckw_model(&byv));
+    living_w.push(("byv".to_string(), byv));
+
+    // Two array records living at once, one written in part.
+    let v1 = 1 + rng.to(90) as u64;
+    let t1 = 1 + rng.to(90) as u64;
+    let v2 = 1 + rng.to(90) as u64;
+    let t2 = 1 + rng.to(90) as u64;
+    let da = 1 + rng.to(50) as u64;
+    out.push_str(&format!("let mut biga: A = A(xs: [{v1}; {la}], tag: {t1});\nlet bigb: A = A(xs: [{v2}; {la}], tag: {t2});\n"));
+    out.push_str(&format!("biga.xs[0] = biga.xs[0] +% {da};\n"));
+    let mut vals1 = vec![v1; la];
+    vals1[0] = vals1[0].wrapping_add(da);
+    living_a.push(("biga".to_string(), vals1, t1));
+    living_a.push(("bigb".to_string(), vec![v2; la], t2));
+
+    // An uninit array filled in a loop, then read in a second loop.
+    let base = 1 + rng.to(50) as u64;
+    out.push_str(&format!("let mut ua: [{lu}]u64 = uninit;\nfor i in 0 ..< {lu} {{ ua[i as usize] = {base} +% i as u64; }}\n"));
+    out.push_str(&format!("for i in 0 ..< {lu} {{ acc +%= ua[i as usize] *% ((i as u64) +% 1); }}\n"));
+    let uavals: Vec<u64> = (0..lu).map(|i| base.wrapping_add(i as u64)).collect();
+    acc = acc.wrapping_add(uavals.iter().enumerate().fold(0u64, |s, (i, v)| s.wrapping_add(v.wrapping_mul(i as u64 + 1))));
+
+    // A wide local in each branch.
+    let cval = 1 + rng.to(1000) as u64;
+    let bw = mkfields(&mut rng, k);
+    let bv = 1 + rng.to(90) as u64;
+    let bt = 1 + rng.to(90) as u64;
+    out.push_str(&format!(
+        "let cw: u64 = {cval};\nif cw % 2 == 0 {{ let bw = {}; acc +%= ckw(&bw); }} else {{ let ba: A = A(xs: [{bv}; {la}], tag: {bt}); acc +%= ckarr(&ba); }}\n",
+        wexpr(&bw)
+    ));
+    if cval % 2 == 0 {
+        acc = acc.wrapping_add(ckw_model(&bw));
+    } else {
+        acc = acc.wrapping_add(ckarr_model(&vec![bv; la], bt));
+    }
+
+    // A wide temporary in a loop.
+    let ln = 2 + rng.to(3) as u64;
+    let lbase = 40 + rng.to(200) as u64;
+    out.push_str(&format!("for i in 0 ..< {ln} {{ let lw = mkw({lbase} +% i as u64); acc +%= ckw(&lw); }}\n"));
+    for i in 0..ln {
+        acc = acc.wrapping_add(ckw_model(&mkw_fields(lbase.wrapping_add(i), k)));
+    }
+
+    // Match arms with the payload bound by place (baits
+    // skip-match-check): the scrutinee stands in the second arm, and
+    // each arm adds its own constant.
+    let pf = mkfields(&mut rng, k);
+    out.push_str(&format!("let chv = Ch.also({});\n", wexpr(&pf)));
+    out.push_str("match &chv { .big(w) => { acc +%= 10000 +% ckw(w); } .also(w) => { acc +%= 20000 +% ckw(w); } .empty => { acc +%= 30000; } }\n");
+    acc = acc.wrapping_add(20000).wrapping_add(ckw_model(&pf));
+    let ovf = mkfields(&mut rng, k);
+    out.push_str(&format!("let ov0: optional[W] = .some({});\n", wexpr(&ovf)));
+    out.push_str("match &ov0 { .some(w) => { acc +%= ckw(w); } .none => { acc +%= 777; } }\n");
+    acc = acc.wrapping_add(ckw_model(&ovf));
+    out.push_str("let ov1: optional[W] = .none;\nmatch &ov1 { .some(w) => { acc +%= ckw(w); } .none => { acc +%= 778; } }\n");
+    acc = acc.wrapping_add(778);
+
+    // Alternating .some/.none in a loop (baits skip-zero): one result
+    // slot per pass, so the `.none` pass stands on the zeroing of that
+    // slot against the `.some` pass before it.
+    let obase = 60 + rng.to(200) as u64;
+    out.push_str(&format!("for i in 0 ..< 4 {{\nlet good: optional[W] = if i % 2 == 0 {{ .some(mkw({obase} +% i as u64)) }} else {{ .none }}\nmatch &good {{ .some(w) => {{ acc +%= ckw(w); }} .none => {{ acc +%= 555; }} }}\n}}\n"));
+    for i in 0..4u64 {
+        if i % 2 == 1 {
+            acc = acc.wrapping_add(555);
+        } else {
+            acc = acc.wrapping_add(ckw_model(&mkw_fields(obase.wrapping_add(i), k)));
+        }
+    }
+
+    // Literal fills in a loop over one result slot (baits skip-zero at
+    // the fill memset): the fill value alternates by pass.
+    out.push_str("for i in 0 ..< 4 {\nlet bb: B16 = if i % 2 == 0 { B16(xs: [7; 16], tag: 1) } else { B16(xs: [9; 16], tag: 2) }\nacc +%= ck16(&bb);\n}\n");
+    for i in 0..4u64 {
+        let (v, t) = if i % 2 == 0 { (7u64, 1u64) } else { (9u64, 2u64) };
+        acc = acc.wrapping_add(ckarr_model(&vec![v; 16], t));
+    }
+
+    // An uninit record filled in part of the paths, then in the rest.
+    let ucond = 1 + rng.to(1000) as u64;
+    let (uf0, uf1) = (1 + rng.to(200) as u64, 1 + rng.to(200) as u64);
+    let (ug0, ug1) = (1 + rng.to(200) as u64, 1 + rng.to(200) as u64);
+    let mut uwf: Vec<u64> = vec![0; k];
+    if ucond % 2 == 0 {
+        uwf[0] = uf0;
+        uwf[1] = uf1;
+    } else {
+        uwf[0] = ug0;
+        uwf[1] = ug1;
+    }
+    out.push_str("let mut uw: W = uninit;\n");
+    out.push_str(&format!("let uc: u64 = {ucond};\nif uc % 2 == 0 {{ uw.f0 = {uf0}; uw.f1 = {uf1}; }} else {{ uw.f0 = {ug0}; uw.f1 = {ug1}; }}\n"));
+    for i in 2..k {
+        let v = 1 + rng.to(200) as u64;
+        uwf[i] = v;
+        out.push_str(&format!("uw.f{i} = {v};\n"));
+    }
+    living_w.push(("uw".to_string(), uwf));
+
+    // The checksum of everything still held, then print it.
+    for (name, fields) in &living_w {
+        out.push_str(&format!("acc +%= ckw(&{name});\n"));
+        acc = acc.wrapping_add(ckw_model(fields));
+    }
+    for (name, vals, tag) in &living_a {
+        out.push_str(&format!("acc +%= ckarr(&{name});\n"));
+        acc = acc.wrapping_add(ckarr_model(vals, *tag));
+    }
+    out.push_str("acc +%= s0 *% 100000;\n");
+    acc = acc.wrapping_add(s0val.wrapping_mul(100000));
+    out.push_str("files.print(\"wide={acc}\\n\") else return 9;\nreturn 0;\n}\n");
+    (out, acc)
 }

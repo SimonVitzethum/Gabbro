@@ -50,6 +50,12 @@ pub struct Opts {
 }
 
 pub type R<T> = Result<T, String>;
+/// A planted wrong variant of one compiler shortcut, by `GAB_PLANT=<name>`:
+/// wide-slot, skip-copy, skip-zero, skip-load, skip-match-check, assign-self.
+/// Unset in every normal build; the wide fuzzer must catch each one.
+pub fn gab_plant(name: &str) -> bool {
+    std::env::var("GAB_PLANT").map_or(false, |v| v == name)
+}
 pub fn notr(form: &str, line: i64) -> String {
     format!("not translated: {form} at {line}")
 }
@@ -160,7 +166,19 @@ impl Cx {
     /// `<=` facts against numerals that hold there; an open end stays open.
     pub fn entry_range(&self, decl: usize, atom: &str) -> (Option<i128>, Option<i128>) {
         let (mut lo, mut hi): (Option<i128>, Option<i128>) = (None, None);
-        for pf in self.facts_of(decl).iter().filter(|pf| pf.kind == "entry") {
+        // Plant range-place: facts of every place of the body count at the entry, so a
+        // test inside (`if x < 10 { t[x] }`) narrows the parameter for every call.
+        let all_places = gab_plant("range-place");
+        for pf in self.facts_of(decl).iter().filter(|pf| pf.kind == "entry" || all_places) {
+            if all_places {
+                if let crate::pass::Fact::Lt(a, b) = &pf.fact {
+                    if a == atom {
+                        if let Ok(n) = b.parse::<i128>() {
+                            hi = Some(hi.map_or(n - 1, |h| h.min(n - 1)));
+                        }
+                    }
+                }
+            }
             if let crate::pass::Fact::Le(a, b) = &pf.fact {
                 if b == atom {
                     if let Ok(n) = a.parse::<i128>() {
@@ -618,6 +636,10 @@ pub struct FnCtx<'a> {
     pub dests: Vec<(usize, String)>,
     /// Names whose wide let stands pending (`pending_lets` in func.rs).
     pub pending_ok: std::collections::HashSet<String>,
+    /// Names bound once in this body and nowhere assigned, lent or called
+    /// as a receiver (`const_read_lets` in func.rs): a literal of constants
+    /// bound to one stands as a read-only global, never built at run time.
+    pub const_ok: std::collections::HashSet<String>,
     pub defers: Vec<Defer>,
     pub depth: usize,
     pub loops: Vec<LoopCtx>,
@@ -667,7 +689,6 @@ pub struct FnCtx<'a> {
     pub fn_scopes: Vec<u32>,
     pub fn_dom: Option<u32>,
     /// Deliberately wrong facts (mutations), from the environment.
-    pub mutate_inv: bool,
     pub mutate_alias: bool,
     /// The recursion measure slot of this function (`decreases`) and the caller's
     /// measure saved at entry, to restore on every exit.
@@ -679,6 +700,20 @@ pub struct FnCtx<'a> {
     pub entry_end: usize,
     /// Total bytes of stack slots this function allocates.
     pub frame_bytes: u64,
+    /// Wide slots laid in this frame, for the wide-slot plant only:
+    /// (LLVM type, place). Empty unless GAB_PLANT=wide-slot.
+    pub plant_wide_slots: Vec<(String, String)>,
+    /// Hoisted let places whose lifetime started in each scope, parallel
+    /// to `scopes` (index == scope depth): (place, byte size). The end
+    /// of a scope emits their `llvm.lifetime.end` (see `pop_scope`), an
+    /// exit (break, continue, return, fail) emits the ends of the
+    /// scopes it crosses after the defers it runs.
+    pub life_scopes: Vec<Vec<(String, u64)>>,
+    /// Index in `lines` of the last emitted terminator, if the block
+    /// being emitted currently ends with one (several scope pops run
+    /// after their fallthrough branch): a lifetime end then belongs
+    /// before that terminator, not after it.
+    pub term_at: Option<usize>,
 }
 
 #[derive(Clone)]
@@ -784,6 +819,7 @@ impl<'a> FnCtx<'a> {
         pending: vec![HashMap::new()],
         dests: vec![],
         pending_ok: std::collections::HashSet::new(),
+        const_ok: std::collections::HashSet::new(),
             defers: vec![],
             depth: 0,
             loops: vec![],
@@ -807,6 +843,9 @@ impl<'a> FnCtx<'a> {
             err_slots: HashMap::new(),
             entry_end: 0,
             frame_bytes: 0,
+            plant_wide_slots: vec![],
+            life_scopes: vec![vec![]],
+            term_at: None,
             captures: vec![],
             field_index: HashMap::new(),
             inv_places: std::collections::HashSet::new(),
@@ -814,7 +853,6 @@ impl<'a> FnCtx<'a> {
             mut_places: HashMap::new(),
             fn_scopes: vec![],
             fn_dom: None,
-            mutate_inv: std::env::var_os("GAB_MUTATE_INVARIANT").is_some(),
             mutate_alias: std::env::var_os("GAB_MUTATE_ALIAS").is_some(),
         }
     }
@@ -832,9 +870,15 @@ impl<'a> FnCtx<'a> {
             // After the entry label when there is one (a whole function), else at the head.
             let at = self.lines.iter().position(|l| l.trim() == "entry:").map_or(0, |p| p + 1);
             let allocas = std::mem::take(&mut self.entry_allocas);
+            let n_ins = allocas.len();
             for (i, a) in allocas.iter().enumerate() {
                 let a = a.trim_start().to_string();
                 self.lines.insert(at + i, a);
+            }
+            if let Some(t) = self.term_at {
+                if t >= at {
+                    self.term_at = Some(t + n_ins);
+                }
             }
         }
     }
@@ -847,6 +891,12 @@ impl<'a> FnCtx<'a> {
             self.lines.push(s.clone());
             if self.cx.opts.check {
                 self.shadow_after(&s);
+            }
+            let t = s.trim_start();
+            if t == "unreachable" || t.starts_with("br ") || t.starts_with("ret ") {
+                self.term_at = Some(self.lines.len() - 1);
+            } else {
+                self.term_at = None;
             }
         }
     }
@@ -1010,18 +1060,17 @@ impl<'a> FnCtx<'a> {
         }
     }
 
-    /// Access metadata suffix for a load/store at `place`: invariant.load
-    /// where the place derives from a still `&` root, alias scopes where
-    /// it derives from a `&mut` root (speed10 point 2). Empty in
-    /// unchecked and PTX builds.
+    /// Access metadata suffix for a load/store at `place`: alias scopes
+    /// where it derives from a `&mut` root, and alias scope of the still
+    /// `&` root for loads derived from one (speed10 point 2). Empty in
+    /// unchecked and PTX builds. (A plain `!invariant.load` here was
+    /// unsound — the optimizer hoisted loads above the caller's writes —
+    /// and is not emitted; see ATTRIBUTES.md.)
     pub fn access_meta(&self, place: &str, load: bool) -> String {
         if self.cx.opts.unchecked || self.cx.opts.no_facts || self.cx.is_ptx() {
             return String::new();
         }
         let mut s = String::new();
-        if load && self.mutate_inv && self.mut_places.contains_key(place) {
-            s.push_str(", !invariant.load !gabinv");
-        }
         if !self.cx.opts.no_alias_scope {
             if load && !self.cx.opts.no_invariant && !self.mut_places.contains_key(place) {
                 if let Some(&(sc, dom)) = self.inv_scopes.get(place) {
@@ -1106,12 +1155,78 @@ impl<'a> FnCtx<'a> {
     pub fn push_scope(&mut self) {
         self.scopes.push(HashMap::new());
         self.pending.push(HashMap::new());
+        self.life_scopes.push(vec![]);
         self.depth += 1;
     }
     pub fn pop_scope(&mut self) {
+        // The scope falls through here (its defers have run): end the
+        // lifetimes that started in it, in this block, before the
+        // terminator its caller emits next.
+        if let Some(entries) = self.life_scopes.pop() {
+            self.life_end_entries(&entries);
+        }
         self.scopes.pop();
         self.pending.pop();
         self.depth -= 1;
+    }
+    fn life_end_entries(&mut self, entries: &[(String, u64)]) {
+        if self.cx.is_ptx() || self.dead || entries.is_empty() {
+            return;
+        }
+        let ends: Vec<String> = entries.iter().rev().map(|(place, size)| format!("call void @llvm.lifetime.end.p0.i64(i64 {size}, ptr {place})")).collect();
+        // Several pops run after their fallthrough branch has been
+        // emitted: the ends belong before that terminator, in the
+        // block that falls through.
+        let at = self.term_at.filter(|&i| {
+            i < self.lines.len() && {
+                let t = self.lines[i].trim_start();
+                t == "unreachable" || t.starts_with("br ") || t.starts_with("ret ")
+            }
+        });
+        match at {
+            Some(idx) => {
+                let n = ends.len();
+                for (i, l) in ends.into_iter().enumerate() {
+                    self.lines.insert(idx + i, l);
+                }
+                self.term_at = Some(idx + n);
+            }
+            None => {
+                for l in ends {
+                    self.emit(l);
+                }
+            }
+        }
+    }
+    /// Start the lifetime of a hoisted let place at its let, so LLVM
+    /// colours the stack itself. The place is an alloca hoisted into
+    /// the entry block; the start stands where the let stands. A
+    /// borrow never outlives its scope (the checker says so), and the
+    /// end is emitted only after a defer that reads the place has run
+    /// (`pop_scope` sites run after `run_defers_depth`, the exits
+    /// below after `run_defers`).
+    pub fn life_start(&mut self, place: &str, ty: &Ty) {
+        if self.cx.is_ptx() || self.dead {
+            return;
+        }
+        let Some((size, _)) = size_align(&self.cx.p, &plain(ty), 0) else { return };
+        if size == 0 {
+            return;
+        }
+        self.emit(format!("call void @llvm.lifetime.start.p0.i64(i64 {size}, ptr {place})"));
+        if let Some(s) = self.life_scopes.last_mut() {
+            s.push((place.to_string(), size));
+        }
+    }
+    /// End the lifetimes of every scope at depth `min_idx` and deeper,
+    /// innermost first, and forget them (a later `pop_scope` of such a
+    /// scope then emits nothing). An exit calls this after the defers
+    /// it runs and after anything that still reads the places.
+    pub fn life_end_from(&mut self, min_idx: usize) {
+        for idx in (min_idx..self.life_scopes.len()).rev() {
+            let entries = std::mem::take(&mut self.life_scopes[idx]);
+            self.life_end_entries(&entries);
+        }
     }
     pub fn subst(&self, t: &Ty) -> Ty {
         subst(&self.cx.p, t, &self.bind)

@@ -463,6 +463,7 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         ("common", "new") => alloc_value(f, e, c, ty, false),
         ("memory", "allocate_empty") => alloc_empty(f, e, c, ty),
         ("memory", "allocate_slice") => alloc_value(f, e, c, ty, true),
+        ("memory", "allocate_with") => alloc_with(f, e, c, ty),
         ("memory", "allocate_view") => alloc_view(f, e, c, ty),
         ("Duration", "whole_nanoseconds") => {
             let ns = duration_ns(f, e, c)?;
@@ -1126,7 +1127,7 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         ("offsets", "allocate_on") => {
             let bv = value(f, &c.a[1].1)?;
             let blocks = as_i64(f, &bv)?;
-            let bytes = f.ins(&format!("mul i64 {blocks}, 4"));
+            let bytes = alloc_size(f, &blocks, 4);
             let buf = f.ins(&format!("call ptr @gab_alloc(i64 {bytes})"));
             let sp = offsets_struct_new(f, &buf, &blocks)?;
             let one = f.ins(&format!("insertvalue {{ ptr }} undef, ptr {sp}, 0"));
@@ -1335,10 +1336,10 @@ fn alloc_view(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
         let p = f.ins(&format!("getelementptr i64, ptr {aptr}, i64 {i}"));
         let v = f.ins(&format!("load i64, ptr {p}"));
         exts.push(v.clone());
-        prod = f.ins(&format!("mul i64 {prod}, {v}"));
+        prod = alloc_product(f, &prod, &v);
     }
     let esize = size_align(&f.cx.p, &plain(&elem), 0).map(|x| x.0).unwrap_or(8);
-    let bytes = f.ins(&format!("mul i64 {prod}, {esize}"));
+    let bytes = alloc_size(f, &prod, esize);
     let buf = f.ins(&format!("call ptr @gab_alloc(i64 {bytes})"));
     let vlt = f.cx.llty(&view_ty)?;
     let vslot = temp(f, &view_ty)?;
@@ -1358,11 +1359,23 @@ fn alloc_view(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     }
     if f.cx.opts.check {
         // allocate_view zeroes its block: every element byte counts as written.
-        f.emit(format!("call void @gab_shadow_write(ptr {buf}, i64 {bytes})"));
+        let none = f.ins(&format!("icmp eq ptr {buf}, null"));
+        let have = f.ins(&format!("select i1 {none}, i64 0, i64 {bytes}"));
+        f.emit(format!("call void @gab_shadow_write(ptr {buf}, i64 {have})"));
     }
     let (vsize, _) = size_align(&f.cx.p, &plain(&view_ty), 0).ok_or_else(|| notr("view size", e.l))?;
     let ownbuf = f.ins(&format!("call ptr @gab_alloc(i64 {vsize})"));
-    f.copy_mem(&plain(&view_ty), &ownbuf, &vslot);
+    // Both blocks or none: the owner exists only when the elements and the struct do.
+    let nobuf = f.ins(&format!("icmp eq ptr {buf}, null"));
+    let noown = f.ins(&format!("icmp eq ptr {ownbuf}, null"));
+    let missing = f.ins(&format!("or i1 {nobuf}, {noown}"));
+    let dst = f.ins(&format!("select i1 {missing}, ptr {vslot}, ptr {ownbuf}"));
+    f.copy_mem(&plain(&view_ty), &dst, &vslot);
+    for b in [&buf, &ownbuf] {
+        let back = f.ins(&format!("select i1 {missing}, ptr {b}, ptr null"));
+        f.emit(format!("call void @gab_free(ptr {back})"));
+    }
+    let ownbuf = f.ins(&format!("select i1 {missing}, ptr null, ptr {ownbuf}"));
     own_wrap_val(f, ty, &ownbuf, true, ("OutOfMemory", &[]), e.l)
 }
 
@@ -1560,7 +1573,7 @@ fn chain_take_all(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     f.br(&head_bb);
     f.start_bb(&done_bb);
     let count = f.ins(&format!("load i64, ptr {cnt}"));
-    let bytes = f.ins(&format!("mul i64 {count}, {esize}"));
+    let bytes = alloc_size(f, &count, esize);
     let buf = f.ins(&format!("call ptr @gab_alloc(i64 {bytes})"));
     f.emit(format!("store ptr {head}, ptr {cur}"));
     let idx = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
@@ -2567,7 +2580,7 @@ fn loans_room(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     // target the room is host memory the program copies in and out of.
     let cv = value(f, &c.a[0].1)?;
     let count = as_i64(f, &cv)?;
-    let bytes = f.ins(&format!("mul i64 {count}, 4096"));
+    let bytes = alloc_size(f, &count, 4096);
     let p = f.ins(&format!("call ptr @gab_alloc(i64 {bytes})"));
     let isnull = f.ins(&format!("icmp eq ptr {p}, null"));
     let flag = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
@@ -2870,7 +2883,7 @@ fn alloc_value(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, slice_form: bool) -> R<
     let (bytes, len_reg) = if slice_form {
         let cv = value(f, &c.a[0].1)?;
         let n = as_i64(f, &cv)?;
-        let b = f.ins(&format!("mul i64 {n}, {esize}"));
+        let b = alloc_size(f, &n, esize);
         (b, Some(n))
     } else {
         let (s, _) = size_align(&f.cx.p, &inner, 0).ok_or_else(|| notr("allocate size", e.l))?;
@@ -2906,6 +2919,257 @@ fn alloc_value(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, slice_form: bool) -> R<
     Ok(out)
 }
 
+/// `memory.allocate_with(count, element)`: one block of `count` elements,
+/// each built in place by calling `element(i)` with the element slot itself
+/// as the call's result destination (no copy through a temporary — an
+/// 8 KiB page is never pushed over the stack). The constructor value is
+/// evaluated once, captures included. Allocation failure is the usual
+/// OutOfMemory flag; a constructor failing part-way frees the block whole
+/// (elements hold no destructors: locks and atomics are plain words) and
+/// propagates the constructor's failure in its place.
+fn alloc_with(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    let bind = bind_of(f, c);
+    let elem_ty = bind
+        .get("T")
+        .cloned()
+        .or_else(|| held(&plain(ty)).map(|(inner, _)| plain(&inner)))
+        .ok_or_else(|| notr("allocate_with element", e.l))?;
+    let elem_ty = plain(&elem_ty);
+    let esize = size_align(&f.cx.p, &elem_ty, 0).map(|x| x.0).unwrap_or(8).max(1);
+    let count_arg = c.a.first().ok_or_else(|| notr("allocate_with count", e.l))?;
+    let ctor_arg = c.a.get(1).ok_or_else(|| notr("allocate_with element function", e.l))?;
+    let cv = value(f, &count_arg.1)?;
+    let count = as_i64(f, &cv)?;
+    // The constructor value's own type stands as the generic `function`
+    // bound; the call's F binding names the concrete function type.
+    // Evaluating it under that type materializes the right fn value (a
+    // generic-typed name materializes as a zeroed pair). The constructor
+    // stands in a slot under two fixed names, evaluated once: captures
+    // are read once, not once per element.
+    let ctor_ty = bind
+        .get("F")
+        .map(|t| f.subst(t))
+        .unwrap_or_else(|| ty_of(&ctor_arg.1.ty));
+    let ctor_expr: Ex = match &ctor_arg.1.k {
+        K::Id(n) => Arc::new(E { k: K::Id(n.clone()), l: ctor_arg.1.l, ty: Some(ctor_ty.clone()), steps: 0 }),
+        K::Lit(a, b, c) => Arc::new(E { k: K::Lit(a.clone(), b.clone(), *c), l: ctor_arg.1.l, ty: Some(ctor_ty.clone()), steps: 0 }),
+        K::Dot(a) => Arc::new(E { k: K::Dot(a.clone()), l: ctor_arg.1.l, ty: Some(ctor_ty.clone()), steps: 0 }),
+        K::Gen(inner, gs) => Arc::new(E { k: K::Gen(inner.clone(), gs.clone()), l: ctor_arg.1.l, ty: Some(ctor_ty.clone()), steps: 0 }),
+        K::Fld(a, n) => Arc::new(E { k: K::Fld(a.clone(), n.clone()), l: ctor_arg.1.l, ty: Some(ctor_ty.clone()), steps: 0 }),
+        K::Uninit => Arc::new(E { k: K::Uninit, l: ctor_arg.1.l, ty: Some(ctor_ty.clone()), steps: 0 }),
+        // A closure literal finds its row by line and module even under
+        // the bare `function` type (closure_value), so it stands as written.
+        _ => ctor_arg.1.clone(),
+    };
+    // A constructor standing as a bare placeholder under a declared fn
+    // type is that named function as a value; closure_value would hand
+    // back a zeroed pair for it.
+    let fv = if matches!(ctor_arg.1.k, K::Uninit) {
+        // A closure literal stands under its instance type and builds its
+        // capture environment through closure_value; a bare named
+        // function has no literal row and stands as fn_value instead.
+        match closure_value(f, &ctor_expr, &ctor_ty) {
+            Ok(v) => v,
+            Err(_) => {
+                let by_sig = tdecl(&ctor_ty).and_then(|td| find_fn_sig(f, td)).filter(|di| &*f.cx.p.d(*di).kind == "fn");
+                let by_name = match &*plain(&ctor_ty) {
+                    Tk::C(s) | Tk::N(s, ..) => f.cx.p.decls_all().iter().position(|d| &*d.name == &**s && &*d.kind == "fn"),
+                    _ => None,
+                };
+                match by_sig.or(by_name) {
+                    Some(di) => fn_value(f, di, &ctor_expr, &ctor_ty)?,
+                    None => value(f, &ctor_expr)?,
+                }
+            }
+        }
+    } else {
+        value(f, &ctor_expr)?
+    };
+    if fv.fail.is_some() {
+        let mut out = Val::new(ty.clone(), zero_val(f, ty).unwrap_or_else(|_| "0".into()));
+        out.fail = fv.fail.clone();
+        out.fail_flag = fv.fail_flag.clone();
+        return Ok(out);
+    }
+    // A declared fn type is the single code pointer; the value as
+    // evaluated (typed by the generic bound) is the {ptr, ptr} pair.
+    let store_v = if declared_fn_ty(&f.cx.p, &ctor_ty) && f.cx.llty(&fv.ty).map_or(false, |l| l == "{ ptr, ptr }") {
+        f.ins(&format!("extractvalue {{ ptr, ptr }} {}, 0", fv.v))
+    } else {
+        fv.v.clone()
+    };
+    let ctor_slot = temp(f, &ctor_ty)?;
+    store_value(f, &ctor_ty, &ctor_slot, &store_v);
+    f.bind_var("__allocwith_ctor", Binding { ty: ctor_ty.clone(), place: ctor_slot });
+    let i_ty: Ty = Arc::new(Tk::N("i64".into(), vec![], None, None));
+    let i_slot = temp(f, &i_ty)?;
+    f.bind_var("__allocwith_i", Binding { ty: i_ty.clone(), place: i_slot.clone() });
+    // Capture parameters of a closure constructor (the instance signature
+    // past the literal's own parameters) ride the synthetic call by name:
+    // from the scope place where the name still stands, else from the
+    // environment field the value carries.
+    let ctor_name: Option<String> = match &*plain(&ctor_ty) {
+        Tk::C(s) | Tk::N(s, ..) => Some(s.to_string()),
+        _ => None,
+    };
+    let lit_row = ctor_name.as_ref().and_then(|nm| f.cx.p.fnvalues_all().iter().find(|x| &*f.cx.p.d(x.0).name == nm.as_str()).cloned());
+    let (entry_di, explicit_n): (Option<usize>, usize) = match &lit_row {
+        Some(x) => (Some(x.1), f.cx.p.d(x.0).sig.as_ref().map(|s| s.0.len()).unwrap_or(0)),
+        None => {
+            let di = tdecl(&ctor_ty)
+                .and_then(|td| find_fn_sig(f, td))
+                .filter(|di| &*f.cx.p.d(*di).kind == "fn")
+                .or_else(|| ctor_name.as_ref().and_then(|nm| f.cx.p.decls_all().iter().position(|d| &*d.name == nm.as_str() && &*d.kind == "fn")));
+            // The literal's written parameters are its fnvalues row's
+            // type signature, found by the entry declaration; with no
+            // row, an element function takes the index alone (sem
+            // refuses any other arity at this call), so past the first
+            // parameter every parameter is a capture.
+            let n = di
+                .and_then(|d0| f.cx.p.fnvalues_all().iter().find(|x| x.1 == d0).cloned())
+                .and_then(|x| f.cx.p.d(x.0).sig.as_ref().map(|s| s.0.len()))
+                .unwrap_or(1);
+            (di, n)
+        }
+    };
+    let captures: Vec<(String, Ty)> = entry_di
+        .and_then(|di| f.cx.p.d(di).sig.clone())
+        .map(|s| s.0.iter().skip(explicit_n).map(|(n, t)| (n.to_string(), f.subst(t))).collect())
+        .unwrap_or_default();
+    let mut synth_args: Vec<(Option<Str>, Ex)> = vec![];
+    {
+        let i_id: Ex = Arc::new(E { k: K::Id("__allocwith_i".into()), l: e.l, ty: Some(i_ty.clone()), steps: 0 });
+        synth_args.push((None, i_id));
+    }
+    let mut env_ptr: Option<String> = None;
+    for (ci, (nm, cty)) in captures.iter().enumerate() {
+        let arg_expr: Ex = if f.lookup(nm).is_some() {
+            Arc::new(E { k: K::Id(nm.clone().into()), l: e.l, ty: Some(cty.clone()), steps: 0 })
+        } else {
+            if env_ptr.is_none() {
+                env_ptr = Some(f.ins(&format!("extractvalue {{ ptr, ptr }} {}, 1", fv.v)));
+            }
+            let ep = env_ptr.clone().unwrap();
+            let env_ty2: Ty = Arc::new(Tk::Tup(captures.iter().map(|(_, t)| ("".into(), t.clone())).collect()));
+            let elt = f.cx.llty(&env_ty2)?;
+            let fp = f.ins(&format!("getelementptr {elt}, ptr {ep}, i64 0, i32 {ci}"));
+            let cn = format!("__allocwith_cap{ci}");
+            f.bind_var(&cn, Binding { ty: cty.clone(), place: fp });
+            Arc::new(E { k: K::Id(cn.into()), l: e.l, ty: Some(cty.clone()), steps: 0 })
+        };
+        synth_args.push((Some(nm.clone().into()), arg_expr));
+    }
+    // One synthetic call node, `__allocwith_ctor(__allocwith_i, captures…)`,
+    // re-emitted per element; its destination registration puts each
+    // element's slot in the buffer as the call's result place.
+    let ctor_id: Ex = Arc::new(E { k: K::Id("__allocwith_ctor".into()), l: e.l, ty: Some(ctor_ty.clone()), steps: 0 });
+    let synth: Ex = Arc::new(E {
+        k: K::Call(Call {
+            f: ctor_id,
+            a: synth_args,
+            fun: None,
+            ctor: None,
+            recv: None,
+            drv: None,
+            failt: None,
+            never: false,
+            b: Default::default(),
+        }),
+        l: e.l,
+        ty: Some(elem_ty.clone()),
+        steps: 0,
+    });
+    let mine = Arc::as_ptr(&synth) as usize;
+    let bytes = alloc_size(f, &count, esize);
+    let p = f.ins(&format!("call ptr @gab_alloc(i64 {bytes})"));
+    let isnull = f.ins(&format!("icmp eq ptr {p}, null"));
+    let flag = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
+    let byte = f.ins(&format!("select i1 {isnull}, i8 1, i8 0"));
+    f.emit(format!("store i8 {byte}, ptr {flag}"));
+    let idx_slot = f.alloca(&i_ty, false)?;
+    f.emit(format!("store i64 0, ptr {idx_slot}"));
+    let head = f.new_bb("awhead");
+    let body_bb = f.new_bb("awbody");
+    let next_bb = f.new_bb("awnext");
+    let clean_bb = f.new_bb("awclean");
+    let done_bb = f.new_bb("awdone");
+    let mut err_slot: Option<String> = None;
+    let mut ctor_err_ty: Option<Ty> = None;
+    f.br(&head);
+    f.start_bb(&head);
+    let i = f.ins(&format!("load i64, ptr {idx_slot}"));
+    let lt = f.ins(&format!("icmp ult i64 {i}, {count}"));
+    let nn = f.ins(&format!("icmp ne ptr {p}, null"));
+    let cont = f.ins(&format!("and i1 {lt}, {nn}"));
+    f.cbr(&cont, &body_bb, &done_bb);
+    f.start_bb(&body_bb);
+    let off = f.ins(&format!("mul i64 {i}, {esize}"));
+    let ep = f.ins(&format!("getelementptr i8, ptr {p}, i64 {off}"));
+    f.emit(format!("store i64 {i}, ptr {i_slot}"));
+    f.dests.push((mine, ep.clone()));
+    let got = call_value(f, &synth, &elem_ty);
+    f.dests.retain(|(id, _)| *id != mine);
+    let rv = got?;
+    if let Some(ff) = &rv.fail_flag {
+        let fb = f.ins(&format!("load i8, ptr {ff}"));
+        let failed = f.ins(&format!("icmp ne i8 {fb}, 0"));
+        f.cbr(&failed, &clean_bb, &next_bb);
+        f.start_bb(&next_bb);
+    }
+    let _ = &next_bb;
+    let ni = f.ins(&format!("add i64 {i}, 1"));
+    f.emit(format!("store i64 {ni}, ptr {idx_slot}"));
+    f.br(&head);
+    f.start_bb(&clean_bb);
+    f.emit(format!("call void @gab_free(ptr {p})"));
+    f.emit(format!("store i8 1, ptr {flag}"));
+    if let Some((et, ev)) = &rv.fail {
+        ctor_err_ty = Some(et.clone());
+        let slot = temp(f, et)?;
+        store_value(f, et, &slot, ev);
+        err_slot = Some(slot);
+    }
+    f.br(&done_bb);
+    f.start_bb(&done_bb);
+    f.dead = false;
+    let own1 = f.ins(&format!("insertvalue %gab.slice undef, ptr {p}, 0"));
+    let own = f.ins(&format!("insertvalue %gab.slice {own1}, i64 {count}, 1"));
+    let (fet, fev) = match (&ctor_err_ty, &err_slot) {
+        (Some(et), Some(slot)) => {
+            let v = load_value(f, et, slot)?;
+            (et.clone(), v)
+        }
+        _ => err_record(f, "OutOfMemory")?,
+    };
+    let mut out = Val::new(ty.clone(), own);
+    out.fail = Some((fet, fev));
+    out.fail_flag = Some(flag);
+    Ok(out)
+}
+
+/// More bytes than any address space has: an allocation of it fails with OutOfMemory.
+const NO_SUCH_SIZE: u64 = 1 << 62;
+
+/// The bytes of `count` elements of `esize` bytes. A product that does not fit is no small
+/// number: the size stays at `NO_SUCH_SIZE`, so the allocator refuses it and the program
+/// takes its OutOfMemory path.
+fn alloc_size(f: &mut FnCtx, count: &str, esize: u64) -> String {
+    if let Ok(n) = count.parse::<u64>() {
+        return n.checked_mul(esize).filter(|b| *b <= NO_SUCH_SIZE).unwrap_or(NO_SUCH_SIZE).to_string();
+    }
+    let big = f.ins(&format!("icmp ugt i64 {count}, {}", NO_SUCH_SIZE / esize.max(1)));
+    let raw = f.ins(&format!("mul i64 {count}, {esize}"));
+    f.ins(&format!("select i1 {big}, i64 {NO_SUCH_SIZE}, i64 {raw}"))
+}
+
+/// The product of two extents under the same rule; an extent of zero stays zero.
+fn alloc_product(f: &mut FnCtx, a: &str, b: &str) -> String {
+    let r = f.ins(&format!("call {{ i64, i1 }} @llvm.umul.with.overflow.i64(i64 {a}, i64 {b})"));
+    let v = f.ins(&format!("extractvalue {{ i64, i1 }} {r}, 0"));
+    let o = f.ins(&format!("extractvalue {{ i64, i1 }} {r}, 1"));
+    f.ins(&format!("select i1 {o}, i64 {NO_SUCH_SIZE}, i64 {v}"))
+}
+
 /// `memory.allocate_view(extents)`: one zeroed block for the elements and a
 /// second allocation holding the view struct (data pointer, extents), as
 /// `view.of` builds it; the own wrapper carries the struct's pointer.
@@ -2916,11 +3180,11 @@ fn alloc_pages(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, slice_form: bool) -> R<
     let (bytes, len) = if slice_form {
         let et = bind.get("T").cloned().unwrap_or_else(|| Arc::new(Tk::N("u8".into(), vec![], None, None)));
         let esize = size_align(&f.cx.p, &plain(&et), 0).map(|x| x.0).unwrap_or(1);
-        let b = f.ins(&format!("mul i64 {n}, {esize}"));
+        let b = alloc_size(f, &n, esize);
         (b, n.clone())
     } else {
-        let b = f.ins(&format!("mul i64 {n}, 4096"));
-        let l = f.ins(&format!("mul i64 {n}, 4096"));
+        let b = alloc_size(f, &n, 4096);
+        let l = alloc_size(f, &n, 4096);
         (b, l)
     };
     let p = f.ins(&format!("call ptr @gab_alloc(i64 {bytes})"));
@@ -7098,7 +7362,7 @@ fn alloc_unwritten(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let esize = size_align(&f.cx.p, &plain(&t), 0).map(|x| x.0).unwrap_or(8).max(1);
     let cv = value(f, &c.a[0].1)?;
     let n = as_i64(f, &cv)?;
-    let bytes = f.ins(&format!("mul i64 {n}, {esize}"));
+    let bytes = alloc_size(f, &n, esize);
     // The raw entry: the program writes every byte before it reads any, so
     // a reused block is not erased for this allocation (point 0).
     let p = f.ins(&format!("call ptr @gab_alloc_raw(i64 {bytes})"));
@@ -9569,7 +9833,7 @@ fn offsets_struct_new(f: &mut FnCtx, buf: &str, blocks: &str) -> R<String> {
 fn offsets_of(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let cv = value(f, &c.a[0].1)?;
     let (_, cp, cn) = slice_of(f, &cv, e.l)?;
-    let bytes = f.ins(&format!("mul i64 {cn}, 4"));
+    let bytes = alloc_size(f, &cn, 4);
     let buf = f.ins(&format!("call ptr @gab_alloc(i64 {bytes})"));
     let isnull = f.ins(&format!("icmp eq ptr {buf}, null"));
     let flag = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
@@ -9731,7 +9995,7 @@ fn alloc_empty(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
         }
     });
     let esize = elem_ty.as_ref().and_then(|t| size_align(&f.cx.p, &plain(t), 0)).map(|x| x.0).unwrap_or(8).max(1);
-    let bytes = f.ins(&format!("mul i64 {count}, {esize}"));
+    let bytes = alloc_size(f, &count, esize);
     let p = f.ins(&format!("call ptr @gab_alloc(i64 {bytes})"));
     let isnull = f.ins(&format!("icmp eq ptr {p}, null"));
     let flag = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
@@ -9744,13 +10008,15 @@ fn alloc_empty(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
             let none_idx = case_types(&f.cx.p, &plain(et)).and_then(|cs| cs.iter().position(|c| c.0 == "none")).unwrap_or(1);
             let idx_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
             f.emit(format!("store i64 0, ptr {idx_slot}"));
+            // No block, no element to tag.
+            let todo = f.ins(&format!("select i1 {isnull}, i64 0, i64 {count}"));
             let head = f.new_bb("aehead");
             let body_bb = f.new_bb("aebody");
             let done_bb = f.new_bb("aedone");
             f.br(&head);
             f.start_bb(&head);
             let i = f.ins(&format!("load i64, ptr {idx_slot}"));
-            let cont = f.ins(&format!("icmp ult i64 {i}, {count}"));
+            let cont = f.ins(&format!("icmp ult i64 {i}, {todo}"));
             f.cbr(&cont, &body_bb, &done_bb);
             f.start_bb(&body_bb);
             let off = f.ins(&format!("mul i64 {i}, {esize}"));
@@ -10889,29 +11155,35 @@ fn arena_allocate(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let cap = as_i64(f, &cv)?;
     if f.cx.global_seen.insert("arena_next".into()) {
         f.cx.globals.push("@gab_arena_next = global i64 0".into());
+        f.cx.globals.push("@gab_arena_none = thread_local global [4 x i64] zeroinitializer".into());
     }
-    let base = f.ins("load i64, ptr @gab_arena_next");
-    let nbase = f.ins(&format!("add i64 {base}, {cap}"));
-    f.emit(format!("store i64 {nbase}, ptr @gab_arena_next"));
-    let objbytes = f.ins(&format!("mul i64 {cap}, {esize}"));
+    // An arena holds at most `1 << 32` objects.
+    let over = f.ins(&format!("icmp ugt i64 {cap}, 4294967296"));
+    let room = f.ins(&format!("select i1 {over}, i64 {NO_SUCH_SIZE}, i64 {cap}"));
+    let objbytes = alloc_size(f, &room, esize);
     let total = f.ins(&format!("add i64 {objbytes}, 32"));
     let total2 = f.ins(&format!("add i64 {total}, 8"));
-    let lens_cap = f.ins(&format!("mul i64 {cap}, 8"));
+    let lens_cap = alloc_size(f, &cap, 8);
     let total3 = f.ins(&format!("add i64 {total2}, {lens_cap}"));
     let header = f.ins(&format!("call ptr @gab_alloc(i64 {total3})"));
     let isnull = f.ins(&format!("icmp eq ptr {header}, null"));
     let flag = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
     let byte = f.ins(&format!("select i1 {isnull}, i8 1, i8 0"));
     f.emit(format!("store i8 {byte}, ptr {flag}"));
+    // The numbers of an arena are its own also when two threads make one at once; an
+    // arena that was not made takes none and has no header to fill.
+    let taken = f.ins(&format!("select i1 {isnull}, i64 0, i64 {cap}"));
+    let base = f.ins(&format!("atomicrmw add ptr @gab_arena_next, i64 {taken} monotonic"));
+    let head = f.ins(&format!("select i1 {isnull}, ptr @gab_arena_none, ptr {header}"));
     let put = |f: &mut FnCtx, off: i64, v: &str| {
-        let p = f.ins(&format!("getelementptr i8, ptr {header}, i64 {off}"));
+        let p = f.ins(&format!("getelementptr i8, ptr {head}, i64 {off}"));
         f.emit(format!("store i64 {v}, ptr {p}"));
     };
     put(f, 0, &base);
     put(f, 8, "0");
     put(f, 16, &cap);
     let buf = f.ins(&format!("getelementptr i8, ptr {header}, i64 32"));
-    let bp = f.ins(&format!("getelementptr i8, ptr {header}, i64 24"));
+    let bp = f.ins(&format!("getelementptr i8, ptr {head}, i64 24"));
     f.emit(format!("store ptr {buf}, ptr {bp}"));
     let (et, ev) = err_record(f, "OutOfMemory")?;
     let one = f.ins(&format!("insertvalue {{ ptr }} undef, ptr {header}, 0"));

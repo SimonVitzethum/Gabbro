@@ -1,0 +1,47 @@
+// A range loop whose body can leave early (fail, ? propagation) or
+// whose range is empty carries no llvm.loop.trip.count metadata;
+// the executions below pin the values either way (see ATTRIBUTES.md).
+pub union Oops { bad; }
+fn mayfail(x: u64) -> u64 else Oops { if x == 0 { fail .bad; } return x; }
+fn pf(x: u64) -> u64 else Oops {
+    let mut acc: u64 = 0;
+    for i in 0 ..< 10 {
+        if i as u64 == x { fail .bad; }
+        acc +%= i as u64;
+    }
+    return acc;
+}
+fn pt(x: u64) -> u64 else Oops {
+    let mut acc: u64 = 0;
+    for i in 0 ..< 10 {
+        let r = mayfail(i as u64 +% x)?;
+        acc +%= r;
+    }
+    return acc;
+}
+fn pa(x: u64) -> u64 {
+    let mut acc: u64 = 0;
+    for i in 0 ..< 10 {
+        assert i as u64 < 10;
+        acc +%= i as u64 +% x;
+    }
+    return acc;
+}
+fn pe(x: u64) -> u64 {
+    let mut acc: u64 = 0;
+    for i in 10 ..< 0 {
+        acc +%= i as u64 +% x;
+    }
+    for i in 0 ..= 0 {
+        acc +%= i as u64 +% x;
+    }
+    return acc;
+}
+fn tripmeta_test() -> bool on test {
+    let a = pf(3) else 999;
+    let b = pt(1) else 999;
+    let b0 = pt(0) else 999;
+    let c = pa(2);
+    let d = pe(2);
+    return a == 999 && b == 55 && b0 == 999 && c == 65 && d == 2;
+}

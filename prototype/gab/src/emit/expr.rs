@@ -57,6 +57,14 @@ pub fn load_value(f: &mut FnCtx, t: &Ty, place: &str) -> R<String> {
     }
     shadow_access(f, &t, place, false);
     let lt = f.cx.llty(&t)?;
+    // Plant skip-load: the load is skipped and a fresh zeroed temporary
+    // is read instead of the place (a wrong variant of eliding a load
+    // whose value is thought known). Every field read then reads 0.
+    if super::cx::gab_plant("skip-load") {
+        let slot = temp(f, &t)?;
+        let v = f.ins(&format!("load {lt}, ptr {slot}"));
+        return Ok(stored_adjust(f, &orig, v, false));
+    }
     let meta = f.access_meta(place, true);
     let v = f.ins(&format!("load {lt}, ptr {place}{meta}"));
     f.track_derived(place, &v.clone());
@@ -568,6 +576,12 @@ fn const_array_text(f: &mut FnCtx, t: &Ty, val: &Ex) -> Option<String> {
         }
         _ => return None,
     };
+    let mut parts = parts;
+    // The planted wrong variant of the constant-table shortcut
+    // (GAB_PLANT=const-table): the table stands, with its entries turned.
+    if parts.len() > 1 && gab_plant("const-table") {
+        parts.rotate_left(1);
+    }
     Some(format!("[{}]", parts.join(", ")))
 }
 
@@ -578,6 +592,10 @@ fn const_elem_text(f: &mut FnCtx, t: &Ty, e: &Ex) -> Option<String> {
     if matches!(&*t, Tk::A(..)) {
         let lt = f.cx.llty(&t).ok()?;
         return Some(format!("{lt} {}", const_array_text(f, &t, e)?));
+    }
+    if matches!(&*t, Tk::R(..)) || tdecl(&t).is_some_and(|di| matches!(&*f.cx.p.d(di).kind, "record" | "layout")) {
+        let lt = f.cx.llty(&t).ok()?;
+        return Some(format!("{lt} {}", const_record_text(f, &t, e)?));
     }
     let lt = f.cx.llty(&t).ok()?;
     let negated = |s: &str, w: u64| -> String {
@@ -619,8 +637,70 @@ fn const_elem_text(f: &mut FnCtx, t: &Ty, e: &Ex) -> Option<String> {
                 None
             }
         }
+        K::Id(n) => {
+            // A function standing by its name: the code pointer of its
+            // instance is itself a constant (the fn_value shape in call.rs,
+            // without building the pair at run time for a bare fn type).
+            let module = f.cx.p.d(f.info.decl).m;
+            let Ent::D(di) = f.cx.p.find(module, n)? else { return None };
+            if &*f.cx.p.d(di).kind != "fn" {
+                return None;
+            }
+            let mut bind: Bind = Bind::new();
+            if let Some(tdi) = tdecl(&t) {
+                for ((g, _), a) in f.cx.p.d(di).gens.iter().zip(targs(&t).iter()) {
+                    bind.insert(g.to_string(), f.subst(a));
+                }
+                let _ = tdi;
+            }
+            let inst = f.cx.instance_env(di, &bind, &Arc::new(Tk::Tup(vec![])));
+            if inst == usize::MAX {
+                return None;
+            }
+            let name = f.cx.fns[inst].name.clone();
+            if declared_fn_ty(&f.cx.p, &t) {
+                Some(format!("ptr @{name}"))
+            } else if lt == "{ ptr, ptr }" {
+                Some(format!("{{ ptr, ptr }} {{ ptr @{name}, ptr null }}"))
+            } else {
+                None
+            }
+        }
         _ => None,
     }
+}
+
+/// The LLVM constant text of a record literal built from constant fields
+/// alone, or None when it is not built from such fields. A field the literal
+/// leaves to its default keeps the run-time path, and so does a layout: its
+/// place is bytes at declared offsets in a declared byte order.
+fn const_record_text(f: &mut FnCtx, t: &Ty, val: &Ex) -> Option<String> {
+    let t = plain(t);
+    let K::Call(c) = &val.k else { return None };
+    let ctor = c.ctor?;
+    if &*f.cx.p.d(ctor).kind != "record" {
+        return None;
+    }
+    let fields = field_types(&f.cx.p, &t)?;
+    let names: Vec<String> = fields.iter().map(|x| x.0.clone()).collect();
+    let args = super::call::field_args(c, &names);
+    let mut parts: Vec<String> = Vec::new();
+    for (i, fty) in fields.iter().map(|x| x.1.clone()).enumerate() {
+        parts.push(const_elem_text(f, &fty, args[i]?)?);
+    }
+    Some(format!("{{{}}}", parts.join(", ")))
+}
+
+/// The full typed LLVM constant text of an array or record literal built
+/// from constants alone (the general rule of speed13 point 4, beside the
+/// declared-const path in `const_value`).
+pub fn const_literal_text(f: &mut FnCtx, t: &Ty, val: &Ex) -> Option<String> {
+    let t = plain(t);
+    let lt = f.cx.llty(&t).ok()?;
+    if matches!(&*t, Tk::A(..)) {
+        return Some(format!("{lt} {}", const_array_text(f, &t, val)?));
+    }
+    const_elem_text(f, &t, val)
 }
 
 pub fn const_value(f: &mut FnCtx, n: &str, line: i64) -> Option<R<(Ty, String)>> {

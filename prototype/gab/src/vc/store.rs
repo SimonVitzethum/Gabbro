@@ -29,7 +29,7 @@ use std::time::SystemTime;
 use std::{fs, io::Read, io::Write, path::{Path, PathBuf}};
 
 const MAGIC: &[u8; 8] = b"GABSTOR1";
-const VERSION: u32 = 8;
+const VERSION: u32 = 9;
 /// The most stored runs kept under one key of a job: enough for the versions a working tree passes through.
 const PER_KEY: usize = 8;
 /// The most bytes of one answer.
@@ -172,6 +172,39 @@ pub struct Reply {
     pub kept: Vec<(String, i64, String, String)>,
     /// The template this job left for its callers, as bytes; none where the job left none.
     pub template: Option<Vec<u8>>,
+    /// The proved facts of the job, as `Found::facts` carries them. Stored so a replayed
+    /// answer hands the compiler the same facts as a fresh walk: what is not stored is
+    /// lost on the second run, and the same program was compiled differently.
+    pub facts: Vec<((String, i64, String, String, String), crate::pass::ProvedFact)>,
+    /// The entry facts of the job, as `Found::entry` carries them (declaration, file,
+    /// line, facts). Stored for the same reason; the aggregation intersects the sets
+    /// of every walk, replayed ones included.
+    pub entry: Vec<(usize, String, i64, Vec<crate::pass::Fact>)>,
+}
+
+fn put_fact(out: &mut Vec<u8>, f: &crate::pass::Fact) {
+    use crate::pass::Fact::*;
+    match f {
+        Eq(a, b) => { out.push(0); put_name(out, a); put_name(out, b); }
+        Le(a, b) => { out.push(1); put_name(out, a); put_name(out, b); }
+        Lt(a, b) => { out.push(2); put_name(out, a); put_name(out, b); }
+        Ne(a, b) => { out.push(3); put_name(out, a); put_name(out, b); }
+        Multiple(a, b) => { out.push(4); put_name(out, a); put_name(out, b); }
+        Holds(a) => { out.push(5); put_name(out, a); }
+    }
+}
+
+fn get_fact(r: &mut Reader) -> Option<crate::pass::Fact> {
+    use crate::pass::Fact::*;
+    Some(match r.u8()? {
+        0 => Eq(r.text()?, r.text()?),
+        1 => Le(r.text()?, r.text()?),
+        2 => Lt(r.text()?, r.text()?),
+        3 => Ne(r.text()?, r.text()?),
+        4 => Multiple(r.text()?, r.text()?),
+        5 => Holds(r.text()?),
+        _ => return None,
+    })
 }
 
 fn put_reply(out: &mut Vec<u8>, r: &Reply) {
@@ -206,6 +239,29 @@ fn put_reply(out: &mut Vec<u8>, r: &Reply) {
             out.push(1);
             put_u32(out, t.len() as u32);
             out.extend(t);
+        }
+    }
+    put_u32(out, r.facts.len() as u32);
+    for ((f0, l0, f2, f3, f4), pf) in &r.facts {
+        put_name(out, f0);
+        put_u64(out, *l0 as u64);
+        put_name(out, f2);
+        put_name(out, f3);
+        put_name(out, f4);
+        put_name(out, &pf.file);
+        put_u64(out, pf.line as u64);
+        put_u64(out, pf.decl as u64);
+        put_name(out, &pf.kind);
+        put_fact(out, &pf.fact);
+    }
+    put_u32(out, r.entry.len() as u32);
+    for (d, file, line, fs) in &r.entry {
+        put_u64(out, *d as u64);
+        put_name(out, file);
+        put_u64(out, *line as u64);
+        put_u32(out, fs.len() as u32);
+        for f in fs {
+            put_fact(out, f);
         }
     }
 }
@@ -258,10 +314,45 @@ fn get_reply(r: &mut Reader) -> Option<Reply> {
         }
         _ => return None,
     };
+    let nf = r.u32()? as usize;
+    if nf > r.left() / 16 {
+        return None;
+    }
+    let mut facts = Vec::with_capacity(nf);
+    for _ in 0..nf {
+        let at = (r.text()?, r.u64()? as i64, r.text()?, r.text()?, r.text()?);
+        let pf = crate::pass::ProvedFact {
+            file: r.text()?,
+            line: r.u64()? as i64,
+            decl: r.u64()? as usize,
+            kind: r.text()?,
+            fact: get_fact(r)?,
+        };
+        facts.push((at, pf));
+    }
+    let ne = r.u32()? as usize;
+    if ne > r.left() / 16 {
+        return None;
+    }
+    let mut entry = Vec::with_capacity(ne);
+    for _ in 0..ne {
+        let d = r.u64()? as usize;
+        let file = r.text()?;
+        let line = r.u64()? as i64;
+        let n = r.u32()? as usize;
+        if n > r.left() / 4 {
+            return None;
+        }
+        let mut fs = Vec::with_capacity(n);
+        for _ in 0..n {
+            fs.push(get_fact(r)?);
+        }
+        entry.push((d, file, line, fs));
+    }
     if r.left() != 0 {
         return None;
     }
-    Some(Reply { questions, asked, most, notes, rows, kept, template })
+    Some(Reply { questions, asked, most, notes, rows, kept, template, facts, entry })
 }
 
 /// One segment file on disk and what it holds.
@@ -671,6 +762,11 @@ mod tests {
             }],
             kept: vec![("SYNTAX".into(), 9, "f".into(), "g".into())],
             template: Some(vec![1, 2, 3]),
+            facts: vec![(
+                ("SYNTAX".into(), 12, "f".into(), "assert".into(), "x <= 3".into()),
+                crate::pass::ProvedFact { file: "SYNTAX".into(), line: 12, decl: 4, kind: "assert".into(), fact: crate::pass::Fact::Le("x".into(), "3".into()) },
+            )],
+            entry: vec![(4, "SYNTAX".into(), 1, vec![crate::pass::Fact::Holds("x".into()), crate::pass::Fact::Lt("x".into(), "9".into())])],
         }
     }
     fn key(s: &Store, doc: &str, limit: usize) -> [u8; 32] {
@@ -748,6 +844,8 @@ mod tests {
             ],
             kept: vec![("a.gab".into(), 4, "g".into(), "h".into())],
             template: Some(vec![9, 8, 7, 6]),
+            facts: vec![],
+            entry: vec![],
         };
         let reads = vec![JobRead { kind: 2, a: 4, b: 0, name: "absent".into(), digest: [7; 32] }];
         s.put(&k, &reads, &want);

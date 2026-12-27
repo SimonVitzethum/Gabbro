@@ -1,0 +1,8 @@
+use std.files;
+declare app: domain(memory: 64 * MiB);
+fn main() -> u8 on start {
+    with s = cpu.preemption_off() { let _ = s; } // capability-missing
+    with q = cpu.interrupts_off() { let _ = q; } // capability-missing
+    files.print("out\n") else return 8;
+    return 0;
+}

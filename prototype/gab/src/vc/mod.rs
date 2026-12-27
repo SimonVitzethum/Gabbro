@@ -206,8 +206,10 @@ fn one(p: &Arc<Prog>, o: &Rc<Opt>, job: Job, steps: bool, grammar: &[u8; 32], us
                     rows: r.rows.into_iter().map(|x| Row { at: x.at, out: x.out, note: x.note, steps: x.steps }).collect(),
                     notes: r.notes,
                     kept: r.kept,
-                    facts: vec![],
-                    entry: vec![],
+                    // The facts and entry facts stand in the store with the answer, so a
+                    // replayed job compiles exactly as the fresh walk did.
+                    facts: r.facts,
+                    entry: r.entry,
                     replayed: match job {
                         Job::Fn(d) | Job::Static(d) => vec![d],
                         Job::Value(i) => vec![p.fnvalues_all()[i].1],
@@ -238,6 +240,8 @@ fn one(p: &Arc<Prog>, o: &Rc<Opt>, job: Job, steps: bool, grammar: &[u8; 32], us
             rows: f.rows.iter().map(|r| store::JobRow { at: r.at.clone(), out: r.out, note: r.note.clone(), steps: r.steps }).collect(),
             kept: f.kept.clone(),
             template,
+            facts: f.facts.clone(),
+            entry: f.entry.clone(),
         };
         s.put(k, &reads, &reply);
     }
@@ -706,15 +710,12 @@ pub fn run(s: &Sem, o: &Flags) -> Report {
         }
         report.facts = kept_facts;
     }
-    // Entry facts: kept where every fresh walk of the declaration seeded
-    // them and no replay answered for the declaration.
+    // Entry facts: kept where every walk of the declaration seeded them.
+    // A replayed walk returns the stored set, which the reads have just
+    // verified against this program, so it counts like a fresh walk.
     {
-        let replayed_decl: std::collections::HashSet<usize> = replayed_raw.into_iter().collect();
         let mut by_decl: std::collections::HashMap<usize, Vec<(String, i64, std::collections::HashSet<crate::pass::Fact>)>> = std::collections::HashMap::new();
         for (d, file, line, fs) in entry_raw {
-            if replayed_decl.contains(&d) {
-                continue;
-            }
             by_decl.entry(d).or_default().push((file, line, fs.into_iter().collect()));
         }
         let mut have: std::collections::HashSet<(String, i64, usize, String, crate::pass::Fact)> =

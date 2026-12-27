@@ -54,6 +54,7 @@ pub fn run(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
         Some("run-fuzz") => driver::run_fuzz(d, reader, &args[1..]),
         Some("run-race-fuzz") => driver::run_race_fuzz(d, reader, &args[1..]),
         Some("run-mix-fuzz") => driver::run_mix_fuzz(d, reader, &args[1..]),
+        Some("run-wide-fuzz") => driver::run_wide_fuzz(d, reader, &args[1..]),
         Some("run-borrow-temp") => fuzz::run_borrow_temp(d, reader, args.get(1).and_then(|x| x.parse().ok()).unwrap_or(0), args.get(2).and_then(|x| x.parse().ok()).unwrap_or(10)),
         Some("run-uninit-temp") => fuzz::run_uninit_temp(d, reader, args.get(1).and_then(|x| x.parse().ok()).unwrap_or(0), args.get(2).and_then(|x| x.parse().ok()).unwrap_or(10)),
         Some("run-race-temp") => fuzz::run_race_temp(d, reader, args.get(1).and_then(|x| x.parse().ok()).unwrap_or(0), args.get(2).and_then(|x| x.parse().ok()).unwrap_or(10)),
@@ -73,6 +74,7 @@ pub fn run(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
             eprintln!("       gab run-fuzz SEED N");
             eprintln!("       gab run-race-fuzz SEED N");
             eprintln!("       gab run-mix-fuzz SEED N");
+            eprintln!("       gab run-wide-fuzz SEED N");
             eprintln!("       gab run-uninit-fuzz SEED N");
             eprintln!("       gab gpu-tests [--fake] [FILE...]");
             eprintln!("       gab gpu-one SPEC (one kernel launch, internal)");

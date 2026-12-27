@@ -1510,6 +1510,27 @@ inverted be le ";
             }
         }
     }
+    /// Does a module stand below a hosted program, one whose entry is `on start`?
+    /// A kernel program (entry `on arrival(.kernel)`) is no hosted program.
+    pub(crate) fn hosted_below(&self, m: Mi) -> bool {
+        let starts = rx(r"\bon ?start ?\(");
+        for p in self.programs() {
+            let module = self.m(p).clone();
+            let hosted = module.all().into_iter().any(|i| {
+                let d = self.d(i);
+                d.kind == "fn" && on_kind(&d.on) == "start" && starts.is(&spaced(&d.node))
+            });
+            if !hosted {
+                continue;
+            }
+            let mut seen = vec![];
+            self.below(p, &mut seen);
+            if seen.contains(&m) {
+                return true;
+            }
+        }
+        false
+    }
     /// A program names a carrier for each party that something of it goes to, and the names of a party differ.
     fn check_carriers(&mut self) {
         let starts = rx(r"\bon ?(start ?\(|arrival ?\( ?\. ?kernel)");

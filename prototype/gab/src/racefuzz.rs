@@ -113,6 +113,13 @@ fn jf() on worker(count: 1) { let s = jg.start() else return; s.wait(); }
 
 fn irq_tick() on interrupt(line: .timer, priority: 1) { with i = irq1.lock() { *i +%= 1; } }
 
+// Boundary values for the checked builds: no upper bound stated, a negative
+// low bound stated, and a use behind a branch test. The harness calls them
+// at the ends of the types.
+fn bnd_top8(x: u8) -> u64 requires x >= 3 { if x == 255 { return 1; } return 3; }
+fn bnd_neg(x: i32) -> u64 requires x >= -5 { if x < 0 { return 1; } return 3; }
+fn bnd_tab(t: &[10]u32, x: u32) -> u32 { if x < 10 { return t[x]; } return x; }
+
 "#;
 
 // ---------------- places, locks, atomics ----------------
@@ -2901,6 +2908,10 @@ pub fn start_harness(p: &Prog, idx: usize) -> Option<String> {
     if pops && !pushes {
         out.push("    send.free();".into());
     }
+    // The ends of the integer types, through functions whose stated bounds
+    // the checked compiler may tell LLVM: a wrong range shows here.
+    out.push("    if bnd_top8(255) != 1 || bnd_top8(3) != 3 || bnd_neg(-5) != 1 || bnd_neg(3) != 3 { return 9; }".into());
+    out.push("    { let bt: [10]u32 = [1; 10]; if bnd_tab(&bt, 10) != 10 || bnd_tab(&bt, 4294967295) != 4294967295 { return 9; } }".into());
     out.push("    return 0;".into());
     out.push("}".into());
     Some(out.join("\n"))
@@ -2984,6 +2995,16 @@ pub fn accepted(d: &Doc, reader: &Arc<Reader>, progs: &[&Prog]) -> (Vec<bool>, V
     let rep = hand::run(&mut own);
     for r in &rep.refusals {
         mark(r.line, &r.file, &r.name, &r.text, &mut bad, &mut why);
+    }
+    // The vc too, as in mixfuzz: the checked builds refuse what it refuses.
+    // Its refusals in the preamble lines do not condemn the batch (the
+    // checked build counts those apart), only refusals inside a program do.
+    let flags = crate::vc::Flags { files_only: true, threads: 2, ..Default::default() };
+    for r in &crate::vc::run(&s, &flags).refusals {
+        let in_prog = ranges.iter().any(|(a, b)| r.line >= *a && r.line <= *b);
+        if in_prog {
+            mark(r.line, &r.file, &r.name, &r.text, &mut bad, &mut why);
+        }
     }
     if preamble_bad {
         eprintln!("race-fuzz: the preamble itself is refused ({}); every program counts as refused", preamble_why.as_deref().unwrap_or("?"));

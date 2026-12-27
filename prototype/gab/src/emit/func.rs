@@ -225,7 +225,20 @@ pub struct ParamRange {
 fn param_range_attr(r: &ParamRange) -> String {
     let least = if r.signed { i128::MIN >> (128 - r.bits) } else { 0 };
     let end = r.hi.map_or(least, |h| h + 1);
-    format!("range(i{} {}, {})", r.bits, r.lo.unwrap_or(least), end)
+    // Plant range-top: an open upper end is written as the greatest value
+    // (exclusive), so the greatest value of the type is excluded.
+    let greatest = if r.signed {
+        i128::MAX >> (128 - r.bits)
+    } else if r.bits < 128 {
+        i128::MAX >> (127 - r.bits)
+    } else {
+        i128::MAX
+    };
+    let end = if r.hi.is_none() && gab_plant("range-top") { greatest } else { end };
+    // Plant range-sign: a proved negative low end is written as 0.
+    let lo = r.lo.unwrap_or(least);
+    let lo = if lo < 0 && gab_plant("range-sign") { 0 } else { lo };
+    format!("range(i{} {}, {})", r.bits, lo, end)
 }
 
 pub fn fn_sig_text(cx: &mut Cx, info: &FnInfo) -> R<String> {
@@ -574,6 +587,211 @@ fn pending_lets(f: &FnCtx, body: &Blk) -> std::collections::HashSet<String> {
     out
 }
 
+/// Names a literal of constants may stand for as a read-only global: bound
+/// exactly once in this body (let, pattern or loop binding), never the root
+/// of an assignment, never inside a lend or a `&mut`/`&out`, never the
+/// receiver of a call.
+/// Conservative in both directions that matter: a name the walk is unsure
+/// about stays out, and the checker has already refused every write of an
+/// immutable binding the walk cannot see.
+fn const_read_lets(f: &FnCtx, body: &Blk) -> std::collections::HashSet<String> {
+    use std::collections::{HashMap, HashSet};
+    let mut binds: HashMap<String, usize> = HashMap::new();
+    let mut bad: HashSet<String> = HashSet::new();
+    fn bd_names(b: &Bd, out: &mut Vec<String>) {
+        match b {
+            Bd::V(n) => out.push(n.to_string()),
+            Bd::Tup(v) => {
+                for x in v {
+                    bd_names(x, out);
+                }
+            }
+            Bd::Skip => {}
+        }
+    }
+    fn root_id(e: &Ex) -> Option<String> {
+        match &e.k {
+            K::Id(n) => Some(n.to_string()),
+            K::Idx(a, _) | K::Idxn(a, _) | K::Fld(a, _) => root_id(a),
+            _ => None,
+        }
+    }
+    fn walk_e(e: &Ex, binds: &mut HashMap<String, usize>, bad: &mut HashSet<String>, lent: bool) {
+        match &e.k {
+            K::Id(n) => {
+                if lent {
+                    bad.insert(n.to_string());
+                }
+            }
+            K::Lend(a, b, c) => {
+                walk_e(a, binds, bad, true);
+                walk_e(b, binds, bad, true);
+                walk_e(c, binds, bad, true);
+            }
+            K::Un(op, a) if &**op == "&mut" || &**op == "&out" => {
+                walk_e(a, binds, bad, true);
+            }
+            K::Call(c) => {
+                if let Some(r) = &c.recv {
+                    if let Some(n) = root_id(r) {
+                        bad.insert(n);
+                    }
+                    walk_e(r, binds, bad, lent);
+                }
+                walk_e(&c.f, binds, bad, lent);
+                for (_, a) in &c.a {
+                    walk_e(a, binds, bad, lent);
+                }
+            }
+            K::Arr(v) => {
+                for x in v {
+                    walk_e(x, binds, bad, lent);
+                }
+            }
+            K::Gen(a, _) | K::Un(_, a) | K::As(a, _) | K::Try(a) | K::Fld(a, _) => walk_e(a, binds, bad, lent),
+            K::Rep(a, b) | K::Bin(_, a, b) | K::Rng(_, a, b) | K::Idx(a, b) | K::Orelse(a, b) => {
+                walk_e(a, binds, bad, lent);
+                walk_e(b, binds, bad, lent);
+            }
+            K::Idxn(a, v) => {
+                walk_e(a, binds, bad, lent);
+                for x in v {
+                    walk_e(x, binds, bad, lent);
+                }
+            }
+            K::Quant(_, _, r, b) | K::Sum(_, r, b) => {
+                walk_e(r, binds, bad, lent);
+                walk_e(b, binds, bad, lent);
+            }
+            _ => {}
+        }
+    }
+    fn walk_end(end: &End, binds: &mut HashMap<String, usize>, bad: &mut HashSet<String>) {
+        match end {
+            End::Val(x) => walk_e(x, binds, bad, false),
+            End::Block(_, b) => walk_b(b, binds, bad),
+            End::None => {}
+        }
+    }
+    fn walk_b(b: &Blk, binds: &mut HashMap<String, usize>, bad: &mut HashSet<String>) {
+        for s in b.iter() {
+            match &s.k {
+                Sk::Let(bd, _, v, end) => {
+                    if let Some(ve) = v {
+                        walk_e(ve, binds, bad, false);
+                    }
+                    walk_end(end, binds, bad);
+                    let mut names = vec![];
+                    bd_names(bd, &mut names);
+                    for n in names {
+                        *binds.entry(n).or_default() += 1;
+                    }
+                }
+                Sk::Assign(p, _, v, end) => {
+                    if let Some(n) = root_id(p) {
+                        bad.insert(n);
+                    }
+                    walk_e(p, binds, bad, false);
+                    walk_e(v, binds, bad, false);
+                    walk_end(end, binds, bad);
+                }
+                Sk::Expr(x, end) => {
+                    walk_e(x, binds, bad, false);
+                    walk_end(end, binds, bad);
+                }
+                Sk::Assert(x) => walk_e(x, binds, bad, false),
+                Sk::Defer(bb, _) | Sk::Block(bb) => walk_b(bb, binds, bad),
+                Sk::Return(v, end, err, parts) => {
+                    if let Some(ve) = v {
+                        walk_e(ve, binds, bad, false);
+                    }
+                    if let Some(ev) = err {
+                        walk_e(ev, binds, bad, false);
+                    }
+                    if let Some(parts) = parts {
+                        for (_, pe) in parts {
+                            walk_e(pe, binds, bad, false);
+                        }
+                    }
+                    walk_end(end, binds, bad);
+                }
+                Sk::If(x, a, e) | Sk::When(x, a, e) => {
+                    walk_e(x, binds, bad, false);
+                    walk_b(a, binds, bad);
+                    if let Some(e) = e {
+                        walk_b(e, binds, bad);
+                    }
+                }
+                Sk::Match(x, arms) => {
+                    walk_e(x, binds, bad, false);
+                    for (pats, bb) in arms {
+                        for p in pats {
+                            match p {
+                                Pat::Case(_, parts) => {
+                                    for (_, bd) in parts {
+                                        let mut names = vec![];
+                                        bd_names(bd, &mut names);
+                                        for n in names {
+                                            *binds.entry(n).or_default() += 1;
+                                        }
+                                    }
+                                }
+                                Pat::Val(es) => {
+                                    for e in es {
+                                        walk_e(e, binds, bad, false);
+                                    }
+                                }
+                                _ => {}
+                            }
+                        }
+                        walk_b(bb, binds, bad);
+                    }
+                }
+                Sk::With(gs, bb, e) => {
+                    for (_, x) in gs {
+                        walk_e(x, binds, bad, false);
+                    }
+                    for (n, _) in gs {
+                        if let Some(n) = n {
+                            *binds.entry(n.to_string()).or_default() += 1;
+                        }
+                    }
+                    walk_b(bb, binds, bad);
+                    if let Some(e) = e {
+                        walk_b(e, binds, bad);
+                    }
+                }
+                Sk::Loop(l) => {
+                    for (_, x) in &l.cl {
+                        walk_e(x, binds, bad, false);
+                    }
+                    if let Some(x) = &l.c {
+                        walk_e(x, binds, bad, false);
+                    }
+                    if let Some(x) = &l.src {
+                        walk_e(x, binds, bad, false);
+                    }
+                    if let Some(bd) = &l.v {
+                        let mut names = vec![];
+                        bd_names(bd, &mut names);
+                        for n in names {
+                            *binds.entry(n).or_default() += 1;
+                        }
+                    }
+                    walk_b(&l.b, binds, bad);
+                    if let Some(bb) = &l.e {
+                        walk_b(bb, binds, bad);
+                    }
+                }
+                Sk::Break(_) | Sk::Continue(_) => {}
+            }
+        }
+    }
+    let _ = f;
+    walk_b(body, &mut binds, &mut bad);
+    binds.into_iter().filter(|(n, c)| *c == 1 && !bad.contains(n)).map(|(n, _)| n).collect()
+}
+
 pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
     let decl = cx.p.d(info.decl).clone_decl();
     let sig_params = info.params.clone();
@@ -590,6 +808,7 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
         pending: vec![HashMap::new()],
         dests: vec![],
         pending_ok: std::collections::HashSet::new(),
+        const_ok: std::collections::HashSet::new(),
         defers: vec![],
         depth: 0,
         loops: vec![],
@@ -615,6 +834,9 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
         err_slots: HashMap::new(),
         entry_end: 0,
         frame_bytes: 0,
+        plant_wide_slots: vec![],
+        life_scopes: vec![vec![]],
+        term_at: None,
         captures: vec![],
         field_index: HashMap::new(),
         inv_places: std::collections::HashSet::new(),
@@ -622,12 +844,13 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
         mut_places: HashMap::new(),
         fn_scopes: vec![],
         fn_dom: None,
-        mutate_inv: std::env::var_os("GAB_MUTATE_INVARIANT").is_some(),
         mutate_alias: std::env::var_os("GAB_MUTATE_ALIAS").is_some(),
     };
     if let Some(body) = &decl.body {
         let ok = pending_lets(&f, body);
         f.pending_ok = ok;
+        let ok = const_read_lets(&f, body);
+        f.const_ok = ok;
     }
     if std::env::var("GAB_DEBUG").is_ok() {
         eprintln!("emit fn {} decl {} {} params=[{}]", info.name, info.decl, decl.name, info.params.iter().map(|x| show(&x.1)).collect::<Vec<_>>().join(","));
@@ -1417,6 +1640,9 @@ pub fn finish_return(f: &mut FnCtx, result: Option<Val>, err: Option<(Ty, String
     if let (Some(slot), Some(prev)) = (&f.measure_slot.clone(), &f.measure_prev.clone()) {
         f.emit(format!("store i64 {prev}, ptr @{slot}"));
     }
+    // Defers ran and the result stands in the out place; every
+    // lifetime ends on this way out.
+    f.life_end_from(0);
     emit_ret(f);
     f.dead = true;
     Ok(())

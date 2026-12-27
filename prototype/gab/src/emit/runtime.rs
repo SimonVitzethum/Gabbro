@@ -8,6 +8,8 @@ declare void @llvm.memcpy.p0.p0.i64(ptr nocapture writeonly, ptr nocapture reado
 declare void @llvm.memmove.p0.p0.i64(ptr nocapture writeonly, ptr nocapture readonly, i64, i1 immarg)
 declare void @llvm.memset.p0.i64(ptr nocapture writeonly, i8, i64, i1 immarg)
 declare void @llvm.experimental.noalias.scope.decl(metadata)
+declare void @llvm.lifetime.start.p0.i64(i64 immarg, ptr nocapture)
+declare void @llvm.lifetime.end.p0.i64(i64 immarg, ptr nocapture)
 declare i32 @memcmp(ptr, ptr, i64)
 declare i64 @strlen(ptr)
 declare void @exit(i32)
@@ -1048,7 +1050,9 @@ ensured:
   %big = icmp ugt i64 %total, 65536
   br i1 %big, label %largecheck, label %small
 small:
-  call void @gab_freelist_arm()
+  ; No freelist arm on this path either (see entry): a non-empty magazine
+  ; was filled by a refill or a small free, and both arm first. The arm's
+  ; fast path costs a call and its prologue on every allocation.
   %tm1 = sub i64 %total, 1
   %lz = call i64 @llvm.ctlz.i64(i64 %tm1, i1 false)
   %bits = sub i64 63, %lz
