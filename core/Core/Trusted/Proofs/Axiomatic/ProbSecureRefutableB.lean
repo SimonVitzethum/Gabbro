@@ -313,9 +313,9 @@ theorem probNoninterferentB_refutable :
       (fun h => (lastExec (fun _ => 0) h).firstAnswer 0) true := by
   intro h
   have hb : ∀ v, (advB v).BlindAtF true (probDecl []) (fun _ => 0) 0 (fun h => (lastExec (fun _ => 0) h).firstAnswer 0) :=
-    fun v _ _ hr hr' _ => advB_match v v hr hr'
+    fun v _ _ hr hr' _ _ => advB_match v v hr hr'
   have hs : (advB 5).SameLowF true (probDecl []) (fun _ => 0) 0 (fun h => (lastExec (fun _ => 0) h).firstAnswer 0)
-      (advB 0) := fun _ _ hr hr' _ => ⟨advB_match 5 0 hr hr', fun _ _ hx => by
+      (advB 0) := fun _ _ hr hr' _ _ => ⟨advB_match 5 0 hr hr', fun _ _ hx => by
         rw [advB_new 5 hr] at hx
         cases hx⟩
   have honce : ∀ v, true = true → (advB v).OncePerAskF true (probDecl []) (fun _ => 0) :=

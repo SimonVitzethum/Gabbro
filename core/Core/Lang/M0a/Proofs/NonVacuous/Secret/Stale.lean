@@ -41,7 +41,8 @@ theorem Spied.stale (S : Solo spyHead spyText) {p : String} {es tl : List (Optio
     (R : Spied (staleHw p) es tl u) : ∃ w ds v, stage.step (refText spyHead spyText) (staleHw p) u
       (some (.spec 0 (u.ctl 0).pc 1 ((staleHw p).timingCell (u.ref.dom 0)) w [.divStale (some 0) 3] ds)) v :=
   ⟨_, _, _, .spec (fun hf => by have h1 := R.alive.2; rw [hf 0 R.alive.1 S.inside] at h1; cases h1) S.inside R.alive.1
-    R.alive.2 rfl (Nat.le_refl 1) (.inl (.divStale (some 0) 3 (R.divides S) (.inl rfl) (.inr (.inr rfl)) rfl rfl .stop))⟩
+    R.alive.2 rfl (Nat.le_refl 1) (.inl (.divStale (some 0) 3 (R.divides S) (.inl rfl) (.inr (.inr rfl)) rfl rfl
+      .stop))⟩
 
 /-- A quotient of `1` leaves another trace than one of `0`. -/
 theorem stale_differs {f : Nat → Nat} {x : Nat} (hx : x = 1) (hf : ∀ v, f v = v % 2 ^ 64) : f x ≠ f 0 := by

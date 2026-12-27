@@ -137,6 +137,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     M.execsB p h x ∧ ¬ Typed x) ∧
   (∃ p os hw tr, ¬ M.accepts p ∧ WellFormedText p ∧ 26 ∉ rowsOfText p ∧ hw.noPhysicalObservation = false ∧
     S.Runs (M.simage p) os hw tr ∧ ¬ S.MemSafe tr (M.simage p)) ∧
+  (∃ p os hw tr k rip nxt t, ¬ M.accepts p ∧ WellFormedText p ∧ 26 ∉ rowsOfText p ∧ hw.noPhysicalObservation = false ∧
+    S.Runs (M.simage p) os hw tr ∧ S.SObs.physCF k rip nxt t ∈ S.observe (M.simage p) hw 0 tr) ∧
   (∃ p h es u, ¬ M.accepts p ∧ WellFormedText p ∧ 27 ∉ rowsOfText p ∧ h.noRestore = false ∧
     ReachesBy (M.step p h) (M.init p) es u ∧ ¬ CryptoHygienic (M.start p) (emitted CEv.emit es)) ∧
   (∃ p h x, ¬ M.accepts p ∧ WellFormedText p ∧ 27 ∉ rowsOfText p ∧ h.noRestore = false ∧

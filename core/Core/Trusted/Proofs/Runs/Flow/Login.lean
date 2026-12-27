@@ -93,7 +93,7 @@ theorem Adversary.sameLow_self {Obs : Type} {fresh : Bool} {u₀ : CSys} {ℓ : 
     {A : Adversary} (hb : A.BlindAtF fresh decl u₀ ℓ obs) (τ : Obs → Nat)
     (ht : ∀ h v, ReachedF fresh decl u₀ A h → toldOf (A h).1 = some v → v = τ (obs h)) :
     A.SameLowF fresh decl u₀ ℓ obs A :=
-  fun h h' hr hr' ho => ⟨hb h h' hr hr' ho, fun x y hx hy => by rw [ht h x hr hx, ht h' y hr' hy, ho]⟩
+  fun h h' hr hr' ho hp => ⟨hb h h' hr hr' ho hp, fun x y hx hy => by rw [ht h x hr hx, ht h' y hr' hy, ho]⟩
 
 /-- The adversary that takes one step and waits from then on. -/
 def oneStep (u₀ : CSys) (ch : Choice) : Adversary
@@ -139,7 +139,7 @@ theorem Adversary.told_erfuellbar {Obs : Type} {fresh : Bool} {u₀ u₁ : CSys}
     (ch := (some (.act c (some (.ctEq c a b x (some v))) vis' d' cell' w' rd'), u')) rfl
   have hb : (oneStep u₀ (some (.act c (some (.ctEq c a b x (some v))) vis' d' cell' w' rd'), u')).BlindAtF
       fresh decl u₀ ℓ obs := by
-    intro h₁ h₂ hr₁ hr₂ ho
+    intro h₁ h₂ hr₁ hr₂ ho _
     rcases hre hr₁ with rfl | ⟨_, rfl⟩ <;> rcases hre hr₂ with rfl | ⟨_, rfl⟩
     · exact ⟨rfl, fun _ _ h1 h2 => Option.some.inj (h1.symm.trans h2), rfl, fun h => (by cases h),
         fun _ _ h1 h2 => Option.some.inj (h1.symm.trans h2), rfl, fun _ _ h1 => by cases h1⟩

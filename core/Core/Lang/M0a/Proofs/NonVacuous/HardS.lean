@@ -56,6 +56,17 @@ theorem hardS_26 : ∃ p os hw tr, ¬ stage.accepts p ∧ WellFormedText p ∧ 2
   exact ⟨_, S.genericOs, { S.shwZero with noPhysicalObservation := false }, _, P.no, P.well, P.hasNot rfl, rfl,
     runs_one (.physObs (a := 0) rfl rfl) rfl, fun h => h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1 0 _ _ _ rfl⟩
 
+/-- What a physical observer reads of the control flow without row 26 is an observation. -/
+theorem hardS_flow : ∃ p os hw tr k rip nxt t, ¬ stage.accepts p ∧ WellFormedText p ∧ 26 ∉ rowsOfText p ∧
+    hw.noPhysicalObservation = false ∧ S.Runs (stage.simage p) os hw tr ∧
+    S.SObs.physCF k rip nxt t ∈ S.observe (stage.simage p) hw 0 tr := by
+  have P : Unrowed [.budget 0 0] storeText := unrowed_of rfl
+  refine ⟨_, S.genericOs, { S.shwZero with noPhysicalObservation := false }, _, 0, _, 0, _, P.no, P.well, P.hasNot rfl,
+    rfl, runs_one (.physObsCF (k := 0) (nxt := 0) rfl rfl rfl) rfl, List.mem_filter.mpr ⟨List.mem_flatMap.mpr
+      ⟨0, .head _, List.mem_append_left _ (List.mem_append_right _ (.head _))⟩, ?_⟩⟩
+  rw [Bool.and_false]
+  rfl
+
 /-- A run in which the host forks the state. -/
 theorem forked (p : String) : S.Runs (stage.simage p) S.genericOs { S.shwZero with noRestore := false }
       [(S.SState.start S.genericOs, .fork)] ∧

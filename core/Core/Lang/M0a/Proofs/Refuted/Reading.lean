@@ -165,7 +165,8 @@ def isPass : Axiomatic.Ev → Bool
 
 /-- Leg `j` of machine B is broken by an execution of a text the checker refuses, on hardware without a fault. -/
 def BrokenB (j : Nat) : Prop := ∃ p h, ¬ stage.accepts p ∧ WellFormedText p ∧ stage.rowsHold p h ∧ h.faults = false ∧
-  h.cpuFaults = false ∧ ∃ x, stage.execsB p h x ∧ ¬ (stage.BList p h x).getD j True
+  h.cpuFaults = false ∧ h.noUndeclaredAccess = true ∧ h.noRestore = true ∧ h.imageIntact = true ∧
+    ∃ x, stage.execsB p h x ∧ ¬ (stage.BList p h x).getD j True
 
 theorem brokenB_pass {j : Nat} (ds : List DeclLine) (ss : List Stmt) (x y : Bool) (ht : testText ds ss = true)
     (h : Solo ds ss → ∃ es u, TestRun ds ss (refHw (refText ds ss) x y) (beginAt ds) es u ∧
@@ -177,7 +178,7 @@ theorem brokenB_pass {j : Nat} (ds : List DeclLine) (ss : List Stmt) (x y : Bool
   have h9 := coupled_fit (hw := refHw (refText ds ss) x y) stage (p := refText ds ss) rfl (by rw [S.init]; exact h5.run)
     (by rw [S.start]; exact h5.kept.keeps) (by rw [S.dom, S.durable]; exact h6) (by rw [S.dom, S.durable]; exact h7)
   rw [S.dom, S.durable] at h9
-  refine ⟨_, _, fun h => ?_, refText_well h1, refHw_rows h1 h3 x y, rfl, rfl, _, h9, h8⟩
+  refine ⟨_, _, fun h => ?_, refText_well h1, refHw_rows h1 h3 x y, rfl, rfl, rfl, rfl, rfl, _, h9, h8⟩
   have h : accepts (refText ds ss) = true := h
   rw [h4] at h
   cases h

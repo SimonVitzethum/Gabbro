@@ -22,7 +22,8 @@ def ZeroWritten (x : Execution) (outside : Ctx → Bool) : Prop :=
 
 /-- What the outside writes is a secret, zero then, or a public input. -/
 theorem zero_written {x : Execution} {outside : Ctx → Bool} {clearance : Ctx → Nat} {ℓ : Nat}
-    {wall : List (Ctx × Nat) → Nat} {iso : Nat → Bool} (hn : ∀ i e, x.event i = some e → i < x.size) (h1 : x.SecretsZero outside clearance ℓ)
+    {wall : List (Ctx × Nat) → Nat} {iso : Nat → Bool} (hn : ∀ i e, x.event i = some e → i < x.size)
+    (h1 : x.SecretsZero outside clearance ℓ)
     (h2 : x.lowInputs outside clearance wall iso ℓ = []) : ZeroWritten x outside := by
   intro i h e a d he ho hk
   by_cases h3 : x.LocAbove i e.loc ℓ
@@ -91,7 +92,8 @@ theorem not_secure (hc : ∀ pc i, (M.code p).instr pc = some i → writesNone i
   obtain ⟨y, h1, h2, -, h3, -, h4, -⟩ := h x hx
   rw [← h4] at ho
   obtain ⟨i, _, _, _, _, h5, h6, h7⟩ := read_shown ho
-  exact hv (h7.symm.trans (execution_zero hc H.simulated h1.1 (zero_written (fun _ _ he => h1.1.2.2.1.lt_size he) h2 (h3.trans hi)) h5 h6))
+  exact hv (h7.symm.trans (execution_zero hc H.simulated h1.1 (zero_written
+    (fun _ _ he => h1.1.2.2.1.lt_size he) h2 (h3.trans hi)) h5 h6))
 
 /-- The runs of a machine as traces of it. -/
 theorem reaches_trace {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop} {u v : Sys} {es : List (Option Ev)}

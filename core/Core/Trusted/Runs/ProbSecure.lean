@@ -50,18 +50,20 @@ def toldOf : Option CEv → Option Nat
   | some (.act _ (some (.ctEq _ _ _ _ told)) ..) => told
   | _ => none
 
-/-- The adversary decides from what the observer sees (`obs`): on histories it reaches with the same
-    observation it makes the same choice. -/
+/-- The adversary decides from what the observer sees (`obs`) and from its own choices so far, as they look at `ℓ` (it
+    goes on after an arrival the observer does not see): on histories the same in both it makes the same choice. -/
 def Adversary.BlindAtF {Obs : Type} (fresh : Bool) (decl : Decl) (u₀ : CSys) (ℓ : Nat) (obs : List Choice → Obs)
     (A : Adversary) : Prop :=
-  ∀ h h', ReachedF fresh decl u₀ A h → ReachedF fresh decl u₀ A h' → obs h = obs h' → PickMatch ℓ (A h) (A h')
+  ∀ h h', ReachedF fresh decl u₀ A h → ReachedF fresh decl u₀ A h' → obs h = obs h' →
+    List.Forall₂ (PickMatch ℓ) h h' → PickMatch ℓ (A h) (A h')
 
-/-- Two adversaries make the same choices on histories they reach with the same observation: they differ only in secret
+/-- Two adversaries make the same choices on histories with the same observation and choices: they differ only in secret
     payloads. The result of a revealed comparison is such a choice where both make one: in the runs of `Hw.simulated`,
     of which the leg speaks, the adversary picks it, whatever the secrets are. -/
 def Adversary.SameLowF {Obs : Type} (fresh : Bool) (decl : Decl) (u₀ : CSys) (ℓ : Nat) (obs : List Choice → Obs)
     (A A' : Adversary) : Prop :=
   ∀ h h', ReachedF fresh decl u₀ A h → ReachedF fresh decl u₀ A' h' → obs h = obs h' →
+    List.Forall₂ (PickMatch ℓ) h h' →
     PickMatch ℓ (A h) (A' h') ∧ ∀ x y, toldOf (A h).1 = some x → toldOf (A' h').1 = some y → x = y
 
 /-- Noninterference in probability at level `ℓ` for observation `obs`: any two valid adversaries deciding

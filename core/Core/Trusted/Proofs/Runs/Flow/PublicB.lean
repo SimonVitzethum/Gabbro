@@ -223,6 +223,16 @@ theorem AdversaryB.sameStep (P : ProgramB E code hw decl device clearance dom0 t
     have := S.last hst hz he he' hp ht (hpub _ x3 _ l1) (hpub _ y3 _ l2)
     exact S.forks.same S.sx S.sy (by rw [he, he', this]) hfr
 
+/-- An event looks like itself. -/
+theorem PickMatchB.same {ℓ : Nat} (x : Execution) (a : Option Ev) : PickMatchB decl ℓ x x a a :=
+  ⟨rfl, fun _ _ h h' => Option.some.inj (h.symm.trans h'), fun _ _ h h' => Option.some.inj (h.symm.trans h'), rfl,
+    fun _ _ => rfl, fun _ _ h h' => Option.some.inj (h.symm.trans h'),
+    fun _ _ _ h h' _ => congrArg Prod.snd (Option.some.inj (h.symm.trans h')), rfl,
+    fun _ _ h h' => Option.some.inj (h.symm.trans h')⟩
+
+theorem SamePicksB.same {ℓ : Nat} (h : List Execution) : SamePicksB decl dom0 ℓ h h :=
+  ⟨rfl, fun k x x' h1 h2 => by cases h1.symm.trans h2; exact PickMatchB.same x _⟩
+
 /-- Where all data is public at `ℓ`, no two adversaries of B that make the same choices there tell anything apart,
     whatever is observed: every choice that is not a secret payload is shown, so the two take the same steps. -/
 theorem probNoninterferentB_public {Obs : Type} (P : ProgramB E code hw decl device clearance dom0 t0 img ua0 dur)
@@ -231,7 +241,7 @@ theorem probNoninterferentB_public {Obs : Type} (P : ProgramB E code hw decl dev
     ProbNoninterferentB E decl dom0 ℓ obs fresh := by
   refine ⟨hpos, fun A A' hA hA' _ _ _ _ hs k T => ?_⟩
   refine expOfG_same (fun h hr hr' => ?_) _ k .nil
-  obtain ⟨h1, h2⟩ := hs h h hr hr' rfl
+  obtain ⟨h1, h2⟩ := hs h h hr hr' rfl (SamePicksB.same h)
   exact AdversaryB.sameStep P hst hz hpub hA hA' hr hr' h1 h2
 
 /-- The premise is satisfiable: every answer has the label zero and no context is of the outside. -/

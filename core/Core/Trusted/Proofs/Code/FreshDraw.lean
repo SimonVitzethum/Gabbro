@@ -389,24 +389,24 @@ theorem blindAtF_congr_noRandom {Obs : Type} {decl : Decl} (h : ∀ q, decl.rand
     (f₁ f₂ : Bool) (u₀ : CSys) (ℓ : Nat) (obs : List Choice → Obs) (A : Adversary) :
     A.BlindAtF f₁ decl u₀ ℓ obs ↔ A.BlindAtF f₂ decl u₀ ℓ obs := by
   constructor
-  · intro hb hh hh' hr hr' ho
+  · intro hb hh hh' hr hr' ho hp
     exact hb hh hh' ((reachedF_congr_noRandom h f₂ f₁ u₀ A hh).1 hr)
-      ((reachedF_congr_noRandom h f₂ f₁ u₀ A hh').1 hr') ho
-  · intro hb hh hh' hr hr' ho
+      ((reachedF_congr_noRandom h f₂ f₁ u₀ A hh').1 hr') ho hp
+  · intro hb hh hh' hr hr' ho hp
     exact hb hh hh' ((reachedF_congr_noRandom h f₁ f₂ u₀ A hh).1 hr)
-      ((reachedF_congr_noRandom h f₁ f₂ u₀ A hh').1 hr') ho
+      ((reachedF_congr_noRandom h f₁ f₂ u₀ A hh').1 hr') ho hp
 
 /-- Without a random declaration, making the same choices is the same under either field. -/
 theorem sameLowF_congr_noRandom {Obs : Type} {decl : Decl} (h : ∀ q, decl.random q = [])
     (f₁ f₂ : Bool) (u₀ : CSys) (ℓ : Nat) (obs : List Choice → Obs) (A A' : Adversary) :
     A.SameLowF f₁ decl u₀ ℓ obs A' ↔ A.SameLowF f₂ decl u₀ ℓ obs A' := by
   constructor
-  · intro hb hh hh' hr hr' ho
+  · intro hb hh hh' hr hr' ho hp
     exact hb hh hh' ((reachedF_congr_noRandom h f₂ f₁ u₀ A hh).1 hr)
-      ((reachedF_congr_noRandom h f₂ f₁ u₀ A' hh').1 hr') ho
-  · intro hb hh hh' hr hr' ho
+      ((reachedF_congr_noRandom h f₂ f₁ u₀ A' hh').1 hr') ho hp
+  · intro hb hh hh' hr hr' ho hp
     exact hb hh hh' ((reachedF_congr_noRandom h f₁ f₂ u₀ A hh).1 hr)
-      ((reachedF_congr_noRandom h f₁ f₂ u₀ A' hh').1 hr') ho
+      ((reachedF_congr_noRandom h f₁ f₂ u₀ A' hh').1 hr') ho hp
 
 /-- Without a random declaration the reached chains over B are the same under either field. -/
 theorem reachedBF_congr_noRandom {decl : Decl} (h : ∀ q, decl.random q = [])
