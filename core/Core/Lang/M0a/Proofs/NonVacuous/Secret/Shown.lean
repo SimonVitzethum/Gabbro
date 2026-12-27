@@ -16,7 +16,8 @@ open Gabbro.Core.Ref Gabbro.Core.Goal Gabbro.Core.AB
 variable {h : Hw} {es tl : List (Option CEv)} {u : CSys}
 
 /-- The write of the party comes at the ninth event. -/
-theorem Spied.outer_at (R : Spied h es tl u) {i : Nat} {e : Axiomatic.Ev} (he : (readOf spyHead (es ++ tl)).event i = some e)
+theorem Spied.outer_at (R : Spied h es tl u) {i : Nat} {e : Axiomatic.Ev}
+    (he : (readOf spyHead (es ++ tl)).event i = some e)
     (ho : isOuter e = true) : i = 8 := by
   rcases Nat.lt_trichotomy i 8 with h1 | h1 | h1
   · have h2 := List.any_eq_false.mp R.before e (List.mem_of_getElem? (i := i) ((List.getElem?_take_of_lt h1).trans he))
@@ -122,7 +123,8 @@ theorem spy_leaks (S : Solo spyHead spyText) (hh : SpyHw h) :
   obtain ⟨es, u, R⟩ := spied S hh
   replace R := R [] (.inl rfl)
   have W : TestRun spyHead spyText h (beginAt spyHead) (es ++ []) u := (List.append_nil es).symm ▸ R.run
-  obtain ⟨t, h2⟩ := R.shown (hw := h) (conf := h.confined) (clearance := (stage.decl (refText spyHead spyText)).clearance)
+  obtain ⟨t, h2⟩ := R.shown (hw := h) (conf := h.confined)
+    (clearance := (stage.decl (refText spyHead spyText)).clearance)
     (release := (stage.decl (refText spyHead spyText)).release)
     (chan := (stage.decl (refText spyHead spyText)).channelLevel) (iso := h.isolated) S.inside (spy_level S)
   refine ⟨not_secureA (spy_none S) hh.shut (fun a => by rw [S.init]; rfl) (by rw [S.init]; exact W.run)

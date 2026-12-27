@@ -93,12 +93,15 @@ structure Spied (h : Hw) (es tl : List (Option CEv)) (u : CSys) : Prop where
   reg : (u.ctl 0).reg 3 = 1 ∧ (u.ctl 0).lab 3 = 1
   alive : u.ref.started 0 = true ∧ u.ref.ended 0 = false
   low : (readRun (State.empty (fun _ => 0) (durableIn spyHead)) [] (emitted CEv.emit (es ++ tl))).any spyLoud = false
-  before : ((readRun (State.empty (fun _ => 0) (durableIn spyHead)) [] (emitted CEv.emit (es ++ tl))).take 8).any isOuter =
-    false
-  after : ((readRun (State.empty (fun _ => 0) (durableIn spyHead)) [] (emitted CEv.emit (es ++ tl))).drop 9).any isOuter = false
+  before :
+    ((readRun (State.empty (fun _ => 0) (durableIn spyHead)) [] (emitted CEv.emit (es ++ tl))).take 8).any isOuter =
+      false
+  after :
+    ((readRun (State.empty (fun _ => 0) (durableIn spyHead)) [] (emitted CEv.emit (es ++ tl))).drop 9).any isOuter =
+      false
   made : ∃ o p d ly q, (readOf spyHead (es ++ tl)).event 2 = some (.alloc 0 0 1 0 o 1 .data p d ly q)
-  seen : ∃ hd e a d, (readOf spyHead (es ++ tl)).event 9 = some (.access hd e a d) ∧ e.ctx = 0 ∧ e.kind = .read ∧ e.loc = 0 ∧
-    e.value = 1
+  seen : ∃ hd e a d, (readOf spyHead (es ++ tl)).event 9 = some (.access hd e a d) ∧ e.ctx = 0 ∧ e.kind = .read ∧
+    e.loc = 0 ∧ e.value = 1
   long : 9 < (readOf spyHead (es ++ tl)).size
   confined : Axiomatic.Confined (readOf spyHead (es ++ tl)) ∧ Axiomatic.SharesConfined (readOf spyHead (es ++ tl))
 
@@ -114,7 +117,8 @@ theorem spied (S : Solo spyHead spyText) (hh : SpyHw h) : ∃ es u, ∀ tl, AtMo
     ⟨es, u, fun tl ht => h3 tl ht h2⟩
   refine ⟨_, _, S.spies hh rfl rfl rfl rfl (.const ..) (stepMild rfl) nofun <|
       S.spies hh rfl rfl rfl rfl
-        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => Nat.zero_mod _) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
+        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => Nat.zero_mod _) nofun nofun
+          (Nat.le_of_ble_eq_true rfl) nofun)
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) nofun <|
       S.spies hh rfl rfl rfl rfl (.share ..)
         (stepKept ⟨⟨.head _, _, rfl, rfl, rfl⟩, trivial, trivial, ⟨.head _, _, rfl, rfl, rfl⟩, trivial, trivial,
