@@ -33,8 +33,18 @@ def FreesFrom (c f base : Nat) : Prop :=
   c < f ∧ (tr.op img f = some (.finishRegion base true) ∨ tr.op img f = some (.finishPrivate base)) ∧
     ∀ m s l, c < m → m < f → ¬ Allocates tr img m base s l
 
+/-- The access at `i` writes zero into a region revoked before it and not given back yet, by a thread that held it with
+    the right to write at the revoke: it overwrites what a party left there, before the memory is used again (as an
+    erasure of a revoked cell on A and B). -/
+def Wipes (i : Nat) (a : SAccess) : Prop :=
+  a.writes = true ∧ a.value = 0 ∧ a.addr % 8 = 0 ∧ ∃ c base size label r, Allocates tr img c base size label ∧
+    base ≤ a.addr ∧ a.addr + 8 ≤ base + size ∧ Mapped tr img c ∧ tr.op img r = some (.revoke base) ∧ SHb tr img r i ∧
+    ¬ CrashBetween tr r i ∧ LiveAt tr img c r ∧ HoldsWith tr img a.thread base r true ∧
+    ∀ m, r < m → m < i → tr.op img m ≠ some (.finishRegion base true)
+
 /-- Memory safety on S: every access lies inside a live, mapped region its thread holds, a write one it holds with the
-    right to write (as A's and B's write right), or works on a lock in the words of that lock (`OnLock`); the memory a
+    right to write (as A's and B's write right), or works on a lock in the words of that lock (`OnLock`), or wipes a
+    revoked region (`Wipes`); the memory a
     call reads or the operating system stores into likewise
     (neither a key region, kind `1`); a flush flushes a line of a held live region; a new region outside the durable
     region reads zero as every thread of the state sees memory, where no fault hit it in this start (as A's fresh
@@ -70,7 +80,7 @@ def MemSafe : Prop :=
     img.decl.durable = some (b, m) → a < 8 * b + 8 * m → 8 * b < a + len → a = 8 * b ∧ len = 8 * m) ∧
   (∀ i a, tr.access img i = some a → (∃ c base size label, Allocates tr img c base size label ∧
     base ≤ a.addr ∧ a.addr + 8 ≤ base + size ∧ LiveAt tr img c i ∧ Mapped tr img c ∧
-    HoldsWith tr img a.thread base i a.writes) ∨ OnLock tr img i a) ∧
+    HoldsWith tr img a.thread base i a.writes) ∨ OnLock tr img i a ∨ Wipes tr img i a) ∧
   (∀ i s k n args r ps a len, tr[i]? = some (s, SEv.call k n args r ps) →
     ∀ w, (img.io.reads n args = some (a, len) ∧ w = false ∨ img.io.fills n args = some (a, len) ∧ w = true) →
     0 < len → ∃ c base size label kind purpose ly, tr.op img c = some (.alloc base size label kind purpose ly) ∧ kind ≠
@@ -274,7 +284,8 @@ def ZeroDurable (z a i : Nat) : Prop :=
 /-- Erasure on S. When a region ends, private memory included, every secret word stored in it since its allocation, and
     in the durable region ever, was
     overwritten with zero before the end, in happens-before, as A and B ask at every end of a cell: what the program
-    unmaps, maps again or leaves to the host at its exit holds none. A store that itself writes zero is its own
+    unmaps, maps again or leaves to the host at its exit holds none; and before a region of a label above zero gives its
+    memory back, what an outside party wrote into it is overwritten too. A store that itself writes zero is its own
     overwrite, however secret the control it stands under; a run in which it writes another value owes one. When a
     thread exits by its own call, its registers and flags hold no secret (the quotient is shared by the threads:
     `Secure` compares what is sampled of it).
@@ -291,6 +302,11 @@ def Erasure (s : SState) : Prop :=
     (∀ m s' l', c < m → m < f → ¬ Allocates tr img m base s' l') → ∀ w k a, w < f → StoresSecret tr img w k a →
       c < w ∨ InDurable img a → base ≤ a → a < base + size → ∃ z b, tr.access img z = some b ∧ b.writes = true ∧
         b.value = 0 ∧ b.addr = a ∧ (z = w ∨ SHb tr img w z) ∧ SHb tr img z f ∧ ZeroDurable tr img z a f) ∧
+  (∀ f base c size label, tr.op img f = some (.finishRegion base true) → Allocates tr img c base size label → c < f →
+    (∀ m s' l', c < m → m < f → ¬ Allocates tr img m base s' l') → 0 < label →
+    ∀ w st party a v, tr[w]? = some (st, SEv.outside party a v) → c < w → w < f → base ≤ a → a < base + size →
+      ∃ z b, tr.access img z = some b ∧ b.writes = true ∧ b.value = 0 ∧ b.addr ≤ a ∧ a < b.addr + 8 ∧ w < z ∧
+        SHb tr img z f) ∧
   (∀ (i : Nat) (st : SState) k n args r ps, tr[i]? = some (st, SEv.call k n args r ps) →
     tr.ends i k ∨ tr.endsEnd s i k →
     (∀ q, (tr.taint img i).reg k q % 2 ^ 64 = 0) ∧ (tr.taint img i).flag k % 2 ^ 64 = 0) ∧
@@ -397,11 +413,12 @@ def AskProvenance : Prop :=
     ∃ j l, j < i ∧ tr.input img j k q l v ∧ ¬ CrashBetween tr j i
 
 /-- Typed memory on S, as A's and B's: every access reads or writes a whole slot of the layout of the live region
-    it lies in (eight bytes at an offset the layout lists), or a word of a lock (`OnLock`). -/
+    it lies in (eight bytes at an offset the layout lists), or a word of a lock (`OnLock`), or wipes a revoked region
+    (`Wipes`). -/
 def Typed : Prop :=
   ∀ i a, tr.access img i = some a → (∃ c base size label kind purpose ly,
     tr.op img c = some (.alloc base size label kind purpose ly) ∧ base ≤ a.addr ∧ a.addr + 8 ≤ base + size ∧
-    LiveAt tr img c i ∧ (a.addr - base, 8) ∈ ly ∧ a.addr % 8 = 0) ∨ OnLock tr img i a
+    LiveAt tr img c i ∧ (a.addr - base, 8) ∈ ly ∧ a.addr % 8 = 0) ∨ OnLock tr img i a ∨ Wipes tr img i a
 
 /-- The guarantees of a run of a compiled program on S, ending in state `s`. -/
 structure Guarantees (s : SState) : Prop where

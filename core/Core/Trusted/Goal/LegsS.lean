@@ -240,9 +240,10 @@ def CodeModel.AsksAsA (M : CodeModel) (p : String) (tr : S.STrace) (es : List (O
       answersIn seen c q < asksOpen (emitted CEv.emit (es.take m)) c q
 /-- The run of A along `es` to `u` explains the trace `tr` of S that ends in `s`: no more words hit by faults of memory,
     the same faults of registers, the same exchanges with the outside in the same order, the same marked operations of
-    each context, the same contexts started and ended, and every question S asks (`AsksAsA`). -/
-def CodeModel.Matches (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState) (es : List (Option CEv))
-    (u : CSys) : Prop :=
+    each context, the same contexts started and ended, every question S asks (`AsksAsA`), and every byte a party reads
+    or writes in memory it shares with the program, at the same place, in the order of that party. -/
+def CodeModel.Matches (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState) (u₀ : CSys)
+    (es : List (Option CEv)) (u : CSys) : Prop :=
   ((emitted CEv.emit es).filter (fun r => match r with | .fault .. => true | _ => false)).length ≤
     (tr.filter fun q => match q.2 with | .fault .. => true | _ => false).length ∧
   (es.filterMap fun e => match e with
@@ -255,7 +256,9 @@ def CodeModel.Matches (M : CodeModel) (p : String) (tr : S.STrace) (s : S.SState
     (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
   (∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
     sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧
-  M.EndRel p tr s u ∧ M.AsksAsA p tr es
+  M.EndRel p tr s u ∧ M.AsksAsA p tr es ∧
+  ∀ party, (M.decl p).outside party = true ∨ (M.sdeclOf p).device party = true →
+    List.Forall₂ ExplainsByte (sPartySees (M.simage p) tr party) (aPartySees u₀.ref (emitted CEv.emit es) party)
 /-- On the fair infinite run `st`, `lb` of S the thread `k` of context `c` neither ends nor shows anything from step `n`
     on: it waits at an input call the host never answers, looks for an answer again and again, or computes. -/
 def CodeModel.StandsStillS (M : CodeModel) (p : String) (os : S.Os) (hw : S.SHw) (st : Nat → S.SState)
@@ -276,7 +279,8 @@ def CodeModel.MayStandStill (M : CodeModel) (p : String) (hw : S.SHw) (st : Nat 
     IsInfRun (M.code p) (M.decl p) h (M.initOn p (st 0)) state label ∧
     (∀ d, (M.sdeclOf p).device d = false → (∀ i, ∃ j, i ≤ j ∧ Enabled (M.code p) (M.decl p) h (state j) d) →
       ∀ i, ∃ j, i ≤ j ∧ ActsAt label j d) ∧
-    (∀ j, ∃ m i, j ≤ m ∧ j ≤ i ∧ M.Matches p (S.prefixOf st lb m) (st m) ((List.range i).map label) (state i)) ∧
+    (∀ j, ∃ m i, j ≤ m ∧ j ≤ i ∧
+      M.Matches p (S.prefixOf st lb m) (st m) (M.initOn p (st 0)) ((List.range i).map label) (state i)) ∧
     ∀ i, n' ≤ i → (state i).ref.started c = true ∧ (state i).ref.ended c = false ∧
       aShown ((List.range i).map label) c = sShown (M.simage p) (S.prefixOf st lb n) c
 /-- A thread of S stands still for ever only where the context of A may. An image that waits where the program asks a
@@ -286,9 +290,10 @@ def CodeModel.StallsAsA (M : CodeModel) (p : String) : Prop :=
 /-- `p` runs on S as meant, from every content of its durable region, the same in both runs (`initOn`): every S run
     (contract-keeping OS, row-admitted hardware) exchanges with the outside, in one order context by context, what some
     A run does, each program context realises the same marked operations in order (ends/domains tied by `EndRel`), and
-    no thread asks what its context did not (`Matches`). Plain memory behaviour between marks is not tied (no
+    no thread asks what its context did not (`Matches`). Memory is tied where a party reads or writes it (`ExplainsByte`
+    forward, byte equality backward), not elsewhere between marks (no
     register/PC/memory correspondence yet), and a thread stands still for ever only where A's context may (`StallsAsA`).
-    Forward: outside-step values untied (backward demands byte equality); host-call stores tied. An S trap has no A
+    Host-call stores are tied. An S trap has no A
     image, so forward runs have none. (Full discussion in PERFECT-MODEL §7.) -/
 def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
   (∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw (S.SState.start os) tr s →
@@ -299,7 +304,7 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
       h.faults = hw.faults ∧
       h.cpuFaults = hw.cpuFaults ∧ hw.pageBytes = 8 * h.pageWords ∧
       ReachesBy (M.step p h) (M.initOn p (S.SState.start os)) es u ∧
-      M.Matches p tr s es u) ∧
+      M.Matches p tr s (M.initOn p (S.SState.start os)) es u) ∧
   (∀ w h es u, (∀ l, w l < 2 ^ 64) → M.rowsHold p h → ReachesBy (M.step p h) (M.initFrom p w) es u →
     WithinEnvelope (M.decl p) es →
     M.AnswersAsked p h (M.initFrom p w) es u →
@@ -315,7 +320,8 @@ def CodeModel.SRealises (M : CodeModel) (p : String) : Prop :=
       S.exchangesAll (M.simage p) tr =
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p).device e.1) ∧
       (∀ party, (M.decl p).outside party = true ∨ (M.sdeclOf p).device party = true →
-        sOutsideBytes tr party = (aOutsideWrites (emitted CEv.emit es) party).flatMap wordBytes) ∧
+        sPartySees (M.simage p) tr party =
+          (aPartySees (M.initFrom p w).ref (emitted CEv.emit es) party).flatMap PartyAccess.bytes) ∧
       (∀ c, (M.decl p).outside c = false → (M.sdeclOf p).device c = false →
         sMarksOf (M.simage p) tr c = aMarksOf (emitted CEv.emit es) c) ∧ M.EndRel p tr s u) ∧
   (Code.ScOnly (M.code p) → ∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw →

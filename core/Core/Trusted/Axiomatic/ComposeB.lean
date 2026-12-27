@@ -163,14 +163,15 @@ def SysChainB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (a
     ∃ k, k < n ∧ (xs t k).Extends (xs (t + 1) k) ∧ (xs (t + 1) k).size = (xs t k).size + 1 ∧
       ∀ k', k' ≠ k → xs (t + 1) k' = xs t k'
 /-- Context `c` of program `k` can act next in the system: some system execution extends `xs` by one action of
-    `c` in program `k` alone, keeping every delivery. -/
+    `c` in program `k` alone, or by the touch its last instruction still owes (as `EnabledB`), keeping every
+    delivery. -/
 def EnabledSysB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (auth : Nat → Bool) (n : Nat)
     (w : Wiring) (xs : Nat → Execution)
     (dlv : DlvB) (k : Nat) (c : Ctx) : Prop :=
   ∃ ys dlv' e, SysExecB E qlabel auth n w ys dlv' ∧
     (∀ k i j, dlv k i j = true → dlv' k i j = true) ∧
     (xs k).Extends (ys k) ∧ (ys k).size = (xs k).size + 1 ∧ (∀ k', k' ≠ k → ys k' = xs k') ∧
-    (ys k).event (xs k).size = some e ∧ e.ctx = c ∧ e.acts = true
+    (ys k).event (xs k).size = some e ∧ e.ctx = c ∧ (e.acts = true ∨ ∃ cell w, e = .touch c cell w)
 /-- A strongly fair chain of system executions: a context that can act again and again does act again and
     again. -/
 def FairSysChainB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (auth : Nat → Bool) (n : Nat)
@@ -180,7 +181,8 @@ def FairSysChainB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat
   (∀ k, k < n → LinesKept (fun t => xs t k) (delivers k) (delivered k)) ∧
   ∀ k c, k < n → (delivers k c = false ∨ delivered k = true) →
     (∀ t, ∃ t', t ≤ t' ∧ EnabledSysB E qlabel auth n w (xs t') (dlvs t') k c) →
-    ∀ t, ∃ t' e, t ≤ t' ∧ (xs (t' + 1) k).event (xs t' k).size = some e ∧ e.ctx = c ∧ e.acts = true
+    ∀ t, ∃ t' e, t ≤ t' ∧ (xs (t' + 1) k).event (xs t' k).size = some e ∧ e.ctx = c ∧
+      (e.acts = true ∨ ∃ cell w, e = .touch c cell w)
 /-- A chain of system executions is fair (`SystemFairB`): it is a strongly fair chain (`FairSysChainB`). On B there is
     no delivery duty in fairness: a loss is the absence of every delivery of the send in the chain, a fair network
     outcome here (as the discard is on A, where loss is its own step and `BufferFair` does require delivery or that

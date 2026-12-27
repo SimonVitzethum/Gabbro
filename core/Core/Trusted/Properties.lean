@@ -114,7 +114,7 @@ def memorySafeAt (s : State) : Step → Prop
   | .crypto c key nonce .. => Usable s c key ∧ ∀ n, nonce = some n → ∃ ncap, Usable s c ncap ∧ ncap.loc = n
   | .wrap c key dest => Usable s c key ∧ ∃ cell, s.cells dest = some cell ∧ cell.state = .live ∧ 0 < cell.size ∧
       cell.exec = false ∧ ∃ dcap, Usable s c dcap ∧ dcap.loc = dest ∧ dcap.write = true
-  | .erase c via => Usable s c via ∧ via.write = true
+  | .erase c via => (Usable s c via ∨ Reclaims s via) ∧ via.write = true
   | .persist c via => Usable s c via
   | .revoke c via shp => Usable s c via
   | .protect c via _ => Usable s c via

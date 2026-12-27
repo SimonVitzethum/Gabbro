@@ -68,16 +68,17 @@ def Execution.detects (x : Execution) (p : Option Nat) (i : Nat) : Bool :=
     | _ => false
   | _, _ => false
 
-/-- The events of context `c` in program order, read through `f`, before it first detects a fault (all of
-    them when it detects none). -/
+/-- The events of context `c` in program order, read through `f`, before any context first detects a fault (all of
+    them when none does). -/
 def Execution.BeforeDetection (x : Execution) (f : Ev → Ev) (c : Ctx) (p : Option Nat) (es : List Ev) : Prop :=
   ∃ is : List Nat, is.Pairwise x.po ∧
     (∀ i, i ∈ is ↔ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false ∧ e.timing = false) ∧
-    (is.takeWhile fun i => !x.detects p i).map (fun i => (x.event i).map f) = es.map some
+    (is.takeWhile fun i => !(List.range (i + 1)).any fun j => x.detects p j).map (fun i => (x.event i).map f) =
+      es.map some
 
-/-- The last step at which some context detects a fault at the point `p`, if any. -/
-def Execution.lastDetection (x : Execution) (p : Option Nat) : Option Nat :=
-  ((List.range x.size).filter fun i => x.detects p i).getLast?
+/-- The first step at which some context detects a fault at the point `p`, if any. -/
+def Execution.firstDetection (x : Execution) (p : Option Nat) : Option Nat :=
+  (List.range x.size).find? fun i => x.detects p i
 
 /-- The steps environment/hardware choose in an execution up to step `n` (`n` none = all), but its memory
 faults, untimed, in order: crashes, register faults (no program address — the program decides it), outside
@@ -101,21 +102,22 @@ def Execution.envUpTo (x : Execution) (outside : Ctx → Bool) (n : Option Nat) 
 /-- Faults of memory are masked: every execution in `E` with at most `k` memory faults has a fault-free
 execution in `E` (register faults fixed to those of the faulty execution by `envUpTo`, not masked) in which
 every context received/sent/passed/created/ended/erased/persisted/spawned/joined/forced-out/switched/
-ended/wrapped/operated/compared/protected/locked/wrote as it did, in the same order of those events: exactly when it
-detected no fault, at least those before detection at point `p` when it detected one; with `p` none, faults
-are corrected undetected. After detection a context follows its own fault logic under every other guarantee.
+ended/wrapped/operated/compared/protected/locked/wrote as it did, in the same order of those events: exactly when no
+context detected a fault, at least those before the first detection of any context at point `p` when one did; with `p`
+none, faults are corrected undetected. After it the contexts, which may have told each other, follow the fault logic of
+the program under every other guarantee.
 `p` is a memory-fault detection only (no fault-free execution marks it). The comparison execution has
-exactly `envUpTo`'s other environment/hardware choices (to the last detection), inventing none. -/
+exactly `envUpTo`'s other environment/hardware choices (to that detection), inventing none. -/
 def FaultsMasked (E : Execution → Prop) (outside : Ctx → Bool) (k : Nat) (p : Option Nat) : Prop :=
   (∀ pt, p = some pt → ∀ y, E y → (∀ i l v, y.event i ≠ some (.fault l v)) → ∀ i c, y.event i ≠ some (.mark c pt)) ∧
   ∀ x, E x → x.FaultsAtMost k → ∃ y, E y ∧ (∀ i l v, y.event i ≠ some (.fault l v)) ∧
-    (match x.lastDetection p with
+    (match x.firstDetection p with
       | some n => x.envUpTo outside (some n) <+: y.envUpTo outside none
       | none => y.envUpTo outside none = x.envUpTo outside none) ∧
     ∀ c es es', x.BeforeDetection Ev.untimed c p es → y.ThreadIs Ev.untimed c es' →
       es.filter (fun e => e.isSend || e.isRecv || e.isAccessWrite || e.isEffect) <+:
         es'.filter (fun e => e.isSend || e.isRecv || e.isAccessWrite || e.isEffect) ∧
-      ((∀ i e, x.detects p i = true → x.event i = some e → e.ctx ≠ c) →
+      ((∀ i, x.detects p i = false) →
         es.filter (fun e => e.isSend || e.isRecv || e.isAccessWrite || e.isEffect) =
           es'.filter (fun e => e.isSend || e.isRecv || e.isAccessWrite || e.isEffect))
 

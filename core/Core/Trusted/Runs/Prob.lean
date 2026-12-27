@@ -275,16 +275,10 @@ def answersBut (q : Nat) (h : List Choice) : List (Ctx × Msg) :=
     | some (.env (.recv c m)) => if m.qid = q then none else some (c, m)
     | _ => none
 
-/-- The answers that arrived in the history. -/
-def answersAll (h : List Choice) : Nat :=
-  (h.filter fun ch => match ch.1 with
-    | some (.env (.recv _ _)) => true
-    | _ => false).length
-
-/-- The payload of the first answer to question `q` in the history. -/
-def firstAnswer (q : Nat) (h : List Choice) : Option Nat :=
-  h.findSome? fun ch => match ch.1 with
-    | some (.env (.recv _ m)) => if m.qid = q then some m.payload else none
+/-- The answers that arrived in the history, each with its question. -/
+def answered (h : List Choice) : List (Nat × Nat) :=
+  h.filterMap fun ch => match ch.1 with
+    | some (.env (.recv _ m)) => some (m.qid, m.payload)
     | _ => none
 
 /-- Context `c` can progress in `u`: some continuation of `u` by steps of A, taking no crash, fault or
@@ -347,9 +341,9 @@ def ProbGuarantees (code : Code) (decl : Decl) (hw : Hw) (u₀ : CSys) (ℓ : Na
             enabledChanges code decl hw u₀ ℓ h)) k) ∧
     (∀ q p r b, decl.guess q = some (p, r, b) → kept → decl.random q ≠ [] → A.BlindF hw.freshRandom code decl hw u₀ ℓ →
       ∀ (G : (List (Option CEv) × List (Ctx × Nat × Nat × Nat) × List ((Nat → Option Nat) × Nat) × List Nat) ×
-          List ((Ctx → Prop) × Nat) → Nat) k,
-        probOfF hw.freshRandom decl u₀ A (fun h => answersAll h ≤ b ∧
-          firstAnswer q h =
+          List ((Ctx → Prop) × Nat) → Nat) j k,
+        probOfF hw.freshRandom decl u₀ A (fun h => (answersFrom q j (answered h)).length ≤ b ∧
+          answerAt q j (answered h) =
             some (G (advView decl hw h, enabledChanges code decl hw u₀ ℓ h))) k ≤ (p : ℚ) / r)
 
 end Gabbro.Core.Ref
