@@ -105,8 +105,8 @@ public import Core.Lang.M0a.Proofs.Refuted.ListA3
 public import Core.Lang.M0a.Proofs.Refuted.ListB4
 public import Core.Lang.M0a.Proofs.NonVacuous.Pins
 public import Core.Lang.M0a.Proofs.NonVacuous.Ill
-public import Core.Lang.M0a.Proofs.NonVacuous.HardA
-public import Core.Lang.M0a.Proofs.NonVacuous.HardS2
+public import Core.Lang.M0a.Proofs.NonVacuous.Hard.A
+public import Core.Lang.M0a.Proofs.NonVacuous.Hard.S2
 public import Core.Lang.M0a.Proofs.NonVacuous.Drains
 public import Core.Lang.M0a.Proofs.NonVacuous.Legs
 public import Core.Lang.M0a.Proofs.NonVacuous.Open
@@ -114,4 +114,6 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Hidden
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.Queued
 public import Core.Lang.M0a.Proofs.NonVacuous.Prob.Asked
 public import Core.Lang.M0a.Proofs.NonVacuous.Secret.Stale
+public import Core.Lang.M0a.Proofs.NonVacuous.Tidy.Runs
+public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Events
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.All

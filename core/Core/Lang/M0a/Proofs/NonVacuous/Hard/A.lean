@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.NonVacuous.HardB2
+public import Core.Lang.M0a.Proofs.NonVacuous.Hard.B2
 public import Core.Lang.M0a.Proofs.Refuted.ListA
 
 /-

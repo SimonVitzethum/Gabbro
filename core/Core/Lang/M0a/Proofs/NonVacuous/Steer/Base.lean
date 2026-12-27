@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.NonVacuous.HardS2
+public import Core.Lang.M0a.Proofs.NonVacuous.Hard.S2
 public import Core.Lang.M0a.Proofs.NonVacuous.Named
 public import Core.Lang.M0a.Proofs.Goal.Assembly
 
@@ -50,9 +50,13 @@ theorem On.put {t' : S.Thread} {b : Nat} (U : On s t a) (h1 : t'.done = t.done) 
 theorem on_start (os : S.Os) : On (S.SState.start os) (S.Thread.start os.startRegs os.startFlags) 0 :=
   ⟨rfl, rfl, rfl, rfl, rfl, Nat.zero_le _⟩
 
+theorem On.leap {hw : S.SHw} (hf : hw.cpuFaults = true) (U : On s t a) (r : S.GReg) {v b : Nat} (hv : v < 2 ^ 64)
+    (hb : b < 2 ^ 64) : S.SStep img.code os hw s (.glitchPc 0 r v b flat) (putT s (jumped t r v b)) :=
+  .glitchPc (.inl hf) hv hb U.first U.runs U.awake U.calm
+
 theorem On.jump {cr fa un re : Bool} (U : On s t a) (r : S.GReg) {v b : Nat} (hv : v < 2 ^ 64) (hb : b < 2 ^ 64) :
     S.SStep img.code os (someHw cr fa true un re) s (.glitchPc 0 r v b flat) (putT s (jumped t r v b)) :=
-  .glitchPc (.inl rfl) hv hb U.first U.runs U.awake U.calm
+  U.leap rfl r hv hb
 
 theorem On.jumped (U : On s t a) (r : S.GReg) (v b : Nat) : On (putT s (jumped t r v b)) (jumped t r v b) b :=
   U.put rfl rfl rfl U.room
@@ -211,8 +215,8 @@ theorem SRefuted.of_run {p : String} (L : Driven p) {tr : S.STrace} {s : S.SStat
   exact runs_list G H j
 
 /-- No step of a party outside. -/
-theorem inner_keeps {tr : S.STrace} {img : S.SImage} (hi : (tr.all fun q => innerEv q.2) = true) :
-    S.OutsideKeeps tr img looseHw looseHw.confined := by
+theorem inner_keeps {tr : S.STrace} {img : S.SImage} {hw : S.SHw} (hi : (tr.all fun q => innerEv q.2) = true) :
+    S.OutsideKeeps tr img hw hw.confined := by
   have hn : ∀ {i : Nat} {s : S.SState} {e : S.SEv}, tr[i]? = some (s, e) → innerEv e = true := fun hj =>
     List.all_eq_true.mp hi _ (List.mem_of_getElem? hj)
   exact ⟨fun _ _ _ _ _ hj => Bool.noConfusion (hn hj), fun _ _ _ _ hj => Bool.noConfusion (hn hj)⟩

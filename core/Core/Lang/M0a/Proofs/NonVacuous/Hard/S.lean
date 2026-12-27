@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.NonVacuous.Hard
+public import Core.Lang.M0a.Proofs.NonVacuous.Hard.Base
 public import Core.Lang.M0a.Proofs.Image.Program
 public import Core.Lang.M0a.Proofs.Decls.Accepted
 public import Core.Trusted.Proofs.Platform.S.Contract
