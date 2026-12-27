@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.NonVacuous.SteerSteps
+public import Core.Lang.M0a.Proofs.NonVacuous.Steer.Steps
 
 /-
   Legs of the list of a run on S that fail at a system call faults steer to: a message no protocol and no channel
@@ -132,7 +132,7 @@ theorem On.second (U : On s t a) (hn : t.reg .rax = 3) (hs : ∀ j, s.threads (j
 /-- The first thread starts another one at the address `e`. -/
 theorem started {e : Nat} (na : a < 2 ^ 64) (ne : e < 2 ^ 64) (hc : (stage.simage p).code a = some .syscall) :
     ∃ s₀ s₁ s₂ s₃ args, S.SRun (stage.simage p) (textHost p) looseHw (S.SState.start (textHost p))
-      [(s₀, .glitch 0 .rdi e), (s₁, .glitchPc 0 .rax 3 a flat), (s₂, .call 0 3 args 1 []), (s₃, .hwFlip 0 0)] s₃ ∧
+      [(s₀, .glitch 0 .rdi e), (s₁, .glitchPc 0 .rax 3 a flat), (s₂, .call 0 3 args 1 []), (s₃, .hwFlip 18 0)] s₃ ∧
       s₂.threads 1 = none ∧ ∃ u, s₃.threads 1 = some u ∧ u.entry = (e, 0) := by
   have h3 : 3 < 2 ^ 64 := small_word (Nat.le_of_ble_eq_true rfl)
   have U := (on_start (textHost p)).turned .rdi e
@@ -143,7 +143,7 @@ theorem started {e : Nat} (na : a < 2 ^ 64) (ne : e < 2 ^ 64) (hc : (stage.simag
   obtain ⟨u, hu, he⟩ := V.second (p := p) hn fun _ => rfl
   rw [hx, hz] at he
   exact ⟨_, _, _, _, _, .cons ((on_start _).turn .rdi ne) (.cons (U.jump .rax h3 na)
-    (.cons (V.spawn hc hn rfl fun _ => rfl) (.cons (.hwFlip (.inl rfl)) (.nil _)))), rfl, u, hu, he⟩
+    (.cons (V.spawn hc hn rfl fun _ => rfl) (.cons (.hwFlip (.inr ⟨rfl, rfl⟩)) (.nil _)))), rfl, u, hu, he⟩
 
 /-- A thread no context of the text names. -/
 theorem steer_ctxKnown (L : Driven p) (na : a < 2 ^ 64) (hc : (stage.simage p).code a = some .syscall) {e : Nat}

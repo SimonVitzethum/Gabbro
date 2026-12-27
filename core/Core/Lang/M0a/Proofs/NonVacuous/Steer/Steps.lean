@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.NonVacuous.SteerMarks
+public import Core.Lang.M0a.Proofs.NonVacuous.Steer.Marks
 public import Core.Lang.M0a.Proofs.Image.Compare.Follow
 
 /-

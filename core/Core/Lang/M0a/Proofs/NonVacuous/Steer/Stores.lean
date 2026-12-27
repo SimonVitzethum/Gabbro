@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.NonVacuous.SteerFlow
+public import Core.Lang.M0a.Proofs.NonVacuous.Steer.Flow
 
 /-
   Legs of the list of a run on S that fail at a store faults steer to: of a value a loader left, into a region that may

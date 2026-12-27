@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.NonVacuous.SteerSteps
+public import Core.Lang.M0a.Proofs.NonVacuous.Steer.Steps
 
 /-
   Legs of the list of a run on S that fail at an access faults steer to: outside every region, next to an access of a
@@ -214,8 +214,8 @@ theorem steer_sharedMarked (L : Driven p) (M : AtLoad (stage.simage p) a r)
 theorem steer_noDownFlow (L : Driven p) (na : a < 2 ^ 64) (h1 : ∀ d v, (stage.simage p).code a ≠ some (.movRI d v))
     (h2 : ∀ x y, (stage.simage p).code a ≠ some (.cmp x y)) : SRefuted 9 := by
   refine .of_inner L (tr := [(S.SState.start (textHost p), .glitchPc 0 .rax 0 a flat),
-    (putT (S.SState.start (textHost p)) (jumped (first p) .rax 0 a), .hwFlip 0 0)])
-    (.cons ((on_start _).jump .rax nought_word na) (.cons (.hwFlip (.inl rfl)) (.nil _))) rfl fun h => ?_
+    (putT (S.SState.start (textHost p)) (jumped (first p) .rax 0 a), .hwFlip 18 0)])
+    (.cons ((on_start _).jump .rax nought_word na) (.cons (.hwFlip (.inr ⟨rfl, rfl⟩)) (.nil _))) rfl fun h => ?_
   have h3 := (show S.NoDownFlow _ _ from h).2.1 1 0 _ rfl
   have key : ∀ {reg : S.GReg → Nat} {flag rip : Nat}, rip = a → (stage.simage p).ClearsFirst reg flag rip →
       reg .rax &&& (1 <<< 64) = 0 := fun hr h => by
@@ -235,7 +235,7 @@ theorem steer_crashConsistent (L : Driven p) {x : Nat} (hx : (textHost p).persis
     show (if _ then 0 % 256 else 0) = 0
     split <;> rfl
   refine .of_inner L (tr := [(S.SState.start (textHost p), .fault x 1), (_, .crash)])
-    (.cons (.fault (.inr rfl) (Nat.succ_lt_succ (Nat.succ_pos 254))) (.cons (.crash rfl) (.nil _))) rfl fun h => ?_
+    (.cons (.fault (.inl rfl) (Nat.succ_lt_succ (Nat.succ_pos 254))) (.cons (.crash rfl) (.nil _))) rfl fun h => ?_
   have h1 := (show S.CrashConsistent _ _ from h) 1 _ _ _ (.inl rfl) rfl (.inl h0)
   have h2 : (stage.simage p).decl.recover (if (textHost p).persistent x = true then
       S.setByte (S.SState.start (textHost p)).durable x 1 else (S.SState.start (textHost p)).durable) = true := h1

@@ -123,33 +123,53 @@ theorem named_line {a : Nat} {i : S.SInstr} {o : Option S.SOp} (ha : (KCode.whol
 
 section platform
 
-/-- Hardware on which faults of the processor and of memory, crashes and restores happen. -/
+/-- Hardware without a row but the two every text has: faults of the processor and of memory, crashes and restores
+    happen, and the image may change. -/
 def looseHw : S.SHw :=
-  { S.shwZero with crashes := true, retAddr := fun i => i % 2 ^ 32, bufLimit := some 7, noRestore := false,
-                   fixedFreq := true }
+  { S.shwZero with crashes := true, faults := true, cpuFaults := true, retAddr := fun i => i % 2 ^ 32,
+                   bufLimit := some 7, noRestore := false, fixedFreq := true, stableHw := true, noPartialReset := true,
+                   imageIntact := false }
 
 /-- The same hardware as A sees it. -/
-def looseA : Hw := { hwZero with crashes := true, pageWords := 512, hash := fun _ _ => 0, dur := fun _ _ _ => 1 }
+def looseA : Hw :=
+  { hwZero with crashes := true, faults := true, cpuFaults := true, pageWords := 512, hash := fun _ _ => 0,
+                dur := fun _ _ _ => 1, stableHw := true, noPartialReset := true }
 
 /-- A text that selects no row runs on it. -/
-theorem loose_ok (M : CodeModel) {p : String} (hr : rowsOfText p = []) (hl : (M.srules.code p).length ≤ 2 ^ 32) :
-    M.hwOkS p looseHw := by
-  have no : ∀ {i : Nat} {P : Prop}, i ∈ M.rowsOfS p → P := fun {i P} hi => by
+theorem loose_ok (M : CodeModel) {p : String} (hr : rowsOfText p = [29, 30])
+    (hl : (M.srules.code p).length ≤ 2 ^ 32) : M.hwOkS p looseHw := by
+  have two : ∀ {i : Nat}, i ∈ M.rowsOfS p → i = 29 ∨ i = 30 := fun {i} hi => by
     rw [show M.rowsOfS p = rowsOfText p from rfl, hr] at hi
-    cases hi
-  have no' : ∀ {Q : Nat → Prop} {P : Prop}, (∃ i ∈ M.rowsOfS p, Q i) → P := fun ⟨_, hi, _⟩ => no hi
-  refine ⟨looseA, fun i hi => no hi, ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl, rfl,
-    (contractOf_page p).symm, fun _ => rfl, nofun, nofun, fun i => Nat.mod_lt _ (Nat.two_pow_pos 32),
-    fun i j hi hj hij => ?_, no, fun _ => rfl, no', no', no', no', no', no', no', no', fun _ => no', no', no', no', no',
-    no', no', ⟨7, rfl⟩, fun c => ⟨nofun, no'⟩, rfl, fun _ => no'⟩
-  have lt : ∀ {i}, ((M.simage p).code i).isSome → i < 2 ^ 32 := by
-    intro i h
-    obtain ⟨x, h⟩ := Option.isSome_iff_exists.mp h
-    obtain ⟨y, h, _⟩ := Option.map_eq_some_iff.mp h
-    exact Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp h).1 hl
-  show i % 2 ^ 32 < j % 2 ^ 32
-  rw [Nat.mod_eq_of_lt (lt hi), Nat.mod_eq_of_lt (lt hj)]
-  exact hij
+    rcases List.mem_cons.mp hi with h | h
+    · exact .inl h
+    · exact .inr (List.mem_singleton.mp h)
+  have no : ∀ {k : Nat} {P : Prop}, k ≠ 29 → k ≠ 30 → (∃ i ∈ M.rowsOfS p, i % 32 = k) → P := by
+    rintro k P h1 h2 ⟨i, hi, h⟩
+    rcases two hi with rfl | rfl
+    · exact (h1 h.symm).elim
+    · exact (h2 h.symm).elim
+  have no₂ : ∀ {d : Nat} {P : Prop}, (∃ i ∈ M.rowsOfS p, (i % 32 = 1 ∨ i % 32 = 2) ∧ i / 32 = d) → P := by
+    rintro d P ⟨i, hi, h, -⟩
+    rcases h with h | h
+    · exact no (by omega) (by omega) ⟨i, hi, h⟩
+    · exact no (by omega) (by omega) ⟨i, hi, h⟩
+  refine ⟨looseA, fun i hi => ?_, ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl, rfl,
+    (contractOf_page p).symm, fun _ => rfl, fun _ => rfl, fun _ => rfl, fun i => Nat.mod_lt _ (Nat.two_pow_pos 32),
+    fun i j hi hj hij => ?_, fun h => ?_, fun _ => rfl, no (by omega) (by omega), no (by omega) (by omega),
+    no (by omega) (by omega), no (by omega) (by omega), no (by omega) (by omega), no (by omega) (by omega),
+    fun _ => rfl, fun _ => rfl, fun _ => no₂, no (by omega) (by omega), no (by omega) (by omega),
+    no (by omega) (by omega), no (by omega) (by omega), no (by omega) (by omega), no (by omega) (by omega), ⟨7, rfl⟩,
+    fun c => ⟨nofun, fun ⟨i, hi, h, _⟩ => no (k := 0) (by omega) (by omega) ⟨i, hi, h⟩⟩, rfl, fun _ => no₂⟩
+  · rcases two hi with rfl | rfl <;> exact rfl
+  · have lt : ∀ {i}, ((M.simage p).code i).isSome → i < 2 ^ 32 := by
+      intro i h
+      obtain ⟨x, h⟩ := Option.isSome_iff_exists.mp h
+      obtain ⟨y, h, _⟩ := Option.map_eq_some_iff.mp h
+      exact Nat.lt_of_lt_of_le (List.getElem?_eq_some_iff.mp h).1 hl
+    show i % 2 ^ 32 < j % 2 ^ 32
+    rw [Nat.mod_eq_of_lt (lt hi), Nat.mod_eq_of_lt (lt hj)]
+    exact hij
+  · rcases two h with h | h <;> cases h
 
 /-- The generic host as a text selects it. -/
 def hostFor (c : S.OsContract) : S.Os :=

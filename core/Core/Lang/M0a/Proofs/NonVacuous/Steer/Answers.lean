@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.NonVacuous.SteerCalls
+public import Core.Lang.M0a.Proofs.NonVacuous.Steer.Calls
 
 /-
   An answer that is no longer the newest: the first thread looks for the answer to one question three times, and its

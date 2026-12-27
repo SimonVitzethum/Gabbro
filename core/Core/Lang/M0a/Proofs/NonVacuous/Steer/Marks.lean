@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.NonVacuous.Steer
+public import Core.Lang.M0a.Proofs.NonVacuous.Steer.Base
 
 /-
   Legs of the list of a run on S that fail at one or two marks: a fault sends the first thread to an instruction that
@@ -26,7 +26,7 @@ section
 variable {p : String} {a b : Nat} {r : S.GReg} {v : Nat}
 
 theorem steer_memSafe (L : Driven p) : SRefuted 0 :=
-  .of_inner L (tr := [(_, .hwFlip 0 0)]) (.cons (.hwFlip (.inl rfl)) (.nil _)) rfl fun h =>
+  .of_inner L (tr := [(_, .hwFlip 18 0)]) (.cons (.hwFlip (.inr ⟨rfl, rfl⟩)) (.nil _)) rfl fun h =>
     (show S.MemSafe _ _ from h).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2 0 _ _ _ rfl
 
 theorem steer_cryptoHygiene (L : Driven p) : SRefuted 14 :=

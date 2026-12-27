@@ -5,10 +5,10 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Named
 public import Core.Lang.M0a.Proofs.Goal.Assembly
 
 /-
-  Runs of machine S that faults of the processor steer: on hardware without a row a fault sets the address and one
+  Runs of machine S that faults of the processor steer: on hardware without row 7 a fault sets the address and one
   register of a running thread (`On.jump`), so every instruction of an image can run at once, whatever stands before it.
-  A run in which a guarantee fails shows that its text is refused (`SRefuted.of_run`): the image of an accepted text
-  keeps every guarantee on such hardware too.
+  A run in which a guarantee fails shows that its text is refused (`SRefuted.of_run`): an accepted text keeps every
+  guarantee on all hardware that has its rows, and this hardware has all rows the text names.
 -/
 
 @[expose] public section
@@ -51,14 +51,14 @@ theorem on_start (os : S.Os) : On (S.SState.start os) (S.Thread.start os.startRe
 
 theorem On.jump (U : On s t a) (r : S.GReg) {v b : Nat} (hv : v < 2 ^ 64) (hb : b < 2 ^ 64) :
     S.SStep img.code os looseHw s (.glitchPc 0 r v b flat) (putT s (jumped t r v b)) :=
-  .glitchPc (.inr rfl) hv hb U.first U.runs U.awake U.calm
+  .glitchPc (.inl rfl) hv hb U.first U.runs U.awake U.calm
 
 theorem On.jumped (U : On s t a) (r : S.GReg) (v b : Nat) : On (putT s (jumped t r v b)) (jumped t r v b) b :=
   U.put rfl rfl rfl U.room
 
 theorem On.turn (U : On s t a) (r : S.GReg) {v : Nat} (hv : v < 2 ^ 64) :
     S.SStep img.code os looseHw s (.glitch 0 r v) (putT s (t.set r v)) :=
-  .glitch (.inr rfl) hv U.first U.runs U.awake U.calm
+  .glitch (.inl rfl) hv U.first U.runs U.awake U.calm
 
 theorem On.turned (U : On s t a) (r : S.GReg) (v : Nat) : On (putT s (t.set r v)) (t.set r v) a :=
   U.put rfl rfl U.place U.room
@@ -182,7 +182,7 @@ theorem runs_list {tr : S.STrace} {img : S.SImage} {hw : S.SHw} {s : S.SState} (
   | 28 => exact H.sharedMarked
   | _ + 29 => trivial
 
-/-- A text that runs on hardware without a row, under the generic host, and declares no faults of memory. -/
+/-- A text that runs on hardware with no row but the two every text has, under the generic host, and declares no faults of memory. -/
 structure Driven (p : String) : Prop where
   well : WellFormedText p
   hw : stage.hwOkS p looseHw
