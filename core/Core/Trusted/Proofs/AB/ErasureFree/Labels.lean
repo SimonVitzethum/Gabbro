@@ -27,7 +27,9 @@ theorem endsLife_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (he : (readX dom dR ua run).EndsLife k h) :
     ∃ vf, k < run.length ∧ (run[k]?).bind Step.capEnded = some vf ∧ vf.loc = h.base ∧
       vf.gen = h.gen ∧
-      CellErased decl.outside ((State.empty dom dR).after (run.take k)) vf ∧
+      (CellErased decl.outside ((State.empty dom dR).after (run.take k)) vf ∧
+        ((readX dom dR ua run).Frees k h.base h.gen →
+          CellErased (fun _ => false) ((State.empty dom dR).after (run.take k)) vf)) ∧
       ∃ cell, ((State.empty dom dR).after (run.take k)).cells vf.loc = some cell ∧
         vf.gen = cell.gen := by
   rcases he with ⟨c, dur, shp, he⟩ | ⟨c, shp, he⟩ | ⟨c, shp, he⟩
@@ -45,7 +47,9 @@ theorem endsLife_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       obtain ⟨cellf, hcf, hgf⟩ : ∃ cell, ((State.empty dom dR).after (run.take k)).cells vf.loc = some cell ∧
           vf.gen = cell.gen := by
         rcases hmsw with ⟨⟨_, cellf, hcf, _, hgf⟩, _⟩ | ⟨_, _, cellf, hcf, _, hgf⟩ <;> exact ⟨cellf, hcf, hgf⟩
-      exact ⟨vf, hk, by rw [hget]; rfl, (congrArg Handle.base hh).symm, (congrArg Handle.gen hh).symm, her, cellf, hcf, hgf⟩
+      exact ⟨vf, hk, by rw [hget]; rfl, (congrArg Handle.base hh).symm, (congrArg Handle.gen hh).symm,
+        ⟨⟨fun c hc hg hp o l h1 h2 h3 => absurd (her.1 c hc hg hp o l h1 h2 h3) Bool.false_ne_true, her.2⟩, fun _ => her⟩,
+        cellf, hcf, hgf⟩
     | _ => simp only [readStep] at hs; cases hs
   · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
     have hget : run[k]? = some run[k] := List.getElem?_eq_getElem hk
@@ -59,7 +63,8 @@ theorem endsLife_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       simp only [readStep] at hs
       injection hs with _ hh _
       obtain ⟨cellf, hcf, _, hgf⟩ := hmsw.2
-      exact ⟨vf, hk, by rw [hget]; rfl, (congrArg Handle.base hh).symm, (congrArg Handle.gen hh).symm, her, cellf, hcf, hgf⟩
+      exact ⟨vf, hk, by rw [hget]; rfl, (congrArg Handle.base hh).symm, (congrArg Handle.gen hh).symm,
+        ⟨her, fun ⟨_, _, _, _, hf, _⟩ => nomatch he.symm.trans hf⟩, cellf, hcf, hgf⟩
     | _ => simp only [readStep] at hs; cases hs
   · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
     have hget : run[k]? = some run[k] := List.getElem?_eq_getElem hk
@@ -73,7 +78,8 @@ theorem endsLife_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
       simp only [readStep] at hs
       injection hs with _ hh _
       obtain ⟨cellf, hcf, _, hgf⟩ := hmsw.2
-      exact ⟨vf, hk, by rw [hget]; rfl, (congrArg Handle.base hh).symm, (congrArg Handle.gen hh).symm, her, cellf, hcf, hgf⟩
+      exact ⟨vf, hk, by rw [hget]; rfl, (congrArg Handle.base hh).symm, (congrArg Handle.gen hh).symm,
+        ⟨her, fun ⟨_, _, _, _, hf, _⟩ => nomatch he.symm.trans hf⟩, cellf, hcf, hgf⟩
     | _ => simp only [readStep] at hs; cases hs
 
 /-- When the reading of a run of A ends a cell, every secret its cell's handle wrote before has been
@@ -96,7 +102,7 @@ theorem agree_erasure_labels_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain}
         ((readX dom dR ua run).CrashBetween w i ∧
           ∀ b n, (readX dom dR ua run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
   intro i h hend w hw' e a dur hew hwr hlab hbase hgen hwi
-  obtain ⟨vf, hil, hbind, hloc, hgen', herAt, -, -, -⟩ := endsLife_run hR hend
+  obtain ⟨vf, hil, hbind, hloc, hgen', ⟨herAt, -⟩, -, -, -⟩ := endsLife_run hR hend
   -- the write is a step of A
   obtain ⟨hwl, hs⟩ := reading_at (hew : (readRun (State.empty dom dR) [] run)[w]? = _)
   have hgetw : run[w]? = some run[w] := List.getElem?_eq_getElem hwl
