@@ -552,6 +552,11 @@ keeps row 28.
 atomic store, `release` and `relaxed` ones included. A window is written before it is shown, and the stores into it are
 such stores: that an image with a window can be proved to realise its text is argued, not proved.
 
+**Open:** that programs linked together keep a secret from each other's observers is not stated. The relational legs
+speak of one program at a time. The probabilistic ones compare any two outsides that differ only in what is hidden from
+the observer, with equally many hidden arrivals, so a composition step by step is expected to follow from them; it is
+not proved.
+
 **Probability.** The probabilistic legs draw an answer afresh at the declared weights only under `freshRandom`, once for
 each ask (on S `OnceS`, the ask is the call). Without the row the payload is the adversary's, so they then speak of
 every source whose picks are steps of the machine. The progress legs speak of fair runs themselves, the legs about
