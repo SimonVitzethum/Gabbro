@@ -68,7 +68,7 @@ theorem secret_answers {Obs : Type} (obs : List Choice → Obs) {q ℓ : Nat} (h
     cases he
   refine ⟨answering u₀ ⟨q, decl.qlabel q, 0⟩, answering u₀ ⟨q, decl.qlabel q, 1⟩, ⟨[], .nil, .nil, fun he => ?_⟩,
     answering_valid hr h0 rfl (Nat.two_pow_pos 64), answering_valid hr h0 rfl (Nat.one_lt_two_pow_iff.mpr nofun),
-    fun h h' _ _ _ => same 0 0 h h', fun h h' _ _ _ => same 1 1 h h', fun h h' _ _ _ => ⟨same 0 1 h h', nofun⟩,
+    fun h h' _ _ _ _ => same 0 0 h h', fun h h' _ _ _ _ => same 1 1 h h', fun h h' _ _ _ _ => ⟨same 0 1 h h', nofun⟩,
     fun _ => once 0, fun _ => once 1⟩
   injection he with he _
   injection he with he

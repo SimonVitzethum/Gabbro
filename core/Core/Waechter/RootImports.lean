@@ -111,6 +111,5 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Drains
 public import Core.Lang.M0a.Proofs.NonVacuous.Legs
 public import Core.Lang.M0a.Proofs.NonVacuous.Open
 public import Core.Lang.M0a.Proofs.NonVacuous.Hidden
-public import Core.Lang.M0a.Proofs.NonVacuous.Stuck
 public import Core.Lang.M0a.Proofs.NonVacuous.Secret.Stale
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.All

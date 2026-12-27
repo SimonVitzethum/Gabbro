@@ -101,7 +101,7 @@ theorem AdversaryB.sameLow_self {Obs : Type} {fresh : Bool} {decl : Decl} {dom0 
     {obs : List Execution → Obs} {A : AdversaryB} (hb : A.BlindAtF fresh decl dom0 ℓ obs) (τ : Obs → Nat)
     (ht : ∀ h v, ReachedBF fresh decl dom0 A h → (newEvent dom0 h (A h)).bind Ev.told = some v → v = τ (obs h)) :
     A.SameLowF fresh decl dom0 ℓ obs A :=
-  fun h h' hr hr' ho => ⟨hb h h' hr hr' ho, fun p q hp hq => by rw [ht h p hr hp, ht h' q hr' hq, ho]⟩
+  fun h h' hr hr' ho hp => ⟨hb h h' hr hr' ho hp, fun p q hp hq => by rw [ht h p hr hp, ht h' q hr' hq, ho]⟩
 
 end Gabbro.Core.Axiomatic
 

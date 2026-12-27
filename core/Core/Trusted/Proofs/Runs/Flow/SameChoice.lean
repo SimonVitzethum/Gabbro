@@ -257,6 +257,15 @@ theorem Adversary.sameStep {A A' : Adversary} {u₀ : CSys} {ℓ : Nat} (hst : h
         exact h2.recv_label ▸ hpub.1 _
     exact ⟨hw₀.trans hw₁.symm, fun _ => h3, fun d _ h => (h hw₀).elim⟩
 
+/-- A choice looks like itself. -/
+theorem PickMatch.same {ℓ : Nat} (a : Choice) : PickMatch ℓ a a :=
+  ⟨rfl, fun _ _ h h' => Option.some.inj (h.symm.trans h'), rfl, fun _ _ => rfl,
+    fun _ _ h h' => Option.some.inj (h.symm.trans h'), rfl, fun _ _ h h' => Option.some.inj (h.symm.trans h')⟩
+
+theorem picks_same (ℓ : Nat) : ∀ h : List Choice, List.Forall₂ (PickMatch ℓ) h h
+  | [] => .nil
+  | a :: h => .cons (.same a) (picks_same ℓ h)
+
 /-- Where all data is public at `ℓ`, no two adversaries that make the same choices there tell anything apart, whatever
     is observed: every choice that is not a secret payload is shown, so the two take the same steps. The declared
     weights are positive. -/
@@ -265,7 +274,7 @@ theorem probNoninterferent_public {Obs : Type} {u₀ : CSys} {ℓ : Nat} (hst : 
     (obs : List Choice → Obs) : ProbNoninterferent code decl hw u₀ ℓ obs := by
   refine ⟨hpos, fun A A' hA hA' _ _ _ _ hs k T => ?_⟩
   refine expOfG_same (fun h hr hr' => ?_) _ k .nil
-  obtain ⟨h1, h2⟩ := hs h h hr hr' rfl
+  obtain ⟨h1, h2⟩ := hs h h hr hr' rfl (picks_same ℓ h)
   exact Adversary.sameStep hst hpub hA hA' hr hr' h1 h2
 
 /-- The premise is satisfiable: a declaration whose questions have the label zero, with no context of the outside. -/

@@ -114,9 +114,9 @@ theorem secretAdv_prob (v : Nat) (P : List Choice → Prop) :
 theorem probNoninterferent_refutable :
     ¬ ProbNoninterferent emptyCode (secDecl) plainHw emptyStart 0 (firstAnswer 0) := by
   intro h
-  have hb : ∀ v, (secretAdv v).BlindAtF true (secDecl) emptyStart 0 (firstAnswer 0) := fun v _ _ hr hr' _ =>
+  have hb : ∀ v, (secretAdv v).BlindAtF true (secDecl) emptyStart 0 (firstAnswer 0) := fun v _ _ hr hr' _ _ =>
     secretAdv_match v v hr hr'
-  have hs : (secretAdv 5).SameLowF true (secDecl) emptyStart 0 (firstAnswer 0) (secretAdv 0) := fun _ _ hr hr' _ =>
+  have hs : (secretAdv 5).SameLowF true (secDecl) emptyStart 0 (firstAnswer 0) (secretAdv 0) := fun _ _ hr hr' _ _ =>
     ⟨secretAdv_match 5 0 hr hr', fun _ _ hx => by rw [secretAdv_told] at hx; cases hx⟩
   have honce : ∀ v, plainHw.freshRandom = true →
       (secretAdv v).OncePerAskF plainHw.freshRandom secDecl emptyStart :=
