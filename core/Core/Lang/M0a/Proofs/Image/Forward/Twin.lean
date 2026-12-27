@@ -231,24 +231,6 @@ theorem Twin.step (hc : Calm decl hw) (hf : ∀ pc i, code.instr pc = some i →
       · exact ⟨by rw [k2, g2, hr], _, _, .next hun h1.instr j2, j1⟩
       · exact ⟨by rw [k2, g2, hr], D, K, by rw [j2]; exact hun, j1⟩
 
-/-- The last event of a run. -/
-theorem reaches_snoc {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop} {u v : Sys} {e : Option Ev} :
-    ∀ {es : List (Option Ev)}, ReachesBy step u (es ++ [e]) v → ∃ w, ReachesBy step u es w ∧ step w e v := by
-  intro es
-  induction es generalizing u with
-  | nil =>
-    intro h
-    cases h with
-    | cons _ h1 h2 =>
-      cases h2
-      exact ⟨u, .refl u, h1⟩
-  | cons e' es ih =>
-    intro h
-    cases h with
-    | cons _ h1 h2 =>
-      obtain ⟨w, h3, h4⟩ := ih h2
-      exact ⟨w, .cons _ h1 h3, h4⟩
-
 /-- Every event keeps the world. -/
 theorem world_step (hc : Calm decl hw) (hf : ∀ pc i, code.instr pc = some i → InstrForm i)
     (hu : World decl hw.pageWords u.ref) (hs : CStep code decl hw u e v)

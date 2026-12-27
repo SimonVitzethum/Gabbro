@@ -70,8 +70,10 @@ theorem crew_srealises (he : ∀ t, M.elaborate t = elaborateText t) (hp : p.Ok)
   rw [h0, CodeModel.step, hcode] at hrun
   rw [h0, hcode] at h1
   obtain ⟨os, tr, s, hos, h2⟩ := Prog.Ok.crew_forth M hr ho hp hc ⟨hrows.1, hrows.2.1⟩ hrun h1 hg hs hh hcr
-  refine ⟨os, tr, s, hos, ?_, h2⟩
-  rw [CodeModel.initOn, h0, h0]
-  exact startA_eq ..
+  refine ⟨os, tr, s, hos, ?_, ?_⟩
+  · rw [CodeModel.initOn, h0, h0]
+    exact startA_eq ..
+  · rw [h0]
+    exact h2
 
 end Gabbro.Core.Lang.M0a.OnS.Script

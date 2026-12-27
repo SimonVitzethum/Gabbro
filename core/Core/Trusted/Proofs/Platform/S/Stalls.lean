@@ -5,10 +5,9 @@ public import Core.Trusted.Proofs.Code.AskRuns
 /-!
   A thread of S that waits at an input call the host never answers stands still on a fair infinite run
   (`waits_for_ever`), so an image that waits there realises only a program whose context may stand still for ever
-  (`waiting_image_refused`): a program that asks a bounded number of times and goes on has no such image. The excuse is a
-  run of A with the same exchanges and no more faults (`excuse_same_exchanges`), and an image asks no question the
-  program does not ask (`unasked_look_refused`). The clause is satisfiable where the program waits itself
-  (`stallsAsA_erfuellbar`).
+  (`waiting_image_refused`): a program that asks a bounded number of times and goes on has no such image. The excuse is
+  a run of A with the same exchanges and no more faults (`excuse_same_exchanges`). The clause is satisfiable where the
+  program waits itself (`stallsAsA_erfuellbar`).
 -/
 
 @[expose] public section
@@ -247,8 +246,10 @@ theorem waiting_image_refused {M : CodeModel} {p : String} (hS : M.SRealises p) 
     (hctx : (M.simage p).decl.ctxOf t.entry = some c) (hb : t.blocked = true) (hbuf : t.buf = [])
     (hc : (M.simage p).code t.rip = some .syscall) (hbl : os.blocks (t.reg .rax) t.args = true)
     (ho : s.offer = []) (hs : s.stopping = []) (hf : ∀ m, (S.idleState tr s m).flushing = [])
-    (hA : ∀ h state label, M.rowsHold p h → IsInfRun (M.code p) (M.decl p) h (M.initOn p (S.SState.start os)) state label →
-      (∀ d, (M.sdeclOf p).device d = false → (∀ i, ∃ j, i ≤ j ∧ Enabled (M.code p) (M.decl p) h (state j) d) →
+    (hA : ∀ h state label, M.rowsHold p h → IsInfRun (M.code p) (M.decl p) h
+      (M.initOn p (S.SState.start os)) state label →
+      (∀ d, (M.sdeclOf p).device d = false →
+        (∀ i, ∃ j, i ≤ j ∧ Enabled (M.code p) (M.decl p) h (state j) d) →
         ∀ i, ∃ j, i ≤ j ∧ ActsAt label j d) →
       ∀ i, ∃ j, i ≤ j ∧ ((state j).ref.ended c = true ∨
         aShown ((List.range j).map label) c ≠ aShown ((List.range i).map label) c)) : False := by
@@ -258,19 +259,6 @@ theorem waiting_image_refused {M : CodeModel} {p : String} (hS : M.SRealises p) 
   obtain ⟨j, hj, h1 | h1⟩ := hA h state label hrow hinf hfair n'
   · rw [(hstay j hj).2.1] at h1; cases h1
   · exact h1 ((hstay j hj).2.2.trans (hstay n' (Nat.le_refl _)).2.2.symm)
-
-/-- An image that asks the outside a question the program never asks is refused, though the host answers no such look:
-    where no run of A asks `q` in context `c`, no thread of `c` calls, looks or waits for `q`. -/
-theorem unasked_look_refused {M : CodeModel} {p : String} (hS : M.SRealises p) {os : S.Os} {hw : S.SHw} {tr : S.STrace}
-    {s : S.SState} {i c q : Nat} (hos : S.OsOk (M.scontract p) os) (hhw : M.hwOkS p hw)
-    (hr : S.SRun (M.simage p) os hw (S.SState.start os) tr s) (hk : S.OutsideKeeps tr (M.simage p) hw hw.confined)
-    (he : S.InEnvelope (M.simage p) tr) (hask : sAsks (M.simage p) tr i c q)
-    (hA : ∀ h es u, M.rowsHold p h → ReachesBy (M.step p h) (M.initOn p (S.SState.start os)) es u →
-      ∀ m, asksOpen (emitted CEv.emit (es.take m)) c q = 0) : False := by
-  obtain ⟨-, h, es, u, hrow, -, -, -, -, -, -, -, hreach, hm⟩ := hS.1 os hw tr s hos hhw hr hk he
-  obtain ⟨m, -, -, hlt⟩ := hm.2.2.2.2.2 i c q hask
-  rw [hA h es u hrow hreach m] at hlt
-  exact Nat.not_lt_zero _ hlt
 
 /-- What a longer run emits begins with what the shorter one emits. -/
 theorem emitted_range_prefix (label : Nat → Option CEv) {i j : Nat} (h : i ≤ j) :
@@ -424,7 +412,7 @@ theorem stallsAsA_erfuellbar : ∃ (M : CodeModel) (p : String) (os : S.Os) (hw 
     (Option.some.inj hq).symm
   refine ⟨M, waitTextA, S.genericOs, hw, _, _, 0, 0, 1, rfl, hstand, h, state, label, 0, hk.1, hhash, hmac,
     hkeyOf, hcr, hf.trans hwf.symm, hcf.trans hwcf.symm, hinf, fun d _ => hfair d, fun j => ?_, fun i _ => ?_⟩
-  · refine ⟨j + 1, j + 1, Nat.le_succ j, Nat.le_succ j, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨j + 1, j + 1, Nat.le_succ j, Nat.le_succ j, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [show (emitted CEv.emit ((List.range (j + 1)).map label)).filter _ = [] from ?_]
       · exact Nat.zero_le _
       · refine List.filter_eq_nil_iff.mpr fun r hr => ?_
@@ -491,6 +479,14 @@ theorem stallsAsA_erfuellbar : ∃ (M : CodeModel) (p : String) (os : S.Os) (hw 
           rcases h1 with ⟨_, _, _, _, h1, _⟩ | ⟨h1 | h1 | h1, _⟩ <;> cases h1
       obtain ⟨rfl, rfl⟩ := hcq
       exact ⟨List.prefix_refl _, rfl, hopen _ (Nat.succ_le_succ (Nat.zero_le j))⟩
+    · intro c _
+      rw [sees_nothing (fun q hq' => ?_), unseen_sees fun x hx => ?_]
+      · exact .nil
+      · obtain ⟨_, he, hx⟩ := List.mem_flatMap.mp hx
+        obtain ⟨n, -, rfl⟩ := List.mem_map.mp he
+        exact ask_run_unseen hcode hinf hlab n x hx
+      · obtain ⟨n, hn⟩ := List.getElem?_of_mem hq'
+        rcases hev _ n q.1 q.2 hn with ⟨-, h1⟩ | h1 <;> rw [h1] <;> exact ⟨nofun, nofun⟩
   · refine ⟨by rw [(hq i).1.1]; rfl, by rw [(hq i).1.2.1]; rfl, ?_⟩
     unfold aShown sShown
     rw [(hs i).1, (hs i).2, hex 1]

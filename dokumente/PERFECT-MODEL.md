@@ -547,6 +547,16 @@ one start is below an earlier one, and that it moves by one at least with every 
 (`OsOk.timeForward`, `readings_forward`), and nothing else; `SRealises` ties every such run to a run of A whose clock
 keeps row 28.
 
+**Open:** `SRealises` explains every run of an image by a run of A, which is sequentially consistent. A text that is not
+`ScOnly` is to be explained by an execution of B instead. Until then its image needs a locked instruction for every
+atomic store, `release` and `relaxed` ones included. A window is written before it is shown, and the stores into it are
+such stores: that an image with a window can be proved to realise its text is argued, not proved.
+
+**Open:** that programs linked together keep a secret from each other's observers is not stated. The relational legs
+speak of one program at a time. The probabilistic ones compare any two outsides that differ only in what is hidden from
+the observer, with equally many hidden arrivals, so a composition step by step is expected to follow from them; it is
+not proved.
+
 **Probability.** The probabilistic legs draw an answer afresh at the declared weights only under `freshRandom`, once for
 each ask (on S `OnceS`, the ask is the call). Without the row the payload is the adversary's, so they then speak of
 every source whose picks are steps of the machine. The progress legs speak of fair runs themselves, the legs about
@@ -713,7 +723,7 @@ selects which message is sent). A crash restarts every context from an admissibl
 the timing cells carry over it. `NonVacuous` refutes the free-start legs alone: refused texts that keep every guarantee
 from the empty start and read an entry register they never wrote. The loader of the model is judged apart
 (`LoaderOkFreeCtl M.loadFree`). **Open:** these legs still speak of the empty start: the coupling of B to A for
-`ScOnly`, the transport of determinism, the ideal leg of B, site reachability; and that a run of A from another start is
+`ScOnly`, the transport of determinism, site reachability; and that a run of A from another start is
 an execution of B is stated and not proved.
 
 **What earlier programs left.** Registers at a start or after a crash may hold anything, at the top label, with a bit of
@@ -977,6 +987,8 @@ Spinning on memory, or an exchange tried again until it is made, is no progress 
 context whose start was refused is a deadlock. That a context ends (`ends`, `terminates`) is owed for each, but one that
 was never started because the environment refused it. In B progress is extension without a crash (`Axiomatic/Liveness`).
 Fair runs exist from every state (`fairRun_exists`), and progress as a possibility follows (`goal_progress_possible`).
+A context that looks at an open question again and again counts as waiting at each look; a livelock among contexts that
+contains such a look is not reported by the progress legs.
 
 Fairness is assumed of hardware and host only (row 19, `fairSched`): a context enabled at infinitely many steps acts at
 infinitely many, and a queued device write is drained; over linked programs also the delivery of each message on A,

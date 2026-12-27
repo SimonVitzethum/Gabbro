@@ -310,12 +310,14 @@ theorem advB_prob (v : Nat) (P : List Execution → Prop) :
     secret. -/
 theorem probNoninterferentB_refutable :
     ¬ ProbNoninterferentB (fun _ => True) (probDecl []) (fun _ => 0) 0
-      (fun h => (lastExec (fun _ => 0) h).firstAnswer 0) true := by
+      (fun h => answerAt 0 0 (lastExec (fun _ => 0) h).answered) true := by
   intro h
-  have hb : ∀ v, (advB v).BlindAtF true (probDecl []) (fun _ => 0) 0 (fun h => (lastExec (fun _ => 0) h).firstAnswer 0) :=
+  have hb : ∀ v, (advB v).BlindAtF true (probDecl []) (fun _ => 0) 0
+      (fun h => answerAt 0 0 (lastExec (fun _ => 0) h).answered) :=
     fun v _ _ hr hr' _ _ => advB_match v v hr hr'
-  have hs : (advB 5).SameLowF true (probDecl []) (fun _ => 0) 0 (fun h => (lastExec (fun _ => 0) h).firstAnswer 0)
-      (advB 0) := fun _ _ hr hr' _ _ => ⟨advB_match 5 0 hr hr', fun _ _ hx => by
+  have hs : (advB 5).SameLowF true (probDecl []) (fun _ => 0) 0
+      (fun h => answerAt 0 0 (lastExec (fun _ => 0) h).answered) (advB 0) :=
+    fun _ _ hr hr' _ _ => ⟨advB_match 5 0 hr hr', fun _ _ hx => by
         rw [advB_new 5 hr] at hx
         cases hx⟩
   have honce : ∀ v, true = true → (advB v).OncePerAskF true (probDecl []) (fun _ => 0) :=
@@ -324,8 +326,8 @@ theorem probNoninterferentB_refutable :
     (fun o => o = some 5)
   rw [Gabbro.Core.Goal.ProbFresh.probBF_true, Gabbro.Core.Goal.ProbFresh.probBF_true,
     advB_prob, advB_prob] at he
-  have h5 : (lastExec (fun _ => 0) ([] ++ [advB 5 []])).firstAnswer 0 = some 5 := rfl
-  have h0 : ¬ (lastExec (fun _ => 0) ([] ++ [advB 0 []])).firstAnswer 0 = some 5 := by
+  have h5 : answerAt 0 0 (lastExec (fun _ => 0) ([] ++ [advB 5 []])).answered = some 5 := rfl
+  have h0 : ¬ answerAt 0 0 (lastExec (fun _ => 0) ([] ++ [advB 0 []])).answered = some 5 := by
     intro hc
     have hc' : (some 0 : Option Nat) = some 5 := hc
     cases hc'
@@ -491,9 +493,7 @@ theorem endingReceiver_sysExecB_erfuellbar :
       have hw : sendWire [oneLink] endingExecs 0 0 = some ⟨7, 1, 0, 4⟩ := rfl
       rw [hw] at hx
       cases hx
-      show (0 : Nat) + 0 < 1 + 0
-      omega
-  exact ⟨fun k x => x = endingExecs k, fun _ _ => 0, fun _ => true, 2, [oneLink], endingExecs, linkedDlv, 0, hsys,
-    rfl, hnot, rfl⟩
+      exact Nat.zero_lt_one
+  exact ⟨fun k x => x = endingExecs k, fun _ _ => 0, fun _ => true, 2, _, endingExecs, _, 0, hsys, rfl, hnot, rfl⟩
 
 end Gabbro.Core.Axiomatic

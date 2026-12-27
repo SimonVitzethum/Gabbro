@@ -101,7 +101,7 @@ theorem faultsMasked_twoElement :
   · intro x hx _
     rcases hx with rfl | rfl
     · refine ⟨noEventExec, Or.inr rfl, hclean, ?_, ?_⟩
-      · have hd : faultOnly.lastDetection none = none := rfl
+      · have hd : faultOnly.firstDetection none = none := rfl
         rw [hd]
         show noEventExec.envUpTo (fun _ => false) none = faultOnly.envUpTo (fun _ => false) none
         rfl
@@ -141,7 +141,7 @@ theorem faultsMasked_twoElement :
         subst hes'
         refine ⟨⟨[], rfl⟩, fun _ => rfl⟩
     · refine ⟨noEventExec, Or.inr rfl, hclean, ?_, ?_⟩
-      · have hd : noEventExec.lastDetection none = none := rfl
+      · have hd : noEventExec.firstDetection none = none := rfl
         rw [hd]
       · intro c es es' hbd hti
         obtain ⟨hes, hes'⟩ := hnil c es es' hbd hti
@@ -233,15 +233,10 @@ theorem detects_none (x : Execution) (i : Nat) : x.detects none i = false := by
     cases e <;> rfl
 
 /-- With no detection point, there is no last detection. -/
-theorem lastDetection_none (x : Execution) : x.lastDetection none = none := by
-  have hfilter : (List.range x.size).filter (fun i => x.detects none i) = [] := by
-    rw [List.filter_eq_nil_iff]
-    intro a _ ha
-    rw [detects_none x a] at ha
-    cases ha
-  unfold Execution.lastDetection
-  rw [hfilter]
-  rfl
+theorem firstDetection_none (x : Execution) : x.firstDetection none = none :=
+  List.find?_eq_none.mpr fun i _ h => by
+    rw [detects_none x i] at h
+    cases h
 
 /-- Masking with bound zero, over executions whose program order has the stated shape: an execution with at
     most zero fault locations has no fault at all, so it masks itself (the same environment steps, the same
@@ -266,17 +261,20 @@ theorem faultsMasked_zero {E : Execution → Prop} {outside : Ctx → Bool}
       exact List.not_mem_nil hmem
     obtain ⟨hirr, htrans, htot⟩ := hpo x hx
     refine ⟨x, hx, hfree, ?_, ?_⟩
-    · rw [lastDetection_none x]
+    · rw [firstDetection_none x]
     · intro c es es' hbd hti
       obtain ⟨is, his1, his2, his3⟩ := hbd
       obtain ⟨is', his'1, his'2, his'3⟩ := hti
-      have htw_all : ∀ l : List Nat, l.takeWhile (fun i => !x.detects none i) = l := by
+      have htw_all : ∀ l : List Nat,
+          l.takeWhile (fun i => !(List.range (i + 1)).any fun j => x.detects none j) = l := by
         intro l
         induction l with
         | nil => rfl
         | cons a t ih =>
-          rw [List.takeWhile_cons_of_pos (by rw [detects_none x a]; rfl), ih]
-      have htw : is.takeWhile (fun i => !x.detects none i) = is := htw_all is
+          have hn : ((List.range (a + 1)).any fun j => x.detects none j) = false :=
+            List.any_eq_false.mpr fun j _ => by rw [detects_none x j]; nofun
+          rw [List.takeWhile_cons_of_pos (by rw [hn]; rfl), ih]
+      have htw : is.takeWhile (fun i => !(List.range (i + 1)).any fun j => x.detects none j) = is := htw_all is
       rw [htw] at his3
       have hset : ∀ i, i ∈ is ↔ i ∈ is' := fun i => Iff.trans (his2 i) (his'2 i).symm
       have hmem : ∀ i, i ∈ is →

@@ -213,13 +213,14 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
     A.ValidF h.freshRandom (M.code p) (M.decl p) h (M.init p) ∧ A.OncePerAskF h.freshRandom (M.decl p) (M.init p) ∧
       A.BlindF h.freshRandom (M.code p) (M.decl p) h
       (M.init p) ℓ ∧
-    (∃ hs, ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ (firstAnswer q (beforeHw hs)).isSome ∧
-      answersAll (beforeHw hs) ≤ b) ∧
+    (∃ hs, ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ (answerAt q 0 (answered (beforeHw hs))).isSome ∧
+      (answersFrom q 0 (answered (beforeHw hs))).length ≤ b) ∧
     ∃ hs hs' a a', ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ ReachedF h.freshRandom (M.decl p) (M.init p)
       A hs' ∧
-      hs.length = hs'.length ∧ firstAnswer q (beforeHw hs) = some a ∧ firstAnswer q (beforeHw hs') = some a' ∧
-      a ≠ a' ∧ answersBut q (beforeHw hs) = answersBut q (beforeHw hs') ∧ advView (M.decl p) h (beforeHw hs) ≠ advView
-        (M.decl p) h (beforeHw hs')) ∧
+      hs.length = hs'.length ∧ answerAt q 0 (answered (beforeHw hs)) = some a ∧
+      answerAt q 0 (answered (beforeHw hs')) = some a' ∧ a ≠ a' ∧
+      answersBut q (beforeHw hs) = answersBut q (beforeHw hs') ∧
+      advView (M.decl p) h (beforeHw hs) ≠ advView (M.decl p) h (beforeHw hs')) ∧
   (∃ p h c n pr r, ∃ A : AdversaryB, M.accepts p ∧ M.rowsHold p h ∧ (c, n, pr, r) ∈ (M.decl p).ends ∧ 0 < pr ∧
     (pr : ℚ) < (r : ℚ) ∧ A.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧
     A.OncePerAskF h.freshRandom (M.decl p) (M.initDom p) ∧
@@ -270,13 +271,13 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
     A.ValidF h.freshRandom (M.execsB p h) (M.decl p) (M.initDom p) ∧ A.OncePerAskF h.freshRandom (M.decl p)
       (M.initDom p) ∧ A.BlindF h.freshRandom (M.execsB p h)
       (M.decl p) h.outsideTouches h.wall h.isolated ℓ (M.initDom p) ∧
-    (∃ hs, ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ ((lastExec (M.initDom p)
-      (beforeHwB hs)).firstAnswer q).isSome ∧
-      (lastExec (M.initDom p) (beforeHwB hs)).answersAll ≤ b) ∧
+    (∃ hs, ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧
+      (answerAt q 0 (lastExec (M.initDom p) (beforeHwB hs)).answered).isSome ∧
+      (answersFrom q 0 (lastExec (M.initDom p) (beforeHwB hs)).answered).length ≤ b) ∧
     ∃ hs hs' a a', ReachedBF h.freshRandom (M.decl p) (M.initDom p) A hs ∧ ReachedBF h.freshRandom (M.decl p)
       (M.initDom p) A hs' ∧
-      hs.length = hs'.length ∧ (lastExec (M.initDom p) (beforeHwB hs)).firstAnswer q = some a ∧
-      (lastExec (M.initDom p) (beforeHwB hs')).firstAnswer q = some a' ∧ a ≠ a' ∧
+      hs.length = hs'.length ∧ answerAt q 0 (lastExec (M.initDom p) (beforeHwB hs)).answered = some a ∧
+      answerAt q 0 (lastExec (M.initDom p) (beforeHwB hs')).answered = some a' ∧ a ≠ a' ∧
       (lastExec (M.initDom p) (beforeHwB hs)).answersBut q = (lastExec (M.initDom p) (beforeHwB hs')).answersBut q ∧
       (beforeHwB hs).map (viewB (M.decl p) h.outsideTouches h.wall h.isolated) ≠ (beforeHwB hs').map (viewB (M.decl p)
         h.outsideTouches h.wall h.isolated)) ∧
@@ -288,13 +289,13 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
   (∃ p os hw c n pr r, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (c, n, pr, r) ∈ (M.simage p).decl.ends ∧ 0 < pr ∧ (pr : ℚ) < (r : ℚ) ∧ S.ValidSF (M.simage p) os hw A ∧
     S.OnceS (M.simage p) os hw A ∧
-    ∃ m, 0 < S.probSF (M.simage p) os hw A (fun h => S.WithoutEndS (M.simage p) os c n (S.beforeHwS h)) m ∧
-      S.probSF (M.simage p) os hw A (fun h => S.WithoutEndS (M.simage p) os c n (S.beforeHwS h)) m < 1) ∧
+    ∃ m, 0 < S.probSF (M.simage p) os hw A (fun h => S.WithoutEndS (M.simage p) os hw c n (S.beforeHwS h)) m ∧
+      S.probSF (M.simage p) os hw A (fun h => S.WithoutEndS (M.simage p) os hw c n (S.beforeHwS h)) m < 1) ∧
   (∃ p os hw c, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (M.simage p).decl.terminates c = true ∧ S.ValidSF (M.simage p) os hw A ∧ S.OnceS (M.simage p) os hw A ∧
     ∃ h, S.ReachedSF (M.simage p) os hw A h ∧ 0 < S.stepsOfS (M.simage p) os c (S.beforeHwS h) ∧
     (∀ ε : ℚ, 0 < ε → ∃ n, ∀ m, S.probSF (M.simage p) os hw A
-      (fun hh => S.WithoutEndS (M.simage p) os c n (S.beforeHwS hh)) m ≤ ε)) ∧
+      (fun hh => S.WithoutEndS (M.simage p) os hw c n (S.beforeHwS hh)) m ≤ ε)) ∧
   (∃ p os hw c b, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (M.simage p).decl.expected c = some b ∧ S.ValidSF (M.simage p) os hw A ∧ S.OnceS (M.simage p) os hw A ∧
     ∃ h, S.ReachedSF (M.simage p) os hw A h ∧ 0 < S.stepsOfS (M.simage p) os c (S.beforeHwS h) ∧
@@ -312,12 +313,12 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
   (∃ p os hw q pr r b, ∃ A : S.SAdversary, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
     (M.simage p).decl.guess q = some (pr, r, b) ∧ (M.simage p).decl.random q ≠ [] ∧ 0 < b ∧ pr < r ∧
     S.ValidSF (M.simage p) os hw A ∧ S.OnceS (M.simage p) os hw A ∧ S.AlikeSF (M.simage p) os hw 0 none A A ∧
-    (∃ h, S.ReachedSF (M.simage p) os hw A h ∧ (S.firstAnswerS (M.simage p) q (S.beforeHwS h)).isSome ∧ S.answersAllS
-      (M.simage p) (S.beforeHwS h) ≤ b) ∧
+    (∃ h, S.ReachedSF (M.simage p) os hw A h ∧ (answerAt q 0 (S.answeredS (M.simage p) (S.beforeHwS h))).isSome ∧
+      (answersFrom q 0 (S.answeredS (M.simage p) (S.beforeHwS h))).length ≤ b) ∧
     ∃ h h' a a', S.ReachedSF (M.simage p) os hw A h ∧ S.ReachedSF (M.simage p) os hw A h' ∧ h.length = h'.length ∧
-      S.firstAnswerS (M.simage p) q (S.beforeHwS h) = some a ∧ S.firstAnswerS (M.simage p) q (S.beforeHwS h') = some a'
-        ∧
-      a ≠ a' ∧ S.answersButS (M.simage p) os q (S.beforeHwS h) = S.answersButS (M.simage p) os q (S.beforeHwS h') ∧
+      answerAt q 0 (S.answeredS (M.simage p) (S.beforeHwS h)) = some a ∧
+      answerAt q 0 (S.answeredS (M.simage p) (S.beforeHwS h')) = some a' ∧ a ≠ a' ∧
+      S.answersButS (M.simage p) os q (S.beforeHwS h) = S.answersButS (M.simage p) os q (S.beforeHwS h') ∧
       S.observe (M.simage p) hw 0 (S.traceOf os (S.beforeHwS h)) ≠ S.observe (M.simage p) hw 0 (S.traceOf os
         (S.beforeHwS h'))) ∧
   (∃ p h, M.accepts p ∧ M.rowsHold p h ∧ IdealRun.RunWithUnit (impl M p h) (M.init p)) ∧

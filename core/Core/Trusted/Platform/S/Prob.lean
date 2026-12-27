@@ -242,24 +242,33 @@ def StoppedS (c : Nat) (h : List SChoice) : Prop :=
   ∃ j t, (lastS os h).threads j = some t ∧ img.decl.ctxOf t.entry = some c ∧ ∃ i ch, h[i]? = some ch ∧
     ((∃ k, ch.1 = some (.stopNow j k)) ∨ ∃ k, ch.1 = some (.trap k)) ∧
     ∃ u, (lastS os (h.take i)).threads j = some u ∧ u.done = false
-/-- Context `c` has taken `n` steps and not ended by itself, as A's `StepsWithoutEnd`: a context forced out
-    counts as one that did not end in time (forcing it out never meets a bound it declares). -/
+/-- Some run on from the history, without a crash or a fault, reaches a step at which context `c` advances. -/
+def CanGoOnS (c : Nat) (h : List SChoice) : Prop :=
+  ∃ tr' s' k m, SRun img os hw (lastS os h) tr' s' ∧
+    (∀ e ∈ tr', e.2 ≠ .crash ∧ e.2 ≠ .crashWarm ∧ (∀ a v, e.2 ≠ .fault a v) ∧
+      ∀ k' r v, e.2 ≠ .glitch k' r v ∧ ∀ k' r v npc fl, e.2 ≠ .glitchPc k' r v npc fl) ∧
+    (traceOf os h).length ≤ m ∧ m < (traceOf os h).length + tr'.length ∧
+    STrace.ctx (traceOf os h ++ tr') img m k = some c ∧
+    Advances img os hw (fun i => ((traceOf os h ++ tr')[i]?).elim s' Prod.fst)
+      (fun i => ((traceOf os h ++ tr')[i]?).elim .crash Prod.snd) m k
+/-- Context `c` has not ended by itself and has taken `n` steps or can never advance again, as A's
+    `StepsWithoutEnd`: a context forced out counts as one that did not end in time (forcing it out never meets a bound
+    it declares), and so does one never started, unless the host refused a start. -/
 def WithoutEndS (c n : Nat) (h : List SChoice) : Prop :=
-  (n ≤ stepsOfS img os c h ∨ StoppedS img os c h) ∧ (RunningS img os c h ∨ StoppedS img os c h)
+  (n ≤ stepsOfS img os c h ∨ StoppedS img os c h ∨ ¬ CanGoOnS img os hw c h) ∧
+    (RunningS img os c h ∨ StoppedS img os c h ∨
+      (∀ k t, (lastS os h).threads k = some t → img.decl.ctxOf t.entry ≠ some c) ∧
+        ∀ i ch k n args r ps, h[i]? = some ch → ch.1 = some (.call k n args r ps) → img.io.spawns n = true →
+          (os.spawn (lastS os (h.take i)).hist n args).isSome)
 /-- The answers to question `q` in a history. -/
 def answersOfS (q : Nat) (h : List SChoice) : Nat :=
   (h.filter fun ch => match ch.1 with
     | some (.call _ n args _ _) => img.io.input n args == some q
     | _ => false).length
-/-- The answers to every question in a history: what the adversary gives (as A's `answersAll`). -/
-def answersAllS (h : List SChoice) : Nat :=
-  (h.filter fun ch => match ch.1 with
-    | some (.call _ n args _ _) => (img.io.input n args).isSome
-    | _ => false).length
-/-- The first answer to question `q` in a history. -/
-def firstAnswerS (q : Nat) (h : List SChoice) : Option Nat :=
-  h.findSome? fun ch => match ch.1 with
-    | some (.call _ n args r _) => if img.io.input n args = some q then some r else none
+/-- The answers in a history, each with its question (as A's `answered`). -/
+def answeredS (h : List SChoice) : List (Nat × Nat) :=
+  h.filterMap fun ch => match ch.1 with
+    | some (.call _ n args r _) => (img.io.input n args).map fun q => (q, r)
     | _ => none
 /-- `A` and `A'` decide alike from what they see only: what the observer at `ℓ` sees, every output and which
     threads can step; they give the same answers to questions that are not random and never see a random draw
@@ -289,9 +298,9 @@ def ProbGuaranteesS : Prop :=
   (∀ q ws, img.decl.random q = ws → ws ≠ [] → 0 < ws.sum) ∧ ∀ A, ValidSF img os hw A → OnceS img os hw A →
     (∀ h, ReachedSF img os hw A h → InEnvelope img (traceOf os h)) →
     (∀ c n p r, (c, n, p, r) ∈ img.decl.ends → ∀ m,
-      probSF img os hw A (fun h => WithoutEndS img os c n (beforeHwS h)) m ≤ 1 - (p : ℚ) / r) ∧
+      probSF img os hw A (fun h => WithoutEndS img os hw c n (beforeHwS h)) m ≤ 1 - (p : ℚ) / r) ∧
     (∀ c, img.decl.terminates c = true → ∀ ε : ℚ, 0 < ε → ∃ n, ∀ m,
-      probSF img os hw A (fun h => WithoutEndS img os c n (beforeHwS h)) m ≤ ε) ∧
+      probSF img os hw A (fun h => WithoutEndS img os hw c n (beforeHwS h)) m ≤ ε) ∧
     (∀ c b, img.decl.expected c = some b → ∀ m, expSF img os hw A (fun h => (stepsOfS img os c (beforeHwS h) : ℚ))
       m ≤ b)
       ∧
@@ -304,9 +313,9 @@ def ProbGuaranteesS : Prop :=
           (p : ℚ) / r * probSF img os hw A' (fun h => T (observe img hw ℓ (traceOf os h), enabledSeenS img os hw h,
             outsS img os h)) m) ∧
     (∀ q p r b, img.decl.guess q = some (p, r, b) → img.decl.random q ≠ [] → AlikeSF img os hw 0 none A A →
-      ∀ (G : List (Option SEv) → List ((Nat × Nat × Nat) × List Nat) → List SObs → List (Nat → Prop) → Nat) m,
-        probSF img os hw A (fun h => answersAllS img h ≤ b ∧
-          firstAnswerS img q h = some (G (h.map fun ch => viewS img 0 ch.1) (outsS img os h)
+      ∀ (G : List (Option SEv) → List ((Nat × Nat × Nat) × List Nat) → List SObs → List (Nat → Prop) → Nat) j m,
+        probSF img os hw A (fun h => (Ref.answersFrom q j (answeredS img h)).length ≤ b ∧
+          Ref.answerAt q j (answeredS img h) = some (G (h.map fun ch => viewS img 0 ch.1) (outsS img os h)
             (observe img hw 0 (traceOf os h)) (enabledSeenS img os hw h))) m ≤ (p : ℚ) / r)
 end
 end Gabbro.Core.S

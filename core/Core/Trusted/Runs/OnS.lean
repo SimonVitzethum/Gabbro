@@ -42,33 +42,62 @@ def creations (run : Run) : List (Loc × Nat × Nat × Ctx) :=
       (upd acc.1 base (some g), acc.2 ++ [(base, g, size, st.ctx)])
     | none => acc) (fun _ => none, [])).2
 
-/-- The words party `party` writes in a run of A into memory it did not keep to itself, in order: every write
-    and every erasure (the zero words of the whole cell) through a handle of a cell other than one it created
+/-- One access of a party to a word of memory it did not keep to itself: whether it writes, the cell by its creator and
+    how many that one created before (as `S.cellAt`), the offset of the word in bytes, the word it reads or writes, and
+    the word that stood there before. -/
+structure PartyAccess where
+  writes : Bool
+  cell : Nat × Nat
+  off : Nat
+  value : Nat
+  old : Nat
+
+/-- What party `party` reads and writes in a run of A from `init` in memory it did not keep to itself, in order: every
+    access and every erasure (the zero words of the whole cell) through a handle of a cell other than one it created
     and never passed on (each creation, base and generation, on its own). This is what an outside party or a
-    device writes into memory the program gave it or it passed to the program, a window on S. -/
-def aOutsideWrites (run : Run) (party : Ctx) : List Nat :=
+    device sees and does in memory the program gave it or it passed to the program, a window on S. -/
+def aPartySees (init : State) (run : Run) (party : Ctx) : List PartyAccess :=
   let passed := run.filterMap fun st => match st with
     | .grant c _ cap _ _ => if c % 2 ^ 64 = party then some (cap.loc, cap.gen) else none
     | .share c _ cap _ => if c % 2 ^ 64 = party then some (cap.loc, cap.gen) else none
     | _ => none
   let own := (creations run).filterMap fun cr =>
     if cr.2.2.2 % 2 ^ 64 = party ∧ (cr.1, cr.2.1) ∉ passed then some (cr.1, cr.2.1) else none
-  let sizeOf (cap : Cap) : Nat :=
-    ((creations run).find? fun cr => cr.1 == cap.loc && cr.2.1 == cap.gen).elim 0 (·.2.2.1)
-  run.flatMap fun st => match st with
-    | .access c via ev _ _ =>
-      if c % 2 ^ 64 = party ∧ ev.kind.writes = true ∧ (via.loc, via.gen) ∉ own then [ev.value] else []
-    | .erase c via => if c % 2 ^ 64 = party ∧ (via.loc, via.gen) ∉ own then List.replicate (sizeOf via) 0 else []
+  let named (cap : Cap) : (Nat × Nat) × Nat :=
+    match (creations run).findIdx? fun cr => cr.1 == cap.loc && cr.2.1 == cap.gen with
+    | some j => let c := ((creations run)[j]?).elim 0 (·.2.2.2)
+      ((c, ((creations run).take j).countP fun cr => cr.2.2.2 == c), ((creations run)[j]?).elim 0 (·.2.2.1))
+    | none => ((0, 0), 0)
+  (List.range run.length).flatMap fun (i : Nat) => match run[i]? with
+    | some (Step.access c via ev _ _) => if c % 2 ^ 64 = party ∧ (via.loc, via.gen) ∉ own then
+        [⟨ev.kind.writes, (named via).1, 8 * (ev.loc - via.loc), ev.value, (init.after (run.take i)).word ev.loc⟩]
+      else []
+    | some (Step.erase c via) => if c % 2 ^ 64 = party ∧ (via.loc, via.gen) ∉ own then
+        (List.range (named via).2).map fun w =>
+          ⟨true, (named via).1, 8 * w, 0, (init.after (run.take i)).word (via.loc + w)⟩
+      else []
     | _ => []
 
 /-- The eight bytes of a word, lowest first, as a write of the word reaches the bytes of S. -/
 def wordBytes (v : Nat) : List Nat := (List.range 8).map fun i => v / 256 ^ i % 256
 
-/-- The bytes party `party` writes on S through windows, in order. -/
-def sOutsideBytes (tr : S.STrace) (party : Nat) : List Nat :=
-  tr.filterMap fun p => match p.2 with
-    | .outside q _ v => if q = party then some (v % 256) else none
+/-- What party `party` reads and writes on S through windows, byte by byte, in order: whether it writes, the place
+    (`S.cellAt`) and the byte. -/
+def sPartySees (img : S.SImage) (tr : S.STrace) (party : Nat) : List (Bool × Option ((Nat × Nat) × Nat) × Nat) :=
+  (List.range tr.length).filterMap fun (i : Nat) => match tr[i]? with
+    | some (_, S.SEv.outside q a v) => if q = party then some (true, S.cellAt img tr i a, v % 256) else none
+    | some (s, S.SEv.outsideRead q a) => if q = party then some (false, S.cellAt img tr i a, s.mem a) else none
     | _ => none
+
+/-- The access `w` of A explains the access `b` of one byte on S: the same place, a byte of the word with the byte's
+    value, and a write leaves the other bytes of the word as they stood. -/
+def ExplainsByte (b : Bool × Option ((Nat × Nat) × Nat) × Nat) (w : PartyAccess) : Prop :=
+  b.1 = w.writes ∧ ∃ i, i < 8 ∧ b.2.1 = some (w.cell, w.off + i) ∧ (wordBytes w.value)[i]? = some b.2.2 ∧
+    (w.writes = true → ∀ j, j < 8 → j ≠ i → (wordBytes w.value)[j]? = (wordBytes w.old)[j]?)
+
+/-- The bytes of an access of A, as S takes them. -/
+def PartyAccess.bytes (w : PartyAccess) : List (Bool × Option ((Nat × Nat) × Nat) × Nat) :=
+  (List.range 8).map fun i => (w.writes, some (w.cell, w.off + i), w.value / 256 ^ i % 256)
 
 /-- The number of a kind of cell, as S's allocation marks carry it (a key region is kind `1`, `3` is private
     memory of the image, `S.privateKind`). -/

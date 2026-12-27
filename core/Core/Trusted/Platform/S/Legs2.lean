@@ -46,7 +46,8 @@ the wrap step `w`: by a store
     the issuing thread's buffered
     call store at its exit or an ordinary buffered store of the stopped thread (both drained into memory
     by the stop), by a locked exchange or successful compare-exchange writing memory directly, or
-    silently drained by a mapping or unmapping call of its thread (its buffer and the answer's stores). -/
+    silently drained by a mapping or unmapping call of its thread (its buffer and the answer's stores); or the word is
+    memory of its own no more: a crash lost it, or a call mapped the range anew (as a creation on A and B). -/
 def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
   (∃ s₂ k₂ rip₂ t₂ o₂, tr[m]? = some (s₂, SEv.exec k₂ rip₂) ∧ own = some k₂ ∧ s₂.threads k₂ = some t₂ ∧
     (∃ r, img.code rip₂ = some (.store o₂ r)) ∧ t₂.addr o₂ ≤ dest ∧ dest + 8 ≤ t₂.addr o₂ + 8 ∧ w < m) ∨
@@ -67,7 +68,10 @@ def WrapHealed (w m dest : Nat) (own : Option Nat) : Prop :=
     w < m ∧ w < o ∧ o ≤ m ∧ ¬ CrashBetween tr o m ∧
     ((∃ s₃ rip₃ t₃ o₃ r₃, tr[o]? = some (s₃, SEv.exec k₂ rip₃) ∧ img.code rip₃ = some (.store o₃ r₃) ∧
       s₃.threads k₂ = some t₃ ∧ p = ⟨t₃.addr o₃, bytesOf (t₃.reg r₃)⟩) ∨
-        (o = m ∧ p ∈ wordPendings ps)))
+        (o = m ∧ p ∈ wordPendings ps))) ∨
+  (∃ s₂, tr[m]? = some (s₂, SEv.crash)) ∨
+  ∃ s₂ k₂ n args r ps a len, tr[m]? = some (s₂, SEv.call k₂ n args r ps) ∧ img.io.maps n args r = some (a, len) ∧
+    a ≤ dest ∧ dest + 8 ≤ a + len ∧ w < m
 
 /-- Cryptographic hygiene on S (kind `1` is a key region, kind `2` a nonce region): no access reaches a live key region;
     a cryptographic operation uses a live key region of its own purpose that its thread holds and a nonce from a live

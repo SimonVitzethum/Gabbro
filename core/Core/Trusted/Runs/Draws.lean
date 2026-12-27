@@ -40,4 +40,13 @@ inductive ReachedG {X : Type} (rnd : List X → X → Option (List Nat)) (fill :
         | some _ => fill h (A h) d
         | none => A h])
 
+/-- The answers `as`, each with its question, from the `j`-th one to question `q` on (counted from zero). -/
+def answersFrom (q : Nat) : Nat → List (Nat × Nat) → List (Nat × Nat)
+  | _, [] => []
+  | 0, a :: as => if a.1 = q then a :: as else answersFrom q 0 as
+  | j + 1, a :: as => answersFrom q (if a.1 = q then j else j + 1) as
+
+/-- The payload of the `j`-th answer to question `q`. -/
+def answerAt (q j : Nat) (as : List (Nat × Nat)) : Option Nat := (answersFrom q j as).head?.map Prod.snd
+
 end Gabbro.Core.Ref
