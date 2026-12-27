@@ -174,7 +174,8 @@ theorem free_of_frees {dom : Ctx → Domain} {run : Run} {f base g : Nat} (hf : 
 /-- The revoke behind a cell that is revoked and not gone at step `i`: before `i` in happens-before where the race
     freedom orders the two, in the same start. -/
 theorem revoke_before {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
-    {i : Nat} {via : Cap} (hil : i < run.length) (hgone : ¬ Gone via.loc via.gen ((State.empty dom dR).after (run.take i)))
+    {i : Nat} {via : Cap} (hil : i < run.length)
+    (hgone : ¬ Gone via.loc via.gen ((State.empty dom dR).after (run.take i)))
     (hrev : (via.loc, via.gen) ∈ ((State.empty dom dR).after (run.take i)).revoked)
     (hord : ∀ r c cap shp, r < i → run[r]? = some (.revoke c cap shp) → cap.loc = via.loc → cap.gen = via.gen →
       StepHb run r i) :

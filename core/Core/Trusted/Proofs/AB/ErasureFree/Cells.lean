@@ -17,9 +17,9 @@ open Classical
 
 variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
-/-- When the reading of a run of A ends a cell, every word written into that
-    secret cell (before a free by anybody, else by a context of the program) still reached by the newest covering creation at its base has been overwritten since,
-    or a crash came since and the word lies outside the durable region. -/
+/-- When the reading of a run of A ends a cell, every word written into that secret cell (before a free by anybody,
+    else by a context of the program) and still reached by the newest covering creation at its base has been overwritten
+    since, or a crash came since and the word lies outside the durable region. -/
 theorem agree_erasure_cells_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) :
     ∀ i h, (readX dom dR ua run).EndsLife i h → ∀ d, ∀ w hw' e a dur,

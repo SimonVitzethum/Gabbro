@@ -48,7 +48,8 @@ theorem endsLife_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
           vf.gen = cell.gen := by
         rcases hmsw with ⟨⟨_, cellf, hcf, _, hgf⟩, _⟩ | ⟨_, _, cellf, hcf, _, hgf⟩ <;> exact ⟨cellf, hcf, hgf⟩
       exact ⟨vf, hk, by rw [hget]; rfl, (congrArg Handle.base hh).symm, (congrArg Handle.gen hh).symm,
-        ⟨⟨fun c hc hg hp o l h1 h2 h3 => absurd (her.1 c hc hg hp o l h1 h2 h3) Bool.false_ne_true, her.2⟩, fun _ => her⟩,
+        ⟨⟨fun c hc hg hp o l h1 h2 h3 => absurd (her.1 c hc hg hp o l h1 h2 h3) Bool.false_ne_true, her.2⟩,
+          fun _ => her⟩,
         cellf, hcf, hgf⟩
     | _ => simp only [readStep] at hs; cases hs
   · obtain ⟨hk, hs⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[k]? = _)
