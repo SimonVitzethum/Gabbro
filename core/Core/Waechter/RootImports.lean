@@ -59,6 +59,7 @@ public import Core.Trusted.Proofs.AB.Several.Next.Toil
 public import Core.Trusted.Proofs.AB.Several.Next.Walks
 public import Core.Trusted.Proofs.AB.Several.Next.Adds
 public import Core.Trusted.Proofs.AB.Several.Next.Follows
+public import Core.Trusted.Proofs.AB.Several.Next.Late
 public import Core.Trusted.Proofs.AB.Several.Next.Progress
 public import Core.Trusted.Proofs.AB.Several.Next.Goes
 public import Core.Trusted.Proofs.AB.Several.Next.Since
@@ -119,4 +120,5 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Events
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.Varied
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.OldB
 public import Core.Lang.M0a.Proofs.NonVacuous.Race.Breaks
+public import Core.Lang.M0a.Proofs.NonVacuous.Buffered.Text
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.All

@@ -100,41 +100,44 @@ def wordIn : Axiomatic.Ev → Nat
 
 theorem wordIn_renamed (θ : Nat → Nat) (e : Axiomatic.Ev) : wordIn (e.renamed θ) = wordIn e := by cases e <;> rfl
 
-/-- What the proofs below read off the event list of a run of the race: handles are passed at `10` and, if at all, at
-    `23`; the first context makes the cell at `5` and shares it at `10`. -/
-structure TwinSeen (L : List Axiomatic.Ev) : Prop where
+/-- What the proofs below read off the event list of a run of two contexts that share a cell: handles are passed at `10`
+    and, if at all, at `m`; the first context makes the cell at `5` and shares it at `10`. -/
+structure PassedAt (m : Nat) (L : List Axiomatic.Ev) : Prop where
   granted : L.any (fun e => e matches .grant ..) = false
   crashed : L.any isCrash = false
   ended : L.any isEnd = false
   lost : L.any isLoss = false
   before : (L.take 10).any isPass = false
-  between : ((L.take 23).drop 11).any isPass = false
-  after : (L.drop 24).any isPass = false
-  start : L[2]? = some (.spawn 0 1 0)
+  between : ((L.take m).drop 11).any isPass = false
+  after : (L.drop (m + 1)).any isPass = false
   made : ∃ d, L[5]? = some (.alloc 0 0 1 0 0 0 .data 0 d (fun _ => some (0, 1)) 0)
   passed : ∃ q, L[10]? = some (.share 0 1 ⟨0, 0, true⟩ q)
-  again : ∀ c d k q, L[23]? = some (.share c d k q) → c = 1 ∧ k = ⟨0, 0, true⟩
+  again : ∀ c d k q, L[m]? = some (.share c d k q) → c = 1 ∧ k = ⟨0, 0, true⟩
+
+/-- In a run of the race the second share, if any, is at `23`. -/
+structure TwinSeen (L : List Axiomatic.Ev) : Prop extends PassedAt 23 L where
+  start : L[2]? = some (.spawn 0 1 0)
   homely : L.all (fun e => homely e && (e.ctx == 0 || e.ctx == 1)) = true
 
-theorem TwinSeen.confined {es : List (Option CEv)} (T : TwinSeen (eventsOf twinHead es)) :
-    Axiomatic.Confined (readOf twinHead es) ∧ Axiomatic.SharesConfined (readOf twinHead es) := by
+theorem PassedAt.confined {m : Nat} (hm : 10 < m) {es : List (Option CEv)} (T : PassedAt m (eventsOf ds es)) :
+    Axiomatic.Confined (readOf ds es) ∧ Axiomatic.SharesConfined (readOf ds es) := by
   refine ⟨fun _ _ _ _ _ _ he => (by cases noEv T.granted he), fun i c d k q he => ?_⟩
   obtain ⟨p, h1⟩ := T.made
   obtain ⟨r', h2⟩ := T.passed
-  have hl : ∀ a b, (((eventsOf twinHead es).take a).drop b).any isLoss = false := fun a b =>
+  have hl : ∀ a b, (((eventsOf ds es).take a).drop b).any isLoss = false := fun a b =>
     List.any_eq_false.mpr fun e h => List.any_eq_false.mp T.lost e (List.mem_of_mem_take (List.mem_of_mem_drop h))
   rcases Nat.lt_trichotomy i 10 with h | rfl | h
-  · have h3 : ((eventsOf twinHead es).take 10)[i]? = some (.share c d k q) := (List.getElem?_take_of_lt h).trans he
+  · have h3 : ((eventsOf ds es).take 10)[i]? = some (.share c d k q) := (List.getElem?_take_of_lt h).trans he
     exact absurd (List.any_eq_false.mp T.before _ (List.mem_of_getElem? h3)) (not_not_intro rfl)
   · cases h2.symm.trans he
     exact ⟨holds_made (s := 5) (by omega) h1 he rfl rfl (hl _ _),
       live_made (s := 5) (by omega) h1 he rfl rfl T.crashed T.ended⟩
-  rcases Nat.lt_trichotomy i 23 with h' | rfl | h'
+  rcases Nat.lt_trichotomy i m with h' | rfl | h'
   · cases noEvBetween (p := isPass) T.between h h' he
   · obtain ⟨rfl, rfl⟩ := T.again _ _ _ _ he
-    exact ⟨holds_given (s := 10) (by omega) h2 he rfl rfl (hl _ _),
-      live_given (a := 5) (s := 10) (by omega) (by omega) h1 h2 he rfl rfl T.crashed T.ended⟩
-  · cases noEvAfter (p := isPass) (w := 23) T.after h' he
+    exact ⟨holds_given (s := 10) hm h2 he rfl rfl (hl _ _),
+      live_given (a := 5) (s := 10) (by omega) hm h1 h2 he rfl rfl T.crashed T.ended⟩
+  · cases noEvAfter (p := isPass) (w := m) T.after h' he
 
 section
 variable (u : CSys) (c : Ctx)

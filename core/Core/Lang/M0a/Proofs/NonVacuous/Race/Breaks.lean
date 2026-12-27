@@ -20,7 +20,7 @@ theorem prefix_at {α : Type} {l l' : List α} (h : l <+: l' ∨ l' <+: l) {n : 
   · rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp h1).1, h1] at h2; exact Option.some.inj h2
   · rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp h2).1, h2] at h1; exact (Option.some.inj h1).symm
 
-/-- **Racing contexts break the repaired leg**, and so today's: the course of context `0` differs under every renaming,
+/-- **Racing contexts break determinism**: the course of context `0` differs under every renaming,
     though the inputs agree. -/
 theorem race_apart (S : Solo twinHead twinText) {o : Ctx → Bool} (h0 : o 0 = false) (h1 : o 1 = false)
     (hc : (stage.decl (refText twinHead twinText)).outside 1 = false) :
@@ -36,7 +36,7 @@ theorem race_apart (S : Solo twinHead twinText) {o : Ctx → Bool} (h0 : o 0 = f
     ⟨(ho T e he).1, (ho T e he).2.elim (fun h => h ▸ h0) fun h => h ▸ h1⟩
   have H : Homely o (readOf twinHead mineFirst) (eventsOf twinHead mineFirst) := ⟨fun _ => rfl, ho' seen_mine⟩
   have H' : Homely o (readOf twinHead yoursFirst) (eventsOf twinHead yoursFirst) := ⟨fun _ => rfl, ho' seen_yours⟩
-  refine ⟨mineFirst, yoursFirst, ⟨run_mine S hc, seen_mine.confined⟩, ⟨run_yours S hc, seen_yours.confined⟩,
+  refine ⟨mineFirst, yoursFirst, ⟨run_mine S hc, seen_mine.confined (by omega)⟩, ⟨run_yours S hc, seen_yours.confined (by omega)⟩,
     ⟨id, fun _ _ h => h, fun c vs vs' g g' => ?_⟩, fun θ =>
     ⟨_, _, H.course.mpr rfl, H'.course.mpr rfl, fun h => ?_⟩⟩
   · rw [H.view g, H'.view g']
