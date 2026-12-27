@@ -248,7 +248,7 @@ theorem Mildly.raceFree (h1 : ∀ b x, init.cells b = some x → x.state = .free
       ⟨_, _, _, _, _, _, h3, _⟩ | ⟨_, _, _, _, _, _, _, h3, _⟩ | ⟨_, _, _, _, _, _, h3, _⟩ |
       ⟨_, _, _, _, _, _, _, _, _, _, h3, _⟩ | ⟨_, _, _, _, _, _, _, _, _, h3, _⟩ | ⟨_, _, _, _, _, h3, _⟩ |
       ⟨_, _, _, _, _, _, h3, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, h3, _⟩ | ⟨_, _, _, _, _, _, _, _, _, h3, _⟩ |
-      ⟨_, _, _, _, _, _, h3, _⟩
+      ⟨_, _, _, _, _, _, h3, _⟩ | ⟨_, _, _, _, _, h3, _⟩
     · exact (h.met h1 h2 h3 h4 h5 (h6.imp_right fun h6 => h6.elim id fun hm => absurd
         ((h.steps _ _ h3).2.2.2.2.2.2.2.2.1.1.trans (h.steps _ _ h4).2.2.2.2.2.2.2.2.1.1.symm) hm.1)).elim h7 h8
     · exact h8 (h.used h3 h4 h5 h6 h7)
@@ -256,6 +256,7 @@ theorem Mildly.raceFree (h1 : ∀ b x, init.cells b = some x → x.state = .free
     · exact no (fun _ => id) h3
     · exact h.no_word h3 h4
     · exact h.no_word h3 (.inr h4)
+    · exact no (fun _ => id) h3
     · exact no (fun _ => id) h3
     · exact no (fun _ => id) h3
     · exact no (fun _ => id) h3
