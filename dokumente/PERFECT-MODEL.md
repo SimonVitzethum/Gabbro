@@ -547,6 +547,11 @@ one start is below an earlier one, and that it moves by one at least with every 
 (`OsOk.timeForward`, `readings_forward`), and nothing else; `SRealises` ties every such run to a run of A whose clock
 keeps row 28.
 
+**Open:** `SRealises` explains every run of an image by a run of A, which is sequentially consistent. A text that is not
+`ScOnly` is to be explained by an execution of B instead. Until then its image needs a locked instruction for every
+atomic store, `release` and `relaxed` ones included. A window is written before it is shown, and the stores into it are
+such stores: that an image with a window can be proved to realise its text is argued, not proved.
+
 **Probability.** The probabilistic legs draw an answer afresh at the declared weights only under `freshRandom`, once for
 each ask (on S `OnceS`, the ask is the call). Without the row the payload is the adversary's, so they then speak of
 every source whose picks are steps of the machine. The progress legs speak of fair runs themselves, the legs about
