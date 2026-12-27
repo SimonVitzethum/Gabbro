@@ -99,7 +99,10 @@ theorem secretAdv_valid (v : Nat) (hv : v < 2 ^ 64) : (secretAdv v).ValidF true 
     exact Or.inl (CStep.env ⟨hc.1, rfl, hv, fun hr _ => (hr rfl).elim⟩ ⟨(fun h => nomatch h), fun _ => rfl⟩)
   · exact Or.inr ⟨rfl, rfl⟩
 
-theorem secretAdv_first (v : Nat) : firstAnswer 0 ([] ++ [secretAdv v []]) = some v := by
+/-- The observation of the refutation: the first answer to question `0`. -/
+def heardFirst (h : List Choice) : Option Nat := answerAt 0 0 (answered h)
+
+theorem secretAdv_first (v : Nat) : heardFirst ([] ++ [secretAdv v []]) = some v := by
   unfold secretAdv
   rw [if_pos ⟨rfl, rfl⟩]
   rfl
@@ -112,11 +115,11 @@ theorem secretAdv_prob (v : Nat) (P : List Choice → Prop) :
 
 /-- Noninterference in probability can fail: an observation that shows the first answer sees the secret. -/
 theorem probNoninterferent_refutable :
-    ¬ ProbNoninterferent emptyCode (secDecl) plainHw emptyStart 0 (firstAnswer 0) := by
+    ¬ ProbNoninterferent emptyCode (secDecl) plainHw emptyStart 0 heardFirst := by
   intro h
-  have hb : ∀ v, (secretAdv v).BlindAtF true (secDecl) emptyStart 0 (firstAnswer 0) := fun v _ _ hr hr' _ _ =>
+  have hb : ∀ v, (secretAdv v).BlindAtF true (secDecl) emptyStart 0 heardFirst := fun v _ _ hr hr' _ _ =>
     secretAdv_match v v hr hr'
-  have hs : (secretAdv 5).SameLowF true (secDecl) emptyStart 0 (firstAnswer 0) (secretAdv 0) := fun _ _ hr hr' _ _ =>
+  have hs : (secretAdv 5).SameLowF true (secDecl) emptyStart 0 heardFirst (secretAdv 0) := fun _ _ hr hr' _ _ =>
     ⟨secretAdv_match 5 0 hr hr', fun _ _ hx => by rw [secretAdv_told] at hx; cases hx⟩
   have honce : ∀ v, plainHw.freshRandom = true →
       (secretAdv v).OncePerAskF plainHw.freshRandom secDecl emptyStart :=
@@ -129,16 +132,18 @@ theorem probNoninterferent_refutable :
     plainHw.freshRandom emptyCode plainHw emptyStart (secretAdv 0)).1
     (secretAdv_valid 0 (Nat.two_pow_pos 64))
   have hb5 := (Gabbro.Core.Goal.ProbFresh.blindAtF_congr_noRandom (fun q => rfl) true
-    plainHw.freshRandom emptyStart 0 (firstAnswer 0) (secretAdv 5)).1 (hb 5)
+    plainHw.freshRandom emptyStart 0 heardFirst (secretAdv 5)).1 (hb 5)
   have hb0 := (Gabbro.Core.Goal.ProbFresh.blindAtF_congr_noRandom (fun q => rfl) true
-    plainHw.freshRandom emptyStart 0 (firstAnswer 0) (secretAdv 0)).1 (hb 0)
+    plainHw.freshRandom emptyStart 0 heardFirst (secretAdv 0)).1 (hb 0)
   have hs' := (Gabbro.Core.Goal.ProbFresh.sameLowF_congr_noRandom (fun q => rfl) true
-    plainHw.freshRandom emptyStart 0 (firstAnswer 0) (secretAdv 5) (secretAdv 0)).1 hs
+    plainHw.freshRandom emptyStart 0 heardFirst (secretAdv 5) (secretAdv 0)).1 hs
   have he := h.2 _ _ hv5 hv0 (honce 5) (honce 0) hb5 hb0 hs' 1 (fun o => o = some 5)
-  have h5 : probOf (secDecl) emptyStart (secretAdv 5) (fun h => firstAnswer 0 h = some 5) 1 = 1 := by
+  have h5 : probOf (secDecl) emptyStart (secretAdv 5) (fun h => heardFirst h = some 5) 1 = 1 := by
     rw [secretAdv_prob, if_pos (secretAdv_first 5)]
-  have h0 : probOf (secDecl) emptyStart (secretAdv 0) (fun h => firstAnswer 0 h = some 5) 1 = 0 := by
-    rw [secretAdv_prob, if_neg (by show ¬ firstAnswer 0 ([] ++ [secretAdv 0 []]) = some 5; rw [secretAdv_first 0]; intro hc; cases hc)]
+  have h0 : probOf (secDecl) emptyStart (secretAdv 0) (fun h => heardFirst h = some 5) 1 = 0 := by
+    rw [secretAdv_prob, if_neg (by
+      show ¬ heardFirst ([] ++ [secretAdv 0 []]) = some 5
+      rw [secretAdv_first 0]; intro hc; cases hc)]
   rw [Gabbro.Core.Goal.ProbFresh.probOfF_eq_probOf_of_noRandom (fun q => rfl),
     Gabbro.Core.Goal.ProbFresh.probOfF_eq_probOf_of_noRandom (fun q => rfl), h5, h0] at he
   exact one_ne_zero he

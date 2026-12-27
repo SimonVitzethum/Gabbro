@@ -19,14 +19,15 @@ def inDurableB (dur : Option (Nat × Nat)) (l : Nat) : Bool :=
   | none => false
 /-- As A's `visibleTo` after `evs` (durable stores count): an access or an erasure of a cell that was ever shared, a
     wrap of or into a shared cell, a constant-time check on shared cells and a cryptographic step on shared cells are
-    visible; those on cells only their context holds are private. As on A (`readsOthers`) an access or a cryptographic
-    step that cites an answer is visible, and so is whatever changes or reads the memory shape: a creation, a refused
-    creation or start, a free, a quarantine, a revocation, a protection. A tick is visible
-    exactly when its instruction reads. -/
+    visible; those on cells only their context holds are private; the erasure of a revoked cell is visible. As on A
+    (`readsOthers`) an access or a cryptographic step that cites an answer is visible, and so is whatever changes or
+    reads the memory shape: a creation, a refused creation or start, a free, a quarantine, a revocation, a
+    protection. A tick is visible exactly when its instruction reads. -/
 def visibleAfter (dur : Option (Nat × Nat)) (evs : List Ev) : Ev → Bool
   | .access h e auth _ => auth.isSome || e.order.atomic || sharedIn evs h.base || (e.kind.writes && inDurableB dur
       e.loc)
-  | .erase _ h => sharedIn evs h.base
+  | .erase _ h => sharedIn evs h.base || evs.any fun e => match e with
+      | .revoke _ h' _ => h'.base == h.base && h'.gen == h.gen | _ => false
   | .wrap _ key dest => sharedIn evs key.base || sharedIn evs dest
   | .ctEq _ a b _ _ _ _ => sharedIn evs a.base || sharedIn evs b.base
   | .crypto _ key nonce _ auth _ _ =>

@@ -113,12 +113,12 @@ theorem noisy_guessed : ∃ p os hw q pr r b, ∃ A : S.SAdversary, noisyModel.a
     S.ValidSF (noisyModel.simage p) os hw A ∧ S.OnceS (noisyModel.simage p) os hw A ∧
     S.AlikeSF (noisyModel.simage p) os hw 0 none A A ∧
     (∃ h, S.ReachedSF (noisyModel.simage p) os hw A h ∧
-      (S.firstAnswerS (noisyModel.simage p) q (S.beforeHwS h)).isSome ∧ S.answersAllS
-      (noisyModel.simage p) (S.beforeHwS h) ≤ b) ∧
+      (Ref.answerAt q 0 (S.answeredS (noisyModel.simage p) (S.beforeHwS h))).isSome ∧
+      (Ref.answersFrom q 0 (S.answeredS (noisyModel.simage p) (S.beforeHwS h))).length ≤ b) ∧
     ∃ h h' a a', S.ReachedSF (noisyModel.simage p) os hw A h ∧ S.ReachedSF (noisyModel.simage p) os hw A h' ∧
       h.length = h'.length ∧
-      S.firstAnswerS (noisyModel.simage p) q (S.beforeHwS h) = some a ∧
-      S.firstAnswerS (noisyModel.simage p) q (S.beforeHwS h') = some a' ∧
+      Ref.answerAt q 0 (S.answeredS (noisyModel.simage p) (S.beforeHwS h)) = some a ∧
+      Ref.answerAt q 0 (S.answeredS (noisyModel.simage p) (S.beforeHwS h')) = some a' ∧
       a ≠ a' ∧ S.answersButS (noisyModel.simage p) os q (S.beforeHwS h) =
         S.answersButS (noisyModel.simage p) os q (S.beforeHwS h') ∧
       S.observe (noisyModel.simage p) hw 0 (S.traceOf os (S.beforeHwS h)) ≠

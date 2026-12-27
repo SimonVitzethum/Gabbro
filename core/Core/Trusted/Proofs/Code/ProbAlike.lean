@@ -94,7 +94,7 @@ theorem alikeF_pair_erfuellbar :
     onceSecret_valid 1 (Nat.one_lt_two_pow (by decide)) fresh, honce 0 fresh, honce 1 fresh,
     onceSecret_alike 0 0 fresh none (Or.inl rfl), onceSecret_alike 1 1 fresh none (Or.inl rfl), 0,
     onceSecret_alike 0 1 fresh _ (Or.inr rfl)⟩, fun h => ?_⟩
-  have hp := congrArg (fun ch => firstAnswer 0 [ch]) h
+  have hp := congrArg (fun ch => answerAt 0 0 (answered [ch])) h
   change (some 0 : Option Nat) = some 1 at hp
   cases hp
 
@@ -280,7 +280,7 @@ theorem alikeBF_pair_erfuellbar :
   refine ⟨0, onceB 0, onceB 1, rfl, rfl, fun fresh => ⟨onceB_valid 0 fresh, onceB_valid 1 fresh, honce 0 fresh,
     honce 1 fresh, onceB_alike 0 0 fresh none (Or.inl rfl), onceB_alike 1 1 fresh none (Or.inl rfl), 0,
     onceB_alike 0 1 fresh _ (Or.inr rfl)⟩, fun h => ?_⟩
-  have hp := congrArg (fun x => x.firstAnswer 0) h
+  have hp := congrArg (fun x => Gabbro.Core.Ref.answerAt 0 0 x.answered) h
   change (some 0 : Option Nat) = some 1 at hp
   cases hp
 

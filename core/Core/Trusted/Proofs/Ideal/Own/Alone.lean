@@ -272,6 +272,12 @@ theorem Alone.untouched {out : Ctx → Bool} {s : State} {c : Ctx} {cap : Cap} {
   have whole : ∀ {d : Ctx} {via : Cap}, d ≠ c → Usable s d via → (match s.cells via.loc with
       | some x => decide (via.loc ≤ a ∧ a < via.loc + x.size)
       | none => false) = false := fun hd hu => cov (use hd hu).1 (use hd hu).2
+  have given : ∀ {via : Cap}, Reclaims s via → (match s.cells via.loc with
+      | some x => decide (via.loc ≤ a ∧ a < via.loc + x.size)
+      | none => false) = false := fun h1 => cov (h.reclaimed h1) fun x hx => by
+    obtain ⟨-, -, y, h2, h3, -⟩ := h1
+    rw [hx] at h2; cases h2
+    rw [h3]; exact fun h => by cases h
   have word : ∀ {d : Ctx} {via : Cap} {x : Cell} {l : Loc}, d ≠ c → Usable s d via → s.cells via.loc = some x →
       via.loc ≤ l → l < via.loc + x.size → (l == a) = false := by
     intro d via x l hd hu hx h1 h2
@@ -300,11 +306,11 @@ theorem Alone.untouched {out : Ctx → Bool} {s : State} {c : Ctx} {cap : Cap} {
   | free d via dur shp =>
       rcases hm with h1 | h1
       · exact whole ho h1.1
-      · refine cov (h.reclaimed h1) fun x hx => ?_
-        obtain ⟨-, -, y, h2, h3, -⟩ := h1
-        rw [hx] at h2; cases h2
-        rw [h3]; exact fun h => by cases h
-  | erase d via => exact whole ho hm.1
+      · exact given h1
+  | erase d via =>
+      rcases hm.1 with h1 | h1
+      · exact whole ho h1
+      · exact given h1
   | persist d via => exact whole ho hm
   | quarantine d via shp => exact whole ho hm
   | revoke d via shp => exact whole ho hm
@@ -375,7 +381,10 @@ theorem hidden_own {s : State} (hs : Spread s) {r : Option Step} (hh : Hides r) 
           have h7 := h5.at_
           rw [h2] at h7; cases h7
           exact ⟨via, x, h5, h6 ▸ h3, h6 ▸ h4⟩
-      | erase d via => exact cov hm.1 hv ha
+      | erase d via =>
+          obtain ⟨h1, h2⟩ := Bool.or_eq_false_iff.mp hv
+          refine cov (hm.1.resolve_right fun h3 => ?_) h1 ha
+          rw [List.contains_iff_mem.mpr h3.2.1] at h2; cases h2
       | wrap d key dest =>
           obtain ⟨h1, x, h2, -, h3, -, dcap, h4, h5, -⟩ := hm
           obtain ⟨h6, h7⟩ := Bool.or_eq_false_iff.mp hv

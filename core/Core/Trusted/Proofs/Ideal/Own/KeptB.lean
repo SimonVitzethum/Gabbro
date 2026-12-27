@@ -54,10 +54,13 @@ theorem Execution.Created.makes {a b s g o l p : Nat} {k : CellKind} (h : x.Crea
 namespace CellsKept
 
 theorem uses (K : CellsKept x) {i : Nat} {e : Ev} {c : Ctx} {h : Handle} (he : x.event i = some e) (hu : e.Uses c h)
-    (hf : ∀ d h' du sh, e ≠ .free d h' du sh) : x.Holds c h i ∧ x.LiveAt i h.base h.gen := by
+    (hf : ∀ d h' du sh, e ≠ .free d h' du sh := by exact nofun)
+    (hr : ∀ d h', e ≠ .erase d h' := by exact nofun) :
+    x.Holds c h i ∧ x.LiveAt i h.base h.gen := by
   refine (K.temporal.1 i e c h he hu).resolve_right fun h1 => ?_
-  obtain ⟨-, ⟨d, h', du, sh, h2, -⟩, -⟩ := h1
-  exact hf d h' du sh (Option.some.inj (he.symm.trans h2))
+  rcases h1 with ⟨-, ⟨d, h', du, sh, h2, -⟩, -⟩ | ⟨h1, -⟩
+  · exact hf d h' du sh (Option.some.inj (he.symm.trans h2))
+  · exact hr c h h1
 
 theorem once (K : CellsKept x) {c d a a' b s s' g : Nat} (h : x.Makes c a b s g) (h' : x.Makes d a' b s' g) :
     a = a' := by
@@ -115,7 +118,7 @@ theorem passed (K : CellsKept x) {c a base size gen : Nat} (hA : x.Makes c a bas
       obtain ⟨e, he, h3 | ⟨h0, sh, rfl, h3, h4⟩⟩ := h2.givesTo
       · exact got s e h hs he h3 hb hg
       · obtain ⟨p, h5, h6⟩ := ih s hs d h0 hd (h3.trans hb) (h4.trans hg)
-          (Or.inl (K.uses (c := d) (h := h0) he ⟨rfl, rfl⟩ (fun _ _ _ _ h => by cases h)).1)
+          (Or.inl (K.uses (c := d) (h := h0) he ⟨rfl, rfl⟩).1)
         exact ⟨p, Nat.lt_trans h5 hs, h6⟩
     · obtain ⟨m, e, h', h1, h2, h3, h4, h5⟩ := heldList_from hh
       exact got m e h' h1 h2 h3 (h4.trans hb) (h5.trans hg)
@@ -146,7 +149,7 @@ theorem sole (K : CellsKept x) : ∀ i c h, x.Holds c h i →
           exact (no he (List.any_eq_true.mpr ⟨h', h4, beq_iff_eq.mpr h5⟩)).elim
       | _ => exact h3.elim
     · obtain ⟨a, sz, h5, h6⟩ := ih s hs c h0
-        (K.uses (c := c) (h := h0) he ⟨rfl, rfl⟩ (fun _ _ _ _ h => by cases h)).1
+        (K.uses (c := c) (h := h0) he ⟨rfl, rfl⟩).1
         (fun p e hp h7 => by rw [h3]; exact hn p e (Nat.lt_trans hp hs) h7)
       rw [h3, h4] at h6
       exact ⟨a, sz, Nat.lt_trans h5 hs, h6⟩
@@ -168,8 +171,8 @@ inductive User (x : Execution) (c j t : Nat) : Prop where
   | holds {d w b s : Nat} {h : Handle} : d ≠ c → w ≤ j → (∃ e, x.event w = some e) → x.Holds d h w →
       x.LiveAt w h.base h.gen → (∃ d', x.Makes d' b h.base s h.gen) → h.base ≤ t → t < h.base + s →
       (∀ f, x.Ends f h.base h.gen → j ≤ f) → (∀ k, w ≤ k → k ≤ j → ¬ x.Crash k) → User x c j t
-  | reclaims {b s : Nat} {h : Handle} : x.Reclaims j h → (∃ d', x.Makes d' b h.base s h.gen) → h.base ≤ t →
-      t < h.base + s → User x c j t
+  | reclaims {b s : Nat} {h : Handle} : x.Reclaims j h ∨ (∃ d, x.event j = some (.erase d h)) ∧ x.Revoked j h →
+      (∃ d', x.Makes d' b h.base s h.gen) → h.base ≤ t → t < h.base + s → User x c j t
 
 namespace CellsKept
 
@@ -200,16 +203,16 @@ theorem holder (K : CellsKept x) {c i a base size gen : Nat} (S : Sole x c i a b
 theorem ended (K : CellsKept x) {c i a base size gen : Nat} (S : Sole x c i a base size gen) {f : Nat}
     (hf : x.Ends f base gen ∨ x.Frees f base gen) : ∃ p, i < p ∧ p ≤ f ∧ x.Loud c p := by
   have soft : ∀ {k d : Nat} {e : Ev} {h : Handle}, x.event k = some e → e.Uses d h →
-      (∀ d h' du sh, e ≠ .free d h' du sh) →
+      (∀ d h' du sh, e ≠ .free d h' du sh) → (∀ d h', e ≠ .erase d h') →
       h.base = base → h.gen = gen → i < k → (d = c → e.loud c = true) → ∃ p, i < p ∧ p ≤ k ∧ x.Loud c p := by
-    intro k d e h he hu hn hb hg hk hc
+    intro k d e h he hu hn hn' hb hg hk hc
     by_cases hd : d = c
     · exact ⟨k, hk, Nat.le_refl k, e, he, hc hd⟩
-    · obtain ⟨p, h1, h2, h3⟩ := K.holder S (K.uses he hu hn).1 hb hg hd
+    · obtain ⟨p, h1, h2, h3⟩ := K.holder S (K.uses he hu hn hn').1 hb hg hd
       exact ⟨p, h1, Nat.le_of_lt h2, h3⟩
   have rev : ∀ {r d : Nat} {h : Handle} {sh : Nat}, x.event r = some (.revoke d h sh) → h.base = base → h.gen = gen →
       ∃ p, i < p ∧ p ≤ r ∧ x.Loud c p := fun {r d h sh} he hb hg =>
-    soft (d := d) (h := h) he ⟨rfl, rfl⟩ (fun _ _ _ _ h => by cases h) hb hg
+    soft (d := d) (h := h) he ⟨rfl, rfl⟩ nofun nofun hb hg
       (S.live r (Or.inr (Or.inr ⟨d, h, sh, he, hb, hg⟩))) fun h => beq_iff_eq.mpr h
   have free : x.Frees f base gen → ∃ p, i < p ∧ p ≤ f ∧ x.Loud c p := by
     intro h
@@ -221,15 +224,16 @@ theorem ended (K : CellsKept x) {c i a base size gen : Nat} (S : Sole x c i a ba
       have h5 := S.live f (Or.inl ⟨d, h', du, sh, h2, h3, h4, h1⟩)
       by_cases hd : d = c
       · exact ⟨f, h5, Nat.le_refl f, _, h2, beq_iff_eq.mpr hd⟩
-      · rcases K.temporal.1 f _ d h' h2 ⟨rfl, rfl⟩ with h6 | ⟨-, -, -, r, d', h'', sh', h7, h8, h9, h10, -⟩
+      · rcases K.temporal.1 f _ d h' h2 ⟨rfl, rfl⟩ with h6 | ⟨-, -, -, r, d', h'', sh', h7, h8, h9, h10, -⟩ | ⟨h6, -⟩
         · obtain ⟨p, h7, h8, h9⟩ := K.holder S h6.1 h3 h4 hd
           exact ⟨p, h7, Nat.le_of_lt h8, h9⟩
         · obtain ⟨p, h11, h12, h13⟩ := rev h7 (h8.trans h3) (h9.trans h4)
           exact ⟨p, h11, Nat.le_trans h12 (Nat.le_of_lt (K.wf.hbForward _ _ h10)), h13⟩
+        · cases h6
   rcases hf with (h | ⟨d, h, sh, h1, h2, h3⟩ | ⟨d, h, sh, h1, h2, h3⟩) | h
   · obtain ⟨d, h', du, sh, h1, h2, h3, -⟩ := h
     exact free ⟨d, h', du, sh, h1, h2, h3⟩
-  · exact soft (d := d) (h := h) h1 ⟨rfl, rfl⟩ (fun _ _ _ _ h => by cases h) h2 h3
+  · exact soft (d := d) (h := h) h1 ⟨rfl, rfl⟩ nofun nofun h2 h3
       (S.live f (Or.inr (Or.inl ⟨d, h, sh, h1, h2, h3⟩))) fun h => beq_iff_eq.mpr h
   · exact rev h1 h2 h3
   · exact free h
@@ -268,11 +272,13 @@ theorem between (K : CellsKept x) {c i a base size gen : Nat} (S : Sole x c i a 
       · exact ⟨p, Or.inl ⟨h5, h6⟩, h7⟩
       · refine start (Nat.lt_trans ?_ h6)
         obtain ⟨d', h', du, sh, h7, rfl, rfl⟩ := h5
-        rcases K.temporal.1 f _ d' h' h7 ⟨rfl, rfl⟩ with h8 | ⟨-, -, -, r, d'', h'', sh', h9, h10, h11, h12, -⟩
+        rcases K.temporal.1 f _ d' h' h7 ⟨rfl, rfl⟩ with h8 |
+          ⟨-, -, -, r, d'', h'', sh', h9, h10, h11, h12, -⟩ | ⟨h8, -⟩
         · exact (K.born h8.2 hm ⟨_, h7⟩).1
         · rw [← h10, ← h11] at hm
-          have h13 := K.uses (c := d'') (h := h'') h9 ⟨rfl, rfl⟩ (fun _ _ _ _ h => by cases h)
+          have h13 := K.uses (c := d'') (h := h'') h9 ⟨rfl, rfl⟩
           exact Nat.lt_trans (K.born h13.2 hm ⟨_, h9⟩).1 (K.wf.hbForward _ _ h12)
+        · cases h8
       · exact crash h5 h6 h7
   | @holds d w b s h hd hw hev hh hl hm h3 h4 hend hcalm =>
       obtain ⟨d', hm⟩ := hm
@@ -291,7 +297,13 @@ theorem between (K : CellsKept x) {c i a base size gen : Nat} (S : Sole x c i a 
         · exact crash (Nat.lt_of_not_le fun h8 => hcalm k (Nat.le_of_not_lt (hcr k h7 h5)) h8 h7) h6 h7
   | @reclaims b s h hr hm h3 h4 =>
       obtain ⟨d', hm⟩ := hm
-      obtain ⟨-, ⟨e, h', du, sh, hj, h5, h6⟩, hone, r, d'', h'', sh', h7, h8, h9, h10, h11⟩ := hr
+      obtain ⟨⟨ev, hj, hquiet⟩, hone, r, d'', h'', sh', h7, h8, h9, h10, h11⟩ :
+          (∃ e, x.event j = some e ∧ e ≠ .crash ∧ e ≠ .crashWarm) ∧ (∀ f, x.Frees f h.base h.gen → j ≤ f) ∧
+            ∃ r c h' shp, x.event r = some (.revoke c h' shp) ∧ h'.base = h.base ∧ h'.gen = h.gen ∧ Hb x r j ∧
+              ¬ x.CrashBetween r j := by
+        rcases hr with ⟨-, ⟨e, h', du, sh, hj, -⟩, hone, hr⟩ | ⟨⟨d, hj⟩, -, hone, hr⟩
+        · exact ⟨⟨_, hj, nofun, nofun⟩, fun f hf => Nat.le_of_eq (hone f hf).symm, hr⟩
+        · exact ⟨⟨_, hj, nofun, nofun⟩, fun f hf => Nat.le_of_lt (hone f hf), hr⟩
       have hrj := K.wf.hbForward _ _ h10
       by_cases hsame : h.base = base ∧ h.gen = gen
       · obtain ⟨p, h12, h13, h14⟩ := K.ended S (f := r)
@@ -301,18 +313,20 @@ theorem between (K : CellsKept x) {c i a base size gen : Nat} (S : Sole x c i a 
           rw [← h5] at hm
           obtain ⟨-, h6, h7⟩ := S.makes.same hm
           exact hsame ⟨h6.symm, h7.symm⟩
-        have hl := (K.uses (c := d'') (h := h'') h7 ⟨rfl, rfl⟩ (fun _ _ _ _ h => by cases h)).2
+        have hl := (K.uses (c := d'') (h := h'') h7 ⟨rfl, rfl⟩).2
         have hm' := hm
         rw [← h8, ← h9] at hm'
         obtain ⟨hbr, hcr⟩ := K.born hl hm' ⟨_, h7⟩
         rcases K.apart S h1 h2 hm h3 h4 hne with ⟨p, h12, h13, h14⟩ | ⟨f, h12, h13⟩ | ⟨k, h12, h13, h14⟩
         · exact ⟨p, Or.inl ⟨h12, Nat.lt_trans (Nat.lt_trans h13 hbr) hrj⟩, h14⟩
-        · exact start (hone f h12 ▸ h13)
+        · exact start (Nat.lt_of_le_of_lt (hone f h12) h13)
         · refine crash ?_ h13 h14
           have h15 : r < k := Nat.lt_of_le_of_ne (Nat.le_of_not_lt (hcr k h14 h12)) fun h => by
             rcases h14 with h14 | h14 <;> (rw [← h, h7] at h14; cases h14)
           refine Nat.lt_of_le_of_ne (Nat.le_of_not_lt fun h16 => ?_) fun h => by
-            rcases h14 with h14 | h14 <;> (rw [← h, hj] at h14; cases h14)
+            rcases h14 with h14 | h14 <;> rw [← h, hj] at h14
+            · exact hquiet.1 (Option.some.inj h14)
+            · exact hquiet.2 (Option.some.inj h14)
           exact h11 ⟨k, h14, K.wf.crashIn k _ h14 h15, K.wf.crashOut k _ h14 ⟨_, hj⟩ h16⟩
 
 end CellsKept

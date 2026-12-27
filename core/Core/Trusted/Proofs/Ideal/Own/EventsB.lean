@@ -76,6 +76,18 @@ theorem Agree.kept {evs : List Ev} (h : Agree x evs) {b : Nat} (hs : sharedIn ev
   rw [← Ev.untimed_passesOn, h2, Ev.untimed_passesOn]
   exact Bool.eq_false_iff.mpr h3
 
+/-- A cell no event of a list revokes is not revoked at the event after the list. -/
+theorem Agree.unrevoked {evs : List Ev} (h : Agree x evs) (hw : x.WellFormed) {b : Handle}
+    (hs : (evs.any fun e => match e with
+      | .revoke _ h' _ => h'.base == b.base && h'.gen == b.gen | _ => false) = false) : ¬ x.Revoked evs.length b := by
+  rintro ⟨-, -, r, c, h', shp, h1, h2, h3, h4, -⟩
+  have hr := hw.hbForward _ _ h4
+  obtain ⟨e', h5, h6⟩ := h r _ (List.getElem?_eq_getElem hr)
+  cases h1.symm.trans h5
+  refine List.any_eq_false.mp hs _ (List.getElem_mem hr) ?_
+  cases he : evs[r] <;> rw [he] at h6 <;> cases h6
+  exact Bool.and_eq_true_iff.mpr ⟨beq_iff_eq.mpr h2, beq_iff_eq.mpr h3⟩
+
 /-- The cell a list of events says covers a word was created in the execution. -/
 theorem Agree.covers {evs : List Ev} (h : Agree x evs) {hd : Handle} {t : Nat} (hc : coversIn evs hd t = true) :
     ∃ d b s, x.Makes d b hd.base s hd.gen ∧ hd.base ≤ t ∧ t < hd.base + s := by
