@@ -19,7 +19,8 @@ open Gabbro.Core.Ref Gabbro.Core.Goal
 open Gabbro.Core
 
 /-- The state with thread `0` as `t`. -/
-def putT (s : S.SState) (t : S.Thread) : S.SState := { s with threads := fun j => if j = 0 then some t else s.threads j }
+def putT (s : S.SState) (t : S.Thread) : S.SState :=
+  { s with threads := fun j => if j = 0 then some t else s.threads j }
 
 /-- Thread `0` runs in the state at address `a`. -/
 structure On (s : S.SState) (t : S.Thread) (a : Nat) : Prop where
@@ -63,7 +64,9 @@ theorem On.turn (U : On s t a) (r : S.GReg) {v : Nat} (hv : v < 2 ^ 64) :
 theorem On.turned (U : On s t a) (r : S.GReg) (v : Nat) : On (putT s (t.set r v)) (t.set r v) a :=
   U.put rfl rfl U.place U.room
 
-theorem room_fits {n k : Nat} (h : k ≤ 8) : looseHw.bufLimit = some n → k ≤ n + 1 := fun hn => by
+theorem room_fits {n k : Nat} {hw : S.SHw} (h : k ≤ 8) (hh : hw.bufLimit = some 7 := by rfl) :
+    hw.bufLimit = some n → k ≤ n + 1 := fun hn => by
+  rw [hh] at hn
   cases hn
   exact h
 
@@ -121,8 +124,8 @@ section trace
 
 variable {tr : S.STrace} {img : S.SImage}
 
-theorem op_exec {i k a : Nat} {s : S.SState} {t : S.Thread} (h : tr[i]? = some (s, .exec k a)) (ht : s.threads k = some t)
-    : tr.op img i = (img.ann a).map (·.read t) := by
+theorem op_exec {i k a : Nat} {s : S.SState} {t : S.Thread} (h : tr[i]? = some (s, .exec k a))
+    (ht : s.threads k = some t) : tr.op img i = (img.ann a).map (·.read t) := by
   unfold S.STrace.op
   rw [h]
   show (img.ann a).bind (fun o => (s.threads k).map fun t => o.read t) = _
@@ -182,7 +185,8 @@ theorem runs_list {tr : S.STrace} {img : S.SImage} {hw : S.SHw} {s : S.SState} (
   | 28 => exact H.sharedMarked
   | _ + 29 => trivial
 
-/-- A text that runs on hardware with no row but the two every text has, under the generic host, and declares no faults of memory. -/
+/-- A text that runs on hardware with no row but the two every text has, under the generic host, and declares no faults
+    of memory. -/
 structure Driven (p : String) : Prop where
   well : WellFormedText p
   hw : stage.hwOkS p looseHw

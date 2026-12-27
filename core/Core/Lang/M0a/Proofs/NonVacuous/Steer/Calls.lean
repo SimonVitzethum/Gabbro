@@ -19,14 +19,13 @@ section calls
 
 variable {p : String} {a : Nat} {s : S.SState} {t : S.Thread}
 
-/-- A call that neither waits nor stops nor starts a thread is answered. -/
-theorem On.call (U : On s t a) (hc : (stage.simage p).code a = some .syscall) {n : Nat} (hn : t.reg .rax = n)
-    (h0 : n ≠ 0) (h3 : n ≠ 3) (h8 : n ≠ 8) (h11 : n ≠ 11) :
-    ∃ r ps, S.SStep (stage.simage p).code (textHost p) looseHw s (.call 0 n t.args r ps)
-      (S.callState (textHost p) looseHw s 0 t r ps) := by
+/-- A call that neither waits nor stops nor starts a thread takes the answer of the host. -/
+theorem On.answered {cr fa cp un re : Bool} (U : On s t a) (hc : (stage.simage p).code a = some .syscall) {n : Nat}
+    (hn : t.reg .rax = n) (h0 : n ≠ 0) (h3 : n ≠ 3) (h8 : n ≠ 8) (h11 : n ≠ 11) {r : Nat} {ps : List S.Pending}
+    (h : (textHost p).answer s.hist n t.args (t.view s.mem) s.mapped r ps) :
+    S.SStep (stage.simage p).code (textHost p) (someHw cr fa cp un re) s (.call 0 n t.args r ps)
+      (S.callState (textHost p) (someHw cr fa cp un re) s 0 t r ps) := by
   have H := host_ok stage p
-  obtain ⟨r, ps, h⟩ := H.total s.hist n t.args (t.view s.mem) s.mapped
-  refine ⟨r, ps, ?_⟩
   subst hn
   obtain rfl := U.place
   have e1 : (textHost p).stops (t.reg .rax) t.args = none := if_neg h8
@@ -36,6 +35,14 @@ theorem On.call (U : On s t a) (hc : (stage.simage p).code a = some .syscall) {n
   exact .call U.first U.runs hc (by rw [e1]; exact nofun) (by rw [e2]; exact nofun)
     (fun _ => room_fits (Nat.le_succ_of_le U.room)) (by rw [e4]; exact nofun) (H.answerWord _ _ _ _ _ _ _ h)
     (fun q hq => (H.stores _ _ _ _ _ _ _ h q hq).1) h U.calm (by rw [e3]; exact nofun)
+
+/-- Such a call is answered. -/
+theorem On.call {cr fa cp un re : Bool} (U : On s t a) (hc : (stage.simage p).code a = some .syscall) {n : Nat}
+    (hn : t.reg .rax = n) (h0 : n ≠ 0) (h3 : n ≠ 3) (h8 : n ≠ 8) (h11 : n ≠ 11) :
+    ∃ r ps, S.SStep (stage.simage p).code (textHost p) (someHw cr fa cp un re) s (.call 0 n t.args r ps)
+      (S.callState (textHost p) (someHw cr fa cp un re) s 0 t r ps) := by
+  obtain ⟨r, ps, h⟩ := (host_ok stage p).total s.hist n t.args (t.view s.mem) s.mapped
+  exact ⟨r, ps, U.answered hc hn h0 h3 h8 h11 h⟩
 
 theorem contract_output (p : String) : (contractOf p).io.output = S.genericContract.io.output := by
   unfold contractOf
@@ -51,7 +58,8 @@ theorem image_output (p : String) (args : List Nat) :
 theorem said (na : a < 2 ^ 64) (hc : (stage.simage p).code a = some .syscall) :
     ∃ r ps s', S.SRun (stage.simage p) (textHost p) looseHw (S.SState.start (textHost p))
       [(S.SState.start (textHost p), .glitchPc 0 .rax 1 a flat),
-        (putT (S.SState.start (textHost p)) (jumped (first p) .rax 1 a), .call 0 1 (jumped (first p) .rax 1 a).args r ps)]
+        (putT (S.SState.start (textHost p)) (jumped (first p) .rax 1 a),
+          .call 0 1 (jumped (first p) .rax 1 a).args r ps)]
       s' := by
   have h1 : 1 < 2 ^ 64 := small_word (Nat.le_of_ble_eq_true rfl)
   obtain ⟨r, ps, h⟩ := ((on_start (textHost p)).jumped .rax 1 a).call hc (n := 1) (Nat.mod_eq_of_lt h1)
@@ -89,10 +97,11 @@ theorem steer_protocolsKept (L : Driven p) (na : a < 2 ^ 64) (hc : (stage.simage
   cases h1
 
 /-- Alone, the first thread starts a second one. -/
-theorem On.spawn (U : On s t a) (hc : (stage.simage p).code a = some .syscall) (hn : t.reg .rax = 3) (hb : t.buf = [])
+theorem On.spawn {cr fa cp un re : Bool} (U : On s t a) (hc : (stage.simage p).code a = some .syscall)
+    (hn : t.reg .rax = 3) (hb : t.buf = [])
     (hs : ∀ j, s.threads (j + 1) = none) :
-    S.SStep (stage.simage p).code (textHost p) looseHw s (.call 0 3 t.args 1 [])
-      (S.callState (textHost p) looseHw s 0 t 1 []) := by
+    S.SStep (stage.simage p).code (textHost p) (someHw cr fa cp un re) s (.call 0 3 t.args 1 [])
+      (S.callState (textHost p) (someHw cr fa cp un re) s 0 t 1 []) := by
   have h1 : 1 < 2 ^ 64 := small_word (Nat.le_of_ble_eq_true rfl)
   obtain rfl := U.place
   have e1 : (textHost p).stops (t.reg .rax) t.args = none := by rw [hn]; rfl
@@ -101,8 +110,8 @@ theorem On.spawn (U : On s t a) (hc : (stage.simage p).code a = some .syscall) (
   have e5 : (textHost p).answer s.hist (t.reg .rax) t.args (t.view s.mem) s.mapped 1 [] := by
     rw [hn]
     exact ⟨rfl, h1⟩
-  have h := S.SStep.call (code := (stage.simage p).code) (os := textHost p) (hw := looseHw) (r := 1) (ps := [])
-    U.first U.runs hc (by rw [e1]; exact nofun) (fun _ => ⟨hb, fun j h1 h2 => ?_⟩)
+  have h := S.SStep.call (code := (stage.simage p).code) (os := textHost p) (hw := someHw cr fa cp un re) (r := 1)
+    (ps := []) U.first U.runs hc (by rw [e1]; exact nofun) (fun _ => ⟨hb, fun j h1 h2 => ?_⟩)
     (fun _ => room_fits (Nat.le_succ_of_le U.room)) (by rw [e4]; exact nofun) h1 (fun _ h => nomatch h) e5 U.calm
     (by rw [e3]; exact nofun)
   · rw [hn] at h
@@ -118,8 +127,8 @@ theorem On.spawn (U : On s t a) (hc : (stage.simage p).code a = some .syscall) (
       cases h3
 
 /-- The thread it starts. -/
-theorem On.second (U : On s t a) (hn : t.reg .rax = 3) (hs : ∀ j, s.threads (j + 1) = none) :
-    ∃ u, (S.callState (textHost p) looseHw s 0 t 1 []).threads 1 = some u ∧
+theorem On.second {cr fa cp un re : Bool} (U : On s t a) (hn : t.reg .rax = 3) (hs : ∀ j, s.threads (j + 1) = none) :
+    ∃ u, (S.callState (textHost p) (someHw cr fa cp un re) s 0 t 1 []).threads 1 = some u ∧
       u.entry = (t.args.getD 0 0, t.args.getD 2 0) := by
   have e2 : (textHost p).spawn s.hist (t.reg .rax) t.args = some (t.args.getD 0 0, t.args.getD 1 0) := by rw [hn]; rfl
   unfold S.callState
