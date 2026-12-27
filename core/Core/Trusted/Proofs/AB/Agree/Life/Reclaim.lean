@@ -228,6 +228,8 @@ theorem reclaims_of_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   rw [(List.getElem?_eq_some_iff.mp hr).2] at hsafe
   refine ⟨hrec.1, ⟨c, toHandle via, d, _, ev_of_run hr, rfl, rfl⟩, fun f hf => ?_, ?_⟩
   · obtain ⟨c', via', d', shp'', hrf, hl', hg'⟩ := free_of_frees hf
+    replace hl' : via'.loc = via.loc := hl'
+    replace hg' : via'.gen = via.gen := hg'
     have hfl := (List.getElem?_eq_some_iff.mp hrf).1
     have hgone := gone_of_free _ run hms hrf
     rw [hl', hg'] at hgone
