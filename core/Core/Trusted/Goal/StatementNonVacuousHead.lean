@@ -221,11 +221,11 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     (M.simage p).io.blind = true ∧ ¬ S.DeclaredRelease tr (M.simage p) i k ch ∧
     ¬ S.LFlows (tr.outLabel (M.simage p) i k) 0) ∧
   (∀ j, j < (M.AList "" hwZero []).length → j ∉ aBuiltIn → ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
-    h.faults = false ∧ h.cpuFaults = false ∧ ∃
-    es u, ReachesBy (M.step p h) (M.init p) es u ∧ ¬ (M.AList p h es).getD j True) ∧
+    h.faults = false ∧ h.cpuFaults = false ∧ h.noUndeclaredAccess = true ∧ h.noRestore = true ∧ h.imageIntact = true ∧
+    ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧ ¬ (M.AList p h es).getD j True) ∧
   (∀ j, j < (M.BList "" hwZero (Execution.ofList [] fun _ => 0)).length → j ∉ bBuiltIn → ∃ p h, ¬ M.accepts p ∧
-    WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ ∃ x, M.execsB p h x ∧
-      ¬ (M.BList p h x).getD j True) ∧
+    WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ h.noUndeclaredAccess = true ∧
+    h.noRestore = true ∧ h.imageIntact = true ∧ ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD j True) ∧
   (∀ j, j < (sRunList [] (M.simage "") S.shwZero (S.SState.start S.genericOs)).length → ∃ p os hw tr s, ¬ M.accepts p ∧
     WellFormedText p ∧ M.hwOkS p hw ∧
     S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧ S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧

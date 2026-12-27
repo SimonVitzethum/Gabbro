@@ -225,7 +225,7 @@ theorem brokenB_alone {j : Nat} (ds : List DeclLine) (ss : List Stmt) (e : Ev) {
     (hb : ¬ (stage.BList (refText ds ss) (refHw (refText ds ss) false true) (aloneX ds e)).getD j True) :
     BrokenB j := by
   obtain ⟨h1, h2, h3, h4⟩ := testText_iff ht
-  refine ⟨_, _, fun h => ?_, refText_well h1, refHw_rows h1 h3 false true, rfl, rfl, _,
+  refine ⟨_, _, fun h => ?_, refText_well h1, refHw_rows h1 h3 false true, rfl, rfl, rfl, rfl, rfl, _,
     alone_executes (solo_of h1 h2) false true ha hi (he _ _), hb⟩
   have h : accepts (refText ds ss) = true := h
   rw [h4] at h

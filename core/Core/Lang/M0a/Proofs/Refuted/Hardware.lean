@@ -48,7 +48,8 @@ theorem refHw_rows (hr : refOk ds ss = true) (hn : rowsNone ds = true) (x y : Bo
 
 /-- Leg `j` of machine A is broken by a run of a text the checker refuses, on hardware without a fault. -/
 def BrokenA (j : Nat) : Prop := ∃ p h, ¬ stage.accepts p ∧ WellFormedText p ∧ stage.rowsHold p h ∧ h.faults = false ∧
-  h.cpuFaults = false ∧ ∃ es u, ReachesBy (stage.step p h) (stage.init p) es u ∧ ¬ (stage.AList p h es).getD j True
+  h.cpuFaults = false ∧ h.noUndeclaredAccess = true ∧ h.noRestore = true ∧ h.imageIntact = true ∧
+    ∃ es u, ReachesBy (stage.step p h) (stage.init p) es u ∧ ¬ (stage.AList p h es).getD j True
 
 /-- What makes a text of one context a refused one the runs below take. -/
 def testText (ds : List DeclLine) (ss : List Stmt) : Bool :=
@@ -70,7 +71,7 @@ theorem brokenA {j : Nat} (ds : List DeclLine) (ss : List Stmt) (x y : Bool) (ht
   obtain ⟨h1, h2, h3, h4⟩ := testText_iff ht
   have S := solo_of h1 h2
   obtain ⟨es, u, h5, h6⟩ := h S
-  refine ⟨_, _, fun h => ?_, refText_well h1, refHw_rows h1 h3 x y, rfl, rfl, es, u, ?_, h6⟩
+  refine ⟨_, _, fun h => ?_, refText_well h1, refHw_rows h1 h3 x y, rfl, rfl, rfl, rfl, rfl, es, u, ?_, h6⟩
   · have h : accepts (refText ds ss) = true := h
     rw [h4] at h
     cases h
