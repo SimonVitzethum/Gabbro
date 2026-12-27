@@ -14,8 +14,8 @@ public import Core.Trusted.Decl.Elaborate
   breaks them, so a template must not repair a wrong text; and it may not test at run time what the checker has
   decided, so no accepted program pays for that. The constructors name what binds them; for the lines of `Atom`:
   `load` and `store` have no test of the index; the `alloc` mark also stands for a size of zero words; `free` leaves the
-  contents to the line `erase` before it; `payload` carries the mark `use` of its question; the constant of a clause
-  keeps its value.
+  contents to the line `erase` before it; `payload` has no mark, for the mark `use` belongs to the effect that
+  names the answer; the constant of a clause keeps its value.
 -/
 
 @[expose] public section
@@ -51,8 +51,8 @@ inductive Extra where
   | join (c : Nat)
   | preempt (c : Nat)
   /-- Take lock `l` of rank `n`. Between it and its `unlock` in the text, an access to a cell of the lock carries the
-      mark `shared`: the written form says so, not an analysis in the template. The queue lock keeps its owner's node
-      in the lock. -/
+      mark `shared`: the written form says so, not an analysis in the template. The lock is two words, the
+      number of the next thread and the number served. -/
   | lock (l n : Nat)
   /-- The template releases without asking who holds the lock. -/
   | unlock (l : Nat)

@@ -37,7 +37,7 @@ inductive Atom where
   | ask (z : Nat)
   | take (m p : Nat)
   | present (h m : Nat)
-  /-- The template carries the mark `use` of the question. -/
+  /-- The template has no mark: on A the reading of an answer has none, only an effect that names the answer has. -/
   | payload (x m : Nat)
   | assert (r : Nat)
   | stop
