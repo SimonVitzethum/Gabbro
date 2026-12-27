@@ -227,7 +227,7 @@ theorem agree_budgetsMet {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
     rw [he]
     cases e with
     | tick c' dd rd =>
-      have htd := domainAt_unique hR.wf hso (tickDom_domainAt hR i c' dd rd he) hde
+      have htd := domainAt_unique hR.wf hso (tickDom_domainAt hR.fit i c' dd rd he) hde
       show some dd = some (if tickDom dom dR run i = d then dd else 0)
       rw [if_pos htd]
     | spec c' pc n cell w sc ds => rfl

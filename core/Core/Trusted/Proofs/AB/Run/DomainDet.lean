@@ -167,10 +167,10 @@ theorem domainAtDet_eq_of_domainAt {x : Execution} (hwf : x.WellFormed) {c i d :
     there (`DomainAt`), hence A's domain wherever B finds A's (as `domainAt_of`, `E.dom` and the tick
     domain lemmas give). -/
 theorem domainAtDet_readX_eq {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) {c τ d : Nat}
+    (hR : RunFit decl hw dom dR run) {c τ d : Nat}
     (h : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).DomainAt c τ d) :
     (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).domainAtDet c τ = d :=
   domainAtDet_eq_of_domainAt hR.wf
-    (spawnsCrash_readX hR.guar.confinement (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)) h
+    (spawnsCrash_readX hR.guar.confinement (not_mem_restore_of_keys hR.guar.cryptoHygienic)) h
 
 end Gabbro.Core.AB

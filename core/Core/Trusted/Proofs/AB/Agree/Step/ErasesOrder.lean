@@ -287,7 +287,7 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
         exact hf.1
       have hc : c3 = c2 := by
         rw [← hc3, ← hh2]
-        exact devPending_ctx_take hR i (Nat.le_of_lt hk) _ hms.1
+        exact devPending_ctx_take hR.fit i (Nat.le_of_lt hk) _ hms.1
       have hvv : v3 = v2 :=
         congrArg (fun h : Handle => (⟨h.base, h.gen, h.write⟩ : Cap)) (hv3.trans hh1.symm)
       rw [hc, hvv, ← hh2] at hrw

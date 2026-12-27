@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.AB.Keeps
 public import Core.Trusted.Proofs.AB.Run.Facts
 public import Core.Trusted.Proofs.AB.Read.Held
 public import Core.Trusted.Proofs.Ref.NonEmpty
@@ -20,6 +21,29 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
+/-- A run of A from the empty state whose steps have their origin and keep what the coupling with B needs. -/
+structure RunFit (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) : Prop where
+  origin : AllSteps (State.empty dom dR) run (Origin decl hw)
+  guar : RunKeeps decl (State.empty dom dR) run hw
+  coh : hw.dmaCoherent = true
+
+theorem runFit_erfuellbar : ∃ decl hw dom dR, RunFit decl hw dom dR [] := by
+  refine ⟨trivialDecl, { hwZero with dmaCoherent := true }, fun _ => 0, none, ?_,
+    keeps_of_guarantees (emptyRun_guarantees (fun _ => rfl)), rfl⟩
+  intro k st hk; cases hk
+
+theorem RunFit.sw {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunFit decl hw dom dR run) :
+    ∀ i j, Sw (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → i < j :=
+  reading_sw_forward (dR := dR) dom h.origin rfl (h.guar.faithful h.coh)
+
+theorem RunFit.hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunFit decl hw dom dR run) :
+    ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → i < j :=
+  fun _ _ hb => hb_forward_of (ofList_po_forward _ dom) h.sw hb
+
+theorem RunFit.wf {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunFit decl hw dom dR run) :
+    (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).WellFormed :=
+  reading_wf dom h.origin rfl (h.guar.faithful h.coh)
+
 /-- A run of A from the empty state whose steps have their origin and keep A's guarantees. -/
 structure RunOk (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (dR : Option (Nat × Nat)) (run : Run) : Prop where
   origin : AllSteps (State.empty dom dR) run (Origin decl hw)
@@ -31,17 +55,17 @@ theorem runOk_erfuellbar : ∃ decl hw dom dR, RunOk decl hw dom dR [] := by
     emptyRun_guarantees (fun _ => rfl), rfl⟩
   intro k st hk; cases hk
 
+theorem RunOk.fit {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run) :
+    RunFit decl hw dom dR run := ⟨h.origin, keeps_of_guarantees h.guar, h.coh⟩
+
 theorem RunOk.sw {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run) :
-    ∀ i j, Sw (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → i < j :=
-  reading_sw_forward (dR := dR) dom h.origin rfl h.guar.confinement h.guar.outsideCleared (h.guar.faithful h.coh)
+    ∀ i j, Sw (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → i < j := h.fit.sw
 
 theorem RunOk.hb {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run) :
-    ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → i < j :=
-  fun _ _ hb => hb_forward_of (ofList_po_forward _ dom) h.sw hb
+    ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → i < j := h.fit.hb
 
 theorem RunOk.wf {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run) :
-    (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).WellFormed :=
-  reading_wf dom h.origin rfl h.guar.confinement h.guar.outsideCleared (h.guar.faithful h.coh)
+    (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).WellFormed := h.fit.wf
 
 /-- A crash of the run is a crash of its reading, and back. -/
 theorem crash_reading {dom : Ctx → Domain} {run : Run} {k : Nat} :
@@ -64,7 +88,7 @@ theorem crashWarm_reading {dom : Ctx → Domain} {run : Run} {k : Nat} :
     rw [List.getElem?_eq_getElem hk, readStep_crashWarm_inv he.symm]
 
 /-- What B's `take` needs at the next event of `c` from `τ` on holds for the newest answers A finds at `τ`. -/
-theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunOk decl hw dom dR run)
+theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h : RunFit decl hw dom dR run)
     {τ : Nat} (hτ : τ ≤ run.length) {c : Ctx} {p : Nat × Ev} {rest : List (Nat × Ev)}
     (hhead : evsFrom (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) c τ = p :: rest)
     (hp1 : p.1 = τ) :
@@ -109,7 +133,7 @@ theorem takeFacts_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
     intro hge
     exact hfirst j _ hge (h.hb _ _ hb) hej (Or.inl ⟨rfl, rfl⟩)
   intro q
-  have hrf := recv_facts (dR := dR) dom run (not_mem_restore_of_cryptoHygienic h.guar.cryptoHygienic) τ hτ c q
+  have hrf := recv_facts (dR := dR) dom run (not_mem_restore_of_keys h.guar.cryptoHygienic) τ hτ c q
   constructor
   · intro m hm
     rw [hm] at hrf

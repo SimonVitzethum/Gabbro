@@ -25,14 +25,14 @@ variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem outside_dom_eq_dom {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw))
-    (hg : RunGuarantees decl (State.empty dom dR) run hw) {c : Ctx} (hc : decl.outside c = true)
+    (hg : RunKeeps decl (State.empty dom dR) run hw) {c : Ctx} (hc : decl.outside c = true)
     {τ : Nat} (hτ : τ ≤ run.length) :
     ((State.empty dom dR).after (run.take τ)).dom c = dom c := by
-  have hres := not_mem_restore_of_cryptoHygienic hg.cryptoHygienic
+  have hres := not_mem_restore_of_keys hg.cryptoHygienic
   rcases domCase dom run c hres τ hτ with ⟨-, hdom⟩ | ⟨s, hs, hcase, -⟩
   · exact hdom
   · rcases hcase with ⟨c0, hs0⟩ | ⟨shp, hs0⟩ | ⟨hs0, hcrashdom⟩
-    · have hconf := allSteps_at hg.outsideCleared (show s < run.length by omega)
+    · have hconf := allSteps_at hg.insideOnly (show s < run.length by omega)
       have hseq : run[s] =
           .spawn c0 c (((State.empty dom dR).after (run.take τ)).dom c) :=
         Option.some.inj ((List.getElem?_eq_getElem (by omega)).symm.trans hs0)
@@ -55,7 +55,7 @@ theorem outside_dom_eq_dom {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
     · rw [hcrashdom]
       rcases startCase dom run c hres τ hτ with ⟨-, hstart⟩ | ⟨s2, _, hs2, hs0, -⟩
       · exact hstart
-      · have hconf := allSteps_at hg.outsideCleared (show s2 < run.length by omega)
+      · have hconf := allSteps_at hg.insideOnly (show s2 < run.length by omega)
         have hseq : run[s2] =
             .spawn _ c (((State.empty dom dR).after (run.take τ)).startDom c) :=
           Option.some.inj ((List.getElem?_eq_getElem (by omega)).symm.trans hs0)
@@ -65,14 +65,14 @@ theorem outside_dom_eq_dom {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
         cases hc
 
 /-- An outside party never ends: only a context of the program stops. -/
-theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunFit decl hw dom dR run)
     {c : Ctx} (hc : decl.outside c = true) (n : Nat) (hn : n ≤ run.length) :
     ((State.empty dom dR).after (run.take n)).ended c = false := by
   cases he : ((State.empty dom dR).after (run.take n)).ended c with
   | false => rfl
   | true =>
     obtain ⟨k, _shp, hk, hrk, _⟩ :=
-      ended_origin dom run c (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) n hn he
+      ended_origin dom run c (not_mem_restore_of_keys hR.guar.cryptoHygienic) n hn he
     have hkl : k < run.length := by omega
     rcases hrk with hrk | ⟨c₀, _shp2, hrk⟩
     · have ho := allSteps_at hR.origin hkl
@@ -84,22 +84,22 @@ theorem outside_not_ended {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
         cases hout
       · exact (ho : False).elim
       · cases hTk
-    · have hoc := allSteps_at hR.guar.outsideCleared hkl
+    · have hoc := allSteps_at hR.guar.insideOnly hkl
       rw [List.getElem?_eq_getElem hkl] at hrk
       rw [Option.some.inj hrk] at hoc
-      have hoc' : decl.outside c = false := hoc.1
+      have hoc' : decl.outside c = false := hoc
       rw [hc] at hoc'
       cases hoc'
 
 /-- The step at an index of an event of the reading has the context of the event. -/
-theorem reading_step_ctx {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+theorem reading_step_ctx {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunFit decl hw dom dR run)
     {k : Nat} {e : Ev} (hk : k < run.length)
     (he : e = readStep ((State.empty dom dR).after (run.take k)) (readRun (State.empty dom dR) [] (run.take k)) run[k]) :
     run[k].ctx = e.ctx := by
   rw [he, readStep_ctx (allSteps_at (hR.guar.faithful hR.coh) hk)]
 
 /-- Two events a context follows, in index order, are ordered by happens-before. -/
-theorem hb_of_mine {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+theorem hb_of_mine {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunFit decl hw dom dR run)
     {c : Ctx} {p q : Nat × Ev} (hpq : p.1 < q.1)
     (hp : (readX dom dR ua run).event p.1 = some p.2) (hpm : Mine c p.2)
     (hq : (readX dom dR ua run).event q.1 = some q.2) (hqm : Mine c q.2) : Hb (readX dom dR ua run) p.1 q.1 := by

@@ -258,20 +258,18 @@ theorem origin_ctx {decl : Decl} {hw : Hw} {s : State} {r : Step} (h : Origin de
     | clockJump _ _ => exact absurd rfl hf
     | _ => cases hT
 
-/-- Every synchronisation edge of the reading of a code run that keeps confinement, outside clearance and
-    faithfulness goes forward. -/
+/-- Every synchronisation edge of the reading of a code run whose events are faithful goes forward. -/
 theorem reading_sw_forward {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (dom : Ctx → Nat)
     (horig : AllSteps s₀ run (Origin decl hw)) (h0 : s₀.started 0 = true)
-    (hconf : Confinement s₀ run) (hout : OutsideCleared decl hw s₀ run) (hf : Faithful s₀ run) :
+    (hf : Faithful s₀ run) :
     ∀ i j, Sw (Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)) i j → i < j := by
   exact sw_forward _ _ _ _ _
 
-/-- The reading of a code run that keeps confinement, outside clearance and faithfulness is a well-formed run
-    of B. -/
+/-- The reading of a code run whose events are faithful is a well-formed run of B. -/
 theorem reading_wf {decl : Decl} {hw : Hw} {s₀ : State} {run : Run} (dom : Ctx → Nat)
     (horig : AllSteps s₀ run (Origin decl hw)) (h0 : s₀.started 0 = true)
-    (hconf : Confinement s₀ run) (hout : OutsideCleared decl hw s₀ run) (hf : Faithful s₀ run) :
+    (hf : Faithful s₀ run) :
     (Execution.ofList (readRun s₀ [] run) dom dR (ua0 := ua)).WellFormed :=
-  ofList_wf _ _ (reading_sw_forward (dR := dR) dom horig h0 hconf hout hf)
+  ofList_wf _ _ (reading_sw_forward (dR := dR) dom horig h0 hf)
 
 end Gabbro.Core.AB

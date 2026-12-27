@@ -186,7 +186,7 @@ theorem locks_to_holds {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     {c l i r : Nat} {e : Ev} (he : (readX dom dR ua run).event i = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
     (hl : ((State.empty dom dR).after (run.take i)).locks l = some (c, r)) : (readX dom dR ua run).HoldsLock c l i := by
   have hil : i < run.length := (reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)).1
-  obtain ⟨a, hai, hacq, hnone⟩ := holder_origin dom run l hR.guar.lockDiscipline (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil) c r hl
+  obtain ⟨a, hai, hacq, hnone⟩ := holder_origin dom run l (turns_of_discipline hR.guar.lockDiscipline) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hil) c r hl
   have hea := reading_at_step (s₀ := State.empty dom dR) hacq
   refine ⟨a, r, ⟨hai, _, _, hea, he, hctx.symm, rfl, hhw⟩, hea, ?_, ?_⟩
   · rintro ⟨k, hk, h1, h2⟩

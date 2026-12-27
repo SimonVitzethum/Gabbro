@@ -60,7 +60,7 @@ theorem agree_all {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
      budgetsMet := agree_budgetsMet hR
      required := agree_required hR hR.guar.required.2
      crashConsistent := agree_crashConsistent hR
-     lockExclusive := reading_lockExclusive hR.guar.lockDiscipline
+     lockExclusive := reading_lockExclusive (turns_of_discipline hR.guar.lockDiscipline)
         (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) dom
      readsFrom := reading_readsFrom hR.origin hR.guar.memorySafe (hR.guar.faithful hR.coh) hR.hb
         (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
@@ -83,6 +83,6 @@ theorem aRunsAreBExecutions : ARunsAreBExecutionsStatement := by
   have hR : RunOk decl hw dom dR (emitted CEv.emit es) :=
     ⟨(reaches_origin hreach (fun _ h => absurd h List.not_mem_nil)
       (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)).2, hg, hcoh⟩
-  exact readX_executionOf hreach hg hcoh (agree_confined hR) (agree_sharesConfined hR)
+  exact readX_executionOf hreach (keeps_of_guarantees hg) hcoh (agree_confined hR) (agree_sharesConfined hR)
 
 end Gabbro.Core.AB

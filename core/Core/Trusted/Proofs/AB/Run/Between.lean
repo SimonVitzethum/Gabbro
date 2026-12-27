@@ -157,7 +157,7 @@ theorem emitted_block {code : Code} {decl : Decl} {hw : Hw} :
     instructions: its last event before the exit, answers aside, ends an instruction with its touch, is a
     transient run, a change of a register or a crash. -/
 theorem reading_between {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {es : List (Option CEv)}
-    {u₀ u : CSys} (hreach : ReachesBy (CStep code decl hw) u₀ es u) (hR : RunOk decl hw dom dR (emitted CEv.emit es))
+    {u₀ u : CSys} (hreach : ReachesBy (CStep code decl hw) u₀ es u) (hR : RunFit decl hw dom dR (emitted CEv.emit es))
     {c : Ctx} (hc : decl.outside c = false) :
     ∀ j c₀ hs shp, (readX dom dR ua (emitted CEv.emit es)).event j = some (.preempt c₀ c hs shp) →
       ∀ p ∈ evsFrom (readX dom dR ua (emitted CEv.emit es)) c 0, p.1 < j →

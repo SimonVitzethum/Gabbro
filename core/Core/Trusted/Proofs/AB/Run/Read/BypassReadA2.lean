@@ -18,7 +18,7 @@ open Gabbro.Core.Axiomatic
 variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 theorem devPending_ctx_take {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) :
+    (hR : RunFit decl hw dom dR run) :
     ∀ n, n ≤ run.length → ∀ entry ∈ ((State.empty dom dR).after (run.take n)).devPending,
       entry.2.2.ctx = entry.1 := by
   intro n
@@ -60,7 +60,7 @@ theorem devPending_ctx_take {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
     `n + 1` after a landed drain step came from a pending device write before it, undrained
     between. -/
 theorem pending_find_reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) {n : Nat} (hn : n + 1 ≤ run.length)
+    (hR : RunFit decl hw dom dR run) {n : Nat} (hn : n + 1 ≤ run.length)
     (ih : n ≤ run.length → ∀ (l : Loc) (c : Ctx) (v0 : Cap) (E : Event),
       (((State.empty dom dR).after (run.take n)).devPending.find? (fun p => p.2.2.loc = l)) = some (c, v0, E) →
       E.loc = l →
@@ -108,7 +108,7 @@ theorem pending_find_reading_drainDevTo {decl : Decl} {hw : Hw} {dom : Ctx → D
       List.mem_reverse.mp (List.mem_of_mem_eraseP (List.mem_reverse.mp (List.mem_of_find?_eq_some hf)))
     have hctx : E.ctx = c := devPending_ctx_take hR n (by omega) (c, v0, E) hmem
     obtain ⟨hvis, -, -⟩ := vis_run dom run hR.guar.memorySafe (hR.guar.faithful hR.coh)
-      (fun snap => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap)
+      (fun snap => not_mem_restore_of_keys hR.guar.cryptoHygienic snap)
       (not_mem_undWrite_of_memorySafe hR.guar.memorySafe) n ((by omega))
     have hmap : (((State.empty dom dR).after (run.take n)).devPending.reverse.eraseP
       (fun p => decide (p.2.1 = via1) && p.2.2.same ev0)).reverse.map (fun p => (p.2.1, p.2.2)) =

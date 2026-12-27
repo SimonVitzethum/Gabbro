@@ -21,7 +21,7 @@ variable {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {dR : Opti
     {run : Run}
 
 /-- What the outside does in the reading of a run is what the outside may do in A. -/
-theorem outside_at (hR : RunOk decl hw dom dR run) {i : Nat} (hi : i < run.length)
+theorem outside_at (hR : RunFit decl hw dom dR run) {i : Nat} (hi : i < run.length)
     (h : (∃ c m, run[i] = .recv c m) ∨ (∃ l v, run[i] = .fault l v) ∨ decl.outside run[i].ctx = true)
     (ht : run[i].isTime = false) :
     OutsideStep decl hw hw.confined hw.faults hw.crashes ((State.empty dom dR).after (run.take i)) run[i] := by
@@ -37,7 +37,7 @@ theorem outside_at (hR : RunOk decl hw dom dR run) {i : Nat} (hi : i < run.lengt
     cases ht
 
 /-- The answers of the reading carry the declared label and a word. -/
-theorem recv_pinned (hR : RunOk decl hw dom dR run) {i : Nat} {c : Ctx} {m : Message}
+theorem recv_pinned (hR : RunFit decl hw dom dR run) {i : Nat} {c : Ctx} {m : Message}
     (h : (readX dom dR ua run).event i = some (.recv c m)) : m.label = decl.qlabel m.qid ∧ m.payload < 2 ^ 64 := by
   obtain ⟨hi, he⟩ := reading_at (h : (readRun (State.empty dom dR) [] run)[i]? = _)
   cases hr : run[i] with
@@ -49,7 +49,7 @@ theorem recv_pinned (hR : RunOk decl hw dom dR run) {i : Nat} {c : Ctx} {m : Mes
   | _ => rw [hr] at he; cases he
 
 /-- With row 34 a random question is answered at most as often as it was asked. -/
-theorem recv_counted (hR : RunOk decl hw dom dR run) (hf : hw.freshRandom = true) {i : Nat} {c : Ctx} {m : Message}
+theorem recv_counted (hR : RunFit decl hw dom dR run) (hf : hw.freshRandom = true) {i : Nat} {c : Ctx} {m : Message}
     (h : (readX dom dR ua run).event i = some (.recv c m)) (hm : decl.random m.qid ≠ []) :
     (readX dom dR ua run).recvCount i c m.qid < (readX dom dR ua run).askCount i c m.qid := by
   obtain ⟨hi, he⟩ := reading_at (h : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -60,14 +60,14 @@ theorem recv_counted (hR : RunOk decl hw dom dR run) (hf : hw.freshRandom = true
     cases he
     have h2 := h1.2.2.2 hm hf
     obtain ⟨h3, h4⟩ := counts_agree (dR := dR) (ua := ua) (dom := dom) c m'.qid
-      (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) i (Nat.le_of_lt hi)
+      (not_mem_restore_of_keys hR.guar.cryptoHygienic) i (Nat.le_of_lt hi)
     show Execution.recvCount _ i c m'.qid < Execution.askCount _ i c m'.qid
     rw [h3, h4, List.countP_eq_length_filter, List.count, List.countP_eq_length_filter]
     exact h2
   | _ => rw [hr] at he; cases he
 
 /-- The outside writes words. -/
-theorem access_pinned (hR : RunOk decl hw dom dR run) {i : Nat} {h : Handle} {e : Event} {a : Option Nat} {d : Nat}
+theorem access_pinned (hR : RunFit decl hw dom dR run) {i : Nat} {h : Handle} {e : Event} {a : Option Nat} {d : Nat}
     (he : (readX dom dR ua run).event i = some (.access h e a d))
         (ho : decl.outside e.ctx = true) : e.value < 2 ^ 64 := by
   obtain ⟨hi, he'⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
@@ -83,7 +83,7 @@ theorem access_pinned (hR : RunOk decl hw dom dR run) {i : Nat} {h : Handle} {e 
   | _ => rw [hr] at he'; cases he'
 
 /-- A fault of the memory leaves a word. -/
-theorem fault_pinned (hR : RunOk decl hw dom dR run) {i l v : Nat}
+theorem fault_pinned (hR : RunFit decl hw dom dR run) {i l v : Nat}
     (he : (readX dom dR ua run).event i = some (.fault l v)) : v < 2 ^ 64 := by
   obtain ⟨hi, he'⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[i]? = _)
   cases hr : run[i] with
@@ -159,7 +159,7 @@ theorem reaches_execution {ctl₀ : Ctx → Ctl} {es : List (Option CEv)} {u : C
     ⟨(reaches_origin hreach (fun _ h => absurd h List.not_mem_nil)
       (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)).2, hg, hcoh⟩
   exact ⟨hR, readX_executionOfFrom (fun c r => ((hc c).2.1 r).2.2.2.2.2.2.1) (fun c => .inl (entryCtl_ok (hc c)))
-    (fun c => entryCtl_rel (hc c) _ 0) hreach hg hcoh (agree_confined hR) (agree_sharesConfined hR)⟩
+    (fun c => entryCtl_rel (hc c) _ 0) hreach (keeps_of_guarantees hg) hcoh (agree_confined hR) (agree_sharesConfined hR)⟩
 
 /-- The declarations of a free start read by A's steps: only the recovery invariant differs, and no step reads it. -/
 theorem step_recoverFrom {img : Nat → Nat} {u v : CSys} {e : Option CEv} (h : CStep code decl hw u e v) :
@@ -183,6 +183,23 @@ theorem reaches_recoverFrom {img : Nat → Nat} {u v : CSys} {es : List (Option 
   | refl u => exact .refl u
   | cons e h1 _ ih => exact .cons e (step_recoverFrom h1) ih
 
+/-- A run of A that keeps what the coupling needs, read event by event, is an execution of B with everything the goal
+    pins about the outside, whatever other guarantee it breaks. -/
+theorem coupled_fit (M : CodeModel) {p : String} (hcoh : hw.dmaCoherent = true) {es : List (Option CEv)} {u : CSys}
+    (hr : ReachesBy (M.step p hw) (M.init p) es u)
+    (hg : RunKeeps (M.decl p) (M.start p) (emitted CEv.emit es) hw)
+    (hc : Confined (readX (M.initDom p) (durableOfText p) (fun _ => 0) (emitted CEv.emit es)))
+    (hs : SharesConfined (readX (M.initDom p) (durableOfText p) (fun _ => 0) (emitted CEv.emit es))) :
+    M.execsB p hw (readX (M.initDom p) (durableOfText p) (fun _ => 0) (emitted CEv.emit es)) := by
+  have hR : RunFit (M.decl p) hw (M.initDom p) (durableOfText p) (emitted CEv.emit es) :=
+    ⟨(reaches_origin hr (fun _ h => absurd h List.not_mem_nil) (not_mem_restore_of_keys hg.cryptoHygienic)).2, hg, hcoh⟩
+  have hx := readX_executionOf hr hg hcoh hc hs
+  exact ⟨hx, rfl, fun _ _ _ h => recv_pinned hR h, fun h _ _ _ h1 h2 => recv_counted hR h h1 h2,
+    fun _ _ _ _ _ h h1 => access_pinned hR h h1, fun _ _ _ h => fault_pinned hR h,
+    fun _ _ _ _ _ _ _ _ _ _ _ _ h h1 => alloc_pinned hx h h1,
+    fun _ _ _ _ _ _ _ _ _ _ _ _ _ h h1 => allocFresh_pinned hx h h1, fun _ _ _ _ _ _ h h1 => grant_pinned hx h h1,
+    fun _ _ _ _ _ h h1 => share_pinned hx h h1⟩
+
 /-- The coupling from the start of the program. -/
 theorem coupled (M : CodeModel) {p : String} (hcoh : hw.dmaCoherent = true)
     (hg : ∀ es u, ReachesBy (M.step p hw) (M.init p) es u →
@@ -192,12 +209,7 @@ theorem coupled (M : CodeModel) {p : String} (hcoh : hw.dmaCoherent = true)
   have hR : RunOk (M.decl p) hw (M.initDom p) (durableOfText p) (emitted CEv.emit es) :=
     ⟨(reaches_origin hr (fun _ h => absurd h List.not_mem_nil)
       (not_mem_restore_of_cryptoHygienic h1.cryptoHygienic)).2, h1, hcoh⟩
-  have hx := readX_executionOf hr h1 hcoh (agree_confined hR) (agree_sharesConfined hR)
-  exact ⟨hx, rfl, fun _ _ _ h => recv_pinned hR h, fun h _ _ _ h1 h2 => recv_counted hR h h1 h2,
-    fun _ _ _ _ _ h h1 => access_pinned hR h h1, fun _ _ _ h => fault_pinned hR h,
-    fun _ _ _ _ _ _ _ _ _ _ _ _ h h1 => alloc_pinned hx h h1,
-    fun _ _ _ _ _ _ _ _ _ _ _ _ _ h h1 => allocFresh_pinned hx h h1, fun _ _ _ _ _ _ h h1 => grant_pinned hx h h1,
-    fun _ _ _ _ _ h h1 => share_pinned hx h h1⟩
+  exact coupled_fit M hcoh hr (keeps_of_guarantees h1) (agree_confined hR) (agree_sharesConfined hR)
 
 /-- A free start without a durable region is the empty state. -/
 theorem admissible_empty {s : State} (h : AdmissibleStart s) (h1 : s.durRegion = none) :
@@ -224,9 +236,9 @@ theorem coupled_free (M : CodeModel) {p : String} (hcoh : hw.dmaCoherent = true)
   subst h5
   obtain ⟨hR, hx⟩ := reaches_execution h4 (reaches_recoverFrom hr) h7 hcoh
   refine ⟨fun c => entryCtl (ctl c), fun c => ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun _ => rfl, rfl, fun m => ?_⟩,
-    fun c => entryCtl_ok (h4 c), hx, hd.symm, fun c => entryCtl_ok (h4 c), fun _ _ _ h => recv_pinned hR h,
-    fun h _ _ _ h1 h2 => recv_counted hR h h1 h2,
-    fun _ _ _ _ _ h h1 => access_pinned hR h h1, fun _ _ _ h => fault_pinned hR h,
+    fun c => entryCtl_ok (h4 c), hx, hd.symm, fun c => entryCtl_ok (h4 c), fun _ _ _ h => recv_pinned hR.fit h,
+    fun h _ _ _ h1 h2 => recv_counted hR.fit h h1 h2,
+    fun _ _ _ _ _ h h1 => access_pinned hR.fit h h1, fun _ _ _ h => fault_pinned hR.fit h,
     fun _ _ _ _ _ _ _ _ _ _ _ _ h h1 => alloc_pinned hx h h1,
     fun _ _ _ _ _ _ _ _ _ _ _ _ _ h h1 => allocFresh_pinned hx h h1, fun _ _ _ _ _ _ h h1 => grant_pinned hx h h1,
     fun _ _ _ _ _ h h1 => share_pinned hx h h1⟩

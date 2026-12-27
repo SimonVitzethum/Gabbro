@@ -19,6 +19,19 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
+/-- Locks are taken in turn: one free and by the context served next, and given back by who holds it. The ranks are no
+    matter of the turn. -/
+def LockTurns (init : State) (run : Run) : Prop := AllSteps init run fun s r => match r with
+  | .lockAcquire c l _ => s.locks l = none ∧ s.ticket c l = some (s.serving l)
+  | .lockWait c l => s.ticket c l = none
+  | .lockRelease c l => ∃ r, s.locks l = some (c, r)
+  | _ => True
+
+theorem turns_of_discipline {init : State} {run : Run} (h : LockDiscipline init run) : LockTurns init run := by
+  intro k st hk
+  have h1 := h k st hk
+  cases st <;> first | exact h1 | exact ⟨h1.2.1, h1.2.2.2⟩ | trivial
+
 /-- Whether a step takes or releases the lock `l`; a crash releases every lock. -/
 def isLockOp (l : Lock) : Step → Bool
   | .lockAcquire _ l' _ => Nat.beq l' l
@@ -98,7 +111,7 @@ theorem locks_stable (s₀ : State) (run : Run) (l : Lock) (m : Nat)
 
 /-- Whoever holds a lock took it by the last operation on it. -/
 theorem holder_origin (dom : Ctx → Domain) (run : Run) (l : Lock)
-    (hld : LockDiscipline (State.empty dom dR) run)
+    (hld : LockTurns (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) :
     ∀ n, n ≤ run.length → ∀ c rank, ((State.empty dom dR).after (run.take n)).locks l = some (c, rank) →
       ∃ a, a < n ∧ run[a]? = some (.lockAcquire c l rank) ∧
@@ -212,7 +225,7 @@ theorem reading_at_step {s₀ : State} {run : Run} {k : Nat} {r : Step} (hr : ru
 
 /-- In the reading of a run that keeps lock discipline, every release of a lock happens before every later
     acquisition of it. -/
-theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State.empty dom dR) run)
+theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockTurns (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) (l : Lock) (domB : Ctx → Nat) :
     ∀ N j, j < N → ∀ t c₀ c' rank, t < j → run[t]? = some (.lockRelease c₀ l) →
       run[j]? = some (.lockAcquire c' l rank) →
@@ -243,7 +256,7 @@ theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockDis
       have hdj := allSteps_at hld hjl
       rw [List.getElem?_eq_getElem hjl] at hj
       rw [Option.some.inj hj] at hdj
-      exact hdj.2.1
+      exact hdj.1
     rw [hstable, after_succ _ run ht'l] at hfree
     rcases isLockOp_true hop' with ⟨ca, ra, hra⟩ | ⟨cr, hrr⟩ | hcr | hcrw
     · rw [hra, apply_acquire_locks] at hfree
@@ -322,7 +335,7 @@ theorem release_before_acquire {dom : Ctx → Domain} {run : Run} (hld : LockDis
 
 /-- Of two acquisitions of one lock in the reading, the first holder releases it in between, or a crash lies
     between them. -/
-theorem reading_lockExclusive {dom : Ctx → Domain} {run : Run} (hld : LockDiscipline (State.empty dom dR) run)
+theorem reading_lockExclusive {dom : Ctx → Domain} {run : Run} (hld : LockTurns (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) (domB : Ctx → Nat) :
     LockExclusive (Execution.ofList (readRun (State.empty dom dR) [] run) domB dR (ua0 := ua)) := by
   have one : ∀ i j c c' l r r', i < j →
@@ -346,7 +359,7 @@ theorem reading_lockExclusive {dom : Ctx → Domain} {run : Run} (hld : LockDisc
     have hfreej : ((State.empty dom dR).after (run.take j)).locks l = none := by
       have hdj := allSteps_at hld hjl
       rw [hrj] at hdj
-      exact hdj.2.1
+      exact hdj.1
     have hheld : ((State.empty dom dR).after (run.take (i + 1))).locks l = some (c, r) := by
       rw [after_succ _ run hil, hri, apply_acquire_locks]
     have hex : ∃ k, i < k ∧ k ≤ j - 1 ∧ ∃ hk : k < run.length, isLockOp l run[k] = true := by
@@ -371,7 +384,7 @@ theorem reading_lockExclusive {dom : Ctx → Domain} {run : Run} (hld : LockDisc
     have hd1 := allSteps_at hld ht1l
     rcases isLockOp_true hop1 with ⟨ca, ra, hra⟩ | ⟨cr, hrr⟩ | hcr | hcrw
     · rw [hra] at hd1
-      rw [hd1.2.1] at hat1
+      rw [hd1.1] at hat1
       cases hat1
     · rw [hrr] at hd1
       obtain ⟨rk, hh⟩ := hd1

@@ -273,7 +273,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
     have hloc3 : ev3.loc = l := by
       have h2 := List.find?_some hfind
       exact decide_eq_true_iff.mp h2
-    obtain ⟨w, hh, e, hev, hctx, hwr, hloc, hval, hwlt, hmax, hnodrain, hnocrash, hnoR, hnoTo⟩ := pending_find_reading hR i (Nat.le_of_lt hil) l c3 via3 ev3 hfind hloc3
+    obtain ⟨w, hh, e, hev, hctx, hwr, hloc, hval, hwlt, hmax, hnodrain, hnocrash, hnoR, hnoTo⟩ := pending_find_reading hR.fit i (Nat.le_of_lt hil) l c3 via3 ev3 hfind hloc3
     have haliveKey : ∀ u, w < u → u ≤ i → identAlive (readX dom dR ua run).event l hh e w u = true := by
       intro u
       induction u with
@@ -460,7 +460,7 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       have hms := allSteps_at hR.guar.memorySafe hilen
       rw [hr] at hms
       obtain ⟨hmem, -, hu, hwr2, cell, hcell, -, -, -, -, -, -⟩ := hms
-      have hc : e.ctx = c'' := devPending_ctx_take hR i (Nat.le_of_lt hilen) (c'', v'', e) hmem
+      have hc : e.ctx = c'' := devPending_ctx_take hR.fit i (Nat.le_of_lt hilen) (c'', v'', e) hmem
       have hwr : hh.write = true := by
         rw [hh']
         exact hwr2

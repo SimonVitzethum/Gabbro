@@ -28,7 +28,7 @@ theorem readStep_noCrash {s s' : State} {evs : List Ev} {r : Step} (hp : ProgSte
 
 /-- Every context of the program follows its code in B through its events of the reading. -/
 theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) (ht₀ : ∀ c, RestartTCtlOk code c (t₀ c)) (c : Ctx) (hc : decl.outside c = false) :
+    (hR : RunFit decl hw dom dR run) (ht₀ : ∀ c, RestartTCtlOk code c (t₀ c)) (c : Ctx) (hc : decl.outside c = false) :
     ∀ (u : CSys) (es : List (Option CEv)) (u_end : CSys), ReachesBy (CStep code decl hw) u es u_end →
       (∀ snap : Snap, .restore snap ∉ emitted CEv.emit es) →
       ∀ τ, τ ≤ run.length → run.drop τ = emitted CEv.emit es → u.ref = (State.empty dom dR).after (run.take τ) →

@@ -91,7 +91,7 @@ theorem reading_noise {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
 
 /-- A partial reset in the reading comes on hardware without row 30. -/
 theorem reading_resetDev {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) :
+    (hR : RunFit decl hw dom dR run) :
     ∀ (u : CSys) (es : List (Option CEv)) (u2 : CSys), ReachesBy (CStep code decl hw) u es u2 →
     ∀ τ, τ ≤ run.length → run.drop τ = emitted CEv.emit es →
       ∀ i ≥ τ, ∀ d, (readX dom dR ua run).event i = some (.resetDev d) →

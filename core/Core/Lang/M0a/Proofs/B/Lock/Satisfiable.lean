@@ -84,8 +84,8 @@ theorem LockedWord_erfuellbar : ∃ (x : Execution) (h : Handle) (e : Ref.Event)
       rfl, rfl, rfl, nofun⟩, (allSteps_cons ..).mpr ⟨.inl ⟨0, rfl, rfl, rfl, rfl, trivial, nofun⟩,
         (allSteps_cons ..).mpr
       ⟨.inl ⟨0, rfl, rfl, rfl, rfl, fun _ => (if_pos rfl).symm, nofun⟩, fun k _ h => by cases k <;> cases h⟩⟩⟩⟩
-  have hr := reading_runtime (dR := none) (ua := fun _ => 0) (dom := fun _ => 0) hor hg rfl
-  have hw := reading_wf (dR := none) (ua := fun _ => 0) (fun _ => 0) hor rfl hg.confinement hg.outsideCleared
+  have hr := reading_runtime (dR := none) (ua := fun _ => 0) (dom := fun _ => 0) hor (AB.keeps_of_guarantees hg) rfl
+  have hw := reading_wf (dR := none) (ua := fun _ => 0) (fun _ => 0) hor rfl
     (hg.faithful rfl)
   generalize hx : Execution.ofList (readRun (State.empty (fun _ => 0) none) [] takesAndReads) (fun _ => 0)
     none = x at hr hw

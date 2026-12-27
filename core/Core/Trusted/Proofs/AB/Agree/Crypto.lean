@@ -139,7 +139,7 @@ theorem agree_cryptoHygiene {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
             · exact stepHb_read hR hkf
             · exact (hR.guar.raceFree.1 i f (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
                 ⟨_, _, _, _, _, _, via, hr, hend, hb'.trans hncl, hgt, hkf⟩))))))))).elim
-        have hReads := cryptoNonce_reads hR (show (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event i =
+        have hReads := cryptoNonce_reads hR.fit (show (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event i =
             some (.crypto c key (some (nl0, ((State.empty dom dR).after (run.take i)).word nl0)) purpose algo d nf) from by
           rw [← hn.trans hnv]
           exact he)

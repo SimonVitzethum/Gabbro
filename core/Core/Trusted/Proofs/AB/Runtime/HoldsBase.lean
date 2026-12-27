@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.AB.Keeps
 public import Core.Trusted.Proofs.AB.Runtime.Seen
 public import Core.Trusted.Proofs.AB.Runtime.Fifo
 public import Core.Trusted.Proofs.AB.Runtime.Waits
@@ -20,11 +21,11 @@ variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
 /-- The happens-before order of the reading of a code run that keeps A's guarantees goes forward. -/
 theorem reading_hb_forward {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) (hg : RunGuarantees decl (State.empty dom dR) run hw)
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) (hg : RunKeeps decl (State.empty dom dR) run hw)
     (hcoh : hw.dmaCoherent = true) :
     ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → i < j :=
   fun _ _ hb => hb_forward_of (ofList_po_forward _ dom)
-    (reading_sw_forward (dR := dR) dom horig rfl hg.confinement hg.outsideCleared (hg.faithful hcoh)) hb
+    (reading_sw_forward (dR := dR) dom horig rfl (hg.faithful hcoh)) hb
 
 /-- The waits for one lock in the reading are ordered by their hand-over. -/
 theorem reading_waitsOrdered (dom : Ctx → Domain) (run : Run) :
@@ -41,7 +42,7 @@ theorem reading_waitsOrdered (dom : Ctx → Domain) (run : Run) :
 
 /-- In the reading, no later waiter takes a lock first. -/
 theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) (hld : LockDiscipline (State.empty dom dR) run)
+    (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) (hld : LockTurns (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run)
     (hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → i < j) :
     ∀ w₁ w₂ a₂ c₁ c₂ l r₂,
@@ -98,7 +99,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   have hfree : (stAt dom dR run a₂).locks l = none := by
     have hd := allSteps_at hld hka
     rw [get_of_some ra₂ hka] at hd
-    exact hd.2.1
+    exact hd.1
   have hex : ∃ k, a₁ < k ∧ k ≤ a₂ - 1 ∧ ∃ r, run[k]? = some r ∧ isLockOp l r = true := by
     apply Classical.byContradiction
     intro hno
@@ -123,7 +124,7 @@ theorem reading_lockFifo {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   rw [get_of_some hr htl] at hdt
   rcases isLockOp_true hop with ⟨c, rank, hra⟩ | ⟨c, hrr⟩ | hrc | hcrw
   · rw [hra] at hdt
-    have hd2 : (stAt dom dR run t).locks l = none := hdt.2.1
+    have hd2 : (stAt dom dR run t).locks l = none := hdt.1
     rw [hlocks] at hd2
     cases hd2
   · rw [hrr] at hdt hr

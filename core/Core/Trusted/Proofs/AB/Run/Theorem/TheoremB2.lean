@@ -88,7 +88,7 @@ theorem forced_stays (dom : Ctx → Domain) (run : Run) (c : Ctx) {a : Nat}
 /-- After a forced exit of a context of the program, the reading has nothing of that context before the next
     crash but answers: A forces it out by ending it, and an ended context does not act, and a context forced
     out has no tick, touch or transient run either. -/
-theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunFit decl hw dom dR run)
     {c : Ctx} (hc : decl.outside c = false) :
     ∀ j c₀ hs shp, (readX dom dR ua run).event j = some (.preempt c₀ c hs shp) →
       ∀ p ∈ evsFrom (readX dom dR ua run) c 0, j < p.1 →
@@ -128,13 +128,13 @@ theorem reading_preempted {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : 
     cases he : ((State.empty dom dR).after (run.take p.1)).ended c with
     | true => rfl
     | false =>
-      obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hin (p.1 - (j + 1)) (by omega)
+      obtain ⟨k, h1, h2, h3⟩ := crash_between_of_ended (not_mem_restore_of_keys hR.guar.cryptoHygienic) hin (p.1 - (j + 1)) (by omega)
         (by rw [show j + 1 + (p.1 - (j + 1)) = p.1 by omega]; exact he)
       rcases h3 with h3 | h3
       · exact (hcr ⟨k, by omega, by omega, Or.inl ((crash_reading (dR := dR) (dom := dom)).mp h3)⟩).elim
       · exact (hcr ⟨k, by omega, by omega, Or.inr ((crashWarm_reading (dR := dR) (dom := dom)).mp h3)⟩).elim
   have hstayF : c ∈ ((State.empty dom dR).after (run.take p.1)).forced := by
-    have := forced_stays dom run c hinF (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic)
+    have := forced_stays dom run c hinF (not_mem_restore_of_keys hR.guar.cryptoHygienic)
       (p.1 - (j + 1)) (by omega) (fun m h1 h2 => ⟨fun hm => hcr ⟨m, by omega, by omega, Or.inl ((crash_reading (dR := dR) (dom := dom)).mp hm)⟩,
         fun hm => hcr ⟨m, by omega, by omega, Or.inr ((crashWarm_reading (dR := dR) (dom := dom)).mp hm)⟩⟩)
     rw [show j + 1 + (p.1 - (j + 1)) = p.1 by omega] at this
