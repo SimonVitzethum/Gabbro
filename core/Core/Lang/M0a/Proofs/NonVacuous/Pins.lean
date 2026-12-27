@@ -140,7 +140,7 @@ theorem pin_4 : ∃ p, ¬ stage.accepts p ∧ WellFormedText p ∧
 theorem secret_of {ds : List DeclLine} {ss : List Stmt} (P : Pin ds ss) (h : labelIn ds 1 = 1) :
     SecretTrigger stage (refText ds ss) := by
   refine .inl ⟨1, fun h1 => ?_⟩
-  rw [(readable_of P.ok).label, h] at h1
+  rw [(readable_of P.ok).reads.label, h] at h1
   cases h1
 
 theorem pin_12 : ∃ p, ¬ stage.accepts p ∧ WellFormedText p ∧ SecretTrigger stage p ∧
