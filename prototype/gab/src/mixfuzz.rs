@@ -252,7 +252,27 @@ pub fn gen_program_fault(seed: u64, fault: bool) -> String {
         code += 1;
     }
 
+    // Block 7 (always): sizes that do not fit. A count near 2^64/esize or
+    // extents whose product wraps must fail OutOfMemory (alloc_size /
+    // alloc_product), never wrap to a small block the program then writes
+    // past (plant size-wrap). The counts are computed at run time, so the
+    // register path of the size helpers is the one exercised.
+    {
+        out.push_str(
+            "\nfn wz_two(k: u64) -> usize { let mut x: usize = 1; for i in 0 ..< k { x = x *% 2; } return x; }\n\
+             fn wz_slice() -> bool uses allocate { let mut a = memory.allocate_slice::[u64](wz_two(61) +% 1) else return true; defer a.free(); if a.len > 999 { a[999] = 77; } return false; }\n\
+             fn wz_view() -> bool uses allocate { let n = wz_two(33); let mut v = memory.allocate_view::[u64, 2]([n, n]) else return true; defer v.free(); if n > 5 { v[5, 5] = 77; } return false; }\n\
+             record WzPair { a: u64; b: u64; }\n\
+             fn wz_arena() -> bool uses allocate { let a = memory.allocate_arena::[WzPair](wz_two(60) +% 1) else return true; defer a.free(); return false; }\n",
+        );
+        checks.push(format!("if !wz_slice() || !wz_view() || !wz_arena() {{ return {}; }}\n", code));
+        code += 1;
+    }
+
     let mut uses: Vec<&str> = vec![];
+    if !has(3) {
+        uses.push("allocate");
+    }
     if has(2) {
         uses.push("read tick");
         uses.push("join fill");

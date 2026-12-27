@@ -18,6 +18,7 @@ declare ptr @mmap(ptr, i64, i32, i32, i32, i64)
 declare i32 @munmap(ptr, i64)
 declare i32 @pthread_create(ptr, ptr, ptr, ptr)
 declare i32 @pthread_join(i64, ptr)
+declare i32 @pthread_detach(i64)
 declare i32 @pthread_tryjoin_np(i64, ptr)
 declare i32 @pthread_attr_init(ptr)
 declare i32 @pthread_attr_setstacksize(ptr, i64)
@@ -119,6 +120,45 @@ declare i32 @sysinfo(ptr)
 @gab_freelist_once = global i32 0
 @gab_freelist_armed = thread_local global i32 0
 @gab_madv_last = global i64 0
+; Missing-memory injection for tests: `GAB_FAIL_ALLOC=n` makes the n-th
+; allocation of the run answer null (@gab_fail_at holds n once read, 0 when
+; the variable is absent or not a positive number, -1 before the first
+; allocation reads it). The steady state costs one atomic load and a branch
+; in `@gab_alloc_fast`; the counting is cold.
+@gab_fail_at = global i64 -1
+@gab_alloc_seq = global i64 0
+@gab_env_fail_name = private unnamed_addr constant [15 x i8] c"GAB_FAIL_ALLOC\00"
+@gab_msg_oom = private unnamed_addr constant [41 x i8] c"gab: allocation refused (out of memory)\0A\00"
+declare i64 @strtol(ptr, ptr, i32)
+define internal void @gab_fail_init() {
+entry:
+  %ep = call ptr @getenv(ptr @gab_env_fail_name)
+  %en = icmp eq ptr %ep, null
+  br i1 %en, label %dis, label %parse
+dis:
+  store atomic i64 0, ptr @gab_fail_at monotonic, align 8
+  ret void
+parse:
+  %v = call i64 @strtol(ptr %ep, ptr null, i32 10)
+  %neg = icmp slt i64 %v, 0
+  %st = select i1 %neg, i64 0, i64 %v
+  store atomic i64 %st, ptr @gab_fail_at monotonic, align 8
+  ret void
+}
+; The answer for a form whose signature names no OutOfMemory path and that
+; still allocates: stop with the out-of-memory message, never write through
+; null. The forms that take this are listed with the speed14 report.
+define internal noalias ptr @gab_alloc_must(i64 %n) {
+entry:
+  %p = call ptr @gab_alloc(i64 %n)
+  %null = icmp eq ptr %p, null
+  br i1 %null, label %refused, label %done
+refused:
+  call void @gab_trap(ptr @gab_msg_oom)
+  unreachable
+done:
+  ret ptr %p
+}
 
 define ptr @gab_pool_ptr(i64 %dom) {
 entry:
@@ -1568,6 +1608,24 @@ bumpgo:
 
 define internal noalias ptr @gab_alloc_fast(i64 %n, i64 %raw) alwaysinline {
 entry:
+  %fa = load atomic i64, ptr @gab_fail_at monotonic, align 8
+  %fneg = icmp eq i64 %fa, -1
+  br i1 %fneg, label %injinit, label %injck
+injinit:
+  call void @gab_fail_init()
+  br label %injck
+injck:
+  %fa2 = load atomic i64, ptr @gab_fail_at monotonic, align 8
+  %fz = icmp eq i64 %fa2, 0
+  br i1 %fz, label %injgo, label %injcount
+injcount:
+  %seqold = atomicrmw add ptr @gab_alloc_seq, i64 1 monotonic
+  %seqn = add i64 %seqold, 1
+  %hit = icmp eq i64 %seqn, %fa2
+  br i1 %hit, label %injret, label %injgo
+injret:
+  ret ptr null
+injgo:
   %want = add i64 %n, 31
   %total = and i64 %want, -16
   %big = icmp ugt i64 %total, 65536
@@ -2079,6 +2137,39 @@ const CHECKED_ALLOC_FREE: &str = r#"
 @gab_heap_tab = global [65536 x { ptr, i64, ptr, i64 }] zeroinitializer
 @gab_heap_count = global i64 0
 @gab_heap_lock = global i32 0
+; Missing-memory injection, as in the plain allocator: `GAB_FAIL_ALLOC=n`
+; makes the n-th allocation answer null.
+@gab_fail_at = global i64 -1
+@gab_alloc_seq = global i64 0
+@gab_env_fail_name = private unnamed_addr constant [15 x i8] c"GAB_FAIL_ALLOC\00"
+@gab_msg_oom = private unnamed_addr constant [41 x i8] c"gab: allocation refused (out of memory)\0A\00"
+declare i64 @strtol(ptr, ptr, i32)
+define internal void @gab_fail_init() {
+entry:
+  %ep = call ptr @getenv(ptr @gab_env_fail_name)
+  %en = icmp eq ptr %ep, null
+  br i1 %en, label %dis, label %parse
+dis:
+  store atomic i64 0, ptr @gab_fail_at monotonic, align 8
+  ret void
+parse:
+  %v = call i64 @strtol(ptr %ep, ptr null, i32 10)
+  %neg = icmp slt i64 %v, 0
+  %st = select i1 %neg, i64 0, i64 %v
+  store atomic i64 %st, ptr @gab_fail_at monotonic, align 8
+  ret void
+}
+define internal noalias ptr @gab_alloc_must(i64 %n) {
+entry:
+  %p = call ptr @gab_alloc(i64 %n)
+  %null = icmp eq ptr %p, null
+  br i1 %null, label %refused, label %done
+refused:
+  call void @gab_trap(ptr @gab_msg_oom)
+  unreachable
+done:
+  ret ptr %p
+}
 @gab_heap_lo = global i64 0
 @gab_heap_hi = global i64 0
 @gab_pg_tag = thread_local global [2048 x i64] zeroinitializer
@@ -2127,6 +2218,24 @@ unsupported:
 
 define noalias ptr @gab_alloc(i64 %n) {
 entry:
+  %fa = load atomic i64, ptr @gab_fail_at monotonic, align 8
+  %fneg = icmp eq i64 %fa, -1
+  br i1 %fneg, label %injinit, label %injck
+injinit:
+  call void @gab_fail_init()
+  br label %injck
+injck:
+  %fa2 = load atomic i64, ptr @gab_fail_at monotonic, align 8
+  %fz = icmp eq i64 %fa2, 0
+  br i1 %fz, label %injgo, label %injcount
+injcount:
+  %seqold = atomicrmw add ptr @gab_alloc_seq, i64 1 monotonic
+  %seqn = add i64 %seqold, 1
+  %hit = icmp eq i64 %seqn, %fa2
+  br i1 %hit, label %injret, label %injgo
+injret:
+  ret ptr null
+injgo:
   %w0 = add i64 %n, 15
   %want = and i64 %w0, -16
   %is0 = icmp eq i64 %want, 0
@@ -3014,7 +3123,7 @@ done:
 define void @gab_chan_send(i64 %id, ptr %val, i64 %size) {
 entry:
   %tot = add i64 %size, 16
-  %node = call ptr @gab_alloc(i64 %tot)
+  %node = call ptr @gab_alloc_must(i64 %tot)
   store i64 %size, ptr %node
   %nxtp = getelementptr i8, ptr %node, i64 8
   store ptr null, ptr %nxtp
@@ -3093,6 +3202,121 @@ dowake:
   %s = call i64 @syscall(i64 202, ptr %w, i32 129, i32 2147483647, ptr null, ptr null, i64 0)
   br label %done
 done:
+  ret void
+}
+
+; A reader/writer lock on the same word: 0 free, a positive count of
+; readers, that count with bit 30 (1073741824) set while a writer waits
+; (so new readers do not barge past it), and -1 a writer holding it. The
+; last reader out wakes a waiting writer, as does every writer release;
+; a waiter sleeps on the futex value it last saw.
+define void @gab_rw_read_lock(ptr %w) {
+entry:
+  br label %try
+try:
+  %cur = load atomic i32, ptr %w monotonic, align 4
+  %held = icmp eq i32 %cur, -1
+  %waitbit = and i32 %cur, 1073741824
+  %waiting = icmp ne i32 %waitbit, 0
+  %blocked = or i1 %held, %waiting
+  br i1 %blocked, label %spininit, label %claim
+claim:
+  %next = add i32 %cur, 1
+  %r = cmpxchg ptr %w, i32 %cur, i32 %next acquire monotonic
+  %ok = extractvalue { i32, i1 } %r, 1
+  br i1 %ok, label %done, label %try
+spininit:
+  br label %spin
+spin:
+  %k = phi i32 [ 0, %spininit ], [ %k1, %dospin ]
+  %k1 = add i32 %k, 1
+  %cur2 = load atomic i32, ptr %w monotonic, align 4
+  %held2 = icmp eq i32 %cur2, -1
+  %wb2 = and i32 %cur2, 1073741824
+  %wait2 = icmp ne i32 %wb2, 0
+  %blocked2 = or i1 %held2, %wait2
+  br i1 %blocked2, label %notfree, label %try
+notfree:
+  %more = icmp ult i32 %k1, 2000
+  br i1 %more, label %dospin, label %slow
+dospin:
+  call void @llvm.x86.sse2.pause()
+  br label %spin
+slow:
+  %s = call i64 @syscall(i64 202, ptr %w, i32 128, i32 %cur2, ptr null, ptr null, i64 0)
+  br label %try
+done:
+  ret void
+}
+
+define void @gab_rw_write_lock(ptr %w) {
+entry:
+  br label %try
+try:
+  %cur = load atomic i32, ptr %w monotonic, align 4
+  %zero = icmp eq i32 %cur, 0
+  br i1 %zero, label %claim0, label %checkwait
+claim0:
+  %r = cmpxchg ptr %w, i32 0, i32 -1 acquire monotonic
+  %ok = extractvalue { i32, i1 } %r, 1
+  br i1 %ok, label %done, label %try
+checkwait:
+  %claimable = icmp eq i32 %cur, 1073741824
+  br i1 %claimable, label %claimw, label %announce
+claimw:
+  %r2 = cmpxchg ptr %w, i32 1073741824, i32 -1 acquire monotonic
+  %ok2 = extractvalue { i32, i1 } %r2, 1
+  br i1 %ok2, label %done, label %try
+announce:
+  %wb = and i32 %cur, 1073741824
+  %haswb = icmp ne i32 %wb, 0
+  br i1 %haswb, label %spininit, label %setwb
+setwb:
+  %ann = or i32 %cur, 1073741824
+  %r3 = cmpxchg ptr %w, i32 %cur, i32 %ann monotonic monotonic
+  %ok3 = extractvalue { i32, i1 } %r3, 1
+  br i1 %ok3, label %spininit, label %try
+spininit:
+  br label %spin
+spin:
+  %k = phi i32 [ 0, %spininit ], [ %k1, %dospin ]
+  %k1 = add i32 %k, 1
+  %cur2 = load atomic i32, ptr %w monotonic, align 4
+  %claimable2 = icmp eq i32 %cur2, 1073741824
+  br i1 %claimable2, label %claimw2, label %notclaim
+claimw2:
+  %r4 = cmpxchg ptr %w, i32 1073741824, i32 -1 acquire monotonic
+  %ok4 = extractvalue { i32, i1 } %r4, 1
+  br i1 %ok4, label %done, label %try
+notclaim:
+  %more = icmp ult i32 %k1, 2000
+  br i1 %more, label %dospin, label %slow
+dospin:
+  call void @llvm.x86.sse2.pause()
+  br label %spin
+slow:
+  %s = call i64 @syscall(i64 202, ptr %w, i32 128, i32 %cur2, ptr null, ptr null, i64 0)
+  br label %try
+done:
+  ret void
+}
+
+define void @gab_rw_read_unlock(ptr %w) {
+entry:
+  %old = atomicrmw sub ptr %w, i32 1 acq_rel
+  %wake = icmp eq i32 %old, 1073741825
+  br i1 %wake, label %dowake, label %done
+dowake:
+  %s = call i64 @syscall(i64 202, ptr %w, i32 129, i32 2147483647, ptr null, ptr null, i64 0)
+  br label %done
+done:
+  ret void
+}
+
+define void @gab_rw_write_unlock(ptr %w) {
+entry:
+  %old = atomicrmw xchg ptr %w, i32 0 release
+  %s = call i64 @syscall(i64 202, ptr %w, i32 129, i32 2147483647, ptr null, ptr null, i64 0)
   ret void
 }
 
@@ -3209,7 +3433,7 @@ some:
 
 define ptr @gab_dummy_opaque() {
 entry:
-  %p = call ptr @gab_alloc(i64 8)
+  %p = call ptr @gab_alloc_must(i64 8)
   ret ptr %p
 }
 
@@ -3447,7 +3671,7 @@ entry:
 
 define %gab.slice @gab_env(ptr %name, i64 %n) {
 entry:
-  %buf = call ptr @gab_alloc(i64 %n)
+  %buf = call ptr @gab_alloc_must(i64 %n)
   %one = add i64 %n, 1
   %b2 = getelementptr i8, ptr %buf, i64 %n
   store i8 0, ptr %b2
@@ -3642,6 +3866,11 @@ create:
   %small = icmp ult i64 %sz, 65536
   %szf = select i1 %small, i64 65536, i64 %sz
   %m = call ptr @gab_alloc(i64 48)
+  %mnull = icmp eq ptr %m, null
+  br i1 %mnull, label %mfail, label %mgo
+mfail:
+  ret i32 1
+mgo:
   store ptr %start, ptr %m
   %ap = getelementptr i8, ptr %m, i64 8
   store ptr %arg, ptr %ap
@@ -3677,6 +3906,9 @@ entry:
   %small = icmp ult i64 %sz, 65536
   %szf = select i1 %small, i64 65536, i64 %sz
   %m = call ptr @gab_alloc(i64 48)
+  %mnull = icmp eq ptr %m, null
+  br i1 %mnull, label %fail, label %mgo
+mgo:
   store ptr %start, ptr %m
   %ap = getelementptr i8, ptr %m, i64 8
   store ptr %arg, ptr %ap
@@ -3764,6 +3996,10 @@ entry:
   unreachable
 }
 define ptr @gab_alloc_raw(i64 %n) {
+entry:
+  unreachable
+}
+define ptr @gab_alloc_must(i64 %n) {
 entry:
   unreachable
 }

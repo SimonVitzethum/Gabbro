@@ -1301,7 +1301,7 @@ fn main_wrapper(cx: &mut Cx, mode: &Mode, test_list: &[usize], stacked: bool, ne
                             cx.strings.push((gname.clone(), cx.p.full(info.decl)));
                         }
                         let (_, res_off, _, fail_off, total) = first_layout(cx, &info);
-                        lines.push(format!("  %rec = call ptr @gab_alloc(i64 {total})"));
+                        lines.push(format!("  %rec = call ptr @gab_alloc_must(i64 {total})"));
                         lines.push(format!("  call void @llvm.memset.p0.i64(ptr %rec, i8 0, i64 {total}, i1 false)"));
                         lines.push(format!("  %resp = getelementptr i8, ptr %rec, i64 {res_off}"));
                         lines.push(format!("  %failp = getelementptr i8, ptr %rec, i64 {fail_off}"));
@@ -1523,7 +1523,7 @@ fn cpu_kernel_main(cx: &mut Cx) -> Option<Harness> {
             slots.push((pname.clone(), pt.clone(), slot.clone()));
             if let Some(et) = &slice_elem {
                 let esize = size_align(&f.cx.p, &plain(et), 0).map(|x| x.0).unwrap_or(4).max(1);
-                let p = f.ins(&format!("call ptr @gab_alloc(i64 {})", 65536 * esize));
+                let p = f.ins(&format!("call ptr @gab_alloc_must(i64 {})", 65536 * esize));
                 let s1 = f.ins(&format!("insertvalue %gab.slice undef, ptr {p}, 0"));
                 let s2 = f.ins(&format!("insertvalue %gab.slice {s1}, i64 65536, 1"));
                 super::expr::store_value(&mut f, &pt, &slot, &s2);
@@ -1536,7 +1536,7 @@ fn cpu_kernel_main(cx: &mut Cx) -> Option<Harness> {
                 };
                 let inner_slot = super::expr::temp(&mut f, &inner).ok()?;
                 if ntype(&inner) == "offsets" {
-                    let buf = f.ins("call ptr @gab_alloc(i64 262144)");
+                    let buf = f.ins("call ptr @gab_alloc_must(i64 262144)");
                     let bp = f.ins(&format!("getelementptr {{ ptr, i64 }}, ptr {inner_slot}, i64 0, i32 0"));
                     f.emit(format!("store ptr {buf}, ptr {bp}"));
                     let kp = f.ins(&format!("getelementptr {{ ptr, i64 }}, ptr {inner_slot}, i64 0, i32 1"));
@@ -1588,7 +1588,7 @@ fn cpu_kernel_main(cx: &mut Cx) -> Option<Harness> {
                 let vv = super::expr::as_i64(&mut f, &v).ok()?;
                 total = Some(match total {
                     None => vv,
-                    Some(prev) => f.ins(&format!("mul i64 {prev}, {vv}")),
+                    Some(prev) => { let prod = super::ops::alloc_product(&mut f, &prev, &vv); super::ops::alloc_size(&mut f, &prod, 1) },
                 });
             }
         }
@@ -2068,7 +2068,10 @@ fn call_graph(text: &str) -> (std::collections::HashMap<String, Vec<String>>, st
 /// `madvise` (the pool's touch and page-giving) and `sysinfo` (the ready
 /// refusal's machine-memory question; a bare syscall stub in glibc,
 /// no frame of its own) are syscall stubs like `mmap` and measure 0
-/// the same way.
+/// the same way. `strtol` (the missing-memory injection's parse in
+/// `@gab_fail_init`) measures 2048: the trivial program's deepest rose
+/// from 8824 to 10744 when the parse landed, and the entry rounds that
+/// rise up, erring on the safe side.
 const LIBC_FRAMES: &[(&str, u64)] = &[
     ("getrandom", 12368),
     ("clock_gettime", 0),
@@ -2087,10 +2090,12 @@ const LIBC_FRAMES: &[(&str, u64)] = &[
     ("memset", 0),
     ("exit", 0),
     ("getenv", 0),
+    ("strtol", 2048),
     ("sched_yield", 0),
     ("nanosleep", 0),
     ("pthread_create", 0),
     ("pthread_join", 0),
+    ("pthread_detach", 0),
     ("pthread_tryjoin_np", 0),
     ("__errno_location", 0),
     ("pthread_attr_init", 0),
@@ -3037,7 +3042,7 @@ fn cpu_kernel_case_main(cx: &mut Cx, kernel_name: &str, params: &[super::case::R
         let (slot, arg) = match &rp.shape {
             ParamShape::Slice { .. } => {
                 let slot = super::expr::temp(&mut f, &pt).ok()?;
-                let buf = f.ins(&format!("call ptr @gab_alloc(i64 {})", ((rp.len as usize) * rp.elem_bytes.max(1)).max(rp.init.len()).max(1)));
+                let buf = f.ins(&format!("call ptr @gab_alloc_must(i64 {})", ((rp.len as usize) * rp.elem_bytes.max(1)).max(rp.init.len()).max(1)));
                 if !rp.init.is_empty() {
                     let g = f.cx.binary_global(&rp.init);
                     f.emit(format!("call void @llvm.memcpy.p0.p0.i64(ptr {buf}, ptr {g}, i64 {}, i1 false)", rp.init.len()));
@@ -3051,7 +3056,7 @@ fn cpu_kernel_case_main(cx: &mut Cx, kernel_name: &str, params: &[super::case::R
             ParamShape::View { .. } => {
                 let inner = deref_ty_pub(&pt);
                 let inner_slot = super::expr::temp(&mut f, &inner).ok()?;
-                let buf = f.ins(&format!("call ptr @gab_alloc(i64 {})", rp.init.len().max(1)));
+                let buf = f.ins(&format!("call ptr @gab_alloc_must(i64 {})", rp.init.len().max(1)));
                 if !rp.init.is_empty() {
                     let g = f.cx.binary_global(&rp.init);
                     f.emit(format!("call void @llvm.memcpy.p0.p0.i64(ptr {buf}, ptr {g}, i64 {}, i1 false)", rp.init.len()));
@@ -3075,7 +3080,7 @@ fn cpu_kernel_case_main(cx: &mut Cx, kernel_name: &str, params: &[super::case::R
             ParamShape::Offsets => {
                 let inner = deref_ty_pub(&pt);
                 let inner_slot = super::expr::temp(&mut f, &inner).ok()?;
-                let buf = f.ins(&format!("call ptr @gab_alloc(i64 {})", rp.init.len().max(1)));
+                let buf = f.ins(&format!("call ptr @gab_alloc_must(i64 {})", rp.init.len().max(1)));
                 if !rp.init.is_empty() {
                     let g = f.cx.binary_global(&rp.init);
                     f.emit(format!("call void @llvm.memcpy.p0.p0.i64(ptr {buf}, ptr {g}, i64 {}, i1 false)", rp.init.len()));
@@ -3090,7 +3095,7 @@ fn cpu_kernel_case_main(cx: &mut Cx, kernel_name: &str, params: &[super::case::R
             ParamShape::Appender { .. } => {
                 let inner = deref_ty_pub(&pt);
                 let inner_slot = super::expr::temp(&mut f, &inner).ok()?;
-                let buf = f.ins(&format!("call ptr @gab_alloc(i64 {})", rp.init.len().max(1)));
+                let buf = f.ins(&format!("call ptr @gab_alloc_must(i64 {})", rp.init.len().max(1)));
                 if !rp.init.is_empty() {
                     let g = f.cx.binary_global(&rp.init);
                     f.emit(format!("call void @llvm.memcpy.p0.p0.i64(ptr {buf}, ptr {g}, i64 {}, i1 false)", rp.init.len()));

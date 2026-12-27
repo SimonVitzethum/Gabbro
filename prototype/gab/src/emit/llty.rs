@@ -93,7 +93,15 @@ impl Cx {
                 {
                     "{ ptr }".into()
                 } else if &**n == "atomic" && !a.is_empty() {
-                    format!("{{ {} }}", self.llty(&a[0])?)
+                    // A 16-byte element travels as the i128 word its atomic
+                    // accesses use: i128 carries the 16-byte alignment those
+                    // accesses need, in globals, allocas and record fields
+                    // alike (the PTX backend keeps the element's own type).
+                    if !self.is_ptx() && size_align(&self.p, &a[0], 0).map(|x| x.0) == Some(16) {
+                        "i128".into()
+                    } else {
+                        format!("{{ {} }}", self.llty(&a[0])?)
+                    }
                 } else if lock_kind(&t).is_some() && !a.is_empty() {
                     format!("{{ i32, {} }}", self.llty(&a[0])?)
                 } else if &**n == "deadline" || &**n == "Instant" {

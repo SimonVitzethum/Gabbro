@@ -678,7 +678,14 @@ pub fn size_align(p: &Prog, t: &Ty, depth: usize) -> Option<(u64, u64)> {
             } else if &**n == "optional" && a.first().is_some_and(|x| held(x).is_some()) {
                 sa(&a[0])?
             } else if &**n == "atomic" {
-                sa(&a[0]).map(|(s, al)| (align_up(s, al), al))?
+                // A 16-byte element is accessed as one i128 word (a cmpxchg16b
+                // on a plain machine), which faults unless the place is
+                // 16-byte aligned: the atomic's alignment is 16 then, whatever
+                // the element's own alignment is.
+                sa(&a[0]).map(|(s, al)| {
+                    let al = if s == 16 { 16 } else { al };
+                    (align_up(s, al), al)
+                })?
             } else if lock_kind(&t).is_some() {
                 let (s, al) = sa(&a[0])?;
                 let al = al.max(4);

@@ -550,6 +550,7 @@ pub fn run_race(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool 
     let _ = std::fs::create_dir_all(&dir);
     let runs: usize = std::env::var("RUN_RACE_RUNS").ok().and_then(|v| v.parse().ok()).unwrap_or(3).max(1);
     let (mut accepted, mut refused, mut skipped, mut ran, mut tsan_runs, mut findings, mut interp_only, mut checked_refused) = (0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize);
+    let (mut plain_ran, mut checked_ran) = (0usize, 0usize);
     for i in 0..count {
         let p = crate::racefuzz::gen_program(seed.wrapping_add((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)));
         let Some(harness) = crate::racefuzz::start_harness(&p, 0) else {
@@ -566,7 +567,7 @@ pub fn run_race(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool 
         }
         accepted += 1;
         let condemned = crate::racefuzz::replay(&p);
-        let mut text = crate::racefuzz::PREAMBLE.to_string();
+        let mut text = crate::racefuzz::preamble(crate::racefuzz::uses_channel(&p));
         text.push_str(&crate::racefuzz::render_fn(&p, 0));
         text.push_str(&harness);
         text.push('\n');
@@ -576,6 +577,9 @@ pub fn run_race(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool 
         }
         let path_s = path.to_string_lossy().into_owned();
         let plain = build_run_san(d, reader, &path_s, false, &format!("race{i}p"), None);
+        if matches!(&plain, Ok((0, _))) {
+            plain_ran += 1;
+        }
         // The same program built with the checker and its facts: it must
         // not break where the unchecked build stands. A checked load that
         // refuses (acceptance ran without the vc over the harness) is
@@ -592,6 +596,7 @@ pub fn run_race(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool 
                 true
             }
             Ok((cc, co)) => {
+                checked_ran += 1;
                 let bad = (*cc == 124 || *cc >= 128) && matches!(&plain, Ok((pc, _)) if *pc != 124 && *pc < 128)
                     || matches!(&plain, Ok((pc, _)) if *pc == 0) && *cc != 0;
                 if bad {
@@ -645,7 +650,7 @@ pub fn run_race(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool 
             println!("finding race{i}: {note}");
             let small = crate::racefuzz::shrink(d, reader, &p);
             if let Some(h) = crate::racefuzz::start_harness(&small, 0) {
-                let mut t = crate::racefuzz::PREAMBLE.to_string();
+                let mut t = crate::racefuzz::preamble(crate::racefuzz::uses_channel(&small));
                 t.push_str(&crate::racefuzz::render_fn(&small, 0));
                 t.push_str(&h);
                 t.push('\n');
@@ -654,8 +659,14 @@ pub fn run_race(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool 
         }
     }
     println!(
-        "run-race-fuzz (tsan): {count} generated, {accepted} accepted by sem/bor/rules/hold/hand/vc, {refused} refused, {skipped} not executable (interrupt entry), {ran} executed plain, {tsan_runs} tsan runs, {findings} findings, {interp_only} broken runs the interpreter already condemns, {checked_refused} checked loads refused"
+        "run-race-fuzz (tsan): {count} generated, {accepted} accepted by sem/bor/rules/hold/hand/vc, {refused} refused, {skipped} not executable (interrupt entry), {ran} executed plain, {tsan_runs} tsan runs, {findings} findings, {interp_only} broken runs the interpreter already condemns, {checked_refused} checked loads refused; legs: plain {plain_ran} run, checked {checked_ran} run, tsan {tsan_runs} runs"
     );
+    // A leg that ran nothing while programs were accepted measures nothing:
+    // that is a failure of the fuzzer, not a pass.
+    if accepted > 0 && (plain_ran == 0 || checked_ran == 0 || tsan_runs == 0) {
+        println!("run-race-fuzz: FUZZER FAILURE: a leg ran 0 of {accepted} accepted programs (plain {plain_ran}, checked {checked_ran}, tsan {tsan_runs})");
+        return false;
+    }
     findings == 0
 }
 
@@ -740,6 +751,7 @@ pub fn run_mix(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
     let dir = std::path::PathBuf::from("prototype/emit-out");
     let _ = std::fs::create_dir_all(&dir);
     let (mut accepted, mut refused, mut ran, mut findings) = (0usize, 0usize, 0usize, 0usize);
+    let (mut leg_u, mut leg_p, mut leg_r, mut wide_legs) = (0usize, 0usize, 0usize, 0usize);
     for i in 0..count {
         if i % 2 == 1 {
             // A wide-locals program under the three-way comparison.
@@ -759,7 +771,10 @@ pub fn run_mix(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
                                 findings += 1;
                                 println!("finding mix{i} (wide): {e}\n{wtext}");
                             }
-                            Ok(()) => ran += 1,
+                            Ok(()) => {
+                                ran += 1;
+                                wide_legs += 1;
+                            }
                         }
                     }
                 }
@@ -835,6 +850,15 @@ pub fn run_mix(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
             }
         }
         let rel_run = rel_checked.map(|(_, r)| r);
+        if matches!(&unchecked, Ok((0, _))) {
+            leg_u += 1;
+        }
+        if matches!(&plain_checked, Ok((0, _))) {
+            leg_p += 1;
+        }
+        if matches!(&rel_run, Ok((0, _))) {
+            leg_r += 1;
+        }
         let builds = [("unchecked --release", &unchecked), ("checked -O0", &plain_checked), ("checked --release", &rel_run)];
         let mut bad: Option<String> = None;
         for (what, b) in &builds {
@@ -861,7 +885,11 @@ pub fn run_mix(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
             None => ran += 1,
         }
     }
-    println!("run-mix-fuzz: {count} generated, {accepted} accepted by sem/bor/rules/hold/hand, {refused} refused, {ran} executed exit 0, {findings} findings");
+    println!("run-mix-fuzz: {count} generated, {accepted} accepted by sem/bor/rules/hold/hand, {refused} refused, {ran} executed exit 0, {findings} findings; legs: unchecked --release {leg_u} run, checked -O0 {leg_p} run, checked --release {leg_r} run, wide (3 legs) {wide_legs} run each");
+    if accepted > 0 && (leg_u == 0 || leg_p == 0 || leg_r == 0) {
+        println!("run-mix-fuzz: FUZZER FAILURE: a leg ran 0 of {accepted} accepted programs (unchecked {leg_u}, checked -O0 {leg_p}, checked --release {leg_r})");
+        return false;
+    }
     findings == 0
 }
 
@@ -989,7 +1017,7 @@ pub fn run_race_temp(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> 
     for i in 0..count {
         let mutant = i % 10 == 9;
         let s = seed.wrapping_add((i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
-        let mut text = crate::racefuzz::PREAMBLE.replace("declare peer: party;\ndeclare ch: channel[u64] to peer;\n", "");
+        let mut text = crate::racefuzz::preamble(false);
         text.push_str(&crate::temfuzz::gen_race(s, mutant));
         let base = format!("rtemp{i}.gab");
         let path = dir.join(&base);

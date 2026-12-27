@@ -653,7 +653,7 @@ fn const_elem_text(f: &mut FnCtx, t: &Ty, e: &Ex) -> Option<String> {
                 }
                 let _ = tdi;
             }
-            let inst = f.cx.instance_env(di, &bind, &Arc::new(Tk::Tup(vec![])));
+            let inst = f.cx.instance_env(di, &bind, &Arc::new(Tk::Tup(vec![])), None);
             if inst == usize::MAX {
                 return None;
             }

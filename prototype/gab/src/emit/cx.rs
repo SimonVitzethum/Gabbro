@@ -568,7 +568,7 @@ impl Cx {
         idx
     }
 
-    pub fn instance_env(&mut self, decl: usize, bind: &Bind, env_ty: &Ty) -> usize {
+    pub fn instance_env(&mut self, decl: usize, bind: &Bind, env_ty: &Ty, explicit: Option<usize>) -> usize {
         let base = self.instance(decl, bind);
         if base == usize::MAX {
             return base;
@@ -588,7 +588,19 @@ impl Cx {
             Tk::Tup(v) => v.len(),
             _ => 0,
         };
-        info.params.truncate(info.params.len().saturating_sub(ncap));
+        // Trim only the captures the signature itself carries, appended
+        // after the literal's explicit parameters (`explicit`, when the
+        // caller knows the closure's function type, counts those). A
+        // capture the body reads from the environment but the signature
+        // never carried — a generic constant of the enclosing instance,
+        // say — trims nothing: trimming it here would take an explicit
+        // parameter instead, and bind that parameter's name to the
+        // capture's env field. `None` keeps the plain count.
+        let trim = match explicit {
+            Some(n) => ncap.min(info.params.len().saturating_sub(n)),
+            None => ncap,
+        };
+        info.params.truncate(info.params.len().saturating_sub(trim));
         info.env_ty = Some(env_ty.clone());
         info.body = None; // the clone must not carry the base body under the env name
         let idx = self.fns.len();
@@ -729,6 +741,9 @@ pub struct Defer {
     pub depth: usize,
     /// Unlock this locked place instead of a block.
     pub unlock: Option<(String, Ty)>,
+    /// For an unlock defer: 0 a plain lock, 1 a reader's guard of an
+    /// `rw_locked`, 2 a writer's guard of one (the release differs).
+    pub rw_mode: u8,
     /// End a readers section (`readers.enter`) instead of a block.
     pub reader_exit: bool,
     /// For a `defer else`: the values its body names from outside itself

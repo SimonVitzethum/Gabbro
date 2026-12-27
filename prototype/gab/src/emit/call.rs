@@ -1460,8 +1460,9 @@ pub fn indirect_call(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
             frame_bytes: 0,
         }
     } else {
+        let explicit = tdecl(&fty).and_then(|d| f.cx.p.d(d).sig.clone()).map(|s| s.0.len());
         let ii = match &env_ty {
-            Some(et) => f.cx.instance_env(sig_di, &bind, et),
+            Some(et) => f.cx.instance_env(sig_di, &bind, et, explicit),
             None => f.cx.instance(sig_di, &bind),
         };
         if ii == usize::MAX {
@@ -1501,7 +1502,7 @@ pub fn fn_value(f: &mut FnCtx, di: usize, e: &Ex, ty: &Ty) -> R<Val> {
     // The value points at the env-shaped instance (explicit parameters plus
     // a trailing env pointer, null here), the one shape every indirect call
     // through a {ptr, ptr} pair already supplies.
-    let ii = f.cx.instance_env(di, &bind, &Arc::new(Tk::Tup(vec![])));
+    let ii = f.cx.instance_env(di, &bind, &Arc::new(Tk::Tup(vec![])), None);
     if ii == usize::MAX {
         return Err(notr("function value", e.l));
     }
@@ -1519,7 +1520,7 @@ pub fn is_lock_call(f: &FnCtx, c: &Call) -> bool {
     let Some(di) = c.fun else { return false };
     let d = f.cx.p.d(di);
     let (owner, name) = d.known();
-    matches!(name, "lock" | "try_lock" | "lock_until" | "write_until" | "readers" | "lock_when") && matches!(owner, "locked" | "spin_locked" | "rw_locked")
+    matches!(name, "lock" | "try_lock" | "lock_until" | "write_until" | "readers" | "lock_when" | "read" | "write" | "read_until") && matches!(owner, "locked" | "spin_locked" | "rw_locked")
 }
 
 /// `readers.enter()`: opens a grace-period section for `published` cells.

@@ -146,7 +146,7 @@ pub fn mix_purpose(_f: &mut FnCtx, raw: &str, _purpose: &str) -> R<String> {
 }
 
 pub fn key_value(f: &mut FnCtx, ty: &Ty, material: &str) -> R<Val> {
-    let buf = f.ins("call ptr @gab_alloc(i64 32)");
+    let buf = f.ins("call ptr @gab_alloc_must(i64 32)");
     copy_to(f, &buf, "0", material, "32");
     wrap_ptr(f, ty, &buf)
 }
@@ -326,7 +326,7 @@ fn key_import(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
 /// A sector key holds both 256-bit keys (tweak then data) in one 64-byte
 /// buffer, where an ordinary key's buffer holds 32.
 pub fn key_value64(f: &mut FnCtx, ty: &Ty, material: &str) -> R<Val> {
-    let buf = f.ins("call ptr @gab_alloc(i64 64)");
+    let buf = f.ins("call ptr @gab_alloc_must(i64 64)");
     copy_to(f, &buf, "0", material, "64");
     wrap_ptr(f, ty, &buf)
 }
@@ -480,8 +480,10 @@ fn key_verify(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
 fn joined_msg(f: &mut FnCtx, ctx: &Ex, dex: &Ex, line: i64) -> R<(String, String)> {
     let (cp, cl) = tag_context_prefix(f, ctx, line)?;
     let (_, dp, dl) = slice_arg(f, dex, line)?;
-    let total = f.ins(&format!("add i64 {cl}, {dl}"));
-    let buf = f.ins(&format!("call ptr @gab_alloc(i64 {total})"));
+    let raw_total = f.ins(&format!("add i64 {cl}, {dl}"));
+    // A sum past every address space stays the refused size, as in alloc_size.
+    let total = super::ops::alloc_size(f, &raw_total, 1);
+    let buf = f.ins(&format!("call ptr @gab_alloc_must(i64 {total})"));
     copy_to(f, &buf, "0", &cp, &cl);
     copy_to(f, &buf, &cl, &dp, &dl);
     Ok((buf, total))

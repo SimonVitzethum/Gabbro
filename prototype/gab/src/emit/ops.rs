@@ -430,7 +430,7 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         ("own", "another") => {
             let rv = recv_value(f, c, e.l)?;
             let ownbuf = f.ins(&format!("extractvalue {{ ptr }} {}, 0", rv.v));
-            let nb = f.ins("call ptr @gab_alloc(i64 8)");
+            let nb = f.ins("call ptr @gab_alloc_must(i64 8)");
             let lp = f.ins(&format!("load {{ ptr }}, ptr {ownbuf}"));
             let cp = f.ins(&format!("extractvalue {{ ptr }} {lp}, 0"));
             let one = f.ins(&format!("insertvalue {{ ptr }} undef, ptr {cp}, 0"));
@@ -508,13 +508,17 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         ("locked" | "spin_locked" | "rw_locked", "try_lock") => lock_take(f, e, c, ty, 1),
         ("locked" | "spin_locked" | "rw_locked", "lock_until") => lock_take(f, e, c, ty, 2),
         ("locked", "lock_when") => lock_when_op(f, e, c, ty),
-        ("locked" | "spin_locked" | "rw_locked", "write_until") => lock_take(f, e, c, ty, 2),
+        ("rw_locked", "write") => rw_take(f, e, c, ty, true, false),
+        ("rw_locked", "read") => rw_take(f, e, c, ty, false, false),
+        ("rw_locked", "read_until") => rw_take(f, e, c, ty, false, true),
+        ("rw_locked", "write_until") => rw_take(f, e, c, ty, true, true),
+        ("locked" | "spin_locked", "write_until") => lock_take(f, e, c, ty, 2),
         ("locked" | "spin_locked" | "rw_locked", "contents") => {
             let rv = recv_value(f, c, e.l)?;
             Ok(ok_wrap(ty.clone(), lock_payload(f, &rv)?))
         }
         ("locked" | "spin_locked" | "rw_locked", "into_contents") => lock_into_contents(f, e, c, ty),
-        ("rw_locked", "readers") => lock_take(f, e, c, ty, 0),
+        ("rw_locked", "readers") => rw_take(f, e, c, ty, false, false),
         ("locked", "unlock") | ("spin_locked", "unlock") | ("rw_locked", "unlock") => {
             let rv = recv_value(f, c, e.l)?;
             let p = lock_word(f, &rv)?;
@@ -523,8 +527,12 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         }
         (_, "both") if known_owner == "gabbro.locks" || name == "both" => both_locks(f, e, c, ty),
         ("atomics", "fence") => {
+            // A fence cannot be monotonic in LLVM IR, and a relaxed fence
+            // orders nothing: it emits no instruction.
             let order = order_of(&c.a.iter().map(|x| x.1.clone()).collect::<Vec<_>>());
-            f.emit(format!("fence {order}"));
+            if order != "monotonic" {
+                f.emit(format!("fence {order}"));
+            }
             Ok(ok_wrap(ty.clone(), "0".into()))
         }
         ("atomic", "new") => atomic_new(f, e, c, ty),
@@ -533,7 +541,7 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
             let bind = bind_of(f, c);
             let elem = bind.get("T").cloned().ok_or_else(|| notr("per-context element", e.l))?;
             let (sz, _) = size_align(&f.cx.p, &plain(&elem), 0).ok_or_else(|| notr("per-context size", e.l))?;
-            let buf = f.ins(&format!("call ptr @gab_alloc(i64 {sz})"));
+            let buf = f.ins(&format!("call ptr @gab_alloc_must(i64 {sz})"));
             let v = value(f, &c.a[0].1)?;
             store_value(f, &plain(&elem), &buf, &v.v);
             ptr_slot_value(f, ty, &buf)
@@ -544,7 +552,7 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
             Ok(Val::new(ty.clone(), buf))
         }
         ("per_cpu", "counter") => {
-            let buf = f.ins("call ptr @gab_alloc(i64 8)");
+            let buf = f.ins("call ptr @gab_alloc_must(i64 8)");
             let zp = f.ins(&format!("getelementptr i8, ptr {buf}, i64 0"));
             f.emit(format!("store i64 0, ptr {zp}"));
             ptr_slot_value(f, ty, &buf)
@@ -565,7 +573,7 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         }
         ("atomics", "link") => link_op(f, e, c, ty),
         ("chain", "new") => {
-            let buf = f.ins("call ptr @gab_alloc(i64 8)");
+            let buf = f.ins("call ptr @gab_alloc_must(i64 8)");
             let zp = f.ins(&format!("getelementptr i8, ptr {buf}, i64 0"));
             f.emit(format!("store ptr null, ptr {zp}"));
             ptr_slot_value(f, ty, &buf)
@@ -594,7 +602,7 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         ("parallel", "scope") => {
             // A scope of jobs: a count, a cursor, and the thread numbers of
             // what was started in it, joined when the block ends (stmt_with).
-            let rec = f.ins("call ptr @gab_alloc(i64 8224)");
+            let rec = f.ins("call ptr @gab_alloc_must(i64 8224)");
             f.emit(format!("call void @llvm.memset.p0.i64(ptr {rec}, i8 0, i64 8224, i1 false)"));
             Ok(Val::new(ty.clone(), rec))
         }
@@ -825,7 +833,7 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
             cursor_new(f, place, ty)
         }
         ("writer", "new") => {
-            let buf = f.ins("call ptr @gab_alloc(i64 8)");
+            let buf = f.ins("call ptr @gab_alloc_must(i64 8)");
             f.emit(format!("store i64 0, ptr {buf}"));
             let one = ptr_wrap(f, ty, &buf)?;
             Ok(Val::new(ty.clone(), one))
@@ -936,7 +944,16 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         ("user", "copy_in") => user_copy_in(f, e, c, ty),
         ("started", "detach") => {
             // The receiver stands for the start that made it: evaluating it is the spawn.
-            let _ = recv_value(f, c, e.l)?;
+            // Detaching hands the thread to the system: its record's first
+            // word is the thread number `pthread_create` wrote there (the
+            // same word `wait` joins on), and a thread nobody joins or
+            // detaches is leaked at exit.
+            let rv = recv_value(f, c, e.l)?;
+            if !f.cx.is_ptx() {
+                let rec = payload_ptr(f, &rv);
+                let tid = f.ins(&format!("load i64, ptr {rec}"));
+                f.emit(format!("call i32 @pthread_detach(i64 {tid})"));
+            }
             Ok(ok_wrap(ty.clone(), "0".into()))
         }
         ("started", "stop") => {
@@ -1008,7 +1025,41 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         ("arena", "get_all") => arena_get(f, e, c, ty, true),
         ("arena", "objects") => arena_objects(f, e, c, ty),
         ("arena", "reset") => {
+            // A reset takes a new stretch of numbers behind the ones given
+            // (SYNTAX 10.2): draw `cap` fresh numbers from the shared
+            // counter, as allocate_arena did, and refuse the stretch past
+            // the end of the domain — the arena then holds no objects and
+            // takes no more (its capacity stands 0, so add fails).
             let (sp, _) = arena_parts(f, c, e.l)?;
+            let capv = arena_field(f, &sp, 16);
+            let base_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
+            let ovf_slot = f.alloca(&Arc::new(Tk::N("i8".into(), vec![], None, None)), false)?;
+            f.emit(format!("store i64 0, ptr {base_slot}"));
+            f.emit(format!("store i8 0, ptr {ovf_slot}"));
+            let ahead = f.new_bb("anexthead");
+            let adone = f.new_bb("anextdone");
+            f.br(&ahead);
+            f.start_bb(&ahead);
+            let cur = f.ins("load atomic i64, ptr @gab_arena_next monotonic, align 8");
+            f.emit(format!("store i64 {cur}, ptr {base_slot}"));
+            let lim = f.ins(&format!("sub i64 -1, {capv}"));
+            let ovf = f.ins(&format!("icmp ugt i64 {cur}, {lim}"));
+            let ovfb = f.ins(&format!("select i1 {ovf}, i8 1, i8 0"));
+            f.emit(format!("store i8 {ovfb}, ptr {ovf_slot}"));
+            let end = f.ins(&format!("add i64 {cur}, {capv}"));
+            let cxr = f.ins(&format!("cmpxchg ptr @gab_arena_next, i64 {cur}, i64 {end} monotonic monotonic"));
+            let cxok = f.ins(&format!("extractvalue {{ i64, i1 }} {cxr}, 1"));
+            let stop = f.ins(&format!("or i1 {ovf}, {cxok}"));
+            f.cbr(&stop, &adone, &ahead);
+            f.start_bb(&adone);
+            let newbase = f.ins(&format!("load i64, ptr {base_slot}"));
+            let ovfb2 = f.ins(&format!("load i8, ptr {ovf_slot}"));
+            let ovfi = f.ins(&format!("icmp ne i8 {ovfb2}, 0"));
+            let bp = f.ins(&format!("getelementptr i8, ptr {sp}, i64 0"));
+            f.emit(format!("store i64 {newbase}, ptr {bp}"));
+            let capp = f.ins(&format!("getelementptr i8, ptr {sp}, i64 16"));
+            let newcap = f.ins(&format!("select i1 {ovfi}, i64 0, i64 {capv}"));
+            f.emit(format!("store i64 {newcap}, ptr {capp}"));
             let cp = f.ins(&format!("getelementptr i8, ptr {sp}, i64 8"));
             f.emit(format!("store i64 0, ptr {cp}"));
             Ok(ok_wrap(ty.clone(), "0".into()))
@@ -1129,9 +1180,22 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
             let blocks = as_i64(f, &bv)?;
             let bytes = alloc_size(f, &blocks, 4);
             let buf = f.ins(&format!("call ptr @gab_alloc(i64 {bytes})"));
-            let sp = offsets_struct_new(f, &buf, &blocks)?;
-            let one = f.ins(&format!("insertvalue {{ ptr }} undef, ptr {sp}, 0"));
-            Ok(ok_wrap(ty.clone(), one))
+            let (sp, spnull) = offsets_struct_new(f, &buf, &blocks)?;
+            // Both blocks or none, as in `offsets.of`.
+            let bufnull = f.ins(&format!("icmp eq ptr {buf}, null"));
+            let missing = f.ins(&format!("or i1 {bufnull}, {spnull}"));
+            let flag = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
+            let mbyte = f.ins(&format!("select i1 {missing}, i8 1, i8 0"));
+            f.emit(format!("store i8 {mbyte}, ptr {flag}"));
+            let back = f.ins(&format!("select i1 {missing}, ptr {buf}, ptr null"));
+            f.emit(format!("call void @gab_free(ptr {back})"));
+            let spv = f.ins(&format!("select i1 {missing}, ptr null, ptr {sp}"));
+            let one = f.ins(&format!("insertvalue {{ ptr }} undef, ptr {spv}, 0"));
+            let (et, ev) = err_record(f, "OutOfMemory")?;
+            let mut out = Val::new(ty.clone(), one);
+            out.fail = Some((et, ev));
+            out.fail_flag = Some(flag);
+            Ok(out)
         }
         ("scan", "sums") => scan_sums(f, e, c, ty),
         ("slice", "place") => slice_place_op(f, e, c, ty),
@@ -1411,7 +1475,7 @@ fn block_split(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let parts = super::session::tup_parts(ty);
     let left_ty = parts[0].1.clone();
     let right_ty = parts[1].1.clone();
-    let lbuf = f.ins(&format!("call ptr @gab_alloc(i64 {count})"));
+    let lbuf = f.ins(&format!("call ptr @gab_alloc_must(i64 {count})"));
     block_header(f, &lbuf, &count, &unit);
     let lpay = f.ins(&format!("getelementptr i8, ptr {lbuf}, i64 32"));
     let spay = f.ins(&format!("getelementptr i8, ptr {buf}, i64 32"));
@@ -1420,7 +1484,7 @@ fn block_split(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let ltake = f.ins(&format!("select i1 {lpos}, i64 {lbytes}, i64 0"));
     f.emit(format!("call void @llvm.memcpy.p0.p0.i64(ptr {lpay}, ptr {spay}, i64 {ltake}, i1 false)"));
     let rsize = f.ins(&format!("sub i64 {size}, {count}"));
-    let rbuf = f.ins(&format!("call ptr @gab_alloc(i64 {rsize})"));
+    let rbuf = f.ins(&format!("call ptr @gab_alloc_must(i64 {rsize})"));
     block_header(f, &rbuf, &rsize, &unit);
     let rpay = f.ins(&format!("getelementptr i8, ptr {rbuf}, i64 32"));
     let rbytes = f.ins(&format!("sub i64 {rsize}, 32"));
@@ -1443,8 +1507,9 @@ fn block_join(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let asize = block_field(f, &bufa, 0);
     let bsize = block_field(f, &bufb, 0);
     let unit = block_field(f, &bufa, 8);
-    let total = f.ins(&format!("add i64 {asize}, {bsize}"));
-    let buf = f.ins(&format!("call ptr @gab_alloc(i64 {total})"));
+    let raw_total = f.ins(&format!("add i64 {asize}, {bsize}"));
+    let total = alloc_size(f, &raw_total, 1);
+    let buf = f.ins(&format!("call ptr @gab_alloc_must(i64 {total})"));
     block_header(f, &buf, &total, &unit);
     let dst = f.ins(&format!("getelementptr i8, ptr {buf}, i64 32"));
     let sa = f.ins(&format!("getelementptr i8, ptr {bufa}, i64 32"));
@@ -1475,8 +1540,9 @@ fn pages_into_block(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let uv = value(f, &c.a[0].1)?;
     let unit = as_i64(f, &uv)?;
     let bytes = n.to_string();
-    let total = f.ins(&format!("add i64 {bytes}, 32"));
-    let buf = f.ins(&format!("call ptr @gab_alloc(i64 {total})"));
+    let raw_total = f.ins(&format!("add i64 {bytes}, 32"));
+    let total = alloc_size(f, &raw_total, 1);
+    let buf = f.ins(&format!("call ptr @gab_alloc_must(i64 {total})"));
     block_header(f, &buf, &bytes, &unit);
     let dst = f.ins(&format!("getelementptr i8, ptr {buf}, i64 32"));
     f.emit(format!("call void @llvm.memcpy.p0.p0.i64(ptr {dst}, ptr {p}, i64 {bytes}, i1 false)"));
@@ -1504,9 +1570,17 @@ fn link_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let total = noff + 8;
     let buf = f.ins(&format!("call ptr @gab_alloc(i64 {total})"));
     let v = value(f, &c.a[0].1)?;
+    // No block, no store: the null test in the wrapper below fails Rejected.
+    let isnull = f.ins(&format!("icmp eq ptr {buf}, null"));
+    let ok_bb = f.new_bb("linkok");
+    let done_bb = f.new_bb("linkdone");
+    f.cbr(&isnull, &done_bb, &ok_bb);
+    f.start_bb(&ok_bb);
     store_value(f, &plain(&elem), &buf, &v.v);
     let np = f.ins(&format!("getelementptr i8, ptr {buf}, i64 {noff}"));
     f.emit(format!("store ptr null, ptr {np}"));
+    f.br(&done_bb);
+    f.start_bb(&done_bb);
     own_wrap_val(f, ty, &buf, true, ("Rejected", &[elem]), e.l)
 }
 
@@ -1574,7 +1648,7 @@ fn chain_take_all(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     f.start_bb(&done_bb);
     let count = f.ins(&format!("load i64, ptr {cnt}"));
     let bytes = alloc_size(f, &count, esize);
-    let buf = f.ins(&format!("call ptr @gab_alloc(i64 {bytes})"));
+    let buf = f.ins(&format!("call ptr @gab_alloc_must(i64 {bytes})"));
     f.emit(format!("store ptr {head}, ptr {cur}"));
     let idx = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
     f.emit(format!("store i64 0, ptr {idx}"));
@@ -2117,7 +2191,7 @@ fn grid_scan_impl(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, mode: &str, elem: &T
         f.cx.globals.push("@gab_gpre_ptr = global ptr null".into());
         f.cx.globals.push("@gab_gpre_cap = global i64 0".into());
     }
-    let need = f.ins(&format!("mul i64 {ngroups}, {esize}"));
+    let need = alloc_size(f, &ngroups, esize);
     let cur = f.ins("load ptr, ptr @gab_gsums_ptr");
     let cap = f.ins("load i64, ptr @gab_gsums_cap");
     let isnull = f.ins(&format!("icmp eq ptr {cur}, null"));
@@ -2133,10 +2207,10 @@ fn grid_scan_impl(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, mode: &str, elem: &T
     let done_bb = f.new_bb("gsdone0");
     f.cbr(&grow, &grow_bb, &done_bb);
     f.start_bb(&grow_bb);
-    let nb = f.ins(&format!("call ptr @gab_alloc(i64 {need})"));
+    let nb = f.ins(&format!("call ptr @gab_alloc_must(i64 {need})"));
     f.emit(format!("store ptr {nb}, ptr @gab_gsums_ptr"));
     f.emit(format!("store i64 {need}, ptr @gab_gsums_cap"));
-    let nbp = f.ins(&format!("call ptr @gab_alloc(i64 {need})"));
+    let nbp = f.ins(&format!("call ptr @gab_alloc_must(i64 {need})"));
     f.emit(format!("store ptr {nbp}, ptr @gab_gpre_ptr"));
     f.emit(format!("store i64 {need}, ptr @gab_gpre_cap"));
     f.br(&done_bb);
@@ -2447,6 +2521,78 @@ fn lock_take(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, mode: i32) -> R<Val> {
     Ok(out)
 }
 
+/// `rw_locked.read`/`write` (and their `until` forms): the reader/writer
+/// lock of the runtime. The word holds 0 (free), a reader count (with bit
+/// 30 set while a writer waits) or -1 (a writer holds it); see
+/// `@gab_rw_read_lock` in the runtime text. On PTX the plain lock stands
+/// in, as for every lock there.
+fn rw_take(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, write: bool, until: bool) -> R<Val> {
+    let rv = recv_value(f, c, e.l)?;
+    let wp = lock_word(f, &rv)?;
+    let payload = lock_payload(f, &rv)?;
+    if f.cx.is_ptx() || !until {
+        let fun = if f.cx.is_ptx() {
+            "@gab_lock"
+        } else if write {
+            "@gab_rw_write_lock"
+        } else {
+            "@gab_rw_read_lock"
+        };
+        f.emit(format!("call void {fun}(ptr {wp})"));
+        return Ok(ok_wrap(ty.clone(), payload));
+    }
+    // read_until / write_until(deadline): try the claim against the clock.
+    let dv = value(f, &c.a[0].1)?;
+    let dslot = temp(f, &plain(&dv.ty))?;
+    store_value(f, &plain(&dv.ty), &dslot, &dv.v);
+    let deadline = f.ins(&format!("load i64, ptr {dslot}"));
+    let try_bb = f.new_bb("rwtry");
+    let succ_bb = f.new_bb("rwsucc");
+    let head = f.new_bb("rwhead");
+    let done = f.new_bb("rwdone");
+    let flag = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
+    f.emit(format!("store i8 1, ptr {flag}"));
+    f.br(&try_bb);
+    f.start_bb(&try_bb);
+    let cur = f.ins(&format!("load atomic i32, ptr {wp} monotonic, align 4"));
+    if write {
+        let zero = f.ins(&format!("icmp eq i32 {cur}, 0"));
+        let claimable = f.ins(&format!("icmp eq i32 {cur}, 1073741824"));
+        let can = f.ins(&format!("or i1 {zero}, {claimable}"));
+        let claim_bb = f.new_bb("rwclaim");
+        f.cbr(&can, &claim_bb, &head);
+        f.start_bb(&claim_bb);
+        let r = f.ins(&format!("cmpxchg ptr {wp}, i32 {cur}, i32 -1 acquire monotonic"));
+        let ok = f.ins(&format!("extractvalue {{ i32, i1 }} {r}, 1"));
+        f.cbr(&ok, &succ_bb, &head);
+    } else {
+        let held = f.ins(&format!("icmp eq i32 {cur}, -1"));
+        let wb = f.ins(&format!("and i32 {cur}, 1073741824"));
+        let waiting = f.ins(&format!("icmp ne i32 {wb}, 0"));
+        let blocked = f.ins(&format!("or i1 {held}, {waiting}"));
+        let claim_bb = f.new_bb("rwclaim");
+        f.cbr(&blocked, &head, &claim_bb);
+        f.start_bb(&claim_bb);
+        let next = f.ins(&format!("add i32 {cur}, 1"));
+        let r = f.ins(&format!("cmpxchg ptr {wp}, i32 {cur}, i32 {next} acquire monotonic"));
+        let ok = f.ins(&format!("extractvalue {{ i32, i1 }} {r}, 1"));
+        f.cbr(&ok, &succ_bb, &head);
+    }
+    f.start_bb(&succ_bb);
+    f.emit(format!("store i8 0, ptr {flag}"));
+    f.br(&done);
+    f.start_bb(&head);
+    let now = f.ins("call i64 @gab_clock_ns()");
+    let late = f.ins(&format!("icmp sge i64 {now}, {deadline}"));
+    f.cbr(&late, &done, &try_bb);
+    f.start_bb(&done);
+    let (et, ev) = err_record(f, "Timeout")?;
+    let mut out = Val::new(ty.clone(), payload);
+    out.fail = Some((et, ev));
+    out.fail_flag = Some(flag);
+    Ok(out)
+}
+
 fn both_locks(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let a = value(f, &c.a[0].1)?;
     let b = value(f, &c.a[1].1)?;
@@ -2488,15 +2634,17 @@ fn atom_scope(f: &FnCtx, order: &str) -> &'static str {
 }
 
 fn order_of(args: &[Ex]) -> &'static str {
-    for a in args {
+    // The order is the last argument; a value before it may itself be a
+    // dotted variant (`.full`, `.empty`), which is not an order.
+    for a in args.iter().rev() {
         if let K::Dot(n) = &a.k {
             return match &**n {
                 "relaxed" => "monotonic",
                 "acquire" => "acquire",
                 "release" => "release",
                 "acquire_release" => "acq_rel",
-                "sequential" => "seq_cst",
-                _ => "monotonic",
+                // An order this table does not know is never weakened.
+                _ => "seq_cst",
             };
         }
     }
@@ -2786,28 +2934,25 @@ fn atomic_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
             let old = f.ins(&format!("extractvalue {{ {ilt}, i1 }} {r}, 0"));
             let old = if lt == "i1" { f.ins(&format!("trunc i8 {old} to i1")) } else { old };
             let ok = f.ins(&format!("extractvalue {{ {lt}, i1 }} {r}, 1"));
-            // The language returns the old value with the outcome in a record or a tuple by
-            // signature; the common shape is a record with the value the type names. We return
-            // the old value in a temp record when the expected type is a record.
-            if is_agg(&plain(ty)) {
-                let slot = temp(f, ty)?;
-                let tlt = f.cx.llty(&plain(ty))?;
-                let f0 = f.ins(&format!("getelementptr {tlt}, ptr {slot}, i64 0, i32 0"));
-                f.emit(format!("store {lt} {old}, ptr {f0}"));
-                if let Some(fields) = field_types(&f.cx.p, &plain(ty)) {
-                    if fields.len() > 1 {
-                        let f1 = f.ins(&format!("getelementptr {tlt}, ptr {slot}, i64 0, i32 1"));
-                        let exp2 = if ntype(&plain(&fields[1].1)) == "bool" { ok.clone() } else { des.clone() };
-                        let l2 = f.cx.llty(&fields[1].1)?;
-                        if l2 == "i1" || l2.starts_with('i') {
-                            f.emit(format!("store {l2} {exp2}, ptr {f1}"));
-                        }
-                    }
-                }
-                return Ok(Val::new(ty.clone(), slot));
-            }
-            let _ = ok;
-            Ok(ok_wrap(ty.clone(), old))
+            // The signature is `else T`: success is the unit, failure fails
+            // with the value found. The outcome travels as the fail flag,
+            // as in wait_while; without it every else handler stands dead
+            // and both contenders run the success body.
+            let failed = f.ins(&format!("xor i1 {ok}, true"));
+            let fb = f.ins(&format!("zext i1 {failed} to i8"));
+            let flag = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
+            f.emit(format!("store i8 {fb}, ptr {flag}"));
+            let old_val = if agg_word.is_some() {
+                let slot = temp(f, &it)?;
+                f.emit(format!("store {lt} {old}, ptr {slot}"));
+                slot
+            } else {
+                old
+            };
+            let mut out = ok_wrap(ty.clone(), "0".into());
+            out.fail = Some((it.clone(), old_val));
+            out.fail_flag = Some(flag);
+            Ok(out)
         }
         "set_bit" | "clear_bit" => {
             let bit = arg_val(f, 0)?;
@@ -2896,7 +3041,14 @@ fn alloc_value(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, slice_form: bool) -> R<
     f.emit(format!("store i8 {byte}, ptr {flag}"));
     if !slice_form {
         let v = value(f, &c.a[0].1)?;
+        // No block, no store: the failure flag above takes the OutOfMemory path.
+        let ok_bb = f.new_bb("allocok");
+        let done_bb = f.new_bb("allocdone");
+        f.cbr(&isnull, &done_bb, &ok_bb);
+        f.start_bb(&ok_bb);
         store_value(f, &inner, &p, &v.v);
+        f.br(&done_bb);
+        f.start_bb(&done_bb);
     }
     let own = if slice_form || matches!(&*inner, Tk::S(_)) {
         let len = match len_reg {
@@ -3153,7 +3305,15 @@ const NO_SUCH_SIZE: u64 = 1 << 62;
 /// The bytes of `count` elements of `esize` bytes. A product that does not fit is no small
 /// number: the size stays at `NO_SUCH_SIZE`, so the allocator refuses it and the program
 /// takes its OutOfMemory path.
-fn alloc_size(f: &mut FnCtx, count: &str, esize: u64) -> String {
+pub fn alloc_size(f: &mut FnCtx, count: &str, esize: u64) -> String {
+    // GAB_PLANT=size-wrap: the old unchecked multiplication, for the mix
+    // fuzzer to condemn (its generator states counts near 2^64/esize).
+    if super::cx::gab_plant("size-wrap") {
+        if let Ok(n) = count.parse::<u64>() {
+            return n.wrapping_mul(esize).to_string();
+        }
+        return f.ins(&format!("mul i64 {count}, {esize}"));
+    }
     if let Ok(n) = count.parse::<u64>() {
         return n.checked_mul(esize).filter(|b| *b <= NO_SUCH_SIZE).unwrap_or(NO_SUCH_SIZE).to_string();
     }
@@ -3163,7 +3323,10 @@ fn alloc_size(f: &mut FnCtx, count: &str, esize: u64) -> String {
 }
 
 /// The product of two extents under the same rule; an extent of zero stays zero.
-fn alloc_product(f: &mut FnCtx, a: &str, b: &str) -> String {
+pub fn alloc_product(f: &mut FnCtx, a: &str, b: &str) -> String {
+    if super::cx::gab_plant("size-wrap") {
+        return f.ins(&format!("mul i64 {a}, {b}"));
+    }
     let r = f.ins(&format!("call {{ i64, i1 }} @llvm.umul.with.overflow.i64(i64 {a}, i64 {b})"));
     let v = f.ins(&format!("extractvalue {{ i64, i1 }} {r}, 0"));
     let o = f.ins(&format!("extractvalue {{ i64, i1 }} {r}, 1"));
@@ -3543,7 +3706,7 @@ fn host_start(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     f.start_bb(&child_bb);
     // The folder.
     let (fp, fn_) = get_slice(f, 3)?;
-    let fbuf = f.ins("call ptr @gab_alloc(i64 4104)");
+    let fbuf = f.ins("call ptr @gab_alloc_must(i64 4104)");
     f.emit(format!("call void @llvm.memset.p0.i64(ptr {fbuf}, i8 0, i64 4104, i1 false)"));
     f.emit(format!("call void @llvm.memcpy.p0.p0.i64(ptr {fbuf}, ptr {fp}, i64 {fn_}, i1 false)"));
     f.emit(format!("call i32 @chdir(ptr {fbuf})"));
@@ -3564,9 +3727,9 @@ fn host_start(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     }
     // Build a null-terminated string vector: the file (or first variable) and a slice of slices.
     let make_vec = |f: &mut FnCtx, first: (String, String), list: &Val| -> R<String> {
-        let buf = f.ins("call ptr @gab_alloc(i64 1048576)");
+        let buf = f.ins("call ptr @gab_alloc_must(i64 1048576)");
         f.emit(format!("call void @llvm.memset.p0.i64(ptr {buf}, i8 0, i64 1048576, i1 false)"));
-        let arr = f.ins("call ptr @gab_alloc(i64 65536)");
+        let arr = f.ins("call ptr @gab_alloc_must(i64 65536)");
         f.emit(format!("call void @llvm.memset.p0.i64(ptr {arr}, i8 0, i64 65536, i1 false)"));
         let off_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
         f.emit(format!("store i64 0, ptr {off_slot}"));
@@ -3617,15 +3780,15 @@ fn host_start(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let (_, fp0, fn0) = slice_of(f, &file, e.l)?;
     let args_v = value(f, &c.a[1].1)?;
     // argv[0] is the file itself.
-    let exe_buf = f.ins("call ptr @gab_alloc(i64 1048576)");
+    let exe_buf = f.ins("call ptr @gab_alloc_must(i64 1048576)");
     f.emit(format!("call void @llvm.memset.p0.i64(ptr {exe_buf}, i8 0, i64 1048576, i1 false)"));
     f.emit(format!("call void @llvm.memcpy.p0.p0.i64(ptr {exe_buf}, ptr {fp0}, i64 {fn0}, i1 false)"));
     // Build argv and envp through two single-purpose vectors in one buffer each.
     let argv = {
         // A vector whose first string is the file and whose rest are the arguments.
-        let buf = f.ins("call ptr @gab_alloc(i64 1048576)");
+        let buf = f.ins("call ptr @gab_alloc_must(i64 1048576)");
         f.emit(format!("call void @llvm.memset.p0.i64(ptr {buf}, i8 0, i64 1048576, i1 false)"));
-        let arr = f.ins("call ptr @gab_alloc(i64 65536)");
+        let arr = f.ins("call ptr @gab_alloc_must(i64 65536)");
         let off_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
         f.emit(format!("store i64 0, ptr {off_slot}"));
         let cnt_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
@@ -3674,9 +3837,9 @@ fn host_start(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let vars_v = value(f, &c.a[2].1)?;
     let envp = {
         // envp: only the variables, no leading string; an empty vector is one null.
-        let buf = f.ins("call ptr @gab_alloc(i64 1048576)");
+        let buf = f.ins("call ptr @gab_alloc_must(i64 1048576)");
         f.emit(format!("call void @llvm.memset.p0.i64(ptr {buf}, i8 0, i64 1048576, i1 false)"));
-        let arr = f.ins("call ptr @gab_alloc(i64 65536)");
+        let arr = f.ins("call ptr @gab_alloc_must(i64 65536)");
         f.emit(format!("store ptr null, ptr {arr}"));
         let off_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
         f.emit(format!("store i64 0, ptr {off_slot}"));
@@ -3817,7 +3980,7 @@ fn exec_inherit(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
 /// A fresh execution buffer: zeroes, with the next number from the one
 /// counter every prepared execution shares.
 pub fn exec_new_buf(f: &mut FnCtx) -> String {
-    let buf = f.ins("call ptr @gab_alloc(i64 32)");
+    let buf = f.ins("call ptr @gab_alloc_must(i64 32)");
     f.emit(format!("call void @llvm.memset.p0.i64(ptr {buf}, i8 0, i64 32, i1 false)"));
     if f.cx.helper_seen.insert("gab_exec_seq".into()) {
         f.cx.helpers.push("@gab_exec_seq = global i64 0".into());
@@ -4022,7 +4185,7 @@ fn pub_get(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
 }
 
 fn cursor_new(f: &mut FnCtx, place: String, ty: &Ty) -> R<Val> {
-    let buf = f.ins("call ptr @gab_alloc(i64 8)");
+    let buf = f.ins("call ptr @gab_alloc_must(i64 8)");
     f.emit(format!("store ptr {place}, ptr {buf}"));
     let one = ptr_wrap(f, ty, &buf)?;
     Ok(Val::new(ty.clone(), one))
@@ -4115,7 +4278,8 @@ fn apply_next(f: &mut FnCtx, e: &Ex, c: &Call, ae: &Ex, obj: &str, obj_ty: &Ty) 
         }
     }
     let env_ty = env_ty_of(f, sig_di).unwrap_or_else(|| Arc::new(Tk::Tup(vec![])));
-    let ii = f.cx.instance_env(sig_di, &bind, &env_ty);
+    let explicit = tdecl(&fty).and_then(|d| f.cx.p.d(d).sig.clone()).map(|s| s.0.len());
+    let ii = f.cx.instance_env(sig_di, &bind, &env_ty, explicit);
     if ii == usize::MAX {
         return Err(notr("cursor function instance", e.l));
     }
@@ -4529,13 +4693,13 @@ fn stub_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
         // and a borrow of an unwritten owner as its `{ ptr, i64, i64 }`.
         let ip = plain(&inner);
         if is_slice_like(&ip) {
-            let buf = f.ins("call ptr @gab_alloc(i64 8)");
+            let buf = f.ins("call ptr @gab_alloc_must(i64 8)");
             let s1 = f.ins(&format!("insertvalue %gab.slice undef, ptr {buf}, 0"));
             let s2 = f.ins(&format!("insertvalue %gab.slice {s1}, i64 0, 1"));
             return Ok(Val::new(ty.clone(), s2));
         }
         if ntype(&ip) == "unwritten" {
-            let buf = f.ins("call ptr @gab_alloc(i64 8)");
+            let buf = f.ins("call ptr @gab_alloc_must(i64 8)");
             let s1 = f.ins(&format!("insertvalue {{ ptr, i64, i64 }} undef, ptr {buf}, 0"));
             let s2 = f.ins(&format!("insertvalue {{ ptr, i64, i64 }} {s1}, i64 0, 1"));
             let s3 = f.ins(&format!("insertvalue {{ ptr, i64, i64 }} {s2}, i64 0, 2"));
@@ -4552,7 +4716,7 @@ fn stub_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
             .map(|x| x.0)
             .unwrap_or(8)
             .max(8);
-        let buf = f.ins(&format!("call ptr @gab_alloc(i64 {sz})"));
+        let buf = f.ins(&format!("call ptr @gab_alloc_must(i64 {sz})"));
         if let Some(inner) = args.first() {
             let ip = plain(inner);
             if is_slice_like(&ip) {
@@ -4620,7 +4784,7 @@ fn exec_switch(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
 
 fn exec_ended_stack(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let _ = recv_value(f, c, e.l)?;
-    let p = f.ins("call ptr @gab_alloc(i64 4096)");
+    let p = f.ins("call ptr @gab_alloc_must(i64 4096)");
     f.emit(format!("call void @llvm.memset.p0.i64(ptr {p}, i8 0, i64 4096, i1 false)"));
     let s1 = f.ins(&format!("insertvalue %gab.slice undef, ptr {p}, 0"));
     let own = f.ins(&format!("insertvalue %gab.slice {s1}, i64 4096, 1"));
@@ -4949,11 +5113,16 @@ pub fn start_worker(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     ))], None, None));
     let (_, _, _, total) = thread_layout(f, &fake_started, ty, c)?;
     let rec = f.ins(&format!("call ptr @gab_alloc(i64 {total})"));
+    // A missing record starts nothing: the argument stores land in a scratch
+    // record and the spawn is skipped, so the NotStarted flag below stands.
+    let recnull = f.ins(&format!("icmp eq ptr {rec}, null"));
+    let scratch = super::crypto::temp_bytes(f, total as usize)?;
+    let dstrec = f.ins(&format!("select i1 {recnull}, ptr {scratch}, ptr {rec}"));
     // Argument slots at the same offsets thread_layout computed.
     let mut off = 32u64;
     for (v, (_, pt)) in vals.iter().zip(params.iter()) {
         off = align8(off);
-        let slotp = f.ins(&format!("getelementptr i8, ptr {rec}, i64 {off}"));
+        let slotp = f.ins(&format!("getelementptr i8, ptr {dstrec}, i64 {off}"));
         let (s, _) = size_align(&f.cx.p, &plain(pt), 0).unwrap_or((8, 8));
         if super::func::abi_by_ptr(f.cx, pt) && is_agg(&plain(pt)) {
             f.copy_mem(pt, &slotp, v);
@@ -4965,7 +5134,17 @@ pub fn start_worker(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     }
     let (res_off, err_off, fail_off, _) = thread_layout(f, &fake_started, ty, c)?;
     let tramp = trampoline(f, ii);
+    let rc_slot = f.alloca(&Arc::new(Tk::N("i32".into(), vec![], None, None)), false)?;
+    f.emit(format!("store i32 1, ptr {rc_slot}"));
+    let call_bb = f.new_bb("spawncall");
+    let after_bb = f.new_bb("spawnafter");
+    f.cbr(&recnull, &after_bb, &call_bb);
+    f.start_bb(&call_bb);
     let r = f.ins(&format!("call i32 @gab_spawn(ptr {rec}, ptr @{tramp}, ptr {rec})"));
+    f.emit(format!("store i32 {r}, ptr {rc_slot}"));
+    f.br(&after_bb);
+    f.start_bb(&after_bb);
+    let r = f.ins(&format!("load i32, ptr {rc_slot}"));
     let failed = f.ins(&format!("icmp ne i32 {r}, 0"));
     // A spawn that did not start owns its record for nobody: give it back
     // here (`wait` and the scope-end join give back the started ones).
@@ -5225,7 +5404,7 @@ fn group_memory(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let isnull = f.ins(&format!("icmp eq ptr {cur}, null"));
     f.cbr(&isnull, &null_bb, &have_bb);
     f.start_bb(&null_bb);
-    let np = f.ins(&format!("call ptr @gab_alloc(i64 {total})"));
+    let np = f.ins(&format!("call ptr @gab_alloc_must(i64 {total})"));
     f.emit(format!("store ptr {np}, ptr @{gname}"));
     f.br(&have_bb);
     f.start_bb(&have_bb);
@@ -5428,7 +5607,7 @@ pub fn lane_loop(f: &mut FnCtx, info: &FnInfo, slots: &[(String, Ty, String)], a
         let zd = f.new_bb("gallocd");
         f.cbr(&isn, &zd, &zb);
         f.start_bb(&zb);
-        let np = f.ins(&format!("call ptr @gab_alloc(i64 {sz})"));
+        let np = f.ins(&format!("call ptr @gab_alloc_must(i64 {sz})"));
         f.emit(format!("store ptr {np}, ptr @{gname}"));
         f.br(&zd);
         f.start_bb(&zd);
@@ -5445,10 +5624,10 @@ pub fn lane_loop(f: &mut FnCtx, info: &FnInfo, slots: &[(String, Ty, String)], a
     if threaded {
     f.emit(format!("call void @gab_lane_begin(i64 {present})"));
     f.emit(format!("call void @gab_subgroup_begin(i64 {present}, i64 {})", subgroup_size_of(&f.cx.p, info.decl)));
-    let hbytes = f.ins(&format!("mul i64 {present}, 8"));
-    let harr = f.ins(&format!("call ptr @gab_alloc(i64 {hbytes})"));
-    let abytes = f.ins(&format!("mul i64 {present}, {alloc_bytes}"));
-    let ablock = f.ins(&format!("call ptr @gab_alloc(i64 {abytes})"));
+    let hbytes = alloc_size(f, &present, 8);
+    let harr = f.ins(&format!("call ptr @gab_alloc_must(i64 {hbytes})"));
+    let abytes = alloc_size(f, &present, alloc_bytes);
+    let ablock = f.ins(&format!("call ptr @gab_alloc_must(i64 {abytes})"));
     // Lane threads need little stack (kernel bodies have no recursion); the default
     // 8 MiB stacks make starting a group of lanes a mmap storm.
     let attr = f.alloca(&Arc::new(Tk::A("64".into(), Arc::new(Tk::N("u8".into(), vec![], None, None)))), false)?;
@@ -5726,7 +5905,8 @@ pub fn run_kernel(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     for extra in total_exprs.iter().skip(1) {
         let ev = value(f, extra)?;
         let evv = as_i64(f, &ev)?;
-        total = f.ins(&format!("mul i64 {total}, {evv}"));
+        let prod = alloc_product(f, &total, &evv);
+        total = alloc_size(f, &prod, 1);
     }
     f.pop_scope();
     lane_loop(f, &info, &slots, &arg_vals, &total, group)?;
@@ -6855,7 +7035,7 @@ fn outside_call(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val> {
             continue;
         }
         if kind.starts_with(".stack") {
-            let buf = f.ins("call ptr @gab_alloc(i64 65536)");
+            let buf = f.ins("call ptr @gab_alloc_must(i64 65536)");
             let top = f.ins(&format!("getelementptr i8, ptr {buf}, i64 65536"));
             let iv = f.ins(&format!("ptrtoint ptr {top} to i64"));
             args64.push(iv);
@@ -7141,7 +7321,7 @@ pub fn closure_value(f: &mut FnCtx, e: &Ex, ty: &Ty) -> R<Val> {
         "null".to_string()
     } else {
         let (sz, _) = size_align(&f.cx.p, &env_ty, 0).unwrap_or((8, 8));
-        let env = f.ins(&format!("call ptr @gab_alloc(i64 {})", sz.max(1)));
+        let env = f.ins(&format!("call ptr @gab_alloc_must(i64 {})", sz.max(1)));
         let lt = f.cx.llty(&env_ty)?;
         for (i, (t, v)) in vals.iter().enumerate() {
             let fp = f.ins(&format!("getelementptr {lt}, ptr {env}, i64 0, i32 {i}"));
@@ -7153,7 +7333,7 @@ pub fn closure_value(f: &mut FnCtx, e: &Ex, ty: &Ty) -> R<Val> {
     for ((gn, _), a) in f.cx.p.d(entry).gens.iter().zip(targs(&t).iter()) {
         bind.insert(gn.to_string(), f.subst(a));
     }
-    let ii = f.cx.instance_env(entry, &bind, &env_ty);
+    let ii = f.cx.instance_env(entry, &bind, &env_ty, Some(explicit.len()));
     if ii == usize::MAX {
         return Err(notr("closure instance", e.l));
     }
@@ -8033,7 +8213,8 @@ fn appender_reserve(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     // counter): one addition takes this lane's places, so no two lanes get the same one.
     let taken = f.ins(&format!("atomicrmw add ptr {lenp}, i64 {count} {}monotonic", atom_scope(f, "monotonic")));
     let old_len = taken;
-    let need = f.ins(&format!("add i64 {old_len}, {count}"));
+    let raw_need = f.ins(&format!("add i64 {old_len}, {count}"));
+    let need = alloc_size(f, &raw_need, 1);
     let fits = f.ins(&format!("icmp ule i64 {need}, {cap}"));
     let fast_bb = f.new_bb("appfast");
     let slow_bb = f.new_bb("appslow");
@@ -8117,7 +8298,7 @@ fn appender_reserve_ordered(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> 
     super::func::materialize_lane_group(f);
     let total = lane_word(f, &f.grid_place.clone(), 1);
     let lane_idx = lane_word(f, &f.lane_place.clone(), 0);
-    let need = f.ins(&format!("mul i64 {total}, 8"));
+    let need = alloc_size(f, &total, 8);
     let cur = f.ins(&format!("load ptr, ptr @{cptr}"));
     let capb = f.ins(&format!("load i64, ptr @{ccap}"));
     let scurb = f.ins(&format!("load ptr, ptr @{sptr}"));
@@ -8129,10 +8310,10 @@ fn appender_reserve_ordered(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> 
     let have_bb = f.new_bb("riohave");
     f.cbr(&sneed, &grow_bb, &have_bb);
     f.start_bb(&grow_bb);
-    let nb = f.ins(&format!("call ptr @gab_alloc(i64 {need})"));
+    let nb = f.ins(&format!("call ptr @gab_alloc_must(i64 {need})"));
     f.emit(format!("store ptr {nb}, ptr @{cptr}"));
     f.emit(format!("store i64 {need}, ptr @{ccap}"));
-    let nb2 = f.ins(&format!("call ptr @gab_alloc(i64 {need})"));
+    let nb2 = f.ins(&format!("call ptr @gab_alloc_must(i64 {need})"));
     f.emit(format!("store ptr {nb2}, ptr @{sptr}"));
     f.emit(format!("store i64 {need}, ptr @{scap}"));
     f.br(&have_bb);
@@ -8434,7 +8615,7 @@ fn appender_finish(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
 fn appender_of(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let v = value(f, &c.a[0].1)?;
     let (_, p, n) = slice_of(f, &v, e.l)?;
-    let sp = f.ins("call ptr @gab_alloc(i64 32)");
+    let sp = f.ins("call ptr @gab_alloc_must(i64 32)");
     let lt = "{ ptr, i64, i64 }";
     let _ = lt;
     let bufp = f.ins(&format!("getelementptr {{ ptr, ptr, i64, i64 }}, ptr {sp}, i64 0, i32 0"));
@@ -8478,12 +8659,14 @@ fn view_of(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let bytes = f.ins(&format!("add i64 8, i64 0"));
     let _ = bytes;
     let rank: usize = en.parse().unwrap_or(0) as usize;
-    let sp = f.ins(&format!("call ptr @gab_alloc(i64 {})", 8 + 16 * en.parse::<u64>().unwrap_or(16)));
+    let esz = alloc_size(f, &en, 16);
+    let tot = f.ins(&format!("add i64 {esz}, 8"));
+    let sp = f.ins(&format!("call ptr @gab_alloc_must(i64 {tot})"));
     let lt = f.cx.llty(&plain(ty))?;
     let pp = f.ins(&format!("getelementptr {lt}, ptr {sp}, i64 0, i32 0"));
     f.emit(format!("store ptr {p}, ptr {pp}"));
     let xp = f.ins(&format!("getelementptr {lt}, ptr {sp}, i64 0, i32 1"));
-    let ebytes = f.ins(&format!("mul i64 {en}, 8"));
+    let ebytes = alloc_size(f, &en, 8);
     f.emit(format!("call void @llvm.memcpy.p0.p0.i64(ptr {xp}, ptr {ep}, i64 {ebytes}, i1 false)"));
     let mut ext_regs = vec![];
     for i in 0..rank {
@@ -8999,7 +9182,7 @@ fn group_buffer(f: &mut FnCtx, elem: &Ty, site: &str) -> R<String> {
         let isnull = f.ins(&format!("icmp eq ptr {cur}, null"));
         f.cbr(&isnull, &nb, &hb);
         f.start_bb(&nb);
-        let np = f.ins(&format!("call ptr @gab_alloc(i64 {total})"));
+        let np = f.ins(&format!("call ptr @gab_alloc_must(i64 {total})"));
         f.emit(format!("store ptr {np}, ptr @{gname}"));
         f.br(&hb);
         f.start_bb(&hb);
@@ -9821,13 +10004,18 @@ fn rank_by_ptx(f: &mut FnCtx, e: &Ex, c: &Call, bucket: &str) -> R<Option<String
     Ok(Some(f.ins(&format!("load i64, ptr {sum_slot}"))))
 }
 
-fn offsets_struct_new(f: &mut FnCtx, buf: &str, blocks: &str) -> R<String> {
+fn offsets_struct_new(f: &mut FnCtx, buf: &str, blocks: &str) -> R<(String, String)> {
     let sp = f.ins("call ptr @gab_alloc(i64 16)");
-    let f0 = f.ins(&format!("getelementptr {{ ptr, i64 }}, ptr {sp}, i64 0, i32 0"));
+    let isnull = f.ins(&format!("icmp eq ptr {sp}, null"));
+    // No struct block, no stores: they land in a scratch struct and the
+    // caller takes its OutOfMemory path.
+    let scratch = super::crypto::temp_bytes(f, 16)?;
+    let dst = f.ins(&format!("select i1 {isnull}, ptr {scratch}, ptr {sp}"));
+    let f0 = f.ins(&format!("getelementptr {{ ptr, i64 }}, ptr {dst}, i64 0, i32 0"));
     f.emit(format!("store ptr {buf}, ptr {f0}"));
-    let f1 = f.ins(&format!("getelementptr {{ ptr, i64 }}, ptr {sp}, i64 0, i32 1"));
+    let f1 = f.ins(&format!("getelementptr {{ ptr, i64 }}, ptr {dst}, i64 0, i32 1"));
     f.emit(format!("store i64 {blocks}, ptr {f1}"));
-    Ok(sp)
+    Ok((sp, isnull))
 }
 
 fn offsets_of(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
@@ -9849,7 +10037,10 @@ fn offsets_of(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     f.br(&head);
     f.start_bb(&head);
     let i = f.ins(&format!("load i64, ptr {i_slot}"));
-    let cont = f.ins(&format!("icmp ult i64 {i}, {cn}"));
+    let lt = f.ins(&format!("icmp ult i64 {i}, {cn}"));
+    // No block, no element stores: the OutOfMemory flag stands below.
+    let have = f.ins(&format!("icmp ne ptr {buf}, null"));
+    let cont = f.ins(&format!("and i1 {lt}, {have}"));
     f.cbr(&cont, &body, &done);
     f.start_bb(&body);
     let run = f.ins(&format!("load i64, ptr {run_slot}"));
@@ -9865,8 +10056,15 @@ fn offsets_of(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     f.emit(format!("store i64 {ni}, ptr {i_slot}"));
     f.br(&head);
     f.start_bb(&done);
-    let sp = offsets_struct_new(f, &buf, &cn)?;
-    let one = f.ins(&format!("insertvalue {{ ptr }} undef, ptr {sp}, 0"));
+    let (sp, spnull) = offsets_struct_new(f, &buf, &cn)?;
+    // Both blocks or none: a missing struct gives the data block back.
+    let missing = f.ins(&format!("or i1 {isnull}, {spnull}"));
+    let mbyte = f.ins(&format!("select i1 {missing}, i8 1, i8 0"));
+    f.emit(format!("store i8 {mbyte}, ptr {flag}"));
+    let back = f.ins(&format!("select i1 {missing}, ptr {buf}, ptr null"));
+    f.emit(format!("call void @gab_free(ptr {back})"));
+    let spv = f.ins(&format!("select i1 {missing}, ptr null, ptr {sp}"));
+    let one = f.ins(&format!("insertvalue {{ ptr }} undef, ptr {spv}, 0"));
     let (et, ev) = err_record(f, "OutOfMemory")?;
     let mut out = Val::new(ty.clone(), one);
     out.fail = Some((et, ev));
@@ -11164,7 +11362,11 @@ fn arena_allocate(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let total = f.ins(&format!("add i64 {objbytes}, 32"));
     let total2 = f.ins(&format!("add i64 {total}, 8"));
     let lens_cap = alloc_size(f, &cap, 8);
-    let total3 = f.ins(&format!("add i64 {total2}, {lens_cap}"));
+    let sum3 = f.ins(&format!("add i64 {total2}, {lens_cap}"));
+    // A sum past every address space stays the refused size: the adds above
+    // can pass NO_SUCH_SIZE only by overflow of the parts, never wrap small.
+    let toobig = f.ins(&format!("icmp ugt i64 {sum3}, {NO_SUCH_SIZE}"));
+    let total3 = f.ins(&format!("select i1 {toobig}, i64 {NO_SUCH_SIZE}, i64 {sum3}"));
     let header = f.ins(&format!("call ptr @gab_alloc(i64 {total3})"));
     let isnull = f.ins(&format!("icmp eq ptr {header}, null"));
     let flag = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
@@ -11173,8 +11375,39 @@ fn arena_allocate(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     // The numbers of an arena are its own also when two threads make one at once; an
     // arena that was not made takes none and has no header to fill.
     let taken = f.ins(&format!("select i1 {isnull}, i64 0, i64 {cap}"));
-    let base = f.ins(&format!("atomicrmw add ptr @gab_arena_next, i64 {taken} monotonic"));
-    let head = f.ins(&format!("select i1 {isnull}, ptr @gab_arena_none, ptr {header}"));
+    // The numbers never wrap: the add is a compare-exchange loop that
+    // refuses (and fails this arena) when the next number would pass the
+    // end of the i64 domain; the counter then stands still, so every later
+    // arena refuses too instead of taking wrapped numbers.
+    let base_slot = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
+    let ovf_slot = f.alloca(&Arc::new(Tk::N("i8".into(), vec![], None, None)), false)?;
+    f.emit(format!("store i64 0, ptr {base_slot}"));
+    f.emit(format!("store i8 0, ptr {ovf_slot}"));
+    let ahead = f.new_bb("anexthead");
+    let adone = f.new_bb("anextdone");
+    f.br(&ahead);
+    f.start_bb(&ahead);
+    let cur = f.ins("load atomic i64, ptr @gab_arena_next monotonic, align 8");
+    f.emit(format!("store i64 {cur}, ptr {base_slot}"));
+    let lim = f.ins(&format!("sub i64 -1, {taken}"));
+    let ovf = f.ins(&format!("icmp ugt i64 {cur}, {lim}"));
+    let ovfb = f.ins(&format!("select i1 {ovf}, i8 1, i8 0"));
+    f.emit(format!("store i8 {ovfb}, ptr {ovf_slot}"));
+    let end = f.ins(&format!("add i64 {cur}, {taken}"));
+    let cxr = f.ins(&format!("cmpxchg ptr @gab_arena_next, i64 {cur}, i64 {end} monotonic monotonic"));
+    let cxok = f.ins(&format!("extractvalue {{ i64, i1 }} {cxr}, 1"));
+    let stop = f.ins(&format!("or i1 {ovf}, {cxok}"));
+    f.cbr(&stop, &adone, &ahead);
+    f.start_bb(&adone);
+    let base = f.ins(&format!("load i64, ptr {base_slot}"));
+    let ovfb = f.ins(&format!("load i8, ptr {ovf_slot}"));
+    let ovfi = f.ins(&format!("icmp ne i8 {ovfb}, 0"));
+    let missing = f.ins(&format!("or i1 {isnull}, {ovfi}"));
+    let mbyte = f.ins(&format!("select i1 {missing}, i8 1, i8 0"));
+    f.emit(format!("store i8 {mbyte}, ptr {flag}"));
+    let back = f.ins(&format!("select i1 {missing}, ptr {header}, ptr null"));
+    f.emit(format!("call void @gab_free(ptr {back})"));
+    let head = f.ins(&format!("select i1 {missing}, ptr @gab_arena_none, ptr {header}"));
     let put = |f: &mut FnCtx, off: i64, v: &str| {
         let p = f.ins(&format!("getelementptr i8, ptr {head}, i64 {off}"));
         f.emit(format!("store i64 {v}, ptr {p}"));
@@ -11186,7 +11419,8 @@ fn arena_allocate(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let bp = f.ins(&format!("getelementptr i8, ptr {head}, i64 24"));
     f.emit(format!("store ptr {buf}, ptr {bp}"));
     let (et, ev) = err_record(f, "OutOfMemory")?;
-    let one = f.ins(&format!("insertvalue {{ ptr }} undef, ptr {header}, 0"));
+    let hv = f.ins(&format!("select i1 {missing}, ptr null, ptr {header}"));
+    let one = f.ins(&format!("insertvalue {{ ptr }} undef, ptr {hv}, 0"));
     let mut out = Val::new(ty.clone(), one);
     out.fail = Some((et, ev));
     out.fail_flag = Some(flag);
@@ -11243,7 +11477,7 @@ fn arena_add_all(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let lens_base = f.ins(&format!("getelementptr i8, ptr {header}, i64 32"));
     let lens_off0 = f.ins(&format!("add i64 {lens_base}, 0"));
     let _ = lens_off0;
-    let objbytes = f.ins(&format!("mul i64 {cap}, {esize}"));
+    let objbytes = alloc_size(f, &cap, esize);
     let lens_ptr = f.ins(&format!("getelementptr i8, ptr {header}, i64 32"));
     let lens_ptr = f.ins(&format!("add i64 {lens_ptr}, {objbytes}"));
     let lp = f.ins(&format!("getelementptr i8, ptr {lens_ptr}, i64 0"));
@@ -11277,7 +11511,7 @@ fn arena_get(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, all: bool) -> R<Val> {
     let place = f.ins(&format!("getelementptr i8, ptr {buf}, i64 {off}"));
     let result = if all {
         let cap = arena_field(f, &header, 16);
-        let objbytes = f.ins(&format!("mul i64 {cap}, {esize}"));
+        let objbytes = alloc_size(f, &cap, esize);
         let lens_ptr = f.ins(&format!("getelementptr i8, ptr {header}, i64 32"));
         let lens_ptr = f.ins(&format!("add i64 {lens_ptr}, {objbytes}"));
         let loff = f.ins(&format!("mul i64 {idx}, 8"));

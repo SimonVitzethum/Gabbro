@@ -38,6 +38,13 @@ needs .atomic_double, .atomic_exchange;
 declare crew: workers(tasks: 8);
 declare peer: party;
 declare ch: channel[u64] to peer;
+record Sink;
+implement carrier.Carrier[peer] for Sink {
+    fn send(self: &Self, message: &[]u8) { }
+    fn receive(self: &Self, message: &out []u8, until: deadline) -> usize else Timeout { fail Timeout(); }
+}
+static sink: Sink = Sink();
+declare peer_link: driver[carrier.Carrier[peer]](sink);
 
 use std.queue.Fifo;
 use std.ring.Receiver, std.ring.Sender;
@@ -121,6 +128,21 @@ fn bnd_neg(x: i32) -> u64 requires x >= -5 { if x < 0 { return 1; } return 3; }
 fn bnd_tab(t: &[10]u32, x: u32) -> u32 { if x < 10 { return t[x]; } return x; }
 
 "#;
+
+/// The channel declaration block of the preamble (party, channel, and the
+/// sink carrier that fills the party's role): present only where a program
+/// sends on the channel, so no checked load refuses over an unused or
+/// carrier-less channel.
+pub const CHANNEL_BLOCK: &str = "declare peer: party;\ndeclare ch: channel[u64] to peer;\nrecord Sink;\nimplement carrier.Carrier[peer] for Sink {\n    fn send(self: &Self, message: &[]u8) { }\n    fn receive(self: &Self, message: &out []u8, until: deadline) -> usize else Timeout { fail Timeout(); }\n}\nstatic sink: Sink = Sink();\ndeclare peer_link: driver[carrier.Carrier[peer]](sink);\n";
+
+pub fn preamble(with_channel: bool) -> String {
+    if with_channel {
+        PREAMBLE.to_string()
+    } else {
+        PREAMBLE.replace(CHANNEL_BLOCK, "")
+    }
+}
+
 
 // ---------------- places, locks, atomics ----------------
 
@@ -2862,6 +2884,10 @@ fn render_ctx(p: &Prog, ci: usize, idx: usize) -> String {
 /// for the (single) pushing and the (single) popping context, the end
 /// no context takes freed here after the waits. `None` where the
 /// program has an interrupt entry, which no harness can run.
+pub fn uses_channel(p: &Prog) -> bool {
+    p.ctxs.iter().flat_map(|c| &c.ops).any(|o| matches!(o, Op::ChanSend { .. }))
+}
+
 pub fn start_harness(p: &Prog, idx: usize) -> Option<String> {
     if p.has_irq {
         return None;
@@ -2870,43 +2896,63 @@ pub fn start_harness(p: &Prog, idx: usize) -> Option<String> {
     let pops = p.ctxs.iter().any(|c| ring_role(&c.ops, false));
     let mut out: Vec<String> = vec![];
     if pushes || pops {
-        out.push("use std.ring.Ring;".into());
+        out.push("use std.ring;".into());
     }
     out.push("fn main() -> u8 on start {".into());
-    if pushes || pops {
-        out.push("    let (send, recv) = Ring.pair() else return 1;".into());
+    // The pair destructure names the parts as the pair declares them
+    // (`sender`, `receiver`): any other names are an argument-mismatch.
+    let pair_made = pushes || pops;
+    if pair_made {
+        out.push("    let (sender, receiver) = ring.pair::[u64, 4]() else return 1;".into());
     }
+    // Which end already moved into a started worker. A start that fails
+    // hands its arguments back, so on that path they are freed here, as
+    // is whichever end no worker took; the checker refuses any path that
+    // returns leaving one standing.
+    let (mut passed_sender, mut passed_receiver) = (false, false);
+    let frees = |passed_sender: bool, passed_receiver: bool| -> String {
+        let mut s = String::new();
+        if pair_made && !passed_sender {
+            s.push_str("sender.free(); ");
+        }
+        if pair_made && !passed_receiver {
+            s.push_str("receiver.free(); ");
+        }
+        s
+    };
     let mut handles: Vec<String> = vec![];
     for (ci, c) in p.ctxs.iter().enumerate() {
         if c.kind != CtxKind::Worker {
             continue;
         }
         let mut args: Vec<String> = vec![];
-        if ring_role(&c.ops, true) {
-            args.push("send".into());
+        let takes_sender = ring_role(&c.ops, true);
+        let takes_receiver = ring_role(&c.ops, false);
+        if takes_sender {
+            args.push("sender".into());
         }
-        if ring_role(&c.ops, false) {
-            args.push("recv".into());
+        if takes_receiver {
+            args.push("receiver".into());
         }
         let h = format!("h{ci}");
         if handles.is_empty() {
-            out.push(format!("    let {h} = e{idx}_{ci}.start({}) else return 1;", args.join(", ")));
+            out.push(format!("    let {h} = e{idx}_{ci}.start({}) else {{ {}return 1; }}", args.join(", "), frees(passed_sender, passed_receiver)));
         } else {
             // A start that fails still waits for the workers already
             // standing, so no started handle is left behind.
-            let waits: Vec<String> = handles.iter().map(|p| format!("let _ = {p}.wait() else {{ 0 }} ")).collect();
-            out.push(format!("    let {h} = e{idx}_{ci}.start({}) else {{ {}; return 1; }}", args.join(", "), waits.join("")));
+            let waits: Vec<String> = handles.iter().map(|p| format!("let _ = {p}.wait() else 0; ")).collect();
+            out.push(format!("    let {h} = e{idx}_{ci}.start({}) else {{ {}{}return 1; }}", args.join(", "), waits.join(""), frees(passed_sender, passed_receiver)));
         }
+        passed_sender |= takes_sender;
+        passed_receiver |= takes_receiver;
         handles.push(h);
     }
     for h in &handles {
-        out.push(format!("    let _ = {h}.wait() else {{ 0 }}"));
+        out.push(format!("    let _ = {h}.wait() else 0;"));
     }
-    if pushes && !pops {
-        out.push("    recv.free();".into());
-    }
-    if pops && !pushes {
-        out.push("    send.free();".into());
+    let tail = frees(passed_sender, passed_receiver);
+    if !tail.is_empty() {
+        out.push(format!("    {}", tail.trim_end()));
     }
     // The ends of the integer types, through functions whose stated bounds
     // the checked compiler may tell LLVM: a wrong range shows here.

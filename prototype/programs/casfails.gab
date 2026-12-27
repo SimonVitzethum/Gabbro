@@ -1,0 +1,24 @@
+// compare_exchange fails with the value found; the place keeps it, and the else path runs.
+
+declare app: domain(memory: 16 * MiB);
+
+union Light { red; green; }
+
+fn number_found() -> bool on test {
+    let a: atomic[u64] = atomic.new(5);
+    let mut found: u64 = 0;
+    a.compare_exchange(4, 9, .acquire_release) else v { found = v; }
+    if found != 5 || a.load(.acquire) != 5 { return false; }
+    let mut again: u64 = 0;
+    a.compare_exchange(5, 9, .acquire_release) else v { again = v; }
+    return again == 0 && a.load(.acquire) == 9;
+}
+
+fn variant_found() -> bool on test {
+    let a: atomic[Light] = atomic.new(.red);
+    let mut failed: bool = false;
+    a.compare_exchange(.green, .red, .acquire_release) else v { failed = v == .red; }
+    if !failed { return false; }
+    a.compare_exchange(.red, .green, .acquire_release) else v { return false; }
+    return a.load(.acquire) == .green;
+}

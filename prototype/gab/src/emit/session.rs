@@ -185,7 +185,7 @@ fn opener_unwrap(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
     let raw = temp_bytes(f, 32)?;
     let ok = f.ins(&format!("call i32 @gab_aes_kw_unwrap(ptr {kp}, ptr {xp}, ptr {raw}, ptr {iv})"));
     let eq = f.ins(&format!("icmp ne i32 {ok}, 0"));
-    let buf = f.ins("call ptr @gab_alloc(i64 80)");
+    let buf = f.ins("call ptr @gab_alloc_must(i64 80)");
     copy_to(f, &buf, "0", &raw, &alg.keylen.to_string());
     let ap = buf_at(f, &buf, 72);
     f.emit(format!("store i8 {}, ptr {ap}", alg.id));
@@ -198,7 +198,7 @@ fn opener_unwrap(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
 }
 
 pub fn alloc_sealer_buf(f: &mut FnCtx, alg: &Alg, key: &str, start: &str) -> R<String> {
-    let buf = f.ins("call ptr @gab_alloc(i64 80)");
+    let buf = f.ins("call ptr @gab_alloc_must(i64 80)");
     copy_to(f, &buf, "0", key, &alg.keylen.to_string());
     copy_to(f, &buf, "32", start, &alg.noncelen.to_string());
     store_i64_at(f, &buf, 56, "0");
@@ -209,7 +209,7 @@ pub fn alloc_sealer_buf(f: &mut FnCtx, alg: &Alg, key: &str, start: &str) -> R<S
 }
 
 pub fn alloc_opener_buf(f: &mut FnCtx, alg: &Alg, key: &str) -> R<String> {
-    let buf = f.ins("call ptr @gab_alloc(i64 80)");
+    let buf = f.ins("call ptr @gab_alloc_must(i64 80)");
     copy_to(f, &buf, "0", key, &alg.keylen.to_string());
     let ap = buf_at(f, &buf, 72);
     f.emit(format!("store i8 {}, ptr {ap}", alg.id));
@@ -457,7 +457,7 @@ pub fn ok_of_used(f: &mut FnCtx, found: &str) -> R<String> {
 }
 
 pub fn session_alloc(f: &mut FnCtx, scrub: &str, side: u8, ty: &Ty) -> R<Val> {
-    let buf = f.ins("call ptr @gab_alloc(i64 8704)");
+    let buf = f.ins("call ptr @gab_alloc_must(i64 8704)");
     copy_to(f, &buf, "0", scrub, "32");
     let sp = buf_at(f, &buf, 32);
     f.emit(format!("store i8 {side}, ptr {sp}"));

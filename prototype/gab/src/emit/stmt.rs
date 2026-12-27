@@ -392,7 +392,12 @@ fn run_one_defer(f: &mut FnCtx, d: &Defer) {
         return;
     }
     if let Some((place, _)) = &d.unlock {
-        f.emit(format!("call void @gab_unlock(ptr {place})"));
+        let fun = match d.rw_mode {
+            1 => "@gab_rw_read_unlock",
+            2 => "@gab_rw_write_unlock",
+            _ => "@gab_unlock",
+        };
+        f.emit(format!("call void {fun}(ptr {place})"));
         return;
     }
     if let Some(b) = &d.block {
@@ -467,7 +472,7 @@ pub fn compile_stmt(f: &mut FnCtx, s: &S) -> R<()> {
             } else {
                 (vec![], vec![])
             };
-            f.defers.push(Defer { block: Some(b.clone()), on_error: *on_error, depth: f.depth, unlock: None, reader_exit: false, roots, flags });
+            f.defers.push(Defer { block: Some(b.clone()), on_error: *on_error, depth: f.depth, unlock: None, rw_mode: 0, reader_exit: false, roots, flags });
             Ok(())
         }
         Sk::Block(b) => compile_block(f, b),
@@ -1262,13 +1267,27 @@ fn stmt_with(f: &mut FnCtx, s: &S, guards: &[(Option<Str>, Ex)], b: &Blk, e: &Op
         };
         if let Some(c) = guard_call {
             if super::call::is_reader_enter(f, c) {
-                f.defers.push(Defer { block: None, on_error: false, depth, unlock: None, reader_exit: true, roots: vec![], flags: vec![] });
+                f.defers.push(Defer { block: None, on_error: false, depth, unlock: None, rw_mode: 0, reader_exit: true, roots: vec![], flags: vec![] });
             }
             if let Some(recv) = &c.recv {
                 if super::call::is_lock_call(f, c) {
                     if let Ok(rv) = value(f, recv) {
                         let place = lock_place(f, &rv)?;
-                        f.defers.push(Defer { block: None, on_error: false, depth, unlock: Some((place, rv.ty.clone())), reader_exit: false, roots: vec![], flags: vec![] });
+                        let rw_mode = match c.fun {
+                            Some(di) => {
+                                let (o, n) = f.cx.p.d(di).known();
+                                if o == "rw_locked" {
+                                    match n {
+                                        "read" | "read_until" | "readers" => 1,
+                                        _ => 2,
+                                    }
+                                } else {
+                                    0
+                                }
+                            }
+                            None => 0,
+                        };
+                        f.defers.push(Defer { block: None, on_error: false, depth, unlock: Some((place, rv.ty.clone())), rw_mode, reader_exit: false, roots: vec![], flags: vec![] });
                     }
                 }
             }
