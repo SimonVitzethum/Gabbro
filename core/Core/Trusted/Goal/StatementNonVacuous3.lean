@@ -99,19 +99,22 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
   (∃ x : Execution, (∀ i j h e a d l w h' e', x.event i = some (.access h e a d) →
     x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx →
     newestDevWriteAt x.event l w j h' e' → Hb x i j ∨ Hb x j i) ∧
-    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ j l, x.event j = some (.drainDev l)) ∧
+    ∃ i j h e a d l w h' e', x.event i = some (.access h e a d) ∧ x.event j = some (.drainDev l) ∧ e.loc = l ∧
+      e'.ctx ≠ e.ctx ∧ newestDevWriteAt x.event l w j h' e') ∧
   (∃ x : Execution, ¬ ∀ i j h e a d l w h' e', x.event i = some (.access h e a d) →
     x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx →
     newestDevWriteAt x.event l w j h' e' → Hb x i j ∨ Hb x j i) ∧
   (∃ x : Execution, (∀ i h e, x.event i = some (.devWrite h e) →
     ∃ n c size owner label kind purpose dur ly shp,
-      x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧ n < i ∧
+      (x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∨ ∃ content, x.event n =
+        some (.allocFresh c h.base size h.gen owner label kind purpose dur ly shp content)) ∧ n < i ∧
       h.base ≤ e.loc ∧ ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧
       e.loc - h.base + e.width ≤ size ∧ (e.kind.writes = true → kind ≠ .code)) ∧
     ∃ i h e, x.event i = some (.devWrite h e)) ∧
   (∃ x : Execution, ¬ ∀ i h e, x.event i = some (.devWrite h e) →
     ∃ n c size owner label kind purpose dur ly shp,
-      x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∧ n < i ∧
+      (x.event n = some (.alloc c h.base size h.gen owner label kind purpose dur ly shp) ∨ ∃ content, x.event n =
+        some (.allocFresh c h.base size h.gen owner label kind purpose dur ly shp content)) ∧ n < i ∧
       h.base ≤ e.loc ∧ ly (e.loc - h.base) = some (e.ty, e.width) ∧ 0 < e.width ∧
       e.loc - h.base + e.width ≤ size ∧ (e.kind.writes = true → kind ≠ .code)) ∧
   (∃ (size : Nat) (layout : Nat → Option (Nat × Nat)), LayoutOk size layout) ∧
@@ -123,7 +126,7 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     ¬ x.EndedBefore h.base h.gen i ∧
     ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
       (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g)) ∧
-    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ i l, x.event i = some (.drainDev l)) ∧
+    ∃ i l w h e, x.event i = some (.drainDev l) ∧ newestDevWriteAt x.event l w i h e) ∧
   (∃ x : Execution, ¬ ∀ i l w h e, x.event i = some (.drainDev l) →
     newestDevWriteAt x.event l w i h e → x.LiveAt w h.base h.gen ∧
     ¬ x.EndedBefore h.base h.gen i ∧
@@ -132,40 +135,44 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
   (∃ x : Execution, (∀ i j l w h' e' h e a d, x.event i = some (.drainDev l) →
     x.event j = some (.access h e a d) → e.loc = l → e'.ctx ≠ e.ctx →
     newestDevWriteAt x.event l w i h' e' → Hb x i j ∨ Hb x j i) ∧
-    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ j l, x.event j = some (.drainDev l)) ∧
+    ∃ i j l w h' e' h e a d, x.event i = some (.drainDev l) ∧ x.event j = some (.access h e a d) ∧ e.loc = l ∧
+      e'.ctx ≠ e.ctx ∧ newestDevWriteAt x.event l w i h' e') ∧
   (∃ x : Execution, ¬ ∀ i j l w h' e' h e a d, x.event i = some (.drainDev l) →
     x.event j = some (.access h e a d) → e.loc = l → e'.ctx ≠ e.ctx →
     newestDevWriteAt x.event l w i h' e' → Hb x i j ∨ Hb x j i) ∧
   (∃ x : Execution, (∀ i j h e c h', x.event i = some (.devWrite h e) →
-    x.event j = some (.erase c h') → h'.base = h.base → h'.gen = h.gen →
-    Hb x i j ∨ Hb x j i) ∧
-    (∃ i h e, x.event i = some (.devWrite h e)) ∧ ∃ j c h, x.event j = some (.erase c h)) ∧
+    x.event j = some (.erase c h') → x.StartedAt e.ctx i → ¬ x.TakenOver e.ctx j → h'.base = h.base →
+    h'.gen = h.gen → Hb x i j ∨ Hb x j i) ∧
+    ∃ i j h e c h', x.event i = some (.devWrite h e) ∧ x.event j = some (.erase c h') ∧ x.StartedAt e.ctx i ∧
+      ¬ x.TakenOver e.ctx j ∧ h'.base = h.base ∧ h'.gen = h.gen) ∧
   (∃ x : Execution, ¬ ∀ i j h e c h', x.event i = some (.devWrite h e) →
-    x.event j = some (.erase c h') → h'.base = h.base → h'.gen = h.gen →
-    Hb x i j ∨ Hb x j i) ∧
+    x.event j = some (.erase c h') → x.StartedAt e.ctx i → ¬ x.TakenOver e.ctx j → h'.base = h.base →
+    h'.gen = h.gen → Hb x i j ∨ Hb x j i) ∧
   (∃ x : Execution, (∀ i j l w h' e' c h, x.event i = some (.drainDev l) →
     x.event j = some (.erase c h) → newestDevWriteAt x.event l w i h' e' →
-    (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧
-      l < h.base + size) → Hb x i j ∨ Hb x j i) ∧
-    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ i l, x.event i = some (.drainDev l)) ∧
+    x.StartedAt e'.ctx w → ¬ x.TakenOver e'.ctx j → (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧
+      h.base ≤ l ∧ l < h.base + size) → Hb x i j ∨ Hb x j i) ∧
+    ∃ i j l w h' e' c h, x.event i = some (.drainDev l) ∧ x.event j = some (.erase c h) ∧
+      newestDevWriteAt x.event l w i h' e' ∧ x.StartedAt e'.ctx w ∧ ¬ x.TakenOver e'.ctx j ∧
+      ∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧ l < h.base + size) ∧
   (∃ x : Execution, ¬ ∀ i j l w h' e' c h, x.event i = some (.drainDev l) →
     x.event j = some (.erase c h) → newestDevWriteAt x.event l w i h' e' →
-    (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧
-      l < h.base + size) → Hb x i j ∨ Hb x j i) ∧
+    x.StartedAt e'.ctx w → ¬ x.TakenOver e'.ctx j → (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧
+      h.base ≤ l ∧ l < h.base + size) → Hb x i j ∨ Hb x j i) ∧
   (∃ x : Execution, (∀ i h e, x.event i = some (.devWrite h e) →
-    (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
+    e.kind = .write ∧ (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
     ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
       h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
       (e.kind.writes = true → kind ≠ .code)) ∧
     ∃ i h e, x.event i = some (.devWrite h e)) ∧
-  (∃ x : Execution, ¬ ∀ i h e, x.event i = some (.devWrite h e) →
-    (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
+  (∃ x : Execution, (∀ i h e, x.event i = some (.devWrite h e) → e.kind = .write) ∧ ¬ ∀ i h e,
+    x.event i = some (.devWrite h e) → e.kind = .write ∧ (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
     ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
       h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
       (e.kind.writes = true → kind ≠ .code)) ∧
   (∃ x : Execution, (∀ i h e, x.event i = some (.devWrite h e) → e.kind.writes = true →
-    ∀ lb, x.CellLabel i h lb → Flows e.label lb) ∧
-    ∃ i h e, x.event i = some (.devWrite h e)) ∧
+    ∀ lb, x.CellLabel i h lb → Flows e.label lb) ∧ ∃ i h e lb, x.event i = some (.devWrite h e) ∧
+    e.kind.writes = true ∧ x.CellLabel i h lb ∧ lb ≠ 1 <<< 64) ∧
   (∃ x : Execution, ¬ ∀ i h e, x.event i = some (.devWrite h e) → e.kind.writes = true →
     ∀ lb, x.CellLabel i h lb → Flows e.label lb) ∧
   -- Row 28 (`monotonicClock`) is forced for a text that reads the clock, and row 31 (`zeroesFresh`)
@@ -383,7 +390,7 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     ¬ x.EndedBefore h.base h.gen i ∧
     ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
       (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g)) ∧
-    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ i h e v, x.event i = some (.drainDevTo h e v)) ∧
+    ∃ i h e v w, x.event i = some (.drainDevTo h e v) ∧ pendingDevWriteAt x.event e.loc w i h e) ∧
   (∃ x : Execution, ¬ ∀ i h e v w, x.event i = some (.drainDevTo h e v) →
     pendingDevWriteAt x.event e.loc w i h e → x.LiveAt w h.base h.gen ∧
     ¬ x.EndedBefore h.base h.gen i ∧
@@ -392,26 +399,30 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
   (∃ x : Execution, (∀ i j h e a d h' e' v w, x.event i = some (.access h e a d) →
     x.event j = some (.drainDevTo h' e' v) → e.loc = e'.loc → e'.ctx ≠ e.ctx →
     pendingDevWriteAt x.event e'.loc w j h' e' → Hb x i j ∨ Hb x j i) ∧
-    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ j h e v, x.event j = some (.drainDevTo h e v)) ∧
+    ∃ i j h e a d h' e' v w, x.event i = some (.access h e a d) ∧ x.event j = some (.drainDevTo h' e' v) ∧
+      e.loc = e'.loc ∧ e'.ctx ≠ e.ctx ∧ pendingDevWriteAt x.event e'.loc w j h' e') ∧
   (∃ x : Execution, ¬ ∀ i j h e a d h' e' v w, x.event i = some (.access h e a d) →
     x.event j = some (.drainDevTo h' e' v) → e.loc = e'.loc → e'.ctx ≠ e.ctx →
     pendingDevWriteAt x.event e'.loc w j h' e' → Hb x i j ∨ Hb x j i) ∧
   (∃ x : Execution, (∀ i j h' e' v w h e a d, x.event i = some (.drainDevTo h' e' v) →
     x.event j = some (.access h e a d) → e.loc = e'.loc → e'.ctx ≠ e.ctx →
     pendingDevWriteAt x.event e'.loc w i h' e' → Hb x i j ∨ Hb x j i) ∧
-    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ i h e v, x.event i = some (.drainDevTo h e v)) ∧
+    ∃ i j h' e' v w h e a d, x.event i = some (.drainDevTo h' e' v) ∧ x.event j = some (.access h e a d) ∧
+      e.loc = e'.loc ∧ e'.ctx ≠ e.ctx ∧ pendingDevWriteAt x.event e'.loc w i h' e') ∧
   (∃ x : Execution, ¬ ∀ i j h' e' v w h e a d, x.event i = some (.drainDevTo h' e' v) →
     x.event j = some (.access h e a d) → e.loc = e'.loc → e'.ctx ≠ e.ctx →
     pendingDevWriteAt x.event e'.loc w i h' e' → Hb x i j ∨ Hb x j i) ∧
   (∃ x : Execution, (∀ i j h' e' v w c h, x.event i = some (.drainDevTo h' e' v) →
     x.event j = some (.erase c h) → pendingDevWriteAt x.event e'.loc w i h' e' →
-    (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ e'.loc ∧
-      e'.loc < h.base + size) → Hb x i j ∨ Hb x j i) ∧
-    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ i h e v, x.event i = some (.drainDevTo h e v)) ∧
+    x.StartedAt e'.ctx w → ¬ x.TakenOver e'.ctx j → (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧
+      h.base ≤ e'.loc ∧ e'.loc < h.base + size) → Hb x i j ∨ Hb x j i) ∧
+    ∃ i j h' e' v w c h, x.event i = some (.drainDevTo h' e' v) ∧ x.event j = some (.erase c h) ∧
+      pendingDevWriteAt x.event e'.loc w i h' e' ∧ x.StartedAt e'.ctx w ∧ ¬ x.TakenOver e'.ctx j ∧
+      ∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ e'.loc ∧ e'.loc < h.base + size) ∧
   (∃ x : Execution, ¬ ∀ i j h' e' v w c h, x.event i = some (.drainDevTo h' e' v) →
     x.event j = some (.erase c h) → pendingDevWriteAt x.event e'.loc w i h' e' →
-    (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ e'.loc ∧
-      e'.loc < h.base + size) → Hb x i j ∨ Hb x j i) ∧
+    x.StartedAt e'.ctx w → ¬ x.TakenOver e'.ctx j → (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧
+      h.base ≤ e'.loc ∧ e'.loc < h.base + size) → Hb x i j ∨ Hb x j i) ∧
   -- Erasure at the end of a cell's life: a run that frees a secret cell holding a secret write,
   -- unerased before the free, breaks the leg (on A the prefix before the free keeps it).
   (∃ init run c via d shp pre post, run = pre ++ [.free c via d shp] ++ post ∧

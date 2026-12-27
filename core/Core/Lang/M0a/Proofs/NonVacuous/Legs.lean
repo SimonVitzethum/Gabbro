@@ -22,9 +22,14 @@ theorem not_taken {x : Execution} {c j : Nat} (h : ∀ k a b hs shp, x.event k �
 theorem erases_write : ∃ x : Execution, (∀ i j h e c h', x.event i = some (.devWrite h e) →
     x.event j = some (.erase c h') → x.StartedAt e.ctx i → ¬ x.TakenOver e.ctx j → h'.base = h.base →
     h'.gen = h.gen → Hb x i j ∨ Hb x j i) ∧
-    (∃ i h e, x.event i = some (.devWrite h e)) ∧ ∃ j c h, x.event j = some (.erase c h) :=
-  let ⟨x, h, h1⟩ := erasesOrdered_devWrite_pos_erfuellbar
-  ⟨x, fun i j a e c b h2 h3 h4 _ => h i j a e c b h2 h3 h4, h1⟩
+    ∃ i j h e c h', x.event i = some (.devWrite h e) ∧ x.event j = some (.erase c h') ∧ x.StartedAt e.ctx i ∧
+      ¬ x.TakenOver e.ctx j ∧ h'.base = h.base ∧ h'.gen = h.gen := by
+  refine ⟨dmaEraseDevExHb, fun i j h e c h' hi hj _ _ _ _ => ?_, 0, 1, _, _, _, _, rfl, rfl, .inl rfl,
+    not_taken fun k _ _ _ _ hk => ?_, rfl, rfl⟩
+  · rcases dmaEraseDevEx_cases hi with ⟨rfl, h1⟩ | ⟨rfl, h1⟩ <;>
+      rcases dmaEraseDevEx_cases hj with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h1 <;> cases h2
+    exact .inl (.po ⟨rfl, rfl⟩)
+  · rcases dmaEraseDevEx_cases hk with ⟨_, hk⟩ | ⟨_, hk⟩ <;> cases hk
 
 theorem erases_write_refutable : ∃ x : Execution, ¬ ∀ i j h e c h', x.event i = some (.devWrite h e) →
     x.event j = some (.erase c h') → x.StartedAt e.ctx i → ¬ x.TakenOver e.ctx j → h'.base = h.base →
@@ -38,9 +43,18 @@ theorem erases_drain : ∃ x : Execution, (∀ i j l w h' e' c h, x.event i = so
     x.event j = some (.erase c h) → newestDevWriteAt x.event l w i h' e' → x.StartedAt e'.ctx w →
     ¬ x.TakenOver e'.ctx j → (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧
       l < h.base + size) → Hb x i j ∨ Hb x j i) ∧
-    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ i l, x.event i = some (.drainDev l) :=
-  let ⟨x, h, h1⟩ := erasesOrdered_drain_pos_erfuellbar
-  ⟨x, fun i j l w a e c b h2 h3 h4 h5 _ => h i j l w a e c b h2 h3 h4 h5, h1⟩
+    ∃ i j l w h' e' c h, x.event i = some (.drainDev l) ∧ x.event j = some (.erase c h) ∧
+      newestDevWriteAt x.event l w i h' e' ∧ x.StartedAt e'.ctx w ∧ ¬ x.TakenOver e'.ctx j ∧
+      ∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ l ∧ l < h.base + size := by
+  refine ⟨dmaDrainEraseExHb, fun i j l w h' e' c h hi hj _ _ _ _ => ?_, 2, 3, 0, 1, _, _, 0, ⟨0, 0, true⟩, rfl, rfl,
+    ⟨rfl, rfl, rfl, Nat.lt_succ_self 1, fun _ _ _ _ b => absurd b (by omega), fun _ _ b => absurd b (by omega),
+      fun _ _ b => absurd b (by omega), fun _ _ b => absurd b (by omega), rfl⟩, .inl rfl,
+    not_taken fun k _ _ _ _ hk => ?_,
+    0, 1, 0, 0, .data, 0, .inl ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, Nat.le_refl _, Nat.one_pos⟩
+  · rcases dmaDrainEraseEx_cases hi with ⟨rfl, h1⟩ | ⟨rfl, h1⟩ | ⟨rfl, h1⟩ | ⟨rfl, h1⟩ <;>
+      rcases dmaDrainEraseEx_cases hj with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h1 <;> cases h2
+    exact .inl (.po ⟨rfl, rfl⟩)
+  · rcases dmaDrainEraseEx_cases hk with ⟨_, hk⟩ | ⟨_, hk⟩ | ⟨_, hk⟩ | ⟨_, hk⟩ <;> cases hk
 
 theorem erases_drain_refutable : ∃ x : Execution, ¬ ∀ i j l w h' e' c h, x.event i = some (.drainDev l) →
     x.event j = some (.erase c h) → newestDevWriteAt x.event l w i h' e' → x.StartedAt e'.ctx w →
@@ -62,9 +76,17 @@ theorem erases_landing : ∃ x : Execution, (∀ i j h' e' v w c h, x.event i = 
     x.event j = some (.erase c h) → pendingDevWriteAt x.event e'.loc w i h' e' → x.StartedAt e'.ctx w →
     ¬ x.TakenOver e'.ctx j → (∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ e'.loc ∧
       e'.loc < h.base + size) → Hb x i j ∨ Hb x j i) ∧
-    (∃ w h e, x.event w = some (.devWrite h e)) ∧ ∃ i h e v, x.event i = some (.drainDevTo h e v) :=
-  let ⟨x, h, h1⟩ := erasesOrdered_drainTo_pos_erfuellbar
-  ⟨x, fun i j a e v w c b h2 h3 h4 h5 _ => h i j a e v w c b h2 h3 h4 h5, h1⟩
+    ∃ i j h' e' v w c h, x.event i = some (.drainDevTo h' e' v) ∧ x.event j = some (.erase c h) ∧
+      pendingDevWriteAt x.event e'.loc w i h' e' ∧ x.StartedAt e'.ctx w ∧ ¬ x.TakenOver e'.ctx j ∧
+      ∃ a size o lb kd pu, x.Created a h.base size h.gen o lb kd pu ∧ h.base ≤ e'.loc ∧ e'.loc < h.base + size := by
+  refine ⟨dmaDrainEraseToExHb, fun i j h' e' v w c h hi hj _ _ _ _ => ?_, 2, 3, _, _, _, 1, 0, ⟨0, 0, true⟩, rfl, rfl,
+    ⟨rfl, rfl, rfl, Nat.lt_succ_self 1, fun _ _ b => absurd b (by omega), rfl⟩, .inl rfl,
+    not_taken fun k _ _ _ _ hk => ?_,
+    0, 1, 0, 0, .data, 0, .inl ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, Nat.le_refl _, Nat.one_pos⟩
+  · rcases dmaDrainEraseToEx_cases hi with ⟨rfl, h1⟩ | ⟨rfl, h1⟩ | ⟨rfl, h1⟩ | ⟨rfl, h1⟩ <;>
+      rcases dmaDrainEraseToEx_cases hj with ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ | ⟨rfl, h2⟩ <;> cases h1 <;> cases h2
+    exact .inl (.po ⟨rfl, rfl⟩)
+  · rcases dmaDrainEraseToEx_cases hk with ⟨_, hk⟩ | ⟨_, hk⟩ | ⟨_, hk⟩ | ⟨_, hk⟩ <;> cases hk
 
 theorem erases_landing_refutable : ∃ x : Execution, ¬ ∀ i j h' e' v w c h,
     x.event i = some (.drainDevTo h' e' v) → x.event j = some (.erase c h) →
