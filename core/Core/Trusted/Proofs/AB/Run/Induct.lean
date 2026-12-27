@@ -26,12 +26,13 @@ theorem readStep_noCrash {s s' : State} {evs : List Ev} {r : Step} (hp : ProgSte
   | crashWarm => exact (hp : False).elim
   | _ => rfl
 
-/-- Every context of the program follows its code in B through its events of the reading. -/
-theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunFit decl hw dom dR run) (ht₀ : ∀ c, RestartTCtlOk code c (t₀ c)) (c : Ctx) (hc : decl.outside c = false) :
+/-- Behind the steps `es` of a run, `rest` still to come, every context of the program stands in B where A's stands. -/
+theorem sim_mid {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (hR : RunFit decl hw dom dR run) (ht₀ : ∀ c, RestartTCtlOk code c (t₀ c)) (rest : Run) :
     ∀ (u : CSys) (es : List (Option CEv)) (u_end : CSys), ReachesBy (CStep code decl hw) u es u_end →
       (∀ snap : Snap, .restore snap ∉ emitted CEv.emit es) →
-      ∀ τ, τ ≤ run.length → run.drop τ = emitted CEv.emit es → u.ref = (State.empty dom dR).after (run.take τ) →
+      ∀ τ, τ ≤ run.length → run.drop τ = emitted CEv.emit es ++ rest →
+      u.ref = (State.empty dom dR).after (run.take τ) →
       (∀ c', decl.outside c' = false → SimInv code hw dom dR ua t₀ run c' τ u) →
       (∀ c', decl.outside c' = true → ∃ t' evs,
         CtrlFold (readX dom dR ua run) code hw c' (TCtl.init code c') evs t' ∧
@@ -41,18 +42,18 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         (∀ j e, (readX dom dR ua run).event j = some e →
           ((e.ctx = c' ∧ e.ofHw = false) ∨ e = .crash ∨ e = .crashWarm) → j < τ → (j, e) ∈ evs)) →
       TimeInv dom dR ua run τ u →
-      Thread (readX dom dR ua run) code hw c (t₀ c) (evsFrom (readX dom dR ua run) c 0) := by
+      ∀ c, decl.outside c = false → SimInv code hw dom dR ua t₀ run c (run.length - rest.length) u_end := by
   intro u es u_end hreach hres
   revert hres
   induction hreach with
   | refl u =>
-    intro _ τ _ hdrop _ hinv _ _
-    have hlen : run.length ≤ τ := by
-      have := congrArg List.length hdrop
-      rw [List.length_drop] at this
-      have h0 : (emitted CEv.emit ([] : List (Option CEv))).length = 0 := rfl
+    intro _ τ hτ hdrop _ hinv _ _ c hc
+    have hlen : run.length - rest.length = τ := by
+      have h1 := congrArg List.length (hdrop.trans (List.nil_append rest))
+      rw [List.length_drop] at h1
       omega
-    exact simInv_final hR hlen (hinv c hc)
+    rw [hlen]
+    exact hinv c hc
   | @cons u u1 u2 e es hst _ ih =>
     intro hres τ hτ hdrop hu hinv hinvF htime
     have hres_tail : ∀ snap : Snap, .restore snap ∉ emitted CEv.emit es :=
@@ -63,7 +64,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
     | @act c' i ro l _ _ hst' hend hins hx =>
       cases ro with
       | none =>
-        obtain ⟨hτl0, hrun, hdrop1⟩ := drop_cons (hdrop : run.drop τ = .tick c' _ _ :: .touch c' _ _ :: emitted CEv.emit es)
+        obtain ⟨hτl0, hrun, hdrop1⟩ := drop_cons (hdrop : run.drop τ = .tick c' _ _ :: .touch c' _ _ :: (emitted CEv.emit es ++ rest))
         obtain ⟨hτl, hrun1, hdrop'⟩ := drop_cons hdrop1
         refine ih hres_tail (τ + 1 + 1) hτl hdrop' ?_ ?_ ?_ ?_
         · show Step.apply u.ref (.tick c' (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c'))) (ctlView u.ref (u.ctl c') i)) i.readsArrival) = _
@@ -86,7 +87,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
             (timeInv_tick (u := u) hτl0 hrun rfl rfl htime)
       | some r =>
         obtain ⟨hτl0, hrun, hdrop1⟩ :=
-          drop_cons (hdrop : run.drop τ = r :: .tick c' _ _ :: .touch c' _ _ :: emitted CEv.emit es)
+          drop_cons (hdrop : run.drop τ = r :: .tick c' _ _ :: .touch c' _ _ :: (emitted CEv.emit es ++ rest))
         obtain ⟨hτl1, hrun1, hdrop2⟩ := drop_cons hdrop1
         obtain ⟨hτl, hrun2, hdrop'⟩ := drop_cons hdrop2
         have hnt : r.isTime = false := by cases hx <;> rfl
@@ -133,7 +134,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         · exact timeInv_set (u := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c', _, _)]⟩) hτl hrun2 rfl rfl rfl rfl
             (timeInv_tick (u := u) hτl1 hrun1 rfl rfl (timeInv_untimed (u' := u) hτl0 hrun hnt rfl rfl htime))
     | @env r ctl' ho hnd =>
-      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = r :: emitted CEv.emit es)
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = r :: (emitted CEv.emit es ++ rest))
       have hnt : r.isTime = false := by cases r <;> first | rfl | exact (ho : False).elim
       refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ ?_ (timeInv_untimed hτl hrun hnt rfl rfl htime)
       · show Step.apply u.ref r = _
@@ -143,7 +144,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
       · intro c₁ hout1
         exact fold_env hout1 (readX_at hτl hrun) (hinvF c₁ hout1)
     | @spec c' pc n w ds sc _ hout hst' hend' hfc hbound htr =>
-      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w sc ds :: emitted CEv.emit es)
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .spec c' pc n _ w sc ds :: (emitted CEv.emit es ++ rest))
       refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ ?_ (timeInv_spec hτl hrun rfl rfl htime)
       · show (Step.spec c' pc n (hw.timingCell (u.ref.dom c')) w sc ds).apply u.ref = _
         rw [after_succ _ run hτl, hrun, hu]
@@ -165,7 +166,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           · rw [hee] at h1; have h1' : (false : Bool) = true := h1; cases h1'
         exact fold_other hout1 hnotmine (hinvF c₁ hout1)
     | @noise cell w hn =>
-      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .noise cell w :: emitted CEv.emit es)
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .noise cell w :: (emitted CEv.emit es ++ rest))
       refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ ?_ (timeInv_set hτl hrun rfl rfl rfl rfl htime)
       · show u.ref = _
         rw [after_succ _ run hτl, hrun, hu]
@@ -186,7 +187,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
           · rw [hee] at h1; have h1' : (false : Bool) = true := h1; cases h1'
         exact fold_other hout1 hnotmine (hinvF c₁ hout1)
     | @clockJump c d _ =>
-      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .clockJump c d :: emitted CEv.emit es)
+      obtain ⟨hτl, hrun, hdrop'⟩ := drop_cons (hdrop : run.drop τ = .clockJump c d :: (emitted CEv.emit es ++ rest))
       refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ ?_ (timeInv_clockJump (u := u) (u' := ⟨u.ref, u.ctl, u.uarch, u.timeline ++ [(c, u.ref.dom c, d)]⟩) hτl hrun rfl rfl htime)
       · show u.ref = _
         rw [after_succ _ run hτl, hrun, hu]
@@ -208,7 +209,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         exact fold_other hout1 hnotmine (hinvF c₁ hout1)
     | @glitch c' r v cap _ hcf _ _ hend' =>
       obtain ⟨hτl, hrun, hdrop'⟩ :=
-        drop_cons (hdrop : run.drop τ = .glitch c' (u.ctl c').pc r v cap :: emitted CEv.emit es)
+        drop_cons (hdrop : run.drop τ = .glitch c' (u.ctl c').pc r v cap :: (emitted CEv.emit es ++ rest))
       refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ ?_ (timeInv_untimed hτl hrun rfl rfl rfl htime)
       · show u.ref = _
         rw [after_succ _ run hτl, hrun, hu]
@@ -236,7 +237,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         exact fold_other hout1 hnotmine (hinvF c₁ hout1)
     | @glitchPc c' r v cap npc _ hcf _ _ hend' hn =>
       obtain ⟨hτl, hrun, hdrop'⟩ :=
-        drop_cons (hdrop : run.drop τ = .glitchPc c' (u.ctl c').pc r v cap npc :: emitted CEv.emit es)
+        drop_cons (hdrop : run.drop τ = .glitchPc c' (u.ctl c').pc r v cap npc :: (emitted CEv.emit es ++ rest))
       refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ ?_ (timeInv_untimed hτl hrun rfl rfl rfl htime)
       · show u.ref = _
         rw [after_succ _ run hτl, hrun, hu]
@@ -264,7 +265,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         exact fold_other hout1 hnotmine (hinvF c₁ hout1)
     | @undSet c' r v cap npc _ hnd _ hst' hend' _ _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ :=
-        drop_cons (hdrop : run.drop τ = .undReg c' (u.ctl c').pc r v cap npc :: emitted CEv.emit es)
+        drop_cons (hdrop : run.drop τ = .undReg c' (u.ctl c').pc r v cap npc :: (emitted CEv.emit es ++ rest))
       refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ ?_ (timeInv_untimed hτl hrun rfl rfl rfl htime)
       · show u.ref = _
         rw [after_succ _ run hτl, hrun, hu]
@@ -293,7 +294,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         exact fold_other hout1 hnotmine (hinvF c₁ hout1)
     | @undRegRead c' r v _ _ _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ :=
-        drop_cons (hdrop : run.drop τ = .undRegRead c' r v :: emitted CEv.emit es)
+        drop_cons (hdrop : run.drop τ = .undRegRead c' r v :: (emitted CEv.emit es ++ rest))
       refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ ?_ (timeInv_untimed hτl hrun rfl rfl rfl htime)
       · show u.ref = _
         rw [after_succ _ run hτl, hrun, hu]
@@ -315,7 +316,7 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
         exact fold_other hout1 hnotmine (hinvF c₁ hout1)
     | @physObsCF c' pc nxt _ _ _ =>
       obtain ⟨hτl, hrun, hdrop'⟩ :=
-        drop_cons (hdrop : run.drop τ = .physObsCF c' pc nxt :: emitted CEv.emit es)
+        drop_cons (hdrop : run.drop τ = .physObsCF c' pc nxt :: (emitted CEv.emit es ++ rest))
       refine ih hres_tail (τ + 1) hτl hdrop' ?_ ?_ ?_ (timeInv_untimed hτl hrun rfl rfl rfl htime)
       · show u.ref = _
         rw [after_succ _ run hτl, hrun, hu]
@@ -341,5 +342,24 @@ theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {ru
       simp only [emitted, List.flatMap_cons, CEv.emit]
       exact List.mem_append_left _ List.mem_cons_self
 
+
+/-- Every context of the program follows its code in B through its events of the reading. -/
+theorem sim_run {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
+    (hR : RunFit decl hw dom dR run) (ht₀ : ∀ c, RestartTCtlOk code c (t₀ c)) (c : Ctx) (hc : decl.outside c = false)
+    (u : CSys) (es : List (Option CEv)) (u_end : CSys) (h1 : ReachesBy (CStep code decl hw) u es u_end)
+    (h2 : ∀ snap : Snap, .restore snap ∉ emitted CEv.emit es) (τ : Nat) (h3 : τ ≤ run.length)
+    (h4 : run.drop τ = emitted CEv.emit es) (h5 : u.ref = (State.empty dom dR).after (run.take τ))
+    (h6 : ∀ c', decl.outside c' = false → SimInv code hw dom dR ua t₀ run c' τ u)
+    (h7 : ∀ c', decl.outside c' = true → ∃ t' evs,
+      CtrlFold (readX dom dR ua run) code hw c' (TCtl.init code c') evs t' ∧
+      t'.reg = (fun _ => 0) ∧ t'.lab = (fun _ => 0) ∧
+      (∀ p ∈ evs, p.1 < τ ∧ (readX dom dR ua run).event p.1 = some p.2 ∧
+        ((p.2.ctx = c' ∧ p.2.ofHw = false) ∨ p.2 = .crash ∨ p.2 = .crashWarm)) ∧
+      (∀ j e, (readX dom dR ua run).event j = some e →
+        ((e.ctx = c' ∧ e.ofHw = false) ∨ e = .crash ∨ e = .crashWarm) → j < τ → (j, e) ∈ evs))
+    (h8 : TimeInv dom dR ua run τ u) :
+    Thread (readX dom dR ua run) code hw c (t₀ c) (evsFrom (readX dom dR ua run) c 0) :=
+  simInv_final hR (Nat.le_refl _)
+    (sim_mid hR ht₀ [] u es u_end h1 h2 τ h3 (h4.trans (List.append_nil _).symm) h5 h6 h7 h8 c hc)
 
 end Gabbro.Core.AB
