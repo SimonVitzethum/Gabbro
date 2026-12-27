@@ -343,8 +343,7 @@ def AdversaryB.OncePerAskF (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Na
 /-- The adversary decides at level `ℓ` from what the observer sees (`obs`): on chains it reaches with the
     same observation, the events it adds look the same at `ℓ`. -/
 def AdversaryB.BlindAtF {Obs : Type} (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Nat) (ℓ : Nat)
-  (obs : List Execution → Obs)
-    (A : AdversaryB) : Prop :=
+  (obs : List Execution → Obs) (A : AdversaryB) : Prop :=
   ∀ h h', ReachedBF freshRandom decl dom0 A h → ReachedBF freshRandom decl dom0 A h' → obs h = obs h' →
     PickMatchB decl ℓ (A h) (A h') (newEvent dom0 h (A h)) (newEvent dom0 h' (A h'))
 
@@ -352,8 +351,7 @@ def AdversaryB.BlindAtF {Obs : Type} (freshRandom : Bool) (decl : Decl) (dom0 : 
     they differ only in secret payloads; the result of a revealed comparison is a choice too where both
     make one, as over A (`Hw.simulated`). -/
 def AdversaryB.SameLowF {Obs : Type} (freshRandom : Bool) (decl : Decl) (dom0 : Ctx → Nat) (ℓ : Nat)
-  (obs : List Execution → Obs)
-    (A A' : AdversaryB) : Prop :=
+  (obs : List Execution → Obs) (A A' : AdversaryB) : Prop :=
   ∀ h h', ReachedBF freshRandom decl dom0 A h → ReachedBF freshRandom decl dom0 A' h' → obs h = obs h' →
     PickMatchB decl ℓ (A h) (A' h') (newEvent dom0 h (A h)) (newEvent dom0 h' (A' h')) ∧
       ∀ p q, (newEvent dom0 h (A h)).bind Ev.told = some p → (newEvent dom0 h' (A' h')).bind Ev.told = some q → p = q

@@ -5,9 +5,7 @@ public import Core.Trusted.Decl.Elaborate
 public import Core.Trusted.Goal.StatementBase
 public import Core.Trusted.Goal.StatementNonVacuous3
 
-/-
-  The second part of `CodeModel.NonVacuous` (see `Goal.StatementNonVacuous` for the first part).
--/
+/- The second part of `CodeModel.NonVacuous` (see `Goal.StatementNonVacuous` for the first part). -/
 
 @[expose] public section
 
@@ -15,14 +13,13 @@ namespace Gabbro.Core.Goal
 
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
-/-- The rest of `CodeModel.NonVacuous`: every premise witness and refuter after the image-list refuter,
-    verbatim as in `Goal.StatementNonVacuous` before the split. -/
+
+/-- The part of `CodeModel.NonVacuous` after the image-list refuter: premise witnesses and refuters. -/
 def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
-  -- The free-start A leg is not vacuous: some refused well-formed text keeps `AGuarantees` from the
-  -- empty start and breaks the free-start leg from a catalogue-conformant start (reading an entry
-  -- register it never wrote, at the top label), so replacing that leg by `True` falsifies this
-  -- conjunct; it isolates the free-start leg against the canonical A single-run family only. The
-  -- witness hardware selects row 8, so no canonical run reaches a crash restart at all.
+  -- The free-start A leg is not vacuous: some refused well-formed text keeps `AGuarantees` from the empty start and
+  -- breaks the leg from a catalogue-conformant start (reading an entry register it never wrote, at the top label). So
+  -- replacing that leg by `True` falsifies this conjunct; it isolates the leg against the canonical A single-run family
+  -- only. The witness hardware selects row 8, so no canonical run reaches a crash restart.
   (∃ p h s ctl, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
     h.cpuFaults = false ∧ h.crashes = false ∧
     AdmissibleStart s ∧ s.dom = M.initDom p ∧ s.durRegion = durableOfText p ∧
@@ -30,11 +27,10 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
     (∀ {es u}, ReachesBy (M.step p h) (M.init p) es u → M.AGuarantees p h es) ∧
     ∃ es u, ReachesBy (M.step p h) ⟨s, ctl, fun _ => 0, []⟩ es u ∧
       ¬ M.AGuaranteesFrom p h s es) ∧
-  -- The free-start B leg is not vacuous: some refused well-formed text keeps `BGuarantees` on
-  -- every execution from the empty start and breaks them from an admissible free entry control
-  -- (reading an entry register it never wrote, at the top label), so replacing that leg by
-  -- `True` falsifies this conjunct; it isolates the free-start leg against the canonical B
-  -- single-run family only. As on A, the witness hardware selects row 8.
+  -- The free-start B leg is not vacuous: some refused well-formed text keeps `BGuarantees` on every execution from the
+  -- empty start and breaks them from an admissible free entry control (reading an entry register it never wrote, at the
+  -- top label). As on A, replacing that leg by `True` falsifies this conjunct; it isolates the leg against the
+  -- canonical B single-run family only, and the witness hardware selects row 8.
   (∃ p h t0 img ua0, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧
     h.cpuFaults = false ∧ h.crashes = false ∧ AdmissibleTCtl (M.code p) t0 ∧
     (∀ x, M.execsB p h x → M.BGuarantees p h x) ∧
@@ -151,8 +147,7 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
     (M.execsA p h) (M.decl p).outside k pt) ∧
   (∃ p h k pt, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked
     (M.execsB p h) (M.decl p).outside k pt) ∧
-  -- The composition refuters carry the goal's fault gate, so they refute the composition conjuncts
-  -- as now stated (refusal, not a fault, breaks the system).
+  -- The composition refuters carry the goal's fault gate: refusal, not a fault, breaks the system.
   (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring), (∃ p ∈ ps, ¬ M.accepts p) ∧ (∀ p ∈ ps, WellFormedText p) ∧
     (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
     (∀ k, k < ps.length → (hs k).faults = false ∧ (hs k).cpuFaults = false) ∧

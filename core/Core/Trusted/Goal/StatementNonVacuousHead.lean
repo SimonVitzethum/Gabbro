@@ -21,11 +21,9 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
   -- The crypto bundle is not vacuous for an accepted text: some accepted text with a keyed
   -- operation or allocation stands under hardware whose selected rows hold (row 23 included).
   (∃ p h, M.accepts p ∧ CryptoTrigger M p ∧ M.rowsHold p h) ∧
-  -- The determinism witness carries runs: two distinct A runs of a deterministic accepted text
-  -- whose allocator instance bases differ only by the renaming `θ` (`x ≠ y`, so the renaming must
-  -- move an allocation base; an allocation and a send occur in them, and the course of a context in
-  -- them is non-empty), so `DeterministicRuns` is exercised on a pair that meets its premise with a
-  -- real course.
+  -- The determinism witness carries runs: two distinct A runs of a deterministic accepted text whose allocator
+  -- instance bases differ only by the renaming `θ` (`x ≠ y`, so it moves an allocation base); an allocation and a send
+  -- occur, and the course of a context is non-empty, so `DeterministicRuns` meets its premise with a real course.
   (∃ p h x y θ, M.accepts p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧
     h.cpuFaults = false ∧ M.execsA p h x ∧ M.execsA p h y ∧ x ≠ y ∧ Function.Injective θ ∧
     y.size = x.size ∧ (∀ i, y.event i = (x.event i).map (Ev.renamed θ)) ∧
@@ -67,11 +65,10 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
       (M.decl p).outside e.ctx = false) ∧
   (∃ p h x, M.accepts p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧ M.execsB p h x ∧
     h.mca = true ∧ ¬ x.NoOutsideWrites (M.decl p).outside) ∧
-  -- The portability witness binds the step: `h` and `h'` agree on every field the leg pins and
-  -- differ in `dur` at an instruction some reachable state of `M.step p h` is about to execute
-  -- (its control's `pc` is the instruction's address, and `w`/`v` are the timing-cell state and
-  -- control view that step uses); the step emits the tick carrying `h`'s duration for it, so the
-  -- untimed portability leg is exercised on a differing pair whose difference the step observes.
+  -- The portability witness binds the step: `h` and `h'` agree on every field the leg pins and differ in `dur` at an
+  -- instruction a reachable state of `M.step p h` is about to execute (`pc` its address, `w`/`v` the timing-cell state
+  -- and control view of that step), whose tick carries `h`'s duration: the untimed portability leg is exercised on a
+  -- pair whose difference the step observes.
   (∃ p h h', M.accepts p ∧ M.rowsHold p h ∧ M.rowsHold p h' ∧ h ≠ h' ∧ h.confined = h'.confined ∧ h.hash = h'.hash ∧
     h.mac = h'.mac ∧ h.keyOf = h'.keyOf ∧
     h.faults = h'.faults ∧ h.cpuFaults = h'.cpuFaults ∧ h.crashes = h'.crashes ∧ h.pageWords = h'.pageWords ∧
@@ -210,9 +207,10 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     ((∃ v, tr[i]? = some (st, .sampled src' v)) ∨
       ∃ k t sc obs, tr[i]? = some (st, .spec k (.sample src' :: sc) obs) ∧ st.threads k = some t ∧
         (S.SpecStep.sample src').Fits (M.simage p).code hw (st.sampleOf hw k) st.starts t st.mem)) ∧
-  (∀ o : S.SObs, (∀ a v t, o ≠ .hostRead a v t) → (∀ t, o ≠ .trap t) → ∃ p os hw ℓ, ∃ tr : S.STrace,
-    ∃ o' : S.SObs, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧
-    o' ∈ S.observe (M.simage p) hw ℓ tr ∧ o'.ctorIdx = o.ctorIdx) ∧
+  -- `physCF` shows only on hardware without row 26, which every accepted text selects; `NonVacuous` has its run.
+  (∀ o : S.SObs, (∀ a v t, o ≠ .hostRead a v t) → (∀ t, o ≠ .trap t) → (∀ k r n t, o ≠ .physCF k r n t) →
+    ∃ p os hw ℓ, ∃ tr : S.STrace, ∃ o' : S.SObs, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+    S.Runs (M.simage p) os hw tr ∧ o' ∈ S.observe (M.simage p) hw ℓ tr ∧ o'.ctorIdx = o.ctorIdx) ∧
   (∀ o : S.SOpV, ∃ p os hw, ∃ tr : S.STrace, ∃ i, ∃ o' : S.SOpV, M.accepts p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os
     ∧
     S.Runs (M.simage p) os hw tr ∧ tr.op (M.simage p) i = some o' ∧ o'.ctorIdx = o.ctorIdx) ∧

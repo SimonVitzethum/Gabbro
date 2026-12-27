@@ -51,13 +51,10 @@ def CodeModel.NonVacuousTail (M : CodeModel) : Prop :=
     (∀ c base size gen owner label kind purpose dur ly shp content,
       e ≠ .allocFresh c base size gen owner label kind purpose dur ly shp content) → ∃ p h, M.accepts p ∧
     M.rowsHold p h ∧ ∃ x i e', M.execsB p h x ∧ x.event i = some e' ∧ e'.ctorIdx = e.ctorIdx) ∧
-  -- Accepted clock-read occurrence, on A and on B: a text that reads the clock (so row 28 is
-  -- forced for it), branches on it and stores after it, is accepted, and a run under hardware selecting the row reads
-  -- the clock
-  -- observing a positive timeline sum up to that step (the read observes elapsed time; on A
-  -- the sum of the state's wall timeline, on B the sum of the timeline before the event). A
-  -- checker refusing every clock-reading text would satisfy the general conjuncts above,
-  -- which exclude clockRead, but not these.
+  -- Accepted clock-read occurrence, on A and on B: an accepted text that reads the clock (so row 28 is forced for it),
+  -- branches on it and stores after it, and a run under hardware selecting the row in which the read observes positive
+  -- elapsed time: the sum of the wall timeline up to that step. The general conjuncts above exclude clockRead, so a
+  -- checker refusing every clock-reading text would satisfy those, but not these.
   (∃ p h s t e c v, M.accepts p ∧ M.rowsHold p h ∧ 28 ∈ rowsOfText p ∧
     (∃ pc pc' r t k q v o ty w a, (M.code p).instr pc = some (.clock r) ∧
       (M.code p).instr (pc + 1) = some (.branch r t) ∧ pc < pc' ∧ (M.code p).instr pc' = some (.store k q v o ty w a)) ∧
