@@ -142,7 +142,6 @@ public import Core.Lang.M0a.Proofs.A.Shadow.Current
 public import Core.Lang.M0a.Proofs.A.Shadow.Follow
 public import Core.Lang.M0a.Proofs.A.Shadow.Newest
 public import Core.Lang.M0a.Proofs.A.Shadow.Shade
-public import Core.Lang.M0a.Proofs.A.Sites
 public import Core.Lang.M0a.Proofs.B.Blocks
 public import Core.Lang.M0a.Proofs.B.Forms
 public import Core.Lang.M0a.Proofs.B.Loop
@@ -154,11 +153,9 @@ public import Core.Lang.M0a.Proofs.B.Lock.Under
 public import Core.Lang.M0a.Proofs.B.Soft
 public import Core.Lang.M0a.Proofs.B.Spot
 public import Core.Lang.M0a.Proofs.B.Text
-public import Core.Lang.M0a.Proofs.B.Flow.Addresses
 public import Core.Lang.M0a.Proofs.B.Flow.Answers
 public import Core.Lang.M0a.Proofs.B.Flow.Effects
 public import Core.Lang.M0a.Proofs.B.Flow.Kept
-public import Core.Lang.M0a.Proofs.B.Flow.Sites
 public import Core.Lang.M0a.Proofs.B.Header
 public import Core.Lang.M0a.Proofs.B.Lock.Keyless
 public import Core.Lang.M0a.Proofs.B.Joined
@@ -369,6 +366,8 @@ public import Core.Lang.M0a.Proofs.Place.Opener
 public import Core.Lang.M0a.Proofs.Place.Placed
 public import Core.Lang.M0a.Proofs.Place.Reads
 public import Core.Lang.M0a.Proofs.Place.Scan
+public import Core.Lang.M0a.Proofs.Place.Sites
+public import Core.Lang.M0a.Proofs.Place.Words
 public import Core.Lang.M0a.Proofs.Port.Team
 public import Core.Lang.M0a.Proofs.Port.Cells
 public import Core.Lang.M0a.Proofs.Port.Control
