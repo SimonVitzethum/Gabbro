@@ -52,8 +52,9 @@ theorem telling_before (v : Nat) : ∀ n, before (beginAt echoHead) (telling v) 
   | 0 => rfl
   | _ + 1 => rfl
 
-theorem telling_undrawn {decl : Decl} (hr : decl.random 1 = []) (v : Nat) : Undrawn decl (telling v) := by
-  intro n
+theorem telling_undrawn {decl : Decl} {fresh : Bool} (hr : decl.random 1 = []) (v : Nat) :
+    Undrawn fresh decl (telling v) := by
+  refine undrawn_of fun n => ?_
   match n with
   | 0 | 1 | 3 | 4 | 5 | _ + 6 => rfl
   | 2 => exact if_pos hr
@@ -150,7 +151,8 @@ theorem tell_taken (v : Nat) : ((tellAt v 4).ctl 0).msg 1 = some ⟨1, 1, v⟩ :
     exact Nat.lt_irrefl 1
 
 /-- The question it asks at last is the answer. -/
-theorem tell_asks (v : Nat) (hv : v < 2 ^ 64) : (telling v 5).1 = some (didEv (tellAt v 5) (some (.ask 0 v)) false) := by
+theorem tell_asks (v : Nat) (hv : v < 2 ^ 64) :
+    (telling v 5).1 = some (didEv (tellAt v 5) (some (.ask 0 v)) false) := by
   have h1 : ((tellAt v 5).ctl 0).reg 2 = v := by
     show (((tellAt v 4).ctl 0).msg 1).elim 0 Msg.payload % 2 ^ 64 = v
     rw [tell_taken]
@@ -245,9 +247,10 @@ theorem echo_leaks (S : Solo echoHead echoText) {h : Hw} (hh : PlainHw h)
   · match n with
     | 0 | 1 | 2 | 3 | 4 | 5 | _ + 6 => exact nofun
   · have h4 := congrArg Prod.fst he
-    have read : ∀ v, v < 2 ^ 64 → (stage.readOfFrom (refText echoHead echoText) (stage.start (refText echoHead echoText))
-        (stage.init (refText echoHead echoText)).uarch (runOf (telling v) 6)).event =
-          fun i => (readRun (stage.start (refText echoHead echoText)) [] (tellSteps v))[i]? := by
+    have read : ∀ v, v < 2 ^ 64 → (stage.readOfFrom (refText echoHead echoText)
+        (stage.start (refText echoHead echoText)) (stage.init (refText echoHead echoText)).uarch
+        (runOf (telling v) 6)).event = fun i =>
+          (readRun (stage.start (refText echoHead echoText)) [] (tellSteps v))[i]? := by
       intro v hv
       unfold CodeModel.readOfFrom
       rw [tell_steps hv]

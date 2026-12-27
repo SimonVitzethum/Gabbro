@@ -191,11 +191,11 @@ theorem spinning_at : ∀ n, (spinning n).ref.started = (State.empty (fun _ => 0
     rw [show (upd (spinning n).ctl 0 { (spinning n).ctl 0 with pc := 1 }) 0 = _ from if_pos rfl, h4]
     rfl
 
-theorem spinning_run (S : Solo [.budget 0 0] spinText) (n : Nat) :
-    stage.step (refText [.budget 0 0] spinText) (shakyHw (refText [.budget 0 0] spinText) false) (spinning n)
+theorem spinning_run (S : Solo ds spinText) (hl : ds.length = 1) (n : Nat) :
+    stage.step (refText ds spinText) (shakyHw (refText ds spinText) false) (spinning n)
       (some (didEv (spinning n) none false)) (spinning (n + 1)) := by
   obtain ⟨h1, h2, _, h4⟩ := spinning_at n
-  refine S.act (i := .jump 1) (shaky_plain _ _) (by rw [h1]; rfl) h2 (by rw [h4]; rfl) (by rw [h4]; rfl) ?_
+  refine S.act (i := .jump 1) (shaky_plain _ _) (by rw [h1]; rfl) h2 (by rw [h4]; rfl) (by rw [hl, h4]; rfl) ?_
   exact .jump 1
 
 /-- **The run that jumps for ever is fair, and its context does not advance.** -/
@@ -205,7 +205,7 @@ theorem progress_broken : ∃ p h, ¬ stage.accepts p ∧ WellFormedText p ∧ s
   have P : Unrowed [.budget 0 0] spinText := unrowed_of rfl
   have S := P.solo
   refine ⟨_, _, P.no, P.well, P.shaky false, rfl, spinning, fun n => some (didEv (spinning n) none false),
-    ⟨S.init.symm, fun n => .inl (spinning_run S n)⟩, ⟨fun _ _ _ _ _ => nofun, fun c _ hc n => ?_,
+    ⟨S.init.symm, fun n => .inl (spinning_run S rfl n)⟩, ⟨fun _ _ _ _ _ => nofun, fun c _ hc n => ?_,
       fun _ _ h => nomatch h⟩,
     fun h => ?_⟩
   · obtain ⟨m, _, r, v, d, cell, w, rd, t, h1⟩ := hc 0
