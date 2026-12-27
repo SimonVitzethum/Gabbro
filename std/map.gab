@@ -223,7 +223,7 @@ implement[K: Key, V: type] Walk[Ref[K, V]] for Entries[K, V] {
     }
 }
 
-pub fn Map.free[K: Key + copied, V: copied](self: Self) { self.keys.free(); self.values.free(); }
+@ends pub fn Map.free[K: Key + copied, V: copied](self: Self) { self.keys.free(); self.values.free(); }
 
 /// Ends the map and gives what it holds: `for item in map.take_all() { ... }`; the order means nothing.
 @ends pub fn Map.take_all(self: Self) -> Items[K, V, H] {

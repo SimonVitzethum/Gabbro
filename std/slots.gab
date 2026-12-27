@@ -59,7 +59,7 @@ pub fn Slots.remove(self: &mut Self, name: Name) -> T else Missing uses allocate
     return value;
 }
 
-pub fn Slots.free[T: copied](self: Self) uses allocate {
+@ends pub fn Slots.free[T: copied](self: Self) uses allocate {
     self.places.free();
     self.gone.free();
 }

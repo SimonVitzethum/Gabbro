@@ -10,10 +10,10 @@ pub record Short[N: usize] {
 }
 
 /// The empty text.
-pub fn Short.new() -> Self { return Short(bytes: [0; N], used: 0); }
+pub fn Short.new() -> Self costs 1000 + 64 * N { return Short(bytes: [0; N], used: 0); }
 
 /// All of `source`; one that is longer than N is Outside.
-pub fn Short.of(source: &[]u8) -> Self else Outside {
+pub fn Short.of(source: &[]u8) -> Self else Outside costs 1000 + 64 * N + 64 * source.len {
     if source.len > N { fail Outside(); }
     let mut bytes: [N]u8 = [0; N];
     bytes[0 ..< source.len].copy_from(source);
@@ -21,14 +21,14 @@ pub fn Short.of(source: &[]u8) -> Self else Outside {
 }
 
 /// What N bytes hold of `source`, from its start on.
-pub fn Short.cut(source: &[]u8) -> Self {
+pub fn Short.cut(source: &[]u8) -> Self costs 2000 + 64 * N + 64 * source.len {
     let mut all = Short.new::[N]();
     all.used = source.len.min(N);
     all.bytes[0 ..< all.used].copy_from(&source[0 ..< all.used]);
     return all;
 }
 
-pub fn Short.text(self: &Self) -> &[]u8 from self { return &self.bytes[0 ..< self.used]; }
+pub fn Short.text(self: &Self) -> &[]u8 from self costs 400 { return &self.bytes[0 ..< self.used]; }
 
 implement[N: usize] Key[&[]u8] for Short[N] {
     fn name(self: &Self) -> &[]u8 from self { return self.text(); }

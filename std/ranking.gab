@@ -60,6 +60,6 @@ pub fn Ranking.pop(self: &mut Self) -> T else Empty
     return value;
 }
 
-pub fn Ranking.free[T: copied](self: Self) { self.values.free(); }
+@ends pub fn Ranking.free[T: copied](self: Self) { self.values.free(); }
 
-pub fn Ranking.free_empty(self: Self) requires self.len == 0 { self.values.free_empty(); }
+@ends pub fn Ranking.free_empty(self: Self) requires self.len == 0 { self.values.free_empty(); }

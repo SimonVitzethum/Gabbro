@@ -129,6 +129,6 @@ pub fn List.reserve(self: &mut Self, more: usize) else OutOfMemory
 /// Each value, the first one first: `for job in jobs.take_all() { ... }` ends the list and all that it holds.
 @ends pub fn List.take_all(self: Self) -> drain[T] { return self.values.take_all(); }
 
-pub fn List.free[T: copied](self: Self) { self.values.free(); }
+@ends pub fn List.free[T: copied](self: Self) { self.values.free(); }
 
-pub fn List.free_empty(self: Self) requires self.len == 0 { self.values.free(); }
+@ends pub fn List.free_empty(self: Self) requires self.len == 0 { self.values.free(); }
