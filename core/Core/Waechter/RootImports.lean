@@ -111,3 +111,4 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Steer.Text
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Script
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Loop
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Mask
+public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Shape

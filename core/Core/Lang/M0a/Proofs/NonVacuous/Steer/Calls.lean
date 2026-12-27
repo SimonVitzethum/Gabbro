@@ -129,14 +129,14 @@ theorem On.spawn {cr fa cp un re : Bool} (U : On s t a) (hc : (stage.simage p).c
 /-- The thread it starts. -/
 theorem On.second {cr fa cp un re : Bool} (U : On s t a) (hn : t.reg .rax = 3) (hs : ∀ j, s.threads (j + 1) = none) :
     ∃ u, (S.callState (textHost p) (someHw cr fa cp un re) s 0 t 1 []).threads 1 = some u ∧
-      u.entry = (t.args.getD 0 0, t.args.getD 2 0) := by
+      u.entry = (t.args.getD 0 0, t.args.getD 2 0) ∧ u.done = false ∧ u.blocked = false ∧ u.buf = [] := by
   have e2 : (textHost p).spawn s.hist (t.reg .rax) t.args = some (t.args.getD 0 0, t.args.getD 1 0) := by rw [hn]; rfl
   unfold S.callState
   dsimp only
   rw [if_neg Nat.one_ne_zero, e2]
   dsimp only
   rw [if_pos ⟨by rw [hs 0]; rfl, fun j h => by obtain rfl := Nat.lt_one_iff.mp h; rw [U.first]; rfl⟩]
-  exact ⟨_, rfl, rfl⟩
+  exact ⟨_, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The first thread starts another one at the address `e`. -/
 theorem started {e : Nat} (na : a < 2 ^ 64) (ne : e < 2 ^ 64) (hc : (stage.simage p).code a = some .syscall) :
@@ -149,7 +149,7 @@ theorem started {e : Nat} (na : a < 2 ^ 64) (ne : e < 2 ^ 64) (hc : (stage.simag
   have hn : (jumped ((first p).set .rdi e) .rax 3 a).reg .rax = 3 := Nat.mod_eq_of_lt h3
   have hx : (jumped ((first p).set .rdi e) .rax 3 a).args.getD 0 0 = e := Nat.mod_eq_of_lt ne
   have hz : (jumped ((first p).set .rdi e) .rax 3 a).args.getD 2 0 = 0 := Nat.zero_mod _
-  obtain ⟨u, hu, he⟩ := V.second (p := p) hn fun _ => rfl
+  obtain ⟨u, hu, he, -⟩ := V.second (p := p) hn fun _ => rfl
   rw [hx, hz] at he
   exact ⟨_, _, _, _, _, .cons ((on_start _).turn .rdi ne) (.cons (U.jump .rax h3 na)
     (.cons (V.spawn hc hn rfl fun _ => rfl) (.cons (.hwFlip (.inr ⟨rfl, rfl⟩)) (.nil _)))), rfl, u, hu, he⟩
