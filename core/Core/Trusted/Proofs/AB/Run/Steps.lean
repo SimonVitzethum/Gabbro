@@ -42,7 +42,7 @@ theorem touch_at {dom : Ctx → Domain} {run : Run} {τ : Nat} {c : Ctx} {cl w :
   rfl
 
 theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) {c : Ctx} {τ : Nat} {u u' : CSys} {i : Instr} {l : Ctl}
+    (hR : RunFit decl hw dom dR run) {c : Ctx} {τ : Nat} {u u' : CSys} {i : Instr} {l : Ctl}
     (hτl : τ + 1 < run.length)
     (hrun : run[τ] = .tick c (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i)) i.readsArrival)
     (hrun1 : run[τ + 1] = .touch c (hw.timingCell (u.ref.dom c))
@@ -66,8 +66,8 @@ theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
   · have hx' := hx
     rw [hu] at hx'
     obtain ⟨t', hs, hrel'⟩ := sim_silent hx' (hrel.atJoin code) (takeFacts_of hR (Nat.le_of_lt hτl0) hev rfl)
-      (fun q => openAsk_agree _ q (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hτl0))
-      (heldList_read dom dom run c (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (Nat.le_of_lt hτl0)) (shapeLab_after_take (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) τ (Nat.le_of_lt hτl0))
+      (fun q => openAsk_agree _ q (not_mem_restore_of_keys hR.guar.cryptoHygienic) (Nat.le_of_lt hτl0))
+      (heldList_read dom dom run c (not_mem_restore_of_keys hR.guar.cryptoHygienic) (Nat.le_of_lt hτl0)) (shapeLab_after_take (not_mem_restore_of_keys hR.guar.cryptoHygienic) τ (Nat.le_of_lt hτl0))
       (fun _ h => nomatch he.symm.trans h)
     have hup1 := Upto.silent (u.ref.dom c) (u.uarch (hw.timingCell (u.ref.dom c))) hup hown
       (by rw [← hrel.pc]; exact hins) (by rw [hev]; exact hs) (by rw [hev]; exact hdm)
@@ -102,7 +102,7 @@ theorem simInv_silent {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domai
     cases he'
 
 theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) {c : Ctx} {τ : Nat} {u u' : CSys} {i : Instr} {r : Step} {l : Ctl}
+    (hR : RunFit decl hw dom dR run) {c : Ctx} {τ : Nat} {u u' : CSys} {i : Instr} {r : Step} {l : Ctl}
     (hτl : τ + 1 + 1 < run.length) (hrun : run[τ] = r)
     (hrun1 : run[τ + 1] = .tick c (hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i)) i.readsArrival)
     (hrun2 : run[τ + 1 + 1] = .touch c (hw.timingCell (u.ref.dom c))
@@ -167,7 +167,7 @@ theorem simInv_emit {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain}
       rw [hrun] at hms
       have hto := allSteps_at hR.guar.toctouFree hτl0
       rw [hrun] at hto
-      have hch := allSteps_at hR.guar.cryptoHygienic.1 hτl0
+      have hch := allSteps_at hR.guar.cryptoHygienic hτl0
       rw [hrun] at hch
       have hE := emitCtx_of (ua := ua) hR hτl0 he hctx hhw hst
       obtain ⟨t', hem, hrel'⟩ := sim_emit hx' rfl hstop (hrel.atJoin code) hE he hms hto hch
@@ -246,7 +246,7 @@ theorem ctrlFold_patched {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t₀
 
 /-- A transient run of context `c`: B's thread takes the transient run of the timing cell of its domain. -/
 theorem simInv_spec {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) {c : Ctx} {τ : Nat} {u u' : CSys} {pc n w ds : Nat} {sc : List TChoice}
+    (hR : RunFit decl hw dom dR run) {c : Ctx} {τ : Nat} {u u' : CSys} {pc n w ds : Nat} {sc : List TChoice}
     (hτl : τ < run.length) (hrun : run[τ] = .spec c pc n (hw.timingCell (u.ref.dom c)) w sc ds)
     (hu : u.ref = (State.empty dom dR).after (run.take τ)) (hst : u.ref.started c = true)
     (hend : u.ref.ended c = false) (href : u'.ref = (Step.spec c pc n (hw.timingCell (u.ref.dom c)) w sc ds).apply u.ref) (hctl : u'.ctl c = u.ctl c)

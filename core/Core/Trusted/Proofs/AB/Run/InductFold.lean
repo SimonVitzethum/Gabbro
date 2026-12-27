@@ -154,7 +154,7 @@ theorem upd_other {α β : Type} [DecidableEq α] (f : α → β) {a x : α} (b 
   · simp only [upd, hxa, ite_false]
 
 theorem simInv_env {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) {τ : Nat} {u : CSys} {r : Step} {ctl' : Ctx → Ctl}
+    (hR : RunFit decl hw dom dR run) {τ : Nat} {u : CSys} {r : Step} {ctl' : Ctx → Ctl}
     (hτl : τ < run.length) (hrun : run[τ] = r)
     (ho : OutsideStep decl hw hw.confined hw.faults hw.crashes u.ref r)
     (hnd : ((r = .crash ∨ r = .crashWarm) → RestartCtlOk code ctl') ∧

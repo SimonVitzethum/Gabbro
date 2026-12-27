@@ -34,10 +34,10 @@ theorem notEnded_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
   · rw [hc]
     exact hend
   · cases r with
-    | access c v ev a d => exact outside_not_ended hR ho.1 k (Nat.le_of_lt hk)
-    | grant c d cap' a => exact outside_not_ended hR ho.1 k (Nat.le_of_lt hk)
-    | share c d cap' => exact outside_not_ended hR ho.1 k (Nat.le_of_lt hk)
-    | devWrite c v ev => exact outside_not_ended hR ho.1 k (Nat.le_of_lt hk)
+    | access c v ev a d => exact outside_not_ended hR.fit ho.1 k (Nat.le_of_lt hk)
+    | grant c d cap' a => exact outside_not_ended hR.fit ho.1 k (Nat.le_of_lt hk)
+    | share c d cap' => exact outside_not_ended hR.fit ho.1 k (Nat.le_of_lt hk)
+    | devWrite c v ev => exact outside_not_ended hR.fit ho.1 k (Nat.le_of_lt hk)
     | _ => first | exact (ho : False).elim | (simp only [Step.capUsed, reduceCtorEq] at hu; done)
   · cases r <;> first | (simp only [Step.capUsed, reduceCtorEq] at hu; done) | cases hT
 

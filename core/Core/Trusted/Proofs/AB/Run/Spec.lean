@@ -45,9 +45,9 @@ def SizeRel (s : State) (x : Execution) (n : Nat) : Prop :=
   (∀ b, (x.cellsAt n b).elim 0 Prod.fst = (s.cells b).elim 0 Cell.size) ∧
     ∀ c, (x.heldList c n).length = (s.held c).length
 
-theorem sizeRel_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+theorem sizeRel_run {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunFit decl hw dom dR run)
     {n : Nat} (hn : n ≤ run.length) : SizeRel ((State.empty dom dR).after (run.take n)) (readX dom dR ua run) n := by
-  have hr := not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic
+  have hr := not_mem_restore_of_keys hR.guar.cryptoHygienic
   refine ⟨fun b => ?_, fun c => ?_⟩
   · have h := cellsAt_after (ua := ua) (dR := dR) dom dom run hr n hn b
     show ((Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).cellsAt n b).elim 0 Prod.fst = _

@@ -289,7 +289,7 @@ theorem devPending_find_of_devWrite {decl : Decl} {hw : Hw} {dom : Ctx → Domai
     injection hpair with hp21 hp22
     have hp1 : p.1 = c2 := by
       have hctxp : p.2.2.ctx = p.1 :=
-        devPending_ctx_take hR j hjlen p (List.mem_of_find?_eq_some hf)
+        devPending_ctx_take hR.fit j hjlen p (List.mem_of_find?_eq_some hf)
       rw [hp22, hf2] at hctxp
       exact hctxp.symm
     have hpeq : p = (c2, v2, E2) := by

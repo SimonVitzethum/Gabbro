@@ -190,14 +190,13 @@ theorem run_switch {dom : Ctx → Domain} {run : Run} {s : Nat} {c : Ctx} {d : N
 /-- The domain A gives a running context of the program at an event of it is the domain B finds there. -/
 theorem domainAt_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (horig : AllSteps (State.empty dom dR) run (Origin decl hw)) (hconf : Confinement (State.empty dom dR) run)
-    (hout : OutsideCleared decl hw (State.empty dom dR) run)
     (hf : Faithful (State.empty dom dR) run)
     (hres : ∀ snap : Snap, .restore snap ∉ run) {c : Ctx} {τ : Nat} {e : Ev}
     (he : (readRun (State.empty dom dR) [] run)[τ]? = some e) (hctx : e.ctx = c) (hhw : e.ofHw = false)
     (hst : ((State.empty dom dR).after (run.take τ)).started c = true) :
     (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).DomainAt c τ
       (((State.empty dom dR).after (run.take τ)).dom c) := by
-  have hsw := reading_sw_forward (ua := ua) (dR := dR) dom horig rfl hconf hout hf
+  have hsw := reading_sw_forward (ua := ua) (dR := dR) dom horig rfl hf
   have hfwd : ∀ i j, Hb (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)) i j → i < j :=
     fun _ _ hb => hb_forward_of (ofList_po_forward _ dom) hsw hb
   have hτl : τ < run.length := (reading_at he).1

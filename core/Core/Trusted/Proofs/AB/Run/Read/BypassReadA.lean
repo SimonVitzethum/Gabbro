@@ -117,7 +117,7 @@ with the step's context as the entry's context, and no later device write of the
 reading: the entry survives to the point in question, so every later write of the word is either
 still pending ahead of it (contradicting that it is the find result) or was drained together with it. -/
 theorem pending_find_reading {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) :
+    (hR : RunFit decl hw dom dR run) :
     ∀ n, n ≤ run.length → ∀ (l : Loc) (c : Ctx) (v0 : Cap) (E : Event),
       (((State.empty dom dR).after (run.take n)).devPending.find? (fun p => p.2.2.loc = l)) = some (c, v0, E) →
       E.loc = l →

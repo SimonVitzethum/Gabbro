@@ -84,8 +84,8 @@ theorem stale_of_devCache {hw : Hw} {dom : Ctx → Domain} {run : Run} {n : Nat}
 /-- Transport of `ConfinedA` at an outside step of a run of A to the B-side confined conjunction
     over the reading (`Holds ∨ StaleBefore`, write right, revocation/flush clause, creation). -/
 theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hg : RunGuarantees decl (State.empty dom dR) run hw)
-    (hR : RunOk decl hw dom dR run)
+    (hg : RunKeeps decl (State.empty dom dR) run hw)
+    (hR : RunFit decl hw dom dR run)
     {n : Nat} {o : Ctx} {hnd : Cap} {ev : Event} {e : Ev}
     (hn : n < run.length)
     (hpe : (readRun (State.empty dom dR) [] run)[n]? = some e)
@@ -111,7 +111,7 @@ theorem confined_transport {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run :
       (¬ (readX dom dR ua run).EndedBefore hnd.loc hnd.gen n →
         hnd.loc ≤ ev.loc → ev.loc < hnd.loc + size →
           ly (ev.loc - hnd.loc) = none ∨ ly (ev.loc - hnd.loc) = some (ev.ty, ev.width)) := by
-  have hres := not_mem_restore_of_cryptoHygienic hg.cryptoHygienic
+  have hres := not_mem_restore_of_keys hg.cryptoHygienic
   have hle : n ≤ run.length := Nat.le_of_lt hn
   have hoff : StaleAllowed hw ((State.empty dom dR).after (run.take n)) o hnd → hw.iommuFlushOnRevoke = false := by
     rintro (hio | ⟨-, -, hnl⟩)

@@ -157,7 +157,7 @@ theorem value_BA {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
           (fun p => p.2.2.loc = l') = some p0 := ⟨(c, v0, E), hmem⟩
       have hp0loc : p0.2.2.loc = l' := decide_eq_true_iff.mp (List.find?_some (p := fun p : Ctx × Cap × Event => decide (p.2.2.loc = l')) hp0)
       obtain ⟨w', h', e', hev', -, hwr', hloc', hval', hlt', hmax', hdrain', hcrash', hreset', hnoTo'⟩ :=
-        pending_find_reading hR u hlenU.le l' p0.1 p0.2.1 p0.2.2 hp0 hp0loc
+        pending_find_reading hR.fit u hlenU.le l' p0.1 p0.2.1 p0.2.2 hp0 hp0loc
       have hweq : w = w' := by
         rcases Nat.lt_trichotomy w w' with hlt2 | heq2 | hgt2
         · rcases hmax.1 w' h' e' hlt2 hlt' hev' hwr' with hlocne | ⟨k, hk1, hk2, hk3⟩

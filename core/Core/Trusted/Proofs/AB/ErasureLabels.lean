@@ -43,7 +43,7 @@ theorem dom_agree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR
     (hhw : e.ofHw = false) (hst : ((State.empty dom dR).after (run.take k)).started c = true) (hd : (readX dom dR ua run).DomainAt c k d) :
     ((State.empty dom dR).after (run.take k)).dom c = d :=
   domainAt_unique hR.wf (agree_spawnsConfined hR.guar.confinement hR.guar.outsideCleared (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic))
-    (domainAt_of hR.origin hR.guar.confinement hR.guar.outsideCleared (hR.guar.faithful hR.coh)
+    (domainAt_of hR.origin hR.guar.confinement (hR.guar.faithful hR.coh)
       (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) he hctx hhw hst) hd
 
 /-- An erasure of A covering a word is one of B whose handle covers it. -/

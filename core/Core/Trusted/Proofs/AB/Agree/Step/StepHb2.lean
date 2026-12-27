@@ -321,7 +321,7 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
         · exact Or.inr (stepHb_read hR hji)
         · exfalso
           have hctxk : e'.ctx = c'' :=
-            devPending_ctx_take hR j (Nat.le_of_lt hjlen) (c'', v'', e') hms.1
+            devPending_ctx_take hR.fit j (Nat.le_of_lt hjlen) (c'', v'', e') hms.1
           refine hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
             ⟨c1, v1, E1, a1', d1', c'', v'', e', val, hri, by rw [List.getElem?_eq_getElem hjlen, hrj],
             hl1.symm.trans hloc, (fun h => hctx' (hctxk.trans (h.trans (hf1.symm.trans hc1.symm)))), hms.1, hij, hji⟩))))))))))))))
@@ -352,7 +352,7 @@ theorem agree_raceFree {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
         · exact Or.inr (stepHb_read hR hji)
         · exfalso
           have hctxk : e'.ctx = c'' :=
-            devPending_ctx_take hR i (Nat.le_of_lt hilen) (c'', v'', e') hms.1
+            devPending_ctx_take hR.fit i (Nat.le_of_lt hilen) (c'', v'', e') hms.1
           refine hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨c'', v'', e', val, c1, v1, E1, a1', d1', by rw [List.getElem?_eq_getElem hilen, hri], hrj,
             hl1.symm.trans hloc, (fun h => hctx' (hctxk.trans (h.trans (hf1.symm.trans hc1.symm)))), hms.1, hij, hji⟩)))))))))))))))
     | _ =>

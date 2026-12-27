@@ -23,7 +23,7 @@ variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 /-- A device drain in the reading comes from incoherent DMA hardware and takes the newest queued
     device write at its word, as A's queue gate requires. -/
 theorem reading_drainDev {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) :
+    (hR : RunFit decl hw dom dR run) :
     ∀ i l, (readX dom dR ua run).event i = some (.drainDev l) → hw.dmaCoherent = false ∧
       ∃ w h e, newestDevWriteAt (readX dom dR ua run).event l w i h e := by
   intro i l hi

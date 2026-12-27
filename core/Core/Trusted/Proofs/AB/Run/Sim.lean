@@ -253,7 +253,7 @@ theorem readX_size (dom : Ctx → Domain) (run : Run) : (readX dom dR ua run).si
 
 /-- At the end of the run, B's thread of the context exists. -/
 theorem simInv_final {decl : Decl} {code : Code} {hw : Hw} {dom : Ctx → Domain} {run : Run}
-    (hR : RunOk decl hw dom dR run) {c : Ctx} {τ : Nat} {u : CSys} (hτ : run.length ≤ τ)
+    (hR : RunFit decl hw dom dR run) {c : Ctx} {τ : Nat} {u : CSys} (hτ : run.length ≤ τ)
     (h : SimInv code hw dom dR ua t₀ run c τ u) :
     Thread (readX dom dR ua run) code hw c (t₀ c) (evsFrom (readX dom dR ua run) c 0) := by
   have hsz : (readX dom dR ua run).size ≤ τ := by rw [readX_size]; exact hτ

@@ -402,7 +402,7 @@ theorem serialised_of_run (hc : ∀ pc ins, code.instr pc = some ins → ins.Thr
   have hR : RunOk decl hw dom none (emitted CEv.emit es) :=
     ⟨(reaches_origin h (fun _ h => absurd h List.not_mem_nil) (not_mem_restore_of_cryptoHygienic hg.cryptoHygienic)).2,
       hg, hcoh⟩
-  refine ⟨readX_executionOf h hg hcoh (agree_confined hR) (agree_sharesConfined hR), rfl, fun i e he => .inr (.inr ?_),
+  refine ⟨readX_executionOf h (keeps_of_guarantees hg) hcoh (agree_confined hR) (agree_sharesConfined hR), rfl, fun i e he => .inr (.inr ?_),
     fun i c m he _ => readRun_all (P := fun e => ∀ c m, e = .recv c m → m.label = decl.qlabel m.qid ∧
       m.payload < 2 ^ 64 ∧ decl.random m.qid = []) _ _ _ (fun _ h => absurd h List.not_mem_nil)
       (acts_heed hc hr h ha) _ (List.mem_of_getElem? he) c m rfl⟩

@@ -67,7 +67,7 @@ theorem devPending_ctx {dom : Ctx → Domain} {run : Run}
         | cases hp
 
 /-- A keeps the entries of the bypass as B reads them off the reading, in order. -/
-theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run) :
+theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunFit decl hw dom dR run) :
     ∀ n, n ≤ run.length → ((State.empty dom dR).after (run.take n)).bypass =
       ((readX dom dR ua run).bypassAt n).map (entryOf dom dR run) := by
   intro n
@@ -93,7 +93,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
         allSteps_at (hR.guar.faithful hR.coh) (show k < run.length by omega)
     have hms := allSteps_at hR.guar.memorySafe hnl
     obtain ⟨hvis, _⟩ := vis_run (dR := dR) dom run hR.guar.memorySafe (hR.guar.faithful hR.coh)
-        (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe)
+        (not_mem_restore_of_keys hR.guar.cryptoHygienic) (not_mem_undWrite_of_memorySafe hR.guar.memorySafe)
         n (by omega)
     have hup : (readX dom dR ua run).upTo (n + 1) =
         readRun (State.empty dom dR) [] (run.take n) ++
@@ -104,7 +104,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     show _ = ((readX dom dR ua run).bypassStep n ((readX dom dR ua run).bypassAt n)).map (entryOf dom dR run)
     unfold Execution.bypassStep
     rw [hev]
-    have hc0 := allSteps_at hR.guar.cryptoHygienic.1 hnl
+    have hc0 := allSteps_at hR.guar.cryptoHygienic hnl
     revert hf hms hup hc0
     generalize run[n] = st
     intro hf hms hup hc0
@@ -121,7 +121,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           ((State.empty dom dR).after (run.take n)).keeps c base size label kind exec := by
         rw [hup]
         have hd : (readX dom dR ua run).durRegion = ((State.empty dom dR).after (run.take n)).durRegion :=
-          (empty_after_durRegion dom dR (run.take n) (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).symm
+          (empty_after_durRegion dom dR (run.take n) (fun snap hmem => not_mem_restore_of_keys hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).symm
         rw [hd]
         have := keepsIn_alloc hvis.labels c base size label kind purpose dur layout exec shp
         rw [hlen] at this
@@ -140,7 +140,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
           ((State.empty dom dR).after (run.take n)).keeps c base size label kind exec := by
         rw [hup]
         have hd : (readX dom dR ua run).durRegion = ((State.empty dom dR).after (run.take n)).durRegion :=
-          (empty_after_durRegion dom dR (run.take n) (fun snap hmem => not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).symm
+          (empty_after_durRegion dom dR (run.take n) (fun snap hmem => not_mem_restore_of_keys hR.guar.cryptoHygienic snap (List.mem_of_mem_take hmem))).symm
         rw [hd]
         have := keepsIn_allocFresh hvis.labels c base size label kind purpose dur layout exec shp content
         rw [hlen] at this
@@ -157,7 +157,7 @@ theorem bypass_read {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (
     | erase c via =>
       have hsz : (cellSizeIn ((readX dom dR ua run).upTo n) (toHandle via)).getD 0 =
           capSize ((State.empty dom dR).after (run.take n)) via := by
-        rw [upTo_readX dom run (Nat.le_of_lt hnl), cellSize_usable dom run (Nat.le_of_lt hnl) (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) hms.1]
+        rw [upTo_readX dom run (Nat.le_of_lt hnl), cellSize_usable dom run (Nat.le_of_lt hnl) (not_mem_restore_of_keys hR.guar.cryptoHygienic) hms.1]
         rfl
       show (List.map _ (List.range (capSize ((State.empty dom dR).after (run.take n)) via)) ++ _) =
         List.map _ (List.map _ (List.range ((cellSizeIn ((readX dom dR ua run).upTo n) (toHandle via)).getD 0)) ++ _)

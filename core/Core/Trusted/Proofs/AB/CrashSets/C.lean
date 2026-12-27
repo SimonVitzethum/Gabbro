@@ -92,7 +92,7 @@ theorem updates_AB {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
       rw [hrr] at hms
       obtain ⟨c, via, ev, hp0, hlocE⟩ := hms
       obtain ⟨w, h, e, hev, -, hwr, hloc, -, hltw, hlatest, hdrain, hcrash, hreset⟩ :=
-        pending_find_reading hR u hlt.le l' c via ev hp0 hlocE.1
+        pending_find_reading hR.fit u hlt.le l' c via ev hp0 hlocE.1
       unfold Execution.Updates Execution.WritesAt
       refine Or.inl (Or.inr ?_)
       have haliveKey : ∀ u', w < u' → u' ≤ u →
