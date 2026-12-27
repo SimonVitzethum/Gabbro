@@ -32,7 +32,10 @@ theorem agree_temporal {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run
       subst hcap hc
       by_cases hrec : Reclaiming ((State.empty dom dR).after (run.take i)) r
       · cases r with
-        | free c via d shp => cases hcu; exact Or.inr (reclaims_of_free hR hr hrec)
+        | free c via d shp => cases hcu; exact Or.inr (Or.inl (reclaims_of_free hR hr hrec))
+        | erase c via =>
+          cases hcu
+          exact Or.inr (Or.inr ⟨Option.some.inj (he.symm.trans (ev_of_run hr)), revoked_of_erase hR hr hrec⟩)
         | _ => exact hrec.elim
       · exact Or.inl ⟨holds_of_use hR hr hcu hrec, live_of_use hR hr hcu hrec⟩
   · have h := (agree_cryptoHygiene hR).2.2.1 i c key dest he

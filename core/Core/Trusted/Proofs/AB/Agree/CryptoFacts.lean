@@ -283,7 +283,7 @@ theorem crypto_covers_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {r
       via.loc ≤ dest ∧ dest < via.loc + cell.size) :
     (readX dom dR ua run).Covers (toHandle via) dest := by
   have hul : u < run.length := (List.getElem?_eq_some_iff.mp hr).1
-  obtain ⟨_, cell, hcell, _, hgen⟩ := usable_of_use hR hr rfl
+  obtain ⟨cell, hcell, hgen⟩ := cell_of_use hR hr rfl
   obtain ⟨n', c', du', shp', _, he'⟩ := cells_created_kind dom run (not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic) u (Nat.le_of_lt hul) via.loc cell hcell
   rcases he' with he' | ⟨cv', he'⟩
   · have hn' : (readX dom dR ua run).event n' = some (.alloc c' via.loc cell.size via.gen cell.owner cell.label

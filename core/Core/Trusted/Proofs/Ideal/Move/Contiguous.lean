@@ -81,7 +81,8 @@ theorem visible_before {s v : State} {r : Option Step} (hh : Hides r)
 
 theorem reads_before {u v : CSys} {c : Ctx} {r r' : Option Step} (hh : Hides r)
     (hd : v.ref.durRegion = u.ref.durRegion)
-    (hv : ∀ p, v.ref.revoked.contains p = false → u.ref.revoked.contains p = false) (hc : v.ctl c = u.ctl c) (hr : r.map Step.plain = r'.map Step.plain)
+    (hv : ∀ p, v.ref.revoked.contains p = false → u.ref.revoked.contains p = false)
+    (hc : v.ctl c = u.ctl c) (hr : r.map Step.plain = r'.map Step.plain)
     {vis vis' rd rd' : Bool} {d d' cell cell' w w' : Nat}
     (h : readsOthers code v (.act c r vis d cell w rd) = false) :
     readsOthers code u (.act c r' vis' d' cell' w' rd') = false := by

@@ -123,7 +123,7 @@ theorem Cast.none_else (M : Made tr img i m k r) (hr : ∀ l ∈ Z.locks, r ≠ 
       exact .inr (Nat.le_trans h5 (E.high b1 b2 _ h4))
 
 /-- **What others can see is marked.** -/
-theorem Cast.sharedMarked (hD : S.Disjoint tr img) (hv : ∀ i b, tr.op img i ≠ some (.revoke b)) :
+theorem Cast.sharedMarked (hD : S.Disjoint tr img) (hno : ∀ i b, tr.op img i ≠ some (.revoke b)) :
     S.SharedMarked tr img hw := by
   intro i x s k rip hx hq h1 hor
   refine .inl (Classical.byContradiction fun h2 => ?_)
@@ -212,7 +212,7 @@ theorem Cast.sharedMarked (hD : S.Disjoint tr img) (hv : ∀ i b, tr.op img i �
       cases c1.symm.trans b2
       exact a5 (Option.some.inj (c2.thread.symm.trans M.thread))
   · exact Cast.no_flush h a1
-  · exact hv _ _ a1
+  · exact hno _ _ a1
 
 end run
 
