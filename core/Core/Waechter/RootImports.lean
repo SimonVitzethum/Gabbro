@@ -114,11 +114,16 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Open
 public import Core.Lang.M0a.Proofs.NonVacuous.Hidden
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.Queued
 public import Core.Lang.M0a.Proofs.NonVacuous.Prob.Drawn
+public import Core.Lang.M0a.Proofs.NonVacuous.Prob.Rolled
 public import Core.Lang.M0a.Proofs.NonVacuous.Secret.Stale
 public import Core.Lang.M0a.Proofs.NonVacuous.Tidy.Runs
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Events
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.Varied
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.OldB
+public import Core.Lang.M0a.Proofs.NonVacuous.Single.Overlaid
+public import Core.Lang.M0a.Proofs.NonVacuous.Single.Ruleless
+public import Core.Lang.M0a.Proofs.NonVacuous.Single.SpinB
+public import Core.Lang.M0a.Proofs.NonVacuous.Single.WildB
 public import Core.Lang.M0a.Proofs.NonVacuous.Race.Breaks
 public import Core.Lang.M0a.Proofs.NonVacuous.Race.Keys
 public import Core.Lang.M0a.Proofs.NonVacuous.Race.Party
