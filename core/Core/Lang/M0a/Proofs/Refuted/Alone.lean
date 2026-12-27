@@ -133,11 +133,11 @@ theorem alone_domain (c i : Nat) : (aloneX ds e).DomainAt c i 0 :=
   .inr ⟨fun _ _ _ h => (alone_first (.po h)).elim, .inr ⟨fun _ _ _ _ h => (alone_first h).elim, rfl⟩⟩
 
 /-- The first instruction of a text and its event are an execution of B. -/
-theorem alone_executes (S : Solo ds ss) (x y : Bool) (ha : Alone e) {i : Instr} {t : TCtl}
+theorem alone_executes (S : Solo ds ss) (x : Bool) (ha : Alone e) {i : Instr} {t : TCtl}
     (hi : refInstr ds.length ss ds.length = some i)
-    (he : Emits (aloneX ds e) (refHw (refText ds ss) x y) (fun _ => 1) 0 0
+    (he : Emits (aloneX ds e) (refHw (refText ds ss) x) (fun _ => 1) 0 0
       ((TCtl.init (stage.code (refText ds ss)) 0).atJoin (stage.code (refText ds ss)).joinAt) i e t) :
-    stage.execsB (refText ds ss) (refHw (refText ds ss) x y) (aloneX ds e) := by
+    stage.execsB (refText ds ss) (refHw (refText ds ss) x) (aloneX ds e) := by
   have hen : (stage.code (refText ds ss)).entry 0 = ds.length := congrArg (fun u => (u.ctl 0).pc) S.init
   have hcode : (stage.code (refText ds ss)).instr (TCtl.init (stage.code (refText ds ss)) 0).pc = some i := by
     show (stage.code (refText ds ss)).instr ((stage.code (refText ds ss)).entry 0) = _
@@ -219,17 +219,13 @@ theorem alone_executes (S : Solo ds ss) (x y : Bool) (ha : Alone e) {i : Instr} 
     cases ho
 
 theorem brokenB_alone {j : Nat} (ds : List DeclLine) (ss : List Stmt) (e : Ev) {i : Instr} {t : Code → TCtl}
-    (ht : testText ds ss = true) (hi : refInstr ds.length ss ds.length = some i) (ha : Alone e)
-    (he : ∀ (h : Hw) (code : Code), Emits (aloneX ds e) h (fun _ => 1) 0 0
+    (ht : testText ds ss = true) (hi : refInstr (fullHead ds).length ss (fullHead ds).length = some i) (ha : Alone e)
+    (he : ∀ (h : Hw) (code : Code), Emits (aloneX (fullHead ds) e) h (fun _ => 1) 0 0
       ((TCtl.init code 0).atJoin code.joinAt) i e (t code))
-    (hb : ¬ (stage.BList (refText ds ss) (refHw (refText ds ss) false true) (aloneX ds e)).getD j True) :
-    BrokenB j := by
-  obtain ⟨h1, h2, h3, h4⟩ := testText_iff ht
-  refine ⟨_, _, fun h => ?_, refText_well h1, refHw_rows h1 h3 false true, rfl, rfl, rfl, rfl, rfl, _,
-    alone_executes (solo_of h1 h2) false true ha hi (he _ _), hb⟩
-  have h : accepts (refText ds ss) = true := h
-  rw [h4] at h
-  cases h
+    (hb : ¬ (stage.BList (refText (fullHead ds) ss) (refHw (refText (fullHead ds) ss) false)
+      (aloneX (fullHead ds) e)).getD j True) : BrokenB j :=
+  have F := full_of ht
+  ⟨_, _, F.refused false, _, alone_executes F.solo false ha hi (he _ _), hb⟩
 
 /-- No handle is held before the first event. -/
 theorem alone_holds {c i : Nat} {h : Handle} : ¬ (aloneX ds e).Holds c h i := fun ⟨_, h1, _⟩ => alone_first h1
@@ -240,8 +236,9 @@ def blindText : List Stmt := [.load (.num 0) (.num 0) (.num 0) .na 0 1, .stop]
 def blindEv : Ev := .access ⟨0, 0, false⟩
   { ctx := 0, kind := .read, loc := 0, order := .na, value := 0, rf := none, width := 1, ty := 0 } none 1
 
-theorem brokenB_blind {j : Nat} (hb : ¬ (stage.BList (refText [.budget 0 0] blindText)
-    (refHw (refText [.budget 0 0] blindText) false true) (aloneX [.budget 0 0] blindEv)).getD j True) : BrokenB j :=
+theorem brokenB_blind {j : Nat} (hb : ¬ (stage.BList (refText (fullHead [.budget 0 0]) blindText)
+    (refHw (refText (fullHead [.budget 0 0]) blindText) false)
+    (aloneX (fullHead [.budget 0 0]) blindEv)).getD j True) : BrokenB j :=
   brokenB_alone [.budget 0 0] blindText blindEv rfl rfl (.access rfl rfl rfl nofun rfl rfl)
     (fun _ _ => .load 0 0 0 .na 0 1 none 0 (1 <<< 64) rfl nofun
       (.inr ⟨fun _ _ _ _ _ _ _ h => Nat.not_lt_zero _ h.1, rfl⟩)) hb

@@ -36,74 +36,82 @@ theorem Solo.code (S : Solo ds ss) : stage.code (refText ds ss) = ⟨refInstr ds
 def sayText : List Stmt := [.const (.num 0) 1, .send (.num 0) (.num 0) 1 0 false none, .stop]
 
 /-- The text writes its one register first. -/
-theorem say_writes (S : Solo [.budget 0 0] sayText) : (stage.code (refText [.budget 0 0] sayText)).WritesFirst := by
-  refine writesFirst_of (fun pc => if pc ≤ 1 then [] else [(false, 0)]) (fun c => ?_) fun pc i hi => ?_
+theorem say_writes (S : Solo oneHead sayText) : (stage.code (refText oneHead sayText)).WritesFirst := by
+  refine writesFirst_of (fun pc => if pc ≤ 26 then [] else [(false, 0)]) (fun c => ?_) fun pc i hi => ?_
   · rw [S.entry]
     rfl
   · rw [S.instr] at hi
-    match pc, hi with
-    | 0, hi => cases hi
-    | 1, hi =>
-      cases hi
-      refine ⟨List.nil_subset _, fun q _ x hx => ?_⟩
-      dsimp only at hx
-      split at hx
-      · cases hx
-      · exact List.mem_append_left _ hx
-    | 2, hi =>
-      cases hi
-      refine ⟨fun x hx => ?_, fun q _ x hx => ?_⟩
-      · rcases List.mem_cons.mp hx with rfl | hx
-        · exact .head _
+    unfold refInstr at hi
+    split at hi
+    · cases hi
+    · rename_i hp
+      obtain ⟨n, rfl⟩ : ∃ n, pc = 26 + n := ⟨pc - 26, by
+        have : ¬ pc < 26 := hp
+        omega⟩
+      rw [show 26 + n - oneHead.length = n from Nat.add_sub_cancel_left 26 n] at hi
+      match n, hi with
+      | 0, hi =>
+        cases hi
+        refine ⟨List.nil_subset _, fun q _ x hx => ?_⟩
+        dsimp only at hx
+        split at hx
+        · cases hx
+        · exact List.mem_append_left _ hx
+      | 1, hi =>
+        cases hi
+        refine ⟨fun x hx => ?_, fun q _ x hx => ?_⟩
         · rcases List.mem_cons.mp hx with rfl | hx
           · exact .head _
+          · rcases List.mem_cons.mp hx with rfl | hx
+            · exact .head _
+            · cases hx
+        · dsimp only at hx
+          split at hx
           · cases hx
-      · dsimp only at hx
+          · exact hx
+      | 2, hi =>
+        cases hi
+        refine ⟨List.nil_subset _, fun q _ x hx => ?_⟩
+        dsimp only at hx
         split at hx
         · cases hx
         · exact hx
-    | 3, hi =>
-      cases hi
-      refine ⟨List.nil_subset _, fun q _ x hx => ?_⟩
-      dsimp only at hx
-      split at hx
-      · cases hx
-      · exact hx
-    | n + 4, hi => cases hi
+      | n + 3, hi => cases hi
 
-/-- **A word of label one leaves on a public channel, though every register is written before it is read.** -/
-theorem flows_broken : ∃ p h, ¬ stage.accepts p ∧ WellFormedText p ∧ stage.rowsHold p h ∧ h.faults = false ∧
-    h.cpuFaults = false ∧ (stage.code p).WritesFirst ∧ ¬ FlowsKept (stage.step p h) (stage.code p) (stage.decl p).level
-      (stage.decl p).channelLevel (stage.init p) := by
-  have P : Unrowed [.budget 0 0] sayText := unrowed_of rfl
-  have S := P.solo
-  refine ⟨_, _, P.no, P.well, P.shaky false, rfl, rfl, say_writes S, fun h => ?_⟩
+/-- The word leaves whatever the hardware, on a channel of level zero. -/
+theorem say_flows {h : Hw} (H : PlainHw h) (S : Solo oneHead sayText) {level cl : Nat → Nat} (hc : cl 0 = 0) :
+    ¬ FlowsKept (stage.step (refText oneHead sayText) h) (stage.code (refText oneHead sayText)) level cl
+      (stage.init (refText oneHead sayText)) := by
+  intro h
   have h := h.2
   rw [S.init, S.code] at h
-  have h1 := h _ (.cons (S.act (shaky_plain _ false) (u := beginAt [.budget 0 0]) rfl rfl rfl rfl (.const 0 1)) <|
-    .cons (S.act (shaky_plain _ false) rfl rfl rfl rfl (.send 0 0 1 0 false none)) (.nil _)) 1 0 _ _ _ _ _ _ _ rfl rfl
-  have h2 : 1 &&& (stage.decl (refText [.budget 0 0] sayText)).channelLevel 0 = 1 := h1
-  rw [show (stage.decl (refText [.budget 0 0] sayText)).channelLevel 0 = 0 by
-    show (channelOfText _ 0).elim 0 Prod.snd = 0
-    unfold channelOfText
-    rw [S.lines]
-    rfl] at h2
+  have h1 := h _ (.cons (S.act H (u := beginAt oneHead) rfl rfl rfl rfl (.const 0 1)) <|
+    .cons (S.act H rfl rfl rfl rfl (.send 0 0 1 0 false none)) (.nil _)) 1 0 _ _ _ _ _ _ _ rfl rfl
+  have h2 : 1 &&& cl 0 = 1 := h1
+  rw [hc] at h2
   cases h2
+
+/-- **A word of label one leaves on a public channel, though every register is written before it is read.** -/
+theorem flows_broken : ∃ p h, RefusedOn stage p h ∧ (stage.code p).WritesFirst ∧
+    ¬ FlowsKept (stage.step p h) (stage.code p) (stage.decl p).level (stage.decl p).channelLevel (stage.init p) := by
+  have F := full_of (ds := oneHead) (ss := sayText) rfl
+  have S := F.solo
+  refine ⟨_, _, F.refused false, say_writes S, say_flows (refHw_steady _ _) S ?_⟩
+  show (channelOfText _ 0).elim 0 Prod.snd = 0
+  unfold channelOfText
+  rw [S.lines]
+  rfl
 
 /-- A word that rests on the first answer, sent after the second one was taken. -/
 def oldText : List Stmt := [.take (.num 0) (.num 0), .msgPayload (.num 1) (.num 0), .take (.num 1) (.num 0),
   .send (.num 0) (.num 1) 0 0 false none, .stop]
 
 /-- An answer arrives. -/
-theorem old_recv (S : Solo [.budget 0 0] oldText) {u : CSys} (h : u.ref.started 0 = true) :
-    stage.step (refText [.budget 0 0] oldText) (shakyHw (refText [.budget 0 0] oldText) false) u
+theorem old_recv {h : Hw} (S : Solo oneHead oldText) {u : CSys} (h1 : u.ref.started 0 = true) :
+    stage.step (refText oneHead oldText) h u
       (some (.env (.recv 0 ⟨0, 0, 0⟩))) ⟨(Step.recv 0 ⟨0, 0, 0⟩).apply u.ref, u.ctl, u.uarch, u.timeline⟩ :=
   .env (r := .recv 0 ⟨0, 0, 0⟩)
-    ⟨h, .symm (by
-      show labelOfText _ _ = _
-      unfold labelOfText channelOfText
-      rw [S.lines]
-      rfl), Nat.two_pow_pos 64, fun h => absurd (by field S) h⟩
+    ⟨h1, (S.qlabel rfl rfl).symm, Nat.two_pow_pos 64, fun h => absurd (by field S) h⟩
     ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => rfl⟩
 
 /-- A question nobody asked is not open. -/
@@ -130,15 +138,13 @@ theorem shown_newest {s : State} {ep : Nat} {c : Ctx} {q : Nat} {a : Ans} (h : s
   · cases h
   · exact h
 
-/-- **A message that rests on the first of two answers, though the context has taken the second.** -/
-theorem answers_broken : ∃ p h, ¬ stage.accepts p ∧ WellFormedText p ∧ stage.rowsHold p h ∧ h.faults = false ∧
-    h.cpuFaults = false ∧ ¬ AnswersCurrent (stage.step p h) (stage.code p) (stage.init p) (stage.decl p).outside := by
-  have P : Unrowed [.budget 0 0] oldText := unrowed_of rfl
-  have S := P.solo
-  refine ⟨_, _, P.no, P.well, P.shaky false, rfl, rfl, fun h => ?_⟩
+theorem old_answers {h : Hw} (H : PlainHw h) (S : Solo oneHead oldText) {outside : Ctx → Bool}
+    (ho : outside 0 = false) :
+    ¬ AnswersCurrent (stage.step (refText oneHead oldText) h) (stage.code (refText oneHead oldText))
+      (stage.init (refText oneHead oldText)) outside := by
+  intro h
   rw [S.init, S.code] at h
-  have H := shaky_plain (refText [.budget 0 0] oldText) false
-  have h1 := h _ (.cons (old_recv S (u := beginAt [.budget 0 0]) rfl) <|
+  have h1 := h _ (.cons (old_recv S (u := beginAt oneHead) rfl) <|
     .cons (S.act H rfl rfl rfl rfl (take_newest 0 0 (some ⟨0, 0, 0⟩) rfl rfl)) <|
     .cons (S.act H rfl rfl rfl rfl (.msgPayload 1 0)) <|
     .cons (old_recv S rfl) <|
@@ -149,8 +155,14 @@ theorem answers_broken : ∃ p h, ¬ stage.accepts p ∧ WellFormedText p ∧ st
   · cases h1
   · unfold takenBy at h1
     dsimp only at h1
-    rw [S.inside, if_neg nofun] at h1
+    rw [ho, if_neg nofun] at h1
     have h2 : some (Ans.receipt 0 0 1 ⟨0, 0, 0⟩) = some (Ans.receipt 0 0 0 ⟨0, 0, 0⟩) := shown_newest (q := 0) h1
     cases h2
+
+/-- **A message that rests on the first of two answers, though the context has taken the second.** -/
+theorem answers_broken : ∃ p h, RefusedOn stage p h ∧
+    ¬ AnswersCurrent (stage.step p h) (stage.code p) (stage.init p) (stage.decl p).outside :=
+  have F := full_of (ds := oneHead) (ss := oldText) rfl
+  ⟨_, _, F.refused false, old_answers (refHw_steady _ _) F.solo F.solo.inside⟩
 
 end Gabbro.Core.Lang.M0a

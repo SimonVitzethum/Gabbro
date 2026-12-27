@@ -35,15 +35,12 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
     h.cpuFaults = false ∧ h.crashes = false ∧ AdmissibleTCtl (M.code p) t0 ∧
     (∀ x, M.execsB p h x → M.BGuarantees p h x) ∧
     ∃ x, M.execsBFrom p h t0 img ua0 x ∧ ¬ M.BGuaranteesOf p ((M.decl p).recoverFrom img) h x) ∧
-  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ ¬ M.SRealises p) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    timeKept p h ∧ ∃ ℓ, ¬ M.SecureA p h ℓ) ∧
-  (∃ p h ℓ, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    timeKept p h ∧ ¬ ProbNoninterferent (M.code p) (M.decl p) h.simulated (M.init p)
-    ℓ (M.lowObs p h.simulated ℓ)) ∧
-  (∃ p h ℓ, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    timeKept p h ∧ ¬ ProbNoninterferentB (M.execsB p h.simulated) (M.decl p)
-    (M.initDom p) ℓ (M.lowObsB p h.simulated ℓ) h.freshRandom) ∧
+  (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ Selects M p ∧ ¬ M.SRealises p) ∧
+  (∃ p h, RefusedOn M p h ∧ timeKept p h ∧ ∃ ℓ, ¬ M.SecureA p h ℓ) ∧
+  (∃ p h ℓ, RefusedOn M p h ∧ timeKept p h ∧ ¬ ProbNoninterferent (M.code p) (M.decl p) h.simulated (M.init p) ℓ
+    (M.lowObs p h.simulated ℓ)) ∧
+  (∃ p h ℓ, RefusedOn M p h ∧ timeKept p h ∧ ¬ ProbNoninterferentB (M.execsB p h.simulated) (M.decl p) (M.initDom p) ℓ
+    (M.lowObsB p h.simulated ℓ) h.freshRandom) ∧
   (∃ p h ℓ, ∃ A A' : Adversary, M.accepts p ∧ M.rowsHold p h ∧
     (∃ hs, ReachedF h.freshRandom (M.decl p) (M.init p) A hs ∧ ReachedF h.freshRandom (M.decl p) (M.init p) A' hs ∧
       A hs ≠ A' hs) ∧
@@ -69,101 +66,77 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
     (h.freshRandom = true → A'.OncePerAskF h.freshRandom (M.decl p) (M.initDom p))) ∧
   (∃ p, ¬ M.accepts p ∧ ¬ DeclsWellFormed p) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ (S.osCatalogue (osOfText p)).isNone) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    timeKept p h ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsB p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = true ∧ h.cpuFaults = false ∧
+  (∃ p h, RefusedOn M p h ∧ timeKept p h ∧ ∃ ℓ, ¬ M.Secure p h ℓ (M.execsB p)) ∧
+  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ Selects M p ∧ M.rowsHold p h ∧ h.faults = true ∧
     ¬ M.RefinesA p h (M.init p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = true ∧
+  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ Selects M p ∧ M.rowsHold p h ∧ h.faults = true ∧
     ¬ IdealRun.RefinesIdeal (implB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside (durableOfText p)) []) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ M.RefinesA p h (M.init p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ IdealRun.RefinesIdeal (implB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside (durableOfText p)) []) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧ ∃ state label,
-    IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧ FairRun (M.code p) (M.decl p) h state label ∧
-    ¬ M.Progresses p state label) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧ ¬ M.Continues p h) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧
-    ¬ ProgressesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h (fun c =>
-    (M.decl p).outside c || deviceCtx p c)
-    (deviceCtx p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧
-    ∃ x, M.execsB p h x ∧ WithinEnvelopeB (M.decl p) x ∧ x.NoOutsideWrites (M.decl p).outside ∧
-      ∀ y, M.execsA p h y → ¬ SameThreadsComm (M.decl p).outside x y) ∧
+  (∃ p h, RefusedOn M p h ∧ ¬ M.RefinesA p h (M.init p)) ∧
+  (∃ p h, RefusedOn M p h ∧ ¬ IdealRun.RefinesIdeal
+    (implB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside (durableOfText p)) []) ∧
+  (∃ p h, RefusedOn M p h ∧ ∃ state label, IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
+    FairRun (M.code p) (M.decl p) h state label ∧ ¬ M.Progresses p state label) ∧
+  (∃ p h, RefusedOn M p h ∧ ¬ M.Continues p h) ∧
+  (∃ p h, RefusedOn M p h ∧ ¬ ProgressesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h
+    (fun c => (M.decl p).outside c || deviceCtx p c) (deviceCtx p)) ∧
+  (∃ p h, RefusedOn M p h ∧ Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧ ∃ x, M.execsB p h x ∧
+    WithinEnvelopeB (M.decl p) x ∧ x.NoOutsideWrites (M.decl p).outside ∧ ∀ y, M.execsA p h y → ¬ SameThreadsComm
+    (M.decl p).outside x y) ∧
   -- With outside writes present the SC leg has its own refuter, on hardware that is not multi-copy
   -- atomic (`mca = false`): a refused text whose own contexts, none of them an outside party, do what
   -- no sequentially consistent A run lets them do (two of them store and each misses the other's
   -- store), whatever the outside writes. What an outside party does refutes nothing.
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ Code.ScOnly (M.code p) ∧
-    Code.ClockFree (M.code p) ∧ h.mca = false ∧
-    ∃ x, M.execsB p h x ∧ WithinEnvelopeB (M.decl p) x ∧ ¬ x.NoOutsideWrites (M.decl p).outside ∧
-      ∀ y, M.execsA p h y → ¬ SameThreadsComm (M.decl p).outside x y) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧
-    ¬ DeterministicRuns (InEnvelopeB (M.decl p) (M.execsA p h)) (M.decl p).outside) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ (M.decl p).deterministic = true ∧ h.cpuFaults = false ∧
-    ¬ DeterministicRuns (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside) ∧
-  (∀ k, k < 5 → ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) k ∧ h.cpuFaults = false ∧
-    ¬ ProbGuarantees (M.code p) (M.decl p) h (M.init p) 0 (WithinEnvelope (M.decl p)) (timeKept p h)) ∧
-  (∀ k, k < 5 → ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ ProbOnly (M.decl p) k ∧ h.cpuFaults = false ∧
-    ¬ ProbGuaranteesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p) h.outsideTouches h.wall h.isolated
-      h.freshRandom 0 (M.initDom p) (timeKept p h)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧
-    ¬ SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p)
-      (WithinEnvelope (M.decl p))) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧
-    ¬ SharesKeptB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h (fun c =>
-    (M.decl p).outside c || deviceCtx p c)
-      (deviceCtx p) (M.decl p).share) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ EffectsFaithful (M.step p h) (M.init p) (sitesOf p)
-    (M.siteOf p)
-      (deviceCtx p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ EffectsFaithfulB (M.execsB p h) (M.code p) h (M.decl
-    p).outside
-      (sitesOf p) (M.siteOf p) (deviceCtx p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    (M.code p).WritesFirst ∧ ¬ FlowsKept (M.step p h) (M.code p) (M.decl p).level
+  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ SelectsBut9 M p ∧ M.rowsHold p h ∧ h.faults = false ∧
+    Code.ScOnly (M.code p) ∧ Code.ClockFree (M.code p) ∧ h.mca = false ∧ ∃ x, M.execsB p h x ∧
+    WithinEnvelopeB (M.decl p) x ∧ ¬ x.NoOutsideWrites (M.decl p).outside ∧ ∀ y, M.execsA p h y → ¬ SameThreadsComm
+    (M.decl p).outside x y) ∧
+  (∃ p h, RefusedOn M p h ∧ h.freshRandom = true ∧ (M.decl p).deterministic = true ∧ ¬ DeterministicRuns
+    (InEnvelopeB (M.decl p) (M.execsA p h)) (M.decl p).outside) ∧
+  (∃ p h, RefusedOn M p h ∧ h.freshRandom = true ∧ (M.decl p).deterministic = true ∧ ¬ DeterministicRuns
+    (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside) ∧
+  (∀ k, k < 5 → ∃ p h, RefusedOn M p h ∧ h.freshRandom = true ∧ ProbOnly (M.decl p) k ∧ ¬ ProbGuarantees (M.code p)
+    (M.decl p) h (M.init p) 0 (WithinEnvelope (M.decl p)) (timeKept p h)) ∧
+  (∀ k, k < 5 → ∃ p h, RefusedOn M p h ∧ h.freshRandom = true ∧ ProbOnly (M.decl p) k ∧ ¬ ProbGuaranteesB
+    (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p) h.outsideTouches h.wall h.isolated h.freshRandom 0 (M.initDom p)
+    (timeKept p h)) ∧
+  (∃ p h, RefusedOn M p h ∧ ¬ SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p) (WithinEnvelope (M.decl p))) ∧
+  (∃ p h, RefusedOn M p h ∧ ¬ SharesKeptB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h
+    (fun c => (M.decl p).outside c || deviceCtx p c) (deviceCtx p) (M.decl p).share) ∧
+  (∃ p h, RefusedOn M p h ∧ ¬ EffectsFaithful (M.step p h) (M.init p) (sitesOf p) (M.siteOf p) (deviceCtx p)) ∧
+  (∃ p h, RefusedOn M p h ∧ ¬ EffectsFaithfulB (M.execsB p h) (M.code p) h (M.decl p).outside (sitesOf p) (M.siteOf p)
+    (deviceCtx p)) ∧
+  (∃ p h, RefusedOn M p h ∧ (M.code p).WritesFirst ∧ ¬ FlowsKept (M.step p h) (M.code p) (M.decl p).level
     (M.decl p).channelLevel (M.init p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    (M.code p).WritesFirst ∧ ¬ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl
-    p).outside (M.decl p).level (M.decl p).channelLevel) ∧
+  (∃ p h, RefusedOn M p h ∧ (M.code p).WritesFirst ∧ ¬ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl p).outside
+    (M.decl p).level (M.decl p).channelLevel) ∧
   -- The rule on leftovers has refuters of its own: a refused text all of whose effects flow well on A and B and which
   -- only reads a register before it writes it, and one whose image shows nothing on any run and only does not clear
   -- first. So neither `Code.WritesFirst` nor `S.ClearedFirst` can be dropped from its leg.
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ (M.code p).WritesFirst ∧
-    FlowsWithin (M.step p h) (M.code p) (M.decl p).level (M.decl p).channelLevel (M.init p) ∧
-    FlowsWithinB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).level (M.decl p).channelLevel) ∧
-  (∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
-    (∃ tr, S.Runs (M.simage p) os hw tr ∧ ¬ S.ClearedFirst tr (M.simage p)) ∧
+  (∃ p h, RefusedOn M p h ∧ ¬ (M.code p).WritesFirst ∧ FlowsWithin (M.step p h) (M.code p) (M.decl p).level
+    (M.decl p).channelLevel (M.init p) ∧ FlowsWithinB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).level
+    (M.decl p).channelLevel) ∧
+  (∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ Selects M p ∧ M.hwOkS p hw ∧ hw.faults = false ∧
+    S.OsOk (M.scontract p) os ∧ (∃ tr, S.Runs (M.simage p) os hw tr ∧ ¬ S.ClearedFirst tr (M.simage p)) ∧
     ∀ tr, S.Runs (M.simage p) os hw tr → S.FlowsWithin tr (M.simage p)) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p).outside) ∧
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧
-    ¬ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl
-    p).outside) ∧
-  (∃ p h k pt, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked
-    (M.execsA p h) (M.decl p).outside k pt) ∧
-  (∃ p h k pt, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧ ¬ FaultsMasked
-    (M.execsB p h) (M.decl p).outside k pt) ∧
+  (∃ p h, RefusedOn M p h ∧ ¬ AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p).outside) ∧
+  (∃ p h, RefusedOn M p h ∧ ¬ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside) ∧
+  (∃ p h k pt, ¬ M.accepts p ∧ WellFormedText p ∧ Selects M p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧
+    ¬ FaultsMasked (M.execsA p h) (M.decl p).outside k pt) ∧
+  (∃ p h k pt, ¬ M.accepts p ∧ WellFormedText p ∧ Selects M p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧
+    ¬ FaultsMasked (M.execsB p h) (M.decl p).outside k pt) ∧
   -- The composition refuters carry the goal's fault gate: refusal, not a fault, breaks the system.
-  (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring), (∃ p ∈ ps, ¬ M.accepts p) ∧ (∀ p ∈ ps, WellFormedText p) ∧
-    (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
-    (∀ k, k < ps.length → (hs k).faults = false ∧ (hs k).cpuFaults = false) ∧
-    DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
-    ¬ SystemKept (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs ps.length w
-      (fun k => M.init (ps.getD k ""))) ∧
-  (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring), (∃ p ∈ ps, ¬ M.accepts p) ∧ (∀ p ∈ ps, WellFormedText p) ∧
-    (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧
-    (∀ k, k < ps.length → (hs k).faults = false ∧ (hs k).cpuFaults = false) ∧
-    DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧
-    ¬ SystemKeptB (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => M.code (ps.getD k ""))
-        (fun k => M.decl (ps.getD k "")) hs ps.length w) ∧
-  (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink), (∃ p ∈ ps, ¬ M.accepts p) ∧ (∀ p ∈
-    ps, WellFormedText p) ∧ w ≠ [] ∧
-    (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧ S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧
-    (∀ k, k < ps.length → (hws k).faults = false ∧ (hws k).cpuFaults = false) ∧
+  (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring), (∃ p ∈ ps, ¬ M.accepts p) ∧ (∀ p ∈ ps, WellFormedText p ∧
+    Selects M p) ∧ (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧ (∀ k, k < ps.length → (hs k).faults =
+    false) ∧ DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧ ¬ SystemKept (fun k => M.code (ps.getD k ""))
+    (fun k => M.decl (ps.getD k "")) hs ps.length w (fun k => M.init (ps.getD k ""))) ∧
+  (∃ (ps : List String) (hs : Nat → Hw) (w : Wiring), (∃ p ∈ ps, ¬ M.accepts p) ∧ (∀ p ∈ ps, WellFormedText p ∧
+    Selects M p) ∧ (∀ k, k < ps.length → M.rowsHold (ps.getD k "") (hs k)) ∧ (∀ k, k < ps.length → (hs k).faults =
+    false) ∧ DualSessions (fun k => M.decl (ps.getD k "")) ps.length w ∧ ¬ SystemKeptB
+    (fun k => M.execsB (ps.getD k "") (hs k)) (fun k => M.code (ps.getD k "")) (fun k => M.decl (ps.getD k "")) hs
+    ps.length w) ∧
+  (∃ (ps : List String) (oss : Nat → S.Os) (hws : Nat → S.SHw) (w : List S.SLink), (∃ p ∈ ps, ¬ M.accepts p) ∧
+    (∀ p ∈ ps, WellFormedText p ∧ Selects M p) ∧ w ≠ [] ∧ (∀ k, k < ps.length → M.hwOkS (ps.getD k "") (hws k) ∧
+    S.OsOk (M.scontract (ps.getD k "")) (oss k)) ∧ (∀ k, k < ps.length → (hws k).faults = false) ∧
     ¬ S.SystemKept (fun k => M.simage (ps.getD k "")) oss hws ps.length w) ∧
   -- An accepted text whose effects all happen, on A and on B: a site behind a branch on an answer (the branch may jump
   -- past it), a site of another effect in a loop (a context comes back to it from the jump behind it), and every site

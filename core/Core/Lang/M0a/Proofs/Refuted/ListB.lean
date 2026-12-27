@@ -37,8 +37,8 @@ theorem Solo.numGoes (S : Solo ds numText) (hh : PlainHw h) : ∃ v, TestRun ds 
       rfl) (.const _ _) (stepMild rfl) (.done _)⟩
 
 theorem brokenB_14 : BrokenB 14 :=
-  brokenB [.budget 0 0] numText false true rfl fun S => by
-    obtain ⟨v, hv⟩ := S.numGoes (refHw_steady (refText [.budget 0 0] numText) false true)
+  brokenB [.budget 0 0] numText false rfl fun S => by
+    obtain ⟨v, hv⟩ := S.numGoes (refHw_steady (refText (fullHead [.budget 0 0]) numText) false)
     refine ⟨_, v, hv, rfl, fun h => ?_⟩
     have h1 := h 0 0 (by field S) [0] (List.nodup_singleton 0)
       (fun _ _ k _ _ _ _ => ⟨fun h => (by cases noEv (p := isCrash) rfl h), fun h => (by
@@ -49,12 +49,13 @@ theorem brokenB_14 : BrokenB 14 :=
     exact Nat.not_succ_le_zero _ h1
 
 theorem brokenB_11 : BrokenB 11 :=
-  brokenB [.protocol 0 []] sendText false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.send ..) (stepMild rfl) (.done _), rfl, fun h => by
-      have h1 : Flows 1 ((stage.decl (refText [.protocol 0 []] sendText)).channelLevel 0) := h 0 _ _ _ _ _ rfl
-      rw [show (stage.decl (refText [.protocol 0 []] sendText)).channelLevel 0 = 0 by
+  brokenB [.protocol 0 []] sendText false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.send ..) (stepMild rfl) (.done _), rfl, fun h => by
+      have h1 : Flows 1 ((stage.decl (refText (fullHead [.protocol 0 []]) sendText)).channelLevel 0) :=
+        h 0 _ _ _ _ _ rfl
+      rw [show (stage.decl (refText (fullHead [.protocol 0 []]) sendText)).channelLevel 0 = 0 by
         show ((stage.decl _).channel 0).elim 0 Prod.snd = 0
-        rw [show (stage.decl (refText [.protocol 0 []] sendText)).channel 0 = none by
+        rw [show (stage.decl (refText (fullHead [.protocol 0 []]) sendText)).channel 0 = none by
           show channelOfText _ _ = _
           unfold channelOfText
           rw [S.lines]
@@ -63,8 +64,8 @@ theorem brokenB_11 : BrokenB 11 :=
       cases h1⟩
 
 theorem brokenB_27 : BrokenB 27 :=
-  brokenB [.protocol 0 []] sendText false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.send ..) (stepMild rfl) (.done _), rfl, fun h => by
+  brokenB [.protocol 0 []] sendText false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.send ..) (stepMild rfl) (.done _), rfl, fun h => by
       cases (h 0 [] (by field S)).2 [_] ⟨[0], List.pairwise_singleton _ _, fun i => ⟨fun hi => by
           rcases List.mem_singleton.mp hi with rfl
           exact ⟨_, rfl, .inl ⟨_, _, _, _, rfl⟩⟩, fun ⟨e, he, h1⟩ => by
@@ -76,13 +77,13 @@ theorem brokenB_27 : BrokenB 27 :=
       | step h1 _ => cases h1⟩
 
 theorem brokenB_28 : BrokenB 28 :=
-  brokenB [.protocol 0 []] sendText false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.send ..) (stepMild rfl) (.done _), rfl, fun h => by
+  brokenB [.protocol 0 []] sendText false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.send ..) (stepMild rfl) (.done _), rfl, fun h => by
       have h1 := (h 0 _ rfl).1 (by
         show (_ || deviceCtx _ 0) = false
         rw [S.inside, S.device]
         rfl)
-      rw [show (stage.decl (refText [.protocol 0 []] sendText)).channel 0 = none by
+      rw [show (stage.decl (refText (fullHead [.protocol 0 []]) sendText)).channel 0 = none by
         show channelOfText _ _ = _
         unfold channelOfText
         rw [S.lines]
@@ -90,27 +91,28 @@ theorem brokenB_28 : BrokenB 28 :=
       cases h1⟩
 
 theorem brokenB_15 : BrokenB 15 :=
-  brokenB [.budget 0 0] [.require 0, .const (.num 0) 0, .stop] false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.require ..) (stepMild rfl) (.done _), rfl, fun h => by
+  brokenB [.budget 0 0] [.require 0, .const (.num 0) 0, .stop] false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.require ..) (stepMild rfl) (.done _), rfl, fun h => by
       obtain ⟨j, c, h1, _⟩ := h 0 _ _ rfl
       cases noEv (p := fun e => e matches .mark ..) rfl h1⟩
 
 theorem brokenB_21 : BrokenB 21 :=
-  brokenB [.budget 0 0] [.assert (.num 0), .stop] false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.assert ..) (stepMild rfl) (.done _), rfl, fun h =>
+  brokenB [.budget 0 0] [.assert (.num 0), .stop] false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.assert ..) (stepMild rfl) (.done _), rfl, fun h =>
       nomatch h 0 _ _ rfl⟩
 
 theorem brokenB_34 : BrokenB 34 :=
-  brokenB [.budget 0 0] [.switchDomain 1, .const (.num 0) 0, .stop] false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.switchDomain ..) (stepMild rfl) (.done _), rfl, fun h => by
+  brokenB [.budget 0 0] [.switchDomain 1, .const (.num 0) 0, .stop] false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.switchDomain ..) (stepMild rfl) (.done _), rfl, fun h => by
       have h1 := h.1 0 0 1 _ rfl 0 (.inr ⟨fun s d shp hs => absurd hs.1 (Nat.not_lt_zero _), .inr ⟨fun _ _ _ he => (by
         cases noEv (p := fun e => e matches .spawn ..) rfl he), rfl⟩⟩)
-      rw [show (stage.decl (refText [.budget 0 0] [.switchDomain 1, .const (.num 0) 0, .stop])).switches 0 1 = false by
+      rw [show (stage.decl (refText (fullHead [.budget 0 0])
+          [.switchDomain 1, .const (.num 0) 0, .stop])).switches 0 1 = false by
         field S] at h1
       cases h1⟩
 
 theorem brokenB_16 : BrokenB 16 :=
-  brokenB recoverHead numText true true rfl fun S =>
+  brokenB recoverHead numText true rfl fun S =>
     ⟨_, _, .env (r := .crash) (.inl rfl) ⟨fun _ _ => .inr rfl, fun h => absurd rfl h.1⟩ (kept_mild rfl) (.done _), rfl,
       fun h => by
         have h1 := h 0 (.inl rfl) (fun _ => 0) fun l => .inr ⟨(by
@@ -119,7 +121,7 @@ theorem brokenB_16 : BrokenB 16 :=
           · split <;> rfl
           · rfl), fun u _ _ ⟨p, c, _, h2, _⟩ => by
           cases noEv (p := fun e => e matches .persist ..) rfl h2⟩
-        rw [show (stage.decl (refText recoverHead numText)).recover (fun _ => 0) = false by
+        rw [show (stage.decl (refText (fullHead recoverHead) numText)).recover (fun _ => 0) = false by
           show (declLines _).all _ = _
           unfold durableOfText
           rw [S.lines]
@@ -135,18 +137,18 @@ theorem kept_take {d : Decl} {s : State} {c : Ctx} {l : Lock} {r : Nat} (h1 : s.
   ⟨trivial, trivial, trivial, trivial, ⟨h1, h2⟩, trivial, trivial⟩
 
 theorem brokenB_6 : BrokenB 6 :=
-  brokenB [.holdLimit 0 0] lockText false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.lockWait _ _ rfl) (stepKept (kept_wait rfl)) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.lock _ _ rfl rfl) (stepKept (kept_take rfl rfl)) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl .stop (stepMild rfl) (.done _), rfl, fun h => by
+  brokenB [.holdLimit 0 0] lockText false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.lockWait _ _ rfl) (stepKept (kept_wait rfl)) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.lock _ _ rfl rfl) (stepKept (kept_take rfl rfl)) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl .stop (stepMild rfl) (.done _), rfl, fun h => by
         rcases (h.2.1 6 0 0 0 _ rfl).1 3 rfl (hbNext (by omega) rfl rfl rfl rfl rfl) with h1 | ⟨t, _, _, h1⟩
         · exact noCrash rfl h1
         · cases noEv (p := fun e => e matches .lockRelease ..) rfl h1⟩
 
 theorem brokenB_24 : BrokenB 24 :=
-  brokenB [.holdLimit 0 0] lockText false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.lockWait _ _ rfl) (stepKept (kept_wait rfl)) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.lock _ _ rfl rfl) (stepKept (kept_take rfl rfl)) (.done _), rfl,
+  brokenB [.holdLimit 0 0] lockText false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.lockWait _ _ rfl) (stepKept (kept_wait rfl)) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.lock _ _ rfl rfl) (stepKept (kept_take rfl rfl)) (.done _), rfl,
       fun h => by
         have h1 := (h 3 0 0 0 0 rfl (by field S)).1 [4] (List.nodup_singleton 4) fun k hk => by
           rcases List.mem_singleton.mp hk with rfl
@@ -158,11 +160,11 @@ theorem brokenB_24 : BrokenB 24 :=
 def rankText : List Stmt := [.lock 1 1, .lock 0 0, .const (.num 0) 0, .stop]
 
 theorem brokenB_8 : BrokenB 8 :=
-  brokenB [.budget 0 0] rankText false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.lockWait _ _ rfl) (stepKept (kept_wait rfl)) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.lock _ _ rfl rfl) (stepKept (kept_take rfl rfl)) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.lockWait _ _ rfl) (stepKept (kept_wait rfl)) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.lock _ _ rfl rfl) (stepKept (kept_take rfl rfl)) (.done _), rfl,
+  brokenB [.budget 0 0] rankText false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.lockWait _ _ rfl) (stepKept (kept_wait rfl)) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.lock _ _ rfl rfl) (stepKept (kept_take rfl rfl)) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.lockWait _ _ rfl) (stepKept (kept_wait rfl)) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.lock _ _ rfl rfl) (stepKept (kept_take rfl rfl)) (.done _), rfl,
       fun h => by
         refine Nat.not_succ_le_zero _ ((h.1 9 0 0 0 rfl).2 3 1 1 ?_ rfl ⟨3, 1, ?_, rfl, noCrash rfl, fun t _ _ h2 => by
           cases noEv (p := fun e => e matches .lockRelease ..) rfl h2⟩)
@@ -192,9 +194,9 @@ theorem askCount_pos {es : List (Option CEv)} (hn : (AB.readRun (State.empty (fu
     · cases noEv hn hi
 
 theorem brokenB_29 : BrokenB 29 :=
-  brokenB [.budget 0 0] askText false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.ask _) (stepMild rfl) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.ask _) (stepMild rfl) (.done _), rfl, fun h => by
+  brokenB [.budget 0 0] askText false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.ask _) (stepMild rfl) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.ask _) (stepMild rfl) (.done _), rfl, fun h => by
         have h1 := h 3 0 0 rfl
         rw [recvCount_zero rfl] at h1
         exact Nat.not_lt_zero _ (Nat.lt_of_lt_of_le (askCount_pos rfl (Nat.succ_pos 2) rfl) h1)⟩

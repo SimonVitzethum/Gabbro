@@ -51,7 +51,15 @@ theorem shade_payload (r m : Reg) {j : Nat} {a : Message} (h : t.msg m = some (j
 end shades
 
 /-- The code of the text. -/
-def oldCode : Code := ⟨refInstr 1 oldText, fun _ => 1⟩
+def oldCode : Code := ⟨refInstr 26 oldText, fun _ => 26⟩
+
+/-- An instruction of the text lies behind the header. -/
+theorem old_at {pc : Nat} {i : Instr} (h : oldCode.instr pc = some i) :
+    ∃ n, pc = 26 + n ∧ oldText[n]?.map (elaborateStmt []) = some i := by
+  have h : (if pc < 26 then none else oldText[pc - 26]?.map (elaborateStmt [])) = some i := h
+  split at h
+  · cases h
+  · exact ⟨pc - 26, by omega, h⟩
 
 /-- The answer that arrives, twice. -/
 abbrev oldAns : Message := ⟨0, 0, 0⟩
@@ -88,19 +96,18 @@ def oldList : List (Nat × Axiomatic.Ev) :=
   [(0, .recv 0 oldAns), (1, .tick 0 1 true), (2, .touch 0 0 0), (3, .tick 0 1 false), (4, .touch 0 0 0),
     (5, .recv 0 oldAns), (6, .tick 0 1 true), (7, .touch 0 0 0), (8, oldSend), (9, .tick 0 1 false), (10, .touch 0 0 0)]
 
-abbrev oldX : Execution := listX [.budget 0 0] oldEvs
+abbrev oldX : Execution := listX oneHead oldEvs
 
-theorem old_runs (P : Unrowed [.budget 0 0] oldText) :
-    stage.execsB (refText [.budget 0 0] oldText) (shakyHw (refText [.budget 0 0] oldText) false) oldX := by
-  have H := shaky_plain (refText [.budget 0 0] oldText) false
-  have S := P.solo
+theorem old_runs (S : Solo oneHead oldText) :
+    stage.execsB (refText oneHead oldText) (refHw (refText oneHead oldText) false) oldX := by
+  have H := refHw_steady (refText oneHead oldText) false
   have recv : ∀ {u v : CSys} {es : List (Option CEv)}, u.ref.started 0 = true →
-      TestRun [.budget 0 0] oldText (shakyHw (refText [.budget 0 0] oldText) false)
+      TestRun oneHead oldText (refHw (refText oneHead oldText) false)
         ⟨(Step.recv 0 ⟨0, 0, 0⟩).apply u.ref, u.ctl, u.uarch, u.timeline⟩ es v →
-      TestRun [.budget 0 0] oldText (shakyHw (refText [.budget 0 0] oldText) false) u
+      TestRun oneHead oldText (refHw (refText oneHead oldText) false) u
         (some (.env (.recv 0 ⟨0, 0, 0⟩)) :: es) v :=
     fun h1 h2 => ⟨.cons _ (old_recv S h1) h2.run, kept_mild rfl, h2.kept⟩
-  exact P.execution (recv (u := beginAt [.budget 0 0]) rfl <|
+  exact S.execution (recv (u := beginAt oneHead) rfl <|
     S.goes H rfl rfl rfl rfl (take_newest 0 0 (some ⟨0, 0, 0⟩) rfl rfl) (fun _ h => nomatch h) <|
     S.goes H rfl rfl rfl rfl (.msgPayload 1 0) (fun _ h => nomatch h) <| recv rfl <|
     S.goes H rfl rfl rfl rfl (take_newest 1 0 (some ⟨0, 0, 0⟩) rfl rfl) (fun _ h => nomatch h) <|
@@ -199,15 +206,15 @@ def dueTouch : Option Pending → Nat
     its send the first answer is not the one it took last. -/
 structure Nears (t : TCtl) (tk : Nat → Option Nat) (evs : List (Nat × Axiomatic.Ev)) : Prop where
   tail : evs <:+ oldList
-  tick : ticks evs + t.pc = 5 + dueTick t.owed
-  touch : touches evs + t.pc = 5 + dueTouch t.owed
+  tick : ticks evs + t.pc = 30 + dueTick t.owed
+  touch : touches evs + t.pc = 30 + dueTouch t.owed
   asks : t.reg 0 = 0 ∨ tk 0 = none
-  late : t.pc = 4 → tk 0 ≠ some 0
-  gone : 5 ≤ t.pc → (8, oldSend) ∉ evs
+  late : t.pc = 29 → tk 0 ≠ some 0
+  gone : 30 ≤ t.pc → (8, oldSend) ∉ evs
 
 theorem old_head {i : Nat} {e : Axiomatic.Ev} {evs : List (Nat × Axiomatic.Ev)} (h : (i, e) :: evs <:+ oldList) :
     oldKind e = true ∧ evs <:+ oldList :=
-  ⟨old_kind ((own_events (ds := [.budget 0 0]) (es := oldEvs) 0).2.1 _ (h.mem (.head _))).1,
+  ⟨old_kind ((own_events (ds := oneHead) (es := oldEvs) 0).2.1 _ (h.mem (.head _))).1,
     (List.suffix_cons _ _).trans h⟩
 
 /-- A part of the list from some event on. -/
@@ -219,15 +226,16 @@ theorem old_beyond (k : Nat) : oldList.drop (k + 11) = [] := List.drop_eq_nil_of
 /-- An instruction of the text that has no event. -/
 theorem old_silent {n pc : Nat} {t t' : TCtl} {i : Instr} {f : Nat → Nat → Nat} (h1 : oldCode.instr pc = some i)
     (h2 : Silent oldX f 0 n t i t') :
-    pc = 1 ∧ i = .take 0 0 ∨ pc = 2 ∧ i = .msgPayload 1 0 ∨ pc = 3 ∧ i = .take 1 0 := by
-  match pc, h1 with
-  | 0, h1 => cases h1
-  | 1, h1 => cases h1; exact .inl ⟨rfl, rfl⟩
-  | 2, h1 => cases h1; exact .inr (.inl ⟨rfl, rfl⟩)
-  | 3, h1 => cases h1; exact .inr (.inr ⟨rfl, rfl⟩)
+    pc = 26 ∧ i = .take 0 0 ∨ pc = 27 ∧ i = .msgPayload 1 0 ∨ pc = 28 ∧ i = .take 1 0 := by
+  obtain ⟨n, rfl, h6⟩ := old_at h1
+  clear h1
+  match n, h6 with
+  | 0, h1 => cases h1; exact .inl ⟨rfl, rfl⟩
+  | 1, h1 => cases h1; exact .inr (.inl ⟨rfl, rfl⟩)
+  | 2, h1 => cases h1; exact .inr (.inr ⟨rfl, rfl⟩)
+  | 3, h1 => cases h1; cases h2
   | 4, h1 => cases h1; cases h2
-  | 5, h1 => cases h1; cases h2
-  | _ + 6, h1 => cases h1
+  | _ + 5, h1 => cases h1
 
 /-- A take moves on by one, leaves the registers, and does not show the first answer behind the second. -/
 theorem old_take {n : Nat} {t t' : TCtl} {m : Reg} {f : Nat → Nat → Nat} (h : Silent oldX f 0 n t (.take m 0) t') :
@@ -274,8 +282,8 @@ theorem Nears.silent {hw : Hw} {t t' : TCtl} {tk : Nat → Option Nat} {i : Inst
   have a := g.tick
   have b := g.touch
   rw [h0] at a b
-  have a : ticks evs + t.pc = 5 := a
-  have b : touches evs + t.pc = 5 := b
+  have a : ticks evs + t.pc = 30 := a
+  have b : touches evs + t.pc = 30 := b
   have due : dueTick (some p) = 1 := by show (if p.ticked then 0 else 1) = 1; rw [hp]; rfl
   have asks : ∀ {m : Reg} (r : Option Nat), t.reg 0 = 0 ∨ (if 0 = t.reg 0 then r else tk 0) = none := fun r => by
     by_cases h : 0 = t.reg 0
@@ -283,37 +291,37 @@ theorem Nears.silent {hw : Hw} {t t' : TCtl} {tk : Nat → Option Nat} {i : Inst
     · rw [if_neg h]; exact .inr (g.asks.resolve_left fun h' => h h'.symm)
   rcases old_silent h1 h2 with ⟨hc, rfl⟩ | ⟨hc, rfl⟩ | ⟨hc, rfl⟩
   · obtain ⟨h3, h4, -⟩ := old_take h2
-    have h3 : t'.pc = 2 := h3.trans (congrArg (· + 1) hc)
+    have h3 : t'.pc = 27 := h3.trans (congrArg (· + 1) hc)
     refine ⟨g.tail, ?_, ?_, ?_, fun h => ?_, fun h => ?_⟩
-    · show ticks evs + t'.pc = 5 + dueTick (some p); omega
-    · show touches evs + t'.pc = 5 + 1; omega
+    · show ticks evs + t'.pc = 30 + dueTick (some p); omega
+    · show touches evs + t'.pc = 30 + 1; omega
     · show t'.reg 0 = 0 ∨ _
       rw [h4]; exact asks (m := 0) _
-    · have h : t'.pc = 4 := h
+    · have h : t'.pc = 29 := h
       omega
-    · have h : 5 ≤ t'.pc := h
+    · have h : 30 ≤ t'.pc := h
       omega
   · cases h2
     refine ⟨g.tail, ?_, ?_, g.asks, fun h => ?_, fun h => ?_⟩
-    · show ticks evs + (t.pc + 1) = 5 + dueTick (some p); omega
-    · show touches evs + (t.pc + 1) = 5 + 1; omega
-    · have h : t.pc + 1 = 4 := h
+    · show ticks evs + (t.pc + 1) = 30 + dueTick (some p); omega
+    · show touches evs + (t.pc + 1) = 30 + 1; omega
+    · have h : t.pc + 1 = 29 := h
       omega
-    · have h : 5 ≤ t.pc + 1 := h
+    · have h : 30 ≤ t.pc + 1 := h
       omega
   · obtain ⟨h3, h4, h5⟩ := old_take h2
-    have h3 : t'.pc = 4 := h3.trans (congrArg (· + 1) hc)
+    have h3 : t'.pc = 29 := h3.trans (congrArg (· + 1) hc)
     have hn := old_second g.tail (by omega) (by omega) (old_ticks h2)
     refine ⟨g.tail, ?_, ?_, ?_, fun _ => ?_, fun h => ?_⟩
-    · show ticks evs + t'.pc = 5 + dueTick (some p); omega
-    · show touches evs + t'.pc = 5 + 1; omega
+    · show ticks evs + t'.pc = 30 + dueTick (some p); omega
+    · show touches evs + t'.pc = 30 + 1; omega
     · show t'.reg 0 = 0 ∨ _
       rw [h4]; exact asks (m := 1) _
     · show (if 0 = t.reg 0 then (t'.msg 1).map Prod.fst else tk 0) ≠ some 0
       by_cases h : 0 = t.reg 0
       · rw [if_pos h]; exact h5 hn h.symm
       · rw [if_neg h, g.asks.resolve_left fun h' => h h'.symm]; nofun
-    · have h : 5 ≤ t'.pc := h
+    · have h : 30 ≤ t'.pc := h
       omega
 
 /-- Behind the send there is no send. -/
@@ -338,21 +346,22 @@ theorem Nears.emit {hw : Hw} {t t' : TCtl} {tk : Nat → Option Nat} {i : Instr}
   have b := g.touch
   rw [h0] at a b
   have due : dueTick (some p) = 1 := by show (if p.ticked then 0 else 1) = 1; rw [hp]; rfl
-  have hc : t.pc = 4 ∧ i = .send 0 1 0 0 false none := by
+  have hc : t.pc = 29 ∧ i = .send 0 1 0 0 false none := by
     generalize t.pc = pc at h1
-    match pc, h1 with
-    | 0, h1 => cases h1
-    | 1, h1 | 2, h1 | 3, h1 | 5, h1 => cases h1; cases h2
-    | 4, h1 => cases h1; exact ⟨rfl, rfl⟩
-    | _ + 6, h1 => cases h1
+    obtain ⟨n, rfl, h6⟩ := old_at h1
+    clear h1
+    match n, h6 with
+    | 0, h1 | 1, h1 | 2, h1 | 4, h1 => cases h1; cases h2
+    | 3, h1 => cases h1; exact ⟨rfl, rfl⟩
+    | _ + 5, h1 => cases h1
   obtain ⟨hc, rfl⟩ := hc
   cases h2
-  have a : ticks evs + t.pc = 5 := a
-  have b : touches evs + t.pc = 5 := b
+  have a : ticks evs + t.pc = 30 := a
+  have b : touches evs + t.pc = 30 := b
   refine ⟨(old_head g.tail).2, ?_, ?_, g.asks, fun h => ?_, fun _ => old_sent g.tail ⟨_, _, _, _, _, rfl⟩⟩
-  · show ticks evs + (t.pc + 1) = 5 + dueTick (some p); omega
-  · show touches evs + (t.pc + 1) = 5 + 1; omega
-  · have h : t.pc + 1 = 4 := h
+  · show ticks evs + (t.pc + 1) = 30 + dueTick (some p); omega
+  · show touches evs + (t.pc + 1) = 30 + 1; omega
+  · have h : t.pc + 1 = 29 := h
     omega
 
 /-- So it stays along every way through the run. -/
@@ -370,10 +379,10 @@ theorem Nears.along {hw : Hw} {t u : TCtl} {tk tk' : Nat → Option Nat} {evs re
     refine on (ih ⟨(old_head g.tail).2, ?_, ?_, g.asks, g.late, fun h h' => g.gone h (.tail _ h')⟩)
     · have a := g.tick
       rw [h0, ticks_tick] at a
-      have a : ticks evs + 1 + t.pc = 5 + if p.ticked then 0 else 1 := a
+      have a : ticks evs + 1 + t.pc = 30 + if p.ticked then 0 else 1 := a
       rw [h1] at a
-      have a : ticks evs + 1 + t.pc = 5 + 1 := a
-      show ticks evs + t.pc = 5 + 0
+      have a : ticks evs + 1 + t.pc = 30 + 1 := a
+      show ticks evs + t.pc = 30 + 0
       omega
     · have a := g.touch
       rw [h0] at a
@@ -382,13 +391,13 @@ theorem Nears.along {hw : Hw} {t u : TCtl} {tk tk' : Nat → Option Nat} {evs re
     refine on (ih ⟨(old_head g.tail).2, ?_, ?_, g.asks, g.late, fun h h' => g.gone h (.tail _ h')⟩)
     · have a := g.tick
       rw [h0] at a
-      have a : ticks evs + t.pc = 5 + if p.ticked then 0 else 1 := a
+      have a : ticks evs + t.pc = 30 + if p.ticked then 0 else 1 := a
       rw [h1] at a
       exact a
     · have a := g.touch
       rw [h0, touches_touch] at a
-      have a : touches evs + 1 + t.pc = 5 + 1 := a
-      show touches evs + t.pc = 5 + 0
+      have a : touches evs + 1 + t.pc = 30 + 1 := a
+      show touches evs + t.pc = 30 + 0
       omega
   | answer _ ih =>
     exact on (ih ⟨(old_head g.tail).2, g.tick, g.touch, g.asks, g.late, fun h h' => g.gone h (.tail _ h')⟩)
@@ -399,7 +408,7 @@ theorem Nears.along {hw : Hw} {t u : TCtl} {tk tk' : Nat → Option Nat} {evs re
 theorem old_replaced {hw : Hw} {t u : TCtl} {tk : Nat → Option Nat} {rest : List (Nat × Axiomatic.Ev)}
     (h0 : RestartTCtlOk oldCode 0 t) (h : TakenVisitsB oldX oldCode hw 0 t (fun _ => none) oldList u tk rest)
     (h1 : ∀ p ∈ rest, 8 ≤ p.1) (h2 : ∀ p ∈ oldList, p ∉ rest → p.1 < 8) : tk 0 ≠ some 0 := by
-  have start : t.pc = 1 ∧ t.owed = none := by
+  have start : t.pc = 26 ∧ t.owed = none := by
     rcases h0 with h0 | rfl
     · exact ⟨h0.1, h0.2.2.2⟩
     · exact ⟨rfl, rfl⟩
@@ -417,28 +426,29 @@ theorem old_replaced {hw : Hw} {t u : TCtl} {tk : Nat → Option Nat} {rest : Li
       exact absurd (h2 (8, oldSend) (List.mem_of_getElem? (i := 8) rfl) (by rw [old_beyond]; nofun)) (Nat.lt_irrefl _)
   subst hr
   have a := g.touch
-  have a : 1 + u.pc = 5 + dueTouch u.owed := a
+  have a : 1 + u.pc = 30 + dueTouch u.owed := a
   refine g.late ?_
-  have : ¬ 5 ≤ u.pc := fun h => g.gone h (.head _)
+  have : ¬ 30 ≤ u.pc := fun h => g.gone h (.head _)
   omega
 
 /-- **The answer a message rests on is current**, a leg of B alone: the text takes two answers and sends the first. -/
-theorem answers_brokenB : ∃ p h, ¬ stage.accepts p ∧ WellFormedText p ∧ stage.rowsHold p h ∧ h.faults = false ∧
-    h.cpuFaults = false ∧ ¬ AnswersCurrentB (stage.execsB p h) (stage.code p) h (stage.decl p).outside := by
-  have P : Unrowed [.budget 0 0] oldText := unrowed_of rfl
-  have H := shaky_plain (refText [.budget 0 0] oldText) false
-  refine ⟨_, _, P.no, P.well, P.shaky false, rfl, rfl, fun h => ?_⟩
-  have code : stage.code (refText [.budget 0 0] oldText) = oldCode := P.solo.code
+theorem answers_brokenB : ∃ p h, RefusedOn stage p h ∧
+    ¬ AnswersCurrentB (stage.execsB p h) (stage.code p) h (stage.decl p).outside := by
+  have F := full_of (ds := oneHead) (ss := oldText) rfl
+  have S := F.solo
+  have H := refHw_steady (refText oneHead oldText) false
+  refine ⟨_, _, F.refused false, fun h => ?_⟩
+  have code : stage.code (refText oneHead oldText) = oldCode := S.code
   rw [code] at h
-  obtain ⟨su, h1, h2⟩ := old_visits H (stage.decl (refText [.budget 0 0] oldText)).outside
+  obtain ⟨su, h1, h2⟩ := old_visits H (stage.decl (refText oneHead oldText)).outside
     (.start (TCtl.init oldCode 0).lab (TCtl.init oldCode 0).capLab)
-  have h3 := h.1 _ (old_runs P) 0 _ _ _ _ _ _ _ _ 0 _ P.solo.inside (own_events 0) (.inr rfl) h1 rfl rfl
+  have h3 := h.1 _ (old_runs S) 0 _ _ _ _ _ _ _ _ 0 _ S.inside (own_events 0) (.inr rfl) h1 rfl rfl
     (.send 0 1 0 0 false none none rfl) 0 ?_
   · rcases h3 with h3 | ⟨c', msg, h3, h4⟩
     · cases h3
     · cases h3
       rcases h4 with ⟨h4, -⟩ | ⟨-, -, evs, t0, u, rest, tk, h5, h6, h7, h8, h9, h10⟩
-      · rw [P.solo.inside] at h4; cases h4
+      · rw [S.inside] at h4; cases h4
       · cases events_unique listX_wf h5 (own_events 0)
         exact old_replaced h6 h7 h8 h9 h10
   · show 0 ∈ (su.at oldCtl.pc).inAns (.send 0 1 0 0 false none)

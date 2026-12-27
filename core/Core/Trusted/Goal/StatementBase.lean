@@ -132,11 +132,35 @@ def ForcedRowsBut28 (M : CodeModel) (p : String) : Prop :=
 def ForcedRows (M : CodeModel) (p : String) : Prop :=
   ForcedClock28 M p ∧ ForcedRowsBut28 M p
 
+/-- The rows every accepted text selects, whatever it holds. -/
+def alwaysRows : List Nat := [7, 18, 19, 24, 25, 26, 27, 29, 30, 31]
+
+/-- The text `p` selects every row an accepted text of its shape must. The refuters below ask it of their texts: the
+    hardware then keeps to these rows (`rowsHold` on A and B, `hwOkS` on S), every declared party to the cells open to
+    it (row `32 * c`), and what breaks a leg is the text, not hardware no accepted text runs on. On S row 19 is the
+    fair scheduler that `S.Progresses` and `S.SharesKept` assume and row 31 the contract's `zeroesMaps`. -/
+def Selects (M : CodeModel) (p : String) : Prop := (∀ i ∈ alwaysRows, i ∈ M.rowsOf p) ∧ ForcedRows M p
+
+/-- A refused well-formed text on hardware its rows admit and no fault of memory disturbs. -/
+def RefusedOn (M : CodeModel) (p : String) (h : Hw) : Prop :=
+  ¬ M.accepts p ∧ WellFormedText p ∧ Selects M p ∧ M.rowsHold p h ∧ h.faults = false
+
 /-- `ForcedRows` without the durable component: the row-11 pin's bundle (the pin states the durable region and that row
     8 is absent itself). -/
 def ForcedRowsBut11 (M : CodeModel) (p : String) : Prop :=
   ForcedClock28 M p ∧ ForcedSession20 M p ∧ ForcedFault3 M p ∧ ForcedRandom17 M p ∧ ForcedGuess17 M p ∧ ForcedCrypto M p
     ∧ ForcedSecret M p ∧ ForcedOutside M p ∧ ForcedDevices M p ∧ ForcedBounded4 M p
+
+/-- `ForcedRows` without row 9. -/
+def ForcedRowsBut9 (M : CodeModel) (p : String) : Prop :=
+  ForcedClock28 M p ∧ ForcedSession20 M p ∧ ForcedFault3 M p ∧ ForcedRandom17 M p ∧ ForcedGuess17 M p ∧ ForcedCrypto M p
+    ∧ ForcedSecret M p ∧ ForcedOutside M p ∧ ForcedBounded4 M p ∧ ForcedDurable M p ∧
+    ((devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
+      13 ∈ rowsOfText p ∧ 21 ∈ rowsOfText p ∧ 22 ∈ rowsOfText p)
+
+/-- `Selects` without row 9, for the one leg whose refuter needs a machine that is not multi-copy atomic. -/
+def SelectsBut9 (M : CodeModel) (p : String) : Prop :=
+  (∀ i ∈ alwaysRows, i ∈ M.rowsOf p) ∧ ForcedRowsBut9 M p
 
 /-- `ForcedRows` without the two row-17 components: the row-17 pin's bundle. -/
 def ForcedRowsBut17 (M : CodeModel) (p : String) : Prop :=

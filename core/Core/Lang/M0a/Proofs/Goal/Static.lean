@@ -107,12 +107,19 @@ theorem goal_row7 : ∀ p, M.accepts p → 7 ∈ M.rowsOf p := goal_row M ha (me
 theorem goal_row18 : ∀ p, M.accepts p → 18 ∈ M.rowsOf p := goal_row M ha (mem_named (by omega))
 theorem goal_row29 : ∀ p, M.accepts p → 29 ∈ M.rowsOf p := goal_row M ha (.inr (.inl rfl))
 theorem goal_row30 : ∀ p, M.accepts p → 30 ∈ M.rowsOf p := goal_row M ha (.inr (.inr rfl))
-theorem goal_row19 : ∀ p, M.accepts p → 19 ∈ M.rowsOf p := goal_row M ha (mem_named (by omega))
 theorem goal_row24 : ∀ p, M.accepts p → 24 ∈ M.rowsOf p := goal_row M ha (mem_named (by omega))
 theorem goal_row25 : ∀ p, M.accepts p → 25 ∈ M.rowsOf p := goal_row M ha (mem_named (by omega))
 theorem goal_row26 : ∀ p, M.accepts p → 26 ∈ M.rowsOf p := goal_row M ha (mem_named (by omega))
 theorem goal_row27 : ∀ p, M.accepts p → 27 ∈ M.rowsOf p := goal_row M ha (mem_named (by omega))
 theorem goal_row31 : ∀ p, M.accepts p → 31 ∈ M.rowsOf p := goal_row M ha (mem_named (by omega))
+
+/-- The rows every accepted text selects. -/
+theorem goal_always : ∀ p, M.accepts p → ∀ i ∈ alwaysRows, i ∈ M.rowsOf p := by
+  intro p h i hi
+  simp only [alwaysRows, List.mem_cons, List.not_mem_nil, or_false] at hi
+  refine goal_row M ha ?_ p h
+  rcases hi with hi | hi | hi | hi | hi | hi | hi | hi | hi | hi
+  all_goals first | exact .inr (.inl hi) | exact .inr (.inr hi) | exact mem_named (by omega)
 
 theorem goal_noFaults : ∀ p, M.accepts p → (M.decl p).faults = none → 3 ∈ M.rowsOf p :=
   fun p h _ => goal_row M ha (mem_named (by omega)) p h
@@ -143,22 +150,22 @@ variable (he : ∀ t, M.elaborate t = elaborateText t)
 include he
 
 theorem goal_clockRow : ∀ p, M.accepts p → (∃ pc r, (M.code p).instr pc = some (.clock r)) → 28 ∈ M.rowsOf p :=
-  (static_conjuncts M ha he).2.2.2.2.2.2.2.1
+  (static_conjuncts M ha he).2.2.2.2.1
 
 theorem goal_session : ∀ p, M.accepts p → (∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) →
     20 ∈ M.rowsOf p :=
-  (static_conjuncts M ha he).2.2.2.2.2.2.2.2.2.2.1
+  (static_conjuncts M ha he).2.2.2.2.2.2.1
 
 theorem goal_bounds : ∀ p, M.accepts p →
     ((∃ c n, (M.decl p).budget c = some n) ∨ (∃ l n, (M.decl p).holdLimit l = some n)) →
     ∃ m, 32 * m + 4 ∈ M.rowsOf p :=
-  (static_conjuncts M ha he).2.2.2.2.2.2.2.2.2.2.2.2.1
+  (static_conjuncts M ha he).2.2.2.2.2.2.2.2.1
 
 theorem goal_randomRow : ∀ p, M.accepts p → (∃ q, (M.decl p).random q ≠ []) → 17 ∈ M.rowsOf p :=
-  (static_conjuncts M ha he).2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  (static_conjuncts M ha he).2.2.2.2.2.2.2.2.2.1
 
 theorem goal_guessRow : ∀ p, M.accepts p → (∃ q a b k, (M.decl p).guess q = some (a, b, k)) → 17 ∈ M.rowsOf p :=
-  (static_conjuncts M ha he).2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  (static_conjuncts M ha he).2.2.2.2.2.2.2.2.2.2.1
 
 theorem goal_keyRows : ∀ p, M.accepts p →
     ((∃ pc r k d pu, (M.code p).instr pc = some (.mac r k d pu)) ∨
@@ -168,7 +175,7 @@ theorem goal_keyRows : ∀ p, M.accepts p →
       ∃ pc k st sz lb pu ly ex, (M.code p).instr pc =
         some (.allocS k st sz lb 1 pu ly ex)) →
     TimingStated p ∧ 10 ∈ M.rowsOf p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ 23 ∈ M.rowsOf p ∧ FrequencyStated p :=
-  (static_conjuncts M ha he).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  (static_conjuncts M ha he).2.2.2.2.2.2.2.2.2.2.2.1
 
 theorem goal_secretRows : ∀ p, M.accepts p →
     ((∃ q, labelOfText p q ≠ 0) ∨
@@ -185,7 +192,7 @@ theorem goal_secretRows : ∀ p, M.accepts p →
       (∃ pc q pl lb ch rel au, (M.code p).instr pc = some (.send q pl lb ch rel au) ∧ lb ≠ 0) ∨
       ∃ pc r a b, (M.code p).instr pc = some (.ctEq r a b)) →
     TimingStated p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ osOfText p = 1 ∧ FrequencyStated p :=
-  (static_conjuncts M ha he).2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  (static_conjuncts M ha he).2.2.2.2.2.2.2.2.2.2.2.2.1
 
 end model
 

@@ -22,11 +22,22 @@ structure Unrowed (ds : List DeclLine) (ss : List Stmt) : Prop where
   rows : rowsOfText (refText ds ss) = [29, 30]
   solo : Solo ds ss
 
-theorem unrowed_of (ht : testText ds ss = true) : Unrowed ds ss := by
-  obtain ⟨h1, h2, h3, h4⟩ := testText_iff ht
-  refine ⟨fun h => ?_, refText_well h1, ?_, solo_of h1 h2⟩
+/-- What makes a text of one context a refused one that selects no row. -/
+def bareText (ds : List DeclLine) (ss : List Stmt) : Bool :=
+  refOk ds ss && soloOk ds && (ds.all fun d => match d with
+    | .row _ | .constTime _ | .isolated _ => false
+    | _ => true) && ss.any fun s => !(stmtOperands s).isEmpty
+
+theorem unrowed_of (ht : bareText ds ss = true) : Unrowed ds ss := by
+  have h1 := Bool.and_eq_true_iff.mp ht
+  have h2 := Bool.and_eq_true_iff.mp h1.1
+  obtain ⟨h5, h6⟩ := Bool.and_eq_true_iff.mp h2.1
+  obtain ⟨s, hs, h4⟩ := List.any_eq_true.mp h1.2
+  have h3 := h2.2
+  have h1 := h5
+  refine ⟨fun h => ?_, refText_well h1, ?_, solo_of h1 h6⟩
   · have h : accepts (refText ds ss) = true := h
-    rw [h4] at h
+    rw [refText_refused h1 hs fun h7 => by rw [h7] at h4; cases h4] at h
     cases h
   · unfold rowsOfText
     rw [(readable_of h1).declLines]

@@ -21,7 +21,7 @@ local macro "field" S:term : tactic =>
   `(tactic| (unfold CodeModel.decl Decl.ofText; dsimp only; rw [($S).lines]; rfl))
 
 /-- The hardware on which a party nobody declared may set a register. -/
-abbrev unruledHw (p : String) : Hw := { shakyHw p false with noUndeclaredAccess := false }
+noncomputable abbrev unruledHw (p : String) : Hw := { shakyHw p false with noUndeclaredAccess := false }
 
 theorem Unrowed.loose (P : Unrowed ds ss) : stage.rowsHold (refText ds ss) (unruledHw (refText ds ss)) := by
   refine ⟨fun i hi => ?_, ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl⟩

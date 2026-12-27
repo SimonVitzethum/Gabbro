@@ -63,12 +63,9 @@ theorem race_apart (S : Solo twinHead twinText) {o : Ctx → Bool} (h0 : o 0 = f
     rw [wordIn_renamed, ha', hb'] at h3
     cases h3
 
-/-- What both refuters say of their text and hardware: it selects what an accepted text must, no party is outside, no
-    device runs, and nothing crashes or faults. -/
+/-- What both refuters say: a refused text on quiet hardware breaks the leg. -/
 def Raced (E : String → Hw → Execution → Prop) : Prop :=
-  ∃ p h, ¬ stage.accepts p ∧ WellFormedText p ∧ (∀ i ∈ steadyRows, i ∈ stage.rowsOf p) ∧ ForcedRows stage p ∧
-    stage.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ h.freshRandom = true ∧ h.crashes = false ∧
-    (stage.decl p).deterministic = true ∧ (∀ c, (stage.decl p).outside c = false) ∧
+  ∃ p h, RefusedOn stage p h ∧ h.freshRandom = true ∧ (stage.decl p).deterministic = true ∧
     ¬ DeterministicRuns (InEnvelopeB (stage.decl p) (E p h)) (stage.decl p).outside
 
 theorem raced_of {E : String → Hw → Execution → Prop}
@@ -86,20 +83,20 @@ theorem raced_of {E : String → Hw → Execution → Prop}
   have he : ∀ es, TwinRun es → InEnvelopeB (stage.decl (refText twinHead twinText))
       (E (refText twinHead twinText) twinHw) (readOf twinHead es) := fun es r =>
     ⟨hE S es r, fun _ _ h => nomatch hf.symm.trans h⟩
-  refine ⟨_, twinHw, F.pin.no, F.pin.well, F.steady, F.forced, F.holds, rfl, rfl, rfl, rfl, hd, ho, fun h => ?_⟩
+  refine ⟨_, twinHw, ⟨F.pin.no, F.pin.well, ⟨F.steady, F.forced⟩, F.holds, rfl⟩, rfl, hd, fun h => ?_⟩
   obtain ⟨θ, _, h5⟩ := h _ _ (he es r) (he es' r') 0 hi
   obtain ⟨fs, fs', h6, h7, h8⟩ := hn θ
   exact h8 (h5 0 _ _ h6 h7).1
 
 /-- On machine A. -/
-theorem raced_A : Raced stage.execsA :=
+theorem race_breaks_A : Raced stage.execsA :=
   raced_of fun S es r => by
     obtain ⟨u, r⟩ := r.1
     refine ⟨es, u, by rw [S.init]; exact r.run, ?_⟩
     rw [S.start, S.dom, S.durable]
 
 /-- On machine B. -/
-theorem raced_B : Raced stage.execsB :=
+theorem race_breaks_B : Raced stage.execsB :=
   raced_of fun S es r => by
     obtain ⟨⟨u, r⟩, c1, c2⟩ := r
     have h9 := AB.coupled_fit (hw := twinHw) stage (p := refText twinHead twinText) rfl
@@ -107,17 +104,5 @@ theorem raced_B : Raced stage.execsB :=
       (by rw [S.dom, S.durable]; exact c2)
     rw [S.dom, S.durable] at h9
     exact h9
-
-theorem race_breaks_A : ∃ p h, ¬ stage.accepts p ∧ WellFormedText p ∧ stage.rowsHold p h ∧
-    (stage.decl p).deterministic = true ∧ h.cpuFaults = false ∧
-    ¬ DeterministicRuns (InEnvelopeB (stage.decl p) (stage.execsA p h)) (stage.decl p).outside :=
-  have ⟨p, h, a, b, _, _, c, _, d, _, _, e, _, f⟩ := raced_A
-  ⟨p, h, a, b, c, e, d, f⟩
-
-theorem race_breaks_B : ∃ p h, ¬ stage.accepts p ∧ WellFormedText p ∧ stage.rowsHold p h ∧
-    (stage.decl p).deterministic = true ∧ h.cpuFaults = false ∧
-    ¬ DeterministicRuns (InEnvelopeB (stage.decl p) (stage.execsB p h)) (stage.decl p).outside :=
-  have ⟨p, h, a, b, _, _, c, _, d, _, _, e, _, f⟩ := raced_B
-  ⟨p, h, a, b, c, e, d, f⟩
 
 end Gabbro.Core.Lang.M0a

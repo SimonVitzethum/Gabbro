@@ -108,12 +108,11 @@ theorem legs_of (M : CodeModel)
   have guaranteesB := goal_B M ha he
   have guaranteesBFree := goal_BFrom M ha he
   exact ⟨goal_declsWellFormed M ha, goal_wellFormed M ha, goal_strip M ha, goal_admissibleStart M,
-    goal_loader M hload, goal_elaborate M he, goal_row7 M ha, goal_row18 M ha, goal_row29 M ha, goal_row30 M ha,
-    goal_clockRow M ha he, goal_row19 M ha, goal_durable M ha, goal_session M ha he, goal_noFaults M ha,
+    goal_loader M hload, goal_elaborate M he, goal_always M ha,
+    goal_clockRow M ha he, goal_durable M ha, goal_session M ha he, goal_noFaults M ha,
     goal_bounds M ha he, goal_randomRow M ha he, goal_guessRow M ha he, goal_keyRows M ha he, goal_secretRows M ha he,
-    goal_confined M ha, goal_parties M ha, goal_row24 M ha, goal_row25 M ha, goal_row26 M ha, goal_row27 M ha,
-    goal_row31 M ha, guaranteesA, guaranteesAFree, guaranteesB, guaranteesBFree, ⟨goal_coupling M ha he guaranteesA,
-      goal_couplingFree M ha he guaranteesAFree⟩,
+    goal_confined M ha, goal_parties M ha, guaranteesA, guaranteesAFree, guaranteesB, guaranteesBFree,
+    ⟨goal_coupling M ha he guaranteesA, goal_couplingFree M ha he guaranteesAFree⟩,
     goal_secure M he ha guaranteesA, goal_secureFree M he ha guaranteesAFree,
     goal_refines M ha guaranteesA guaranteesAFree guaranteesB guaranteesBFree, goal_progressA M ha he,
     goal_continues M ha he, goal_progressB M ha he, goal_progressFree M ha he, goal_scOnlyB M ha he,

@@ -18,7 +18,8 @@ open Gabbro.Core.Ref Gabbro.Core.Goal Gabbro.Core.Axiomatic
 
 /-- An event a run of the texts below may show. -/
 def homely : Axiomatic.Ev → Bool
-  | .alloc .. | .allocFail .. | .spawn .. | .spawnFail .. | .share .. | .tick .. | .touch .. => true
+  | .alloc .. | .allocFail .. | .spawn .. | .spawnFail .. | .share .. | .tick .. | .touch ..
+  | .send .. | .crypto .. => true
   | .access _ e _ _ => e.exch == none
   | _ => false
 

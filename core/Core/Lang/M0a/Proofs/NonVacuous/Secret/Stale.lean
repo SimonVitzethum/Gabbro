@@ -21,8 +21,8 @@ def staleTouch : Instr → Touch → Nat
   | _, _ => 0
 
 /-- Hardware with stale quotients, which otherwise speculates along the code only. -/
-def staleHw (p : String) : Hw :=
-  { refHw p false false with divStaleSafe := false, specWindow := 1, touch := fun _ i t => staleTouch i t }
+noncomputable def staleHw (p : String) : Hw :=
+  { refHw p false with divStaleSafe := false, specWindow := 1, touch := fun _ i t => staleTouch i t }
 
 theorem staleHw_spies (p : String) : SpyHw (staleHw p) :=
   ⟨rfl, rfl, fun _ i _ h => (by cases i <;> first | rfl | exact absurd rfl (h _ _ _ _)), rfl,
@@ -36,13 +36,28 @@ theorem Spied.divides (S : Solo spyHead spyText) {h : Hw} {es tl : List (Option 
   rw [S.instr, R.pc]
   rfl
 
+/-- Such a division runs transiently with what register `3` of the context holds, for every program: the numbers of the
+    text stay unread. -/
+theorem stale_step {code : Code} {decl : Decl} {p : String} {u : CSys} (h1 : ¬ CodeFinal decl u)
+    (h2 : decl.outside 0 = false) (h3 : u.ref.started 0 = true) (h4 : u.ref.ended 0 = false)
+    (h5 : code.instr (u.ctl 0).pc = some spyDiv) : ∃ w ds v, CStep code decl (staleHw p) u
+      (some (.spec 0 (u.ctl 0).pc 1 ((staleHw p).timingCell (u.ref.dom 0)) w [.divStale (some 0) 3] ds)) v :=
+  ⟨_, _, _, .spec h1 h2 h3 h4 rfl (Nat.le_refl 1) (.inl (.divStale (some 0) 3 h5 (.inl rfl) (.inr (.inr rfl)) rfl rfl
+    .stop))⟩
+
 /-- The transient run: the division with what register `3` of the context holds. -/
 theorem Spied.stale (S : Solo spyHead spyText) {p : String} {es tl : List (Option CEv)} {u : CSys}
     (R : Spied (staleHw p) es tl u) : ∃ w ds v, stage.step (refText spyHead spyText) (staleHw p) u
       (some (.spec 0 (u.ctl 0).pc 1 ((staleHw p).timingCell (u.ref.dom 0)) w [.divStale (some 0) 3] ds)) v :=
-  ⟨_, _, _, .spec (fun hf => by have h1 := R.alive.2; rw [hf 0 R.alive.1 S.inside] at h1; cases h1) S.inside R.alive.1
-    R.alive.2 rfl (Nat.le_refl 1) (.inl (.divStale (some 0) 3 (R.divides S) (.inl rfl) (.inr (.inr rfl)) rfl rfl
-      .stop))⟩
+  stale_step (fun hf => by have h1 := R.alive.2; rw [hf 0 R.alive.1 S.inside] at h1; cases h1) S.inside R.alive.1
+    R.alive.2 (R.divides S)
+
+/-- The register file of a context that is not outside is its own. -/
+theorem regOf_own {decl : Decl} {u : CSys} (h : decl.outside 0 = false) (r : Reg) :
+    (u.ref.withRegs decl u.ctl).regOf 0 r = ((u.ctl 0).reg r, (u.ctl 0).lab r) := by
+  show (if decl.outside 0 = true then _ else _) = _
+  rw [h]
+  rfl
 
 /-- A quotient of `1` leaves another trace than one of `0`. -/
 theorem stale_differs {f : Nat → Nat} {x : Nat} (hx : x = 1) (hf : ∀ v, f v = v % 2 ^ 64) : f x ≠ f 0 := by
@@ -55,6 +70,14 @@ theorem reaches_of_by {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop
   induction h with
   | refl => exact .refl _
   | cons e h1 _ ih => exact .cons e h1 ih
+
+/-- The quotient shows in the trace of the division, whatever its label. -/
+theorem stale_trace {p : String} {u : CSys} {q : Nat × Nat} (h : q.1 = 1) {w lb : Nat} :
+    (staleHw p).touch w (.arith .div 5 4 1) (touchOf u.ref (u.ctl 0) ((u.ctl 0).set 5 q.1 lb).next
+      (.arith .div 5 4 1)) ≠
+    (staleHw p).touch w (.arith .div 5 4 1) (touchOf u.ref (u.ctl 0) ((u.ctl 0).set 5 0 lb).next
+      (.arith .div 5 4 1)) :=
+  stale_differs (f := fun x => x % 2 ^ 64) h fun _ => rfl
 
 /-- A stale quotient above the level of the observer occurs in a run of A, on hardware on which noninterference over A
     fails. -/
@@ -74,25 +97,18 @@ theorem stale_onA : ∃ p h ℓ s t c pc n cell w sc ds c' rr o r a b, h.divStal
         (joinLabel (joinLabel ((s.ctl c).lab a) ((s.ctl c).lab b)) (s.ctl c).ctlLab))).next)
       (.arith o r a b)) ∧
     timeKept p h ∧ ¬ stage.SecureA p h ℓ := by
-  obtain ⟨h1, h2, h3, h4⟩ := testText_iff spy_ok
-  have S := solo_of h1 h2
+  have S := spy_full.solo
   obtain ⟨es, u, R⟩ := spied S (staleHw_spies (refText spyHead spyText))
   replace R := R [] (.inl rfl)
   obtain ⟨w, ds, v, h5⟩ := R.stale S
-  have h6 : (u.ref.withRegs (stage.decl (refText spyHead spyText)) u.ctl).regOf 0 3 =
-      ((u.ctl 0).reg 3, (u.ctl 0).lab 3) := by
-    show (if (stage.decl (refText spyHead spyText)).outside 0 = true then _ else _) = _
-    rw [S.inside]
-    rfl
+  have h6 := regOf_own (u := u) S.inside 3
   refine ⟨_, _, 0, u, v, 0, _, 1, _, w, _, ds, 0, 3, .div, 5, 4, 1, rfl, rfl, rfl, ?_, h5, R.divides S, .inl rfl,
     .head _, ⟨rfl, Nat.one_pos, rfl⟩, by rw [h6, R.reg.2]; exact Nat.one_pos,
     ?_,
     spy_time S _, (spy_leaks S (staleHw_spies _)).1⟩
   · rw [S.init]
     exact reaches_of_by R.run.run
-  · refine stale_differs (f := fun x => x % 2 ^ 64) ?_ fun _ => rfl
-    rw [h6]
-    exact R.reg.1
+  · exact stale_trace (by rw [h6]; exact R.reg.1)
 
 /-- A transient run behind a run of the text. -/
 theorem TestRun.spec {ds : List DeclLine} {ss : List Stmt} {h : Hw} {u₀ u v : CSys} {es : List (Option CEv)}
@@ -146,8 +162,7 @@ theorem stale_onB : ∃ p h ℓ x i c pc n cell w sc ds c' rr o r a b t t0a evsa
       (joinLabel (ts.lab rr) (joinLabel (joinLabel (t.lab a) (t.lab b)) t.ctlLab))).next)
       (.arith o r a b)) ∧
     timeKept p h ∧ ¬ stage.Secure p h ℓ (stage.execsB p) := by
-  obtain ⟨h1, h2, h3, h4⟩ := testText_iff spy_ok
-  have S := solo_of h1 h2
+  have S := spy_full.solo
   have H := staleHw_spies (refText spyHead spyText)
   obtain ⟨es, u, R₀⟩ := spied S H
   have R := R₀ [] (.inl rfl)

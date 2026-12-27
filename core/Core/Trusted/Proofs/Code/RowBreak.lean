@@ -142,7 +142,7 @@ theorem guarantees_until_row_break {M : CodeModel} (hG : GabbroLegs M) {p : Stri
     (hreach : ReachesBy (M.step p h) (M.init p) (pre ++ post) u) (hb : ∀ e ∈ pre, breaksRow e = false)
     (henv : WithinEnvelope (M.decl p) pre) :
     M.AGuarantees p h.unbroken (pre.filter fun e => !looks e) := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hA, -⟩ := hG
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hA, -⟩ := hG
   obtain ⟨w, hw⟩ := reachesBy_prefix pre hreach
   refine hA p h.unbroken ha hrows hcpu (reaches_unbroken hw hb) fun k pt hk => ?_
   obtain ⟨ls, hls, hin⟩ := henv k pt hk

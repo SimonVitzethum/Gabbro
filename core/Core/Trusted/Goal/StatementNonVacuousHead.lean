@@ -220,14 +220,12 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
     S.Runs (M.simage p) os hw tr ∧ tr.output (M.simage p) i k ch q v ∧
     (M.simage p).io.blind = true ∧ ¬ S.DeclaredRelease tr (M.simage p) i k ch ∧
     ¬ S.LFlows (tr.outLabel (M.simage p) i k) 0) ∧
-  (∀ j, j < (M.AList "" hwZero []).length → j ∉ aBuiltIn → ∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧
-    h.faults = false ∧ h.cpuFaults = false ∧ h.noUndeclaredAccess = true ∧ h.noRestore = true ∧ h.imageIntact = true ∧
+  (∀ j, j < (M.AList "" hwZero []).length → j ∉ aBuiltIn → ∃ p h, RefusedOn M p h ∧
     ∃ es u, ReachesBy (M.step p h) (M.init p) es u ∧ ¬ (M.AList p h es).getD j True) ∧
-  (∀ j, j < (M.BList "" hwZero (Execution.ofList [] fun _ => 0)).length → j ∉ bBuiltIn → ∃ p h, ¬ M.accepts p ∧
-    WellFormedText p ∧ M.rowsHold p h ∧ h.faults = false ∧ h.cpuFaults = false ∧ h.noUndeclaredAccess = true ∧
-    h.noRestore = true ∧ h.imageIntact = true ∧ ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD j True) ∧
+  (∀ j, j < (M.BList "" hwZero (Execution.ofList [] fun _ => 0)).length → j ∉ bBuiltIn → ∃ p h, RefusedOn M p h ∧
+    ∃ x, M.execsB p h x ∧ ¬ (M.BList p h x).getD j True) ∧
   (∀ j, j < (sRunList [] (M.simage "") S.shwZero (S.SState.start S.genericOs)).length → ∃ p os hw tr s, ¬ M.accepts p ∧
-    WellFormedText p ∧ M.hwOkS p hw ∧
+    WellFormedText p ∧ Selects M p ∧ M.hwOkS p hw ∧ hw.faults = false ∧
     S.OsOk (M.scontract p) os ∧ S.Runs (M.simage p) os hw tr ∧ S.SRun (M.simage p) os hw (S.SState.start os) tr s ∧
     S.OutsideKeeps tr (M.simage p) hw hw.confined ∧ ¬
       (sRunList tr (M.simage p) hw s).getD j True) ∧
@@ -243,7 +241,8 @@ def CodeModel.NonVacuousHead (M : CodeModel) : Prop :=
         false, false, fun _ => false, 4096,
           false, false, false, true, true, true, true, false, false, false, fun _ => false, false, true,
           false, false, false, fun _ => false, fun _ _ => false⟩).length →
-    ∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ M.hwOkS p hw ∧ S.OsOk (M.scontract p) os ∧
+    ∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ (j ≠ 11 → Selects M p) ∧ M.hwOkS p hw ∧ (j ≠ 12 → hw.faults = false) ∧
+      S.OsOk (M.scontract p) os ∧
       ¬ (sImageList (M.simage p) os hw).getD j True)
 
 end Gabbro.Core.Goal

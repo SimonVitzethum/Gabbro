@@ -37,8 +37,8 @@ def CodeModel.NonVacuous (M : CodeModel) : Prop :=
     29 ∈ rowsOfText p ∧ 31 ∈ rowsOfText p ∧ ForcedRowsBut17 M p) ∧
   -- The row-17 B refuter carries the probabilistic leg's gates (`rowsHold`, `cpuFaults = false`
   -- as the leg states them, and the refused well-formed text), so it breaks the leg as stated.
-  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ M.rowsHold p h ∧ h.cpuFaults = false ∧
-    h.freshRandom = false ∧ (∃ q, (M.decl p).random q ≠ []) ∧
+  (∃ p h, ¬ M.accepts p ∧ WellFormedText p ∧ (∀ i ∈ alwaysRows, i ∈ M.rowsOf p) ∧ ForcedRowsBut17 M p ∧
+    M.rowsHold p h ∧ h.faults = false ∧ h.freshRandom = false ∧ (∃ q, (M.decl p).random q ≠ []) ∧
     ¬ ProbGuaranteesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p) h.outsideTouches h.wall h.isolated
       h.freshRandom 0 (M.initDom p) (timeKept p h)) ∧
   (∃ p, ¬ M.accepts p ∧ WellFormedText p ∧ 19 ∉ rowsOfText p ∧ 7 ∈ rowsOfText p ∧ 18 ∈ rowsOfText p ∧

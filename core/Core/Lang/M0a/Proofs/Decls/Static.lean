@@ -80,12 +80,8 @@ theorem static_conjuncts :
     (∀ p, M.accepts p → DeclsWellFormed p) ∧
     (∀ p, M.accepts p → WellFormedText p) ∧
     (∀ p, M.accepts p → (stripText? 0 p.toList).isSome) ∧
-    (∀ p, M.accepts p → 7 ∈ M.rowsOf p) ∧
-    (∀ p, M.accepts p → 18 ∈ M.rowsOf p) ∧
-    (∀ p, M.accepts p → 29 ∈ M.rowsOf p) ∧
-    (∀ p, M.accepts p → 30 ∈ M.rowsOf p) ∧
+    (∀ p, M.accepts p → ∀ i ∈ alwaysRows, i ∈ M.rowsOf p) ∧
     (∀ p, M.accepts p → (∃ pc r, (M.code p).instr pc = some (.clock r)) → 28 ∈ M.rowsOf p) ∧
-    (∀ p, M.accepts p → 19 ∈ M.rowsOf p) ∧
     (∀ p, M.accepts p → durableOfText p ≠ none → 8 ∉ M.rowsOf p ∧ 11 ∈ M.rowsOf p) ∧
     (∀ p, M.accepts p → (∃ ch q side ts, (M.decl p).session ch = some (q, side, ts)) →
       20 ∈ M.rowsOf p) ∧
@@ -120,12 +116,7 @@ theorem static_conjuncts :
       TimingStated p ∧ 12 ∈ M.rowsOf p ∧ 15 ∈ M.rowsOf p ∧ osOfText p = 1 ∧ FrequencyStated p) ∧
     (∀ p c, M.accepts p → (M.decl p).outside c = true → 32 * (c % 2 ^ 64) ∈ M.rowsOf p) ∧
     (∀ p, M.accepts p → (devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
-      9 ∈ M.rowsOf p ∧ 13 ∈ M.rowsOf p ∧ 21 ∈ M.rowsOf p ∧ 22 ∈ M.rowsOf p ∧ 30 ∈ M.rowsOf p) ∧
-    (∀ p, M.accepts p → 24 ∈ M.rowsOf p) ∧
-    (∀ p, M.accepts p → 25 ∈ M.rowsOf p) ∧
-    (∀ p, M.accepts p → 26 ∈ M.rowsOf p) ∧
-    (∀ p, M.accepts p → 27 ∈ M.rowsOf p) ∧
-    (∀ p, M.accepts p → 31 ∈ M.rowsOf p) := by
+      9 ∈ M.rowsOf p ∧ 13 ∈ M.rowsOf p ∧ 21 ∈ M.rowsOf p ∧ 22 ∈ M.rowsOf p ∧ 30 ∈ M.rowsOf p) := by
   have hm := fun {t : String} (h : M.accepts t = true) {pc : Nat} {i : Instr} => @model_instr M ha he t h pc i
   have ha' : ∀ {t}, M.accepts t = true → accepts t = true := fun {t} h => by rw [ha] at h; exact h
   have row : ∀ (i : Nat), i ∈ rowsNamed ∨ i = 29 ∨ i = 30 → ∀ p, M.accepts p = true → i ∈ M.rowsOf p :=
@@ -142,12 +133,15 @@ theorem static_conjuncts :
     obtain ⟨p, hp, rfl⟩ := accepts_program (ha' h)
     exact ⟨_, _, _, _, _, hp.headed⟩
   refine ⟨fun p h => (accepts_wellFormed (ha' h)).1, fun p h => (accepts_wellFormed (ha' h)).2.1,
-    fun p h => (accepts_wellFormed (ha' h)).2.2, row 7 (mem (by omega)), row 18 (mem (by omega)),
-    row 29 (.inr (.inl rfl)), row 30 (.inr (.inr rfl)), ?_, row 19 (mem (by omega)), ?_, ?_,
+    fun p h => (accepts_wellFormed (ha' h)).2.2, ?_, ?_, ?_, ?_,
     fun p h _ => row 3 (mem (by omega)) p h, ?_, ?_, ?_, ?_, ?_, fun p c h hc => accepts_confined (ha' h) hc,
     fun p h _ => ⟨row 9 (mem (by omega)) p h, row 13 (mem (by omega)) p h, row 21 (mem (by omega)) p h,
-      row 22 (mem (by omega)) p h, row 30 (.inr (.inr rfl)) p h⟩, row 24 (mem (by omega)), row 25 (mem (by omega)),
-    row 26 (mem (by omega)), row 27 (mem (by omega)), row 31 (mem (by omega))⟩
+      row 22 (mem (by omega)) p h, row 30 (.inr (.inr rfl)) p h⟩⟩
+  · intro p h i hi
+    simp only [alwaysRows, List.mem_cons, List.not_mem_nil, or_false] at hi
+    refine row i ?_ p h
+    rcases hi with hi | hi | hi | hi | hi | hi | hi | hi | hi | hi
+    all_goals first | exact .inr (.inl hi) | exact .inr (.inr hi) | exact mem (by omega)
   · rintro p h ⟨pc, r, hi⟩
     exact (hm h hi).elim
   · intro p h hd

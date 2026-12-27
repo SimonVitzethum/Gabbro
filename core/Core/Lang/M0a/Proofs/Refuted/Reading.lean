@@ -163,32 +163,33 @@ def isPass : Axiomatic.Ev → Bool
   | .grant .. | .share .. => true
   | _ => false
 
-/-- Leg `j` of machine B is broken by an execution of a text the checker refuses, on hardware without a fault. -/
-def BrokenB (j : Nat) : Prop := ∃ p h, ¬ stage.accepts p ∧ WellFormedText p ∧ stage.rowsHold p h ∧ h.faults = false ∧
-  h.cpuFaults = false ∧ h.noUndeclaredAccess = true ∧ h.noRestore = true ∧ h.imageIntact = true ∧
-    ∃ x, stage.execsB p h x ∧ ¬ (stage.BList p h x).getD j True
+/-- Leg `j` of machine B is broken by an execution of a refused text on quiet hardware. -/
+def BrokenB (j : Nat) : Prop := ∃ p h, RefusedOn stage p h ∧
+  ∃ x, stage.execsB p h x ∧ ¬ (stage.BList p h x).getD j True
 
-theorem brokenB_pass {j : Nat} (ds : List DeclLine) (ss : List Stmt) (x y : Bool) (ht : testText ds ss = true)
-    (h : Solo ds ss → ∃ es u, TestRun ds ss (refHw (refText ds ss) x y) (beginAt ds) es u ∧
-      Axiomatic.Confined (readOf ds es) ∧ Axiomatic.SharesConfined (readOf ds es) ∧
-      ¬ (stage.BList (refText ds ss) (refHw (refText ds ss) x y) (readOf ds es)).getD j True) : BrokenB j := by
-  obtain ⟨h1, h2, h3, h4⟩ := testText_iff ht
-  have S := solo_of h1 h2
+theorem brokenB_pass {j : Nat} (ds : List DeclLine) (ss : List Stmt) (x : Bool) (ht : testText ds ss = true)
+    (h : Solo (fullHead ds) ss → ∃ es u,
+      TestRun (fullHead ds) ss (refHw (refText (fullHead ds) ss) x) (beginAt (fullHead ds)) es u ∧
+      Axiomatic.Confined (readOf (fullHead ds) es) ∧ Axiomatic.SharesConfined (readOf (fullHead ds) es) ∧
+      ¬ (stage.BList (refText (fullHead ds) ss) (refHw (refText (fullHead ds) ss) x) (readOf (fullHead ds) es)).getD j
+        True) : BrokenB j := by
+  have F := full_of ht
+  have S := F.solo
   obtain ⟨es, u, h5, h6, h7, h8⟩ := h S
-  have h9 := coupled_fit (hw := refHw (refText ds ss) x y) stage (p := refText ds ss) rfl (by rw [S.init]; exact h5.run)
+  have h9 := coupled_fit (hw := refHw (refText (fullHead ds) ss) x) stage (p := refText (fullHead ds) ss) rfl
+    (by rw [S.init]; exact h5.run)
     (by rw [S.start]; exact h5.kept.keeps) (by rw [S.dom, S.durable]; exact h6) (by rw [S.dom, S.durable]; exact h7)
   rw [S.dom, S.durable] at h9
-  refine ⟨_, _, fun h => ?_, refText_well h1, refHw_rows h1 h3 x y, rfl, rfl, rfl, rfl, rfl, _, h9, h8⟩
-  have h : accepts (refText ds ss) = true := h
-  rw [h4] at h
-  cases h
+  exact ⟨_, _, F.refused x, _, h9, h8⟩
 
 /-- The same for a run in which no handle is passed on. -/
-theorem brokenB {j : Nat} (ds : List DeclLine) (ss : List Stmt) (x y : Bool) (ht : testText ds ss = true)
-    (h : Solo ds ss → ∃ es u, TestRun ds ss (refHw (refText ds ss) x y) (beginAt ds) es u ∧
-      (readRun (State.empty (fun _ => 0) (durableIn ds)) [] (emitted CEv.emit es)).any isPass = false ∧
-      ¬ (stage.BList (refText ds ss) (refHw (refText ds ss) x y) (readOf ds es)).getD j True) : BrokenB j :=
-  brokenB_pass ds ss x y ht fun S => by
+theorem brokenB {j : Nat} (ds : List DeclLine) (ss : List Stmt) (x : Bool) (ht : testText ds ss = true)
+    (h : Solo (fullHead ds) ss → ∃ es u,
+      TestRun (fullHead ds) ss (refHw (refText (fullHead ds) ss) x) (beginAt (fullHead ds)) es u ∧
+      (readRun (State.empty (fun _ => 0) (durableIn (fullHead ds))) [] (emitted CEv.emit es)).any isPass = false ∧
+      ¬ (stage.BList (refText (fullHead ds) ss) (refHw (refText (fullHead ds) ss) x) (readOf (fullHead ds) es)).getD j
+        True) : BrokenB j :=
+  brokenB_pass ds ss x ht fun S => by
     obtain ⟨es, u, h1, h2, h3⟩ := h S
     exact ⟨es, u, h1, fun _ _ _ _ _ _ he => (by cases noEv h2 he), fun _ _ _ _ _ he => (by cases noEv h2 he), h3⟩
 

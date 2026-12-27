@@ -76,18 +76,11 @@ theorem hb_next {ds : List DeclLine} {es : List (Option CEv)} {i : Nat}
     have h4 := AB.hb_lt_readX h2
     omega
 
-/-- A cell shared with the outside party `1`, which then writes it, and the instruction `s` on it. -/
-def openText (s : Stmt) : List Stmt := [.const (.num 1) 1, .allocS (.num 0) (.num 2) (.num 1) 0 0 0 false,
-  .share (.num 0) (.num 1), s, .stop]
-
-/-- The write of the outside party through the shared handle. -/
-def openStep : Step := .access 1 ⟨0, 0, true⟩ raceEvent none 0
-
 /-- That write is not ordered before the next event. -/
 theorem open_unordered {es : List (Option CEv)} {b : Axiomatic.Ev} {d : Nat}
-    (h1 : (readOf raceHead es).event 8 = some (.access ⟨0, 0, true⟩ raceEvent none d))
-    (h2 : (readOf raceHead es).event 9 = some b) (h3 : b.ctx = 0) (h4 : isGather b = false) :
-    ¬ (Axiomatic.Hb (readOf raceHead es) 8 9 ∨ Axiomatic.Hb (readOf raceHead es) 9 8) := by
+    (h1 : (readOf (fullHead raceHead) es).event 8 = some (.access ⟨0, 0, true⟩ raceEvent none d))
+    (h2 : (readOf (fullHead raceHead) es).event 9 = some b) (h3 : b.ctx = 0) (h4 : isGather b = false) :
+    ¬ (Axiomatic.Hb (readOf (fullHead raceHead) es) 8 9 ∨ Axiomatic.Hb (readOf (fullHead raceHead) es) 9 8) := by
   rintro (h | h)
   · rcases hb_next h with ⟨_, _, _, h5, h6, h7, _⟩ | h
     · cases h5.symm.trans h1
@@ -98,21 +91,22 @@ theorem open_unordered {es : List (Option CEv)} {b : Axiomatic.Ev} {d : Nat}
   · exact Nat.not_lt.mpr (Nat.le_succ 8) (AB.hb_lt_readX h)
 
 theorem brokenB_4 : BrokenB 4 :=
-  brokenB_pass raceHead (openText (.store (.num 0) (.num 3) (.num 3) .na 0 1 none)) false false rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl
+  brokenB_pass raceHead (openText (.store (.num 0) (.num 3) (.num 3) .na 0 1 none)) false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl
         (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.share ..)
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.share ..)
         (stepKept ⟨⟨.head _, _, rfl, rfl, rfl⟩, trivial, trivial, ⟨.head _, _, rfl, rfl, rfl⟩, trivial, trivial,
           trivial⟩) <|
       .env (r := openStep)
-        ⟨by field S, fun _ => rfl, nofun, rfl, .inl rfl, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, Nat.two_pow_pos 64,
-          nofun⟩
+        ⟨by field S, fun _ => rfl, fun _ => open_reach rfl rfl rfl rfl nofun rfl rfl rfl (by omega) rfl rfl rfl,
+          rfl, .inl rfl, rfl,
+          rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, Nat.two_pow_pos 64, nofun⟩
         ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => rfl⟩
         (kept_access (.head _) rfl rfl rfl rfl nofun rfl (Nat.le_refl _) rfl Nat.one_pos (Nat.le_refl _)
           (Nat.two_pow_pos 64) rfl rfl rfl rfl nofun) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.store ..)
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.store ..)
         (stepKept (kept_access (.head _) rfl rfl rfl rfl nofun rfl (Nat.le_refl _) rfl Nat.one_pos (Nat.le_refl _)
           (Nat.two_pow_pos 64) rfl rfl rfl rfl nofun)) (.done _),
       fun _ _ _ _ _ _ he => (by cases noEv (p := fun e => e matches .grant ..) rfl he), fun i c d hd shp he => by
@@ -130,21 +124,22 @@ theorem brokenB_4 : BrokenB 4 :=
           (h.1 8 9 _ _ _ _ _ _ _ _ rfl rfl nofun rfl (.inl rfl) rfl (.inr (.inl rfl)))⟩
 
 theorem brokenB_32 : BrokenB 32 :=
-  brokenB_pass raceHead (openText (.ctEq (.num 3) (.num 0) (.num 0))) false false rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl
+  brokenB_pass raceHead (openText (.ctEq (.num 3) (.num 0) (.num 0))) false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl
         (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.share ..)
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.share ..)
         (stepKept ⟨⟨.head _, _, rfl, rfl, rfl⟩, trivial, trivial, ⟨.head _, _, rfl, rfl, rfl⟩, trivial, trivial,
           trivial⟩) <|
       .env (r := openStep)
-        ⟨by field S, fun _ => rfl, nofun, rfl, .inl rfl, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, Nat.two_pow_pos 64,
-          nofun⟩
+        ⟨by field S, fun _ => rfl, fun _ => open_reach rfl rfl rfl rfl nofun rfl rfl rfl (by omega) rfl rfl rfl,
+          rfl, .inl rfl, rfl,
+          rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, Nat.two_pow_pos 64, nofun⟩
         ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => rfl⟩
         (kept_access (.head _) rfl rfl rfl rfl nofun rfl (Nat.le_refl _) rfl Nat.one_pos (Nat.le_refl _)
           (Nat.two_pow_pos 64) rfl rfl rfl rfl nofun) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.ctEq _ _ _ 1 (Nat.le_refl 1) fun _ => rfl)
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.ctEq _ _ _ 1 (Nat.le_refl 1) fun _ => rfl)
         (stepKept ⟨⟨⟨.head _, _, rfl, rfl, rfl⟩, ⟨.head _, _, rfl, rfl, rfl⟩, ⟨_, rfl, Nat.one_pos⟩, _, rfl,
           Nat.one_pos⟩, trivial, ⟨fun x hx => (by cases hx; exact nofun), fun x hx => (by cases hx; exact nofun)⟩,
           trivial, trivial, trivial, trivial⟩) (.done _),

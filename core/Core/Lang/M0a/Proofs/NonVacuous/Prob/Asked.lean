@@ -17,11 +17,11 @@ open Gabbro.Core.Ref Gabbro.Core.Goal Gabbro.Core.AB
 open Gabbro.Core.Axiomatic (Ev Execution Obs)
 
 /-- The answers to question `1` carry the label `1`. -/
-def echoHead : List DeclLine := [.label 1 1]
+def echoHead : List DeclLine := fullHead [.label 1 1]
 
 /-- It asks question `1`, takes the answer, asks the question the answer names, and stays there. -/
 def echoText : List Stmt := [.const (.num 0) 1, .ask (.num 0), .take (.num 1) (.num 0), .msgPayload (.num 2) (.num 1),
-  .ask (.num 2), .jump 6]
+  .ask (.num 2), .jump 31]
 
 /-- An instruction of context `0` as a choice. -/
 def doing (u : CSys) (r : Option Step) (l : Ctl) (rd : Bool) : Choice := (some (didEv u r rd), u.did r l rd)
@@ -39,7 +39,7 @@ noncomputable def tells (v : Nat) : Nat → CSys → Choice
   | 4, u => doing u none ((u.ctl 0).set 2 (((u.ctl 0).msg 1).elim 0 Msg.payload) (joinLabel (joinLabel
         (((u.ctl 0).msg 1).elim 0 Msg.label) ((u.ctl 0).msgLab 1)) (u.ctl 0).ctlLab)).next false
   | 5, u => doing u (some (.ask 0 ((u.ctl 0).reg 2))) (u.ctl 0).next false
-  | _, u => doing u none { u.ctl 0 with pc := 6 } false
+  | _, u => doing u none { u.ctl 0 with pc := 31 } false
 
 /-- The states, and the choices. -/
 noncomputable def tellAt (v : Nat) : Nat → CSys
@@ -91,13 +91,13 @@ theorem tell_runs (v : Nat) : ∀ n, (tellAt v n).ref.started 0 = true ∧ (tell
 
 /-- Where the program stands before choice `n`. -/
 def tellPc : Nat → Nat
-  | 0 => 1
-  | 1 => 2
-  | 2 => 3
-  | 3 => 3
-  | 4 => 4
-  | 5 => 5
-  | _ => 6
+  | 0 => 26
+  | 1 => 27
+  | 2 => 28
+  | 3 => 28
+  | 4 => 29
+  | 5 => 30
+  | _ => 31
 
 theorem tells_pc (v n : Nat) (u : CSys) (h : (u.ctl 0).pc = tellPc n) :
     ((tells v n u).2.ctl 0).pc = tellPc (n + 1) := by
@@ -274,11 +274,8 @@ theorem echo_leaks (S : Solo echoHead echoText) {h : Hw} (hh : PlainHw h)
     · cases h7
     · cases h7
 
-theorem echo_label (S : Solo echoHead echoText) : (stage.decl (refText echoHead echoText)).qlabel 1 = 1 := by
-  show labelOfText _ 1 = 1
-  unfold labelOfText channelOfText
-  rw [S.lines]
-  rfl
+theorem echo_label (S : Solo echoHead echoText) : (stage.decl (refText echoHead echoText)).qlabel 1 = 1 :=
+  S.qlabel rfl rfl
 
 theorem echo_drawn (S : Solo echoHead echoText) (q : Nat) :
     (stage.decl (refText echoHead echoText)).random q = [] := by
@@ -291,15 +288,11 @@ theorem echo_time (S : Solo echoHead echoText) (h : Hw) : timeKept (refText echo
   rw [S.lines]
   exact nofun
 
-theorem echo_ok : testText echoHead echoText = true := rfl
-
 /-- Noninterference in probability over A is no empty leg: a refused text breaks it with a secret it asked for. -/
-theorem probA_refuted : ∃ p h ℓ, ¬ stage.accepts p ∧ WellFormedText p ∧ stage.rowsHold p h ∧ h.faults = false ∧
-    h.cpuFaults = false ∧ timeKept p h ∧ ¬ ProbNoninterferent (stage.code p) (stage.decl p) h.simulated (stage.init p) ℓ
-      (stage.lowObs p h.simulated ℓ) := by
-  obtain ⟨h1, h2, h3, h4⟩ := testText_iff echo_ok
-  have S := solo_of h1 h2
-  exact ⟨_, _, 0, fun h => absurd (h4.symm.trans h) nofun, refText_well h1, refHw_rows h1 h3 false false, rfl, rfl,
-    echo_time S _, echo_leaks S ⟨rfl, rfl, rfl⟩ (echo_label S) (echo_drawn S 1)⟩
+theorem probA_refuted : ∃ p h ℓ, RefusedOn stage p h ∧ timeKept p h ∧
+    ¬ ProbNoninterferent (stage.code p) (stage.decl p) h.simulated (stage.init p) ℓ (stage.lowObs p h.simulated ℓ) :=
+  have F := full_of (ds := echoHead) (ss := echoText) rfl
+  ⟨_, _, 0, F.refused false, echo_time F.solo _,
+    echo_leaks F.solo ⟨rfl, rfl, rfl⟩ (echo_label F.solo) (echo_drawn F.solo 1)⟩
 
 end Gabbro.Core.Lang.M0a

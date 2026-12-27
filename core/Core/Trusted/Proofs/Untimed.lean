@@ -81,8 +81,8 @@ theorem untimed_noninterference {M : CodeModel} (hM : GabbroLegs M) {p : String}
       ProbNoninterferentB (M.execsB p h.untimed.simulated) (M.decl p) (M.initDom p) ℓ
         (M.lowObsB p h.untimed.simulated ℓ) h.freshRandom := by
   have hu := untimed_rowsHold hh
-  have hsec := hM.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have hport := hM.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hsec := hM.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hport := hM.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   have h1 := hport p h h.untimed hp hh hu rfl rfl rfl rfl rfl rfl rfl rfl hclk
   have h2 := hport p h.untimed h hp hu hh rfl rfl rfl rfl rfl rfl rfl rfl hclk
   exact ⟨⟨h1.1, h2.1, h1.2 id, h2.2 id⟩, hsec p h.untimed hp hu hf hc fun _ => untimed_row5 h⟩

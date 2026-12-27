@@ -18,7 +18,7 @@ namespace Gabbro.Core.Lang.M0a
 open Gabbro.Core.Ref Gabbro.Core.Goal Gabbro.Core.AB
 
 /-- An outside party that may know secrets of label `1`. -/
-def spyHead : List DeclLine := [.budget 0 0, .outside 1 1]
+def spyHead : List DeclLine := fullHead [.budget 0 0, .outside 1 1, .row 32]
 
 /-- The secret cell, handed to that party, read, and a division after it. -/
 def spyText : List Stmt := [.const (.num 1) 1, .allocS (.num 0) (.num 2) (.num 1) 1 0 0 false,
@@ -33,7 +33,7 @@ structure SpyHw (h : Hw) : Prop where
   dur : h.dur = fun _ _ _ => 1
   cell : h.timingCell = fun d => d
   touch : ∀ w i t, (∀ o r a b, i ≠ .arith o r a b) → h.touch w i t = 0
-  open_ : h.confined = fun _ => false
+  page : h.pageWords = 512
   shut : Shut h
 
 variable {ds : List DeclLine} {ss : List Stmt} {h : Hw}
@@ -125,7 +125,8 @@ theorem spied (S : Solo spyHead spyText) (hh : SpyHw h) : ∃ es u, ∀ tl, AtMo
           trivial⟩) nofun <|
       .env (r := .access 1 ⟨0, 0, true⟩ spyEvent none 0)
         ⟨by unfold CodeModel.decl Decl.ofText; dsimp only; rw [S.lines]; rfl, fun _ => hh.shut.coherent,
-          fun h => (by rw [hh.open_] at h; cases h), rfl, .inl rfl, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl,
+          fun _ => open_reach rfl rfl rfl rfl nofun rfl rfl hh.page (by omega) rfl rfl rfl,
+          rfl, .inl rfl, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl,
           Nat.one_lt_two_pow nofun, nofun⟩
         ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => rfl⟩
         (kept_access (.head _) rfl rfl rfl rfl nofun rfl (Nat.le_refl _) rfl Nat.one_pos (Nat.le_refl _)

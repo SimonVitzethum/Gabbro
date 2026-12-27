@@ -15,26 +15,35 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref Gabbro.Core.Goal
 
-/-- A plain store, beside an outside party that writes where it likes. -/
-def raceHead : List DeclLine := [.budget 0 0, .outside 1 0]
-
-/-- The store. -/
-def raceText : List Stmt := [.store (.num 0) (.num 0) (.num 0) .na 0 1 none, .stop]
+/-- An outside party beside the context. -/
+def raceHead : List DeclLine := [.budget 0 0, .outside 1 0, .row 32]
 
 /-- The write of the outside party. -/
 def raceEvent : Event :=
   { ctx := 1, kind := .write, loc := 0, order := .rlx, value := 0, rf := none, width := 1, ty := 0 }
 
+/-- A cell shared with the outside party `1`, which then writes it, and the instruction `s` on it. -/
+def openText (s : Stmt) : List Stmt := [.const (.num 1) 1, .allocS (.num 0) (.num 2) (.num 1) 0 0 0 false,
+  .share (.num 0) (.num 1), s, .stop]
+
+/-- The write of the outside party through the shared handle. -/
+def openStep : Step := .access 1 ⟨0, 0, true⟩ raceEvent none 0
+
 theorem brokenA_10 : BrokenA 10 :=
-  brokenA raceHead raceText false false rfl fun S =>
-    ⟨_, _, .cons _ (.env (r := .access 1 noCap raceEvent none 0)
-      ⟨by unfold CodeModel.decl Decl.ofText; dsimp only; rw [S.lines]; rfl, fun _ => rfl, nofun, rfl, .inl rfl, rfl,
-        rfl,
-        rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, Nat.two_pow_pos 64, nofun⟩
-      ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => rfl⟩) <|
-      S.next (refHw_steady _ _ _) rfl rfl rfl rfl (.store ..) (.refl _), fun h => by
-        refine h.1 0 1 (.inl ⟨_, _, _, _, _, _, _, _, _, _, rfl, rfl, ⟨rfl, nofun, .inl rfl, rfl⟩, .inr (.inl rfl), ?_,
-          fun h1 => absurd (stepHb_lt h1) (Nat.not_lt_zero _)⟩)
+  brokenA raceHead (openText (.store (.num 0) (.num 3) (.num 3) .na 0 1 none)) false rfl fun S =>
+    ⟨_, _, S.next (refHw_steady _ _) rfl rfl rfl rfl (.const ..) <|
+      S.next (refHw_steady _ _) rfl rfl rfl rfl
+        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun) <|
+      S.next (refHw_steady _ _) rfl rfl rfl rfl (.share ..) <|
+      .cons _ (.env (r := openStep)
+        ⟨by unfold CodeModel.decl Decl.ofText; dsimp only; rw [S.lines]; rfl, fun _ => rfl,
+          fun _ => open_reach rfl rfl rfl rfl nofun rfl rfl rfl (by omega) rfl rfl rfl,
+          rfl, .inl rfl, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩,
+          rfl, rfl, Nat.two_pow_pos 64, nofun⟩
+        ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => rfl⟩) <|
+      S.next (refHw_steady _ _) rfl rfl rfl rfl (.store ..) (.refl _), fun h => by
+        refine h.1 8 9 (.inl ⟨_, _, _, _, _, _, _, _, _, _, rfl, rfl, ⟨rfl, nofun, .inl rfl, rfl⟩, .inr (.inl rfl), ?_,
+          fun h1 => absurd (stepHb_lt h1) (by omega)⟩)
         exact not_stepHb_next rfl rfl nofun
           (not_stepSync_access rfl rfl ⟨nofun, nofun⟩ (fun _ _ _ => nofun) fun _ _ _ => nofun)⟩
 

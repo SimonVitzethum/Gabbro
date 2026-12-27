@@ -1,6 +1,6 @@
 module
 
-public import Core.Lang.M0a.Proofs.Refuted.Solo
+public import Core.Lang.M0a.Proofs.NonVacuous.Full
 
 /-
   What the refuting runs share: the hardware they run on, and the form of a refutation of a leg of machine A by a text
@@ -15,67 +15,47 @@ open Gabbro.Core.Ref Gabbro.Core.Goal
 
 variable {ds : List DeclLine} {ss : List Stmt}
 
-/-- The hardware of the refuting runs of the text `p`: the one of the witnesses, which may crash (`x`) and confines the
-    outside to what it was given or not (`y`). -/
-def refHw (p : String) (x y : Bool) : Hw :=
-  { goodHw hwZero (((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false) (stage.decl p).level
-      (stage.decl p).reveal with
-    crashes := x, confined := fun _ => y }
+/-- The label of the answers to a question, read off the header. Stated for every header: a computation of the label
+    from the text would read the whole text. -/
+theorem Solo.qlabel (S : Solo ds ss) {q l : Nat}
+    (h1 : ds.foldl (fun n d => match d with | .label q' m => if q' = q then m else n | _ => n) 0 = l)
+    (h2 : ds.foldl (fun o d => match d with | .channel n' p l => if n' = q then some (p, l) else o | _ => o)
+      (none : Option (Ctx × Nat)) = none) : (stage.decl (refText ds ss)).qlabel q = l := by
+  show labelOfText _ _ = _
+  unfold labelOfText channelOfText
+  rw [S.lines]
+  exact (congrArg₂ (· ||| ·) h1 (congrArg (fun o => Option.elim o 0 Prod.snd) h2)).trans (Nat.or_zero l)
 
-theorem refHw_steady (p : String) (x y : Bool) : PlainHw (refHw p x y) := ⟨rfl, rfl, rfl⟩
+/-- The handle of the outside party `1` for a cell of one word at `b`, which it was given, reaches the cell. -/
+theorem open_reach {h : Hw} {s : State} {t : List Cap} {cell : Ref.Cell} {b : Nat} {ev : Event}
+    (h1 : s.held 1 = ⟨b, 0, true⟩ :: t) (h2 : s.revoked = []) (h3 : s.cells b = some cell) (h4 : 0 = cell.gen)
+    (h5 : cell.kind ≠ .key) (h6 : cell.size = 1) (h7 : cell.layout 0 = some (0, 1)) (h8 : h.pageWords = 512)
+    (h9 : b < 512) (h10 : ev.loc = b) (h11 : ev.ty = 0) (h12 : ev.width = 1) :
+    ConfinedReach h s 1 ⟨b, 0, true⟩ ev (ev.kind = .write → true = true) := by
+  refine .inl ⟨h1 ▸ .head _, fun _ => rfl, .inl ⟨by rw [h2]; exact nofun, cell, h3, h4, h5, ?_, fun _ _ => .inr ?_⟩⟩
+  · unfold OnPages
+    rw [h6, h8, h10]
+    exact ⟨Nat.div_mul_le_self _ _, h9.trans_le (Nat.le_mul_of_pos_left 512
+      (Nat.div_pos (show 512 ≤ b + 1 + 512 - 1 by omega) (Nat.succ_pos _)))⟩
+  · rw [h10, h11, h12]
+    show cell.layout (b - b) = _
+    rw [Nat.sub_self]
+    exact h7
 
-/-- No declaration of the header selects a row. -/
-def rowsNone (ds : List DeclLine) : Bool := ds.all fun d => match d with
-  | .row _ | .constTime _ | .isolated _ => false
-  | _ => true
+/-- Leg `j` of machine A is broken by a run of a refused text on quiet hardware. -/
+def BrokenA (j : Nat) : Prop := ∃ p h, RefusedOn stage p h ∧
+  ∃ es u, ReachesBy (stage.step p h) (stage.init p) es u ∧ ¬ (stage.AList p h es).getD j True
 
-/-- The rows every text selects hold on that hardware. -/
-theorem refHw_rows (hr : refOk ds ss = true) (hn : rowsNone ds = true) (x y : Bool) :
-    stage.rowsHold (refText ds ss) (refHw (refText ds ss) x y) := by
-  refine ⟨fun i hi => ?_, ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl⟩
-  have h1 : rowsOfText (refText ds ss) = [29, 30] := by
-    unfold rowsOfText
-    rw [(readable_of hr).declLines]
-    refine congrArg (· ++ [29, 30]) (List.flatMap_eq_nil_iff.mpr fun d hd => ?_)
-    have := List.all_eq_true.mp hn d hd
-    cases d <;> first | rfl | cases this
-  have hi : i ∈ rowsOfText (refText ds ss) := hi
-  rw [h1] at hi
-  rcases List.mem_cons.mp hi with rfl | hi
-  · exact rfl
-  · rcases List.mem_singleton.mp hi with rfl
-    exact rfl
+/-- What makes a text of one context, whose header is `ds` with every row, one the runs below take. -/
+def testText (ds : List DeclLine) (ss : List Stmt) : Bool := fullOk (fullHead ds) ss
 
-/-- Leg `j` of machine A is broken by a run of a text the checker refuses, on hardware without a fault. -/
-def BrokenA (j : Nat) : Prop := ∃ p h, ¬ stage.accepts p ∧ WellFormedText p ∧ stage.rowsHold p h ∧ h.faults = false ∧
-  h.cpuFaults = false ∧ h.noUndeclaredAccess = true ∧ h.noRestore = true ∧ h.imageIntact = true ∧
-    ∃ es u, ReachesBy (stage.step p h) (stage.init p) es u ∧ ¬ (stage.AList p h es).getD j True
-
-/-- What makes a text of one context a refused one the runs below take. -/
-def testText (ds : List DeclLine) (ss : List Stmt) : Bool :=
-  refOk ds ss && soloOk ds && rowsNone ds && ss.any fun s => !(stmtOperands s).isEmpty
-
-theorem testText_iff (h : testText ds ss = true) :
-    refOk ds ss = true ∧ soloOk ds = true ∧ rowsNone ds = true ∧ accepts (refText ds ss) = false := by
-  have h1 := Bool.and_eq_true_iff.mp h
-  have h2 := Bool.and_eq_true_iff.mp h1.1
-  have h3 := Bool.and_eq_true_iff.mp h2.1
-  obtain ⟨s, hs, h4⟩ := List.any_eq_true.mp h1.2
-  refine ⟨h3.1, h3.2, h2.2, refText_refused h3.1 hs fun h5 => ?_⟩
-  rw [h5] at h4
-  cases h4
-
-theorem brokenA {j : Nat} (ds : List DeclLine) (ss : List Stmt) (x y : Bool) (ht : testText ds ss = true)
-    (h : Solo ds ss → ∃ es u, ReachesBy (stage.step (refText ds ss) (refHw (refText ds ss) x y)) (beginAt ds) es u ∧
-      ¬ (stage.AList (refText ds ss) (refHw (refText ds ss) x y) es).getD j True) : BrokenA j := by
-  obtain ⟨h1, h2, h3, h4⟩ := testText_iff ht
-  have S := solo_of h1 h2
-  obtain ⟨es, u, h5, h6⟩ := h S
-  refine ⟨_, _, fun h => ?_, refText_well h1, refHw_rows h1 h3 x y, rfl, rfl, rfl, rfl, rfl, es, u, ?_, h6⟩
-  · have h : accepts (refText ds ss) = true := h
-    rw [h4] at h
-    cases h
-  · rw [S.init]
-    exact h5
+theorem brokenA {j : Nat} (ds : List DeclLine) (ss : List Stmt) (x : Bool) (ht : testText ds ss = true)
+    (h : Solo (fullHead ds) ss → ∃ es u,
+      ReachesBy (stage.step (refText (fullHead ds) ss) (refHw (refText (fullHead ds) ss) x))
+        (beginAt (fullHead ds)) es u ∧
+      ¬ (stage.AList (refText (fullHead ds) ss) (refHw (refText (fullHead ds) ss) x) es).getD j True) : BrokenA j := by
+  have F := full_of ht
+  obtain ⟨es, u, h5, h6⟩ := h F.solo
+  exact ⟨_, _, F.refused x, es, u, by rw [F.solo.init]; exact h5, h6⟩
 
 end Gabbro.Core.Lang.M0a

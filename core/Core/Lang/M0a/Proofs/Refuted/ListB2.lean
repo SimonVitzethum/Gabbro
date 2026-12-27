@@ -64,9 +64,9 @@ theorem kept_revoke {d : Decl} {s : State} {c shp : Nat} {via : Cap} (h1 : Usabl
 def growText : List Stmt := [.const (.num 1) 1, .allocS (.num 0) (.num 2) (.num 1) 0 0 0 false, .stop]
 
 theorem brokenB_19 : BrokenB 19 :=
-  brokenB [.memLimit 0 0] growText false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl
+  brokenB [.memLimit 0 0] growText false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl
         (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) (.done _), rfl,
       fun h => by
@@ -79,26 +79,27 @@ theorem brokenB_19 : BrokenB 19 :=
 def spillText : List Stmt := [.const (.num 1) 1, .allocS (.num 0) (.num 2) (.num 1) 0 0 0 false, .clock (.num 3),
   .store (.num 0) (.num 4) (.num 3) .na 0 1 none, .stop]
 
+theorem spill_breaks {h : Hw} (hh : PlainHw h) (hl : h.domLevel 0 = 1) (S : Solo (fullHead [.level 0 1]) spillText) :
+    ∃ es u, TestRun (fullHead [.level 0 1]) spillText h (beginAt (fullHead [.level 0 1])) es u ∧
+      (AB.readRun (State.empty (fun _ => 0) (durableIn (fullHead [.level 0 1]))) [] (emitted CEv.emit es)).any
+        isPass = false ∧
+      ¬ (stage.BList (refText (fullHead [.level 0 1]) spillText) h (readOf (fullHead [.level 0 1]) es)).getD 20 True :=
+  ⟨_, _, S.goes hh rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
+    S.goes hh rfl rfl rfl rfl
+      (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
+      (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
+    S.goes hh rfl rfl rfl rfl (.clock _ _ rfl) (stepMild rfl) <|
+    S.goes hh rfl rfl rfl rfl (.store ..)
+      (stepKept (kept_access (.head _) rfl rfl rfl rfl nofun rfl (Nat.le_refl _) rfl Nat.one_pos (Nat.le_refl _)
+        (Nat.two_pow_pos 64) rfl rfl rfl rfl nofun)) (.done _), rfl, fun h1 => by
+      have h1 := h1.1 8 _ _ _ _ rfl rfl 0
+        (.inl ⟨2, 1, 0, .data, 0, .live, by omega, .inl ⟨_, _, _, _, rfl⟩, rfl, nofun⟩)
+      have h1 : Flows (joinLabel (joinLabel (joinLabel (h.domLevel 0) 0) 0) (joinLabel 0 0)) 0 := h1
+      rw [hl] at h1
+      exact Nat.ne_of_beq_eq_false rfl h1⟩
+
 theorem brokenB_20 : BrokenB 20 :=
-  brokenB [.level 0 1] spillText false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl
-        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
-        (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.clock _ _ rfl) (stepMild rfl) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.store ..)
-        (stepKept (kept_access (.head _) rfl rfl rfl rfl nofun rfl (Nat.le_refl _) rfl Nat.one_pos (Nat.le_refl _)
-          (Nat.two_pow_pos 64) rfl rfl rfl rfl nofun)) (.done _), rfl, fun h => by
-        have h1 := h.1 8 _ _ _ _ rfl rfl 0
-          (.inl ⟨2, 1, 0, .data, 0, .live, by omega, .inl ⟨_, _, _, _, rfl⟩, rfl, nofun⟩)
-        have h1 : Flows (joinLabel (joinLabel (joinLabel ((stage.decl (refText [.level 0 1] spillText)).level 0) 0) 0)
-          (joinLabel 0 0)) 0 := h1
-        rw [show (stage.decl (refText [.level 0 1] spillText)).level 0 = 1 by
-          show levelOfText _ _ = _
-          unfold levelOfText
-          rw [S.lines]
-          rfl] at h1
-        exact Nat.ne_of_beq_eq_false rfl h1⟩
+  brokenB [.level 0 1] spillText false rfl fun S => spill_breaks (refHw_steady _ _) (S.level false) S
 
 /-- What gives a word another value. -/
 def isUpdate : Axiomatic.Ev → Bool
@@ -106,15 +107,15 @@ def isUpdate : Axiomatic.Ev → Bool
   | _ => false
 
 theorem brokenB_13 : BrokenB 13 :=
-  brokenB [.budget 0 0] leaveText false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl
+  brokenB [.budget 0 0] leaveText false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl
         (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.store ..)
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.store ..)
         (stepKept (kept_access (.head _) rfl rfl rfl rfl nofun rfl (Nat.le_refl _) rfl Nat.one_pos (Nat.le_refl _)
           (Nat.two_pow_pos 64) rfl rfl rfl rfl nofun)) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.revoke ..)
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.revoke ..)
         (stepKept (kept_revoke ⟨.head _, _, rfl, rfl, rfl⟩)) (.done _), rfl, fun h => by
         have h1 := h.2.2.2 8 _ (.inr (.inr ⟨_, _, rfl⟩)) 0 5 _ _ _ _ rfl rfl S.inside (by omega) rfl rfl
           ⟨2, _, _, _, _, .inl ⟨_, _, _, _, rfl⟩, Nat.one_pos⟩
@@ -130,12 +131,12 @@ theorem brokenB_13 : BrokenB 13 :=
         · rcases h1 with h1 | h1 <;> cases noEv (p := isCrash) rfl h1⟩
 
 theorem brokenB_39 : BrokenB 39 :=
-  brokenB [.budget 0 0] deviceText false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl
+  brokenB [.budget 0 0] deviceText false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl
         (.allocP _ _ _ _ _ 0 Nat.one_pos rfl nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
         (stepKept (kept_alloc (fun _ => rfl) (Nat.succ_pos _) (Nat.le_of_ble_eq_true rfl) rfl (rawLayout_ok _))) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.rmw _ _ _ _ _ _ _ _ _ rfl)
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.rmw _ _ _ _ _ _ _ _ _ rfl)
         (stepKept (kept_access (.head _) rfl rfl rfl rfl nofun rfl (Nat.le_refl _) rfl (Nat.succ_pos _)
           (Nat.le_of_ble_eq_true rfl) (Nat.two_pow_pos 64) rfl rfl rfl rfl nofun)) (.done _), rfl, fun h =>
         (h 5 _ _ _ _ rfl).2 (S.device 0) S.inside (.inl rfl)
@@ -147,21 +148,21 @@ def sealText (n : Nat) : List Stmt := [.const (.num 1) 1, .allocS (.num 0) (.num
 
 theorem brokenB_25_of {n : Nat} (hn : ¬ TagPurpose n) (ht : testText [.budget 0 0] (sealText n) = true) :
     BrokenB 25 :=
-  brokenB [.budget 0 0] (sealText n) false true ht fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl
+  brokenB [.budget 0 0] (sealText n) false ht fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl
         (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.mac ..)
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.mac ..)
         (stepKept ⟨⟨⟨.head _, _, rfl, rfl, rfl⟩, nofun⟩, trivial,
           ⟨⟨_, rfl, rfl, rfl, Nat.one_pos⟩, rfl, nofun, fun _ => rfl, .inr ⟨nofun, fun _ => nofun⟩⟩,
           trivial, trivial, trivial, trivial⟩) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.send ..) (stepMild rfl) (.done _), rfl, fun h => by
-        have h1 : (stage.decl (refText [.budget 0 0] (sealText n))).release 0 0 = true := by
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.send ..) (stepMild rfl) (.done _), rfl, fun h => by
+        have h1 : (stage.decl (refText (fullHead [.budget 0 0]) (sealText n))).release 0 0 = true := by
           refine h.1 8 0 ?_ 0 none (Eq.trans (b := some (.send 0 ⟨0, _, _⟩ 0 (decide (¬ TagPurpose n)) none)) rfl ?_)
           rotate_left
           · rw [decide_eq_true hn]
-        rw [show (stage.decl (refText [.budget 0 0] (sealText n))).release 0 0 = false by field S] at h1
+        rw [show (stage.decl (refText (fullHead [.budget 0 0]) (sealText n))).release 0 0 = false by field S] at h1
         cases h1⟩
 
 theorem brokenB_25 : BrokenB 25 := brokenB_25_of notTag_zero rfl
@@ -169,18 +170,24 @@ theorem brokenB_25 : BrokenB 25 := brokenB_25_of notTag_zero rfl
 /-- An effect that cites an answer to a question nobody asked. -/
 def heedText : List Stmt := [.send (.num 0) (.num 0) 0 0 false (some (.num 0)), .stop]
 
+theorem heed_breaks {h : Hw} (hh : PlainHw h) (S : Solo (fullHead [.budget 0 0]) heedText) :
+    ∃ es u, TestRun (fullHead [.budget 0 0]) heedText h (beginAt (fullHead [.budget 0 0])) es u ∧
+      (AB.readRun (State.empty (fun _ => 0) (durableIn (fullHead [.budget 0 0]))) [] (emitted CEv.emit es)).any
+        isPass = false ∧
+      ¬ (stage.BList (refText (fullHead [.budget 0 0]) heedText) h (readOf (fullHead [.budget 0 0]) es)).getD 9 True :=
+  ⟨_, _, .env (r := .recv 0 ⟨0, 0, 0⟩)
+      ⟨rfl, .symm (by
+        show labelOfText _ _ = _
+        unfold labelOfText channelOfText
+        rw [S.lines]
+        rfl), Nat.two_pow_pos 64, fun h => absurd (by field S) h⟩
+      ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => rfl⟩ (kept_mild rfl) <|
+    S.goes hh rfl rfl rfl rfl (.send ..)
+      (stepKept ⟨trivial, ⟨rfl, .head _⟩, trivial, trivial, trivial, trivial, trivial⟩) (.done _), rfl, fun h => by
+      obtain ⟨_, _, q, h1, _⟩ := h 1 _ 0 0 _ rfl rfl rfl
+      cases noEv (p := fun e => e matches .ask ..) rfl h1⟩
+
 theorem brokenB_9 : BrokenB 9 :=
-  brokenB [.budget 0 0] heedText false true rfl fun S =>
-    ⟨_, _, .env (r := .recv 0 ⟨0, 0, 0⟩)
-        ⟨rfl, .symm (by
-          show labelOfText _ _ = _
-          unfold labelOfText channelOfText
-          rw [S.lines]
-          rfl), Nat.two_pow_pos 64, fun h => absurd (by field S) h⟩
-        ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => rfl⟩ (kept_mild rfl) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.send ..)
-        (stepKept ⟨trivial, ⟨rfl, .head _⟩, trivial, trivial, trivial, trivial, trivial⟩) (.done _), rfl, fun h => by
-        obtain ⟨_, _, q, h1, _⟩ := h 1 _ 0 0 _ rfl rfl rfl
-        cases noEv (p := fun e => e matches .ask ..) rfl h1⟩
+  brokenB [.budget 0 0] heedText false rfl fun S => heed_breaks (refHw_steady _ _) S
 
 end Gabbro.Core.Lang.M0a

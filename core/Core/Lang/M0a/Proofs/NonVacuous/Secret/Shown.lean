@@ -94,10 +94,13 @@ theorem spy_none (S : Solo spyHead spyText) :
     ∀ pc i, (stage.code (refText spyHead spyText)).instr pc = some i → writesNone i = true := by
   intro pc i hi
   rw [S.instr] at hi
-  match pc, hi with
-  | 0, hi | 1, hi => cases hi
-  | 2, hi | 3, hi | 4, hi | 5, hi | 6, hi | 7, hi => cases hi; rfl
-  | n + 8, hi => cases hi
+  unfold refInstr at hi
+  split at hi
+  · cases hi
+  · generalize pc - spyHead.length = n at hi
+    match n, hi with
+    | 0, hi | 1, hi | 2, hi | 3, hi | 4, hi | 5, hi => cases hi; rfl
+    | n + 6, hi => cases hi
 
 /-- The text puts its contexts in a domain of level zero. -/
 theorem spy_level (S : Solo spyHead spyText) : (stage.decl (refText spyHead spyText)).level 0 = 0 := by
@@ -133,7 +136,7 @@ theorem spy_leaks (S : Solo spyHead spyText) (hh : SpyHw h) :
   rw [S.start, S.init, S.dom, S.durable]
   rfl
 
-theorem refHw_spies (p : String) : SpyHw (refHw p false false) :=
+theorem refHw_spies (p : String) : SpyHw (refHw p false) :=
   ⟨rfl, rfl, fun _ _ _ _ => rfl, rfl, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
 
 /-- The text opens no timing. -/
@@ -142,20 +145,14 @@ theorem spy_time (S : Solo spyHead spyText) (h : Hw) : timeKept (refText spyHead
   rw [S.lines]
   exact nofun
 
-theorem spy_ok : testText spyHead spyText = true := rfl
+theorem spy_full : Full spyHead spyText := full_of rfl
 
 /-- Noninterference over A is no empty leg: a refused text breaks it. -/
-theorem secureA_refuted : ∃ p h, ¬ stage.accepts p ∧ WellFormedText p ∧ stage.rowsHold p h ∧ h.faults = false ∧
-    h.cpuFaults = false ∧ timeKept p h ∧ ∃ ℓ, ¬ stage.SecureA p h ℓ := by
-  obtain ⟨h1, h2, h3, h4⟩ := testText_iff spy_ok
-  exact ⟨_, _, fun h => absurd (h4.symm.trans h) nofun, refText_well h1, refHw_rows h1 h3 false false, rfl, rfl,
-    spy_time (solo_of h1 h2) _, 0, (spy_leaks (solo_of h1 h2) (refHw_spies _)).1⟩
+theorem secureA_refuted : ∃ p h, RefusedOn stage p h ∧ timeKept p h ∧ ∃ ℓ, ¬ stage.SecureA p h ℓ :=
+  ⟨_, _, spy_full.refused false, spy_time spy_full.solo _, 0, (spy_leaks spy_full.solo (refHw_spies _)).1⟩
 
 /-- Nor is it over B. -/
-theorem secure_refuted : ∃ p h, ¬ stage.accepts p ∧ WellFormedText p ∧ stage.rowsHold p h ∧ h.faults = false ∧
-    h.cpuFaults = false ∧ timeKept p h ∧ ∃ ℓ, ¬ stage.Secure p h ℓ (stage.execsB p) := by
-  obtain ⟨h1, h2, h3, h4⟩ := testText_iff spy_ok
-  exact ⟨_, _, fun h => absurd (h4.symm.trans h) nofun, refText_well h1, refHw_rows h1 h3 false false, rfl, rfl,
-    spy_time (solo_of h1 h2) _, 0, (spy_leaks (solo_of h1 h2) (refHw_spies _)).2⟩
+theorem secure_refuted : ∃ p h, RefusedOn stage p h ∧ timeKept p h ∧ ∃ ℓ, ¬ stage.Secure p h ℓ (stage.execsB p) :=
+  ⟨_, _, spy_full.refused false, spy_time spy_full.solo _, 0, (spy_leaks spy_full.solo (refHw_spies _)).2⟩
 
 end Gabbro.Core.Lang.M0a

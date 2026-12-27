@@ -68,12 +68,12 @@ def giftText : List Stmt := [.const (.num 1) 1, .allocS (.num 0) (.num 2) (.num 
   .grant (.num 0) (.num 1) none, .stop]
 
 theorem brokenB_22 : BrokenB 22 :=
-  brokenB_pass [.budget 0 0] giftText false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl
+  brokenB_pass [.budget 0 0] giftText false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl
         (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.grant ..)
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.grant ..)
         (stepKept ⟨⟨.head _, _, rfl, rfl, rfl⟩, trivial, trivial, ⟨.head _, _, rfl, rfl, rfl⟩, trivial, trivial,
           trivial⟩)
         (.done _), fun i c d hd a shp he => by
@@ -96,13 +96,13 @@ theorem brokenB_22 : BrokenB 22 :=
 def twiceText : List Stmt := [.lock 0 0, .unlock 0, .lock 0 1, .const (.num 0) 0, .stop]
 
 theorem brokenB_31 : BrokenB 31 :=
-  brokenB [.budget 0 0] twiceText false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.lockWait _ _ rfl) (stepKept (kept_wait rfl)) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.lock _ _ rfl rfl) (stepKept (kept_take rfl rfl)) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.unlock _)
+  brokenB [.budget 0 0] twiceText false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.lockWait _ _ rfl) (stepKept (kept_wait rfl)) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.lock _ _ rfl rfl) (stepKept (kept_take rfl rfl)) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.unlock _)
         (stepKept ⟨trivial, trivial, trivial, trivial, ⟨_, rfl⟩, trivial, trivial⟩) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.lockWait _ _ rfl) (stepKept (kept_wait rfl)) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.lock _ _ rfl rfl) (stepKept (kept_take rfl rfl)) (.done _), rfl,
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.lockWait _ _ rfl) (stepKept (kept_wait rfl)) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.lock _ _ rfl rfl) (stepKept (kept_take rfl rfl)) (.done _), rfl,
       fun h => nomatch h 3 12 0 0 0 0 1 rfl rfl⟩
 
 /-- The durable cell made, given back and made again for data of a lower level. -/
@@ -126,18 +126,18 @@ theorem durable_one {b n : Nat} (h : (some (0, 1) : Option (Nat × Nat)) = some 
   exact .inr (.inr ⟨rfl, rfl⟩)
 
 theorem brokenB_33 : BrokenB 33 :=
-  brokenB [.durable 0 1] againText false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl
+  brokenB [.durable 0 1] againText false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl
         (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl)
           fun _ _ hb => durable_one hb)
         (stepKept ⟨⟨nofun, nofun, nofun, Nat.one_pos, Nat.le_of_ble_eq_true rfl, slots_ok 1,
             fun _ _ hb => durable_one hb⟩,
           trivial, trivial, trivial, trivial, trivial, trivial⟩) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.free _)
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.free _)
         (stepKept ⟨.inl ⟨⟨.head _, _, rfl, rfl, rfl⟩, .inl rfl⟩, trivial, trivial, trivial, trivial, trivial,
           trivial⟩) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl
         (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl)
           (fun b x hb hx => (by
             by_cases h0 : b = 0
@@ -172,23 +172,23 @@ def isWrite : Axiomatic.Ev → Bool
   | _ => false
 
 theorem brokenB_12 : BrokenB 12 :=
-  brokenB [.budget 0 0] peekText false true rfl fun S =>
-    ⟨_, _, S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl
+  brokenB [.budget 0 0] peekText false rfl fun S =>
+    ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl
         (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl
         (.allocS _ _ _ _ _ _ _ _ 1 Nat.one_pos (fun _ h => nomatch h)
           (fun b x hb _ => (by obtain ⟨rfl, rfl⟩ := only_cell rfl hb; exact .inl (Nat.le_refl 1)))
           (fun x hb => nomatch hb) (Nat.le_of_ble_eq_true rfl) nofun)
         (stepKept ⟨⟨fun b x hb _ => (by obtain ⟨rfl, rfl⟩ := only_cell rfl hb; exact .inl (Nat.le_refl 1)),
           fun x hb => (nomatch hb), nofun, Nat.one_pos, Nat.le_of_ble_eq_true rfl, slots_ok 1, nofun⟩,
           trivial, trivial, trivial, trivial, trivial, trivial⟩) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.wrap ..)
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.wrap ..)
         (stepKept ⟨⟨⟨.tail _ (.head _), _, rfl, rfl, rfl⟩, _, rfl, rfl, Nat.one_pos, rfl, _,
           ⟨.head _, _, rfl, rfl, rfl⟩, rfl, rfl⟩, trivial, ⟨⟨_, rfl, rfl, Nat.one_pos⟩, _, rfl, rfl, rfl, _,
           ⟨.head _, _, rfl, rfl, rfl⟩, rfl, rfl⟩, trivial, trivial, trivial, trivial⟩) <|
-      S.goes (refHw_steady _ _ _) rfl rfl rfl rfl (.load ..)
+      S.goes (refHw_steady _ _) rfl rfl rfl rfl (.load ..)
         (stepKept (kept_access (.head _) rfl rfl rfl rfl nofun rfl (Nat.le_refl _) rfl (Nat.lt_succ_self 1)
           (Nat.le_refl _) (Nat.lt_of_lt_of_le (Nat.lt_succ_self 1) (Nat.le_of_ble_eq_true rfl))
           rfl rfl rfl rfl fun _ => rfl))

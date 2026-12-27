@@ -32,26 +32,31 @@ def GabbroLegs (M : CodeModel) : Prop :=
   -- The unconditional site-map pinning below, with the range property of `siteOfAddr`, bounds every named site.
   (∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p) ∧
   -- No row is added for a program: its selection syntax is part of the text (`declare consttime n` selects
-  -- row `32 * n + 6`; no `declare os` selects generic contract `0`). Rows 7, 18, 19 always; row 3 without a
+  -- row `32 * n + 6`; no `declare os` selects generic contract `0`). `alwaysRows` always; row 3 without a
   -- fault envelope; a `bounded` row (`32 * m + 4`) with a declared budget or hold limit; row 17 with a
   -- random question or guessing bound; rows 10, 12, 15, 23 with a keyed
   -- operation/allocation; rows 12, 15 with a secret (below); row `32 * c` per outside party; rows 13, 21,
   -- 22 with a device/outside party; row 20 with a session. Then `cpuFaults = false` follows through
   -- `rowsHold`, and `faults = false` only without an envelope: an enveloped text carries it in its legs.
-  (∀ p, M.accepts p → 7 ∈ M.rowsOf p) ∧
-  (∀ p, M.accepts p → 18 ∈ M.rowsOf p) ∧
-  -- Row 29 (`stableHw`) always: every row field holds over the whole run (no microcode or firmware change of
+  -- Row 29 (`stableHw`): every row field holds over the whole run (no microcode or firmware change of
   -- the speculation or fault fields), so no selected row is silently switched off mid-run; the frequency may
-  -- move (`noise`), except where rows 1, 2 or 37 fix it. Row 28 (`monotonicClock`) with a clock read:
-  -- a reading then stays below `2 ^ 64` and goes forward within a start, as the clock legs state it; without it
-  -- a `clockJump` step may move the clock backwards.
-  (∀ p, M.accepts p → 29 ∈ M.rowsOf p) ∧
-  -- Row 30 (`noPartialReset`) likewise always: no started context, program or device, is reset
+  -- move (`noise`), except where rows 1, 2 or 37 fix it.
+  -- Row 30 (`noPartialReset`): no started context, program or device, is reset
   -- mid-run while the rest runs on (a watchdog reset of one program context is a partial reset
   -- as much as a device FLR), and no restart leaves device state alive.
-  (∀ p, M.accepts p → 30 ∈ M.rowsOf p) ∧
+  -- Rows 24 to 27: no undeclared access (`noUndeclaredAccess`), resident private memory
+  -- (`residentPrivate`), no physical observation (`noPhysicalObservation`) and no restore
+  -- (`noRestore`). Without a row one step per machine under the same guard occurs on A, B and S
+  -- (the effects differ per machine; see `Goal.Legs`) and breaks
+  -- a leg (`MemorySafe`, `Typed`, `CryptoHygienic` resp. `MemSafe`, `CryptoHygiene` on S), so
+  -- every accepted text selects all four rows, whatever it holds. Row 31 (`zeroesFresh`):
+  -- without it a fresh allocation's contents are the free memory contents, and a text may
+  -- read unwritten contents it must not see.
+  (∀ p, M.accepts p → ∀ i ∈ alwaysRows, i ∈ M.rowsOf p) ∧
+  -- Row 28 (`monotonicClock`) with a clock read:
+  -- a reading then stays below `2 ^ 64` and goes forward within a start, as the clock legs state it; without it
+  -- a `clockJump` step may move the clock backwards.
   (∀ p, M.accepts p → (∃ pc r, (M.code p).instr pc = some (.clock r)) → 28 ∈ M.rowsOf p) ∧
-  (∀ p, M.accepts p → 19 ∈ M.rowsOf p) ∧
   -- A text with a durable region never assumes `noCrash` (row 8): its legs then bind on runs with crashes, which are
   -- its real histories of starts, so the contents a start finds carry the label, kind and nonces of the earlier one.
   -- It selects row 11 (`persistAtomic`): A and B restart with whole words, so where a crash may leave a torn one an
@@ -103,19 +108,6 @@ def GabbroLegs (M : CodeModel) : Prop :=
   -- resets one started context mid-run while the rest runs on, and no restart leaves device state alive.
   (∀ p, M.accepts p → (devicesOfText p ≠ [] ∨ (∃ c, (M.decl p).outside c = true)) →
     9 ∈ M.rowsOf p ∧ 13 ∈ M.rowsOf p ∧ 21 ∈ M.rowsOf p ∧ 22 ∈ M.rowsOf p ∧ 30 ∈ M.rowsOf p) ∧
-  -- Rows 24 to 27 always: no undeclared access (`noUndeclaredAccess`), resident private memory
-  -- (`residentPrivate`), no physical observation (`noPhysicalObservation`) and no restore
-  -- (`noRestore`). Without a row one step per machine under the same guard occurs on A, B and S
-  -- (the effects differ per machine; see `Goal.Legs`) and breaks
-  -- a leg (`MemorySafe`, `Typed`, `CryptoHygienic` resp. `MemSafe`, `CryptoHygiene` on S), so
-  -- every accepted text selects all four rows, whatever it holds. Row 31 (`zeroesFresh`) likewise
-  -- always: without it a fresh allocation's contents are the free memory contents, and a text may
-  -- read unwritten contents it must not see.
-  (∀ p, M.accepts p → 24 ∈ M.rowsOf p) ∧
-  (∀ p, M.accepts p → 25 ∈ M.rowsOf p) ∧
-  (∀ p, M.accepts p → 26 ∈ M.rowsOf p) ∧
-  (∀ p, M.accepts p → 27 ∈ M.rowsOf p) ∧
-  (∀ p, M.accepts p → 31 ∈ M.rowsOf p) ∧
   -- The per-run legs hold under the declared fault envelope, on faulting hardware included (`WithinEnvelope`).
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ {es u}, ReachesBy (M.step p h) (M.init p) es u →
     WithinEnvelope (M.decl p) es → M.AGuarantees p h es) ∧
