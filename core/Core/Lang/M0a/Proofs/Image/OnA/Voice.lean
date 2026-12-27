@@ -27,9 +27,10 @@ def isFault : Step → Bool
   | .clause _ b => !b
   | _ => false
 
-/-- A fault of a register. -/
+/-- A fault of a register, or a handle an outside party passes on. -/
 def isGlitch : Option CEv → Bool
   | some (.glitch ..) | some (.glitchPc ..) => true
+  | some (.env (.grant ..)) | some (.env (.share ..)) => true
   | _ => false
 
 /-- The steps show the deeds. -/
@@ -66,6 +67,24 @@ structure Voice (es : List (Option CEv)) (l : List (Option Deed)) : Prop where
 theorem Voice.nil : Voice [] [] :=
   ⟨by rw [show emitted CEv.emit [] = [] from List.flatMap_nil]; exact Says.nil, fun _ h => absurd h List.not_mem_nil⟩
 
+/-- The last event of a run. -/
+theorem reaches_snoc {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop} {u v : Sys} {e : Option Ev} :
+    ∀ {es : List (Option Ev)}, ReachesBy step u (es ++ [e]) v → ∃ w, ReachesBy step u es w ∧ step w e v := by
+  intro es
+  induction es generalizing u with
+  | nil =>
+    intro h
+    cases h with
+    | cons _ h1 h2 =>
+      cases h2
+      exact ⟨u, .refl u, h1⟩
+  | cons e' es ih =>
+    intro h
+    cases h with
+    | cons _ h1 h2 =>
+      obtain ⟨w, h3, h4⟩ := ih h2
+      exact ⟨w, .cons _ h1 h3, h4⟩
+
 theorem emitted_append : emitted CEv.emit (es ++ es') = emitted CEv.emit es ++ emitted CEv.emit es' :=
   List.flatMap_append
 
@@ -97,8 +116,9 @@ theorem voice_act {x : Option Step} {v : Bool} {d cell w : Nat} {rd : Bool}
   rw [List.append_nil]
   exact h2
 
-theorem voice_env {x : Step} (h : Says [x] l) : Voice [some (.env x)] l :=
-  ⟨h, fun e he => by rw [List.mem_singleton.mp he]; rfl⟩
+theorem voice_env {x : Step} (h : Says [x] l) (h' : isGlitch (some (.env x)) = false := by rfl) :
+    Voice [some (.env x)] l :=
+  ⟨h, fun e he => by rw [List.mem_singleton.mp he]; exact h'⟩
 
 theorem says_one {x : Step} {d : Option Deed} (h1 : aExchangesAll [x] = [d].filterMap Deed.shown)
     (h2 : aMarksOf [x] 0 = [d].filterMap Deed.mark) (h3 : x.ctx = 0) (h4 : ∀ q n, askStep q n x = askNum q n d)

@@ -5,7 +5,7 @@ public import Core.Lang.M0a.Proofs.Image.Forward.Events
 /-
   What a run of machine A says of memory (`Booked`): the generations its creations count are those of the cells, and an
   outside party holds and reaches only what it created itself, as the program passes nothing on to it. So where the
-  outside passes nothing on either, no party writes into memory of another (`Booked.writes`).
+  outside passes nothing on either, no party reads or writes memory of another (`Booked.sees`).
 -/
 
 @[expose] public section
@@ -329,13 +329,18 @@ theorem event_booked (hc : Calm decl hw) (hf : ∀ pc i, code.instr pc = some i 
   | undSet _ h => exact (ff hc.undeclared h).elim
   | restore h => exact (ff hc.restore h).elim
 
-/-- No outside party writes into memory it did not keep to itself. -/
-theorem Booked.writes (h : Booked decl r s) (hc : decl.outside c = true) :
-    aOutsideWrites r c = [] := by
-  refine List.flatMap_eq_nil_iff.mpr fun x hx => ?_
+/-- No outside party reads or writes memory it did not keep to itself. -/
+theorem Booked.sees (h : Booked decl r s) (hc : decl.outside c = true) (init : State) :
+    aPartySees init r c = [] := by
+  refine List.flatMap_eq_nil_iff.mpr fun i _ => ?_
+  beta_reduce
+  cases hi : r[i]? with
+  | none => rfl
+  | some x =>
+  have hx := List.mem_of_getElem? hi
   cases x with
   | access c' via ev a d =>
-    refine if_neg fun hn => hn.2.2 ?_
+    refine if_neg fun hn => hn.2 ?_
     have own : ∀ {c'}, Inner decl c' → c' % 2 ^ 64 = c → False := fun hi h2 => by
       rw [Nat.mod_eq_of_lt hi.2] at h2
       rw [← h2, hi.1] at hc

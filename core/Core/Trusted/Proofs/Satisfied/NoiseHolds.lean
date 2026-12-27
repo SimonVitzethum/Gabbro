@@ -139,7 +139,7 @@ theorem noisy_guessed : ∃ p os hw q pr r b, ∃ A : S.SAdversary, noisyModel.a
   · rw [S.Play.beforeHw]
     rfl
   · rw [S.Play.beforeHw]
-    exact Nat.le_refl 2
+    exact Nat.le_of_ble_eq_true rfl
   · rw [S.Play.hist_length, S.Play.hist_length]
   · rw [S.Play.beforeHw]
     rfl

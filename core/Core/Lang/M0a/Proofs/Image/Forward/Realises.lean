@@ -76,7 +76,8 @@ theorem prog_forth (hp : p.Lone) {h : Hw} {w : Loc → Nat} {es : List (Option C
       S.exchangesAll (M.simage p.text) tr =
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p.text).device e.1) ∧
       (∀ party, (M.decl p.text).outside party = true ∨ (M.sdeclOf p.text).device party = true →
-        sOutsideBytes tr party = (aOutsideWrites (emitted CEv.emit es) party).flatMap wordBytes) ∧
+        sPartySees (M.simage p.text) tr party = (aPartySees (startA (elaborateText p.text) (domainsOfText p.text)
+          w).ref (emitted CEv.emit es) party).flatMap PartyAccess.bytes) ∧
       (∀ c, (M.decl p.text).outside c = false → (M.sdeclOf p.text).device c = false →
         sMarksOf (M.simage p.text) tr c = aMarksOf (emitted CEv.emit es) c) ∧ M.EndRel p.text tr s u := by
   obtain ⟨ro, _, F⟩ := prog_shadow M hr ho hp hh
@@ -96,7 +97,7 @@ theorem prog_forth (hp : p.Lone) {h : Hw} {w : Loc → Nat} {es : List (Option C
     ⟨fun k t' ht hk => ?_, fun h0 hst => ?_⟩⟩
   · rw [exchangesAll_eq, h5.shown, h1.ex]
     exact (List.filter_eq_self.mpr fun e _ => by rw [hdev]; rfl).symm
-  · rw [mine_bytes h5.mine, hbook.writes (hc.resolve_right fun h => by rw [hdev] at h; cases h)]
+  · rw [sees_own fun q hq => mine_own (h5.mine q hq), hbook.sees (hc.resolve_right fun h => by rw [hdev] at h; cases h)]
     rfl
   · by_cases h0 : c = 0
     · subst h0
@@ -141,7 +142,8 @@ theorem realises_forth {p : Prog} (hp : p.Lone) : ∀ w h es u, (∀ l, w l < 2 
       S.exchangesAll (M.simage p.text) tr =
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p.text).device e.1) ∧
       (∀ party, (M.decl p.text).outside party = true ∨ (M.sdeclOf p.text).device party = true →
-        sOutsideBytes tr party = (aOutsideWrites (emitted CEv.emit es) party).flatMap wordBytes) ∧
+        sPartySees (M.simage p.text) tr party =
+          (aPartySees (M.initFrom p.text w).ref (emitted CEv.emit es) party).flatMap PartyAccess.bytes) ∧
       (∀ c, (M.decl p.text).outside c = false → (M.sdeclOf p.text).device c = false →
         sMarksOf (M.simage p.text) tr c = aMarksOf (emitted CEv.emit es) c) ∧ M.EndRel p.text tr s u := by
   intro w h es u _ hrows hrun _ hask hg hs _ hw hh _ _ _ hcr _ _ _
@@ -155,9 +157,11 @@ theorem realises_forth {p : Prog} (hp : p.Lone) : ∀ w h es u, (∀ l, w l < 2 
   rw [h0, CodeModel.step, hcode] at hrun
   rw [h0, hcode] at h1
   obtain ⟨tr, s, h2⟩ := prog_forth M hr ho hp ⟨hrows.1, hrows.2.1⟩ hrun h1 hg hs hh hcr
-  refine ⟨hostOf M p.text, tr, s, hostOf_ok M hp, ?_, h2⟩
-  rw [CodeModel.initOn, h0, h0]
-  exact startA_eq ..
+  refine ⟨hostOf M p.text, tr, s, hostOf_ok M hp, ?_, ?_⟩
+  · rw [CodeModel.initOn, h0, h0]
+    exact startA_eq ..
+  · rw [h0]
+    exact h2
 
 /-- **The image of every text of one context realises it**: all of `SRealises`. -/
 theorem srealises {p : Prog} (hp : p.Lone) : M.SRealises p.text :=

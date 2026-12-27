@@ -109,8 +109,9 @@ theorem Tells.act {x : Option Step} {v : Bool} {d cell w : Nat} {rd : Bool} (h :
   rw [List.append_nil]
   exact h3
 
-theorem Tells.env {x : Step} (h : Told [x] c ex mk as) : Tells [some (.env x)] c ex mk as :=
-  ⟨h, fun e he => by rw [List.mem_singleton.mp he]; rfl⟩
+theorem Tells.env {x : Step} (h : Told [x] c ex mk as) (h' : isGlitch (some (.env x)) = false := by rfl) :
+    Tells [some (.env x)] c ex mk as :=
+  ⟨h, fun e he => by rw [List.mem_singleton.mp he]; exact h'⟩
 
 /-- Where nothing is told, it is told of any context. -/
 theorem Tells.any (h : Tells es c [] [] []) (d : Ctx) : Tells es d [] [] [] :=

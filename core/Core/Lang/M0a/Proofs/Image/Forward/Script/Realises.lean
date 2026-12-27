@@ -17,13 +17,13 @@ namespace Gabbro.Core.Lang.M0a.OnS.Script
 
 open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal Forward
 
-/-- In a run whose steps are crashes and those of the threads no party writes a byte. -/
-theorem tame_bytes {tr : S.STrace} (h : ∀ q ∈ tr, q.2 = .crash ∨ S.Ledger.Tame q.2) (c : Nat) :
-    sOutsideBytes tr c = [] :=
-  List.filterMap_eq_nil_iff.mpr fun q hq => by
+/-- In a run whose steps are crashes and those of the threads no party sees memory. -/
+theorem tame_sees {img : S.SImage} {tr : S.STrace} (h : ∀ q ∈ tr, q.2 = .crash ∨ S.Ledger.Tame q.2) (c : Nat) :
+    sPartySees img tr c = [] :=
+  sees_nothing (fun q hq => by
     have := h q hq
     obtain ⟨s, e⟩ := q
-    cases e <;> first | rfl | exact this.elim nofun False.elim
+    cases e <;> first | (rcases this with h1 | h1 <;> cases h1 <;> done) | exact ⟨nofun, nofun⟩) c
 
 section
 
@@ -61,7 +61,8 @@ theorem _root_.Gabbro.Core.Lang.M0a.Prog.Ok.crew_forth (hp : p.Ok) (hc : p.code.
       S.exchangesAll (M.simage p.text) tr =
         (aExchangesAll (emitted CEv.emit es)).filter (fun e => !(M.sdeclOf p.text).device e.1) ∧
       (∀ party, (M.decl p.text).outside party = true ∨ (M.sdeclOf p.text).device party = true →
-        sOutsideBytes tr party = (aOutsideWrites (emitted CEv.emit es) party).flatMap wordBytes) ∧
+        sPartySees (M.simage p.text) tr party = (aPartySees (startA (elaborateText p.text) (domainsOfText p.text)
+          w).ref (emitted CEv.emit es) party).flatMap PartyAccess.bytes) ∧
       (∀ c, (M.decl p.text).outside c = false → (M.sdeclOf p.text).device c = false →
         sMarksOf (M.simage p.text) tr c = aMarksOf (emitted CEv.emit es) c) ∧ M.EndRel p.text tr s u := by
   have A : Able p.rig (elaborateText p.text) (Decl.ofText p.text) h (wordReg p.text) (tempBase p.text)
@@ -94,7 +95,7 @@ theorem _root_.Gabbro.Core.Lang.M0a.Prog.Ok.crew_forth (hp : p.Ok) (hc : p.code.
     ⟨fun k t ht hk => ?_, fun _ hst => ?_⟩⟩
   · rw [h2.mate.shown]
     exact (List.filter_eq_self.mpr fun e _ => by rw [hdev]; rfl).symm
-  · rw [tame_bytes h1.quiet, hbook.writes (hc.resolve_right fun h => by rw [hdev] at h; cases h)]
+  · rw [tame_sees h1.quiet, hbook.sees (hc.resolve_right fun h => by rw [hdev] at h; cases h)]
     rfl
   · rw [← hK c hc]
     by_cases hl : Z.live c = true

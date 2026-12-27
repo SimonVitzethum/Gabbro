@@ -353,8 +353,8 @@ def SharedMarked : Prop :=
         acc.addr + 8 ≤ base + size ∧ k' ≠ acc.thread ∧ (tr.thread c = some k' ∨ ∃ f, i < f ∧
           tr.thread f = some k' ∧ EndsRegion tr img f base ∧ (∀ m s l, c < m → m < f → ¬ Allocates tr img m base s l) ∧
           ∀ m s' kk, i < m → m < f → tr[m]? ≠ some (s', SEv.stopNow acc.thread kk))) ∨
-      ∃ (j : Nat) (s' : SState) (k' a : Nat), tr[j]? = some (s', SEv.flush k' a) ∧ k' ≠ acc.thread ∧
-        a / 64 * 64 < acc.addr + 8 ∧ acc.addr < a / 64 * 64 + 64) ∨ Wipes tr img i acc →
+      (∃ (j : Nat) (s' : SState) (k' a : Nat), tr[j]? = some (s', SEv.flush k' a) ∧ k' ≠ acc.thread ∧
+        a / 64 * 64 < acc.addr + 8 ∧ acc.addr < a / 64 * 64 + 64) ∨ Wipes tr img i acc) →
     img.ann rip = some .shared ∨ isAtomicMark (img.ann rip) = true
 
 /-- The further guarantees of a run of a compiled program on S. -/

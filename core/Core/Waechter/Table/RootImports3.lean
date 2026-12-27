@@ -92,6 +92,7 @@ public import Core.Trusted.Proofs.Shown
 public import Core.Trusted.Proofs.Untimed
 public import Core.Trusted.Platform.S.Regions
 public import Core.Trusted.Proofs.Code.AskRuns
+public import Core.Trusted.Proofs.Memory.Sees
 public import Core.Trusted.Proofs.Platform.StartOnS
 public import Core.Trusted.Proofs.Platform.Unwired
 public import Core.Trusted.Proofs.Platform.S.Reuse.Erased
@@ -257,6 +258,7 @@ public import Core.Lang.M0a.Proofs.Image.Compare.Serial
 public import Core.Lang.M0a.Proofs.Image.Compare.Twin
 public import Core.Lang.M0a.Proofs.Image.Compare.Draw
 public import Core.Lang.M0a.Proofs.Image.Forward.Along
+public import Core.Lang.M0a.Proofs.Image.OnA.Booked
 public import Core.Lang.M0a.Proofs.Image.Forward.Books
 public import Core.Lang.M0a.Proofs.Image.Forward.Does
 public import Core.Lang.M0a.Proofs.Image.Forward.Events

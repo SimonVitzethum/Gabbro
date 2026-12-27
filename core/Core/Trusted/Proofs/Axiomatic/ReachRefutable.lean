@@ -265,7 +265,8 @@ theorem faultsMasked_zero {E : Execution → Prop} {outside : Ctx → Bool}
     · intro c es es' hbd hti
       obtain ⟨is, his1, his2, his3⟩ := hbd
       obtain ⟨is', his'1, his'2, his'3⟩ := hti
-      have htw_all : ∀ l : List Nat, l.takeWhile (fun i => !(List.range (i + 1)).any fun j => x.detects none j) = l := by
+      have htw_all : ∀ l : List Nat,
+          l.takeWhile (fun i => !(List.range (i + 1)).any fun j => x.detects none j) = l := by
         intro l
         induction l with
         | nil => rfl

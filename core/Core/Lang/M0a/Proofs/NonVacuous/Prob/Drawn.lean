@@ -169,7 +169,7 @@ theorem guess_broken : ∃ p h, RefusedOn stage p h ∧ h.freshRandom = true ∧
     (fun _ => drawn_once hr) fun _ _ => within_all (by field S) _).2.2.2.2 0 1 2 1 (by field S) kept
       (by rw [hr]; exact nofun) (reads_of (certain_reached hd)) (fun _ => 0) 0 2
   have h2 := certain_prob hd (fun h' =>
-    (answersFrom 0 0 (answered h')).length ≤ 1 ∧ answerAt 0 0 (answered h') = some 0) 2
+    (answersFrom 0 0 (Ref.answered h')).length ≤ 1 ∧ answerAt 0 0 (Ref.answered h') = some 0) 2
   rw [if_pos ⟨Nat.le_refl 1, rfl⟩] at h2
   have h3 := h2.symm.trans_le h1
   rw [Nat.cast_one, Nat.cast_ofNat] at h3

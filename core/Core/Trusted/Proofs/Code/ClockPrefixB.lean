@@ -128,12 +128,23 @@ theorem thread_clockRead {x : Execution} {code : Code} {hw : Hw} {c : Ctx} {t : 
     · cases congrArg Prod.snd hhead
     · exact ih hm
 
+/-- A run of the text of `p` on B, from some start. -/
+def RunsB (M : Gabbro.Core.Goal.CodeModel) (p : String) (h : Hw) (x : Execution) : Prop :=
+  ∃ t0 img ua0, ExecutionOfFrom (M.code p) h (M.decl p).outside (M.decl p).device (M.decl p).clearance (M.initDom p)
+    t0 img ua0 x
+
+theorem runsB_of_execsB {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} {x : Execution} (hx : M.execsB p h x) :
+    RunsB M p h x := ⟨_, _, _, hx.1⟩
+
+theorem runsB_of_execsBFrom {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} {x : Execution} {t0 : Ctx → TCtl}
+    {img ua0 : Nat → Nat} (hx : M.execsBFrom p h t0 img ua0 x) : RunsB M p h x := ⟨_, _, _, hx.1⟩
+
 /-- Every clock read of an execution of B is what the hardware's clock shows in its start of the ticks its context's
     clock goes by, and the code holds a clock instruction. -/
-theorem execB_clockRead {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} {x : Execution} (hx : M.execsB p h x)
+theorem execB_clockRead {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} {x : Execution} (hx : RunsB M p h x)
     {i c v : Nat} (hev : x.event i = some (.clockRead c v)) :
     v = h.clock (x.startNo i) (x.clockTicks h.isolated c i) ∧ ∃ pc r, (M.code p).instr pc = some (.clock r) := by
-  obtain ⟨hxE, _⟩ := hx
+  obtain ⟨_, _, _, hxE⟩ := hx
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hper, _⟩ := hxE
   obtain ⟨evs, ⟨hevOf, -, -⟩, hnonout, hout⟩ := hper c
   have hm : (i, .clockRead c v) ∈ evs := hevOf i (.clockRead c v) hev (Or.inl ⟨rfl, rfl⟩)
@@ -147,21 +158,30 @@ theorem execB_clockRead {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} {
 
 /-- The clock prefix leg over B: a clock reading of a context whose deterministic domain the text declares isolated is
     the hardware's reading, in the start the read lies in, of that domain's own ticks since the last crash before it. -/
-theorem clockPrefixB {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw}
-    (hrows : Gabbro.Core.Goal.CodeModel.rowsHold M p h) :
-    Gabbro.Core.Axiomatic.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p) h.clock (M.execsB p h) := by
-  intro x hx i c v hev hiso
+theorem clockPrefixB_of {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} {E : Execution → Prop}
+    (hE : ∀ x, E x → RunsB M p h x) (hrows : Gabbro.Core.Goal.CodeModel.rowsHold M p h) :
+    Gabbro.Core.Axiomatic.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p) h.clock E := by
+  intro x hx' i c v hev hiso
+  have hx := hE x hx'
   have h1 := (execB_clockRead hx hev).1
   rw [clockTicks_eq, isolated_hw_of_rowsHold hrows _ hiso] at h1
   exact h1
 
+/-- The clock prefix leg over the executions of the text from the start the model builds. -/
+theorem clockPrefixB {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw}
+    (hrows : Gabbro.Core.Goal.CodeModel.rowsHold M p h) :
+    Gabbro.Core.Axiomatic.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p) h.clock (M.execsB p h) :=
+  clockPrefixB_of (fun _ => runsB_of_execsB) hrows
+
 /-- Readings go forward over B: with row 28 for a text that reads the clock, every reading is below `2 ^ 64`, and a
     later one of the same start is no smaller, in the common time and in a domain's own. -/
-theorem clockForwardB {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw}
+theorem clockForwardB_of {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw} {E : Execution → Prop}
+    (hE : ∀ x, E x → RunsB M p h x)
     (hclk : (∃ pc r, (M.code p).instr pc = some (.clock r)) → 28 ∈ M.rowsOf p)
     (hrows : Gabbro.Core.Goal.CodeModel.rowsHold M p h) :
-    Gabbro.Core.Axiomatic.ClockForward h.isolated (M.execsB p h) := by
-  intro x hx i c v hev
+    Gabbro.Core.Axiomatic.ClockForward h.isolated E := by
+  intro x hx' i c v hev
+  have hx := hE x hx'
   obtain ⟨hv, hcl⟩ := execB_clockRead hx hev
   have h28 := hrows.1 28 (hclk hcl)
   refine ⟨?_, fun j c' v' hij hev' hno hd => ?_⟩
@@ -185,5 +205,21 @@ theorem clockForwardB {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw}
           exact crashAt_false h4 h5
     rw [hv, hv', hs, clockTicks_eq, clockTicks_eq, hq, he]
     exact clock_mono h28 _ _ _
+
+/-- Readings go forward over the executions of the text from the start the model builds. -/
+theorem clockForwardB {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw}
+    (hclk : (∃ pc r, (M.code p).instr pc = some (.clock r)) → 28 ∈ M.rowsOf p)
+    (hrows : Gabbro.Core.Goal.CodeModel.rowsHold M p h) :
+    Gabbro.Core.Axiomatic.ClockForward h.isolated (M.execsB p h) :=
+  clockForwardB_of (fun _ => runsB_of_execsB) hclk hrows
+
+/-- Both clock legs over the executions of the text from every admissible start. -/
+theorem clocksB_from {M : Gabbro.Core.Goal.CodeModel} {p : String} {h : Hw}
+    (hclk : (∃ pc r, (M.code p).instr pc = some (.clock r)) → 28 ∈ M.rowsOf p)
+    (hrows : Gabbro.Core.Goal.CodeModel.rowsHold M p h) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat) :
+    Gabbro.Core.Axiomatic.ClockPrefix (fun d => DeclLine.isolated d ∈ declLines p) h.clock
+        (M.execsBFrom p h t0 img ua0) ∧
+      Gabbro.Core.Axiomatic.ClockForward h.isolated (M.execsBFrom p h t0 img ua0) :=
+  ⟨clockPrefixB_of (fun _ => runsB_of_execsBFrom) hrows, clockForwardB_of (fun _ => runsB_of_execsBFrom) hclk hrows⟩
 
 end Gabbro.Core.Ref

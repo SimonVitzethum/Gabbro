@@ -2,10 +2,12 @@ module
 
 public import Core.Trusted.Proofs.Goal.WaitsGroupA
 public import Core.Trusted.Proofs.Code.FairRuns
+public import Core.Trusted.Proofs.Memory.Sees
 
 /-!
   Runs of A whose contexts only ask and look for answers: nothing is exchanged, marked, started or ended, and the
-  program that asks one question first and then looks for ever has asked it from its first step on.
+  program that asks one question first and then looks for ever has asked it from its first step on. An image asks no
+  question the program does not ask (`unasked_look_refused`).
 -/
 
 @[expose] public section
@@ -34,7 +36,8 @@ theorem ask_run_quiet {code : Code} {decl : Decl} {hw : Hw} {u₀ : CSys} {state
       ∀ xs c q, asksOpen xs c q ≤ asksOpen (xs ++ CEv.emit (label m)) c q := by
     intro m
     have hs := hinf.2 m
-    have none_marks : ∀ (e : Step), aMarkList e = [] → ∀ c, (if e.ctx = c ∧ e.ofHw = false then aMarkList e else []) = [] := by
+    have none_marks : ∀ (e : Step), aMarkList e = [] → ∀ c,
+        (if e.ctx = c ∧ e.ofHw = false then aMarkList e else []) = [] := by
       intro e he c
       rw [he, ite_self]
     rcases hl m with h | ⟨c, r, v, d, cell, w, rd, h⟩ | ⟨l, h⟩
@@ -86,6 +89,43 @@ theorem ask_run_quiet {code : Code} {decl : Decl} {hw : Hw} {u₀ : CSys} {state
   induction n with
   | zero => rw [hinf.1]; exact ⟨rfl, rfl, rfl⟩
   | succ n ih => exact ⟨(hstep n).1.1.trans ih.1, (hstep n).1.2.1.trans ih.2.1, (hstep n).1.2.2.trans ih.2.2⟩
+
+/-- Such a run neither accesses nor erases memory. -/
+theorem ask_run_unseen {code : Code} {decl : Decl} {hw : Hw} {u₀ : CSys} {state : Nat → CSys}
+    {label : Nat → Option CEv} (hcode : ∀ pc, code.instr pc = some (.take 0 0) ∨ code.instr pc = some (.ask 0))
+    (hinf : IsInfRun code decl hw u₀ state label)
+    (hl : ∀ n, label n = none ∨ (∃ c r v d cell w rd, label n = some (.act c r v d cell w rd)) ∨
+      ∃ l, label n = some (.env (.drainDev l))) (n : Nat) : ∀ x ∈ CEv.emit (label n), Unseen x := by
+  have hs := hinf.2 n
+  rcases hl n with h | ⟨c, r, v, d, cell, w, rd, h⟩ | ⟨l, h⟩
+  · rw [h]; exact fun x hx => absurd hx List.not_mem_nil
+  · rw [h] at hs ⊢
+    rcases hs with hs | ⟨hs, -⟩
+    · generalize state (n + 1) = u' at hs
+      cases hs with
+      | act _ _ _ _ hi he =>
+        rcases hcode ((state n).ctl c).pc with hc | hc <;> rw [hc] at hi <;> cases hi <;> cases he
+        · change ∀ x ∈ [Step.tick _ _ _, Step.touch _ _ _], Unseen x
+          exact List.forall_mem_cons.mpr ⟨.tick, List.forall_mem_singleton.mpr .touch⟩
+        · change ∀ x ∈ [Step.ask _ _, Step.tick _ _ _, Step.touch _ _ _], Unseen x
+          exact List.forall_mem_cons.mpr ⟨.ask, List.forall_mem_cons.mpr ⟨.tick, List.forall_mem_singleton.mpr .touch⟩⟩
+    · cases hs
+  · rw [h]
+    change ∀ x ∈ [Step.drainDev _], Unseen x
+    exact List.forall_mem_singleton.mpr .drain
+
+/-- An image that asks the outside a question the program never asks is refused, though the host answers no such look:
+    where no run of A asks `q` in context `c`, no thread of `c` calls, looks or waits for `q`. -/
+theorem unasked_look_refused {M : CodeModel} {p : String} (hS : M.SRealises p) {os : S.Os} {hw : S.SHw} {tr : S.STrace}
+    {s : S.SState} {i c q : Nat} (hos : S.OsOk (M.scontract p) os) (hhw : M.hwOkS p hw)
+    (hr : S.SRun (M.simage p) os hw (S.SState.start os) tr s) (hk : S.OutsideKeeps tr (M.simage p) hw hw.confined)
+    (he : S.InEnvelope (M.simage p) tr) (hask : sAsks (M.simage p) tr i c q)
+    (hA : ∀ h es u, M.rowsHold p h → ReachesBy (M.step p h) (M.initOn p (S.SState.start os)) es u →
+      ∀ m, asksOpen (emitted CEv.emit (es.take m)) c q = 0) : False := by
+  obtain ⟨-, h, es, u, hrow, -, -, -, -, -, -, -, hreach, hm⟩ := hS.1 os hw tr s hos hhw hr hk he
+  obtain ⟨m, -, -, hlt⟩ := hm.2.2.2.2.2.1 i c q hask
+  rw [hA h es u hrow hreach m] at hlt
+  exact Nat.not_lt_zero _ hlt
 
 /-- Steps that show nothing show nothing together. -/
 theorem aShown_quiet {es : List (Option CEv)} (h : ∀ e ∈ es, aExchangesAll (CEv.emit e) = [] ∧

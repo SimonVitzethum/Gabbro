@@ -41,12 +41,13 @@ theorem notEnded_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     | _ => first | exact (ho : False).elim | (simp only [Step.capUsed, reduceCtorEq] at hu; done)
   · cases r <;> first | (simp only [Step.capUsed, reduceCtorEq] at hu; done) | cases hT
 
-/-- The step gives back the memory of a revoked cell: it uses no live cell. -/
+/-- The step gives back or erases the memory of a revoked cell: it uses no live cell. -/
 def Reclaiming (s : State) : Step → Prop
-  | .free _ via _ _ => Reclaims s via
+  | .free _ via _ _ | .erase _ via => Reclaims s via
   | _ => False
 
-/-- A step that uses a handle uses a usable one of its context, unless it gives back a revoked cell. -/
+/-- A step that uses a handle uses a usable one of its context, unless it gives back or
+    erases a revoked cell. -/
 theorem usable_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap)
     (hnr : ¬ Reclaiming ((State.empty dom dR).after (run.take k)) r := by exact id) :
@@ -62,7 +63,7 @@ theorem usable_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   | protect c v => cases hu; exact hs
   | crypto c key n p al d => cases hu; exact hs.1
   | wrap c key dest => cases hu; exact hs.1
-  | erase c v => cases hu; exact hs.1
+  | erase c v => cases hu; exact hs.1.elim id fun h => (hnr h).elim
   | persist c v => cases hu; exact hs
   | revoke c v => cases hu; exact hs
   | grant c d cap' a => cases hu; exact hc

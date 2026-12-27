@@ -493,9 +493,7 @@ theorem endingReceiver_sysExecB_erfuellbar :
       have hw : sendWire [oneLink] endingExecs 0 0 = some ⟨7, 1, 0, 4⟩ := rfl
       rw [hw] at hx
       cases hx
-      show (0 : Nat) + 0 < 1 + 0
-      omega
-  exact ⟨fun k x => x = endingExecs k, fun _ _ => 0, fun _ => true, 2, [oneLink], endingExecs, linkedDlv, 0, hsys,
-    rfl, hnot, rfl⟩
+      exact Nat.zero_lt_one
+  exact ⟨fun k x => x = endingExecs k, fun _ _ => 0, fun _ => true, 2, _, endingExecs, _, 0, hsys, rfl, hnot, rfl⟩
 
 end Gabbro.Core.Axiomatic
