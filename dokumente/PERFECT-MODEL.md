@@ -982,6 +982,8 @@ Spinning on memory, or an exchange tried again until it is made, is no progress 
 context whose start was refused is a deadlock. That a context ends (`ends`, `terminates`) is owed for each, but one that
 was never started because the environment refused it. In B progress is extension without a crash (`Axiomatic/Liveness`).
 Fair runs exist from every state (`fairRun_exists`), and progress as a possibility follows (`goal_progress_possible`).
+A context that looks at an open question again and again counts as waiting at each look; a livelock among contexts that
+contains such a look is not reported by the progress legs.
 
 Fairness is assumed of hardware and host only (row 19, `fairSched`): a context enabled at infinitely many steps acts at
 infinitely many, and a queued device write is drained; over linked programs also the delivery of each message on A,
