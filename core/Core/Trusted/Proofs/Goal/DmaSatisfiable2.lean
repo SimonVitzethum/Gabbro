@@ -20,9 +20,11 @@ theorem raceFree_drain_pos_erfuellbar :
     ∃ x : Execution, (∀ i j h e a d l w h' e', x.event i = some (.access h e a d) →
       x.event j = some (.drainDev l) → e.loc = l → e'.ctx ≠ e.ctx →
       newestDevWriteAt x.event l w j h' e' → Hb x i j ∨ Hb x j i) ∧
-      (∃ w h e, x.event w = some (.devWrite h e)) ∧
-      ∃ j l, x.event j = some (.drainDev l) := by
-  refine ⟨dmaRaceExHb, ?_, ⟨1, _, _, rfl⟩, ⟨2, 0, rfl⟩⟩
+      ∃ i j h e a d l w h' e', x.event i = some (.access h e a d) ∧ x.event j = some (.drainDev l) ∧ e.loc = l ∧
+        e'.ctx ≠ e.ctx ∧ newestDevWriteAt x.event l w j h' e' := by
+  refine ⟨dmaRaceExHb, ?_, ⟨0, 2, _, _, _, _, 0, 1, _, _, rfl, rfl, rfl, Nat.one_ne_zero,
+    ⟨rfl, rfl, rfl, by omega, fun _ _ _ _ b => absurd b (by omega),
+      fun _ _ b => absurd b (by omega), fun _ _ b => absurd b (by omega), fun _ _ b => absurd b (by omega), rfl⟩⟩⟩
   intro i j h e a d l w h' e' hi hj _ _ _
   rcases dmaRaceEx_cases hi with ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ <;>
     rcases dmaRaceEx_cases hj with ⟨rfl, he2⟩ | ⟨rfl, he2⟩ | ⟨rfl, he2⟩ <;>
@@ -35,9 +37,11 @@ theorem raceFree_drain2_pos_erfuellbar :
     ∃ x : Execution, (∀ i j l w h' e' h e a d, x.event i = some (.drainDev l) →
       x.event j = some (.access h e a d) → e.loc = l → e'.ctx ≠ e.ctx →
       newestDevWriteAt x.event l w i h' e' → Hb x i j ∨ Hb x j i) ∧
-      (∃ w h e, x.event w = some (.devWrite h e)) ∧
-      ∃ j l, x.event j = some (.drainDev l) := by
-  refine ⟨dmaRaceExHb, ?_, ⟨1, _, _, rfl⟩, ⟨2, 0, rfl⟩⟩
+      ∃ i j l w h' e' h e a d, x.event i = some (.drainDev l) ∧ x.event j = some (.access h e a d) ∧ e.loc = l ∧
+        e'.ctx ≠ e.ctx ∧ newestDevWriteAt x.event l w i h' e' := by
+  refine ⟨dmaRaceExHb, ?_, ⟨2, 0, 0, 1, _, _, _, _, _, _, rfl, rfl, rfl, Nat.one_ne_zero,
+    ⟨rfl, rfl, rfl, by omega, fun _ _ _ _ b => absurd b (by omega),
+      fun _ _ b => absurd b (by omega), fun _ _ b => absurd b (by omega), fun _ _ b => absurd b (by omega), rfl⟩⟩⟩
   intro i j l w h' e' h e a d hi hj _ _ _
   rcases dmaRaceEx_cases hi with ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ <;>
     rcases dmaRaceEx_cases hj with ⟨rfl, he2⟩ | ⟨rfl, he2⟩ | ⟨rfl, he2⟩ <;>
@@ -179,9 +183,9 @@ theorem temporal_drain_pos_erfuellbar :
       ¬ x.EndedBefore h.base h.gen i ∧
       ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
         (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g)) ∧
-      (∃ w h e, x.event w = some (.devWrite h e)) ∧
-      ∃ i l, x.event i = some (.drainDev l) := by
-  refine ⟨dmaLiveNoFreeEx, ?_, ⟨1, _, _, rfl⟩, ⟨2, 0, rfl⟩⟩
+      ∃ i l w h e, x.event i = some (.drainDev l) ∧ newestDevWriteAt x.event l w i h e := by
+  refine ⟨dmaLiveNoFreeEx, ?_, ⟨2, 0, 1, _, _, rfl, ⟨rfl, rfl, rfl, by omega, fun _ _ _ _ b => absurd b (by omega),
+      fun _ _ b => absurd b (by omega), fun _ _ b => absurd b (by omega), fun _ _ b => absurd b (by omega), rfl⟩⟩⟩
   intro i l w h e hi hnew
   rcases dmaLiveNoFreeEx_cases hi with ⟨rfl, he⟩ | ⟨rfl, he⟩ | ⟨rfl, he⟩
   · cases he

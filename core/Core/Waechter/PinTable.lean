@@ -32,14 +32,14 @@ public meta def pinTable : Array (Name × UInt64) := #[
   (`Gabbro.Core.Ref.raceFree_c11Aussage, 10498219606642700172),
   (`Gabbro.Core.Ref.toctouFree_noStaleAussage, 16165238562922177214),
   (`Gabbro.Core.Ref.atomicConflictNotRaceAussage, 1748164122802951040),
-  (`Gabbro.Core.Goal.GabbroGoal, 11442309091410576696),
+  (`Gabbro.Core.Goal.GabbroGoal, 17148536209205674853),
   (`Gabbro.Core.Axiomatic.NonVacuousB, 4283901421776440827),
   (`Gabbro.Core.Ref.RefNonEmptyStatement, 7176791448304714988),
   (`Gabbro.Core.Ref.RefNonEmptyStatement2, 6204639008697587888),
   (`Gabbro.Core.AB.ARunsAreBExecutionsStatement, 15844661239996174129),
   (`Gabbro.Core.Lang.M0a.StageCompilesStatement, 15081613483293053345),
   (`Gabbro.Core.Lang.M0a.StagePreservesStatement, 9963227878714434168),
-  (`Gabbro.Core.Waechter.waechterConfigPinRoot, 6810309964123437581),
+  (`Gabbro.Core.Waechter.waechterConfigPinRoot, 8539990551095354301),
 ]
 
 end Gabbro.Core.Waechter

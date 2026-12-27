@@ -275,12 +275,16 @@ theorem spatialAccess_devWrite_pos_erfuellbar :
 /-- The device-write conjunct of `SpatialAccess` can fail: a device write with no creation of
     its cell anywhere in the execution. -/
 theorem spatialAccess_devWrite_refutable :
-    ∃ x : Execution, ¬ ∀ i h e, x.event i = some (.devWrite h e) →
+    ∃ x : Execution, (∀ i h e, x.event i = some (.devWrite h e) → e.kind = .write) ∧
+      ¬ ∀ i h e, x.event i = some (.devWrite h e) →
       e.kind = .write ∧ (e.kind.writes = true → h.write = true) ∧ e.loc < 2 ^ 64 ∧
       ∃ n size owner label kind purpose, x.Created n h.base size h.gen owner label kind purpose ∧
         h.base ≤ e.loc ∧ e.loc < h.base + size ∧ n < i ∧ h.base + size ≤ 2 ^ 64 ∧
         (e.kind.writes = true → kind ≠ .code) := by
-  refine ⟨dmaTypedEx, fun h => ?_⟩
+  refine ⟨dmaTypedEx, fun i h e h1 => ?_, fun h => ?_⟩
+  · obtain ⟨-, h2⟩ := dmaTypedEx_cases h1
+    injection h2 with h3 h4
+    rw [h4]
   obtain ⟨-, -, -, n, _, _, _, _, _, hcreated, -⟩ := h 0 ⟨0, 0, true⟩ _ rfl
   rcases hcreated with ⟨c, dur, ly, shp, hn⟩ | ⟨c, dur, ly, shp, content, hn⟩
   all_goals
@@ -300,18 +304,32 @@ def dmaLabelEx : Execution where
   handoff := fun _ _ => False
   domain0 := fun _ => 0
 
+/-- `dmaLabelEx` with a device write labelled `0`. -/
+def dmaPlainEx : Execution where
+  size := 2
+  event := fun i => match i with
+    | 0 => some (.alloc 0 0 1 0 0 0 .data 0 0 (fun _ => some (0, 1)) 0)
+    | 1 => some (.devWrite ⟨0, 0, true⟩
+        { ctx := 0, kind := .write, loc := 0, order := .rlx, value := 1, rf := none, width := 1, ty := 0 })
+    | _ + 2 => none
+  po := fun _ _ => False
+  handoff := fun _ _ => False
+  domain0 := fun _ => 0
+
 /-- The device-write conjunct of `StoresWithinLabel` holds with a queued device write labelled
-    `0`: label `0` flows anywhere. -/
+    `0` into a cell the program made: label `0` flows anywhere. -/
 theorem storesWithinLabel_devWrite_pos_erfuellbar :
     ∃ x : Execution, (∀ i h e, x.event i = some (.devWrite h e) → e.kind.writes = true →
       ∀ lb, x.CellLabel i h lb → Flows e.label lb) ∧
-      ∃ i h e, x.event i = some (.devWrite h e) := by
-  refine ⟨dmaTypedEx, ?_, ⟨0, _, _, rfl⟩⟩
-  intro i h e hi _ lb _
-  obtain ⟨rfl, he⟩ := dmaTypedEx_cases hi
-  injection he with hh hee
-  subst hee
-  exact Nat.zero_and lb
+      ∃ i h e lb, x.event i = some (.devWrite h e) ∧ e.kind.writes = true ∧ x.CellLabel i h lb ∧ lb ≠ 1 <<< 64 := by
+  refine ⟨dmaPlainEx, ?_, 1, ⟨0, 0, true⟩, _, 0, rfl, rfl, .inl ⟨0, 1, 0, .data, 0, .live, Nat.one_pos,
+    .inl ⟨0, 0, fun _ => some (0, 1), 0, rfl⟩, rfl, nofun⟩, ?_⟩
+  · intro i h e hi _ lb _
+    match i, hi with
+    | 0, hi => cases hi
+    | 1, hi => cases hi; exact Nat.zero_and lb
+  · rw [Nat.one_shiftLeft]
+    exact (Nat.ne_of_lt (Nat.two_pow_pos 64))
 
 /-- The device-write conjunct of `StoresWithinLabel` can fail: a device write labelled `1` on a
     cell labelled `0`. -/

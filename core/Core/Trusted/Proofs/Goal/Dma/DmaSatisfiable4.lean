@@ -115,9 +115,10 @@ theorem raceFree_drainTo_pos_erfuellbar :
     ∃ x : Execution, (∀ i j h e a d h' e' v w, x.event i = some (.access h e a d) →
       x.event j = some (.drainDevTo h' e' v) → e.loc = e'.loc → e'.ctx ≠ e.ctx →
       pendingDevWriteAt x.event e'.loc w j h' e' → Hb x i j ∨ Hb x j i) ∧
-      (∃ w h e, x.event w = some (.devWrite h e)) ∧
-      ∃ j h e v, x.event j = some (.drainDevTo h e v) := by
-  refine ⟨dmaRaceToExHb, ?_, ⟨1, _, _, rfl⟩, ⟨2, _, _, _, rfl⟩⟩
+      ∃ i j h e a d h' e' v w, x.event i = some (.access h e a d) ∧ x.event j = some (.drainDevTo h' e' v) ∧
+        e.loc = e'.loc ∧ e'.ctx ≠ e.ctx ∧ pendingDevWriteAt x.event e'.loc w j h' e' := by
+  refine ⟨dmaRaceToExHb, ?_, ⟨0, 2, _, _, _, _, _, _, _, 1, rfl, rfl, rfl, Nat.one_ne_zero,
+    ⟨rfl, rfl, rfl, by omega, fun _ _ b => absurd b (by omega), rfl⟩⟩⟩
   intro i j h e a d h' e' v w hi hj _ _ _
   rcases dmaRaceToEx_cases hi with ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ <;>
     rcases dmaRaceToEx_cases hj with ⟨rfl, he2⟩ | ⟨rfl, he2⟩ | ⟨rfl, he2⟩ <;>
@@ -130,9 +131,10 @@ theorem raceFree_drainTo2_pos_erfuellbar :
     ∃ x : Execution, (∀ i j h' e' v w h e a d, x.event i = some (.drainDevTo h' e' v) →
       x.event j = some (.access h e a d) → e.loc = e'.loc → e'.ctx ≠ e.ctx →
       pendingDevWriteAt x.event e'.loc w i h' e' → Hb x i j ∨ Hb x j i) ∧
-      (∃ w h e, x.event w = some (.devWrite h e)) ∧
-      ∃ i h e v, x.event i = some (.drainDevTo h e v) := by
-  refine ⟨dmaRaceToExHb, ?_, ⟨1, _, _, rfl⟩, ⟨2, _, _, _, rfl⟩⟩
+      ∃ i j h' e' v w h e a d, x.event i = some (.drainDevTo h' e' v) ∧ x.event j = some (.access h e a d) ∧
+        e.loc = e'.loc ∧ e'.ctx ≠ e.ctx ∧ pendingDevWriteAt x.event e'.loc w i h' e' := by
+  refine ⟨dmaRaceToExHb, ?_, ⟨2, 0, _, _, _, 1, _, _, _, _, rfl, rfl, rfl, Nat.one_ne_zero,
+    ⟨rfl, rfl, rfl, by omega, fun _ _ b => absurd b (by omega), rfl⟩⟩⟩
   intro i j h' e' v w h e a d hi hj _ _ _
   rcases dmaRaceToEx_cases hi with ⟨rfl, he1⟩ | ⟨rfl, he1⟩ | ⟨rfl, he1⟩ <;>
     rcases dmaRaceToEx_cases hj with ⟨rfl, he2⟩ | ⟨rfl, he2⟩ | ⟨rfl, he2⟩ <;>
@@ -177,9 +179,8 @@ theorem temporal_drainTo_pos_erfuellbar :
       ¬ x.EndedBefore h.base h.gen i ∧
       ¬ ∃ k, Hb x w k ∧ k < i ∧ x.Loses e.ctx h k ∧
         (h.write = false ∨ ∀ g, k ≤ g → g < i → ¬ x.Gives e.ctx h g)) ∧
-      (∃ w h e, x.event w = some (.devWrite h e)) ∧
-      ∃ i h e v, x.event i = some (.drainDevTo h e v) := by
-  refine ⟨xDrainBoth, ?_, ⟨1, _, _, rfl⟩, ⟨2, _, _, _, rfl⟩⟩
+      ∃ i h e v w, x.event i = some (.drainDevTo h e v) ∧ pendingDevWriteAt x.event e.loc w i h e := by
+  refine ⟨xDrainBoth, ?_, ⟨2, _, _, _, 1, rfl, ⟨rfl, rfl, rfl, by omega, fun _ _ b => absurd b (by omega), rfl⟩⟩⟩
   intro i h e v w hi hpend
   rcases xDrainBoth_cases i _ hi with ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩ | ⟨rfl, heq⟩
   · cases heq
