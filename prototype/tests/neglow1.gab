@@ -53,7 +53,7 @@ fn fb_unwritten_glyph() -> u8 {
 }
 
 // slab: a block used after it was given back.
-fn neg_give(block: own[block]) {
+@ends fn neg_give(block: own[block]) {
     block.free();
 }
 
@@ -166,7 +166,7 @@ fn pg_unbounded_entry(table: &translation.table, i: usize) {
 }
 
 // pagetable: a frame freed twice, as if unmapping twice handed it back twice.
-fn pg_double_free(frame: own[pages]) {
+@ends fn pg_double_free(frame: own[pages]) {
     frame.free();
     frame.free(); // used-after-move
 }

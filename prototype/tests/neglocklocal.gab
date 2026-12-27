@@ -1,0 +1,26 @@
+declare app: domain(memory: 64 * MiB);
+
+record Frame { page: locked[[64]u8]; }
+
+fn new_frame(i: usize) -> Frame { return Frame(page: locked.new([0; 64])); }
+
+fn touch(frames: &[]Frame, i: usize) -> u8
+    requires i < frames.len
+    uses lock frames, wait
+{
+    with p = frames[i].page.lock() { p[3] = 7; return p[3]; }
+}
+
+fn via(frames: &[]Frame, i: usize) -> u8
+    requires i < frames.len
+    uses lock frames, wait
+{
+    return touch(frames, i);
+}
+
+fn main() -> u8 on start uses allocate, wait {
+    let frames: own[[]Frame] = memory.allocate_with(16, new_frame) else return 1;
+    defer frames.free();
+    if touch(&frames, 5) != 7 { return 2; } // contract-missing
+    return 0;
+}

@@ -60,7 +60,7 @@ fn mix_holder(p: own[pages]) -> own[pages] else Quarantined {
     let loan = lend p to office.printer for .read else return p;
     return scanned(loan)?; // type-mismatch
 }
-fn scanned(loan: lent[pages, office.scanner, .read]) -> own[pages] else Quarantined {
+@ends fn scanned(loan: lent[pages, office.scanner, .read]) -> own[pages] else Quarantined {
     return loan.take_back()?;
 }
 record Quarantined;

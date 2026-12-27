@@ -1,0 +1,24 @@
+// A function without `@ends` gives back each right it takes: a linear
+// parameter (or a linear part of one) that reaches an exit ended by a
+// callee, and stands in neither the result nor the error nor a place of
+// the caller, is refused [contract-missing] (SYNTAX line 287). The
+// forty-seven `@ends` findings of chk11 are this shape in the corpus.
+declare app: domain(memory: 8 * MiB);
+
+@opaque(.linear) pub record Ticket { number: u32; }
+pub record Pair { left: Ticket; n: u32; }
+
+pub fn open(n: u32) -> Ticket { return Ticket(number: n); }
+@ends pub fn close(t: Ticket) { }
+
+pub fn by_callee(t: Ticket) { close(t); } // contract-missing
+pub fn sometimes(t: Ticket, b: bool) -> optional[Ticket] { if b { close(t); return .none; } return .some(t); } // contract-missing
+pub fn buffer(b: own[[]u8]) { b.free(); } // contract-missing
+pub fn take_left(p: Pair) { close(p.left); } // contract-missing
+
+pub fn give_back(t: Ticket) -> Ticket { return t; }
+pub record Holder2 { pub slot: optional[Ticket]; }
+pub fn put_in(t: Ticket, h: &mut Holder2) requires h.slot.is_none() { h.slot = .some(t); }
+pub fn wrap(t: Ticket) -> Pair { return Pair(left: t, n: 0); }
+@ends pub fn says_so(t: Ticket) { close(t); }
+pub fn drain_it[T: Draining[u8]](x: T) { x.end(); } // contract-missing

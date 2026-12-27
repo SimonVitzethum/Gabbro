@@ -464,6 +464,9 @@ impl Sem {
                 }
                 return;
             }
+            // A plain function only: a method's own type parameters come
+            // from its type (`method_gens`), never twice.
+            self.implicit_gens(&mut d, x.the("signature"));
         }
         let twice = self.m(ctx.m).d.contains_key(n) && !ctx.choice;
         let i = self.declare(ctx.m, n, d);
@@ -488,7 +491,8 @@ impl Sem {
     fn collect_interface(&mut self, i: Di, x: &Np) {
         let m = self.d(i).m;
         let mut parts: Vec<(Name, Di)> = vec![];
-        for p in x.all(&["interface_part"]).map(bare) {
+        for p0 in x.all(&["interface_part"]) {
+            let p = bare(&p0);
             if p.c.len() < 2 {
                 self.err(p.l, "syntax", format!("the checker does not know the form `{}`", p.n));
                 continue;
@@ -496,6 +500,7 @@ impl Sem {
             let n = p.c[1].s();
             let is_fn = p.c[0].is(&["fn"]);
             let mut f = self.blank_decl(if is_fn { "fn" } else { "role" }, m, n, &p);
+            f.attrs = attributes(&p0);
             f.public = true;
             if is_fn {
                 f.body = p.one("block").cloned();
@@ -848,10 +853,12 @@ impl Sem {
             parts.iter().flat_map(|p| p.all(&["const_item"])).map(|c| c.names()[0]).collect();
         for c in parts.iter().flat_map(|p| p.all(&["fn_item"])) {
             let mut f = self.blank_decl("fn", x.m, c.names()[0], c);
+            f.attrs = attributes(&c);
             read_signature(&mut f, c.the("signature"));
             (f.public, f.owner, f.self_type, f.given) = (true, Some(owner), Some(t.clone()), given.clone());
             f.gens = [gs.clone(), gens(c)].concat();
             f.clauses.extend(self.ranges(&x.node).into_iter().map(|c| ("range", c)));
+            self.implicit_gens(&mut f, c.the("signature"));
             (f.body, f.implements) = (c.one("block").cloned(), Some(d));
             have.insert(f.name);
             match di.part(f.name) {
@@ -875,6 +882,10 @@ impl Sem {
     }
     /// The clauses that the ranges of constant parameters are, `N: usize in 1 ..= 16`.
     fn ranges(&self, x: &Np) -> Vec<Np> {
+        self.ranges_of(x).into_iter().map(|(_, c)| c).collect()
+    }
+    /// The same clauses, each with the parameter whose range it is.
+    fn ranges_of(&self, x: &Np) -> Vec<(Name, Np)> {
         fn placed(x: &Np, l: usize) -> Np {
             let of = |c: &X| match c {
                 X::T(t) => X::T(crate::base::gram::Tok { l, ..*t }),
@@ -888,9 +899,56 @@ impl Sem {
             let (n, op) = (p.c[0].s(), if r.c[1].text() == "..<" { "<" } else { "<=" });
             let end = |k: usize| r.c[k].node().map_or(r.c[k].text(), |q| q.spaced());
             let text = format!("{n} >= ({}) && {n} {op} ({})", end(0), end(2));
-            Some(placed(&self.reader.clause(&text), p.l))
+            Some((p.c[0].s(), placed(&self.reader.clause(&text), p.l)))
         };
         all.filter_map(of).collect()
+    }
+    /// A name a signature uses as the argument of a data type at the
+    /// type's own parameter stands for that parameter in this function:
+    /// `fn g(r: &mut R[P])` is generic in `P` with `R`'s bounds and range,
+    /// as a method of `R` is. Inference carries the declaration's bound.
+    fn implicit_gens(&self, d: &mut Decl, sig: &Np) {
+        fn walk(x: &Np, out: &mut Vec<(String, Vec<String>)>) {
+            if x.n == "name_type" {
+                if let Some(ga) = x.c.iter().find_map(|c| c.node().filter(|n| n.n == "generic_args")) {
+                    let args = ga.all(&["generic_arg"]).map(|a| a.text()).collect();
+                    out.push((x.c[0].text(), args));
+                }
+            }
+            for c in &x.c {
+                if let Some(n) = c.node() {
+                    walk(n, out);
+                }
+            }
+        }
+        let mut apps: Vec<(String, Vec<String>)> = vec![];
+        walk(sig, &mut apps);
+        for (tn, args) in apps {
+            let Some(o) = self.m(d.m).d.get(&name(&tn)).copied().or_else(|| self.core_d(&name(&tn))) else { continue };
+            if !self.d(o).is_data() {
+                continue;
+            }
+            let o = self.d(o).clone();
+            for (j, arg) in args.iter().enumerate() {
+                let Some((gn, gb)) = o.gens.get(j) else { continue };
+                if *arg != gn.to_string() || *arg == "Self" {
+                    continue;
+                }
+                let an = name(arg);
+                if d.gens.iter().any(|g| g.0 == an) || d.params.iter().any(|p| p.0 == an) {
+                    continue;
+                }
+                if self.m(d.m).d.get(&an).is_some_and(|q| self.d(*q).kind == "const") {
+                    continue;
+                }
+                d.gens.push((*gn, gb.clone()));
+                for (rn, c) in self.ranges_of(&o.node) {
+                    if rn == an {
+                        d.clauses.push(("range", c));
+                    }
+                }
+            }
+        }
     }
     /// A method has the parameters of its type; one of the same name stands in its place.
     pub(super) fn method_gens(&mut self) {

@@ -287,6 +287,9 @@ impl Fun<'_> {
             }
             _ => {
                 self.queue_arguments(d.name, n, &mut ar, l);
+                if matches!(n, "dispatch" | "run") {
+                    self.dispatch_args(&ar);
+                }
                 self.c.mod_t("gabbro.accelerator", "ticket", vec![T::Const(d.name)])
             }
         };
@@ -327,6 +330,26 @@ impl Fun<'_> {
             self.err(l, "failure-unhandled", format!("{}.{n}", d.name));
         }
         result
+    }
+    /// A loan given behind a borrow to work of an accelerator is named:
+    /// `uses dispatch xs` (19.3). The queue and the deadline are already
+    /// taken out; what stands is what the work is given. Only a borrow
+    /// parameter's place counts: a loan of this function's own stays
+    /// here, and its caller sees none of it.
+    fn dispatch_args(&mut self, ar: &Args) {
+        fn root_of(a: &Ep) -> Option<Name> {
+            match &a.k {
+                K::Un(_, x) | K::Fld(x, _) | K::Idx(x, _) | K::Gen(x, _) | K::Try(x) => root_of(x),
+                _ => a.id(),
+            }
+        }
+        let params = self.c.signature(self.i).params.clone();
+        for (_, a) in ar.iter() {
+            let Some(root) = root_of(a) else { continue };
+            if params.iter().any(|p| p.0 == root && p.1.is_ref()) {
+                self.uses.insert(("dispatch", root));
+            }
+        }
     }
     /// `dispatch` names its queue first, `indirect` the place of its size.
     fn queue_arguments(&mut self, f: Name, n: Name, ar: &mut Args, l: usize) {

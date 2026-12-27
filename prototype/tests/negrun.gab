@@ -8,14 +8,14 @@ fn double(xs: &mut []u32) on grid(xs.len, group: 64) { xs[lane.index] *%= 2; }
 
 fn pair(a: &[]u32, b: &mut []u32) on grid(b.len) requires a.len == b.len { b[lane.index] = a[lane.index]; }
 
-fn owned(queue: &mut accelerator.queue[board.gpu], n: own[[]u32, pages], until: deadline) -> own[[]u32, pages] else Failed {
+@ends fn owned(queue: &mut accelerator.queue[board.gpu], n: own[[]u32, pages], until: deadline) -> own[[]u32, pages] else Failed {
     let done = double.run(queue, xs: n, until)?;
     return done.xs;
 }
 
 pub fn borrowed(queue: &mut accelerator.queue[board.gpu], a: &lent[[]u32, board.gpu, .read],
     b: &mut lent[[]u32, board.gpu, .read_write], until: deadline) else Failed
-    uses device board.gpu, wait event, machine
+    uses device board.gpu, wait event, machine, dispatch a, dispatch b
 {
     pair.run(queue, a: a, b: b, until: until)?; // requires-unproven
 }
@@ -24,7 +24,7 @@ fn lost(queue: &mut accelerator.queue[board.gpu], n: own[[]u32, pages], until: d
     let done = double.run(queue, xs: n, until: until)?; // value-leaked
 }
 
-fn twice(queue: &mut accelerator.queue[board.gpu], n: own[[]u32, pages], until: deadline) -> u32 else Failed {
+@ends fn twice(queue: &mut accelerator.queue[board.gpu], n: own[[]u32, pages], until: deadline) -> u32 else Failed {
     let done = double.run(queue, xs: n, until)?;
     done.xs.free();
     return n[0]; // used-after-move
@@ -50,7 +50,7 @@ fn no_end(queue: &mut accelerator.queue[board.gpu], n: own[[]u32, pages]) -> own
     return double.run(queue, xs: n)?.xs; // deadline-missing
 }
 
-fn length_stays(queue: &mut accelerator.queue[board.gpu], n: own[[]u32, pages], until: deadline) -> u32 else Failed
+@ends fn length_stays(queue: &mut accelerator.queue[board.gpu], n: own[[]u32, pages], until: deadline) -> u32 else Failed
     requires n.len == 8
 {
     let done = double.run(queue, xs: n, until)?;

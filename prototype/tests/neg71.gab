@@ -9,7 +9,7 @@ fn open() -> own[common[Account]] else OutOfMemory {
 fn pay(a: &own[common[Account]], n: u64) {
     with s = a.sum.lock() { *s = *s +% n; }
 }
-fn two(a: own[common[Account]]) {
+@ends fn two(a: own[common[Account]]) {
     let b = a.another();
     pay(&a, 1);
     a.free();

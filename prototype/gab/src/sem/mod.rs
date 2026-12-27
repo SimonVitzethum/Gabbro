@@ -128,6 +128,8 @@ pub struct Known {
     /// Locks taken while another is held, as the body names them, where the order
     /// of the two could not be decided there: a call gives them their locks.
     pub nesting: Vec<(Name, Name)>,
+    /// Locks the function takes that no caller can name, by type: those of its own locals and of its callees' locals.
+    pub own_locks: BTreeSet<Name>,
 }
 
 /// What is found out about an expression; the default says nothing.

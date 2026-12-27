@@ -1,0 +1,42 @@
+declare app: domain(memory: 8 * MiB);
+
+use std.short.Short;
+
+record Mag {
+    count: u32;
+}
+
+static magazine: per_context[Mag] = per_context.new(Mag(count: 0));
+static pool: locked[u32, .interrupt] = locked.new(0);
+
+// A per-context place is taken at no cost (11.8): no `lock magazine`
+// and no touch is owed for it; the real lock is named.
+fn takeit() -> u32 uses lock pool, machine {
+    with m = magazine.mine() {
+        m.count = m.count +% 1;
+    }
+    with s = pool.lock() {
+        *s = *s +% 1;
+    }
+    with m = magazine.mine() {
+        return m.count;
+    }
+}
+
+fn greedy() -> u32 {
+    with m = magazine.mine() {
+        with n = magazine.mine() { // guard-twice
+            return m.count +% n.count;
+        }
+    }
+}
+
+fn main() -> u32 on start {
+    with time.limit(time.microseconds(50)) {
+        let s = Short.of::[32]("abc") else return 9;
+        let t = Short.cut::[32]("abcdef");
+        if s.text().len != 3 { return 2; }
+        if t.text().len != 6 { return 3; }
+    } else { return 4; }
+    return takeit();
+}

@@ -22,14 +22,14 @@ layout Message { m: register[interrupts.message_target, .write] at 0; }
 fn a5(d: &device[Message], a: u64) { d.m.write(a); } // type-mismatch
 
 // taking away can fail
-fn b1(l: lent[pages, space, .read_write]) -> lent[pages, space, .read] else Quarantined uses wait confirmation { return l.allow::[.read]()?; }
+@ends fn b1(l: lent[pages, space, .read_write]) -> lent[pages, space, .read] else Quarantined uses wait confirmation { return l.allow::[.read]()?; }
 fn b2(l: lent[pages, space, .read_write]) -> lent[pages, space, .read] uses wait confirmation { return l.allow::[.read](); } // failure-unhandled
 fn b3(l: lent[pages, space, .read_write]) uses wait confirmation { let p = l.take_back(); } // failure-unhandled
 fn b4(t: &mut translation.table, i: usize) requires i < translation.entries { let s = t.take(i) else return; } // value-leaked
 fn b5(t: &mut translation.table, i: usize) -> own[pages] requires i < translation.entries { return t.take(i); } // type-mismatch
 
 // a place is under one value
-fn c1(p: own[pages]) -> own[pages] else Quarantined {
+@ends fn c1(p: own[pages]) -> own[pages] else Quarantined {
     let l = lend p to anybody for .read else e { return e.value; }
     p.free(); // used-after-move
     return l.take_back()?;
@@ -67,7 +67,7 @@ fn k3(x: &mut []u32) on grid(x.len, group: 64) {
     x[lane.index] = 1;
 }
 fn k4(s: lent[offsets, board.gpu, .read_write]) -> own[offsets, pages] else Quarantined { return s.take_back()?; } // type-mismatch
-fn k5(s: lent[offsets, board.gpu, .read_write]) -> own[offsets, pages] else Failed requires s.blocks > 0 {
+@ends fn k5(s: lent[offsets, board.gpu, .read_write]) -> own[offsets, pages] else Failed requires s.blocks > 0 {
     let sums = s.take_back()?;
     if sums.len == 0 { sums.free(); fail Failed(); }
     return offsets.from_sums(sums) else e { e.value.free(); fail Failed(); }
@@ -132,7 +132,7 @@ fn n2(m: &code.Module[Plugin, .running]) -> Step { return m.run; } // borrow-sto
 fn n3(bytes: &[]u8, p: own[pages]) -> code.Module[Tells, .loaded] else Rejected[own[pages]] {
     return code.load::[Tells, builder](bytes, into: p, least: 1)?; // borrow-escapes
 }
-fn n4(bytes: &[]u8, p: own[pages]) -> code.Module[Plugin, .loaded] else Rejected[own[pages]] {
+@ends fn n4(bytes: &[]u8, p: own[pages]) -> code.Module[Plugin, .loaded] else Rejected[own[pages]] {
     return code.load::[Plugin, builder](bytes, into: p, least: 1)?;
 }
 fn n5(bytes: &[]u8, p: own[pages]) -> code.Module[Plugin, .loaded] else Rejected[own[pages]] {

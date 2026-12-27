@@ -30,7 +30,7 @@ fn still_there_test() -> bool on test uses allocate {
 
 // Given to a callee that fails: the callee ends it on its own failing way,
 // so the caller's `defer else` does not run at the exit the failure takes.
-fn consume(b: own[[]u8]) else Failed {
+@ends fn consume(b: own[[]u8]) else Failed {
     defer else b.free();
     fail Failed();
 }

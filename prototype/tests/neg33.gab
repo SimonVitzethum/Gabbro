@@ -33,7 +33,7 @@ fn n3(x: u32 in 1 ..= 9) -> u32 { return bits.rotate_left(x, 3); }
 
 // the end behind dyn
 interface Sink { fn write(self: &mut Self, b: u8); }
-interface Closing { fn write(self: &mut Self, b: u8); fn close(self: own[Self]); }
+interface Closing { fn write(self: &mut Self, b: u8); @ends fn close(self: own[Self]); }
 interface Bad { fn close(self: Self); }
 record Small { n: u8; }
 record Holder { memory: own[pages]; }
@@ -41,14 +41,14 @@ implement Sink for Small { fn write(self: &mut Small, b: u8) { self.n = b; } }
 implement Sink for Holder { fn write(self: &mut Holder, b: u8) { let _ = b; } }
 implement Closing for Holder {
     fn write(self: &mut Holder, b: u8) { let _ = b; }
-    fn close(self: own[Holder]) { self.memory.free(); self.free(); }
+    @ends fn close(self: own[Holder]) { self.memory.free(); self.free(); }
 }
 fn d1(x: own[Small]) -> own[dyn Sink] { return x; }
 fn d2(x: own[Holder]) -> own[dyn Sink] { return x; } // value-leaked
 fn d3(x: own[Holder]) -> own[dyn Closing] { return x; }
-fn d4(x: own[dyn Sink]) { x.free(); }
+@ends fn d4(x: own[dyn Sink]) { x.free(); }
 fn d5(x: own[dyn Closing]) { x.free(); } // value-leaked
-fn d6(x: own[dyn Closing]) { x.close(); }
+@ends fn d6(x: own[dyn Closing]) { x.close(); }
 fn d7(x: &dyn Bad) { let _ = x; } // dyn-form
 fn d8(x: own[Small]) -> own[dyn Closing] { return x; } // type-mismatch
 

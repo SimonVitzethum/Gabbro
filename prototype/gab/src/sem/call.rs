@@ -761,6 +761,65 @@ impl Fun<'_> {
         }
     }
     #[allow(clippy::too_many_arguments)]
+    /// A by-value argument a call without `@ends` takes where the caller
+    /// still reaches — behind its receiver or a `&mut`/`&out` argument —
+    /// stands there for the `@ends` account of this function.
+    fn store_kept(&mut self, c: &Call, ar: &Args, receiver: Option<&Ep>) {
+        if self.clause || c.d.has("ends") || c.d.interface.is_some_and(|i| self.c.d(i).has("ends")) {
+            return;
+        }
+        fn root_of(mut e: &Ep) -> Option<Name> {
+            loop {
+                match &e.k {
+                    K::Fld(a, _) | K::Idx(a, _) | K::Idxn(a, _) | K::Un(_, a) => e = a,
+                    K::Id(n) => return Some(*n),
+                    _ => return None,
+                }
+            }
+        }
+        let sig = self.c.signature(c.f);
+        let skip = usize::from(receiver.is_some() && sig.params.first().is_some_and(|p| p.0 == "self"));
+        let mut dests: Vec<Name> = vec![];
+        if let Some(recv) = receiver {
+            if let Some(r) = root_of(recv) {
+                if c.own.is_ref() || self.caller_roots.contains(&r) || self.guards.contains_key(&r) {
+                    dests.push(r);
+                }
+            }
+        }
+        let param_of = |i: usize, an: &Option<Name>| -> Option<T> {
+            if let Some(n) = an {
+                return sig.params.iter().find(|p| p.0 == *n).map(|p| p.1.clone());
+            }
+            sig.params.get(i + skip).map(|p| p.1.clone())
+        };
+        for (i, (an, ax)) in ar.iter().enumerate() {
+            if let Some(pt) = param_of(i, an) {
+                if matches!(pt.mode(), Some("mut" | "out")) {
+                    if let Some(r) = root_of(ax) {
+                        dests.push(r);
+                    }
+                }
+            }
+        }
+        if dests.is_empty() {
+            return;
+        }
+        for (i, (an, ax)) in ar.iter().enumerate() {
+            let by_value = param_of(i, an).is_some_and(|pt| pt.mode().is_none() && !pt.is_ref());
+            if !by_value {
+                continue;
+            }
+            let h = self.expr_holds(ax);
+            if h.is_empty() {
+                continue;
+            }
+            for d in &dests {
+                self.kept.entry(*d).or_default().extend(h.iter().copied());
+                self.ever.entry(*d).or_default().extend(h.iter().copied());
+            }
+        }
+    }
     fn apply(
         &mut self, e: &Ep, f: Di, receiver: Option<(&Ep, T)>, ar: &Args, given: Option<&[crate::base::tree::Np]>,
         want: &T, fail: Fail,
@@ -773,6 +832,7 @@ impl Fun<'_> {
         let info = self.c.i_mut(e);
         (info.func, info.receiver) = (Some(f), receiver.cloned());
         let r = self.apply_to(&mut c, ar, given, want, fail);
+        self.store_kept(&c, ar, receiver);
         let info = self.c.i_mut(e);
         (info.bound, info.named) = (Some(Arc::new(c.b)), Some(Arc::new(c.named)));
         self.hide_state(&c.d, c.receiver, f, &before);
@@ -1326,6 +1386,32 @@ impl Fun<'_> {
                 let ft = if let T::Const(f) = v { self.c.find_d(d.m, head).map(|q| (q, f)) } else { None };
                 if let Some((q, f)) = ft.filter(|q| self.c.is_function_type(q.0)) {
                     self.check_function_argument(c, (g, x), q, f, l);
+                } else if matches!(head, "function" | "predicate" | "later") && self.c.signature(c.f).params.iter().any(|(_, t)| matches!(t, T::Gen(x) if *x == *g)) {
+                    // A function handed over under such a bound runs inside
+                    // the call; its failure must be one the call states
+                    // itself. allocate_with states else OutOfMemory, so an
+                    // element function failing with its own error is refused.
+                    // A bound that stands only in a receiver's type
+                    // (started[F]) is not handed over here: started.wait
+                    // fails as F does, by its own statement.
+                    let z = match &v {
+                        T::Fn(z) => Some(*z),
+                        T::Const(f) => self.c.find_kind(self.m, f, "fn"),
+                        _ => None,
+                    };
+                    if let Some(z) = z {
+                        let eb = self.c.signature(z).error.clone();
+                        if !eb.is_nil() && !eb.has_gen() {
+                            let raw = self.c.signature(c.f).error.clone();
+                            if !raw.mentions(*g) {
+                                let ea = self.c.subst(&raw, &c.b);
+                                if ea != eb {
+                                    let es = if ea.is_nil() { "no failure".to_string() } else { ea.to_string() };
+                                    self.err(l, "contract-mismatch", format!("{} fails with {eb}, but {} states {es}", self.c.d(z).name, d.name));
+                                }
+                            }
+                        }
+                    }
                 } else if matches!(d.name, "as_slice" | "as_slice_mut" | "as_layout" | "as_layout_mut" | "typed" | "typed_common")
                     && self.c.m(d.m).is_std()
                     && !self.c.any_bits(&v)

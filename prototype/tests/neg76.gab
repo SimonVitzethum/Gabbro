@@ -52,7 +52,7 @@ fn small(xs: &[64]u32) -> u32 {
     return all;
 }
 
-fn both(a: Handle, n: u64) { a.close(); }
+@ends fn both(a: Handle, n: u64) { a.close(); }
 fn number(x: u64) -> u64 else Failed { if x > 3 { fail Failed(); } return x; }
 record Pair { a: Handle; n: u64; }
 

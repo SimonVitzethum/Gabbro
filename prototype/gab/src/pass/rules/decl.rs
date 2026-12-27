@@ -294,11 +294,31 @@ fn attributes(x: &mut Cx, d: &Decl) {
         let i = x.s.method_at(owner, d.name).or_else(|| x.s.find_d(d.m, d.name));
         let own = i.is_some_and(|i| {
             let s = x.s.signature(i);
-            s.params.iter().any(|p| !p.1.is_ref() && (x.s.linear(&p.1) || holds_arguments(x, &p.1)))
+            let dd = x.s.d(i);
+            s.params.iter().any(|p| {
+                !p.1.is_ref() && (x.s.linear(&p.1) || holds_arguments(x, &p.1) || may_be_linear(x.s, &dd, &p.1))
+            })
         });
         if !own {
             x.r.refuse_whole(d, "attribute-impossible", "@ends at a function that takes nothing linear");
         }
+    }
+}
+
+/// May a parameter of this type be linear: a type parameter whose bounds
+/// leave it open, or `Self` of an interface part. (The `linear_gens` of the
+/// semantic pass stand for the last function checked, not this one.)
+fn may_be_linear(s: &mut Sem, d: &Decl, t: &T) -> bool {
+    match t {
+        T::Gen(g) => d
+            .gens
+            .iter()
+            .find(|q| &q.0 == g)
+            .is_some_and(|q| q.1.iter().any(|b| s.leaves_open(b, d.m))),
+        T::N(n, ..) if *n == "Self" => true,
+        T::Array(_, t) | T::Slice(t) => may_be_linear(s, d, t),
+        T::Tuple(p) => p.iter().any(|q| may_be_linear(s, d, &q.1)),
+        _ => false,
     }
 }
 

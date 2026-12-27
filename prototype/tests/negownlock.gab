@@ -1,0 +1,28 @@
+declare app: domain(memory: 16 * MiB);
+
+static late: locked[u64] = locked.new(0);
+static early: locked[u64] after late = locked.new(0);
+record Big { page: locked[u64] after late; }
+record Other { page: locked[u64]; }
+
+fn built(i: usize) -> Big {
+    let b = Big(page: locked.new(0));
+    with p = b.page.lock() { *p = i as u64; }
+    return b;
+}
+fn other(i: usize) -> Other {
+    let b = Other(page: locked.new(0));
+    with p = b.page.lock() { *p = i as u64; }
+    return b;
+}
+fn through(i: usize) -> Other { return other(i); }
+
+fn right() -> u64 uses lock late, wait {
+    with s = late.lock() { let b = built(1); return *s; }
+}
+fn direct() -> u64 uses lock late, wait {
+    with s = late.lock() { let b = other(1); return *s; } // lock-order
+}
+fn deeper() -> u64 uses lock late, wait {
+    with s = late.lock() { let b = through(1); return *s; } // lock-order
+}

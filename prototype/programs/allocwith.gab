@@ -1,7 +1,6 @@
 // memory.allocate_with builds every element in place, by the constructor it is given:
 // a named function, a function value in a variable, a capturing closure, elements that
-// hold atomics, locked pages, and owners; a constructor that fails in the middle leaves
-// no block behind.
+// hold atomics, locked pages, and owners. A constructor cannot fail.
 
 declare app: domain(memory: 64 * MiB);
 
@@ -37,19 +36,6 @@ fn atomic_elements() -> bool on test {
     let cells: own[[]Cell] = memory.allocate_with(3, new_cell) else return false;
     defer cells.free();
     return cells[2].tag == 200 && cells[1].n.load(.relaxed) == 3 && cells[0].n.load(.relaxed) == 0;
-}
-
-pub union Oops { bad; }
-
-fn mayfail(i: usize) -> u64 else Oops { if i == 2 { fail .bad; } return i as u64 *% 10; }
-
-fn failing_ctor_frees_the_block() -> bool on test {
-    for k in 0 ..< 50 {
-        let a: own[[]u64] = memory.allocate_with(64, mayfail) else { continue; }
-        defer a.free();
-        return false;
-    }
-    return true;
 }
 
 record Slot { buf: own[[]u8, pages]; tag: u64; }

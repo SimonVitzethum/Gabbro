@@ -128,7 +128,8 @@ impl Pass<'_> {
         if !sig.error.is_nil() && !lost.is_empty() && !ends && !lost.is_subset(&read) {
             self.say(&d, "right-lost", format!("failure loses {}", list(&lost)));
         }
-        if d.has("ends") && given.is_empty() {
+        let takes_self = sig.params.iter().any(|p| p.1.n() == "Self" || matches!(&p.1, T::Gen(g) if &**g == "Self"));
+        if d.has("ends") && given.is_empty() && !takes_self {
             self.say(&d, "attribute-impossible", "@ends on an operation that consumes nothing");
         }
         if let Some(k) = sig.result.decl().map(|k| self.s.d(k)).filter(|k| k.has("plain")) {
@@ -137,6 +138,39 @@ impl Pass<'_> {
             }
         }
         self.waits(&d, &sig);
+    }
+    /// A declaration without a body (an interface part, a signature of the
+    /// program's own modules) promises as its signature says: a right it
+    /// takes and neither returns, changes behind a borrow nor fails with
+    /// ends there, so without `@ends` the caller is refused at compile
+    /// time by the signature itself (SYNTAX line 287; the name is
+    /// `contract-missing`, SYNTAX line 9155, until the text names it).
+    fn ends_loss(&mut self, i: Di) {
+        let (d, sig) = (self.s.d(i), self.s.signature(i));
+        if d.has("ends") {
+            return;
+        }
+        let holder = HOLDERS.contains(&d.owner.unwrap_or(d.name.split('_').next().unwrap()));
+        if holder {
+            return;
+        }
+        let values = |g: &&(Name, Vec<Name>)| g.1.contains(&"type") || g.1.contains(&"pipeline");
+        let gens: Vec<Name> = d.gens.iter().filter(values).map(|g| g.0).collect();
+        let behind = |m: Name| sig.params.iter().filter(move |p| p.1.mode() == Some(m)).map(|p| p.1.deref());
+        let mut h = Holder { s: self.s, gens: gens.clone() };
+        let given = h.all(sig.params.iter().map(|p| &p.1));
+        let (changed, read) = (h.all(behind("mut")), h.all(behind("")));
+        let (out, failed) = (h.of(&sig.result, &[]), h.of(&sig.error, &[]));
+        let new: Rights = out.iter().filter(|x| !given.contains(*x) && !changed.contains(*x)).cloned().collect();
+        let new: Rights = new.into_iter().filter(|x| !gens.contains(&x.as_str())).collect();
+        let gone: Rights = given.iter().filter(|x| !out.contains(*x) && !changed.contains(*x)).cloned().collect();
+        if !gone.is_empty() && new.is_empty() && !sig.result.is_never() {
+            self.say(&d, "contract-missing", format!("loses {} without @ends", list(&gone)));
+        }
+        let lost: Rights = given.difference(&failed).cloned().collect();
+        if !sig.error.is_nil() && !lost.is_empty() && !lost.is_subset(&read) {
+            self.say(&d, "contract-missing", format!("failure loses {} without @ends", list(&lost)));
+        }
     }
     fn waits(&mut self, d: &Decl, sig: &Sig) {
         let full = d.owner.map_or(d.name.to_string(), |o| format!("{o}.{}", d.name));
@@ -177,6 +211,38 @@ pub fn run(s: &mut Sem) -> Report {
     let signatures: Vec<Arc<Sig>> = functions.iter().map(|i| s.signature(*i)).collect();
     let data: Vec<Di> = s.all_mods().flat_map(|m| s.m(m).all()).filter(|i| s.d(*i).is_data()).collect();
     let fields: Vec<T> = data.iter().flat_map(|i| s.fields(*i).to_vec()).map(|f| f.1).collect();
+    let bodiless: Vec<Di> = s
+        .all_mods()
+        .filter(|m| {
+            !s.m(*m).is_language()
+                && !s.m(*m).sources.iter().any(|&i| {
+                    s.srcs.get(i).is_some_and(|x| x.file == crate::sem::source::DOCUMENT)
+                })
+        })
+        .flat_map(|m| {
+            let mut v: Vec<Di> = s
+                .m(m)
+                .all()
+                .iter()
+                .copied()
+                .filter(|i| {
+                    let d = s.d(*i);
+                    d.kind == "fn" && d.body.is_none()
+                })
+                .collect();
+            v.extend(
+                s.m(m)
+                    .all()
+                    .iter()
+                    .map(|i| s.d(*i))
+                    .filter(|d| d.kind == "interface")
+                    .flat_map(|d| d.parts.clone())
+                    .map(|q| q.1)
+                    .filter(|i| s.d(*i).body.is_none()),
+            );
+            v
+        })
+        .collect();
     let mut p = Pass { s, r: Report::new("auth"), fresh: 0 };
     for i in &all {
         let d = p.s.d(*i);
@@ -186,6 +252,9 @@ pub fn run(s: &mut Sem) -> Report {
     }
     for i in &functions {
         p.signature(*i);
+    }
+    for i in &bodiless {
+        p.ends_loss(*i);
     }
     for i in &all {
         let d = p.s.d(*i);

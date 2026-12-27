@@ -159,7 +159,13 @@ impl Graph {
                     // What runs later has a stack of its own; one of a function type is reached through that type.
                     let of = callee.gens.iter().find(|q| q.0 == *n);
                     let apart = of.is_none_or(|q| q.1.iter().any(|b| *b == "later" || typed(b)));
-                    if let Some(h) = given(s, t, d.m).filter(|_| !apart) {
+                    // A generic that holds no function (a named place such
+                    // as `heap`) takes its value from the callee's own
+                    // module by its bare name; a same-named function of
+                    // the caller's is not what was given. A function value
+                    // itself (`T::Fn`) names its declaration exactly.
+                    let holds_fn = of.is_some_and(|q| q.1.iter().any(|b| matches!(*b, "function" | "predicate")));
+                    if let Some(h) = given(s, t, d.m).filter(|_| !apart && (holds_fn || matches!(t, T::Fn(_)))) {
                         out.push((self.node(h, Bound::new()), By::Hidden(e.l)));
                     }
                 }

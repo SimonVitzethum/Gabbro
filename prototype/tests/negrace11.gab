@@ -16,7 +16,7 @@ fn f_entry() on worker(count: 1) {
     s.wait();
 }
 
-fn join_generic[F: function](s: started[F]) { s.wait(); }
+@ends fn join_generic[F: function](s: started[F]) { s.wait(); }
 
 fn generic_bad() on worker(count: 1) {
     with a = a_lock.lock() {
@@ -33,9 +33,9 @@ fn generic_ok() on worker(count: 1) {
 
 type JoinF = fn(s: started[f_entry]) uses join f_entry, wait, lock a_lock;
 
-fn join_it(s: started[f_entry]) { s.wait(); }
+@ends fn join_it(s: started[f_entry]) { s.wait(); }
 
-fn call_joiner(j: JoinF, s: started[f_entry]) { j(s); }
+@ends fn call_joiner(j: JoinF, s: started[f_entry]) { j(s); }
 
 fn value_bad() on worker(count: 1) {
     with a = a_lock.lock() {
@@ -50,7 +50,7 @@ fn value_ok() on worker(count: 1) {
     call_joiner(join_it, s);
 }
 
-fn apply[J: JoinF](j: J, s: started[f_entry]) { j(s); }
+@ends fn apply[J: JoinF](j: J, s: started[f_entry]) { j(s); }
 
 fn closure_bad() on worker(count: 1) {
     with a = a_lock.lock() {

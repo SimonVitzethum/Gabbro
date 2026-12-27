@@ -186,6 +186,14 @@ impl Fun<'_> {
             self.err(l, "contract-mismatch", format!("{name} is no {kind}"));
             return;
         }
+        // The failure the function type states is the whole of what the
+        // given function may fail with: a failure of its own that the type
+        // does not name would run through whoever took the parameter.
+        let ea = self.c.subst(&a.error, &bound);
+        if !b.error.is_nil() && !b.error.has_gen() && ea != b.error {
+            let es = if ea.is_nil() { "no failure".to_string() } else { ea.to_string() };
+            self.err(l, "contract-mismatch", format!("{name} fails with {}, but {kind} states {es}", b.error));
+        }
         if self.c.in_progress.contains(&f) {
             // The uses of a function that is still being checked are not known yet; asking
             // now would give it none, wherever the giving stands in the check. The same
@@ -669,6 +677,8 @@ impl Fun<'_> {
         if !self.clause {
             // A failing `?` leaves by way of the function and joins its scopes.
             self.implicit_scope_waits(l, 0, false);
+            let given: std::collections::BTreeSet<Name> = back.clone().unwrap_or_default();
+            self.ends_check(l, &given);
             self.check_end(0, l, "this `?`", true);
         }
         self.moved = before;

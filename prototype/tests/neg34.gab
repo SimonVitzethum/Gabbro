@@ -10,7 +10,7 @@ fn same[T: plain](x: T, n: u32) requires n <= 9 decreases n { if n > 0 { same::[
 
 // a space that writes and does not read
 fn give(p: own[pages], s: &space) -> lent[pages, space, .write] else Rejected[own[pages]] uses allocate { return lend p to s[4096] for .write?; } // capability-missing
-fn give_both(p: own[pages], s: &space) -> lent[pages, space, .read_write] else Rejected[own[pages]] uses allocate { return lend p to s[4096] for .read_write?; }
+@ends fn give_both(p: own[pages], s: &space) -> lent[pages, space, .read_write] else Rejected[own[pages]] uses allocate { return lend p to s[4096] for .read_write?; }
 
 // the stack of an entry holds the variables of the deepest way
 fn below() -> u8 { let xs: [6000]u8 = [1; 6000]; return xs[7]; }

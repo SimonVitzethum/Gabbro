@@ -1,9 +1,9 @@
 use std.files.Handle;
-fn end(a: Handle) -> u64 { a.close(); return 1; }
-fn both(a: Handle, n: u64) { a.close(); }
-fn two(a: Handle, b: Handle) { a.close(); b.close(); }
+@ends fn end(a: Handle) -> u64 { a.close(); return 1; }
+@ends fn both(a: Handle, n: u64) { a.close(); }
+@ends fn two(a: Handle, b: Handle) { a.close(); b.close(); }
 fn number(x: u64) -> u64 else Failed { if x > 3 { fail Failed(); } return x; }
-fn end_or(a: Handle) -> u64 else Failed { a.close(); fail Failed(); }
+@ends fn end_or(a: Handle) -> u64 else Failed { a.close(); fail Failed(); }
 record Pair { a: Handle; n: u64; }
 
 fn d1(name: &[]u8) else Failed { let a = Handle.open(name)?; two(a, a); } // used-after-move

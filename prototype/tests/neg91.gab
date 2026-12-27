@@ -12,11 +12,11 @@ fn inner1(q: &mut accelerator.queue[board.gpu], xs: &mut lent[[]u32, board.gpu, 
     one.run(q, xs, until: time.seconds(1).from_now())?;
 }
 
-fn innerbad(q: &mut accelerator.queue[board.gpu], xs: &mut lent[[]u32, board.gpu, .read_write], ys: &mut lent[[]u32, board.gpu, .read_write]) else Failed uses machine, wait event, dispatch xs {
+fn innerbad(q: &mut accelerator.queue[board.gpu], xs: &mut lent[[]u32, board.gpu, .read_write], ys: &mut lent[[]u32, board.gpu, .read_write]) else Failed uses machine, wait event, dispatch xs { // contract-missing
     both.run(q, xs, ys, until: time.seconds(1).from_now())?; // borrow-conflict
 }
 
-fn inner2(q: &mut accelerator.queue[board.gpu], xs: &mut lent[[]u32, board.gpu, .read_write], ys: &mut lent[[]u32, board.gpu, .read_write]) else Failed uses machine, wait event {
+fn inner2(q: &mut accelerator.queue[board.gpu], xs: &mut lent[[]u32, board.gpu, .read_write], ys: &mut lent[[]u32, board.gpu, .read_write]) else Failed uses machine, wait event { // contract-missing
     one.run(q, xs, until: time.seconds(1).from_now())?;
 }
 

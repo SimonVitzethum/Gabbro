@@ -26,7 +26,7 @@ fn prep_big() -> own[execution] else Failed uses allocate {
     return heavy.prepare(1, stack: p) else e { e.arguments.stack.free(); fail Failed(); }
 }
 
-fn prep_any(p: own[pages]) -> own[execution] else Failed {
+@ends fn prep_any(p: own[pages]) -> own[execution] else Failed {
     return heavy.prepare(1, stack: p) else e { e.arguments.stack.free(); fail Failed(); }
 }
 

@@ -1,0 +1,23 @@
+// A lock in a local of a function: its caller cannot name it and need not, but the order of locks holds
+// through the call.
+declare app: domain(memory: 16 * MiB);
+
+static shard: locked[u64] = locked.new(0);
+record Big { page: locked[u64] after shard; }
+
+fn built(i: usize) -> Big {
+    let b = Big(page: locked.new(0));
+    with p = b.page.lock() { *p = i as u64 +% 5; }
+    return b;
+}
+fn through(i: usize) -> Big { return built(i); }
+
+fn made_under_a_lock() -> bool on test uses lock shard, lock b, wait {
+    let mut sum: u64 = 0;
+    with s = shard.lock() {
+        *s = 2;
+        let b = through(3);
+        with p = b.page.lock() { sum = *p +% *s; }
+    }
+    return sum == 10;
+}

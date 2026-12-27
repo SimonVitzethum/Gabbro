@@ -350,7 +350,7 @@ fn plain(t: &T) -> T {
     loop {
         match &t {
             T::Ref(_, x) => t = (**x).clone(),
-            T::N(n, a, ..) if matches!(&**n, "secret" | "labeled") && !a.is_empty() => t = a[0].clone(),
+            T::N(n, a, ..) if matches!(&**n, "secret" | "labeled" | "own" | "lent" | "common" | "exposed" | "moving") && !a.is_empty() => t = a[0].clone(),
             _ => return t,
         }
     }
@@ -925,6 +925,15 @@ impl<'a> Written<'a> {
                     // element in `each`, or every element, that is not written whole.
                     if self.fully(w, ty) {
                         return true;
+                    }
+                    // A slice root is read as its handle: the elements
+                    // behind it are judged at their own places, so a part
+                    // a failing `&out` left unwritten (zeroed at allocation,
+                    // lent, failed) does not refuse reading the slice
+                    // itself, as `defer s.free()` does.
+                    if matches!(ty, Some(T::Slice(_))) {
+                        let et = ty.as_ref().and_then(elem_ty);
+                        return a.every.as_deref().is_some_and(|x| self.fully(x, &et));
                     }
                     let et = ty.as_ref().and_then(elem_ty);
                     let hole = a.each.values().any(|x| !self.fully(x, &et))

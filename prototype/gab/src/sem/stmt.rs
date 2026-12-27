@@ -146,7 +146,10 @@ impl Fun<'_> {
         let lost = self.c.linear(&info.error) && !back && !self.gives_back_nothing(e);
         let error = if info.error.is_nil() { T::Any } else { info.error };
         let extra = (named.is_some() || lost).then(|| (named.unwrap_or("the error"), error, l));
+        let kept_snap = self.kept_snap();
         self.block(body, extra);
+        let kept_else = std::mem::replace(&mut self.kept, kept_snap);
+        self.kept_join(&kept_else);
         if binds && !matches!(end, End::Arm(..)) && self.moved.is_some() {
             self.err(l, "handler-falls-through", "");
         }
@@ -222,13 +225,16 @@ impl Fun<'_> {
                     self.expect(&boolean(), &t, l, "if ");
                 }
                 let before = self.moved.clone();
+                let kept_before = self.kept_snap();
                 self.block(a, None);
                 let first = std::mem::replace(&mut self.moved, before);
+                let kept_first = std::mem::replace(&mut self.kept, kept_before.clone());
                 if let Some(e) = e {
                     self.block(e, None);
                 }
                 let second = self.moved.take();
                 self.moved = self.merge(vec![first, second], l);
+                self.kept_join(&kept_first);
             }
             Sk::Match { e, arms, form } => self.match_stmt(e, arms, *form, l),
             Sk::With { guards, b, e, name } => self.with_stmt(guards, b, e.as_ref(), *name, l),
@@ -251,8 +257,15 @@ impl Fun<'_> {
             let mut map: std::collections::HashMap<Name, std::collections::BTreeSet<Name>> = std::collections::HashMap::new();
             for (i, (an, ae)) in ar.iter().enumerate() {
                 if let Some(field) = an.or_else(|| members.get(i).map(|m| m.0)) {
-                    let set: std::collections::BTreeSet<Name> = self.origins(ae).into_iter().collect();
-                    map.insert(field, set);
+                    // Only a field that holds a borrow stands for its
+                    // argument's origins; a plain field (an `atomic[u64]`
+                    // built here) stands for itself, and recording the
+                    // argument's unknown origin (`?`) would name the
+                    // field itself unknown wherever it is touched.
+                    if self.carries(&self.c.i(ae).ty.clone()) {
+                        let set: std::collections::BTreeSet<Name> = self.origins(ae).into_iter().collect();
+                        map.insert(field, set);
+                    }
                 }
             }
             if !map.is_empty() {
@@ -390,6 +403,9 @@ impl Fun<'_> {
         self.handler(v, end, &t, l, !matches!(b, Bind::Skip));
         self.bind(b, &t, l);
         if let Bind::Name { n, .. } = b {
+            let h = self.expr_holds(v);
+            self.kept.insert(*n, h.clone());
+            self.ever.insert(*n, h);
             self.stands_for(n, v, &t);
             match self.loan_of(v).filter(|_| t.is_ref()) {
                 Some(holder) => self.seen_by.insert(n, holder),
@@ -401,6 +417,11 @@ impl Fun<'_> {
         }
         if matches!(b, Bind::Parts(_)) {
             self.record_origins(b, v, &t);
+            let h = self.expr_holds(v);
+            for n in super::fun::bind_names(b) {
+                self.kept.entry(n).or_default().extend(h.iter().copied());
+                self.ever.entry(n).or_default().extend(h.iter().copied());
+            }
         }
         if let (Bind::Name { n, .. }, true) = (b, v.is_dot("none")) {
             self.move_away(name(&format!("{n}=none")));
@@ -538,6 +559,20 @@ impl Fun<'_> {
         set.into_iter().for_each(|n| self.come_back(n));
         self.handler(v, end, &pt, l, true);
         empty.into_iter().for_each(|n| self.come_back(n));
+        {
+            let mut head = p;
+            loop {
+                match &head.k {
+                    K::Fld(a, _) | K::Idx(a, _) | K::Idxn(a, _) | K::Un(_, a) => head = a,
+                    _ => break,
+                }
+            }
+            if let Some(r) = head.id() {
+                let h = self.expr_holds(v);
+                self.kept.entry(r).or_default().extend(h.iter().copied());
+                self.ever.entry(r).or_default().extend(h);
+            }
+        }
         if self.moved.is_some() {
             set.into_iter().for_each(|n| self.move_away(n));
         }
@@ -694,6 +729,21 @@ impl Fun<'_> {
         }
         // Leaving by `return` or `fail` joins every scope stood open here.
         self.implicit_scope_waits(l, 0, false);
+        {
+            let mut given: BTreeSet<Name> = BTreeSet::new();
+            if let Some(e) = err {
+                given.extend(self.expr_holds(e));
+            }
+            if let Some(vv) = v {
+                given.extend(self.expr_holds(vv));
+            }
+            if let Some(parts) = parts {
+                for (_, x) in parts {
+                    given.extend(self.expr_holds(x));
+                }
+            }
+            self.ends_check(l, &given);
+        }
         self.check_end(0, l, "this return", err.is_some());
         self.moved = None;
     }
@@ -726,7 +776,9 @@ impl Fun<'_> {
     /// A block that runs several times does nothing that cannot be repeated, and says what follows when the runs differ.
     fn repeated(&mut self, attribute: Name, b: &Body, e: Option<&(Option<Name>, Body)>, l: usize) {
         let (before, uses) = (self.moved.clone(), std::mem::take(&mut self.uses));
+        let kept_before = self.kept_snap();
         self.block(b, None);
+        let kept_first = std::mem::replace(&mut self.kept, kept_before);
         if !matches!(attribute, "@protected(.detect)" | "@protected(.correct)") {
             self.err(l, "attribute-impossible", format!("{attribute} before a block"));
         }
@@ -747,6 +799,7 @@ impl Fun<'_> {
         self.block(e, n.map(|n| (n, T::Any, l)));
         let second = self.moved.take();
         self.moved = self.merge(vec![first, second], l);
+        self.kept_join(&kept_first);
     }
     fn with_stmt(
         &mut self, guards: &[(Option<Name>, Ep)], b: &Body, e: Option<&Body>, error: Option<Name>, l: usize,
@@ -769,7 +822,9 @@ impl Fun<'_> {
         if error.is_some() && ways.len() > 1 {
             self.err(l, "type-mismatch", format!("else with a value after {} and {}", ways[0], ways[1]));
         }
+        let kept_before = self.kept_snap();
         self.block(b, None);
+        let kept_main = std::mem::replace(&mut self.kept, kept_before);
         // The end of the block joins what the scope started, while the locks
         // that stood held outside it are still held.
         self.implicit_scope_waits(l, scope_mark, true);
@@ -785,6 +840,7 @@ impl Fun<'_> {
             let other = self.moved.take();
             out = self.merge(vec![out, other], l);
         }
+        self.kept_join(&kept_main);
         self.moved = out;
     }
     fn guard(&mut self, n: Option<Name>, g: &Ep, has_else: bool, l: usize) {
@@ -1023,6 +1079,13 @@ impl Fun<'_> {
                 self.bind(&Bind::Name { n, mutable: false, l }, &usize_(), l);
             }
             self.bind(v, &it, l);
+            if let Some(src) = &x.src {
+                let h = self.expr_holds(src);
+                for n in super::fun::bind_names(v) {
+                    self.kept.entry(n).or_default().extend(h.iter().copied());
+                    self.ever.entry(n).or_default().extend(h.iter().copied());
+                }
+            }
             if self.carries(&it) {
                 if let Some(src) = &x.src {
                     let elem: std::collections::BTreeSet<Name> = self.origins(src).iter()
@@ -1109,6 +1172,13 @@ impl Fun<'_> {
             ways.push(Some(before));
         }
         self.moved = self.merge(ways, l);
+        if let Some(src) = &x.src {
+            let sp = self.path(src).unwrap_or_else(|| Self::txt(src));
+            let r = super::first_part(&sp);
+            if let Some(h) = self.kept.get_mut(&name(r)) {
+                h.retain(|q| !(*q == sp || q.starts_with(&format!("{sp}."))));
+            }
+        }
     }
     /// A pass leaves behind what it found.
     fn check_pass(&mut self, way: &Moved, before: &Moved, l: usize) {
@@ -1223,8 +1293,11 @@ impl Fun<'_> {
         let origins = self.origins(e);
         let mut m = Matched { t: t.clone(), q, union, seen: vec![], ranges: vec![], texts: vec![], rest: false, made: false, origins };
         let mut ways = vec![];
+        let kept_before = self.kept_snap();
+        let mut kept_ways: Vec<HashMap<Name, BTreeSet<Name>>> = vec![];
         for a in arms {
             self.moved = before.clone();
+            self.kept = kept_before.clone();
             m.made |= matches!(a.pats[..], [Pat::Rest]);
             if m.made && self.nothing_left(&m) {
                 continue;
@@ -1240,9 +1313,17 @@ impl Fun<'_> {
             self.check_end(self.vars.len() - 1, a.l, "the end of the arm", false);
             self.leave_scope();
             ways.push(self.moved.take());
+            kept_ways.push(std::mem::take(&mut self.kept));
         }
         self.check_complete(&m, l);
         self.moved = self.merge(ways, l);
+        for w in &kept_ways {
+            self.kept_join(w);
+        }
+        self.kept = kept_before;
+        for w in &kept_ways {
+            self.kept_join(w);
+        }
     }
     /// Does every value fit an arm before this one?
     fn nothing_left(&mut self, m: &Matched) -> bool {
@@ -1414,6 +1495,8 @@ struct LoopSnap {
     clause: bool,
     loops: Vec<(Vec<Moved>, Vec<Moved>, Vec<(Name, String)>, Vec<String>)>,
     scope_jobs: Vec<super::fun::ScopeJobs>,
+    kept: HashMap<Name, BTreeSet<Name>>,
+    ever: HashMap<Name, BTreeSet<Name>>,
 }
 
 impl<'a> Fun<'a> {
@@ -1451,6 +1534,8 @@ impl<'a> Fun<'a> {
                     said: s.said.clone(),
                 })
                 .collect(),
+            kept: self.kept.clone(),
+            ever: self.ever.clone(),
         }
     }
     fn loop_restore(&mut self, s: &LoopSnap) {
@@ -1472,6 +1557,8 @@ impl<'a> Fun<'a> {
         self.waiting = s.waiting.clone();
         self.called = s.called.clone();
         self.clause = s.clause;
+        self.kept = s.kept.clone();
+        self.ever = s.ever.clone();
         self.loops.truncate(s.loops.len());
         for (st, (b, p, nw, sp)) in self.loops.iter_mut().zip(&s.loops) {
             st.breaks = b.clone();

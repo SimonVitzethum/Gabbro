@@ -14,7 +14,7 @@ use std::sync::Arc;
 const USES: &str =
     " read write lock shared send ask device allocate wait start dispatch random clock switch join quiet of machine finish ";
 /// Uses that a function states where others see it.
-const STATED: &str = " machine wait allocate clock random switch finish join lock ask send device quiet of ";
+const STATED: &str = " machine wait allocate clock random switch finish join lock ask send device quiet of dispatch ";
 /// Types whose values processes may share.
 const SHARED: &str = " locked spin_locked rw_locked monitor atomic published per_cpu per_context durable ";
 /// Kinds of entities that lead to another party.
@@ -1099,6 +1099,16 @@ inverted be le ";
                 return true;
             }
         }
+        // Naming a `per_context` static to take this context's own place
+        // (11.8) touches no place of another party, and no uses item
+        // covers it: the touch needs no statement.
+        if a == "touch" {
+            let decl = self.m(self.d(f).m).d.get(head0).copied();
+            let pc = decl.is_some_and(|x| self.d(x).kind == "static") && decl.is_some_and(|x| self.own_type(x).deref().n() == "per_context");
+            if pc {
+                return true;
+            }
+        }
         match a {
             "atomic" => have.iter().any(|u| covers(u, &["read", "write", "shared", "lock"])),
             "read" => have.iter().any(|u| covers(u, &["read", "write", "shared"]) || atomic_too && covers(u, &["lock"])),
@@ -1187,7 +1197,10 @@ inverted be le ";
         let have: Vec<Use> = have.iter().map(|u| self.canonical_use(m, *u)).collect();
         let event = have.contains(&("wait", "event"));
         if a == "wait" && matches!(b, "" | "event" | "confirmation") {
-            return event || b != "event" && covers(&have, a, b);
+            // `wait` and `wait confirmation` are parts of `wait event`
+            // (line 1097): the whole covers each part, but one part does
+            // not cover the other, nor the whole.
+            return have.contains(&("wait", b)) || (b != "event" && event);
         }
         if matches!(a, "ask" | "send") {
             let need = self.canonical_use(m, (a, b));
@@ -1257,6 +1270,25 @@ inverted be le ";
             && e.difference(&fatal).any(|u| waits(&u))
         {
             self.err(d.node.l, "wait-misplaced", format!("{} uses {}", d.name, shown(e.iter().copied())));
+        }
+        // An interrupt entry runs in the middle of a context and has no
+        // place (11.8): taking a per-context place there is refused.
+        if matches!(kind, "interrupt" | "exception") && !head.contains(".fatal") {
+            for (_, b) in e.iter().filter(|u| u.0 == "touch") {
+                let hd = b.split('.').next().unwrap_or("").split('[').next().unwrap_or("");
+                let mut pc = false;
+                for m in self.all_mods() {
+                    let x = self.m(m).d.get(hd).copied();
+                    let is_static = x.is_some_and(|x| self.d(x).kind == "static");
+                    if is_static && x.is_some_and(|x| self.own_type(x).deref().n() == "per_context") {
+                        pc = true;
+                        break;
+                    }
+                }
+                if pc {
+                    self.err(d.node.l, "interrupt-deadlock", format!("{} takes {b}", d.name));
+                }
+            }
         }
         if kind == "exception" || !kind.is_empty() && head.contains("unmaskable") {
             let locks: Vec<Name> = e.iter().filter(|u| u.0 == "lock").map(|u| self.lock_place(i, u.1)).collect();
@@ -1711,6 +1743,7 @@ impl Fun<'_> {
         self.c.k(self.i).body = Some(body.clone());
         self.block(&body, None);
         if self.moved.is_some() {
+            self.ends_check(d.node.l, &std::collections::BTreeSet::new());
             self.check_end(0, d.node.l, "the end of the function", false);
             if s.result.is_never() {
                 self.err(d.node.l, "return-missing", format!("{} returns but its result is never", d.name));

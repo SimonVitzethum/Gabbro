@@ -3,7 +3,7 @@ use std.schedulers.PriorityQueue;
 static queue39: per_cpu[PriorityQueue[8]] = per_cpu.new(PriorityQueue.new());
 declare threads: driver[thread.PriorityScheduler](queue39);
 
-fn put39(old: own[execution], q: &mut cpu.quiet) { let _ = queue39.mine_mut(q).add(old) else { cpu.stop(); } }
+@ends fn put39(old: own[execution], q: &mut cpu.quiet) { let _ = queue39.mine_mut(q).add(old) else { cpu.stop(); } }
 
 fn tick_any(q: &mut cpu.quiet) {
     let mut running = cpu.interrupted(q) else return;

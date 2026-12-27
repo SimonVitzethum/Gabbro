@@ -18,7 +18,7 @@ fn load_half(bytes: &[]u8, into: own[pages]) -> u64 else Rejected[own[pages]] {
     return 0;
 }
 
-fn load_full(bytes: &[]u8, into: own[pages]) -> u64 else Rejected[own[pages]] {
+@ends fn load_full(bytes: &[]u8, into: own[pages]) -> u64 else Rejected[own[pages]] {
     let m = code.load::[Full, builder](bytes, into, 1)?;
     m.into_pages().free();
     return 0;

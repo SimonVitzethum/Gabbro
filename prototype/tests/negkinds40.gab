@@ -10,5 +10,5 @@ fn e(x: W[W[atomic[u32]]]) -> u32 { let y = x; return x.v.v.load(.relaxed); }  /
 record Node[V: type] { v: V; next: optional[own[Node[V]]]; }
 fn lose[V: type](x: own[Node[V]]) { x.free_all(); }  // value-leaked
 fn lose3(x: own[Node[File]]) { x.free_all(); }  // value-leaked
-fn t(x: own[Node[File]]) { lose(x); }
-fn t4[V: copied](x: own[Node[V]]) { x.free_all(); }
+@ends fn t(x: own[Node[File]]) { lose(x); }
+@ends fn t4[V: copied](x: own[Node[V]]) { x.free_all(); }

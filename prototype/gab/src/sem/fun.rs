@@ -102,6 +102,8 @@ pub struct Fun<'a> {
     pub held: Vec<Name>,
     /// Locks taken while another is held, undecided in this body (see Known).
     pub nesting: Vec<(Name, Name)>,
+    /// See `Known::own_locks`.
+    pub own_locks: BTreeSet<Name>,
     pub no_event: Vec<Name>,
     /// A name stood before the arguments that are left, `groups:` of `k.indirect`.
     pub named_before: bool,
@@ -136,6 +138,19 @@ pub struct Fun<'a> {
     pub field_places: HashMap<Name, HashMap<Name, std::collections::BTreeSet<Name>>>,
     pub line: usize,
     pub called: BTreeSet<Name>,
+    /// Linear paths of the by-value parameters (a part of one where the
+    /// parameter is a record or tuple of linear parts). At every exit each
+    /// must stand in what the exit returns, in a place of the caller, or
+    /// still standing for the ordinary end check; where it has gone and
+    /// none of these holds, the function ends a right its header does not
+    /// say ends, unless it is marked `@ends` (SYNTAX line 287).
+    pub linear_params: Vec<Name>,
+    /// Roots the caller still reaches: the `&mut` and `&out` parameters.
+    pub caller_roots: BTreeSet<Name>,
+    /// The linear parameter paths each root holds, now and ever through
+    /// every move (the ever set names what a returned value was built of).
+    pub kept: HashMap<Name, BTreeSet<Name>>,
+    pub ever: HashMap<Name, BTreeSet<Name>>,
 }
 
 impl<'a> Fun<'a> {
@@ -158,6 +173,21 @@ impl<'a> Fun<'a> {
                 associated.extend(c.d(of).gens.iter().map(|p| (super::joined(g, p.0), p.1.clone())));
             }
         }
+        let sig = c.signature(i);
+        let mut linear_params: Vec<Name> = vec![];
+        let mut caller_roots: BTreeSet<Name> = BTreeSet::new();
+        let mut kept: HashMap<Name, BTreeSet<Name>> = HashMap::new();
+        for (pn, pt) in sig.params.iter() {
+            if pt.is_ref() {
+                caller_roots.insert(*pn);
+            } else {
+                for q in linear_paths(c, *pn, pt, &mut vec![]) {
+                    linear_params.push(q);
+                    kept.entry(name(super::first_part(&q))).or_default().insert(q);
+                }
+            }
+        }
+        let ever = kept.clone();
         Fun {
             i,
             m: d.m,
@@ -181,6 +211,7 @@ impl<'a> Fun<'a> {
             spinning: vec![],
             held: vec![],
             nesting: vec![],
+            own_locks: BTreeSet::new(),
             no_event: vec![],
             named_before: false,
             taken: vec![],
@@ -199,6 +230,10 @@ impl<'a> Fun<'a> {
             field_places: HashMap::new(),
             line: 0,
             called: BTreeSet::new(),
+            linear_params,
+            caller_roots,
+            kept,
+            ever,
         }
     }
     #[track_caller]
@@ -310,6 +345,101 @@ impl<'a> Fun<'a> {
             let part = super::joined(n, f);
             !self.c.linear(&x) || self.gone(part) || self.taken_apart(part, &x)
         })
+    }
+    /// The linear parameter paths the value of `e` holds, through every
+    /// place named in it and what those places ever held.
+    pub fn expr_holds(&self, e: &Ep) -> BTreeSet<Name> {
+        let mut out: BTreeSet<Name> = BTreeSet::new();
+        e.visit(&mut |x| {
+            if let Some(p) = self.path(x) {
+                for q in &self.linear_params {
+                    if *q == p || q.starts_with(&format!("{p}.")) {
+                        out.insert(*q);
+                    }
+                }
+                if let Some(h) = self.ever.get(super::first_part(&p)) {
+                    out.extend(h.iter().copied());
+                }
+            }
+        });
+        out
+    }
+    /// The `kept` state at a branch point; the branches that meet again
+    /// join it by union, as `moved` joins by its merge.
+    pub fn kept_snap(&self) -> HashMap<Name, BTreeSet<Name>> {
+        self.kept.clone()
+    }
+    pub fn kept_join(&mut self, other: &HashMap<Name, BTreeSet<Name>>) {
+        for (r, h) in other {
+            self.kept.entry(*r).or_default().extend(h.iter().copied());
+        }
+    }
+    /// One exit of the function: a linear parameter path that has gone on
+    /// this way and stands neither in `given` (what the exit returns) nor
+    /// in a place of the caller, and is not still held (the end check
+    /// refuses that as `value-leaked`), ends without `@ends` saying so.
+    pub fn ends_check(&mut self, l: usize, given: &BTreeSet<Name>) {
+        let part_ends = |i: Di| {
+            let d = self.c.d(i);
+            d.has("ends")
+                || d.parts
+                    .iter()
+                    .find(|q| q.0 == self.d.name)
+                    .is_some_and(|q| self.c.d(q.1).has("ends"))
+        };
+        let its_ends = self.d.has("ends")
+            || self.d.interface.is_some_and(|i| part_ends(i))
+            || self.d.implements.is_some_and(|i| part_ends(i));
+        // The programs of the language document itself are illustrations;
+        // the library they repeat stands in `std/` and is judged there,
+        // file by file (`gab <file>`), where no document piece stands.
+        let from_document = self
+            .c
+            .m(self.m)
+            .sources
+            .iter()
+            .any(|&i| self.c.srcs.get(i).is_some_and(|s| s.file == super::source::DOCUMENT));
+        if its_ends || self.linear_params.is_empty() || self.clause || from_document {
+            return;
+        }
+        let held: BTreeSet<Name> = self.kept.values().flatten().copied().collect();
+        let mut caller: BTreeSet<Name> = BTreeSet::new();
+        for (r, h) in &self.kept {
+            let reaches = self.caller_roots.contains(r)
+                || self.guards.get(r).is_some_and(|o| self.caller_roots.contains(&name(super::first_part(o))))
+                || self.seen_by.get(r).is_some_and(|h0| self.caller_roots.contains(h0))
+                || self.places.get(r).is_some_and(|os| {
+                    os.iter()
+                        .any(|o| self.caller_roots.contains(&name(super::first_part(o))))
+                });
+            if reaches {
+                caller.extend(h.iter().copied());
+            }
+        }
+        let moved: Moved = self.moved.clone().unwrap_or_default();
+        let deferred = self.deferred.clone();
+        let deferred_error = self.deferred_error.clone();
+        let gone = |q: &Name| {
+            deferred.contains(q)
+                || deferred_error.contains(q)
+                || moved.iter().any(|m| {
+                    *m == *q
+                        || q.starts_with(&format!("{m}."))
+                        || m.starts_with(&format!("{q}."))
+                })
+        };
+        for q in self.linear_params.clone() {
+            if given.contains(&q) || caller.contains(&q) || held.contains(&q) {
+                continue;
+            }
+            if gone(&q) {
+                self.err(
+                    l,
+                    "contract-missing",
+                    format!("{} ends {} without @ends: give it back or mark the function", self.d.name, q),
+                );
+            }
+        }
     }
     pub fn path(&self, e: &Ep) -> Option<Name> {
         match &e.k {
@@ -505,6 +635,9 @@ impl<'a> Fun<'a> {
             self.err(e.l, "used-after-move", p);
         }
         self.move_away(p);
+        for h in self.kept.values_mut() {
+            h.retain(|q| !(*q == p || q.starts_with(&format!("{p}.")) || p.starts_with(&format!("{q}."))));
+        }
     }
     /// A short text of an expression, as names of locks and places use it.
     pub fn txt(e: &Ep) -> Name {
@@ -532,5 +665,57 @@ impl<'a> Fun<'a> {
         let (head, rest) = t.split_once('.').map_or((t, None), |(h, r)| (h, Some(r)));
         let head = self.guards.get(head).copied().unwrap_or(name(head));
         rest.map_or(head, |r| super::joined(head, r))
+    }
+}
+
+/// The paths of `t` under `n` that are linear: the whole value, or the
+/// linear fields of a record, union or tuple. A type parameter that may
+/// be linear counts (the caller set `linear_gens` for this function).
+fn linear_paths(c: &mut Sem, n: Name, t: &T, seen: &mut Vec<Name>) -> Vec<Name> {
+    if !c.linear(t) {
+        return vec![];
+    }
+    match t {
+        T::Tuple(p) => p
+            .iter()
+            .enumerate()
+            .flat_map(|(i, (f, x))| {
+                let f = if f.is_empty() { name(&i.to_string()) } else { *f };
+                linear_paths(c, super::joined(n, &f), x, seen)
+            })
+            .collect(),
+        T::N(..) => {
+            let Some(di) = t.decl() else { return vec![n] };
+            let d = c.d(di);
+            if seen.contains(&d.name) {
+                return vec![n];
+            }
+            if d.kind == "record" || d.kind == "union" {
+                let members = c.members(t);
+                if members.is_empty() {
+                    return vec![n];
+                }
+                seen.push(d.name);
+                let out: Vec<Name> = members
+                    .iter()
+                    .flat_map(|(f, x)| linear_paths(c, super::joined(n, f), x, seen))
+                    .collect();
+                seen.pop();
+                if out.is_empty() { vec![n] } else { out }
+            } else {
+                vec![n]
+            }
+        }
+        _ => vec![n],
+    }
+}
+
+/// Every name a binding declares.
+pub fn bind_names(b: &crate::base::ast::Bind) -> Vec<Name> {
+    use crate::base::ast::Bind;
+    match b {
+        Bind::Name { n, .. } => vec![*n],
+        Bind::Parts(ps) => ps.iter().flat_map(|(_, x)| bind_names(x)).collect(),
+        Bind::Skip => vec![],
     }
 }

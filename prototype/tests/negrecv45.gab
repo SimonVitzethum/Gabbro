@@ -15,4 +15,4 @@ pub fn c1[T: Plain](x: T) -> usize { return x.count(); } // value-leaked
 pub fn c2[T: Copied43](x: T) -> usize { return x.small(); }
 pub fn c3[T: Plain + copied](x: T) -> usize { return x.count(); }
 pub fn c4[P: usize, D: WithParam[P]](x: D) -> u64 uses of D { return x.capacity(); } // value-leaked
-pub fn c5[P: usize, D: WithParam[P]](x: D) uses of D { x.dispose(); }
+@ends pub fn c5[P: usize, D: WithParam[P]](x: D) uses of D { x.dispose(); }

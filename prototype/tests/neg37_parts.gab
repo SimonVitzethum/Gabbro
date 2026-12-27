@@ -13,5 +13,5 @@ fn a3(u: U, v: U) -> u64 {
 fn b1(u: U) -> u64 { return match u { .two(b) => b; .one(n) => n as u64; .none => 0; } } // match-inexact
 fn b2(u: U) -> u64 { return match u { .two => 2; .one(n) => n as u64; .none => 0; } } // match-inexact
 fn b3(u: U) -> u64 { return match u { .two(a, b, _) => b + a as u64; .one(n) => n as u64; .none => 0; } } // match-inexact
-fn b4(u: L) { if let .page(memory, _) = u { memory.free(); } }
+@ends fn b4(u: L) { if let .page(memory, _) = u { memory.free(); } }
 fn b5(u: L) { if let .page(n, _) = u { let _ = n; } } // value-leaked

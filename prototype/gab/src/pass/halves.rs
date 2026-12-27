@@ -62,6 +62,12 @@ pub fn find(s: &mut Sem, sign_only: bool) -> Halving {
             }
         }
     }
+    if std::env::var_os("GAB_HOLD_DEBUG").is_some() {
+        CLAIM_STATS.with(|c| {
+            let (n, a, b, d) = c.get();
+            eprintln!("hold-debug claims {n} asked {} parse {a:.2}s rebuild {b:.2}s effects {d:.2}s", asked.len());
+        });
+    }
     let ids: Vec<Di> = asked.iter().map(|c| c.changed).collect();
     let proved = crate::vc::proved(s, &ids, |kind, what| kind == "assert" && what.contains("before_"));
     let of = |sign: bool, holds: bool| {
@@ -155,15 +161,29 @@ fn statements(s: &Sem, text: &str) -> Vec<X> {
     found
 }
 
+thread_local! {
+    static CLAIM_STATS: std::cell::Cell<(u64, f32, f32, f32)> = const { std::cell::Cell::new((0, 0.0, 0.0, 0.0)) };
+}
+
 /// The function with the claim in its loop, where that has types.
 fn with_claim(s: &mut Sem, d: &Decl, node: &Np, measure: &str, claim: &str) -> Option<Di> {
+    let dbg = std::env::var_os("GAB_HOLD_DEBUG").is_some();
+    let t0 = std::time::Instant::now();
     let first = statements(s, &format!("let before_ = {measure};"));
     let last = statements(s, &format!("assert {claim};"));
+    let t1 = t0.elapsed().as_secs_f32();
     let edit = Edit { target: node, first, last };
     let body = edit.outside(d.body.as_ref()?);
+    let t2 = t0.elapsed().as_secs_f32();
     let errors = s.errs.len();
     let i = s.add_decl(Decl { body: Some(body), costs: None, ..d.clone() });
     s.effects(i);
+    if dbg {
+        CLAIM_STATS.with(|c| {
+            let (n, a, b, d) = c.get();
+            c.set((n + 1, a + t1, b + (t2 - t1), d + (t0.elapsed().as_secs_f32() - t2)));
+        });
+    }
     let fine = s.errs.len() == errors;
     s.errs.truncate(errors);
     fine.then_some(i)

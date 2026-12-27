@@ -40,16 +40,16 @@ fn put(old: own[execution], q: &mut cpu.quiet, at: usize) {
     with p = spot.lock() { before = p[at % 4].replace(.some(old)); }
     let .none = before else { cpu.stop(); }
 }
-fn a7(q: &mut cpu.quiet, next: own[execution], n: usize) { cpu.switch(q, next, |old, now| put(old, now, n)); }
-fn b7(q: &mut cpu.quiet, next: own[execution], n: &usize) {
+@ends fn a7(q: &mut cpu.quiet, next: own[execution], n: usize) { cpu.switch(q, next, |old, now| put(old, now, n)); }
+@ends fn b7(q: &mut cpu.quiet, next: own[execution], n: &usize) {
     cpu.switch(q, next, |old, now| put(old, now, n)); // borrow-escapes
 }
-fn b8(q: &mut cpu.quiet, next: own[execution], n: u8) {
+@ends fn b8(q: &mut cpu.quiet, next: own[execution], n: u8) {
     cpu.switch(q, next, |old, now| dim(old)); // type-mismatch
 }
 fn dark(n: usize) -> never { power.off(); }
 fn dim(n: &usize) -> never { power.off(); }
-fn a9(p: own[pages]) -> own[execution] else Failed {
+@ends fn a9(p: own[pages]) -> own[execution] else Failed {
     return dark.prepare(1, stack: p) else e { e.arguments.stack.free(); fail Failed(); }
 }
 fn b9(p: own[pages], n: usize) -> own[execution] else NotStarted[dim] {

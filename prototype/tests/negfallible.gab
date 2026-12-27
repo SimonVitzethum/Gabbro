@@ -1,0 +1,17 @@
+declare app: domain(memory: 64 * MiB);
+pub union Oops { bad; }
+fn mayfail(i: usize) -> u64 else Oops { if i == 2 { fail .bad; } return i as u64 *% 10; }
+fn okfn(i: usize) -> u64 { return i as u64 *% 10; }
+fn fallible(x: u64) -> u64 else Oops { if x == 2 { fail .bad; } return x; }
+fn total(x: u64) -> u64 { return x; }
+pub type Plain = fn(x: u64) -> u64;
+fn apply_plain(f: Plain) -> u64 { return f(3); }
+fn main() -> u8 on start uses allocate {
+    let a: own[[]u64] = memory.allocate_with(64, okfn) else return 3;
+    a.free();
+    let b: own[[]u64] = memory.allocate_with(64, mayfail) else return 4; // contract-mismatch
+    b.free();
+    if apply_plain(total) != 3 { return 1; }
+    if apply_plain(fallible) != 3 { return 2; } // contract-mismatch
+    return 0;
+}

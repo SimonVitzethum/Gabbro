@@ -3,7 +3,7 @@ use std.files, std.ring, std.ring.Sender;
 
 declare app: domain(memory: 8 << 20);
 
-fn produce(mut numbers: Sender[u64, 4]) on worker {
+@ends fn produce(mut numbers: Sender[u64, 4]) on worker {
     let mut i: u64 = 0;
     while i < 1000 bounded 1 << 40 {
         numbers.push(i) else { cpu.relax(); continue; }

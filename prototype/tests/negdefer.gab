@@ -6,7 +6,7 @@ record Holder { r: &mut u32; k: u32; }
 fn show(x: u32) { }
 fn put(x: &mut u32) { *x = 1; }
 fn may(x: u32) -> u32 else Failed { return x; }
-fn take_owned(x: own[Node]) { x.free(); }
+@ends fn take_owned(x: own[Node]) { x.free(); }
 fn hold(b: &mut Box) -> Holder from b { return Holder(r: &mut b.peek, k: 1); }
 
 pub fn d8(b: own[Node]) -> u32 { let r = &b.value; defer show(*r); b.free(); return 1; } // borrow-conflict
@@ -112,7 +112,7 @@ fn dd2(w: &mut lent[Work, board.engine, .shared]) { defer { w.before_device(); }
 // it may still write through the borrow it returns.
 fn a1(b: &mut Box) { let r = &b.peek; defer { show(*r); } }
 fn a2(b: &mut Box, x: u32) else Failed { let r = &b.peek; defer else { show(*r); } let _ = may(x)?; b.peek = 7; }
-fn a3(b: own[Node]) { let r = &b.value; defer { b.free(); } defer { show(*r); } }
+@ends fn a3(b: own[Node]) { let r = &b.value; defer { b.free(); } defer { show(*r); } }
 fn a4(xs: &mut [4]u32) { for x in &mut xs { defer { show(*x); } } }
 fn a5(b: &mut Box, c: bool) {
     let r = &b.peek;

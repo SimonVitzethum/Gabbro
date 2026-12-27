@@ -3734,12 +3734,12 @@ pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     // run: modules are named per refusal below instead of stopping at the
     // first, and announced refusals stay announced there.
     let load_cli = Cli {
+        simulated_machine: cli.simulated_machine,
         files: cli.files.clone(),
         target: cli.target,
         out: cli.out.clone(),
         check: cli.check,
         unchecked: cli.unchecked || cli.files.is_empty(),
-        simulated_machine: cli.simulated_machine,
         refused_too: cli.refused_too,
         gpu: cli.gpu,
         opt: cli.opt,

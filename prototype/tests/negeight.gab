@@ -19,7 +19,7 @@ fn clamp[T: floating + scalar](x: &mut []T, low: T, high: T) on grid(x.len) {
 }
 
 // b
-fn sum(queue: &mut Queue, xs: Numbers[f32], until: deadline) -> f32 else Failed {
+@ends fn sum(queue: &mut Queue, xs: Numbers[f32], until: deadline) -> f32 else Failed {
     let total = pages.allocate_value::[f32]() else { xs.free(); fail Failed(); }
     let done = scan.total.run(queue, xs, sum: total, until)?;
     defer { done.xs.free(); done.sum.free(); }
@@ -38,7 +38,7 @@ fn count(data: &[]u8, bins: &mut [BINS]atomic[u32]) on grid(data.len, group: 256
 }
 
 // d
-fn running(queue: &mut Queue, xs: Numbers[f32], until: deadline) -> Numbers[f32] else Failed {
+@ends fn running(queue: &mut Queue, xs: Numbers[f32], until: deadline) -> Numbers[f32] else Failed {
     let sums = pages.allocate_slice::[f32](xs.len) else { xs.free(); fail Failed(); }
     let done = scan.prefix.run(queue, xs, sums, until: until)?;
     done.xs.free();

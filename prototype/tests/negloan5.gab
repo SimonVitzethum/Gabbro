@@ -7,52 +7,52 @@ type creads = lent[common[[]u32], board.gpu, .read];
 type bticket = accelerator.ticket[double, &mut words];
 fn double(xs: &mut []u32) on grid(xs.len, group: 64) { xs[lane.index] *%= 2; }
 fn rd(xs: &[]u32) on grid(xs.len, group: 64) { }
-fn r1(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machine, wait event {
+@ends fn r1(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machine, wait event {
     let t = double.dispatch(q, xs: loan) else { loan.free(); fail Failed(); }
     let done = t.wait(until: time.seconds(1).from_now()) else fail Failed();
     done.xs.free();
 }
-fn r2(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
+@ends fn r2(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
     let t = double.dispatch(q, xs: &mut loan) else { loan.free(); fail Failed(); }
     let _ = t.wait(until: time.seconds(1).from_now()) else { loan.free(); fail Failed(); }
     let t2 = double.dispatch(q, xs: &mut loan) else { loan.free(); fail Failed(); }
     let _ = t2.wait(until: time.seconds(1).from_now()) else { loan.free(); fail Failed(); }
     loan.free();
 }
-fn r3(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
+@ends fn r3(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
     let t = double.dispatch(q, xs: &mut loan) else { loan.free(); fail Failed(); }
     let _ = t.wait(until: time.seconds(1).from_now()) else { loan.free(); fail Failed(); }
     loan.free();
 }
-fn r4(q: &mut accelerator.queue[board.gpu], numbers: own[[]u32, pages]) else Failed uses machine, wait event {
+@ends fn r4(q: &mut accelerator.queue[board.gpu], numbers: own[[]u32, pages]) else Failed uses machine, wait event {
     let done = double.run(q, xs: numbers, until: time.seconds(1).from_now()) else fail Failed();
     done.xs.free();
 }
-fn r5(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
+@ends fn r5(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
     double.run(q, xs: &mut loan, until: time.seconds(1).from_now()) else { loan.free(); fail Failed(); }
     let t = double.dispatch(q, xs: &mut loan) else { loan.free(); fail Failed(); }
     let _ = t.wait(until: time.seconds(1).from_now()) else { loan.free(); fail Failed(); }
     loan.free();
 }
-fn r6(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machine, wait event {
+@ends fn r6(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machine, wait event {
     let t = double.dispatch(q, xs: loan) else { loan.free(); fail Failed(); }
     let held = t.hand_over();
     let t2 = double.dispatch(q, xs: held.xs) else { held.xs.free(); fail Failed(); }
     let done = t2.wait(until: time.seconds(1).from_now()) else fail Failed();
     done.xs.free();
 }
-fn r7(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machine, wait event {
+@ends fn r7(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machine, wait event {
     let t = double.dispatch(q, xs: loan) else { loan.free(); fail Failed(); }
     let held = t.hand_over();
     let back = held.xs.wait(until: time.seconds(1).from_now()) else fail Failed();
     back.free();
 }
-fn r8(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machine, wait event {
+@ends fn r8(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machine, wait event {
     let t = double.dispatch(q, xs: loan) else { loan.free(); fail Failed(); }
     let held = t.hand_over();
     held.xs.free();
 }
-fn r9(q: &mut accelerator.queue[board.gpu], mut loan: words, c: bool) else Failed uses machine, wait event {
+@ends fn r9(q: &mut accelerator.queue[board.gpu], mut loan: words, c: bool) else Failed uses machine, wait event {
     if c {
         let t = double.dispatch(q, xs: &mut loan) else { loan.free(); fail Failed(); }
         let _ = t.wait(until: time.seconds(1).from_now()) else { loan.free(); fail Failed(); }
@@ -71,7 +71,7 @@ fn r10(q: &mut accelerator.queue[board.gpu]) else Failed uses machine, wait even
         done.xs.free();
     }
 }
-fn r11(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event, allocate {
+@ends fn r11(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event, allocate {
     let t = double.dispatch(q, xs: &mut loan) else { loan.free(); fail Failed(); }
     let _ = t.wait(until: time.seconds(1).from_now()) else {
         loan.free();
@@ -84,7 +84,7 @@ fn r11(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses m
     }
     loan.free();
 }
-fn r12(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
+@ends fn r12(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
     let t = double.dispatch(q, xs: &mut loan) else { loan.free(); fail Failed(); }
     let _ = t.wait(until: time.seconds(1).from_now()) else { loan.free(); fail Failed(); }
     let back = loan.take_back() else fail Failed();
@@ -94,13 +94,13 @@ fn r12(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses m
     let back2 = loan2.take_back() else fail Failed();
     back2.free();
 }
-fn r13(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machine, wait event {
+@ends fn r13(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machine, wait event {
     let l2 = loan.allow::[.read]() else fail Failed();
     let t = rd.dispatch(q, xs: &l2) else { l2.free(); fail Failed(); }
     let _ = t.wait(until: time.seconds(1).from_now()) else { l2.free(); fail Failed(); }
     l2.free();
 }
-fn r14(q: &mut accelerator.queue[board.gpu], loan: creads) else Failed uses machine, wait event {
+@ends fn r14(q: &mut accelerator.queue[board.gpu], loan: creads) else Failed uses machine, wait event {
     let other = loan.another();
     let t = rd.dispatch(q, xs: &other) else { other.free(); loan.free(); fail Failed(); }
     let _ = t.wait(until: time.seconds(1).from_now()) else { other.free(); loan.free(); fail Failed(); }
@@ -109,17 +109,17 @@ fn r14(q: &mut accelerator.queue[board.gpu], loan: creads) else Failed uses mach
     let _ = t2.wait(until: time.seconds(1).from_now()) else { loan.free(); fail Failed(); }
     loan.free();
 }
-fn gen_once[D: device_name](q: &mut accelerator.queue[D], mut loan: lent[[]u32, D, .read_write]) else Failed uses machine, wait event, wait confirmation {
+@ends fn gen_once[D: device_name](q: &mut accelerator.queue[D], mut loan: lent[[]u32, D, .read_write]) else Failed uses machine, wait event, wait confirmation {
     let t = double.dispatch(q, xs: &mut loan) else { loan.free(); fail Failed(); }
     let _ = t.wait(until: time.seconds(1).from_now()) else { loan.free(); fail Failed(); }
     loan.free();
 }
-fn r15(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machine, wait event, wait confirmation {
+@ends fn r15(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machine, wait event, wait confirmation {
     gen_once(q, loan) else fail Failed();
 }
 type Task = fn(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machine, wait event;
 record Holder { job: Task; }
-fn dispatch_once(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
+@ends fn dispatch_once(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
     let t = double.dispatch(q, xs: &mut loan) else { loan.free(); fail Failed(); }
     let _ = t.wait(until: time.seconds(1).from_now()) else { loan.free(); fail Failed(); }
     loan.free();
@@ -128,7 +128,7 @@ fn r16(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machi
     let hs = [Holder(job: dispatch_once)];
     hs[0].job(q, loan) else fail Failed();
 }
-fn r17(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
+@ends fn r17(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
     let t = double.dispatch(q, xs: &mut loan) else { loan.free(); fail Failed(); }
     let _ = t.wait(until: time.seconds(1).from_now()) else {
         q.reset(time.seconds(1).from_now()) else { loan.free(); fail Failed(); }
@@ -139,7 +139,7 @@ fn r17(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses m
     }
     loan.free();
 }
-fn r18(loan: words, other: words) else Failed {
+@ends fn r18(loan: words, other: words) else Failed {
     let mut batch = loans.batch::[4, []u32, board.gpu, .read_write]();
     batch.add(loan);
     batch.add(other);
@@ -148,14 +148,14 @@ fn r18(loan: words, other: words) else Failed {
         x.free();
     }
 }
-fn r19(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
+@ends fn r19(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
     {
         let t = double.dispatch(q, xs: &mut loan) else { loan.free(); fail Failed(); }
         defer loan.free();
         defer { let _ = t.wait(until: time.seconds(1).from_now()) else { } }
     }
 }
-fn r20(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
+@ends fn r20(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
     let t = double.dispatch(q, xs: &mut loan) else { loan.free(); fail Failed(); }
     for _ in 0 ..< 2 {
         if t.done() { break; }
@@ -163,10 +163,10 @@ fn r20(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses m
     let _ = t.wait(until: time.seconds(1).from_now()) else { loan.free(); fail Failed(); }
     loan.free();
 }
-fn start_rd(q: &mut accelerator.queue[board.gpu], loan: creads) -> accelerator.ticket[rd, creads] else Failed uses machine, wait event {
+@ends fn start_rd(q: &mut accelerator.queue[board.gpu], loan: creads) -> accelerator.ticket[rd, creads] else Failed uses machine, wait event {
     return rd.dispatch(q, xs: loan) else { loan.free(); fail Failed(); }
 }
-fn r21(q: &mut accelerator.queue[board.gpu], loan: creads) else Failed uses machine, wait event {
+@ends fn r21(q: &mut accelerator.queue[board.gpu], loan: creads) else Failed uses machine, wait event {
     let other = loan.another();
     let t = start_rd(q, other) else { loan.free(); fail Failed(); }
     let done = t.wait(until: time.seconds(1).from_now()) else { loan.free(); fail Failed(); }
@@ -174,7 +174,7 @@ fn r21(q: &mut accelerator.queue[board.gpu], loan: creads) else Failed uses mach
     loan.free();
 }
 record Slot { t: optional[accelerator.ticket[rd, creads]]; }
-fn r22(q: &mut accelerator.queue[board.gpu], mut slot: Slot, loan: creads) -> Slot else Failed uses machine, wait event {
+@ends fn r22(q: &mut accelerator.queue[board.gpu], mut slot: Slot, loan: creads) -> Slot else Failed uses machine, wait event {
     let other = loan.another();
     let t0 = rd.dispatch(q, xs: other) else { other.free(); loan.free(); return slot; }
     slot.t = .some(t0);
@@ -192,12 +192,12 @@ fn r22(q: &mut accelerator.queue[board.gpu], mut slot: Slot, loan: creads) -> Sl
     }
 }
 record Box { loan: words; }
-fn r23(q: &mut accelerator.queue[board.gpu], mut r: Box) else Failed uses machine, wait event {
+@ends fn r23(q: &mut accelerator.queue[board.gpu], mut r: Box) else Failed uses machine, wait event {
     let t = double.dispatch(q, xs: &mut r.loan) else { r.loan.free(); fail Failed(); }
     let _ = t.wait(until: time.seconds(1).from_now()) else { r.loan.free(); fail Failed(); }
     r.loan.free();
 }
-fn r24(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
+@ends fn r24(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses machine, wait event {
     for _ in 0 ..< 2 {
         let t = double.dispatch(q, xs: &mut loan) else { loan.free(); fail Failed(); }
         let _ = t.wait(until: time.seconds(1).from_now()) else { loan.free(); fail Failed(); }
@@ -205,20 +205,20 @@ fn r24(q: &mut accelerator.queue[board.gpu], mut loan: words) else Failed uses m
     loan.free();
 }
 interface Runner2 {
-    fn run(self: &mut Self, q: &mut accelerator.queue[board.gpu], loan: &mut words) else Failed uses machine, wait event;
+    fn run(self: &mut Self, q: &mut accelerator.queue[board.gpu], loan: &mut words) else Failed uses machine, wait event, dispatch loan;
 }
 record R2;
 implement Runner2 for R2 {
-    fn run(self: &mut Self, q: &mut accelerator.queue[board.gpu], loan: &mut words) else Failed uses machine, wait event {
+    fn run(self: &mut Self, q: &mut accelerator.queue[board.gpu], loan: &mut words) else Failed uses machine, wait event, dispatch loan {
         let t = double.dispatch(q, xs: loan) else { fail Failed(); }
         let _ = t.wait(until: time.seconds(1).from_now()) else { fail Failed(); }
     }
 }
-fn r25(q: &mut accelerator.queue[board.gpu], mut loan: words, r: &mut dyn Runner2) else Failed uses machine, wait event {
+@ends fn r25(q: &mut accelerator.queue[board.gpu], mut loan: words, r: &mut dyn Runner2) else Failed uses machine, wait event {
     r.run(q, &mut loan) else { loan.free(); fail Failed(); }
     loan.free();
 }
-fn r26(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machine, wait event {
+@ends fn r26(q: &mut accelerator.queue[board.gpu], loan: words) else Failed uses machine, wait event {
     let mut done = double.run(q, xs: loan, until: time.seconds(1).from_now()) else fail Failed();
     let t = double.dispatch(q, xs: &mut done.xs) else { done.xs.free(); fail Failed(); }
     let _ = t.wait(until: time.seconds(1).from_now()) else { done.xs.free(); fail Failed(); }

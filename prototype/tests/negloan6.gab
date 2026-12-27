@@ -20,12 +20,12 @@ fn twice(xs: &mut []u32, groups: &[]atomic[u32]) on batch {
     double.indirect(groups: groups, xs);
     double.indirect(groups: groups, xs);
 }
-fn ok_indirect(q: &mut accelerator.queue[board.gpu], mut loan: words, groups: &lent[[]atomic[u32], board.gpu, .read_write]) else Failed uses machine, wait event {
+@ends fn ok_indirect(q: &mut accelerator.queue[board.gpu], mut loan: words, groups: &lent[[]atomic[u32], board.gpu, .read_write]) else Failed uses machine, wait event, dispatch groups {
     let t = twice.dispatch(q, xs: &mut loan, groups) else { loan.free(); fail Failed(); }
     let _ = t.wait(until: time.seconds(1).from_now()) else { loan.free(); fail Failed(); }
     loan.free();
 }
-fn bad_indirect(q: &mut accelerator.queue[board.gpu], mut loan: words, groups: &lent[[]atomic[u32], board.gpu, .read_write]) else Failed uses machine, wait event {
+@ends fn bad_indirect(q: &mut accelerator.queue[board.gpu], mut loan: words, groups: &lent[[]atomic[u32], board.gpu, .read_write]) else Failed uses machine, wait event, dispatch groups {
     let t = twice.dispatch(q, xs: &mut loan, groups) else { loan.free(); fail Failed(); }
     let back = loan.take_back() else { // borrow-conflict
         let _ = t.wait(until: time.seconds(1).from_now()) else { fail Failed(); }

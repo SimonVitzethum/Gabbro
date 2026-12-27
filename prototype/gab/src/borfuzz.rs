@@ -114,12 +114,12 @@ fn apply[F: IdN](f: F, n: &Node) -> &Node from n {
     return f(n);
 }
 
-fn take_with_written(written: &mut Node, owned: own[Node]) {
+@ends fn take_with_written(written: &mut Node, owned: own[Node]) {
     written.value = 1;
     owned.free();
 }
 
-fn take_with_read(read: &Node, owned: own[Node]) -> u64 {
+@ends fn take_with_read(read: &Node, owned: own[Node]) -> u64 {
     owned.free();
     return read.value;
 }

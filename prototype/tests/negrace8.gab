@@ -44,11 +44,11 @@ pub fn Out.pop(self: &mut Out) -> optional[u32] {
 
 fn job1(s: &mut In) on worker(domain: app, count: 1) { let _ = s.push(1); }
 fn job2(s: &mut In) on worker(domain: app, count: 2) { let _ = s.push(2); }
-fn job_task(mut s: In) on task {
+@ends fn job_task(mut s: In) on task {
     let _ = s.push(3);
     s.free();
 }
-fn job_value(mut s: In) on worker(domain: app, count: 1) {
+@ends fn job_value(mut s: In) on worker(domain: app, count: 1) {
     let _ = s.push(4);
     s.free();
 }
@@ -86,13 +86,13 @@ fn scope_direct_twice(s: &mut In) {
 }
 
 // An end by value given once to a task, which waits for it: one giver.
-fn task_once(s: In) {
+@ends fn task_once(s: In) {
     let a = job_task.spawn(crew, s) else e { e.arguments.s.free(); return; }
     a.wait();
 }
 
 // The same end by value given twice to tasks.
-fn tasks_twice(s: In) {
+@ends fn tasks_twice(s: In) {
     let a = job_task.spawn(crew, s) else e { e.arguments.s.free(); return; }
     let b = job_task.spawn(crew, s) else e { e.arguments.s.free(); return; } // used-after-move
     b.wait();

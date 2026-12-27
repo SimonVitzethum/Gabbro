@@ -58,7 +58,7 @@ fn t2() else Failed {
 fn x1(f: Writer) uses ask host.system { f.finish(); } // failure-unhandled
 fn x2(f: &mut Writer) else files.FileError { f.write("a")?; }
 fn x3(c: &mut sockets.Connection, line: &mut List[u8]) { c.read(line) else 0; } // deadline-missing
-fn s1(p: own[pages]) -> own[pages] else Failed uses wait confirmation { // contract-missing
+@ends fn s1(p: own[pages]) -> own[pages] else Failed uses wait confirmation { // contract-missing
     with h = hot.lock() {
         let t = lend p to space.kernel()[0x4000] for .read else e { return e.value; }
         return t.take_back()?; // wait-misplaced

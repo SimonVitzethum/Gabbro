@@ -1,0 +1,42 @@
+declare app: domain(memory: 8 * MiB);
+
+// The btree/wal shapes of point 4: a page given `uninit`, filled
+// through `&out` (by forwarding, by `?`, inside a bounded loop, in a
+// branch), then read. Each was refused read-before-write.
+
+fn copyit[P: usize in 1 ..= 8192](page: &out [P]u8) -> bool { for i in 0 ..< P { page[i] = 7; } return true; }
+fn fillforward[P: usize in 1 ..= 8192](page: &out [P]u8) else Failed { if !copyit(page) { fail Failed(); } }
+fn sum[P: usize in 1 ..= 8192](page: &[P]u8) -> u8 { return page[0]; }
+
+fn descend[P: usize in 1 ..= 8192]() -> u8 else Failed {
+    let mut page: [P]u8 = uninit;
+    loop bounded 4 {
+        if !copyit(&out page) { fail Failed(); }
+        let k = sum(&page);
+        if k == 7 { return k; }
+    } else { return 0; }
+}
+
+fn walopen[P: usize in 1 ..= 8192]() -> u8 else Failed {
+    let mut page: [P]u8 = uninit;
+    fillforward(&out page)?;
+    let mut s = sum(&page);
+    if s != 7 {
+        fillforward(&out page) else { fail Failed(); }
+        s = sum(&page);
+    }
+    return s;
+}
+
+fn putshape[P: usize in 1 ..= 8192]() -> u8 {
+    let mut page: [P]u8 = uninit;
+    let src: [P]u8 = [3; P];
+    for i in 0 ..< P { page[i] = src[i]; }
+    return sum(&page);
+}
+
+fn main() -> u8 on start {
+    let a = descend::[64]() else return 1;
+    let b = walopen::[64]() else return 2;
+    return a +% b +% putshape::[64]();
+}

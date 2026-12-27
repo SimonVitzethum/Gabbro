@@ -12,6 +12,16 @@ use std::sync::Arc;
 /// Uses that a predicate must not have: it is evaluated any number of times.
 const CHANGING: [&str; 8] = ["lock", "wait", "ask", "send", "allocate", "device", "switch", "write"];
 
+// A planted error for the mutant fuzzer, by GAB_PLANT_CHECK=1..6: the
+// origins of one container kind are skipped (1 a record field, 2 a tuple
+// element, 3 a union case field, 4 an optional, 5 an array element, 6 a
+// local), so a mutant that hides a swapped place behind that container
+// is accepted until the plant is found by the mutants.
+fn check_plant() -> u8 {
+    static P: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
+    *P.get_or_init(|| std::env::var("GAB_PLANT_CHECK").ok().and_then(|v| v.parse().ok()).unwrap_or(0))
+}
+
 /// A borrow that writes stands for one that reads.
 fn readable(t: &T) -> T {
     match t {
@@ -56,6 +66,10 @@ impl Sem {
         let params: Vec<Name> = self.signature(f).params.iter().map(|x| x.0).collect();
         let mut all = Uses::new();
         for (w, p) in r {
+            // A lock in a local of the function is nobody's to name but its own: see `own_locks`.
+            if matches!(w, "lock" | "shared") && self.own_place(f, p) {
+                continue;
+            }
             // A lock or shared place rooted at a parameter keeps its path:
             // the caller stands its argument in that place (see `effects`).
             // Other locks take the key by type here, as before, for the
@@ -70,6 +84,16 @@ impl Sem {
             all.insert(u);
         }
         all
+    }
+    /// Does the place begin at a local of the function: neither a parameter nor a name its module knows?
+    pub fn own_place(&mut self, f: Di, p: Name) -> bool {
+        let head = head_name(p);
+        let m = self.d(f).m;
+        !matches!(head, "" | "?" | "Self")
+            && !p.contains('#')
+            && !self.signature(f).params.iter().any(|x| x.0 == head)
+            && self.find(m, head).is_none()
+            && self.core_d(head).is_none()
     }
     /// A lock in an object has the name of its field, `Type.field`, for every object; another one the name of the
     /// static or of the parameter.
@@ -115,9 +139,11 @@ impl Sem {
             f.run();
         }
         let (uses, fatal, nesting) = (Arc::new(f.uses), Arc::new(f.fatal), f.nesting.clone());
+        let own_locks = std::mem::take(&mut f.own_locks);
         let k = self.k(i);
         (k.uses, k.fatal) = (Some(uses.clone()), fatal);
         k.nesting = nesting;
+        k.own_locks = own_locks;
         (self.at, self.linear_gens) = (at, gens);
         (self.dispatching, self.running, self.copying, self.hold) = flags;
         self.in_progress.remove(&i);
@@ -218,14 +244,29 @@ impl Fun<'_> {
                 continue;
             }
             if w == "lock" {
-                for p in self.lock_paths_of_argument(c, ar, p) {
-                    self.add(&mut fx, (w, p));
+                for q in self.lock_paths_of_argument(c, ar, p) {
+                    if self.c.own_place(self.i, q) {
+                        let key = self.c.lock_place(c.f, p);
+                        self.own_lock(c.d.m, key);
+                    }
+                    self.add(&mut fx, (w, q));
                 }
                 continue;
             }
             if matches!(w, "read" | "write" | "shared" | "atomic" | "touch" | "device" | "dispatch") {
                 if let Some(subs) = self.places_of_argument(c, ar, w, p) {
                     for q in subs {
+                        // A dispatch through a call charges only a loan
+                        // behind a borrow of this function: an own loan
+                        // given over is this function's to reset (19.3,
+                        // the `twice` example), a borrowed one is not.
+                        if w == "dispatch" {
+                            let root = head_name(&q);
+                            let borrowed = self.c.signature(self.i).params.iter().any(|x| x.0 == root && x.1.is_ref());
+                            if !borrowed {
+                                continue;
+                            }
+                        }
                         self.add(&mut fx, (w, q));
                     }
                     continue;
@@ -238,6 +279,14 @@ impl Fun<'_> {
         }
         if !self.clause && self.c.m(c.d.m).is_std() {
             self.uses_of_functions(c, &mut fx);
+        }
+        // What the callee takes in its own locals is no use of this function, but stands in the order of locks.
+        if c.d.uses.iter().any(|u| u.0 == "lock" && self.c.own_place(c.f, u.1)) {
+            self.c.effects(c.f);
+        }
+        for key in self.c.known(c.f).own_locks.clone() {
+            fx.insert(("lock", key));
+            self.own_locks.insert(key);
         }
         // Locks the callee takes nested, as its parameters stand for them here,
         // must stand in their order too.
@@ -263,10 +312,22 @@ impl Fun<'_> {
         }
         fx
     }
+    /// The function takes the lock with this name by type, written in `m`, in a local of its own.
+    fn own_lock(&mut self, m: Mi, key: Name) {
+        let u = self.c.canonical_use(m, ("lock", key));
+        self.own_locks.insert(u.1);
+    }
     /// A lock that is a parameter itself is the one that the call gives.
     fn lock_of_argument(&mut self, c: &Call, ar: &Args, p: Name) -> Vec<Name> {
         let s = self.c.signature(c.f);
-        let Some(i) = s.params.iter().position(|x| x.0 == p) else { return vec![p] };
+        let Some(i) = s.params.iter().position(|x| x.0 == p) else {
+            // A path behind a parameter: the argument stands in its place,
+            // field by field, so two names of one lock are one lock here too.
+            if s.params.iter().any(|x| x.0 == head_name(p)) {
+                return self.lock_paths_of_argument(c, ar, p);
+            }
+            return vec![p];
+        };
         let own = usize::from(c.receiver.is_some());
         let e = if own > i { c.receiver } else { ar.get(i - own).map(|a| &a.1) };
         e.map_or(vec![p], |e| self.lock_keys(&e.clone()))
@@ -287,10 +348,36 @@ impl Fun<'_> {
     pub fn carries(&self, t: &T) -> bool {
         self.c.borrows(t) || matches!(t.deref(), T::Dyn(_))
     }
+    /// The container kind a value of this type is, for the plants below:
+    /// 1 record, 2 tuple, 3 union, 4 optional, 0 neither.
+    fn container_kind(&self, t: &T) -> u8 {
+        match t.deref() {
+            T::Tuple(_) => 2,
+            T::N(_, _, di, _) if t.n() == "optional" => 4,
+            T::N(_, _, Some(di), _) => {
+                let k = &self.c.d(*di).kind;
+                if *k == "record" {
+                    1
+                } else if *k == "union" {
+                    3
+                } else {
+                    0
+                }
+            }
+            _ => 0,
+        }
+    }
     pub fn origins(&mut self, e: &Ep) -> Vec<Name> {
         match &e.k {
             K::Un(op, a) if matches!(&**op, "&" | "&mut" | "*") => self.origins(a),
-            K::Id(n) => self.places.get(n).map_or_else(|| vec![*n], |s| s.iter().copied().collect()),
+            K::Id(n) => {
+                // Plant 6: a local's origins are skipped; the places it
+                // was bound from are forgotten.
+                if check_plant() == 6 {
+                    return vec![];
+                }
+                self.places.get(n).map_or_else(|| vec![*n], |s| s.iter().copied().collect())
+            }
             K::Fld(a, f) => {
                 if let Some(head) = a.id() {
                     if let Some(m) = self.field_places.get(&head).and_then(|m| m.get(f)) {
@@ -300,11 +387,18 @@ impl Fun<'_> {
                 if matches!(a.k, K::Call(..)) && self.c.i(a).ctor.is_some() {
                     if let K::Call(_, ar) = &a.k {
                         let ty = self.c.i(a).ty.clone();
-                        let members = self.c.members(&ty);
-                        for (i, (an, ae)) in ar.iter().enumerate() {
-                            let field = an.or_else(|| members.get(i).map(|m| &m.0 as &str));
-                            if field == Some(f) {
-                                return self.origins(ae);
+                        // Plants 1-4: a field of a value built here stands
+                        // for none of its parts; its origin is skipped.
+                        if check_plant() != 0 && check_plant() == self.container_kind(&ty) {
+                            return vec![];
+                        }
+                        if true {
+                            let members = self.c.members(&ty);
+                            for (i, (an, ae)) in ar.iter().enumerate() {
+                                let field = an.or_else(|| members.get(i).map(|m| &m.0 as &str));
+                                if field == Some(f) {
+                                    return self.origins(ae);
+                                }
                             }
                         }
                     }
@@ -324,6 +418,10 @@ impl Fun<'_> {
                 out
             }
             K::Arr(v) => {
+                // Plant 5: an array literal stands for none of its elements.
+                if check_plant() == 5 {
+                    return vec![];
+                }
                 let mut out: Vec<Name> = vec![];
                 for x in v {
                     for o in self.origins(x) {
@@ -334,7 +432,13 @@ impl Fun<'_> {
                 }
                 if out.is_empty() { vec![name("?")] } else { out }
             }
-            K::Rep(a, _) => self.origins(a),
+            K::Rep(a, _) => {
+                if check_plant() == 5 {
+                    vec![]
+                } else {
+                    self.origins(a)
+                }
+            }
             K::Call(..) => self.call_origins(e),
             K::Dot(n) => vec![name(&format!(".{n}"))],
             _ => vec![name("?")],
@@ -344,6 +448,14 @@ impl Fun<'_> {
         let unknown = || vec![name("?")];
         let K::Call(fexpr, ar) = &e.k else { return unknown() };
         let info = self.c.i(e).clone();
+        // Plants 1-4: a call whose result is a value of the planted
+        // container kind (a case built here, a tuple returned) stands
+        // for none of its parts; its origin is skipped. Case
+        // constructions carry no ctor mark, so the kind is read from
+        // the result type here as well as in the ctor branch below.
+        if check_plant() != 0 && check_plant() == self.container_kind(&info.ty) {
+            return vec![];
+        }
         let Some(f) = info.func else {
             // A call through a function value or `dyn` (or a value a call
             // gives): the result may stand for the place of the value it
@@ -385,6 +497,10 @@ impl Fun<'_> {
         // A value built here (record, union case, optional) stands for the
         // origins of every borrowed part put into it.
         if info.ctor.is_some() {
+            // Plants 1-4: a value built here stands for none of its parts.
+            if check_plant() != 0 && check_plant() == self.container_kind(&info.ty) {
+                return vec![];
+            }
             let mut out: Vec<Name> = vec![];
             for (_, a) in ar {
                 if self.carries(&self.c.i(a).ty.clone()) {
@@ -541,12 +657,62 @@ impl Fun<'_> {
         }
         v
     }
+    /// The origins of the place behind `token ep` followed by `suffix`
+    /// (`.engine.pool.disk`, `[]`): each step is followed field by field
+    /// through the places a local's fields were built from, so a borrow
+    /// kept in a field (`r.engine` is `e`) goes away and the rest of the
+    /// path stands behind what it stood for. A step no field place
+    /// answers joins the origin it stands behind.
+    fn path_origins(&mut self, ep: &Ep, suffix: &str) -> Vec<Name> {
+        let mut b = ep;
+        loop {
+            match &b.k {
+                K::Un(_, a) | K::Try(a) => b = a,
+                _ => break,
+            }
+        }
+        let (mut roots, mut cur): (Vec<Name>, Vec<Name>) = match &b.k {
+            K::Id(n) => (vec![*n], self.origins(b)),
+            _ => (vec![], self.origins(b)),
+        };
+        let mut steps: Vec<(String, bool)> = vec![];
+        let (mut field, mut idx) = (String::new(), false);
+        for ch in suffix.chars() {
+            match ch {
+                '.' => {
+                    if !field.is_empty() || idx {
+                        steps.push((std::mem::take(&mut field), idx));
+                        idx = false;
+                    }
+                }
+                '[' => idx = true,
+                ']' => {}
+                _ => field.push(ch),
+            }
+        }
+        if !field.is_empty() || idx {
+            steps.push((field, idx));
+        }
+        for (f, indexed) in &steps {
+            let followed = (!roots.is_empty() && roots.iter().all(|r| self.field_places.get(r).is_some_and(|m| m.contains_key(&name(f)))))
+                .then(|| roots.iter().flat_map(|r| self.field_places[r][&name(f)].iter().copied()).collect::<Vec<Name>>());
+            cur = match followed {
+                Some(v) => v,
+                None => cur.iter().map(|o| super::joined(*o, f)).collect(),
+            };
+            if *indexed {
+                cur = cur.iter().map(|o| name(&format!("{o}[]"))).collect();
+            }
+            roots = cur.clone();
+        }
+        cur
+    }
     fn lock_paths_of_argument(&mut self, c: &Call, ar: &Args, p: Name) -> Vec<Name> {
         let head = head_name(p);
         let ep = self.argument_ep(c, ar, &head);
         let Some(ep) = ep else { return vec![p] };
         let suffix = &p[head.len()..];
-        let mut v: Vec<Name> = self.origins(&ep).iter().map(|o| name(&format!("{o}{suffix}"))).collect();
+        let mut v: Vec<Name> = self.path_origins(&ep, suffix);
         v.retain(|o| *o != "?" && !o.is_empty());
         if v.is_empty() {
             // A lock behind a local borrow: the keys it stands for are paths
@@ -665,9 +831,20 @@ impl Fun<'_> {
             Some(T::Gen(g)) => self.add(fx, ("of", g)),
             Some(T::Const(f)) if self.gs.contains(&f) => self.add(fx, ("of", f)),
             Some(T::Const(f)) => {
-                if let Some(q) = self.c.find_kind(self.m, f, "fn") {
-                    for u in self.c.uses_of(q) {
-                        self.add(fx, u);
+                // A generic that holds no function takes its value by its
+                // bare name from the callee's module; a same-named function
+                // of this module is not what was given (as in `ways`).
+                let holds_fn = c.d.gens.iter().find(|q| q.0 == p).is_some_and(|q| {
+                    q.1.iter().any(|b| {
+                        matches!(*b, "function" | "predicate")
+                            || self.c.m(c.d.m).d.get(b.split('[').next().unwrap_or(b)).is_some_and(|x| self.c.is_function_type(*x))
+                    })
+                });
+                if holds_fn {
+                    if let Some(q) = self.c.find_kind(self.m, f, "fn") {
+                        for u in self.c.uses_of(q) {
+                            self.add(fx, u);
+                        }
                     }
                 }
             }
@@ -784,6 +961,9 @@ impl Fun<'_> {
             for key in self.lock_keys(recv) {
                 for pth in &paths {
                     self.uses.insert(("lock", *pth));
+                    if self.c.own_place(self.i, *pth) {
+                        self.own_lock(self.m, key);
+                    }
                 }
                 let level = self.c.levels.get(&self.c.named_key(self.m, lock_name(key))).copied();
                 // A lock behind a parameter or a field has no declared level;
@@ -818,7 +998,26 @@ impl Fun<'_> {
                 // other origin -- a `&` parameter, a static, or one that is
                 // not known -- is taken up, never skipped.
                 let read = matches!(&*d.name, "load" | "wake" | "wait_while");
+                // A receiver built here (an owned local, a value just
+                // constructed) touches nothing outside, whatever its
+                // fields' origins fail to name: an unknown origin of such
+                // a receiver is no place, never taken up as `?`.
+                let mut base: &Ep = recv;
+                loop {
+                    match &base.k {
+                        K::Fld(a, _) | K::Idx(a, _) | K::Idxn(a, _) | K::Un(_, a) | K::Gen(a, _) | K::Try(a) => base = a,
+                        _ => break,
+                    }
+                }
+                let built_here = match &base.k {
+                    K::Id(n) => self.get(n).is_some_and(|v| v.t.mode().is_none()),
+                    K::Call(..) => self.c.i(base).ctor.is_some(),
+                    _ => false,
+                };
                 for o in self.origins(recv) {
+                    if built_here && (&*o == "?" || o.to_string().starts_with("?.")) {
+                        continue;
+                    }
                     let root = head_name(o);
                     let own = self.get(&root).is_some_and(|v| matches!(v.t.mode(), None | Some("mut") | Some("out")));
                     if own {
@@ -842,11 +1041,18 @@ impl Fun<'_> {
             }
             return;
         };
-        if e.kind == "static" && d.has("guard") && matches!(d.owner, Some("monitor" | "durable" | "per_context")) {
+        // A `per_context` guard is a lock only for guard-twice and for
+        // ending before a wait (11.8): no other context can hold the
+        // place while this one does, so it is no `lock` use and stands
+        // in no lock order.
+        if e.kind == "static" && d.has("guard") && matches!(d.owner, Some("monitor" | "durable")) {
             self.uses.insert(("lock", name(&rn.replace("[]", ""))));
             if !fx.contains(&("lock", rn)) {
                 self.check_order(rn, c.e.l);
             }
+        }
+        if e.kind == "static" && d.has("guard") && d.owner.as_deref() == Some("per_context") && !fx.contains(&("lock", rn)) {
+            self.check_order(rn, c.e.l);
         }
         match d.owner {
             Some("question" | "signed_question") => {
@@ -898,7 +1104,13 @@ impl Fun<'_> {
             }
             if old == new {
                 if !(h.contains("[]") && p.contains("[]")) {
-                    let kind = if self.c.locks.contains_key(&new) { "lock-order" } else { "guard-twice" };
+                    // A context taken twice is guard-twice (11.8), though
+                    // the static stands in the locks map like any other.
+                    let per_ctx = self
+                        .c
+                        .find_d(self.m, head_name(p))
+                        .is_some_and(|i| self.c.own_type(i).deref().n() == "per_context");
+                    let kind = if per_ctx || !self.c.locks.contains_key(&new) { "guard-twice" } else { "lock-order" };
                     self.err(l, kind, format!("{} is taken while it is held", new.1));
                 }
             } else if level != Some(".unmaskable") && self.c.locks.contains_key(&new) && self.c.locks.contains_key(&old) && !self.stands_after(new, old) {

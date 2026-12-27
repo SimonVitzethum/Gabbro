@@ -881,7 +881,8 @@ pub fn hold(s: &mut Sem) -> Report {
 }
 
 fn hold_world(s: &mut Sem) -> Report {
-    let halving = super::halves::find(s, true);
+    let dbg = std::env::var_os("GAB_HOLD_DEBUG").is_some();
+    let t0 = std::time::Instant::now();
     let mut r = Report::new("hold");
     let (mut n, mut longest) = (0, (0, ""));
     // What a field or a local of a called function stands for: computed for every
@@ -957,6 +958,26 @@ fn hold_world(s: &mut Sem) -> Report {
         });
       }
     }
+    if dbg {
+        eprintln!(
+            "hold-debug jobs {} groups {} fns {} prepares-done {:.3}s",
+            jobs.len(),
+            groups.len(),
+            with_body(s).len(),
+            t0.elapsed().as_secs_f32()
+        );
+    }
+    // The halving questions are proved by vc over the whole program; they
+    // are owed only where a section is counted. A program with no section
+    // under a spinning lock pays nothing for them.
+    if jobs.is_empty() {
+        r.summary = format!("{n} sections under a spinning lock, the longest {} steps in {}", longest.0, longest.1);
+        return r;
+    }
+    let halving = super::halves::find(s, true);
+    if dbg {
+        eprintln!("hold-debug halving {:.3}s", t0.elapsed().as_secs_f32());
+    }
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).clamp(1, 8);
     let counted: Vec<(usize, Steps)> = if threads == 1 || jobs.len() < 8 {
         let mut s = s.clone();
@@ -1014,6 +1035,9 @@ fn hold_world(s: &mut Sem) -> Report {
             out
         })
     };
+    if dbg {
+        eprintln!("hold-debug counted {:.3}s", t0.elapsed().as_secs_f32());
+    }
     for (seq, steps) in counted {
         let j = &jobs[seq];
         if j.count {

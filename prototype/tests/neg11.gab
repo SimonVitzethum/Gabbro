@@ -46,7 +46,7 @@ fn d2(w: &mut own[boot.window], a: u64) else window.NotOwned {
     w.join(main.close()); // type-mismatch
     w.join(rings.close());
 }
-fn d3(w: &mut own[boot.window], one: own[device[Main]], two: own[device[Main]], p: own[pages]) -> own[pages] requires p.len >= 4096 {
+@ends fn d3(w: &mut own[boot.window], one: own[device[Main]], two: own[device[Main]], p: own[pages]) -> own[pages] requires p.len >= 4096 {
     let rings = one.region::[Rings](w, 0x10000) else { w.join(one.close()); w.join(two.close()); return p; }
     two.enable_transfers() else { w.join(rings.close()); w.join(one.close()); w.join(two.close()); return p; }
     let loan = lend p to two for .shared else e { w.join(rings.close()); w.join(one.close()); w.join(two.close()); return e.value; }

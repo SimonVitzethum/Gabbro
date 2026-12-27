@@ -13,7 +13,7 @@ pub fn g(r: &mut R4) -> &mut u64 from r.v { return r.v; } // source-missing
 static counter: locked[u64] = locked.new(0);
 pub fn rd() -> &u64 { with c = counter.lock() { return &*c; } } // borrow-escapes
 // defer else over values handed on on some ways only (bor run_defers).
-pub fn v2(p: own[pages], q: own[pages]) else Failed { // used-after-move
+@ends pub fn v2(p: own[pages], q: own[pages]) else Failed { // used-after-move
     defer else { p.free(); q.free(); }
     if true { p.free(); }
     q.free();

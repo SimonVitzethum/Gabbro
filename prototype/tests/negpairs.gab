@@ -145,12 +145,12 @@ fn good_fields(p: &mut Pair2) {
     two(&mut p.left, &mut p.right);
 }
 
-fn take_with_read(read: &Node, owned: own[Node]) -> u64 {
+@ends fn take_with_read(read: &Node, owned: own[Node]) -> u64 {
     owned.free();
     return read.value;
 }
 
-fn take_with_written(written: &mut Node, owned: own[Node]) {
+@ends fn take_with_written(written: &mut Node, owned: own[Node]) {
     written.value = 1;
     owned.free();
 }

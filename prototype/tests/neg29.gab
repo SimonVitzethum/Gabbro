@@ -33,7 +33,7 @@ fn words_of(line: &[]u8) -> usize {
     return n;
 }
 
-fn a1(t: &mut translation.table, i: usize, p: own[pages]) -> optional[translation.Stale]
+@ends fn a1(t: &mut translation.table, i: usize, p: own[pages]) -> optional[translation.Stale]
     requires i < t.entries && p.len == translation.span(t.level)
 {
     let old = t.take(i) else {
@@ -44,7 +44,7 @@ fn a1(t: &mut translation.table, i: usize, p: own[pages]) -> optional[translatio
     return .some(old);
 }
 
-fn a2(t: &mut translation.table, i: usize, p: own[pages]) -> optional[translation.Stale]
+@ends fn a2(t: &mut translation.table, i: usize, p: own[pages]) -> optional[translation.Stale]
     requires i < t.entries && p.len == translation.span(t.level)
 {
     let old = t.take(i) else {

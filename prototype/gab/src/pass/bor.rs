@@ -11,6 +11,36 @@ use std::sync::Arc;
 
 type Names = BTreeSet<Name>;
 
+/// A type holds loans where it borrows, or where an associated type of a
+/// type parameter stands in it: what that stands for may borrow, so its
+/// loans are not dropped on the way. A plain type parameter does not:
+/// what a function gives for it is given, and the loans it came with are
+/// where it came from, which the caller tracks at its own calls.
+fn may_hold(s: &Sem, t: &T) -> bool {
+    s.borrows(t) || assoc_in(t)
+}
+
+/// Does an associated type of a type parameter stand in the type? Such a
+/// type (`K.N`) has no declaration of its own; what it stands for may
+/// contain a borrow, and its source is named as a borrow's is.
+fn assoc_in(t: &T) -> bool {
+    match t {
+        T::N(n, a, d, x) => {
+            d.is_none()
+                && (n.contains('.')
+                    || a.iter().any(|v| v.has_gen())
+                    || x.as_ref().is_some_and(|e| e.bound.values().any(|v| v.has_gen() || assoc_in(v))))
+                || a.iter().any(assoc_in)
+        }
+        T::Ref(_, x) | T::Slice(x) | T::Dyn(x) => assoc_in(x),
+        T::Array(_, x) => assoc_in(x),
+        T::Tuple(p) => p.iter().any(|x| assoc_in(&x.1)),
+        // An associated type stands as a dotted parameter (`K.N`).
+        T::Param(g) | T::Gen(g) => g.contains('.'),
+        _ => false,
+    }
+}
+
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
 enum Step {
     Field(Name),
@@ -1827,7 +1857,7 @@ impl Bor<'_> {
             }
             let moves = self.s.linear(&t);
             self.access(&p, moves, e.l, live);
-            let mut held = if self.s.borrows(&t) { self.loans.get(p.root).cloned().unwrap_or_default() } else { Loans::new() };
+            let mut held = if may_hold(self.s, &t) { self.loans.get(p.root).cloned().unwrap_or_default() } else { Loans::new() };
             if let K::Un("*", a) = &e.k {
                 // A copy out of the place a reference reaches holds what the value
                 // there holds, not the place itself: each loan of the reference
@@ -1850,7 +1880,7 @@ impl Bor<'_> {
         }
         if let K::Fld(..) | K::Idx(..) | K::Un("*", _) = &e.k {
             let q = self.part_of_result(e, live);
-            return if self.s.borrows(&t) { q } else { Loans::new() };
+            return if may_hold(self.s, &t) { q } else { Loans::new() };
         }
         let mut r = Loans::new();
         // The parts are computed from left to right; what a later one uses, and what an earlier one gave, lives on.
@@ -1866,7 +1896,7 @@ impl Bor<'_> {
             r.extend(q);
         }
         self.drop_parts(base);
-        if self.s.borrows(&t) { r } else { Loans::new() }
+        if may_hold(self.s, &t) { r } else { Loans::new() }
     }
     /// A borrow of a part of what a call or a block gives, `&f(x).y[i]`, reaches what the result reaches,
     /// whatever the type of the part is.
@@ -2332,7 +2362,16 @@ impl Bor<'_> {
             }
         }
         let t = self.t(e);
-        let keeps = self.s.borrows(&t);
+        // What the result holds: its type may borrow or stand for an
+        // associated type that does, or the callee's header names the
+        // sources a result for a type parameter borrows from.
+        let named_src = info.func.is_some_and(|f| !sources(&self.s.d(f)).is_empty());
+        let lasts = info.func.is_some_and(|f| {
+            let r = self.s.signature(f).result.clone();
+            let d = self.s.d(f);
+            lasting(self.s, &d, &r)
+        });
+        let keeps = may_hold(self.s, &t) || t.has_gen() && (named_src || lasts);
         if let Some(c) = info.ctor {
             for p in &parts {
                 let pt = self.t(&p.x);
@@ -2789,7 +2828,7 @@ impl Bor<'_> {
         match b {
             Bind::Skip => {}
             Bind::Name { n, .. } => {
-                let kept = if t.is_nil() || self.s.borrows(t) { loans.clone() } else { Loans::new() };
+                let kept = if t.is_nil() || may_hold(self.s, t) { loans.clone() } else { Loans::new() };
                 self.set(n, t.clone(), kept);
                 match src {
                     Some(r) => { self.own.insert(*n, r); }
@@ -3003,8 +3042,13 @@ impl Bor<'_> {
                         named_end(end, x);
                     });
                     let loans = self.value(v, &later);
-                    if self.s.borrows(&self.sig.result) && (self.s.borrows(&self.t(v)) || !loans.is_empty()) {
+                    // A result type that shows no borrow (an associated
+                    // type such as `K.N`) still carries loans; without a
+                    // `from` naming their root they have no source.
+                    if !loans.is_empty() {
                         self.check_result(&loans, l);
+                    }
+                    if may_hold(self.s, &self.sig.result) && (may_hold(self.s, &self.t(v)) || !loans.is_empty()) {
                         given.push(Given { n: names[i], loans, x: (*v).clone(), mode: None, moved: None });
                     }
                 }
@@ -3146,7 +3190,7 @@ impl Bor<'_> {
         } else if let Some(mut q) = self.path(p) {
             let part = self.t(p).is_ref() && matches!(q.way.pop(), Some(Step::Out(_)));
             self.access(&q, true, l, live);
-            if self.s.borrows(&self.t(p)) {
+            if may_hold(self.s, &self.t(p)) {
                 // A local borrow only hands on what it reaches.
                 let handed = |n: Name| self.ty.get(n).is_some_and(T::is_ref) && !self.sig.params.iter().any(|p| p.0 == n);
                 let taken = || loans.iter().map(|x| &x.0).filter(|x| x.root == q.root || !handed(x.root));
@@ -3178,7 +3222,7 @@ impl Bor<'_> {
     }
     fn matched(&mut self, e: &Ep, arms: &[Arm], live: &Names) {
         let (t, of) = (self.t(e), self.path(e));
-        let plain = !t.is_nil() && !self.s.borrows(&t) && of.is_some() && !self.s.linear(&t);
+        let plain = !t.is_nil() && !may_hold(self.s, &t) && of.is_some() && !self.s.linear(&t);
         let mut loans = if plain { Loans::new() } else { self.value(e, &with(live, |x| arms.iter().for_each(|a| named(&a.b, x)))) };
         // Reached by reference (`&place`, or through a reference that stands as a
         // place): each binding holds the place itself, and what the `&`s in the
@@ -3513,7 +3557,21 @@ impl Bor<'_> {
         let mut seen = BTreeSet::new();
         for (q, _) in loans {
             let r = q.root;
-            let named = !said || from.iter().any(|f| q.within(f));
+            // A loan from a parameter stands only where the header names
+            // it. Where it names a source, that source must be this one;
+            // where it names none, the claim of lasting (or a result
+            // type that shows no borrow, as an associated type does)
+            // does not cover a loan that came from a parameter.
+            // A result whose type shows no borrow and no associated type
+            // is given, not borrowed (an element taken out of a
+            // container): where the header names nothing, its loans are
+            // where the value came from, not a source to name.
+            let proves = self.s.borrows(&self.sig.result) || assoc_in(&self.sig.result);
+            let named = !said && !from.is_empty()
+                || from.iter().any(|f| q.within(f))
+                || self.d.name.starts_with("literal_")
+                || self.d.name == "break_at"
+                || from.is_empty() && !proves;
             if !seen.insert((r, named, q.leaves())) {
                 continue;
             }

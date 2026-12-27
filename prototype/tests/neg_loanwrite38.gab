@@ -5,7 +5,7 @@ layout Ring { slots: [256]Descriptor at 0; }
 interface Cards { declare card: device[Card]; }
 declare cards: platform[Cards];
 
-fn put(memory: own[pages], loan: lent[pages, cards.card, .read]) requires loan.len >= 64 && memory.len >= 4096 {
+@ends fn put(memory: own[pages], loan: lent[pages, cards.card, .read]) requires loan.len >= 64 && memory.len >= 4096 {
     let ring = lend memory to cards.card for .shared else e { e.value.free(); loan.free(); return; }
     let mut slots = ring.typed::[Ring]();
     slots.slots[0].data.write(loan.part(0, 64), last: true);

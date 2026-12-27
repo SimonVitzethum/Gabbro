@@ -65,7 +65,7 @@ fn F25.f(self: &F25) -> u32 { return 0; }
 fn b26(b: &Big) -> u64 { let c = *b; return c.a[0]; } // large-copy
 fn a26(b: &Big) -> u64 { let c = b.copy(); return c.a[0]; }
 fn b27(p: own[pages]) { } // value-leaked
-fn a27(p: own[pages]) { p.free(); }
+@ends fn a27(p: own[pages]) { p.free(); }
 fn b28(p: own[pages]) { p.free(); p.free(); } // used-after-move
 fn b29[T: plain](x: &T) -> T { return *x; } // large-copy
 fn a29[T: small](x: &T) -> T { return *x; }
@@ -94,7 +94,7 @@ fn b43(u: U) -> u32 { return u.v; } // name-unknown
 fn b44() { let x = .three; } // type-needed
 fn a44() { let x = U.three; }
 fn b45(u: UL) { match u { .some_page(n) => { } .empty => { } } } // value-leaked
-fn a45(u: UL) { match u { .some_page(page, _) => { page.free(); } .empty => { } } }
+@ends fn a45(u: UL) { match u { .some_page(page, _) => { page.free(); } .empty => { } } }
 fn b46(u: U) -> u32 { match u { .two(a, a: b) => { return b; } _ => { return 0; } } } // name-twice
 fn a47(o: optional[u32]) -> u32 { match o { .some(item) => { return item; } .none => { return 0; } } }
 // 6.6
