@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Image.Cast.Text.Closed
 public import Core.Lang.M0a.Proofs.Image.Cast.Text.Latched
 public import Core.Lang.M0a.Proofs.Image.Forward.Hardware
 public import Core.Lang.M0a.Proofs.Decls.Accepted
@@ -10,8 +11,7 @@ public import Core.Trusted.Proofs.Platform.S.Contract2
   image the rules make of its text is the images of its contexts, each with its own private memory, with the numbers
   the lines of context 0 know of it, and with the words of the locks before all private memory (`Prog.Ok.cast`). Each
   lock is exclusive, and what it guards is touched only by who holds it. Such programs exist, also with a lock that
-  two contexts take, and their texts have runs (`crew_locks_erfuellbar`); the checker accepts none of them until the
-  other theorems about accepted texts are there for several contexts (`Prog.staged`). The runs are all of every host
+  two contexts take, and their texts have runs (`crew_locks_erfuellbar`). The runs are all of every host
   and machine the text admits, with crashes and parties that keep to their windows. That no thread traps, that no
   party and no host writes into the memory of the program, and that nobody stops a thread is proved, not asked
   (`Crew.tame`). A reset that leaves memory as it is, is excluded by the row the text names for it
@@ -24,7 +24,7 @@ namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal
 
-variable {p : Prog} (hp : p.Ok) (hc : p.crew ≠ [])
+variable {p : Prog} (hp : p.Ok) (hc : p.code.alone = false)
 
 section contexts
 
@@ -112,10 +112,7 @@ theorem Prog.Ok.cast {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.text)
       exact (Nat.add_le_add_right h2 _).trans (Nat.le_of_ble_eq_true rfl)
     · exact (KCode.slots_words _).trans (Nat.le_of_lt (words_few hp h))
   under _ h := part_under hp h
-  some_ := by
-    have h1 := (part_under hp p.zero_context).1
-    obtain ⟨h2, -⟩ := kid_before hp (List.length_pos_iff.mpr hc) p.crew.length
-    exact Nat.lt_of_le_of_lt (h1.trans (Nat.le_add_right _ _)) h2
+  some_ := Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (Nat.pos_of_ne_zero (hp.room_pos hc))) (p.room_spread _)
   loaded := ⟨_, Nat.le_of_eq (p.spread_bytes _), by
     rw [hos.loads]
     show _ ∈ M.loaded p.text
@@ -171,14 +168,7 @@ theorem firm_crew {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.text) os
     exact ((hos.stops n args k).mp h).1
   · rw [CodeModel.simage, hr, image_code] at h
     obtain ⟨x, h12, rfl⟩ := Option.map_eq_some_iff.mp h
-    refine hp.crew_encodes hc (fun r h13 => ?_) x (List.mem_of_getElem? h12)
-    have h14 := hp.known h13
-    rw [hp.fixed.1] at h14
-    obtain ⟨i, h15, h16⟩ := List.mem_map.mp h14
-    have N := named_of hp (List.mem_range.mp h15) h16.symm
-    have h0 : (p.cast hp).yard 0 = p.code.yard := yard_zero p
-    rw [← h0, N.entry, N.stack]
-    exact ⟨O.short _ N.mem, word_small8 (O.low _ N.mem).1, N.few⟩
+    exact hp.crew_encodes hc hp.named_small x (List.mem_of_getElem? h12)
   · rw [hos.loads] at hq
     replace hq : q ∈ M.loaded p.text := hq
     rw [loaded_crew hp hc M ho] at hq
@@ -248,7 +238,7 @@ theorem crew_locks_erfuellbar : ∃ (p : Prog) (os : S.Os) (hw : S.SHw) (tr : S.
       S.OsOk (M.scontract p.text) os ∧ M.hwOkS p.text hw ∧ S.SRun (M.simage p.text) os hw (S.SState.start os) tr s ∧
       S.OutsideKeeps tr (M.simage p.text) hw hw.confined ∧ tr.map Prod.snd = [.crash, .exec 0 0] :=
   let ⟨p, hp, hc, hl⟩ := Prog.locks_erfuellbar
-  let ⟨os, hw, tr, s, h⟩ := crew_legs_erfuellbar hp hc M hr
+  let ⟨os, hw, tr, s, h⟩ := crew_legs_erfuellbar hp (hp.crowded_of hc) M hr
   ⟨p, os, hw, tr, s, ⟨hp, hc, hl⟩, h⟩
 
 end Gabbro.Core.Lang.M0a.OnS

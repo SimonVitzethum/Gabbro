@@ -47,7 +47,7 @@ include hr ho
 
 /-- **Every run of A of a program that starts contexts, its questions answered as they are asked, is one of its image
     on S.** -/
-theorem _root_.Gabbro.Core.Lang.M0a.Prog.Ok.crew_forth (hp : p.Ok) (hc : p.crew ≠ []) {h : Hw} {w : Loc → Nat}
+theorem _root_.Gabbro.Core.Lang.M0a.Prog.Ok.crew_forth (hp : p.Ok) (hc : p.code.alone = false) {h : Hw} {w : Loc → Nat}
     {es : List (Option CEv)} {u : CSys} (hsel : Selected p.text h)
     (hrun : ReachesBy (CStep (elaborateText p.text) (Decl.ofText p.text) h)
       (startA (elaborateText p.text) (domainsOfText p.text) w) es u)

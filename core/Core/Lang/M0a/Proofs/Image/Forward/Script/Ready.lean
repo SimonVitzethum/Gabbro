@@ -33,7 +33,7 @@ theorem planOs_ok (hp : p.Ok) (plan : Nat → Bool) :
 include hr ho
 
 /-- **A program that starts contexts is ready**, where some start is refused at last. -/
-theorem _root_.Gabbro.Core.Lang.M0a.Prog.Ok.ready (hp : p.Ok) (hc : p.crew ≠ []) {hw : S.SHw}
+theorem _root_.Gabbro.Core.Lang.M0a.Prog.Ok.ready (hp : p.Ok) (hc : p.code.alone = false) {hw : S.SHw}
     (hh : M.hwOkS p.text hw) {plan : Nat → Bool} (hn : ∃ i, plan i = false) :
     Forward.Ready (p.cast hp) (M.simage p.text) (planOs (M.scontract p.text) plan) hw (p.lockSites hp) plan p.contexts
       p.rig.room (Law p.rig (Decl.ofText p.text)) := by
@@ -74,7 +74,8 @@ theorem Ready_erfuellbar (ho : M.ownMemory = ownMemory) : ∃ (p : Prog) (hp : p
       Forward.Ready (p.cast hp) (M.simage p.text) (planOs (M.scontract p.text) plan) hw (p.lockSites hp) plan p.contexts
         p.rig.room (Law p.rig (Decl.ofText p.text)) := by
   obtain ⟨p, _, hw, _, _, ⟨hp, hc, _⟩, _, hh, _⟩ := crew_realises_erfuellbar M hr
-  refine ⟨p, hp, hw, fun i => i == 0, ?_, rfl, hh, fun args => planOs_spawn args, hp.ready M hr ho hc hh ⟨1, rfl⟩⟩
+  refine ⟨p, hp, hw, fun i => i == 0, ?_, rfl, hh, fun args => planOs_spawn args,
+    hp.ready M hr ho (hp.crowded_of hc) hh ⟨1, rfl⟩⟩
   rw [Prog.contexts, List.length_cons, List.length_map, List.length_range]
   exact Nat.succ_lt_succ (List.length_pos_iff.mpr hc)
 

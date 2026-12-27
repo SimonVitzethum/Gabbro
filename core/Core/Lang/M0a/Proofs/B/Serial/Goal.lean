@@ -40,7 +40,7 @@ theorem goal_scOnlyB : ∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (
   have hcode : M.code p.text = elaborateText p.text := by
     rw [CodeModel.code, hp.headed.devices, he]
     rfl
-  obtain ⟨es, u, h1, h2⟩ := R.serial hp.toOk hs
+  obtain ⟨es, u, h1, h2⟩ := R.serial hp hs
   refine ⟨_, ⟨es, u, ?_, rfl⟩, ?_⟩
   · show ReachesBy (CStep (M.code p.text) _ h) (codeInit (M.code p.text) _ (durableOfText p.text)) es u
     rw [hcode, hp.headed.durable]

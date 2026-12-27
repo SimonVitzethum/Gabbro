@@ -71,4 +71,16 @@ inductive Goes (code : Code) (decl : Decl) (hw : Hw) : Nat → CSys → List Exc
   | step {n : Nat} {u v w : CSys} {e : Option CEv} {tr : List Exchange} : CStep code decl hw u e v → ¬ Crash e →
       Goes code decl hw n v tr w → Goes code decl hw (n + 1) u (seen code u e ++ tr) w
 
+/-- What an event of a run exchanges, whichever context does it, with that context. -/
+noncomputable def seenAll (code : Code) (u : CSys) : Option CEv → List (Ctx × Exchange)
+  | some (.act c r ..) => ((code.instr (u.ctl c).pc).elim [] fun i => shown u.ref (u.ctl c) r i c).map (c, ·)
+  | _ => []
+
+/-- Runs of machine A without a crash, with their length and the exchanges of all contexts in their order: every step of
+    the program, of the outside and of the hardware that is no crash. -/
+inductive GoesAll (code : Code) (decl : Decl) (hw : Hw) : Nat → CSys → List (Ctx × Exchange) → CSys → Prop where
+  | refl (u : CSys) : GoesAll code decl hw 0 u [] u
+  | step {n : Nat} {u v w : CSys} {e : Option CEv} {G : List (Ctx × Exchange)} : CStep code decl hw u e v → ¬ Crash e →
+      GoesAll code decl hw n v G w → GoesAll code decl hw (n + 1) u (seenAll code u e ++ G) w
+
 end Gabbro.Core.Lang.M0a

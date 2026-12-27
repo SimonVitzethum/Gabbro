@@ -37,6 +37,35 @@ theorem Mutes.reaches (h : Mutes code decl hw c u es v) : ReachesBy (CStep code 
   | refl => exact .refl _
   | step h1 _ _ _ _ _ _ ih => exact .cons _ h1 ih
 
+/-- An instruction of a context and its exchanges. -/
+theorem _root_.Gabbro.Core.Lang.M0a.GoesAll.one {i : Instr} {r : Option Step} {b : Bool} {d cell x : Nat} {rd : Bool}
+    {ev : List Exchange} (hs : CStep code decl hw u (some (.act c r b d cell x rd)) v)
+    (hi : code.instr (u.ctl c).pc = some i) (hx : shown u.ref (u.ctl c) r i c = ev) :
+    GoesAll code decl hw 1 u (ev.map (c, ·)) v := by
+  have h := GoesAll.step hs (fun h => by rcases h with h | h <;> cases h) (.refl v)
+  rwa [List.append_nil, seenAll, hi, Option.elim, hx] at h
+
+/-- A step no context does. -/
+theorem _root_.Gabbro.Core.Lang.M0a.GoesAll.env {r : Step} (hs : CStep code decl hw u (some (.env r)) v)
+    (h1 : r ≠ .crash) (h2 : r ≠ .crashWarm) : GoesAll code decl hw 1 u [] v :=
+  .step hs (fun h => by rcases h with h | h <;> cases h <;> contradiction) (.refl v)
+
+theorem _root_.Gabbro.Core.Lang.M0a.GoesAll.trans {n m : Nat} {E F : List (Ctx × Exchange)}
+    (h : GoesAll code decl hw n u E v) (h' : GoesAll code decl hw m v F w) :
+    GoesAll code decl hw (n + m) u (E ++ F) w := by
+  induction h with
+  | refl => rwa [Nat.zero_add]
+  | step h1 h2 _ ih =>
+    rw [List.append_assoc, Nat.add_right_comm]
+    exact .step h1 h2 (ih h')
+
+theorem Mutes.goes (h : Mutes code decl hw c u es v) : GoesAll code decl hw es.length u [] v := by
+  induction h with
+  | refl => exact .refl _
+  | step h1 h2 _ _ _ h6 _ ih =>
+    have := (GoesAll.one h1 h2 h6).trans ih
+    rwa [Nat.add_comm] at this
+
 theorem Mutes.tells (h : Mutes code decl hw c u es v) : Tells es c [] [] [] := by
   induction h with
   | refl => exact .nil

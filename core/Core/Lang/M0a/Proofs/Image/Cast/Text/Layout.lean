@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.Image.Cast.Text.Forms
+public import Core.Lang.M0a.Proofs.Image.Cast.Text.Numbers
 
 /-
   Where the code of each context of a program lies in the image of its text: that of context 0 from address 0 on, that
@@ -102,19 +103,58 @@ theorem find_only {α : Type} {q : α → Bool} {L : List α} {x : α} (h : x �
 
 variable {p : Prog}
 
-/-- The forms of the text of a program that starts contexts, and the code of each. -/
-theorem Prog.Ok.forms_crew (hp : p.Ok) (hc : p.crew ≠ []) : ∃ f gs, formsOf p.text = f :: gs ∧
-    template f = p.code.mainImage ∧ readCode (splitText f).2 = some p.code ∧ gs.length = p.crew.length ∧
-    ∀ (i : Nat) b, p.crew[i]? = some b → ∃ g, gs[i]? = some g ∧ template g = (p.crewCode b).workerImage := by
-  obtain ⟨t, gs, ht, h1, h2, h3⟩ := formPieces_cons (p.crew.map fun b => (p.crewCode b).lines.map KLine.text)
-    (coreLines p.headLines p.code)
-  have hs : p.code.alone = false := (Bool.not_eq_true _).mp fun h => by
+/-- A program that starts a context has a line that names another. -/
+theorem Prog.Ok.crowded_of (hp : p.Ok) (hc : p.crew ≠ []) : p.code.alone = false :=
+  (Bool.not_eq_true _).mp fun h => by
     have h := hp.fixed.1.symm.trans (KCode.alone_starts h)
     cases hl : p.crew with
     | nil => exact hc hl
     | cons b l => rw [hl, List.length_cons, List.range_succ_eq_map] at h; exact absurd h nofun
+
+/-- **A program whose lines are not those of one context starts one or has a lock.** -/
+theorem Prog.Ok.team (hp : p.Ok) (h : p.code.alone = false) : p.crew ≠ [] ∨ p.locks ≠ [] := by
+  by_contra hn
+  obtain ⟨hc, hl⟩ := not_or.mp hn
+  rw [not_not] at hc hl
+  have h1 : p.whole.All Atom.Tame := Prog.whole_tame (hp.lockless hl)
+  replace h1 := (KCode.All.of_app (h1 : (p.code.app _).All _)).1
+  have h2 : p.code.starts = [] := by rw [hp.fixed.1, hc]; rfl
+  obtain ⟨l, hm, hs⟩ := List.all_eq_false.mp h
+  cases l with
+  | atom a =>
+    cases a with
+    | more x on =>
+      have h3 := h1.lines hm
+      have name : ∀ r, r ∈ p.code.names → False := fun r hr => by
+        have := hp.known hr
+        rw [h2] at this
+        cases this
+      rcases x.on_cases on with ⟨s, c, d, rfl⟩ | ⟨c, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, rfl⟩ | ⟨_, _, rfl⟩ |
+        ⟨_, _, rfl⟩ | ⟨_, _, rfl⟩ | ⟨_, _, _, _, rfl⟩
+      · exact name c (List.mem_flatMap.mpr ⟨_, hm, List.mem_cons_self⟩)
+      · exact name c (List.mem_flatMap.mpr ⟨_, hm, List.mem_cons_self⟩)
+      all_goals exact h3
+    | _ => exact hs rfl
+  | _ => exact hs rfl
+
+/-- The private memory of such a program is not empty. -/
+theorem Prog.Ok.room_pos (hp : p.Ok) (h : p.code.alone = false) : p.code.room ≠ 0 := by
+  refine Nat.ne_of_gt ?_
+  rw [KCode.room]
+  rcases hp.team h with hc | hl
+  · rw [KCode.words, hp.fixed.1, List.length_map, List.length_range]
+    exact Nat.lt_of_lt_of_le (List.length_pos_iff.mpr hc) ((Nat.le_add_left _ _).trans (Nat.le_add_left _ _))
+  · have h1 : 0 < p.code.latchEnd := Nat.lt_of_lt_of_le (Nat.succ_pos _) (Prog.latchEnd_main hl)
+    exact Nat.lt_of_lt_of_le (Nat.mul_pos (Nat.succ_pos 2) h1) (Nat.le_add_right _ _)
+
+/-- The forms of the text of a program with several contexts or a lock, and the code of each. -/
+theorem Prog.Ok.forms_crew (hp : p.Ok) (hc : p.code.alone = false) : ∃ f gs, formsOf p.text = f :: gs ∧
+    template f = p.code.mainImage ∧ readCode (splitText f).2 = some p.code ∧ gs.length = p.crew.length ∧
+    ∀ (i : Nat) b, p.crew[i]? = some b → ∃ g, gs[i]? = some g ∧ template g = (p.crewCode b).workerImage := by
+  obtain ⟨t, gs, ht, h1, h2, h3⟩ := formPieces_cons (p.crew.map fun b => (p.crewCode b).lines.map KLine.text)
+    (coreLines p.headLines p.code)
   refine ⟨_, gs, p.formsOf_crew.trans h1, ?_, ?_, by rw [h2, List.length_map], fun i b hb => ?_⟩
-  · rw [template_main headLines_ne (code_lines_ne p) ht, hs]
+  · rw [template_main headLines_ne (code_lines_ne p) ht, hc]
     rfl
   · rw [splitText_tail (code_lines_ne p) ht]
     exact readCode_tail ht (code_lines_ne p)
@@ -138,7 +178,7 @@ theorem forms_uniform (hp : p.Ok) {gs : List String} (h : gs.length = p.crew.len
   exact hp.worker_length hb
 
 /-- Where the code of context 0 lies. -/
-theorem Prog.Ok.code_main (hp : p.Ok) (hc : p.crew ≠ []) {j : Nat} {x : S.SInstr × Option S.SOp}
+theorem Prog.Ok.code_main (hp : p.Ok) (hc : p.code.alone = false) {j : Nat} {x : S.SInstr × Option S.SOp}
     (h : p.code.mainImage[j]? = some x) : (srules.code p.text)[j]? = some x := by
   obtain ⟨f, gs, h1, h2, -, -, -⟩ := hp.forms_crew hc
   rw [S.Rules.code, srules_forms, h1, S.layout, reloc_zero, srules_template, h2,
@@ -146,7 +186,7 @@ theorem Prog.Ok.code_main (hp : p.Ok) (hc : p.crew ≠ []) {j : Nat} {x : S.SIns
   exact h
 
 /-- Where the code of the others lies. -/
-theorem Prog.Ok.code_worker (hp : p.Ok) (hc : p.crew ≠ []) {i : Nat} {b : Body} (hb : p.crew[i]? = some b) {j : Nat}
+theorem Prog.Ok.code_worker (hp : p.Ok) (hc : p.code.alone = false) {i : Nat} {b : Body} (hb : p.crew[i]? = some b) {j : Nat}
     {x : S.SInstr × Option S.SOp}
     (h : (place (p.code.mainImage.length + workerRoom * i) (p.crewCode b).workerImage)[j]? = some x) :
     (srules.code p.text)[p.code.mainImage.length + workerRoom * i + j]? = some x := by
@@ -157,7 +197,7 @@ theorem Prog.Ok.code_worker (hp : p.Ok) (hc : p.crew ≠ []) {i : Nat} {b : Body
   exact layout_at gs _ (forms_uniform hp h3 h4) i g h5 j x (by rw [h6]; exact h)
 
 /-- Where the code of the context lies whose line is `l`. -/
-theorem Prog.Ok.starts_lie (hp : p.Ok) (hc : p.crew ≠ []) (j l : Nat) (hl : p.starts[j]? = some l) :
+theorem Prog.Ok.starts_lie (hp : p.Ok) (hc : p.code.alone = false) (j l : Nat) (hl : p.starts[j]? = some l) :
     ((S.formStarts template 0 0 (formsOf p.text)).find? fun f => f.1 == l).map Prod.snd =
       some (p.code.mainImage.length + workerRoom * j) := by
   obtain ⟨f, gs, h1, h2, -, h3, h4⟩ := hp.forms_crew hc
@@ -193,7 +233,7 @@ theorem Prog.Ok.starts_lie (hp : p.Ok) (hc : p.crew ≠ []) (j l : Nat) (hl : p.
 theorem Prog.Ok.ctxOf_started (hp : p.Ok) {i : Nat} (hi : i < p.crew.length) (n : Nat) :
     srules.ctxOf p.text (familiesOfText p.text) (p.code.mainImage.length + workerRoom * i, n) =
       some (p.firstStarted + i) := by
-  have hk := hp.starts_lie fun hc => by rw [hc] at hi; exact Nat.not_lt_zero _ hi
+  have hk := hp.starts_lie (hp.crowded_of fun hc => by rw [hc] at hi; exact Nat.not_lt_zero _ hi)
   obtain ⟨l, hl⟩ : ∃ l, p.starts[i]? = some l := ⟨_, List.getElem?_eq_getElem (p.starts_length ▸ hi)⟩
   rw [S.Rules.ctxOf, srules_forms, srules_template, p.families_crew, find_only (x := (p.firstStarted + i, l, 1))]
   · rfl
@@ -211,7 +251,7 @@ theorem Prog.Ok.ctxOf_started (hp : p.Ok) {i : Nat} (hi : i < p.crew.length) (n 
     rw [← h9, Nat.add_sub_cancel' h6]
 
 /-- The thread a start begins with is one of context 0: the code of no other begins where it does. -/
-theorem Prog.Ok.ctxOf_first (hp : p.Ok) (hc : p.crew ≠ []) :
+theorem Prog.Ok.ctxOf_first (hp : p.Ok) (hc : p.code.alone = false) :
     srules.ctxOf p.text (familiesOfText p.text) (0, 0) = some 0 := by
   have h0 : 0 < p.code.mainImage.length := by
     rw [KCode.mainImage, KCode.mainWith, KCode.lead, KCode.enter]
@@ -224,14 +264,10 @@ theorem Prog.Ok.ctxOf_first (hp : p.Ok) (hc : p.crew ≠ []) :
     exact absurd (Option.some.inj h8) (Nat.ne_of_gt (Nat.add_pos_left h0 _))
 
 /-- Its private memory: the words of the locks and those of context 0, in whole pages, and those of each other one. -/
-theorem Prog.Ok.ownMemory_crew (hp : p.Ok) (hc : p.crew ≠ []) : ownMemory p.text =
+theorem Prog.Ok.ownMemory_crew (hp : p.Ok) (hc : p.code.alone = false) : ownMemory p.text =
     some (ownBase, pageBytes p.code.room + 8 * workerWords * p.crew.length) := by
   obtain ⟨f, gs, h1, -, h2, h3, -⟩ := hp.forms_crew hc
-  have h4 : p.code.room ≠ 0 := by
-    have h5 : p.code.words ≤ p.code.room := Nat.le_add_left _ _
-    refine Nat.ne_of_gt (Nat.lt_of_lt_of_le ?_ h5)
-    rw [KCode.words, hp.fixed.1, List.length_map, List.length_range]
-    exact Nat.lt_of_lt_of_le (List.length_pos_iff.mpr hc) (Nat.le_add_left _ _)
+  have h4 := hp.room_pos hc
   rw [ownMemory, h1, List.headD_cons, h2, Option.bind_some, if_neg h4, List.length_cons, h3, Nat.add_sub_cancel]
 
 end Gabbro.Core.Lang.M0a

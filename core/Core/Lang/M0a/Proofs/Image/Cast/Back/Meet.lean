@@ -90,7 +90,7 @@ theorem Meet.ahead (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far W P) 
     (hh : Relation.ReflTransGen Hush (L c) v) (hv : v.over = false) : ∃ X' σ' es' a', es <+: es' ∧
       σ'.left = σ.left ∧ Meet Z img G code decl hw ρ t W P a₀ tr n N γ s w X' (upd L c v) σ' es' a' := by
   obtain ⟨ev, h1, k1, h2⟩ := Stage.hushes hG hO hP hpw hh hv M.stage hc rfl
-  obtain ⟨es', b, h3, h4, h5⟩ := M.since.comes h2 rfl fair_nil
+  obtain ⟨es', b, h3, h4, h5⟩ := M.since.comes h2 fair_nil
   rw [List.append_nil, List.append_nil, upd_same] at h4
   have hst : ∀ c, b.ref.started c = true ↔ a.ref.started c = true := fun c => by
     rw [M.stage.starts h5, h1]
@@ -119,7 +119,7 @@ theorem Meet.turn (O : Z.Ok img os hs Q) (hG : G.Ok code decl hw ρ t W) (F : Z.
         ∀ j u, s.threads j = none → s'.threads j = some u → upd L (γ k).ctx v (γ' j).ctx = (γ' j).line ∧
           γ' j = Z.start (γ' j).ctx := by
   obtain ⟨ev, τ, a1, a2, a0, a3⟩ := h3
-  obtain ⟨es', b, b1, b2, b3⟩ := M.since.comes a3 rfl a2
+  obtain ⟨es', b, b1, b2, b3⟩ := M.since.comes a3 a2
   obtain ⟨n1, n2, n3⟩ := hT.news O hf h6
   have old := hT.stepped.before
   have hst : ∀ c, b.ref.started c = true ↔ a.ref.started c = true ∨ c ∈ st := fun c => by

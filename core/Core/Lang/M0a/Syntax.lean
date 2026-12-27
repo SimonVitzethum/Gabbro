@@ -200,15 +200,6 @@ structure Numbers where
 
 instance : CoeFun Numbers fun _ => Name → Nat := ⟨Numbers.of⟩
 
-/-- The block has no statement of a thin form. -/
-def Body.plain : Body → Bool
-  | .done | .ret => true
-  | .letNum _ _ _ _ k | .letLoad _ _ _ _ k | .store _ _ _ k | .free _ k | .setNum _ _ k | .setLoad _ _ _ k
-  | .assert _ k | .send _ _ k | .ask _ _ _ k => k.plain
-  | .alloc _ _ _ h k | .poll _ _ _ _ h k | .ite _ h k | .loop _ _ _ h k => h.plain && k.plain
-  | .alt _ t e k => t.plain && e.plain && k.plain
-  | .more .. => false
-
 /-- A declaration of a thin form with its names and numbers, and the body of its function. -/
 structure Item where
   kind : ItemKind

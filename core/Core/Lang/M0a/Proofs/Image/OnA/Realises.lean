@@ -4,8 +4,8 @@ public import Core.Lang.M0a.Proofs.A.Model
 public import Core.Lang.M0a.Proofs.Image.OnA.Back
 
 /-
-  The parts of `SRealises` about the runs of S, in the wording of the goal: every run of the image of an accepted text
-  is one of machine A, and no plain store of the image is marked atomic.
+  The parts of `SRealises` about the runs of S, in the wording of the goal: every run of the image of a text of one
+  context is one of machine A, and no plain store of the image is marked atomic.
 -/
 
 @[expose] public section
@@ -14,24 +14,23 @@ namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
+variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 
-include ha hr ho
+include hr ho
 
 /-- The first part of `SRealises`: S only does what A does, and asks only what A asks. -/
-theorem realises_back (he : ∀ t, M.elaborate t = elaborateText t) {p : String} (ht : M.accepts p) :
-    ∀ os hw tr s, S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw (S.SState.start os) tr s →
-      S.OutsideKeeps tr (M.simage p) hw hw.confined → S.InEnvelope (M.simage p) tr →
+theorem realises_back (he : ∀ t, M.elaborate t = elaborateText t) {p : Prog} (hp : p.Lone) :
+    ∀ os hw tr s, S.OsOk (M.scontract p.text) os → M.hwOkS p.text hw →
+      S.SRun (M.simage p.text) os hw (S.SState.start os) tr s →
+      S.OutsideKeeps tr (M.simage p.text) hw hw.confined → S.InEnvelope (M.simage p.text) tr →
       (∀ (i : Nat) st k rip t c, tr[i]? = some (st, S.SEv.exec k rip) → st.threads k = some t →
-        (M.simage p).decl.ctxOf t.entry = some c → (M.sdeclOf p).device c = false) ∧
-      ∃ h es u, M.rowsHold p h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.keyOf = hw.keyOf ∧ h.crashes = hw.crashes ∧
+        (M.simage p.text).decl.ctxOf t.entry = some c → (M.sdeclOf p.text).device c = false) ∧
+      ∃ h es u, M.rowsHold p.text h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.keyOf = hw.keyOf ∧ h.crashes = hw.crashes ∧
         h.faults = hw.faults ∧
         h.cpuFaults = hw.cpuFaults ∧ hw.pageBytes = 8 * h.pageWords ∧
-        ReachesBy (M.step p h) (M.initOn p (S.SState.start os)) es u ∧
-        M.Matches p tr s es u := by
+        ReachesBy (M.step p.text h) (M.initOn p.text (S.SState.start os)) es u ∧
+        M.Matches p.text tr s es u := by
   intro os hw tr s hos hh hrun hout _
-  rw [ha] at ht
-  obtain ⟨p, hp, rfl⟩ := accepts_program ht
   have hcode : M.code p.text = elaborateText p.text := by
     rw [CodeModel.code, hp.headed.devices, he]
     rfl
@@ -49,13 +48,11 @@ theorem realises_back (he : ∀ t, M.elaborate t = elaborateText t) {p : String}
   exact h10
 
 /-- The third part of `SRealises`: no plain store of the image is marked atomic. -/
-theorem realises_stores {p : String} (ht : M.accepts p) : Axiomatic.Code.ScOnly (M.code p) → ∀ os hw tr s,
-    S.OsOk (M.scontract p) os → M.hwOkS p hw → S.SRun (M.simage p) os hw (S.SState.start os) tr s →
+theorem realises_stores {p : Prog} (hp : p.Lone) : Axiomatic.Code.ScOnly (M.code p.text) → ∀ os hw tr s,
+    S.OsOk (M.scontract p.text) os → M.hwOkS p.text hw → S.SRun (M.simage p.text) os hw (S.SState.start os) tr s →
     ∀ (i : Nat) (st : S.SState) k rip o r, tr[i]? = some (st, S.SEv.exec k rip) →
-      (M.simage p).code rip = some (.store o r) → (M.simage p).ann rip ≠ some .atomic := by
+      (M.simage p.text).code rip = some (.store o r) → (M.simage p.text).ann rip ≠ some .atomic := by
   intro _ os hw tr s hos hh _ i st k rip o r _ _
-  rw [ha] at ht
-  obtain ⟨p, hp, rfl⟩ := accepts_program ht
   rw [(prog_host M hr ho hp hos hh).ann]
   cases hx : (treeImg p.code).code rip with
   | none => exact nofun

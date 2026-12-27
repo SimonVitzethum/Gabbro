@@ -85,7 +85,8 @@ theorem Prog.Ok.progressesB {p : Prog} {hw : Hw} (hp : p.Ok) (hs : Selected p.te
     (hd : ∀ c, delivers c = false) (ho : ∀ c, outside c = false → (Decl.ofText p.text).outside c = false)
     (ran : ∀ x, E x → Ran p hw t0 x ∧ ExecutionOfFrom (elaborateText p.text) hw (Decl.ofText p.text).outside
       (Decl.ofText p.text).device (Decl.ofText p.text).clearance (domainsOfText p.text) t0 img ua x)
-    (next : ∀ x, E x → ∀ d e, (Decl.ofText p.text).outside d = false → e.AddsOf d → ExecutionOfFrom (elaborateText p.text)
+    (next : ∀ x, E x → ∀ d e, (Decl.ofText p.text).outside d = false → e.AddsOf d →
+    ExecutionOfFrom (elaborateText p.text)
       hw (Decl.ofText p.text).outside (Decl.ofText p.text).device (Decl.ofText p.text).clearance (domainsOfText p.text)
         t0 img ua (x.snoc d e) → E (x.snoc d e)) :
     ProgressesB E (elaborateText p.text) hw outside device delivers delivered := by
@@ -206,7 +207,7 @@ theorem goal_progressB : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults
       (fun c => (M.decl p).outside c || deviceCtx p c) (deviceCtx p) (M.decl p).delivers h.lineDelivered := by
   intro t h hac hr _
   obtain ⟨p, hp, rfl, -⟩ := on_text M ha he hac hr
-  exact hp.toOk.progressB M he hr
+  exact hp.progressB M he hr
 
 /-- Progress on B, from every free start. -/
 theorem goal_progressBFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
@@ -215,7 +216,7 @@ theorem goal_progressBFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFa
       (fun c => (M.decl p).outside c || deviceCtx p c) (deviceCtx p) (M.decl p).delivers h.lineDelivered := by
   intro t h hac hr _ t0 img ua0 _
   obtain ⟨p, hp, rfl, -⟩ := on_text M ha he hac hr
-  exact hp.toOk.progressBFree M he hr t0 img ua0
+  exact hp.progressBFree M he hr t0 img ua0
 
 end goal
 

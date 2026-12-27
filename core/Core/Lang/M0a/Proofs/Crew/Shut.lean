@@ -246,7 +246,7 @@ theorem Spot.keysIn (hs : Spot R k tr a S) : k.All (Atom.KeysOf L) → R.KeysIn 
 /-- The lines of a body make and pick up no place. -/
 theorem low_keysOf (num : Numbers) (b : Body) (vs : Homes) (n : Nat) : (b.low num vs n).1.All (Atom.KeysOf L) := by
   refine low_all (fun a h => ?_) num (T := b.takes)
-    b vs n (.inr ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, fun _ h => h⟩)
+    b vs n ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, fun _ h => h⟩
   · cases a with
     | more => exact h.elim
     | _ => trivial

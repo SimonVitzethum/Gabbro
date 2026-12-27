@@ -88,6 +88,22 @@ theorem KCode.All.lines {P : Atom → Prop} {a : Atom} : ∀ {k : KCode}, k.All 
     · exact h.2.1.lines h'
     · exact h.2.2.lines h'
 
+/-- What holds of every instruction line of a tree holds all over it. -/
+theorem KCode.All.of {P : Atom → Prop} : ∀ {k : KCode}, (∀ a, KLine.atom a ∈ k.lines → P a) → k.All P
+  | .done, _ => trivial
+  | .set _ _ k, h => KCode.All.of (k := k) fun a ha => h a (List.mem_cons_of_mem _ ha)
+  | .atom a k, h => ⟨h a List.mem_cons_self, KCode.All.of (k := k) fun a ha => h a (List.mem_cons_of_mem _ ha)⟩
+  | .cond _ t k, h | .loop _ t k, h =>
+    ⟨KCode.All.of (k := t) fun a ha => h a (List.mem_cons_of_mem _ (List.mem_append_left _ ha)),
+      KCode.All.of (k := k) fun a ha => h a (List.mem_cons_of_mem _ (List.mem_append_right _
+        (List.mem_cons_of_mem _ ha)))⟩
+  | .alt _ t e k, h =>
+    ⟨KCode.All.of (k := t) fun a ha => h a (List.mem_cons_of_mem _ (List.mem_append_left _ ha)),
+      KCode.All.of (k := e) fun a ha => h a (List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_cons_of_mem _
+        (List.mem_append_left _ ha)))),
+      KCode.All.of (k := k) fun a ha => h a (List.mem_cons_of_mem _ (List.mem_append_right _ (List.mem_cons_of_mem _
+        (List.mem_append_right _ (List.mem_cons_of_mem _ ha)))))⟩
+
 theorem instrForm_code (ρ : Nat → Reg) (t : Reg) (k : KCode) : k.All Atom.Plain → ∀ j a, ∀ x ∈ k.instrs ρ t j a,
     InstrForm x.1 := by
   induction k with

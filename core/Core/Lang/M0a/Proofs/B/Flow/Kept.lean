@@ -116,7 +116,7 @@ theorem goal_flowsB : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = fal
   intro t h hac hr _ _
   obtain ⟨p, hp, rfl, hs, hc, h1, -⟩ := on_text M ha he hac hr
   rw [hc]
-  exact flows_kept hp.toOk hs h1 _ _
+  exact flows_kept hp hs h1 _ _
 
 /-- Flows through control in B, from every free start. -/
 theorem goal_flowsBFrom : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
@@ -126,7 +126,7 @@ theorem goal_flowsBFrom : ∀ p h, M.accepts p → M.rowsHold p h → h.faults =
   intro t h hac hr _ _ t0 img ua0 _
   obtain ⟨p, hp, rfl, hs, hc, -, h1⟩ := on_text M ha he hac hr
   rw [hc]
-  exact flows_kept hp.toOk hs (h1 t0 img ua0) _ _
+  exact flows_kept hp hs (h1 t0 img ua0) _ _
 
 end Goal
 

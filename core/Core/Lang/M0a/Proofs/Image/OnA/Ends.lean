@@ -4,9 +4,9 @@ public import Core.Lang.M0a.Proofs.Image.Live.Program
 public import Core.Lang.M0a.Proofs.Image.OnA.Track
 
 /-
-  The thread of the image of an accepted text ends on every fair run of S that stops crashing: whatever the host
+  The thread of the image of a text of one context ends on every fair run of S that stops crashing: whatever the host
   answers, each step goes along a way that is finite. So no thread stands still for ever, and the leg that lets one
-  stand still only where the context of A may holds of every accepted text.
+  stand still only where the context of A may holds of every text of one context.
 -/
 
 @[expose] public section
@@ -174,16 +174,15 @@ theorem crash_new {tr : S.STrace} (h : sShown img (tr ++ [(s, .crash)]) 0 = sSho
   rw [exchanges_snoc, List.filter_append, List.length_append] at h1
   exact absurd h1 (Nat.ne_of_gt (Nat.lt_succ_self _))
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
-include ha hr ho
+variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
+include hr ho
 
-/-- **The thread of an accepted text ends** on every fair run of its image that crashes no more from some step on,
+/-- **The thread of a text of one context ends** on every fair run of its image that crashes no more from some step on,
     whatever the host answers and however often a look finds nothing. -/
-theorem image_ends {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract t) os)
-    (hh : M.hwOkS t hw) {st : Nat → S.SState} {lb : Nat → S.SEv} {n : Nat} (h : S.InfRun (M.simage t) os hw st lb)
-    (hf : S.Fair (M.simage t) os hw st lb) (hc : ∀ m, n ≤ m → lb m ≠ .crash) : ∃ i, n ≤ i ∧ Ended (st i) := by
-  rw [ha] at ht
-  obtain ⟨p, hp, rfl⟩ := accepts_program ht
+theorem image_ends {p : Prog} (hp : p.Lone) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.text) os)
+    (hh : M.hwOkS p.text hw) {st : Nat → S.SState} {lb : Nat → S.SEv} {n : Nat}
+    (h : S.InfRun (M.simage p.text) os hw st lb)
+    (hf : S.Fair (M.simage p.text) os hw st lb) (hc : ∀ m, n ≤ m → lb m ≠ .crash) : ∃ i, n ≤ i ∧ Ended (st i) := by
   have H := prog_host M hr ho hp hos hh
   have R := prog_ends hp
   have run : ∀ m, S.SRun (M.simage p.text) os hw (S.SState.start os) (S.prefixOf st lb m) (st m) := fun m => by
@@ -201,15 +200,12 @@ theorem image_ends {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} (hos
   have hd := Bool.eq_false_iff.mpr hd
   exact L.ends hf R H (hb.on hd) (Nat.le_refl _) hb hd rfl
 
-/-- No thread of an accepted text stands still for ever. -/
-theorem never_still {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} {st : Nat → S.SState}
-    {lb : Nat → S.SEv} {k c n : Nat} : ¬ M.StandsStillS t os hw st lb k c n := by
+/-- No thread of a text of one context stands still for ever. -/
+theorem never_still {p : Prog} (hp : p.Lone) {os : S.Os} {hw : S.SHw} {st : Nat → S.SState}
+    {lb : Nat → S.SEv} {k c n : Nat} : ¬ M.StandsStillS p.text os hw st lb k c n := by
   rintro ⟨hos, hh, h, _, hf, hs⟩
   -- one thread runs, and its context is `0`
   have only : ∀ m, n ≤ m → k = 0 ∧ c = 0 := fun m hm => by
-    have ht := ht
-    rw [ha] at ht
-    obtain ⟨p, hp, rfl⟩ := accepts_program ht
     have H := prog_host M hr ho hp hos hh
     have run : S.SRun (M.simage p.text) os hw (S.SState.start os) (S.prefixOf st lb m) (st m) := by
       clear hm
@@ -228,7 +224,7 @@ theorem never_still {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} {st
     · rw [if_neg h0] at h3
       cases h3
   obtain ⟨rfl, rfl⟩ := only n (Nat.le_refl _)
-  obtain ⟨i, h1, t₁, h2, h3⟩ := image_ends M ha hr ho ht hos hh h hf fun m hm hc => by
+  obtain ⟨i, h1, t₁, h2, h3⟩ := image_ends M hr ho hp hos hh h hf fun m hm hc => by
     have h1 := (hs (m + 1) (Nat.le_succ_of_le hm)).2.trans (hs m hm).2.symm
     rw [S.prefixOf_succ, hc] at h1
     exact crash_new h1
@@ -239,7 +235,7 @@ theorem never_still {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} {st
   cases h5
 
 /-- **A thread of S stands still for ever only where the context of A may.** -/
-theorem stalls_as_a {t : String} (ht : M.accepts t) : M.StallsAsA t :=
-  fun _ _ _ _ _ _ _ h => (never_still M ha hr ho ht h).elim
+theorem stalls_as_a {p : Prog} (hp : p.Lone) : M.StallsAsA p.text :=
+  fun _ _ _ _ _ _ _ h => (never_still M hr ho hp h).elim
 
 end Gabbro.Core.Lang.M0a.OnS

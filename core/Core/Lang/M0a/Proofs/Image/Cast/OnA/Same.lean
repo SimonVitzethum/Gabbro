@@ -31,7 +31,7 @@ def Lands (G : Rig) (code : Code) (decl : Decl) (hw : Hw) (ρ : Nat → Reg) (t 
 
 variable {G : Rig} {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat} {P : Nat → Nat}
   {w a b : CSys} {X : Ctx → List Exchange} {L : Ctx → Mid} {σ : Shelf} {c d : Ctx} {u v : Mid} {ev : List Exchange}
-  {ex : List Shown} {mk : List (Nat × Nat)} {as : List Nat} {R V : Regs}
+  {ex : List Shown} {mk : List (Nat × Nat)} {R V : Regs}
   {B B' : Nat → Nat} {N N' : List (Nat × Nat)} {s : Atom} {k : KCode} {K : List KCode}
 
 theorem gate_off (h : ¬ G.AtGate X d ∨ ev ≠ []) : ¬ G.AtGate (upd X d (X d ++ ev)) d := fun hg => by
@@ -48,12 +48,12 @@ theorem At.same {r : Nat → Option Step} {l : Ctl} (hG : G.Ok code decl hw ρ t
     (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, N, .atom s k, K, false⟩ a) (hl : Lawful decl .many d (G.room d) R s)
     (hg : ¬ G.AtGate X d ∨ ev ≠ []) (hd : s.Does R ev V)
     (h1 : ∀ n tl, Exec hw a.ref d ((a.ctl d).atJoin code) n tl (s.instr ρ) (r n) l)
-    (h2 : ∀ n, shown a.ref (a.ctl d) (r n) (s.instr ρ) d = ev) (h3 : ∀ n, Told (r n).toList d ex mk as)
+    (h2 : ∀ n, shown a.ref (a.ctl d) (r n) (s.instr ρ) d = ev) (h3 : ∀ n, Told (r n).toList d ex mk (asksOf ev))
     (h4 : ∀ n, (applyOpt a.ref (r n)).cells = a.ref.cells ∧ (applyOpt a.ref (r n)).creator = a.ref.creator ∧
       (applyOpt a.ref (r n)).ticket = a.ref.ticket)
     (h5 : ∀ g ∈ W, V.arr g ≠ none → V.key g = false → R.arr g ≠ none ∧ R.key g = false ∧
       l.cap (ρ g) = (a.ctl d).cap (ρ g)) (h6 : ∀ n, ¬ Waits (r n) := by exact fun _ => id) :
-    Comes code decl hw a d ex mk as (Lands G code decl hw ρ t W P w X L σ d ev ⟨V, B, N, k, K, false⟩) := by
+    Comes code decl hw a d ex mk ev (Lands G code decl hw ρ t W P w X L σ d ev ⟨V, B, N, k, K, false⟩) := by
   refine (h.scene.line (h6 := h6) hG h.started h.here hd hl h1 h2 h3 (gate_off hg)
     fun n rd b hb hc hs => ⟨fun g hg hn hk => ?_, ?_⟩).mono fun b hb => ⟨hb.1, h.heard.more hb.2.1 fun c l => ?_⟩
   · obtain ⟨g1, g2, g3⟩ := h5 g hg hn hk
@@ -78,7 +78,8 @@ theorem At.quiet (hG : G.Ok code decl hw ρ t W) (h : At G code decl hw ρ t W P
   have between : (∀ s k, u.now ≠ .atom s k) → v.rooms = u.rooms → u.over = false →
       Comes code decl hw a d [] [] [] (Lands G code decl hw ρ t W P w X L σ d [] v) := fun h1 h2 h3 => by
     obtain ⟨es, b, h4, h5⟩ := mute_line ho hG.ok.names hs h.here h1
-    exact ⟨es, b, h4.reaches, h4.tells, .still (h.scene.mutes hG h.started hg h4 h5 hv (by rw [h.line]; exact h3)
+    exact ⟨es, b, h4.reaches, h4.goes, h4.tells,
+      .still (h.scene.mutes hG h.started hg h4 h5 hv (by rw [h.line]; exact h3)
       (by rw [h.line]; exact h2)) (h.heard.same h4.received h4.ticket)⟩
   have old : ∀ {R V : Regs} {f : Reg → Cap}, V.arr = R.arr → V.key = R.key → f = (a.ctl d).cap →
       ∀ g ∈ W, V.arr g ≠ none → V.key g = false → R.arr g ≠ none ∧ R.key g = false ∧ f (ρ g) = (a.ctl d).cap (ρ g) :=
@@ -114,7 +115,7 @@ include hG h hl hg
 
 /-- *send z x c*. -/
 theorem At.send {z x c : Nat} (hs : s = .send z x c) (hz : R.num z = c) :
-    Comes code decl hw a d [(d, true, c, c, R.num x, [])] [] []
+    Comes code decl hw a d [(d, true, c, c, R.num x, [])] [] [.send c (R.num x)]
       (Lands G code decl hw ρ t W P w X L σ d [.send c (R.num x)] ⟨R, B, N, k, K, false⟩) := by
   subst hs
   have h1 := h.num (.head _)
@@ -128,7 +129,7 @@ theorem At.send {z x c : Nat} (hs : s = .send z x c) (hz : R.num z = c) :
     exact .plain rfl rfl rfl rfl (fun _ _ _ => rfl) rfl
 
 /-- *ask z*. -/
-theorem At.ask {z : Nat} (hs : s = .ask z) : Comes code decl hw a d [] [] [R.num z]
+theorem At.ask {z : Nat} (hs : s = .ask z) : Comes code decl hw a d [] [] [.ask (R.num z)]
     (Lands G code decl hw ρ t W P w X L σ d [.ask (R.num z)] ⟨R, B, N, k, K, false⟩) := by
   subst hs
   have h1 := h.num (.head _)
@@ -139,7 +140,7 @@ theorem At.ask {z : Nat} (hs : s = .ask z) : Comes code decl hw a d [] [] [R.num
   · show Told [Step.ask d ((a.ctl d).reg (ρ z))] _ _ _ _
     rw [h1]
     refine .one rfl rfl rfl rfl (fun e q n => ?_) rfl
-    show (if d = e ∧ R.num z = q then n + 1 else n) = _
+    show (if d = e ∧ R.num z = q then n + 1 else n) = if e = d then n + List.count q [R.num z] else n
     by_cases he : e = d
     · rw [if_pos he, List.count_singleton]
       by_cases hq : R.num z = q

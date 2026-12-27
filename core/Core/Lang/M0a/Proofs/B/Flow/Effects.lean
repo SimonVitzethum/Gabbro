@@ -71,7 +71,7 @@ theorem goal_effectsB : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = f
   intro t h hac hr _ _
   obtain ⟨p, hp, rfl, hs, hc, -⟩ := on_text M ha he hac hr
   rw [hc, funext (hsite p.text)]
-  exact effects_kept hp.toOk hs _ _ _
+  exact effects_kept hp hs _ _ _
 
 /-- The effects of B follow the sites, from every free start. -/
 theorem goal_effectsBFrom : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
@@ -81,6 +81,6 @@ theorem goal_effectsBFrom : ∀ p h, M.accepts p → M.rowsHold p h → h.faults
   intro t h hac hr _ _ t0 img ua0 _
   obtain ⟨p, hp, rfl, hs, hc, -⟩ := on_text M ha he hac hr
   rw [hc, funext (hsite p.text)]
-  exact effects_kept hp.toOk hs _ _ _
+  exact effects_kept hp hs _ _ _
 
 end Gabbro.Core.Lang.M0a

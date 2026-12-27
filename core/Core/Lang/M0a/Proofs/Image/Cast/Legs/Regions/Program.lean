@@ -46,7 +46,7 @@ theorem Prog.Ok.clears (c : Ctx) : (p.codeOf c).All (Atom.Clears fun a => ((p.pa
   | _ => trivial
 
 /-- **Where the memory of the contexts of an accepted program lies.** -/
-theorem Prog.Ok.plots (hc : p.crew ≠ []) : (p.cast hp).Plots (lockMemory p.text) where
+theorem Prog.Ok.plots (hc : p.code.alone = false) : (p.cast hp).Plots (lockMemory p.text) where
   first _ hx _ _ := Nat.lt_of_lt_of_le (latch_span hp hx).2 (base_least hp)
   under _ h := part_top hp h
   split _ _ := words_apart hp

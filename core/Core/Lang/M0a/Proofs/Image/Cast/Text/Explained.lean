@@ -75,7 +75,7 @@ variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 include hr ho
 
 /-- **Every run of the image of a program that starts contexts is explained by a run of A.** -/
-theorem Prog.Ok.crew_explained (hp : p.Ok) (hc : p.crew ≠ []) {os : S.Os} {hw : S.SHw}
+theorem Prog.Ok.crew_explained (hp : p.Ok) (hc : p.code.alone = false) {os : S.Os} {hw : S.SHw}
     {tr : S.STrace} {s : S.SState} {h : Hw} {w : Loc → Nat} (hos : S.OsOk (M.scontract p.text) os)
     (hh : M.hwOkS p.text hw) (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
     (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined) (hsel : Selected p.text h) (hpw : h.pageWords = 512)
@@ -128,7 +128,7 @@ theorem Prog.Ok.crew_explained (hp : p.Ok) (hc : p.crew ≠ []) {os : S.Os} {hw 
 
 /-- The first part of `SRealises` for a program that starts contexts: S only does what A does, and asks only what A
     asks. -/
-theorem crew_realises (he : ∀ t, M.elaborate t = elaborateText t) (hp : p.Ok) (hc : p.crew ≠ []) :
+theorem crew_realises (he : ∀ t, M.elaborate t = elaborateText t) (hp : p.Ok) (hc : p.code.alone = false) :
     ∀ os hw tr s, S.OsOk (M.scontract p.text) os → M.hwOkS p.text hw →
       S.SRun (M.simage p.text) os hw (S.SState.start os) tr s → S.OutsideKeeps tr (M.simage p.text) hw hw.confined →
       S.InEnvelope (M.simage p.text) tr →

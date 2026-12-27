@@ -208,8 +208,9 @@ def KCode.workerCode (k : KCode) : SCode :=
   k.enter (.movRR .rbp .rsp) ++ k.image k.sizeReg ⟨(ownEnd k.words).mark, some (k.yardAt 0)⟩ k.tmp
     (k.enter (.movRR .rbp .rsp)).length
 
-/-- The code `c` filled up to `workerRoom` with instructions no run reaches. -/
-def padded (c : SCode) : SCode := c ++ plain (List.replicate (workerRoom - c.length) (.movRI .rax 0))
+/-- The code `c` filled up to `workerRoom` with instructions no run reaches. Each jumps to the first instruction of the
+    code: the last of them must not go on behind the image. -/
+def padded (c : SCode) : SCode := c ++ plain (List.replicate (workerRoom - c.length) (.jmp 0))
 
 /-- The instructions of a context another one starts. -/
 def KCode.workerImage (k : KCode) : SCode := padded k.workerCode

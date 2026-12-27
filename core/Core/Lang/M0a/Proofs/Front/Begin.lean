@@ -40,6 +40,18 @@ structure Regs.Waits (R : Regs) (ds ls : List Nat) : Prop where
   key : ∀ l, R.key l = true ↔ l ∈ ds
   given : R.given = ds ++ ls
 
+/-- One more place is taken up. -/
+theorem Regs.Waits.pick {ds ls : List Nat} {l x : Nat} (h : R.Waits ds (l :: ls)) :
+    Regs.Waits { R.set n x with key := upd R.key l true } (ds ++ [l]) ls := by
+  refine ⟨h.words.set n _ |> fun h => ⟨h.num, h.arr, h.msg⟩, h.bare, h.mine, h.gate, fun i => ?_, by
+    rw [List.append_assoc]
+    exact h.given⟩
+  show upd R.key l true i = true ↔ _
+  by_cases hi : i = l
+  · exact ⟨fun _ => List.mem_append_right _ (List.mem_singleton.mpr hi), fun _ => if_pos hi⟩
+  · rw [show upd R.key l true i = R.key i from if_neg hi, h.key, List.mem_append, List.mem_singleton]
+    exact ⟨.inl, fun h => h.resolve_right hi⟩
+
 theorem pickAll_tells (hc : Q [] .cut) (hk : ∀ S, S.Waits gs [] → Tells (InHand M me) Q S k) :
     ∀ {ls ds : List Nat} {R : Regs}, R.Waits ds ls → ds ++ ls = gs → gs.Nodup → gs.length < wordBound →
       Tells (InHand M me) Q R (pickAll n ds.length ls k)
@@ -61,17 +73,8 @@ theorem pickAll_tells (hc : Q [] .cut) (hk : ∀ S, S.Waits gs [] → Tells (InH
     · cases hs with
       | more hs =>
       cases hs
-      have := pickAll_tells hc hk (ls := ls) (ds := ds ++ [l])
-        (R := { R.set n ((KExpr.lit ds.length).val R) with key := upd R.key l true })
-        ⟨h.words.set n _ |> fun h => ⟨h.num, h.arr, h.msg⟩, h.bare, h.mine, h.gate, fun i => ?_, by
-          rw [List.append_assoc]
-          exact h.given⟩ (by rw [List.append_assoc]; exact he) hn hl
-      · rwa [List.length_append] at this
-      · show upd R.key l true i = true ↔ _
-        by_cases hi : i = l
-        · exact ⟨fun _ => List.mem_append_right _ (List.mem_singleton.mpr hi), fun _ => if_pos hi⟩
-        · rw [show upd R.key l true i = R.key i from if_neg hi, h.key, List.mem_append, List.mem_singleton]
-          exact ⟨.inl, fun h => h.resolve_right hi⟩
+      rw [show ds.length + 1 = (ds ++ [l]).length from (List.length_append (as := ds) (bs := [l])).symm]
+      exact pickAll_tells hc hk h.pick (by rw [List.append_assoc]; exact he) hn hl
 
 /-- The exchanges of a context that gets the places of the locks `gs`, at the gate. -/
 def gateOf (gs : List Nat) : List Exchange := if gs.isEmpty then [] else [.lock 0 none, .unlock 0 none]

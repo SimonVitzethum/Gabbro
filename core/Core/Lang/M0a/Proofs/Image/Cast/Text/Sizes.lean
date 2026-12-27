@@ -221,7 +221,7 @@ theorem Prog.Ok.entry_short {i : Nat} (hi : i < p.crew.length) : p.code.mainImag
 /-- **The code of all contexts together keeps the limit of the image**, though the code of each started one is filled
     up:
     the header names each of them in three lines at least. -/
-theorem Prog.Ok.code_length (hc : p.crew ≠ []) : (srules.code p.text).length ≤ 2 ^ 32 := by
+theorem Prog.Ok.code_length (hc : p.code.alone = false) : (srules.code p.text).length ≤ 2 ^ 32 := by
   obtain ⟨f, gs, h1, h2, -, h3, h4⟩ := hp.forms_crew hc
   have h7 : 24 * p.crew.length + p.code.chars ≤ textLimit := by
     refine Nat.le_trans ?_ (Nat.le_trans (chars_joinLines _) (coreText_toList _ _ ▸ hp.short))

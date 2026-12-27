@@ -47,16 +47,6 @@ theorem mem_named {i : Nat} (h : i = 3 ∨ i = 7 ∨ i = 9 ∨ i = 13 ∨ i = 18
   simp only [rowsNamed, List.mem_cons, List.not_mem_nil, or_false]
   exact h
 
-/-- While the stage has no form of its own, each instruction is one of the plain ones. -/
-theorem model_form (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
-    {t : String} (h : M.accepts t = true) {pc : Nat} {i : Instr} (hi : (M.code t).instr pc = some i) :
-    InstrForm i := by
-  rw [ha] at h
-  obtain ⟨p, hp, rfl⟩ := accepts_program h
-  refine hp.instrForm (pc := pc) ?_
-  rw [CodeModel.code, hp.headed.devices, he] at hi
-  exact hi
-
 /-- The text of a program in order, of one context or of several. -/
 def Ordered (t : String) : Prop := ∃ p : Prog, p.Ok ∧ p.text = t
 
@@ -85,7 +75,7 @@ include ha
 theorem model_ordered {t : String} (h : M.accepts t = true) : Ordered t := by
   rw [ha] at h
   obtain ⟨p, hp, rfl⟩ := accepts_program h
-  exact ⟨p, hp.toOk, rfl⟩
+  exact ⟨p, hp, rfl⟩
 
 theorem model_headed {t : String} (h : M.accepts t = true) : ∃ a b c d e, Headed a b c d e t := by
   rw [ha] at h

@@ -6,7 +6,8 @@ public import Core.Lang.M0a.Proofs.Image.Compare.Code
 public import Core.Lang.M0a.Proofs.Image.Compare.Serial
 
 /-
-  The guarantees on machine S that compare runs, for the image of every accepted text, in the wording of `S.ImageKept`.
+  The guarantees on machine S that compare runs, for the image of every text of one context, in the wording of
+  `S.ImageKept`.
 -/
 
 @[expose] public section
@@ -24,7 +25,7 @@ theorem Asked.other {n m : Nat} {args : List Nat} (h : Asked n args) (hm : m = 3
   rcases h with h | h | h | ⟨h, _⟩ | h | h <;> rcases hm with rfl | rfl <;> rw [h] <;> exact nofun
 
 /-- The code of the text of a program of one context. -/
-theorem template_alone {p : Prog} (hp : p.Accepted) : template p.text = p.code.fullImage := by
+theorem template_alone {p : Prog} (hp : p.Lone) : template p.text = p.code.fullImage := by
   rw [template, readCode_text hp, Option.elim_some, headed_text (h := p.headLines) headLines_ne hp.text_eq
     (code_lines_ne p), KCode.alone_of hp.code_plain]
   rfl
@@ -70,18 +71,18 @@ theorem Seen.suits {Fit : Nat → Know → Prop} {img : S.SImage} {os : S.Os} {h
   · obtain ⟨c, h3, _, h4, _⟩ := H.keeps
     exact absurd ((h3.spawns _ _ _ _ _ h2).1.trans h4) ((calls he).2.other (.inl rfl))
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
+variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 
-include ha hr ho
+include hr ho
 
-/-- The image of an accepted text keeps its secrets, in single runs and in probability, runs as if its stores reached
-    memory at once, runs alike on every processor, and takes no step apart that must be whole. -/
-theorem image_compared {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract t) os)
-    (hh : M.hwOkS t hw) : (∀ ℓ, S.Secure (M.simage t) os hw ℓ false) ∧ (∀ ℓ, S.Secure (M.simage t) os hw ℓ true) ∧
-      (∀ ℓ, S.ProbSecure (M.simage t) os { hw with freeTold := (M.simage t).reveals } ℓ) ∧
-      S.SeqConsistent (M.simage t) os hw ∧ S.Portable (M.simage t) os hw ∧ S.RefinesIdealS (M.simage t) os hw := by
-  rw [ha] at ht
-  obtain ⟨p, hp, rfl⟩ := accepts_program ht
+/-- The image of a text of one context keeps its secrets, in single runs and in probability, runs as if its stores
+    reached memory at once, runs alike on every processor, and takes no step apart that must be whole. -/
+theorem image_compared {p : Prog} (hp : p.Lone) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.text) os)
+    (hh : M.hwOkS p.text hw) : (∀ ℓ, S.Secure (M.simage p.text) os hw ℓ false) ∧
+    (∀ ℓ, S.Secure (M.simage p.text) os hw ℓ true) ∧
+      (∀ ℓ, S.ProbSecure (M.simage p.text) os { hw with freeTold := (M.simage p.text).reveals } ℓ) ∧
+      S.SeqConsistent (M.simage p.text) os hw ∧ S.Portable (M.simage p.text) os hw ∧
+      S.RefinesIdealS (M.simage p.text) os hw := by
   have H := prog_host M hr ho hp hos hh
   have K : Knows (M.simage p.text) (Enough p.text) := image_knows (fun f hf => by
     rw [formsOf_one hp.noEntry] at hf

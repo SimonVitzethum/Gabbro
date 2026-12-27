@@ -236,7 +236,6 @@ public import Core.Lang.M0a.Proofs.Image.Taint.Blank
 public import Core.Lang.M0a.Proofs.Image.Taint.Held
 public import Core.Lang.M0a.Proofs.Image.Taint.Current
 public import Core.Lang.M0a.Proofs.Image.Taint.Program
-public import Core.Lang.M0a.Proofs.Image.Taint.Goal
 public import Core.Lang.M0a.Proofs.Image.Taint.Labels
 public import Core.Lang.M0a.Proofs.Image.Taint.Walked
 public import Core.Lang.M0a.Proofs.Image.Live.Ways

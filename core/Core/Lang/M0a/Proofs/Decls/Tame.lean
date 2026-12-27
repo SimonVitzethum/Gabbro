@@ -111,75 +111,55 @@ theorem spawnLines_all {num : Numbers} {T : List Name} (hT : ThinLines P num T) 
     exact ⟨hT.gate c hne _, hT.spawn .., shares _ fun i hi => he ▸ List.mem_reverse.mp hi, hT.leave c hne _, hk⟩
 
 omit hP in
-theorem ThinLines.two {num : Numbers} {T : List Name} {m b k : Body} (h : m.plain = true ∧ num.Bare ∨
-    ThinLines P num T ∧ m.takes ⊆ T)
-    (h1 : m.plain = (b.plain && k.plain)) (h2 : m.takes = b.takes ++ k.takes) :
-    (b.plain = true ∧ num.Bare ∨ ThinLines P num T ∧ b.takes ⊆ T) ∧
-      (k.plain = true ∧ num.Bare ∨ ThinLines P num T ∧ k.takes ⊆ T) := by
-  rcases h with ⟨h, h0⟩ | ⟨h, hs⟩
-  · rw [h1] at h
-    exact ⟨.inl ⟨(Bool.and_eq_true_iff.mp h).1, h0⟩, .inl ⟨(Bool.and_eq_true_iff.mp h).2, h0⟩⟩
-  · rw [h2] at hs
-    exact ⟨.inr ⟨h, (List.append_subset.mp hs).1⟩, .inr ⟨h, (List.append_subset.mp hs).2⟩⟩
+theorem ThinLines.two {num : Numbers} {T : List Name} {m b k : Body} (h : ThinLines P num T ∧ m.takes ⊆ T)
+    (h2 : m.takes = b.takes ++ k.takes) :
+    (ThinLines P num T ∧ b.takes ⊆ T) ∧ ThinLines P num T ∧ k.takes ⊆ T :=
+  have hs := List.append_subset.mp (h2 ▸ h.2)
+  ⟨⟨h.1, hs.1⟩, h.1, hs.2⟩
 
 /-- What holds of every plain line, and of the lines of the thin forms where the body has them, holds of the code. -/
 theorem low_all (num : Numbers) {T : List Name} : ∀ (b : Body) (vs : Homes) (n : Nat),
-    b.plain = true ∧ num.Bare ∨ ThinLines P num T ∧ b.takes ⊆ T → (b.low num vs n).1.All P
+    ThinLines P num T ∧ b.takes ⊆ T → (b.low num vs n).1.All P
   | .done, _, _, _ => trivial
-  | .ret, _, _, h => by
-    rcases h with ⟨_, h⟩ | ⟨h, _⟩
-    · show (num.close _).All P
-      rw [h.close]
-      exact ⟨hP _ trivial, trivial⟩
-    · exact close_ind (Q := KCode.All P) ⟨hP _ trivial, trivial⟩ (fun _ _ hk => hk)
-        (fun l hl _ hk => ⟨h.take l hl _, (h.drop l hl).1, (h.drop l hl).2 _, hk⟩) fun l hl _ hk =>
-          ⟨h.give l hl _ _, hk⟩
+  | .ret, _, _, ⟨h, _⟩ => close_ind (Q := KCode.All P) ⟨hP _ trivial, trivial⟩ (fun _ _ hk => hk)
+      (fun l hl _ hk => ⟨h.take l hl _, (h.drop l hl).1, (h.drop l hl).2 _, hk⟩) fun l hl _ hk => ⟨h.give l hl _ _, hk⟩
   | .letNum _ _ _ _ k, _, _, h | .setNum _ _ k, _, _, h => low_all num k _ _ h
   | .letLoad _ _ _ _ k, _, _, h | .setLoad _ _ _ k, _, _, h | .store _ _ _ k, _, _, h | .free _ k, _, _, h
   | .send _ _ k, _, _, h => ⟨hP _ trivial, low_all num k _ _ h⟩
   | .ask _ _ _ k, _, _, h => ⟨hP _ trivial, hP _ trivial, low_all num k _ _ h⟩
   | .alloc _ _ _ e k, _, _, h => by
-    obtain ⟨h1, h2⟩ := ThinLines.two h rfl rfl
+    obtain ⟨h1, h2⟩ := ThinLines.two h rfl
     exact ⟨hP _ trivial, low_all num e _ _ h1, low_all num k _ _ h2⟩
   | .poll _ _ _ _ e k, _, _, h => by
-    obtain ⟨h1, h2⟩ := ThinLines.two h rfl rfl
+    obtain ⟨h1, h2⟩ := ThinLines.two h rfl
     exact ⟨⟨hP _ trivial, hP _ trivial, trivial⟩, low_all num e _ _ h1, hP _ trivial, low_all num k _ _ h2⟩
   | .ite c t k, _, _, h => by
-    obtain ⟨h1, h2⟩ := ThinLines.two h rfl rfl
+    obtain ⟨h1, h2⟩ := ThinLines.two h rfl
     exact test_all (k := .cond _ _ _) ⟨low_all num t _ _ h1, low_all num k _ _ h2⟩ c
   | .alt c t e k, _, _, h => by
-    have h1 : t.plain = true ∧ num.Bare ∨ ThinLines P num T ∧ t.takes ⊆ T := h.imp
-      (fun h => ⟨(Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp h.1).1).1, h.2⟩)
-      fun h => ⟨h.1, (List.append_subset.mp (List.append_subset.mp h.2).1).1⟩
-    have h2 : e.plain = true ∧ num.Bare ∨ ThinLines P num T ∧ e.takes ⊆ T := h.imp
-      (fun h => ⟨(Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp h.1).1).2, h.2⟩)
-      fun h => ⟨h.1, (List.append_subset.mp (List.append_subset.mp h.2).1).2⟩
-    have h3 : k.plain = true ∧ num.Bare ∨ ThinLines P num T ∧ k.takes ⊆ T := h.imp
-      (fun h => ⟨(Bool.and_eq_true_iff.mp h.1).2, h.2⟩)
-      fun h => ⟨h.1, (List.append_subset.mp h.2).2⟩
-    exact test_all (k := .alt _ _ _ _) ⟨low_all num t _ _ h1, low_all num e _ _ h2, low_all num k _ _ h3⟩ c
+    obtain ⟨h1, h3⟩ := List.append_subset.mp h.2
+    obtain ⟨h1, h2⟩ := List.append_subset.mp h1
+    exact test_all (k := .alt _ _ _ _) ⟨low_all num t _ _ ⟨h.1, h1⟩, low_all num e _ _ ⟨h.1, h2⟩,
+      low_all num k _ _ ⟨h.1, h3⟩⟩ c
   | .loop c invs m b k, vs, n, h => by
-    obtain ⟨h1, h2⟩ := ThinLines.two h rfl rfl
+    obtain ⟨h1, h2⟩ := ThinLines.two h rfl
     refine assertAll_all hP (test_all (k := .loop _ _ _) ⟨measureStart_all (KCode.All.app ?_ (low_all num b _ _ h1)),
       low_all num k _ _ h2⟩ c) n invs
     split
     · exact trivial
     · exact assertAll_all hP (measureEnd_all hP (test_all (k := .done) trivial c)) _ _
   | .assert c k, _, _, h => test_all (k := .atom (.assert _) _) ⟨hP _ trivial, low_all num k _ _ h⟩ c
-  | .more f _ xs _ b e k, _, _, h => by
-    rcases h with ⟨h, _⟩ | ⟨h, hs⟩
-    · cases h
-    · obtain ⟨hs, h3⟩ := List.append_subset.mp hs
-      obtain ⟨hs, h2⟩ := List.append_subset.mp hs
-      obtain ⟨h0, h1⟩ := List.append_subset.mp hs
-      unfold Body.low
-      split
-      · exact spawnLines_all h (k := .set _ _ (.cond _ _ _))
-          ⟨low_all num e _ _ (.inr ⟨h, h2⟩), low_all num k _ _ (.inr ⟨h, h3⟩)⟩ _ _ _
-      · exact ⟨h.join .., low_all num k _ _ (.inr ⟨h, h3⟩)⟩
-      · refine ⟨h.lock _ (h0 List.mem_cons_self) _, hP _ trivial, KCode.All.app ?_ (low_all num b _ _ (.inr ⟨h, h1⟩))⟩
-        exact ⟨hP _ trivial, h.unlock _ (h0 List.mem_cons_self) _, low_all num k _ _ (.inr ⟨h, h3⟩)⟩
-      · exact ⟨hP _ trivial, trivial⟩
+  | .more f _ xs _ b e k, _, _, ⟨h, hs⟩ => by
+    obtain ⟨hs, h3⟩ := List.append_subset.mp hs
+    obtain ⟨hs, h2⟩ := List.append_subset.mp hs
+    obtain ⟨h0, h1⟩ := List.append_subset.mp hs
+    unfold Body.low
+    split
+    · exact spawnLines_all h (k := .set _ _ (.cond _ _ _)) ⟨low_all num e _ _ ⟨h, h2⟩, low_all num k _ _ ⟨h, h3⟩⟩ _ _ _
+    · exact ⟨h.join .., low_all num k _ _ ⟨h, h3⟩⟩
+    · refine ⟨h.lock _ (h0 List.mem_cons_self) _, hP _ trivial, KCode.All.app ?_ (low_all num b _ _ ⟨h, h1⟩)⟩
+      exact ⟨hP _ trivial, h.unlock _ (h0 List.mem_cons_self) _, low_all num k _ _ ⟨h, h3⟩⟩
+    · exact ⟨hP _ trivial, trivial⟩
 
 end all
 
@@ -233,14 +213,10 @@ theorem spawnLines_bare {num : Numbers} {c n : Nat} {k : KCode} {h : (Extra.spaw
 /-- A body that takes no lock, of a context without a place of one, has no line of a lock. -/
 theorem low_tame (num : Numbers) (b : Body) (vs : Homes) (n : Nat) (h : b.takes = []) (hg : num.Bare) :
     (b.low num vs n).1.Tame :=
-  low_all Atom.Plain.tame num (T := []) b vs n (.inr ⟨⟨fun _ _ _ _ => trivial, fun _ _ => trivial, nofun, nofun,
+  low_all Atom.Plain.tame num (T := []) b vs n ⟨⟨fun _ _ _ _ => trivial, fun _ _ => trivial, nofun, nofun,
     fun c h => absurd (hg.gifts c) h, fun c h => absurd (hg.gifts c) h, fun c l h => (by rw [hg.gifts c] at h; cases h),
     fun l h => (by rw [hg.drops] at h; cases h), fun l h => (by rw [hg.drops] at h; cases h),
-    fun l h => (by rw [hg.backs] at h; cases h)⟩, h ▸ fun _ h => h⟩)
-
-/-- The code of a body without a statement of a thin form has no line of one. -/
-theorem low_plain (num : Numbers) (b : Body) (vs : Homes) (n : Nat) (h : b.plain = true) (hb : num.Bare) :
-    (b.low num vs n).1.All Atom.Plain := low_all (T := []) (fun _ h => h) num b vs n (.inl ⟨h, hb⟩)
+    fun l h => (by rw [hg.backs] at h; cases h)⟩, h ▸ fun _ h => h⟩
 
 section lines
 

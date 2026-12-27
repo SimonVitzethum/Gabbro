@@ -149,9 +149,9 @@ theorem Prog.Ok.lockless (hp : p.Ok) (hn : p.locks = []) : p.Lockless := by
   obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hb
   exact p.bodyOf_started hi ▸ none (p.mem_contexts.mpr (.inr ⟨i, b, hi, rfl⟩))
 
-theorem Prog.Accepted.lockless (hp : p.Accepted) : p.Lockless := Prog.Ok.lockless hp.toOk hp.no_locks
+theorem Prog.Lone.lockless (hp : p.Lone) : p.Lockless := Prog.Ok.lockless hp.toOk hp.no_locks
 
-theorem Prog.Accepted.crewForm (hp : p.Accepted) {pc : Nat} {i : Instr}
+theorem Prog.Lone.crewForm (hp : p.Lone) {pc : Nat} {i : Instr}
     (h : (elaborateText p.text).instr pc = some i) : CrewForm i := hp.lockless.crewForm h
 
 end Gabbro.Core.Lang.M0a

@@ -123,7 +123,7 @@ variable {p : Prog} {n : Nat} {tr : List Exchange}
 abbrev Prog.found (p : Prog) (u : CSys) : Regs := M0a.found (wordReg p.text) u
 
 /-- From any start a run without a crash stays inside the lines of the program. -/
-theorem Prog.Accepted.stands (hp : p.Accepted) (hw' : Selected p.text hw)
+theorem Prog.Lone.stands (hp : p.Lone) (hw' : Selected p.text hw)
     (hb : Begins (elaborateText p.text) (Decl.ofText p.text) hw w)
     (h : Goes (elaborateText p.text) (Decl.ofText p.text) hw n w tr u) :
     Stand (elaborateText p.text) (Decl.ofText p.text) hw (wordReg p.text) p.code.regs p.decls.memory (p.found w)
@@ -143,7 +143,7 @@ theorem Prog.Accepted.stands (hp : p.Accepted) (hw' : Selected p.text hw)
   · exact (hp.unfinished hnew h1).elim
 
 /-- Preservation from any start: between two crashes a run is a run of the source from its beginning. -/
-theorem Prog.Accepted.backNew (hp : p.Accepted) (hw' : Selected p.text hw)
+theorem Prog.Lone.backNew (hp : p.Lone) (hw' : Selected p.text hw)
     (hb : Begins (elaborateText p.text) (Decl.ofText p.text) hw w)
     (h : Goes (elaborateText p.text) (Decl.ofText p.text) hw n w tr u) :
     ∃ o, p.Runs p.number tr o ∧ o ≠ .wrong ∧ (u.ref.ended 0 = true → o.over) :=

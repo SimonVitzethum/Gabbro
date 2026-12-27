@@ -22,7 +22,7 @@ open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal
 variable {p : Prog} (hp : p.Ok)
 
 /-- **Where the words of an accepted program lie.** -/
-theorem Prog.Ok.grounds (hc : p.crew ≠ []) : (p.cast hp).Grounds (lockMemory p.text) where
+theorem Prog.Ok.grounds (hc : p.code.alone = false) : (p.cast hp).Grounds (lockMemory p.text) where
   own c _ := (p.codeOf c).slots_words
   kid e he h0 := by
     obtain ⟨i, b, h1, rfl⟩ := (p.mem_contexts.mp he).resolve_left h0

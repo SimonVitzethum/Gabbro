@@ -1,6 +1,8 @@
 module
 
+public import Core.Lang.M0a.Proofs.Image.Compare.Follow
 public import Core.Lang.M0a.Proofs.Image.Live.Crew.Reached
+public import Core.Trusted.Proofs.Platform.Unwired
 
 /-
   The legs on S that follow runs without end, for a text whose threads come to their end (`Going`): from every state the
@@ -45,13 +47,8 @@ theorem Going.continues (H : Going img os hw W G tag g) : Continues img os hw :=
   obtain ⟨i, u, n, args, r, h9, h10⟩ := last_call_run h6 h7 ⟨t, h3, h4⟩ h8
   have hq : ∀ q ∈ tr ++ tr', q.2 = .crash ∨ Tame q.2 := fun q hq =>
     (List.mem_append.mp hq).elim (h5.quiet q) fun h => .inr (h7 q h)
-  have hrun : ∀ {u tr₁ v tr₂ w}, SRun img os hw u tr₁ v → SRun img os hw v tr₂ w → SRun img os hw u (tr₁ ++ tr₂) w :=
-    fun {u tr₁ v tr₂ w} g1 g2 => by
-      induction g1 with
-      | nil => exact g2
-      | cons g3 _ ih => exact .cons g3 (ih g2)
   have hi : i < tr'.length := (List.getElem?_eq_some_iff.mp h9).1
-  refine .inr ⟨tr', s', tr.length + i, h6, ⟨⟨s', hrun h1 h6⟩, quiet_keeps hq⟩, fun q hq => ?_,
+  refine .inr ⟨tr', s', tr.length + i, h6, ⟨⟨s', h1.append h6⟩, quiet_keeps hq⟩, fun q hq => ?_,
     fun jj s₀ party a v h11 => ?_, Nat.le_add_right _ _, Nat.add_lt_add_left hi _, .inl ⟨n, args, r, [], ?_,
       .inr (.inr (.inr h10))⟩⟩
   · have h11 := h7 q hq
@@ -61,6 +58,21 @@ theorem Going.continues (H : Going img os hw W G tag g) : Continues img os hw :=
   · show Option.elim _ _ _ = _
     rw [List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left, h9]
     rfl
+
+/-- The same after every run, also one behind the envelope: a run that goes on brings the thread to its last call. -/
+theorem Going.goesOn (H : Going img os hw W G tag g) : GoesOn img os hw := by
+  intro tr s k t h0 h1 h3 h4 _
+  obtain ⟨R, S, D, B, h5⟩ := H.reached h1 h0.2
+  obtain ⟨tr', s', h6, h7, h8⟩ := H.ends h5 ⟨t, h3, h4⟩
+  obtain ⟨i, u, n, args, r, h9, h10⟩ := last_call_run h6 h7 ⟨t, h3, h4⟩ h8
+  have hq : ∀ q ∈ tr ++ tr', q.2 = .crash ∨ Tame q.2 := fun q hq =>
+    (List.mem_append.mp hq).elim (h5.quiet q) fun h => .inr (h7 q h)
+  refine ⟨tr', ⟨⟨s', h1.append h6⟩, quiet_keeps hq⟩, fun q hq => ?_, tr.length + i, Nat.le_add_right _ _,
+    .inl ⟨u, n, args, r, [], ?_, .inr (.inr (.inr h10))⟩⟩
+  · have h11 := h7 q hq
+    refine ⟨fun h => ?_, fun h => ?_, fun _ _ h => ?_, fun _ _ _ => ⟨fun h => ?_, fun _ _ _ _ _ h => ?_⟩⟩ <;>
+      rw [h] at h11 <;> exact h11
+  · rw [List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left, h9]
 
 /-- The step that makes a thread act is one of the text. -/
 theorem Rated.own (T : Tagged img os hw W G tag) (h : Rated tr img os hw W G tag R S D B s)

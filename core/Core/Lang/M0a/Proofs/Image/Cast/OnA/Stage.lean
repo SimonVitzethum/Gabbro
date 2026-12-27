@@ -17,7 +17,7 @@ namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal
 
-/-- What a deed of context `c` exchanges, marks and asks. -/
+/-- What a deed of context `c` exchanges and marks. -/
 def showsOf (c : Nat) : Option Deed → List Shown
   | some (.send l v) => [(c, true, l, l, v, [])]
   | some (.look q (some w)) => [(c, false, 0, q, w, [])]
@@ -26,9 +26,6 @@ def marksOf : Option Deed → List (Nat × Nat)
   | some (.room _ n) => [roomMark n]
   | some (.drop _ _) => [(1, 1)]
   | some .held => [(7, 1)]
-  | _ => []
-def asksBy : Option Deed → List Nat
-  | some (.ask q) => [q]
   | _ => []
 
 namespace ByA
@@ -120,34 +117,50 @@ theorem Stage.off (hG : G.Ok code decl hw ρ t W) (h : Stage G code decl hw ρ t
   rw [← hl, h.scene.first d (.inr hg)]
   exact h1
 
+/-- A step of the lines that does no deed, but a `stop`. -/
+theorem Stage.quiet (hG : G.Ok code decl hw ρ t W) (h : Stage G code decl hw ρ t W P w X L σ a)
+    (hs : a.ref.started d = true) (hl : L d = u) (hu : u.Step none v) (hv : v.over = false) :
+    Comes code decl hw a d [] [] [] (Stages G code decl hw ρ t W P w X L σ d [] v) := by
+  have ho := hu.source
+  have hg : ¬ G.AtGate X d := h.off hG hs hl fun n on k hn => by cases hu <;> cases hn
+  have ht := h.told d (h.member hs) (hl ▸ ho)
+  rw [hl] at ht
+  refine ((h.at_ hs hg hl ho).quiet hG hg (fun s k hn => ?_) hu hv).mono fun b hb => h.lands hb (hu.told ht)
+  obtain ⟨R, B, N, n, K, o⟩ := u
+  cases hn
+  cases ho
+  exact h.lawful hG hs hl
+
+/-- *stop*. -/
+theorem Stage.ends (hG : G.Ok code decl hw ρ t W) (h : Stage G code decl hw ρ t W P w X L σ a)
+    (hs : a.ref.started d = true) (hl : L d = ⟨R, B, N, .atom .stop k, K, false⟩) :
+    Comes code decl hw a d [] [] [] (Stages G code decl hw ρ t W P w X L σ d [] ⟨R, B, N, k, K, true⟩) := by
+  have hg : ¬ G.AtGate X d := h.off hG hs hl nofun
+  exact ((h.at_ hs hg hl rfl).ends hG (h.lawful hG hs hl) hg).mono fun b hb => h.lands hb nofun
+
 /-- **A step of the lines of one context** is a run of A that shows what the step does. -/
 theorem Stage.go (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far W P) (hpw : hw.pageWords = 512)
     (h : Stage G code decl hw ρ t W P w X L σ a) (hs : a.ref.started d = true) (hl : L d = u) (hu : u.Step e v)
     (h1 : ∀ b n, e = some (.room b n) →
       ∀ c, a.ref.started c = true → (L c).over = false → ∀ r ∈ (L c).rooms, Off (b, n) r)
-    (h2 : ∀ g k, u.now = .atom (.free g) k → u.regs.key g = false) (h3 : v.over = true → u.rooms = []) :
-    Comes code decl hw a d (showsOf d e) (marksOf e) (asksBy e)
+    (h2 : ∀ g k, u.now = .atom (.free g) k → u.regs.key g = false) :
+    Comes code decl hw a d (showsOf d e) (marksOf e) (exOf e)
       (Stages G code decl hw ρ t W P w X L σ d (exOf e) v) := by
   have ho := hu.source
   have hg : ¬ G.AtGate X d := h.off hG hs hl fun n on k hn => by cases hu <;> cases hn
   have A := h.at_ hs hg hl ho
   have ht := h.told d (h.member hs) (hl ▸ ho)
   rw [hl] at ht
-  have on : ∀ {ex mk as}, Comes code decl hw a d ex mk as (Lands G code decl hw ρ t W P w X L σ d (exOf e) v) →
-      Comes code decl hw a d ex mk as (Stages G code decl hw ρ t W P w X L σ d (exOf e) v) :=
+  have on : ∀ {ex mk}, Comes code decl hw a d ex mk (exOf e) (Lands G code decl hw ρ t W P w X L σ d (exOf e) v) →
+      Comes code decl hw a d ex mk (exOf e) (Stages G code decl hw ρ t W P w X L σ d (exOf e) v) :=
     fun hc => hc.mono fun b hb => h.lands hb (hu.told ht)
   cases hv : v.over with
   | true =>
     cases hu <;> cases hv
-    cases (h3 rfl : _ = [])
-    exact on (A.ends hG (h.lawful hG hs hl) hg)
+    exact h.ends hG hs hl
   | false =>
     cases e with
-    | none => exact on (A.quiet hG hg (fun s k hn => by
-        obtain ⟨R, B, N, n, K, o⟩ := u
-        cases hn
-        cases ho
-        exact h.lawful hG hs hl) hu hv)
+    | none => exact h.quiet hG hs hl hu hv
     | some e =>
       refine on ?_
       cases hu with
@@ -165,11 +178,12 @@ theorem Stage.go (hG : G.Ok code decl hw ρ t W) (hO : G.Once) (hP : Far W P) (h
       | held g1 => exact A.held hG (h.lawful hG hs hl) hg rfl g1
 
 /-- A line does its exchanges. -/
-theorem Stage.does {ex : List Shown} {mk : List (Nat × Nat)} {as : List Nat}
+theorem Stage.does {ex : List Shown} {mk : List (Nat × Nat)}
     (h : Stage G code decl hw ρ t W P w X L σ a) (hs : a.ref.started d = true)
-    (hl : L d = ⟨R, B, N, .atom s k, K, false⟩) (hd : s.Does R ev V) {N' : List (Nat × Nat)}
-    (hc : Comes code decl hw a d ex mk as (Lands G code decl hw ρ t W P w X L σ d ev ⟨V, B, N', k, K, false⟩)) :
-    Comes code decl hw a d ex mk as (Stages G code decl hw ρ t W P w X L σ d ev ⟨V, B, N', k, K, false⟩) := by
+    (hl : L d = ⟨R, B, N, .atom s k, K, false⟩) (hd : s.Does R ev V) {B' : Nat → Nat}
+    {N' : List (Nat × Nat)}
+    (hc : Comes code decl hw a d ex mk ev (Lands G code decl hw ρ t W P w X L σ d ev ⟨V, B', N', k, K, false⟩)) :
+    Comes code decl hw a d ex mk ev (Stages G code decl hw ρ t W P w X L σ d ev ⟨V, B', N', k, K, false⟩) := by
   have ht := h.told d (h.member hs) (by rw [hl])
   rw [hl] at ht
   exact hc.mono fun b hb => h.lands hb fun _ => ht.act hd
@@ -190,8 +204,8 @@ theorem Stage.notes {I : Img} {p : Pt} {o : Gabbro.Core.S.SOp} {T : Gabbro.Core.
     (hP : Far W P) (hpw : hw.pageWords = 512) (h : Stage G code decl hw ρ t W P w X L σ a) (hs : a.ref.started d = true)
     (hl : L d = u) (hu : Notes I p u o v) (hp : p.reg = T.reg)
     (h1 : ∀ c, a.ref.started c = true → (L c).over = false → ∀ r ∈ (L c).rooms, r.1 + r.2 ≤ mapWords) :
-    ∃ m ev, sMarkOf (o.read T) = some m ∧ asksOf ev = [] ∧ startsOf ev = [] ∧ Stays ev ∧
-      Comes code decl hw a d [] [m] [] (Stages G code decl hw ρ t W P w X L σ d ev v) := by
+    ∃ m ev, sMarkOf (o.read T) = some m ∧ startsOf ev = [] ∧ Stays ev ∧
+      Comes code decl hw a d [] [m] ev (Stages G code decl hw ρ t W P w X L σ d ev v) := by
   have hg : ¬ G.AtGate X d := h.off hG hs hl fun n on k hn => by
     cases hu with
     | more _ hs => cases hs <;> cases hn
@@ -203,39 +217,39 @@ theorem Stage.notes {I : Img} {p : Pt} {o : Gabbro.Core.S.SOp} {T : Gabbro.Core.
     cases hx with
     | mark =>
       cases hd
-      exact ⟨_, [.mark _], rfl, rfl, rfl, stays_one nofun, h.does hs hl (.more .mark) (A.marks hG hL rfl hg)⟩
+      exact ⟨_, [.mark _], rfl, rfl, stays_one nofun, h.does hs hl (.more .mark) (A.marks hG hL rfl hg)⟩
     | require =>
       cases hd
-      exact ⟨_, [.require _], rfl, rfl, rfl, stays_one nofun,
+      exact ⟨_, [.require _], rfl, rfl, stays_one nofun,
         h.does hs hl (.more .require) (A.requires hG hL rfl hg)⟩
     | share _ _ g3 =>
       cases hd with
       | share g4 =>
-        refine ⟨_, [.hand _ _], ?_, rfl, rfl, stays_one nofun, h.does hs hl (.more (.share g4))
+        refine ⟨_, [.hand _ _], ?_, rfl, stays_one nofun, h.does hs hl (.more (.share g4))
           (A.shares hG hL rfl hg g4)⟩
         rw [← g3, hp]
         rfl
     | grant _ _ g3 =>
       cases hd with
       | give g4 g5 g6 =>
-        refine ⟨_, [.back _], ?_, rfl, rfl, stays_one nofun, h.does hs hl (.more (.give g4 g5 g6))
+        refine ⟨_, [.back _], ?_, rfl, stays_one nofun, h.does hs hl (.more (.give g4 g5 g6))
           (A.gives hG hL rfl hg g4 g5 g6)⟩
         rw [← g3, hp]
         rfl
     | place _ _ g3 =>
       cases hd with
       | placed g4 g5 g6 g7 =>
-        exact ⟨_, [.room 1 true], room_read (k := 1) (by rw [← hp]; exact g3), rfl, rfl,
+        exact ⟨_, [.room 1 true], room_read (k := 1) (by rw [← hp]; exact g3), rfl,
           stays_one nofun,
           h.does hs hl (.more (.placed g4 g5 g6 g7)) (A.places hG hP hpw hL rfl hg g4 g5 g6 g7 h1)⟩
   | @free R B N g c ws k K r g1 g2 g3 =>
     have hL := h.lawful hG hs hl
-    exact ⟨_, [], rfl, rfl, rfl, stays_nil, h.does hs hl (.free g2) (A.drops hG hL hg g2 fun _ hr _ => hr)⟩
+    exact ⟨_, [], rfl, rfl, stays_nil, h.does hs hl (.free g2) (A.drops hG hL hg g2 fun _ hr _ => hr)⟩
 
 /-- The place of a lock gets no room. -/
 theorem Stage.refuses {I : Img} (hG : G.Ok code decl hw ρ t W) (h : Stage G code decl hw ρ t W P w X L σ a)
     (hs : a.ref.started d = true) (hl : L d = u) (hu : Refuses I u v) :
-    Comes code decl hw a d [] [] [] (Stages G code decl hw ρ t W P w X L σ d [.room 1 false] v) := by
+    Comes code decl hw a d [] [] [.room 1 false] (Stages G code decl hw ρ t W P w X L σ d [.room 1 false] v) := by
   have hg : ¬ G.AtGate X d := h.off hG hs hl fun n on k hn => by cases hu; cases hn
   have A := h.at_ hs hg hl hu.keeps.1
   cases hu with

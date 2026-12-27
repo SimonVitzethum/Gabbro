@@ -1,5 +1,7 @@
 module
 
+public import Core.Lang.M0a.Proofs.Front.Held
+
 public import Core.Lang.M0a.Proofs.Decls.Taken
 public import Core.Trusted.Goal.Statement
 
@@ -66,10 +68,10 @@ variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.el
 include ha he
 
 theorem model_instr {t : String} (h : M.accepts t = true) {pc : Nat} {i : Instr}
-    (hi : (M.code t).instr pc = some i) : CrewForm i := by
+    (hi : (M.code t).instr pc = some i) : TeamForm i := by
   rw [ha] at h
   obtain ⟨p, hp, rfl⟩ := accepts_program h
-  refine hp.crewForm (pc := pc) ?_
+  refine (Prog.heldForm (p := p) (pc := pc) ?_).team
   rw [CodeModel.code, hp.headed.devices, he] at hi
   exact hi
 

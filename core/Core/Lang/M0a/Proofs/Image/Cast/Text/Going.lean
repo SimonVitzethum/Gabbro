@@ -93,7 +93,7 @@ theorem Prog.Ok.ctxOf_mem {a : Nat × Nat} {c : Nat} (h : srules.ctxOf p.text (f
       exact p.zero_context
     · cases h
 
-variable (hp : p.Ok) (hc : p.crew ≠ []) (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
+variable (hp : p.Ok) (hc : p.code.alone = false) (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 
 include hp in
 /-- There are fewer contexts than threads the machine has room for. -/
@@ -163,5 +163,9 @@ theorem Prog.Ok.crew_goes_on (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOk
     S.Progresses (M.simage p.text) os hw ∧ S.Continues (M.simage p.text) os hw :=
   have H := Prog.Ok.crew_going hp hc M hr ho hos hh
   ⟨H.progresses, H.continues⟩
+
+/-- The same behind the envelope of the program, as a system of several programs takes it. -/
+theorem Prog.Ok.crew_onward (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS p.text hw) :
+    S.GoesOn (M.simage p.text) os hw := (Prog.Ok.crew_going hp hc M hr ho hos hh).goesOn
 
 end Gabbro.Core.Lang.M0a.OnS

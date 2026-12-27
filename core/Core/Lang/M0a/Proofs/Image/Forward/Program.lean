@@ -63,12 +63,12 @@ theorem asked_of {M : CodeModel} {t : String} {h : Hw} {u₀ u : CSys} {es : Lis
 variable {p : Prog}
 
 /-- The text writes a register before it reads it. -/
-theorem prog_fed (hp : p.Accepted) : p.code.Fed [] := by
-  have := hp.toOk.codeFed p.zero_context
+theorem prog_fed (hp : p.Lone) : p.code.Fed [] := by
+  have := hp.codeFed p.zero_context
   rwa [p.codeOf_zero] at this
 
 /-- Every start of the text is before its first line. -/
-theorem prog_fits (hp : p.Accepted) {h : Hw} (hs : Selected p.text h) : Fits (elaborateText p.text)
+theorem prog_fits (hp : p.Lone) {h : Hw} (hs : Selected p.text h) : Fits (elaborateText p.text)
     (Decl.ofText p.text) h
     (wordReg p.text) (tempBase p.text) p.code.regs (Mid.first p.code) where
   calm := hp.calm hs
@@ -83,7 +83,7 @@ theorem prog_fits (hp : p.Accepted) {h : Hw} (hs : Selected p.text h) : Fits (el
     exact prog_lies hp
 
 /-- Every question has a number. -/
-theorem story_asks (hp : p.Accepted) {l : List (Option Deed)} {u v : Mid} (h : Story (.first p.code) l u)
+theorem story_asks (hp : p.Lone) {l : List (Option Deed)} {u v : Mid} (h : Story (.first p.code) l u)
     (hs : u.Step (some (.ask q)) v) : q ≠ 0 := by
   have h1 := h.went rfl (step_source hs) (hs.went (deed_over hs) went_cut)
   obtain ⟨o, h2⟩ := hp.traceNew Regs.new_zero (R := Regs.zero) h1
@@ -101,7 +101,7 @@ variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 
 include ho in
 /-- What the loader maps lies below the first place of a room. -/
-theorem loaded_low (hp : p.Accepted) : ∀ q ∈ M.loaded p.text, q.1 + q.2 ≤ 2 ^ 42 := by
+theorem loaded_low (hp : p.Lone) : ∀ q ∈ M.loaded p.text, q.1 + q.2 ≤ 2 ^ 42 := by
   intro q hq
   rw [loaded_text M ho hp] at hq
   split at hq
@@ -113,7 +113,7 @@ theorem loaded_low (hp : p.Accepted) : ∀ q ∈ M.loaded p.text, q.1 + q.2 ≤ 
 
 include hr ho in
 /-- The machine follows the lines of the text. -/
-theorem prog_shadow (hp : p.Accepted) {hw : S.SHw} (hh : M.hwOkS p.text hw) : ∃ ro hl, Follower hw.crashes
+theorem prog_shadow (hp : p.Lone) {hw : S.SHw} (hh : M.hwOkS p.text hw) : ∃ ro hl, Follower hw.crashes
     (Mid.first p.code)
     (Shadows p.code (treePlan p.code ro hl) p.decls.memory (M.simage p.text) (hostOf M p.text) hw) := by
   have hos := hostOf_ok M hp

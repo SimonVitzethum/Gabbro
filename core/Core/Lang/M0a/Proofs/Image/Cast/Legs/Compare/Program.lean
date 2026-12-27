@@ -17,7 +17,7 @@ namespace Gabbro.Core.Lang.M0a.OnS
 
 open Gabbro.Core Gabbro.Core.Goal
 
-variable {p : Prog} {os : S.Os} {hw : S.SHw} (hp : p.Ok) (hc : p.crew ≠ []) (M : CodeModel)
+variable {p : Prog} {os : S.Os} {hw : S.SHw} (hp : p.Ok) (hc : p.code.alone = false) (M : CodeModel)
   (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 
 include hp hc hr ho

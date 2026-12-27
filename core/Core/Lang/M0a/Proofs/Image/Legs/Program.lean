@@ -3,7 +3,8 @@ module
 public import Core.Lang.M0a.Proofs.Image.Legs.Bare
 
 /-
-  The guarantees on machine S proved so far, for the image of every accepted text, in the wording of `S.ImageKept`.
+  The guarantees on machine S for the image of every text of one context, in the wording of
+  `S.ImageKept`.
 -/
 
 @[expose] public section
@@ -64,16 +65,15 @@ structure RunKept (tr : S.STrace) (img : S.SImage) (hw : S.SHw) : Prop where
   switchesDeclared : S.SwitchesDeclared tr img
   sharedMarked : S.SharedMarked tr img hw
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
+variable (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 
-include ha hr ho
+include hr ho
 
-/-- Every run of the image of an accepted text keeps the guarantees above. -/
-theorem image_run {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract t) os)
-    (hh : M.hwOkS t hw) {tr : S.STrace} {s : S.SState} (hrun : S.SRun (M.simage t) os hw (S.SState.start os) tr s)
-    (hout : S.OutsideKeeps tr (M.simage t) hw hw.confined) : RunKept tr (M.simage t) hw := by
-  rw [ha] at ht
-  obtain ⟨p, hp, rfl⟩ := accepts_program ht
+/-- Every run of the image of a text of one context keeps the guarantees above. -/
+theorem image_run {p : Prog} (hp : p.Lone) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.text) os)
+    (hh : M.hwOkS p.text hw) {tr : S.STrace} {s : S.SState}
+    (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
+    (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined) : RunKept tr (M.simage p.text) hw := by
   have h := prog_seen M hr ho hp hos hh hrun hout
   have b : Bare (M.simage p.text).decl := by
     rw [simage_decl]
@@ -82,22 +82,21 @@ theorem image_run {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} (hos 
     h.current, h.cryptoHygiene, h.constTime, h.budgetsMet b, h.holdWithin, h.crashConsistent b, h.protocolsKept b,
     h.releasesDeclared b, h.oncePerStart, h.switchesDeclared, h.sharedMarked⟩
 
-/-- No run of the image of an accepted text traps. -/
-theorem image_whole {t : String} (ht : M.accepts t) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract t) os)
-    (hh : M.hwOkS t hw) {tr : S.STrace} {s : S.SState} (hrun : S.SRun (M.simage t) os hw (S.SState.start os) tr s)
-    (hout : S.OutsideKeeps tr (M.simage t) hw hw.confined) : ∀ q ∈ tr, ∀ k, q.2 ≠ .trap k := by
-  rw [ha] at ht
-  obtain ⟨p, hp, rfl⟩ := accepts_program ht
+/-- No run of the image of a text of one context traps. -/
+theorem image_whole {p : Prog} (hp : p.Lone) {os : S.Os} {hw : S.SHw} (hos : S.OsOk (M.scontract p.text) os)
+    (hh : M.hwOkS p.text hw) {tr : S.STrace} {s : S.SState}
+    (hrun : S.SRun (M.simage p.text) os hw (S.SState.start os) tr s)
+    (hout : S.OutsideKeeps tr (M.simage p.text) hw hw.confined) : ∀ q ∈ tr, ∀ k, q.2 ≠ .trap k := by
   obtain ⟨T, _, h⟩ := prog_tells M hr ho hp
   exact (h hos hh hrun hout).1.whole
 
-/-- The statements about the image of an accepted text that are proved. -/
-theorem image_kept {t : String} (ht : M.accepts t) {hw : S.SHw} (hh : M.hwOkS t hw) :
-    (∀ x, (M.scontract t).persistent x = S.Taint.inDurable (M.simage t) x) ∧ ∀ os, S.OsOk (M.scontract t) os →
-      S.ProbGuaranteesS (M.simage t) os hw ∧ S.Deterministic (M.simage t) os hw ∧ S.SharesKept (M.simage t) os hw ∧
-      S.EffectsFaithful (M.simage t) os hw ∧ S.FaultsMasked (M.simage t) os hw := by
-  rw [ha] at ht
-  obtain ⟨p, hp, rfl⟩ := accepts_program ht
+/-- The statements about the image of a text of one context that are proved. -/
+theorem image_kept {p : Prog} (hp : p.Lone) {hw : S.SHw} (hh : M.hwOkS p.text hw) :
+    (∀ x, (M.scontract p.text).persistent x = S.Taint.inDurable (M.simage p.text) x) ∧
+      ∀ os, S.OsOk (M.scontract p.text) os →
+      S.ProbGuaranteesS (M.simage p.text) os hw ∧ S.Deterministic (M.simage p.text) os hw ∧
+      S.SharesKept (M.simage p.text) os hw ∧
+      S.EffectsFaithful (M.simage p.text) os hw ∧ S.FaultsMasked (M.simage p.text) os hw := by
   have b : Bare (M.simage p.text).decl := by
     rw [simage_decl]
     exact sdecl_bare M hp.headed

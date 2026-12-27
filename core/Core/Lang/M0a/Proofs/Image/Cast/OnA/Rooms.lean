@@ -103,44 +103,49 @@ theorem told_room {n e : Nat} {sh : Label} {pu : Nat} :
     ((List.range n).map fun _ => true))))))] = _
   rw [h]
 
-/-- **The environment gives a room** at the place it has on S. -/
-theorem At.room {g s q : Nat} (hG : G.Ok code decl hw ρ t W) (hP : Far W P) (hpw : hw.pageWords = 512)
+/-- No live cell is empty. -/
+theorem Scene.sized (h : Scene G code decl hw ρ t W P w X L σ a) {y : Ref.Cell} (hy : a.ref.cells b = some y)
+    (hn : y.state ≠ .freed) : y.size ≠ 0 := by
+  obtain ⟨h1, ⟨l, h2, _⟩ | ⟨_, _, _, h2, _⟩⟩ := h.cells _ _ hy hn
+  · rw [((h.crew.elim fun _ hc => hc.world).small l b y ⟨hy, h1, h2⟩).1]
+    exact Nat.one_ne_zero
+  · exact h2
+
+/-- Where `n` words are free no live cell begins. -/
+theorem Scene.fresh (h : Scene G code decl hw ρ t W P w X L σ a) (h0 : n ≠ 0)
+    (h1 : ∀ b y, a.ref.cells b = some y → y.state ≠ .freed → b + y.size ≤ c ∨ c + n ≤ b) {y : Ref.Cell}
+    (hy : a.ref.cells c = some y) : y.state = .freed := by
+  refine Classical.byContradiction fun hn => (h1 c y hy hn).elim (fun h2 => h.sized hy hn ?_) fun h2 => h0 ?_
+  · exact Nat.le_antisymm (Nat.le_of_add_le_add_left (a := c) h2) (Nat.zero_le _)
+  · exact Nat.le_antisymm (Nat.le_of_add_le_add_left (a := c) h2) (Nat.zero_le _)
+
+/-- **The environment gives a room** where no live cell is. -/
+theorem At.gets {g s q : Nat} (hG : G.Ok code decl hw ρ t W)
     (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, N, .atom (.allocS g s q) k, K, false⟩ a)
     (hl : Lawful decl .many d (G.room d) R (.allocS g s q)) (hg : ¬ G.AtGate X d) (h0 : R.num q ≠ 0)
-    (h1 : ∀ e, a.ref.started e = true → (L e).over = false → ∀ r ∈ (L e).rooms, Off (c, R.num q) r)
-    (h2 : Maps c (R.num q)) : Comes code decl hw a d []
-      [(0, Nat.pair 0 (Nat.pair 0 (Nat.pair (R.num q) (Nat.pair 0 (slotCode (List.replicate (R.num q) true))))))] []
+    (h1 : ∀ b y, a.ref.cells b = some y → y.state ≠ .freed → b + y.size ≤ c ∨ c + R.num q ≤ b)
+    (h2 : R.num q % hw.pageWords = 0 → c % hw.pageWords = 0) (h3 : c + R.num q ≤ 2 ^ 64) :
+    Comes code decl hw a d []
+      [(0, Nat.pair 0 (Nat.pair 0 (Nat.pair (R.num q) (Nat.pair 0 (slotCode (List.replicate (R.num q) true))))))]
+      [.room (R.num q) true]
       (Lands G code decl hw ρ t W P w X L σ d [.room (R.num q) true]
         ⟨(R.setArr g (some (List.replicate (R.num q) 0))).set s 1, upd B g c, (c, R.num q) :: N, k, K, false⟩) := by
   have hq := h.num (.tail _ (.tail _ (.head _)))
   have hr := h.here.lies.atom.2.1
   have hgw : g ∈ W := hr g (.head _)
-  have hmax : mapWords ≤ 2 ^ 64 := Nat.pow_le_pow_right Nat.two_pos (by omega)
-  have far : ∀ {b y}, a.ref.cells b = some y → y.state ≠ .freed → b + y.size ≤ c ∨ c + R.num q ≤ b := fun hy hn => by
-    rcases (h.scene.cells _ _ hy hn).2 with ⟨l, _, h3⟩ | ⟨h3, h4, _, _, h5⟩
-    · exact .inr (h3 ▸ Nat.le_trans h2.2.2 (hP.beyond l))
-    · exact (h1 _ h3 h4 _ h5).symm
-  have hnew : ∀ y, a.ref.cells c = some y → y.state = .freed := fun y hy => by
-    refine Classical.byContradiction fun hn => ?_
-    rcases (h.scene.cells _ _ hy hn).2 with ⟨l, _, h3⟩ | ⟨h3, h4, _, h6, h5⟩
-    · have h7 := Nat.le_trans h2.2.2 (h3 ▸ hP.beyond l : mapWords ≤ c)
-      exact h0 (Nat.le_antisymm (Nat.le_of_add_le_add_left (a := c) h7) (Nat.zero_le _))
-    · rcases h1 _ h3 h4 _ h5 with h7 | h7
-      · exact h0 (Nat.le_antisymm (Nat.le_of_add_le_add_left (a := c) h7) (Nat.zero_le _))
-      · exact h6 (Nat.le_antisymm (Nat.le_of_add_le_add_left (a := c) h7) (Nat.zero_le _))
   refine (h.scene.line (ev := [.room (R.num q) true]) (r := fun e => some (.alloc d c ((a.ctl d).reg (ρ q)) 0
       (kindOf 0) 0 e
     (fun _ => some (0, 1)) false _)) hG h.started h.here (.granted h0) hl (fun e tl =>
     .allocS (ρ g) (ρ s) (ρ q) 0 0 0 (fun _ => some (0, 1)) false c
-      (by show 0 < (a.ctl d).reg (ρ q); rw [hq]; exact Nat.pos_of_ne_zero h0) (fun _ _ => by rw [hpw]; exact h2.2.1)
-      (fun e y hy hn => ?_) hnew
-      (by show _ + (a.ctl d).reg (ρ q) ≤ _; rw [hq]; exact Nat.le_trans h2.2.2 hmax)
+      (by show 0 < (a.ctl d).reg (ρ q); rw [hq]; exact Nat.pos_of_ne_zero h0) (fun _ hm => h2 (hq ▸ hm))
+      (fun e y hy hn => ?_) (fun y hy => h.scene.fresh h0 h1 hy)
+      (by show _ + (a.ctl d).reg (ρ q) ≤ _; rw [hq]; exact h3)
       (fun _ _ h' => by rw [h.here.carries.world.durable] at h'; cases h')) (fun _ => ?_) (fun _ => ?_)
       (gate_off (.inl hg)) fun e rd b hb hc hs => ⟨fun r hr hn hk => ?_, ?_⟩).mono fun b hb => ⟨hb.1,
       h.heard.more hb.2.1 fun c l => hb.2.2.elim fun _ hx => (congrFun (congrFun hx c) l).trans (h.heard.calm c l)⟩
   · show e + y.size ≤ c ∨ c + (a.ctl d).reg (ρ q) ≤ e
     rw [hq]
-    exact far hy hn
+    exact h1 _ _ hy hn
   · show [Exchange.room ((a.ctl d).reg (ρ q)) true] = _
     rw [hq]
   · rw [hq]
@@ -151,19 +156,36 @@ theorem At.room {g s q : Nat} (hG : G.Ok code decl hw ρ t W) (hP : Far W P) (hp
     · rw [if_pos he, if_pos (congrArg ρ he)]
     · rw [if_neg he, if_neg fun h => he (hG.ok.names.inj r hr g hgw h)]
       exact h.here.base r hr (fun h' => hn ((if_neg he).trans h')) hk
-  · have h3 := AllRoomed.made (d := d) (c := c) (n := R.num q) (pu := 0) (e := e) (kd := kindOf 0) (ly := fun _ =>
+  · have h4 := AllRoomed.made (d := d) (c := c) (n := R.num q) (pu := 0) (e := e) (kd := kindOf 0) (ly := fun _ =>
       some (0, 1)) (ex := false) (sh := joinLabel ((a.ctl d).lab (ρ q)) ((a.ctl d).atJoin code).ctlLab)
       (v := ⟨(R.setArr g (some (List.replicate (R.num q) 0))).set s 1, upd B g c, (c, R.num q) :: N, k, K, false⟩)
       (P := P) (L := L) h.scene.cells h.started rfl (fun r hr => .tail _ (by rw [h.line] at hr; exact hr))
       (.inl ⟨rfl, h0, .head _⟩)
     rw [hb, hq]
-    exact h3
+    exact h4
+
+/-- **The environment gives a room** at the place it has on S. -/
+theorem At.room {g s q : Nat} (hG : G.Ok code decl hw ρ t W) (hP : Far W P) (hpw : hw.pageWords = 512)
+    (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, N, .atom (.allocS g s q) k, K, false⟩ a)
+    (hl : Lawful decl .many d (G.room d) R (.allocS g s q)) (hg : ¬ G.AtGate X d) (h0 : R.num q ≠ 0)
+    (h1 : ∀ e, a.ref.started e = true → (L e).over = false → ∀ r ∈ (L e).rooms, Off (c, R.num q) r)
+    (h2 : Maps c (R.num q)) : Comes code decl hw a d []
+      [(0, Nat.pair 0 (Nat.pair 0 (Nat.pair (R.num q) (Nat.pair 0 (slotCode (List.replicate (R.num q) true))))))]
+      [.room (R.num q) true]
+      (Lands G code decl hw ρ t W P w X L σ d [.room (R.num q) true]
+        ⟨(R.setArr g (some (List.replicate (R.num q) 0))).set s 1, upd B g c, (c, R.num q) :: N, k, K, false⟩) := by
+  have hmax : mapWords ≤ 2 ^ 64 := Nat.pow_le_pow_right Nat.two_pos (by omega)
+  refine h.gets hG hl hg h0 (fun b y hy hn => ?_) (fun _ => by rw [hpw]; exact h2.2.1) (Nat.le_trans h2.2.2 hmax)
+  rcases (h.scene.cells _ _ hy hn).2 with ⟨l, _, h3⟩ | ⟨h3, h4, _, _, h5⟩
+  · exact .inr (h3 ▸ Nat.le_trans h2.2.2 (hP.beyond l))
+  · exact (h1 _ h3 h4 _ h5).symm
 
 /-- The environment refuses a room. -/
 theorem At.noRoom {g s q : Nat} (hG : G.Ok code decl hw ρ t W)
     (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, N, .atom (.allocS g s q) k, K, false⟩ a)
     (hl : Lawful decl .many d (G.room d) R (.allocS g s q)) (hg : ¬ G.AtGate X d) (h0 : R.num q ≠ 0) :
-    Comes code decl hw a d [] [] [] (Lands G code decl hw ρ t W P w X L σ d [.room (R.num q) false]
+    Comes code decl hw a d [] [] [.room (R.num q) false]
+      (Lands G code decl hw ρ t W P w X L σ d [.room (R.num q) false]
         ⟨(R.setArr g none).set s 0, B, N, k, K, false⟩) := by
   have hq := h.num (.tail _ (.tail _ (.head _)))
   have hgw : g ∈ W := h.here.lies.atom.2.1 g (.head _)
@@ -182,7 +204,7 @@ theorem At.placesNot {l s q : Nat} (hG : G.Ok code decl hw ρ t W)
     (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, N, .atom (.more x on) k, K, false⟩ a)
     (hl : Lawful decl .many d (G.room d) R (.more x on)) (hx : x = .allocL l s q 0 0 l) (hg : ¬ G.AtGate X d)
     (h0 : l ≠ 0) (h1 : R.num q = 1) (h2 : R.mine l ≠ none) (h3 : R.key l = false) :
-    Comes code decl hw a d [] [] [] (Lands G code decl hw ρ t W P w X L σ d [.room 1 false]
+    Comes code decl hw a d [] [] [.room 1 false] (Lands G code decl hw ρ t W P w X L σ d [.room 1 false]
         ⟨(R.setArr l none).set s 0, B, N, k, K, false⟩) := by
   subst hx
   have hq := (h.num (.tail _ (.tail _ (.head _)))).trans h1
@@ -216,48 +238,37 @@ theorem At.drops {g : Nat} {ws : List Nat} {N' : List (Nat × Nat)} (hG : G.Ok c
       (v := ⟨R.setArr g none, B, N', k, K, false⟩) h.scene.cells rfl
       (by rw [h.line]; exact h1)
 
-/-- *allocL l s q*: context 0 makes the place of lock `l`, which it holds and which has none. -/
-theorem At.places {l s q : Nat} (hG : G.Ok code decl hw ρ t W) (hP : Far W P) (hpw : hw.pageWords = 512)
+/-- *allocL l s q*: context 0 makes the place of lock `l`, which it holds, where no live cell is. -/
+theorem At.puts {l s q : Nat} (hG : G.Ok code decl hw ρ t W)
     (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, N, .atom (.more x on) k, K, false⟩ a)
     (hl : Lawful decl .many d (G.room d) R (.more x on)) (hx : x = .allocL l s q 0 0 l) (hg : ¬ G.AtGate X d)
     (h0 : l ≠ 0) (h1 : R.num q = 1) (h2 : R.mine l ≠ none) (h3 : R.key l = false)
-    (h4 : ∀ e, a.ref.started e = true → (L e).over = false → ∀ r ∈ (L e).rooms, r.1 + r.2 ≤ mapWords) :
+    (h4 : ∀ b y, a.ref.cells b = some y → y.state ≠ .freed → b + y.size ≤ P l ∨ P l + 1 ≤ b)
+    (h5' : 1 % hw.pageWords = 0 → P l % hw.pageWords = 0) (h6' : P l + 1 ≤ 2 ^ 64) :
     Comes code decl hw a d []
-      [(0, Nat.pair 0 (Nat.pair 0 (Nat.pair 1 (Nat.pair l (slotCode (List.replicate 1 true))))))] []
+      [(0, Nat.pair 0 (Nat.pair 0 (Nat.pair 1 (Nat.pair l (slotCode (List.replicate 1 true))))))] [.room 1 true]
       (Lands G code decl hw ρ t W P w X L σ d [.room 1 true]
         ⟨{ R.setArr l (some [0]) with key := upd R.key l true }.set s 1, B, N, k, K, false⟩) := by
   subst hx
   have hd : d = 0 := hl.2.2
   have hq := (h.num (.tail _ (.tail _ (.head _)))).trans h1
   have hlw : l ∈ W := h.here.lies.atom.2.1 l (.head _)
-  -- the lock has no place yet
-  have hno : ∀ b y, ¬ LockPlace a.ref l b y := (h.here.carries.locks rfl).none hd l h3
-  have hw' := h.here.carries.world
-  have far : ∀ {b y}, a.ref.cells b = some y → y.state ≠ .freed → b + y.size ≤ P l ∧ b ≠ P l ∨ P l + 1 ≤ b :=
-      fun {b y} hy hn => by
-    obtain ⟨hlive, ⟨m, h5, h6⟩ | ⟨h5, h6, _, h7, h8⟩⟩ := h.scene.cells _ _ hy hn
-    · have h7 : LockPlace a.ref m b y := ⟨hy, hlive, h5⟩
-      have hne : b ≠ P l := fun he => hno b y (by rwa [hP.own m l (h6.symm.trans he)] at h7)
-      rw [(hw'.small m b y h7).1]
-      exact (Nat.lt_or_gt_of_ne hne).imp (fun h => ⟨h, hne⟩) id
-    · have h9 := Nat.le_trans (h4 _ h5 h6 _ h8) (hP.beyond l)
-      exact .inl ⟨h9, fun he => h7 (Nat.le_antisymm (Nat.le_of_add_le_add_left (a := b) (he ▸ h9)) (Nat.zero_le _))⟩
   refine (h.scene.line (ev := [.room 1 true]) (B' := B) (N' := N) (r := fun e => some (.alloc d (P l)
     ((a.ctl d).reg (ρ q)) 0 (kindOf 0) l e (fun _ => some (0, 1)) false _)) hG
     h.started h.here (.more (.placed h0 h1 h2 h3)) hl (fun e tl =>
     .allocS (ρ l) (ρ s) (ρ q) 0 0 l (fun _ => some (0, 1)) false (P l)
       (by show 0 < (a.ctl d).reg (ρ q); rw [hq]; exact Nat.one_pos) (fun _ h5 => ?_) (fun e y hy hn => ?_)
-      (fun y hy => Classical.byContradiction fun hn => (far hy hn).elim (fun h => h.2 rfl) (Nat.not_succ_le_self _))
-      (by show _ + (a.ctl d).reg (ρ q) ≤ _; rw [hq]; exact hP.inside l hlw)
-      (fun _ _ h' => by rw [hw'.durable] at h'; cases h')) (fun _ => ?_) (fun _ => ?_)
+      (fun y hy => h.scene.fresh Nat.one_ne_zero h4 hy)
+      (by show _ + (a.ctl d).reg (ρ q) ≤ _; rw [hq]; exact h6')
+      (fun _ _ h' => by rw [h.here.carries.world.durable] at h'; cases h')) (fun _ => ?_) (fun _ => ?_)
       (gate_off (.inl hg)) fun e rd b hb hc hs => ⟨fun r hr hn hk => ?_, ?_⟩).mono fun b hb => ⟨hb.1,
       h.heard.more hb.2.1 fun c l => hb.2.2.elim fun _ hx => (congrFun (congrFun hx c) l).trans (h.heard.calm c l)⟩
   · have h6 : (a.ctl d).reg (ρ q) % hw.pageWords = 0 := h5
-    rw [hq, hpw] at h6
-    cases h6
+    rw [hq] at h6
+    exact h5' h6
   · show e + y.size ≤ P l ∨ P l + (a.ctl d).reg (ρ q) ≤ e
     rw [hq]
-    exact (far hy hn).imp_left And.left
+    exact h4 _ _ hy hn
   · show [Exchange.room ((a.ctl d).reg (ρ q)) true] = _
     rw [hq]
   · rw [hq]
@@ -276,5 +287,44 @@ theorem At.places {l s q : Nat} (hG : G.Ok code decl hw ρ t W) (hP : Far W P) (
       (.inr ⟨h0, hd, rfl⟩)
     rw [hb, hq]
     exact h3
+/-- A lock whose place its maker does not name has none. -/
+theorem At.unplaced {l s q : Nat} (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, N, .atom (.more x on) k, K, false⟩ a)
+    (hx : x = .allocL l s q 0 0 l) (hl : Lawful decl .many d (G.room d) R (.more x on)) (h3 : R.key l = false) :
+    ∀ b y, ¬ LockPlace a.ref l b y := by
+  subst hx
+  exact (h.here.carries.locks rfl).none hl.2.2 l h3
+
+/-- Another address for a lock without a place. -/
+theorem Scene.repin {l : Nat} (h : Scene G code decl hw ρ t W P w X L σ a) (hn : ∀ b y, ¬ LockPlace a.ref l b y)
+    (c : Nat) : Scene G code decl hw ρ t W (upd P l c) w X L σ a := by
+  refine ⟨h.crew, h.alive, h.init, h.first, h.here, h.over, fun b x hx hf => ?_, h.shows, h.asked⟩
+  obtain ⟨h1, h2⟩ := h.cells b x hx hf
+  refine ⟨h1, h2.imp_left fun ⟨m, k1, k2⟩ => ⟨m, k1, k2.trans (if_neg fun he => ?_).symm⟩⟩
+  exact hn b x (he ▸ ⟨hx, h1, k1⟩)
+
+/-- *allocL l s q*: context 0 makes the place of lock `l`, which it holds and which has none, beyond all rooms. -/
+theorem At.places {l s q : Nat} (hG : G.Ok code decl hw ρ t W) (hP : Far W P) (hpw : hw.pageWords = 512)
+    (h : At G code decl hw ρ t W P w X L σ d ⟨R, B, N, .atom (.more x on) k, K, false⟩ a)
+    (hl : Lawful decl .many d (G.room d) R (.more x on)) (hx : x = .allocL l s q 0 0 l) (hg : ¬ G.AtGate X d)
+    (h0 : l ≠ 0) (h1 : R.num q = 1) (h2 : R.mine l ≠ none) (h3 : R.key l = false)
+    (h4 : ∀ e, a.ref.started e = true → (L e).over = false → ∀ r ∈ (L e).rooms, r.1 + r.2 ≤ mapWords) :
+    Comes code decl hw a d []
+      [(0, Nat.pair 0 (Nat.pair 0 (Nat.pair 1 (Nat.pair l (slotCode (List.replicate 1 true))))))] [.room 1 true]
+      (Lands G code decl hw ρ t W P w X L σ d [.room 1 true]
+        ⟨{ R.setArr l (some [0]) with key := upd R.key l true }.set s 1, B, N, k, K, false⟩) := by
+  -- the lock has no place yet
+  have hno : ∀ b y, ¬ LockPlace a.ref l b y := h.unplaced hx hl h3
+  have hlw : l ∈ W := h.here.lies.atom.2.1 l (by subst hx; exact .head _)
+  have far : ∀ {b y}, a.ref.cells b = some y → y.state ≠ .freed → b + y.size ≤ P l ∨ P l + 1 ≤ b :=
+      fun {b y} hy hn => by
+    obtain ⟨hlive, ⟨m, h5, h6⟩ | ⟨h5, h6, _, h7, h8⟩⟩ := h.scene.cells _ _ hy hn
+    · have h7 : LockPlace a.ref m b y := ⟨hy, hlive, h5⟩
+      have hne : b ≠ P l := fun he => hno b y (by rwa [hP.own m l (h6.symm.trans he)] at h7)
+      rw [(h.here.carries.world.small m b y h7).1]
+      exact Nat.lt_or_gt_of_ne hne
+    · exact .inl (Nat.le_trans (h4 _ h5 h6 _ h8) (hP.beyond l))
+  refine h.puts hG hl hx hg h0 h1 h2 h3 (fun _ _ => far) (fun h5 => ?_) (hP.inside l hlw)
+  rw [hpw] at h5
+  cases h5
 
 end Gabbro.Core.Lang.M0a.OnS.ByA

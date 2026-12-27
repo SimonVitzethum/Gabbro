@@ -111,7 +111,7 @@ theorem goal_answersB : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = f
   intro t h hac hr _ _
   obtain ⟨p, hp, rfl, hs, hc, h1, -⟩ := on_text M ha he hac hr
   rw [hc]
-  exact answers_current hp.toOk hs fun x hx => h1 x hx
+  exact answers_current hp hs fun x hx => h1 x hx
 
 /-- Current answers in B, from every free start. -/
 theorem goal_answersBFrom : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
@@ -120,7 +120,7 @@ theorem goal_answersBFrom : ∀ p h, M.accepts p → M.rowsHold p h → h.faults
   intro t h hac hr _ _ t0 img ua0 _
   obtain ⟨p, hp, rfl, hs, hc, -, h1⟩ := on_text M ha he hac hr
   rw [hc]
-  exact answers_current hp.toOk hs fun x hx => h1 t0 img ua0 x hx
+  exact answers_current hp hs fun x hx => h1 t0 img ua0 x hx
 
 end Goal
 
