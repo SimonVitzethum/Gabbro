@@ -3,9 +3,9 @@ module
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Leak
 
 /-
-  Adversaries with a script: step `n` is fixed whatever happened before, and no step is a system call (`Scripted`). Such
-  an adversary has one history of each length. One takes a step of the program although the text says it expects none;
-  two that write different secrets look the same to an observer who may know none, and show a reader different bytes.
+  Adversaries with a script: step `n` is fixed whatever happened before, and no answer is drawn (`Scripted`). Such an
+  adversary has one history of each length. One takes a step of the program although the text says it expects none; two
+  that write different secrets look the same to an observer who may know none, and show a reader different bytes.
 -/
 
 @[expose] public section
@@ -25,11 +25,22 @@ section script
 
 variable {img : S.SImage} {os : S.Os} {hw : S.SHw} {f : Nat → S.SChoice}
 
-/-- Every step is one of S or a pause, and none is a system call. -/
+/-- Every step is one of S or a pause, and none is an answer to a random question. -/
 structure Scripted (img : S.SImage) (os : S.Os) (hw : S.SHw) (f : Nat → S.SChoice) : Prop where
-  mute : ∀ n k m args r ps, (f n).1 ≠ some (.call k m args r ps)
+  undrawn : ∀ n, S.drawSF img os (f n) = none
   steps : ∀ n, ((f n).1 = none ∧ (f n).2 = S.lastS os (played₁ f n)) ∨
     ∃ e, (f n).1 = some e ∧ S.SStep img.code os hw (S.lastS os (played₁ f n)) e (f n).2
+
+/-- A step that is no call draws nothing. -/
+theorem mute_undrawn {ch : S.SChoice} (h : ∀ k m args r ps, ch.1 ≠ some (.call k m args r ps)) :
+    S.drawSF img os ch = none := by
+  unfold S.drawSF
+  split
+  · unfold S.drawS
+    split
+    · exact (h _ _ _ _ _ (by assumption)).elim
+    · rfl
+  · rfl
 
 theorem played_succ (n : Nat) : played₁ f (n + 1) = played₁ f n ++ [f n] := by
   unfold played₁
@@ -61,15 +72,6 @@ variable (F : Scripted img os hw f)
 
 include F
 
-theorem undrawn (n : Nat) : S.drawSF img os (f n) = none := by
-  unfold S.drawSF
-  split
-  · unfold S.drawS
-    split
-    · exact (F.mute _ _ _ _ _ _ (by assumption)).elim
-    · rfl
-  · rfl
-
 theorem picks (h : List S.SChoice) (d : Nat) : S.pickSF img os hw (scriptOf f) h d = f h.length := by
   unfold S.pickSF scriptOf
   rw [F.undrawn]
@@ -94,9 +96,16 @@ theorem valid (ho : ∀ n, S.OutsideKeeps (S.traceOf os (played₁ f n)) img hw 
     exact h1
 
 theorem once : S.OnceS img os hw (scriptOf f) := by
-  intro h d _ _ k n args r ps hc
+  intro h d hr _ k n args r ps hc
   rw [F.picks] at hc
-  exact (F.mute _ _ _ _ _ _ hc).elim
+  have h1 := F.steps h.length
+  rw [← F.reached hr] at h1
+  rcases h1 with h1 | ⟨e, h1, h2⟩
+  · cases h1.1.symm.trans hc
+  · cases h1.symm.trans hc
+    generalize (f h.length).2 = u at h2
+    cases h2 with
+    | call h3 _ h4 => exact ⟨_, h3, h4, rfl, rfl⟩
 
 theorem exp (g : List S.SChoice → ℚ) (m : Nat) : ∀ n,
     expOfG (fun _ ch => S.drawSF img os ch) (S.fillSF os hw) (scriptOf f) g m (played₁ f n) =
@@ -175,19 +184,22 @@ def spill (p : String) (v : Nat) : Nat → S.SChoice
 
 namespace Spins
 
-variable {p : String} (T : Spins p)
+section bound
+
+variable {ds : List DeclLine} {p : String} (T : Spins ds p)
 
 include T
 
 /-- The text expects no step and takes one. -/
-theorem no_bound : WRefuted 3 := by
-  refine T.refuted false false false false false nofun fun h => ?_
+theorem bound_broken {hw : S.SHw} (hl : hw.bufLimit = some 7) (he : (stage.simage p).decl.expected 0 = some 0) :
+    ¬ S.ProbGuaranteesS (stage.simage p) (textHost p) hw := by
+  intro h
   have h0 := (T.at_line (a := 0) rfl).1
-  have hs := (on_start (textHost p)).ran (os := textHost p) (hw := someHw false false false false false) rfl h0 rfl
+  have hs := (on_start (textHost p)).ran (os := textHost p) (hw := hw) hl h0 rfl
     (.movRI _ _) rfl rfl
   generalize putT _ _ = s at hs
-  have F : Scripted (stage.simage p) (textHost p) (someHw false false false false false) (once₁ s) := by
-    refine ⟨fun n k m args r ps h => ?_, fun n => ?_⟩
+  have F : Scripted (stage.simage p) (textHost p) hw (once₁ s) := by
+    refine ⟨fun n => mute_undrawn fun k m args r ps h => ?_, fun n => ?_⟩
     · match n with
       | 0 | _ + 1 => cases h
     · match n with
@@ -202,12 +214,12 @@ theorem no_bound : WRefuted 3 := by
       match j with
       | 0 => exact (Option.some.inj hj).symm
       | _ + 1 => cases hj
-  have h1 := ((show S.ProbGuaranteesS _ _ _ from h).2 _ (F.valid fun n =>
+  have h1 := (h.2 _ (F.valid fun n =>
       ⟨fun _ _ _ _ _ h => (nomatch ev (List.mem_of_getElem? h)),
       fun _ _ _ _ h => (nomatch ev (List.mem_of_getElem? h))⟩)
     F.once fun h hr k pt _ => by
       rw [F.reached hr, unfaulted fun q hq a v e => by rw [ev hq] at e; cases e]
-      exact Nat.zero_le _).2.2.1 0 0 T.expected 1
+      exact Nat.zero_le _).2.2.1 0 0 he 1
   have h2 := F.exp (fun h => (S.stepsOfS (stage.simage p) (textHost p) 0 (S.beforeHwS h) : ℚ)) 1 0
   have h3 : S.stepsOfS (stage.simage p) (textHost p) 0 (S.beforeHwS (played₁ (once₁ s) (0 + 1))) = 1 := by
     show ([0].filter fun _ => (stage.simage p).decl.ctxOf (0, 0) == some 0).length = 1
@@ -215,6 +227,14 @@ theorem no_bound : WRefuted 3 := by
     rfl
   rw [h3] at h2
   exact absurd (Nat.cast_le.mp (h2.symm.le.trans h1)) (Nat.not_le.mpr Nat.one_pos)
+
+end bound
+
+variable {p : String} (T : Spins spinDecls p)
+
+include T
+
+theorem no_bound : WRefuted 3 := T.refuted false false false false false nofun (T.bound_broken rfl T.expected)
 
 /-- What the parties do in the script. -/
 theorem spill_event {n : Nat} {v : Nat} {e : S.SEv} (h : (spill p v n).1 = some e) :
@@ -225,7 +245,7 @@ theorem spill_event {n : Nat} {v : Nat} {e : S.SEv} (h : (spill p v n).1 = some 
   | _ + 2 => cases h
 
 theorem spills {hw : S.SHw} {v : Nat} (hv : v < 256) : Scripted (stage.simage p) (textHost p) hw (spill p v) := by
-  refine ⟨fun n k m args r ps h => ?_, fun n => ?_⟩
+  refine ⟨fun n => mute_undrawn fun k m args r ps h => ?_, fun n => ?_⟩
   · rcases T.spill_event h with h | h <;> cases h
   · match n with
     | 0 => exact .inr ⟨_, rfl, .outside hv⟩

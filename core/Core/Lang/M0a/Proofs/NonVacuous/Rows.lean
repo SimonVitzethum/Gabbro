@@ -43,6 +43,67 @@ def confinedIn (ds : List DeclLine) : Bool := ds.all fun d => match d with
   | .device _ c _ => (rowsIn ds).contains (32 * (busSide c % 2 ^ 64))
   | _ => true
 
+/-- The header of the text `p` is `ds`, and it names no channel open. -/
+structure HeadIs (ds : List DeclLine) (p : String) : Prop where
+  lines : declLines p = ds
+  rows : rowsOfText p = rowsIn ds
+  time : opensTiming p = false
+  freq : opensFrequency p = false
+
+theorem head_is {p : String} (hl : declLines p = ds) (h : closedIn ds = true) : HeadIs ds p := by
+  have hc : ∀ d ∈ ds, ∀ t, d ≠ .opens t := by
+    rintro d hd t rfl
+    exact Bool.false_ne_true (List.all_eq_true.mp h _ hd)
+  refine ⟨hl, ?_, ?_, ?_⟩
+  · unfold rowsOfText
+    rw [hl]
+    rfl
+  · unfold opensTiming
+    rw [hl]
+    refine List.any_eq_false.mpr fun d hd h => ?_
+    cases d <;> first | exact hc _ hd _ rfl | cases h
+  · unfold opensFrequency
+    rw [hl]
+    refine List.any_eq_false.mpr fun d hd h => ?_
+    cases d <;> first | exact hc _ hd _ rfl | cases h
+
+namespace HeadIs
+
+variable {p : String}
+
+theorem has (P : HeadIs ds p) {i : Nat} (h : (rowsIn ds).contains i = true) : i ∈ rowsOfText p := by
+  rw [P.rows]
+  exact List.contains_iff_mem.mp h
+
+theorem hasNot (P : HeadIs ds p) {i : Nat} (h : (rowsIn ds).contains i = false) : i ∉ rowsOfText p := by
+  rw [P.rows]
+  exact fun hi => Bool.false_ne_true (h.symm.trans (List.contains_iff_mem.mpr hi))
+
+/-- The host contract the header selects. -/
+theorem os (P : HeadIs ds p) {n : Nat} (h : ds.foldl (fun b d => match d with | .os n => n | _ => b) 0 = n) :
+    osOfText p = n := by
+  unfold osOfText
+  rw [P.lines]
+  exact h
+
+/-- An outside party of the text is a declared one or the bus side of a declared device. -/
+theorem party (P : HeadIs ds p) {c : Ctx} (h : (stage.decl p).outside c = true) :
+    (∃ k, .outside c k ∈ ds) ∨ ∃ dv c' ps, .device dv c' ps ∈ ds ∧ busSide c' = c := by
+  have h : (declLines p).any _ = true := h
+  rw [P.lines] at h
+  obtain ⟨d, hd, h⟩ := List.any_eq_true.mp h
+  cases d <;> first | cases h | skip
+  · exact .inl ⟨_, beq_iff_eq.mp h ▸ hd⟩
+  · exact .inr ⟨_, _, _, hd, beq_iff_eq.mp h⟩
+
+theorem outside (P : HeadIs ds p) (h : confinedIn ds = true) : ForcedOutside stage p := by
+  intro c hc
+  rcases P.party hc with ⟨k, hd⟩ | ⟨dv, c', ps, hd, rfl⟩
+  · exact P.has (List.all_eq_true.mp h _ hd)
+  · exact P.has (List.all_eq_true.mp h _ hd)
+
+end HeadIs
+
 /-- What makes a text a refused one for the pins of the rows. -/
 def pinOk (ds : List DeclLine) (ss : List Stmt) : Bool :=
   refOk ds ss && closedIn ds && ss.any fun s => !(stmtOperands s).isEmpty
@@ -62,34 +123,21 @@ theorem pin_of (h : pinOk ds ss = true) : Pin ds ss := by
   have h2 := Bool.and_eq_true_iff.mp h1.1
   obtain ⟨s, hs, h4⟩ := List.any_eq_true.mp h1.2
   have hl := (readable_of h2.1).declLines
-  have hc : ∀ d ∈ ds, ∀ t, d ≠ .opens t := by
-    rintro d hd t rfl
-    exact Bool.false_ne_true (List.all_eq_true.mp h2.2 _ hd)
-  refine ⟨h2.1, fun h => ?_, refText_well h2.1, hl, ?_, ?_, ?_⟩
-  · have h : accepts (refText ds ss) = true := h
-    rw [refText_refused h2.1 hs fun h5 => by rw [h5] at h4; cases h4] at h
-    cases h
-  · unfold rowsOfText
-    rw [hl]
-    rfl
-  · unfold opensTiming
-    rw [hl]
-    refine List.any_eq_false.mpr fun d hd h => ?_
-    cases d <;> first | exact hc _ hd _ rfl | cases h
-  · unfold opensFrequency
-    rw [hl]
-    refine List.any_eq_false.mpr fun d hd h => ?_
-    cases d <;> first | exact hc _ hd _ rfl | cases h
+  have H := head_is hl h2.2
+  refine ⟨h2.1, fun h => ?_, refText_well h2.1, hl, H.rows, H.time, H.freq⟩
+  have h : accepts (refText ds ss) = true := h
+  rw [refText_refused h2.1 hs fun h5 => by rw [h5] at h4; cases h4] at h
+  cases h
 
 namespace Pin
 
-theorem has (P : Pin ds ss) {i : Nat} (h : (rowsIn ds).contains i = true) : i ∈ rowsOfText (refText ds ss) := by
-  rw [P.rows]
-  exact List.contains_iff_mem.mp h
+theorem head (P : Pin ds ss) : HeadIs ds (refText ds ss) := ⟨P.lines, P.rows, P.time, P.freq⟩
 
-theorem hasNot (P : Pin ds ss) {i : Nat} (h : (rowsIn ds).contains i = false) : i ∉ rowsOfText (refText ds ss) := by
-  rw [P.rows]
-  exact fun hi => Bool.false_ne_true (h.symm.trans (List.contains_iff_mem.mpr hi))
+theorem has (P : Pin ds ss) {i : Nat} (h : (rowsIn ds).contains i = true) : i ∈ rowsOfText (refText ds ss) :=
+  P.head.has h
+
+theorem hasNot (P : Pin ds ss) {i : Nat} (h : (rowsIn ds).contains i = false) : i ∉ rowsOfText (refText ds ss) :=
+  P.head.hasNot h
 
 theorem timing (P : Pin ds ss) (h : (rowsIn ds).contains 5 = true) : TimingStated (refText ds ss) :=
   ⟨fun _ => P.time, fun _ => P.has h⟩
@@ -97,28 +145,13 @@ theorem timing (P : Pin ds ss) (h : (rowsIn ds).contains 5 = true) : TimingState
 theorem frequency (P : Pin ds ss) (h : (rowsIn ds).contains 37 = true) : FrequencyStated (refText ds ss) :=
   ⟨fun _ => P.freq, fun _ => P.has h⟩
 
-/-- The host contract the header selects. -/
 theorem os (P : Pin ds ss) {n : Nat} (h : ds.foldl (fun b d => match d with | .os n => n | _ => b) 0 = n) :
-    osOfText (refText ds ss) = n := by
-  unfold osOfText
-  rw [P.lines]
-  exact h
+    osOfText (refText ds ss) = n := P.head.os h
 
-/-- An outside party of the text is a declared one or the bus side of a declared device. -/
 theorem party (P : Pin ds ss) {c : Ctx} (h : (stage.decl (refText ds ss)).outside c = true) :
-    (∃ k, .outside c k ∈ ds) ∨ ∃ dv c' ps, .device dv c' ps ∈ ds ∧ busSide c' = c := by
-  have h : (declLines (refText ds ss)).any _ = true := h
-  rw [P.lines] at h
-  obtain ⟨d, hd, h⟩ := List.any_eq_true.mp h
-  cases d <;> first | cases h | skip
-  · exact .inl ⟨_, beq_iff_eq.mp h ▸ hd⟩
-  · exact .inr ⟨_, _, _, hd, beq_iff_eq.mp h⟩
+    (∃ k, .outside c k ∈ ds) ∨ ∃ dv c' ps, .device dv c' ps ∈ ds ∧ busSide c' = c := P.head.party h
 
-theorem outside (P : Pin ds ss) (h : confinedIn ds = true) : ForcedOutside stage (refText ds ss) := by
-  intro c hc
-  rcases P.party hc with ⟨k, hd⟩ | ⟨dv, c', ps, hd, rfl⟩
-  · exact P.has (List.all_eq_true.mp h _ hd)
-  · exact P.has (List.all_eq_true.mp h _ hd)
+theorem outside (P : Pin ds ss) (h : confinedIn ds = true) : ForcedOutside stage (refText ds ss) := P.head.outside h
 
 /-- No row bounds the duration of an instruction. -/
 theorem unbounded (P : Pin ds ss) (h : (rowsIn ds).all (fun i => i % 32 != 4) = true) (m : Nat) :

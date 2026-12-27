@@ -25,14 +25,61 @@ def spinTree : KCode := .set 0 (.lit 1) (.loop 0 .done .done)
 
 theorem spin_named : namedOk spinDecls spinTree = true := rfl
 
-/-- The text, as far as its runs need it. -/
-abbrev Spins (p : String) : Prop := Speaks spinDecls spinTree p
+/-- The text with the header `ds`, as far as its runs need it. -/
+abbrev Spins (ds : List DeclLine) (p : String) : Prop := Speaks ds spinTree p
 
-theorem spins : Spins (namedText spinDecls spinTree spin_named) := named_speaks _
+theorem spins : Spins spinDecls (namedText spinDecls spinTree spin_named) := named_speaks _
 
 namespace Spins
 
-variable {p : String} (T : Spins p)
+section spun
+
+variable {ds : List DeclLine} {p : String} (T : Spins ds p)
+
+include T
+
+theorem runs {hw : S.SHw} {tr : S.STrace} (h : S.Runs (stage.simage p) (textHost p) hw tr) (hf : S.faultsIn tr = 0) :
+    S.RunsWithin (stage.simage p) (textHost p) hw tr := by
+  refine ⟨h, fun k pt h => ?_⟩
+  rw [hf]
+  exact Nat.zero_le _
+
+theorem call : (stage.simage p).code 27 = some .syscall := (T.at_line rfl).1
+
+/-- Within one step the first thread does nothing the outside sees. -/
+theorem share_broken {hw : S.SHw} (hs : (stage.simage p).decl.share 0 = some 1)
+    (hd : (stage.simage p).decl.domain0 0 = 0) : ¬ S.SharesKept (stage.simage p) (textHost p) hw := by
+  intro h
+  have h1 := h.1 [] _ 0 _ 0 1 (.nil _)
+    (T.runs (runs_inner (.nil _) rfl) rfl) rfl rfl List.not_mem_nil
+    hs (.inr ⟨fun _ _ h => absurd h (Nat.not_lt_zero _), 0, T.starts, hd⟩)
+  have h0 := T.at_line (a := 0) rfl
+  rcases h1 with ⟨t, ht, _, hc, _⟩ | ⟨tr, s', m, hr, _, hl, _, _, _, hm, ha⟩
+  · cases ht
+    cases h0.1.symm.trans hc
+  · match tr, m, hr, hl, hm with
+    | [], _, _, _, hm => exact absurd hm (Nat.not_lt_zero _)
+    | _ :: _ :: _, _, _, hl, _ => exact absurd hl (by simp only [List.length_cons]; omega)
+    | [(_, e)], 0, hr, _, _ =>
+      rcases ha with ⟨n, args, r, ps, he, _⟩ | ⟨t, o, _, ht, ho, _⟩
+      · obtain rfl : e = .call 0 n args r ps := he
+        cases hr with
+        | cons h _ =>
+          cases h with
+          | call ht _ hc =>
+            cases ht
+            cases h0.1.symm.trans hc
+      · cases hr with
+        | cons h _ =>
+          cases ht
+          cases h0.2.symm.trans ho
+    | [_], _ + 1, _, _, hm => exact absurd hm (by simp only [List.length_cons, List.length_nil]; omega)
+
+end spun
+
+section header
+
+variable {p : String} (T : Spins spinDecls p)
 
 include T
 
@@ -79,41 +126,10 @@ theorem domain : (stage.simage p).decl.domain0 0 = 0 := by
   rw [T.lines, headOfText, List.map_eq_nil_iff.mp T.alone]
   rfl
 
-theorem runs {hw : S.SHw} {tr : S.STrace} (h : S.Runs (stage.simage p) (textHost p) hw tr) (hf : S.faultsIn tr = 0) :
-    S.RunsWithin (stage.simage p) (textHost p) hw tr := by
-  refine ⟨h, fun k pt h => ?_⟩
-  rw [hf]
-  exact Nat.zero_le _
+theorem no_share : WRefuted 8 :=
+  T.refuted false false false false false nofun (T.share_broken T.share T.domain)
 
-theorem call : (stage.simage p).code 27 = some .syscall := (T.at_line rfl).1
-
-/-- Within one step the first thread does nothing the outside sees. -/
-theorem no_share : WRefuted 8 := by
-  refine T.refuted false false false false false nofun fun h => ?_
-  have h1 := (show S.SharesKept _ _ _ from h).1 [] _ 0 _ 0 1 (.nil _)
-    (T.runs (runs_inner (.nil _) rfl) rfl) rfl rfl List.not_mem_nil
-    T.share (.inr ⟨fun _ _ h => absurd h (Nat.not_lt_zero _), 0, T.starts, T.domain⟩)
-  have h0 := T.at_line (a := 0) rfl
-  rcases h1 with ⟨t, ht, _, hc, _⟩ | ⟨tr, s', m, hr, _, hl, _, _, _, hm, ha⟩
-  · cases ht
-    cases h0.1.symm.trans hc
-  · match tr, m, hr, hl, hm with
-    | [], _, _, _, hm => exact absurd hm (Nat.not_lt_zero _)
-    | _ :: _ :: _, _, _, hl, _ => exact absurd hl (by simp only [List.length_cons]; omega)
-    | [(_, e)], 0, hr, _, _ =>
-      rcases ha with ⟨n, args, r, ps, he, _⟩ | ⟨t, o, _, ht, ho, _⟩
-      · obtain rfl : e = .call 0 n args r ps := he
-        cases hr with
-        | cons h _ =>
-          cases h with
-          | call ht _ hc =>
-            cases ht
-            cases h0.1.symm.trans hc
-      · cases hr with
-        | cons h _ =>
-          cases ht
-          cases h0.2.symm.trans ho
-    | [_], _ + 1, _, _, hm => exact absurd hm (by simp only [List.length_cons, List.length_nil]; omega)
+end header
 
 end Spins
 
