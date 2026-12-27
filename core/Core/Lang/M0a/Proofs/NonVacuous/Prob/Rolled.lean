@@ -94,7 +94,7 @@ theorem countOff_cons {k n : Nat} (h : k < n) : countOff e k n = (k, e k) :: cou
   unfold countOff
   rw [show n - k = (n - (k + 1)) + 1 by omega, List.range'_succ, List.map_cons]
 
-theorem mem_numbered {n : Nat} {p : Nat × Ev} (h : p ∈ countOff e 0 n) : p.1 < n ∧ p.2 = e p.1 := by
+theorem mem_countOff {n : Nat} {p : Nat × Ev} (h : p ∈ countOff e 0 n) : p.1 < n ∧ p.2 = e p.1 := by
   obtain ⟨i, h1, rfl⟩ := List.mem_map.mp h
   exact ⟨by have := (List.mem_range'_1.mp h1).2; omega, rfl⟩
 
@@ -111,7 +111,7 @@ theorem rolled_events (n : Nat) : (rolled ds e n).EventsOf 0 (countOff e 0 n) :=
   refine ⟨fun i d h _ => ?_, fun p hp => ?_, ?_⟩
   · obtain ⟨h1, rfl⟩ := rolled_event h
     exact List.mem_map.mpr ⟨i, List.mem_range'_1.mpr ⟨Nat.zero_le _, by omega⟩, rfl⟩
-  · obtain ⟨h1, h2⟩ := mem_numbered hp
+  · obtain ⟨h1, h2⟩ := mem_countOff hp
     obtain ⟨h3, h4, -⟩ := talks_own hT (i := p.1)
     rw [h2]
     exact ⟨rolled_at h1, .inl ⟨h3, h4⟩⟩
