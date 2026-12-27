@@ -32,7 +32,7 @@ theorem calm_own (p : String) (f : Bool) : OwnHw (calmHw p f) := ⟨rfl, rfl, rf
 variable {ds : List DeclLine} {p : String}
 
 /-- An image has no instruction behind its code. -/
-theorem image_short (M : CodeModel) {n : Nat} (hl : (M.srules.code p).length ≤ n) (i : Nat)
+theorem code_short (M : CodeModel) {n : Nat} (hl : (M.srules.code p).length ≤ n) (i : Nat)
     (h : ((M.simage p).code i).isSome) : i < n := by
   obtain ⟨x, h⟩ := Option.isSome_iff_exists.mp h
   obtain ⟨y, h, _⟩ := Option.map_eq_some_iff.mp h
@@ -40,7 +40,7 @@ theorem image_short (M : CodeModel) {n : Nat} (hl : (M.srules.code p).length ≤
 
 theorem calm_ok (H : HeadIs ds p) (h : rowsOk ds = true) (hl : (stage.srules.code p).length ≤ 2 ^ 32) (f : Bool)
     (hf : f = true → ((rowsIn ds).all fun i => i % 32 != 3) = true) : stage.hwOkS p (calmHw p f) := by
-  have hc := image_short stage hl
+  have hc := code_short stage hl
   have r : ∀ i ∈ rowsOfText p, (catalogue i).holds
       { goodHw keyedHw false (fun _ => 0) (fun _ => 0) with faults := f } := fun i hi => by
     have hi' := goodHw_row keyedHw_ok false (fun _ => 0) (fun _ => 0) (H.kept h i hi).1

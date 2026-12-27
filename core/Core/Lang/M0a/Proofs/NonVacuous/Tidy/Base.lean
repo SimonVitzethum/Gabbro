@@ -111,9 +111,10 @@ structure Trodden (img : S.SImage) (tr : S.STrace) (ms : List Foot) : Prop where
   plain : ∀ q ∈ tr, plainEv q.2 = true
   told : ∀ q ∈ tr, ∃ t, q.1.threads 0 = some t ∧ t.entry = (0, 0)
 
-/-- The first thread stands in `s` with nothing buffered and the memory `m`, after the run `tr` of the text's image. -/
-structure Stance (p : String) (tr : S.STrace) (s : S.SState) (m : Cells) (t : S.Thread) : Prop where
-  run : S.SRun (stage.simage p) (textHost p) tidyHw (S.SState.start (textHost p)) tr s
+/-- The first thread stands in `s` with nothing buffered and the memory `m`, after the run `tr` of the text's image from
+    the state `o`. -/
+structure StanceFrom (o : S.SState) (p : String) (tr : S.STrace) (s : S.SState) (m : Cells) (t : S.Thread) : Prop where
+  run : S.SRun (stage.simage p) (textHost p) tidyHw o tr s
   first : s.threads 0 = some t
   runs : t.done = false
   awake : t.blocked = false
@@ -123,6 +124,10 @@ structure Stance (p : String) (tr : S.STrace) (s : S.SState) (m : Cells) (t : S.
   mem : s.mem = (Cells.bytes m)
   still : s.flushing = []
   alone : ∀ j, s.threads (j + 1) = none
+
+/-- The same after a run from the start. -/
+abbrev Stance (p : String) : S.STrace → S.SState → Cells → S.Thread → Prop :=
+  StanceFrom (S.SState.start (textHost p)) p
 
 theorem Trodden.append {img : S.SImage} {tr tr' : S.STrace} {ms ms' : List Foot} (h : Trodden img tr ms)
     (h' : Trodden img tr' ms') : Trodden img (tr ++ tr') (ms ++ ms') :=
@@ -138,7 +143,7 @@ theorem Trodden.one {img : S.SImage} {q : S.SState × S.SEv} {m : Option S.SOpV}
 section walk
 
 variable {ds : List DeclLine} {k : KCode} {p : String} {tr : S.STrace} {s : S.SState} {m m' : Cells}
-  {t u : S.Thread} {v : Nat}
+  {t u : S.Thread} {v : Nat} {s₀ : S.SState}
 
 /-- The first thread at the start. -/
 def begun : S.Thread := S.Thread.start (fun _ => 0) ⟨false, false, false, false, false, false⟩
@@ -154,11 +159,11 @@ theorem start_mem (p : String) : (S.SState.start (textHost p)).mem = (Cells.byte
 theorem stance_start (p : String) : Stance p [] (S.SState.start (textHost p)) blankM begun :=
   ⟨.nil _, rfl, rfl, rfl, rfl, rfl, rfl, start_mem p, rfl, fun _ => rfl⟩
 
-theorem Stance.on (H : Stance p tr s m t) : On s t t.rip :=
+theorem StanceFrom.on (H : StanceFrom s₀ p tr s m t) : On s t t.rip :=
   ⟨H.first, H.runs, H.awake, rfl, H.quiet, by rw [H.dry]; exact Nat.zero_le _⟩
 
 /-- One instruction, with at most one store left to drain. -/
-theorem Stance.exec (H : Stance p tr s m t) {i : S.SInstr} (hc : (stage.simage p).code t.rip = some i)
+theorem StanceFrom.exec (H : StanceFrom s₀ p tr s m t) {i : S.SInstr} (hc : (stage.simage p).code t.rip = some i)
     (he : i.encodable = true) (hx : S.Exec tidyHw s.starts s.mem t i u (Cells.bytes m')) (h1 : u.done = t.done)
     (h2 : u.blocked = t.blocked) (h3 : u.buf.length ≤ 1) (h4 : u.entry = t.entry) :
     ∃ s', S.SStep (stage.simage p).code (textHost p) tidyHw s (.exec 0 t.rip) s' ∧ s'.threads 0 = some u ∧
@@ -182,25 +187,25 @@ theorem op_call_one {img : S.SImage} {n r : Nat} {as : List Nat} {ps : List S.Pe
   rfl
 
 /-- One instruction that leaves the buffer empty. -/
-theorem Stance.goes (H : Stance p tr s m t) {i : S.SInstr} (hc : (stage.simage p).code t.rip = some i)
+theorem StanceFrom.goes (H : StanceFrom s₀ p tr s m t) {i : S.SInstr} (hc : (stage.simage p).code t.rip = some i)
     (he : i.encodable = true) (hx : S.Exec tidyHw s.starts s.mem t i u (Cells.bytes m')) (h1 : u.done = t.done)
     (h2 : u.blocked = t.blocked) (h3 : u.buf = []) (h4 : u.entry = t.entry) :
     ∃ s', Trodden (stage.simage p) [(s, .exec 0 t.rip)]
         [(.exec 0 t.rip, ((stage.simage p).ann t.rip).map (S.SOp.read t))] ∧
-      Stance p (tr ++ [(s, .exec 0 t.rip)]) s' m' u := by
+      StanceFrom s₀ p (tr ++ [(s, .exec 0 t.rip)]) s' m' u := by
   obtain ⟨s', hs, h5, h6, h7, h8, h9⟩ := H.exec hc he hx h1 h2 (by rw [h3]; exact Nat.zero_le _) h4
   exact ⟨s', .one (op_exec_one H.first) rfl H.first H.home, ⟨H.run.append (.cons hs (.nil _)), h5,
     h1.trans H.runs, h2.trans H.awake,
     h6, h3, h4.trans H.home, h7, h8, h9⟩⟩
 
 /-- A store with its drain. -/
-theorem Stance.stores (H : Stance p tr s m t) {o : S.Mem} {r : S.GReg}
+theorem StanceFrom.stores (H : StanceFrom s₀ p tr s m t) {o : S.Mem} {r : S.GReg}
     (hc : (stage.simage p).code t.rip = some (.store o r)) (he : (S.SInstr.store o r).encodable = true)
     (h8 : t.addr o % 8 = 0) :
     ∃ s' s'', Trodden (stage.simage p) [(s, .exec 0 t.rip), (s', .drain 0 ⟨t.addr o, S.bytesOf (t.reg r)⟩)]
         [(.exec 0 t.rip, ((stage.simage p).ann t.rip).map (S.SOp.read t)),
           (.drain 0 ⟨t.addr o, S.bytesOf (t.reg r)⟩, none)] ∧
-      Stance p (tr ++ [(s, .exec 0 t.rip), (s', .drain 0 ⟨t.addr o, S.bytesOf (t.reg r)⟩)]) s''
+      StanceFrom s₀ p (tr ++ [(s, .exec 0 t.rip), (s', .drain 0 ⟨t.addr o, S.bytesOf (t.reg r)⟩)]) s''
         ((t.addr o / 8, t.reg r) :: m) { t.next with buf := [] } := by
   have hb : t.buf ++ [(⟨t.addr o, S.bytesOf (t.reg r)⟩ : S.Pending)] = [⟨t.addr o, S.bytesOf (t.reg r)⟩] := by
     rw [H.dry, List.nil_append]
@@ -277,11 +282,11 @@ theorem answers_host {r : Nat} {h : S.HostHist} {w : S.Bytes} {l : List (Nat × 
       · cases ha
 
 /-- A call the host answers at once. -/
-theorem Stance.asks (H : Stance p tr s m t) (hc : (stage.simage p).code t.rip = some .syscall) {r : Nat}
+theorem StanceFrom.asks (H : StanceFrom s₀ p tr s m t) (hc : (stage.simage p).code t.rip = some .syscall) {r : Nat}
     (hv : v < 2 ^ 64) (ha : answerI v t = some r) :
     ∃ s', Trodden (stage.simage p) [(s, .call 0 (t.reg .rax) t.args r [])]
         [(.call 0 (t.reg .rax) t.args r [], ((stage.simage p).ann t.rip).map (S.SOp.read t))] ∧
-      Stance p (tr ++ [(s, .call 0 (t.reg .rax) t.args r [])]) s' m (asked t r) := by
+      StanceFrom s₀ p (tr ++ [(s, .call 0 (t.reg .rax) t.args r [])]) s' m (asked t r) := by
   obtain ⟨h1, h2⟩ := answers_host (p := p) (h := s.hist) (w := t.view s.mem) (l := s.mapped) hv ha
   have hs := H.on.answered hc (hw := tidyHw) rfl (by omega) (by omega) (by omega) (by omega) h2
   have e1 : (textHost p).maps (t.reg .rax) t.args r = none := if_neg (by omega)
@@ -302,10 +307,11 @@ theorem Stance.asks (H : Stance p tr s m t) (hc : (stage.simage p).code t.rip = 
     r1.trans H.quiet, rfl, H.home, r2.trans H.mem, r3.trans H.still, r5⟩⟩
 
 /-- The call that ends the thread. -/
-theorem Stance.leaves (H : Stance p tr s m t) (hc : (stage.simage p).code t.rip = some .syscall) (hn : t.reg .rax = 4) :
+theorem StanceFrom.leaves (H : StanceFrom s₀ p tr s m t) (hc : (stage.simage p).code t.rip = some .syscall)
+    (hn : t.reg .rax = 4) :
     ∃ s' u, Trodden (stage.simage p) [(s, .call 0 4 t.args 0 [])]
         [(.call 0 4 t.args 0 [], ((stage.simage p).ann t.rip).map (S.SOp.read t))] ∧
-      S.SRun (stage.simage p) (textHost p) tidyHw (S.SState.start (textHost p)) (tr ++ [(s, .call 0 4 t.args 0 [])])
+      S.SRun (stage.simage p) (textHost p) tidyHw s₀ (tr ++ [(s, .call 0 4 t.args 0 [])])
         s' ∧
       s'.threads 0 = some u ∧ u.done = true := by
   have hs := H.on.answered hc (hw := tidyHw) hn (by omega) (by omega) (by omega) (by omega) (r := 0) (ps := [])
@@ -316,16 +322,16 @@ theorem Stance.leaves (H : Stance p tr s m t) (hc : (stage.simage p).code t.rip 
   exact ⟨_, _, .one (op_call_one H.first) rfl H.first H.home, H.run.append (.cons hs (.nil _)), r4,
     show decide (t.reg .rax = 4) = true from by rw [hn]; rfl⟩
 
-theorem Stance.pace (H : Stance p tr s m t) {i : S.SInstr} (hc : (stage.simage p).code t.rip = some i)
+theorem StanceFrom.pace (H : StanceFrom s₀ p tr s m t) {i : S.SInstr} (hc : (stage.simage p).code t.rip = some i)
     (he : i.encodable = true) (hv : v < 2 ^ 64) {x : List Foot}
     (hx : paceI v m (((stage.simage p).ann t.rip).map (S.SOp.read t)) i t = some (u, m', x))
     (h8 : squareI i t = true) : ∃ tr' s', Trodden (stage.simage p) tr' x ∧
-      Stance p (tr ++ tr') s' m' u := by
+      StanceFrom s₀ p (tr ++ tr') s' m' u := by
   generalize hm : ((stage.simage p).ann t.rip).map (S.SOp.read t) = o at hx
   have go : x = [(.exec 0 t.rip, o)] → S.Exec tidyHw s.starts s.mem t i u (Cells.bytes m') →
       u.done = t.done → u.blocked = t.blocked → u.buf = t.buf →
       u.entry = t.entry → ∃ tr' s', Trodden (stage.simage p) tr' x ∧
-        Stance p (tr ++ tr') s' m' u := fun h0 h h1 h2 h3 h4 => by
+        StanceFrom s₀ p (tr ++ tr') s' m' u := fun h0 h h1 h2 h3 h4 => by
     subst h0
     obtain ⟨s', T, G⟩ := H.goes hc he h h1 h2 (h3.trans H.dry) h4
     rw [hm] at T
@@ -390,9 +396,9 @@ def Leads (k : KCode) (p : String) : Prop := ∀ (a : Nat) (i : S.SInstr) (o : O
   (KCode.whole.image k)[a]? = some (i, o) → (stage.simage p).code a = some i ∧ (stage.simage p).ann a = o
 
 /-- The run the walk computes. -/
-theorem Stance.walk (T : Leads k p) (hv : v < 2 ^ 64) (n : Nat) (H : Stance p tr s m t) {x : List Foot}
+theorem StanceFrom.walk (T : Leads k p) (hv : v < 2 ^ 64) (n : Nat) (H : StanceFrom s₀ p tr s m t) {x : List Foot}
     (h : walkC v (KCode.whole.image k) n m t = some (u, m', x, true)) :
-    ∃ tr' s', Trodden (stage.simage p) tr' x ∧ Stance p (tr ++ tr') s' m' u := by
+    ∃ tr' s', Trodden (stage.simage p) tr' x ∧ StanceFrom s₀ p (tr ++ tr') s' m' u := by
   induction n generalizing tr s m t x with
   | zero =>
     cases h

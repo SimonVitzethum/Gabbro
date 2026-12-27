@@ -80,14 +80,17 @@ theorem calls {n : Nat} (hn : n < 2 ^ 64) (h0 : n ≠ 0) (h3 : n ≠ 3) (h8 : n 
     (.cons ((U.pulled .rax n 27).answered T.call (caller_rax p hn) h0 h3 h8 h11 (h _ _ _ _)) (.nil _))) rfl) rfl
 
 /-- The outside does not know the call `20`. -/
-theorem no_effect : WRefuted 11 := by
-  refine T.refuted false false false true false nofun fun h => ?_
-  have h1 := (show S.EffectsFaithful _ _ _ from h) _
+theorem effect_broken :
+    ¬ S.EffectsFaithful (stage.simage p) (textHost p) (someHw false false false true false) := by
+  intro h
+  have h1 := h _
     (T.calls (n := 20) (small_word (Nat.le_of_ble_eq_true rfl)) (by omega) (by omega) (by omega) (by omega) (r := 0)
       (ps := []) fun _ _ _ _ => ⟨rfl, rfl⟩) 2 _ 0 20 _ 0 [] rfl
   rcases image_io p with hi | hi <;> rw [hi] at h1 <;>
     rcases h1 with h | h | h | h | h | h | h | h | h | h | h | ⟨_, h⟩ <;>
     first | (rcases h with h | h <;> cases h; done) | cases h
+
+theorem no_effect : WRefuted 11 := T.refuted false false false true false nofun T.effect_broken
 
 open Classical in
 /-- What a run with an unknown call is told does not depend on its number. -/
