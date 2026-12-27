@@ -312,6 +312,17 @@ theorem leak_env (v : Nat) : S.envIn (stage.simage p) true 0 (leak p v) = [] := 
     rfl
   | 1, _ => rfl
 
+/-- At the start memory is zero. -/
+theorem starts_zero : Zeroed (S.SState.start (textHost p)) := by
+  refine ⟨fun x => if_neg fun h => ?_, fun j t ht => ?_⟩
+  · rw [show (textHost p).persistent x = false from T.keeps_nothing x] at h
+    cases h
+  · change (if j = 0 then _ else none) = some t at ht
+    split at ht
+    · cases ht
+      rfl
+    · cases ht
+
 /-- A run of the text in which every party that may know a secret writes zero, and no other party writes, reads zero. -/
 theorem reads_zero {hw hw' : S.SHw} (C : OwnHw hw) (hf : hw.faults = false) {tr : S.STrace}
     (hr : S.Runs (stage.simage p) (textHost p) hw tr)
@@ -320,15 +331,8 @@ theorem reads_zero {hw hw' : S.SHw} (C : OwnHw hw) (hf : hw.faults = false) {tr 
     (h : S.SObs.partyLoad q a v n ∈ S.observations (stage.simage p) hw' 0 tr) : v = 0 := by
   obtain ⟨s', hs⟩ := hr.1
   obtain ⟨i, s, hi, rfl⟩ := party_read h
-  refine (zeroed_run T.stores_nothing T.keeps_nothing hs ⟨fun x => if_neg fun h => ?_, fun j t ht => ?_⟩
-    (fun q hq => ?_) _ (List.mem_of_getElem? hi)).mem a
-  · rw [show (textHost p).persistent x = false from T.keeps_nothing x] at h
-    cases h
-  · change (if j = 0 then _ else none) = some t at ht
-    split at ht
-    · cases ht
-      rfl
-    · cases ht
+  refine (zeroed_run T.stores_nothing T.keeps_nothing hs T.starts_zero (fun q hq => ?_) _
+    (List.mem_of_getElem? hi)).mem a
   · obtain ⟨j, hj⟩ := List.getElem?_of_mem hq
     obtain ⟨s, e⟩ := q
     obtain ⟨s'', hx⟩ := step_of hs j s e hj

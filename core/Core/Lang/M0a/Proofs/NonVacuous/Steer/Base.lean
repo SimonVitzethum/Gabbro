@@ -50,15 +50,15 @@ theorem On.put {t' : S.Thread} {b : Nat} (U : On s t a) (h1 : t'.done = t.done) 
 theorem on_start (os : S.Os) : On (S.SState.start os) (S.Thread.start os.startRegs os.startFlags) 0 :=
   ⟨rfl, rfl, rfl, rfl, rfl, Nat.zero_le _⟩
 
-theorem On.jump (U : On s t a) (r : S.GReg) {v b : Nat} (hv : v < 2 ^ 64) (hb : b < 2 ^ 64) :
-    S.SStep img.code os looseHw s (.glitchPc 0 r v b flat) (putT s (jumped t r v b)) :=
+theorem On.jump {cr fa un re : Bool} (U : On s t a) (r : S.GReg) {v b : Nat} (hv : v < 2 ^ 64) (hb : b < 2 ^ 64) :
+    S.SStep img.code os (someHw cr fa true un re) s (.glitchPc 0 r v b flat) (putT s (jumped t r v b)) :=
   .glitchPc (.inl rfl) hv hb U.first U.runs U.awake U.calm
 
 theorem On.jumped (U : On s t a) (r : S.GReg) (v b : Nat) : On (putT s (jumped t r v b)) (jumped t r v b) b :=
   U.put rfl rfl rfl U.room
 
-theorem On.turn (U : On s t a) (r : S.GReg) {v : Nat} (hv : v < 2 ^ 64) :
-    S.SStep img.code os looseHw s (.glitch 0 r v) (putT s (t.set r v)) :=
+theorem On.turn {cr fa un re : Bool} (U : On s t a) (r : S.GReg) {v : Nat} (hv : v < 2 ^ 64) :
+    S.SStep img.code os (someHw cr fa true un re) s (.glitch 0 r v) (putT s (t.set r v)) :=
   .glitch (.inl rfl) hv U.first U.runs U.awake U.calm
 
 theorem On.turned (U : On s t a) (r : S.GReg) (v : Nat) : On (putT s (t.set r v)) (t.set r v) a :=
