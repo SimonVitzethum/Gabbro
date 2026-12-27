@@ -65,7 +65,7 @@ def struck (p : String) : S.SState :=
 
 namespace Spins
 
-variable {p : String} (T : Spins p)
+variable {p : String} (T : Spins spinDecls p)
 
 include T
 

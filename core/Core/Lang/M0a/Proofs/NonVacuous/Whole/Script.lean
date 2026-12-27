@@ -175,18 +175,21 @@ def spill (p : String) (v : Nat) : Nat → S.SChoice
 
 namespace Spins
 
-variable {p : String} (T : Spins p)
+section bound
+
+variable {ds : List DeclLine} {p : String} (T : Spins ds p)
 
 include T
 
 /-- The text expects no step and takes one. -/
-theorem no_bound : WRefuted 3 := by
-  refine T.refuted false false false false false nofun fun h => ?_
+theorem bound_broken {hw : S.SHw} (hl : hw.bufLimit = some 7) (he : (stage.simage p).decl.expected 0 = some 0) :
+    ¬ S.ProbGuaranteesS (stage.simage p) (textHost p) hw := by
+  intro h
   have h0 := (T.at_line (a := 0) rfl).1
-  have hs := (on_start (textHost p)).ran (os := textHost p) (hw := someHw false false false false false) rfl h0 rfl
+  have hs := (on_start (textHost p)).ran (os := textHost p) (hw := hw) hl h0 rfl
     (.movRI _ _) rfl rfl
   generalize putT _ _ = s at hs
-  have F : Scripted (stage.simage p) (textHost p) (someHw false false false false false) (once₁ s) := by
+  have F : Scripted (stage.simage p) (textHost p) hw (once₁ s) := by
     refine ⟨fun n k m args r ps h => ?_, fun n => ?_⟩
     · match n with
       | 0 | _ + 1 => cases h
@@ -202,12 +205,12 @@ theorem no_bound : WRefuted 3 := by
       match j with
       | 0 => exact (Option.some.inj hj).symm
       | _ + 1 => cases hj
-  have h1 := ((show S.ProbGuaranteesS _ _ _ from h).2 _ (F.valid fun n =>
+  have h1 := (h.2 _ (F.valid fun n =>
       ⟨fun _ _ _ _ _ h => (nomatch ev (List.mem_of_getElem? h)),
       fun _ _ _ _ h => (nomatch ev (List.mem_of_getElem? h))⟩)
     F.once fun h hr k pt _ => by
       rw [F.reached hr, unfaulted fun q hq a v e => by rw [ev hq] at e; cases e]
-      exact Nat.zero_le _).2.2.1 0 0 T.expected 1
+      exact Nat.zero_le _).2.2.1 0 0 he 1
   have h2 := F.exp (fun h => (S.stepsOfS (stage.simage p) (textHost p) 0 (S.beforeHwS h) : ℚ)) 1 0
   have h3 : S.stepsOfS (stage.simage p) (textHost p) 0 (S.beforeHwS (played₁ (once₁ s) (0 + 1))) = 1 := by
     show ([0].filter fun _ => (stage.simage p).decl.ctxOf (0, 0) == some 0).length = 1
@@ -215,6 +218,14 @@ theorem no_bound : WRefuted 3 := by
     rfl
   rw [h3] at h2
   exact absurd (Nat.cast_le.mp (h2.symm.le.trans h1)) (Nat.not_le.mpr Nat.one_pos)
+
+end bound
+
+variable {p : String} (T : Spins spinDecls p)
+
+include T
+
+theorem no_bound : WRefuted 3 := T.refuted false false false false false nofun (T.bound_broken rfl T.expected)
 
 /-- What the parties do in the script. -/
 theorem spill_event {n : Nat} {v : Nat} {e : S.SEv} (h : (spill p v n).1 = some e) :

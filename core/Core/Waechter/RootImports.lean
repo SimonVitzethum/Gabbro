@@ -130,3 +130,4 @@ public import Core.Trusted.Proofs.Platform.S.Whole.Apart.Look
 public import Core.Trusted.Proofs.Platform.S.Whole.Apart.Hidden
 public import Core.Lang.M0a.Proofs.NonVacuous.Buffered.Party
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.All
+public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Calm.Base

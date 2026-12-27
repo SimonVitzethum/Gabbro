@@ -182,7 +182,7 @@ theorem behaviour_thread {img : S.SImage} {tr : S.STrace} {c : Nat} {b : _} (h :
 
 namespace Spins
 
-variable {p : String} (T : Spins p)
+variable {p : String} (T : Spins spinDecls p)
 
 include T
 

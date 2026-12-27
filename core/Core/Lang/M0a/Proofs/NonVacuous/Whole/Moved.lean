@@ -55,7 +55,7 @@ theorem image_io (p : String) : (stage.simage p).io = S.genericContract.io ∨
 
 namespace Spins
 
-variable {p : String} (T : Spins p)
+variable {p : String} (T : Spins spinDecls p)
 
 /-- The first thread where an undeclared party moved it: at the call `n`. -/
 def caller (p : String) (n : Nat) : S.Thread := pulled (first p) .rax n 27
