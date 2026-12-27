@@ -91,8 +91,9 @@ theorem On.load (U : On s t a) {d : S.GReg} {o : S.Mem} (hc : img.code a = some 
 def stored (t : S.Thread) (o : S.Mem) (r : S.GReg) : S.Thread :=
   { t.next with buf := t.buf ++ [⟨t.addr o, S.bytesOf (t.reg r)⟩] }
 
-theorem On.store (U : On s t a) {r : S.GReg} {o : S.Mem} (hc : img.code a = some (.store o r))
-    (he : o.encodable = true) : S.SStep img.code os looseHw s (.exec 0 a) (putT s (stored t o r)) := by
+theorem On.store {cr fa cp un re : Bool} (U : On s t a) {r : S.GReg} {o : S.Mem} (hc : img.code a = some (.store o r))
+    (he : o.encodable = true) :
+    S.SStep img.code os (someHw cr fa cp un re) s (.exec 0 a) (putT s (stored t o r)) := by
   obtain rfl := U.place
   refine .exec U.first U.runs U.awake hc he (.store o r) (fun _ => room_fits ?_) nofun nofun U.calm
   show (t.buf ++ [_]).length ≤ 8
