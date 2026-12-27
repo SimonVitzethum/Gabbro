@@ -107,5 +107,5 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Pins
 public import Core.Lang.M0a.Proofs.NonVacuous.Ill
 public import Core.Lang.M0a.Proofs.NonVacuous.HardA
 public import Core.Lang.M0a.Proofs.NonVacuous.HardS2
-public import Core.Lang.M0a.Proofs.NonVacuous.Steer.Text
+public import Core.Lang.M0a.Proofs.NonVacuous.Open
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.All

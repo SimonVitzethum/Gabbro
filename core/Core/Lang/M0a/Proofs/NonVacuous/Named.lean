@@ -54,20 +54,23 @@ theorem named_text : namedText ds k h = coreText (namedHead ds (named_printable 
   unfold namedText
   rfl
 
-theorem named_reads : Reads (namedText ds k h) ds (namedLength ds k) := by
-  have hh := named_ne h
-  have hl : (namedHead ds (named_printable h)).length = ds.length := by
+/-- What a text of the declarations and any tree says of itself. -/
+theorem head_reads {ds : List DeclLine} {hd : ∀ d ∈ ds, DeclPrintable d} (hh : namedHead ds hd ≠ []) (k : KCode) :
+    Reads (coreText (namedHead ds hd) k) ds (ds.length + k.lines.length) := by
+  have hl : (namedHead ds hd).length = ds.length := by
     rw [namedHead, List.length_map, List.length_attach]
-  rw [named_text h]
   refine ⟨?_, ?_, ?_, ?_⟩
   · rw [declsOf_core hh, named_decls]
   · rw [headerLen_core hh, hl]
   · rw [rawLines_core hh, coreLines, List.length_append, List.length_map, List.length_map, hl]
-    rfl
   · rw [pieces_core hh, dropWhile_core]
     intro line hl
     obtain ⟨l, _, rfl⟩ := List.mem_map.mp hl
     exact declareLine_text l
+
+theorem named_reads : Reads (namedText ds k h) ds (namedLength ds k) := by
+  rw [named_text h]
+  exact head_reads (named_ne h) k.whole
 
 theorem named_entries : entriesOfText (namedText ds k h) = [] := by
   rw [entriesOfText, families_eq, (named_reads h).declLines, List.isEmpty_iff.mp (Bool.and_eq_true_iff.mp h).2]
