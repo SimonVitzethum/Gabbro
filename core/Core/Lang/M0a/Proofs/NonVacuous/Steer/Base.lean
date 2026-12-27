@@ -211,8 +211,8 @@ theorem SRefuted.of_run {p : String} (L : Driven p) {tr : S.STrace} {s : S.SStat
   exact runs_list G H j
 
 /-- No step of a party outside. -/
-theorem inner_keeps {tr : S.STrace} {img : S.SImage} (hi : (tr.all fun q => innerEv q.2) = true) :
-    S.OutsideKeeps tr img looseHw looseHw.confined := by
+theorem inner_keeps {tr : S.STrace} {img : S.SImage} {hw : S.SHw} (hi : (tr.all fun q => innerEv q.2) = true) :
+    S.OutsideKeeps tr img hw hw.confined := by
   have hn : ∀ {i : Nat} {s : S.SState} {e : S.SEv}, tr[i]? = some (s, e) → innerEv e = true := fun hj =>
     List.all_eq_true.mp hi _ (List.mem_of_getElem? hj)
   exact ⟨fun _ _ _ _ _ hj => Bool.noConfusion (hn hj), fun _ _ _ _ hj => Bool.noConfusion (hn hj)⟩

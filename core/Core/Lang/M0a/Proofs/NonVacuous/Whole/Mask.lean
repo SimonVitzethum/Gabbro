@@ -80,7 +80,7 @@ theorem tells : ∃ r ps, S.RunsWithin (stage.simage p) (textHost p) (someHw fal
   have h27 : 27 < 2 ^ 64 := small_word (Nat.le_of_ble_eq_true rfl)
   have U : On (struck p) (first p) 0 := ⟨rfl, rfl, rfl, rfl, rfl, Nat.zero_le _⟩
   have U1 := U.turned .r8 1
-  obtain ⟨r, ps, h⟩ := (U1.jumped .rax 1 27).call (cr := false) (fa := true) (cp := true) (un := false) (re := false)
+  obtain ⟨r, ps, h⟩ := (U1.jumped .rax 1 27).call (hw := someHw false true true false false)
     T.call (n := 1) (Nat.mod_eq_of_lt h1) (by omega) (by omega) (by omega) (by omega)
   refine ⟨r, ps, runs_inner (.cons (.fault (.inl rfl) (Nat.le_of_ble_eq_true rfl)) (.cons (U.turn .r8 h1)
     (.cons (U1.jump .rax h1 h27) (.cons h (.nil _))))) rfl, fun k pt h => ?_⟩

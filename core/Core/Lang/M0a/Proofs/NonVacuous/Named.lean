@@ -142,8 +142,9 @@ def looseA (crashes faults cpu : Bool) : Hw :=
                 dur := fun _ _ _ => 1, stableHw := true, noPartialReset := true }
 
 /-- A text that selects no row runs on it. -/
-theorem some_ok (M : CodeModel) {p : String} (hr : rowsOfText p = [29, 30]) (hl : (M.srules.code p).length ≤ 2 ^ 32)
-    (crashes faults cpu und restores : Bool) : M.hwOkS p (someHw crashes faults cpu und restores) := by
+theorem bare_ok (M : CodeModel) {p : String} (hr : rowsOfText p = [29, 30]) (hl : (M.srules.code p).length ≤ 2 ^ 32)
+    (crashes faults cpu und restores intact : Bool) :
+    M.hwOkS p { someHw crashes faults cpu und restores with imageIntact := intact } := by
   have two : ∀ {i : Nat}, i ∈ M.rowsOfS p → i = 29 ∨ i = 30 := fun {i} hi => by
     rw [show M.rowsOfS p = rowsOfText p from rfl, hr] at hi
     rcases List.mem_cons.mp hi with h | h
@@ -176,6 +177,10 @@ theorem some_ok (M : CodeModel) {p : String} (hr : rowsOfText p = [29, 30]) (hl 
     rw [Nat.mod_eq_of_lt (lt hi), Nat.mod_eq_of_lt (lt hj)]
     exact hij
   · rcases two h with h | h <;> cases h
+
+theorem some_ok (M : CodeModel) {p : String} (hr : rowsOfText p = [29, 30]) (hl : (M.srules.code p).length ≤ 2 ^ 32)
+    (crashes faults cpu und restores : Bool) : M.hwOkS p (someHw crashes faults cpu und restores) :=
+  bare_ok M hr hl crashes faults cpu und restores false
 
 theorem loose_ok (M : CodeModel) {p : String} (hr : rowsOfText p = [29, 30])
     (hl : (M.srules.code p).length ≤ 2 ^ 32) : M.hwOkS p looseHw := some_ok M hr hl _ _ _ _ _
@@ -238,10 +243,12 @@ theorem starts : (stage.simage p).decl.ctxOf (0, 0) = some 0 := by
   rw [S.Rules.ctxOf, List.map_eq_nil_iff.mp T.alone]
   rfl
 
-theorem no_other : (stage.simage p).decl.ctxOf (1, 0) = none := by
-  show srules.ctxOf p (familiesOfText p) (1, 0) = _
+theorem none_at (e : Nat) : (stage.simage p).decl.ctxOf (e + 1, 0) = none := by
+  show srules.ctxOf p (familiesOfText p) (e + 1, 0) = _
   rw [S.Rules.ctxOf, List.map_eq_nil_iff.mp T.alone]
   rfl
+
+theorem no_other : (stage.simage p).decl.ctxOf (1, 0) = none := T.none_at 0
 
 end Speaks
 

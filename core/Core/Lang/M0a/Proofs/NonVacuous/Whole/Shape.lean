@@ -84,7 +84,7 @@ end both
 theorem On.both {p : String} {s : S.SState} {t : S.Thread} {a : Nat} {cr fa cp un re : Bool} (U : On s t a)
     (hn : t.reg .rax = 3) (hb : t.buf = []) (hs : ∀ j, s.threads (j + 1) = none) :
     ∃ t' u, Abreast (S.callState (textHost p) (someHw cr fa cp un re) s 0 t 1 []) t' u := by
-  obtain ⟨u, h1, -, h2, h3, h4⟩ := U.second (p := p) (cr := cr) (fa := fa) (cp := cp) (un := un) (re := re) hn hs
+  obtain ⟨u, h1, -, h2, h3, h4⟩ := U.second (p := p) (hw := someHw cr fa cp un re) hn hs
   have e3 : (textHost p).exits (t.reg .rax) = false := by rw [hn]; rfl
   have e4 : s.stopped (textHost p) 0 t = none := by
     unfold S.SState.stopped
