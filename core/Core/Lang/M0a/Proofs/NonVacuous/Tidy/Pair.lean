@@ -90,6 +90,35 @@ theorem two_forms : formsOf (twoText ds k w c h) =
   rw [formsOf, two_entries h, h1, ← h2, hl, Nat.zero_add]
   rfl
 
+/-- The code of the two pieces, one behind the other. -/
+theorem two_image (hk : k.whole.alone = false) : srules.code (twoText ds k w c h) = k.whole.mainImage ++
+    (w.whole.workerImage.map fun x => (x.1.reloc (0 + k.whole.mainImage.length), x.2)) := by
+  have hkl : k.whole.lines ≠ [] := List.length_pos_iff.mp (KCode.Ending.lines_ne ⟨k, rfl⟩)
+  have hwl : w.whole.lines ≠ [] := List.length_pos_iff.mp (KCode.Ending.lines_ne ⟨w, rfl⟩)
+  have h2 := template_main (two_ne h) hkl (t := [[]]) (.inr rfl)
+  have h3 := template_worker hwl (t := []) (.inl rfl)
+  rw [hk, if_neg Bool.false_ne_true] at h2
+  rw [List.append_nil] at h3
+  rw [S.Rules.code, srules_forms, two_forms h, formPieces, formPieces, S.layout, S.layout, S.layout, reloc_zero,
+    srules_template, h2, h3, List.append_nil]
+
+/-- The words the image keeps for locks. -/
+theorem two_locks (h0 : k.whole.latchEnd = 0) : lockMemory (twoText ds k w c h) = [] := by
+  have hkl : k.whole.lines ≠ [] := List.length_pos_iff.mp (KCode.Ending.lines_ne ⟨k, rfl⟩)
+  rw [lockMemory, two_forms h, formPieces, formPieces, List.headD_cons, coreLines, List.append_assoc]
+  have h1 := splitText_tail (h := namedHead ds (two_printable h)) hkl (t := [[]]) (.inr rfl)
+  rw [coreLines, List.append_assoc] at h1
+  rw [h1, readCode_tail (.inr rfl) hkl, Option.elim_some, h0]
+  rfl
+
+/-- The code of the second piece. -/
+theorem two_kid (hk : k.whole.alone = false) (a : Nat) (x : S.SInstr × Option S.SOp)
+    (hx : w.whole.workerCode[a]? = some x) : (srules.code (twoText ds k w c h))[k.whole.mainImage.length + a]? =
+      some (x.1.reloc (0 + k.whole.mainImage.length), x.2) := by
+  rw [two_image h hk, List.getElem?_append_right (Nat.le_add_right _ _), Nat.add_sub_cancel_left, List.getElem?_map,
+    KCode.workerImage, padded, List.getElem?_append_left (List.getElem?_eq_some_iff.mp hx).1, hx]
+  rfl
+
 /-- The code of the two pieces, and the context that runs the second one. -/
 theorem two_code (hk : k.whole.alone = false) (hw : w.whole.workerCode.length ≤ workerRoom) :
     (∀ (a : Nat) (x : S.SInstr × Option S.SOp), k.whole.mainImage[a]? = some x →
@@ -98,7 +127,6 @@ theorem two_code (hk : k.whole.alone = false) (hw : w.whole.workerCode.length �
     ∀ a, srules.ctxOf (twoText ds k w c h) (familiesOfText (twoText ds k w c h)) (a, 0) =
       if a = k.whole.mainImage.length then some c else if a = 0 then some 0 else none := by
   have hkl : k.whole.lines ≠ [] := List.length_pos_iff.mp (KCode.Ending.lines_ne ⟨k, rfl⟩)
-  have hwl : w.whole.lines ≠ [] := List.length_pos_iff.mp (KCode.Ending.lines_ne ⟨w, rfl⟩)
   have h1 := two_forms h
   have hn := two_ne h
   have h5 := formStarts_fst template [w.whole.lines.map KLine.text]
@@ -106,18 +134,13 @@ theorem two_code (hk : k.whole.alone = false) (hw : w.whole.workerCode.length �
       obtain rfl := List.mem_singleton.mp hb
       exact no_newline (h := []) (k := w.whole) l hl
   have h2 := template_main hn hkl (t := [[]]) (.inr rfl)
-  have h3 := template_worker hwl (t := []) (.inl rfl)
   have hl : (coreLines (namedHead ds (two_printable h)) k.whole).length = ds.length + k.whole.lines.length := by
     rw [coreLines, List.length_append, List.length_map, List.length_map, two_length h]
   rw [hk, if_neg Bool.false_ne_true] at h2
-  rw [List.append_nil] at h3
   rw [formPieces, formPieces] at h1 h5
   generalize String.ofList (joinLines (coreLines (namedHead ds (two_printable h)) k.whole ++ [[]])) = f at h1 h2 h5
-  generalize String.ofList (joinLines (w.whole.lines.map KLine.text)) = g at h1 h3 h5
-  have hc : srules.code (twoText ds k w c h) = k.whole.mainImage ++
-      (w.whole.workerImage.map fun x => (x.1.reloc (0 + k.whole.mainImage.length), x.2)) := by
-    rw [S.Rules.code, srules_forms, h1, S.layout, S.layout, S.layout, reloc_zero, srules_template, h2, h3,
-      List.append_nil]
+  generalize String.ofList (joinLines (w.whole.lines.map KLine.text)) = g at h1 h5
+  have hc := two_image h hk
   refine ⟨fun a x hx => ?_, ?_, fun a => ?_⟩
   · rw [hc, List.getElem?_append_left (List.getElem?_eq_some_iff.mp hx).1]
     exact hx
