@@ -1,11 +1,9 @@
 // A map that holds at most `most` entries. What leaves first is said by a policy, given with the type like the heap:
 // each kind of cache is compiled by itself and nothing is asked at run time.
 
-use std.map.Key, std.map.Map, std.map.Ref;
+use std.map.Key, std.map.Map, std.map.Missing, std.map.Ref;
 
 declare app: domain(memory: 1 * MiB);
-
-pub record Missing;
 
 /// Which entry leaves when the cache is full: the one with the smallest rank.
 pub interface Policy: plain {

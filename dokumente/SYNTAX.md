@@ -230,7 +230,7 @@ the refusals and what to do about each.
 <!-- reserved -->
 | Words | Written | Read |
 |---|---|---|
-| `use`, `pub`, `folder` | `use net.ring;` | brings a module or declaration into scope; `pub` shows a declaration to other modules, `pub(folder)` to those of its folder (5) |
+| `use`, `pub`, `folder` | `use net.ring;` | brings a module or declaration into scope; `pub` shows a declaration to other modules, `pub(folder)` to its folder and the module of that name (5) |
 | `const`, `static` | `static x: atomic[u32] = atomic.new(0);` | a value known at compile time; a place for the whole run, whose type says how it is shared (11.1) |
 | `type`, `record`, `union`, `layout` | `union U { a(n: u8); b; }` | a name for a type; fields; exactly one of the cases; fields at fixed bytes (6) |
 | `fn` | `fn f(x: T) -> R else E { }` | a function that gives an `R` or fails with an `E` (7, 8) |
@@ -312,7 +312,7 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | `policy` | `deterministic?: bool, open_channel?: timing_channel, faults?: fault_kind, most_faults?: u32, hold_steps?: u64, instances?: u32, clause_effort?: u32, function_effort?: u32, checks?: u32, constant_steps?: u64, vectors?: &[]usize` | rules and limits for the whole program, in its program file (6.3, 7.2, 7.4, 9.4, 11.2, 13.1, 13.5, 22.7) |
 | `workers` | `domain?: domain, count?: usize, stack?: usize, tasks?: usize` | a pool of contexts, as many as there are processors for the program or as `count` says; with `tasks` it runs tasks (9.4, 11.9) |
 | `driver[I: interface_name]` | `implementation?: I` | the value or static that serves a role: a device of the board, the heap, the pages, the scheduler (21.1, 16.11, 16.5) |
-| `project` | `source: &[]u8, programs?: &[]project.Program, library?: &[]u8, modules?: &[]project.Module, dependencies?: &[]project.Dependency, flags?: &[]&[]u8, clause_effort?: u32, function_effort?: u32` | what is built from a source tree, in its file `project.gab` (21.5) |
+| `crate` | `source?: &[]u8, library?: &[]u8, programs?: &[]crate.Program, modules?: &[]crate.Module, dependencies?: &[]crate.Dependency, flags?: &[]&[]u8, clause_effort?: u32, function_effort?: u32` | what is built from a source tree, in its file `crate.gab` (21.5) |
 | `platform[I: interface_name]` | those of section 21.1 | a board |
 | `device[L: register_layout]` | `window?: u64, ports?: u16, transfers?: transfers, address_bits?: u8, in_memory?: bool` | a device with the registers `L` (17) |
 | `interrupt` | `number: u32, trigger?: Trigger` | an interrupt line (16.3) |
@@ -430,18 +430,47 @@ The programs to begin with stand in the paths of sections 2, 16 and 19; these ar
 
 ## 5. Modules and configurations
 
-**Modules.** A file is a module; its path below the source root is its name (`net/records.gab` is `net.records`). `use
-net.records;` brings the name `records` into scope, `use net.records.Sender;` one declaration, `use ... as n;` renames,
-`pub use` re-exports: the declaration has a name in this module too and stays the same one. So a module that grew too
-large is split without a change to its users: its parts go into modules of their own, and it shows them again. The first
-name of a path may be a dependency named in the project file (section 21.5). Declarations and record fields are private
-unless `pub` [`access-private`]; a record with a private field is built and taken apart only in its module. Of a
-dependency a program reaches what its first module, the one with its name, declares or re-exports, so `pub` in its other
-modules is for the dependency itself [`access-private`]. `pub(folder)` shows a declaration to the modules of its own
-folder and those below it, and to nobody else [`access-private`]. The first module of the library is the table of
-[std/README.md](../std/README.md); the calls of a system under it belong to no program. Another module is checked
-against the `pub` declarations, their clauses and the layouts, statics and lock order they mention, so a change of a
-body never rechecks its users.
+**Modules.** A file is a module; its path below the source root is its name (`net/records.gab` is `net.records`), so
+each part of the path is a name, and `std` and `gabbro` begin none [`name-twice`]. `use net.records;` brings the name
+`records` into scope, `use net.records.Sender;` one declaration, `use ... as n;` renames, `pub use` re-exports: the
+declaration has a name in this module too and stays the same one. The first name of a path may be a dependency named in
+the crate file (section 21.5), and then no module or folder of the crate has this name [`name-twice`]. Declarations and
+record fields are private unless `pub` [`access-private`]; a record with a private field is built and taken apart only
+in its module. Of a dependency a program reaches what its first module, the one that `library` names, declares or
+re-exports, so `pub` in its other modules is for the dependency itself, and so are the dependencies that it has
+[`access-private`]. `pub(folder)` shows a declaration to the modules of its own folder and those below it, to the module
+that has the name of the folder, and to nobody else [`access-private`]; at the source root that is the whole crate. The
+first module of the library is the table of [std/README.md](../std/README.md); the calls of a system under it belong to
+no program. Another module is checked against the `pub` declarations, their clauses and the layouts, statics and lock
+order they mention, so a change of a body never rechecks its users.
+
+**Crates.** A crate is a source tree with a file `crate.gab` (section 21.5), and it is what is built, shared and given a
+name by others: a library, programs, or both. Its modules stand in folders. A module that grew too large is split
+without a change to its users: `net/records.gab` stays, its parts go into the folder `net/records/`, show each other and
+`net.records` what they share by `pub(folder)`, and `net.records` shows again what is for all:
+
+```gabbro
+// visits.gab
+/// What the rest of the crate sees.
+pub use visits.table.seen;
+
+use visits.table;
+
+pub fn note(visitors: u32) uses of table costs 400 { table.add(visitors.min(1000)); }
+```
+
+```gabbro
+// visits/table.gab
+/// The part of `visits` that holds the numbers.
+static total: atomic[u64] = atomic.new(0);
+
+pub(folder) fn add(n: u32) uses write total costs 200 { total.add(n as u64, .relaxed); }
+
+pub fn seen() -> u64 uses read total costs 200 { return total.load(.relaxed); }
+```
+
+What has users of its own becomes a crate of its own. Several crates may stand in one repository, each in its folder,
+and name each other as dependencies; like modules they form no cycle [`declaration-cycle`].
 
 **Names.** A name is looked up in this order: locals and parameters, generic parameters, declarations of the module,
 names brought by `use`, names of the language; one that none has is refused [`name-unknown`]. A local is known from its
@@ -465,7 +494,7 @@ Gabbro text can be, the same on every hardware and system; each has a Gabbro fun
 library: the modules `std...`, brought by `use` like those of a program. They are ordinary Gabbro text and use nothing
 that a program cannot use. The library is the folder [std](../std/README.md) beside the compiler, `std/list.gab` the
 module `std.list`; it comes with the compiler, in its version, so a source tree neither holds nor names it, and one with
-a folder `std` of its own is refused [`name-twice`].
+a folder `std` or `gabbro` of its own is refused [`name-twice`].
 
 Upper and lower case tell a reader what a name is, the compiler gives them no meaning. Constants are written
 `LIKE_THIS`. Functions, values and modules are small, and so are the types that belong to the forms of the language: the
@@ -7842,56 +7871,69 @@ only the program knows whether they matter: `flushed[f32]`, where small floats d
 the bits of a NaN do; `load_grouped`, where memory already has the order of a matrix unit. Section 26.2 says what each
 costs, and where nothing.
 
-### 21.5 The project file
+### 21.5 The crate file
 
-A source tree has one file `project.gab` above its source root. It says what is built from which texts, in the words of
-the language, and nothing in it runs: its arguments are constants, it asks no system and searches no network. It holds
-one declaration and no other [`declaration-argument`]:
+A crate has one file `crate.gab` above its source root, the folder `src` where `source` names no other. It says what is
+built from which texts, in the words of the language, and nothing in it runs: its arguments are constants, it asks no
+system and searches no network. It holds one declaration and no other [`declaration-argument`]:
 
 ```gabbro
-// project.gab
-declare gather: project(
-    source: "src",
-    programs: &[project.Program(file: "gather.main", on: &["platform.linux_x86_64", "platform.linux_aarch64"])],
+// crate.gab
+declare gather: crate(
+    programs: &[crate.Program(file: "gather.main", on: &["platform.linux_x86_64", "platform.linux_aarch64"])],
     dependencies: &[
-        project.Dependency(name: "report", from: "https://code.example/report-2.1.tar"),
-        project.Dependency(name: "tallies", from: "../tallies")
+        crate.Dependency(name: "report", from: "https://code.example/report-2.1.tar"),
+        crate.Dependency(name: "tallies", from: "crates/tallies")
     ],
     flags: &["trace"]
 );
 ```
 
 ```gabbro
-// gabbro/project.gab
+// crates/tallies/crate.gab
+declare tallies: crate(library: "tallies");
+```
+
+```gabbro
+// gabbro/crate.gab
 /// An image for each description in `on`; `file` is the program file, the module with the entries and the policy.
 pub record Program { pub file: &[]u8; pub on: &[]&[]u8; }
 /// Code that `code.load` accepts (section 18.3): the functions of the interface `of`, filled by the module `file`.
 pub record Module { pub file: &[]u8; pub of: &[]u8; pub on: &[]&[]u8; }
-/// The name by which the texts of this project call it, and where its texts are.
+/// The name by which the texts of this crate call it, and where its own crate file stands.
 pub record Dependency { pub name: &[]u8; pub from: &[]u8; pub flags: &[]&[]u8 = &[]; }
 ```
 
-`library: "report"` in the place of programs names the first module of a library. A library has no program file and so
-no policy: it is checked with the `clause_effort` and `function_effort` of its own project file, and a program that uses
-it spends none of its own steps on it. A `flag` is a `bool`, `target.flag("trace", ...)`, and one that is not in the
-list is refused [`declaration-argument`]; a number that a program chooses is a constant of its program file, so every
-configuration is checked (section 5). The command names those that are true, and the build report holds them; for a
-dependency its `flags` do.
+`library: "report"` names the first module of a library, the one that its users see. A library has no program file and
+so no policy: it is checked with the `clause_effort` and `function_effort` of its own crate file, which count for all
+its modules but the program files, and a program that uses it spends none of its own steps on it. A crate without a
+library has them in the policies of its programs alone [`declaration-argument`]. A `flag` is a `bool`,
+`target.flag("trace", ...)`, and one that is not in the list is refused [`declaration-argument`]; a number that a
+program chooses is a constant of its program file, so every configuration is checked (section 5).
 
-**The lock file.** `gabbro fetch` is the one command that uses the network. It brings the texts of all dependencies,
-those of dependencies too, and writes `project.lock`, one line for each: the SHA-256 of its files with their names, the
-way of names to it, `report.tallies`, the place, and what it asks of the outside: calls of the system, devices and rows
-of the catalogue. Everything else reads local texts whose hash stands there, else it is refused
-[`declaration-argument`]. So the same project, lock file, texts and compiler give the same bytes, wherever and whenever.
-The hash stands in this file alone, so no two places can disagree about it. Where a new version asks for more, `fetch`
-prints the difference and writes it only with the word `accept`.
+**The commands.** `gabbro build` makes an image of each program for each description in `on`; `--program net.tool` names
+one of them, and `--flag trace` gives a flag the value true, `--flag trace=false` the other; all others keep their
+default. For a dependency its `flags` say this in the same words. The build report holds both. `gabbro check` decides
+every module below the source root, also those that no program reaches, and of a dependency what is reached. `from` is a
+folder, seen from the crate file that names it, or an address. A folder below the source root with a `crate.gab` of its
+own is another crate and no part of this one; `source` never leaves the folder of the crate file.
+
+**The lock file.** `gabbro fetch` is the one command that uses the network. It brings the texts of all dependencies that
+have an address, those of dependencies too, and writes `crate.lock`, one line for each: the SHA-256 of its files with
+their names, the way of names to it, `report.tallies`, the place, and what it asks of the outside: calls of the system,
+devices and rows of the catalogue. Every other command refuses such a text where its hash does not stand there
+[`declaration-argument`]. A crate in a folder is text of the same author and needs no line. So the same crates, lock
+file, texts and compiler give the same bytes, wherever and whenever. The hash stands in this file alone, so no two
+places can disagree about it. Where a new version asks for more, `fetch` prints the difference and writes it only with
+the word `accept`.
 
 ### 21.6 Libraries
 
-**Names.** A dependency is called by the name that this project file gives it, and a text never names a version. Two
-versions are two dependencies with two names, `store` and `old_store`. A type belongs to the hash of its library: that
-of one is refused for that of the other [`type-mismatch`], with both places in the message; the same library with the
-same flags, reached on two ways, is one, with one set of statics. A library sees the names of its own files and its own
+**Names.** A dependency is called by the name that this crate file gives it, and a text never names a version. Two
+versions are two dependencies with two names, `store` and `old_store`. A type belongs to the module that declares it,
+not to its name: that of one library is refused for that of the other [`type-mismatch`]. A library is the same one where
+its crate file, or its hash, and its flags are the same: reached on two ways it is one, with one set of statics, and
+with other flags it is another, with statics and types of its own. A library sees the names of its own files and its own
 dependencies, never those of its user, and brings no name into their texts but by their `use`.
 
 ```gabbro
@@ -8010,7 +8052,7 @@ documents the declaration after it. Comments are not part of the syntax tree; th
 A number has no suffix; its type comes from where it is used, so it has no method either: `x.max(5)`, and `5.max(x)` is
 refused [`name-unknown`]. A `-` before one is an operator. In `0 ..< n` the zero is an `INT`.
 
-Of the 55 reserved words (section 3.1) the five that only join two parts, `at`, `to`, `from`, `after` and `on`, are
+Of the 56 reserved words (section 3.1) the five that only join two parts, `at`, `to`, `from`, `after` and `on`, are
 names as well, `span.from`: they stand only where a part is complete and no name could follow. There are no other words
 with grammatical meaning. The names of standard types and operations (`u32`, `atomic`, `locked`, `.acquire`) are
 ordinary names of the language, which a program may declare anew for itself (section 5).
@@ -9120,8 +9162,8 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `syntax-error` | text that the grammar does not produce, or a function without its body; the report lists the tokens that could follow | write one of the tokens listed; often a `;` is missing before |
 | `name-unknown` | a name that nothing in scope has, an attribute that section 3.2 or an item of `uses` that section 7.1 does not list; the report gives the nearest names | `use` the module, or one of the names given |
 | `access-private` | a private declaration, method or field used in another module, or one of a dependency that its first module does not show; one in the types or the `requires` of a `pub` header | a `pub` function of that module, or `pub` at the field |
-| `name-twice` | two declarations, or a field and a method, with one name; two entities of a party whose full names have one hash (12.3); in stage M0.0a a name of a standard declaration | another name for the inner one, or for one of the two |
-| `declaration-cycle` | modules, constants or type names that need each other in a circle, a type that is a part of itself; the report prints the way round | a third module for what both need; `own[T]`, `handle[P]` or `item[T]` in the place of `T` |
+| `name-twice` | two declarations, or a field and a method, with one name; a module with the name of a dependency, or `std` or `gabbro`; two entities of a party whose full names have one hash (12.3); in stage M0.0a a name of a standard declaration | another name for the inner one, or for one of the two |
+| `declaration-cycle` | modules, crates, constants or type names that need each other in a circle, a type that is a part of itself; the report prints the way round | a third module for what both need; `own[T]`, `handle[P]` or `item[T]` in the place of `T` |
 | `name-ambiguous` | a call `x.f(a)` for which two interfaces, or a type and an interface, have an `f`; a module by a name that two modules have of which the file uses declarations | `I.f(&x, a)`; `use` of the one that is meant |
 | `dyn-form` | `dyn I` for an interface whose functions use `Self` beside `self`, take `self` neither behind a borrow nor as `own[Self]`, or have parameters in brackets, or that has constants | a type parameter, `[T: I]`; an interface of its own for what serves behind `dyn` |
 | `foreign-method` | a method declared outside the module of its type | a function with a parameter, or an interface of this module |
@@ -9190,7 +9232,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `order-missing` | a store into a register, or a return, that a store into memory of the device may overtake; a copy out of memory of a device that nothing orders after its stores | `loan.before_device()`, or a read of the device before the copy |
 | `handover-conflict` | a handover by an atomic that is stored to or taken from without a `&mut` of its one end, an end made in a second place, or a set of places that can shrink | an end for each side, made with the structure; an exchange; a set that only grows |
 | `race-possible` | a plain access to a place that another context may touch at the same time | a lock, an atomic, or one context that has it |
-| `declaration-argument` | a `declare` with an unknown, missing or wrong argument, or a policy outside the program file | the arguments of section 3.3 |
+| `declaration-argument` | a `declare` with an unknown, missing or wrong argument, or a policy outside the program file; a flag that the crate file does not list; the text of a dependency that has not the hash of the lock file | the arguments of section 3.3 |
 | `outside-type` | a type that crosses the boundary without fixed bytes, or comes in with invalid bit patterns | a layout with fixed places, `be[T]`, or `decode` |
 | `approximate-result` | an operation whose result may differ between runs or targets in a deterministic program; a fold `on` a pool whose order counts, such as a sum of floats, without a stated one | the exact function, or no `deterministic`; `on p, lanes(16)` |
 | `deadline-missing` | a wait for the outside without deadline where one is needed | `until: t` |
@@ -9269,17 +9311,17 @@ the end of the block that contains it, so not in the `else` block of its own `le
 <!-- core names -->
 ```text
 Apart Busy Draining Empty ExecutableFormat Failed Fault Field GiB KiB LaneScope Malformed MiB NotStarted OutOfMemory
-Outside Overflow Quarantined RegisterAccess Rejected ScanKind Sequence Spent Stale TiB Timeout Trigger Unsupported
-Usage Walk accelerator align_of any_bits appender atomic atomic_word be bf16 bits_as block bool bytes_of caused_by
-channel cleared common convert copied copying costs_of cursor deadline decode decode_mut device device_address
-device_part domain drain driver durable either ended erase executable execution f16 f32 f64 f8 f8_wide fault_kind
-fields floating flushed fma grid grid_id group group_id group_memory handle integer interrupt inverted isize key
-key_purpose lane lane_id lent less_one level link lock_use locked memory messages never number offsets optional order
-outside_call own pages party passes pending per_context per_cpu pipeline plain platform policy pool precision project
-protected protection provides published question rank readable register register_value register_word retired reveal
-right same_bits saturate secret select session session_side signed_question size_of slot space started static_choice
-stored subgroup subgroup_id system_register tag_context timing_channel traffic_keys unit units unwritten usize view
-wide wire workers wrap writer zeroable
+Outside Overflow Quarantined RegisterAccess Rejected ScanKind Sequence Spent Stale TiB Timeout Trigger Unsupported Usage
+Walk accelerator align_of any_bits appender atomic atomic_word be bf16 bits_as block bool bytes_of caused_by channel
+cleared common convert copied copying costs_of crate cursor deadline decode decode_mut device device_address device_part
+domain drain driver durable either ended erase executable execution f16 f32 f64 f8 f8_wide fault_kind fields floating
+flushed fma grid grid_id group group_id group_memory handle integer interrupt inverted isize key key_purpose lane
+lane_id lent less_one level link lock_use locked memory messages never number offsets optional order outside_call own
+pages party passes pending per_context per_cpu pipeline plain platform policy pool precision protected protection
+provides published question rank readable register register_value register_word retired reveal right same_bits saturate
+secret select session session_side signed_question size_of slot space started static_choice stored subgroup subgroup_id
+system_register tag_context timing_channel traffic_keys unit units unwritten usize view wide wire workers wrap writer
+zeroable
 ```
 <!-- end -->
 

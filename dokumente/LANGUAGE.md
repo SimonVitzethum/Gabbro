@@ -302,4 +302,4 @@ and a cheaper form exists that needs a decision of the writer.
 | a loop that could not use vectors, with the reason | what the reason names |
 
 A report names its cost, for example `65536 passes of 7 steps, 93 % of close_all`. What is built from which texts says
-the project file ([SYNTAX.md](SYNTAX.md), section 21.5).
+the crate file ([SYNTAX.md](SYNTAX.md), section 21.5).
