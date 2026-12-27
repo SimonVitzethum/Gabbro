@@ -72,6 +72,7 @@ fn blank(src: Vec<Src>, reader: &Arc<Reader>) -> Sem {
         constant_time: BTreeSet::new(),
         values: vec![],
         deferred: vec![],
+        dyns: vec![],
         edges: BTreeSet::new(),
         in_progress: BTreeSet::new(),
         count: Counts::default(),

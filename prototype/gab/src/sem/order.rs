@@ -40,6 +40,10 @@ fn is_lock(t: &T) -> bool {
 fn lock_name(p: &str) -> Name {
     name(p.trim_end_matches("[]"))
 }
+/// The first part of a place, without an index: `t.rows[].x` gives `t`.
+fn head_name(p: Name) -> &'static str {
+    p.split('.').next().unwrap_or("").split('[').next().unwrap_or("")
+}
 
 impl Sem {
     /// The uses of a function as a caller sees them: the stated ones, or those of its body.
@@ -49,15 +53,21 @@ impl Sem {
         if d.body.is_some() && d.uses.is_empty() {
             r = (*self.effects(f)).clone();
         }
+        let params: Vec<Name> = self.signature(f).params.iter().map(|x| x.0).collect();
         let mut all = Uses::new();
         for (w, p) in r {
-            let p = if matches!(w, "lock" | "shared") { self.lock_place(f, p) } else { p };
+            // A lock or shared place rooted at a parameter keeps its path:
+            // the caller stands its argument in that place (see `effects`).
+            // Other locks take the key by type here, as before, for the
+            // order of locks and for statics.
+            let headed = params.iter().any(|x| *x == head_name(p));
+            let p = if matches!(w, "lock" | "shared") && !headed { self.lock_place(f, p) } else { p };
             // The uses as a caller sees them carry resolved names: an `ask`,
             // `send` or `of` written in this function's module stands for the
             // declaration or module it denotes there, so a caller compares
             // declarations and never a text without its module.
             let u = self.canonical_use(d.m, (w, p));
-            all.insert((u.0, if u.0 != "lock" && u.1.starts_with("self") { "" } else { u.1 }));
+            all.insert(u);
         }
         all
     }
@@ -163,6 +173,35 @@ impl Sem {
     }
 }
 
+/// The argument for `head` among `params`: the receiver stands for the
+/// first (the `self` of a method), a named argument for its name, the
+/// positional arguments for the rest in their places.
+pub fn argument_for(params: &[Name], receiver: Option<&Ep>, ar: &Args, head: &str) -> Option<Ep> {
+    if let Some(r) = receiver {
+        if params.first().is_some_and(|x| &**x == head) {
+            return Some((*r).clone());
+        }
+    }
+    if let Some((_, e)) = ar.iter().find(|(n, _)| n.is_some_and(|n| &*n == head)) {
+        return Some(e.clone());
+    }
+    let named: Vec<Name> = ar.iter().filter_map(|(n, _)| *n).collect();
+    let mut pos = ar.iter().filter(|(n, _)| n.is_none()).map(|(_, e)| e.clone());
+    for (i, x) in params.iter().enumerate() {
+        if receiver.is_some() && i == 0 {
+            continue;
+        }
+        if named.contains(x) {
+            continue;
+        }
+        let e = pos.next()?;
+        if &**x == head {
+            return Some(e);
+        }
+    }
+    None
+}
+
 impl Fun<'_> {
     fn add(&mut self, fx: &mut Uses, u: Use) {
         fx.insert(u);
@@ -179,10 +218,18 @@ impl Fun<'_> {
                 continue;
             }
             if w == "lock" {
-                for p in self.lock_of_argument(c, ar, p) {
+                for p in self.lock_paths_of_argument(c, ar, p) {
                     self.add(&mut fx, (w, p));
                 }
                 continue;
+            }
+            if matches!(w, "read" | "write" | "shared" | "atomic" | "touch" | "device" | "dispatch") {
+                if let Some(subs) = self.places_of_argument(c, ar, w, p) {
+                    for q in subs {
+                        self.add(&mut fx, (w, q));
+                    }
+                    continue;
+                }
             }
             self.add(&mut fx, (w, p));
             if w == "join" {
@@ -223,6 +270,166 @@ impl Fun<'_> {
         let own = usize::from(c.receiver.is_some());
         let e = if own > i { c.receiver } else { ar.get(i - own).map(|a| &a.1) };
         e.map_or(vec![p], |e| self.lock_keys(&e.clone()))
+    }
+    /// The origins of the value behind an expression: the places a borrow
+    /// of it may stand for. A local stands for the places it was let or
+    /// assigned from; a field of a record or tuple held in a local for the
+    /// origins of what was put in that field; an index for the element;
+    /// a call result for the origins of the argument its `from` names.
+    /// Every origin is one a stated use must cover; an origin that is not
+    /// known is `?`, and no stated use covers it.
+    pub fn origins(&mut self, e: &Ep) -> Vec<Name> {
+        match &e.k {
+            K::Un(op, a) if matches!(&**op, "&" | "&mut" | "*") => self.origins(a),
+            K::Id(n) => self.places.get(n).map_or_else(|| vec![*n], |s| s.iter().copied().collect()),
+            K::Fld(a, f) => {
+                if let Some(head) = a.id() {
+                    if let Some(m) = self.field_places.get(&head).and_then(|m| m.get(f)) {
+                        return m.iter().copied().collect();
+                    }
+                }
+                if matches!(a.k, K::Call(..)) && self.c.i(a).ctor.is_some() {
+                    if let K::Call(_, ar) = &a.k {
+                        let ty = self.c.i(a).ty.clone();
+                        let members = self.c.members(&ty);
+                        for (i, (an, ae)) in ar.iter().enumerate() {
+                            let field = an.or_else(|| members.get(i).map(|m| &m.0 as &str));
+                            if field == Some(f) {
+                                return self.origins(ae);
+                            }
+                        }
+                    }
+                }
+                self.origins(a).iter().map(|o| super::joined(o, f)).collect()
+            }
+            K::Idx(a, _) | K::Idxn(a, _) => self.origins(a).iter().map(|o| name(&format!("{o}[]"))).collect(),
+            K::Try(a) | K::As(a, _) | K::Gen(a, _) | K::OrElse(a, _) | K::Lend(a, ..) => self.origins(a),
+            K::Arr(v) => {
+                let mut out: Vec<Name> = vec![];
+                for x in v {
+                    for o in self.origins(x) {
+                        if !out.contains(&o) {
+                            out.push(o);
+                        }
+                    }
+                }
+                if out.is_empty() { vec![name("?")] } else { out }
+            }
+            K::Rep(a, _) => self.origins(a),
+            K::Call(..) => self.call_origins(e),
+            K::Dot(n) => vec![name(&format!(".{n}"))],
+            _ => vec![name("?")],
+        }
+    }
+    fn call_origins(&mut self, e: &Ep) -> Vec<Name> {
+        let unknown = || vec![name("?")];
+        let K::Call(fexpr, ar) = &e.k else { return unknown() };
+        let info = self.c.i(e).clone();
+        let Some(f) = info.func else {
+            // A call through a function value or `dyn`: the result stands
+            // for the place of the value it was called on, where it has one.
+            let mut x = fexpr;
+            while let K::Fld(a, _) | K::Gen(a, _) | K::Try(a) = &x.k {
+                x = a;
+            }
+            return match &x.k {
+                K::Id(_) => self.origins(x),
+                _ => unknown(),
+            };
+        };
+        let d = self.c.d(f);
+        let sig = self.c.signature(f);
+        let text = d.node.the("signature").one("result").map_or(String::new(), |r| r.text());
+        let tail = text.split_once("from").map(|(_, t)| t.trim()).and_then(|t| t.split_whitespace().next()).map(|t| t.trim_end_matches(','));
+        if let Some(tail) = tail {
+            let head = tail.split('.').next().unwrap_or("");
+            if sig.params.iter().any(|x| &*x.0 == head) {
+                let Some(arg) = argument_for(&sig.params.iter().map(|x| x.0).collect::<Vec<_>>(), info.receiver.as_ref(), ar, head) else {
+                    return unknown();
+                };
+                let suffix = &tail[head.len()..];
+                return self.origins(&arg).iter().map(|o| name(&format!("{o}{suffix}"))).collect();
+            }
+            // `from net.pool`: a borrow of a module's own place, whose part
+            // no caller text names.
+            return unknown();
+        }
+        // No `from`: a borrow result of a method stands for its receiver,
+        // of a function for its first borrowed argument, where it has one.
+        if let Some(r) = &info.receiver {
+            let r = r.clone();
+            return self.origins(&r);
+        }
+        for (_, a) in ar {
+            if self.c.i(a).ty.is_ref() {
+                let a = a.clone();
+                return self.origins(&a);
+            }
+        }
+        unknown()
+    }
+    /// The paths of a lock for a use: the places the receiver stands for.
+    /// The key by type is for the order of locks only (see `lock_keys`).
+    pub fn lock_paths(&mut self, e: &Ep) -> Vec<Name> {
+        let mut v = self.origins(e);
+        v.retain(|o| *o != "?" && !o.is_empty());
+        if v.is_empty() {
+            v = self.lock_keys(e);
+        }
+        v
+    }
+    fn lock_paths_of_argument(&mut self, c: &Call, ar: &Args, p: Name) -> Vec<Name> {
+        let head = head_name(p);
+        let ep = self.argument_ep(c, ar, &head);
+        let Some(ep) = ep else { return vec![p] };
+        let suffix = &p[head.len()..];
+        let mut v: Vec<Name> = self.origins(&ep).iter().map(|o| name(&format!("{o}{suffix}"))).collect();
+        v.retain(|o| *o != "?" && !o.is_empty());
+        if v.is_empty() {
+            // A lock behind a local borrow: the keys it stands for are paths
+            // of that borrow where they name a parameter, keys where not.
+            v = self.lock_keys(&ep);
+        }
+        if v.is_empty() { vec![p] } else { v }
+    }
+    /// The argument expression a call gives for callee parameter `head`:
+    /// the receiver for `self`, a named argument by its name, else the
+    /// positional argument in that parameter's place.
+    pub fn argument_ep(&mut self, c: &Call, ar: &Args, head: &str) -> Option<Ep> {
+        let s = self.c.signature(c.f);
+        let params: Vec<Name> = s.params.iter().map(|x| x.0).collect();
+        let receiver = c.receiver.map(|r| (*r).clone());
+        argument_for(&params, receiver.as_ref(), ar, head)
+    }
+    /// Standing callee places in the caller's: a use rooted at a callee
+    /// parameter becomes a use at each origin of the argument given, with
+    /// the rest of the path behind it. `None` where the place is not rooted
+    /// at a parameter. A place kind through a `&mut`/`&out` parameter, and
+    /// every place kind through an owned argument, stands for the caller's
+    /// own place and is not taken up (a lock is: it counts through a
+    /// parameter, see `lock_paths_of_argument`).
+    fn places_of_argument(&mut self, c: &Call, ar: &Args, w: Name, p: Name) -> Option<Vec<Name>> {
+        let s = self.c.signature(c.f);
+        let head = head_name(p);
+        let (pname, ptype) = s.params.iter().find(|x| x.0 == head)?;
+        let (pname, ptype) = (*pname, ptype.clone());
+        let _ = pname;
+        let ep = self.argument_ep(c, ar, &head)?;
+        let suffix = &p[head.len()..];
+        let mode = ptype.mode();
+        let mut out: Vec<Name> = vec![];
+        for o in self.origins(&ep) {
+            let root = head_name(o);
+            let own = self.get(&root).is_some_and(|v| matches!(v.t.mode(), None | Some("mut") | Some("out")));
+            if own && !matches!(ptype.mode(), Some("")) {
+                continue;
+            }
+            if matches!(mode, Some("mut") | Some("out")) && matches!(w, "read" | "write" | "shared" | "atomic" | "touch" | "device") {
+                continue;
+            }
+            out.push(name(&format!("{o}{suffix}")));
+        }
+        Some(out)
     }
     /// The locks that the expression may reach: a borrow stands for the places it was made from.
     pub fn lock_keys(&mut self, e: &Ep) -> Vec<Name> {
@@ -401,8 +608,11 @@ impl Fun<'_> {
         let head = first_part(rn);
         let local = head.split('[').next().unwrap();
         if d.has("guard") && matches!(d.owner, Some("locked" | "spin_locked" | "rw_locked")) {
+            let paths = self.lock_paths(recv);
             for key in self.lock_keys(recv) {
-                self.uses.insert(("lock", key));
+                for pth in &paths {
+                    self.uses.insert(("lock", *pth));
+                }
                 let level = self.c.levels.get(&self.c.named_key(self.m, lock_name(key))).copied();
                 // A lock behind a parameter or a field has no declared level;
                 // its type names it, for a generic helper as for a static.
@@ -419,21 +629,32 @@ impl Fun<'_> {
                 {
                     self.err(c.e.l, "interrupt-deadlock", format!("{key} of level .unmaskable is only tried"));
                 }
-                if !fx.contains(&("lock", key)) {
+                if !fx.contains(&("lock", key)) && paths.iter().all(|pth| !fx.contains(&("lock", *pth))) {
                     self.check_order(key, c.e.l);
                 }
             }
         }
         let entity = if self.get(head).is_some() { None } else { self.c.find_d(self.m, head) };
         let Some(e) = entity.map(|e| self.c.d(e)) else {
-            let own = self.get(local).is_some_and(|v| v.t.mode().is_none_or(|m| m == "mut"));
-            if d.owner == Some("atomic") && self.d.on.is_none() && self.get(local).is_some() && !own {
-                // Through a local, the place it was let from is the place touched.
-                let placed = match self.places.get(local) {
-                    Some(o) => name(&format!("{o}{}", &rn[local.len()..])),
-                    None => rn,
-                };
-                self.uses.insert(("atomic", placed));
+            if d.owner == Some("atomic") && self.d.on.is_none() {
+                // Through a borrow, every origin of the receiver is touched:
+                // a local stands for the places it was let from, a call
+                // result for the argument its `from` names, a loop variable
+                // for the element of its source. An origin rooted at an
+                // owned place or a `&mut`/`&out` borrow is the function's
+                // own or its parameter's, and needs no statement; every
+                // other origin -- a `&` parameter, a static, or one that is
+                // not known -- is taken up, never skipped.
+                let read = matches!(&*d.name, "load" | "wake" | "wait_while");
+                for o in self.origins(recv) {
+                    let root = head_name(o);
+                    let own = self.get(&root).is_some_and(|v| matches!(v.t.mode(), None | Some("mut") | Some("out")));
+                    if own {
+                        continue;
+                    }
+                    self.uses.insert(("atomic", o));
+                    self.uses.insert((if read { name("read") } else { name("write") }, o));
+                }
             }
             return;
         };
@@ -464,6 +685,11 @@ impl Fun<'_> {
         self.check_order_held(p, l, &held);
     }
     fn check_order_held(&mut self, p: Name, l: usize, held: &[Name]) {
+        // The key by type serves the order of locks; a path from a receiver
+        // (or a substituted argument) takes its key here.
+        let p = self.c.lock_place(self.i, p);
+        let held_owned: Vec<Name> = held.iter().map(|h| self.c.lock_place(self.i, *h)).collect();
+        let held: &[Name] = &held_owned;
         let new = self.c.named_key(self.m, lock_name(p));
         let level = self.c.levels.get(&new).copied();
         let rank = |v: Option<Name>| match v {

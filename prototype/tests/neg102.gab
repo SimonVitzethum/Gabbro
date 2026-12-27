@@ -1,0 +1,39 @@
+// An atomic through a borrow touches every origin of that borrow: a call
+// result through its `from`, a local, both arms of an `if`, the element of
+// a loop, and a helper's parameter. Naming only the other place of the
+// table is not a statement for the places touched (chk10, probe a2).
+record Row { hits: atomic[u32]; name: u32; }
+pub record Table { rows: [4]Row; others: [4]Row; }
+
+fn Table.row(self: &Self, i: usize) -> &Row from self requires i < 4 { return &self.rows[i]; }
+
+pub fn count_call(t: &Table, i: usize) requires i < 4 uses write t.others { // contract-missing
+    t.row(i).hits.add(1, .relaxed);
+}
+
+pub fn count_let(t: &Table, i: usize) requires i < 4 uses write t.others { // contract-missing
+    let r = t.row(i);
+    r.hits.add(1, .relaxed);
+}
+
+pub fn count_if(t: &Table, b: bool) uses write t.others { // contract-missing
+    let r = if b { &t.rows[0] } else { &t.others[1] }
+    r.hits.add(1, .relaxed);
+}
+
+pub fn count_loop(t: &Table) uses write t.others { // contract-missing
+    for r in &t.rows { r.hits.add(1, .relaxed); }
+}
+
+pub fn count_helper(t: &Table) uses write t.others { // contract-missing
+    helper(&t.rows[1]);
+}
+
+fn helper(r: &Row) { r.hits.add(1, .relaxed); }
+
+pub fn count_rows(t: &Table) uses write t.rows { helper(&t.rows[1]); }
+
+pub fn count_both(t: &Table, b: bool) uses write t.rows, write t.others {
+    let r = if b { &t.rows[0] } else { &t.others[1] }
+    r.hits.add(1, .relaxed);
+}

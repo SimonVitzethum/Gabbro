@@ -1,0 +1,40 @@
+// Behind a `dyn` nobody sees the implementation: a type whose function
+// uses more than the interface says beside `of Self` becomes no `dyn`.
+// A function becomes a value of a declared function type only if its own
+// contract conforms to the type's, body included (chk10, section 2).
+declare app: domain(memory: 8 * MiB);
+
+static total: atomic[u32] = atomic.new(0);
+static hits: atomic[u32] = atomic.new(0);
+static told: atomic[u32] = atomic.new(0);
+
+pub interface Getter { fn get(self: &Self) -> u32 uses of Self; }
+pub record Box { v: u32; }
+implement Getter for Box {
+    fn get(self: &Self) -> u32 uses write total { total.add(1, .relaxed); return self.v; }
+}
+pub fn via_dyn(b: &Box) -> u32 { // contract-mismatch
+    let d: &dyn Getter = b;
+    return d.get();
+}
+
+pub interface Named { fn name(self: &Self) -> u32 uses read total; }
+pub record Crate { v: u32; }
+implement Named for Crate {
+    fn name(self: &Self) -> u32 uses read total { return total.load(.relaxed); }
+}
+pub fn via_named(c: &Crate) -> u32 uses read total {
+    let d: &dyn Named = c;
+    return d.name();
+}
+
+type Bump = fn() -> u32;
+fn bump() -> u32 uses write hits { hits.add(1, .relaxed); return 1; }
+record Holder { f: Bump; }
+fn form_bad() { let h = Holder(f: bump); let x = h.f(); } // contract-mismatch
+
+type Worse = fn() -> u32 uses write hits;
+fn bump_ok() -> u32 uses write hits { hits.add(1, .relaxed); return 1; }
+record Holder2 { f: Worse; }
+fn run_ok(h: &Holder2) -> u32 uses write hits { return h.f(); }
+fn form_ok() { let h = Holder2(f: bump_ok); let x = h.f(); }

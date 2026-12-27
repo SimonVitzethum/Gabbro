@@ -1,0 +1,39 @@
+declare app: domain(memory: 8 * MiB);
+
+// An implementation is checked as a public function: against what it
+// states itself, and against its interface, every kind of use included.
+// Touching a static the interface does not name is refused, and locking
+// another lock than the stated one is refused (chk10, probes a6 and a3).
+static total: atomic[u32] = atomic.new(0);
+static first: locked[u32] = locked.new(0);
+static second: locked[u32] = locked.new(0);
+
+interface Step { fn step(self: &Self); }
+
+record A { n: u32; }
+
+implement Step for A { fn step(self: &Self) { total.add(1, .relaxed); } } // contract-mismatch
+
+interface Locker { fn step(self: &Self) uses lock first; }
+
+record B { n: u32; }
+
+implement Locker for B {
+    fn step(self: &Self) uses lock first { // contract-missing
+        with s = second.lock() { *s = self.n; }
+    }
+}
+
+interface Quiet { fn step(self: &Self); }
+
+record C { n: u32; }
+
+implement Quiet for C { fn step(self: &Self) uses lock second { with s = second.lock() { *s = self.n; } } } // contract-mismatch
+
+interface WithLock { fn step(self: &Self) uses lock second, wait; }
+
+record D { n: u32; }
+
+implement WithLock for D { fn step(self: &Self) uses lock second, wait { with s = second.lock() { *s = self.n; } } }
+
+fn main() on start { }

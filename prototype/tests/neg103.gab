@@ -1,0 +1,38 @@
+// The same, with no statement at all: a direct atomic, through a local,
+// through both arms of an `if`, through a loop element, and through a
+// helper's parameter are each refused (chk10, probe a5).
+record Row { hits: atomic[u32]; name: u32; }
+pub record Table { rows: [4]Row; others: [4]Row; }
+
+pub fn direct(t: &Table, i: usize) requires i < 4 { // contract-missing
+    t.rows[i].hits.add(1, .relaxed);
+}
+
+pub fn direct_none(t: &Table, i: usize) requires i < 4 { // contract-missing
+    t.rows[i].hits.add(1, .relaxed);
+}
+
+pub fn local(t: &Table, i: usize) requires i < 4 { // contract-missing
+    let r = &t.rows[i];
+    r.hits.add(1, .relaxed);
+}
+
+pub fn chosen(t: &Table, b: bool) { // contract-missing
+    let r = if b { &t.rows[0] } else { &t.others[1] }
+    r.hits.add(1, .relaxed);
+}
+
+pub fn looped(t: &Table) { // contract-missing
+    for r in &t.rows { r.hits.add(1, .relaxed); }
+}
+
+pub fn helped(t: &Table) { // contract-missing
+    helper(&t.rows[1]);
+}
+
+fn helper(r: &Row) { r.hits.add(1, .relaxed); }
+
+pub fn both(t: &Table, b: bool) uses write t.rows, write t.others {
+    let r = if b { &t.rows[0] } else { &t.others[1] }
+    r.hits.add(1, .relaxed);
+}

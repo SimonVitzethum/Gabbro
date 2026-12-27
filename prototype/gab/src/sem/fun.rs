@@ -125,9 +125,15 @@ pub struct Fun<'a> {
     pub shared_result: bool,
     /// Borrows of memory that is lent, and who has the loan.
     pub seen_by: BTreeMap<Name, Name>,
-    /// The place a local was let from (`let p = &self.places[i]` gives
-    /// `p ↦ self.places`), for the uses of what goes through the local.
-    pub places: HashMap<Name, Name>,
+    /// The places a local was let from (`let p = &self.places[i]` gives
+    /// `p ↦ self.places[]`), for the uses of what goes through the local.
+    /// A borrow may stand for several places (both arms of a choice, the
+    /// element of a loop, a call result through its `from`): every one of
+    /// them is an origin, and each must be covered by a stated use.
+    pub places: HashMap<Name, std::collections::BTreeSet<Name>>,
+    /// The origins of a borrow kept in a field of a local record or tuple
+    /// (`box.r` where the record was built with `r: &t.rows[0]`).
+    pub field_places: HashMap<Name, HashMap<Name, std::collections::BTreeSet<Name>>>,
     pub line: usize,
     pub called: BTreeSet<Name>,
 }
@@ -190,6 +196,7 @@ impl<'a> Fun<'a> {
             shared_result: false,
             seen_by: BTreeMap::new(),
             places: HashMap::new(),
+            field_places: HashMap::new(),
             line: 0,
             called: BTreeSet::new(),
         }

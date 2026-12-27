@@ -71,6 +71,29 @@ fn kernel_form(x: &mut Cx, f: &Func, kind: Name) {
     for (a, _) in f.uses.iter().filter(|u| matches!(u.0, "allocate" | "wait" | "lock")) {
         x.r.refuse_whole(&f.d, "kernel-form", a);
     }
+    // `lane.regroup` puts lanes with equal keys together and the lanes go on
+    // alone (19.9): a kernel that calls it has neither `group:` nor
+    // `subgroup:` in its header, and no operation that needs lanes together.
+    let named: Vec<Name> = f.on().map_or(vec![], |(_, a)| a.iter().filter_map(|x| x.0).collect());
+    let mut regrouped: Vec<usize> = vec![];
+    let mut together_seen = false;
+    f.each_expr(&mut |e| {
+        let Some(g) = x.s.i(e).func.map(|g| x.s.d(g).clone()) else { return };
+        if g.owner == Some("lane_id") && g.name == "regroup" {
+            regrouped.push(e.l);
+        }
+        if !asks(&g, "requires", r"together\s*\(\s*\.\s*(\w+)").is_empty() {
+            together_seen = true;
+        }
+    });
+    for l in regrouped {
+        for n in named.iter().filter(|n| matches!(**n, "group" | "subgroup")) {
+            x.r.refuse(&f.d, l, "kernel-form", format!("lane.regroup in a kernel with {n}:"));
+        }
+        if together_seen {
+            x.r.refuse(&f.d, l, "kernel-form", "lane.regroup with an operation that needs lanes together");
+        }
+    }
 }
 
 /// A stage writes nothing: no place behind a parameter is set, and no parameter is given for writing.

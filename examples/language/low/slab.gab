@@ -104,7 +104,7 @@ implement memory.Provider for Slab {
     fn unit(self: &Self, size: usize) -> usize { return size; }
 
     fn take(self: &Self, size: usize) -> own[block] else OutOfMemory
-        uses lock shared_pool, allocate, machine
+        uses lock magazine, lock shared_pool, allocate, machine
     {
         let class = class_of(size);
         with m = magazine.mine() {
@@ -140,7 +140,7 @@ implement memory.Provider for Slab {
         with m = magazine.mine() { return cut(m, page, class); }
     }
 
-    fn give(self: &Self, b: own[block]) uses lock shared_pool, machine {
+    fn give(self: &Self, b: own[block]) uses lock magazine, lock shared_pool, machine {
         let class = class_of(b.size);
         let mut rest: optional[own[block]] = .some(b);
         with m = magazine.mine() {

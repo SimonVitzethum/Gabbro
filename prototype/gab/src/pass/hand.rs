@@ -107,6 +107,7 @@ fn root_of<'a>(e: &'a Ep) -> Option<(Name, &'a Ep)> {
 }
 
 /// An operation on an atomic, and the statements that come before it on its way.
+#[derive(Clone)]
 struct Op<'a> {
     l: usize,
     what: Name,
@@ -167,29 +168,71 @@ fn run_world(s: &mut Sem, w: &[(usize, bool)]) -> Report {
         super::functions(s).into_iter().filter(|i| s.active_in(*i, w)).map(|i| (i, s.d(i))).collect();
     let (mut records, mut n) = (records(s), 0);
     records.retain(|q| s.active_in(q.di, w));
+    let bodies: Vec<_> =
+        functions.iter().filter_map(|f| Some((f.0, &f.1, s.known(f.0).body.clone()?))).collect();
+    // The operations on atomics and the record types an expression may stand on, walked
+    // once for every body, not once per record with a `given`: a body that never mentions
+    // the record can neither touch its places nor operate on its atomic.
+    let ops_all: Vec<Vec<Op>> = bodies.iter().map(|(_, _, b)| operations(b)).collect();
+    // The record types a function's clauses mention, walked once: a clause
+    // that names no place of the record is read without an order nowhere.
+    let clause_mentions: Vec<BTreeSet<Di>> = functions
+        .iter()
+        .map(|(i, _)| {
+            let mut set = BTreeSet::new();
+            for (_, c) in &s.known(*i).clauses {
+                c.visit(&mut |x| {
+                    if let Some(d) = expr_decl(s, x) {
+                        set.insert(d);
+                    }
+                });
+            }
+            set
+        })
+        .collect();
+    let mentions: Vec<BTreeSet<Di>> = bodies
+        .iter()
+        .map(|(_, _, b)| {
+            let mut set = BTreeSet::new();
+            for st in b.iter() {
+                st.visit(&mut |st| {
+                    st.exprs().into_iter().for_each(|e| {
+                        e.visit(&mut |x| {
+                            if let Some(d) = expr_decl(s, x) {
+                                set.insert(d);
+                            }
+                        })
+                    })
+                });
+            }
+            set
+        })
+        .collect();
     for q in &records {
         // A plain place of this record may be touched in any module that can name it, so neither
         // the taken-first scan nor the collection of stores stops at the record's own module.
-        for (i, d) in &functions {
-            let Some(body) = s.known(*i).body.clone() else { continue };
-            taken_first(&mut r, s, q, d, &body);
+        for (j, (_, d, body)) in bodies.iter().enumerate() {
+            if mentions[j].contains(&q.di) {
+                taken_first(&mut r, s, q, d, body);
+            }
         }
-        clauses_taken_first(&mut r, s, q, &functions);
-        let bodies: Vec<_> =
-            functions.iter().filter_map(|f| Some((f.0, &f.1, s.known(f.0).body.clone()?))).collect();
+        clauses_taken_first(&mut r, s, q, &functions, &clause_mentions);
         let atomics: BTreeSet<Name> = q.given.iter().map(|g| g.atomic).collect();
         for a in atomics {
             let mut all = vec![];
-            for (fi, d, body) in &bodies {
+            for (j, (fi, d, _)) in bodies.iter().enumerate() {
+                if !mentions[j].contains(&q.di) {
+                    continue;
+                }
                 // The name of the atomic is not enough (`state` stands in many records): the
                 // receiver has to be a record of this type.
                 let of_record = |o: &Op| last(&o.on) == a && base_decl(s, &o.recv) == Some(q.di);
-                all.extend(operations(body).into_iter().filter(of_record).map(|o| (*fi, *d, o)));
+                all.extend(ops_all[j].iter().filter(|o| of_record(o)).map(|o| (*fi, *d, (*o).clone())));
             }
             n += all.len();
             check_atomic(&mut r, q, a, &all);
             if !all.iter().any(|o| o.2.what.starts_with("compare_exchange")) {
-                ends(&mut r, s, q, a, &all, &bodies);
+                ends(&mut r, s, q, a, &all, &bodies, &mentions);
             }
         }
     }
@@ -254,6 +297,7 @@ fn ends(
     a: Name,
     all: &[(Di, &Arc<Decl>, Op)],
     bodies: &[(Di, &Arc<Decl>, Arc<Body>)],
+    mentions: &[BTreeSet<Di>],
 ) {
     // Which end stands for each operation first, so that a second end is refused wherever the
     // first stands in the text: the end is the one made once in the function that builds the
@@ -267,12 +311,13 @@ fn ends(
     let mut made_ok: std::collections::BTreeMap<Di, bool> = std::collections::BTreeMap::new();
     for ((_, _, o), h) in all.iter().zip(&helds) {
         let Some(Some(e)) = h else { continue };
-        let ok = *made_ok.entry(*e).or_insert_with(|| made_check(s, q, *e, bodies));
+        let ok = *made_ok.entry(*e).or_insert_with(|| made_check(s, q, *e, bodies, mentions));
         let cur = preferred.entry(o.what).or_insert(*e);
         if ok && !made_ok.get(cur).copied().unwrap_or(false) {
             *cur = *e;
         }
     }
+    let mut checked: BTreeSet<Di> = BTreeSet::new();
     for ((_, d, o), h) in all.iter().zip(&helds) {
         if o.what != "store" && !(o.what == "load" && o.arg(0) == ".acquire") {
             continue;
@@ -291,9 +336,13 @@ fn ends(
                         format!("{a}.{}: {} is a second end for it", o.what, s.d(*e).name),
                     );
                 }
-                made_once(r, s, q, *e, bodies);
+                checked.insert(*e);
             }
         }
+    }
+    // Each end is walked once, however many operations reach it.
+    for e in checked {
+        made_once(r, s, q, e, bodies, mentions);
     }
 }
 
@@ -335,9 +384,13 @@ fn made_flags(s: &Sem, q: &Record, end: Di, body: &[Arc<S>]) -> (bool, bool) {
 
 /// Whether the end is made in a function that builds the record and not in a loop, wherever
 /// else it may also be made (those makings made_once refuses at their own places).
-fn made_check(s: &Sem, q: &Record, end: Di, bodies: &[(Di, &Arc<Decl>, Arc<Body>)]) -> bool {
+fn made_check(s: &Sem, q: &Record, end: Di, bodies: &[(Di, &Arc<Decl>, Arc<Body>)], mentions: &[BTreeSet<Di>]) -> bool {
     let mut ok = false;
-    for (_, _, body) in bodies {
+    for ((_, _, body), seen) in bodies.iter().zip(mentions) {
+        // A body that builds neither the record nor the end says nothing here.
+        if !seen.contains(&q.di) || !seen.contains(&end) {
+            continue;
+        }
         let (record, again) = made_flags(s, q, end, body);
         if record && !again {
             walk(body, &mut vec![], &mut |e, _| ok |= makes(s, e, end));
@@ -347,10 +400,14 @@ fn made_check(s: &Sem, q: &Record, end: Di, bodies: &[(Di, &Arc<Decl>, Arc<Body>
 }
 
 /// An end is made in one place, in the function that builds the record, and not in a loop.
-fn made_once(r: &mut Report, s: &Sem, q: &Record, end: Di, bodies: &[(Di, &Arc<Decl>, Arc<Body>)]) {
+fn made_once(r: &mut Report, s: &Sem, q: &Record, end: Di, bodies: &[(Di, &Arc<Decl>, Arc<Body>)], mentions: &[BTreeSet<Di>]) {
     let end_name = s.d(end).name;
     let mut count = 0;
-    for (_, d, body) in bodies {
+    for ((_, d, body), seen) in bodies.iter().zip(mentions) {
+        // A body that never mentions the end makes none of it.
+        if !seen.contains(&end) {
+            continue;
+        }
         let (record, again) = made_flags(s, q, end, body);
         walk(body, &mut vec![], &mut |e, _| {
             if makes(s, e, end) {
@@ -529,12 +586,15 @@ fn taken_first(r: &mut Report, s: &Sem, q: &Record, d: &Decl, body: &[Arc<S>]) {
 
 /// A clause is read by the caller, before any taking in the body it stands on: a given plain
 /// place in a clause is read without an order (11.4).
-fn clauses_taken_first(r: &mut Report, s: &Sem, q: &Record, functions: &[(Di, Arc<Decl>)]) {
+fn clauses_taken_first(r: &mut Report, s: &Sem, q: &Record, functions: &[(Di, Arc<Decl>)], clause_mentions: &[BTreeSet<Di>]) {
     let data = given_data(q);
     if data.is_empty() {
         return;
     }
-    for (i, d) in functions {
+    for ((i, d), seen) in functions.iter().zip(clause_mentions) {
+        if !seen.contains(&q.di) {
+            continue;
+        }
         for (_, c) in &s.known(*i).clauses {
             let mut index_bases: BTreeSet<u32> = BTreeSet::new();
             c.visit(&mut |e| {

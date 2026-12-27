@@ -1,0 +1,27 @@
+// `lane.regroup` puts lanes with equal keys together and the lanes go on
+// alone: a kernel that calls it has neither `group:` nor `subgroup:` in
+// its header, and no operation that needs lanes together (19.9).
+declare app: domain(memory: 8 * MiB);
+
+fn regroup_ok(xs: &mut []u32) on grid(xs.len) {
+    lane.regroup(xs[lane.index]);
+    xs[lane.index] +%= 1;
+}
+
+fn regroup_bad(xs: &mut []u32) on grid(xs.len, group: 64, subgroup: 32) { // kernel-form
+    lane.regroup(xs[lane.index]);
+    xs[lane.index] +%= 1;
+}
+
+fn regroup_bad2(xs: &mut []u32) on grid(xs.len, group: 64) { // kernel-form
+    lane.regroup(xs[lane.index]);
+    xs[lane.index] +%= 1;
+}
+
+fn regroup_together(xs: &mut []u32) on grid(xs.len) { // kernel-form
+    lane.regroup(xs[lane.index]);
+    let n = subgroup.add(1 as u32);
+    xs[lane.index] +%= n;
+}
+
+fn main() on start { }

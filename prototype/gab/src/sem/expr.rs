@@ -114,7 +114,12 @@ impl Fun<'_> {
         };
         if !self.c.impls.iter().any(|x| x.interface == i.n() && x.target == n) {
             self.err(l, "type-mismatch", format!("{v} does not implement {}", i.n()));
-        } else if owned && self.c.linear(v) && !self.c.ends_itself(i) {
+        } else if let Some(iface) = i.decl() {
+            // Behind the `dyn` nobody sees the implementation: whether the type behind
+            // it uses more than the interface says is asked once every body stands.
+            self.c.dyns.push((iface, name(n), self.c.at, l));
+        }
+        if self.c.impls.iter().any(|x| x.interface == i.n() && x.target == n) && owned && self.c.linear(v) && !self.c.ends_itself(i) {
             self.err(l, "value-leaked", format!("{v} holds linear values, and nothing of {} ends it", i.n()));
         }
     }

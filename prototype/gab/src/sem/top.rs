@@ -2,7 +2,7 @@
 use super::fun::{Change, Fun, Var};
 use super::stmt::{shown, unrepeatable};
 use super::ty::*;
-use super::{is_std, last_part, load, Known, Named, Sem, Use, Uses};
+use super::{is_std, last_part, load, Known, Named, Sem, Sig, Use, Uses};
 use crate::base::ast::{self, Ep, K};
 use crate::base::name::{name, Name};
 use crate::base::rx::{quote, rx};
@@ -27,6 +27,50 @@ fn among(list: &str, w: &str) -> bool {
 /// A use without its index.
 fn bare(p: Name) -> &'static str {
     p.split('[').next().unwrap()
+}
+
+/// The parts of a place, without their indices: `t.rows[].hits` is
+/// `t`, `rows`, `hits`.
+fn place_parts(p: &str) -> Vec<String> {
+    p.split('.').map(|c| c.trim_end_matches("[]").to_string()).collect()
+}
+/// Does the stated place cover the origin? The stated place is the origin
+/// or a part that contains it, part for part: `write t.rows` covers
+/// `t.rows[].hits`, and `write t.others` covers neither `t.rows[].hits`
+/// nor an origin known only as `t`.
+fn place_covers(stated: &str, origin: &str) -> bool {
+    if origin == "?" {
+        return stated == "?";
+    }
+    let (s, o) = (place_parts(stated), place_parts(origin));
+    s.len() <= o.len() && s.iter().zip(&o).all(|(a, b)| a == b)
+}
+/// Do the places meet, one inside the other either way? For a `touch`,
+/// which says only that a static is mentioned.
+fn place_related(a: &str, b: &str) -> bool {
+    place_covers(a, b) || place_covers(b, a)
+}
+/// The kinds of use that name a place a header must cover.
+fn place_kind(w: Name) -> bool {
+    matches!(w, "atomic" | "read" | "write" | "shared" | "touch" | "lock")
+}
+/// Places of `have` renamed from the parameters of `from` to those of `to`,
+/// part by part in their places: a header written for one set of parameter
+/// names speaks of the other's places by position.
+fn rename_places(from: &Sig, to: &Sig, have: &[Use]) -> Vec<Use> {
+    have.iter()
+        .map(|(w, p)| {
+            if place_kind(*w) || *w == "dispatch" {
+                let head = p.split('.').next().unwrap_or("").split('[').next().unwrap_or("");
+                if let Some(pos) = from.params.iter().position(|x| &*x.0 == head) {
+                    if let Some((tp, _)) = to.params.get(pos) {
+                        return (*w, name(&format!("{}{}", tp, &p[head.len()..])));
+                    }
+                }
+            }
+            (*w, *p)
+        })
+        .collect()
 }
 
 /// The word that an `on` clause begins with.
@@ -652,14 +696,23 @@ inverted be le ";
     /// Does the function given use more than its function type admits?
     pub fn contract_uses(&mut self, ft: Di, f: Di, l: usize) {
         let g = self.function_of(ft);
-        // The allowed uses as written in the function type's module, resolved there.
-        let allowed: Vec<Use> = self.d(g).uses.iter().map(|u| self.canonical_use(self.d(g).m, *u)).collect();
-        let more: Vec<String> = self
-            .uses_of(f)
-            .into_iter()
-            .filter(|u| !allowed.contains(u) && !self.stated(self.d(f).m, &allowed, u.0, u.1))
-            .map(super::expr::show_use)
-            .collect();
+        // The allowed uses as written in the function type's module, resolved
+        // there, and renamed to this function's parameters by position.
+        let allowed_raw: Vec<Use> = self.d(g).uses.iter().map(|u| self.canonical_use(self.d(g).m, *u)).collect();
+        let (fsig, gsig) = (self.signature(f), self.signature(g));
+        let allowed: Vec<Use> = rename_places(&gsig, &fsig, &allowed_raw);
+        let fuses = self.uses_of(f);
+        let mut more: Vec<String> = vec![];
+        for (a, b) in &fuses {
+            let over = if place_kind(*a) {
+                self.external_place(f, *a, *b) && !self.use_covered(f, &allowed, *a, *b, fuses.contains(&("atomic", *b)))
+            } else {
+                !allowed.contains(&(*a, *b)) && !self.stated(self.d(f).m, &allowed, *a, *b)
+            };
+            if over {
+                more.push(super::expr::show_use((*a, *b)));
+            }
+        }
         if !more.is_empty() {
             self.err(l, "contract-mismatch", format!("{} uses {}", self.d(f).name, more.join(", ")));
         }
@@ -759,6 +812,52 @@ inverted be le ";
         for (ft, f, at, l, _) in std::mem::take(&mut self.deferred) {
             self.at = at;
             self.contract_uses(ft, f, l);
+        }
+        // A type behind a `dyn` uses no more than its interface says beside `of Self`.
+        for (iface, target, at, l) in std::mem::take(&mut self.dyns) {
+            self.at = at;
+            let face = self.d(iface);
+            let parts = face.parts.clone();
+            let all = self.impls.clone();
+            let imps: Vec<&load::Impl> = all.iter().filter(|x| x.interface == face.name && x.target == target).collect();
+            for imp in imps {
+                for (pname, part) in &parts {
+                    let pd = self.d(*part);
+                    if pd.kind != "fn" {
+                        continue;
+                    }
+                    let Some(&f) = self.methods.get(&((imp.m, target), *pname)) else { continue };
+                    if self.d(f).implements != Some(iface) {
+                        continue;
+                    }
+                    let allowed_raw: Vec<Use> = pd
+                        .uses
+                        .iter()
+                        .filter(|u| **u != ("of", "Self"))
+                        .map(|u| self.canonical_use(pd.m, *u))
+                        .collect();
+                    let (psig, fsig) = (self.signature(*part), self.signature(f));
+                    let allowed: Vec<Use> = rename_places(&psig, &fsig, &allowed_raw);
+                    let fuses = self.uses_of(f);
+                    let mut more: Vec<String> = vec![];
+                    for (a, b) in &fuses {
+                        if (*a, *b) == ("of", "Self") {
+                            continue;
+                        }
+                        let over = if place_kind(*a) {
+                            self.external_place(f, *a, *b) && !self.use_covered(f, &allowed, *a, *b, fuses.contains(&("atomic", *b)))
+                        } else {
+                            !allowed.contains(&(*a, *b)) && !self.stated(pd.m, &allowed, *a, *b)
+                        };
+                        if over {
+                            more.push(super::expr::show_use((*a, *b)));
+                        }
+                    }
+                    if !more.is_empty() {
+                        self.err(l, "contract-mismatch", format!("{target}.{pname} uses {}", more.join(", ")));
+                    }
+                }
+            }
         }
         let fns: Vec<Di> = (0..self.decls.len() as u32).map(Di).filter(|i| self.d(*i).kind == "fn").collect();
         for i in fns {
@@ -951,21 +1050,129 @@ inverted be le ";
             }
         }
     }
+    /// Is a place of this function one its header must name? A place behind
+    /// a `&` parameter, a static of its own module, and a place that is not
+    /// known are; a `&mut`/`&out` parameter's places are its parameter's
+    /// (a lock through it still counts), and an owned place is its own.
+    fn external_place(&mut self, i: Di, a: Name, b: Name) -> bool {
+        if b.is_empty() || b == "?" {
+            return true;
+        }
+        let head = b.split('.').next().unwrap_or("").split('[').next().unwrap_or("");
+        let d = self.d(i);
+        let sig = self.signature(i);
+        if let Some((_, t)) = sig.params.iter().find(|x| &*x.0 == head) {
+            return match t.mode() {
+                Some("") => true,
+                Some("mut") | Some("out") => matches!(a, "lock" | "dispatch"),
+                _ => false,
+            };
+        }
+        if let Some(decl) = self.m(d.m).d.get(head) {
+            return self.d(*decl).kind == "static";
+        }
+        true
+    }
+    /// Do the stated uses cover this one place use? The stated place must
+    /// be the origin or contain it, part for part; a lock also stands where
+    /// the need itself is a key by type (a joined lock), whose key the
+    /// stated lock's key matches.
+    fn use_covered(&mut self, f: Di, have: &[Use], a: Name, b: Name, atomic_too: bool) -> bool {
+        let covers = |w: &Use, kinds: &[&str]| kinds.contains(&&*w.0) && place_covers(&w.1, &b);
+        // `of M` stands for the places only M may name: a static of M, and a
+        // place behind a parameter whose type is declared in M (a private
+        // field of its record, reached by a call of M's).
+        let head0 = b.split('.').next().unwrap_or("").split('[').next().unwrap_or("");
+        for u in have.iter().filter(|u| u.0 == "of" && u.1 != "Self") {
+            let Some(mm) = self.module_named(u.1) else { continue };
+            let sig = self.signature(f);
+            if let Some((_, t)) = sig.params.iter().find(|x| &*x.0 == head0) {
+                let mut t = t.clone();
+                while t.is_ref() {
+                    t = t.deref().clone();
+                }
+                if t.decl().is_some_and(|x| self.d(x).m == mm) {
+                    return true;
+                }
+            }
+            if self.m(mm).d.get(head0).is_some_and(|x| self.d(*x).kind == "static") {
+                return true;
+            }
+        }
+        match a {
+            "atomic" => have.iter().any(|u| covers(u, &["read", "write", "shared", "lock"])),
+            "read" => have.iter().any(|u| covers(u, &["read", "write", "shared"]) || atomic_too && covers(u, &["lock"])),
+            "write" => have.iter().any(|u| covers(u, &["write", "shared"]) || atomic_too && covers(u, &["lock"])),
+            "shared" => have.iter().any(|u| covers(u, &["shared", "read", "write"])),
+            "touch" => have.iter().any(|u| matches!(u.0, "read" | "write" | "shared" | "lock") && place_related(&u.1, &b)),
+            "lock" => {
+                if have.iter().any(|u| u.0 == "lock" && place_covers(&u.1, &b)) {
+                    return true;
+                }
+                let head = b.split('.').next().unwrap_or("").split('[').next().unwrap_or("");
+                let sig = self.signature(f);
+                let rooted = sig.params.iter().any(|x| &*x.0 == head)
+                    || self.m(self.d(f).m).d.get(head).is_some();
+                if rooted {
+                    return false;
+                }
+                let kb = self.lock_place(f, b);
+                for u in have.iter().filter(|u| u.0 == "lock") {
+                    let kp = self.lock_place(f, u.1);
+                    if kp == kb || place_covers(&kp, &kb) {
+                        return true;
+                    }
+                }
+                false
+            }
+            _ => false,
+        }
+    }
     fn check_against_interface(&mut self, i: Di, of: Di, need: &Uses) {
         let (d, face) = (self.d(i), self.d(of));
         let Some(part) = face.part(d.name) else { return };
         self.check_types_against(i, part, face.name);
+        let e = self.effects(i);
+        // What the implementation states binds its body, as for a `pub`
+        // function: a body that does more than its own header is refused.
+        if !d.uses.is_empty() {
+            self.check_stated(i, &e, need);
+        }
         let have_raw = self.d(part).uses.clone();
         if have_raw.contains(&("of", "Self")) {
             return;
         }
-        // The interface part's uses, resolved in the interface's module; the
+        // The interface part's uses, resolved in the interface's module and
+        // renamed to the implementation's parameters by position; the
         // implementation's needs arrive resolved from their own places.
-        let have: Vec<Use> = have_raw.iter().map(|u| self.canonical_use(face.m, *u)).collect();
-        for (a, b) in need.iter().chain(&d.uses).copied().collect::<Uses>() {
-            let (a, b) = self.canonical_use(d.m, (a, b));
-            if !matches!(a, "read" | "write" | "shared") && !self.stated(face.m, &have, a, b) {
-                let (o, n) = (d.owner.unwrap_or(""), d.name);
+        // Both what the body needs and what the implementation states must
+        // stand in the interface's uses, every kind included: a `read`, a
+        // `write`, a `shared`, an atomic place behind a borrow, a lock.
+        let (isig, fsig) = (self.signature(part), self.signature(i));
+        let have_raw: Vec<Use> = have_raw.iter().map(|u| self.canonical_use(face.m, *u)).collect();
+        let have: Vec<Use> = rename_places(&isig, &fsig, &have_raw);
+        let mut todo: Uses = Uses::new();
+        for u in e.iter().filter(|u| place_kind(u.0)) {
+            todo.insert(*u);
+        }
+        for u in need.iter().filter(|u| !place_kind(u.0)) {
+            todo.insert(*u);
+        }
+        for u in d.uses.iter().map(|u| self.canonical_use(d.m, *u)) {
+            todo.insert(u);
+        }
+        let (o, n) = (d.owner.unwrap_or(""), d.name);
+        for (a, b) in todo {
+            let covered = if place_kind(a) {
+                // A place of the implementation's own (an owned local, a
+                // `&mut` parameter's atomic) is no concern of the interface;
+                // what the implementation states itself is checked as stated.
+                let stated_it = d.uses.iter().map(|u| self.canonical_use(d.m, *u)).any(|u| u == (a, b));
+                (stated_it || self.external_place(i, a, b)) && self.use_covered(i, &have, a, b, e.contains(&("atomic", b)))
+            } else {
+                self.stated(face.m, &have, a, b)
+            };
+            if !covered {
                 self.err(d.node.l, "contract-mismatch", format!("{o}.{n} uses {a} {}, {}.{n} does not", b.replace('#', "."), face.name));
             }
         }
@@ -1003,51 +1210,36 @@ inverted be le ";
     fn check_stated(&mut self, i: Di, e: &Uses, need: &Uses) {
         let d = self.d(i);
         let l = d.node.l;
-        let place = |(w, p): &Use| {
-            let u = self.canonical_use(d.m, (*w, *p));
-            (u.0, if u.0 == "lock" { self.lock_place(i, u.1) } else { u.1 })
-        };
-        let have: &Vec<Use> = &d.uses.iter().map(place).collect();
+        let have: Vec<Use> = d.uses.iter().map(|u| self.canonical_use(d.m, *u)).collect();
         let missing = |s: &mut Sem, text: String| s.err(l, "contract-missing", format!("{} {text}", d.name));
-        for (_, b) in e.iter().filter(|u| u.0 == "touch") {
-            let named = rx(&format!(r"(^|\.){}(\.|\[|$)", quote(b)));
-            let states = |u: &Use| matches!(u.0, "read" | "write" | "shared" | "lock") && named.is(u.1);
-            if !have.iter().any(states) {
-                missing(self, format!("touches {b}"));
-            }
-        }
-        // An atomic through a `&` touches its place: the header names that
-        // place (through the local it was let from, already resolved), not
-        // any place at all.
-        for (_, b) in e.iter().filter(|u| u.0 == "atomic") {
-            let head = super::first_part(bare(b));
-            let textual = d.params.iter().any(|p| p.0 == head) || self.m(d.m).d.contains_key(head);
-            if !textual {
+        // Every place the body touches behind a borrow, a static, or a place
+        // that is not known: each origin, one by one, must be covered by a
+        // stated place that is that place or contains it. An origin that is
+        // only known coarsely (a call result through its `from`) needs a
+        // statement for all of it; an unknown origin is refused, never
+        // skipped. The same for `touch`, `read`, `write`, `shared` and locks.
+        let mut todo: Vec<Use> = e.iter().filter(|u| place_kind(u.0)).copied().collect();
+        todo.sort();
+        todo.dedup();
+        for (a, b) in todo {
+            if !self.external_place(i, a, b) {
                 continue;
             }
-            let root: String = b
-                .split('.')
-                .take(2)
-                .map(|s| s.split('[').next().unwrap())
-                .collect::<Vec<_>>()
-                .join(".");
-            let named = rx(&format!(r"(^|\.){}(\.|\[|$)", quote(&root)));
-            let states = |u: &Use| matches!(u.0, "read" | "write" | "shared" | "lock" | "device" | "of") && named.is(u.1);
-            if !have.iter().any(states) {
-                missing(self, format!("uses atomic {b}"));
-            }
-        }
-        // What a function that is called does to a static of the module.
-        for (a, b) in e.iter().filter(|u| matches!(u.0, "read" | "write")) {
-            let root = super::first_part(bare(b));
-            let own = self.m(d.m).d.get(root).is_some_and(|x| self.d(*x).kind == "static");
-            let states = |u: &Use| u.0 == "write" || u.0 == "read" && *a == "read";
-            if own && !have.iter().any(|u| states(u) && super::first_part(bare(u.1)) == root) {
-                missing(self, format!("{a}s {b}"));
+            let atomic_too = e.contains(&("atomic", b));
+            if !self.use_covered(i, &have, a, b, atomic_too) {
+                let text = match a {
+                    "touch" => format!("touches {b}"),
+                    "atomic" => format!("uses atomic {b}"),
+                    _ => format!("uses {a} {}", b.replace('#', ".")),
+                };
+                missing(self, text);
             }
         }
         for (a, b) in need {
-            if !self.stated(d.m, have, *a, *b) {
+            if place_kind(*a) {
+                continue;
+            }
+            if !self.stated(d.m, &have, *a, *b) {
                 missing(self, format!("uses {a} {}", b.replace('#', ".")));
             }
         }
@@ -1067,7 +1259,8 @@ inverted be le ";
             self.err(d.node.l, "wait-misplaced", format!("{} uses {}", d.name, shown(e.iter().copied())));
         }
         if kind == "exception" || !kind.is_empty() && head.contains("unmaskable") {
-            for (_, b) in e.iter().filter(|u| u.0 == "lock") {
+            let locks: Vec<Name> = e.iter().filter(|u| u.0 == "lock").map(|u| self.lock_place(i, u.1)).collect();
+            for b in locks {
                 if self.levels.get(&self.named_key(d.m, name(b.trim_end_matches("[]")))) == Some(&".unmaskable") {
                     continue;
                 }
@@ -1294,7 +1487,7 @@ inverted be le ";
         if !fits || !state_text.contains(d.owner.unwrap_or("?")) || (face, d.name) == ("Carrier", "receive") {
             return;
         }
-        let locks: Vec<Name> = self.uses_of(f).iter().filter(|u| u.0 == "lock").map(|u| u.1).collect();
+        let locks: Vec<Name> = self.uses_of(f).iter().filter(|u| u.0 == "lock").map(|u| self.lock_place(f, u.1)).collect();
         for b in locks {
             let level = self.levels.get(&self.named_key(d.m, name(b.trim_end_matches("[]"))));
             if !matches!(level, Some(&(".interrupt" | ".unmaskable"))) {

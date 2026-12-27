@@ -364,6 +364,11 @@ pub struct Sem {
     /// Contract checks of a giving whose function is still being checked: its uses are not
     /// known until every body stands, so they are asked again at the end of the check.
     pub deferred: Vec<(Di, Di, (Name, usize), usize, Mi)>,
+    /// Values that stand behind a `dyn`: the interface, the name of the type behind it,
+    /// and the place of the giving. Behind a `dyn` nobody sees the implementation, so a
+    /// type becomes one only if its functions use no more than the interface says beside
+    /// `of Self` (7.5); asked at the end, when every impl's uses stand.
+    pub dyns: Vec<(Di, Name, (Name, usize), usize)>,
     /// Caller and callee of every call seen in a body: the uses of a caller take up the
     /// uses of its callees, also through a circle of calls.
     pub edges: BTreeSet<(Di, Di)>,

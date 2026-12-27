@@ -234,6 +234,96 @@ impl Fun<'_> {
             Sk::Loop(x) => self.loop_stmt(x, l),
         }
     }
+    /// The origins a record or tuple built here keeps in its fields, for
+    /// the local `n` it is bound to (`box.r` where `box` was built with
+    /// `r: &t.rows[0]`): each field stands for the origins of its argument.
+    fn field_origins_of(&mut self, n: Name, v: &Ep) {
+        let mut e = v;
+        while let K::Un(op, a) = &e.k {
+            if matches!(&**op, "&" | "&mut" | "*") { e = a; } else { break; }
+        }
+        if matches!(e.k, K::Call(..)) && self.c.i(e).ctor.is_some() {
+            let ty = self.c.i(e).ty.clone();
+            let members = self.c.members(&ty);
+            let filled = self.c.i(e).filled.clone();
+            let ar = filled.as_ref().map(|a| &a[..]).unwrap_or_else(|| match &e.k { K::Call(_, ar) => ar, _ => &[] });
+            let mut map: std::collections::HashMap<Name, std::collections::BTreeSet<Name>> = std::collections::HashMap::new();
+            for (i, (an, ae)) in ar.iter().enumerate() {
+                if let Some(field) = an.or_else(|| members.get(i).map(|m| m.0)) {
+                    let set: std::collections::BTreeSet<Name> = self.origins(ae).into_iter().collect();
+                    map.insert(field, set);
+                }
+            }
+            if !map.is_empty() {
+                self.field_places.insert(n, map);
+            }
+        } else if let Some(head) = e.id() {
+            if let Some(m) = self.field_places.get(&head).cloned() {
+                self.field_places.insert(n, m);
+            }
+        }
+    }
+    /// Record the origins of a binding: a borrow local stands for the
+    /// origins of its value, each part of a destructuring for the origins
+    /// of that field of its value, where the value is not known by a field.
+    fn record_origins(&mut self, b: &Bind, v: &Ep, t: &T) {
+        match b {
+            Bind::Name { n, .. } => {
+                if t.is_ref() {
+                    let set: std::collections::BTreeSet<Name> = self.origins(v).into_iter().collect();
+                    if !(set.len() == 1 && set.contains(n)) {
+                        self.places.insert(*n, set);
+                    }
+                }
+                self.field_places.remove(n);
+                self.field_origins_of(*n, v);
+            }
+            Bind::Parts(bs) => {
+                let ty = self.c.i(v).ty.clone();
+                let members = self.c.members(&ty);
+                for (i, (pname, sub)) in bs.iter().enumerate() {
+                    let field = pname.or_else(|| members.get(i).map(|m| m.0));
+                    let mut base: std::collections::BTreeSet<Name> = std::collections::BTreeSet::new();
+                    if let (Some(head), Some(f)) = (v.id(), field.filter(|f| !f.is_empty())) {
+                        if let Some(m) = self.field_places.get(&head).and_then(|m| m.get(f)) {
+                            base = m.clone();
+                        }
+                    }
+                    if base.is_empty() {
+                        base = self.origins(v).iter().map(|o| match field.filter(|f| !f.is_empty()) {
+                            Some(f) => name(&format!("{o}.{f}")),
+                            None => *o,
+                        }).collect();
+                    }
+                    let sub_t = members.get(i).map(|m| m.1.clone()).unwrap_or(T::Any);
+                    self.record_origins_from(sub, base, &sub_t);
+                }
+            }
+            Bind::Skip => {}
+        }
+    }
+    fn record_origins_from(&mut self, b: &Bind, base: std::collections::BTreeSet<Name>, t: &T) {
+        match b {
+            Bind::Name { n, .. } => {
+                if t.is_ref() && !(base.len() == 1 && base.contains(n)) {
+                    self.places.insert(*n, base);
+                }
+            }
+            Bind::Parts(bs) => {
+                let members = self.c.members(t);
+                for (i, (pname, sub)) in bs.iter().enumerate() {
+                    let field = pname.or_else(|| members.get(i).map(|m| m.0));
+                    let sub_base: std::collections::BTreeSet<Name> = base.iter().map(|o| match field.filter(|f| !f.is_empty()) {
+                        Some(f) => name(&format!("{o}.{f}")),
+                        None => *o,
+                    }).collect();
+                    let sub_t = members.get(i).map(|m| m.1.clone()).unwrap_or(T::Any);
+                    self.record_origins_from(sub, sub_base, &sub_t);
+                }
+            }
+            Bind::Skip => {}
+        }
+    }
     fn let_stmt(&mut self, b: &Bind, t: Option<&Np>, v: Option<&Ep>, end: &End, l: usize) {
         self.c.hold = self.vars.iter().flatten().map(|v| v.0).collect();
         let (gs, own) = (self.gs.clone(), self.own.clone());
@@ -281,31 +371,12 @@ impl Fun<'_> {
                 Some(holder) => self.seen_by.insert(n, holder),
                 None => self.seen_by.remove(n),
             };
-            // The place the local stands for, through borrows and fields, so
-            // an atomic operation through it names that place in the uses.
-            let mut e = v;
-            while let K::Un(op, a) = &e.k {
-                if matches!(&**op, "&" | "&mut" | "*") {
-                    e = a;
-                } else {
-                    break;
-                }
-            }
-            let text = Self::txt(e);
-            let root = text.split('[').next().unwrap_or("").to_string();
-            let plain = !root.is_empty()
-                && root.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'.')
-                && root.bytes().next().is_some_and(|c| c.is_ascii_alphabetic() || c == b'_');
-            if plain {
-                let head = root.split('.').next().unwrap_or("");
-                let full = match self.places.get(head) {
-                    Some(o) => format!("{o}{}", &root[head.len()..]),
-                    None => root,
-                };
-                if full != *n.to_string() {
-                    self.places.insert(*n, name(&full));
-                }
-            }
+            // The places the local stands for, through borrows and fields, so
+            // an atomic operation through it names those places in the uses.
+            self.record_origins(b, v, &t);
+        }
+        if matches!(b, Bind::Parts(_)) {
+            self.record_origins(b, v, &t);
         }
         if let (Bind::Name { n, .. }, true) = (b, v.is_dot("none")) {
             self.move_away(name(&format!("{n}=none")));
@@ -394,6 +465,17 @@ impl Fun<'_> {
         }
         if let Some(n) = p.id() {
             self.stands_for(n, v, &pt);
+            if t.is_ref() {
+                let os = self.origins(v);
+                self.places.entry(n).or_default().extend(os);
+            }
+            self.field_places.remove(&n);
+            self.field_origins_of(n, v);
+        } else if let K::Fld(a, f) = &p.k {
+            if let Some(head) = a.id() {
+                let os: std::collections::BTreeSet<Name> = self.origins(v).into_iter().collect();
+                self.field_places.entry(head).or_default().insert(*f, os);
+            }
         }
         // Behind `else` the assignment has not happened.
         let set = p.id().filter(|_| once).map(|n| name(&format!("{n}=set")));
@@ -661,6 +743,10 @@ impl Fun<'_> {
         if let Some(n) = n {
             self.declare(n, t.clone(), Change::Guard, l);
             self.guards.insert(n, place);
+            let os: std::collections::BTreeSet<Name> = self.origins(of).into_iter().collect();
+            if !os.is_empty() {
+                self.places.insert(n, os);
+            }
         }
         // A job scope joins its jobs when it ends: from now on they are judged
         // against what stands held (this guard itself holds no lock).
@@ -882,6 +968,19 @@ impl Fun<'_> {
                 self.bind(&Bind::Name { n, mutable: false, l }, &usize_(), l);
             }
             self.bind(v, &it, l);
+            if it.is_ref() {
+                if let Some(src) = &x.src {
+                    let elem: std::collections::BTreeSet<Name> = self.origins(src).iter()
+                        .map(|o| if o.contains('[') { *o } else { name(&format!("{o}[]")) }).collect();
+                    match v {
+                        Bind::Name { n, .. } => { self.places.insert(*n, elem); }
+                        _ => {
+                            let inner = it.deref().clone();
+                            self.record_origins_from(v, elem, &inner);
+                        }
+                    }
+                }
+            }
         }
         let uses = std::mem::take(&mut self.uses);
         self.block(&x.b, None);
@@ -1006,8 +1105,14 @@ impl Fun<'_> {
             if !t.is_ref() && self.c.linear(&q) {
                 match self.method(&q, "end").filter(|_| self.meets(&q, "Draining", self.m)) {
                     Some((end, _)) => {
-                        let uses = self.c.uses_of(end);
-                        self.uses.extend(uses);
+                        let eparams: Vec<Name> = self.c.signature(end).params.iter().map(|x| x.0).collect();
+                        for u in self.c.uses_of(end) {
+                            let hd = u.1.split('.').next().unwrap_or("").split('[').next().unwrap_or("");
+                            if matches!(u.0, "read" | "write" | "shared" | "atomic" | "touch" | "lock") && eparams.contains(&name(hd)) {
+                                continue;
+                            }
+                            self.uses.insert(u);
+                        }
                     }
                     None => self.err(src.l, "value-leaked", format!("nothing ends {q} behind the loop: it is no Draining")),
                 }
@@ -1025,7 +1130,8 @@ impl Fun<'_> {
         }
         let union = q.decl().filter(|d| self.c.d(*d).kind == "union");
         let before = self.moved.clone();
-        let mut m = Matched { t: t.clone(), q, union, seen: vec![], ranges: vec![], texts: vec![], rest: false, made: false };
+        let origins = self.origins(e);
+        let mut m = Matched { t: t.clone(), q, union, seen: vec![], ranges: vec![], texts: vec![], rest: false, made: false, origins };
         let mut ways = vec![];
         for a in arms {
             self.moved = before.clone();
@@ -1166,6 +1272,9 @@ impl Fun<'_> {
             }
             if first {
                 self.bind(bind, &ft, l);
+                let base: std::collections::BTreeSet<Name> = m.origins.iter()
+                    .map(|o| if f.is_empty() { *o } else { name(&format!("{o}.{f}")) }).collect();
+                self.record_origins_from(bind, base, &ft);
             }
         }
         let left = fields.iter().find(|f| !given.contains(&f.0));
@@ -1193,6 +1302,7 @@ pub fn unrepeatable(uses: &super::Uses) -> Option<String> {
 
 /// A match while its arms are read.
 struct Matched {
+    origins: Vec<Name>,
     t: T,
     q: T,
     union: Option<Di>,
