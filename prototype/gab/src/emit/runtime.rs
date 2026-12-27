@@ -7,6 +7,7 @@ pub fn declarations() -> &'static str {
 declare void @llvm.memcpy.p0.p0.i64(ptr nocapture writeonly, ptr nocapture readonly, i64, i1 immarg)
 declare void @llvm.memmove.p0.p0.i64(ptr nocapture writeonly, ptr nocapture readonly, i64, i1 immarg)
 declare void @llvm.memset.p0.i64(ptr nocapture writeonly, i8, i64, i1 immarg)
+declare void @llvm.experimental.noalias.scope.decl(metadata)
 declare i32 @memcmp(ptr, ptr, i64)
 declare i64 @strlen(ptr)
 declare void @exit(i32)
@@ -654,6 +655,9 @@ sretmb2:
 entry2:
   %slot_s = alloca i64
   %got_s = alloca i64
+  %c0s = alloca i64
+  %c1s = alloca i64
+  %cur_s = alloca ptr
   store i64 0, ptr %slot_s
   store i64 0, ptr %got_s
   br label %shead
@@ -692,8 +696,6 @@ sstable:
   %sameh = icmp eq ptr %heads, %heads2
   br i1 %sameh, label %srange, label %snext
 srange:
-  %c0s = alloca i64
-  %c1s = alloca i64
   %negc = icmp slt i64 %cls, 0
   br i1 %negc, label %sall, label %sone
 sall:
@@ -729,7 +731,6 @@ stake:
   %poff = add i64 %coff, 64
   %php = getelementptr i8, ptr %pp, i64 %poff
   %phead = load ptr, ptr %php
-  %cur_s = alloca ptr
   store ptr %chain, ptr %cur_s
   br label %stailhead
 stailhead:
@@ -839,7 +840,7 @@ go:
 done:
   ret void
 }
-@llvm.global_dtors = appending global [1 x { i32, ptr, ptr }] [{ i32, ptr, ptr } { i32 65535, ptr @gab_steal_report, ptr null }]
+@llvm.global_dtors = appending global [2 x { i32, ptr, ptr }] [{ i32, ptr, ptr } { i32 65535, ptr @gab_steal_report, ptr null }, { i32, ptr, ptr } { i32 65535, ptr @gab_rcu_fini, ptr null }]
 
 define void @gab_freelist_make_key() {
 entry:
@@ -854,6 +855,8 @@ entry:
 define void @gab_freelist_dtor(ptr %v) {
 entry:
   %dslot = alloca i64
+  %cslot = alloca i64
+  %tslot = alloca ptr
   store i64 0, ptr %dslot
   br label %dtmagtry
 dtmagtry:
@@ -874,7 +877,6 @@ dhead:
   %dmore = icmp ult i64 %d, 16
   br i1 %dmore, label %dbody, label %ddone
 dbody:
-  %cslot = alloca i64
   store i64 0, ptr %cslot
   br label %chead
 chead:
@@ -898,7 +900,6 @@ splice:
   %poff = add i64 %coff, 64
   %php = getelementptr i8, ptr %pp, i64 %poff
   %phead = load ptr, ptr %php
-  %tslot = alloca ptr
   store ptr %head, ptr %tslot
   br label %thead
 thead:
@@ -2083,6 +2084,42 @@ const CHECKED_ALLOC_FREE: &str = r#"
 @gab_msg_waf = private unnamed_addr constant [18 x i8] c"write after free\0A\00"
 @gab_msg_dbl = private unnamed_addr constant [13 x i8] c"double free\0A\00"
 @gab_msg_unw = private unnamed_addr constant [21 x i8] c"read before written\0A\00"
+declare i32 @pthread_key_create(ptr, ptr)
+declare i32 @pthread_setspecific(i32, ptr)
+declare i32 @pthread_once(ptr, ptr)
+@gab_tls_membar = thread_local(localexec) global i64 0
+define i64 @gab_membar_ensure() {
+entry:
+  %st = load i64, ptr @gab_tls_membar
+  %ready = icmp eq i64 %st, 1
+  br i1 %ready, label %isready, label %chkbad
+isready:
+  ret i64 1
+chkbad:
+  %bad = icmp eq i64 %st, 2
+  br i1 %bad, label %isbad, label %query
+isbad:
+  ret i64 0
+query:
+  %q = call i64 @syscall(i64 324, i64 0, i64 0)
+  %qneg = icmp slt i64 %q, 0
+  br i1 %qneg, label %unsupported, label %qbits
+qbits:
+  %bits = and i64 %q, 24
+  %have = icmp eq i64 %bits, 24
+  br i1 %have, label %tryreg, label %unsupported
+tryreg:
+  %r = call i64 @syscall(i64 324, i64 16, i64 0)
+  %ok = icmp eq i64 %r, 0
+  br i1 %ok, label %markready, label %unsupported
+markready:
+  store i64 1, ptr @gab_tls_membar
+  ret i64 1
+unsupported:
+  store i64 2, ptr @gab_tls_membar
+  ret i64 0
+}
+@llvm.global_dtors = appending global [1 x { i32, ptr, ptr }] [{ i32, ptr, ptr } { i32 65535, ptr @gab_rcu_fini, ptr null }]
 
 define noalias ptr @gab_alloc(i64 %n) {
 entry:
@@ -2524,6 +2561,449 @@ entry:
 
 @gab_chan_tab = global [8192 x { ptr, ptr, i32 }] zeroinitializer
 
+declare i32 @nanosleep(ptr, ptr)
+
+; RCU grace period for `published` cells (SYNTAX 11.5), user-space
+; membarrier scheme. One word per thread, in a cache line of its own:
+; @gab_rcu_tls is the thread's rdr word (offset 0, 0 = outside any
+; section); @gab_rcu_gp is the global period (starts at 1). Registration
+; links that line into the list at @gab_rcu_reg_head under
+; @gab_rcu_reg_lock, so the number of threads has no bound; the thread
+; end destructor unlinks it under the same lock, so a waiter that
+; holds the registry lock while it scans never dereferences the TLS of
+; a dead thread.
+;
+; Reader enter (outermost only):
+;   E1 load @gab_rcu_gp (atomic monotonic)
+;   E2 store E1 to rdr (atomic monotonic)
+;   E3 fence: syncscope(\"singlethread\") seq_cst where the expedited
+;      membarrier is ready for this thread (a compiler fence), else a
+;      real seq_cst fence. Chosen once per thread by @gab_rcu_ensure
+;      through @gab_membar_ensure, which also registers this thread for
+;      the expedited barrier.
+; Reader exit (outermost only): store rdr = 0 (atomic release).
+; A reclaimer first unlinks its object from its cell (the cell store in
+; the generated code), then waits, under the one waiter lock
+; @gab_rcu_wait_lock (serializing reclaimers) and the registry lock
+; (a stable list):
+;   W1 membarrier(PRIVATE_EXPEDITED), or a real fence where unsupported
+;   W2 store @gab_rcu_gp = gp + 1 (atomic release)
+;   W3 membarrier again (or the real fence); a barrier the kernel turns
+;      down for want of memory is asked for again, since the readers of
+;      this process then rely on it and have no fence of their own
+;   W4 for every registered rdr: wait until rdr == 0 or rdr >= the new gp
+;   W5 membarrier again (or the real fence), then release both locks
+;
+; Why this is safe, pair by pair. The forbidden outcomes were the old
+; count/epoch run: A leaves, B enters and loads the old cell while the
+; epoch has not yet moved, the writer sees the epoch move and frees
+; what B reads; and the missing full fence between the unlink and the
+; writer's first look. Here no shared count exists. Suppose a reader's
+; section overlaps the free. Its E1/E2 loaded some gp value g and
+; published rdr = g before its reads of cells. The writer's W2 happens
+; after the unlink in program order, and W1 is a full hardware barrier
+; for the pair (unlink store, E3 fence): a reader that read the cell
+; before the unlink has its E2 store flushed by W1, so W4 sees
+; rdr = g < new gp and waits. A reader whose E1 load comes after W2
+; reads g >= new gp; its cell loads come after W2 (E2/E3 order them,
+; and the unlink store preceded W2), so it reads the new cell
+; contents, never the freed object. A reader between E1 and E2 when W4
+; scans reads rdr = 0, the writer may free, and the reader then reads
+; the cell after the unlink: again the new contents. W3 closes the
+; pair (E1 load, W2 store) the same way W1 closed (unlink, E2) for a
+; reader that was running but had not yet stored: after W3 a running
+; reader's E1 is either before W2 (then E2 precedes its cell reads and
+; W4, re-reading under W3's flush, cannot pass it) or after W2 (the
+; new period). W5 is the symmetric barrier for the pair (rdr store,
+; free): a reader that stored rdr = 0 by exiting has that store, and
+; its last cell reads, ordered before the free by the release store
+; and W5's flush. List: the waiter holds the
+; registry lock from before W2 to after W5, so a thread that is not in
+; the list links itself after the free and its first E1 comes later
+; still; every other thread is visited. A dying thread stores
+; rdr = 0 before it waits for that lock, so the waiter either sees the
+; 0 or the thread is still alive in its destructor. No reader takes a
+; lock or touches a shared word after registration, and a reader that
+; never exits cannot hold the writer past its own section: the writer
+; waits only for sections begun before W2, which are finite by their
+; own exit (the old count scheme let a stream of new readers starve
+; the writer; here each wait names the period it waits out).
+; A wait inside a section of the same thread would wait on its own
+; rdr forever; the checker refuses it (retired.reclaim uses wait, and
+; SYNTAX 11.5 puts wait-misplaced on a reader section, checked in
+; gab/src/pass/rules/body.rs waits_in_reader and the sem no_wait list).
+;
+; reclaim_later defers to @gab_rcu_ret_nodes, a fixed pool of 8192
+; {object, free-function, next} entries in static storage (SYNTAX
+; states no bound for the list; the pool is the bound, and it is in
+; static storage, not charged to any domain). A retire appends without
+; waiting: outside a section it first drains the entries an earlier
+; grace period has already covered; inside a section it only appends.
+; A drain detaches the list under @gab_rcu_ret_lock, runs one wait
+; (every entry in the detached list was unlinked before that wait
+; began), then runs each entry's free function. When the pool is full
+; and the caller is outside a section, the retire drains and, if the
+; pool is still full, waits and frees synchronously; inside a section
+; the object is left allocated (never freed early) and counted as
+; leaked until the program ends. @gab_rcu_fini, registered with the
+; exit destructors, drains whatever remains. Lock order: retire lock
+; is never held across a wait; a drain takes it only to detach and to
+; return nodes, then the waiter lock, then the registry lock.
+@gab_rcu_gp = global i64 1
+@gab_rcu_wait_lock = global i32 0
+@gab_rcu_reg_lock = global i32 0
+@gab_rcu_reg_head = global ptr null
+@gab_rcu_tls = thread_local(localexec) global { i64, ptr, ptr, [40 x i8] } zeroinitializer, align 64
+@gab_rcu_tls_nest = thread_local(localexec) global i64 0
+@gab_rcu_tls_armed = thread_local(localexec) global i32 0
+@gab_rcu_tls_seed = thread_local(localexec) global i64 0
+@gab_rcu_key = global i32 0
+@gab_rcu_once = global i32 0
+
+define void @gab_rcu_make_key() {
+entry:
+  %r = call i32 @pthread_key_create(ptr @gab_rcu_key, ptr @gab_rcu_dtor)
+  ret void
+}
+
+define void @gab_rcu_dtor(ptr %v) {
+entry:
+  %rp = getelementptr i8, ptr @gab_rcu_tls, i64 0
+  store atomic i64 0, ptr %rp release, align 8
+  %armed = load i32, ptr @gab_rcu_tls_armed
+  %is = icmp ne i32 %armed, 0
+  br i1 %is, label %unreg, label %done
+unreg:
+  call void @gab_lock(ptr @gab_rcu_reg_lock)
+  %nxp = getelementptr i8, ptr @gab_rcu_tls, i64 8
+  %pvp = getelementptr i8, ptr @gab_rcu_tls, i64 16
+  %nx = load ptr, ptr %nxp
+  %pv = load ptr, ptr %pvp
+  %first = icmp eq ptr %pv, null
+  %pvn = getelementptr i8, ptr %pv, i64 8
+  %from = select i1 %first, ptr @gab_rcu_reg_head, ptr %pvn
+  store ptr %nx, ptr %from
+  %last = icmp eq ptr %nx, null
+  br i1 %last, label %out, label %back
+back:
+  %nxpv = getelementptr i8, ptr %nx, i64 16
+  store ptr %pv, ptr %nxpv
+  br label %out
+out:
+  store i32 0, ptr @gab_rcu_tls_armed
+  call void @gab_unlock(ptr @gab_rcu_reg_lock)
+  br label %done
+done:
+  ret void
+}
+
+define void @gab_rcu_ensure() {
+entry:
+  %armed = load i32, ptr @gab_rcu_tls_armed
+  %is = icmp ne i32 %armed, 0
+  br i1 %is, label %done, label %arm
+arm:
+  %mb = call i64 @gab_membar_ensure()
+  %o = call i32 @pthread_once(ptr @gab_rcu_once, ptr @gab_rcu_make_key)
+  %k = load i32, ptr @gab_rcu_key
+  %s = call i32 @pthread_setspecific(i32 %k, ptr inttoptr (i64 1 to ptr))
+  call void @gab_lock(ptr @gab_rcu_reg_lock)
+  %nxp = getelementptr i8, ptr @gab_rcu_tls, i64 8
+  %pvp = getelementptr i8, ptr @gab_rcu_tls, i64 16
+  %old = load ptr, ptr @gab_rcu_reg_head
+  store ptr %old, ptr %nxp
+  store ptr null, ptr %pvp
+  store ptr @gab_rcu_tls, ptr @gab_rcu_reg_head
+  %empty = icmp eq ptr %old, null
+  br i1 %empty, label %fin, label %back
+back:
+  %opv = getelementptr i8, ptr %old, i64 16
+  store ptr @gab_rcu_tls, ptr %opv
+  br label %fin
+fin:
+  store i32 1, ptr @gab_rcu_tls_armed
+  call void @gab_unlock(ptr @gab_rcu_reg_lock)
+  br label %done
+done:
+  ret void
+}
+
+define i64 @gab_reader_enter() {
+entry:
+  call void @gab_rcu_ensure()
+  %nest = load i64, ptr @gab_rcu_tls_nest
+  %n1 = add i64 %nest, 1
+  store i64 %n1, ptr @gab_rcu_tls_nest
+  %inner = icmp ne i64 %nest, 0
+  br i1 %inner, label %nested, label %outer
+nested:
+  %g0 = load atomic i64, ptr @gab_rcu_gp monotonic, align 8
+  ret i64 %g0
+outer:
+  %g = load atomic i64, ptr @gab_rcu_gp monotonic, align 8
+;GAB_PLANT_RCU_1
+  %rp = getelementptr i8, ptr @gab_rcu_tls, i64 0
+  store atomic i64 %g, ptr %rp monotonic, align 8
+  %mbst = load i64, ptr @gab_tls_membar
+  %mbok = icmp eq i64 %mbst, 1
+  br i1 %mbok, label %cfence, label %rfence
+cfence:
+  fence syncscope(\"singlethread\") seq_cst
+  br label %done
+rfence:
+  fence seq_cst
+  br label %done
+done:
+  ret i64 %g
+}
+
+define void @gab_reader_exit() {
+entry:
+  %nest = load i64, ptr @gab_rcu_tls_nest
+  %n1 = sub i64 %nest, 1
+  store i64 %n1, ptr @gab_rcu_tls_nest
+  %inner = icmp ne i64 %n1, 0
+  br i1 %inner, label %done, label %outer
+outer:
+;GAB_PLANT_RCU_2
+  %rp = getelementptr i8, ptr @gab_rcu_tls, i64 0
+  store atomic i64 0, ptr %rp release, align 8
+  br label %done
+done:
+  ret void
+}
+
+define void @gab_rcu_membarrier() {
+entry:
+  %mb = call i64 @gab_membar_ensure()
+  %ok = icmp eq i64 %mb, 1
+  br i1 %ok, label %sys, label %fence
+sys:
+  %r = call i64 @syscall(i64 324, i64 8, i64 0)
+  %rok = icmp eq i64 %r, 0
+  br i1 %rok, label %done, label %again
+again:
+  %y = call i32 @sched_yield()
+  br label %sys
+fence:
+  fence seq_cst
+  br label %done
+done:
+  ret void
+}
+
+define void @gab_rcu_wait_now() {
+entry:
+  call void @gab_rcu_ensure()
+  call void @gab_lock(ptr @gab_rcu_wait_lock)
+  call void @gab_lock(ptr @gab_rcu_reg_lock)
+  call void @gab_rcu_membarrier()
+  %g0 = load atomic i64, ptr @gab_rcu_gp monotonic, align 8
+  %g1 = add i64 %g0, 1
+  store atomic i64 %g1, ptr @gab_rcu_gp release, align 8
+;GAB_PLANT_RCU_3
+  call void @gab_rcu_membarrier()
+  %h0 = load ptr, ptr @gab_rcu_reg_head
+  br label %head
+head:
+  %rp = phi ptr [ %h0, %entry ], [ %rn, %next ]
+  %end = icmp eq ptr %rp, null
+  br i1 %end, label %finalbar, label %check
+check:
+  %v = load atomic i64, ptr %rp acquire, align 8
+  %zero = icmp eq i64 %v, 0
+  br i1 %zero, label %next, label %cmp
+cmp:
+  %ge = icmp uge i64 %v, %g1
+  br i1 %ge, label %next, label %yield
+yield:
+  %y = call i32 @sched_yield()
+  br label %check
+next:
+  %rnp = getelementptr i8, ptr %rp, i64 8
+  %rn = load ptr, ptr %rnp
+  br label %head
+finalbar:
+  call void @gab_rcu_membarrier()
+  call void @gab_unlock(ptr @gab_rcu_reg_lock)
+  call void @gab_unlock(ptr @gab_rcu_wait_lock)
+  ret void
+}
+
+@gab_rcu_ret_lock = global i32 0
+@gab_rcu_ret_head = global i64 -1
+@gab_rcu_ret_nodes = global [8192 x { ptr, ptr, i64 }] zeroinitializer
+@gab_rcu_ret_free = global [8192 x i64] zeroinitializer
+@gab_rcu_ret_free_n = global i64 0
+@gab_rcu_ret_next = global i64 0
+
+define void @gab_rcu_drain() {
+entry:
+  call void @gab_lock(ptr @gab_rcu_ret_lock)
+  %head = load i64, ptr @gab_rcu_ret_head
+  %none = icmp eq i64 %head, -1
+  br i1 %none, label %unlocknone, label %detach
+unlocknone:
+  call void @gab_unlock(ptr @gab_rcu_ret_lock)
+  ret void
+detach:
+  store i64 -1, ptr @gab_rcu_ret_head
+  call void @gab_unlock(ptr @gab_rcu_ret_lock)
+  call void @gab_rcu_wait_now()
+  %curs = alloca i64
+  store i64 %head, ptr %curs
+  br label %whead
+whead:
+  %cur = load i64, ptr %curs
+  %neg = icmp slt i64 %cur, 0
+  br i1 %neg, label %done, label %wbody
+wbody:
+  %np = getelementptr [8192 x { ptr, ptr, i64 }], ptr @gab_rcu_ret_nodes, i64 0, i64 %cur
+  %obj = load ptr, ptr %np
+  %fp8 = getelementptr i8, ptr %np, i64 8
+  %fn = load ptr, ptr %fp8
+  %np16 = getelementptr i8, ptr %np, i64 16
+  %nxt = load i64, ptr %np16
+  call void %fn(ptr %obj)
+  call void @gab_lock(ptr @gab_rcu_ret_lock)
+  %fnn = load i64, ptr @gab_rcu_ret_free_n
+  %stp = getelementptr [8192 x i64], ptr @gab_rcu_ret_free, i64 0, i64 %fnn
+  store i64 %cur, ptr %stp
+  %fnn1 = add i64 %fnn, 1
+  store i64 %fnn1, ptr @gab_rcu_ret_free_n
+  call void @gab_unlock(ptr @gab_rcu_ret_lock)
+  store i64 %nxt, ptr %curs
+  br label %whead
+done:
+  ret void
+}
+
+define void @gab_rcu_wait() {
+entry:
+  call void @gab_rcu_drain()
+  call void @gab_rcu_wait_now()
+  ret void
+}
+
+define void @gab_rcu_fini() {
+entry:
+  call void @gab_rcu_drain()
+  ret void
+}
+
+define void @gab_rcu_retire(ptr %obj, ptr %fn) {
+entry:
+  %nest = load i64, ptr @gab_rcu_tls_nest
+  %in = icmp ne i64 %nest, 0
+  br i1 %in, label %append, label %drainfirst
+drainfirst:
+  call void @gab_rcu_drain()
+  br label %append
+append:
+  call void @gab_lock(ptr @gab_rcu_ret_lock)
+  %fnn = load i64, ptr @gab_rcu_ret_free_n
+  %hasfree = icmp sgt i64 %fnn, 0
+  br i1 %hasfree, label %pop, label %nextn
+pop:
+  %fnn1 = sub i64 %fnn, 1
+  store i64 %fnn1, ptr @gab_rcu_ret_free_n
+  %stp = getelementptr [8192 x i64], ptr @gab_rcu_ret_free, i64 0, i64 %fnn1
+  %idxv = load i64, ptr %stp
+  br label %gotn
+nextn:
+  %nx = load i64, ptr @gab_rcu_ret_next
+  %full = icmp uge i64 %nx, 8192
+  %nx1 = add i64 %nx, 1
+  %nxf = select i1 %full, i64 %nx, i64 %nx1
+  %idxf = select i1 %full, i64 -1, i64 %nx
+  store i64 %nxf, ptr @gab_rcu_ret_next
+  br label %gotn
+gotn:
+  %idx = phi i64 [ %idxv, %pop ], [ %idxf, %nextn ]
+  %full2 = icmp slt i64 %idx, 0
+  br i1 %full2, label %overflow, label %store
+store:
+  %np = getelementptr [8192 x { ptr, ptr, i64 }], ptr @gab_rcu_ret_nodes, i64 0, i64 %idx
+  store ptr %obj, ptr %np
+  %fp8 = getelementptr i8, ptr %np, i64 8
+  store ptr %fn, ptr %fp8
+  %head = load i64, ptr @gab_rcu_ret_head
+  %np16 = getelementptr i8, ptr %np, i64 16
+  store i64 %head, ptr %np16
+  store i64 %idx, ptr @gab_rcu_ret_head
+  call void @gab_unlock(ptr @gab_rcu_ret_lock)
+  ret void
+overflow:
+  call void @gab_unlock(ptr @gab_rcu_ret_lock)
+  %nest2 = load i64, ptr @gab_rcu_tls_nest
+  %in2 = icmp ne i64 %nest2, 0
+  br i1 %in2, label %leaked, label %syncfree
+syncfree:
+  call void @gab_rcu_wait_now()
+  call void %fn(ptr %obj)
+  br label %leaked
+leaked:
+  ret void
+}
+
+define void @gab_rcu_delay(i64 %step) {
+entry:
+  %ts = alloca { i64, i64 }
+  %seedp = getelementptr i8, ptr @gab_rcu_tls_seed, i64 0
+  %s0 = load i64, ptr %seedp
+  %z = icmp eq i64 %s0, 0
+  br i1 %z, label %seed, label %have0
+seed:
+  %self = call i64 @pthread_self()
+  %now = call i64 @gab_clock_ns()
+  %sx = xor i64 %self, %now
+  %snew = add i64 %sx, 1
+  store i64 %snew, ptr %seedp
+  br label %have
+have0:
+  br label %have
+have:
+  %s = phi i64 [ %snew, %seed ], [ %s0, %have0 ]
+  %next = mul i64 %s, 6364136223846793005
+  %add = add i64 %next, 1442695040888963407
+  store i64 %add, ptr %seedp
+  %big = icmp ugt i64 %step, 999
+  br i1 %big, label %longs, label %shorts
+longs:
+  br label %dosleep
+shorts:
+  %masked = and i64 %add, 65535
+  br label %dosleep
+dosleep:
+  %ns = phi i64 [ 20000000, %longs ], [ %masked, %shorts ]
+  store i64 0, ptr %ts
+  %nsp = getelementptr { i64, i64 }, ptr %ts, i64 0, i32 1
+  store i64 %ns, ptr %nsp
+  %r = call i32 @nanosleep(ptr %ts, ptr null)
+  ret void
+}
+
+define void @gab_sleep_until(i64 %until) {
+entry:
+  %ts = alloca { i64, i64 }
+  br label %loop
+loop:
+  %now = call i64 @gab_clock_ns()
+  %late = icmp sge i64 %now, %until
+  br i1 %late, label %done, label %waitl
+waitl:
+  %rem = sub i64 %until, %now
+  %sec = udiv i64 %rem, 1000000000
+  %ns = urem i64 %rem, 1000000000
+  store i64 %sec, ptr %ts
+  %nsp = getelementptr { i64, i64 }, ptr %ts, i64 0, i32 1
+  store i64 %ns, ptr %nsp
+  %r = call i32 @nanosleep(ptr %ts, ptr null)
+  br label %loop
+done:
+  ret void
+}
+
 ; `channel.send` hands the value over and does not wait: the message goes to
 ; the channel's queue (a linked list of nodes under its lock word) and the
 ; sender returns. The receiver is outside the program, so nothing here waits.
@@ -2616,6 +3096,7 @@ done:
 ; (nanoseconds, CLOCK_MONOTONIC). Returns 0 when the word changed, 1 at the deadline.
 define i32 @gab_futex_wait(ptr %w, i32 %expected, i32 %mask, i64 %deadline) {
 entry:
+  %ts = alloca { i64, i64 }
   br label %loop
 loop:
   %cur = load atomic i32, ptr %w monotonic, align 4
@@ -2632,7 +3113,6 @@ checktime:
 timedout:
   ret i32 1
 waitl:
-  %ts = alloca { i64, i64 }
   %rem = sub i64 %deadline, %now
   %sec = udiv i64 %rem, 1000000000
   %ns = urem i64 %rem, 1000000000
@@ -3225,6 +3705,20 @@ join:
 
 attributes #1 = { noreturn }
 ");
+    let plant = std::env::var("GAB_PLANT").unwrap_or_default();
+    if plant == "rcu-epoch" {
+        s = s.replace(";GAB_PLANT_RCU_1", "  call void @gab_rcu_delay(i64 1001)");
+        s = s.replace(";GAB_PLANT_RCU_2", "");
+        s = s.replace(";GAB_PLANT_RCU_3", "");
+    } else if plant == "rcu-delay" {
+        s = s.replace(";GAB_PLANT_RCU_1", "  call void @gab_rcu_delay(i64 1)");
+        s = s.replace(";GAB_PLANT_RCU_2", "  call void @gab_rcu_delay(i64 2)");
+        s = s.replace(";GAB_PLANT_RCU_3", "  call void @gab_rcu_delay(i64 3)");
+    } else {
+        s = s.replace(";GAB_PLANT_RCU_1", "");
+        s = s.replace(";GAB_PLANT_RCU_2", "");
+        s = s.replace(";GAB_PLANT_RCU_3", "");
+    }
     s
 }
 
@@ -3355,6 +3849,26 @@ entry:
 define i64 @gab_clock_ns() {
 entry:
   ret i64 0
+}
+define i64 @gab_reader_enter() {
+entry:
+  ret i64 1
+}
+define void @gab_reader_exit() {
+entry:
+  ret void
+}
+define void @gab_rcu_wait() {
+entry:
+  ret void
+}
+define void @gab_rcu_retire(ptr %obj, ptr %fn) {
+entry:
+  ret void
+}
+define void @gab_rcu_delay(i64 %step) {
+entry:
+  ret void
 }
 "
 }

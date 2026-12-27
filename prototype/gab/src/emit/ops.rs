@@ -141,6 +141,114 @@ pub fn convert_error(f: &mut FnCtx, src_ty: &Ty, src_val: &str, dst_ty: &Ty) -> 
     Err(notr(&format!("error conversion {} to {}", show(&src), show(&dst)), 0))
 }
 
+/// The largest finite value of a float type, as a constant of its LLVM type.
+fn float_max_const(lt: &str) -> String {
+    match lt {
+        "double" => "bitcast (i64 9218868437227405311 to double)".into(),
+        "float" => "bitcast (i32 2139095039 to float)".into(),
+        "half" => "bitcast (i16 31743 to half)".into(),
+        "bfloat" => "bitcast (i16 32639 to bfloat)".into(),
+        _ => "0.000000e+00".into(),
+    }
+}
+
+/// `saturate::[I](x)` for a float `x`: toward zero, clamped to `I`, zero for a NaN.
+fn saturate_float_int(f: &mut FnCtx, v: &Val, t: &Ty, line: i64) -> R<String> {
+    let _ = line;
+    let dst = plain(t);
+    let iname = int_name(&dst).unwrap_or_else(|| "i64".into());
+    let signed = iname.starts_with('i') || iname == "isize";
+    let wdt = width(&iname) as u32;
+    let from_lt = f.cx.llty(&plain(&v.ty))?;
+    let (src, slt) = if from_lt == "double" {
+        (v.v.clone(), "double")
+    } else if from_lt == "float" {
+        (v.v.clone(), "float")
+    } else {
+        (f.ins(&format!("fpext {from_lt} {} to float", v.v)), "float")
+    };
+    let to_lt = f.cx.llty(&dst)?;
+    let conv = if signed {
+        f.ins(&format!("fptosi {slt} {src} to {to_lt}"))
+    } else {
+        f.ins(&format!("fptoui {slt} {src} to {to_lt}"))
+    };
+    let isnan = f.ins(&format!("fcmp uno {slt} {src}, {src}"));
+    let mut r = f.ins(&format!("select i1 {isnan}, {to_lt} 0, {to_lt} {conv}"));
+    if signed {
+        let (mx, mn): (String, String) = if wdt >= 127 {
+            ("170141183460469231731687303715884105727".into(), "-170141183460469231731687303715884105728".into())
+        } else if wdt == 64 {
+            ("9223372036854775807".into(), "-9223372036854775808".into())
+        } else {
+            (((1i128 << (wdt as i32 - 1)) - 1).to_string(), (-(1i128 << (wdt as i32 - 1))).to_string())
+        };
+        let hi_f = format!("{:e}", 2f64.powi(wdt as i32 - 1));
+        let lo_f = format!("{:e}", -2f64.powi(wdt as i32 - 1));
+        let ge_hi = f.ins(&format!("fcmp oge {slt} {src}, {hi_f}"));
+        let lt_lo = f.ins(&format!("fcmp olt {slt} {src}, {lo_f}"));
+        r = f.ins(&format!("select i1 {lt_lo}, {to_lt} {mn}, {to_lt} {r}"));
+        r = f.ins(&format!("select i1 {ge_hi}, {to_lt} {mx}, {to_lt} {r}"));
+    } else {
+        let mx: String = if wdt >= 127 {
+            "340282366920938463463374607431768211455".into()
+        } else {
+            format!("{}", (1u128 << wdt) - 1)
+        };
+        let hi_f = format!("{:e}", 2f64.powi(wdt as i32));
+        let ge_hi = f.ins(&format!("fcmp oge {slt} {src}, {hi_f}"));
+        let lt_zero = f.ins(&format!("fcmp olt {slt} {src}, 0.000000e+00"));
+        r = f.ins(&format!("select i1 {lt_zero}, {to_lt} 0, {to_lt} {r}"));
+        r = f.ins(&format!("select i1 {ge_hi}, {to_lt} {mx}, {to_lt} {r}"));
+    }
+    Ok(r)
+}
+
+/// `saturate::[F](x)` for floats: clamped to the largest finite value of `F`, zero for a NaN.
+fn saturate_float_float(f: &mut FnCtx, v: &Val, t: &Ty, line: i64) -> R<String> {
+    let cv = convert_val(f, v.clone(), t, line)?;
+    let to_lt = f.cx.llty(&plain(t))?;
+    let mx = float_max_const(&to_lt);
+    let nmx = neg_float_max_const(&to_lt);
+    let isnan = f.ins(&format!("fcmp uno {to_lt} {}, {}", cv.v, cv.v));
+    let gt = f.ins(&format!("fcmp ogt {to_lt} {}, {mx}", cv.v));
+    let lt = f.ins(&format!("fcmp olt {to_lt} {}, {nmx}", cv.v));
+    let zero = float_zero_const(&to_lt);
+    let mut r = f.ins(&format!("select i1 {lt}, {to_lt} {nmx}, {to_lt} {}", cv.v));
+    r = f.ins(&format!("select i1 {gt}, {to_lt} {mx}, {to_lt} {r}"));
+    r = f.ins(&format!("select i1 {isnan}, {to_lt} {zero}, {to_lt} {r}"));
+    Ok(r)
+}
+
+fn neg_float_max_const(lt: &str) -> String {
+    match lt {
+        "double" => "bitcast (i64 -4503599627370497 to double)".into(),
+        "float" => "bitcast (i32 -8388609 to float)".into(),
+        "half" => "bitcast (i16 -1025 to half)".into(),
+        "bfloat" => "bitcast (i16 -129 to bfloat)".into(),
+        _ => "0.000000e+00".into(),
+    }
+}
+
+fn float_one_const(lt: &str) -> String {
+    match lt {
+        "double" => "bitcast (i64 4607182418800017408 to double)".into(),
+        "float" => "bitcast (i32 1065353216 to float)".into(),
+        "half" => "bitcast (i16 15360 to half)".into(),
+        "bfloat" => "bitcast (i16 16256 to bfloat)".into(),
+        _ => "0.000000e+00".into(),
+    }
+}
+
+fn float_zero_const(lt: &str) -> String {
+    match lt {
+        "double" | "float" => "0.000000e+00".into(),
+        "half" => "bitcast (i16 0 to half)".into(),
+        "bfloat" => "bitcast (i16 0 to bfloat)".into(),
+        _ => "0.000000e+00".into(),
+    }
+}
+
 pub fn derived_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, drv: &str) -> R<Option<Val>> {
     let arg0 = c.a.first().map(|x| &x.1);
     let gen_ty = match &c.f.k {
@@ -165,6 +273,20 @@ pub fn derived_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, drv: &str) -> R<Opti
             let t = gen_ty.unwrap_or_else(|| ty.clone());
             let t = f.subst(&t);
             let v = value(f, arg0.ok_or_else(|| notr("saturate argument", e.l))?)?;
+            let dst = plain(&t);
+            let src = plain(&v.ty);
+            if is_float(&ntype(&src)) && int_name(&dst).is_some() {
+                let r = saturate_float_int(f, &v, &t, e.l)?;
+                return Ok(Some(Val::new(ty.clone(), r)));
+            }
+            if is_float(&ntype(&src)) && is_float(&ntype(&dst)) {
+                let r = saturate_float_float(f, &v, &t, e.l)?;
+                return Ok(Some(Val::new(ty.clone(), r)));
+            }
+            if int_name(&src).is_some() && is_float(&ntype(&dst)) {
+                let cv = convert_val(f, v, &t, e.l)?;
+                return Ok(Some(Val::new(ty.clone(), cv.v)));
+            }
             // Saturate through the binary-operation machinery on a zero of the target type.
             let z = zero_val(f, &t)?;
             let dummy = Arc::new(E { k: K::Lit("INT".into(), "0".into(), 0), l: e.l, ty: Some(t.clone()), steps: 0 });
@@ -646,10 +768,17 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         ("execution", "set_note") => exec_store_i64(f, e, c, ty, 8),
         ("execution", "set_priority") => exec_store_i8(f, e, c, ty, 16),
         ("execution", "inherit") => exec_inherit(f, e, c, ty),
-        ("cpu", "count") => Ok(ok_wrap(ty.clone(), "4".into())),
-        ("cpu", "execution_size") => Ok(ok_wrap(ty.clone(), "4096".into())),
+        ("cpu", "count") => {
+            sim_gate(f, e, c)?;
+            Ok(ok_wrap(ty.clone(), "4".into()))
+        }
+        ("cpu", "execution_size") => {
+            sim_gate(f, e, c)?;
+            Ok(ok_wrap(ty.clone(), "4096".into()))
+        }
         ("cpu", "interrupted") => exec_interrupted(f, e, c, ty),
         ("cpu", "interrupted_position") => {
+            sim_gate(f, e, c)?;
             let _ = recv_value(f, c, e.l)?;
             Ok(ok_wrap(ty.clone(), "0".into()))
         }
@@ -664,6 +793,7 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         ("cpu", "switch") | ("paused", "switch") | ("fiber", "switch") | ("fiber", "finish") => exec_switch(f, e, c, ty),
         ("ended", "stack") => exec_ended_stack(f, e, c, ty),
         ("timer", "set") => {
+            sim_gate(f, e, c)?;
             // The next timer interrupt of a simulated processor: the
             // arguments are evaluated, nothing waits on them here.
             for (_, ae) in &c.a {
@@ -671,12 +801,89 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
             }
             Ok(ok_wrap(ty.clone(), "0".into()))
         }
+        ("published", "empty") => {
+            let one = ptr_wrap(f, ty, "null")?;
+            Ok(Val::new(ty.clone(), one))
+        }
+        ("published", "new") => {
+            // One word (speed12 point 5): the value is the object pointer
+            // itself, null for empty; there is no heap cell behind it.
+            let v = value(f, &c.a[0].1)?;
+            let obj = payload_ptr(f, &v);
+            let one = ptr_wrap(f, ty, &obj)?;
+            Ok(Val::new(ty.clone(), one))
+        }
+        ("published", "get") => pub_get(f, e, c, ty),
+        ("published", "contents") => {
+            let (_, place) = pub_place(f, c, e)?;
+            let cell = pub_cell(f, &place, true)?;
+            Ok(Val::new(ty.clone(), cell))
+        }
+        ("published", "cursor") => {
+            let (_, place) = pub_place(f, c, e)?;
+            cursor_new(f, place, ty)
+        }
+        ("writer", "new") => {
+            let buf = f.ins("call ptr @gab_alloc(i64 8)");
+            f.emit(format!("store i64 0, ptr {buf}"));
+            let one = ptr_wrap(f, ty, &buf)?;
+            Ok(Val::new(ty.clone(), one))
+        }
+        ("readers", "enter") => {
+            let tok = f.ins("call i64 @gab_reader_enter()");
+            let inner = plain(&deref_ty_pub(&plain(ty)));
+            let slot = temp(f, &inner)?;
+            let lt = f.cx.llty(&inner).unwrap_or_else(|_| "i64".into());
+            if lt == "i64" {
+                f.emit(format!("store i64 {tok}, ptr {slot}"));
+            }
+            Ok(Val::new(ty.clone(), slot))
+        }
+        ("cursor", "get") => cursor_get(f, e, c, ty),
+        ("cursor", "advance") => cursor_advance(f, e, c, ty),
+        ("cursor", "insert") => cursor_insert(f, e, c, ty),
+        ("cursor", "remove") => cursor_remove(f, e, c, ty),
+        ("cursor", "exchange") => cursor_exchange(f, e, c, ty),
+        ("retired", "reclaim") => {
+            let rv = recv_value(f, c, e.l)?;
+            let obj = ptr_of_value(f, &rv);
+            f.emit("call void @gab_rcu_wait()".into());
+            let one = f.ins(&format!("insertvalue {{ ptr }} undef, ptr {obj}, 0"));
+            Ok(Val::new(ty.clone(), one))
+        }
+        ("retired", "reclaim_later") => {
+            let rv = recv_value(f, c, e.l)?;
+            let obj = ptr_of_value(f, &rv);
+            let bind = bind_of(f, c);
+            let t = bind.get("T").cloned().ok_or_else(|| notr("retired element", e.l))?;
+            let fname = ensure_retfree(f, &plain(&t))?;
+            f.emit(format!("call void @gab_rcu_retire(ptr {obj}, ptr @{fname})"));
+            Ok(ok_wrap(ty.clone(), "0".into()))
+        }
+        ("own", "free_all") => {
+            let rv = recv_value(f, c, e.l)?;
+            let obj = payload_ptr(f, &rv);
+            let inner = held(&plain(&rv.ty)).map(|(i, _)| plain(&i)).unwrap_or_else(|| plain(&rv.ty));
+            free_all_obj(f, &inner, &obj, false)?;
+            f.emit(format!("call void @gab_free(ptr {obj})"));
+            Ok(ok_wrap(ty.clone(), "0".into()))
+        }
+        ("bits", "add_words") => bits_words(f, e, c, ty, true),
+        ("bits", "sub_words") => bits_words(f, e, c, ty, false),
+        ("time", "sleep_until") => {
+            let dv = value(f, &c.a[0].1)?;
+            let until = as_i64(f, &dv)?;
+            if !f.cx.is_ptx() {
+                f.emit(format!("call void @gab_sleep_until(i64 {until})"));
+            }
+            Ok(ok_wrap(ty.clone(), "0".into()))
+        }
         // Kernel and environment operations on a simulated host: the
         // arguments are evaluated, the result stands for a zeroed value.
         ("pages", "begin") | ("space", "tables") | ("question", "ask") | ("bus", "count")
         | ("cpu", "current") | ("cpu", "others") | ("cpu", "start") | ("cpu", "nearby")
-        | ("interrupts", "call") | ("interrupts", "bind") | ("time", "sleep_until")
-        | ("channel", "reveal") | ("readers", "enter") | ("session", "open")
+        | ("interrupts", "call") | ("interrupts", "bind")
+        | ("channel", "reveal") | ("session", "open")
         | ("guest", "run") | ("device", "enable_transfers") | ("fault", "position")
         | ("user", "copy_out") | ("pending", "wait") | ("pending", "abandon")
         | ("table", "index") | ("table", "state") | ("table", "child") | ("table", "set_leaf")
@@ -688,16 +895,13 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         | ("user", "run") | ("deadline", "plus")
         | ("Access", "is_write") | ("Access", "address")
         | ("Access", "value") | ("Access", "complete_write") | ("Access", "complete_read")
-        | ("Access", "reject") | ("published", "get") | ("published", "empty")
-        | ("published", "cursor") | ("link", "send") | ("link", "receive")
+        | ("Access", "reject") | ("link", "send") | ("link", "receive")
         | ("link", "close") | ("space", "kernel") | ("Access", "complete_call")
         | ("pages", "allocate_unwritten") | ("time", "limit") | ("State", "new")
-        | ("cursor", "insert") | ("cursor", "get") | ("batch_of", "add")
+        | ("batch_of", "add")
         | ("messages", "target") | ("device", "close") | ("State", "set_result")
-        | ("embedded", "program") | ("cursor", "remove") | ("batch_of", "finish")
-        | ("window", "join") | ("space", "free") | ("retired", "reclaim_later")
-        | ("cursor", "advance") | ("writer", "new") | ("own", "free_all")
-        | ("bits", "add_words") | ("bits", "sub_words") => stub_op(f, e, c, ty),
+        | ("embedded", "program") | ("batch_of", "finish")
+        | ("window", "join") | ("space", "free") => stub_op(f, e, c, ty),
         ("time", "between") => {
             // `between(a, b)` is b - a in nanoseconds, zero where b is not
             // after a (SYNTAX.md, gabbro/time.gab); both instants are the
@@ -741,7 +945,12 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
             Ok(ok_wrap(ty.clone(), "0".into()))
         }
         ("tasks", "first") => tasks_first(f, e, c, ty),
-        ("memory", "prefetch") | ("memory", "demote") => Ok(ok_wrap(ty.clone(), "0".into())),
+        // A prefetch is a hint with no architectural effect.
+        ("memory", "prefetch") => Ok(ok_wrap(ty.clone(), "0".into())),
+        ("memory", "demote") => {
+            sim_gate(f, e, c)?;
+            Ok(ok_wrap(ty.clone(), "0".into()))
+        }
         ("unwritten", _) => unwritten_op(f, e, c, ty, &name),
         ("secret", "new") => {
             // A secret value is its plain value in storage; new only labels it.
@@ -836,6 +1045,11 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
                 let r = float_least(f, name.as_str() == "min", &lt, &a.v, &b.v);
                 return Ok(ok_wrap(ty.clone(), r));
             }
+            // A vector or array stands lane by lane.
+            if let Some((et, len)) = vec_elem_of(f, &at).or_else(|| vec_elem_of(f, &b.ty)) {
+                let slot = vec_minmax(f, name.as_str() == "min", &a, &b, ty, &et, len, e.l)?;
+                return Ok(ok_wrap(ty.clone(), slot));
+            }
             // In a clause an operand may stand in mathematical i128; compare there.
             let (av, bv, lt, result_ty) = if f.in_clause {
                 let i128ty = Arc::new(Tk::N("i128".into(), vec![], None, None));
@@ -929,8 +1143,9 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         ("matrix", "multiply_add") => matrix_multiply_add(f, e, c, ty, true),
         ("matrix", "store") => matrix_store(f, e, c, ty),
         ("bits", _) => bits_op(f, e, c, ty, &name),
-        ("float", _) | ("math", _) => float_op(f, e, c, ty, &name),
+        ("float", _) | ("math", _) | ("approx", _) => float_op(f, e, c, ty, &name),
         ("accelerator", "open") => {
+            sim_gate(f, e, c)?;
             let p = f.ins("call ptr @gab_dummy_opaque()");
             let slot = temp(f, ty)?;
             let one = f.ins(&format!("insertvalue {{ ptr }} undef, ptr {p}, 0"));
@@ -938,14 +1153,22 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
             let loaded = load_value(f, ty, &slot)?;
             Ok(Val::new(ty.clone(), loaded))
         }
-        ("accelerator", "close") => Ok(ok_wrap(ty.clone(), "0".into())),
-        ("cpu", "available") => Ok(ok_wrap(ty.clone(), "4".into())),
+        ("accelerator", "close") => {
+            sim_gate(f, e, c)?;
+            Ok(ok_wrap(ty.clone(), "0".into()))
+        }
+        ("cpu", "available") => {
+            sim_gate(f, e, c)?;
+            Ok(ok_wrap(ty.clone(), "4".into()))
+        }
         ("cpu", "stop") => {
+            sim_gate(f, e, c)?;
             f.emit("call void @exit(i32 1)".into());
             f.emit("unreachable".into());
             Ok(ok_wrap(ty.clone(), "0".into()))
         }
         ("cpu", "preemption_off") | ("cpu", "interrupts_off") => {
+            sim_gate(f, e, c)?;
             let slot = temp(f, ty)?;
             Ok(Val::new(ty.clone(), slot))
         }
@@ -997,8 +1220,14 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
             f.emit(format!("call void @gab_chan_send(i64 {id}, ptr {slot}, i64 {sz})"));
             Ok(ok_wrap(ty.clone(), "0".into()))
         }
-        ("target", "has") => Ok(ok_wrap(ty.clone(), "true".into())),
-        ("target", "flag") => Ok(ok_wrap(ty.clone(), "false".into())),
+        ("target", "has") => {
+            sim_gate(f, e, c)?;
+            Ok(ok_wrap(ty.clone(), "true".into()))
+        }
+        ("target", "flag") => {
+            sim_gate(f, e, c)?;
+            Ok(ok_wrap(ty.clone(), "false".into()))
+        }
         (o, n) if matches!(o, "crypto" | "key" | "Sealer" | "Opener" | "session_secret" | "traffic_keys") => {
             super::crypto::op(f, e, c, ty, o, n)
         }
@@ -1463,6 +1692,7 @@ fn register_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
         if reg_width(&f.cx.p, &t).map_or(true, |w| w > 64) {
             // Wider than the simulated cell here: the arguments are
             // evaluated and the result stands as a zeroed dummy.
+            sim_gate(f, e, c)?;
             for (_, ae) in &c.a {
                 let _ = value(f, ae)?;
             }
@@ -1699,10 +1929,10 @@ fn neutral_bits(elem: &Ty, mode: &str) -> u64 {
     let et = plain(elem);
     let n = ntype(&et).to_string();
     if is_float(&n) {
-        let inf: u64 = if n == "f64" || n == "double" { 0x7FF0_0000_0000_0000 } else if n == "f16" || n == "half" { 0x7C00 } else { 0x7F80_0000 };
+        let inf: u64 = if n == "f64" || n == "double" { 0x7FF0_0000_0000_0000 } else if n == "f16" || n == "half" { 0x7C00 } else if n == "bf16" || n == "bfloat" { 0x7F80 } else { 0x7F80_0000 };
         return match mode {
             "min" => inf,
-            "max" => inf | (1u64 << if n == "f64" || n == "double" { 63 } else if n == "f16" || n == "half" { 15 } else { 31 }),
+            "max" => inf | (1u64 << if n == "f64" || n == "double" { 63 } else if n == "f16" || n == "half" || n == "bf16" || n == "bfloat" { 15 } else { 31 }),
             _ => 0,
         };
     }
@@ -1726,7 +1956,7 @@ fn scalar_to_bits(f: &mut FnCtx, elem: &Ty, v: &str) -> R<String> {
     Ok(match lt.as_str() {
         "i64" | "double" => f.ins(&format!("bitcast {lt} {v} to i64")),
         "i32" | "float" => { let b = f.ins(&format!("bitcast {lt} {v} to i32")); f.ins(&format!("zext i32 {b} to i64")) }
-        "i16" | "half" => { let b = f.ins(&format!("bitcast {lt} {v} to i16")); f.ins(&format!("zext i16 {b} to i64")) }
+        "i16" | "half" | "bfloat" => { let b = f.ins(&format!("bitcast {lt} {v} to i16")); f.ins(&format!("zext i16 {b} to i64")) }
         "i8" => f.ins(&format!("zext i8 {v} to i64")),
         "i1" => f.ins(&format!("zext i1 {v} to i64")),
         _ => return Err(notr("grid chain element width", 0)),
@@ -1739,7 +1969,7 @@ fn bits_to_scalar(f: &mut FnCtx, elem: &Ty, bits: &str) -> R<String> {
     Ok(match lt.as_str() {
         "i64" | "double" => f.ins(&format!("bitcast i64 {bits} to {lt}")),
         "i32" | "float" => { let t = f.ins(&format!("trunc i64 {bits} to i32")); f.ins(&format!("bitcast i32 {t} to {lt}")) }
-        "i16" | "half" => { let t = f.ins(&format!("trunc i64 {bits} to i16")); f.ins(&format!("bitcast i16 {t} to {lt}")) }
+        "i16" | "half" | "bfloat" => { let t = f.ins(&format!("trunc i64 {bits} to i16")); f.ins(&format!("bitcast i16 {t} to {lt}")) }
         "i8" => f.ins(&format!("trunc i64 {bits} to i8")),
         "i1" => f.ins(&format!("trunc i64 {bits} to i1")),
         _ => return Err(notr("grid chain element width", 0)),
@@ -3427,7 +3657,603 @@ fn duration_ns(f: &mut FnCtx, e: &Ex, c: &Call) -> R<String> {
     Ok(f.ins(&format!("load i64, ptr {slot}")))
 }
 
+/// An operation with no host translation. It stands only under
+/// `--simulated-machine`, where the run is counted apart, never passed;
+/// without the flag the build fails naming the operation.
+fn sim_gate(f: &mut FnCtx, e: &Ex, c: &Call) -> R<()> {
+    if f.cx.opts.simulated_machine {
+        f.cx.simulated_used = true;
+        return Ok(());
+    }
+    let name = c
+        .fun
+        .map(|di| {
+            let d = f.cx.p.d(di);
+            if d.owner.is_empty() {
+                d.name.to_string()
+            } else {
+                format!("{}.{}", d.owner, d.name)
+            }
+        })
+        .unwrap_or_else(|| "operation".into());
+    Err(notr(&name, e.l))
+}
+
+/// The place of a `published` value: the true storage place of the
+/// receiver expression (a static, a heap field), never a copy, since the
+/// writer stores through it while readers load from it.
+fn pub_place(f: &mut FnCtx, c: &Call, e: &Ex) -> R<(Ty, String)> {
+    if let Some(rex) = &c.recv {
+        if let Ok((t, p)) = place(f, rex) {
+            if ntype(&plain(&t)) == "published" || matches!(&*plain(&t), Tk::R(..)) {
+                return Ok((plain(&t), p));
+            }
+        }
+    }
+    let v = recv_value(f, c, e.l)?;
+    let t = plain(&v.ty);
+    if matches!(&*t, Tk::R(..)) {
+        deref_place(f, &v, e.l)
+    } else {
+        let slot = temp(f, &t)?;
+        store_value(f, &t, &slot, &v.v);
+        Ok((t, slot))
+    }
+}
+
+/// The cell behind a `published` place is the place itself (speed12
+/// point 5): the word at the place holds the object pointer, null for
+/// empty, exactly the niche layout of `optional[own[T]]`. There is no
+/// second indirection and nothing to allocate; `ensure` is kept in the
+/// signature because writer/cursor callers name it, and is a no-op --
+/// the place always exists. Readers reach the object with one load
+/// from the place (`pub_obj`) instead of place -> cell -> object.
+fn pub_cell(_f: &mut FnCtx, place: &str, _ensure: bool) -> R<String> {
+    Ok(place.to_string())
+}
+
+/// The object a cell holds, or null when the cell is null or empty.
+fn pub_obj(f: &mut FnCtx, cell: &str) -> R<String> {
+    let isnull = f.ins(&format!("icmp eq ptr {cell}, null"));
+    let has_bb = f.new_bb("pubobjhas");
+    let done_bb = f.new_bb("pubobjdone");
+    let prev_bb = f.cur_bb.clone();
+    f.cbr(&isnull, &done_bb, &has_bb);
+    f.start_bb(&has_bb);
+    let o = f.ins(&format!("load atomic ptr, ptr {cell} acquire, align 8"));
+    f.br(&done_bb);
+    f.start_bb(&done_bb);
+    let r = f.ins(&format!("phi ptr [ null, %{} ], [ {o}, %{} ]", prev_bb, has_bb));
+    Ok(r)
+}
+
+fn ptr_wrap(f: &mut FnCtx, ty: &Ty, p: &str) -> R<String> {
+    let slot = temp(f, ty)?;
+    let pp = f.ins(&format!("getelementptr {{ ptr }}, ptr {slot}, i64 0, i32 0"));
+    f.emit(format!("store ptr {p}, ptr {pp}"));
+    load_value(f, ty, &slot)
+}
+
+/// A result that fails with `Empty` exactly when `isnull` holds.
+fn empty_fail<T>(f: &mut FnCtx, ty: &Ty, v: String, isnull: &str, make: T) -> R<Val>
+where
+    T: FnOnce(&mut FnCtx) -> R<(Ty, String)>,
+{
+    let (et, ev) = make(f)?;
+    let flag = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
+    let byte = f.ins(&format!("select i1 {isnull}, i8 1, i8 0"));
+    f.emit(format!("store i8 {byte}, ptr {flag}"));
+    let mut out = Val::new(ty.clone(), v);
+    out.fail = Some((et, ev));
+    out.fail_flag = Some(flag);
+    Ok(out)
+}
+
+fn pub_get(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    let (_, place) = pub_place(f, c, e)?;
+    let cell = pub_cell(f, &place, false)?;
+    let obj = pub_obj(f, &cell)?;
+    let isnull = f.ins(&format!("icmp eq ptr {obj}, null"));
+    empty_fail(f, ty, obj, &isnull, |f| err_record(f, "Empty"))
+}
+
+fn cursor_new(f: &mut FnCtx, place: String, ty: &Ty) -> R<Val> {
+    let buf = f.ins("call ptr @gab_alloc(i64 8)");
+    f.emit(format!("store ptr {place}, ptr {buf}"));
+    let one = ptr_wrap(f, ty, &buf)?;
+    Ok(Val::new(ty.clone(), one))
+}
+
+fn cursor_place(f: &mut FnCtx, e: &Ex, c: &Call) -> R<(String, String)> {
+    let rv = recv_value(f, c, e.l)?;
+    let (_, held_place) = deref_place(f, &rv, e.l)?;
+    let buf = f.ins(&format!("load ptr, ptr {held_place}"));
+    let place = f.ins(&format!("load ptr, ptr {buf}"));
+    Ok((buf, place))
+}
+
+fn cursor_current(f: &mut FnCtx, place: &str) -> R<(String, String)> {
+    let cell = pub_cell(f, place, false)?;
+    let obj = pub_obj(f, &cell)?;
+    Ok((cell, obj))
+}
+
+fn cursor_get(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    let (_, place) = cursor_place(f, e, c)?;
+    let (_, obj) = cursor_current(f, &place)?;
+    let isnull = f.ins(&format!("icmp eq ptr {obj}, null"));
+    empty_fail(f, ty, obj, &isnull, |f| err_record(f, "Empty"))
+}
+
+/// Apply the writer's function `F` (a closure `|r| &r.next`) to an object,
+/// yielding the place of the published cell it names.
+fn apply_next(f: &mut FnCtx, e: &Ex, c: &Call, ae: &Ex, obj: &str, obj_ty: &Ty) -> R<String> {
+    // The closure stands as the bare `function` where the emitter sees the
+    // argument, so build it against the parameter type the operation's
+    // signature names, and take the signature from that type or, failing
+    // it, from the fnvalues row at this line.
+    let fv0 = match c.fun {
+        Some(di) => {
+            let (params, _, _, _) = op_sig(f, c, di);
+            let pty = bind_of(f, c).get("F").cloned().or_else(|| params.iter().find(|(n, _)| n == "next").map(|(_, t)| t.clone()));
+            match pty {
+                Some(pt) => {
+                    closure_value(f, ae, &pt)?
+                }
+                None => value(f, ae)?,
+            }
+        }
+        None => value(f, ae)?,
+    };
+    let fty = plain(&fv0.ty);
+    let (sig_di, mut bind): (usize, Bind) = match tdecl(&fty) {
+        Some(tdi) => {
+            let sd = super::call::find_fn_sig(f, tdi).ok_or_else(|| notr("cursor function signature", e.l))?;
+            let mut b: Bind = Bind::new();
+            for ((g, _), a) in f.cx.p.d(sd).gens.iter().zip(targs(&fty).iter()) {
+                b.insert(g.to_string(), f.subst(a));
+            }
+            (sd, b)
+        }
+        None => {
+            // A literal function type (`literal_35_0`) names its synthetic
+            // declaration among the decls, as in `closure_value`.
+            let tname = match &*fty {
+                Tk::N(n, ..) => n.to_string(),
+                Tk::C(s) | Tk::X(_, s) => s.to_string(),
+                Tk::G(s) => s.to_string(),
+                _ => String::new(),
+            };
+            let by_name = f
+                .cx
+                .p
+                .decls_all()
+                .iter()
+                .position(|d| &*d.name == tname.as_str() && d.body.is_some());
+            let md = f.decl_module();
+            let row = f.cx.p.fnvalues_all().iter().filter(|x| x.3 == ae.l && x.4 == md).find_map(|x| {
+                let mut hits = f.cx.p.fnvalues_all().iter().filter(|y| y.3 == ae.l && y.4 == md);
+                let _ = hits.next();
+                if hits.next().is_none() { Some(x.clone()) } else { None }
+            });
+            let entry = by_name.or_else(|| row.map(|x| x.1)).ok_or_else(|| notr("cursor function type", e.l))?;
+            (entry, Bind::new())
+        }
+    };
+    // The closure's own generics are decided by the object it is called on.
+    {
+        let gens: Vec<String> = f.cx.p.d(sig_di).gens.iter().map(|g| g.0.to_string()).collect();
+        if let Some(sig) = &f.cx.p.d(sig_di).sig {
+            if let Some((_, pt)) = sig.0.first() {
+                let at = f.subst(obj_ty);
+                unify_gen(pt, &at, &mut bind, &gens);
+            }
+        }
+    }
+    let env_ty = env_ty_of(f, sig_di).unwrap_or_else(|| Arc::new(Tk::Tup(vec![])));
+    let ii = f.cx.instance_env(sig_di, &bind, &env_ty);
+    if ii == usize::MAX {
+        return Err(notr("cursor function instance", e.l));
+    }
+    let mut info = f.cx.fns[ii].clone();
+    info.name = "__indirect".into();
+    let (fp, env) = if declared_fn_ty(&f.cx.p, &fv0.ty) {
+        (fv0.v.clone(), "null".to_string())
+    } else {
+        let fp = f.ins(&format!("extractvalue {{ ptr, ptr }} {}, 0", fv0.v));
+        let env = f.ins(&format!("extractvalue {{ ptr, ptr }} {}, 1", fv0.v));
+        (fp, env)
+    };
+    let result_ty = info.result.clone();
+    let r = emit_call_values(f, e, &info, vec![obj.to_string()], &result_ty, Some(fp), Some(env))?;
+    Ok(r.v)
+}
+
+fn cursor_advance(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    let (buf, place) = cursor_place(f, e, c)?;
+    let (_, obj) = cursor_current(f, &place)?;
+    let isnull = f.ins(&format!("icmp eq ptr {obj}, null"));
+    let bind = bind_of(f, c);
+    let obj_ty = bind.get("T").cloned().ok_or_else(|| notr("cursor element", e.l))?;
+    let ok_bb = f.new_bb("curadvok");
+    let done_bb = f.new_bb("curadvdone");
+    let prev_bb = f.cur_bb.clone();
+    f.cbr(&isnull, &done_bb, &ok_bb);
+    f.start_bb(&ok_bb);
+    let next_place = apply_next(f, e, c, &c.a[0].1, &obj, &plain(&obj_ty))?;
+    f.emit(format!("store ptr {next_place}, ptr {buf}"));
+    f.br(&done_bb);
+    f.start_bb(&done_bb);
+    let _ = prev_bb;
+    let _ = &ok_bb;
+    empty_fail(f, ty, "0".into(), &isnull, |f| err_record(f, "Empty"))
+}
+
+fn cursor_insert(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    let (_, place) = cursor_place(f, e, c)?;
+    let cell = pub_cell(f, &place, true)?;
+    let cur = pub_obj(f, &cell)?;
+    let v = value(f, &c.a[0].1)?;
+    let obj = payload_ptr(f, &v);
+    let bind = bind_of(f, c);
+    let elem = bind.get("T").cloned().ok_or_else(|| notr("cursor element", e.l))?;
+    let elem = plain(&elem);
+    let link_place = apply_next(f, e, c, &c.a[1].1, &obj, &elem)?;
+    let link_cell = pub_cell(f, &link_place, false)?;
+    let link_obj = pub_obj(f, &link_cell)?;
+    let fits = f.ins(&format!("icmp eq ptr {link_obj}, null"));
+    let do_bb = f.new_bb("curinsdo");
+    let done_bb = f.new_bb("curinsdone");
+    f.cbr(&fits, &do_bb, &done_bb);
+    f.start_bb(&do_bb);
+    let link_cell_w = pub_cell(f, &link_place, true)?;
+    f.emit(format!("store atomic ptr {cur}, ptr {link_cell_w} release, align 8"));
+    f.emit(format!("store atomic ptr {obj}, ptr {cell} release, align 8"));
+    f.br(&done_bb);
+    f.start_bb(&done_bb);
+    let notfits = f.ins(&format!("xor i1 {fits}, true"));
+    let _ = notfits;
+    // On refusal the value comes back in `Rejected[own[T]]`.
+    let di = f.cx.p.core("Rejected").ok_or_else(|| notr("error Rejected", e.l))?;
+    let own_ty = Arc::new(Tk::N("own".into(), vec![elem.clone()], None, None));
+    let et = Arc::new(Tk::N("Rejected".into(), vec![own_ty.clone()], Some(di), None));
+    let ev = temp(f, &et)?;
+    if let Ok(lt) = f.cx.llty(&plain(&et)) {
+        let fp = f.ins(&format!("getelementptr {lt}, ptr {ev}, i64 0, i32 0"));
+        let wrapped = ptr_wrap(f, &own_ty, &obj)?;
+        store_value(f, &own_ty, &fp, &wrapped);
+    }
+    let flag = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
+    let byte = f.ins(&format!("select i1 {fits}, i8 0, i8 1"));
+    f.emit(format!("store i8 {byte}, ptr {flag}"));
+    let mut out = ok_wrap(ty.clone(), "0".into());
+    out.fail = Some((et, ev));
+    out.fail_flag = Some(flag);
+    Ok(out)
+}
+
+fn cursor_remove(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    let (_, place) = cursor_place(f, e, c)?;
+    let cell = pub_cell(f, &place, true)?;
+    let cur = pub_obj(f, &cell)?;
+    let isnull = f.ins(&format!("icmp eq ptr {cur}, null"));
+    let bind = bind_of(f, c);
+    let elem = bind.get("T").cloned().ok_or_else(|| notr("cursor element", e.l))?;
+    let elem = plain(&elem);
+    let ok_bb = f.new_bb("curremok");
+    let done_bb = f.new_bb("curremdone");
+    f.cbr(&isnull, &done_bb, &ok_bb);
+    f.start_bb(&ok_bb);
+    let link_place = apply_next(f, e, c, &c.a[0].1, &cur, &elem)?;
+    let link_cell = pub_cell(f, &link_place, false)?;
+    let nxt = pub_obj(f, &link_cell)?;
+    f.emit(format!("store atomic ptr {nxt}, ptr {cell} release, align 8"));
+    f.br(&done_bb);
+    f.start_bb(&done_bb);
+    let wrapped = ptr_wrap(f, ty, &cur)?;
+    empty_fail(f, ty, wrapped, &isnull, |f| err_record(f, "Empty"))
+}
+
+fn cursor_exchange(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    let (_, place) = cursor_place(f, e, c)?;
+    let cell = pub_cell(f, &place, true)?;
+    let old = pub_obj(f, &cell)?;
+    let v = value(f, &c.a[0].1)?;
+    let obj = payload_ptr(f, &v);
+    f.emit(format!("store atomic ptr {obj}, ptr {cell} release, align 8"));
+    // optional[retired[T]]: `.some` with the old object, `.none` for none.
+    let slot = temp(f, ty)?;
+    let lt = f.cx.llty(&plain(ty))?;
+    let cases = case_types(&f.cx.p, &plain(ty)).unwrap_or_default();
+    let some_idx = cases.iter().position(|x| x.0 == "some").unwrap_or(0);
+    let none_idx = cases.iter().position(|x| x.0 == "none").unwrap_or(1);
+    let payload_ty = bind_of(f, c).get("T").cloned().map(|t| {
+        let di = tdecl(&plain(&t));
+        Arc::new(Tk::N("retired".into(), vec![plain(&t)], di, None))
+    });
+    let isnull = f.ins(&format!("icmp eq ptr {old}, null"));
+    let tagp = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i32 0"));
+    let pp = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i32 1, i32 0"));
+    let tag = f.ins(&format!("select i1 {isnull}, i32 {none_idx}, i32 {some_idx}"));
+    f.emit(format!("store i32 {tag}, ptr {tagp}"));
+    if let Some(pt) = &payload_ty {
+        let wrapped = ptr_wrap(f, pt, &old)?;
+        store_value(f, pt, &pp, &wrapped);
+    }
+    let loaded = load_value(f, ty, &slot)?;
+    Ok(Val::new(ty.clone(), loaded))
+}
+
+/// `bits.add_words` / `sub_words`: word by word; the last carry or borrow.
+fn bits_words(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, add: bool) -> R<Val> {
+    let bind = bind_of(f, c);
+    let elem = bind.get("T").cloned().ok_or_else(|| notr("bits word type", e.l))?;
+    let elem = plain(&elem);
+    let lt = f.cx.llty(&elem)?;
+    let w = width(&ntype(&elem)).min(128) as u32;
+    let sv = value(f, &c.a[0].1)?;
+    let (_, sp, sn) = slice_of(f, &sv, e.l)?;
+    let av = value(f, &c.a[1].1)?;
+    let (_, ap, _) = slice_of(f, &av, e.l)?;
+    let bv = value(f, &c.a[2].1)?;
+    let (_, bp, _) = slice_of(f, &bv, e.l)?;
+    let cv = value(f, &c.a[3].1)?;
+    let c0 = as_i64(f, &cv)?;
+    let carry0 = f.ins(&format!("icmp ne i64 {c0}, 0"));
+    let esize = size_align(&f.cx.p, &elem, 0).map(|x| x.0).unwrap_or(8).max(1);
+    let i64_ty = Arc::new(Tk::N("i64".into(), vec![], None, None));
+    let isl = temp(f, &i64_ty)?;
+    f.emit(format!("store i64 0, ptr {isl}"));
+    let csl = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
+    let cbyte = f.ins(&format!("select i1 {carry0}, i8 1, i8 0"));
+    f.emit(format!("store i8 {cbyte}, ptr {csl}"));
+    let head_bb = f.new_bb("bwhead");
+    let body_bb = f.new_bb("bwbody");
+    let done_bb = f.new_bb("bwdone");
+    f.br(&head_bb);
+    f.start_bb(&head_bb);
+    let i = f.ins(&format!("load i64, ptr {isl}"));
+    let more = f.ins(&format!("icmp ult i64 {i}, {sn}"));
+    f.cbr(&more, &body_bb, &done_bb);
+    f.start_bb(&body_bb);
+    let aoff = f.ins(&format!("mul i64 {i}, {esize}"));
+    let agep = f.ins(&format!("getelementptr i8, ptr {ap}, i64 {aoff}"));
+    let bgep = f.ins(&format!("getelementptr i8, ptr {bp}, i64 {aoff}"));
+    let sgep = f.ins(&format!("getelementptr i8, ptr {sp}, i64 {aoff}"));
+    let aw = f.ins(&format!("load {lt}, ptr {agep}"));
+    let bw = f.ins(&format!("load {lt}, ptr {bgep}"));
+    let carry_b = f.ins(&format!("load i8, ptr {csl}"));
+    let carry = f.ins(&format!("icmp ne i8 {carry_b}, 0"));
+    let az = f.ins(&format!("zext {lt} {aw} to i128"));
+    let bz = f.ins(&format!("zext {lt} {bw} to i128"));
+    let cz = f.ins(&format!("zext i1 {carry} to i128"));
+    let (res, out_c) = if add {
+        let s1 = f.ins(&format!("add i128 {az}, {bz}"));
+        let s2 = f.ins(&format!("add i128 {s1}, {cz}"));
+        let lim = if w >= 128 { "340282366920938463463374607431768211455".to_string() } else { format!("{}", (1u128 << w) - 1) };
+        let oc = f.ins(&format!("icmp ugt i128 {s2}, {lim}"));
+        (s2, oc)
+    } else {
+        let s1 = f.ins(&format!("sub i128 {az}, {bz}"));
+        let s2 = f.ins(&format!("sub i128 {s1}, {cz}"));
+        let oc = f.ins(&format!("icmp slt i128 {s2}, 0"));
+        (s2, oc)
+    };
+    let sum = f.ins(&format!("trunc i128 {res} to {lt}"));
+    f.emit(format!("store {lt} {sum}, ptr {sgep}"));
+    let ocb = f.ins(&format!("select i1 {out_c}, i8 1, i8 0"));
+    f.emit(format!("store i8 {ocb}, ptr {csl}"));
+    let next = f.ins(&format!("add i64 {i}, 1"));
+    f.emit(format!("store i64 {next}, ptr {isl}"));
+    f.br(&head_bb);
+    f.start_bb(&done_bb);
+    let fb = f.ins(&format!("load i8, ptr {csl}"));
+    let last = f.ins(&format!("icmp ne i8 {fb}, 0"));
+    Ok(ok_wrap(ty.clone(), last))
+}
+
+/// Free the contents of a record at `obj` (not `obj` itself), through a
+/// generated per-type walker, then let the caller free `obj`. In single
+/// mode (reclaim of a spliced-out node) the node's own published link is
+/// not followed: its successor stays live through the spliced cell, and
+/// a reader still traversing the removed node may reach it.
+/// A one-argument free function for deferred reclaim: the per-type
+/// single-mode contents walker (if the type has one) followed by freeing
+/// the object itself. The RCU retire list stores this function pointer.
+fn ensure_retfree(f: &mut FnCtx, t: &Ty) -> R<String> {
+    let t = plain(t);
+    let Some(di) = tdecl(&t) else {
+        let name = "gab_retfree_plain".to_string();
+        if f.cx.helper_seen.insert(format!("retfree:plain")) {
+            f.cx.helpers.push(format!(
+                "define void @{name}(ptr %p) {{\nentry:\n  call void @gab_free(ptr %p)\n  ret void\n}}"
+            ));
+        }
+        return Ok(name);
+    };
+    let name = format!("gab_retfree_{di}");
+    if !f.cx.helper_seen.insert(format!("retfree:{di}")) {
+        return Ok(name);
+    }
+    let walker = ensure_freeall(f, &t, true)?;
+    let mut lines = vec![format!("define void @{name}(ptr %p) {{")];
+    lines.push("entry:".into());
+    if let Some(w) = walker {
+        lines.push(format!("  call void @{w}(ptr %p)"));
+    }
+    lines.push("  call void @gab_free(ptr %p)".into());
+    lines.push("  ret void".into());
+    lines.push("}".into());
+    f.cx.helpers.push(lines.join("\n"));
+    Ok(name)
+}
+
+fn free_all_obj(f: &mut FnCtx, t: &Ty, obj: &str, single: bool) -> R<()> {
+    if let Some(name) = ensure_freeall(f, t, single)? {
+        f.emit(format!("call void @{name}(ptr {obj})"));
+    }
+    Ok(())
+}
+
+fn ensure_freeall(f: &mut FnCtx, t: &Ty, single: bool) -> R<Option<String>> {
+    let t = plain(t);
+    let Some(di) = tdecl(&t) else { return Ok(None) };
+    if &*f.cx.p.d(di).kind != "record" {
+        return Ok(None);
+    }
+    let name = if single { format!("gab_freesingle_{di}") } else { format!("gab_freeall_{di}") };
+    if !f.cx.helper_seen.insert(format!("freeall:{di}:{single}")) {
+        return Ok(Some(name));
+    }
+    if !contains_handle(&f.cx.p, &t) {
+        return Ok(None);
+    }
+    let lt = f.cx.llty(&t)?;
+    let fields = field_types(&f.cx.p, &t).unwrap_or_default();
+    let mut lines: Vec<String> = vec![
+        format!("define void @{name}(ptr %p) {{"),
+        "entry:".into(),
+    ];
+    let mut n = 0usize;
+    let mut fresh = || { n += 1; n };
+    let mut cur = "entry".to_string();
+    for (fi, (_, fty)) in fields.iter().enumerate() {
+        let fty = plain(fty);
+        let idx = f.cx.layout_index(di, fi);
+        let gep = format!("getelementptr {lt}, ptr %p, i64 0, i32 {idx}");
+        let held_ty = held(&fty);
+        if let Some((inner, fat)) = held_ty {
+            let inner = plain(&inner);
+            let k = fresh();
+            lines.push(format!("  %f{k} = {gep}"));
+            if fat {
+                lines.push(format!("  %s{k} = load %gab.slice, ptr %f{k}"));
+                lines.push(format!("  %d{k} = extractvalue %gab.slice %s{k}, 0"));
+                lines.push(format!("  call void @gab_free(ptr %d{k})"));
+            } else {
+                lines.push(format!("  %c{k} = load ptr, ptr %f{k}"));
+                let isn = format!("%n{k}");
+                lines.push(format!("  {isn} = icmp eq ptr %c{k}, null"));
+                lines.push(format!("  br i1 {isn}, label %fdone{k}, label %fhas{k}"));
+                lines.push(format!("fhas{k}:"));
+                if let Some(iname) = ensure_freeall(f, &inner, single)? {
+                    lines.push(format!("  call void @{iname}(ptr %c{k})"));
+                }
+                lines.push(format!("  call void @gab_free(ptr %c{k})"));
+                lines.push(format!("  br label %fdone{k}"));
+                lines.push(format!("fdone{k}:"));
+                cur = format!("fdone{k}");
+            }
+            continue;
+        }
+        if ntype(&fty) == "published" {
+            let args = targs(&fty);
+            let inner = args.first().cloned().unwrap_or_else(|| Arc::new(Tk::Any));
+            let inner = plain(&inner);
+            let k = fresh();
+            lines.push(format!("  %f{k} = {gep}"));
+            // One word (speed12 point 5): the field word is the object
+            // pointer itself; there is no heap cell behind it to free.
+            lines.push(format!("  %h{k} = load ptr, ptr %f{k}"));
+            lines.push(format!("  %hn{k} = icmp eq ptr %h{k}, null"));
+            lines.push(format!("  br i1 %hn{k}, label %fdone{k}, label %fcell{k}"));
+            lines.push(format!("fcell{k}:"));
+            lines.push(format!("  %o{k} = load ptr, ptr %f{k}"));
+            lines.push(format!("  %on{k} = icmp eq ptr %o{k}, null"));
+            lines.push(format!("  br i1 %on{k}, label %ffree{k}, label %fobj{k}"));
+            lines.push(format!("fobj{k}:"));
+            lines.push(format!("  store ptr null, ptr %f{k}"));
+            let self_link = tdecl(&inner) == Some(di);
+            if !(single && self_link) {
+                if let Some(iname) = ensure_freeall(f, &inner, single)? {
+                    lines.push(format!("  call void @{iname}(ptr %o{k})"));
+                }
+                lines.push(format!("  call void @gab_free(ptr %o{k})"));
+            }
+            lines.push(format!("  br label %ffree{k}"));
+            lines.push(format!("ffree{k}:"));
+            lines.push(format!("  br label %fdone{k}"));
+            lines.push(format!("fdone{k}:"));
+            cur = format!("fdone{k}");
+            continue;
+        }
+        if ntype(&fty) == "optional" {
+            if let Some((inner, _)) = targs(&fty).first().and_then(|x| held(x)) {
+                let inner = plain(&inner);
+                let k = fresh();
+                let ult = f.cx.llty(&fty).unwrap_or_default();
+                lines.push(format!("  %f{k} = {gep}"));
+                lines.push(format!("  %t{k} = load i32, ptr %f{k}"));
+                let cases = case_types(&f.cx.p, &fty).unwrap_or_default();
+                let some_idx = cases.iter().position(|x| x.0 == "some").unwrap_or(0);
+                lines.push(format!("  %is{k} = icmp eq i32 %t{k}, {some_idx}"));
+                lines.push(format!("  br i1 %is{k}, label %fhas{k}, label %fdone{k}"));
+                lines.push(format!("fhas{k}:"));
+                lines.push(format!("  %pp{k} = getelementptr {ult}, ptr %f{k}, i64 0, i32 1, i32 0"));
+                lines.push(format!("  %c{k} = load ptr, ptr %pp{k}"));
+                if let Some(iname) = ensure_freeall(f, &inner, single)? {
+                    lines.push(format!("  call void @{iname}(ptr %c{k})"));
+                }
+                lines.push(format!("  call void @gab_free(ptr %c{k})"));
+                lines.push(format!("  br label %fdone{k}"));
+                lines.push(format!("fdone{k}:"));
+                cur = format!("fdone{k}");
+            }
+            continue;
+        }
+        if matches!(&*fty, Tk::A(_, _)) {
+            let (elem, count) = match &*fty {
+                Tk::A(_, x) => {
+                    let c = array_len(&f.cx.p, &show(&fty)).unwrap_or(0);
+                    (plain(x), c)
+                }
+                _ => continue,
+            };
+            let esize = size_align(&f.cx.p, &elem, 0).map(|x| x.0).unwrap_or(8).max(1);
+            let k = fresh();
+            lines.push(format!("  %f{k} = {gep}"));
+            lines.push(format!("  br label %fl{k}"));
+            lines.push(format!("fl{k}:"));
+            lines.push(format!("  %i{k} = phi i64 [ 0, %{cur} ], [ %in{k}, %fstep{k} ]"));
+            lines.push(format!("  %more{k} = icmp ult i64 %i{k}, {count}"));
+            lines.push(format!("  br i1 %more{k}, label %fbody{k}, label %fdone{k}"));
+            lines.push(format!("fbody{k}:"));
+            lines.push(format!("  %off{k} = mul i64 %i{k}, {esize}"));
+            lines.push(format!("  %ep{k} = getelementptr i8, ptr %f{k}, i64 %off{k}"));
+            if let Some((inner, _fat)) = held(&elem) {
+                let inner = plain(&inner);
+                lines.push(format!("  %c{k} = load ptr, ptr %ep{k}"));
+                if let Some(iname) = ensure_freeall(f, &inner, single)? {
+                    lines.push(format!("  call void @{iname}(ptr %c{k})"));
+                }
+                lines.push(format!("  call void @gab_free(ptr %c{k})"));
+            } else if let Some(iname) = ensure_freeall(f, &elem, single)? {
+                lines.push(format!("  call void @{iname}(ptr %ep{k})"));
+            }
+            lines.push(format!("fstep{k}:"));
+            lines.push(format!("  %in{k} = add i64 %i{k}, 1"));
+            lines.push(format!("  br label %fl{k}"));
+            lines.push(format!("fdone{k}:"));
+            cur = format!("fdone{k}");
+            continue;
+        }
+        if tdecl(&fty).map_or(false, |d2| &*f.cx.p.d(d2).kind == "record") {
+            if let Some(iname) = ensure_freeall(f, &fty, single)? {
+                let k = fresh();
+                lines.push(format!("  %f{k} = {gep}"));
+                lines.push(format!("  call void @{iname}(ptr %f{k})"));
+            }
+            continue;
+        }
+    }
+    lines.push("  ret void".into());
+    lines.push("}".into());
+    f.cx.helpers.push(lines.join("\n"));
+    Ok(Some(name))
+}
+
 fn stub_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    sim_gate(f, e, c)?;
     eval_call_args(f, e, c)?;
     let t = plain(ty);
     if matches!(&*t, Tk::R(..)) {
@@ -3488,6 +4314,7 @@ fn stub_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
 /// `user.copy_in(space, at, &out dst)`: the simulated user memory is
 /// empty here, so the destination slice is zeroed.
 fn user_copy_in(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    sim_gate(f, e, c)?;
     for (_, ae) in c.a.iter().take(2) {
         let _ = value(f, ae)?;
     }
@@ -3503,6 +4330,7 @@ fn user_copy_in(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
 /// A context switch on a simulated processor: the arguments are evaluated
 /// and the thread ends, as `cpu.stop` does; no other thread runs here.
 fn exec_never(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    sim_gate(f, e, c)?;
     if let Some(r) = &c.recv {
         let _ = value(f, r)?;
     }
@@ -3515,6 +4343,7 @@ fn exec_never(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
 }
 
 fn exec_switch(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
+    sim_gate(f, e, c)?;
     if let Some(r) = &c.recv {
         let _ = value(f, r)?;
     }
@@ -4877,6 +5706,393 @@ fn exp_ptx(f: &mut FnCtx, xv: &str, lt: &str) -> R<String> {
     }
 }
 
+/// The rounding mode named among the call's arguments (`.nearest` is the default where none stands).
+fn rounding_mode_of(c: &Call) -> Option<String> {
+    for (_, ae) in c.a.iter() {
+        let n = match &ae.k {
+            K::Dot(n) | K::Id(n) => Some(n.to_string()),
+            _ => None,
+        };
+        if let Some(n) = n {
+            if matches!(n.as_str(), "nearest" | "up" | "down" | "toward_zero" | "zero") {
+                return Some(if n == "zero" { "toward_zero".into() } else { n });
+            }
+        }
+    }
+    None
+}
+
+fn fesetround_decls(f: &mut FnCtx) {
+    if f.cx.global_seen.insert("fesetround".to_string()) {
+        f.cx.helpers.push("declare i32 @fegetround()".into());
+        f.cx.helpers.push("declare i32 @fesetround(i32)".into());
+    }
+}
+
+/// Run `body` under the rounding mode `mode` on the host: the directed
+/// operations of section 4 set the thread's rounding, do the operation and
+/// put the old mode back. `.nearest` does nothing. The body must emit a
+/// `round.dynamic` constrained intrinsic call: a plain operation between
+/// the two `fesetround` calls is optimised as if the mode were nearest.
+fn directed_host<F: FnOnce(&mut FnCtx) -> R<Val>>(f: &mut FnCtx, mode: &str, body: F) -> R<Val> {
+    if mode == "nearest" || f.cx.is_ptx() {
+        return body(f);
+    }
+    fesetround_decls(f);
+    let fe = match mode {
+        "up" => 2048,
+        "down" => 1024,
+        "toward_zero" => 3072,
+        _ => 0,
+    };
+    let old = f.ins("call i32 @fegetround()");
+    f.emit(format!("call i32 @fesetround(i32 {fe})"));
+    let r = body(f);
+    f.emit(format!("call i32 @fesetround(i32 {old})"));
+    r
+}
+
+/// One step of a float bit pattern toward +inf (`up`) or toward -inf,
+/// on the integer bit pattern of width `w` with the sign bit `signbit`.
+fn step_bits(f: &mut FnCtx, w: u32, signbit: u64, bits: &str, up: bool) -> String {
+    let it = format!("i{w}");
+    let isneg = f.ins(&format!("icmp slt {it} {bits}, 0"));
+    let mag0 = {
+        let mm = (1u128 << (w - 1)) - 1;
+        let c1 = f.ins(&format!("and {it} {bits}, {mm}"));
+        f.ins(&format!("icmp eq {it} {c1}, 0"))
+    };
+    let one = "1";
+    let stepped = if up {
+        let a = f.ins(&format!("add {it} {bits}, {one}"));
+        let b = f.ins(&format!("sub {it} {bits}, {one}"));
+        f.ins(&format!("select i1 {isneg}, {it} {b}, {it} {a}"))
+    } else {
+        let a = f.ins(&format!("sub {it} {bits}, {one}"));
+        let b = f.ins(&format!("add {it} {bits}, {one}"));
+        f.ins(&format!("select i1 {isneg}, {it} {b}, {it} {a}"))
+    };
+    // A zero magnitude steps to the neighbouring zero or smallest subnormal.
+    let zero_step = if up {
+        let topos = f.ins(&format!("icmp slt {it} {bits}, 0"));
+        f.ins(&format!("select i1 {topos}, {it} 0, {it} 1"))
+    } else {
+        let sgn = format!("{}", (signbit as i128) - (1i128 << w));
+        let sgn1 = format!("{}", (signbit as i128) - (1i128 << w) + 1);
+        let isnegz = f.ins(&format!("icmp slt {it} {bits}, 0"));
+        f.ins(&format!("select i1 {isnegz}, {it} {sgn1}, {it} {sgn}"))
+    };
+    f.ins(&format!("select i1 {mag0}, {it} {zero_step}, {it} {stepped}"))
+}
+
+/// The directed square root: the nearest root stepped one ulp where the
+/// exact square says the directed rounding goes that way.
+fn directed_sqrt(f: &mut FnCtx, lt: &str, xv: &str, mode: &str) -> String {
+    let r = f.ins(&format!("call {lt} @llvm.sqrt.{lt}({lt} {xv})"));
+    let (w, signbit): (u32, u64) = match lt {
+        "double" => (64, 1u64 << 63),
+        "half" | "bfloat" => (16, 1u64 << 15),
+        _ => (32, 1u64 << 31),
+    };
+    let it = format!("i{w}");
+    // sq_less: r*r < x exactly; sq_more: r*r > x exactly.
+    let (sq_less, sq_more) = if lt == "double" {
+        sq_cmp_double(f, &r, xv)
+    } else {
+        // Square in double (exact for float), in float (exact for half/bfloat squares).
+        let (rv, xv2, wlt) = if lt == "float" {
+            let a = f.ins(&format!("fpext float {r} to double"));
+            let b = f.ins(&format!("fpext float {xv} to double"));
+            (a, b, "double")
+        } else {
+            let a = f.ins(&format!("fpext {lt} {r} to float"));
+            let b = f.ins(&format!("fpext {lt} {xv} to float"));
+            (a, b, "float")
+        };
+        let sq = f.ins(&format!("fmul {wlt} {rv}, {rv}"));
+        let less = f.ins(&format!("fcmp olt {wlt} {sq}, {xv2}"));
+        let more = f.ins(&format!("fcmp ogt {wlt} {sq}, {xv2}"));
+        (less, more)
+    };
+    let need_up = match mode {
+        "up" => sq_less,
+        "down" => {
+            let bits = f.ins(&format!("bitcast {lt} {r} to {it}"));
+            let sd = step_bits(f, w, signbit, &bits, false);
+            let stepped = f.ins(&format!("bitcast {it} {sd} to {lt}"));
+            return f.ins(&format!("select i1 {sq_more}, {lt} {stepped}, {lt} {r}"));
+        }
+        _ => sq_more, // toward_zero: root is never negative here, step down
+    };
+    if mode == "toward_zero" {
+        let bits = f.ins(&format!("bitcast {lt} {r} to {it}"));
+        let sd = step_bits(f, w, signbit, &bits, false);
+        let stepped = f.ins(&format!("bitcast {it} {sd} to {lt}"));
+        return f.ins(&format!("select i1 {need_up}, {lt} {stepped}, {lt} {r}"));
+    }
+    let bits = f.ins(&format!("bitcast {lt} {r} to {it}"));
+    let su = step_bits(f, w, signbit, &bits, true);
+    let stepped = f.ins(&format!("bitcast {it} {su} to {lt}"));
+    f.ins(&format!("select i1 {need_up}, {lt} {stepped}, {lt} {r}"))
+}
+
+/// A float value widened to double (the widening is exact for every float type).
+fn widen_to_double(f: &mut FnCtx, lt: &str, v: &str) -> String {
+    if lt == "double" {
+        v.to_string()
+    } else {
+        f.ins(&format!("fpext {lt} {v} to double"))
+    }
+}
+
+/// One ulp step of a float value toward +inf (`up`) or toward -inf.
+fn step_float_value(f: &mut FnCtx, lt: &str, v: &str, up: bool) -> String {
+    let (w, signbit): (u32, u64) = match lt {
+        "double" => (64, 1u64 << 63),
+        "half" | "bfloat" => (16, 1u64 << 15),
+        _ => (32, 1u64 << 31),
+    };
+    let it = format!("i{w}");
+    let bits = f.ins(&format!("bitcast {lt} {v} to {it}"));
+    let stepped = step_bits(f, w, signbit, &bits, up);
+    f.ins(&format!("bitcast {it} {stepped} to {lt}"))
+}
+
+/// A directed float-to-float conversion: the nearest conversion stepped
+/// one ulp where the exact value lies past it (compared widened to double,
+/// which holds both exactly). Used because llc returns constrained
+/// conversions to half and bfloat in the wrong half on x86.
+fn directed_convert_float(f: &mut FnCtx, x: &Val, ty: &Ty, mode: &str, line: i64) -> R<String> {
+    let cv = convert_val(f, x.clone(), ty, line)?;
+    if mode == "nearest" {
+        return Ok(cv.v);
+    }
+    let from_lt = f.cx.llty(&plain(&x.ty))?;
+    let to_lt = f.cx.llty(&plain(ty))?;
+    let rw = widen_to_double(f, &to_lt, &cv.v);
+    let xw = widen_to_double(f, &from_lt, &x.v);
+    let r_lt_x = f.ins(&format!("fcmp olt double {rw}, {xw}"));
+    let r_gt_x = f.ins(&format!("fcmp ogt double {rw}, {xw}"));
+    let (up, cond): (bool, String) = match mode {
+        "up" => (true, r_lt_x),
+        "down" => (false, r_gt_x),
+        _ => {
+            // toward_zero: step toward zero when the nearest conversion
+            // overshoots in magnitude.
+            let xpos = f.ins(&format!("fcmp oge double {xw}, 0.000000e+00"));
+            let step_down = f.ins(&format!("and i1 {r_gt_x}, {xpos}"));
+            let r_lt = r_lt_x;
+            let notpos = f.ins(&format!("xor i1 {xpos}, true"));
+            let step_up = f.ins(&format!("and i1 {r_lt}, {notpos}"));
+            let cond = f.ins(&format!("or i1 {step_down}, {step_up}"));
+            // Direction is chosen per sign below by stepping toward zero:
+            // handled by two selects in the caller shape.
+            let down = step_float_value(f, &to_lt, &cv.v, false);
+            let upv = step_float_value(f, &to_lt, &cv.v, true);
+            let chosen = f.ins(&format!("select i1 {xpos}, {to_lt} {down}, {to_lt} {upv}"));
+            return Ok(f.ins(&format!("select i1 {cond}, {to_lt} {chosen}, {to_lt} {}", cv.v)));
+        }
+    };
+    let stepped = step_float_value(f, &to_lt, &cv.v, up);
+    Ok(f.ins(&format!("select i1 {cond}, {to_lt} {stepped}, {to_lt} {}", cv.v)))
+}
+
+/// A directed integer-to-float conversion by the same nearest-plus-step
+/// rule. The integer stands against the converted value exactly: in
+/// double below 2^53, and by truncation at and above it (where a float
+/// of at most 53 mantissa bits is whole). At |value| = 2^127 no integer
+/// comparison is emitted; the nearest conversion stands.
+fn directed_convert_int(f: &mut FnCtx, x: &Val, ty: &Ty, mode: &str, line: i64) -> R<String> {
+    let cv = convert_val(f, x.clone(), ty, line)?;
+    if mode == "nearest" {
+        return Ok(cv.v);
+    }
+    let to_lt = f.cx.llty(&plain(ty))?;
+    let from_lt = f.cx.llty(&plain(&x.ty))?;
+    let i128ty = Arc::new(Tk::N("i128".into(), vec![], None, None));
+    let si = convert_val(f, x.clone(), &i128ty, line)?.v;
+    let rw = widen_to_double(f, &to_lt, &cv.v);
+    let si_f = f.ins(&format!("sitofp i128 {si} to double"));
+    let int_gt = f.ins(&format!("fcmp ogt double {si_f}, {rw}"));
+    let int_lt = f.ins(&format!("fcmp olt double {si_f}, {rw}"));
+    let _ = from_lt;
+    // Exact while |si| < 2^53 (si_f is then exact); above that the
+    // truncated comparison decides, both sides being whole there.
+    let lim = "9007199254740992";
+    let neg_si = f.ins(&format!("icmp slt i128 {si}, 0"));
+    let abs_si = f.ins(&format!("select i1 {neg_si}, i128 0, i128 {si}"));
+    // abs via negation for the negative side instead of the placeholder:
+    let negated = f.ins(&format!("sub i128 0, {si}"));
+    let abs_si = f.ins(&format!("select i1 {neg_si}, i128 {negated}, i128 {abs_si}"));
+    let small = f.ins(&format!("icmp ult i128 {abs_si}, {lim}"));
+    let ri = f.ins(&format!("fptosi double {rw} to i128"));
+    let int_gt_big = f.ins(&format!("icmp sgt i128 {si}, {ri}"));
+    let int_lt_big = f.ins(&format!("icmp slt i128 {si}, {ri}"));
+    let gt = f.ins(&format!("select i1 {small}, i1 {int_gt}, i1 {int_gt_big}"));
+    let lt_c = f.ins(&format!("select i1 {small}, i1 {int_lt}, i1 {int_lt_big}"));
+    let (up, cond): (bool, String) = match mode {
+        "up" => (true, gt),
+        "down" => (false, lt_c),
+        _ => {
+            let xpos = f.ins(&format!("fcmp oge double {rw}, 0.000000e+00"));
+            let step_down = f.ins(&format!("and i1 {lt_c}, {xpos}"));
+            let notpos = f.ins(&format!("xor i1 {xpos}, true"));
+            let step_up = f.ins(&format!("and i1 {gt}, {notpos}"));
+            let cond = f.ins(&format!("or i1 {step_down}, {step_up}"));
+            let down = step_float_value(f, &to_lt, &cv.v, false);
+            let upv = step_float_value(f, &to_lt, &cv.v, true);
+            let chosen = f.ins(&format!("select i1 {xpos}, {to_lt} {down}, {to_lt} {upv}"));
+            return Ok(f.ins(&format!("select i1 {cond}, {to_lt} {chosen}, {to_lt} {}", cv.v)));
+        }
+    };
+    let stepped = step_float_value(f, &to_lt, &cv.v, up);
+    Ok(f.ins(&format!("select i1 {cond}, {to_lt} {stepped}, {to_lt} {}", cv.v)))
+}
+
+/// Exact comparison of `r*r` with `x` for doubles, as `(r*r < x, r*r > x)`
+/// on the integer mantissas: `r` is a square root, so `r >= 0` and the
+/// sign bits stand clear. Non-finite operands make both false, as the
+/// floating comparisons did.
+fn sq_cmp_double(f: &mut FnCtx, r: &str, x: &str) -> (String, String) {
+    let rb = f.ins(&format!("bitcast double {r} to i64"));
+    let xb = f.ins(&format!("bitcast double {x} to i64"));
+    let frac_mask = (1i64 << 52) - 1;
+    let fr = f.ins(&format!("and i64 {rb}, {frac_mask}"));
+    let fx = f.ins(&format!("and i64 {xb}, {frac_mask}"));
+    let er_f = f.ins(&format!("lshr i64 {rb}, 52"));
+    let er = f.ins(&format!("and i64 {er_f}, 2047"));
+    let ex_f = f.ins(&format!("lshr i64 {xb}, 52"));
+    let ex = f.ins(&format!("and i64 {ex_f}, 2047"));
+    let hidden: i64 = 1 << 52;
+    let mr_n = f.ins(&format!("or i64 {fr}, {hidden}"));
+    let mr_sub = f.ins(&format!("icmp eq i64 {er}, 0"));
+    let mr = f.ins(&format!("select i1 {mr_sub}, i64 {fr}, i64 {mr_n}"));
+    let mx_n = f.ins(&format!("or i64 {fx}, {hidden}"));
+    let mx_sub = f.ins(&format!("icmp eq i64 {ex}, 0"));
+    let mx = f.ins(&format!("select i1 {mx_sub}, i64 {fx}, i64 {mx_n}"));
+    // exponents of the integer mantissas: value = m * 2^k
+    let kr = f.ins(&format!("sub i64 {er}, 1075"));
+    let kr2 = f.ins(&format!("select i1 {mr_sub}, i64 -1074, i64 {kr}"));
+    let er2 = f.ins(&format!("add i64 {kr2}, {kr2}"));
+    let kx = f.ins(&format!("sub i64 {ex}, 1075"));
+    let kx = f.ins(&format!("select i1 {mx_sub}, i64 -1074, i64 {kx}"));
+    let d = f.ins(&format!("sub i64 {er2}, {kx}"));
+    let sq = {
+        let a = f.ins(&format!("zext i64 {mr} to i128"));
+        f.ins(&format!("mul i128 {a}, {a}"))
+    };
+    let mxw = f.ins(&format!("zext i64 {mx} to i128"));
+    // Compare sq * 2^d with mxw, the shift clamped to the i128 range.
+    let dpos = f.ins(&format!("icmp sge i64 {d}, 0"));
+    let ad = f.ins(&format!("select i1 {dpos}, i64 {d}, i64 0"));
+    let negd = f.ins(&format!("sub i64 0, {d}"));
+    let adn = f.ins(&format!("select i1 {dpos}, i64 0, i64 {negd}"));
+    let clamp127 = |f: &mut FnCtx, v: String| -> String {
+        let big = f.ins(&format!("icmp sgt i64 {v}, 127"));
+        f.ins(&format!("select i1 {big}, i64 127, i64 {v}"))
+    };
+    let sh_pos64 = clamp127(f, ad);
+    let sh_neg64 = clamp127(f, adn);
+    let sh_pos = f.ins(&format!("zext i64 {sh_pos64} to i128"));
+    let sh_neg = f.ins(&format!("zext i64 {sh_neg64} to i128"));
+    let rhs = f.ins(&format!("shl i128 {mxw}, {sh_pos}"));
+    let lhs = f.ins(&format!("lshr i128 {sq}, {sh_neg}"));
+    // d >= 0: compare sq with mxw << d. d < 0: compare sq >> -d with mxw,
+    // with the shifted-out remainder making sq larger on a tie.
+    let shifted = f.ins(&format!("shl i128 {lhs}, {sh_neg}"));
+    let rembits = f.ins(&format!("icmp ne i128 {shifted}, {sq}"));
+    let more_pos = f.ins(&format!("icmp ugt i128 {sq}, {rhs}"));
+    let less_pos = f.ins(&format!("icmp ult i128 {sq}, {rhs}"));
+    let more_neg0 = f.ins(&format!("icmp ugt i128 {lhs}, {mxw}"));
+    let eq_neg0 = f.ins(&format!("icmp eq i128 {lhs}, {mxw}"));
+    let eq_and_rem = f.ins(&format!("and i1 {eq_neg0}, {rembits}"));
+    let more_neg = f.ins(&format!("or i1 {more_neg0}, {eq_and_rem}"));
+    let less_neg0 = f.ins(&format!("icmp ult i128 {lhs}, {mxw}"));
+    let more = f.ins(&format!("select i1 {dpos}, i1 {more_pos}, i1 {more_neg}"));
+    let less = f.ins(&format!("select i1 {dpos}, i1 {less_pos}, i1 {less_neg0}"));
+    // Non-finite inputs: no step, as before.
+    let bad_r = f.ins(&format!("icmp eq i64 {er}, 2047"));
+    let bad_x = f.ins(&format!("icmp eq i64 {ex}, 2047"));
+    let bad = f.ins(&format!("or i1 {bad_r}, {bad_x}"));
+    let more = f.ins(&format!("select i1 {bad}, i1 false, i1 {more}"));
+    let less = f.ins(&format!("select i1 {bad}, i1 false, i1 {less}"));
+    (less, more)
+}
+
+/// The intrinsic suffix of a float LLVM type.
+fn float_intrinsic_suffix(lt: &str) -> &'static str {
+    match lt {
+        "float" => "f32",
+        "double" => "f64",
+        "half" => "f16",
+        "bfloat" => "bf16",
+        _ => "f32",
+    }
+}
+
+/// Declare a constrained intrinsic once and call it under `directed_host`.
+fn constrained_call(f: &mut FnCtx, decl_key: &str, decl: &str, call: &str) -> String {
+    if f.cx.global_seen.insert(decl_key.to_string()) {
+        f.cx.helpers.push(decl.to_string());
+    }
+    f.ins(call)
+}
+
+/// The PTX rounding modifier for a mode.
+fn ptx_round_mod(mode: &str) -> &'static str {
+    match mode {
+        "up" => "rp",
+        "down" => "rm",
+        "toward_zero" => "rz",
+        _ => "rn",
+    }
+}
+
+fn ptx_float_suffix(lt: &str) -> Option<&'static str> {
+    match lt {
+        "float" => Some("f32"),
+        "double" => Some("f64"),
+        "half" => Some("f16"),
+        "bfloat" => Some("bf16"),
+        _ => None,
+    }
+}
+
+/// A directed arithmetic instruction on the device, as inline PTX.
+fn ptx_directed_arith(f: &mut FnCtx, op: &str, lt: &str, mode: &str, xs: &[String], e: &Ex) -> R<String> {
+    let suf = ptx_float_suffix(lt).ok_or_else(|| notr(&format!("float {op} on the device"), e.l))?;
+    let md = ptx_round_mod(mode);
+    let (asm, cons, tys): (String, String, Vec<String>) = match op {
+        "add" | "sub" | "mul" | "div" => (
+            format!("{op}.{md}.{suf} $0, $1, $2;"),
+            "=f,f,f".into(),
+            xs.iter().map(|x| format!("{lt} {x}")).collect(),
+        ),
+        "sqrt" => (format!("sqrt.{md}.{suf} $0, $1;"), "=f,f".into(), xs.iter().map(|x| format!("{lt} {x}")).collect()),
+        "fma" => (format!("fma.{md}.{suf} $0, $1, $2, $3;"), "=f,f,f,f".into(), xs.iter().map(|x| format!("{lt} {x}")).collect()),
+        _ => return Err(notr(&format!("float {op} on the device"), e.l)),
+    };
+    Ok(f.ins(&format!("call {lt} asm \"{asm}\", \"{cons}\"({})", tys.join(", "))))
+}
+
+/// A directed conversion on the device, as inline PTX `cvt`.
+fn ptx_directed_convert(f: &mut FnCtx, from_lt: &str, to_lt: &str, src_ty: &Ty, mode: &str, v: &str, e: &Ex) -> R<String> {
+    let md = ptx_round_mod(mode);
+    let dst = ptx_float_suffix(to_lt).ok_or_else(|| notr("round_to on the device", e.l))?;
+    let src = match ptx_float_suffix(from_lt) {
+        Some(s) => s.to_string(),
+        None => {
+            let p = plain(src_ty);
+            let n = ntype(&p).to_string();
+            let w = width(&n);
+            let signed = n.starts_with('i');
+            format!("{}{w}", if signed { "s" } else { "u" })
+        }
+    };
+    let asm = format!("cvt.{md}.{dst}.{src} $0, $1;");
+    Ok(f.ins(&format!("call {to_lt} asm \"{asm}\", \"=f,f\"({from_lt} {v})")))
+}
+
 fn float_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
     if matches!(name, "infinity" | "negative_infinity" | "nan") {
         let lt = f.cx.llty(&plain(ty)).unwrap_or_else(|_| "double".into());
@@ -4917,15 +6133,33 @@ fn float_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
                 },
                 None => return Err(notr("round_to mode", e.l)),
             };
-            // The conversions of the machine round to the nearest, ties to even; the directed ones need more than one.
-            if mode != "nearest" {
+            if matches!(&*plain(ty), Tk::N(n, ..) if &**n == "tile") {
+                if mode == "nearest" {
+                    return tile_round_to(f, e, c, ty);
+                }
+                // A directed tile conversion would need the constrained
+                // conversion per element; refuse rather than round nearest.
                 return Err(notr(&format!("round_to {mode}"), e.l));
             }
-            if matches!(&*plain(ty), Tk::N(n, ..) if &**n == "tile") {
-                return tile_round_to(f, e, c, ty);
+            if mode == "nearest" {
+                let cv = convert_val(f, x.clone(), ty, e.l)?;
+                return Ok(ok_wrap(ty.clone(), cv.v));
             }
-            let cv = convert_val(f, x.clone(), ty, e.l)?;
-            return Ok(ok_wrap(ty.clone(), cv.v));
+            if f.cx.is_ptx() {
+                let from_lt = f.cx.llty(&plain(&x.ty))?;
+                let to_lt = f.cx.llty(&plain(ty))?;
+                let r = ptx_directed_convert(f, &from_lt, &to_lt, &x.ty, &mode, &x.v, e)?;
+                return Ok(ok_wrap(ty.clone(), r));
+            }
+            {
+                let from_is_float = is_float(&ntype(&plain(&x.ty)));
+                let r = if from_is_float {
+                    directed_convert_float(f, &x, ty, &mode, e.l)?
+                } else {
+                    directed_convert_int(f, &x, ty, &mode, e.l)?
+                };
+                return Ok(ok_wrap(ty.clone(), r));
+            }
         }
         "to_integer" => {
             let mode_arg = c.a.get(1).map(|a| &a.1).or_else(|| c.a.get(0).map(|a| &a.1));
@@ -4950,6 +6184,14 @@ fn float_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
             let wdt = width(&iname) as u32;
             let lt_of = |f: &mut FnCtx| f.cx.llty(&plain(ty));
             let tlt = lt_of(f)?;
+            // Half and bfloat stand in float for the range tests and the
+            // conversion: their decimal constants do not parse, and the
+            // widening is exact.
+            let (rounded, lt) = if lt == "half" || lt == "bfloat" {
+                (f.ins(&format!("fpext {lt} {rounded} to float")), "float")
+            } else {
+                (rounded, lt.as_str())
+            };
             let ok_nan = f.ins(&format!("fcmp oeq {lt} {rounded}, {rounded}"));
             let (lo_f, hi_f): (String, String) = if signed {
                 let lo = if wdt >= 127 { "-1.7014118346046923e38".to_string() } else { format!("{:e}", -(2f64.powi(wdt as i32 - 1))) };
@@ -4992,13 +6234,121 @@ fn float_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
             };
             f.ins(&format!("call {lt} @{intr}.{lt}({lt} {})", x.v))
         }
-        "sqrt" => f.ins(&format!("call {lt} @llvm.sqrt.{lt}({lt} {})", x.v)),
+        "add" | "sub" | "mul" | "div" => {
+            let y = value(f, &c.a[if c.recv.is_some() { 0 } else { 1 }].1)?;
+            let mode = rounding_mode_of(c).unwrap_or_else(|| "nearest".into());
+            let yv = convert_val(f, y.clone(), &x.ty, e.l).map(|v| v.v).unwrap_or_else(|_| y.v.clone());
+            if f.cx.is_ptx() && mode != "nearest" {
+                ptx_directed_arith(f, name, &lt, &mode, &[x.v.clone(), yv.clone()], e)?
+            } else if mode != "nearest" && lt == "bfloat" {
+                // llc cannot soft-promote constrained bf16 arithmetic; the
+                // operation in float, directed the same way and then
+                // converted directed to bf16, is the directed bf16 result
+                // (directed rounding composes through a wider format).
+                let aw = f.ins(&format!("fpext bfloat {} to float", x.v));
+                let bw = f.ins(&format!("fpext bfloat {yv} to float"));
+                let cop32 = match name { "add" => "fadd", "sub" => "fsub", "mul" => "fmul", _ => "fdiv" };
+                let key = format!("c{cop32}f32");
+                let r32 = directed_host(f, &mode, |f| {
+                    let r = constrained_call(f, &key, &format!("declare float @llvm.experimental.constrained.{cop32}.f32(float, float, metadata, metadata)"), &format!("call float @llvm.experimental.constrained.{cop32}.f32(float {aw}, float {bw}, metadata !\"round.dynamic\", metadata !\"fpexcept.strict\")"));
+                    Ok(Val::new(ty.clone(), r))
+                })?.v;
+                let f32ty = Arc::new(Tk::N("f32".into(), vec![], None, None));
+                directed_convert_float(f, &Val::new(f32ty, r32), ty, &mode, e.l)?
+            } else if mode != "nearest" {
+                let cop = match name {
+                    "add" => "fadd",
+                    "sub" => "fsub",
+                    "mul" => "fmul",
+                    _ => "fdiv",
+                };
+                let suf = float_intrinsic_suffix(&lt);
+                let key = format!("c{cop}{suf}");
+                let xv = x.v.clone();
+                directed_host(f, &mode, |f| {
+                    let r = constrained_call(f, &key, &format!("declare {lt} @llvm.experimental.constrained.{cop}.{suf}({lt}, {lt}, metadata, metadata)"), &format!("call {lt} @llvm.experimental.constrained.{cop}.{suf}({lt} {xv}, {lt} {yv}, metadata !\"round.dynamic\", metadata !\"fpexcept.strict\")"));
+                    Ok(Val::new(ty.clone(), r))
+                })?.v
+            } else {
+                let opn = match name {
+                    "add" => "fadd",
+                    "sub" => "fsub",
+                    "mul" => "fmul",
+                    _ => "fdiv",
+                };
+                f.ins(&format!("{opn} {lt} {}, {yv}", x.v))
+            }
+        }
+        "fma" => {
+            let (yi, zi) = if c.recv.is_some() { (0usize, 1usize) } else { (1usize, 2usize) };
+            let y = value(f, &c.a[yi].1)?;
+            let z = value(f, &c.a[zi].1)?;
+            let mode = rounding_mode_of(c).unwrap_or_else(|| "nearest".into());
+            if f.cx.is_ptx() && mode != "nearest" {
+                ptx_directed_arith(f, "fma", &lt, &mode, &[x.v.clone(), y.v.clone(), z.v.clone()], e)?
+            } else if mode != "nearest" {
+                let suf = float_intrinsic_suffix(&lt);
+                let key = format!("cffma{suf}");
+                let (xv, yv, zv) = (x.v.clone(), y.v.clone(), z.v.clone());
+                directed_host(f, &mode, |f| {
+                    let r = constrained_call(f, &key, &format!("declare {lt} @llvm.experimental.constrained.ffma.{suf}({lt}, {lt}, {lt}, metadata, metadata)"), &format!("call {lt} @llvm.experimental.constrained.ffma.{suf}({lt} {xv}, {lt} {yv}, {lt} {zv}, metadata !\"round.dynamic\", metadata !\"fpexcept.strict\")"));
+                    Ok(Val::new(ty.clone(), r))
+                })?.v
+            } else {
+                if f.cx.global_seen.insert(format!("fma{lt}")) {
+                    f.cx.helpers.push(format!("declare {lt} @llvm.fma.{lt}({lt}, {lt}, {lt})"));
+                }
+                f.ins(&format!("call {lt} @llvm.fma.{lt}({lt} {}, {lt} {}, {lt} {})", x.v, y.v, z.v))
+            }
+        }
+        "sqrt" => {
+            let mode = rounding_mode_of(c).unwrap_or_else(|| "nearest".into());
+            if f.cx.is_ptx() && mode != "nearest" {
+                ptx_directed_arith(f, "sqrt", &lt, &mode, &[x.v.clone()], e)?
+            } else if mode != "nearest" {
+                // `constrained.fsqrt` crashes llc on x86; the nearest root
+                // plus one exact step in the directed direction is the
+                // directed root: the square of the root, compared with the
+                // argument in a wider precision that holds it exactly
+                // (the fma residual for double).
+                directed_sqrt(f, &lt, &x.v, &mode)
+            } else {
+                f.ins(&format!("call {lt} @llvm.sqrt.{lt}({lt} {})", x.v))
+            }
+        }
+        "copy_sign" => {
+            let y = value(f, &c.a[if c.recv.is_some() { 0 } else { 1 }].1)?;
+            if f.cx.global_seen.insert(format!("copysign{lt}")) {
+                f.cx.helpers.push(format!("declare {lt} @llvm.copysign.{lt}({lt}, {lt})"));
+            }
+            f.ins(&format!("call {lt} @llvm.copysign.{lt}({lt} {}, {lt} {})", x.v, y.v))
+        }
+        "is_nan" => f.ins(&format!("fcmp uno {lt} {}, {}", x.v, x.v)),
+        "largest" => float_max_const(&lt),
+        "smallest_normal" => {
+            // The smallest normal of the type, from its bit pattern.
+            match lt.as_str() {
+                "double" => "bitcast (i64 4503599627370496 to double)".into(),
+                "half" => "bitcast (i16 1024 to half)".into(),
+                "bfloat" => "bitcast (i16 128 to bfloat)".into(),
+                _ => "bitcast (i32 8388608 to float)".into(),
+            }
+        }
+        "reciprocal" => {
+            let one = float_one_const(&lt);
+            f.ins(&format!("fdiv {lt} {one}, {}", x.v))
+        }
+        "reciprocal_sqrt" => {
+            let s = f.ins(&format!("call {lt} @llvm.sqrt.{lt}({lt} {})", x.v));
+            let one = float_one_const(&lt);
+            f.ins(&format!("fdiv {lt} {one}, {s}"))
+        }
         "abs" | "fabs" => f.ins(&format!("call {lt} @llvm.fabs.{lt}({lt} {})", x.v)),
         "floor" => f.ins(&format!("call {lt} @llvm.floor.{lt}({lt} {})", x.v)),
         "ceil" => f.ins(&format!("call {lt} @llvm.ceil.{lt}({lt} {})", x.v)),
         "trunc" => f.ins(&format!("call {lt} @llvm.trunc.{lt}({lt} {})", x.v)),
         "round" => f.ins(&format!("call {lt} @llvm.round.{lt}({lt} {})", x.v)),
-        "sin" | "cos" | "exp" | "log" | "log2" | "tan" => {
+        "sin" | "cos" | "exp" | "log" | "log2" | "tan" | "exp2" | "tanh" | "arc_sine" | "arc_cosine" | "arc_tangent" | "log10" | "exp_less_one" | "log_one_plus" | "error_function" => {
             let fname = match name {
                 "sin" => "__sin_finite",
                 "cos" => "__cos_finite",
@@ -5011,8 +6361,17 @@ fn float_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
                 "sin" => "sin",
                 "cos" => "cos",
                 "exp" => "exp",
+                "exp2" => "exp2",
                 "log" => "log",
                 "log2" => "log2",
+                "log10" => "log10",
+                "tanh" => "tanh",
+                "arc_sine" => "asin",
+                "arc_cosine" => "acos",
+                "arc_tangent" => "atan",
+                "exp_less_one" => "expm1",
+                "log_one_plus" => "log1p",
+                "error_function" => "erf",
                 _ => "tan",
             };
             if f.cx.is_ptx() {
@@ -5020,6 +6379,11 @@ fn float_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
                 let _ = fname;
                 if name == "exp" {
                     exp_ptx(f, &x.v, &lt)?
+                } else if name == "exp2" {
+                    if f.cx.global_seen.insert(format!("exp2{lt}")) {
+                        f.cx.helpers.push(format!("declare {lt} @llvm.exp2.{lt}({lt})"));
+                    }
+                    f.ins(&format!("call {lt} @llvm.exp2.{lt}({lt} {})", x.v))
                 } else {
                     return Err(notr(&format!("float {name} on the device"), e.l));
                 }
@@ -5031,17 +6395,91 @@ fn float_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
                 f.ins(&format!("call {lt} @{libc_name}{suffix}({lt} {})", x.v))
             }
         }
-        "pow" => {
+        "pow" | "power" => {
             let y = value(f, &c.a[if c.recv.is_some() { 0 } else { 1 }].1)?;
             f.ins(&format!("call {lt} @llvm.pow.{lt}({lt} {}, {lt} {})", x.v, y.v))
         }
+        "remainder" => {
+            let y = value(f, &c.a[if c.recv.is_some() { 0 } else { 1 }].1)?;
+            if f.cx.global_seen.insert(format!("remainder{lt}")) {
+                f.cx.helpers.push(format!("declare {lt} @llvm.remainder.{lt}({lt}, {lt})"));
+            }
+            f.ins(&format!("call {lt} @llvm.remainder.{lt}({lt} {}, {lt} {})", x.v, y.v))
+        }
         "min" | "max" => {
             let y = value(f, &c.a[if c.recv.is_some() { 0 } else { 1 }].1)?;
+            if let Some((et, len)) = vec_elem_of(f, &x.ty).or_else(|| vec_elem_of(f, &y.ty)) {
+                let slot = vec_minmax(f, name == "min", &x, &y, ty, &et, len, e.l)?;
+                return Ok(ok_wrap(ty.clone(), slot));
+            }
             float_least(f, name == "min", &lt, &x.v, &y.v)
         }
         _ => return Err(notr(&format!("float {name}"), e.l)),
     };
     Ok(ok_wrap(ty.clone(), r))
+}
+
+/// The element type and lane count of a `vec` or array type, where the count stands in the text.
+fn vec_elem_of(f: &FnCtx, t: &Ty) -> Option<(Ty, u64)> {
+    let t = plain(t);
+    match &*t {
+        Tk::A(n, x) => array_len(&f.cx.p, n).map(|l| (x.clone(), l)),
+        Tk::N(..) if ntype(&t) == "vec" => {
+            let ar = targs(&t);
+            if ar.len() >= 2 {
+                const_of(&f.cx.p, &show(&ar[1])).map(|l| (ar[0].clone(), l as u64))
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+/// Lane-wise `min`/`max` over a vector or array value into a fresh slot.
+/// A scalar side stands in every lane.
+fn vec_minmax(f: &mut FnCtx, least: bool, a: &Val, b: &Val, ty: &Ty, et: &Ty, len: u64, line: i64) -> R<String> {
+    let lt = f.cx.llty(&plain(ty))?;
+    let elt = f.cx.llty(et)?;
+    let slot = temp(f, ty)?;
+    let a_vec = vec_elem_of(f, &a.ty).map(|(e, _)| e == *et).unwrap_or(false);
+    let b_vec = vec_elem_of(f, &b.ty).map(|(e, _)| e == *et).unwrap_or(false);
+    let alt = if a_vec { f.cx.llty(&plain(&a.ty))? } else { elt.clone() };
+    let blt = if b_vec { f.cx.llty(&plain(&b.ty))? } else { elt.clone() };
+    let ascalar = if a_vec { None } else { Some(convert_val(f, a.clone(), et, line)?.v) };
+    let bscalar = if b_vec { None } else { Some(convert_val(f, b.clone(), et, line)?.v) };
+    let esigned = ntype(et).starts_with('i') || ntype(et) == "isize";
+    for i in 0..len {
+        let xa = match &ascalar {
+            Some(s) => s.clone(),
+            None => {
+                let pa = f.ins(&format!("getelementptr {alt}, ptr {}, i64 0, i64 {i}", a.v));
+                f.ins(&format!("load {elt}, ptr {pa}"))
+            }
+        };
+        let xb = match &bscalar {
+            Some(s) => s.clone(),
+            None => {
+                let pb = f.ins(&format!("getelementptr {blt}, ptr {}, i64 0, i64 {i}", b.v));
+                f.ins(&format!("load {elt}, ptr {pb}"))
+            }
+        };
+        let r = if is_float(&ntype(et)) {
+            float_least(f, least, &elt, &xa, &xb)
+        } else {
+            let pred = match (least, esigned) {
+                (true, true) => "slt",
+                (true, false) => "ult",
+                (false, true) => "sgt",
+                (false, false) => "ugt",
+            };
+            let cond = f.ins(&format!("icmp {pred} {elt} {xa}, {xb}"));
+            f.ins(&format!("select i1 {cond}, {elt} {xa}, {elt} {xb}"))
+        };
+        let po = f.ins(&format!("getelementptr {lt}, ptr {slot}, i64 0, i64 {i}"));
+        f.emit(format!("store {elt} {r}, ptr {po}"));
+    }
+    Ok(slot)
 }
 
 /// The smaller (`least`) or the larger of two floats as section 4 says it: the other
@@ -5073,9 +6511,11 @@ fn float_least(f: &mut FnCtx, least: bool, lt: &str, a: &str, b: &str) -> String
         return r;
     }
     let nan_a = f.ins(&format!("fcmp uno {lt} {a}, {a}"));
-    let r = f.ins(&format!("select i1 {nan_a}, {lt} {b}, {lt} {r}"));
     let nan_b = f.ins(&format!("fcmp uno {lt} {b}, {b}"));
-    f.ins(&format!("select i1 {nan_b}, {lt} {a}, {lt} {r}"))
+    // The first operand's NaN takes the second operand (section 6.3), so
+    // the `a` test stands last and also decides when both are NaN.
+    let r = f.ins(&format!("select i1 {nan_b}, {lt} {a}, {lt} {r}"));
+    f.ins(&format!("select i1 {nan_a}, {lt} {b}, {lt} {r}"))
 }
 
 /// Syntax error on purpose placeholder removed at build repair.
@@ -7530,11 +8970,11 @@ fn neutral_of(f: &mut FnCtx, elem: &Ty, mode: &str) -> String {
     let lt = f.cx.llty(&et).unwrap_or_else(|_| "i64".into());
     if is_float(&ntype(&et)) {
         return if mode == "min" {
-            if lt == "double" { "bitcast (i64 9218868437227405312 to double)".into() } else { "bitcast (i32 2139095040 to float)".into() }
+            inf_const(&lt)
         } else if mode == "max" {
-            if lt == "double" { "bitcast (i64 -4503599627370496 to double)".into() } else { "bitcast (i32 -1082130432 to float)".into() }
+            neg_inf_const(&lt)
         } else {
-            "0.000000e+00".into()
+            float_zero_const(&lt)
         };
     }
     if ntype(&et) == "bool" {
@@ -8249,10 +9689,10 @@ fn inf_const(lt: &str) -> String {
 }
 fn neg_inf_const(lt: &str) -> String {
     match lt {
-        "double" => "bitcast (i64 -9218868437227405312 to double)".into(),
-        "float" => "bitcast (i32 -1082130432 to float)".into(),
-        "half" => "bitcast (i16 -16384 to half)".into(),
-        "bfloat" => "bitcast (i16 -32768 to bfloat)".into(),
+        "double" => "bitcast (i64 -4503599627370496 to double)".into(),
+        "float" => "bitcast (i32 -8388608 to float)".into(),
+        "half" => "bitcast (i16 -1024 to half)".into(),
+        "bfloat" => "bitcast (i16 -128 to bfloat)".into(),
         _ => "0.000000e+00".into(),
     }
 }

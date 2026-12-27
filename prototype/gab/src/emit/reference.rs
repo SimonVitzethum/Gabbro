@@ -289,6 +289,22 @@ fn bind_key(c: &Call) -> String {
     parts.join(",")
 }
 
+/// The rounding mode named among a call's arguments, `.nearest` where none stands.
+fn float_mode_of(c: &Call) -> String {
+    for (_, ae) in c.a.iter() {
+        let n = match &ae.k {
+            K::Dot(n) | K::Id(n) => Some(n.to_string()),
+            _ => None,
+        };
+        if let Some(n) = n {
+            if matches!(n.as_str(), "nearest" | "up" | "down" | "toward_zero" | "zero") {
+                return if n == "zero" { "toward_zero".into() } else { n };
+            }
+        }
+    }
+    "nearest".to_string()
+}
+
 fn bind_of(c: &Call) -> HashMap<String, Ty> {
     c.b.iter().map(|(k, v)| (k.to_string(), v.clone())).collect()
 }
@@ -1062,10 +1078,125 @@ impl<'a> Compiler<'a> {
                     return Ok(());
                 }
                 "fma" => {
-                    for i in 0..3 {
-                        arg(out, self, i)?;
+                    let mode = float_mode_of(c);
+                    if let Some(r) = &c.recv {
+                        self.expr(out, r)?;
+                        for i in 0..2 {
+                            arg(out, self, i)?;
+                        }
+                    } else {
+                        for i in 0..3 {
+                            arg(out, self, i)?;
+                        }
                     }
-                    out.push(Instr::BinOp("fma".to_string(), ty.clone()));
+                    out.push(Instr::BinOp(if mode == "nearest" { "fma".to_string() } else { format!("fma:{mode}") }, ty.clone()));
+                    return Ok(());
+                }
+                "sqrt" => {
+                    if let Some(r) = &c.recv {
+                        self.expr(out, r)?;
+                    } else {
+                        arg(out, self, 0)?;
+                    }
+                    out.push(Instr::UnOp(format!("sqrt:{}", float_mode_of(c)), ty.clone()));
+                    return Ok(());
+                }
+                "add" | "sub" | "mul" | "div" => {
+                    if let Some(r) = &c.recv {
+                        self.expr(out, r)?;
+                        arg(out, self, 0)?;
+                    } else {
+                        arg(out, self, 0)?;
+                        arg(out, self, 1)?;
+                    }
+                    out.push(Instr::BinOp(format!("{name}:{}", float_mode_of(c)), ty.clone()));
+                    return Ok(());
+                }
+                "copy_sign" | "pow" | "power" | "remainder" => {
+                    if let Some(r) = &c.recv {
+                        self.expr(out, r)?;
+                        arg(out, self, 0)?;
+                    } else {
+                        arg(out, self, 0)?;
+                        arg(out, self, 1)?;
+                    }
+                    out.push(Instr::BinOp(name.to_string(), ty.clone()));
+                    return Ok(());
+                }
+                "round_to_int" => {
+                    if let Some(r) = &c.recv {
+                        self.expr(out, r)?;
+                    } else {
+                        arg(out, self, 0)?;
+                    }
+                    out.push(Instr::UnOp(format!("round_to_int:{}", float_mode_of(c)), ty.clone()));
+                    return Ok(());
+                }
+                "to_integer" => {
+                    if let Some(r) = &c.recv {
+                        self.expr(out, r)?;
+                    } else {
+                        arg(out, self, 0)?;
+                    }
+                    out.push(Instr::UnOp(format!("to_integer:{}", float_mode_of(c)), ty.clone()));
+                    return Ok(());
+                }
+                "is_nan" => {
+                    if let Some(r) = &c.recv {
+                        self.expr(out, r)?;
+                    } else {
+                        arg(out, self, 0)?;
+                    }
+                    out.push(Instr::UnOp("is_nan".to_string(), ty.clone()));
+                    return Ok(());
+                }
+                "reciprocal" | "reciprocal_sqrt" => {
+                    if let Some(r) = &c.recv {
+                        self.expr(out, r)?;
+                    } else {
+                        arg(out, self, 0)?;
+                    }
+                    out.push(Instr::UnOp(name.to_string(), ty.clone()));
+                    return Ok(());
+                }
+                "sin" | "cos" | "exp" | "log" | "log2" | "tan" | "exp2" | "tanh" | "arc_sine" | "arc_cosine" | "arc_tangent" | "log10" | "exp_less_one" | "log_one_plus" => {
+                    if let Some(r) = &c.recv {
+                        self.expr(out, r)?;
+                    } else {
+                        arg(out, self, 0)?;
+                    }
+                    out.push(Instr::UnOp(name.to_string(), ty.clone()));
+                    return Ok(());
+                }
+                "largest" | "smallest_normal" | "infinity" | "negative_infinity" | "nan" => {
+                    let tn = tname(&plain(&ty));
+                    let v = match name.as_str() {
+                        "infinity" => f64::INFINITY,
+                        "negative_infinity" => f64::NEG_INFINITY,
+                        "nan" => f64::NAN,
+                        "largest" => match tn.as_str() {
+                            "f16" => 65504.0,
+                            "bf16" => 3.38953139e38,
+                            "f32" => 3.40282347e38,
+                            _ => f64::MAX,
+                        },
+                        _ => match tn.as_str() {
+                            "f16" => 6.103515625e-5,
+                            "bf16" => 1.17549435e-38,
+                            "f32" => 1.17549435e-38,
+                            _ => 2.2250738585072014e-308,
+                        },
+                    };
+                    out.push(Instr::Const(Val::F(v)));
+                    return Ok(());
+                }
+                "saturate" => {
+                    if let Some(r) = &c.recv {
+                        self.expr(out, r)?;
+                    } else {
+                        arg(out, self, 0)?;
+                    }
+                    out.push(Instr::UnOp("saturate".to_string(), ty.clone()));
                     return Ok(());
                 }
                 "min" | "max" => {
@@ -1086,6 +1217,16 @@ impl<'a> Compiler<'a> {
                     return Ok(());
                 }
                 "round_to" => {
+                    let mode = float_mode_of(c);
+                    if mode != "nearest" && tname(&ty) != "tile" {
+                        if let Some(r) = &c.recv {
+                            self.expr(out, r)?;
+                        } else {
+                            arg(out, self, 0)?;
+                        }
+                        out.push(Instr::UnOp(format!("round_to:{mode}"), ty.clone()));
+                        return Ok(());
+                    }
                     arg(out, self, 0)?;
                     if tname(&ty) == "tile" {
                         let (rr, cc) = tile_dims(self.p, &plain(&ty));
@@ -2038,6 +2179,8 @@ fn convert_val(p: &Prog, v: &Val, target: &Ty) -> Result<Val, String> {
         };
         return Ok(Val::F(match n.as_str() {
             "f32" => f as f32 as f64,
+            "f16" => f16_value(f),
+            "bf16" => bf16_value(f),
             _ => f,
         }));
     }
@@ -2098,6 +2241,55 @@ fn binop(p: &Prog, op: &str, a: &Val, b: &Val, ty: &Ty) -> Result<Val, String> {
     let n = tname(&t);
     if is_float(&n) {
         let (x, y) = (as_float(a)?, as_float(b)?);
+        if let Some((base, mode)) = op.split_once(':') {
+            let sym = match base {
+                "add" => "+",
+                "sub" => "-",
+                "mul" => "*",
+                _ => "/",
+            };
+            let q = directed_f64(x, y, sym, mode);
+            let r = if n == "f64" {
+                q
+            } else {
+                directed_round(q, &n, mode)
+            };
+            return Ok(Val::F(r));
+        }
+        if op == "copy_sign" {
+            let r = if n == "f32" {
+                (x as f32).copysign(y as f32) as f64
+            } else {
+                x.copysign(y)
+            };
+            let r = if n == "f16" || n == "bf16" {
+                fmt_bits_value(&n, fmt_nearest_bits(&n, r))
+            } else {
+                r
+            };
+            return Ok(Val::F(r));
+        }
+        if matches!(op, "pow" | "power") {
+            let r = if n == "f32" {
+                (x as f32).powf(y as f32) as f64
+            } else {
+                x.powf(y)
+            };
+            let r = if n == "f16" || n == "bf16" {
+                fmt_bits_value(&n, fmt_nearest_bits(&n, r))
+            } else {
+                r
+            };
+            return Ok(Val::F(r));
+        }
+        if op == "remainder" {
+            let r = if n == "f32" {
+                ((x as f32) % (y as f32)) as f64
+            } else {
+                x % y
+            };
+            return Ok(Val::F(r));
+        }
         let r = if n == "f32" {
             let (x32, y32) = (x as f32, y as f32);
             let r32 = match op {
@@ -2127,6 +2319,11 @@ fn binop(p: &Prog, op: &str, a: &Val, b: &Val, ty: &Ty) -> Result<Val, String> {
             // three operands are folded by the caller through BinOp("fma") on (a*b)+c
             // shapes handled at the call site; here a is the product accumulator form.
         }
+        let r = if n == "f16" || n == "bf16" {
+            fmt_bits_value(&n, fmt_nearest_bits(&n, r))
+        } else {
+            r
+        };
         return Ok(Val::F(r));
     }
     let w = width_of(p, &t).unwrap_or(64);
@@ -2417,9 +2614,10 @@ impl<'a> Interp<'a> {
                 Instr::BinOp(op, ty) => {
                     let b = lane.stack.pop().ok_or_else(|| "binop underflow".to_string())?;
                     let a = lane.stack.pop().ok_or_else(|| "binop underflow".to_string())?;
-                    if op == "fma" {
+                    if op == "fma" || op.starts_with("fma:") {
                         let c = lane.stack.pop().ok_or_else(|| "fma underflow".to_string())?;
-                        let r = binop_fma(self.p, &c, &a, &b, &ty)?;
+                        let mode = op.strip_prefix("fma:").unwrap_or("nearest");
+                        let r = binop_fma_mode(self.p, &c, &a, &b, &ty, mode)?;
                         lane.stack.push(r);
                     } else if matches!((&a, &b), (Val::Buf(..), Val::Buf(..))) && tname(&ty) == "tile" {
                         let r = self.tile_binop(&op, &a, &b, &ty)?;
@@ -2436,7 +2634,140 @@ impl<'a> Interp<'a> {
                 }
                 Instr::UnOp(op, ty) => {
                     let a = lane.stack.pop().ok_or_else(|| "unop underflow".to_string())?;
-                    let r = match op.as_str() {
+                    let fmt_name = tname(&unwrap_ty(&ty));
+                    let r = if let Some(m) = op.strip_prefix("sqrt:") {
+                        let x = as_float(&a)?;
+                        Val::F(directed_sqrt(x, &fmt_name, m))
+                    } else if op == "sqrt" {
+                        let x = as_float(&a)?;
+                        Val::F(fmt_bits_value(&fmt_name, fmt_nearest_bits(&fmt_name, x.sqrt())))
+                    } else if op == "is_nan" {
+                        match &a {
+                            Val::F(x) => Val::I(if x.is_nan() { 1 } else { 0 }),
+                            _ => Val::I(0),
+                        }
+                    } else if op == "saturate" {
+                        match &a {
+                            Val::F(x) => {
+                                if is_float(&fmt_name) {
+                                    if x.is_nan() {
+                                        Val::F(0.0)
+                                    } else {
+                                        let mx = fmt_bits_value(&fmt_name, fmt_nearest_bits(&fmt_name, f64::INFINITY)).abs();
+                                        let _ = mx;
+                                        let lim = match fmt_name.as_str() {
+                                            "f16" => 65504.0,
+                                            "bf16" => 3.38953139e38,
+                                            "f32" => 3.40282347e38,
+                                            _ => f64::MAX,
+                                        };
+                                        Val::F(x.clamp(-lim, lim))
+                                    }
+                                } else {
+                                    convert_val(self.p, &a, &ty)?
+                                }
+                            }
+                            Val::I(_) => convert_val(self.p, &a, &ty)?,
+                            _ => convert_val(self.p, &a, &ty)?,
+                        }
+                    } else if let Some(m) = op.strip_prefix("round_to_int:") {
+                        let x = as_float(&a)?;
+                        let v = if m == "nearest" {
+                            x.round_ties_even()
+                        } else if m == "up" {
+                            x.ceil()
+                        } else if m == "down" {
+                            x.floor()
+                        } else {
+                            x.trunc()
+                        };
+                        convert_val(self.p, &Val::F(v), &ty)?
+                    } else if let Some(m) = op.strip_prefix("round_to:") {
+                        match &a {
+                            Val::F(x) => Val::F(directed_round(*x, &fmt_name, m)),
+                            Val::I(x) => {
+                                let q = directed_f64(*x as f64, 0.0, "+", m);
+                                let _ = q;
+                                Val::F(directed_round(*x as f64, &fmt_name, m))
+                            }
+                            _ => convert_val(self.p, &a, &ty)?,
+                        }
+                    } else if let Some(m) = op.strip_prefix("to_integer:") {
+                        let x = as_float(&a)?;
+                        let w = width_of(self.p, &ty).unwrap_or(64);
+                        let signed = signed_of(&ty);
+                        let v = if m == "nearest" {
+                            x.round_ties_even()
+                        } else if m == "up" {
+                            x.ceil()
+                        } else if m == "down" {
+                            x.floor()
+                        } else {
+                            x.trunc()
+                        };
+                        let out = if x.is_nan() || !v.is_finite() {
+                            None
+                        } else {
+                            let n = v as i128;
+                            let (lo, hi) = if signed {
+                                if w >= 127 {
+                                    (i128::MIN, i128::MAX)
+                                } else {
+                                    (-(1i128 << (w - 1)), (1i128 << (w - 1)) - 1)
+                                }
+                            } else if w >= 127 {
+                                (0, i128::MAX)
+                            } else {
+                                (0, (1i128 << w) - 1)
+                            };
+                            // A finite v beyond i128 saturates in the cast
+                            // above; the range test on v itself decides.
+                            let vf = v;
+                            let inr = if signed {
+                                vf >= lo as f64 && vf < -lo as f64
+                            } else {
+                                vf >= 0.0 && (w >= 127 || vf < 2f64.powi(w as i32))
+                            };
+                            let _ = (n, hi);
+                            if inr {
+                                Some(n)
+                            } else {
+                                None
+                            }
+                        };
+                        match out {
+                            Some(n) => Val::I(mask_width(n, w, signed)),
+                            None => {
+                                lane.fail = true;
+                                Val::I(0)
+                            }
+                        }
+                    } else if op == "reciprocal" {
+                        let x = as_float(&a)?;
+                        Val::F(fmt_bits_value(&fmt_name, fmt_nearest_bits(&fmt_name, 1.0 / x)))
+                    } else if op == "reciprocal_sqrt" {
+                        let x = as_float(&a)?;
+                        Val::F(fmt_bits_value(&fmt_name, fmt_nearest_bits(&fmt_name, 1.0 / x.sqrt())))
+                    } else if matches!(op.as_str(), "sin" | "cos" | "exp" | "log" | "log2" | "tan" | "exp2" | "tanh" | "arc_sine" | "arc_cosine" | "arc_tangent" | "log10" | "exp_less_one" | "log_one_plus") {
+                        let x = as_float(&a)?;
+                        let r = match op.as_str() {
+                            "sin" => x.sin(),
+                            "cos" => x.cos(),
+                            "exp" => x.exp(),
+                            "log" => x.ln(),
+                            "log2" => x.log2(),
+                            "tan" => x.tan(),
+                            "exp2" => x.exp2(),
+                            "tanh" => x.tanh(),
+                            "arc_sine" => x.asin(),
+                            "arc_cosine" => x.acos(),
+                            "arc_tangent" => x.atan(),
+                            "log10" => x.log10(),
+                            "exp_less_one" => x.exp_m1(),
+                            _ => x.ln_1p(),
+                        };
+                        Val::F(fmt_bits_value(&fmt_name, fmt_nearest_bits(&fmt_name, r)))
+                    } else { match op.as_str() {
                         "!" => Val::I(if as_int(&a)? == 0 { 1 } else { 0 }),
                         "~" => Val::I(mask_width(!as_int(&a)?, width_of(self.p, &ty).unwrap_or(64), signed_of(&ty))),
                         "-" => match &a {
@@ -2452,7 +2783,7 @@ impl<'a> Interp<'a> {
                             }
                         }
                         _ => return Err(format!("unary op {op} in reference")),
-                    };
+                    } };
                     lane.stack.push(r);
                 }
                 Instr::Convert(ty) => {
@@ -3062,14 +3393,375 @@ fn src_ty_dummy() -> Ty {
     Arc::new(Tk::Any)
 }
 
+/// Round a 64-bit mantissa right by `s` bits, ties to even.
+fn round_shift_even(m: u64, s: u32) -> u64 {
+    if s == 0 {
+        return m;
+    }
+    let keep = m >> s;
+    let rem_mask = if s >= 64 { u64::MAX } else { (1u64 << s) - 1 };
+    let rem = m & rem_mask;
+    let half = 1u64 << (s - 1);
+    if rem > half || (rem == half && keep & 1 == 1) {
+        keep + 1
+    } else {
+        keep
+    }
+}
+
+/// The f16 bit pattern of a double, rounded to nearest, ties to even.
+fn f64_to_f16_bits(x: f64) -> u16 {
+    let bits = x.to_bits();
+    let sign = ((bits >> 63) as u16) << 15;
+    let exp = ((bits >> 52) & 0x7FF) as i32;
+    let frac = bits & ((1u64 << 52) - 1);
+    if exp == 2047 {
+        if frac == 0 {
+            return sign | 0x7C00;
+        }
+        let f = ((frac >> 42) as u16) & 0x3FF;
+        return sign | 0x7C00 | 0x200 | if f == 0 { 1 } else { f };
+    }
+    let e = exp - 1023 + 15;
+    if e >= 31 {
+        return sign | 0x7C00;
+    }
+    if e <= 0 {
+        if e < -10 {
+            return sign;
+        }
+        let m = frac | (1u64 << 52);
+        let s = (43 - e) as u32;
+        let v = round_shift_even(m, s);
+        if v >= 0x400 {
+            return sign | 0x0400;
+        }
+        return sign | (v as u16);
+    }
+    let f = round_shift_even(frac, 42);
+    if f >= 0x400 {
+        let e2 = e + 1;
+        if e2 >= 31 {
+            return sign | 0x7C00;
+        }
+        return sign | ((e2 as u16) << 10);
+    }
+    sign | ((e as u16) << 10) | (f as u16)
+}
+
+/// The exact double value of an f16 bit pattern.
+fn f16_bits_value(b: u16) -> f64 {
+    let sign = (b >> 15) & 1;
+    let exp = ((b >> 10) & 0x1F) as i32;
+    let frac = (b & 0x3FF) as u64;
+    let v = if exp == 31 {
+        if frac == 0 {
+            f64::INFINITY
+        } else if frac & 0x200 != 0 {
+            f64::from_bits(0x7FF8000000000000 | (frac << 42))
+        } else {
+            f64::from_bits(0x7FF0000000000000 | (frac << 42))
+        }
+    } else if exp == 0 {
+        frac as f64 * 2f64.powi(-24)
+    } else {
+        (1.0 + frac as f64 / 1024.0) * 2f64.powi(exp - 15)
+    };
+    if sign == 1 {
+        -v
+    } else {
+        v
+    }
+}
+
+fn f16_value(x: f64) -> f64 {
+    f16_bits_value(f64_to_f16_bits(x))
+}
+
+/// The exact double value of a double rounded to bf16, ties to even.
+fn bf16_value(x: f64) -> f64 {
+    let b = (x as f32).to_bits();
+    let r = b.wrapping_add(0x7FFF + ((b >> 16) & 1));
+    f32::from_bits(r & 0xFFFF0000) as f64
+}
+
+fn f64_to_bf16_bits(x: f64) -> u16 {
+    let b = (x as f32).to_bits();
+    let r = b.wrapping_add(0x7FFF + ((b >> 16) & 1));
+    (r >> 16) as u16
+}
+
+fn bf16_bits_value(b: u16) -> f64 {
+    f32::from_bits((b as u32) << 16) as f64
+}
+
+/// One ulp step of a float of the named format toward +inf or -inf, on
+/// its bit pattern as an unsigned integer in the low bits.
+fn step_bits_fmt(bits: u64, up: bool, total_bits: u32) -> u64 {
+    let signbit = 1u64 << (total_bits - 1);
+    let mag0 = bits & (signbit - 1) == 0;
+    if mag0 {
+        return if up {
+            if bits & signbit != 0 {
+                0
+            } else {
+                1
+            }
+        } else if bits & signbit != 0 {
+            signbit | 1
+        } else {
+            signbit
+        };
+    }
+    if bits & signbit == 0 {
+        if up {
+            bits + 1
+        } else {
+            bits - 1
+        }
+    } else if up {
+        bits - 1
+    } else {
+        bits + 1
+    }
+}
+
+/// The value of a bit pattern of the named format, widened to double.
+fn fmt_bits_value(name: &str, bits: u64) -> f64 {
+    match name {
+        "f32" => f32::from_bits(bits as u32) as f64,
+        "f16" => f16_bits_value(bits as u16),
+        "bf16" => bf16_bits_value(bits as u16),
+        _ => f64::from_bits(bits),
+    }
+}
+
+/// The nearest bit pattern of the named format for a double value.
+fn fmt_nearest_bits(name: &str, x: f64) -> u64 {
+    match name {
+        "f32" => (x as f32).to_bits() as u64,
+        "f16" => f64_to_f16_bits(x) as u64,
+        "bf16" => f64_to_bf16_bits(x) as u64,
+        _ => x.to_bits(),
+    }
+}
+
+fn fmt_total_bits(name: &str) -> u32 {
+    match name {
+        "f32" => 32,
+        "f16" | "bf16" => 16,
+        _ => 64,
+    }
+}
+
+/// Round a double to the named format under a directed mode, by the
+/// nearest conversion stepped one ulp where the exact value lies past it.
+fn directed_round(x: f64, fmt: &str, mode: &str) -> f64 {
+    if mode == "nearest" || fmt == "f64" {
+        return fmt_bits_value(fmt, fmt_nearest_bits(fmt, x));
+    }
+    let bits = fmt_nearest_bits(fmt, x);
+    let widened = fmt_bits_value(fmt, bits);
+    let (up, cond) = match mode {
+        "up" => (true, widened < x),
+        "down" => (false, widened > x),
+        _ => {
+            if x >= 0.0 {
+                (false, widened > x)
+            } else {
+                (true, widened < x)
+            }
+        }
+    };
+    if cond {
+        fmt_bits_value(fmt, step_bits_fmt(bits, up, fmt_total_bits(fmt)))
+    } else {
+        widened
+    }
+}
+
+/// The directed result of one f64 operation: the nearest result stepped
+/// one ulp by the sign of its exact residual (two-sum for addition,
+/// the fma residual for multiplication and division).
+fn directed_f64(x: f64, y: f64, op: &str, mode: &str) -> f64 {
+    if mode == "nearest" {
+        return match op {
+            "+" => x + y,
+            "-" => x - y,
+            "*" => x * y,
+            _ => x / y,
+        };
+    }
+    let r = match op {
+        "+" => x + y,
+        "-" => x - y,
+        "*" => x * y,
+        _ => x / y,
+    };
+    if !r.is_finite() || x.is_nan() || y.is_nan() {
+        return r;
+    }
+    let err = match op {
+        "+" => {
+            let bb = r - x;
+            (x - (r - bb)) + (y - bb)
+        }
+        "-" => {
+            let bb = r - x;
+            (x - (r - bb)) - (y + bb)
+        }
+        "*" => x.mul_add(y, -r),
+        _ => (-y).mul_add(r, x),
+    };
+    let (up, cond) = match mode {
+        "up" => (true, err < 0.0),
+        "down" => (false, err > 0.0),
+        _ => {
+            if r >= 0.0 {
+                (false, err > 0.0)
+            } else {
+                (true, err < 0.0)
+            }
+        }
+    };
+    if cond {
+        f64::from_bits(step_bits_fmt(r.to_bits(), up, 64))
+    } else {
+        r
+    }
+}
+
+/// Exact sign of `r*r - x` for doubles by integer mantissas: -1, 0 or 1.
+fn sq_cmp_f64(r: f64, x: f64) -> i32 {
+    let decompose = |v: f64| -> (u128, i32, bool) {
+        let b = v.to_bits();
+        let e = ((b >> 52) & 0x7FF) as i32;
+        let fr = (b & ((1u64 << 52) - 1)) as u128;
+        if e == 2047 {
+            (0, 0, true)
+        } else if e == 0 {
+            (fr, -1074, false)
+        } else {
+            (fr | (1u128 << 52), e - 1075, false)
+        }
+    };
+    let (mr, kr, br) = decompose(r);
+    let (mx, kx, bx) = decompose(x);
+    if br || bx {
+        return 0;
+    }
+    let sq = mr * mr;
+    let d = 2 * kr - kx;
+    let cmp = if d >= 0 {
+        if d >= 127 {
+            std::cmp::Ordering::Greater
+        } else {
+            sq.cmp(&(mx << d))
+        }
+    } else if -d >= 127 {
+        if sq == 0 {
+            if mx == 0 { std::cmp::Ordering::Equal } else { std::cmp::Ordering::Less }
+        } else {
+            std::cmp::Ordering::Greater
+        }
+    } else {
+        let s = (-d) as u32;
+        let lhs = sq >> s;
+        let rem = sq & ((1u128 << s) - 1);
+        match lhs.cmp(&mx) {
+            std::cmp::Ordering::Equal if rem != 0 => std::cmp::Ordering::Greater,
+            o => o,
+        }
+    };
+    match cmp {
+        std::cmp::Ordering::Less => -1,
+        std::cmp::Ordering::Greater => 1,
+        std::cmp::Ordering::Equal => 0,
+    }
+}
+
+/// The directed square root of a value of the named format.
+fn directed_sqrt(x: f64, fmt: &str, mode: &str) -> f64 {
+    if x < 0.0 && !x.is_nan() {
+        return f64::NAN;
+    }
+    if mode == "nearest" {
+        return fmt_bits_value(fmt, fmt_nearest_bits(fmt, x.sqrt()));
+    }
+    if fmt == "f64" {
+        let r = x.sqrt();
+        if !r.is_finite() {
+            return r;
+        }
+        let c = sq_cmp_f64(r, x);
+        let (up, cond) = match mode {
+            "up" => (true, c < 0),
+            "down" => (false, c > 0),
+            _ => (false, c > 0),
+        };
+        return if cond {
+            f64::from_bits(step_bits_fmt(r.to_bits(), up, 64))
+        } else {
+            r
+        };
+    }
+    directed_round(x.sqrt(), fmt, mode)
+}
+
 fn binop_fma(p: &Prog, a: &Val, b: &Val, c: &Val, ty: &Ty) -> Result<Val, String> {
+    binop_fma_mode(p, a, b, c, ty, "nearest")
+}
+
+fn binop_fma_mode(p: &Prog, a: &Val, b: &Val, c: &Val, ty: &Ty, mode: &str) -> Result<Val, String> {
     let _ = p;
     let t = unwrap_ty(ty);
-    if tname(&t) == "f32" {
-        Ok(Val::F((as_float(a)? as f32).mul_add(as_float(b)? as f32, as_float(c)? as f32) as f64))
-    } else {
-        Ok(Val::F(as_float(a)?.mul_add(as_float(b)?, as_float(c)?)))
+    let n = tname(&t);
+    let (x, y, z) = (as_float(a)?, as_float(b)?, as_float(c)?);
+    if mode == "nearest" {
+        if n == "f32" {
+            return Ok(Val::F((x as f32).mul_add(y as f32, z as f32) as f64));
+        }
+        let r = x.mul_add(y, z);
+        return Ok(Val::F(if n == "f16" || n == "bf16" {
+            fmt_bits_value(&n, fmt_nearest_bits(&n, r))
+        } else {
+            r
+        }));
     }
+    if n == "f64" {
+        let r = x.mul_add(y, z);
+        if !r.is_finite() {
+            return Ok(Val::F(r));
+        }
+        // Residual by two-product and two-sum errors.
+        let p = x * y;
+        let e1 = x.mul_add(y, -p);
+        let s = p + z;
+        let bb = s - p;
+        let e2 = (p - (s - bb)) + (z - bb);
+        let err = e1 + e2;
+        let (up, cond) = match mode {
+            "up" => (true, err < 0.0),
+            "down" => (false, err > 0.0),
+            _ => {
+                if r >= 0.0 {
+                    (false, err > 0.0)
+                } else {
+                    (true, err < 0.0)
+                }
+            }
+        };
+        return Ok(Val::F(if cond {
+            f64::from_bits(step_bits_fmt(r.to_bits(), up, 64))
+        } else {
+            r
+        }));
+    }
+    // Wider directed evaluation, then directed conversion (composition).
+    let q = directed_f64(x.mul_add(y, 0.0), z, "+", mode);
+    let _ = q;
+    let exact64 = x.mul_add(y, z);
+    Ok(Val::F(directed_round(exact64, &n, mode)))
 }
 
 fn lane_field(nums: &LaneNums, which: u8, field: &str) -> Result<i128, String> {

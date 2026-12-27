@@ -14,6 +14,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub struct Cli {
+    pub simulated_machine: bool,
     pub files: Vec<String>,
     pub target: Target,
     pub out: Option<String>,
@@ -30,6 +31,7 @@ pub struct Cli {
 
 fn parse(args: &[String], commands: &[&str]) -> Cli {
     let mut c = Cli {
+        simulated_machine: std::env::var("GAB_SIMULATED").map(|v| !v.is_empty() && v != "0").unwrap_or(false),
         files: vec![],
         target: Target::X86,
         out: None,
@@ -56,6 +58,8 @@ fn parse(args: &[String], commands: &[&str]) -> Cli {
         } else if a == "--refused-too" {
             c.refused_too = true;
             c.unchecked = true;
+        } else if a == "--simulated-machine" {
+            c.simulated_machine = true;
         } else if a == "--gpu" {
             c.gpu = true;
             c.target = Target::Ptx;
@@ -397,6 +401,7 @@ fn build_cx(s: Sem, p: Prog, proved_checks: std::collections::HashSet<(String, i
         no_loop_meta: std::env::var("GAB_NO_LOOP_META").is_ok(),
         check: cli.check,
         unchecked: cli.unchecked,
+        simulated_machine: cli.simulated_machine,
         target: cli.target,
         optimize: cli.opt,
         dump_buffers: false,
@@ -639,10 +644,23 @@ fn used_need(cx: &Cx, decl: usize, checker: u64) -> u64 {
     if computed == 0 {
         return checker;
     }
-    if std::env::var("GAB_DEBUG").is_ok() {
-        eprintln!("computed need decl={} computed={} checker={} used={}", decl, computed, checker, computed.max(checker.min(computed.saturating_mul(4).saturating_add(65536))));
+    // No padding guess: the counted frame sizes hold the allocas alone,
+    // so this first bake can stand under the true frames. The build
+    // then reads the frames of the linked binary, replaces the baked
+    // need by the measured way over the real call graph and links
+    // again until the two agree (see build()). The checker's figure,
+    // capped where its budget fallback stands in for a walk that did
+    // not finish, only bounds the first bake.
+    let mut used = computed.max(checker.min(computed.saturating_mul(4).saturating_add(65536)));
+    // Test hook for the exact-stack check: bake half the need so the
+    // half-size stack must fault (see the speed12 point 3 test).
+    if std::env::var_os("GAB_STACK_TEST_HALVE").is_some() {
+        used /= 2;
     }
-    computed.max(checker.min(computed.saturating_mul(4).saturating_add(65536)))
+    if std::env::var("GAB_DEBUG").is_ok() {
+        eprintln!("computed need decl={} computed={} checker={} used={}", decl, computed, checker, used);
+    }
+    used
 }
 
 fn stack_table(cx: &mut Cx, needs: &std::collections::BTreeMap<String, u64>) -> Vec<String> {
@@ -1830,7 +1848,7 @@ fn run_llc(ll: &str, ptx: &str) -> Result<(), String> {
 /// reachability in the text's own call graph, indirect callers included, so a
 /// self-calling shape through a function value never forces inlining.
 fn mark_alwaysinline(text: &str) -> String {
-    let (graph, indirect) = call_graph(text);
+    let (graph, indirect, _taken) = call_graph(text);
     let reaches_self = |name: &str| -> bool {
         let mut seen: Vec<String> = vec![];
         let mut stack: Vec<String> = graph.get(name).cloned().unwrap_or_default();
@@ -1879,7 +1897,7 @@ fn mark_alwaysinline(text: &str) -> String {
 fn mark_alwaysinline_bounded(text: &str) -> String {
     const MAX_BODY: usize = 80;
     const MAX_MASS: usize = 4096;
-    let (graph, indirect) = call_graph(text);
+    let (graph, indirect, _taken) = call_graph(text);
     let reaches_self = |name: &str| -> bool {
         let mut seen: Vec<String> = vec![];
         let mut stack: Vec<String> = graph.get(name).cloned().unwrap_or_default();
@@ -1979,7 +1997,7 @@ pub const THREAD_START_BYTES: u64 = 8696;
 /// Per-function stack sizes from the final machine code (`-fstack-size-section`).
 fn stack_sizes(exe: &std::path::Path) -> std::collections::HashMap<String, u64> {
     let mut out = std::collections::HashMap::new();
-    for tool in ["llvm-readelf-19", "readelf"] {
+    for tool in ["llvm-readelf-19", "llvm-readelf"] {
         let Ok(o) = std::process::Command::new(tool).arg("--stack-sizes").arg(exe).output() else { continue };
         if !o.status.success() {
             continue;
@@ -1999,12 +2017,17 @@ fn stack_sizes(exe: &std::path::Path) -> std::collections::HashMap<String, u64> 
     out
 }
 
-/// The real call graph of the emitted text: direct calls by name, and the
-/// functions that make an indirect call (their targets are every function
-/// the program defines, as in the checker).
-fn call_graph(text: &str) -> (std::collections::HashMap<String, Vec<String>>, std::collections::HashSet<String>) {
+/// The real call graph of the emitted text: direct calls by name, the
+/// functions that make an indirect call, and the functions whose address
+/// is taken anywhere in the text (stored, returned, put in a table or
+/// passed as an argument: every `@name` occurrence that is not a
+/// definition, a declaration or a call target). An indirect call's
+/// targets are the taken functions: a function value can only reach a
+/// call through a place its address was materialized into.
+fn call_graph(text: &str) -> (std::collections::HashMap<String, Vec<String>>, std::collections::HashSet<String>, std::collections::HashSet<String>) {
     let mut graph: std::collections::HashMap<String, Vec<String>> = std::collections::HashMap::new();
     let mut indirect: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut taken: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut cur = String::new();
     let name_of = |line: &str, at: usize| -> Option<String> {
         let rest = &line[at..];
@@ -2013,6 +2036,28 @@ fn call_graph(text: &str) -> (std::collections::HashMap<String, Vec<String>>, st
         Some(rest[..end].to_string())
     };
     for line in text.lines() {
+        // Address-taken names, over the code part of the line.
+        {
+            let code = line.split(" ;").next().unwrap_or(line);
+            let header = code.starts_with("define ") || code.starts_with("declare ");
+            let call_target = code.find("call ").and_then(|ci| code[ci + 5..].find('@').map(|o| ci + 5 + o));
+            let mut first_at = true;
+            for (i, c) in code.char_indices() {
+                if c != '@' {
+                    continue;
+                }
+                let skip = (header && first_at) || call_target == Some(i);
+                first_at = false;
+                if skip {
+                    continue;
+                }
+                if let Some(n) = name_of(code, i + 1) {
+                    if !n.is_empty() {
+                        taken.insert(n);
+                    }
+                }
+            }
+        }
         if line.starts_with("define ") {
             if let Some(at) = line.find('@') {
                 if let Some(n) = name_of(line, at + 1) {
@@ -2040,7 +2085,7 @@ fn call_graph(text: &str) -> (std::collections::HashMap<String, Vec<String>>, st
             }
         }
     }
-    (graph, indirect)
+    (graph, indirect, taken)
 }
 
 /// Frames of the C library functions the runtime calls, measured per
@@ -2073,6 +2118,7 @@ const LIBC_FRAMES: &[(&str, u64)] = &[
     ("exit", 0),
     ("getenv", 0),
     ("sched_yield", 0),
+    ("nanosleep", 0),
     ("pthread_create", 0),
     ("pthread_join", 0),
     ("pthread_tryjoin_np", 0),
@@ -2115,6 +2161,7 @@ fn libc_frame(name: &str) -> Option<u64> {
 fn measured_deepest(
     graph: &std::collections::HashMap<String, Vec<String>>,
     indirect: &std::collections::HashSet<String>,
+    taken: &std::collections::HashSet<String>,
     sizes: &std::collections::HashMap<String, u64>,
     start: &str,
 ) -> (u64, bool, Option<String>) {
@@ -2173,12 +2220,35 @@ fn measured_deepest(
         memo.insert(node.to_string(), v);
         v
     }
-    let all: Vec<String> = graph.keys().cloned().collect();
+    // Indirect targets: the defined functions whose address is taken.
+    let all: Vec<String> = taken.iter().filter(|s| graph.contains_key(s.as_str())).cloned().collect();
     let mut memo = std::collections::HashMap::new();
     let mut cyclic = false;
     let mut unknown: Option<String> = None;
     let v = go(start, graph, indirect, sizes, &mut memo, &mut vec![], &mut cyclic, &mut unknown, &all);
     (v, cyclic, unknown)
+}
+
+/// A frame whose size is not a compile-time constant (an alloca with a
+/// register count) has no measured size to walk the call graph with:
+/// the build fails naming the function, never a guessed frame.
+fn dynamic_alloca(text: &str) -> Option<String> {
+    let mut cur = String::new();
+    for line in text.lines() {
+        if line.starts_with("define ") {
+            if let Some(at) = line.find('@') {
+                cur = line[at + 1..]
+                    .chars()
+                    .take_while(|c| c.is_alphanumeric() || *c == '_' || *c == '.')
+                    .collect();
+            }
+            continue;
+        }
+        if line.contains(" alloca ") && (line.contains(", i64 %") || line.contains(", i32 %")) {
+            return Some(format!("stack-too-small: dynamic alloca in {cur}: {}", line.trim()));
+        }
+    }
+    None
 }
 
 /// Clang instruments only functions carrying the sanitizer attribute, and
@@ -2438,6 +2508,7 @@ pub fn build_prog(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     let mut release = false;
     let mut check = false;
     let mut unchecked = false;
+    let mut simulated = std::env::var("GAB_SIMULATED").map(|v| !v.is_empty() && v != "0").unwrap_or(false);
     let mut sanitize: Option<String> = std::env::var("GAB_SANITIZE").ok().filter(|s| !s.is_empty());
     let mut i = 0usize;
     while i < args.len() {
@@ -2449,6 +2520,7 @@ pub fn build_prog(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
             }
             "--release" => release = true,
             "--check" => check = true,
+            "--simulated-machine" => simulated = true,
             "--unchecked" | "--refused-too" => unchecked = true,
             "--asan" => sanitize = Some("address".into()),
             "--tsan" => sanitize = Some("thread".into()),
@@ -2511,6 +2583,7 @@ pub fn build_prog(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
         stem
     });
     let cli = Cli {
+        simulated_machine: simulated,
         files,
         target: Target::X86,
         out: Some(out.clone()),
@@ -2569,13 +2642,24 @@ pub fn build_prog(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
             // with none declared, whose recorded need it raises) is
             // refused or rebuilt with the larger need, never launched
             // on a stack the measurement shows too small.
-            let sizes = stack_sizes(&exe);
-            if sizes.is_empty() {
-                eprintln!("build: stack sizes not read; measured stack check skipped");
-            } else {
-                let (graph, indirect) = call_graph(&text);
-                let mut raised = false;
-                let mut refused: Option<String> = None;
+            // Link, measure the true frames of the linked binary, bake
+            // the measured need into the thread-start table and link
+            // again, until the baked need and the measured way agree.
+            let mut text_cur = text.clone();
+            let mut needs_now = checker_needs.clone();
+            let mut refused: Option<String> = None;
+            for round in 0..4 {
+                let sizes = stack_sizes(&exe);
+                if sizes.is_empty() {
+                    refused = Some("stack-too-small: the frame sizes of the binary cannot be read (llvm-readelf)".into());
+                    break;
+                }
+                if let Some(msg) = dynamic_alloca(&text_cur) {
+                    refused = Some(msg);
+                    break;
+                }
+                let (graph, indirect, taken) = call_graph(&text_cur);
+                let mut changed = false;
                 let mut shown: HashSet<usize> = HashSet::new();
                 for info in cx.fns.clone() {
                     let on = on_name(&cx.p, info.decl);
@@ -2594,7 +2678,7 @@ pub fn build_prog(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
                         }
                         let mut best = (0u64, false, None::<String>);
                         for st in &starts {
-                            let (d0, c0, u0) = measured_deepest(&graph, &indirect, &sizes, st);
+                            let (d0, c0, u0) = measured_deepest(&graph, &indirect, &taken, &sizes, st);
                             if d0 > best.0 {
                                 best = (d0, c0, u0.clone());
                             }
@@ -2640,34 +2724,56 @@ pub fn build_prog(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
                     }
                     let d = cx.p.d(info.decl);
                     let key = format!("{}|{}|{}", cx.p.m(d.m).name, d.owner, d.name);
-                    let want = effective.max(counted);
-                    // Compare against what was baked into this binary (the
-                    // deeper of the checker's need and the deepest emitted
-                    // frame path, see used_need), not against the checker's
-                    // figure alone: when the baked need already covers the
-                    // measured way, a rebuild would bake the same table and
-                    // only repeat the whole compile (the server measured
-                    // 522488 under a baked 875960 and still rebuilt).
-                    if effective > used_need(&cx, info.decl, counted) {
-                        crate::pass::rules::limits::put_need(key, want);
-                        raised = true;
+                    // The measured way is the need (for a cyclic entry
+                    // `effective` already carries the checker's figure,
+                    // whose limits bound the recursion): not the older
+                    // of the two, so the table holds the measured need.
+                    let want = effective;
+                    // The baked value of this binary against the value
+                    // the measurement dictates: equal means the table
+                    // already holds the measured need; different means
+                    // one more link with the measured need baked in.
+                    let baked_now = used_need(&cx, info.decl, needs_now.get(&key).copied().unwrap_or(counted));
+                    let target = used_need(&cx, info.decl, want);
+                    // Settle at the granularity the runtime allocates:
+                    // it rounds need + its share up to a page (64 KiB
+                    // minimum), and the measured frames can move by a
+                    // few bytes between links as constants change.
+                    let page_stack = |x: u64| -> u64 {
+                        let s = x.saturating_add(16384).saturating_add(4095) / 4096 * 4096;
+                        s.max(65536)
+                    };
+                    if target != baked_now && page_stack(target) != page_stack(baked_now) {
+                        if std::env::var_os("GAB_DEBUG").is_some() {
+                            eprintln!("stack round {round} {} baked={baked_now} target={target} want={want} deep={deep} cyclic={cyclic}", cx.p.full(info.decl));
+                        }
+                        needs_now.insert(key, want);
+                        changed = true;
                     }
                 }
-                if let Some(msg) = refused {
-                    eprintln!("{msg}");
-                    let _ = std::fs::remove_file(&exe);
+                if refused.is_some() {
+                    break;
+                }
+                if !changed {
+                    break;
+                }
+                if round == 3 {
+                    refused = Some("stack-too-small: measured stack need does not settle after 4 links".into());
+                    break;
+                }
+                for (k, v) in &needs_now {
+                    crate::pass::rules::limits::set_need(k.clone(), *v);
+                }
+                text_cur = assemble(&mut cx, Mode::Main, &[], true);
+                if let Err(e) = compile_to(&text_cur, &llp, &exe, release, sanitize.as_deref(), release) {
+                    eprintln!("{e}");
                     return false;
                 }
-                if raised {
-                    for (k, v) in &checker_needs {
-                        crate::pass::rules::limits::put_need(k.clone(), *v);
-                    }
-                    let text2 = assemble(&mut cx, Mode::Main, &[], true);
-                    if let Err(e) = compile_to(&text2, &llp, &exe, release, sanitize.as_deref(), release) {
-                        eprintln!("{e}");
-                        return false;
-                    }
-                }
+            }
+            if let Some(msg) = refused {
+                eprintln!("{msg}");
+                let _ = std::fs::remove_file(&exe);
+                return false;
             }
             eprintln!("wrote {out} ({} functions, IR {})", cx.fns.len(), llp.display());
             true
@@ -2689,7 +2795,8 @@ fn files_join(files: &[String]) -> String {
 /// instances in it. A refused module still yields its program and kernels so the
 /// caller can count them as failed rather than lose them.
 pub(crate) fn build_ptx_full(d: &Doc, reader: &Arc<Reader>, files: &[String], unchecked: bool) -> Option<(Option<std::path::PathBuf>, Prog, Vec<FnInfo>)> {
-    let cli2 = Cli { files: files.to_vec(), target: Target::Ptx, out: None, check: false, unchecked, refused_too: unchecked, gpu: true, opt: true, sanitize: None, after: vec![], };
+    let cli2 = Cli {
+        simulated_machine: false, files: files.to_vec(), target: Target::Ptx, out: None, check: false, unchecked, refused_too: unchecked, gpu: true, opt: true, sanitize: None, after: vec![], };
     let (s, p, proved_checks, facts) = load_checked(d, reader, &cli2)?;
     let prog_out = crate::vc::convert::program(&mut s.clone());
     let (mut cx, notes) = build_cx(s, p, proved_checks, facts, &cli2, &Mode::Ptx, files);
@@ -2904,7 +3011,8 @@ pub(crate) fn cpu_case_bytes(
     case: &super::case::KernelCase,
     order: super::cx::LaneOrder,
 ) -> Result<Vec<u8>, String> {
-    let cli = Cli { files: files.to_vec(), target: Target::X86, out: None, check: false, unchecked: true, refused_too: true, gpu: false, opt: true, sanitize: None, after: vec![] };
+    let cli = Cli {
+        simulated_machine: false, files: files.to_vec(), target: Target::X86, out: None, check: false, unchecked: true, refused_too: true, gpu: false, opt: true, sanitize: None, after: vec![] };
     let (s, p, proved_checks, facts) = load_checked(d, reader, &cli).ok_or_else(|| "checker refused".to_string())?;
     let (mut cx, _notes) = build_cx(s, p, proved_checks, facts, &cli, &Mode::CpuKernels, files);
     cx.opts.case_kernel = Some(info_name.to_string());
@@ -3682,6 +3790,7 @@ pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
     // no module drops out of this command in silence.
     let refused = if cli.refused_too { HashMap::new() } else { refusals_by_module(&s, &srcs, &bases, &unannounced) };
     let (mut ran, mut passed, mut notr_count, mut refused_count) = (0usize, 0usize, 0usize, 0usize);
+    let (mut sim_count, mut sim_tests) = (0usize, 0usize);
     let mut claimed: HashSet<String> = HashSet::new();
     let mut seen_files: HashSet<String> = HashSet::new();
     for (module, tests) in &by_mod {
@@ -3722,8 +3831,16 @@ pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
                 }
                 print!("{out}");
                 ran += tests.len();
-                passed += pass;
-                println!("{mname}: {} of {} passed (exit {code})", pass, tests.len());
+                if cx.simulated_used {
+                    // A simulated run is evidence about the simulator, not
+                    // about a host translation: counted apart, never passed.
+                    sim_count += 1;
+                    sim_tests += tests.len();
+                    println!("{mname}: {} of {} simulated (exit {code})", pass, tests.len());
+                } else {
+                    passed += pass;
+                    println!("{mname}: {} of {} passed (exit {code})", pass, tests.len());
+                }
             }
             Err(e) => {
                 notr_count += 1;
@@ -3753,8 +3870,8 @@ pub fn run_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
             }
         }
     }
-    println!("run-tests: {ran} ran, {passed} passed, {notr_count} modules not translated, {refused_count} modules refused");
-    passed == ran && refused_count == 0
+    println!("run-tests: {ran} ran, {passed} passed, {sim_count} modules simulated ({sim_tests} tests), {notr_count} modules not translated, {refused_count} modules refused");
+    passed + sim_tests == ran && refused_count == 0
 }
 
 pub fn run_fuzz(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {

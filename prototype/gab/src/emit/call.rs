@@ -1326,7 +1326,7 @@ pub fn dyn_call(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, bind: &Bind, ty: &Ty
 
 
 /// Bind the generics named in `gens` from a pattern type and the type that meets it.
-fn unify_gen(pat: &Ty, act: &Ty, bind: &mut Bind, gens: &[String]) {
+pub fn unify_gen(pat: &Ty, act: &Ty, bind: &mut Bind, gens: &[String]) {
     let pat = plain(pat);
     let act = plain(act);
     match &*pat {
@@ -1520,4 +1520,13 @@ pub fn is_lock_call(f: &FnCtx, c: &Call) -> bool {
     let d = f.cx.p.d(di);
     let (owner, name) = d.known();
     matches!(name, "lock" | "try_lock" | "lock_until" | "write_until" | "readers" | "lock_when") && matches!(owner, "locked" | "spin_locked" | "rw_locked")
+}
+
+/// `readers.enter()`: opens a grace-period section for `published` cells.
+pub fn is_reader_enter(f: &FnCtx, c: &Call) -> bool {
+    let Some(di) = c.fun else { return false };
+    let d = f.cx.p.d(di);
+    let (owner, name) = d.known();
+    (owner == "readers" && name == "enter")
+        || (name == "enter" && f.cx.p.m(d.m).name.rsplit('.').next() == Some("readers"))
 }

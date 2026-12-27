@@ -17,6 +17,7 @@ const BATCH: usize = 40;
 
 fn build_run(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &str) -> Result<(i32, String), String> {
     let cli = super::driver::Cli {
+        simulated_machine: false,
         files: vec![path.to_string()],
         target: super::cx::Target::X86,
         out: None,

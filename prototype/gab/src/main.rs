@@ -23,6 +23,7 @@ mod expect;
 mod facts;
 mod forms;
 mod floatfuzz;
+mod floattable;
 mod linkfuzz;
 mod flowfuzz;
 mod frontfuzz;
@@ -138,7 +139,7 @@ fn run() -> bool {
     let t = Instant::now();
     // Compiling given files reads only the library of the tree (`Doc::load_emit`); every other command
     // reads the whole tree as it did.
-    let d = if matches!(args.first().map(String::as_str), Some("emit") | Some("build") | Some("run")) {
+    let d = if matches!(args.first().map(String::as_str), Some("emit") | Some("build") | Some("run") | Some("float-table")) {
         Doc::load_emit()
     } else {
         Doc::load()
@@ -199,6 +200,7 @@ fn run() -> bool {
             let n = |i: usize, or: u64| args.get(i).map_or(or, |x| x.parse().expect("a number"));
             frontfuzz::run(&d, &reader, n(1, 0), n(2, 10) as usize, n(3, 0) as usize)
         }
+        Some("float-table") => floattable::run(&args[1..]),
         Some("float-fuzz") => {
             let n = |i: usize, or: u64| args.get(i).map_or(or, |x| x.parse().expect("a number"));
             floatfuzz::run(&d, &reader, n(1, 0), n(2, 10) as usize)

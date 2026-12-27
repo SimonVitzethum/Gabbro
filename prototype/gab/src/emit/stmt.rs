@@ -387,6 +387,10 @@ pub fn run_defers(f: &mut FnCtx, depth: usize, failing: bool) {
 }
 
 fn run_one_defer(f: &mut FnCtx, d: &Defer) {
+    if d.reader_exit {
+        f.emit("call void @gab_reader_exit()".into());
+        return;
+    }
     if let Some((place, _)) = &d.unlock {
         f.emit(format!("call void @gab_unlock(ptr {place})"));
         return;
@@ -462,7 +466,7 @@ pub fn compile_stmt(f: &mut FnCtx, s: &S) -> R<()> {
             } else {
                 (vec![], vec![])
             };
-            f.defers.push(Defer { block: Some(b.clone()), on_error: *on_error, depth: f.depth, unlock: None, roots, flags });
+            f.defers.push(Defer { block: Some(b.clone()), on_error: *on_error, depth: f.depth, unlock: None, reader_exit: false, roots, flags });
             Ok(())
         }
         Sk::Block(b) => compile_block(f, b),
@@ -550,10 +554,29 @@ fn apply_end(f: &mut FnCtx, end: &End, v: Val, line: i64) -> R<Val> {
     Ok(out)
 }
 
-
 fn stmt_let(f: &mut FnCtx, s: &S, b: &Bd, ty: &Option<Ty>, v: &Option<Ex>, end: &End) -> R<()> {
     let declared = ty.as_ref().map(|t| f.subst(t));
     if let Some(ve) = v {
+        // `let x: T = uninit` binds the unwritten slot itself: no zeroed
+        // temporary beside it and no whole-value copy into it.
+        if matches!(&ve.k, K::Uninit) {
+            if let Some(d) = &declared {
+                if is_storage(d) && !matches!(&*plain(d), Tk::R(..)) {
+                    match b {
+                        Bd::V(n) => {
+                            let slot = temp_uninit(f, d)?;
+                            f.bind_var(n, Binding { ty: d.clone(), place: slot });
+                        }
+                        Bd::Tup(parts) => {
+                            let slot = temp_uninit(f, d)?;
+                            bind_place_parts(f, parts, d, &slot)?;
+                        }
+                        Bd::Skip => {}
+                    }
+                    return Ok(());
+                }
+            }
+        }
         let src = move_root(f, ve);
         if !declared.as_ref().is_some_and(|d| matches!(&*plain(d), Tk::R(..))) {
             note_move(f, ve);
@@ -583,7 +606,9 @@ fn stmt_let(f: &mut FnCtx, s: &S, b: &Bd, ty: &Option<Ty>, v: &Option<Ex>, end: 
                     && lock_kind(&plain_vt).is_none()
                     && atomic_inner(&plain_vt).is_none()
                 {
-                    let slot = temp(f, &vt0)?;
+                    // The constructor writes into this slot (value_into), so
+                    // it needs no zeroing first.
+                    let slot = temp_uninit(f, &vt0)?;
                     let rootv = super::call::value_into(f, ve, &slot, &vt0)?;
                     if let Some(rv) = rootv {
                         if rv.fail.is_some() {
@@ -1173,11 +1198,14 @@ fn stmt_with(f: &mut FnCtx, s: &S, guards: &[(Option<Str>, Ex)], b: &Blk, e: &Op
             _ => None,
         };
         if let Some(c) = guard_call {
+            if super::call::is_reader_enter(f, c) {
+                f.defers.push(Defer { block: None, on_error: false, depth, unlock: None, reader_exit: true, roots: vec![], flags: vec![] });
+            }
             if let Some(recv) = &c.recv {
                 if super::call::is_lock_call(f, c) {
                     if let Ok(rv) = value(f, recv) {
                         let place = lock_place(f, &rv)?;
-                        f.defers.push(Defer { block: None, on_error: false, depth, unlock: Some((place, rv.ty.clone())), roots: vec![], flags: vec![] });
+                        f.defers.push(Defer { block: None, on_error: false, depth, unlock: Some((place, rv.ty.clone())), reader_exit: false, roots: vec![], flags: vec![] });
                     }
                 }
             }

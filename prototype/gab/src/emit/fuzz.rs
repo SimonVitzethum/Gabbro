@@ -59,6 +59,7 @@ fn build_run_san(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &
 
 fn build_run_san_stacked(d: &Doc, reader: &Arc<Reader>, path: &str, check: bool, stem: &str, sanitize: Option<&str>, stacked: bool) -> Result<(i32, String), String> {
     let cli = super::driver::Cli {
+        simulated_machine: false,
         files: vec![path.to_string()],
         target: super::cx::Target::X86,
         out: None,
@@ -402,6 +403,7 @@ pub fn run_kernel_fuzz(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -
         // Accepted by the checker (sem, bor, rules, vc)? A refusal of a pattern that
         // should hold is counted and shown; the program is not run.
         let cli = super::driver::Cli {
+        simulated_machine: false,
             files: vec![path_s.clone()],
             target: super::cx::Target::X86,
             out: None,

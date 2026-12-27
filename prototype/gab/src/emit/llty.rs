@@ -345,11 +345,25 @@ impl super::cx::FnCtx<'_> {
         self.alloca_z(t, shared, true)
     }
 
+    /// A fresh alloca whose bytes are not written: the caller fills every
+    /// byte it will read (an `uninit` let, a constructor writing into its
+    /// target place). No heap fallback at any size: a large local takes
+    /// its place once, hoisted in the frame, and the entry's stack is
+    /// made that large (SYNTAX counts the value as stack depth).
+    pub fn alloca_uninit(&mut self, t: &Ty, shared: bool) -> R<String> {
+        self.alloca_z(t, shared, false)
+    }
+
     fn alloca_z(&mut self, t: &Ty, shared: bool, zero: bool) -> R<String> {
         let lt = self.cx.llty(t)?;
         let r = self.fresh();
         if shared && self.cx.is_ptx() {
             self.emit(format!("{r} = alloca {lt}, addrspace(3)"));
+        } else if !shared && !self.cx.is_ptx() {
+            // Hoisted into the entry block when the function is finished; the
+            // zeroing below stays at this place, so a temporary made in a loop
+            // body is re-zeroed each pass but takes its stack once.
+            self.entry_allocas.push(format!("{r} = alloca {lt}"));
         } else {
             // Hoisted into the entry block when the function is finished; the
             // zeroing below stays at this place, so a temporary made in a loop

@@ -633,6 +633,7 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
         captures: vec![],
         field_index: HashMap::new(),
         inv_places: std::collections::HashSet::new(),
+        inv_scopes: HashMap::new(),
         mut_places: HashMap::new(),
         fn_scopes: vec![],
         fn_dom: None,
@@ -752,13 +753,35 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
                         let sc = f.cx.next_alias_scope();
                         f.fn_scopes.push(sc);
                         f.mut_places.insert(place.clone(), (sc, dom));
-                    } else if !mode.contains("out") && super::types::still(&f.cx.p, inner, 0) && std::env::var_os("GAB_INVARIANT_PARAMS").is_some() {
-                        // Opt-in only: invariant.load on a parameter place is
-                        // unsound once the containing function is inlined into
-                        // a caller that writes the object (LLVM hoists the
-                        // load above the caller's writes; btree1m read its
-                        // keys before inserting them). See the fix commit.
+                    } else if !mode.contains("out") && !f.cx.opts.no_invariant && !is_slice_like(inner) && super::types::still(&f.cx.p, inner, 0) {
+                        // A load through this place is unchanged while the
+                        // borrow lives, which the scope says to the
+                        // optimizer: the loads carry this alias scope from
+                        // an `llvm.experimental.noalias.scope.decl` at
+                        // entry, and stores through `&mut` roots list it in
+                        // their `!noalias`. Under inlining the scope is
+                        // re-domained with the callee copy, so a caller's
+                        // writes (listing no such scope) still alias the
+                        // loads and nothing moves a load above them;
+                        // `still` says nobody writes behind the place, and
+                        // the borrow rules keep it unwritten in the region.
+                        // (Plain `!invariant.load` was unsound here: the
+                        // optimizer hoisted the load above the caller's
+                        // writes; btree1m read its keys before inserting
+                        // them.)
                         f.inv_places.insert(place.clone());
+                        let dom = match f.fn_dom {
+                            Some(d) => d,
+                            None => {
+                                let d = f.cx.next_alias_dom();
+                                f.fn_dom = Some(d);
+                                d
+                            }
+                        };
+                        let sc = f.cx.next_alias_scope();
+                        f.fn_scopes.push(sc);
+                        f.inv_scopes.insert(place.clone(), (sc, dom));
+                        f.emit(format!("call void @llvm.experimental.noalias.scope.decl(metadata !{{!gabsc{sc}_{dom}}})"));
                     }
                 }
             }

@@ -751,16 +751,77 @@ pub fn convert_val_m(f: &mut FnCtx, va: Val, ty: &Ty, line: i64, mode: ConvMode)
         }
     } else if fl && (int_name(&to).is_some() || ntype(&to) == "int" || matches!(&*to, Tk::Lit)) {
         let signed = ntype(&to).starts_with('i');
-        let src = if from_lt == "double" || from_lt == "float" {
-            va.v.clone()
+        // Half and bfloat widen to float exactly; the conversion then runs
+        // in the type the widened value stands in.
+        let (src, slt) = if from_lt == "double" {
+            (va.v.clone(), "double")
+        } else if from_lt == "float" {
+            (va.v.clone(), "float")
         } else {
-            f.ins(&format!("fpext {from_lt} {} to double", va.v))
+            (f.ins(&format!("fpext {from_lt} {} to float", va.v)), "float")
         };
-        let slt = if from_lt == "double" { "double" } else { "float" };
-        if signed {
+        let conv = if signed {
             f.ins(&format!("fptosi {slt} {src} to {to_lt}"))
         } else {
             f.ins(&format!("fptoui {slt} {src} to {to_lt}"))
+        };
+        match mode {
+            ConvMode::Tested => {
+                // `convert` of a float: a NaN or a value outside the target
+                // is the else channel, never a poisoned conversion.
+                let iname = int_name(&to).unwrap_or_else(|| "i64".into());
+                let wdt = width(&iname) as u32;
+                let (lo_f, hi_f): (String, String) = if signed {
+                    let lo = format!("{:e}", -2f64.powi(wdt as i32 - 1).min(f64::MAX));
+                    let hi = format!("{:e}", 2f64.powi(wdt as i32 - 1));
+                    (lo, hi)
+                } else {
+                    ("0.0".to_string(), format!("{:e}", 2f64.powi(wdt as i32)))
+                };
+                let notnan = f.ins(&format!("fcmp oeq {slt} {src}, {src}"));
+                let ge_lo = f.ins(&format!("fcmp oge {slt} {src}, {lo_f}"));
+                let lt_hi = f.ins(&format!("fcmp olt {slt} {src}, {hi_f}"));
+                let ok1 = f.ins(&format!("and i1 {notnan}, {ge_lo}"));
+                let ok = f.ins(&format!("and i1 {ok1}, {lt_hi}"));
+                tested_bad = Some(f.ins(&format!("xor i1 {ok}, true")));
+                let zero = format!("0");
+                let safe = f.ins(&format!("select i1 {ok}, {to_lt} {conv}, {to_lt} {zero}"));
+                safe
+            }
+            ConvMode::Wrap => {
+                // Unreachable in a checked program (the checker refuses
+                // `wrap` of a float to an integer); saturate, so no poison.
+                let iname = int_name(&to).unwrap_or_else(|| "i64".into());
+                let wdt = width(&iname) as u32;
+                let (lo_f, hi_f): (String, String) = if signed {
+                    (format!("{:e}", -2f64.powi(wdt as i32 - 1)), format!("{:e}", 2f64.powi(wdt as i32 - 1)))
+                } else {
+                    ("0.0".to_string(), format!("{:e}", 2f64.powi(wdt as i32)))
+                };
+                let mut r = conv;
+                if signed {
+                    let hi_c = f.ins(&format!("fcmp oge {slt} {src}, {hi_f}"));
+                    let (mx, mn): (String, String) = if wdt >= 127 {
+                        ("170141183460469231731687303715884105727".into(), "-170141183460469231731687303715884105728".into())
+                    } else if wdt == 64 {
+                        ("9223372036854775807".into(), "-9223372036854775808".into())
+                    } else {
+                        (((1i128 << (wdt as i32 - 1)) - 1).to_string(), (-(1i128 << (wdt as i32 - 1))).to_string())
+                    };
+                    let mn_c = f.ins(&format!("fcmp olt {slt} {src}, {lo_f}"));
+                    r = f.ins(&format!("select i1 {mn_c}, {to_lt} {mn}, {to_lt} {r}"));
+                    r = f.ins(&format!("select i1 {hi_c}, {to_lt} {mx}, {to_lt} {r}"));
+                } else {
+                    let hi_c = f.ins(&format!("fcmp oge {slt} {src}, {hi_f}"));
+                    let lo_c = f.ins(&format!("fcmp olt {slt} {src}, {lo_f}"));
+                    let mx = if wdt >= 127 { "340282366920938463463374607431768211455".to_string() } else { format!("{}", (1u128 << wdt) - 1) };
+                    r = f.ins(&format!("select i1 {lo_c}, {to_lt} 0, {to_lt} {r}"));
+                    r = f.ins(&format!("select i1 {hi_c}, {to_lt} {mx}, {to_lt} {r}"));
+                }
+                let isnan = f.ins(&format!("fcmp uno {slt} {src}, {src}"));
+                f.ins(&format!("select i1 {isnan}, {to_lt} 0, {to_lt} {r}"))
+            }
+            ConvMode::Proven => conv,
         }
     } else if tl && from_int {
         let signed = ntype(&from).starts_with('i');

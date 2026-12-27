@@ -389,7 +389,7 @@ fn check_run(d: &Doc, reader: &Arc<Reader>, p: &Probe, idx: usize) -> String {
     }
     let path_s = path.to_string_lossy().into_owned();
     let run = |check: bool, stem: &str| -> String {
-        let cli = crate::emit::driver::Cli { files: vec![path_s.clone()], target: crate::emit::cx::Target::X86, out: None, check, unchecked: true, refused_too: true, gpu: false, opt: true, sanitize: None, after: vec![] };
+        let cli = crate::emit::driver::Cli { simulated_machine: false, files: vec![path_s.clone()], target: crate::emit::cx::Target::X86, out: None, check, unchecked: true, refused_too: true, gpu: false, opt: true, sanitize: None, after: vec![] };
         let Some((s, pp, _proved_checks, _facts)) = crate::emit::driver::load_checked_pub(d, reader, &cli) else { return "load failed".into() };
         let (mut cx, _) = crate::emit::driver::build_for_fuzz(s, pp, &cli);
         cx.finish();

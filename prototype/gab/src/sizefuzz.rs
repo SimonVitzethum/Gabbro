@@ -108,7 +108,7 @@ fn judge(d: &Doc, reader: &Arc<Reader>, jobs: Vec<(usize, String, Vec<String>)>)
             }
             let mut s2 = s.clone();
             let prog = crate::vc::convert::program(&mut s2);
-            let cli = crate::emit::driver::Cli {
+            let cli = crate::emit::driver::Cli { simulated_machine: false,
                 files: vec![name.clone()],
                 target: crate::emit::cx::Target::X86,
                 out: None,

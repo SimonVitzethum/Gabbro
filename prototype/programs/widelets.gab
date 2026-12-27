@@ -1,0 +1,10 @@
+// Three wide locals of one type: the place of a dead one is not taken for two living ones.
+record Wide { fa: u64; fb: u64; fc: u64; fd: u64; }
+fn three(x: u64) -> u64 {
+    let a = Wide(fa: x, fb: 1, fc: 1, fd: 1);
+    let s = a.fa;
+    let b = Wide(fa: x +% 10, fb: 2, fc: 2, fd: 2);
+    let c = Wide(fa: x +% 20, fb: 3, fc: 3, fd: 3);
+    return s *% 10000 +% b.fa *% 100 +% c.fa;
+}
+fn three_test() -> bool on test { return three(1) == 11121; }

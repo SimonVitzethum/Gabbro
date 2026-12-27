@@ -37,6 +37,9 @@ pub struct Opts {
     pub no_loop_meta: bool,
     pub check: bool,
     pub unchecked: bool,
+    /// `--simulated-machine`: operations with no host translation stand
+    /// as simulated dummies, and the run is counted apart, never passed.
+    pub simulated_machine: bool,
     pub target: Target,
     pub optimize: bool,
     pub dump_buffers: bool,
@@ -126,6 +129,8 @@ pub struct Cx {
     /// counted loop back edges; resolved to metadata nodes in
     /// driver::mark_facts like the cold-branch tokens.
     pub loop_trips: Vec<(u32, i128)>,
+    /// Set when emission used a simulated dummy (--simulated-machine).
+    pub simulated_used: bool,
     /// Alias-scope token counters (speed10 point 2), resolved to
     /// metadata nodes in driver::mark_facts.
     pub alias_scope_next: u32,
@@ -400,6 +405,7 @@ impl Cx {
             facts_at: HashMap::new(),
             facts_decl: HashMap::new(),
             loop_trips: vec![],
+            simulated_used: false,
             alias_scope_next: 0,
             alias_dom_next: 0,
         }
@@ -647,6 +653,13 @@ pub struct FnCtx<'a> {
     /// Places derived from a plain `&` parameter whose pointee nobody
     /// can write behind (`still`), by SSA place string (speed10).
     pub inv_places: std::collections::HashSet<String>,
+    /// Places derived from a plain `&` parameter root: place -> (scope,
+    /// domain) of the noalias scope the loads through it carry. The
+    /// scope is declared at entry (`noalias.scope.decl`), so under
+    /// inlining the loads stay in their scope and a caller's writes,
+    /// which list no such scope, still alias them: nothing hoists a
+    /// load above a write made before the call.
+    pub inv_scopes: HashMap<String, (u32, u32)>,
     /// Places derived from a `&mut` parameter: place -> (scope, domain)
     /// token indices.
     pub mut_places: HashMap<String, (u32, u32)>,
@@ -681,6 +694,8 @@ pub struct Defer {
     pub depth: usize,
     /// Unlock this locked place instead of a block.
     pub unlock: Option<(String, Ty)>,
+    /// End a readers section (`readers.enter`) instead of a block.
+    pub reader_exit: bool,
     /// For a `defer else`: the values its body names from outside itself
     /// (the borrow pass's `defer_roots`, the one source for both passes),
     /// and beside each a byte slot the emitter sets when that value is
@@ -795,6 +810,7 @@ impl<'a> FnCtx<'a> {
             captures: vec![],
             field_index: HashMap::new(),
             inv_places: std::collections::HashSet::new(),
+            inv_scopes: HashMap::new(),
             mut_places: HashMap::new(),
             fn_scopes: vec![],
             fn_dom: None,
@@ -989,6 +1005,9 @@ impl<'a> FnCtx<'a> {
         if let Some(sd) = self.mut_places.get(from).copied() {
             self.mut_places.entry(to.to_string()).or_insert(sd);
         }
+        if let Some(sd) = self.inv_scopes.get(from).copied() {
+            self.inv_scopes.entry(to.to_string()).or_insert(sd);
+        }
     }
 
     /// Access metadata suffix for a load/store at `place`: invariant.load
@@ -1000,10 +1019,15 @@ impl<'a> FnCtx<'a> {
             return String::new();
         }
         let mut s = String::new();
-        if load && !self.cx.opts.no_invariant && (self.inv_places.contains(place) || (self.mutate_inv && self.mut_places.contains_key(place))) {
+        if load && self.mutate_inv && self.mut_places.contains_key(place) {
             s.push_str(", !invariant.load !gabinv");
         }
         if !self.cx.opts.no_alias_scope {
+            if load && !self.cx.opts.no_invariant && !self.mut_places.contains_key(place) {
+                if let Some(&(sc, dom)) = self.inv_scopes.get(place) {
+                    s.push_str(&format!(", !alias.scope !{{!gabsc{sc}_{dom}}}"));
+                }
+            }
             if let Some(&(sc, dom)) = self.mut_places.get(place) {
                 let sc_eff = if self.mutate_alias { self.fn_scopes.first().copied().unwrap_or(sc) } else { sc };
                 s.push_str(&format!(", !alias.scope !{{!gabsc{sc_eff}_{dom}}}"));

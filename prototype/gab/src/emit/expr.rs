@@ -77,6 +77,9 @@ pub fn store_value(f: &mut FnCtx, t: &Ty, place: &str, v: &str) {
     if let Some(sd) = f.mut_places.get(v).copied() {
         f.mut_places.insert(place.to_string(), sd);
     }
+    if let Some(sd) = f.inv_scopes.get(v).copied() {
+        f.inv_scopes.insert(place.to_string(), sd);
+    }
     shadow_access(f, &t, place, true);
     if let Ok(lt) = f.cx.llty(&t) {
         let v = stored_adjust(f, &orig, v.to_string(), true);
@@ -93,6 +96,12 @@ pub fn store_value(f: &mut FnCtx, t: &Ty, place: &str, v: &str) {
 /// before a write on a named place says nothing about those bytes.
 pub fn temp(f: &mut FnCtx, t: &Ty) -> R<String> {
     f.alloca(t, false)
+}
+
+/// A temporary whose bytes the caller writes before any read (an `uninit`
+/// let, a wide constructor's target place): hoisted like `temp`, not zeroed.
+pub fn temp_uninit(f: &mut FnCtx, t: &Ty) -> R<String> {
+    f.alloca_uninit(t, false)
 }
 
 /// The storage of a value of an aggregate type, from its value (already a pointer) or place expr.

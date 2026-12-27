@@ -1122,6 +1122,15 @@ pub fn put_need(key: String, need: u64) {
     }
 }
 
+/// Replace a recorded need (the build does this once the measured frames
+/// of the linked binary stand: the baked need becomes the measured one,
+/// in either direction, and the link is repeated until they agree).
+pub fn set_need(key: String, need: u64) {
+    if let Ok(mut m) = ENTRY_NEEDS.lock() {
+        m.insert(key, need);
+    }
+}
+
 /// The stack need of every function of an interface, by `module|owner|name`
 /// of the interface function, for code that is loaded (`code.load`): the
 /// compiler writes the largest need over the implementations it compiled
