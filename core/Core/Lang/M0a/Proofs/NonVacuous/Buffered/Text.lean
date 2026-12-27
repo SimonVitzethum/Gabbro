@@ -125,7 +125,8 @@ theorem Buff.second {es : List (Option CEv)} {v : CSys} (h' : TestRun ds buffTex
     (stepKept (kept_share (.head _) rfl rfl rfl)) <|
   B.goes (u := b11) (k := 32) ⟨B.one, rfl, rfl, rfl, rfl⟩ rfl (.store ..)
     (stepKept (kept_keep B _ (.inr ⟨rfl, rfl⟩))) <|
-  B.goes (u := b12) (k := 33) ⟨B.solo.inside, rfl, rfl, rfl, rfl⟩ rfl (.load ..) (stepKept (kept_buff B _ (.inl rfl))) h'
+  B.goes (u := b12) (k := 33) ⟨B.solo.inside, rfl, rfl, rfl, rfl⟩ rfl (.load ..)
+    (stepKept (kept_buff B _ (.inl rfl))) h'
 
 theorem Buff.runs {es : List (Option CEv)} {v : CSys} (h' : TestRun ds buffText h b13 es v) :
     TestRun ds buffText h (beginAt ds) (buffRun ++ es) v := by

@@ -86,28 +86,4 @@ theorem set_course {n v : Nat} {outside : Ctx → Bool} :
   · obtain ⟨⟨e, h, _⟩, _⟩ := hi
     exact List.mem_singleton.mpr (alone_at h).1
 
-/-- **Two runs without an input whose courses differ.** -/
-theorem determined_broken : ∃ p h, ¬ stage.accepts p ∧ WellFormedText p ∧ stage.rowsHold p h ∧
-    (stage.decl p).deterministic = true ∧ h.cpuFaults = false ∧
-    ¬ DeterministicRuns (InEnvelopeB (stage.decl p) (stage.execsA p h)) (stage.decl p).outside := by
-  have P : Unrowed [.deterministic] [.const (.num 0) 0, .stop] := unrowed_of rfl
-  have S := P.solo
-  refine ⟨_, _, P.no, P.well, P.loose, by field S, rfl, fun h => ?_⟩
-  have hf : (stage.decl (refText [.deterministic] [.const (.num 0) 0, .stop])).faults = none := by field S
-  have run : ∀ v, v < 2 ^ 64 → InEnvelopeB (stage.decl (refText [.deterministic] [.const (.num 0) 0, .stop]))
-      (stage.execsA (refText [.deterministic] [.const (.num 0) 0, .stop])
-        (unruledHw (refText [.deterministic] [.const (.num 0) 0, .stop]))) (aloneX [.deterministic] (setEv 1 v)) :=
-    fun v hv => ⟨set_execution S hv (Nat.one_lt_two_pow (by omega)), fun _ _ h => nomatch hf.symm.trans h⟩
-  have same : InputsAgree (stage.decl (refText [.deterministic] [.const (.num 0) 0, .stop])).outside
-      (aloneX [.deterministic] (setEv 1 0)) (aloneX [.deterministic] (setEv 1 1)) 0 id := by
-    refine ⟨fun _ _ h => h, fun c vs vs' h1 h2 => ?_⟩
-    obtain ⟨k, rfl⟩ := set_blank S.inside h1
-    obtain ⟨l, rfl⟩ := set_blank S.inside h2
-    rw [List.map_replicate]
-    exact (Nat.le_total k l).imp (fun h => List.prefix_replicate_iff.mpr ⟨by rw [List.length_replicate]; exact h, by
-      rw [List.length_replicate]; rfl⟩) fun h => List.prefix_replicate_iff.mpr ⟨by
-        rw [List.length_replicate]; exact h, by rw [List.length_replicate]; rfl⟩
-  obtain ⟨θ, _, h1⟩ := h _ _ (run 0 (Nat.two_pow_pos 64)) (run 1 (Nat.one_lt_two_pow (by omega))) 0 ⟨id, same⟩
-  rcases (h1 0 _ _ set_course set_course).1 with h2 | h2 <;> cases (List.cons_prefix_cons.mp h2).1
-
 end Gabbro.Core.Lang.M0a

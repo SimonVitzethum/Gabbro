@@ -184,7 +184,7 @@ further theorems: each is written out so that a reader can hold the goal against
 | safety legs of §2.2 over A and over B | `AGuarantees`, `BGuarantees`, `execsA → execsB`; with a fault envelope on faulting memory too, in every run within it (`WithinEnvelope(B)`, on S `faultsIn tr ≤ k`) | stated. **Open:** secrecy, effect sites, flows and answer currency under memory faults, and an envelope for faults of registers and execution units (row 7 is selected by every text) |
 | noninterference at every observer level, timed, and in probability | `SecureA`, `Secure`, `ProbNoninterferent(B)`, over S `S.Secure`; with an open time channel as §1 says | stated |
 | progress per context under hardware and host fairness | `Progresses`, `Continues`, `ProgressesB` | stated |
-| determinism | `DeterministicRuns`: the courses of a context are prefixes of each other; the other run's course is a prefix of the renamed course of a run in which the context ended, and equal when it ended in both | stated |
+| determinism | `DeterministicRuns`, between any two machines the rows admit that compute the same hashes, the keys the program makes as input: the courses of a context are prefixes of each other; the other run's course is a prefix of the renamed course of a run in which the context ended, and equal when it ended in both | stated |
 | composition, masked faults, probabilistic bounds and privacy budgets | `SystemKept(B)`, `FaultsMasked`, `ProbGuarantees(B)` | stated |
 | portability, sequential consistency | `SameThreads` legs: over A without condition; over S within the fault envelope, since past it a fault may make private words shared, and what a load then sees depends on the depth of the store buffer; over B under row 9, which a text with an outside or device writer selects, and for `ScOnly ∧ ClockFree` without it | stated |
 | effects only where the text names them | `EffectsFaithful(B)`. That a site is ever acted on is no promise (an error path no run takes is safe); `NonVacuous` shows an accepted text that acts on every site, one behind a branch on an answer and one in a loop (`SiteReached(B)`) | stated |
@@ -630,10 +630,10 @@ theorem gabbro_compose :                        -- programs connected by checked
     -- hardware, over A, B and S alike: a fault step may flip the word that selects which message
     -- is sent, so linked traces need not walk the session protocol on faulting hardware
 
-theorem gabbro_deterministic :                  -- parallel blocks; same answers, same allocation outcomes
+theorem gabbro_deterministic :                  -- parallel blocks; same answers, same allocation outcomes, same keys
     DeterministicNonEmpty
   ∧ ∀ a E, Denotes a E → Accepted E → ∀ H₁ H₂ ρ₁ ρ₂, HardwareCore (catalogue E) H₁ → HardwareCore (catalogue E) H₂ →
-      Runs E H₁ ρ₁ → Runs E H₂ ρ₂ → SameAnswers ρ₁ ρ₂ →
+      SameHashes H₁ H₂ → Runs E H₁ ρ₁ → Runs E H₂ ρ₂ → SameAnswers ρ₁ ρ₂ → SameKeys ρ₁ ρ₂ →
         ∀ b : ParallelBlock E, StateAtEnd ρ₁ b = StateAtEnd ρ₂ b
 
 theorem gabbro_attested :                       -- remote attestation
@@ -661,6 +661,9 @@ theorem gabbro_confined :                       -- dependencies act only with gr
 - **Determinism.** `ParallelBlock E` ranges over the `parallel for`, `parallel … and …` and `reduce` blocks; the checker
   decides that their branches write disjoint places, use no atomics and ask nothing outside, so their end state is the
   same on every schedule and target. The course of a context ends with `endCtx`; an answer after it has no effect on it.
+  `SameHashes` says that both machines compute the same `hash` and `mac`: no row names the function, and a program that
+  sends a digest shows it. `SameKeys` says that each key the program makes in one run is the key of its counterpart in the
+  other: a key store generates its keys, so they are input, like an answer. How else the two machines differ is no input.
 - **Attestation.** `compile a` is the image the verified compiler makes, `Verifies q h` checks a quote against a hash,
   `RunsImage m i` says that machine `m` runs image `i` from its measured boot on. A digest in a register is cut to a
   word, so no injectivity is assumed: a collision is a possible event, against an unbounded opponent, and an equal

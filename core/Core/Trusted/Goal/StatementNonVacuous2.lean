@@ -91,9 +91,9 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
     WithinEnvelopeB (M.decl p) x ∧ ¬ x.NoOutsideWrites (M.decl p).outside ∧ ∀ y, M.execsA p h y → ¬ SameThreadsComm
     (M.decl p).outside x y) ∧
   (∃ p h, RefusedOn M p h ∧ h.freshRandom = true ∧ (M.decl p).deterministic = true ∧ ¬ DeterministicRuns
-    (InEnvelopeB (M.decl p) (M.execsA p h)) (M.decl p).outside) ∧
+    (fun h => InEnvelopeB (M.decl p) (M.execsA p h)) (M.decl p).outside h h) ∧
   (∃ p h, RefusedOn M p h ∧ h.freshRandom = true ∧ (M.decl p).deterministic = true ∧ ¬ DeterministicRuns
-    (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside) ∧
+    (fun h => InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside h h) ∧
   (∀ k, k < 5 → ∃ p h, RefusedOn M p h ∧ h.freshRandom = true ∧ ProbOnly (M.decl p) k ∧ ¬ ProbGuarantees (M.code p)
     (M.decl p) h (M.init p) 0 (WithinEnvelope (M.decl p)) (timeKept p h)) ∧
   (∀ k, k < 5 → ∃ p h, RefusedOn M p h ∧ h.freshRandom = true ∧ ProbOnly (M.decl p) k ∧ ¬ ProbGuaranteesB

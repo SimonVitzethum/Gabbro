@@ -94,7 +94,8 @@ theorem image_whole {p : Prog} (hp : p.Lone) {os : S.Os} {hw : S.SHw} (hos : S.O
 theorem image_kept {p : Prog} (hp : p.Lone) {hw : S.SHw} (hh : M.hwOkS p.text hw) :
     (∀ x, (M.scontract p.text).persistent x = S.Taint.inDurable (M.simage p.text) x) ∧
       ∀ os, S.OsOk (M.scontract p.text) os →
-      S.ProbGuaranteesS (M.simage p.text) os hw ∧ S.Deterministic (M.simage p.text) os hw ∧
+      S.ProbGuaranteesS (M.simage p.text) os hw ∧
+      (∀ os' hw', S.Deterministic (M.simage p.text) os os' hw hw') ∧
       S.SharesKept (M.simage p.text) os hw ∧
       S.EffectsFaithful (M.simage p.text) os hw ∧ S.FaultsMasked (M.simage p.text) os hw := by
   have b : Bare (M.simage p.text).decl := by

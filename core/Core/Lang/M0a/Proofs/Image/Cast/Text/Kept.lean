@@ -222,7 +222,8 @@ theorem Prog.Ok.crew_run (hm : M.lockMemory = lockMemory) (hos : S.OsOk (M.scont
 /-- **The guarantees of the image of a program that starts contexts that are proved.** Only `EffectsFaithful` speaks of
     what its runs do; the others hold because no header of today declares what they speak of. -/
 theorem Prog.Ok.crew_image (hos : S.OsOk (M.scontract p.text) os) (hh : M.hwOkS p.text hw) :
-    S.ProbGuaranteesS (M.simage p.text) os hw ∧ S.Deterministic (M.simage p.text) os hw ∧
+    S.ProbGuaranteesS (M.simage p.text) os hw ∧
+      (∀ os' hw', S.Deterministic (M.simage p.text) os os' hw hw') ∧
       S.SharesKept (M.simage p.text) os hw ∧ S.EffectsFaithful (M.simage p.text) os hw ∧
       S.FaultsMasked (M.simage p.text) os hw := by
   have b : Bare (M.simage p.text).decl := by

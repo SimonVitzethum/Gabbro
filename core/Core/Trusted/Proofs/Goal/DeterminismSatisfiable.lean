@@ -33,17 +33,14 @@ def detSend : Ev := .send 0 ⟨0, 0, 0⟩ 0 false none
 def detSwap : Nat → Nat := Equiv.swap (Nat.pair 0 0) (Nat.pair 100 0)
 
 theorem detAllocA_renamed : detAllocA.renamed detSwap = detAllocB := by
-  simp only [detAllocA, detAllocB, Ev.renamed, instBase, instGen, detSwap,
-    Equiv.swap_apply_left, Nat.unpair_pair]
+  simp only [detAllocA, detAllocB, Ev.renamed, instBase, instGen, detSwap, Equiv.swap_apply_left, Nat.unpair_pair]
 
 theorem detAllocB_renamed : detAllocB.renamed detSwap = detAllocA := by
-  simp only [detAllocA, detAllocB, Ev.renamed, instBase, instGen, detSwap,
-    Equiv.swap_apply_right, Nat.unpair_pair]
+  simp only [detAllocA, detAllocB, Ev.renamed, instBase, instGen, detSwap, Equiv.swap_apply_right, Nat.unpair_pair]
 
 theorem detSend_renamed (θ : Nat → Nat) : detSend.renamed θ = detSend := rfl
 
 theorem detAllocA_untimed : detAllocA.untimed = detAllocA := rfl
-
 theorem detAllocB_untimed : detAllocB.untimed = detAllocB := rfl
 
 theorem detAllocA_renamed_id : detAllocA.renamed id = detAllocA := by
@@ -54,10 +51,8 @@ theorem detAllocB_renamed_id : detAllocB.renamed id = detAllocB := by
 
 /-- The two-event executions: course, inputs and input views of `[e0, e1]` with `e0` an
     allocation of context `0` and `e1` a send of context `0`. -/
-theorem twoEvent_pre {e0 e1 : Ev}
-    (h0ctx : e0.ctx = 0) (h1ctx : e1.ctx = 0)
-    (ho0 : e0.ofHw = false) (ho1 : e1.ofHw = false)
-    (ht0 : e0.timing = false) (ht1 : e1.timing = false)
+theorem twoEvent_pre {e0 e1 : Ev} (h0ctx : e0.ctx = 0) (h1ctx : e1.ctx = 0)
+    (ho0 : e0.ofHw = false) (ho1 : e1.ofHw = false) (ht0 : e0.timing = false) (ht1 : e1.timing = false)
     (halloc : ∃ c b s g o l k p d ly shp, e0 = .alloc c b s g o l k p d ly shp)
     (hsend : ∃ c m ch r a, e1 = .send c m ch r a) :
     (∀ c n i, (Execution.ofList [e0, e1] (fun _ => 0)).InCourse (fun _ => false) c n i ↔
@@ -71,8 +66,7 @@ theorem twoEvent_pre {e0 e1 : Ev}
   have henv : ∀ i, 2 ≤ i → x.event i = none := fun i hi =>
     List.getElem?_eq_none (by simp only [List.length_cons, List.length_nil]; omega)
   have hcrash : ∀ k, x.event k ≠ some .crash ∧ x.event k ≠ some .crashWarm := by
-    intro k
-    constructor
+    intro k; constructor
     · intro hk
       by_cases hk2 : k < 2
       · interval_cases k
@@ -270,6 +264,17 @@ theorem notComplete_two {e0 e1 : Ev} (h0ctx : e0.ctx = 0) (ho0 : e0.ofHw = false
   · rw [henv i (by omega)] at h
     rcases h with h | ⟨c0, hs, shp', h⟩ <;> cases h
 
+/-- Neither execution makes a key. -/
+theorem det_keys {z : Execution} (hz : z = detX ∨ z = detY) {k k' : Nat → Nat → Nat} {θ : Nat → Nat} :
+    KeysAgree z k k' θ := by
+  intro i b size g o l p h
+  exfalso
+  rcases hz with rfl | rfl <;> rcases h with ⟨c, d, ly, shp, h⟩ | ⟨c, d, ly, shp, w, h⟩ <;>
+  · match i, h with
+    | 0, h => cases h
+    | 1, h => cases h
+    | n + 2, h => cases h
+
 /-- Satisfiable: the determinism bundle with runs — two executions differing only by the
     allocator renaming `detSwap`, an allocation and a send occurring in them, a non-empty
     course, and `DeterministicRuns` on the two-run set. -/
@@ -279,7 +284,7 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
     (∃ i c b s g o l k pu d ly shp, x.event i = some (.alloc c b s g o l k pu d ly shp)) ∧
     (∃ i c m ch r a, x.event i = some (.send c m ch r a)) ∧
     (∃ c n es, x.CourseIn (fun _ => false) c n es ∧ es ≠ []) ∧
-    DeterministicRuns (fun z => z = x ∨ z = y) (fun _ => false) := by
+    ∀ h h', DeterministicRuns (fun _ z => z = x ∨ z = y) (fun _ => false) h h' := by
   obtain ⟨hincX, -, hviewX⟩ := twoEvent_pre (e0 := detAllocA) (e1 := detSend)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     ⟨0, 0, 1, 0, 0, 0, .data, 0, 0, fun _ => none, 0, rfl⟩
@@ -337,10 +342,10 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
       (fun c0 hs shp heq => by unfold detAllocB at heq; cases heq)
       (fun shp heq => by unfold detSend at heq; cases heq)
       (fun c0 hs shp heq => by unfold detSend at heq; cases heq)
-  have hdet : DeterministicRuns (fun z => z = detX ∨ z = detY) (fun _ => false) := by
-    intro a b ha hb n _
+  have hdet : ∀ h h', DeterministicRuns (fun _ z => z = detX ∨ z = detY) (fun _ => false) h h' := by
+    intro _ _ _ _ a b ha hb n _
     rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
-    · refine ⟨id, ⟨Function.injective_id, ?_⟩, ?_⟩
+    · refine ⟨id, ⟨Function.injective_id, ?_⟩, det_keys (by simp only [true_or, or_true]), ?_⟩
       · intro c vs vs' hv1 hv2
         rw [hviewX c n vs hv1, hviewX c n vs' hv2]
         by_cases hc : c = 0 ∧ n = 0
@@ -349,7 +354,7 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
             Option.map_none, detAllocA_untimed, detAllocA_renamed_id, List.append_nil]⟩
         · rw [if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
-      · intro c es es' hc1 hc2
+      · intro c _ es es' hc1 hc2
         have hnoEnd : ¬ (∃ shp, Ev.endCtx c shp ∈ es) ∧ ¬ (∃ shp, Ev.endCtx c shp ∈ es') := by
           by_cases hc : c = 0 ∧ n = 0
           · obtain ⟨rfl, rfl⟩ := hc
@@ -373,7 +378,7 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
         · rw [hcourseEmpty detX hincX c n es hc1 hc,
             hcourseEmpty detX hincX c n es' hc2 hc]
           exact Or.inl ⟨[], rfl⟩
-    · refine ⟨detSwap, ⟨Equiv.injective _, ?_⟩, ?_⟩
+    · refine ⟨detSwap, ⟨Equiv.injective _, ?_⟩, det_keys (by simp only [true_or, or_true]), ?_⟩
       · intro c vs vs' hv1 hv2
         rw [hviewX c n vs hv1, hviewY c n vs' hv2]
         by_cases hc : c = 0 ∧ n = 0
@@ -383,7 +388,7 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
             List.append_nil]⟩
         · rw [if_neg hc, if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
-      · intro c es es' hc1 hc2
+      · intro c _ es es' hc1 hc2
         have hnoEnd : ¬ (∃ shp, Ev.endCtx c shp ∈ es) ∧ ¬ (∃ shp, Ev.endCtx c shp ∈ es') := by
           by_cases hc : c = 0 ∧ n = 0
           · obtain ⟨rfl, rfl⟩ := hc
@@ -407,7 +412,7 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
         · rw [hcourseEmpty detX hincX c n es hc1 hc,
             hcourseEmpty detY hincY c n es' hc2 hc]
           exact Or.inl ⟨[], rfl⟩
-    · refine ⟨detSwap, ⟨Equiv.injective _, ?_⟩, ?_⟩
+    · refine ⟨detSwap, ⟨Equiv.injective _, ?_⟩, det_keys (by simp only [true_or, or_true]), ?_⟩
       · intro c vs vs' hv1 hv2
         rw [hviewY c n vs hv1, hviewX c n vs' hv2]
         by_cases hc : c = 0 ∧ n = 0
@@ -417,7 +422,7 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
             List.append_nil]⟩
         · rw [if_neg hc, if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
-      · intro c es es' hc1 hc2
+      · intro c _ es es' hc1 hc2
         have hnoEnd : ¬ (∃ shp, Ev.endCtx c shp ∈ es) ∧ ¬ (∃ shp, Ev.endCtx c shp ∈ es') := by
           by_cases hc : c = 0 ∧ n = 0
           · obtain ⟨rfl, rfl⟩ := hc
@@ -441,7 +446,7 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
         · rw [hcourseEmpty detY hincY c n es hc1 hc,
             hcourseEmpty detX hincX c n es' hc2 hc]
           exact Or.inl ⟨[], rfl⟩
-    · refine ⟨id, ⟨Function.injective_id, ?_⟩, ?_⟩
+    · refine ⟨id, ⟨Function.injective_id, ?_⟩, det_keys (by simp only [true_or, or_true]), ?_⟩
       · intro c vs vs' hv1 hv2
         rw [hviewY c n vs hv1, hviewY c n vs' hv2]
         by_cases hc : c = 0 ∧ n = 0
@@ -450,7 +455,7 @@ theorem determinism_satisfiable : ∃ (x y : Execution) (θ : Nat → Nat),
             Option.map_none, detAllocB_untimed, detAllocB_renamed_id, List.append_nil]⟩
         · rw [if_neg hc]
           exact Or.inl ⟨[], List.append_nil _⟩
-      · intro c es es' hc1 hc2
+      · intro c _ es es' hc1 hc2
         have hnoEnd : ¬ (∃ shp, Ev.endCtx c shp ∈ es) ∧ ¬ (∃ shp, Ev.endCtx c shp ∈ es') := by
           by_cases hc : c = 0 ∧ n = 0
           · obtain ⟨rfl, rfl⟩ := hc

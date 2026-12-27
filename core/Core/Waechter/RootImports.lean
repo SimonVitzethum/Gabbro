@@ -120,5 +120,13 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Events
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.Varied
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.OldB
 public import Core.Lang.M0a.Proofs.NonVacuous.Race.Breaks
+public import Core.Lang.M0a.Proofs.NonVacuous.Race.Keys
+public import Core.Lang.M0a.Proofs.NonVacuous.Race.Party
+public import Core.Trusted.Proofs.Platform.S.Whole.ToldKeys
+public import Core.Trusted.Proofs.Platform.S.Whole.ToldBase
+public import Core.Trusted.Proofs.Platform.S.Whole.Apart.Stop
+public import Core.Trusted.Proofs.Platform.S.Whole.Apart.Ticket
+public import Core.Trusted.Proofs.Platform.S.Whole.Apart.Look
+public import Core.Trusted.Proofs.Platform.S.Whole.Apart.Hidden
 public import Core.Lang.M0a.Proofs.NonVacuous.Buffered.Text
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.All

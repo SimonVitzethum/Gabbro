@@ -336,7 +336,7 @@ def sRunList (tr : S.STrace) (img : S.SImage) (hw : S.SHw) (s : S.SState) : List
 def sImageList (img : S.SImage) (os : S.Os) (hw : S.SHw) : List Prop :=
   [∀ ℓ, S.Secure img os hw ℓ false, ∀ ℓ, S.Secure img os hw ℓ true,
    ∀ ℓ, S.ProbSecure img os { hw with freeTold := img.reveals } ℓ,
-   S.ProbGuaranteesS img os hw, S.Deterministic img os hw, S.SeqConsistent img os hw, S.Portable img os hw,
+   S.ProbGuaranteesS img os hw, S.Deterministic img os os hw hw, S.SeqConsistent img os hw, S.Portable img os hw,
    S.Progresses img os hw, S.SharesKept img os hw, S.Continues img os hw, S.RefinesIdealS img os hw, S.EffectsFaithful
      img os hw,
    S.FaultsMasked img os hw]

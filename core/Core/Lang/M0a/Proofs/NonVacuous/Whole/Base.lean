@@ -20,15 +20,16 @@ open Gabbro.Core
 def WRefuted (j : Nat) : Prop := ∃ p os hw, ¬ stage.accepts p ∧ WellFormedText p ∧ stage.hwOkS p hw ∧
   S.OsOk (stage.scontract p) os ∧ ¬ (sImageList (stage.simage p) os hw).getD j True
 
-theorem whole_list {img : S.SImage} {c : S.OsContract} {os : S.Os} {hw : S.SHw} (K : S.ImageKept img c hw)
-    (ho : S.OsOk c os) (j : Nat) (hf : j < 3 → hw.faults = false) : (sImageList img os hw).getD j True := by
+theorem whole_list {img : S.SImage} {c : S.OsContract} {os : S.Os} {hw : S.SHw} {hwOk : S.SHw → Prop}
+    (K : S.ImageKept img c hwOk hw) (hh : hwOk hw) (ho : S.OsOk c os) (j : Nat) (hf : j < 3 → hw.faults = false) :
+        (sImageList img os hw).getD j True := by
   obtain ⟨-, h1, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := K.2 os ho
   match j with
   | 0 => exact fun ℓ => (h1 (hf (by omega)) ℓ).1
   | 1 => exact fun ℓ => (h1 (hf (by omega)) ℓ).2.1
   | 2 => exact fun ℓ => (h1 (hf (by omega)) ℓ).2.2
   | 3 => exact h3
-  | 4 => exact h4
+  | 4 => exact h4 os hw ho hh
   | 5 => exact h5
   | 6 => exact h6
   | 7 => exact h7
@@ -46,7 +47,7 @@ theorem WRefuted.of_not {p : String} (hw : S.SHw) {j : Nat} (h1 : WellFormedText
   refine ⟨p, textHost p, hw, fun ha => hn ?_, h1, h2, host_ok stage p, hn⟩
   have M := goal_machineS stage (fun _ => rfl) stage_srules stage_ownMemory stage_lockMemory
     (goal_system stage (fun _ => rfl) stage_srules stage_ownMemory)
-  exact whole_list ((M.1 p ha).2 hw h2) (host_ok stage p) j hf
+  exact whole_list ((M.1 p ha).2 hw h2) h2 (host_ok stage p) j hf
 
 /-- The instruction changes memory, or will. -/
 def storing : S.SInstr → Bool

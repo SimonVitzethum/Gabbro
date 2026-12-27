@@ -78,7 +78,8 @@ theorem ExecutionOfFrom.late (h : ExecutionOfFrom code hw outside device clearan
       h3, h4⟩⟩⟩
   have hu0 : z.ua0 = x.ua0 := h'.2.1.trans h.2.1.symm
   have hi0 : z.img0 = x.img0 := h'.1.trans h.1.symm
-  have F : Forks x z x := ⟨hE, ⟨Nat.le_refl _, rfl, fun _ _ => rfl, fun _ _ _ _ => ⟨.rfl, .rfl⟩⟩, hW', hW, hhz, hhx, hi0.symm, hu0.symm, hR.symm⟩
+  have F : Forks x z x := ⟨hE, ⟨Nat.le_refl _, rfl, fun _ _ => rfl, fun _ _ _ _ => ⟨.rfl, .rfl⟩⟩, hW', hW, hhz, hhx,
+    hi0.symm, hu0.symm, hR.symm⟩
   have G : Forks x z (x.snoc 0 (.access k { ev with value := v, rf := some w } none d)) :=
     ⟨hE, snoc_extends hhx, hW', snoc_wellFormed hW hhx ha.ctx_eq.1 ha.ctx_eq.2, hhz, rfl, hi0.symm, hu0.symm, hR.symm⟩
   have P := snoc_peers hW hhx ha hs ht hd
@@ -111,11 +112,13 @@ theorem ExecutionOfFrom.late (h : ExecutionOfFrom code hw outside device clearan
     · exact hpw.1.imp_of_mem fun {p q} _ hq h3 => (F.below.hb _ _ (hlt q hq)).mpr h3
   refine h.addsOf hs hd ho ha ht ?_ (fun h => absurd rfl h) ?_ he ?_
   · exact runtime_snoc hW hhx h.2.2.2.2.1 hs (.inl rfl) (Nat.zero_le _) hup (Locks.free hlk 0 x.size)
-      (fun i c l _ h => by cases hlk _ _ h) ha ht (fun _ h => by cases h) (fun _ _ h => by cases h) fun _ h => by cases h
+      (fun i c l _ h => by cases hlk _ _ h) ha ht (fun _ h => by cases h) (fun _ _ h => by cases h)
+      fun _ h => by cases h
   · intro _ _ _ _ _ _ h3
     rcases h3 with ⟨_, _, _, _, h3, _⟩ | ⟨_, _, _, h3, _⟩ | ⟨_, _, _, h3, _⟩ <;>
       cases snoc_last.symm.trans h3
-  · refine Thread.other_word T (fun _ => rfl) hr hk hp ?_ (fun _ h => by cases h; exact hlt') (fun p hp => ⟨hlt p hp, ?_⟩)
+  · refine Thread.other_word T (fun _ => rfl) hr hk hp ?_ (fun _ h => by cases h; exact hlt')
+      (fun p hp => ⟨hlt p hp, ?_⟩)
       (h2 ho)
     · obtain ⟨a, b, c', d', h3, -, -, h4⟩ := hv
       exact .inl ⟨a, b, c', d', (snoc_event hlt').trans h3, h4.symm⟩
