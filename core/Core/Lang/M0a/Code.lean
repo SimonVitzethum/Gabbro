@@ -158,8 +158,8 @@ inductive HLine where
   | channel (n p l : Nat)
   | sends (c : Nat) (chs : List Nat)
   | asks (c : Nat) (qs : List Nat)
-  /-- A declaration of a thin form. -/
-  | more (d : DeclLine) (h : declOn d = true)
+  /-- Any declaration the printer of the core writes. -/
+  | more (d : DeclLine) (h : DeclPrintable d)
 
 /-- The declaration a line of the header is. -/
 def HLine.toDecl : HLine → DeclLine
@@ -174,12 +174,8 @@ def HLine.toDecl : HLine → DeclLine
   | .asks c qs => .asks c qs
   | .more d _ => d
 
-/-- The word and the numbers of a declaration of a thin form that has its rules. -/
-def moreParts : DeclLine → List Char × List Nat
-  | .entry c l n => ("entry".toList, c :: l :: if n = 1 then [] else [n])
-  | _ => ([], [])
-
-/-- The word after `declare` in a line of the header, and its numbers. -/
+/-- The word after `declare` in a line of the header, and its numbers; a declaration the printer writes
+    has none here. -/
 def HLine.parts : HLine → List Char × List Nat
   | .domain c d => ("domain".toList, [c, d])
   | .level d n => ("level".toList, [d, n])
@@ -190,10 +186,12 @@ def HLine.parts : HLine → List Char × List Nat
   | .channel n p l => ("channel".toList, [n, p, l])
   | .sends c chs => ("sends".toList, c :: chs)
   | .asks c qs => ("asks".toList, c :: qs)
-  | .more d _ => moreParts d
+  | .more _ _ => ([], [])
 
 /-- The words of a line of the header. -/
-def HLine.words (l : HLine) : List (List Char) := "declare".toList :: l.parts.1 :: l.parts.2.map decimal
+def HLine.words : HLine → List (List Char)
+  | .more d _ => printDeclWords d
+  | l => "declare".toList :: l.parts.1 :: l.parts.2.map decimal
 
 /-- The text of a header and the code after it. -/
 def coreText (h : List HLine) (k : KCode) : String :=

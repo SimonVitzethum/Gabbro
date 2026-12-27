@@ -103,7 +103,8 @@ theorem times_le_sum {α : Type} {f : α → Nat} {n : Nat} (h : ∀ x, n ≤ f 
 /-- A line of the header has more characters than its first word. -/
 theorem header_chars (l : HLine) : 8 ≤ (joinWords l.words).length := by
   have h1 : "declare".toList.length = 7 := rfl
-  rw [HLine.words, joinWords, List.length_append, h1]
+  obtain ⟨a, ws, he⟩ := head_words l
+  rw [he, joinWords, List.length_append, h1]
   exact Nat.add_le_add_left (Nat.succ_le_succ (Nat.zero_le _)) 7
 
 theorem Prog.crew_header (p : Prog) : 3 * p.crew.length ≤ p.headLines.length := by

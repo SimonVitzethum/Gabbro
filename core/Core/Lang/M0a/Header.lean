@@ -59,7 +59,7 @@ def headerLines (limit parties : Nat) (links : List Nat) (questions : List Nat) 
     [.sends 0 ((List.range links.length).map (· + 1)), .asks 0 questions]
 
 /-- The line of the header that says where the code of context `c` begins, if the stage has it. -/
-def entryLine (c l : Nat) : List HLine := if h : declOn (.entry c l) = true then [.more (.entry c l) h] else []
+def entryLine (c l : Nat) : List HLine := if declOn (.entry c l) = true then [.more (.entry c l) trivial] else []
 
 /-- The lines of a header for the contexts from `c` on whose code begins at the lines `es`: each belongs to domain 0
     and uses the same channels and questions as the entry. -/

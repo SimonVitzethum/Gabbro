@@ -172,7 +172,10 @@ theorem KLine.text_short : ∀ l : KLine, l.text.length + 1 ≤ l.room
     case stop => omega
 
 /-- Room for a line of the header. -/
-def HLine.room (l : HLine) : Nat := 20 + (l.parts.2.map (· + 2)).sum
+def HLine.room : HLine → Nat
+  | .more (.entry c l n) _ => 20 + (c + 2 + (l + 2 + if n = 1 then 0 else n + 2))
+  | .more d _ => ((printDeclWords d).map fun w => w.length + 1).sum + 1
+  | l => 20 + (l.parts.2.map (· + 2)).sum
 
 theorem numbers_short : ∀ ns : List Nat,
     ((ns.map decimal).map fun w => w.length + 1).sum ≤ (ns.map (· + 2)).sum
@@ -183,20 +186,28 @@ theorem numbers_short : ∀ ns : List Nat,
     simp only [List.map_cons, List.sum_cons]
     omega
 
-theorem HLine.kind_short (l : HLine) : l.parts.1.length ≤ 8 := by
-  cases l with
-  | more d h => obtain ⟨c, l, n, rfl⟩ := decl_ruled h; exact Nat.le_of_ble_eq_true rfl
-  | _ => exact Nat.le_of_ble_eq_true rfl
-
 theorem HLine.text_short (l : HLine) : (joinWords l.words).length + 1 ≤ l.room := by
   have h1 := joinWords_short l.words
-  have h2 := numbers_short l.parts.2
-  have h3 := l.kind_short
   have h4 : "declare".toList.length = 7 := rfl
-  rw [HLine.room]
-  generalize (joinWords l.words).length = N at h1 ⊢
-  simp only [HLine.words, List.map_cons, List.sum_cons, h4] at h1
-  omega
+  have fixed : ∀ {w : List Char} {ns : List Nat}, w.length ≤ 8 →
+      ((("declare".toList :: w :: ns.map decimal).map fun w => w.length + 1).sum) + 1 ≤ 20 + (ns.map (· + 2)).sum := by
+    intro w ns h3
+    have h2 := numbers_short ns
+    simp only [List.map_cons, List.sum_cons, h4]
+    omega
+  cases l with
+  | more d hd =>
+    cases d
+    case entry c l n =>
+      have h2 := numWord_short c; have h3 := numWord_short l; have h5 := numWord_short n
+      have h6 : "entry".toList.length = 5 := rfl
+      refine Nat.le_trans (Nat.succ_le_succ h1) ?_
+      show (("declare".toList :: declWordsOf (.entry c l n)).map fun w => w.length + 1).sum + 1 ≤
+        20 + (c + 2 + (l + 2 + if n = 1 then 0 else n + 2))
+      simp only [declWordsOf]
+      split <;> simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h4, h6] <;> omega
+    all_goals exact Nat.succ_le_succ h1
+  | _ => exact Nat.le_trans (Nat.succ_le_succ h1) (fixed (Nat.le_of_ble_eq_true rfl))
 
 theorem sum_short {α : Type} {f g : α → Nat} (h : ∀ a, f a ≤ g a) : ∀ l : List α, (l.map f).sum ≤ (l.map g).sum
   | [] => Nat.le_refl _
