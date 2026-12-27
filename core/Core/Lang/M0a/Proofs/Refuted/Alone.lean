@@ -248,10 +248,11 @@ theorem brokenB_1 : BrokenB 1 := brokenB_blind fun h => by
   exact Nat.not_lt_zero _ h1
 
 theorem brokenB_2 : BrokenB 2 := brokenB_blind fun h => by
-  rcases h.1 0 _ 0 _ rfl ⟨rfl, rfl⟩ with h1 | ⟨_, ⟨_, _, _, _, h1, _⟩, _⟩
+  rcases h.1 0 _ 0 _ rfl ⟨rfl, rfl⟩ with h1 | ⟨_, ⟨_, _, _, _, h1, _⟩, _⟩ | ⟨h1, _⟩
   · exact alone_holds h1.1
   · obtain ⟨-, h2⟩ := alone_at h1
     cases h2
+  · cases h1
 
 theorem brokenB_26 : BrokenB 26 := brokenB_blind fun h => by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, h1, _⟩ := h.1 0 _ _ _ _ rfl
