@@ -358,6 +358,7 @@ fn gather_domains(cx: &mut Cx) {
         // allocator fold away and the clamp of the current domain is
         // constant 0 (speed8 point 1c).
         cx.globals.push(format!("@gab_ndomains = internal constant i64 {n}"));
+        cx.globals.push(format!("@gab_any_secret = internal constant i64 {}", if doms.iter().any(|d| d.1) { 1 } else { 0 }));
         // `ready` bytes of each domain stand in the image in `.bss`
         // (point 0b): a zeroinitializer there takes no room in the file,
         // the loader maps it with the program, and the start code
@@ -388,6 +389,12 @@ fn build_cx(s: Sem, p: Prog, proved_checks: std::collections::HashSet<(String, i
     let bases: HashSet<String> = files.iter().map(|f| base(f)).collect();
     let mut cx = Cx::new(p, s, Opts {
         no_facts: std::env::var("GAB_NO_FACTS").is_ok(),
+        no_memory: std::env::var("GAB_NO_MEMORY").is_ok(),
+        no_noundef: std::env::var("GAB_NO_NOUNDEF").is_ok(),
+        no_range: std::env::var("GAB_NO_RANGE").is_ok(),
+        no_invariant: std::env::var("GAB_NO_INVARIANT").is_ok(),
+        no_alias_scope: std::env::var("GAB_NO_ALIAS_SCOPE").is_ok(),
+        no_loop_meta: std::env::var("GAB_NO_LOOP_META").is_ok(),
         check: cli.check,
         unchecked: cli.unchecked,
         target: cli.target,
@@ -799,7 +806,68 @@ fn assemble(cx: &mut Cx, mode: Mode, test_list: &[usize], stacked: bool) -> Stri
     } else {
         cx.fns.iter().filter(|i| cx.has_costs(i.decl)).map(|i| i.name.clone()).collect()
     };
-    if cx.is_ptx() { mark_facts(&text, &willret) } else { mark_facts(&mark_alwaysinline_bounded(&text), &willret) }
+    // `memory(argmem: ...)` per program function from its proven uses
+    // (speed10 point 2): the transitive use set names reads and writes
+    // by place ("" stands for self), so a function whose set touches
+    // no argument pointee for writing may be marked read-only over
+    // argmem, and one touching none at all none. Only the argmem
+    // component is stated; other locations keep the default, so
+    // allocation and globals stay unrestricted. PTX gets none (its
+    // text is not host IR). GAB_MUTATE_MEMORY flips the first
+    // argmem:read to argmem:none (the mutation must show in bench
+    // outputs; the attr itself carries no trap).
+    let memmap: std::collections::HashMap<String, String> = if cx.opts.unchecked || cx.opts.no_facts || cx.opts.no_memory || cx.is_ptx() {
+        std::collections::HashMap::new()
+    } else {
+        let mutate = std::env::var_os("GAB_MUTATE_MEMORY").is_some();
+        let mut done = false;
+        let mut m: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+        let infos: Vec<super::cx::FnInfo> = cx.fns.clone();
+        for info in infos.iter() {
+            // Out-pointer functions store through %out.result/%out.failed
+            // (argmem) by construction, and those places are not in the
+            // parameter names the use sets are matched against; stating
+            // any argmem restriction for them would be a wrong fact.
+            if super::func::reg_result_lt(cx, info).is_none() {
+                continue;
+            }
+            let uses = cx.effects_of(info.decl);
+            let pnames: Vec<&str> = info.params.iter().map(|(n, _)| n.as_str()).collect();
+            let on_arg = |p: &str| -> bool {
+                p.is_empty() || p == "self" || p.starts_with("self.") || p.starts_with("self[") || pnames.iter().any(|n| *n == p || p.starts_with(&format!("{n}.")) || p.starts_with(&format!("{n}[")))
+            };
+            // A function that also touches a place behind no parameter
+            // (a static, a global) may not be stated over argmem at all:
+            // the attr would license loads of that state to move across
+            // writes that reach it through other routes (sched tick_total).
+            if uses.iter().any(|(_w, p)| !p.is_empty() && !on_arg(p)) {
+                continue;
+            }
+            let read_arg = uses.iter().any(|(w, p)| &**w == "read" && on_arg(p));
+            let write_arg = uses.iter().any(|(w, p)| matches!(&**w, "write" | "lock" | "shared") && on_arg(p));
+            let attr = if write_arg {
+                None
+            } else if read_arg {
+                if mutate && !done {
+                    done = true;
+                    Some("memory(argmem: none)".to_string())
+                } else {
+                    Some("memory(argmem: read)".to_string())
+                }
+            } else if info.params.iter().all(|(_, t)| { let abi = super::func::abi_param_type(cx, t).unwrap_or_default(); abi.starts_with('i') || abi.starts_with("double") || abi.starts_with("float") }) {
+                // No pointer parameters: argmem is vacuous for the
+                // scalars, so none is exact whatever else the body does.
+                Some("memory(argmem: none)".to_string())
+            } else {
+                None
+            };
+            if let Some(a) = attr {
+                m.insert(info.name.clone(), a);
+            }
+        }
+        m
+    };
+    if cx.is_ptx() { mark_facts(&text, &willret, &memmap, &[]) } else { mark_facts(&mark_alwaysinline_bounded(&text), &willret, &memmap, &cx.loop_trips) }
 }
 
 /// Point-0 facts (speed9 note): attributes the checker/emitter knows hold,
@@ -811,7 +879,10 @@ fn assemble(cx: &mut Cx, mode: Mode, test_list: &[usize], stacked: bool) -> Stri
 /// `willreturn mustprogress` on the defines named in `willret`: their
 /// declarations state a `costs` clause the checker proved termination
 /// against (Cx::has_costs, lead-r53 facts harvest).
-fn mark_facts(text: &str, willret: &std::collections::HashSet<String>) -> String {
+/// `memory(argmem: ...)` on the defines named in `memmap` (speed10
+/// point 2): their proven use sets (Cx::effects_of) touch no argument
+/// pointee for writing, or for reading either.
+fn mark_facts(text: &str, willret: &std::collections::HashSet<String>, memmap: &std::collections::HashMap<String, String>, trips: &[(u32, i128)]) -> String {
     if std::env::var("GAB_NO_FACTS").is_ok() {
         return text.to_string();
     }
@@ -831,6 +902,15 @@ fn mark_facts(text: &str, willret: &std::collections::HashSet<String>) -> String
                     }
                 }
             }
+            if !memmap.is_empty() && !l.contains("memory(") {
+                if let Some(at) = l.find('@') {
+                    let name: String = l[at + 1..].chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '.').collect();
+                    if let Some(a) = memmap.get(&name) {
+                        add.push_str(" ");
+                        add.push_str(a);
+                    }
+                }
+            }
             if !add.is_empty() {
                 add.push(' ');
                 if let Some(pos) = l.rfind('{') {
@@ -846,7 +926,7 @@ fn mark_facts(text: &str, willret: &std::collections::HashSet<String>) -> String
     }
     // Resolve the cold-branch tokens of FnCtx::cbr to branch_weights nodes
     // with fresh numbers (above every metadata id already in the text).
-    if out.contains("!gabcold") {
+    let mut out = if out.contains("!gabcold") {
         let mut max_id = 0u32;
         for line in out.lines() {
             let t = line.trim_start();
@@ -860,15 +940,116 @@ fn mark_facts(text: &str, willret: &std::collections::HashSet<String>) -> String
             }
         }
         let (c1, c2) = (max_id + 1, max_id + 2);
-        let mut out = out.replace("!gabcold1", &format!("!{c1}")).replace("!gabcold2", &format!("!{c2}"));
-        out.push_str(&format!("!{c1} = !{{!\"branch_weights\", i32 1, i32 999}}\n"));
-        out.push_str(&format!("!{c2} = !{{!\"branch_weights\", i32 999, i32 1}}\n"));
-        out
+        let mut o = out.replace("!gabcold1", &format!("!{c1}")).replace("!gabcold2", &format!("!{c2}"));
+        o.push_str(&format!("!{c1} = !{{!\"branch_weights\", i32 1, i32 999}}\n"));
+        o.push_str(&format!("!{c2} = !{{!\"branch_weights\", i32 999, i32 1}}\n"));
+        o
     } else {
         out
+    };
+    // Resolve loop trip tokens (speed10 point 2), descending index so
+    // `!gabloop1` cannot prefix-match `!gabloop10`.
+    if !trips.is_empty() && out.contains("!gabloop") {
+        let mut max_id = 0u32;
+        for line in out.lines() {
+            let t = line.trim_start();
+            if let Some(rest) = t.strip_prefix('!') {
+                let num: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+                if let Ok(v) = num.parse::<u32>() {
+                    if rest[num.len()..].starts_with(" =") {
+                        max_id = max_id.max(v);
+                    }
+                }
+            }
+        }
+        let mut sorted: Vec<(u32, i128)> = trips.to_vec();
+        sorted.sort_by(|a, b| b.0.cmp(&a.0));
+        let mut defs = String::new();
+        for (idx, trip) in sorted {
+            max_id += 1;
+            let lid = max_id;
+            max_id += 1;
+            let tid = max_id;
+            out = out.replace(&format!("!gabloop{idx}\n"), &format!("!{lid}\n"));
+            defs.push_str(&format!("!{lid} = !{{!{tid}}}\n!{tid} = !{{!\"llvm.loop.trip.count\", i64 {trip}}}\n"));
+        }
+        out.push_str(&defs);
     }
+    // Resolve invariant.load and alias scope tokens (speed10 point 2).
+    // Forms verified against opt -passes=verify (llvm-19):
+    //   !invariant.load !N        with !N = !{!"invariant.load"}
+    //   !alias.scope !{!S}        with !S = !{!S, !D}, !D = !{!"domain"}
+    //   !noalias !{!S, ...}
+    if out.contains("!gabinv") || out.contains("!gabsc") {
+        let mut max_id = 0u32;
+        for line in out.lines() {
+            let t = line.trim_start();
+            if let Some(rest) = t.strip_prefix('!') {
+                let num: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+                if let Ok(v) = num.parse::<u32>() {
+                    if rest[num.len()..].starts_with(" =") {
+                        max_id = max_id.max(v);
+                    }
+                }
+            }
+        }
+        let mut defs = String::new();
+        if out.contains("!gabinv") {
+            max_id += 1;
+            let inv = max_id;
+            out = out.replace("!gabinv", &format!("!{inv}"));
+            defs.push_str(&format!("!{inv} = !{{!\"invariant.load\"}}\n"));
+        }
+        if out.contains("!gabsc") {
+            // Collect every (scope, domain) token in the text.
+            let mut pairs: Vec<(u32, u32)> = vec![];
+            let bytes = out.as_bytes();
+            let mut i = 0;
+            while i + 6 < bytes.len() {
+                if &bytes[i..i + 6] == b"!gabsc" {
+                    let mut j = i + 6;
+                    let mut sc = String::new();
+                    while j < bytes.len() && bytes[j].is_ascii_digit() {
+                        sc.push(bytes[j] as char);
+                        j += 1;
+                    }
+                    if j < bytes.len() && bytes[j] == b'_' {
+                        j += 1;
+                        let mut dom = String::new();
+                        while j < bytes.len() && bytes[j].is_ascii_digit() {
+                            dom.push(bytes[j] as char);
+                            j += 1;
+                        }
+                        if let (Ok(a), Ok(b)) = (sc.parse::<u32>(), dom.parse::<u32>()) {
+                            if !pairs.contains(&(a, b)) {
+                                pairs.push((a, b));
+                            }
+                        }
+                        i = j;
+                        continue;
+                    }
+                }
+                i += 1;
+            }
+            pairs.sort_by(|a, b| b.0.cmp(&a.0).then(b.1.cmp(&a.1)));
+            let mut dom_ids: std::collections::HashMap<u32, u32> = std::collections::HashMap::new();
+            for &(sc, dom) in &pairs {
+                let dom_id = *dom_ids.entry(dom).or_insert_with(|| {
+                    max_id += 1;
+                    let d = max_id;
+                    defs.push_str(&format!("!{d} = !{{!\"domain\"}}\n"));
+                    d
+                });
+                max_id += 1;
+                let sid = max_id;
+                out = out.replace(&format!("!gabsc{sc}_{dom}"), &format!("!{sid}"));
+                defs.push_str(&format!("!{sid} = !{{!{sid}, !{dom_id}}}\n"));
+            }
+        }
+        out.push_str(&defs);
+    }
+    out
 }
-
 fn kernel_wrapper(cx: &mut Cx, info: &FnInfo, meta_id: usize) -> (String, String) {
     let wname = format!("gab_kernel_{}", info.name);
     let mut params: Vec<String> = vec![];

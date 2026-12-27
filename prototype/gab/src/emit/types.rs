@@ -585,6 +585,34 @@ pub fn const_of(p: &Prog, s: &str) -> Option<i128> {
 
 /// Can nobody write behind a `&` to this type? Only what is known to be plain says yes: numbers, arrays, borrows and owners (the pointer
 /// itself), and records, layouts and unions of these. An atomic, a lock, a cell or a type of the language inside says no.
+/// Whether `t` is a declared function type (`type Op = fn(..)`, a
+/// bodyless fn declaration standing as a type, or a function name used
+/// as a type): by the language (SYNTAX 7.5) a value of such a type
+/// carries no names around it, so it travels as the single code
+/// pointer, 8 bytes. The bare `function` type of an argument closure
+/// (which may capture) is not this type and keeps the pair.
+/// (speed10 point 3)
+pub fn declared_fn_ty(p: &Prog, t: &Ty) -> bool {
+    let t = plain(t);
+    match &*t {
+        Tk::X(k, _) => &**k == "fn",
+        Tk::C(s) => &**s != "function" && !s.starts_with("literal_") && p.decls_all().iter().any(|d| &*d.name == &**s && &*d.kind == "fn"),
+        Tk::N(_, _, Some(di), _) => {
+            let d = p.d(*di);
+            // A parameterized fn-type alias (`type Turn[A, B] = fn(..)`) is a
+            // bound for generic parameters (SYNTAX 7.5, function as argument):
+            // values formed for it are the closure's own type, captures and
+            // all. Only a closed alias is a declared fn type.
+            (&*d.kind == "fn" && d.body.is_none() && d.sig.is_some())
+                || (&*d.kind == "type"
+                    && d.fields.is_empty()
+                    && d.gens.is_empty()
+                    && p.decls_all().iter().any(|x| &*x.kind == "fn" && &*x.name == &*d.name && x.m == d.m && x.sig.is_some()))
+        }
+        _ => false,
+    }
+}
+
 pub fn still(p: &Prog, t: &Ty, depth: usize) -> bool {
     let t = plain(t);
     let all = |xs: &mut dyn Iterator<Item = Ty>| { let mut ok = true; for x in xs { ok = ok && still(p, &x, depth + 1); } ok };
@@ -757,6 +785,19 @@ pub fn size_align(p: &Prog, t: &Ty, depth: usize) -> Option<(u64, u64)> {
                 } else if &*decl.kind == "interface" {
                     (16, 8)
                 } else if &*decl.kind == "type" {
+                    // A parameterized fn-type alias is a generic bound: its
+                    // values are the closure pair (16, 8), as in llty.
+                    if !decl.gens.is_empty() {
+                        if let Some(inner) = &decl.ty {
+                            let inner = subst_field(p, *di, inner, a);
+                            let ip = plain(&inner);
+                            let fn_inner = matches!(&*ip, Tk::X(k, _) if &**k == "fn")
+                                || matches!(&*ip, Tk::C(s) if &**s != "function" && !s.starts_with("literal_") && p.decls_all().iter().any(|x| &*x.name == &**s && &*x.kind == "fn"));
+                            if fn_inner {
+                                return Some((16, 8));
+                            }
+                        }
+                    }
                     // A type alias stands for its type (`type Apply = fn(..)` is
                     // the {ptr, ptr} pair), as in llty; without this arm every
                     // record holding an aliased fn has no size and its copies
@@ -769,7 +810,7 @@ pub fn size_align(p: &Prog, t: &Ty, depth: usize) -> Option<(u64, u64)> {
                         None => {
                             let has_stub = p.decls_all().iter().any(|x| &*x.kind == "fn" && &*x.name == &*decl.name && x.m == decl.m && x.sig.is_some());
                             if has_stub {
-                                (16, 8)
+                                (8, 8)
                             } else {
                                 return None;
                             }
@@ -813,14 +854,18 @@ pub fn size_align(p: &Prog, t: &Ty, depth: usize) -> Option<(u64, u64)> {
         Tk::Lit => (8, 8),
         Tk::Any => (8, 8),
         Tk::C(s) => {
-            // A function type standing by its declaration's name travels as {ptr, ptr}.
-            if &**s == "function" || p.decls_all().iter().any(|d| &*d.name == &**s && &*d.kind == "fn") {
+            // The bare `function` (a may-capture argument closure) is the
+            // pair; a declared fn type standing by its name is one pointer.
+            if &**s == "function" || s.starts_with("literal_") {
                 return Some((16, 8));
+            }
+            if p.decls_all().iter().any(|d| &*d.name == &**s && &*d.kind == "fn") {
+                return Some((8, 8));
             }
             let v = const_of(p, s)?;
             (16, 8).max((0, v as u64))
         }
-        Tk::X(k, s) if &**k == "fn" => (16, 8),
+        Tk::X(k, s) if &**k == "fn" => (8, 8),
         _ => return None,
     })
 }

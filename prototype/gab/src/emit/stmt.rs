@@ -646,7 +646,7 @@ pub fn bind_value(f: &mut FnCtx, b: &Bd, ty: &Ty, v: String) -> R<()> {
                 f.bind_var(n, Binding { ty: ty.clone(), place: v });
                 return Ok(());
             }
-            let fn_pair = f.cx.llty(&plain(ty)).map_or(false, |l| l == "{ ptr, ptr }");
+            let fn_pair = f.cx.llty(&plain(ty)).map_or(false, |l| l == "{ ptr, ptr }") || declared_fn_ty(&f.cx.p, ty);
             if (is_storage(ty) || lock_kind(ty).is_some() || atomic_inner(ty).is_some()) && !fn_pair {
                 // `v` is the storage itself; a local that aliases it is right for a move we own,
                 // but a let copies: make our own storage and copy. A function-pair
@@ -1571,6 +1571,31 @@ fn loop_for_fields(f: &mut FnCtx, _s: &S, l: &Loop, src: &crate::vc::prog::Ex) -
     })())
 }
 
+/// Whether a loop body can leave the loop early (a break or return
+/// statement anywhere inside, including let/assign else blocks and
+/// nested loops): exact trip metadata is then not the range size.
+fn blk_has_exit(b: &Blk) -> bool {
+    b.iter().any(stmt_has_exit)
+}
+fn end_has_exit(e: &End) -> bool {
+    match e {
+        End::Block(_, b) => blk_has_exit(b),
+        _ => false,
+    }
+}
+fn stmt_has_exit(s: &S) -> bool {
+    match &s.k {
+        Sk::Break(_) | Sk::Return(..) => true,
+        Sk::Let(_, _, _, end) | Sk::Assign(_, _, _, end) | Sk::Expr(_, end) => end_has_exit(end),
+        Sk::Defer(b, _) | Sk::Block(b) => blk_has_exit(b),
+        Sk::If(_, a, b) | Sk::When(_, a, b) => blk_has_exit(a) || b.as_ref().map_or(false, blk_has_exit),
+        Sk::Match(_, arms) => arms.iter().any(|(_, b)| blk_has_exit(b)),
+        Sk::With(_, a, b) => blk_has_exit(a) || b.as_ref().map_or(false, blk_has_exit),
+        Sk::Loop(l2) => blk_has_exit(&l2.b) || l2.e.as_ref().map_or(false, blk_has_exit),
+        Sk::Continue(_) | Sk::Assert(_) => false,
+    }
+}
+
 fn loop_for(f: &mut FnCtx, _s: &S, l: &Loop) -> R<()> {
     let src = l.src.clone().ok_or_else(|| notr("for source", _s.l))?;
     if let Some(r) = loop_for_fields(f, _s, l, &src) {
@@ -1579,6 +1604,8 @@ fn loop_for(f: &mut FnCtx, _s: &S, l: &Loop) -> R<()> {
     // Evaluate the source once.
     let counter = f.alloca(&Arc::new(Tk::N("i64".into(), vec![], None, None)), false)?;
     f.emit(format!("store i64 0, ptr {counter}"));
+    let mut range_inclusive = false;
+    let mut range_lits: Option<(i128, i128)> = None;
     enum Src {
         Range(String, String, bool),
         Iter(Val, String, Ty, bool),
@@ -1588,6 +1615,10 @@ fn loop_for(f: &mut FnCtx, _s: &S, l: &Loop) -> R<()> {
         let bv = value(f, b)?;
         let lo = as_i64(f, &av)?;
         let hi0 = as_i64(f, &bv)?;
+        range_inclusive = &**op != "..<";
+        if let (Ok(ln), Ok(hn)) = (lo.trim().parse::<i128>(), hi0.trim().parse::<i128>()) {
+            range_lits = Some((ln, hn));
+        }
         let hi = if &**op == "..<" { hi0 } else { f.ins(&format!("add i64 {hi0}, 1")) };
         Src::Range(lo, hi, l.down)
     } else {
@@ -1602,6 +1633,24 @@ fn loop_for(f: &mut FnCtx, _s: &S, l: &Loop) -> R<()> {
         let each = l.each.clone().map(|x| f.subst(&x)).unwrap_or_else(|| v.ty.clone());
         let borrow_each = matches!(&*plain(&each), Tk::R(..));
         Src::Iter(v, String::new(), each, borrow_each)
+    };
+    // Exact trip count (speed10 point 2) where the range bounds are
+    // literals and the body cannot leave early: the back edge below
+    // carries it as loop metadata.
+    let trip_tok: Option<u32> = {
+        let on = !f.cx.opts.unchecked && !f.cx.opts.no_facts && !f.cx.opts.no_loop_meta && !f.cx.is_ptx();
+        if on && !blk_has_exit(&l.b) {
+            range_lits.and_then(|(ln, hn)| {
+                let trip = (hn - ln).abs() + if range_inclusive { 1 } else { 0 };
+                if trip > 0 && trip <= i64::MAX as i128 {
+                    Some(f.cx.next_loop_trip(trip))
+                } else {
+                    None
+                }
+            })
+        } else {
+            None
+        }
     };
     let head = f.new_bb("forhead");
     let body_bb = f.new_bb("forbody");
@@ -1731,7 +1780,10 @@ fn loop_for(f: &mut FnCtx, _s: &S, l: &Loop) -> R<()> {
         f.ins(&format!("add i64 {cur2}, 1"))
     };
     f.emit(format!("store i64 {nxt}, ptr {counter}"));
-    f.br(&head);
+    match trip_tok {
+        Some(tok) => f.br_loop(&head, tok),
+        None => f.br(&head),
+    }
     f.pop_scope();
     if let Some(eb) = &else_bb {
         f.start_bb(eb);

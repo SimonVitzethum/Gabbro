@@ -51,28 +51,37 @@ pub fn load_value(f: &mut FnCtx, t: &Ty, place: &str) -> R<String> {
     let orig = t.clone();
     let t = plain(t);
     // A function value travels as the {ptr, ptr} pair itself, never as storage.
-    let fn_pair = f.cx.llty(&t).map_or(false, |l| l == "{ ptr, ptr }");
+    let fn_pair = f.cx.llty(&t).map_or(false, |l| l == "{ ptr, ptr }") || declared_fn_ty(&f.cx.p, &t);
     if (is_storage(&t) || lock_kind(&t).is_some() || atomic_inner(&t).is_some()) && !fn_pair {
         return Ok(place.to_string());
     }
     shadow_access(f, &t, place, false);
     let lt = f.cx.llty(&t)?;
-    let v = f.ins(&format!("load {lt}, ptr {place}"));
+    let meta = f.access_meta(place, true);
+    let v = f.ins(&format!("load {lt}, ptr {place}{meta}"));
+    f.track_derived(place, &v.clone());
     Ok(stored_adjust(f, &orig, v, false))
 }
 
 pub fn store_value(f: &mut FnCtx, t: &Ty, place: &str, v: &str) {
     let orig = t.clone();
     let t = plain(t);
-    let fn_pair = f.cx.llty(&t).map_or(false, |l| l == "{ ptr, ptr }");
+    let fn_pair = f.cx.llty(&t).map_or(false, |l| l == "{ ptr, ptr }") || declared_fn_ty(&f.cx.p, &t);
     if (is_storage(&t) || lock_kind(&t).is_some() || atomic_inner(&t).is_some()) && !fn_pair {
         f.copy_mem(&t, place, v);
         return;
     }
+    if f.inv_places.contains(v) {
+        f.inv_places.insert(place.to_string());
+    }
+    if let Some(sd) = f.mut_places.get(v).copied() {
+        f.mut_places.insert(place.to_string(), sd);
+    }
     shadow_access(f, &t, place, true);
     if let Ok(lt) = f.cx.llty(&t) {
         let v = stored_adjust(f, &orig, v.to_string(), true);
-        f.emit(format!("store {lt} {v}, ptr {place}"));
+        let meta = f.access_meta(place, false);
+        f.emit(format!("store {lt} {v}, ptr {place}{meta}"));
     }
 }
 
@@ -110,7 +119,8 @@ pub fn slice_of(f: &mut FnCtx, v: &Val, line: i64) -> R<(Ty, String, String)> {
             // travels as the slice value itself and must not be loaded again
             // (that was the `load %gab.slice, ptr %v` through a slice value).
             if is_slice_like(&plain(y)) {
-                let loaded = f.ins(&format!("load %gab.slice, ptr {}", v.v));
+                let loaded = f.ins(&format!("load %gab.slice, ptr {}{}", v.v, f.access_meta(&v.v.clone(), true)));
+                f.track_derived(&v.v.clone(), &loaded.clone());
                 return slice_of(f, &Val::new(plain(y), loaded), line);
             }
         }
@@ -119,6 +129,7 @@ pub fn slice_of(f: &mut FnCtx, v: &Val, line: i64) -> R<(Ty, String, String)> {
         Tk::S(x) => {
             let p = f.ins(&format!("extractvalue %gab.slice {}, 0", v.v));
             let n = f.ins(&format!("extractvalue %gab.slice {}, 1", v.v));
+            f.track_derived(&v.v.clone(), &p.clone());
             Ok((x.clone(), p, n))
         }
         Tk::R(_, x) => {
@@ -213,7 +224,10 @@ pub fn field_place_of(f: &mut FnCtx, base_ty: &Ty, base_place: &str, name: &str)
     } else {
         base_place.to_string()
     };
-    Ok(f.ins(&format!("getelementptr {lt}, ptr {ptr}, i64 0, i32 {idx}")))
+    f.track_derived(base_place, &ptr);
+    let p = f.ins(&format!("getelementptr {lt}, ptr {ptr}, i64 0, i32 {idx}"));
+    f.track_derived(&ptr, &p);
+    Ok(p)
 }
 
 pub fn field_place_of_value(f: &mut FnCtx, v: &Val, name: &str, line: i64) -> R<(Ty, String)> {
@@ -230,6 +244,7 @@ pub fn field_place_of_value(f: &mut FnCtx, v: &Val, name: &str, line: i64) -> R<
         let fty = fs[idx].1.clone();
         let lt = f.cx.llty(&bt)?;
         let p = f.ins(&format!("getelementptr {lt}, ptr {}, i64 0, i32 {idx}", v.v));
+        f.track_derived(&v.v.clone(), &p.clone());
         return Ok((fty, p));
     }
     let bt = {
@@ -309,10 +324,14 @@ pub fn field_place_of_value(f: &mut FnCtx, v: &Val, name: &str, line: i64) -> R<
     // A byte-exact layout: the field stands at its written offset (by raw field position).
     if let Some(offsets) = layout_offsets(&f.cx.p, &bt) {
         let p = f.ins(&format!("getelementptr i8, ptr {base_ptr}, i64 {}", offsets[raw_idx]));
+        f.track_derived(&v.v.clone(), &base_ptr.clone());
+        f.track_derived(&base_ptr.clone(), &p.clone());
         return Ok((fty, p));
     }
     let lt = f.cx.llty(&bt)?;
     let p = f.ins(&format!("getelementptr {lt}, ptr {base_ptr}, i64 0, i32 {idx}"));
+    f.track_derived(&v.v.clone(), &base_ptr.clone());
+    f.track_derived(&base_ptr.clone(), &p.clone());
     Ok((fty, p))
 }
 
@@ -333,6 +352,7 @@ pub fn elem_place(f: &mut FnCtx, base: &Val, idxv: &str, line: i64) -> R<(Ty, St
         let elt = f.cx.llty(&et)?;
         f.ins(&format!("getelementptr{ib} {elt}, ptr {ptr}, i64 {idxv}"))
     };
+    f.track_derived(&ptr.clone(), &p.clone());
     Ok((et, p))
 }
 

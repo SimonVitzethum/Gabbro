@@ -184,25 +184,95 @@ fn param_attrs(cx: &mut Cx, t: &Ty) -> String {
     }
 }
 
+/// The proved range of an integer parameter (speed10 point 2): the
+/// checker's entry facts for the parameter's name (`Cx::int_range`),
+/// as (low, high, bits) with high inclusive, only where LLVM's
+/// unsigned range attribute can state the interval exactly: a proved
+/// low of zero or more (an unsigned type's implied zero counts), and
+/// a high below the type's full unsigned span. An open high stays
+/// open. Returns None where no exact statement can be made.
+pub fn param_range(cx: &Cx, decl: usize, name: &str, t: &Ty, abi: &str) -> Option<(i128, Option<i128>, u32)> {
+    let bits: u32 = abi.strip_prefix('i')?.parse().ok()?;
+    if bits <= 1 || bits > 128 {
+        return None;
+    }
+    let pt = plain(t);
+    let tn = ntype(&pt);
+    let unsigned = tn == "usize" || (tn.starts_with('u') && tn[1..].chars().all(|c| c.is_ascii_digit()) && tn.len() > 1);
+    let signed = tn == "isize" || (tn.starts_with('i') && tn[1..].chars().all(|c| c.is_ascii_digit()) && tn.len() > 1);
+    if !unsigned && !signed {
+        return None;
+    }
+    let (lo_f, hi_f) = cx.int_range(decl, name);
+    let lo: i128 = match lo_f {
+        Some(l) => l.max(0),
+        None => {
+            if unsigned {
+                0
+            } else {
+                return None;
+            }
+        }
+    };
+    if lo < 0 {
+        return None;
+    }
+    let hi: Option<i128> = match hi_f {
+        Some(h) => {
+            if h < lo {
+                return None;
+            }
+            // A high at or past the full unsigned span states nothing
+            // beyond the type; leave the end open instead.
+            let full = if bits >= 128 { None } else { Some((1i128 << bits) - 1) };
+            match full {
+                Some(f) if h >= f => None,
+                _ => Some(h),
+            }
+        }
+        None => None,
+    };
+    Some((lo, hi, bits))
+}
+
+/// `range(iN lo, hi)` attribute text for `param_range`, high exclusive.
+fn param_range_attr(lo: i128, hi: Option<i128>, bits: u32) -> String {
+    match hi {
+        Some(h) => format!("range(i{} {}, {})", bits, lo, h + 1),
+        None => format!("range(i{} {}, -1)", bits, lo),
+    }
+}
+
 pub fn fn_sig_text(cx: &mut Cx, info: &FnInfo) -> R<String> {
+    // Speed10 point-2 classes: noundef and range on parameters. Off in
+    // unchecked builds (no proofs behind them) and per-class toggles.
+    let facts_on = !cx.opts.unchecked && !cx.opts.no_facts;
+    let nd = if facts_on && !cx.opts.no_noundef { "noundef " } else { "" };
+    let range_on = facts_on && !cx.opts.no_range;
     let mut parts: Vec<String> = vec![];
     if reg_result_lt(cx, info).is_none() {
         let (rsz, ral) = size_align(&cx.p, &plain(&info.result), 0).map(|(s, a)| (s.max(1), a.max(1))).unwrap_or((8, 8));
         let na = if cx.opts.no_facts { "" } else { "noalias " };
         let al = if cx.opts.no_facts { String::new() } else { format!(" align {ral}") };
-        parts.push(format!("ptr {na}nonnull dereferenceable({rsz}){al} %out.result"));
-        parts.push(format!("ptr {na}nonnull dereferenceable(1) align 1 %out.failed"));
+        parts.push(format!("ptr {nd}{na}nonnull dereferenceable({rsz}){al} %out.result"));
+        parts.push(format!("ptr {nd}{na}nonnull dereferenceable(1) align 1 %out.failed"));
         if let Some(et) = &info.error {
             let (esz, eal) = size_align(&cx.p, &plain(et), 0).map(|(s, a)| (s.max(1), a.max(1))).unwrap_or((8, 8));
             let eal = if cx.opts.no_facts { String::new() } else { format!(" align {eal}") };
-            parts.push(format!("ptr {na}nonnull dereferenceable({esz}){eal} %out.error"));
+            parts.push(format!("ptr {nd}{na}nonnull dereferenceable({esz}){eal} %out.error"));
         }
     }
-    for (i, (_, t)) in info.params.iter().enumerate() {
-        parts.push(format!("{}{} %a{}", abi_param_type(cx, t)?, param_attrs(cx, t), i));
+    for (i, (pname, t)) in info.params.iter().enumerate() {
+        let abi = abi_param_type(cx, t)?;
+        let rg = if range_on {
+            param_range(cx, info.decl, pname, t, &abi).map(|(lo, hi, bits)| format!(" {}", param_range_attr(lo, hi, bits))).unwrap_or_default()
+        } else {
+            String::new()
+        };
+        parts.push(format!("{} {nd}{}{} %a{}", abi, rg, param_attrs(cx, t), i));
     }
     if info.env_ty.is_some() {
-        parts.push("ptr %env".into());
+        parts.push(format!("ptr {nd}%env"));
     }
     Ok(parts.join(", "))
 }
@@ -562,6 +632,12 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
         frame_bytes: 0,
         captures: vec![],
         field_index: HashMap::new(),
+        inv_places: std::collections::HashSet::new(),
+        mut_places: HashMap::new(),
+        fn_scopes: vec![],
+        fn_dom: None,
+        mutate_inv: std::env::var_os("GAB_MUTATE_INVARIANT").is_some(),
+        mutate_alias: std::env::var_os("GAB_MUTATE_ALIAS").is_some(),
     };
     if let Some(body) = &decl.body {
         let ok = pending_lets(&f, body);
@@ -623,6 +699,67 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
                     let rem = f.ins(&format!("and i64 {ia}, {}", al - 1));
                     let ok = f.ins(&format!("icmp eq i64 {rem}, 0"));
                     f.check_trap(&ok, decl.line, "param align");
+                }
+            }
+        }
+        // The range fact of fn_sig_text, as a trap under --check: a
+        // deliberately wrong bound (GAB_MUTATE_RANGE) must be caught
+        // here. The trap compares unsigned: every emitted range has
+        // a proved low of zero or more, so a value below the low (in
+        // the type's own signed reading) is huge unsigned and fails
+        // the high test or the low test as it should.
+        if f.cx.opts.check && !f.cx.opts.unchecked && !f.cx.opts.no_facts && !f.cx.opts.no_range {
+            let abi = abi_param_type(f.cx, &t).unwrap_or_default();
+            if let Some((lo, hi, bits)) = param_range(f.cx, info.decl, n, &t, &abi) {
+                let (lo_t, hi_t) = if std::env::var_os("GAB_MUTATE_RANGE").is_some() {
+                    match hi {
+                        Some(h) if h > lo => (lo, Some(h - 1)),
+                        _ => match lo.checked_add(1) {
+                            Some(l1) => (l1, hi),
+                            None => (lo, hi.map(|h| h - 1)),
+                        },
+                    }
+                } else {
+                    (lo, hi)
+                };
+                let ge = f.ins(&format!("icmp uge i{} {}, {}", bits, arg, lo_t));
+                let ok0 = match hi_t {
+                    Some(h) => {
+                        let le = f.ins(&format!("icmp ule i{} {}, {}", bits, arg, h));
+                        f.ins(&format!("and i1 {}, {}", ge, le))
+                    }
+                    None => ge,
+                };
+                f.check_trap(&ok0, decl.line, "param range");
+            }
+        }
+        // Fact roots (speed10 point 2): a plain `&` parameter whose
+        // pointee nobody can write behind (`still`) roots invariant
+        // places; a `&mut` parameter roots an alias scope. Tracking
+        // follows field places from the binding place onward.
+        if !f.cx.opts.unchecked && !f.cx.is_ptx() {
+            if let Tk::R(mode, inner) = &*t {
+                if !mode.contains("shared") {
+                    if mode.contains("mut") {
+                        let dom = match f.fn_dom {
+                            Some(d) => d,
+                            None => {
+                                let d = f.cx.next_alias_dom();
+                                f.fn_dom = Some(d);
+                                d
+                            }
+                        };
+                        let sc = f.cx.next_alias_scope();
+                        f.fn_scopes.push(sc);
+                        f.mut_places.insert(place.clone(), (sc, dom));
+                    } else if !mode.contains("out") && super::types::still(&f.cx.p, inner, 0) && std::env::var_os("GAB_INVARIANT_PARAMS").is_some() {
+                        // Opt-in only: invariant.load on a parameter place is
+                        // unsound once the containing function is inlined into
+                        // a caller that writes the object (LLVM hoists the
+                        // load above the caller's writes; btree1m read its
+                        // keys before inserting them). See the fix commit.
+                        f.inv_places.insert(place.clone());
+                    }
                 }
             }
         }

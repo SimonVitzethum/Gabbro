@@ -686,7 +686,7 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         | ("bus", "at") | ("bus", "open")
         | ("device_part", "write") | ("loans", "batch") | ("space", "create")
         | ("user", "run") | ("deadline", "plus")
-        | ("time", "between") | ("Access", "is_write") | ("Access", "address")
+        | ("Access", "is_write") | ("Access", "address")
         | ("Access", "value") | ("Access", "complete_write") | ("Access", "complete_read")
         | ("Access", "reject") | ("published", "get") | ("published", "empty")
         | ("published", "cursor") | ("link", "send") | ("link", "receive")
@@ -698,6 +698,27 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
         | ("window", "join") | ("space", "free") | ("retired", "reclaim_later")
         | ("cursor", "advance") | ("writer", "new") | ("own", "free_all")
         | ("bits", "add_words") | ("bits", "sub_words") => stub_op(f, e, c, ty),
+        ("time", "between") => {
+            // `between(a, b)` is b - a in nanoseconds, zero where b is not
+            // after a (SYNTAX.md, gabbro/time.gab); both instants are the
+            // clock readings `time.now` returned.
+            let av = value(f, &c.a[0].1)?;
+            let aslot = temp(f, &plain(&av.ty))?;
+            store_value(f, &plain(&av.ty), &aslot, &av.v);
+            let a_ns = f.ins(&format!("load i64, ptr {aslot}"));
+            let bv = value(f, &c.a[1].1)?;
+            let bslot = temp(f, &plain(&bv.ty))?;
+            store_value(f, &plain(&bv.ty), &bslot, &bv.v);
+            let b_ns = f.ins(&format!("load i64, ptr {bslot}"));
+            let diff = f.ins(&format!("sub i64 {b_ns}, {a_ns}"));
+            let neg = f.ins(&format!("icmp slt i64 {diff}, 0"));
+            let r = f.ins(&format!("select i1 {neg}, i64 0, i64 {diff}"));
+            let slot2 = temp(f, &plain(&ty))?;
+            let lt = f.cx.llty(&plain(&ty))?;
+            let fp = f.ins(&format!("getelementptr {lt}, ptr {slot2}, i64 0, i32 0"));
+            f.emit(format!("store i64 {r}, ptr {fp}"));
+            Ok(ok_wrap(ty.clone(), slot2))
+        }
         ("bits", "add_carry") => bits_carry(f, e, c, ty, true),
         ("bits", "sub_borrow") => bits_carry(f, e, c, ty, false),
         ("power", "off") => exec_never(f, e, c, ty),
@@ -812,9 +833,7 @@ pub fn runtime_op(f: &mut FnCtx, e: &Ex, c: &Call, di: usize, ty: &Ty) -> R<Val>
                 _ => "ugt",
             };
             if is_float(&ntype(&at)) {
-                let fp = if name.as_str() == "min" { "olt" } else { "ogt" };
-                let cond = f.ins(&format!("fcmp {fp} {lt} {}, {}", a.v, b.v));
-                let r = f.ins(&format!("select i1 {cond}, {lt} {}, {lt} {}", a.v, b.v));
+                let r = float_least(f, name.as_str() == "min", &lt, &a.v, &b.v);
                 return Ok(ok_wrap(ty.clone(), r));
             }
             // In a clause an operand may stand in mathematical i128; compare there.
@@ -5018,19 +5037,45 @@ fn float_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
         }
         "min" | "max" => {
             let y = value(f, &c.a[if c.recv.is_some() { 0 } else { 1 }].1)?;
-            let pred = if name == "min" { "olt" } else { "ogt" };
-            let cond = f.ins(&format!("fcmp {pred} {lt} {}, {}", x.v, y.v));
-            let xy = if name == "min" { (x.v.clone(), y.v.clone()) } else { (x.v.clone(), y.v.clone()) };
-            let _ = xy;
-            if name == "min" {
-                f.ins(&format!("select i1 {cond}, {lt} {}, {lt} {}", x.v, y.v))
-            } else {
-                f.ins(&format!("select i1 {cond}, {lt} {}, {lt} {}", x.v, y.v))
-            }
+            float_least(f, name == "min", &lt, &x.v, &y.v)
         }
         _ => return Err(notr(&format!("float {name}"), e.l)),
     };
     Ok(ok_wrap(ty.clone(), r))
+}
+
+/// The smaller (`least`) or the larger of two floats as section 4 says it: the other
+/// operand where one is a NaN, and `-0.0` below `0.0`. The device has the instruction.
+fn float_least(f: &mut FnCtx, least: bool, lt: &str, a: &str, b: &str) -> String {
+    let device = match lt {
+        "float" => Some("f"),
+        "double" => Some("d"),
+        _ => None,
+    };
+    let (name, native) = match (f.cx.is_ptx(), device) {
+        (true, Some(w)) => (format!("llvm.nvvm.{}.{w}", if least { "fmin" } else { "fmax" }), true),
+        _ => {
+            let suffix = match lt {
+                "half" => "f16",
+                "bfloat" => "bf16",
+                "float" => "f32",
+                "double" => "f64",
+                other => other,
+            };
+            (format!("llvm.{}.{suffix}", if least { "minimum" } else { "maximum" }), false)
+        }
+    };
+    if f.cx.global_seen.insert(name.clone()) {
+        f.cx.helpers.push(format!("declare {lt} @{name}({lt}, {lt})"));
+    }
+    let r = f.ins(&format!("call {lt} @{name}({lt} {a}, {lt} {b})"));
+    if native {
+        return r;
+    }
+    let nan_a = f.ins(&format!("fcmp uno {lt} {a}, {a}"));
+    let r = f.ins(&format!("select i1 {nan_a}, {lt} {b}, {lt} {r}"));
+    let nan_b = f.ins(&format!("fcmp uno {lt} {b}, {b}"));
+    f.ins(&format!("select i1 {nan_b}, {lt} {a}, {lt} {r}"))
 }
 
 /// Syntax error on purpose placeholder removed at build repair.
@@ -5380,14 +5425,26 @@ pub fn closure_value(f: &mut FnCtx, e: &Ex, ty: &Ty) -> R<Val> {
         tys.push(b.ty.clone());
         vals.push((b.ty.clone(), v));
     }
-    let env_ty = Arc::new(Tk::Tup(tys.iter().map(|t| ("".into(), t.clone())).collect()));
-    let (sz, _) = size_align(&f.cx.p, &env_ty, 0).unwrap_or((8, 8));
-    let env = f.ins(&format!("call ptr @gab_alloc(i64 {})", sz.max(1)));
-    let lt = f.cx.llty(&env_ty)?;
-    for (i, (t, v)) in vals.iter().enumerate() {
-        let fp = f.ins(&format!("getelementptr {lt}, ptr {env}, i64 0, i32 {i}"));
-        store_value(f, t, &fp, v);
+    // Point 3: a declared fn type never has captures (SYNTAX 7.5); the
+    // value is the single code pointer and no environment is built.
+    // A capture reaching one here is refused, never silently dropped.
+    let declared = declared_fn_ty(&f.cx.p, ty);
+    if declared && !vals.is_empty() {
+        return Err(notr(&format!("captures into a declared fn type: {}", free.join(", ")), e.l));
     }
+    let env_ty = Arc::new(Tk::Tup(tys.iter().map(|t| ("".into(), t.clone())).collect()));
+    let env = if declared {
+        "null".to_string()
+    } else {
+        let (sz, _) = size_align(&f.cx.p, &env_ty, 0).unwrap_or((8, 8));
+        let env = f.ins(&format!("call ptr @gab_alloc(i64 {})", sz.max(1)));
+        let lt = f.cx.llty(&env_ty)?;
+        for (i, (t, v)) in vals.iter().enumerate() {
+            let fp = f.ins(&format!("getelementptr {lt}, ptr {env}, i64 0, i32 {i}"));
+            store_value(f, t, &fp, v);
+        }
+        env
+    };
     let mut bind: Bind = Bind::new();
     for ((gn, _), a) in f.cx.p.d(entry).gens.iter().zip(targs(&t).iter()) {
         bind.insert(gn.to_string(), f.subst(a));
@@ -5397,6 +5454,9 @@ pub fn closure_value(f: &mut FnCtx, e: &Ex, ty: &Ty) -> R<Val> {
         return Err(notr("closure instance", e.l));
     }
     let name = f.cx.fns[ii].name.clone();
+    if declared {
+        return Ok(Val::new(ty.clone(), format!("@{name}")));
+    }
     let s1 = f.ins(&format!("insertvalue {{ ptr, ptr }} undef, ptr @{name}, 0"));
     let s2 = f.ins(&format!("insertvalue {{ ptr, ptr }} {s1}, ptr {env}, 1"));
     Ok(Val::new(ty.clone(), s2))
@@ -6901,9 +6961,12 @@ fn matrix_mma_cell(f: &mut FnCtx, e: &Ex, aplace: &str, aty: &Ty, elt: &str, ele
     let avc = convert_val(f, Val::new(elem.clone(), av), celem, e.l)?;
     let bvc = convert_val(f, Val::new(belem.clone(), bv), celem, e.l)?;
     // Exact multiply_add is the fused step of SYNTAX 19.5 (fma(a, b, total)
-    // per k in order); multiply_add_approx keeps mul and add separate here
-    // (any order is allowed there, and the emitter never contracts).
-    let sum = if exact && is_float(&ntype(&plain(celem))) {
+    // per k in order). multiply_add_approx carries @error(products: 1)
+    // (SYNTAX 6.3): the fused step rounds once, so its distance from the
+    // exact sum is no larger than the separate mul and add, and 6.3 lets a
+    // product that only goes into a sum be one instruction; on the device
+    // the approx step is fused too. Integers keep mul and add separate.
+    let sum = if (exact || f.cx.is_ptx()) && is_float(&ntype(&plain(celem))) {
         f.ins(&format!("call {celt} @llvm.fma.{celt}({celt} {}, {celt} {}, {celt} {})", avc.v, bvc.v, cvv))
     } else {
         let prod = f.ins(&format!("fmul {celt} {}, {}", avc.v, bvc.v));
@@ -7254,9 +7317,7 @@ fn combine_values(f: &mut FnCtx, elem: &Ty, mode: &str, a: &str, b: &str) -> R<S
         "xor" => super::bin::scalar_bin(f, &e, "^", a, b, elem, elem, 0)?.v,
         "min" | "max" => {
             if is_float(&ntype(&et)) {
-                let pred = if mode == "min" { "olt" } else { "ogt" };
-                let cond = f.ins(&format!("fcmp {pred} {lt} {a}, {b}"));
-                f.ins(&format!("select i1 {cond}, {lt} {a}, {lt} {b}"))
+                float_least(f, mode == "min", &lt, a, b)
             } else {
                 let signed = ntype(&et).starts_with('i');
                 let pred = match (mode, signed) {
@@ -7523,8 +7584,13 @@ fn group_fold(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, subgroup: bool) -> R<Val
     let sp = f.ins(&format!("getelementptr i8, ptr {buf}, i64 {off}"));
     f.emit(format!("store {elt} {}, ptr {sp}", xv.v));
     collective_barrier(f, subgroup);
-    let fp = f.ins(&format!("extractvalue {{ ptr, ptr }} {}, 0", combine_v.v));
-    let env = f.ins(&format!("extractvalue {{ ptr, ptr }} {}, 1", combine_v.v));
+    let (fp, env) = if declared_fn_ty(&f.cx.p, &combine_v.ty) {
+        (combine_v.v.clone(), "null".to_string())
+    } else {
+        let fp = f.ins(&format!("extractvalue {{ ptr, ptr }} {}, 0", combine_v.v));
+        let env = f.ins(&format!("extractvalue {{ ptr, ptr }} {}, 1", combine_v.v));
+        (fp, env)
+    };
     // Pairwise tree in lane order, as `add` puts its numbers together (SYNTAX
     // 19.1): the combine function need not be associative, so the tree shape is
     // part of the meaning. Lane zero runs it; everyone reads buf[start] after.

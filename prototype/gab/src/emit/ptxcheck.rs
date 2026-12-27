@@ -322,7 +322,7 @@ fn opcode_operands(opcode: &str) -> Option<(usize, usize)> {
         | "frnd" | "popc" | "clz" | "brev" | "nanosleep" | "isspacep" | "elect" | "not" => (2, 2),
         "add" | "sub" | "addc" | "subc" | "mul" | "div" | "rem" | "and" | "or" | "xor" | "shl" | "shr" | "min"
         | "max" | "setp" | "copysign" => (3, 3),
-        "fma" | "selp" | "mad" | "bfe" => (4, 4),
+        "fma" | "selp" | "mad" | "bfe" | "shf" => (4, 4),
         "ld" | "st" => (2, 3),
         "atom" => (2, 3),
         "red" => (2, 2),

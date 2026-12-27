@@ -28,6 +28,13 @@ pub enum LaneOrder {
 pub struct Opts {
     /// Suppress the point-0 fact attributes (measurement baseline).
     pub no_facts: bool,
+    /// Suppress one speed10 point-2 fact class (measured alone).
+    pub no_memory: bool,
+    pub no_noundef: bool,
+    pub no_range: bool,
+    pub no_invariant: bool,
+    pub no_alias_scope: bool,
+    pub no_loop_meta: bool,
     pub check: bool,
     pub unchecked: bool,
     pub target: Target,
@@ -114,6 +121,15 @@ pub struct Cx {
     /// binding names whose checked type holds a labelled value (13.1). The
     /// converted program strips `secret`, so erasure reads the labels here.
     pub labelled: HashMap<usize, HashSet<String>>,
+    /// Loop trip-count tokens (speed10 point 2): (token index, exact
+    /// trip count) for `!gabloop<index>` branch metadata emitted at
+    /// counted loop back edges; resolved to metadata nodes in
+    /// driver::mark_facts like the cold-branch tokens.
+    pub loop_trips: Vec<(u32, i128)>,
+    /// Alias-scope token counters (speed10 point 2), resolved to
+    /// metadata nodes in driver::mark_facts.
+    pub alias_scope_next: u32,
+    pub alias_dom_next: u32,
 }
 
 /// What the checker hands the emitter from its passes, harvested where the
@@ -383,11 +399,33 @@ impl Cx {
             proved_checks: Default::default(),
             facts_at: HashMap::new(),
             facts_decl: HashMap::new(),
+            loop_trips: vec![],
+            alias_scope_next: 0,
+            alias_dom_next: 0,
         }
     }
 
     pub fn is_ptx(&self) -> bool {
         self.opts.target == Target::Ptx
+    }
+
+    /// Register an exact loop trip count; returns its token index.
+    pub fn next_loop_trip(&mut self, trip: i128) -> u32 {
+        let idx = self.loop_trips.len() as u32;
+        self.loop_trips.push((idx, trip));
+        idx
+    }
+
+    pub fn next_alias_scope(&mut self) -> u32 {
+        let v = self.alias_scope_next;
+        self.alias_scope_next += 1;
+        v
+    }
+
+    pub fn next_alias_dom(&mut self) -> u32 {
+        let v = self.alias_dom_next;
+        self.alias_dom_next += 1;
+        v
     }
 
     /// Does this binding hold a labelled value (13.1)? The converted type
@@ -606,6 +644,18 @@ pub struct FnCtx<'a> {
     pub captures: Vec<(String, Ty, String)>,
     /// Field places of an unrolled `fields::[S]()` loop, by the Field slot: the field index.
     pub field_index: HashMap<String, usize>,
+    /// Places derived from a plain `&` parameter whose pointee nobody
+    /// can write behind (`still`), by SSA place string (speed10).
+    pub inv_places: std::collections::HashSet<String>,
+    /// Places derived from a `&mut` parameter: place -> (scope, domain)
+    /// token indices.
+    pub mut_places: HashMap<String, (u32, u32)>,
+    /// This function's alias scopes and its domain token.
+    pub fn_scopes: Vec<u32>,
+    pub fn_dom: Option<u32>,
+    /// Deliberately wrong facts (mutations), from the environment.
+    pub mutate_inv: bool,
+    pub mutate_alias: bool,
     /// The recursion measure slot of this function (`decreases`) and the caller's
     /// measure saved at entry, to restore on every exit.
     pub measure_slot: Option<String>,
@@ -744,6 +794,12 @@ impl<'a> FnCtx<'a> {
             frame_bytes: 0,
             captures: vec![],
             field_index: HashMap::new(),
+            inv_places: std::collections::HashSet::new(),
+            mut_places: HashMap::new(),
+            fn_scopes: vec![],
+            fn_dom: None,
+            mutate_inv: std::env::var_os("GAB_MUTATE_INVARIANT").is_some(),
+            mutate_alias: std::env::var_os("GAB_MUTATE_ALIAS").is_some(),
         }
     }
 }
@@ -915,6 +971,49 @@ impl<'a> FnCtx<'a> {
         self.emit(format!("br label %{target}"));
         self.cur_bb = target.to_string();
         self.dead = false;
+    }
+    /// Back edge with loop metadata (speed10 point 2): the token is
+    /// resolved to an `!llvm.loop` node in driver::mark_facts.
+    pub fn br_loop(&mut self, target: &str, tok: u32) {
+        self.emit(format!("br label %{target}, !llvm.loop !gabloop{tok}"));
+        self.cur_bb = target.to_string();
+        self.dead = false;
+    }
+
+    /// Carry invariant/alias provenance from a base place to a derived
+    /// place (a loaded pointer or a field GEP), by SSA place string.
+    pub fn track_derived(&mut self, from: &str, to: &str) {
+        if from != to && self.inv_places.contains(from) {
+            self.inv_places.insert(to.to_string());
+        }
+        if let Some(sd) = self.mut_places.get(from).copied() {
+            self.mut_places.entry(to.to_string()).or_insert(sd);
+        }
+    }
+
+    /// Access metadata suffix for a load/store at `place`: invariant.load
+    /// where the place derives from a still `&` root, alias scopes where
+    /// it derives from a `&mut` root (speed10 point 2). Empty in
+    /// unchecked and PTX builds.
+    pub fn access_meta(&self, place: &str, load: bool) -> String {
+        if self.cx.opts.unchecked || self.cx.opts.no_facts || self.cx.is_ptx() {
+            return String::new();
+        }
+        let mut s = String::new();
+        if load && !self.cx.opts.no_invariant && (self.inv_places.contains(place) || (self.mutate_inv && self.mut_places.contains_key(place))) {
+            s.push_str(", !invariant.load !gabinv");
+        }
+        if !self.cx.opts.no_alias_scope {
+            if let Some(&(sc, dom)) = self.mut_places.get(place) {
+                let sc_eff = if self.mutate_alias { self.fn_scopes.first().copied().unwrap_or(sc) } else { sc };
+                s.push_str(&format!(", !alias.scope !{{!gabsc{sc_eff}_{dom}}}"));
+                let others: Vec<String> = self.fn_scopes.iter().filter(|&&o| o != sc_eff).map(|o| format!("!gabsc{o}_{dom}")).collect();
+                if !others.is_empty() {
+                    s.push_str(&format!(", !noalias !{{{}}}", others.join(", ")));
+                }
+            }
+        }
+        s
     }
     pub fn start_bb(&mut self, label: &str) {
         if self.entry_end == 0 && self.cur_bb == "entry" && label != "entry" {

@@ -15,8 +15,14 @@ impl Cx {
                 return Err(notr(&format!("generic type {n}"), 0));
             }
             Tk::C(s) => {
-                if &**s == "function" || self.p.decls_all().iter().any(|d| &*d.name == &**s && &*d.kind == "fn") {
+                // The bare `function` and a closure literal's instance type
+                // (`literal_7_0`, which may capture) are the pair; a declared
+                // fn type standing by its fn name is one code pointer.
+                if &**s == "function" || s.starts_with("literal_") {
                     "{ ptr, ptr }".into()
+                } else if self.p.decls_all().iter().any(|d| &*d.name == &**s && &*d.kind == "fn") {
+                    // A declared fn type by name: one code pointer (point 3).
+                    "ptr".into()
                 } else {
                     "i64".into()
                 }
@@ -43,7 +49,7 @@ impl Cx {
                 }
             }
             Tk::X(k, s) => match &**k {
-                "fn" => "{ ptr, ptr }".into(),
+                "fn" => "ptr".into(),
                 "ctor" | "mod" | "type" | "plat" | "case" => {
                     let _ = s;
                     "ptr".into()
@@ -210,15 +216,21 @@ impl Cx {
         let decl = self.p.d(di).clone_decl();
         let plain_t = plain(t);
         let args = targs(&plain_t);
-        // A bodyless fn declaration is a function type: it travels as the pair.
+        // A bodyless fn declaration is a function type: it travels as the
+        // single code pointer (no captures, SYNTAX 7.5; speed10 point 3).
         if &*decl.kind == "fn" && self.p.d(di).body.is_none() && self.p.d(di).sig.is_some() {
-            return Ok("{ ptr, ptr }".into());
+            return Ok("ptr".into());
         }
         // A function type alias (`type Step = fn(x: u32) -> u32`) carries its
         // signature on a bodyless fn declaration of the same name: it travels
-        // as the {function, environment} pair, not as an empty record.
+        // as the single code pointer, not as an empty record (point 3).
         if &*decl.kind == "type" && decl.fields.is_empty() {
             let has_stub = self.p.decls_all().iter().any(|d| &*d.kind == "fn" && &*d.name == decl.name.as_str() && d.m == self.p.d(di).m && d.sig.is_some());
+            if has_stub && self.p.d(di).gens.is_empty() {
+                return Ok("ptr".into());
+            }
+            // A parameterized fn-type alias (a generic bound such as `Turn`)
+            // stands for the closure's own {ptr, ptr} pair, as before point 3.
             if has_stub {
                 return Ok("{ ptr, ptr }".into());
             }

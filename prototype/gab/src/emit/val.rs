@@ -424,6 +424,7 @@ fn id_value(f: &mut FnCtx, e: &Ex, name: &str, ty: &Ty) -> R<Val> {
     super::call::materialize(f, name)?;
     if let Some(b) = f.lookup(name) {
         let v = load_value(f, &b.ty, &b.place)?;
+        f.track_derived(&b.place.clone(), &v.clone());
         return Ok(Val::new(b.ty.clone(), v));
     }
     if matches!(name, "lane" | "group" | "grid" | "subgroup") {

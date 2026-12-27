@@ -64,19 +64,31 @@ declare i32 @sysinfo(ptr)
 ; erased; a reused block is erased on allocation when dirty (never for
 ; `gab_alloc_raw`, the `unwritten` path), and a secret domain's block is
 ; erased on free, so its dirty bit clears there. Small blocks ride
-; per-thread lists per domain and class in front of the pool, with a
-; count beside each head; a thread refills its list with a run of 32
-; blocks taken from the pool under its lock (from the pool's own small
-; list or carved whole from the bump offset), spills the whole list
-; back at 64, and a thread that ends splices its lists back. The domain
-; charge moves with the blocks (refill adds; spill, steal and thread
-; end subtract; large blocks charge at alloc/free), so the fast hit has
-; no atomic; before an allocation fails, `@gab_steal` exchanges whole
-; magazines of other threads (published in `@gab_reg_*` at arm time)
-; while they are between their sequence section or asleep.
+; per-thread lists per domain and class in front of the pool; the
+; length of a list stands in the top byte of the head block's next
+; word (bits 56..63, next pointer in bits 0..55), written at refill
+; (each taken or carved block its own chain length as it is linked)
+; and at every free push, read at free, steal, spill and
+; thread end, so an allocation pop touches no count and no second
+; word. A thread refills its list with a run of 32 blocks taken from
+; the pool under its lock (from the pool's own small list or carved
+; whole from the bump offset), spills the whole list back at 64, and
+; a thread that ends splices its lists back. The domain charge moves
+; with the blocks (refill adds; spill, steal and thread end subtract;
+; large blocks charge at alloc/free), so the fast hit has no locked
+; operation and no counter. Before an allocation fails, `@gab_steal`
+; exchanges whole magazines of other threads (published in
+; `@gab_reg_*` at arm time) while they are outside their section
+; (the TLS byte `@gab_tls_in`, see `@gab_steal` for the pair argument);
+; the steal flag stands in a cache line of its own. The TLS word
+; `@gab_tls_domoff` (current domain times 12, set at arm and at thread
+; start) folds to nothing in a one-domain program, where the driver
+; constant `@gab_ndomains` is 1.
 ; `@gab_alloc_fast` and the fast `@gab_free` inline into callers, so a
-; constant size and one domain fold the class/domain arithmetic away;
-; the rest goes to the slow bodies.
+; constant size folds the class arithmetic away (the size class is a
+; compile-time constant at those sites); the flag check, the empty
+; and full cases and every other cold way leave the hit path to the
+; slow bodies, which are not inlined.
 ; Large blocks take the quarter-step classes between powers of two (at
 ; most a fourth wasted), split a larger free block when one is taken,
 ; and join neighbours on free. Pages are touched (mprotect) only as the
@@ -86,17 +98,15 @@ declare i32 @sysinfo(ptr)
 ; OutOfMemory, as a failed mmap did before.
 @gab_pools = global [19200 x i8] zeroinitializer
 @gab_tls_heads = thread_local(localexec) global [192 x ptr] zeroinitializer
-@gab_tls_counts = thread_local(localexec) global [192 x i64] zeroinitializer
-@gab_tls_seq = thread_local(localexec) global i64 0
+@gab_tls_in = thread_local(localexec) global { i8, [63 x i8] } zeroinitializer, align 64
 @gab_tls_membar = thread_local(localexec) global i64 0
-@gab_steal_flag = global i64 0
+@gab_steal_flag = global { i64, [56 x i8] } zeroinitializer, align 64
 @gab_steal_lock = global i32 0
 @gab_steal_blocks = global i64 0
 @gab_steal_ev_g = global i64 0
 @gab_tls_regslot = thread_local(localexec) global i64 -1
 @gab_reg_heads = global [1024 x ptr] zeroinitializer
-@gab_reg_counts = global [1024 x ptr] zeroinitializer
-@gab_reg_seq = global [1024 x ptr] zeroinitializer
+@gab_reg_in = global [1024 x ptr] zeroinitializer
 @gab_reg_next = global i64 0
 @gab_reg_free_stack = global [1024 x i64] zeroinitializer
 @gab_reg_free_n = global i64 0
@@ -548,49 +558,80 @@ unsupported:
 ; The caller's own slot is skipped. Returns blocks stolen; magazine
 ; bytes are uncharged here and charged again by the refill that takes.
 ;
-; Correctness (speed9 point 1; every pair of accesses named).
+; Correctness (speed10 point 1; every pair of accesses named). The
+; owner section around every magazine touch is:
+;   O1 store byte @gab_tls_in = 1 (atomic monotonic, plain store)
+;   O2 fence syncscope("singlethread") seq_cst (compiler fence only)
+;   O3 load @gab_steal_flag (atomic acquire)
+;   ... magazine heads/counts touched only when O3 reads 0 ...
+;   O4 fence syncscope("singlethread") seq_cst
+;   O5 store byte @gab_tls_in = 0 (atomic release)
+; An owner that reads the flag set at O3 closes with O5 and retries
+; from the cold body; it touches no list in that pass. The thief is:
+;   T1 store @gab_steal_flag = 1 (atomic release)
+;   T2 membarrier(PRIVATE_EXPEDITED) (syscall 324, cmd 8)
+;   T3 load victim @gab_tls_in (atomic acquire), once it reads 0
+;   T4 read the victim's heads and head-block counts, splice the chains
+;   T5 store @gab_steal_flag = 0 (atomic release), under both locks
 ; One thief at a time: @gab_steal_lock serializes thieves, and callers
-; take it only outside their own sequence section (their section is
-; closed before the call and reopened, with a fresh flag check, after
-; it), so no thief waits for a victim that waits for the thief lock.
-; The thief holds @gab_steal_lock and then @gab_reg_lock_g for the whole
-; scan and splice (lock order steal, registry, pool), so the registry
-; arrays, @gab_reg_next and every slot are stable while it reads them;
-; publication (arm) and unpublication (thread end) take the registry
-; lock, the latter under the steal lock, so a slot is never reused under
-; the thief and no ended thread's TLS is dereferenced (a thread blocked
-; in its end destructor on the steal lock is still alive, its magazines
-; already spliced empty).
-; The handshake is an asymmetric Dekker pair. Owner, per magazine
-; section: store seq odd (atomic release), fence
-; syncscope("singlethread") seq_cst, load steal_flag (atomic monotonic);
-; if the flag is clear it fences again and touches its lists, and it
-; closes with fence + store seq even (atomic release). Thief:
-; store steal_flag 1 (atomic release), then
-; membarrier(PRIVATE_EXPEDITED), then for each victim load seq (atomic
-; acquire) twice and use the magazine only under two equal even values.
-; The membarrier is the owner's missing hardware fence: when it returns,
-; every running sibling has passed a state where its user-space accesses
-; match program order, so an owner that read the flag clear before the
-; thief's store has its odd seq store flushed by the barrier and the
-; thief's acquire load sees it; an owner that enters its section after
-; the barrier reads the flag set and aborts to even without touching a
-; list; an owner between sections (even, flag set) likewise aborts its
-; next entry. While the flag stands no owner touches a list, so the
-; thief may load the head and count and splice the chain; the owner's
-; even release store pairs with the thief's acquire load, so the list
-; writes before it are visible after it. The flag is cleared (atomic
-; release) only after the last splice, still under both locks; an owner
-; entering after the clear finds the magazines as the thief left them.
-; Two thieves cannot both set the flag (steal lock), so the first does
-; not clear it under the second, and neither waits for the other's odd
-; section because both closed theirs before calling. A failed
-; membarrier (unregistered or unsupported) abandons the steal at once.
-; Erasure through a thief: a stolen block keeps the header word its free
-; wrote (dirty for ordinary domains, already erased and clean for secret
-; ones); the thief never rewrites a header. Blocks reach a user only by
-; the refill that takes them from the pool list, which wipes a dirty
-; block on allocation unless raw, so labelling is complete via a thief.
+; take it only outside their own section (closed before the call and
+; reopened, with a fresh flag check, after it), so no thief waits for
+; a victim that waits for the thief lock. The thief holds the steal
+; lock and then @gab_reg_lock_g for the whole scan (lock order steal,
+; registry, pool), so the registry arrays and every slot are stable
+; while it reads them; publication (arm) and unpublication (thread
+; end) take the registry lock, the latter under the steal lock after
+; the section has closed and the magazines are spliced empty, so a
+; slot is never reused under the thief and no ended thread's TLS is
+; dereferenced.
+; Why one load of `in` after the barrier is enough (the old odd/even
+; counter needed two equal reads; the barrier replaces the second):
+; the forbidden outcome is O3 reading 0 while T3 reads 0 for a victim
+; that is inside its section. That is the store-buffering (Dekker)
+; outcome for the pair (O1 before O3, T1 before T3). T2 is the full
+; hardware barrier on that pair: when it returns, every running
+; sibling has passed a state where its user accesses match program
+; order (the expedited barrier IPIs each running thread and waits for
+; the ack), so an owner whose O3 load read the flag clear before T1
+; has its O1 store flushed by the barrier and T3 sees `in` = 1; the
+; thief re-reads until the owner closes (O5). An owner that enters
+; after T2 loads the flag set at O3 (T1 was flushed by T2) and aborts
+; without touching a list, so a victim seen outside (`in` = 0 at T3,
+; confirmed by the unchanged heads pointer) cannot come back in
+; while the flag stands, and no counter value has to be compared
+; twice. While the flag stands no owner touches a list, so the thief
+; may splice; the list writes before O5 are visible after T3 because
+; O1/O5 are atomic stores the thief loads, and the barrier ordered
+; the owner's earlier accesses before its flag load. The flag is
+; cleared (T5) only after the last splice, still under both locks;
+; an owner entering after the clear finds the magazines as the thief
+; left them. Two thieves cannot both set the flag (steal lock), so
+; the first does not clear it under the second, and neither waits
+; for the other's section because both closed theirs before calling.
+; A victim inside its section at T3 is waited for (yield): inside a
+; section a thread takes only the pool lock (refill, spill), never
+; the steal or registry lock (arming precedes the first section and
+; its registry lock is already past), and the thief holds no pool
+; lock while it waits, so the victim always closes. A failed
+; membarrier (unregistered or unsupported) abandons the steal at
+; once; where the kernel has no expedited membarrier no thread is
+; ever published, the flag is never set, magazines stay bounded
+; (32-block refill, spill at the 64th push by the head-block count)
+; and counted in the domain charge, and an allocation that needs
+; another thread's cached blocks fails instead of stealing them.
+; Counts: a magazine head block's next word (offset 8) carries the
+; chain length in its top byte; the refill take loop and carve loop
+; write each linked block's count as they link it (the take loop's
+; running total from the bottom, the carve loop's distance to the
+; chain end) and every free push writes the new head's count
+; (old head count + 1) before publishing the head, so steal, spill
+; and thread end read the length from the head block alone. The
+; thief never rewrites a block header: a stolen block keeps the
+; header its free wrote (dirty for ordinary domains, already erased
+; and clean for secret ones, erased at that free), and blocks reach
+; a user only by the refill pop, which wipes a dirty block unless
+; raw, so labelling is complete via a thief. Following a next word
+; always masks the top byte (72057594037927935).
 define i64 @gab_steal(i64 %dom, i64 %cls) {
 entry:
   %mb0 = call i64 @gab_membar_ensure()
@@ -633,23 +674,18 @@ sreg:
   %hslot = getelementptr [1024 x ptr], ptr @gab_reg_heads, i64 0, i64 %slot
   %heads = load atomic ptr, ptr %hslot monotonic, align 8
   %hnull = icmp eq ptr %heads, null
-  br i1 %hnull, label %snext, label %sseqp
-sseqp:
-  %sslot = getelementptr [1024 x ptr], ptr @gab_reg_seq, i64 0, i64 %slot
-  %seqp = load atomic ptr, ptr %sslot monotonic, align 8
-  br label %sseqhead
-sseqhead:
-  %s1 = load atomic i64, ptr %seqp acquire, align 8
-  %sodd = and i64 %s1, 1
-  %isodd = icmp ne i64 %sodd, 0
-  br i1 %isodd, label %sseqyield, label %sseq2
-sseqyield:
+  br i1 %hnull, label %snext, label %sinp
+sinp:
+  %islot = getelementptr [1024 x ptr], ptr @gab_reg_in, i64 0, i64 %slot
+  %inp = load atomic ptr, ptr %islot monotonic, align 8
+  br label %sinhead
+sinhead:
+  %inv = load atomic i8, ptr %inp acquire, align 1
+  %inb = icmp ne i8 %inv, 0
+  br i1 %inb, label %sinyield, label %sstable
+sinyield:
   %y1 = call i32 @sched_yield()
-  br label %sseqhead
-sseq2:
-  %s2 = load atomic i64, ptr %seqp acquire, align 8
-  %same = icmp eq i64 %s1, %s2
-  br i1 %same, label %sstable, label %sseqhead
+  br label %sinhead
 sstable:
   %hslot2 = getelementptr [1024 x ptr], ptr @gab_reg_heads, i64 0, i64 %slot
   %heads2 = load atomic ptr, ptr %hslot2 monotonic, align 8
@@ -683,12 +719,10 @@ scbody:
   %chnull = icmp eq ptr %chain, null
   br i1 %chnull, label %scnext, label %stake
 stake:
-  %cslot2 = getelementptr [1024 x ptr], ptr @gab_reg_counts, i64 0, i64 %slot
-  %countsp = load atomic ptr, ptr %cslot2 monotonic, align 8
-  %cgep = getelementptr i8, ptr %countsp, i64 %hoff
-  %cnt = load atomic i64, ptr %cgep monotonic, align 8
+  %hnp9 = getelementptr i8, ptr %chain, i64 8
+  %hw89 = load i64, ptr %hnp9
+  %cnt = lshr i64 %hw89, 56
   store atomic ptr null, ptr %hgep monotonic, align 8
-  store atomic i64 0, ptr %cgep monotonic, align 8
   call void @gab_pool_lock(i64 %dom)
   %pp = call ptr @gab_pool_ptr(i64 %dom)
   %coff = mul i64 %cc, 8
@@ -701,7 +735,9 @@ stake:
 stailhead:
   %cur = load ptr, ptr %cur_s
   %cnp = getelementptr i8, ptr %cur, i64 8
-  %cnx = load ptr, ptr %cnp
+  %cnw = load i64, ptr %cnp
+  %cnm = and i64 %cnw, 72057594037927935
+  %cnx = inttoptr i64 %cnm to ptr
   %cnull = icmp eq ptr %cnx, null
   br i1 %cnull, label %stailend, label %stailnext
 stailnext:
@@ -734,7 +770,7 @@ sscandone:
   br label %sret0
 sret0:
   ; Empty scan: blocks may have landed in the pool during the scan
-  ; (a dtor splice or a spill whose owner the seq-wait had already
+  ; (a dtor splice or a spill whose owner the in-wait had already
   ; passed), so recheck the pool head before answering 0.
   %negc9 = icmp slt i64 %cls, 0
   br i1 %negc9, label %sret0null, label %spoolchk
@@ -821,19 +857,15 @@ entry:
   store i64 0, ptr %dslot
   br label %dtmagtry
 dtmagtry:
-  %dsq0 = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %dsq1 = add i64 %dsq0, 1
+  store atomic i8 1, ptr @gab_tls_in monotonic, align 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %dsq1, ptr @gab_tls_seq release, align 8
   fence syncscope("singlethread") seq_cst
-  %dfl = load atomic i64, ptr @gab_steal_flag monotonic, align 8
+  %dfl = load atomic i64, ptr @gab_steal_flag acquire, align 8
   %dflb = icmp ne i64 %dfl, 0
   br i1 %dflb, label %dtmagabort, label %dhead
 dtmagabort:
-  %dsq2 = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %dsq3 = add i64 %dsq2, 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %dsq3, ptr @gab_tls_seq release, align 8
+  store atomic i8 0, ptr @gab_tls_in release, align 1
   %dy = call i32 @sched_yield()
   br label %dtmagtry
 dhead:
@@ -857,6 +889,9 @@ cbody:
   %hnull = icmp eq ptr %head, null
   br i1 %hnull, label %cnext, label %splice
 splice:
+  %snp0 = getelementptr i8, ptr %head, i64 8
+  %sw80 = load i64, ptr %snp0
+  %ccnt2 = lshr i64 %sw80, 56
   call void @gab_pool_lock(i64 %d)
   %pp = call ptr @gab_pool_ptr(i64 %d)
   %coff = mul i64 %c, 8
@@ -869,7 +904,9 @@ splice:
 thead:
   %t = load ptr, ptr %tslot
   %tnp = getelementptr i8, ptr %t, i64 8
-  %tn = load ptr, ptr %tnp
+  %tnw = load i64, ptr %tnp
+  %tnm = and i64 %tnw, 72057594037927935
+  %tn = inttoptr i64 %tnm to ptr
   %tnull = icmp eq ptr %tn, null
   br i1 %tnull, label %tend, label %tnext
 tnext:
@@ -878,16 +915,11 @@ tnext:
 tend:
   store ptr %phead, ptr %tnp
   store ptr %head, ptr %php
-  %cb2 = mul i64 %d, 12
-  %cidx2 = add i64 %cb2, %c
-  %ccntp2 = getelementptr [192 x i64], ptr @gab_tls_counts, i64 0, i64 %cidx2
-  %ccnt2 = load i64, ptr %ccntp2
   %cszexp = add i64 %c, 5
   %cbsz = shl i64 1, %cszexp
   %cbytes = mul i64 %ccnt2, %cbsz
   %cup = getelementptr i8, ptr %pp, i64 32
   %cold = atomicrmw sub ptr %cup, i64 %cbytes monotonic
-  store i64 0, ptr %ccntp2
   store ptr null, ptr %slot
   call void @gab_pool_unlock(i64 %d)
   br label %cnext
@@ -900,10 +932,8 @@ cdone:
   store i64 %dn, ptr %dslot
   br label %dhead
 ddone:
-  %esq0 = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %esq1 = add i64 %esq0, 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %esq1, ptr @gab_tls_seq release, align 8
+  store atomic i8 0, ptr @gab_tls_in release, align 1
   %eslot = load i64, ptr @gab_tls_regslot
   %eneg = icmp slt i64 %eslot, 0
   br i1 %eneg, label %ddoneret, label %drelslot
@@ -917,9 +947,7 @@ drelslot:
   call void @gab_lock(ptr @gab_reg_lock_g)
   %ehp = getelementptr [1024 x ptr], ptr @gab_reg_heads, i64 0, i64 %eslot
   store ptr null, ptr %ehp
-  %ecp = getelementptr [1024 x ptr], ptr @gab_reg_counts, i64 0, i64 %eslot
-  store ptr null, ptr %ecp
-  %esqp = getelementptr [1024 x ptr], ptr @gab_reg_seq, i64 0, i64 %eslot
+  %esqp = getelementptr [1024 x ptr], ptr @gab_reg_in, i64 0, i64 %eslot
   store ptr null, ptr %esqp
   %efn = load i64, ptr @gab_reg_free_n
   %estp = getelementptr [1024 x i64], ptr @gab_reg_free_stack, i64 0, i64 %efn
@@ -975,13 +1003,18 @@ armdone:
 arpublish:
   %hp = getelementptr [1024 x ptr], ptr @gab_reg_heads, i64 0, i64 %slot
   store atomic ptr @gab_tls_heads, ptr %hp monotonic, align 8
-  %cp = getelementptr [1024 x ptr], ptr @gab_reg_counts, i64 0, i64 %slot
-  store atomic ptr @gab_tls_counts, ptr %cp monotonic, align 8
-  %sqp = getelementptr [1024 x ptr], ptr @gab_reg_seq, i64 0, i64 %slot
-  store atomic ptr @gab_tls_seq, ptr %sqp monotonic, align 8
+  %sqp = getelementptr [1024 x ptr], ptr @gab_reg_in, i64 0, i64 %slot
+  store atomic ptr @gab_tls_in, ptr %sqp monotonic, align 8
   br label %armfin
 armfin:
   store i64 %slot, ptr @gab_tls_regslot
+  %adom0 = load i32, ptr @gab_cur_dom
+  %adomz = zext i32 %adom0 to i64
+  %and9 = load i64, ptr @gab_ndomains
+  %atoobig = icmp uge i64 %adomz, %and9
+  %adom = select i1 %atoobig, i64 0, i64 %adomz
+  %adoff = mul i64 %adom, 12
+  store i64 %adoff, ptr @gab_tls_domoff
   store i32 1, ptr @gab_freelist_armed
   call void @gab_unlock(ptr @gab_reg_lock_g)
   br label %done
@@ -1028,19 +1061,15 @@ small:
   %slot = getelementptr [192 x ptr], ptr @gab_tls_heads, i64 0, i64 %slotidx
   br label %magtry
 magtry:
-  %sq0 = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %sq1 = add i64 %sq0, 1
+  store atomic i8 1, ptr @gab_tls_in monotonic, align 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %sq1, ptr @gab_tls_seq release, align 8
   fence syncscope("singlethread") seq_cst
-  %sfl = load atomic i64, ptr @gab_steal_flag monotonic, align 8
+  %sfl = load atomic i64, ptr @gab_steal_flag acquire, align 8
   %sflb = icmp ne i64 %sfl, 0
   br i1 %sflb, label %magabort, label %magok
 magabort:
-  %sq2 = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %sq3 = add i64 %sq2, 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %sq3, ptr @gab_tls_seq release, align 8
+  store atomic i8 0, ptr @gab_tls_in release, align 1
   %sy = call i32 @sched_yield()
   br label %magtry
 magok:
@@ -1049,12 +1078,10 @@ magok:
   %empty = icmp eq ptr %head, null
   br i1 %empty, label %refill, label %pop
 pop:
-  %cntp = getelementptr [192 x i64], ptr @gab_tls_counts, i64 0, i64 %slotidx
-  %cntv = load i64, ptr %cntp
-  %cntv1 = sub i64 %cntv, 1
-  store i64 %cntv1, ptr %cntp
   %np = getelementptr i8, ptr %head, i64 8
-  %next = load ptr, ptr %np
+  %nextw = load i64, ptr %np
+  %nextm = and i64 %nextw, 72057594037927935
+  %next = inttoptr i64 %nextm to ptr
   store ptr %next, ptr %slot
   %w0 = load i64, ptr %head
   %dirty1 = lshr i64 %w0, 56
@@ -1075,10 +1102,8 @@ wipeit:
   store i64 %fw0, ptr %head
   br label %nowipe
 nowipe:
-  %sqd1a = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %sqd1b = add i64 %sqd1a, 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %sqd1b, ptr @gab_tls_seq release, align 8
+  store atomic i8 0, ptr @gab_tls_in release, align 1
   %q2 = getelementptr i8, ptr %head, i64 16
   ret ptr %q2
 refill:
@@ -1090,10 +1115,8 @@ refill:
   br i1 %bnull, label %refillfail, label %refillgo
 refillfail:
   call void @gab_pool_unlock(i64 %dom)
-  %sqd2a = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %sqd2b = add i64 %sqd2a, 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %sqd2b, ptr @gab_tls_seq release, align 8
+  store atomic i8 0, ptr @gab_tls_in release, align 1
   ret ptr null
 refillgo:
   %coff2 = mul i64 %idx, 8
@@ -1101,10 +1124,8 @@ refillgo:
   %php2 = getelementptr i8, ptr %pp2, i64 %poff2
   %phead = load ptr, ptr %php2
   %taken_slot = alloca ptr
-  %last_slot = alloca ptr
   %cnt_slot = alloca i64
   store ptr null, ptr %taken_slot
-  store ptr null, ptr %last_slot
   store i64 0, ptr %cnt_slot
   %pnull = icmp eq ptr %phead, null
   br i1 %pnull, label %carve, label %take
@@ -1120,32 +1141,26 @@ tstep:
   br i1 %cnull, label %takenend, label %tlink
 tlink:
   %tnp2 = getelementptr i8, ptr %chead, i64 8
-  %tnx = load ptr, ptr %tnp2
+  %tnw2 = load i64, ptr %tnp2
+  %tnm2 = and i64 %tnw2, 72057594037927935
+  %tnx = inttoptr i64 %tnm2 to ptr
   store ptr %tnx, ptr %php2
+  br label %tlink2
+tlink2:
+  ; Prepend the block to the taken chain and write its count inline:
+  ; the count is the running taken total (bottom block 1, head n), so
+  ; no second walk over the taken chain is needed to label them.
+  %cnt0 = load i64, ptr %cnt_slot
+  %cnt1 = add i64 %cnt0, 1
+  %cntb = shl i64 %cnt1, 56
   %tk = load ptr, ptr %taken_slot
-  %tknull = icmp eq ptr %tk, null
-  br i1 %tknull, label %tfirst, label %tappend
-tfirst:
+  %tkw = ptrtoint ptr %tk to i64
+  %neww = or i64 %cntb, %tkw
+  store i64 %neww, ptr %tnp2
   store ptr %chead, ptr %taken_slot
-  br label %tinc
-tappend:
-  %lastv = load ptr, ptr %last_slot
-  %lnp = getelementptr i8, ptr %lastv, i64 8
-  store ptr %chead, ptr %lnp
-  br label %tinc
-tinc:
-  store ptr %chead, ptr %last_slot
-  %cn2 = load i64, ptr %cnt_slot
-  %cn3 = add i64 %cn2, 1
-  store i64 %cn3, ptr %cnt_slot
+  store i64 %cnt1, ptr %cnt_slot
   br label %thead2
 takenend:
-  %lastv2 = load ptr, ptr %last_slot
-  %lnull = icmp eq ptr %lastv2, null
-  br i1 %lnull, label %refilldone, label %takecut
-takecut:
-  %lnp2 = getelementptr i8, ptr %lastv2, i64 8
-  store ptr null, ptr %lnp2
   br label %refilldone
 carve:
   %bp = getelementptr i8, ptr %pp2, i64 16
@@ -1160,26 +1175,20 @@ carve:
   br i1 %nbz0, label %refillfail2, label %carveadj
 refillfail2:
   call void @gab_pool_unlock(i64 %dom)
-  %cl2a = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %cl2b = add i64 %cl2a, 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %cl2b, ptr @gab_tls_seq release, align 8
+  store atomic i8 0, ptr @gab_tls_in release, align 1
   %stolen2 = call i64 @gab_steal(i64 %dom, i64 %idx)
   br label %ropen2
 ropen2:
-  %op2a = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %op2b = add i64 %op2a, 1
+  store atomic i8 1, ptr @gab_tls_in monotonic, align 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %op2b, ptr @gab_tls_seq monotonic, align 8
   fence syncscope("singlethread") seq_cst
-  %fl2 = load atomic i64, ptr @gab_steal_flag monotonic, align 8
+  %fl2 = load atomic i64, ptr @gab_steal_flag acquire, align 8
   %fl2b = icmp ne i64 %fl2, 0
   br i1 %fl2b, label %ropen2abort, label %ropendecide2
 ropen2abort:
-  %ab2a = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %ab2b = add i64 %ab2a, 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %ab2b, ptr @gab_tls_seq release, align 8
+  store atomic i8 0, ptr @gab_tls_in release, align 1
   %y2 = call i32 @sched_yield()
   br label %ropen2
 ropendecide2:
@@ -1187,10 +1196,8 @@ ropendecide2:
   %got2 = icmp sgt i64 %stolen2, 0
   br i1 %got2, label %refillretry, label %refillfail2ret
 refillfail2ret:
-  %sqd3a = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %sqd3b = add i64 %sqd3a, 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %sqd3b, ptr @gab_tls_seq release, align 8
+  store atomic i8 0, ptr @gab_tls_in release, align 1
   ret ptr null
 refillretry:
   call void @gab_pool_lock(i64 %dom)
@@ -1247,8 +1254,16 @@ kfirst:
   store ptr %h, ptr %taken_slot
   br label %kstoreprev
 klinkprev:
+  ; The previous block's count is its distance from the bottom of the
+  ; carved chain, known here: block %k-1 of %nbff carries %nbff-%k+1.
   %php8 = getelementptr i8, ptr %prev, i64 8
-  store ptr %h, ptr %php8
+  %kcarve = load i64, ptr %kslot
+  %cprev = sub i64 %nbff, %kcarve
+  %cprev1 = add i64 %cprev, 1
+  %cprevb = shl i64 %cprev1, 56
+  %hpi = ptrtoint ptr %h to i64
+  %pneww = or i64 %cprevb, %hpi
+  store i64 %pneww, ptr %php8
   br label %kstoreprev
 kstoreprev:
   store ptr %h, ptr %prevslot
@@ -1260,39 +1275,34 @@ kstoreprev:
 kend:
   %fin = load i64, ptr %curslot
   store i64 %fin, ptr %bp
+  store i64 %nbff, ptr %cnt_slot
   %prev2 = load ptr, ptr %prevslot
   %pnull2 = icmp eq ptr %prev2, null
   br i1 %pnull2, label %refilldone, label %kendstore
 kendstore:
   %hp8b = getelementptr i8, ptr %prev2, i64 8
-  store ptr null, ptr %hp8b
+  store i64 72057594037927936, ptr %hp8b
   br label %refilldone
 refilldone:
   %taken = load ptr, ptr %taken_slot
   %tnull2 = icmp eq ptr %taken, null
-  br i1 %tnull2, label %refillfail3, label %cntinit
+  br i1 %tnull2, label %refillfail3, label %refillcharge
 refillfail3:
   call void @gab_pool_unlock(i64 %dom)
-  %cl3a = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %cl3b = add i64 %cl3a, 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %cl3b, ptr @gab_tls_seq release, align 8
+  store atomic i8 0, ptr @gab_tls_in release, align 1
   %stolen3 = call i64 @gab_steal(i64 %dom, i64 %idx)
   br label %ropen3
 ropen3:
-  %op3a = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %op3b = add i64 %op3a, 1
+  store atomic i8 1, ptr @gab_tls_in monotonic, align 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %op3b, ptr @gab_tls_seq monotonic, align 8
   fence syncscope("singlethread") seq_cst
-  %fl3 = load atomic i64, ptr @gab_steal_flag monotonic, align 8
+  %fl3 = load atomic i64, ptr @gab_steal_flag acquire, align 8
   %fl3b = icmp ne i64 %fl3, 0
   br i1 %fl3b, label %ropen3abort, label %ropendecide3
 ropen3abort:
-  %ab3a = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %ab3b = add i64 %ab3a, 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %ab3b, ptr @gab_tls_seq release, align 8
+  store atomic i8 0, ptr @gab_tls_in release, align 1
   %y3 = call i32 @sched_yield()
   br label %ropen3
 ropendecide3:
@@ -1300,35 +1310,13 @@ ropendecide3:
   %got3 = icmp sgt i64 %stolen3, 0
   br i1 %got3, label %refillretry, label %refillfail3ret
 refillfail3ret:
-  %sqd4a = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %sqd4b = add i64 %sqd4a, 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %sqd4b, ptr @gab_tls_seq release, align 8
+  store atomic i8 0, ptr @gab_tls_in release, align 1
   ret ptr null
-cntinit:
-  %taken0 = load ptr, ptr %taken_slot
-  %cntw_s = alloca i64
-  %curw_s = alloca ptr
-  store i64 0, ptr %cntw_s
-  store ptr %taken0, ptr %curw_s
-  br label %cntwhead
-cntwhead:
-  %curw = load ptr, ptr %curw_s
-  %cwnull = icmp eq ptr %curw, null
-  br i1 %cwnull, label %cntwdone, label %cntwstep
-cntwstep:
-  %cwcnt = load i64, ptr %cntw_s
-  %cwcnt1 = add i64 %cwcnt, 1
-  store i64 %cwcnt1, ptr %cntw_s
-  %cwnp = getelementptr i8, ptr %curw, i64 8
-  %cwnx = load ptr, ptr %cwnp
-  store ptr %cwnx, ptr %curw_s
-  br label %cntwhead
-cntwdone:
-  %taken9 = load ptr, ptr %taken_slot
-  %cntfin = load i64, ptr %cntw_s
-  %cntp2 = getelementptr [192 x i64], ptr @gab_tls_counts, i64 0, i64 %slotidx
-  store i64 %cntfin, ptr %cntp2
+refillcharge:
+  ; Counts were written inline by the take loop and the carve loop
+  ; above, so charging the taken bytes is all that remains here.
+  %cntfin = load i64, ptr %cnt_slot
   %takebytes = mul i64 %cntfin, %size
   %up2 = getelementptr i8, ptr %pp2, i64 32
   %old2 = atomicrmw add ptr %up2, i64 %takebytes monotonic
@@ -1338,13 +1326,11 @@ refillok:
   call void @gab_pool_unlock(i64 %dom)
   br label %pop2
 pop2:
-  %cntp3 = getelementptr [192 x i64], ptr @gab_tls_counts, i64 0, i64 %slotidx
-  %cntv3 = load i64, ptr %cntp3
-  %cntv31 = sub i64 %cntv3, 1
-  store i64 %cntv31, ptr %cntp3
   %head3 = load ptr, ptr %slot
   %np3 = getelementptr i8, ptr %head3, i64 8
-  %next3 = load ptr, ptr %np3
+  %nextw3 = load i64, ptr %np3
+  %nextm3 = and i64 %nextw3, 72057594037927935
+  %next3 = inttoptr i64 %nextm3 to ptr
   store ptr %next3, ptr %slot
   %w03 = load i64, ptr %head3
   %szm3 = and i64 %w03, 281474976710655
@@ -1363,10 +1349,8 @@ wipe3b:
   store i64 %fw03, ptr %head3
   br label %nowipe4
 nowipe4:
-  %sqd5a = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %sqd5b = add i64 %sqd5a, 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %sqd5b, ptr @gab_tls_seq release, align 8
+  store atomic i8 0, ptr @gab_tls_in release, align 1
   %q4 = getelementptr i8, ptr %head3, i64 16
   ret ptr %q4
 largecheck:
@@ -1579,11 +1563,6 @@ bumpgo:
 
 define internal noalias ptr @gab_alloc_fast(i64 %n, i64 %raw) alwaysinline {
 entry:
-  %dom0 = load i32, ptr @gab_cur_dom
-  %domz = zext i32 %dom0 to i64
-  %nd = load i64, ptr @gab_ndomains
-  %toobig = icmp uge i64 %domz, %nd
-  %dom = select i1 %toobig, i64 0, i64 %domz
   %want = add i64 %n, 31
   %total = and i64 %want, -16
   %big = icmp ugt i64 %total, 65536
@@ -1597,49 +1576,38 @@ smallf:
   %cls = select i1 %smallc, i64 5, i64 %cls0
   %size = shl i64 1, %cls
   %idx = sub i64 %cls, 5
-  %d12 = mul i64 %dom, 12
+  %doff0 = load i64, ptr @gab_tls_domoff
+  %nd1 = load i64, ptr @gab_ndomains
+  %one1 = icmp eq i64 %nd1, 1
+  %d12 = select i1 %one1, i64 0, i64 %doff0
   %slotidx = add i64 %d12, %idx
   %slot = getelementptr [192 x ptr], ptr @gab_tls_heads, i64 0, i64 %slotidx
-  %cntp = getelementptr [192 x i64], ptr @gab_tls_counts, i64 0, i64 %slotidx
   br label %ftry
 ftry:
-  %sq0 = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %sq1 = add i64 %sq0, 1
+  store atomic i8 1, ptr @gab_tls_in monotonic, align 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %sq1, ptr @gab_tls_seq release, align 8
-  fence syncscope("singlethread") seq_cst
-  %fl = load atomic i64, ptr @gab_steal_flag monotonic, align 8
+  %fl = load atomic i64, ptr @gab_steal_flag acquire, align 8
   %flb = icmp ne i64 %fl, 0
   br i1 %flb, label %fabort, label %fok
 fabort:
-  %sq2 = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %sq3 = add i64 %sq2, 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %sq3, ptr @gab_tls_seq release, align 8
-  %sy = call i32 @sched_yield()
-  br label %ftry
+  store atomic i8 0, ptr @gab_tls_in release, align 1
+  br label %slowcall
 fok:
   fence syncscope("singlethread") seq_cst
   %head = load ptr, ptr %slot
   %empty = icmp eq ptr %head, null
-  br i1 %empty, label %fslow, label %fpop
-fslow:
-  %sqd0 = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %sqd1 = add i64 %sqd0, 1
+  br i1 %empty, label %fempty, label %fpop
+fempty:
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %sqd1, ptr @gab_tls_seq release, align 8
-  %r0 = call ptr @gab_alloc_impl(i64 %n, i64 %raw)
-  ret ptr %r0
-slowbig:
-  %r1 = call ptr @gab_alloc_impl(i64 %n, i64 %raw)
-  ret ptr %r1
+  store atomic i8 0, ptr @gab_tls_in release, align 1
+  br label %slowcall
 fpop:
-  %cntv = load i64, ptr %cntp
-  %cntv1 = sub i64 %cntv, 1
-  store i64 %cntv1, ptr %cntp
   %np = getelementptr i8, ptr %head, i64 8
-  %next = load ptr, ptr %np
-  store ptr %next, ptr %slot
+  %nextw = load i64, ptr %np
+  %nextm = and i64 %nextw, 72057594037927935
+  %nextp = inttoptr i64 %nextm to ptr
+  store ptr %nextp, ptr %slot
   %w0 = load i64, ptr %head
   %dirty1 = lshr i64 %w0, 56
   %dirty = and i64 %dirty1, 1
@@ -1656,12 +1624,16 @@ fwipe:
   store i64 %fw0, ptr %head
   br label %fdone
 fdone:
-  %sqe0 = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %sqe1 = add i64 %sqe0, 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %sqe1, ptr @gab_tls_seq release, align 8
+  store atomic i8 0, ptr @gab_tls_in release, align 1
   %q2 = getelementptr i8, ptr %head, i64 16
   ret ptr %q2
+slowcall:
+  %r0 = call ptr @gab_alloc_impl(i64 %n, i64 %raw)
+  ret ptr %r0
+slowbig:
+  %r1 = call ptr @gab_alloc_impl(i64 %n, i64 %raw)
+  ret ptr %r1
 }
 
 define internal noalias ptr @gab_alloc(i64 %n) alwaysinline {
@@ -1687,19 +1659,20 @@ go:
   %h = getelementptr i8, ptr %p, i64 -16
   %w0 = load i64, ptr %h
   %szm = and i64 %w0, 281474976710655
-  %domx = lshr i64 %w0, 48
-  %domr = and i64 %domx, 255
-  %ndf = load i64, ptr @gab_ndomains
-  %clamp = icmp uge i64 %domr, %ndf
-  %dom = select i1 %clamp, i64 0, i64 %domr
   %big = icmp ugt i64 %szm, 65536
   br i1 %big, label %slowf, label %smallchk
 smallchk:
-  %ppo = mul i64 %dom, 1200
+  %anysec = load i64, ptr @gab_any_secret
+  %havesec = icmp ne i64 %anysec, 0
+  br i1 %havesec, label %secchk, label %smallchk2
+secchk:
+  %domx = lshr i64 %w0, 48
+  %domr = and i64 %domx, 255
+  %ppo = mul i64 %domr, 1200
   %pp = getelementptr i8, ptr @gab_pools, i64 %ppo
   %secp = getelementptr i8, ptr %pp, i64 40
-  %sec = load i64, ptr %secp
-  %issecret = icmp ne i64 %sec, 0
+  %secv = load i64, ptr %secp
+  %issecret = icmp ne i64 %secv, 0
   br i1 %issecret, label %slowf, label %smallchk2
 smallchk2:
   %regslot = load i64, ptr @gab_tls_regslot
@@ -1710,57 +1683,64 @@ smallf3:
   %lz = call i64 @llvm.ctlz.i64(i64 %tm1, i1 false)
   %bits = sub i64 63, %lz
   %idx = sub i64 %bits, 4
+  %domx2 = lshr i64 %w0, 48
+  %domr2 = and i64 %domx2, 255
+  %ndf = load i64, ptr @gab_ndomains
+  %clamp = icmp uge i64 %domr2, %ndf
+  %dom = select i1 %clamp, i64 0, i64 %domr2
   %d12 = mul i64 %dom, 12
   %slotidx = add i64 %d12, %idx
   %slot = getelementptr [192 x ptr], ptr @gab_tls_heads, i64 0, i64 %slotidx
-  %cntp = getelementptr [192 x i64], ptr @gab_tls_counts, i64 0, i64 %slotidx
   br label %fftry
 fftry:
-  %sq0 = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %sq1 = add i64 %sq0, 1
+  store atomic i8 1, ptr @gab_tls_in monotonic, align 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %sq1, ptr @gab_tls_seq release, align 8
-  fence syncscope("singlethread") seq_cst
-  %fl = load atomic i64, ptr @gab_steal_flag monotonic, align 8
+  %fl = load atomic i64, ptr @gab_steal_flag acquire, align 8
   %flb = icmp ne i64 %fl, 0
   br i1 %flb, label %ffabort, label %ffok
 ffabort:
-  %sq2 = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %sq3 = add i64 %sq2, 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %sq3, ptr @gab_tls_seq release, align 8
-  %sy = call i32 @sched_yield()
-  br label %fftry
+  store atomic i8 0, ptr @gab_tls_in release, align 1
+  br label %ffslowcall
 ffok:
   fence syncscope("singlethread") seq_cst
-  %cntv = load i64, ptr %cntp
-  %full = icmp sge i64 %cntv, 64
-  br i1 %full, label %ffslowseq, label %ffpush
-ffslowseq:
-  %sqd0 = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %sqd1 = add i64 %sqd0, 1
-  fence syncscope("singlethread") seq_cst
-  store atomic i64 %sqd1, ptr @gab_tls_seq release, align 8
-  call void @gab_free_slow(ptr %p)
-  br label %ffdone
-ffpush:
-  %dpart = shl i64 %dom, 48
-  %mg = shl i64 15, 60
-  %db = shl i64 1, 56
-  %hw = or i64 %szm, %dpart
-  %hw2 = or i64 %hw, %mg
-  %hw3 = or i64 %hw2, %db
-  store i64 %hw3, ptr %h
   %head = load ptr, ptr %slot
-  %np = getelementptr i8, ptr %h, i64 8
-  store ptr %head, ptr %np
+  %hnull = icmp eq ptr %head, null
+  br i1 %hnull, label %ffpush0, label %ffpush1
+ffpush0:
+  %hw0 = or i64 %w0, 72057594037927936
+  store i64 %hw0, ptr %h
+  %np0 = getelementptr i8, ptr %h, i64 8
+  store i64 72057594037927936, ptr %np0
   store ptr %h, ptr %slot
-  %cnt3 = add i64 %cntv, 1
-  store i64 %cnt3, ptr %cntp
-  %sqe0 = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %sqe1 = add i64 %sqe0, 1
+  br label %ffexit
+ffpush1:
+  %hnp = getelementptr i8, ptr %head, i64 8
+  %hw8 = load i64, ptr %hnp
+  %cnt = lshr i64 %hw8, 56
+  %full = icmp sge i64 %cnt, 64
+  br i1 %full, label %ffslowseq, label %ffpush2
+ffslowseq:
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %sqe1, ptr @gab_tls_seq release, align 8
+  store atomic i8 0, ptr @gab_tls_in release, align 1
+  br label %ffslowcall
+ffpush2:
+  %hw20 = or i64 %w0, 72057594037927936
+  store i64 %hw20, ptr %h
+  %cnt1 = add i64 %cnt, 1
+  %cntb = shl i64 %cnt1, 56
+  %hpi = ptrtoint ptr %head to i64
+  %newww = or i64 %cntb, %hpi
+  %np = getelementptr i8, ptr %h, i64 8
+  store i64 %newww, ptr %np
+  store ptr %h, ptr %slot
+  br label %ffexit
+ffexit:
+  fence syncscope("singlethread") seq_cst
+  store atomic i8 0, ptr @gab_tls_in release, align 1
+  br label %ffdone
+ffslowcall:
+  call void @gab_free_slow(ptr %p)
   br label %ffdone
 slowf:
   call void @gab_free_slow(ptr %p)
@@ -1814,28 +1794,29 @@ sfree:
   %d12 = mul i64 %dom, 12
   %slotidx = add i64 %d12, %idx
   %slot = getelementptr [192 x ptr], ptr @gab_tls_heads, i64 0, i64 %slotidx
-  %cntp = getelementptr [192 x i64], ptr @gab_tls_counts, i64 0, i64 %slotidx
   call void @gab_freelist_arm()
   br label %fmagtry
 fmagtry:
-  %fsq0 = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %fsq1 = add i64 %fsq0, 1
+  store atomic i8 1, ptr @gab_tls_in monotonic, align 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %fsq1, ptr @gab_tls_seq release, align 8
   fence syncscope("singlethread") seq_cst
-  %fsfl = load atomic i64, ptr @gab_steal_flag monotonic, align 8
+  %fsfl = load atomic i64, ptr @gab_steal_flag acquire, align 8
   %fsflb = icmp ne i64 %fsfl, 0
   br i1 %fsflb, label %fmagabort, label %fseqok
 fmagabort:
-  %fsq2 = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %fsq3 = add i64 %fsq2, 1
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %fsq3, ptr @gab_tls_seq release, align 8
+  store atomic i8 0, ptr @gab_tls_in release, align 1
   %fsy = call i32 @sched_yield()
   br label %fmagtry
 fseqok:
   fence syncscope("singlethread") seq_cst
-  %cntv = load i64, ptr %cntp
+  %head0 = load ptr, ptr %slot
+  %hn0 = icmp eq ptr %head0, null
+  br i1 %hn0, label %pushchk, label %cntchk
+cntchk:
+  %hnp0 = getelementptr i8, ptr %head0, i64 8
+  %hw80 = load i64, ptr %hnp0
+  %cntv = lshr i64 %hw80, 56
   %full = icmp sge i64 %cntv, 64
   br i1 %full, label %spilltls, label %pushchk
 spilltls:
@@ -1851,7 +1832,9 @@ spilltls:
 spillhead:
   %cursp = load ptr, ptr %cur_s
   %cnpsp = getelementptr i8, ptr %cursp, i64 8
-  %cnnsp = load ptr, ptr %cnpsp
+  %cnnw = load i64, ptr %cnpsp
+  %cnnm = and i64 %cnnw, 72057594037927935
+  %cnnsp = inttoptr i64 %cnnm to ptr
   %cnullsp = icmp eq ptr %cnnsp, null
   br i1 %cnullsp, label %spillend, label %spillnext
 spillnext:
@@ -1865,7 +1848,6 @@ spillend:
   %oldsp = atomicrmw sub ptr %upsp, i64 %spbytes monotonic
   call void @gab_pool_unlock(i64 %dom)
   store ptr null, ptr %slot
-  store i64 0, ptr %cntp
   br label %pushchk
 pushchk:
   %regslot = load i64, ptr @gab_tls_regslot
@@ -1877,15 +1859,26 @@ pusharm:
 pushtls:
   %head = load ptr, ptr %slot
   %np = getelementptr i8, ptr %h, i64 8
-  store ptr %head, ptr %np
+  %hn1 = icmp eq ptr %head, null
+  br i1 %hn1, label %pushnull, label %pushhead
+pushnull:
+  store i64 72057594037927936, ptr %np
   store ptr %h, ptr %slot
-  %cnt2 = load i64, ptr %cntp
-  %cnt3 = add i64 %cnt2, 1
-  store i64 %cnt3, ptr %cntp
-  %fsqd0 = load atomic i64, ptr @gab_tls_seq monotonic, align 8
-  %fsqd1 = add i64 %fsqd0, 1
+  br label %pushexit
+pushhead:
+  %hnp3 = getelementptr i8, ptr %head, i64 8
+  %hw83 = load i64, ptr %hnp3
+  %cnt3 = lshr i64 %hw83, 56
+  %cnt4 = add i64 %cnt3, 1
+  %cntb3 = shl i64 %cnt4, 56
+  %hpi3 = ptrtoint ptr %head to i64
+  %newww3 = or i64 %cntb3, %hpi3
+  store i64 %newww3, ptr %np
+  store ptr %h, ptr %slot
+  br label %pushexit
+pushexit:
   fence syncscope("singlethread") seq_cst
-  store atomic i64 %fsqd1, ptr @gab_tls_seq release, align 8
+  store atomic i8 0, ptr @gab_tls_in release, align 1
   br label %done
 lfree:
   call void @gab_pool_lock(i64 %dom)
@@ -2513,6 +2506,7 @@ declare i32 @pthread_attr_getstack(ptr, ptr, ptr)
 declare ptr @getenv(ptr)
 declare i32 @strcmp(ptr, ptr)
 @gab_stack_report = global i32 0
+@gab_tls_domoff = thread_local(localexec) global i64 0
 @gab_rptflag = private unnamed_addr constant [15 x i8] c\"--stack-report\\00\"
 @gab_rpt1 = private unnamed_addr constant [13 x i8] c\"stack-report \"
 @gab_rpt2 = private unnamed_addr constant [6 x i8] c\" need=\"
@@ -3067,6 +3061,11 @@ entry:
   %domv = load i64, ptr %domp2
   %domt = trunc i64 %domv to i32
   store i32 %domt, ptr @gab_cur_dom
+  %domt64 = zext i32 %domt to i64
+  %domc9 = icmp uge i64 %domt64, 16
+  %domcl9 = select i1 %domc9, i64 0, i64 %domt64
+  %doff9 = mul i64 %domcl9, 12
+  store i64 %doff9, ptr @gab_tls_domoff
   %self = call i64 @pthread_self()
   %attr = alloca i8, i64 256
   %r1 = call i32 @pthread_getattr_np(i64 %self, ptr %attr)

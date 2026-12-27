@@ -727,6 +727,12 @@ pub fn emit_call_env(f: &mut FnCtx, e: &Ex, c: &Call, info: &FnInfo, ty: &Ty, dy
                 match super::ops::closure_value(f, ae, pty) {
                     Ok(v) => v,
                     Err(err) => {
+                        // A declared fn type never has captures (point 3):
+                        // refuse here instead of falling back to a value
+                        // that silently loses the environment.
+                        if declared_fn_ty(&f.cx.p, pty) {
+                            return Err(err);
+                        }
                         if std::env::var("GAB_DEBUG").is_ok() {
                             eprintln!("closure arg to {pname} ty={} failed: {err}", show(pty));
                         }
@@ -822,7 +828,7 @@ pub fn emit_call_values(f: &mut FnCtx, e: &Ex, info: &FnInfo, vals: Vec<String>,
             let r = f.ins(&call);
             let rv = f.ins(&format!("extractvalue {{ {lt}, i1 }} {r}, 0"));
             let pt = plain(&result_ty);
-            let fn_pair = f.cx.llty(&pt).map_or(false, |l| l == "{ ptr, ptr }");
+            let fn_pair = f.cx.llty(&pt).map_or(false, |l| l == "{ ptr, ptr }") || declared_fn_ty(&f.cx.p, &pt);
             if (is_storage(&pt) || lock_kind(&pt).is_some() || atomic_inner(&pt).is_some()) && !fn_pair {
                 f.emit(format!("store {lt} {rv}, ptr {out_res}"));
             } else {
@@ -895,6 +901,39 @@ fn is_fn_pair(f: &mut FnCtx, t: &Ty) -> bool {
 pub fn coerce_arg(f: &mut FnCtx, v: Val, pty: &Ty, line: i64) -> R<String> {
     let pty = plain(pty);
     let at = plain(&v.ty);
+    // A declared fn type travels as the single code pointer (point 3);
+    // the bare `function` type as {ptr, ptr}. Convert between the two
+    // shapes at the boundary: pair -> pointer drops the environment
+    // (only a captureless value may cross into a declared fn type; the
+    // checker refuses captures there), pointer -> pair attaches a null
+    // environment.
+    if declared_fn_ty(&f.cx.p, &pty) && is_fn_pair(f, &at) {
+        if super::func::abi_by_ptr(f.cx, &pty) {
+            let fp = f.ins(&format!("extractvalue {{ ptr, ptr }} {}, 0", v.v));
+            let slot = temp(f, &pty)?;
+            f.emit(format!("store ptr {fp}, ptr {slot}"));
+            return Ok(slot);
+        }
+        return Ok(f.ins(&format!("extractvalue {{ ptr, ptr }} {}, 0", v.v)));
+    }
+    if is_fn_pair(f, &pty) && declared_fn_ty(&f.cx.p, &at) {
+        let s1 = f.ins(&format!("insertvalue {{ ptr, ptr }} undef, ptr {}, 0", v.v));
+        let s2 = f.ins(&format!("insertvalue {{ ptr, ptr }} {s1}, ptr null, 1"));
+        if super::func::abi_by_ptr(f.cx, &pty) {
+            let slot = temp(f, &pty)?;
+            store_value(f, &pty, &slot, &s2);
+            return Ok(slot);
+        }
+        return Ok(s2);
+    }
+    if declared_fn_ty(&f.cx.p, &pty) && declared_fn_ty(&f.cx.p, &at) {
+        if super::func::abi_by_ptr(f.cx, &pty) {
+            let slot = temp(f, &pty)?;
+            f.emit(format!("store ptr {}, ptr {slot}", v.v));
+            return Ok(slot);
+        }
+        return Ok(v.v.clone());
+    }
     // A function value for a function-typed parameter: both sides travel as
     // {ptr, ptr} (function, environment), whatever the value's stated type.
     if is_fn_pair(f, &pty) && is_fn_pair(f, &at) {
@@ -1355,8 +1394,13 @@ pub fn indirect_call(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty) -> R<Val> {
             fv = super::ops::closure_value(f, &c.f, &bty)?;
         }
     }
-    let fp = f.ins(&format!("extractvalue {{ ptr, ptr }} {}, 0", fv.v));
-    let env = f.ins(&format!("extractvalue {{ ptr, ptr }} {}, 1", fv.v));
+    let (fp, env) = if declared_fn_ty(&f.cx.p, &fv.ty) {
+        (fv.v.clone(), "null".to_string())
+    } else {
+        let fp = f.ins(&format!("extractvalue {{ ptr, ptr }} {}, 0", fv.v));
+        let env = f.ins(&format!("extractvalue {{ ptr, ptr }} {}, 1", fv.v));
+        (fp, env)
+    };
     // The signature comes from the function type of the value.
     let fty = plain(&fv.ty);
     let di = match tdecl(&fty) {
@@ -1462,6 +1506,10 @@ pub fn fn_value(f: &mut FnCtx, di: usize, e: &Ex, ty: &Ty) -> R<Val> {
         return Err(notr("function value", e.l));
     }
     let name = f.cx.fns[ii].name.clone();
+    if declared_fn_ty(&f.cx.p, ty) {
+        // Point 3: a declared fn type is the single code pointer.
+        return Ok(Val::new(ty.clone(), format!("@{name}")));
+    }
     let s1 = f.ins(&format!("insertvalue {{ ptr, ptr }} undef, ptr @{name}, 0"));
     let s2 = f.ins(&format!("insertvalue {{ ptr, ptr }} {s1}, ptr null, 1"));
     Ok(Val::new(ty.clone(), s2))
