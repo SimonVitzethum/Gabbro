@@ -48,11 +48,10 @@ theorem completes_label : ∀ l : Option (CEv × Bool),
   | none => rfl
   | some (e, b) => by cases e <;> rfl
 
-/-- What is hidden after a step of somebody else is hidden before it: a cell not shared or not revoked yet was not
+/-- What is hidden after a step of somebody else is hidden before it: a cell not shared yet was not shared
     before. -/
 theorem visible_before {s v : State} {r : Option Step} (hh : Hides r)
-    (hs : ∀ a, v.sharedCells.contains a = false → s.sharedCells.contains a = false)
-    (hr : ∀ p, v.revoked.contains p = false → s.revoked.contains p = false) (hd : v.durRegion = s.durRegion)
+    (hs : ∀ a, v.sharedCells.contains a = false → s.sharedCells.contains a = false) (hd : v.durRegion = s.durRegion)
     (h : visibleTo v r = false) : visibleTo s r = false := by
   cases r with
   | none => rfl
@@ -64,9 +63,7 @@ theorem visible_before {s v : State} {r : Option Step} (hh : Hides r)
           refine Bool.or_eq_false_iff.mpr ⟨Bool.or_eq_false_iff.mpr ⟨h3, hs _ h4⟩, ?_⟩
           unfold State.inDurable at h2 ⊢
           rw [← hd]; exact h2
-      | erase c via =>
-          obtain ⟨h1, h2⟩ := Bool.or_eq_false_iff.mp h
-          exact Bool.or_eq_false_iff.mpr ⟨hs _ h1, hr _ h2⟩
+      | erase c via => exact hs _ h
       | wrap c key dest =>
           obtain ⟨h1, h2⟩ := Bool.or_eq_false_iff.mp h
           exact Bool.or_eq_false_iff.mpr ⟨hs _ h1, hs _ h2⟩
@@ -83,7 +80,8 @@ theorem visible_before {s v : State} {r : Option Step} (hh : Hides r)
       | _ => exact hh.elim
 
 theorem reads_before {u v : CSys} {c : Ctx} {r r' : Option Step} (hh : Hides r)
-    (hd : v.ref.durRegion = u.ref.durRegion) (hc : v.ctl c = u.ctl c) (hr : r.map Step.plain = r'.map Step.plain)
+    (hd : v.ref.durRegion = u.ref.durRegion)
+    (hv : ∀ p, v.ref.revoked.contains p = false → u.ref.revoked.contains p = false) (hc : v.ctl c = u.ctl c) (hr : r.map Step.plain = r'.map Step.plain)
     {vis vis' rd rd' : Bool} {d d' cell cell' w w' : Nat}
     (h : readsOthers code v (.act c r vis d cell w rd) = false) :
     readsOthers code u (.act c r' vis' d' cell' w' rd') = false := by
@@ -108,6 +106,7 @@ theorem reads_before {u v : CSys} {c : Ctx} {r r' : Option Step} (hh : Hides r)
           cases auth with
           | some q => cases h
           | none => rfl
+      | erase c via => exact hv _ h
       | _ => first | rfl | exact hh.elim
 
 theorem implOpen_tame : Tame (implOpen code decl hw) where
@@ -294,12 +293,12 @@ theorem open_back {u v w : CSys} {x e : Option (CEv × Bool)} {c : Ctx} (hx : (i
           have hs : ∀ a, v.ref.sharedCells.contains a = false → u.ref.sharedCells.contains a = false := fun a h => by
             rw [hshared] at h; exact p4 a h
           have hd : v.ref.durRegion = u.ref.durRegion := hdur.trans p3
-          exact visible_before hh hs (fun p h => p5 p (hrev ▸ h)) hd hvis.1
+          exact visible_before hh hs hd hvis.1
         have hread' : readsOthers code u (.act c r' (visibleTo u.ref r') (hw.dur i
             (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i)) (hw.timingCell (u.ref.dom c))
             (hw.touch (u.uarch (hw.timingCell (u.ref.dom c))) i (touchOf u.ref (u.ctl c) l i))
             i.readsArrival) = false := by
-          exact reads_before hh (hdur.trans p3) hcc hr hvis.2
+          exact reads_before hh (hdur.trans p3) (fun p h => p5 p (hrev ▸ h)) hcc hr hvis.2
         refine ⟨?_, ?_, ?_⟩
         · change some (CEv.act c (r.map Step.plain) (visibleTo v.ref r) 0 (hw.timingCell (v.ref.dom c)) 0 _,
               readsOthers code v _) = some (CEv.act c (r'.map Step.plain) (visibleTo u.ref r') 0

@@ -321,7 +321,7 @@ def CodeFinal (decl : Decl) (u : CSys) : Prop :=
     that synchronises, talks to the outside, passes authority, starts or ends a context or makes memory durable. A plain
     access to a cell only its context holds, the creation and the release of such a cell, the erasure, quarantining,
     revoking or protecting of such a cell, a cryptographic step on cells only its context holds and the check of a
-    clause are private. The erasure of a revoked cell is visible: whoever may give it back may erase it. -/
+    clause are private. -/
 def visibleTo (s : State) : Option Step → Bool
   | none => false
   | some (.access _ cap ev _ _) =>
@@ -331,7 +331,7 @@ def visibleTo (s : State) : Option Step → Bool
   | some (.allocFail ..) => false
   | some (.spawnFail ..) => false
   | some (.free _ via _ _) => s.sharedCells.contains via.loc
-  | some (.erase _ via) => s.sharedCells.contains via.loc || s.revoked.contains (via.loc, via.gen)
+  | some (.erase _ via) => s.sharedCells.contains via.loc
   | some (.quarantine _ via shp) => s.sharedCells.contains via.loc
   | some (.revoke _ via shp) => s.sharedCells.contains via.loc
   | some (.protect _ via _) => s.sharedCells.contains via.loc

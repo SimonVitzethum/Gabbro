@@ -139,6 +139,11 @@ theorem framed_reads {code : Code} {u v : CSys} (h : Framed u.ref v.ref) (c : Ct
           unfold State.inDurable
           rw [hd]
   | crypto c key nonce purpose auth dur => cases auth <;> rfl
+  | erase c via =>
+      change v.ref.revoked.contains (via.loc, via.gen) = u.ref.revoked.contains (via.loc, via.gen)
+      generalize u.ref = s at h
+      generalize v.ref = s' at h
+      cases h; rfl
   | _ => rfl
 
 /-- What equal steps but for time have in common in states of one frame. -/

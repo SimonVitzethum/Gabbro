@@ -350,6 +350,7 @@ theorem Alone.untouched {out : Ctx → Bool} {s : State} {c : Ctx} {cap : Cap} {
 
 /-- Every word a hidden step touches lies in a cell its context holds and never passed on. -/
 theorem hidden_own {s : State} (hs : Spread s) {r : Option Step} (hh : Hides r) (hv : visibleTo s r = false)
+    (hr : ∀ c via, r = some (.erase c via) → s.revoked.contains (via.loc, via.gen) = false)
     (hm : ∀ x, r = some x → memorySafeAt s x) {a : Loc} (ha : Goal.Step.touchesAt s (stepOf r) a = true) :
     ∃ cap cell, Own s (stepOf r).ctx cap cell ∧ Word cap cell a := by
   have own : ∀ {d : Ctx} {via : Cap}, Usable s d via → s.sharedCells.contains via.loc = false →
@@ -382,9 +383,8 @@ theorem hidden_own {s : State} (hs : Spread s) {r : Option Step} (hh : Hides r) 
           rw [h2] at h7; cases h7
           exact ⟨via, x, h5, h6 ▸ h3, h6 ▸ h4⟩
       | erase d via =>
-          obtain ⟨h1, h2⟩ := Bool.or_eq_false_iff.mp hv
-          refine cov (hm.1.resolve_right fun h3 => ?_) h1 ha
-          rw [List.contains_iff_mem.mpr h3.2.1] at h2; cases h2
+          refine cov (hm.1.resolve_right fun h3 => ?_) hv ha
+          exact Bool.false_ne_true ((hr d via rfl).symm.trans (List.contains_iff_mem.mpr h3.2.1))
       | wrap d key dest =>
           obtain ⟨h1, x, h2, -, h3, -, dcap, h4, h5, -⟩ := hm
           obtain ⟨h6, h7⟩ := Bool.or_eq_false_iff.mp hv

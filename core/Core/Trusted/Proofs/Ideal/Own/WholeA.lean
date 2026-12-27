@@ -206,7 +206,8 @@ theorem step_own {u v : CSys} {l : Option (CEv × Bool)} {c : Ctx} {a : Nat} (hs
       | none => cases h3
       | some r =>
           have hv := act_hidden h2
-          have h4 := hidden_own h.apart (exec_hides g6 hv.1 hv.2) hv.1 (fun x hx => by cases hx; exact h.safe _ rfl) h3
+          have h4 := hidden_own h.apart (exec_hides g6 hv.1 hv.2) hv.1
+            (fun _ _ hx => by cases hx; exact hv.2) (fun x hx => by cases hx; exact h.safe _ rfl) h3
           rw [show (stepOf (some r)).ctx = c from (exec_ctx g6).1] at h4
           exact ⟨g2, h4⟩
   | _ => cases h1

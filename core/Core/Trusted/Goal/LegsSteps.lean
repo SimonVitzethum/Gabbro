@@ -5,13 +5,15 @@ namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 open Gabbro.Core.Axiomatic
 /-- A step in `u` reads what others write or others read what it writes: take/pick, an effect that cites an answer, a
-    durable store, and whatever changes or reads the memory shape (`State.shapeLab`). -/
+    durable store, whatever changes or reads the memory shape (`State.shapeLab`), and the erasure of a revoked cell,
+    which whoever may give it back may erase. -/
 def readsOthers (code : Code) (u : CSys) : CEv → Bool
   | .act _ (some (.alloc ..)) .. | .act _ (some (.allocFresh ..)) .. | .act _ (some (.allocFail ..)) .. |
       .act _ (some (.free ..)) .. | .act _ (some (.spawnFail ..)) .. | .act _ (some (.quarantine ..)) .. |
       .act _ (some (.revoke ..)) .. | .act _ (some (.protect ..)) .. |
       .act _ (some (.crypto _ _ _ _ (some _) _)) .. | .act _ (some (.access _ _ _ (some _) _)) .. => true
   | .act _ (some (.access _ _ ev none _)) .. => ev.kind.writes && u.ref.inDurable ev.loc
+  | .act _ (some (.erase _ via)) .. => u.ref.revoked.contains (via.loc, via.gen)
   | .act c none .. => match code.instr (u.ctl c).pc with
     | some (.take ..) | some (.pick ..) => true
     | _ => false
