@@ -189,24 +189,32 @@ def Continues (os : Os) (hw : SHw) : Prop :=
       Advances img os hw (fun i => ((tr ++ tr')[i]?).elim s' Prod.fst) (fun i => ((tr ++ tr')[i]?).elim .crash Prod.snd)
         m k
 
-/-- The run ends in the start `n` with every thread done: at its last step no thread runs. -/
-def STrace.DoneIn (tr : STrace) (n : Nat) : Prop :=
-  tr.startOf (tr.length - 1) = n ∧ ∀ s e, tr.getLast? = some (s, e) → ∀ k t, s.threads k = some t →
-    t.done = true
+/-- Context `c` ends by a call of its own in the start `n`. -/
+def STrace.ExitsIn (tr : STrace) (os : Os) (c n : Nat) : Prop :=
+  ∃ i s k m args r ps, tr[i]? = some (s, .call k m args r ps) ∧ tr.startOf i = n ∧ tr.ctx img i k = some c ∧
+    os.exits m = true
 
-/-- Determinism on S: where every context is told the same in the start `n` of two runs as far as both go, it does the
-    same there as far as both go, and exactly the same when it is told all the same and both end the start with every
-    thread done. The hosts may map at any address, also again where they unmapped: addresses are compared by the
-    mapping they lie in (`placed`). That a mapping succeeds, fails and how large it is is behaviour; its base is
-    neither told nor behaviour as a number. -/
-def Deterministic (os : Os) (hw : SHw) : Prop :=
-  img.decl.deterministic = true → hw.cpuFaults = false → ∀ tr₁ tr₂, RunsWithin img os hw tr₁ →
-    RunsWithin img os hw tr₂ → ∀ n,
+/-- Every key region `tr₁` makes in the start `n` has the key its place in `tr₂` has there: a key store generates its
+    keys, so they are input. No key outlives its start (`SHw.keyOf`), so the keys of the others say nothing. -/
+def KeysAgree (tr₁ tr₂ : STrace) (k k' : Nat → Nat → Nat) (n : Nat) : Prop :=
+  ∀ i b size l p ly, tr₁.startOf i = n → tr₁.op img i = some (.alloc b size l 1 p ly) →
+    k b n = k' (placed img tr₁ tr₂ n i b) n
+
+/-- Determinism on S, as `DeterministicRuns` states it on A and B, between two hosts and two processors that compute the
+    same hashes: where every context is told the same in the start `n` of two runs as far as both go, it does the same
+    there as far as both go, and nothing beyond its own exit in the other run (a context that another one stops is cut
+    where the scheduler had let it come, so such an end says nothing). The hosts may map anywhere, also again where they
+    unmapped: addresses are compared by the mapping they lie in (`placed`). That a mapping succeeds and how large it is
+    is behaviour; its base is neither told nor behaviour as a number. -/
+def Deterministic (os os' : Os) (hw hw' : SHw) : Prop :=
+  img.decl.deterministic = true → hw.cpuFaults = false → hw'.cpuFaults = false → hw.hash = hw'.hash →
+    hw.mac = hw'.mac → ∀ tr₁ tr₂, RunsWithin img os hw tr₁ → RunsWithin img os' hw' tr₂ → ∀ n,
+      KeysAgree img tr₁ tr₂ hw.keyOf hw'.keyOf n →
       (∀ c, toldIn img tr₁ tr₂ c n <+: toldIn img tr₂ tr₂ c n ∨ toldIn img tr₂ tr₂ c n <+: toldIn img tr₁ tr₂ c n) →
-      (∀ c, behaviourIn img tr₁ tr₂ c n <+: behaviourIn img tr₂ tr₂ c n ∨
-        behaviourIn img tr₂ tr₂ c n <+: behaviourIn img tr₁ tr₂ c n) ∧
-      ((∀ c, toldIn img tr₁ tr₂ c n = toldIn img tr₂ tr₂ c n) → tr₁.DoneIn n → tr₂.DoneIn n →
-        ∀ c, behaviourIn img tr₁ tr₂ c n = behaviourIn img tr₂ tr₂ c n)
+      ∀ c, (behaviourIn img tr₁ tr₂ c n <+: behaviourIn img tr₂ tr₂ c n ∨
+          behaviourIn img tr₂ tr₂ c n <+: behaviourIn img tr₁ tr₂ c n) ∧
+        (tr₁.ExitsIn img os c n → behaviourIn img tr₂ tr₂ c n <+: behaviourIn img tr₁ tr₂ c n) ∧
+        (tr₂.ExitsIn img os' c n → behaviourIn img tr₁ tr₂ c n <+: behaviourIn img tr₂ tr₂ c n)
 
 /-- The steps of the environment and the hardware along a run, in order: writes of outside parties, crashes,
     faults of memory and faults of the processor, and window hand-ons (`giveWin`); a run that stands for

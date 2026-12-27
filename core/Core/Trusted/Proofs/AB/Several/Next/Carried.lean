@@ -13,25 +13,28 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
+/-- What a step below `n` reads is the same in both, where `y` records nothing. -/
+theorem Peers.carried {x y : Execution} {n : Nat} (T : Peers x y n) (hf : ∀ k, y.free k = none) : Carried x y n where
+  toBelow := T.toBelow
+  free := hf
+  domainAt _ h := T.domainAt h
+  domainDet c i _ := T.domainDet c i i
+  wordLabel l lb _ := T.wordLabel _ l lb
+  cellLabel hi h := T.cellLabel hi h
+  made := by
+    funext a b s g o l k p
+    exact propext ⟨fun h => T.symm.created (T.cy _ _ _ _ _ _ _ _ h) h,
+      fun h => T.created (T.cx _ _ _ _ _ _ _ _ h) h⟩
+  authIdx hi h := T.authIdx hi h
+  readsAt hi h := T.readsAt hi h
+  silent hj h := T.silent hj h
+
 /-- Every step of an execution with several contexts is a step of it with one more event of one of them. -/
 theorem carries_snoc {x : Execution} {c : Ctx} {e : Ev} (hx : x.WellFormed)
     (hh : x.handoff = canonicalHandoff x.event) (ha : e.AddsOf c) (hs : ∀ i e, x.event i = some e → e.Shared)
     (ht : x.Takes e) (hd : ∀ s c₁ c' d, x.event s = some (.spawn c₁ c' d) → d = x.domain0 c') :
     Carries x (x.snoc c e) x.size where
-  toBelow := snoc_below hx hh
-  free _ := rfl
-  domainAt _ h := (snoc_peers hx hh ha hs ht hd).domainAt h
-  domainDet c₁ i _ := (snoc_peers hx hh ha hs ht hd).domainDet c₁ i i
-  wordLabel l lb _ := (snoc_peers hx hh ha hs ht hd).wordLabel _ l lb
-  cellLabel hi h := (snoc_peers hx hh ha hs ht hd).cellLabel hi h
-  made := by
-    have T := snoc_peers hx hh ha hs ht hd
-    funext a b s g o l k p
-    exact propext ⟨fun h => T.symm.created (T.cy _ _ _ _ _ _ _ _ h) h,
-      fun h => T.created (T.cx _ _ _ _ _ _ _ _ h) h⟩
-  authIdx hi h := (snoc_peers hx hh ha hs ht hd).authIdx hi h
-  readsAt hi h := (snoc_peers hx hh ha hs ht hd).readsAt hi h
-  silent hj h := (snoc_peers hx hh ha hs ht hd).silent hj h
+  toCarried := (snoc_peers hx hh ha hs ht hd).carried fun _ => rfl
   late {hf c' j d t t' ins} h hdom := by
     have T := snoc_peers hx hh ha hs ht hd
     rcases Nat.lt_or_ge j x.size with hj | hj

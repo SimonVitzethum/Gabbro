@@ -20,11 +20,16 @@ theorem prefix_at {α : Type} {l l' : List α} (h : l <+: l' ∨ l' <+: l) {n : 
   · rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp h1).1, h1] at h2; exact Option.some.inj h2
   · rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp h2).1, h2] at h1; exact (Option.some.inj h1).symm
 
-/-- **Racing contexts break the repaired leg**, and so today's: the course of context `0` differs under every renaming,
-    though the inputs agree. -/
+/-- Every instance keeps its name, and the key store its keys. -/
+theorem keysAgree_self {x : Execution} {k : Nat → Nat → Nat} : KeysAgree x k k id := by
+  intro i b size g o l p _
+  show k b g = k (Nat.unpair (Nat.pair b g)).1 (Nat.unpair (Nat.pair b g)).2
+  rw [Nat.unpair_pair]
+
+/-- The course of context `0` differs in the two runs under every renaming, though the inputs agree. -/
 theorem race_apart (S : Solo twinHead twinText) {o : Ctx → Bool} (h0 : o 0 = false) (h1 : o 1 = false)
     (hc : (stage.decl (refText twinHead twinText)).outside 1 = false) :
-    ∃ es es', TwinRun es ∧ TwinRun es' ∧ (∃ θ, InputsAgree o (readOf twinHead es) (readOf twinHead es') 0 θ) ∧
+    ∃ es es', TwinRun es ∧ TwinRun es' ∧ InputsAgree o (readOf twinHead es) (readOf twinHead es') 0 id ∧
       ∀ θ, ∃ fs fs', (readOf twinHead es).CourseIn o 0 0 fs ∧ (readOf twinHead es').CourseIn o 0 0 fs' ∧
         ¬ ((fs.map (Ev.renamed θ)) <+: fs' ∨ fs' <+: (fs.map (Ev.renamed θ))) := by
   have ho : ∀ {L : List Axiomatic.Ev}, TwinSeen L → ∀ e ∈ L, homely e = true ∧ (e.ctx = 0 ∨ e.ctx = 1) := by
@@ -36,8 +41,8 @@ theorem race_apart (S : Solo twinHead twinText) {o : Ctx → Bool} (h0 : o 0 = f
     ⟨(ho T e he).1, (ho T e he).2.elim (fun h => h ▸ h0) fun h => h ▸ h1⟩
   have H : Homely o (readOf twinHead mineFirst) (eventsOf twinHead mineFirst) := ⟨fun _ => rfl, ho' seen_mine⟩
   have H' : Homely o (readOf twinHead yoursFirst) (eventsOf twinHead yoursFirst) := ⟨fun _ => rfl, ho' seen_yours⟩
-  refine ⟨mineFirst, yoursFirst, ⟨run_mine S hc, seen_mine.confined⟩, ⟨run_yours S hc, seen_yours.confined⟩,
-    ⟨id, fun _ _ h => h, fun c vs vs' g g' => ?_⟩, fun θ =>
+  refine ⟨mineFirst, yoursFirst, ⟨run_mine S hc, seen_mine.confined (by omega)⟩,
+    ⟨run_yours S hc, seen_yours.confined (by omega)⟩, ⟨fun _ _ h => h, fun c vs vs' g g' => ?_⟩, fun θ =>
     ⟨_, _, H.course.mpr rfl, H'.course.mpr rfl, fun h => ?_⟩⟩
   · rw [H.view g, H'.view g']
     by_cases h2 : c = 0
@@ -66,7 +71,7 @@ theorem race_apart (S : Solo twinHead twinText) {o : Ctx → Bool} (h0 : o 0 = f
 /-- What both refuters say: a refused text on quiet hardware breaks the leg. -/
 def Raced (E : String → Hw → Execution → Prop) : Prop :=
   ∃ p h, RefusedOn stage p h ∧ h.freshRandom = true ∧ (stage.decl p).deterministic = true ∧
-    ¬ DeterministicRuns (InEnvelopeB (stage.decl p) (E p h)) (stage.decl p).outside
+    ¬ DeterministicRuns (fun h => InEnvelopeB (stage.decl p) (E p h)) (stage.decl p).outside h h
 
 theorem raced_of {E : String → Hw → Execution → Prop}
     (hE : ∀ (_ : Solo twinHead twinText) es, TwinRun es → E (refText twinHead twinText) twinHw (readOf twinHead es)) :
@@ -84,9 +89,9 @@ theorem raced_of {E : String → Hw → Execution → Prop}
       (E (refText twinHead twinText) twinHw) (readOf twinHead es) := fun es r =>
     ⟨hE S es r, fun _ _ h => nomatch hf.symm.trans h⟩
   refine ⟨_, twinHw, ⟨F.pin.no, F.pin.well, ⟨F.steady, F.forced⟩, F.holds, rfl⟩, rfl, hd, fun h => ?_⟩
-  obtain ⟨θ, _, h5⟩ := h _ _ (he es r) (he es' r') 0 hi
+  obtain ⟨θ, _, _, h5⟩ := h rfl rfl _ _ (he es r) (he es' r') 0 ⟨id, hi, keysAgree_self⟩
   obtain ⟨fs, fs', h6, h7, h8⟩ := hn θ
-  exact h8 (h5 0 _ _ h6 h7).1
+  exact h8 (h5 0 (ho 0) _ _ h6 h7).1
 
 /-- On machine A. -/
 theorem race_breaks_A : Raced stage.execsA :=

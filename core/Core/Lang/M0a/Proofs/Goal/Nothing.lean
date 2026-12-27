@@ -112,11 +112,11 @@ theorem goal_clockPrefixB : ∀ p h, M.accepts p → M.rowsHold p h → h.faults
 
 include ha
 
-theorem goal_deterministic : ∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true →
-    h.cpuFaults = false →
-    DeterministicRuns (InEnvelopeB (M.decl p) (M.execsA p h)) (M.decl p).outside ∧
-      DeterministicRuns (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside := by
-  intro p h hp _ hd
+theorem goal_deterministic : ∀ p h h', M.accepts p → M.rowsHold p h → M.rowsHold p h' →
+    (M.decl p).deterministic = true → h.cpuFaults = false → h'.cpuFaults = false →
+    DeterministicRuns (fun h => InEnvelopeB (M.decl p) (M.execsA p h)) (M.decl p).outside h h' ∧
+      DeterministicRuns (fun h => InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside h h' := by
+  intro p h h' hp _ _ hd
   obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
   rw [show (M.decl p).deterministic = false from hc.deterministic] at hd
   cases hd
@@ -146,9 +146,9 @@ theorem goal_sharesFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFault
     SharesKeptB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.code p) h
       (fun c => (M.decl p).outside c || deviceCtx p c)
       (deviceCtx p) (M.decl p).share (M.decl p).delivers h.lineDelivered ∧
-    ((M.decl p).deterministic = true →
-      DeterministicRuns (InEnvelopeB (M.decl p) (M.execsAFrom p h s ctl ua)) (M.decl p).outside ∧
-      DeterministicRuns (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.decl p).outside) := by
+    ((M.decl p).deterministic = true → ∀ h', M.rowsHold p h' → h'.cpuFaults = false →
+      DeterministicRuns (fun h => InEnvelopeB (M.decl p) (M.execsAFrom p h s ctl ua)) (M.decl p).outside h h' ∧
+      DeterministicRuns (fun h => InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.decl p).outside h h') := by
   intro p h hp _ _ s ctl ua t0 img ua0 _ _ _ _ _
   obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
   refine ⟨hc.sharesKept, hc.sharesKeptB, fun hd => ?_⟩

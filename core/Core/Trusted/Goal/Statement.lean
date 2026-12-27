@@ -206,9 +206,9 @@ def GabbroLegs (M : CodeModel) : Prop :=
       Code.ClockFree (M.code p) →
     (∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
     ((h'.mca = true → h.mca = true) → ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y)) ∧
-  (∀ p h, M.accepts p → M.rowsHold p h → (M.decl p).deterministic = true → h.cpuFaults = false →
-    DeterministicRuns (InEnvelopeB (M.decl p) (M.execsA p h)) (M.decl p).outside ∧
-      DeterministicRuns (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside) ∧
+  (∀ p h h', M.accepts p → M.rowsHold p h → M.rowsHold p h' → (M.decl p).deterministic = true → h.cpuFaults = false →
+    h'.cpuFaults = false → DeterministicRuns (fun h => InEnvelopeB (M.decl p) (M.execsA p h)) (M.decl p).outside h h' ∧
+      DeterministicRuns (fun h => InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside h h') ∧
   -- The source policy is row 17 (`h.freshRandom`,
   -- passed to B): the legs bind once-per-ask only there (on S the structural `OnceS` (always,
   -- and implied by `ValidSF`)),
@@ -232,9 +232,9 @@ def GabbroLegs (M : CodeModel) : Prop :=
     SharesKeptB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.code p) h
       (fun c => (M.decl p).outside c || deviceCtx p c)
       (deviceCtx p) (M.decl p).share (M.decl p).delivers h.lineDelivered ∧
-    ((M.decl p).deterministic = true →
-      DeterministicRuns (InEnvelopeB (M.decl p) (M.execsAFrom p h s ctl ua)) (M.decl p).outside ∧
-      DeterministicRuns (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.decl p).outside)) ∧
+    ((M.decl p).deterministic = true → ∀ h', M.rowsHold p h' → h'.cpuFaults = false →
+      DeterministicRuns (fun h => InEnvelopeB (M.decl p) (M.execsAFrom p h s ctl ua)) (M.decl p).outside h h' ∧
+      DeterministicRuns (fun h => InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.decl p).outside h h')) ∧
   -- Composition holds under the same fault gate as the single-program legs: a fault step may flip
   -- the word that selects which message a program sends, so linked traces need not walk the session
   -- protocol on faulting hardware. A ranked wiring (`Wiring.Ranked`) is part of composite

@@ -115,7 +115,7 @@ theorem Bare.sharesKept : S.SharesKept img os hw := by
   · rw [b.share] at hd
     cases hd
 
-theorem Bare.deterministic' : S.Deterministic img os hw := fun hd => by
+theorem Bare.deterministic' (os' : S.Os) (hw' : S.SHw) : S.Deterministic img os os' hw hw' := fun hd => by
   rw [b.deterministic] at hd
   cases hd
 

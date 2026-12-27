@@ -92,7 +92,7 @@ theorem no_effect : WRefuted 11 := by
 open Classical in
 /-- What a run with an unknown call is told does not depend on its number. -/
 theorem told {n : Nat} (h1 : 20 ≤ n) (h2 : n ≤ 21) (args : List Nat) (tr : S.STrace) (c : Nat) :
-    S.toldIn (stage.simage p) (calling p n args 0 []) tr c 0 = if 0 = c then [(0, [], 0, [])] else [] := by
+    S.toldIn (stage.simage p) (calling p n args 0 []) tr c 0 = if 0 = c then [some (0, [], 0, [])] else [] := by
   unfold S.toldIn
   rw [show (calling p n args 0 []).length = 3 from rfl, show List.range 3 = [0, 1, 2] from rfl,
     List.filterMap_cons_none rfl, List.filterMap_cons_none rfl]
@@ -102,15 +102,26 @@ theorem told {n : Nat} (h1 : 20 ≤ n) (h2 : n ≤ 21) (args : List Nat) (tr : S
   have x : (some (caller p n)).bind (fun t => (stage.simage p).decl.ctxOf t.entry) = some 0 := T.starts
   by_cases h : 0 = c
   · rw [if_pos h]
-    refine (List.filterMap_cons_some (b := (0, [], 0, [])) ?_).trans rfl
+    suffices hi : S.inputIn (stage.simage p) (calling p n args 0 []) tr c 0 2 = some (0, [], 0, []) from
+      (List.filterMap_cons_some (b := some (0, [], 0, [])) (by rw [hi])).trans rfl
     show (if (some (caller p n)).bind (fun t => (stage.simage p).decl.ctxOf t.entry) = some c then
       some (0, [], if (stage.simage p).io.spawns n = true then _ else if _ ∧ (stage.simage p).io.mapsKind n args then _
         else 0, _) else none) = _
     rw [if_pos (x.trans (congrArg some h)), e.1, if_neg Bool.false_ne_true, if_neg fun h => e.2 h.2]
     rfl
   · rw [if_neg h]
-    refine (List.filterMap_cons_none ?_).trans rfl
-    exact if_neg fun y => h (Option.some.inj (x.symm.trans y))
+    have hi : S.inputIn (stage.simage p) (calling p n args 0 []) tr c 0 2 = none := by
+      show (if (some (caller p n)).bind (fun t => (stage.simage p).decl.ctxOf t.entry) = some c then _ else none) = _
+      rw [if_neg fun y => h (Option.some.inj (x.symm.trans y))]
+    have hr : S.recordIn (stage.simage p) (calling p n args 0 []) tr c 0 2 = none := by
+      have hc : (calling p n args 0 []).ctx (stage.simage p) 2 0 = some 0 := x
+      unfold S.recordIn
+      rw [if_pos (show (calling p n args 0 []).startOf 2 = 0 from rfl),
+        show (calling p n args 0 []).thread 2 = some 0 from rfl]
+      dsimp only
+      rw [hc]
+      exact if_neg fun y => h (Option.some.inj y)
+    exact (List.filterMap_cons_none (by rw [hi, hr]; rfl)).trans rfl
 
 omit T in
 theorem filterMap_one {α β : Type} {f : α → Option β} {a : α} {P : β → Prop} (h : ∃ b, f a = some b ∧ P b) :
@@ -127,6 +138,23 @@ theorem acts (n : Nat) (args : List Nat) (tr : S.STrace) : ∃ b,
   exact filterMap_one ⟨_, if_pos (show (some (caller p n)).bind (fun t => (stage.simage p).decl.ctxOf t.entry) = some 0
     from T.starts), rfl⟩
 
+/-- A run with an unknown call maps nothing, so what a key store keeps it keeps at the same address. -/
+theorem no_key {n : Nat} {args : List Nat} {tr : S.STrace} {k : Nat → Nat → Nat} :
+    S.KeysAgree (stage.simage p) (calling p n args 0 []) tr k k 0 := by
+  intro i b size l q ly _ h
+  have e : (calling p n args 0 []).op (stage.simage p) i = none ∨ i = 2 := by
+    match i with
+    | 0 => exact .inl rfl
+    | 1 => exact .inl rfl
+    | 2 => exact .inr rfl
+    | i + 3 => exact .inl rfl
+  rcases e with e | rfl
+  · exact nomatch e.symm.trans h
+  · have e : S.mappedRanges (stage.simage p) (calling p n args 0 []) 0 2 = [] := rfl
+    unfold S.placed
+    rw [e]
+    rfl
+
 /-- A text that says it always acts alike makes two different calls, told the same. -/
 theorem no_single : WRefuted 4 := by
   refine T.refuted false false false true false nofun fun h => ?_
@@ -137,12 +165,12 @@ theorem no_single : WRefuted 4 := by
         obtain rfl | rfl : n = 20 ∨ n = 21 := by omega
         · exact ⟨rfl, rfl⟩
         · exact ⟨rfl, rfl⟩
-  have h1 := (show S.Deterministic _ _ _ from h) T.deterministic rfl _ _ (C 20 (Nat.le_refl _) (by omega))
-    (C 21 (by omega) (Nat.le_refl _)) 0 (fun c => .inl (by
+  have h1 := (show S.Deterministic _ _ _ _ _ from h) T.deterministic rfl rfl rfl rfl _ _
+    (C 20 (Nat.le_refl _) (by omega)) (C 21 (by omega) (Nat.le_refl _)) 0 T.no_key (fun c => .inl (by
       rw [T.told (Nat.le_refl _) (by omega), T.told (by omega) (Nat.le_refl _)]))
   obtain ⟨b, h2, e2⟩ := T.acts 20 (caller p 20).args (calling p 21 (caller p 21).args 0 [])
   obtain ⟨b', h3, e3⟩ := T.acts 21 (caller p 21).args (calling p 21 (caller p 21).args 0 [])
-  have h4 := h1.1 0
+  have h4 := (h1 0).1
   rw [h2, h3] at h4
   have h5 : b = b' := by
     rcases h4 with h | h

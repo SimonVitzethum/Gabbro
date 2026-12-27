@@ -239,6 +239,8 @@ def genericContract : OsContract where
   io :=
     { output := fun n args => if n = 1 then some (args.getD 0 0, args.getD 1 0, args.getD 2 0) else none
       payloadArg := fun n => if n = 1 then some 2 else none
+      argIs := fun n j => ([[1], [1, 1, 1, 2, 1], [1], [2, 2], [], [2, 1], [1, 2, 1, 1], [1, 2], [3], [1, 0, 1],
+        [2, 1], [3], [1], [2, 1]].getD n []).getD j 0
       input := fun n args => if n = 0 then some (args.getD 0 0) else if n = 9 ∧ args.getD 2 0 ≠ 0 then
         some (args.getD 0 0) else none
       maps := fun n args r => if (n = 2 ∨ n = 5 ∧ r = args.getD 0 0) ∧ 2 ^ 32 ≤ r ∧ r % 4096 = 0 ∧

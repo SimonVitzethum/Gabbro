@@ -57,13 +57,14 @@ include hk
 
 /-- The image of the text of a program of one context keeps every guarantee of the goal on S. -/
 theorem Prog.Lone.imageKept (hp : p.Lone) (hh : M.hwOkS p.text hw) :
-    S.ImageKept (M.simage p.text) (M.scontract p.text) hw := by
+    S.ImageKept (M.simage p.text) (M.scontract p.text) (M.hwOkS p.text) hw := by
   obtain ⟨h1, h2⟩ := OnS.image_kept M hr ho hp hh
   refine ⟨h1, fun os hos => ?_⟩
   obtain ⟨h3, h4, h5, h6, h7⟩ := h2 os hos
   obtain ⟨c1, c2, c3, c4, c5, c6⟩ := OnS.image_compared M hr ho hp hos hh
   obtain ⟨c7, c8⟩ := OnS.image_goes_on M hr ho hp hos hh
-  refine ⟨fun tr s hs hout hin => ?_, fun _ l => ⟨c1 l, c2 l, c3 l⟩, h3, h4, c4, c5, c7, h5, c8, c6, h6, h7⟩
+  refine ⟨fun tr s hs hout hin => ?_, fun _ l => ⟨c1 l, c2 l, c3 l⟩, h3, fun os' hw' _ _ => h4 os' hw', c4, c5, c7,
+      h5, c8, c6, h6, h7⟩
   have R := OnS.image_run M hr ho hp hos hh hs hout
   have W := OnS.image_walked M hr ho hk hp hos hh hs hout
   have T := OnS.image_taint M hr ho hp hos hh hs hout
@@ -76,7 +77,7 @@ theorem Prog.Lone.imageKept (hp : p.Lone) (hh : M.hwOkS p.text hw) :
 
 /-- The image of the text of a program that starts contexts or has a lock keeps every guarantee of the goal on S. -/
 theorem Prog.Ok.crew_kept (hp : p.Ok) (hc : p.code.alone = false) (hh : M.hwOkS p.text hw) :
-    S.ImageKept (M.simage p.text) (M.scontract p.text) hw := by
+    S.ImageKept (M.simage p.text) (M.scontract p.text) (M.hwOkS p.text) hw := by
   have b : OnS.Bare (M.simage p.text).decl := by
     rw [OnS.simage_decl]
     exact OnS.sdecl_bare M hp.headed
@@ -88,7 +89,8 @@ theorem Prog.Ok.crew_kept (hp : p.Ok) (hc : p.code.alone = false) (hh : M.hwOkS 
   obtain ⟨c4, c5⟩ := OnS.Prog.Ok.crew_serial hp hc M hr ho hk hos hh
   obtain ⟨c7, c8⟩ := OnS.Prog.Ok.crew_goes_on hp hc M hr ho hos hh
   have c6 := OnS.Prog.Ok.crew_refines hp hc M hr ho hk hos hh
-  refine ⟨fun tr s hs hout hin => ?_, fun _ l => ⟨c1 l, c2 l, c3 l⟩, h3, h4, c4, c5, c7, h5, c8, c6, h6, h7⟩
+  refine ⟨fun tr s hs hout hin => ?_, fun _ l => ⟨c1 l, c2 l, c3 l⟩, h3, fun os' hw' _ _ => h4 os' hw', c4, c5, c7,
+      h5, c8, c6, h6, h7⟩
   have R := OnS.Prog.Ok.crew_run hp hc M hr ho hk hos hh hs hout
   have E := (OnS.Prog.Ok.crew_labels hp hc M hr ho hos hh hs hout).2
   exact ⟨⟨R.memSafe, R.disjoint, R.raceFree, R.lockDiscipline, R.lockExclusive, R.confined, R.noLeak, E,

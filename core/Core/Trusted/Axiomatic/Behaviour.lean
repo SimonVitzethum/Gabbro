@@ -217,17 +217,27 @@ def InputsAgree (outside : Ctx → Bool) (x y : Execution) (n : Nat) (θ : Nat �
   Function.Injective θ ∧ ∀ c vs vs', x.InputViewIn outside c n vs → y.InputViewIn outside c n vs' →
     (vs.map (Option.map (Ev.renamed θ))) <+: vs' ∨ vs' <+: (vs.map (Option.map (Ev.renamed θ)))
 
-/-- Determinism up to renaming of allocation instances: when some injective renaming of a start's instances makes the
-    outside inputs agree (as far as both go), some such renaming also makes every context run the same course (one a
+/-- Every key the program makes in `x` is the key the store `k'` holds for the instance `θ` names: a key store generates
+    its keys, so they are input, like an answer. This binds the keys of every start, not only of the one compared: a
+    key kept from an earlier start is neither course nor another input of this one. -/
+def KeysAgree (x : Execution) (k k' : Nat → Nat → Nat) (θ : Nat → Nat) : Prop :=
+  ∀ i b size g o l p, x.Created i b size g o l .key p → k b g = k' (instBase θ b g) (instGen θ b g)
+
+/-- Determinism between the runs `E h` and `E h'` of two machines that compute the same hashes (how else they differ is
+    no input), up to renaming of allocation instances: when some injective renaming of a start's instances makes the
+    outside inputs agree (as far as both go), some such renaming also makes every context of the program run the same
+    course (an outside party does what it wants, whatever the inputs are; one a
     prefix of the other until a crash cuts one short; and per context: the other run's course is a prefix of the renamed
     course of a run in which the context ended — it cannot run beyond the deterministic end — and the courses are equal
     when the context ended in both; a course ends at its context's end, later answers are inputs only). A clock value is
     input; a received base/generation is payload of a `recv` input (`InputAt` holds the whole message, `Ev.renamed`
     leaves values unchanged), so different-base runs fail the premise; allocation success is the provider's answer,
     hence input, for every context. Interleaving, crash points and fault places change nothing else. -/
-def DeterministicRuns (E : Execution → Prop) (outside : Ctx → Bool) : Prop :=
-  ∀ x y, E x → E y → ∀ n, (∃ θ, InputsAgree outside x y n θ) → ∃ θ, InputsAgree outside x y n θ ∧
-    ∀ c es es', x.CourseIn outside c n es → y.CourseIn outside c n es' →
+def DeterministicRuns (E : Hw → Execution → Prop) (outside : Ctx → Bool) (h h' : Hw) : Prop :=
+  h.hash = h'.hash → h.mac = h'.mac → ∀ x y, E h x → E h' y → ∀ n,
+    (∃ θ, InputsAgree outside x y n θ ∧ KeysAgree x h.keyOf h'.keyOf θ) →
+    ∃ θ, InputsAgree outside x y n θ ∧ KeysAgree x h.keyOf h'.keyOf θ ∧
+    ∀ c, outside c = false → ∀ es es', x.CourseIn outside c n es → y.CourseIn outside c n es' →
       ((es.map (Ev.renamed θ)) <+: es' ∨ es' <+: (es.map (Ev.renamed θ))) ∧
       ((∃ shp, Ev.endCtx c shp ∈ es) → (∃ shp, Ev.endCtx c shp ∈ es') →
         (es.map (Ev.renamed θ)) = es') ∧

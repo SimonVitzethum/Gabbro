@@ -12,9 +12,8 @@ public import Core.Trusted.Proofs.AB.Run.Read.BypassReadA
 namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
-/-- What a step of `x` below `n` reads is the same in `y`, which records nothing the environment left open; and an
-    instruction of `x` without an event, at whatever index, runs somewhere in `y`. -/
-structure Carries (x y : Execution) (n : Nat) : Prop extends Below x y n where
+/-- What a step of `x` below `n` reads is the same in `y`, which records nothing the environment left open. -/
+structure Carried (x y : Execution) (n : Nat) : Prop extends Below x y n where
   free : ∀ k, y.free k = none
   domainAt : ∀ {c i d : Nat}, i < n → x.DomainAt c i d → y.DomainAt c i d
   domainDet : ∀ (c : Nat) {i : Nat}, i < n → y.domainAtDet c i = x.domainAtDet c i
@@ -26,6 +25,9 @@ structure Carries (x y : Execution) (n : Nat) : Prop extends Below x y n where
   readsAt : ∀ {i l v : Nat} {rf : Option Nat}, i < n → ReadsAt x i l rf v → ReadsAt y i l rf v
   silent : ∀ {hf : Nat → Nat → Nat} {c j : Nat} {t t' : TCtl} {ins : Instr}, j < n → Silent x hf c j t ins t' →
     Silent y hf c j t ins t'
+
+/-- And an instruction of `x` without an event, at whatever index, runs somewhere in `y`. -/
+structure Carries (x y : Execution) (n : Nat) : Prop extends Carried x y n where
   late : ∀ {hf : Nat → Nat → Nat} {c j d : Nat} {t t' : TCtl} {ins : Instr}, Silent x hf c j t ins t' →
     x.DomainAt c j d → ∃ j', Silent y hf c j' t ins t' ∧ y.DomainAt c j' d
 
@@ -54,8 +56,8 @@ theorem old {k : Nat} {e : Ev} (hk : k < n) (h : x.event k = some e) : y.event k
 
 end Below
 
-namespace Carries
-variable {x y : Execution} {n : Nat} (L : Carries x y n)
+namespace Carried
+variable {x y : Execution} {n : Nat} (L : Carried x y n)
 include L
 
 theorem clockTicks (isolated : Nat → Bool) (c : Ctx) {i : Nat} (hi : i < n) :
@@ -198,6 +200,15 @@ theorem ctrlStep {code : Code} {hw : Hw} {c : Ctx} {j : Nat} (hj : j < n) {t t' 
   | endCtx h1 h2 => exact .endCtx h1 h2
   | envAct h1 h2 => exact .envAct h1 h2
 
+theorem lateAt (evs : List (Nat × Ev)) : y.LateAt evs :=
+  fun _ j _ _ _ _ _ _ _ h => nomatch (L.free j).symm.trans h
+
+end Carried
+
+namespace Carries
+variable {x y : Execution} {n : Nat} (L : Carries x y n)
+include L
+
 theorem ctrlFold {code : Code} {hw : Hw} {c : Ctx} {t t' : TCtl} {evs : List (Nat × Ev)}
     (h : CtrlFold x code hw c t evs t') (hn : ∀ p ∈ evs, p.1 < n) : CtrlFold y code hw c t evs t' := by
   induction h with
@@ -214,9 +225,6 @@ theorem ctrlFold {code : Code} {hw : Hw} {c : Ctx} {t t' : TCtl} {evs : List (Na
       exact .cons (L.ctrlStep (hn _ List.mem_cons_self) h1) (ih fun p hp => hn p (List.mem_cons_of_mem _ hp))
 
 /-- `y` records nothing, so what it goes on with bounds no answer count and no restart. -/
-theorem lateAt (evs : List (Nat × Ev)) : y.LateAt evs :=
-  fun _ j _ _ _ _ _ _ _ h => nomatch (L.free j).symm.trans h
-
 theorem restartsAt {code : Code} {c : Ctx} {i : Nat} {t : TCtl} (h : x.RestartsAt code c i t) :
     y.RestartsAt code c i t :=
   ⟨h.1, fun _ h2 => nomatch (L.free i).symm.trans h2⟩
