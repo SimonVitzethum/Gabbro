@@ -1239,11 +1239,11 @@ This is the only plan of steps; other documents name its steps and add none. Rul
 |---|---|---|---|
 | **H Hygiene** | tier 1 holds definitions and statements only; every trusted module stands in exactly one list and in the import closure of `Goal.Statement`; no hardware definition known to be false | — | the guards of §6 |
 | **M₀.0a Minimal language** | constants, arithmetic, branch, bounded loop, allocation, typed load and store, free, send, receive, end: forms, meaning, `lower`, `accepts`, an invariant over A and one over B | H | every leg of A, B and S for every accepted text, except `NonVacuous` |
-| **M₀.0b Every step kind** | one thin form for every step kind the minimal language lacks: grant, share, spawn, join, locks, clock, persistence, devices, layouts (X1) | M₀.0a | `goal_satisfiable : ∃ M, GabbroGoal M` with the programs of `NonVacuous` in this syntax |
+| **M₀.0b Every step kind** | one thin form for every step kind the minimal language lacks: grant, share, spawn, join, locks, clock, persistence, devices | M₀.0a | `goal_satisfiable : ∃ M, GabbroGoal M` with the programs of `NonVacuous` in this syntax |
 | **P Probe** | a first `translate` and a first `confirm` for the instructions of M₀.0a, without proofs, and one function of about 200 lines | M₀.0a | the Lean kernel checks `translate f = bytes` and `confirm f c = true` each within the limits of §6 item 8; time and memory per line are recorded. If it fails, the representation of code, bytes and certificate is changed before T1 to T3 are designed |
 | **D Duties** | the fields of the host contract, the rows and the obligations of the start code of the table in §7 | M₀.0b | no duty of §7 stands only in a comment of `core/`; the legs over S take the contract as a hypothesis |
 | **M₀.0c State** | the extensions that change the state of the machine, each in a thin form (§8.10), and the crypto leg in its general form (§8.9), in five parts (below) | M₀.0b | after each part every leg proved again for the whole family, and `goal_satisfiable` with one program for each new step kind; after the last no instruction adds a component to the state or changes the shape of an event |
-| **M₀.3a Clause core** | terms and clauses, numbers without width and recursive functions (X35), `same` (X19), their meaning, `confirm` for certificates with one step for identities of products and of `^` (SYNTAX.md 22.7), a computed search within a stated number of steps | M₀.0b | `checker_correct`, `checker_explains`, `checker_open` for clauses (§3.2); a certificate that `confirm` takes makes the clause true |
+| **M₀.3a Clause core** | terms and clauses, numbers without width and recursive functions (X35), `same` (X19), their meaning, `confirm` for certificates with one step for identities of products and of `^` (SYNTAX.md 22.7), a computed search within a stated number of steps | M₀.0a | `checker_correct`, `checker_explains`, `checker_open` for clauses (§3.2); a certificate that `confirm` takes makes the clause true |
 | **M₀.1 Forms** | the forms of SYNTAX.md as one family read by its grammar, in six groups (§8.1): values and functions, memory, concurrency, system, accelerators, secrets and protection | M₀.0c, M₀.3a | `lower_correct` for the whole family, group by group; `parse` round-trips |
 | **M₀.1L-a Function views** | items 1 to 10 of §8.8 | M₀.1, groups 1 and 2 | probes: a sorting function, a parser, a tree changed through a returned borrow |
 | **M₀.1L-c Views beyond functions** | item 11 of §8.8 | M₀.1L-a, M₀.4 | probes: a counter under a lock, then durable with a crash; a driver with a ring of descriptors; a reduction on lanes; a small kernel in which a process gains a right it did not hold at the start only after its own input came out equal to the secret stored for that right, and learns nothing of that secret but the outcome |
@@ -1272,10 +1272,10 @@ This is the only plan of steps; other documents name its steps and add none. Rul
 | **E4 Deployment** | the end compiler, compiled by C1 and then by itself | E3, M12 | `compiler_deployed`, `gabbro_promise`; the acceptance ties the files on the disk to the bytes of the statements |
 | **E5 Further targets** | the tables AArch64, RISC-V, accelerators, one at a time | E2 | `emit_ok` for each; no other proof changes |
 
-**Critical path.** H → M₀.0a → M₀.0b → M₀.0c → M₀.3a → M₀.1 → M₀.2 → M₀.3, from there two arms of which the longer
-decides: M₀.4 → M₀.5 → M12 → E4 and T2 → T3 → K → E3 → E4, with E1 → E2 beside the second. P runs beside M₀.0b, D and T1
-beside M₀.3a and M₀.1. The state comes before the clause core and the forms because every later proof goes by cases over
-the state and its steps; what enters the state late is proved twice.
+**Critical path.** H → M₀.0a → M₀.0b → M₀.0c → M₀.1 → M₀.2 → M₀.3, from there two arms of which the longer decides:
+M₀.4 → M₀.5 → M12 → E4 and T2 → T3 → K → E3 → E4, with E1 → E2 beside the second. The clause core M₀.3a rests on M₀.0a
+only and must be done before M₀.1; P runs beside M₀.0b, D and T1 beside M₀.0c and M₀.1. The state comes before the forms
+because every later proof goes by cases over the state and its steps; what enters the state late is proved twice.
 
 **Parts of M₀.0c.** Each is green by itself: (1) calls, X5, and `choose`; (2) keys, §8.9 with X20; (3) contexts, X6 with
 X26, X7, X8, X9, X14, X21; (4) memory, X4 with X18, X13, X15, X16, X24, X27, X28, X30; (5) scopes, X12. After part 1
@@ -1300,7 +1300,7 @@ or widens one, *event* that it changes the shape of an event.
 
 | Extension | Step | | Extension | Step |
 |---|---|---|---|---|
-| X1 layouts | M₀.0b | | X19 cells compared | M₀.3a |
+| X1 layouts | M₀.1 group 2 | | X19 cells compared | M₀.3a |
 | X3 bits, signs, products, rounds of ciphers and hashes | M₀.1 group 1 | | X20 released loan | M₀.0c: `reveal` lowers the label of the cell itself (§8.9), so an ordinary grant carries it |
 | X4 access of 16 bytes | M₀.0c (event) | | X21 settings for a part of a run | state in M₀.0c, its legs in M₀.5 |
 | X5 call and return | M₀.0c (state) | | X22 arguments of the outside | M₀.1 group 4 |
