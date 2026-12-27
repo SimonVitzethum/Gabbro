@@ -380,8 +380,12 @@ theorem Stance.pace (H : Stance p tr s m t) {i : S.SInstr} (hc : (stage.simage p
     exact ⟨_, s', T, G⟩
   | _ => cases hx
 
+/-- The image of the text begins with the instructions of the tree. -/
+def Leads (k : KCode) (p : String) : Prop := ∀ (a : Nat) (i : S.SInstr) (o : Option S.SOp),
+  (KCode.whole.image k)[a]? = some (i, o) → (stage.simage p).code a = some i ∧ (stage.simage p).ann a = o
+
 /-- The run the walk computes. -/
-theorem Stance.walk (T : Speaks ds k p) (hv : v < 2 ^ 64) (n : Nat) (H : Stance p tr s m t) {x : List Foot}
+theorem Stance.walk (T : Leads k p) (hv : v < 2 ^ 64) (n : Nat) (H : Stance p tr s m t) {x : List Foot}
     (h : walkC v (KCode.whole.image k) n m t = some (u, m', x, true)) :
     ∃ tr' s', Trodden (stage.simage p) tr' x ∧ Stance p (tr ++ tr') s' m' u := by
   induction n generalizing tr s m t x with
@@ -402,7 +406,7 @@ theorem Stance.walk (T : Speaks ds k p) (hv : v < 2 ^ 64) (n : Nat) (H : Stance 
         obtain ⟨h13, h14⟩ := Bool.and_eq_true_iff.mp h12
         dsimp only at h7 h9 h11 h14
         subst h7 h9 h11 h14
-        obtain ⟨h5, h6⟩ := T.at_line hc
+        obtain ⟨h5, h6⟩ := T _ _ _ hc
         rw [← h6] at h1
         obtain ⟨tr₁, s₁, T₁, H₁⟩ := H.pace h5 he hv h1 h13
         obtain ⟨tr₂, s₂, T₂, H₂⟩ := ih H₁ h3
@@ -416,7 +420,7 @@ def Sees {α : Type} (k : KCode) (n : Nat) (F : S.Thread → List Foot → α) (
   (walkC 1 (KCode.whole.image k) n blankM begun).map (fun w => (w.2.2.2, F w.1 w.2.2.1)) = some (true, y)
 
 /-- The run a text makes from its start. -/
-theorem Speaks.sees {α : Type} (T : Speaks ds k p) {n : Nat} {F : S.Thread → List Foot → α} {y : α}
+theorem Leads.sees {α : Type} (T : Leads k p) {n : Nat} {F : S.Thread → List Foot → α} {y : α}
     (h : Sees k n F y) :
     ∃ tr s u m x, Trodden (stage.simage p) tr x ∧ Stance p tr s m u ∧ F u x = y := by
   obtain ⟨⟨u, m, x, b⟩, h1, h2⟩ := Option.map_eq_some_iff.mp h
@@ -425,6 +429,10 @@ theorem Speaks.sees {α : Type} (T : Speaks ds k p) {n : Nat} {F : S.Thread → 
   subst h3
   obtain ⟨tr, s, h5, h6⟩ := (stance_start p).walk T (small_word (Nat.le_of_ble_eq_true rfl)) n h1
   exact ⟨tr, s, u, m, x, h5, h6, h4⟩
+
+theorem Speaks.sees {α : Type} (T : Speaks ds k p) {n : Nat} {F : S.Thread → List Foot → α} {y : α} (h : Sees k n F y) :
+    ∃ tr s u m x, Trodden (stage.simage p) tr x ∧ Stance p tr s m u ∧ F u x = y :=
+  Leads.sees (fun _ _ _ => T.at_line) h
 
 end walk
 

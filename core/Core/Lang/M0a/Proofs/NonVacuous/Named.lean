@@ -76,25 +76,33 @@ theorem named_entries : entriesOfText (namedText ds k h) = [] := by
   rw [entriesOfText, families_eq, (named_reads h).declLines, List.isEmpty_iff.mp (Bool.and_eq_true_iff.mp h).2]
   rfl
 
+/-- A text of declarations that pass the test is well formed, where each entry it declares reaches an instruction. -/
+theorem head_well {hd : ∀ d ∈ ds, DeclPrintable d} (hh : namedHead ds hd ≠ []) {k : KCode} (hk : k.Ending)
+    (hw : DeclsWellFormed (coreText (namedHead ds hd) k))
+    (he : ∀ c l, (c, l) ∈ entriesOfText (coreText (namedHead ds hd) k) →
+      ((placed (coreText (namedHead ds hd) k))[addrOfText (coreText (namedHead ds hd) k) l]?.bind
+        Prod.fst).isSome = true) :
+    WellFormedText (coreText (namedHead ds hd) k) := by
+  obtain ⟨k, rfl⟩ := hk
+  refine ⟨strip?_core _ _, ascii_core _ _, hw, fun i f hi => ?_, he⟩
+  by_cases hs : i < headerLen (coreText (namedHead ds hd) k.whole)
+  · exact .inl hs
+  · rw [headerLen_core hh _] at hs
+    refine .inr ⟨lineReads_core hh k (Nat.not_lt.mp hs) hi, ?_⟩
+    rw [lineForms_core hh _, List.getElem?_append_right (by
+      rw [List.length_map]
+      exact Nat.not_lt.mp hs), List.getElem?_map] at hi
+    obtain ⟨l, _, rfl⟩ := Option.map_eq_some_iff.mp hi
+    exact namesRead_form l
+
 /-- The text is well formed. -/
 theorem named_well : WellFormedText (namedText ds k h) := by
-  have hh := named_ne h
-  have R := named_reads h
-  have hd := R.declsWell (head_of (Bool.and_eq_true_iff.mp h).1)
+  have hd := (named_reads h).declsWell (head_of (Bool.and_eq_true_iff.mp h).1)
   have he := named_entries h
   rw [named_text h] at hd he ⊢
-  refine ⟨strip?_core _ _, ascii_core _ _, hd, fun i f hi => ?_, fun c l hc => ?_⟩
-  · by_cases hs : i < headerLen (coreText (namedHead ds (named_printable h)) k.whole)
-    · exact .inl hs
-    · rw [headerLen_core hh _] at hs
-      refine .inr ⟨lineReads_core hh k (Nat.not_lt.mp hs) hi, ?_⟩
-      rw [lineForms_core hh _, List.getElem?_append_right (by
-        rw [List.length_map]
-        exact Nat.not_lt.mp hs), List.getElem?_map] at hi
-      obtain ⟨l, _, rfl⟩ := Option.map_eq_some_iff.mp hi
-      exact namesRead_form l
-  · rw [he] at hc
-    cases hc
+  refine head_well (named_ne h) ⟨k, rfl⟩ hd fun c l hc => ?_
+  rw [he] at hc
+  cases hc
 
 /-- The instructions of the text: those of its tree. -/
 def KCode.whole.image (k : KCode) : SCode := if k.whole.alone then k.whole.fullImage else k.whole.mainImage
