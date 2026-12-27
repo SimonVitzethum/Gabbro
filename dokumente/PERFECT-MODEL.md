@@ -718,7 +718,7 @@ selects which message is sent). A crash restarts every context from an admissibl
 the timing cells carry over it. `NonVacuous` refutes the free-start legs alone: refused texts that keep every guarantee
 from the empty start and read an entry register they never wrote. The loader of the model is judged apart
 (`LoaderOkFreeCtl M.loadFree`). **Open:** these legs still speak of the empty start: the coupling of B to A for
-`ScOnly`, the transport of determinism, the ideal leg of B, site reachability; and that a run of A from another start is
+`ScOnly`, the transport of determinism, site reachability; and that a run of A from another start is
 an execution of B is stated and not proved.
 
 **What earlier programs left.** Registers at a start or after a crash may hold anything, at the top label, with a bit of
