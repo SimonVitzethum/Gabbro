@@ -129,7 +129,7 @@ def Execution.AnswersFor (x : Execution) (c : Ctx) (w base d i : Nat) : Prop :=
     crash came outside the durable region; this part follows execution order. Outside data carries no secret of the
     domain. The same two clauses, at every life-ending event (a free, a quarantine or a revoke) of a cell, for the
     writes through that cell's handle: the word was zeroed before the cell ends, so no trace of a secret outlives its
-    cell. -/
+    cell; before a free also what an outside party wrote. -/
 def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
   (∀ i c d' shp, x.event i = some (.switchDomain c d' shp) → ∀ d, x.DomainAt c i d →
     ∀ w h e a dur, x.event w = some (.access h e a dur) → e.kind.writes = true → 0 < e.label →
@@ -170,7 +170,8 @@ def Erasure (x : Execution) (outside : Ctx → Bool) : Prop :=
           ∃ v, x.Faults z e.loc v ∧ v = 0) ∧ w < z ∧ z < i)) ∨
       (x.CrashBetween w i ∧ ∀ b n, x.durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n))) ∧
   (∀ i h, x.EndsLife i h → ∀ d, ∀ w hw e a dur, x.event w = some (.access hw e a dur) →
-    e.kind.writes = true → outside e.ctx = false → w < i → hw.base = h.base → hw.gen = h.gen →
+    e.kind.writes = true → (outside e.ctx = false ∨ x.Frees i h.base h.gen) → w < i → hw.base = h.base →
+    hw.gen = h.gen →
       (∃ n size label kind purpose, x.Created n hw.base size hw.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly' shp, w < u → u < i →
         (x.event u = some (.alloc c' hw.base size' gen' o' l' k' p' d'' ly' shp) ∨

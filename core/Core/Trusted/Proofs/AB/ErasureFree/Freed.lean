@@ -125,7 +125,6 @@ theorem freed_erased {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} 
       exact absurd hflow (Nat.ne_of_lt hlab)
     have := her.1 cellk hck hgk.symm hpos cw l hin (by rw [hb]; exact hlo)
       (by rw [hb, Option.some.inj (hck.symm.trans hc1)]; exact hcov1)
-    rw [this] at hout
-    cases hout
+    exact Bool.false_ne_true this
 
 end Gabbro.Core.AB

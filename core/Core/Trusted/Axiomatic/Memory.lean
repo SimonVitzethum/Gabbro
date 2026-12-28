@@ -78,8 +78,16 @@ def Execution.Reclaims (x : Execution) (i : Nat) (h : Handle) : Prop :=
     ∃ r c h' shp, x.event r = some (.revoke c h' shp) ∧ h'.base = h.base ∧ h'.gen = h.gen ∧ Hb x r i ∧
       ¬ x.CrashBetween r i
 
+/-- The handle names, with the right to write, a cell revoked before `i` in the same start and not freed yet, whose
+    words may be erased before its memory is given back (as A's `Reclaims`). -/
+def Execution.Revoked (x : Execution) (i : Nat) (h : Handle) : Prop :=
+  h.write = true ∧ (∀ f, x.Frees f h.base h.gen → i < f) ∧
+    ∃ r c h' shp, x.event r = some (.revoke c h' shp) ∧ h'.base = h.base ∧ h'.gen = h.gen ∧ Hb x r i ∧
+      ¬ x.CrashBetween r i
+
 /-- Temporal safety: every handle-using event (other than grant/share, see `Confined`/`SharesConfined`) uses a held
-handle of a cell alive there, or frees a revoked cell (`Reclaims`); a wrap destination and crypto nonce cell likewise. A
+handle of a cell alive there, or frees or erases a revoked cell (`Reclaims`, `Revoked`); a wrap destination and crypto
+nonce cell likewise. A
 drain lands a pending device write present at its word (the newest one for `drainDev`, the named one for `drainDevTo`):
 no drain of an empty queue. The newest queued device write a drain takes: its cell alive at the write, not ended before
 the drain, and its handle not lost by the writing context after the write and before the drain without a giving-back in
@@ -88,7 +96,8 @@ index-ordered `Usable` recheck bars it; a protect/revoke/free/quarantine between
 healed by a protect (protect is loss and, for read-only alone, giving-back, so any such loss bars the drain; in the
 package `SpatialAccess` bars a read-only writing device write). A cell is ended at most once and created once. -/
 def Temporal (x : Execution) : Prop :=
-  (∀ i ev c h, x.event i = some ev → ev.Uses c h → x.Holds c h i ∧ x.LiveAt i h.base h.gen ∨ x.Reclaims i h) ∧
+  (∀ i ev c h, x.event i = some ev → ev.Uses c h → x.Holds c h i ∧ x.LiveAt i h.base h.gen ∨ x.Reclaims i h ∨
+    ev = .erase c h ∧ x.Revoked i h) ∧
   (∀ i c key dest, x.event i = some (.wrap c key dest) →
     ∃ hd, x.Holds c hd i ∧ hd.base = dest ∧ hd.write = true ∧ x.LiveAt i hd.base hd.gen) ∧
   (∀ i c key nl v purpose algo dur nf, x.event i = some (.crypto c key (some (nl, v)) purpose algo dur nf) →

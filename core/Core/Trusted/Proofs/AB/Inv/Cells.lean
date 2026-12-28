@@ -17,6 +17,12 @@ open Gabbro.Core.Axiomatic
 
 variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
+/-- The handle of an allowed erasure names a cell with its generation: it may be used, or it is a revoked one
+    that may be given back. -/
+theorem erasable_cell {s : State} {c : Ctx} {via : Cap} (h : Usable s c via ∨ Reclaims s via) :
+    ∃ cell, s.cells via.loc = some cell ∧ via.gen = cell.gen := by
+  rcases h with ⟨_, cell, h1, _, h2⟩ | ⟨_, _, cell, h1, _, h2⟩ <;> exact ⟨cell, h1, h2⟩
+
 /-- Every recorded cell was created by an earlier allocation of the reading with its base, generation,
     extent, label, kind and purpose. -/
 theorem cells_created_kind (dom : Ctx → Domain) (run : Run)

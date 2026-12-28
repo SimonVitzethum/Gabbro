@@ -117,7 +117,7 @@ theorem brokenB_13 : BrokenB 13 :=
           (Nat.two_pow_pos 64) rfl rfl rfl rfl nofun)) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl (.revoke ..)
         (stepKept (kept_revoke ⟨.head _, _, rfl, rfl, rfl⟩)) (.done _), rfl, fun h => by
-        have h1 := h.2.2.2 8 _ (.inr (.inr ⟨_, _, rfl⟩)) 0 5 _ _ _ _ rfl rfl S.inside (by omega) rfl rfl
+        have h1 := h.2.2.2 8 _ (.inr (.inr ⟨_, _, rfl⟩)) 0 5 _ _ _ _ rfl rfl (.inl S.inside) (by omega) rfl rfl
           ⟨2, _, _, _, _, .inl ⟨_, _, _, _, rfl⟩, Nat.one_pos⟩
           (fun u _ _ _ _ _ _ _ _ _ _ hu _ he => by
             rcases he with he | ⟨_, he⟩ <;> cases noEvAfter (p := isUpdate) (w := 5) rfl hu he)

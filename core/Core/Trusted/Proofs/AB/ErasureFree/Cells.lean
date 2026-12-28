@@ -17,14 +17,15 @@ open Classical
 
 variable {dR : Option (Nat × Nat)} {ua : Nat → Nat}
 
-/-- When the reading of a run of A ends a cell, every word a context of the program wrote into that
-    secret cell still reached by the newest covering creation at its base has been overwritten since,
-    or a crash came since and the word lies outside the durable region. -/
+/-- When the reading of a run of A ends a cell, every word written into that secret cell (before a free by anybody,
+    else by a context of the program) and still reached by the newest covering creation at its base has been overwritten
+    since, or a crash came since and the word lies outside the durable region. -/
 theorem agree_erasure_cells_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
     (hR : RunOk decl hw dom dR run) :
     ∀ i h, (readX dom dR ua run).EndsLife i h → ∀ d, ∀ w hw' e a dur,
       (readX dom dR ua run).event w = some (.access hw' e a dur) → e.kind.writes = true →
-      decl.outside e.ctx = false → w < i → hw'.base = h.base → hw'.gen = h.gen →
+      (decl.outside e.ctx = false ∨ (readX dom dR ua run).Frees i h.base h.gen) → w < i → hw'.base = h.base →
+      hw'.gen = h.gen →
       (∃ n size label kind purpose, (readX dom dR ua run).Created n hw'.base size hw'.gen d label kind purpose ∧ 0 < label) →
       (∀ u c' size' gen' o' l' k' p' d'' ly' shp, w < u → u < i →
         ((readX dom dR ua run).event u = some (.alloc c' hw'.base size' gen' o' l' k' p' d'' ly' shp) ∨
@@ -45,7 +46,7 @@ theorem agree_erasure_cells_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain} 
       ((∃ k, ((readX dom dR ua run).event k = some .crash ∨ (readX dom dR ua run).event k = some .crashWarm) ∧ w < k ∧ k < i) ∧
         ∀ b n, (readX dom dR ua run).durRegion = some (b, n) → ¬ (b ≤ e.loc ∧ e.loc < b + n)) := by
   intro i h hend d w hw' e a dur hew hwr hout hwi hbase hgen ⟨n, size, label, kind, purpose, hcr, hlab⟩ hnoalloc hnewest
-  obtain ⟨vf, hil, hbind, hloc, hgen', herAt, cellf, hcf, hgf⟩ := endsLife_run hR hend
+  obtain ⟨vf, hil, hbind, hloc, hgen', ⟨herAt, hfull⟩, cellf, hcf, hgf⟩ := endsLife_run hR hend
   obtain ⟨u', c', size', gen', o', l', k', p', d'', ly', shp', hu'i, heu', hcov', hown', hlab', hnonew⟩ := hnewest
   obtain ⟨hwl, hs⟩ := reading_at (hew : (readRun (State.empty dom dR) [] run)[w]? = _)
   have hgetw : run[w]? = some run[w] := List.getElem?_eq_getElem hwl
@@ -135,10 +136,12 @@ theorem agree_erasure_cells_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain} 
       rw [hvloc] at hc''
       have hgenEq : cell''.gen = vf.gen := by
         rw [hgf, Option.some.inj (hcf.symm.trans hc'')]
-      have := herAt.1 cell'' hc'' hgenEq hpos cw E.loc hin (hvloc ▸ hlo) (hvloc ▸ hcov'')
-      rw [← hctxw] at this
-      rw [this] at hout
-      cases hout
+      rcases hout with hout | hf
+      · have := herAt.1 cell'' hc'' hgenEq hpos cw E.loc hin (hvloc ▸ hlo) (hvloc ▸ hcov'')
+        rw [← hctxw] at this
+        rw [this] at hout
+        cases hout
+      · exact Bool.false_ne_true ((hfull hf).1 cell'' hc'' hgenEq hpos cw E.loc hin (hvloc ▸ hlo) (hvloc ▸ hcov''))
     obtain ⟨k, hk1, hk2, hkin, hkout⟩ := lost_between (P := fun s => (cw, E.loc) ∈ s.written) (init := State.empty dom dR)
       (run := run) (m := w + 1) (i - (w + 1)) hrec (by rw [show w + 1 + (i - (w + 1)) = i by omega]; exact hgone)
     have hkl : k < run.length := by omega

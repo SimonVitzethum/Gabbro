@@ -130,11 +130,13 @@ theorem load_runs {p : String} (T : Speaks idleDecls loadTree p) : TidyRefuted 0
     rw [h2] at h4
     cases h4
   refine ⟨.of_inner (by tidied T) H M fun h => ?_, .of_inner (by tidied T) H M fun h => ?_⟩
-  · rcases (show S.MemSafe _ _ from h).2.2.2.2.2.2.1 _ _ ha with ⟨c, _, _, _, ⟨_, _, _, h4⟩, _⟩ | h4
+  · rcases (show S.MemSafe _ _ from h).2.2.2.2.2.2.1 _ _ ha with ⟨c, _, _, _, ⟨_, _, _, h4⟩, _⟩ | h4 | h4
     · exact hq h4
     · cases h4.1
-  · rcases (show S.Typed _ _ from h) _ _ ha with ⟨c, _, _, _, _, _, _, h4, _⟩ | h4
+    · cases h4.1
+  · rcases (show S.Typed _ _ from h) _ _ ha with ⟨c, _, _, _, _, _, _, h4, _⟩ | h4 | h4
     · exact hq h4
+    · cases h4.1
     · cases h4.1
 
 /-- A load of a word a party outside writes. -/

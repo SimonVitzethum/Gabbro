@@ -76,13 +76,14 @@ theorem steer_typed (L : Driven p) (M : AtLoad (stage.simage p) a r) : SRefuted 
   have U := (on_start (textHost p)).jumped r 0 a
   refine .of_inner L (tr := visited p r 0 a []) (.cons ((on_start _).jump r nought_word M.near)
     (.cons (U.load hc rfl) (.nil _))) rfl fun h => ?_
-  rcases (show S.Typed _ _ from h) 1 _ (access_load rfl rfl hc M.mark) with ⟨c, _, _, _, _, _, _, h1, _⟩ | h1
+  rcases (show S.Typed _ _ from h) 1 _ (access_load rfl rfl hc M.mark) with ⟨c, _, _, _, _, _, _, h1, _⟩ | h1 | h1
   · match c with
     | 0 => cases h1
     | 1 =>
       rw [op_exec (t := jumped (first p) r 0 a) rfl rfl, M.mark] at h1
       cases h1
     | _ + 2 => cases h1
+  · cases h1.1
   · cases h1.1
 
 /-- An event that orders nothing. -/

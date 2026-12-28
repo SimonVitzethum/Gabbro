@@ -80,8 +80,9 @@ theorem Footing.live {q b g : Nat} {e' : Ev} (hq : R.run.length ≤ q) (he : (mi
 /-- A context uses a handle it holds of a cell in use. -/
 theorem Footing.uses {q : Nat} {e' : Ev} {c : Ctx} {h : Handle} (he : (mirror dom R run).event q = some e')
     (hu : e'.Uses c h) : (mirror dom R run).Holds c h q ∧ (mirror dom R run).LiveAt q h.base h.gen := by
-  rcases (agree_temporal hK).1 _ _ _ _ he hu with h1 | ⟨-, -, -, _, _, _, _, h1, -⟩
+  rcases (agree_temporal hK).1 _ _ _ _ he hu with h1 | ⟨-, -, -, _, _, _, _, h1, -⟩ | ⟨-, -, -, _, _, _, _, h1, -⟩
   · exact h1
+  · exact H.never h1 rfl
   · exact H.never h1 rfl
 
 /-- A synchronisation of the reading is one of the execution. -/

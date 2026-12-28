@@ -305,10 +305,11 @@ theorem agree_erasesOrdered {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run 
       · rw [show (toHandle via).base = h.base from hbase, hh2]; exact h1
       · rw [show (toHandle via).base = h.base from hbase, hh2]; exact h2
     obtain ⟨cell, hcell, hr1, hr2⟩ := (cover_iff hR hrj rfl E2.loc).mpr hcov
-    exact Classical.byContradiction fun hno => hR.guar.raceFree.1 i j (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+    exact Classical.byContradiction fun hno => hR.guar.raceFree.1 i j (Or.inr (Or.inr
+      (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl
       ⟨c2, v2, E2, val, c, via, hri, hrj, hpost.1, hpost.2, hms.1,
       by rw [hbase, hh2]; exact h1,
       by rw [hcell]; exact hr2,
-      fun hs => hno (Or.inl (stepHb_read hR hs)), fun hs => hno (Or.inr (stepHb_read hR hs))⟩)))))))))))))))
+      fun hs => hno (Or.inl (stepHb_read hR hs)), fun hs => hno (Or.inr (stepHb_read hR hs))⟩))))))))))))))))
 
 end Gabbro.Core.AB

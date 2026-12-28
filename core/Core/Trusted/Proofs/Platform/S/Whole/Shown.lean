@@ -154,12 +154,4 @@ theorem region_shown {q : Nat} {o : SOpV} (ho : tr.op img q = some o) (hs : o.sh
 theorem ends_shapes {f b : Nat} (h : EndsRegion tr img f b) : ∃ o, tr.op img f = some o ∧ o.shapes = true := by
   rcases h with ⟨r, h⟩ | h | h <;> exact ⟨_, h, rfl⟩
 
-/-- One step makes one region. -/
-theorem Allocates.same {c b s l b' s' l' : Nat} (h : Allocates tr img c b s l) (h' : Allocates tr img c b' s' l') :
-    b = b' ∧ s = s' ∧ l = l' := by
-  obtain ⟨_, _, _, h⟩ := h
-  obtain ⟨_, _, _, h'⟩ := h'
-  cases h.symm.trans h'
-  exact ⟨rfl, rfl, rfl⟩
-
 end Gabbro.Core.S

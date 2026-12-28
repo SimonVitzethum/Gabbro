@@ -2,6 +2,7 @@ module
 
 public import Core.Trusted.Proofs.Platform.S.Satisfiable.SatisfiableSteps
 public import Core.Trusted.Platform.S.Live
+public import Core.Trusted.Proofs.Platform.S.Whole.Stands
 
 /-!
   Giving a mapping back to the host. After the unmap the range is as if it had never been mapped: the host may map
@@ -117,27 +118,21 @@ theorem access_after_unmap (hM : MemSafe tr img) {u i : Nat} {p : Nat × Nat} {x
       Mapped tr img c) ∨ OnLock tr img i x := by
   obtain ⟨s, k, n, args, ps, hc, hp⟩ := hu
   obtain ⟨-, -, -, -, hun, -, hacc, -⟩ := hM
-  rcases hacc i x hx with ⟨c, base, size, label, hA, h3, h4, hlive, hmap, -⟩ | h
-  swap
+  have late : ∀ {c base size label}, Allocates tr img c base size label → base ≤ x.addr → x.addr + 8 ≤ base + size →
+      Stands tr img c base i → u < c := fun {c base size label} hA h3 h4 hs => by
+    by_contra hcu
+    obtain ⟨f, hf, hfu⟩ := (hun u s k n args 0 ps p.1 p.2 hc hp).2.2 c base size label hA (by omega)
+      (fun ⟨m, q, h5, h6, h7⟩ => hs.calm ⟨m, q, h5, by omega, h7⟩) (by omega) (by omega)
+    have := shb_lt hfu
+    rcases hs.kept f hf with h | h
+    · omega
+    · have := shb_lt h
+      omega
+  rcases hacc i x hx with ⟨c, base, size, label, hA, h3, h4, hlive, hmap, -⟩ | h | h
+  · exact .inl ⟨c, base, size, label, late hA h3 h4 (hlive.stands hA), hA, h3, h4, hmap⟩
   · exact .inr h
-  refine .inl ⟨c, base, size, label, ?_, hA, h3, h4, hmap⟩
-  by_contra hcu
-  obtain ⟨b', s', l', hA', -, hnc, hend⟩ := hlive
-  obtain ⟨f, ⟨hcf, hE, hno⟩, hfu⟩ := (hun u s k n args 0 ps p.1 p.2 hc hp).2.2 c base size label hA (by omega)
-    (fun ⟨m, q, h5, h6, h7⟩ => hnc ⟨m, q, h5, by omega, h7⟩) (by omega) (by omega)
-  have hbb : b' = base := by
-    obtain ⟨_, _, _, e1⟩ := hA
-    obtain ⟨_, _, _, e2⟩ := hA'
-    rw [e1] at e2
-    injection e2 with e2
-    injection e2 with e2
-    exact e2.symm
-  subst hbb
-  have hf := shb_lt hfu
-  rcases hend f hcf (hE.elim (fun h => .inl ⟨_, h⟩) fun h => .inr (.inr h)) hno with h | h
-  · omega
-  · have := shb_lt h
-    omega
+  · obtain ⟨c, base, size, label, hA, h3, h4, hmap, hs⟩ := h.stands
+    exact .inl ⟨c, base, size, label, late hA h3 h4 hs, hA, h3, h4, hmap⟩
 
 /-- No memory-safe run unmaps a range in which a region is live. -/
 theorem unmap_of_live_region_refused (hM : MemSafe tr img) {u c base size label : Nat} {s : SState} {k n r : Nat}

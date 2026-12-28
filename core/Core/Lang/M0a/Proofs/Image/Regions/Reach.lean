@@ -50,7 +50,8 @@ theorem Traced.erasure (K : Traced I T o d₀ img os hw tr fin f)
       exact Nat.lt_irrefl 0 h3
     · obtain ⟨_, _, _, rfl, _⟩ := (K.at_ h1).2.2.called rfl
       cases h2
-  refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => absurd h clean, fun i s k n args r ps hq _ => ?_,
+  refine ⟨fun _ _ _ _ _ _ _ _ _ _ _ _ _ h => absurd h clean, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hq =>
+      (K.seen.own_at hq).elim, fun i s k n args r ps hq _ => ?_,
     fun _ _ _ _ hq => (K.seen.own_at hq).elim, fun _ _ _ _ h => absurd h (K.seen.not_op rfl)⟩
   obtain ⟨h1, h2⟩ := hc hq
   exact ⟨fun q => by rw [h1 q], by rw [h2]⟩

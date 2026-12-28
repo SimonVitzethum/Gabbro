@@ -73,7 +73,8 @@ theorem raceFree_of_ordered {init : State} {run : Run} (hall : ∀ r ∈ run, r.
     ⟨ri, l, _, _, _, _, _, hri, ht, _⟩ | ⟨ri, rj, l, hri, _, hw, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ |
     ⟨_, _, _, _, _, _, _, hi, _⟩ | ⟨ri, l, _, _, hri, ht, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, hj, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ |
-    ⟨_, _, _, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩
+    ⟨_, _, _, _, _, _, _, _, _, _, hj, _⟩ | ⟨_, _, _, _, _, _, _, _, _, hi, _⟩ | ⟨_, _, _, _, _, _, hi, _⟩ |
+    ⟨_, _, _, _, _, _, hj, _⟩
   · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
     · rcases hord i j _ _ hlt hi hj with h | ⟨⟨_, _, _, _, h⟩, _⟩
       · exact hn1 h
@@ -112,6 +113,7 @@ theorem raceFree_of_ordered {init : State} {run : Run} (hall : ∀ r ∈ run, r.
   · exact hno hj rfl
   · exact hno hi rfl
   · exact hno hi rfl
+  · exact hno hj rfl
 
 /-- A plain write of the device's own program and a write of its bus side, both into the cell at `1`. -/
 def deviceWrite : Event :=

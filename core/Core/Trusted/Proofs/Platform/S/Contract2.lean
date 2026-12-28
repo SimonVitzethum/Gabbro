@@ -429,9 +429,11 @@ theorem noLeak_erasure_erfuellbar (img : SImage) (s : SState) : NoLeak [] img s 
       · rw [List.getElem?_nil] at h
         cases h
       · cases h
-  · refine ⟨?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro f base c size label hf
       rcases hf with ⟨_, hf⟩ | hf | hf <;> cases hf
+    · intro f base c size label hf
+      cases hf
     · intro i st k n args r ps htr
       rw [List.getElem?_nil] at htr; cases htr
     · intro i k kt st htr

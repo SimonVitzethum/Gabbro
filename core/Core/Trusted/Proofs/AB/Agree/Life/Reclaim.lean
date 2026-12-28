@@ -161,6 +161,61 @@ theorem end_used {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR 
     · exact hrec
     · exact hrec
 
+/-- A free of B's reading is a free of A of the same cell. -/
+theorem free_of_frees {dom : Ctx → Domain} {run : Run} {f base g : Nat} (hf : (readX dom dR ua run).Frees f base g) :
+    ∃ c via d shp, run[f]? = some (.free c via d shp) ∧ via.loc = base ∧ via.gen = g := by
+  obtain ⟨c', h', d', shp', he, hb, hg⟩ := hf
+  obtain ⟨hfl, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[f]? = _)
+  rw [List.getElem?_eq_getElem hfl]
+  cases hq : run[f] with
+  | free c1 via1 d1 shp1 => rw [hq] at hstep; cases hstep; exact ⟨_, via1, _, _, rfl, hb, hg⟩
+  | _ => rw [hq] at hstep; simp only [readStep] at hstep; cases hstep
+
+/-- The revoke behind a cell that is revoked and not gone at step `i`: before `i` in happens-before where the race
+    freedom orders the two, in the same start. -/
+theorem revoke_before {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {i : Nat} {via : Cap} (hil : i < run.length)
+    (hgone : ¬ Gone via.loc via.gen ((State.empty dom dR).after (run.take i)))
+    (hrev : (via.loc, via.gen) ∈ ((State.empty dom dR).after (run.take i)).revoked)
+    (hord : ∀ r c cap shp, r < i → run[r]? = some (.revoke c cap shp) → cap.loc = via.loc → cap.gen = via.gen →
+      StepHb run r i) :
+    ∃ r c h' shp, (readX dom dR ua run).event r = some (.revoke c h' shp) ∧ h'.base = via.loc ∧ h'.gen = via.gen ∧
+      Hb (readX dom dR ua run) r i ∧ ¬ (readX dom dR ua run).CrashBetween r i := by
+  have hms := hR.guar.memorySafe
+  have hres := not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic
+  rcases revoked_from _ run hres i (Nat.le_of_lt hil) _ hrev with h0 | ⟨r, c1, cap, shp1, hri, hr1, hp⟩
+  · cases h0
+  have hl : cap.loc = via.loc := (congrArg Prod.fst hp).symm
+  have hg : cap.gen = via.gen := (congrArg Prod.snd hp).symm
+  refine ⟨r, c1, toHandle cap, shp1, ev_of_run hr1, hl, hg, stepHb_read hR (hord r c1 cap shp1 hri hr1 hl hg), ?_⟩
+  rintro ⟨k, hk, h1, h2⟩
+  have hrk := hR.hb r k h1
+  have hki := hR.hb k i h2
+  have hkl : k < run.length := Nat.lt_trans hki hil
+  have hrl : r < run.length := Nat.lt_trans hrk hkl
+  have hsr := allSteps_at hms hrl
+  rw [(List.getElem?_eq_some_iff.mp hr1).2] at hsr
+  obtain ⟨_, cell, hc, _, hgc⟩ := hsr
+  have hd0 : Dead cap.loc cap.gen ((State.empty dom dR).after (run.take (r + 1))) := by
+    rw [after_succ _ run hrl, (List.getElem?_eq_some_iff.mp hr1).2]
+    exact ⟨{ cell with state := .quarantined }, by rw [apply_revoke_cells, if_pos rfl, hc]; rfl,
+      Nat.le_of_eq hgc, fun _ h => by cases h⟩
+  have hd := dead_stays _ run hd0 hres (k - (r + 1)) (by omega)
+  rw [show r + 1 + (k - (r + 1)) = k by omega] at hd
+  obtain ⟨cell', hc', hge, _⟩ := hd
+  have hgk : Gone cap.loc cap.gen ((State.empty dom dR).after (run.take (k + 1))) := by
+    rw [after_succ _ run hkl]
+    rcases hk with hk | hk
+    · have hk' := (crash_reading (dR := dR) (dom := dom)).mpr hk
+      rw [(List.getElem?_eq_some_iff.mp hk').2]
+      exact ⟨{ cell' with state := .freed }, by rw [apply_crash_cells, hc']; rfl, hge, fun _ => rfl⟩
+    · have hk' := (crashWarm_reading (dR := dR) (dom := dom)).mpr hk
+      rw [(List.getElem?_eq_some_iff.mp hk').2]
+      exact ⟨{ cell' with state := .freed }, by rw [apply_crashWarm_cells, hc']; rfl, hge, fun _ => rfl⟩
+  have hgi := gone_stays _ run hms hres hgk i hki (Nat.le_of_lt hil)
+  rw [hl, hg] at hgi
+  exact hgone hgi
+
 /-- A free of a revoked cell in a guaranteed run of A gives its memory back in B: once, after the revoke, in the same
     start. -/
 theorem reclaims_of_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
@@ -173,14 +228,10 @@ theorem reclaims_of_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
   have hsafe := allSteps_at hms hil
   rw [(List.getElem?_eq_some_iff.mp hr).2] at hsafe
   refine ⟨hrec.1, ⟨c, toHandle via, d, _, ev_of_run hr, rfl, rfl⟩, fun f hf => ?_, ?_⟩
-  · obtain ⟨c', h', d', shp', he, hb, hg⟩ := hf
-    obtain ⟨hfl, hstep⟩ := reading_at (he : (readRun (State.empty dom dR) [] run)[f]? = _)
-    have hrf : ∃ via' shp'', run[f]? = some (.free c' via' d' shp'') ∧ via'.loc = via.loc ∧ via'.gen = via.gen := by
-      rw [List.getElem?_eq_getElem hfl]
-      cases hq : run[f] with
-      | free c1 via1 d1 shp1 => rw [hq] at hstep; cases hstep; exact ⟨via1, _, rfl, hb, hg⟩
-      | _ => rw [hq] at hstep; simp only [readStep] at hstep; cases hstep
-    obtain ⟨via', shp'', hrf, hl', hg'⟩ := hrf
+  · obtain ⟨c', via', d', shp'', hrf, hl', hg'⟩ := free_of_frees hf
+    replace hl' : via'.loc = via.loc := hl'
+    replace hg' : via'.gen = via.gen := hg'
+    have hfl := (List.getElem?_eq_some_iff.mp hrf).1
     have hgone := gone_of_free _ run hms hrf
     rw [hl', hg'] at hgone
     rcases Nat.lt_trichotomy f i with hlt | heq | hgt
@@ -191,41 +242,40 @@ theorem reclaims_of_free {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : R
       have hg2 := gone_stays _ run hms hres (gone_of_free _ run hms hr) f hgt (Nat.le_of_lt hfl)
       rw [← hl', ← hg'] at hg2
       exact (not_gone_of_free hs' hg2).elim
-  · rcases revoked_from _ run hres i (Nat.le_of_lt hil) _ hrec.2.1 with h0 | ⟨r, c1, cap, shp1, hri, hr1, hp⟩
-    · cases h0
-    · have hl : cap.loc = via.loc := (congrArg Prod.fst hp).symm
-      have hg : cap.gen = via.gen := (congrArg Prod.snd hp).symm
-      refine ⟨r, c1, toHandle cap, shp1, ev_of_run hr1, hl, hg, ?_, ?_⟩
-      · by_cases hhb : StepHb run r i
-        · exact stepHb_read hR hhb
-        · exact (hR.guar.raceFree.1 r i (Or.inr (Or.inl ⟨cap, via, by rw [hr1]; rfl, by rw [hr]; rfl, hl, hg, hri,
-            hhb⟩))).elim
-      · rintro ⟨k, hk, h1, h2⟩
-        have hrk := hR.hb r k h1
-        have hki := hR.hb k i h2
-        have hkl : k < run.length := Nat.lt_trans hki hil
-        have hrl : r < run.length := Nat.lt_trans hrk hkl
-        have hsr := allSteps_at hms hrl
-        rw [(List.getElem?_eq_some_iff.mp hr1).2] at hsr
-        obtain ⟨_, cell, hc, _, hgc⟩ := hsr
-        have hd0 : Dead cap.loc cap.gen ((State.empty dom dR).after (run.take (r + 1))) := by
-          rw [after_succ _ run hrl, (List.getElem?_eq_some_iff.mp hr1).2]
-          exact ⟨{ cell with state := .quarantined }, by rw [apply_revoke_cells, if_pos rfl, hc]; rfl,
-            Nat.le_of_eq hgc, fun _ h => by cases h⟩
-        have hd := dead_stays _ run hd0 hres (k - (r + 1)) (by omega)
-        rw [show r + 1 + (k - (r + 1)) = k by omega] at hd
-        obtain ⟨cell', hc', hge, _⟩ := hd
-        have hgk : Gone cap.loc cap.gen ((State.empty dom dR).after (run.take (k + 1))) := by
-          rw [after_succ _ run hkl]
-          rcases hk with hk | hk
-          · have hk' := (crash_reading (dR := dR) (dom := dom)).mpr hk
-            rw [(List.getElem?_eq_some_iff.mp hk').2]
-            exact ⟨{ cell' with state := .freed }, by rw [apply_crash_cells, hc']; rfl, hge, fun _ => rfl⟩
-          · have hk' := (crashWarm_reading (dR := dR) (dom := dom)).mpr hk
-            rw [(List.getElem?_eq_some_iff.mp hk').2]
-            exact ⟨{ cell' with state := .freed }, by rw [apply_crashWarm_cells, hc']; rfl, hge, fun _ => rfl⟩
-        have hgi := gone_stays _ run hms hres hgk i hki (Nat.le_of_lt hil)
-        rw [hl, hg] at hgi
-        exact not_gone_of_free hsafe hgi
+  · exact revoke_before hR hil (not_gone_of_free hsafe) hrec.2.1 fun r c1 cap shp1 hri hr1 hl hg => by
+      by_cases hhb : StepHb run r i
+      · exact hhb
+      · exact (hR.guar.raceFree.1 r i (Or.inr (Or.inl ⟨cap, via, by rw [hr1]; rfl, by rw [hr]; rfl, hl, hg, hri,
+          hhb⟩))).elim
+
+/-- An erasure of a revoked cell in a guaranteed run of A wipes a revoked cell of B: after the revoke, before the free,
+    in the same start. -/
+theorem revoked_of_erase {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {i : Nat} {c : Ctx} {via : Cap} (hr : run[i]? = some (.erase c via))
+    (hrec : Reclaims ((State.empty dom dR).after (run.take i)) via) :
+    (readX dom dR ua run).Revoked i (toHandle via) := by
+  have hms := hR.guar.memorySafe
+  have hres := not_mem_restore_of_cryptoHygienic hR.guar.cryptoHygienic
+  have hil : i < run.length := (List.getElem?_eq_some_iff.mp hr).1
+  have hng : ¬ Gone via.loc via.gen ((State.empty dom dR).after (run.take i)) := by
+    rintro ⟨cell, hc, _, hfr⟩
+    obtain ⟨_, _, cell', hc', hl, hg⟩ := hrec
+    rw [hc] at hc'
+    cases hc'
+    rw [hfr hg.symm] at hl
+    cases hl
+  refine ⟨hrec.1, fun f hf => ?_, revoke_before hR hil hng hrec.2.1 fun r c1 cap shp1 hri hr1 hl hg => ?_⟩
+  · obtain ⟨c', via', d', shp', hrf, hl', hg'⟩ := free_of_frees hf
+    have hgone := gone_of_free _ run hms hrf
+    rw [hl', hg'] at hgone
+    rcases Nat.lt_trichotomy f i with hlt | rfl | hgt
+    · exact (hng (gone_stays _ run hms hres hgone i hlt (Nat.le_of_lt hil))).elim
+    · rw [hr] at hrf; cases hrf
+    · exact hgt
+  · by_cases hhb : StepHb run r i
+    · exact hhb
+    · exact (hR.guar.raceFree.1 r i (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr
+        (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨c1, cap, shp1, c, via, hr1, hr, hl, hg, hri,
+          hhb⟩))))))))))))))))).elim
 
 end Gabbro.Core.AB

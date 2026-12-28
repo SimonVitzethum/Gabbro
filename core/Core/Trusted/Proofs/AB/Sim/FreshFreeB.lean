@@ -260,7 +260,7 @@ theorem eraseCreatedBound_append {dom : Ctx → Domain} {dur : Option (Nat × Na
       rw [hstw2] at hstev hms
       simp only [readStep, Ev.erase.injEq] at hstev
       obtain ⟨rfl, hvia⟩ := hstev
-      obtain ⟨⟨_, cell, hcell, -, hgen⟩, -⟩ := hms
+      obtain ⟨cell, hcell, hgen⟩ := erasable_cell hms.1
       obtain ⟨szc, ownc, genc, labc, kindc, purpc, stc, layc, execc⟩ := cell
       have hhgen : hh.gen = genc := by
         rw [← hvia]

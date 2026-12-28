@@ -108,13 +108,15 @@ theorem hidden_meets (R : Ruled out x) {evs : List Ev} {e : Ev} {t : Nat} (hA : 
   have hv' := Ev.untimed_hidden hv
   cases e with
   | access h ev au d =>
-      have hu := K.uses (c := ev.ctx) (h := h) he ⟨rfl, rfl⟩ fun _ _ _ _ h => by cases h
+      have hu := K.uses (c := ev.ctx) (h := h) he ⟨rfl, rfl⟩
       rcases ht with ht | ht
       · exact hidden_sole R hA he hv' (beq_iff_eq.mpr ht)
       · rw [← ht]
         exact K.alone he rfl hu (hA.kept (or_false (or_false hv').1).2) (K.extent hu.2)
   | erase c h =>
-      exact K.alone he rfl (K.uses (c := c) (h := h) he ⟨rfl, rfl⟩ fun _ _ _ _ h => by cases h) (hA.kept hv')
+      exact K.alone he rfl ((K.temporal.1 _ _ c h he ⟨rfl, rfl⟩).resolve_right fun h1 =>
+          h1.elim (fun h1 => by obtain ⟨-, ⟨_, _, _, _, h1, -⟩, -⟩ := h1; cases he.symm.trans h1)
+            fun h1 => hA.unrevoked K.wf (or_false hv').2 h1.2) (hA.kept (or_false hv').1)
         (Execution.Covers.made ht)
   | ctEq c a b du fa fb told =>
       refine hidden_sole R hA he hv' (Bool.or_eq_true_iff.mpr (ht.imp beq_iff_eq.mpr beq_iff_eq.mpr))
@@ -131,9 +133,9 @@ theorem meets_user (R : Ruled out x) {e : Ev} {c j t : Nat} (he : x.event j = so
   have hA : Agree x [] := fun i e h => by cases h
   have calm : e.ofHw = false → ¬ x.Crash j := fun h2 h3 => by
     rcases h3 with h3 | h3 <;> (cases he.symm.trans h3; cases h2)
-  have use : ∀ {h : Handle}, e.Uses e.ctx h → (∀ d h' du sh, e ≠ .free d h' du sh) → e.ofHw = false → h.base = t →
-      User x c j t := fun hu hf hh h1 => by
-    have h2 := K.uses he hu hf
+  have use : ∀ {h : Handle}, e.Uses e.ctx h → (∀ d h' du sh, e ≠ .free d h' du sh) → (∀ d h', e ≠ .erase d h') →
+      e.ofHw = false → h.base = t → User x c j t := fun hu hf hr hh h1 => by
+    have h2 := K.uses he hu hf hr
     rw [← h1]
     exact K.user (ho hh) he (calm hh) h2 (K.extent h2.2)
   cases e with
@@ -147,24 +149,27 @@ theorem meets_user (R : Ruled out x) {e : Ev} {c j t : Nat} (he : x.event j = so
       exact .makes (ho rfl) (Or.inr ⟨o, l, k, p, du, y, sh, n, he⟩) h2.1 h2.2
   | free d h du sh =>
       have ht : h.base = t := ht
-      rcases K.temporal.1 j _ d h he ⟨rfl, rfl⟩ with h1 | h1
+      rcases K.temporal.1 j _ d h he ⟨rfl, rfl⟩ with h1 | h1 | h1
       · rw [← ht]; exact K.user (ho rfl) he (calm rfl) h1 (K.extent h1.2)
       · obtain ⟨-, -, -, r, c', h', shp, h2, h3, h4, -⟩ := id h1
-        have h5 := K.uses (c := c') (h := h') h2 ⟨rfl, rfl⟩ fun _ _ _ _ h => by cases h
+        have h5 := K.uses (c := c') (h := h') h2 ⟨rfl, rfl⟩
         obtain ⟨d', b, s, h6, h7, h8⟩ := K.extent h5.2
         rw [h3, h4] at h6
         rw [h3] at h7 h8
         rw [← ht]
-        exact .reclaims h1 ⟨d', h6⟩ h7 h8
-  | quarantine d h sh => exact use (h := h) ⟨rfl, rfl⟩ (fun _ _ _ _ h => by cases h) rfl ht
-  | revoke d h sh => exact use (h := h) ⟨rfl, rfl⟩ (fun _ _ _ _ h => by cases h) rfl ht
+        exact .reclaims (.inl h1) ⟨d', h6⟩ h7 h8
+      · cases h1.1
+  | quarantine d h sh => exact use (h := h) ⟨rfl, rfl⟩ nofun nofun rfl ht
+  | revoke d h sh => exact use (h := h) ⟨rfl, rfl⟩ nofun nofun rfl ht
   | erase d h =>
-      exact K.user (ho rfl) he (calm rfl) (K.uses (c := d) (h := h) he ⟨rfl, rfl⟩ fun _ _ _ _ h => by cases h)
-        (Execution.Covers.made ht)
+      rcases K.temporal.1 j _ d h he ⟨rfl, rfl⟩ with h1 | h1
+      · exact K.user (ho rfl) he (calm rfl) h1 (Execution.Covers.made ht)
+      · obtain ⟨d', b, s, h2, h3, h4⟩ := Execution.Covers.made ht
+        exact .reclaims (h1.imp id fun h1 => ⟨⟨d, he⟩, h1.2⟩) ⟨d', h2⟩ h3 h4
   | access h ev au d =>
       rcases ht with ht | ht
       · exact touch_user R hA he hc ho (beq_iff_eq.mpr ht)
-      · exact use (h := h) ⟨rfl, rfl⟩ (fun _ _ _ _ h => by cases h) rfl ht
+      · exact use (h := h) ⟨rfl, rfl⟩ nofun nofun rfl ht
   | drainDevTo h ev v => exact touch_user R hA he hc ho (beq_iff_eq.mpr ht)
   | drainDev l => exact touch_user R hA he hc ho (beq_iff_eq.mpr ht)
   | ctEq d a b du fa fb told =>

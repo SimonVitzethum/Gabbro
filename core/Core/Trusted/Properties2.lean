@@ -42,11 +42,12 @@ def CellErased (outside : Ctx → Bool) (s : State) (via : Cap) : Prop :=
 /-- Erasure: when a context leaves its domain, the domain's secret allocations that no other running context of the
 domain holds are erased, and every secret its domain wrote was erased through the cell it was written to or stays there
 (the durable cell that nobody holds stays too, `LeftDurable`); and when a cell's life ends (a free, a quarantine or a
-revoke of it), the cell's secret words are erased before the step, so no trace of a secret outlives its cell. -/
+revoke of it), the cell's secret words are erased before the step, so no trace of a secret outlives its cell. Before a
+free, which alone makes the memory usable again, that holds for what an outside party wrote into the cell too. -/
 def erasureAt (outside : Ctx → Bool) (s : State) : Step → Prop
   | .switchDomain c _ shp => SecretsErased outside s c ∧
       ∀ w ∈ s.secretWrites, w.1 = s.dom c → StaysInDomain s c w.2.2.1 ∨ LeftDurable s c w.2.2.1
-  | .free _ via _ _ => CellErased outside s via
+  | .free _ via _ _ => CellErased (fun _ => false) s via
   | .quarantine _ via _ => CellErased outside s via
   | .revoke _ via _ => CellErased outside s via
   | _ => True

@@ -178,7 +178,7 @@ theorem Cast.memSafe (b : Bare img.decl) : S.MemSafe tr img := by
   · exact (Cast.gave_back O R P N hap h hq hm).1
   · exact fun c b n l => (Cast.gave_back O R P N hap h hq hm).2 c b n l
   · cases h1 : x.locked with
-    | true => exact .inr (Cast.on_lock O R P N hap h H hl hd (hW i) hx h1)
+    | true => exact .inr <| .inl (Cast.on_lock O R P N hap h H hl hd (hW i) hx h1)
     | false =>
       obtain ⟨m, j, r, h2, h3, h4, ⟨z, h5, h6, h7⟩, _⟩ :=
         Cast.reached O R P N G hap h0 hz h hp hw' F H hE hx h1

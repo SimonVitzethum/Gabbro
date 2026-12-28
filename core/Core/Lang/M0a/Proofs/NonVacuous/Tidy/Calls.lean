@@ -212,7 +212,7 @@ theorem quit_run {p : String} (T : Speaks tellDecls quitTree p) : TidyRefuted 7 
   have k6 := k5.keep g6 f6 (T.at_line (a := 26) rfl).1 nofun
   have hn : tr.length = 27 := M.length.trans hl
   refine .of_run (by tidied T) R (inner_keeps N.inner) fun h => k6.dark ?_
-  have h3 := ((show S.Erasure _ _ _ from h).2.1 tr.length s 0 4 _ 0 [] (List.getElem?_concat_length ..)
+  have h3 := ((show S.Erasure _ _ _ from h).2.2.1 tr.length s 0 4 _ 0 [] (List.getElem?_concat_length ..)
     (.inr (ends_last H.first H.runs hu hd))).1 .rbx
   rw [taint_front hn] at h3
   exact h3

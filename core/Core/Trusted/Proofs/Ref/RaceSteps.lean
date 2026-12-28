@@ -118,7 +118,7 @@ theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touch
     ⟨l13, cw13, vw13, ew13, c13, e13, ha13, hb13, _, _, _, _, _, _⟩ |
     ⟨c14, v14, ev14, a14, d14, cw14, vw14, ew14, val14, ha14, hb14, _, _, _, _⟩ |
     ⟨cw15, vw15, ew15, val15, c15, v15, ev15, a15, d15, ha15, hb15, _, _, _, _⟩ |
-    ⟨cw16, vw16, ew16, val16, c16, e16, ha16, hb16, _, _, _, _, _⟩)
+    ⟨cw16, vw16, ew16, val16, c16, e16, ha16, hb16, _, _, _, _, _⟩ | ⟨_, _, _, _, _, ha17, hb17, _, _, hij, _⟩)
   · by_cases hij : i = j
     · subst hij
       rw [ha] at hb
@@ -222,5 +222,7 @@ theorem raceFree_of_cells {init : State} {run : Run} (h : (run.filter Step.touch
       cases hb16
     · have := two_steps (p := Step.touchesCell) hij ha16 hb16 rfl rfl
       omega
+  · have := two_steps (p := Step.touchesCell) (Nat.ne_of_lt hij) ha17 hb17 rfl rfl
+    omega
 
 end Gabbro.Core.Ref

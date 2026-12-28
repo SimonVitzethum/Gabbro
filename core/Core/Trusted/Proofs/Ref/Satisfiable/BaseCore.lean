@@ -153,7 +153,8 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
       ⟨l13, cw13, vw13, ew13, c13, e13, hi13, hj13, _, _, _, _, _, _, hn1, hn2⟩ |
       ⟨c14, v14, ev14, a14, d14, cw14, vw14, ew14, val14, hi14, hj14, _, _, hn1, hn2⟩ |
       ⟨cw15, vw15, ew15, val15, c15, v15, ev15, a15, d15, hi15, hj15, _, _, hn1, hn2⟩ |
-      ⟨cw16, vw16, ew16, val16, c16, e16, hi16, hj16, _, _, _, _, _, hn1, hn2⟩
+      ⟨cw16, vw16, ew16, val16, c16, e16, hi16, hj16, _, _, _, _, _, hn1, hn2⟩ |
+      ⟨_, _, _, _, _, hi17, hj17, _, _, hij, hn⟩
     · rcases Nat.lt_trichotomy i j with hlt | heq | hgt
       · exact hn1 (stepHb_of_oneCtx h hlt hi hj rfl rfl)
       · subst heq
@@ -211,6 +212,7 @@ theorem raceFree_of_oneCtx {init : State} {run : Run} {c : Ctx} (h : ∀ r ∈ r
     · exact (hdrainTo cw14 vw14 ew14 val14 (List.mem_of_getElem? hj14)).elim
     · exact (hdrainTo cw15 vw15 ew15 val15 (List.mem_of_getElem? hi15)).elim
     · exact (hdrainTo cw16 vw16 ew16 val16 (List.mem_of_getElem? hi16)).elim
+    · exact hn (stepHb_of_oneCtx h hij hi17 hj17 rfl rfl)
   · rcases some_of_bind_some he with ⟨b, hb⟩
     rw [hb] at he
     exact stepHb_of_oneCtx h hfi hb hi (ofHw_of_capEnded he) rfl

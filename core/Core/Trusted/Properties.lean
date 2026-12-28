@@ -114,7 +114,7 @@ def memorySafeAt (s : State) : Step → Prop
   | .crypto c key nonce .. => Usable s c key ∧ ∀ n, nonce = some n → ∃ ncap, Usable s c ncap ∧ ncap.loc = n
   | .wrap c key dest => Usable s c key ∧ ∃ cell, s.cells dest = some cell ∧ cell.state = .live ∧ 0 < cell.size ∧
       cell.exec = false ∧ ∃ dcap, Usable s c dcap ∧ dcap.loc = dest ∧ dcap.write = true
-  | .erase c via => Usable s c via ∧ via.write = true
+  | .erase c via => (Usable s c via ∨ Reclaims s via) ∧ via.write = true
   | .persist c via => Usable s c via
   | .revoke c via shp => Usable s c via
   | .protect c via _ => Usable s c via
@@ -327,8 +327,8 @@ def Mixed (init : State) (run : Run) (i j : Nat) (e1 e2 : Event) : Prop :=
     drain, `stepSync`); device write and erasure of its cell unordered; drain and an erasure covering the drained word
     unordered. Against an erasure only the accesses, device writes and drains of contexts of the program count: what an
     outside party writes is no secret of the program and what it reads it was cleared for, and no program can order it
-    before the revoke, which comes after the erasure; the same holds of a device compromised before the erasure
-    (`TakenOver`). -/
+    before an erasure that comes before the revoke; the same holds of a device compromised before the erasure
+    (`TakenOver`). A revoke and a later erasure of its cell unordered: a revoked cell is wiped after the revoke. -/
 def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
   (∃ c1 v1 e1 a1 d1 c2 v2 e2 a2 d2, run[i]? = some (.access c1 v1 e1 a1 d1) ∧
     run[j]? = some (.access c2 v2 e2 a2 d2) ∧ Conflict e1 e2 ∧
@@ -377,7 +377,9 @@ def StepRace (init : State) (run : Run) (i j : Nat) : Prop :=
     ProgramPost init run i cw vw ew ∧ ¬ TakenOver run cw j ∧
     (cw, vw, ew) ∈ (init.after (run.take i)).devPending ∧ e.loc ≤ ew.loc ∧
     ew.loc < e.loc + ((init.after (run.take j)).cells e.loc).elim 1 Cell.size ∧
-    ¬ StepHb run i j ∧ ¬ StepHb run j i)
+    ¬ StepHb run i j ∧ ¬ StepHb run j i) ∨
+  (∃ c v shp c' e, run[i]? = some (.revoke c v shp) ∧ run[j]? = some (.erase c' e) ∧ v.loc = e.loc ∧
+    v.gen = e.gen ∧ i < j ∧ ¬ StepHb run i j)
 /-- The context `c` owes the handle `cap` before step `k`: its program obtained it — it created the cell, a context
     of the program (started; an outside party never is) granted or shared it, or `c` forced out a context owing
     it — or it used the cell, a cell a context of the program created, while holding the handle; and `c` has held it

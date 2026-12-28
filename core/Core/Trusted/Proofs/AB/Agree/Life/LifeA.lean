@@ -41,12 +41,13 @@ theorem notEnded_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     | _ => first | exact (ho : False).elim | (simp only [Step.capUsed, reduceCtorEq] at hu; done)
   · cases r <;> first | (simp only [Step.capUsed, reduceCtorEq] at hu; done) | cases hT
 
-/-- The step gives back the memory of a revoked cell: it uses no live cell. -/
+/-- The step gives back or erases the memory of a revoked cell: it uses no live cell. -/
 def Reclaiming (s : State) : Step → Prop
-  | .free _ via _ _ => Reclaims s via
+  | .free _ via _ _ | .erase _ via => Reclaims s via
   | _ => False
 
-/-- A step that uses a handle uses a usable one of its context, unless it gives back a revoked cell. -/
+/-- A step that uses a handle uses a usable one of its context, unless it gives back or
+    erases a revoked cell. -/
 theorem usable_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
     {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap)
     (hnr : ¬ Reclaiming ((State.empty dom dR).after (run.take k)) r := by exact id) :
@@ -62,13 +63,24 @@ theorem usable_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run}
   | protect c v => cases hu; exact hs
   | crypto c key n p al d => cases hu; exact hs.1
   | wrap c key dest => cases hu; exact hs.1
-  | erase c v => cases hu; exact hs.1
+  | erase c v => cases hu; exact hs.1.elim id fun h => (hnr h).elim
   | persist c v => cases hu; exact hs
   | revoke c v => cases hu; exact hs
   | grant c d cap' a => cases hu; exact hc
   | share c d cap' => cases hu; exact hc
   | devWrite c via ev => cases hu; exact hs.2.1
   | _ => cases hu
+
+/-- The cell of a handle a step uses is there, with the handle's generation. -/
+theorem cell_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)
+    {k : Nat} {r : Step} {cap : Cap} (h : run[k]? = some r) (hu : r.capUsed = some cap) :
+    ∃ cell, ((State.empty dom dR).after (run.take k)).cells cap.loc = some cell ∧ cap.gen = cell.gen := by
+  by_cases hrec : Reclaiming ((State.empty dom dR).after (run.take k)) r
+  · cases r with
+    | free c via d shp => cases hu; exact hrec.2.2.imp fun _ h => ⟨h.1, h.2.2⟩
+    | erase c via => cases hu; exact hrec.2.2.imp fun _ h => ⟨h.1, h.2.2⟩
+    | _ => exact hrec.elim
+  · exact (usable_of_use hR h hu hrec).2.imp fun _ h => ⟨h.1, h.2.2⟩
 
 /-- B finds the handle a step of A uses held by the step's context. -/
 theorem holds_of_use {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (hR : RunOk decl hw dom dR run)

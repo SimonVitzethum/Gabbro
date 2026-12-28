@@ -57,9 +57,12 @@ theorem runTemporal_not_temporal : ¬ Temporal runTemporal := by
   intro h
   obtain ⟨ht, _, _⟩ := h
   have huse := ht 0 (Ev.erase 0 ⟨7, 3, true⟩) 0 ⟨7, 3, true⟩ rfl (And.intro rfl rfl)
-  obtain ⟨hholds, _⟩ | ⟨_, ⟨_, _, _, _, hf, _⟩, _⟩ := huse
-  swap
+  obtain ⟨hholds, _⟩ | ⟨_, ⟨_, _, _, _, hf, _⟩, _⟩ |
+    ⟨_, _, _, r, c, h', shp, hr, _⟩ := huse
+  rotate_left
   · cases hf
+  · obtain ⟨_, h1⟩ := runTemporal_event r _ hr
+    cases h1
   obtain ⟨s, hbs, _, _⟩ := hholds
   have hlt := hb_forward_of (fun a b (hh : runTemporal.po a b) => hh.1) runTemporal_sw hbs
   omega

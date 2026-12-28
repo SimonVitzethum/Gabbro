@@ -71,7 +71,7 @@ theorem memorySafe_temporal : memorySafe_temporalAussage := by
         subst hcap
         rcases hms with ⟨⟨hheld, cell, hcell, hlive, hgen⟩, _⟩ | hrec
         · exact Or.inl ⟨hheld, cell, hcell, hlive, hgen⟩
-        · exact Or.inr ⟨c, dur, shp, rfl, hrec⟩
+        · exact Or.inr (Or.inl ⟨c, dur, shp, rfl, hrec⟩)
     | quarantine c via =>
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
@@ -106,7 +106,8 @@ theorem memorySafe_temporal : memorySafe_temporalAussage := by
         simp only [Step.capUsed, Option.some.injEq] at hcap
         subst hcap
         simp only [memorySafeAt] at hms
-        rcases hms with ⟨hus, _⟩
+        rcases hms with ⟨hus | hrec, _⟩
+        case inr => exact Or.inr (Or.inr ⟨c, rfl, hrec⟩)
         simp only [Usable] at hus
         rcases hus with ⟨hheld, cell, hcell, hlive, hgen⟩
         exact Or.inl ⟨hheld, cell, hcell, hlive, hgen⟩

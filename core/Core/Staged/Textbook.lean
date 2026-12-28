@@ -48,12 +48,13 @@ def memorySafe_spatialAussage : Prop :=
 /-! Temporal safety: no use of a handle (`Step.capUsed`, both handles of a comparison, the wrap destination and a
 cryptographic nonce cell) of a freed or quarantined cell, no double free and no stale generation; the acting context
 holds the handle and the state before the step still names the cell live and of the handle's generation. This includes
-grants and shares. The one free of a cell a revoke ended gives its memory back (`Reclaims`). -/
+grants and shares. The one free of a cell a revoke ended gives its memory back (`Reclaims`), and an erase may clear
+its words before that. -/
 
 def temporalSafeAt (s : State) (st : Step) : Prop :=
   (∀ cap, st.capUsed = some cap → cap ∈ s.held st.ctx ∧
     (∃ cell, s.cells cap.loc = some cell ∧ cell.state = .live ∧ cap.gen = cell.gen) ∨
-      ∃ c d shp, st = .free c cap d shp ∧ Reclaims s cap) ∧
+      (∃ c d shp, st = .free c cap d shp ∧ Reclaims s cap) ∨ ∃ c, st = .erase c cap ∧ Reclaims s cap) ∧
   (match st with
    | .ctEq c a b _ _ => (a ∈ s.held c ∧ ∃ cell, s.cells a.loc = some cell ∧ cell.state = .live ∧ a.gen = cell.gen) ∧
        (b ∈ s.held c ∧ ∃ cell, s.cells b.loc = some cell ∧ cell.state = .live ∧ b.gen = cell.gen)
