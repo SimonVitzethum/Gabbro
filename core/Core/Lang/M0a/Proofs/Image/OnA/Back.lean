@@ -141,7 +141,7 @@ theorem no_faults {r : Ref.Run} (h : ∀ x ∈ r, isFault x = false) :
     have := h x hx
     cases x <;> first | (cases hf; done) | (cases this; done)
 
-theorem no_glitches {es : List (Option CEv)} (h : ∀ e ∈ es, isGlitch e = false) :
+theorem no_glitches {es : List (Option CEv)} (h : ∀ e ∈ es, isAlien e = false) :
     (es.filterMap fun e => match e with
       | some (.glitch c ..) => some c | some (.glitchPc c ..) => some c | _ => none) = ([] : List Ctx) :=
   List.filterMap_eq_nil_iff.mpr fun e he => by

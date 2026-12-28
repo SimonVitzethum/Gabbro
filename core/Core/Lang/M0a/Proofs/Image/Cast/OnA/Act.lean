@@ -87,7 +87,7 @@ theorem Told.plain {x : Step} (h1 : aExchangesAll [x] = ex) (h2 : x.ctx = c) (h3
 structure Tells (es : List (Option CEv)) (c : Ctx) (ex : List Shown) (mk : List (Nat × Nat)) (as : List Nat) :
     Prop where
   told : Told (emitted CEv.emit es) c ex mk as
-  clean : ∀ e ∈ es, isGlitch e = false
+  clean : ∀ e ∈ es, isAlien e = false
 
 theorem Tells.nil : Tells [] c [] [] [] :=
   ⟨by rw [show emitted CEv.emit [] = [] from List.flatMap_nil]; exact .nil, fun _ h => absurd h List.not_mem_nil⟩
@@ -109,7 +109,7 @@ theorem Tells.act {x : Option Step} {v : Bool} {d cell w : Nat} {rd : Bool} (h :
   rw [List.append_nil]
   exact h3
 
-theorem Tells.env {x : Step} (h : Told [x] c ex mk as) (h' : isGlitch (some (.env x)) = false := by rfl) :
+theorem Tells.env {x : Step} (h : Told [x] c ex mk as) (h' : isAlien (some (.env x)) = false := by rfl) :
     Tells [some (.env x)] c ex mk as :=
   ⟨h, fun e he => by rw [List.mem_singleton.mp he]; exact h'⟩
 

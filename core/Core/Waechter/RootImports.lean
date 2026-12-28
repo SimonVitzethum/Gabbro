@@ -49,6 +49,7 @@ public import Core.Lang.M0a.Proofs.Live.Crew.Able
 public import Core.Lang.M0a.Proofs.Live.Crew.Ends
 public import Core.Lang.M0a.Proofs.Live.Within
 public import Core.Lang.M0a.Proofs.Live.Crew.Within
+public import Core.Lang.M0a.Proofs.Live.Crew.Final
 public import Core.Trusted.Proofs.AB.Several.Next.Base
 public import Core.Trusted.Proofs.AB.Several.Next.Twin
 public import Core.Trusted.Proofs.AB.Several.Next.Carried
@@ -120,6 +121,7 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Secret.Stale
 public import Core.Lang.M0a.Proofs.NonVacuous.Tidy.Runs
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Events
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Both
+public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Store
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.Varied
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.OldB
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.Overlaid

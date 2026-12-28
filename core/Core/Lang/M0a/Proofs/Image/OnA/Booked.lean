@@ -117,7 +117,7 @@ theorem prog_booked (hp : p.Ok) {h : Hw} {w : Loc → Nat} {es : List (Option CE
 
 /-- A handle that is passed on in a run without outside parties that do so is passed on by a context of the program. -/
 theorem passed_inside {code : Code} {decl : Decl} {hw : Hw} {es : List (Option CEv)} {u v : CSys}
-    (h : ReachesBy (CStep code decl hw) u es v) (hc : ∀ e ∈ es, isGlitch e = false) :
+    (h : ReachesBy (CStep code decl hw) u es v) (hc : ∀ e ∈ es, isAlien e = false) :
     ∀ x ∈ emitted CEv.emit es, (∃ c d cap a shp, x = .grant c d cap a shp) ∨ (∃ c d cap shp, x = .share c d cap shp) →
       decl.outside x.ctx = false := by
   induction h with
@@ -147,7 +147,7 @@ theorem passed_inside {code : Code} {decl : Decl} {hw : Hw} {es : List (Option C
 /-- **No party sees memory in a run of a program** in which none passes a handle on. -/
 theorem prog_sees (hp : p.Ok) {h : Hw} {w : Loc → Nat} {es : List (Option CEv)} {u : CSys} (hsel : Selected p.text h)
     (hrun : ReachesBy (CStep (elaborateText p.text) (Decl.ofText p.text) h)
-      (startA (elaborateText p.text) (domainsOfText p.text) w) es u) (hc : ∀ e ∈ es, isGlitch e = false) {c : Ctx}
+      (startA (elaborateText p.text) (domainsOfText p.text) w) es u) (hc : ∀ e ∈ es, isAlien e = false) {c : Ctx}
     (ho : (Decl.ofText p.text).outside c = true) (init : State) : aPartySees init (emitted CEv.emit es) c = [] := by
   have h1 := passed_inside hrun hc
   exact (prog_booked hp hsel hrun
