@@ -676,7 +676,7 @@ pub struct Gm {
     pub one: bool,
 }
 /// The array, the text of the body, and what the body gives for a place without a name.
-type SumKey = (String, String, T);
+type SumKey = (String, T);
 
 pub struct Vc {
     pub p: Arc<Prog>,

@@ -49,8 +49,9 @@ declare i32 @sysinfo(ptr)
 ; is the program's first declared domain and the TLS current domain of
 ; every thread that has not inherited another through `@gab_spawn`.
 ; A pool is 1200 bytes in `@gab_pools`: base, cap, bump offset, touched
-; offset, used bytes, secret flag, lock word, init state, the 12 small
-; free-list heads and the 128 large class heads (offset 160 below), then
+; offset, used bytes, secret flag, lock word, init state, the 13 small
+; free-list heads (from 64) and the heads of the large classes 64 to 190
+; (from 168; blocks up to 2^47 bytes), then
 ; the ready length (1184) and the second segment's base (1192). Point 0b:
 ; a domain that declares `ready: N` keeps its first N bytes in an array
 ; the driver puts in the image (`.bss`), populated
@@ -101,7 +102,7 @@ declare i32 @sysinfo(ptr)
 ; Exhausting the range answers null, which the caller says as
 ; OutOfMemory, as a failed mmap did before.
 @gab_pools = global [19200 x i8] zeroinitializer
-@gab_tls_heads = thread_local(localexec) global [192 x ptr] zeroinitializer
+@gab_tls_heads = thread_local(localexec) global [208 x ptr] zeroinitializer
 @gab_tls_in = thread_local(localexec) global { i8, [63 x i8] } zeroinitializer, align 64
 @gab_tls_membar = thread_local(localexec) global i64 0
 @gab_steal_flag = global { i64, [56 x i8] } zeroinitializer, align 64
@@ -123,8 +124,8 @@ declare i32 @sysinfo(ptr)
 ; Missing-memory injection for tests: `GAB_FAIL_ALLOC=n` makes the n-th
 ; allocation of the run answer null (@gab_fail_at holds n once read, 0 when
 ; the variable is absent or not a positive number, -1 before the first
-; allocation reads it). The steady state costs one atomic load and a branch
-; in `@gab_alloc_fast`; the counting is cold.
+; allocation reads it). A released program has no such switch
+; (`without_injection`).
 @gab_fail_at = global i64 -1
 @gab_alloc_seq = global i64 0
 @gab_env_fail_name = private unnamed_addr constant [15 x i8] c"GAB_FAIL_ALLOC\00"
@@ -429,6 +430,21 @@ ddone:
   ret void
 }
 
+; The size of a block of small class c, its header of 16 bytes included. A
+; block of class c holds 2^(c+4) bytes for the program: sizes that are powers
+; of two are the usual ones, so the header stands beside them instead of
+; doubling the block. From 4096 bytes on the block is a whole number of pages:
+; copies between two such blocks keep the same offset in their pages.
+define i64 @gab_small_size(i64 %c) alwaysinline {
+entry:
+  %e = add nuw nsw i64 %c, 4
+  %p = shl nuw nsw i64 1, %e
+  %pages = icmp ugt i64 %c, 7
+  %extra = select i1 %pages, i64 4096, i64 16
+  %s = add nuw nsw i64 %p, %extra
+  ret i64 %s
+}
+
 ; The quarter-step class of a large size: class c is 2^(c/4) rounded up
 ; to the next quarter of its power of two, so the waste is at most a
 ; fourth of the block asked for.
@@ -491,9 +507,21 @@ go2:
   %sp1192 = getelementptr i8, ptr %pp, i64 1192
   %seg1 = load ptr, ptr %sp1192
   %addr = getelementptr i8, ptr %seg1, i64 %s1
-  %len = sub i64 %newt1, %s1
+  ; One call for a megabyte or an eighth of what is used, not one for each
+  ; few blocks: a program that takes many small blocks made a third of its
+  ; time out of these calls.
+  %eighth = lshr i64 %s1, 3
+  %step = call i64 @llvm.umax.i64(i64 %eighth, i64 1048576)
+  %ahead = add i64 %s1, %step
+  %capp = getelementptr i8, ptr %pp, i64 8
+  %cap = load i64, ptr %capp
+  %cap1 = sub i64 %cap, %rv
+  %within = call i64 @llvm.umin.i64(i64 %ahead, i64 %cap1)
+  %whole = and i64 %within, -4096
+  %newt2 = call i64 @llvm.umax.i64(i64 %newt1, i64 %whole)
+  %len = sub i64 %newt2, %s1
   %r = call i32 @mprotect(ptr %addr, i64 %len, i32 3)
-  %newtoc = add i64 %rv, %newt1
+  %newtoc = add i64 %rv, %newt2
   store i64 %newtoc, ptr %tp
   br label %done
 done:
@@ -517,7 +545,7 @@ head:
   %sz = and i64 %w0, 281474976710655
   %c = call i64 @gab_class(i64 %sz)
   %off = mul i64 %c, 8
-  %o160 = add i64 %off, 160
+  %o160 = sub i64 %off, 344
   %hp = getelementptr i8, ptr %pp, i64 %o160
   store ptr %n, ptr %hp
   br label %linkn
@@ -535,7 +563,7 @@ done:
 define void @gab_large_insert(ptr %pp, i64 %c, ptr %h) {
 entry:
   %off = mul i64 %c, 8
-  %o160 = add i64 %off, 160
+  %o160 = sub i64 %off, 344
   %hp = getelementptr i8, ptr %pp, i64 %o160
   %head = load ptr, ptr %hp
   %np = getelementptr i8, ptr %h, i64 16
@@ -742,7 +770,7 @@ srange:
   br i1 %negc, label %sall, label %sone
 sall:
   store i64 0, ptr %c0s
-  store i64 12, ptr %c1s
+  store i64 13, ptr %c1s
   br label %sched
 sone:
   store i64 %cls, ptr %c0s
@@ -755,7 +783,7 @@ sched:
   %cmore = icmp ult i64 %cc, %cend2
   br i1 %cmore, label %scbody, label %snext
 scbody:
-  %d12 = mul i64 %dom, 12
+  %d12 = mul i64 %dom, 13
   %idx = add i64 %d12, %cc
   %hoff = mul i64 %idx, 8
   %hgep = getelementptr i8, ptr %heads, i64 %hoff
@@ -789,8 +817,7 @@ stailnext:
 stailend:
   store ptr %phead, ptr %cnp
   store ptr %chain, ptr %php
-  %szexp = add i64 %cc, 5
-  %bsz = shl i64 1, %szexp
+  %bsz = call i64 @gab_small_size(i64 %cc)
   %bytes = mul i64 %cnt, %bsz
   %up = getelementptr i8, ptr %pp, i64 32
   %old = atomicrmw sub ptr %up, i64 %bytes monotonic
@@ -923,12 +950,12 @@ dbody:
   br label %chead
 chead:
   %c = load i64, ptr %cslot
-  %cmore = icmp ult i64 %c, 12
+  %cmore = icmp ult i64 %c, 13
   br i1 %cmore, label %cbody, label %cdone
 cbody:
-  %idx = mul i64 %d, 12
+  %idx = mul i64 %d, 13
   %idx2 = add i64 %idx, %c
-  %slot = getelementptr [192 x ptr], ptr @gab_tls_heads, i64 0, i64 %idx2
+  %slot = getelementptr [208 x ptr], ptr @gab_tls_heads, i64 0, i64 %idx2
   %head = load ptr, ptr %slot
   %hnull = icmp eq ptr %head, null
   br i1 %hnull, label %cnext, label %splice
@@ -958,8 +985,7 @@ tnext:
 tend:
   store ptr %phead, ptr %tnp
   store ptr %head, ptr %php
-  %cszexp = add i64 %c, 5
-  %cbsz = shl i64 1, %cszexp
+  %cbsz = call i64 @gab_small_size(i64 %c)
   %cbytes = mul i64 %ccnt2, %cbsz
   %cup = getelementptr i8, ptr %pp, i64 32
   %cold = atomicrmw sub ptr %cup, i64 %cbytes monotonic
@@ -1056,7 +1082,7 @@ armfin:
   %and9 = load i64, ptr @gab_ndomains
   %atoobig = icmp uge i64 %adomz, %and9
   %adom = select i1 %atoobig, i64 0, i64 %adomz
-  %adoff = mul i64 %adom, 12
+  %adoff = mul i64 %adom, 13
   store i64 %adoff, ptr @gab_tls_domoff
   store i32 1, ptr @gab_freelist_armed
   call void @gab_unlock(ptr @gab_reg_lock_g)
@@ -1087,23 +1113,20 @@ ensurecall:
 ensured:
   %want = add i64 %n, 31
   %total = and i64 %want, -16
-  %big = icmp ugt i64 %total, 65536
+  %big = icmp ugt i64 %n, 65536
   br i1 %big, label %largecheck, label %small
 small:
   ; No freelist arm on this path either (see entry): a non-empty magazine
   ; was filled by a refill or a small free, and both arm first. The arm's
   ; fast path costs a call and its prologue on every allocation.
-  %tm1 = sub i64 %total, 1
-  %lz = call i64 @llvm.ctlz.i64(i64 %tm1, i1 false)
-  %bits = sub i64 63, %lz
-  %cls0 = add i64 %bits, 1
-  %smallc = icmp slt i64 %cls0, 5
-  %cls = select i1 %smallc, i64 5, i64 %cls0
-  %size = shl i64 1, %cls
-  %idx = sub i64 %cls, 5
-  %d12 = mul i64 %dom, 12
+  %nmin = call i64 @llvm.umax.i64(i64 %n, i64 16)
+  %tm1 = sub i64 %nmin, 1
+  %lz = call i64 @llvm.ctlz.i64(i64 %tm1, i1 true)
+  %idx = sub nuw nsw i64 60, %lz
+  %size = call i64 @gab_small_size(i64 %idx)
+  %d12 = mul i64 %dom, 13
   %slotidx = add i64 %d12, %idx
-  %slot = getelementptr [192 x ptr], ptr @gab_tls_heads, i64 0, i64 %slotidx
+  %slot = getelementptr [208 x ptr], ptr @gab_tls_heads, i64 0, i64 %slotidx
   br label %magtry
 magtry:
   store atomic i8 1, ptr @gab_tls_in monotonic, align 1
@@ -1406,7 +1429,8 @@ largecheck:
   %need = add i64 %total, 15
   %needr = and i64 %need, -16
   %needp = add i64 %needr, 4095
-  %need16 = and i64 %needp, -4096
+  %needq = and i64 %needp, -4096
+  %need16 = call i64 @llvm.umax.i64(i64 %needq, i64 73728)
   %ltry_s = alloca i64
   store i64 0, ptr %ltry_s
   br label %large
@@ -1426,11 +1450,11 @@ lgo:
   br label %khead4
 khead4:
   %kk = load i64, ptr %kslot4
-  %kdone = icmp sge i64 %kk, 128
+  %kdone = icmp sge i64 %kk, 191
   br i1 %kdone, label %lbump, label %kbody4
 kbody4:
   %koff4 = mul i64 %kk, 8
-  %o1604 = add i64 %koff4, 160
+  %o1604 = sub i64 %koff4, 344
   %hp4 = getelementptr i8, ptr %pp4, i64 %o1604
   %h4 = load ptr, ptr %hp4
   %hnull = icmp eq ptr %h4, null
@@ -1457,7 +1481,7 @@ linknx4:
 take2:
   %dirty4 = lshr i64 %w04, 56
   %dirtb4 = and i64 %dirty4, 1
-  %minsplit = add i64 %need16, 65536
+  %minsplit = add i64 %need16, 73728
   %dosplit = icmp uge i64 %hsz4, %minsplit
   br i1 %dosplit, label %split4, label %whole4
 split4:
@@ -1628,23 +1652,20 @@ injret:
 injgo:
   %want = add i64 %n, 31
   %total = and i64 %want, -16
-  %big = icmp ugt i64 %total, 65536
+  %big = icmp ugt i64 %n, 65536
   br i1 %big, label %slowbig, label %smallf
 smallf:
-  %tm1 = sub i64 %total, 1
-  %lz = call i64 @llvm.ctlz.i64(i64 %tm1, i1 false)
-  %bits = sub i64 63, %lz
-  %cls0 = add i64 %bits, 1
-  %smallc = icmp slt i64 %cls0, 5
-  %cls = select i1 %smallc, i64 5, i64 %cls0
-  %size = shl i64 1, %cls
-  %idx = sub i64 %cls, 5
+  %nmin = call i64 @llvm.umax.i64(i64 %n, i64 16)
+  %tm1 = sub i64 %nmin, 1
+  %lz = call i64 @llvm.ctlz.i64(i64 %tm1, i1 true)
+  %idx = sub nuw nsw i64 60, %lz
+  %size = call i64 @gab_small_size(i64 %idx)
   %doff0 = load i64, ptr @gab_tls_domoff
   %nd1 = load i64, ptr @gab_ndomains
   %one1 = icmp eq i64 %nd1, 1
   %d12 = select i1 %one1, i64 0, i64 %doff0
   %slotidx = add i64 %d12, %idx
-  %slot = getelementptr [192 x ptr], ptr @gab_tls_heads, i64 0, i64 %slotidx
+  %slot = getelementptr [208 x ptr], ptr @gab_tls_heads, i64 0, i64 %slotidx
   br label %ftry
 ftry:
   store atomic i8 1, ptr @gab_tls_in monotonic, align 1
@@ -1722,7 +1743,7 @@ go:
   %h = getelementptr i8, ptr %p, i64 -16
   %w0 = load i64, ptr %h
   %szm = and i64 %w0, 281474976710655
-  %big = icmp ugt i64 %szm, 65536
+  %big = icmp ugt i64 %szm, 69632
   br i1 %big, label %slowf, label %smallchk
 smallchk:
   %anysec = load i64, ptr @gab_any_secret
@@ -1742,18 +1763,17 @@ smallchk2:
   %hasreg = icmp sge i64 %regslot, 0
   br i1 %hasreg, label %smallf3, label %slowf
 smallf3:
-  %tm1 = sub i64 %szm, 1
+  %tm1 = sub i64 %szm, 16
   %lz = call i64 @llvm.ctlz.i64(i64 %tm1, i1 false)
-  %bits = sub i64 63, %lz
-  %idx = sub i64 %bits, 4
+  %idx = sub i64 59, %lz
   %domx2 = lshr i64 %w0, 48
   %domr2 = and i64 %domx2, 255
   %ndf = load i64, ptr @gab_ndomains
   %clamp = icmp uge i64 %domr2, %ndf
   %dom = select i1 %clamp, i64 0, i64 %domr2
-  %d12 = mul i64 %dom, 12
+  %d12 = mul i64 %dom, 13
   %slotidx = add i64 %d12, %idx
-  %slot = getelementptr [192 x ptr], ptr @gab_tls_heads, i64 0, i64 %slotidx
+  %slot = getelementptr [208 x ptr], ptr @gab_tls_heads, i64 0, i64 %slotidx
   br label %fftry
 fftry:
   store atomic i8 1, ptr @gab_tls_in monotonic, align 1
@@ -1840,7 +1860,7 @@ noerase:
   br label %mark
 mark:
   %newdirty = select i1 %issecret, i64 0, i64 1
-  %big = icmp ugt i64 %szm, 65536
+  %big = icmp ugt i64 %szm, 69632
   br i1 %big, label %lfree, label %sfree
 sfree:
   %dpart = shl i64 %dom, 48
@@ -1850,13 +1870,12 @@ sfree:
   %hw2 = or i64 %hw, %mg
   %hw3 = or i64 %hw2, %db
   store i64 %hw3, ptr %h
-  %tm1 = sub i64 %szm, 1
+  %tm1 = sub i64 %szm, 16
   %lz = call i64 @llvm.ctlz.i64(i64 %tm1, i1 false)
-  %bits = sub i64 63, %lz
-  %idx = sub i64 %bits, 4
-  %d12 = mul i64 %dom, 12
+  %idx = sub i64 59, %lz
+  %d12 = mul i64 %dom, 13
   %slotidx = add i64 %d12, %idx
-  %slot = getelementptr [192 x ptr], ptr @gab_tls_heads, i64 0, i64 %slotidx
+  %slot = getelementptr [208 x ptr], ptr @gab_tls_heads, i64 0, i64 %slotidx
   call void @gab_freelist_arm()
   br label %fmagtry
 fmagtry:
@@ -2646,6 +2665,15 @@ pub fn host_text() -> String {
     host_text_checked(false)
 }
 
+/// The allocation without the test of `GAB_FAIL_ALLOC`, for a released program.
+pub fn without_injection(text: String) -> String {
+    let from = "  %fa = load atomic i64, ptr @gab_fail_at monotonic, align 8\n";
+    match (text.find(from), text.find("injgo:\n")) {
+        (Some(a), Some(b)) if a < b => format!("{}  br label %injgo\n{}", &text[..a], &text[b..]),
+        _ => text,
+    }
+}
+
 pub fn host_text_checked(check: bool) -> String {
     let mut s = String::from("
 declare i64 @syscall(i64, ...)
@@ -2654,6 +2682,8 @@ declare i64 @pthread_self()
 declare i32 @pthread_getattr_np(i64, ptr)
 declare i32 @pthread_attr_getstack(ptr, ptr, ptr)
 declare ptr @getenv(ptr)
+declare i64 @llvm.umax.i64(i64, i64)
+declare i64 @llvm.umin.i64(i64, i64)
 declare i32 @strcmp(ptr, ptr)
 @gab_stack_report = global i32 0
 @gab_tls_domoff = thread_local(localexec) global i64 0
@@ -3152,56 +3182,55 @@ settail:
 ");
     s.push_str(if check { CHECKED_ALLOC_FREE } else { PLAIN_ALLOC_FREE });
     s.push_str("
-; Locks spin briefly on their own word, then sleep on it (futex, syscall 202
-; on x86-64 Linux: WAIT_PRIVATE is op 128, WAKE_PRIVATE is op 129). The word
-; holds 0 (free), 1 (held) or 2 (held, with a waiter asleep or about to
-; sleep): the holder wakes the waiters only from state 2, so the
-; uncontended path never enters the kernel.
-define void @gab_lock(ptr %w) {
+; Locks sleep on their own word (futex, syscall 202 on x86-64 Linux:
+; WAIT_PRIVATE is op 128, WAKE_PRIVATE is op 129). The word holds 0 (free),
+; 1 (held) or 2 (held, perhaps with waiters asleep). Taking a free lock and
+; giving back one nobody waits for is one instruction in the caller. A waiter
+; takes the lock as 2, so the holder after it wakes the next one, and each
+; release wakes one waiter only. Nobody spins: on four threads that take one
+; lock all the time, spinning cost a third more time and three times the
+; cycles, since the word moves between the cores while the holder needs it.
+define void @gab_lock(ptr nonnull align 4 %w) alwaysinline {
 entry:
-  br label %try
-try:
   %r = cmpxchg ptr %w, i32 0, i32 1 acquire monotonic
   %ok = extractvalue { i32, i1 } %r, 1
-  br i1 %ok, label %done, label %spininit
-spininit:
-  br label %spin
-spin:
-  %k = phi i32 [ 0, %spininit ], [ %k1, %dospin ]
-  %k1 = add i32 %k, 1
-  %cur = load atomic i32, ptr %w monotonic, align 4
-  %free = icmp eq i32 %cur, 0
-  br i1 %free, label %try, label %notfree
-notfree:
-  %more = icmp ult i32 %k1, 2000
-  br i1 %more, label %dospin, label %slow
-dospin:
-  call void @llvm.x86.sse2.pause()
-  br label %spin
+  br i1 %ok, label %done, label %slow, !prof !{!\"branch_weights\", i32 2000, i32 1}
 slow:
-  %r2 = cmpxchg ptr %w, i32 1, i32 2 acquire monotonic
-  %ok2 = extractvalue { i32, i1 } %r2, 1
-  br i1 %ok2, label %waitl, label %slowcheck
-slowcheck:
-  %cur2 = load atomic i32, ptr %w monotonic, align 4
-  %is2 = icmp eq i32 %cur2, 2
-  br i1 %is2, label %waitl, label %try
-waitl:
-  %s = call i64 @syscall(i64 202, ptr %w, i32 128, i32 2, ptr null, ptr null, i64 0)
-  br label %try
+  call preserve_mostcc void @gab_lock_slow(ptr %w)
+  br label %done
 done:
   ret void
 }
 
-define void @gab_unlock(ptr %w) {
+define internal preserve_mostcc void @gab_lock_slow(ptr nonnull align 4 %w) noinline {
+entry:
+  br label %take
+take:
+  %old = atomicrmw xchg ptr %w, i32 2 acquire
+  %got = icmp eq i32 %old, 0
+  br i1 %got, label %done, label %wait
+wait:
+  %s = call i64 @syscall(i64 202, ptr %w, i32 128, i32 2, ptr null, ptr null, i64 0)
+  br label %take
+done:
+  ret void
+}
+
+define void @gab_unlock(ptr nonnull align 4 %w) alwaysinline {
 entry:
   %old = atomicrmw xchg ptr %w, i32 0 release
   %wake = icmp eq i32 %old, 2
-  br i1 %wake, label %dowake, label %done
+  br i1 %wake, label %dowake, label %done, !prof !{!\"branch_weights\", i32 1, i32 2000}
 dowake:
-  %s = call i64 @syscall(i64 202, ptr %w, i32 129, i32 2147483647, ptr null, ptr null, i64 0)
+  call preserve_mostcc void @gab_unlock_slow(ptr %w)
   br label %done
 done:
+  ret void
+}
+
+define internal preserve_mostcc void @gab_unlock_slow(ptr nonnull align 4 %w) noinline {
+entry:
+  %s = call i64 @syscall(i64 202, ptr %w, i32 129, i32 1, ptr null, ptr null, i64 0)
   ret void
 }
 
@@ -3237,7 +3266,7 @@ spin:
   %blocked2 = or i1 %held2, %wait2
   br i1 %blocked2, label %notfree, label %try
 notfree:
-  %more = icmp ult i32 %k1, 2000
+  %more = icmp ult i32 %k1, 40
   br i1 %more, label %dospin, label %slow
 dospin:
   call void @llvm.x86.sse2.pause()
@@ -3289,7 +3318,7 @@ claimw2:
   %ok4 = extractvalue { i32, i1 } %r4, 1
   br i1 %ok4, label %done, label %try
 notclaim:
-  %more = icmp ult i32 %k1, 2000
+  %more = icmp ult i32 %k1, 40
   br i1 %more, label %dospin, label %slow
 dospin:
   call void @llvm.x86.sse2.pause()
@@ -3772,7 +3801,7 @@ entry:
   %domt64 = zext i32 %domt to i64
   %domc9 = icmp uge i64 %domt64, 16
   %domcl9 = select i1 %domc9, i64 0, i64 %domt64
-  %doff9 = mul i64 %domcl9, 12
+  %doff9 = mul i64 %domcl9, 13
   store i64 %doff9, ptr @gab_tls_domoff
   %self = call i64 @pthread_self()
   %attr = alloca i8, i64 256

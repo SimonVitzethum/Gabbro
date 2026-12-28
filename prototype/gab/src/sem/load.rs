@@ -239,6 +239,10 @@ fn attributes(x: &Np) -> Vec<Name> {
         if let Some((_, kind)) = t.split_once("(.").filter(|_| a.c[1].s() == "opaque") {
             all.push(name(&kind[..kind.len() - 1]));
         }
+        // `@inline(.rare)` stands as `inline.rare` beside its name.
+        if let Some((_, kind)) = t.split_once("(.").filter(|_| a.c[1].s() == "inline") {
+            all.push(name(&format!("inline.{}", &kind[..kind.len() - 1])));
+        }
     }
     all
 }

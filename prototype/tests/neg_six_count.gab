@@ -12,8 +12,9 @@ fn print_top(bytes: &[]u8, n: usize) else Failed {
         let count = counts.get_or_put(word, 0)?;
         *count +|= 1;
     }
-    let mut order = List.collect(counts.entries().turned(|e| Entry(word: *e.key, count: *e.value)))?;
+    let mut order = List.create::[Entry](counts.len)?;
     defer order.free();
+    for e in counts.entries() { order.append(&[Entry(word: e.key, count: e.value)])?; }
     sort.by(order.items_mut(), |a, b| a.count > b.count || a.count == b.count && text.before(a.word, b.word));
     for e in &order.items()[0 ..< order.len.min(n)] { files.print("{e.count} {e.word}\n")?; }
 }

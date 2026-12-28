@@ -1207,7 +1207,7 @@ fn fld_value(f: &mut FnCtx, e: &Ex, a: &Ex, name: &str, ty: &Ty) -> R<Val> {
             if let Some(body) = &body {
                 if body.len() == 1 {
                     if let Sk::Return(Some(re), End::None, None, None) = &body[0].k {
-                        if let K::Fld(_, fname) = &re.k {
+                        if let Some(fname) = match &re.k { K::Fld(s, x) if matches!(&s.k, K::Id(n) if &**n == "self") => Some(x), _ => None } {
                             let fname = fname.to_string();
                             let (_, fp) = field_place_of_value_pub(f, v, &fname, e.l)?;
                             let lv = load_value(f, &ty_of(&re.ty), &fp)?;
@@ -1228,7 +1228,8 @@ fn fld_value(f: &mut FnCtx, e: &Ex, a: &Ex, name: &str, ty: &Ty) -> R<Val> {
                 let ii = f.cx.instance(mdi, &bind);
                 if ii != usize::MAX {
                     let info = f.cx.fns[ii].clone();
-                    let (_, rplace) = place(f, a)?;
+                    // Behind a borrow the object stands where the borrow leads, not where the borrow itself lies.
+                    let rplace = if matches!(&*plain(&v.ty), Tk::R(..)) { v.v.clone() } else { place(f, a)?.1 };
                     let dummy = Arc::new(E { k: K::Lit("INT".into(), "0".into(), 0), l: e.l, ty: Some(ty.clone()), steps: 0 });
                     let r = super::call::emit_call_values(f, &dummy, &info, vec![rplace], &info.result, None, None)?;
                     return Ok(Val::new(ty.clone(), r.v).with_fail_opt(r.fail.clone()));

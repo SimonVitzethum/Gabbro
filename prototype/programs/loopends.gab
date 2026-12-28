@@ -1,0 +1,28 @@
+// A loop that consumes its source gives the memory of the elements back at its end.
+use std.files, std.list.List;
+declare app: domain(memory: 16 * MiB);
+
+fn drained() -> u64 else OutOfMemory {
+    let mut held = List.create::[List[u64]](32768)?;
+    defer { for xs in held.take_all() { xs.free(); } }
+    let xs = List.create::[u64](8)?;
+    held.push(xs) else r { r.value.free(); fail OutOfMemory(); }
+    return 1;
+}
+
+fn owned() -> u64 else OutOfMemory {
+    let xs: own[[]u64] = memory.allocate_with(100_000, |i| i as u64)?;
+    let mut sum: u64 = 0;
+    for x in xs { sum +%= x; }
+    return sum;
+}
+
+fn main() -> u8 on start {
+    let mut acc: u64 = 0;
+    for _ in 0 ..< 200 {
+        acc +%= drained() else return 2;
+        acc +%= owned() else return 3;
+    }
+    if acc != 200 * 4_999_950_001 { return 4; }
+    return 0;
+}

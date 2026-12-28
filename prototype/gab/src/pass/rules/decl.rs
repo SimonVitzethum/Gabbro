@@ -277,7 +277,7 @@ fn attributes(x: &mut Cx, d: &Decl) {
     if at.windows(2).any(|w| w[0] >= w[1]) {
         x.r.refuse_whole(d, "syntax-error", "attributes stand in the order of section 3.2, each once");
     }
-    for a in d.attrs.iter().filter(|a| !ATTRIBUTES.contains(a) && !["loan", "linear", "unique", "borrow", "plain"].contains(a)) {
+    for a in d.attrs.iter().filter(|a| !ATTRIBUTES.contains(a) && !a.starts_with("inline.") && !["loan", "linear", "unique", "borrow", "plain"].contains(a)) {
         x.r.refuse_whole(d, "name-unknown", a);
     }
     if d.has("sealed") && (d.kind != "record" || !(d.has("linear") || d.has("unique"))) {
@@ -318,6 +318,7 @@ fn may_be_linear(s: &mut Sem, d: &Decl, t: &T) -> bool {
         T::N(n, ..) if *n == "Self" => true,
         T::Array(_, t) | T::Slice(t) => may_be_linear(s, d, t),
         T::Tuple(p) => p.iter().any(|q| may_be_linear(s, d, &q.1)),
+        T::N(_, a, ..) => a.iter().any(|q| may_be_linear(s, d, q)),
         _ => false,
     }
 }

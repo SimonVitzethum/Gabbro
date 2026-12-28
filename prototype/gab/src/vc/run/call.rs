@@ -920,6 +920,19 @@ impl Vc {
                 }
             }
         }
+        // Memory is given out filled with zeros; of whole numbers that is a fact about each element.
+        if nam == "allocate_slice" && &*p.m(d.m).name == "gabbro.memory" && !st.clause {
+            let whole = b.get("T").is_some_and(|t| matches!(&**t, Tk::N(n, ..) if crate::vc::prog::is_int(n)));
+            if let (true, Val::Arr(a)) = (whole, &res) {
+                let (a, q) = (a.clone(), bound(Sort::Int));
+                self.bound.push(q);
+                let v = a.get(self, q);
+                self.bound.pop();
+                if let Val::T(v) = v? {
+                    st.pc.push(forall(vec![q], imp(between(int(0), q, a.len), eq(v, int(0)))));
+                }
+            }
+        }
         if !st.clause {
             for &i in &muts {
                 // Of memory without contents that the callee writes from the front on, no more is read than it says.

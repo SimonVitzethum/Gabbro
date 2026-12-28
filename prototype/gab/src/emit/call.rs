@@ -819,6 +819,26 @@ pub fn emit_call_values(f: &mut FnCtx, e: &Ex, info: &FnInfo, vals: Vec<String>,
         let except: std::collections::HashSet<String> = vals.iter().cloned().collect();
         super::stmt::scrub_labelled_locals(f, &except);
     }
+    // A call that is seldom reached works on a copy of a small record behind a `&mut`: the record itself is never seen
+    // by a call and may stay in registers. The borrow is the only one, so nobody meets the difference.
+    let mut lent: Vec<(String, String, String)> = vec![];
+    let callee = f.cx.p.d(info.decl);
+    if dyn_ptr.is_none() && callee.from.is_empty() && callee.takes.is_empty() && callee.attrs.iter().any(|a| &**a == "inline.rare") {
+        let first = args.len() - vals.len();
+        for (i, (_, pt)) in info.params.iter().enumerate().take(vals.len()) {
+            let Tk::R(m, x) = &*plain(pt) else { continue };
+            let small = super::types::size_align(&f.cx.p, x, 0).is_some_and(|(n, _)| n > 0 && n <= 128);
+            if &**m == "mut" && small && !is_slice_like(x) && super::types::still(&f.cx.p, x, 0) {
+                let slot = super::expr::temp_uninit(f, x)?;
+                let lt = f.cx.llty(x)?;
+                let was = f.ins(&format!("load {lt}, ptr {}", vals[i]));
+                f.emit(format!("store {lt} {was}, ptr {slot}"));
+                let at = args[first + i].rfind(' ').map_or(0, |k| k + 1);
+                args[first + i].replace_range(at.., &slot);
+                lent.push((lt, vals[i].clone(), slot));
+            }
+        }
+    }
     match &reg_lt {
         Some(lt) => {
             let call = match &dyn_ptr {
@@ -842,6 +862,10 @@ pub fn emit_call_values(f: &mut FnCtx, e: &Ex, info: &FnInfo, vals: Vec<String>,
                 f.emit(format!("call void @{}({})", info.name, args.join(", ")));
             }
         }
+    }
+    for (lt, place, slot) in lent {
+        let now = f.ins(&format!("load {lt}, ptr {slot}"));
+        f.emit(format!("store {lt} {now}, ptr {place}"));
     }
     let rv = load_value(f, &result_ty, &out_res)?;
     // The value loaded is of the instance's result type, which is concrete where

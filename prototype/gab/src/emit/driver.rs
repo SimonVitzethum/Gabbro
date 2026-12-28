@@ -761,7 +761,8 @@ fn assemble(cx: &mut Cx, mode: Mode, test_list: &[usize], stacked: bool) -> Stri
     if cx.is_ptx() {
         out.push(super::runtime::device_text().to_string());
     } else {
-        out.push(super::runtime::host_text_checked(cx.opts.check));
+        let host = super::runtime::host_text_checked(cx.opts.check);
+        out.push(if cx.opts.optimize && !cx.opts.check { super::runtime::without_injection(host) } else { host });
     }
     out.extend(cx.helpers.iter().cloned());
     out.extend(cx.vtables.iter().cloned());
@@ -862,7 +863,7 @@ fn assemble(cx: &mut Cx, mode: Mode, test_list: &[usize], stacked: bool) -> Stri
         }
         m
     };
-    if cx.is_ptx() { mark_facts(&text, &willret, &memmap, &[]) } else { mark_facts(&mark_alwaysinline_bounded(&text), &willret, &memmap, &cx.loop_trips) }
+    if cx.is_ptx() { mark_facts(&words_of_zero(&text), &willret, &memmap, &[]) } else { aligned(&mark_facts(&own_symbols(&mark_alwaysinline_bounded(&text)), &willret, &memmap, &cx.loop_trips)) }
 }
 
 /// Point-0 facts (speed9 note): attributes the checker/emitter knows hold,
@@ -1044,15 +1045,36 @@ fn kernel_wrapper(cx: &mut Cx, info: &FnInfo, meta_id: usize) -> (String, String
     let mut build: Vec<String> = vec![];
     let mut callargs: Vec<String> = vec![];
     let mut n = 0usize;
+    // What a kernel gets through a borrow. Nobody writes what is lent for reading while it runs. What
+    // is lent `&mut` has no other name in the lane, and without a barrier no lane may touch an element
+    // that another one writes; with one, an element may go from lane to lane, which `noalias` denies.
+    let waits = cx.fns.iter().any(|f| f.body.as_ref().is_some_and(|b| b.contains("nvvm.barrier") || b.contains("bar.") || b.contains("fence ")));
+    let facts = |cx: &Cx, pt: &Ty| -> &'static str {
+        let (mode, inner) = match &**pt {
+            Tk::R(mode, inner) => (mode.to_string(), inner.clone()),
+            _ => return "",
+        };
+        let element = match &*plain(&inner) {
+            Tk::S(x) => x.clone(),
+            _ => inner.clone(),
+        };
+        let quiet = !mode.contains("shared") && super::types::still(&cx.p, &element, 0);
+        match (quiet, mode.contains("mut") || mode.contains("out")) {
+            (true, false) => " noalias readonly",
+            (true, true) if !waits => " noalias",
+            _ => "",
+        }
+    };
     for (pname, pty) in &info.params {
         let pt = plain(pty);
         let slice_like = matches!(&*pt, Tk::S(_))
             || (matches!(&*pt, Tk::R(_, x) if matches!(&*plain(x), Tk::S(_))))
             || held(&pt).map_or(false, |(_, fat)| fat);
+        let fact = facts(cx, &pt);
         if slice_like {
             let p = format!("%k{n}p");
             let l = format!("%k{n}l");
-            params.push(format!("ptr addrspace(1) {p}"));
+            params.push(format!("ptr addrspace(1){fact} {p}"));
             params.push(format!("i64 {l}"));
             let pc = format!("%k{n}c");
             let s1 = format!("%k{n}s");
@@ -1063,7 +1085,7 @@ fn kernel_wrapper(cx: &mut Cx, info: &FnInfo, meta_id: usize) -> (String, String
             callargs.push(format!("%gab.slice {s2}"));
         } else if matches!(&*pt, Tk::R(..)) || super::func::param_by_ptr(&pt) {
             let p = format!("%k{n}p");
-            params.push(format!("ptr addrspace(1) {p}"));
+            params.push(format!("ptr addrspace(1){fact} {p}"));
             let pc = format!("%k{n}c");
             build.push(format!("  {pc} = addrspacecast ptr addrspace(1) {p} to ptr"));
             callargs.push(format!("ptr {pc}"));
@@ -1836,6 +1858,7 @@ fn mark_alwaysinline(text: &str) -> String {
         }
         false
     };
+    let text = &text.replace(" inlinehint always {", " inlinehint {");
     let mut out = String::with_capacity(text.len());
     for line in text.lines() {
         if line.starts_with("define internal ") && line.contains(" inlinehint") {
@@ -1852,6 +1875,73 @@ fn mark_alwaysinline(text: &str) -> String {
             }
         }
         out.push_str(line);
+        out.push('\n');
+    }
+    out
+}
+
+/// On the device LLVM makes a loop of single bytes out of a `memset`; the zeroes of a variable made
+/// of words are stored as words. The type at the `alloca` gives the alignment.
+fn words_of_zero(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 4096);
+    let mut words: std::collections::HashSet<&str> = Default::default();
+    for line in text.lines() {
+        if line.starts_with("define ") {
+            words.clear();
+        }
+        if let Some((name, ty)) = line.trim_start().split_once(" = alloca ") {
+            let plain = !ty.contains(['%', '{', '<']) && !ty.contains("i8") && !ty.contains("i1,") && !ty.contains("i16") && !ty.contains("half");
+            if plain && ty.contains(" x ") && ["i32", "i64", "float", "double"].iter().any(|w| ty.contains(w)) {
+                words.insert(name);
+            }
+        }
+        let zeroed = line.trim_start().strip_prefix("call void @llvm.memset.p0.i64(ptr ").and_then(|r| {
+            let (name, rest) = r.split_once(", i8 0, i64 ")?;
+            let bytes: u64 = rest.strip_suffix(", i1 false)")?.parse().ok()?;
+            (words.contains(name) && bytes % 4 == 0 && (4..=512).contains(&bytes)).then_some((name, bytes / 4))
+        });
+        match zeroed {
+            Some((name, n)) => out.push_str(&format!("  store <{n} x i32> zeroinitializer, ptr {name}, align 4")),
+            None => out.push_str(line),
+        }
+        out.push('\n');
+    }
+    out
+}
+
+/// Each function of the program begins on 32 bytes: where a short loop stands in the windows of the
+/// decoder changes its time by a fifth, and so it does not depend on the code before it.
+fn aligned(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 4096);
+    for line in text.lines() {
+        match line.strip_suffix(" {") {
+            Some(head) if line.starts_with("define internal ") && line.contains(" @gab_f") && !line.contains(" align 32 {") && !head.contains(" cold") => {
+                out.push_str(head);
+                out.push_str(" align 32 {");
+            }
+            _ => out.push_str(line),
+        }
+        out.push('\n');
+    }
+    out
+}
+
+/// The program is one module: the names of the runtime are seen by nobody outside it, so LLVM may
+/// change their calling convention, drop what is not used and know every writer of a global.
+fn own_symbols(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 4096);
+    let taken = |rest: &str| ["internal ", "private ", "weak", "linkonce", "dso_local ", "external "].iter().any(|k| rest.starts_with(k));
+    for line in text.lines() {
+        match (line.strip_prefix("define "), line.split_once(" = ")) {
+            (Some(rest), _) if line.contains(" @gab_") && !taken(rest) => {
+                out.push_str("define internal ");
+                out.push_str(rest);
+            }
+            (_, Some((name, rest))) if name.starts_with("@gab_") && !taken(rest) => {
+                out.push_str(&format!("{name} = internal {rest}"));
+            }
+            _ => out.push_str(line),
+        }
         out.push('\n');
     }
     out
@@ -1937,12 +2027,13 @@ fn mark_alwaysinline_bounded(text: &str) -> String {
         mass += m;
         marked.insert(name);
     }
-    if marked.is_empty() {
-        return text.to_string();
-    }
     let mut out = String::with_capacity(text.len());
     for line in text.lines() {
-        if line.starts_with("define internal ") && line.contains(" inlinehint") && marked.contains(&name_of(line)) {
+        if line.starts_with("define internal ") && line.ends_with(" inlinehint always {") {
+            // The program says so (`@inline(.always)`); a function that calls itself keeps the hint.
+            let how = if reaches_self(&name_of(line)) { " inlinehint {" } else { " alwaysinline {" };
+            out.push_str(&line.replace(" inlinehint always {", how));
+        } else if line.starts_with("define internal ") && line.contains(" inlinehint") && marked.contains(&name_of(line)) {
             out.push_str(&line.replace(" inlinehint", " alwaysinline"));
         } else {
             out.push_str(line);

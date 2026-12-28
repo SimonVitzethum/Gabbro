@@ -1,0 +1,43 @@
+// What a walk gives out of itself lives until the next pass, whether the source has a name or not.
+record R { pub v: u64; }
+record It { at: u64; current: R; }
+
+implement Walk[R] for It {
+    fn left(self: &It) -> usize { return (5 - self.at.min(5)) as usize; }
+    fn next(self: &mut It) -> &R from self else Empty {
+        if self.at >= 5 { fail Empty(); }
+        self.at += 1;
+        self.current = R(v: self.at);
+        return &self.current;
+    }
+}
+
+fn start() -> It { return It(at: 0, current: R(v: 0)); }
+
+fn sum() -> u64 {
+    let mut all: u64 = 0;
+    for r in start() { all +%= r.v; }
+    let mut named = start();
+    for r in named { all +%= r.v +% named.at; }
+    return all;
+}
+
+fn keeps() -> u64 {
+    let mut first: optional[&R] = .none;
+    for r in start() { if first.is_none() { first = .some(r); } } // borrow-conflict
+    let .some(r) = first else return 0;
+    return r.v;
+}
+
+fn keeps_named() -> u64 {
+    let mut first: optional[&R] = .none;
+    let mut it = start();
+    for r in it { if first.is_none() { first = .some(r); } } // borrow-conflict
+    let .some(r) = first else return 0;
+    return r.v;
+}
+
+fn writes_it() {
+    let mut it = start();
+    for r in it { it.at = r.v; } // borrow-conflict
+}

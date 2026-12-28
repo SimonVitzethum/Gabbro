@@ -3358,6 +3358,9 @@ impl Bor<'_> {
         });
         let mut inner = with(live, |l| l.extend(used.difference(&declared)));
         self.scopes.push(Names::new());
+        // The source whose `next` the head of each pass calls; what an earlier pass kept of it ends there.
+        let mut walked: Option<(Path, usize)> = None;
+        let mut held_by = None;
         if let (Some(src), Some(v)) = (&x.src, &x.v) {
             if let K::Rng(_, a, b) = &src.k {
                 self.value(a, &with(&inner, |x| named_in(b, x)));
@@ -3365,17 +3368,38 @@ impl Bor<'_> {
                 self.bind(v, &usize_(), &Loans::new(), None, None, None);
             } else {
                 let mut loans = self.value(src, &inner);
-                if let Some(p) = self.path(src).filter(|_| matches!(self.t(src), T::N(..)) && (self.holder(&self.t(src)) || self.t(src).n() == "passes" || self.s.i(src).next.is_some())) {
+                if matches!(self.t(src), T::N(..)) && (self.holder(&self.t(src)) || self.t(src).n() == "passes" || self.s.i(src).next.is_some()) {
+                    let p = self.path(src).unwrap_or_else(|| {
+                        // A source without a name is a value of the loop: each pass writes it, as one with a name.
+                        let own = name(&format!("the source of the loop{}", "'".repeat(self.scopes.len())));
+                        self.set(own, self.t(src), loans.clone());
+                        Path { root: own, way: vec![] }
+                    });
                     self.access(&p, true, src.l, live);
                     loans = self.reach(&p, true);
+                    walked = self.s.i(src).next.is_some().then(|| (p, src.l));
                 }
                 // The loop holds its source until its end.
                 let held = name(&format!("the loop over {}{}", text(src), "'".repeat(self.scopes.len())));
                 self.set(held, T::Nil, loans.clone());
+                held_by = Some(held);
                 inner.insert(held);
                 if let Some(f) = self.s.i(src).next {
                     let loans2 = self.result_loans(Some(f), vec![Given { n: Some("self"), loans: loans.clone(), x: src.clone(), mode: Some(true), moved: None }]);
                     if !sources(&self.s.d(f)).is_empty() {
+                        // An element that lies in the source itself lives until the next pass: the body reads it, and
+                        // the source beside it, but nobody writes the source except the head of the loop.
+                        if let Some((p, _)) = walked.as_ref().filter(|w| loans2.iter().any(|(q, _)| q.root == w.0.root)) {
+                            let writes = loans2.iter().any(|(q, m)| q.root == p.root && *m);
+                            let mut kept: Loans = loans.iter().filter(|(q, _)| q.root != p.root)
+                                .map(|(q, m)| (q.clone(), *m && !loans2.contains(&(q.clone(), false)))).collect();
+                            if writes {
+                                kept.extend(loans2.iter().filter(|(q, _)| q.root == p.root).cloned());
+                            } else {
+                                kept.insert((p.clone(), false));
+                            }
+                            self.loans.insert(held, kept);
+                        }
                         loans = loans2;
                     }
                 }
@@ -3425,6 +3449,13 @@ impl Bor<'_> {
         // back to the head: the fall-through and each `continue`. A `break`
         // joins the state after the loop.
         for pass in 0..2 {
+            if let Some((p, l)) = walked.as_ref().filter(|_| pass == 1) {
+                let mut rest = inner.clone();
+                held_by.iter().for_each(|h| {
+                    rest.remove(h);
+                });
+                self.access(p, true, *l, &rest);
+            }
             x.c.iter().for_each(|c| {
                 self.value(c, &inner);
             });

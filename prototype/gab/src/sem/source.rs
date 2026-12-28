@@ -136,7 +136,7 @@ pub fn sources_emit(d: &Doc, files: &[(String, String)]) -> Vec<Src> {
                 continue;
             }
             let mut names: Vec<String> = vec![];
-            for c in rx(r"(?m)^(?:pub )?use ([\w., ]+);").all(&s.text) {
+            for c in rx(r"(?m)^(?:pub(?:\(\w+\))? )?use ([\w.,\s]+);").all(&s.text) {
                 for p in c.g(1).split(',').map(str::trim).filter(|p| !p.is_empty()) {
                     names.push(crate::crates::meant(s.file, p.split(" as ").next().unwrap_or(p).trim()));
                 }

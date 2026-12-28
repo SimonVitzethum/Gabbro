@@ -1378,13 +1378,29 @@ impl Vc {
             return Ok(Val::T(s));
         }
         let Some(arr) = ar.first().cloned() else { return bad("sum") };
+        // The array whose places are added is read at the place of the term alone: what is said of a change of one
+        // place counts for one term. Other arrays keep their contents, so they may be read anywhere.
+        let (mut all, mut plain) = (0, 0);
+        walk_e(b, &mut |x| {
+            if let At::E(e) = x {
+                all += usize::from(txt(e) == txt(&arr));
+                plain += usize::from(match &e.k {
+                    K::Idx(a, i) => txt(a) == txt(&arr) && matches!(&i.k, K::Id(m) if m == n),
+                    K::Fld(a, f) => txt(a) == txt(&arr) && &**f == "len",
+                    _ => false,
+                });
+            }
+        });
+        if all != plain {
+            return bad("sum");
+        }
         let Val::Arr(a) = self.evv(&arr, st)? else { return bad("sum") };
         Ok(Val::T(self.sum_go(&a, &arr, b, n, st, few, (lo, hi))?))
     }
-    pub(super) fn sum_at(&mut self, a: &Rc<Arr>, v: Val, arr: &Ex, b: &Ex, n: &Str, st: &St) -> R<T> {
+    /// The term at the place `at`, where the array holds `v`.
+    pub(super) fn sum_at(&mut self, at: T, v: Val, arr: &Ex, b: &Ex, n: &Str, st: &St) -> R<T> {
         let mut t2 = st.clause();
-        t2.env.insert(n.clone(), Val::T(int(0)));
-        let _ = a;
+        t2.env.insert(n.clone(), Val::T(at));
         let sv = self.over.replace((txt(arr), v));
         let r = self.ev2(b, &mut t2);
         self.over = sv;
@@ -1395,19 +1411,19 @@ impl Vc {
     pub(super) fn sum_go(
         &mut self, a: &Rc<Arr>, arr: &Ex, b: &Ex, n: &Str, st: &St, few: Option<(i64, i64)>, (lo, hi): (T, T),
     ) -> R<T> {
-        // Two sums are one only if they add the same: what the body reads beside the array counts with it.
+        // Two sums are one only if they add the same: the term at some place, with all that the body reads there.
         let probe = a.get(self, cst("#probe", Sort::Int))?;
-        let probe = self.sum_at(a, probe, arr, b, n, st)?;
-        let key = (a.base.clone(), txt(b).to_string(), probe);
+        let probe = self.sum_at(cst("#place", Sort::Int), probe, arr, b, n, st)?;
+        let key = (a.base.clone(), probe);
         if let Some(s) = self.sums.get(&(key.clone(), lo, hi)) {
             return Ok(*s);
         }
         let s = match &a.of {
             Of::Store(q, k, v) => {
                 let p = self.sum_go(q, arr, b, n, st, few, (lo, hi))?;
-                let x = self.sum_at(a, v.clone(), arr, b, n, st)?;
+                let x = self.sum_at(*k, v.clone(), arr, b, n, st)?;
                 let o = q.get(self, *k)?;
-                let y = self.sum_at(a, o, arr, b, n, st)?;
+                let y = self.sum_at(*k, o, arr, b, n, st)?;
                 add(p, ite(between(lo, *k, hi), sub(x, y), int(0)))
             }
             Of::Choice(c, x, y) => {
@@ -1420,7 +1436,7 @@ impl Vc {
                 let mut s = int(0);
                 for i in l..h {
                     let v = a.get(self, int(i))?;
-                    let x = self.sum_at(a, v, arr, b, n, st)?;
+                    let x = self.sum_at(int(i), v, arr, b, n, st)?;
                     s = add(s, x);
                 }
                 s
@@ -1432,7 +1448,7 @@ impl Vc {
                 self.bound.push(i);
                 let el = (|| {
                     let v = a.get(self, i)?;
-                    self.sum_at(a, v, arr, b, n, st)
+                    self.sum_at(i, v, arr, b, n, st)
                 })();
                 self.bound.pop();
                 let el = el?;

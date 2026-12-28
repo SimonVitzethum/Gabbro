@@ -869,7 +869,13 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
     // stay out of line at the default threshold and every caller pays the
     // call. A hint only lowers the threshold; recursive and large functions
     // are still left alone by the optimizer's own bounds.
-    f.emit(format!("define internal {ret_ty} @{}({sig}) inlinehint {{", info.name));
+    let how = match f.cx.p.d(info.decl).attrs.iter().find_map(|a| a.strip_prefix("inline.")) {
+        Some("rare") => "noinline cold",
+        Some("never") => "noinline",
+        Some("always") => "inlinehint always",
+        _ => "inlinehint",
+    };
+    f.emit(format!("define internal {ret_ty} @{}({sig}) {how} {{", info.name));
     f.start_bb("entry");
     if reg_lt.is_some() {
         // Local result/failed slots in place of the out parameters; every

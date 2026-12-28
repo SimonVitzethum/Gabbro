@@ -1,0 +1,15 @@
+// A sum over two arrays is another one after a write to either; a term may read the array it adds only at its place.
+fn second(xs: &[]u8, ys: &mut []u8)
+    requires xs.len > 100 && xs.len < 1000 && ys.len == xs.len && ys[5] == 1
+{
+    assert let before = sum_of(i in 0 ..< xs.len: (xs[i] as usize) + (ys[i] as usize));
+    ys[5] = 3;
+    assert sum_of(i in 0 ..< xs.len: (xs[i] as usize) + (ys[i] as usize)) == before; // clause-undecided
+}
+
+fn exchanged(n: usize, all: &mut own[[]u8], new: own[[]u8])
+    requires n == sum_of(i in 0 ..< new.len: new[i] as usize)
+{
+    all.replace(new).free();
+    assert n == sum_of(i in 0 ..< all.len: all[i] as usize);
+}

@@ -1,0 +1,37 @@
+use std.map.Map;
+declare app: domain(memory: 64 * MiB);
+// The map of the library against an array with the same operations, removals too.
+fn agrees() -> bool on test {
+    let mut m = Map.create::[u64, u64](0, 7) else return false;
+    defer m.free();
+    let mut seen: [512]optional[u64] = [.none; 512];
+    let mut count: usize = 0;
+    let mut x: u64 = 88172645463325252;
+    let mut sum: u64 = 0;
+    for step in 0 ..< 20_000 {
+        x = x ^ (x <<% 13); x = x ^ (x >> 7); x = x ^ (x <<% 17);
+        let k = (x >> 20) as usize % 512;
+        let phase = step / 4000 % 2;
+        let r = (x >> 40) % 10;
+        if r < 3 + phase as u64 * 4 {
+            let old = m.put(k as u64, x) else return false;
+            if old.is_none() != seen[k].is_none() { return false; }
+            if old.is_none() { count += 1; }
+            seen[k] = .some(x);
+        } else if r < 8 {
+            if let .some(v) = seen[k] {
+                let item = m.remove(k as u64) else return false;
+                if item.key != k as u64 || item.value != v { return false; }
+                seen[k] = .none; count -%= 1;
+            } else { if m.has(k as u64) { return false; } }
+        } else {
+            if let .some(v) = seen[k] { let p = m.get(k as u64) else return false; if *p != v { return false; } sum +%= *p; }
+            else { if m.has(k as u64) { return false; } }
+        }
+        if m.len != count { return false; }
+    }
+    let mut n: usize = 0;
+    for e in m.entries() { if e.key >= 512 { return false; } let .some(v) = seen[e.key as usize] else return false; if v != e.value { return false; } n += 1; }
+    if n != count { return false; }
+    return sum != 0;
+}

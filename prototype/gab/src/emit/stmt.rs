@@ -1758,6 +1758,7 @@ fn loop_for(f: &mut FnCtx, _s: &S, l: &Loop) -> R<()> {
     f.emit(format!("store i64 0, ptr {counter}"));
     let mut range_inclusive = false;
     let mut range_lits: Option<(i128, i128)> = None;
+    let mut consumed: Option<String> = None;
     enum Src {
         Range(String, String, bool),
         Iter(Val, String, Ty, bool),
@@ -1784,6 +1785,13 @@ fn loop_for(f: &mut FnCtx, _s: &S, l: &Loop) -> R<()> {
         }
         let each = l.each.clone().map(|x| f.subst(&x)).unwrap_or_else(|| v.ty.clone());
         let borrow_each = matches!(&*plain(&each), Tk::R(..));
+        // A source that the loop consumes is left at its end only (9.3), and the memory of its
+        // elements goes back there.
+        let st = plain(&v.ty);
+        let own_array = matches!(&*st, Tk::N(n, ..) if &**n == "own") && !borrow_each;
+        if own_array || matches!(&*st, Tk::N(n, ..) if &**n == "drain") {
+            consumed = Some(elem_place(f, &v, "0", src.l)?.1);
+        }
         Src::Iter(v, String::new(), each, borrow_each)
     };
     // Exact trip count (speed10 point 2) where the range bounds are
@@ -1950,6 +1958,9 @@ fn loop_for(f: &mut FnCtx, _s: &S, l: &Loop) -> R<()> {
         }
     }
     f.start_bb(&done);
+    if let Some(p) = consumed {
+        f.emit(format!("call void @gab_free(ptr {p})"));
+    }
     r
 }
 
