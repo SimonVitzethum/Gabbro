@@ -11,6 +11,7 @@ public import Core.Lang.M0a.Proofs.Image.Compare.Veil.Spec
 namespace Gabbro.Core.S
 
 variable {hid : Nat → Bool} {img : SImage} {Γ : Nat → Level} {os : Os} {hw : SHw} {c : OsContract} {ℓ : Nat}
+  {Z : Prop}
 
 /-- Whether a call makes the buffered stores of its thread reach memory. -/
 def drainsAt (os : Os) (n : Nat) (args : List Nat) (r : Nat) : Bool :=
@@ -29,18 +30,21 @@ def calledThread (os : Os) (hw : SHw) (t : Thread) (r : Nat) (b : Bool) : Thread
       (hw.retAddr (t.rip + 1))).set .r11 (hw.rflags t.flags) |>.next with
     buf := (if b = true then [] else t.buf ++ wordPendings []), done := os.exits (t.reg .rax), blocked := false }
 
-theorem Mirror.behind {s s' : SState} (h : Mirror img ℓ hid Γ s s') {k r r' : Nat} {t t' : Thread} {first : HostHist}
+theorem Mirror.behind {s s' : SState} (h : Mirror img ℓ hid Γ s s') {k r r' : Nat} {t t' : Thread}
+    {ans : HostHist → Nat → List Nat → Bytes → List (Nat × Nat) → Nat → List Pending → Prop}
+    {sp : HostHist → Nat → List Nat → Option (Nat × Nat)}
     (ht : Twin hid Γ t t') (e0 : t'.reg .rax = t.reg .rax)
     (hM : ∀ m, mappedAt os (t.reg .rax) t'.args r' m = mappedAt os (t.reg .rax) t.args r m)
     (hR : os.maps (t.reg .rax) t'.args r' = os.maps (t.reg .rax) t.args r)
     (hD : drainsAt os (t.reg .rax) t'.args r' = drainsAt os (t.reg .rax) t.args r)
-    (hS : (holding img os ℓ first).spawn s'.hist (t.reg .rax) t'.args = os.spawn s.hist (t.reg .rax) t.args)
+    (hS : sp s'.hist (t.reg .rax) t'.args = os.spawn s.hist (t.reg .rax) t.args)
     (hT : os.stops (t.reg .rax) t'.args = os.stops (t.reg .rax) t.args)
-    (hc : ∀ e sp, os.spawn s.hist (t.reg .rax) t.args = some (e, sp) → t'.args = t.args ∧ (Γ e).flags = false ∧
+    (hc : ∀ e q, os.spawn s.hist (t.reg .rax) t.args = some (e, q) → t'.args = t.args ∧ (Γ e).flags = false ∧
       ∀ q, (Γ e).val q = none ∧ ((Γ e).pub q = true → q = .rsp))
     (hu : ∀ b, Twin hid Γ (calledThread os hw t r b) (calledThread os hw t' r' b))
     (hh : AlikeEntry img ℓ (k, t.reg .rax, t.args, r, []) (k, t.reg .rax, t'.args, r', [])) :
-    Mirror img ℓ hid Γ (callState os hw s k t r []) (callState (holding img os ℓ first) hw s' k t' r' []) := by
+    Mirror img ℓ hid Γ (callState os hw s k t r [])
+      (callState { os with answer := ans, spawn := sp } hw s' k t' r' []) := by
   have hb : (drainsAt os (t.reg .rax) t'.args r' = true) = (drainsAt os (t.reg .rax) t.args r = true) := by rw [hD]
   constructor
   · intro j
@@ -53,9 +57,9 @@ theorem Mirror.behind {s s' : SState} (h : Mirror img ℓ hid Γ s s') {k r r' :
             else s.threads j
           | none => s.threads j)
       (if j = k then some (calledThread os hw t' r' (drainsAt os (t'.reg .rax) t'.args r'))
-        else match (holding img os ℓ first).spawn s'.hist (t'.reg .rax) t'.args with
-          | some (entry, sp) => if (s'.threads j).isNone ∧ (∀ j', j' < j → (s'.threads j').isSome) then
-              some ⟨entry, fun q => if q = .rsp then word sp else
+        else match sp s'.hist (t'.reg .rax) t'.args with
+          | some (entry, q') => if (s'.threads j).isNone ∧ (∀ j', j' < j → (s'.threads j').isSome) then
+              some ⟨entry, fun q => if q = .rsp then word q' else
                 word (os.spawnRegs (t'.reg .rax) t'.args t'.reg t'.flags q),
                 os.spawnFlags (t'.reg .rax) t'.args t'.reg t'.flags, [], false, (entry, t'.args.getD 2 0), false⟩
             else s'.threads j
@@ -89,18 +93,21 @@ theorem Mirror.behind {s s' : SState} (h : Mirror img ℓ hid Γ s s') {k r r' :
       split
       · exact SamePending.applyAll ht.buf h.mem _ _ _ _
       · exact h.mem
-    show SameMem hid (match os.maps (t.reg .rax) t.args r with
-        | some (a, len) => fun x =>
-          if a ≤ x ∧ x < a + len ∧ os.persistent x = false ∧ os.zeroesMaps = true then 0 else _
-        | none => _)
-      (match os.maps (t'.reg .rax) t'.args r' with
-        | some (a, len) => fun x =>
-          if a ≤ x ∧ x < a + len ∧ os.persistent x = false ∧ os.zeroesMaps = true then 0 else _
-        | none => _)
-    rw [show os.maps (t'.reg .rax) t'.args r' = os.maps (t.reg .rax) t.args r from by rw [e0, hR]]
-    split
-    · exact SameMem.pick (m := fun _ => 0) (m' := fun _ => 0) (fun _ _ => rfl) h1 _
-    · exact h1
+    have key : ∀ (x x' : Option (Nat × Nat)), x' = x → ∀ {n n' : Bytes}, SameMem hid n n' →
+        SameMem hid (match x with
+          | some (a, len) => fun y => if a ≤ y ∧ y < a + len ∧ os.persistent y = false ∧ os.zeroesMaps = true then 0
+              else n y
+          | none => n)
+        (match x' with
+          | some (a, len) => fun y => if a ≤ y ∧ y < a + len ∧ os.persistent y = false ∧ os.zeroesMaps = true then 0
+              else n' y
+          | none => n') := by
+      intro x x' hx n n' hn
+      subst hx
+      cases x' with
+      | none => exact hn
+      | some p => exact SameMem.pick (m := fun _ => 0) (m' := fun _ => 0) (fun _ _ => rfl) hn _
+    exact key (os.maps (t.reg .rax) t.args r) (os.maps (t'.reg .rax) t'.args r') (by rw [e0, hR]) h1
   · exact h.durable
   · exact h.starts
   · exact h.quot

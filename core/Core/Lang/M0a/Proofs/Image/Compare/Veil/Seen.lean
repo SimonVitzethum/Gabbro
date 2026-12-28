@@ -11,10 +11,10 @@ public import Core.Lang.M0a.Proofs.Image.Compare.Veil.Parts
 namespace Gabbro.Core.S
 
 variable {hid : Nat → Bool} {img : SImage} {Γ : Nat → Level} {os : Os} {hw : SHw} {c : OsContract} {ℓ : Nat}
-  {tr tr' : STrace}
+  {tr tr' : STrace} {Z : Prop}
 
 /-- An instruction of a run, with the two threads that take it. -/
-theorem Both.line (h : Both img os hw ℓ hid Γ tr tr') {i : Nat} {s s' : SState} {k rip : Nat}
+theorem Both.line (h : Both img os hw ℓ Z hid Γ tr tr') {i : Nat} {s s' : SState} {k rip : Nat}
     (h1 : tr[i]? = some (s, .exec k rip)) (h2 : Mirror img ℓ hid Γ s s') :
     ∃ t t' ins, s.threads k = some t ∧ s'.threads k = some t' ∧ img.code rip = some ins ∧ (Γ rip).Fit hid ins ∧
       Alike hid (Γ rip) t t' := by
@@ -26,7 +26,7 @@ theorem Both.line (h : Both img os hw ℓ hid Γ tr tr') {i : Nat} {s s' : SStat
     exact ⟨_, t', _, g1, g5, g4, h.veil.levels.fit _ _ g4, g8⟩
 
 /-- Every byte of a window of a party the observer sees is open. -/
-theorem Both.open_window (h : Both img os hw ℓ hid Γ tr tr') (i : Nat) :
+theorem Both.open_window (h : Both img os hw ℓ Z hid Γ tr tr') (i : Nat) :
     ∀ p ∈ sharedView img ℓ tr i, ∀ x, p.1 ≤ x → x < p.1 + p.2 ∨ x = p.1 → hid x = false := by
   have go : ∀ (l : List Nat) (acc : List (Nat × Nat × Nat)),
       (∀ p ∈ acc, ∀ x, p.2.1 ≤ x → x < p.2.1 + p.2.2 ∨ x = p.2.1 → hid x = false) →
@@ -64,7 +64,7 @@ theorem Both.open_window (h : Both img os hw ℓ hid Γ tr tr') (i : Nat) :
   exact go _ [] nofun q h1
 
 /-- What reaches a window of a party the observer sees is the same beside. -/
-theorem Both.reaches (h : Both img os hw ℓ hid Γ tr tr') {i a len : Nat} (hl : 0 < len)
+theorem Both.reaches (h : Both img os hw ℓ Z hid Γ tr tr') {i a len : Nat} (hl : 0 < len)
     (hw' : ((sharedView img ℓ tr i).any fun q => decide (q.1 < a + len ∧ a < q.1 + q.2)) = true)
     (hh : ∀ x, a ≤ x → x < a + len → hid x = true) : False := by
   obtain ⟨q, h1, h2⟩ := List.any_eq_true.mp hw'
@@ -78,8 +78,9 @@ theorem Both.reaches (h : Both img os hw ℓ hid Γ tr tr') {i a len : Nat} (hl 
     exact Bool.false_ne_true ((h5 (.inr rfl)).symm.trans (h6 h3))
 
 /-- What a send within `ℓ` hands over is the same beside. -/
-theorem Both.sent (h : Both img os hw ℓ hid Γ tr tr') {i : Nat} {s s' : SState} {k n r r' : Nat} {args args' : List Nat}
-    (h1 : tr[i]? = some (s, .call k n args r [])) (h2 : Mirror img ℓ hid Γ s s') (h3 : Calls img ℓ n args r args' r') :
+theorem Both.sent (h : Both img os hw ℓ Z hid Γ tr tr') {i : Nat} {s s' : SState} {k n r r' : Nat}
+    {args args' : List Nat} (h1 : tr[i]? = some (s, .call k n args r []))
+    (h2 : Mirror img ℓ hid Γ s s') (h3 : Calls img ℓ Z n args r args' r') :
     sentBytes img s' k n args' = sentBytes img s k n args := by
   unfold sentBytes
   rw [(h3.io h.io).2.2.1]
@@ -98,7 +99,7 @@ theorem Both.sent (h : Both img os hw ℓ hid Γ tr tr') {i : Nat} {s s' : SStat
         refine (SameMem.fold h4.buf h2.mem _ (h.veiled.reads _ _ _ _ _ _ _ _ _ h1 h5 _ (Nat.le_add_right _ _) ?_)).symm
         exact Nat.add_lt_add_left (List.mem_range.mp ho) _
 
-theorem Both.seen (h : Both img os hw ℓ hid Γ tr tr') (i time : Nat) :
+theorem Both.seen (h : Both img os hw ℓ Z hid Γ tr tr') (i time : Nat) :
     seenAt img ℓ tr' i time = seenAt img ℓ tr i time := by
   unfold seenAt
   rcases h.pair.at_ i with ⟨h1, h2⟩ | ⟨s, e, s', e', h1, h2, h3, h4⟩ <;> rw [h1, h2]
@@ -151,7 +152,7 @@ theorem Both.seen (h : Both img os hw ℓ hid Γ tr tr') (i time : Nat) :
       cases img.io.input n args <;> rfl
   | _ => rfl
 
-theorem Both.stored (h : Both img os hw ℓ hid Γ tr tr') (i time : Nat) :
+theorem Both.stored (h : Both img os hw ℓ Z hid Γ tr tr') (i time : Nat) :
     storedAt img ℓ tr' i time = storedAt img ℓ tr i time := by
   unfold storedAt STrace.access
   rw [h.pair.shared h.io i]
@@ -180,7 +181,7 @@ theorem Both.stored (h : Both img os hw ℓ hid Γ tr tr') (i time : Nat) :
     | _ => rfl
   | _ => rfl
 
-theorem Both.given (h : Both img os hw ℓ hid Γ tr tr') (i time : Nat) :
+theorem Both.given (h : Both img os hw ℓ Z hid Γ tr tr') (i time : Nat) :
     givenAt img ℓ tr' i time = givenAt img ℓ tr i time := by
   unfold givenAt
   rcases h.pair.at_ i with ⟨h1, h2⟩ | ⟨s, e, s', e', h1, h2, h3, h4⟩ <;> rw [h1, h2]
@@ -200,7 +201,7 @@ theorem Both.given (h : Both img os hw ℓ hid Γ tr tr') (i time : Nat) :
     · rfl
   | _ => rfl
 
-theorem Both.drained (h : Both img os hw ℓ hid Γ tr tr') (i time : Nat) :
+theorem Both.drained (h : Both img os hw ℓ Z hid Γ tr tr') (i time : Nat) :
     hostStoredAt img ℓ tr' i time = hostStoredAt img ℓ tr i time ∧
       drainedAt img ℓ tr' i time = drainedAt img ℓ tr i time := by
   unfold hostStoredAt drainedAt
@@ -225,7 +226,7 @@ theorem Both.drained (h : Both img os hw ℓ hid Γ tr tr') (i time : Nat) :
     · rfl
   | _ => exact ⟨rfl, rfl⟩
 
-theorem Both.outRead (h : Both img os hw ℓ hid Γ tr tr') (i time : Nat) :
+theorem Both.outRead (h : Both img os hw ℓ Z hid Γ tr tr') (i time : Nat) :
     outReadAt img ℓ tr' i time = outReadAt img ℓ tr i time := by
   unfold outReadAt
   rcases h.pair.at_ i with ⟨h1, h2⟩ | ⟨s, e, s', e', h1, h2, h3, h4⟩ <;> rw [h1, h2]

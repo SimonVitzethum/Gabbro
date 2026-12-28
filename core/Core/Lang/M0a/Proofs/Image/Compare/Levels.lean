@@ -216,13 +216,13 @@ def Level.wild (A : Level) : SInstr → Bool
   | _ => false
 
 /-- **What one thread does the other does too**, and they stay alike, where a load from a place the text does not know
-    finds an open word. -/
+    finds an open word, whatever it is to find in the bits an instruction leaves undefined (`w`). -/
 theorem Alike.exec (h : Alike hid A t t') (hm : SameMem hid m m') {hw : SHw} {start : Nat} {i : SInstr} {u : Thread}
-    {n : Bytes} (hf : A.Fit hid i)
+    {n : Bytes} (w : Nat × Nat × Flags) (hf : A.Fit hid i)
     (hw' : A.wild i = true → ∀ d o, i = .load d o → Open8 hid (t.addr o)) (ht : hw.freeTold = fun _ _ => false)
     (hx : Exec hw start m t i u n) :
     ∃ u' n', Exec hw start m' t' i u' n' ∧ Alike hid (A.after hid i) u u' ∧ SameMem hid n n' ∧
-      i.undef u'.free = i.undef u.free := by
+      i.undef u'.free = i.undef w := by
   cases hx with
   | movRI d imm =>
     exact ⟨_, _, .movRI d imm, (h.put (fun _ => rfl) fun w hw => ⟨Option.some.inj hw, Option.some.inj hw⟩).next, hm,
@@ -251,7 +251,7 @@ theorem Alike.exec (h : Alike hid A t t') (hm : SameMem hid m m') {hw : SHw} {st
       rw [bytesOf, List.length_map, List.length_range, (h.place h3).1] at h7
       exact h7
   | alu o d s f =>
-    refine ⟨_, _, .alu o d s f, (h.put (b := A.pub d && A.pub s) (v := none) (fun hb => ?_) nofun).next.flagged
+    refine ⟨_, _, .alu o d s w.2.2, (h.put (b := A.pub d && A.pub s) (v := none) (fun hb => ?_) nofun).next.flagged
       (b := false) nofun, hm, ?_⟩
     · obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.mp hb
       rw [h.reg d h1, h.reg s h2]
@@ -260,7 +260,7 @@ theorem Alike.exec (h : Alike hid A t t') (hm : SameMem hid m m') {hw : SHw} {st
     obtain ⟨h1, h2, h3⟩ := hf
     rw [h.reg _ h3] at h0
     rw [h.reg _ h1, h.reg _ h2, h.reg _ h3] at h9
-    refine ⟨_, _, .div s f h0 h9, ?_, hm, by simp only [SInstr.undef, Thread.free]⟩
+    refine ⟨_, _, .div s w.2.2 h0 h9, ?_, hm, by simp only [SInstr.undef, Thread.free]⟩
     rw [h.reg _ h1, h.reg _ h2, h.reg _ h3]
     exact ((h.put (b := true) (v := none) (fun _ => rfl) nofun).put (b := true) (v := none) (fun _ => rfl)
       nofun).next.flagged (b := false) nofun

@@ -13,6 +13,7 @@ public import Core.Trusted.Proofs.Ideal.MoveS.Shadow
 namespace Gabbro.Core.S
 
 variable {hid : Nat → Bool} {img : SImage} {Γ : Nat → Level} {os : Os} {hw : SHw} {c : OsContract} {ℓ : Nat}
+  {Z : Prop}
 
 theorem forall₂_at {α β : Type} {R : α → β → Prop} {l : List α} {l' : List β} (h : List.Forall₂ R l l') {i : Nat}
     {a : α} (ha : l[i]? = some a) : ∃ b, l'[i]? = some b ∧ R a b := by
@@ -133,18 +134,21 @@ theorem lastQuot_told {obs obs' : List (Nat × Nat × Nat)} (h : obs'.filter tol
   unfold lastQuot
   rw [h1 obs', h1 obs, h]
 
-/-- A transient run is taken beside, and shows the same but for the words it moves. -/
+/-- A transient run is taken beside, along every script that differs in the bits an instruction leaves undefined alone,
+    and shows the same but for the words it moves. -/
 theorem Mirror.spec (V : Veil img hid Γ) (hq : Quiet hw) {s s' u : SState} (h : Mirror img ℓ hid Γ s s') {k : Nat}
-    {sc : List SpecStep} {obs : List (Nat × Nat × Nat)} {os' : Os} (hx : SStep img.code os hw s (.spec k sc obs) u) :
-    ∃ e' v, SStep img.code os' hw s' e' v ∧ Beside img ℓ hid (.spec k sc obs) e' ∧ Mirror img ℓ hid Γ u v := by
+    {sc sc' : List SpecStep} {obs : List (Nat × Nat × Nat)} {os' : Os}
+    (hZ : Z → sc' = sc) (hs : sc'.map SpecStep.mask = sc.map SpecStep.mask) (hx : SStep img.code os hw s (.spec k sc obs) u) :
+    ∃ obs' v, SStep img.code os' hw s' (.spec k sc' obs') v ∧
+      Beside img ℓ Z hid (.spec k sc obs) (.spec k sc' obs') ∧ Mirror img ℓ hid Γ u v := by
   cases hx with
   | @spec _ t _ _ h1 h2 h3 h4 h5 =>
     obtain ⟨t', g1, g2, g3, g4⟩ := h.runs h1 h2
     rcases h4 with h4 | h4
     · obtain ⟨obs', h6, h7⟩ := V.levels.transient hq.toTame hq.toTame rfl (hq.source h.threads h.mem k)
-        (hq.source h.threads.symm h.mem.symm k) h4 g4 h.mem
+        (hq.source h.threads.symm h.mem.symm k) h4 g4 h.mem hs
       rw [h.starts] at h6
-      refine ⟨_, _, .spec g1 g3 (g2.blocked ▸ h3) (.inl h6) (h.stopping ▸ h5), .spec k sc h7, { h with quot := ?_ }⟩
+      refine ⟨_, _, .spec g1 g3 (g2.blocked ▸ h3) (.inl h6) (h.stopping ▸ h5), .spec k hZ hs h7, { h with quot := ?_ }⟩
       dsimp only
       rw [lastQuot_told h7, h.quot]
     · exact (Bool.false_ne_true (h4.1.symm.trans hq.stable)).elim

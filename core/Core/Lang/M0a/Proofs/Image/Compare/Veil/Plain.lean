@@ -11,6 +11,7 @@ public import Core.Lang.M0a.Proofs.Image.Compare.Veil.Beside
 namespace Gabbro.Core.S
 
 variable {hid : Nat → Bool} {img : SImage} {Γ : Nat → Level} {os : Os} {hw : SHw} {c : OsContract} {ℓ : Nat}
+  {Z : Prop}
 
 /-- What a thread hands to a system call is the same beside, but for a word it sends and does not call public. -/
 theorem Twin.args (V : Veil img hid Γ) {t t' : Thread} (h : Alike hid (Γ t.rip) t t') (hk : (Γ t.rip).Holds t)
@@ -84,9 +85,11 @@ theorem Os.blocks_same (ho : OsOk c os) (hio : img.io = blindContract.io) (hc : 
   rw [ho.blocksAgree, ho.blocksAgree, hc, hio]
   rfl
 
-theorem Beside.of_same {s' u : SState} {e : SEv} {os' : Os} (hx : SStep img.code os' hw s' e u) (he : e.Plain img ℓ)
-    {v : SState} (hm : Mirror img ℓ hid Γ v u) :
-    ∃ e' u', SStep img.code os' hw s' e' u' ∧ Beside img ℓ hid e e' ∧ Mirror img ℓ hid Γ v u' :=
-  ⟨e, u, hx, .same e he, hm⟩
+theorem Beside.of_same {s' u : SState} {e : SEv} {os' : Os} (hx : SStep img.code os' hw s' e u) (he : e.Still img ℓ)
+    {v : SState} (hm : Mirror img ℓ hid Γ v u) {w : Nat × Nat × Flags} {z : Nat} :
+    ∃ e' u', SStep img.code os' hw s' e' u' ∧ Beside img ℓ Z hid e e' ∧ Mirror img ℓ hid Γ v u' ∧
+      Wants img ℓ w z e' u' :=
+  ⟨e, u, hx, .same e (by cases e <;> first | exact he | exact he.elim), hm,
+    fun _ _ _ _ h => (by subst h; exact he.elim), fun _ _ _ h h' => (by subst h; exact (h' he).elim)⟩
 
 end Gabbro.Core.S

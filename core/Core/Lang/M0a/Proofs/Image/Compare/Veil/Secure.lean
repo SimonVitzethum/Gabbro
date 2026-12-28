@@ -11,7 +11,7 @@ public import Core.Lang.M0a.Proofs.Image.Compare.Veil.Seen
 namespace Gabbro.Core.S
 
 variable {hid : Nat → Bool} {img : SImage} {Γ : Nat → Level} {os : Os} {hw : SHw} {c : OsContract} {ℓ : Nat}
-  {tr tr' : STrace}
+  {tr tr' : STrace} {Z : Prop}
 
 /-- The arguments of a call as the core shows them are the same beside. -/
 theorem shown_args (hio : img.io = blindContract.io) {n : Nat} {args args' : List Nat}
@@ -30,7 +30,7 @@ theorem shown_args (hio : img.io = blindContract.io) {n : Nat} {args args' : Lis
       rw [if_pos h5, if_pos h5]
     · rw [h3 j h4]
 
-theorem Both.micro (h : Both img os hw ℓ hid Γ tr tr') (i time : Nat) :
+theorem Both.micro (h : Both img os hw ℓ Z hid Γ tr tr') (i time : Nat) :
     (microAt img hw ℓ tr' i time).filter SObs.kept = (microAt img hw ℓ tr i time).filter SObs.kept := by
   have hb : img.io.blind = true := by rw [h.io]; rfl
   have hb' : ∀ p : Prop, ¬ (p ∧ img.io.blind = false) := fun p a => Bool.false_ne_true (a.2.symm.trans hb)
@@ -63,7 +63,7 @@ theorem Both.micro (h : Both img os hw ℓ hid Γ tr tr') (i time : Nat) :
           else a[j]?) ++ [] ++ []) time) fun n a a' ha => ?_)
       rw [shown_args h.io ha]
     | _ => rfl
-  | spec k sc a =>
+  | spec k _ _ a =>
     dsimp only
     rw [kept_micro, a, ← kept_micro]
   | @call k n r r' args args' a =>
@@ -100,7 +100,7 @@ theorem Both.micro (h : Both img os hw ℓ hid Γ tr tr') (i time : Nat) :
   | _ => rfl
 
 /-- **What the observer keeps of the run beside is what it keeps of the run.** -/
-theorem Both.observed (h : Both img os hw ℓ hid Γ tr tr') :
+theorem Both.observed (h : Both img os hw ℓ Z hid Γ tr tr') :
     (observations img hw ℓ tr').filter SObs.kept = (observations img hw ℓ tr).filter SObs.kept := by
   rw [observations_parts, observations_parts, h.pair.length, List.filter_flatMap, List.filter_flatMap]
   rw [List.flatMap_def, List.flatMap_def]
@@ -120,6 +120,26 @@ theorem filter_kept {l l' : List SObs} (h : l'.filter SObs.kept = l.filter SObs.
     | true => rw [hp o h1]; rfl
   rw [go l', go l, h]
 
+/-- What stands at each step of a run of an image with levels, whose runs keep them. -/
+theorem Both.of_run (V : Veil img hid Γ) (ho : OsOk c os) (hio : img.io = blindContract.io) (hc : c.io = img.io)
+    (hs : c.spawnCall = 3) (hq : Quiet hw) {f : SState} (hr : SRun img os hw (SState.start os) tr f)
+    (hv : Veiled img ℓ hid Γ tr) (hp : Paired img ℓ Z hid Γ tr tr') : Both img os hw ℓ Z hid Γ tr tr' :=
+  ⟨V, hio, hp, ⟨_, _, hr⟩, run_known V ho hio hc hs hq hr (known_start V os) fun s e _ h3 _ k n args r ps h4 h5 q => by
+    obtain ⟨i, h1⟩ := List.mem_iff_getElem?.mp h3
+    exact (((hv.at_ h1).starts k n r args ps h4 h5).2 q).1, hv⟩
+
+/-- Where the time of the processor is even, the observer sees the same of both, time included. -/
+theorem Both.observe (h : Both img os hw ℓ Z hid Γ tr tr') (hq : Quiet hw) (he : Even img hw) :
+    observe img hw ℓ tr' = observe img hw ℓ tr := by
+  refine filter_kept h.observed fun o h3 => ?_
+  have h4 : (!hw.sampling && (img.decl.openTiming ||
+      hw.doit && (hw.fixedFreq || img.decl.openFrequency) && !hw.valPrefetch)) = true := by
+    rw [hq.unsampled, show (img.decl.openTiming || hw.doit && (hw.fixedFreq || img.decl.openFrequency) &&
+      !hw.valPrefetch) = true from he]
+    rfl
+  rw [h4] at h3
+  cases o <;> first | rfl | cases h3
+
 /-- **An image with levels tells an observer at `ℓ` nothing above it.** -/
 theorem veiledSecure (ℓ : Nat) : VeiledSecure ℓ := by
   intro img c os hw hid Γ timed hio hc hs ho hq he V hv tr hr
@@ -131,9 +151,7 @@ theorem veiledSecure (ℓ : Nat) : VeiledSecure ℓ := by
   have hg := hr1.grows hq.onward
   obtain ⟨tr', f', h1, h2⟩ := run_beside V ho hio hc hs hq (first := tr.getLast?.elim [] (·.1.hist)) hr1 at_
     (fun p hp => (hg p hp).2) (mirror_start V _) (known_start V os)
-  have hkn := run_known V ho hio hc hs hq hr1 (known_start V os) fun s e _ h3 _ k n args r ps h4 h5 q =>
-    (((at_ _ h3).starts k n r args ps h4 h5).2 q).1
-  have B : Both img os hw ℓ hid Γ tr tr' := ⟨V, hio, h2, ⟨_, _, hr1⟩, hkn, hve⟩
+  have B : Both img os hw ℓ True hid Γ tr tr' := .of_run V ho hio hc hs hq hr1 hve h2
   have hf : ({ hw with freeTold := img.reveals } : SHw) = hw := by
     have h3 : img.reveals = hw.freeTold := by
       rw [hq.fixed]
@@ -147,15 +165,7 @@ theorem veiledSecure (ℓ : Nat) : VeiledSecure ℓ := by
   · rw [B.env]
     split <;> rfl
   · cases timed with
-    | true =>
-      refine filter_kept B.observed fun o h3 => ?_
-      have h4 : (!hw.sampling && (img.decl.openTiming ||
-          hw.doit && (hw.fixedFreq || img.decl.openFrequency) && !hw.valPrefetch)) = true := by
-        rw [hq.unsampled, show (img.decl.openTiming || hw.doit && (hw.fixedFreq || img.decl.openFrequency) &&
-          !hw.valPrefetch) = true from he rfl]
-        rfl
-      rw [h4] at h3
-      cases o <;> first | rfl | cases h3
+    | true => exact B.observe hq (he rfl)
     | false =>
       refine congrArg (List.map SObs.untimed) (filter_kept B.observed fun o h3 => ?_)
       cases o <;> first | rfl | cases h3

@@ -11,6 +11,7 @@ public import Core.Lang.M0a.Proofs.Image.Compare.Veil.Plain
 namespace Gabbro.Core.S
 
 variable {hid : Nat → Bool} {img : SImage} {Γ : Nat → Level} {os : Os} {hw : SHw} {c : OsContract} {ℓ : Nat}
+  {Z : Prop}
 
 theorem Mirror.trap_beside (V : Veil img hid Γ) {s s' : SState} (h : Mirror img ℓ hid Γ s s') {k : Nat} {t : Thread}
     {os' : Os} (h1 : s.threads k = some t) (h2 : t.done = false) (h3 : t.blocked = false)
@@ -44,25 +45,26 @@ theorem Mirror.trap_beside (V : Veil img hid Γ) {s s' : SState} (h : Mirror img
     rw [← h.mapped]
     exact h7
 
-/-- **Whatever a state does but a system call and a transient run, its mirror does**: the same event, but for the bytes
-    of a store that stay hidden and for the zero a party above the observer writes. -/
-theorem Mirror.other (V : Veil img hid Γ) (ho : OsOk c os) (hio : img.io = blindContract.io) (hc : c.io = img.io)
-    (hq : Quiet hw) {s s' u : SState} (h : Mirror img ℓ hid Γ s s') (hk : Known Γ s) {e : SEv}
-    (hv : VeiledAt img ℓ hid Γ s e) (first : HostHist) (hx : SStep img.code os hw s e u)
-    (he : ∀ k n a r ps, e ≠ .call k n a r ps) (he' : ∀ k sc obs, e ≠ .spec k sc obs) :
-    ∃ e' v, SStep img.code (holding img os ℓ first) hw s' e' v ∧ Beside img ℓ hid e e' ∧ Mirror img ℓ hid Γ u v := by
-  have twin : ∀ {k : Nat} {t t' : Thread}, Twin hid Γ t t' → ∀ {b : Bool}, Twin hid Γ { t with blocked := b }
-      { t' with blocked := b } := fun h _ => ⟨h.rip, h.done, rfl, h.entry, h.buf, fun h1 =>
-        ⟨(h.alive h1).rip, (h.alive h1).reg, (h.alive h1).flags, (h.alive h1).val, h.buf⟩⟩
+/-- An instruction of a thread is taken beside. -/
+theorem Mirror.executes (V : Veil img hid Γ) (hq : Quiet hw) {s s' u : SState} (h : Mirror img ℓ hid Γ s s')
+    {k rip : Nat} (w : Nat × Nat × Flags) (z : Nat) (hv : VeiledAt img ℓ hid Γ s (.exec k rip)) {os' : Os}
+    (hx : SStep img.code os hw s (.exec k rip) u) :
+    ∃ e' v, SStep img.code os' hw s' e' v ∧ Beside img ℓ Z hid (.exec k rip) e' ∧ Mirror img ℓ hid Γ u v ∧
+      Wants img ℓ w z e' v := by
   cases hx with
-  | call => exact (he _ _ _ _ _ rfl).elim
-  | spec => exact (he' _ _ _ rfl).elim
   | @exec k t u i n h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 =>
-    refine h.exec V hq h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 (fun d o a b => hv.loads _ _ _ d o rfl h1 (a ▸ h4) b) ?_ ?_
+    refine h.exec V hq w z h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 (fun d o a b => hv.loads _ _ _ d o rfl h1 (a ▸ h4) b) ?_ ?_
     · rintro r rfl; rfl
     · intro a
       cases i <;> first | rfl | exact (a _ rfl).elim
-  | @drain k t p rest h1 h2 =>
+
+/-- A store leaves the buffer beside. -/
+theorem Mirror.drains {s s' u : SState} (h : Mirror img ℓ hid Γ s s') {os' : Os} {k : Nat} {p : Pending}
+    {w : Nat × Nat × Flags} {z : Nat} (hx : SStep img.code os hw s (.drain k p) u) :
+    ∃ e' v, SStep img.code os' hw s' e' v ∧ Beside img ℓ Z hid (.drain k p) e' ∧ Mirror img ℓ hid Γ u v ∧
+      Wants img ℓ w z e' v := by
+  cases hx with
+  | @drain _ t _ rest h1 h2 =>
     obtain ⟨t', g1, g2⟩ := h.threads.at_ h1
     have hb := g2.buf
     rw [h2] at hb
@@ -72,22 +74,55 @@ theorem Mirror.other (V : Veil img hid Γ) (ho : OsOk c os) (hio : img.io = blin
       rw [hb'] at hb
       cases hb with
       | cons b1 b2 =>
-        refine ⟨_, _, .drain g1 hb', .drain k b1,
-          h.threads.put ⟨g2.rip, g2.done, g2.blocked, g2.entry, b2, fun h3 => ?_⟩,
-          b1.apply h.mem, h.durable, h.starts, h.quot, h.flushing, h.mapped, h.offer, h.hist, h.stopping, h.aliases⟩
+        have g5 : SStep img.code os' hw s' (.drain k p') _ := .drain g1 hb'
+        refine ⟨_, _, g5, .drain k b1, ?_, fun _ _ _ _ h => (nomatch h), fun _ _ _ h => (nomatch h)⟩
+        refine ⟨h.threads.put ⟨g2.rip, g2.done, g2.blocked, g2.entry, b2, fun h3 => ?_⟩, b1.apply h.mem, h.durable,
+          h.starts, h.quot, h.flushing, h.mapped, h.offer, h.hist, h.stopping, h.aliases⟩
         have h4 := g2.alive h3
         exact ⟨h4.rip, h4.reg, h4.flags, h4.val, b2⟩
+
+/-- **Whatever a state does but a system call and a transient run, its mirror does**: the same event, but for the bytes
+    of a store that stay hidden and what a party above the observer writes: a zero, or
+    any other byte (`z`). What its instruction leaves undefined is chosen (`w`). -/
+theorem Mirror.other (V : Veil img hid Γ) (ho : OsOk c os) (hio : img.io = blindContract.io) (hc : c.io = img.io)
+    (hq : Quiet hw) {s s' u : SState} (h : Mirror img ℓ hid Γ s s') (hk : Known Γ s) {e : SEv}
+    (hv : VeiledAt img ℓ hid Γ s e) (hx : SStep img.code os hw s e u)
+    (he : ∀ k n a r ps, e ≠ .call k n a r ps) (he' : ∀ k sc obs, e ≠ .spec k sc obs)
+    (ans : HostHist → Nat → List Nat → Bytes → List (Nat × Nat) → Nat → List Pending → Prop)
+    (sp : HostHist → Nat → List Nat → Option (Nat × Nat)) (w : Nat × Nat × Flags) {z : Nat} (hz : z < 2 ^ 8)
+    (hZ : Z → z = 0) :
+    ∃ e' v, SStep img.code { os with answer := ans, spawn := sp } hw s' e' v ∧ Beside img ℓ Z hid e e' ∧
+      Mirror img ℓ hid Γ u v ∧ Wants img ℓ w z e' v := by
+  have twin : ∀ {k : Nat} {t t' : Thread}, Twin hid Γ t t' → ∀ {b : Bool}, Twin hid Γ { t with blocked := b }
+      { t' with blocked := b } := fun h _ => ⟨h.rip, h.done, rfl, h.entry, h.buf, fun h1 =>
+        ⟨(h.alive h1).rip, (h.alive h1).reg, (h.alive h1).flags, (h.alive h1).val, h.buf⟩⟩
+  by_cases hexec : ∃ k rip, e = .exec k rip
+  · obtain ⟨k, rip, rfl⟩ := hexec
+    exact h.executes V hq w z hv hx
+  by_cases hdrain : ∃ k p, e = .drain k p
+  · obtain ⟨k, p, rfl⟩ := hdrain
+    exact h.drains hx
+  cases hx with
+  | call => exact (he _ _ _ _ _ rfl).elim
+  | spec => exact (he' _ _ _ rfl).elim
+  | exec => exact (hexec ⟨_, _, rfl⟩).elim
+  | drain => exact (hdrain ⟨_, _, rfl⟩).elim
   | flush h1 h2 h3 h4 => exact (V.levels.fit _ _ h4).elim
-  | evict => exact Beside.of_same .evict trivial { h with durable := h.mem.pick h.durable _ }
-  | evictTorn h1 => exact Beside.of_same (.evictTorn h1) trivial { h with durable := h.mem.pick h.durable _ }
+  | evict =>
+    refine Beside.of_same .evict trivial ?_
+    exact { h with durable := h.mem.pick h.durable _ }
+  | evictTorn h1 =>
+    refine Beside.of_same (.evictTorn h1) trivial ?_
+    exact { h with durable := h.mem.pick h.durable _ }
   | flushDone h1 =>
-    exact Beside.of_same (.flushDone (h.flushing ▸ h1)) trivial
-      { h with durable := h.mem.pick h.durable _, flushing := congrArg (List.erase · _) h.flushing }
+    refine Beside.of_same (.flushDone (h.flushing ▸ h1)) trivial ?_
+    exact { h with durable := h.mem.pick h.durable _, flushing := congrArg (List.erase · _) h.flushing }
   | flushTorn h1 h2 =>
-    exact Beside.of_same (.flushTorn h1 (h.flushing ▸ h2)) trivial
-      { h with durable := h.mem.pick h.durable _, flushing := congrArg (List.erase · _) h.flushing }
+    refine Beside.of_same (.flushTorn h1 (h.flushing ▸ h2)) trivial ?_
+    exact { h with durable := h.mem.pick h.durable _, flushing := congrArg (List.erase · _) h.flushing }
   | crash h1 =>
-    refine Beside.of_same (.crash h1) trivial ⟨fun j => ?_, ?_, h.durable, congrArg (· + 1) h.starts, h.quot,
+    refine Beside.of_same (.crash h1) trivial ?_
+    refine ⟨fun j => ?_, ?_, h.durable, congrArg (· + 1) h.starts, h.quot,
       rfl, rfl, rfl,
       List.rel_append h.hist (.cons (.inl rfl) .nil), rfl, rfl⟩
     · dsimp only
@@ -99,17 +134,22 @@ theorem Mirror.other (V : Veil img hid Γ) (ho : OsOk c os) (hio : img.io = blin
     · exact SameMem.pick (n := fun _ => 0) (n' := fun _ => 0) h.durable (fun _ _ => rfl) _
   | crashWarm h1 => exact (Bool.false_ne_true (h1.2.symm.trans hq.whole)).elim
   | fault h1 h2 =>
-    refine Beside.of_same (.fault h1 h2) trivial { h with mem := h.mem.set _ _, durable := ?_ }
+    refine Beside.of_same (.fault h1 h2) trivial ?_
+    refine { h with mem := h.mem.set _ _, durable := ?_ }
     change SameMem hid (if os.persistent _ then _ else _) (if os.persistent _ then _ else _)
     split
     · exact h.durable.set _ _
     · exact h.durable
   | @outside p a v h1 =>
     by_cases h2 : Into (img.decl.partyLabel p) ℓ
-    · exact Beside.of_same (.outside h1) h2 { h with mem := h.mem.set _ _ }
-    · exact ⟨_, _, .outside (Nat.two_pow_pos 8), .outside v h2 (hv.writes _ _ _ rfl h2),
-        { h with mem := h.mem.set_hidden (hv.writes _ _ _ rfl h2) _ _ }⟩
-  | outsideRead => exact Beside.of_same .outsideRead trivial h
+    · refine Beside.of_same (.outside h1) h2 ?_
+      exact { h with mem := h.mem.set _ _ }
+    · exact ⟨_, _, .outside hz, .outside v z hZ h2 (hv.writes _ _ _ rfl h2),
+        { h with mem := h.mem.set_hidden (hv.writes _ _ _ rfl h2) _ _ },
+        fun _ _ _ _ h => (nomatch h), fun _ _ _ h _ => by cases h; rfl⟩
+  | outsideRead =>
+    refine Beside.of_same .outsideRead trivial ?_
+    exact h
   | sampled h1 =>
     rcases h1 with h1 | h1 | h1
     · exact (Bool.false_ne_true (hq.unsampled.symm.trans h1)).elim
@@ -117,44 +157,55 @@ theorem Mirror.other (V : Veil img hid Γ) (ho : OsOk c os) (hio : img.io = blin
     · exact (Bool.false_ne_true (h1.1.symm.trans hq.follows)).elim
   | trap h1 h2 h3 h4 h5 h6 =>
     obtain ⟨t', g1, g2⟩ := h.trap_beside V h1 h2 h3 h6 (.inl ⟨_, h4, h5⟩)
-    exact Beside.of_same g2 trivial (h.ends g1)
+    refine Beside.of_same g2 trivial ?_
+    exact (h.ends g1)
   | udTrap h1 h2 h3 h4 h5 =>
     obtain ⟨t', g1, g2⟩ := h.trap_beside V h1 h2 h3 h5 (.inr (.inl h4))
-    exact Beside.of_same g2 trivial (h.ends g1)
+    refine Beside.of_same g2 trivial ?_
+    exact (h.ends g1)
   | memTrap h1 h2 h3 h4 h5 h6 h7 =>
     obtain ⟨t', g1, g2⟩ := h.trap_beside V h1 h2 h3 h7 (.inr (.inr ⟨_, h4, h5, h6⟩))
-    exact Beside.of_same g2 trivial (h.ends g1)
+    refine Beside.of_same g2 trivial ?_
+    exact (h.ends g1)
   | splitTrap h1 h2 h3 h4 h5 h6 => exact (V.levels.fit _ _ h6).elim
   | @wait k t h1 h2 h3 h4 h5 h6 =>
     obtain ⟨t', g1, g2, g3, g4⟩ := h.runs h1 h2
-    refine Beside.of_same (.wait g1 g3 (g2.rip ▸ h3) ?_ (g2.blocked ▸ h5) (h.stopping ▸ h6)) trivial
-      { h with threads := h.threads.put (twin (k := k) g2) }
-    rw [← (Twin.args V g4 (hk _ _ h1 h2) h3).1]
-    exact (Os.blocks_same ho hio hc _ _ _).trans h4
+    refine Beside.of_same (.wait g1 g3 (g2.rip ▸ h3) ?_ (g2.blocked ▸ h5) (h.stopping ▸ h6)) trivial ?_
+    · rw [← (Twin.args V g4 (hk _ _ h1 h2) h3).1]
+      exact (Os.blocks_same ho hio hc _ _ _).trans h4
+    · exact { h with threads := h.threads.put (twin (k := k) g2) }
   | @outsideOffer k t h1 h2 h3 h4 h5 =>
     obtain ⟨t', g1, g2, g3, g4⟩ := h.runs h1 h2
     have g5 := (Twin.args V g4 (hk _ _ h1 h2) h3).1
-    have g6 : SStep img.code (holding img os ℓ first) hw s' (.offer k (t'.reg .rax)) _ :=
+    have g6 : SStep img.code ({ os with answer := ans, spawn := sp } : Os) hw s' (.offer k (t'.reg .rax)) _ :=
       .outsideOffer g1 g3 (g2.rip ▸ h3) (by rw [← g5]; exact (Os.blocks_same ho hio hc _ _ _).trans h4)
         (h.stopping ▸ h5)
     rw [← g5] at g6
-    exact Beside.of_same g6 trivial { h with offer := congrArg (_ :: ·) h.offer }
+    refine Beside.of_same g6 trivial ?_
+    exact { h with offer := congrArg (_ :: ·) h.offer }
   | @stopNow k j t h1 h2 h3 h4 h5 =>
     obtain ⟨t', g1, g2, g3, g4⟩ := h.runs h1 h2
     have g5 := g2.buf
     rw [h5] at g5
-    refine Beside.of_same (.stopNow g1 g3 (h.stopping ▸ h3) h4 (List.forall₂_nil_left_iff.mp g5)) trivial
-      { h with threads := h.threads.put ⟨g2.rip, rfl, g2.blocked, g2.entry, g2.buf, nofun⟩,
-               stopping := congrArg (List.filter _) h.stopping }
-  | clockJump h1 => exact Beside.of_same (.clockJump h1) trivial h
+    refine Beside.of_same (.stopNow g1 g3 (h.stopping ▸ h3) h4 (List.forall₂_nil_left_iff.mp g5)) trivial ?_
+    exact { h with
+      threads := h.threads.put ⟨g2.rip, rfl, g2.blocked, g2.entry, g2.buf, nofun⟩
+      stopping := congrArg (List.filter _) h.stopping }
+  | clockJump h1 =>
+    refine Beside.of_same (.clockJump h1) trivial ?_
+    exact h
   | resetDev h1 => exact (Bool.false_ne_true (h1.symm.trans hq.whole)).elim
   | undWrite h1 | undRead h1 | undSet h1 | undRip h1 | undRegRead h1 | undFlagsRead h1 | undFlagsSet h1 =>
     exact (Bool.false_ne_true (h1.symm.trans hq.declared)).elim
   | copyOut h1 | aliasPage h1 => exact (Bool.false_ne_true (h1.symm.trans hq.resident)).elim
   | physObs h1 | physObsCF h1 => exact (Bool.false_ne_true (h1.symm.trans hq.unseen)).elim
   | restore h1 | fork h1 => exact (Bool.false_ne_true (h1.symm.trans hq.onward)).elim
-  | giveWin => exact Beside.of_same .giveWin trivial h
-  | hwFlip h1 => exact Beside.of_same (.hwFlip h1) trivial h
+  | giveWin =>
+    refine Beside.of_same .giveWin trivial ?_
+    exact h
+  | hwFlip h1 =>
+    refine Beside.of_same (.hwFlip h1) trivial ?_
+    exact h
   | glitch h1 | glitchPc h1 =>
     rcases h1 with h1 | h1
     · exact (Bool.false_ne_true (hq.processor.symm.trans h1)).elim
@@ -162,7 +213,7 @@ theorem Mirror.other (V : Veil img hid Γ) (ho : OsOk c os) (hio : img.io = blin
   | @intr k t h1 h2 h3 h4 h5 h6 h7 =>
     obtain ⟨t', g1, g2, g3, g4⟩ := h.runs h1 h2
     have g5 := (Twin.args V g4 (hk _ _ h1 h2) h4).1
-    have g7 : (holding img os ℓ first).blocks (t'.reg .rax) t'.args = true := by
+    have g7 : ({ os with answer := ans, spawn := sp } : Os).blocks (t'.reg .rax) t'.args = true := by
       rw [← g5]; exact (Os.blocks_same ho hio hc _ _ _).trans h5
     refine Beside.of_same (.intr g1 g3 (g2.blocked ▸ h3) (g2.rip ▸ h4) g7 h6 (h.stopping ▸ h7)) trivial ?_
     refine ⟨h.threads.put ⟨congrArg (· + 1) g2.rip, g2.done, rfl, g2.entry, g2.buf, fun _ => ?_⟩, h.mem, h.durable,
@@ -182,7 +233,7 @@ theorem Mirror.other (V : Veil img hid Γ) (ho : OsOk c os) (hio : img.io = blin
   | @miss k t h1 h2 h3 h4 h5 =>
     obtain ⟨t', g1, g2, g3, g4⟩ := h.runs h1 h2
     obtain ⟨g5, g6⟩ := Twin.args V g4 (hk _ _ h1 h2) h3
-    have g7 : (holding img os ℓ first).looks (t'.reg .rax) t'.args = true := by
+    have g7 : ({ os with answer := ans, spawn := sp } : Os).looks (t'.reg .rax) t'.args = true := by
       show os.looks _ _ = true
       rcases g6 with g6 | ⟨g6, -⟩
       · rw [← g5, g6]; exact h4

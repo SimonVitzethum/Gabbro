@@ -13,11 +13,11 @@ public import Core.Trusted.Proofs.Platform.S.Whole.Buffered
 namespace Gabbro.Core.S
 
 variable {hid : Nat → Bool} {img : SImage} {Γ : Nat → Level} {os : Os} {hw : SHw} {c : OsContract} {ℓ : Nat}
-  {tr tr' : STrace}
+  {tr tr' : STrace} {Z : Prop}
 
 /-- Two runs side by side: at each step two states that differ in secrets alone, and the same event but for them. -/
-def Paired (img : SImage) (ℓ : Nat) (hid : Nat → Bool) (Γ : Nat → Level) (tr tr' : STrace) : Prop :=
-  List.Forall₂ (fun p p' => Mirror img ℓ hid Γ p.1 p'.1 ∧ Beside img ℓ hid p.2 p'.2) tr tr'
+def Paired (img : SImage) (ℓ : Nat) (Z : Prop) (hid : Nat → Bool) (Γ : Nat → Level) (tr tr' : STrace) : Prop :=
+  List.Forall₂ (fun p p' => Mirror img ℓ hid Γ p.1 p'.1 ∧ Beside img ℓ Z hid p.2 p'.2) tr tr'
 
 /-- What the host has told only grows along a run. -/
 theorem SRun.grows (hn : hw.noRestore = true) {u f : SState} (hr : SRun img os hw u tr f) :
@@ -48,18 +48,24 @@ theorem run_beside (V : Veil img hid Γ) (ho : OsOk c os) (hio : img.io = blindC
     (hs : c.spawnCall = 3) (hq : Quiet hw) {first : HostHist} {u f : SState} (hr : SRun img os hw u tr f)
     (hv : ∀ p ∈ tr, VeiledAt img ℓ hid Γ p.1 p.2) (hp : ∀ p ∈ tr, p.1.hist <+: first) :
     ∀ {u' : SState}, Mirror img ℓ hid Γ u u' → Known Γ u →
-      ∃ tr' f', SRun img (holding img os ℓ first) hw u' tr' f' ∧ Paired img ℓ hid Γ tr tr' := by
+      ∃ tr' f', SRun img (holding img os ℓ first) hw u' tr' f' ∧ Paired img ℓ Z hid Γ tr tr' := by
   induction hr with
   | nil s => exact fun {u'} _ _ => ⟨[], u', .nil _, .nil⟩
   | @cons s s' s'' e rest h1 h2 ih =>
     intro u' hm hk
     have hv1 := hv _ (.head _)
-    have h3 : ∃ e' v, SStep img.code (holding img os ℓ first) hw u' e' v ∧ Beside img ℓ hid e e' ∧
+    have h3 : ∃ e' v, SStep img.code (holding img os ℓ first) hw u' e' v ∧ Beside img ℓ Z hid e e' ∧
         Mirror img ℓ hid Γ s' v := by
       cases e with
       | call => exact hm.call V ho hio hc hs hk (hp _ (.head _)) hv1 h1
-      | spec => exact hm.spec V hq h1
-      | _ => exact hm.other V ho hio hc hq hk hv1 first h1 (fun _ _ _ _ _ => nofun) fun _ _ _ => nofun
+      | spec =>
+        obtain ⟨_, v, h3⟩ := hm.spec V hq (fun _ => rfl) rfl h1
+        exact ⟨_, v, h3⟩
+      | _ =>
+        obtain ⟨e', v, h3, h4, h5, -⟩ := hm.other V ho hio hc hq hk hv1 h1 (fun _ _ _ _ _ => nofun) (fun _ _ _ => nofun)
+          (holding img os ℓ first).answer (holding img os ℓ first).spawn (0, 0, cmpFlags 0 0) (Nat.two_pow_pos 8)
+          fun _ => rfl
+        exact ⟨e', v, h3, h4, h5⟩
     obtain ⟨e', v, h4, h5, h6⟩ := h3
     have h7 : Starts img Γ e := fun k n args r ps a b q => ((hv1.starts k n r args ps a b).2 q).1
     obtain ⟨tr', f', h8, h9⟩ := ih (fun p a => hv p (.tail _ a)) (fun p a => hp p (.tail _ a)) h6
@@ -75,8 +81,9 @@ theorem mirror_start (V : Veil img hid Γ) (first : HostHist) :
       fun r v hv => (nomatch (V.start r).symm.trans hv), .nil⟩⟩
   · exact .none
 
-theorem Paired.at_ (h : Paired img ℓ hid Γ tr tr') (i : Nat) : (tr[i]? = none ∧ tr'[i]? = none) ∨
-    ∃ s e s' e', tr[i]? = some (s, e) ∧ tr'[i]? = some (s', e') ∧ Mirror img ℓ hid Γ s s' ∧ Beside img ℓ hid e e' := by
+theorem Paired.at_ (h : Paired img ℓ Z hid Γ tr tr') (i : Nat) : (tr[i]? = none ∧ tr'[i]? = none) ∨
+    ∃ s e s' e', tr[i]? = some (s, e) ∧ tr'[i]? = some (s', e') ∧ Mirror img ℓ hid Γ s s' ∧
+      Beside img ℓ Z hid e e' := by
   induction h generalizing i with
   | nil => exact .inl ⟨rfl, rfl⟩
   | cons h1 _ ih =>
@@ -84,20 +91,21 @@ theorem Paired.at_ (h : Paired img ℓ hid Γ tr tr') (i : Nat) : (tr[i]? = none
     | zero => exact .inr ⟨_, _, _, _, rfl, rfl, h1.1, h1.2⟩
     | succ i => exact ih i
 
-theorem Paired.of_left (h : Paired img ℓ hid Γ tr tr') {i : Nat} {s : SState} {e : SEv} (hi : tr[i]? = some (s, e)) :
-    ∃ s' e', tr'[i]? = some (s', e') ∧ Mirror img ℓ hid Γ s s' ∧ Beside img ℓ hid e e' := by
+theorem Paired.of_left (h : Paired img ℓ Z hid Γ tr tr') {i : Nat} {s : SState} {e : SEv} (hi : tr[i]? = some (s, e)) :
+    ∃ s' e', tr'[i]? = some (s', e') ∧ Mirror img ℓ hid Γ s s' ∧ Beside img ℓ Z hid e e' := by
   rcases h.at_ i with ⟨h1, -⟩ | ⟨_, _, s', e', h1, h2, h3, h4⟩
   · cases h1.symm.trans hi
   · cases h1.symm.trans hi; exact ⟨s', e', h2, h3, h4⟩
 
-theorem Paired.of_right (h : Paired img ℓ hid Γ tr tr') {i : Nat} {s' : SState} {e' : SEv}
-    (hi : tr'[i]? = some (s', e')) : ∃ s e, tr[i]? = some (s, e) ∧ Mirror img ℓ hid Γ s s' ∧ Beside img ℓ hid e e' := by
+theorem Paired.of_right (h : Paired img ℓ Z hid Γ tr tr') {i : Nat} {s' : SState} {e' : SEv}
+    (hi : tr'[i]? = some (s', e')) : ∃ s e, tr[i]? = some (s, e) ∧ Mirror img ℓ hid Γ s s' ∧
+      Beside img ℓ Z hid e e' := by
   rcases h.at_ i with ⟨-, h1⟩ | ⟨s, e, _, _, h2, h1, h3, h4⟩
   · cases h1.symm.trans hi
   · cases h1.symm.trans hi; exact ⟨s, e, h2, h3, h4⟩
 
 /-- The contract sees the same grant, the same closing and the same reads in a call and the one beside it. -/
-theorem Calls.io {n r r' : Nat} {args args' : List Nat} (h : Calls img ℓ n args r args' r')
+theorem Calls.io {n r r' : Nat} {args args' : List Nat} (h : Calls img ℓ Z n args r args' r')
     (hio : img.io = blindContract.io) : img.io.grants n args' = img.io.grants n args ∧
       img.io.revokes n args' = img.io.revokes n args ∧ img.io.reads n args' = img.io.reads n args ∧
       img.io.input n args' = img.io.input n args := by
@@ -110,14 +118,14 @@ theorem Calls.io {n r r' : Nat} {args args' : List Nat} (h : Calls img ℓ n arg
     rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, h3 3 nofun, h3 4 nofun, ← List.getD_eq_getElem?_getD,
       ← List.getD_eq_getElem?_getD]
 
-theorem Paired.crash (h : Paired img ℓ hid Γ tr tr') {a b : Nat} (hc : ¬ CrashBetween tr a b) :
+theorem Paired.crash (h : Paired img ℓ Z hid Γ tr tr') {a b : Nat} (hc : ¬ CrashBetween tr a b) :
     ¬ CrashBetween tr' a b := by
   rintro ⟨k, s, h1, h2, h3⟩
   obtain ⟨s', e, h4, -, h5⟩ := h.of_right h3
   cases h5
   exact hc ⟨k, s', h1, h2, h4⟩
 
-theorem Paired.closes (h : Paired img ℓ hid Γ tr tr') (hio : img.io = blindContract.io) {g i party base : Nat}
+theorem Paired.closes (h : Paired img ℓ Z hid Γ tr tr') (hio : img.io = blindContract.io) {g i party base : Nat}
     (hc : ∀ j s k n args r ps, g < j → j ≤ i → tr[j]? = some (s, SEv.call k n args r ps) →
       img.io.revokes n args ≠ some (party, base)) :
     ∀ j s k n args r ps, g < j → j ≤ i → tr'[j]? = some (s, SEv.call k n args r ps) →
@@ -131,7 +139,7 @@ theorem Paired.closes (h : Paired img ℓ hid Γ tr tr') (hio : img.io = blindCo
     exact hc _ _ _ _ _ _ _ h1 h2 h4
 
 /-- A window open in a run is open beside. -/
-theorem Paired.window (h : Paired img ℓ hid Γ tr tr') (hio : img.io = blindContract.io) {p a i : Nat} {w : Bool}
+theorem Paired.window (h : Paired img ℓ Z hid Γ tr tr') (hio : img.io = blindContract.io) {p a i : Nat} {w : Bool}
     (hw' : WindowOpen tr img hw p a i w) : WindowOpen tr' img hw p a i w := by
   induction hw' with
   | program h1 h2 h3 h4 h5 h6 h7 h8 =>
@@ -146,7 +154,7 @@ theorem Paired.window (h : Paired img ℓ hid Γ tr tr') (hio : img.io = blindCo
     exact .transfer h0 h1 g1 h3 h4 h5 ih (h.crash h7) (h.closes hio h8)
 
 /-- The outside keeps to its windows beside. -/
-theorem Paired.keeps (h : Paired img ℓ hid Γ tr tr') (hio : img.io = blindContract.io) {conf : Nat → Bool}
+theorem Paired.keeps (h : Paired img ℓ Z hid Γ tr tr') (hio : img.io = blindContract.io) {conf : Nat → Bool}
     (hk : OutsideKeeps tr img hw conf) : OutsideKeeps tr' img hw conf := by
   constructor
   · intro i s p a v h1

@@ -12,14 +12,14 @@ public import Core.Lang.M0a.Proofs.Image.Compare.Veil.Run
 namespace Gabbro.Core.S
 
 variable {hid : Nat → Bool} {img : SImage} {Γ : Nat → Level} {os : Os} {hw : SHw} {c : OsContract} {ℓ : Nat}
-  {tr tr' : STrace}
+  {tr tr' : STrace} {Z : Prop}
 
 /-- A run of an image with levels and one beside it. -/
-structure Both (img : SImage) (os : Os) (hw : SHw) (ℓ : Nat) (hid : Nat → Bool) (Γ : Nat → Level) (tr tr' : STrace) :
-    Prop where
+structure Both (img : SImage) (os : Os) (hw : SHw) (ℓ : Nat) (Z : Prop) (hid : Nat → Bool) (Γ : Nat → Level)
+    (tr tr' : STrace) : Prop where
   veil : Veil img hid Γ
   io : img.io = blindContract.io
-  pair : Paired img ℓ hid Γ tr tr'
+  pair : Paired img ℓ Z hid Γ tr tr'
   steps : ∃ u f, SRun img os hw u tr f
   known : ∀ p ∈ tr, Known Γ p.1
   veiled : Veiled img ℓ hid Γ tr
@@ -30,19 +30,19 @@ theorem filterMap_forall₂ {α β : Type} {R : α → α → Prop} {l l' : List
   | nil => rfl
   | cons h1 _ ih => rw [List.filterMap_cons, List.filterMap_cons, hf _ _ h1, ih]
 
-theorem Paired.length (h : Paired img ℓ hid Γ tr tr') : tr'.length = tr.length := h.length_eq.symm
+theorem Paired.length (h : Paired img ℓ Z hid Γ tr tr') : tr'.length = tr.length := h.length_eq.symm
 
-theorem Beside.thread {e e' : SEv} (h : Beside img ℓ hid e e') : e'.thread = e.thread := by
+theorem Beside.thread {e e' : SEv} (h : Beside img ℓ Z hid e e') : e'.thread = e.thread := by
   cases h <;> rfl
 
-theorem Paired.thread_eq (h : Paired img ℓ hid Γ tr tr') (i : Nat) : tr'.thread i = tr.thread i := by
+theorem Paired.thread_eq (h : Paired img ℓ Z hid Γ tr tr') (i : Nat) : tr'.thread i = tr.thread i := by
   unfold STrace.thread
   rcases h.at_ i with ⟨h1, h2⟩ | ⟨s, e, s', e', h1, h2, -, h3⟩
   · rw [h1, h2]
   · rw [h1, h2]
     cases h3 <;> rfl
 
-theorem Paired.schedule (h : Paired img ℓ hid Γ tr tr') :
+theorem Paired.schedule (h : Paired img ℓ Z hid Γ tr tr') :
     tr'.map (fun p => p.2.thread) = tr.map (fun p => p.2.thread) := by
   induction h with
   | nil => rfl
@@ -52,7 +52,7 @@ theorem Paired.schedule (h : Paired img ℓ hid Γ tr tr') :
 def STrace.timeAt (tr : STrace) (i : Nat) : Nat :=
   ((List.range i).filter fun m => (tr[m]?.bind (·.2.thread)).isSome || (tr.thread m).isSome).length
 
-theorem Paired.time (h : Paired img ℓ hid Γ tr tr') (i : Nat) : tr'.timeAt i = tr.timeAt i := by
+theorem Paired.time (h : Paired img ℓ Z hid Γ tr tr') (i : Nat) : tr'.timeAt i = tr.timeAt i := by
   unfold STrace.timeAt
   refine congrArg List.length (List.filter_congr fun m _ => ?_)
   rw [h.thread_eq m]
@@ -60,7 +60,7 @@ theorem Paired.time (h : Paired img ℓ hid Γ tr tr') (i : Nat) : tr'.timeAt i 
   · rw [h1, h2]
   · rw [h1, h2, Option.bind_some, Option.bind_some, h3.thread]
 
-theorem Paired.ctx (h : Paired img ℓ hid Γ tr tr') (i k : Nat) : tr'.ctx img i k = tr.ctx img i k := by
+theorem Paired.ctx (h : Paired img ℓ Z hid Γ tr tr') (i k : Nat) : tr'.ctx img i k = tr.ctx img i k := by
   unfold STrace.ctx STrace.threadAt
   rcases h.at_ i with ⟨h1, h2⟩ | ⟨s, e, s', e', h1, h2, h3, -⟩
   · rw [h1, h2]
@@ -76,7 +76,7 @@ theorem Paired.ctx (h : Paired img ℓ hid Γ tr tr') (i k : Nat) : tr'.ctx img 
       | some h4 => exact congrArg img.decl.ctxOf h4.entry.symm
 
 /-- The mark of a step is the same beside; what it reads from registers may differ. -/
-theorem Paired.op (h : Paired img ℓ hid Γ tr tr') (i : Nat) : (tr.op img i = none ∧ tr'.op img i = none) ∨
+theorem Paired.op (h : Paired img ℓ Z hid Γ tr tr') (i : Nat) : (tr.op img i = none ∧ tr'.op img i = none) ∨
     ∃ (o : SOp) (t t' : Thread), tr.op img i = some (o.read t) ∧ tr'.op img i = some (o.read t') := by
   unfold STrace.op
   rcases h.at_ i with ⟨h1, h2⟩ | ⟨s, e, s', e', h1, h2, h3, h4⟩
@@ -121,7 +121,7 @@ theorem Paired.op (h : Paired img ℓ hid Γ tr tr') (i : Nat) : (tr.op img i = 
   | call k => exact line k
   | _ => exact .inl ⟨rfl, rfl⟩
 
-theorem Paired.released (h : Paired img ℓ hid Γ tr tr') (i : Nat) :
+theorem Paired.released (h : Paired img ℓ Z hid Γ tr tr') (i : Nat) :
     tr'.op img i = some .released ↔ tr.op img i = some .released := by
   rcases h.op i with ⟨h1, h2⟩ | ⟨o, t, t', h1, h2⟩
   · rw [h1, h2]
@@ -132,7 +132,7 @@ theorem foldl_range_congr {α : Type} {f g : α → Nat → α} (h : ∀ a j, f 
     (List.range n).foldl f a = (List.range n).foldl g a := by
   rw [show f = g from funext fun a => funext fun j => h a j]
 
-theorem Paired.domain (h : Paired img ℓ hid Γ tr tr') (k i : Nat) : tr'.domainAt img k i = tr.domainAt img k i := by
+theorem Paired.domain (h : Paired img ℓ Z hid Γ tr tr') (k i : Nat) : tr'.domainAt img k i = tr.domainAt img k i := by
   unfold STrace.domainAt
   rw [h.ctx i k]
   refine congrArg (fun a : Option Nat => a.orElse _) (foldl_range_congr (fun acc j => ?_) _ _)
@@ -159,7 +159,7 @@ theorem Paired.domain (h : Paired img ℓ hid Γ tr tr') (k i : Nat) : tr'.domai
       cases o <;> rfl
   · rfl
 
-theorem Paired.shared (h : Paired img ℓ hid Γ tr tr') (hio : img.io = blindContract.io) (i : Nat) :
+theorem Paired.shared (h : Paired img ℓ Z hid Γ tr tr') (hio : img.io = blindContract.io) (i : Nat) :
     sharedView img ℓ tr' i = sharedView img ℓ tr i := by
   unfold sharedView
   refine congrArg _ (foldl_range_congr (fun acc j => ?_) _ _)

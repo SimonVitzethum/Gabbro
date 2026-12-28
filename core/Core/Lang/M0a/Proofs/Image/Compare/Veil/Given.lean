@@ -12,7 +12,7 @@ public import Core.Lang.M0a.Proofs.Image.Compare.Veil.Same
 namespace Gabbro.Core.S
 
 variable {hid : Nat → Bool} {img : SImage} {Γ : Nat → Level} {os : Os} {hw : SHw} {c : OsContract} {ℓ : Nat}
-  {tr tr' : STrace}
+  {tr tr' : STrace} {Z : Prop}
 
 theorem filterMap_same {α β : Type} {l : List α} {f g : α → Option β} (h : ∀ a ∈ l, f a = g a) :
     l.filterMap f = l.filterMap g := by
@@ -22,7 +22,7 @@ theorem filterMap_same {α β : Type} {l : List α} {f g : α → Option β} (h 
     rw [List.filterMap_cons, List.filterMap_cons, h a (.head _), ih fun b hb => h b (.tail _ hb)]
 
 /-- A thread at a call without an answer asks the same beside. -/
-theorem Both.asks (h : Both img os hw ℓ hid Γ tr tr') {i : Nat} {s s' : SState} {e : SEv} {k : Nat}
+theorem Both.asks (h : Both img os hw ℓ Z hid Γ tr tr') {i : Nat} {s s' : SState} {e : SEv} {k : Nat}
     (h1 : tr[i]? = some (s, e)) (h2 : Mirror img ℓ hid Γ s s') (he : e = .intr k ∨ e = .miss k) :
     ∃ t t', s.threads k = some t ∧ s'.threads k = some t' ∧ t.reg .rax = t'.reg .rax ∧
       (t'.args = t.args ∨ (t.reg .rax = 1 ∧ t'.args.length = t.args.length ∧ ∀ j, j ≠ 2 →
@@ -44,7 +44,7 @@ theorem Both.asks (h : Both img os hw ℓ hid Γ tr tr') {i : Nat} {s s' : SStat
   · cases h3 with
     | miss g1 g2 g3 => exact key _ g1 g2 g3
 
-theorem Both.question (h : Both img os hw ℓ hid Γ tr tr') {i : Nat} {s s' : SState} {e : SEv} {k : Nat}
+theorem Both.question (h : Both img os hw ℓ Z hid Γ tr tr') {i : Nat} {s s' : SState} {e : SEv} {k : Nat}
     (h1 : tr[i]? = some (s, e)) (h2 : Mirror img ℓ hid Γ s s') (he : e = .intr k ∨ e = .miss k) :
     ((s'.threads k).bind fun t => img.io.input (t.reg .rax) t.args) =
       (s.threads k).bind fun t => img.io.input (t.reg .rax) t.args := by
@@ -55,9 +55,9 @@ theorem Both.question (h : Both img os hw ℓ hid Γ tr tr') {i : Nat} {s s' : S
   · rw [h.io, g4]; rfl
 
 /-- **The host makes the same free choices beside.** -/
-theorem Both.choices (h : Both img os hw ℓ hid Γ tr tr') : hostAnswers img tr' = hostAnswers img tr := by
+theorem Both.choices (h : Both img os hw ℓ Z hid Γ tr tr') : hostAnswers img tr' = hostAnswers img tr := by
   have hb : img.io.blind = true := by rw [h.io]; rfl
-  have go : List.Forall₂ (fun p p' : SState × SEv => (Mirror img ℓ hid Γ p.1 p'.1 ∧ Beside img ℓ hid p.2 p'.2) ∧
+  have go : List.Forall₂ (fun p p' : SState × SEv => (Mirror img ℓ hid Γ p.1 p'.1 ∧ Beside img ℓ Z hid p.2 p'.2) ∧
       VeiledAt img ℓ hid Γ p.1 p.2) tr tr' := by
     refine List.forall₂_iff_get.mpr ⟨h.pair.length_eq, fun i h1 h2 => ?_⟩
     have h3 := (List.forall₂_iff_get.mp h.pair).2 i h1 h2
@@ -66,7 +66,7 @@ theorem Both.choices (h : Both img os hw ℓ hid Γ tr tr') : hostAnswers img tr
   obtain ⟨s, e⟩ := a
   obtain ⟨s', e'⟩ := b
   obtain ⟨⟨hm, h2⟩, hv⟩ := h1
-  change Beside img ℓ hid e e' at h2
+  change Beside img ℓ Z hid e e' at h2
   cases h2 with
   | same e a => cases e <;> first | rfl | exact a.elim
   | @call k n r r' args args' a =>
@@ -116,7 +116,7 @@ theorem Both.choices (h : Both img os hw ℓ hid Γ tr tr') : hostAnswers img tr
   | _ => rfl
 
 /-- No comparison is revealed, so neither run is told one. -/
-theorem Both.tolds (h : Both img os hw ℓ hid Γ tr tr') : tolds img tr' = tolds img tr := by
+theorem Both.tolds (h : Both img os hw ℓ Z hid Γ tr tr') : tolds img tr' = tolds img tr := by
   have none' : ∀ tr : STrace, S.tolds img tr = [] := by
     intro tr
     refine List.filterMap_eq_nil_iff.mpr fun i _ => ?_
@@ -132,7 +132,7 @@ theorem Both.tolds (h : Both img os hw ℓ hid Γ tr tr') : tolds img tr' = told
   rw [none', none']
 
 /-- **Every answer above `ℓ` is zero beside.** -/
-theorem Both.zero (h : Both img os hw ℓ hid Γ tr tr') : ∀ p ∈ inputs img false ℓ tr', p.2.1 = 0 ∧
+theorem Both.zero (h : Both img os hw ℓ True hid Γ tr tr') : ∀ p ∈ inputs img false ℓ tr', p.2.1 = 0 ∧
     ∀ w ∈ p.2.2, ∀ b ∈ w.bytes, b = 0 := by
   intro p hp
   obtain ⟨i, -, h1⟩ := List.mem_filterMap.mp hp
@@ -159,7 +159,7 @@ theorem Both.zero (h : Both img os hw ℓ hid Γ tr tr') : ∀ p ∈ inputs img 
         rcases a with ⟨a, -, b⟩ | ⟨-, a, -⟩ | ⟨a, -⟩
         · rw [a] at hq
           exact (hl' (b _ hq)).elim
-        · exact ⟨a, nofun⟩
+        · exact ⟨a trivial, nofun⟩
         · rw [h.io, a] at hq
           cases hq
       · cases h1
@@ -167,7 +167,7 @@ theorem Both.zero (h : Both img os hw ℓ hid Γ tr tr') : ∀ p ∈ inputs img 
   | _ => cases h1
 
 /-- **The answers within `ℓ` are the same beside.** -/
-theorem Both.inputs (h : Both img os hw ℓ hid Γ tr tr') : inputs img true ℓ tr' = inputs img true ℓ tr := by
+theorem Both.inputs (h : Both img os hw ℓ Z hid Γ tr tr') : inputs img true ℓ tr' = inputs img true ℓ tr := by
   unfold S.inputs
   rw [h.pair.length]
   refine filterMap_same fun i _ => ?_
@@ -203,7 +203,7 @@ theorem Both.inputs (h : Both img os hw ℓ hid Γ tr tr') : inputs img true ℓ
   | _ => rfl
 
 /-- **Every write of a party above `ℓ` is zero beside.** -/
-theorem Both.quiet (h : Both img os hw ℓ hid Γ tr tr') : ∀ p ∈ envIn img false ℓ tr', p.2.written = 0 := by
+theorem Both.quiet (h : Both img os hw ℓ True hid Γ tr tr') : ∀ p ∈ envIn img false ℓ tr', p.2.written = 0 := by
   intro p hp
   obtain ⟨i, -, h1⟩ := List.mem_filterMap.mp hp
   rcases h.pair.at_ i with ⟨-, h2⟩ | ⟨s, e, s', e', h3, h2, h4, h5⟩ <;> rw [h2] at h1
@@ -218,22 +218,23 @@ theorem Both.quiet (h : Both img os hw ℓ hid Γ tr tr') : ∀ p ∈ envIn img 
         exact (decide_eq_false_iff_not.mp hl a).elim
       · cases h1
     | _ => cases h1
-  | outside =>
+  | outside _ _ a =>
     dsimp only at h1
     split at h1
-    · cases h1; rfl
+    · cases h1; exact a trivial
     · cases h1
   | _ => cases h1
 
 /-- **What the environment does within `ℓ` is the same beside.** -/
-theorem Both.env (h : Both img os hw ℓ hid Γ tr tr') : envIn img true ℓ tr' = envIn img true ℓ tr := by
+theorem Both.env (h : Both img os hw ℓ True hid Γ tr tr') : envIn img true ℓ tr' = envIn img true ℓ tr := by
   unfold envIn
   rw [h.pair.length]
   refine filterMap_same fun i _ => ?_
   rcases h.pair.at_ i with ⟨h1, h2⟩ | ⟨s, e, s', e', h1, h2, h4, h5⟩ <;> rw [h1, h2]
   cases h5 with
   | same e a => cases e <;> rfl
-  | @outside p _ v a =>
+  | spec _ a => rw [a trivial]
+  | @outside p _ v v' _ a =>
     have a' : ¬ (img.decl.partyLabel p &&& ℓ = img.decl.partyLabel p) := a
     dsimp only
     rw [decide_eq_false_iff_not.mpr a']
