@@ -173,7 +173,7 @@ theorem heldAt {c : Ctx} {j j' : Nat} (h : At x y j j') :
     exact ⟨rfl, rfl⟩
 
 /-- Ticks and touches leave no mark on what is asked and answered. -/
-theorem picked_at {j j' : Nat} (h : At x y j j') {P : Option Ev → Bool} (hP : ∀ e, e.owing = true → P (some e) = false)
+theorem picked_at {j j' : Nat} (h : At x y j j') {P : Option Ev → Bool} (hP : ∀ e, e.aside = true → P (some e) = false)
     (h0 : P none = false) : y.picked P j' = x.picked P j := by
   have lt : ∀ k, k < x.size → (k < j' ↔ k < j) := fun k hk => by
     by_cases hj : j < x.size

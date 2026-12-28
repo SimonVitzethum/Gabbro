@@ -27,9 +27,17 @@ def Ev.owing : Ev → Bool
   | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork | .glitchPc .. | .drainDevTo ..
   | .spawnFail .. => false
 
-/-- An event that is no tick and no touch. -/
+/-- An event no step of the program reads as its own: a tick, a touch, or a change of a timing cell from outside. -/
+def Ev.aside : Ev → Bool
+  | .noise .. => true
+  | e => e.owing
+
+theorem Ev.aside_of_owing {e : Ev} (h : e.owing = true) : e.aside = true := by
+  cases e <;> first | exact h | cases h
+
+/-- An event that is no tick, no touch and no noise. -/
 class Kept (e : Ev) : Prop where
-  out : e.owing = false
+  out : e.aside = false
 
 instance {a} {b} {c} {d} {e} {f} {g} {h} {i} {j} {k} : Kept (.alloc a b c d e f g h i j k) := ⟨rfl⟩
 instance {a} {b} {c} {d} {e} {f} {g} {h} {i} {j} {k} {l} : Kept (.allocFresh a b c d e f g h i j k l) := ⟨rfl⟩
@@ -72,7 +80,6 @@ instance {a} {b} {c} : Kept (.physObsCF a b c) := ⟨rfl⟩
 instance : Kept (.restore) := ⟨rfl⟩
 instance : Kept (.fork) := ⟨rfl⟩
 instance {a} {b} : Kept (.hwFlip a b) := ⟨rfl⟩
-instance {a} {b} : Kept (.noise a b) := ⟨rfl⟩
 instance {a} {b} : Kept (.clockJump a b) := ⟨rfl⟩
 
 /-- The index `j'` of `y` stands where `j` stands in `x`: the same index below the end of `x`, and past the end an
@@ -83,7 +90,7 @@ structure At (x y : Execution) (j j' : Nat) : Prop where
   hb : ∀ i, i < x.size → (Hb y i j' ↔ Hb x i j)
   po : ∀ i, i < x.size → (y.po i j' ↔ x.po i j)
 
-/-- `y` has the events of `x`, and after them only ticks and touches. -/
+/-- `y` has the events of `x`, and after them only ticks, touches and noise. -/
 structure After (x y : Execution) : Prop where
   img0 : y.img0 = x.img0
   ua0 : y.ua0 = x.ua0
@@ -92,9 +99,9 @@ structure After (x y : Execution) : Prop where
   event : ∀ k, k < x.size → y.event k = x.event k
   none : ∀ k, x.size ≤ k → x.event k = none
   free : ∀ k, y.free k = Option.none
-  new : ∀ k e, x.size ≤ k → y.event k = some e → e.owing = true
+  new : ∀ k e, x.size ≤ k → y.event k = some e → e.aside = true
 
-/-- `y` goes on after `x` with ticks and touches only, with the same order among the events of `x`. -/
+/-- `y` goes on after `x` with ticks, touches and noise only, with the same order among the events of `x`. -/
 structure Later (x y : Execution) : Prop extends After x y where
   late : ∀ j, ∃ j', At x y j j'
   at_ : ∀ j, j < x.size → At x y j j
@@ -127,7 +134,7 @@ theorem lt {k : Nat} {e : Ev} (h : x.event k = some e) : k < x.size := by
   cases h
 
 theorem cases (k : Nat) :
-    y.event k = x.event k ∨ (x.event k = .none ∧ ∃ e, y.event k = some e ∧ e.owing = true) := by
+    y.event k = x.event k ∨ (x.event k = .none ∧ ∃ e, y.event k = some e ∧ e.aside = true) := by
   by_cases h : k < x.size
   · exact Or.inl (L.event k h)
   · have h1 := L.none k (Nat.le_of_not_lt h)
@@ -151,7 +158,7 @@ theorem old {k : Nat} {e : Ev} (h : x.event k = some e) : y.event k = some e := 
 
 /-- A record kept event by event, on which ticks and touches leave no mark, is the same in both. -/
 theorem record {α : Type} (f : Nat → Option Ev → α → α)
-    (hf : ∀ k a e, e.owing = true → f k (some e) a = f k .none a) (k : Nat) (a : α) :
+    (hf : ∀ k a e, e.aside = true → f k (some e) a = f k .none a) (k : Nat) (a : α) :
     f k (y.event k) a = f k (x.event k) a := by
   rcases L.cases k with h | ⟨h, e, h', he⟩
   · rw [h]
@@ -188,7 +195,7 @@ theorem youngest (b : Nat) : y.youngestAllocLabel b = x.youngestAllocLabel b := 
             ih])
 
 /-- A fold over the first events, on which ticks and touches leave no mark, is the same in both. -/
-theorem fold {α : Type} (f : α → Ev → α) (hf : ∀ a e, e.owing = true → f a e = a) (a : α) (n : Nat) :
+theorem fold {α : Type} (f : α → Ev → α) (hf : ∀ a e, e.aside = true → f a e = a) (a : α) (n : Nat) :
     ((List.range n).filterMap y.event).foldl f a = ((List.range n).filterMap x.event).foldl f a := by
   induction n with
   | zero => rfl
