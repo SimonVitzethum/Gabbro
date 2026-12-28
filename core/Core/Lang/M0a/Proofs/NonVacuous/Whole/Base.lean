@@ -23,7 +23,7 @@ def WRefuted (j : Nat) : Prop := ∃ p os hw, ¬ stage.accepts p ∧ WellFormedT
 theorem whole_list {img : S.SImage} {c : S.OsContract} {os : S.Os} {hw : S.SHw} {hwOk : S.SHw → Prop}
     (K : S.ImageKept img c hwOk hw) (hh : hwOk hw) (ho : S.OsOk c os) (j : Nat) (hf : j < 3 → hw.faults = false) :
         (sImageList img os hw).getD j True := by
-  obtain ⟨-, h1, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12⟩ := K.2 os ho
+  obtain ⟨-, h1, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ := K.2 os ho
   match j with
   | 0 => exact fun ℓ => (h1 (hf (by omega)) ℓ).1
   | 1 => exact fun ℓ => (h1 (hf (by omega)) ℓ).2.1
@@ -38,7 +38,8 @@ theorem whole_list {img : S.SImage} {c : S.OsContract} {os : S.Os} {hw : S.SHw} 
   | 10 => exact h10
   | 11 => exact h11
   | 12 => exact h12
-  | _ + 13 => trivial
+  | 13 => exact h13
+  | _ + 14 => trivial
 
 /-- A leg that fails for the image shows that its text is refused. -/
 theorem WRefuted.of_not {p : String} (hw : S.SHw) {j : Nat} (h1 : WellFormedText p) (h2 : stage.hwOkS p hw)

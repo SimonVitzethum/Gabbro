@@ -29,7 +29,7 @@ def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
     holdLimit := d.holdLimit, reach := d.reach, release := d.release, reveal := d.reveal, protocol := d.protocol,
     session := d.session, ctDuration := d.constDuration, recover := fun b => d.recover (fun l => S.read64 b (8 * l)),
     deterministic := d.deterministic, faults := d.faults, random := d.random, items := d.items, ends := d.ends,
-    terminates := d.terminates, expected := d.expected, privacy := d.privacy, guess := d.guess,
+    terminates := d.terminates, endless := d.endless, expected := d.expected, privacy := d.privacy, guess := d.guess,
     qlabel := labelOfText p, durable := durableOfText p, switches := d.switches,
     device := fun c => (devicesOfText p).any fun dv => dv.2.1 == c, channel := d.channel,
     openFrequency := opensFrequency p, openTiming := opensTiming p,
@@ -345,6 +345,6 @@ def sImageList (img : S.SImage) (os : S.Os) (hw : S.SHw) : List Prop :=
    S.ProbGuaranteesS img os hw, S.Deterministic img os os hw hw, S.SeqConsistent img os hw, S.Portable img os hw,
    S.Progresses img os hw, S.SharesKept img os hw, S.Continues img os hw, S.RefinesIdealS img os hw, S.EffectsFaithful
      img os hw,
-   S.FaultsMasked img os hw]
+   S.FaultsMasked img os hw, S.Finishes img os hw]
 
 end Gabbro.Core.Goal

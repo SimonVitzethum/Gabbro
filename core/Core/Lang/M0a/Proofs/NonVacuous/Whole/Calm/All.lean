@@ -41,6 +41,7 @@ theorem image_calm {img : S.SImage} {os : S.Os} {hw : S.SHw} :
   | 10, _ => unit_calm
   | 11, _ => effect_calm
   | 12, _ => masked_calm
-  | n + 13, h => absurd (show n + 13 < 13 from h) (Nat.not_lt.mpr (Nat.le_add_left 13 n))
+  | 13, _ => finish_calm
+  | n + 14, h => absurd (show n + 14 < 14 from h) (Nat.not_lt.mpr (Nat.le_add_left 14 n))
 
 end Gabbro.Core.Lang.M0a

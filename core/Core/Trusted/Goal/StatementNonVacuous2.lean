@@ -76,6 +76,10 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
     (implB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p).outside (durableOfText p)) []) ∧
   (∃ p h, RefusedOn M p h ∧ ∃ state label, IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
     FairRun (M.code p) (M.decl p) h state label ∧ ¬ M.Progresses p state label) ∧
+  (∃ p h, RefusedOn M p h ∧ ∃ state label, IsInfRun (M.code p) (M.decl p) h (M.init p) state label ∧
+    FairRun (M.code p) (M.decl p) h state label ∧ ¬ M.Finishes p state label) ∧
+  (∃ p h, RefusedOn M p h ∧ ¬ FinishesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h
+    (fun c => (M.decl p).outside c || deviceCtx p c) (deviceCtx p) (M.decl p).endless) ∧
   (∃ p h, RefusedOn M p h ∧ ¬ M.Continues p h) ∧
   (∃ p h, RefusedOn M p h ∧ ¬ ProgressesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h
     (fun c => (M.decl p).outside c || deviceCtx p c) (deviceCtx p)) ∧

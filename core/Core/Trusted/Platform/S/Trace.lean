@@ -52,6 +52,7 @@ structure SDecl where
   qlabel : Nat → Nat
   durable : Option (Nat × Nat)
   switches : Nat → Nat → Bool := fun d e => d = e
+  endless : Nat → Bool := fun _ => false
   reveal : Nat → Nat := fun _ => 0
   /-- The contexts the text declares as devices: on S part of the host, never run by a thread of the image. -/
   device : Nat → Bool := fun _ => false

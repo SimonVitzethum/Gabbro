@@ -79,6 +79,12 @@ theorem declOfWords_terminates {c : Ctx} :
       and_false, false_and, and_true, true_and, or_true, true_or, or_false, false_or,
       ite_true, ite_false]
 
+theorem declOfWords_endless {c : Ctx} :
+    declOfWords (declWordsOf (.endless c)) = some (.endless c) := by
+  simp only [List.filterMap_nil, List.all_nil, List.length_nil, List.filterMap_cons, id_eq, decide_true, List.map_nil, List.all_cons, Option.isSome_some, List.isEmpty_cons, declOfWords, declWordsOf, natOfChars_numWord, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq, Bool.or_eq_true,
+      and_false, false_and, and_true, true_and, or_true, true_or, or_false, false_or,
+      ite_true, ite_false]
+
 theorem declOfWords_items {c : Nat} :
     declOfWords (declWordsOf (.items c)) = some (.items c) := by
   simp only [List.filterMap_nil, List.all_nil, List.length_nil, List.filterMap_cons, id_eq, decide_true, List.map_nil,
@@ -369,6 +375,7 @@ theorem declOfWords_printDecl {d : DeclLine} (h : DeclPrintable d) :
   | random q ws => exact declOfWords_random h
   | ends c n p r => exact declOfWords_ends
   | terminates c => exact declOfWords_terminates
+  | endless c => exact declOfWords_endless
   | items c => exact declOfWords_items
   | expected c b => exact declOfWords_expected
   | privacy q p r => exact declOfWords_privacy

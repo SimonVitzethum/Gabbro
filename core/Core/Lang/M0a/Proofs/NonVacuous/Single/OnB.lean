@@ -18,17 +18,22 @@ open Gabbro.Core.Ref Gabbro.Core.Goal Gabbro.Core.Axiomatic Gabbro.Core.AB
 
 variable {ds : List DeclLine} {ss : List Stmt}
 
-/-- A run of a refused text that passes no handle on is an execution of B. -/
-theorem Solo.execution (S : Solo ds ss) {es : List (Option CEv)} {u : CSys}
-    (h : TestRun ds ss (refHw (refText ds ss) false) (beginAt ds) es u)
+/-- A run of a refused text that passes no handle on is an execution of B, on hardware whose devices are coherent. -/
+theorem Solo.executionOn (S : Solo ds ss) {hw : Hw} (hd : hw.dmaCoherent = true) {es : List (Option CEv)} {u : CSys}
+    (h : TestRun ds ss hw (beginAt ds) es u)
     (hn : (readRun (State.empty (fun _ => 0) (durableIn ds)) [] (emitted CEv.emit es)).any isPass = false) :
-    stage.execsB (refText ds ss) (refHw (refText ds ss) false) (readOf ds es) := by
-  have h9 := coupled_fit (hw := refHw (refText ds ss) false) stage (p := refText ds ss) rfl
+    stage.execsB (refText ds ss) hw (readOf ds es) := by
+  have h9 := coupled_fit stage (p := refText ds ss) hd
     (by rw [S.init]; exact h.run) (by rw [S.start]; exact h.kept.keeps)
     (by rw [S.dom, S.durable]; exact fun _ _ _ _ _ _ he => (by cases noEv hn he))
     (by rw [S.dom, S.durable]; exact fun _ _ _ _ _ he => (by cases noEv hn he))
   rw [S.dom, S.durable] at h9
   exact h9
+
+theorem Solo.execution (S : Solo ds ss) {es : List (Option CEv)} {u : CSys}
+    (h : TestRun ds ss (refHw (refText ds ss) false) (beginAt ds) es u)
+    (hn : (readRun (State.empty (fun _ => 0) (durableIn ds)) [] (emitted CEv.emit es)).any isPass = false) :
+    stage.execsB (refText ds ss) (refHw (refText ds ss) false) (readOf ds es) := S.executionOn rfl h hn
 
 /-- A text that adds up a register nobody wrote, and jumps for ever. -/
 def blankText : List Stmt := [.arith .add (.num 1) (.num 0) (.num 0), .jump 27]

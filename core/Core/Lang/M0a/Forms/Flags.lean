@@ -48,7 +48,7 @@ theorem Thin.on_cases {t : Thin} (h : t.on = true) : t = .contexts ∨ t = .lock
 def declThin : DeclLine → Option Thin
   | .constTime _ | .label .. => some .secrets
   | .privacy .. | .guess .. | .random .. | .release .. | .reveal .. | .opens _ => some .secrets
-  | .budget .. | .share .. | .ends .. | .deterministic | .faults .. => some .bounds
+  | .budget .. | .share .. | .ends .. | .endless _ | .deterministic | .faults .. => some .bounds
   | .terminates _ | .expected .. => some .ending
   | .holdLimit .. => some .locks
   | .recover _ | .durable .. => some .durable

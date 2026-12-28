@@ -40,7 +40,7 @@ def DeclLine.key : DeclLine → Option (Nat × Nat)
   | .reveal c _ => some (23, c)
   | .channel n _ _ => some (24, n)
   | .row _ | .recover _ | .release _ _ | .deterministic | .ends .. | .terminates _ | .switch _ _
-    | .isolated _ | .opens _ | .items _ => none
+    | .isolated _ | .opens _ | .items _ | .endless _ => none
 
 /-- A recovery atom speaks only of words inside the durable region `[b, b + n)`: outside it every word reads
     as zero whatever the durable contents are, so an atom mentioning such a word does not speak only of held
@@ -131,6 +131,7 @@ def DeclsWellFormed (text : String) : Prop :=
     (∀ q ws, some (DeclLine.random q ws) ∈ declsOf text → q < 2 ^ 64 ∧ ∀ w ∈ ws, w < 2 ^ 64) ∧
     (∀ c n p r, some (DeclLine.ends c n p r) ∈ declsOf text → c < 2 ^ 64 ∧ n < 2 ^ 64 ∧ r < 2 ^ 64) ∧
     (∀ c, some (DeclLine.terminates c) ∈ declsOf text → c < 2 ^ 64) ∧
+    (∀ c, some (DeclLine.endless c) ∈ declsOf text → c < 2 ^ 64) ∧
     (∀ c b, some (DeclLine.expected c b) ∈ declsOf text → c < 2 ^ 64 ∧ b < 2 ^ 64) ∧
     (∀ q p r, some (DeclLine.privacy q p r) ∈ declsOf text → q < 2 ^ 64 ∧ p < 2 ^ 64 ∧ r < 2 ^ 64) ∧
     (∀ q p r k, some (DeclLine.guess q p r k) ∈ declsOf text → q < 2 ^ 64 ∧ r < 2 ^ 64 ∧ k < 2 ^ 64) ∧

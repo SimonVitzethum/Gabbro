@@ -105,6 +105,10 @@ theorem envelope : (stage.simage p).decl.faults = some (1, none) := by
   show (Decl.ofText p).faults = _
   declared
 
+theorem endless (c : Nat) : (stage.simage p).decl.endless c = false := by
+  show (Decl.ofText p).endless c = _
+  declared
+
 theorem share : (stage.simage p).decl.share 0 = some 1 := by
   show (Decl.ofText p).share 0 = _
   declared

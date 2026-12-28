@@ -102,7 +102,7 @@ def ImageKept (img : SImage) (c : OsContract) (hwOk : SHw → Prop) (hw : SHw) :
     SeqConsistent img os hw ∧ Portable img os hw ∧
     Progresses img os hw ∧ SharesKept img os hw ∧ Continues img os hw ∧ RefinesIdealS img os hw ∧ EffectsFaithful img os
       hw ∧
-    FaultsMasked img os hw
+    FaultsMasked img os hw ∧ Finishes img os hw
 
 /-- The goal on S for the rules `R`: for every accepted program, with the declarations `declOf` and the host
     contract `contractOf` the trusted base reads from its text, under every operating system that keeps the

@@ -41,13 +41,19 @@ theorem goal_progressFree (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
       s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
       AdmissibleTCtl (M.code p) t0 →
       (∀ state label, IsInfRun (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ state label →
-        FairRun (M.code p) (M.decl p) h state label → M.Progresses p state label) ∧
+        FairRun (M.code p) (M.decl p) h state label → M.Progresses p state label ∧ M.Finishes p state label) ∧
       M.ContinuesFrom p h ⟨s, ctl, ua, []⟩ ∧
       ProgressesB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.code p) h
         (fun c => (M.decl p).outside c || deviceCtx p c)
-        (deviceCtx p) (M.decl p).delivers h.lineDelivered := fun p h hp hr hf s ctl ua t0 img ua0 h1 h2 h3 h4 h5 =>
+        (deviceCtx p) (M.decl p).delivers h.lineDelivered ∧
+      FinishesB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.code p) h
+        (fun c => (M.decl p).outside c || deviceCtx p c)
+        (deviceCtx p) (M.decl p).endless (M.decl p).delivers h.lineDelivered :=
+    fun p h hp hr hf s ctl ua t0 img ua0 h1 h2 h3 h4 h5 =>
   let ⟨h6, h7⟩ := goal_progressAFree M ha he p h hp hr hf s ctl ua h1 h2 h3 h4
-  ⟨h6, h7, goal_progressBFree M ha he p h hp hr hf t0 img ua0 h5⟩
+  ⟨fun state label h8 h9 => ⟨h6 state label h8 h9,
+      goal_finishesAFree M ha he p h hp hr hf s ctl ua h1 h2 h3 h4 state label h8 h9⟩,
+    h7, goal_progressBFree M ha he p h hp hr hf t0 img ua0 h5, goal_finishesBFree M ha he p h hp hr hf t0 img ua0⟩
 
 /-- Effects, flows and current answers, from the canonical start and from every free one. -/
 theorem goal_effects (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
@@ -118,8 +124,8 @@ theorem legs_of (M : CodeModel)
     ⟨goal_coupling M ha he guaranteesA, goal_couplingFree M ha he guaranteesAFree⟩,
     goal_secure M he ha guaranteesA, goal_secureFree M he ha guaranteesAFree (goal_probFree M ha he),
     goal_refines M ha guaranteesA guaranteesAFree guaranteesB guaranteesBFree, goal_progressA M ha he,
-    goal_continues M ha he, goal_progressB M ha he, goal_progressFree M ha he, goal_scOnlyB M ha he,
-    goal_portable M ha he, goal_deterministic M ha, goal_probGuarantees M ha he, goal_shares M ha, goal_sharesFree M ha,
+    goal_continues M ha he, goal_progressB M ha he, goal_finishesA M ha he, goal_finishesB M ha he,
+    goal_progressFree M ha he, goal_scOnlyB M ha he, goal_portable M ha he, goal_deterministic M ha, goal_probGuarantees M ha he, goal_shares M ha, goal_sharesFree M ha,
     goal_compose M ha, goal_composeFree M ha, goal_effects M ha he hsite,
     goal_effectsFree M ha he hsite, goal_faultsMasked M ha,
     goal_faultsMaskedFree M ha, goal_splits M hrules, goal_machineS M ha hrules hown hlock

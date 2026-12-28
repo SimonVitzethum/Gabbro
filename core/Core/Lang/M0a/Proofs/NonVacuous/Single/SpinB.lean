@@ -77,32 +77,38 @@ theorem Spun.thread (S : Spun code c a) (H : Unmoved hw) (h : Thread x code hw c
     rw [H.declared] at h1
     cases h1
 
-/-- Before its first event the context waits for nobody. -/
-theorem Spun.waits (S : Spun code c a) (h0 : ∀ i, x.event i = none) (dev : Ctx → Bool) :
-    ¬ x.WaitingB code hw dev c := by
-  have bare : ∀ {evs : List (Nat × Axiomatic.Ev)}, x.EventsOf c evs → evs = [] := fun h =>
-    List.eq_nil_iff_forall_not_mem.mpr fun p hp => by
-      have := (h.2.1 p hp).1
-      rw [h0] at this
-      cases this
-  have stays : ∀ {t0 u : TCtl}, RestartTCtlOk code c t0 → Visits x code hw c t0 [] u [] → u.owed = none →
-      code.instr u.pc = some (.jump a) := fun h1 h2 h3 => by
-    have h4 := S.restarts h1
-    generalize he : ([] : List (Nat × Axiomatic.Ev)) = evs at h2
-    cases h2 with
-    | here => rw [h4]; exact S.here
-    | silent dm w g1 g2 g3 g4 g5 g6 =>
-      subst he
-      cases g6 with
-      | here => cases h3
-      | silent _ _ g => cases g
-    | _ => cases he
+/-- Whatever the context has done, it is at its first instruction. -/
+theorem Spun.stays (S : Spun code c a) (H : Unmoved hw) {u : TCtl} {rest : List (Nat × Axiomatic.Ev)}
+    (h : Visits x code hw c t evs u rest) (hp : t.pc = a) : u.pc = a := by
+  induction h with
+  | here => exact hp
+  | silent dm w h1 h2 h3 h4 h5 h6 ih =>
+    rw [hp, S.here] at h2
+    cases h2
+    cases h3
+    exact ih rfl
+  | emit dm w h1 h2 h3 =>
+    rw [hp, S.here] at h2
+    cases h2
+    cases h3
+  | tick _ _ _ ih | touch _ _ _ ih | answer _ ih => exact ih hp
+  | spec dm _ _ _ _ _ _ ih => exact ih hp
+  | crash _ h1 _ ih => exact ih (S.restarts h1)
+  | glitch h1 | glitchPc h1 =>
+    rw [H.registers] at h1
+    cases h1
+  | stopCrash dm h1 h2 =>
+    rw [hp, S.here] at h2
+    cases h2
+
+/-- The context waits for nobody. -/
+theorem Spun.waits (S : Spun code c a) (H : Unmoved hw) (dev : Ctx → Bool) : ¬ x.WaitingB code hw dev c := by
   intro h
   cases h with
   | answer _ h1 h2 h3 h4 h5 | lock _ h1 h2 h3 h4 h5 | join _ h1 h2 h3 h4 h5 | poll _ h1 h2 h3 h4 h5
   | pollAsked _ h1 h2 h3 h4 h5 | preempt _ h1 h2 h3 h4 h5 =>
-    cases bare h1
-    cases h5.symm.trans (stays h2 h3 h4)
+    rw [S.stays H h3 (S.restarts h2), S.here] at h5
+    cases h5
 
 end spin
 
@@ -127,7 +133,7 @@ theorem start_only {ds : List DeclLine} (S : Solo ds spinText) (hl : ds.length =
   have P : Spun (stage.code (refText ds spinText)) 0 26 := ⟨(S.instr 26).trans (by rw [hl]; rfl), (S.entry 0).trans hl⟩
   have h0 : ∀ i, (readOf ds []).event i = none := fun i => rfl
   refine ⟨_, ⟨S.execution (.done _) rfl, fun k pt h => ?_⟩, h0, fun i shp h => ?_, .inr ⟨fun i h => ?_, ?_⟩,
-    P.waits h0 _⟩
+    P.waits (refHw_unmoved _) _⟩
   · rw [hd] at h
     cases h
   · rcases h with h | ⟨_, _, _, h⟩ <;>

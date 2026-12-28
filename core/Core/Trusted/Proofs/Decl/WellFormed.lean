@@ -26,7 +26,7 @@ theorem DeclsWellFormed_erfuellbar : ∃ text, DeclsWellFormed text ∧
   refine ⟨"declare durable 536870912 512\n", ?_, 536870912, 512, ?_, by omega,
     ⟨1048576, by omega⟩, by omega, by omega⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro d hd
       rw [hdecls] at hd
@@ -66,6 +66,7 @@ theorem DeclsWellFormed_erfuellbar : ∃ text, DeclsWellFormed text ∧
     · intro q ws h; cases hmem h
     · intro c n h; cases hmem h
     · intro c n p r h; cases hmem h
+    · intro c h; cases hmem h
     · intro c h; cases hmem h
     · intro c b h; cases hmem h
     · intro q p r h; cases hmem h

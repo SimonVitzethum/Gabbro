@@ -181,18 +181,28 @@ def GabbroLegs (M : CodeModel) : Prop :=
     ProgressesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h
     (fun c => (M.decl p).outside c || deviceCtx p c)
     (deviceCtx p) (M.decl p).delivers h.lineDelivered) ∧
-  -- Progress and continuation hold from every free start on both machines.
+  -- Every context that is not declared endless ends in each fair run, on A and on B; on S it is a leg of `sImageList`.
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ state label,
+    IsInfRun (M.code p) (M.decl p) h (M.init p) state label → FairRun (M.code p) (M.decl p) h state label →
+    M.Finishes p state label) ∧
+  (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
+    FinishesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.code p) h (fun c => (M.decl p).outside c || deviceCtx p c)
+    (deviceCtx p) (M.decl p).endless (M.decl p).delivers h.lineDelivered) ∧
+  -- Progress, ends and continuation hold from every free start on both machines.
   (∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
     AdmissibleStart s →
     s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
     AdmissibleTCtl (M.code p) t0 →
     (∀ state label, IsInfRun (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ state label →
-      FairRun (M.code p) (M.decl p) h state label → M.Progresses p state label) ∧
+      FairRun (M.code p) (M.decl p) h state label → M.Progresses p state label ∧ M.Finishes p state label) ∧
     M.ContinuesFrom p h ⟨s, ctl, ua, []⟩ ∧
     ProgressesB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.code p) h
       (fun c => (M.decl p).outside c || deviceCtx p c)
-      (deviceCtx p) (M.decl p).delivers h.lineDelivered) ∧
+      (deviceCtx p) (M.decl p).delivers h.lineDelivered ∧
+    FinishesB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.code p) h
+      (fun c => (M.decl p).outside c || deviceCtx p c)
+      (deviceCtx p) (M.decl p).endless (M.decl p).delivers h.lineDelivered) ∧
   -- Sequential consistency, unconditional for accepted texts: a text with outside or device
   -- writers selects row 9 (`multiCopyAtomic`, above), so `rowsHold` gives `h.mca = true`
   -- whenever an outside write can occur (and without one the coupling needs no premise). It couples

@@ -32,14 +32,14 @@ public meta def pinTable : Array (Name × UInt64) := #[
   (`Gabbro.Core.Ref.raceFree_c11Aussage, 16513072537709600978),
   (`Gabbro.Core.Ref.toctouFree_noStaleAussage, 4650136696209556838),
   (`Gabbro.Core.Ref.atomicConflictNotRaceAussage, 1748164122802951040),
-  (`Gabbro.Core.Goal.GabbroGoal, 10467968574511937067),
+  (`Gabbro.Core.Goal.GabbroGoal, 15040411090787673409),
   (`Gabbro.Core.Axiomatic.NonVacuousB, 13076163085200277035),
-  (`Gabbro.Core.Ref.RefNonEmptyStatement, 10018742278339036757),
-  (`Gabbro.Core.Ref.RefNonEmptyStatement2, 12126455840269943545),
-  (`Gabbro.Core.AB.ARunsAreBExecutionsStatement, 8225565023027031789),
-  (`Gabbro.Core.Lang.M0a.StageCompilesStatement, 12159041230330123520),
-  (`Gabbro.Core.Lang.M0a.StagePreservesStatement, 1398352033072885751),
-  (`Gabbro.Core.Waechter.waechterConfigPinRoot, 11816027327909201396),
+  (`Gabbro.Core.Ref.RefNonEmptyStatement, 8350478270853361932),
+  (`Gabbro.Core.Ref.RefNonEmptyStatement2, 6478497174936250028),
+  (`Gabbro.Core.AB.ARunsAreBExecutionsStatement, 5122558253971802467),
+  (`Gabbro.Core.Lang.M0a.StageCompilesStatement, 9013940673944289310),
+  (`Gabbro.Core.Lang.M0a.StagePreservesStatement, 17691168602081563209),
+  (`Gabbro.Core.Waechter.waechterConfigPinRoot, 16900316807438213829),
 ]
 
 end Gabbro.Core.Waechter

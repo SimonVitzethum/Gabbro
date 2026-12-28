@@ -201,15 +201,15 @@ theorem putT_same {s : S.SState} {t : S.Thread} (h : s.threads 0 = some t) : put
   rw [e]
 
 /-- The states and steps of its endless run. -/
-def endless (p : String) (n : Nat) : S.SState := putT (S.SState.start (textHost p)) (walk p n)
+def ever (p : String) (n : Nat) : S.SState := putT (S.SState.start (textHost p)) (walk p n)
 
 def endlessly (p : String) (n : Nat) : S.SEv := .exec 0 (walk p n).rip
 
 theorem endless_step {hw : S.SHw} (hl : hw.bufLimit = some 7) (n : Nat) :
-    S.SStep (stage.simage p).code (textHost p) hw (endless p n) (endlessly p n) (endless p (n + 1)) := by
+    S.SStep (stage.simage p).code (textHost p) hw (ever p n) (endlessly p n) (ever p (n + 1)) := by
   have B := walks (p := p) n
   obtain ⟨i, h1, h2, h3, h4⟩ := T.line B
-  have U : On (endless p n) (walk p n) (walk p n).rip :=
+  have U : On (ever p n) (walk p n) (walk p n).rip :=
     ⟨rfl, B.runs, B.awake, rfl, rfl, by rw [B.empty]; exact Nat.zero_le _⟩
   have e : walk p (n + 1) = after i (walk p n) := by
     rw [walk, h4]
@@ -217,44 +217,71 @@ theorem endless_step {hw : S.SHw} (hl : hw.bufLimit = some 7) (n : Nat) :
   have h5 := U.ran (os := textHost p) (hw := hw) hl h1 h3 (easy_exec h2)
     (by cases i <;> first | cases h2; done | rfl | (unfold after; dsimp only; split <;> rfl))
     (by cases i <;> first | cases h2; done | rfl)
-  unfold endless at h5 ⊢
+  unfold ever at h5 ⊢
   rw [putT_putT, ← e] at h5
   exact h5
 
-theorem endless_run {hw : S.SHw} (hl : hw.bufLimit = some 7) : S.InfRun (stage.simage p) (textHost p) hw (endless p)
+theorem endless_run {hw : S.SHw} (hl : hw.bufLimit = some 7) : S.InfRun (stage.simage p) (textHost p) hw (ever p)
     (endlessly p) :=
   ⟨putT_same rfl, T.endless_step hl, fun _ =>
     ⟨fun _ _ _ _ _ h => (nomatch congrArg Prod.snd (S.prefixOf_getElem? h)),
       fun _ _ _ _ h => (nomatch congrArg Prod.snd (S.prefixOf_getElem? h))⟩⟩
 
+omit T in
+theorem soles (n : Nat) : Sole (ever p n) := (sole_start _).put (walks n)
+
+omit T in
+/-- No step of its endless run is a fault. -/
+theorem endless_inside (n : Nat) : S.InEnvelope (stage.simage p) (S.prefixOf (ever p) (endlessly p) n) :=
+  fun k pt _ => by
+    rw [unfaulted fun q hq a v e => ?_]
+    · exact Nat.zero_le _
+    · obtain ⟨j, hj⟩ := List.getElem?_of_mem hq
+      have := congrArg Prod.snd (S.prefixOf_getElem? hj)
+      rw [e] at this
+      cases this
+
+/-- Its endless run is fair: its one thread steps every time. -/
+theorem endless_fair {hw : S.SHw} (C : OwnHw hw) : S.Fair (stage.simage p) (textHost p) hw (ever p)
+    (endlessly p) :=
+  ⟨fun k hk n => ⟨n, Nat.le_refl n, .inl (by
+      obtain ⟨m, _, e, s', h1, h2⟩ := hk 0
+      rw [(T.sole_step C (soles m) h1).2.2 k h2]
+      rfl)⟩, fun n k t ht hb => (hb ((soles n).at ht).2.empty).elim, fun n k a h => nomatch h⟩
+
+/-- Nowhere in it does its thread wait for the outside. -/
+theorem endless_busy {hw : S.SHw} (C : OwnHw hw) (m : Nat) : ¬ S.SpinsOnOutside (stage.simage p) (textHost p) hw
+    (ever p) (endlessly p) m 0 := by
+  rintro ⟨-, -, tr, s', i, j, hr, -, -, -, h1, h2, -, -, -, ha⟩
+  exact T.no_advance C hr (soles m) (S.prefixOf (ever p) (endlessly p) m) i 0
+    (by unfold S.prefixOf; rw [List.length_map, List.length_range]; exact Nat.le_trans h1 (Nat.le_of_lt h2)) ha
+
 theorem progress_broken {hw : S.SHw} (C : OwnHw hw) (hl : hw.bufLimit = some 7) :
     ¬ S.Progresses (stage.simage p) (textHost p) hw := by
   intro h
-  have B : ∀ n, Sole (endless p n) := fun n => (sole_start _).put (walks n)
-  obtain ⟨m, _, h1⟩ := h (endless p) (endlessly p) (T.endless_run hl) (fun n k pt _ => by
-      rw [unfaulted fun q hq a v e => ?_]
-      · exact Nat.zero_le _
-      · obtain ⟨j, hj⟩ := List.getElem?_of_mem hq
-        have := congrArg Prod.snd (S.prefixOf_getElem? hj)
-        rw [e] at this
-        cases this)
-    ⟨fun k hk n => ⟨n, Nat.le_refl n, .inl (by
-        obtain ⟨m, _, e, s', h1, h2⟩ := hk 0
-        rw [(T.sole_step C (B m) h1).2.2 k h2]
-        rfl)⟩, fun n k t ht hb => (hb ((B n).at ht).2.empty).elim,
-      fun n k a h => nomatch h⟩
+  obtain ⟨m, _, h1⟩ := h (ever p) (endlessly p) (T.endless_run hl) endless_inside (T.endless_fair C)
     ⟨0, fun m _ => ⟨nofun, nofun, nofun, nofun, nofun⟩⟩ 0 0 (walk p 0) rfl rfl
   rcases h1 with h | h | h | h | h | ⟨t, h1, h2⟩
   · obtain ⟨_, _, _, _, h⟩ := T.advance h
     cases h
-  · exact T.no_wait (B m) 0 h
-  · obtain ⟨-, -, tr, s', i, j, hr, -, -, -, h1, h2, -, -, -, ha⟩ := h
-    exact T.no_advance C hr (B m) (S.prefixOf (endless p) (endlessly p) m) i 0
-      (by unfold S.prefixOf; rw [List.length_map, List.length_range]; exact Nat.le_trans h1 (Nat.le_of_lt h2)) ha
+  · exact T.no_wait (soles m) 0 h
+  · exact T.endless_busy C m h
   · cases h
   · cases h
-  · rw [((B m).at h1).2.runs] at h2
+  · rw [((soles m).at h1).2.runs] at h2
     cases h2
+
+/-- Its thread never ends, and no declaration says that it may run for ever. -/
+theorem finish_broken {hw : S.SHw} (C : OwnHw hw) (hl : hw.bufLimit = some 7)
+    (hd : ∀ c, (stage.simage p).decl.endless c = false) : ¬ S.Finishes (stage.simage p) (textHost p) hw := by
+  intro h
+  obtain ⟨m, _, ⟨t, h1, h2⟩ | h1⟩ := h (ever p) (endlessly p) (T.endless_run hl) endless_inside (T.endless_fair C) 0
+    (fun m _ => ⟨nofun, nofun, nofun, nofun, nofun⟩) 0 0 (walk p 0) (Nat.le_refl 0) rfl fun c _ => hd c
+  · rw [((soles m).at h1).2.runs] at h2
+    cases h2
+  · rcases h1 m (Nat.le_refl m) with h | h
+    · exact T.no_wait (soles m) 0 h
+    · exact T.endless_busy C m h
 
 end Spins
 
@@ -263,5 +290,8 @@ theorem Spins.no_going {p : String} (T : Spins spinDecls p) : WRefuted 9 :=
 
 theorem Spins.no_progress {p : String} (T : Spins spinDecls p) : WRefuted 7 :=
   T.refuted false false false false false nofun (T.progress_broken own_hw rfl)
+
+theorem Spins.no_finish {p : String} (T : Spins spinDecls p) : WRefuted 13 :=
+  T.refuted false false false false false nofun (T.finish_broken own_hw rfl T.endless)
 
 end Gabbro.Core.Lang.M0a

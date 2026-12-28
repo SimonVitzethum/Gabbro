@@ -214,16 +214,15 @@ theorem spinning_run (S : Solo ds spinText) (hl : ds.length = 26) (n : Nat) :
   refine S.act (i := .jump 26) (refHw_steady _ _) (by rw [h1]; rfl) h2 (by rw [h4]; rfl) (by rw [hl, h4]; rfl) ?_
   exact .jump 26
 
-/-- **The run that jumps for ever is fair, and its context does not advance.** -/
-theorem progress_broken : ∃ p h, RefusedOn stage p h ∧
-    ∃ state label, IsInfRun (stage.code p) (stage.decl p) h (stage.init p) state label ∧
-      FairRun (stage.code p) (stage.decl p) h state label ∧ ¬ stage.Progresses p state label := by
-  have F := full_of (ds := oneHead) (ss := spinText) rfl
-  have S := F.solo
-  refine ⟨_, _, F.refused false, spinning, fun n => some (didEv (spinning n) none false),
-    ⟨S.init.symm, fun n => .inl (spinning_run S rfl n)⟩, ⟨fun _ _ _ _ _ => nofun, fun c _ hc n => ?_,
-      fun _ _ h => nomatch h⟩,
-    fun h => ?_⟩
+/-- The run that jumps for ever is fair, and shows no fault. -/
+theorem spinning_fair (S : Solo oneHead spinText) {p : String} (hp : p = refText oneHead spinText) :
+    IsInfRun (stage.code p) (stage.decl p) (refHw p false) (stage.init p) spinning
+      (fun n => some (didEv (spinning n) none false)) ∧
+    FairRun (stage.code p) (stage.decl p) (refHw p false) spinning (fun n => some (didEv (spinning n) none false)) ∧
+    ∀ n, WithinEnvelope (stage.decl p) ((List.range n).map fun n => some (didEv (spinning n) none false)) := by
+  subst hp
+  refine ⟨⟨S.init.symm, fun n => .inl (spinning_run S rfl n)⟩, ⟨fun _ _ _ _ _ => nofun, fun c _ hc n => ?_,
+    fun _ _ h => nomatch h⟩, fun n k pt _ => ⟨[], Nat.zero_le _, fun l v hm => ?_⟩⟩
   · obtain ⟨m, _, r, v, d, cell, w, rd, t, h1⟩ := hc 0
     have h2 : (spinning m).ref.started c = true := by
       cases h1 with
@@ -232,16 +231,40 @@ theorem progress_broken : ∃ p h, RefusedOn stage p h ∧
     have h3 : c = 0 := decide_eq_true_iff.mp h2
     subst h3
     exact ⟨n, Nat.le_refl _, _, _, _, _, _, _, rfl⟩
-  · obtain ⟨m, _, h1⟩ := h (fun n k pt _ => ⟨[], Nat.zero_le _, fun l v hm => by
-      obtain ⟨_, _, h⟩ := List.mem_map.mp hm
-      cases h⟩) ⟨0, fun _ _ => ⟨nofun, nofun, nofun, nofun, nofun⟩⟩ 0 0 rfl S.inside (S.device 0) rfl
-    rcases h1 with (⟨_, _, _, _, _, _, h1, _⟩ | h1) | h1 | ⟨_, _, _, h1 | h1⟩
-    · cases h1
-    · exact spin_waits S (by rw [(spinning_at m).2.2.2]; rfl) _ h1
-    · rw [(spinning_at m).2.1] at h1
-      cases h1
-    · cases h1
-    · cases h1
+  · obtain ⟨_, _, h⟩ := List.mem_map.mp hm
+    cases h
+
+/-- **The run that jumps for ever is fair, and its context does not advance.** -/
+theorem progress_broken : ∃ p h, RefusedOn stage p h ∧
+    ∃ state label, IsInfRun (stage.code p) (stage.decl p) h (stage.init p) state label ∧
+      FairRun (stage.code p) (stage.decl p) h state label ∧ ¬ stage.Progresses p state label := by
+  have F := full_of (ds := oneHead) (ss := spinText) rfl
+  have S := F.solo
+  obtain ⟨hr, hf, he⟩ := spinning_fair S rfl
+  refine ⟨_, _, F.refused false, _, _, hr, hf, fun h => ?_⟩
+  obtain ⟨m, _, h1⟩ := h he ⟨0, fun _ _ => ⟨nofun, nofun, nofun, nofun, nofun⟩⟩ 0 0 rfl S.inside (S.device 0) rfl
+  rcases h1 with (⟨_, _, _, _, _, _, h1, _⟩ | h1) | h1 | ⟨_, _, _, h1 | h1⟩
+  · cases h1
+  · exact spin_waits S (by rw [(spinning_at m).2.2.2]; rfl) _ h1
+  · rw [(spinning_at m).2.1] at h1
+    cases h1
+  · cases h1
+  · cases h1
+
+/-- **The run that jumps for ever is fair, and its context never ends.** -/
+theorem finishes_broken : ∃ p h, RefusedOn stage p h ∧
+    ∃ state label, IsInfRun (stage.code p) (stage.decl p) h (stage.init p) state label ∧
+      FairRun (stage.code p) (stage.decl p) h state label ∧ ¬ stage.Finishes p state label := by
+  have F := full_of (ds := oneHead) (ss := spinText) rfl
+  have S := F.solo
+  obtain ⟨hr, hf, he⟩ := spinning_fair S rfl
+  refine ⟨_, _, F.refused false, _, _, hr, hf, fun h => ?_⟩
+  obtain ⟨m, _, h1⟩ := h he 0 (fun _ _ => ⟨nofun, nofun, nofun, nofun, nofun⟩) 0 0 (Nat.le_refl _) rfl
+    S.inside (S.device 0) (by field S)
+  rcases h1 with h1 | h1
+  · rw [(spinning_at m).2.1] at h1
+    cases h1
+  · exact spin_waits S (by rw [(spinning_at m).2.2.2]; rfl) _ (h1 m (Nat.le_refl _))
 
 /-- **A context whose share is one step, and whose first step shows nothing.** -/
 theorem share_broken : ∃ p h, RefusedOn stage p h ∧

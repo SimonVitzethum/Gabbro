@@ -52,6 +52,7 @@ public import Core.Lang.M0a.Proofs.Live.Within
 public import Core.Lang.M0a.Proofs.Live.Crew.Within
 public import Core.Lang.M0a.Proofs.Live.Crew.Counted
 public import Core.Lang.M0a.Proofs.Bounds.Program
+public import Core.Lang.M0a.Proofs.Live.Finishes
 public import Core.Lang.M0a.Proofs.Live.Crew.Final
 public import Core.Trusted.Proofs.AB.Several.Next.Base
 public import Core.Trusted.Proofs.AB.Several.Next.Twin
@@ -149,7 +150,7 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Single.Varied
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.OldB
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.Overlaid
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.Ruleless
-public import Core.Lang.M0a.Proofs.NonVacuous.Single.SpinB
+public import Core.Lang.M0a.Proofs.NonVacuous.Single.EndlessB
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.WildB
 public import Core.Lang.M0a.Proofs.NonVacuous.Race.Breaks
 public import Core.Lang.M0a.Proofs.NonVacuous.Race.Keys

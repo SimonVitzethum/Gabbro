@@ -33,7 +33,7 @@ theorem sRunList_length (tr : S.STrace) (img : S.SImage) (hw : S.SHw) (s : S.SSt
 
 /-- The S image legs are 13 literal entries, as `Statement`'s nonvacuity lengths measure. -/
 theorem sImageList_length (img : S.SImage) (os : S.Os) (hw : S.SHw) :
-    (sImageList img os hw).length = 13 := rfl
+    (sImageList img os hw).length = 14 := rfl
 
 /-- Satisfiable: `hwOkS` holds jointly with its strengthened clauses occurring — on a model whose image
     has two instructions at addresses `0` and `1`, for a text selecting row `5` (`dataindependent`), under

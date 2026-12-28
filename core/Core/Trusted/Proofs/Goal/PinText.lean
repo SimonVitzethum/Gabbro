@@ -196,6 +196,7 @@ theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ []) (hall : 
       | cases h
   refine ⟨hstripSome, hascii, ?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+      ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro d hd
@@ -274,6 +275,8 @@ theorem printDeclText_wellFormed {ds : List DeclLine} (hne : ds ≠ []) (hall : 
     · intro q ws h
       exact absurd (hmemOf h) Bool.false_ne_true
     · intro c n p r h
+      exact absurd (hmemOf h) Bool.false_ne_true
+    · intro c h
       exact absurd (hmemOf h) Bool.false_ne_true
     · intro c h
       exact absurd (hmemOf h) Bool.false_ne_true

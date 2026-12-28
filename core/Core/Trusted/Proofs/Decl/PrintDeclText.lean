@@ -82,6 +82,11 @@ theorem wordOk_declWordsOf (d : DeclLine) {w : List Char} (hw : w ∈ declWordsO
     rcases hw with rfl|rfl
     · exact wordOk_terminates_word
     · exact wordOk_numWord _
+  | endless c =>
+    simp only [declWordsOf, List.mem_cons, List.not_mem_nil, or_false] at hw
+    rcases hw with rfl|rfl
+    · exact wordOk_endless_word
+    · exact wordOk_numWord _
   | items c =>
     simp only [declWordsOf, List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl|rfl

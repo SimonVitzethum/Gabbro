@@ -305,4 +305,17 @@ def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
       (xs m).WaitingB code hw device c ∨ ¬ (xs m).NotEnded c ∨ ∃ t, k ≤ t ∧ t ≤ m ∧
         (chainEvent xs t = some .crash ∨ chainEvent xs t = some .crashWarm))
 
+/-- Ends over executions `E`, as A's `Finishes`: on a fair chain without a fault, a glitch or a crash from step `N` on, a
+    started context that is neither an outside party nor declared endless ends, or waits for the outside at each step
+    from some one on. -/
+def FinishesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device endless : Ctx → Bool)
+    (delivers : Ctx → Bool := fun _ => false) (delivered : Bool := true) : Prop :=
+  ∀ xs, ChainB E xs → FairChainB E xs delivers delivered →
+    ∀ N, (∀ m, N ≤ m → (∀ l v, chainEvent xs m ≠ some (.fault l v)) ∧
+      (∀ c pc r v h, chainEvent xs m ≠ some (.glitch c pc r v h)) ∧
+      (∀ c pc r v h npc, chainEvent xs m ≠ some (.glitchPc c pc r v h npc)) ∧
+      chainEvent xs m ≠ some .crash ∧ chainEvent xs m ≠ some .crashWarm) →
+    ∀ n c, N ≤ n → outside c = false → endless c = false → (xs n).StartedThisStart c →
+    ∃ m, n ≤ m ∧ (¬ (xs m).NotEnded c ∨ ∀ l, m ≤ l → (xs l).WaitingB code hw device c)
+
 end Gabbro.Core.Axiomatic

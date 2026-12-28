@@ -41,7 +41,7 @@ execution of machine B, each stated by itself, and over S for the images of the 
 | Erasure | an ended secret leaves no trace in the machine | `Erasure` | §2.1 |
 | Keys | a number once with a key, a key for its purpose, only values of named functions leave | `CryptoHygienic` | §8.9 |
 | Isolation | domains keep memory, budgets and, where declared, time apart; components act only with granted authority | `BudgetsMet`, `TimeIsolation`, `gabbro_confined` | §2.1, §2.6 |
-| Locks, deadlock, progress | ranks are kept, no cycle of waits; with fair hardware and host no thread hangs | lock legs, `Progresses`, `ProgressesB` | §3.7 |
+| Locks, deadlock, progress | ranks are kept, no cycle of waits; with fair hardware and host no thread hangs, and every context that its text does not declare endless ends | lock legs, `Progresses`, `ProgressesB`, `Finishes`, `FinishesB`, `S.Finishes` | §3.7 |
 | Bounds | stack, memory, cost and declared times are kept | `WithinBounds` | §3.7 |
 | Portability, sequential consistency, determinism, composition, privacy, attestation | for the programs that ask for them | `gabbro_portable`, `gabbro_sc` and §2.6 | §2.3, §2.6 |
 | Faults of the hardware | where a program protects a part, a fault within its envelope is corrected or seen | `gabbro_faults` | §2.5 |
@@ -184,6 +184,7 @@ further theorems: each is written out so that a reader can hold the goal against
 | safety legs of §2.2 over A and over B | `AGuarantees`, `BGuarantees`, `execsA → execsB`; with a fault envelope on faulting memory too, in every run within it (`WithinEnvelope(B)`, on S `faultsIn tr ≤ k`) | stated. **Open:** secrecy, effect sites, flows and answer currency under memory faults, and an envelope for faults of registers and execution units (row 7 is selected by every text) |
 | noninterference at every observer level, timed, and in probability | `SecureA`, `Secure`, `ProbNoninterferent(B)`, over S `S.Secure`; with an open time channel as §1 says | stated |
 | progress per context under hardware and host fairness | `Progresses`, `Continues`, `ProgressesB` | stated |
+| the end of every context not declared endless, under the same fairness | `Finishes`, `FinishesB`, `S.Finishes` | stated |
 | determinism | `DeterministicRuns`, between any two machines the rows admit that compute the same hashes, the keys the program makes as input: the courses of a context are prefixes of each other; the other run's course is a prefix of the renamed course of a run in which the context ended, and equal when it ended in both | stated |
 | composition, masked faults, probabilistic bounds and privacy budgets | `SystemKept(B)`, `FaultsMasked`, `ProbGuarantees(B)` | stated |
 | portability, sequential consistency | `SameThreads` legs: over A without condition; over S within the fault envelope, since past it a fault may make private words shared, and what a load then sees depends on the depth of the store buffer; over B under row 9, which a text with an outside or device writer selects, and for `ScOnly ∧ ClockFree` without it | stated |
@@ -989,7 +990,10 @@ context whose start was refused is a deadlock. That a context ends (`ends`, `ter
 was never started because the environment refused it. In B progress is extension without a crash (`Axiomatic/Liveness`).
 Fair runs exist from every state (`fairRun_exists`), and progress as a possibility follows (`goal_progress_possible`).
 A context that looks at an open question again and again counts as waiting at each look; a livelock among contexts that
-contains such a look is not reported by the progress legs.
+contains such a look is not reported by the progress legs. It breaks the legs about ends: in a fair run without a fault
+or a crash from some step on, every started context ends that its text does not declare endless (`declare endless c`),
+or from some step on it waits for the outside at each step, by itself or for one that does (`Finishes`, `FinishesB`,
+`S.Finishes`). The translation writes the line for an entry whose head says that it may run for ever, and for no other.
 
 Fairness is assumed of hardware and host only (row 19, `fairSched`): a context enabled at infinitely many steps acts at
 infinitely many, a queued device write is drained, and every store reaches every context: the updates of a word have one

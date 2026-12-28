@@ -54,6 +54,8 @@ structure Decl where
   ends : List (Ctx × Nat × Nat × Nat)
   /-- The contexts declared to end almost surely, whatever the adversary does. -/
   terminates : Ctx → Bool
+  /-- The contexts that may run for ever; every other one ends in each fair run. -/
+  endless : Ctx → Bool := fun _ => false
   /-- The declared bound on the expected number of steps of each context. -/
   expected : Ctx → Option Nat
   /-- The private sources: answers to question `q` are private data, and changing one of them changes the

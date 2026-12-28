@@ -137,6 +137,17 @@ def Progresses (os : Os) (hw : SHw) : Prop :=
     ∃ m, n ≤ m ∧ (Advances img os hw st lb m k ∨ WaitsOutside img (st m) k ∨ SpinsOnOutside img os hw st lb m k ∨
       lb m = .crash ∨ lb m = .crashWarm ∨ ∃ t', (st m).threads k = some t' ∧ t'.done = true)
 
+/-- Ends on S, as A's `Finishes`: on a fair infinite run without a fault, a glitch or a crash from step `N` on, a
+    thread of a context that is not declared endless exits, or from some step on it waits for the outside at each, by
+    itself or for a thread that does. -/
+def Finishes (os : Os) (hw : SHw) : Prop :=
+  ∀ st lb, InfRun img os hw st lb → (∀ n, InEnvelope img (prefixOf st lb n)) → Fair img os hw st lb →
+    ∀ N, (∀ m, N ≤ m → (∀ a v, lb m ≠ .fault a v) ∧ (∀ k r v, lb m ≠ .glitch k r v) ∧
+      (∀ k r v npc fl, lb m ≠ .glitchPc k r v npc fl) ∧ lb m ≠ .crash ∧ lb m ≠ .crashWarm) →
+    ∀ n k t, N ≤ n → (st n).threads k = some t → (∀ c, img.decl.ctxOf t.entry = some c → img.decl.endless c = false) →
+    ∃ m, n ≤ m ∧ ((∃ t', (st m).threads k = some t' ∧ t'.done = true) ∨
+      ∀ l, m ≤ l → WaitsOutside img (st l) k ∨ SpinsOnOutside img os hw st lb l k)
+
 /-- Availability on S, as A's `SharesKept` and B's `SharesKeptB`: from every reached state a thread of a
     domain with a share of `sh` that has not exited and is not under a pending stop waits at an input or
     can go on, within `sh` steps and

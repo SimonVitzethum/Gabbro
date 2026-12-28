@@ -116,9 +116,17 @@ theorem wide_domain : (stage.simage wideText).decl.domain0 0 = 0 := by
   rw [wide.lines, headOfText, List.map_eq_nil_iff.mp wide.alone]
   rfl
 
+theorem wide_endless (c : Nat) : (stage.simage wideText).decl.endless c = false := by
+  show (Decl.ofText _).endless c = _
+  unfold Decl.ofText
+  dsimp only
+  rw [wide.lines]
+  rfl
+
 theorem bound_calm : Broken 3 := wide_broken (wide.bound_broken rfl wide_expected)
 theorem progress_calm : Broken 7 := wide_broken (wide.progress_broken (calm_own _ _) rfl)
 theorem share_calm : Broken 8 := wide_broken (wide.share_broken wide_share wide_domain)
 theorem going_calm : Broken 9 := wide_broken (wide.going_broken (calm_own _ _))
+theorem finish_calm : Broken 13 := wide_broken (wide.finish_broken (calm_own _ _) rfl wide_endless)
 
 end Gabbro.Core.Lang.M0a

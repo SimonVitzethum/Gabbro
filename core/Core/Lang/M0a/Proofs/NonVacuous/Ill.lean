@@ -72,7 +72,7 @@ theorem ill_decls : ∃ p, ¬ stage.accepts p ∧ ¬ DeclsWellFormed p := by
   have R := readable_text (ds := [.os 1, .os 1]) (ss := [.stop]) rfl
   have h : ¬ DeclsWellFormed (refText [.os 1, .os 1] [.stop]) := fun h => by
     have h1 :=
-      h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+      h.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
     rw [R.declLines] at h1
     exact (List.nodup_cons.mp h1).1 (.head _)
   exact ⟨_, no_ill fun hw => h hw.2.2.1, h⟩

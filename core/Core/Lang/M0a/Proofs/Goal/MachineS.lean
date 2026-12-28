@@ -7,6 +7,7 @@ public import Core.Lang.M0a.Proofs.Image.Cast.Text.Going
 public import Core.Lang.M0a.Proofs.Image.Conjuncts
 public import Core.Lang.M0a.Proofs.Image.Legs.Program
 public import Core.Lang.M0a.Proofs.Image.Live.Program
+public import Core.Lang.M0a.Proofs.Live.Finishes
 public import Core.Lang.M0a.Proofs.Image.Regions.Program
 public import Core.Lang.M0a.Proofs.Image.Taint.Program
 public import Core.Lang.M0a.Proofs.Image.Taint.Walked
@@ -61,12 +62,13 @@ theorem Prog.Lone.imageKept (hp : p.Lone) (hh : M.hwOkS p.text hw) :
     S.ImageKept (M.simage p.text) (M.scontract p.text) (M.hwOkS p.text) hw := by
   obtain ⟨h1, h2⟩ := OnS.image_kept M hr ho hp hh
   refine ⟨h1, fun os hos => ?_⟩
+  have c9 := OnS.image_finishes M hr ho hp hos hh
   have h3 := hp.toOk.probGuaranteesS M hr ho hos hh
   obtain ⟨h4, h5, h6, h7⟩ := h2 os hos
   obtain ⟨c1, c2, c3, c4, c5, c6⟩ := OnS.image_compared M hr ho hp hos hh
   obtain ⟨c7, c8⟩ := OnS.image_goes_on M hr ho hp hos hh
   refine ⟨fun tr s hs hout hin => ?_, fun _ l => ⟨c1 l, c2 l, c3 l⟩, h3, fun os' hw' _ _ => h4 os' hw', c4, c5, c7,
-      h5, c8, c6, h6, h7⟩
+      h5, c8, c6, h6, h7, c9⟩
   have R := OnS.image_run M hr ho hp hos hh hs hout
   have W := OnS.image_walked M hr ho hk hp hos hh hs hout
   have T := OnS.image_taint M hr ho hp hos hh hs hout
@@ -91,9 +93,10 @@ theorem Prog.Ok.crew_kept (hp : p.Ok) (hc : p.code.alone = false) (hh : M.hwOkS 
   obtain ⟨c1, c2, c3⟩ := OnS.Prog.Ok.crew_secure hp hc M hr ho hos hh
   obtain ⟨c4, c5⟩ := OnS.Prog.Ok.crew_serial hp hc M hr ho hk hos hh
   obtain ⟨c7, c8⟩ := OnS.Prog.Ok.crew_goes_on hp hc M hr ho hos hh
+  have c9 := OnS.Prog.Ok.crew_finishes M hr ho hp hc hos hh
   have c6 := OnS.Prog.Ok.crew_refines hp hc M hr ho hk hos hh
   refine ⟨fun tr s hs hout hin => ?_, fun _ l => ⟨c1 l, c2 l, c3 l⟩, h3, fun os' hw' _ _ => h4 os' hw', c4, c5, c7,
-      h5, c8, c6, h6, h7⟩
+      h5, c8, c6, h6, h7, c9⟩
   have R := OnS.Prog.Ok.crew_run hp hc M hr ho hk hos hh hs hout
   have E := (OnS.Prog.Ok.crew_labels hp hc M hr ho hos hh hs hout).2
   exact ⟨⟨R.memSafe, R.disjoint, R.raceFree, R.lockDiscipline, R.lockExclusive, R.confined, R.noLeak, E,

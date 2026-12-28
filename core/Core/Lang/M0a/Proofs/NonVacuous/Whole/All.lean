@@ -34,6 +34,7 @@ theorem whole_refuted (img : S.SImage) (os : S.Os) (hw : S.SHw) :
   | 10, _ => steered.no_ideal
   | 11, _ => spins.no_effect
   | 12, _ => spins.no_mask
-  | _ + 13, h => absurd h (Nat.not_lt.mpr (Nat.le_add_left 13 _))
+  | 13, _ => spins.no_finish
+  | _ + 14, h => absurd h (Nat.not_lt.mpr (Nat.le_add_left 14 _))
 
 end Gabbro.Core.Lang.M0a

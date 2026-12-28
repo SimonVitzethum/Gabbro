@@ -177,6 +177,9 @@ def Decl.ofText (text : String) : Decl where
   terminates := fun c => (declLines text).any fun d => match d with
     | .terminates c' => c' == headOfText text c
     | _ => false
+  endless := fun c => (declLines text).any fun d => match d with
+    | .endless c' => c' == headOfText text c
+    | _ => false
   expected := fun c => (declLines text).foldl
     (fun o d => match d with | .expected c' b => if c' = headOfText text c then some b else o | _ => o) none
   privacy := fun q => (declLines text).foldl

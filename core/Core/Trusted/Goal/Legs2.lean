@@ -300,6 +300,18 @@ def CodeModel.Progresses (M : CodeModel) (p : String) (state : Nat → CSys) (la
       ∨
       (state m).ref.ended c = true ∨ ∃ t, n ≤ t ∧ t ≤ m ∧
         (label t = some (.env .crash) ∨ label t = some (.env .crashWarm)))
+/-- Ends on an infinite run within the fault envelope: where no step from `N` on is a fault, a glitch or a crash, a
+    started context that is no outside party and not declared endless ends, or waits for the outside at each step from
+    some one on. A cycle of looks among contexts is no such wait. -/
+def CodeModel.Finishes (M : CodeModel) (p : String) (state : Nat → CSys) (label : Nat → Option CEv) : Prop :=
+  (∀ n, WithinEnvelope (M.decl p) ((List.range n).map label)) →
+  ∀ N, (∀ m, N ≤ m → (∀ l v, label m ≠ some (.env (.fault l v))) ∧
+    (∀ c pc r v cap, label m ≠ some (.glitch c pc r v cap)) ∧
+    (∀ c pc r v cap npc, label m ≠ some (.glitchPc c pc r v cap npc)) ∧
+    label m ≠ some (.env .crash) ∧ label m ≠ some (.env .crashWarm)) →
+  ∀ n c, N ≤ n → (state n).ref.started c = true → (M.decl p).outside c = false → deviceCtx p c = false →
+    (M.decl p).endless c = false →
+    ∃ m, n ≤ m ∧ ((state m).ref.ended c = true ∨ ∀ l, m ≤ l → Waiting (M.code p) (deviceCtx p) (state l) c)
 /-- Every started, unended non-device context reached within the fault envelope waits or synchronises, crash- and
     fault-free. -/
 def CodeModel.ContinuesFrom (M : CodeModel) (p : String) (h : Hw) (u0 : CSys) : Prop :=

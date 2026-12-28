@@ -72,11 +72,13 @@ inductive DeclLine where
   | opens (timing : Bool)
   /-- `declare items q`: no answer to question `q` replaces an earlier one. -/
   | items (q : Nat)
+  /-- `declare endless c`: context `c` may run for ever; every other one ends in each fair run. -/
+  | endless (c : Ctx)
 /-- The contexts a declaration names, each with whether what it says of the first context of a family holds for every
     one: a family has no outside party, device or channel, and no declared bound on ending, which counts one run. -/
 def DeclLine.names : DeclLine → List (Ctx × Bool)
-  | .domain c _ | .expected c _ | .sends c _ | .asks c _ | .entry c .. | .reveal c _ | .release c _ | .terminates c =>
-    [(c, true)]
+  | .domain c _ | .expected c _ | .sends c _ | .asks c _ | .entry c .. | .reveal c _ | .release c _ | .terminates c
+    | .endless c => [(c, true)]
   | .outside c _ | .device _ c _ | .channel _ c _ | .ends c .. => [(c, false)]
   | _ => []
 /-- The pieces of `cs` between separators, without empty pieces. -/
@@ -266,6 +268,7 @@ def declOfWords : List (List Char) → Option DeclLine
           else if k == "row".toList then some (.row n)
           else if k == "items".toList then some (.items n)
           else if k == "terminates".toList then some (.terminates n)
+          else if k == "endless".toList then some (.endless n)
           else if k == "devicebase".toList then some (.deviceBase n)
           else if k == "os".toList then some (.os n)
           else if k == "confined".toList then some (.row (32 * n))

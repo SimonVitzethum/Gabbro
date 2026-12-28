@@ -103,7 +103,7 @@ theorem fair_chain {E : Execution → Prop} {x : Execution} (h0 : E x) (hw : ∀
     (noise : ∀ x, E x → ∃ y, E y ∧ x.Extends y ∧ y.size = x.size + 1 ∧ y.event x.size = some (.noise 0 0))
     (muted : ∀ x y e c, E x → E y → x.Extends y → y.size = x.size + 1 → y.event x.size = some e → Doing e c →
       ∃ y e, E y ∧ x.Extends y ∧ y.size = x.size + 1 ∧ y.event x.size = some e ∧ Doing e c ∧ e.mute = true) :
-    ∃ xs, xs 0 = x ∧ ChainB E xs ∧ FairChainB E xs ∧
+    ∃ xs, xs 0 = x ∧ ChainB E xs ∧ FairChainB E xs ∧ (∀ n i e, (xs n).event i = some e → e.mute = true) ∧
       ∀ n, ∃ e, chainEvent xs n = some e ∧ (e = .noise 0 0 ∨ ∃ c, Doing e c) := by
   obtain ⟨st, lb, h1, h2, h3, h4⟩ := Served.fair_exists (S := {x // E x}) (num := fun c : Ctx => c)
     (step := fun x e y => x.1.Extends y.1 ∧ y.1.size = x.1.size + 1 ∧ y.1.event x.1.size = some e ∧ e.mute = true)
@@ -123,7 +123,7 @@ theorem fair_chain {E : Execution → Prop} {x : Execution} (h0 : E x) (hw : ∀
       · cases (h2 n).2.2.1.symm.trans h
         exact (h2 n).2.2.2
   refine ⟨fun n => (st n).1, congrArg _ h1, fun n => ⟨(st n).2, (h2 n).1, (h2 n).2.1⟩, ⟨fun _ _ _ _ _ _ h => (by
-    cases h), settles_of_mute (fun n => hw _ (st n).2) hm, fun c _ hc n => ?_⟩, fun n => ⟨lb n, (h2 n).2.2.1, h3 n⟩⟩
+    cases h), settles_of_mute (fun n => hw _ (st n).2) hm, fun c _ hc n => ?_⟩, hm, fun n => ⟨lb n, (h2 n).2.2.1, h3 n⟩⟩
   obtain ⟨m, h5, h6, h7⟩ := h4 c (fun n => by
     obtain ⟨m, g1, y, e, g2, g3, g4, g5, g6⟩ := hc n
     obtain ⟨y, e, k1, k2, k3, k4, k5, k6⟩ := muted _ y e c (st m).2 g2 g3 g4 g5 g6
@@ -175,7 +175,7 @@ theorem chain_clean {e : Axiomatic.Ev} (h : e = .noise 0 0 ∨ ∃ c, Doing e c)
 theorem chain_of (M : CodeModel) {p : String} {h : Hw} {x : Execution} (h0 : M.execsB p h x)
     (hx : ∀ i, x.event i = none) (hm : ∀ pc ins, (M.code p).instr pc = some ins → ins.mute = true)
     (ho : h.outsideTouches 0 = true) : ∃ xs, xs 0 = x ∧ ChainB (M.execsB p h) xs ∧ FairChainB (M.execsB p h) xs ∧
-      ∀ n, ∃ e, chainEvent xs n = some e ∧ (e = .noise 0 0 ∨ ∃ c, Doing e c) :=
+      (∀ n i e, (xs n).event i = some e → e.mute = true) ∧ ∀ n, ∃ e, chainEvent xs n = some e ∧ (e = .noise 0 0 ∨ ∃ c, Doing e c) :=
   fair_chain h0 (fun _ => execsB_formed M) hx (fun _ hx => CodeModel.execsB_noisy hx ho 0)
     fun _ _ _ _ hx hy => muted_of M hm hx hy
 
@@ -192,7 +192,7 @@ theorem chain_starts {q : Prog} (hp : q.Ok)
       ∀ n, ∃ e, chainEvent xs n = some e ∧ (e = .noise 0 0 ∨ ∃ c, Doing e c) := by
   obtain ⟨h, hr, H⟩ := accepted_shared hp.accepts
   obtain ⟨x, h0, hx⟩ := execsB_empty hp.accepts hr H.dma
-  obtain ⟨xs, h1, h2, h3, h4⟩ := chain_of stage h0 hx (by
+  obtain ⟨xs, h1, h2, h3, -, h4⟩ := chain_of stage h0 hx (by
     rw [show stage.code q.text = elaborateText q.text from Prog.Ok.model_code stage (fun _ => ⟨rfl, rfl⟩) hp]
     exact hm) rfl
   exact ⟨h, xs, hr, H, fun i => by rw [h1]; exact hx i, h2, h3, h4⟩

@@ -344,6 +344,79 @@ theorem goes_crew {E : Execution → Prop} {outside o : Ctx → Bool}
     rcases hh2 with ⟨a, shp', hg⟩ | ⟨shp', hg⟩ <;> cases hg
   exact ⟨z, hzE, hyz, hcleanz, i, hi_ge, hadv⟩
 
+/-- **Every context of such a set ends in a chain that lets each context act that can again and again**, unless the
+    machine crashes: each acts at most so many times, and while one has not ended some of them can act. -/
+theorem ends_crew {E : Execution → Prop} {outside : Ctx → Bool} {crew : List Ctx} {B : Nat}
+    (wf : ∀ x, E x → x.WellFormed) (canon : ∀ x, E x → x.handoff = canonicalHandoff x.event)
+    (next : ∀ x, E x → ∀ c, outside c = false → x.StartedThisStart c → x.NotEnded c →
+      ∃ d ∈ crew, x.NotEnded d ∧ ∃ e : Ev, e.AddsOf d ∧ E (x.snoc d e))
+    (bound : ∀ x, E x → ∀ d ∈ crew, x.NotEnded d → ∀ s, (∀ i, s ≤ i → x.event i ≠ some .crash ∧
+      x.event i ≠ some .crashWarm) → x.toil d s x.size ≤ B) {xs : Nat → Execution} (hc : ChainB E xs)
+    (fair : ∀ c, (∀ n, ∃ m, n ≤ m ∧ EnabledB E (xs m) c) → ∀ n, ∃ m e, n ≤ m ∧ chainEvent xs m = some e ∧ e.ctx = c ∧
+      (e.acts = true ∨ ∃ cell w, e = .touch c cell w)) {n : Nat} {c : Ctx} (hout : outside c = false)
+    (hs : (xs n).StartedThisStart c) :
+    ∃ m, n ≤ m ∧ (¬ (xs m).NotEnded c ∨ chainEvent xs m = some .crash ∨ chainEvent xs m = some .crashWarm) := by
+  refine Classical.byContradiction fun no => ?_
+  have wfs : ∀ m, (xs m).WellFormed := fun m => wf _ (hc m).1
+  have up : ∀ m, n ≤ m → (xs m).NotEnded c := fun m hm =>
+    Classical.byContradiction fun h => no ⟨m, hm, .inl h⟩
+  have calm : ∀ t, n ≤ t → chainEvent xs t ≠ some .crash ∧ chainEvent xs t ≠ some .crashWarm :=
+    fun t ht =>
+    ⟨fun h => no ⟨t, ht, .inr (.inl h)⟩,
+      fun h => no ⟨t, ht, .inr (.inr h)⟩⟩
+  have tailfree : ∀ a b, n ≤ a → a ≤ b → ∀ i, (xs a).size ≤ i →
+      (xs b).event i ≠ some .crash ∧ (xs b).event i ≠ some .crashWarm := by
+    intro a b ha hab i hi
+    refine ⟨fun hev => ?_, fun hev => ?_⟩
+    · obtain ⟨t, ht, -, -, ht2⟩ := Next.chain_added hc wfs hab hi hev
+      exact (calm t (Nat.le_trans ha ht)).1 ht2
+    · obtain ⟨t, ht, -, -, ht2⟩ := Next.chain_added hc wfs hab hi hev
+      exact (calm t (Nat.le_trans ha ht)).2 ht2
+  have started_c : ∀ m, n ≤ m → (xs m).StartedThisStart c := by
+    intro m hm
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
+    exact Next.Execution.StartedThisStart.of_extends (wfs n) (Next.chain_extends hc n k)
+      (tailfree n (n + k) (Nat.le_refl n) (Nat.le_add_right n k)) hs
+  have hexist : ∀ m, n ≤ m → ∃ d ∈ crew, (xs m).NotEnded d ∧ EnabledB E (xs m) d := by
+    intro m hm
+    obtain ⟨d, hdmem, hdnot, e, ha, hzE⟩ := next _ (hc m).1 c hout (started_c m hm) (up m hm)
+    exact ⟨d, hdmem, hdnot, _, e, hzE, snoc_extends (canon _ (hc m).1), rfl, snoc_last,
+      ha.toils.1, ha.toils.2⟩
+  obtain ⟨d, hdmem, hdinf⟩ := Next.crew_inf hexist
+  have hd_notended : ∀ m, n ≤ m → (xs m).NotEnded d := by
+    intro m hm
+    refine Classical.byContradiction fun hnot => ?_
+    obtain ⟨m1, hm1le, -, hm1P⟩ := hdinf m
+    obtain ⟨k1, rfl⟩ := Nat.exists_eq_add_of_le hm1le
+    exact hnot (Next.Execution.NotEnded.of_extends (wfs m) (Next.chain_extends hc m k1)
+      (tailfree m (m + k1) hm (Nat.le_add_right m k1)) hm1P.1)
+  have hfair := fair d (fun N => by
+    obtain ⟨m, hmN, -, hmP⟩ := hdinf N
+    exact ⟨m, hmN, hmP.2⟩)
+  have more : ∀ j, ∃ k, j ≤ (xs (n + k)).toil d (xs n).size (xs (n + k)).size := by
+    intro j
+    induction j with
+    | zero => exact ⟨0, Nat.zero_le _⟩
+    | succ j ih =>
+      obtain ⟨k, ih⟩ := ih
+      obtain ⟨m, e, h1, h2, h3⟩ := hfair (n + k)
+      obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le h1
+      refine ⟨k + l + 1, ?_⟩
+      rw [show n + (k + l + 1) = n + k + l + 1 by omega]
+      have hmono := Next.chain_toil hc d (xs n).size (n + k) l
+      have hzle : (xs n).size ≤ (xs (n + k + l)).size := by
+        have hsz := (Next.chain_extends hc n (k + l)).1
+        rwa [show n + (k + l) = n + k + l by omega] at hsz
+      have ht : (xs (n + k + l + 1)).Toils d (xs (n + k + l)).size := ⟨e, h2, h3⟩
+      have hstep_eq : (xs (n + k + l + 1)).toil d (xs n).size (xs (n + k + l + 1)).size =
+          (xs (n + k + l)).toil d (xs n).size (xs (n + k + l)).size + 1 := by
+        rw [(hc (n + k + l)).2.2, toil_succ hzle ht, toil_same (hc (n + k + l)).2.1.2.2.1]
+      rw [hstep_eq]
+      exact Nat.succ_le_succ (Nat.le_trans ih hmono)
+  obtain ⟨k, hk⟩ := more (B + 1)
+  refine absurd (bound _ (hc (n + k)).1 d hdmem (hd_notended _ (Nat.le_add_right n k)) (xs n).size
+    (tailfree n (n + k) (Nat.le_refl n) (Nat.le_add_right n k))) (Nat.not_le.mpr hk)
+
 /-- **Progress of several contexts.** -/
 theorem progresses_crew {E : Execution → Prop} {code : Code} {hw : Hw} {outside device : Ctx → Bool}
     {crew : List Ctx} {B : Nat} (wf : ∀ x, E x → x.WellFormed) (canon : ∀ x, E x → x.handoff = canonicalHandoff x.event)
@@ -357,65 +430,7 @@ theorem progresses_crew {E : Execution → Prop} {code : Code} {hw : Hw} {outsid
     exact .inr (goes_crew wf canon next bound hy hout
       (Next.Execution.StartedThisStart.of_extends (wf x hx) hxy hcrash hs) hn)
   · intro xs hc hf _ n c hout hs hn
-    refine Classical.byContradiction fun no => ?_
-    have wfs : ∀ m, (xs m).WellFormed := fun m => wf _ (hc m).1
-    have up : ∀ m, n ≤ m → (xs m).NotEnded c := fun m hm =>
-      Classical.byContradiction fun h => no ⟨m, hm, .inr (.inr (.inl h))⟩
-    have calm : ∀ t, n ≤ t → chainEvent xs t ≠ some .crash ∧ chainEvent xs t ≠ some .crashWarm :=
-      fun t ht =>
-      ⟨fun h => no ⟨t, ht, .inr (.inr (.inr ⟨t, ht, Nat.le_refl _, .inl h⟩))⟩,
-        fun h => no ⟨t, ht, .inr (.inr (.inr ⟨t, ht, Nat.le_refl _, .inr h⟩))⟩⟩
-    have tailfree : ∀ a b, n ≤ a → a ≤ b → ∀ i, (xs a).size ≤ i →
-        (xs b).event i ≠ some .crash ∧ (xs b).event i ≠ some .crashWarm := by
-      intro a b ha hab i hi
-      refine ⟨fun hev => ?_, fun hev => ?_⟩
-      · obtain ⟨t, ht, -, -, ht2⟩ := Next.chain_added hc wfs hab hi hev
-        exact (calm t (Nat.le_trans ha ht)).1 ht2
-      · obtain ⟨t, ht, -, -, ht2⟩ := Next.chain_added hc wfs hab hi hev
-        exact (calm t (Nat.le_trans ha ht)).2 ht2
-    have started_c : ∀ m, n ≤ m → (xs m).StartedThisStart c := by
-      intro m hm
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm
-      exact Next.Execution.StartedThisStart.of_extends (wfs n) (Next.chain_extends hc n k)
-        (tailfree n (n + k) (Nat.le_refl n) (Nat.le_add_right n k)) hs
-    have hexist : ∀ m, n ≤ m → ∃ d ∈ crew, (xs m).NotEnded d ∧ EnabledB E (xs m) d := by
-      intro m hm
-      obtain ⟨d, hdmem, hdnot, e, ha, hzE⟩ := next _ (hc m).1 c hout (started_c m hm) (up m hm)
-      exact ⟨d, hdmem, hdnot, _, e, hzE, snoc_extends (canon _ (hc m).1), rfl, snoc_last,
-        ha.toils.1, ha.toils.2⟩
-    obtain ⟨d, hdmem, hdinf⟩ := Next.crew_inf hexist
-    have hd_notended : ∀ m, n ≤ m → (xs m).NotEnded d := by
-      intro m hm
-      refine Classical.byContradiction fun hnot => ?_
-      obtain ⟨m1, hm1le, -, hm1P⟩ := hdinf m
-      obtain ⟨k1, rfl⟩ := Nat.exists_eq_add_of_le hm1le
-      exact hnot (Next.Execution.NotEnded.of_extends (wfs m) (Next.chain_extends hc m k1)
-        (tailfree m (m + k1) hm (Nat.le_add_right m k1)) hm1P.1)
-    have hfair := hf.2.2 d (.inl rfl) (fun N => by
-      obtain ⟨m, hmN, -, hmP⟩ := hdinf N
-      exact ⟨m, hmN, hmP.2⟩)
-    have more : ∀ j, ∃ k, j ≤ (xs (n + k)).toil d (xs n).size (xs (n + k)).size := by
-      intro j
-      induction j with
-      | zero => exact ⟨0, Nat.zero_le _⟩
-      | succ j ih =>
-        obtain ⟨k, ih⟩ := ih
-        obtain ⟨m, e, h1, h2, h3⟩ := hfair (n + k)
-        obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le h1
-        refine ⟨k + l + 1, ?_⟩
-        rw [show n + (k + l + 1) = n + k + l + 1 by omega]
-        have hmono := Next.chain_toil hc d (xs n).size (n + k) l
-        have hzle : (xs n).size ≤ (xs (n + k + l)).size := by
-          have hsz := (Next.chain_extends hc n (k + l)).1
-          rwa [show n + (k + l) = n + k + l by omega] at hsz
-        have ht : (xs (n + k + l + 1)).Toils d (xs (n + k + l)).size := ⟨e, h2, h3⟩
-        have hstep_eq : (xs (n + k + l + 1)).toil d (xs n).size (xs (n + k + l + 1)).size =
-            (xs (n + k + l)).toil d (xs n).size (xs (n + k + l)).size + 1 := by
-          rw [(hc (n + k + l)).2.2, toil_succ hzle ht, toil_same (hc (n + k + l)).2.1.2.2.1]
-        rw [hstep_eq]
-        exact Nat.succ_le_succ (Nat.le_trans ih hmono)
-    obtain ⟨k, hk⟩ := more (B + 1)
-    refine absurd (bound _ (hc (n + k)).1 d hdmem (hd_notended _ (Nat.le_add_right n k)) (xs n).size
-      (tailfree n (n + k) (Nat.le_refl n) (Nat.le_add_right n k))) (Nat.not_le.mpr hk)
+    obtain ⟨m, h1, h2⟩ := ends_crew wf canon next bound hc (hf.2.2 · (.inl rfl)) hout hs
+    exact ⟨m, h1, h2.elim (fun h => .inr (.inr (.inl h))) fun h => .inr (.inr (.inr ⟨m, h1, Nat.le_refl _, h⟩))⟩
 
 end Gabbro.Core.Axiomatic
