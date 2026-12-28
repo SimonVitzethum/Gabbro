@@ -1,7 +1,7 @@
 // A map that holds at most `most` entries. What leaves first is said by a policy, given with the type like the heap:
 // each kind of cache is compiled by itself and nothing is asked at run time.
 
-use std.map.Key, std.map.Map, std.map.Missing, std.map.Ref;
+use std.map.Item, std.map.Key, std.map.Map, std.map.Missing;
 
 declare app: domain(memory: 1 * MiB);
 
@@ -62,7 +62,7 @@ pub fn Cache.put(self: &mut Self, key: K, value: V) else OutOfMemory uses alloca
 }
 
 fn Cache.drop_one(self: &mut Self) else Missing ensures self.held.len < old(self.held.len) {
-    let mut least: optional[&Ref[K, Held[V]]] = .none;
+    let mut least: optional[&Item[K, Held[V]]] = .none;
     for item in self.held.entries() {
         if let .some(so_far) = least && so_far.value.rank <= item.value.rank { continue; }
         least = .some(item);
@@ -72,7 +72,7 @@ fn Cache.drop_one(self: &mut Self) else Missing ensures self.held.len < old(self
     let _ = self.held.remove(key.name()) else fail Missing();
 }
 
-pub fn Cache.free(self: Self) { self.held.free(); }
+@ends pub fn Cache.free(self: Self) { self.held.free(); }
 
 fn keeps_what_is_asked_for() -> bool else Failed on test {
     let mut names = Cache.create::[u32, u32](2, Recent(turn: 0), seed: 1)?;

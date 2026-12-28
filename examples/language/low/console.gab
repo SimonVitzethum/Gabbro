@@ -162,7 +162,7 @@ fn Console.present(self: &mut Console) {
     board.fb.refresh.start(0);
 }
 
-fn Console.close(self: Console) -> own[[]u32, pages] else Quarantined uses wait confirmation {
+@ends fn Console.close(self: Console) -> own[[]u32, pages] else Quarantined uses wait confirmation {
     return self.fb.take_back()?;
 }
 

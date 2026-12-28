@@ -190,9 +190,9 @@ fn run_program(mut p: Program) -> never {
     }
 }
 
-fn bury(old: ended, q: &mut cpu.quiet) { old.stack().free(); }
+@ends fn bury(old: ended, q: &mut cpu.quiet) { old.stack().free(); }
 
-fn keep(old: own[execution], q: &mut cpu.quiet) {
+@ends fn keep(old: own[execution], q: &mut cpu.quiet) {
     let _ = ready.mine_mut(q).add(old) else { cpu.stop(); }
 }
 

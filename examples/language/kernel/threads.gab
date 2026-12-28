@@ -22,12 +22,12 @@ fn preempt(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
     running.switch(thread, enqueue);
 }
 
-fn enqueue(old: own[execution], q: &mut cpu.quiet) {
+@ends fn enqueue(old: own[execution], q: &mut cpu.quiet) {
     put(old) else { cpu.stop(); }
 }
 
 /// Gives a new thread to the processors and wakes those that idle.
-pub fn add(thread: own[execution]) else Rejected[own[execution]] uses lock queue, machine {
+@ends pub fn add(thread: own[execution]) else Rejected[own[execution]] uses lock queue, machine {
     put(thread)?;
     interrupts.call(cpu.others());
 }
@@ -58,4 +58,4 @@ pub fn exit_thread() -> never uses lock queue, switch, finish, wait event, quiet
     }
 }
 
-fn bury(old: ended, q: &mut cpu.quiet) { old.stack().free(); }
+@ends fn bury(old: ended, q: &mut cpu.quiet) { old.stack().free(); }

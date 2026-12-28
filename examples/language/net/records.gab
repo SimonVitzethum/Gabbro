@@ -59,6 +59,6 @@ pub fn Receiver.accept(self: &mut Receiver, packet: &[]u8, inner: &out []secret[
     self.number = next;
 }
 
-pub fn Sender.close(self: Sender) { self.sealer.free(); }
+@ends pub fn Sender.close(self: Sender) { self.sealer.free(); }
 
-pub fn Receiver.close(self: Receiver) { self.opener.free(); }
+@ends pub fn Receiver.close(self: Receiver) { self.opener.free(); }

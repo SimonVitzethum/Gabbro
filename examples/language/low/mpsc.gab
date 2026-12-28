@@ -47,7 +47,7 @@ pub fn Giver.another(self: &Self) -> Self {
 }
 
 /// Gives `value` to the taker. The room is made here, so this is the one place that can fail.
-pub fn Giver.give(self: &Self, value: T) else Rejected[T] uses allocate {
+@ends pub fn Giver.give(self: &Self, value: T) else Rejected[T] uses allocate {
     let node = atomics.link(value)?;
     self.queue.items.push(node);
 }
@@ -67,7 +67,7 @@ pub fn Taker.drain(self: &Self) -> drain[T] uses allocate {
 
 /// One producer: `EACH` values from `base` on. A value whose link cannot be made is lost, as the comment in
 /// section 11.4 shows for a full ring; here that is the allocator speaking, and the count is checked in `main`.
-fn produce(giver: Giver[u64], base: u64) on worker(count: 3) {
+@ends fn produce(giver: Giver[u64], base: u64) on worker(count: 3) {
     for i in 0 ..< EACH {
         giver.give(base +% i as u64) else { }
     }

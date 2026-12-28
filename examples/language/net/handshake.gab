@@ -24,7 +24,7 @@ pub fn start() -> (mine: key[.exchange], public: [32]u8) uses random {
 }
 
 /// `hello` is the hash of all messages up to the hello of the server.
-pub fn Handshake.begin(mine: key[.exchange], theirs: &[32]u8, hello: &[32]u8) -> Handshake else Failed {
+@ends pub fn Handshake.begin(mine: key[.exchange], theirs: &[32]u8, hello: &[32]u8) -> Handshake else Failed {
     let nothing = crypto.hash("");
     let first = crypto.expand(&crypto.extract("", &[0; 32]), "derived", &nothing);
     let mut agreed = mine.finish(theirs, salt: &first, before: "", behind: "")?;
@@ -45,7 +45,7 @@ pub fn Handshake.sender(self: &mut Handshake) -> records.Sender else crypto.Used
     return records.sender(&mut self.mine)?;
 }
 
-pub fn Handshake.free(self: Handshake) {
+@ends pub fn Handshake.free(self: Handshake) {
     self.mine.free();
     self.theirs.free();
     self.master.free();

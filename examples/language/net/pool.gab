@@ -15,7 +15,7 @@ pub interface Link[A: type] {
 /// The right to one connection: nothing yet, or one that lies here.
 union Place[C: Link] { empty; open(link: C, trusted: deadline); }
 
-fn Place.close(self: Self) { if let .open(link, _) = self { link.close(); } }
+@ends fn Place.close(self: Self) { if let .open(link, _) = self { link.close(); } }
 
 pub record Pool[C: Link] { to: C.A; places: locked[List[Place[C]]]; }
 
@@ -56,7 +56,7 @@ fn Pool.place(self: &Self, until: deadline) -> Place[C] else Timeout
 }
 
 /// Gives it back; `broken` if it did not do what it should. For five seconds it is trusted without a question.
-pub fn Pool.put(self: &Self, link: C, broken: bool) uses allocate, lock self.places, machine, wait {
+@ends pub fn Pool.put(self: &Self, link: C, broken: bool) uses allocate, lock self.places, machine, wait {
     if broken {
         link.close();
         self.give(.empty);

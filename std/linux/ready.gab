@@ -142,7 +142,7 @@ fn own_list() -> u32 else host.Refused {
     return made;
 }
 
-pub fn Attendant.close(self: Attendant) uses write bell, write places {
+@ends pub fn Attendant.close(self: Attendant) uses write bell, write places {
     bell.store(0, .sequential);
     for state in &places { if state.load(.sequential) == .waiting { finish(state); } }
     self.answers.free();

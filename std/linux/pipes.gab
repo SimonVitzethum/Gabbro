@@ -28,10 +28,10 @@ pub fn outgoing() -> (here: Outgoing, there: files.Handle) else sockets.SocketEr
     return here: Outgoing(half: sockets.outgoing_of(writing)?), there: reading;
 }
 
-pub fn Incoming.close(self: Incoming) uses ask calls.close { self.half.close(); }
+@ends pub fn Incoming.close(self: Incoming) uses ask calls.close { self.half.close(); }
 
 /// The other program finds the end after what was written.
-pub fn Outgoing.close(self: Outgoing) uses ask calls.close { self.half.close(); }
+@ends pub fn Outgoing.close(self: Outgoing) uses ask calls.close { self.half.close(); }
 
 implement Reading for Incoming {
     fn source(self: &mut Self) -> sockets.Source from self { return self.half.source(); }

@@ -46,7 +46,7 @@ fn begin(line: &[]u8) -> Running else Failed {
 }
 
 /// Gives it a day, waits for its end and tells it. Did it end with 0? The other programs are waited for in any case.
-fn finish(job: Job) -> bool {
+@ends fn finish(job: Job) -> bool {
     let ending = job.program.wait_or_stop(until: time.seconds(DAY).from_now()) else return false;
     match ending {
         .code(0) => return true;

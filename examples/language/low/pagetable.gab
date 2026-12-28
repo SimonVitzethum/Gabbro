@@ -87,7 +87,7 @@ pub fn is_mapped(memory: &space, address: u64) -> bool uses wait {
     }
 }
 
-pub fn map_page(memory: &space, address: u64, frame: own[pages], allowed: right) else MapError
+@ends pub fn map_page(memory: &space, address: u64, frame: own[pages], allowed: right) else MapError
     requires frame.len == pages.size()
     requires allowed == .read || allowed == .read_write
     uses allocate, wait
@@ -163,7 +163,7 @@ pub fn unmap_range(memory: &space, first: u64, count: u64 in 0 ..= 4096) -> u64
 
 /// Replaces the page at `address`: the old entry is invalidated and its frame freed before the new
 /// frame is set, so no processor meets two pages at the address.
-pub fn remap_page(memory: &space, address: u64, frame: own[pages], allowed: right) else MapError
+@ends pub fn remap_page(memory: &space, address: u64, frame: own[pages], allowed: right) else MapError
     requires frame.len == pages.size()
     requires allowed == .read || allowed == .read_write
     uses allocate, wait, wait confirmation

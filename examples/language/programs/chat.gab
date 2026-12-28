@@ -58,12 +58,12 @@ fn serve() on worker(endless: true) {
 }
 
 /// Closes the writing half of `writer`.
-fn close_writer(writer: Writer) {
+@ends fn close_writer(writer: Writer) {
     writer.to.close();
 }
 
 /// Frees what an event carries: a writing half by closing it, a line by freeing its text.
-fn free_event(event: Event) {
+@ends fn free_event(event: Event) {
     match event {
         .join(id, to) => to.close();
         .say(id, text) => text.free();
@@ -89,7 +89,7 @@ fn enqueue(event: Event) -> bool {
 
 /// Puts one headed line in the queue, waiting five seconds for room. Ownership of `message` goes either way:
 /// where the queue stays full the line is dropped, freed, and nothing says so.
-fn enqueue_say(id: u64, message: List[u8]) {
+@ends fn enqueue_say(id: u64, message: List[u8]) {
     queue.wait_push(.say(id, text: message), until: time.seconds(5).from_now()) else e {
         free_event(e.value);
     }
@@ -170,7 +170,7 @@ fn send() on worker(count: 1, endless: true) {
 /// One connection: its writing half joins the sender, and every line it reads goes into the queue headed with its
 /// number. The line `quit` and an end of the connection part it from the chat; its leave is queued before its
 /// reading half closes, so the sender still holds what it closes.
-fn talk(connection: Connection) {
+@ends fn talk(connection: Connection) {
     let (mut incoming, outgoing) = connection.split() else e {
         e.value.close();
         return;

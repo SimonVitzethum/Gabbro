@@ -3,8 +3,12 @@
 // walks once, and a quarter of the places stays empty, so a search ends after a few steps unless many keys fall
 // together.
 //
-// After the two loops of seek and of free_place every place is taken; then the invariant of Map makes used equal to the
-// length, which requires excludes, so assert false holds: the place is not reached, and nothing is compiled for it.
+// The entries lie side by side in a list, in the order in which they came until one is removed. A place holds the number
+// of its entry and high bits of its hash, so a search touches the entry that it finds and hardly ever another one, and a
+// larger table is made without moving an entry.
+//
+// After the two loops of seek and of free_place every place is taken; then the invariant of Map makes the count of the
+// entries equal to the length, which requires excludes, so assert false holds: nothing is compiled for it.
 
 use std.list.List, std.text;
 
@@ -64,41 +68,51 @@ pub record Item[K: Key, V: type] {
     pub value: V;
 }
 
-/// One entry as it stands in the map's two arrays: the key and the value, each behind its borrow. What
-/// `Map.entries` gives in place of a borrow of an `Item`.
-pub record Ref[K: Key, V: type] {
-    pub key: &K;
-    pub value: &V;
-}
-
 pub record Map[K: Key, V: type, H: heap = heap] {
-    keys: own[[]optional[K], H];
-    values: own[[]optional[V], H];
-    used: usize;
+    held: List[Item[K, V], H];
+    places: own[[]u64, H];
     seed: u64;
-    invariant used == sum_of(i in 0 ..< keys.len: select(keys[i].is_some(), 1, 0));
-    invariant keys.len == values.len;
-    invariant forall i in 0 ..< keys.len: keys[i].is_some() == values[i].is_some();
+    invariant held.len == sum_of(i in 0 ..< places.len: select(places[i] != FREE, 1, 0));
+    invariant places.len <= MOST;
 }
 
-/// Keys that a stranger chooses fall together only by chance if the stranger does not know `seed`.
+/// A place without an entry. Else the low bits are the number of the entry, counted from 1, and the others are those of
+/// its hash.
+const FREE: u64 = 0;
+const NUMBER: u64 = (1 << 40) - 1;
+const MOST: usize = 1 << 40;
+
+/// Room for `room` entries. Keys that a stranger chooses fall together only by chance if the stranger does not know
+/// `seed`.
 pub fn Map.create(room: usize, seed: u64) -> Self else OutOfMemory
-    ensures result.len == 0 && result.keys.len == room
+    ensures result.len == 0
     uses allocate
 {
-    let keys: own[[]optional[K], H] = memory.allocate_empty(room)?;
-    defer else keys.free();
-    let values: own[[]optional[V], H] = memory.allocate_empty(room)?;
-    return Map(keys, values, used: 0, seed);
+    if room > MOST / 4 * 3 { fail OutOfMemory(); }
+    let places: own[[]u64, H] = memory.allocate_slice(places_for(room))?;
+    defer else places.free();
+    return Map(held: List.create(room)?, places, seed);
+}
+
+/// A power of two of which `room` entries take at most three quarters.
+fn places_for(room: usize) -> usize ensures result <= MOST {
+    if room == 0 { return 0; }
+    let mut count: usize = 8;
+    while count / 4 * 3 < room && count <= MOST / 2
+        invariant count >= 8 && count <= MOST
+        decreases MOST - count
+    {
+        count *= 2;
+    }
+    return count;
 }
 
 pub fn Map.get(self: &mut? Self, key: K.N) -> &mut? V from self else Missing
     ensures unchanged(self.len)
     ensures else unchanged(self.len)
 {
-    let i = self.find(key)?;
-    let .some(value) = &mut? self.values[i];
-    return value;
+    let (_, at) = self.find(key)?;
+    return &mut? self.held.items()[at].value;
 }
 
 pub fn Map.has(self: &Self, key: K.N) -> bool {
@@ -113,15 +127,11 @@ pub fn Map.put(self: &mut Self, key: K, value: V) -> optional[Item[K, V]] else R
     uses allocate
 {
     self.make_room() else fail Rejected(value: Item(key, value));
-    let (i, _) = self.seek(key.name());
-    let old_key = self.keys[i].replace(.some(key));
-    let old_value = self.values[i].replace(.some(value));
-    if old_key.is_none() { self.used += 1; }
-    if let .some(oldk) = old_key {
-        if let .some(oldv) = old_value { return .some(Item(key: oldk, value: oldv)); }
-        assert false;
-    }
-    if let .some(oldv) = old_value { assert false; }
+    let hash = key.name().hash(self.seed);
+    let (place, at) = self.seek(hash, key.name());
+    if at < self.held.len { return .some(self.held.items_mut()[at].replace(Item(key, value))); }
+    self.held.push(Item(key, value))?;
+    self.places[place] = numbered(hash, self.held.len - 1);
     return .none;
 }
 
@@ -134,242 +144,199 @@ pub fn Map.get_or_put[K: Key + copied, V: copied](
     uses allocate
 {
     self.make_room()?;
-    let (i, hit) = self.seek(key.name());
-    if !hit {
-        self.keys[i] = .some(key);
-        self.values[i] = .some(value);
-        self.used += 1;
+    let hash = key.name().hash(self.seed);
+    let (place, at) = self.seek(hash, key.name());
+    if at == self.held.len {
+        self.held.push(Item(key, value)) else fail OutOfMemory();
+        self.places[place] = numbered(hash, at);
     }
-    let .some(stored) = &mut self.values[i];
-    return stored;
+    return &mut self.held.items_mut()[at].value;
 }
 
 /// Room for one more, with a quarter of the places empty.
 fn Map.make_room(self: &mut Self) else OutOfMemory
-    ensures self.used < self.keys.len && unchanged(self.used)
-    ensures else unchanged(self.used)
+    ensures self.held.len < self.places.len && self.held.len < MOST - 1 && unchanged(self.held.len)
+    ensures else unchanged(self.held.len)
 {
-    if self.used >= self.keys.len / 4 * 3 { self.grow()?; }
+    if self.held.len >= self.places.len / 4 * 3 { self.grow()?; }
 }
 
+/// Takes the entry out; the last one moves to its place in the list.
 pub fn Map.remove(self: &mut Self, key: K.N) -> Item[K, V] else Missing
     ensures self.len + 1 == old(self.len)
     ensures else unchanged(self.len)
 {
-    let count = self.used;
-    let hole = self.find(key)?;
-    let taken_key = self.keys[hole].take();
-    let taken_value = self.values[hole].take();
-    if let .some(removed_key) = taken_key {
-        if let .some(removed_value) = taken_value {
-            self.used -= 1;
-            // What stands behind the hole may belong into it: each value up to the next empty place is put in anew.
-            let mut i = hole;
-            for _ in 1 ..< self.keys.len
-                invariant i < self.keys.len && self.used < self.keys.len && self.used + 1 == count
-            {
-                i = self.after(i);
-                let next_key = self.keys[i].take();
-                let next_value = self.values[i].take();
-                if let .some(moved_key) = next_key {
-                    if let .some(moved_value) = next_value {
-                        self.used -= 1;
-                        let _ = self.place(moved_key, moved_value);
-                    } else { assert false; }
-                } else {
-                    if let .some(value) = next_value { assert false; }
-                    break;
-                }
-            }
-            return Item(key: removed_key, value: removed_value);
-        }
-        assert false;
+    let (place, at) = self.find(key)?;
+    let last = self.held.len - 1;
+    if at != last {
+        // The last entry has a place, so this search finds it.
+        let other = self.place_of(last)?;
+        self.held.items_mut().swap(at, last);
+        self.places[other] = (self.places[other] & ~NUMBER) | (at as u64 + 1);
     }
-    if let .some(skipped) = taken_value { assert false; }
-    fail Missing();
+    let hole = self.close(place);
+    self.places[hole] = FREE;
+    return self.held.swap_remove(last);
 }
 
-@field pub fn Map.len(self: &Self) -> usize ensures result == self.used { return self.used; }
-
-/// What the map holds, for a `for`; the order means nothing. Each entry stands as its key and its value behind
-/// their borrows, because the two arrays hold them apart.
-pub fn Map.entries(self: &Self) -> Entries[K, V] from self {
-    return Entries(keys: &self.keys, values: &self.values, at: 0, current: .none);
-}
-
-pub record Entries[K: Key, V: type] {
-    keys: &[]optional[K];
-    values: &[]optional[V];
-    at: usize;
-    current: optional[Ref[K, V]];
-    invariant at <= keys.len;
-    invariant keys.len == values.len;
-}
-
-implement[K: Key, V: type] Walk[Ref[K, V]] for Entries[K, V] {
-    fn left(self: &Self) -> usize { return self.keys.len - self.at; }
-
-    fn next(self: &mut Self) -> &Ref[K, V] from self else Empty {
-        while self.at < self.keys.len {
-            let i = self.at;
-            self.at += 1;
-            let .some(key) = &self.keys[i] else continue;
-            let .some(value) = &self.values[i] else continue;
-            self.current = .some(Ref(key, value));
-            let .some(current) = &self.current else fail Empty();
-            return current;
+/// The place to be freed for `hole`: what stands behind it, up to the next free place, moves into the hole if a search
+/// for it comes past there, and leaves another one.
+fn Map.close(self: &mut Self, mut hole: usize) -> usize
+    requires hole < self.places.len && self.places[hole] != FREE
+    ensures result < self.places.len && self.places[result] != FREE && unchanged(self.held.len)
+{
+    let mut i = hole;
+    for _ in 1 ..< self.places.len
+        invariant i < self.places.len && hole < self.places.len && self.places[hole] != FREE
+    {
+        i = self.after(i);
+        let place = self.places[i];
+        if place == FREE { break; }
+        let at = number(place);
+        if at >= self.held.len { continue; }
+        let home = self.home(self.held.items()[at].key.name().hash(self.seed));
+        if self.way(home, i) >= self.way(hole, i) {
+            self.places[hole] = place;
+            hole = i;
         }
-        fail Empty();
     }
+    return hole;
 }
 
-@ends pub fn Map.free[K: Key + copied, V: copied](self: Self) { self.keys.free(); self.values.free(); }
+@field pub fn Map.len(self: &Self) -> usize ensures result == self.held.len { return self.held.len; }
 
-/// Ends the map and gives what it holds: `for item in map.take_all() { ... }`; the order means nothing.
-@ends pub fn Map.take_all(self: Self) -> Items[K, V, H] {
-    return Items(keys: self.keys, values: self.values, at: 0);
+/// What the map holds: `for e in map.entries() { ... e.key ... e.value ... }`.
+pub fn Map.entries(self: &Self) -> &[]Item[K, V] from self ensures result.len == self.len { return self.held.items(); }
+
+@ends pub fn Map.free[K: Key + copied, V: copied](self: Self) { self.held.free(); self.places.free(); }
+
+/// Ends the map and gives what it holds: `for item in map.take_all() { ... }`.
+@ends pub fn Map.take_all(self: Self) -> drain[Item[K, V]] {
+    self.places.free();
+    return self.held.take_all();
 }
 
-pub record Items[K: Key, V: type, H: heap = heap] {
-    keys: own[[]optional[K], H];
-    values: own[[]optional[V], H];
-    at: usize;
-    invariant at <= keys.len;
-    invariant keys.len == values.len;
-    invariant forall i in 0 ..< at: keys[i].is_none();
-    invariant forall i in 0 ..< keys.len: keys[i].is_some() == values[i].is_some();
+fn numbered(hash: u64, at: usize) -> u64
+    requires at as u64 < NUMBER
+    ensures result != FREE
+{
+    return (hash & ~NUMBER) | (at as u64 + 1);
 }
 
-implement[K: Key, V: type, H: heap = heap] Draining[Item[K, V]] for Items[K, V, H] {
-    fn left(self: &Self) -> usize { return self.keys.len - self.at; }
-
-    fn next(self: &mut Self) -> Item[K, V] else Empty {
-        while self.at < self.keys.len {
-            let taken_key = self.keys[self.at].take();
-            let taken_value = self.values[self.at].take();
-            self.at += 1;
-            if let .some(key) = taken_key {
-                if let .some(value) = taken_value { return Item(key, value); }
-                assert false;
-            }
-            if let .some(value) = taken_value { assert false; }
-        }
-        fail Empty();
-    }
-
-    @ends fn end(self: Self) { self.keys.free(); self.values.free(); }
-}
+/// The entry of a place that is not free.
+fn number(place: u64) -> usize { return ((place & NUMBER) -% 1) as usize; }
 
 fn Map.after(self: &Self, i: usize) -> usize
-    requires i < self.keys.len
-    ensures result < self.keys.len
+    requires i < self.places.len
+    ensures result < self.places.len
 {
-    if i + 1 == self.keys.len { return 0; }
+    if i + 1 == self.places.len { return 0; }
     return i + 1;
 }
 
-fn Map.home(self: &Self, key: K.N) -> usize
-    requires self.keys.len > 0
-    ensures result < self.keys.len
+/// The steps from one place to another one.
+fn Map.way(self: &Self, from_place: usize, to: usize) -> usize
+    requires from_place < self.places.len && to < self.places.len
 {
-    return self.at(key.hash(self.seed));
+    if to >= from_place { return to - from_place; }
+    return self.places.len - from_place + to;
 }
 
-fn Map.at(self: &Self, h: u64) -> usize
-    requires self.keys.len > 0
-    ensures result < self.keys.len
+/// The place where a search begins; the count of the places is a power of two.
+fn Map.home(self: &Self, hash: u64) -> usize
+    requires self.places.len > 0
+    ensures result < self.places.len
 {
-    let len = self.keys.len;
-    // A length that is a power of two takes the mask, which is the remainder; every other length the remainder.
-    if len & (len - 1) == 0 { return (h & (len as u64 - 1)) as usize; }
-    return (h % len as u64) as usize;
+    return hash as usize & (self.places.len - 1);
 }
 
-fn Map.find(self: &Self, key: K.N) -> usize else Missing
-    ensures result < self.keys.len && self.keys[result].is_some()
+/// The place of `key` and its entry.
+fn Map.find(self: &Self, key: K.N) -> (place: usize, at: usize) else Missing
+    ensures result.at < self.held.len && result.place < self.places.len && self.places[result.place] != FREE
 {
-    if self.used == self.keys.len { fail Missing(); }
-    let (i, hit) = self.seek(key);
-    if !hit { fail Missing(); }
-    return i;
+    if self.held.len >= self.places.len { fail Missing(); }
+    let (place, at) = self.seek(key.hash(self.seed), key);
+    if at == self.held.len { fail Missing(); }
+    return place: place, at: at;
 }
 
-/// The place of `key`, or the empty one where it belongs, and whether `key` stands there.
-fn Map.seek(self: &Self, key: K.N) -> (i: usize, hit: bool)
-    requires self.used < self.keys.len
-    ensures result.i < self.keys.len && result.hit == self.keys[result.i].is_some()
+/// The place of `key` and its entry, or the free place where it belongs and the count of the entries.
+fn Map.seek(self: &Self, hash: u64, key: K.N) -> (place: usize, at: usize)
+    requires self.held.len < self.places.len
+    ensures result.place < self.places.len && result.at <= self.held.len
+    ensures (result.at < self.held.len) == (self.places[result.place] != FREE)
 {
-    let first = self.home(key);
-    for i in first ..< self.keys.len
-        invariant forall k in first ..< i: self.keys[k].is_some()
+    let first = self.home(hash);
+    for i in first ..< self.places.len
+        invariant forall k in first ..< i: self.places[k] != FREE
     {
-        let .some(stored) = &self.keys[i] else return i: i, hit: false;
-        if stored.name().equals(&key) { return i: i, hit: true; }
+        if self.places[i] == FREE { return place: i, at: self.held.len; }
+        if self.is_at(self.places[i], hash, key) { return place: i, at: number(self.places[i]); }
     }
     for i in 0 ..< first
-        invariant forall k in 0 ..< i: self.keys[k].is_some()
+        invariant forall k in 0 ..< i: self.places[k] != FREE
     {
-        let .some(stored) = &self.keys[i] else return i: i, hit: false;
-        if stored.name().equals(&key) { return i: i, hit: true; }
+        if self.places[i] == FREE { return place: i, at: self.held.len; }
+        if self.is_at(self.places[i], hash, key) { return place: i, at: number(self.places[i]); }
     }
     assert false;
 }
 
-fn Map.place(self: &mut Self, key: K, value: V) -> usize
-    requires self.used < self.keys.len
-    ensures self.used == old(self.used) + 1
-    ensures result < self.keys.len && self.keys[result].is_some()
+/// Is the entry of this place the one of `key`? A place of another hash is passed over without a look at its entry.
+@inline(.always) fn Map.is_at(self: &Self, place: u64, hash: u64, key: K.N) -> bool
+    ensures result ==> number(place) < self.held.len
 {
-    let i = self.free_place(key.name());
-    self.keys[i] = .some(key);
-    self.values[i] = .some(value);
-    self.used += 1;
-    return i;
+    if (place ^ hash) > NUMBER { return false; }
+    let at = number(place);
+    return at < self.held.len && self.held.items()[at].key.name().equals(&key);
 }
 
-fn Map.free_place(self: &Self, key: K.N) -> usize
-    requires self.used < self.keys.len
-    ensures result < self.keys.len && self.keys[result].is_none()
+/// The place that has the number of the entry `at`.
+fn Map.place_of(self: &Self, at: usize) -> usize else Missing
+    requires at < self.held.len && self.places.len > 0
+    ensures result < self.places.len && self.places[result] != FREE
 {
-    let first = self.home(key);
-    for i in first ..< self.keys.len
-        invariant forall k in first ..< i: self.keys[k].is_some()
+    let mut i = self.home(self.held.items()[at].key.name().hash(self.seed));
+    for _ in 0 ..< self.places.len invariant i < self.places.len {
+        if self.places[i] != FREE && number(self.places[i]) == at { return i; }
+        i = self.after(i);
+    }
+    fail Missing();
+}
+
+fn free_place(places: &[]u64, hash: u64) -> usize
+    requires sum_of(i in 0 ..< places.len: select(places[i] != FREE, 1, 0)) < places.len
+    ensures result < places.len && places[result] == FREE
+{
+    let first = hash as usize & (places.len - 1);
+    for i in first ..< places.len
+        invariant forall k in first ..< i: places[k] != FREE
     {
-        if self.keys[i].is_none() { return i; }
+        if places[i] == FREE { return i; }
     }
     for i in 0 ..< first
-        invariant forall k in 0 ..< i: self.keys[k].is_some()
+        invariant forall k in 0 ..< i: places[k] != FREE
     {
-        if self.keys[i].is_none() { return i; }
+        if places[i] == FREE { return i; }
     }
     assert false;
 }
 
-fn Map.grow(self: &mut Self) else OutOfMemory
-    ensures self.used < self.keys.len && unchanged(self.used)
-    ensures else unchanged(self.used)
+/// Twice the places. The entries stay where they are and only their numbers are put in anew.
+@inline(.rare) fn Map.grow(self: &mut Self) else OutOfMemory
+    ensures self.held.len < self.places.len && self.held.len < MOST - 1 && unchanged(self.held.len)
+    ensures else unchanged(self.held.len)
 {
-    if self.keys.len > 1 << 40 { fail OutOfMemory(); }
-    let mut larger = Map.create::[K, V](self.keys.len * 2 + 8, self.seed)?;
-    for i in 0 ..< self.keys.len
-        invariant larger.used <= i && larger.keys.len > self.keys.len
-        invariant larger.used + self.used == old(self.used)
-        invariant forall j in 0 ..< i: self.keys[j].is_none()
+    if self.places.len > MOST / 2 { fail OutOfMemory(); }
+    let mut larger: own[[]u64, H] = memory.allocate_slice((self.places.len * 2).max(8))?;
+    for at in 0 ..< self.held.len
+        invariant at == sum_of(i in 0 ..< larger.len: select(larger[i] != FREE, 1, 0))
+        invariant larger.len > self.held.len
     {
-        let taken_key = self.keys[i].take();
-        let taken_value = self.values[i].take();
-        if let .some(moved_key) = taken_key {
-            if let .some(moved_value) = taken_value {
-                self.used -= 1;
-                let _ = larger.place(moved_key, moved_value);
-            } else { assert false; }
-        } else {
-            if let .some(value) = taken_value { assert false; }
-        }
+        let hash = self.held.items()[at].key.name().hash(self.seed);
+        larger[free_place(&larger, hash)] = numbered(hash, at);
     }
-    self.used = larger.used;
-    self.keys.replace(larger.keys).free();
-    self.values.replace(larger.values).free();
+    self.places.replace(larger).free();
 }
 
 pub record Missing;

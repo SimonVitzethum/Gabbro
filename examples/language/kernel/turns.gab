@@ -28,6 +28,6 @@ fn speak(letter: u8) -> never {
     }
 }
 
-fn keep(old: own[execution], q: &mut cpu.quiet) {
+@ends fn keep(old: own[execution], q: &mut cpu.quiet) {
     let _ = ready.mine_mut(q).add(old) else { cpu.stop(); }
 }

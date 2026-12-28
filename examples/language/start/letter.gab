@@ -21,7 +21,7 @@ pub fn write(letter: &mut Letter, byte: u8) else Full {
 pub fn length(letter: &Letter) -> usize { return letter.length; }
 
 /// The letter is moved into this function and ends here. Without `free` the checker refuses it [value-leaked].
-pub fn throw_away(letter: own[Letter]) { letter.free(); }
+@ends pub fn throw_away(letter: own[Letter]) { letter.free(); }
 
 pub fn try_it() -> usize else Failed uses allocate {
     let mut letter = begin()?;

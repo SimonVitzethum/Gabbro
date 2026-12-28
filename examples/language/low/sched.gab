@@ -17,7 +17,7 @@ declare threads: driver[thread.PriorityScheduler](ready);
 static ready: per_cpu[PriorityQueue[64]] = per_cpu.new(PriorityQueue.new());
 static ticks: per_cpu[cpu.tally] = per_cpu.counter();
 
-fn put(thread: own[execution], q: &mut cpu.quiet) else Rejected[own[execution]] {
+@ends fn put(thread: own[execution], q: &mut cpu.quiet) else Rejected[own[execution]] {
     let _ = ready.mine_mut(q).add(thread)?;
 }
 
@@ -38,12 +38,12 @@ fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
     running.switch(thread, enqueue);
 }
 
-fn enqueue(old: own[execution], q: &mut cpu.quiet) {
+@ends fn enqueue(old: own[execution], q: &mut cpu.quiet) {
     put(old, q) else { cpu.stop(); }
 }
 
 /// Gives a new thread to this processor.
-pub fn add(thread: own[execution]) else Rejected[own[execution]] uses write ready, quiet {
+@ends pub fn add(thread: own[execution]) else Rejected[own[execution]] uses write ready, quiet {
     with q = cpu.interrupts_off() { let _ = ready.mine_mut(q).add(thread)?; }
 }
 
@@ -81,7 +81,7 @@ pub fn exit_thread() -> never uses write ready, switch, finish, wait event, quie
     }
 }
 
-fn bury(old: ended, q: &mut cpu.quiet) { old.stack().free(); }
+@ends fn bury(old: ended, q: &mut cpu.quiet) { old.stack().free(); }
 
 fn sched_start(handoff: boot.Handoff, q: &mut cpu.quiet) -> never on arrival(.kernel, stack: 16384) {
     timer.set(q, time.milliseconds(5).from_now());

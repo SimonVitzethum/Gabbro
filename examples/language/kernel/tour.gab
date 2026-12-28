@@ -8,7 +8,7 @@ static ready: per_cpu[FairQueue[64]] = per_cpu.new(FairQueue.new());
 static ticks: per_cpu[cpu.tally] = per_cpu.counter();
 
 /// Quiet: data of this processor is reached through the proof that nothing comes between.
-fn keep(old: own[execution], q: &mut cpu.quiet) {
+@ends fn keep(old: own[execution], q: &mut cpu.quiet) {
     let _ = ready.mine_mut(q).add(old) else { power.off(); }
 }
 
@@ -30,7 +30,7 @@ fn tick(q: &mut cpu.quiet) on interrupt(line: .timer, priority: 1) {
 }
 
 /// Loan: the page is free for the second space when no processor reaches it through the first.
-pub fn move_page(
+@ends pub fn move_page(
     old: lent[pages, space, .read_write],
     new_space: &space,
     place: u64

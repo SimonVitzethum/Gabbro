@@ -56,7 +56,7 @@ pub const MOST: usize = 16;
 
 /// Starts it. The new program holds the three streams and nothing else that is open here. What was given to it is
 /// closed in this one, also after a failure, so whoever reads the other end of a pipe finds its end.
-pub fn start(order: Order) -> Running else StartError
+@ends pub fn start(order: Order) -> Running else StartError
     uses allocate, wait event, ask calls.close, ask calls.new_timer, ask calls.poll_alone, ask calls.set_timer,
         ask calls.list, ask calls.make_folder, ask calls.open, ask calls.pipe, ask calls.read, ask calls.remove,
         ask calls.rename, ask calls.seek, ask calls.state, ask calls.sync, ask calls.twin, ask calls.write,
@@ -66,14 +66,14 @@ pub fn start(order: Order) -> Running else StartError
     return start_giving(order, List.create::[files.Handle](0)?)?;
 }
 
-fn Order.close(self: Order) {
+@ends fn Order.close(self: Order) {
     self.input.close();
     self.output.close();
     self.errors.close();
 }
 
 /// The same; the new program holds `others` too, as its numbers 3, 4 and so on.
-pub fn start_giving(order: Order, mut others: List[files.Handle]) -> Running else StartError
+@ends pub fn start_giving(order: Order, mut others: List[files.Handle]) -> Running else StartError
     requires others.len <= MOST - 3
     uses allocate, wait event, ask calls.close, ask calls.new_timer, ask calls.poll_alone, ask calls.set_timer,
         ask calls.list, ask calls.make_folder, ask calls.open, ask calls.pipe, ask calls.read, ask calls.remove,
@@ -116,7 +116,7 @@ implement caused_by[host.NotStarted] for StartError {
     }
 }
 
-fn Stream.handle(self: Stream, place: u32) -> files.Handle else StartError requires place < 3 {
+@ends fn Stream.handle(self: Stream, place: u32) -> files.Handle else StartError requires place < 3 {
     match self {
         .nothing => return files.Handle.nothing()?;
         .same => return files.Handle.same(place)?;
@@ -124,7 +124,7 @@ fn Stream.handle(self: Stream, place: u32) -> files.Handle else StartError requi
     }
 }
 
-fn Stream.close(self: Stream) { match self { .given(handle) => handle.close(); _ => { } } }
+@ends fn Stream.close(self: Stream) { match self { .given(handle) => handle.close(); _ => { } } }
 
 /// Waits until the program has ended, at most until `until`.
 pub fn Running.ended(self: &mut Running, until: deadline) else Timeout

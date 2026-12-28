@@ -218,7 +218,7 @@ fn Listener.next(self: &mut Listener, until: deadline) -> Socket else SocketErro
     } else fail .timeout(Timeout());
 }
 
-pub fn Listener.close(self: Listener) uses ask calls.close {
+@ends pub fn Listener.close(self: Listener) uses ask calls.close {
     self.socket.close();
     self.page.free();
 }
@@ -269,25 +269,25 @@ pub fn Connection.split(self: Connection) -> (incoming: Incoming, outgoing: Outg
         outgoing: Outgoing(socket: second, page);
 }
 
-pub fn Connection.close(self: Connection) uses ask calls.close {
+@ends pub fn Connection.close(self: Connection) uses ask calls.close {
     self.socket.close();
     self.page.free();
     self.arrived.free();
 }
 
-pub fn Incoming.close(self: Incoming) uses ask calls.close {
+@ends pub fn Incoming.close(self: Incoming) uses ask calls.close {
     self.socket.close();
     self.page.free();
     self.arrived.free();
 }
 
 /// Tells the other side that nothing more comes, and ends this half.
-pub fn Outgoing.finish(self: Outgoing) uses ask calls.close, ask calls.shutdown {
+@ends pub fn Outgoing.finish(self: Outgoing) uses ask calls.close, ask calls.shutdown {
     calls.shutdown(self.socket.number, 1) else { }
     self.close();
 }
 
-pub fn Outgoing.close(self: Outgoing) uses ask calls.close {
+@ends pub fn Outgoing.close(self: Outgoing) uses ask calls.close {
     self.socket.close();
     self.page.free();
 }
@@ -313,7 +313,7 @@ pub fn outgoing_of(file: files.Handle) -> Outgoing else SocketError
     return Outgoing(socket, page: pages.allocate(1)?);
 }
 
-fn Arrived.free(self: Arrived) { self.buffer.free(); }
+@ends fn Arrived.free(self: Arrived) { self.buffer.free(); }
 
 /// What the end of a connection does that reads: a `Connection` or its half `Incoming`.
 pub interface Reading {
@@ -532,7 +532,7 @@ pub fn Packets.twin(self: &Packets) -> Packets else SocketError uses allocate, a
     return Packets(socket: second, page, buffer);
 }
 
-pub fn Packets.close(self: Packets) uses ask calls.close {
+@ends pub fn Packets.close(self: Packets) uses ask calls.close {
     self.socket.close();
     self.page.free();
     self.buffer.free();

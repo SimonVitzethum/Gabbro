@@ -32,7 +32,7 @@ fn attend(mut attendant: Attendant) on worker(count: 1, endless: true) {
     loop { attendant.serve(); }
 }
 
-fn echo(mut connection: Connection) on task {
+@ends fn echo(mut connection: Connection) on task {
     talk(&mut connection) else { }
     connection.close();
 }

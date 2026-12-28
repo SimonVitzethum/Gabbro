@@ -42,7 +42,7 @@ pub record Packet {
     invariant length <= data.len;
 }
 
-pub interface Consumer { fn receive(self: &mut Self, packet: Packet) uses of Self; }
+pub interface Consumer { @ends fn receive(self: &mut Self, packet: Packet) uses of Self; }
 
 pub fn Receiver.wait(self: &mut Receiver, until: deadline) else Timeout
     uses ask arrived, wait event

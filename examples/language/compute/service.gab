@@ -47,7 +47,7 @@ pub fn open_unit(index: usize, values: &lent[[]f32, board.gpu, .read]) -> Unit e
 }
 
 /// Starts one batch; the oldest one ends first if the ring is full.
-fn Unit.submit(self: &mut Unit, x: Floats, y: Floats) -> optional[Floats] else Failed
+@ends fn Unit.submit(self: &mut Unit, x: Floats, y: Floats) -> optional[Floats] else Failed
     requires x.len == y.len && y.len % WIDTH == 0 && x.serves(self.queue.device) && y.serves(self.queue.device)
 {
     defer else {

@@ -43,7 +43,7 @@ fn prepare(card: &device[Registers]) else Failed {
     card.enable_transfers()?;
 }
 
-pub fn Card.open(w: &mut own[boot.window], found: &bus.Found, memory: own[pages]) -> Card else own[pages] {
+@ends pub fn Card.open(w: &mut own[boot.window], found: &bus.Found, memory: own[pages]) -> Card else own[pages] {
     let card = bus.open::[Registers](w, found, region: 0) else fail memory;
     defer else w.join(card.close());
     prepare(&card) else fail memory;
@@ -69,7 +69,7 @@ pub fn Card.read(self: &mut Card, number: u31, target: &out [512]u8) else Failed
     shared.copy_in(&self.memory.as_layout::[Sector]().bytes, target);
 }
 
-pub fn Card.close(self: Card, w: &mut own[boot.window]) -> own[pages] else Quarantined
+@ends pub fn Card.close(self: Card, w: &mut own[boot.window]) -> own[pages] else Quarantined
     uses wait confirmation
 {
     defer w.join(self.registers.close());
