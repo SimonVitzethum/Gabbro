@@ -28,11 +28,13 @@ section
 variable {x y : Execution} {c : Ctx} {D : List (Nat × Ev)} {code : Code} {hw : Hw} {outside device : Ctx → Bool}
   {clearance dom0 : Ctx → Nat} {t0 : Ctx → TCtl} {img ua0 : Nat → Nat}
 
-/-- An execution of B that goes on with ticks and touches of a started context, following its code, is one of B. -/
-theorem ExecutionOfFrom.later (h : ExecutionOfFrom code hw outside device clearance dom0 t0 img ua0 x)
-    (L : Later x y) (hwf : y.WellFormed) (hh : y.handoff = canonicalHandoff y.event) (T : Tail x y c D)
-    (hc : outside c = false) (hs : x.StartedThisStart c) (hn : x.NotEnded c) {evs : List (Nat × Ev)}
-    (he : x.EventsOf c evs) (hi : Kept.Inside x c evs) (ht : Thread y code hw c (t0 c) (evs ++ D)) :
+/-- **An execution of B that goes on with such events is one of B**, where the noise is what the hardware admits and the
+    contexts of the program follow their code with the new events. -/
+theorem ExecutionOfFrom.idles (h : ExecutionOfFrom code hw outside device clearance dom0 t0 img ua0 x)
+    (L : Later x y) (hwf : y.WellFormed) (hh : y.handoff = canonicalHandoff y.event)
+    (hnoise : ∀ i cell w, x.size ≤ i → y.event i = some (.noise cell w) → hw.outsideTouches cell = true)
+    (own : ∀ d, (∀ evs, x.EventsOf d evs → y.EventsOf d evs) ∨ outside d = false ∧ ∃ evs, y.EventsOf d evs ∧
+      Thread y code hw d (t0 d) evs ∧ Kept.Inside y d evs) :
     ExecutionOfFrom code hw outside device clearance dom0 t0 img ua0 y := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23,
     h24, h25, h26, h27, h28, _⟩ := h
@@ -41,24 +43,58 @@ theorem ExecutionOfFrom.later (h : ExecutionOfFrom code hw outside device cleara
     by simp only [L.ev]; exact h10, by simp only [L.ev]; exact h11, by simp only [L.ev]; exact h12,
     by simp only [L.ev]; exact h13, by simp only [L.ev]; exact h14, by simp only [L.ev]; exact h15,
     by simp only [L.ev]; exact h16, by simp only [L.ev]; exact h17, by simp only [L.ev]; exact h18,
-    by simp only [L.ev]; exact h19, fun h => L.multiCopy h5.readsFrom (h20 h), by simp only [L.ev]; exact h21,
+    by simp only [L.ev]; exact h19, fun h => L.multiCopy h5.readsFrom (h20 h), fun i cell w he => ?_,
     by simp only [L.ev]; exact h22, by simp only [L.ev]; exact h23, by simp only [L.ev]; exact h24,
     by simp only [L.ev, L.newest]; exact h25, fun i hd e v h => ?_, by simp only [L.ev]; exact h27, fun d => ?_, hh⟩
+  · rcases Nat.lt_or_ge i x.size with hi | hi
+    · exact h21 i cell w ((L.event i hi).symm.trans he)
+    · exact .inl (hnoise i cell w hi he)
   · have h := L.ev.mp h
     rw [L.pending, L.durRegion, L.upTo (Nat.le_of_lt (L.lt h)), L.updateValue, L.seedVal]
     exact h26 i hd e v h
-  · by_cases hd : d = c
-    · subst hd
-      exact ⟨evs ++ D, L.own hwf T he, fun _ => ⟨ht, L.inside_own T hs hn he hi⟩,
-        fun h => absurd (hc.symm.trans h) Bool.false_ne_true⟩
+  · rcases own d with hd | ⟨hc, evs, h30, h31⟩
     · obtain ⟨evs', h30, h31, h32⟩ := h28 d
-      refine ⟨evs', L.others T hd h30, fun h => ?_, fun h p hp => ?_⟩
+      refine ⟨evs', hd _ h30, fun h => ?_, fun h p hp => ?_⟩
       · have h33 := h31 h
         exact ⟨(h33.1.pays fun p hp => L.lt (h30.2.1 p hp).1).1 (L.carries h3), L.inside h30 h33.2⟩
       · have hp' := L.lt (h30.2.1 p hp).1
         simp only [L.ev, L.holds hp', L.staleBefore hp', L.endedBefore, L.liveAt hp', L.readValue, L.startedAt,
           L.heldList, L.createdLabelAt, L.cellsAt, L.durRegion, ne_eq]
         exact h32 h p hp
+    · exact ⟨evs, h30, fun _ => h31, fun h => absurd (hc.symm.trans h) Bool.false_ne_true⟩
+
+/-- An execution of B that goes on with ticks and touches of a started context, following its code, is one of B. -/
+theorem ExecutionOfFrom.later (h : ExecutionOfFrom code hw outside device clearance dom0 t0 img ua0 x)
+    (L : Later x y) (hwf : y.WellFormed) (hh : y.handoff = canonicalHandoff y.event) (T : Tail x y c D)
+    (hc : outside c = false) (hs : x.StartedThisStart c) (hn : x.NotEnded c) {evs : List (Nat × Ev)}
+    (he : x.EventsOf c evs) (hi : Kept.Inside x c evs) (ht : Thread y code hw c (t0 c) (evs ++ D)) :
+    ExecutionOfFrom code hw outside device clearance dom0 t0 img ua0 y := by
+  refine h.idles L hwf hh (fun i cell w h1 h2 => ?_) fun d => ?_
+  · exact absurd (T.new _ ((T.mem i _ h1).mp h2)).2.2 Bool.noConfusion
+  · by_cases hd : d = c
+    · subst hd
+      exact .inr ⟨hc, _, L.own hwf T he, ht, L.inside_own T hs hn he hi⟩
+    · exact .inl fun evs' h30 => L.others T hd h30
+
+/-- **Where the outside shares a timing cell, an execution of B goes on with a change of it.** -/
+theorem ExecutionOfFrom.noisy (h : ExecutionOfFrom code hw outside device clearance dom0 t0 img ua0 x) {cell : Nat}
+    (ho : hw.outsideTouches cell = true) (hc : ∀ i e, x.event i = some e → e.ctx = c → e.ofHw = true) (w : Nat) :
+    ExecutionOfFrom code hw outside device clearance dom0 t0 img ua0 (x.grow c [.noise cell w]) := by
+  have hx := h.2.2.1
+  have hh : x.handoff = canonicalHandoff x.event := by
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hh⟩ := h
+    exact hh
+  have L := grow_later (c := c) (es := [.noise cell w]) hx hh fun e he => by cases List.mem_singleton.mp he; rfl
+  have new : ∀ {i e}, x.size ≤ i → (x.grow c [.noise cell w]).event i = some e → e = .noise cell w := fun hi he =>
+    List.mem_singleton.mp (grow_event_new hi he).1
+  refine h.idles L (noise_wellFormed hx hh hc cell w) rfl (fun i cell' w' h1 h2 => ?_) fun d => .inl fun evs he => ?_
+  · cases new h1 h2; exact ho
+  · refine ⟨fun i e h1 h2 => ?_, fun p hp => ⟨L.old (he.2.1 p hp).1, (he.2.1 p hp).2⟩, he.2.2.imp_of_mem fun hp hq h1 =>
+      (L.hb (L.lt (he.2.1 _ hp).1) (L.lt (he.2.1 _ hq).1)).mpr h1⟩
+    rcases Nat.lt_or_ge i x.size with hi | hi
+    · exact he.1 i e ((L.event i hi).symm.trans h1) h2
+    · cases new hi h1
+      rcases h2 with h2 | h2 | h2 <;> first | exact absurd h2.2 Bool.noConfusion | cases h2
 
 /-- The events a context still owes, without their indices. -/
 def owes (x : Execution) (hw : Hw) (c : Ctx) : Option Pending → List Ev
@@ -168,7 +204,7 @@ theorem ExecutionOfFrom.pays (h : ExecutionOfFrom code hw outside device clearan
   obtain ⟨t₁, -, hp⟩ := (ht.pays hb).2.resolve_left (not_stopped hx he hn)
   obtain ⟨o, ho⟩ : ∃ o, t₁.owed = o := ⟨_, rfl⟩
   have hes := owes_owing (x := x) (hw := hw) (c := c) (o := o)
-  have L := grow_later (c := c) hx hh fun e he => (hes e he).1
+  have L := grow_later (c := c) hx hh fun e he => Ev.aside_of_owing (hes e he).1
   have hwf := grow_wellFormed hx hh hes
   obtain ⟨j, T⟩ := owes_tail L
   have hy := h.later L hwf rfl T hc hs hn he hi (by
@@ -224,6 +260,54 @@ theorem CodeModel.execsB_pays (hx : M.execsB p h x) (hc : (M.decl p).outside c =
   have hr := L.ev.mp hr
   rw [L.recvCount (L.lt hr), L.askCount (L.lt hr)]
   exact h4 hf i d m hr hq
+
+/-- The events of an execution are of finitely many contexts. -/
+theorem fresh_ctx (hx : x.WellFormed) : ∃ c, ∀ i e, x.event i = some e → e.ctx ≠ c := by
+  have : ∀ n, ∃ c, ∀ i e, i < n → x.event i = some e → e.ctx < c := by
+    intro n
+    induction n with
+    | zero => exact ⟨0, fun i _ h => absurd h (Nat.not_lt_zero i)⟩
+    | succ n ih =>
+      obtain ⟨c, h⟩ := ih
+      cases hn : x.event n with
+      | none =>
+        refine ⟨c, fun i e h1 h2 => ?_⟩
+        rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ h1) with h3 | rfl
+        · exact h i e h3 h2
+        · cases hn.symm.trans h2
+      | some d =>
+        refine ⟨max c (d.ctx + 1), fun i e h1 h2 => ?_⟩
+        rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ h1) with h3 | rfl
+        · exact Nat.lt_of_lt_of_le (h i e h3 h2) (Nat.le_max_left _ _)
+        · cases hn.symm.trans h2
+          exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_max_right _ _)
+  obtain ⟨c, h⟩ := this x.size
+  exact ⟨c, fun i e h1 => Nat.ne_of_lt (h i e ((hx.domain i).mp (by rw [h1]; rfl)) h1)⟩
+
+/-- **Where the outside shares a timing cell, every execution of B the goal speaks of goes on inside them with a change
+    of it.** -/
+theorem CodeModel.execsB_noisy (hx : M.execsB p h x) {cell : Nat} (ho : h.outsideTouches cell = true) (w : Nat) :
+    ∃ y, M.execsB p h y ∧ x.Extends y ∧ y.size = x.size + 1 ∧ y.event x.size = some (.noise cell w) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := hx
+  have hw := h1.2.2.1
+  have hh : x.handoff = canonicalHandoff x.event := by
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hh⟩ := h1
+    exact hh
+  obtain ⟨c, hc⟩ := fresh_ctx hw
+  have L := grow_later (c := c) (es := [.noise cell w]) hw hh fun e he => by cases List.mem_singleton.mp he; rfl
+  refine ⟨_, ⟨ExecutionOfFrom.noisy h1 ho (fun i e he hi => absurd hi (hc i e he)) w, L.durRegion.trans h2,
+    by simp only [L.ev]; exact h3, fun hf i d m hr hq => ?_,
+    by simp only [L.ev]; exact h5, by simp only [L.ev]; exact h6, by simp only [L.ev]; exact h7,
+    by simp only [DeviceWord, L.ev]; exact h8, by simp only [L.ev]; exact h9, by simp only [L.ev]; exact h10⟩,
+    ⟨Nat.le_succ _, rfl, L.event, fun i j hi hj => ⟨L.po hi hj, ?_⟩⟩, rfl, ?_⟩
+  · have hr := L.ev.mp hr
+    rw [L.recvCount (L.lt hr), L.askCount (L.lt hr)]
+    exact h4 hf i d m hr hq
+  · rw [hh]
+    exact L.canonical hi hj
+  · show (if x.size < x.size then _ else [Ev.noise cell w][x.size - x.size]?) = _
+    rw [if_neg (Nat.lt_irrefl _), Nat.sub_self]
+    rfl
 
 /-- The same for the executions from any admissible start. -/
 theorem CodeModel.execsBFrom_pays {t0 : Ctx → TCtl} {img ua0 : Nat → Nat} (hx : M.execsBFrom p h t0 img ua0 x)

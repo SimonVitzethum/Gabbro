@@ -53,7 +53,7 @@ theorem After.sw {x y : Execution} (L : After x y) (hx : x.handoff = canonicalHa
 section
 variable {x : Execution} {c : Ctx} {es : List Ev}
 
-theorem grow_after (hx : x.WellFormed) (hes : ∀ e ∈ es, e.owing = true) : After x (x.grow c es) where
+theorem grow_after (hx : x.WellFormed) (hes : ∀ e ∈ es, e.aside = true) : After x (x.grow c es) where
   img0 := rfl
   ua0 := rfl
   domain0 := rfl
@@ -112,7 +112,7 @@ theorem grow_po_old {a b : Nat} (hab : a < b) (hb : b < x.size) : (x.grow c es).
     refine Or.inr ⟨(old_not_new ha).1, (old_not_new hb).1, ?_⟩
     rwa [(old_not_new ha).2.1, (old_not_new hb).2.1]
 
-theorem hb_back (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event) (hes : ∀ e ∈ es, e.owing = true)
+theorem hb_back (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event) (hes : ∀ e ∈ es, e.aside = true)
     {i j : Nat} (h : Hb (x.grow c es) i j) : ¬ x.New es j → ¬ x.New es i ∧ Hb x (x.back es i) (x.back es j) := by
   induction h with
   | po h =>
@@ -135,7 +135,7 @@ theorem hb_back (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event) 
       obtain ⟨h3, h4⟩ := ih1 h1
       exact ⟨h3, .trans h4 h2⟩
 
-theorem hb_ahead (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event) (hes : ∀ e ∈ es, e.owing = true)
+theorem hb_ahead (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event) (hes : ∀ e ∈ es, e.aside = true)
     {i j : Nat} (h : Hb x i j) : Hb (x.grow c es) (x.ahead es i) (x.ahead es j) := by
   induction h with
   | @po i j h =>
@@ -157,7 +157,7 @@ theorem grow_forward (hx : x.WellFormed) {i j : Nat} (h : Hb (x.grow c es) i j) 
   | sw h => exact (h.forth (grow_po_forward hx) rfl).1
   | trans _ _ ih1 ih2 => exact Nat.lt_trans ih1 ih2
 
-theorem grow_at (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event) (hes : ∀ e ∈ es, e.owing = true)
+theorem grow_at (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event) (hes : ∀ e ∈ es, e.aside = true)
     (j : Nat) : At x (x.grow c es) j (x.ahead es j) where
   same h := if_pos h
   past h := by rw [Execution.ahead, if_neg (Nat.not_lt.mpr h)]; exact Nat.le_add_right_of_le h
@@ -181,7 +181,7 @@ theorem grow_at (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event) 
       rw [back_ahead, (old_not_new hi).2.1]; exact h
 
 /-- The longer execution goes on after the shorter one. -/
-theorem grow_later (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event) (hes : ∀ e ∈ es, e.owing = true) :
+theorem grow_later (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event) (hes : ∀ e ∈ es, e.aside = true) :
     Later x (x.grow c es) where
   toAfter := grow_after hx hes
   late j := ⟨_, grow_at hx hh hes j⟩
@@ -218,21 +218,15 @@ theorem canonical_shape {ev : Nat → Option Ev} {i j : Nat} (h : canonicalHando
 theorem owing_hw {e : Ev} (h : e.owing = true) : e.ofHw = false := by
   cases e <;> first | rfl | (cases h; done)
 
-/-- Ticks and touches of `c` added at the end leave the execution well formed. -/
-theorem grow_wellFormed (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event)
-    (hes : ∀ e ∈ es, e.owing = true ∧ e.ctx = c) : (x.grow c es).WellFormed := by
+/-- Ticks, touches and noise added at the end leave the execution well formed, where the ones a context did are
+    of `c` and only events of `c` stand before a new one in the order. -/
+theorem grow_wellFormed_of (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event)
+    (hes : ∀ e ∈ es, e.aside = true ∧ (e.ofHw = false → e.ctx = c))
+    (mine : ∀ {i j e1 e2}, x.New es j → i < j →
+      (x.size ≤ i ∨ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false) → (x.grow c es).event i = some e1 →
+      (x.grow c es).event j = some e2 →
+      e1.ctx = e2.ctx ∧ e1.ofHw = false ∧ e2.ofHw = false) : (x.grow c es).WellFormed := by
   have L := grow_later (c := c) hx hh fun e he => (hes e he).1
-  have mine : ∀ {k e}, (x.grow c es).event k = some e →
-      (x.size ≤ k ∨ ∃ e, x.event k = some e ∧ e.ctx = c ∧ e.ofHw = false) → e.ctx = c ∧ e.ofHw = false := by
-    intro k e hk h
-    by_cases h1 : k < x.size
-    · rcases h with h | ⟨e', h2, h3⟩
-      · exact absurd h1 (Nat.not_lt.mpr h)
-      · rw [L.event k h1, h2] at hk
-        cases hk
-        exact h3
-    · have h2 := hes e (grow_event_new (Nat.le_of_not_lt h1) hk).1
-      exact ⟨h2.2, owing_hw h2.1⟩
   have old : ∀ {i j}, ¬ x.New es i → ¬ x.New es j → x.po (x.back es i) (x.back es j) → ∀ {e1 e2},
       (x.grow c es).event i = some e1 → (x.grow c es).event j = some e2 →
       x.po i j ∧ x.event i = some e1 ∧ x.event j = some e2 := by
@@ -256,8 +250,8 @@ theorem grow_wellFormed (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x
         omega
       · intro h
         exact ⟨_, List.getElem?_eq_getElem (by omega)⟩
-  · rcases h with ⟨h, _, h3⟩ | ⟨h3, h4, h5⟩
-    · rw [(mine h1 h3).1, (mine h2 (Or.inl h.1)).1]
+  · rcases h with ⟨h, h4, h3⟩ | ⟨h3, h4, h5⟩
+    · exact (mine h h4 h3 h1 h2).1
     · obtain ⟨h6, h7, h8⟩ := old h3 h4 h5 h1 h2
       exact hx.poSameCtx _ _ _ _ h6 h7 h8
   · rcases h with ⟨_, h, _⟩ | ⟨_, _, h⟩
@@ -279,25 +273,25 @@ theorem grow_wellFormed (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x
       · exact absurd h6 h3
       · exact Or.inr ⟨h6, h4, hx.poTrans _ _ _ h8 h5⟩
   · have side : ∀ {i j e1 e2}, (x.grow c es).event i = some e1 → (x.grow c es).event j = some e2 → e1.ctx = e2.ctx →
-        e1.ofHw = false → i < j → x.size ≤ j → (x.grow c es).po i j := by
-      intro i j e1 e2 h1 h2 hc hp hij hj
+        e1.ofHw = false → e2.ofHw = false → i < j → x.size ≤ j → (x.grow c es).po i j := by
+      intro i j e1 e2 h1 h2 hc hp hp' hij hj
       have h3 := grow_event_new hj h2
       refine Or.inl ⟨h3.2, hij, ?_⟩
       by_cases hi : i < x.size
       · rw [L.event i hi] at h1
-        exact Or.inr ⟨e1, h1, hc.trans (hes e2 h3.1).2, hp⟩
+        exact Or.inr ⟨e1, h1, hc.trans ((hes e2 h3.1).2 hp'), hp⟩
       · exact Or.inl (Nat.le_of_not_lt hi)
     by_cases hj : j < x.size
     · by_cases hi : i < x.size
       · rw [L.event i hi] at h1
         rw [L.event j hj] at h2
         exact (hx.poTotal i j e1 e2 hne h1 h2 hc hp1 hp2).imp (L.po hi hj).mpr (L.po hj hi).mpr
-      · exact Or.inr (side h2 h1 hc.symm hp2 (by omega) (Nat.le_of_not_lt hi))
+      · exact Or.inr (side h2 h1 hc.symm hp2 hp1 (by omega) (Nat.le_of_not_lt hi))
     · rcases Nat.lt_or_gt_of_ne hne with h | h
-      · exact Or.inl (side h1 h2 hc hp1 h (Nat.le_of_not_lt hj))
-      · exact Or.inr (side h2 h1 hc.symm hp2 h (by omega))
-  · rcases h with ⟨h, _, h3⟩ | ⟨h3, h4, h5⟩
-    · exact ⟨(mine h1 h3).2, (mine h2 (Or.inl h.1)).2⟩
+      · exact Or.inl (side h1 h2 hc hp1 hp2 h (Nat.le_of_not_lt hj))
+      · exact Or.inr (side h2 h1 hc.symm hp2 hp1 h (by omega))
+  · rcases h with ⟨h, h4, h3⟩ | ⟨h3, h4, h5⟩
+    · exact (mine h h4 h3 h1 h2).2
     · obtain ⟨h6, h7, h8⟩ := old h3 h4 h5 h1 h2
       exact hx.poProgram _ _ _ _ h6 h7 h8
   · rw [L.ev, L.ev] at hk
@@ -317,6 +311,34 @@ theorem grow_wellFormed (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x
       constructor
       · split at h1 <;> omega
       · split at h2 <;> omega
+
+/-- Ticks and touches of `c` added at the end leave the execution well formed. -/
+theorem grow_wellFormed (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event)
+    (hes : ∀ e ∈ es, e.owing = true ∧ e.ctx = c) : (x.grow c es).WellFormed := by
+  have hi : ∀ e ∈ es, e.aside = true := fun e he => Ev.aside_of_owing (hes e he).1
+  have mine : ∀ {k e}, (x.grow c es).event k = some e →
+      (x.size ≤ k ∨ ∃ e, x.event k = some e ∧ e.ctx = c ∧ e.ofHw = false) → e.ctx = c ∧ e.ofHw = false := by
+    intro k e hk h
+    by_cases h1 : k < x.size
+    · rcases h with h | ⟨e', h2, h3⟩
+      · exact absurd h1 (Nat.not_lt.mpr h)
+      · rw [(grow_later (c := c) hx hh hi).event k h1, h2] at hk
+        cases hk
+        exact h3
+    · have h2 := hes e (grow_event_new (Nat.le_of_not_lt h1) hk).1
+      exact ⟨h2.2, owing_hw h2.1⟩
+  exact grow_wellFormed_of hx hh (fun e he => ⟨hi e he, fun _ => (hes e he).2⟩) fun h1 _ h3 h4 h5 =>
+    ⟨(mine h4 h3).1.trans (mine h5 (.inl h1.1)).1.symm, (mine h4 h3).2, (mine h5 (.inl h1.1)).2⟩
+
+/-- A change of a timing cell from outside added at the end leaves the execution well formed. -/
+theorem noise_wellFormed (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event)
+    (hc : ∀ i e, x.event i = some e → e.ctx = c → e.ofHw = true) (cell w : Nat) :
+    (x.grow c [.noise cell w]).WellFormed :=
+  grow_wellFormed_of hx hh (fun e he => by cases List.mem_singleton.mp he; exact ⟨rfl, fun h => by cases h⟩)
+    fun h1 h2 h3 _ _ => by
+      rcases h3 with h3 | ⟨e, h3, h4, h5⟩
+      · exact absurd h1.2 (by simp only [List.length_singleton]; omega)
+      · exact absurd ((hc _ e h3 h4).symm.trans h5) Bool.noConfusion
 
 end
 

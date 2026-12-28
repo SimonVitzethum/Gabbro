@@ -22,7 +22,7 @@ structure Since (code : Code) (decl : Decl) (hw : Hw) (a₀ : CSys) (X : Ctx →
   shown : aExchangesAll (emitted CEv.emit es) = E
   marks : ∀ c, aMarksOf (emitted CEv.emit es) c = K c
   sound : ∀ x ∈ emitted CEv.emit es, isFault x = false
-  clean : ∀ e ∈ es, isGlitch e = false
+  clean : ∀ e ∈ es, isAlien e = false
   asked : ∀ c q, asksOpen (emitted CEv.emit es) c q = (asksOf (X c)).count q
   took : ∀ c q, q ∉ Lang.M0a.answered [] (X c) → answersIn E c q = 0
 

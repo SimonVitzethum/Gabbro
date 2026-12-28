@@ -27,11 +27,10 @@ def isFault : Step → Bool
   | .clause _ b => !b
   | _ => false
 
-/-- A fault of a register, or a handle an outside party passes on. -/
-def isGlitch : Option CEv → Bool
-  | some (.glitch ..) | some (.glitchPc ..) => true
-  | some (.env (.grant ..)) | some (.env (.share ..)) => true
-  | _ => false
+/-- A step that is neither one of a context of the program nor an answer nor a crash. -/
+def isAlien : Option CEv → Bool
+  | some (.act ..) | some (.env (.recv ..)) | some (.env .crash) | some (.env .crashWarm) => false
+  | _ => true
 
 /-- The steps show the deeds. -/
 structure Says (r : Ref.Run) (l : List (Option Deed)) : Prop where
@@ -62,7 +61,7 @@ theorem Says.append (h : Says r l) (h' : Says r' l') : Says (r ++ r') (l ++ l') 
 /-- The run of A shows the deeds. -/
 structure Voice (es : List (Option CEv)) (l : List (Option Deed)) : Prop where
   shows : Says (emitted CEv.emit es) l
-  sound : ∀ e ∈ es, isGlitch e = false
+  sound : ∀ e ∈ es, isAlien e = false
 
 theorem Voice.nil : Voice [] [] :=
   ⟨by rw [show emitted CEv.emit [] = [] from List.flatMap_nil]; exact Says.nil, fun _ h => absurd h List.not_mem_nil⟩
@@ -116,7 +115,7 @@ theorem voice_act {x : Option Step} {v : Bool} {d cell w : Nat} {rd : Bool}
   rw [List.append_nil]
   exact h2
 
-theorem voice_env {x : Step} (h : Says [x] l) (h' : isGlitch (some (.env x)) = false := by rfl) :
+theorem voice_env {x : Step} (h : Says [x] l) (h' : isAlien (some (.env x)) = false := by rfl) :
     Voice [some (.env x)] l :=
   ⟨h, fun e he => by rw [List.mem_singleton.mp he]; exact h'⟩
 

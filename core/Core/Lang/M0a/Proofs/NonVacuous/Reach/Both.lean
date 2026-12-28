@@ -7,8 +7,8 @@ public import Core.Lang.M0a.Proofs.Live.OnA
 public import Core.Lang.M0a.Proofs.Live.Crew.Ends
 
 /-
-  Runs of accepted texts on both machines: a run of A by the text's own steps and by answers, read event by event, is one
-  the goal speaks of on B.
+  Runs of accepted texts on both machines: a run of A by the text's own steps and by answers, read event by event, is
+  one the goal speaks of on B.
 -/
 
 @[expose] public section
@@ -77,7 +77,8 @@ theorem asked_reads {p : Prog} {h : Hw} (hp : p.Ok) (hs : Selected p.text h) (hd
       m.payload < 2 ^ 64) _ _ _ (fun _ h => absurd h List.not_mem_nil)
       (fun st hst s evs c m h => have h5 := acts_heed hT hp.headed.random H hacts st hst s evs c m h; ⟨h5.1, h5.2.1⟩) _
       (List.mem_of_getElem? he) c m rfl, fun i e he =>
-    readRun_all (P := fun e => (∃ c m, e = .recv c m) ∨ (Decl.ofText p.text).outside e.ctx = false ∧ ∀ l v, e ≠ .fault l v)
+    readRun_all (P := fun e => (∃ c m, e = .recv c m) ∨ (Decl.ofText p.text).outside e.ctx = false ∧
+        ∀ l v, e ≠ .fault l v)
       _ _ _ (fun _ h => absurd h List.not_mem_nil) (asked_inside hT H hq) e (List.mem_of_getElem? he)⟩
 
 /-- An execution of a text's code in which nothing comes from outside but answers is one of the goal's. -/
@@ -85,7 +86,8 @@ theorem quiet_execB (M : CodeModel) {p : String} {h : Hw} {x : Execution} (hr : 
     (h1 : ExecutionOf (M.code p) h (M.decl p).outside (M.decl p).device (M.decl p).clearance (M.initDom p) x)
     (hn : x.durRegion = durableOfText p)
     (h2 : ∀ i c m, x.event i = some (.recv c m) → m.label = labelOfText p m.qid ∧ m.payload < 2 ^ 64)
-    (h3 : ∀ i e, x.event i = some e → (∃ c m, e = .recv c m) ∨ (M.decl p).outside e.ctx = false ∧ ∀ l v, e ≠ .fault l v) :
+    (h3 : ∀ i e, x.event i = some e → (∃ c m, e = .recv c m) ∨
+      (M.decl p).outside e.ctx = false ∧ ∀ l v, e ≠ .fault l v) :
     M.execsB p h x := by
   have own : ∀ {i e}, x.event i = some e → (∀ c m, e ≠ .recv c m) → (M.decl p).outside e.ctx = true → False :=
     fun he hne ho => by
@@ -123,8 +125,9 @@ theorem asked_execB {p : String} {h : Hw} (ha : stage.accepts p) (hr : stage.row
 
 /-- **Every accepted text has a run by its own steps in which its first context comes to its end.** -/
 theorem ending_run {p : String} {h : Hw} (ha : stage.accepts p) (hr : stage.rowsHold p h) :
-    ∃ es w sh v d cell x rd u, ReachesBy (stage.step p h) (stage.init p) (es ++ [some (.act 0 (some (.endCtx 0 sh)) v d cell
-      x rd)]) u ∧ stage.step p h w (some (.act 0 (some (.endCtx 0 sh)) v d cell x rd)) u ∧
+    ∃ es w sh v d cell x rd u, ReachesBy (stage.step p h) (stage.init p)
+        (es ++ [some (.act 0 (some (.endCtx 0 sh)) v d cell x rd)]) u ∧
+      stage.step p h w (some (.act 0 (some (.endCtx 0 sh)) v d cell x rd)) u ∧
       ReachesBy (stage.step p h) (stage.init p) es w ∧
       ∀ o ∈ es ++ [some (.act 0 (some (.endCtx 0 sh)) v d cell x rd)], CEv.Asked o := by
   obtain ⟨p, hp, rfl, hs, hc, h0⟩ := starts_init stage (fun _ => rfl) (fun _ => rfl) ha hr

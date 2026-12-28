@@ -27,11 +27,13 @@ structure CalmHw (h : Hw) : Prop where
   bound : 0 < h.fairBound
   dma : h.dmaCoherent = true
   fresh : h.freshRandom = true
+  page : h.pageWords = 512
+  stable : h.stableHw = true
 
 /-- **Calm hardware admits the rows of every accepted text.** -/
 theorem accepted_calm {p : String} (h : stage.accepts p) : ∃ hw, stage.rowsHold p hw ∧ CalmHw hw := by
   obtain ⟨h', hc⟩ := Hw.CryptoOk_erfuellbar
-  exact ⟨_, rowsHold_good hc stage p (accepted_kept h), rfl, rfl, rfl, rfl, Nat.one_pos, rfl, rfl⟩
+  exact ⟨_, rowsHold_good hc stage p (accepted_kept h), rfl, rfl, rfl, rfl, Nat.one_pos, rfl, rfl, rfl, rfl⟩
 
 /-- **A fair run of an accepted text on which nothing happens but its own steps.** -/
 theorem open_fairA : ∃ p h state label n c, stage.accepts p ∧ stage.rowsHold p h ∧ h.faults = false ∧
