@@ -33,6 +33,7 @@ public import Core.Trusted.Proofs.Satisfied.Raise.Stray
 public import Core.Trusted.Proofs.Memory.Litmus.ForbidB
 public import Core.Trusted.Proofs.Memory.Litmus.ScB
 public import Core.Trusted.Proofs.Memory.Litmus.Build
+public import Core.Trusted.Proofs.Memory.Litmus.Crossed
 public import Core.Trusted.Proofs.Memory.Litmus.AllowB
 public import Core.Trusted.Proofs.Memory.Litmus.ReadersB
 public import Core.Trusted.Proofs.Memory.Litmus.SeqA
