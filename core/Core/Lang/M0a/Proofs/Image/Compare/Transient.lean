@@ -259,6 +259,7 @@ theorem Levelled.transient (L : Levelled hid code Γ) (T : Tame hw) (T' : Tame h
     have hf := L.fit _ _ h1
     have hp := (((ha.put (d := .rax) (b := true) (v := none) (x := q) (fun _ => rfl) nofun).put (d := .rdx) (b := true)
       (v := none) (x := v) (fun _ => rfl) nofun).next)
+    have hp : Alike hid ((Γ t.rip).after hid (.div r)) _ _ := hp.weaken ⟨fun _ h => h, nofun, fun _ _ h => h⟩
     obtain ⟨obs', g1, g2⟩ := ih (hp.weaken (L.next _ _ h1 rfl)) hm
     exact ⟨_, .divFault qs vs q v (ha.rip ▸ h1)
       (by rw [← ha.reg _ hf.1, ← ha.reg _ hf.2.1, ← ha.reg _ hf.2.2]; exact h2) h3 h4 (S.none qs ▸ h5)

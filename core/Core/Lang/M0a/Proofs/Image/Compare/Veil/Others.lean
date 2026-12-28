@@ -174,8 +174,9 @@ theorem Mirror.other (V : Veil img hid Γ) (ho : OsOk c os) (hio : img.io = blin
       · exact g4.reg _ a
       · show word (hw.retAddr (t.rip + 1)) = word (hw.retAddr (t'.rip + 1))
         rw [g2.rip]
-      · show word (hw.rflags t.flags) = word (hw.rflags t'.flags)
-        rw [g4.flags (V.flags _ h4)]
+      · intro a
+        show word (hw.rflags t.flags) = word (hw.rflags t'.flags)
+        rw [g4.flags a]
     · dsimp only
       rw [h.offer, g5]
   | @miss k t h1 h2 h3 h4 h5 =>
@@ -197,7 +198,8 @@ theorem Mirror.other (V : Veil img hid Γ) (ho : OsOk c os) (hio : img.io = blin
       · rfl
       · show word (hw.retAddr (t.rip + 1)) = word (hw.retAddr (t'.rip + 1))
         rw [g2.rip]
-      · show word (hw.rflags t.flags) = word (hw.rflags t'.flags)
-        rw [g4.flags (V.flags _ h3)]
+      · intro a
+        show word (hw.rflags t.flags) = word (hw.rflags t'.flags)
+        rw [g4.flags a]
 
 end Gabbro.Core.S

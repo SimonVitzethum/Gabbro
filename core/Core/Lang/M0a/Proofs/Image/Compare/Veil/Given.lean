@@ -25,19 +25,19 @@ theorem filterMap_same {α β : Type} {l : List α} {f g : α → Option β} (h 
 theorem Both.asks (h : Both img os hw ℓ hid Γ tr tr') {i : Nat} {s s' : SState} {e : SEv} {k : Nat}
     (h1 : tr[i]? = some (s, e)) (h2 : Mirror img ℓ hid Γ s s') (he : e = .intr k ∨ e = .miss k) :
     ∃ t t', s.threads k = some t ∧ s'.threads k = some t' ∧ t.reg .rax = t'.reg .rax ∧
-      (t'.args = t.args ∨ (t.reg .rax = 1 ∧ t'.args.length = t.args.length ∧ ∀ j, j ≠ 2 → t'.args[j]? = t.args[j]?)) ∧
-      t'.flags = t.flags := by
+      (t'.args = t.args ∨ (t.reg .rax = 1 ∧ t'.args.length = t.args.length ∧ ∀ j, j ≠ 2 →
+        t'.args[j]? = t.args[j]?)) := by
   obtain ⟨u, f, hr⟩ := h.steps
   obtain ⟨v, h3, -⟩ := hr.at_ h1
   have h4 := h.known _ (List.mem_of_getElem? h1)
   have key : ∀ t, s.threads k = some t → t.done = false → img.code t.rip = some .syscall →
       ∃ t t', s.threads k = some t ∧ s'.threads k = some t' ∧ t.reg .rax = t'.reg .rax ∧
-      (t'.args = t.args ∨ (t.reg .rax = 1 ∧ t'.args.length = t.args.length ∧ ∀ j, j ≠ 2 → t'.args[j]? = t.args[j]?)) ∧
-      t'.flags = t.flags := by
+      (t'.args = t.args ∨ (t.reg .rax = 1 ∧ t'.args.length = t.args.length ∧ ∀ j, j ≠ 2 →
+        t'.args[j]? = t.args[j]?)) := by
     intro t g1 g2 g3
     obtain ⟨t', g4, g5, g6, g7⟩ := h2.runs g1 g2
     obtain ⟨g8, g9⟩ := Twin.args h.veil g7 (h4 _ _ g1 g2) g3
-    exact ⟨t, t', g1, g4, g8, g9.imp id (fun g => ⟨g.1, g.2.2⟩), (g7.flags (h.veil.flags _ g3)).symm⟩
+    exact ⟨t, t', g1, g4, g8, g9.imp id (fun g => ⟨g.1, g.2.2⟩)⟩
   rcases he with rfl | rfl
   · cases h3 with
     | intr g1 g2 g3 g4 => exact key _ g1 g2 g4
@@ -48,7 +48,7 @@ theorem Both.question (h : Both img os hw ℓ hid Γ tr tr') {i : Nat} {s s' : S
     (h1 : tr[i]? = some (s, e)) (h2 : Mirror img ℓ hid Γ s s') (he : e = .intr k ∨ e = .miss k) :
     ((s'.threads k).bind fun t => img.io.input (t.reg .rax) t.args) =
       (s.threads k).bind fun t => img.io.input (t.reg .rax) t.args := by
-  obtain ⟨t, t', g1, g2, g3, g4, -⟩ := h.asks h1 h2 he
+  obtain ⟨t, t', g1, g2, g3, g4⟩ := h.asks h1 h2 he
   rw [g1, g2, Option.bind_some, Option.bind_some, ← g3]
   rcases g4 with g4 | ⟨g4, -⟩
   · rw [g4]
@@ -177,7 +177,7 @@ theorem Both.inputs (h : Both img os hw ℓ hid Γ tr tr') : inputs img true ℓ
     cases e with
     | call => exact a.elim
     | intr k =>
-      obtain ⟨t, t', g1, g2, g3, g4, -⟩ := h.asks h1 h4 (.inl rfl)
+      obtain ⟨t, t', g1, g2, g3, g4⟩ := h.asks h1 h4 (.inl rfl)
       dsimp only
       rw [g1, g2]
       dsimp only

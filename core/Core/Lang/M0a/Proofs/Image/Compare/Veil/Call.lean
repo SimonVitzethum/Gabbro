@@ -174,8 +174,9 @@ theorem Mirror.call (V : Veil img hid Γ) (ho : OsOk c os) (hio : img.io = blind
           rw [keep, keep, g4.reg _ b1]
         · show word (hw.retAddr (t.rip + 1)) = word (hw.retAddr (t'.rip + 1))
           rw [g2.rip]
-        · show word (hw.rflags t.flags) = word (hw.rflags t'.flags)
-          rw [g4.flags (V.flags _ h3)]
+        · intro b
+          show word (hw.rflags t.flags) = word (hw.rflags t'.flags)
+          rw [g4.flags b]
     have hm := h.behind (hw := hw) (first := first) (k := k) (r := r) (r' := r') g2 e0 (fun m => ?_) hM ?_ hS
       hT ?_ hB ?_
     · refine ⟨_, _, ?_, .call k a2, hm⟩

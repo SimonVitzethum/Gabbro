@@ -66,7 +66,7 @@ theorem ask_veil : Veil (askImage D) (fun _ => true) askLevel := by
   · exact fun _ => rfl
   · exact fun _ _ => rfl
   · intro a h
-    rcases ask_calls h with rfl | rfl <;> rfl
+    rcases ask_calls h with rfl | rfl <;> exact fun _ => rfl
   · intro a h r _
     rcases ask_calls h with rfl | rfl <;> cases r <;> rfl
   · intro a h

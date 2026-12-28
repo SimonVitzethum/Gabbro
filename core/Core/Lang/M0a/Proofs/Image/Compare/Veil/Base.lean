@@ -31,13 +31,13 @@ def Even (img : SImage) (hw : SHw) : Prop :=
   (img.decl.openTiming || hw.doit && (hw.fixedFreq || img.decl.openFrequency) && !hw.valPrefetch) = true
 
 /-- The levels of the code of an image, with what they ask at its system calls: the call and its arguments are public
-    but the word a send passes on, and so are the flags, which the call leaves in a register. -/
+    but the word a send passes on; it leaves the flags in a register. -/
 structure Veil (img : SImage) (hid : Nat → Bool) (Γ : Nat → Level) : Prop where
   levels : Levelled hid img.code Γ
   loaded : ∀ a i, img.code a = some i → (Γ a).wild i = true → ((Γ a).after hid i).Le (Γ (a + 1))
   start : ∀ r, (Γ 0).val r = none
   told : ∀ a e, img.reveals a e = false
-  flags : ∀ a, img.code a = some .syscall → (Γ a).flags = true
+  saved : ∀ a, img.code a = some .syscall → (Γ (a + 1)).pub .r11 = true → (Γ a).flags = true
   args : ∀ a, img.code a = some .syscall → ∀ r ∈ [GReg.rax, .rdi, .rsi, .r10, .r8, .r9], (Γ a).pub r = true
   payload : ∀ a, img.code a = some .syscall → (Γ a).pub .rdx = true ∨ (Γ a).val .rax = some 1
   back : ∀ a, img.code a = some .syscall → ∀ r ∈ [GReg.rax, .rdx, .rcx, .r11], (Γ (a + 1)).val r = none

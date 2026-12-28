@@ -51,7 +51,8 @@ theorem Twin.behind (V : Veil img hid Γ) {t t' u u' : Thread} (h : Alike hid (�
       u.reg r = t.reg r ∧ u'.reg r = t'.reg r)
     (ha : (Γ (t.rip + 1)).pub .rax = true → u.reg .rax = u'.reg .rax)
     (hd : (Γ t.rip).pub .rdx = true → u.reg .rdx = u'.reg .rdx) (h1 : u.reg .rcx = u'.reg .rcx)
-    (h2 : u.reg .r11 = u'.reg .r11) (hr : u.rip = t.rip + 1) (hr' : u'.rip = t'.rip + 1) (hf : u.flags = t.flags)
+    (h2 : (Γ t.rip).flags = true → u.reg .r11 = u'.reg .r11)
+    (hr : u.rip = t.rip + 1) (hr' : u'.rip = t'.rip + 1) (hf : u.flags = t.flags)
     (hf' : u'.flags = t'.flags) (hb : List.Forall₂ (SamePending hid) u.buf u'.buf) :
     Alike hid (Γ u.rip) u u' := by
   have hl := V.levels.next _ _ hc rfl
@@ -65,7 +66,7 @@ theorem Twin.behind (V : Veil img hid Γ) {t t' u u' : Thread} (h : Alike hid (�
     · exact h3.2.trans (hw a5)
     · exact h3.2
   rw [hr]
-  refine ⟨by rw [hr, hr', h.rip], fun r hp => ?_, fun _ => by rw [hf, hf', h.flags (V.flags _ hc)],
+  refine ⟨by rw [hr, hr', h.rip], fun r hp => ?_, fun h3 => by rw [hf, hf', h.flags (hl.flags h3)],
     fun r v hv => ⟨(e1 r v hv).1, (e2 r v hv).1⟩, hb⟩
   by_cases a1 : r = .rax
   · subst a1; exact ha hp
@@ -74,7 +75,7 @@ theorem Twin.behind (V : Veil img hid Γ) {t t' u u' : Thread} (h : Alike hid (�
   by_cases a3 : r = .rcx
   · subst a3; exact h1
   by_cases a4 : r = .r11
-  · subst a4; exact h2
+  · subst a4; exact h2 (V.saved _ hc hp)
   have h3 := h.reg r (hl.pub _ hp)
   rcases hu r a1 a2 a3 a4 with h4 | h4 <;> rw [h4.1, h4.2, h3]
 

@@ -148,15 +148,16 @@ theorem Alike.goto (h : Alike hid A t t') (k : Nat) : Alike hid A { t with rip :
 theorem Alike.next (h : Alike hid A t t') : Alike hid A t.next t'.next :=
   ⟨congrArg (· + 1) h.rip, h.reg, h.flags, h.val, h.buf⟩
 
-/-- What is known after an instruction, if it goes to the next line. -/
+/-- What is known after an instruction, if it goes to the next line. Arithmetic leaves some of the flags open, so after
+    it none is relied on. -/
 def Level.after (hid : Nat → Bool) (A : Level) : SInstr → Level
   | .movRI d imm => A.put d true (some (word imm))
   | .movRR d s => A.put d (A.pub s) none
   | .load d o => A.put d ((A.place o).all fun a => (List.range 8).all fun k => !hid (a + k)) none
-  | .alu _ d s => { A.put d (A.pub d && A.pub s) none with flags := A.pub d && A.pub s }
+  | .alu _ d s => { A.put d (A.pub d && A.pub s) none with flags := false }
   | .setcc d _ => A.put d (A.pub d && A.flags) none
   | .cmp a b => { A with flags := A.pub a && A.pub b }
-  | .div _ => (A.put .rax true none).put .rdx true none
+  | .div _ => { (A.put .rax true none).put .rdx true none with flags := false }
   | _ => A
 
 /-- What an instruction needs before it. -/
@@ -251,9 +252,7 @@ theorem Alike.exec (h : Alike hid A t t') (hm : SameMem hid m m') {hw : SHw} {st
       exact h7
   | alu o d s f =>
     refine ⟨_, _, .alu o d s f, (h.put (b := A.pub d && A.pub s) (v := none) (fun hb => ?_) nofun).next.flagged
-      fun hb => ?_, hm, ?_⟩
-    · obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.mp hb
-      rw [h.reg d h1, h.reg s h2]
+      (b := false) nofun, hm, ?_⟩
     · obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.mp hb
       rw [h.reg d h1, h.reg s h2]
     · cases o <;> simp only [SInstr.undef, Thread.free, aluFlags, logicFlags]
@@ -264,7 +263,7 @@ theorem Alike.exec (h : Alike hid A t t') (hm : SameMem hid m m') {hw : SHw} {st
     refine ⟨_, _, .div s f h0 h9, ?_, hm, by simp only [SInstr.undef, Thread.free]⟩
     rw [h.reg _ h1, h.reg _ h2, h.reg _ h3]
     exact ((h.put (b := true) (v := none) (fun _ => rfl) nofun).put (b := true) (v := none) (fun _ => rfl)
-      nofun).next.flagged (b := A.flags) fun _ => rfl
+      nofun).next.flagged (b := false) nofun
   | cmp a b =>
     refine ⟨_, _, .cmp a b, h.next.flagged fun hb => ?_, hm, by simp only [SInstr.undef]⟩
     obtain ⟨h1, h2⟩ := Bool.and_eq_true_iff.mp hb

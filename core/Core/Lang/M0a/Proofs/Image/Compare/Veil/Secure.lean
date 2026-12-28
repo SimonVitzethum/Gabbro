@@ -41,7 +41,7 @@ theorem Both.micro (h : Both img os hw ℓ hid Γ tr tr') (i time : Nat) :
       ((s'.threads k).elim [] fun t => [F (t.reg .rax) t.args]) =
         (s.threads k).elim [] fun t => [F (t.reg .rax) t.args] := by
     intro k he F hF
-    obtain ⟨t, t', g1, g2, g3, g4, -⟩ := h.asks h1 h3 he
+    obtain ⟨t, t', g1, g2, g3, g4⟩ := h.asks h1 h3 he
     rw [g1, g2]
     show [F _ _] = [F _ _]
     rw [← g3, hF _ _ _ g4]
