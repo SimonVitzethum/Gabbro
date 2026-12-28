@@ -122,6 +122,7 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Tidy.Runs
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Events
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Both
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Store
+public import Core.Lang.M0a.Proofs.NonVacuous.Reach.After
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.Varied
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.OldB
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.Overlaid
