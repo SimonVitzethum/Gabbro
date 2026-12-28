@@ -72,7 +72,8 @@ theorem Mirror.behind {s s' : SState} (h : Mirror img ℓ hid Γ s s') {k r r' :
           simp only [h.threads.isSome]
         by_cases h6 : (s'.threads j).isNone ∧ ∀ j', j' < j → (s'.threads j').isSome
         · rw [if_pos h6, if_pos (h5 ▸ h6)]
-          refine .some ⟨rfl, rfl, rfl, by rw [h2], .nil, fun _ => ⟨rfl, fun q h7 => ?_, fun h7 => ?_, fun q v h7 => ?_, .nil⟩⟩
+          refine .some ⟨rfl, rfl, rfl, by rw [h2], .nil, fun _ =>
+            ⟨rfl, fun q h7 => ?_, fun h7 => ?_, fun q v h7 => ?_, .nil⟩⟩
           · cases (h4 q).2 h7
             rfl
           · exact (Bool.false_ne_true (h3.symm.trans h7)).elim
@@ -89,10 +90,12 @@ theorem Mirror.behind {s s' : SState} (h : Mirror img ℓ hid Γ s s') {k r r' :
       · exact SamePending.applyAll ht.buf h.mem _ _ _ _
       · exact h.mem
     show SameMem hid (match os.maps (t.reg .rax) t.args r with
-        | some (a, len) => fun x => if a ≤ x ∧ x < a + len ∧ os.persistent x = false ∧ os.zeroesMaps = true then 0 else _
+        | some (a, len) => fun x =>
+          if a ≤ x ∧ x < a + len ∧ os.persistent x = false ∧ os.zeroesMaps = true then 0 else _
         | none => _)
       (match os.maps (t'.reg .rax) t'.args r' with
-        | some (a, len) => fun x => if a ≤ x ∧ x < a + len ∧ os.persistent x = false ∧ os.zeroesMaps = true then 0 else _
+        | some (a, len) => fun x =>
+          if a ≤ x ∧ x < a + len ∧ os.persistent x = false ∧ os.zeroesMaps = true then 0 else _
         | none => _)
     rw [show os.maps (t'.reg .rax) t'.args r' = os.maps (t.reg .rax) t.args r from by rw [e0, hR]]
     split

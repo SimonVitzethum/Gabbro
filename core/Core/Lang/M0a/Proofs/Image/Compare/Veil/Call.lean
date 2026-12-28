@@ -176,7 +176,8 @@ theorem Mirror.call (V : Veil img hid Γ) (ho : OsOk c os) (hio : img.io = blind
           rw [g2.rip]
         · show word (hw.rflags t.flags) = word (hw.rflags t'.flags)
           rw [g4.flags (V.flags _ h3)]
-    have hm := h.behind (hw := hw) (first := first) (k := k) (r := r) (r' := r') g2 e0 (fun m => ?_) hM ?_ hS hT ?_ hB ?_
+    have hm := h.behind (hw := hw) (first := first) (k := k) (r := r) (r' := r') g2 e0 (fun m => ?_) hM ?_ hS
+      hT ?_ hB ?_
     · refine ⟨_, _, ?_, .call k a2, hm⟩
       rw [← e0]
       refine .call g1 g3 (g2.rip ▸ h3) ?_ ?_ (fun n a => ?_) ?_ a1 nofun (e0.symm ▸ a3) (h.stopping ▸ h11) ?_

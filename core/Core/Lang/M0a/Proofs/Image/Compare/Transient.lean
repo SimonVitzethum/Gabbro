@@ -90,7 +90,8 @@ theorem Exec.fixed {i : SInstr} {u : Thread} {n : Bytes} (h : Exec hw start m t 
     ∃ u', Exec { hw with freeTold := fun _ _ => false } start m t i u' n ∧ i.undef u'.free = i.undef u.free := by
   cases h with
   | setcc d cc v h1 h2 =>
-    exact ⟨_, .setcc d cc (if cc.holds t.flags then 1 else 0) (by split <;> decide) fun _ => rfl, by simp only [SInstr.undef]⟩
+    exact ⟨_, .setcc d cc (if cc.holds t.flags then 1 else 0) (by split <;> decide) fun _ => rfl,
+      by simp only [SInstr.undef]⟩
   | movRI d imm => exact ⟨_, .movRI d imm, by simp only [SInstr.undef]⟩
   | movRR d s => exact ⟨_, .movRR d s, by simp only [SInstr.undef]⟩
   | load d o => exact ⟨_, .load d o, by simp only [SInstr.undef]⟩
@@ -195,7 +196,8 @@ theorem Levelled.transient (L : Levelled hid code Γ) (T : Tame hw) (T' : Tame h
         cases h5
         cases barrier_silent T hb h7
         exact ⟨_, .exec h1' h2 h3' h4 (.load d o) (by simp only [SInstr.undef])
-          (barrier_stops T' (show code (t'.rip + 1) = _ by rw [← ha.rip]; exact hb) sc), told2_app (ha.micro hf).symm rfl⟩
+          (barrier_stops T' (show code (t'.rip + 1) = _ by rw [← ha.rip]; exact hb) sc),
+          told2_app (ha.micro hf).symm rfl⟩
       | _ => cases hw₀
     | false =>
       obtain ⟨u', n', g1, g2, g3, g4⟩ := ha.exec hm hf (fun h => (Bool.false_ne_true (hw₀.symm.trans h)).elim) rfl h5
@@ -259,7 +261,8 @@ theorem Levelled.transient (L : Levelled hid code Γ) (T : Tame hw) (T' : Tame h
       (v := none) (x := v) (fun _ => rfl) nofun).next)
     obtain ⟨obs', g1, g2⟩ := ih (hp.weaken (L.next _ _ h1 rfl)) hm
     exact ⟨_, .divFault qs vs q v (ha.rip ▸ h1)
-      (by rw [← ha.reg _ hf.1, ← ha.reg _ hf.2.1, ← ha.reg _ hf.2.2]; exact h2) h3 h4 (S.none qs ▸ h5) (S.none vs ▸ h6) g1,
+      (by rw [← ha.reg _ hf.1, ← ha.reg _ hf.2.1, ← ha.reg _ hf.2.2]; exact h2) h3 h4 (S.none qs ▸ h5)
+      (S.none vs ▸ h6) g1,
       told2_app (ha.micro hf).symm g2⟩
   | pastCall h1 _ ih =>
     intro t' m' ha hm

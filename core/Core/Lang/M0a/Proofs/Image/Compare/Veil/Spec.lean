@@ -14,8 +14,8 @@ namespace Gabbro.Core.S
 
 variable {hid : Nat → Bool} {img : SImage} {Γ : Nat → Level} {os : Os} {hw : SHw} {c : OsContract} {ℓ : Nat}
 
-theorem forall₂_at {α β : Type} {R : α → β → Prop} {l : List α} {l' : List β} (h : List.Forall₂ R l l') {i : Nat} {a : α}
-    (ha : l[i]? = some a) : ∃ b, l'[i]? = some b ∧ R a b := by
+theorem forall₂_at {α β : Type} {R : α → β → Prop} {l : List α} {l' : List β} (h : List.Forall₂ R l l') {i : Nat}
+    {a : α} (ha : l[i]? = some a) : ∃ b, l'[i]? = some b ∧ R a b := by
   induction h generalizing i with
   | nil => cases ha
   | cons h1 _ ih =>
@@ -105,7 +105,8 @@ theorem Quiet.source (hq : Quiet hw) {s s' : SState} (h : Twins hid Γ s.threads
 
 theorem lastQuot_told {obs obs' : List (Nat × Nat × Nat)} (h : obs'.filter told2 = obs.filter told2) :
     lastQuot obs' = lastQuot obs := by
-  have h1 : ∀ l : List (Nat × Nat × Nat), l.filter (fun o => o.1 == 1 && o.2.2 != 0 && decide (o.2.1 / o.2.2 < wordMod)) =
+  have h1 : ∀ l : List (Nat × Nat × Nat),
+      l.filter (fun o => o.1 == 1 && o.2.2 != 0 && decide (o.2.1 / o.2.2 < wordMod)) =
       (l.filter told2).filter (fun o => o.1 == 1 && o.2.2 != 0 && decide (o.2.1 / o.2.2 < wordMod)) := by
     intro l
     rw [List.filter_filter]
