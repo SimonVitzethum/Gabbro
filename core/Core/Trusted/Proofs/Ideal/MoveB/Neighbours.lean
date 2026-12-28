@@ -153,10 +153,6 @@ namespace Exchanged
 
 variable {x y : Execution} {f : Nat → Nat} {m o : Nat} {c : Ctx}
 
-/-- A crash before the exchange is no neighbour. -/
-theorem crash_place (K : Exchanged x y f m o c) {k : Nat} (h : Fell x k) : k ≠ m ∧ k ≠ o :=
-  ⟨(K.level.fell h).2, fun h1 => h.elim (fun h => K.noCrash.1 (h1 ▸ h)) fun h => K.noCrash.2 (h1 ▸ h)⟩
-
 theorem contextAct (K : Exchanged x y f m o c) (P : Passing x m o) (hs : StartsOnce x) {code : Code} {hw : Hw}
     {t : TCtl} {d : Ctx} {evs : List (Nat × Ev)} (ht : ∀ r, t.msg r = none) (he : x.EventsOf d evs)
     (H : ContextAct x code hw t d evs) : ContextAct y code hw t d (evs.map (moved f)) := by

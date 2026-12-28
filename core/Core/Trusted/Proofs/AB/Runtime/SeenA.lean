@@ -58,15 +58,13 @@ theorem isSome_of_lt {evs : List Ev} {i : Nat} (h : i < evs.length) : (evs[i]?).
 
 variable {R evs : List Ev} {dom : Ctx → Nat}
 
-/-- An update the reading finds surviving may still hold at a later event in B. -/
-theorem survives_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
-    (hfwd : ∀ i j, Hb (Execution.ofList R dom dR (ua0 := ua)) i j → i < j) {w j : Nat} {l : Loc} (hj : j = evs.length)
+/-- An update the reading finds surviving may be in the durable contents at every crash after it in B. -/
+theorem mayPersist_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
+    (hfwd : ∀ i j, Hb (Execution.ofList R dom dR (ua0 := ua)) i j → i < j) {w k : Nat} {l : Loc}
+    (hk : (Execution.ofList R dom dR (ua0 := ua)).event k = some .crash ∨
+      (Execution.ofList R dom dR (ua0 := ua)).event k = some .crashWarm) (hk1 : w < k) (hkl : k < evs.length)
     (hs : survivesIn evs l w = true) (hkw : keepsIn dR evs w = false) :
-    (Execution.ofList R dom dR (ua0 := ua)).Survives w l j := by
-  intro k hk hwk hkj
-  have hk1 := hfwd w k hwk
-  have hk2 := hfwd k j hkj
-  have hkl : k < evs.length := by omega
+    (Execution.ofList R dom dR (ua0 := ua)).MayPersist w l k := by
   have hkE : evs[k]? = some .crash ∨ evs[k]? = some .crashWarm := by
     rw [← hpre k hkl]; exact hk
   rcases survivesIn_iff.mp hs with hz | hs
@@ -167,6 +165,13 @@ theorem survives_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
     · have hk0' : R[k0]? = some .crashWarm := hk0
       rw [hk0'] at this
       cases this
+
+/-- An update the reading finds surviving may still hold at a later event in B. -/
+theorem survives_of_in (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)
+    (hfwd : ∀ i j, Hb (Execution.ofList R dom dR (ua0 := ua)) i j → i < j) {w j : Nat} {l : Loc} (hj : j = evs.length)
+    (hs : survivesIn evs l w = true) (hkw : keepsIn dR evs w = false) :
+    (Execution.ofList R dom dR (ua0 := ua)).Survives w l j := fun k hk hwk hkj =>
+  mayPersist_of_in hpre hfwd hk (hfwd w k hwk) (hj ▸ hfwd k j hkj) hs hkw
 
 /-- An update that certainly holds at a later event in B survives in the reading. -/
 theorem survivesIn_of_surely (hpre : ∀ i, i < evs.length → R[i]? = evs[i]?)

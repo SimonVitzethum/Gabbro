@@ -89,7 +89,7 @@ theorem aloneX_runtime (ha : Alone e) : Runtime (aloneX ds e) := by
   have made : ∀ {a b s g o l k p}, ¬ (aloneX ds e).Created a b s g o l k p := by
     rintro a b s g o l k p (⟨_, _, _, _, hc⟩ | ⟨_, _, _, _, _, hc⟩) <;> none_such ha hc
   refine ⟨⟨fun a b s g o l k p hc => absurd hc made, fun a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 h1 => absurd h1
-    made⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    made⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hb; none_such ha hb
   · intro j h e a d i hj h1
     obtain ⟨-, rfl⟩ := alone_at hj
@@ -128,6 +128,7 @@ theorem aloneX_runtime (ha : Alone e) : Runtime (aloneX ds e) := by
       cases ha with
       | access _ _ _ _ h2 => exact absurd h2 h1
     · intro j h e a d w u _ _ _ h1; exact (alone_first h1).elim
+  · rintro k (hk | hk) <;> none_such ha hk
 
 theorem alone_domain (c i : Nat) : (aloneX ds e).DomainAt c i 0 :=
   .inr ⟨fun _ _ _ h => (alone_first (.po h)).elim, .inr ⟨fun _ _ _ _ h => (alone_first h).elim, rfl⟩⟩

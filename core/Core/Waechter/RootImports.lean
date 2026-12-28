@@ -19,6 +19,7 @@ public import Core.Trusted.Proofs.Decl.RoundTripAccess
 public import Core.Trusted.Proofs.AB.Runtime.Seen.ShownIn
 public import Core.Trusted.Proofs.AB.Runtime.Seen.ReadsAtIn
 public import Core.Trusted.Proofs.AB.Runtime.Seen.InLine
+public import Core.Trusted.Proofs.AB.Runtime.Seen.LeavesIn
 public import Core.Trusted.Proofs.AB.Agree.Step.DeviceCells
 public import Core.Trusted.Proofs.Ref.Independent.Runs2b
 public import Core.Trusted.Proofs.Satisfied.Raise.Text
@@ -33,6 +34,8 @@ public import Core.Trusted.Proofs.Satisfied.Raise.Stray
 public import Core.Trusted.Proofs.Memory.Litmus.ForbidB
 public import Core.Trusted.Proofs.Memory.Litmus.ScB
 public import Core.Trusted.Proofs.Memory.Litmus.Build
+public import Core.Trusted.Proofs.Memory.Litmus.Crossed
+public import Core.Trusted.Proofs.Memory.Litmus.Revived
 public import Core.Trusted.Proofs.Memory.Litmus.AllowB
 public import Core.Trusted.Proofs.Memory.Litmus.ReadersB
 public import Core.Trusted.Proofs.Memory.Litmus.SeqA

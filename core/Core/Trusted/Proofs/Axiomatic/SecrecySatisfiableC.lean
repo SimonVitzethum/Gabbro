@@ -229,7 +229,8 @@ theorem executionOf_erfuellbar :
     ofList_wf [] (fun _ => 0) hsw
   have hrun : Runtime (Execution.ofList [] (fun _ => 0)) := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      partsInLine_whole fun j _ _ _ _ hj => (enone j _ hj).elim⟩
+      partsInLine_whole fun j _ _ _ _ hj => (enone j _ hj).elim,
+      fun k hk => (hk.elim (enone k _) (enone k _)).elim⟩
     · constructor
       · intro a b s g o l k p hcr
         rcases hcr with ⟨_, _, _, _, hev⟩ | ⟨_, _, _, _, _, hev⟩ <;> exact (enone a _ hev).elim

@@ -80,6 +80,87 @@ theorem mca (K : Exchanged x y f m o c) (hr : ReadsFromReal x) {outside : Ctx �
     (h : x.MultiCopyAtomic outside) : y.MultiCopyAtomic outside :=
   K.lined hr (P := x.IsScOrOutside outside) (fun k => K.isScOrOutside outside k) h
 
+/-- A crash before the exchange is no neighbour. -/
+theorem crash_place (K : Exchanged x y f m o c) {k : Nat} (h : Fell x k) : k ≠ m ∧ k ≠ o :=
+  ⟨(K.level.fell h).2, fun h1 => h.elim (fun h => K.noCrash.1 (h1 ▸ h)) fun h => K.noCrash.2 (h1 ▸ h)⟩
+
+/-- A crash stands where it stood. -/
+theorem crash_stands (K : Exchanged x y f m o c) {k : Nat} (h : Fell y k) : f k = k ∧ Fell x k := by
+  have h1 := K.level.symm.fell h
+  obtain ⟨h2, h3⟩ := K.crash_place h1.1
+  have h4 := K.else_ (f k) h2 h3
+  rw [K.inv] at h4
+  exact ⟨h4.symm, by rw [h4]; exact h1.1⟩
+
+theorem durableImage (K : Exchanged x y f m o c) {k : Nat} (hk : Fell y k) {img : Nat → Nat}
+    (h : x.DurableImage k img true) : y.DurableImage k img true := by
+  obtain ⟨hs, hx⟩ := K.crash_stands hk
+  have hm := (K.crash_place hx).1
+  intro l
+  have back {u : Nat} (h1 : Hb y u k) (h2 : y.MustPersist u l k) : Hb x (f u) k ∧ x.MustPersist (f u) l k := by
+    have h3 := K.level.symm.mustPersist (by rw [← hs]; exact K.level.fm hm) h2
+    rw [← K.inv u, ← hs] at h1
+    rw [hs] at h3
+    exact ⟨K.hb_bwd h1, h3⟩
+  rcases h l with ⟨u, h1, h2, h3, h4, h5⟩ | ⟨h1, h2⟩
+  · have h6 := (K.level.hb u k hm).mpr h3
+    have h7 := K.mayPersist hm h4
+    rw [hs] at h6 h7
+    refine .inl ⟨f u, K.level.updates h1, K.level.updateValue h2, h6, h7, fun u' g1 g2 g3 g4 => ?_⟩
+    obtain ⟨g5, g6⟩ := back g3 g4
+    rw [← K.inv u'] at g2
+    exact h5 _ (K.level.updates_back g1) (K.hb_bwd g2) g5 g6
+  · exact .inr ⟨h1.trans (K.level.seedVal l).symm, fun u g1 g3 g4 => by
+      obtain ⟨g5, g6⟩ := back g3 g4
+      exact h2 _ (K.level.updates_back g1) g5 g6⟩
+
+/-- What an event takes from memory with every position it names replaced. -/
+theorem _root_.Gabbro.Core.Axiomatic.Ev.takes_recite {g : Nat → Nat} {e : Ev} {l : Nat} {r : Option Nat} {p : Bytes}
+    (h : (e.recite g).Takes l r p) : ∃ r₀, e.Takes l r₀ p ∧ r = r₀.map g ∧ ∀ w, r₀ = some w → e.Refers w := by
+  have keep {o : Option Nat} (h : r = o.map g) (h' : r ≠ none) : o ≠ none := fun h1 => h' (by rw [h, h1]; rfl)
+  cases e with
+  | access hd e a d =>
+    obtain ⟨h1, ⟨h2, h3, h4⟩ | ⟨h2, h3, h4⟩⟩ := h
+    · exact ⟨e.rf, ⟨h1, .inl ⟨rfl, h3, fun hk => keep h2 (h4 hk)⟩⟩, h2, fun _ h => .inl (.inl h)⟩
+    · exact ⟨e.base, ⟨h1, .inr ⟨rfl, h3, fun hk => keep h2 (h4 hk)⟩⟩, h2, fun _ h => .inl (.inr h)⟩
+  | crypto c k n p a d nf =>
+    obtain ⟨h1, h2, h3⟩ := h
+    exact ⟨nf, ⟨h1, rfl, h3⟩, h2, fun _ h => .inr h⟩
+  | ctEq c a b d fa fb told =>
+    obtain ⟨h1, ⟨h2, h3⟩ | ⟨h2, h3⟩⟩ := h
+    · exact ⟨fa, ⟨h1, .inl ⟨h2, rfl⟩⟩, h3, fun _ h => .inl h⟩
+    · exact ⟨fb, ⟨h1, .inr ⟨h2, rfl⟩⟩, h3, fun _ h => .inr h⟩
+  | _ => exact h.elim
+
+theorem leavesOne (K : Exchanged x y f m o c) (h : x.LeavesOne) : y.LeavesOne := by
+  intro k hk
+  obtain ⟨hs, hx⟩ := K.crash_stands hk
+  obtain ⟨img, h1, h2⟩ := h k hx
+  have W := K.wellFormed
+  refine ⟨img, K.durableImage hk h1, fun j e l r p hj ht hkj hr => ?_⟩
+  have hev := K.ev (f j)
+  rw [K.inv, hj] at hev
+  cases he : x.event (f j) with
+  | none => rw [he] at hev; cases hev
+  | some e₀ =>
+    rw [he] at hev
+    cases Option.some.inj hev
+    obtain ⟨r₀, h3, rfl, h4⟩ := Ev.takes_recite ht
+    have hin : ∀ w, r₀ = some w → w < f j ∧ Hb x w k := by
+      intro w hw
+      have h5 := hr (cite f (f j) w) (by rw [hw]; rfl)
+      rcases K.cites _ _ _ he (h4 w hw) with ⟨h6, -⟩ | h6
+      · rw [Swapped.cite_lt f h6, ← hs] at h5
+        exact ⟨h6, K.hb_bwd h5⟩
+      · rw [h6] at h5
+        have h7 := W.hbForward _ _ h5
+        have h8 := W.hbForward _ _ hkj
+        rw [show cite f (f j) (f j + 1) = f (f j) + 1 from if_pos rfl, K.inv] at h7
+        omega
+    rw [← K.inv j, ← hs] at hkj
+    obtain ⟨v, h5, h6⟩ := h2 _ _ _ _ _ he h3 (K.hb_bwd hkj) fun w hw => (hin w hw).2
+    exact ⟨v, K.level.readValue (fun w hw => (hin w hw).1) h5, h6⟩
+
 theorem runtime (K : Exchanged x y f m o c) (R : Runtime x) : Runtime y := by
   have L := K.level
   have put : ∀ {k e}, x.event k = some e → e.refers = false → y.event (f k) = some e := fun h h' => K.same h' h
@@ -92,7 +173,7 @@ theorem runtime (K : Exchanged x y f m o c) (R : Runtime x) : Runtime y := by
       ?_, fun k i h1 h2 h3 => ?_, fun i j c₁ c₂ l h1 h2 h3 => ?_, fun w₁ w₂ a₂ c₁ c₂ l r₂ h1 h2 h3 h4 h5 h6 h7 => ?_,
       K.lined R.readsFrom (P := x.IsSc) K.isSc R.scOrder, fun i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂ h1 h2 h3 h4 h5 hm h6 => ?_,
       fun j c₁ c₂ h1 => ?_, fun a c₁ l r h1 => ?_, fun w₁ w₂ c₁ l h1 h2 h3 => ?_,
-      K.partsInLine R.readsFrom R.partsInLine⟩
+      K.partsInLine R.readsFrom R.partsInLine, K.leavesOne R.leavesOne⟩
   · have h6 := L.symm.created h1
     have h7 := L.symm.created h2
     have ha : f a ≠ m := fun h => h6.2 (by rw [← h, K.inv])

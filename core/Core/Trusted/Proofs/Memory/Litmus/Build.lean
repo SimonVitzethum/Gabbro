@@ -241,6 +241,7 @@ theorem Small.runtime (hr : Named es dur img) (hs : Latest es) : Runtime (run es
   waitBeforeAcquire := fun _ _ _ _ h => (S.noR h rfl).elim
   waitOnce := fun _ _ _ _ h => (S.noR h rfl).elim
   partsInLine := S.partsInLine
+  leavesOne := fun k hk => (S.noCrash k hk).elim
 
 end named
 

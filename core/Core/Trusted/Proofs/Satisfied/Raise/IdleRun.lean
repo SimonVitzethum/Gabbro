@@ -187,7 +187,7 @@ theorem idleX_not_isScOrOutside (dom : Ctx → Nat) (outside : Ctx → Bool) (n 
   · obtain ⟨_, _, _, _, hev, _, _⟩ := hi
     rcases idleX_event_cases dom hev with h | h | h <;> cases h
 theorem idleX_runtime (dom : Ctx → Nat) (n : Nat) : Runtime (idleX dom n) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · constructor
     · intro a b s g o l k p hc
       rcases hc with ⟨_, _, _, _, hc⟩ | ⟨_, _, _, _, _, hc⟩ <;>
@@ -235,6 +235,8 @@ theorem idleX_runtime (dom : Ctx → Nat) (n : Nat) : Runtime (idleX dom n) := b
       rcases idleX_event_cases dom hi with h | h | h <;> cases h
     · intro j h e a d w u hj
       rcases idleX_event_cases dom hj with h' | h' | h' <;> cases h'
+  · intro k hk
+    rcases hk with hk | hk <;> rcases idleX_event_cases dom hk with h | h | h <;> cases h
 theorem idle_domainAt (dom : Ctx → Nat) (hdom0 : dom 0 = 0) (n i : Nat) :
     (idleX dom n).DomainAt 0 i 0 := by
   refine Or.inr ⟨?_, Or.inr ⟨?_, hdom0⟩⟩

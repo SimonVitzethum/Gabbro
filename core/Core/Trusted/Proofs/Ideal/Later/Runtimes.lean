@@ -117,6 +117,44 @@ theorem latestWrite {P : Nat → Prop} {S : Nat → Nat → Prop} {l j v : Nat} 
   refine ⟨h1, h2, h3, h4, fun h => h5 ((L.crashB (L.lt_writes h2) hj).mpr h), fun v' h7 h8 h9 h10 h11 => ?_⟩
   exact (L.crashB (L.lt_writes h8) hj).mp (h6 v' h7 h8 h9 h10 h11)
 
+theorem durableImage {k : Nat} {img : Nat → Nat} (hk : k < x.size) (h : x.DurableImage k img true) :
+    y.DurableImage k img true := by
+  intro l
+  rcases h l with ⟨u, h1, h2, h3, h4, h5⟩ | ⟨h1, h2⟩
+  · have hu := L.lt_updates h1
+    refine .inl ⟨u, L.updates ▸ h1, L.updateValue ▸ h2, (L.hb hu hk).mpr h3, (L.mayPersist hu hk).mpr h4,
+      fun u' h6 h7 h8 h9 => ?_⟩
+    rw [L.updates] at h6
+    have hu' := L.lt_updates h6
+    exact h5 u' h6 ((L.hb hu hu').mp h7) ((L.hb hu' hk).mp h8) ((L.mustPersist hu' hk).mp h9)
+  · refine .inr ⟨h1.trans (congrFun L.seedVal l).symm, fun u h6 h8 h9 => ?_⟩
+    rw [L.updates] at h6
+    have hu := L.lt_updates h6
+    exact h2 u h6 ((L.hb hu hk).mp h8) ((L.mustPersist hu hk).mp h9)
+
+theorem takes {j l : Nat} {e : Ev} {r : Option Nat} {p : Bytes} (h : y.event j = some e) (ht : e.Takes l r p) :
+    x.event j = some e := by
+  rcases L.cases j with h1 | ⟨-, e', h1, h2⟩
+  · exact h1 ▸ h
+  · cases h1.symm.trans h
+    cases e with
+    | access => cases h2
+    | ctEq => cases h2
+    | crypto => cases h2
+    | _ => exact ht.elim
+
+theorem leavesOne (h : x.LeavesOne) : y.LeavesOne := by
+  intro k hk
+  rw [L.ev, L.ev] at hk
+  have hks := hk.elim L.lt L.lt
+  obtain ⟨img, h1, h2⟩ := h k hk
+  refine ⟨img, L.durableImage hks h1, fun j e l r p hj ht hkj hr => ?_⟩
+  have hj := L.takes hj ht
+  rw [L.readValue]
+  refine h2 j e l r p hj ht ((L.hb hks (L.lt hj)).mp hkj) fun w hw => ?_
+  have hwk := hr w hw
+  exact (L.hb (Nat.lt_trans (L.forward _ _ hwk) hks) hks).mp hwk
+
 theorem runtime (hw : y.WellFormed) (h : Runtime x) : Runtime y where
   disjoint := L.disjoint h.disjoint
   freshGen := by simp only [L.ev]; exact h.freshGen
@@ -212,6 +250,7 @@ theorem runtime (hw : y.WellFormed) (h : Runtime x) : Runtime y where
     rintro ⟨a, r, h4, h5, h6⟩
     exact ⟨a, r, L.old h4, (L.hb h1' (L.lt h4)).mpr h5, (L.hb (L.lt h4) h2').mpr h6⟩
   partsInLine := L.partsInLine h.partsInLine
+  leavesOne := L.leavesOne h.leavesOne
 
 theorem scOrOutside {outside : Ctx → Bool} : y.IsScOrOutside outside = x.IsScOrOutside outside := by
   funext i

@@ -126,6 +126,42 @@ omit P in
 theorem no_sc {z : Execution} (hs : ∀ k e, z.event k = some e → Simple e) (i : Nat) : ¬ z.IsSc i :=
   fun ⟨_, _, _, _, h, h1⟩ => (hs _ _ h).2.2.1 h1
 
+/-- An update an access names has its place. -/
+theorem named (R : ReadsFromReal x) {j w d : Nat} {h : Handle} {e : Event} {a : Option Nat}
+    (h3 : x.event j = some (.access h e a d)) (h4 : e.rf = some w) : g (f w) = w := by
+    rcases R _ _ _ _ _ _ h3 h4 with ⟨_, _, _, _, k, _⟩ | ⟨k, _⟩ | ⟨_, k, _⟩ |
+      ⟨_, _, _, _, k, _⟩ | ⟨_, _, _, _, k, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, k, _⟩ |
+      ⟨⟨_, _, _, _, _, _, _, _, _, _, k, _⟩, _⟩
+    · exact P.back k rfl
+    · exact (P.zeroes_to k).2
+    all_goals exact (P.simple _ _ k).elim
+
+/-- A crash leaves one memory. -/
+theorem leavesOne (R : ReadsFromReal x) (h : x.LeavesOne) : y.LeavesOne := by
+  intro k hk
+  obtain ⟨img, h1, h2⟩ := h (g k) (P.crash_of hk)
+  refine ⟨img, fun l => ?_, fun j e l r p hj ht hkj hr => ?_⟩
+  · rcases h1 l with ⟨u, h3, h4, h5, h6, -⟩ | ⟨h3, -⟩
+    · obtain ⟨h7, h8⟩ := P.updates_to h3
+      exact .inl ⟨f u, h7, (P.updateValue h4).1, P.hb_iff.mpr (by rwa [h8]), P.mayPersist h8 h6,
+        fun _ _ _ _ ⟨_, _, _, h9, _⟩ => (P.simple' _ _ h9).elim⟩
+    · exact .inr ⟨h3.trans (P.seedVal l).symm, fun _ _ _ ⟨_, _, _, h9, _⟩ => (P.simple' _ _ h9).elim⟩
+  · cases e with
+    | access hd e a d =>
+      obtain ⟨e₀, d₀, h3, -, rfl⟩ := P.read hj
+      obtain ⟨h4, ⟨h5, h6, h7⟩ | ⟨h5, h6, h7⟩⟩ := ht
+      · have h8 : ∀ w, e₀.rf = some w → Hb x w (g k) := fun w hw => by
+          have h9 := P.hb_of (hr (f w) (h5.trans (by show e₀.rf.map f = _; rw [hw]; rfl)))
+          rwa [P.named R h3 hw] at h9
+        obtain ⟨v, h9, h10⟩ := h2 _ _ l e₀.rf p h3 ⟨h4, .inl ⟨rfl, h6, fun hk h => h7 hk (h5.trans (by
+          show e₀.rf.map f = _; rw [h]; rfl))⟩⟩ (P.hb_of hkj) h8
+        exact ⟨v, by rw [h5]; exact P.readValue h9, h10⟩
+      · obtain ⟨-, -, -, -, h8, h9⟩ := P.simple' _ _ hj
+        exact absurd (h5.trans h9) (h7 (.inr h8))
+    | ctEq => exact (P.simple' _ _ hj).elim
+    | crypto => exact (P.simple' _ _ hj).elim
+    | _ => exact ht.elim
+
 theorem runtime (R : Runtime x) : Runtime y where
   disjoint := by
     refine ⟨fun a b s gn o l k p h => R.disjoint.1 _ _ _ _ _ _ _ _ (P.created_of h), ?_⟩
@@ -149,13 +185,7 @@ theorem runtime (R : Runtime x) : Runtime y where
     obtain ⟨e₀, d₀, h3, rfl, rfl⟩ := P.read h1
     obtain ⟨w, h4, rfl⟩ := Option.map_eq_some_iff.mp h2
     obtain ⟨h5, h6⟩ := R.coherent _ _ _ _ _ _ h3 h4
-    have hw : g (f w) = w := by
-      rcases R.readsFrom _ _ _ _ _ _ h3 h4 with ⟨_, _, _, _, k, _⟩ | ⟨k, _⟩ | ⟨_, k, _⟩ |
-        ⟨_, _, _, _, k, _⟩ | ⟨_, _, _, _, k, _⟩ | ⟨_, _, _, _, _, _, _, _, _, _, _, _, k, _⟩ |
-        ⟨⟨_, _, _, _, _, _, _, _, _, _, k, _⟩, _⟩
-      · exact P.back k rfl
-      · exact (P.zeroes_to k).2
-      all_goals exact (P.simple _ _ k).elim
+    have hw := P.named R.readsFrom h3 h4
     exact ⟨P.survives hw h5, fun u k1 _ => P.overwritten hw (fun u k => h6 u k (meets P.simple h3 u)) u k1⟩
   lockExclusive i j c c' l r r' h1 h2 h3 := by
     rcases R.lockExclusive _ _ c c' l r r' (P.same_of h1 rfl) (P.same_of h2 rfl) (P.apart h3) with
@@ -205,6 +235,7 @@ theorem runtime (R : Runtime x) : Runtime y where
     · obtain ⟨k4, k5⟩ := P.same_to k1 rfl
       exact .inr ⟨f a, r, k4, P.hb_iff.mpr (by rwa [k5]), P.hb_iff.mpr (by rwa [k5])⟩
   partsInLine := partsInLine_whole fun _ _ _ _ _ h => (P.simple' _ _ h).2.2.2.2
+  leavesOne := P.leavesOne R.readsFrom R.leavesOne
 
 theorem outsideWrite {outside : Ctx → Bool} {i : Nat} (h : y.IsScOrOutside outside i) :
     x.IsScOrOutside outside (g i) := by
