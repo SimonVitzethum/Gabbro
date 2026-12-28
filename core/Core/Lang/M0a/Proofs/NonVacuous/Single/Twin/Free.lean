@@ -49,7 +49,7 @@ theorem twin_guarantees {h : Hw} (hr : stage.rowsHold Prog.twin.text h) (H : Twi
   obtain ⟨F, LP⟩ := lines_of twin_idlesP
   obtain ⟨G, LQ⟩ := lines_of twin_idlesQ
   obtain ⟨h1, h2, h3, -⟩ := twin_start
-  have hi : Alike F G 23 (stage.init twinP) (stage.init Prog.twin.text) := by
+  have hi : Alike F G 25 (stage.init twinP) (stage.init Prog.twin.text) := by
     unfold CodeModel.init
     rw [h2, h3]
     exact init_alike LP LQ
@@ -74,7 +74,7 @@ theorem twinCtl_ok (code : Code) : AdmissibleCtl code (twinCtl code) := fun c =>
     · exact Nat.two_pow_pos 64, Nat.two_pow_pos 64⟩, rfl⟩
 
 theorem free_fails {code : Code} {decl : Decl} {h : Hw} (H : Twin.Calm h) (hi : decl.outside 0 = false)
-    (hc : ∀ {pc i}, refInstr 23 unsetText pc = some i → code.instr pc = some i) (he : code.entry 0 = 23)
+    (hc : ∀ {pc i}, refInstr 25 unsetText pc = some i → code.instr pc = some i) (he : code.entry 0 = 25)
     (dom : Ctx → Domain) (dur : Option (Nat × Nat)) :
     Fails code decl h ⟨State.empty dom dur, twinCtl code, fun _ => 0, []⟩ :=
   fails_step (j := 0) H.plain hi hc (Nat.zero_le 5) rfl rfl ⟨rfl, rfl⟩ he

@@ -61,37 +61,58 @@ theorem rowsNamed_ok {i : Nat} (h : i ∈ rowsNamed) : i < 64 ∧ i % 32 ≠ 4 �
 
 section decls
 
-variable {limit parties : Nat} {links questions es : List Nat}
+variable {limit parties : Nat} {links questions es : List Nat} {b : Bool × Option Nat}
 
-theorem headerWith_ne : headerWith limit parties links questions es ≠ [] := by
+theorem headerWith_ne : headerWith limit parties links questions es b ≠ [] := by
   rw [headerWith, headerLines_eq]
   exact List.append_ne_nil_of_left_ne_nil (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)) _
 
 theorem shape_decls {k : KCode} {d : DeclLine}
-    (h : some d ∈ declsOf (coreText (headerWith limit parties links questions es) k)) :
+    (h : some d ∈ declsOf (coreText (headerWith limit parties links questions es b) k)) :
     HeadShape limit parties links questions es d := by
   rw [declsOf_core headerWith_ne] at h
   obtain ⟨l, hl, he⟩ := List.mem_map.mp h
   cases he
   exact shape_with hl
 
-theorem mem_decls {k : KCode} {l : HLine} (h : l ∈ headerWith limit parties links questions es) :
-    some l.toDecl ∈ declsOf (coreText (headerWith limit parties links questions es) k) := by
+theorem mem_decls {k : KCode} {l : HLine} (h : l ∈ headerWith limit parties links questions es b) :
+    some l.toDecl ∈ declsOf (coreText (headerWith limit parties links questions es b) k) := by
   rw [declsOf_core headerWith_ne]
   exact List.mem_map.mpr ⟨l, h, rfl⟩
 
-theorem declLines_core (k : KCode) : declLines (coreText (headerWith limit parties links questions es) k) =
-    (headerWith limit parties links questions es).map HLine.toDecl := by
+theorem declLines_core (k : KCode) : declLines (coreText (headerWith limit parties links questions es b) k) =
+    (headerWith limit parties links questions es b).map HLine.toDecl := by
   rw [declLines, declsOf_core headerWith_ne]
-  generalize headerWith limit parties links questions es = h
+  generalize headerWith limit parties links questions es b = h
   induction h with
   | nil => rfl
   | cons l h ih => rw [List.map_cons, List.filterMap_cons, ih, List.map_cons]; rfl
 
+/-- What a header says of the end of the entry, and nothing else. -/
+theorem end_decls {k : KCode} {d : DeclLine}
+    (h : some d ∈ declsOf (coreText (headerWith limit parties links questions es b) k)) :
+    (∀ c, d = .terminates c → b.1 = true) ∧ ∀ c n, d = .expected c n → b.2 = some n := by
+  rw [declsOf_core headerWith_ne] at h
+  obtain ⟨l, hl, he⟩ := List.mem_map.mp h
+  obtain rfl := Option.some.inj he
+  rcases List.mem_append.mp hl with hl | hl
+  · exact ⟨fun c h => absurd h ((front_ends hl).1 c), fun c n h => absurd h ((front_ends hl).2 c n)⟩
+  rcases List.mem_append.mp hl with hl | hl
+  · obtain ⟨_, _, _, hl⟩ := mem_crewLines hl
+    constructor <;> intros <;> rcases hl with rfl | rfl | rfl | hl <;> simp_all only [HLine.toDecl, reduceCtorEq]
+  · rcases mem_boundLines hl with ⟨h1, h2⟩ | ⟨n, h1, h2⟩ <;> rw [h1]
+    · exact ⟨fun _ _ => h2, fun _ _ h => (nomatch h)⟩
+    · exact ⟨fun _ h => (nomatch h), fun _ _ h => by cases h; exact h2⟩
+
+theorem most_decls {k : KCode} (c n : Nat)
+    (h : some (DeclLine.expected c n) ∈ declsOf (coreText (headerWith limit parties links questions es b) k)) :
+    b.2 = some n := (end_decls h).2 c n rfl
+
 /-- A text whose declarations are those of a header is well declared. -/
-theorem declsWellFormed_of (hf : HeadFits limit parties links questions es) {text : String}
+theorem declsWellFormed_of (hf : HeadFits limit parties links questions es b) {text : String}
     (cls : ∀ {d}, some d ∈ declsOf text → HeadShape limit parties links questions es d)
     (hsome : ∀ d ∈ declsOf text, d.isSome = true)
+    (hmost : ∀ c n, some (DeclLine.expected c n) ∈ declsOf text → b.2 = some n)
     (hout : ∀ p, 1 ≤ p ∧ p ≤ parties → some (DeclLine.outside p 0) ∈ declsOf text)
     (hsends : some (DeclLine.sends 0 ((List.range links.length).map (· + 1))) ∈ declsOf text)
     (hasks : some (DeclLine.asks 0 questions) ∈ declsOf text)
@@ -112,7 +133,8 @@ theorem declsWellFormed_of (hf : HeadFits limit parties links questions es) {tex
     · obtain ⟨h1, h2, h3, h4, h5, h6⟩ := rowsNamed_ok h
       exact ⟨by omega, h5, h2, h3, h4, .inr h6⟩
     · rw [Nat.mul_mod_right]
-      exact ⟨Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 32 h2) hf.parties_lt, List.mem_cons_self, by omega, by omega, by omega, .inl rfl⟩
+      exact ⟨Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 32 h2) hf.parties_lt, List.mem_cons_self, by omega, by omega, by
+          omega, .inl rfl⟩
   have hp := hf.parties_lt
   have z : ∀ {d : Nat}, d = 0 → d < 2 ^ 64 := by intro d h; omega
   have le : ∀ {d : Nat}, d ≤ parties → d < 2 ^ 64 :=
@@ -183,6 +205,8 @@ theorem declsWellFormed_of (hf : HeadFits limit parties links questions es) {tex
   · intro d n h
     obtain ⟨h1, h2⟩ := cls h
     exact ⟨z h1, z h2⟩
+  · exact fun c h => z (cls h)
+  · exact fun c n h => ⟨z (cls h), hf.most_lt n (hmost c n h)⟩
   · intro c cs h
     obtain ⟨h1, h2⟩ := cls h
     refine ⟨lc h1, fun ch hc => ?_⟩
@@ -220,12 +244,13 @@ theorem declsWellFormed_of (hf : HeadFits limit parties links questions es) {tex
   · exact hafter
 
 /-- The declarations of a core text are well formed. -/
-theorem declsWellFormed_core (hf : HeadFits limit parties links questions es) {k : KCode}
-    (he : ∀ e ∈ es, (headerWith limit parties links questions es).length ≤ e ∧
-      e < (headerWith limit parties links questions es).length + k.lines.length) :
-    DeclsWellFormed (coreText (headerWith limit parties links questions es) k) := by
+theorem declsWellFormed_core (hf : HeadFits limit parties links questions es b) {k : KCode}
+    (he : ∀ e ∈ es, (headerWith limit parties links questions es b).length ≤ e ∧
+      e < (headerWith limit parties links questions es b).length + k.lines.length) :
+    DeclsWellFormed (coreText (headerWith limit parties links questions es b) k) := by
   have hh := @headerWith_ne limit parties links questions es
-  refine declsWellFormed_of hf shape_decls ?_ (fun p hp => mem_decls (List.mem_append_left _ (mem_head_outside hp)))
+  refine declsWellFormed_of hf shape_decls ?_ most_decls (fun p hp => mem_decls (List.mem_append_left _
+      (mem_head_outside hp)))
     (mem_decls (List.mem_append_left _ mem_head_sends.1))
     (mem_decls (List.mem_append_left _ mem_head_sends.2)) (fun c h1 h2 => ?_) ?_ ?_ ?_
   · intro d hd
@@ -235,14 +260,15 @@ theorem declsWellFormed_core (hf : HeadFits limit parties links questions es) {k
   · obtain ⟨i, rfl⟩ : ∃ i, c = parties + 1 + i := ⟨c - parties - 1, by omega⟩
     obtain ⟨_, h3, h4⟩ := crewLines_has (links := (List.range links.length).map (· + 1)) (questions := questions)
       (c := parties + 1) (i := i) (es := es) (by omega)
-    exact ⟨mem_decls (List.mem_append_right _ h3), mem_decls (List.mem_append_right _ h4)⟩
+    exact ⟨mem_decls (List.mem_append_right _ (List.mem_append_left _ h3)),
+      mem_decls (List.mem_append_right _ (List.mem_append_left _ h4))⟩
   · intro e hm
     show ((rawLines _).takeWhile headerLine).length ≤ e ∧ e < (rawLines _).length
     rw [rawLines_core hh, takeWhile_core, List.length_map, coreLines, List.length_append, List.length_map,
       List.length_map]
     exact he e hm
   · rw [declLines_core]
-    exact nodup_with _ _ _ _ _
+    exact nodup_with _ _ _ _ _ _
   · rw [pieces_core hh, dropWhile_core]
     intro line hl
     obtain ⟨l, _, rfl⟩ := List.mem_map.mp hl

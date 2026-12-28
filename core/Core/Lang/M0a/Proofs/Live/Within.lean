@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.Live.Quits
+public import Core.Lang.M0a.Proofs.Live.Costs
 
 /-
   How many instructions machine A executes of a tree whose loops end, whatever the outside and the hardware do between
@@ -208,34 +209,28 @@ theorem open_within {a q r p : Nat} (hc : Calm decl hw) (hu : Carries decl hw ρ
       exact h2
     · rw [if_pos (hreg'.symm.trans hz), h7]
 
-/-- The lines of a tree whose loops end: a number of instructions that is the same from every place and every values of
-    the registers brings the context behind them. -/
+/-- As many instructions as a tree costs bring the context behind its lines, from every place. -/
 theorem lines_within (hc : Calm decl hw) (hme : decl.outside me = false) (hn : Names ρ t W) (k : KCode) :
-    k.Stops → ∃ K, ∀ {m j a : Nat} {R : Regs} {u : CSys}, AllAt (Holding code) a (k.instrs ρ t j a) →
+    ∀ {f : Regs → Nat}, k.Costs f → ∀ {m j a : Nat} {R : Regs} {u : CSys}, AllAt (Holding code) a (k.instrs ρ t j a) →
       (∀ r ∈ k.regs, r ∈ W) → Through (Lawful decl mo me M) R k → Whole decl hw ρ W M R u me mo →
       (u.ctl me).pc = a → (∀ S w tr, Lines R k tr (.fin S) → Whole decl hw ρ W M S w me mo →
-        (w.ctl me).pc = a + k.size → HaltsIn code decl hw me mo m w) → HaltsIn code decl hw me mo (m + K) u := by
+        (w.ctl me).pc = a + k.size → HaltsIn code decl hw me mo m w) → HaltsIn code decl hw me mo (m + f R) u := by
   have jump : ∀ {S : Regs} {q b p : Nat} {w : CSys}, Whole decl hw ρ W M S w me mo → (w.ctl me).pc = b →
       code.instr b = some (.jump q) → (∀ w, Whole decl hw ρ W M S w me mo →
           (w.ctl me).pc = q → HaltsIn code decl hw me mo p w) →
       HaltsIn code decl hw me mo (p + 1) w := fun hS hp hb h =>
     jump_within hc hS.1.world (by rw [hp]; exact hb) fun w hw hq => h w (hS.still hn hw) hq
-  induction k with
+  intro f hf
+  induction hf with
   | done =>
-    intro _
-    refine ⟨0, ?_⟩
     intro m j a R u _ _ _ hu hp h
-    rw [Nat.add_zero]
     exact h R u [] (.done R) hu hp
-  | set r e k ih =>
-    intro ht
-    obtain ⟨Kk, ih⟩ := ih ht
-    refine ⟨e.size + Kk, ?_⟩
+  | @set r e k f _ ih =>
     intro m j a R u hl hr hs hu hp h
     obtain ⟨h1, h2⟩ := AllAt.append.mp hl
     rw [List.length_map, length_instrs] at h2
     have h1 := (AllAt.map (·, (none : Option Nat))).mp h1
-    rw [show m + (e.size + Kk) = (m + Kk) + e.size by omega]
+    rw [← Nat.add_assoc]
     refine within_expr hc hn e h1 (fun s hs => hr s (.tail _ (List.mem_append_left _ hs))) (Nat.le_refl t) hu.1 hp
       fun w n1 p1 v1 => ?_
     refine ih h2 (fun s hs => hr s (.tail _ (List.mem_append_right _ hs))) (Rest.set.all hs)
@@ -244,10 +239,7 @@ theorem lines_within (hc : Calm decl hw) (hme : decl.outside me = false) (hn : N
           fun _ _ _ => rfl⟩ p1 fun S w tr hS hw hq => h S w tr (.set hS) hw ?_
     rw [hq, Nat.add_assoc]
     exact rfl
-  | atom s k ih =>
-    intro ht
-    obtain ⟨Kk, ih⟩ := ih ht
-    refine ⟨Kk + 1, ?_⟩
+  | @atom s k Kk _ ih =>
     intro m j a R u hl hr hs hu hp h
     have spot : Spot R (.atom s k) [] s R := .here R s k
     rw [show m + (Kk + 1) = (m + Kk) + 1 by omega]
@@ -265,11 +257,8 @@ theorem lines_within (hc : Calm decl hw) (hme : decl.outside me = false) (hn : N
         rw [hq, Nat.add_assoc, Nat.add_comm 1]
         rfl
       · exact absurd h6 (hs spot).1.1
-  | cond r x k ihx ihk =>
-    intro ht
-    obtain ⟨Kx, ihx⟩ := ihx ht.1
-    obtain ⟨Kk, ihk⟩ := ihk ht.2
-    refine ⟨(Kx + 1 + Kk) + 2, ?_⟩
+  | @cond r x k Kx Kk _ _ ihx ihk =>
+    dsimp only at ihx ihk
     intro m j a R u hl hr hs hu hp h
     rw [regs_cond] at hr
     obtain ⟨h1, h2, hl⟩ := hl
@@ -282,7 +271,7 @@ theorem lines_within (hc : Calm decl hw) (hme : decl.outside me = false) (hn : N
         (∀ T y tr, Lines S k tr (.fin T) → Whole decl hw ρ W M T y me mo → (y.ctl me).pc = a + x.size + 3 + k.size →
           HaltsIn code decl hw me mo m y) → HaltsIn code decl hw me mo (m + Kk) w := fun hs hw hp hh =>
       ihk h5 (fun s hss => hr s (.tail _ (List.mem_append_right _ hss))) hs hw hp hh
-    rw [show m + ((Kx + 1 + Kk) + 2) = (m + (Kx + 1 + Kk)) + 2 by omega]
+    rw [show m + (Kx + Kk + 3) = (m + (Kx + 1 + Kk)) + 2 by omega]
     refine open_within hc hu.1 (hr r (.head _)) hp h1 h2 fun w hw hq => ?_
     have huw := hu.still hn hw
     by_cases hz : R.num r = 0
@@ -297,12 +286,8 @@ theorem lines_within (hc : Calm decl hw) (hme : decl.outside me = false) (hn : N
       exact hk ((Rest.cond hz hS).all hs) hw hq
         fun T y tr hT hy hq2 => h T y _ ((Rest.cond hz hS).lines hT) hy
           (by rw [hq2]; show a + x.size + 3 + k.size = a + (x.size + k.size + 3); omega)
-  | alt r x e k ihx ihe ihk =>
-    intro ht
-    obtain ⟨Kx, ihx⟩ := ihx ht.1
-    obtain ⟨Ke, ihe⟩ := ihe ht.2.1
-    obtain ⟨Kk, ihk⟩ := ihk ht.2.2
-    refine ⟨(Kx + Ke + 2 + Kk) + 2, ?_⟩
+  | @alt r x e k Kx Ke Kk _ _ _ ihx ihe ihk =>
+    dsimp only at ihx ihe ihk
     intro m j a R u hl hr hs hu hp h
     rw [regs_alt] at hr
     obtain ⟨h1, h2, h3⟩ := hl
@@ -323,7 +308,7 @@ theorem lines_within (hc : Calm decl hw) (hme : decl.outside me = false) (hn : N
       refine jump hw hp h6 fun w hw hp => ?_
       refine ihk h7 (fun s hss => hr s (.tail _ (List.mem_append_right _ (List.mem_append_right _ hss)))) hs hw hp
         fun T y tr hT hy hq => hh T y tr hT hy (by rw [hq]; omega)
-    rw [show m + ((Kx + Ke + 2 + Kk) + 2) = (m + (Kx + Ke + 2 + Kk)) + 2 by omega]
+    rw [show m + (Kx + Ke + Kk + 4) = (m + (Kx + Ke + 2 + Kk)) + 2 by omega]
     refine open_within hc hu.1 (hr r (.head _)) hp h1 h2 fun w hn1 hq => ?_
     have huw := hu.still hn hn1
     have hi : Inner R (.alt r x e k) (if R.num r = 0 then e else x) := .alt
@@ -352,27 +337,21 @@ theorem lines_within (hc : Calm decl hw) (hme : decl.outside me = false) (hn : N
       have hx := ihx (m := (m + Kk + 1) + 1) h3
         (fun s hss => hr s (.tail _ (List.mem_append_left _ hss))) (hi.all hs) huw hq hcont
       exact HaltsIn.mono hx (by omega)
-  | loop r x k ihx ihk =>
-    intro ht
-    obtain ⟨Kx, ihx⟩ := ihx ht.2.1
-    obtain ⟨Kk, ihk⟩ := ihk ht.2.2
-    obtain ⟨μ, B, hB, hμ⟩ := ht.1
-    have inner : ∀ v : Nat, ∃ K, ∀ {m j a : Nat} {R : Regs} {u : CSys}, μ R < v →
+  | more _ hg ih =>
+    intro m j a R u hl hr hs hu hp h
+    exact (ih hl hr hs hu hp h).mono (Nat.add_le_add_left (hg R hu.1.word) m)
+  | @loop r x k Kx Kk μ h0 hμ _ _ ihx ihk =>
+    dsimp only at ihx ihk
+    have inner : ∀ (v : Nat) {m j a : Nat} {R : Regs} {u : CSys}, μ R ≤ v →
         AllAt (Holding code) a ((KCode.loop r x k).instrs ρ t j a) →
         (∀ s ∈ (KCode.loop r x k).regs, s ∈ W) → Through (Lawful decl mo me M) R (.loop r x k) →
         Whole decl hw ρ W M R u me mo → (u.ctl me).pc = a →
         (∀ S w tr, Lines R (.loop r x k) tr (.fin S) → Whole decl hw ρ W M S w me mo →
           (w.ctl me).pc = a + (KCode.loop r x k).size → HaltsIn code decl hw me mo m w) →
-        HaltsIn code decl hw me mo (m + K) u := by
+        HaltsIn code decl hw me mo (m + (v * (Kx + 3) + Kk + 2)) u := by
       intro v
-      induction v with
-      | zero =>
-        refine ⟨0, ?_⟩
-        intro m j a R u hlt
-        exact (Nat.not_lt_zero _ hlt).elim
-      | succ v ihv =>
-        obtain ⟨Kp, ihp⟩ := ihv
-        refine ⟨Kp + Kx + 1 + Kk + 2, ?_⟩
+      induction v using Nat.strongRecOn with
+      | ind v ihp =>
         intro m j a R u hv hl hr hs hu hp h
         have hl' := hl
         have hr' := hr
@@ -381,7 +360,7 @@ theorem lines_within (hc : Calm decl hw) (hme : decl.outside me = false) (hn : N
         obtain ⟨h3, h4, h5⟩ := AllAt.append.mp hl
         rw [length_instrs_code] at h4 h5
         rw [show a + 1 + 1 + x.size + 1 = a + x.size + 3 by omega] at h5
-        rw [show m + (Kp + Kx + 1 + Kk + 2) = (m + (Kp + Kx + 1 + Kk)) + 2 by omega]
+        rw [← Nat.add_assoc]
         refine open_within hc hu.1 (hr r (.head _)) hp h1 h2 fun w hw hq => ?_
         have huw := hu.still hn hw
         by_cases hz : R.num r = 0
@@ -390,14 +369,22 @@ theorem lines_within (hc : Calm decl hw) (hme : decl.outside me = false) (hn : N
             ((Rest.over hz).all hs) huw hq
               fun T y tr hT hy hq2 => h T y tr ((Rest.over hz).lines hT) hy (by rw [hq2, KCode.size]; omega)) (by omega)
         · rw [if_neg hz] at hq
-          refine HaltsIn.mono (ihx (m := (m + Kp + Kk) + 1) h3
-            (fun s hss => hr s (.tail _ (List.mem_append_left _ hss))) ((Inner.loop hz).all hs) huw hq
-              fun S w tr hS hw hq2 => ?_) (by omega)
-          refine jump hw hq2 h4 fun w hw hq3 => ?_
-          refine HaltsIn.mono (ihp (m := m + Kk) (by have h1 := hμ S R ⟨hz, _, hS⟩; omega) hl' hr'
-            ((Rest.pass hz hS).all hs) hw hq3
-              fun T y tr hT hy hpc => HaltsIn.mono (h T y _ ((Rest.pass hz hS).lines hT) hy hpc) (by omega)) (by omega)
-    obtain ⟨K, hK⟩ := inner (B + 1)
-    exact ⟨K, fun hl hr hs hu hp h => hK (Nat.lt_succ_of_le (hB _ hu.1.word)) hl hr hs hu hp h⟩
+          -- one pass fewer is left behind the block
+          have pass : ∀ S tr, Lines R x tr (.fin S) → ∃ v', v = v' + 1 ∧ μ S ≤ v' := fun S tr hS => by
+            have h1 := Nat.lt_of_lt_of_le (hμ S R ⟨hz, _, hS⟩) hv
+            exact ⟨v - 1, by omega, by omega⟩
+          cases v with
+          | zero => exact absurd hv (Nat.not_le.mpr (h0 R hz))
+          | succ v =>
+            refine HaltsIn.mono (ihx (m := (m + (v * (Kx + 3) + Kk + 2)) + 1) h3
+              (fun s hss => hr s (.tail _ (List.mem_append_left _ hss))) ((Inner.loop hz).all hs) huw hq
+                fun S w tr hS hw hq2 => ?_) (by rw [Nat.succ_mul]; omega)
+            refine jump hw hq2 h4 fun w hw hq3 => ?_
+            obtain ⟨_, h6, h7⟩ := pass S tr hS
+            obtain rfl := Nat.succ.inj h6
+            exact ihp v (Nat.lt_succ_self v) h7 hl' hr' ((Rest.pass hz hS).all hs) hw hq3
+              fun T y tr hT hy hpc => h T y _ ((Rest.pass hz hS).lines hT) hy hpc
+    intro m j a R u
+    exact inner _ (Nat.le_refl _)
 
 end Gabbro.Core.Lang.M0a

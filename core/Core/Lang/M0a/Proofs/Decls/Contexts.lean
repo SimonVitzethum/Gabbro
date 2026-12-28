@@ -291,7 +291,7 @@ theorem Prog.entry_line {c l : Nat} (h : (c, l) ∈ entriesOfText p.text) : ∃ 
     c = p.firstStarted + i ∧ p.starts[i]? = some l := by
   obtain ⟨f, hf, he⟩ := List.mem_map.mp h
   obtain ⟨d, hd, hc⟩ := List.mem_filterMap.mp hf
-  rw [show p.text = coreText (headerWith _ _ _ _ _) p.whole from rfl, declLines_core] at hd
+  rw [show p.text = coreText (headerWith _ _ _ _ _ _) p.whole from rfl, declLines_core] at hd
   obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hd
   have hs := shape_with hx
   generalize x.toDecl = d at hs hc
@@ -340,7 +340,7 @@ theorem Body.started_on (b : Body) : b.started ≠ [] → Thin.contexts.on = tru
 theorem Prog.head_self (p : Prog) (c : Ctx) : headOfText p.text c = c :=
   Headed.head_self (limit := p.limit) (parties := p.parties.length) (questions := p.questionNumbers)
     (links := p.links.map fun l => p.partyNumber l.party) (es := p.entries (p.headAt 0).length) (fun d hd => by
-      rw [show p.text = coreText (headerWith _ _ _ _ _) p.whole from rfl, declLines_core] at hd
+      rw [show p.text = coreText (headerWith _ _ _ _ _ _) p.whole from rfl, declLines_core] at hd
       obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hd
       exact shape_with hx) c
 
@@ -376,8 +376,9 @@ theorem Prog.entry_crew {i : Nat} {b : Body} (hb : p.crew[i]? = some b) :
       (questions := p.questionNumbers) (c := p.parties.length + 1) hl
     have h2 : DeclLine.entry (p.firstStarted + i) (p.headLines.length + (p.before i).lines.length) ∈
         declLines p.text := by
-      rw [show p.text = coreText (headerWith _ _ _ _ _) p.whole from rfl, declLines_core, headerWith, List.map_append]
-      exact List.mem_append_right _ h1
+      rw [show p.text = coreText (headerWith _ _ _ _ _ _) p.whole from rfl, declLines_core, headerWith, List.map_append,
+        List.map_append]
+      exact List.mem_append_right _ (List.mem_append_left _ h1)
     exact List.find?_eq_none.mp hf _ (mem_entries h2) (beq_self_eq_true _)
   | some e =>
     obtain ⟨c', l⟩ := e

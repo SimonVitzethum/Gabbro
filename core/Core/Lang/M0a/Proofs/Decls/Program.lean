@@ -132,7 +132,8 @@ section program
 variable {p : Prog}
 
 theorem Prog.headLines_eq : p.headLines =
-    headerWith p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party) p.questionNumbers p.starts := rfl
+    headerWith p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party) p.questionNumbers p.starts
+      p.bound := rfl
 
 theorem question_link {q : Nat} (h : q ∈ p.questionNumbers) : 1 ≤ q ∧ q ≤ p.links.length := by
   obtain ⟨x, hx, h⟩ := List.mem_filterMap.mp h
@@ -169,6 +170,40 @@ theorem Prog.nameless_false {p : Prog} : (p.crew.all fun b => (p.crewCode b).nam
     ∃ b ∈ p.crew, (p.crewCode b).names ≠ [] := by
   rw [List.all_eq_false]
   exact exists_congr fun b => and_congr_right fun _ => not_congr List.isEmpty_iff
+
+omit hp in
+/-- The header says something of the end of the entry only where its lines take no lock. -/
+theorem Prog.unlatched (h : p.bound.1 = true ∨ p.bound.2.isSome = true) : p.code.latched = [] := by
+  rw [Prog.bound] at h
+  split at h
+  · rename_i hl
+    exact List.isEmpty_iff.mp hl
+  · rcases h with h | h <;> cases h
+
+omit hp in
+/-- **The header says that the entry ends wherever its lines take no lock.** -/
+theorem Prog.ending (h : p.code.latched = []) : p.bound.1 = true := by
+  rw [Prog.bound, if_pos (List.isEmpty_iff.mpr h)]
+
+omit hp in
+/-- **And it gives the number of its steps wherever it has no `while` besides, if a word holds the number.** -/
+theorem Prog.expecting (h : p.code.latched = []) (hw : p.main.whileless = true) (hm : p.most < wordBound) :
+    p.bound.2 = some p.most := by
+  rw [Prog.bound, if_pos (List.isEmpty_iff.mpr h)]
+  exact if_pos ⟨hw, hm⟩
+
+omit hp in
+/-- The number of steps the header gives fits a word; the entry has no `while`, and it is the number of its steps. -/
+theorem Prog.expects {n : Nat} (h : p.bound.2 = some n) : n < 2 ^ 64 ∧ p.main.whileless = true ∧ n = p.most := by
+  rw [Prog.bound] at h
+  split at h
+  · dsimp only at h
+    split at h
+    · rename_i hw
+      cases h
+      exact ⟨hw.2, hw.1, rfl⟩
+    · cases h
+  · cases h
 
 /-- Its code starts the contexts in their order, from registers that hold nothing else. -/
 theorem Prog.Ok.fixed : p.code.starts = (List.range p.crew.length).map (p.firstStarted + ·) ∧ p.code.fixed = true := by
@@ -265,7 +300,7 @@ theorem Prog.Ok.parts_short : p.parties.length + p.links.length + p.crew.length 
   have h2 := coreText_length p.headLines p.whole
   have h3 := hp.short
   have h0 : p.headLines.length = _ := congrArg List.length p.headLines_eq
-  rw [headerWith, List.length_append] at h0
+  rw [headerWith, List.length_append, List.length_append] at h0
   have h6 := crewLines_ge ((List.range (p.links.map fun l => p.partyNumber l.party).length).map (· + 1))
       p.questionNumbers
     p.starts (p.parties.length + 1)
@@ -275,12 +310,12 @@ theorem Prog.Ok.parts_short : p.parties.length + p.links.length + p.crew.length 
   omega
 
 theorem Prog.Ok.head : HeadFits p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party)
-    p.questionNumbers p.starts := by
+    p.questionNumbers p.starts p.bound := by
   have h1 := length_front p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party) p.questionNumbers
   have h2 := coreText_length p.headLines p.whole
   have h3 := hp.short
   have h0 : p.headLines.length = _ := congrArg List.length p.headLines_eq
-  rw [headerWith, List.length_append] at h0
+  rw [headerWith, List.length_append, List.length_append] at h0
   have h6 := crewLines_ge ((List.range (p.links.map fun l => p.partyNumber l.party).length).map (· + 1))
       p.questionNumbers
     p.starts (p.parties.length + 1)
@@ -289,7 +324,8 @@ theorem Prog.Ok.head : HeadFits p.limit p.parties.length (p.links.map fun l => p
   have h5 : p.parties.length ≤ textLimit := by omega
   refine ⟨hp.limit, Nat.lt_of_le_of_lt (Nat.mul_le_mul_left 32 h5) textLimit_lt.2,
     Nat.lt_of_le_of_lt (by omega) textLimit_lt.1, Nat.lt_of_le_of_lt h4 textLimit_lt.1, fun q hq => ?_,
-    fun q hq => ?_, Nat.lt_of_le_of_lt (by omega) textLimit_lt.1, fun e he => ?_, nodup_linesFrom _ _ p.crew_pos⟩
+    fun q hq => ?_, Nat.lt_of_le_of_lt (by omega) textLimit_lt.1, fun e he => ?_, nodup_linesFrom _ _ p.crew_pos,
+    fun n hn => (Prog.expects hn).1⟩
   · obtain ⟨l, hl, rfl⟩ := List.mem_map.mp hq
     refine ⟨Nat.succ_pos _, ?_⟩
     exact List.findIdx_lt_length_of_exists ⟨_, hp.linked l hl, beq_self_eq_true _⟩

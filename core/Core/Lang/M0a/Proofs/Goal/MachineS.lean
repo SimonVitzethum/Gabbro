@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Bounds.Program
 public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Compare.Program
 public import Core.Lang.M0a.Proofs.Image.Cast.Legs.Compare.Serial
 public import Core.Lang.M0a.Proofs.Image.Cast.Text.Going
@@ -60,7 +61,8 @@ theorem Prog.Lone.imageKept (hp : p.Lone) (hh : M.hwOkS p.text hw) :
     S.ImageKept (M.simage p.text) (M.scontract p.text) (M.hwOkS p.text) hw := by
   obtain ⟨h1, h2⟩ := OnS.image_kept M hr ho hp hh
   refine ⟨h1, fun os hos => ?_⟩
-  obtain ⟨h3, h4, h5, h6, h7⟩ := h2 os hos
+  have h3 := hp.toOk.probGuaranteesS M hr ho hos hh
+  obtain ⟨h4, h5, h6, h7⟩ := h2 os hos
   obtain ⟨c1, c2, c3, c4, c5, c6⟩ := OnS.image_compared M hr ho hp hos hh
   obtain ⟨c7, c8⟩ := OnS.image_goes_on M hr ho hp hos hh
   refine ⟨fun tr s hs hout hin => ?_, fun _ l => ⟨c1 l, c2 l, c3 l⟩, h3, fun os' hw' _ _ => h4 os' hw', c4, c5, c7,
@@ -84,7 +86,8 @@ theorem Prog.Ok.crew_kept (hp : p.Ok) (hc : p.code.alone = false) (hh : M.hwOkS 
   refine ⟨fun x => ?_, fun os hos => ?_⟩
   · rw [b.persistent]
     simp only [CodeModel.scontract, hp.headed.durable]
-  obtain ⟨h3, h4, h5, h6, h7⟩ := OnS.Prog.Ok.crew_image hp hc M hr ho hos hh
+  have h3 := hp.probGuaranteesS M hr ho hos hh
+  obtain ⟨h4, h5, h6, h7⟩ := OnS.Prog.Ok.crew_image hp hc M hr ho hos hh
   obtain ⟨c1, c2, c3⟩ := OnS.Prog.Ok.crew_secure hp hc M hr ho hos hh
   obtain ⟨c4, c5⟩ := OnS.Prog.Ok.crew_serial hp hc M hr ho hk hos hh
   obtain ⟨c7, c8⟩ := OnS.Prog.Ok.crew_goes_on hp hc M hr ho hos hh

@@ -26,8 +26,6 @@ structure Bare (d : S.SDecl) : Prop where
   faults : d.faults = none
   random : ∀ q, d.random q = []
   ends : d.ends = []
-  terminates : ∀ c, d.terminates c = false
-  expected : ∀ c, d.expected c = none
   privacy : ∀ q, d.privacy q = none
   guess : ∀ q, d.guess q = none
 
@@ -126,15 +124,18 @@ theorem Bare.faultsMasked : S.FaultsMasked img os hw := by
   · rw [b.faults] at hd
     cases hd
 
-theorem Bare.probGuarantees : S.ProbGuaranteesS img os hw := by
-  refine ⟨fun q ws hd hn => absurd (hd.symm.trans (b.random q)) hn, fun A _ _ _ => ⟨fun c n p r hd => ?_,
-    fun c hd => ?_, fun c n hd => ?_, fun q p r A' ℓ hd => ?_, fun q p r n hd => ?_⟩⟩
+/-- What an image that draws nothing keeps of the probabilistic guarantees rests on what it says of its end. -/
+theorem Bare.probGuarantees (ht : ∀ c, img.decl.terminates c = true → ∀ A, S.ValidSF img os hw A →
+      ∃ n, ∀ m, S.probSF img os hw A (fun h => S.WithoutEndS img os hw c n (S.beforeHwS h)) m = 0)
+    (he : ∀ c b, img.decl.expected c = some b → ∀ A, S.ValidSF img os hw A →
+      ∀ m, S.expSF img os hw A (fun h => (S.stepsOfS img os c (S.beforeHwS h) : ℚ)) m ≤ b) :
+    S.ProbGuaranteesS img os hw := by
+  refine ⟨fun q ws hd hn => absurd (hd.symm.trans (b.random q)) hn, fun A hA _ _ => ⟨fun c n p r hd => ?_,
+    fun c hd ε hε => ?_, fun c n hd => he c n hd A hA, fun q p r A' ℓ hd => ?_, fun q p r n hd => ?_⟩⟩
   · rw [b.ends] at hd
     cases hd
-  · rw [b.terminates] at hd
-    cases hd
-  · rw [b.expected] at hd
-    cases hd
+  · obtain ⟨n, h⟩ := ht c hd A hA
+    exact ⟨n, fun m => le_trans (le_of_eq (h m)) (le_of_lt hε)⟩
   · rw [b.privacy] at hd
     cases hd
   · rw [b.guess] at hd

@@ -116,10 +116,10 @@ theorem legs_of (M : CodeModel)
     goal_bounds M ha he, goal_randomRow M ha he, goal_guessRow M ha he, goal_keyRows M ha he, goal_secretRows M ha he,
     goal_confined M ha, goal_parties M ha, guaranteesA, guaranteesAFree, guaranteesB, guaranteesBFree,
     ⟨goal_coupling M ha he guaranteesA, goal_couplingFree M ha he guaranteesAFree⟩,
-    goal_secure M he ha guaranteesA, goal_secureFree M he ha guaranteesAFree,
+    goal_secure M he ha guaranteesA, goal_secureFree M he ha guaranteesAFree (goal_probFree M ha he),
     goal_refines M ha guaranteesA guaranteesAFree guaranteesB guaranteesBFree, goal_progressA M ha he,
     goal_continues M ha he, goal_progressB M ha he, goal_progressFree M ha he, goal_scOnlyB M ha he,
-    goal_portable M ha he, goal_deterministic M ha, goal_probGuarantees M ha, goal_shares M ha, goal_sharesFree M ha,
+    goal_portable M ha he, goal_deterministic M ha, goal_probGuarantees M ha he, goal_shares M ha, goal_sharesFree M ha,
     goal_compose M ha, goal_composeFree M ha, goal_effects M ha he hsite,
     goal_effectsFree M ha he hsite, goal_faultsMasked M ha,
     goal_faultsMaskedFree M ha, goal_splits M hrules, goal_machineS M ha hrules hown hlock

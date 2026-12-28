@@ -84,6 +84,17 @@ theorem reached {h : List S.SChoice} (hr : S.ReachedSF img os hw (scriptOf f) h)
     rw [List.length_append]
     exact (congrArg (· ++ [f h.length]) ih).trans (played_succ _).symm
 
+/-- Every beginning of the script is reached. -/
+theorem reaches : ∀ n, S.ReachedSF img os hw (scriptOf f) (played₁ f n)
+  | 0 => .nil
+  | n + 1 => by
+    have h1 : S.drawSF img os (scriptOf f (played₁ f n)) = none := F.undrawn _
+    have h2 : S.ReachedSF img os hw (scriptOf f) _ := ReachedG.step 0 (fun ws h => nomatch h1.symm.trans h) (reaches n)
+    rw [h1] at h2
+    rw [played_succ]
+    have h3 : scriptOf f (played₁ f n) = f n := congrArg f (played_length n)
+    rwa [h3] at h2
+
 theorem valid (ho : ∀ n, S.OutsideKeeps (S.traceOf os (played₁ f n)) img hw hw.confined) :
     S.ValidSF img os hw (scriptOf f) := by
   refine ⟨fun h hr => ?_, fun h d hr _ => ?_⟩

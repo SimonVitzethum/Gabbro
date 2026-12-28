@@ -23,6 +23,7 @@ def HeadShape (limit parties : Nat) (links questions es : List Nat) : DeclLine �
   | .channel c p l => 1 ≤ c ∧ c ≤ links.length ∧ links[c - 1]? = some p ∧ l = 0
   | .sends c cs => (c = 0 ∨ parties < c ∧ c ≤ parties + es.length) ∧ cs = (List.range links.length).map (· + 1)
   | .asks c cs => (c = 0 ∨ parties < c ∧ c ≤ parties + es.length) ∧ cs = questions
+  | .terminates c | .expected c _ => c = 0
   | .entry c l n => n = 1 ∧ parties < c ∧ es[c - parties - 1]? = some l
   | _ => False
 
@@ -84,6 +85,15 @@ theorem shape_head {limit parties : Nat} {links questions es : List Nat} {l : HL
     rcases h with rfl | rfl
     · exact ⟨.inl rfl, rfl⟩
     · exact ⟨.inl rfl, rfl⟩
+
+/-- The first lines of a header say nothing of an end. -/
+theorem front_ends {limit parties : Nat} {links questions : List Nat} {l : HLine}
+    (h : l ∈ headerLines limit parties links questions) :
+    (∀ c, l.toDecl ≠ .terminates c) ∧ ∀ c n, l.toDecl ≠ .expected c n := by
+  rw [headerLines_eq] at h
+  simp only [List.mem_append, List.mem_map, List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false] at h
+  rcases h with ((((rfl | rfl | rfl) | ⟨_, _, rfl⟩) | ⟨_, _, (rfl | rfl | rfl)⟩) | ⟨_, _, rfl⟩) | (rfl | rfl) <;>
+    exact ⟨fun _ h => (nomatch h), fun _ _ h => (nomatch h)⟩
 
 theorem mem_head_outside {limit parties : Nat} {links questions : List Nat} {p : Nat} (h : 1 ≤ p ∧ p ≤ parties) :
     HLine.outside p 0 ∈ headerLines limit parties links questions := by

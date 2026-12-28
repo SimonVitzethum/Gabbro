@@ -134,8 +134,8 @@ theorem Extra.on_cases {x : Extra} (h : x.on = true) :
   | grant a c => exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨a, c, rfl⟩)))))))
   | allocL a s w l k p =>
     cases l <;> cases k <;> first | exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr ⟨a, s, w, p, rfl⟩))))))) |
-      (rcases h with h | h <;> cases h)
-  | _ => rcases h with h | h <;> cases h
+      (rcases h with h | h | h <;> cases h)
+  | _ => rcases h with h | h | h <;> cases h
 
 /-- A register as an operand. -/
 def opReg (r : Nat) : Operand := .name (regName r)

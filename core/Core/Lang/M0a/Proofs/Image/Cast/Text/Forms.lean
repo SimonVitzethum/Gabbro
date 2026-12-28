@@ -40,14 +40,19 @@ theorem Prog.families_crew (p : Prog) :
     intro limit parties links questions
     refine List.filterMap_eq_nil_iff.mpr fun d hd => ?_
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hd
-    have h1 := shape_with (es := []) (show x ∈ headerWith limit parties links questions [] from List.mem_append_left _
-        hx)
+    have h1 := shape_with (es := []) (b := (false, none)) (show x ∈ headerWith limit parties links questions [] _ from
+      List.mem_append_left _ hx)
     generalize x.toDecl = d at h1
     cases d with
     | entry c l n => cases h1.2.2.symm.trans List.getElem?_nil
     | _ => rfl
+  have h2 : ((boundLines p.bound).map HLine.toDecl).filterMap entryOf = [] := by
+    refine List.filterMap_eq_nil_iff.mpr fun d hd => ?_
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hd
+    rcases mem_boundLines hx with ⟨h, _⟩ | ⟨_, h, _⟩ <;> rw [h] <;> rfl
   rw [families_eq, show p.text = coreText p.headLines p.whole from rfl, p.headLines_eq, declLines_core, headerWith,
-    List.map_append, List.filterMap_append, h0, List.nil_append]
+    List.map_append, List.map_append, List.filterMap_append, List.filterMap_append, h0, h2, List.nil_append,
+    List.append_nil]
   by_cases hc : p.crew = []
   · have h1 : p.starts = [] := List.length_eq_zero_iff.mp (by rw [p.starts_length, hc]; rfl)
     rw [h1]

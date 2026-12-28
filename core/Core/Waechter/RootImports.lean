@@ -50,6 +50,8 @@ public import Core.Lang.M0a.Proofs.Live.Crew.Able
 public import Core.Lang.M0a.Proofs.Live.Crew.Ends
 public import Core.Lang.M0a.Proofs.Live.Within
 public import Core.Lang.M0a.Proofs.Live.Crew.Within
+public import Core.Lang.M0a.Proofs.Live.Crew.Counted
+public import Core.Lang.M0a.Proofs.Bounds.Program
 public import Core.Lang.M0a.Proofs.Live.Crew.Final
 public import Core.Trusted.Proofs.AB.Several.Next.Base
 public import Core.Trusted.Proofs.AB.Several.Next.Twin
@@ -182,3 +184,5 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Calm.Chance
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Calm.Secret
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Calm.Shown
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Calm.Story
+public import Core.Lang.M0a.Proofs.NonVacuous.Prob.EndedB
+public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Ended

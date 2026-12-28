@@ -162,6 +162,51 @@ theorem Watch.toiled {B : Nat} (hc : decl.outside c = false) (hn : x.NotEnded c)
     · exact Nat.lt_of_not_le fun h => (hs j h).1 h3
   exact Nat.le_trans (toil_mono h3) (Nat.le_trans (H.stage W.several.wf hc h2).2 (short R u run L H.root H.reached))
 
+omit W in
+/-- A context that is over does not end again: only answers come before its next event. -/
+theorem _root_.Gabbro.Core.Axiomatic.Walks.not_over {o : Option TCtl} {i : Nat} {shp : Nat} {rest : List (Nat × Ev)} :
+    ∀ {as : List (Nat × Ev)}, (∀ p ∈ as, ∃ m, p.2 = .recv c m) → ∀ {cell d : Nat} {tk : Touch},
+      ¬ Walks x code hw c o (.over cell d tk) (as ++ (i, .endCtx c shp) :: rest)
+  | [], _, _, _, _, h => by
+    cases h with
+    | go _ _ _ _ _ h1 _ => cases h1.go nofun
+  | p :: as, ha, _, _, _, h => by
+    obtain ⟨m, hm⟩ := ha p List.mem_cons_self
+    cases h with
+    | go _ _ _ _ _ h1 h2 =>
+      obtain rfl := h1.answer ⟨c, m, hm⟩
+      exact Walks.not_over (fun p hp => ha p (List.mem_cons_of_mem _ hp)) h2
+
+/-- **A context worked no longer in B than on A up to its end.** -/
+theorem Watch.toiledTo {B i shp : Nat} (hc : decl.outside c = false) (he : x.event i = some (.endCtx c shp)) {s : Nat}
+    (hs : ∀ i, s ≤ i → x.event i ≠ some .crash ∧ x.event i ≠ some .crashWarm)
+    (short : ∀ R u run L, Rooted code decl hw dom R → Reached code decl hw dom R u run L →
+      2 * run.countP (·.paceOf c) ≤ B) : x.toil c s i ≤ B := by
+  have hi := W.several.wf.lt_size he
+  obtain ⟨g, h1⟩ := W.exec.arrives
+  obtain ⟨c₀, hc₀⟩ := Classical.skolem.mp fun c => ctl_of_restart (W.start c) x.log 0
+  have hm : ∀ c, x.goal ((g c).map (·, x.size)) = x.size := fun c => by cases g c <;> rfl
+  obtain ⟨k, R, u, run, ix, L, H, -⟩ := W.several.besideTo (g := fun c => (g c).map (·, x.size)) (fun c hc => by
+    obtain ⟨evs, h2, h3, -⟩ := h1 c hc
+    refine ⟨evs, ?_, ?_⟩
+    · rw [hm]
+      exact (h2.left W.several.wf).until W.several.wf
+    · rw [Option.map_map]
+      cases hg : g c <;> (rw [hg] at h3; exact h3)) hc₀ (Nat.le_of_lt hi) fun c => by
+        rw [hm]
+        exact Nat.le_of_lt hi
+  have h3 : k ≤ s := by
+    rcases H.base with h3 | ⟨j, rfl, h3⟩
+    · rw [h3]; exact Nat.zero_le _
+    · exact Nat.lt_of_not_le fun h => (hs j h).1 h3
+  obtain ⟨st, as, evs, h4, h5, h6, -, h8⟩ := H.along c hc (Nat.le_of_lt (by rw [hm]; exact hi))
+  obtain ⟨rest, rfl, -⟩ := h4.head (by rw [hm]; exact hi) he (.inl ⟨rfl, rfl⟩)
+  cases st with
+  | over => exact absurd h6 (Walks.not_over fun p hp => (h5 p hp).2)
+  | run t =>
+    exact Nat.le_trans (toil_mono h3) (Nat.le_trans (Nat.le_trans (Nat.le_add_right _ _) h8)
+      (short R u run L H.root H.reached))
+
 end follows
 
 end Gabbro.Core.Axiomatic

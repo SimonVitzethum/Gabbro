@@ -227,4 +227,27 @@ def KLine.sole : KLine → Bool
 /-- The program has one context, and none of its lines names another. -/
 def KCode.alone (k : KCode) : Bool := k.lines.all KLine.sole
 
+/-- The number an expression gives where it is one. -/
+def KExpr.given : KExpr → Nat
+  | .lit n => n
+  | _ => 0
+
+/-- The most instructions of the core text a tree executes whose only loops look for an answer: each such loop has its
+    number of looks from the first of the three lines before it, and `a`, `b` and `c` are what the last three lines
+    set. -/
+def KCode.costAt : Nat → Nat → Nat → KCode → Nat
+  | _, _, _, .done => 0
+  | _, b, c, .set _ e k => k.costAt b c e.given + e.size
+  | _, _, _, .atom _ k => k.costAt 0 0 0 + 1
+  | _, _, _, .cond _ x k => x.costAt 0 0 0 + k.costAt 0 0 0 + 3
+  | _, _, _, .alt _ x e k => x.costAt 0 0 0 + e.costAt 0 0 0 + k.costAt 0 0 0 + 4
+  | a, _, _, .loop _ x k =>
+    (if 0 < a ∧ a < wordBound then a else wordBound + 1) * (x.costAt 0 0 0 + 3) + k.costAt 0 0 0 + 2
+
+/-- The same for a whole tree. -/
+def KCode.cost (k : KCode) : Nat := k.costAt 0 0 0
+
+/-- The number of instructions of context `0` on machine S. -/
+def KCode.mainLength (k : KCode) : Nat := if k.alone then k.fullImage.length else k.mainImage.length
+
 end Gabbro.Core.Lang.M0a

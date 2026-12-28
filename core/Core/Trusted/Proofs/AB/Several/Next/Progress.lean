@@ -229,6 +229,121 @@ theorem crew_inf {P : Nat → Ctx → Prop} {n : Nat} : ∀ {crew : List Ctx},
 
 end Next
 
+/-- **An execution of several contexts goes on to the end of each of them.** -/
+theorem goes_crew {E : Execution → Prop} {outside o : Ctx → Bool}
+    {crew : List Ctx} {B : Nat} (wf : ∀ x, E x → x.WellFormed) (canon : ∀ x, E x → x.handoff = canonicalHandoff x.event)
+    (next : ∀ x, E x → ∀ c, outside c = false → x.StartedThisStart c → x.NotEnded c →
+      ∃ d ∈ crew, x.NotEnded d ∧ ∃ e : Ev, e.AddsOf d ∧ E (x.snoc d e))
+    (bound : ∀ x, E x → ∀ d ∈ crew, x.NotEnded d → ∀ s, (∀ i, s ≤ i → x.event i ≠ some .crash ∧
+      x.event i ≠ some .crashWarm) → x.toil d s x.size ≤ B) {y : Execution} (hy : E y) {c : Ctx}
+    (hout : outside c = false) (hy_started : y.StartedThisStart c) (hn : y.NotEnded c) :
+    ∃ z, E z ∧ y.Extends z ∧ (∀ i, y.size ≤ i → z.event i ≠ some .crash ∧
+      z.event i ≠ some .crashWarm ∧ (∀ l v, z.event i ≠ some (.fault l v)) ∧
+      (∀ c' pc r v h, z.event i ≠ some (.glitch c' pc r v h)) ∧
+      (∀ c' pc r v h npc, z.event i ≠ some (.glitchPc c' pc r v h npc))) ∧
+      ∃ i, y.size ≤ i ∧ z.AdvancesIn o c i := by
+  classical
+  let Φ : Execution → Nat := fun w => (crew.map fun d => if w.NotEnded d then w.toil d y.size w.size
+    else B + 1).sum
+  have main : ∀ m w, E w → y.Extends w →
+      (∀ i e, y.size ≤ i → w.event i = some e → ∃ d ∈ crew, e.AddsOf d) → w.NotEnded c →
+      w.StartedThisStart c → crew.length * (B + 1) < Φ w + m →
+      ∃ z, E z ∧ y.Extends z ∧ (∀ i e, y.size ≤ i → z.event i = some e → ∃ d ∈ crew, e.AddsOf d) ∧
+        ∃ i shp, y.size ≤ i ∧ z.event i = some (.endCtx c shp) := by
+    intro m
+    induction m with
+    | zero =>
+      intro w hwE h1 h2 h3 h4 h5
+      have hcrash_w : ∀ i, y.size ≤ i → w.event i ≠ some .crash ∧ w.event i ≠ some .crashWarm := by
+        intro i hi
+        refine ⟨fun hev => ?_, fun hev => ?_⟩
+        · obtain ⟨d, -, ha⟩ := h2 i .crash hi hev
+          exact (Next.addsOf_clean ha).1 rfl
+        · obtain ⟨d, -, ha⟩ := h2 i .crashWarm hi hev
+          exact (Next.addsOf_clean ha).2.1 rfl
+      have hle : Φ w ≤ crew.length * (B + 1) := by
+        show (crew.map fun d => if w.NotEnded d then w.toil d y.size w.size else B + 1).sum ≤ _
+        refine Next.sum_le_length_mul fun d hd => ?_
+        by_cases hdnot : w.NotEnded d
+        · rw [if_pos hdnot]
+          exact Nat.le_succ_of_le (bound w hwE d hd hdnot y.size hcrash_w)
+        · rw [if_neg hdnot]
+      omega
+    | succ m ih =>
+      intro w hwE h1 h2 h3 h4 h5
+      obtain ⟨d, hdmem, hdnot, e, ha, hzE⟩ := next w hwE c hout h4 h3
+      have hcrash_w : ∀ i, y.size ≤ i → w.event i ≠ some .crash ∧ w.event i ≠ some .crashWarm := by
+        intro i hi
+        refine ⟨fun hev => ?_, fun hev => ?_⟩
+        · obtain ⟨d0, -, ha0⟩ := h2 i .crash hi hev
+          exact (Next.addsOf_clean ha0).1 rfl
+        · obtain ⟨d0, -, ha0⟩ := h2 i .crashWarm hi hev
+          exact (Next.addsOf_clean ha0).2.1 rfl
+      have hadd' : ∀ i e', y.size ≤ i → (w.snoc d e).event i = some e' → ∃ d' ∈ crew, e'.AddsOf d' := by
+        intro i e' hi hev
+        rcases snoc_cases (wf w hwE) hev with ⟨-, hold⟩ | ⟨-, rfl⟩
+        · exact h2 i e' hi hold
+        · exact ⟨d, hdmem, ha⟩
+      have h6 := Next.Execution.Extends.after h1 (snoc_extends (c := d) (e := e) (canon w hwE))
+      by_cases hend : ∃ shp, e = .endCtx c shp
+      · obtain ⟨shp, rfl⟩ := hend
+        exact ⟨_, hzE, h6, hadd', w.size, shp, h1.1, snoc_last⟩
+      · have hnotend : ∀ shp, e ≠ .endCtx c shp := fun shp he => hend ⟨shp, he⟩
+        have hfree' := Next.snoc_crashfree (wf w hwE) ha
+        have hstarted' : (w.snoc d e).StartedThisStart c :=
+          Next.Execution.StartedThisStart.of_extends (wf w hwE) (snoc_extends (canon w hwE)) hfree' h4
+        have hnot' : (w.snoc d e).NotEnded c :=
+          Next.Execution.NotEnded.snoc (wf w hwE) ha hnotend h3
+        have hlt : Φ w < Φ (w.snoc d e) := by
+          show (crew.map fun d0 => if w.NotEnded d0 then w.toil d0 y.size w.size else B + 1).sum <
+            (crew.map fun d0 => if (w.snoc d e).NotEnded d0 then (w.snoc d e).toil d0 y.size
+              (w.snoc d e).size else B + 1).sum
+          refine Next.sum_less (fun a hamem => ?_) ⟨d, hdmem, ?_⟩
+          · by_cases haw' : (w.snoc d e).NotEnded a
+            · have haw : w.NotEnded a := Next.Execution.NotEnded.of_extends (wf w hwE)
+                (snoc_extends (canon w hwE)) hfree' haw'
+              rw [if_pos haw, if_pos haw']
+              exact Next.toil_snoc_ge h1.1
+            · rw [if_neg haw']
+              by_cases haw : w.NotEnded a
+              · rw [if_pos haw]
+                exact Nat.le_succ_of_le (bound w hwE a hamem haw y.size hcrash_w)
+              · rw [if_neg haw]
+          · have hd_bound : w.toil d y.size w.size ≤ B := bound w hwE d hdmem hdnot y.size hcrash_w
+            by_cases hdw' : (w.snoc d e).NotEnded d
+            · rw [if_pos hdnot, if_pos hdw']
+              have ht : (w.snoc d e).Toils d w.size := ⟨e, snoc_last, ha.toils⟩
+              show _ < (w.snoc d e).toil d y.size (w.size + 1)
+              rw [Next.toil_snoc_succ h1.1 ht]
+              exact Nat.lt_succ_self _
+            · rw [if_pos hdnot, if_neg hdw']
+              omega
+        exact ih _ hzE h6 hadd' hnot' hstarted' (by omega)
+  obtain ⟨z, hzE, hyz, haddz, i, shp, hi_ge, hend_ev⟩ := main (crew.length * (B + 1) + 1) y hy
+    (Next.Execution.Extends.same y) (fun i e hi hev =>
+      absurd ((wf y hy).lt_size hev) (Nat.not_lt.mpr hi)) hn hy_started (by omega)
+  have hcleanz : ∀ i, y.size ≤ i → z.event i ≠ some .crash ∧ z.event i ≠ some .crashWarm ∧
+      (∀ l v, z.event i ≠ some (.fault l v)) ∧ (∀ c' pc r v hh, z.event i ≠ some (.glitch c' pc r v hh)) ∧
+      (∀ c' pc r v hh npc, z.event i ≠ some (.glitchPc c' pc r v hh npc)) := by
+    intro i hi
+    by_cases hex : ∃ e, z.event i = some e
+    · obtain ⟨e, he⟩ := hex
+      obtain ⟨d, -, ha⟩ := haddz i e hi he
+      refine ⟨fun hh => (Next.addsOf_clean ha).1 (Option.some.inj (he.symm.trans hh)),
+        fun hh => (Next.addsOf_clean ha).2.1 (Option.some.inj (he.symm.trans hh)),
+        fun l v hh => (Next.addsOf_clean ha).2.2.1 l v (Option.some.inj (he.symm.trans hh)),
+        fun c' pc r v hh0 hh => (Next.addsOf_clean ha).2.2.2.1 c' pc r v hh0
+          (Option.some.inj (he.symm.trans hh)),
+        fun c' pc r v hh0 npc hh => (Next.addsOf_clean ha).2.2.2.2 c' pc r v hh0 npc
+          (Option.some.inj (he.symm.trans hh))⟩
+    · have hnone : ∀ e, z.event i ≠ some e := fun e he => hex ⟨e, he⟩
+      exact ⟨fun hh => hnone _ hh, fun hh => hnone _ hh, fun _ _ hh => hnone _ hh,
+        fun _ _ _ _ _ hh => hnone _ hh, fun _ _ _ _ _ _ hh => hnone _ hh⟩
+  have hadv : z.AdvancesIn o c i := by
+    refine ⟨.endCtx c shp, hend_ev, rfl, rfl, fun d hh hh2 => ?_⟩
+    rcases hh2 with ⟨a, shp', hg⟩ | ⟨shp', hg⟩ <;> cases hg
+  exact ⟨z, hzE, hyz, hcleanz, i, hi_ge, hadv⟩
+
 /-- **Progress of several contexts.** -/
 theorem progresses_crew {E : Execution → Prop} {code : Code} {hw : Hw} {outside device : Ctx → Bool}
     {crew : List Ctx} {B : Nat} (wf : ∀ x, E x → x.WellFormed) (canon : ∀ x, E x → x.handoff = canonicalHandoff x.event)
@@ -239,110 +354,8 @@ theorem progresses_crew {E : Execution → Prop} {code : Code} {hw : Hw} {outsid
     ProgressesB E code hw outside device := by
   constructor
   · intro x hx c hout hs y hy hxy hcrash hn
-    classical
-    refine .inr ?_
-    have hy_started : y.StartedThisStart c :=
-      Next.Execution.StartedThisStart.of_extends (wf x hx) hxy hcrash hs
-    let Φ : Execution → Nat := fun w => (crew.map fun d => if w.NotEnded d then w.toil d y.size w.size
-      else B + 1).sum
-    have main : ∀ m w, E w → y.Extends w →
-        (∀ i e, y.size ≤ i → w.event i = some e → ∃ d ∈ crew, e.AddsOf d) → w.NotEnded c →
-        w.StartedThisStart c → crew.length * (B + 1) < Φ w + m →
-        ∃ z, E z ∧ y.Extends z ∧ (∀ i e, y.size ≤ i → z.event i = some e → ∃ d ∈ crew, e.AddsOf d) ∧
-          ∃ i shp, y.size ≤ i ∧ z.event i = some (.endCtx c shp) := by
-      intro m
-      induction m with
-      | zero =>
-        intro w hwE h1 h2 h3 h4 h5
-        have hcrash_w : ∀ i, y.size ≤ i → w.event i ≠ some .crash ∧ w.event i ≠ some .crashWarm := by
-          intro i hi
-          refine ⟨fun hev => ?_, fun hev => ?_⟩
-          · obtain ⟨d, -, ha⟩ := h2 i .crash hi hev
-            exact (Next.addsOf_clean ha).1 rfl
-          · obtain ⟨d, -, ha⟩ := h2 i .crashWarm hi hev
-            exact (Next.addsOf_clean ha).2.1 rfl
-        have hle : Φ w ≤ crew.length * (B + 1) := by
-          show (crew.map fun d => if w.NotEnded d then w.toil d y.size w.size else B + 1).sum ≤ _
-          refine Next.sum_le_length_mul fun d hd => ?_
-          by_cases hdnot : w.NotEnded d
-          · rw [if_pos hdnot]
-            exact Nat.le_succ_of_le (bound w hwE d hd hdnot y.size hcrash_w)
-          · rw [if_neg hdnot]
-        omega
-      | succ m ih =>
-        intro w hwE h1 h2 h3 h4 h5
-        obtain ⟨d, hdmem, hdnot, e, ha, hzE⟩ := next w hwE c hout h4 h3
-        have hcrash_w : ∀ i, y.size ≤ i → w.event i ≠ some .crash ∧ w.event i ≠ some .crashWarm := by
-          intro i hi
-          refine ⟨fun hev => ?_, fun hev => ?_⟩
-          · obtain ⟨d0, -, ha0⟩ := h2 i .crash hi hev
-            exact (Next.addsOf_clean ha0).1 rfl
-          · obtain ⟨d0, -, ha0⟩ := h2 i .crashWarm hi hev
-            exact (Next.addsOf_clean ha0).2.1 rfl
-        have hadd' : ∀ i e', y.size ≤ i → (w.snoc d e).event i = some e' → ∃ d' ∈ crew, e'.AddsOf d' := by
-          intro i e' hi hev
-          rcases snoc_cases (wf w hwE) hev with ⟨-, hold⟩ | ⟨-, rfl⟩
-          · exact h2 i e' hi hold
-          · exact ⟨d, hdmem, ha⟩
-        have h6 := Next.Execution.Extends.after h1 (snoc_extends (c := d) (e := e) (canon w hwE))
-        by_cases hend : ∃ shp, e = .endCtx c shp
-        · obtain ⟨shp, rfl⟩ := hend
-          exact ⟨_, hzE, h6, hadd', w.size, shp, h1.1, snoc_last⟩
-        · have hnotend : ∀ shp, e ≠ .endCtx c shp := fun shp he => hend ⟨shp, he⟩
-          have hfree' := Next.snoc_crashfree (wf w hwE) ha
-          have hstarted' : (w.snoc d e).StartedThisStart c :=
-            Next.Execution.StartedThisStart.of_extends (wf w hwE) (snoc_extends (canon w hwE)) hfree' h4
-          have hnot' : (w.snoc d e).NotEnded c :=
-            Next.Execution.NotEnded.snoc (wf w hwE) ha hnotend h3
-          have hlt : Φ w < Φ (w.snoc d e) := by
-            show (crew.map fun d0 => if w.NotEnded d0 then w.toil d0 y.size w.size else B + 1).sum <
-              (crew.map fun d0 => if (w.snoc d e).NotEnded d0 then (w.snoc d e).toil d0 y.size
-                (w.snoc d e).size else B + 1).sum
-            refine Next.sum_less (fun a hamem => ?_) ⟨d, hdmem, ?_⟩
-            · by_cases haw' : (w.snoc d e).NotEnded a
-              · have haw : w.NotEnded a := Next.Execution.NotEnded.of_extends (wf w hwE)
-                  (snoc_extends (canon w hwE)) hfree' haw'
-                rw [if_pos haw, if_pos haw']
-                exact Next.toil_snoc_ge h1.1
-              · rw [if_neg haw']
-                by_cases haw : w.NotEnded a
-                · rw [if_pos haw]
-                  exact Nat.le_succ_of_le (bound w hwE a hamem haw y.size hcrash_w)
-                · rw [if_neg haw]
-            · have hd_bound : w.toil d y.size w.size ≤ B := bound w hwE d hdmem hdnot y.size hcrash_w
-              by_cases hdw' : (w.snoc d e).NotEnded d
-              · rw [if_pos hdnot, if_pos hdw']
-                have ht : (w.snoc d e).Toils d w.size := ⟨e, snoc_last, ha.toils⟩
-                show _ < (w.snoc d e).toil d y.size (w.size + 1)
-                rw [Next.toil_snoc_succ h1.1 ht]
-                exact Nat.lt_succ_self _
-              · rw [if_pos hdnot, if_neg hdw']
-                omega
-          exact ih _ hzE h6 hadd' hnot' hstarted' (by omega)
-    obtain ⟨z, hzE, hyz, haddz, i, shp, hi_ge, hend_ev⟩ := main (crew.length * (B + 1) + 1) y hy
-      (Next.Execution.Extends.same y) (fun i e hi hev =>
-        absurd ((wf y hy).lt_size hev) (Nat.not_lt.mpr hi)) hn hy_started (by omega)
-    have hcleanz : ∀ i, y.size ≤ i → z.event i ≠ some .crash ∧ z.event i ≠ some .crashWarm ∧
-        (∀ l v, z.event i ≠ some (.fault l v)) ∧ (∀ c' pc r v hh, z.event i ≠ some (.glitch c' pc r v hh)) ∧
-        (∀ c' pc r v hh npc, z.event i ≠ some (.glitchPc c' pc r v hh npc)) := by
-      intro i hi
-      by_cases hex : ∃ e, z.event i = some e
-      · obtain ⟨e, he⟩ := hex
-        obtain ⟨d, -, ha⟩ := haddz i e hi he
-        refine ⟨fun hh => (Next.addsOf_clean ha).1 (Option.some.inj (he.symm.trans hh)),
-          fun hh => (Next.addsOf_clean ha).2.1 (Option.some.inj (he.symm.trans hh)),
-          fun l v hh => (Next.addsOf_clean ha).2.2.1 l v (Option.some.inj (he.symm.trans hh)),
-          fun c' pc r v hh0 hh => (Next.addsOf_clean ha).2.2.2.1 c' pc r v hh0
-            (Option.some.inj (he.symm.trans hh)),
-          fun c' pc r v hh0 npc hh => (Next.addsOf_clean ha).2.2.2.2 c' pc r v hh0 npc
-            (Option.some.inj (he.symm.trans hh))⟩
-      · have hnone : ∀ e, z.event i ≠ some e := fun e he => hex ⟨e, he⟩
-        exact ⟨fun hh => hnone _ hh, fun hh => hnone _ hh, fun _ _ hh => hnone _ hh,
-          fun _ _ _ _ _ hh => hnone _ hh, fun _ _ _ _ _ _ hh => hnone _ hh⟩
-    have hadv : z.AdvancesIn (fun d => outside d && !device d) c i := by
-      refine ⟨.endCtx c shp, hend_ev, rfl, rfl, fun d hh hh2 => ?_⟩
-      rcases hh2 with ⟨a, shp', hg⟩ | ⟨shp', hg⟩ <;> cases hg
-    exact ⟨z, hzE, hyz, hcleanz, i, hi_ge, hadv⟩
+    exact .inr (goes_crew wf canon next bound hy hout
+      (Next.Execution.StartedThisStart.of_extends (wf x hx) hxy hcrash hs) hn)
   · intro xs hc hf _ n c hout hs hn
     refine Classical.byContradiction fun no => ?_
     have wfs : ∀ m, (xs m).WellFormed := fun m => wf _ (hc m).1

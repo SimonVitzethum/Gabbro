@@ -23,10 +23,10 @@ def strays (f : Reg → Nat) : Nat → Prop
   | _ => False
 
 /-- The address of a stage of the way. -/
-def strayAt (j : Nat) : Nat := if j = 5 then 29 else 23 + j
+def strayAt (j : Nat) : Nat := if j = 5 then 31 else 25 + j
 
 theorem strays_step {j : Nat} (hj : j < 5) {l : Ctl} (h : strays l.reg j) (hp : l.pc = strayAt j) {hw : Hw} {s : State}
-    {c : Ctx} {d : Nat} {tl : List (Ctx × Nat)} : ∃ i l', refInstr 23 unsetText l.pc = some i ∧ i.readsArrival = false ∧
+    {c : Ctx} {d : Nat} {tl : List (Ctx × Nat)} : ∃ i l', refInstr 25 unsetText l.pc = some i ∧ i.readsArrival = false ∧
       Exec hw s c l d tl i none l' ∧ strays l'.reg (j + 1) ∧ l'.pc = strayAt (j + 1) := by
   obtain ⟨h0, h1, h2, h3, h4, -⟩ := twin_reads
   rw [hp]
@@ -77,7 +77,7 @@ theorem act_zero {code : Code} {decl : Decl} (H : PlainHw hw) (hi : decl.outside
   exact h5
 
 theorem fails_step {code : Code} {decl : Decl} (H : PlainHw hw) (hi : decl.outside 0 = false)
-    (hc : ∀ {pc i}, refInstr 23 unsetText pc = some i → code.instr pc = some i) : ∀ {j : Nat} {u : CSys}, j ≤ 5 →
+    (hc : ∀ {pc i}, refInstr 25 unsetText pc = some i → code.instr pc = some i) : ∀ {j : Nat} {u : CSys}, j ≤ 5 →
     u.ref.started 0 = true → u.ref.ended 0 = false → strays (u.ctl 0).reg j → (u.ctl 0).pc = strayAt j →
       Fails code decl hw u := by
   have mild_step : ∀ {u : CSys} {i : Instr} {r : Option Step} {l : Ctl}, (∀ s, r = some s → bare s = true) →

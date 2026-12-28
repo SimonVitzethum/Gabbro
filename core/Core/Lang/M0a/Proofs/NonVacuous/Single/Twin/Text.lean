@@ -58,26 +58,26 @@ theorem twin_undeviced : devicesOfText twinP = [] ∧ durableOfText twinP = none
   rw [twin_lines.declLines]
   exact ⟨rfl, rfl, rfl⟩
 
-theorem twin_length : unsetHead.length = 23 := rfl
+theorem twin_length : unsetHead.length = 25 := rfl
 
-theorem twin_exact (pc : Nat) : (stage.code twinP).instr pc = refInstr 23 unsetText pc := by
+theorem twin_exact (pc : Nat) : (stage.code twinP).instr pc = refInstr 25 unsetText pc := by
   rw [code_undeviced twin_undeviced.1, ← twin_length]
   exact twin_lines.instr pc
 
-theorem twin_line {pc : Nat} {i : Instr} (h : refInstr 23 unsetText pc = some i) :
+theorem twin_line {pc : Nat} {i : Instr} (h : refInstr 25 unsetText pc = some i) :
     (stage.code twinP).instr pc = some i := by
   rw [← h, twin_exact]
 
 theorem twin_reads :
-    refInstr 23 unsetText 23 = some (.const 5 0) ∧ refInstr 23 unsetText 24 = some (.arith .lor 6 0 0) ∧
-    refInstr 23 unsetText 25 = some (.const 7 1) ∧ refInstr 23 unsetText 26 = some (.arith .eq 1 6 7) ∧
-    refInstr 23 unsetText 27 = some (.branch 1 29) ∧ refInstr 23 unsetText 28 = some (.jump 33) ∧
-    refInstr 23 unsetText 33 = some .stop ∧ refInstr 23 unsetText 29 = some (.assert 3) ∧
-    refInstr 23 unsetText 34 = none :=
+    refInstr 25 unsetText 25 = some (.const 5 0) ∧ refInstr 25 unsetText 26 = some (.arith .lor 6 0 0) ∧
+    refInstr 25 unsetText 27 = some (.const 7 1) ∧ refInstr 25 unsetText 28 = some (.arith .eq 1 6 7) ∧
+    refInstr 25 unsetText 29 = some (.branch 1 31) ∧ refInstr 25 unsetText 30 = some (.jump 35) ∧
+    refInstr 25 unsetText 35 = some .stop ∧ refInstr 25 unsetText 31 = some (.assert 3) ∧
+    refInstr 25 unsetText 36 = none :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-theorem idles_reads {code : Code} (he : ∀ c, code.entry c = 23)
-    (h : ∀ pc, code.instr pc = refInstr 23 unsetText pc) : Idles code 23 := by
+theorem idles_reads {code : Code} (he : ∀ c, code.entry c = 25)
+    (h : ∀ pc, code.instr pc = refInstr 25 unsetText pc) : Idles code 25 := by
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8⟩ := twin_reads
   exact ⟨he, 5, 0, 6, 7, 1, nofun, (h _).trans h0, (h _).trans h1, (h _).trans h2, (h _).trans h3, (h _).trans h4,
     (h _).trans h5, (h _).trans h6, (h _).trans h8, _, (h _).trans h7, rfl⟩
@@ -102,17 +102,17 @@ theorem entry_start {t : String} (h : entriesOfText t = []) (c : Ctx) :
   rw [h, List.find?_nil]
   rfl
 
-theorem twin_idlesP : Idles (stage.code twinP) 23 := by
+theorem twin_idlesP : Idles (stage.code twinP) 25 := by
   refine idles_reads (fun c => ?_) twin_exact
   rw [code_undeviced twin_undeviced.1, entry_start twin_undeviced.2.2, twin_lines.addr, twin_lines.headerLen,
     twin_length]
 
-theorem twin_clause : (stage.code twinP).instr 29 = some (.assert 3) :=
+theorem twin_clause : (stage.code twinP).instr 31 = some (.assert 3) :=
   twin_line twin_reads.2.2.2.2.2.2.2.1
 
-theorem twin_count : Prog.twin.headLines.length = 23 := rfl
+theorem twin_count : Prog.twin.headLines.length = 25 := rfl
 
-theorem twin_idlesQ : Idles (stage.code Prog.twin.text) 23 := by
+theorem twin_idlesQ : Idles (stage.code Prog.twin.text) 25 := by
   have hc : stage.code Prog.twin.text = elaborateText Prog.twin.text :=
     Prog.Ok.model_code stage (fun _ => ⟨rfl, rfl⟩) Prog.twin_ok.toOk
   rw [hc]

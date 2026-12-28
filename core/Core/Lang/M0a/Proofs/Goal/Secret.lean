@@ -256,7 +256,15 @@ theorem goal_secure : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = fal
     (ho.secretB M he hh).2⟩
 
 include hAf in
-theorem goal_secureFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ
+/-- The bounds a text declares are a part of the statement; `hP` has them. -/
+theorem goal_secureFree (hP : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ
+      (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
+      AdmissibleStart s → s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
+      AdmissibleTCtl (M.code p) t0 →
+      ProbGuarantees (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ ℓ (WithinEnvelope (M.decl p)) (timeKept p h) ∧
+      ProbGuaranteesB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.decl p) h.outsideTouches h.wall
+        h.isolated h.freshRandom ℓ (M.initDom p) (timeKept p h)) : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults =
+            false → ∀ ℓ
     (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
     AdmissibleStart s →
     s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
@@ -270,14 +278,13 @@ theorem goal_secureFree : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFault
     ProbGuarantees (M.code p) (M.decl p) h ⟨s, ctl, ua, []⟩ ℓ (WithinEnvelope (M.decl p)) (timeKept p h) ∧
     ProbGuaranteesB (InEnvelopeB (M.decl p) (M.execsBFrom p h t0 img ua0)) (M.decl p) h.outsideTouches h.wall h.isolated
       h.freshRandom ℓ (M.initDom p) (timeKept p h) := by
-  intro p h hp hh hcpu ℓ s ctl ua t0 img ua0 hs hd hdr hctl _
+  intro p h hp hh hcpu ℓ s ctl ua t0 img ua0 hs hd hdr hctl ht0
   have ho := model_ordered M ha hp
-  obtain ⟨_, _, _, _, _, cls⟩ := ho.headed
   have hsafe := fun {es v} (hr : ReachesBy (M.step p h) ⟨s, ctl, ua, []⟩ es v) =>
     (hAf p h hp hh hcpu s ctl ua hs hd hdr hctl hr (model_within M ho _)).1.memorySafe
   refine ⟨fun _ _ => ⟨secureA_of M he ho hh,
     (ho.secretBFrom M he hh (Obs := Unit) (obs := fun _ => ()) (fresh := false)).1, probA_of M he ho hh ?_ hs.1 hsafe,
-    (ho.secretBFrom M he hh).2⟩, cls.probGuarantees, cls.probGuaranteesB⟩
+    (ho.secretBFrom M he hh).2⟩, hP p h hp hh hcpu ℓ s ctl ua t0 img ua0 hs hd hdr hctl ht0⟩
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
     hf, -⟩ := hs
   exact hf

@@ -73,41 +73,37 @@ def CrewInv (G : Rig) (code : Code) (decl : Decl) (hw : Hw) (Kfun : Ctx → Nat)
   (∃ see, G.Alive code decl hw see x.1) ∧ G.Runs code decl hw w x ∧
     (∀ c ∈ G.crew, nn c ≤ Kfun c) ∧ (∀ c ∈ G.crew, ¬ G.Past x c → nn c = Kfun c) ∧
     (∀ c ∈ G.crew, G.Past x c → HaltsIn code decl hw c .many (nn c) x.1)
+/-- A context past its gate executes at most as many instructions more as its lines cost. -/
+theorem Rig.Ok.halts {G : Rig} {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat}
+    (hG : G.Ok code decl hw ρ t W) {c : Ctx} (hm : c ∈ G.crew) {K : Nat} (hK : (G.tree c).Costs fun _ => K) {w : CSys}
+    {x : CSys × (Ctx → List Exchange)} (hruns : G.Runs code decl hw w x) (hpast : G.Past x c) :
+    ∃ n, n ≤ K ∧ HaltsIn code decl hw c .many n x.1 := by
+  obtain ⟨see, hcrew⟩ := hruns
+  obtain ⟨L, u0, hfresh, ⟨hstarted0, hworld0⟩, hreg, hwalk⟩ := hcrew.walk c hpast.1 hpast.2
+  have hf : foundBy ρ w c (G.gifts c) = foundBy ρ u0 c (G.gifts c) := by rw [foundBy, foundBy, hreg]
+  have hnew : (foundBy ρ w c (G.gifts c)).New (G.gifts c) := by rw [hf]; exact hfresh.new ρ
+  have hw0 := hfresh.whole hstarted0 hworld0 ρ W (G.room c)
+  rw [← hf] at hw0
+  have h0 := lines_within hG.calm (hG.ok.inside c hm) hG.ok.names (G.tree c) hK (m := 0) (hG.ok.holding c hm)
+    (hG.ok.regs c hm) (hG.ok.lawful c hm hnew) hw0 hfresh.pc (fun S w' tr hS _ _ => (hG.ok.ends c hm hS).elim)
+  rw [Nat.zero_add] at h0
+  obtain ⟨a, _, ha⟩ := h0.of_walk hwalk
+  exact ⟨K - a, Nat.sub_le _ _, ha⟩
 /-- From every state of a run of the program its contexts execute at most `K` instructions before the next crash. -/
 theorem Rig.Ok.within {G : Rig} {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat → Reg} {t : Reg} {W : List Nat}
     (hG : G.Ok code decl hw ρ t W) : ∃ K, ∀ {see : Ctx → List Nat} {u v : CSys} {es : List (Option CEv)},
       G.Alive code decl hw see u → ReachesBy (CStep code decl hw) u es v → (∀ e ∈ es, ¬ Crash e) →
         es.countP isAct ≤ K := by
   classical
-  have hKex : ∀ c, ∃ K, c ∈ G.crew → ∀ {m j a : Nat} {R : Regs} {u : CSys},
-      AllAt (Holding code) a ((G.tree c).instrs ρ t j a) →
-      (∀ r ∈ (G.tree c).regs, r ∈ W) → Through (Lawful decl .many c (G.room c)) R (G.tree c) →
-      Whole decl hw ρ W (G.room c) R u c .many → (u.ctl c).pc = a →
-      (∀ S w tr, Lines R (G.tree c) tr (.fin S) → Whole decl hw ρ W (G.room c) S w c .many →
-        (w.ctl c).pc = a + (G.tree c).size → HaltsIn code decl hw c .many m w) →
-      HaltsIn code decl hw c .many (m + K) u := by
-    intro c
+  have hKex : ∀ c, ∃ K, c ∈ G.crew → (G.tree c).Costs fun _ => K := fun c => by
     by_cases hm : c ∈ G.crew
-    · obtain ⟨K, hK⟩ := lines_within hG.calm (hG.ok.inside c hm) hG.ok.names (G.tree c) (hG.stops c hm)
-      exact ⟨K, fun _ => hK⟩
+    · exact (hG.stops c hm).costs.imp fun _ h _ => h
     · exact ⟨0, fun h => absurd h hm⟩
   choose Kfun hKfun using hKex
   have past_bound : ∀ {w : CSys} {x : CSys × (Ctx → List Exchange)} {c : Ctx},
       G.Runs code decl hw w x → c ∈ G.crew → G.Past x c →
-      ∃ n, n ≤ Kfun c ∧ HaltsIn code decl hw c .many n x.1 := by
-    intro w x c hruns hm hpast
-    obtain ⟨see, hcrew⟩ := hruns
-    obtain ⟨L, u0, hfresh, ⟨hstarted0, hworld0⟩, hreg, hwalk⟩ := hcrew.walk c hpast.1 hpast.2
-    have hf : foundBy ρ w c (G.gifts c) = foundBy ρ u0 c (G.gifts c) := by rw [foundBy, foundBy, hreg]
-    have hnew : (foundBy ρ w c (G.gifts c)).New (G.gifts c) := by rw [hf]; exact hfresh.new ρ
-    have hw0 := hfresh.whole hstarted0 hworld0 ρ W (G.room c)
-    rw [← hf] at hw0
-    have h0 := hKfun c hm (m := 0) (hG.ok.holding c hm) (hG.ok.regs c hm) (hG.ok.lawful c hm hnew)
-      hw0 hfresh.pc
-      (fun S w' tr hS _ _ => (hG.ok.ends c hm hS).elim)
-    rw [Nat.zero_add] at h0
-    obtain ⟨a, _, ha⟩ := h0.of_walk hwalk
-    exact ⟨Kfun c - a, Nat.sub_le _ _, ha⟩
+      ∃ n, n ≤ Kfun c ∧ HaltsIn code decl hw c .many n x.1 := fun hruns hm hpast =>
+    hG.halts hm (hKfun _ hm) hruns hpast
   have step_case : ∀ {w u v : CSys} {e : Option CEv} {tr : Ctx → List Exchange} {nn : Ctx → Nat},
       CrewInv G code decl hw Kfun w (u, tr) nn → CStep code decl hw u e v → ¬ Crash e →
       ∃ tr' nn', CrewInv G code decl hw Kfun w (v, tr') nn' ∧

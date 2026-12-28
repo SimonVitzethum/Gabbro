@@ -35,6 +35,14 @@ theorem numWord_short (n : Nat) : (numWord n).length ≤ n + 1 := by
       rw [numWord, List.length_append]
       exact Nat.succ_le_succ (Nat.le_trans (ih _ h) h)
 
+/-- A number below `10 ^ k` has at most `k` digits, behind a zero. -/
+theorem numWord_digits : ∀ (k n : Nat), n < 10 ^ k → (numWord n).length ≤ k + 1
+  | k, 0, _ => by rw [numWord]; exact Nat.succ_le_succ (Nat.zero_le k)
+  | 0, n + 1, h => absurd h (Nat.not_lt.mpr (Nat.succ_le_succ (Nat.zero_le n)))
+  | k + 1, n + 1, h => by
+    rw [numWord, List.length_append]
+    exact Nat.succ_le_succ (numWord_digits k _ (Nat.div_lt_of_lt_mul (by rwa [Nat.pow_succ, Nat.mul_comm] at h)))
+
 theorem regName_short (n : Nat) : (regName n).length ≤ n + 2 := Nat.succ_le_succ (decimal_short n)
 
 theorem joinWords_short : ∀ ws : List (List Char), (joinWords ws).length ≤ (ws.map fun w => w.length + 1).sum
@@ -174,6 +182,8 @@ theorem KLine.text_short : ∀ l : KLine, l.text.length + 1 ≤ l.room
 /-- Room for a line of the header. -/
 def HLine.room : HLine → Nat
   | .more (.entry c l n) _ => 20 + (c + 2 + (l + 2 + if n = 1 then 0 else n + 2))
+  | .more (.terminates c) _ => 20 + (c + 2)
+  | .more (.expected c n) _ => 20 + (c + 2 + if n < 2 ^ 64 then 22 else n + 2)
   | .more d _ => ((printDeclWords d).map fun w => w.length + 1).sum + 1
   | l => 20 + (l.parts.2.map (· + 2)).sum
 
@@ -206,6 +216,27 @@ theorem HLine.text_short (l : HLine) : (joinWords l.words).length + 1 ≤ l.room
         20 + (c + 2 + (l + 2 + if n = 1 then 0 else n + 2))
       simp only [declWordsOf]
       split <;> simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h4, h6] <;> omega
+    case terminates c =>
+      have h2 := numWord_short c
+      have h6 : "terminates".toList.length = 10 := rfl
+      refine Nat.le_trans (Nat.succ_le_succ h1) ?_
+      show (("declare".toList :: declWordsOf (.terminates c)).map fun w => w.length + 1).sum + 1 ≤ 20 + (c + 2 : Nat)
+      simp only [declWordsOf, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h4, h6]
+      exact (fun (l n : Nat) (h : l ≤ n + 1) => (by omega : 7 + 1 + (10 + 1 + (l + 1 + 0)) + 1 ≤ 20 + (n + 2))) _ _ h2
+    case expected c n =>
+      have h2 := numWord_short c
+      have h3 : (numWord n).length + 1 ≤ if n < 2 ^ 64 then 22 else n + 2 := by
+        split
+        · rename_i hn
+          exact Nat.succ_le_succ (numWord_digits 20 n (Nat.lt_trans hn (Nat.le_of_ble_eq_true rfl)))
+        · exact Nat.succ_le_succ (numWord_short n)
+      have h6 : "expected".toList.length = 8 := rfl
+      refine Nat.le_trans (Nat.succ_le_succ h1) ?_
+      show (("declare".toList :: declWordsOf (.expected c n)).map fun w => w.length + 1).sum + 1 ≤
+        20 + (c + 2 + if n < 2 ^ 64 then 22 else n + 2 : Nat)
+      simp only [declWordsOf, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, h4, h6]
+      exact (fun (l n l' n' : Nat) (h : l ≤ n + 1) (h' : l' + 1 ≤ n') =>
+        (by omega : 7 + 1 + (8 + 1 + (l + 1 + (l' + 1 + 0))) + 1 ≤ 20 + (n + 2 + n'))) _ _ _ _ h2 h3
     all_goals exact Nat.succ_le_succ h1
   | _ => exact Nat.le_trans (Nat.succ_le_succ h1) (fixed (Nat.le_of_ble_eq_true rfl))
 

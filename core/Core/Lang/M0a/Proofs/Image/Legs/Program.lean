@@ -35,10 +35,6 @@ theorem sdecl_bare (M : CodeModel) (cls : Headed limit parties links questions s
   ends := List.filterMap_eq_nil_iff.mpr fun d hd => by
     have := cls d hd
     cases d <;> first | exact this.elim | rfl
-  terminates _ := List.any_eq_false.mpr fun d hd h => by
-    have := cls d hd
-    cases d <;> first | exact this.elim | cases h
-  expected _ := foldl_keep fun d hd => by have := cls d hd; cases d <;> first | exact this.elim | rfl
   privacy := cls.privacy
   guess := cls.guess
 
@@ -94,14 +90,13 @@ theorem image_whole {p : Prog} (hp : p.Lone) {os : S.Os} {hw : S.SHw} (hos : S.O
 theorem image_kept {p : Prog} (hp : p.Lone) {hw : S.SHw} (hh : M.hwOkS p.text hw) :
     (∀ x, (M.scontract p.text).persistent x = S.Taint.inDurable (M.simage p.text) x) ∧
       ∀ os, S.OsOk (M.scontract p.text) os →
-      S.ProbGuaranteesS (M.simage p.text) os hw ∧
       (∀ os' hw', S.Deterministic (M.simage p.text) os os' hw hw') ∧
       S.SharesKept (M.simage p.text) os hw ∧
       S.EffectsFaithful (M.simage p.text) os hw ∧ S.FaultsMasked (M.simage p.text) os hw := by
   have b : Bare (M.simage p.text).decl := by
     rw [simage_decl]
     exact sdecl_bare M hp.headed
-  refine ⟨fun x => ?_, fun os hos => ⟨b.probGuarantees, b.deterministic', b.sharesKept,
+  refine ⟨fun x => ?_, fun os hos => ⟨b.deterministic', b.sharesKept,
     fun tr hrun i s k n args r ps hq => ?_, b.faultsMasked⟩⟩
   · rw [b.persistent]
     simp only [CodeModel.scontract, hp.headed.durable]

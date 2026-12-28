@@ -68,10 +68,15 @@ def crewLines (links questions : List Nat) : Nat → List Nat → List HLine
   | c, l :: es => [.domain c 0, .sends c links, .asks c questions] ++ entryLine c l ++
       crewLines links questions (c + 1) es
 
-/-- A header with the lines for the contexts the entry starts; their numbers follow those of the parties. -/
-def headerWith (limit parties : Nat) (links questions es : List Nat) : List HLine :=
+/-- The lines of a header about the end of the entry: that it ends, and the most steps it takes. -/
+def boundLines (b : Bool × Option Nat) : List HLine :=
+  (if b.1 = true then [.more (.terminates 0) trivial] else []) ++ b.2.toList.map fun n => .more (.expected 0 n) trivial
+
+/-- A header with the lines for the contexts the entry starts, whose numbers follow those of the parties, and those
+    about its end. -/
+def headerWith (limit parties : Nat) (links questions es : List Nat) (b : Bool × Option Nat) : List HLine :=
   headerLines limit parties links questions ++
-    crewLines ((List.range links.length).map (· + 1)) questions (parties + 1) es
+    (crewLines ((List.range links.length).map (· + 1)) questions (parties + 1) es ++ boundLines b)
 
 /-- The lines at which pieces of code of the lengths `ns` begin, the first at line `l`. -/
 def linesFrom : Nat → List Nat → List Nat
@@ -82,9 +87,21 @@ def linesFrom : Nat → List Nat → List Nat
 def Prog.entries (p : Prog) (l : Nat) : List Nat :=
   linesFrom (l + p.code.lines.length) (p.crew.map fun b => (p.crewCode b).lines.length)
 
+/-- The most steps the entry takes on a machine where it has no `while` and takes no lock: between two jumps back in the
+    image stands a call, which brings its lines on, and a line stands for at most two of them. -/
+def Prog.most (p : Prog) : Nat := (2 * p.code.cost + 1) * (p.code.mainLength + 3)
+
+/-- What the header says of the end of the entry. Where its lines take no lock it ends, since every loop has a number
+    that each pass makes smaller; where it has no `while` besides, the number of its steps is known. -/
+def Prog.bound (p : Prog) : Bool × Option Nat :=
+  if p.code.latched.isEmpty = true then
+    (true, if p.main.whileless = true ∧ p.most < wordBound then some p.most else none)
+  else (false, none)
+
 /-- The header of the core text of a program, if its code begins at line `l`. -/
 def Prog.headAt (p : Prog) (l : Nat) : List HLine :=
   headerWith p.limit p.parties.length (p.links.map fun l => p.partyNumber l.party) p.questionNumbers (p.entries l)
+    p.bound
 
 /-- The header of the core text of a program; its length does not depend on the lines it names. -/
 def Prog.headLines (p : Prog) : List HLine := p.headAt (p.headAt 0).length

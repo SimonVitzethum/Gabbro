@@ -76,7 +76,7 @@ inductive Cast.Acts (Z : Cast) (img : S.SImage) (W : Sites) (σ τ : Sight) : Ho
       Acts Z img W σ τ .on ⟨c, J, u, .gone b n⟩ ⟨c, J, u, .no⟩
   /-- The host is asked for the memory of a place: it grants it, or the place gets no room. -/
   | asked {c a : Nat} {J : List Nat} {u : Mid} : Asks img σ none commitCall a → τ.t.reg .rax = committed →
-      Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, u, .granted⟩
+      (∃ v, Refuses (Z.img c) u v) → Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, u, .granted⟩
   | denied {c a : Nat} {J : List Nat} {u v : Mid} : Asks img σ none commitCall a → τ.t.reg .rax ≠ committed →
       Refuses (Z.img c) u v → Acts Z img W σ τ .on ⟨c, J, u, .no⟩ ⟨c, J, v, .no⟩
   | send {c : Nat} {J : List Nat} {u v : Mid} {q x : Nat} : Asks img σ none 1 q → σ.t.reg .rsi = q → σ.t.reg .rdx = x →

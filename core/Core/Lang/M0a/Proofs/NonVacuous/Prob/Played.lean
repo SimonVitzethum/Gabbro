@@ -27,31 +27,32 @@ def prompt : Free :=
     none⟩, 0⟩
 
 /-- The first `n` events of `ev`, one after the other. -/
-def played (dom : Ctx → Nat) (dur : Option (Nat × Nat)) (ev : Nat → Ev) (n : Nat) : Execution where
+def played (dom : Ctx → Nat) (dur : Option (Nat × Nat)) (ev : Nat → Ev) (n : Nat)
+    (img : Nat → Nat := fun _ => 0) (ua : Nat → Nat := fun _ => 0) : Execution where
   size := n
   event := fun i => if i < n then some (ev i) else none
   po := fun i j => i < j ∧ j < n
   handoff := canonicalHandoff fun i => if i < n then some (ev i) else none
   domain0 := dom
   durRegion := dur
-  img0 := fun _ => 0
-  ua0 := fun _ => 0
+  img0 := img
+  ua0 := ua
   free := fun i => if i < n then some prompt else none
 
-variable {dom : Ctx → Nat} {dur : Option (Nat × Nat)} {ev : Nat → Ev} {n : Nat}
+variable {dom : Ctx → Nat} {dur : Option (Nat × Nat)} {ev : Nat → Ev} {n : Nat} {img ua : Nat → Nat}
 
-theorem played_event {i : Nat} (h : i < n) : (played dom dur ev n).event i = some (ev i) := if_pos h
+theorem played_event {i : Nat} (h : i < n) : (played dom dur ev n img ua).event i = some (ev i) := if_pos h
 
-theorem played_some {i : Nat} {e : Ev} (h : (played dom dur ev n).event i = some e) : i < n ∧ ev i = e := by
+theorem played_some {i : Nat} {e : Ev} (h : (played dom dur ev n img ua).event i = some e) : i < n ∧ ev i = e := by
   have h : (if i < n then some (ev i) else none) = some e := h
   split at h
   · next hi => exact ⟨hi, Option.some.inj h⟩
   · cases h
 
-theorem played_forward {i j : Nat} (h : Hb (played dom dur ev n) i j) : i < j := by
+theorem played_forward {i j : Nat} (h : Hb (played dom dur ev n img ua) i j) : i < j := by
   induction h with
   | po h => exact h.1
-  | sw h => exact (h.forth (x := played dom dur ev n) (fun _ _ h => And.left h) rfl).1
+  | sw h => exact (h.forth (x := played dom dur ev n img ua) (fun _ _ h => And.left h) rfl).1
   | trans _ _ h1 h2 => exact Nat.lt_trans h1 h2
 
 theorem plain_ctx {e : Ev} (h : e.plain = true) : e.ctx = 0 ∧ e.ofHw = false := by
@@ -62,35 +63,37 @@ section
 variable (hp : ∀ i, (ev i).plain = true)
 include hp
 
-theorem played_plain {i : Nat} {e : Ev} (h : (played dom dur ev n).event i = some e) : e.plain = true :=
+theorem played_plain {i : Nat} {e : Ev} (h : (played dom dur ev n img ua).event i = some e) : e.plain = true :=
   (played_some h).2 ▸ hp i
 
 /-- An event that is not plain does not occur. -/
-theorem played_no {i : Nat} {e : Ev} (h : (played dom dur ev n).event i = some e) (he : e.plain = false) {P : Prop} : P
+theorem played_no {i : Nat} {e : Ev} (h : (played dom dur ev n img ua).event i = some e) (he : e.plain = false) {P :
+    Prop} : P
     :=
   absurd (he.symm.trans (played_plain hp h)) Bool.false_ne_true
 
-theorem played_uncut {i j : Nat} : ¬ (played dom dur ev n).CrashBetween i j :=
+theorem played_uncut {i j : Nat} : ¬ (played dom dur ev n img ua).CrashBetween i j :=
   fun ⟨_, h, _⟩ => h.elim (fun h => played_no hp h rfl) fun h => played_no hp h rfl
 
 /-- The one order between events besides that of the program: a question before its answers. -/
-theorem played_handoff {i j : Nat} : (played dom dur ev n).handoff i j ↔ i < j ∧ j < n ∧
+theorem played_handoff {i j : Nat} : (played dom dur ev n img ua).handoff i j ↔ i < j ∧ j < n ∧
     ∃ c q m, ev i = .ask c q ∧ ev j = .recv c m ∧ m.qid = q := by
   constructor
   · intro h
     rcases h.2 with ⟨_, _, _, _, h, _⟩ | ⟨_, _, _, _, _, _, h, _⟩ | ⟨_, h | h⟩ | ⟨_, _, _, _, _, h, _⟩ |
       ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ | ⟨c, q, m, h1, h2, h3⟩ | ⟨h | h, _⟩ | ⟨_, _, _, h, _⟩
     all_goals first
-      | exact played_no (dom := dom) (dur := dur) (n := n) (i := i) hp h rfl
-      | exact played_no (dom := dom) (dur := dur) (n := n) (i := j) hp h rfl
+      | exact played_no (dom := dom) (dur := dur) (img := img) (ua := ua) (n := n) (i := i) hp h rfl
+      | exact played_no (dom := dom) (dur := dur) (img := img) (ua := ua) (n := n) (i := j) hp h rfl
       | skip
-    have h2 := played_some (dom := dom) (dur := dur) h2
-    exact ⟨h.1, h2.1, c, q, m, (played_some (dom := dom) (dur := dur) h1).2, h2.2, h3⟩
+    have h2 := played_some (dom := dom) (dur := dur) (img := img) (ua := ua) h2
+    exact ⟨h.1, h2.1, c, q, m, (played_some (dom := dom) (dur := dur) (img := img) (ua := ua) h1).2, h2.2, h3⟩
   · rintro ⟨h1, h2, c, q, m, h3, h4, h5⟩
-    exact ⟨h1, .inr (.inr (.inr (.inr (.inr (.inl ⟨c, q, m, h3 ▸ played_event (dom := dom) (dur := dur)
-      (Nat.lt_trans h1 h2), h4 ▸ played_event (dom := dom) (dur := dur) h2, h5⟩)))))⟩
+    exact ⟨h1, .inr (.inr (.inr (.inr (.inr (.inl ⟨c, q, m, h3 ▸ played_event (dom := dom) (dur := dur) (img := img)
+        (ua := ua)
+      (Nat.lt_trans h1 h2), h4 ▸ played_event (dom := dom) (dur := dur) (img := img) (ua := ua) h2, h5⟩)))))⟩
 
-theorem played_wellFormed : (played dom dur ev n).WellFormed where
+theorem played_wellFormed : (played dom dur ev n img ua).WellFormed where
   domain i := by
     show (if i < n then some (ev i) else none).isSome = true ↔ i < n
     split
@@ -112,10 +115,10 @@ theorem played_wellFormed : (played dom dur ev n).WellFormed where
   poIn _ _ h := ⟨Nat.lt_trans h.1 h.2, h.2⟩
 
 theorem played_uncreated {a b s g o l p : Nat} {k : CellKind} :
-    ¬ (played dom dur ev n).Created a b s g o l k p :=
+    ¬ (played dom dur ev n img ua).Created a b s g o l k p :=
   fun h => h.elim (fun ⟨_, _, _, _, h⟩ => played_no hp h rfl) fun ⟨_, _, _, _, _, h⟩ => played_no hp h rfl
 
-theorem played_runtime : Runtime (played dom dur ev n) where
+theorem played_runtime : Runtime (played dom dur ev n img ua) where
   disjoint := ⟨fun _ _ _ _ _ _ _ _ h => absurd h (played_uncreated hp),
     fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h => absurd h (played_uncreated hp)⟩
   freshGen := fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h => played_no hp h rfl
@@ -136,7 +139,7 @@ theorem played_runtime : Runtime (played dom dur ev n) where
   partsInLine := partsInLine_whole fun _ _ _ _ _ h => played_no hp h rfl
 
 /-- The events of context 0. -/
-theorem played_own : (played dom dur ev n).EventsOf 0 ((List.range n).map fun i => (i, ev i)) := by
+theorem played_own : (played dom dur ev n img ua).EventsOf 0 ((List.range n).map fun i => (i, ev i)) := by
   refine ⟨fun i e h _ => List.mem_map.mpr ⟨i, List.mem_range.mpr (played_some h).1, by rw [(played_some h).2]⟩,
     fun p h => ?_, ?_⟩
   · obtain ⟨i, h1, rfl⟩ := List.mem_map.mp h
@@ -147,8 +150,8 @@ theorem played_own : (played dom dur ev n).EventsOf 0 ((List.range n).map fun i 
 /-- **A sequence of plain events in which context 0 follows its code is an execution of B.** -/
 theorem played_execution {code : Code} {hw : Hw} {outside device : Ctx → Bool} {clearance : Ctx → Nat}
     {t0 : Ctx → TCtl} (h0 : outside 0 = false)
-    (h : Thread (played dom dur ev n) code hw 0 (t0 0) ((List.range n).map fun i => (i, ev i))) :
-    ExecutionOfFrom code hw outside device clearance dom t0 (fun _ => 0) (fun _ => 0) (played dom dur ev n) := by
+    (h : Thread (played dom dur ev n img ua) code hw 0 (t0 0) ((List.range n).map fun i => (i, ev i))) :
+    ExecutionOfFrom code hw outside device clearance dom t0 img ua (played dom dur ev n img ua) := by
   refine ⟨rfl, rfl, played_wellFormed hp, rfl, played_runtime hp, fun _ _ _ h => played_no hp h rfl,
     fun _ _ _ h => played_no hp h rfl, fun _ _ _ h => played_no hp h rfl, fun _ _ _ _ _ _ _ h => played_no hp h rfl,
     fun _ _ _ _ h => played_no hp h rfl, fun _ _ _ _ h => played_no hp h rfl, fun _ _ _ h => played_no hp h rfl,

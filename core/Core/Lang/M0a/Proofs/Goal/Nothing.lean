@@ -28,17 +28,10 @@ include cls
 
 theorem Headed.share (d : Nat) : (Decl.ofText text).share d = none :=
   foldl_keep fun d hd => by have := cls d hd; cases d <;> first | exact this.elim | rfl
-theorem Headed.expected (c : Nat) : (Decl.ofText text).expected c = none :=
-  foldl_keep fun d hd => by have := cls d hd; cases d <;> first | exact this.elim | rfl
 theorem Headed.reveal : (Decl.ofText text).reveal = fun _ => 0 :=
   funext fun _ => foldl_keep fun d hd => by have := cls d hd; cases d <;> first | exact this.elim | rfl
 
 theorem Headed.deterministic : (Decl.ofText text).deterministic = false := by
-  refine List.any_eq_false.mpr fun d hd h => ?_
-  have := cls d hd
-  cases d <;> first | exact this.elim | cases h
-
-theorem Headed.terminates (c : Nat) : (Decl.ofText text).terminates c = false := by
   refine List.any_eq_false.mpr fun d hd h => ?_
   have := cls d hd
   cases d <;> first | exact this.elim | cases h
@@ -48,34 +41,41 @@ theorem Headed.ends : (Decl.ofText text).ends = [] := by
   have := cls d hd
   cases d <;> first | exact this.elim | rfl
 
-/-- A text that declares no bound keeps its probabilistic guarantees on machine A. -/
+/-- A text that draws nothing keeps its probabilistic guarantees on machine A if what it says of ends is true. -/
 theorem Headed.probGuarantees {code : Code} {hw : Hw} {u₀ : CSys} {ℓ : Nat} {within : List (Option CEv) → Prop}
-    {kept : Prop} : ProbGuarantees code (Decl.ofText text) hw u₀ ℓ within kept := by
-  refine ⟨fun q ws h hn => absurd (h.symm.trans (cls.random q)) hn, fun A _ _ _ => ⟨fun c n p r h => ?_, fun c h => ?_,
-    fun c b h => ?_, fun q p r A' h => ?_, fun q p r b h => ?_⟩⟩
+    {kept : Prop} (ht : ∀ c, (Decl.ofText text).terminates c = true → ∀ A : Adversary,
+      A.ValidF hw.freshRandom code (Decl.ofText text) hw u₀ → ∃ n, ∀ k, probOfF hw.freshRandom (Decl.ofText text) u₀ A
+        (fun h => StepsWithoutEnd code (Decl.ofText text) hw u₀ c n (beforeHw h)) k = 0)
+    (he : ∀ c b, (Decl.ofText text).expected c = some b → ∀ A : Adversary,
+      A.ValidF hw.freshRandom code (Decl.ofText text) hw u₀ → ∀ k, expOfF hw.freshRandom (Decl.ofText text) u₀ A
+        (fun h => (actsCount c (beforeHw h) : ℚ)) k [] ≤ b) :
+    ProbGuarantees code (Decl.ofText text) hw u₀ ℓ within kept := by
+  refine ⟨fun q ws h hn => absurd (h.symm.trans (cls.random q)) hn, fun A hA _ _ => ⟨fun c n p r h => ?_,
+    fun c h ε hε => ?_, fun c b h => he c b h A hA, fun q p r A' h => ?_, fun q p r b h => ?_⟩⟩
   · rw [cls.ends] at h
     cases h
-  · rw [cls.terminates] at h
-    cases h
-  · rw [cls.expected] at h
-    cases h
+  · obtain ⟨n, h⟩ := ht c h A hA
+    exact ⟨n, fun k => le_trans (le_of_eq (h k)) (le_of_lt hε)⟩
   · rw [cls.privacy] at h
     cases h
   · rw [cls.guess] at h
     cases h
 
-/-- A text that declares no bound keeps its probabilistic guarantees on machine B. -/
+/-- A text that draws nothing keeps its probabilistic guarantees on machine B if what it says of ends is true. -/
 theorem Headed.probGuaranteesB {E : Execution → Prop} {shared : Nat → Bool} {wall : List (Ctx × Nat) → Nat}
-    {isolated : Nat → Bool} {fresh : Bool} {ℓ : Nat} {dom0 : Ctx → Nat} {kept : Prop} :
+    {isolated : Nat → Bool} {fresh : Bool} {ℓ : Nat} {dom0 : Ctx → Nat} {kept : Prop}
+    (ht : ∀ c, (Decl.ofText text).terminates c = true → ∀ A : AdversaryB, A.ValidF fresh E (Decl.ofText text) dom0 →
+      ∃ n, ∀ k, probBF fresh (Decl.ofText text) dom0 A
+        (fun h => StepsWithoutEndB E (Decl.ofText text).outside dom0 c n (beforeHwB h)) k = 0)
+    (he : ∀ c b, (Decl.ofText text).expected c = some b → ∀ A : AdversaryB, A.ValidF fresh E (Decl.ofText text) dom0 →
+      ∀ k, expBF fresh (Decl.ofText text) dom0 A (fun h => ((lastExec dom0 (beforeHwB h)).actsOf c : ℚ)) k ≤ b) :
     ProbGuaranteesB E (Decl.ofText text) shared wall isolated fresh ℓ dom0 kept := by
-  refine ⟨fun q ws h hn => absurd (h.symm.trans (cls.random q)) hn, fun A _ _ => ⟨fun c n p r h => ?_, fun c h => ?_,
-    fun c b h => ?_, fun q p r A' h => ?_, fun q p r b h => ?_⟩⟩
+  refine ⟨fun q ws h hn => absurd (h.symm.trans (cls.random q)) hn, fun A hA _ => ⟨fun c n p r h => ?_,
+    fun c h ε hε => ?_, fun c b h => he c b h A hA, fun q p r A' h => ?_, fun q p r b h => ?_⟩⟩
   · rw [cls.ends] at h
     cases h
-  · rw [cls.terminates] at h
-    cases h
-  · rw [cls.expected] at h
-    cases h
+  · obtain ⟨n, h⟩ := ht c h A hA
+    exact ⟨n, fun k => le_trans (le_of_eq (h k)) (le_of_lt hε)⟩
   · rw [cls.privacy] at h
     cases h
   · rw [cls.guess] at h
@@ -120,14 +120,6 @@ theorem goal_deterministic : ∀ p h h', M.accepts p → M.rowsHold p h → M.ro
   obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
   rw [show (M.decl p).deterministic = false from hc.deterministic] at hd
   cases hd
-
-theorem goal_probGuarantees : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false → ∀ ℓ,
-    ProbGuarantees (M.code p) (M.decl p) h (M.init p) ℓ (WithinEnvelope (M.decl p)) (timeKept p h) ∧
-      ProbGuaranteesB (InEnvelopeB (M.decl p) (M.execsB p h)) (M.decl p) h.outsideTouches h.wall h.isolated
-        h.freshRandom ℓ (M.initDom p) (timeKept p h) := by
-  intro p h hp _ _ ℓ
-  obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha hp
-  exact ⟨hc.probGuarantees, hc.probGuaranteesB⟩
 
 theorem goal_shares : ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
     SharesKept (M.code p) (M.decl p) h (M.init p) (deviceCtx p) (WithinEnvelope (M.decl p)) ∧

@@ -27,7 +27,7 @@ theorem Prog.Ok.rows {p : Prog} (hp : p.Ok) {i : Nat} (hi : i ∈ rowsNamed ∨ 
   refine hp.headed.rows ?_
   rcases hi with hi | hi | hi
   · refine .inr (.inr (List.mem_map.mpr ⟨_, ?_, rfl⟩))
-    rw [show p.text = coreText (headerWith _ _ _ _ _) p.whole from rfl, declLines_core]
+    rw [show p.text = coreText (headerWith _ _ _ _ _ _) p.whole from rfl, declLines_core]
     refine List.mem_map.mpr ⟨.row i, ?_, rfl⟩
     rw [headerWith, headerLines_eq]
     exact List.mem_append_left _ <| List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _
@@ -48,7 +48,7 @@ theorem Prog.Ok.confinedRows {p : Prog} (hp : p.Ok) {c : Nat} (hc : (Decl.ofText
   have hb := hp.head.parties_lt
   refine ⟨Nat.lt_of_le_of_lt (hl.2.trans (Nat.le_mul_of_pos_left _ (Nat.succ_pos 31))) hb, ?_⟩
   refine hp.headed.rows (.inr (.inr (List.mem_map.mpr ⟨_, ?_, rfl⟩)))
-  rw [show p.text = coreText (headerWith _ _ _ _ _) p.whole from rfl, declLines_core]
+  rw [show p.text = coreText (headerWith _ _ _ _ _ _) p.whole from rfl, declLines_core]
   refine List.mem_map.mpr ⟨.confined c, ?_, rfl⟩
   rw [headerWith, headerLines_eq]
   exact List.mem_append_left _ <| List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _

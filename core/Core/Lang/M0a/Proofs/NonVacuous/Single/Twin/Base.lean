@@ -32,8 +32,8 @@ def unsetHead : List DeclLine := Prog.twin.headLines.map HLine.toDecl
 /-- The refused text: it reads register `0` before it writes it, and where that holds `1` a clause fails. -/
 def unsetText : List Stmt :=
   [.const (.num 5) 0, .arith .lor (.num 6) (.num 0) (.num 0), .const (.num 7) 1,
-    .arith .eq (.num 1) (.num 6) (.num 7), .branch (.num 1) 29, .jump 33, .assert (.num 3), .jump 33, .jump 33,
-    .jump 33, .stop]
+    .arith .eq (.num 1) (.num 6) (.num 7), .branch (.num 1) 31, .jump 35, .assert (.num 3), .jump 35, .jump 35,
+    .jump 35, .stop]
 
 theorem twin_pin : Pin unsetHead unsetText := pin_of rfl
 

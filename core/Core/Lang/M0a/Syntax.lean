@@ -110,6 +110,16 @@ def Body.ends : Body → Bool
   | .alloc _ _ _ _ k | .free _ k | .send _ _ k | .ask _ _ _ k | .poll _ _ _ _ _ k | .ite _ _ k
   | .loop _ _ _ _ k | .assert _ k | .more _ _ _ _ _ _ k => k.ends
 
+/-- The block has no `while`, however deep. -/
+def Body.whileless : Body → Bool
+  | .done | .ret => true
+  | .letNum _ _ _ _ k | .setNum _ _ k | .letLoad _ _ _ _ k | .setLoad _ _ _ k | .store _ _ _ k | .free _ k
+  | .send _ _ k | .ask _ _ _ k | .assert _ k => k.whileless
+  | .alloc _ _ _ h k | .poll _ _ _ _ h k | .ite _ h k => h.whileless && k.whileless
+  | .alt _ t e k => t.whileless && e.whileless && k.whileless
+  | .loop .. => false
+  | .more _ _ _ _ b e k => b.whileless && e.whileless && k.whileless
+
 /-- The variables a block assigns, however deep. -/
 def Body.assigned : Body → List Name
   | .done | .ret => []

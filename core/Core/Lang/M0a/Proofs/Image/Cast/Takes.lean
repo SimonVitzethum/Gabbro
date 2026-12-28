@@ -208,7 +208,7 @@ theorem Cast.At.takes (O : Z.Ok img os hw W) (h : Z.At W os c J u d p σ) (hu : 
     have h6 := answer_rax hT' rfl h5
     by_cases h7 : r = committed
     · subst h7
-      exact Cast.Fed.past hK.unhurried (h3 c' e) hu (.asked a h6) hN hc hT' hK'
+      exact Cast.Fed.past hK.unhurried (h3 c' e) hu (.asked a h6 (h4.imp fun _ => And.left)) hN hc hT' hK'
     · obtain ⟨v, h8, h9⟩ := h4
       obtain ⟨_, _, h10, h11⟩ := h8.keeps
       exact Cast.Fed.past hK.unhurried (h9 r c' e h5 h7) hu (.denied a (h6 ▸ h7) h8) (hN.denied h8) hc (h11 ▸ hT')

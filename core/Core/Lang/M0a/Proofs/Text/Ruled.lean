@@ -13,8 +13,9 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref
 
-theorem Thin.ruled {t : Thin} (h : t.on = true) : t = .contexts ∨ t = .order ∨ t = .locks := by
-  cases t <;> first | exact .inl rfl | exact .inr (.inl rfl) | exact .inr (.inr rfl) | exact absurd h Bool.false_ne_true
+theorem Thin.ruled {t : Thin} (h : t.on = true) : t = .contexts ∨ t = .order ∨ t = .locks ∨ t = .ending := by
+  cases t <;> first | exact .inl rfl | exact .inr (.inl rfl) | exact .inr (.inr (.inl rfl)) |
+    exact .inr (.inr (.inr rfl)) | exact absurd h Bool.false_ne_true
 
 theorem Extra.ruled {x : Extra} (h : x.on = true) : (∃ s c d, x = .spawn s c d) ∨ (∃ c, x = .join c) ∨
     (∃ c, x = .preempt c) ∨ (∃ n, x = .mark n) ∨ (∃ n, x = .require n) ∨ (∃ l n, x = .lock l n) ∨
@@ -36,7 +37,7 @@ theorem Extra.ruled {x : Extra} (h : x.on = true) : (∃ s c d, x = .spawn s c d
     cases l <;> cases k <;>
       first
       | exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr ⟨a, s, w, p, rfl⟩)))))))))
-      | (rcases ht with h | h | h <;> cases h)
-  | _ => rcases ht with h | h | h <;> cases h
+      | (rcases ht with h | h | h | h <;> cases h)
+  | _ => rcases ht with h | h | h | h <;> cases h
 
 end Gabbro.Core.Lang.M0a

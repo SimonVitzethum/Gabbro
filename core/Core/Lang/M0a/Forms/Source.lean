@@ -106,12 +106,8 @@ inductive ItemKind where
   | isolated
   /-- `declare s: session(...) to p;`: names `s p`, numbers the steps of the protocol, three for each. -/
   | session
-  /-- `declare f: terminates;`: name `f`. -/
-  | terminates
   /-- `declare f: ends(n, p, r);`: name `f`, numbers `n p r`. -/
   | ends
-  /-- `declare f: expected(n);`: name `f`, number `n`. -/
-  | expected
   /-- `declare d: share(n);`: name `d`, number `n`. -/
   | share
   /-- `declare d: budget(n);`: name `d`, number `n`. -/
@@ -136,7 +132,7 @@ def ItemKind.thin : ItemKind → Thin
   | .reveal | .guess | .privacy | .secret | .openChannels => .secrets
   | .isolated => .domains
   | .session => .sessions
-  | .terminates | .ends | .expected | .share | .budget | .deterministic | .faults => .bounds
+  | .ends | .share | .budget | .deterministic | .faults => .bounds
 
 /-- The stage has the declaration. -/
 def ItemKind.on (k : ItemKind) : Bool := k.thin.on

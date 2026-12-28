@@ -108,8 +108,9 @@ theorem header_chars (l : HLine) : 8 ≤ (joinWords l.words).length := by
   exact Nat.add_le_add_left (Nat.succ_le_succ (Nat.zero_le _)) 7
 
 theorem Prog.crew_header (p : Prog) : 3 * p.crew.length ≤ p.headLines.length := by
-  rw [p.headLines_eq, headerWith, List.length_append, crewLines_length, p.starts_length, Nat.mul_comm]
-  refine Nat.le_trans (Nat.mul_le_mul_left _ ?_) (Nat.le_add_left _ _)
+  rw [p.headLines_eq, headerWith, List.length_append, List.length_append, crewLines_length, p.starts_length,
+    Nat.mul_comm]
+  refine Nat.le_trans (Nat.mul_le_mul_left _ ?_) (Nat.le_trans (Nat.le_add_right _ _) (Nat.le_add_left _ _))
   split
   · exact Nat.le_succ 3
   · exact Nat.le_refl 3

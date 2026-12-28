@@ -175,7 +175,9 @@ theorem Prog.context_lines {c : Nat} (hc : c ∈ p.contexts) : HLine.domain c 0 
       (questions := p.questionNumbers) (es := p.starts) (c := p.parties.length + 1) (i := i) (by
         rw [p.starts_length]
         exact (List.getElem?_eq_some_iff.mp hb).1)
-    exact ⟨List.mem_append_right _ h.1, List.mem_append_right _ h.2.1, List.mem_append_right _ h.2.2⟩
+    have in' {l cs} (h : l ∈ cs) := List.mem_append_right (headerLines p.limit p.parties.length
+      (p.links.map fun l => p.partyNumber l.party) p.questionNumbers) (List.mem_append_left (boundLines p.bound) h)
+    exact ⟨in' h.1, in' h.2.1, in' h.2.2⟩
 
 /-- Every context of the program stands in domain 0. -/
 theorem Prog.Ok.home {c : Nat} (hc : c ∈ p.contexts) : domainsOfText p.text c = 0 :=

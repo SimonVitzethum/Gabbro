@@ -79,27 +79,41 @@ theorem Prog.Ok.lively {p : Prog} {hw : Hw} (hp : p.Ok) (hs : Selected p.text hw
     refine Nat.mul_le_mul_left 2 (Nat.le_trans (paces_acts c h2) (Nat.mul_le_mul_left 3 (hK h h1 fun e he hx => ?_)))
     rcases hx with rfl | rfl <;> exact h2 _ he
 
-/-- Progress of a set of executions of the program that is closed under the next event of its contexts. -/
-theorem Prog.Ok.progressesB {p : Prog} {hw : Hw} (hp : p.Ok) (hs : Selected p.text hw) {E : Execution → Prop}
-    {t0 : Ctx → TCtl} {img ua : Nat → Nat} {outside device delivers : Ctx → Bool} {delivered : Bool}
-    (hd : ∀ c, delivers c = false) (ho : ∀ c, outside c = false → (Decl.ofText p.text).outside c = false)
-    (ran : ∀ x, E x → Ran p hw t0 x ∧ ExecutionOfFrom (elaborateText p.text) hw (Decl.ofText p.text).outside
-      (Decl.ofText p.text).device (Decl.ofText p.text).clearance (domainsOfText p.text) t0 img ua x)
-    (next : ∀ x, E x → ∀ d e, (Decl.ofText p.text).outside d = false → e.AddsOf d →
+/-- A set of executions of the program that is closed under the next event of its contexts. -/
+structure OpenEnded (p : Prog) (hw : Hw) (t0 : Ctx → TCtl) (img ua : Nat → Nat) (E : Execution → Prop) : Prop where
+  ran : ∀ x, E x → Ran p hw t0 x ∧ ExecutionOfFrom (elaborateText p.text) hw (Decl.ofText p.text).outside
+    (Decl.ofText p.text).device (Decl.ofText p.text).clearance (domainsOfText p.text) t0 img ua x
+  next : ∀ x, E x → ∀ d e, (Decl.ofText p.text).outside d = false → e.AddsOf d →
     ExecutionOfFrom (elaborateText p.text)
       hw (Decl.ofText p.text).outside (Decl.ofText p.text).device (Decl.ofText p.text).clearance (domainsOfText p.text)
-        t0 img ua (x.snoc d e) → E (x.snoc d e)) :
-    ProgressesB E (elaborateText p.text) hw outside device delivers delivered := by
-  refine .mute hd ?_
-  have W := fun x hx => (ran x hx).1.watchFrom hp hs (ran x hx).2
+        t0 img ua (x.snoc d e) → E (x.snoc d e)
+
+/-- In such a set some context goes on while one has not ended, and each of them goes on at most so many times. -/
+theorem OpenEnded.lively {p : Prog} {hw : Hw} {t0 : Ctx → TCtl} {img ua : Nat → Nat} {E : Execution → Prop}
+    (C : OpenEnded p hw t0 img ua E) (hp : p.Ok) (hs : Selected p.text hw) :
+    (∀ x, E x → x.WellFormed) ∧ (∀ x, E x → x.handoff = canonicalHandoff x.event) ∧
+      (∀ x, E x → ∀ c, (Decl.ofText p.text).outside c = false → x.StartedThisStart c → x.NotEnded c →
+        ∃ d ∈ p.rig.crew, x.NotEnded d ∧ ∃ e : Ev, e.AddsOf d ∧ E (x.snoc d e)) ∧
+      ∃ B, ∀ x, E x → ∀ d ∈ p.rig.crew, x.NotEnded d → ∀ s, (∀ i, s ≤ i → x.event i ≠ some .crash ∧
+        x.event i ≠ some .crashWarm) → x.toil d s x.size ≤ B := by
+  have W := fun x hx => (C.ran x hx).1.watchFrom hp hs (C.ran x hx).2
   obtain ⟨live, B, short⟩ := hp.lively hs
   have hG := hp.rig hs
-  refine progresses_crew (crew := p.rig.crew) (B := B) (fun x hx => (W x hx).several.wf)
-    (fun x hx => (W x hx).several.handoff) (fun x hx c hc h1 h2 => ?_) fun x hx d hm hn s h => ?_
-  · obtain ⟨d, h3, h4, h5, e, h6, h7, h8⟩ := (W x hx).follows (crew := (· ∈ p.rig.crew)) (ho c hc) h1 h2
+  refine ⟨fun x hx => (W x hx).several.wf, fun x hx => (W x hx).several.handoff, fun x hx c hc h1 h2 => ?_,
+    B, fun x hx d hm hn s h => ?_⟩
+  · obtain ⟨d, h3, h4, h5, e, h6, h7, h8⟩ := (W x hx).follows (crew := (· ∈ p.rig.crew)) hc h1 h2
       fun R u run L hR hr => live R u run L hR hr c
-    exact ⟨d, h3, h5, e, h6, next x hx d e h4 h6 h8⟩
+    exact ⟨d, h3, h5, e, h6, C.next x hx d e h4 h6 h8⟩
   · exact (W x hx).toiled (hG.ok.inside d hm) hn h fun R u run L hR hr => short R u run L hR hr d
+
+/-- Progress of such a set. -/
+theorem OpenEnded.progresses {p : Prog} {hw : Hw} {t0 : Ctx → TCtl} {img ua : Nat → Nat} {E : Execution → Prop}
+    (C : OpenEnded p hw t0 img ua E) (hp : p.Ok) (hs : Selected p.text hw) {outside device delivers : Ctx → Bool}
+    {delivered : Bool} (hd : ∀ c, delivers c = false)
+    (ho : ∀ c, outside c = false → (Decl.ofText p.text).outside c = false) :
+    ProgressesB E (elaborateText p.text) hw outside device delivers delivered := by
+  obtain ⟨h1, h2, h3, B, h4⟩ := C.lively hp hs
+  exact .mute hd (progresses_crew h1 h2 (fun x hx c hc => h3 x hx c (ho c hc)) h4)
 
 /-- What an execution of B takes from outside, as `execsB` and `execsBFrom` say it. -/
 def Arrives (M : CodeModel) (p : String) (h : Hw) (x : Execution) : Prop :=
@@ -166,19 +180,37 @@ section ordered
 variable (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
 include he
 
+/-- The executions of a program in order from the canonical start are closed under the next event. -/
+theorem Prog.Ok.openEndedB {p : Prog} {h : Hw} (hp : p.Ok) (hr : M.rowsHold p.text h) :
+    OpenEnded p h (TCtl.init (elaborateText p.text)) (fun _ => 0) (fun _ => 0)
+      (InEnvelopeB (M.decl p.text) (M.execsB p.text h)) := by
+  have hs : Selected p.text h := selected he hr
+  have hc := hp.model_code M he
+  refine ⟨fun x hx => ⟨hp.ranInit M he hr hx.1, hc ▸ hx.1.1⟩, fun x hx d e hd ha h1 => ?_⟩
+  have hw := (hp.ranInit M he hr hx.1).wf
+  obtain ⟨⟨-, h3, h4⟩, h5⟩ := hx
+  exact ⟨⟨hc.symm ▸ h1, h3, Arrives.snoc h4 hw (hp.calm hs).random ha hd⟩, within_snoc hw ha h5⟩
+
 /-- Progress on B of a program in order, from the canonical start. -/
 theorem Prog.Ok.progressB {p : Prog} {h : Hw} (hp : p.Ok) (hr : M.rowsHold p.text h) :
     ProgressesB (InEnvelopeB (M.decl p.text) (M.execsB p.text h)) (M.code p.text) h
       (fun c => (M.decl p.text).outside c || deviceCtx p.text c) (deviceCtx p.text) (M.decl p.text).delivers
         h.lineDelivered := by
   have hs : Selected p.text h := selected he hr
+  rw [hp.model_code M he]
+  exact (hp.openEndedB M he hr).progresses hp hs (fun c => congrFun (hp.calm hs).delivers c)
+    fun c h => (Bool.or_eq_false_iff.mp h).1
+
+/-- The executions of a program in order from a free start are closed under the next event. -/
+theorem Prog.Ok.openEndedBFree {p : Prog} {h : Hw} (hp : p.Ok) (hr : M.rowsHold p.text h) (t0 : Ctx → TCtl)
+    (img ua0 : Nat → Nat) : OpenEnded p h t0 img ua0 (InEnvelopeB (M.decl p.text) (M.execsBFrom p.text h t0 img ua0))
+        := by
+  have hs : Selected p.text h := selected he hr
   have hc := hp.model_code M he
-  rw [hc]
-  refine hp.progressesB hs (fun c => congrFun (hp.calm hs).delivers c) (fun c h => (Bool.or_eq_false_iff.mp h).1)
-    (fun x hx => ⟨hp.ranInit M he hr hx.1, hc ▸ hx.1.1⟩) fun x hx d e hd ha h1 => ?_
-  have hw := (hp.ranInit M he hr hx.1).wf
-  obtain ⟨⟨-, h3, h4⟩, h5⟩ := hx
-  exact ⟨⟨hc.symm ▸ h1, h3, Arrives.snoc h4 hw (hp.calm hs).random ha hd⟩, within_snoc hw ha h5⟩
+  refine ⟨fun x hx => ⟨hp.ranFrom M he hr hx.1, hc ▸ hx.1.1⟩, fun x hx d e hd ha h1 => ?_⟩
+  have hw := (hp.ranFrom M he hr hx.1).wf
+  obtain ⟨⟨-, h3, h0, h4⟩, h5⟩ := hx
+  exact ⟨⟨hc.symm ▸ h1, h3, h0, Arrives.snoc h4 hw (hp.calm hs).random ha hd⟩, within_snoc hw ha h5⟩
 
 /-- Progress on B of a program in order, from every free start. -/
 theorem Prog.Ok.progressBFree {p : Prog} {h : Hw} (hp : p.Ok) (hr : M.rowsHold p.text h) (t0 : Ctx → TCtl)
@@ -186,13 +218,9 @@ theorem Prog.Ok.progressBFree {p : Prog} {h : Hw} (hp : p.Ok) (hr : M.rowsHold p
       (M.code p.text) h (fun c => (M.decl p.text).outside c || deviceCtx p.text c) (deviceCtx p.text)
         (M.decl p.text).delivers h.lineDelivered := by
   have hs : Selected p.text h := selected he hr
-  have hc := hp.model_code M he
-  rw [hc]
-  refine hp.progressesB hs (fun c => congrFun (hp.calm hs).delivers c) (fun c h => (Bool.or_eq_false_iff.mp h).1)
-    (fun x hx => ⟨hp.ranFrom M he hr hx.1, hc ▸ hx.1.1⟩) fun x hx d e hd ha h1 => ?_
-  have hw := (hp.ranFrom M he hr hx.1).wf
-  obtain ⟨⟨-, h3, h0, h4⟩, h5⟩ := hx
-  exact ⟨⟨hc.symm ▸ h1, h3, h0, Arrives.snoc h4 hw (hp.calm hs).random ha hd⟩, within_snoc hw ha h5⟩
+  rw [hp.model_code M he]
+  exact (hp.openEndedBFree M he hr t0 img ua0).progresses hp hs (fun c => congrFun (hp.calm hs).delivers c)
+    fun c h => (Bool.or_eq_false_iff.mp h).1
 
 end ordered
 

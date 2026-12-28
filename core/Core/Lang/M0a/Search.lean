@@ -111,7 +111,7 @@ def allForms : List Form :=
 /-- The declarations of the thin forms. -/
 def allKinds : List ItemKind :=
   [.worker, .locked, .atomic, .durable, .plain, .key, .reveal, .guess, .privacy, .secret, .isolated, .session,
-   .terminates, .ends, .expected, .share, .budget, .deterministic, .faults, .openChannels]
+   .ends, .share, .budget, .deterministic, .faults, .openChannels]
 
 /-- Every body. -/
 def ofBody : Search Body

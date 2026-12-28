@@ -115,10 +115,10 @@ def declareMore (x : Name) (t : RawTy) (args : List (Option Name × Raw)) (dest 
       | _ => none
     else
       let kind : Option (ItemKind × Nat) :=
-        if k == "key".toList then some (.key, 0) else if k == "terminates".toList then some (.terminates, 0)
+        if k == "key".toList then some (.key, 0)
         else if k == "deterministic".toList then some (.deterministic, 0)
           else if k == "ends".toList then some (.ends, 3)
-        else if k == "expected".toList then some (.expected, 1) else if k == "share".toList then some (.share, 1)
+        else if k == "share".toList then some (.share, 1)
         else if k == "budget".toList then some (.budget, 1) else if k == "faults".toList then some (.faults, 1)
         else none
       match kind, intArgs args with
