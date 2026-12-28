@@ -38,7 +38,8 @@ theorem accepted_wild {p : String} (ha : accepts p = true) :
   · exact hold
 
 /-- What stands in a list stands somewhere in the code. -/
-theorem stands_of {code : Code} {P : Instr → Bool} : ∀ {l : List (Instr × Option Nat)} {a : Nat}, AllAt (Holding code) a l →
+theorem stands_of {code : Code} {P : Instr → Bool} : ∀ {l : List (Instr × Option Nat)} {a : Nat},
+    AllAt (Holding code) a l →
     (l.any fun x => P x.1) = true → ∃ pc i, code.instr pc = some i ∧ P i = true
   | [], _, _, h => by cases h
   | i :: l, a, h1, h2 => by
@@ -47,7 +48,7 @@ theorem stands_of {code : Code} {P : Instr → Bool} : ∀ {l : List (Instr × O
     · exact stands_of h1.2 h
 
 def isLoad : Instr → Bool | .load .. => true | _ => false
-def isStore : Instr → Bool | .store .. => true | _ => false
+def isStoreLine : Instr → Bool | .store .. => true | _ => false
 def isRoom : Instr → Bool | .allocS .. => true | _ => false
 def isStop : Instr → Bool | .stop => true | _ => false
 def isDiv : Instr → Bool | .arith .div .. => true | _ => false
@@ -66,7 +67,7 @@ theorem storer_load : ∃ pc r k off o ty w, (elaborateText Prog.storer.text).in
 
 theorem storer_store : ∃ pc k q v o ty w a, (elaborateText Prog.storer.text).instr pc =
     some (.store k q v o ty w a) := by
-  obtain ⟨pc, i, h, h'⟩ := storer_has (P := isStore) rfl
+  obtain ⟨pc, i, h, h'⟩ := storer_has (P := isStoreLine) rfl
   cases i <;> first | exact ⟨_, _, _, _, _, _, _, _, h⟩ | cases h'
 
 theorem storer_room : ∃ pc k s z lb kd pu ly ex, (elaborateText Prog.storer.text).instr pc =
@@ -105,8 +106,8 @@ theorem choice_seen {h : Hw} (hr : stage.rowsHold Prog.storer.text (wildHw h)) (
     (hc : ch ∈ sc) (ht : TakenWhole n sc) : ChoiceSeen ch := by
   have hp := Prog.storer_ok
   exact ⟨wildHw h, es, _, 0, _, n, _, w, ch, sc, ds, hr, H, reachesBy_append hu (.cons _ (.spec (fun hf => by
-    have := hf 0 h1 hp.home_inside; rw [h2] at this; cases this) hp.home_inside h1 h2 rfl hn (.inl T)) (.refl _)), hq, hc,
-    rfl, ht⟩
+    have := hf 0 h1 hp.home_inside; rw [h2] at this; cases this) hp.home_inside h1 h2 rfl hn (.inl T)) (.refl _)), hq,
+    hc, rfl, ht⟩
 
 /-- After a store the word that was there before may still be read by a run ahead. -/
 theorem stored_past {code : Code} {decl : Decl} {hw : Hw} {w u : CSys} {cap : Cap} {ev : Event} {e d cell x : Nat}
@@ -124,7 +125,7 @@ theorem stored_past {code : Code} {decl : Decl} {hw : Hw} {w u : CSys} {cap : Ca
 
 theorem bypass_withRegs (s : State) (d : Decl) (l : Ctx → Ctl) : (s.withRegs d l).bypass = s.bypass := rfl
 
-theorem stale_run {code : Code} {hw : Hw} {s : State} {c c' : Ctx} {tl : List (Ctx × Nat)} {ct : Ctl} {w pl a v : Nat}
+theorem run_past_store {code : Code} {hw : Hw} {s : State} {c c' : Ctx} {tl : List (Ctx × Nat)} {ct : Ctl} {w pl a v : Nat}
     {r k off : Reg} {o : Order} {ty : Nat} {wd : Width} {f : Bool} (hf : hw.specFollowsCode = false)
     (hb : hw.bufferSampling = true) (hl : code.instr pl = some (.load r k off o ty wd))
     (h : s.bypass[0]? = some (c', a, v, f)) :
@@ -145,7 +146,7 @@ theorem stale_seen {h : Hw} (hr : stage.rowsHold Prog.storer.text (wildHw h)) (H
   obtain ⟨pl, r, k, off, o, ty, wd, hl⟩ := storer_load
   obtain ⟨es, w, v, d, cell, x, rd, u, cap, ev, e, h1, h2, h3, -, h4, -⟩ := storer_comes ⟨hr.1, hr.2.1⟩ H
   obtain ⟨h6, h7, l, y, h8⟩ := stored_past h2 h3
-  obtain ⟨w', ds, T⟩ := stale_run (hw := wildHw h) (s := u.ref.withRegs (Decl.ofText Prog.storer.text) u.ctl) (c := 0)
+  obtain ⟨w', ds, T⟩ := run_past_store (hw := wildHw h) (s := u.ref.withRegs (Decl.ofText Prog.storer.text) u.ctl) (c := 0)
     (tl := u.ref.clockTicks (wildHw h).isolated 0) (ct := u.ctl 0)
     (w := u.uarch ((wildHw h).timingCell (u.ref.dom 0))) rfl rfl hl
     (by rw [bypass_withRegs]; exact h8)
@@ -173,12 +174,12 @@ theorem choice_runs : ∀ ch : TChoice, ChoiceSeen ch := by
       (.tail _ (.head _)) ⟨rfl, Nat.one_pos, rfl⟩) rfl
   | redirect => exact own (start (ch := .redirect pd) (by omega) (.redirect pd away
       (.step hd rfl rfl nofun rfl (.arith ..) .stop)) (.head _) ⟨rfl, Nat.one_pos, rfl⟩) rfl
-  | pass => exact own (start (ch := .pass) (by omega) (.redirect pe away (.pass he (.inl rfl) .stop)) (.tail _ (.head _))
-      ⟨rfl, Nat.one_pos, rfl⟩) rfl
+  | pass => exact own (start (ch := .pass) (by omega) (.redirect pe away (.pass he (.inl rfl) .stop))
+      (.tail _ (.head _)) ⟨rfl, Nat.one_pos, rfl⟩) rfl
   | alloc => exact own (start (ch := .alloc 0) (by omega) (.redirect pa away (.allocS 0 ha .stop)) (.tail _ (.head _))
       ⟨rfl, Nat.one_pos, rfl⟩) rfl
-  | current => exact own (start (ch := .current 0) (by omega) (.redirect pl away (.current (lb := 0) 0 hl (.inl rfl) .stop))
-      (.tail _ (.head _)) ⟨rfl, Nat.one_pos, rfl⟩) rfl
+  | current => exact own (start (ch := .current 0) (by omega) (.redirect pl away
+      (.current (lb := 0) 0 hl (.inl rfl) .stop)) (.tail _ (.head _)) ⟨rfl, Nat.one_pos, rfl⟩) rfl
   | regSample => exact own (start (ch := .regSample 0 r) (by omega) (.redirect pl away
       (.regSample 0 r hl (.inl rfl) rfl rfl .stop)) (.tail _ (.head _)) ⟨rfl, Nat.one_pos, rfl⟩) rfl
   | divStale => exact own (start (ch := .divStale none r) (by omega) (.redirect pd away

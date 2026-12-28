@@ -127,8 +127,8 @@ theorem open_answered : ∃ p h es u, stage.accepts p ∧ stage.rowsHold p h ∧
     fun o ho => (List.mem_append.mp ho).elim (h2 o) fun h => .inr ⟨_, _, List.mem_singleton.mp h⟩
   have hrun := reachesBy_append h1 (.cons _ hx (.refl _))
   have hin := asked_inside (fun pc ins hi => ((hp.rig hs).ok.form hi).threaded) hrun hall
-  refine ⟨Prog.asker.text, h, es ++ [some (.env (.recv 0 a))], ⟨(Step.recv 0 a).apply w.ref, w.ctl, w.uarch, w.timeline⟩,
-    hp.accepts, hr, H.cpuFaults, ?_, ?_, ?_, fun c d cap a shp ho hm => ?_,
+  refine ⟨Prog.asker.text, h, es ++ [some (.env (.recv 0 a))], ⟨(Step.recv 0 a).apply w.ref, w.ctl, w.uarch,
+    w.timeline⟩, hp.accepts, hr, H.cpuFaults, ?_, ?_, ?_, fun c d cap a shp ho hm => ?_,
     fun c d cap shp ho hm => ?_⟩
   · unfold CodeModel.init CodeModel.step
     rw [hc, hn]
@@ -139,8 +139,8 @@ theorem open_answered : ∃ p h es u, stage.accepts p ∧ stage.rowsHold p h ∧
     obtain ⟨rfl, h11, rfl⟩ := only_last he fun hm => h3 c m' (List.mem_flatMap.mpr ⟨_, hm, .head _⟩)
     cases h11
     obtain ⟨j, hj⟩ := List.getElem?_of_mem h6
-    refine ⟨j, by rw [hq]; exact hj, fun k st _ hk => ?_, w, _, _, h1, .cons _ hx (.refl _), h7, rfl, by rw [hq]; exact h8,
-      h10⟩
+    refine ⟨j, by rw [hq]; exact hj, fun k st _ hk => ?_, w, _, _, h1, .cons _ hx (.refl _), h7, rfl,
+      by rw [hq]; exact h8, h10⟩
     have hk := List.mem_of_getElem? hk
     exact ⟨fun h => h4 (h ▸ hk), fun h => h5 (h ▸ hk), fun m' h => absurd (h ▸ hk) (h3 0 m')⟩
   · have : Step.recv 0 a ∈ emitted CEv.emit

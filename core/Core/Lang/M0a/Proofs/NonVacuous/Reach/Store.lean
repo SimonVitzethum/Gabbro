@@ -69,7 +69,8 @@ theorem storer_comes {h : Hw} (hs : Selected Prog.storer.text h) (H : CalmHw h) 
     ∃ es w v d cell x rd u cap ev e,
       ReachesBy (CStep (elaborateText Prog.storer.text) (Decl.ofText Prog.storer.text) h) 
         (codeInit (elaborateText Prog.storer.text) (domainsOfText Prog.storer.text) none) es w ∧
-      CStep (elaborateText Prog.storer.text) (Decl.ofText Prog.storer.text) h w (some (.act 0 (some (.access 0 cap ev none e)) v d cell x rd)) u ∧
+      CStep (elaborateText Prog.storer.text) (Decl.ofText Prog.storer.text) h w
+        (some (.act 0 (some (.access 0 cap ev none e)) v d cell x rd)) u ∧
       ev.kind = .write ∧ ev.ctx = 0 ∧ (∀ o ∈ es, Lang.M0a.CEv.Asked o) ∧ w.ref.ended 0 = false := by
   have hp := Prog.storer_ok
   obtain ⟨b, n, R, B, L, a, i, v, k, st⟩ := storer_story
@@ -99,7 +100,8 @@ theorem storer_comes {h : Hw} (hs : Selected Prog.storer.text h) (H : CalmHw h) 
 theorem storer_stores {h : Hw} (hr : stage.rowsHold Prog.storer.text h) (H : CalmHw h) :
     ∃ es w v d cell x rd u cap ev e,
       ReachesBy (stage.step Prog.storer.text h) (stage.init Prog.storer.text) es w ∧
-      stage.step Prog.storer.text h w (some (.act 0 (some (.access 0 cap ev none e)) v d cell x rd)) u ∧
+      stage.step Prog.storer.text h w
+        (some (.act 0 (some (.access 0 cap ev none e)) v d cell x rd)) u ∧
       ev.kind = .write ∧ ev.ctx = 0 ∧ (∀ o ∈ es, Lang.M0a.CEv.Asked o) ∧ w.ref.ended 0 = false := by
   obtain ⟨p, -, ht, hs, hc, -⟩ := starts_init stage (fun _ => rfl) (fun _ => rfl) Prog.storer_ok.accepts hr
   rw [ht] at hs
