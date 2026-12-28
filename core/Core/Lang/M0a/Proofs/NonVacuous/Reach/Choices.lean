@@ -125,7 +125,8 @@ theorem stored_past {code : Code} {decl : Decl} {hw : Hw} {w u : CSys} {cap : Ca
 
 theorem bypass_withRegs (s : State) (d : Decl) (l : Ctx → Ctl) : (s.withRegs d l).bypass = s.bypass := rfl
 
-theorem run_past_store {code : Code} {hw : Hw} {s : State} {c c' : Ctx} {tl : List (Ctx × Nat)} {ct : Ctl} {w pl a v : Nat}
+theorem run_past_store {code : Code} {hw : Hw} {s : State} {c c' : Ctx} {tl : List (Ctx × Nat)} {ct : Ctl}
+    {w pl a v : Nat}
     {r k off : Reg} {o : Order} {ty : Nat} {wd : Width} {f : Bool} (hf : hw.specFollowsCode = false)
     (hb : hw.bufferSampling = true) (hl : code.instr pl = some (.load r k off o ty wd))
     (h : s.bypass[0]? = some (c', a, v, f)) :
@@ -146,7 +147,8 @@ theorem stale_seen {h : Hw} (hr : stage.rowsHold Prog.storer.text (wildHw h)) (H
   obtain ⟨pl, r, k, off, o, ty, wd, hl⟩ := storer_load
   obtain ⟨es, w, v, d, cell, x, rd, u, cap, ev, e, h1, h2, h3, -, h4, -⟩ := storer_comes ⟨hr.1, hr.2.1⟩ H
   obtain ⟨h6, h7, l, y, h8⟩ := stored_past h2 h3
-  obtain ⟨w', ds, T⟩ := run_past_store (hw := wildHw h) (s := u.ref.withRegs (Decl.ofText Prog.storer.text) u.ctl) (c := 0)
+  obtain ⟨w', ds, T⟩ := run_past_store (hw := wildHw h)
+    (s := u.ref.withRegs (Decl.ofText Prog.storer.text) u.ctl) (c := 0)
     (tl := u.ref.clockTicks (wildHw h).isolated 0) (ct := u.ctl 0)
     (w := u.uarch ((wildHw h).timingCell (u.ref.dom 0))) rfl rfl hl
     (by rw [bypass_withRegs]; exact h8)
