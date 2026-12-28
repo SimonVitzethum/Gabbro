@@ -64,7 +64,7 @@ structure Veiled (img : SImage) (ℓ : Nat) (hid : Nat → Bool) (Γ : Nat → L
     ∀ x, a ≤ x → x < a + len → hid x = false
   windows : ∀ (i : Nat) (s : SState) (k n r p b size : Nat) (w : Bool) (args : List Nat) (ps : List Pending),
     tr[i]? = some (s, .call k n args r ps) → img.io.grants n args = some (p, b, size, w) →
-    partyWithin img ℓ p = true → ∀ x, b ≤ x → x < b + size → hid x = false
+    partyWithin img ℓ p = true → ∀ x, b ≤ x → x < b + size ∨ x = b → hid x = false
   starts : ∀ (i : Nat) (s : SState) (k n r : Nat) (args : List Nat) (ps : List Pending),
     tr[i]? = some (s, .call k n args r ps) → img.io.spawns n = true →
     (Γ (args.getD 0 0)).flags = false ∧ ∀ q, (Γ (args.getD 0 0)).val q = none ∧
