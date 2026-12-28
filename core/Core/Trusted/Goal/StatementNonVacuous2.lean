@@ -118,8 +118,8 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
   (∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ Selects M p ∧ M.hwOkS p hw ∧ hw.faults = false ∧
     S.OsOk (M.scontract p) os ∧ (∃ tr, S.Runs (M.simage p) os hw tr ∧ ¬ S.ClearedFirst tr (M.simage p)) ∧
     ∀ tr, S.Runs (M.simage p) os hw tr → S.FlowsWithin tr (M.simage p)) ∧
-  (∃ p h, RefusedOn M p h ∧ ¬ AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p).outside) ∧
-  (∃ p h, RefusedOn M p h ∧ ¬ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside) ∧
+  (∃ p h, RefusedOn M p h ∧ ¬ AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p)) ∧
+  (∃ p h, RefusedOn M p h ∧ ¬ AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p)) ∧
   (∃ p h k pt, ¬ M.accepts p ∧ WellFormedText p ∧ Selects M p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧
     ¬ FaultsMasked (M.execsA p h) (M.decl p).outside k pt) ∧
   (∃ p h k pt, ¬ M.accepts p ∧ WellFormedText p ∧ Selects M p ∧ M.rowsHold p h ∧ (M.decl p).faults = some (k, pt) ∧

@@ -170,6 +170,7 @@ def Decl.ofText (text : String) : Decl where
     | _ => false
   random := fun q => (declLines text).foldl
     (fun o d => match d with | .random q' ws => if q' = q then ws else o | _ => o) []
+  items := fun q => (declLines text).any fun d => match d with | .items q' => q' == q | _ => false
   ends := (declLines text).filterMap fun d => match d with
     | .ends c n p r => some (c, n, p, r)
     | _ => none

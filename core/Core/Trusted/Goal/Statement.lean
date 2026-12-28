@@ -270,8 +270,8 @@ def GabbroLegs (M : CodeModel) : Prop :=
       (M.siteOf p) (deviceCtx p) ∧
     FlowsKept (M.step p h) (M.code p) (M.decl p).level (M.decl p).channelLevel (M.init p) ∧
     FlowsKeptB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).level (M.decl p).channelLevel ∧
-    AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p).outside ∧
-      AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside)
+    AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p) ∧
+      AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p))
       ∧
   -- Effects, flows and answer currency hold from every free start on both machines.
   (∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
@@ -285,8 +285,8 @@ def GabbroLegs (M : CodeModel) : Prop :=
     FlowsKept (M.step p h) (M.code p) (M.decl p).level (M.decl p).channelLevel ⟨s, ctl, ua, []⟩ ∧
     FlowsKeptB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside (M.decl p).level
       (M.decl p).channelLevel ∧
-    AnswersCurrent (M.step p h) (M.code p) ⟨s, ctl, ua, []⟩ (M.decl p).outside ∧
-    AnswersCurrentB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside) ∧
+    AnswersCurrent (M.step p h) (M.code p) ⟨s, ctl, ua, []⟩ (M.decl p) ∧
+    AnswersCurrentB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p)) ∧
   (∀ p h k pt, M.accepts p → M.rowsHold p h → (M.decl p).faults = some (k, pt) →
     FaultsMasked (M.execsA p h) (M.decl p).outside k pt ∧ FaultsMasked (M.execsB p h) (M.decl p).outside k pt) ∧
   -- Fault masking holds from every free start on both machines.

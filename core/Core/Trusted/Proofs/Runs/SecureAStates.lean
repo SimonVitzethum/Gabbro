@@ -51,6 +51,7 @@ def aDecl : Decl where
   release := fun _ _ => false
   level := fun _ => 0
   deterministic := false
+  items := fun _ => false
   random := fun _ => []
   ends := []
   terminates := fun _ => false

@@ -29,6 +29,7 @@ namespace Gabbro.Core.Ref
   level := fun d => if d = 0 then 1 else 0
   deterministic := aDecl.deterministic
   random := aDecl.random
+  items := aDecl.items
   ends := aDecl.ends
   terminates := aDecl.terminates
   expected := aDecl.expected

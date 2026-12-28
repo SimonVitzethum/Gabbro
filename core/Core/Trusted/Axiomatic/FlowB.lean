@@ -370,19 +370,21 @@ def FlowsKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx �
 /-- Current answers in B, as in A; the clock's timeline phantom (`x.size + 1`) is current itself. An
     answer is current when it is the last answer its receiving context took for its question before the
     effect (`TakenByB`); for a program context that is its `taken` map along its visits, for an outside
-    context its newest receive before the effect with no crash between (as in A). -/
-def AnswersCurrentB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool) : Prop :=
-  (∀ x, E x → ∀ c evs t0 u sh i e rest ins w t', outside c = false → x.EventsOf c evs → RestartTCtlOk code c t0 →
-    ShadowVisits x code hw outside c t0 (.start t0.lab t0.capLab) evs u sh ((i, e) :: rest) → u.owed = none →
+    context its newest receive before the effect with no crash between (as in A), or one the text lets it keep. -/
+def AnswersCurrentB (E : Execution → Prop) (code : Code) (hw : Hw) (decl : Decl) : Prop :=
+  (∀ x, E x → ∀ c evs t0 u sh i e rest ins w t', decl.outside c = false → x.EventsOf c evs → RestartTCtlOk code c t0 →
+    ShadowVisits x code hw decl.outside c t0 (.start t0.lab t0.capLab) evs u sh ((i, e) :: rest) → u.owed = none →
     code.instr u.pc = some ins →
     Emits x hw (fun ins' => hw.dur ins' w (u.view x i ins')) c i (u.atJoin code.joinAt) ins e t' →
     ∀ j ∈ (sh.at u.pc).deps ins (fun m => ((u.msg m).map Prod.fst).toList),
-      j = x.size + 1 ∨ ∃ c' msg, x.event j = some (.recv c' msg) ∧ TakenByB x code hw outside c' msg.qid j i) ∧
-  ∀ x, E x → ∀ c evs t0 u sh i rest shp, outside c = false → x.EventsOf c evs → RestartTCtlOk code c t0 →
-    ShadowVisits x code hw outside c t0 (.start t0.lab t0.capLab) evs u sh
+      j = x.size + 1 ∨ ∃ c' msg, x.event j = some (.recv c' msg) ∧
+        (TakenByB x code hw decl.outside c' msg.qid j i ∨ decl.mayKeep msg.qid)) ∧
+  ∀ x, E x → ∀ c evs t0 u sh i rest shp, decl.outside c = false → x.EventsOf c evs → RestartTCtlOk code c t0 →
+    ShadowVisits x code hw decl.outside c t0 (.start t0.lab t0.capLab) evs u sh
       ((i, .endCtx c shp) :: rest) → u.owed = none →
     code.instr u.pc = some .stop →
     ∀ j ∈ (sh.at u.pc).deps .stop (fun m => ((u.msg m).map Prod.fst).toList),
-      j = x.size + 1 ∨ ∃ c' msg, x.event j = some (.recv c' msg) ∧ TakenByB x code hw outside c' msg.qid j i
+      j = x.size + 1 ∨ ∃ c' msg, x.event j = some (.recv c' msg) ∧
+        (TakenByB x code hw decl.outside c' msg.qid j i ∨ decl.mayKeep msg.qid)
 
 end Gabbro.Core.Axiomatic

@@ -196,6 +196,7 @@ structure Driven (p : String) : Prop where
   well : WellFormedText p
   hw : stage.hwOkS p looseHw
   faults : (stage.simage p).decl.faults = none
+  newest : ∀ q, ¬ (stage.decl p).mayKeep q
 
 /-- The host a run of the text has. -/
 def textHost (p : String) : S.Os := hostFor (stage.scontract p)

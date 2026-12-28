@@ -282,9 +282,9 @@ theorem witBStages {t : TCtl} {sh : Shadow Nat} {evs : List (Nat × Ev)} {u : TC
         | cases hev
 
 theorem answersCurrentB_erfuellbar :
-    ∃ (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx → Bool),
-      AnswersCurrentB E code hw outside := by
-  refine ⟨fun x => x = witBX, witCode, hwZero, witOutside, ?_, ?_⟩
+    ∃ (E : Execution → Prop) (code : Code) (hw : Hw) (decl : Decl),
+      AnswersCurrentB E code hw decl := by
+  refine ⟨fun x => x = witBX, witCode, hwZero, { Decl.ofText "" with outside := witOutside }, ?_, ?_⟩
   · intro x hx c evs t0 u sh i e rest ins w t' hout hev hst hderiv howed hins hemit j hj
     subst hx
     have hc1 : c ≠ 1 := by
@@ -331,7 +331,7 @@ theorem answersCurrentB_erfuellbar :
             cases h2
           · exact List.mem_singleton.mp h
         subst hj0
-        refine Or.inr ⟨1, witBMsg, rfl, Or.inl ⟨rfl, by omega, witBMsg, rfl, rfl, witBNoCrash, ?_⟩⟩
+        refine Or.inr ⟨1, witBMsg, rfl, Or.inl (Or.inl ⟨rfl, by omega, witBMsg, rfl, rfl, witBNoCrash, ?_⟩)⟩
         intro r msg hr hev2 _
         by_cases hr0 : r = 0
         · subst hr0

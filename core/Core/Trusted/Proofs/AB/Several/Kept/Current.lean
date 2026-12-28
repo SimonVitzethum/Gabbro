@@ -380,15 +380,16 @@ end watch
 /-- And as the goal states it. -/
 theorem answersCurrent_of {E : Execution → Prop} (hP : Program code decl hw dom)
     (hE : ∀ x, E x → ∃ t0 img ua, Watch code decl hw dom t0 img ua x) :
-    AnswersCurrentB E code hw decl.outside := by
+    AnswersCurrentB E code hw decl := by
   have key : ∀ {x c evs t0 u sh i e rest} (ins : Instr), E x → decl.outside c = false → x.EventsOf c evs →
       RestartTCtlOk code c t0 → ShadowVisits x code hw decl.outside c t0 (.start t0.lab t0.capLab) evs u sh
         ((i, e) :: rest) → ∀ j ∈ (sh.at u.pc).deps ins (fun m => ((u.msg m).map Prod.fst).toList), j = x.size + 1 ∨
-        ∃ c' msg, x.event j = some (.recv c' msg) ∧ TakenByB x code hw decl.outside c' msg.qid j i :=
+        ∃ c' msg, x.event j = some (.recv c' msg) ∧
+          (TakenByB x code hw decl.outside c' msg.qid j i ∨ decl.mayKeep msg.qid) :=
     fun ins hx ho hev h0 hv j hj =>
       have ⟨_, _, _, W⟩ := hE _ hx
       have ⟨d, msg, _, h1, h2⟩ := W.answers hP ho hev h0 hv j hj
-      .inr ⟨d, msg, h1, h2⟩
+      .inr ⟨d, msg, h1, .inl h2⟩
   exact ⟨fun x hx c evs t0 u sh i e rest ins w t' ho hev h0 hv _ _ _ => key ins hx ho hev h0 hv,
     fun x hx c evs t0 u sh i rest shp ho hev h0 hv _ _ => key .stop hx ho hev h0 hv⟩
 

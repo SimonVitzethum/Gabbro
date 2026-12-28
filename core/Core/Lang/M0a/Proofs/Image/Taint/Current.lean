@@ -134,7 +134,7 @@ theorem Traced.answersCurrent : S.AnswersCurrent tr img := by
     · cases e <;> first | (cases hk'; done) | exact he.elim | cases hm
     · cases hk'
     · obtain rfl : 0 = k := Option.some.inj hk'
-      refine goal hm ?_
+      refine .inl (goal hm ?_)
       dsimp only [Option.bind_some]
       rw [K.host.code, hi, ha.zero]
       cases i' <;> first | cases hs | skip
@@ -149,7 +149,7 @@ theorem Traced.answersCurrent : S.AnswersCurrent tr img := by
           | refine of_app ?_ ?_
           | split
     · obtain rfl : 0 = k := Option.some.inj hk'
-      refine goal hm ?_
+      refine .inl (goal hm ?_)
       dsimp only
       repeat' first
         | exact h.args

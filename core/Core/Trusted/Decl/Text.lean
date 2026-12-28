@@ -11,9 +11,9 @@ public import Core.Trusted.Platform.Devices
   Words with numbers: consttime, row, terminates, devicebase, os, confined, isolated, partitioned, bounded, pagebound;
   budget, memlimit, holdlimit, outside, domain, release, reveal, level, expected, share, label, durable, switch, entry;
   uniform (`uniform q n`: question `q` draws below `n`, each value alike); recover, random, device, privacy, protocol,
-  sends, asks, faults, session, guess, ends, channel. Words alone: deterministic, openfrequency, opentiming, and the
-  rows reliable, dataindependent, reliablecompute, nocrash, multicopy, specbarrier. Every other row is selected by its
-  number, `row n`. -/
+  sends, asks, items, faults, session, guess, ends, channel. Words alone: deterministic, openfrequency, opentiming, and
+  the rows reliable, dataindependent, reliablecompute, nocrash, multicopy, specbarrier. Every other row is selected by
+  its number, `row n`. -/
 
 @[expose] public section
 
@@ -70,6 +70,8 @@ inductive DeclLine where
   /-- `declare opentiming`: what the processor itself does with operands may tell something about labelled values by the
       time it takes; `declare openfrequency`: by the clock frequency only. -/
   | opens (timing : Bool)
+  /-- `declare items q`: no answer to question `q` replaces an earlier one. -/
+  | items (q : Nat)
 /-- The contexts a declaration names, each with whether what it says of the first context of a family holds for every
     one: a family has no outside party, device or channel, and no declared bound on ending, which counts one run. -/
 def DeclLine.names : DeclLine → List (Ctx × Bool)
@@ -262,6 +264,7 @@ def declOfWords : List (List Char) → Option DeclLine
       | some n =>
           if k == "consttime".toList then some (.constTime n)
           else if k == "row".toList then some (.row n)
+          else if k == "items".toList then some (.items n)
           else if k == "terminates".toList then some (.terminates n)
           else if k == "devicebase".toList then some (.deviceBase n)
           else if k == "os".toList then some (.os n)

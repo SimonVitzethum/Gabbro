@@ -100,7 +100,7 @@ theorem declsWell (R : Reads t ds n) (H : TextHead ds n) : DeclsWellFormed t := 
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro d hd
     rw [R.declsOf] at hd
     obtain ⟨e, _, rfl⟩ := List.mem_map.mp hd
@@ -218,6 +218,7 @@ theorem declsWell (R : Reads t ds n) (H : TextHead ds n) : DeclsWellFormed t := 
   · exact fun c l n h => (one h rfl).2.2.2.2.2
   · exact fun d e h => one h rfl
   · exact fun n h => one h rfl
+  · exact fun q h => one h rfl
   · intro n p l h
     have h1 := one h rfl
     obtain ⟨d, hd, h2⟩ := List.any_eq_true.mp (H.need _ (mem h))

@@ -59,8 +59,8 @@ theorem goal_effects (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he :
         (M.siteOf p) (deviceCtx p) ∧
       FlowsKept (M.step p h) (M.code p) (M.decl p).level (M.decl p).channelLevel (M.init p) ∧
       FlowsKeptB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).level (M.decl p).channelLevel ∧
-      AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p).outside ∧
-        AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside := fun p h hp hr hf hc =>
+      AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p) ∧
+        AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p) := fun p h hp hr hf hc =>
   have h1 := aEffects M ha he hs p h hp hr
   ⟨h1.1, goal_effectsB M ha he (fun _ _ => by rw [hs]) p h hp hr hf hc, h1.2, goal_flowsB M ha he p h hp hr hf hc,
     aAnswers M ha he p h hp hr, goal_answersB M ha he p h hp hr hf hc⟩
@@ -78,8 +78,8 @@ theorem goal_effectsFree (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
       FlowsKept (M.step p h) (M.code p) (M.decl p).level (M.decl p).channelLevel ⟨s, ctl, ua, []⟩ ∧
       FlowsKeptB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside (M.decl p).level
         (M.decl p).channelLevel ∧
-      AnswersCurrent (M.step p h) (M.code p) ⟨s, ctl, ua, []⟩ (M.decl p).outside ∧
-      AnswersCurrentB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside :=
+      AnswersCurrent (M.step p h) (M.code p) ⟨s, ctl, ua, []⟩ (M.decl p) ∧
+      AnswersCurrentB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p) :=
   fun p h hp hr hf hc s ctl ua t0 img ua0 h2 h3 h4 h5 h6 =>
   have h1 := aEffectsFrom M ha he hs p h hp hr s ctl ua h2 h3 h4 h5
   ⟨h1.1, goal_effectsBFrom M ha he (fun _ _ => by rw [hs]) p h hp hr hf hc t0 img ua0 h6, h1.2,

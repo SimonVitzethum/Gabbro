@@ -54,7 +54,8 @@ def declThin : DeclLine → Option Thin
   | .device .. | .deviceBase _ => some .windows
   | .switch .. | .isolated _ => some .domains
   | .entry .. => some .contexts
-  | .memLimit .. | .outside .. | .domain .. | .row _ | .level .. | .sends .. | .asks .. | .os _ | .channel .. => none
+  | .memLimit .. | .outside .. | .domain .. | .row _ | .level .. | .sends .. | .asks .. | .items _ | .os _
+  | .channel .. => none
 
 /-- The header has the declaration: its form is on, and a rule writes the line, which none does for `holdLimit` yet. -/
 def declOn (d : DeclLine) : Bool := (declThin d).elim false fun t => t.on && t != .locks

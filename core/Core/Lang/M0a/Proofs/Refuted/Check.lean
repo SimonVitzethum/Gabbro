@@ -40,7 +40,7 @@ def lineOk (h n : Nat) : DeclLine → Bool
   | .deterministic | .opens _ => true
   | .random q ws => decide (0 < ws.sum ∧ ws.length ≤ 2 ^ 64 ∧ q < 2 ^ 64) && ws.all fun w => decide (w < 2 ^ 64)
   | .ends c k p r => decide (0 < k ∧ 0 < r ∧ 0 < p ∧ p ≤ r ∧ c < 2 ^ 64 ∧ k < 2 ^ 64 ∧ r < 2 ^ 64)
-  | .terminates k | .os k | .isolated k => decide (k < 2 ^ 64)
+  | .terminates k | .items k | .os k | .isolated k => decide (k < 2 ^ 64)
   | .privacy q p r => decide (0 < r ∧ r ≤ p ∧ q < 2 ^ 64 ∧ p < 2 ^ 64 ∧ r < 2 ^ 64)
   | .guess q p r k => decide (0 < r ∧ p < r ∧ 0 < k ∧ q < 2 ^ 64 ∧ r < 2 ^ 64 ∧ k < 2 ^ 64)
   | .protocol ch ts => decide (ch < 2 ^ 64) && ts.all fun t => decide (t.1 < 2 ^ 64 ∧ t.2.1 < 2 ^ 64 ∧ t.2.2 < 2 ^ 64)

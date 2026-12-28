@@ -178,13 +178,14 @@ theorem stale_run {p : String} (T : Speaks idleDecls staleTree p) : TidyRefuted 
     | drain => cases h4
     | _ => cases h5
   refine .of_inner (by tidied T) H M fun h => ?_
-  obtain ⟨k', h3, h4⟩ := (show S.AnswersCurrent _ _ from h) 33 0 (by
+  obtain ⟨k', h3, h4⟩ := ((show S.AnswersCurrent _ _ from h) 33 0 (by
     unfold S.STrace.thread
     rw [gd]
     rfl) 0 21 (by
     rw [gd]
     refine List.mem_append.mpr (.inl (List.mem_append.mpr (.inl ?_)))
-    refine List.mem_append.mpr (.inl (List.mem_flatMap.mpr ⟨.rdi, .tail _ (.head _), kc.holds⟩)))
+    refine List.mem_append.mpr (.inl (List.mem_flatMap.mpr ⟨.rdi, .tail _ (.head _), kc.holds⟩)))).resolve_right
+      (newest_only T.lines rfl 0)
   obtain rfl := thr _ _ h3
   cases h4.symm.trans kc.newest
 

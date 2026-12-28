@@ -185,9 +185,9 @@ theorem witTraceFrom0 {tr : List (Option CEv × CSys)} (h : Trace witStep witU0 
     through it. The store's only answer dependence is that outside answer, tagged with its receiving
     context `1` and receipt index `0`, current at `1` as its newest received answer for its question. -/
 theorem answersCurrent_erfuellbar :
-    ∃ (step : CSys → Option CEv → CSys → Prop) (code : Code) (u₀ : CSys) (outside : Ctx → Bool),
-      AnswersCurrent step code u₀ outside :=
-  ⟨witStep, witCode, witU0, witOutside, by
+    ∃ (step : CSys → Option CEv → CSys → Prop) (code : Code) (u₀ : CSys) (decl : Decl),
+      AnswersCurrent step code u₀ decl :=
+  ⟨witStep, witCode, witU0, { Decl.ofText "" with outside := witOutside }, by
     intro tr htr k c r v d cell w rd ins hact hins
     rcases witTraceFrom0 htr with rfl | rfl | rfl | rfl | rfl
     · simp only [List.getElem?_nil, Option.map_none] at hact
@@ -314,7 +314,7 @@ theorem answersCurrent_erfuellbar :
         rw [hdeps] at hm
         have hm2 : m = Ans.receipt 1 0 0 witMsg := List.mem_singleton.mp hm
         subst hm2
-        refine Or.inr ?_
+        refine Or.inr (Or.inl ?_)
         show takenBy witOutside witCode witU0
           [(some witEv1, witU1), (some witEv2, witU2), (some witEv3, witU3), (some witEv3, witU4)]
           3 (Ans.receipt 1 0 0 witMsg) = some (Ans.receipt 1 0 0 witMsg)

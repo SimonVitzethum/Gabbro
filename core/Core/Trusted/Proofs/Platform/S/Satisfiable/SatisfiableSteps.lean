@@ -43,7 +43,7 @@ def witImg : SImage where
       clearance := fun _ => 0, memLimit := fun _ => none, budget := fun _ => none, share := fun _ => none,
       holdLimit := fun _ => none, reach := fun _ => none, release := fun _ _ => false,
       protocol := fun _ => none, session := fun _ => none, ctDuration := none, recover := fun _ => false,
-      deterministic := false, faults := none, random := fun _ => [], ends := [],
+      deterministic := false, faults := none, items := fun _ => false, random := fun _ => [], ends := [],
       terminates := fun _ => false, expected := fun _ => none, privacy := fun _ => none,
       guess := fun _ => none, qlabel := fun _ => 0, durable := none }
   io := genericContract.io

@@ -68,6 +68,10 @@ theorem Headed.holdLimit (c : Nat) : (Decl.ofText text).holdLimit c = none :=
   foldl_keep fun d hd => by have := cls d hd; cases d <;> first | exact this.elim | rfl
 theorem Headed.random (c : Nat) : (Decl.ofText text).random c = [] :=
   foldl_keep fun d hd => by have := cls d hd; cases d <;> first | exact this.elim | rfl
+theorem Headed.items (q : Nat) : (Decl.ofText text).items q = false :=
+  List.any_eq_false.mpr fun d hd h => by
+    have := cls d hd
+    cases d <;> first | exact this.elim | cases h
 theorem Headed.guess (c : Nat) : (Decl.ofText text).guess c = none :=
   foldl_keep fun d hd => by have := cls d hd; cases d <;> first | exact this.elim | rfl
 theorem Headed.privacy (c : Nat) : (Decl.ofText text).privacy c = none :=

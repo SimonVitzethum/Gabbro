@@ -397,14 +397,14 @@ theorem Rig.Alive.told {es : List (Option CEv × CSys)} (h : G.Alive code decl h
 /-- The answer leg on A for a program of several contexts: an answer an effect depends on, of whichever context, is the
     last its question got in the context that received it. -/
 theorem Rig.Alive.current (h : G.Alive code decl hw see u₀) (hq : G.Looks) (h0 : ∀ c m, (u₀.ctl c).msg m = none) :
-    AnswersCurrent (CStep code decl hw) code u₀ decl.outside := by
+    AnswersCurrent (CStep code decl hw) code u₀ decl := by
   intro es ht k c r b d cell w rd ins hk hi a ha
   have hl : k < es.length := by
     obtain ⟨x, hx, _⟩ := Option.map_eq_some_iff.mp hk
     exact (List.getElem?_eq_some_iff.mp hx).1
   obtain ⟨_, w, tr, _, h2, h3⟩ := h.told hG hq h0 ht k (Nat.le_of_lt hl)
   obtain ⟨c', _, i, m, rfl, h5⟩ := ((h3.ans c).at _).deps (h3.msgs c) a ha
-  refine .inr ?_
+  refine .inr (.inl ?_)
   have h6 := h2.lined hG.ok hG.calm (c := c') fun hn => by
     have := (h3.own c' _ _ h5).1
     rw [hn] at this
@@ -430,7 +430,7 @@ theorem Prog.Ok.looks (hp : p.Ok) : p.rig.Looks := fun c hc R tr o hR h => by
 /-- The answer leg on A from every start of an accepted text. -/
 theorem Starts.current (hp : p.Ok) (hw' : Selected p.text hw) (h : Starts p hw u₀) :
     AnswersCurrent (CStep (elaborateText p.text) (Decl.ofText p.text) hw)
-      (elaborateText p.text) u₀ (Decl.ofText p.text).outside :=
+      (elaborateText p.text) u₀ (Decl.ofText p.text) :=
   (h.rig hp hw').current (hp.rig hw') hp.looks fun c m => (h.begins.ctl c).elim (fun h => (h.2.1 m).2.2.2.2.1) fun h =>
     by rw [h]; rfl
 

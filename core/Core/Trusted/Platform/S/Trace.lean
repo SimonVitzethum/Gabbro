@@ -43,6 +43,7 @@ structure SDecl where
   deterministic : Bool
   faults : Option (Nat × Option Nat)
   random : Nat → List Nat
+  items : Nat → Bool
   ends : List (Nat × Nat × Nat × Nat)
   terminates : Nat → Bool
   expected : Nat → Option Nat

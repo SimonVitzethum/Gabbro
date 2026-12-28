@@ -127,6 +127,12 @@ theorem wordOk_terminates_word : WordOk "terminates".toList :=
       intro c hc
       simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc
       rcases hc with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl)
+theorem wordOk_items_word : WordOk "items".toList :=
+  wordOk_of_all_isAlphanum (by simp only [String.reduceToList]; exact List.cons_ne_nil _ _)
+    (by
+      intro c hc
+      simp only [String.reduceToList, List.mem_cons, List.not_mem_nil, or_false] at hc
+      rcases hc with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> rfl)
 
 theorem wordOk_expected_word : WordOk "expected".toList :=
   wordOk_of_all_isAlphanum (by simp only [String.reduceToList]; exact List.cons_ne_nil _ _)

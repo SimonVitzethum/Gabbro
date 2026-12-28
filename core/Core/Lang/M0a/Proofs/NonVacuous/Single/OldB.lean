@@ -433,7 +433,7 @@ theorem old_replaced {hw : Hw} {t u : TCtl} {tk : Nat → Option Nat} {rest : Li
 
 /-- **The answer a message rests on is current**, a leg of B alone: the text takes two answers and sends the first. -/
 theorem answers_brokenB : ∃ p h, RefusedOn stage p h ∧
-    ¬ AnswersCurrentB (stage.execsB p h) (stage.code p) h (stage.decl p).outside := by
+    ¬ AnswersCurrentB (stage.execsB p h) (stage.code p) h (stage.decl p) := by
   have F := full_of (ds := oneHead) (ss := oldText) rfl
   have S := F.solo
   have H := refHw_steady (refText oneHead oldText) false
@@ -447,10 +447,11 @@ theorem answers_brokenB : ∃ p h, RefusedOn stage p h ∧
   · rcases h3 with h3 | ⟨c', msg, h3, h4⟩
     · cases h3
     · cases h3
-      rcases h4 with ⟨h4, -⟩ | ⟨-, -, evs, t0, u, rest, tk, h5, h6, h7, h8, h9, h10⟩
+      rcases h4 with (⟨h4, -⟩ | ⟨-, -, evs, t0, u, rest, tk, h5, h6, h7, h8, h9, h10⟩) | h4
       · rw [S.inside] at h4; cases h4
       · cases events_unique listX_wf h5 (own_events 0)
         exact old_replaced h6 h7 h8 h9 h10
+      · exact newest_only S.lines rfl 0 h4
   · show 0 ∈ (su.at oldCtl.pc).inAns (.send 0 1 0 0 false none)
       fun m => ((oldCtl.msg m).map Prod.fst).toList
     exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_flatMap.mpr

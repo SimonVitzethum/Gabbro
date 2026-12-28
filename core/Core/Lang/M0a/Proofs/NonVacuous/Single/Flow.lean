@@ -138,10 +138,10 @@ theorem shown_newest {s : State} {ep : Nat} {c : Ctx} {q : Nat} {a : Ans} (h : s
   · cases h
   · exact h
 
-theorem old_answers {h : Hw} (H : PlainHw h) (S : Solo oneHead oldText) {outside : Ctx → Bool}
-    (ho : outside 0 = false) :
+theorem old_answers {h : Hw} (H : PlainHw h) (S : Solo oneHead oldText) {decl : Decl}
+    (ho : decl.outside 0 = false) (hk : ¬ decl.mayKeep 0) :
     ¬ AnswersCurrent (stage.step (refText oneHead oldText) h) (stage.code (refText oneHead oldText))
-      (stage.init (refText oneHead oldText)) outside := by
+      (stage.init (refText oneHead oldText)) decl := by
   intro h
   rw [S.init, S.code] at h
   have h1 := h _ (.cons (old_recv S (u := beginAt oneHead) rfl) <|
@@ -151,18 +151,20 @@ theorem old_answers {h : Hw} (H : PlainHw h) (S : Solo oneHead oldText) {outside
     .cons (S.act H rfl rfl rfl rfl (take_newest 1 0 (some ⟨0, 0, 0⟩) rfl rfl)) <|
     .cons (S.act H rfl rfl rfl rfl (.send 0 1 0 0 false none)) (.nil _)) 5 0 _ _ _ _ _ _ _ rfl rfl
     (.receipt 0 0 0 ⟨0, 0, 0⟩) (List.elem_iff.mp rfl)
-  rcases h1 with h1 | h1
+  rcases h1 with h1 | h1 | ⟨_, _, _, _, h1, h2⟩
   · cases h1
   · unfold takenBy at h1
     dsimp only at h1
     rw [ho, if_neg nofun] at h1
     have h2 : some (Ans.receipt 0 0 1 ⟨0, 0, 0⟩) = some (Ans.receipt 0 0 0 ⟨0, 0, 0⟩) := shown_newest (q := 0) h1
     cases h2
+  · cases h1
+    exact hk h2
 
 /-- **A message that rests on the first of two answers, though the context has taken the second.** -/
 theorem answers_broken : ∃ p h, RefusedOn stage p h ∧
-    ¬ AnswersCurrent (stage.step p h) (stage.code p) (stage.init p) (stage.decl p).outside :=
+    ¬ AnswersCurrent (stage.step p h) (stage.code p) (stage.init p) (stage.decl p) :=
   have F := full_of (ds := oneHead) (ss := oldText) rfl
-  ⟨_, _, F.refused false, old_answers (refHw_steady _ _) F.solo F.solo.inside⟩
+  ⟨_, _, F.refused false, old_answers (refHw_steady _ _) F.solo F.solo.inside (newest_only F.solo.lines rfl 0)⟩
 
 end Gabbro.Core.Lang.M0a

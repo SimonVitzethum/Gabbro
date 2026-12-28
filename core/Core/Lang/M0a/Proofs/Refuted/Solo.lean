@@ -58,6 +58,30 @@ theorem filterMap_none {α β : Type} (f : α → Option β) : ∀ l : List α, 
     rw [List.filterMap_cons, h a (.head _)]
     exact filterMap_none f l fun x hx => h x (.tail _ hx)
 
+/-- Nothing in the header lets an answer stay beside a later one. -/
+def newestOk (ds : List DeclLine) : Bool := ds.all fun d => match d with
+  | .items _ | .random .. => false
+  | _ => true
+
+/-- Under such a header only the newest answer of a question counts. -/
+theorem newest_only {p : String} (hl : declLines p = ds) (h : newestOk ds = true) (q : Nat) :
+    ¬ (Decl.ofText p).mayKeep q := by
+  have hi : (Decl.ofText p).items q = false := by
+    show (declLines p).any _ = false
+    rw [hl]
+    exact List.any_eq_false.mpr fun d hd hb => by
+      have := List.all_eq_true.mp h d hd
+      cases d <;> first | (cases hb; done) | (cases this; done)
+  have hr : (Decl.ofText p).random q = [] := by
+    show (declLines p).foldl _ _ = _
+    rw [hl]
+    exact foldl_skip _ _ _ fun d hd b => by
+      have := List.all_eq_true.mp h d hd
+      cases d <;> first | rfl | cases this
+  rintro (h1 | h1)
+  · rw [hi] at h1; cases h1
+  · exact h1 hr
+
 theorem solo_of (hr : refOk ds ss = true) (hs : soloOk ds = true) : Solo ds ss := by
   have R := readable_of hr
   have H := head_of (Bool.and_eq_true_iff.mp hr).1

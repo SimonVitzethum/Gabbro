@@ -285,7 +285,8 @@ def SOp.effectRegs : SOp → List GReg
     flags, control or memory, is the last input to its question of the thread that received it, before the effect,
     whichever thread acts on it (as `takenBy` on A and `TakenByB` on B): a system call by its number and arguments, a
     write by its value and address, a load by the answers of the bytes it reads, an operation of the language by its
-    register, a lock or a change of domain by its control; an operation of the language by every register it reads. -/
+    register, a lock or a change of domain by its control; an operation of the language by every register it reads.
+    A draw and an item (`declare items`) need not be the last. -/
 def AnswersCurrent : Prop :=
   ∀ i k, tr.thread i = some k →
     ∀ q j, (q, j) ∈ (match tr[i]? with
@@ -328,7 +329,8 @@ def AnswersCurrent : Prop :=
          | some (.div r) => (tr.taint img i).ans k r ++ (tr.taint img i).ans k .rax ++
            (tr.taint img i).ans k .rdx ++ (tr.taint img i).pcAns k
          | _ => [])
-      | _ => []) → ∃ k', tr.thread j = some k' ∧ (tr.taint img i).taken k' q = some j
+      | _ => []) → (∃ k', tr.thread j = some k' ∧ (tr.taint img i).taken k' q = some j) ∨
+        img.decl.items q = true ∨ img.decl.random q ≠ []
 
 /-- Between the steps `i` and `j` a region with the word at `a` was allocated, and the word is not durable: its memory
     began anew, zero for every thread (`MemSafe`). Durable memory never does, and a crash alone renews nothing: what is

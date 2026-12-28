@@ -46,6 +46,9 @@ structure Decl where
   /-- The random questions: an answer to question `q` is drawn with weights `random q` (the payload `d` with
       probability `(random q)[d] / sum`); an empty list means the question is not random. -/
   random : Nat → List Nat
+  /-- The questions whose answers are items (`declare items q`): no answer to `q` replaces an earlier one, each stays
+      true of what it was given for (a request, a line of input, a stored row). -/
+  items : Nat → Bool
   /-- Declared bounds on ending: for `(c, n, p, r)`, the probability that context `c` takes `n` steps without
       having ended is at most `1 - p / r`, whatever the adversary does. -/
   ends : List (Ctx × Nat × Nat × Nat)
@@ -91,6 +94,9 @@ structure Decl where
 /-- The level of what is sent on channel `n`: who sees a send, and which data it may carry. A channel the text does not
     declare is public: everyone sees it, so it carries no secret. -/
 def Decl.channelLevel (d : Decl) (n : Nat) : Nat := (d.channel n).elim 0 Prod.snd
+
+/-- An answer to `q` may be kept beside later ones: `q` is random or its answers are items. -/
+def Decl.mayKeep (d : Decl) (q : Nat) : Prop := d.items q = true ∨ d.random q ≠ []
 
 /-- Context `c` may use number `n`: a program context (none that `outside` names) only a declared one. -/
 def Decl.mayUse (d : Decl) (c : Ctx) (n : Nat) : Prop := d.outside c = false → (d.channel n).isSome = true

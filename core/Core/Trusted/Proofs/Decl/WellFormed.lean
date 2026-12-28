@@ -25,7 +25,7 @@ theorem DeclsWellFormed_erfuellbar : ∃ text, DeclsWellFormed text ∧
   have hdl : declLines "declare durable 536870912 512\n" = [.durable 536870912 512] := rfl
   refine ⟨"declare durable 536870912 512\n", ?_, 536870912, 512, ?_, by omega,
     ⟨1048576, by omega⟩, by omega, by omega⟩
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro d hd
@@ -89,6 +89,7 @@ theorem DeclsWellFormed_erfuellbar : ∃ text, DeclsWellFormed text ∧
     · intro c l n h; cases hmem h
     · intro d e h; cases hmem h
     · intro n h; cases hmem h
+    · intro q h; cases hmem h
     · intro n p l h; cases hmem h
     · rw [hdl]
       simp only [List.filterMap_cons, List.filterMap_nil, DeclLine.key, Option.toList_some,

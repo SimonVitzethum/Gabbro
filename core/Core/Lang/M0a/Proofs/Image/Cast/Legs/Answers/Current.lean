@@ -106,7 +106,7 @@ theorem Cast.answersCurrent (hD : img.decl.durable = none) : S.AnswersCurrent tr
       obtain ⟨k', ⟨_, _, h4⟩, h5, _⟩ := h3 _ h2
       exact ⟨k', input_thread h4, h5⟩
     rw [hq] at hm
-    cases e <;> first | (cases hm; done) | refine goal hm ?_
+    cases e <;> first | (cases hm; done) | refine .inl (goal hm ?_)
     all_goals
       dsimp only
       repeat' first

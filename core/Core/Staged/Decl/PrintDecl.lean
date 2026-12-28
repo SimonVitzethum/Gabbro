@@ -70,6 +70,7 @@ def declWordsOf : DeclLine → List (List Char)
   | .random q ws => "random".toList :: numWord q :: ws.map numWord
   | .ends c n p r => ["ends".toList, numWord c, numWord n, numWord p, numWord r]
   | .terminates c => ["terminates".toList, numWord c]
+  | .items q => ["items".toList, numWord q]
   | .expected c b => ["expected".toList, numWord c, numWord b]
   | .privacy q p r => ["privacy".toList, numWord q, numWord p, numWord r]
   | .guess q p r k => ["guess".toList, numWord q, numWord p, numWord r, numWord k]

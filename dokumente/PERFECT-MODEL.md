@@ -1043,11 +1043,13 @@ no answer: a drawn number the observer sees, compared with a stored secret, then
   valid only at the moment of the answer; the rely is arbitrary change, except a stability that a row states.
 - Every answer carries the outside object and its generation, and this provenance flows through data, control, aliases
   and derived handles. An old answer is historical data: it never proves current authority, identity or a precondition,
-  also not after being stored. Every identity, right, generation and precondition an effect uses holds at its COMMIT,
-  across every object it touches: established in the same event through its own handle, or by a row's stability. For an
-  asynchronous operation what was checked at the request is established again at the commit or proved stable through it.
-  An effect whose authorisation rests on an earlier answer is refused; one that is revalidated atomically stays writable
-  even when its choice depended on an earlier answer.
+  also not after being stored. As data it may be kept beside later answers only where the text says that it stays true:
+  a random draw, and an answer to a question whose answers are items (`declare items q`: requests, lines, stored rows).
+  An effect computed from any other replaced answer is refused (`AnswersCurrent`). Every identity, right, generation and
+  precondition an effect uses holds at its COMMIT, across every object it touches: established in the same event through
+  its own handle, or by a row's stability. For an asynchronous operation what was checked at the request is established
+  again at the commit or proved stable through it. An effect whose authorisation rests on an earlier answer is refused;
+  one that is revalidated atomically stays writable even when its choice depended on an earlier answer.
 - An interface enters the catalogue only if every query goes through a handle the program owns and every precondition is
   checked in the same question; names are resolved only by operations that return a handle. `access` then `open`, a
   double fetch of guest memory, "check, act later" are not writable.

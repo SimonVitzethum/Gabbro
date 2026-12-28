@@ -126,7 +126,8 @@ theorem looks_again (U : On s t a) (h1 : t.reg .rdi = 0) (h2 : t.reg .rdx = 1) (
 
 /-- Three looks in a row: the third depends on the first, which the second replaced. -/
 theorem third_look {s₀ s₁ s₂ s₃ s₄ s₅ s₆ : S.SState} {a₁ a₂ a₃ : List Nat} (x1 : a₁.getD 0 0 = 0) (x2 : a₁.getD 2 0 ≠ 0)
-    (y1 : a₂.getD 0 0 = 0) (y2 : a₂.getD 2 0 ≠ 0) :
+    (y1 : a₂.getD 0 0 = 0) (y2 : a₂.getD 2 0 ≠ 0)
+    (hd : ¬ ((stage.simage p).decl.items 0 = true ∨ (stage.simage p).decl.random 0 ≠ [])) :
     ¬ S.AnswersCurrent [(s₀, .glitch 0 .rdx 1), (s₁, .glitchPc 0 .rax 9 a flat), (s₂, .call 0 9 a₁ 0 []),
       (s₃, .glitchPc 0 .rax 9 a flat), (s₄, .call 0 9 a₂ 0 []), (s₅, .glitchPc 0 .rax 9 a flat),
       (s₆, .call 0 9 a₃ 0 [])] (stage.simage p) := by
@@ -136,8 +137,10 @@ theorem third_look {s₀ s₁ s₂ s₃ s₄ s₅ s₆ : S.SState} {a₁ a₂ a�
   have m1 : (0, 2) ∈ (S.Taint.step (stage.simage p) τ (s₂, .call 0 9 a₁ 0 [])).ans 0 .rdx := looks_new (τ := τ) x2 x1
   have m2 := looks_old (p := p) (s := s₄) y2 (args_third (τ := S.Taint.step (stage.simage p)
     (S.Taint.step (stage.simage p) τ (s₂, .call 0 9 a₁ 0 [])) (s₃, .glitchPc 0 .rax 9 a flat)) m1)
-  obtain ⟨k, hk, ht⟩ := h 6 0 rfl 0 2 (List.mem_append_left _ (List.mem_append_left _
-    (args_third (τ := S.Taint.step (stage.simage p) _ (s₅, .glitchPc 0 .rax 9 a flat)) m2)))
+  rcases h 6 0 rfl 0 2 (List.mem_append_left _ (List.mem_append_left _
+    (args_third (τ := S.Taint.step (stage.simage p) _ (s₅, .glitchPc 0 .rax 9 a flat)) m2))) with ⟨k, hk, ht⟩ | h5
+  rotate_left
+  · exact hd h5
   obtain rfl : 0 = k := Option.some.inj hk
   have h4 : some 4 = some 2 := (looks_taken (p := p) (s := s₄) (τ := S.Taint.step (stage.simage p)
     (S.Taint.step (stage.simage p) τ (s₂, .call 0 9 a₁ 0 [])) (s₃, .glitchPc 0 .rax 9 a flat)) y2 y1).symm.trans ht
@@ -160,7 +163,7 @@ theorem steer_answersCurrent (L : Driven p) (na : a < 2 ^ 64) (hc : (stage.simag
   refine .of_inner L (.cons ((on_start _).turn .rdx h1) (.cons (U.jump .rax h9 na) (.cons (V.look hc (hn _))
     (.cons (V₁.jump .rax h9 na) (.cons (W₁.look hc (hn _)) (.cons (V₂.jump .rax h9 na)
     (.cons (W₂.look hc (hn _)) (.nil _)))))))) rfl
-    (third_look x1 ?_ y1 ?_)
+    (third_look x1 ?_ y1 ?_ (L.newest 0))
   · rw [x2]
     exact Nat.one_ne_zero
   · rw [y2]

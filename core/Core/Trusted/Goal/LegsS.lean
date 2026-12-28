@@ -28,7 +28,7 @@ def CodeModel.sdeclOf (M : CodeModel) (p : String) : S.SDecl :=
     clearance := d.clearance, memLimit := d.memLimit, budget := d.budget, share := d.share,
     holdLimit := d.holdLimit, reach := d.reach, release := d.release, reveal := d.reveal, protocol := d.protocol,
     session := d.session, ctDuration := d.constDuration, recover := fun b => d.recover (fun l => S.read64 b (8 * l)),
-    deterministic := d.deterministic, faults := d.faults, random := d.random, ends := d.ends,
+    deterministic := d.deterministic, faults := d.faults, random := d.random, items := d.items, ends := d.ends,
     terminates := d.terminates, expected := d.expected, privacy := d.privacy, guess := d.guess,
     qlabel := labelOfText p, durable := durableOfText p, switches := d.switches,
     device := fun c => (devicesOfText p).any fun dv => dv.2.1 == c, channel := d.channel,

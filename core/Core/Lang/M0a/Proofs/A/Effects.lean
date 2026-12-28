@@ -37,7 +37,7 @@ theorem model_starts {t : String} {hw : Hw} (h : M.accepts t = true) (hr : M.row
 
 /-- The answer leg on A, from the start of the text. -/
 theorem aAnswers : ∀ p h, M.accepts p → M.rowsHold p h →
-    AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p).outside := by
+    AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p) := by
   intro t hw h1 h2
   obtain ⟨p, hp, rfl, hc, hw', h3, _⟩ := model_starts M ha he h1 h2
   have := h3.current hp hw'
@@ -47,7 +47,7 @@ theorem aAnswers : ∀ p h, M.accepts p → M.rowsHold p h →
 /-- The answer leg on A, from every free start. -/
 theorem aAnswersFrom : ∀ p h, M.accepts p → M.rowsHold p h → ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat),
     AdmissibleStart s → s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
-      AnswersCurrent (M.step p h) (M.code p) ⟨s, ctl, ua, []⟩ (M.decl p).outside := by
+      AnswersCurrent (M.step p h) (M.code p) ⟨s, ctl, ua, []⟩ (M.decl p) := by
   intro t hw h1 h2 s ctl ua h5 h6 h7 h8
   obtain ⟨p, hp, rfl, hc, hw', _, h3⟩ := model_starts M ha he h1 h2
   have := (h3 s ctl ua h5 h6 h7 h8).current hp hw'

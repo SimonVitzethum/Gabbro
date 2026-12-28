@@ -439,13 +439,16 @@ noncomputable def takenBy (outside : Ctx → Bool) (code : Code) (u₀ : CSys)
 /-- Current answers in A: on every run, every tagged answer an effect depends on, through data or
     control, is still the last take of its own receiving context (`takenBy` on that context, its epoch
     and its receipt index) — never merely an equal message last taken by another context. The clock
-    phantom is current itself, as B's index past the end is; a fault or glitch phantom never is. -/
+    phantom is current itself, as B's index past the end is; a fault or glitch phantom never is. An answer the text
+    lets a program keep (`Decl.mayKeep`: a draw, or an item) stands beside the later ones. This says what an effect
+    may compute with; what authorises it is the newest answer always (`ToctouFree`). -/
 def AnswersCurrent (step : CSys → Option CEv → CSys → Prop) (code : Code) (u₀ : CSys)
-    (outside : Ctx → Bool) : Prop :=
+    (decl : Decl) : Prop :=
   ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w rd ins, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w rd)) →
     code.instr ((preState u₀ tr k).ctl c).pc = some ins →
     ∀ a ∈ ((shadowOf code u₀ tr k c).at ((preState u₀ tr k).ctl c).pc).deps ins
       (fun r => msgAnsOf (preState u₀ tr k).ref (crashEpoch tr k) c ((preState u₀ tr k).ctl c) r),
-      a = .clock ∨ takenBy outside code u₀ tr k a = some a
+      a = .clock ∨ takenBy decl.outside code u₀ tr k a = some a ∨
+        ∃ c' e n m, a = .receipt c' e n m ∧ decl.mayKeep m.qid
 
 end Gabbro.Core.Ref

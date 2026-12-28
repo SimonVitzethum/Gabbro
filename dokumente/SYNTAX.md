@@ -302,7 +302,7 @@ An argument with `?` may be left out; `to p` stands behind the declaration.
 | `domain` | `memory: usize, ready?: usize, level?: level_name, share?: u8, isolated?: bool, node?: u16` | an isolation domain, `.public` if no `level` is given, with limits of memory, in bytes, and of processor time (15, 18.4); `ready` of the `memory` is really there before the entry begins, and more `ready` than `memory` is [`budget-exceeded`]; the node its memory comes from (16.12) |
 | `party` | `level?: level_name, domain?: domain, signs?: [32]u8` | somebody outside: a service, a peer, a host, a person; `level` is what it may learn, `.public` if none is given, `signs` the key that its signatures fit |
 | `channel[T: wire]` | `level?: level_name` | `to p`: messages in one direction; `level` is the highest that is sent, without it that of `p` (12.3) |
-| `question[Q: wire, R: wire]` | `level?: level_name, random?: random.Source, start?: register_name, by?: interrupt, value?: register_name` | `to p`: a request with an answer (12.3, 13.4, 17.1) |
+| `question[Q: wire, R: wire]` | `level?: level_name, items?, random?: random.Source, start?: register_name, by?: interrupt, value?: register_name` | `to p`: a request with an answer (12.3, 13.4, 17.1) |
 | `signed_question[Q: wire, R: wire]` | `level?: level_name` | the same with a proof of origin (13.3) |
 | `session[P: protocol_name]` | `side: session_side, level?: level_name, authentic?: bool` | `to p`: a connection by the protocol `P` (12.4) |
 | `outside_call[F: function_type]` | `name: &[]u8` | `to p`: a call into the system or the firmware below, as the platform describes it (12.5, 16.10) |
@@ -3646,8 +3646,11 @@ pub fn address_of(name_hash: u64) -> u32 else Timeout uses ask resolve, wait eve
 ```
 
 A `pending` is linear. An answer belongs to its question: it cannot be taken for another one, and a decision that rests
-on it uses the answer taken last [`answer-stale`]. A message carries the number of its question, so an answer that comes
-after its wait has failed is dropped; what holds for a device is in section 17.1.
+on it uses the answer taken last [`answer-stale`]. Where no answer replaces an earlier one, because each is an item of its
+own (a request, a line, a row), the question says `items`, and earlier answers may be kept and computed with; what an
+effect is authorised by is the answer taken last there too. A random question is one of these. A message carries the
+number of its question, so an answer that comes after its wait has failed is dropped; what holds for a device is in
+section 17.1.
 
 **The way to a party.** A device is reached through its registers, `host.system` through its calls. For any other party
 the program or its platform names a *carrier*, a value that takes messages there and brings the answers, over a

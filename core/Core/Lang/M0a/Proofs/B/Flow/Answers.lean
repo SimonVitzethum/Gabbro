@@ -94,7 +94,7 @@ theorem Prog.Ok.program (hp : p.Ok) (hs : Selected p.text hw) :
 /-- The answer leg over the executions of a program in order, from any start. -/
 theorem answers_current (hp : p.Ok) (hs : Selected p.text hw) {E : Execution → Prop}
     (hE : ∀ x, E x → ∃ t0, Ran p hw t0 x) :
-    AnswersCurrentB E (elaborateText p.text) hw (Decl.ofText p.text).outside :=
+    AnswersCurrentB E (elaborateText p.text) hw (Decl.ofText p.text) :=
   answersCurrent_of (hp.program hs) fun x hx =>
     have ⟨t0, R⟩ := hE x hx
     have ⟨img, ua, W⟩ := R.watch hp hs
@@ -107,7 +107,7 @@ include ha he
 
 /-- Current answers in B, from the canonical start. -/
 theorem goal_answersB : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
-    AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p).outside := by
+    AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p) := by
   intro t h hac hr _ _
   obtain ⟨p, hp, rfl, hs, hc, h1, -⟩ := on_text M ha he hac hr
   rw [hc]
@@ -116,7 +116,7 @@ theorem goal_answersB : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = f
 /-- Current answers in B, from every free start. -/
 theorem goal_answersBFrom : ∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
     ∀ (t0 : Ctx → TCtl) (img ua0 : Nat → Nat), AdmissibleTCtl (M.code p) t0 →
-      AnswersCurrentB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside := by
+      AnswersCurrentB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p) := by
   intro t h hac hr _ _ t0 img ua0 _
   obtain ⟨p, hp, rfl, hs, hc, -, h1⟩ := on_text M ha he hac hr
   rw [hc]

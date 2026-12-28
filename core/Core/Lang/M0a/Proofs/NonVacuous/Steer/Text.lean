@@ -45,7 +45,7 @@ theorem rows : rowsOfText p = [29, 30] := by
   rfl
 
 theorem driven : Driven p := by
-  refine ⟨T.well, loose_ok stage T.rows ?_, ?_⟩
+  refine ⟨T.well, loose_ok stage T.rows ?_, ?_, newest_only T.lines rfl⟩
   · rw [show stage.srules.code p = _ from T.code]
     exact Nat.le_of_ble_eq_true rfl
   · show (Decl.ofText p).faults = none
