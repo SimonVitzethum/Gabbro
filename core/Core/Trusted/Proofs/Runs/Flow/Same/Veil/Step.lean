@@ -146,7 +146,7 @@ theorem Told.apply {s : State} (h : Told decl s) {r : Step} (hr : ∀ c m, r = .
     | (unfold Step.apply; dsimp only; split <;> exact h)
 
 /-- No instruction brings an answer or goes back to a snapshot. -/
-theorem Exec.own {s : State} {c : Ctx} {l l' : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Option Step}
+theorem Exec.fromCtx {s : State} {c : Ctx} {l l' : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Option Step}
     (h : Exec hw s c l d tl i r l') : (∀ c m, r ≠ some (.recv c m)) ∧ ∀ snap, r ≠ some (.restore snap) := by
   cases h <;> exact ⟨fun _ _ h => (nomatch h), fun _ h => (nomatch h)⟩
 
@@ -217,8 +217,8 @@ theorem CSys.Beside.act (hc : code.Levelled decl Γ) (hh : hw.Even) (h : u.Besid
       cases r with
       | none => exact h.told
       | some r =>
-        exact h.told.apply (fun c m h => (hx.own.1 c m (congrArg some h)).elim)
-          (fun snap h => hx.own.2 snap (congrArg some h))
+        exact h.told.apply (fun c m h => (hx.fromCtx.1 c m (congrArg some h)).elim)
+          (fun snap h => hx.fromCtx.2 snap (congrArg some h))
 
 /-- What a step beside a step has in common with it: what the observer sees, and the payload the choice gives where an
     answer comes. -/
