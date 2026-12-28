@@ -176,6 +176,7 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Calm.Duel.Text
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Calm.Duel.Local
 public import Core.Lang.M0a.Proofs.Image.Compare.Kept
 public import Core.Lang.M0a.Proofs.Image.Compare.Called
+public import Core.Lang.M0a.Proofs.Image.Compare.Veil.Holds
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Calm.Duel.Told
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Calm.Duel.Same
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Calm.Duel.Draw
