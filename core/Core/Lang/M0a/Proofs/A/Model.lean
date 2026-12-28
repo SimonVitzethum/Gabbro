@@ -14,18 +14,20 @@ namespace Gabbro.Core.Lang.M0a
 open Gabbro.Core.Ref Gabbro.Core.Goal
 
 /-- An accepted text on selected hardware, as the proofs of the stage take it. -/
-theorem accepted_text {M : CodeModel} (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+theorem accepted_text {M : CodeModel} (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
     {t : String} {hw : Hw} (h : M.accepts t = true) (hr : M.rowsHold t hw) :
     ∃ p : Prog, p.Ok ∧ p.text = t ∧ M.code p.text = elaborateText p.text ∧ Selected p.text hw := by
   rw [ha] at h
   obtain ⟨p, hp, rfl⟩ := accepts_program h
-  refine ⟨p, hp, rfl, ?_, hr.1, hr.2.1⟩
-  rw [CodeModel.code, hp.headed.devices, he]
+  refine ⟨p, hp, rfl, ?_, hr.1, hr.2.1, hr.2.2.2.2.2.2.trans (he _).2⟩
+  rw [CodeModel.code, hp.headed.devices, (he _).1]
   rfl
 
 section model
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
 
 include ha he
 
@@ -64,9 +66,9 @@ theorem model_between {t : String} (h : M.accepts t = true) :
   obtain ⟨p, hp, rfl⟩ := accepts_program h
   refine ⟨p, hp, rfl, fun hc hw hr u₀ h0 es es' v w h1 h2 h3 h4 => ?_⟩
   have hcode : M.code p.text = elaborateText p.text := by
-    rw [CodeModel.code, hp.headed.devices, he]
+    rw [CodeModel.code, hp.headed.devices, (he _).1]
     rfl
-  have hw' : Selected p.text hw := ⟨hr.1, hr.2.1⟩
+  have hw' : Selected p.text hw := selected he hr
   rw [CodeModel.step, hcode] at h1 h3
   rw [hcode]
   have hs : Starts p hw u₀ := by

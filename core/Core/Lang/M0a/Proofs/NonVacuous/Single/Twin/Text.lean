@@ -114,7 +114,7 @@ theorem twin_count : Prog.twin.headLines.length = 23 := rfl
 
 theorem twin_idlesQ : Idles (stage.code Prog.twin.text) 23 := by
   have hc : stage.code Prog.twin.text = elaborateText Prog.twin.text :=
-    Prog.Ok.model_code stage (fun _ => rfl) Prog.twin_ok.toOk
+    Prog.Ok.model_code stage (fun _ => ⟨rfl, rfl⟩) Prog.twin_ok.toOk
   rw [hc]
   have h : ∀ pc, (elaborateText Prog.twin.text).instr pc = _ := fun pc => by
     rw [Prog.text, instr_core headLines_ne, Prog.twin_ok.whole_one, twin_count]

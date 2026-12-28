@@ -179,14 +179,14 @@ theorem order_refuted_party : ∃ p h, ¬ stage.accepts p ∧ WellFormedText p �
     unfold CodeModel.decl Decl.ofText; dsimp only; rw [S.lines]; rfl
   have hd : ∀ c, (stage.decl (refText besideHead buffText)).device c = false := fun c => by
     unfold CodeModel.decl Decl.ofText; dsimp only; rw [S.lines]; rfl
-  have B : Buff besideHead (loosely (refText besideHead buffText)) := ⟨S, ⟨rfl, rfl, rfl⟩, rfl, rfl, ho 1⟩
+  have B : Buff besideHead (loosely (refText besideHead buffText)) := ⟨S, ⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, ho 1⟩
   have C : Axiomatic.Still (loosely (refText besideHead buffText)) := ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   have go : ∀ {es v}, TestRun besideHead buffText (loosely (refText besideHead buffText)) b15 es v →
       TestRun besideHead buffText (loosely (refText besideHead buffText)) (beginAt besideHead)
         (buffRun ++ (some (.env partyAlloc) :: some (.env partyStore) :: es)) v := fun r =>
     B.runs <| .env (r := partyAlloc)
       ⟨ho 2, rfl, rfl, .inl rfl, Nat.succ_pos _, rfl, hc.symm, nofun, party_room, nofun, rfl, rfl, rfl,
-        Nat.le_of_ble_eq_true rfl, Nat.lt_of_sub_eq_succ rfl⟩
+        Nat.le_of_ble_eq_true rfl, Nat.lt_of_sub_eq_succ rfl, fun _ hp => nomatch hp⟩
       ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => rfl⟩
       ⟨⟨party_room, nofun, nofun, Nat.succ_pos _, Nat.le_of_ble_eq_true rfl, rawLayout_ok 512, nofun⟩, trivial, trivial,
         trivial, trivial, trivial, trivial⟩ <|
@@ -226,7 +226,8 @@ theorem order_refuted_party : ∃ p h, ¬ stage.accepts p ∧ WellFormedText p �
           rfl
         · cases hz
   exact ⟨_, _, P.no, P.well, party_selects,
-    ⟨fun i hi => party_rows i (P.rows ▸ hi), ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl⟩, rfl,
+    ⟨fun i hi => party_rows i (P.rows ▸ hi), ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl, rfl⟩,
+        rfl,
     fun pc i hi => refInstr_all Instr.scOnly rfl ((S.instr pc).symm.trans hi),
     fun pc r hi => Bool.false_ne_true
       (refInstr_all (fun i => match i with | .clock .. => false | _ => true) rfl ((S.instr pc).symm.trans hi)), rfl,

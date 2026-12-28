@@ -1,6 +1,7 @@
 module
 
 public import Core.Trusted.Instr
+public import Mathlib.Data.Nat.Log
 public import Mathlib.Data.Nat.Pairing
 
 /-
@@ -47,6 +48,27 @@ structure Touch where
   /-- The payload of the answer the instruction takes (zero for every other instruction): the host's work on
       an input may follow its value. -/
   taken : Nat
+
+/-- The memory an image keeps for the `alloc`s of its program: `2 ^ room` words for cells of up to `2 ^ top` words each.
+    A cell takes the next power of two of its size. The memory has a zone of `2 ^ room` words for each power, divided
+    into slots of that size, so no gap between cells is ever too small, whatever was freed in what order: as long as
+    the cells together take no more than the room, the zone of the next one has a free slot. The price is the
+    `top + 1` zones. -/
+structure Pool where
+  base : Nat
+  room : Nat
+  top : Nat
+/-- The words of the pool. -/
+def Pool.words (p : Pool) : Nat := (p.top + 1) * 2 ^ p.room
+/-- What a cell of `size` words takes of the room. -/
+def Pool.cost (size : Nat) : Nat := 2 ^ Nat.clog 2 size
+/-- `base` is a slot of the zone for cells of `size` words. -/
+def Pool.Slot (p : Pool) (base size : Nat) : Prop :=
+  ∃ j, base = p.base + Nat.clog 2 size * 2 ^ p.room + j * Pool.cost size ∧ (j + 1) * Pool.cost size ≤ 2 ^ p.room
+/-- A cell of `size` words fits beside the cells not freed yet, of which the one at `b` has `used b` words. -/
+def Pool.Fits (p : Pool) (used : Nat → Option Nat) (size : Nat) : Prop :=
+  Nat.clog 2 size ≤ p.top ∧
+    ((List.range p.words).map fun i => (used (p.base + i)).elim 0 Pool.cost).sum + Pool.cost size ≤ 2 ^ p.room
 
 /-- A choice of the hardware and the host for a whole run: the microarchitectural state is a number per
     timing cell, and domains with the same cell share it while domains with different cells are partitioned. -/
@@ -214,6 +236,11 @@ structure Hw where
   /-- No partial reset (row 30, `noPartialReset`); without it a `resetDev` step resets one started
     context, program or device, while the rest runs on, and a warm restart leaves device state alive. -/
   noPartialReset : Bool := false
+  /-- The pool the program's image keeps for its own allocations; `none` leaves every allocation to the provider, who
+      may refuse it and places it next to those of the outside parties. With a pool an `alloc` succeeds exactly when it
+      fits, in a slot of the pool (or as the durable cell), and nothing else lies there: no party's creation and no
+      `allocP`, whose pages the provider maps. So its status depends on the program's own creations and frees only. -/
+  pool : Option Pool := none
   /-- A fresh allocation is zeroed (row 31, `zeroesFresh`); without it its contents are free. -/
   zeroesFresh : Bool := false
   /-- Return speculation cannot be sent to an arbitrary address (row 12): no return-stack underflow or
@@ -288,6 +315,18 @@ def Hw.CryptoOk (h : Hw) : Prop :=
     no authenticity, and whether an image is genuine is program logic. -/
 def Hw.PlatformOk (h : Hw) : Prop :=
   (∃ k, k ≤ 63 ∧ h.pageWords = 2 ^ k) ∧ (∀ ins w v, 0 < h.dur ins w v)
+
+/-- An `alloc` of `size` words may succeed at `base`: it fits into the program's pool, where it has one, and lies in a
+    slot of it, or it is the durable cell. -/
+def Hw.InPool (h : Hw) (dur : Option (Nat × Nat)) (used : Nat → Option Nat) (base size : Nat) : Prop :=
+  ∀ p, h.pool = some p → dur = some (base, size) ∨ p.Fits used size ∧ p.Slot base size
+/-- An `alloc` of `size` words may be refused: always without a pool, and with one only where it does not fit, asks for
+    nothing or could be the durable cell. -/
+def Hw.Refuses (h : Hw) (dur : Option (Nat × Nat)) (used : Nat → Option Nat) (size : Nat) : Prop :=
+  ∀ p, h.pool = some p → size = 0 ∨ ¬ p.Fits used size ∨ ∃ b, dur = some (b, size)
+/-- A creation at `base` by an outside party or by `allocP` lies outside the program's pool. -/
+def Hw.OffPool (h : Hw) (base size : Nat) : Prop :=
+  ∀ p, h.pool = some p → base + size ≤ p.base ∨ p.base + p.words ≤ base
 
 /-- The trivial choice: zero durations/state, nothing isolated or confined, no faults or crashes. -/
 def hwZero : Hw where

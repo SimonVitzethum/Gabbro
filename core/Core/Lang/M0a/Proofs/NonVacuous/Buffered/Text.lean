@@ -1,5 +1,6 @@
 module
 
+import Core.Trusted.Proofs.Code
 public import Core.Lang.M0a.Proofs.NonVacuous.Race.Twin
 
 /-
@@ -103,7 +104,7 @@ theorem Buff.first {es : List (Option CEv)} {v : CSys} (h' : TestRun ds buffText
   B.goes (u := b1) (k := 28) ⟨r, rfl, rfl, rfl, rfl⟩ rfl (.spawn ..)
     (stepKept ⟨trivial, trivial, trivial, rfl, trivial, trivial, B.one⟩) <|
   B.goes (u := b2) (k := 29) ⟨r, rfl, rfl, rfl, rfl⟩ rfl
-    (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => Nat.zero_mod _) (fun b cell hb => by cases hb)
+    (.allocS_none B.plain.pool _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => Nat.zero_mod _) (fun b cell hb => by cases hb)
       (fun cell hb => by cases hb) (Nat.le_of_ble_eq_true rfl) (fun b n hb => by cases hb))
     (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
   B.goes (u := b3) (k := 30) ⟨r, rfl, rfl, rfl, rfl⟩ rfl (.pick ..) (stepMild rfl) <|
@@ -118,7 +119,7 @@ theorem Buff.second {es : List (Option CEv)} {v : CSys} (h' : TestRun ds buffTex
   B.goes (u := b6) (k := 27) ⟨B.one, rfl, rfl, rfl, rfl⟩ rfl (.const ..) (stepMild rfl) <|
   B.goes (u := b7) (k := 28) ⟨B.one, rfl, rfl, rfl, rfl⟩ rfl (.spawnFail ..)
     (stepKept ⟨trivial, trivial, trivial, trivial, trivial, trivial, trivial⟩) <|
-  B.goes (u := b8) (k := 29) ⟨B.one, rfl, rfl, rfl, rfl⟩ rfl (.allocSFail ..)
+  B.goes (u := b8) (k := 29) ⟨B.one, rfl, rfl, rfl, rfl⟩ rfl (.allocSFail_none B.plain.pool ..)
     (stepKept ⟨trivial, trivial, trivial, trivial, trivial, trivial, trivial⟩) <|
   B.goes (u := b9) (k := 30) ⟨B.one, rfl, rfl, rfl, rfl⟩ rfl (.pick ..) (stepMild rfl) <|
   B.goes (u := b10) (k := 31) ⟨B.one, rfl, rfl, rfl, rfl⟩ rfl (.share ..)

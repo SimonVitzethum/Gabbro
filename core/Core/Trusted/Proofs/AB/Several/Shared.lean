@@ -267,7 +267,8 @@ theorem meeting_safe (r : Nat) (hP : Pages decl hw) (hC : ∀ c, decl.outside c 
 
 /-- An outside party makes a page and writes its first word; the two contexts run, take the lock in turn and end. -/
 theorem meeting_works (d r : Nat) {g : Ctx} (h0 : decl.outside 0 = false) (h1 : decl.outside 1 = false)
-    (hg : decl.outside g = true) (hg' : g < 2 ^ 64) (hcoh : hw.dmaCoherent = true) (hp : hw.pageWords ≠ 0)
+    (hg : decl.outside g = true) (hg' : g < 2 ^ 64) (hcoh : hw.dmaCoherent = true)
+    (hpool : hw.pool = none) (hp : hw.pageWords ≠ 0)
     (hp' : hw.pageWords ≤ 2 ^ 64) {w : Nat} (hw' : IsWord w) :
     Works (meeting d r) decl hw (codeInit (meeting d r) dom none) [
       .alloc g 0 hw.pageWords (decl.clearance g) .data 0 0 (rawLayout hw.pageWords) false (decl.clearance g),
@@ -302,7 +303,8 @@ theorem meeting_works (d r : Nat) {g : Ctx} (h0 : decl.outside 0 = false) (h1 : 
   have idle : (if g = 1 then true else decide (g = 0)) = false := by rw [if_neg g1, decide_eq_false g0]
   refine Works.env trivial ⟨hg, rfl, rfl, .inl rfl, hp₀, rfl, rfl, nofun, nofun, nofun, rfl, Nat.zero_mod _,
       Nat.mod_self _,
-    by rw [Nat.zero_add]; exact hp', hg'⟩ ⟨trivial, trivial, trivial, trivial, trivial, ⟨nofun, nofun, fun _ => rfl,
+    by rw [Nat.zero_add]; exact hp', hg', Hw.offPool_none hpool⟩ ⟨trivial, trivial, trivial, trivial, trivial, ⟨nofun,
+        nofun, fun _ => rfl,
         hp₀,
       by rw [Nat.zero_add]; exact hp', rawLayout_ok _, nofun⟩, trivial⟩ ?_
   have g2 : (⟨0, 0, true⟩ : Cap) ∈ (if g = g then [⟨0, 0, true⟩] else []) := by
@@ -357,23 +359,23 @@ theorem serialised_erfuellbar (decl : Decl) (dom : Ctx → Domain) (r : Nat) (hb
     (hh : ∀ l, decl.holdLimit l = none) (hm : ∀ d, decl.memLimit d = none) (h0 : decl.outside 0 = false)
     (h1 : decl.outside 1 = false) {g : Ctx} (hg : decl.outside g = true) (hg' : g < 2 ^ 64)
     (hC : ∀ c, decl.outside c = true → hw.confined c = true) (hcoh : hw.dmaCoherent = true)
-    (hz : hw.zeroesFresh = true) (h21 : hw.iommuFlushOnRevoke = true) (hp : hw.pageWords ≠ 0)
+    (hz : hw.zeroesFresh = true) (hpool : hw.pool = none) (h21 : hw.iommuFlushOnRevoke = true) (hp : hw.pageWords ≠ 0)
     (hp' : hw.pageWords ≤ 2 ^ 64) {w : Nat} (hw' : IsWord w) :
     ∃ (code : Code) (x : Execution), ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom
       (TCtl.init code) (fun _ => 0) (fun _ => 0) x ∧ x.durRegion = none ∧
       (∀ pc ins, code.instr pc = some ins → ins.Threaded) ∧ x.Alone decl.outside ∧ x.Heeds decl ∧
-      hw.zeroesFresh = true ∧
+      hw.zeroesFresh = true ∧ hw.pool = none ∧
       Pages decl hw ∧ SafeOnA code decl hw dom ∧
       NoRaceOnA code decl hw dom ∧
       ∀ e ∈ [Ev.access ⟨0, 0, true⟩ ⟨g, .write, 0, .rlx, w, none, 1, 0, 0, {}, none, none⟩ none 0,
           .spawn 0 1 (dom 1), .lockAcquire
           0 0 r,
           .lockAcquire 1 0 r], ∃ i, x.event i = some e := by
-  obtain ⟨es, u, h2, h3, h4, h5⟩ := meeting_works (hw := hw) (dom := dom) (dom 1) r h0 h1 hg hg' hcoh hp hp' hw'
+  obtain ⟨es, u, h2, h3, h4, h5⟩ := meeting_works (hw := hw) (dom := dom) (dom 1) r h0 h1 hg hg' hcoh hpool hp hp' hw'
   have hP : Pages decl hw := fun _ _ => ⟨h21, hp⟩
   have hG := light_guarantees hb hh hm h4
   obtain ⟨h6, h7, h8, h9⟩ := serialised_of_run (meeting_threaded _ r) h2 h3 hG hcoh hrd
-  refine ⟨_, _, h6, h7, meeting_threaded _ r, h8, h9, hz, hP, meeting_safe r hP hC,
+  refine ⟨_, _, h6, h7, meeting_threaded _ r, h8, h9, hz, hpool, hP, meeting_safe r hP hC,
     fun _ _ es u h ha => light_noRace (meeting_light h ha), fun e he => ?_⟩
   have key : ∀ st, st ∈ emitted CEv.emit es → (∀ s evs, readStep s evs st = e) → ∃ i, (Execution.ofList
       (readRun (State.empty dom none) [] (emitted CEv.emit es)) dom none).event i = some e := fun st h9 h10 =>

@@ -54,7 +54,7 @@ theorem accepted_slow {p : String} (ha : accepts p = true) :
   obtain ⟨h₀, hc₀⟩ := Hw.CryptoOk_erfuellbar
   have hk := accepted_kept ha
   have hr := rowsHold_good hc₀ stage p hk
-  exact ⟨_, hr, ⟨fun i hi => slow_row hc₀ _ _ _ (hk i hi)
+  exact ⟨_, hr, ⟨fun i hi => slow_row (h := { h₀ with pool := none }) hc₀ _ _ _ (hk i hi)
     (fun h => accepted_other ha rfl ⟨i, hi, h⟩) (fun h => accepted_other ha rfl ⟨i, hi, h⟩),
     ⟨hr.2.1.1, fun _ _ _ => Nat.succ_pos 1⟩, hr.2.2⟩, rfl⟩
 
@@ -70,7 +70,7 @@ theorem open_slow : ∃ p h h', stage.accepts p ∧ stage.rowsHold p h ∧ stage
   have hp := Prog.asker_ok
   have ha := hp.accepts
   obtain ⟨h, hr, hs, hd⟩ := accepted_slow ha
-  obtain ⟨p, -, -, -, hc, -⟩ := starts_init stage (fun _ => rfl) (fun _ => rfl) ha hr
+  obtain ⟨p, -, -, -, hc, -⟩ := starts_init stage (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) ha hr
   obtain ⟨a, n, hi⟩ := asker_begins
   have hd' : ∀ i w v, h.dur i w v ≠ (slowHw h).dur i w v := fun _ _ _ => by
     rw [hd]; exact Nat.ne_of_lt (Nat.lt_succ_self 1)
@@ -79,7 +79,7 @@ theorem open_slow : ∃ p h h', stage.accepts p ∧ stage.rowsHold p h ∧ stage
     (c := 0) (fun hf => by have := hf 0 rfl hp.home_inside; cases this) hp.home_inside rfl rfl hi (.const ..)
   refine ⟨_, h, slowHw h, ha, hr, hs, fun h' => hd' (.const a n) 0 ⟨0, fun _ => 0, 0, []⟩ (by rw [← h']), rfl, rfl, rfl,
     rfl, rfl, rfl, rfl, rfl, id,
-    fun pc r hi => (form_plain (model_instr stage (fun _ => rfl) (fun _ => rfl) ha hi)).2 r rfl, ?_⟩
+    fun pc r hi => (form_plain (model_instr stage (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) ha hi)).2 r rfl, ?_⟩
   unfold CodeModel.init CodeModel.step
   rw [hc]
   exact ⟨_, _, _, _, _, _, _, 0, hi, rfl, rfl, rfl, hd' _ _ _, .refl _, hx, .head _⟩

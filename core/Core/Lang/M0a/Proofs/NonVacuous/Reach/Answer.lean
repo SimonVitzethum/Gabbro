@@ -123,7 +123,7 @@ theorem open_answered : ∃ p h es u, stage.accepts p ∧ stage.rowsHold p h ∧
     (∀ c d cap shp, (stage.decl p).outside c = true → Step.share c d cap shp ∉ emitted CEv.emit es) := by
   have hp := Prog.asker_ok
   obtain ⟨h, hr, H⟩ := accepted_calm hp.accepts
-  obtain ⟨p, -, ht, hs, hc, -⟩ := starts_init stage (fun _ => rfl) (fun _ => rfl) hp.accepts hr
+  obtain ⟨p, -, ht, hs, hc, -⟩ := starts_init stage (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) hp.accepts hr
   rw [ht] at hs
   obtain ⟨es, w, m, r, q, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, -⟩ := asker_looks hs H
   have hn : durableOfText Prog.asker.text = none := hp.headed.durable

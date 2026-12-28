@@ -1,5 +1,7 @@
 module
 
+public import Core.Trusted.Proofs.Axiomatic.Thread
+public import Core.Trusted.Proofs.Code
 public import Core.Trusted.Proofs.AB.Several.Beside.Place
 public import Core.Trusted.Proofs.AB.Several.Beside.Hands
 public import Core.Trusted.Proofs.AB.Sim.Base
@@ -193,19 +195,24 @@ def Matches (hw : Hw) (s : State) (c : Ctx) (l : Ctl) (d : Nat) (tl : List (Ctx 
     (e.Returns (fun m _ w => w = s.word m) → CtlRel x.log c n l' v ∧ ∀ evs, (readStep s evs st).untimed = e.untimed)
 
 /-- The control after an allocation, with the handle and the label of its register. -/
-theorem _root_.Gabbro.Core.AB.CtlRel.laid {evs : List Ev} {τ : Nat} (C : CtlRel evs c τ l t) (E : Even x k₀ n s)
-    (k size : Reg) (cap : Cap) :
-    CtlRel evs c τ ((l.withCap k cap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab))
+theorem _root_.Gabbro.Core.AB.CtlRel.laid {evs : List Ev} {τ : Nat} (C : CtlRel evs c τ l t) {a b : Nat}
+    (hab : a = b) (k size : Reg) (cap : Cap) :
+    CtlRel evs c τ ((l.withCap k cap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) a))
       { t with
         cap := fun r => if r = k then toHandle cap else t.cap r,
-        capLab := fun r => if r = k then joinLabel (joinLabel (t.lab size) t.ctlLab) (x.shapeAt n) else t.capLab r,
+        capLab := fun r => if r = k then joinLabel (joinLabel (t.lab size) t.ctlLab) b else t.capLab r,
         pc := t.pc + 1 } := by
-  rw [C.lab, C.ctlLab, E.shape]
+  rw [C.lab, C.ctlLab, hab]
   exact C.withCapLab k cap _
+
+/-- An `alloc` finds the same room where there is no pool of sizes. -/
+theorem Even.room (E : Even x k₀ n s) (h : hw.pool = none) : s.room hw = x.roomAt hw n := by
+  rw [State.room_none h, Execution.roomAt_none h, E.shape]
 
 /-- An instruction with an event runs in A as in B, where A holds what it asks of locks and joins. -/
 theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → e.Shared) (hwf : x.WellFormed)
-    (hr : Runtime x) (hz : hw.zeroesFresh = true) (E : Even x k₀ n s) (N : Neat x n) (he : x.event n = some e)
+    (hr : Runtime x) (hz : hw.zeroesFresh = true) (hpool : hw.pool = none) (E : Even x k₀ n s)
+    (N : Neat x n) (he : x.event n = some e)
     (C : CtlRel x.log c n l t) (hi : ins.Threaded) (h : Emits x hw dur c n t ins e v)
     (h1 : ∀ m r, e = .lockAcquire c m r → s.locks m = none ∧ s.ticket c m = some (s.serving m))
     (h2 : ∀ m, e = .lockWait c m → s.ticket c m = none) (h3 : ∀ c', e = .join c c' → s.ended c' = true)
@@ -252,67 +259,70 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
       .access (t.cap k) ⟨c, .write, t.addr k off, .na, t.reg q, none, 1, ty,
         joinLabel (joinLabel (t.lab q) (t.lab off)) (joinLabel (t.capLab k) t.ctlLab), {}, none, none⟩ none 0
     rw [C.cap k, ha, C.reg, C.lab, C.capLab, C.ctlLab]
-  | alloc k sz lb kd pu ly ex b g o h4 h5 h6 h7 h8 h9 =>
+  | alloc k sz lb kd pu ly ex b g o h4 h5 h6 h7 h8 _ h9 =>
     obtain ⟨h10, h11⟩ := E.place hP hwf hr N he h9
     rw [E.count] at h9
     subst h9
     cases hO o h4
     rw [← C.reg] at h5 h6 h7 h10
-    refine ⟨_, _, .alloc k sz lb kd pu ly ex b h5 h6 h10 h11 h7 hdur, ?_, ?_, fun _ _ _ _ h => (by cases h),
-      fun _ => ⟨C.laid E k sz ⟨b, _, true⟩, fun evs => ?_⟩⟩
+    refine ⟨_, _, .alloc k sz lb kd pu ly ex b h5 h6 h10 h11 h7 hdur (Hw.inPool_none hpool), ?_, ?_, fun _ _ _ _ h =>
+        (by cases h),
+      fun _ => ⟨C.laid (E.room hpool) k sz ⟨b, _, true⟩, fun evs => ?_⟩⟩
     · rw [C.reg, C.lab, C.ctlLab]; exact .alloc
     · exact ⟨rfl, (toCellKind_kindOf kd ex).symm⟩
     · show Ev.alloc c b (l.reg sz) _ _ lb (toCellKind (kindOf kd) ex) pu 0 ly (joinLabel (l.lab sz) l.ctlLab) = _
       rw [C.reg, C.lab, C.ctlLab, toCellKind_kindOf]; rfl
-  | allocS k r sz lb kd pu ly ex b g o h4 h5 h6 h7 h8 h9 =>
+  | allocS k r sz lb kd pu ly ex b g o h4 h5 h6 h7 h8 _ h9 =>
     obtain ⟨h10, h11⟩ := E.place hP hwf hr N he h9
     rw [E.count] at h9
     subst h9
     cases hO o h4
     rw [← C.reg] at h5 h6 h7 h10
-    refine ⟨_, _, .allocS k r sz lb kd pu ly ex b h5 h6 h10 h11 h7 hdur, ?_, ?_, fun _ _ _ _ h => (by cases h),
+    refine ⟨_, _, .allocS k r sz lb kd pu ly ex b h5 h6 h10 h11 h7 hdur (Hw.inPool_none hpool), ?_, ?_, fun _ _ _ _ h =>
+        (by cases h),
       fun _ => ⟨?_, fun evs => ?_⟩⟩
     · rw [C.reg, C.lab, C.ctlLab]; exact .alloc
     · exact ⟨rfl, (toCellKind_kindOf kd ex).symm⟩
-    · have h12 := (C.laid E k sz ⟨b, (s.cells b).elim 0 fun c => c.gen + 1, true⟩).set r 1
-              (joinLabel (joinLabel (l.lab sz) l.ctlLab) s.shapeLab)
-      rw [C.lab, C.ctlLab, E.shape] at h12 ⊢
-      exact h12
+    · have h13 := (C.laid (E.room hpool) k sz ⟨b, (s.cells b).elim 0 fun c => c.gen + 1, true⟩).set r 1
+              (joinLabel (joinLabel (l.lab sz) l.ctlLab) (s.room hw))
+      rw [C.lab, C.ctlLab, E.room hpool] at h13 ⊢
+      exact h13
     · show Ev.alloc c b (l.reg sz) _ _ lb (toCellKind (kindOf kd) ex) pu 0 ly (joinLabel (l.lab sz) l.ctlLab) = _
       rw [C.reg, C.lab, C.ctlLab, toCellKind_kindOf]; rfl
-  | allocP k r pg lb pu b g o h4 h5 h6 h7 h8 h9 =>
+  | allocP k r pg lb pu b g o h4 h5 h6 h7 h8 _ h9 =>
     obtain ⟨h10, h11⟩ := E.place hP hwf hr N he h9
     rw [E.count] at h9
     subst h9
     cases hO o h4
     rw [← C.reg] at h5 h7 h10
-    refine ⟨_, _, .allocP k r pg lb pu b h5 h6 h10 h11 h7 hdur, ?_, ?_, fun _ _ _ _ h => (by cases h),
+    refine ⟨_, _, .allocP k r pg lb pu b h5 h6 h10 h11 h7 hdur (Hw.offPool_none hpool), ?_, ?_, fun _ _ _ _ h => (by
+        cases h),
       fun _ => ⟨?_, fun evs => ?_⟩⟩
     · rw [C.reg, C.lab, C.ctlLab]; exact .alloc
     · refine ⟨rfl, ?_⟩
       rw [PageUse.kind]
       cases pu.device <;> rfl
-    · have h12 := (C.laid E k pg ⟨b, (s.cells b).elim 0 fun c => c.gen + 1, true⟩).set r 1
+    · have h12 := (C.laid E.shape k pg ⟨b, (s.cells b).elim 0 fun c => c.gen + 1, true⟩).set r 1
               (joinLabel (joinLabel (l.lab pg) l.ctlLab) s.shapeLab)
       rw [C.lab, C.ctlLab, E.shape] at h12 ⊢
       exact h12
     · show Ev.alloc c b (l.reg pg * hw.pageWords) _ _ lb _ pu.purpose 0 (rawLayout (l.reg pg * hw.pageWords))
         (joinLabel (l.lab pg) l.ctlLab) = _
       rw [C.reg, C.lab, C.ctlLab, PageUse.kind]; cases pu.device <;> rfl
-  | allocFail k sz lb kd pu ly ex o h4 =>
+  | allocFail k sz lb kd pu ly ex o h4 _ =>
     cases hO o h4
-    refine ⟨_, _, .allocFail k sz lb kd pu ly ex, ?_, trivial, fun _ _ _ _ h => (by cases h),
-      fun _ => ⟨C.laid E k sz noCap, fun evs => ?_⟩⟩
+    refine ⟨_, _, .allocFail k sz lb kd pu ly ex (Hw.refuses_none hpool), ?_, trivial, fun _ _ _ _ h => (by cases h),
+      fun _ => ⟨C.laid (E.room hpool) k sz noCap, fun evs => ?_⟩⟩
     · rw [C.reg, C.lab, C.ctlLab]; exact .allocFail
     · show Ev.allocFail c (l.reg sz) lb (toCellKind (kindOf kd) ex) pu 0 ly ex _ (joinLabel (l.lab sz) l.ctlLab) = _
       rw [C.reg, C.lab, C.ctlLab, toCellKind_kindOf]; rfl
-  | allocSFail k r sz lb kd pu ly ex o h4 =>
+  | allocSFail k r sz lb kd pu ly ex o h4 _ =>
     cases hO o h4
-    refine ⟨_, _, .allocSFail k r sz lb kd pu ly ex, ?_, trivial, fun _ _ _ _ h => (by cases h),
+    refine ⟨_, _, .allocSFail k r sz lb kd pu ly ex (Hw.refuses_none hpool), ?_, trivial, fun _ _ _ _ h => (by cases h),
       fun _ => ⟨?_, fun evs => ?_⟩⟩
     · rw [C.reg, C.lab, C.ctlLab]; exact .allocFail
-    · have h12 := (C.laid E k sz noCap).set r 0 (joinLabel (joinLabel (l.lab sz) l.ctlLab) s.shapeLab)
-      rw [C.lab, C.ctlLab, E.shape] at h12 ⊢
+    · have h12 := (C.laid (E.room hpool) k sz noCap).set r 0 (joinLabel (joinLabel (l.lab sz) l.ctlLab) (s.room hw))
+      rw [C.lab, C.ctlLab, E.room hpool] at h12 ⊢
       exact h12
     · show Ev.allocFail c (l.reg sz) lb (toCellKind (kindOf kd) ex) pu 0 ly ex _ (joinLabel (l.lab sz) l.ctlLab) = _
       rw [C.reg, C.lab, C.ctlLab, toCellKind_kindOf]; rfl
@@ -321,7 +331,7 @@ theorem alike_emits {dur : Instr → Nat} (hP : ∀ i e, x.event i = some e → 
     refine ⟨_, _, .allocPFail k r pg lb pu, ?_, trivial, fun _ _ _ _ h => (by cases h),
       fun _ => ⟨?_, fun evs => ?_⟩⟩
     · rw [C.reg, C.lab, C.ctlLab]; exact .allocFail
-    · have h12 := (C.laid E k pg noCap).set r 0 (joinLabel (joinLabel (l.lab pg) l.ctlLab) s.shapeLab)
+    · have h12 := (C.laid E.shape k pg noCap).set r 0 (joinLabel (joinLabel (l.lab pg) l.ctlLab) s.shapeLab)
       rw [C.lab, C.ctlLab, E.shape] at h12 ⊢
       exact h12
     · show Ev.allocFail c (l.reg pg * hw.pageWords) lb _ pu.purpose 0 (rawLayout (l.reg pg * hw.pageWords)) false _

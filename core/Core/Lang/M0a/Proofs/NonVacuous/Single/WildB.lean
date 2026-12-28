@@ -54,7 +54,7 @@ theorem page_runs (S : Solo D wildStore) (ho : (stage.decl (refText D wildStore)
       ⟨ho, rfl, rfl, .inl rfl, Nat.succ_pos _, rfl, hc.symm, fun b n hb => (by
           rw [show (beginAt D).ref.durRegion = none from hd] at hb
           cases hb), nofun, nofun, rfl, Nat.zero_mod _, (by rw [hp]), Nat.le_of_ble_eq_true rfl,
-        Nat.lt_of_sub_eq_succ rfl⟩
+        Nat.lt_of_sub_eq_succ rfl, fun _ hp => nomatch hh.pool.symm.trans hp⟩
       ⟨fun h => (by rcases h with h | h <;> cases h), fun _ => rfl⟩
       (kept_alloc (fun _ => rfl) (Nat.succ_pos _) (Nat.le_of_ble_eq_true rfl) hd page_slots) (.done _)⟩
   obtain ⟨u, r⟩ := r

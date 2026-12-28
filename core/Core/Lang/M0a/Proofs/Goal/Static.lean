@@ -22,7 +22,7 @@ theorem goal_loader (M : CodeModel) (hl : M.loadFree = canonicalLoaderFreeCtl) :
 
 theorem goal_start (M : CodeModel) (p : String) : AdmissibleStart (M.start p) := by
   refine ⟨rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
-    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
+    rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
   · exact funext fun l => (ite_self 0).symm
   · exact funext fun l => (ite_self 0).symm
   · first
@@ -59,11 +59,12 @@ theorem Ordered.row {t : String} (h : Ordered t) {i : Nat} (hi : i ∈ rowsNamed
   obtain ⟨p, hp, rfl⟩ := h
   exact hp.rows hi
 
-theorem Ordered.form {t : String} (h : Ordered t) (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t)
+theorem Ordered.form {t : String} (h : Ordered t) (M : CodeModel)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
     {pc : Nat} {i : Instr} (hi : (M.code t).instr pc = some i) : TeamForm i := by
   obtain ⟨p, hp, rfl⟩ := h
   refine (Prog.heldForm (p := p) (pc := pc) ?_).team
-  rw [CodeModel.code, hp.headed.devices, he] at hi
+  rw [CodeModel.code, hp.headed.devices, (he _).1] at hi
   exact hi
 
 section model
@@ -145,7 +146,7 @@ theorem goal_isolated : ∀ p n, M.accepts p → DeclLine.isolated n ∈ declLin
   obtain ⟨_, _, _, _, _, hc⟩ := model_headed M ha h
   exact (hc _ hn).elim
 
-variable (he : ∀ t, M.elaborate t = elaborateText t)
+variable (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
 
 include he
 

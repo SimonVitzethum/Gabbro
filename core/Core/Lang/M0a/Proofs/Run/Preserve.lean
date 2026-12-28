@@ -97,13 +97,14 @@ def Prog.RunsAlike (p : Prog) (M : CodeModel) : Prop :=
       ∃ n u, Goes (M.code p.text) (M.decl p.text) hw n (M.init p.text) tr u ∧ (o.over → u.ref.ended 0 = true)
 
 /-- Preservation for a given program in order. -/
-theorem Prog.Lone.preserved (hp : p.Lone) (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t) :
+theorem Prog.Lone.preserved (hp : p.Lone) (M : CodeModel)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none) :
     p.RunsAlike M := by
   have hcode : M.code p.text = elaborateText p.text := by
-    rw [CodeModel.code, hp.headed.devices, he]
+    rw [CodeModel.code, hp.headed.devices, (he _).1]
     rfl
   intro hw hr
-  have hw' : Selected p.text hw := ⟨hr.1, hr.2.1⟩
+  have hw' : Selected p.text hw := selected he hr
   rw [CodeModel.step, CodeModel.init, hcode]
   exact ⟨fun es u hg hn => hp.backEvents hw' hg hn, fun tr o hg hf => hp.there hw' hg hf⟩
 

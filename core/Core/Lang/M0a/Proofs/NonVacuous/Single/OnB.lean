@@ -48,7 +48,7 @@ theorem blank_code (S : Solo oneHead blankText) {pc : Nat} {i : Instr}
 /-- The text shows nothing, whatever the hardware and the levels. -/
 theorem blank_flows (S : Solo oneHead blankText) {h : Hw} {level cl : Nat → Nat} {u : CSys} {outside : Ctx → Bool} :
     ¬ (stage.code (refText oneHead blankText)).WritesFirst ∧
-      Ref.FlowsWithin (stage.step (refText oneHead blankText) h) (stage.code (refText oneHead blankText)) level cl u ∧
+      Ref.FlowsWithin (stage.step (refText oneHead blankText) h) (stage.code (refText oneHead blankText)) h level cl u ∧
       FlowsWithinB (stage.execsB (refText oneHead blankText) h) (stage.code (refText oneHead blankText)) h outside level
         cl := by
   refine ⟨fun h => ?_, ?_, ?_, ?_⟩
@@ -62,7 +62,7 @@ theorem blank_flows (S : Solo oneHead blankText) {h : Hw} {level cl : Nat → Na
 
 /-- **Every effect stays within its level, on A and on B, though the text reads a register nobody wrote.** -/
 theorem written_needed : ∃ p h, RefusedOn stage p h ∧ ¬ (stage.code p).WritesFirst ∧
-    Ref.FlowsWithin (stage.step p h) (stage.code p) (stage.decl p).level (stage.decl p).channelLevel (stage.init p) ∧
+    Ref.FlowsWithin (stage.step p h) (stage.code p) h (stage.decl p).level (stage.decl p).channelLevel (stage.init p) ∧
     FlowsWithinB (stage.execsB p h) (stage.code p) h (stage.decl p).outside (stage.decl p).level
       (stage.decl p).channelLevel :=
   have F := full_of (ds := oneHead) (ss := blankText) rfl

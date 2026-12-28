@@ -105,16 +105,16 @@ def CodeModel.NonVacuousMid (M : CodeModel) : Prop :=
   (∃ p h, RefusedOn M p h ∧ ¬ EffectsFaithful (M.step p h) (M.init p) (sitesOf p) (M.siteOf p) (deviceCtx p)) ∧
   (∃ p h, RefusedOn M p h ∧ ¬ EffectsFaithfulB (M.execsB p h) (M.code p) h (M.decl p).outside (sitesOf p) (M.siteOf p)
     (deviceCtx p)) ∧
-  (∃ p h, RefusedOn M p h ∧ (M.code p).WritesFirst ∧ ¬ FlowsKept (M.step p h) (M.code p) (M.decl p).level
+  (∃ p h, RefusedOn M p h ∧ (M.code p).WritesFirst ∧ ¬ FlowsKept (M.step p h) (M.code p) h (M.decl p).level
     (M.decl p).channelLevel (M.init p)) ∧
   (∃ p h, RefusedOn M p h ∧ (M.code p).WritesFirst ∧ ¬ FlowsKeptB (M.execsB p h) (M.code p) h (M.decl p).outside
     (M.decl p).level (M.decl p).channelLevel) ∧
   -- The rule on leftovers has refuters of its own: a refused text all of whose effects flow well on A and B and which
   -- only reads a register before it writes it, and one whose image shows nothing on any run and only does not clear
   -- first. So neither `Code.WritesFirst` nor `S.ClearedFirst` can be dropped from its leg.
-  (∃ p h, RefusedOn M p h ∧ ¬ (M.code p).WritesFirst ∧ FlowsWithin (M.step p h) (M.code p) (M.decl p).level
-    (M.decl p).channelLevel (M.init p) ∧ FlowsWithinB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).level
-    (M.decl p).channelLevel) ∧
+  (∃ p h, RefusedOn M p h ∧ ¬ (M.code p).WritesFirst ∧ FlowsWithin (M.step p h) (M.code p) h
+    (M.decl p).level (M.decl p).channelLevel (M.init p) ∧
+    FlowsWithinB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).level (M.decl p).channelLevel) ∧
   (∃ p os hw, ¬ M.accepts p ∧ WellFormedText p ∧ Selects M p ∧ M.hwOkS p hw ∧ hw.faults = false ∧
     S.OsOk (M.scontract p) os ∧ (∃ tr, S.Runs (M.simage p) os hw tr ∧ ¬ S.ClearedFirst tr (M.simage p)) ∧
     ∀ tr, S.Runs (M.simage p) os hw tr → S.FlowsWithin tr (M.simage p)) ∧

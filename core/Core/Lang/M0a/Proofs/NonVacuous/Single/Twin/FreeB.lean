@@ -29,7 +29,7 @@ theorem twin_guaranteesB {h : Hw} (hr : stage.rowsHold Prog.twin.text h) (H : Tw
     refine ⟨exec_alike H LP LQ h5, ?_⟩
     rw [twin_decl, h2, h3, show labelOfText twinP = labelOfText Prog.twin.text from funext h4] at h6
     exact h6
-  have h6 := goal_B stage (fun _ => rfl) (fun _ => rfl) _ h Prog.twin_ok.accepts hr H.cpu x h5
+  have h6 := goal_B stage (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) _ h Prog.twin_ok.accepts hr H.cpu x h5
     fun k pt h => by rw [twin_healthy] at h; cases h
   unfold CodeModel.BGuarantees CodeModel.BGuaranteesOf at h6 ⊢
   rw [h3, twin_decl, show deviceCtx twinP = deviceCtx Prog.twin.text from funext twin_devices]

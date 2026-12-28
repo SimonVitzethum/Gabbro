@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Code
 public import Core.Lang.M0a.Proofs.Run.Ready
 
 /-
@@ -35,7 +36,7 @@ theorem room_run {a s w : Nat} (hc : Calm decl hw) (hn : Names ρ t W)
       (by show 0 < (u.ctl 0).reg (ρ w); rw [hw']; exact Nat.pos_of_ne_zero h0) (fun _ _ => pageUp_mod _ _)
       (fun d x hx _ => .inl (Nat.le_trans (hb.cells d x hx).2 h1)) (fun x hx => by rw [hnone] at hx; cases hx)
       (by show _ + (u.ctl 0).reg (ρ w) ≤ _; rw [hw']; exact Nat.le_trans h3 hle)
-      (fun _ _ h => by rw [hu.world.durable] at h; cases h)) (fun d => ?_)
+      (fun _ _ h => by rw [hu.world.durable] at h; cases h) (Hw.inPool_none hc.pool)) (fun d => ?_)
       (fun d => ⟨fun e x hx => ?_, hb.past.same rfl rfl⟩) h3
   · show [Exchange.room ((u.ctl 0).reg (ρ w)) true] = _
     rw [hw']
@@ -69,7 +70,7 @@ theorem atom_run {a : Atom} (hc : Calm decl hw) (hn : Names ρ t W) (hr : ∀ r 
   | @refused a s w h1 =>
     refine can (r := fun d => some (.allocFail 0 _ 0 (kindOf 0) 0 d
         (fun _ => some (0, 1)) false _ _)) hc hn hr hu hi hd'
-      (fun d tl => .allocSFail ..) (fun _ => ?_) (fun _ => hb) (Nat.le_refl b)
+      (fun d tl => .allocSFail _ _ _ _ _ _ _ _ (Hw.refuses_none hc.pool)) (fun _ => ?_) (fun _ => hb) (Nat.le_refl b)
     show [Exchange.room ((u.ctl 0).reg (ρ w)) false] = _
     rw [hu.num w (hr w (.tail _ (.tail _ (.head _))))]
   | @free a ws h1 =>

@@ -86,9 +86,10 @@ theorem emits {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : Nat} (hi : i < n) {
   have gen : ∀ {b g : Nat}, g = ((x.cellsAt i b).elim 0 fun c => c.2.1 + 1) →
       g = ((y.cellsAt i b).elim 0 fun c => c.2.1 + 1) := fun h => by rw [L.cellsAt hi']; exact h
   cases h with
-  | alloc k size label kind purpose layout exec base gen' owner h1 h2 h3 h4 h5 h6 =>
-      rw [← L.shapeAt hi']
-      exact .alloc k size label kind purpose layout exec base gen' owner (dom h1) h2 h3 h4 (dur h5) (gen h6)
+  | alloc k size label kind purpose layout exec base gen' owner h1 h2 h3 h4 h5 h6 h7 =>
+      rw [← L.roomAt hw hi']
+      exact .alloc k size label kind purpose layout exec base gen' owner (dom h1) h2 h3 h4 (dur h5)
+        (by rw [L.durRegion, L.sizesAt hi']; exact h6) (gen h7)
   | free k lb h1 => exact .free k lb (cel h1)
   | load r k off order ty width rf v lb h1 h2 h3 =>
       rw [← L.wordLabel _ _ hi]; exact .load r k off order ty width rf v lb (val h2 h1) h2 (cel h3)
@@ -148,30 +149,35 @@ theorem emits {hw : Hw} {dur : Instr → Nat} {c : Ctx} {i : Nat} (hi : i < n) {
         rw [L.event e (Nat.lt_trans he hi)] at h5
         obtain ⟨k, h6, h7, h8⟩ := h3 e he h5
         exact ⟨k, h6, h7, L.crash (Nat.lt_trans h7 hi) h8⟩
-  | allocFail k size label kind purpose layout exec owner h1 =>
-      rw [← L.shapeAt hi']; exact .allocFail k size label kind purpose layout exec owner (dom h1)
-  | allocS k st size label kind purpose layout exec base gen' owner h1 h2 h3 h4 h5 h6 =>
+  | allocFail k size label kind purpose layout exec owner h1 h2 =>
+      rw [← L.roomAt hw hi']; exact .allocFail k size label kind purpose layout exec owner (dom h1)
+        (by rw [L.durRegion, L.sizesAt hi']; exact h2)
+  | allocS k st size label kind purpose layout exec base gen' owner h1 h2 h3 h4 h5 h6 h7 =>
+      rw [← L.roomAt hw hi']
+      exact .allocS k st size label kind purpose layout exec base gen' owner (dom h1) h2 h3 h4 (dur h5)
+        (by rw [L.durRegion, L.sizesAt hi']; exact h6) (gen h7)
+  | allocSFail k st size label kind purpose layout exec owner h1 h2 =>
+      rw [← L.roomAt hw hi']; exact .allocSFail k st size label kind purpose layout exec owner (dom h1)
+        (by rw [L.durRegion, L.sizesAt hi']; exact h2)
+  | allocP k st pages label purpose base gen' owner h1 h2 h3 h4 h5 h6 h7 =>
       rw [← L.shapeAt hi']
-      exact .allocS k st size label kind purpose layout exec base gen' owner (dom h1) h2 h3 h4 (dur h5) (gen h6)
-  | allocSFail k st size label kind purpose layout exec owner h1 =>
-      rw [← L.shapeAt hi']; exact .allocSFail k st size label kind purpose layout exec owner (dom h1)
-  | allocP k st pages label purpose base gen' owner h1 h2 h3 h4 h5 h6 =>
-      rw [← L.shapeAt hi']
-      exact .allocP k st pages label purpose base gen' owner (dom h1) h2 h3 h4 (dur h5) (gen h6)
+      exact .allocP k st pages label purpose base gen' owner (dom h1) h2 h3 h4 (dur h5) h6 (gen h7)
   | allocPFail k st pages label purpose owner h1 =>
       rw [← L.shapeAt hi']; exact .allocPFail k st pages label purpose owner (dom h1)
-  | allocFresh k size label kind purpose layout exec base gen' owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 =>
-      rw [← L.shapeAt hi']
+  | allocFresh k size label kind purpose layout exec base gen' owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
+      rw [← L.roomAt hw hi']
       exact .allocFresh k size label kind purpose layout exec base gen' owner content h0 (dom h1) h2 h3 h4 (dur h5)
-        (by rw [L.durRegion, L.made]; exact h6) h7 (gen h8)
-  | allocSFresh k st size label kind purpose layout exec base gen' owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 =>
-      rw [← L.shapeAt hi']
+        (by rw [L.durRegion, L.sizesAt hi']; exact h6)
+        (by rw [L.durRegion, L.made]; exact h7) h8 (gen h9)
+  | allocSFresh k st size label kind purpose layout exec base gen' owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
+      rw [← L.roomAt hw hi']
       exact .allocSFresh k st size label kind purpose layout exec base gen' owner content h0 (dom h1) h2 h3 h4 (dur h5)
-        (by rw [L.durRegion, L.made]; exact h6) h7 (gen h8)
-  | allocPFresh k st pages label purpose base gen' owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 =>
+        (by rw [L.durRegion, L.sizesAt hi']; exact h6)
+        (by rw [L.durRegion, L.made]; exact h7) h8 (gen h9)
+  | allocPFresh k st pages label purpose base gen' owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
       rw [← L.shapeAt hi']
-      exact .allocPFresh k st pages label purpose base gen' owner content h0 (dom h1) h2 h3 h4 (dur h5)
-        (by rw [L.durRegion, L.made]; exact h6) h7 (gen h8)
+      exact .allocPFresh k st pages label purpose base gen' owner content h0 (dom h1) h2 h3 h4 (dur h5) h6
+        (by rw [L.durRegion, L.made]; exact h7) h8 (gen h9)
 
 theorem ctrlStep {code : Code} {hw : Hw} {c : Ctx} {j : Nat} (hj : j < n) {t t' : TCtl} {e : Ev}
     (h : CtrlStep x code hw c j t e t') : CtrlStep y code hw c j t e t' := by

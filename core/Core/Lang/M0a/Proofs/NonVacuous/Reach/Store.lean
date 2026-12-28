@@ -103,7 +103,7 @@ theorem storer_stores {h : Hw} (hr : stage.rowsHold Prog.storer.text h) (H : Cal
       stage.step Prog.storer.text h w
         (some (.act 0 (some (.access 0 cap ev none e)) v d cell x rd)) u ∧
       ev.kind = .write ∧ ev.ctx = 0 ∧ (∀ o ∈ es, Lang.M0a.CEv.Asked o) ∧ w.ref.ended 0 = false := by
-  obtain ⟨p, -, ht, hs, hc, -⟩ := starts_init stage (fun _ => rfl) (fun _ => rfl) Prog.storer_ok.accepts hr
+  obtain ⟨p, -, ht, hs, hc, -⟩ := starts_init stage (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) Prog.storer_ok.accepts hr
   rw [ht] at hs
   have hn : durableOfText Prog.storer.text = none := Prog.storer_ok.headed.durable
   rw [CodeModel.init, CodeModel.step, hc, hn]
@@ -126,7 +126,7 @@ theorem asked_writes {p : String} {h : Hw} (ha : stage.accepts p) {es : List (Op
   intro i hh e a d he _
   rcases Axiomatic.readRun_all (P := fun e => (∃ c m, e = .recv c m) ∨ (stage.decl p).outside e.ctx = false ∧
       ∀ l v, e ≠ .fault l v) _ _ _ (fun _ h => absurd h List.not_mem_nil) (asked_inside (fun pc ins hi =>
-        (model_instr stage (fun _ => rfl) (fun _ => rfl) ha hi).threaded) H hq) _ (List.mem_of_getElem? he) with
+        (model_instr stage (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) ha hi).threaded) H hq) _ (List.mem_of_getElem? he) with
     ⟨_, _, h⟩ | ⟨h, -⟩
   · cases h
   · exact h
@@ -148,8 +148,8 @@ theorem open_writeB : ∃ p h x, stage.accepts p ∧ stage.rowsHold p h ∧ Code
         exact .inl ⟨_, _, _, _, _, _, _, rfl⟩
   refine ⟨_, h, _, ha, hr, ?_, ?_, asked_execB ha hr H.dma h6 h7, asked_writes ha h6 h7,
     (emitted CEv.emit es).length, ?_⟩
-  · exact fun pc i hi => (form_plain (model_instr stage (fun _ => rfl) (fun _ => rfl) ha hi)).1
-  · exact fun pc r hi => (form_plain (model_instr stage (fun _ => rfl) (fun _ => rfl) ha hi)).2 r rfl
+  · exact fun pc i hi => (form_plain (model_instr stage (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) ha hi)).1
+  · exact fun pc r hi => (form_plain (model_instr stage (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) ha hi)).2 r rfl
   · obtain ⟨tl, h8⟩ : ∃ tl, emitted CEv.emit (es ++ [some (.act 0 (some (.access 0 cap ev none e)) v d cell x rd)]) =
         emitted CEv.emit es ++ .access 0 cap ev none e :: tl :=
       ⟨_, List.flatMap_append.trans (congrArg _ (List.append_nil _))⟩

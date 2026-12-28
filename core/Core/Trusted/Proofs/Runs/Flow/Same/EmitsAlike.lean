@@ -27,54 +27,57 @@ theorem Emits.alike (h : t.Alike D K u) {dur dur' : Instr → Nat} {ins : Instr}
   have h00 : ∀ {a b : Reg} {as : List Reg} {q : Reg}, q ∈ as → q ∈ a :: b :: as :=
     fun hq => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hq)
   cases he with
-  | alloc k size label kind purpose layout exec base gen owner h1 h2 h3 h4 h5 h6 =>
-    have e1 := hR size List.mem_cons_self
-    have e2 := hL size List.mem_cons_self
-    rw [e1] at h2 h3 h4 h5
-    rw [e1, e2, hl, hd]
-    exact ⟨_, .alloc k size label kind purpose layout exec base gen owner h1 h2 h3 h4 h5 h6, h.withCap k rfl rfl⟩
-  | allocFail k size label kind purpose layout exec owner h1 =>
-    rw [hR size List.mem_cons_self, hL size List.mem_cons_self, hl, hd]
-    exact ⟨_, .allocFail k size label kind purpose layout exec owner h1, h.withCap k rfl rfl⟩
-  | allocFresh k size label kind purpose layout exec base gen owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 =>
+  | alloc k size label kind purpose layout exec base gen owner h1 h2 h3 h4 h5 h6 h7 =>
     have e1 := hR size List.mem_cons_self
     have e2 := hL size List.mem_cons_self
     rw [e1] at h2 h3 h4 h5 h6
     rw [e1, e2, hl, hd]
-    exact ⟨_, .allocFresh k size label kind purpose layout exec base gen owner content h0 h1 h2 h3 h4 h5 h6 h7 h8,
+    exact ⟨_, .alloc k size label kind purpose layout exec base gen owner h1 h2 h3 h4 h5 h6 h7, h.withCap k rfl rfl⟩
+  | allocFail k size label kind purpose layout exec owner h1 h2 =>
+    rw [hR size List.mem_cons_self] at h2
+    rw [hR size List.mem_cons_self, hL size List.mem_cons_self, hl, hd]
+    exact ⟨_, .allocFail k size label kind purpose layout exec owner h1 h2, h.withCap k rfl rfl⟩
+  | allocFresh k size label kind purpose layout exec base gen owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
+    have e1 := hR size List.mem_cons_self
+    have e2 := hL size List.mem_cons_self
+    rw [e1] at h2 h3 h4 h5 h6 h7
+    rw [e1, e2, hl, hd]
+    exact ⟨_, .allocFresh k size label kind purpose layout exec base gen owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 h9,
       h.withCap k rfl rfl⟩
-  | allocS k st size label kind purpose layout exec base gen owner h1 h2 h3 h4 h5 h6 =>
-    have e1 := hR size List.mem_cons_self
-    have e2 := hL size List.mem_cons_self
-    rw [e1] at h2 h3 h4 h5
-    rw [e1, e2, hl, hd]
-    exact ⟨_, .allocS k st size label kind purpose layout exec base gen owner h1 h2 h3 h4 h5 h6,
-      h.granted k st _ _ rfl rfl⟩
-  | allocSFail k st size label kind purpose layout exec owner h1 =>
-    rw [hR size List.mem_cons_self, hL size List.mem_cons_self, hl, hd]
-    exact ⟨_, .allocSFail k st size label kind purpose layout exec owner h1, h.granted k st _ _ rfl rfl⟩
-  | allocSFresh k st size label kind purpose layout exec base gen owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 =>
+  | allocS k st size label kind purpose layout exec base gen owner h1 h2 h3 h4 h5 h6 h7 =>
     have e1 := hR size List.mem_cons_self
     have e2 := hL size List.mem_cons_self
     rw [e1] at h2 h3 h4 h5 h6
     rw [e1, e2, hl, hd]
-    exact ⟨_, .allocSFresh k st size label kind purpose layout exec base gen owner content h0 h1 h2 h3 h4 h5 h6 h7 h8,
+    exact ⟨_, .allocS k st size label kind purpose layout exec base gen owner h1 h2 h3 h4 h5 h6 h7,
       h.granted k st _ _ rfl rfl⟩
-  | allocP k st pages label purpose base gen owner h1 h2 h3 h4 h5 h6 =>
-    have e1 := hR pages List.mem_cons_self
-    have e2 := hL pages List.mem_cons_self
-    rw [e1] at h2 h4 h5
+  | allocSFail k st size label kind purpose layout exec owner h1 h2 =>
+    rw [hR size List.mem_cons_self] at h2
+    rw [hR size List.mem_cons_self, hL size List.mem_cons_self, hl, hd]
+    exact ⟨_, .allocSFail k st size label kind purpose layout exec owner h1 h2, h.granted k st _ _ rfl rfl⟩
+  | allocSFresh k st size label kind purpose layout exec base gen owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
+    have e1 := hR size List.mem_cons_self
+    have e2 := hL size List.mem_cons_self
+    rw [e1] at h2 h3 h4 h5 h6 h7
     rw [e1, e2, hl, hd]
-    exact ⟨_, .allocP k st pages label purpose base gen owner h1 h2 h3 h4 h5 h6, h.granted k st _ _ rfl rfl⟩
-  | allocPFail k st pages label purpose owner h1 =>
-    rw [hR pages List.mem_cons_self, hL pages List.mem_cons_self, hl, hd]
-    exact ⟨_, .allocPFail k st pages label purpose owner h1, h.granted k st _ _ rfl rfl⟩
-  | allocPFresh k st pages label purpose base gen owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 =>
+    exact ⟨_, .allocSFresh k st size label kind purpose layout exec base gen owner content h0 h1 h2 h3 h4 h5 h6 h7 h8
+        h9,
+      h.granted k st _ _ rfl rfl⟩
+  | allocP k st pages label purpose base gen owner h1 h2 h3 h4 h5 h6 h7 =>
     have e1 := hR pages List.mem_cons_self
     have e2 := hL pages List.mem_cons_self
     rw [e1] at h2 h4 h5 h6
     rw [e1, e2, hl, hd]
-    exact ⟨_, .allocPFresh k st pages label purpose base gen owner content h0 h1 h2 h3 h4 h5 h6 h7 h8,
+    exact ⟨_, .allocP k st pages label purpose base gen owner h1 h2 h3 h4 h5 h6 h7, h.granted k st _ _ rfl rfl⟩
+  | allocPFail k st pages label purpose owner h1 =>
+    rw [hR pages List.mem_cons_self, hL pages List.mem_cons_self, hl, hd]
+    exact ⟨_, .allocPFail k st pages label purpose owner h1, h.granted k st _ _ rfl rfl⟩
+  | allocPFresh k st pages label purpose base gen owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
+    have e1 := hR pages List.mem_cons_self
+    have e2 := hL pages List.mem_cons_self
+    rw [e1] at h2 h4 h5 h6 h7
+    rw [e1, e2, hl, hd]
+    exact ⟨_, .allocPFresh k st pages label purpose base gen owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 h9,
       h.granted k st _ _ rfl rfl⟩
   | free k lb h1 =>
     rw [hC k List.mem_cons_self] at h1

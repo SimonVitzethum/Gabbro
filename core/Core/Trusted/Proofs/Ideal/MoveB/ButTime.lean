@@ -77,12 +77,12 @@ def OutsideAct (x : Execution) (hw : Hw) (outside device : Ctx → Bool) (cleara
         p.2 = .crash ∨ p.2 = .crashWarm ∨
       (∃ base size gen owner label kd purpose, (kd = .data ∨ kd = .device) ∧
         p.2 = .alloc c base size gen owner label kd purpose 0 (rawLayout size) label ∧
-        (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
+        (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧ hw.OffPool base size ∧
         0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
         gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1) ∧ label = clearance c ∧ owner = dom0 c ∧ c < 2 ^ 64) ∨
       (∃ base size gen owner label kd purpose content, (kd = .data ∨ kd = .device) ∧
         p.2 = .allocFresh c base size gen owner label kd purpose 0 (rawLayout size) label content ∧
-        hw.zeroesFresh = false ∧ c < 2 ^ 64 ∧
+        hw.zeroesFresh = false ∧ c < 2 ^ 64 ∧ hw.OffPool base size ∧
         (∀ b n, x.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧ (∀ l, IsWord (content l)) ∧
         0 < size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
         gen = ((x.cellsAt p.1 base).elim 0 fun c => c.2.1 + 1) ∧ label = clearance c ∧ owner = dom0 c) ∨

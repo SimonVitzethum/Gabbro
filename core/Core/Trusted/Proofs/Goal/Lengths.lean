@@ -47,6 +47,7 @@ theorem hwOkS_erfuellbar : ∃ (M : CodeModel) (p : String) (hw : S.SHw), M.hwOk
       hw.retAddr i < hw.retAddr j := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
+    pool := none
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, clock := fun _ _ => 0,
     storeBypass := false,
@@ -218,6 +219,7 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
     (M.decl p).faults = none ∧ h.faults = false ∧ h.cpuFaults = false := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
+    pool := none
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, clock := fun _ _ => 0,
     storeBypass := false,
@@ -255,7 +257,7 @@ theorem rowsHold_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), M.rowsH
   have hfault : (M.decl "declare dataindependent\n").faults = none := rfl
   have hrows : M.rowsOf "declare dataindependent\n" = [5, 29, 30] := by
     simp only [CodeModel.rowsOf, htext]
-  refine ⟨M, "declare dataindependent\n", h, ⟨?_, ?_, rfl, rfl, rfl, rfl⟩, hfault, rfl, rfl⟩
+  refine ⟨M, "declare dataindependent\n", h, ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl⟩, hfault, rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
@@ -272,6 +274,7 @@ theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), 
     (∃ k pt, (M.decl p).faults = some (k, pt)) ∧ h.faults = true ∧ h.cpuFaults = false := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
+    pool := none
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, clock := fun _ _ => 0,
     storeBypass := false,
@@ -310,7 +313,7 @@ theorem rowsHold_faulty_erfuellbar : ∃ (M : CodeModel) (p : String) (h : Hw), 
   have htext0 : rowsOfText "declare faults 1\n" = [29, 30] := rfl
   have hrows : M.rowsOf "declare faults 1\n" = [29, 30] := by
     simp only [CodeModel.rowsOf, htext0]
-  refine ⟨M, "declare faults 1\n", h, ⟨?_, ?_, rfl, rfl, rfl, rfl⟩, ⟨1, none, hf⟩, rfl, rfl⟩
+  refine ⟨M, "declare faults 1\n", h, ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl⟩, ⟨1, none, hf⟩, rfl, rfl⟩
   · intro i hi
     rw [hrows] at hi
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hi

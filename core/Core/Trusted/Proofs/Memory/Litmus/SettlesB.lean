@@ -184,7 +184,8 @@ theorem settles_of_newest {xs : Nat → Execution} (hc : ∀ n i, (xs n).event i
       (∀ w, s = some w → w < i ∧ (xs n).Updates w l) ∧ ∀ u, u < i → (xs n).Updates u l → ∃ w, s = some w ∧ u ≤ w)
     (hm : ∀ n i l, (xs n).Updates i l → (xs (n + 1)).Updates i l)
     (hs : ∀ n i l, (xs n).Updates i l → i < (xs n).size) : Settles xs := by
-  refine ⟨fun _ (i j : Nat) => i < j, fun n => ⟨fun _ i => Nat.lt_irrefl i, fun _ _ _ _ => Nat.lt_trans, fun _ i j _ _ h =>
+  refine ⟨fun _ (i j : Nat) => i < j, fun n => ⟨fun _ i => Nat.lt_irrefl i, fun _ _ _ _ => Nat.lt_trans, fun _ i j _ _ h
+      =>
     Nat.lt_or_gt_of_ne h, ?_, ?_, fun j h e a r he _ hp => (hp (hw n j h e a r he)).elim⟩, fun u => ⟨0, ?_⟩⟩
   · intro l i j p q u s hi hj hb _ _ ho
     have hij := hf n i j hb
@@ -237,7 +238,8 @@ theorem newest_word {n u l : Nat} (S : Small (loop c d d' F .rmw .rmw none (some
 
 theorem newest_read {n i l : Nat} {e : Ev} {p : Bytes} {s : Option Nat}
     (S : Small (loop c d d' F .rmw .rmw none (some 0) (fun _ => 1) v n))
-    (he : (looks dur img c d d' F .rmw .rmw none (some 0) (fun _ => 1) v n).event i = some e) (hl : (l, p, s) ∈ e.looks) :
+    (he : (looks dur img c d d' F .rmw .rmw none (some 0) (fun _ => 1) v n).event i = some e) (hl : (l, p, s) ∈ e.looks)
+        :
     (∀ w, s = some w → w < i ∧ (looks dur img c d d' F .rmw .rmw none (some 0) (fun _ => 1) v n).Updates w l) ∧
       ∀ u, u < i → (looks dur img c d d' F .rmw .rmw none (some 0) (fun _ => 1) v n).Updates u l →
         ∃ w, s = some w ∧ u ≤ w := by
@@ -301,7 +303,8 @@ theorem fair_erfuellbar (h1 : d ≠ d') (h2 : d ≠ c) (h3 : d' ≠ c) :
   refine ⟨loop_memory rfl rfl rfl (.inr ⟨rfl, rfl⟩) h1 h2 h3 fun _ => Nat.le_refl 1,
     fun n => ⟨⟨n, rfl⟩, hx n, by rw [hz, hz]⟩, (by intro _ _ _ _ _ _ h; cases h), settles_of_newest
       (fun n i => ⟨fun h => (hS n).noCrash (dur := dur) (img := img) i (.inl h), fun h =>
-        (hS n).noCrash (dur := dur) (img := img) i (.inr h)⟩) (fun n i j h => (loop_hb (k := .rmw) (k' := .rmw) nofun nofun h1 h2 h3 h).1)
+        (hS n).noCrash (dur := dur) (img := img) i (.inr h)⟩) (fun n i j h => (loop_hb (k := .rmw) (k' := .rmw) nofun
+            nofun h1 h2 h3 h).1)
       (fun n i h e a r he => ((hS n).accessR he).2.1) (fun n i e l p s he hl => newest_read (hS n) he hl)
       (fun n i l h => newest_stays (hS n) h)
       fun n i l h => ?_, fun c' _ => fair_alone hz c'⟩

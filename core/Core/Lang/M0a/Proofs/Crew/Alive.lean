@@ -182,7 +182,7 @@ theorem Rig.Alive.step (h : G.Alive code decl hw see u) {e : Option CEv} (hs : C
       cases h6
       rw [State.wordLabel, h.tidy.fresh, if_neg List.not_mem_nil]
       exact usable_label h.tidy (hm _ rfl).1
-    have hb := (h.blank c hcm).exec hG.reads h5 (hG.ok.form h5) h.tidy.shape h.tidy.told hlab h6
+    have hb := (h.blank c hcm).exec hG.reads h5 (hG.ok.form h5) h.tidy.shape hG.calm.pool h.tidy.told hlab h6
     have ht : Tidy decl.outside (applyOpt u.ref r) ∧ (applyOpt u.ref r).dom = u.ref.dom := by
       cases r with
       | none => exact ⟨h.tidy, rfl⟩

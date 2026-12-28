@@ -112,7 +112,7 @@ theorem Standing.env (S : Several code decl hw dom x) (H : Standing code decl hw
       .inl rfl, fun h => by rw [hi] at h; cases h⟩
   | false =>
     obtain ⟨st, h1, h2, h3, h4⟩ := H.beyond.answer S.plain S.wf S.rt H.base H.le H.even H.neat he H.revoked
-      (S.pages _ hc).1 (H.reached.word H.root (fun _ _ => H.track.tracked) (H.reached.fits H.root S.safe))
+      (S.pages _ hc).1 S.pool (H.reached.word H.root (fun _ _ => H.track.tracked) (H.reached.fits H.root S.safe))
           hc hi (S.foreign _ _ he hh hc hi)
     obtain ⟨u', hR, h5, h6, hC⟩ := H.reached.env H.root h4 h1
     obtain ⟨ix', hF, hF'⟩ := H.toFooting.grow S he hh (r := some st) (ps := []) hR h6 none_mem (.inr ⟨st, rfl, h2, h3⟩)
@@ -218,7 +218,7 @@ theorem Standing.emits (S : Several code decl hw dom x) (H : Standing code decl 
   have C := hA.2.1.atJoin code
   have hi := S.threaded _ _ h4
   have hq := hi.quiet (fun k i => ⟨fun h => (by subst h; cases h5), fun h => (by subst h; cases h5)⟩)
-  obtain ⟨st, l', g1, g2, g3, g4, g5⟩ := alike_emits S.plain S.wf S.rt S.zero H.even H.neat he C hi h5
+  obtain ⟨st, l', g1, g2, g3, g4, g5⟩ := alike_emits S.plain S.wf S.rt S.zero S.pool H.even H.neat he C hi h5
     (fun m r h => H.even.locks.turn S.wf S.rt H.up (fun _ hi => H.base.cut S.wf he H.le hi) (by rw [he, h]))
     (fun m h => H.even.locks.idle S.wf S.rt H.up (by rw [he, h]))
     (fun c' h => by

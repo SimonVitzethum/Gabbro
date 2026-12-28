@@ -88,7 +88,7 @@ theorem open_leakB : ∃ p h ℓ, RefusedOn stage p h ∧ timeKept p h ∧
       (stage.decl (refText echoHead namesText)) (fun _ => 0) := fun v hv => by
     refine Axiomatic.playing_valid (leaked_plain v) (fated v) fun n => (S.plays (leaked_plain v) (fun i c m h1 => ?_)
       (fun _ _ _ _ m _ _ h1 => absurd (hr m.qid) h1)
-      (fun n => leaked_thread ⟨rfl, rfl, rfl⟩ (S.stands 0) (S.stands 1) (S.stands 2) (S.stands 3) v n) n).1
+      (fun n => leaked_thread ⟨rfl, rfl, rfl, rfl⟩ (S.stands 0) (S.stands 1) (S.stands 2) (S.stands 3) v n) n).1
     rcases leaked_recv h1 with rfl | rfl
     · exact ⟨(S.qlabel rfl rfl : (stage.decl (refText echoHead namesText)).qlabel 1 = 1).symm, hv⟩
     · exact ⟨(S.qlabel rfl rfl : (stage.decl (refText echoHead namesText)).qlabel 9 = 0).symm, Nat.two_pow_pos 64⟩

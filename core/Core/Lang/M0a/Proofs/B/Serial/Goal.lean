@@ -27,7 +27,8 @@ theorem Ran.serial {x : Execution} {hw : Hw} {p : Prog} (hp : p.Ok) (hs : Select
 
 section Goal
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
 include ha he
 
 /-- Sequential consistency for accepted texts: each execution of B has a run of A in which every context that is not
@@ -38,7 +39,7 @@ theorem goal_scOnlyB : ∀ p h, M.accepts p → M.rowsHold p h → Code.ScOnly (
   intro t h hac hr _ _ x hx _
   obtain ⟨p, hp, rfl, hs, R⟩ := ran_init M ha he hac hr hx
   have hcode : M.code p.text = elaborateText p.text := by
-    rw [CodeModel.code, hp.headed.devices, he]
+    rw [CodeModel.code, hp.headed.devices, (he _).1]
     rfl
   obtain ⟨es, u, h1, h2⟩ := R.serial hp hs
   refine ⟨_, ⟨es, u, ?_, rfl⟩, ?_⟩

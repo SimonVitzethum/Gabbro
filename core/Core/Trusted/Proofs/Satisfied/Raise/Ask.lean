@@ -13,8 +13,8 @@ namespace Gabbro.Core.Goal
 open Gabbro.Core.Ref
 
 /-- What the driver has done before it starts the timer. -/
-theorem tick_asked {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) (blind : Bool) (lvl rev : Nat → Nat)
-    (dom : Ctx → Domain) (hd : dom 0 = 0) :
+theorem tick_asked {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) (hP : h.pool = none) (blind : Bool)
+    (lvl rev : Nat → Nat) (dom : Ctx → Domain) (hd : dom 0 = 0) :
     ∃ es u, ReachesBy (CStep code decl (goodHw h blind lvl rev)) (codeInit code dom) es u ∧ ∃ s0 s1 s2 s3 e,
       emitted CEv.emit es = askRun s0 s1 s2 s3 e ∧ Asked e u ∧
       e.ctx = 0 ∧ (e.kind = .write ∧ e.exch = none) ∧ e.loc = 0 ∧ e.order = .beforeDevice ∧ e.part = {} := by
@@ -46,11 +46,11 @@ theorem tick_asked {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) (b
   refine ⟨_, _, .cons _ (.act (c := 0) (runs rfl rfl) D.program.1 rfl rfl (D.starts 0 (by omega)) (.const 0 1)) <|
     .cons _ (.act (c := 0) (runs rfl rfl) D.program.1 rfl rfl (D.starts 1 (by omega))
       (.allocP 0 1 0 0 registers 0 Nat.one_pos rfl (fun _ _ h => by cases h) (fun _ h => by cases h) ?end0
-        (fun _ _ h => by cases h))) <|
+        (fun _ _ h => by cases h) fun _ h => nomatch hP.symm.trans h)) <|
     .cons _ (.act (c := 0) (runs rfl rfl) D.program.1 rfl rfl (D.starts 2 (by omega)) (.branchTaken 1 4 nofun)) <|
     .cons _ (.act (c := 0) (runs rfl rfl) D.program.1 rfl rfl (D.starts 4 (by omega))
       (.allocP 1 1 0 0 registers 512 Nat.one_pos (Nat.mod_self 512) ?apart (fun _ h => by cases h) ?end1
-        (fun _ _ h => by cases h))) <|
+        (fun _ _ h => by cases h) fun _ h => nomatch hP.symm.trans h)) <|
     .cons _ (.act (c := 0) (runs rfl rfl) D.program.1 rfl rfl (D.starts 5 (by omega)) (.branchTaken 1 8 nofun)) <|
     .cons _ (.act (c := 0) (runs rfl rfl) D.program.1 rfl rfl (D.starts 8 (by omega)) (.share 1 0)) <|
     .cons _ (.act (c := 0) (runs rfl rfl) D.program.1 rfl rfl (D.starts 9 (by omega)) (.share 0 0)) <|

@@ -21,7 +21,7 @@ theorem twin_hw : ∃ h, stage.rowsHold twinP h ∧ stage.rowsHold Prog.twin.tex
   obtain ⟨h₀, hc⟩ := Hw.CryptoOk_erfuellbar
   have h1 := rowsHold_good (h := { h₀ with specWindow := 0 }) hc stage Prog.twin.text
     (accepted_kept Prog.twin_ok.accepts)
-  refine ⟨_, ?_, h1, ⟨⟨rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨rfl, rfl, rfl⟩⟩, rfl, rfl⟩
+  refine ⟨_, ?_, h1, ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, ⟨rfl, rfl, rfl⟩⟩, rfl, rfl⟩
   obtain ⟨-, -, -, h2, h3, -⟩ := twin_start
   unfold CodeModel.rowsHold CodeModel.rowsOf at h1 ⊢
   rw [h2, h3, twin_decl]
@@ -55,7 +55,7 @@ theorem twin_guarantees {h : Hw} (hr : stage.rowsHold Prog.twin.text h) (H : Twi
     exact init_alike LP LQ
   obtain ⟨v, h4⟩ := run_alike H LP LQ LP.l7 hs hi
   rw [twin_decl] at h4
-  have h5 := aGuarantees stage (fun _ => rfl) (fun _ => rfl) _ h Prog.twin_ok.accepts hr H.cpu h4
+  have h5 := aGuarantees stage (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) _ h Prog.twin_ok.accepts hr H.cpu h4
     fun k pt h => by rw [twin_healthy] at h; cases h
   unfold CodeModel.AGuarantees at h5 ⊢
   rw [h1, h3, twin_decl, show deviceCtx twinP = deviceCtx Prog.twin.text from funext twin_devices]

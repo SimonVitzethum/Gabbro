@@ -129,7 +129,8 @@ theorem Ran.solo (R : Ran p hw t0 x) : Solo x hw := by
       have h3 := h2 ho _ (h1.1 i e he (.inl ⟨rfl, hh⟩))
       dsimp only at h3
       rcases h3 with ⟨m, h⟩ | ⟨h, e', h, h4, h5, h6', hq, ⟨hb, hx⟩, h7', -, -, h8'⟩ | ⟨_, _, h, -, h', -⟩ | h | h |
-        ⟨b, n, g, o, l, kd, pu, hkd, h, -, h4, h5, h6', h7', -, h8', h9', -⟩ | ⟨_, _, _, _, _, _, _, _, -, h, h', -⟩ |
+        ⟨b, n, g, o, l, kd, pu, hkd, h, -, -, h4, h5, h6', h7', -, h8', h9', -⟩ | ⟨_, _, _, _, _, _, _, _, -, h, h', -⟩
+            |
         ⟨d, h', _, h, -, h4, h5, h6', -⟩ | ⟨d, h', _, h, -, h4, h5, h6', -⟩ | ⟨c', _, _, h, -, -, -, h4⟩ |
         ⟨l, g, h⟩ | ⟨_, h⟩
       · have := R.msgs i e.ctx m (by rw [← h]; exact he)

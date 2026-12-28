@@ -50,7 +50,7 @@ theorem Ran.shaded (R : Ran p hw t0 x) {out : Ctx → Bool} {c : Ctx} {t u : TCt
   | emit dm w _ hi h1 _ _ _ ih =>
     rintro hev ⟨D, K, O, C⟩
     have he := hev _ List.mem_cons_self
-    have O' := O.acts reads K0.zeroes hi (Prog.heldForm hi).team h1 (W.flat _) (fun l => W.wordLabel _ l 0)
+    have O' := O.acts reads K0.zeroes K0.pool hi (Prog.heldForm hi).team h1 (W.flat _) (fun l => W.wordLabel _ l 0)
       (fun h ev a d lb h2 h3 => W.cellLabel (e := .access h ev a d) (c := c) (h2 ▸ he)
           (.inl ⟨rfl, (congrArg Ev.ctx h2).symm.trans h1.own.1⟩) h3)
     exact ih (fun q hq => hev q (List.mem_cons_of_mem _ hq)) ⟨_, _, O'.same rfl rfl rfl rfl rfl rfl,
@@ -95,7 +95,7 @@ theorem flows_kept {E : Execution → Prop} (hE : ∀ x, E x → ∃ t0, Ran p h
       refine hfl (or_zero (or_zero (or_zero rfl (C.lab qid (hr.1 qid List.mem_cons_self))) ?_) C.control)
       exact C.lab payload (hr.1 payload (List.mem_cons_of_mem qid List.mem_cons_self))
     | store => exact ⟨fun _ _ => ⟨hfl hin, True.intro⟩, .inl C.control⟩
-    | allocS => exact hfl (or_zero hin hz)
+    | allocS => exact hfl (or_zero hin ((Execution.roomAt_none hs.2.2 _ _).trans hz))
     | free | grant | share => exact fun _ _ => hfl hin
     | ask | stop | spawn | join | lock | unlock => exact or_zero C.course hin
     | const | arith | jump | branch | load | take | msgPresent | msgPayload | assert | pick | mark | require => trivial
@@ -107,7 +107,8 @@ end Walk
 
 section Goal
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
 include ha he
 
 /-- Flows through control in B, from the canonical start. -/

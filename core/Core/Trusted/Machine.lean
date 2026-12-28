@@ -23,6 +23,7 @@ def Step.apply (s : State) : Step → State
       let keep : Bool := s.keeps c base size label kind exec
       ({ s with
         shapeLab := s.shapeLab ||| shape
+        poolLab := if dur = 0 then s.poolLab else s.poolLab ||| shape
         cells := upd s.cells base (some
           { size := size, owner := s.dom c, gen := gen, label := label, kind := kind, purpose := purpose,
             state := .live, layout := layout, exec := exec })
@@ -43,6 +44,7 @@ def Step.apply (s : State) : Step → State
       let keep : Bool := s.keeps c base size label kind exec
       ({ s with
         shapeLab := s.shapeLab ||| shape
+        poolLab := if dur = 0 then s.poolLab else s.poolLab ||| shape
         cells := upd s.cells base (some
           { size := size, owner := s.dom c, gen := gen, label := label, kind := kind, purpose := purpose,
             state := .live, layout := layout, exec := exec })
@@ -61,6 +63,7 @@ def Step.apply (s : State) : Step → State
   | .free c via dur shape =>
       ({ s with
         shapeLab := s.shapeLab ||| shape
+        poolLab := s.poolLab ||| shape
         cells := upd s.cells via.loc ((s.cells via.loc).map fun (cell : Cell) => { cell with state := .freed })
         devCache := (match s.cells via.loc with
           | some cell => if cell.gen = via.gen ∧ cell.state = .live then s.staleEntries via cell.size ++ s.devCache
@@ -352,6 +355,7 @@ def Step.apply (s : State) : Step → State
         forced := snap.forced
         durRegion := snap.durRegion
         shapeLab := snap.shapeLab
+        poolLab := snap.poolLab
         archElapsed := snap.archElapsed
         freshFree := snap.freshFree
         aliases := snap.aliases

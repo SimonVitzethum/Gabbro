@@ -334,8 +334,8 @@ def FlowsWithinB (E : Execution → Prop) (code : Code) (hw : Hw) (outside : Ctx
     | .send qid payload label ch released _ => Flows ((sh.at u.pc).sendLab qid payload label released (u.rel payload))
       (chan ch)
     | .ask _ => ((sh.at u.pc).course ||| (sh.at u.pc).inLab ins) = 0
-    | .alloc _ _ label .. => Flows ((sh.at u.pc).inLab ins ||| x.shapeAt i) label
-    | .allocS _ _ _ label .. => Flows ((sh.at u.pc).inLab ins ||| x.shapeAt i) label
+    | .alloc _ _ label .. => Flows ((sh.at u.pc).inLab ins ||| x.roomAt hw i) label
+    | .allocS _ _ _ label .. => Flows ((sh.at u.pc).inLab ins ||| x.roomAt hw i) label
     | .allocP _ _ _ label _ => Flows ((sh.at u.pc).inLab ins ||| x.shapeAt i) label
     | .store h .. | .rmw _ _ h .. =>
       (∀ lb, x.CellLabel i (u.cap h) lb → Flows ((sh.at u.pc).inLab ins) lb ∧

@@ -93,6 +93,9 @@ structure State where
     and free so far (their `shape` fields; an outside allocation contributes its cell's label;
     hardware 0). An allocation's status register carries this label. -/
   shapeLab : Label := 0
+  /-- The part of `shapeLab` the program's creations and frees left there: what the room in its pool depends on. A
+      creation of an outside party takes no time of the program (`dur = 0`) and leaves nothing. -/
+  poolLab : Label := 0
   /-- The architectural elapsed time per domain: the durations of ticks only. Speculative
       durations charge `ticks` (the clock and timeline) but no budget or hold limit. -/
   archElapsed : Domain → Nat := fun _ => 0
@@ -201,6 +204,7 @@ def Snap.ofState (s : State) (ctl : Ctx → Ctl) (uarch : Nat → Nat) : Snap wh
   forced := s.forced
   durRegion := s.durRegion
   shapeLab := s.shapeLab
+  poolLab := s.poolLab
   archElapsed := s.archElapsed
   ctl := ctl
   uarch := uarch

@@ -58,8 +58,8 @@ theorem tick_ticks (M : CodeModel) (hM : M.elaborate tickText = ⟨fun pc => tic
     program reaches a run in which a raise and a look
     at the line order what the timer did before what the driver does, and the run goes on fairly for ever; the text
     declares an interrupt controller, so that the promise of row 54 is about one. -/
-theorem tick_program (M : CodeModel) (hM : M.elaborate tickText = ⟨fun pc => tickInstrs[pc]?, fun _ => 0⟩) :
-    ∃ h es u, M.rowsHold tickText h ∧ h.messageOrdered = true ∧ h.lineDelivered = true ∧
+theorem tick_program (M : CodeModel) (hM : M.elaborate tickText = ⟨fun pc => tickInstrs[pc]?, fun _ => 0⟩)
+    (hP : M.pool tickText = none) : ∃ h es u, M.rowsHold tickText h ∧ h.messageOrdered = true ∧ h.lineDelivered = true ∧
       (M.decl tickText).delivers 2 = true ∧ ReachesBy (M.step tickText h) (M.init tickText) es u ∧
       (∃ s₀ s₁ s₂ s₃ n e₀ e₁ e₂ e₃, emitted CEv.emit es = tickRun s₀ s₁ s₂ s₃ n e₀ e₁ e₂ e₃ ∧
         TickEvents e₀ e₁ e₂ e₃) ∧ deviceSync (emitted CEv.emit es) 58 61 ∧
@@ -81,10 +81,11 @@ theorem tick_program (M : CodeModel) (hM : M.elaborate tickText = ⟨fun pc => t
   have h0 : M.initDom tickText 0 = 0 := by
     simp only [CodeModel.initDom, domainsOfText, headOfText, familiesOfText, tick_lines]
     rfl
-  obtain ⟨es, u, hr, s₀, s₁, s₂, s₃, n, e₀, e₁, e₂, e₃, hs, E⟩ := tick_run (tick_ticks M hM) h
+  obtain ⟨es, u, hr, s₀, s₁, s₂, s₃, n, e₀, e₁, e₂, e₃, hs, E⟩ := tick_run (tick_ticks M hM)
+    { h with pool := M.pool tickText } hP
     (((S.osCatalogue (osOfText tickText)).map fun c => c.io.blind).getD false) (M.decl tickText).level
     (M.decl tickText).reveal (M.initDom tickText) h0
-  have hr' : ReachesBy (M.step tickText (goodHw h
+  have hr' : ReachesBy (M.step tickText (goodHw { h with pool := M.pool tickText }
       (((S.osCatalogue (osOfText tickText)).map fun c => c.io.blind).getD false) (M.decl tickText).level
       (M.decl tickText).reveal)) (M.init tickText) es u := by
     rw [CodeModel.init, hd]

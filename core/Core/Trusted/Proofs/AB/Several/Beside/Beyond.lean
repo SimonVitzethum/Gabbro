@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Code
 public import Core.Trusted.Proofs.AB.Several.Beside.Hands
 public import Core.Trusted.Proofs.AB.Several.Beside.Place
 public import Core.Trusted.Proofs.AB.Several.Memory.Open
@@ -131,7 +132,8 @@ include hr
 
 /-- What B lets an outside party do, A lets it do. -/
 theorem Beyond.answer (Y : Beyond decl hw x k₀ n s) (E : Even x k₀ n s) (N : Neat x n) (he : x.event n = some e)
-    (hv : s.revoked = []) (h21 : hw.iommuFlushOnRevoke = true) (hw' : ∀ l, s.word l < 2 ^ 64)
+    (hv : s.revoked = []) (h21 : hw.iommuFlushOnRevoke = true) (hpool : hw.pool = none)
+    (hw' : ∀ l, s.word l < 2 ^ 64)
     (hc : decl.outside e.ctx = true) (hi : e.idle = false) (hf : Foreign x decl hw n e) :
     ∃ st, OutsideStep decl hw hw.confined hw.faults hw.crashes s st ∧ Does st e ∧ StepFits s st e ∧ st.Lends := by
   rcases hf with ⟨h, ev, rfl, h1, h2, hp1, -, h3, h4⟩ | ⟨c, b, m, g, o, lb, kd, p, rfl, hkd, h1, h2, h3, h4, h5, h6,
@@ -180,7 +182,8 @@ theorem Beyond.answer (Y : Beyond decl hw x k₀ n s) (E : Even x k₀ n s) (N :
         Does st (.alloc c b m g o lb kd p 0 (rawLayout m) lb) ∧
         StepFits s st (.alloc c b m g o lb kd p 0 (rawLayout m) lb) ∧ st.Lends := fun k hk hq =>
       ⟨.alloc c b m lb k p 0 (rawLayout m) false lb, ⟨hc, rfl, rfl, hk, h1, rfl, h6, fun _ _ h => (by
-      rw [E.dur] at h; cases h), h8, h9, rfl, h2, h3, h4, h7⟩, .alloc, ⟨h5.trans (E.count b), hq⟩, trivial⟩
+      rw [E.dur] at h; cases h), h8, h9, rfl, h2, h3, h4, h7,
+      Hw.offPool_none hpool⟩, .alloc, ⟨h5.trans (E.count b), hq⟩, trivial⟩
     rcases hkd with rfl | rfl
     · exact go .data (.inl rfl) rfl
     · exact go .device (.inr rfl) rfl

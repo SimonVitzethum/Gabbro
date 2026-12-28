@@ -293,6 +293,6 @@ theorem probA_refuted : ∃ p h ℓ, RefusedOn stage p h ∧ timeKept p h ∧
     ¬ ProbNoninterferent (stage.code p) (stage.decl p) h.simulated (stage.init p) ℓ (stage.lowObs p h.simulated ℓ) :=
   have F := full_of (ds := echoHead) (ss := echoText) rfl
   ⟨_, _, 0, F.refused false, echo_time F.solo _,
-    echo_leaks F.solo ⟨rfl, rfl, rfl⟩ (echo_label F.solo) (echo_drawn F.solo 1)⟩
+    echo_leaks F.solo ⟨rfl, rfl, rfl, rfl⟩ (echo_label F.solo) (echo_drawn F.solo 1)⟩
 
 end Gabbro.Core.Lang.M0a

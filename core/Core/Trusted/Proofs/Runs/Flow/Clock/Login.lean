@@ -38,7 +38,7 @@ theorem login_flowsKept (question : Nat) {decl : Decl} {hw : Hw} (hr : SoundRegs
       hw.domLevel ((preState u₀ tr k).ref.dom c) = 0 ∧ (preState u₀ tr k).ref.shapeLab = 0 ∧
         (preState u₀ tr k).ref.freshFree = []) :
     FlowsKept (CStep (LibAB.Code.ofList (loginProgram question) fun _ => 0) decl hw)
-      (LibAB.Code.ofList (loginProgram question) fun _ => 0) level chan u₀ := by
+      (LibAB.Code.ofList (loginProgram question) fun _ => 0) hw level chan u₀ := by
   obtain ⟨W, K, hcl⟩ := login_clean question
   refine hcl.flowsKept (U := True) (fun _ => login_unread question) (login_writesFirst question) hr h0 level chan
     fun tr htr k c r v d cell w rd i he hi => ?_

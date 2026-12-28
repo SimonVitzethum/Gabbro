@@ -47,11 +47,12 @@ def Eased (x : Execution) (hw : Hw) (d : Decl) (i : Nat) : Ev → Prop
   | .alloc c base size gen owner label kind _ dur ly shp =>
       d.outside c = true ∧ (kind = .data ∨ kind = .device) ∧ dur = 0 ∧ ly = rawLayout size ∧ shp = label ∧
         PagesFree x hw base size ∧ gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) ∧ label = d.clearance c ∧
-        owner = 0 ∧ c < 2 ^ 64
+        owner = 0 ∧ c < 2 ^ 64 ∧ hw.OffPool base size
   | .allocFresh c base size gen owner label kind _ dur ly shp content =>
       d.outside c = true ∧ (kind = .data ∨ kind = .device) ∧ dur = 0 ∧ ly = rawLayout size ∧ shp = label ∧
         PagesFree x hw base size ∧ gen = ((x.cellsAt i base).elim 0 fun c => c.2.1 + 1) ∧ label = d.clearance c ∧
-        owner = 0 ∧ c < 2 ^ 64 ∧ hw.zeroesFresh = false ∧ ∀ l, IsWord (content l)
+        owner = 0 ∧ c < 2 ^ 64 ∧ hw.zeroesFresh = false ∧ (∀ l, IsWord (content l)) ∧
+        hw.OffPool base size
   | .devWrite _ e => d.outside e.ctx = true ∧ hw.confined e.ctx = false ∧ hw.dmaCoherent = false ∧ e.kind = .write ∧
       e.order = .rlx ∧ e.label = 0 ∧ e.part = {} ∧ e.base = none ∧ e.exch = none ∧ IsWord e.value
   | .drainDev l => hw.dmaCoherent = false ∧ ∃ w h e, newestDevWriteAt x.event l w i h e
@@ -348,14 +349,14 @@ theorem played (S : Solo ds ss) (hx : Every (Eased (listX ds es) hw (stage.decl 
             rw [h6] at h
             cases h
           case alloc =>
-            obtain ⟨-, h6, rfl, rfl, rfl, ⟨h7, h8, h9, h10, h11⟩, h12, h13, h14, h15⟩ := h3
+            obtain ⟨-, h6, rfl, rfl, rfl, ⟨h7, h8, h9, h10, h11⟩, h12, h13, h14, h15, h16⟩ := h3
             cases h4
-            exact .inr (.inr (.inr (.inr (.inr (.inl ⟨_, _, _, _, _, _, _, h6, rfl, h7, h8, h9, h10, h11, h12, h13, h14,
-              h15⟩)))))
+            exact .inr (.inr (.inr (.inr (.inr (.inl ⟨_, _, _, _, _, _, _, h6, rfl, h7, h16, h8, h9, h10, h11, h12, h13,
+              h14, h15⟩)))))
           case allocFresh =>
-            obtain ⟨-, h6, rfl, rfl, rfl, ⟨h7, h8, h9, h10, h11⟩, h12, h13, h14, h15, h16, h17⟩ := h3
+            obtain ⟨-, h6, rfl, rfl, rfl, ⟨h7, h8, h9, h10, h11⟩, h12, h13, h14, h15, h16, h17, h18⟩ := h3
             cases h4
-            exact .inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨_, _, _, _, _, _, _, _, h6, rfl, h16, h15, h7, h17, h8,
+            exact .inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨_, _, _, _, _, _, _, _, h6, rfl, h16, h15, h18, h7, h17, h8,
               h9, h10,
               h11, h12, h13, h14⟩))))))
           all_goals first

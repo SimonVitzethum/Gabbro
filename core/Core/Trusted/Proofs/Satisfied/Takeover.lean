@@ -61,8 +61,9 @@ theorem of_act {st : Step} {e : Option CEv} (h : (CEv.emit e).head? = some st) :
   List.mem_append_left _ (List.mem_of_mem_head? h)
 
 /-- **A compromised device writes the page the driver then takes back.** -/
-theorem driver_taken {code : Code} {decl : Decl} (D : Drives code decl) (h : Hw) (blind : Bool) (lvl rev : Nat → Nat)
-    (dom : Ctx → Domain) : ∃ es u, ReachesBy (CStep code decl (goodHw h blind lvl rev)) (codeInit code dom) es u ∧
+theorem driver_taken {code : Code} {decl : Decl} (D : Drives code decl) (h : Hw) (hP : h.pool = none) (blind : Bool)
+    (lvl rev : Nat → Nat) (dom : Ctx → Domain) : ∃ es u, ReachesBy (CStep code decl (goodHw h blind lvl rev)) (codeInit
+        code dom) es u ∧
     ∃ shp, List.Sublist [.preempt (busSide 1) 1 0, .access (busSide 1) sharedPage busWrite none 0,
       .revoke 0 sharedPage shp] (emitted CEv.emit es) := by
   have runs : ∀ {u : CSys}, u.ref.started 0 = true → u.ref.ended 0 = false → ¬ CodeFinal decl u :=
@@ -81,11 +82,11 @@ theorem driver_taken {code : Code} {decl : Decl} (D : Drives code decl) (h : Hw)
   refine ⟨_, _, .cons _ (.act (c := 0) (runs rfl rfl) D.program rfl rfl (D.starts 0 (by omega)) (.const 0 1)) <|
     .cons _ (.act (c := 0) (runs rfl rfl) D.program rfl rfl (D.starts 1 (by omega))
       (.allocP 0 1 0 0 0 0 Nat.one_pos rfl (fun _ _ h => by cases h) (fun _ h => by cases h) ?_
-        (fun _ _ h => by cases h))) <|
+        (fun _ _ h => by cases h) fun _ h => nomatch hP.symm.trans h)) <|
     .cons _ (.act (c := 0) (runs rfl rfl) D.program rfl rfl (D.starts 2 (by omega)) (.branchTaken 1 4 nofun)) <|
     .cons _ (.act (c := 0) (runs rfl rfl) D.program rfl rfl (D.starts 4 (by omega))
       (.allocP 1 1 0 0 0 512 Nat.one_pos (Nat.mod_self 512) (fun b cell h _ => ?_) (fun _ h => by cases h) ?_
-        (fun _ _ h => by cases h))) <|
+        (fun _ _ h => by cases h) fun _ h => nomatch hP.symm.trans h)) <|
     .cons _ (.act (c := 0) (runs rfl rfl) D.program rfl rfl (D.starts 5 (by omega)) (.branchTaken 1 8 nofun)) <|
     .cons _ (.act (c := 0) (runs rfl rfl) D.program rfl rfl (D.starts 8 (by omega)) (.share 0 0)) <|
     .cons _ (.act (c := 0) (runs rfl rfl) D.program rfl rfl (D.starts 9 (by omega)) (.grant 1 0 none)) <|
@@ -155,9 +156,9 @@ theorem drives_erfuellbar : ∃ code decl, Drives code decl :=
   ⟨_, _, driver_drives driverModel rfl⟩
 
 /-- **The text of a compromised device**: what the goal asks of one, but for the checker, holds of this text in every
-    model that elaborates it to its instructions. -/
+    model that elaborates it to its instructions and gives it no pool. -/
 theorem driver_compromised (M : CodeModel)
-    (hM : M.elaborate driverText = ⟨fun pc => driverInstrs[pc]?, fun _ => 0⟩) :
+    (hM : M.elaborate driverText = ⟨fun pc => driverInstrs[pc]?, fun _ => 0⟩) (hP : M.pool driverText = none) :
     ∃ h es u c c' cap cap' ev shp, M.rowsHold driverText h ∧ ReachesBy (M.step driverText h) (M.init driverText) es u ∧
       ev.kind = .write ∧ cap.loc = cap'.loc ∧ cap.gen = cap'.gen ∧ List.Sublist [.preempt (busSide c) c 0,
         .access (busSide c) cap ev none 0, .revoke c' cap' shp] (emitted CEv.emit es) := by
@@ -174,7 +175,7 @@ theorem driver_compromised (M : CodeModel)
   have hd : durableOfText driverText = none := by
     rw [durableOfText, driver_lines]
     rfl
-  obtain ⟨es, u, hr, shp, hs⟩ := driver_taken (driver_drives M hM) h
+  obtain ⟨es, u, hr, shp, hs⟩ := driver_taken (driver_drives M hM) { h with pool := M.pool driverText } hP
     (((S.osCatalogue (osOfText driverText)).map fun c => c.io.blind).getD false) (M.decl driverText).level
     (M.decl driverText).reveal (M.initDom driverText)
   refine ⟨_, es, u, 1, 0, sharedPage, sharedPage, busWrite, shp, rowsHold_good hc M _ hk, ?_, rfl, rfl, rfl, hs⟩

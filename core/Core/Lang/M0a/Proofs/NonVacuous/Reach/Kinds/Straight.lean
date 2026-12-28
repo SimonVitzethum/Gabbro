@@ -71,8 +71,8 @@ theorem reaches_line {p : Prog} {h : Hw} (hp : p.Ok) (hr : stage.rowsHold p.text
     ∃ es v i, ReachesBy (stage.step p.text h) (stage.init p.text) es v ∧ (∀ o ∈ es, CEv.Asked o) ∧
       P i = true ∧ (stage.decl p.text).outside 0 = false ∧ v.ref.started 0 = true ∧ v.ref.ended 0 = false ∧
         (stage.code p.text).instr (v.ctl 0).pc = some i := by
-  have hc : stage.code p.text = elaborateText p.text := Prog.Ok.model_code stage (fun _ => rfl) hp
-  obtain ⟨es, -, v, k, x, k1, k2, -, k4, k5, -, h4, k6⟩ := hp.comes ⟨hr.1, hr.2.1⟩ hk
+  have hc : stage.code p.text = elaborateText p.text := Prog.Ok.model_code stage (fun _ => ⟨rfl, rfl⟩) hp
+  obtain ⟨es, -, v, k, x, k1, k2, -, k4, k5, -, h4, k6⟩ := hp.comes ⟨hr.1, hr.2.1, hr.2.2.2.2.2.2⟩ hk
   rw [CodeModel.step, CodeModel.init, hc]
   exact ⟨es, v, x.1, k1, asked_acts k2, h4, hp.home_inside, k4, k5, k6⟩
 
@@ -93,7 +93,7 @@ theorem step_seen {p : String} {h : Hw} (ha : stage.accepts p) (hr : stage.rowsH
 /-- A step of the kind of `r` occurs in a run on A, and an event of the kind of `e` in an execution on B. -/
 theorem line_seen {p : Prog} (hp : p.Ok) {P : Instr → Bool} (hk : leadsTo P p.mainLines = true) {r : Step} {e :
     Axiomatic.Ev}
-    (hP : ∀ i, P i = true → ∀ (h : Hw) (s : State) (l : Ctl), ∃ (R : Nat → List (Ctx × Nat) → Step)
+    (hP : ∀ i, P i = true → ∀ (h : Hw), h.pool = none → ∀ (s : State) (l : Ctl), ∃ (R : Nat → List (Ctx × Nat) → Step)
       (L : Nat → List (Ctx × Nat) → Ctl), ∀ d tl, Exec h s 0 l d tl i (some (R d tl)) (L d tl) ∧
         (R d tl).ctorIdx = r.ctorIdx ∧ ∀ s' evs, (AB.readStep s' evs (R d tl)).ctorIdx = e.ctorIdx) :
     StepSeen r ∧ EvSeen e := by
@@ -101,7 +101,7 @@ theorem line_seen {p : Prog} (hp : p.Ok) {P : Instr → Bool} (hk : leadsTo P p.
   have ha := go _ hp.accepts
   obtain ⟨h, hr, H⟩ := accepted_calm ha
   obtain ⟨es, v, i, k1, k2, k3, m1, m2, m3, m4⟩ := reaches_line hp hr hk
-  obtain ⟨R, L, h1⟩ := hP i k3 h v.ref ((v.ctl 0).atJoin (stage.code p.text))
+  obtain ⟨R, L, h1⟩ := hP i k3 h hr.2.2.2.2.2.2 v.ref ((v.ctl 0).atJoin (stage.code p.text))
   obtain ⟨t, a, d, tl, cell, x, rd, k5, -⟩ :=
     acts_at (R := fun d tl => some (R d tl)) (L := L) m1 m2 m3 m4 fun d tl => (h1 d tl).1
   exact step_seen ha hr H.dma k1 k2 k5 (h1 d tl).2.1 (h1 d tl).2.2
@@ -112,11 +112,11 @@ def isSpawn : Instr → Bool | .spawn .. => true | _ => false
 theorem spawn_seen (c c' dm n : Nat) : (StepSeen (.spawn c c' dm) ∧ EvSeen (.spawn c c' dm)) ∧
     StepSeen (.spawnFail c n dm) ∧ EvSeen (.spawnFail c n dm) := by
   constructor
-  · refine line_seen mother_ok (P := isSpawn) rfl fun i hi h s l => ?_
+  · refine line_seen mother_ok (P := isSpawn) rfl fun i hi h hn s l => ?_
     cases i with
     | spawn => exact ⟨_, _, fun d tl => ⟨.spawn .., rfl, fun _ _ => rfl⟩⟩
     | _ => cases hi
-  · refine line_seen mother_ok (P := isSpawn) rfl fun i hi h s l => ?_
+  · refine line_seen mother_ok (P := isSpawn) rfl fun i hi h hn s l => ?_
     cases i with
     | spawn => exact ⟨_, _, fun d tl => ⟨.spawnFail .., rfl, fun _ _ => rfl⟩⟩
     | _ => cases hi
@@ -126,9 +126,9 @@ theorem allocFail_seen {r : Step} {e : Axiomatic.Ev}
     (hr : ∀ c n l k p d ly ex dm sh, (Step.allocFail c n l k p d ly ex dm sh).ctorIdx = r.ctorIdx)
     (he : ∀ c n l k p d ly ex dm sh s evs,
       (AB.readStep s evs (.allocFail c n l k p d ly ex dm sh)).ctorIdx = e.ctorIdx) : StepSeen r ∧ EvSeen e := by
-  refine line_seen Prog.storer_ok.toOk (P := isRoom) rfl fun i hi h s l => ?_
+  refine line_seen Prog.storer_ok.toOk (P := isRoom) rfl fun i hi h hn s l => ?_
   cases i with
-  | allocS => exact ⟨_, _, fun d tl => ⟨.allocSFail .., hr .., fun _ _ => he ..⟩⟩
+  | allocS => exact ⟨_, _, fun d tl => ⟨.allocSFail_none hn .., hr .., fun _ _ => he ..⟩⟩
   | _ => cases hi
 
 end Gabbro.Core.Lang.M0a

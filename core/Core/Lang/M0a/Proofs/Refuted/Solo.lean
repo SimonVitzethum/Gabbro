@@ -150,6 +150,7 @@ structure PlainHw (h : Hw) : Prop where
   dur : h.dur = fun _ _ _ => 1
   cell : h.timingCell = fun d => d
   touch : h.touch = fun _ _ _ => 0
+  pool : h.pool = none
 
 /-- The state after context `0` did the instruction whose step is `r` and whose control afterwards is `l`. -/
 def _root_.Gabbro.Core.Ref.CSys.did (u : CSys) (r : Option Step) (l : Ctl) (rd : Bool) : CSys :=

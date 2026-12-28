@@ -60,7 +60,8 @@ theorem hardB_31 : ∃ p h x i c base size gen owner label kind purpose dur ly s
         .undSet 0 (TCtl.init (stage.code (refText partyHead storeText)) 0).pc 0 0 ⟨0, 0, true⟩
           (TCtl.init (stage.code (refText partyHead storeText)) 0).pc, storeEv true (1 <<< 64)] :=
     ⟨⟨party_outside P, .inl rfl, rfl, rfl, rfl, party_pages rfl, rfl, (party_clearance P).symm, rfl,
-      Nat.one_lt_two_pow (Nat.succ_ne_zero 63), rfl, fun _ => nought_word⟩, ⟨rfl, rfl, nought_word, hp⟩,
+      Nat.one_lt_two_pow (Nat.succ_ne_zero 63), rfl, fun _ => nought_word,
+      fun _ hp => nomatch hp⟩, ⟨rfl, rfl, nought_word, hp⟩,
       ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩, trivial⟩
   refine ⟨_, _, _, 0, _, _, _, _, _, _, _, _, _, _, _, _, rfl, played P.solo hx rfl
     (.undSet rfl rfl (stores P rfl hx rfl rfl rfl rfl rfl rfl rfl rfl rfl)), rfl,
@@ -77,7 +78,8 @@ theorem hardB_warm : ∃ p h x i, h.noPartialReset = false ∧ (h.crashes = true
       [.alloc 1 0 1 0 0 0 .data 0 0 (rawLayout 1) 0, .crashWarm, storeEv false 0, .devWrite ⟨0, 0, false⟩
         { ctx := 1, kind := .write, loc := 0, order := .rlx, value := 0, rf := none, width := 1, ty := 0 }] :=
     ⟨⟨party_outside P, .inl rfl, rfl, rfl, rfl, party_pages rfl, rfl, (party_clearance P).symm, rfl,
-      Nat.one_lt_two_pow (Nat.succ_ne_zero 63)⟩, ⟨.inr rfl, rfl⟩, ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩,
+      Nat.one_lt_two_pow (Nat.succ_ne_zero 63), fun _ hp => nomatch hp⟩, ⟨.inr rfl, rfl⟩, ⟨rfl, rfl, rfl, rfl, rfl,
+          rfl⟩,
       ⟨party_outside P, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, nought_word⟩, trivial⟩
   refine ⟨_, _, _, 1, rfl, .inr rfl, played P.solo hx rfl
     (.crashWarm ⟨.inr rfl, nofun⟩ (stores P rfl hx rfl rfl rfl rfl rfl rfl rfl rfl rfl)), rfl,

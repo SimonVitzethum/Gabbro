@@ -21,7 +21,7 @@ variable (M : CodeModel) {p : Prog}
 /-- Hardware `h` that crashes as said, has no other fault, and tells of its host and of the clock what a text says. -/
 def asHost (h : Hw) (crashes blind : Bool) (level reveals : Nat → Nat) : Hw :=
   { h with
-    crashes := crashes, faults := false, cpuFaults := false, freeTold := false
+    pool := none, crashes := crashes, faults := false, cpuFaults := false, freeTold := false,
     blindHost := blind, domLevel := level, reveals := reveals }
 
 theorem named_row {h : Hw} {c b : Bool} {l r : Nat → Nat} {i : Nat} (hi : i ∈ rowsNamed)
@@ -52,8 +52,8 @@ theorem text_row (hp : p.Ok) {h : Hw} {c b : Bool} {l r : Nat → Nat} {i : Nat}
       exact hold
 
 theorem asHost_tells (h : Hw) (c b : Bool) (l r : Nat → Nat) : (asHost h c b l r).blindHost = b ∧
-    (asHost h c b l r).domLevel = l ∧ (asHost h c b l r).reveals = r ∧ (asHost h c b l r).freeTold = false :=
-  ⟨rfl, rfl, rfl, rfl⟩
+    (asHost h c b l r).domLevel = l ∧ (asHost h c b l r).reveals = r ∧ (asHost h c b l r).freeTold = false ∧
+    (asHost h c b l r).pool = none := ⟨rfl, rfl, rfl, rfl, rfl⟩
 
 theorem asHost_fails (h : Hw) (c b : Bool) (l r : Nat → Nat) : (asHost h c b l r).crashes = c ∧
     (asHost h c b l r).faults = false ∧ (asHost h c b l r).cpuFaults = false := ⟨rfl, rfl, rfl⟩
@@ -74,8 +74,9 @@ theorem no_device (hp : p.Ok) (c : Nat) : (M.sdeclOf p.text).device c = false :=
 
 /-- Hardware of A for hardware of S: the same words of a page and functions, and it crashes where S does. -/
 theorem hardware (hp : p.Ok) {hw : S.SHw} (hh : M.hwOkS p.text hw) (hf : hw.faults = false)
-    (hc : hw.cpuFaults = false) : ∃ h, M.rowsHold p.text h ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.keyOf = hw.keyOf ∧
-      h.crashes = hw.crashes ∧ h.faults = hw.faults ∧ h.cpuFaults = hw.cpuFaults ∧ hw.pageBytes = 8 * h.pageWords ∧
+    (hc : hw.cpuFaults = false) : ∃ h, (Selected p.text h ∧ (M.pool p.text = none → M.rowsHold p.text h)) ∧
+      h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.keyOf = hw.keyOf ∧ h.crashes = hw.crashes ∧
+      h.faults = hw.faults ∧ h.cpuFaults = hw.cpuFaults ∧ hw.pageBytes = 8 * h.pageWords ∧
       h.pageWords = 512 := by
   obtain ⟨h, h1, h2, _, h3, h4, h5, h6, h7, _⟩ := hh
   generalize hb : ((S.osCatalogue (osOfText p.text)).map fun c => c.io.blind).getD false = b
@@ -86,8 +87,10 @@ theorem hardware (hp : p.Ok) {hw : S.SHw} (hh : M.hwOkS p.text hw) (hf : hw.faul
     (M.decl p.text).reveal) := fun i hi => text_row hp hi (h1 i hi)
   generalize asHost h hw.crashes b (M.decl p.text).level (M.decl p.text).reveal = h' at *
   rw [← hb] at g9
-  exact ⟨h', ⟨hr, g5 h2, g9⟩, g1.trans h3.symm, g2.trans h4.symm, g3.trans h5.symm, g6, g7.trans hf.symm,
-    g8.trans hc.symm, by rw [g4]; exact h6,
+  exact ⟨h', ⟨⟨hr, g5 h2, g9.2.2.2.2⟩, fun hn =>
+      ⟨hr, g5 h2, g9.1, g9.2.1, g9.2.2.1, g9.2.2.2.1, g9.2.2.2.2.trans hn.symm⟩⟩, g1.trans h3.symm, g2.trans h4.symm,
+          g3.trans h5.symm, g6,
+    g7.trans hf.symm, g8.trans hc.symm, by rw [g4]; exact h6,
     g4.trans (Nat.eq_of_mul_eq_mul_left (Nat.succ_pos 7) (h6.symm.trans (h7.trans (contractOf_page _))))⟩
 
 /-- The code of the program lies at its entry. -/

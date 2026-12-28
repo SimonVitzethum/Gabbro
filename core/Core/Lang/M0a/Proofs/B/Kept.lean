@@ -39,7 +39,8 @@ theorem Ran.dutiful (hp : p.Lone) (hs : Selected p.text hw) (R : Ran p hw t0 x) 
 
 section goal
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
 
 section ordered
 
@@ -47,7 +48,7 @@ variable {h : Hw} (hp : p.Ok) (hr : M.rowsHold p.text h)
 include he hp
 
 theorem Prog.Ok.model_code : M.code p.text = elaborateText p.text := by
-  rw [CodeModel.code, hp.headed.devices, he]
+  rw [CodeModel.code, hp.headed.devices, (he _).1]
   rfl
 
 include hr
@@ -80,14 +81,14 @@ theorem ran_from {t : String} {h : Hw} {t0 : Ctx → TCtl} {img ua0 : Nat → Na
     ∃ p : Prog, p.Ok ∧ p.text = t ∧ Selected p.text h ∧ Ran p h t0 x := by
   rw [ha] at hac
   obtain ⟨p, hp, rfl⟩ := accepts_program hac
-  exact ⟨p, hp, rfl, ⟨hr.1, hr.2.1⟩, hp.ranFrom M he hr hx⟩
+  exact ⟨p, hp, rfl, (selected he hr), hp.ranFrom M he hr hx⟩
 
 /-- The executions of B of an accepted text from its canonical start are runs of the program. -/
 theorem ran_init {t : String} {h : Hw} (hac : M.accepts t) (hr : M.rowsHold t h) (hx : M.execsB t h x) :
     ∃ p : Prog, p.Ok ∧ p.text = t ∧ Selected p.text h ∧ Ran p h (TCtl.init (elaborateText p.text)) x := by
   rw [ha] at hac
   obtain ⟨p, hp, rfl⟩ := accepts_program hac
-  exact ⟨p, hp, rfl, ⟨hr.1, hr.2.1⟩, hp.ranInit M he hr hx⟩
+  exact ⟨p, hp, rfl, (selected he hr), hp.ranInit M he hr hx⟩
 
 /-- All of it for one program: the code the model runs, the rows, and the executions from every start. -/
 theorem on_text {t : String} {h : Hw} (hac : M.accepts t) (hr : M.rowsHold t h) :
@@ -104,9 +105,9 @@ theorem on_text {t : String} {h : Hw} (hac : M.accepts t) (hr : M.rowsHold t h) 
       rw [hq] at h1 h4 h5
       exact ⟨h1, h2, h3, h4, h5⟩
   refine ⟨p, hp, hpt, ?_, ?_, fun x hx => ?_, fun t0 img ua0 x hx => ?_⟩
-  · rw [hpt]; exact ⟨hr.1, hr.2.1⟩
+  · rw [hpt]; exact selected he hr
   · subst hpt
-    rw [CodeModel.code, hp.headed.devices, he]
+    rw [CodeModel.code, hp.headed.devices, (he _).1]
     rfl
   · obtain ⟨q, -, h1, -, R⟩ := ran_init M ha he hac hr hx
     exact ⟨_, move h1 R⟩

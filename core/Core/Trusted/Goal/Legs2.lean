@@ -21,11 +21,15 @@ def CodeModel.initDom (_ : CodeModel) (p : String) : Ctx → Domain := domainsOf
 noncomputable def CodeModel.rowsOf (M : CodeModel) (p : String) : List Nat :=
   rowsOfText p
 /-- The selected rows hold of `h`, its blind host matches the selected host contract, a clock reading carries the
-    level the text declares for the domain it is made in, and comparisons are revealed as it declares. -/
+    level the text declares for the domain it is made in, and comparisons are revealed as it declares. The pool is
+    a part of the memory the image keeps for itself: no row and nothing to trust, but a fact of the image. `SRealises`
+    discharges it, since it explains every run of the image under an `h` this predicate holds of; an end compiler owes
+    the same. -/
 def CodeModel.rowsHold (M : CodeModel) (p : String) (h : Hw) : Prop :=
   (∀ i ∈ M.rowsOf p, (catalogue i).holds h) ∧ h.PlatformOk ∧
     h.blindHost = ((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false ∧
-    h.domLevel = (M.decl p).level ∧ h.reveals = (M.decl p).reveal ∧ h.freeTold = false
+    h.domLevel = (M.decl p).level ∧ h.reveals = (M.decl p).reveal ∧ h.freeTold = false ∧
+    h.pool = M.pool p
 /-- A step of machine A running program `p` under hardware choice `h`. -/
 def CodeModel.step (M : CodeModel) (p : String) (h : Hw) : CSys → Option CEv → CSys → Prop :=
   CStep (M.code p) (M.decl p) h

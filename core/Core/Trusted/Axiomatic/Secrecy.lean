@@ -280,18 +280,19 @@ def AllocRequestId := Ctx × Nat × Nat × Nat × Bool × Nat × List (Option (N
 /-- The allocation requests of `x` in index order, each with its identity (`AllocRequestId`) and its
     outcome: whether the provider granted it and, when it did, the base and generation granted; a
     refusal has base and generation `0`. Grant and refusal of one request carry the same identity:
+    A creation of an outside party, which takes no time of the program (`dur = 0`), is no request of it;
     executability is derived from the `CellKind` on both sides (the recorded kind on a grant,
     `CellKind.withExec kind ex` on a refusal), so `exec` outside data-to-code is inert on both. -/
 def Execution.allocRequests (x : Execution) :
     List (AllocRequestId × (Bool × Nat × Nat)) :=
   (List.range x.size).filterMap fun i => match x.event i with
     | some (.alloc c base size gen owner label kind purpose dur ly shp) =>
-        some (((c, size, (match kind with
+        if dur = 0 then none else some (((c, size, (match kind with
             | .data => 0 | .key => 1 | .nonce => 2 | .code => 3 | .device => 4), purpose,
           (match kind with | .code => true | _ => false), owner,
           (List.range size).map ly), (true, base, gen)))
     | some (.allocFresh c base size gen owner label kind purpose dur ly shp content) =>
-        some (((c, size, (match kind with
+        if dur = 0 then none else some (((c, size, (match kind with
             | .data => 0 | .key => 1 | .nonce => 2 | .code => 3 | .device => 4), purpose,
           (match kind with | .code => true | _ => false), owner,
           (List.range size).map ly), (true, base, gen)))

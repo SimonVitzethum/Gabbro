@@ -149,7 +149,8 @@ theorem Alive.step (h : Alive p hw u) {e : Option CEv}
       cases h6
       rw [State.wordLabel, h.tidy.fresh, if_neg List.not_mem_nil]
       exact usable_label h.tidy (hm _ rfl).1
-    have hb := h.blank.exec hp.writesFirst h5 (hp.instrForm h5).crew.team h.tidy.shape h.tidy.told hlab h6
+    have hb := h.blank.exec hp.writesFirst h5 (hp.instrForm h5).crew.team h.tidy.shape hw'.2.2
+      h.tidy.told hlab h6
     have ht : Tidy (Decl.ofText p.text).outside (applyOpt u.ref r) ∧ (applyOpt u.ref r).dom = u.ref.dom := by
       cases r with
       | none => exact ⟨h.tidy, rfl⟩

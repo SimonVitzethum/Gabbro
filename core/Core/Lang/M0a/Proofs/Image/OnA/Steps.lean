@@ -1,5 +1,6 @@
 module
 
+import Core.Trusted.Proofs.Code
 public import Core.Lang.M0a.Proofs.A.Begin
 public import Core.Lang.M0a.Proofs.Image.OnA.Line
 
@@ -53,7 +54,8 @@ theorem room_come {g s w c : Nat} (hc : Calm decl hw) (hn : Names ρ t W) (hpw :
       (by show 0 < (a.ctl 0).reg (ρ w); rw [hw']; exact Nat.pos_of_ne_zero h0) (fun _ _ => by rw [hpw]; exact h2.2.1)
       (fun e x hx hs => ?_) hnew
       (by show _ + (a.ctl 0).reg (ρ w) ≤ _; rw [hw']; exact Nat.le_trans h2.2.2 hmax)
-      (fun _ _ h' => by rw [h.carries.world.durable] at h'; cases h')) (fun d => ?_) (fun d => ?_)
+      (fun _ _ h' => by rw [h.carries.world.durable] at h'; cases h')
+      (Hw.inPool_none hc.pool)) (fun d => ?_) (fun d => ?_)
       fun d rd b hb hl hS hk => ⟨hS, h.past.same (by rw [hb]; rfl) (by rw [hb]; rfl), fun e x hx hs => ?_,
         fun r hr hne => ?_, by rw [hb]; exact h.dom, hk⟩
   · show e + x.size ≤ c ∨ c + (a.ctl 0).reg (ρ w) ≤ e
@@ -86,7 +88,8 @@ theorem noRoom_come {g s w : Nat} (hc : Calm decl hw) (hn : Names ρ t W)
   have hg : g ∈ W := hr g (.head _)
   have hw' : (a.ctl 0).reg (ρ w) = R.num w := h.carries.num w (hr w (.tail _ (.tail _ (.head _))))
   refine line_run (ev := [.room (R.num w) false]) (r := fun d => some (.allocFail 0 _ 0 (kindOf 0) 0 d
-    (fun _ => some (0, 1)) false _ _)) hc hn h (.refused h0) (fun d tl => .allocSFail ..) (fun d => ?_)
+    (fun _ => some (0, 1)) false _ _)) hc hn h (.refused h0) (fun d tl => .allocSFail _ _ _ _ _ _ _ _ (Hw.refuses_none
+        hc.pool)) (fun d => ?_)
     (fun d => says_one rfl rfl rfl (fun _ _ => rfl) rfl) fun d rd b hb hl hS hk =>
       ⟨hS, h.past.same (by rw [hb]; rfl) (by rw [hb]; rfl), by rw [hb]; exact h.rooms,
         fun r hr hne => ?_, by rw [hb]; exact h.dom, hk⟩

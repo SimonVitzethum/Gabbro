@@ -34,7 +34,7 @@ open Gabbro.Core.Ref Gabbro.Core.Axiomatic Gabbro.Core.Goal
 
 /-- Progress from every admissible start, on both machines. -/
 theorem goal_progressFree (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
-    (he : ∀ t, M.elaborate t = elaborateText t) :
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none) :
     ∀ p h, M.accepts p → M.rowsHold p h → h.cpuFaults = false →
       ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
       AdmissibleStart s →
@@ -50,14 +50,15 @@ theorem goal_progressFree (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
   ⟨h6, h7, goal_progressBFree M ha he p h hp hr hf t0 img ua0 h5⟩
 
 /-- Effects, flows and current answers, from the canonical start and from every free one. -/
-theorem goal_effects (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+theorem goal_effects (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
     (hs : M.siteOf = siteOfAddr) :
     ∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
       EffectsFaithful (M.step p h) (M.init p) (sitesOf p) (M.siteOf p)
         (deviceCtx p) ∧
       EffectsFaithfulB (M.execsB p h) (M.code p) h (M.decl p).outside (sitesOf p)
         (M.siteOf p) (deviceCtx p) ∧
-      FlowsKept (M.step p h) (M.code p) (M.decl p).level (M.decl p).channelLevel (M.init p) ∧
+      FlowsKept (M.step p h) (M.code p) h (M.decl p).level (M.decl p).channelLevel (M.init p) ∧
       FlowsKeptB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).level (M.decl p).channelLevel ∧
       AnswersCurrent (M.step p h) (M.code p) (M.init p) (M.decl p) ∧
         AnswersCurrentB (M.execsB p h) (M.code p) h (M.decl p) := fun p h hp hr hf hc =>
@@ -66,7 +67,7 @@ theorem goal_effects (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he :
     aAnswers M ha he p h hp hr, goal_answersB M ha he p h hp hr hf hc⟩
 
 theorem goal_effectsFree (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
-    (he : ∀ t, M.elaborate t = elaborateText t) (hs : M.siteOf = siteOfAddr) :
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none) (hs : M.siteOf = siteOfAddr) :
     ∀ p h, M.accepts p → M.rowsHold p h → h.faults = false → h.cpuFaults = false →
       ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat) (t0 : Ctx → TCtl) (img ua0 : Nat → Nat),
       AdmissibleStart s →
@@ -75,7 +76,7 @@ theorem goal_effectsFree (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
       EffectsFaithful (M.step p h) ⟨s, ctl, ua, []⟩ (sitesOf p) (M.siteOf p) (deviceCtx p) ∧
       EffectsFaithfulB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside (sitesOf p)
         (M.siteOf p) (deviceCtx p) ∧
-      FlowsKept (M.step p h) (M.code p) (M.decl p).level (M.decl p).channelLevel ⟨s, ctl, ua, []⟩ ∧
+      FlowsKept (M.step p h) (M.code p) h (M.decl p).level (M.decl p).channelLevel ⟨s, ctl, ua, []⟩ ∧
       FlowsKeptB (M.execsBFrom p h t0 img ua0) (M.code p) h (M.decl p).outside (M.decl p).level
         (M.decl p).channelLevel ∧
       AnswersCurrent (M.step p h) (M.code p) ⟨s, ctl, ua, []⟩ (M.decl p) ∧
@@ -87,7 +88,8 @@ theorem goal_effectsFree (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
     aAnswersFrom M ha he p h hp hr s ctl ua h2 h3 h4 h5, goal_answersBFrom M ha he p h hp hr hf hc t0 img ua0 h6⟩
 
 /-- The image of every accepted text realises it: machine S does what machine A does, and nothing else. -/
-theorem goal_realises (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+theorem goal_realises (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
     (hr : M.srules = srules) (ho : M.ownMemory = ownMemory) : ∀ t, M.accepts t → M.SRealises t := by
   intro t ht
   rw [ha] at ht
@@ -100,7 +102,8 @@ theorem goal_realises (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he 
     the stage. No theorem of the goal: the stage is too small for `NonVacuous` (no durable region, no device), whose
     place is a later stage. -/
 theorem legs_of (M : CodeModel)
-    (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t) (hsite : M.siteOf = siteOfAddr)
+    (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none) (hsite : M.siteOf = siteOfAddr)
     (hrules : M.srules = srules) (hown : M.ownMemory = ownMemory) (hlock : M.lockMemory = lockMemory)
     (hload : M.loadFree = canonicalLoaderFreeCtl) : GabbroLegs M := by
   have guaranteesA := aGuarantees M ha he
@@ -157,7 +160,7 @@ theorem stage_loadFree : stage.loadFree = canonicalLoaderFreeCtl := rfl
 
 /-- Every leg of the goal holds for the model of the stage. -/
 theorem stage_legs : GabbroLegs stage :=
-  legs_of stage (fun _ => rfl) (fun _ => rfl) stage_siteOf stage_srules stage_ownMemory stage_lockMemory
+  legs_of stage (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) stage_siteOf stage_srules stage_ownMemory stage_lockMemory
     stage_loadFree
 
 end Gabbro.Core.Lang.M0a

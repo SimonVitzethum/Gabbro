@@ -15,8 +15,13 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref Gabbro.Core.Goal
 
-/-- The rows the text selects hold, and the platform is one. -/
-def Selected (text : String) (hw : Hw) : Prop := (∀ i ∈ rowsOfText text, (catalogue i).holds hw) ∧ hw.PlatformOk
+/-- The rows the text selects hold, the platform is one, and it has no pool of sizes. -/
+def Selected (text : String) (hw : Hw) : Prop :=
+  (∀ i ∈ rowsOfText text, (catalogue i).holds hw) ∧ hw.PlatformOk ∧ hw.pool = none
+
+/-- The rows of the model hold, and the text declares no pool. -/
+theorem selected {M : CodeModel} (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none) {t : String} {h : Hw}
+    (hr : M.rowsHold t h) : Selected t h := ⟨hr.1, hr.2.1, hr.2.2.2.2.2.2.trans (he t).2⟩
 
 theorem confined_row {c : Nat} {hw : Hw} (h : (catalogue (32 * c)).holds hw) : hw.confined c = true := by
   rw [catalogue, Nat.mul_mod_right] at h
@@ -55,7 +60,7 @@ theorem Prog.Ok.calm (hp : p.Ok) (h : Selected p.text hw) : Calm (Decl.ofText p.
     zeroes := row 31 (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl rfl)))))))))))))
     confined := fun c hc => hp.confined h hc
     pages := by
-      obtain ⟨⟨k, _, hk⟩, _⟩ := h.2
+      obtain ⟨⟨k, _, hk⟩, _⟩ := h.2.1
       rw [hk]
       exact Nat.ne_of_gt (Nat.two_pow_pos k)
     main := by
@@ -64,7 +69,8 @@ theorem Prog.Ok.calm (hp : p.Ok) (h : Selected p.text hw) : Calm (Decl.ofText p.
       | true => exact absurd (hp.headed.outside hm).1 (Nat.not_succ_le_zero 0)
     random := hp.headed.random
     device := hp.headed.device
-    delivers := funext hp.headed.delivers }
+    delivers := funext hp.headed.delivers
+    pool := h.2.2 }
 
 /-- For every program there is hardware on which its rows hold. -/
 theorem Selected_erfuellbar (hp : p.Ok) : ∃ hw, Selected p.text hw := by
@@ -74,7 +80,7 @@ theorem Selected_erfuellbar (hp : p.Ok) : ∃ hw, Selected p.text hw := by
     fairBound := 1, iommuFlushOnRevoke := true, noSignals := true, noUndeclaredAccess := true, residentPrivate := true,
     deviceReadsQuiet := true,
     noPhysicalObservation := true, noRestore := true, zeroesFresh := true, stableHw := true, noPartialReset := true,
-    confined := fun _ => true }, fun i hi => ?_, h1⟩
+    confined := fun _ => true, pool := none }, fun i hi => ?_, h1, rfl⟩
   rcases List.mem_append.mp hi with hi | hi
   · obtain ⟨d, hd, hi⟩ := List.mem_flatMap.mp hi
     have hs := hp.headed d hd

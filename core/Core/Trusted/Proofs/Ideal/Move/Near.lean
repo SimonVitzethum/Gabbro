@@ -47,7 +47,7 @@ def stepOf : Option Step → Step
 /-- An instruction runs the same way in every state that agrees on the words it acts on, under some clock. -/
 theorem Exec.near {hw : Hw} {w : Nat → List (Ctx × Nat) → Nat} {s s' : State} {c : Ctx} {l l' : Ctl} {d : Nat}
     {tl : List (Ctx × Nat)} {i : Instr} {r : Option Step} (d' : Nat) (tl' : List (Ctx × Nat))
-    (h : Exec (hw.under w) s c l d tl i r l') (ha : Agree s s' (stepOf r)) :
+    (h : Exec (hw.under w) s c l d tl i r l') (ha : Agree s s' (stepOf r)) (hdd : min d 1 = min d' 1) :
     ∃ w' r', Exec (hw.under w') s' c l d' tl' i r' l' ∧ r.map Step.plain = r'.map Step.plain := by
   obtain ⟨hf, hw', hd, hfr⟩ := ha
   have onLoc : ∀ {via : Cap} {ev : Event} {auth : Option Msg} {dur : Nat},
@@ -94,26 +94,33 @@ theorem Exec.near {hw : Hw} {w : Nat → List (Ctx × Nat) → Nat} {s s' : Stat
   | jump t => exact ⟨w, _, .jump t, rfl⟩
   | branchTaken r t h1 => exact ⟨w, _, .branchTaken r t h1, rfl⟩
   | branchNext r t h1 => exact ⟨w, _, .branchNext r t h1, rfl⟩
-  | alloc k size label kind purpose layout exec base h1 h2 h3 h4 h5 h6 =>
-      cases hf; exact ⟨w, _, .alloc k size label kind purpose layout exec base h1 h2 h3 h4 h5 h6, rfl⟩
-  | allocS k st size label kind purpose layout exec base h1 h2 h3 h4 h5 h6 =>
-      cases hf; exact ⟨w, _, .allocS k st size label kind purpose layout exec base h1 h2 h3 h4 h5 h6, rfl⟩
-  | allocP k st pages label purpose base h1 h2 h3 h4 h5 h6 =>
-      cases hf; exact ⟨w, _, .allocP k st pages label purpose base h1 h2 h3 h4 h5 h6, rfl⟩
-  | allocFail k size label kind purpose layout exec =>
-      cases hf; exact ⟨w, _, .allocFail k size label kind purpose layout exec, rfl⟩
-  | allocSFail k st size label kind purpose layout exec =>
-      cases hf; exact ⟨w, _, .allocSFail k st size label kind purpose layout exec, rfl⟩
+  | alloc k size label kind purpose layout exec base h1 h2 h3 h4 h5 h6 h7 =>
+      cases hf; exact ⟨w, _, .alloc k size label kind purpose layout exec base h1 h2 h3 h4 h5 h6 h7, by rw
+          [Option.map_some, Option.map_some, Step.plain, Step.plain, hdd]⟩
+  | allocS k st size label kind purpose layout exec base h1 h2 h3 h4 h5 h6 h7 =>
+      cases hf; exact ⟨w, _, .allocS k st size label kind purpose layout exec base h1 h2 h3 h4 h5 h6 h7, by rw
+          [Option.map_some, Option.map_some, Step.plain, Step.plain, hdd]⟩
+  | allocP k st pages label purpose base h1 h2 h3 h4 h5 h6 h7 =>
+      cases hf; exact ⟨w, _, .allocP k st pages label purpose base h1 h2 h3 h4 h5 h6 h7, by rw [Option.map_some,
+          Option.map_some, Step.plain, Step.plain, hdd]⟩
+  | allocFail k size label kind purpose layout exec hno =>
+      cases hf; exact ⟨w, _, .allocFail k size label kind purpose layout exec hno, rfl⟩
+  | allocSFail k st size label kind purpose layout exec hno =>
+      cases hf; exact ⟨w, _, .allocSFail k st size label kind purpose layout exec hno, rfl⟩
   | allocPFail k st pages label purpose => cases hf; exact ⟨w, _, .allocPFail k st pages label purpose, rfl⟩
-  | allocFresh k size label kind purpose layout exec base content h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
+  | allocFresh k size label kind purpose layout exec base content h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 =>
       cases hf
-      exact ⟨w, _, .allocFresh k size label kind purpose layout exec base content h1 h2 h3 h4 h5 h6 h7 h8 h9, rfl⟩
-  | allocSFresh k st size label kind purpose layout exec base content h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
+      exact ⟨w, _, .allocFresh k size label kind purpose layout exec base content h1 h2 h3 h4 h5 h6 h7 h8 h9 h10, by rw
+          [Option.map_some, Option.map_some, Step.plain, Step.plain, hdd]⟩
+  | allocSFresh k st size label kind purpose layout exec base content h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 =>
       cases hf
-      exact ⟨w, _, .allocSFresh k st size label kind purpose layout exec base content h1 h2 h3 h4 h5 h6 h7 h8 h9, rfl⟩
-  | allocPFresh k st pages label purpose base content h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
+      exact ⟨w, _,
+        .allocSFresh k st size label kind purpose layout exec base content h1 h2 h3 h4 h5 h6 h7 h8 h9 h10, by rw
+            [Option.map_some, Option.map_some, Step.plain, Step.plain, hdd]⟩
+  | allocPFresh k st pages label purpose base content h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 =>
       cases hf
-      exact ⟨w, _, .allocPFresh k st pages label purpose base content h1 h2 h3 h4 h5 h6 h7 h8 h9, rfl⟩
+      exact ⟨w, _, .allocPFresh k st pages label purpose base content h1 h2 h3 h4 h5 h6 h7 h8 h9 h10, by rw
+          [Option.map_some, Option.map_some, Step.plain, Step.plain, hdd]⟩
   | free k => cases hf; exact ⟨w, _, .free k, rfl⟩
   | store k off v order ty width auth =>
       have h1 := hw' _ onLoc

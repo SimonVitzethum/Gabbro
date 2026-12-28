@@ -102,7 +102,8 @@ theorem answers_current (hp : p.Ok) (hs : Selected p.text hw) {E : Execution →
 
 section Goal
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
 include ha he
 
 /-- Current answers in B, from the canonical start. -/

@@ -1,5 +1,6 @@
 module
 
+import Core.Trusted.Proofs.Code
 public import Core.Lang.M0a.Proofs.Refuted.ListA3
 public import Core.Lang.M0a.Proofs.NonVacuous.Hard.Base
 public import Core.Lang.M0a.Proofs.Place.Words
@@ -21,7 +22,7 @@ variable {ds : List DeclLine} {ss : List Stmt}
 local macro "field" S:term : tactic =>
   `(tactic| (unfold CodeModel.decl Decl.ofText; dsimp only; rw [($S).lines]; rfl))
 
-theorem shaky_plain (p : String) (f : Bool) : PlainHw (shakyHw p f) := ⟨rfl, rfl, rfl⟩
+theorem shaky_plain (p : String) (f : Bool) : PlainHw (shakyHw p f) := ⟨rfl, rfl, rfl, rfl⟩
 
 /-- A header with every row. -/
 abbrev oneHead : List DeclLine := fullHead [.budget 0 0]
@@ -50,7 +51,8 @@ theorem openStore_met {D : List DeclLine} (hD : D = fullHead raceHead ∨ D = fa
       refine ⟨_, _, .cons ⟨_, S.act (shaky_plain _ f) rfl rfl rfl rfl (.const ..), rfl⟩ <|
         .cons ⟨_, S.act (shaky_plain _ f) rfl rfl rfl rfl
           (.allocS _ _ _ _ _ _ _ _ 8 Nat.one_pos
-            (fun _ h => absurd (show 1 % 512 = 0 from h) (by omega)) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun),
+            (fun _ h => absurd (show 1 % 512 = 0 from h) (by omega)) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun
+            (Hw.inPool_none rfl)),
           rfl⟩ <|
         .cons ⟨_, S.act (shaky_plain _ f) rfl rfl rfl rfl (.share ..), rfl⟩ <|
         .cons ⟨_, S.act (shaky_plain _ f) rfl rfl rfl rfl (.const ..), rfl⟩ <|

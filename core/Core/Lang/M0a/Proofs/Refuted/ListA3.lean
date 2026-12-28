@@ -1,5 +1,6 @@
 module
 
+import Core.Trusted.Proofs.Code
 public import Core.Lang.M0a.Proofs.Refuted.ListA2
 public import Core.Trusted.Proofs.Ref.Independent.Tools
 public import Core.Trusted.Proofs.Goal.Lengths
@@ -33,7 +34,8 @@ theorem brokenA_10 : BrokenA 10 :=
   brokenA raceHead (openText (.store (.num 0) (.num 3) (.num 3) .na 0 1 none)) false rfl fun S =>
     ⟨_, _, S.next (refHw_steady _ _) rfl rfl rfl rfl (.const ..) <|
       S.next (refHw_steady _ _) rfl rfl rfl rfl
-        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun) <|
+        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun
+          (Hw.inPool_none rfl)) <|
       S.next (refHw_steady _ _) rfl rfl rfl rfl (.share ..) <|
       .cons _ (.env (r := openStep)
         ⟨by unfold CodeModel.decl Decl.ofText; dsimp only; rw [S.lines]; rfl, fun _ => rfl,

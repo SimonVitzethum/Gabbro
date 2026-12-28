@@ -99,7 +99,7 @@ theorem allPublicAt_of {u₀ : CSys} {ℓ : Nat} (hf : u₀.ref.forced = []) (hc
 
 end
 
-variable (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t)
+variable (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
 
 section
 variable {p : String} {h : Hw} (hp : Ordered p) (hh : M.rowsHold p h)
@@ -191,11 +191,11 @@ theorem Starts.secret {q : Prog} (hq : q.Ok) {h : Hw} (hh : M.rowsHold q.text h)
       ProbNoninterferent (M.code q.text) (M.decl q.text) h.simulated u ℓ obs := by
   have ho : Ordered q.text := ⟨q, hq, rfl⟩
   have hc : M.code q.text = elaborateText q.text := by
-    rw [CodeModel.code, hq.headed.devices, he]
+    rw [CodeModel.code, hq.headed.devices, (he _).1]
     rfl
   refine ⟨secureA_of M he ho hh, probA_of M he ho hh hf (funext st.cells) fun {es v} hr => ?_⟩
   rw [CodeModel.step, hc] at hr
-  exact (st.guarantees hq ⟨hh.1, hh.2.1⟩ hr).2.1.memorySafe
+  exact (st.guarantees hq (selected he hh) hr).2.1.memorySafe
 
 section executions
 
@@ -210,7 +210,7 @@ theorem Ordered.secretB : M.Secure p h ℓ (M.execsB p) ∧
   have hs := execsB_simulated_eq (M := M) (p := p) (model_reveals M ho hh)
   have once : ∀ x, M.execsB p h.simulated x → x.SpawnsOnce := fun x hx => by
     obtain ⟨q, hq, rfl⟩ := ho
-    exact (hq.ranInit M he hh (hs ▸ hx)).spawnsOnce hq ⟨hh.1, hh.2.1⟩
+    exact (hq.ranInit M he hh (hs ▸ hx)).spawnsOnce hq (selected he hh)
   exact ⟨secureB_of M he ho hh hs (fun x hx => hx.1) fun x hx i c m hm => ((hx.2.2.1 i c m hm).1).trans (hl _),
     probB_of M he ho hh (fun x hx => hx.1) (fun x hx => hx.2.1) once
       fun x hx i c m hm => ((hx.2.2.1 i c m hm).1).trans (hl _)⟩
@@ -224,7 +224,7 @@ theorem Ordered.secretBFrom {t0 : Ctx → TCtl} {img ua0 : Nat → Nat} :
   have hs := execsBFrom_simulated_eq (M := M) (p := p) (t0 := t0) (img := img) (ua0 := ua0) (model_reveals M ho hh)
   have once : ∀ x, M.execsBFrom p h.simulated t0 img ua0 x → x.SpawnsOnce := fun x hx => by
     obtain ⟨q, hq, rfl⟩ := ho
-    exact (hq.ranFrom M he hh (hs ▸ hx)).spawnsOnce hq ⟨hh.1, hh.2.1⟩
+    exact (hq.ranFrom M he hh (hs ▸ hx)).spawnsOnce hq (selected he hh)
   exact ⟨secureB_of M he ho hh (E := fun h => M.execsBFrom p h t0 img ua0) hs (fun x hx => hx.1)
       fun x hx i c m hm => ((hx.2.2.2.1 i c m hm).1).trans (hl _),
     probB_of M he ho hh (fun x hx => hx.1) (fun x hx => hx.2.1) once

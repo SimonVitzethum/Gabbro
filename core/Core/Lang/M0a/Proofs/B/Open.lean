@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Axiomatic.Thread
 public import Core.Lang.M0a.Proofs.Front.Fed
 public import Core.Trusted.Proofs.Solo.Duty
 public import Core.Lang.M0a.Proofs.B.Step
@@ -190,7 +191,8 @@ theorem Open.quiet (hc : code.WritesFirst) (R : ∀ i c m, x.event i = some (.re
 /-- An instruction of a team with an event leaves only public data in the control, where the shape of the memory, its
     words and the cells it uses are public. -/
 theorem Open.acts (hc : code.WritesFirst) (O : Open code t D K) {dur : Instr → Nat} {c : Ctx} {ins : Instr} {e : Ev}
-    {u : TCtl} (hz : hw.zeroesFresh = true) (h1 : code.instr t.pc = some ins) (hi : TeamForm ins)
+    {u : TCtl} (hz : hw.zeroesFresh = true) (hpool : hw.pool = none)
+    (h1 : code.instr t.pc = some ins) (hi : TeamForm ins)
     (h : Emits x hw dur c n (t.atJoin code.joinAt) ins e u) (hs : x.shapeAt n = 0) (hl : ∀ l, x.wordLabel n l 0 = 0)
     (hd : ∀ h ev a d lb, e = .access h ev a d → x.CellLabel n h lb → lb = 0) : Open.After code ins u D K := by
   have O := O.join
@@ -207,14 +209,14 @@ theorem Open.acts (hc : code.WritesFirst) (O : Open code t D K) {dur : Instr →
     · show (if q = st then _ else _) = 0 ∨ (if q = st then _ else _) = _ ∧ q ∉ [st]
       split
       · refine .inl ?_
-        rw [O.zero, h0, hs]
+        rw [O.zero, h0, Execution.roomAt_none hpool, hs]
         rfl
       · rename_i hq
         exact .inr ⟨rfl, fun h => hq (List.mem_singleton.mp h)⟩
     · show (if q = k then _ else _) = 0 ∨ (if q = k then _ else _) = _ ∧ q ∉ [k]
       split
       · refine .inl ?_
-        rw [O.zero, h0, hs]
+        rw [O.zero, h0, Execution.roomAt_none hpool, hs]
         rfl
       · rename_i hq
         exact .inr ⟨rfl, fun h => hq (List.mem_singleton.mp h)⟩
@@ -252,7 +254,8 @@ theorem Open.ran (hp : p.Lone) (R : ∀ i c m, x.event i = some (.recv c m) → 
   exact ⟨_, _, (O.silent hp R h1 h2).same rfl rfl rfl rfl rfl rfl⟩
 
 /-- An instruction with an event. -/
-theorem Open.emit (hp : p.Lone) (S : Solo x hw) (O : Open (elaborateText p.text) t D K) {dur : Instr → Nat}
+theorem Open.emit (hp : p.Lone) (hpool : hw.pool = none) (S : Solo x hw)
+    (O : Open (elaborateText p.text) t D K) {dur : Instr → Nat}
     {ins : Instr}
     {e : Ev} {u : TCtl} (he : x.event n = some e) (h1 : (elaborateText p.text).instr t.pc = some ins)
     (h : Emits x hw dur 0 n (t.atJoin (elaborateText p.text).joinAt) ins e u) (hd : Deed p x z n e) (ht : x.Tidy n)
@@ -291,14 +294,14 @@ theorem Open.emit (hp : p.Lone) (S : Solo x hw) (O : Open (elaborateText p.text)
     · show (if q = st then _ else _) = 0 ∨ (if q = st then _ else _) = _ ∧ q ∉ [st]
       split
       · refine .inl ?_
-        rw [O.zero, h0, hs]
+        rw [O.zero, h0, Execution.roomAt_none hpool, hs]
         rfl
       · rename_i hq
         exact .inr ⟨rfl, fun h => hq (List.mem_singleton.mp h)⟩
     · show (if q = k then _ else _) = 0 ∨ (if q = k then _ else _) = _ ∧ q ∉ [k]
       split
       · refine .inl ?_
-        rw [O.zero, h0, hs]
+        rw [O.zero, h0, Execution.roomAt_none hpool, hs]
         rfl
       · rename_i hq
         exact .inr ⟨rfl, fun h => hq (List.mem_singleton.mp h)⟩

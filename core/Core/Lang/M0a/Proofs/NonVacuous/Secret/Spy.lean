@@ -1,5 +1,6 @@
 module
 
+import Core.Trusted.Proofs.Code
 public import Core.Lang.M0a.Proofs.NonVacuous.Secret.Leak
 public import Core.Lang.M0a.Proofs.Refuted.ListB4
 public import Core.Trusted.Proofs.Code.Faithful
@@ -35,6 +36,7 @@ structure SpyHw (h : Hw) : Prop where
   touch : ∀ w i t, (∀ o r a b, i ≠ .arith o r a b) → h.touch w i t = 0
   page : h.pageWords = 512
   shut : Shut h
+  pool : h.pool = none
 
 variable {ds : List DeclLine} {ss : List Stmt} {h : Hw}
 
@@ -117,7 +119,7 @@ theorem spied (S : Solo spyHead spyText) (hh : SpyHw h) : ∃ es u, ∀ tl, AtMo
     ⟨es, u, fun tl ht => h3 tl ht h2⟩
   refine ⟨_, _, S.spies hh rfl rfl rfl rfl (.const ..) (stepMild rfl) nofun <|
       S.spies hh rfl rfl rfl rfl
-        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => Nat.zero_mod _) nofun nofun
+        (.allocS_none hh.pool _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => Nat.zero_mod _) nofun nofun
           (Nat.le_of_ble_eq_true rfl) nofun)
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) nofun <|
       S.spies hh rfl rfl rfl rfl (.share ..)

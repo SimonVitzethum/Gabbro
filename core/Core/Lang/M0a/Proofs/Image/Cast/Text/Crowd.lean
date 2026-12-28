@@ -296,8 +296,8 @@ theorem Prog.Ok.crowded (M : CodeModel) (hr : M.srules = srules) (ho : M.ownMemo
     exact hp.ctxOf_first hc
   have run := fun (tr : S.STrace) s hrun hout => ByA.Kept.run (tr := tr) (s' := s) (Prog.Ok.cast hp hc M hr ho hos hh)
     (entry_main hp) (firm_crew hp hc M hr ho hos hh) hrun hout (fun n args r => (hos.mapsAgree n args r).trans (by rw
-      [hio])) (fun n args => (hos.unmapsAgree n args).trans (by rw [hio])) hos.disjointMaps (hp.rig ⟨h1.1, h1.2.1⟩)
-    hp.once (ByA.far_places hp.regs_short) h9 hp.cast_fits h5 hx (Prog.Ok.stage hp ⟨h1.1, h1.2.1⟩ fun _ => 0)
+      [hio])) (fun n args => (hos.unmapsAgree n args).trans (by rw [hio])) hos.disjointMaps (hp.rig h1.1)
+    hp.once (ByA.far_places hp.regs_short) h9 hp.cast_fits h5 hx (Prog.Ok.stage hp h1.1 fun _ => 0)
   obtain ⟨γ, B, K, _, ht⟩ := run tr s hrun hout
   obtain ⟨_, X, L, σ, es, a, N, _⟩ := K.met
   refine ⟨ht, wide_simage M hr _, fun a i => dry_simage M hr _, ⟨emitted CEv.emit es, fun c => ?_, N.since.sound⟩,

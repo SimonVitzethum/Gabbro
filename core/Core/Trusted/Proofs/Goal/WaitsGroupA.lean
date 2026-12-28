@@ -83,6 +83,7 @@ theorem waitModelOf_witness_hw {ins : Nat → Instr} (hins : ∀ pc, ins pc = .t
     h.dmaCoherent = true ∧ h.hash = hw.hash ∧ h.mac = hw.mac ∧ h.keyOf = hw.keyOf ∧ h.crashes = hw.crashes := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
+    pool := none,
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, clock := fun _ _ => 0,
     storeBypass := false,
@@ -129,7 +130,7 @@ theorem waitModelOf_witness_hw {ins : Nat → Instr} (hins : ∀ pc, ins pc = .t
     rw [hrowsS] at hi
     simp only [List.mem_cons, List.mem_singleton, List.not_mem_nil, or_false] at hi
     rcases hi with rfl | rfl <;> exact absurd hm (by decide)
-  refine ⟨⟨fun i hi => ?_, hplat, hblindEq, hlevEq, hrevEq, rfl⟩, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl,
+  refine ⟨⟨fun i hi => ?_, hplat, hblindEq, hlevEq, hrevEq, rfl, rfl⟩, ⟨h, ?_, hplat, rfl, rfl, rfl, rfl, rfl,
       (contractOf_page p).symm, ?_, ?_, ?_,
     fun i => by show i % 2 ^ 32 < 2 ^ 32; exact Nat.mod_lt i (by omega), ?_,
     fun _ => ⟨rfl, rfl⟩, fun _ => rfl, fun _ => rfl, fun _ => ⟨rfl, rfl⟩, fun _ => ⟨rfl, rfl, rfl, rfl⟩, (fun _ => rfl),

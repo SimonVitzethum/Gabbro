@@ -24,7 +24,7 @@ local macro "field" S:term : tactic =>
 noncomputable abbrev unruledHw (p : String) : Hw := { shakyHw p false with noUndeclaredAccess := false }
 
 theorem Unrowed.loose (P : Unrowed ds ss) : stage.rowsHold (refText ds ss) (unruledHw (refText ds ss)) := by
-  refine ⟨fun i hi => ?_, ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl⟩
+  refine ⟨fun i hi => ?_, ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl, rfl⟩
   have hi : i ∈ rowsOfText (refText ds ss) := hi
   rw [P.rows] at hi
   rcases List.mem_cons.mp hi with rfl | hi

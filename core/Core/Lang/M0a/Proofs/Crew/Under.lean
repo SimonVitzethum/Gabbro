@@ -61,7 +61,7 @@ theorem Rig.Ok.lockedWord (hx : ExecutionOfFrom code hw decl.outside decl.device
     (ha : x.Alone decl.outside) (hm : x.Heeds decl) (hp : Pages decl hw) (hpl : Placed x l w u₀ j) {h : Handle}
     {e : Ref.Event} {a : Option Nat} {d : Nat} (hj : x.event j = some (.access h e a d)) (hl : e.loc = w) :
     LockedWord x l w u₀ j := by
-  have S := hx.several hd hc ha hm hG.calm.zeroes hp hG.safeOnA hG.noRaceOnA
+  have S := hx.several hd hc ha hm hG.calm.zeroes hG.calm.pool hp hG.safeOnA hG.noRaceOnA
   obtain ⟨_, _, _, _, _, _, H', -⟩ := hx.beside S h0 (Nat.le_refl _)
   obtain ⟨k, R, u, run, ix, L, H, h1, h2⟩ := hx.upTo S h0 hj rfl
   obtain ⟨es, h3, h4, rfl⟩ := H.reached.by_
@@ -80,7 +80,7 @@ theorem Rig.Ok.lock_shows (hx : ExecutionOfFrom code hw decl.outside decl.device
     UnderLock x l j ∧ ∃ m, e.rf = some m ∧ x.Updates m w ∧ UnderLock x l m ∧ Hb x m j ∧ LeavesB x m w e.value ∧
       ∀ u, x.Updates u w → u = m ∨ Hb x u m ∨ Hb x j u := by
   have K := hG.lockedWord hx h0 hd hc ha hm hp hpl hj hl
-  have S := hx.several hd hc ha hm hG.calm.zeroes hp hG.safeOnA hG.noRaceOnA
+  have S := hx.several hd hc ha hm hG.calm.zeroes hG.calm.pool hp hG.safeOnA hG.noRaceOnA
   exact ⟨K.reads, K.shows S.wf S.rt hj hl hk (S.plain _ _ hj).2.2.2.1 hpl.up⟩
 
 end

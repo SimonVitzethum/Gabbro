@@ -1,5 +1,6 @@
 module
 
+import Core.Trusted.Proofs.Code
 public import Core.Lang.M0a.Proofs.Refuted.ListB
 public import Core.Trusted.Proofs.Ref.TakeoverRules
 
@@ -67,13 +68,21 @@ theorem brokenB_19 : BrokenB 19 :=
   brokenB [.memLimit 0 0] growText false rfl fun S =>
     ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl
-        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
+        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun
+          (Hw.inPool_none rfl))
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) (.done _), rfl,
       fun h => by
         have h1 := h 2 0 0 (by field S) [2] (List.nodup_singleton 2) fun a ha => by
           rcases List.mem_singleton.mp ha with rfl
           exact ⟨_, _, _, _, _, _, _, _, _, _, .inl rfl, domainZero rfl _ _, .inr rfl, noCrash rfl⟩
         exact Nat.not_succ_le_zero _ h1⟩
+
+/-- A label with the compartment of level one does not flow to level zero. -/
+theorem one_above {a b c : Nat} (h : Flows (joinLabel (joinLabel (joinLabel 1 a) b) c) 0) : False := by
+  have h1 := congrArg (Nat.testBit · 0) h
+  simp only [joinLabel, Nat.testBit_and, Nat.testBit_or, Nat.zero_testBit, Bool.and_false] at h1
+  rw [show Nat.testBit 1 0 = true from rfl, Bool.true_or, Bool.true_or, Bool.true_or] at h1
+  cases h1
 
 /-- A clock of level one stored into a cell of level zero. -/
 def spillText : List Stmt := [.const (.num 1) 1, .allocS (.num 0) (.num 2) (.num 1) 0 0 0 false, .clock (.num 3),
@@ -86,7 +95,8 @@ theorem spill_breaks {h : Hw} (hh : PlainHw h) (hl : h.domLevel 0 = 1) (S : Solo
       ¬ (stage.BList (refText (fullHead [.level 0 1]) spillText) h (readOf (fullHead [.level 0 1]) es)).getD 20 True :=
   ⟨_, _, S.goes hh rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
     S.goes hh rfl rfl rfl rfl
-      (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
+      (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun
+          (Hw.inPool_none hh.pool))
       (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
     S.goes hh rfl rfl rfl rfl (.clock _ _ rfl) (stepMild rfl) <|
     S.goes hh rfl rfl rfl rfl (.store ..)
@@ -94,9 +104,9 @@ theorem spill_breaks {h : Hw} (hh : PlainHw h) (hl : h.domLevel 0 = 1) (S : Solo
         (Nat.two_pow_pos 64) rfl rfl rfl rfl nofun)) (.done _), rfl, fun h1 => by
       have h1 := h1.1 8 _ _ _ _ rfl rfl 0
         (.inl ⟨2, 1, 0, .data, 0, .live, by omega, .inl ⟨_, _, _, _, rfl⟩, rfl, nofun⟩)
-      have h1 : Flows (joinLabel (joinLabel (joinLabel (h.domLevel 0) 0) 0) (joinLabel 0 0)) 0 := h1
+      have h1 : Flows (joinLabel (joinLabel (joinLabel (h.domLevel 0) _) _) _) 0 := h1
       rw [hl] at h1
-      exact Nat.ne_of_beq_eq_false rfl h1⟩
+      exact one_above h1⟩
 
 theorem brokenB_20 : BrokenB 20 :=
   brokenB [.level 0 1] spillText false rfl fun S => spill_breaks (refHw_steady _ _) (S.level false) S
@@ -110,7 +120,8 @@ theorem brokenB_13 : BrokenB 13 :=
   brokenB [.budget 0 0] leaveText false rfl fun S =>
     ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl
-        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
+        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun
+          (Hw.inPool_none rfl))
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl (.store ..)
         (stepKept (kept_access (.head _) rfl rfl rfl rfl nofun rfl (Nat.le_refl _) rfl Nat.one_pos (Nat.le_refl _)
@@ -134,7 +145,8 @@ theorem brokenB_39 : BrokenB 39 :=
   brokenB [.budget 0 0] deviceText false rfl fun S =>
     ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl
-        (.allocP _ _ _ _ _ 0 Nat.one_pos rfl nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
+        (.allocP _ _ _ _ _ 0 Nat.one_pos rfl nofun nofun (Nat.le_of_ble_eq_true rfl) nofun
+          (Hw.offPool_none rfl))
         (stepKept (kept_alloc (fun _ => rfl) (Nat.succ_pos _) (Nat.le_of_ble_eq_true rfl) rfl (rawLayout_ok _))) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl (.rmw _ _ _ _ _ _ _ _ _ rfl)
         (stepKept (kept_access (.head _) rfl rfl rfl rfl nofun rfl (Nat.le_refl _) rfl (Nat.succ_pos _)
@@ -151,7 +163,8 @@ theorem brokenB_25_of {n : Nat} (hn : ¬ TagPurpose n) (ht : testText [.budget 0
   brokenB [.budget 0 0] (sealText n) false ht fun S =>
     ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl
-        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
+        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun
+          (Hw.inPool_none rfl))
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl (.mac ..)
         (stepKept ⟨⟨⟨.head _, _, rfl, rfl, rfl⟩, nofun⟩, trivial,

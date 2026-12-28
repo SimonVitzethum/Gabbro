@@ -83,7 +83,7 @@ theorem prog_explained {p : Prog} (hp : p.Lone) {os : S.Os} {hw : S.SHw} {tr : S
     exact .nil
 
 /-- The first part of `SRealises`: S only does what A does, and asks only what A asks. -/
-theorem realises_back (he : ∀ t, M.elaborate t = elaborateText t) {p : Prog} (hp : p.Lone) :
+theorem realises_back (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none) {p : Prog} (hp : p.Lone) :
     ∀ os hw tr s, S.OsOk (M.scontract p.text) os → M.hwOkS p.text hw →
       S.SRun (M.simage p.text) os hw (S.SState.start os) tr s →
       S.OutsideKeeps tr (M.simage p.text) hw hw.confined → S.InEnvelope (M.simage p.text) tr →
@@ -96,18 +96,18 @@ theorem realises_back (he : ∀ t, M.elaborate t = elaborateText t) {p : Prog} (
         M.Matches p.text tr s (M.initOn p.text (S.SState.start os)) es u := by
   intro os hw tr s hos hh hrun hout _
   have hcode : M.code p.text = elaborateText p.text := by
-    rw [CodeModel.code, hp.headed.devices, he]
+    rw [CodeModel.code, hp.headed.devices, (he _).1]
     rfl
   refine ⟨fun _ _ _ _ _ c _ _ _ => no_device M hp c, ?_⟩
   have H := prog_host M hr ho hp hos hh
   obtain ⟨h, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := hardware M hp hh H.faults H.cpuFaults
   obtain ⟨es, u, h10, h11⟩ := prog_explained M hr ho hp
-    (w := fun l => S.read64 (S.SState.start os).durable (8 * l)) hos hh hrun hout ⟨h1.1, h1.2.1⟩ h9 h5
+    (w := fun l => S.read64 (S.SState.start os).durable (8 * l)) hos hh hrun hout h1.1 h9 h5
   have h0 : M.initOn p.text (S.SState.start os) = startA (elaborateText p.text) (domainsOfText p.text)
       fun l => S.read64 (S.SState.start os).durable (8 * l) := by
     rw [CodeModel.initOn, CodeModel.initFrom, CodeModel.init, hcode, hp.headed.durable]
     rfl
-  refine ⟨h, es, u, h1, h2, h3, h4, h5, h6, h7, h8, ?_, ?_⟩
+  refine ⟨h, es, u, h1.2 (he _).2, h2, h3, h4, h5, h6, h7, h8, ?_, ?_⟩
   · rw [h0, CodeModel.step, hcode]
     exact h10
   · rw [h0]

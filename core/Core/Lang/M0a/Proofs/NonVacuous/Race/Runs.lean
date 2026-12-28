@@ -1,5 +1,6 @@
 module
 
+import Core.Trusted.Proofs.Code
 public import Core.Lang.M0a.Proofs.NonVacuous.Race.Twin
 
 /-
@@ -47,12 +48,14 @@ theorem go_alloc (r : ReadyAt u c 28) (hk : KeptTwin u (allocS u c))
     TestRun twinHead twinText twinHw u (some (didByEv u c (some (allocS u c)) false) :: es) v :=
   S.goesBy (fullHw_plain _) c r.1 r.2.1 r.2.2.1 r.2.2.2.1 (by rw [r.2.2.2.2]; rfl)
     (.allocS _ _ _ _ _ _ _ _ 0 h1 (fun _ _ => Nat.zero_mod _) (fun b cell hb => by rw [h2] at hb; cases hb)
-      (fun cell hb => by rw [h2] at hb; cases hb) h3 (fun b n hb => by rw [h4] at hb; cases hb)) (stepKept hk) h
+      (fun cell hb => by rw [h2] at hb; cases hb) h3 (fun b n hb => by rw [h4] at hb; cases hb)
+      (Hw.inPool_none rfl)) (stepKept hk) h
 
 theorem go_allocFail (r : ReadyAt u c 28) (hk : KeptTwin u (allocFailS u c))
     (h : TestRun twinHead twinText twinHw (allocFailU u c) es v) :
     TestRun twinHead twinText twinHw u (some (didByEv u c (some (allocFailS u c)) false) :: es) v :=
-  S.goesBy (fullHw_plain _) c r.1 r.2.1 r.2.2.1 r.2.2.2.1 (by rw [r.2.2.2.2]; rfl) (.allocSFail ..) (stepKept hk) h
+  S.goesBy (fullHw_plain _) c r.1 r.2.1 r.2.2.1 r.2.2.2.1 (by rw [r.2.2.2.2]; rfl) 
+    (.allocSFail _ _ _ _ _ _ _ _ (Hw.refuses_none rfl)) (stepKept hk) h
 
 theorem run_pick (r : ReadyAt u c 29)
     (h : TestRun twinHead twinText twinHw (pickU u c) es v) :

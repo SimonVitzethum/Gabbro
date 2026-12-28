@@ -39,7 +39,8 @@ theorem path_books {M : Impl} (f : M.State → Option M.Label → Nat → Bool) 
 /-- For every run of A whose units are whole, a write-back and a fault counted as acts on their word, there is a run of
     A in which every unit stands in one piece: with the same visible steps in the same order, the same steps of every
     context in the same order, and the same end state but for time. -/
-theorem implOf_contiguous {u v : CSys} {tr : List (CSys × Option (CEv × Bool))}
+theorem implOf_contiguous (hpos : ∀ ins w v, 0 < hw.dur ins w v)
+    {u v : CSys} {tr : List (CSys × Option (CEv × Bool))}
     (hp : Path (implAny code decl hw) u tr v) (hw' : WholeUnits (implOpen code decl hw) tr) (ho : ∀ x ∈ tr, Stays x) :
     ∃ tr' v', Path (implAny code decl hw) u tr' v' ∧ SameButTime v v' ∧
       Contiguous (implOpen code decl hw) tr'.reverse ∧
@@ -47,7 +48,7 @@ theorem implOf_contiguous {u v : CSys} {tr : List (CSys × Option (CEv × Bool))
         (tr'.filter fun x => (implOf code decl hw).visible x.2) ∧
       ∀ c, List.Forall₂ (SameStep code decl hw) (tr.filter fun x => (implOf code decl hw).actor x.2 == some c)
         (tr'.filter fun x => (implOf code decl hw).actor x.2 == some c) := by
-  obtain ⟨tr', v', h1, h2⟩ := whole_run (implOpen_movable code decl hw) implOpen_tame (path_books _ _ hp) hw' ho
+  obtain ⟨tr', v', h1, h2⟩ := whole_run (implOpen_movable code decl hw hpos) implOpen_tame (path_books _ _ hp) hw' ho
   exact ⟨tr', v', path_books (M := implOpen code decl hw) (implAny code decl hw).touches (implAny code decl
       hw).completes h1, h2⟩
 
@@ -150,7 +151,8 @@ theorem whole_open {u v : CSys} {tr : List (CSys × Option (CEv × Bool))} (hp :
 
 /-- What whole units mean on A: a run in which no word faults and no hidden write of an open unit is written back is,
     but for time, one in which every unit stands in one piece. -/
-theorem implOf_contiguous_quiet {u v : CSys} {tr : List (CSys × Option (CEv × Bool))}
+theorem implOf_contiguous_quiet (hpos : ∀ ins w v, 0 < hw.dur ins w v)
+    {u v : CSys} {tr : List (CSys × Option (CEv × Bool))}
     (hp : Path (implOf code decl hw) u tr v) (hw' : WholeUnits (implOf code decl hw) tr) (ho : ∀ x ∈ tr, Stays x)
     (hb : ImagesWhole code decl hw tr) (hq : ∀ x ∈ tr, ∀ l v b, x.2 ≠ some (.env (.fault l v), b)) :
     ∃ tr' v', Path (implAny code decl hw) u tr' v' ∧ SameButTime v v' ∧
@@ -159,7 +161,7 @@ theorem implOf_contiguous_quiet {u v : CSys} {tr : List (CSys × Option (CEv × 
         (tr'.filter fun x => (implOf code decl hw).visible x.2) ∧
       ∀ c, List.Forall₂ (SameStep code decl hw) (tr.filter fun x => (implOf code decl hw).actor x.2 == some c)
         (tr'.filter fun x => (implOf code decl hw).actor x.2 == some c) :=
-  implOf_contiguous (path_any hp) (whole_open hp hw' hb hq) ho
+  implOf_contiguous hpos (path_any hp) (whole_open hp hw' hb hq) ho
 
 /-- A step that `MemorySafe` accepts and that starts no running context stays inside its cell. -/
 theorem inside_of_safe {s : State} {r : Step} (h : memorySafeAt s r)

@@ -120,7 +120,7 @@ theorem Code.WritesFirst.read_written (h : code.WritesFirst) (hr : SoundRegs hw)
 /-- Right after a crash a context reads no register: neither an address, a branch or a question, nor arithmetic that
     would mask what the crash left. -/
 theorem FlowsKept.reads_none_after_crash {level chan : Nat → Nat}
-    (h : FlowsKept (CStep code decl hw) code level chan u₀)
+    (h : FlowsKept (CStep code decl hw) code hw level chan u₀)
     (hr : SoundRegs hw) (htr : Trace (CStep code decl hw) u₀ tr) {k : Nat}
     (hk : (tr[k]?).map Prod.fst = some (some (.env .crash)) ∨ (tr[k]?).map Prod.fst = some (some (.env .crashWarm)))
     {c : Ctx} {i : Instr} (hi : code.instr ((preState u₀ tr (k + 1)).ctl c).pc = some i) :

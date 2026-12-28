@@ -63,7 +63,8 @@ theorem accepts_confined {t : String} (h : accepts t = true) {c : Nat} (hc : (De
 
 section model
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
 
 include ha he
 
@@ -72,7 +73,7 @@ theorem model_instr {t : String} (h : M.accepts t = true) {pc : Nat} {i : Instr}
   rw [ha] at h
   obtain ⟨p, hp, rfl⟩ := accepts_program h
   refine (Prog.heldForm (p := p) (pc := pc) ?_).team
-  rw [CodeModel.code, hp.headed.devices, he] at hi
+  rw [CodeModel.code, hp.headed.devices, (he _).1] at hi
   exact hi
 
 /-- The conjuncts of the goal about the declarations and the rows of accepted texts, in the order of the goal. -/

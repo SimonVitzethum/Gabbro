@@ -55,13 +55,14 @@ include ho
 
 /-- **The image of a program that starts contexts realises it**: machine S does what machine A does, and nothing else;
     no plain store is marked atomic; and no thread stands still for ever. -/
-theorem crew_srealises (he : ∀ t, M.elaborate t = elaborateText t) (hp : p.Ok) (hc : p.code.alone = false) :
+theorem crew_srealises (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
+    (hp : p.Ok) (hc : p.code.alone = false) :
     M.SRealises p.text := by
   refine ⟨crew_realises M hr ho he hp hc, ?_, fun _ _ _ _ _ _ _ _ _ _ _ rip _ _ _ _ => no_atomic M hr p.text rip,
     fun _ _ _ _ _ _ _ h => (Prog.Ok.crew_never_still M hr ho hp hc h).elim⟩
   intro w h es u _ hrows hrun _ hask hg hs _ hw hh _ _ _ hcr _ _ _
   have hcode : M.code p.text = elaborateText p.text := by
-    rw [CodeModel.code, hp.headed.devices, he]
+    rw [CodeModel.code, hp.headed.devices, (he _).1]
     rfl
   have h0 : ∀ w, M.initFrom p.text w = startA (elaborateText p.text) (domainsOfText p.text) w := fun w => by
     rw [CodeModel.initFrom, CodeModel.init, hcode, hp.headed.durable]
@@ -69,7 +70,7 @@ theorem crew_srealises (he : ∀ t, M.elaborate t = elaborateText t) (hp : p.Ok)
   have h1 := asked_of hask
   rw [h0, CodeModel.step, hcode] at hrun
   rw [h0, hcode] at h1
-  obtain ⟨os, tr, s, hos, h2⟩ := Prog.Ok.crew_forth M hr ho hp hc ⟨hrows.1, hrows.2.1⟩ hrun h1 hg hs hh hcr
+  obtain ⟨os, tr, s, hos, h2⟩ := Prog.Ok.crew_forth M hr ho hp hc (selected he hrows) hrun h1 hg hs hh hcr
   refine ⟨os, tr, s, hos, ?_, ?_⟩
   · rw [CodeModel.initOn, h0, h0]
     exact startA_eq ..

@@ -57,8 +57,8 @@ theorem outsideAct (K : Exchanged x y f m o c) (hr : ReadsFromReal x) {hw : Hw} 
   dsimp only at hp hm
   rcases H with ⟨msg, h⟩ | ⟨h, ev, h1, h2, h3, h4, hp0, hb0, h5, h6, hv, h7⟩ |
     ⟨h, ev, h1, h2, h3, h4, h5, hp0, hb0, h7⟩ | h | h |
-    ⟨b, s, g, ow, l, kd, pu, h0, h1, h2, h3, h4, h5, h6, h7, h8⟩ | 
-    ⟨b, s, g, ow, l, kd, pu, ct, h0, h1, h2, h3, h4, hv, h5, h6, h7, h8,
+    ⟨b, s, g, ow, l, kd, pu, h0, h1, h2, ho, h3, h4, h5, h6, h7, h8⟩ | 
+    ⟨b, s, g, ow, l, kd, pu, ct, h0, h1, h2, h3, ho, h4, hv, h5, h6, h7, h8,
         h9, h10⟩ |
     ⟨b, h, shp, h1, h2, h3, h4, h5, h6⟩ | ⟨b, h, shp, h1, h2, h3, h4, h5, h6⟩ | ⟨c', hs, shp, h1, h2, h3, h4, h5⟩ |
     ⟨l, g, h⟩ | ⟨b, h⟩
@@ -81,12 +81,13 @@ theorem outsideAct (K : Exchanged x y f m o c) (hr : ReadsFromReal x) {hw : Hw} 
   · cases h; exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
   · cases h; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))
   · cases h1
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, s, g, ow, l, kd, pu, h0, rfl, ?_, h3, h4, h5, h6, ?_,
+    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, s, g, ow, l, kd, pu, h0, rfl, ?_, ho, h3, h4, h5, h6, ?_,
         h8⟩)))))
     · rw [L.dur]; exact h2
     · show g = ((y.cellsAt (f i) b).elim 0 fun c => c.2.1 + 1); rw [L.cells hm]; exact h7
   · cases h1
-    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, s, g, ow, l, kd, pu, ct, h0, rfl, h2, h3, ?_, hv,
+    refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨b, s, g, ow, l, kd, pu, ct, h0, rfl, h2, h3, ho, ?_,
+        hv,
         h5, h6, h7,
       h8, ?_, h10⟩))))))
     · rw [L.dur]; exact h4

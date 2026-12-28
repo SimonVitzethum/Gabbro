@@ -66,7 +66,7 @@ theorem Prog.entry_some (p : Prog) (c : Ctx) : (elaborateText p.text).instr ((el
 
 /-- The conjunct `EntryBound` of the goal, where the entry lines are the starts of forms of the image. -/
 theorem goal_entryBound (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
-    (he : ∀ t, M.elaborate t = elaborateText t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
     (hf : ∀ p, M.accepts p → (∀ c l, (c, l) ∈ entriesOfText p → l ∈ M.srules.formStartLines p) ∧
       ∀ c₁ l₁ c₂ l₂, (c₁, l₁) ∈ entriesOfText p → (c₂, l₂) ∈ entriesOfText p → c₁ ≠ c₂ →
         ((S.formStarts M.srules.template 0 0 (M.srules.forms p)).find? fun f => f.1 == l₁).map Prod.snd ≠
@@ -77,7 +77,7 @@ theorem goal_entryBound (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
   rw [ha] at h
   obtain ⟨p, hp, rfl⟩ := accepts_program h
   have hcode : M.code p.text = elaborateText p.text := by
-    rw [CodeModel.code, hp.headed.devices, he]
+    rw [CodeModel.code, hp.headed.devices, (he _).1]
     rfl
   have lt : ∀ c, (elaborateText p.text).entry c < 2 ^ 40 := fun c => by
     cases hi : (elaborateText p.text).instr ((elaborateText p.text).entry c) with
@@ -99,7 +99,8 @@ theorem goal_entryBound (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
 
 /-- Each started context begins at a form of its own; a program of one context has no entry line. -/
 theorem goal_entryBoundAll (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
-    (he : ∀ t, M.elaborate t = elaborateText t) (hr : M.srules = srules) : ∀ p, M.accepts p → M.EntryBound p :=
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
+    (hr : M.srules = srules) : ∀ p, M.accepts p → M.EntryBound p :=
   goal_entryBound M ha he fun t ht => by
     rw [ha] at ht
     obtain ⟨p, hp, rfl⟩ := accepts_program ht

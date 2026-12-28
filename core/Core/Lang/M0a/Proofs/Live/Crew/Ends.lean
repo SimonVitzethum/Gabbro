@@ -219,7 +219,7 @@ theorem Rig.Alive.goesOn (h : G.Alive code decl hw see u) (hc : u.ref.started c 
     subst hx
     obtain ⟨_, hs⟩ := id hr
     obtain ⟨d, hd⟩ := h.able hG hc he
-    obtain ⟨r, a, n, cell, y, rd, v, h1⟩ := hd.step (hw := hw) (hG.ok.inside d (hs.member d hd.started))
+    obtain ⟨r, a, n, cell, y, rd, v, h1⟩ := hd.step (hw := hw) hG.calm.pool (hG.ok.inside d (hs.member d hd.started))
     have ha : ActOf (some (.act d r a n cell y rd)) d := ⟨_, _, _, _, _, _, rfl⟩
     obtain ⟨tr', h2, h3, h4⟩ := hr.act hG h h1 ha
     obtain ⟨_, h5⟩ := h.next hG h1
@@ -293,7 +293,7 @@ theorem Rig.ends (hf : FairRun code decl hw state label) {n : Nat} (hn : N ≤ n
       obtain ⟨d, h3⟩ := h2.able hG (h1 c hc) (hall _ (Nat.le_add_right _ _))
       obtain ⟨_, _, h4, _⟩ := h2.seg
       have hm := h4.member d h3.started
-      exact hb d hm (n + k) (hk ▸ Nat.le_max_left _ _) (h3.step (hG.ok.inside d hm))
+      exact hb d hm (n + k) (hk ▸ Nat.le_max_left _ _) (h3.step hG.calm.pool (hG.ok.inside d hm))
     obtain ⟨m, ⟨h1, d, h2⟩, h3⟩ := least busy
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h1
     obtain ⟨tr1, h4, h5, h6, h7⟩ := Rig.rests hG hr hN hs hn h k fun j hj hk d hd => h3 j hk ⟨hj, d, hd⟩

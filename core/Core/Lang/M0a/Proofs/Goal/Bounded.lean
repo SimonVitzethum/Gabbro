@@ -191,12 +191,13 @@ theorem Prog.Ok.bounded {p : Prog} (hp : p.Ok) : (elaborateText p.text).Bounded 
       (fun r => Nat.lt_of_le_of_lt (wordReg_le _ r) (by omega)) p.whole hp.words h7 _ _ x (List.mem_of_getElem? hx)
 
 /-- The conjunct `Code.Bounded` of the goal. -/
-theorem goal_bounded (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t) :
+theorem goal_bounded (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none) :
     ∀ p, M.accepts p → Code.Bounded (M.code p) := by
   intro t h
   rw [ha] at h
   obtain ⟨p, hp, rfl⟩ := accepts_program h
-  rw [CodeModel.code, hp.headed.devices, he]
+  rw [CodeModel.code, hp.headed.devices, (he _).1]
   exact hp.bounded
 
 end Gabbro.Core.Lang.M0a

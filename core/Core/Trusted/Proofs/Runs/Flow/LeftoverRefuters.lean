@@ -42,8 +42,8 @@ theorem dirty_instr {pc : Nat} {i : Instr} (h : dirtyCode.instr pc = some i) :
 theorem dirty_reads : ¬ dirtyCode.WritesFirst := fun h =>
   (h _ _ 0 _ (.entry 0) rfl).1 1 List.mem_cons_self trivial
 
-theorem dirty_flows (step : CSys → Option CEv → CSys → Prop) (level chan : Nat → Nat) (u₀ : CSys) :
-    FlowsWithin step dirtyCode level chan u₀ := by
+theorem dirty_flows (step : CSys → Option CEv → CSys → Prop) (hw : Hw) (level chan : Nat → Nat) (u₀ : CSys) :
+    FlowsWithin step dirtyCode hw level chan u₀ := by
   intro tr _ k c r v d cell w rd ins _ hi
   rcases dirty_instr hi with rfl | rfl <;> exact trivial
 
@@ -59,7 +59,7 @@ theorem dirty_flowsB (E : Execution → Prop) (hw : Hw) (outside : Ctx → Bool)
     only reads a register before it writes it. -/
 theorem writesFirst_refuter_erfuellbar : ∃ (M : CodeModel) (p : String), ¬ M.accepts p ∧ WellFormedText p ∧ ∀ h,
     ¬ (M.code p).WritesFirst ∧
-    FlowsWithin (M.step p h) (M.code p) (M.decl p).level (M.decl p).channelLevel (M.init p) ∧
+    FlowsWithin (M.step p h) (M.code p) h (M.decl p).level (M.decl p).channelLevel (M.init p) ∧
     FlowsWithinB (M.execsB p h) (M.code p) h (M.decl p).outside (M.decl p).level (M.decl p).channelLevel := by
   have hdev : devicesOfText (printDeclText blindDsOs) = [] := by
     show ((declLines (printDeclText blindDsOs)).filterMap (fun d => match d with
@@ -76,7 +76,7 @@ theorem writesFirst_refuter_erfuellbar : ∃ (M : CodeModel) (p : String), ¬ M.
     rfl
   refine ⟨dirtyModel, printDeclText blindDsOs, Bool.false_ne_true, blindDsOs_wellFormed, fun h => ?_⟩
   rw [hcode]
-  exact ⟨dirty_reads, dirty_flows _ _ _ _, dirty_flowsB _ _ _ _ _⟩
+  exact ⟨dirty_reads, dirty_flows _ _ _ _ _, dirty_flowsB _ _ _ _ _⟩
 
 theorem jump_code {p : String} {a : Nat} {i : S.SInstr} (h : (dirtyModel.simage p).code a = some i) : i = .jmp 0 := by
   match a, h with

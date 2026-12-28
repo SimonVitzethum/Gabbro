@@ -134,14 +134,15 @@ theorem editOf_stores {s : State} {r : Option Step} {l : Loc} (h : (editOf s r).
 
 /-- A step moves back past the step of somebody else that acts on none of its words. A write-back of a word it reads is
     none: it changes the durable image only. -/
-theorem open_back {u v w : CSys} {x e : Option (CEv × Bool)} {c : Ctx} (hx : (implOpen code decl hw).step u x v)
+theorem open_back (hpos : ∀ ins w v, 0 < hw.dur ins w v)
+    {u v w : CSys} {x e : Option (CEv × Bool)} {c : Ctx} (hx : (implOpen code decl hw).step u x v)
     (he : (implOpen code decl hw).step v e w) (hox : Stays (u, x)) (hoe : Stays (v, e))
     (hac : (implOpen code decl hw).actor e = some c) (hv : (implOpen code decl hw).visible e = false)
     (hm : ¬ Mine (implOpen code decl hw) c (u, x)) (hen : (implOpen code decl hw).ends x c = false)
     (hap : Apart (implOpen code decl hw) (v, e) (u, x)) (hl : u.ref.started c = true) :
     ∃ e' v' x' w', (implOpen code decl hw).step u e' v' ∧ (implOpen code decl hw).step v' x' w' ∧ SameButTime w w' ∧
       SameStep code decl hw (v, e) (u, e') ∧ SameStep code decl hw (u, x) (v', x') := by
-  obtain ⟨rx, hrx, hpass, hctl, hre⟩ := replay (some c) hx hox (by
+  obtain ⟨rx, hrx, hpass, hctl, hre⟩ := replay hpos (some c) hx hox (by
     intro c' h; cases h; exact ⟨hm, hen, hl⟩)
   obtain ⟨e, wl, hs, rfl⟩ := he
   cases hs with
@@ -382,7 +383,8 @@ theorem open_lives {u v : CSys} {x : Option (CEv × Bool)} {c : Ctx} (hs : (impl
   | restore => cases hen
   | clockJump => exact hc.elim (fun h => h.elim (fun h => by cases h) fun h => by cases h) id
 
-theorem implOpen_movable (code : Code) (decl : Decl) (hw : Hw) : Movable (implOpen code decl hw) SameButTime
+theorem implOpen_movable (code : Code) (decl : Decl) (hw : Hw)
+    (hpos : ∀ ins w v, 0 < hw.dur ins w v) : Movable (implOpen code decl hw) SameButTime
     (SameStep code decl hw) Stays (fun u c => u.ref.started c = true) where
   likeRefl u := ⟨.refl _, rfl⟩
   likeTrans h1 h2 := ⟨h1.1.trans h2.1, h1.2.trans h2.2⟩
@@ -396,10 +398,10 @@ theorem implOpen_movable (code : Code) (decl : Decl) (hw : Hw) : Movable (implOp
   touches h a := congrFun h.2 a
   lives := open_lives
   follow {u u' x v} h ho hs := by
-    obtain ⟨rx, h1, -, -, h2⟩ := replay none hs ho (fun c hc => by cases hc)
+    obtain ⟨rx, h1, -, -, h2⟩ := replay hpos none hs ho (fun c hc => by cases hc)
     obtain ⟨x', v', h3, h4, h5, -, h6⟩ := h2 u' (h.1.agree _) fun d _ => (congrFun h.2 d).symm
     exact ⟨x', v', h3, ⟨h1.symm.trans ((alike_opt h.1 rfl).trans h4), funext fun d => (h5 d fun h => by cases h).symm⟩,
       h6⟩
-  back := open_back
+  back := open_back hpos
 
 end Gabbro.Core.Goal

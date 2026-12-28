@@ -57,7 +57,8 @@ def partyRead : Event := ⟨1, .read, 0, .rlx, 0, none, 1, 0, 0, {}, none, none�
 
 /-- **What a declared party may do from the start of an accepted text**: it allocates, and reads, gives and shares what
     it allocated. -/
-theorem party_steps {h : Hw} (hd : h.dmaCoherent = true) (hg : h.pageWords = 512) : ∃ s,
+theorem party_steps {h : Hw} (hd : h.dmaCoherent = true) (hg : h.pageWords = 512)
+    (hp : h.pool = none) : ∃ s,
     stage.step Prog.asker.text h (stage.init Prog.asker.text) (some (.env pageAlloc)) s ∧
     ∀ r ∈ [Step.access 1 partyCap partyRead none 0, .grant 1 0 partyCap none partyLabel, .share 1 0 partyCap
         partyLabel],
@@ -68,7 +69,8 @@ theorem party_steps {h : Hw} (hd : h.dmaCoherent = true) (hg : h.pageWords = 512
   have h1 : (1 : Nat) < 2 ^ 64 := Nat.one_lt_two_pow (by omega)
   have hu : Usable (Step.apply (stage.start Prog.asker.text) pageAlloc) 1 partyCap := ⟨.head _, _, rfl, rfl, rfl⟩
   refine ⟨_, .env (r := pageAlloc) ⟨ho, rfl, rfl, .inl rfl, Nat.le_of_ble_eq_true rfl,
-    rfl, rfl, fun b n hb => ?_, nofun, nofun, rfl, Nat.zero_mod _, by rw [hg], Nat.le_of_ble_eq_true rfl, h1⟩
+    rfl, rfl, fun b n hb => ?_, nofun, nofun, rfl, Nat.zero_mod _, by rw [hg], Nat.le_of_ble_eq_true rfl, h1,
+    fun _ h => by rw [hp] at h; cases h⟩
     ⟨fun h => h.elim nofun nofun, fun _ => rfl⟩, List.forall_mem_cons.mpr ⟨⟨_, .env ⟨ho, nofun, fun _ => .inl ⟨.head _,
       nofun, .inl ⟨nofun, _, rfl, rfl, nofun, ?_, fun _ _ => .inr rfl⟩⟩, rfl, .inr rfl, rfl, rfl, rfl, rfl, ⟨rfl, rfl⟩,
       rfl, rfl, Nat.two_pow_pos 64, fun _ => ⟨fun _ => (ite_self (0 : Nat)).symm, fun h => ?_⟩⟩
@@ -81,12 +83,13 @@ theorem party_steps {h : Hw} (hd : h.dmaCoherent = true) (hg : h.pageWords = 512
   · exact nomatch hd.symm.trans h
 
 /-- What the party may do after its allocation. -/
-theorem party_does {h : Hw} (hd : h.dmaCoherent = true) (hg : h.pageWords = 512) {r : Step}
+theorem party_does {h : Hw} (hd : h.dmaCoherent = true) (hg : h.pageWords = 512)
+    (hp : h.pool = none) {r : Step}
     (hm : r ∈ [Step.access 1 partyCap partyRead none 0, .grant 1 0 partyCap none partyLabel,
       .share 1 0 partyCap partyLabel]) :
     ∃ t, ReachesBy (stage.step Prog.asker.text h) (stage.init Prog.asker.text) [some (.env pageAlloc), some (.env r)]
         t := by
-  obtain ⟨s, h1, h2⟩ := party_steps hd hg
+  obtain ⟨s, h1, h2⟩ := party_steps hd hg hp
   obtain ⟨t, h3⟩ := h2 r hm
   exact ⟨t, .cons _ h1 (.cons _ h3 (.refl _))⟩
 
@@ -96,7 +99,7 @@ theorem asker_speaks : ∃ h es u, stage.rowsHold Prog.asker.text h ∧ h.dmaCoh
     (∃ q, Step.ask 0 q ∈ emitted CEv.emit es) ∧ ∃ c m ch b a, Step.send c m ch b a ∈ emitted CEv.emit es := by
   have hp := Prog.asker_ok
   obtain ⟨h, hr, H⟩ := accepted_calm hp.accepts
-  obtain ⟨p, -, ht, hs, hc, -⟩ := starts_init stage (fun _ => rfl) (fun _ => rfl) hp.accepts hr
+  obtain ⟨p, -, ht, hs, hc, -⟩ := starts_init stage (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) hp.accepts hr
   rw [ht] at hs
   obtain ⟨es, w, m, r, q, h1, h2, -, -, -, h3, -, -, -, -, h4⟩ := asker_looks hs H
   have hn : durableOfText Prog.asker.text = none := hp.headed.durable
@@ -125,7 +128,7 @@ theorem steps_seen (r : Step) (hl : stepLater r = false) : StepSeen r := by
       r'.ctorIdx = r.ctorIdx → StepSeen r := fun k he => ⟨_, h, ha, hr, _, _, _, _, .refl _, k, .head _, he⟩
   have two : ∀ {r' : Step}, r' ∈ [Step.access 1 partyCap partyRead none 0, .grant 1 0 partyCap none partyLabel,
       .share 1 0 partyCap partyLabel] → r'.ctorIdx = r.ctorIdx → StepSeen r := fun hm he =>
-    have ⟨_, k⟩ := party_does hd hg hm
+    have ⟨_, k⟩ := party_does hd hg hr.2.2.2.2.2.2 hm
     emitted_seen ha hr (.refl _) k (.tail _ (.head _)) he
   cases r with
   | recv => exact env (.env (r := .recv 0 ⟨0, (stage.decl Prog.asker.text).qlabel 0, 0⟩) ⟨rfl, rfl, Nat.two_pow_pos 64,
@@ -134,7 +137,7 @@ theorem steps_seen (r : Step) (hl : stepLater r = false) : StepSeen r := by
   | crash => exact env (.env (r := .crash) (.inl hc) ⟨fun _ _ => .inr rfl, fun h => absurd rfl h.1⟩) rfl
   | writeBack => exact env (.env (r := .writeBack 0) (.inl hc) ⟨fun h => h.elim nofun nofun, fun _ => rfl⟩) rfl
   | flushDev => exact env (.env (r := .flushDev 1 0 0) ho ⟨fun h => h.elim nofun nofun, fun _ => rfl⟩) rfl
-  | alloc => exact have ⟨_, k, _⟩ := party_steps hd hg; env k rfl
+  | alloc => exact have ⟨_, k, _⟩ := party_steps hd hg hr.2.2.2.2.2.2; env k rfl
   | access => exact two (.head _) rfl
   | grant => exact two (.tail _ (.head _)) rfl
   | share => exact two (.tail _ (.tail _ (.head _))) rfl
@@ -206,7 +209,7 @@ theorem run_execB {p : String} {h : Hw} (ha : stage.accepts p) (hr : stage.rowsH
     stage.execsB p h (Axiomatic.Execution.ofList (AB.readRun (stage.start p) [] (emitted CEv.emit es))
       (stage.initDom p) (durableOfText p)) := by
   refine run_reads hd H ?_ hq
-  obtain ⟨p, hp, rfl, hs, hc, h0⟩ := starts_init stage (fun _ => rfl) (fun _ => rfl) ha hr
+  obtain ⟨p, hp, rfl, hs, hc, h0⟩ := starts_init stage (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) ha hr
   rw [CodeModel.step, hc] at H
   exact (h0.guarantees hp hs H).2.1
 
@@ -266,16 +269,16 @@ theorem evs_seen (e : Axiomatic.Ev) (hl : evLater e = false) : EvSeen e := by
     exact one (.spec (c := 0) (fun hf => absurd (hf 0 rfl hi) Bool.false_ne_true) hi rfl rfl rfl (Nat.zero_le _)
       (.inl .stop)) rfl trivial rfl
   | alloc =>
-    obtain ⟨_, k, -⟩ := party_steps gd gg
+    obtain ⟨_, k, -⟩ := party_steps gd gg gr.2.2.2.2.2.2
     exact one k rfl (fun _ => ⟨rfl, rfl⟩) rfl
   | access =>
-    obtain ⟨_, k⟩ := party_does gd gg (.head _)
+    obtain ⟨_, k⟩ := party_does gd gg gr.2.2.2.2.2.2 (.head _)
     exact two k fun _ _ => ⟨fun _ => Nat.two_pow_pos 64, rfl⟩
   | grant =>
-    obtain ⟨_, k⟩ := party_does gd gg (.tail _ (.head _))
+    obtain ⟨_, k⟩ := party_does gd gg gr.2.2.2.2.2.2 (.tail _ (.head _))
     exact two k fun _ _ => ⟨fun _ => rfl, rfl⟩
   | share =>
-    obtain ⟨_, k⟩ := party_does gd gg (.tail _ (.tail _ (.head _)))
+    obtain ⟨_, k⟩ := party_does gd gg gr.2.2.2.2.2.2 (.tail _ (.tail _ (.head _)))
     exact two k fun _ _ => ⟨fun _ => rfl, rfl⟩
   | _ => cases hl
 

@@ -30,7 +30,8 @@ structure Able (code : Code) (u : CSys) (c : Ctx) : Prop where
       u.ref.locks l = none ∧ u.ref.ticket c l = some (u.ref.serving l)
 
 /-- An instruction can be executed, but a wait. -/
-theorem exec_can {s : State} {l : Ctl} {n : Nat} {tl : List (Ctx × Nat)} {i : Instr} (hi : TeamForm i)
+theorem exec_can (hpool : hw.pool = none) {s : State} {l : Ctl} {n : Nat} {tl : List (Ctx × Nat)} {i : Instr} (hi :
+    TeamForm i)
     (hj : ∀ r, i = .join r → s.ended (l.reg r) = true)
     (hl : ∀ k m, i = .lock k m → s.ticket c k = none ∨ s.locks k = none ∧ s.ticket c k = some (s.serving k)) :
     ∃ r m, Exec hw s c l n tl i r m := by
@@ -51,7 +52,7 @@ theorem exec_can {s : State} {l : Ctl} {n : Nat} {tl : List (Ctx × Nat)} {i : I
   | stop => exact ⟨_, _, .stop⟩
   | load => exact ⟨_, _, .load _ _ _ _ _ _⟩
   | store => exact ⟨_, _, .store _ _ _ _ _ _ _⟩
-  | allocS => exact ⟨_, _, .allocSFail _ _ _ _ _ _ _ _⟩
+  | allocS => exact ⟨_, _, .allocSFail _ _ _ _ _ _ _ _ (Hw.refuses_none hpool)⟩
   | send => exact ⟨_, _, .send _ _ _ _ _ _⟩
   | spawn => exact ⟨_, _, .spawnFail _ _ _⟩
   | join r => exact ⟨_, _, .join _ (hj r rfl)⟩
@@ -78,14 +79,14 @@ theorem exec_ended {s : State} {l l' : Ctl} {n : Nat} {tl : List (Ctx × Nat)} {
     · exact .inl (if_neg hd)
   | _ => first | exact .inl rfl | exact hi.elim
 
-theorem Able.step (h : Able code u c) (ho : decl.outside c = false) :
+theorem Able.step (hpool : hw.pool = none) (h : Able code u c) (ho : decl.outside c = false) :
     ∃ r v d cell x rd t, CStep code decl hw u (some (.act c r v d cell x rd)) t := by
   obtain ⟨i, hi, hf, hj, hl⟩ := h.can
   have hnf : ¬ CodeFinal decl u := fun hf => by
     have := hf c h.started ho
     rw [h.ended] at this
     cases this
-  obtain ⟨r, m, hx⟩ := exec_can (hw := hw) (s := u.ref) (l := (u.ctl c).atJoin code)
+  obtain ⟨r, m, hx⟩ := exec_can hpool (s := u.ref) (l := (u.ctl c).atJoin code)
     (n := hw.dur i (u.uarch (hw.timingCell (u.ref.dom c))) (ctlView u.ref (u.ctl c) i))
     (tl := u.ref.clockTicks hw.isolated c) hf hj hl
   exact ⟨_, _, _, _, _, _, _, .act hnf ho h.started h.ended hi hx⟩

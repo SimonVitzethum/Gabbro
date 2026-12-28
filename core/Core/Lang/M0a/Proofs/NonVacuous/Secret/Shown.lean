@@ -137,7 +137,7 @@ theorem spy_leaks (S : Solo spyHead spyText) (hh : SpyHw h) :
   rfl
 
 theorem refHw_spies (p : String) : SpyHw (refHw p false) :=
-  ⟨rfl, rfl, fun _ _ _ _ => rfl, rfl, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
+  ⟨rfl, rfl, fun _ _ _ _ => rfl, rfl, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl⟩
 
 /-- The text opens no timing. -/
 theorem spy_time (S : Solo spyHead spyText) (h : Hw) : timeKept (refText spyHead spyText) h := by

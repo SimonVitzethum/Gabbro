@@ -15,8 +15,8 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref Gabbro.Core.Goal
 
-theorem goal_elaborate (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t) :
-    ∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p := he
+theorem goal_elaborate (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none) :
+    ∀ p, M.elaborate p = Gabbro.Core.Ref.elaborateText p := fun p => (he p).1
 
 theorem goal_siteOf (M : CodeModel) (hs : M.siteOf = siteOfAddr) : ∀ p pc, M.siteOf p pc = siteOfAddr p pc :=
   fun p pc => congrFun (congrFun hs p) pc
@@ -24,7 +24,8 @@ theorem goal_siteOf (M : CodeModel) (hs : M.siteOf = siteOfAddr) : ∀ p pc, M.s
 theorem goal_splits (M : CodeModel) {image : String → List (S.SInstr × Option S.SOp)} (hr : M.srules = rules image) :
     ∀ p, M.srules.Splits p := fun p => by rw [hr]; exact splits image p
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
 include ha he
 
 theorem goal_osCatalogue : ∀ p, M.accepts p → (S.osCatalogue (osOfText p)).isSome :=
@@ -57,8 +58,9 @@ theorem goal_lastInstr : ∀ p, M.accepts p → ∀ pc i, pc + 1 = deviceBaseOfT
 
 /-- The model of the stage meets the premises of every theorem of the stage. -/
 theorem model_of (image : String → List (S.SInstr × Option S.SOp)) :
-    (∀ t, (model image).accepts t = accepts t) ∧ (∀ t, (model image).elaborate t = elaborateText t) ∧
+    (∀ t, (model image).accepts t = accepts t) ∧ (∀ t, (model image).elaborate t = elaborateText t ∧ (model image).pool
+        t = none) ∧
       (model image).siteOf = siteOfAddr ∧ (model image).srules = rules image :=
-  ⟨fun _ => rfl, fun _ => rfl, rfl, rfl⟩
+  ⟨fun _ => rfl, fun _ => ⟨rfl, rfl⟩, rfl, rfl⟩
 
 end Gabbro.Core.Lang.M0a

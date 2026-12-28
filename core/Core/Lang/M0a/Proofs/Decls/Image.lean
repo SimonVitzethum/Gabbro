@@ -126,7 +126,8 @@ theorem Prog.Ok.closed (hp : p.Ok) : (elaborateText p.text).Closed := fun _ _ h 
 
 /-- The conjuncts of the goal about the code of accepted texts and the lines that name an operating system, durable
     memory or an isolated domain. -/
-theorem code_conjuncts (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t) :
+theorem code_conjuncts (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none) :
     ∀ t, M.accepts t → (S.osCatalogue (osOfText t)).isSome ∧ durableMappableS t ∧ Code.Closed (M.elaborate t) ∧
       (∀ pc k size label kind purpose layout exec, (M.code t).instr pc ≠
         some (.alloc k size label kind purpose layout exec)) ∧
@@ -140,9 +141,9 @@ theorem code_conjuncts (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he
   obtain ⟨p, hp, rfl⟩ := accepts_program h
   have hd := hp.headed
   have hcode : M.code p.text = elaborateText p.text := by
-    rw [CodeModel.code, hd.devices, he]
+    rw [CodeModel.code, hd.devices, (he _).1]
     rfl
-  rw [hcode, he, hd.deviceBase]
+  rw [hcode, (he _).1, hd.deviceBase]
   have hos : osOfText p.text = 0 :=
     foldl_keep fun d h => by have := hd d h; cases d <;> first | exact this.elim | rfl
   refine ⟨by rw [hos]; rfl, fun b n h => ?_, hp.closed, fun pc k s l kd pu ly ex h => (Prog.heldForm h).team.elim,

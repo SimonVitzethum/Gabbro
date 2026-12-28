@@ -187,6 +187,19 @@ def Execution.shapeAt (x : Execution) : Nat → Nat
       | some (.switchDomain _ _ sh) => joinLabel (x.shapeAt i) sh
       | some (.preempt _ _ _ sh) => joinLabel (x.shapeAt i) sh
       | _ => x.shapeAt i
+/-- The part of `shapeAt` the program's creations and frees before event `i` left, as A's `State.poolLab`. -/
+def Execution.poolAt (x : Execution) : Nat → Nat
+  | 0 => 0
+  | i + 1 => match x.event i with
+      | some (.alloc _ _ _ _ _ _ _ _ d _ sh) => if d = 0 then x.poolAt i else joinLabel (x.poolAt i) sh
+      | some (.allocFresh _ _ _ _ _ _ _ _ d _ sh _) => if d = 0 then x.poolAt i else joinLabel (x.poolAt i) sh
+      | some (.free _ _ _ sh) => joinLabel (x.poolAt i) sh
+      | _ => x.poolAt i
+/-- The words of the cell at each place that is not freed before event `i`, as A's `State.sizes`. -/
+def Execution.sizesAt (x : Execution) (i b : Nat) : Option Nat :=
+  (x.cellsAt i b).bind fun c => if c.2.2 = .freed then none else some c.1
+/-- The label of the room an `alloc` finds before event `i`, as A's `State.room`. -/
+def Execution.roomAt (x : Execution) (hw : Hw) (i : Nat) : Nat := if hw.pool.isSome then x.poolAt i else x.shapeAt i
 /-- The handle `h` is lost by the context `c` at event `l`: it is granted away, ended, revoked, protected, the context
 ends or is forced out, or the machine crashes (a crash loses every handle, as in A). -/
 def Execution.Loses (x : Execution) (c : Ctx) (h : Handle) (l : Nat) : Prop :=

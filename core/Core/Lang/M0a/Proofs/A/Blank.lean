@@ -4,6 +4,7 @@ public import Core.Trusted.Proofs.Memory.Bytes
 public import Core.Trusted.Proofs.Shown
 public import Core.Lang.M0a.Proofs.Decls.Rows
 public import Core.Trusted.Code
+public import Core.Trusted.Proofs.Code
 public import Core.Trusted.Runs.Registers
 
 /-
@@ -84,7 +85,7 @@ theorem upd_lab {f : Reg → Nat} {x : Reg} {v : Nat} (hv : v = 0) (r : Reg) :
 
 /-- Every instruction of the stage leaves the registers as public as they were. -/
 theorem Blank.exec_ (hf : code.WritesFirst) (hi : code.instr l.pc = some i) (hform : TeamForm i) (h : Blank code l)
-    (hs : s.shapeLab = 0) (hm : ∀ m ∈ s.received, m.2.label = 0)
+    (hs : s.shapeLab = 0) (hpool : hw.pool = none) (hm : ∀ m ∈ s.received, m.2.label = 0)
     (hc : ∀ x k o w t wd, i = .load x k o w t wd → s.wordLabel (l.cap k) (l.addr k o) = 0)
     (hnw : ∀ c k, r ≠ some (.lockWait c k))
     (he : Exec hw s me (l.atJoin code) d tl i r l') : Blank code l' ∧ Wrote i l l' := by
@@ -139,8 +140,8 @@ theorem Blank.exec_ (hf : code.WritesFirst) (hi : code.instr l.pc = some i) (hfo
     | none => rfl
     | some y => exact h.msg m y hx
   | allocS k st w | allocSFail k st w | allocSFresh k st w =>
-    have hz : joinLabel (joinLabel (l.lab w) (l.atJoin code).ctlLab) s.shapeLab = 0 :=
-      join_zero (join_zero (o1 w (.head _)) o3) hs
+    have hz : joinLabel (joinLabel (l.lab w) (l.atJoin code).ctlLab) (s.room hw) = 0 :=
+      join_zero (join_zero (o1 w (.head _)) o3) ((State.room_none hpool s).trans hs)
     exact step [st] [k] rfl rfl (.inr rfl) (upd_lab hz) (upd_lab hz) h.msgLab h.msg hctl
   | stop =>
     exact step [] [] rfl rfl (.inr rfl) (fun _ => .inr rfl) (fun _ => .inr rfl) (fun _ => rfl) (fun _ _ h => by cases h)
@@ -168,14 +169,14 @@ theorem crew_waits (hform : CrewForm i) (he : Exec hw s me (l.atJoin code) d tl 
 
 /-- So does an instruction of a text with locks; who waits for a lock stays where it is. -/
 theorem Blank.exec (hf : code.WritesFirst) (hi : code.instr l.pc = some i) (hform : TeamForm i) (h : Blank code l)
-    (hs : s.shapeLab = 0) (hm : ∀ m ∈ s.received, m.2.label = 0)
+    (hs : s.shapeLab = 0) (hpool : hw.pool = none) (hm : ∀ m ∈ s.received, m.2.label = 0)
     (hc : ∀ x k o w t wd, i = .load x k o w t wd → s.wordLabel (l.cap k) (l.addr k o) = 0)
     (he : Exec hw s me (l.atJoin code) d tl i r l') : Blank code l' := by
   by_cases hw' : ∃ c k, r = some (.lockWait c k)
   · obtain ⟨c, k, rfl⟩ := hw'
     cases he
     exact ⟨h.way, h.msgLab, h.msg, fun e he => h.ctl e (List.mem_filter.mp he).1⟩
-  · exact (h.exec_ hf hi hform hs hm hc (fun c k h => hw' ⟨c, k, h⟩) he).1
+  · exact (h.exec_ hf hi hform hs hpool hm hc (fun c k h => hw' ⟨c, k, h⟩) he).1
 
 /-- At an entry of the program every register may be unwritten. -/
 theorem Blank.entry (h : AdmissibleCtlOne code me l ∨ l = Ctl.init code me) : Blank code l := by

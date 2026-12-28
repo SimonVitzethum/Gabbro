@@ -26,7 +26,7 @@ noncomputable def staleHw (p : String) : Hw :=
 
 theorem staleHw_spies (p : String) : SpyHw (staleHw p) :=
   ⟨rfl, rfl, fun _ i _ h => (by cases i <;> first | rfl | exact absurd rfl (h _ _ _ _)), rfl,
-    ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩⟩
+    ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl⟩
 
 /-- The division behind the read. -/
 def spyDiv : Instr := .arith .div 5 4 1

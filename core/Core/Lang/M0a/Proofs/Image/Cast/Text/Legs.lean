@@ -220,7 +220,7 @@ theorem crew_legs_erfuellbar : ∃ (os : S.Os) (hw : S.SHw) (tr : S.STrace) (s :
   have h3 : (M.simage p.text).code 0 = some (.movRI g v) := by
     rw [CodeModel.simage, hr, image_code]
     exact congrArg (Option.map Prod.fst) (hp.code_main hc h4)
-  refine ⟨os, _, [(_, _), (_, _)], _, hos, keeping_ok M (c := true) (fun i hi => paged_row hp hi (h1 i hi)) h2 hin,
+  refine ⟨os, _, [(_, _), (_, _)], _, hos, keeping_ok M (c := true) (fun i hi => paged_row hp hi (h1 i hi)) h2.1 hin,
     .cons (.crash rfl) (.cons (.exec (k := 0) (i := .movRI g v) rfl rfl rfl h3 h5 (.movRI _ _)
       (fun _ _ => by exact Nat.zero_le _) nofun nofun nofun) (.nil _)), ⟨fun i s q a v h => ?_, fun i s q a h => ?_⟩,
           rfl⟩

@@ -47,6 +47,10 @@ theorem emits (K : Exchanged x y f m o c) (P : Passing x m o) (hs : StartsOnce x
       ∀ b n, y.durRegion = some (b, n) → P b n := fun h b n h1 => h b n (by rw [← L.dur]; exact h1)
   have gen : ∀ {b g : Nat}, j ≠ m → g = ((x.cellsAt j b).elim 0 fun c => c.2.1 + 1) →
       g = ((y.cellsAt (f j) b).elim 0 fun c => c.2.1 + 1) := fun hj h => by rw [L.cells hj]; exact h
+  have fit : ∀ {b n : Nat}, j ≠ m → hw.InPool x.durRegion (x.sizesAt j) b n →
+      hw.InPool y.durRegion (y.sizesAt (f j)) b n := fun hj h => by rw [L.dur, L.sizes hj]; exact h
+  have full : ∀ {n : Nat}, j ≠ m → hw.Refuses x.durRegion (x.sizesAt j) n →
+      hw.Refuses y.durRegion (y.sizesAt (f j)) n := fun hj h => by rw [L.dur, L.sizes hj]; exact h
   have wl : ∀ {l lb}, e.words l → y.wordLabel (f j) l lb = x.wordLabel j l lb := fun h1 =>
     K.wordLabel P.both _ (fun hj => P.word e _ (hj ▸ he) h1) fun hj => P.back e _ (hj ▸ he) h1
   have rd : ∀ {l rf v}, e.words l → ReadsAt x j l rf v → ReadsAt y (f j) l (rf.map (cite f j)) v := fun h1 h2 =>
@@ -73,10 +77,11 @@ theorem emits (K : Exchanged x y f m o c) (P : Passing x m o) (hs : StartsOnce x
         (L.symm.created h5).1
   have ne : e.still = false → j ≠ m := fun h => L.ne he h
   cases h with
-  | alloc k size label kind purpose layout exec base gen' owner h1 h2 h3 h4 h5 h6 =>
+  | alloc k size label kind purpose layout exec base gen' owner h1 h2 h3 h4 h5 h6 h7 =>
       have hj := ne rfl
-      rw [← L.shape hj]
-      exact ⟨0, .alloc k size label kind purpose layout exec base gen' owner (dom hj h1) h2 h3 h4 (dur' h5) (gen hj h6)⟩
+      rw [← L.room hw hj]
+      exact ⟨0, .alloc k size label kind purpose layout exec base gen' owner (dom hj h1) h2 h3 h4 (dur' h5)
+        (fit hj h6) (gen hj h7)⟩
   | free k lb h1 => exact ⟨0, .free k lb (L.cellLabel (ne rfl) h1)⟩
   | load r k off order ty width rf v lb h1 h2 h3 =>
       rw [← wl rfl]
@@ -168,39 +173,42 @@ theorem emits (K : Exchanged x y f m o c) (P : Passing x m o) (hs : StartsOnce x
           exact Nat.le_of_lt h15
       · have hs' := L.ne h5 rfl
         exact ⟨f s, c₀, d', L.same rfl h5, (L.lt_iff hs' hj).mpr h6, L.calm hs' hj h7⟩
-  | allocFail k size label kind purpose layout exec owner h1 =>
-      rw [← L.shape (ne rfl)]
-      exact ⟨0, .allocFail k size label kind purpose layout exec owner (dom (ne rfl) h1)⟩
-  | allocS k st size label kind purpose layout exec base gen' owner h1 h2 h3 h4 h5 h6 =>
+  | allocFail k size label kind purpose layout exec owner h1 h2 =>
+      rw [← L.room hw (ne rfl)]
+      exact ⟨0, .allocFail k size label kind purpose layout exec owner (dom (ne rfl) h1)
+        (full (ne rfl) h2)⟩
+  | allocS k st size label kind purpose layout exec base gen' owner h1 h2 h3 h4 h5 h6 h7 =>
       have hj := ne rfl
-      rw [← L.shape hj]
+      rw [← L.room hw hj]
       exact ⟨0, .allocS k st size label kind purpose layout exec base gen' owner (dom hj h1) h2 h3 h4 (dur' h5)
-        (gen hj h6)⟩
-  | allocSFail k st size label kind purpose layout exec owner h1 =>
-      rw [← L.shape (ne rfl)]
-      exact ⟨0, .allocSFail k st size label kind purpose layout exec owner (dom (ne rfl) h1)⟩
-  | allocP k st pages label purpose base gen' owner h1 h2 h3 h4 h5 h6 =>
+        (fit hj h6) (gen hj h7)⟩
+  | allocSFail k st size label kind purpose layout exec owner h1 h2 =>
+      rw [← L.room hw (ne rfl)]
+      exact ⟨0, .allocSFail k st size label kind purpose layout exec owner (dom (ne rfl) h1)
+        (full (ne rfl) h2)⟩
+  | allocP k st pages label purpose base gen' owner h1 h2 h3 h4 h5 h6 h7 =>
       have hj := ne rfl
       rw [← L.shape hj]
-      exact ⟨0, .allocP k st pages label purpose base gen' owner (dom hj h1) h2 h3 h4 (dur' h5) (gen hj h6)⟩
+      exact ⟨0, .allocP k st pages label purpose base gen' owner (dom hj h1) h2 h3 h4 (dur' h5) h6
+        (gen hj h7)⟩
   | allocPFail k st pages label purpose owner h1 =>
       rw [← L.shape (ne rfl)]
       exact ⟨0, .allocPFail k st pages label purpose owner (dom (ne rfl) h1)⟩
-  | allocFresh k size label kind purpose layout exec base gen' owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 =>
+  | allocFresh k size label kind purpose layout exec base gen' owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
       have hj := ne rfl
-      rw [← L.shape hj]
+      rw [← L.room hw hj]
       exact ⟨0, .allocFresh k size label kind purpose layout exec base gen' owner content h0 (dom hj h1) h2 h3 h4
-        (dur' h5) (kept (ow := (label, owner)) hj h6) h7 (gen hj h8)⟩
-  | allocSFresh k st size label kind purpose layout exec base gen' owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 =>
+        (dur' h5) (fit hj h6) (kept (ow := (label, owner)) hj h7) h8 (gen hj h9)⟩
+  | allocSFresh k st size label kind purpose layout exec base gen' owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
       have hj := ne rfl
-      rw [← L.shape hj]
+      rw [← L.room hw hj]
       exact ⟨0, .allocSFresh k st size label kind purpose layout exec base gen' owner content h0 (dom hj h1) h2 h3 h4
-        (dur' h5) (kept (ow := (label, owner)) hj h6) h7 (gen hj h8)⟩
-  | allocPFresh k st pages label purpose base gen' owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 =>
+        (dur' h5) (fit hj h6) (kept (ow := (label, owner)) hj h7) h8 (gen hj h9)⟩
+  | allocPFresh k st pages label purpose base gen' owner content h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
       have hj := ne rfl
       rw [← L.shape hj]
-      exact ⟨0, .allocPFresh k st pages label purpose base gen' owner content h0 (dom hj h1) h2 h3 h4 (dur' h5)
-        (kept (ow := (label, owner)) hj h6) h7 (gen hj h8)⟩
+      exact ⟨0, .allocPFresh k st pages label purpose base gen' owner content h0 (dom hj h1) h2 h3 h4 (dur' h5) h6
+        (kept (ow := (label, owner)) hj h7) h8 (gen hj h9)⟩
 
 end Exchanged
 

@@ -26,7 +26,8 @@ theorem accepted_wild {p : String} (ha : accepts p = true) :
   obtain ⟨h₀, hc₀⟩ := Hw.CryptoOk_erfuellbar
   have hk := accepted_kept ha
   have hr := rowsHold_good hc₀ stage p hk
-  refine ⟨goodHw h₀ _ _ _, ⟨fun i hi => ?_, hr.2⟩, ⟨rfl, rfl, rfl, rfl, Nat.one_pos, rfl, rfl, rfl, rfl⟩⟩
+  refine ⟨goodHw { h₀ with pool := none } _ _ _, ⟨fun i hi => ?_, hr.2⟩, ⟨rfl, rfl, rfl, rfl, Nat.one_pos, rfl, rfl,
+      rfl, rfl⟩⟩
   have hold := hr.1 i hi
   rcases accepted_row ha hi with h1 | h1 | rfl | rfl
   · simp only [rowsNamed, List.mem_cons, List.not_mem_nil, or_false] at h1
@@ -145,7 +146,8 @@ theorem storer_asked {es : List (Option CEv)} {cap : Cap} {ev : Event} {e d cell
 theorem stale_seen {h : Hw} (hr : stage.rowsHold Prog.storer.text (wildHw h)) (H : CalmHw (wildHw h)) :
     ChoiceSeen (.stale 0) := by
   obtain ⟨pl, r, k, off, o, ty, wd, hl⟩ := storer_load
-  obtain ⟨es, w, v, d, cell, x, rd, u, cap, ev, e, h1, h2, h3, -, h4, -⟩ := storer_comes ⟨hr.1, hr.2.1⟩ H
+  obtain ⟨es, w, v, d, cell, x, rd, u, cap, ev, e, h1, h2, h3, -, h4, -⟩ := storer_comes ⟨hr.1, hr.2.1, hr.2.2.2.2.2.2⟩
+      H
   obtain ⟨h6, h7, l, y, h8⟩ := stored_past h2 h3
   obtain ⟨w', ds, T⟩ := run_past_store (hw := wildHw h)
     (s := u.ref.withRegs (Decl.ofText Prog.storer.text) u.ctl) (c := 0)
@@ -197,7 +199,7 @@ theorem open_choices : ∀ ch : TChoice, ∃ p h, stage.accepts p ∧ stage.rows
       ch'.ctorIdx = ch.ctorIdx ∧ TakenWhole n sc := by
   intro ch
   obtain ⟨h, es, u, c, pc, n, cell, w, ch', sc, ds, hr, -, h1, -, h2, h3, h4⟩ := choice_runs ch
-  obtain ⟨p, -, -, -, hc, -⟩ := starts_init stage (fun _ => rfl) (fun _ => rfl) Prog.storer_ok.accepts hr
+  obtain ⟨p, -, -, -, hc, -⟩ := starts_init stage (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) Prog.storer_ok.accepts hr
   have hd : durableOfText Prog.storer.text = none := Prog.storer_ok.headed.durable
   obtain ⟨v, h5, h6⟩ := OnS.reaches_snoc h1
   refine ⟨_, h, Prog.storer_ok.accepts, hr, ?_⟩

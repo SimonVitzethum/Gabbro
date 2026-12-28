@@ -1,6 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.Decls.Rows
+public import Core.Trusted.Proofs.Code
 
 /-
   What two hardware choices that hold the rows of the stage and agree on what the goal lets differ share: everything
@@ -30,6 +31,7 @@ structure StillHw (hw : Hw) : Prop where
   stable : hw.stableHw = true
   reset : hw.noPartialReset = true
   zeroes : hw.zeroesFresh = true
+  pool : hw.pool = none
 
 /-- Two hardware choices that differ, for a program of the stage, in time and transient runs only. -/
 structure SameWorld (hw hw' : Hw) : Prop where
@@ -45,8 +47,8 @@ theorem sameWorld_erfuellbar : ∃ hw hw' : Hw, SameWorld hw hw' ∧ hw.dur ≠ 
   let a : Hw := { hwZero with
     mca := true, dmaCoherent := true, imageIntact := true, iommuFlushOnRevoke := true, noSignals := true,
     stableHw := true, noPartialReset := true, zeroesFresh := true, deviceReadsQuiet := true }
-  refine ⟨a, { a with dur := fun _ _ _ => 1 }, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩,
-    ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl⟩, fun h => ?_⟩
+  refine ⟨a, { a with dur := fun _ _ _ => 1 }, ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
+    rfl⟩, ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩, rfl, rfl, rfl, rfl⟩, fun h => ?_⟩
   exact absurd (congrFun (congrFun (congrFun h .stop) 0) ⟨0, fun _ => 0, 0, []⟩) (Nat.zero_ne_one)
 
 /-! ### Steps at other durations -/
@@ -67,20 +69,21 @@ inductive Retimed : Step → Step → Prop
       Retimed (.access c via ev auth d) (.access c via ev auth d')
   | tick (c : Ctx) (d d' : Nat) (rd : Bool) : Retimed (.tick c d rd) (.tick c d' rd)
 
-/-- The states differ in the measured time only, that of the taking of a lock included. -/
+/-- The states differ only in the measured time, that of the taking of a lock included, and in the label of the pool. -/
 inductive ButClock (s : State) : State → Prop
-  | mk (ticks : List (Ctx × Domain × Nat)) (archElapsed : Domain → Nat) (acquiredAt : Nat → Nat) :
-      ButClock s { s with ticks := ticks, archElapsed := archElapsed, acquiredAt := acquiredAt }
+  | mk (ticks : List (Ctx × Domain × Nat)) (archElapsed : Domain → Nat) (acquiredAt : Nat → Nat)
+      (poolLab : Nat) : ButClock s { s with
+        ticks := ticks, archElapsed := archElapsed, acquiredAt := acquiredAt, poolLab := poolLab }
 
-theorem ButClock.refl (s : State) : ButClock s s := .mk s.ticks s.archElapsed s.acquiredAt
+theorem ButClock.refl (s : State) : ButClock s s := .mk s.ticks s.archElapsed s.acquiredAt s.poolLab
 
 theorem ButClock.apply {s s' : State} (h : ButClock s s') {r r' : Step} (hr : Retimed r r') :
     ButClock (r.apply s) (r'.apply s') := by
   cases h with
-  | mk e a q =>
+  | mk e a q b =>
     cases hr with
-    | same r => cases r <;> exact .mk _ _ _
-    | _ => exact .mk _ _ _
+    | same r => cases r <;> exact .mk _ _ _ _
+    | _ => exact .mk _ _ _ _
 
 /-- A step that is timing alone. -/
 def onlyTime : Step → Bool
@@ -90,12 +93,12 @@ def onlyTime : Step → Bool
 theorem ButClock.drop {s s' : State} (h : ButClock s s') {r : Step} (hr : onlyTime r = true) :
     ButClock (r.apply s) s' := by
   cases h with
-  | mk e a q => cases r <;> first | exact .mk _ _ _ | cases hr
+  | mk e a q b => cases r <;> first | exact .mk _ _ _ _ | cases hr
 
 theorem ButClock.add {s s' : State} (h : ButClock s s') {r : Step} (hr : onlyTime r = true) :
     ButClock s (r.apply s') := by
   cases h with
-  | mk e a q => cases r <;> first | exact .mk _ _ _ | cases hr
+  | mk e a q b => cases r <;> first | exact .mk _ _ _ _ | cases hr
 
 section
 variable {hw hw' : Hw} (W : SameWorld hw hw')
@@ -105,8 +108,12 @@ include W
 theorem SameWorld.exec {s s' : State} (hs : ButClock s s') {c : Ctx} {l l' : Ctl} {d : Nat} {tl : List (Ctx × Nat)}
     {i : Instr} {r : Option Step} (hi : TeamForm i) (h : Exec hw s c l d tl i r l') (d' : Nat)
     (tl' : List (Ctx × Nat)) : ∃ r', Exec hw' s' c l d' tl' i r' l' ∧ Option.Rel Retimed r r' := by
+  have hr : s.room hw = s'.room hw' := by
+    rw [State.room_none W.here.pool, State.room_none W.there.pool]
+    cases hs
+    rfl
   cases hs with
-  | mk e a q =>
+  | mk e a q b =>
     cases h with
     | const => exact ⟨_, .const .., .none⟩
     | arith => exact ⟨_, .arith .., .none⟩
@@ -134,10 +141,13 @@ theorem SameWorld.exec {s s' : State} (hs : ButClock s s') {c : Ctx} {l l' : Ctl
     | free => exact ⟨_, .free _, .some (.free ..)⟩
     | load => exact ⟨_, .load .., .some (.access ..)⟩
     | store => exact ⟨_, .store .., .some (.access ..)⟩
-    | allocS k st size label kind purpose layout exec base h1 h2 h3 h4 h5 h6 =>
+    | allocS k st size label kind purpose layout exec base h1 h2 h3 h4 h5 h6 h7 =>
       rw [W.page] at h2
-      exact ⟨_, .allocS _ _ _ _ _ _ _ _ base h1 h2 h3 h4 h5 h6, .some (.alloc ..)⟩
-    | allocSFail => exact ⟨_, .allocSFail .., .some (.allocFail ..)⟩
+      rw [hr]
+      exact ⟨_, .allocS _ _ _ _ _ _ _ _ base h1 h2 h3 h4 h5 h6 (Hw.inPool_none W.there.pool), .some (.alloc ..)⟩
+    | allocSFail =>
+      rw [hr]
+      exact ⟨_, .allocSFail _ _ _ _ _ _ _ _ (Hw.refuses_none W.there.pool), .some (.allocFail ..)⟩
     | allocSFresh _ _ _ _ _ _ _ _ _ _ h => exact nomatch h.symm.trans W.here.zeroes
     | _ => exact hi.elim
 
@@ -147,8 +157,9 @@ theorem SameWorld.outside {decl : Decl} (hq : ∀ q, decl.random q = []) {s s' :
     OutsideStep decl hw' hw'.confined hw'.faults hw'.crashes s' r := by
   have A := W.here
   have B := W.there
+  have O : ∀ b n, hw.OffPool b n = hw'.OffPool b n := fun b n => by rw [Hw.OffPool, Hw.OffPool, A.pool, B.pool]
   cases hs with
-  | mk e a q =>
+  | mk e a q b =>
     cases r with
     | recv c m => exact ⟨h.1, h.2.1, h.2.2.1, fun hn => (hn (hq _)).elim⟩
     | drainDevTo => exact nomatch h.1.symm.trans A.dma
@@ -157,7 +168,7 @@ theorem SameWorld.outside {decl : Decl} (hq : ∀ q, decl.random q = []) {s s' :
         A.flush, B.flush, A.signals, B.signals, A.undeclared, B.undeclared, A.resident, B.resident, A.physical,
         A.quiet, B.quiet,
         B.physical, A.restore, B.restore, A.stable, B.stable, A.reset, B.reset, A.zeroes, B.zeroes, W.confined,
-        W.faults, W.crashes, W.page] at h ⊢ <;> first | exact h | exact h.elim
+        W.faults, W.crashes, W.page, O] at h ⊢ <;> first | exact h | exact h.elim
 
 end
 

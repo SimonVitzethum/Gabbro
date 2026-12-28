@@ -31,7 +31,7 @@ theorem own_seen {p : Prog} {h : Hw} (hp : p.Ok) (hr : stage.rowsHold p.text h) 
     (k5 : CStep (elaborateText p.text) (Decl.ofText p.text) h v (some (.act c (some r') a d cell x rd)) t)
     {r : Step} {e : Axiomatic.Ev} (hr' : r'.ctorIdx = r.ctorIdx)
     (he : ∀ s evs, (AB.readStep s evs r').ctorIdx = e.ctorIdx) : StepSeen r ∧ EvSeen e := by
-  have hc : stage.code p.text = elaborateText p.text := Prog.Ok.model_code stage (fun _ => rfl) hp
+  have hc : stage.code p.text = elaborateText p.text := Prog.Ok.model_code stage (fun _ => ⟨rfl, rfl⟩) hp
   have go : ∀ t, accepts t = true → stage.accepts t := fun _ h => h
   have k1' : ReachesBy (stage.step p.text h) (stage.init p.text) es v := by
     rw [CodeModel.step, CodeModel.init, hc]; exact k1
@@ -92,8 +92,8 @@ theorem join_seen (c c' : Ctx) : StepSeen (.join c c') ∧ EvSeen (.join c c') :
   have go : ∀ t, accepts t = true → stage.accepts t := fun _ h => h
   obtain ⟨h, hr, H⟩ := accepted_calm (go _ mother_ok.accepts)
   have h0 := mother_ok.init h
-  obtain ⟨es, v, t, d, _, _, _, _, _, k1, k2, k3⟩ := mother_waits (mother_ok.rig ⟨hr.1, hr.2.1⟩)
-    (h0.rig mother_ok ⟨hr.1, hr.2.1⟩) mother_ok.home_inside rfl rfl h0.begins.pc
+  obtain ⟨es, v, t, d, _, _, _, _, _, k1, k2, k3⟩ := mother_waits (mother_ok.rig ⟨hr.1, hr.2.1, hr.2.2.2.2.2.2⟩)
+    (h0.rig mother_ok ⟨hr.1, hr.2.1, hr.2.2.2.2.2.2⟩) mother_ok.home_inside rfl rfl h0.begins.pc
     (Prog.Ok.tree_at (p := .mother) (k := motherTree.whole) rfl)
   exact own_seen mother_ok hr H.dma k1 (asked_acts k2) k3 rfl fun _ _ => rfl
 
@@ -131,7 +131,7 @@ theorem locker_locks {G : Rig} {code : Code} {decl : Decl} {hw : Hw} {ρ : Nat �
       rw [b2]
       exact congrArg (· + 2) a5
   obtain ⟨v₄, _, _, _, _, _, _, d1, d2, d3⟩ := acts_at (R := fun _ _ => some (.allocFail ..)) hd c4 c5 (c6 ▸ l2)
-    fun d tl => .allocSFail ..
+    fun d tl => .allocSFail_none hG.calm.pool ..
   obtain ⟨s₄, d4⟩ := c3.next hG d1
   have hz : (v₄.ctl 0).reg (ρ 3) = 0 := by
     rw [d2]
@@ -163,7 +163,8 @@ theorem lock_seen (c l n : Nat) : (StepSeen (.lockWait c l) ∧ EvSeen (.lockWai
   have h0 := Prog.locker_ok.init h
   obtain ⟨⟨_, _, _, _, _, _, _, _, a1, a2, a3⟩, ⟨_, _, _, _, _, _, _, _, b1, b2, b3⟩, _, _, _, _, _, _, _, _, c1, c2,
       c3⟩ :=
-    locker_locks (Prog.locker_ok.rig ⟨hr.1, hr.2.1⟩) (h0.rig Prog.locker_ok ⟨hr.1, hr.2.1⟩) Prog.locker_ok.home_inside
+    locker_locks (Prog.locker_ok.rig ⟨hr.1, hr.2.1, hr.2.2.2.2.2.2⟩) (h0.rig Prog.locker_ok ⟨hr.1, hr.2.1,
+        hr.2.2.2.2.2.2⟩) Prog.locker_ok.home_inside
       rfl rfl h0.begins.pc (Prog.Ok.tree_at (p := .locker) (k := lockerTree.whole) rfl) rfl rfl rfl
   exact ⟨own_seen Prog.locker_ok hr H.dma a1 (asked_acts a2) a3 rfl fun _ _ => rfl,
     own_seen Prog.locker_ok hr H.dma b1 (asked_acts b2) b3 rfl fun _ _ => rfl,
@@ -225,14 +226,14 @@ theorem free_seen (c : Ctx) (cap : Cap) (d sh : Nat) (hd : Axiomatic.Handle) :
     StepSeen (.free c cap d sh) ∧ EvSeen (.free c hd d sh) := by
   have go : ∀ t, accepts t = true → stage.accepts t := fun _ h => h
   obtain ⟨h, hr, H⟩ := accepted_calm (go _ closer_ok.accepts)
-  obtain ⟨es, w, v, d', cell, x, rd, u, cap', sh', h1, h2, h3⟩ := closer_frees ⟨hr.1, hr.2.1⟩ H
+  obtain ⟨es, w, v, d', cell, x, rd, u, cap', sh', h1, h2, h3⟩ := closer_frees ⟨hr.1, hr.2.1, hr.2.2.2.2.2.2⟩ H
   exact own_seen closer_ok.toOk hr H.dma (by rw [closer_ok.toOk.headed.durable]; exact h1) h3 h2 rfl fun _ _ => rfl
 
 def isAssert : Instr → Bool | .assert .. => true | _ => false
 
 /-- **A clause is stated**, on A and on B. -/
 theorem clause_seen (c : Ctx) (b : Bool) : StepSeen (.clause c b) ∧ EvSeen (.clause c b) := by
-  refine line_seen sayer_ok.toOk (P := isAssert) rfl fun i hi h s l => ?_
+  refine line_seen sayer_ok.toOk (P := isAssert) rfl fun i hi h _ s l => ?_
   cases i with
   | assert => exact ⟨_, _, fun d tl => ⟨.assert .., rfl, fun _ _ => rfl⟩⟩
   | _ => cases hi

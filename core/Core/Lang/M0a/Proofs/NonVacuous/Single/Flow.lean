@@ -80,7 +80,7 @@ theorem say_writes (S : Solo oneHead sayText) : (stage.code (refText oneHead say
 
 /-- The word leaves whatever the hardware, on a channel of level zero. -/
 theorem say_flows {h : Hw} (H : PlainHw h) (S : Solo oneHead sayText) {level cl : Nat → Nat} (hc : cl 0 = 0) :
-    ¬ FlowsKept (stage.step (refText oneHead sayText) h) (stage.code (refText oneHead sayText)) level cl
+    ¬ FlowsKept (stage.step (refText oneHead sayText) h) (stage.code (refText oneHead sayText)) h level cl
       (stage.init (refText oneHead sayText)) := by
   intro h
   have h := h.2
@@ -93,7 +93,7 @@ theorem say_flows {h : Hw} (H : PlainHw h) (S : Solo oneHead sayText) {level cl 
 
 /-- **A word of label one leaves on a public channel, though every register is written before it is read.** -/
 theorem flows_broken : ∃ p h, RefusedOn stage p h ∧ (stage.code p).WritesFirst ∧
-    ¬ FlowsKept (stage.step p h) (stage.code p) (stage.decl p).level (stage.decl p).channelLevel (stage.init p) := by
+    ¬ FlowsKept (stage.step p h) (stage.code p) h (stage.decl p).level (stage.decl p).channelLevel (stage.init p) := by
   have F := full_of (ds := oneHead) (ss := sayText) rfl
   have S := F.solo
   refine ⟨_, _, F.refused false, say_writes S, say_flows (refHw_steady _ _) S ?_⟩

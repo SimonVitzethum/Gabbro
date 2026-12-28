@@ -104,7 +104,7 @@ theorem laid_holds (x : Bool) : stage.rowsHold (refText laidHead laidText) (refH
       i % 32 ≠ 8 := fun i hi =>
     ⟨goodHw_row keyedHw_ok _ _ _ (laid_pin.head.kept laid_rows i hi).1, (laid_pin.head.kept laid_rows i hi).2⟩
   exact ⟨fun i hi => holds_crashes x (row i hi).2 (row i hi).1,
-    ⟨⟨9, Nat.le_of_ble_eq_true rfl, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl⟩
+    ⟨⟨9, Nat.le_of_ble_eq_true rfl, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem laid : Laid (refText laidHead laidText) := by
   refine ⟨laid_pin.no, laid_pin.well, laid_pin.head.selects laid_rows, laid_holds, laid_instr, laid_entry, laid_site,

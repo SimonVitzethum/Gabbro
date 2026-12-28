@@ -156,7 +156,7 @@ theorem ExecutionOfFrom.addsOf (h : ExecutionOfFrom code hw outside device clear
             · rw [← hdeq] at ha; exact ha.elim
         rcases h32 h p hp with h35 | ⟨h', ev, h35, h36, h37, h38, hq, hqb, h39, h40, hv, h41⟩ |
           ⟨_, _, h35, -⟩ | h35 | h35 |
-          ⟨b, s, g, o, l, kd, pu, hkd, h35, h36, h37, h38, h39, h40, h41, h42⟩ |
+          ⟨b, s, g, o, l, kd, pu, hkd, h35, h36, hoff, h37, h38, h39, h40, h41, h42⟩ |
           ⟨_, _, _, _, _, _, _, _, -, h35, -⟩ | ⟨d', h', s, h35, h36, h37, h38, h39, h40⟩ |
           ⟨d', h', s, h35, h36, h37, h38, h39, h40⟩ | ⟨_, _, _, h35, -⟩ | h35 | ⟨_, h35⟩
         · exact .inl h35
@@ -180,7 +180,7 @@ theorem ExecutionOfFrom.addsOf (h : ExecutionOfFrom code hw outside device clear
         · exact (simple (hpe.trans (congrArg some h35))).elim
         · exact .inr (.inr (.inr (.inl h35)))
         · exact .inr (.inr (.inr (.inr (.inl h35))))
-        · exact .inr (.inr (.inr (.inr (.inr (.inl ⟨b, s, g, o, l, kd, pu, hkd, h35, h36, h37, h38, h39, h40,
+        · exact .inr (.inr (.inr (.inr (.inr (.inl ⟨b, s, g, o, l, kd, pu, hkd, h35, h36, hoff, h37, h38, h39, h40,
             by rw [K.cellsAt (Nat.le_of_lt hp')]; exact h41, h42⟩)))))
         · exact (simple (hpe.trans (congrArg some h35))).elim
         · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨d', h', s, h35, h36, h37, K.holds hp' h38,

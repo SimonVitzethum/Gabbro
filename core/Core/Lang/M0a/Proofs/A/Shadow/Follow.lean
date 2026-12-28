@@ -190,7 +190,7 @@ theorem Rig.Alive.wrote {u v : CSys} (h : G.Alive code decl hw see u) {r : Optio
     · obtain ⟨c', k', rfl⟩ := hw'
       cases h6
       exact .inr ⟨rfl, rfl, rfl⟩
-    · exact .inl ((h.blank c hcm).exec_ hG.reads h5 (hG.ok.form h5) h.tidy.shape h.tidy.told hlab
+    · exact .inl ((h.blank c hcm).exec_ hG.reads h5 (hG.ok.form h5) h.tidy.shape hG.calm.pool h.tidy.told hlab
         (fun c k h => hw' ⟨c, k, h⟩) h6).2
 
 omit hG in
@@ -246,7 +246,7 @@ theorem Rig.Alive.dim (h : G.Alive code decl hw see u₀) (h0 : ∀ c ∈ G.crew
 
 /-- The flow leg on A for a program of several contexts. -/
 theorem Rig.Alive.flows (h : G.Alive code decl hw see u₀) (h0 : ∀ c ∈ G.crew, (u₀.ctl c).pc = code.entry c)
-    {level chan : Nat → Nat} : FlowsKept (CStep code decl hw) code level chan u₀ := by
+    {level chan : Nat → Nat} : FlowsKept (CStep code decl hw) code hw level chan u₀ := by
   refine ⟨hG.reads, fun tr ht k c r b d cell w rd ins hk hi => ?_⟩
   have hl : k < tr.length := by
     obtain ⟨x, hx, _⟩ := Option.map_eq_some_iff.mp hk
@@ -268,7 +268,7 @@ theorem Rig.Alive.flows (h : G.Alive code decl hw see u₀) (h0 : ∀ c ∈ G.cr
     · rfl
     · exact h7.lab v (h6.1 v (.tail _ (.head _)))
   | ask | stop | spawn | join | lock | unlock => exact or_zero_ h7.course h8
-  | allocS => exact zero (or_zero_ h8 h1.tidy.shape)
+  | allocS => exact zero (or_zero_ h8 ((State.room_none hG.calm.pool _).trans h1.tidy.shape))
   | store => exact ⟨zero h8, True.intro, .inl h9⟩
   | free | grant | share => exact zero h8
   | const | arith | jump | branch | load | msgPayload | msgPresent | assert | take | pick | mark | require => trivial
@@ -278,7 +278,7 @@ end follow
 
 /-- The flow leg on A from every start of an accepted text. -/
 theorem Starts.flows (hp : p.Ok) (hw' : Selected p.text hw) (h : Starts p hw u₀) {level chan : Nat → Nat} :
-    FlowsKept (CStep (elaborateText p.text) (Decl.ofText p.text) hw) (elaborateText p.text) level chan u₀ :=
+    FlowsKept (CStep (elaborateText p.text) (Decl.ofText p.text) hw) (elaborateText p.text) hw level chan u₀ :=
   (h.rig hp hw').flows (hp.rig hw') fun c _ => h.begins.at_ c
 
 end Gabbro.Core.Lang.M0a

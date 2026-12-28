@@ -92,6 +92,8 @@ structure CodeModel where
     Option (State × (Ctx → Ctl)) := Gabbro.Core.Ref.canonicalLoaderFreeCtl
   /-- The memory the image of a program keeps for itself, with base and size, which its file asks the loader for. -/
   ownMemory : String → Option (Nat × Nat) := fun _ => none
+  /-- The part of it, counted in words, the image serves every `alloc` of the program from. -/
+  pool : String → Option Pool := fun _ => none
   /-- The words of it the image keeps for each lock (`S.SDecl.locks`). -/
   lockMemory : String → List (Nat × Nat × Nat) := fun _ => []
 

@@ -29,7 +29,7 @@ theorem Unrowed.run (P : Unrowed ds ss) {es : List (Option CEv)} {u : CSys}
   rw [P.solo.init]
   exact h
 
-theorem offHw_plain : PlainHw offHw := ⟨rfl, rfl, rfl⟩
+theorem offHw_plain : PlainHw offHw := ⟨rfl, rfl, rfl, rfl⟩
 
 /-- One step of the outside or the hardware is a run. -/
 theorem Unrowed.outerRun (P : Unrowed ds ss) {r : Step}
@@ -161,7 +161,8 @@ theorem hardA_31 : ∃ p h es u c base size label kind purpose dur layout exec s
       (beginAt partyHead).ref (.allocFresh 1 0 1 0 .data 0 0 (rawLayout 1) false 0 fun _ => 0) :=
     ⟨party_outside P, rfl, rfl, rfl, rfl, .inl rfl, Nat.one_pos, rfl, (party_clearance P).symm, nofun, nofun, nofun,
     rfl,
-      rfl, rfl, one_word, fun _ => nought_word, Nat.one_lt_two_pow (Nat.succ_ne_zero 63)⟩
+      rfl, rfl, one_word, fun _ => nought_word, Nat.one_lt_two_pow (Nat.succ_ne_zero 63),
+      fun _ hp => nomatch hp⟩
   obtain ⟨u, h⟩ := P.then (hw := offHw) offHw_plain (outer ho nofun nofun) rfl rfl rfl rfl (.send 0 0 1 0 false none ..)
   refine ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, rfl, h, [], _, rfl, nofun, fun h => ?_⟩
   have h1 : Flows 1 ((stage.decl (refText partyHead leakText)).channelLevel 0) := h 1 _ rfl

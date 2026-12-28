@@ -39,7 +39,7 @@ def fullOk (ds : List DeclLine) (ss : List Stmt) : Bool := pinOk ds ss && soloOk
 def faultyHead (ds : List DeclLine) : List DeclLine := headBut (ds ++ [.os 1]) 3
 
 /-- Some hardware with a keyed hash. -/
-noncomputable def keyedHw : Hw := Hw.CryptoOk_erfuellbar.choose
+noncomputable def keyedHw : Hw := { Hw.CryptoOk_erfuellbar.choose with pool := none }
 
 theorem keyedHw_ok : keyedHw.CryptoOk := Hw.CryptoOk_erfuellbar.choose_spec
 
@@ -93,9 +93,9 @@ theorem holds_faults {h : Hw} {i : Nat} (x : Bool) (h8 : i % 32 ≠ 3) (hh : (ca
 /-- Hardware on which every row holds that does not rule out crashes (`x`), for the text `p`. -/
 noncomputable def refHw (p : String) (x : Bool) : Hw := { fullHw p with crashes := x }
 
-theorem refHw_steady (p : String) (x : Bool) : PlainHw (refHw p x) := ⟨rfl, rfl, rfl⟩
+theorem refHw_steady (p : String) (x : Bool) : PlainHw (refHw p x) := ⟨rfl, rfl, rfl, rfl⟩
 
-theorem fullHw_plain (p : String) : PlainHw (fullHw p) := ⟨rfl, rfl, rfl⟩
+theorem fullHw_plain (p : String) : PlainHw (fullHw p) := ⟨rfl, rfl, rfl, rfl⟩
 
 /-- The rows of a header that names none about crashes or a bound below one are ones the hardware keeps. -/
 theorem HeadIs.keeps {p : String} (P : HeadIs ds p) (h : (rowsIn ds).all (fun i =>
@@ -168,9 +168,9 @@ theorem full_of (h : fullOk ds ss = true) : Full ds ss := by
   have row : ∀ i ∈ rowsOfText (refText ds ss), (catalogue i).holds (fullHw (refText ds ss)) ∧ i % 32 ≠ 8 :=
     fun i hi => ⟨goodHw_row keyedHw_ok _ _ _ (P.head.kept h3 i hi).1, (P.head.kept h3 i hi).2⟩
   exact ⟨P, solo_of P.ok h2, S.1, S.2,
-    ⟨fun i hi => (row i hi).1, goodHw_platform _ _ _ _, rfl, rfl, rfl, rfl⟩,
+    ⟨fun i hi => (row i hi).1, goodHw_platform _ _ _ _, rfl, rfl, rfl, rfl, rfl⟩,
     fun x => ⟨fun i hi => holds_crashes x (row i hi).2 (row i hi).1,
-      ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl⟩⟩
+      ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl, rfl⟩⟩
 
 /-- Hardware on which every row holds that does not rule out faults of memory (`f`), for the text `p`. -/
 noncomputable abbrev shakyHw (p : String) (f : Bool) : Hw := { fullHw p with faults := f }
@@ -178,7 +178,7 @@ noncomputable abbrev shakyHw (p : String) (f : Bool) : Hw := { fullHw p with fau
 theorem Full.shaky (F : Full ds ss) (h : ((rowsIn ds).all fun i => i % 32 != 3) = true) (f : Bool) :
     stage.rowsHold (refText ds ss) (shakyHw (refText ds ss) f) :=
   ⟨fun i hi => holds_faults f (bne_iff_ne.mp (List.all_eq_true.mp h i (F.pin.rows ▸ hi))) (F.holds.1 i hi),
-    ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl⟩
+    ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- Such a text is a refused one that selects what an accepted text of its shape must. -/
 theorem Full.refused (F : Full ds ss) (x : Bool) :

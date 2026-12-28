@@ -108,9 +108,11 @@ namespace Goal
 
 /-- The rows of a text hold on A's choice. -/
 theorem rowsHold_good {h : Hw} (hc : h.CryptoOk) (M : CodeModel) (p : String) (hk : ∀ i ∈ rowsOfText p, Kept i) :
-    M.rowsHold p (goodHw h (((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false) (M.decl p).level
+    M.rowsHold p (goodHw { h with pool := M.pool p } (((S.osCatalogue (osOfText p)).map fun c => c.io.blind).getD false)
+        (M.decl p).level
       (M.decl p).reveal) :=
-  ⟨fun i hi => goodHw_row hc _ _ _ (hk i hi), goodHw_platform h _ _ _, rfl, rfl, rfl, rfl⟩
+  ⟨fun i hi => goodHw_row (h := { h with pool := M.pool p }) hc _ _ _ (hk i hi), goodHw_platform _ _ _ _, rfl, rfl, rfl,
+      rfl, rfl⟩
 
 /-- The choice of S is one its rows admit. -/
 theorem hwOkS_good {h : Hw} (hc : h.CryptoOk) (M : CodeModel) (p : String) (hk : ∀ i ∈ rowsOfText p, Kept i)

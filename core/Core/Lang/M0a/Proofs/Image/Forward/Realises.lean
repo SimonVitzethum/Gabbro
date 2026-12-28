@@ -122,7 +122,7 @@ theorem prog_forth (hp : p.Lone) {h : Hw} {w : Loc → Nat} {es : List (Option C
   · rw [h2.world.started] at hst
     exact absurd ((decide_eq_true_iff (p := c = 0)).mp hst) h0
 
-variable (he : ∀ t, M.elaborate t = elaborateText t)
+variable (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
 
 include he
 
@@ -148,7 +148,7 @@ theorem realises_forth {p : Prog} (hp : p.Lone) : ∀ w h es u, (∀ l, w l < 2 
         sMarksOf (M.simage p.text) tr c = aMarksOf (emitted CEv.emit es) c) ∧ M.EndRel p.text tr s u := by
   intro w h es u _ hrows hrun _ hask hg hs _ hw hh _ _ _ hcr _ _ _
   have hcode : M.code p.text = elaborateText p.text := by
-    rw [CodeModel.code, hp.headed.devices, he]
+    rw [CodeModel.code, hp.headed.devices, (he _).1]
     rfl
   have h0 : ∀ w, M.initFrom p.text w = startA (elaborateText p.text) (domainsOfText p.text) w := fun w => by
     rw [CodeModel.initFrom, CodeModel.init, hcode, hp.headed.durable]
@@ -156,7 +156,7 @@ theorem realises_forth {p : Prog} (hp : p.Lone) : ∀ w h es u, (∀ l, w l < 2 
   have h1 := asked_of hask
   rw [h0, CodeModel.step, hcode] at hrun
   rw [h0, hcode] at h1
-  obtain ⟨tr, s, h2⟩ := prog_forth M hr ho hp ⟨hrows.1, hrows.2.1⟩ hrun h1 hg hs hh hcr
+  obtain ⟨tr, s, h2⟩ := prog_forth M hr ho hp (selected he hrows) hrun h1 hg hs hh hcr
   refine ⟨hostOf M p.text, tr, s, hostOf_ok M hp, ?_, ?_⟩
   · rw [CodeModel.initOn, h0, h0]
     exact startA_eq ..

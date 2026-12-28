@@ -32,8 +32,8 @@ def StagePreservesStatement : Prop :=
 
 theorem stage_compiles : StageCompilesStatement := fun _ _ h =>
   let ⟨p, h1, hp, h2⟩ := compile_ok h
-  ⟨compile_accepts h, p, h1, hp, h2, fun _ => hp.sound, hp.preserved stage fun _ => rfl,
-    fun h => Prog.Lone.preserved ⟨hp, h⟩ stage fun _ => rfl⟩
+  ⟨compile_accepts h, p, h1, hp, h2, fun _ => hp.sound, hp.preserved stage fun _ => ⟨rfl, rfl⟩,
+    fun h => Prog.Lone.preserved ⟨hp, h⟩ stage fun _ => ⟨rfl, rfl⟩⟩
 
 /-- The compiler has texts to compile: the source text of every program in order that can be written, one that asks,
     polls and sends among them. -/
@@ -41,10 +41,10 @@ theorem stage_compiles_erfuellbar : ∃ source text : String, compile source = .
   ⟨_, _, compile_source Prog.asker_fits Prog.asker_ok⟩
 
 theorem stage_preserves : StagePreservesStatement := fun _ h =>
-  model_preserves stage (fun _ => rfl) (fun _ => rfl) h
+  model_preserves stage (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) h
 
 /-- The premises of the legs hold together of an answered run of an accepted text. -/
 theorem stage_answered_erfuellbar : AnsweredRun stage :=
-  OnS.answered_erfuellbar stage (fun _ => rfl) stage_srules stage_ownMemory fun _ => rfl
+  OnS.answered_erfuellbar stage (fun _ => ⟨rfl, rfl⟩) stage_srules stage_ownMemory fun _ => rfl
 
 end Gabbro.Core.Lang.M0a

@@ -126,6 +126,7 @@ structure Snap where
   forced : List Ctx := []
   durRegion : Option (Nat × Nat) := none
   shapeLab : Label := 0
+  poolLab : Label := 0
   archElapsed : Domain → Nat := fun _ => 0
   ctl : Ctx → Ctl
   uarch : Nat → Nat

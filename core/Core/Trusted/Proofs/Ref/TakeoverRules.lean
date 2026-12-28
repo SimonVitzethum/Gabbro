@@ -40,10 +40,10 @@ theorem busSide_shape {decl : Decl} {hw : Hw} {conf : Ctx → Bool} {faults cras
       exact ⟨Nat.or_zero _, rfl, rfl⟩
   | alloc a b size label kind purpose dur layout exec shape =>
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, hlt⟩ := h
-    exact absurd (hc ▸ hlt) (busSide_not_word c)
+    exact absurd (hc ▸ hlt.1) (busSide_not_word c)
   | allocFresh a b size label kind purpose dur layout exec shape content =>
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hlt⟩ := h
-    exact absurd (hc ▸ hlt) (busSide_not_word c)
+    exact absurd (hc ▸ hlt.1) (busSide_not_word c)
   | grant a d cap au shp => exact absurd (hc ▸ h.2.2.2.2.2) (busSide_not_word c)
   | share a d cap shp => exact absurd (hc ▸ h.2.2.2.2) (busSide_not_word c)
   | crash => exact absurd hc.symm (busSide_ne_zero c)
@@ -83,7 +83,7 @@ theorem busSide_shapeB {code : Code} {hw : Hw} {outside device : Ctx → Bool} {
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hper, _⟩ := hx
   obtain ⟨evs, ⟨hevOf, -, -⟩, -, hout⟩ := hper (busSide c)
   rcases hout hbus _ (hevOf i _ hev (Or.inl ⟨hctx, hhw⟩)) with
-    (⟨_, h⟩ | ⟨_, _, h, _⟩ | ⟨_, _, h, _⟩ | h | h | ⟨_, _, _, _, _, _, _, _, h, _, _, _, _, _, _, _, _, hlt⟩ |
+    (⟨_, h⟩ | ⟨_, _, h, _⟩ | ⟨_, _, h, _⟩ | h | h | ⟨_, _, _, _, _, _, _, _, h, _, _, _, _, _, _, _, _, _, hlt⟩ |
      ⟨_, _, _, _, _, _, _, _, _, h, _, hlt, _⟩ | ⟨_, _, _, h, _, _, _, _, hlt⟩ | ⟨_, _, _, h, _, _, _, _, hlt⟩ |
      ⟨_, _, _, h, _, _, _, hor⟩ | ⟨_, _, h⟩ | ⟨_, h⟩)
   case inr.inr.inr.inl => subst h; cases hhw
@@ -95,7 +95,8 @@ theorem busSide_shapeB {code : Code} {hw : Hw} {outside device : Ctx → Bool} {
     · subst h0
       exact ⟨by rw [Axiomatic.Execution.shapeAt, hev]; exact Nat.or_zero _,
         by funext b; rw [Axiomatic.Execution.cellsAt, hev]; rfl⟩
-  all_goals first | exact absurd hlt (busSide_not_word c) | (subst h; exact ⟨by rw [Axiomatic.Execution.shapeAt, hev],
+  all_goals first | exact absurd hlt (busSide_not_word c) | exact absurd hlt.1 (busSide_not_word c) |
+    (subst h; exact ⟨by rw [Axiomatic.Execution.shapeAt, hev],
     by funext b; rw [Axiomatic.Execution.cellsAt, hev]; rfl⟩)
 
 /-- B: a declared device, such as a virtual machine's unit, forces out no context that holds the durable cell. -/

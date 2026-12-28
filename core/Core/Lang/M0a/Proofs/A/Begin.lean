@@ -105,7 +105,7 @@ theorem Begins.crash {ctl : Ctx → Ctl} (h : World decl hw.pageWords u.ref) (hc
 theorem Begins.free {s : State} {ctl : Ctx → Ctl} {ua : Nat → Nat} (h : AdmissibleStart s) (hd : s.durRegion = none)
     (hm : decl.outside 0 = false) (hc : AdmissibleCtl code ctl) : Begins code decl hw ⟨s, ctl, ua, []⟩ := by
   obtain ⟨h1, _, h2, h3, _, _, _, _, _, _, hl, _, _, _, _, h4, _, h5, _, _, _, h6, h7⟩ := h
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h8, _⟩ := h7
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h8, _⟩ := h7
   obtain ⟨h9, h10⟩ := bare_world
     (decl := decl) (s := s) hm (fun c => by rw [h6]) hd (fun b x hx => by rw [h1] at hx; cases hx)
     (fun c => by rw [h2]) h8 h4 (fun l => by rw [hl]) hw.pageWords

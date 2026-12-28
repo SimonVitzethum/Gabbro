@@ -1,5 +1,6 @@
 module
 
+import Core.Trusted.Proofs.Code
 public import Core.Lang.M0a.Proofs.Refuted.ListA
 
 /-
@@ -110,7 +111,8 @@ theorem brokenA_5 : BrokenA 5 :=
   brokenA [.budget 0 0] leaveText false rfl fun S =>
     ⟨_, _, S.next (refHw_steady _ _) rfl rfl rfl rfl (.const ..) <|
       S.next (refHw_steady _ _) rfl rfl rfl rfl
-        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun) <|
+        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun
+          (Hw.inPool_none rfl)) <|
       S.next (refHw_steady _ _) rfl rfl rfl rfl (.store ..) <|
       S.next (refHw_steady _ _) rfl rfl rfl rfl (.revoke ..) (.refl _), fun h => by
         have h1 := (h 8 _ rfl).1 _ rfl rfl Nat.one_pos 0 0 (.head _) (Nat.le_refl _) Nat.one_pos
@@ -125,7 +127,8 @@ theorem brokenA_32 : BrokenA 32 :=
   brokenA [.budget 0 0] deviceText false rfl fun S =>
     ⟨_, _, S.next (refHw_steady _ _) rfl rfl rfl rfl (.const ..) <|
       S.next (refHw_steady _ _) rfl rfl rfl rfl
-        (.allocP _ _ _ _ _ 0 Nat.one_pos rfl nofun nofun (Nat.le_of_ble_eq_true rfl) nofun) <|
+        (.allocP _ _ _ _ _ 0 Nat.one_pos rfl nofun nofun (Nat.le_of_ble_eq_true rfl) nofun
+          (Hw.offPool_none rfl)) <|
       S.next (refHw_steady _ _) rfl rfl rfl rfl (.rmw _ _ _ _ _ _ _ _ _ rfl) (.refl _), fun h =>
         (h 5 _ rfl).2 (S.device 0) S.inside (.inl rfl) _ rfl rfl⟩
 

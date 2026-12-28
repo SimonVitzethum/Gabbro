@@ -111,6 +111,27 @@ theorem shape (S : Swapped x y f m o c) {k : Nat} (hk : k ≠ m) : y.shapeAt (f 
   (S.fold_ev (s := shapeStep) (X := x.shapeAt) (Y := y.shapeAt) rfl (shape_succ x)
     (shape_succ y) (fun e a h => by cases e <;> first | rfl | cases h) (fun g e a => by cases e <;> rfl) hk).1
 
+theorem sizes (S : Swapped x y f m o c) {k : Nat} (hk : k ≠ m) : y.sizesAt (f k) = x.sizesAt k := by
+  funext b
+  rw [Execution.sizesAt, Execution.sizesAt, S.cells hk]
+
+/-- What an event adds to the label of the pool. -/
+def poolStep : Option Ev → Nat → Nat
+  | some (.alloc _ _ _ _ _ _ _ _ d _ sh), a | some (.allocFresh _ _ _ _ _ _ _ _ d _ sh _), a =>
+    if d = 0 then a else joinLabel a sh
+  | some (.free _ _ _ sh), a => joinLabel a sh
+  | _, a => a
+
+theorem pool_succ (x : Execution) (n : Nat) : x.poolAt (n + 1) = poolStep (x.event n) (x.poolAt n) := by
+  cases h : x.event n with
+  | none => simp only [Execution.poolAt, h, poolStep]
+  | some e => cases e <;> simp only [Execution.poolAt, h, poolStep]
+
+theorem room (S : Swapped x y f m o c) (hw : Hw) {k : Nat} (hk : k ≠ m) : y.roomAt hw (f k) = x.roomAt hw k := by
+  rw [Execution.roomAt, Execution.roomAt, S.shape hk, (S.fold_ev (s := poolStep) (X := x.poolAt) (Y := y.poolAt) rfl
+    (pool_succ x) (pool_succ y) (fun e a h => by cases e <;> first | rfl | cases h)
+    (fun g e a => by cases e <;> rfl) hk).1]
+
 /-- The label of the youngest creation at `b` after one more event. -/
 def youngestStep (b : Nat) : Option Ev → Nat → Nat
   | some (.alloc _ b' _ _ _ label _ _ _ _ _), a | some (.allocFresh _ b' _ _ _ label _ _ _ _ _ _), a =>

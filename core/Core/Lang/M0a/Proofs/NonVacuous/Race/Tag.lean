@@ -1,5 +1,6 @@
 module
 
+import Core.Trusted.Proofs.Code
 public import Core.Lang.M0a.Proofs.NonVacuous.Race.Digest
 
 /-
@@ -60,7 +61,7 @@ theorem tag_run {n : Nat} (hn : n = 0) (d : Decl) (h0 : d.outside 0 = false) (b 
     (.cons _ (.act (c := 0) (i := .alloc 0 1 0 1 0 (fun _ => none) false) (f rfl rfl) h0 rfl rfl rfl
       (.alloc 0 1 0 1 0 (fun _ => none) false b Nat.one_pos (fun _ h => by cases h) (fun _ _ h => by cases h)
         (fun _ h => by cases h) (Nat.le_trans (Nat.add_le_add_right hb 1) (Nat.le_of_ble_eq_true rfl))
-        (fun _ _ h => by cases h)))
+        (fun _ _ h => by cases h) (Hw.inPool_none rfl)))
     (.cons _ (.act (c := 0) (i := .mac 2 0 3 n) (f rfl rfl) h0 rfl rfl rfl (.mac 2 0 3 n))
     (.cons _ (.act (c := 0) (i := .send 4 2 0 0 false none) (f rfl rfl) h0 rfl rfl rfl (.send 4 2 0 0 false none))
       (.refl _)))), rfl⟩, ?_, ?_, ?_, ?_⟩

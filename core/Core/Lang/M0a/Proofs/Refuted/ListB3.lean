@@ -1,5 +1,6 @@
 module
 
+import Core.Trusted.Proofs.Code
 public import Core.Lang.M0a.Proofs.Refuted.ListB2
 public import Core.Trusted.Proofs.AB.OnceCountsA
 
@@ -71,7 +72,8 @@ theorem brokenB_22 : BrokenB 22 :=
   brokenB_pass [.budget 0 0] giftText false rfl fun S =>
     ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl
-        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
+        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun
+          (Hw.inPool_none rfl))
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl (.grant ..)
         (stepKept ⟨⟨.head _, _, rfl, rfl, rfl⟩, trivial, trivial, ⟨.head _, _, rfl, rfl, rfl⟩, trivial, trivial,
@@ -130,7 +132,7 @@ theorem brokenB_33 : BrokenB 33 :=
     ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl
         (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl)
-          fun _ _ hb => durable_one hb)
+          (fun _ _ hb => durable_one hb) (Hw.inPool_none rfl))
         (stepKept ⟨⟨nofun, nofun, nofun, Nat.one_pos, Nat.le_of_ble_eq_true rfl, slots_ok 1,
             fun _ _ hb => durable_one hb⟩,
           trivial, trivial, trivial, trivial, trivial, trivial⟩) <|
@@ -143,7 +145,8 @@ theorem brokenB_33 : BrokenB 33 :=
             by_cases h0 : b = 0
             · subst h0; cases hb; exact absurd rfl hx
             · exact .inr (Nat.one_le_iff_ne_zero.mpr h0)))
-          (fun x hb => (by cases hb; rfl)) (Nat.le_of_ble_eq_true rfl) fun _ _ hb => durable_one hb)
+          (fun x hb => (by cases hb; rfl)) (Nat.le_of_ble_eq_true rfl)
+          (fun _ _ hb => durable_one hb) (Hw.inPool_none rfl))
         (stepKept ⟨⟨fun b x hb hx => (by
             by_cases h0 : b = 0
             · subst h0; cases hb; exact absurd rfl hx
@@ -175,12 +178,13 @@ theorem brokenB_12 : BrokenB 12 :=
   brokenB [.budget 0 0] peekText false rfl fun S =>
     ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl
-        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
+        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun
+          (Hw.inPool_none rfl))
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl
         (.allocS _ _ _ _ _ _ _ _ 1 Nat.one_pos (fun _ h => nomatch h)
           (fun b x hb _ => (by obtain ⟨rfl, rfl⟩ := only_cell rfl hb; exact .inl (Nat.le_refl 1)))
-          (fun x hb => nomatch hb) (Nat.le_of_ble_eq_true rfl) nofun)
+          (fun x hb => nomatch hb) (Nat.le_of_ble_eq_true rfl) nofun (Hw.inPool_none rfl))
         (stepKept ⟨⟨fun b x hb _ => (by obtain ⟨rfl, rfl⟩ := only_cell rfl hb; exact .inl (Nat.le_refl 1)),
           fun x hb => (nomatch hb), nofun, Nat.one_pos, Nat.le_of_ble_eq_true rfl, slots_ok 1, nofun⟩,
           trivial, trivial, trivial, trivial, trivial, trivial⟩) <|

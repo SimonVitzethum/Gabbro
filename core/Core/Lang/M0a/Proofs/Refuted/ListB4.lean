@@ -1,5 +1,6 @@
 module
 
+import Core.Trusted.Proofs.Code
 public import Core.Lang.M0a.Proofs.Refuted.ListB3
 public import Core.Lang.M0a.Proofs.Refuted.Alone
 public import Core.Lang.M0a.Proofs.Refuted.ListA3
@@ -94,7 +95,8 @@ theorem brokenB_4 : BrokenB 4 :=
   brokenB_pass raceHead (openText (.store (.num 0) (.num 3) (.num 3) .na 0 1 none)) false rfl fun S =>
     ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl
-        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
+        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun
+          (Hw.inPool_none rfl))
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl (.share ..)
         (stepKept ⟨⟨.head _, _, rfl, rfl, rfl⟩, trivial, trivial, ⟨.head _, _, rfl, rfl, rfl⟩, trivial, trivial,
@@ -127,7 +129,8 @@ theorem brokenB_32 : BrokenB 32 :=
   brokenB_pass raceHead (openText (.ctEq (.num 3) (.num 0) (.num 0))) false rfl fun S =>
     ⟨_, _, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl
-        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
+        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun
+          (Hw.inPool_none rfl))
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl (.share ..)
         (stepKept ⟨⟨.head _, _, rfl, rfl, rfl⟩, trivial, trivial, ⟨.head _, _, rfl, rfl, rfl⟩, trivial, trivial,

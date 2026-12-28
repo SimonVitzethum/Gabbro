@@ -123,13 +123,15 @@ theorem idle_fairB (M : CodeModel) (hM : M.elaborate idleText = ⟨fun pc => idl
   obtain ⟨hentry, hinstr⟩ := idle_code_facts M hM
   obtain ⟨hdom0, hout0, houtBus, houtChar, hdelivers, hfaults, hdurNone⟩ := idle_decl_facts M
   have hexecOf : ∀ n, ExecutionOf (M.code idleText)
-      (goodHw h0 (((S.osCatalogue (osOfText idleText)).map fun c => c.io.blind).getD false)
+      (goodHw { h0 with pool := M.pool idleText } (((S.osCatalogue (osOfText idleText)).map fun c => c.io.blind).getD
+          false)
         (M.decl idleText).level (M.decl idleText).reveal)
       (M.decl idleText).outside (M.decl idleText).device (M.decl idleText).clearance
       (M.initDom idleText) (idleX (M.initDom idleText) n) :=
     fun n => idle_executionOf hentry hinstr hdom0 hout0 houtBus n
   have hExecs : ∀ n, M.execsB idleText
-        (goodHw h0 (((S.osCatalogue (osOfText idleText)).map fun c => c.io.blind).getD false)
+        (goodHw { h0 with pool := M.pool idleText } (((S.osCatalogue (osOfText idleText)).map fun c => c.io.blind).getD
+            false)
           (M.decl idleText).level (M.decl idleText).reveal) (idleX (M.initDom idleText) n) ∧
       WithinEnvelopeB (M.decl idleText) (idleX (M.initDom idleText) n) := by
     intro n
@@ -148,14 +150,16 @@ theorem idle_fairB (M : CodeModel) (hM : M.elaborate idleText = ⟨fun pc => idl
     · intro i c d h shp hi; rcases idleX_event_cases _ hi with h' | h' | h' <;> cases h'
     · intro k pt hf; rw [hfaults] at hf; cases hf
   have hChain : ChainB (InEnvelopeB (M.decl idleText) (M.execsB idleText
-        (goodHw h0 (((S.osCatalogue (osOfText idleText)).map fun c => c.io.blind).getD false)
+        (goodHw { h0 with pool := M.pool idleText } (((S.osCatalogue (osOfText idleText)).map fun c => c.io.blind).getD
+            false)
           (M.decl idleText).level (M.decl idleText).reveal)))
       (fun n => idleX (M.initDom idleText) n) := by
     intro n
     exact ⟨hExecs n, idleX_extends_succ _ n, by rw [idleX_size, idleX_size]⟩
   have hEnabledOther : ∀ m c, c ≠ 0 → c ≠ busSide 1 →
       ¬ EnabledB (InEnvelopeB (M.decl idleText) (M.execsB idleText
-        (goodHw h0 (((S.osCatalogue (osOfText idleText)).map fun c => c.io.blind).getD false)
+        (goodHw { h0 with pool := M.pool idleText } (((S.osCatalogue (osOfText idleText)).map fun c => c.io.blind).getD
+            false)
           (M.decl idleText).level (M.decl idleText).reveal))) (idleX (M.initDom idleText) m) c := by
     intro m c hc0 hcbus hEn
     obtain ⟨y, e, hEy, hext, -, hev, hctx, hact⟩ := hEn
@@ -183,10 +187,12 @@ theorem idle_fairB (M : CodeModel) (hM : M.elaborate idleText = ⟨fun pc => idl
       hseq.symm.trans hspawnEv
     rcases idleX_event_cases _ hxev with h | h | h <;> cases h
   have hFair : FairChainB (InEnvelopeB (M.decl idleText) (M.execsB idleText
-        (goodHw h0 (((S.osCatalogue (osOfText idleText)).map fun c => c.io.blind).getD false)
+        (goodHw { h0 with pool := M.pool idleText } (((S.osCatalogue (osOfText idleText)).map fun c => c.io.blind).getD
+            false)
           (M.decl idleText).level (M.decl idleText).reveal)))
       (fun n => idleX (M.initDom idleText) n) (M.decl idleText).delivers
-      (goodHw h0 (((S.osCatalogue (osOfText idleText)).map fun c => c.io.blind).getD false)
+      (goodHw { h0 with pool := M.pool idleText } (((S.osCatalogue (osOfText idleText)).map fun c => c.io.blind).getD
+          false)
         (M.decl idleText).level (M.decl idleText).reveal).lineDelivered := by
     refine ⟨?_, idle_settles _, ?_⟩
     · intro _ n i c hs shp _ hev

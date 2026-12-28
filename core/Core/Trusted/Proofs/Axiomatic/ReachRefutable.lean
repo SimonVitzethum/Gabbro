@@ -302,13 +302,15 @@ theorem FaultsMasked_erfuellbar :
       FaultsMasked (M.execsB p h) (M.decl p).outside 0 none := by
   obtain ⟨h0, hh0⟩ := Hw.CryptoOk_erfuellbar
   set h : Hw := { h0 with
+    pool := none
     pageWords := 512, dur := fun _ _ _ => 1, touch := fun _ _ _ => 0,
     wall := fun tl => tl.foldl (fun acc p => acc + p.2) 0, clock := fun _ _ => 0,
     storeBypass := false,
     bufferSampling := false, specBarrier := true, specFollowsCode := true, rsbSafe := true, bhiSafe := true,
     divStaleSafe := true, cpuFaults := false,
     faults := true, crashes := false, dmaCoherent := true, iommuFlushOnRevoke := true,
-    persistAtomic8 := true, blindHost := false, domLevel := fun _ => 0, reveals := fun _ => 0, freeTold := false, specWindow := 0, stableHw := true, noPartialReset := true } with hhdef
+    persistAtomic8 := true, blindHost := false, domLevel := fun _ => 0, reveals := fun _ => 0, freeTold := false,
+    specWindow := 0, stableHw := true, noPartialReset := true } with hhdef
   set M : Gabbro.Core.Goal.CodeModel := {
     elaborate := fun _ => ⟨fun _ => none, fun _ => 0⟩,
     accepts := fun _ => true, siteOf := fun _ _ => none,
@@ -379,7 +381,7 @@ theorem FaultsMasked_erfuellbar :
       · exact Or.inl ⟨hlt, e1, e2, he1, he2, by rw [hctx1, hctx2], hw1, hw2⟩
       · exact absurd heq hij
       · exact Or.inr ⟨hgt, e2, e1, he2, he1, by rw [hctx2, hctx1], hw2, hw1⟩
-  refine ⟨M, "declare faults 0\n", h, rfl, ⟨?_, ?_, rfl, rfl, rfl, rfl⟩, hf,
+  refine ⟨M, "declare faults 0\n", h, rfl, ⟨?_, ?_, rfl, rfl, rfl, rfl, rfl⟩, hf,
     faultsMasked_zero hpoA, faultsMasked_zero hpoB⟩
   · intro i hi
     rw [hrows] at hi

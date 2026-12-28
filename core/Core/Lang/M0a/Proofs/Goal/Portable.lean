@@ -16,9 +16,11 @@ namespace Gabbro.Core.Lang.M0a
 
 open Gabbro.Core.Ref Gabbro.Core.Axiomatic Gabbro.Core.Goal
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
 include ha
 
+include he in
 /-- Hardware that holds the rows of a text of the stage keeps still. -/
 theorem model_stillHw {p : String} {h : Hw} (hp : M.accepts p) (hh : M.rowsHold p h) : Port.StillHw h where
   cpu := hh.1 7 (goal_row7 M ha p hp)
@@ -35,6 +37,7 @@ theorem model_stillHw {p : String} {h : Hw} (hp : M.accepts p) (hh : M.rowsHold 
   stable := hh.1 29 (goal_row29 M ha p hp)
   reset := hh.1 30 (goal_row30 M ha p hp)
   zeroes := hh.1 31 (goal_row31 M ha p hp)
+  pool := hh.2.2.2.2.2.2.trans (he p).2
 
 theorem model_noFaults {p : String} {h : Hw} (hp : M.accepts p) (hh : M.rowsHold p h) : h.faults = false :=
   hh.1 3 (goal_row M ha (mem_named (by omega)) p hp)
@@ -82,7 +85,8 @@ theorem goal_portable :
       (∀ x, M.execsA p h x → ∃ y, M.execsA p h' y ∧ SameThreads Ev.untimed x y) ∧
       ((h'.mca = true → h.mca = true) → ∀ x, M.execsB p h x → ∃ y, M.execsB p h' y ∧ SameThreads Ev.untimed x y) := by
   intro p h h' hp hh hh' h1 _ _ _ h2 _ h3 h4 _
-  have W : Port.SameWorld h h' := ⟨model_stillHw M ha hp hh, model_stillHw M ha hp hh', h1, h2, h3, h4⟩
+  have W : Port.SameWorld h h' := ⟨model_stillHw M ha he hp hh, model_stillHw M ha he hp hh',
+    h1, h2, h3, h4⟩
   exact ⟨portableA M ha he hp W, fun _ => portableB M ha he hp hh W⟩
 
 end Gabbro.Core.Lang.M0a

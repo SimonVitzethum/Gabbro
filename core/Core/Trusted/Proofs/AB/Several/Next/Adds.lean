@@ -261,8 +261,9 @@ variable (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event)
   (h1 : t.owed = none) (h2 : code.instr t.pc = some ins)
 include hx hh hP hd h1 h2
 
-/-- The context asks for a cell and gets none. -/
-theorem adds_alloc (hi : (∃ k sz lb kd pu ly ex, ins = .alloc k sz lb kd pu ly ex) ∨
+/-- The context asks for a cell and gets none, where there is no pool of sizes. -/
+theorem adds_alloc (hpool : hw.pool = none)
+    (hi : (∃ k sz lb kd pu ly ex, ins = .alloc k sz lb kd pu ly ex) ∨
     (∃ k r sz lb kd pu ly ex, ins = .allocS k r sz lb kd pu ly ex) ∨ ∃ k r pg lb pu, ins = .allocP k r pg lb pu) :
     ∃ e, x.AddsFor code hw outside s c t e := by
   have does : ∀ {e : Ev} {t' : TCtl}, ((x.snoc c e).DomainAt c x.size (x.domain0 c) →
@@ -270,8 +271,9 @@ theorem adds_alloc (hi : (∃ k sz lb kd pu ly ex, ins = .alloc k sz lb kd pu ly
       e.AddsOf c → x.Takes e → e.Granted outside s c →
       x.AddsFor code hw outside s c t e := fun h3 a b g => adds_does hx hh hP hd h1 h2 a b g h3
   rcases hi with ⟨k, sz, lb, kd, pu, ly, ex, rfl⟩ | ⟨k, r, sz, lb, kd, pu, ly, ex, rfl⟩ | ⟨k, r, pg, lb, pu, rfl⟩
-  · exact ⟨_, does (fun h => .allocFail k sz lb kd pu ly ex _ h) rfl (takes_other rfl) trivial⟩
-  · exact ⟨_, does (fun h => .allocSFail k r sz lb kd pu ly ex _ h) rfl (takes_other rfl) trivial⟩
+  · exact ⟨_, does (fun h => .allocFail k sz lb kd pu ly ex _ h (Hw.refuses_none hpool)) rfl (takes_other rfl) trivial⟩
+  · exact ⟨_, does (fun h => .allocSFail k r sz lb kd pu ly ex _ h (Hw.refuses_none hpool)) rfl (takes_other rfl)
+      trivial⟩
   · exact ⟨_, does (fun h => .allocPFail k r pg lb pu _ h) rfl (takes_other rfl) trivial⟩
 
 /-- The context gives a handle away or shares it. -/
@@ -444,9 +446,9 @@ theorem Standing.adds (S : Several code decl hw dom x) (H : Standing code decl h
   | share k q => exact adds_gives hx hh hP hd h1 h2 (.inr rfl)
   | spawn | unlock | send | ask | assert | mark | require =>
     exact adds_says hx hh hP hd h1 h2 hi trivial
-  | alloc => exact adds_alloc hx hh hP hd h1 h2 (.inl ⟨_, _, _, _, _, _, _, rfl⟩)
-  | allocS => exact adds_alloc hx hh hP hd h1 h2 (.inr (.inl ⟨_, _, _, _, _, _, _, _, rfl⟩))
-  | allocP => exact adds_alloc hx hh hP hd h1 h2 (.inr (.inr ⟨_, _, _, _, _, rfl⟩))
+  | alloc => exact adds_alloc hx hh hP hd h1 h2 S.pool (.inl ⟨_, _, _, _, _, _, _, rfl⟩)
+  | allocS => exact adds_alloc hx hh hP hd h1 h2 S.pool (.inr (.inl ⟨_, _, _, _, _, _, _, _, rfl⟩))
+  | allocP => exact adds_alloc hx hh hP hd h1 h2 S.pool (.inr (.inr ⟨_, _, _, _, _, rfl⟩))
   | stop => exact adds_halts hx hh hP hd h1 h2
   | const r v => exact ticks fun _ _ => .const r v
   | arith o r a b => exact ticks fun _ _ => .arith o r a b

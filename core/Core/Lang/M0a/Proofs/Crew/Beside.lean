@@ -179,7 +179,7 @@ theorem Ran.watchFrom (R : Ran p hw t0 x) {img ua : Nat → Nat} (X : ExecutionO
   rw [p.rig_dom] at h1 h2
   exact ⟨X, X.several R.dur (fun _ _ h => (Prog.heldForm h).team.threaded) (R.alone hp hs)
     (fun i c m he _ => ⟨(R.msgs i c m he).1.trans (hp.headed.label _).symm, (R.msgs i c m he).2, K.random _⟩)
-    K.zeroes (fun _ _ => ⟨K.iommu, K.pages⟩) h1 h2, R.start, fun _ hR _ _ hr _ => hp.keeps hs hR hr⟩
+    K.zeroes K.pool (fun _ _ => ⟨K.iommu, K.pages⟩) h1 h2, R.start, fun _ hR _ _ hr _ => hp.keeps hs hR hr⟩
 
 theorem Ran.watch (R : Ran p hw t0 x) : ∃ img ua, Watch (elaborateText p.text) (Decl.ofText p.text) hw
     (domainsOfText p.text) t0 img ua x :=

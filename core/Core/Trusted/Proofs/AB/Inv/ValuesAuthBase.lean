@@ -38,6 +38,7 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
       (evs[e]? = some (.endCtx c' shp) ∨ ∃ c0 hs shp, evs[e]? = some (.preempt c0 c' hs shp)) →
         ∃ k, e ≤ k ∧ k < τ ∧ (evs[k]? = some .crash ∨ evs[k]? = some .crashWarm)
   shapeEq : s.shapeLab = (Execution.ofList evs domB dR (ua0 := ua)).shapeAt τ
+  poolEq : s.poolLab = (Execution.ofList evs domB dR (ua0 := ua)).poolAt τ
   createdLab : ∀ cap, (Execution.ofList evs domB dR (ua0 := ua)).createdLabelAt (toHandle cap) τ =
       cellLabel s cap
   noUnd : ∀ (l v i : Nat), pre[i]? ≠ some (Ev.undWrite l v)
@@ -45,6 +46,21 @@ structure EmitCtx (s : State) (c : Ctx) (evs pre : List Ev) (domB : Ctx → Nat)
   freshIn : ∀ l, l ∈ s.freshFree ↔ (Execution.ofList evs domB dR (ua0 := ua)).FreshIn τ l
   /-- Every access of the reading touches bytes hardware accesses at once. -/
   partOk : ∀ (u : Nat) h e a d, evs[u]? = some (Ev.access h e a d) → e.part.Ok
+
+/-- An `alloc` finds the same room on both machines. -/
+theorem EmitCtx.roomEq {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {dR : Option (Nat × Nat)}
+    {ua : Nat → Nat} {τ : Nat} (E : EmitCtx s c evs pre domB dR ua τ) (hw : Hw) :
+    s.room hw = (Execution.ofList evs domB dR (ua0 := ua)).roomAt hw τ := by
+  rw [State.room, Execution.roomAt, E.shapeEq, E.poolEq]
+
+/-- The cells take the same words on both machines. -/
+theorem EmitCtx.sizesEq {s : State} {c : Ctx} {evs pre : List Ev} {domB : Ctx → Nat} {dR : Option (Nat × Nat)}
+    {ua : Nat → Nat} {τ : Nat} (E : EmitCtx s c evs pre domB dR ua τ) :
+    (Execution.ofList evs domB dR (ua0 := ua)).sizesAt τ = s.sizes := by
+  funext b
+  rw [Execution.sizesAt, State.sizes, E.cells b]
+  cases s.cells b <;> rfl
+
 /-- The update a word shows after `pre` is an update among them, and A's word holds its value. -/
 theorem shownUpdate_vis {s : State} {evs pre : List Ev} {τ : Nat} (hvis : VisInv s pre)
     (hpre : ∀ k, k < τ → pre[k]? = evs[k]?) (hlen : pre.length = τ)

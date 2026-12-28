@@ -35,6 +35,7 @@ structure Calm (decl : Decl) (hw : Hw) : Prop where
   random : ∀ q, decl.random q = []
   device : ∀ c, decl.device c = false
   delivers : decl.delivers = fun _ => false
+  pool : hw.pool = none
 
 /-- Which contexts of the program run: context 0 alone, or every one that was started. -/
 inductive Crowd where

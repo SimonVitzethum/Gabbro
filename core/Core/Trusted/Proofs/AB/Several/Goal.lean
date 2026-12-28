@@ -95,8 +95,8 @@ def Pages (decl : Decl) (hw : Hw) : Prop :=
 theorem ExecutionOfFrom.several
     (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t0 img ua x)
     (hd : x.durRegion = none) (hc : ∀ pc ins, code.instr pc = some ins → ins.Threaded) (ha : x.Alone decl.outside)
-    (hm : x.Heeds decl) (hz : hw.zeroesFresh = true) (hp : Pages decl hw) (hs : SafeOnA code decl hw dom)
-    (hr : NoRaceOnA code decl hw dom) : Several code decl hw dom x := by
+    (hm : x.Heeds decl) (hz : hw.zeroesFresh = true) (hpool : hw.pool = none) (hp : Pages decl hw)
+    (hs : SafeOnA code decl hw dom) (hr : NoRaceOnA code decl hw dom) : Several code decl hw dom x := by
   obtain ⟨-, -, hwf, hdom, hrt, -, -, -, -, -, -, -, -, -, -, -, -, hcr, -, -, -, -, -, -, -, -, -, ht, hh⟩ := h
   -- what a context of the program does
   have inside : ∀ i e, x.event i = some e → e.ofHw = false → decl.outside e.ctx = false →
@@ -120,7 +120,7 @@ theorem ExecutionOfFrom.several
       · exact h.2.2 h2
     obtain ⟨evs, h4, -, h5⟩ := ht e.ctx
     rcases h5 h2 (i, e) (h4.1 i e he (.inl ⟨rfl, h1⟩)) with ⟨_, h⟩ | ⟨h, ev, h6, h7, h8, -, p1, p2, -, h9, -, h10⟩ |
-      ⟨_, _, h, -⟩ | h | h | ⟨_, _, _, _, _, _, _, hkd, h6, -, h7⟩ | ⟨_, _, _, _, _, _, _, _, _, h, -⟩ |
+      ⟨_, _, h, -⟩ | h | h | ⟨_, _, _, _, _, _, _, hkd, h6, -, -, h7⟩ | ⟨_, _, _, _, _, _, _, _, _, h, -⟩ |
       ⟨d, h, shp, h6, h7, h8, h9, -, h10⟩ | ⟨d, h, shp, h6, h7, h8, h9, -, h10⟩ | ⟨_, _, _, h, -⟩ | ⟨_, _, h⟩ | ⟨_, h⟩
     · replace h : e = _ := h; rw [h] at hid; cases hid
     · replace h6 : e = _ := h6
@@ -146,7 +146,8 @@ theorem ExecutionOfFrom.several
     · replace h : e = _ := h; rw [h] at h3; exact h3.elim
     · exact .inr (.inr (.inr ⟨_, _, _, h⟩))
     · replace h : e = _ := h; rw [h] at h3; exact h3.elim
-  refine ⟨hwf, hrt, hh, hd, hdom, hz, hp, fun i e he => ?_, fun i e he => (ha i e he).imp_right (·.imp_right (·.1)),
+  refine ⟨hwf, hrt, hh, hd, hdom, hz, hpool, hp, fun i e he => ?_, fun i e he => (ha i e he).imp_right (·.imp_right
+      (·.1)),
     hcr, fun i h ev a d he h1 => (inside _ _ he rfl h1).2 _ _ _ _ rfl, beyond, fun i e he h1 h2 h3 => ?_, hm, hc, hs,
         hr⟩
   · rcases ha i e he with ⟨h1, -⟩ | rfl | ⟨h1, -, -⟩
@@ -262,13 +263,13 @@ theorem ExecutionOfFrom.serialInit
 theorem serialised (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t0 img ua x)
     (h0 : ∀ c, RestartTCtlOk code c (t0 c))
     (hd : x.durRegion = none) (hc : ∀ pc ins, code.instr pc = some ins → ins.Threaded) (ha : x.Alone decl.outside)
-    (hm : x.Heeds decl) (hz : hw.zeroesFresh = true) (hp : Pages decl hw) (hs : SafeOnA code decl hw dom)
-    (hr : NoRaceOnA code decl hw
+    (hm : x.Heeds decl) (hz : hw.zeroesFresh = true) (hpool : hw.pool = none) (hp : Pages decl hw)
+    (hs : SafeOnA code decl hw dom) (hr : NoRaceOnA code decl hw
         dom) :
     ∃ c₀ es u, RestartCtlOk code c₀ ∧ ReachesBy (CStep code decl hw) (Root.first dom c₀) es u ∧
         SameThreadsInside decl.outside x
       (Execution.ofList (readRun (State.empty dom none) [] (emitted CEv.emit es)) dom none) := by
-  have S := h.several hd hc ha hm hz hp hs hr
+  have S := h.several hd hc ha hm hz hpool hp hs hr
   obtain ⟨k, R, u, run, ix, L, H⟩ := h.beside S h0 (Nat.le_refl _)
   obtain ⟨es, h1, h2⟩ := H.serial S.wf
   exact ⟨_, es, u, H.root.start, h1, h2⟩
@@ -304,10 +305,10 @@ theorem ExecutionOfFrom.raceFree
 theorem raceFree_of_A (h : ExecutionOfFrom code hw decl.outside decl.device decl.clearance dom t0 img ua x)
     (h0 : ∀ c, RestartTCtlOk code c (t0 c))
     (hd : x.durRegion = none) (hc : ∀ pc ins, code.instr pc = some ins → ins.Threaded) (ha : x.Alone decl.outside)
-    (hm : x.Heeds decl) (hz : hw.zeroesFresh = true) (hp : Pages decl hw) (hs : SafeOnA code decl hw dom)
-    (hr : NoRaceOnA code decl hw
+    (hm : x.Heeds decl) (hz : hw.zeroesFresh = true) (hpool : hw.pool = none) (hp : Pages decl hw)
+    (hs : SafeOnA code decl hw dom) (hr : NoRaceOnA code decl hw
         dom) : RaceFree x :=
-  h.raceFree (h.several hd hc ha hm hz hp hs hr) h0
+  h.raceFree (h.several hd hc ha hm hz hpool hp hs hr) h0
 
 /-- The steps of an instruction of such a program are of its context and befall no one. -/
 theorem _root_.Gabbro.Core.Ref.Exec.own {s : State} {c d : Nat} {l l' : Ctl} {tl : List (Ctx × Nat)} {ins : Instr}

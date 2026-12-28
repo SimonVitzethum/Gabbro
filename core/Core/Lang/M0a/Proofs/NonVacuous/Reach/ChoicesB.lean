@@ -52,13 +52,13 @@ theorem spec_execB {p : Prog} {h : Hw} (hp : p.Ok) (hr : stage.rowsHold p.text h
       (codeInit (elaborateText p.text) (domainsOfText p.text) none) (es ++ [some (.spec c pc n cell w sc ds)]) u)
     (hq : ∀ o ∈ es, Lang.M0a.CEv.Asked o) :
     ∃ L, stage.execsB p.text h (Execution.ofList (L ++ [.spec c pc n cell w sc ds]) (domainsOfText p.text) none) := by
-  have hs : Selected p.text h := ⟨hr.1, hr.2.1⟩
+  have hs : Selected p.text h := ⟨hr.1, hr.2.1, hr.2.2.2.2.2.2⟩
   obtain ⟨v, h1, -⟩ := OnS.reaches_snoc H
   obtain ⟨-, h3, h4⟩ := asked_reads hp hs hd h1 hq
   have h0 := hp.init h
   rw [hp.headed.durable] at h0
   obtain ⟨h5, h6⟩ := spec_reads hd H (h0.guarantees hp hs H).2.1
-  have hc : stage.code p.text = elaborateText p.text := Prog.Ok.model_code stage (fun _ => rfl) hp
+  have hc : stage.code p.text = elaborateText p.text := Prog.Ok.model_code stage (fun _ => ⟨rfl, rfl⟩) hp
   refine ⟨_, quiet_execB stage hp.headed.random (hc ▸ h5) hp.headed.durable.symm (fun i c m he => ?_) fun i e he => ?_⟩
   · rcases last_event he with h | h
     · exact h3 i c m h

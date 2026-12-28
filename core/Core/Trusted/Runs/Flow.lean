@@ -391,7 +391,8 @@ noncomputable def shadowOf (code : Code) (u₀ : CSys) (tr : List (Option CEv ×
     the context's own domain), a creation within the cell's label, a domain change within that domain's
     level, and a start/join/lock/unlock/end/forced-exit only at level
     zero with course at level zero (no branch on higher data since the start). -/
-def FlowsWithin (step : CSys → Option CEv → CSys → Prop) (code : Code) (level chan : Nat → Nat) (u₀ : CSys) : Prop :=
+def FlowsWithin (step : CSys → Option CEv → CSys → Prop) (code : Code) (hw : Hw) (level chan : Nat → Nat)
+    (u₀ : CSys) : Prop :=
   ∀ tr, Trace step u₀ tr → ∀ k c r v d cell w rd ins, (tr[k]?).map Prod.fst = some (some (.act c r v d cell w rd)) →
     code.instr ((preState u₀ tr k).ctl c).pc = some ins →
     let u := preState u₀ tr k
@@ -401,8 +402,8 @@ def FlowsWithin (step : CSys → Option CEv → CSys → Prop) (code : Code) (le
     match ins with
     | .send qid payload label ch released _ => Flows (sh.sendLab qid payload label released (l.rel payload)) (chan ch)
     | .ask _ => (sh.course ||| lb) = 0
-    | .alloc _ _ label .. => Flows (lb ||| u.ref.shapeLab) label
-    | .allocS _ _ _ label .. => Flows (lb ||| u.ref.shapeLab) label
+    | .alloc _ _ label .. => Flows (lb ||| u.ref.room hw) label
+    | .allocS _ _ _ label .. => Flows (lb ||| u.ref.room hw) label
     | .allocP _ _ _ label _ => Flows (lb ||| u.ref.shapeLab) label
     | .store h .. | .rmw _ _ h .. => Flows lb (cellLabel u.ref (l.cap h)) ∧
       ins.ExchangeOpen sh.course (cellLabel u.ref (l.cap h)) ∧
@@ -421,8 +422,9 @@ def FlowsWithin (step : CSys → Option CEv → CSys → Prop) (code : Code) (le
 /-- The effects of A stay within their levels (`FlowsWithin`), and the text writes every register before it reads it
     (`Code.WritesFirst`): both runs the relational legs compare hold what the same loader or crash left, so those legs
     do not see it shown by an address, a branch or a time. -/
-def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (level chan : Nat → Nat) (u₀ : CSys) : Prop :=
-  code.WritesFirst ∧ FlowsWithin step code level chan u₀
+def FlowsKept (step : CSys → Option CEv → CSys → Prop) (code : Code) (hw : Hw) (level chan : Nat → Nat)
+    (u₀ : CSys) : Prop :=
+  code.WritesFirst ∧ FlowsWithin step code hw level chan u₀
 
 /-- The last take of the tagged receipt `a`'s own receiving context in A at step `k`, symmetrically
     to B (`TakenByB` binds the same origin by its receive event): a program context's is its shadow's

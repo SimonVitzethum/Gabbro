@@ -1,5 +1,6 @@
 module
 
+import Core.Trusted.Proofs.Code
 public import Core.Lang.M0a.Proofs.NonVacuous.Race.Breaks
 
 /-
@@ -46,7 +47,8 @@ theorem open_runs {v w : Nat} (hv : v < 2 ^ 64) (hw : w < 2 ^ 64) : ∃ es es', 
     unfold CodeModel.decl Decl.ofText; dsimp only; rw [S.lines]; rfl
   refine ⟨_, _, ⟨⟨_, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl
-        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
+        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun
+          (Hw.inPool_none rfl))
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl (.share ..)
         (stepKept (kept_share (.head _) rfl rfl rfl)) <|
@@ -71,7 +73,8 @@ theorem open_runs {v w : Nat} (hv : v < 2 ^ 64) (hw : w < 2 ^ 64) : ∃ es es', 
           live_made (s := 2) (by omega) rfl rfl rfl rfl rfl rfl⟩⟩⟩,
     ⟨⟨_, S.goes (refHw_steady _ _) rfl rfl rfl rfl (.const ..) (stepMild rfl) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl
-        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun)
+        (.allocS _ _ _ _ _ _ _ _ 0 Nat.one_pos (fun _ _ => rfl) nofun nofun (Nat.le_of_ble_eq_true rfl) nofun
+          (Hw.inPool_none rfl))
         (stepKept (kept_alloc (fun _ => rfl) Nat.one_pos (Nat.le_of_ble_eq_true rfl) rfl (slots_ok 1))) <|
       S.goes (refHw_steady _ _) rfl rfl rfl rfl (.share ..)
         (stepKept (kept_share (.head _) rfl rfl rfl)) <|

@@ -155,13 +155,15 @@ theorem exec_state_lt {hw : Hw} {s : State} {c : Ctx} {l : Ctl} {d : Nat} {tl : 
     (hreg : ∀ q, l.reg q < 2 ^ 64) (hfit : Fits r.toList) :
     (∀ x, (applyOpt s r).word x < 2 ^ 64) ∧ ∀ x, (applyOpt s r).durable x < 2 ^ 64 := by
   cases hx with
-  | allocFresh k size label kind purpose layout exec base content hz hkeep hpos halign hdisj hfreed hbnd hdur hcontent =>
+  | allocFresh k size label kind purpose layout exec base content hz hkeep hpos halign hdisj hfreed hbnd hdur hin
+      hcontent =>
     constructor <;> intro x <;> simp only [applyOpt, Step.apply] <;> split <;>
       first | exact hcontent x | exact hword x | exact hdurable x
-  | allocSFresh k st size label kind purpose layout exec base content hz hkeep hpos halign hdisj hfreed hbnd hdur hcontent =>
+  | allocSFresh k st size label kind purpose layout exec base content hz hkeep hpos halign hdisj hfreed hbnd hdur hin
+      hcontent =>
     constructor <;> intro x <;> simp only [applyOpt, Step.apply] <;> split <;>
       first | exact hcontent x | exact hword x | exact hdurable x
-  | allocPFresh k st pages label purpose base content hz hkeep hpos halign hdisj hfreed hbnd hdur hcontent =>
+  | allocPFresh k st pages label purpose base content hz hkeep hpos halign hdisj hfreed hbnd hdur hin hcontent =>
     constructor <;> intro x <;> simp only [applyOpt, Step.apply] <;> split <;>
       first | exact hcontent x | exact hword x | exact hdurable x
   | load | rmwFail => exact ⟨hword, hdurable⟩

@@ -1,4 +1,5 @@
 module
+public import Core.Trusted.Proofs.Code
 public import Core.Trusted.Proofs.Satisfied.Raise.Program
 public import Core.Trusted.Proofs.Axiomatic.Extra.New.PreemptSilent
 public import Core.Trusted.Proofs.Axiomatic.IndepSpatial
@@ -41,12 +42,14 @@ theorem stray_decl (M : CodeModel) : (M.decl strayText).outside 1 = true ∧ (M.
 
 /-- Hardware that keeps every row but row 56: a load the program did not make may reach device memory. -/
 def strayHw (h : Hw) (blind : Bool) (lvl rev : Nat → Nat) : Hw :=
-  { goodHw h blind lvl rev with deviceReadsQuiet := false }
+  { goodHw h blind lvl rev with deviceReadsQuiet := false, pool := none }
 
-theorem stray_hold (M : CodeModel) : ∃ h blind lvl rev, M.rowsHold strayText (strayHw h blind lvl rev) := by
+theorem stray_hold (M : CodeModel) (hP : M.pool strayText = none) :
+    ∃ h blind lvl rev, M.rowsHold strayText (strayHw h blind lvl rev) := by
   obtain ⟨h, hc⟩ := Hw.CryptoOk_erfuellbar
   refine ⟨h, ((S.osCatalogue (osOfText strayText)).map fun c => c.io.blind).getD false, (M.decl strayText).level,
-    (M.decl strayText).reveal, fun i hi => ?_, ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl⟩
+    (M.decl strayText).reveal, fun i hi => ?_, ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl, rfl, rfl, rfl,
+        hP.symm⟩
   have hi : i ∈ rowsOfText strayText := hi
   rw [stray_rows] at hi
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
@@ -84,7 +87,7 @@ theorem stray_run (M : CodeModel) {h : Hw} {blind : Bool} {lvl rev : Nat → Nat
   · exact ⟨h1, rfl, rfl, .inr rfl, by omega, rfl, h2.symm,
       fun b n hd => absurd ((show durableOfText strayText = some (b, n) from hd).symm.trans h3) nofun,
       fun _ _ hd => absurd hd nofun, fun _ hd => absurd hd nofun, rfl, Nat.zero_mod _,
-      Nat.mod_self 512, Nat.le_of_ble_eq_true rfl, Nat.le_of_ble_eq_true rfl⟩
+      Nat.mod_self 512, Nat.le_of_ble_eq_true rfl, Nat.le_of_ble_eq_true rfl, Hw.offPool_none rfl⟩
   · obtain ⟨x, h5, h6, h7⟩ := stray_cell (M.init strayText).ref
     exact ⟨.inr ⟨rfl, 0, x, h5, h6, Nat.zero_le _, by rw [h7]; exact Nat.succ_pos _⟩, Nat.le_of_ble_eq_true rfl,
       Nat.le_of_ble_eq_true rfl⟩
@@ -208,17 +211,18 @@ theorem strayX_execution {code : Code} {h : Hw} {blind : Bool} {lvl rev : Nat �
         subst h6
         obtain rfl : 1 = c := h5.elim And.left fun h => h.elim nofun nofun
         exact .inr (.inr (.inr (.inr (.inr (.inl ⟨0, 512, 0, 1, 0, .device, 0, .inr rfl, rfl, fun _ _ => nofun,
-          by omega,
+          Hw.offPool_none rfl, by omega,
           Nat.zero_mod _, Nat.mod_self 512, Nat.le_of_ble_eq_true rfl, rfl, h2.symm, h3.symm,
           Nat.le_of_ble_eq_true rfl⟩)))))
       · exact False.elim (h5.elim (fun h => nomatch h.2) fun h => h.elim nofun nofun)
 
 /-- **On B a stray read changes a register.** On hardware that keeps every row of the text, row 24 among them, the word
     of the device cell changes at an event of no party, and the execution is not typed. -/
-theorem stray_executionB (M : CodeModel) : ∃ h x, 24 ∈ rowsOfText strayText ∧ 56 ∉ rowsOfText strayText ∧
+theorem stray_executionB (M : CodeModel) (hP : M.pool strayText = none) :
+    ∃ h x, 24 ∈ rowsOfText strayText ∧ 56 ∉ rowsOfText strayText ∧
     M.rowsHold strayText h ∧ h.noUndeclaredAccess = true ∧ M.execsB strayText h x ∧
     x.event 1 = some (.undWrite 0 7) ∧ DeviceWord x.event 1 0 ∧ ¬ Typed x := by
-  obtain ⟨h, blind, lvl, rev, hh⟩ := stray_hold M
+  obtain ⟨h, blind, lvl, rev, hh⟩ := stray_hold M hP
   obtain ⟨h1, h2, h3, h4⟩ := stray_decl M
   refine ⟨_, strayX (M.initDom strayText), ?_, ?_, hh, rfl, ⟨strayX_execution h1 h2 h4, h3.symm, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_⟩, rfl, ⟨0, 1, 0, 512, 0, 1, 0, 0, 0, rawLayout 512, 0, by omega, by omega, by omega, .inl rfl⟩,
@@ -240,11 +244,12 @@ theorem stray_executionB (M : CodeModel) : ∃ h x, 24 ∈ rowsOfText strayText 
   · intro i c d h shp hi; none_such hi
 
 /-- **On A the same**: the hardware keeps every row of the text, and a run of it is not memory safe. -/
-theorem stray_runA (M : CodeModel) : ∃ h es u, 24 ∈ rowsOfText strayText ∧ 56 ∉ rowsOfText strayText ∧
+theorem stray_runA (M : CodeModel) (hP : M.pool strayText = none) :
+    ∃ h es u, 24 ∈ rowsOfText strayText ∧ 56 ∉ rowsOfText strayText ∧
     M.rowsHold strayText h ∧ h.noUndeclaredAccess = true ∧ ReachesBy (M.step strayText h) (M.init strayText) es u ∧
     u.ref.word 0 = 7 ∧ ¬ MemorySafe (M.start strayText) (emitted CEv.emit es) := by
-  obtain ⟨-, -, h1, h2, -⟩ := stray_executionB M
-  obtain ⟨h, blind, lvl, rev, hh⟩ := stray_hold M
+  obtain ⟨-, -, h1, h2, -⟩ := stray_executionB M hP
+  obtain ⟨h, blind, lvl, rev, hh⟩ := stray_hold M hP
   obtain ⟨u, h4, -, h5, h6⟩ := stray_run M (h := h) (blind := blind) (lvl := lvl) (rev := rev)
   exact ⟨_, _, u, h1, h2, hh, rfl, h4, h5, h6⟩
 

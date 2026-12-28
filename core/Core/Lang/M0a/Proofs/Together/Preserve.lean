@@ -21,13 +21,13 @@ variable {p : Prog}
 theorem start_zero (code : Code) (dom : Ctx → Domain) : codeInit code dom none = OnS.startA code dom fun _ => 0 := rfl
 
 /-- Preservation for a given program in order, whatever the number of its contexts. -/
-theorem Prog.Ok.preserved (hp : p.Ok) (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t) :
+theorem Prog.Ok.preserved (hp : p.Ok) (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none) :
     p.RunsTogether M := by
   have hcode : M.code p.text = elaborateText p.text := by
-    rw [CodeModel.code, hp.headed.devices, he]
+    rw [CodeModel.code, hp.headed.devices, (he _).1]
     rfl
   intro hw hr
-  have hsel : Selected p.text hw := ⟨hr.1, hr.2.1⟩
+  have hsel : Selected p.text hw := selected he hr
   have hinit : codeInit (elaborateText p.text) (M.initDom p.text) (durableOfText p.text) =
       OnS.startA (elaborateText p.text) (domainsOfText p.text) fun _ => 0 := by
     rw [hp.headed.durable]
@@ -39,7 +39,7 @@ theorem Prog.Ok.preserved (hp : p.Ok) (M : CodeModel) (he : ∀ t, M.elaborate t
     wrong and has the runs of the model over the text, those of all its contexts together and, when it has one context,
     those of this one. -/
 theorem model_preserves (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
-    (he : ∀ t, M.elaborate t = elaborateText t) {t : String} (h : M.accepts t = true) :
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none) {t : String} (h : M.accepts t = true) :
     ∃ p : Prog, p.Ok ∧ p.text = t ∧ (∀ c ∈ p.contexts, p.Sound c) ∧ p.RunsTogether M ∧
       (p.code.alone = true → p.RunsAlike M) := by
   rw [ha] at h

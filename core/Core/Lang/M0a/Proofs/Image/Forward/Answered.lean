@@ -34,7 +34,7 @@ theorem asker_split {t₁ t₂ : List Exchange} {q x : Nat}
 
 namespace OnS
 
-variable (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t)
+variable (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
   (hr : M.srules = srules) (ho : M.ownMemory = ownMemory)
 
 include he hr ho
@@ -95,13 +95,14 @@ theorem answered_erfuellbar (ha : ∀ t, M.accepts t = accepts t) : AnsweredRun 
   unfold AnsweredRun
   have hp := Prog.asker_ok
   have ht : M.accepts Prog.asker.text := (ha _).trans hp.accepts
-  obtain ⟨h, hw, hrows, hcpu, hh, h1, h2, h3, h4, h5, h6, h7, _⟩ := realises_forth_erfuellbar M hr Prog.asker_ok false
+  obtain ⟨h, hw, hrows, hcpu, hh, h1, h2, h3, h4, h5, h6, h7, _⟩ := realises_forth_erfuellbar M hr he Prog.asker_ok
+    false
   generalize hR : ([.send 1 1, .ask 1, .look 1 (some 1), .send 2 1] : List Exchange) = R
   have hruns := hR ▸ Prog.asker_runs
-  obtain ⟨n, u, hplay, hend⟩ := hp.played ⟨hrows.1, hrows.2.1⟩ hruns (by rw [← hR]; exact Nat.zero_le _)
+  obtain ⟨n, u, hplay, hend⟩ := hp.played (selected he hrows) hruns (by rw [← hR]; exact Nat.zero_le _)
   have hover := hend trivial
   have hcode : M.code Prog.asker.text = elaborateText Prog.asker.text := by
-    rw [CodeModel.code, hp.headed.devices, he]
+    rw [CodeModel.code, hp.headed.devices, (he _).1]
     rfl
   have hinit : start Prog.asker.text = M.init Prog.asker.text := by
     rw [CodeModel.init, hcode]
@@ -136,7 +137,7 @@ theorem answered_erfuellbar (ha : ∀ t, M.accepts t = accepts t) : AnsweredRun 
     rcases List.mem_cons.mp this with h | h
     · cases h
     · cases List.mem_singleton.mp h
-  have hmain : (M.decl Prog.asker.text).outside 0 = false := (hp.calm ⟨hrows.1, hrows.2.1⟩).main
+  have hmain : (M.decl Prog.asker.text).outside 0 = false := (hp.calm (selected he hrows)).main
   have hgrant : ∀ c d cap a shp, (M.decl Prog.asker.text).outside c = true →
       Step.grant c d cap a shp ∉ emitted CEv.emit es := fun c d cap a shp hc hm =>
     (h9 _ hm).2.2.1 c d cap a shp (fun h => by rw [h] at hc; rw [hmain] at hc; cases hc) rfl
@@ -166,9 +167,9 @@ theorem answered_erfuellbar (ha : ∀ t, M.accepts t = accepts t) : AnsweredRun 
   obtain ⟨i, hi⟩ := List.mem_iff_getElem?.mp hm
   refine ⟨_, h, es, u, os, hw, tr, s, ht, hrows, ?_, hcpu, ⟨h8, henv, hasked, ⟨i, 0, m, hi⟩, hgrant, hshare,
     fairRun_after h8 fun _ c _ hc => absurd
-      ((congrFun (hp.calm ⟨hrows.1, hrows.2.1⟩).delivers c).symm.trans hc) Bool.false_ne_true⟩, hh, h20, h21, h22, fun
+      ((congrFun (hp.calm (selected he hrows)).delivers c).symm.trans hc) Bool.false_ne_true⟩, hh, h20, h21, h22, fun
           _ _ h => ?_, h23, goes_on_ended M hr ho Prog.asker_ok h20 hh h21 h22 hdone⟩
-  · exact (hp.calm ⟨hrows.1, hrows.2.1⟩).faults
+  · exact (hp.calm (selected he hrows)).faults
   · have h' : (M.decl Prog.asker.text).faults = _ := h
     rw [hfaults] at h'
     cases h'

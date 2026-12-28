@@ -59,6 +59,7 @@ theorem Emits.determined (R : Into x y c i) {dur : Instr → Nat} {t t₁ t₂ :
     (hl : ∀ l r, e₁ = .lockAcquire c l r → e₂ ≠ .lockWait c l)
     (hl' : ∀ l r, e₂ = .lockAcquire c l r → e₁ ≠ .lockWait c l) : e₁ = e₂ ∧ t₁ = t₂ := by
   have sh := R.shapeAt (Nat.le_refl i)
+  have rm := R.roomAt hw (Nat.le_refl i)
   have ce := R.cellsAt (Nat.le_refl i)
   have hd := R.heldList (i := i)
   have cr := fun h => R.createdLabelAt h (Nat.le_refl i)
@@ -66,31 +67,31 @@ theorem Emits.determined (R : Into x y c i) {dur : Instr → Nat} {t t₁ t₂ :
   have z := fun {k c b s g o l kd p d ly shp ct} => R.sx.zeroed k c b s g o l kd p d ly shp ct
   have z' := fun {k c b s g o l kd p d ly shp ct} => R.sy.zeroed k c b s g o l kd p d ly shp ct
   cases h₁ with
-  | alloc _ _ _ _ _ _ _ _ _ _ hw₁ _ _ _ _ hg =>
+  | alloc _ _ _ _ _ _ _ _ _ _ hw₁ _ _ _ _ _ hg =>
     cases h₂ with
-    | alloc _ _ _ _ _ _ _ _ _ _ hw₂ _ _ _ _ hg' =>
+    | alloc _ _ _ _ _ _ _ _ _ _ hw₂ _ _ _ _ _ hg' =>
       cases hbase _ _ rfl rfl
       cases R.domain hw₁ hw₂
       rw [ce] at hg'
       subst hg hg'
-      rw [sh]
+      rw [rm]
       exact ⟨rfl, rfl⟩
     | allocFail => cases hout _ _ rfl rfl
     | allocFresh => exact (z' he₂).elim
-  | allocS _ _ _ _ _ _ _ _ _ _ _ hw₁ _ _ _ _ hg =>
+  | allocS _ _ _ _ _ _ _ _ _ _ _ hw₁ _ _ _ _ _ hg =>
     cases h₂ with
-    | allocS _ _ _ _ _ _ _ _ _ _ _ hw₂ _ _ _ _ hg' =>
+    | allocS _ _ _ _ _ _ _ _ _ _ _ hw₂ _ _ _ _ _ hg' =>
       cases hbase _ _ rfl rfl
       cases R.domain hw₁ hw₂
       rw [ce] at hg'
       subst hg hg'
-      rw [sh]
+      rw [rm]
       exact ⟨rfl, rfl⟩
     | allocSFail => cases hout _ _ rfl rfl
     | allocSFresh => exact (z' he₂).elim
-  | allocP _ _ _ _ _ _ _ _ hw₁ _ _ _ _ hg =>
+  | allocP _ _ _ _ _ _ _ _ hw₁ _ _ _ _ _ hg =>
     cases h₂ with
-    | allocP _ _ _ _ _ _ _ _ hw₂ _ _ _ _ hg' =>
+    | allocP _ _ _ _ _ _ _ _ hw₂ _ _ _ _ _ hg' =>
       cases hbase _ _ rfl rfl
       cases R.domain hw₁ hw₂
       rw [ce] at hg'
@@ -99,14 +100,14 @@ theorem Emits.determined (R : Into x y c i) {dur : Instr → Nat} {t t₁ t₂ :
       exact ⟨rfl, rfl⟩
     | allocPFail => cases hout _ _ rfl rfl
     | allocPFresh => exact (z' he₂).elim
-  | allocFail _ _ _ _ _ _ _ _ hw₁ =>
+  | allocFail _ _ _ _ _ _ _ _ hw₁ _ =>
     cases h₂ with
-    | allocFail _ _ _ _ _ _ _ _ hw₂ => cases R.domain hw₁ hw₂; rw [sh]; exact ⟨rfl, rfl⟩
+    | allocFail _ _ _ _ _ _ _ _ hw₂ _ => cases R.domain hw₁ hw₂; rw [rm]; exact ⟨rfl, rfl⟩
     | alloc => cases hout _ _ rfl rfl
     | allocFresh => cases hout _ _ rfl rfl
-  | allocSFail _ _ _ _ _ _ _ _ _ hw₁ =>
+  | allocSFail _ _ _ _ _ _ _ _ _ hw₁ _ =>
     cases h₂ with
-    | allocSFail _ _ _ _ _ _ _ _ _ hw₂ => cases R.domain hw₁ hw₂; rw [sh]; exact ⟨rfl, rfl⟩
+    | allocSFail _ _ _ _ _ _ _ _ _ hw₂ _ => cases R.domain hw₁ hw₂; rw [rm]; exact ⟨rfl, rfl⟩
     | allocS => cases hout _ _ rfl rfl
     | allocSFresh => cases hout _ _ rfl rfl
   | allocPFail _ _ _ _ _ _ hw₁ =>

@@ -1,5 +1,6 @@
 module
 
+public import Core.Trusted.Proofs.Axiomatic.Thread
 public import Core.Lang.M0a.Proofs.Port.Runs
 public import Core.Lang.M0a.Proofs.Port.World
 
@@ -220,14 +221,15 @@ theorem Ported.emits {hw hw' : Hw} (W : SameWorld hw hw') {dur dur' : Instr → 
     exact .send q p label channel released none none rfl
   | ask q => exact .ask q
   | assert r => exact .assert r
-  | allocS k st size label kind purpose layout exec base gen owner h1 h2 h3 h4 h5 h6 =>
+  | allocS k st size label kind purpose layout exec base gen owner h1 h2 h3 h4 h5 h6 h7 =>
     rw [W.page] at h3
-    rw [← P.shape]
+    rw [Execution.roomAt_none W.here.pool, ← P.shape, ← Execution.roomAt_none W.there.pool]
     exact .allocS k st size label kind purpose layout exec base gen owner (P.domainAt h1) h2 h3 h4
-      (fun b n h => (hd b n h).elim) (by rw [P.cells]; exact h6)
-  | allocSFail k st size label kind purpose layout exec owner h1 =>
-    rw [← P.shape]
+      (fun b n h => (hd b n h).elim) (Hw.inPool_none W.there.pool) (by rw [P.cells]; exact h7)
+  | allocSFail k st size label kind purpose layout exec owner h1 h2 =>
+    rw [Execution.roomAt_none W.here.pool, ← P.shape, ← Execution.roomAt_none W.there.pool]
     exact .allocSFail k st size label kind purpose layout exec owner (P.domainAt h1)
+      (Hw.refuses_none W.there.pool)
   | allocSFresh _ _ _ _ _ _ _ _ _ _ _ _ h => exact nomatch h.symm.trans W.here.zeroes
   | spawn st r d => rw [← P.shape]; exact .spawn st r d
   | spawnFail st r d => rw [← P.shape]; exact .spawnFail st r d

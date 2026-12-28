@@ -62,12 +62,13 @@ theorem Alike.trans {a b c : State} (h : Alike a b) (h' : Alike b c) : Alike a c
   ⟨h.1.trans h'.1, h.2.trans h'.2, h.3.trans h'.3, h.4.trans h'.4⟩
 theorem Alike.refl (s : State) : Alike s s := ⟨.refl s, rfl, rfl, .refl s⟩
 
-/-- A step without its duration and without the position of the write a read names in the list of events. -/
+/-- A step without its duration, but for whether a creation has one, and without the position of the write a read names
+    in the list of events. -/
 def Step.plain : Step → Step
-  | .alloc c base size label kind purpose _ layout exec shape => .alloc c base size label kind purpose 0 layout exec
-      shape
-  | .allocFresh c base size label kind purpose _ layout exec shape content =>
-      .allocFresh c base size label kind purpose 0 layout exec shape content
+  | .alloc c base size label kind purpose dur layout exec shape =>
+      .alloc c base size label kind purpose (min dur 1) layout exec shape
+  | .allocFresh c base size label kind purpose dur layout exec shape content =>
+      .allocFresh c base size label kind purpose (min dur 1) layout exec shape content
   | .allocFail c size label kind purpose _ layout exec owner shape =>
       .allocFail c size label kind purpose 0 layout exec owner shape
   | .free c via _ shape => .free c via 0 shape
@@ -77,8 +78,13 @@ def Step.plain : Step → Step
   | r => r
 
 theorem Alike.plain (s : State) (r : Step) : Alike (r.apply s) (r.plain.apply s) := by
+  have pool : ∀ (d a b : Nat), (if min d 1 = 0 then a else b) = if d = 0 then a else b := fun d a b => by
+    cases d with
+    | zero => rfl
+    | succ d => rw [if_neg (Nat.succ_ne_zero d), if_neg (by omega)]
   cases r <;> first
     | exact .refl _
+    | (rw [Step.plain, Step.apply, Step.apply, pool]; exact .refl _)
     | exact ⟨.mk .., rfl, rfl, ⟨.refl _, .refl _, .refl _, .refl _, .refl _, .refl _, .refl _, .refl _⟩⟩
 
 theorem perm_ite {α : Type _} {p : Prop} [Decidable p] {a b a' b' : List α} (ha : a.Perm a') (hb : b.Perm b') :

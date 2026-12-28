@@ -163,6 +163,7 @@ structure Several (code : Code) (decl : Decl) (hw : Hw) (dom : Ctx → Domain) (
   dur : x.durRegion = none
   dom0 : x.domain0 = dom
   zero : hw.zeroesFresh = true
+  pool : hw.pool = none
   pages : ∀ c, decl.outside c = true → hw.iommuFlushOnRevoke = true ∧ hw.pageWords ≠ 0
   plain : ∀ i e, x.event i = some e → e.Shared
   doing : ∀ i e, x.event i = some e → (e.idle = true ∧ e.ofHw = true) ∨ e = .crash ∨ e.ofHw = false

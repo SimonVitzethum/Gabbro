@@ -30,7 +30,7 @@ def AdmissibleStart (s : State) : Prop :=
   s.acquiredDom = (fun _ => 0) ∧ s.sharedCells = [] ∧ s.startDom = s.dom ∧
   s.nextTicket = (fun _ => 0) ∧ s.serving = (fun _ => 0) ∧ s.ticket = (fun _ _ => none) ∧
   s.bypass = [] ∧ s.sinceStart = [] ∧ s.revoked = [] ∧ s.creator = (fun _ _ => 0) ∧
-  s.spawner = (fun _ => none) ∧ s.forced = [] ∧ s.shapeLab = 0 ∧ s.archElapsed = (fun _ => 0) ∧
+  s.spawner = (fun _ => none) ∧ s.forced = [] ∧ s.shapeLab = 0 ∧ s.poolLab = 0 ∧ s.archElapsed = (fun _ => 0) ∧
   s.devCache = [] ∧ s.devPending = [] ∧ s.capCtxs = [] ∧
     s.freshFree = [] ∧ s.aliases = [] ∧ s.regOf = (fun _ _ => (0, 0))
 

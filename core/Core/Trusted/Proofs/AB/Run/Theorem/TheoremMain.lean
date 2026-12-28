@@ -249,7 +249,7 @@ theorem readX_executionOfFrom {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx �
         cases h2
       | alloc c' base size label kind purpose dur layout exec shp =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hdur, hshape, hkind, hpos, hexec, hlab, hdr, _, _, hly, hpb, hps, hbnd, hpart⟩ := ho
+        obtain ⟨_, hdur, hshape, hkind, hpos, hexec, hlab, hdr, _, _, hly, hpb, hps, hbnd, hpart, hoff⟩ := ho
         subst hdur hshape hexec hly
         have hkd : toCellKind kind false = .data ∨ toCellKind kind false = .device :=
           hkind.imp (fun h => by rw [h]; rfl) fun h => by rw [h]; rfl
@@ -262,12 +262,14 @@ theorem readX_executionOfFrom {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx �
           rw [cellsAt_after dom dom (emitted CEv.emit es) (not_mem_restore_of_keys hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) base]
           cases hc : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base <;> rfl
         have hdomc := outside_dom_eq_dom horig hg hc (Nat.le_of_lt hpl)
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, hkd, hep, ?_, hpos, hpb, hps, hbnd,
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, hkd, hep, ?_, hoff, hpos, hpb, hps,
+            hbnd,
           ⟨hgen, hlab, hdomc, hpart⟩⟩)))))
         exact fun b n hd => hdr b n ((empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_keys hg.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd)
       | allocFresh c' base size label kind purpose dur layout exec shp content =>
         rw [hr] at ho hctx hep
-        obtain ⟨_, hdur, hshape, hz, _, hkind, hpos, hexec, hlab, hdr, _, _, hly, hpb, hps, hbnd, hcontent, hpart⟩ := ho
+        obtain ⟨_, hdur, hshape, hz, _, hkind, hpos, hexec, hlab, hdr, _, _, hly, hpb, hps, hbnd, hcontent, hpart, hoff⟩
+            := ho
         subst hdur hshape hexec hly
         have hkd : toCellKind kind false = .data ∨ toCellKind kind false = .device :=
           hkind.imp (fun h => by rw [h]; rfl) fun h => by rw [h]; rfl
@@ -280,7 +282,8 @@ theorem readX_executionOfFrom {code : Code} {decl : Decl} {hw : Hw} {dom : Ctx �
           rw [cellsAt_after dom dom _ (not_mem_restore_of_keys hg.cryptoHygienic) p.1 (Nat.le_of_lt hpl) base]
           cases hc : ((State.empty dom dR).after ((emitted CEv.emit es).take p.1)).cells base <;> rfl
         have hdomc := outside_dom_eq_dom horig hg hc (Nat.le_of_lt hpl)
-        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, hkd, hep, hz, hpart, ?_,
+        refine Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, _, _, _, _, _, _, hkd, hep, hz, hpart,
+            hoff, ?_,
             hcontent, hpos, hpb, hps, hbnd,
           ⟨hgen, hlab, hdomc⟩⟩))))))
         exact fun b n hd => hdr b n ((empty_after_durRegion _ _ _ (fun snap hmem => not_mem_restore_of_keys hg.cryptoHygienic snap (List.mem_of_mem_take hmem))).trans hd)

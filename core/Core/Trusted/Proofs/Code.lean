@@ -18,7 +18,7 @@ theorem Exec.allocFail_erfuellbar :
     { State.empty (fun _ => 0) none with
         cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
-    0, 0, 0, 0, 0, fun _ => none, false, Exec.allocFail 0 0 0 0 0 (fun _ => none) false⟩
+    0, 0, 0, 0, 0, fun _ => none, false, Exec.allocFail 0 0 0 0 0 (fun _ => none) false nofun⟩
 
 /-- Both outcomes of a start are inhabited, from the same state: the environment decides between them. -/
 theorem Exec.spawn_erfuellbar :
@@ -40,7 +40,7 @@ theorem Exec.allocS_erfuellbar :
     State.empty (fun _ => 0) none,
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
     0, 0, 0, 0, 0, 0, fun _ => none, false, 0, ?_⟩
-  refine Exec.allocS 0 0 0 0 0 0 (fun _ => none) false 0 ?_ ?_ ?_ ?_ ?_ ?_
+  refine Exec.allocS 0 0 0 0 0 0 (fun _ => none) false 0 ?_ ?_ ?_ ?_ ?_ ?_ nofun
   · show (0 : Nat) < 1
     omega
   · intro _ h2
@@ -66,7 +66,7 @@ theorem Exec.allocSFail_erfuellbar :
     { State.empty (fun _ => 0) none with
         cells := fun b => if b = 0 then some ⟨2 ^ 64, 0, 0, 0, .data, 0, .live, fun _ => none, false⟩ else none },
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
-    0, 0, 0, 0, 0, 0, fun _ => none, false, Exec.allocSFail 0 0 0 0 0 0 (fun _ => none) false⟩
+    0, 0, 0, 0, 0, 0, fun _ => none, false, Exec.allocSFail 0 0 0 0 0 0 (fun _ => none) false nofun⟩
 
 /-- An allocation claiming size zero fails in A, with the empty handle, rather than creating a cell. -/
 theorem Exec.allocFail_zero_erfuellbar :
@@ -79,7 +79,7 @@ theorem Exec.allocFail_zero_erfuellbar :
   refine ⟨hwZero, State.empty (fun _ => 0) none, 0,
     { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 0 }, 0, [],
     0, 0, 0, 0, 0, fun _ => none, false, ?_, rfl⟩
-  exact Exec.allocFail 0 0 0 0 0 (fun _ => none) false
+  exact Exec.allocFail 0 0 0 0 0 (fun _ => none) false nofun
 
 /-- The forced exit is inhabited: in the empty state the victim holds no lock and no ticket. -/
 theorem Exec.preempt_erfuellbar :
@@ -110,7 +110,7 @@ theorem Exec.allocP_erfuellbar :
       hwZero.pageWords = 512 := rfl
   refine ⟨hwZero, State.empty (fun _ => 0) none, 0,
     { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
-    0, 0, 0, 0, 0, 0, Exec.allocP 0 0 0 0 0 0 ?_ ?_ ?_ ?_ ?_ ?_, ?_⟩
+    0, 0, 0, 0, 0, 0, Exec.allocP 0 0 0 0 0 0 ?_ ?_ ?_ ?_ ?_ ?_ nofun, ?_⟩
   · show (0 : Nat) < 1
     omega
   · exact Nat.zero_mod _
@@ -140,12 +140,12 @@ theorem Exec.allocPFail_erfuellbar :
     0, { Ctl.init { instr := fun _ => none, entry := fun _ => 0 } 0 with reg := fun _ => 1 }, 0, [],
     0, 0, 0, 0, 0, Exec.allocPFail 0 0 0 0 0⟩
 
-/-- Counterprobe: under empty open control, a size of label `0` and an empty memory shape before it, a successful
+/-- Counterprobe: under empty open control, a size of label `0` and a public room before it, a successful
     reporting allocation writes its status register with label `0`. -/
 theorem Exec.allocS_lab_status_zero {hw : Hw} {s : State} {c : Ctx} {l l' : Ctl} {d : Nat}
     {tl : List (Ctx × Nat)} {k st size : Reg} {label kind purpose base : Nat}
     {layout : Nat → Option (Nat × Nat)} {exec : Bool}
-    (hctl : l.ctlLab = 0) (hlab : l.lab size = 0) (hshape : s.shapeLab = 0)
+    (hctl : l.ctlLab = 0) (hlab : l.lab size = 0) (hshape : s.room hw = 0)
     (h : Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
       (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec
         (joinLabel (l.lab size) l.ctlLab))) l') :
@@ -226,5 +226,51 @@ theorem CStep.glitchPc_erfuellbar (code : Code) (decl : Decl) (hc : decl.outside
       have hend := hfin 0 rfl hc
       change false = true at hend
       cases hend) (Or.inl rfl) hc rfl rfl (by omega)⟩
+
+/-! ### Without a pool of sizes -/
+
+theorem State.room_none {hw : Hw} (h : hw.pool = none) (s : State) : s.room hw = s.shapeLab := by
+  rw [State.room, h]
+  rfl
+
+theorem Hw.inPool_none {hw : Hw} (h : hw.pool = none) {dur : Option (Nat × Nat)} {used : Nat → Option Nat}
+    {base size : Nat} : hw.InPool dur used base size := fun _ hp => nomatch h.symm.trans hp
+
+theorem Hw.refuses_none {hw : Hw} (h : hw.pool = none) {dur : Option (Nat × Nat)} {used : Nat → Option Nat}
+    {size : Nat} : hw.Refuses dur used size := fun _ hp => nomatch h.symm.trans hp
+
+theorem Hw.offPool_none {hw : Hw} (h : hw.pool = none) {base size : Nat} : hw.OffPool base size :=
+  fun _ hp => nomatch h.symm.trans hp
+
+/-- An allocation on hardware without a pool, its labels as they are there. -/
+theorem Exec.allocS_none {hw : Hw} (h : hw.pool = none) {s : State} {c : Ctx} {l : Ctl} {d : Nat}
+    {tl : List (Ctx × Nat)}
+    (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat)) (exec : Bool) (base : Nat)
+    (h1 : 0 < l.reg size) (h2 : 0 < l.reg size → l.reg size % hw.pageWords = 0 → base % hw.pageWords = 0)
+    (h3 : ∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + l.reg size ≤ b)
+    (h4 : ∀ cell, s.cells base = some cell → cell.state = .freed) (h5 : base + l.reg size ≤ 2 ^ 64)
+    (h6 : ∀ b n, s.durRegion = some (b, n) → base + l.reg size ≤ b ∨ b + n ≤ base ∨ (base = b ∧ l.reg size = n)) :
+    Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
+      (some (.alloc c base (l.reg size) label (kindOf kind) purpose d layout exec
+        (joinLabel (l.lab size) l.ctlLab)))
+      (((l.withCap k ⟨base, (s.cells base).elim 0 fun cell => cell.gen + 1, true⟩).withCapLab k
+        (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 1
+        (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)) := by
+  have h7 := Exec.allocS (tl := tl) (c := c) (d := d) k st size label kind purpose layout exec base h1 h2 h3 h4 h5 h6
+    (Hw.inPool_none h)
+  rwa [State.room_none h] at h7
+
+/-- A failed allocation on hardware without a pool, its labels as they are there. -/
+theorem Exec.allocSFail_none {hw : Hw} (h : hw.pool = none) {s : State} {c : Ctx} {l : Ctl} {d : Nat}
+    {tl : List (Ctx × Nat)} (k st size : Reg) (label kind purpose : Nat) (layout : Nat → Option (Nat × Nat))
+    (exec : Bool) :
+    Exec hw s c l d tl (.allocS k st size label kind purpose layout exec)
+      (some (.allocFail c (l.reg size) label (kindOf kind) purpose d layout exec (s.dom c)
+        (joinLabel (l.lab size) l.ctlLab)))
+      (((l.withCap k noCap).withCapLab k (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)).set st 0
+        (joinLabel (joinLabel (l.lab size) l.ctlLab) s.shapeLab)) := by
+  have h7 := Exec.allocSFail (s := s) (l := l) (tl := tl) (c := c) (d := d) k st size label kind purpose layout exec
+    (Hw.refuses_none h)
+  rwa [State.room_none h] at h7
 
 end Gabbro.Core.Ref

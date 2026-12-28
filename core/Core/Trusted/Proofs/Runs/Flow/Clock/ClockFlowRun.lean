@@ -219,7 +219,7 @@ theorem Clean.flowsKept {code : Code} {decl : Decl} {hw : Hw} {U : Prop} {W K : 
     (hpub : ∀ tr, Trace (CStep code decl hw) u₀ tr → ∀ k c r v d cell w rd i,
       (tr[k]?).map Prod.fst = some (some (.act c r v d cell w rd)) →
       code.instr ((preState u₀ tr k).ctl c).pc = some i → PublicAt U hw (preState u₀ tr k) c i) :
-    FlowsKept (CStep code decl hw) code level chan u₀ := by
+    FlowsKept (CStep code decl hw) code hw level chan u₀ := by
   refine ⟨hf, fun tr htr k c r v d cell w rd i he hi => ?_⟩
   have hk : k ≤ tr.length := by
     obtain ⟨p, hp, -⟩ := Option.map_eq_some_iff.mp he

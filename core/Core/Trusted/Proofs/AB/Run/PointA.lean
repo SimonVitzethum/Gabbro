@@ -245,6 +245,28 @@ theorem shapeLab_after_take {dom : Ctx → Domain} {run : Run}
     | _ =>
       exact ih (by omega)
 
+/-- The label of the program's pool after `τ` steps is the one its reading shows. -/
+theorem poolLab_after_take {dom : Ctx → Domain} {run : Run} (hres : ∀ snap : Snap, .restore snap ∉ run) :
+    ∀ τ, τ ≤ run.length → ((State.empty dom dR).after (run.take τ)).poolLab =
+      (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).poolAt τ := by
+  intro τ
+  induction τ with
+  | zero => intro _; rfl
+  | succ τ ih =>
+    intro hτ
+    have hτlt : τ < run.length := by omega
+    rw [after_succ _ run hτlt]
+    show (Step.apply ((State.empty dom dR).after (run.take τ)) run[τ]).poolLab = _
+    have hev : (Execution.ofList (readRun (State.empty dom dR) [] run) dom dR (ua0 := ua)).event τ =
+        some (readStep ((State.empty dom dR).after (run.take τ))
+          (readRun (State.empty dom dR) [] (run.take τ)) run[τ]) :=
+      reading_at_step (s₀ := State.empty dom dR) (List.getElem?_eq_getElem hτlt)
+    unfold Execution.poolAt
+    rw [hev, ← ih (by omega)]
+    cases hstep : run[τ] with
+    | restore snap => exact absurd (hstep ▸ List.getElem_mem hτlt) (hres snap)
+    | _ => rfl
+
 /-- The label of the youngest creation at `b` in the reading of a prefix is the label of the cell recorded
     there: an allocation creates it with that label, and no other step changes a cell's label. -/
 theorem youngestAllocLabel_after_take {dom : Ctx → Domain} {run : Run}

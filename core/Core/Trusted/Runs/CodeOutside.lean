@@ -12,6 +12,12 @@ public import Core.Trusted.Platform.Hardware
 
 namespace Gabbro.Core.Ref
 
+/-- The words of the cell at each place that is not freed yet. -/
+def State.sizes (s : State) (b : Loc) : Option Nat :=
+  (s.cells b).bind fun c => if c.state = .freed then none else some c.size
+/-- The label of the room an `alloc` finds: what the program's own creations and frees left (`poolLab`) where its image
+    has a pool of its own, and the label of the whole memory shape where the provider places every cell. -/
+def State.room (s : State) (hw : Hw) : Label := if hw.pool.isSome then s.poolLab else s.shapeLab
 /-- Whether the device cache may still answer for the handle `cap` of the outside context `c`. Without row 21 an entry
     stays until a flush of `c` or a crash. With row 21 the translation is flushed at a revocation of the cell and at
     `c`'s own loss of its handles (grant, end, domain change); an entry then remains only where another party freed or
@@ -85,7 +91,8 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
       (∀ b n, s.durRegion = some (b, n) → base + size ≤ b ∨ b + n ≤ base) ∧
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
       (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
-      layout = rawLayout size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧ c < 2 ^ 64
+      layout = rawLayout size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧ c < 2 ^ 64 ∧
+      hw.OffPool base size
   | .allocFresh c base size label kind _ dur layout exec shape _content => decl.outside c = true ∧
     dur = 0 ∧ shape = label ∧
       hw.zeroesFresh = false ∧ s.keeps c base size label kind exec = false ∧
@@ -95,7 +102,7 @@ def OutsideStep (decl : Decl) (hw : Hw) (conf : Ctx → Bool) (faults crashes : 
       (∀ b cell, s.cells b = some cell → cell.state ≠ .freed → b + cell.size ≤ base ∨ base + size ≤ b) ∧
       (∀ cell, s.cells base = some cell → cell.state = .freed) ∧
       layout = rawLayout size ∧ base % hw.pageWords = 0 ∧ size % hw.pageWords = 0 ∧ base + size ≤ 2 ^ 64 ∧
-        (∀ l, _content l < 2 ^ 64) ∧ c < 2 ^ 64
+        (∀ l, _content l < 2 ^ 64) ∧ c < 2 ^ 64 ∧ hw.OffPool base size
   | .grant c d cap a shp => decl.outside c = true ∧ decl.device d = false ∧ Usable s c cap ∧
       a = none ∧ shp = decl.clearance c ∧ c < 2 ^ 64
   | .share c d cap shp => decl.outside c = true ∧ decl.device d = false ∧ Usable s c cap ∧

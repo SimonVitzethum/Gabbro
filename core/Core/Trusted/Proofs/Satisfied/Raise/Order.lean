@@ -66,11 +66,11 @@ theorem driver_looks {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) 
       (.load 4 1 3 .afterDevice 0 1)) (.refl _), emitted_step rfl rfl, rfl, ⟨rfl, rfl⟩, rfl, rfl, rfl, hf⟩
 
 /-- **The driver and its timer, whole.** -/
-theorem tick_run {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) (blind : Bool) (lvl rev : Nat → Nat)
-    (dom : Ctx → Domain) (hd : dom 0 = 0) :
+theorem tick_run {code : Code} {decl : Decl} (D : Ticks code decl) (h : Hw) (hP : h.pool = none) (blind : Bool)
+    (lvl rev : Nat → Nat) (dom : Ctx → Domain) (hd : dom 0 = 0) :
     ∃ es u, ReachesBy (CStep code decl (goodHw h blind lvl rev)) (codeInit code dom) es u ∧
       ∃ s₀ s₁ s₂ s₃ n e₀ e₁ e₂ e₃, emitted CEv.emit es = tickRun s₀ s₁ s₂ s₃ n e₀ e₁ e₂ e₃ ∧ TickEvents e₀ e₁ e₂ e₃ := by
-  obtain ⟨es, u, hr, s₀, s₁, s₂, s₃, e₀, hs, A, h0⟩ := tick_asked D h blind lvl rev dom hd
+  obtain ⟨es, u, hr, s₀, s₁, s₂, s₃, e₀, hs, A, h0⟩ := tick_asked D h hP blind lvl rev dom hd
   obtain ⟨es1, u1, e₁, hr1, hs1, h1, A1, hv1, hc1, hd1⟩ := timer_takes D h blind lvl rev A
   obtain ⟨es2, u2, hr2, A2, hv2, hc2, hd2, n, hs2⟩ := timer_reads D h blind lvl rev A1
   obtain ⟨es3, u3, hr3, hs3, A3, hv3, hc3, hd3⟩ := timer_looks D h blind lvl rev A2

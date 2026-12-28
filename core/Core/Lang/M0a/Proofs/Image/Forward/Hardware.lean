@@ -91,7 +91,8 @@ include hr
 
 /-- For every text of one context there is hardware of S and of A as the second part of `SRealises` asks, one that
     crashes and one that does not. -/
-theorem realises_forth_erfuellbar {p : Prog} (hp : p.Lone) (c : Bool) : ∃ (h : Hw) (hw : S.SHw),
+theorem realises_forth_erfuellbar (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
+    {p : Prog} (hp : p.Lone) (c : Bool) : ∃ (h : Hw) (hw : S.SHw),
     M.rowsHold p.text h ∧ h.cpuFaults = false ∧ M.hwOkS p.text hw ∧ hw.keyOf = h.keyOf ∧ hw.hash = h.hash ∧
     hw.mac = h.mac ∧
     hw.crashes = h.crashes ∧ hw.faults = h.faults ∧ hw.cpuFaults = h.cpuFaults ∧ hw.pageBytes = 8 * h.pageWords ∧
@@ -104,12 +105,13 @@ theorem realises_forth_erfuellbar {p : Prog} (hp : p.Lone) (c : Bool) : ∃ (h :
     rw [List.getElem?_eq_none hn] at hi
     cases hi
   have hh : M.hwOkS p.text (keeping (paged h c) (M.rowsOfS p.text)) :=
-    keeping_ok M (fun i hi => paged_row hp hi (h1 i hi)) h2 hin
+    keeping_ok M (fun i hi => paged_row hp hi (h1 i hi)) h2.1 hin
   have hc : (keeping (paged h c) (M.rowsOfS p.text)).crashes = c ∧
       (keeping (paged h c) (M.rowsOfS p.text)).faults = false ∧
       (keeping (paged h c) (M.rowsOfS p.text)).cpuFaults = false := ⟨rfl, rfl, rfl⟩
   generalize keeping (paged h c) (M.rowsOfS p.text) = hw at hh hc
   obtain ⟨g, g1, g2, g3, g4, g5, g6, g7, g8, _⟩ := hardware M hp hh hc.2.1 hc.2.2
-  exact ⟨g, hw, g1, g7.trans hc.2.2, hh, g4.symm, g2.symm, g3.symm, g5.symm, g6.symm, g7.symm, g8, g5.trans hc.1⟩
+  exact ⟨g, hw, g1.2 (he _).2, g7.trans hc.2.2, hh, g4.symm, g2.symm, g3.symm, g5.symm, g6.symm, g7.symm, g8, g5.trans
+      hc.1⟩
 
 end Gabbro.Core.Lang.M0a.OnS

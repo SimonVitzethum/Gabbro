@@ -1,5 +1,6 @@
 module
 
+import Core.Trusted.Proofs.Code
 public import Core.Lang.M0a.Proofs.Image.Cast.OnA.Same
 
 /-
@@ -140,7 +141,8 @@ theorem At.gets {g s q : Nat} (hG : G.Ok code decl hw ρ t W)
       (by show 0 < (a.ctl d).reg (ρ q); rw [hq]; exact Nat.pos_of_ne_zero h0) (fun _ hm => h2 (hq ▸ hm))
       (fun e y hy hn => ?_) (fun y hy => h.scene.fresh h0 h1 hy)
       (by show _ + (a.ctl d).reg (ρ q) ≤ _; rw [hq]; exact h3)
-      (fun _ _ h' => by rw [h.here.carries.world.durable] at h'; cases h')) (fun _ => ?_) (fun _ => ?_)
+      (fun _ _ h' => by rw [h.here.carries.world.durable] at h'; cases h')
+      (Hw.inPool_none hG.calm.pool)) (fun _ => ?_) (fun _ => ?_)
       (gate_off (.inl hg)) fun e rd b hb hc hs => ⟨fun r hr hn hk => ?_, ?_⟩).mono fun b hb => ⟨hb.1,
       h.heard.more hb.2.1 fun c l => hb.2.2.elim fun _ hx => (congrFun (congrFun hx c) l).trans (h.heard.calm c l)⟩
   · show e + y.size ≤ c ∨ c + (a.ctl d).reg (ρ q) ≤ e
@@ -190,7 +192,8 @@ theorem At.noRoom {g s q : Nat} (hG : G.Ok code decl hw ρ t W)
   have hq := h.num (.tail _ (.tail _ (.head _)))
   have hgw : g ∈ W := h.here.lies.atom.2.1 g (.head _)
   refine h.same (r := fun e => some (.allocFail d _ 0 (kindOf 0) 0 e (fun _ => some (0, 1)) false _ _)) hG hl (.inl hg)
-    (.refused h0) (fun _ _ => .allocSFail ..) (fun _ => ?_) (fun _ => .plain rfl rfl rfl rfl (fun _ _ _ => rfl) rfl)
+    (.refused h0) (fun _ _ => .allocSFail _ _ _ _ _ _ _ _ (Hw.refuses_none hG.calm.pool)) (fun _ => ?_) (fun _ => .plain
+        rfl rfl rfl rfl (fun _ _ _ => rfl) rfl)
     (fun _ => ⟨rfl, rfl, rfl⟩) fun r hr hn hk => ?_
   · show [Exchange.room ((a.ctl d).reg (ρ q)) false] = _
     rw [hq]
@@ -210,7 +213,8 @@ theorem At.placesNot {l s q : Nat} (hG : G.Ok code decl hw ρ t W)
   have hq := (h.num (.tail _ (.tail _ (.head _)))).trans h1
   have hgw : l ∈ W := h.here.lies.atom.2.1 l (.head _)
   refine h.same (r := fun e => some (.allocFail d _ 0 (kindOf 0) l e (fun _ => some (0, 1)) false _ _)) hG hl (.inl hg)
-    (.more (.notPlaced h0 h1 h2 h3)) (fun _ _ => .allocSFail ..) (fun _ => ?_)
+    (.more (.notPlaced h0 h1 h2 h3)) (fun _ _ => .allocSFail _ _ _ _ _ _ _ _ (Hw.refuses_none hG.calm.pool)) (fun _ =>
+        ?_)
     (fun _ => .plain rfl rfl rfl rfl (fun _ _ _ => rfl) rfl) (fun _ => ⟨rfl, rfl, rfl⟩) fun r hr hn hk => ?_
   · show [Exchange.room ((a.ctl d).reg (ρ q)) false] = _
     rw [hq]
@@ -260,7 +264,8 @@ theorem At.puts {l s q : Nat} (hG : G.Ok code decl hw ρ t W)
       (by show 0 < (a.ctl d).reg (ρ q); rw [hq]; exact Nat.one_pos) (fun _ h5 => ?_) (fun e y hy hn => ?_)
       (fun y hy => h.scene.fresh Nat.one_ne_zero h4 hy)
       (by show _ + (a.ctl d).reg (ρ q) ≤ _; rw [hq]; exact h6')
-      (fun _ _ h' => by rw [h.here.carries.world.durable] at h'; cases h')) (fun _ => ?_) (fun _ => ?_)
+      (fun _ _ h' => by rw [h.here.carries.world.durable] at h'; cases h')
+      (Hw.inPool_none hG.calm.pool)) (fun _ => ?_) (fun _ => ?_)
       (gate_off (.inl hg)) fun e rd b hb hc hs => ⟨fun r hr hn hk => ?_, ?_⟩).mono fun b hb => ⟨hb.1,
       h.heard.more hb.2.1 fun c l => hb.2.2.elim fun _ hx => (congrFun (congrFun hx c) l).trans (h.heard.calm c l)⟩
   · have h6 : (a.ctl d).reg (ρ q) % hw.pageWords = 0 := h5

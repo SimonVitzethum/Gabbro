@@ -183,6 +183,7 @@ theorem emitCtx_of {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Run} (h
     · exact ⟨k, hek, hkτ, Or.inl (reading_at_step hrk)⟩
     · exact ⟨k, hek, hkτ, Or.inr (reading_at_step hrk)⟩
   shapeEq := shapeLab_after_take (not_mem_restore_of_keys h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ)
+  poolEq := poolLab_after_take (not_mem_restore_of_keys h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ)
   createdLab := fun cap => createdLabelAt_after_take (not_mem_restore_of_keys h.guar.cryptoHygienic) τ (Nat.le_of_lt hτ) cap
   partOk := fun _ _ _ _ _ hu => reading_part_ok h.guar.memorySafe hu
   noUnd := by

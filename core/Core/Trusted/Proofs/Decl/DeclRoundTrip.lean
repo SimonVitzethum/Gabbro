@@ -81,7 +81,9 @@ theorem declOfWords_terminates {c : Ctx} :
 
 theorem declOfWords_items {c : Nat} :
     declOfWords (declWordsOf (.items c)) = some (.items c) := by
-  simp only [List.filterMap_nil, List.all_nil, List.length_nil, List.filterMap_cons, id_eq, decide_true, List.map_nil, List.all_cons, Option.isSome_some, List.isEmpty_cons, declOfWords, declWordsOf, natOfChars_numWord, beq_iff_eq, String.reduceToList, List.cons.injEq, Char.reduceEq, Bool.or_eq_true,
+  simp only [List.filterMap_nil, List.all_nil, List.length_nil, List.filterMap_cons, id_eq, decide_true, List.map_nil,
+      List.all_cons, Option.isSome_some, List.isEmpty_cons, declOfWords, declWordsOf, natOfChars_numWord, beq_iff_eq,
+      String.reduceToList, List.cons.injEq, Char.reduceEq, Bool.or_eq_true,
       and_false, false_and, and_true, true_and, or_true, true_or, or_false, false_or,
       ite_true, ite_false]
 

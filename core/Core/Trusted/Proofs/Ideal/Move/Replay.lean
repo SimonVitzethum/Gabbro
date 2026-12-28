@@ -81,7 +81,8 @@ theorem stays_act (u : CSys) (c : Ctx) (r : Option Step) (v v' b b' rd rd' : Boo
   cases r <;> exact Iff.rfl
 
 /-- Every step can be replayed. -/
-theorem replay (C : Option Ctx) {u v : CSys} {x : Option (CEv × Bool)} (hs : (implOpen code decl hw).step u x v)
+theorem replay (hpos : ∀ ins w v, 0 < hw.dur ins w v)
+    (C : Option Ctx) {u v : CSys} {x : Option (CEv × Bool)} (hs : (implOpen code decl hw).step u x v)
     (ho : Stays (u, x)) (hC : Spared code decl hw C u x) : ∃ rx, Replays code decl hw C u x v rx := by
   obtain ⟨e, w, hs, rfl⟩ := hs
   cases hs with
@@ -117,6 +118,7 @@ theorem replay (C : Option Ctx) {u v : CSys} {x : Option (CEv × Bool)} (hs : (i
           cases hf; rfl
         obtain ⟨w', r', hexec', hr⟩ := hexec.near (hw.dur i (u'.uarch (hw.timingCell (u'.ref.dom d)))
           (ctlView u'.ref (u'.ctl d) i)) (u'.ref.clockTicks hw.isolated d) ha
+          (by rw [Nat.min_eq_right (hpos _ _ _), Nat.min_eq_right (hpos _ _ _)])
         rw [← hcd] at hexec' hcode
         have hstep := CStep.act (code := code) (decl := decl) (hw := hw.under w') (u := u') (c := d)
           (fun h => hnf fun c' h1 h2 => by rw [← hen']; exact h c' (by rw [hst']; exact h1) h2) hout

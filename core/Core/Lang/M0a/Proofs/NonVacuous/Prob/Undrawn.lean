@@ -73,13 +73,14 @@ theorem open_undrawn : ∃ p h, ¬ stage.accepts p ∧ WellFormedText p ∧ (∀
       goodHw_row keyedHw_ok _ _ _ (P.head.keeps rfl i hi).1⟩
   refine ⟨_, { fullHw (refText undrawnHead guessText) with freshRandom := false }, P.no, P.well, fun i hi => ?_, ?_,
     ⟨fun i hi => holds_draws false (rows i hi).1 (rows i hi).2, ⟨⟨9, by omega, rfl⟩, fun _ _ _ => Nat.one_pos⟩, rfl,
-      rfl, rfl, rfl⟩, rfl, rfl, ⟨0, by rw [hr]; exact nofun⟩, ?_⟩
+      rfl, rfl, rfl, rfl⟩, rfl, rfl, ⟨0, by rw [hr]; exact nofun⟩, ?_⟩
   · show i ∈ rowsOfText _
     rw [P.rows]
     exact List.elem_iff.mp (List.all_eq_true.mp
       (rfl : alwaysRows.all (fun i => List.elem i (rowsIn undrawnHead)) = true) i hi)
   · pinned P
-  · exact guess_breaks S ⟨rfl, rfl, rfl⟩ (S.qlabel rfl rfl) (S.qlabel rfl rfl) (by rw [hr]; exact nofun) (by field S)
+  · exact guess_breaks S ⟨rfl, rfl, rfl, rfl⟩ (S.qlabel rfl rfl) (S.qlabel rfl rfl) (by rw [hr]; exact nofun) (by field
+      S)
       (.inl rfl) (by field S) fun h => absurd (P.time.symm.trans h) Bool.false_ne_true
 
 end Gabbro.Core.Lang.M0a

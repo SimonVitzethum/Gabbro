@@ -76,7 +76,7 @@ theorem Ported.outsideAct {hw hw' : Hw} (W : SameWorld hw hw') {outside device :
     (H : OutsideAct x hw outside device clearance dom0 c (g i, e)) :
     OutsideAct y hw' outside device clearance dom0 c (i, timed f 0 e) := by
   rcases H with ⟨m, rfl⟩ | ⟨h, a, rfl, h1, h2, h3, hp, hb, h4, -, hv, h6⟩ | ⟨_, _, rfl, -⟩ | rfl | rfl |
-    ⟨base, size, gen, owner, label, kd, purpose, hd, rfl, -, h2, h3, h4, h5, h6, h7, h8, h9⟩ |
+    ⟨base, size, gen, owner, label, kd, purpose, hd, rfl, -, -, h2, h3, h4, h5, h6, h7, h8, h9⟩ |
     ⟨_, _, _, _, _, _, _, _, -, rfl, -⟩ |
     ⟨d, h, shp, rfl, h1, h2, h3, h4, h5⟩ | ⟨d, h, shp, rfl, h1, h2, h3, h4, h5⟩ | ⟨_, _, _, rfl, -⟩ | ⟨l, gn, rfl⟩ |
     ⟨_, rfl⟩
@@ -96,7 +96,7 @@ theorem Ported.outsideAct {hw hw' : Hw} (W : SameWorld hw hw') {outside device :
   · exact .inr (.inr (.inr (.inl rfl)))
   · exact hs.elim
   · refine .inr (.inr (.inr (.inr (.inr (.inl ⟨base, size, gen, owner, label, kd, purpose, hd, rfl,
-      fun _ _ h => (nomatch h.symm.trans P.dury), h2, ?_, ?_, h5, ?_, h7, h8, h9⟩)))))
+      fun _ _ h => (nomatch h.symm.trans P.dury), Hw.offPool_none W.there.pool, h2, ?_, ?_, h5, ?_, h7, h8, h9⟩)))))
     · rw [← W.page]; exact h3
     · rw [← W.page]; exact h4
     · rw [P.cells]; exact h6

@@ -105,6 +105,18 @@ theorem shapeAt {i : Nat} (hi : i ≤ n) : y.shapeAt i = x.shapeAt i := by
   | zero => rfl
   | succ i ih => rw [Execution.shapeAt, Execution.shapeAt, L.event i hi, ih (Nat.le_of_succ_le hi)]
 
+theorem poolAt {i : Nat} (hi : i ≤ n) : y.poolAt i = x.poolAt i := by
+  induction i with
+  | zero => rfl
+  | succ i ih => rw [Execution.poolAt, Execution.poolAt, L.event i hi, ih (Nat.le_of_succ_le hi)]
+
+theorem roomAt (hw : Hw) {i : Nat} (hi : i ≤ n) : y.roomAt hw i = x.roomAt hw i := by
+  rw [Execution.roomAt, Execution.roomAt, L.poolAt hi, L.shapeAt hi]
+
+theorem sizesAt {i : Nat} (hi : i ≤ n) : y.sizesAt i = x.sizesAt i := by
+  funext b
+  rw [Execution.sizesAt, Execution.sizesAt, L.cellsAt hi]
+
 theorem youngest (b : Nat) {i : Nat} (hi : i ≤ n) : y.youngestAllocLabel b i = x.youngestAllocLabel b i := by
   induction i with
   | zero => rfl

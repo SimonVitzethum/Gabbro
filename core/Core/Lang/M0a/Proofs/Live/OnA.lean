@@ -20,19 +20,21 @@ open Gabbro.Core.Ref Gabbro.Core.Goal
 variable {u0 : CSys}
 
 /-- An accepted text in the terms of the goal. -/
-theorem model_text (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+theorem model_text (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
     {t : String} {h : Hw} (hp : M.accepts t) (hr : M.rowsHold t h) :
     ∃ p : Prog, p.Ok ∧ p.text = t ∧ Selected p.text h ∧ M.code t = elaborateText t ∧ durableOfText t = none := by
   rw [ha] at hp
   obtain ⟨p, hok, rfl⟩ := accepts_program hp
   replace hp := hok
-  refine ⟨p, hp, rfl, ⟨hr.1, hr.2.1⟩, ?_, hp.headed.durable⟩
-  rw [CodeModel.code, hp.headed.devices, he]
+  refine ⟨p, hp, rfl, (selected he hr), ?_, hp.headed.durable⟩
+  rw [CodeModel.code, hp.headed.devices, (he _).1]
   rfl
 
 section goal
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
 
 include ha he
 

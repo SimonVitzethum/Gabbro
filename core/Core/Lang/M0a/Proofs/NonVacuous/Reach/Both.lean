@@ -103,7 +103,8 @@ theorem quiet_execB (M : CodeModel) {p : String} {h : Hw} {x : Execution} (hr : 
   · exact (h5 l v rfl).elim
 
 /-- A run of A of an accepted text by its own steps and answers is, read as events, an execution of B. -/
-theorem asked_execB_of (M : CodeModel) (hM : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+theorem asked_execB_of (M : CodeModel) (hM : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
     {p : String} {h : Hw} (ha : M.accepts p) (hr : M.rowsHold p h) (hd : h.dmaCoherent = true)
     {es : List (Option CEv)} {u : CSys} (H : ReachesBy (M.step p h) (M.init p) es u) (hq : ∀ o ∈ es, CEv.Asked o) :
     M.execsB p h (Execution.ofList (AB.readRun (M.start p) [] (emitted CEv.emit es)) (M.initDom p)
@@ -121,7 +122,7 @@ theorem asked_execB {p : String} {h : Hw} (ha : stage.accepts p) (hr : stage.row
     (hq : ∀ o ∈ es, CEv.Asked o) :
     stage.execsB p h (Execution.ofList (AB.readRun (stage.start p) [] (emitted CEv.emit es)) (stage.initDom p)
       (durableOfText p)) :=
-  asked_execB_of stage (fun _ => rfl) (fun _ => rfl) ha hr hd H hq
+  asked_execB_of stage (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) ha hr hd H hq
 
 /-- **Every accepted text has a run by its own steps in which its first context comes to its end.** -/
 theorem ending_run {p : String} {h : Hw} (ha : stage.accepts p) (hr : stage.rowsHold p h) :
@@ -130,7 +131,7 @@ theorem ending_run {p : String} {h : Hw} (ha : stage.accepts p) (hr : stage.rows
       stage.step p h w (some (.act 0 (some (.endCtx 0 sh)) v d cell x rd)) u ∧
       ReachesBy (stage.step p h) (stage.init p) es w ∧
       ∀ o ∈ es ++ [some (.act 0 (some (.endCtx 0 sh)) v d cell x rd)], CEv.Asked o := by
-  obtain ⟨p, hp, rfl, hs, hc, h0⟩ := starts_init stage (fun _ => rfl) (fun _ => rfl) ha hr
+  obtain ⟨p, hp, rfl, hs, hc, h0⟩ := starts_init stage (fun _ => rfl) (fun _ => ⟨rfl, rfl⟩) ha hr
   have hA := h0.rig hp hs
   obtain ⟨es, w, sh, v, d, cell, x, rd, t, h1, h2, h3⟩ := hA.goesOn (hp.rig hs) (c := 0) rfl rfl
   rw [CodeModel.step, hc]

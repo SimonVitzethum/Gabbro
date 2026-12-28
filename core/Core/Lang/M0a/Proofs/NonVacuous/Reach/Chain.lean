@@ -28,7 +28,8 @@ theorem accepted_shared {p : String} (ha : accepts p = true) :
   obtain ⟨h₀, hc₀⟩ := Hw.CryptoOk_erfuellbar
   have hk := accepted_kept ha
   have hr := rowsHold_good hc₀ stage p hk
-  refine ⟨goodHw h₀ _ _ _, ⟨fun i hi => ?_, hr.2⟩, ⟨rfl, rfl, rfl, rfl, Nat.one_pos, rfl, rfl, rfl, rfl⟩⟩
+  refine ⟨goodHw { h₀ with pool := none } _ _ _, ⟨fun i hi => ?_, hr.2⟩, ⟨rfl, rfl, rfl, rfl, Nat.one_pos, rfl, rfl,
+      rfl, rfl⟩⟩
   have hold := hr.1 i hi
   rcases accepted_row ha hi with h1 | h1 | rfl | rfl
   · simp only [rowsNamed, List.mem_cons, List.not_mem_nil, _root_.or_false] at h1
@@ -192,7 +193,7 @@ theorem chain_starts {q : Prog} (hp : q.Ok)
   obtain ⟨h, hr, H⟩ := accepted_shared hp.accepts
   obtain ⟨x, h0, hx⟩ := execsB_empty hp.accepts hr H.dma
   obtain ⟨xs, h1, h2, h3, h4⟩ := chain_of stage h0 hx (by
-    rw [show stage.code q.text = elaborateText q.text from Prog.Ok.model_code stage (fun _ => rfl) hp]
+    rw [show stage.code q.text = elaborateText q.text from Prog.Ok.model_code stage (fun _ => ⟨rfl, rfl⟩) hp]
     exact hm) rfl
   exact ⟨h, xs, hr, H, fun i => by rw [h1]; exact hx i, h2, h3, h4⟩
 

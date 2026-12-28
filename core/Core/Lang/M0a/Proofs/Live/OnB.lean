@@ -163,7 +163,7 @@ end snoc
 
 section ordered
 
-variable (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t)
+variable (M : CodeModel) (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
 include he
 
 /-- Progress on B of a program in order, from the canonical start. -/
@@ -171,7 +171,7 @@ theorem Prog.Ok.progressB {p : Prog} {h : Hw} (hp : p.Ok) (hr : M.rowsHold p.tex
     ProgressesB (InEnvelopeB (M.decl p.text) (M.execsB p.text h)) (M.code p.text) h
       (fun c => (M.decl p.text).outside c || deviceCtx p.text c) (deviceCtx p.text) (M.decl p.text).delivers
         h.lineDelivered := by
-  have hs : Selected p.text h := ⟨hr.1, hr.2.1⟩
+  have hs : Selected p.text h := selected he hr
   have hc := hp.model_code M he
   rw [hc]
   refine hp.progressesB hs (fun c => congrFun (hp.calm hs).delivers c) (fun c h => (Bool.or_eq_false_iff.mp h).1)
@@ -185,7 +185,7 @@ theorem Prog.Ok.progressBFree {p : Prog} {h : Hw} (hp : p.Ok) (hr : M.rowsHold p
     (img ua0 : Nat → Nat) : ProgressesB (InEnvelopeB (M.decl p.text) (M.execsBFrom p.text h t0 img ua0))
       (M.code p.text) h (fun c => (M.decl p.text).outside c || deviceCtx p.text c) (deviceCtx p.text)
         (M.decl p.text).delivers h.lineDelivered := by
-  have hs : Selected p.text h := ⟨hr.1, hr.2.1⟩
+  have hs : Selected p.text h := selected he hr
   have hc := hp.model_code M he
   rw [hc]
   refine hp.progressesB hs (fun c => congrFun (hp.calm hs).delivers c) (fun c h => (Bool.or_eq_false_iff.mp h).1)
@@ -198,7 +198,8 @@ end ordered
 
 section goal
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
 include ha he
 
 /-- Progress on B, from the canonical start. -/

@@ -18,7 +18,8 @@ open Gabbro.Core.Ref Gabbro.Core.Goal
 
 section model
 
-variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t) (he : ∀ t, M.elaborate t = elaborateText t)
+variable (M : CodeModel) (ha : ∀ t, M.accepts t = accepts t)
+    (he : ∀ t, M.elaborate t = elaborateText t ∧ M.pool t = none)
   (hs : M.siteOf = siteOfAddr)
 
 include ha he
@@ -59,7 +60,7 @@ include hs
 /-- The effect and the flow leg on A, from the start of the text. -/
 theorem aEffects : ∀ p h, M.accepts p → M.rowsHold p h →
     EffectsFaithful (M.step p h) (M.init p) (sitesOf p) (M.siteOf p) (deviceCtx p) ∧
-      FlowsKept (M.step p h) (M.code p) (M.decl p).level (M.decl p).channelLevel (M.init p) := by
+      FlowsKept (M.step p h) (M.code p) h (M.decl p).level (M.decl p).channelLevel (M.init p) := by
   intro t hw h1 h2
   obtain ⟨p, hp, rfl, hc, hw', h3, _⟩ := model_starts M ha he h1 h2
   rw [CodeModel.step, hs]
@@ -71,7 +72,7 @@ theorem aEffects : ∀ p h, M.accepts p → M.rowsHold p h →
 theorem aEffectsFrom : ∀ p h, M.accepts p → M.rowsHold p h → ∀ (s : State) (ctl : Ctx → Ctl) (ua : Nat → Nat),
     AdmissibleStart s → s.dom = M.initDom p → s.durRegion = durableOfText p → AdmissibleCtl (M.code p) ctl →
       EffectsFaithful (M.step p h) ⟨s, ctl, ua, []⟩ (sitesOf p) (M.siteOf p) (deviceCtx p) ∧
-        FlowsKept (M.step p h) (M.code p) (M.decl p).level (M.decl p).channelLevel ⟨s, ctl, ua, []⟩ := by
+        FlowsKept (M.step p h) (M.code p) h (M.decl p).level (M.decl p).channelLevel ⟨s, ctl, ua, []⟩ := by
   intro t hw h1 h2 s ctl ua h5 h6 h7 h8
   obtain ⟨p, hp, rfl, hc, hw', _, h3⟩ := model_starts M ha he h1 h2
   have h3 := h3 s ctl ua h5 h6 h7 h8
