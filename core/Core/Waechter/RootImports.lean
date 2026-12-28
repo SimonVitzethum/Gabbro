@@ -129,6 +129,7 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Chain
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.ChoicesB
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.FairS
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Sampled
+public import Core.Lang.M0a.Proofs.NonVacuous.Single.Twin.FreeB
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.Varied
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.OldB
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.Overlaid
