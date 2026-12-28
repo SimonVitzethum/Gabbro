@@ -15,10 +15,10 @@ namespace Gabbro.Core.Ref
 
 variable {code : Code} {hw : Hw} {decl : Decl} {Γ : Nat → Bound} {ℓ : Nat} {f : Msg → Msg} {u u' v : CSys}
 
-/-- Two steps with the states after them that an observer cannot tell apart. -/
+/-- Two steps, or two waits, with the states after them that an observer cannot tell apart. -/
 def ChoiceBeside (decl : Decl) (Γ : Nat → Bound) (ℓ : Nat) (p p' : Choice) : Prop :=
-  ∃ e e', p.1 = some e ∧ p'.1 = some e' ∧ e'.hide decl.channelLevel ℓ = e.hide decl.channelLevel ℓ ∧ e.Uncited ∧
-    p.2.Beside decl Γ ℓ p'.2
+  (p.1 = none ∧ p'.1 = none ∨ ∃ e e', p.1 = some e ∧ p'.1 = some e' ∧
+    e'.hide decl.channelLevel ℓ = e.hide decl.channelLevel ℓ ∧ e.Uncited) ∧ p.2.Beside decl Γ ℓ p'.2
 
 /-- The second of two steps has the answer of the first with the payload `f` gives. -/
 def Given (f : Msg → Msg) (p p' : Choice) : Prop :=
@@ -45,7 +45,7 @@ theorem Trace.beside (hc : code.Levelled decl Γ) (hh : hw.Even) (hS : hw.Still)
     | some e =>
       obtain ⟨e', v', h3, h4, h5⟩ := h1.beside hc hh hS hf hu
       obtain ⟨tr', h6, h7⟩ := ih h5
-      exact ⟨_, .cons h3 h6, .cons ⟨⟨e, e', rfl, rfl, h4.1, h1.uncited hc hS, h5⟩, fun c m h =>
+      exact ⟨_, .cons h3 h6, .cons ⟨⟨.inr ⟨e, e', rfl, rfl, h4.1, h1.uncited hc hS⟩, h5⟩, fun c m h =>
         congrArg some (h4.2 c m (Option.some.inj h))⟩ h7⟩
 
 /-- A longer run is met by a longer one: what is there already stays. -/
@@ -60,7 +60,7 @@ theorem Trace.beside_onto (hc : code.Levelled decl Γ) (hh : hw.Even) (hS : hw.S
     exact ht.beside hc hh hS hf hu
   | @cons p p' tr tr' h1 _ ih =>
     intro u u' suf _ ht ht'
-    obtain ⟨_, _, -, -, -, -, h3⟩ := h1
+    obtain ⟨-, h3⟩ := h1
     cases ht with
     | cons h4 h5 =>
       cases ht' with
@@ -70,8 +70,9 @@ theorem Trace.beside_onto (hc : code.Levelled decl Γ) (hh : hw.Even) (hS : hw.S
 
 /-- The other way round it is the same. -/
 theorem ChoiceBeside.symm {p p' : Choice} (h : ChoiceBeside decl Γ ℓ p p') : ChoiceBeside decl Γ ℓ p' p := by
-  obtain ⟨e, e', h1, h2, h3, h4, h5⟩ := h
-  refine ⟨e', e, h2, h1, h3.symm, ?_, h5.symm⟩
+  obtain ⟨⟨h1, h2⟩ | ⟨e, e', h1, h2, h3, h4⟩, h5⟩ := h
+  · exact ⟨.inl ⟨h2, h1⟩, h5.symm⟩
+  refine ⟨.inr ⟨e', e, h2, h1, h3.symm, ?_⟩, h5.symm⟩
   intro r hr
   cases e' with
   | act c' r' =>
@@ -153,8 +154,10 @@ theorem emitted_beside {tr tr' : List Choice} (h : List.Forall₂ (ChoiceBeside 
   induction h with
   | nil => exact .nil
   | @cons p p' tr tr' h1 _ ih =>
-    obtain ⟨e, e', h2, h3, h4, h5, -⟩ := h1
     show List.Forall₂ _ (CEv.emit p.1 ++ _) (CEv.emit p'.1 ++ _)
+    obtain ⟨⟨h2, h3⟩ | ⟨e, e', h2, h3, h4, h5⟩, -⟩ := h1
+    · rw [h2, h3]
+      exact ih
     rw [h2, h3]
     exact forall₂_append (CEv.emit_beside h4 h5) ih
 
@@ -164,7 +167,7 @@ theorem CSys.Beside.lastState {tr tr' : List Choice} (h : List.Forall₂ (Choice
   induction h generalizing u u' j with
   | nil => rw [List.take_nil]; exact hu
   | @cons p p' tr tr' h1 h2 ih =>
-    obtain ⟨_, _, -, -, -, -, h3⟩ := h1
+    obtain ⟨-, h3⟩ := h1
     cases j with
     | zero => exact hu
     | succ j =>
@@ -196,9 +199,10 @@ theorem noiseOf_beside : noiseOf tr' = noiseOf tr := by
   induction h with
   | nil => rfl
   | @cons p p' tr tr' h1 _ ih =>
-    obtain ⟨e, e', h2, h3, h4, -, -⟩ := h1
-    have h5 := h4
-    rw [List.filterMap_cons, List.filterMap_cons, ih, h2, h3]
+    rw [List.filterMap_cons, List.filterMap_cons, ih]
+    obtain ⟨⟨h2, h3⟩ | ⟨e, e', h2, h3, h5, -⟩, -⟩ := h1
+    · rw [h2, h3]
+    rw [h2, h3]
     cases e <;> cases e' <;> first | (cases h5 <;> rfl) | rfl
 
 theorem sharedSeen_beside : sharedSeen hw tr' = sharedSeen hw tr := by
@@ -207,7 +211,7 @@ theorem sharedSeen_beside : sharedSeen hw tr' = sharedSeen hw tr := by
   induction h with
   | nil => rfl
   | @cons p p' tr tr' h1 _ ih =>
-    obtain ⟨_, _, -, -, -, -, h2⟩ := h1
+    obtain ⟨-, h2⟩ := h1
     rw [List.map_cons, List.map_cons, ih]
     unfold sharedView CSys.wallTimeline
     rw [h2.uarch, h2.timeline]

@@ -90,9 +90,11 @@ theorem recv_hidden {tr tr' : List Choice}
   induction h with
   | nil => cases hm
   | @cons p p' tr tr' h1 _ ih =>
-    obtain ⟨⟨e, e', h2, h3, h6, -, -⟩, h4⟩ := h1
     rcases List.mem_append.mp (show Step.recv c m ∈ CEv.emit p'.1 ++ emitted CEv.emit (tr'.map Prod.fst) from hm)
       with h5 | h5
+    obtain ⟨⟨⟨-, h3⟩ | ⟨e, e', h2, h3, h6, -⟩, -⟩, h4⟩ := h1
+    · rw [h3] at h5
+      cases h5
     · rw [h3] at h5
       cases e' with
       | act c' r v d cell w rd =>
