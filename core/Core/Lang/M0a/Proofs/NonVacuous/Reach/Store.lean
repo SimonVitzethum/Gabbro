@@ -14,10 +14,11 @@ namespace Gabbro.Core.Lang.M0a
 open Gabbro.Core Gabbro.Core.Ref Gabbro.Core.Goal OnS
 open Gabbro.Core.Axiomatic (Code.ScOnly Code.ClockFree Execution.NoOutsideWrites Execution.ofList)
 
-/-- Takes an array of one word, writes it, gives it back and sends. -/
+/-- Takes an array of one word, writes it, reads it back, divides, gives it back and sends. -/
 def Prog.storer : Prog :=
   ⟨[(['d'], 512)], [['p']], [⟨['c'], false, ['p']⟩], ['m'], ['d'],
-    .alloc ['a'] true (.lit 1) .ret <| .store ['a'] (.lit 0) (.lit 1) <| .free ['a'] <| .send ['c'] (.lit 1) .done, []⟩
+    .alloc ['a'] true (.lit 1) .ret <| .store ['a'] (.lit 0) (.lit 1) <| .letLoad ['x'] false ['a'] (.lit 0) <|
+    .letNum ['y'] false none (.bin .div (.var ['x']) (.lit 1)) <| .free ['a'] <| .send ['c'] (.var ['y']) .done, []⟩
 
 theorem Prog.storer_ok : Prog.storer.Lone := ⟨Prog.ok_of rfl (Nat.le_of_ble_eq_true rfl), rfl⟩
 
@@ -63,16 +64,15 @@ theorem asked_of {es : List (Option CEv)} (h : ∀ o ∈ es, isAlien o = false)
   · exact absurd rfl h2.2
   · cases h1
 
-/-- **On calm hardware the program comes to its store by its own steps.** -/
-theorem storer_stores {h : Hw} (hr : stage.rowsHold Prog.storer.text h) (H : CalmHw h) :
+/-- On calm hardware the program comes to its store by its own steps. -/
+theorem storer_comes {h : Hw} (hs : Selected Prog.storer.text h) (H : CalmHw h) :
     ∃ es w v d cell x rd u cap ev e,
-      ReachesBy (stage.step Prog.storer.text h) (stage.init Prog.storer.text) es w ∧
-      stage.step Prog.storer.text h w (some (.act 0 (some (.access 0 cap ev none e)) v d cell x rd)) u ∧
+      ReachesBy (CStep (elaborateText Prog.storer.text) (Decl.ofText Prog.storer.text) h) 
+        (codeInit (elaborateText Prog.storer.text) (domainsOfText Prog.storer.text) none) es w ∧
+      CStep (elaborateText Prog.storer.text) (Decl.ofText Prog.storer.text) h w (some (.act 0 (some (.access 0 cap ev none e)) v d cell x rd)) u ∧
       ev.kind = .write ∧ ev.ctx = 0 ∧ (∀ o ∈ es, Lang.M0a.CEv.Asked o) ∧ w.ref.ended 0 = false := by
   have hp := Prog.storer_ok
   obtain ⟨b, n, R, B, L, a, i, v, k, st⟩ := storer_story
-  obtain ⟨p, -, ht, hs, hc, -⟩ := starts_init stage (fun _ => rfl) (fun _ => rfl) hp.accepts hr
-  rw [ht] at hs
   have hk := hp.calm hs
   have short : ∀ l₁, l₁ <+: [some (Deed.room b n)] → exs l₁ = [] ∨ exs l₁ = [.room n true] := fun l₁ h => by
     rcases List.prefix_cons_iff.mp h with rfl | ⟨t, rfl, h'⟩
@@ -92,10 +92,20 @@ theorem storer_stores {h : Hw} (hr : stage.rowsHold Prog.storer.text h) (H : Cal
     have := hf 0 h0 hk.main
     rw [he] at this
     cases this) hk.main h0 he hi (.store ..)
-  have hn : durableOfText Prog.storer.text = none := hp.headed.durable
-  rw [CodeModel.init, CodeModel.step, hc, hn]
   exact ⟨es, w, _, _, _, _, _, _, _, _, _, h1, hx, rfl, rfl,
     asked_of h2.sound (steady_run H.crashes H.stable h1), he⟩
+
+/-- **On calm hardware the program comes to its store by its own steps**, in the terms of the goal. -/
+theorem storer_stores {h : Hw} (hr : stage.rowsHold Prog.storer.text h) (H : CalmHw h) :
+    ∃ es w v d cell x rd u cap ev e,
+      ReachesBy (stage.step Prog.storer.text h) (stage.init Prog.storer.text) es w ∧
+      stage.step Prog.storer.text h w (some (.act 0 (some (.access 0 cap ev none e)) v d cell x rd)) u ∧
+      ev.kind = .write ∧ ev.ctx = 0 ∧ (∀ o ∈ es, Lang.M0a.CEv.Asked o) ∧ w.ref.ended 0 = false := by
+  obtain ⟨p, -, ht, hs, hc, -⟩ := starts_init stage (fun _ => rfl) (fun _ => rfl) Prog.storer_ok.accepts hr
+  rw [ht] at hs
+  have hn : durableOfText Prog.storer.text = none := Prog.storer_ok.headed.durable
+  rw [CodeModel.init, CodeModel.step, hc, hn]
+  exact storer_comes hs H
 
 /-- The code of a text has no atomic access, no fence and no clock. -/
 theorem form_plain {i : Instr} (h : TeamForm i) : Axiomatic.Instr.scOnly i = true ∧ ∀ r, i ≠ .clock r := by
