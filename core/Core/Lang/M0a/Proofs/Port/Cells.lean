@@ -343,11 +343,8 @@ theorem readValue {l v : Nat} {rf : Option Nat} (h : ReadValue x l rf v) : ReadV
   | none => exact h.trans (P.seedVal l).symm
   | some w => exact (P.updateValue h).1
 
-/-- What may survive a crash may survive it. -/
-theorem survives {u l j : Nat} (hu : g (f u) = u) (h : x.Survives u l (g j)) : y.Survives (f u) l j := by
-  intro k h1 h2 h3
-  have h2 := P.hb_of h2
-  rw [hu] at h2
+/-- What a crash may leave it may leave. -/
+theorem mayPersist {u l k : Nat} (hu : g (f u) = u) (h : x.MayPersist u l (g k)) : y.MayPersist (f u) l k := by
   have calm : ∀ {a b}, g (f a) = a → x.NoCrashBetween a (g b) → y.NoCrashBetween (f a) b := by
     intro a b ha H m h4 h5 h6
     have h5 := P.hb_of h5
@@ -359,7 +356,7 @@ theorem survives {u l j : Nat} (hu : g (f u) = u) (h : x.Survives u l (g j)) : y
     · obtain ⟨_, h4, h5⟩ := P.into h rfl
       cases h5
       exact ⟨.inr h4, P.back h rfl⟩
-  rcases h (g k) (P.crash_of h1) h2 (P.hb_of h3) with h | ⟨_, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ |
+  rcases h with h | ⟨_, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ |
     ⟨_, _, _, _, _, _, _, _, _, _, h, _⟩ | ⟨_, h⟩ | ⟨p, h4, h5, h6, h7, h8⟩ | ⟨h4, h5⟩ | ⟨p, h4, h5, h6, h7⟩ |
     ⟨_, _, h, _⟩
   · exact .inl (P.zeroes_to h).1
@@ -374,6 +371,10 @@ theorem survives {u l j : Nat} (hu : g (f u) = u) (h : x.Survives u l (g j)) : y
     exact .inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨f p, h9, (P.hb hu h10).mpr h5, P.hb_iff.mpr (by rwa [h10]),
       calm hu (by rwa [h10])⟩))))))
   · exact (P.simple _ _ h).elim
+
+/-- What may survive a crash may survive it. -/
+theorem survives {u l j : Nat} (hu : g (f u) = u) (h : x.Survives u l (g j)) : y.Survives (f u) l j :=
+  fun k h1 h2 h3 => P.mayPersist hu (h (g k) (P.crash_of h1) (by have h2 := P.hb_of h2; rwa [hu] at h2) (P.hb_of h3))
 
 /-- What surely survives did so before. -/
 theorem surely_of {u l j : Nat} (h : y.SurelySurvives u l j) : x.SurelySurvives (g u) l (g j) := by

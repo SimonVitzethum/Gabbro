@@ -125,7 +125,7 @@ theorem strayX_runtime : Runtime (strayX dom) := by
       rcases stray_cases hc with ⟨rfl, h⟩ | ⟨_, h⟩ <;> cases h
     exact ⟨rfl, rfl, rfl⟩
   refine ⟨⟨fun a b s g o l k p hc => ?_, fun a b b1 s1 g1 o1 l1 k1 p1 b2 s2 g2 o2 l2 k2 p2 h1 h2 h3 => ?_⟩, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨-, rfl, rfl⟩ := one hc
     exact ⟨by omega, by omega⟩
   · exact absurd ((one h1).1.trans (one h2).1.symm) h3
@@ -155,6 +155,7 @@ theorem strayX_runtime : Runtime (strayX dom) := by
     · intro j h e a d hj; none_such hj
     · intro i j _ _ _ _ _ _ _ _ hi; none_such hi
     · intro j h e a d w u hj; none_such hj
+  · intro k hk; rcases hk with hk | hk <;> none_such hk
 
 /-- The events are an execution of any code beside an outside party 1. -/
 theorem strayX_execution {code : Code} {h : Hw} {blind : Bool} {lvl rev : Nat → Nat} {outside device : Ctx → Bool}

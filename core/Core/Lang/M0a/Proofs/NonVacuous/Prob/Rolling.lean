@@ -138,7 +138,7 @@ theorem rolled_runtime (n : Nat) : Runtime (rolled ds e n) := by
   have sc := rolled_noSc (ds := ds) hT n fun _ => false
   have wf := rolled_wf (ds := ds) (e := e) n
   refine ⟨⟨fun a b s g o l k p hc => ?_, fun a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ h1 h2 hne => ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rcases hc with ⟨_, _, _, _, h⟩ | ⟨_, _, _, _, _, h⟩ <;> exact (rolled_no hT h id).elim
   · rcases h1 with ⟨_, _, _, _, h⟩ | ⟨_, _, _, _, _, h⟩ <;> exact (rolled_no hT h id).elim
   · intro a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hne h1 h2
@@ -159,6 +159,7 @@ theorem rolled_runtime (n : Nat) : Runtime (rolled ds e n) := by
   · exact fun a c l r hj => (rolled_no hT hj id).elim
   · exact fun w₁ w₂ c l hi => (rolled_no hT hi id).elim
   · exact partsInLine_whole fun _ _ _ _ _ hj => (rolled_no hT hj id).elim
+  · exact fun k hk => (hk.elim (fun h => rolled_no hT h id) fun h => rolled_no hT h id : False).elim
 
 /-- **They are executions of machine B** of a text of one context, as soon as the events follow its code and the answers
     are the ones its questions allow. -/

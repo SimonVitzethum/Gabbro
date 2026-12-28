@@ -5,7 +5,7 @@ public import Core.Trusted.Proofs.AB.Runtime.Fifo
 public import Core.Trusted.Proofs.AB.Runtime.Waits
 public import Core.Trusted.Proofs.AB.Runtime.HoldsBase
 public import Core.Trusted.Proofs.AB.Runtime.McaBase
-public import Core.Trusted.Proofs.AB.Runtime.Seen.InLine
+public import Core.Trusted.Proofs.AB.Runtime.Seen.LeavesIn
 public import Core.Trusted.Proofs.AB.Runtime.Seen.SeenB2
 
 /-
@@ -56,6 +56,9 @@ theorem reading_runtime {decl : Decl} {hw : Hw} {dom : Ctx → Domain} {run : Ru
     reading_waitOnce horig (not_mem_restore_of_keys hg.cryptoHygienic)
       (reading_hb_forward horig hg hcoh),
     reading_partsInLine hg.memorySafe (hg.faithful hcoh) (reading_hb_forward horig hg hcoh)
+      (reading_freshGen (State.empty dom dR) run dom (not_mem_restore_of_keys hg.cryptoHygienic))
+      (not_mem_restore_of_keys hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe),
+    reading_leavesOne hg.memorySafe (hg.faithful hcoh) (reading_hb_forward horig hg hcoh)
       (reading_freshGen (State.empty dom dR) run dom (not_mem_restore_of_keys hg.cryptoHygienic))
       (not_mem_restore_of_keys hg.cryptoHygienic) (not_mem_undWrite_of_memorySafe hg.memorySafe)⟩
 

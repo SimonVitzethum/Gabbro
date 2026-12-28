@@ -137,6 +137,7 @@ theorem played_runtime : Runtime (played dom dur ev n img ua) where
   waitBeforeAcquire := fun _ _ _ _ h => played_no hp h rfl
   waitOnce := fun _ _ _ _ h => played_no hp h rfl
   partsInLine := partsInLine_whole fun _ _ _ _ _ h => played_no hp h rfl
+  leavesOne _ h := (h.elim (fun h => played_no hp h rfl) fun h => played_no hp h rfl : False).elim
 
 /-- The events of context 0. -/
 theorem played_own : (played dom dur ev n img ua).EventsOf 0 ((List.range n).map fun i => (i, ev i)) := by

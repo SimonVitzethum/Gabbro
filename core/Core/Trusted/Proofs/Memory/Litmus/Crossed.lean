@@ -152,7 +152,8 @@ theorem crossed_runtime : Runtime (run (crossed l) dur img) := by
     joinEnded := fun _ _ _ h => (S.noR h rfl).elim
     waitBeforeAcquire := fun _ _ _ _ h => (S.noR h rfl).elim
     waitOnce := fun _ _ _ _ h => (S.noR h rfl).elim
-    partsInLine := S.partsInLine }
+    partsInLine := S.partsInLine
+    leavesOne := fun k hk => (S.noCrash k hk).elim }
 
 /-- **Machine B allows it: the load, the last of the three events, finds the first store.** -/
 theorem crossed_memory : Memory (run (crossed l) dur img) := by

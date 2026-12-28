@@ -223,7 +223,7 @@ theorem Eased.created {a b s g o l p : Nat} {k : CellKind} (h : (listX ds es).Cr
 theorem Eased.runtime (ho : once es = true) : Runtime (listX ds es) := by
   have sc := fun i h => Eased.noSc hx (fun _ => false) rfl i (.inl h)
   refine ⟨⟨fun a b s g o l k p hc => ?_, fun a b _ _ _ _ _ _ _ _ _ _ _ _ _ _ h1 h2 hne => ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨⟨-, h1, -, -, h2⟩, -⟩ := Eased.created hx hc
     exact ⟨h1, h2⟩
   · obtain ⟨-, _, h3, h4⟩ := Eased.created hx h1
@@ -258,6 +258,17 @@ theorem Eased.runtime (ho : once es = true) : Runtime (listX ds es) := by
   · exact fun a c l r hj => (Eased.at hx hj).elim
   · exact fun w₁ w₂ c l hi => (Eased.at hx hi).elim
   · exact partsInLine_whole fun _ _ _ _ _ hj => (Eased.write hx hj).2.2.2.2
+  · refine fun k _ => ⟨_, fun l => .inr ⟨rfl, fun _ _ _ ⟨_, _, _, h, _⟩ => (Eased.at hx h).elim⟩,
+      fun j e l r p hj ht _ _ => ?_⟩
+    cases e with
+    | access =>
+      obtain ⟨-, h1, -, h2, h3, h4⟩ := Eased.write hx hj
+      obtain ⟨-, ⟨h5, -, h6⟩ | ⟨h5, -, h6⟩⟩ := ht
+      · exact absurd (h5.trans h2) (h6 h1)
+      · exact absurd (h5.trans h4) (h6 (.inr h3))
+    | ctEq => exact (Eased.at hx hj).elim
+    | crypto => exact (Eased.at hx hj).elim
+    | _ => exact ht.elim
 
 /-- A context that is no party of the outside and not `0` only starts again. -/
 theorem Eased.idle {c : Ctx} (hc : c ≠ 0) (ho : d.outside c = false) : ∀ p ∈ own c 0 es, p.2 = .crashWarm := by

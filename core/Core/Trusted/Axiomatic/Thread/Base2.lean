@@ -257,8 +257,8 @@ an update that may still hold and sees none
     that certainly holds after it, a lock has one holder, a crash is ordered with every event, the waits for one lock
     are ordered, a lock goes to its waiters in the
     order they came, a sequentially consistent read reads the last sequentially consistent write before it or a write
-    of another order that does not happen before that one, read-modify-writes are atomic, and the writes of parts of one
-word lie in one line. -/
+    of another order that does not happen before that one, read-modify-writes are atomic, the writes of parts of one
+word lie in one line, and a crash leaves one memory. -/
 structure Runtime (x : Execution) : Prop where
   disjoint : Disjoint x
   freshGen : ∀ a b c₁ c₂ base s₁ s₂ g o₁ o₂ l₁ l₂ k₁ k₂ p₁ p₂ d₁ d₂ y₁ y₂ q₁ q₂, a ≠ b →
@@ -305,6 +305,8 @@ structure Runtime (x : Execution) : Prop where
     x.CrashBetween w₁ w₂ ∨ ∃ a r, x.event a = some (.lockAcquire c l r) ∧ Hb x w₁ a ∧ Hb x a w₂
   /-- The writes of parts of a word lie in one line. -/
   partsInLine : x.PartsInLine
+  /-- A crash leaves one memory for all that is read after it. -/
+  leavesOne : x.LeavesOne
 
 /-- Faithful reads over B (machine A's `Faithful`): a read naming no source reads the start word and no
     happens-before update certainly survives to it; a read naming its source names a surviving update with

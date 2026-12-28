@@ -128,6 +128,41 @@ theorem survivesAt {u l j : Nat} (hu : u < n) (hj : j < n) (H : x.Survives u l j
     have hk := Nat.lt_trans (N.wy.hbForward _ _ h3) hj
     N.mayPersist hu hk (H k (N.symm.crash hk h1) ((N.hb _ _ hk).mp h2) ((N.hb _ _ hj).mp h3))
 
+/-- What a crash before `n` may leave is the same in both. -/
+theorem durableImage {k : Nat} (hk : k < n) {img : Nat → Nat} (h : x.DurableImage k img true) :
+    y.DurableImage k img true := by
+  intro l
+  have back {u : Nat} (h1 : y.Updates u l) (h2 : Hb y u k) (h3 : y.MustPersist u l k) :
+      x.Updates u l ∧ Hb x u k ∧ x.MustPersist u l k :=
+    ⟨N.symm.updates (Nat.lt_trans (N.wy.hbForward _ _ h2) hk) h1, (N.hb _ _ hk).mp h2, N.symm.mustPersist hk h3⟩
+  rcases h l with ⟨u, h1, h2, h3, h4, h5⟩ | ⟨h1, h2⟩
+  · have hu := Nat.lt_trans (N.wx.hbForward _ _ h3) hk
+    refine .inl ⟨u, N.updates hu h1, N.updateValue hu h2, (N.hb _ _ hk).mpr h3, N.mayPersist hu hk h4,
+      fun u' h6 h7 h8 h9 => ?_⟩
+    obtain ⟨h10, h11, h12⟩ := back h6 h8 h9
+    exact h5 u' h10 ((N.hb _ _ (Nat.lt_trans (N.wy.hbForward _ _ h8) hk)).mp h7) h11 h12
+  · refine .inr ⟨h1.trans (N.seedVal l).symm, fun u h6 h8 h9 => ?_⟩
+    obtain ⟨h10, h11, h12⟩ := back h6 h8 h9
+    exact h2 u h10 h11 h12
+
+/-- One memory after each crash, when the events from `n` on are no crash and take nothing from before one. -/
+theorem leavesOne (h : x.LeavesOne) (hc : ∀ k, (y.event k = some .crash ∨ y.event k = some .crashWarm) → k < n)
+    (hn : ∀ k j e l r p, (y.event k = some .crash ∨ y.event k = some .crashWarm) → n ≤ j → y.event j = some e →
+      e.Takes l r p → ∃ w, r = some w ∧ ¬ Hb y w k) : y.LeavesOne := by
+  intro k hk
+  have hkn := hc k hk
+  obtain ⟨img, h1, h2⟩ := h k (N.symm.crash hkn hk)
+  refine ⟨img, N.durableImage hkn h1, fun j e l r p hj ht hkj hr => ?_⟩
+  rcases Nat.lt_or_ge j n with hjn | hjn
+  · obtain ⟨v, h3, h4⟩ := h2 j e l r p ((N.event j hjn).symm.trans hj) ht ((N.hb _ _ hjn).mp hkj)
+      fun w hw => (N.hb _ _ hkn).mp (hr w hw)
+    refine ⟨v, ?_, h4⟩
+    cases r with
+    | none => exact h3.trans (N.seedVal l).symm
+    | some w => exact N.updateValue (Nat.lt_trans (N.wy.hbForward _ _ (hr w rfl)) hkn) h3
+  · obtain ⟨w, h3, h4⟩ := hn k j e l r p hk hjn hj ht
+    exact (h4 (hr w h3)).elim
+
 theorem surelyAt {u l j : Nat} (hj : j < n) (H : x.SurelySurvives u l j) : y.SurelySurvives u l j :=
   fun k h1 h2 h3 =>
     have hk := Nat.lt_trans (N.wy.hbForward _ _ h3) hj

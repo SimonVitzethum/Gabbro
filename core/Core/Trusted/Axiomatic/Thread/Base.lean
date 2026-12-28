@@ -222,6 +222,20 @@ structure Execution.PartsInLine (x : Execution) : Prop where
   seen : ∀ j h e a d w u, x.event j = some (.access h e a d) →
     (e.rf = some w ∧ x.Meets u e.part ∨ e.base = some w) → x.MadeInto e.loc w u → Hb x u j →
       ¬ x.SurelySurvives u e.loc j
+/-- The event reads the bytes `p` of the word `l` and names the update `r` it finds there, the start word when `r` is
+none. A write of a part of a word reads the word it goes into. -/
+def Ev.Takes : Ev → Nat → Option Nat → Bytes → Prop
+  | .access _ e _ _, l, r, p => l = e.loc ∧ (r = e.rf ∧ p = e.part ∧ (e.kind = .write → r ≠ none) ∨
+      r = e.base ∧ p = {} ∧ (e.kind.writes = false ∨ e.part = {} → r ≠ none))
+  | .ctEq _ a b _ fa fb _, l, r, p => p = {} ∧ (l = a.base ∧ r = fa ∨ l = b.base ∧ r = fb)
+  | .crypto _ _ n _ _ _ nf, l, r, p => p = {} ∧ r = nf ∧ ∃ v, n = some (l, v)
+  | _, _, _, _ => False
+/-- A crash leaves one memory: there are durable contents it may fall back to, each word whole as A writes it back, of
+which is all that is read after it from the start or from an update before it. -/
+def Execution.LeavesOne (x : Execution) : Prop :=
+  ∀ k, (x.event k = some .crash ∨ x.event k = some .crashWarm) → ∃ img, x.DurableImage k img true ∧
+    ∀ j e l r p, x.event j = some e → e.Takes l r p → Hb x k j → (∀ w, r = some w → Hb x w k) →
+      ∃ v, ReadValue x l r v ∧ p.keep v = p.keep (img l)
 /-- How an event changes the locks held (the first fold) and the tickets with their next numbers (the second), as A
 records them. A release clears a lock only when the releasing context is the one the fold holds for that lock. -/
 def lockStep (lk : Nat → Option (Ctx × Nat)) : Ev → Nat → Option (Ctx × Nat)

@@ -87,7 +87,8 @@ theorem runtime_snoc (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.ev
       fun j h ev a d v h1 h2 => ((accY h1).2.2.1 h2).elim⟩,
     fun i j h₁ e₁ a₁ d₁ h₂ e₂ a₂ d₂ h1 _ h3 => ((accY h1).2.2.2 h3).elim,
     fun j c₁ c₂ h1 => ?_, fun a c₁ l r h1 => ?_, fun w₁ w₂ c₁ l h1 => ?_,
-    partsInLine_whole fun _ _ _ _ _ h => ⟨(accY h).1, (accY h).2.1⟩⟩
+    partsInLine_whole fun _ _ _ _ _ h => ⟨(accY h).1, (accY h).2.1⟩,
+    T.leavesOne hr.leavesOne (fun k hk => ?_) fun k j e' l r p hk hj h1 h2 => ?_⟩
   · obtain ⟨h1sz, h1x⟩ := newC h1
     obtain ⟨h2sz, h2x⟩ := newC h2
     obtain ⟨h6, h7, h8⟩ := hr.disjoint.2 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h1x h2x h3 h4 h5
@@ -369,6 +370,32 @@ theorem runtime_snoc (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.ev
           have he := Option.some.inj (hw1x.symm.trans hcr)
           cases he
         exact .inl (crashNew (Nat.lt_of_not_le hw1k) hnecr)
+  · rcases hk with hk | hk <;> rcases snoc_cases hx hk with ⟨h3, -⟩ | ⟨-, h3⟩
+    · exact h3
+    · rw [← h3] at ha; exact ha.elim
+    · exact h3
+    · rw [← h3] at ha; exact ha.elim
+  · rcases snoc_cases hx h1 with ⟨h3, -⟩ | ⟨rfl, h3⟩
+    · exact absurd h3 (Nat.not_lt.mpr hj)
+    · cases e' with
+      | access h ev a d =>
+        obtain ⟨-, ⟨rfl, -, h4⟩ | ⟨rfl, -, h4⟩⟩ := h2
+        · rcases (ht _ _ _ _ h3.symm).2 with ⟨h5, h6⟩ | ⟨-, w, h6, -⟩
+          · exact absurd h6 (h4 h5)
+          · obtain ⟨-, h7, h8, -⟩ := last h3.symm h6
+            refine ⟨w, h6, fun h9 => ?_⟩
+            have h9 := wz.hbForward _ _ h9
+            have hks : k < x.size := by
+              rcases hk with hk | hk <;> rcases snoc_cases hx hk with ⟨h10, -⟩ | ⟨-, h10⟩
+              · exact h10
+              · exact absurd (h10.trans h3.symm) nofun
+              · exact h10
+              · exact absurd (h10.trans h3.symm) nofun
+            exact h8 k h9 hks (T.symm.crash hks hk)
+        · exact absurd (accY h1).2.1 (h4 (.inr (accY h1).1))
+      | ctEq => exact (shy _ _ h1).elim
+      | crypto => exact (shy _ _ h1).elim
+      | _ => exact h2.elim
 
 theorem multiCopy_snoc {outside : Ctx → Bool} (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event)
     (hs : ∀ i e, x.event i = some e → e.Shared) (ha : e.AddsOf c) (ht : x.Takes e) (ho : outside c = false)
