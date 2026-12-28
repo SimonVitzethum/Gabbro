@@ -1022,6 +1022,9 @@ the same timed observations. The observer is every outside party of clearance at
   contexts of its own domains are timed in that domain.
 - *Its inputs* are the answers up to `ℓ`, the writes of outside parties into cells up to `ℓ`, the crashes, and what a
   declared release or comparison tells it.
+- *The host* on S keeps what it knows: in the second run it goes on from the answers it gave in the first, the secret
+  ones included (`holding`). What it does later with its own answer is its own act, and nothing is assumed about it; a
+  host that lets nothing depend on such an answer is the same host in both runs. What the program tells it is observed.
 - *Allocation* is a function of the history of requests (context, size, kind, purpose, executability, owner, layout; the
   label is an immediate of the instruction and left out by decision). Two runs with the same history up to a request get
   the same answer there; an inserted request changes the history and decouples later answers.

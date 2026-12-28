@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Image.Compare.Kept
 public import Core.Lang.M0a.Proofs.NonVacuous.Tidy.Calls
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Calm.Carry
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Calm.Shown
@@ -294,11 +295,15 @@ theorem leak_sees : ∃ tr, S.Runs (stage.simage p) (textHost p) (calmHw p false
   · rw [M.op, h2]
     nofun
 
+/-- The host of the text lets nothing depend on an answer it gave. -/
+theorem host_hides (ℓ : Nat) : S.Hides (stage.simage p) (textHost p) ℓ := fun h h' ha =>
+  (S.hides_genericOs (img := stage.simage p) (image_takes _) h h' ha)
+
 theorem leak_breaks (timed : Bool) : ¬ S.Secure (stage.simage p) (textHost p) (calmHw p false) 0 timed := by
   intro h
   obtain ⟨tr, h1, b, n, h2⟩ := leak_sees T
   obtain ⟨tr', h3, -, -, h4, -, -, -, -, h5⟩ := h tr h1
-  rw [(T.follows (T.leakTame)).told_same (calm_quiet p)] at h3
+  rw [(T.follows (T.leakTame)).told_same (calm_quiet p), S.Hides.holding (host_hides T 0)] at h3
   obtain ⟨n', h6⟩ := out_alike h5 h2
   obtain ⟨r, ps, h7, h8⟩ := leak_run T (calm_quiet p) h3 h6 Nat.one_ne_zero
   exact h8 (h4 _ h7).1
