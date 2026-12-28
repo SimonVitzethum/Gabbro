@@ -218,12 +218,13 @@ theorem canonical_shape {ev : Nat → Option Ev} {i j : Nat} (h : canonicalHando
 theorem owing_hw {e : Ev} (h : e.owing = true) : e.ofHw = false := by
   cases e <;> first | rfl | (cases h; done)
 
-/-- Ticks, touches and noise added at the end leave the execution well formed, where the ones a context did are of `c` and only
-    events of `c` stand before a new one in the order. -/
+/-- Ticks, touches and noise added at the end leave the execution well formed, where the ones a context did are
+    of `c` and only events of `c` stand before a new one in the order. -/
 theorem grow_wellFormed_of (hx : x.WellFormed) (hh : x.handoff = canonicalHandoff x.event)
     (hes : ∀ e ∈ es, e.aside = true ∧ (e.ofHw = false → e.ctx = c))
     (mine : ∀ {i j e1 e2}, x.New es j → i < j →
-      (x.size ≤ i ∨ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false) → (x.grow c es).event i = some e1 → (x.grow c es).event j = some e2 →
+      (x.size ≤ i ∨ ∃ e, x.event i = some e ∧ e.ctx = c ∧ e.ofHw = false) → (x.grow c es).event i = some e1 →
+      (x.grow c es).event j = some e2 →
       e1.ctx = e2.ctx ∧ e1.ofHw = false ∧ e2.ofHw = false) : (x.grow c es).WellFormed := by
   have L := grow_later (c := c) hx hh fun e he => (hes e he).1
   have old : ∀ {i j}, ¬ x.New es i → ¬ x.New es j → x.po (x.back es i) (x.back es j) → ∀ {e1 e2},
