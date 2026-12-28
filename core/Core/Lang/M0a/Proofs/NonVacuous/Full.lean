@@ -97,12 +97,13 @@ theorem refHw_steady (p : String) (x : Bool) : PlainHw (refHw p x) := ⟨rfl, rf
 
 theorem fullHw_plain (p : String) : PlainHw (fullHw p) := ⟨rfl, rfl, rfl⟩
 
-/-- The rows of such a header are ones the hardware keeps, and none is about crashes. -/
-theorem HeadIs.kept {p : String} (P : HeadIs ds p) (h : rowsOk ds = true) :
+/-- The rows of a header that names none about crashes or a bound below one are ones the hardware keeps. -/
+theorem HeadIs.keeps {p : String} (P : HeadIs ds p) (h : (rowsIn ds).all (fun i =>
+    (i % 32 != 4 || 0 < i / 32) && (i % 32 != 6 || i / 32 == 1) && i % 32 != 16 && i % 32 != 8) = true) :
     ∀ i ∈ rowsOfText p, Kept i ∧ i % 32 ≠ 8 := by
   intro i hi
   rw [P.rows] at hi
-  obtain ⟨h9, h8⟩ := Bool.and_eq_true_iff.mp (List.all_eq_true.mp (Bool.and_eq_true_iff.mp h).2 i hi)
+  obtain ⟨h9, h8⟩ := Bool.and_eq_true_iff.mp (List.all_eq_true.mp h i hi)
   obtain ⟨h9, h16⟩ := Bool.and_eq_true_iff.mp h9
   obtain ⟨h4, h6⟩ := Bool.and_eq_true_iff.mp h9
   refine ⟨⟨fun e => ?_, fun e => ?_, fun e => absurd e (bne_iff_ne.mp h16)⟩, bne_iff_ne.mp h8⟩
@@ -112,6 +113,10 @@ theorem HeadIs.kept {p : String} (P : HeadIs ds p) (h : rowsOk ds = true) :
   · rcases Bool.or_eq_true_iff.mp h6 with h | h
     · exact absurd e (bne_iff_ne.mp h)
     · exact beq_iff_eq.mp h
+
+/-- The rows of such a header are ones the hardware keeps, and none is about crashes. -/
+theorem HeadIs.kept {p : String} (P : HeadIs ds p) (h : rowsOk ds = true) :
+    ∀ i ∈ rowsOfText p, Kept i ∧ i % 32 ≠ 8 := P.keeps (Bool.and_eq_true_iff.mp h).2
 
 theorem HeadIs.selects {p : String} (P : HeadIs ds p) (h : rowsOk ds = true) : Selects stage p := by
   obtain ⟨h, h7⟩ := Bool.and_eq_true_iff.mp h
