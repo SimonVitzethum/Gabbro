@@ -138,6 +138,8 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Kinds.Own
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Kinds.Straight
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Kinds.Crew
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Kinds.Ops
+public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Kinds.UnitA
+public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Kinds.UnitB
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.Twin.FreeB
 public import Core.Lang.M0a.Proofs.NonVacuous.Prob.AskedB
 public import Core.Lang.M0a.Proofs.NonVacuous.Prob.Undrawn

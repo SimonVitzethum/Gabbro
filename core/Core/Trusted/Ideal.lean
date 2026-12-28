@@ -40,10 +40,10 @@ def WholeUnits (M : Impl) (tr : List (M.State × Option M.Label)) : Prop :=
     M.touches x.1 x.2 a = true → M.touches y.1 y.2 a = true →
     ∃ k z, tr[k]? = some z ∧ (i < k ∧ k < j ∨ j < k ∧ k < i) ∧
       (M.actor z.2 = some c ∧ M.visible z.2 = true ∨ M.ends z.2 c = true)
-/-- A run ending Done everywhere, with a two-step unit: an invisible step of `c`, then a visible step of `c`. -/
+/-- A run ending Done everywhere, with a two-step unit: a visible step of `c`, then an invisible step of `c`. -/
 def RunWithUnit (M : Impl) (s : M.State) : Prop :=
-  ∃ pre x y post t c, Path M s (pre ++ x :: y :: post) t ∧ M.actor x.2 = some c ∧ M.visible x.2 = false ∧
-    ¬ Done M c y.1 ∧ M.actor y.2 = some c ∧ M.visible y.2 = true ∧ ∀ c, Done M c t
+  ∃ pre x y post t c, Path M s (pre ++ x :: y :: post) t ∧ M.actor x.2 = some c ∧ M.visible x.2 = true ∧
+    ¬ Done M c y.1 ∧ M.actor y.2 = some c ∧ M.visible y.2 = false ∧ ∀ c, Done M c t
 /-- `M` refines the ideal run from `s`: every run, wherever it stops, has whole units. Its hidden steps can then be
     taken together with the visible step before them, since no step in between touches their words
     (`whole_contiguous` in `Proofs/Ideal/Whole`). -/

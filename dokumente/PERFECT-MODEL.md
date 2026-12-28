@@ -443,8 +443,9 @@ the ideal meaning, the refinement or the checker cannot hide a violation. They h
     against a compromised device too. Against an erasure the accesses of a device count only while it is not compromised
     (`TakenOver`), those of an outside party never.
   - *Reuse.* After a completed revoke one free through the writable handle of the cell is memory safe (`Reclaims`), and
-    the next allocation there has the next generation. A free of a quarantined cell that was never revoked stays
-    refused.
+    before it the holder may erase the cell's words through the same handle; other contexts see that erasure, so it is
+    ordered after the revoke. The next allocation there has the next generation. A free of a quarantined cell that was
+    never revoked stays refused.
 
 ### 2.3 Corollaries
 
