@@ -173,12 +173,13 @@ def EnabledSysB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) 
     (xs k).Extends (ys k) ∧ (ys k).size = (xs k).size + 1 ∧ (∀ k', k' ≠ k → ys k' = xs k') ∧
     (ys k).event (xs k).size = some e ∧ e.ctx = c ∧ (e.acts = true ∨ ∃ cell w, e = .touch c cell w)
 /-- A strongly fair chain of system executions: a context that can act again and again does act again and
-    again. -/
+    again, and every update reaches every context of its program after some time (as in `FairChainB`). -/
 def FairSysChainB (E : Nat → Execution → Prop) (qlabel : Nat → Nat → Nat) (auth : Nat → Bool) (n : Nat)
     (w : Wiring) (xs : Nat → Nat → Execution)
     (dlvs : Nat → DlvB) (delivers : Nat → Ctx → Bool := fun _ _ => false) (delivered : Nat → Bool := fun _ => true) :
     Prop :=
-  (∀ k, k < n → LinesKept (fun t => xs t k) (delivers k) (delivered k)) ∧
+  (∀ k, k < n → LinesKept (fun t => xs t k) (delivers k) (delivered k) ∧
+    Settles fun t => xs t k) ∧
   ∀ k c, k < n → (delivers k c = false ∨ delivered k = true) →
     (∀ t, ∃ t', t ≤ t' ∧ EnabledSysB E qlabel auth n w (xs t') (dlvs t') k c) →
     ∀ t, ∃ t' e, t ≤ t' ∧ (xs (t' + 1) k).event (xs t' k).size = some e ∧ e.ctx = c ∧

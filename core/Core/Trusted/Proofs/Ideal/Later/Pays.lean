@@ -33,8 +33,9 @@ variable {x y : Execution} {c : Ctx} {D : List (Nat × Ev)} {code : Code} {hw : 
 theorem ExecutionOfFrom.idles (h : ExecutionOfFrom code hw outside device clearance dom0 t0 img ua0 x)
     (L : Later x y) (hwf : y.WellFormed) (hh : y.handoff = canonicalHandoff y.event)
     (hnoise : ∀ i cell w, x.size ≤ i → y.event i = some (.noise cell w) → hw.outsideTouches cell = true)
-    (own : ∀ d, (∀ evs, x.EventsOf d evs → y.EventsOf d evs) ∨ outside d = false ∧ ∃ evs, y.EventsOf d evs ∧
-      Thread y code hw d (t0 d) evs ∧ Kept.Inside y d evs) :
+    (own : ∀ d, (∀ evs, x.EventsOf d evs → y.EventsOf d evs) ∨ (outside d = false ∧ ∃ evs, y.EventsOf d evs ∧
+      Thread y code hw d (t0 d) evs ∧ Kept.Inside y d evs) ∨ outside d = true ∧ ∃ i a b, ∀ evs, x.EventsOf d evs →
+      y.EventsOf d (evs ++ [(i, .flushDev d a b)])) :
     ExecutionOfFrom code hw outside device clearance dom0 t0 img ua0 y := by
   obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23,
     h24, h25, h26, h27, h28, _⟩ := h
@@ -52,16 +53,27 @@ theorem ExecutionOfFrom.idles (h : ExecutionOfFrom code hw outside device cleara
   · have h := L.ev.mp h
     rw [L.pending, L.durRegion, L.upTo (Nat.le_of_lt (L.lt h)), L.updateValue, L.seedVal]
     exact h26 i hd e v h
-  · rcases own d with hd | ⟨hc, evs, h30, h31⟩
+  · rcases own d with hd | ⟨hc, evs, h30, h31⟩ | ⟨hc, n, a, b, hd⟩
     · obtain ⟨evs', h30, h31, h32⟩ := h28 d
       refine ⟨evs', hd _ h30, fun h => ?_, fun h p hp => ?_⟩
       · have h33 := h31 h
         exact ⟨(h33.1.pays fun p hp => L.lt (h30.2.1 p hp).1).1 (L.carries h3), L.inside h30 h33.2⟩
       · have hp' := L.lt (h30.2.1 p hp).1
-        simp only [L.ev, L.holds hp', L.staleBefore hp', L.endedBefore, L.liveAt hp', L.readValue, L.startedAt,
+        simp only [L.ev, L.unflushed (Nat.le_of_lt hp'), L.holds hp', L.staleBefore hp', L.endedBefore, L.liveAt hp',
+          L.readValue, L.startedAt,
           L.heldList, L.createdLabelAt, L.cellsAt, L.durRegion, ne_eq]
         exact h32 h p hp
     · exact ⟨evs, h30, fun _ => h31, fun h => absurd (hc.symm.trans h) Bool.false_ne_true⟩
+    · obtain ⟨evs', h30, -, h32⟩ := h28 d
+      refine ⟨_, hd _ h30, fun h => absurd (hc.symm.trans h) (Ne.symm Bool.false_ne_true), fun h p hp => ?_⟩
+      rcases List.mem_append.mp hp with hp | hp
+      · have hp' := L.lt (h30.2.1 p hp).1
+        simp only [L.ev, L.unflushed (Nat.le_of_lt hp'), L.holds hp', L.staleBefore hp', L.endedBefore, L.liveAt hp',
+          L.readValue, L.startedAt,
+          L.heldList, L.createdLabelAt, L.cellsAt, L.durRegion, ne_eq]
+        exact h32 h p hp
+      · cases List.mem_singleton.mp hp
+        exact .inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inr (.inl ⟨_, _, rfl⟩))))))))))
 
 /-- An execution of B that goes on with ticks and touches of a started context, following its code, is one of B. -/
 theorem ExecutionOfFrom.later (h : ExecutionOfFrom code hw outside device clearance dom0 t0 img ua0 x)
@@ -73,7 +85,7 @@ theorem ExecutionOfFrom.later (h : ExecutionOfFrom code hw outside device cleara
   · exact absurd (T.new _ ((T.mem i _ h1).mp h2)).2.2 Bool.noConfusion
   · by_cases hd : d = c
     · subst hd
-      exact .inr ⟨hc, _, L.own hwf T he, ht, L.inside_own T hs hn he hi⟩
+      exact .inr (.inl ⟨hc, _, L.own hwf T he, ht, L.inside_own T hs hn he hi⟩)
     · exact .inl fun evs' h30 => L.others T hd h30
 
 /-- **Where the outside shares a timing cell, an execution of B goes on with a change of it.** -/
@@ -95,6 +107,34 @@ theorem ExecutionOfFrom.noisy (h : ExecutionOfFrom code hw outside device cleara
     · exact he.1 i e ((L.event i hi).symm.trans h1) h2
     · cases new hi h1
       rcases h2 with h2 | h2 | h2 <;> first | exact absurd h2.2 Bool.noConfusion | cases h2
+
+/-- **An outside party may go on in every execution of B with a flush of its translations.** -/
+theorem ExecutionOfFrom.flushed (h : ExecutionOfFrom code hw outside device clearance dom0 t0 img ua0 x)
+    (hc : outside c = true) : ExecutionOfFrom code hw outside device clearance dom0 t0 img ua0
+      (x.grow c [.flushDev c 0 0]) := by
+  have hx := h.2.2.1
+  have hh : x.handoff = canonicalHandoff x.event := by
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hh⟩ := h
+    exact hh
+  have hes : ∀ e ∈ [Ev.flushDev c 0 0], e.owing = true ∧ e.ctx = c := fun e he => by
+    cases List.mem_singleton.mp he; exact ⟨rfl, rfl⟩
+  have L := grow_later (c := c) hx hh fun e he => Ev.aside_of_owing (hes e he).1
+  have T : Tail x (x.grow c [.flushDev c 0 0]) c [(x.size, .flushDev c 0 0)] := by
+    refine ⟨fun k e hk => ⟨fun h1 => ?_, fun h1 => ?_⟩, fun p hp => ?_, .cons (fun _ h => by cases h) .nil⟩
+    · obtain ⟨h2, h3⟩ := grow_event_new hk h1
+      cases List.mem_singleton.mp h2
+      have h4 : k = x.size := Nat.le_antisymm (Nat.le_of_lt_succ h3.2) hk
+      exact h4 ▸ List.mem_singleton_self _
+    · cases List.mem_singleton.mp h1
+      exact (if_neg (Nat.lt_irrefl _)).trans (by rw [Nat.sub_self]; rfl)
+    · rw [List.mem_singleton.mp hp]; exact ⟨Nat.le_refl _, rfl, rfl⟩
+  have hwf := grow_wellFormed hx hh hes
+  refine h.idles L hwf rfl (fun i cell w h1 h2 => ?_) fun d => ?_
+  · cases List.mem_singleton.mp (grow_event_new h1 h2).1
+  · by_cases hd : d = c
+    · subst hd
+      exact .inr (.inr ⟨hc, _, _, _, fun evs he => L.own hwf T he⟩)
+    · exact .inl fun evs he => L.others T hd he
 
 /-- The events a context still owes, without their indices. -/
 def owes (x : Execution) (hw : Hw) (c : Ctx) : Option Pending → List Ev
@@ -216,13 +256,15 @@ theorem ExecutionOfFrom.pays (h : ExecutionOfFrom code hw outside device clearan
         fun rest hr => ?_⟩
   · rw [hh]
     exact L.canonical hi hj
-  · have h1 := T.new _ ((T.mem i e hi).mp he)
-    have h2 := h1.2.1
-    have h3 := h1.2.2
-    dsimp only at h2 h3
-    cases e <;> first | (cases h3; done) | skip
-    · cases h2; exact Or.inl ⟨_, _, rfl⟩
-    · cases h2; exact Or.inr ⟨_, _, rfl⟩
+  · have h1 := (grow_event_new hi he).1
+    cases o with
+    | none => cases h1
+    | some p =>
+      rcases List.mem_append.mp h1 with h1 | h1
+      · split at h1
+        · cases h1
+        · cases List.mem_singleton.mp h1; exact Or.inl ⟨_, _, rfl⟩
+      · cases List.mem_singleton.mp h1; exact Or.inr ⟨_, _, rfl⟩
   · rw [List.append_assoc]
     have := hp (L.carries hx) _ (Thread.pay x.size j hr)
     rw [ho] at this
@@ -306,6 +348,29 @@ theorem CodeModel.execsB_noisy (hx : M.execsB p h x) {cell : Nat} (ho : h.outsid
   · rw [hh]
     exact L.canonical hi hj
   · show (if x.size < x.size then _ else [Ev.noise cell w][x.size - x.size]?) = _
+    rw [if_neg (Nat.lt_irrefl _), Nat.sub_self]
+    rfl
+
+/-- **In every execution of B the goal speaks of, an outside party may go on inside them with a flush.** -/
+theorem CodeModel.execsB_flushed (hx : M.execsB p h x) (hc : (M.decl p).outside c = true) :
+    ∃ y, M.execsB p h y ∧ x.Extends y ∧ y.size = x.size + 1 ∧ y.event x.size = some (.flushDev c 0 0) := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := hx
+  have hw := h1.2.2.1
+  have hh : x.handoff = canonicalHandoff x.event := by
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hh⟩ := h1
+    exact hh
+  have L := grow_later (c := c) (es := [.flushDev c 0 0]) hw hh fun e he => by cases List.mem_singleton.mp he; rfl
+  refine ⟨_, ⟨ExecutionOfFrom.flushed h1 hc, L.durRegion.trans h2,
+    by simp only [L.ev]; exact h3, fun hf i d m hr hq => ?_,
+    by simp only [L.ev]; exact h5, by simp only [L.ev]; exact h6, by simp only [L.ev]; exact h7,
+    by simp only [DeviceWord, L.ev]; exact h8, by simp only [L.ev]; exact h9, by simp only [L.ev]; exact h10⟩,
+    ⟨Nat.le_succ _, rfl, L.event, fun i j hi hj => ⟨L.po hi hj, ?_⟩⟩, rfl, ?_⟩
+  · have hr := L.ev.mp hr
+    rw [L.recvCount (L.lt hr), L.askCount (L.lt hr)]
+    exact h4 hf i d m hr hq
+  · rw [hh]
+    exact L.canonical hi hj
+  · show (if x.size < x.size then _ else [Ev.flushDev c 0 0][x.size - x.size]?) = _
     rw [if_neg (Nat.lt_irrefl _), Nat.sub_self]
     rfl
 

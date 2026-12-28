@@ -505,7 +505,7 @@ that has a step of its own on the machines; the last column names it.
 | `32m+16` `pageBound` | a page has at most `2 ^ m` words | by choice | |
 | 17 `freshRandom` | each ask of a declared random question is answered at most once, independent of every earlier draw and of all the outside chooses; the declared weights are the meaning of the question | a random question, a guessing bound | the outside picks |
 | 18 `imageIntact` | image and bookkeeping of the runtime stay as they are (W^X, ECC, no DMA into them, the loader delivers exactly the image) | always | `hwFlip` at field 18 |
-| 19 `fair` | the platform is fair; no leg takes its bound as its own | always | |
+| 19 `fair` | the platform is fair: it lets every context run and every store arrive; no leg takes its bound as its own | always | |
 | 20 `authenticLink` | no message is forged on a fed question at the context its wire names (`Wire.dst`, `SLink.dstOf`), and they arrive in order, once, unchanged (a forged one to another context of the receiver stays possible) | a declared session | delay, reorder, copy, loss and corruption in flight; a crash of the sender takes back nothing sent |
 | 21 `iommuFlush` | a revoke is done only when every access through the mapping has completed and no translation is left | device | writes through stale translations |
 | 22 `noSignals`, 54 `lineDelivered` | the host stops no single context and runs no handler in one; a line raised while enabled is delivered at least once after its last raise | device; 54 by choice | `preempt` |
@@ -991,8 +991,14 @@ A context that looks at an open question again and again counts as waiting at ea
 contains such a look is not reported by the progress legs.
 
 Fairness is assumed of hardware and host only (row 19, `fairSched`): a context enabled at infinitely many steps acts at
-infinitely many, and a queued device write is drained; over linked programs also the delivery of each message on A,
-while B and S have it in their clauses about waiting. A kernel's scheduler is code and never assumed.
+infinitely many, a queued device write is drained, and every store reaches every context: the updates of a word have one
+order for all contexts, that in which they reach memory, and no context passes over one for ever, so a word that is
+written no more settles, for every context at the same value. On S this is the drain of the buffers, on A it holds at
+once; B has no such order of its own, and the fair chains of B are those that have one (`Settles`). Where a bound `b` is
+assumed, a store arrives within it: on B each one within `b` steps, on S one drain of the thread within `b`, so with at
+most `D` stores waiting within `D * b`; S puts no limit on `D`. Over linked programs the delivery of each message on A
+belongs to it as well, while B and S have it in their clauses about waiting. A kernel's scheduler is code and never
+assumed.
 
 `WithinBounds` compares cost, memory and stack of the run with the bounds of `E`. A bound of time holds only under a row
 with a guaranteed duration; a `timed` block whose deadline the rows allow to be missed is bounded by its declared `late`

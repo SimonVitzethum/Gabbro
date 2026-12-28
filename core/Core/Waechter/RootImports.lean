@@ -39,6 +39,7 @@ public import Core.Trusted.Proofs.Memory.Litmus.SeqA
 public import Core.Trusted.Proofs.Memory.Litmus.RaceA
 public import Core.Trusted.Proofs.Memory.Litmus.BytesB
 public import Core.Trusted.Proofs.Memory.Litmus.FreshB
+public import Core.Trusted.Proofs.Memory.Litmus.SettlesB
 public import Core.Lang.M0a.Proofs.Crew.Owned
 public import Core.Lang.M0a.Proofs.Crew.Alive
 public import Core.Lang.M0a.Proofs.Crew.Aside

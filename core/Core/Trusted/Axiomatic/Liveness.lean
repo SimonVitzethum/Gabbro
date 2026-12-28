@@ -119,20 +119,70 @@ def EnabledB (E : Execution → Prop) (x : Execution) (c : Ctx) : Prop :=
 def LinesKept (xs : Nat → Execution) (delivers : Ctx → Bool) (delivered : Bool) : Prop :=
   delivered = true → ∀ n i c hs shp, delivers c = true → (xs n).event i ≠ some (.preempt (busSide c) c hs shp)
 
-/-- A strongly fair chain: a context (an interrupt controller only where lines are `delivered`) that can act again and
-    again does act again and again. -/
+/-- The words the event reads, with the bytes of each and the update it takes them from (`none`: the start word): the
+    word of an access that reads, both words of a comparison, a nonce. -/
+def Ev.looks : Ev → List (Loc × Bytes × Option Nat)
+  | .access _ e _ _ => if e.kind = .write then [] else [(e.loc, e.part, e.rf)]
+  | .ctEq _ a b _ fa fb _ => [(a.base, {}, fa), (b.base, {}, fb)]
+  | .crypto _ _ (some n) _ _ _ nf => [(n.1, {}, nf)]
+  | _ => []
+
+/-- Event `i` shows the bytes `p` of the word `l` as the update `s` left them: it reads them there, or it is `s`. -/
+def Execution.Shows (x : Execution) (l i : Nat) (p : Bytes) (s : Option Nat) : Prop :=
+  (∃ e, x.event i = some e ∧ (l, p, s) ∈ e.looks) ∨ (x.Updates i l ∧ p = {} ∧ s = some i)
+
+/-- `s` is older than the update `u` in the order `O` of one word; the start word is older than every update. -/
+def Older (O : Nat → Nat → Prop) : Option Nat → Nat → Prop
+  | none, _ => True
+  | some w, u => O w u
+
+/-- `O` orders the updates of each word as they reach memory, the same way for every context: what happens after an
+    event shows nothing older of the same bytes than that event does, an exchange comes directly after the update it
+    reads, and a write of a part of a word directly after the one whose word it goes into. B asks for no such order: its
+    coherence (`Runtime.coherent`, `Runtime.fresh`) compares updates by happens-before only, each execution for itself.
+    The memory of S has it (the stores in the order they leave the buffers), and that of every machine B stands for has
+    one for each word; one order of all words together is more than those have, and is not asked. -/
+structure Execution.WordOrder (x : Execution) (O : Loc → Nat → Nat → Prop) : Prop where
+  irrefl : ∀ l i, ¬ O l i i
+  trans : ∀ l i j k, O l i j → O l j k → O l i k
+  total : ∀ l i j, x.Updates i l → x.Updates j l → i ≠ j → O l i j ∨ O l j i
+  forward : ∀ l i j p q u s, x.Shows l i p (some u) → x.Shows l j q s → Hb x i j → ¬ x.CrashBetween i j →
+    x.Meets u q → ¬ Older (O l) s u
+  exchange : ∀ j h e a d, x.event j = some (.access h e a d) → e.kind = .rmw → Older (O e.loc) e.rf j ∧
+    ∀ u, x.Updates u e.loc → x.Meets u e.part → Older (O e.loc) e.rf u → O e.loc u j → x.CrashBetween u j
+  into : ∀ j h e a d, x.event j = some (.access h e a d) → e.kind.writes = true → e.part ≠ {} →
+    Older (O e.loc) e.base j ∧
+      ∀ u, x.Updates u e.loc → Older (O e.loc) e.base u → O e.loc u j → x.CrashBetween u j
+
+/-- At step `m` the chain adds a read of bytes that the update `u` had replaced in the order `O`, with no crash after
+    `u`: it takes them from an older update or from the start word. -/
+def StaleAt (xs : Nat → Execution) (O : Loc → Nat → Nat → Prop) (u m : Nat) : Prop :=
+  (∀ k i, u < i → (xs k).event i ≠ some .crash ∧ (xs k).event i ≠ some .crashWarm) ∧
+    ∃ e l p s, chainEvent xs m = some e ∧ (l, p, s) ∈ e.looks ∧ (xs m).Updates u l ∧ (xs m).Meets u p ∧
+      Older (O l) s u
+
+/-- Every update reaches every context after some time: in one order of the updates of each word that holds in the whole
+    chain, no update is passed over for ever, as on S every buffered store reaches memory. So a word that is written no
+    more settles, for every context at the same value. -/
+def Settles (xs : Nat → Execution) : Prop :=
+  ∃ O, (∀ n, (xs n).WordOrder O) ∧ ∀ u, ∃ N, ∀ m, N ≤ m → ¬ StaleAt xs O u m
 def FairChainB (E : Execution → Prop) (xs : Nat → Execution)
     (delivers : Ctx → Bool := fun _ => false) (delivered : Bool := true) : Prop :=
-  LinesKept xs delivers delivered ∧
+  LinesKept xs delivers delivered ∧ Settles xs ∧
   ∀ c, (delivers c = false ∨ delivered = true) → (∀ n, ∃ m, n ≤ m ∧ EnabledB E (xs m) c) →
     ∀ n, ∃ m e, n ≤ m ∧ chainEvent xs m = some e ∧ e.ctx = c ∧
     (e.acts = true ∨ ∃ cell w, e = .touch c cell w)
 
 /-- A chain fair with bound `b`, counted in steps as A counts them (`chainSteps`, the outside parties
-    `outside`): a context that can act throughout a stretch of fewer than `b` steps acts in it. -/
+    `outside`): a context that can act throughout a stretch of fewer than `b` steps acts in it, and an update reaches
+    every context within `b` steps. B gives `b` steps to each update, while S gives a thread one drain in `b` steps
+    (`S.BoundedFair`): an S machine on which at most `D` stores of a thread wait meets this with `D * b`, and S puts no
+    limit on `D`, so of a run of S whose buffers grow without limit this says nothing. -/
 def BoundedFairChainB (E : Execution → Prop) (outside : Ctx → Bool) (b : Nat) (xs : Nat → Execution)
     (delivers : Ctx → Bool := fun _ => false) (delivered : Bool := true) : Prop :=
   LinesKept xs delivers delivered ∧
+  (0 < b → ∃ O, (∀ n, (xs n).WordOrder O) ∧
+    ∀ n u m, u < (xs n).size → n ≤ m → b ≤ chainSteps xs outside n m → ¬ StaleAt xs O u m) ∧
   (0 < b → ∀ n c, (delivers c = false ∨ delivered = true) →
     (∀ m, n ≤ m → chainSteps xs outside n m < b → EnabledB E (xs m) c) →
     ∃ m e, n ≤ m ∧ chainSteps xs outside n m < b ∧ chainEvent xs m = some e ∧ e.ctx = c ∧

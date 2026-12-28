@@ -378,7 +378,7 @@ theorem progresses_crew {E : Execution → Prop} {code : Code} {hw : Hw} {outsid
       obtain ⟨k1, rfl⟩ := Nat.exists_eq_add_of_le hm1le
       exact hnot (Next.Execution.NotEnded.of_extends (wfs m) (Next.chain_extends hc m k1)
         (tailfree m (m + k1) hm (Nat.le_add_right m k1)) hm1P.1)
-    have hfair := hf.2 d (.inl rfl) (fun N => by
+    have hfair := hf.2.2 d (.inl rfl) (fun N => by
       obtain ⟨m, hmN, -, hmP⟩ := hdinf N
       exact ⟨m, hmN, hmP.2⟩)
     have more : ∀ j, ∃ k, j ≤ (xs (n + k)).toil d (xs n).size (xs (n + k)).size := by

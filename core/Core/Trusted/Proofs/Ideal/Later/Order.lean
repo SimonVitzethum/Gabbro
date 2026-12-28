@@ -131,7 +131,7 @@ theorem holds {c : Ctx} {h : Handle} {i : Nat} (hi : i < x.size) : y.Holds c h i
 
 theorem staleBefore {hw : Hw} {c : Ctx} {h : Handle} {i : Nat} (hi : i < x.size) :
     y.StaleBefore hw c h i ↔ x.StaleBefore hw c h i := by
-  simp only [Execution.StaleBefore, L.ends_, L.losesSelf, L.ev, L.holds hi, ne_eq]
+  simp only [Execution.StaleBefore, L.ends_, L.losesSelf, L.ev, L.unflushed (Nat.le_of_lt hi), L.holds hi, ne_eq]
 
 end Later
 

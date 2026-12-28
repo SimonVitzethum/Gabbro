@@ -22,7 +22,7 @@ theorem _root_.Gabbro.Core.Axiomatic.ProgressesB.mute {E : Execution → Prop} {
     {outside device delivers : Ctx → Bool} {delivered : Bool} (hd : ∀ c, delivers c = false)
     (h : ProgressesB E code hw outside device) : ProgressesB E code hw outside device delivers delivered :=
   ⟨h.1, fun xs hx hf => h.2 xs hx ⟨fun _ _ _ _ _ _ h => absurd h Bool.false_ne_true,
-    fun c _ => hf.2 c (.inl (hd c))⟩⟩
+    hf.2.1, fun c _ => hf.2.2 c (.inl (hd c))⟩⟩
 
 /-- A context that can go on in a program of several contexts is free. -/
 theorem Able.free {code : Code} {u : CSys} {c : Ctx} (h : Able code u c) : u.Free code c :=

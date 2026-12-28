@@ -14,15 +14,17 @@ namespace Gabbro.Core.Axiomatic
 
 open Gabbro.Core.Ref
 
-/-- A tick or a touch: what an executed instruction owes. -/
+/-- What a context may add at the end without a trace for the others: a tick or a touch, as an executed instruction
+    owes them, or a flush of a device's translations. -/
 def Ev.owing : Ev → Bool
   | .tick .. => true
   | .touch .. => true
+  | .flushDev .. => true
   | .alloc .. | .free .. | .access .. | .send .. | .recv .. | .grant .. | .quarantine .. | .endCtx .. | .spawn ..
   | .join .. | .switchDomain .. | .clockRead .. | .crypto .. | .wrap .. | .lockAcquire .. | .lockRelease ..
   | .ask .. | .protect .. | .ctEq .. | .fence .. | .revoke .. | .erase .. | .mark .. | .require .. | .persist ..
   | .crash | .crashWarm | .clause .. | .share .. | .fault .. | .lockWait .. | .spec .. | .noise .. | .writeBack ..
-  | .glitch .. | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .flushDev .. | .clockJump ..
+  | .glitch .. | .preempt .. | .allocFail .. | .devWrite .. | .drainDev .. | .clockJump ..
   | .resetDev .. | .allocFresh .. | .undRead .. | .undWrite .. | .undSet .. | .copyOut .. | .physObs .. | .restore
   | .undRegRead .. | .aliasPage .. | .physObsCF .. | .hwFlip .. | .fork | .glitchPc .. | .drainDevTo ..
   | .spawnFail .. => false
@@ -35,7 +37,7 @@ def Ev.aside : Ev → Bool
 theorem Ev.aside_of_owing {e : Ev} (h : e.owing = true) : e.aside = true := by
   cases e <;> first | exact h | cases h
 
-/-- An event that is no tick, no touch and no noise. -/
+/-- An event that is no tick, no touch, no flush and no noise. -/
 class Kept (e : Ev) : Prop where
   out : e.aside = false
 
@@ -63,7 +65,6 @@ instance {a} {b} : Kept (.fault a b) := ⟨rfl⟩
 instance {a} {b} : Kept (.persist a b) := ⟨rfl⟩
 instance {a} : Kept (.writeBack a) := ⟨rfl⟩
 instance {a} {b} {c} : Kept (.spawn a b c) := ⟨rfl⟩
-instance {a} {b} {c} : Kept (.flushDev a b c) := ⟨rfl⟩
 instance {a} {b} : Kept (.recv a b) := ⟨rfl⟩
 instance {a} {b} : Kept (.ask a b) := ⟨rfl⟩
 instance {a} {b} {c} : Kept (.lockAcquire a b c) := ⟨rfl⟩
@@ -153,6 +154,13 @@ theorem ev {k : Nat} {e : Ev} [he : Kept e] : y.event k = some e ↔ x.event k =
       rw [he.out] at he'
       cases he'
     · intro h1; cases h1
+
+/-- Before the new events stand the same flushes. -/
+theorem unflushed {r i c l g : Nat} (hi : i ≤ x.size) : (∀ f, r < f → f < i → ¬ y.event f = some (.flushDev c l g)) ↔
+    ∀ f, r < f → f < i → ¬ x.event f = some (.flushDev c l g) := by
+  refine ⟨fun h f h1 h2 => ?_, fun h f h1 h2 => ?_⟩
+  · rw [← L.event f (Nat.lt_of_lt_of_le h2 hi)]; exact h f h1 h2
+  · rw [L.event f (Nat.lt_of_lt_of_le h2 hi)]; exact h f h1 h2
 
 theorem old {k : Nat} {e : Ev} (h : x.event k = some e) : y.event k = some e := by rw [L.event k (L.lt h)]; exact h
 

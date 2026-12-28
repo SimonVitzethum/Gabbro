@@ -19,6 +19,27 @@ theorem idle_lines : declLines idleText = idleDs := by
   rcases hd with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl <;> first | exact True.intro | exact Nat.zero_le _
 
+/-- Nothing passes over an update in the idle chain: it has none, and no event looks at a word. -/
+theorem idle_settles (dom : Ctx → Nat) : Settles fun n => idleX dom n := by
+  have no : ∀ {n i : Nat} {e : Ev}, (idleX dom n).event i = some e → e.looks = [] := fun h => by
+    rcases idleX_event_cases dom h with rfl | rfl | rfl <;> rfl
+  have upd : ∀ {n i l : Nat}, ¬ (idleX dom n).Updates i l := by
+    rintro n i l ((⟨_, _, _, _, h, -⟩ | ⟨_, _, _, _, h, -⟩ | ⟨_, _, _, _, h, -⟩ | ⟨_, _, h, -⟩) |
+      (⟨_, _, _, _, _, _, _, _, _, _, _, h, -⟩ | ⟨_, _, h, -⟩) | ⟨_, _, _, _, _, _, _, _, _, _, _, _, h, -⟩ |
+      ⟨_, _, _, _, _, _, _, _, _, _, h, -⟩ | ⟨_, h⟩) <;> rcases idleX_event_cases dom h with h | h | h <;> cases h
+  refine ⟨fun _ (i j : Nat) => i < j, fun n => ⟨fun _ i => Nat.lt_irrefl i, fun _ _ _ _ => Nat.lt_trans,
+    fun _ i j h => (upd h).elim, fun l i j p q u s hi => ?_, fun j h e a d he => ?_, fun j h e a d he => ?_⟩,
+    fun u => ⟨0, fun m _ h => ?_⟩⟩
+  · rcases hi with ⟨e, he, h⟩ | ⟨h, -⟩
+    · rw [no he] at h
+      cases h
+    · exact (upd h).elim
+  · rcases idleX_event_cases dom he with h | h | h <;> cases h
+  · rcases idleX_event_cases dom he with h | h | h <;> cases h
+  · obtain ⟨-, e, l, p, s, h1, h2, -⟩ := h
+    rw [no h1] at h2
+    cases h2
+
 theorem idleX_extends_succ (dom : Ctx → Nat) (n : Nat) :
     (idleX dom n).Extends (idleX dom (n + 1)) := by
   refine ⟨?_, rfl, ?_, ?_⟩
@@ -167,7 +188,7 @@ theorem idle_fairB (M : CodeModel) (hM : M.elaborate idleText = ⟨fun pc => idl
       (fun n => idleX (M.initDom idleText) n) (M.decl idleText).delivers
       (goodHw h0 (((S.osCatalogue (osOfText idleText)).map fun c => c.io.blind).getD false)
         (M.decl idleText).level (M.decl idleText).reveal).lineDelivered := by
-    refine ⟨?_, ?_⟩
+    refine ⟨?_, idle_settles _, ?_⟩
     · intro _ n i c hs shp _ hev
       rcases idleX_event_cases _ hev with h | h | h <;> cases h
     · intro c _ hEnAll n
