@@ -32,7 +32,8 @@ theorem viewS_call (k n : Nat) (args : List Nat) (r : Nat) (ps : List Pending) :
     · exact ⟨r, ps, by simp only [viewS, h, Option.isNone_some, Bool.false_eq_true, if_false, h1, decide_true, if_true],
         fun _ => rfl⟩
     · exact ⟨0, ps.map fun p => ⟨p.addr, []⟩, by
-        simp only [viewS, h, Option.isNone_some, Bool.false_eq_true, if_false, h1, decide_false], fun h2 => (h1 (h2 q rfl)).elim⟩
+        simp only [viewS, h, Option.isNone_some, Bool.false_eq_true, if_false, h1, decide_false],
+        fun h2 => (h1 (h2 q rfl)).elim⟩
 
 /-- An event seen as one that is the same beside shows the same choice. -/
 theorem open_of_view {e e' : SEv} (hp : e.Plain img ℓ) (h : viewS img ℓ (some e) = viewS img ℓ (some e')) :
@@ -166,7 +167,8 @@ theorem outside_byte {s u : SState} {p a v : Nat} (h : SStep img.code os hw s (.
 
 /-- What a step chooses: the bits its instruction leaves undefined, and the byte a party writes. -/
 theorem chosen {s u : SState} {e : SEv} (h : SStep img.code os hw s e u) :
-    ∃ (w : Nat × Nat × Flags) (z : Nat), z < 2 ^ 8 ∧ (∀ k rip t, e = .exec k rip → u.threads k = some t → t.free = w) ∧ ∀ p a x, e = .outside p a x → x = z := by
+    ∃ (w : Nat × Nat × Flags) (z : Nat), z < 2 ^ 8 ∧
+      (∀ k rip t, e = .exec k rip → u.threads k = some t → t.free = w) ∧ ∀ p a x, e = .outside p a x → x = z := by
   by_cases h1 : ∃ k rip t, e = .exec k rip ∧ u.threads k = some t
   · obtain ⟨k, rip, t, rfl, h1⟩ := h1
     exact ⟨t.free, 0, Nat.two_pow_pos 8, fun _ _ _ a b => by cases a; cases h1.symm.trans b; rfl,

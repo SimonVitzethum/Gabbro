@@ -138,7 +138,8 @@ theorem lastQuot_told {obs obs' : List (Nat × Nat × Nat)} (h : obs'.filter tol
     and shows the same but for the words it moves. -/
 theorem Mirror.spec (V : Veil img hid Γ) (hq : Quiet hw) {s s' u : SState} (h : Mirror img ℓ hid Γ s s') {k : Nat}
     {sc sc' : List SpecStep} {obs : List (Nat × Nat × Nat)} {os' : Os}
-    (hZ : Z → sc' = sc) (hs : sc'.map SpecStep.mask = sc.map SpecStep.mask) (hx : SStep img.code os hw s (.spec k sc obs) u) :
+    (hZ : Z → sc' = sc) (hs : sc'.map SpecStep.mask = sc.map SpecStep.mask)
+    (hx : SStep img.code os hw s (.spec k sc obs) u) :
     ∃ obs' v, SStep img.code os' hw s' (.spec k sc' obs') v ∧
       Beside img ℓ Z hid (.spec k sc obs) (.spec k sc' obs') ∧ Mirror img ℓ hid Γ u v := by
   cases hx with

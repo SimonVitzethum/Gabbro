@@ -84,12 +84,11 @@ theorem ask_number {s s' : SState} {k n r : Nat} {args : List Nat} {ps : List Pe
     · exact .inl (h4 .rax 0 rfl).1
     · exact .inr (h4 .rax 4 rfl).1
 
-/-- **The premises of `VeiledSecure` hold together** for a program that receives a secret, on every hardware and under
-    every host they speak of, where the text declares no party outside. -/
-theorem veiled_erfuellbar (hp : ∀ p, D.outside p = false ∧ D.device p = false) (hc : c.io = blindContract.io)
-    (hs : c.spawnCall = 3) (ho : OsOk c os) (hq : Quiet hw) :
-    ∃ hid Γ, Veil (askImage D) hid Γ ∧ ∀ tr, Runs (askImage D) os hw tr → Veiled (askImage D) ℓ hid Γ tr := by
-  refine ⟨_, _, ask_veil, fun tr ⟨⟨f, hr⟩, hk⟩ => ?_⟩
+/-- Every run of `askCode` keeps to its levels, where the text declares no party outside. -/
+theorem ask_veiled (hp : ∀ p, D.outside p = false ∧ D.device p = false) (hc : c.io = blindContract.io)
+    (hs : c.spawnCall = 3) (ho : OsOk c os) (hq : Quiet hw) {tr : STrace} (h : Runs (askImage D) os hw tr) :
+    Veiled (askImage D) ℓ (fun _ => true) askLevel tr := by
+  obtain ⟨⟨f, hr⟩, hk⟩ := h
   have hst : ∀ s e, Known askLevel s → (s, e) ∈ tr → (∃ s', SStep askCode os hw s e s') →
       Starts (askImage D) askLevel e := by
     rintro s e h - ⟨s', h1⟩ k n args r ps rfl h2
@@ -123,5 +122,12 @@ theorem veiled_erfuellbar (hp : ∀ p, D.outside p = false ∧ D.device p = fals
     have h2 := (hk.2 i s p a h).1
     rw [show (askImage D).decl = D from rfl, (hp p).1, (hp p).2] at h2
     rcases h2 with h2 | h2 <;> cases h2
+
+/-- **The premises of `VeiledSecure` hold together** for a program that receives a secret, on every hardware and under
+    every host they speak of, where the text declares no party outside. -/
+theorem veiled_erfuellbar (hp : ∀ p, D.outside p = false ∧ D.device p = false) (hc : c.io = blindContract.io)
+    (hs : c.spawnCall = 3) (ho : OsOk c os) (hq : Quiet hw) :
+    ∃ hid Γ, Veil (askImage D) hid Γ ∧ ∀ tr, Runs (askImage D) os hw tr → Veiled (askImage D) ℓ hid Γ tr :=
+  ⟨_, _, ask_veil, fun _ h => ask_veiled hp hc hs ho hq h⟩
 
 end Gabbro.Core.S

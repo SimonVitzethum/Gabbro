@@ -2,6 +2,7 @@ module
 
 public import Core.Lang.M0a.Proofs.Image.Compare.Veil.Able
 public import Core.Lang.M0a.Proofs.Image.Compare.Veil.Secure
+public import Core.Lang.M0a.Proofs.Image.Compare.Veil.Holds
 public import Core.Lang.M0a.Proofs.Image.Compare.Draw
 
 /-
@@ -68,6 +69,26 @@ def Early (img : SImage) (ℓ : Nat) (tr : STrace) : Prop :=
     tr[j]? = some (s, .call k n args r ps) → img.io.input n args = some q → ¬ Into (img.decl.qlabel q) ℓ →
     tr[i]? = some (s', .call k' n' args' r' ps') → img.io.spawns n' = false
 
+/-- The text of an image that starts no thread, by its shape: the number of each system call is one the code has just
+    set, and none is the call that starts a thread. -/
+def Alone (img : SImage) (Γ : Nat → Level) : Prop :=
+  ∀ a, img.code a = some .syscall → ∃ v, (Γ a).val .rax = some v ∧ img.io.spawns v = false
+
+/-- An image whose text starts no thread starts none after a secret. -/
+theorem Alone.early (ha : Alone img Γ) (V : Veil img hid Γ) (ho : OsOk c os) (hio : img.io = blindContract.io)
+    (hc : c.io = img.io) (hs : c.spawnCall = 3) (hq : Quiet hw) {tr : STrace} {f : SState}
+    (hr : SRun img os hw (SState.start os) tr f) (hv : Veiled img ℓ hid Γ tr) : Early img ℓ tr := by
+  intro i j s s' k n r q k' n' r' args args' ps ps' _ _ _ _ h1
+  have hk := run_known V ho hio hc hs hq hr (known_start V os) (fun s e _ h3 _ k n args r ps h4 h5 q => by
+    obtain ⟨i, h1⟩ := List.mem_iff_getElem?.mp h3
+    exact (((hv.at_ h1).starts k n r args ps h4 h5).2 q).1) _ (List.mem_of_getElem? h1)
+  obtain ⟨u, h2, -⟩ := hr.at_ h1
+  cases h2 with
+  | call h3 h4 h5 =>
+    obtain ⟨v, h6, h7⟩ := ha _ h5
+    rw [(hk _ _ h3 h4 _ _ h6).1]
+    exact h7
+
 /-- An image with levels under a host of the blind contract on a quiet processor, whose runs keep the levels, start
     threads before they learn a secret, and reach no address that is not mapped. -/
 structure Secretive (img : SImage) (c : OsContract) (os : Os) (hw : SHw) (hid : Nat → Bool) (Γ : Nat → Level)
@@ -103,11 +124,12 @@ theorem Secretive.blind (S : Secretive img c os hw hid Γ ℓ) {tr : STrace} {s 
         by_cases hj : j < tr.length
         · exact Bool.false_ne_true ((he _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hj h2 hq hl at_).symm.trans hn)
         · rw [List.getElem?_append_right (Nat.le_of_not_lt hj)] at h2
-          cases List.mem_singleton.mp (List.mem_of_getElem? h2)
+          have h4 := congrArg Prod.snd (List.mem_singleton.mp (List.mem_of_getElem? h2))
+          injection h4 with _ h4
           have h3 : n = 3 := by
             rw [S.io] at hn
             exact decide_eq_true_iff.mp hn
-          rw [S.io, h3] at hq
+          rw [S.io, h4, h3] at hq
           cases hq
   have go : ∀ {l l' : HostHist}, List.Forall₂ (AlikeEntry img ℓ) l l' →
       (∀ x ∈ l, ∀ q, img.io.input x.2.1 x.2.2.1 = some q → Into (img.decl.qlabel q) ℓ) →
@@ -211,7 +233,7 @@ theorem Related.step (S : Secretive img c os hw hid Γ ℓ) {A A' : SAdversary} 
       cases a1'
       cases a2
       cases a2'
-      exact ⟨by rw [Option.map_none, Option.toList_none, List.append_nil, List.append_nil]; exact R.pair, R.last,
+      exact ⟨by simp only [Option.map_none, Option.toList_none, List.append_nil]; exact R.pair, R.last,
         R.known⟩
     · cases a1
       cases a1'
@@ -269,25 +291,21 @@ theorem viewS_filled {k n r k' n' r' : Nat} {args args' : List Nat} {ps ps' : Li
     cases img.io.input n args <;> cases img.io.input n' args' <;> intro h4 <;> first | rfl | (cases h4; done) |
       exact congrArg some (List.cons.inj h4).1
   obtain ⟨rfl, hin⟩ := hin
-  unfold viewS at h ⊢
-  dsimp only at h ⊢
-  rw [← hin] at h ⊢
-  split at h
-  · rename_i h1
-    rw [if_pos h1, if_pos h1]
+  cases hi : img.io.input n args with
+  | none =>
+    rw [hi] at hin
+    simp only [viewS, hi, ← hin, Option.isNone_none, if_true] at h ⊢
     injection h with h
     injection h with _ _ _ _ h
     rw [h]
-  · rename_i h1
-    rw [if_neg h1, if_neg h1]
-    split at h
-    · rename_i h2
-      rw [if_pos h2, if_pos h2]
+  | some q =>
+    rw [hi] at hin
+    by_cases h1 : img.decl.qlabel q &&& ℓ = img.decl.qlabel q
+    · simp only [viewS, hi, ← hin, Option.isNone_some, Bool.false_eq_true, if_false, h1, decide_true, if_true] at h ⊢
       injection h with h
       injection h with _ _ _ _ h
       rw [h]
-    · rename_i h2
-      rw [if_neg h2, if_neg h2]
+    · simp only [viewS, hi, ← hin, Option.isNone_some, Bool.false_eq_true, if_false, h1, decide_false] at h ⊢
       exact h
 
 /-- **An image with levels tells an observer at `ℓ` nothing above it in probability.** -/
@@ -332,13 +350,31 @@ theorem Secretive.probSecure (S : Secretive img c os hw hid Γ ℓ)
       exact viewS_filled hv d
   · have h1 : (observe img hw ℓ (traceOf os h), enabledSeenS img os hw h) =
         (observe img hw ℓ (traceOf os h'), enabledSeenS img os hw h') := by rw [obs h h' hr R, R.able]
-    dsimp only
-    rw [h1]
+    have h2 : T (observe img hw ℓ (traceOf os h), enabledSeenS img os hw h) ↔
+        T (observe img hw ℓ (traceOf os h'), enabledSeenS img os hw h') := by rw [h1]
+    by_cases h3 : T (observe img hw ℓ (traceOf os h'), enabledSeenS img os hw h')
+    · exact (if_pos (h2.mpr h3)).trans (if_pos h3).symm
+    · exact (if_neg fun h4 => h3 (h2.mp h4)).trans (if_neg h3).symm
   · exact ⟨fun j => (by
       show Option.Rel _ (if j = 0 then _ else _) (if j = 0 then _ else _)
       split
       · exact .some ⟨rfl, rfl, rfl, rfl, .nil, fun _ => ⟨rfl, fun _ _ => rfl, fun _ => rfl,
           fun r v hv => (nomatch (S.levels.start r).symm.trans hv), .nil⟩⟩
       · exact .none), fun _ _ => rfl, fun _ _ => rfl, rfl, rfl, rfl, rfl, rfl, .nil, rfl, rfl⟩
+
+/-- **The premises of `Secretive.probSecure` hold together** for a program that receives a secret, on every even
+    hardware and under every host they speak of, where the text declares no party outside. -/
+theorem secretive_erfuellbar {D : SDecl} (hp : ∀ p, D.outside p = false ∧ D.device p = false)
+    (hc : c.io = blindContract.io) (hs : c.spawnCall = 3) (ho : OsOk c os) (hq : Quiet hw)
+    (he : Even (askImage D) hw) : ∃ hid Γ, Secretive (askImage D) c os hw hid Γ ℓ := by
+  have ha : Alone (askImage D) askLevel := fun a h => by
+    rcases ask_calls h with rfl | rfl
+    · exact ⟨0, rfl, rfl⟩
+    · exact ⟨4, rfl, rfl⟩
+  refine ⟨_, _, rfl, hc, hs, ho, hq, he, ask_veil, fun tr f hr hk => ?_⟩
+  have hv := ask_veiled (ℓ := ℓ) hp hc hs ho hq ⟨⟨f, hr⟩, hk⟩
+  refine ⟨hv, ha.early ask_veil ho rfl hc hs hq hr hv, ?_⟩
+  rintro k t o - - (⟨_, h⟩ | ⟨_, h⟩ | ⟨_, _, h⟩ | h) <;>
+    rcases askCode_cases h with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
 
 end Gabbro.Core.S

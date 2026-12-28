@@ -1,7 +1,7 @@
 module
 
 public import Core.Lang.M0a.Proofs.Image.Compare.Veil.Two
-public import Core.Lang.M0a.Proofs.Image.Compare.Veil.Run
+public import Core.Lang.M0a.Proofs.Image.Compare.Veil.Same
 
 /-
   Of two states that differ in secrets alone, the same threads can step.
