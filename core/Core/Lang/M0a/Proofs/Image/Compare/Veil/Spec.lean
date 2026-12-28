@@ -27,6 +27,12 @@ theorem wordsOf_mult {a len o w : Nat} (h : (wordsOf a len)[o]? = some w) : w % 
   obtain ⟨x, -, rfl⟩ := List.mem_map.mp (List.mem_of_getElem? h)
   exact Nat.mul_mod_left _ _
 
+/-- The last byte of a word at a multiple of eight lies in that word. -/
+theorem eighth_up {a : Nat} (h : a % 8 = 0) : (a + 7) / 8 = a / 8 := by
+  obtain ⟨q, rfl⟩ := Nat.dvd_of_mod_eq_zero h
+  rw [Nat.mul_add_div (Nat.succ_pos 7), Nat.mul_div_cancel_left _ (Nat.succ_pos 7)]
+  rfl
+
 /-- The core of a quiet processor holds for a transient run nothing but the words the thread itself still has to
     write, and those are the same for both but for hidden bytes. -/
 theorem Quiet.source (hq : Quiet hw) {s s' : SState} (h : Twins hid Γ s.threads s'.threads)
@@ -73,7 +79,12 @@ theorem Quiet.source (hq : Quiet hw) {s s' : SState} (h : Twins hid Γ s.threads
           have h16 : w = a := by
             have h17 := wordsOf_mult h7
             have h18 := (h13.resolve_left n1).resolve_left n2
-            rcases Bool.or_eq_true_iff.mp h18 with h18 | h18 <;> have h19 := decide_eq_true_iff.mp h18 <;> omega
+            have h20 : w / 8 = a / 8 := by
+              rcases Bool.or_eq_true_iff.mp h18 with h18 | h18
+              · exact (decide_eq_true_iff.mp h18).symm
+              · exact (decide_eq_true_iff.mp h18).symm.trans (eighth_up h14)
+            rw [← Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero h17), h20,
+              Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero h14)]
           rw [h16]
           exact (h12.apply hm).read h15
         · cases h8
