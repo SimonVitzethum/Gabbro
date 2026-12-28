@@ -66,9 +66,10 @@ def SObs.isCall : SObs → Bool
 
 /-- That an answer comes is public, and no more than that is: a run in which every answer above `ℓ` is zero makes the
     same system calls at the same times, with the same waits, looks and misses. So whether and when a program answers or
-    asks, on a channel of any level, tells nothing of what a secret answer said. -/
+    asks, on a channel of any level, tells nothing of what a secret answer said. The host goes on from what it told. -/
 theorem arrival_tells_no_secret {img : SImage} {os : Os} {hw : SHw} {ℓ : Nat} (h : Secure img os hw ℓ true) {tr : STrace}
-    (hr : Runs img os hw tr) : ∃ tr', Runs img os { hw with freeTold := img.reveals } tr' ∧
+    (hr : Runs img os hw tr) : ∃ tr',
+      Runs img (holding img os ℓ (tr.getLast?.elim [] (·.1.hist))) { hw with freeTold := img.reveals } tr' ∧
       (∀ p ∈ inputs img false ℓ tr', p.2.1 = 0) ∧
       (observe img hw ℓ tr').filter SObs.isCall = (observe img hw ℓ tr).filter SObs.isCall ∧
       tr'.map (fun p => p.2.thread) = tr.map (fun p => p.2.thread) ∧ envIn img true ℓ tr' = envIn img true ℓ tr := by
