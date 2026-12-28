@@ -53,7 +53,8 @@ theorem ask_veil : Veil (askImage D) (fun _ => true) askLevel := by
     rcases askCode_cases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> exact trivial
   · intro a i h _
     rcases askCode_cases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      refine ⟨fun r h => ?_, fun _ => rfl, fun r v h => ?_⟩ <;> cases r <;> first | rfl | (cases h; done) | (cases h; rfl)
+      refine ⟨fun r h => ?_, fun _ => rfl, fun r v h => ?_⟩ <;> cases r <;>
+        first | rfl | (cases h; done) | (cases h; rfl)
   · intro a k h
     rcases askCode_cases h with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> cases h
   · intro a cc k h

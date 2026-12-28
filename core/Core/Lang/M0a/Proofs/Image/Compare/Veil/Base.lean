@@ -79,6 +79,7 @@ structure Veiled (img : SImage) (ℓ : Nat) (hid : Nat → Bool) (Γ : Nat → L
 def VeiledSecure (ℓ : Nat) : Prop :=
   ∀ (img : SImage) (c : OsContract) (os : Os) (hw : SHw) (hid : Nat → Bool) (Γ : Nat → Level) (timed : Bool),
     img.io = blindContract.io → c.io = img.io → c.spawnCall = 3 → OsOk c os → Quiet hw →
-    (timed = true → Even img hw) → Veil img hid Γ → (∀ tr, Runs img os hw tr → Veiled img ℓ hid Γ tr) → Secure img os hw ℓ timed
+    (timed = true → Even img hw) → Veil img hid Γ → (∀ tr, Runs img os hw tr → Veiled img ℓ hid Γ tr) →
+    Secure img os hw ℓ timed
 
 end Gabbro.Core.S
