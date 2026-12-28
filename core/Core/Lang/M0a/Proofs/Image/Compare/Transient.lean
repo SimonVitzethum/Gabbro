@@ -109,7 +109,7 @@ theorem Exec.fixed {i : SInstr} {u : Thread} {n : Bytes} (h : Exec hw start m t 
   | lfence => exact ⟨_, .lfence, by simp only [SInstr.undef]⟩
 
 /-- What runs with fixed results runs with free ones. -/
-theorem Exec.freed {i : SInstr} {u : Thread} {n : Bytes}
+theorem Exec.loosened {i : SInstr} {u : Thread} {n : Bytes}
     (h : Exec { hw with freeTold := fun _ _ => false } start m t i u n) : Exec hw start m t i u n := by
   cases h with
   | setcc d cc v h1 h2 => exact .setcc d cc v h1 fun _ => h2 rfl
@@ -143,7 +143,7 @@ theorem Alike.can (h : Alike hid A t t') (hm : SameMem hid m m')
     obtain ⟨v, h1, h2⟩ := hx.fixed
     obtain ⟨u', n', h3, -, -, h4⟩ := h.exec hm hf (fun h => (Bool.false_ne_true (hw₀.symm.trans h)).elim) rfl h1
     rw [hh] at h3
-    exact ⟨u', n', h3.freed, h4.trans h2⟩
+    exact ⟨u', n', h3.loosened, h4.trans h2⟩
 
 /-- What is shown of two parts is shown of the whole. -/
 theorem told2_app {a b c d : List (Nat × Nat × Nat)} (h1 : a.filter told2 = b.filter told2)
