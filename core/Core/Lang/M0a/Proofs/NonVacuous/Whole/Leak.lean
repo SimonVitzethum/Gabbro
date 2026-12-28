@@ -1,5 +1,6 @@
 module
 
+public import Core.Lang.M0a.Proofs.Image.Compare.Secure
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Still
 
 /-
@@ -347,6 +348,7 @@ theorem no_secret {hw : S.SHw} (C : OwnHw hw) (hf : hw.faults = false) (hc : hw.
     (hv : v < 256) (h0 : v ≠ 0) (timed : Bool) : ¬ S.Secure (stage.simage p) (textHost p) hw 0 timed := by
   intro h
   obtain ⟨tr, hr, -, -, -, -, hz, he, -, ho⟩ := h _ (T.leaks hc hv)
+  rw [show ((leak p v).getLast?.elim [] (·.1.hist) : S.HostHist) = [] from rfl, Gabbro.Core.Lang.M0a.OnS.holding_nil] at hr
   obtain ⟨n, hn⟩ := T.leak_seen (hw := hw) hv
   have C' : OwnHw { hw with freeTold := (stage.simage p).reveals } := ⟨C.1, C.2, C.3, C.4, C.5, C.6⟩
   suffices H : (∀ i q a w, (i, S.SEv.outside q a w) ∉ S.envIn (stage.simage p) true 0 tr) ∧

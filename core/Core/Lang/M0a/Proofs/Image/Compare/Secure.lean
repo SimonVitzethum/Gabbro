@@ -75,6 +75,25 @@ theorem holding_public (hl : ∀ q, img.decl.qlabel q = 0) (os : S.Os) (ℓ : Na
   rw [h]
   rfl
 
+/-- A host that told nothing goes on as it is. -/
+theorem holding_nil (os : S.Os) (ℓ : Nat) : S.holding img os ℓ [] = os := by
+  have h : S.held img ℓ [] = id := funext fun hist => by
+    refine List.ext_getElem? fun i => ?_
+    rw [S.held, List.getElem?_mapIdx, id]
+    cases hist[i]? with
+    | none => rfl
+    | some e =>
+      refine congrArg some ?_
+      dsimp only
+      split
+      · rename_i h
+        cases h
+      · rfl
+  show { os with answer := fun l => os.answer (S.held img ℓ [] l)
+                 spawn := fun l => os.spawn (S.held img ℓ [] l) } = os
+  rw [h]
+  rfl
+
 /-- A run is its own secret-free run. -/
 theorem secure_self {timed : Bool} (he : { hw with freeTold := img.reveals } = hw)
     (hl : ∀ q, img.decl.qlabel q = 0) (ho : ∀ tr, S.Runs img os hw tr → ∀ q ∈ tr, ∀ c a v, q.2 ≠ .outside c a v) :
