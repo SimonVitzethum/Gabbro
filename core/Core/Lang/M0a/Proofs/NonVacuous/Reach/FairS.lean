@@ -75,7 +75,8 @@ theorem flush_stays {code : Nat → Option S.SInstr} {os : S.Os} {hw : S.SHw} {s
 /-- **Every image has a fair run without a step of the outside, a fault or a crash.** -/
 theorem fair_runS (img : S.SImage) (os : S.Os) (hw : S.SHw) :
     ∃ st lb, S.InfRun img os hw st lb ∧ S.Fair img os hw st lb ∧ ∀ n, dutyEv (lb n) = true := by
-  obtain ⟨st, lb, h1, h2, h3, h4⟩ := Served.fair_exists (num := DutyS.num) (step := S.SStep img.code os hw) (serves := ServesS)
+  obtain ⟨st, lb, h1, h2, h3, h4⟩ := Served.fair_exists (num := DutyS.num) (step := S.SStep img.code os hw)
+    (serves := ServesS)
     (quiet := fun e => e = .evict 0) DutyS.num_inj (fun s => ⟨.evict 0, _, .evict, rfl⟩) (S.SState.start os)
   have h5 : ∀ n, dutyEv (lb n) = true := fun n => (h3 n).elim (fun h => by rw [h]; rfl) fun ⟨_, h⟩ => h.duty
   refine ⟨st, lb, ⟨h1, h2, fun n => inner_keeps (List.all_eq_true.mpr fun q hq => ?_)⟩, ⟨fun k hk n => ?_,
@@ -123,7 +124,8 @@ theorem open_fairS : ∃ p os hw st lb n k t, stage.accepts p ∧ stage.hwOkS p 
     (openHw Prog.asker.text)
   refine ⟨_, _, _, st, lb, 0, 0, S.Thread.start (textHost Prog.asker.text).startRegs
     (textHost Prog.asker.text).startFlags, ha, open_ok ha, rfl, rfl, host_ok stage _, rfl, Nat.one_pos,
-    goal_always stage (fun _ => rfl) _ ha 19 (.tail _ (.tail _ (.head _))), h1, h2, ⟨0, fun m _ => duty_plain (h3 m)⟩, ?_, rfl⟩
+    goal_always stage (fun _ => rfl) _ ha 19 (.tail _ (.tail _ (.head _))), h1, h2,
+    ⟨0, fun m _ => duty_plain (h3 m)⟩, ?_, rfl⟩
   rw [h1.1]
   rfl
 
