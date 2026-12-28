@@ -72,7 +72,8 @@ theorem asker_looks {h : Hw} (hs : Selected Prog.asker.text h) (H : CalmHw h) :
       Step.crash ∉ emitted CEv.emit es ∧ Step.crashWarm ∉ emitted CEv.emit es ∧
       Step.ask 0 q ∈ emitted CEv.emit es ∧
       (elaborateText Prog.asker.text).instr (w.ctl 0).pc = some (.take m r) ∧ (w.ctl 0).reg r = q ∧
-      w.ref.started 0 = true ∧ w.ref.ended 0 = false := by
+      w.ref.started 0 = true ∧ w.ref.ended 0 = false ∧
+      ∃ c m ch b a, Step.send c m ch b a ∈ emitted CEv.emit es := by
   have hp := Prog.asker_ok
   obtain ⟨c, v, q, R, B, L, m, r, k, K, st, hq, hq2⟩ := asker_story
   have hk := hp.calm hs
@@ -88,13 +89,22 @@ theorem asker_looks {h : Hw} (hs : Selected Prog.asker.text h) (H : CalmHw h) :
     rcases mem _ hd with rfl | rfl <;> cases he
   refine ⟨es, w, _, _, q, h1, asked_of h2.sound (steady_run H.crashes H.stable h1),
     no_answer h2.shows fun d hd q w he => ?_, hc.1, hc.2, asked_index (q := q) ?_, hi, ?_,
-    by rw [ho.carries.world.started]; rfl, ho.carries.ended⟩
+    by rw [ho.carries.world.started]; rfl, ho.carries.ended, ?_⟩
   · rcases mem _ hd with rfl | rfl <;> cases he
   · rw [h2.shows.asks]
     show 0 < askNum q (askNum q 0 (some (.send c v))) (some (.ask q))
     exact Nat.lt_of_lt_of_eq Nat.zero_lt_one (if_pos rfl).symm
   · rw [ho.carries.num r (hw r (List.mem_append_right _ (.head _)))]
     exact hq
+  · have h1 : ((0, true, c, c, v, []) : Nat × Bool × Nat × Nat × Nat × List Nat) ∈ aExchangesAll (emitted CEv.emit es)
+      := by
+      rw [h2.shows.ex]
+      exact .head _
+    obtain ⟨x, h4, h5⟩ := List.mem_filterMap.mp h1
+    cases x with
+    | send c' m ch b a => exact ⟨c', m, ch, b, a, h4⟩
+    | preempt => dsimp only at h5; split at h5 <;> cases h5
+    | _ => cases h5
 
 /-- An answer after a run that has none. -/
 theorem only_last {es es₁ es₂ : List (Option CEv)} {a b : Option CEv} (h : es ++ [a] = es₁ ++ b :: es₂) (hb : b ∉ es) :
@@ -115,7 +125,7 @@ theorem open_answered : ∃ p h es u, stage.accepts p ∧ stage.rowsHold p h ∧
   obtain ⟨h, hr, H⟩ := accepted_calm hp.accepts
   obtain ⟨p, -, ht, hs, hc, -⟩ := starts_init stage (fun _ => rfl) (fun _ => rfl) hp.accepts hr
   rw [ht] at hs
-  obtain ⟨es, w, m, r, q, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := asker_looks hs H
+  obtain ⟨es, w, m, r, q, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, -⟩ := asker_looks hs H
   have hn : durableOfText Prog.asker.text = none := hp.headed.durable
   obtain ⟨a, ha⟩ : ∃ a : Msg, a = ⟨q, (Decl.ofText Prog.asker.text).qlabel q, 0⟩ := ⟨_, rfl⟩
   have hq : a.qid = q := by rw [ha]

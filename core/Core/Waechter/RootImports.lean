@@ -131,7 +131,10 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Reach.FairS
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Sampled
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.System.LinkedB
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.System.LinkedS
-public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Kinds
+public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Kinds.Rough
+public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Kinds.Party
+public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Kinds.Own
+public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Kinds.Straight
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.Twin.FreeB
 public import Core.Lang.M0a.Proofs.NonVacuous.Prob.AskedB
 public import Core.Lang.M0a.Proofs.NonVacuous.Prob.Undrawn

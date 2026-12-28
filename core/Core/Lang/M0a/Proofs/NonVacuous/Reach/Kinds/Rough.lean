@@ -41,10 +41,11 @@ theorem holds_rough {h : Hw} {i : Nat} (hk : rowKinds.contains (i % 32) = true) 
 
 /-- **Hardware that crashes and shares its timing cells admits the rows of every accepted text.** -/
 theorem accepted_rough {p : String} (h : stage.accepts p) : ∃ hw, stage.rowsHold p hw ∧ hw.crashes = true ∧
-    (∀ cell, hw.outsideTouches cell = true) ∧ hw.dmaCoherent = true := by
+    (∀ cell, hw.outsideTouches cell = true) ∧ hw.dmaCoherent = true ∧ hw.pageWords = 512 := by
   obtain ⟨h', hr, H⟩ := accepted_calm h
-  refine ⟨roughHw h', ⟨fun i hi => holds_rough ?_ (hr.1 i hi), hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1, hr.2.2.2.2.2⟩,
-    rfl, fun _ => rfl, H.dma⟩
+  refine ⟨roughHw h', ⟨fun i hi => holds_rough ?_ (hr.1 i hi), hr.2.1, hr.2.2.1, hr.2.2.2.1, hr.2.2.2.2.1,
+      hr.2.2.2.2.2⟩,
+    rfl, fun _ => rfl, H.dma, H.page⟩
   cases hk : rowKinds.contains (i % 32)
   · exact accepted_other h hk ⟨i, hi, rfl⟩
   · rfl
@@ -69,7 +70,7 @@ theorem kinds_seen : ∀ e : CEv, (∀ c pc r v cap, e ≠ .glitch c pc r v cap)
   intro e h1 h2 h3 h4 h5 h6 h7
   have ha := Prog.asker_ok.accepts
   have hi : (stage.decl Prog.asker.text).outside 0 = false := Prog.asker_ok.1.home_inside
-  obtain ⟨h, hr, hc, ht, hd⟩ := accepted_rough ha
+  obtain ⟨h, hr, hc, ht, -, -⟩ := accepted_rough ha
   cases e with
   | act =>
     obtain ⟨es, w, sh, v, d, cell, x, rd, u, -, h8, h9, -⟩ := ending_run ha hr
