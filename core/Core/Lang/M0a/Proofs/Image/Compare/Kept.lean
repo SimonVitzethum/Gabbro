@@ -4,8 +4,8 @@ public import Core.Lang.M0a.Proofs.Image.Compare.Told
 public import Mathlib.Data.List.Forall2
 
 /-
-  The host of the secret-free run (`holding`): a host that lets no answer depend on a secret one is that host itself, and
-  under the blind contract every host answers the secret-free run as it answered the first one.
+  The host of the secret-free run (`holding`): a host that lets no answer depend on a secret one is that host itself,
+  and under the blind contract every host answers the secret-free run as it answered the first one.
 -/
 
 @[expose] public section

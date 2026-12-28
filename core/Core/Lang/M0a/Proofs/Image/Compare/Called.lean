@@ -266,16 +266,19 @@ theorem sends_alike {hw' : SHw} {tr tr' : STrace} (hio : img.io = blindContract.
     (hr' : Runs img tellOs hw' tr') (hs : SameHostChoices img tr tr')
     (ho : observe img hw ℓ tr' = observe img hw ℓ tr) {j : Nat} {s : SState} {k : Nat} {args : List Nat} {r : Nat}
     {ps : List Pending} (h : tr[j]? = some (s, .call k 1 args r ps)) (hz : args.getD 4 0 = 0) :
-    ∃ (j' : Nat) (s' : SState) (k' : Nat) (args' : List Nat) (r' : Nat) (ps' : List Pending), tr'[j']? = some (s', .call k' 1 args' r' ps') ∧
+    ∃ (j' : Nat) (s' : SState) (k' : Nat) (args' : List Nat) (r' : Nat) (ps' : List Pending),
+      tr'[j']? = some (s', .call k' 1 args' r' ps') ∧
       told s.hist % 2 ^ 64 = told s'.hist % 2 ^ 64 := by
   have hb : img.io.blind = true := by rw [hio]; rfl
   obtain ⟨⟨_, h1⟩, _⟩ := id hr
   obtain ⟨⟨_, h1'⟩, _⟩ := id hr'
   have hk : (hostAnswers img tr').map (fun a => (a.1.1, a.1.2.1)) =
       (hostAnswers img tr).map fun a => (a.1.1, a.1.2.1) := by
-    rw [← answers_called hio osOk_tellOs h1, ← answers_called hio osOk_tellOs h1', calls_alike (hw' := hw) (ℓ' := ℓ) hb ho]
+    rw [← answers_called hio osOk_tellOs h1, ← answers_called hio osOk_tellOs h1',
+      calls_alike (hw' := hw) (ℓ' := ℓ) hb ho]
   have hin : ∀ a, img.io.input 1 a = none := fun a => by rw [hio]; rfl
-  have hread : ∀ {a a' : List Nat}, hostArgs img 1 a = hostArgs img 1 a' → a.getD 4 0 = a'.getD 4 0 := fun {a a'} h => by
+  have hread : ∀ {a a' : List Nat}, hostArgs img 1 a = hostArgs img 1 a' → a.getD 4 0 = a'.getD 4 0 := by
+    intro a a' h
     have at4 : ∀ a : List Nat, (hostArgs img 1 a).getD 4 0 = a.getD 4 0 := fun a => by
       rw [hostArgs, if_pos ⟨hb, by rw [hio]; rfl⟩, List.getD_eq_getElem?_getD, List.getElem?_mapIdx,
         List.getD_eq_getElem?_getD]
@@ -321,7 +324,8 @@ theorem sends_alike {hw' : SHw} {tr tr' : STrace} (hio : img.io = blindContract.
 /-- A step leaves the host's history, starts it anew, or adds the call it makes. -/
 theorem step_told {code : Nat → Option SInstr} {os : Os} {s s' : SState} {e : SEv} (hn : hw.noRestore = true)
     (h : SStep code os hw s e s') : s'.hist = s.hist ∨
-      s'.hist = s.hist ++ [restartMark] ∨ ∃ k n args r ps, e = .call k n args r ps ∧ s'.hist = s.hist ++ [(k, n, args, r, ps)] := by
+      s'.hist = s.hist ++ [restartMark] ∨ ∃ k n args r ps, e = .call k n args r ps ∧
+        s'.hist = s.hist ++ [(k, n, args, r, ps)] := by
   cases h with
   | call => exact .inr (.inr ⟨_, _, _, _, _, rfl, rfl⟩)
   | restore h1 => exact (Bool.false_ne_true (h1.symm.trans hn)).elim
@@ -329,7 +333,8 @@ theorem step_told {code : Nat → Option SInstr} {os : Os} {s s' : SState} {e : 
 
 /-- Every entry of the history a run comes to stood there before, marks a start, or is a call of the run. -/
 theorem run_told {os : Os} {u f : SState} {tr : STrace} (hn : hw.noRestore = true)
-    (hr : SRun img os hw u tr f) : ∀ {j : Nat} {s : SState} {e : SEv}, tr[j]? = some (s, e) → ∀ x ∈ s.hist, x ∈ u.hist ∨ x = restartMark ∨
+    (hr : SRun img os hw u tr f) : ∀ {j : Nat} {s : SState} {e : SEv}, tr[j]? = some (s, e) →
+      ∀ x ∈ s.hist, x ∈ u.hist ∨ x = restartMark ∨
       ∃ s₀, (s₀, SEv.call x.1 x.2.1 x.2.2.1 x.2.2.2.1 x.2.2.2.2) ∈ tr := by
   induction hr with
   | nil => exact fun h => nomatch h

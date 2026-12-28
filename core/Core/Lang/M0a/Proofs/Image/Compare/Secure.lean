@@ -70,7 +70,8 @@ theorem holding_public (hl : ∀ q, img.decl.qlabel q = 0) (os : S.Os) (ℓ : Na
       split
       · exact if_neg fun h => h.1 (by rw [hl, Nat.zero_and])
       · rfl
-  show { os with answer := fun l => os.answer (S.held img ℓ first l), spawn := fun l => os.spawn (S.held img ℓ first l) } = os
+  show { os with answer := fun l => os.answer (S.held img ℓ first l)
+                 spawn := fun l => os.spawn (S.held img ℓ first l) } = os
   rw [h]
   rfl
 
@@ -79,8 +80,8 @@ theorem secure_self {timed : Bool} (he : { hw with freeTold := img.reveals } = h
     (hl : ∀ q, img.decl.qlabel q = 0) (ho : ∀ tr, S.Runs img os hw tr → ∀ q ∈ tr, ∀ c a v, q.2 ≠ .outside c a v) :
     S.Secure img os hw ℓ timed := by
   intro tr hr
-  refine ⟨tr, by rw [he, holding_public hl]; exact hr, fun i a b ha hb _ => ?_, rfl, fun p hp => ?_, rfl, fun p hp => ?_, ?_, fun _ => rfl,
-    ?_⟩
+  refine ⟨tr, by rw [he, holding_public hl]; exact hr, fun i a b ha hb _ => ?_, rfl, fun p hp => ?_, rfl, fun p hp => ?_, ?_,
+    fun _ => rfl, ?_⟩
   · cases ha.symm.trans hb; rfl
   · rw [inputs_high hl] at hp; cases hp
   · rw [env_high (ho tr hr)] at hp; cases hp
