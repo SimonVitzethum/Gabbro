@@ -9459,10 +9459,13 @@ their declarations, channels and questions together from 1 in theirs; `C` and `Q
   `P` and may be read at level 0, `.public`. That `P` answers is declared, not known: an answer is any word, whoever
   gave it;
 - `declare sends 0` with all these numbers and `declare asks 0` with all `Q`, separated by spaces;
-- `declare entry 0 L`, `L` the number of lines of the header;
-- `declare terminates 0`, if no line of context 0 takes a lock and each of its loops has a rank that no outside party
-  can raise, and behind it `declare expected 0 B`, if besides its source has no `while` and `B` is below 2^64: `B`
-  bounds the steps of the entry on the target, that of a `poll` with all its looks.
+- `declare terminates 0`, if no line of context 0 takes a lock, so in no program that declares one, since `main` places
+  the locks. Each loop has then a rank that no outside party can raise: a `while` its measure, a `poll` its looks;
+- behind it `declare expected 0 B`, if besides the source has no `while` and `B` is below 2^64: `B` is `(2 * c + 1) * (l
+  + 3)`, where `c` counts the lines a run of context 0 takes at most, a `poll` with all its looks, and `l` is the number
+  of its instructions on the target. It bounds the steps on every machine.
+
+No line gives the entry of context 0: its code begins behind the header, at the number of its lines.
 
 The line after the header is an instruction, since contexts without an entry start there. The elaboration gives every
 cell the layout "one word at each place", so the stage does not wait for X1, and its texts stay as they are with it. The
@@ -9551,18 +9554,18 @@ fn main() on start(domain: app) {
 ```
 
 ```text
-declare domain 0 0       declare row 25         declare entry 0 25        store r11 r22 r23 na 0 1
-declare level 0 0        declare row 26         declare terminates 0      r16 = (r16 + 1)
-declare memlimit 0 1536  declare row 27         r17 = ((r8 < r16) = 0)    r24 = ((r8 < r16) = 0)
-declare row 3            declare row 31         assert r17                assert r24
-declare row 7            declare row 56         r18 = ((64 < r8) = 0)     r25 = ((64 < r8) = 0)
-declare row 9            declare outside 1 0    assert r18                assert r25
-declare row 13           declare domain 1 1     r19 = (r16 < r8)          r26 = ((r8 < r16) = 0)
-declare row 18           declare confined 1     while r19 {               assert r26
-declare row 19           declare channel 1 1 0  r20 = r8                  r27 = ((r8 - r16) < (r20 - r21))
-declare row 21           declare channel 2 1 0  r21 = r16                 assert r27
-declare row 22           declare sends 0 1 2    r22 = r16                 r19 = (r16 < r8)
-declare row 24           declare asks 0 2       r23 = (r16 * r16)         }
+declare domain 0 0       declare row 25         declare terminates 0      r16 = (r16 + 1)
+declare level 0 0        declare row 26         r17 = ((r8 < r16) = 0)    r24 = ((r8 < r16) = 0)
+declare memlimit 0 1536  declare row 27         assert r17                assert r24
+declare row 3            declare row 31         r18 = ((64 < r8) = 0)     r25 = ((64 < r8) = 0)
+declare row 7            declare row 56         assert r18                assert r25
+declare row 9            declare outside 1 0    r19 = (r16 < r8)          r26 = ((r8 < r16) = 0)
+declare row 13           declare domain 1 1     while r19 {               assert r26
+declare row 18           declare confined 1     r20 = r8                  r27 = ((r8 - r16) < (r20 - r21))
+declare row 19           declare channel 1 1 0  r21 = r16                 assert r27
+declare row 21           declare channel 2 1 0  r22 = r16                 r19 = (r16 < r8)
+declare row 22           declare sends 0 1 2    r23 = (r16 * r16)         }
+declare row 24           declare asks 0 2       store r11 r22 r23 na 0 1
 ```
 
 ## A.2 Stage M0.0b
