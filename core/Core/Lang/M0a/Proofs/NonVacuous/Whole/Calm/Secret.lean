@@ -303,7 +303,7 @@ theorem leak_breaks (timed : Bool) : ¬ S.Secure (stage.simage p) (textHost p) (
   intro h
   obtain ⟨tr, h1, b, n, h2⟩ := leak_sees T
   obtain ⟨tr', h3, -, -, h4, -, -, -, -, h5⟩ := h tr h1
-  rw [(T.follows (T.leakTame)).told_same (calm_quiet p), S.Hides.holding (host_hides _)] at h3
+  rw [(T.follows (T.leakTame)).told_same (calm_quiet p), S.Hides.holding (host_hides p 0)] at h3
   obtain ⟨n', h6⟩ := out_alike h5 h2
   obtain ⟨r, ps, h7, h8⟩ := leak_run T (calm_quiet p) h3 h6 Nat.one_ne_zero
   exact h8 (h4 _ h7).1
