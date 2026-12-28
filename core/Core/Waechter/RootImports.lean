@@ -124,6 +124,7 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Both
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Store
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.After
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Answer
+public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Slow
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.Varied
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.OldB
 public import Core.Lang.M0a.Proofs.NonVacuous.Single.Overlaid
