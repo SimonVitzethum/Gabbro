@@ -305,8 +305,8 @@ def SharesKeptB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device
       (xs m).WaitingB code hw device c ∨ ¬ (xs m).NotEnded c ∨ ∃ t, k ≤ t ∧ t ≤ m ∧
         (chainEvent xs t = some .crash ∨ chainEvent xs t = some .crashWarm))
 
-/-- Ends over executions `E`, as A's `Finishes`: on a fair chain without a fault, a glitch or a crash from step `N` on, a
-    started context that is neither an outside party nor declared endless ends, or waits for the outside at each step
+/-- Ends over executions `E`, as A's `Finishes`: on a fair chain without a fault, a glitch or a crash from step `N` on,
+    a started context that is neither an outside party nor declared endless ends, or waits for the outside at each step
     from some one on. -/
 def FinishesB (E : Execution → Prop) (code : Code) (hw : Hw) (outside device endless : Ctx → Bool)
     (delivers : Ctx → Bool := fun _ => false) (delivered : Bool := true) : Prop :=
