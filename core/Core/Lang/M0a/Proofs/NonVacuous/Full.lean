@@ -185,4 +185,11 @@ theorem Full.refused (F : Full ds ss) (x : Bool) :
     RefusedOn stage (refText ds ss) (refHw (refText ds ss) x) :=
   ⟨F.pin.no, F.pin.well, ⟨F.steady, F.forced⟩, F.crash x, rfl⟩
 
+/-- A run with its steps is a run. -/
+theorem reaches_of_by {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop} {u v : Sys} {es : List (Option Ev)}
+    (h : ReachesBy step u es v) : Reaches step u v := by
+  induction h with
+  | refl => exact .refl _
+  | cons e h1 _ ih => exact .cons e h1 ih
+
 end Gabbro.Core.Lang.M0a

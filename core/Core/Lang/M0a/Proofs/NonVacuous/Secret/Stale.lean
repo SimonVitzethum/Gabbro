@@ -65,12 +65,6 @@ theorem stale_differs {f : Nat → Nat} {x : Nat} (hx : x = 1) (hf : ∀ v, f v 
   rw [hf, hf, hx, Nat.zero_mod, Nat.mod_eq_of_lt h1]
   exact nofun
 
-theorem reaches_of_by {Sys Ev : Type} {step : Sys → Option Ev → Sys → Prop} {u v : Sys} {es : List (Option Ev)}
-    (h : ReachesBy step u es v) : Reaches step u v := by
-  induction h with
-  | refl => exact .refl _
-  | cons e h1 _ ih => exact .cons e h1 ih
-
 /-- The quotient shows in the trace of the division, whatever its label. -/
 theorem stale_trace {p : String} {u : CSys} {q : Nat × Nat} (h : q.1 = 1) {w lb : Nat} :
     (staleHw p).touch w (.arith .div 5 4 1) (touchOf u.ref (u.ctl 0) ((u.ctl 0).set 5 q.1 lb).next
