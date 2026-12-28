@@ -7,8 +7,8 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Choices
 public import Core.Lang.M0a.Proofs.NonVacuous.Reach.Base
 
 /-
-  Steps of A and events of B that the lines of an accepted text reach by computing and sending alone: a start and an
-  allocation, each with its failure.
+  Steps of A and events of B that the lines of an accepted text reach by computing and sending alone: a start, a start
+  that fails and an allocation that fails.
 -/
 
 @[expose] public section
@@ -34,13 +34,36 @@ theorem acts_at {code : Code} {decl : Decl} {hw : Hw} {u : CSys} {i : Instr} (h1
     (h2 : u.ref.started 0 = true) (h3 : u.ref.ended 0 = false) (h4 : code.instr (u.ctl 0).pc = some i)
     {R : Nat → List (Ctx × Nat) → Option Step} {L : Nat → List (Ctx × Nat) → Ctl}
     (hx : ∀ d tl, Exec hw u.ref 0 ((u.ctl 0).atJoin code) d tl i (R d tl) (L d tl)) :
-    ∃ t a d tl cell x rd, CStep code decl hw u (some (.act 0 (R d tl) a d cell x rd)) t :=
-  ⟨_, _, _, _, _, _, _, .act (fun hf => Bool.false_ne_true (h3.symm.trans (hf 0 h2 h1))) h1 h2 h3 h4 (hx _ _)⟩
+    ∃ t a d tl cell x rd, CStep code decl hw u (some (.act 0 (R d tl) a d cell x rd)) t ∧ t.ctl 0 = L d tl ∧
+      t.ref = Step.apply (applyOpt u.ref (R d tl)) (.tick 0 d rd) :=
+  ⟨_, _, _, _, _, _, _, .act (fun hf => Bool.false_ne_true (h3.symm.trans (hf 0 h2 h1))) h1 h2 h3 h4 (hx _ _), rfl,
+    rfl⟩
 
 /-- The lines of context 0 of a program. -/
 abbrev Prog.mainLines (p : Prog) : List (Instr × Option Nat) :=
   p.code.instrs (wordReg p.text) (tempBase p.text) (p.headLines.length + (p.front 0).len)
     ((elaborateText p.text).entry 0)
+
+/-- **A program reaches the first line that does more than compute and send**, by its own steps. -/
+theorem Prog.Ok.comes {p : Prog} {h : Hw} (hp : p.Ok) (hs : Selected p.text h) {P : Instr → Bool}
+    (hk : leadsTo P p.mainLines = true) :
+    ∃ es see v, ∃ (k : Nat) (x : Instr × Option Nat), ReachesBy (CStep (elaborateText p.text) (Decl.ofText p.text) h)
+        (codeInit (elaborateText p.text) (domainsOfText p.text) (durableOfText p.text)) es v ∧
+      (∀ e ∈ es, ∃ d, ActOf e d) ∧ p.rig.Alive (elaborateText p.text) (Decl.ofText p.text) h see v ∧
+      v.ref.started 0 = true ∧ v.ref.ended 0 = false ∧ p.mainLines[k]? = some x ∧ P x.1 = true ∧
+      (elaborateText p.text).instr (v.ctl 0).pc = some x.1 := by
+  have h0 := hp.init h
+  obtain ⟨k, x, h3, h4, h1⟩ := leadsTo_at hk
+  have hh := Prog.Ok.holdingAt (p := p) p.zero_context
+  rw [Prog.codeOf_zero] at hh
+  obtain ⟨es, see, v, k1, k2, k3, k4, k5, k6, -⟩ := (h0.rig hp hs).straight (hp.rig hs) (c := 0) k rfl rfl hh
+    h0.begins.pc (List.getElem?_eq_some_iff.mp h3).1 h1
+  exact ⟨es, see, v, k, x, k1, k2, k3, k4, k5, h3, h4, by rw [k6]; exact hh.get k x h3⟩
+
+/-- Steps of contexts are steps of the text. -/
+theorem asked_acts {es : List (Option CEv)} (h : ∀ e ∈ es, ∃ d, ActOf e d) : ∀ o ∈ es, CEv.Asked o := fun o ho => by
+  obtain ⟨d, r, a, n, cell, w, rd, rfl⟩ := h o ho
+  exact .inl ⟨_, _, _, _, _, _, _, rfl⟩
 
 /-- **An accepted text reaches the first line that does more than compute and send**, by its own steps. -/
 theorem reaches_line {p : Prog} {h : Hw} (hp : p.Ok) (hr : stage.rowsHold p.text h) {P : Instr → Bool}
@@ -48,18 +71,10 @@ theorem reaches_line {p : Prog} {h : Hw} (hp : p.Ok) (hr : stage.rowsHold p.text
     ∃ es v i, ReachesBy (stage.step p.text h) (stage.init p.text) es v ∧ (∀ o ∈ es, CEv.Asked o) ∧
       P i = true ∧ (stage.decl p.text).outside 0 = false ∧ v.ref.started 0 = true ∧ v.ref.ended 0 = false ∧
         (stage.code p.text).instr (v.ctl 0).pc = some i := by
-  have hs : Selected p.text h := ⟨hr.1, hr.2.1⟩
   have hc : stage.code p.text = elaborateText p.text := Prog.Ok.model_code stage (fun _ => rfl) hp
-  have h0 := hp.init h
-  obtain ⟨k, x, h3, h4, h1⟩ := leadsTo_at hk
-  have hh := Prog.Ok.holdingAt (p := p) p.zero_context
-  rw [Prog.codeOf_zero] at hh
-  obtain ⟨es, see, v, k1, k2, k3, k4, k5, k6, -⟩ := (h0.rig hp hs).straight (hp.rig hs) (c := 0) k rfl rfl hh
-    h0.begins.pc (List.getElem?_eq_some_iff.mp h3).1 h1
+  obtain ⟨es, -, v, k, x, k1, k2, -, k4, k5, -, h4, k6⟩ := hp.comes ⟨hr.1, hr.2.1⟩ hk
   rw [CodeModel.step, CodeModel.init, hc]
-  refine ⟨es, v, x.1, k1, fun o ho => ?_, h4, hp.home_inside, k4, k5, by rw [k6]; exact hh.get k x h3⟩
-  obtain ⟨d, r, a, n, cell, w, rd, rfl⟩ := k2 o ho
-  exact .inl ⟨_, _, _, _, _, _, _, rfl⟩
+  exact ⟨es, v, x.1, k1, asked_acts k2, h4, hp.home_inside, k4, k5, k6⟩
 
 /-- A step of the program itself, after steps of its own, is seen on A and on B. -/
 theorem step_seen {p : String} {h : Hw} (ha : stage.accepts p) (hr : stage.rowsHold p h) (hd : h.dmaCoherent = true)
@@ -87,7 +102,7 @@ theorem line_seen {p : Prog} (hp : p.Ok) {P : Instr → Bool} (hk : leadsTo P p.
   obtain ⟨h, hr, H⟩ := accepted_calm ha
   obtain ⟨es, v, i, k1, k2, k3, m1, m2, m3, m4⟩ := reaches_line hp hr hk
   obtain ⟨R, L, h1⟩ := hP i k3 h v.ref ((v.ctl 0).atJoin (stage.code p.text))
-  obtain ⟨t, a, d, tl, cell, x, rd, k5⟩ :=
+  obtain ⟨t, a, d, tl, cell, x, rd, k5, -⟩ :=
     acts_at (R := fun d tl => some (R d tl)) (L := L) m1 m2 m3 m4 fun d tl => (h1 d tl).1
   exact step_seen ha hr H.dma k1 k2 k5 (h1 d tl).2.1 (h1 d tl).2.2
 
@@ -115,33 +130,5 @@ theorem allocFail_seen {r : Step} {e : Axiomatic.Ev}
   cases i with
   | allocS => exact ⟨_, _, fun d tl => ⟨.allocSFail .., hr .., fun _ _ => he ..⟩⟩
   | _ => cases hi
-
-/-- The kinds of steps not shown to occur. -/
-def stepRest : Step → Bool
-  | .spawn .. | .spawnFail .. | .allocFail .. => false
-  | r => stepLater r
-
-/-- The kinds of events not shown to occur. -/
-def evRest : Axiomatic.Ev → Bool
-  | .spawn .. | .spawnFail .. | .allocFail .. => false
-  | e => evLater e
-
-/-- **Kinds of steps that occur in a run of an accepted text on A.** -/
-theorem steps_occur (r : Step) (hl : stepRest r = false) : StepSeen r := by
-  cases r with
-  | spawn c c' dm => exact (spawn_seen c c' dm 0).1.1
-  | spawnFail c n dm => exact (spawn_seen c 0 dm n).2.1
-  | allocFail => exact (allocFail_seen (e := .allocFail 0 0 0 .data 0 0 (fun _ => none) false 0 0)
-      (fun _ _ _ _ _ _ _ _ _ _ => rfl) fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl).1
-  | _ => exact steps_seen _ hl
-
-/-- **Kinds of events that occur in an execution of an accepted text on B.** -/
-theorem evs_occur (e : Axiomatic.Ev) (hl : evRest e = false) : EvSeen e := by
-  cases e with
-  | spawn c c' dm => exact (spawn_seen c c' dm 0).1.2
-  | spawnFail c n dm => exact (spawn_seen c 0 dm n).2.2
-  | allocFail => exact (allocFail_seen (r := .allocFail 0 0 0 .data 0 0 (fun _ => none) false 0 0)
-      (fun _ _ _ _ _ _ _ _ _ _ => rfl) fun _ _ _ _ _ _ _ _ _ _ _ _ => rfl).2
-  | _ => exact evs_seen _ hl
 
 end Gabbro.Core.Lang.M0a
