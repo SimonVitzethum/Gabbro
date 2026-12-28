@@ -342,13 +342,30 @@ def SameHostChoices (tr tr' : STrace) : Prop :=
   ∀ (i : Nat) (a b : (Nat × List Nat × List Nat) × Nat × List Pending), (hostAnswers img tr')[i]? = some a →
     (hostAnswers img tr)[i]? = some b → a.1 = b.1 → a.2 = b.2
 
+/-- The history `hist` with the answers of `first` to the questions outside `ℓ`, where the same call stands in both at
+    the same place. -/
+def held (ℓ : Nat) (first hist : HostHist) : HostHist :=
+  hist.mapIdx fun i e => match img.io.input e.2.1 e.2.2.1, first[i]? with
+    | some q, some f => if img.decl.qlabel q &&& ℓ ≠ img.decl.qlabel q ∧ (f.1, f.2.1, f.2.2.1) = (e.1, e.2.1, e.2.2.1)
+        then f else e
+    | _, _ => e
+
+/-- The host `os` as it goes on from the answers it gave in `first`. A host knows what it answered, and what it does
+    with that is no act of the program: the two runs of `Secure` differ in the secrets the program is given, not in
+    what the host knows. -/
+def holding (os : Os) (ℓ : Nat) (first : HostHist) : Os :=
+  { os with answer := fun hist => os.answer (held img ℓ first hist)
+            spawn := fun hist => os.spawn (held img ℓ first hist) }
+
 /-- Noninterference on S at `ℓ`: every run has a run with the same answers within `ℓ`, every other answer
     zero (with the bytes stored with it), the same writes of parties within `ℓ`, crashes, faults and glitches,
     every other party's write zero, and the same observations (with `timed`, at the same times and under the
-    same schedule); the host's free choices are taken as they were (`SameHostChoices`). The secret-free run takes the
+    same schedule); the host's free choices are taken as they were (`SameHostChoices`), from the answers it gave
+    in the first run (`holding`). The secret-free run takes the
     results of revealed comparisons as inputs (`freeTold`), the same ones: the observer learns nothing but them. -/
 def Secure (os : Os) (hw : SHw) (ℓ : Nat) (timed : Bool) : Prop :=
-  ∀ tr, Runs img os hw tr → ∃ tr', Runs img os { hw with freeTold := img.reveals } tr' ∧
+  ∀ tr, Runs img os hw tr → ∃ tr',
+    Runs img (holding img os ℓ (tr.getLast?.elim [] (·.1.hist))) { hw with freeTold := img.reveals } tr' ∧
     SameHostChoices img tr tr' ∧ tolds img tr' = tolds img tr ∧
     (∀ p ∈ inputs img false ℓ tr', p.2.1 = 0 ∧
     ∀ w ∈ p.2.2, ∀ b ∈ w.bytes, b = 0) ∧

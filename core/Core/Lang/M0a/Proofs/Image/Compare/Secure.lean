@@ -56,12 +56,30 @@ theorem env_high (ho : ∀ q ∈ tr, ∀ c a v, q.2 ≠ .outside c a v) : S.envI
     | outside => exact (ho _ (List.mem_of_getElem? h) _ _ _ rfl).elim
     | _ => rfl
 
+/-- Where no answer is secret a host goes on as it is. -/
+theorem holding_public (hl : ∀ q, img.decl.qlabel q = 0) (os : S.Os) (ℓ : Nat) (first : S.HostHist) :
+    S.holding img os ℓ first = os := by
+  have h : S.held img ℓ first = id := funext fun hist => by
+    refine List.ext_getElem? fun i => ?_
+    rw [S.held, List.getElem?_mapIdx, id]
+    cases hist[i]? with
+    | none => rfl
+    | some e =>
+      refine congrArg some ?_
+      dsimp only
+      split
+      · exact if_neg fun h => h.1 (by rw [hl, Nat.zero_and])
+      · rfl
+  show { os with answer := fun l => os.answer (S.held img ℓ first l), spawn := fun l => os.spawn (S.held img ℓ first l) } = os
+  rw [h]
+  rfl
+
 /-- A run is its own secret-free run. -/
 theorem secure_self {timed : Bool} (he : { hw with freeTold := img.reveals } = hw)
     (hl : ∀ q, img.decl.qlabel q = 0) (ho : ∀ tr, S.Runs img os hw tr → ∀ q ∈ tr, ∀ c a v, q.2 ≠ .outside c a v) :
     S.Secure img os hw ℓ timed := by
   intro tr hr
-  refine ⟨tr, by rw [he]; exact hr, fun i a b ha hb _ => ?_, rfl, fun p hp => ?_, rfl, fun p hp => ?_, ?_, fun _ => rfl,
+  refine ⟨tr, by rw [he, holding_public hl]; exact hr, fun i a b ha hb _ => ?_, rfl, fun p hp => ?_, rfl, fun p hp => ?_, ?_, fun _ => rfl,
     ?_⟩
   · cases ha.symm.trans hb; rfl
   · rw [inputs_high hl] at hp; cases hp
