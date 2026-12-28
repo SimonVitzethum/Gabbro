@@ -24,7 +24,7 @@ def Hides (img : SImage) (os : Os) (ℓ : Nat) : Prop :=
   ∀ h h' : HostHist, List.Forall₂ (SameQuestion img ℓ) h h' → os.answer h = os.answer h' ∧ os.spawn h = os.spawn h'
 
 /-- A history and the one the host goes on from ask the same. -/
-theorem held_same (first h : HostHist) : List.Forall₂ (SameQuestion img ℓ) (held img ℓ first h) h := by
+theorem held_asks (first h : HostHist) : List.Forall₂ (SameQuestion img ℓ) (held img ℓ first h) h := by
   refine List.forall₂_iff_get.mpr ⟨List.length_mapIdx, fun i h1 h2 => ?_⟩
   rw [List.get_eq_getElem, List.get_eq_getElem]
   simp only [held, List.getElem_mapIdx]
@@ -40,11 +40,44 @@ theorem held_same (first h : HostHist) : List.Forall₂ (SameQuestion img ℓ) (
 
 /-- **A host that hides goes on as it is**: for it the secret-free run of `Secure` is a run under the same host. -/
 theorem Hides.holding (hh : Hides img os ℓ) (first : HostHist) : holding img os ℓ first = os := by
-  have h1 : (fun h => os.answer (held img ℓ first h)) = os.answer := funext fun h => (hh _ _ (held_same first h)).1
-  have h2 : (fun h => os.spawn (held img ℓ first h)) = os.spawn := funext fun h => (hh _ _ (held_same first h)).2
+  have h1 : (fun h => os.answer (held img ℓ first h)) = os.answer := funext fun h => (hh _ _ (held_asks first h)).1
+  have h2 : (fun h => os.spawn (held img ℓ first h)) = os.spawn := funext fun h => (hh _ _ (held_asks first h)).2
   show { os with answer := fun h => os.answer (held img ℓ first h)
                  spawn := fun h => os.spawn (held img ℓ first h) } = os
   rw [h1, h2]
+
+/-- The generic host hides: it looks at no answer but the readings of its clock, and those answer no question. -/
+theorem hides_genericOs (hio : ∀ n args, img.io.input n args = genericContract.io.input n args) :
+    Hides img genericOs ℓ := by
+  intro h h' ha
+  have key : ∀ c, readings genericContract.io h c = readings genericContract.io h' c := fun c => by
+    have go : ∀ l, h.foldl (fun l e => if e.2.1 = 2 ^ 64 then [] else
+          if genericContract.io.times e.2.1 = true ∧ e.2.2.1.getD 0 0 = c then l ++ [e.2.2.2.1] else l) l =
+        h'.foldl (fun l e => if e.2.1 = 2 ^ 64 then [] else
+          if genericContract.io.times e.2.1 = true ∧ e.2.2.1.getD 0 0 = c then l ++ [e.2.2.2.1] else l) l := by
+      induction ha with
+      | nil => exact fun _ => rfl
+      | @cons e e' _ _ h1 _ ih =>
+        intro l
+        rw [List.foldl_cons, List.foldl_cons]
+        rcases h1 with rfl | ⟨h2, q, h3, -⟩
+        · exact ih _
+        · have h4 : e.2.1 = e'.2.1 := congrArg (·.2.1) h2
+          have h5 : genericContract.io.times e'.2.1 = false := by
+            rw [hio] at h3
+            refine Bool.eq_false_iff.mpr fun h6 => ?_
+            rw [show e'.2.1 = 12 from beq_iff_eq.mp h6] at h3
+            cases h3
+          rw [h4, h5]
+          by_cases h6 : e'.2.1 = 2 ^ 64
+          · rw [if_pos h6, if_pos h6]
+            exact ih _
+          · rw [if_neg h6, if_neg h6, if_neg fun h => Bool.false_ne_true h.1, if_neg fun h => Bool.false_ne_true h.1]
+            exact ih _
+    exact go []
+  refine ⟨?_, rfl⟩
+  funext n args view mapped r ps
+  simp only [genericOs, key]
 
 /-- Two entries are alike to a blind host, but for the answers to questions outside `ℓ`. -/
 def AlikeEntry (img : SImage) (ℓ : Nat) (e e' : Nat × Nat × List Nat × Nat × List Pending) : Prop :=
