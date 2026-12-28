@@ -57,7 +57,8 @@ theorem Ctl.Known.wrote (h : l.Known L) (ws : List Reg) {l' : Ctl} (hr : ∀ r, 
   · next h2 => exact (hr r h2).trans (h.val r v h1)
 
 /-- Both controls write the registers `ws`, with the same numbers. -/
-theorem Ctl.Beside.wrote (h : l.Beside ℓ L m) (ws : List Reg) {l' m' : Ctl} (hs : m' = { l' with reg := m'.reg, msg := m'.msg })
+theorem Ctl.Beside.wrote (h : l.Beside ℓ L m) (ws : List Reg) {l' m' : Ctl}
+    (hs : m' = { l' with reg := m'.reg, msg := m'.msg })
     (hl : ∀ r, r ∉ ws → l'.reg r = l.reg r) (hm : ∀ r, r ∉ ws → m'.reg r = m.reg r) (hw : ∀ r ∈ ws, m'.reg r =
     l'.reg r) (gl : l'.msg = l.msg) (gm : m'.msg = m.msg) : l'.Beside ℓ (L.wrote ws) m' := by
   refine ⟨hs, fun r hr => ?_, fun k => by rw [gl, gm]; exact h.msg k, h.known.wrote ws hl gl, h.known'.wrote ws hm gm⟩
@@ -77,7 +78,8 @@ theorem Ctl.Beside.goto (h : l.Beside ℓ L m) {l' m' : Ctl} (hs : m' = { l' wit
 
 /-- Both write the register `r`, with numbers that differ in secrets alone. -/
 theorem Ctl.Beside.set (h : l.Beside ℓ L m) (r : Reg) (b : Option Nat) (x : Option Nat) {l' m' : Ctl}
-    (hs : m' = { l' with reg := m'.reg, msg := m'.msg }) {v v' : Nat} (hl : l'.reg = upd l.reg r v) (hm : m'.reg = upd m.reg r v')
+    (hs : m' = { l' with reg := m'.reg, msg := m'.msg }) {v v' : Nat} (hl : l'.reg = upd l.reg r v)
+        (hm : m'.reg = upd m.reg r v')
     (hv : ¬ Above ℓ b → v' = v) (hx : ∀ n, x = some n → v = n ∧ v' = n) (gl : l'.msg = l.msg) (gm : m'.msg = m.msg) :
     l'.Beside ℓ (L.set r b x) m' := by
   have hk : ∀ {l l' : Ctl} {v : Nat}, l.Known L → l'.reg = upd l.reg r v → (∀ n, x = some n → v = n) → l'.msg = l.msg →
@@ -105,7 +107,8 @@ theorem Ctl.Beside.set (h : l.Beside ℓ L m) (r : Reg) (b : Option Nat) (x : Op
 
 /-- Both take a message, with images that show the observer the same. -/
 theorem Ctl.Beside.took (h : l.Beside ℓ L m) (k : Reg) (b : Option Nat) {l' m' : Ctl}
-    (hs : m' = { l' with reg := m'.reg, msg := m'.msg }) {x x' : Option Msg} (hl : l'.msg = upd l.msg k x) (hm : m'.msg = upd m.msg k x') (hv : x'.map
+    (hs : m' = { l' with reg := m'.reg, msg := m'.msg }) {x x' : Option Msg} (hl : l'.msg = upd l.msg k x)
+        (hm : m'.msg = upd m.msg k x') (hv : x'.map
     (Msg.hide ℓ) = x.map (Msg.hide ℓ)) (hx : ∀ c y, b = some c → x = some y → Flows y.label c) (gl : l'.reg = l.reg)
     (gm : m'.reg = m.reg) : l'.Beside ℓ { L with msg := upd L.msg k b } m' := by
   have hx' : ∀ c y, b = some c → x' = some y → Flows y.label c := by
@@ -114,7 +117,8 @@ theorem Ctl.Beside.took (h : l.Beside ℓ L m) (k : Reg) (b : Option Nat) {l' m'
     | none => cases hv
     | some z => rw [(Msg.of_hide (Option.some.inj hv)).2.1]; exact hx c z h1 rfl
   have hk : ∀ {l l' : Ctl} {x : Option Msg}, l.Known L → l'.msg = upd l.msg k x →
-      (∀ c y, b = some c → x = some y → Flows y.label c) → l'.reg = l.reg → l'.Known { L with msg := upd L.msg k b } := by
+      (∀ c y, b = some c → x = some y → Flows y.label c) → l'.reg = l.reg → l'.Known
+          { L with msg := upd L.msg k b } := by
     intro l l' x h hl hx gl
     refine ⟨fun q n h1 => gl ▸ h.val q n h1, fun q c y h1 h2 => ?_⟩
     change upd L.msg k b q = some c at h1

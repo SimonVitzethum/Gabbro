@@ -146,7 +146,8 @@ theorem timeAt (wall : List (Ctx × Nat) → Nat) (iso : Nat → Bool) (i : Nat)
       · exact ⟨_, rfl, h4.symm ▸ h6⟩
   rcases h.either i with ⟨h2, h3⟩ | ⟨e, e', h2, h3, h4, h5⟩
   · rw [h2, h3]
-  · simp only [h2, h3, h4, h5, h.domainAtDet, h.size, h.tickOf, h.timelineBefore, show y.durAt = x.durAt from funext h.durAt, h1]
+  · simp only [h2, h3, h4, h5, h.domainAtDet, h.size, h.tickOf, h.timelineBefore, show y.durAt = x.durAt from
+      funext h.durAt, h1]
 
 theorem inputOf (outside : Ctx → Bool) (cl : Ctx → Nat) (i : Nat) :
     y.inputOf outside cl ℓ i (y.event i) = x.inputOf outside cl ℓ i (x.event i) := by

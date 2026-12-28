@@ -48,6 +48,13 @@ structure Hw.Still (hw : Hw) : Prop where
   declared : hw.noUndeclaredAccess = true
   onward : hw.noRestore = true
 
+/-- Hardware is even and still at once, with any hash and any timing cells. -/
+theorem Hw.even_still_erfuellbar (hw : Hw) :
+    ∃ h : Hw, h.hash = hw.hash ∧ h.timingCell = hw.timingCell ∧ h.Even ∧ h.Still := by
+  obtain ⟨h, h1, h2, h3⟩ := Hw.even_erfuellbar hw
+  exact ⟨{ h with cpuFaults := false, stableHw := true, noUndeclaredAccess := true, noRestore := true }, h1, h2,
+    ⟨h3.steady, h3.buffers, h3.reads, h3.blind⟩, ⟨rfl, rfl, rfl, rfl⟩⟩
+
 /-- The payload an answer has beside: one that shows the observer the same. -/
 structure Beside.Choice (ℓ : Nat) (f : Msg → Msg) : Prop where
   hide : ∀ m, (f m).hide ℓ = m.hide ℓ
@@ -149,7 +156,8 @@ theorem State.Beside.tick {s s' : State} (h : s.Beside ℓ s') (c : Ctx) (d : Na
 
 /-- An instruction goes on, or it waits for a lock. -/
 theorem Exec.goes {s : State} {c : Ctx} {l l' : Ctl} {d : Nat} {tl : List (Ctx × Nat)} {i : Instr} {r : Option Step}
-    (h : Exec hw s c l d tl i r l') : (l'.pc ∈ i.succs l.pc ∨ l'.pc = l.pc + 1) ∨ ∃ lk rk, i = .lock lk rk ∧ l' = l := by
+    (h : Exec hw s c l d tl i r l') : (l'.pc ∈ i.succs l.pc ∨ l'.pc = l.pc + 1) ∨ ∃ lk rk, i = .lock lk rk ∧ l' = l :=
+        by
   cases h <;> first
     | exact Or.inl (Or.inr rfl)
     | exact Or.inl (Or.inr (congrArg (· + 1) Ctl.found_pc))

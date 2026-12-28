@@ -108,8 +108,10 @@ theorem at_ (h : BesideAt chan ℓ E E') {i : Nat} {e : Ev} (he : e.silent = tru
 
 /-- The same, for each event that carries no message: the rewriting rules of what follows. -/
 theorem all (h : BesideAt chan ℓ E E') :
-    (∀ i a b c d f g m n p q r, E' i = some (.alloc a b c d f g m n p q r) ↔ E i = some (.alloc a b c d f g m n p q r)) ∧
-    (∀ i a b c d f g m n p q r s, E' i = some (.allocFresh a b c d f g m n p q r s) ↔ E i = some (.allocFresh a b c d f g m n p q r s)) ∧
+    (∀ i a b c d f g m n p q r, E' i = some (.alloc a b c d f g m n p q r) ↔ E i = some
+        (.alloc a b c d f g m n p q r)) ∧
+    (∀ i a b c d f g m n p q r s, E' i = some (.allocFresh a b c d f g m n p q r s) ↔ E i = some
+        (.allocFresh a b c d f g m n p q r s)) ∧
     (∀ i a b c d, E' i = some (.free a b c d) ↔ E i = some (.free a b c d)) ∧
     (∀ i a b c d, E' i = some (.access a b c d) ↔ E i = some (.access a b c d)) ∧
     (∀ i a b c d f, E' i = some (.grant a b c d f) ↔ E i = some (.grant a b c d f)) ∧
@@ -146,7 +148,8 @@ theorem all (h : BesideAt chan ℓ E E') :
     (∀ i a b c d f, E' i = some (.glitch a b c d f) ↔ E i = some (.glitch a b c d f)) ∧
     (∀ i a b c d f g, E' i = some (.glitchPc a b c d f g) ↔ E i = some (.glitchPc a b c d f g)) ∧
     (∀ i a b c d, E' i = some (.preempt a b c d) ↔ E i = some (.preempt a b c d)) ∧
-    (∀ i a b c d f g m n p q, E' i = some (.allocFail a b c d f g m n p q) ↔ E i = some (.allocFail a b c d f g m n p q)) ∧
+    (∀ i a b c d f g m n p q, E' i = some (.allocFail a b c d f g m n p q) ↔ E i = some
+        (.allocFail a b c d f g m n p q)) ∧
     (∀ i a b, E' i = some (.devWrite a b) ↔ E i = some (.devWrite a b)) ∧
     (∀ i a, E' i = some (.drainDev a) ↔ E i = some (.drainDev a)) ∧
     (∀ i a b c, E' i = some (.drainDevTo a b c) ↔ E i = some (.drainDevTo a b c)) ∧
@@ -164,14 +167,16 @@ theorem all (h : BesideAt chan ℓ E E') :
     (∀ i a b, E' i = some (.hwFlip a b) ↔ E i = some (.hwFlip a b)) ∧
     (∀ i a, E' i = some (.resetDev a) ↔ E i = some (.resetDev a)) ∧
     (∀ i a b, E' i = some (.clockJump a b) ↔ E i = some (.clockJump a b)) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+      ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intros <;> exact h.at_ rfl
 
 /-- What looks at no payload holds of the event of both. -/
 theorem some_ (h : BesideAt chan ℓ E E') {P : Ev → Prop}
     (hP : ∀ e e', e'.hide chan ℓ = e.hide chan ℓ → P e → P e') (i : Nat) :
     (∃ e, E' i = some e ∧ P e) ↔ ∃ e, E i = some e ∧ P e := by
-  have one : ∀ {E E' : Nat → Option Ev}, BesideAt chan ℓ E E' → (∃ e, E i = some e ∧ P e) → ∃ e, E' i = some e ∧ P e := by
+  have one : ∀ {E E' : Nat → Option Ev}, BesideAt chan ℓ E E' → (∃ e, E i = some e ∧ P e) → ∃ e, E' i = some
+      e ∧ P e := by
     rintro E E' h ⟨e, h1, h2⟩
     have h3 := h i
     rw [h1] at h3

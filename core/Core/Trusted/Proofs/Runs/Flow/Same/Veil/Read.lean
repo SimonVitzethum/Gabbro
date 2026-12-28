@@ -114,6 +114,7 @@ theorem readRun_beside {run run' : Run} (h : List.Forall₂ (fun r r' => r'.hide
     ListBeside chan ℓ (readRun s evs run) (readRun s' evs' run') := by
   induction h with
   | nil => exact fun _ h => h
-  | cons h1 _ ih => exact fun hs he => ih (hs.apply h1.1) (he.append (congrArg (· :: []) (readStep_beside hs he h1.2 h1.1)))
+  | cons h1 _ ih =>
+    exact fun hs he => ih (hs.apply h1.1) (he.append (congrArg (· :: []) (readStep_beside hs he h1.2 h1.1)))
 
 end Gabbro.Core.AB

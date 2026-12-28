@@ -172,7 +172,8 @@ theorem CStep.beside_crash (hc : code.Levelled decl Γ) (h : u.Beside decl Γ �
       have hn : ∀ c m, r ≠ .recv c m := fun c m h => by rcases hr with h5 | h5 <;> cases h5.symm.trans h
       have hu : r.Uncited := by rcases hr with rfl | rfl <;> exact trivial
       refine ⟨.inr ⟨_, _, rfl, rfl, rfl, fun q hq => by cases List.mem_singleton.mp hq; exact hu⟩,
-        h.ref.apply_same r hn, fun c => ?_, h.uarch, h.timeline, h.told.apply (fun c m h => (hn c m h).elim) fun s h => ?_⟩
+        h.ref.apply_same r hn, fun c => ?_, h.uarch, h.timeline, h.told.apply (fun c m h => (hn c m h).elim)
+            fun s h => ?_⟩
       · rcases h2.1 hr c with h5 | h5
         · exact hc.entry h5.1
         · exact hc.entry (c := c) (congrArg Ctl.pc h5)

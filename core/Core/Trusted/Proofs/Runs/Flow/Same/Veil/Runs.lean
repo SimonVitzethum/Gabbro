@@ -16,7 +16,8 @@ variable {hw : Hw} {s s' : State} {c : Ctx} {l l' m : Ctl} {d : Nat} {tl : List 
 /-- Every answer carries the label of its question. -/
 def Told (decl : Decl) (s : State) : Prop := ∀ p ∈ s.received, p.2.label = decl.qlabel p.2.qid
 
-theorem Told.shown (h : Told decl s) {q : Nat} {y : Msg} (hy : shownAnswer s c q = some y) : y.label = decl.qlabel q := by
+theorem Told.shown (h : Told decl s) {q : Nat} {y : Msg} (hy : shownAnswer s c q = some y) : y.label =
+    decl.qlabel q := by
   unfold shownAnswer at hy
   split at hy
   · cases hy
@@ -132,7 +133,8 @@ theorem Exec.beside (h : l.Beside ℓ L m) (hs : s.Beside ℓ s') (ht : Told dec
   | jump t =>
     exact ⟨_, _, .jump t, rfl, (h.goto (by rw [hm]) rfl rfl rfl rfl)⟩
   | branchTaken r t h1 =>
-    refine ⟨_, _, .branchTaken r t (by rw [h.pub (ho r List.mem_cons_self)]; exact h1), rfl, (h.goto ?_ rfl rfl rfl rfl)⟩
+    refine ⟨_, _, .branchTaken r t (by rw [h.pub (ho r List.mem_cons_self)]; exact h1), rfl, (h.goto ?_ rfl rfl rfl
+        rfl)⟩
     rw [hm]; rfl
   | branchNext r t h1 =>
     refine ⟨_, _, .branchNext r t (by rw [h.pub (ho r List.mem_cons_self)]; exact h1), rfl, (h.goto ?_ rfl rfl rfl rfl)⟩
@@ -264,7 +266,8 @@ theorem Exec.beside (h : l.Beside ℓ L m) (hs : s.Beside ℓ s') (ht : Told dec
   | lock lk rk h1 h2 =>
     have X := @Exec.lock hw { s with received := R, prompted := P, regOf := O } c m d tl lk rk
     exact ⟨_, _, X h1 h2, rfl, h.next⟩
-  | lockWait lk rk h1 => exact ⟨_, _, .lockWait lk rk h1, rfl, by rw [show L.after decl (.lock lk rk) = L.wrote [] from rfl, L.wrote_nil]; exact h⟩
+  | lockWait lk rk h1 => exact ⟨_, _, .lockWait lk rk h1, rfl, by
+      rw [show L.after decl (.lock lk rk) = L.wrote [] from rfl, L.wrote_nil]; exact h⟩
   | unlock lk =>
     have X := @Exec.unlock hw { s with received := R, prompted := P, regOf := O } c m d tl lk
     exact ⟨_, _, X, rfl, h.next⟩

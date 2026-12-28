@@ -4,7 +4,8 @@ public import Core.Trusted.Proofs.Runs.Flow.Same.Veil.Picked
 
 /-
   Noninterference in probability over machine A for a text whose secrets keep to static bounds
-  (`probNoninterferent_beside`): two adversaries that pick alike where an observer sees alike keep their histories beside
+  (`probNoninterferent_beside`): two adversaries that pick alike where an observer sees alike keep their histories
+  beside
   each other.
 -/
 
@@ -14,7 +15,7 @@ namespace Gabbro.Core.Ref
 
 variable {code : Code} {hw : Hw} {decl : Decl} {Γ : Nat → Bound} {ℓ : Nat} {u₀ : CSys} {A A' : Adversary}
 
-theorem lastState_snoc (u₀ : CSys) (h : List Choice) (p : Choice) : lastState u₀ (h ++ [p]) = p.2 := by
+theorem lastState_add (u₀ : CSys) (h : List Choice) (p : Choice) : lastState u₀ (h ++ [p]) = p.2 := by
   unfold lastState
   rw [List.getLast?_append]
   rfl

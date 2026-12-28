@@ -5,8 +5,8 @@ public import Core.Trusted.Proofs.Runs.Flow.Unrevealed
 public import Core.Trusted.Goal.Legs2
 
 /-
-  Noninterference over machine A of a text whose secrets keep to static bounds (`CodeModel.secureAFrom_beside`): each run
-  is matched by the run beside it in which every answer above the observer is zero.
+  Noninterference over machine A of a text whose secrets keep to static bounds (`CodeModel.secureAFrom_beside`): each
+  run is matched by the run beside it in which every answer above the observer is zero.
 -/
 
 @[expose] public section
@@ -16,7 +16,8 @@ namespace Gabbro.Core.Axiomatic
 open Gabbro.Core.Ref
 
 /-- What outside parties do holds no secret above `ℓ`: no write of theirs into a cell above `ℓ`, no memory provided and
-    no handle given by one of a clearance above `ℓ`, other than at zero (`Execution.SecretsZero` without the answers). -/
+    no handle given by one of a clearance above `ℓ`, other than at zero (`Execution.SecretsZero` without the answers).
+    -/
 def Execution.PartiesZero (x : Execution) (outside : Ctx → Bool) (clearance : Ctx → Nat) (ℓ : Nat) : Prop :=
   (∀ i h e a d, x.event i = some (.access h e a d) → outside e.ctx = true → e.kind.writes = true →
     x.LocAbove i e.loc ℓ → e.value = 0) ∧

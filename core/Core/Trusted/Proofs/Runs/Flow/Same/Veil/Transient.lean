@@ -36,7 +36,8 @@ theorem Ctl.Beside.granted (h : l.Beside ℓ L m) (k st : Reg) (x : Cap) (v a : 
   exact (if_pos rfl).trans (if_pos rfl).symm
 
 /-- A step no choice refuses stores the same words. -/
-theorem Step.stores_of_hide {chan : Nat → Nat} {r r' : Option Step} (hh : r'.map (Step.hide chan ℓ) = r.map (Step.hide chan ℓ)) :
+theorem Step.stores_of_hide {chan : Nat → Nat} {r r' : Option Step}
+    (hh : r'.map (Step.hide chan ℓ) = r.map (Step.hide chan ℓ)) :
     Step.stores r = Step.stores r' ∧ r'.any Step.refused = r.any Step.refused := by
   cases r with
   | none =>

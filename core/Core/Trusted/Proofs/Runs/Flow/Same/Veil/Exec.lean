@@ -17,7 +17,8 @@ variable {hw : Hw} {s s' : State} {c : Ctx} {l l' m : Ctl} {d : Nat} {tl : List 
 /-- The instruction runs beside. -/
 def RunsBeside (hw : Hw) (decl : Decl) (ℓ : Nat) (s' : State) (c : Ctx) (L : Bound) (l m : Ctl) (d : Nat)
     (tl : List (Ctx × Nat)) (i : Instr) (r : Option Step) (l' : Ctl) : Prop :=
-  ∃ r' m', Exec hw s' c m d tl i r' m' ∧ r'.map (Step.hide decl.channelLevel ℓ) = r.map (Step.hide decl.channelLevel ℓ) ∧
+  ∃ r' m', Exec hw s' c m d tl i r' m' ∧ r'.map (Step.hide decl.channelLevel ℓ) = r.map
+      (Step.hide decl.channelLevel ℓ) ∧
     l'.Beside ℓ (L.after decl i) m'
 
 theorem Bound.wrote_nil (L : Bound) : L.wrote [] = L := by
@@ -25,7 +26,8 @@ theorem Bound.wrote_nil (L : Bound) : L.wrote [] = L := by
   simp only [List.not_mem_nil, if_false]
 
 theorem Ctl.Beside.gave (h : l.Beside ℓ L m) (k st : Reg) (x : Cap) (b v a : Nat) :
-    (((l.withCap k x).withCapLab k b).set st v a).Beside ℓ (L.wrote [st]) (((m.withCap k x).withCapLab k b).set st v a) := by
+    (((l.withCap k x).withCapLab k b).set st v a).Beside ℓ (L.wrote [st])
+        (((m.withCap k x).withCapLab k b).set st v a) := by
   have hq : ∀ (l : Ctl) (q : Reg), q ∉ [st] → (((l.withCap k x).withCapLab k b).set st v a).reg q = l.reg q :=
     fun l q hq => if_neg fun h1 : q = st => hq (h1 ▸ List.mem_cons_self)
   refine h.wrote [st] ?_ (hq l) (hq m) (fun q hq => ?_) rfl rfl
@@ -64,7 +66,8 @@ theorem Exec.beside_alloc (h : l.Beside ℓ L m) (hs : s.Beside ℓ s') (ho : L.
     rw [e, show m.lab = l.lab by rw [hm], show m.ctlLab = l.ctlLab by rw [hm]; rfl] at X
     exact ⟨_, _, X h1, rfl, (h.gaveCap _ _ _)⟩
   | allocFresh k size lb kd p ly ex base ct h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
-    have X := @Exec.allocFresh hw { s with received := R, prompted := P, regOf := O } c m d tl k size lb kd p ly ex base ct
+    have X := @Exec.allocFresh hw { s with received := R, prompted := P, regOf := O } c m d tl k size lb kd p ly ex
+        base ct
     have e := h.pub (ho size List.mem_cons_self)
     rw [e, show m.lab = l.lab by rw [hm], show m.ctlLab = l.ctlLab by rw [hm]; rfl] at X
     exact ⟨_, _, X h0 h1 h2 h3 h4 h5 h6 h7 h8 h9, rfl, (h.gaveCap _ _ _)⟩
@@ -79,7 +82,8 @@ theorem Exec.beside_alloc (h : l.Beside ℓ L m) (hs : s.Beside ℓ s') (ho : L.
     rw [e, show m.lab = l.lab by rw [hm], show m.ctlLab = l.ctlLab by rw [hm]; rfl] at X
     exact ⟨_, _, X h1, rfl, (h.gave _ _ _ _ _ _)⟩
   | allocSFresh k st size lb kd p ly ex base ct h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 =>
-    have X := @Exec.allocSFresh hw { s with received := R, prompted := P, regOf := O } c m d tl k st size lb kd p ly ex base
+    have X := @Exec.allocSFresh hw { s with received := R, prompted := P, regOf := O } c m d tl k st size lb kd p ly
+        ex base
       ct
     have e := h.pub (ho size List.mem_cons_self)
     rw [e, show m.lab = l.lab by rw [hm], show m.ctlLab = l.ctlLab by rw [hm]; rfl] at X

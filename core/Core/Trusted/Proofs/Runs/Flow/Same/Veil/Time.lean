@@ -83,10 +83,12 @@ theorem Bound.Opens.dur (hh : hw.Even) (h : l.Beside ℓ L m) (hs : s.Beside ℓ
       exact hi
     | send q p lb ch rel auth =>
       obtain ⟨h1, h2, rfl⟩ := ho
-      refine (hh.steady.1 (.send q p lb ch rel none) w (ctlView s l (.send q p lb ch rel none)) { ctlView s l (.send q p lb ch rel none) with
+      refine (hh.steady.1 (.send q p lb ch rel none) w (ctlView s l (.send q p lb ch rel none)) { ctlView s l (.send q
+          p lb ch rel none) with
         reg := fun r => if r = p then m.reg p else l.reg r } nofun nofun nofun nofun nofun
         (fun q' p' lb' ch' rel' au' h1 => ?_) nofun rfl rfl rfl).trans
-        ((Hw.ReadsOnly.of_rows hh.reads).dur (.send q p lb ch rel none) w _ (ctlView s' m (.send q p lb ch rel none)) hpc rfl rfl fun r hr => ?_)
+        ((Hw.ReadsOnly.of_rows hh.reads).dur (.send q p lb ch rel none) w _ (ctlView s' m (.send q p lb ch rel none))
+            hpc rfl rfl fun r hr => ?_)
       · cases h1
         exact ⟨hh.blind, fun r hr => (if_neg hr).symm⟩
       · show (if r = p then m.reg p else l.reg r) = m.reg r
@@ -117,10 +119,12 @@ theorem Bound.Opens.touch (hh : hw.Even) (h : l.Beside ℓ L m) (hs : s.Beside �
       exact hi
     | send q p lb ch rel auth =>
       obtain ⟨h1, h2, rfl⟩ := ho
-      refine (hB (.send q p lb ch rel none) w (touchOf s l l' (.send q p lb ch rel none)) { touchOf s l l' (.send q p lb ch rel none) with
+      refine (hB (.send q p lb ch rel none) w (touchOf s l l' (.send q p lb ch rel none)) { touchOf s l l' (.send q p
+          lb ch rel none) with
         before := fun r => if r = p then m.reg p else l.reg r } nofun nofun nofun nofun nofun
         (fun q' p' lb' ch' rel' au' h1 => ?_) nofun rfl rfl rfl rfl).trans
-        (hR.touch (.send q p lb ch rel none) w _ (touchOf s' m m' (.send q p lb ch rel none)) hpc hpc' rfl rfl rfl (fun r hr => ?_) nofun)
+        (hR.touch (.send q p lb ch rel none) w _ (touchOf s' m m' (.send q p lb ch rel none)) hpc hpc' rfl rfl rfl
+            (fun r hr => ?_) nofun)
       · cases h1
         exact ⟨hh.blind, fun r hr => (if_neg hr).symm⟩
       · show (if r = p then m.reg p else l.reg r) = m.reg r

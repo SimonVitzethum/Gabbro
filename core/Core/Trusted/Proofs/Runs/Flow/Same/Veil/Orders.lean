@@ -52,7 +52,8 @@ theorem sw (i j : Nat) : Sw y i j ↔ Sw x i j := by
   · simp only [h.event.all, exists_and_left, h.ctxE]
   · simp only [h.event.all]
   · refine and_congr Iff.rfl (or_congr ?_ ?_)
-    · have key : ∀ c', (∃ e, y.event i = some e ∧ ((e.ctx = c' ∧ e.ofHw = false) ∨ (∃ c₁ h a shp, e = .grant c₁ c' h a shp) ∨
+    · have key : ∀ c', (∃ e, y.event i = some e ∧
+        ((e.ctx = c' ∧ e.ofHw = false) ∨ (∃ c₁ h a shp, e = .grant c₁ c' h a shp) ∨
           ∃ c₁ h shp, e = .share c₁ c' h shp)) ↔ ∃ e, x.event i = some e ∧ ((e.ctx = c' ∧ e.ofHw = false) ∨
           (∃ c₁ h a shp, e = .grant c₁ c' h a shp) ∨ ∃ c₁ h shp, e = .share c₁ c' h shp) := by
         refine fun c' => h.event.some_ (fun e e' he hp => ?_) i
@@ -87,7 +88,8 @@ theorem takenOver (c j : Nat) : y.TakenOver c j ↔ x.TakenOver c j := by
   unfold Execution.TakenOver
   simp only [h.event.all, ne_eq]
 
-theorem created (a b s g o l : Nat) (k : CellKind) (p : Nat) : y.Created a b s g o l k p ↔ x.Created a b s g o l k p := by
+theorem created (a b s g o l : Nat) (k : CellKind) (p : Nat) : y.Created a b s g o l k p ↔ x.Created a b s g
+    o l k p := by
   unfold Execution.Created
   simp only [h.event.all]
 
@@ -131,7 +133,8 @@ theorem holds (c : Ctx) (hd : Handle) (i : Nat) : y.Holds c hd i ↔ x.Holds c h
   unfold Execution.Holds
   simp only [h.hb, h.gives, h.loses]
 
-theorem staleBefore (hw : Hw) (c : Ctx) (hd : Handle) (i : Nat) : y.StaleBefore hw c hd i ↔ x.StaleBefore hw c hd i := by
+theorem staleBefore (hw : Hw) (c : Ctx) (hd : Handle) (i : Nat) : y.StaleBefore hw c hd i ↔ x.StaleBefore
+    hw c hd i := by
   unfold Execution.StaleBefore
   simp only [h.event.all, h.ends, h.losesSelf, h.holds, ne_eq]
 

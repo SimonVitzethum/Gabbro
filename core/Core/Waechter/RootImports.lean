@@ -195,3 +195,4 @@ public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Calm.Shown
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Calm.Story
 public import Core.Lang.M0a.Proofs.NonVacuous.Prob.EndedB
 public import Core.Lang.M0a.Proofs.NonVacuous.Whole.Ended
+public import Core.Trusted.Proofs.Runs.Flow.Same.Veil.ProbA
