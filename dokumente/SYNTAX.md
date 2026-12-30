@@ -648,7 +648,8 @@ no contraction. `fma` rounds once. Directed rounding is an operation, `float.add
 `sqrt` and `fma`. A sum in a loop has the order of its passes, or the one that `on lanes(8)` states (section 9.4).
 
 A computed NaN is a quiet NaN whose sign and payload the hardware chooses; under `declare rules: policy(deterministic:
-true);` they are 0 everywhere, at the cost of a test where the hardware chooses otherwise. Copies, `-x` and `select`
+true);` they are 0 where a clause, `same_bits` or a store to a layout reads the bits, and the hardware's NaN elsewhere:
+the test that fixes the payload is paid only where the bits are seen. Copies, `-x` and `select`
 keep the bits they find. A comparison with a NaN is false, `!=` is true, and `-0.0 == 0.0`; `same_bits(a, b)` compares
 the patterns. `a.min(b)` and `a.max(b)` give the other operand when one is a NaN and take `-0.0` as less than `0.0`.
 Clauses compare floats exactly as the program does. Integer ranges do not apply to floats, and of the operators they
@@ -675,8 +676,15 @@ the call: `approx.exp::[20](x)` takes the fastest instructions with 20 bits. The
 
 A `y` above the largest finite number gives that number or infinity, one below the smallest normal number anything from
 zero to that number, of its sign; a NaN gives a NaN, infinities the exact result. The correctly rounded result lies
-within every bound, so there is always one. A clause knows only its type. `deterministic` refuses them
-[`approximate-result`].
+within every bound, so there is always one. A clause knows only its type.
+
+**Speed before sameness.** `deterministic` binds what the program writes exact — an exact operator, `multiply_add`, an
+order it states (`lanes(N)`, `subgroup: N`) — and nothing else. An approximate operation, whose `@error` bound the
+program took by writing it, keeps its bound also under `deterministic` and takes the fastest result within it on the
+target that runs it: the dot product of a tensor unit instead of lane after lane, the subgroup the target has instead
+of a named one, the hardware's NaN where no clause reads its bits. Where no bound stands — the third kind of section
+19.7, `@outside` — `deterministic` refuses [`approximate-result`]. Where a program wants one result everywhere, it
+writes the exact form or states the order; the policy alone does not buy sameness at the price of the slow row.
 
 **Vectors.** Most vectors are written as a loop, whose body speaks of one element (section 9.4). The types of this
 section are for what depends on the place in a vector: shuffles, tables, packing. `vec[T, N]` holds `N` numbers. It is
@@ -698,8 +706,9 @@ A fixed `N` that the target has no registers for is compiled into several, visib
 .native]` has the length of the registers of the processor that runs the program, `v.len`, which may be known only at
 its start and is at most 256 bytes. It has twice as many lanes of `u8` as of `u16`, so `simd.widen_low`, `pack` and
 `dot` lead from one to the other at any length; as a local value it is no part of a record, array or layout
-[`not-constant`]. Results that depend on `v.len`, such as the sum of the lanes of a float vector, are refused under
-`deterministic` [`approximate-result`]; a fixed `N` gives one sum everywhere. `simd.chunks(xs)` walks a slice in vectors
+[`not-constant`]. Results that depend on `v.len`, such as the sum of the lanes of a float vector, keep that dependence
+also under `deterministic`: the program wrote `.native`; a fixed `N` gives one sum everywhere. `simd.chunks(xs)` walks
+a slice in vectors
 of that length, `simd.chunks_of::[16](xs)` in vectors of 16. The last chunk may be shorter: `part.load()` is for full
 ones, `part.len == N` decided [`requires-unproven`], `part.load_or(v)` puts `v` into the lanes without an element,
 `part.present()` is the mask of the others, and `store` leaves those lanes out.
@@ -3275,7 +3284,8 @@ pub fn atomic.compare_exchange(self: &Self, expected: T, value: T, o: order) els
 /// May also fail without a reason, and then the error can be `expected`.
 pub fn atomic.compare_exchange_weak(self: &Self, expected: T, value: T, o: order) else T;
 /// The value before. Integers wrap. Floats have `add`, `min` and `max`; the result depends on the order of the
-/// contexts, so `add` and `fetch_add` on a float are refused under `deterministic` [`approximate-result`].
+/// contexts; the order is one the program does not state, so float `add` and `fetch_add` keep it also under
+/// `deterministic`, within no bound but the values the contexts write.
 pub fn atomic.fetch_add(self: &Self, value: T, o: order) -> T;
 // also: swap, fetch_sub, fetch_and, fetch_or, fetch_xor, fetch_min, fetch_max
 /// The same step where nobody wants the value before: a shorter instruction, and on an accelerator no way back.
@@ -6872,7 +6882,8 @@ pub fn appender.clear(self: &mut Self) on batch;
 
 The lanes of a subgroup that exist, `subgroup.present` of them, combine their values without memory. A lane that shall
 not take part gives the neutral value, `subgroup.add(select(p, x, 0))`. Results of floats depend on the size of the
-subgroup, so under `deterministic` a kernel that adds floats names it, `subgroup: 32` [`approximate-result`].
+subgroup, so under `deterministic` a kernel that adds floats either names it, `subgroup: 32`, and gets one sum
+everywhere, or takes the subgroup of the target that runs it.
 
 ```gabbro
 // gabbro/core.gab, continued
@@ -7151,7 +7162,8 @@ In all three a number that comes out of a unit and leads to a place is compared 
 it or, in the third, before it is an index. The comparison is part of the instructions of the row, so no family trusts
 the unit for it. What a unit reads and writes itself is held to the loans by whoever stands before the device (section
 10.5). So a unit that is wrong, or whose maker tells little of it, makes a wrong picture and no access that the program
-has not lent. A `deterministic` program has the first kind only [`approximate-result`].
+has not lent. A `deterministic` program has the first and the second kind — the kind it writes: `multiply_add` exact,
+`multiply_add_approx` within its bound on the unit of the target — and not the third [`approximate-result`].
 
 **Matrices.** A `tile` is the value that the unit takes.
 `matrix.rows::[S, T, U]()`, `columns` and `inner` tell the shape that the family multiplies at once for these types, and
@@ -7400,8 +7412,9 @@ processor. Sums that a device wrote prove nothing there: `take_back` returns the
 **By reserving.** `appender[T]` is an array with an atomic counter, from which each lane reserves elements that nobody
 else gets, `let place = kept.reserve(1) else return;`; one that it does not write keeps what it held. A family has at
 most `1 << 21` lanes that have begun and not ended, stopped ones included, so the counter of 32 bits passes the end by
-less than it can hold. The order of the elements depends on the schedule, so it is refused under `deterministic`
-[`approximate-result`]. With `.ordered_groups` a family starts the groups in order and lets each that has begun run on;
+less than it can hold. The order of the elements depends on the schedule; `reserve` states no order, so it keeps that
+also under `deterministic`. With `.ordered_groups` a family starts the groups in order and lets each that has begun
+run on;
 there `reserve_in_order` gives the elements in the order of the lanes, and `grid.scan_add` sums over the grid in one
 pass. What a kernel has to tell, a wrong input or a message, it reserves in an appender of records.
 [compute/radix.gab](../examples/language/compute/radix.gab) sorts with the first form,
@@ -7705,7 +7718,7 @@ pipeline says `keep_depth: true`, as for glass in front of what is drawn before.
 the draws, instances and triangles. `.replace` stores the color `c`, `.add` stores `c + d` over the old `d`, `.alpha` `c
 * a + d * (1 - a)` and `.premultiplied` `c + d * (1 - a)` with `a` the last channel of `c`; whole numbers are only
 replaced. Positions are exact to 1/16 of a pixel, and interpolation, depth and blending as `inputs: 8` says (section
-6.3), so not `deterministic` [`approximate-result`].
+6.3): within that bound also under `deterministic`; the `@outside` answers of a video unit are not.
 
 ```gabbro
 // gabbro/graphics.gab
@@ -8450,7 +8463,8 @@ variable has the value just stored, that ways meet with one, that equal argument
 == b` but that neither is a NaN and that both have one place in the order. The bits of a computed NaN are chosen anew at
 each operation (section 6.3). So `a + b` twice is the same twice only where it is a number, a call that computes with
 floats likewise, and one that also looks at bits, with `bits_as` or `same_bits`, may give two results for the same
-arguments; in a clause the bits of a computed NaN are 0, and under the policy `deterministic` they are so everywhere.
+arguments; in a clause the bits of a computed NaN are 0, and under the policy `deterministic` they are so where the
+clause reads them.
 
 **What a checker owes.** A verification condition is one goal with the facts known at its place. This document says
 which clauses can be written, what they mean, and which facts are known where; how a checker searches is its own
@@ -9029,7 +9043,7 @@ duration rows of the target bound (section 15). The build report names each plac
 | `f32` on accelerators | code of several steps for each operation | with `.float32_subnormals`; with `flushed` |
 | a loop in vectors | a mask for the last passes, and for those that an `if` leaves out | where the length is a multiple |
 | a program whose image has several lengths of vectors | one question to the processor at its start, and calls of the chosen version through a table where it is not reached from another one | with one length |
-| a float seen as bits under the policy `deterministic` | a comparison and a selection | on processors with a single NaN; without the policy |
+| a float whose NaN bits are read under the policy `deterministic` | a comparison and a selection | on processors with a single NaN; where no clause, `same_bits` or layout store reads the bits |
 | `load_grouped`, `matrix.load` | bringing the tile into the order of the unit | where the unit takes rows as they lie |
 | a call that can fail, its `?` or `else` | one comparison and a branch behind the call; the error comes back where the result would | where the call is put in place and cannot fail there |
 | `loop bounded n`, `while ... bounded n` | a counter, one comparison a pass | where the compiler sees that the other condition ends it first |
@@ -9237,7 +9251,7 @@ for the board above, or a `lend` to a device that no unit stands before.
 | `race-possible` | a plain access to a place that another context may touch at the same time | a lock, an atomic, or one context that has it |
 | `declaration-argument` | a `declare` with an unknown, missing or wrong argument, or a policy outside the program file; a flag that the crate file does not list; the text of a dependency that has not the hash of the lock file | the arguments of section 3.3 |
 | `outside-type` | a type that crosses the boundary without fixed bytes, or comes in with invalid bit patterns | a layout with fixed places, `be[T]`, or `decode` |
-| `approximate-result` | an operation whose result may differ between runs or targets in a deterministic program; a fold `on` a pool whose order counts, such as a sum of floats, without a stated one | the exact function, or no `deterministic`; `on p, lanes(16)` |
+| `approximate-result` | an answer of the third kind (`@outside`, no bound) in a deterministic program; a fold `on` a pool whose order counts, such as a sum of floats, written exact without a stated one | the exact function with its order stated, a form with an `@error` bound, or no `deterministic`; `on p, lanes(16)` |
 | `deadline-missing` | a wait for the outside without deadline where one is needed | `until: t` |
 | `shared-access` | a plain read of memory that another party can write, also by a function that takes it as `&T` | copy it first, `shared.copy_in`, and test the copy |
 | `answer-stale` | a decision on an answer that is not the last one taken for its question | decide on the last answer |

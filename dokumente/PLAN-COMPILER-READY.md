@@ -78,7 +78,9 @@ itself again byte for byte is looked at, and follows from its theorem.
 
 **Speed.** Minimum: every workload class reaches the faster of `gcc -O3` and `clang -O3` on the same machine with the
 same semantics (no `-ffast-math`), on x86-64 and AArch64; the compiler itself is one of the workloads. No claim before
-it is measured on hardware ([MACHINE-IR-PLAN.md](MACHINE-IR-PLAN.md) §13). C1 may be slow.
+it is measured on hardware ([MACHINE-IR-PLAN.md](MACHINE-IR-PLAN.md) §13). C1 may be slow. Where a bit-identical result
+and speed conflict and the program has not written the exact form or order, speed wins within the declared bound
+([SYNTAX.md](SYNTAX.md) 6.3).
 
 ## 3. Cryptography as a library
 

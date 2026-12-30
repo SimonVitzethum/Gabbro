@@ -1,7 +1,8 @@
 // A matrix kernel for matrices of any size. One lane stands for one tile of the shape that the family multiplies at
 // once, partly empty at the edges, and for one element on a family without such a unit. Two lanes differ in lane.row or
 // lane.column, so their parts of c are disjoint in one dimension. Where the unit belongs to a subgroup or a core, the
-// compiler runs the tile on all its lanes. A program with the policy deterministic writes multiply_add.
+// compiler runs the tile on all its lanes. `multiply_add_approx` keeps its bound also under `deterministic`; a program
+// that wants one sum everywhere writes `matrix.multiply_add`.
 
 use compute.histogram.ComputeBoard;
 
