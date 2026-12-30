@@ -1,0 +1,310 @@
+// Where each value is alive. Instruction `i` reads at the point `2 i` and writes at the point `2 i + 1`; moves that
+// happen at once read and write at the points of the first one.
+
+use code, code.Code, code.Instruction, code.Program, code.Value, gir.Trouble, grid.Grid, rows.Row;
+use std.list.List;
+
+/// A value is alive from one point to another, both of them included; `next` is another stretch of the same value,
+/// counted from 1, or 0.
+pub record Alive { pub from_point: u32; pub to_point: u32; pub next: u32; }
+
+pub record Life {
+    /// Of each part the values that are alive where it begins, what it reads first and what it writes first.
+    begins: Grid;
+    wants: Grid;
+    writes: Grid;
+    /// The values alive at the end of the part at hand.
+    ends: Grid;
+    pub all: List[Alive];
+    /// Of each value the first stretch, counted from 1, and its first point.
+    pub first: Row;
+    pub starts: Row;
+    /// Of each value the instruction of the part at hand that begins it, one more than its number.
+    born: Row;
+    /// One more than the last point at which it is needed.
+    until: Row;
+}
+
+pub fn Life.create() -> Life else OutOfMemory uses allocate {
+    let begins = Grid.create()?;
+    defer else begins.free();
+    let needed = Grid.create()?;
+    defer else needed.free();
+    let written_ = Grid.create()?;
+    defer else written_.free();
+    let ends = Grid.create()?;
+    defer else ends.free();
+    let all = List.create::[Alive](256)?;
+    defer else all.free();
+    let first = Row.create()?;
+    defer else first.free();
+    let starts = Row.create()?;
+    defer else starts.free();
+    let born = Row.create()?;
+    defer else born.free();
+    let until = Row.create()?;
+    return Life(begins, wants: needed, writes: written_, ends, all, first, starts, born, until);
+}
+
+@ends pub fn Life.free(self: Life) {
+    self.begins.free();
+    self.wants.free();
+    self.writes.free();
+    self.ends.free();
+    self.all.free();
+    self.first.free();
+    self.starts.free();
+    self.born.free();
+    self.until.free();
+}
+
+/// It happens at once with the instruction before it.
+pub fn is_with_last(i: &Instruction) -> bool {
+    return match i.code {
+        .pass(first) => !first;
+        .pass_flag(first) => !first;
+        _ => false;
+    }
+}
+
+/// The values that an instruction reads, 0 for none.
+pub fn read_by(i: &Instruction) -> [9]Value {
+    return [value_in(&i.a[0]), value_in(&i.a[1]), value_in(&i.a[2]), i.flags[0].value, i.flags[1].value, i.flags[2].value,
+        i.guard.value, i.at.base, i.at.index];
+}
+
+pub fn value_in(o: &code.Operand) -> Value {
+    return match o.source {
+        .value(value, word: _, count: _) => value;
+        _ => 0;
+    }
+}
+
+/// Fills `room` for the program `p`.
+pub fn find(p: &Program, room: &mut Life) else Trouble uses allocate {
+    let parts = p.parts.len;
+    let values = p.sizes.len + 1;
+    room.begins.reset(parts, values)?;
+    room.wants.reset(parts, values)?;
+    room.writes.reset(parts, values)?;
+    room.ends.reset(1, values)?;
+    room.first.reset(values, 0)?;
+    room.starts.reset(values, code.NOWHERE)?;
+    room.born.reset(values, 0)?;
+    room.until.reset(values, 0)?;
+    room.all.clear();
+    for k in 0 ..< parts { summarise(p, room, k as u32); }
+    loop bounded parts + 2 {
+        let mut more = false;
+        for k in 0 ..< parts { if spread(p, room, (parts - 1 - k) as u32) { more = true; } }
+        if !more { break; }
+    } else fail .unsettled;
+    for k in 0 ..< parts { stretches(p, room, k as u32)?; }
+}
+
+/// What a part needs from before it, and what it writes itself first.
+fn summarise(p: &Program, room: &mut Life, k: u32) {
+    let instructions = part_of(p, k);
+    let mut at: usize = 0;
+    while at < instructions.len
+        decreases instructions.len - at
+    {
+        let end = behind(instructions, at);
+        for i in &instructions[at ..< end] {
+            for v in &read_by(i) { if *v != 0 && !room.writes.has(k, *v) { room.wants.set(k, *v); } }
+        }
+        for i in &instructions[at ..< end] {
+            for v in &[i.to, i.to_flag] { if *v != 0 && !room.wants.has(k, *v) { room.writes.set(k, *v); } }
+        }
+        at = end;
+    }
+}
+
+fn part_of(p: &Program, k: u32) -> &[]Instruction from p {
+    if k as usize >= p.parts.len { return &p.all.items()[0 ..< 0]; }
+    let part = p.parts.items()[k];
+    return &p.all.items()[part.begins ..< part.ends];
+}
+
+/// The end of those that happen at once with `at`.
+pub fn behind(all: &[]Instruction, at: usize) -> usize
+    requires at < all.len
+    ensures result > at && result <= all.len
+{
+    let mut end = at + 1;
+    while end < all.len && is_with_last(&all[end])
+        invariant end > at && end <= all.len
+        decreases all.len - end
+    { end += 1; }
+    return end;
+}
+
+/// The values alive at the end of `k` become the only row of `ends`.
+fn ends_of(p: &Program, room: &mut Life, k: u32) {
+    room.ends.clear();
+    for i in part_of(p, k) {
+        if i.code == .jump { let _ = room.ends.join(0, room.begins.row(i.target)); }
+    }
+}
+
+/// From now on `is_needed_behind` speaks of the part `k`.
+pub fn Life.close_part(self: &mut Life, p: &Program, k: u32) { ends_of(p, self, k); }
+
+/// Whether somebody behind that part reads `v`.
+pub fn Life.is_needed_behind(self: &Life, v: Value) -> bool { return self.ends.has(0, v); }
+
+/// How many values are alive at a place.
+pub record Count { pub words: u32; pub flags: u32; }
+
+/// Whether `v` is alive where the part `k` begins.
+pub fn Life.is_in(self: &Life, k: u32, v: Value) -> bool { return self.begins.has(k, v); }
+
+/// What is alive where the part `k` begins.
+pub fn Life.count_at(self: &Life, p: &Program, k: u32) -> Count {
+    let mut sum = Count(words: 0, flags: 0);
+    let mut from: u32 = 0;
+    loop bounded self.begins.columns + 1 {
+        let v = self.begins.next(k, from) else return sum;
+        let size = p.size_of(v) as u32;
+        sum.words = sum.words +| size;
+        if size == 0 { sum.flags = sum.flags +| 1; }
+        from = v +| 1;
+    } else { }
+    return sum;
+}
+
+/// What is alive where the part `k` begins and at its end, after `close_part`.
+pub fn Life.count_through(self: &Life, p: &Program, k: u32) -> Count {
+    let mut sum = Count(words: 0, flags: 0);
+    let mut from: u32 = 0;
+    loop bounded self.begins.columns + 1 {
+        let v = self.begins.next(k, from) else return sum;
+        from = v +| 1;
+        if !self.is_needed_behind(v) { continue; }
+        let size = p.size_of(v) as u32;
+        sum.words = sum.words +| size;
+        if size == 0 { sum.flags = sum.flags +| 1; }
+    } else { }
+    return sum;
+}
+
+/// Whether more is alive where `k` begins than was known.
+fn spread(p: &Program, room: &mut Life, k: u32) -> bool {
+    ends_of(p, room, k);
+    room.ends.without(0, room.writes.row(k));
+    let _ = room.ends.join(0, room.wants.row(k));
+    return room.begins.join(k, room.ends.row(0));
+}
+
+fn point_of(i: usize) -> u32 else Trouble
+    ensures result < 1 << 30
+{
+    if i >= 1 << 29 { fail .malformed; }
+    return 2 * i as u32;
+}
+
+/// Appends the stretches of all values in `k`, going backward.
+fn stretches(p: &Program, room: &mut Life, k: u32) else Trouble uses allocate {
+    if k as usize >= p.parts.len { return; }
+    let part = p.parts.items()[k];
+    if part.begins == part.ends { return; }
+    let instructions = &p.all.items()[part.begins ..< part.ends];
+    for j, i in instructions {
+        for v in &[i.to, i.to_flag] {
+            if *v == 0 || !room.writes.has(k, *v) || *v as usize >= room.born.len { continue; }
+            let was = room.born.items()[*v];
+            if was <= part.begins || was > part.ends { room.born.items_mut()[*v] = part.begins +% j as u32 +% 1; }
+        }
+    }
+    ends_of(p, room, k);
+    let last = point_of(part.ends as usize - 1)? + 1;
+    let mut from: u32 = 0;
+    loop bounded room.ends.columns + 1 {
+        let v = room.ends.next(0, from) else break;
+        needed_at(room, v, last);
+        from = v +| 1;
+    } else fail .unsettled;
+    let mut at = instructions.len;
+    while at > 0
+        invariant at <= instructions.len
+        decreases at
+    {
+        let end = at;
+        at -= 1;
+        while at > 0 && is_with_last(&instructions[at])
+            invariant at < end
+            decreases at
+        { at -= 1; }
+        let point = point_of(part.begins as usize + at)?;
+        for i in &instructions[at ..< end] {
+            for v in &[i.to, i.to_flag] { if *v != 0 { written_at(room, *v, part.begins +% at as u32 +% 1, end - at, point + 1)?; } }
+        }
+        let base = address_of(&instructions[at]);
+        if base != 0 && (base as usize) < room.until.len && room.until.items()[base] == 0 && shares_base(instructions, at, base) {
+            needed_at(room, base, (point + 2 * until_read(instructions, at) + 1).min(last));
+        }
+        for i in &instructions[at ..< end] { for v in &read_by(i) { if *v != 0 { needed_at(room, *v, point); } } }
+    }
+    from = 0;
+    loop bounded room.begins.columns + 1 {
+        let v = room.begins.next(k, from) else break;
+        close(room, v, point_of(part.begins as usize)?)?;
+        from = v +| 1;
+    } else fail .unsettled;
+}
+
+/// So far apart are loads that are under way at the same time.
+const NEAR: usize = 16;
+
+/// The address of a load, or 0.
+fn address_of(i: &Instruction) -> Value {
+    return match i.code {
+        .load(_) => value_in(&i.a[0]);
+        _ => 0;
+    }
+}
+
+/// Another load that may still be under way reads its address from `base` as well. The last one must not write there:
+/// it would have to wait for all the others.
+fn shares_base(all: &[]Instruction, at: usize, base: Value) -> bool requires at < all.len {
+    for k in 1 ..= NEAR {
+        if k > at { return false; }
+        if address_of(&all[at - k]) == base { return true; }
+    }
+    return false;
+}
+
+/// How many instructions behind the load at `at` the first one stands that waits for it, or `NEAR`.
+fn until_read(all: &[]Instruction, at: usize) -> u32 requires at < all.len ensures result <= 16 {
+    let to = all[at].to;
+    for k in 1 ..< NEAR as u32 {
+        if at + k as usize >= all.len { return k; }
+        for v in &read_by(&all[at + k as usize]) { if *v == to { return k; } }
+    }
+    return NEAR as u32;
+}
+
+fn needed_at(room: &mut Life, v: Value, point: u32) {
+    if (v as usize) < room.until.len && room.until.items()[v] == 0 { room.until.items_mut()[v] = point +| 1; }
+}
+
+/// `v` is written by one of the `count` instructions from the one before `one_more` on.
+fn written_at(room: &mut Life, v: Value, one_more: u32, count: usize, point: u32) else Trouble uses allocate {
+    if v as usize >= room.until.len || v as usize >= room.born.len { fail .malformed; }
+    needed_at(room, v, point);
+    let born = room.born.items()[v];
+    if born >= one_more && ((born - one_more) as usize) < count { close(room, v, point)?; }
+}
+
+/// `v` is alive from `point` on until where it is needed.
+fn close(room: &mut Life, v: Value, point: u32) else Trouble uses allocate {
+    if v as usize >= room.until.len || v as usize >= room.first.len || v as usize >= room.starts.len { fail .malformed; }
+    let end = room.until.items()[v];
+    if end == 0 { return; }
+    room.until.items_mut()[v] = 0;
+    if room.all.len >= 1 << 30 { fail .malformed; }
+    room.all.append(&[Alive(from_point: point, to_point: end -% 1, next: room.first.items()[v])])?;
+    room.first.items_mut()[v] = room.all.len as u32;
+    let start = room.starts.items()[v];
+    room.starts.items_mut()[v] = start.min(point);
+}

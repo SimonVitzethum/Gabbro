@@ -1,0 +1,145 @@
+// What is known of a node from what is known of its operands.
+
+use gir.Exact, gir.Fact, gir.Node, gir.Nodes, gir.Op, gir.Type;
+
+record Range { least: u64; greatest: u64; }
+
+pub fn of(g: &Nodes, node: &Node) -> Fact
+    requires node.a[0] < g.len && node.a[1] < g.len && node.a[2] < g.len
+{
+    return from_operands(g, node, &[g.fact(node.a[0]), g.fact(node.a[1]), g.fact(node.a[2])]);
+}
+
+/// The same where `a` is known of the operands.
+pub fn from_operands(g: &Nodes, node: &Node, a: &[3]Fact) -> Fact
+    requires node.a[0] < g.len && node.a[1] < g.len
+{
+    let r = range(g, node, a);
+    return Fact(least: r.least, greatest: r.greatest, zeros: zeros(g, node, a), total: is_total(node, a));
+}
+
+/// `none` is the meaning of an operation whose promise is broken, of a division by zero and of a shift past the width.
+fn is_total(node: &Node, a: &[3]Fact) -> bool {
+    let most = node.ty.most() as u128;
+    let x = a[0].greatest as u128;
+    let y = a[1].greatest as u128;
+    if !a[0].total || !a[1].total || !a[2].total { return false; }
+    return match node.op {
+        .add(.unsigned) => x + y <= most;
+        .mul(.unsigned) => x * y <= most;
+        .sub(.unsigned) => a[0].least >= a[1].greatest;
+        .add(.signed) => x + y <= most >> 1;
+        .mul(.signed) => x * y <= most >> 1;
+        .sub(.signed) => x.max(y) <= most >> 1;
+        .div(_) | .rem(_) => a[1].least > 0;
+        .shl | .shr(_) => a[1].greatest < node.ty.bits() as u64;
+        .within(low, high) => a[0].least >= low && a[0].greatest <= high;
+        _ => true;
+    }
+}
+
+/// How many low bits are surely zero.
+fn zeros(g: &Nodes, node: &Node, a: &[3]Fact) -> u32 in 0 ..= 64
+    requires node.a[1] < g.len
+{
+    let x = a[0].zeros;
+    let y = a[1].zeros;
+    return match node.op {
+        .constant(v) => bits.trailing_zeros(v) as u32;
+        .shl => match g.constant(node.a[1]) {
+            .some(k) => (x as u64 + k.min(64)).min(64) as u32;
+            .none => x;
+        }
+        .shr(_) => match g.constant(node.a[1]) {
+            .some(k) => x -| k.min(64) as u32;
+            .none => 0;
+        }
+        .mul(_) => (x + y).min(64);
+        .add(_) | .sub(_) | .or | .xor => x.min(y);
+        .and => x.max(y);
+        .choose => y.min(a[2].zeros);
+        .widen | .widen_signed | .narrow | .within(_) => x;
+        _ => 0;
+    }
+}
+
+/// The range from `low` to `high` where the type holds it, and all of the type otherwise.
+fn fit(ty: Type, low: u128, high: u128) -> Range {
+    if high > ty.most() as u128 { return whole(ty); }
+    return Range(least: wrap(low), greatest: wrap(high));
+}
+
+/// The same of an operation that promises to stay in its type: the part of the range that does.
+fn cut(ty: Type, exact: Exact, low: u128, high: u128) -> Range {
+    let most = ty.most() as u128;
+    return match exact {
+        .unsigned => Range(least: low.min(most) as u64, greatest: high.min(most) as u64);
+        _ => fit(ty, low, high);
+    }
+}
+
+fn whole(ty: Type) -> Range { return Range(least: 0, greatest: ty.most()); }
+
+/// All ones below the highest bit that is set in `x`.
+pub fn ones(x: u64) -> u64 {
+    if x == 0 { return 0; }
+    return 0xFFFF_FFFF_FFFF_FFFF >> bits.leading_zeros(x);
+}
+
+fn range(g: &Nodes, node: &Node, a: &[3]Fact) -> Range
+    requires node.a[0] < g.len
+{
+    let ty = node.ty;
+    let x = a[0];
+    let y = a[1];
+    let z = a[2];
+    if ty.floats() { return whole(ty); }
+    let most = ty.most();
+    let half = most >> 1;
+    let both_small = x.greatest.max(y.greatest) <= half;
+    let last = y.greatest.min(ty.bits() as u64 - 1);
+    return match node.op {
+        .constant(v) => Range(least: v, greatest: v);
+        .add(e) => cut(ty, e, x.least as u128 + y.least as u128, x.greatest as u128 + y.greatest as u128);
+        .mul(e) => cut(ty, e, x.least as u128 * y.least as u128, x.greatest as u128 * y.greatest as u128);
+        .sub(e) => if e == .unsigned || x.least >= y.greatest {
+            Range(least: x.least -| y.greatest, greatest: x.greatest -| y.least)
+        } else { whole(ty) }
+        .div(signed: false) => Range(least: x.least / y.greatest.max(1), greatest: x.greatest / y.least.max(1));
+        .rem(signed: false) => Range(least: 0, greatest: x.greatest.min(y.greatest -| 1));
+        .and => Range(least: 0, greatest: x.greatest.min(y.greatest));
+        .or | .xor => Range(least: 0, greatest: ones(x.greatest | y.greatest));
+        // A count past the width has no value.
+        .shl => if y.least <= last {
+            fit(ty, (x.least as u128) << y.least, (x.greatest as u128) << last)
+        } else { whole(ty) }
+        .shr(signed) => if (!signed || x.greatest <= half) && y.least <= last {
+            Range(least: x.least >> last, greatest: x.greatest >> y.least)
+        } else { whole(ty) }
+        .within(low, high) => Range(least: x.least.max(low), greatest: x.greatest.min(high));
+        .min(signed) => if !signed || both_small {
+            Range(least: x.least.min(y.least), greatest: x.greatest.min(y.greatest))
+        } else { whole(ty) }
+        .max(signed) => if !signed || both_small {
+            Range(least: x.least.max(y.least), greatest: x.greatest.max(y.greatest))
+        } else { whole(ty) }
+        .choose => Range(least: y.least.min(z.least), greatest: y.greatest.max(z.greatest));
+        .widen => Range(least: x.least, greatest: x.greatest);
+        .widen_signed => if x.greatest <= g.at(node.a[0]).ty.most() >> 1 {
+            Range(least: x.least, greatest: x.greatest)
+        } else { whole(ty) }
+        .narrow => if x.greatest <= most { Range(least: x.least, greatest: x.greatest) } else { whole(ty) }
+        .count_ones | .leading_zeros => Range(least: 0, greatest: 64);
+        .pack => if y.greatest == 0 { Range(least: x.least, greatest: x.greatest) } else { whole(ty) }
+        .member(k) => Range(least: 0, greatest: (k as u64).max(1) - 1);
+        .lane(number, axis) => match number {
+            .place => Range(least: 0, greatest: g.group[(axis % 3) as usize] as u64 -% 1);
+            .group_size => Range(least: 1, greatest: 1024);
+            .group => Range(least: 0, greatest: 0x7FFF_FFFE);
+            .groups => Range(least: 1, greatest: 0x7FFF_FFFF);
+            .in_subgroup | .subgroup => Range(least: 0, greatest: 31);
+            .lower => whole(ty);
+        }
+        _ => whole(ty);
+    }
+}

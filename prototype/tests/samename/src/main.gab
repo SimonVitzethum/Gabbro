@@ -1,0 +1,4 @@
+// Two modules whose types and constants have the same names.
+use left, right;
+fn each_module_has_its_own() -> bool on test { return left.sum(1) == 4 + 1 + 5 + 2 && right.sum(1) == 6 + 1 + 7 + 6; }
+fn main() { }

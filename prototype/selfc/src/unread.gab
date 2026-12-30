@@ -1,0 +1,76 @@
+// Instructions whose results nobody reads are gone. The choice makes some of them: the sum of an address whose number
+// stands in the access, or a word that only a form read through needed.
+
+use code.Code, code.Program, code.Stretch, gir.Trouble, life, rows.Row;
+use std.list.List;
+
+/// It is there for its result alone.
+pub fn is_only_result(c: Code) -> bool {
+    return match c {
+        .store(memory: _, kind: _, strong: _) | .atomic(memory: _, change: _, wide: _, signed: _) | .exchange(memory: _, wide: _) => false;
+        .load(memory: _, kind: _, strong) => !strong;
+        .fence(_) | .fence_errors | .forget | .meet | .meet_subgroup | .jump | .open | .join | .leave | .exit | .trap | .nothing => false;
+        .vote | .same(_) | .shuffle | .describe | .gather(_) | .pass(_) | .pass_flag(_) => false;
+        _ => true;
+    }
+}
+
+fn add(row: &mut Row, which: u32, up: bool) {
+    if which as usize >= row.len || which == 0 { return; }
+    let k = row.items()[which];
+    row.items_mut()[which] = if up { k +| 1 } else { k -| 1 }
+}
+
+/// Takes them out of `p`. `reads` and `gone` are room.
+pub fn drop_unread(p: &mut Program, reads: &mut Row, gone: &mut Row) else Trouble uses allocate {
+    let count = p.all.len;
+    reads.reset(p.sizes.len + 1, 0)?;
+    gone.reset(count, 0)?;
+    for i in p.all.items() { for v in &life.read_by(i) { add(reads, *v, up: true); } }
+    loop bounded count + 1 {
+        let mut more = false;
+        for back in 0 ..< count {
+            let k = count - 1 - back;
+            let its = p.all.items().get(k) else fail .malformed;
+            if k >= gone.len || gone.items()[k] != 0 || !is_only_result(its.code) || its.to == 0 && its.to_flag == 0 { continue; }
+            if is_read(reads, its.to) || is_read(reads, its.to_flag) { continue; }
+            for v in &life.read_by(its) { add(reads, *v, up: false); }
+            gone.items_mut()[k] = 1;
+            more = true;
+        }
+        if !more { break; }
+    } else fail .unsettled;
+    let mut old = List.create::[Stretch](p.parts.len.max(1))?;
+    defer old.free();
+    for s in p.parts.items() { old.append(&[*s])?; }
+    p.parts.clear();
+    let mut kept: usize = 0;
+    let mut at: usize = 0;
+    let mut ends = List.create::[u32](old.len.max(1))?;
+    defer ends.free();
+    for s in old.items() {
+        while at < s.ends as usize
+            decreases s.ends as usize -| at
+        {
+            if at < gone.len && gone.items()[at] == 0 {
+                let its = p.all.items().get(at) else fail .malformed;
+                let i = its.copy();
+                if kept >= p.all.len { fail .malformed; }
+                p.all.items_mut()[kept] = i;
+                kept += 1;
+            }
+            at += 1;
+        }
+        if kept >= 1 << 30 { fail .malformed; }
+        ends.append(&[kept as u32])?;
+    }
+    p.all.truncate(kept);
+    let mut begins: u32 = 0;
+    for e in ends.items() {
+        if begins > *e || *e as usize > p.all.len || p.parts.len >= 1 << 30 { fail .malformed; }
+        p.parts.append(&[Stretch(begins, ends: *e)])?;
+        begins = *e;
+    }
+}
+
+fn is_read(reads: &Row, v: u32) -> bool { return v != 0 && ((v as usize) >= reads.len || reads.items()[v] != 0); }

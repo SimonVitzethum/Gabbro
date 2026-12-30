@@ -420,7 +420,13 @@ pub fn bin_value(f: &mut FnCtx, e: &Ex, op: &str, a: &Ex, b: &Ex, ty: &Ty) -> R<
         let r = f.ins(&format!("load i1, ptr {slot}"));
         return Ok(Val::new(ty.clone(), r));
     }
-    let va = value(f, a)?;
+    // A number on the left of `==` has the type of what stands on the right.
+    let number = |x: &Ex| matches!(&x.k, K::Lit(kind, ..) if matches!(&**kind, "INT" | "CHAR"));
+    let va = if matches!(op, "==" | "!=") && number(a) && !number(b) && int_of(&Some(plain(&f.subst(&ty_of(&b.ty))))).is_some() {
+        super::val::lit_as(f, a, &plain(&f.subst(&ty_of(&b.ty))))?
+    } else {
+        value(f, a)?
+    };
     let vb = value(f, b)?;
     if let Some((ft, fe)) = va.fail.clone() {
         let mut out = Val::new(ty.clone(), va.v).with_fail(ft, fe);
@@ -684,15 +690,12 @@ pub fn convert_val_m(f: &mut FnCtx, va: Val, ty: &Ty, line: i64, mode: ConvMode)
                     f.ins(&format!("load {taglt}, ptr {tagp}"))
                 };
                 let codes = f.cx.p.d(di).codes.clone();
+                let lt = format!("i{}", width(&n));
                 let mut cur = codes.last().copied().unwrap_or(0).to_string();
                 for (i, c) in codes.iter().enumerate().rev().skip(1) {
                     let cond = f.ins(&format!("icmp eq i32 {tag}, {i}"));
-                    cur = f.ins(&format!("select i1 {cond}, {} {}, i128 {cur}", format!("i{}", width(&n)), c));
-                    let _ = &cur;
+                    cur = f.ins(&format!("select i1 {cond}, {lt} {c}, {lt} {cur}"));
                 }
-                let lt = format!("i{}", width(&n));
-                let r = f.ins(&format!("select i1 true, {lt} {}, {lt} {}", codes.last().copied().unwrap_or(0), codes.last().copied().unwrap_or(0)));
-                let _ = r;
                 return Ok(Val::new(ty.clone(), cur).with_fail_opt(fail));
             }
         }
@@ -949,6 +952,41 @@ pub fn eq_helper(f: &mut FnCtx, t: &Ty) -> R<String> {
     Ok(name)
 }
 
+fn union_eq_body(f: &mut FnCtx, t: &Ty, cases: &[(String, Vec<(String, Ty)>)], mut lines: Vec<String>) -> R<Vec<String>> {
+    let lt = f.cx.llty(t)?;
+    for x in ["a", "b"] {
+        lines.push(format!("  %t{x} = getelementptr {lt}, ptr %{x}, i64 0, i32 0"));
+        lines.push(format!("  %v{x} = load i32, ptr %t{x}"));
+    }
+    lines.push("  %tag = icmp eq i32 %va, %vb".into());
+    lines.push("  br i1 %tag, label %same, label %no".into());
+    lines.push("same:".into());
+    let held: Vec<usize> = (0..cases.len()).filter(|i| !cases[*i].1.is_empty()).collect();
+    lines.push(format!("  switch i32 %va, label %yes [ {} ]", held.iter().map(|i| format!("i32 {i}, label %c{i}")).collect::<Vec<_>>().join(" ")));
+    for &i in &held {
+        lines.push(format!("c{i}:"));
+        let tys = cases[i].1.iter().map(|(_, x)| f.cx.llty(x)).collect::<R<Vec<_>>>()?;
+        for x in ["a", "b"] { lines.push(format!("  %p{i}{x} = getelementptr {lt}, ptr %{x}, i64 0, i32 1")); }
+        for (k, (_, pty)) in cases[i].1.iter().enumerate() {
+            let (pty, elt, n) = (plain(pty), &tys[k], format!("{i}_{k}"));
+            for x in ["a", "b"] { lines.push(format!("  %f{n}{x} = getelementptr {{ {} }}, ptr %p{i}{x}, i64 0, i32 {k}", tys.join(", "))); }
+            let scalar = elt.starts_with('i') || matches!(elt.as_str(), "float" | "double" | "half" | "bfloat" | "ptr");
+            if is_agg(&pty) || lock_kind(&pty).is_some() || !scalar {
+                let sub = eq_helper(f, &pty)?;
+                lines.push(format!("  %e{n} = call i1 @{sub}(ptr %f{n}a, ptr %f{n}b)"));
+            } else {
+                for x in ["a", "b"] { lines.push(format!("  %w{n}{x} = load {elt}, ptr %f{n}{x}")); }
+                lines.push(format!("  %e{n} = {} {elt} %w{n}a, %w{n}b", if is_float(&ntype(&pty)) { "fcmp oeq" } else { "icmp eq" }));
+            }
+            let next = if k + 1 < tys.len() { format!("n{n}") } else { "yes".into() };
+            lines.push(format!("  br i1 %e{n}, label %{next}, label %no"));
+            if k + 1 < tys.len() { lines.push(format!("{next}:")); }
+        }
+    }
+    lines.extend(["yes:", "  ret i1 true", "no:", "  ret i1 false", "}"].map(String::from));
+    Ok(lines)
+}
+
 fn gen_eq_body(f: &mut FnCtx, t: &Ty, name: &str) -> R<Vec<String>> {
     let t = plain(t);
     let mut out: Vec<String> = vec![];
@@ -1034,25 +1072,9 @@ fn gen_eq_body(f: &mut FnCtx, t: &Ty, name: &str) -> R<Vec<String>> {
                     let _ = cases;
                     vec![]
                 } else {
-                // Union: tags equal and the payloads equal under the first case is wrong in
-                // general; compare the whole payload bytes through the tag first.
-                let lt = f.cx.llty(&t)?;
-                lines.push(format!("  %ta = getelementptr {lt}, ptr %a, i64 0, i32 0"));
-                lines.push(format!("  %tb = getelementptr {lt}, ptr %b, i64 0, i32 0"));
-                lines.push("  %va = load i32, ptr %ta".into());
-                lines.push("  %vb = load i32, ptr %tb".into());
-                lines.push("  %tag = icmp eq i32 %va, %vb".into());
-                conds.push("%tag".into());
-                // Payloads as bytes: sizes are known.
-                let (sz, _) = size_align(&f.cx.p, &t, 0).unwrap_or((0, 1));
-                let pay = sz.saturating_sub(4);
-                lines.push(format!("  %pa = getelementptr i8, ptr %a, i64 4"));
-                lines.push(format!("  %pb = getelementptr i8, ptr %b, i64 4"));
-                lines.push(format!("  %cmp = call i32 @memcmp(ptr %pa, ptr %pb, i64 {pay})"));
-                lines.push("  %eqb = icmp eq i32 %cmp, 0".into());
-                conds.push("%eqb".into());
-                let _ = cases;
-                vec![]
+                // The same case, and there each part equal by its own type: the bytes behind a short payload and
+                // between its parts belong to nothing.
+                return union_eq_body(f, &t, &cases, out);
                 }
             } else {
                 vec![]

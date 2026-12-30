@@ -1,0 +1,343 @@
+// Where each node is computed, and in which order in its block.
+
+use gir.Graph, gir.Id, gir.Op, gir.Trouble, rows.Links, rows.Row, skeleton.Skeleton;
+use std.list.List;
+
+pub record Places {
+    /// The block of each node, or `none` of the skeleton: numbers, and what nobody asks for.
+    pub at: Links;
+    /// The deepest block in which an operand is computed.
+    early: Links;
+    /// The nearest block above all that ask for the node.
+    late: Links;
+    /// Of each node how far a walk has come.
+    next: Row;
+    open: List[Id];
+    /// All nodes that are asked for, operands first.
+    post: List[Id];
+    /// The nodes of all blocks, one block after another, and where each block begins and ends.
+    order: List[Id];
+    begins: Row;
+    ends: Row;
+    /// Of each block the first of its nodes without an effect, and of each node the next one there; 0 is none.
+    first: Row;
+    follows: Row;
+}
+
+pub fn Places.create() -> Places else OutOfMemory uses allocate {
+    let at = Links.create()?;
+    defer else at.free();
+    let early = Links.create()?;
+    defer else early.free();
+    let late = Links.create()?;
+    defer else late.free();
+    let next = Row.create()?;
+    defer else next.free();
+    let open = List.create::[Id](64)?;
+    defer else open.free();
+    let post = List.create::[Id](256)?;
+    defer else post.free();
+    let order = List.create::[Id](256)?;
+    defer else order.free();
+    let begins = Row.create()?;
+    defer else begins.free();
+    let ends = Row.create()?;
+    defer else ends.free();
+    let first = Row.create()?;
+    defer else first.free();
+    let follows = Row.create()?;
+    return Places(at, early, late, next, open, post, order, begins, ends, first, follows);
+}
+
+@ends pub fn Places.free(self: Places) {
+    self.at.free();
+    self.early.free();
+    self.late.free();
+    self.next.free();
+    self.open.free();
+    self.post.free();
+    self.order.free();
+    self.begins.free();
+    self.ends.free();
+    self.first.free();
+    self.follows.free();
+}
+
+/// The nodes of `b` in their order.
+pub fn Places.of(self: &Places, b: u32) -> &[]Id from self else Trouble {
+    let from = self.begins.items().get(b as usize) else fail .malformed;
+    let to = self.ends.items().get(b as usize) else fail .malformed;
+    if *from > *to || *to as usize > self.order.len { fail .malformed; }
+    return &self.order.items()[*from ..< *to];
+}
+
+/// Every table has a place for each node of `g`, and names blocks of `s`.
+fn fits(self: &Places, g: &Graph) -> bool {
+    let n = g.nodes.len;
+    let most = g.count + 2;
+    return self.at.len == n && self.at.limit == most && self.early.len == n && self.early.limit == most
+        && self.late.len == n && self.late.limit == most && self.next.len == n && self.follows.len == n
+        && self.first.len == most && self.begins.len == most && self.ends.len == most;
+}
+
+fn all_in(list: &List[Id], g: &Graph) -> bool { return forall i in 0 ..< list.len: list.items()[i] < g.nodes.len; }
+
+/// Places the nodes of `g`, of which `s` is the skeleton.
+pub fn place(g: &Graph, s: &Skeleton, room: &mut Places) else Trouble
+    requires s.fits(g)
+    uses allocate
+{
+    let n = g.nodes.len;
+    let most = g.count + 2;
+    let none = s.none;
+    room.at.reset(n, none, most)?;
+    room.early.reset(n, 0, most)?;
+    room.late.reset(n, none, most)?;
+    room.next.reset(n, 0)?;
+    room.follows.reset(n, 0)?;
+    room.first.reset(most, 0)?;
+    room.begins.reset(most, 0)?;
+    room.ends.reset(most, 0)?;
+    room.post.clear();
+    room.order.clear();
+    fix(g, s, room)?;
+    ask(g, s, room)?;
+    find_early(g, s, room)?;
+    choose(g, s, room)?;
+    put_in_order(g, s, room)?;
+}
+
+/// Parameters and effects have their block.
+fn fix(g: &Graph, s: &Skeleton, room: &mut Places) else Trouble
+    requires s.fits(g) && fits(room, g) && all_in(&room.post, g)
+    ensures fits(room, g) && all_in(&room.post, g)
+{
+    for k in 0 ..< s.flow.reached
+        invariant fits(room, g) && all_in(&room.post, g)
+    {
+        let b = s.flow.nth(k);
+        for p in g.params_of(b)
+            invariant fits(room, g) && all_in(&room.post, g)
+        { room.at.set(*p, b); }
+        for i in g.effects_of(b)
+            invariant fits(room, g) && all_in(&room.post, g)
+        { room.at.set(*i, b); }
+    }
+}
+
+/// Finds all that is asked for, and what the ends of blocks ask for.
+fn ask(g: &Graph, s: &Skeleton, room: &mut Places) else Trouble
+    requires s.fits(g) && fits(room, g) && all_in(&room.post, g)
+    ensures fits(room, g) && all_in(&room.post, g)
+    uses allocate
+{
+    for k in 0 ..< s.flow.reached
+        invariant fits(room, g) && all_in(&room.post, g)
+    {
+        let b = s.flow.nth(k);
+        for i in g.effects_of(b)
+            invariant fits(room, g) && all_in(&room.post, g)
+        { walk(g, room, *i)?; }
+        let block = g.block(b);
+        if block.ways == 2 { ask_at_end(g, s, room, b, block.condition)?; }
+        for way in 0 ..< block.ways
+            invariant fits(room, g) && all_in(&room.post, g)
+        {
+            for a in g.given_by(block.edges[way])
+                invariant fits(room, g) && all_in(&room.post, g)
+            { ask_at_end(g, s, room, b, *a)?; }
+        }
+    }
+}
+
+fn ask_at_end(g: &Graph, s: &Skeleton, room: &mut Places, b: u32, n: Id) else Trouble
+    requires s.fits(g) && fits(room, g) && all_in(&room.post, g) && b < g.count && n < g.nodes.len
+    ensures fits(room, g) && all_in(&room.post, g)
+    uses allocate
+{
+    is_asked(g, s, room, n, b)?;
+    walk(g, room, n)?;
+}
+
+/// `n` is asked for in `b`.
+fn is_asked(g: &Graph, s: &Skeleton, room: &mut Places, n: Id, b: u32) else Trouble
+    requires s.fits(g) && fits(room, g) && all_in(&room.post, g) && b < g.count + 2 && n < g.nodes.len
+    ensures fits(room, g) && all_in(&room.post, g) && unchanged(room.post.len)
+{
+    let was = room.late.at(n);
+    let now = if was == s.none { b } else { s.above_both(g, was, b)? }
+    room.late.set(n, now);
+}
+
+/// Appends `root` and all that it is computed of to `post`, operands first, without what is there.
+fn walk(g: &Graph, room: &mut Places, root: Id) else Trouble
+    requires fits(room, g) && all_in(&room.post, g) && root < g.nodes.len
+    ensures fits(room, g) && all_in(&room.post, g)
+    uses allocate
+{
+    if root == 0 || room.next.items()[root] != 0 { return; }
+    room.open.clear();
+    room.open.append(&[root])?;
+    loop bounded 4 * g.nodes.len + 1
+        invariant fits(room, g) && all_in(&room.post, g) && all_in(&room.open, g)
+    {
+        let n = room.open.pop() else return;
+        let k = room.next.items()[n];
+        if k >= 3 {
+            room.post.append(&[n])?;
+            continue;
+        }
+        room.next.items_mut()[n] = k + 1;
+        room.open.append(&[n])?;
+        let a = g.nodes.at(n).a[k];
+        if a != 0 && room.next.items()[a] == 0 { room.open.append(&[a])?; }
+    } else fail .unsettled;
+}
+
+fn find_early(g: &Graph, s: &Skeleton, room: &mut Places) else Trouble
+    requires s.fits(g) && fits(room, g) && all_in(&room.post, g)
+    ensures fits(room, g) && all_in(&room.post, g)
+{
+    for k in 0 ..< room.post.len
+        invariant fits(room, g) && all_in(&room.post, g)
+    {
+        let n = room.post.items()[k];
+        let node = g.nodes.at(n);
+        let mut deepest: u32 = 0;
+        for a in &node.a
+            invariant deepest < g.count + 2
+        {
+            if *a == 0 { continue; }
+            let fixed = room.at.at(*a);
+            let e = if fixed == s.none { room.early.at(*a) } else { fixed }
+            if s.depth.items()[e] > s.depth.items()[deepest] { deepest = e; }
+        }
+        room.early.set(n, deepest);
+    }
+}
+
+/// Users first: each node goes up from the nearest block above all users to the one in the fewest loops.
+fn choose(g: &Graph, s: &Skeleton, room: &mut Places) else Trouble
+    requires s.fits(g) && fits(room, g) && all_in(&room.post, g)
+    ensures fits(room, g) && all_in(&room.post, g)
+{
+    let count = room.post.len;
+    for k in 0 ..< count
+        invariant fits(room, g) && all_in(&room.post, g) && room.post.len == count
+    {
+        let n = room.post.items()[count - 1 - k];
+        let node = *g.nodes.at(n);
+        if is_number(node.op) { continue; }
+        if room.at.at(n) == s.none {
+            let b = highest(g, s, room.early.at(n), room.late.at(n))?;
+            room.at.set(n, b);
+        }
+        let here = room.at.at(n);
+        for a in &node.a
+            invariant fits(room, g) && all_in(&room.post, g) && room.post.len == count
+        { if *a != 0 { is_asked(g, s, room, *a, here)?; } }
+    }
+}
+
+/// From `late` up to `early` the lowest block in the fewest loops.
+fn highest(g: &Graph, s: &Skeleton, early: u32, late: u32) -> u32 else Trouble
+    requires s.fits(g) && early < g.count + 2 && late < g.count + 2
+    ensures result < g.count + 2
+{
+    let mut at = late;
+    let mut best = late;
+    loop bounded g.count + 2
+        invariant at < g.count + 2 && best < g.count + 2
+    {
+        if at == early { return best; }
+        at = s.above.at(at);
+        if s.loops.items()[at] < s.loops.items()[best] { best = at; }
+    } else fail .unsettled;
+}
+
+fn is_number(op: Op) -> bool {
+    return match op {
+        .constant(_) => true;
+        _ => false;
+    }
+}
+
+fn put_in_order(g: &Graph, s: &Skeleton, room: &mut Places) else Trouble
+    requires s.fits(g) && fits(room, g) && all_in(&room.post, g)
+    uses allocate
+{
+    let count = room.post.len;
+    for k in 0 ..< count
+        invariant fits(room, g) && all_in(&room.post, g) && room.post.len == count
+    {
+        let n = room.post.items()[count - 1 - k];
+        if g.nodes.at(n).op.has_effect() { continue; }
+        let b = room.at.at(n);
+        let then = room.first.items()[b];
+        room.follows.items_mut()[n] = then;
+        room.first.items_mut()[b] = n;
+    }
+    room.next.items_mut().fill(0);
+    for k in 0 ..< s.flow.reached
+        invariant fits(room, g)
+    { fill(g, room, s.flow.nth(k))?; }
+}
+
+/// The nodes of `b`: each effect behind what it needs, then the rest.
+fn fill(g: &Graph, room: &mut Places, b: u32) else Trouble
+    requires fits(room, g) && b < g.count
+    ensures fits(room, g)
+    uses allocate
+{
+    let begins = room.order.len;
+    if begins > g.nodes.len { fail .malformed; }
+    room.begins.items_mut()[b] = begins as u32;
+    for i in g.effects_of(b)
+        invariant fits(room, g)
+    { put(g, room, *i, b)?; }
+    let mut n = room.first.items()[b];
+    loop bounded g.nodes.len + 1
+        invariant fits(room, g)
+    {
+        if n == 0 { break; }
+        if n as usize >= g.nodes.len { fail .malformed; }
+        put(g, room, n, b)?;
+        n = room.follows.items()[n];
+    } else fail .unsettled;
+    let end = room.order.len;
+    if end > g.nodes.len { fail .malformed; }
+    room.ends.items_mut()[b] = end as u32;
+}
+
+/// Appends `root` behind those of its operands that `b` computes as well.
+fn put(g: &Graph, room: &mut Places, root: Id, b: u32) else Trouble
+    requires fits(room, g) && root < g.nodes.len
+    ensures fits(room, g)
+    uses allocate
+{
+    if !is_due(g, room, root, b) { return; }
+    room.open.clear();
+    room.open.append(&[root])?;
+    loop bounded 4 * g.nodes.len + 1
+        invariant fits(room, g) && all_in(&room.open, g)
+    {
+        let n = room.open.pop() else return;
+        let k = room.next.items()[n];
+        if k >= 3 {
+            room.order.append(&[n])?;
+            continue;
+        }
+        room.next.items_mut()[n] = k + 1;
+        room.open.append(&[n])?;
+        let a = g.nodes.at(n).a[k];
+        if a != 0 && is_due(g, room, a, b) { room.open.append(&[a])?; }
+    } else fail .unsettled;
+}
+
+/// `b` computes `n`, and has not yet.
+fn is_due(g: &Graph, room: &Places, n: Id, b: u32) -> bool
+    requires fits(room, g) && n < g.nodes.len
+{
+    let op = g.nodes.at(n).op;
+    return room.at.at(n) == b && room.next.items()[n] == 0 && !op.is_param() && !is_number(op);
+}

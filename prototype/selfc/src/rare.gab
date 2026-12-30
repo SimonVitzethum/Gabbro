@@ -1,0 +1,382 @@
+// Quotients and roots. The short way gives the right number for nearly all operands; a test sends the others over a
+// rare way of their own, which stands behind all other instructions.
+
+use chosen.Chosen, code, code.Code, code.Flag, code.Operand, code.Value, code.ZERO, basic;
+use gir.Graph, gir.Id, gir.Trouble;
+
+const ONE: u32 = 0x3F80_0000;
+const INFINITE: u32 = 0x7F80_0000;
+
+/// What was there when a rare way began.
+record Way { kept: usize; }
+
+/// From here on the rare way, which is taken if `f` holds for any lane.
+fn begin(c: &mut Chosen, f: Flag) -> Way else Trouble uses allocate {
+    let any = c.program.value(0)?;
+    let mut vote = code.alone(.vote);
+    vote.to_flag = any;
+    vote.flags[0] = f;
+    c.put(vote)?;
+    let here = c.program.parts.len;
+    if here > 1 << 29 { fail .broken(36); }
+    let mut turn = code.alone(.jump);
+    turn.guard = code.holds(any);
+    turn.target = here as u32 + 1;
+    c.put(turn)?;
+    let mut on = code.alone(.jump);
+    on.target = here as u32 + 2;
+    c.put(on)?;
+    let _ = c.program.close()?;
+    c.cold.append(&[here as u32 + 1])?;
+    return Way(kept: c.kept_so_far());
+}
+
+/// The rare way ends: where `f` holds `to` becomes `v`.
+fn end(c: &mut Chosen, w: Way, f: Flag, to: Value, v: Operand, count: u8) else Trouble uses allocate {
+    for k in 0 ..< count.min(2) { c.pick(to, k, f, v.word(k), code.words(to, k, 1))?; }
+    let here = c.program.parts.len;
+    if here > 1 << 29 { fail .broken(37); }
+    let mut on = code.alone(.jump);
+    on.target = here as u32 + 1;
+    c.put(on)?;
+    let _ = c.program.close()?;
+    c.forget_since(w.kept);
+}
+
+fn fused(c: &mut Chosen, one: Operand, two: Operand, more: Operand) -> Operand else Trouble uses allocate {
+    let r = c.legal([one, two, more], wide: false)?;
+    return c.new(.f_fma(.nearest), 1, r[0], r[1], r[2])?;
+}
+
+fn product(c: &mut Chosen, one: Operand, two: Operand) -> Operand else Trouble uses allocate {
+    let r = c.legal([one, two, ZERO], wide: false)?;
+    return c.new(.f_mul(.nearest), 1, r[0], r[1], ZERO)?;
+}
+
+fn magnitude(x: Operand) -> Operand { return Operand(source: x.source, negated: false, absolute: true); }
+
+/// The number is zero, endless or none; its square root or quotient is that of one product.
+fn is_odd(c: &mut Chosen, x: Operand) -> Flag else Trouble uses allocate {
+    let zero = c.new_flag(.f_compare(test: .equal, or_unordered: false), magnitude(x), ZERO)?;
+    let endless = c.new_flag(.f_compare(test: .greater_equal, or_unordered: true), magnitude(x), code.number(INFINITE))?;
+    let both = c.program.value(0)?;
+    c.join_flags(both, basic.OR, zero, endless, code.TRUE)?;
+    return code.holds(both);
+}
+
+/// `1 / y` in the middle of the range: the guess made better once is the right number.
+fn turned_round(c: &mut Chosen, y: Operand, guess: Operand) -> Operand else Trouble uses allocate {
+    let e = fused(c, y.minus(), guess, code.number(ONE))?;
+    return fused(c, guess, e, guess)?;
+}
+
+/// 2 to the powers 64 and -64.
+const LARGE: u32 = 0x5F80_0000;
+const SMALL: u32 = 0x1F80_0000;
+
+/// `1 / b`
+fn invert(g: &Graph, c: &mut Chosen, to: Value, b: Id) else Trouble uses allocate {
+    let second = c.real(g, b)?;
+    let y = c.register(second)?;
+    let guess = c.new(.formula(4), 1, y, ZERO, ZERO)?;
+    let r = turned_round(c, y, guess)?;
+    c.set(to, 0, 1, .move, r, ZERO, ZERO)?;
+    // Neither the number nor its reciprocal is among the smallest ones.
+    let above_least = c.new_flag(.f_compare(test: .greater_equal, or_unordered: false), magnitude(y), code.number(0x0080_0000))?;
+    let below_most = c.new_flag(.f_compare(test: .less_equal, or_unordered: false), magnitude(y), code.number(0x7E80_0000))?;
+    let both = c.program.value(0)?;
+    c.join_flags(both, basic.AND, above_least, below_most, code.TRUE)?;
+    let far = code.holds(both).opposite();
+    let w = begin(c, far)?;
+    // The number is moved to the middle and its quotient back again. Where that one has lost bits on the way, what is
+    // missing is known without loss, and is added in one rounding.
+    let above = c.new_flag(.f_compare(test: .greater, or_unordered: false), magnitude(y), code.number(ONE))?;
+    let up_64 = c.register(code.number(LARGE))?;
+    let factor = c.new_pick(above.opposite(), up_64, code.number(SMALL))?;
+    let middle = product(c, y, factor)?;
+    let first = c.new(.formula(4), 1, middle, ZERO, ZERO)?;
+    let inner = turned_round(c, middle, first)?;
+    let back = product(c, inner, factor)?;
+    let there = product(c, back, code.number(LARGE))?;
+    let rest = fused(c, middle.minus(), there, code.number(ONE))?;
+    let missing = product(c, rest, factor)?;
+    let low = fused(c, inner, missing, back)?;
+    let small = c.new_pick(above, low, back)?;
+    let plain = c.new(.formula(4), 1, y, ZERO, ZERO)?;
+    let odd = is_odd(c, y)?;
+    let all = c.new_pick(odd, plain, small)?;
+    end(c, w, far, to, all, 1)?;
+}
+
+/// `a / b`
+pub fn divide(g: &Graph, c: &mut Chosen, to: Value, a: [3]Id) else Trouble uses allocate {
+    if (a[0] as usize) < g.nodes.len && g.nodes.constant(a[0]) == .some(ONE as u64) { return invert(g, c, to, a[1])?; }
+    let first = c.real(g, a[0])?;
+    let second = c.real(g, a[1])?;
+    let x = c.register(first)?;
+    let y = c.register(second)?;
+    let r0 = c.new(.formula(4), 1, y, ZERO, ZERO)?;
+    let e = fused(c, y.minus(), r0, code.number(ONE))?;
+    let r = fused(c, r0, e, r0)?;
+    let q0 = product(c, x, r)?;
+    let m0 = fused(c, y.minus(), q0, x)?;
+    let q = fused(c, r, m0, q0)?;
+    let m = fused(c, y.minus(), q, x)?;
+    c.set(to, 0, 1, .f_fma(.nearest), r, m, q)?;
+    let far = c.new_flag(.check_quotient, x, y)?;
+    let w = begin(c, far)?;
+    // Doubles have room for every quotient; what is no number, zero or endless is answered by one product.
+    let u = c.new(.convert(to: 3, was: 2, rounding: .nearest), 2, x, ZERO, ZERO)?;
+    let v = c.new(.convert(to: 3, was: 2, rounding: .nearest), 2, y, ZERO, ZERO)?;
+    let wide = quotient(c, u, v)?;
+    let cut = c.new(.convert(to: 2, was: 3, rounding: .nearest), 1, wide, ZERO, ZERO)?;
+    let odd_x = is_odd(c, x)?;
+    let odd_y = is_odd(c, y)?;
+    let r1 = c.new(.formula(4), 1, y, ZERO, ZERO)?;
+    let plain_product = product(c, x, y)?;
+    let by_one = product(c, x, r1)?;
+    let p = c.new_pick(odd_x, plain_product, cut)?;
+    let all = c.new_pick(odd_y, by_one, p)?;
+    end(c, w, far, to, all, 1)?;
+}
+
+fn double(c: &mut Chosen, one: Operand, two: Operand, more: Operand) -> Operand else Trouble uses allocate {
+    let r = c.legal([one, two, more], wide: true)?;
+    return c.new(.d_fma(.nearest), 2, r[0], r[1], r[2])?;
+}
+
+fn double_product(c: &mut Chosen, one: Operand, two: Operand) -> Operand else Trouble uses allocate {
+    let r = c.legal([one, two, ZERO], wide: true)?;
+    return c.new(.d_mul(.nearest), 2, r[0], r[1], ZERO)?;
+}
+
+const ONE_WIDE: Operand = Operand(source: .number(0x3FF0_0000), negated: false, absolute: false);
+
+/// The high word with the signs of the whole.
+fn high(x: Operand) -> Operand { return Operand(source: x.word(1).source, negated: x.negated, absolute: x.absolute); }
+
+/// A quotient of doubles whose exponents are far from the ends.
+fn quotient(c: &mut Chosen, a: Operand, b: Operand) -> Operand else Trouble uses allocate {
+    let v = c.program.value(2)?;
+    c.set(v, 0, 1, .move, code.number(1), ZERO, ZERO)?;
+    c.set(v, 1, 1, .formula(6), high(b), ZERO, ZERO)?;
+    let y0 = code.words(v, 0, 2);
+    let e0 = double(c, b.minus(), y0, ONE_WIDE)?;
+    let e1 = double(c, e0, e0, e0)?;
+    let y1 = double(c, y0, e1, y0)?;
+    let e2 = double(c, b.minus(), y1, ONE_WIDE)?;
+    let y = double(c, y1, e2, y1)?;
+    let q = double_product(c, a, y)?;
+    let r = double(c, b.minus(), q, a)?;
+    return double(c, y, r, q)?;
+}
+
+/// The eleven bits of the exponent.
+fn exponent(c: &mut Chosen, x: Operand) -> Operand else Trouble uses allocate {
+    let up = c.new(.shift(right: true, high: true, kind: .word), 1, ZERO, code.number(20), Operand(source: x.word(1).source, negated: false, absolute: false))?;
+    return c.new(.logic(basic.AND), 1, up, code.number(0x7FF), ZERO)?;
+}
+
+fn plus(c: &mut Chosen, x: Operand, k: u32) -> Operand else Trouble uses allocate {
+    return c.new(.add(wide: false), 1, x, code.number(k), ZERO)?;
+}
+
+/// The exponent is not between -500 and 500.
+fn is_far(c: &mut Chosen, x: Operand) -> Flag else Trouble uses allocate {
+    let e = exponent(c, x)?;
+    let from = plus(c, e, 0 -% 523)?;
+    return c.new_flag(.compare(test: .greater, signed: false, wide: false), from, code.number(1000))?;
+}
+
+/// A double as one with the exponent zero, and what the exponent was.
+fn near(c: &mut Chosen, x: Operand) -> (part: Operand, exponent: Operand) else Trouble uses allocate {
+    let bare = Operand(source: x.source, negated: false, absolute: false);
+    // Times 2^54 the smallest ones have an exponent as well.
+    let up = double_product(c, bare, code.number(0x4350_0000))?;
+    let e0 = exponent(c, bare)?;
+    let e1 = exponent(c, up)?;
+    let small = c.new_flag(.compare(test: .equal, signed: false, wide: false), e0, ZERO)?;
+    let less = plus(c, e1, 0 -% 54)?;
+    let e = c.new_pick(small, less, e0)?;
+    let low = c.new_pick(small, up.word(0), bare.word(0))?;
+    let top = c.new_pick(small, up.word(1), bare.word(1))?;
+    let v = c.program.value(2)?;
+    let cut = c.new(.logic(basic.AND), 1, top, code.number(0x800F_FFFF), ZERO)?;
+    c.set(v, 0, 1, .move, low, ZERO, ZERO)?;
+    c.set(v, 1, 1, .logic(basic.OR), cut, code.number(0x3FF0_0000), ZERO)?;
+    return part: Operand(source: code.words(v, 0, 2).source, negated: x.negated, absolute: x.absolute), exponent: e;
+}
+
+/// 2 to the power `e`, as far as a double without a small exponent goes.
+fn power(c: &mut Chosen, e: Operand) -> Operand else Trouble uses allocate {
+    let from = plus(c, e, 1023)?;
+    let below = clamp(c, from, code.number(2046), least: true)?;
+    let both = clamp(c, below, code.number(1), least: false)?;
+    let v = c.program.value(2)?;
+    c.set(v, 0, 1, .move, ZERO, ZERO, ZERO)?;
+    c.set(v, 1, 1, .shift(right: false, high: false, kind: .word), both, code.number(20), ZERO)?;
+    return code.words(v, 0, 2);
+}
+
+fn clamp(c: &mut Chosen, x: Operand, k: Operand, least: bool) -> Operand else Trouble uses allocate {
+    let v = c.program.value(1)?;
+    basic.put_extreme(c, v, 1, [x, k, ZERO], signed: true, least)?;
+    return code.words(v, 0, 1);
+}
+
+fn is_odd_double(c: &mut Chosen, x: Operand) -> Flag else Trouble uses allocate {
+    let zero = c.new_flag(.d_compare(test: .equal, or_unordered: false), magnitude(x), ZERO)?;
+    let endless = c.new_flag(.d_compare(test: .greater_equal, or_unordered: true), magnitude(x), code.number(0x7FF0_0000))?;
+    let both = c.program.value(0)?;
+    c.join_flags(both, basic.OR, zero, endless, code.TRUE)?;
+    return code.holds(both);
+}
+
+fn pick_double(c: &mut Chosen, f: Flag, x: Operand, y: Operand) -> Operand else Trouble uses allocate {
+    let v = c.program.value(2)?;
+    for k in 0 ..< 2 as u8 { c.pick(v, k, f, x.word(k), y.word(k))?; }
+    return code.words(v, 0, 2);
+}
+
+pub fn divide_doubles(g: &Graph, c: &mut Chosen, to: Value, a: [3]Id) else Trouble uses allocate {
+    let first = c.real(g, a[0])?;
+    let second = c.real(g, a[1])?;
+    let x = basic.whole_double(c, first)?;
+    let y = basic.whole_double(c, second)?;
+    let q = quotient(c, x, y)?;
+    for k in 0 ..< 2 as u8 { c.set(to, k, 1, .move, q.word(k), ZERO, ZERO)?; }
+    let far_x = is_far(c, x)?;
+    let far_y = is_far(c, y)?;
+    let far = c.program.value(0)?;
+    c.join_flags(far, basic.OR, far_x, far_y, code.TRUE)?;
+    let w = begin(c, code.holds(far))?;
+    // Each operand is brought to the exponent zero; the power of two goes onto the quotient in two steps.
+    let (part: m, exponent: ex) = near(c, x)?;
+    let (part: n, exponent: ey) = near(c, y)?;
+    let r = quotient(c, m, n)?;
+    let e = c.new(.add(wide: false), 1, ey.minus(), ex, ZERO)?;
+    let scaled = scale(c, r, e, m, n)?;
+    let odd_x = is_odd_double(c, x)?;
+    let odd_y = is_odd_double(c, y)?;
+    let v = c.program.value(2)?;
+    c.set(v, 0, 1, .move, ZERO, ZERO, ZERO)?;
+    c.set(v, 1, 1, .formula(6), high(y), ZERO, ZERO)?;
+    let plain_product = double_product(c, x, y)?;
+    let by_one = double_product(c, x, code.words(v, 0, 2))?;
+    let p = pick_double(c, odd_x, plain_product, scaled)?;
+    let all = pick_double(c, odd_y, by_one, p)?;
+    end(c, w, code.holds(far), to, all, 2)?;
+}
+
+/// `r * 2^e`, where `r` is the quotient of `m` and `n`, rounded once: below the normal numbers `r` is first made odd
+/// where it is not exact.
+fn scale(c: &mut Chosen, r: Operand, e: Operand, m: Operand, n: Operand) -> Operand else Trouble uses allocate {
+    // The rest tells on which side of `r` the quotient lies: toward zero goes one step back where `r` is beyond.
+    let rest = double(c, n.minus(), r, m)?;
+    let exact = c.new_flag(.d_compare(test: .equal, or_unordered: false), rest, ZERO)?;
+    let sign_rest = c.new(.logic(basic.XOR), 1, rest.word(1), n.word(1), ZERO)?;
+    let sign = c.new(.logic(basic.XOR), 1, sign_rest, r.word(1), ZERO)?;
+    let beyond = c.new_flag(.compare(test: .less, signed: true, wide: false), sign, ZERO)?;
+    let all_ones = c.register(code.number(0xFFFF_FFFF))?;
+    let step = c.new_pick(beyond, all_ones, ZERO)?;
+    let pair_of = c.program.value(2)?;
+    c.set(pair_of, 0, 1, .move, step, ZERO, ZERO)?;
+    c.set(pair_of, 1, 1, .move, step, ZERO, ZERO)?;
+    let below = c.new(.add(wide: true), 2, r, code.words(pair_of, 0, 2), ZERO)?;
+    let odd = c.new(.logic(basic.OR), 1, below.word(0), code.number(1), ZERO)?;
+    let low = c.new_pick(exact, r.word(0), odd)?;
+    let top = c.new_pick(exact, r.word(1), below.word(1))?;
+    let o = c.program.value(2)?;
+    c.set(o, 0, 1, .move, low, ZERO, ZERO)?;
+    c.set(o, 1, 1, .move, top, ZERO, ZERO)?;
+    // Only a result below the normal numbers takes it.
+    let is_small = c.new_flag(.compare(test: .less, signed: true, wide: false), e, code.number(0 -% 1020))?;
+    let from = pick_double(c, is_small, code.words(o, 0, 2), r)?;
+    let most = clamp(c, e, code.number(2100), least: true)?;
+    let all = clamp(c, most, code.number(0 -% 2100), least: false)?;
+    let half = c.new(.shift(right: true, high: true, kind: .word_signed), 1, ZERO, code.number(1), all)?;
+    let other = c.new(.add(wide: false), 1, half.minus(), all, ZERO)?;
+    let p = power(c, half)?;
+    let q = power(c, other)?;
+    let part = double_product(c, from, p)?;
+    return double_product(c, part, q)?;
+}
+
+/// The root of a number that is not too small.
+fn short_root(c: &mut Chosen, x: Operand, to: Value) else Trouble uses allocate {
+    let y = c.new(.formula(5), 1, x, ZERO, ZERO)?;
+    let s = product(c, x, y)?;
+    let h = product(c, y, code.number(0x3F00_0000))?;
+    let r = fused(c, s.minus(), s, x)?;
+    c.set(to, 0, 1, .f_fma(.nearest), r, h, s)?;
+}
+
+pub fn root(g: &Graph, c: &mut Chosen, to: Value, n: Id) else Trouble uses allocate {
+    let v = c.real(g, n)?;
+    let mut x = c.register(v)?;
+    if x.negated || x.absolute { x = product(c, x, code.number(ONE))?; }
+    short_root(c, x, to)?;
+    let t = plus(c, x, 0xF300_0000)?;
+    let far = c.new_flag(.compare(test: .greater, signed: false, wide: false), t, code.number(0x727F_FFFF))?;
+    let w = begin(c, far)?;
+    let up = product(c, x, code.number(0x5F80_0000))?;
+    let r = c.program.value(1)?;
+    short_root(c, up, r)?;
+    let small = product(c, code.words(r, 0, 1), code.number(0x2F80_0000))?;
+    let s = c.program.value(1)?;
+    short_root(c, x, s)?;
+    let big = c.new_flag(.f_compare(test: .greater, or_unordered: false), x, code.number(ONE))?;
+    let q = c.new_pick(big, code.words(s, 0, 1), small)?;
+    // Zero and what has no end are their own roots; numbers below zero have none.
+    let zero = c.new_flag(.f_compare(test: .equal, or_unordered: false), x, ZERO)?;
+    let endless = c.new_flag(.f_compare(test: .equal, or_unordered: false), x, code.number(INFINITE))?;
+    let own = c.program.value(0)?;
+    c.join_flags(own, basic.OR, zero, endless, code.TRUE)?;
+    let below = c.new_flag(.f_compare(test: .less, or_unordered: false), x, ZERO)?;
+    let none = c.register(code.number(0x7FC0_0000))?;
+    let p = c.new_pick(below, none, q)?;
+    let all = c.new_pick(code.holds(own), x, p)?;
+    end(c, w, far, to, all, 1)?;
+}
+
+fn short_root_of_double(c: &mut Chosen, x: Operand) -> Operand else Trouble uses allocate {
+    let v = c.program.value(2)?;
+    c.set(v, 0, 1, .move, ZERO, ZERO, ZERO)?;
+    c.set(v, 1, 1, .formula(7), high(x), ZERO, ZERO)?;
+    let y = code.words(v, 0, 2);
+    let square = double_product(c, y, y)?;
+    let e = double(c, square.minus(), x, ONE_WIDE)?;
+    let part = double(c, e, code.number(0x3FD8_0000), code.number(0x3FE0_0000))?;
+    let ey = double_product(c, e, y)?;
+    let y1 = double(c, part, ey, y)?;
+    let s = double_product(c, x, y1)?;
+    let h = double_product(c, y1, code.number(0x3FE0_0000))?;
+    let r = double(c, s.minus(), s, x)?;
+    return double(c, r, h, s)?;
+}
+
+pub fn root_of_double(g: &Graph, c: &mut Chosen, to: Value, n: Id) else Trouble uses allocate {
+    let v = c.real(g, n)?;
+    let x = basic.whole_double(c, v)?;
+    let q = short_root_of_double(c, x)?;
+    for k in 0 ..< 2 as u8 { c.set(to, k, 1, .move, q.word(k), ZERO, ZERO)?; }
+    let t = plus(c, x.word(1), 0xFCB0_0000)?;
+    let far = c.new_flag(.compare(test: .greater, signed: false, wide: false), t, code.number(0x7C9F_FFFF))?;
+    let w = begin(c, far)?;
+    // Times 2^108, and the root times 2^-54.
+    let up = double_product(c, x, code.number(0x46B0_0000))?;
+    let r = short_root_of_double(c, up)?;
+    let small = double_product(c, r, code.number(0x3C90_0000))?;
+    let big = c.new_flag(.d_compare(test: .greater, or_unordered: false), x, ONE_WIDE)?;
+    let s = short_root_of_double(c, x)?;
+    let p = pick_double(c, big, s, small)?;
+    let zero = c.new_flag(.d_compare(test: .equal, or_unordered: false), x, ZERO)?;
+    let endless = c.new_flag(.d_compare(test: .equal, or_unordered: false), x, code.number(0x7FF0_0000))?;
+    let own = c.program.value(0)?;
+    c.join_flags(own, basic.OR, zero, endless, code.TRUE)?;
+    let below = c.new_flag(.d_compare(test: .less, or_unordered: false), x, ZERO)?;
+    let none = c.wide_number(0x7FF8_0000_0000_0000)?;
+    let k = pick_double(c, below, none, p)?;
+    let all = pick_double(c, code.holds(own), x, k)?;
+    end(c, w, far, to, all, 2)?;
+}

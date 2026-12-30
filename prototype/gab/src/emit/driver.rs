@@ -608,9 +608,7 @@ fn computed_deepest(cx: &Cx, entry: usize, frames: &std::collections::HashMap<us
 }
 
 /// The stack a thread entry is given, beside the runtime's own share: the deeper of the
-/// checker's computed need and the deepest path of emitted frames, the checker figure
-/// capped where its budget fallback (the sum of every reachable frame) stands in for a
-/// walk that did not finish. The runtime adds its own counted share (see runtime.rs).
+/// checker's computed need and the deepest path of emitted frames. The runtime adds its own counted share (see runtime.rs).
 fn used_need(cx: &Cx, decl: usize, checker: u64) -> u64 {
     let mut frames: std::collections::HashMap<usize, u64> = std::collections::HashMap::new();
     for fi in &cx.fns {
@@ -625,10 +623,8 @@ fn used_need(cx: &Cx, decl: usize, checker: u64) -> u64 {
     // so this first bake can stand under the true frames. The build
     // then reads the frames of the linked binary, replaces the baked
     // need by the measured way over the real call graph and links
-    // again until the two agree (see build()). The checker's figure,
-    // capped where its budget fallback stands in for a walk that did
-    // not finish, only bounds the first bake.
-    let mut used = computed.max(checker.min(computed.saturating_mul(4).saturating_add(65536)));
+    // again until the two agree (see build()).
+    let mut used = computed.max(checker);
     // Test hook for the exact-stack check: bake half the need so the
     // half-size stack must fault (see the speed12 point 3 test).
     if std::env::var_os("GAB_STACK_TEST_HALVE").is_some() {
@@ -2050,10 +2046,10 @@ fn out_dir() -> std::path::PathBuf {
 }
 
 /// What the start of a thread itself takes on its stack (the runtime's
-/// entry frames), measured on a trivial program: deepest 8824 at need 128
-/// in a release build. The recorded need of an entry must cover the
+/// entry frames and its reading of the environment), measured on a trivial program: deepest 10808 at
+/// need 128. The runtime gives 16384 for it (see runtime.rs). The recorded need of an entry must cover the
 /// deepest measured way minus this constant, and no more is allowed.
-pub const THREAD_START_BYTES: u64 = 8696;
+pub const THREAD_START_BYTES: u64 = 10680;
 
 /// Per-function stack sizes from the final machine code (`-fstack-size-section`).
 fn stack_sizes(exe: &std::path::Path) -> std::collections::HashMap<String, u64> {
@@ -2220,79 +2216,105 @@ fn libc_frame(name: &str) -> Option<u64> {
     name.starts_with("llvm.").then_some(0)
 }
 
-/// The deepest way over measured frames from `start`. A cycle is cut at the
-/// frame already counted; the caller then takes the checker's need for the
-/// entry, whose limits bound the recursion. An external callee with no
-/// measured constant is unknown.
+/// The deepest way over measured frames from `start`, and whether a cycle is on one whose rounds are not all known. The functions of a cycle count
+/// with every time that one may stand on a way (`rounds`, 1 where it is not said), all of them together, over the
+/// deepest way that leaves the cycle: no way through it takes more, whatever was inlined into which frame. An external
+/// callee with no measured constant is unknown.
 fn measured_deepest(
     graph: &std::collections::HashMap<String, Vec<String>>,
     indirect: &std::collections::HashSet<String>,
     taken: &std::collections::HashSet<String>,
     sizes: &std::collections::HashMap<String, u64>,
+    rounds: &std::collections::HashMap<String, (usize, u64)>,
     start: &str,
 ) -> (u64, bool, Option<String>) {
-    fn frame_of(
-        node: &str,
-        graph: &std::collections::HashMap<String, Vec<String>>,
-        sizes: &std::collections::HashMap<String, u64>,
-        unknown: &mut Option<String>,
-    ) -> u64 {
+    use std::collections::HashMap;
+    let mut unknown: Option<String> = None;
+    let mut frame_of = |node: &str| -> u64 {
         if let Some(s) = sizes.get(node) {
             return *s;
         }
         if graph.contains_key(node) {
             return 0;
         }
-        match libc_frame(node) {
-            Some(v) => v,
-            None => {
-                if unknown.is_none() {
-                    *unknown = Some(node.to_string());
+        libc_frame(node).unwrap_or_else(|| {
+            unknown.get_or_insert_with(|| node.to_string());
+            0
+        })
+    };
+    // Indirect targets: the defined functions whose address is taken.
+    let all: Vec<&str> = taken.iter().filter(|s| graph.contains_key(s.as_str())).map(|s| s.as_str()).collect();
+    let next = |node: &str| -> Vec<&str> {
+        let mut v: Vec<&str> = graph.get(node).map(|v| v.iter().map(|s| s.as_str()).collect()).unwrap_or_default();
+        if indirect.contains(node) {
+            v.extend(all.iter().copied());
+        }
+        v
+    };
+    // The components of what is reachable, each closed before the ones that lead to it.
+    let (mut order, mut low, mut value): (HashMap<&str, usize>, HashMap<&str, usize>, HashMap<&str, u64>) = Default::default();
+    let mut cyclic = false;
+    let mut stack: Vec<&str> = vec![];
+    let mut open: Vec<(&str, Vec<&str>, usize)> = vec![(start, next(start), 0)];
+    order.insert(start, 0);
+    low.insert(start, 0);
+    stack.push(start);
+    while let Some((v, to, k)) = open.last_mut() {
+        let v = *v;
+        if let Some(&w) = to.get(*k) {
+            *k += 1;
+            if let Some(&o) = order.get(w) {
+                if !value.contains_key(w) {
+                    let l = low[v].min(o);
+                    low.insert(v, l);
                 }
-                0
+            } else {
+                let n = order.len();
+                order.insert(w, n);
+                low.insert(w, n);
+                stack.push(w);
+                open.push((w, next(w), 0));
+            }
+            continue;
+        }
+        let own: Vec<&str> = to.clone();
+        open.pop();
+        if let Some((u, _, _)) = open.last() {
+            let l = low[u].min(low[v]);
+            low.insert(*u, l);
+        }
+        if low[v] != order[v] {
+            continue;
+        }
+        let at = stack.iter().rposition(|w| *w == v).expect("a component stands");
+        let part = stack.split_off(at);
+        let circle = part.len() > 1 || own.contains(&v);
+        // Where the rounds of each of its functions are known, the frames of the binary say what the circle takes.
+        cyclic |= circle && !part.iter().all(|w| rounds.contains_key(*w));
+        let mut below = 0u64;
+        // Of the instances of one function the largest frame counts: they share its rounds.
+        let mut frames: HashMap<usize, (u64, u64)> = HashMap::new();
+        let mut mine = 0u64;
+        for w in &part {
+            for t in next(w) {
+                if let Some(x) = value.get(t) {
+                    below = below.max(*x);
+                }
+            }
+            match rounds.get(*w) {
+                Some((f, r)) if circle && *r > 1 => {
+                    let e = frames.entry(*f).or_insert((0, *r));
+                    e.0 = e.0.max(frame_of(w));
+                }
+                _ => mine = mine.saturating_add(frame_of(w)),
             }
         }
+        let mine = frames.values().fold(mine, |a, (f, r)| a.saturating_add(f.saturating_mul(*r)));
+        for w in part {
+            value.insert(w, mine.saturating_add(below));
+        }
     }
-    fn go(
-        node: &str,
-        graph: &std::collections::HashMap<String, Vec<String>>,
-        indirect: &std::collections::HashSet<String>,
-        sizes: &std::collections::HashMap<String, u64>,
-        memo: &mut std::collections::HashMap<String, u64>,
-        on: &mut Vec<String>,
-        cyclic: &mut bool,
-        unknown: &mut Option<String>,
-        all: &[String],
-    ) -> u64 {
-        if let Some(v) = memo.get(node) {
-            return *v;
-        }
-        let mine = frame_of(node, graph, sizes, unknown);
-        if on.iter().any(|n| n == node) {
-            *cyclic = true;
-            return mine;
-        }
-        on.push(node.to_string());
-        let mut below = 0u64;
-        let mut targets: Vec<String> = graph.get(node).cloned().unwrap_or_default();
-        if indirect.contains(node) {
-            targets.extend(all.iter().filter(|s| *s != node).cloned());
-        }
-        for t in &targets {
-            below = below.max(go(t, graph, indirect, sizes, memo, on, cyclic, unknown, all));
-        }
-        on.pop();
-        let v = mine.saturating_add(below);
-        memo.insert(node.to_string(), v);
-        v
-    }
-    // Indirect targets: the defined functions whose address is taken.
-    let all: Vec<String> = taken.iter().filter(|s| graph.contains_key(s.as_str())).cloned().collect();
-    let mut memo = std::collections::HashMap::new();
-    let mut cyclic = false;
-    let mut unknown: Option<String> = None;
-    let v = go(start, graph, indirect, sizes, &mut memo, &mut vec![], &mut cyclic, &mut unknown, &all);
-    (v, cyclic, unknown)
+    (value[start], cyclic, unknown)
 }
 
 /// A frame whose size is not a compile-time constant (an alloca with a
@@ -2781,6 +2803,16 @@ fn build_one(d: &Doc, reader: &Arc<Reader>, files: Vec<String>, out: String, how
                     break;
                 }
                 let (graph, indirect, taken) = call_graph(&text_cur);
+                // A copy that the backend made of a function stands under its name with something behind it.
+                let mut sizes = sizes;
+                sizes.extend(super::own::stacks());
+                let copies: Vec<(String, u64)> = sizes.iter().filter(|(n, _)| !graph.contains_key(*n)).map(|(n, s)| (n.clone(), *s)).collect();
+                for (name, size) in copies {
+                    let of = name.rmatch_indices('.').map(|(k, _)| &name[..k]).find(|n| graph.contains_key(*n));
+                    if let Some(of) = of { let e = sizes.entry(of.to_string()).or_insert(0); *e = (*e).max(size); }
+                }
+                let known_rounds = crate::pass::rules::limits::peek_rounds();
+                let rounds = cx.fns.iter().filter_map(|f| Some((f.name.clone(), (f.decl, need_of(&known_rounds, &cx, f.decl)?)))).collect();
                 let mut changed = false;
                 let mut shown: HashSet<usize> = HashSet::new();
                 for info in cx.fns.clone() {
@@ -2800,7 +2832,7 @@ fn build_one(d: &Doc, reader: &Arc<Reader>, files: Vec<String>, out: String, how
                         }
                         let mut best = (0u64, false, None::<String>);
                         for st in &starts {
-                            let (d0, c0, u0) = measured_deepest(&graph, &indirect, &taken, &sizes, st);
+                            let (d0, c0, u0) = measured_deepest(&graph, &indirect, &taken, &sizes, &rounds, st);
                             if d0 > best.0 {
                                 best = (d0, c0, u0.clone());
                             }
@@ -2819,6 +2851,7 @@ fn build_one(d: &Doc, reader: &Arc<Reader>, files: Vec<String>, out: String, how
                         break;
                     }
                     let effective = if cyclic { deep.max(counted) } else { deep };
+                    if std::env::var("GAB_DEBUG").is_ok() { eprintln!("measured {} deep={deep} open cycle={cyclic} counted={counted}", info.name); }
                     fn lit_val(e: &crate::vc::prog::Ex) -> Option<u64> {
                         match &e.k {
                             crate::vc::prog::K::Lit(_, t, _) => t.parse::<u64>().ok(),
@@ -3592,6 +3625,10 @@ fn test_kernel(
                 gpu.len(),
                 ulp
             );
+            let at = |b: &[u8], k: usize| b.get(k..k + 4).map_or(0, |w| u32::from_le_bytes(w.try_into().unwrap()));
+            for k in (0..gpu.len().min(fwd.len()) / 4).map(|k| 4 * k).filter(|&k| at(&gpu, k) != at(&fwd, k)).take(4) {
+                println!("  word {}: card {:#010x}, CPU {:#010x}", k / 4, at(&gpu, k), at(&fwd, k));
+            }
             status = Verdict::Differing;
         }
     }
@@ -3654,6 +3691,87 @@ fn test_kernel(
         _ => {}
     }
     status
+}
+
+/// The functions of the files as definitions of Lean, with what they need.
+pub fn lean(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
+    let after = |w: &str| args.iter().position(|a| a == w).and_then(|i| args.get(i + 1)).cloned();
+    let (out, only) = (after("--out"), after("--only"));
+    let mut files: Vec<String> = args.iter().enumerate().filter(|(i, a)| !a.starts_with("--") && (*i == 0 || !matches!(args[i - 1].as_str(), "--out" | "--only"))).map(|a| a.1.clone()).collect();
+    if files.is_empty() { eprintln!("usage: gab lean FILE... --out DIR [--only NAME,...] [--check]"); return false; }
+    let krate = crate::crates::file_of(&files[0]);
+    let mut named = None;
+    if crate::crates::is_crate(&std::fs::read_to_string(&krate).unwrap_or_default()) {
+        match opened(&krate, &[]) {
+            Ok(p) => { named = Some(std::fs::canonicalize(&krate).ok().and_then(|k| Some(k.parent()?.file_name()?.to_string_lossy().into_owned())).unwrap_or_else(|| "crate".into())); files = p.every_file(); }
+            Err(e) => { eprintln!("{e}"); return false; }
+        }
+    }
+    let only: Option<Vec<String>> = only.map(|o| o.split(',').map(|s| s.to_string()).collect());
+    let stem = |f: &str| std::path::Path::new(f).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let mut name: String = named.clone().unwrap_or_else(|| stem(&files[0])).replace(['-', '.'], "_");
+    if let Some(c) = name.get_mut(0..1) { c.make_ascii_uppercase(); }
+    // The bodies of the library are read where a function needs them.
+    let mut all = files.clone();
+    let (text, not, good, notes, asked) = loop {
+        let cli = Cli { simulated_machine: false, files: all.clone(), target: Target::X86, out: None, check: false, unchecked: false, refused_too: false, gpu: false, opt: true, sanitize: None, after: vec![] };
+        let Some((s, ..)) = load_checked(d, reader, &cli) else { return false };
+        let prog = crate::vc::convert::program(&mut s.clone());
+        let want: Vec<usize> = prog.decls_all().iter().enumerate().filter(|(_, x)| {
+            let n = if x.owner.is_empty() { x.name.to_string() } else { format!("{}.{}", x.owner, x.name) };
+            &*x.kind == "fn" && x.body.is_some() && files.iter().any(|f| f.ends_with(&*x.at.0) || x.at.0.ends_with(f.as_str())) && only.as_ref().is_none_or(|o| o.contains(&n))
+        }).map(|x| x.0).collect();
+        let r = crate::lean::export(&prog, &want, &named.as_ref().map(|n| format!("the crate {n}")).unwrap_or_else(|| files.iter().map(|f| f.rsplit('/').next().unwrap_or("")).collect::<Vec<_>>().join(", ")));
+        let n = all.len();
+        for (_, why) in &r.1 { if let Some(m) = why.split("the operation std.").nth(1) { let f = format!("std/{}.gab", m.split('.').next().unwrap_or("")); if std::path::Path::new(&f).exists() && !all.iter().any(|a| a.ends_with(&f)) { all.push(f); } } }
+        if all.len() == n { break (r.0, r.1, r.2, r.3, want.len()); }
+    };
+    for (n, why) in &not { println!("not translated: {n}: {why}"); }
+    for n in &notes { println!("note: {n}"); }
+    println!("lean: {} of {} functions translated, {good} with those they call", asked - not.len(), asked);
+    let Some(out) = out else { print!("{text}"); return true };
+    if args.iter().any(|a| a == "--check") { return crate::lean::check::proofs(&out, &[("Gab.lean", crate::lean::PRELUDE), (&format!("{name}.lean"), &text)]); }
+    let write = |f: &str, t: &str| { let p = format!("{out}/{f}"); if std::fs::read_to_string(&p).ok().as_deref() != Some(t) { std::fs::write(&p, t).map_err(|e| eprintln!("{p}: {e}")).is_ok() } else { true } };
+    std::fs::create_dir_all(&out).is_ok() && write("Gab.lean", crate::lean::PRELUDE) && write(&format!("{name}.lean"), &text)
+}
+
+/// Every kernel of the files with what the front of the own pipeline makes of it. `--out DIR` writes each graph to a
+/// file of its own, as `back::text` reads it.
+pub fn gir(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
+    let mut args = args.to_vec();
+    let out = args.iter().position(|a| a == "--out").filter(|k| k + 1 < args.len()).map(|k| { args.remove(k); args.remove(k) });
+    let quiet = out.is_some() || args.iter().any(|a| a == "--count");
+    let (mut good, mut bad) = (0, 0);
+    for file in args.iter().filter(|a| !a.starts_with("--")) {
+        let Some((prog, infos)) = kernels_of(d, reader, std::slice::from_ref(file)) else { println!("{file}: no program"); bad += 1; continue };
+        for i in &infos {
+            match own_gir(&prog, i) {
+                Ok(g) => {
+                    good += 1;
+                    if let Some(dir) = &out {
+                        let to = format!("{dir}/{}-{}.gir", base(file).trim_end_matches(".gab"), i.name);
+                        if let Err(e) = std::fs::write(&to, back::text::write(&g)) { println!("{to}: {e}"); return false; }
+                    }
+                    if quiet { println!("{file} {}: {} nodes, {} blocks", i.name, g.n.len(), g.b.len()); } else { println!("{}", g.show()); } }
+                Err(e) => { bad += 1; println!("{file} {}: NOT: {e}", i.name); }
+            }
+        }
+    }
+    println!("gir: {good} kernels, {bad} not");
+    bad == 0
+}
+pub(crate) fn kernels_of(d: &Doc, reader: &Arc<Reader>, files: &[String]) -> Option<(Prog, Vec<FnInfo>)> {
+    let cli2 = Cli { simulated_machine: false, files: files.to_vec(), target: Target::Ptx, out: None, check: false, unchecked: false, refused_too: false, gpu: true, opt: true, sanitize: None, after: vec![] };
+    let (s, p, proved_checks, facts) = load_checked(d, reader, &cli2)?;
+    let prog = crate::vc::convert::program(&mut s.clone());
+    let (mut cx, _) = build_cx(s, p, proved_checks, facts, &cli2, &Mode::Ptx, files);
+    cx.finish();
+    let infos = cx.fns.iter().filter(|i| i.kernel).cloned().collect();
+    Some((prog, infos))
+}
+pub(crate) fn own_gir(p: &Prog, i: &FnInfo) -> Result<back::gir::Gir, String> {
+    let (_, group, _) = super::func::kernel_grid_parts(p, i.decl);
+    crate::low::kernel(p, i.decl, &i.bind, &format!("gab_kernel_{}", i.name), &i.params, launch_block(p, &group))
 }
 
 pub fn gpu_tests(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {

@@ -1,0 +1,9 @@
+// A type and a constant that another module names as well.
+const LENGTH: usize = 6;
+record Held { a: u64; b: u64; c: u64; }
+pub fn sum(n: u64 in 0..=9) -> u64 {
+    let held = [Held(a: 1, b: 2, c: 3), Held(a: 4, b: 5, c: 6)];
+    let mut row: [LENGTH]u64 = [n; LENGTH];
+    row[5] = 7;
+    return held[1].c +% row[4] +% row[5] +% row.len as u64;
+}

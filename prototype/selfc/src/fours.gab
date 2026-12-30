@@ -1,0 +1,123 @@
+// Two loads of 8 bytes that stand side by side in the memory of the card are one load of 16, where the address is known
+// to be a multiple of 16. The later one happens with the earlier one, over loads and arithmetic only.
+
+use code, code.Instruction, code.Program, code.Value, gir.Trouble, life, order, rows.Row, unread;
+
+/// The mark of a load whose address is a multiple of 16.
+pub const ALIGNED: u8 = 16;
+
+/// The number of the size of 8 bytes and of 16 in the rows of the card.
+const EIGHT: u8 = 5;
+const SIXTEEN: u8 = 6;
+
+/// How far the other one is looked for.
+const FAR: u32 = 48;
+
+/// The memory is that of all lanes, and the whole result is new.
+fn is_whole(i: &Instruction, writers: &Row) -> bool {
+    if i.guard != code.TRUE || i.to == 0 || i.count != 2 || i.word != 0 { return false; }
+    if i.to as usize >= writers.len || writers.items()[i.to] != 1 { return false; }
+    return match i.code {
+        .load(memory, kind, strong) => memory == .global && kind == EIGHT && !strong;
+        _ => false;
+    }
+}
+
+/// `b` reads the 8 bytes behind those of `a`, from the same place.
+fn is_behind(a: &Instruction, b: &Instruction) -> bool {
+    return a.condition == ALIGNED && a.region == b.region && a.a[0] == b.a[0] && a.a[2] == b.a[2] && a.offset < 1 << 20 && b.offset == a.offset +| 8;
+}
+
+/// `now` as `o` is read, or `o`.
+fn moved(o: code.Operand, is_it: bool, now: code.Operand) -> code.Operand {
+    return if is_it { code.Operand(source: now.source, negated: o.negated, absolute: o.absolute) } else { o }
+}
+
+/// `o` with two words of `now` where it reads `v`.
+fn read_from(o: code.Operand, v: Value, now: Value, above: u8) -> code.Operand {
+    return match o.source {
+        .value(value, word, count) => moved(o, is_it: value == v, now: code.words(now, word +| above, count));
+        _ => o;
+    }
+}
+
+/// Joins them in `p`. The rows are room.
+pub fn join(p: &mut Program, writers: &mut Row, new: &mut Row, above: &mut Row, still: &[]u32) else Trouble uses allocate {
+    let values = p.sizes.len + 1;
+    writers.reset(values, 0)?;
+    new.reset(values, 0)?;
+    above.reset(values, 0)?;
+    for i in p.all.items() {
+        if (i.to as usize) < writers.len { let k = writers.items()[i.to]; writers.items_mut()[i.to] = k +| 1; }
+    }
+    let mut any = false;
+    for k in 0 ..< p.parts.len {
+        let which = p.parts.items().get(k) else fail .malformed;
+        let part = *which;
+        for n in part.begins ..< part.ends {
+            let found = p.all.items().get(n as usize) else fail .malformed;
+            let one = found.copy();
+            if !is_whole(&one, writers) || one.to as usize >= new.len || new.items()[one.to] != 0 { continue; }
+            let .some(other) = partner(p, &one, n, part.ends, writers, still) else continue;
+            let behind = p.all.items().get(other as usize) else fail .malformed;
+            let two = behind.copy();
+            let first = is_behind(&one, &two);
+            let v = p.value(4)?;
+            let mut i = one.copy();
+            i.code = .load(memory: .global, kind: SIXTEEN, strong: false);
+            i.to = v;
+            i.count = 4;
+            i.offset = if first { one.offset } else { two.offset }
+            if n as usize >= p.all.len || other as usize >= p.all.len { fail .malformed; }
+            p.all.items_mut()[n as usize] = i;
+            // Nobody reads it any more, so it is dropped with the others.
+            let mut nothing = code.alone(.move);
+            nothing.to = two.to;
+            nothing.count = 1;
+            p.all.items_mut()[other as usize] = nothing;
+            if one.to as usize >= new.len || two.to as usize >= new.len || new.len != above.len { fail .malformed; }
+            new.items_mut()[one.to] = v;
+            new.items_mut()[two.to] = v;
+            let upper = if first { two.to } else { one.to }
+            above.items_mut()[upper] = 2;
+            any = true;
+        }
+    }
+    if !any { return; }
+    for k in 0 ..< p.all.len {
+        let its = p.all.items().get(k) else fail .malformed;
+        let mut i = its.copy();
+        for at in 0 ..< 3 {
+            let v = life.value_in(&i.a[at]);
+            if v == 0 || v as usize >= new.len || v as usize >= above.len || new.items()[v] == 0 { continue; }
+            let up: u8 = if above.items()[v] == 2 { 2 } else { 0 }
+            i.a[at] = read_from(i.a[at], v, now: new.items()[v], above: up);
+        }
+        if k >= p.all.len { fail .malformed; }
+        p.all.items_mut()[k] = i;
+    }
+}
+
+fn touches(i: &Instruction) -> bool {
+    return match i.code {
+        .store(memory: _, kind: _, strong: _) | .atomic(memory: _, change: _, wide: _, signed: _) | .exchange(memory: _, wide: _) => true;
+        _ => false;
+    }
+}
+
+/// The load that belongs to `one`, which stands at `n`: the next one whose way up is free.
+fn partner(p: &Program, one: &Instruction, n: u32, ends: u32, writers: &Row, still: &[]u32) -> optional[u32] {
+    // The bytes that the other one may read lie before those of `one` or behind them.
+    let mut around = one.copy();
+    around.code = .load(memory: .global, kind: SIXTEEN, strong: false);
+    let mut below = around.copy();
+    below.offset = one.offset -| 8;
+    for m in n +| 1 ..< ends.min(n +| FAR) {
+        let its = p.all.items().get(m as usize) else return .none;
+        if is_whole(its, writers) && its.to != one.to && (is_behind(one, its) || is_behind(its, one)) { return .some(m); }
+        if touches(its) { if order.meets(&around, its, still) || order.meets(&below, its, still) { return .none; } } else if !unread.is_only_result(its.code) { return .none; }
+        // What the address is made of must still be what it was.
+        if its.to != 0 && (its.to == life.value_in(&one.a[0]) || its.to == life.value_in(&one.a[2])) { return .none; }
+    }
+    return .none;
+}

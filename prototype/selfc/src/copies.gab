@@ -1,0 +1,1117 @@
+// Passes of a loop written out one after another. The text of a loop is copied into the graph beside the old one, which
+// nobody reaches afterwards; so a loop whose count is a number turns into straight code, or does several passes at once,
+// and a test in front of each pass moves behind it. Every copy keeps its tests, but those that a count decides.
+
+use flow.ways, gir, gir.Edge, gir.Graph, gir.Id, gir.Node, gir.Nodes, gir.Op, gir.Space, gir.Stand, gir.Trouble, gir.Type, known, known.Deed, rows.Row, rules, skeleton.Skeleton, sums;
+use std.list.List;
+
+/// A place in memory that stands in a register while the loop runs. `now` is what it holds, and `param` tells that the
+/// loop begins with it.
+record Carry { address: Id; ty: Type; space: Space; region: u32; now: Id; param: bool; stored: bool; }
+
+/// What becomes of an effect of the loop: it stands in front of it, or it is the carry `carry`.
+record Lift { effect: Id; carry: u32; front: bool; new: Id; }
+
+/// A place that the loop touches, and whether those of its region were found to stay apart.
+record Spot { address: Id; ty: Type; sum: sums.Sum; }
+record Judged { space: Space; region: u32; kept: bool; }
+
+/// A way out of a new block that still has to lead somewhere.
+pub record Loose { pub b: u32; pub way: usize; pub found: bool; }
+
+/// How often a loop comes to its first block, told by one parameter there that starts as `from` and grows by `step`.
+/// The test at the end of `block` ends it by the way that is not `stays`.
+pub record Count {
+    pub visits: u32;
+    pub param: u32;
+    pub from: u64;
+    pub step: u64;
+    pub block: u32;
+    pub stays: usize;
+}
+
+pub record Copier {
+    /// Of each old node the one of this copy, or 0.
+    pub now: Row;
+    /// 1 for each node that may differ from pass to pass.
+    pub inside: Row;
+    /// Of each old block one more than the one of this copy, or 0.
+    place: Row;
+    /// 1 for each old block that a way of this copy leads to.
+    led: Row;
+    pub open: List[Id];
+    /// The blocks of the loop in their order, and the only block that its ways out lead to.
+    pub blocks: List[u32];
+    pub first: u32;
+    pub behind: u32;
+    landing: u32;
+    /// What the next pass begins with.
+    pub next: List[Id];
+    /// What the loop computes and somebody behind it reads.
+    pub sources: List[Id];
+    pub stands: List[Stand];
+    /// The ways into the loop.
+    entries: List[Loose];
+    carries: List[Carry];
+    lifts: List[Lift];
+    spots: List[Spot];
+    judged: List[Judged];
+    /// The way that the test of the count takes, where it is known.
+    known_block: u32;
+    known_way: usize;
+}
+
+const NOWHERE: u32 = 0xFFFF_FFFF;
+
+pub fn Copier.create() -> Copier else OutOfMemory uses allocate {
+    let now = Row.create()?;
+    defer else now.free();
+    let inside = Row.create()?;
+    defer else inside.free();
+    let place = Row.create()?;
+    defer else place.free();
+    let led = Row.create()?;
+    defer else led.free();
+    let open = List.create::[Id](64)?;
+    defer else open.free();
+    let blocks = List.create::[u32](32)?;
+    defer else blocks.free();
+    let next = List.create::[Id](32)?;
+    defer else next.free();
+    let sources = List.create::[Id](32)?;
+    defer else sources.free();
+    let stands = List.create::[Stand](32)?;
+    defer else stands.free();
+    let entries = List.create::[Loose](8)?;
+    defer else entries.free();
+    let carries = List.create::[Carry](32)?;
+    defer else carries.free();
+    let lifts = List.create::[Lift](32)?;
+    defer else lifts.free();
+    let spots = List.create::[Spot](32)?;
+    defer else spots.free();
+    let judged = List.create::[Judged](8)?;
+    return Copier(now, inside, place, led, open, blocks, first: 0, behind: 0, landing: 0, next, sources, stands, entries, carries, lifts, spots, judged, known_block: NOWHERE, known_way: 0);
+}
+
+@ends pub fn Copier.free(self: Copier) {
+    self.now.free();
+    self.inside.free();
+    self.place.free();
+    self.led.free();
+    self.open.free();
+    self.blocks.free();
+    self.next.free();
+    self.sources.free();
+    self.stands.free();
+    self.entries.free();
+    self.carries.free();
+    self.lifts.free();
+    self.spots.free();
+    self.judged.free();
+}
+
+fn item(row: &Row, k: u32) -> u32 { return if (k as usize) < row.len { row.items()[k] } else { 0 } }
+
+fn set(row: &mut Row, k: u32, v: u32) { if (k as usize) < row.len { row.items_mut()[k] = v; } }
+
+fn is_inside(c: &Copier, n: Id) -> bool { return item(&c.inside, n) != 0; }
+
+/// The argument `k` of an edge.
+fn given(g: &Graph, e: Edge, k: usize) -> Id else Trouble ensures result < g.nodes.len {
+    if e.ends as usize > g.arguments { fail .malformed; }
+    let x = g.given_by(e).get(k) else fail .malformed;
+    return *x;
+}
+
+fn param(g: &Graph, b: u32, k: usize) -> Id else Trouble ensures result < g.nodes.len {
+    if b as usize >= g.count { fail .malformed; }
+    let x = g.params_of(b).get(k) else fail .malformed;
+    return *x;
+}
+
+fn params(g: &Graph, b: u32) -> usize { return if (b as usize) < g.count { g.params_of(b).len } else { 0 } }
+
+/// The loop that begins with `first`; false where it is none that can be copied: it has several ways back, or ways out
+/// to several blocks, or another loop in it.
+pub fn Copier.takes(self: &mut Copier, g: &Graph, s: &Skeleton, first: u32) -> bool else Trouble
+    requires s.fits(g)
+    uses allocate
+{
+    self.blocks.clear();
+    self.stands.clear();
+    self.entries.clear();
+    self.carries.clear();
+    self.lifts.clear();
+    self.first = first;
+    self.behind = NOWHERE;
+    let mut back: u32 = 0;
+    for i in 0 ..< s.flow.reached {
+        let b = s.flow.nth(i);
+        let w = ways(g, b);
+        if !s.holds(first, b) {
+            for way in 0 ..< w.count { if w.edges[way].to == first { self.entries.append(&[Loose(b, way, found: true)])?; } }
+            continue;
+        }
+        self.blocks.append(&[b])?;
+        if w.count == 0 { return false; }
+        for k in 0 ..< w.count {
+            let to = w.edges[k].to;
+            if to == first { back = back +| 1; continue; }
+            if s.holds(first, to) { continue; }
+            if self.behind != NOWHERE && self.behind != to { return false; }
+            self.behind = to;
+        }
+    }
+    if back != 1 || self.behind == NOWHERE || self.blocks.len == 0 || self.blocks.items()[0] != first { return false; }
+    self.mark(g, s)?;
+    self.find_sources(g, s)?;
+    return true;
+}
+
+/// The way back leads through no empty block any more, where it did.
+pub fn Copier.goes_straight(self: &Copier, g: &mut Graph) -> bool
+    ensures unchanged(g.count) && unchanged(g.arguments)
+{
+    if self.blocks.len != 2 || self.first as usize >= g.count { return false; }
+    let b = self.blocks.items()[1];
+    if b as usize >= g.count { return false; }
+    let last = *g.block(b);
+    if last.ways != 1 || last.edges[0].to != self.first || g.effects_of(b).len != 0 || g.params_of(b).len != 0 { return false; }
+    let e = last.edges[0];
+    if e.to as usize >= g.count || e.ends as usize > g.arguments { return false; }
+    let begins = *g.block(self.first);
+    if begins.ways != 2 { return false; }
+    let way: usize = if begins.edges[0].to == b { 0 } else { 1 }
+    if begins.edges[way].to != b { return false; }
+    g.turns(self.first, way, e);
+    return true;
+}
+
+/// Whether another loop lies in it.
+pub fn Copier.is_innermost(self: &Copier, s: &Skeleton) -> bool {
+    for b in self.blocks.items() { if s.head_of(*b) != self.first { return false; } }
+    return true;
+}
+
+fn Copier.mark(self: &mut Copier, g: &Graph, s: &Skeleton) else Trouble uses allocate {
+    self.inside.reset(g.nodes.len, 0)?;
+    for i in 0 ..< self.blocks.len {
+        let b = self.blocks.items()[i];
+        if b as usize >= g.count { fail .malformed; }
+        for p in g.params_of(b) { set(&mut self.inside, *p, 1); }
+        for n in g.effects_of(b) { set(&mut self.inside, *n, 1); }
+    }
+    for n in 0 ..< g.nodes.len {
+        let node = g.nodes.at(n as u32);
+        if node.op.has_effect() || node.op.is_param() { continue; }
+        for a in &node.a { if is_inside(self, *a) { set(&mut self.inside, n as u32, 1); } }
+    }
+}
+
+/// Fills `now` with 1 for each node that the loop computes for itself or for its next pass. What others compute of its
+/// results behind it is not among them.
+fn Copier.wants(self: &mut Copier, g: &Graph) else Trouble uses allocate {
+    self.now.reset(g.nodes.len, 0)?;
+    self.open.clear();
+    for i in 0 ..< self.blocks.len {
+        let at = self.blocks.items().get(i) else fail .malformed;
+        let b = *at;
+        if b as usize >= g.count { fail .malformed; }
+        for n in g.effects_of(b) { self.open.append(&[*n])?; }
+        let block = *g.block(b);
+        if block.ways == 2 { self.open.append(&[block.condition])?; }
+        let w = ways(g, b);
+        for k in 0 ..< w.count { for a in g.given_by(w.edges[k]) { self.open.append(&[*a])?; } }
+    }
+    loop bounded 1 << 30 {
+        let n = self.open.pop() else return;
+        if n as usize >= g.nodes.len || !is_inside(self, n) || item(&self.now, n) != 0 { continue; }
+        set(&mut self.now, n, 1);
+        let node = g.nodes.node(n);
+        self.open.append(&[node.a[0], node.a[1], node.a[2]])?;
+    } else fail .unsettled;
+}
+
+/// How many operations of the loop take time. What is computed of the parameter `counter` and of numbers and values
+/// that stay the same is not among them: written out, it is a number, or a distance from what stays the same.
+pub fn Copier.size(self: &mut Copier, g: &Graph, counter: u32) -> u32 else Trouble uses allocate {
+    self.wants(g)?;
+    self.led.reset(g.nodes.len, 0)?;
+    let its = param(g, self.first, counter as usize)?;
+    set(&mut self.led, its, 1);
+    let mut size: u32 = 0;
+    for n in 0 ..< g.nodes.len {
+        if item(&self.now, n as u32) == 0 { continue; }
+        let node = *g.nodes.at(n as u32);
+        if node.op.is_param() { continue; }
+        let mut counts = !node.op.has_effect();
+        for a in &node.a { if *a != 0 && is_inside(self, *a) && item(&self.led, *a) == 0 { counts = false; } }
+        if counts {
+            set(&mut self.led, n as u32, 1);
+            continue;
+        }
+        let free = match node.op {
+            .widen | .narrow | .bits | .within(_) | .pack => true;
+            _ => false;
+        }
+        if !free { size = size +| 1; }
+    }
+    return size;
+}
+
+/// The parameters and effects of the loop that somebody behind it reads.
+fn Copier.find_sources(self: &mut Copier, g: &Graph, s: &Skeleton) else Trouble requires s.fits(g) uses allocate {
+    self.sources.clear();
+    self.place.reset(g.nodes.len, 0)?;
+    self.open.clear();
+    for i in 0 ..< s.flow.reached {
+        let b = s.flow.nth(i);
+        if s.holds(self.first, b) { continue; }
+        for n in g.effects_of(b) { for a in &g.nodes.at(*n).a { self.open.append(&[*a])?; } }
+        let block = g.block(b);
+        if block.ways == 2 { self.open.append(&[block.condition])?; }
+        let w = ways(g, b);
+        for k in 0 ..< w.count { for a in g.given_by(w.edges[k]) { self.open.append(&[*a])?; } }
+    }
+    loop bounded 1 << 30 {
+        let n = self.open.pop() else return;
+        if !is_inside(self, n) || item(&self.place, n) != 0 { continue; }
+        set(&mut self.place, n, 1);
+        let node = g.nodes.node(n);
+        if node.op.has_effect() || node.op.is_param() {
+            self.sources.append(&[n])?;
+            continue;
+        }
+        self.open.append(&[node.a[0], node.a[1], node.a[2]])?;
+    } else fail .unsettled;
+}
+
+/// `n` as this copy computes it.
+fn Copier.copied(self: &mut Copier, g: &mut Graph, n: Id) -> Id else Trouble
+    ensures result < g.nodes.len && g.nodes.len >= old(g.nodes.len) && unchanged(g.count) && unchanged(g.arguments)
+    uses allocate
+{
+    if n as usize >= g.nodes.len { fail .malformed; }
+    if !is_inside(self, n) { return n; }
+    self.open.clear();
+    self.open.append(&[n])?;
+    loop bounded 1 << 30
+        invariant n < g.nodes.len && g.nodes.len >= old(g.nodes.len) && g.count == old(g.count) && g.arguments == old(g.arguments)
+    {
+        if self.open.len == 0 {
+            let r = item(&self.now, n);
+            if r == 0 || r as usize >= g.nodes.len { fail .malformed; }
+            return r;
+        }
+        let at = self.open.pop() else fail .malformed;
+        if item(&self.now, at) != 0 { continue; }
+        let node = g.nodes.node(at);
+        if node.op.has_effect() || node.op.is_param() { fail .malformed; }
+        let mut a: [3]Id = [0, 0, 0];
+        let mut waits: Id = 0;
+        for k in 0 ..< 3 {
+            let x = node.a[k];
+            if x == 0 { continue; }
+            a[k] = if is_inside(self, x) { item(&self.now, x) } else { x }
+            if a[k] == 0 { waits = x; }
+        }
+        if waits != 0 {
+            self.open.append(&[at, waits])?;
+            continue;
+        }
+        if !rules.known(&g.nodes, a) { fail .malformed; }
+        let made = rules.make(&mut g.nodes, node.op, node.ty, a, rules.DEEPEST)?;
+        set(&mut self.now, at, made);
+    } else fail .unsettled;
+}
+
+/// What the loop computes gets a block behind it, in which others read it from now on.
+fn Copier.land(self: &mut Copier, g: &mut Graph) else Trouble uses allocate {
+    let count = params(g, self.behind);
+    let new = g.open()?;
+    self.landing = new;
+    let begins = g.arguments;
+    for k in 0 ..< count
+        invariant new < g.count && begins <= g.arguments
+    {
+        let its = param(g, self.behind, k)?;
+        let mine = with_param_like(g, its)?;
+        g.gives(mine)?;
+    }
+    if self.behind as usize >= g.count { fail .malformed; }
+    let e = g.edge_from(begins as u32, self.behind);
+    for i in 0 ..< self.sources.len
+        invariant new < g.count && e.ends <= g.arguments && e.to < g.count
+    {
+        let n = self.sources.items()[i];
+        let mine = with_param_like(g, n)?;
+        self.stands.append(&[Stand(old: n, new: mine)])?;
+    }
+    g.jump(new, e);
+}
+
+/// One more parameter of the block that was opened last, of the type and with the range of `n`.
+fn with_param_like(g: &mut Graph, n: Id) -> Id else Trouble
+    requires g.count > 0
+    ensures result < g.nodes.len && g.nodes.len >= old(g.nodes.len) && unchanged(g.count) && unchanged(g.arguments)
+    uses allocate
+{
+    if n as usize >= g.nodes.len { fail .malformed; }
+    let fact = g.nodes.fact(n);
+    return g.add_param(g.nodes.at(n).ty, fact.least, fact.greatest)?;
+}
+
+/// The next copy begins: what was computed for the last one is not known in it.
+fn Copier.forget(self: &mut Copier, count: usize) else Trouble uses allocate {
+    self.now.reset(count, 0)?;
+}
+
+/// The parameters of the first block are what the last copy gave.
+fn Copier.goes_on(self: &mut Copier, g: &Graph) else Trouble uses allocate {
+    self.forget(self.inside.len)?;
+    for k in 0 ..< params(g, self.first) {
+        let v = self.next.items().get(k) else fail .malformed;
+        set(&mut self.now, param(g, self.first, k)?, *v);
+    }
+}
+
+/// A block with the parameters of the first one of the loop.
+fn Copier.opens_first(self: &mut Copier, g: &mut Graph) -> u32 else Trouble
+    ensures result < g.count
+    uses allocate
+{
+    self.forget(self.inside.len)?;
+    let count = params(g, self.first);
+    let new = g.open()?;
+    for k in 0 ..< count
+        invariant new < g.count
+    {
+        let p = param(g, self.first, k)?;
+        let mine = with_param_like(g, p)?;
+        set(&mut self.now, p, mine);
+    }
+    return new;
+}
+
+/// All blocks of the loop once more, the first one as `head`, whose parameters are known. The way back is left open.
+fn Copier.copy(self: &mut Copier, g: &mut Graph, head: u32) -> Loose else Trouble uses allocate {
+    self.place.reset(g.count + self.blocks.len + 1, 0)?;
+    self.led.reset(self.place.len, 0)?;
+    set(&mut self.place, self.first, head +| 1);
+    set(&mut self.led, self.first, 1);
+    for i in 1 ..< self.blocks.len {
+        let b = self.blocks.items()[i];
+        let new = g.open()?;
+        set(&mut self.place, b, new +| 1);
+        for k in 0 ..< params(g, b)
+            invariant g.count > 0
+        {
+            let p = param(g, b, k)?;
+            let mine = with_param_like(g, p)?;
+            set(&mut self.now, p, mine);
+        }
+    }
+    let mut back = Loose(b: 0, way: 0, found: false);
+    for i in 0 ..< self.blocks.len {
+        let b = self.blocks.items()[i];
+        // No pass comes here where a number has decided the way.
+        if item(&self.led, b) == 0 { continue; }
+        let new = item(&self.place, b);
+        if new == 0 || new as usize > g.count || b as usize >= g.count { fail .malformed; }
+        for k in 0 ..< g.effects_of(b).len { self.copy_effect(g, b, k, new - 1)?; }
+        let way = self.end(g, b, new - 1)?;
+        if way.found { back = way; }
+    }
+    return back;
+}
+
+fn Copier.copy_effect(self: &mut Copier, g: &mut Graph, b: u32, k: usize, new: u32) else Trouble
+    ensures unchanged(g.count)
+    uses allocate
+{
+    if b as usize >= g.count || new as usize >= g.count { fail .malformed; }
+    let at = g.effects_of(b).get(k) else fail .malformed;
+    let n = *at;
+    let node = g.nodes.node(n);
+    let fact = g.nodes.fact(n);
+    let x = self.copied(g, node.a[0])?;
+    let y = self.copied(g, node.a[1])?;
+    let z = self.copied(g, node.a[2])?;
+    let made = g.add_effect(new, Node(op: node.op, ty: node.ty, a: [x, y, z]), fact.least, fact.greatest)?;
+    set(&mut self.now, n, made);
+}
+
+/// The block `new` goes on as `b` does.
+fn Copier.end(self: &mut Copier, g: &mut Graph, b: u32, new: u32) -> Loose else Trouble
+    ensures unchanged(g.count)
+    uses allocate
+{
+    if b as usize >= g.count || new as usize >= g.count { fail .malformed; }
+    let block = *g.block(b);
+    let mut condition: Id = 0;
+    let mut only: usize = 2;
+    if block.ways == 0 { fail .malformed; }
+    if block.ways == 1 { only = 0; } else if b == self.known_block { only = self.known_way; } else {
+        condition = self.copied(g, block.condition)?;
+        if let .some(v) = g.nodes.constant(condition) { only = if v == 0 { 1 } else { 0 } }
+    }
+    if only < 2 {
+        let e = self.edge(g, block.edges[only])?;
+        g.jump(new, e);
+        return Loose(b: new, way: 0, found: block.edges[only].to == self.first);
+    }
+    let x = self.edge(g, block.edges[0])?;
+    let y = self.edge(g, block.edges[1])?;
+    if condition as usize >= g.nodes.len || x.ends as usize > g.arguments { fail .malformed; }
+    g.branch(new, condition, x, y);
+    if block.edges[0].to == self.first { return Loose(b: new, way: 0, found: true); }
+    return Loose(b: new, way: 1, found: block.edges[1].to == self.first);
+}
+
+/// `e` in this copy. A way back leads nowhere yet, and what it gives is kept for the next copy.
+fn Copier.edge(self: &mut Copier, g: &mut Graph, e: Edge) -> Edge else Trouble
+    ensures result.to < g.count && result.ends <= g.arguments && unchanged(g.count) && g.arguments >= old(g.arguments)
+    uses allocate
+{
+    if e.ends as usize > g.arguments { fail .malformed; }
+    let count = e.ends - e.begins;
+    if e.to == self.first {
+        self.next.clear();
+        for k in 0 ..< count
+            invariant g.count == old(g.count) && g.arguments == old(g.arguments)
+        {
+            let its = given(g, e, k as usize)?;
+            let v = self.copied(g, its)?;
+            self.next.append(&[v])?;
+        }
+        if self.landing as usize >= g.count { fail .malformed; }
+        return g.edge_from(g.arguments as u32, self.landing);
+    }
+    let begins = g.arguments;
+    for k in 0 ..< count
+        invariant g.count == old(g.count) && g.arguments >= begins
+    {
+        let its = given(g, e, k as usize)?;
+        let v = self.copied(g, its)?;
+        g.gives(v)?;
+    }
+    let mut to = self.landing;
+    if e.to == self.behind {
+        for i in 0 ..< self.sources.len
+            invariant g.count == old(g.count) && g.arguments >= begins
+        {
+            let v = self.copied(g, self.sources.items()[i])?;
+            g.gives(v)?;
+        }
+        self.give_carries(g, only_params: false)?;
+    } else {
+        let its = item(&self.place, e.to);
+        if its == 0 { fail .malformed; }
+        to = its - 1;
+        set(&mut self.led, e.to, 1);
+    }
+    if to as usize >= g.count { fail .malformed; }
+    return g.edge_from(begins as u32, to);
+}
+
+/// What the carries hold: those that the loop begins with, or those that it leaves in memory.
+fn Copier.give_carries(self: &Copier, g: &mut Graph, only_params: bool) else Trouble
+    ensures unchanged(g.count) && g.arguments >= old(g.arguments)
+    uses allocate
+{
+    for i in 0 ..< self.carries.len
+        invariant g.count == old(g.count) && g.arguments >= old(g.arguments)
+    {
+        let c = self.carries.items()[i].copy();
+        if c.now as usize >= g.nodes.len { fail .malformed; }
+        let gives = if only_params { c.param } else { c.stored }
+        if gives { g.gives(c.now)?; }
+    }
+}
+
+/// The way `l` leads to `to`, with what the next pass begins with where it `gives` that.
+fn Copier.ties(self: &mut Copier, g: &mut Graph, l: Loose, to: u32, gives: bool) else Trouble uses allocate {
+    let begins = g.arguments;
+    if gives {
+        for i in 0 ..< self.next.len
+            invariant g.arguments >= begins
+        {
+            let v = self.next.items()[i];
+            if v as usize >= g.nodes.len { fail .malformed; }
+            g.gives(v)?;
+        }
+        self.give_carries(g, only_params: true)?;
+    }
+    if l.b as usize >= g.count || l.way >= 2 || to as usize >= g.count { fail .malformed; }
+    g.turns(l.b, l.way, g.edge_from(begins as u32, to));
+}
+
+/// Whether only one way leads into the loop.
+pub fn Copier.has_one_way_in(self: &Copier) -> bool { return self.entries.len == 1; }
+
+/// Only one edge leads out of the loop.
+pub fn Copier.has_one_way_out(self: &Copier, g: &Graph, s: &Skeleton) -> bool {
+    let mut count: usize = 0;
+    for b in self.blocks.items() {
+        if *b as usize >= g.count { return false; }
+        let w = ways(g, *b);
+        for k in 0 ..< w.count { if !s.holds(self.first, w.edges[k].to) { count = count +| 1; } }
+    }
+    return count == 1;
+}
+
+/// The value of `n` may differ from pass to pass.
+pub fn Copier.differs(self: &Copier, n: Id) -> bool { return is_inside(self, n); }
+
+/// The only way into the loop leads to `to` from now on, which gets no parameters: what it is given is kept.
+fn Copier.enters_alone(self: &mut Copier, g: &mut Graph, to: u32) else Trouble uses allocate {
+    let only = self.entries.items().get(0) else fail .malformed;
+    let last = *only;
+    if self.entries.len != 1 || last.way >= 2 || last.b as usize >= g.count { fail .malformed; }
+    let e = g.block(last.b).edges[last.way];
+    self.next.clear();
+    if e.ends as usize > g.arguments { fail .malformed; }
+    for k in 0 ..< (e.ends - e.begins) as usize { self.next.append(&[given(g, e, k)?])?; }
+    self.ties(g, last, to, gives: false)?;
+}
+
+/// The ways into the loop lead to `to` from now on, with what they gave.
+fn Copier.enters(self: &Copier, g: &mut Graph, to: u32) else Trouble ensures unchanged(g.count) && unchanged(g.arguments) && unchanged(g.nodes.len) {
+    for i in 0 ..< self.entries.len
+        invariant g.count == old(g.count) && g.arguments == old(g.arguments) && g.nodes.len == old(g.nodes.len)
+    {
+        let l = self.entries.items()[i];
+        if l.b as usize >= g.count || l.way >= 2 || to as usize >= g.count { fail .malformed; }
+        g.leads(l.b, l.way, to);
+    }
+}
+
+/// All `visits` of the loop one after another.
+pub fn Copier.writes_out(self: &mut Copier, g: &mut Graph, visits: u32) else Trouble
+    uses allocate
+{
+    self.known_block = NOWHERE;
+    let mut head = g.open()?;
+    self.enters_alone(g, head)?;
+    self.land(g)?;
+    for _ in 0 ..< visits {
+        self.goes_on(g)?;
+        let back = self.copy(g, head)?;
+        if !back.found { return; }
+        head = g.open()?;
+        self.ties(g, back, head, gives: false)?;
+    }
+    // The count said that this pass does not begin.
+    fail .unsettled;
+}
+
+/// The loop does `factor` passes at once, after `before` single ones; `c` says that this ends as the loop did.
+pub fn Copier.widens(self: &mut Copier, g: &mut Graph, c: Count, before: u32, factor: u32) else Trouble
+    uses allocate
+{
+    self.known_block = c.block;
+    self.known_way = c.stays;
+    let mut head: u32 = 0;
+    if before > 0 {
+        head = g.open()?;
+        self.enters_alone(g, head)?;
+        self.land(g)?;
+        for k in 0 ..< before {
+            self.goes_on(g)?;
+            let back = self.copy(g, head)?;
+            if !back.found { fail .malformed; }
+            if k + 1 < before {
+                head = g.open()?;
+                self.ties(g, back, head, gives: false)?;
+            } else {
+                head = self.opens_first(g)?;
+                self.ties(g, back, head, gives: true)?;
+            }
+        }
+    } else {
+        self.land(g)?;
+        head = self.opens_first(g)?;
+        self.enters(g, head)?;
+    }
+    g.is_done(head);
+    let least = c.from +% c.step *% before as u64;
+    let greatest = c.from +% c.step *% (c.visits -| factor) as u64;
+    let counter = item(&self.now, param(g, self.first, c.param as usize)?);
+    if (counter as usize) < g.nodes.len && least <= greatest { g.nodes.tighten(counter, least, greatest); }
+    let mut at = head;
+    for k in 0 ..< factor {
+        if k + 1 == factor { self.known_block = NOWHERE; }
+        let back = self.copy(g, at)?;
+        if !back.found { fail .malformed; }
+        if k + 1 < factor {
+            at = g.open()?;
+            self.ties(g, back, at, gives: false)?;
+            self.goes_on(g)?;
+        } else { self.ties(g, back, head, gives: true)?; }
+    }
+}
+
+/// The number that `n` is where the parameter `p` is `v`.
+fn told(g: &Nodes, n: Id, p: Id, v: u64, depth: usize in 0 ..= 8) -> optional[u64] decreases depth {
+    if n == p { return .some(v); }
+    let node = g.node(n);
+    if let .constant(k) = node.op { return .some(k); }
+    if depth == 0 { return .none; }
+    let .some(x) = told(g, node.a[0], p, v, depth - 1) else return .none;
+    let most = node.ty.most();
+    match node.op {
+        .widen | .within(_) => return .some(x);
+        .narrow => return .some(x & most);
+        _ => { }
+    }
+    let .some(y) = told(g, node.a[1], p, v, depth - 1) else return .none;
+    let of = g.node(node.a[0]).ty;
+    return match node.op {
+        .add(_) => .some((x +% y) & most);
+        .sub(_) => .some((x -% y) & most);
+        .less(signed) => if signed || of.floats() { .none } else { .some(select(x < y, 1, 0)) }
+        .equal => if of.floats() { .none } else { .some(select(x == y, 1, 0)) }
+        .xor => .some((x ^ y) & most);
+        _ => .none;
+    }
+}
+
+const MOST_VISITS: u32 = 1 << 12;
+
+/// How often the loop runs, where the text says it: a parameter that starts as a number and grows by a number, and a
+/// test in every pass on it alone.
+pub fn Copier.counts(self: &Copier, g: &Graph, s: &Skeleton) -> optional[Count] else Trouble requires s.fits(g) {
+    if self.first as usize >= g.count { return .none; }
+    let mut best: optional[Count] = .none;
+    for k in 0 ..< params(g, self.first) {
+        let p = param(g, self.first, k)?;
+        if g.nodes.at(p).ty != .word && g.nodes.at(p).ty != .long { continue; }
+        let (from, next) = self.grows(g, s, k)?;
+        if next == 0 { continue; }
+        let .some(second) = told(&g.nodes, next, p, from, 8) else continue;
+        let step = (second -% from) & g.nodes.at(p).ty.most();
+        for b in self.blocks.items() {
+            if *b as usize >= g.count { continue; }
+            let block = g.block(*b);
+            if block.ways != 2 { continue; }
+            let x = s.holds(self.first, block.edges[0].to);
+            let y = s.holds(self.first, block.edges[1].to);
+            if x == y || !self.always_passes(g, s, *b)? { continue; }
+            let stays: usize = if x { 0 } else { 1 }
+            let .some(n) = visits(&g.nodes, block.condition, next, p, from, step, stays) else continue;
+            let better = match best {
+                .some(c) => n < c.visits;
+                .none => true;
+            }
+            if better { best = .some(Count(visits: n, param: k as u32, from, step, block: *b, stays)); }
+        }
+    }
+    return best;
+}
+
+/// The number that the parameter at place `k` starts as and what it is in the next pass, or 0 where it starts as none.
+fn Copier.grows(self: &Copier, g: &Graph, s: &Skeleton, k: usize) -> (from: u64, next: Id) else Trouble
+    requires s.fits(g)
+{
+    let mut from: optional[u64] = .none;
+    let mut next: Id = 0;
+    for i in 0 ..< s.flow.reached {
+        let b = s.flow.nth(i);
+        let w = ways(g, b);
+        for way in 0 ..< w.count {
+            let e = w.edges[way];
+            if e.to != self.first { continue; }
+            let v = given(g, e, k)?;
+            if s.holds(self.first, b) {
+                next = v;
+                continue;
+            }
+            let its = g.nodes.constant(v);
+            if its.is_none() || from.is_some() && from != its { return from: 0, next: 0; }
+            from = its;
+        }
+    }
+    let .some(x) = from else return from: 0, next: 0;
+    return from: x, next;
+}
+
+/// Every pass comes to the end of `b`.
+pub fn Copier.always_passes(self: &Copier, g: &Graph, s: &Skeleton, b: u32) -> bool else Trouble requires s.fits(g) {
+    for i in 0 ..< self.blocks.len {
+        let at = self.blocks.items()[i];
+        if at as usize >= g.count { fail .malformed; }
+        let w = ways(g, at);
+        for k in 0 ..< w.count { if w.edges[k].to == self.first { return (b as usize) < g.count && s.is_above(g, b, at)?; } }
+    }
+    return false;
+}
+
+/// In which pass the condition first ends the loop, counted from 1, where `p` is `step` more in each pass.
+fn visits(g: &Nodes, condition: Id, next: Id, p: Id, from: u64, step: u64, stays: usize) -> optional[u32] {
+    let most = g.node(p).ty.most();
+    let mut v = from;
+    for k in 0 ..< MOST_VISITS {
+        let .some(c) = told(g, condition, p, v, 8) else return .none;
+        let way: usize = if c != 0 { 0 } else { 1 }
+        if way != stays { return .some(k + 1); }
+        let .some(then) = told(g, next, p, v, 8) else return .none;
+        v = (v +% step) & most;
+        if then != v { return .none; }
+    }
+    return .none;
+}
+
+/// Whether each pass begins with the test that ends the loop, and does nothing before it.
+pub fn Copier.tests_first(self: &Copier, g: &Graph, s: &Skeleton) -> bool {
+    if self.first as usize >= g.count || g.effects_of(self.first).len != 0 { return false; }
+    let block = g.block(self.first);
+    if block.ways != 2 || block.edges[0].to == self.first || block.edges[1].to == self.first { return false; }
+    if s.holds(self.first, block.edges[0].to) == s.holds(self.first, block.edges[1].to) { return false; }
+    for b in self.blocks.items() {
+        if *b as usize >= g.count { return false; }
+        let its = g.block(*b);
+        // A loop that ends with a test as well stays as it is.
+        for k in 0 ..< its.ways { if its.edges[k].to == self.first && its.ways == 2 { return false; } }
+    }
+    return true;
+}
+
+/// The test goes behind the pass: once in front of the loop, and then before each next pass.
+pub fn Copier.turns_round(self: &mut Copier, g: &mut Graph, s: &Skeleton) else Trouble
+    requires s.fits(g)
+    uses allocate
+{
+    self.known_block = NOWHERE;
+    if self.first as usize >= g.count { fail .malformed; }
+    let block = *g.block(self.first);
+    let stays: usize = if s.holds(self.first, block.edges[0].to) { 0 } else { 1 }
+    self.land(g)?;
+    let front = self.opens_first(g)?;
+    self.enters(g, front)?;
+    self.next.clear();
+    for k in 0 ..< params(g, self.first) { self.next.append(&[item(&self.now, param(g, self.first, k)?)])?; }
+    // The loop itself: first a block with the parameters, then what stood behind the test.
+    let begins_after = self.test(g, front, stays)?;
+    let head = self.opens_first(g)?;
+    self.is_less(g, block.condition, stays);
+    self.ties(g, begins_after, head, gives: true)?;
+    self.known_block = self.first;
+    self.known_way = stays;
+    let back = self.copy(g, head)?;
+    self.known_block = NOWHERE;
+    if !back.found { fail .malformed; }
+    let last = g.open()?;
+    self.ties(g, back, last, gives: false)?;
+    self.goes_on(g)?;
+    let again = self.test(g, last, stays)?;
+    self.ties(g, again, head, gives: true)?;
+}
+
+/// Behind the test `condition` a counter is less than the number that it was compared with.
+fn Copier.is_less(self: &Copier, g: &mut Graph, condition: Id, stays: usize) {
+    let node = g.nodes.node(condition);
+    if node.op != .less(signed: false) || stays != 0 { return; }
+    let .some(k) = g.nodes.number_at(node.a[1]) else return;
+    let mut x = node.a[0];
+    // A counter that fits in a word is the same number there.
+    if (x as usize) < g.nodes.len && g.nodes.node(x).op == .narrow && g.nodes.node(x).ty == .word {
+        let whole = g.nodes.node(x).a[0];
+        if (whole as usize) < g.nodes.len && g.nodes.fact(whole).greatest <= 0xFFFF_FFFF { x = whole; }
+    }
+    let p = item(&self.now, x);
+    if k > 0 && g.nodes.node(x).op.is_param() && p != 0 && (p as usize) < g.nodes.len {
+        let least = g.nodes.fact(p).least;
+        if least <= k - 1 { g.nodes.tighten(p, least, k - 1); }
+    }
+}
+
+/// The block `at` tests as the first block of the loop does. The way that stays is left open.
+fn Copier.test(self: &mut Copier, g: &mut Graph, at: u32, stays: usize) -> Loose else Trouble uses allocate {
+    if self.first as usize >= g.count || at as usize >= g.count || stays >= 2 { fail .malformed; }
+    let block = *g.block(self.first);
+    let condition = self.copied(g, block.condition)?;
+    let leaves = self.edge(g, block.edges[1 - stays])?;
+    if self.landing as usize >= g.count || condition as usize >= g.nodes.len || leaves.ends as usize > g.arguments { fail .malformed; }
+    let on = g.edge_from(g.arguments as u32, self.landing);
+    if stays == 0 { g.branch(at, condition, on, leaves); } else { g.branch(at, condition, leaves, on); }
+    return Loose(b: at, way: stays, found: true);
+}
+
+/// So many values may a loop keep in registers while it runs, those from memory among them.
+const MOST_LIFTED: usize = 110;
+
+/// How many values the loop reads that were computed before it, and those that it begins with.
+fn Copier.burden(self: &mut Copier, g: &Graph) -> usize else Trouble uses allocate {
+    self.wants(g)?;
+    self.led.reset(g.nodes.len, 0)?;
+    let mut count = params(g, self.first);
+    for n in 0 ..< g.nodes.len {
+        if item(&self.now, n as u32) == 0 { continue; }
+        for a in &g.nodes.at(n as u32).a {
+            if *a == 0 || is_inside(self, *a) || item(&self.led, *a) != 0 { continue; }
+            set(&mut self.led, *a, 1);
+            let stays = match g.nodes.node(*a).op {
+                .constant(_) | .argument(_) | .object(_) | .frame(_) => false;
+                _ => true;
+            }
+            if stays { count = count +| 1; }
+        }
+    }
+    return count;
+}
+
+/// Finds what the loop, which is one block, need not ask memory for in every pass: loads of a place that nobody writes
+/// while it runs, and places of their own that it reads and writes again and again.
+pub fn Copier.finds_lifts(self: &mut Copier, g: &Graph, still: &[]u32) -> bool else Trouble uses allocate {
+    self.lifts.clear();
+    self.carries.clear();
+    if self.blocks.len != 1 || self.first as usize >= g.count { return false; }
+    self.judged.clear();
+    let mut fronts = self.burden(g)?;
+    let effects = g.effects_of(self.first);
+    let mut orders = false;
+    for n in effects { if known.deed_of(g.nodes.at(*n).op) == .orders { orders = true; } }
+    for n in effects {
+        let node = *g.nodes.at(*n);
+        let mut space: Space = .private;
+        let mut region: u32 = 0;
+        let mut stores = false;
+        match known.deed_of(node.op) {
+            .load(space: x, region: r) => { space = x; region = r; }
+            .store(space: x, region: r) => { space = x; region = r; stores = true; }
+            .looks(space: x, region: r) => {
+                let all = !is_inside(self, node.a[0]) && !is_inside(self, node.a[1]) && !is_inside(self, node.a[2]);
+                if all && known.is_still(still, r) && x != .private && fronts +| self.carries.len < MOST_LIFTED {
+                    self.lifts.append(&[Lift(effect: *n, carry: 0, front: true, new: 0)])?;
+                    fronts = fronts +| 1;
+                }
+                continue;
+            }
+            _ => { continue; }
+        }
+        if is_inside(self, node.a[0]) { continue; }
+        let quiet = !orders || space == .private;
+        if self.lies_still(g, space, region, still) {
+            if !stores && (quiet || known.is_still(still, region)) && fronts +| self.carries.len < MOST_LIFTED {
+                self.lifts.append(&[Lift(effect: *n, carry: 0, front: true, new: 0)])?;
+                fronts = fronts +| 1;
+            }
+            continue;
+        }
+        if !quiet || !self.keeps_apart(g, space, region, MOST_LIFTED -| fronts -| self.carries.len)? { continue; }
+        let ty = if stores { type_of(g, node.a[1]) } else { node.ty }
+        let mut k = self.carries.len;
+        for j, c in self.carries.items() { if c.address == node.a[0] && c.space == space && c.region == region { k = j; } }
+        if k == self.carries.len { self.carries.append(&[Carry(address: node.a[0], ty, space, region, now: 0, param: !stores, stored: false)])?; }
+        if k >= self.carries.len || k >= 1 << 30 { fail .malformed; }
+        if stores { self.carries.items_mut()[k].stored = true; }
+        self.lifts.append(&[Lift(effect: *n, carry: k as u32, front: false, new: 0)])?;
+    }
+    return self.lifts.len > 0;
+}
+
+fn type_of(g: &Graph, n: Id) -> Type { return g.nodes.node(n).ty; }
+
+/// The loop writes nothing in this region.
+fn Copier.lies_still(self: &Copier, g: &Graph, space: Space, region: u32, still: &[]u32) -> bool {
+    if known.is_still(still, region) { return true; }
+    if self.first as usize >= g.count { return false; }
+    for n in g.effects_of(self.first) { if known.deed_of(g.nodes.at(*n).op) == .store(space, region) { return false; } }
+    return true;
+}
+
+/// Whether the places of this region can stand in registers while the loop runs: they are the same in every pass, any
+/// two of them are one or apart, and there is room for all.
+fn Copier.keeps_apart(self: &mut Copier, g: &Graph, space: Space, region: u32, room: usize) -> bool else Trouble uses allocate {
+    for j in self.judged.items() { if j.space == space && j.region == region { return j.kept; } }
+    self.spots.clear();
+    let kept = self.spreads(g, space, region, room)?;
+    self.judged.append(&[Judged(space, region, kept)])?;
+    return kept;
+}
+
+fn Copier.spreads(self: &mut Copier, g: &Graph, space: Space, region: u32, room: usize) -> bool else Trouble uses allocate {
+    if self.first as usize >= g.count { return false; }
+    for n in g.effects_of(self.first) {
+        let node = *g.nodes.at(*n);
+        let deed = known.deed_of(node.op);
+        let stores = deed == .store(space, region);
+        if deed == .looks(space, region) { return false; }
+        if !stores && deed != .load(space, region) { continue; }
+        if is_inside(self, node.a[0]) || node.a[0] as usize >= g.nodes.len { return false; }
+        let ty = if stores { type_of(g, node.a[1]) } else { node.ty }
+        let mut had = false;
+        for x in self.spots.items() {
+            if x.address != node.a[0] { continue; }
+            if x.ty != ty { return false; }
+            had = true;
+        }
+        if had { continue; }
+        let .some(sum) = sums.apart(&g.nodes, node.a[0], space != .global) else return false;
+        for x in self.spots.items() { if !known.are_apart(&x.sum, known.bytes_of(x.ty), &sum, known.bytes_of(ty)) { return false; } }
+        if self.spots.len >= room { return false; }
+        self.spots.append(&[Spot(address: node.a[0], ty, sum)])?;
+    }
+    return true;
+}
+
+/// The loop once more, with what `finds_lifts` found in registers: loaded in front of it, and stored behind it.
+pub fn Copier.keeps_lifts(self: &mut Copier, g: &mut Graph) else Trouble uses allocate {
+    self.known_block = NOWHERE;
+    let front = g.open()?;
+    self.enters_alone(g, front)?;
+    self.goes_on(g)?;
+    if front as usize >= g.count { fail .malformed; }
+    for i in 0 ..< self.lifts.len
+        invariant front < g.count
+    {
+        let l = self.lift_at(i)?;
+        if !l.front { continue; }
+        let node = g.nodes.node(l.effect);
+        let new = self.load_in(g, front, node, l.effect)?;
+        if i < self.lifts.len { self.lifts.items_mut()[i].new = new; }
+    }
+    for i in 0 ..< self.carries.len
+        invariant front < g.count
+    {
+        let c = self.carry_at(i)?;
+        if !c.param { continue; }
+        let new = self.load_in(g, front, Node(op: .load(space: c.space, region: c.region), ty: c.ty, a: [c.address, 0, 0]), 0)?;
+        if i < self.carries.len { self.carries.items_mut()[i].now = new; }
+    }
+    self.land(g)?;
+    self.stores_carries(g)?;
+    let mut starts = List.create::[Id](32)?;
+    defer starts.free();
+    for v in self.next.items() { starts.append(&[*v])?; }
+    for c in self.carries.items() { if c.param { starts.append(&[c.now])?; } }
+    let head = self.opens_first(g)?;
+    for i in 0 ..< self.carries.len
+        invariant head < g.count
+    {
+        let c = self.carry_at(i)?;
+        if !c.param { continue; }
+        let mine = g.add_param(c.ty, 0, c.ty.most())?;
+        if i < self.carries.len { self.carries.items_mut()[i].now = mine; }
+    }
+    let into = give_all(g, starts.items(), head)?;
+    if front as usize >= g.count { fail .malformed; }
+    g.jump(front, into);
+    for i in 0 ..< self.lifts.len {
+        let its = self.lift_at(i)?;
+        if its.front { set(&mut self.now, its.effect, its.new); }
+    }
+    if self.first as usize >= g.count { fail .malformed; }
+    if g.block(self.first).done { g.is_done(head); }
+    for k in 0 ..< g.effects_of(self.first).len { self.lifted_effect(g, k, head)?; }
+    let back = self.end(g, self.first, head)?;
+    if !back.found { fail .malformed; }
+    self.ties(g, back, head, gives: true)?;
+}
+
+/// The edge to `to` that gives all of `values`.
+fn give_all(g: &mut Graph, values: &[]Id, to: u32) -> Edge else Trouble
+    ensures result.to < g.count && result.ends <= g.arguments && unchanged(g.count)
+    uses allocate
+{
+    let begins = g.arguments;
+    for v in values
+        invariant g.count == old(g.count) && g.arguments >= begins
+    {
+        if *v as usize >= g.nodes.len { fail .malformed; }
+        g.gives(*v)?;
+    }
+    if to as usize >= g.count { fail .malformed; }
+    return g.edge_from(begins as u32, to);
+}
+
+fn Copier.lift_at(self: &Copier, i: usize) -> Lift else Trouble {
+    let its = self.lifts.items().get(i) else fail .malformed;
+    return its.copy();
+}
+
+fn Copier.carry_at(self: &Copier, i: usize) -> Carry else Trouble {
+    let its = self.carries.items().get(i) else fail .malformed;
+    return its.copy();
+}
+
+/// The load `node` once more at the end of `b`; it has the range of `was`.
+fn Copier.load_in(self: &Copier, g: &mut Graph, b: u32, node: Node, was: Id) -> Id else Trouble
+    ensures unchanged(g.count) && result < g.nodes.len
+    uses allocate
+{
+    if b as usize >= g.count || node.a[0] as usize >= g.nodes.len || is_inside(self, node.a[0]) { fail .malformed; }
+    let mut its: Node = Node(op: node.op, ty: node.ty, a: [node.a[0], 0, 0]);
+    if let .looks(_) = known.deed_of(node.op) { its = node; }
+    if its.a[1] as usize >= g.nodes.len || its.a[2] as usize >= g.nodes.len || is_inside(self, its.a[1]) || is_inside(self, its.a[2]) { fail .malformed; }
+    let fact = if was == 0 || was as usize >= g.nodes.len { gir.Fact(least: 0, greatest: node.ty.most(), zeros: 0, total: true) } else { g.nodes.fact(was) }
+    return g.add_effect(b, its, fact.least, fact.greatest)?;
+}
+
+/// Behind the loop each carry that it wrote goes to its place in memory.
+fn Copier.stores_carries(self: &mut Copier, g: &mut Graph) else Trouble uses allocate {
+    let at = self.landing;
+    if at as usize >= g.count || at as usize + 1 != g.count { fail .malformed; }
+    for i in 0 ..< self.carries.len
+        invariant at < g.count
+    {
+        let c = self.carry_at(i)?;
+        if !c.stored { continue; }
+        let mine = g.add_param(c.ty, 0, c.ty.most())?;
+        if c.address as usize >= g.nodes.len || mine as usize >= g.nodes.len { fail .malformed; }
+        let _ = g.add_effect(at, Node(op: .store(space: c.space, region: c.region), ty: .nothing, a: [c.address, mine, 0]), 0, 0)?;
+    }
+}
+
+/// The effect `k` of the loop in its new block, unless it stands in front or in a register.
+fn Copier.lifted_effect(self: &mut Copier, g: &mut Graph, k: usize, new: u32) else Trouble
+    ensures unchanged(g.count)
+    uses allocate
+{
+    if self.first as usize >= g.count { fail .malformed; }
+    let at = g.effects_of(self.first).get(k) else fail .malformed;
+    let n = *at;
+    for i in 0 ..< self.lifts.len {
+        let its = self.lift_at(i)?;
+        if its.effect != n { continue; }
+        if its.front { return; }
+        let c = its.carry as usize;
+        if c >= self.carries.len { fail .malformed; }
+        let node = g.nodes.node(n);
+        if known.deed_of(node.op) == .store(space: self.carries.items()[c].space, region: self.carries.items()[c].region) {
+            let v = self.copied(g, node.a[1])?;
+            if c < self.carries.len { self.carries.items_mut()[c].now = v; }
+        } else { set(&mut self.now, n, self.carries.items()[c].now); }
+        return;
+    }
+    self.copy_effect(g, self.first, k, new)?;
+}
+
+/// One pass of the loop as the block `to`, which goes on with itself.
+pub fn Copier.repeats(self: &mut Copier, g: &mut Graph) -> u32 else Trouble uses allocate {
+    let to = self.opens_first(g)?;
+    let back = self.copy(g, to)?;
+    if !back.found { fail .malformed; }
+    self.ties(g, back, to, gives: true)?;
+    return to;
+}
+
+/// The only way into the loop leads to `to`, `next` is what it gives, and what others read of the loop gets its place.
+pub fn Copier.begins_at(self: &mut Copier, g: &mut Graph, to: u32) else Trouble uses allocate {
+    self.enters_alone(g, to)?;
+    self.land(g)?;
+}
+
+pub fn Copier.starts_over(self: &mut Copier) else Trouble uses allocate {
+    let size = self.inside.len;
+    self.forget(size)?;
+}
+
+/// From now on `n` is `new`.
+pub fn Copier.is_now(self: &mut Copier, n: Id, new: Id) { set(&mut self.now, n, new); }
+
+pub fn Copier.what_is(self: &mut Copier, g: &mut Graph, n: Id) -> Id else Trouble uses allocate { return self.copied(g, n)?; }
+
+/// The edge out of the loop with what is known now.
+pub fn Copier.leaves_by(self: &mut Copier, g: &mut Graph, e: Edge) -> Edge else Trouble uses allocate { return self.edge(g, e)?; }

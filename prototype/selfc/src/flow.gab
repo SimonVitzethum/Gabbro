@@ -1,0 +1,183 @@
+// The ways through a graph: which blocks can be reached, in an order in which each stands behind one that leads to it,
+// and which edges lead to a block.
+
+use gir.Edge, gir.Graph, gir.Trouble, rows.Row, std.list.List;
+
+/// The edges that can be taken from a block. A condition that is a number takes one of its two ways.
+pub record Ways {
+    pub count: usize in 0 ..= 2;
+    pub edges: [2]Edge;
+}
+
+pub fn ways(g: &Graph, b: u32) -> Ways
+    requires b < g.count
+    ensures result.count > 0 ==> result.edges[0].to < g.count
+    ensures result.count > 1 ==> result.edges[1].to < g.count
+    ensures result.count > 0 ==> result.edges[0].ends <= g.arguments
+    ensures result.count > 1 ==> result.edges[1].ends <= g.arguments
+{
+    let block = g.block(b);
+    if block.ways == 2 {
+        if let .some(k) = g.nodes.constant(block.condition) {
+            let taken = if k == 0 { block.edges[1] } else { block.edges[0] }
+            return Ways(count: 1, edges: [taken, taken]);
+        }
+    }
+    return Ways(count: block.ways, edges: block.edges);
+}
+
+/// An edge that leads to a block, and the one before it to the same block, counted from 1; 0 is none.
+pub record Into {
+    pub from_block: u32;
+    pub edge: Edge;
+    pub before: u32;
+}
+
+pub record Flow {
+    pub blocks: usize;
+    pub arguments: usize;
+    order: List[u32];
+    into: List[Into];
+    last: Row;
+    /// Of each block how many of its ways were gone.
+    gone: Row;
+    open: List[u32];
+    invariant blocks <= 1 << 30;
+    invariant last.len == blocks;
+    invariant into.len <= 1 << 31;
+    invariant forall i in 0 ..< order.len: order.items()[i] < blocks;
+    invariant forall i in 0 ..< into.len: into.items()[i].before <= i;
+    invariant forall i in 0 ..< into.len: into.items()[i].from_block < blocks;
+    invariant forall i in 0 ..< into.len: into.items()[i].edge.ends <= arguments;
+    invariant forall i in 0 ..< blocks: last.items()[i] <= into.len;
+}
+
+pub fn Flow.create() -> Flow else OutOfMemory uses allocate {
+    let order = List.create::[u32](64)?;
+    defer else order.free();
+    let into = List.create::[Into](64)?;
+    defer else into.free();
+    let last = Row.create()?;
+    defer else last.free();
+    let gone = Row.create()?;
+    defer else gone.free();
+    let open = List.create::[u32](64)?;
+    return Flow(blocks: 0, arguments: 0, order, into, last, gone, open);
+}
+
+@ends pub fn Flow.free(self: Flow) {
+    self.order.free();
+    self.into.free();
+    self.last.free();
+    self.gone.free();
+    self.open.free();
+}
+
+/// It was made of a graph with so many blocks and arguments.
+pub fn Flow.fits(self: &Flow, g: &Graph) -> bool { return self.blocks == g.count && self.arguments == g.arguments; }
+
+/// How many edges lead to blocks that can be reached.
+@field pub fn Flow.edges(self: &Flow) -> usize ensures result == self.into.len { return self.into.len; }
+
+/// The blocks that can be reached, the first one first.
+pub fn Flow.blocks_in_order(self: &Flow) -> &[]u32 from self
+    ensures forall i in 0 ..< result.len: result[i] < self.blocks
+{
+    return self.order.items();
+}
+
+/// How many blocks can be reached.
+@field pub fn Flow.reached(self: &Flow) -> usize ensures result == self.order.len { return self.order.len; }
+
+/// The block at place `k` of the order.
+pub fn Flow.nth(self: &Flow, k: usize) -> u32
+    requires k < self.reached
+    ensures result < self.blocks
+{
+    return self.order.items()[k];
+}
+
+/// The function begins with `b`, or an edge leads there.
+pub fn Flow.is_reached(self: &Flow, b: u32) -> bool { return b == 0 || (b as usize) < self.last.len && self.last.items()[b] != 0; }
+
+/// The last edge to `b`, for `edge_to`; 0 if there is none.
+pub fn Flow.last_to(self: &Flow, b: u32) -> u32
+    requires b < self.blocks
+    ensures result <= self.edges
+{
+    return self.last.items()[b];
+}
+
+pub fn Flow.edge_to(self: &Flow, k: u32) -> &Into from self
+    requires k > 0 && k <= self.edges
+    ensures result.before < k && result.from_block < self.blocks && result.edge.ends <= self.arguments
+{
+    return &self.into.items()[k - 1];
+}
+
+/// The flow of `g`.
+pub fn Flow.follow(self: &mut Flow, g: &Graph) else Trouble
+    ensures self.fits(g)
+    uses allocate
+{
+    self.into.clear();
+    self.order.clear();
+    self.blocks = 0;
+    self.last.reset(g.count, 0)?;
+    self.blocks = g.count;
+    self.arguments = g.arguments;
+    self.put_in_order(g)?;
+    for i in 0 ..< self.order.len
+        invariant self.fits(g)
+    {
+        let b = self.order.items()[i];
+        let w = ways(g, b);
+        for k in 0 ..< w.count
+            invariant self.fits(g)
+        {
+            let edge = w.edges[k];
+            let n = self.into.len;
+            if n >= 1 << 31 { fail .malformed; }
+            self.into.append(&[Into(from_block: b, edge, before: self.last.items()[edge.to])])?;
+            self.last.items_mut()[edge.to] = n as u32 + 1;
+        }
+    }
+}
+
+fn Flow.put_in_order(self: &mut Flow, g: &Graph) else Trouble
+    requires self.fits(g)
+    ensures self.fits(g)
+    uses allocate
+{
+    if g.count == 0 { fail .malformed; }
+    // How many ways of a block are gone, and one more once it is open.
+    self.gone.reset(g.count, 0)?;
+    self.open.clear();
+    self.open.append(&[0])?;
+    self.gone.items_mut()[0] = 1;
+    loop bounded 4 * g.count
+        invariant self.fits(g)
+        invariant forall i in 0 ..< self.open.len: self.open.items()[i] < self.blocks
+        invariant self.gone.len == self.blocks
+    {
+        let b = self.open.pop() else break;
+        let w = ways(g, b);
+        let gone = self.gone.items()[b] as usize;
+        if gone == 0 || gone > w.count {
+            self.order.append(&[b])?;
+            continue;
+        }
+        self.open.append(&[b])?;
+        self.gone.items_mut()[b] = gone as u32 + 1;
+        // The second way first, so that the first one stands behind its branch.
+        let to = w.edges[w.count - gone].to;
+        if self.gone.items()[to] == 0 {
+            self.gone.items_mut()[to] = 1;
+            self.open.append(&[to])?;
+        }
+    } else fail .unsettled;
+    let n = self.order.len;
+    for k in 0 ..< n / 2
+        invariant self.fits(g) && self.order.len == n
+    { self.order.items_mut().swap(k, n - 1 - k); }
+}

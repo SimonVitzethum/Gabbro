@@ -807,6 +807,7 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
         scopes: vec![HashMap::new()],
         pending: vec![HashMap::new()],
         dests: vec![],
+        zeroed: false,
         pending_ok: std::collections::HashSet::new(),
         const_ok: std::collections::HashSet::new(),
         defers: vec![],
@@ -1035,6 +1036,12 @@ pub fn emit_fn(cx: &mut Cx, info: &FnInfo) -> R<(String, u64)> {
             let _ = t;
         }
         f.emit(format!("store i8 0, ptr {}", f.failed_slot.clone().unwrap()));
+    }
+    if let Some(asm) = super::own::body(&mut f, &decl.name, &param_places)? {
+        emit_ret(&mut f);
+        f.emit("}".to_string());
+        f.finish();
+        return Ok((asm + &f.lines.join("\n"), f.frame_bytes));
     }
     let body = decl.body.clone();
     if let Some(b) = &body {

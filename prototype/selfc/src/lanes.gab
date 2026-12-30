@@ -1,0 +1,197 @@
+// Which values differ between the lanes of a subgroup.
+
+use flow.ways, gir.Edge, gir.Graph, gir.Id, gir.Node, gir.Trouble, rows.Row, skeleton.Skeleton;
+use std.list.List;
+
+pub record Lanes {
+    /// 1 for each node whose value may differ.
+    marks: Row;
+    /// The walk that saw a block last.
+    seen: Row;
+    /// 1 for the first block of each loop that lanes leave at different passes.
+    left: Row;
+    open: List[u32];
+    walks: u32;
+    more: bool;
+}
+
+pub fn Lanes.create() -> Lanes else OutOfMemory uses allocate {
+    let marks = Row.create()?;
+    defer else marks.free();
+    let seen = Row.create()?;
+    defer else seen.free();
+    let left = Row.create()?;
+    defer else left.free();
+    let open = List.create::[u32](64)?;
+    return Lanes(marks, seen, left, open, walks: 0, more: false);
+}
+
+@ends pub fn Lanes.free(self: Lanes) {
+    self.marks.free();
+    self.seen.free();
+    self.left.free();
+    self.open.free();
+}
+
+pub fn Lanes.differ(self: &Lanes, n: Id) -> bool { return (n as usize) < self.marks.len && self.marks.items()[n] != 0; }
+
+/// The tables have a place for each node and each block.
+fn fits(self: &Lanes, g: &Graph) -> bool {
+    return self.marks.len == g.nodes.len && self.seen.len == g.count && self.left.len == g.count;
+}
+
+fn mark(self: &mut Lanes, g: &Graph, n: Id)
+    requires fits(self, g) && n < g.nodes.len
+    ensures fits(self, g) && unchanged(self.open.len)
+{
+    if self.marks.items()[n] != 0 { return; }
+    self.marks.items_mut()[n] = 1;
+    self.more = true;
+}
+
+/// Finds what differs in `g`. `still` has 1 for each region that nobody writes while the kernel runs.
+pub fn find(g: &Graph, s: &Skeleton, still: &[]u32, room: &mut Lanes) else Trouble
+    requires s.fits(g)
+    uses allocate
+{
+    room.marks.reset(g.nodes.len, 0)?;
+    room.seen.reset(g.count, 0)?;
+    room.left.reset(g.count, 0)?;
+    room.walks = 0;
+    for n in 0 ..< g.nodes.len
+        invariant fits(room, g)
+    { if begins(g.nodes.at(n as u32), still) { mark(room, g, n as u32); } }
+    loop bounded g.nodes.len + g.count + 2
+        invariant fits(room, g)
+    {
+        room.more = false;
+        spread(g, room);
+        for k in 0 ..< s.flow.reached
+            invariant fits(room, g)
+        {
+            let b = s.flow.nth(k);
+            let block = g.block(b);
+            if block.ways == 2 && room.marks.items()[block.condition] != 0 { part(g, s, room, b)?; }
+        }
+        for k in 0 ..< s.flow.reached
+            invariant fits(room, g)
+        { pass_on(g, s, room, s.flow.nth(k))?; }
+        if !room.more { return; }
+    } else fail .unsettled;
+}
+
+/// It differs by itself.
+fn begins(node: &Node, still: &[]u32) -> bool {
+    return match node.op {
+        .lane(number: .place, axis: _) | .lane(number: .in_subgroup, axis: _) | .lane(number: .lower, axis: _) => true;
+        .load(space: .private, region: _) | .load_where(space: .private, region: _) => true;
+        .load(space: _, region) | .load_where(space: _, region) => (region as usize) >= still.len || still[region] == 0;
+        .atomic_load(_) | .atomic(_) | .compare_exchange(_) | .same => true;
+        _ => false;
+    }
+}
+
+/// What is computed of something that differs.
+fn spread(g: &Graph, room: &mut Lanes)
+    requires fits(room, g)
+    ensures fits(room, g)
+{
+    for k in 0 ..< g.nodes.len
+        invariant fits(room, g)
+    {
+        let n = k as u32;
+        let node = g.nodes.at(n);
+        let marks = room.marks.items();
+        let any = marks[node.a[0]] != 0 || marks[node.a[1]] != 0 || marks[node.a[2]] != 0;
+        let turns = match node.op {
+            .ballot => false;
+            .shuffle => marks[node.a[1]] != 0;
+            _ => any;
+        }
+        if turns { mark(room, g, n); }
+    }
+}
+
+/// The lanes part at the end of `b`: what is joined before they meet, and what the loops that some of them leave keep.
+fn part(g: &Graph, s: &Skeleton, room: &mut Lanes, b: u32) else Trouble
+    requires s.fits(g) && fits(room, g) && b < g.count
+    ensures fits(room, g)
+    uses allocate
+{
+    room.walks = room.walks +% 1;
+    let walk = room.walks;
+    let end = s.join.at(b);
+    room.open.clear();
+    open_next(g, room, b)?;
+    loop bounded 2 * g.count + 3
+        invariant fits(room, g) && (forall i in 0 ..< room.open.len: room.open.items()[i] < g.count)
+    {
+        let q = room.open.pop() else break;
+        if room.seen.items()[q] == walk { continue; }
+        room.seen.items_mut()[q] = walk;
+        let last = s.flow.last_to(q);
+        if last != 0 && s.flow.edge_to(last).before != 0 { mark_params(g, room, q); }
+        if q != end { open_next(g, room, q)?; }
+    } else fail .unsettled;
+    let mut at = s.head.at(b);
+    loop bounded g.count + 2
+        invariant fits(room, g) && at < g.count + 2
+    {
+        if at >= s.blocks { return; }
+        if end >= s.blocks || !s.is_within(g, at, end)? {
+            mark_params(g, room, at);
+            room.left.items_mut()[at] = 1;
+        }
+        at = s.outer.at(at);
+    } else fail .unsettled;
+}
+
+fn open_next(g: &Graph, room: &mut Lanes, b: u32) else Trouble
+    requires fits(room, g) && b < g.count && (forall i in 0 ..< room.open.len: room.open.items()[i] < g.count)
+    ensures fits(room, g)
+    ensures forall i in 0 ..< room.open.len: room.open.items()[i] < g.count
+    uses allocate
+{
+    let w = ways(g, b);
+    if w.count > 0 { room.open.append(&[w.edges[0].to])?; }
+    if w.count > 1 { room.open.append(&[w.edges[1].to])?; }
+}
+
+fn mark_params(g: &Graph, room: &mut Lanes, b: u32)
+    requires fits(room, g) && b < g.count
+    ensures fits(room, g) && unchanged(room.open)
+{
+    for p in g.params_of(b)
+        invariant fits(room, g)
+    { mark(room, g, *p); }
+}
+
+/// What an effect gave in one pass is another value for a lane that left at another pass; and a parameter differs where
+/// what is given to it does.
+fn pass_on(g: &Graph, s: &Skeleton, room: &mut Lanes, b: u32) else Trouble
+    requires s.fits(g) && fits(room, g) && b < g.count
+    ensures fits(room, g)
+{
+    let mut at = s.head.at(b);
+    loop bounded g.count + 2
+        invariant fits(room, g) && at < g.count + 2
+    {
+        if at >= s.blocks { break; }
+        if room.left.items()[at] != 0 {
+            for n in g.effects_of(b)
+                invariant fits(room, g)
+            { mark(room, g, *n); }
+        }
+        at = s.outer.at(at);
+    } else fail .unsettled;
+    let block = g.block(b);
+    for way in 0 ..< block.ways
+        invariant fits(room, g)
+    {
+        let e = block.edges[way];
+        let params = g.params_of(e.to);
+        for k, a in g.given_by(e)
+            invariant fits(room, g)
+        { if k < params.len && room.marks.items()[*a] != 0 { mark(room, g, params[k]); } }
+    }
+}

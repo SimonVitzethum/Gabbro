@@ -1,0 +1,289 @@
+// Integers of two words, and sums that make a product on their way.
+
+use chosen, chosen.Chosen, code, code.Code, code.Operand, code.Value, code.ZERO, gir.Graph, gir.Id, gir.Node, gir.Trouble, basic;
+
+/// Two factors of one word each, whose product has two words, or one.
+pub union Factors {
+    none;
+    both(a: Id, b: Id, signed: bool);
+    by(a: Id, times: u32, signed: bool);
+}
+
+/// The word that `n` is with zeros in front, or with its sign.
+fn word_in(g: &Graph, n: Id, signed: bool) -> Id {
+    let node = g.nodes.node(n);
+    if g.nodes.node(node.a[0]).ty != .word { return 0; }
+    return match node.op {
+        .widen => if signed { 0 } else { node.a[0] }
+        .widen_signed => if signed { node.a[0] } else { 0 }
+        _ => 0;
+    }
+}
+
+pub fn factors(g: &Graph, n: Id) -> Factors {
+    let node = g.nodes.node(n);
+    if node.ty == .word { return factors_of_word(g, &node); }
+    if node.ty != .long { return .none; }
+    let limit: u64 = 0x7FFF_FFFF;
+    let u = word_in(g, node.a[0], signed: false);
+    let s = word_in(g, node.a[0], signed: true);
+    match node.op {
+        .mul(_) => {
+            if let .constant(k) = g.nodes.node(node.a[1]).op {
+                if u != 0 && k <= 0xFFFF_FFFF { return .by(a: u, times: wrap(k), signed: false); }
+                if s != 0 && k <= limit { return .by(a: s, times: wrap(k), signed: true); }
+                return .none;
+            }
+            let v = word_in(g, node.a[1], signed: false);
+            let t = word_in(g, node.a[1], signed: true);
+            if u != 0 && v != 0 { return .both(a: u, b: v, signed: false); }
+            if s != 0 && t != 0 { return .both(a: s, b: t, signed: true); }
+            return .none;
+        }
+        .shl => {
+            let .constant(k) = g.nodes.node(node.a[1]).op else return .none;
+            if k > 30 { return .none; }
+            let count = k as u32;
+            let times: u32 = 1 << count;
+            if u != 0 { return .by(a: u, times, signed: false); }
+            if s != 0 { return .by(a: s, times, signed: true); }
+            return .none;
+        }
+        _ => {
+            let x = word_in(g, n, signed: false);
+            let y = word_in(g, n, signed: true);
+            if x != 0 { return .by(a: x, times: 1, signed: false); }
+            if y != 0 { return .by(a: y, times: 1, signed: true); }
+            return .none;
+        }
+    }
+}
+
+fn factors_of_word(g: &Graph, node: &Node) -> Factors {
+    return match node.op {
+        .mul(_) => match g.nodes.node(node.a[1]).op {
+            .constant(k) => .by(a: node.a[0], times: wrap(k), signed: false);
+            _ => .both(a: node.a[0], b: node.a[1], signed: false);
+        }
+        _ => .none;
+    }
+}
+
+/// `n` is a product that is only made on the way to sums.
+pub fn is_part_of_sums(g: &Graph, c: &Chosen, n: Id) -> bool { return c.only_summed(n) && factors(g, n) != .none; }
+
+/// `f + z`
+fn multiply(g: &Graph, c: &mut Chosen, to: Value, f: Factors, z: Operand, count: u8) else Trouble uses allocate {
+    let mut x = ZERO;
+    let mut y = ZERO;
+    let mut op: Code = .multiply_add;
+    match f {
+        .none => fail .broken(40);
+        .both(a, b, signed) => {
+            x = c.word(g, a, 0)?;
+            y = c.word(g, b, 0)?;
+            if count == 2 { op = .multiply_wide(signed); }
+        }
+        .by(a, times, signed) => {
+            x = c.word(g, a, 0)?;
+            y = code.number(times);
+            if count == 2 { op = .multiply_wide(signed); }
+        }
+    }
+    let turns = x.is_outside() && !y.is_outside();
+    let all = if turns { [y, x, z] } else { [x, y, z] }
+    let r = c.legal(all, wide: false)?;
+    c.set(to, 0, count, op, r[0], r[1], r[2])?;
+}
+
+/// `n` in registers, also where it is a product that sums make.
+fn part(g: &Graph, c: &mut Chosen, n: Id, count: u8) -> Operand else Trouble uses allocate {
+    if c.value_of(n) == 0 && is_part_of_sums(g, c, n) && !chosen.is_read_through(g, n) {
+        let v = c.program.value(count)?;
+        multiply(g, c, v, factors(g, n), ZERO, count)?;
+        return code.words(v, 0, count);
+    }
+    if count == 2 { return c.pair(g, n)?; }
+    return c.word(g, n, 0)?;
+}
+
+/// The operand of a sum that is made with the sum, and the other one.
+fn product_of(g: &Graph, c: &Chosen, a: [3]Id) -> (product: Id, other: Id) {
+    if a[0] != a[1] {
+        for k in 0 ..< 2 {
+            let n = a[1 - k];
+            if factors(g, n) != .none && (is_part_of_sums(g, c, n) || chosen.is_read_through(g, n)) { return product: n, other: a[k]; }
+        }
+    }
+    return product: 0, other: 0;
+}
+
+pub fn add_words(g: &Graph, c: &mut Chosen, to: Value, a: [3]Id) else Trouble uses allocate {
+    let (product, other) = product_of(g, c, a);
+    if product != 0 {
+        let z = part(g, c, other, 1)?;
+        multiply(g, c, to, factors(g, product), z, 1)?;
+        return;
+    }
+    let x = c.word(g, a[0], 0)?;
+    let y = c.word(g, a[1], 0)?;
+    basic.put(c, to, .add(wide: false), x, y, ZERO)?;
+}
+
+/// The low 32 bits of `k` with their sign are all of it.
+fn is_short(k: u64) -> bool { return k <= 0x7FFF_FFFF || k >= 0xFFFF_FFFF_8000_0000; }
+
+fn add(g: &Graph, c: &mut Chosen, to: Value, a: [3]Id) else Trouble uses allocate {
+    let (product, other) = product_of(g, c, a);
+    if product != 0 {
+        let z = part(g, c, other, 2)?;
+        multiply(g, c, to, factors(g, product), z, 2)?;
+        return;
+    }
+    let x = c.pair(g, a[0])?;
+    if let .some(k) = g.nodes.number_at(a[1]) && is_short(k) {
+        c.set(to, 0, 2, .add(wide: true), x, code.number(wrap(k)), ZERO)?;
+        return;
+    }
+    let y = c.pair(g, a[1])?;
+    c.set(to, 0, 2, .add(wide: true), x, y, ZERO)?;
+}
+
+pub fn choose_words(g: &Graph, c: &mut Chosen, to: Value, a: [3]Id, count: u8) else Trouble uses allocate {
+    let f = c.flag(g, a[0])?;
+    for k in 0 ..< count.min(2) {
+        let yes = chosen.plain(c.word(g, a[1], k)?);
+        let no = chosen.plain(c.word(g, a[2], k)?);
+        if yes.is_outside() && !no.is_outside() { c.pick(to, k, f.opposite(), no, yes)?; } else {
+            let r = c.register(yes)?;
+            c.pick(to, k, f, r, no)?;
+        }
+    }
+}
+
+/// A product of any two, of three products of words.
+fn multiply_any(g: &Graph, c: &mut Chosen, to: Value, n: [3]Id) else Trouble uses allocate {
+    let al = chosen.plain(c.word(g, n[0], 0)?);
+    let ah = chosen.plain(c.word(g, n[0], 1)?);
+    let bl = chosen.plain(c.word(g, n[1], 0)?);
+    let bh = chosen.plain(c.word(g, n[1], 1)?);
+    let low = if al.is_outside() { [bl, al, ZERO] } else { [al, bl, ZERO] }
+    let r = c.legal(low, wide: false)?;
+    c.set(to, 0, 2, .multiply_wide(signed: false), r[0], r[1], r[2])?;
+    let high = code.words(to, 1, 1);
+    if al != ZERO && bh != ZERO { onto_high(c, to, al, bh, high)?; }
+    if ah != ZERO && bl != ZERO { onto_high(c, to, bl, ah, high)?; }
+}
+
+fn onto_high(c: &mut Chosen, to: Value, x: Operand, y: Operand, high: Operand) else Trouble uses allocate {
+    let all = if x.is_outside() { [y, x, high] } else { [x, y, high] }
+    let r = c.legal(all, wide: false)?;
+    c.set(to, 1, 1, .multiply_add, r[0], r[1], r[2])?;
+}
+
+/// A number of two words.
+pub fn choose(g: &Graph, c: &mut Chosen, to: Value, n: Id) else Trouble uses allocate {
+    let node = &g.nodes.node(n);
+    let a = node.a;
+    let rest = code.ZERO;
+    match node.op {
+        .add(_) => add(g, c, to, a)?;
+        .sub(_) => {
+            let x = c.pair(g, a[0])?;
+            let y = c.pair(g, a[1])?;
+            c.set(to, 0, 2, .add(wide: true), x, y.minus(), rest)?;
+        }
+        .mul(_) => {
+            let f = factors(g, n);
+            if f != .none { multiply(g, c, to, f, rest, 2)?; } else { multiply_any(g, c, to, a)?; }
+        }
+        .and => logic(g, c, to, a, basic.AND)?;
+        .or => logic(g, c, to, a, basic.OR)?;
+        .xor => logic(g, c, to, a, basic.XOR)?;
+        .shl | .shr(_) => shift(g, c, to, node)?;
+        .min(signed) => extreme(g, c, to, a, signed, least: true)?;
+        .max(signed) => extreme(g, c, to, a, signed, least: false)?;
+        .choose => choose_words(g, c, to, a, 2)?;
+        .widen => {
+            if g.nodes.node(a[0]).ty == .bit {
+                let f = c.flag(g, a[0])?;
+                c.pick(to, 0, f.opposite(), rest, code.number(1))?;
+            } else {
+                let x = basic.extended(g, c, a[0], signed: false)?;
+                c.set(to, 0, 1, .move, x, rest, rest)?;
+            }
+            c.set(to, 1, 1, .move, rest, rest, rest)?;
+        }
+        .widen_signed => {
+            if g.nodes.node(a[0]).ty == .bit {
+                let f = c.flag(g, a[0])?;
+                c.pick(to, 0, f.opposite(), rest, code.number(0xFFFF_FFFF))?;
+                c.set(to, 1, 1, .move, code.words(to, 0, 1), rest, rest)?;
+            } else {
+                let x = basic.extended(g, c, a[0], signed: true)?;
+                let r = c.register(x)?;
+                c.set(to, 0, 1, .move, r, rest, rest)?;
+                c.set(to, 1, 1, .shift(right: true, high: true, kind: .word_signed), rest, code.number(31), r)?;
+            }
+        }
+        .count_ones => {
+            basic.count_ones(g, c, to, a[0])?;
+            c.set(to, 1, 1, .move, rest, rest, rest)?;
+        }
+        .leading_zeros => {
+            basic.leading_zeros(g, c, to, a[0])?;
+            c.set(to, 1, 1, .move, rest, rest, rest)?;
+        }
+        .reverse_bits => {
+            let low = c.word(g, a[0], 0)?;
+            let high = c.word(g, a[0], 1)?;
+            let l = c.register(low)?;
+            let h = c.register(high)?;
+            c.set(to, 0, 1, .reverse, h, rest, rest)?;
+            c.set(to, 1, 1, .reverse, l, rest, rest)?;
+        }
+        .frame(o) => {
+            c.set(to, 0, 1, .add(wide: false), code.words(c.stack, 0, 1), code.number(o), rest)?;
+            c.set(to, 1, 1, .move, rest, rest, rest)?;
+        }
+        _ => fail .broken(41);
+    }
+}
+
+fn extreme(g: &Graph, c: &mut Chosen, to: Value, a: [3]Id, signed: bool, least: bool) else Trouble uses allocate {
+    let x = c.pair(g, a[0])?;
+    let y = c.pair(g, a[1])?;
+    basic.put_extreme(c, to, 2, [x, y, ZERO], signed, least)?;
+}
+
+fn logic(g: &Graph, c: &mut Chosen, to: Value, a: [3]Id, table: u8) else Trouble uses allocate {
+    for k in 0 ..< 2 as u8 {
+        let x = c.word(g, a[0], k)?;
+        let y = c.word(g, a[1], k)?;
+        let turns = x.is_outside() && !y.is_outside();
+        let all = if turns { [y, x, ZERO] } else { [x, y, ZERO] }
+        let r = c.legal(all, wide: false)?;
+        c.set(to, k, 1, .logic(table), r[0], r[1], r[2])?;
+    }
+}
+
+fn shift(g: &Graph, c: &mut Chosen, to: Value, node: &Node) else Trouble uses allocate {
+    let low = c.word(g, node.a[0], 0)?;
+    let high = c.word(g, node.a[0], 1)?;
+    let count = c.word(g, node.a[1], 0)?;
+    let l = c.register(low)?;
+    let h = c.register(high)?;
+    let k = if count.is_number() { count } else { c.register(count)? }
+    match node.op {
+        .shr(signed) => {
+            let both: code.Shifted = if signed { .long_signed } else { .long }
+            let one: code.Shifted = if signed { .word_signed } else { .word }
+            c.set(to, 0, 1, .shift(right: true, high: false, kind: both), l, k, h)?;
+            c.set(to, 1, 1, .shift(right: true, high: true, kind: one), ZERO, k, h)?;
+        }
+        _ => {
+            c.set(to, 1, 1, .shift(right: false, high: true, kind: .long), l, k, h)?;
+            c.set(to, 0, 1, .shift(right: false, high: false, kind: .word), l, k, ZERO)?;
+        }
+    }
+}

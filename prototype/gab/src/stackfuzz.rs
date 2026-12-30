@@ -512,7 +512,8 @@ pub fn truth(d: &Doc, reader: &Arc<Reader>, seed: u64, count: usize) -> bool {
                     // the only allowance left is the named constant for
                     // the start of a thread.
                     let c = crate::emit::driver::THREAD_START_BYTES;
-                    if *deep > need.saturating_add(c) {
+                    // Frames lie at multiples of 16.
+                    if *deep > need.next_multiple_of(16).saturating_add(c) {
                         findings.push(format!("program {idx}: {name} need {need} deepest {deep} (constant {c})"));
                     }
                 }

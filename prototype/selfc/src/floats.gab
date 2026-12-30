@@ -1,0 +1,199 @@
+// Floats: their operands are read with a sign, which costs nothing.
+
+use basic, chosen, chosen.Chosen, code, code.Code, code.Operand, code.Value, code.ZERO;
+use gir.Formula, gir.Graph, gir.Id, gir.Node, gir.Rounding, gir.Trouble, gir.Type, rare, wide;
+
+/// The number of the size of a type: the power of two of its bytes.
+fn size(ty: Type) -> u8 {
+    return match ty {
+        .bit | .byte | .nothing => 0;
+        .half | .float16 => 1;
+        .word | .float32 => 2;
+        .long | .float64 => 3;
+    }
+}
+
+/// `n`, which only turns or takes away the sign, as bits of its own.
+pub fn put_sign(g: &Graph, c: &mut Chosen, n: Id) else Trouble uses allocate {
+    let node = g.nodes.node(n);
+    let count = chosen.size_of(node.ty);
+    if count == 0 || count > 2 { fail .broken(25); }
+    let to = c.program.value(count)?;
+    let at = c.real(g, n)?;
+    // What stands behind all signs has a value or is a number.
+    let bit: u32 = if node.ty == .float16 { 0x8000 } else { 0x8000_0000 }
+    if count == 2 {
+        let r = c.real_register(at, wide: true)?;
+        c.set(to, 0, 1, .move, r.word(0), ZERO, ZERO)?;
+        turn(c, to, 1, r.word(1), at, bit)?;
+    } else {
+        let r = c.register(at)?;
+        turn(c, to, 0, r, at, bit)?;
+    }
+    c.is_value(n, to);
+}
+
+fn turn(c: &mut Chosen, to: Value, word: u8, x: Operand, signs: Operand, bit: u32) else Trouble uses allocate {
+    let r = Operand(source: x.source, negated: false, absolute: false);
+    if signs.absolute && signs.negated { c.set(to, word, 1, .logic(basic.OR), r, code.number(bit), ZERO)?; } else if signs.absolute {
+        c.set(to, word, 1, .logic(basic.AND), r, code.number(bit - 1), ZERO)?;
+    } else if signs.negated { c.set(to, word, 1, .logic(basic.XOR), r, code.number(bit), ZERO)?; } else {
+        c.set(to, word, 1, .move, r, ZERO, ZERO)?;
+    }
+}
+
+/// Whether `node` is an operation of floats; then `to` is what it gives.
+pub fn choose(g: &Graph, c: &mut Chosen, to: Value, node: &Node) -> bool else Trouble uses allocate {
+    let a = node.a;
+    let is_wide = node.ty == .float64;
+    match node.op {
+        .f_add(r) => {
+            let op: Code = if is_wide { .d_add(r) } else { .f_add(r) }
+            compute(g, c, to, node, op)?;
+        }
+        .f_mul(r) => {
+            let op: Code = if is_wide { .d_mul(r) } else { .f_mul(r) }
+            compute(g, c, to, node, op)?;
+        }
+        .f_fma(r) => {
+            let op: Code = if is_wide { .d_fma(r) } else { .f_fma(r) }
+            compute(g, c, to, node, op)?;
+        }
+        .f_min => extreme(g, c, to, node, least: true)?;
+        .f_max => extreme(g, c, to, node, least: false)?;
+        .f_equal => compare(g, c, to, a, .equal)?;
+        .f_less => compare(g, c, to, a, .less)?;
+        .f_less_equal => compare(g, c, to, a, .less_equal)?;
+        .f_convert(r) => convert(g, c, to, a[0], node.ty, r)?;
+        .to_integer(signed, rounding) => {
+            let was = g.nodes.node(a[0]).ty;
+            let x = c.real(g, a[0])?;
+            let r = c.real_register(x, wide: was == .float64)?;
+            let op: Code = .to_integer(to: size(node.ty), was: size(was), rounding, signed);
+            c.set(to, 0, chosen.size_of(node.ty), op, r, ZERO, ZERO)?;
+        }
+        .to_float(signed, rounding) => {
+            let was = g.nodes.node(a[0]).ty;
+            let x = if was == .long { c.pair(g, a[0])? } else { basic.extended(g, c, a[0], signed)? }
+            let r = c.register(x)?;
+            let op: Code = .to_float(to: size(node.ty), was: size(was).max(2), rounding, signed);
+            c.set(to, 0, chosen.size_of(node.ty), op, r, ZERO, ZERO)?;
+        }
+        .f_round(r) => {
+            let x = c.real(g, a[0])?;
+            let o = c.real_register(x, wide: is_wide)?;
+            c.set(to, 0, chosen.size_of(node.ty), .round(size: size(node.ty), rounding: r), o, ZERO, ZERO)?;
+        }
+        .approx(f) => formula(g, c, to, a[0], f)?;
+        .f_div(.nearest) => {
+            if is_wide { rare.divide_doubles(g, c, to, a)?; } else { rare.divide(g, c, to, a)?; }
+        }
+        .f_sqrt(.nearest) => {
+            if is_wide { rare.root_of_double(g, c, to, a[0])?; } else { rare.root(g, c, to, a[0])?; }
+        }
+        .choose => wide.choose_words(g, c, to, a, chosen.size_of(node.ty))?;
+        _ => return false;
+    }
+    return true;
+}
+
+fn compute(g: &Graph, c: &mut Chosen, to: Value, node: &Node, op: Code) else Trouble uses allocate {
+    if node.ty == .float16 { fail .broken(26); }
+    let x = c.real(g, node.a[0])?;
+    let y = c.real(g, node.a[1])?;
+    let z = if node.a[2] == 0 { ZERO } else { c.real(g, node.a[2])? }
+    let turns = x.is_outside() && !y.is_outside();
+    let all = if turns { [y, x, z] } else { [x, y, z] }
+    let r = c.legal(all, wide: node.ty == .float64)?;
+    c.set(to, 0, chosen.size_of(node.ty), op, r[0], r[1], r[2])?;
+}
+
+fn extreme(g: &Graph, c: &mut Chosen, to: Value, node: &Node, least: bool) else Trouble uses allocate {
+    let x = c.real(g, node.a[0])?;
+    let y = c.real(g, node.a[1])?;
+    if node.ty == .float32 {
+        let turns = x.is_outside() && !y.is_outside();
+        let all = if turns { [y, x, ZERO] } else { [x, y, ZERO] }
+        let r = c.legal(all, wide: false)?;
+        let mut i = code.made(.f_extreme, r[0], r[1], ZERO);
+        i.to = to;
+        i.count = 1;
+        if !least { i.flags[0] = code.FALSE; }
+        c.put(i)?;
+        return;
+    }
+    if node.ty != .float64 { fail .broken(27); }
+    // A sign stays with the comparison; what is chosen needs its bits.
+    let u = basic.whole_double(c, x)?;
+    let v = basic.whole_double(c, y)?;
+    let test: code.Test = if least { .least } else { .most }
+    let first = c.new_flag(.d_compare(test, or_unordered: false), u, v)?;
+    for k in 0 ..< 2 as u8 { c.pick(to, k, first, u.word(k), v.word(k))?; }
+}
+
+fn compare(g: &Graph, c: &mut Chosen, to: Value, a: [3]Id, test: code.Test) else Trouble uses allocate {
+    let of = g.nodes.node(a[0]).ty;
+    if of == .float16 { fail .broken(28); }
+    let x = c.real(g, a[0])?;
+    let y = c.real(g, a[1])?;
+    let turns = x.is_outside() && !y.is_outside();
+    let all = if turns { [y, x, ZERO] } else { [x, y, ZERO] }
+    let mut its = test;
+    if turns { its = match test { .less => .greater; .less_equal => .greater_equal; _ => test; } }
+    let r = c.legal(all, wide: of == .float64)?;
+    let op: Code = if of == .float64 { .d_compare(test: its, or_unordered: false) } else { .f_compare(test: its, or_unordered: false) }
+    c.set_flag(to, op, r[0], r[1])?;
+}
+
+/// The word whose upper half is `n`.
+fn upper_half(g: &Graph, n: Id) -> optional[Id] {
+    let mut at = g.nodes.node(n);
+    if at.op == .bits { at = g.nodes.node(at.a[0]); }
+    if at.op != .narrow || at.ty != .half { return .none; }
+    let up = g.nodes.node(at.a[0]);
+    if up.op != .shr(signed: false) || up.ty != .word || g.nodes.constant(up.a[1]).or(0) != 16 { return .none; }
+    return .some(up.a[0]);
+}
+
+fn convert(g: &Graph, c: &mut Chosen, to: Value, n: Id, ty: Type, r: Rounding) else Trouble uses allocate {
+    let was = g.nodes.node(n).ty;
+    if was == .float16 {
+        let upper = upper_half(g, n);
+        let w = c.word(g, upper.or(n), 0)?;
+        let x = c.register(w)?;
+        let high = upper.is_some();
+        if ty == .float32 {
+            c.set(to, 0, 1, .half_to_float(high), x, ZERO, ZERO)?;
+            return;
+        }
+        let m = c.new(.half_to_float(high), 1, x, ZERO, ZERO)?;
+        c.set(to, 0, 2, .convert(to: 3, was: 2, rounding: .nearest), m, ZERO, ZERO)?;
+        return;
+    }
+    let v = c.real(g, n)?;
+    let x = c.real_register(v, wide: was == .float64)?;
+    if ty != .float16 {
+        c.set(to, 0, chosen.size_of(ty), .convert(to: size(ty), was: size(was), rounding: r), x, ZERO, ZERO)?;
+        return;
+    }
+    // The fast way rounds to the nearest and toward zero only, and it has no sign of its operand.
+    let fast = was == .float32 && (r == .nearest || r == .toward_zero) && !v.negated && !v.absolute;
+    let its: Code = if fast { .float_to_half(r) } else { .convert(to: 1, was: size(was), rounding: r) }
+    c.set(to, 0, 1, its, x, ZERO, ZERO)?;
+}
+
+fn formula(g: &Graph, c: &mut Chosen, to: Value, n: Id, f: Formula) else Trouble uses allocate {
+    let v = c.real(g, n)?;
+    let mut x = c.register(v)?;
+    let k: u8 = match f {
+        .cos => 0;
+        .sin => 1;
+        .exp2 => 2;
+        .log2 => 3;
+        .reciprocal => 4;
+        .reciprocal_sqrt => 5;
+    }
+    // The circle has the length one.
+    if k < 2 { x = c.new(.f_mul(.nearest), 1, x, code.number(0x3E22_F983), ZERO)?; }
+    c.set(to, 0, 1, .formula(k), x, ZERO, ZERO)?;
+}

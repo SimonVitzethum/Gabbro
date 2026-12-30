@@ -715,6 +715,9 @@ pub struct Vc {
     phase: u32,
     /// Counters of loops that no pass leaves early.
     counters: HashSet<T>,
+    /// What a call says of its result and what holds behind a loop: true in every lane that comes there, so no
+    /// condition of what follows.
+    given: HashSet<T>,
     pub edges: Vec<(u32, u32)>,
     pub ends: Vec<(i64, bool)>,
     depth: u32,
@@ -941,6 +944,7 @@ impl Vc {
             grouped: HashMap::default(),
             phase: 0,
             counters: HashSet::default(),
+            given: HashSet::default(),
             edges: vec![],
             ends: vec![],
             depth: 0,

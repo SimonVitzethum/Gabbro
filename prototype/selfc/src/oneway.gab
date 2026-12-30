@@ -1,0 +1,234 @@
+// Two short ways that meet again at once are one way: what touches memory on them, and what they give to the meeting,
+// happens only where the condition holds, and what is only counted happens in any case. Lanes need not part for them.
+
+use code, code.Flag, code.Instruction, code.Program, code.Stretch, code.Value, gir.Trouble, life, rows.Row, std.list.List, unread;
+
+/// So many instructions beside the moves may stand on both ways together.
+const SHORT: usize = 10;
+
+pub record OneWay {
+    had: List[Instruction];
+    parts: List[Stretch];
+    /// How many ways lead to a part.
+    ways: Row;
+    /// How many instructions write a value.
+    writers: Row;
+    invariant had.len <= 1 << 30;
+}
+
+pub fn OneWay.create() -> OneWay else OutOfMemory uses allocate {
+    let had = List.create::[Instruction](256)?;
+    defer else had.free();
+    let parts = List.create::[Stretch](64)?;
+    defer else parts.free();
+    let ways = Row.create()?;
+    defer else ways.free();
+    let writers = Row.create()?;
+    return OneWay(had, parts, ways, writers);
+}
+
+@ends pub fn OneWay.free(self: OneWay) {
+    self.had.free();
+    self.parts.free();
+    self.ways.free();
+    self.writers.free();
+}
+
+fn piece(p: &Program, k: u32) -> &[]Instruction from p {
+    if k as usize >= p.parts.len { return &p.all.items()[0 ..< 0]; }
+    let part = p.parts.items()[k];
+    return &p.all.items()[part.begins ..< part.ends];
+}
+
+fn more(row: &mut Row, k: u32) {
+    if k as usize >= row.len { return; }
+    let n = row.items()[k];
+    row.items_mut()[k] = n +| 1;
+}
+
+fn count_of(row: &Row, k: u32) -> u32 { return if (k as usize) < row.len { row.items()[k] } else { 0 } }
+
+fn count(p: &Program, room: &mut OneWay) else Trouble uses allocate {
+    room.ways.reset(p.parts.len + 1, 0)?;
+    room.writers.reset(p.sizes.len + 1, 0)?;
+    more(&mut room.ways, 0);
+    for k in 0 ..< p.parts.len as u32 {
+        let mut falls = true;
+        for i in piece(p, k) {
+            if i.code == .jump { more(&mut room.ways, i.target); }
+            falls = !(i.code == .exit || i.code == .jump && i.guard == code.TRUE);
+            if i.to != 0 { more(&mut room.writers, i.to); }
+            if i.to_flag != 0 { more(&mut room.writers, i.to_flag); }
+        }
+        if falls { more(&mut room.ways, k +| 1); }
+    }
+}
+
+/// Where the part at `k` ends in a branch: the way it goes where `f` holds, the other one, and how many instructions
+/// stand before the branch and the opening that belongs to it.
+record Fork { f: Flag; yes: u32; no: u32; before: usize; opens: bool; number: i32; target: u32; }
+
+fn fork(all: &[]Instruction) -> optional[Fork] {
+    let n = all.len;
+    if n < 2 { return .none; }
+    let first = &all[n - 2];
+    let second = &all[n - 1];
+    if first.code != .jump || second.code != .jump || first.guard == code.TRUE || second.guard != code.TRUE { return .none; }
+    let mut r = Fork(f: first.guard, yes: first.target, no: second.target, before: n - 2, opens: false, number: 0, target: code.NOWHERE);
+    if n >= 3 {
+        let i = &all[n - 3];
+        if i.code == .leave { return .none; }
+        if i.code == .open {
+            r.opens = true;
+            r.number = i.offset;
+            r.target = i.target;
+        }
+    }
+    return .some(r);
+}
+
+/// Where a short way ends, or nothing where the part at `k` is none.
+fn short_way(p: &Program, room: &OneWay, k: u32) -> optional[u32] {
+    let all = piece(p, k);
+    if all.len == 0 || count_of(&room.ways, k) != 1 { return .none; }
+    let last = &all[all.len - 1];
+    if last.code != .jump || last.guard != code.TRUE { return .none; }
+    for n in 0 ..< all.len - 1 {
+        let i = &all[n];
+        if i.guard != code.TRUE { return .none; }
+        match i.code {
+            // Where no lane goes this way, a branch saves the time that somebody waits for what is loaded.
+            .load(memory: _, kind: _, strong: _) | .store(memory: .local, kind: _, strong: _) => return .none;
+            .store(memory: _, kind: _, strong: _) | .atomic(memory: _, change: _, wide: _, signed: _) | .exchange(memory: _, wide: _) => {
+                if i.to_flag != 0 { return .none; }
+            }
+            .pass(_) => {
+                // Those that happen at once are moves one after the other where none reads what an earlier one wrote.
+                for m in 0 ..< n {
+                    if all[m].code == .pass(first: true) || all[m].code == .pass(first: false) {
+                        if all[m].to == life.value_in(&i.a[0]) { return .none; }
+                    }
+                }
+            }
+            _ => {
+                if !unread.is_only_result(i.code) { return .none; }
+                if i.to_flag != 0 && count_of(&room.writers, i.to_flag) != 1 { return .none; }
+            }
+        }
+    }
+    return .some(last.target);
+}
+
+fn is_pass(i: &Instruction) -> bool { return match i.code { .pass(_) => true; _ => false; } }
+
+fn writes(all: &[]Instruction) -> bool {
+    for i in all {
+        match i.code {
+            .store(memory: _, kind: _, strong: _) | .atomic(memory: _, change: _, wide: _, signed: _) | .exchange(memory: _, wide: _) => return true;
+            _ => { }
+        }
+    }
+    return false;
+}
+
+fn size_of(all: &[]Instruction) -> usize {
+    let mut n: usize = 0;
+    for i in all { if !is_pass(i) { n = n +| 1; } }
+    return n;
+}
+
+/// The part at `to` begins with the meeting `number`.
+fn meets_at(p: &Program, number: i32, to: u32) -> bool {
+    let head = piece(p, to);
+    return head.len > 0 && head[0].code == .join && head[0].offset == number;
+}
+
+/// The instructions of a way, each under `f` where it must be.
+fn under(p: &mut Program, all: &[]Instruction, f: Flag, writers: &Row) else Trouble uses allocate {
+    for i in all {
+        if i.code == .jump { continue; }
+        let mut o = i.copy();
+        match i.code {
+            .pass(_) => { o.code = .move; o.guard = f; }
+            .store(memory: _, kind: _, strong: _) | .atomic(memory: _, change: _, wide: _, signed: _) | .exchange(memory: _, wide: _) => { o.guard = f; }
+            _ => { if i.to != 0 && count_of(writers, i.to) != 1 { o.guard = f; } }
+        }
+        p.put(o)?;
+    }
+}
+
+/// Changes `p` where two short ways meet. A part that nobody reaches any more only ends.
+pub fn join(p: &mut Program, room: &mut OneWay) else Trouble uses allocate {
+    let mut k: u32 = 0;
+    count(p, room)?;
+    loop bounded 1 << 16 {
+        if k as usize >= p.parts.len { return; }
+        if !turn(p, room, k)? { k = k +| 1; } else { count(p, room)?; }
+    } else { }
+}
+
+/// The two ways from `k` are one now, if they could be.
+fn turn(p: &mut Program, room: &mut OneWay, k: u32) -> bool else Trouble uses allocate {
+    let .some(x) = fork(piece(p, k)) else return false;
+    let mut yes: optional[u32] = short_way(p, room, x.yes);
+    let mut no: optional[u32] = short_way(p, room, x.no);
+    let mut to = code.NOWHERE;
+    if yes == .some(x.no) { to = x.no; no = .none; } else if no == .some(x.yes) { to = x.yes; yes = .none; } else if let .some(t) = yes {
+        if no != yes || x.yes == x.no { return false; }
+        to = t;
+    }
+    if to == code.NOWHERE || to == x.yes && yes != .none || x.yes == k || x.no == k { return false; }
+    let one: usize = if yes != .none { size_of(piece(p, x.yes)) } else { 0 }
+    let two: usize = if no != .none { size_of(piece(p, x.no)) } else { 0 }
+    // With the jump at the end of each.
+    if one +| two > SHORT + 2 { return false; }
+    // What is only counted was weighed before: the graph made one way of it where that is less work.
+    if !(yes != .none && writes(piece(p, x.yes))) && !(no != .none && writes(piece(p, x.no))) { return false; }
+    let closes = x.opens && x.target == to;
+    // Nobody else may wait there: its number belongs to these two ways alone.
+    if closes && (!meets_at(p, number: x.number, to) || count_of(&room.ways, to) != 2) { return false; }
+    // What stands behind the meeting goes on in the same part where nobody else comes there.
+    let skips: usize = if closes { 1 } else { 0 }
+    let after = piece(p, to);
+    let follows = to != k && to != 0 && count_of(&room.ways, to) == 2 && !(after.len > skips && after[skips].code == .join);
+    room.had.clear();
+    for i in p.all.items() { if room.had.len >= 1 << 30 { fail .malformed; } room.had.append(&[i.copy()])?; }
+    room.parts.clear();
+    for s in p.parts.items() { room.parts.append(&[*s])?; }
+    p.parts.clear();
+    p.all.clear();
+    if room.parts.len > 1 << 30 { fail .malformed; }
+    for n in 0 ..< room.parts.len as u32 {
+        let its = part_had(room, n);
+        if n == k {
+            let before = if closes { x.before -| 1 } else { x.before }
+            for i in &its[0 ..< before.min(its.len)] { p.put(i.copy())?; }
+            if yes != .none { under(p, part_had(room, x.yes), x.f, &room.writers)?; }
+            if no != .none { under(p, part_had(room, x.no), x.f.opposite(), &room.writers)?; }
+            if follows {
+                let rest = part_had(room, to);
+                for i in &rest[skips.min(rest.len) ..< rest.len] { p.put(i.copy())?; }
+            } else {
+                let mut i = code.alone(.jump);
+                i.target = to;
+                p.put(i)?;
+            }
+        } else if n == to && !follows {
+            for i in &its[skips.min(its.len) ..< its.len] { p.put(i.copy())?; }
+        } else if n == to || n == x.yes && yes != .none || n == x.no && no != .none {
+            // Nobody comes here any more, and nobody goes on from here.
+            p.put(code.alone(.exit))?;
+        } else {
+            for i in its { p.put(i.copy())?; }
+        }
+        let _ = p.close()?;
+    }
+    return true;
+}
+
+fn part_had(room: &OneWay, k: u32) -> &[]Instruction from room {
+    if k as usize >= room.parts.len { return &room.had.items()[0 ..< 0]; }
+    let part = room.parts.items()[k];
+    if part.ends as usize > room.had.len { return &room.had.items()[0 ..< 0]; }
+    return &room.had.items()[part.begins ..< part.ends];
+}

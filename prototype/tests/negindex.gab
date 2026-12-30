@@ -1,0 +1,10 @@
+// The index of a `forall` beside an element, and beside a field of one (22.7).
+
+record Entry { before: u32; at: [2]u32; }
+
+fn all(xs: &[]u32) -> bool { return forall i in 0 ..< xs.len: xs[i] <= i; }
+fn fields(xs: &[]Entry) -> bool { return forall i in 0 ..< xs.len: xs[i].before <= i; }
+fn parts(xs: &[]Entry) -> bool { return forall i in 0 ..< xs.len: xs[i].at[1] <= i; }
+
+fn first(xs: &[]Entry) -> u32 requires xs.len > 0 && fields(xs) ensures result == 0 { return xs[0].before; }
+fn second(xs: &[]Entry) -> u32 requires xs.len > 1 && fields(xs) ensures result == 0 { return xs[1].before; } // ensures-unproven

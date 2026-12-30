@@ -1,0 +1,496 @@
+// The order of the instructions of each part, before they get registers. A clock that goes instruction by instruction
+// takes, of those that can start, the one with the longest way to the end of the part: so all loads that do not depend
+// on one another are under way at once, and what needs them comes last. Where more words are alive than there is room
+// for, what makes room goes first. What touches memory changes places only where the regions, or the distances from
+// one base, say that it cannot meet.
+
+use code, code.Code, code.Instruction, code.Memory, code.Program, code.Value, gir.Trouble, life, life.Life, rows.Row;
+use std.list.List;
+
+/// Of the seven predicates of the card some are kept for what is written out late.
+const MOST_FLAGS: u32 = 4;
+/// So many words more than those that are alive all the time may be alive in any case.
+const LEAST_ROOM: u32 = 40;
+/// The registers of the card, but for some that pairs leave empty.
+const MOST_ANY: u32 = 232;
+
+/// `to` comes after the instruction that it hangs on, by `time`; `next` is one more, counted from 1.
+record Tie { to: u32; time: u32; next: u32; }
+
+/// One more reader or writer of a value.
+record Touch { by: u32; next: u32; }
+
+pub record Order {
+    ties: List[Tie];
+    first: Row;
+    /// Of each instruction how many it still waits for, when it can start, and how long the way behind it is.
+    waits: Row;
+    start: Row;
+    way: Row;
+    /// The first access of a memory that needs it, by its place in the text.
+    aim: Row;
+    /// Of each value who wrote it here and who has read it since.
+    touches: List[Touch];
+    writers: Row;
+    readers: Row;
+    /// How often a value is still read in this part.
+    left: Row;
+    ready: List[u32];
+    memory: List[u32];
+    old: List[Instruction];
+    /// The place of each instruction in the new order.
+    chosen: List[u32];
+    /// How many words are alive behind each instruction.
+    pub counts: List[u32];
+    pub flag_counts: List[u32];
+    alive: u32;
+    flags: u32;
+    most_flags: u32;
+    /// There was no room, and there is not much yet: what makes room runs, and nothing else as long as there is some of it.
+    drains: bool;
+    /// With so few words alive there is much room again.
+    few_words: u32;
+}
+
+pub fn Order.create() -> Order else OutOfMemory uses allocate {
+    let ties = List.create::[Tie](1024)?;
+    defer else ties.free();
+    let first = Row.create()?;
+    defer else first.free();
+    let waits_ = Row.create()?;
+    defer else waits_.free();
+    let start = Row.create()?;
+    defer else start.free();
+    let aim = Row.create()?;
+    defer else aim.free();
+    let way = Row.create()?;
+    defer else way.free();
+    let touches = List.create::[Touch](1024)?;
+    defer else touches.free();
+    let writers = Row.create()?;
+    defer else writers.free();
+    let readers = Row.create()?;
+    defer else readers.free();
+    let left = Row.create()?;
+    defer else left.free();
+    let ready = List.create::[u32](256)?;
+    defer else ready.free();
+    let its_memory = List.create::[u32](256)?;
+    defer else its_memory.free();
+    let old = List.create::[Instruction](1024)?;
+    defer else old.free();
+    let chosen = List.create::[u32](1024)?;
+    defer else chosen.free();
+    let counts = List.create::[u32](1024)?;
+    defer else counts.free();
+    let flag_counts = List.create::[u32](1024)?;
+    return Order(ties, first, waits: waits_, start, way, aim, touches, writers, readers, left, ready, memory: its_memory, old, chosen, counts, flag_counts, alive: 0, flags: 0, most_flags: 0, drains: false, few_words: 0);
+}
+
+@ends pub fn Order.free(self: Order) {
+    self.ties.free();
+    self.first.free();
+    self.waits.free();
+    self.start.free();
+    self.way.free();
+    self.aim.free();
+    self.touches.free();
+    self.writers.free();
+    self.readers.free();
+    self.left.free();
+    self.ready.free();
+    self.memory.free();
+    self.old.free();
+    self.chosen.free();
+    self.counts.free();
+    self.flag_counts.free();
+}
+
+fn item(row: &Row, which: u32) -> u32 { return if (which as usize) < row.len { row.items()[which] } else { 0 } }
+
+fn set(row: &mut Row, which: u32, number: u32) { if (which as usize) < row.len { row.items_mut()[which] = number; } }
+
+/// It stays where it is, and nothing passes it.
+fn is_fixed(c: Code) -> bool {
+    return match c {
+        .jump | .open | .join | .leave | .exit | .trap | .meet | .meet_subgroup | .fence(_) | .fence_errors | .forget | .nothing => true;
+        // What lanes give one another may change its place among them: all that are here run the same text.
+        .pass(_) | .pass_flag(_) | .describe | .gather(_) => true;
+        _ => false;
+    }
+}
+
+/// About how long it takes until somebody can read what it writes.
+fn time_of(i: &Instruction) -> u32 {
+    return match i.code {
+        .load(memory, kind: _, strong: _) => if memory == .global { 800 } else { 30 }
+        .atomic(memory, change: _, wide: _, signed: _) | .exchange(memory, wide: _) => if memory == .global { 200 } else { 40 }
+        .shuffle | .same(_) => 25;
+        .vote | .count_ones | .highest(_) => 12;
+        .load_constant(bank: _, wide: _) | .lane(_) => 20;
+        .formula(_) | .d_add(_) | .d_mul(_) | .d_fma(_) | .d_compare(test: _, or_unordered: _) | .convert(to: _, was: _, rounding: _) => 20;
+        .to_integer(to: _, was: _, rounding: _, signed: _) | .to_float(to: _, was: _, rounding: _, signed: _) | .round(size: _, rounding: _) => 20;
+        .store(memory: _, kind: _, strong: _) => 1;
+        _ => 5;
+    }
+}
+
+record Place { memory: Memory; writes: bool; strong: bool; bytes: i32; }
+
+const NO_PLACE: Place = Place(memory: .global, writes: false, strong: false, bytes: 0);
+
+fn place_of(i: &Instruction) -> optional[Place] {
+    return match i.code {
+        .load(memory, kind, strong) => .some(Place(memory, writes: false, strong, bytes: bytes_of(kind)));
+        .store(memory, kind, strong) => .some(Place(memory, writes: true, strong, bytes: bytes_of(kind)));
+        .atomic(memory, change: _, wide: _, signed: _) | .exchange(memory, wide: _) => .some(Place(memory, writes: true, strong: true, bytes: 8));
+        _ => .none;
+    }
+}
+
+fn bytes_of(kind: u8) -> i32 { return if kind < 2 { 1 } else if kind < 4 { 2 } else if kind == 4 { 4 } else if kind == 6 { 16 } else { 8 } }
+
+/// Whether the order of two accesses can be seen. `still` has 1 for each region that nobody writes. Atomic accesses keep
+/// their order at one place only; what orders more than that is a fence of its own.
+pub fn meets(one: &Instruction, two: &Instruction, still: &[]u32) -> bool {
+    let x = place_of(one).or(NO_PLACE);
+    let y = place_of(two).or(NO_PLACE);
+    if x.bytes == 0 || y.bytes == 0 || x.memory != y.memory { return false; }
+    if one.a[0] == two.a[0] && one.a[2] == two.a[2] && are_apart(one.offset, x.bytes, two.offset, y.bytes) { return false; }
+    if x.strong && y.strong { return true; }
+    let same = x.strong || y.strong || one.region == two.region || one.region == code.NOWHERE || two.region == code.NOWHERE;
+    return same && (x.writes || y.writes) && !is_still(still, one.region) && !is_still(still, two.region);
+}
+
+fn is_still(still: &[]u32, region: u32) -> bool { return if (region as usize) < still.len { still[region] != 0 } else { false } }
+
+fn are_apart(a: i32, its: i32, b: i32, others: i32) -> bool {
+    return a as i64 + its as i64 <= b as i64 || b as i64 + others as i64 <= a as i64;
+}
+
+/// Puts the instructions of all parts of `p` in a new order. At most `most` words are to be alive at once, where that
+/// can be. `alive` is the life of the values of `p`.
+pub fn arrange(p: &mut Program, room: &mut Order, alive: &mut Life, still: &[]u32, most: u32) else Trouble uses allocate {
+    let values = p.sizes.len + 1;
+    room.old.clear();
+    for i in p.all.items() { room.old.append(&[i.copy()])?; }
+    room.chosen.clear();
+    room.counts.clear();
+    room.flag_counts.clear();
+    room.left.reset(values, 0)?;
+    room.writers.reset(values, 0)?;
+    room.readers.reset(values, 0)?;
+    // The registers that one part needs in any case are there for all.
+    let mut most_any = most;
+    for k in 0 ..< p.parts.len {
+        alive.close_part(p, k as u32);
+        let whole = alive.count_through(p, k as u32);
+        most_any = most_any.max((whole.words +| LEAST_ROOM).min(MOST_ANY));
+    }
+    for k in 0 ..< p.parts.len {
+        let part = p.parts.items()[k];
+        alive.close_part(p, k as u32);
+        let begins = alive.count_at(p, k as u32);
+        room.alive = begins.words;
+        room.flags = begins.flags;
+        // What is alive all the time leaves room for some more.
+        let whole = alive.count_through(p, k as u32);
+        let limit = most_any.max(whole.words +| LEAST_ROOM);
+        room.few_words = whole.words +| (limit -| whole.words) / 4;
+        room.drains = false;
+        room.most_flags = MOST_FLAGS.max((whole.flags +| MOST_FLAGS).min(6));
+        if part.ends as usize > room.old.len { fail .malformed; }
+        for n in part.begins ..< part.ends { count_reads(room, n); }
+        let mut at = part.begins;
+        while at < part.ends
+            decreases part.ends - at
+        {
+            let mut end = at;
+            while end < part.ends && !fixed_at(room, end)
+                decreases part.ends - end
+            { end += 1; }
+            if end > at {
+                stretch(p, room, alive, still, at, end, limit)?;
+                at = end;
+                continue;
+            }
+            goes_by(p, room, alive, at);
+            room.chosen.append(&[at])?;
+            room.counts.append(&[room.alive])?;
+            room.flag_counts.append(&[room.flags])?;
+            at += 1;
+        }
+    }
+    if room.chosen.len != room.old.len { fail .broken(120); }
+    for k, to in p.all.items_mut() {
+        let n = room.chosen.items().get(k) else fail .malformed;
+        let i = room.old.items().get(*n as usize) else fail .malformed;
+        *to = i.copy();
+    }
+}
+
+fn fixed_at(room: &Order, n: u32) -> bool { return (n as usize) >= room.old.len || is_fixed(room.old.items()[n].code); }
+
+fn count_reads(room: &mut Order, n: u32) {
+    if n as usize >= room.old.len { return; }
+    for v in &life.read_by(&room.old.items()[n]) { if *v != 0 { let k = item(&room.left, *v); set(&mut room.left, *v, k +| 1); } }
+}
+
+/// How many words more are alive after an instruction, and how many predicates.
+record Change { words: i32; flags: i32; }
+
+/// How the number of values alive changes when `n` is run.
+fn change(p: &Program, room: &Order, alive: &Life, n: u32) -> Change {
+    let mut c = Change(words: 0, flags: 0);
+    if n as usize >= room.old.len { return c; }
+    let i = &room.old.items()[n];
+    let reads = life.read_by(i);
+    for k in 0 ..< 7 {
+        let v = reads[k];
+        if v == 0 || alive.is_needed_behind(v) { continue; }
+        let mut here: u32 = 0;
+        let mut before = false;
+        for j in 0 ..< 7 { if reads[j] == v { here += 1; if j < k { before = true; } } }
+        if before || item(&room.left, v) > here { continue; }
+        let size = p.size_of(v) as i32;
+        c.words = c.words -% size;
+        if size == 0 { c.flags = c.flags -% 1; }
+    }
+    // The first word that is written makes room for all of the value. Where it may not happen, the value was there.
+    if i.to != 0 && i.word == 0 && i.guard.value == 0 { c.words = c.words +% p.size_of(i.to) as i32; }
+    if i.to_flag != 0 { c.flags = c.flags +% 1; }
+    return c;
+}
+
+fn changed_by(count: u32, by: i32) -> u32 {
+    let size: u32 = if by < 0 { wrap::[u32](0 -% by) } else { by as u32 }
+    return if by < 0 { count -| size } else { count +| size }
+}
+
+fn goes_by(p: &Program, room: &mut Order, alive: &Life, n: u32) {
+    let by = change(p, room, alive, n);
+    room.alive = changed_by(room.alive, by.words);
+    room.flags = changed_by(room.flags, by.flags);
+    if n as usize >= room.old.len { return; }
+    for v in &life.read_by(&room.old.items()[n]) { if *v != 0 { let k = item(&room.left, *v); set(&mut room.left, *v, k -| 1); } }
+}
+
+/// `two` has to stay behind `one`.
+fn tie(room: &mut Order, base: u32, one: u32, two: u32, time: u32) else Trouble uses allocate {
+    if one == two || one < base || two < base { return; }
+    if room.ties.len >= 1 << 30 { fail .malformed; }
+    room.ties.append(&[Tie(to: two, time, next: item(&room.first, one - base))])?;
+    set(&mut room.first, one - base, room.ties.len as u32);
+    let k = item(&room.waits, two - base);
+    set(&mut room.waits, two - base, k +| 1);
+}
+
+fn tie_all(room: &mut Order, base: u32, head: u32, two: u32, of: &Instruction, writes: bool) else Trouble uses allocate {
+    let mut k = head;
+    loop bounded room.touches.len + 1 {
+        if k == 0 || k as usize > room.touches.len { return; }
+        let t = room.touches.items()[k - 1];
+        k = t.next;
+        if t.by as usize >= room.old.len { fail .malformed; }
+        let one = room.old.items()[t.by].copy();
+        // Two that write different words of a value do not meet.
+        if writes && one.to != 0 && one.to == of.to && one.guard == code.TRUE && of.guard == code.TRUE {
+            if one.word +| one.count <= of.word || of.word +| of.count <= one.word { continue; }
+        }
+        let time: u32 = if writes { 1 } else { time_of(&one) }
+        tie(room, base, t.by, two, time)?;
+    } else fail .unsettled;
+}
+
+fn touch(room: &mut Order, v: Value, by: u32, reads: bool) else Trouble uses allocate {
+    let head = if reads { item(&room.readers, v) } else { item(&room.writers, v) }
+    if room.touches.len >= 1 << 30 { fail .malformed; }
+    room.touches.append(&[Touch(by, next: head)])?;
+    if reads { set(&mut room.readers, v, room.touches.len as u32); } else { set(&mut room.writers, v, room.touches.len as u32); }
+}
+
+/// The instructions from `at` to `end` in a new order.
+fn stretch(p: &Program, room: &mut Order, alive: &Life, still: &[]u32, at: u32, end: u32, most: u32) else Trouble
+    requires at < end
+    uses allocate
+{
+    if end as usize > room.old.len { fail .malformed; }
+    let count = (end - at) as usize;
+    room.ties.clear();
+    room.touches.clear();
+    room.memory.clear();
+    room.first.reset(count, 0)?;
+    room.waits.reset(count, 0)?;
+    room.start.reset(count, 0)?;
+    room.way.reset(count, 0)?;
+    room.aim.reset(count, 0)?;
+    for n in at ..< end { hang(room, at, n, still)?; }
+    for n in at ..< end {
+        if n as usize >= room.old.len { fail .malformed; }
+        let i = room.old.items()[n].copy();
+        for v in &life.read_by(&i) { set(&mut room.readers, *v, 0); }
+        for v in &[i.to, i.to_flag] {
+            set(&mut room.readers, *v, 0);
+            set(&mut room.writers, *v, 0);
+        }
+    }
+    for back in 0 ..< count as u32 {
+        let n = end - 1 - back;
+        let mut longest: u32 = 0;
+        let is_access = (n as usize) < room.old.len && place_of(&room.old.items()[n]).is_some();
+        let mut aim: u32 = if is_access || item(&room.first, n - at) == 0 { n } else { code.NOWHERE }
+        let mut k = item(&room.first, n - at);
+        loop bounded room.ties.len + 1 {
+            if k == 0 || k as usize > room.ties.len { break; }
+            let t = room.ties.items()[k - 1];
+            longest = longest.max(item(&room.way, t.to -| at) +| t.time);
+            if !is_access { aim = aim.min(item(&room.aim, t.to -| at)); }
+            k = t.next;
+        } else fail .unsettled;
+        set(&mut room.way, n - at, longest);
+        set(&mut room.aim, n - at, aim);
+    }
+    room.ready.clear();
+    for n in at ..< end { if item(&room.waits, n - at) == 0 { room.ready.append(&[n])?; } }
+    let mut now: u32 = 0;
+    for _ in 0 ..< count {
+        if room.alive >= most { room.drains = true; }
+        if room.alive <= room.few_words { room.drains = false; }
+        let (place: first, grows) = best(p, room, alive, at, now, most);
+        let mut place = first;
+        // What could make room is done: whatever room there is gets used at once again.
+        if grows && room.drains && room.alive < most {
+            room.drains = false;
+            let (place: other, grows: _) = best(p, room, alive, at, now, most);
+            place = other;
+        }
+        if place >= room.ready.len { fail .broken(121); }
+        let n = room.ready.items()[place];
+        let last = room.ready.pop() else fail .broken(121);
+        if place < room.ready.len { room.ready.items_mut()[place] = last; }
+        now = now.max(item(&room.start, n -| at)) +| 1;
+        goes_by(p, room, alive, n);
+        room.chosen.append(&[n])?;
+        room.counts.append(&[room.alive])?;
+        room.flag_counts.append(&[room.flags])?;
+        release(room, at, n, now)?;
+    }
+}
+
+/// Those that waited for `n` wait for one less.
+fn release(room: &mut Order, at: u32, n: u32, now: u32) else Trouble uses allocate {
+    let mut k = item(&room.first, n -| at);
+    loop bounded room.ties.len + 1 {
+        if k == 0 || k as usize > room.ties.len { return; }
+        let t = room.ties.items()[k - 1];
+        k = t.next;
+        let to = t.to -| at;
+        let start = item(&room.start, to);
+        set(&mut room.start, to, start.max(now +| t.time -| 1));
+        let rest = item(&room.waits, to) -| 1;
+        set(&mut room.waits, to, rest);
+        if rest == 0 { room.ready.append(&[t.to])?; }
+    } else fail .unsettled;
+}
+
+/// What `n` has to stay behind.
+fn hang(room: &mut Order, base: u32, n: u32, still: &[]u32) else Trouble uses allocate {
+    if n as usize >= room.old.len { fail .malformed; }
+    let i = room.old.items()[n].copy();
+    let mut reads: [9]Value = [0; 9];
+    let all = life.read_by(&i);
+    for k in 0 ..< 7 { reads[k] = all[k]; }
+    // Where it may not happen, the value stays what it was.
+    if i.guard.value != 0 {
+        reads[7] = i.to;
+        reads[8] = i.to_flag;
+    }
+    for v in &reads { if *v != 0 { tie_all(room, base, item(&room.writers, *v), n, &i, writes: false)?; } }
+    for v in &[i.to, i.to_flag] {
+        if *v == 0 { continue; }
+        tie_all(room, base, item(&room.writers, *v), n, &i, writes: true)?;
+        tie_all(room, base, item(&room.readers, *v), n, &code.alone(.nothing), writes: true)?;
+    }
+    for v in &reads { if *v != 0 { touch(room, *v, n, reads: true)?; } }
+    for v in &[i.to, i.to_flag] { if *v != 0 { touch(room, *v, n, reads: false)?; } }
+    if place_of(&i).is_none() { return; }
+    for k in 0 ..< room.memory.len {
+        let its = room.memory.items().get(k) else fail .malformed;
+        let other = *its;
+        if other as usize >= room.old.len { fail .malformed; }
+        let one = room.old.items()[other].copy();
+        if meets(&one, &i, still) { tie(room, base, other, n, 1)?; }
+    }
+    room.memory.append(&[n])?;
+}
+
+/// In how many ways `two` waits for `n`: it may read what that writes and write it as well.
+fn ties_to(room: &Order, at: u32, n: u32, two: u32) -> u32 {
+    let mut count: u32 = 0;
+    let mut k = item(&room.first, n -| at);
+    loop bounded room.ties.len + 1 {
+        if k == 0 || k as usize > room.ties.len { break; }
+        let t = room.ties.items()[k - 1];
+        if t.to == two { count = count +| 1; }
+        k = t.next;
+    } else { }
+    return count;
+}
+
+/// `n` puts a number into a register, and whoever reads that waits for something else as well.
+fn is_early(room: &Order, at: u32, n: u32) -> bool {
+    let i = room.old.items().get(n as usize) else return false;
+    if i.to == 0 { return false; }
+    for v in &life.read_by(i) { if *v != 0 { return false; } }
+    match i.code {
+        .move | .add(_) => { }
+        _ => return false;
+    }
+    let mut k = item(&room.first, n -| at);
+    loop bounded room.ties.len + 1 {
+        if k == 0 || k as usize > room.ties.len { return k == 0; }
+        let t = room.ties.items()[k - 1];
+        if item(&room.waits, t.to -| at) <= ties_to(room, at, n, t.to) { return false; }
+        k = t.next;
+    } else return false;
+}
+
+/// The place in `ready` of the instruction to run next. It is the one that can start first, and of
+/// several the one that makes room where there is none, or that has the longest way. Where all of them need more than
+/// there is, it is what the first access of the text needs: so one result is finished after the other.
+fn best(p: &Program, room: &Order, alive: &Life, at: u32, now: u32, most: u32) -> (place: usize, grows: bool) {
+    let full = room.drains || room.alive >= most;
+    let crowded = room.flags >= room.most_flags;
+    let mut found: usize = 0;
+    let mut its_change: i32 = 0;
+    let mut it_grows = false;
+    let mut its_aim: u32 = 0;
+    let mut its_start: u32 = 0;
+    let mut its_way: u32 = 0;
+    let mut its_number: u32 = code.NOWHERE;
+    for k, n in room.ready.items() {
+        let start = item(&room.start, *n -| at).max(now);
+        let way = item(&room.way, *n -| at);
+        let mut by: i32 = 0;
+        // Where there is no room, what needs more waits for all others.
+        let mut grows = false;
+        if full || crowded {
+            let its = change(p, room, alive, *n);
+            if full { by = its.words; }
+            if crowded { by = by +% its.flags *% 8; }
+            grows = full && its.words > 0 || crowded && its.flags > 0;
+        }
+        if is_early(room, at, *n) { grows = true; }
+        let aim = item(&room.aim, *n -| at);
+        let better = if its_number == code.NOWHERE { true } else if grows != it_grows { !grows } else if grows && aim != its_aim { aim < its_aim } else if grows { *n < its_number } else if start != its_start { start < its_start } else if by != its_change { by < its_change } else if way != its_way { way > its_way } else { *n < its_number }
+        if !better { continue; }
+        found = k;
+        its_change = by;
+        it_grows = grows;
+        its_aim = aim;
+        its_start = start;
+        its_way = way;
+        its_number = *n;
+    }
+    return place: found, grows: it_grows;
+}

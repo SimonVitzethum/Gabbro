@@ -1,0 +1,89 @@
+// The order of the parts in memory: a jump to a part that only jumps goes to its end at once, parts that nobody reaches
+// are gone, and behind each part stands the one that it goes on with, in the innermost loop first.
+
+use code, code.Instruction, code.Program, code.Value, gir.Trouble, rows.Row;
+use std.list.List;
+
+fn same(home: &Row, one: Value, two: Value) -> bool {
+    return (one as usize) < home.len && (two as usize) < home.len && home.items()[one] == home.items()[two];
+}
+
+/// It does nothing where both values share a register.
+fn vanishes(i: &Instruction, home: &Row) -> bool {
+    match i.code {
+        .nothing => return true;
+        .move | .pass(_) => {
+            if let .value(value, word: _, count: _) = i.a[0].source { return same(home, value, i.to); }
+            return false;
+        }
+        _ => return false;
+    }
+}
+
+/// Where the part `k` leads if it does nothing else.
+fn next_of(p: &Program, home: &Row, k: u32) -> u32 {
+    if k as usize >= p.parts.len { return k; }
+    let s = p.parts.items()[k];
+    for i in &p.all.items()[s.begins ..< s.ends] {
+        if i.code == .jump { return if i.condition == 0 { i.target } else { k } }
+        if !vanishes(i, home) { return k; }
+    }
+    return k;
+}
+
+fn depth_of(depths: &[]u32, k: u32) -> u32 { return if (k as usize) < depths.len { depths[k] } else { 0 } }
+
+/// `one` should stand before `two`.
+fn goes_before(depths: &[]u32, one: u32, two: u32) -> bool {
+    let x = depth_of(depths, one);
+    let y = depth_of(depths, two);
+    if x != y { return x > y; }
+    return one < two;
+}
+
+/// Fills the order of `p`.
+pub fn arrange(p: &mut Program, home: &Row, depths: &[]u32, placed: &mut Row) else Trouble uses allocate {
+    for n in 0 ..< p.all.len {
+        if n >= p.all.len || p.all.items()[n].code != .jump { continue; }
+        let mut to = p.all.items()[n].target;
+        loop bounded 64 {
+            let next = next_of(p, home, to);
+            if next == to { break; }
+            to = next;
+        } else { }
+        if n < p.all.len { p.all.items_mut()[n].target = to; }
+    }
+    p.order.clear();
+    placed.reset(p.parts.len, 0)?;
+    let mut open = List.create::[u32](32)?;
+    defer open.free();
+    let mut at: u32 = 0;
+    loop bounded p.parts.len + 1 {
+        if at as usize >= p.parts.len || at as usize >= placed.len { return; }
+        placed.items_mut()[at] = 1;
+        p.order.append(&[at])?;
+        let mut best = code.NOWHERE;
+        let s = p.parts.items()[at];
+        for i in &p.all.items()[s.begins ..< s.ends] {
+            if i.code != .jump { continue; }
+            if is_free(placed, i.target) {
+                open.append(&[i.target])?;
+                if best == code.NOWHERE || goes_before(depths, i.target, best) { best = i.target; }
+            }
+            if i.condition == 0 { break; }
+        }
+        if best == code.NOWHERE || waits_deeper(open.items(), placed, depths, best) {
+            best = code.NOWHERE;
+            for k in open.items() { if is_free(placed, *k) && (best == code.NOWHERE || goes_before(depths, *k, best)) { best = *k; } }
+        }
+        at = best;
+    } else fail .unsettled;
+}
+
+/// Something that nothing stands before yet lies in a loop inside that of `best`.
+fn waits_deeper(open: &[]u32, placed: &Row, depths: &[]u32, best: u32) -> bool {
+    for k in open { if is_free(placed, *k) && depth_of(depths, *k) > depth_of(depths, best) { return true; } }
+    return false;
+}
+
+fn is_free(placed: &Row, k: u32) -> bool { return (k as usize) < placed.len && placed.items()[k] == 0; }

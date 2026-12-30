@@ -1,0 +1,177 @@
+// What makes a graph faster and not smaller: its loops are written out, as far as that pays.
+
+use abreast, abreast.Abreast, again, arms, copies.Copier, copies.Count, gir.Graph, gir.Stand, gir.Trouble, guarded, halves, halves.Halves, known, known.Memories, ranges, ranges.Ranges, rules, skeleton.Skeleton, tidy.Room, straight, thread, fresh, wholes;
+
+/// So much straight code may one loop become, and so many passes at once.
+const MOST_WORK: u64 = 1300;
+const MOST_AT_ONCE: u32 = 8;
+/// The same for x86-64, whose jumps cost next to nothing.
+const MOST_WORK_HOST: u64 = 400;
+const MOST_WIDE_HOST: u64 = 130;
+
+/// The test of the first loop that begins with one goes behind the pass; false where there is none.
+fn turn(g: &mut Graph, s: &mut Skeleton, c: &mut Copier) -> bool else Trouble uses allocate {
+    s.follow(g)?;
+    for i in 0 ..< s.flow.reached
+        invariant s.fits(g)
+    {
+        let first = s.flow.nth(s.flow.reached - 1 - i);
+        if s.head_of(first) != first || g.block(first).done || !c.takes(g, s, first)? || !c.tests_first(g, s) { continue; }
+        c.turns_round(g, s)?;
+        return true;
+    }
+    return false;
+}
+
+/// Does one step in the first loop that has one; false where nothing is left to do.
+fn step(g: &mut Graph, s: &mut Skeleton, c: &mut Copier, for_host: bool) -> bool else Trouble uses allocate {
+    s.follow(g)?;
+    for i in 0 ..< s.flow.reached
+        invariant s.fits(g)
+    {
+        let first = s.flow.nth(s.flow.reached - 1 - i);
+        if s.head_of(first) != first || g.block(first).done || !c.takes(g, s, first)? { continue; }
+        if !c.is_innermost(s) || !c.has_one_way_in() { continue; }
+        let .some(count) = c.counts(g, s)? else continue;
+        let size = c.size(g, count.param)? as u64;
+        let whole = count.visits as u64 *| size;
+        if whole <= select(for_host, MOST_WORK_HOST, MOST_WORK) {
+            c.writes_out(g, count.visits)?;
+            return true;
+        }
+        let mut factor = MOST_AT_ONCE;
+        while factor > 1 && (factor as u64 *| size > select(for_host, MOST_WIDE_HOST, MOST_WORK) || count.visits < 2 * factor)
+            decreases factor
+        { factor = factor / 2; }
+        if factor <= 1 { continue; }
+        c.widens(g, count, count.visits % factor, factor)?;
+        return true;
+    }
+    return false;
+}
+
+/// Keeps in registers what one loop asks memory for in every pass; false where there is none.
+fn lift(g: &mut Graph, s: &mut Skeleton, c: &mut Copier, still: &[]u32) -> bool else Trouble uses allocate {
+    s.follow(g)?;
+    for i in 0 ..< s.flow.reached
+        invariant s.fits(g)
+    {
+        let first = s.flow.nth(i);
+        if s.head_of(first) != first || !c.takes(g, s, first)? { continue; }
+        if c.goes_straight(g) { return true; }
+        if !c.has_one_way_in() || !c.finds_lifts(g, still)? { continue; }
+        c.keeps_lifts(g)?;
+        return true;
+    }
+    return false;
+}
+
+/// Asks memory less often; false where nothing changes.
+fn remember(g: &mut Graph, s: &mut Skeleton, c: &mut Copier, k: &mut Memories, still: &[]u32) -> bool else Trouble uses allocate {
+    c.stands.clear();
+    s.follow(g)?;
+    known.reuse(g, s, still, k, &mut c.stands)?;
+    for x in k.chosen.items() {
+        if x.value as usize >= g.nodes.len || x.condition as usize >= g.nodes.len || x.other as usize >= g.nodes.len || x.load as usize >= g.nodes.len { fail .malformed; }
+        let v = rules.make(&mut g.nodes, .choose, g.nodes.at(x.load).ty, [x.condition, x.value, x.other], 0)?;
+        c.stands.append(&[Stand(old: x.load, new: v)])?;
+    }
+    if c.stands.len > 0 { return true; }
+    return lift(g, s, c, still)?;
+}
+
+/// Tells `room` which copies are not to be made; false where there is none.
+fn unmake(g: &Graph, room: &mut Room, s: &mut Skeleton, c: &mut Copier, still: &[]u32) -> bool else Trouble uses allocate {
+    s.follow(g)?;
+    room.stands.clear();
+    return again.find(g, s, c, still, &mut room.agains, &mut room.stands)?;
+}
+
+/// All steps. The graph is `g`, or `spare` where the result is false.
+pub fn all(g: &mut Graph, spare: &mut Graph, room: &mut Room, s: &mut Skeleton, c: &mut Copier, k: &mut Memories, h: &mut Halves, r: &mut Ranges, a: &mut Abreast, still: &[]u32) -> bool else Trouble uses allocate {
+    let mut first = true;
+    let mut turns = true;
+    let mut copies = true;
+    let mut learns = true;
+    let mut writes = true;
+    let mut guards = !room.host;
+    let mut threads = room.host;
+    let mut halved = false;
+    let mut bends = true;
+    let mut spreads = room.host;
+    let mut joins = room.host;
+    loop bounded 1000 {
+        if guards {
+            guards = if first { guarded.guard(g, room)? } else { guarded.guard(spare, room)? }
+            if guards {
+                first = if first { arms.tidy_all(g, spare, room)? } else { !arms.tidy_all(g: spare, spare: g, room)? }
+                continue;
+            }
+        }
+        if threads {
+            threads = if first { thread.past(g, &mut room.users)? } else { thread.past(spare, &mut room.users)? }
+            if threads {
+                first = if first { arms.tidy_all(g, spare, room)? } else { !arms.tidy_all(g: spare, spare: g, room)? }
+                continue;
+            }
+        }
+        let mut more = if !turns { false } else if first { turn(g, s, c)? } else { turn(spare, s, c)? }
+        turns = more;
+        if !more && copies {
+            // While the loops are whole they tell what a copy is of.
+            copies = if first { unmake(g, room, s, c, still)? } else { unmake(spare, room, s, c, still)? }
+            if copies {
+                first = if first { arms.tidy_all(g, spare, room)? } else { !arms.tidy_all(g: spare, spare: g, room)? }
+                continue;
+            }
+        }
+        if !more && learns {
+            learns = false;
+            if first {
+                s.follow(g)?;
+                more = ranges.learn(g, s, r)?;
+                if s.fits(g) && fresh.find(g, s, r, &mut c.stands)? { more = true; }
+            } else {
+                s.follow(spare)?;
+                more = ranges.learn(spare, s, r)?;
+                if s.fits(spare) && fresh.find(spare, s, r, &mut c.stands)? { more = true; }
+            }
+        }
+        if !more && spreads {
+            spreads = if first { abreast.spread(g, s, c, a)? } else { abreast.spread(spare, s, c, a)? }
+            more = spreads;
+        }
+        if !more { more = if !writes { false } else if first { step(g, s, c, for_host: room.host)? } else { step(spare, s, c, for_host: room.host)? } }
+        if !more {
+            writes = false;
+            more = if first { remember(g, s, c, k, still)? } else { remember(spare, s, c, k, still)? }
+        }
+        if !more && bends {
+            if first {
+                s.follow(g)?;
+                bends = straight.past(g, s, &mut room.users)?;
+            } else {
+                s.follow(spare)?;
+                bends = straight.past(spare, s, &mut room.users)?;
+            }
+            more = bends;
+        }
+        if !more && joins {
+            joins = false;
+            c.stands.clear();
+            more = if first { wholes.join(g, room, &mut c.stands)? } else { wholes.join(g: spare, room, stands: &mut c.stands)? }
+        }
+        if !more {
+            // At last, when nothing looks for the same place twice any more.
+            if halved || room.host { return first; }
+            halved = true;
+            if first { s.follow(g)?; } else { s.follow(spare)?; }
+            more = if first { halves.pair(g, &s.flow, h, &mut room.pairs, still)? } else { halves.pair(spare, &s.flow, h, &mut room.pairs, still)? }
+            if !more { return first; }
+        }
+        room.stands.clear();
+        for x in c.stands.items() { room.stands.append(&[*x])?; }
+        c.stands.clear();
+        first = if first { arms.tidy_all(g, spare, room)? } else { !arms.tidy_all(g: spare, spare: g, room)? }
+    } else { return first; }
+}

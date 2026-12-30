@@ -1177,7 +1177,7 @@ impl IndexRule<'_> {
             }
             return *o == "+" && self.side(b) && !self.has(a);
         }
-        matches!(y.k, K::Id(_) | K::Lit(..)) || matches!(y.k, K::Idx(..)) && self.whole(y) || !self.has(y)
+        matches!(y.k, K::Id(_) | K::Lit(..)) || matches!(y.k, K::Idx(..) | K::Fld(..)) && self.whole(y) || !self.has(y)
     }
     /// An element that the index names, which names another one: `a[b[i]]`.
     fn read(&self, x: &Ep) -> bool {

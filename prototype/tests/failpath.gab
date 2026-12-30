@@ -1,0 +1,84 @@
+// A failure that passes on through several functions with other unions stays what it was.
+use std.files, std.files.FileError, std.list.List, std.text;
+
+union Inner { memory(OutOfMemory); plain; broken(u32); }
+union Failed { file(FileError); graph(Inner); memory(OutOfMemory); }
+
+fn inner(k: u32) else Inner {
+    if k == 7 { fail .plain; }
+    if k > 7 { fail .broken(k); }
+}
+
+fn middle(k: u32) -> u32 else Inner {
+    inner(k)?;
+    return k;
+}
+
+fn outer(k: u32) -> u32 else Failed {
+    let a = middle(k)?;
+    return a +% 1;
+}
+
+fn silent(k: u32) else Failed { let _ = middle(k)?; }
+
+fn number(e: Failed) -> u32 {
+    return match e {
+        .graph(t) => match t {
+            .broken(n) => n;
+            .plain => 1001;
+            .memory(_) => 1002;
+        }
+        .memory(_) => 1003;
+        .file(_) => 1000;
+    }
+}
+
+fn seen(k: u32) -> u32 {
+    let _ = outer(k) else e => return number(e);
+    return 0;
+}
+
+fn seen_without_a_value(k: u32) -> u32 {
+    silent(k) else e => return number(e);
+    return 0;
+}
+
+fn a_number_passes_on() -> bool on test { return seen(9) == 9 && seen(1) == 0 && seen(7) == 1001; }
+fn also_without_a_value() -> bool on test { return seen_without_a_value(9) == 9 && seen_without_a_value(1) == 0 && seen_without_a_value(7) == 1001; }
+
+fn direct(e: Failed) -> u32 {
+    return match e {
+        .graph(.broken(n)) => n;
+        .graph(.plain) => 1001;
+        .graph(.memory(_)) | .memory(_) => 1003;
+        .file(_) => 1000;
+    }
+}
+
+fn a_case_in_a_case() -> bool on test { return direct(.graph(.broken(5))) == 5 && direct(.graph(.plain)) == 1001; }
+
+fn with_files(k: u32) -> u32 else Failed {
+    let source = files.read_all("/proc/self/comm", 100)?;
+    defer source.free();
+    if k > 8 { let _ = middle(k)?; } else { let _ = middle(k +% 1)?; }
+    return 1;
+}
+
+fn text_of(k: u32, o: &mut List[u8]) else OutOfMemory {
+    let _ = with_files(k) else e {
+        text.append(o, "failed {number(e)}")?;
+        return;
+    }
+}
+
+fn in_a_text() -> bool else OutOfMemory on test {
+    let mut o = List.create::[u8](10)?;
+    defer o.free();
+    text_of(9, &mut o)?;
+    return o.items() == "failed 9";
+}
+
+fn behind_a_file() -> bool else OutOfMemory on test {
+    let _ = with_files(9) else e => return number(e) == 9;
+    return false;
+}

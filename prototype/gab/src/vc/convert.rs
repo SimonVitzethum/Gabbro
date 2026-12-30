@@ -11,7 +11,8 @@ use crate::vc::fast::HashMap;
 use std::sync::Arc;
 
 pub fn program(s: &mut Sem) -> Prog {
-    let mut c = Convert { s, m: Mi(0), cur: Di(0), gens: vec![], texts: HashMap::default(), words: HashMap::default() };
+    let own = own_names(s);
+    let mut c = Convert { s, m: Mi(0), cur: Di(0), gens: vec![], texts: HashMap::default(), words: HashMap::default(), own };
     let values = c.s.values.clone();
     let mut d: Vec<Decl> = vec![];
     // A function type inside a declaration is a declaration of its own, made when the type is read.
@@ -38,6 +39,24 @@ pub fn program(s: &mut Sem) -> Prog {
     }
     let floats = with_floats(&d);
     Prog::new(d, m, c.texts, methods, order, statics, fnvalues, implconst, core, floats, called)
+}
+
+/// Types that share their name with another one. From here on types are told apart by their names, and the emitter
+/// knows the types of the language by them; so of several types with one name the language's own keeps it, else the
+/// first, and every other one carries its module behind an `@`, which stands in no name of a program.
+fn own_names(s: &Sem) -> HashMap<Di, Str> {
+    let mut first: HashMap<Name, (bool, Di)> = HashMap::default();
+    let types = |d: &crate::sem::Decl| matches!(d.kind, "record" | "union" | "layout" | "type");
+    let all = s.decls.iter().enumerate().filter(|(_, d)| types(d)).map(|(i, d)| (Di(i as u32), d));
+    let all: Vec<_> = all.map(|(i, d)| (i, d.name, s.m(d.m).is_std(), d.m)).collect();
+    for &(i, n, std, _) in &all {
+        let at = first.entry(n).or_insert((std, i));
+        if std && !at.0 {
+            *at = (std, i);
+        }
+    }
+    let other = |&&(i, n, ..): &&(Di, Name, bool, Mi)| first[&n].1 != i;
+    all.iter().filter(other).map(|&(i, n, _, m)| (i, format!("{n}@{}", s.m(m).name).into())).collect()
 }
 
 /// The bits of a computed NaN are chosen anew each time. So a body that computes with floats gives the same result for
@@ -137,6 +156,7 @@ struct Convert<'a> {
     gens: Vec<Name>,
     texts: HashMap<Str, Option<Ex>>,
     words: HashMap<Name, Str>,
+    own: HashMap<Di, Str>,
 }
 
 impl Convert<'_> {
@@ -193,7 +213,8 @@ impl Convert<'_> {
                     let op = self.str(r.c[1].node().unwrap().c[0].t());
                     Some(Arc::new(Rt { lo, op, hi, m: m.0 as usize, bnd }))
                 });
-                Tk::N(self.str(n), a.iter().map(|t| self.ty(t)).collect(), d.map(at), range)
+                let own = d.and_then(|d| self.own.get(&d).filter(|_| self.s.d(d).name == *n).cloned());
+                Tk::N(own.unwrap_or_else(|| self.str(n)), a.iter().map(|t| self.ty(t)).collect(), d.map(at), range)
             }
             T::Ref(m, t) => Tk::R(self.str(m), self.ty(t)),
             T::Slice(t) => Tk::S(self.ty(t)),

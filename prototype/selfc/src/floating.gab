@@ -1,0 +1,413 @@
+// Floats of one lane on x86-64. Rounding to another side is a word of the processor that is set before the operation and
+// set back behind it.
+
+use code, code.Operand, code.Value, code.ZERO, gir.Graph, gir.Id, gir.Node, gir.Rounding, gir.Trouble, gir.Type;
+use intel, intel.Kind, intel.X, intelpick, intelpick.GENERAL, intelpick.Picked, intelpick.VECTOR, intelpick.whole;
+
+pub fn kind_in(ty: Type) -> Kind { return if ty == .float64 { .double } else { .single } }
+
+/// `n` in a vector; a float of 16 bits as one of 32.
+pub fn read(c: &mut Picked, g: &Graph, n: Id) -> Value else Trouble uses allocate {
+    let v = c.value(g, n)?;
+    return if g.nodes.node(n).ty == .float16 { from_half(c, v)? } else { v }
+}
+
+fn from_half(c: &mut Picked, v: Value) -> Value else Trouble uses allocate {
+    let x = c.made(VECTOR, .f_from_word, .word, whole(v), ZERO)?;
+    return c.made(VECTOR, .f_from_half, .singles, whole(x), ZERO)?;
+}
+
+fn mode_of(r: Rounding) -> u32 {
+    return match r {
+        .nearest => 0;
+        .down => 1;
+        .up => 2;
+        .toward_zero => 3;
+    }
+}
+
+/// The float `v` of 32 bits as one of 16.
+fn to_half(c: &mut Picked, v: Value, r: Rounding) -> Value else Trouble uses allocate {
+    let h = c.made(VECTOR, .f_to_half, .singles, whole(v), code.number(mode_of(r)))?;
+    let w = c.made(GENERAL, .f_to_word, .word, whole(h), ZERO)?;
+    return c.made(GENERAL, .from_half, .word, whole(w), ZERO)?;
+}
+
+/// The processor rounds to this side from now on.
+fn round_to(c: &mut Picked, r: Rounding) else Trouble uses allocate {
+    let mut i = code.alone(.intel(row: .rounding, kind: .word, long: false));
+    i.offset = c.pooled((0x1F80 + (mode_of(r) << 13)) as u64, 4, 1)?;
+    c.put(i)?;
+}
+
+/// One operation of two or three floats in vectors with a rounding.
+fn rounded(c: &mut Picked, row: X, kind: Kind, r: Rounding, a: Value, b: Value) -> Value else Trouble uses allocate {
+    if r != .nearest { round_to(c, r)?; }
+    let v = c.made(VECTOR, row, kind, whole(a), whole(b))?;
+    if r != .nearest { round_to(c, .nearest)?; }
+    return v;
+}
+
+/// The node behind a change of sign, and whether there was one.
+fn behind_sign(g: &Graph, n: Id) -> (of: Id, minus: bool) {
+    let k = intelpick.through(g, n);
+    if k as usize < g.nodes.len && g.nodes.node(k).op == .f_neg && g.nodes.node(k).ty != .float16 { return of: g.nodes.node(k).a[0], minus: true; }
+    return of: n, minus: false;
+}
+
+/// How the signs of a sum or of a product with a sum are read.
+record Signed { a: Id; b: Id; c: Id; product: bool; sum: bool; }
+
+fn signs_of(g: &Graph, node: &Node) -> Signed {
+    let mut s = Signed(a: node.a[0], b: node.a[1], c: node.a[2], product: false, sum: false);
+    if node.ty == .float16 { return s; }
+    let is_sum = match node.op {
+        .f_add(_) => true;
+        _ => false;
+    }
+    if is_sum {
+        let (of, minus) = behind_sign(g, s.b);
+        if minus { s.b = of; s.sum = true; return s; }
+        let (of: first, minus: its) = behind_sign(g, s.a);
+        if its { s.a = s.b; s.b = first; s.sum = true; }
+        return s;
+    }
+    let (of: x, minus: one) = behind_sign(g, s.a);
+    let (of: y, minus: second) = behind_sign(g, s.b);
+    let (of: z, minus: three) = behind_sign(g, s.c);
+    if one { s.a = x; }
+    if second { s.b = y; }
+    s.product = one != second;
+    // Both signs at once have no row here.
+    if three && !s.product { s.c = z; s.sum = true; }
+    return s;
+}
+
+pub fn asks_sum(c: &mut Picked, g: &Graph, node: &Node) {
+    let s = signs_of(g, node);
+    c.wants(g, s.a);
+    c.wants(g, s.b);
+    if s.c != 0 { c.wants(g, s.c); }
+}
+
+/// `x` where the number `holds` is 1 and `y` where it is 0.
+fn by_truth(c: &mut Picked, holds: Value, x: Value, y: Value, ty: Type) -> Value else Trouble uses allocate {
+    let long = ty == .float64;
+    let kind: Kind = if long { .long } else { .word }
+    let all = c.tied(.negate, kind, holds, ZERO)?;
+    let mask = c.new(VECTOR)?;
+    let mut i = code.made(.intel(row: .f_from_word, kind, long: false), whole(all), ZERO, ZERO);
+    i.to = mask;
+    i.count = VECTOR;
+    c.put(i)?;
+    return by_mask(c, mask, x, y, ty)?;
+}
+
+/// `x` where the mask has ones and otherwise `y`.
+fn by_mask(c: &mut Picked, mask: Value, x: Value, y: Value, ty: Type) -> Value else Trouble uses allocate {
+    let to = c.new(VECTOR)?;
+    let kind: Kind = if ty == .float64 { .doubles } else { .singles }
+    let mut i = code.made(.intel(row: .f_choose, kind, long: false), whole(y), whole(x), whole(mask));
+    i.to = to;
+    i.count = VECTOR;
+    c.put(i)?;
+    return to;
+}
+
+/// A mask of the lane: a comparison of two floats by its number: 0 equal, 1 less, 2 less or equal, 3 no numbers.
+fn mask_of(c: &mut Picked, a: Value, b: Value, ty: Type, how: u32) -> Value else Trouble uses allocate {
+    let to = c.new(VECTOR)?;
+    let mut i = code.made(.intel(row: .f_compare, kind: kind_in(ty), long: false), whole(a), whole(b), code.number(how));
+    i.to = to;
+    i.count = VECTOR;
+    c.put(i)?;
+    return to;
+}
+
+/// A choice between two floats by the truth `holds`.
+pub fn choose(c: &mut Picked, g: &Graph, node: &Node, holds: Value) -> Value else Trouble uses allocate {
+    let x = c.value(g, node.a[1])?;
+    let y = c.value(g, node.a[2])?;
+    return by_truth(c, holds, x, y, node.ty)?;
+}
+
+fn with_bits(c: &mut Picked, row: X, v: Value, ty: Type, mask: u64) -> Value else Trouble uses allocate {
+    if ty == .float16 { let its: X = if row == .f_xor { .xor_number } else { .and_number }
+        return c.tied(its, .word, v, code.number(wrap(mask)))?; }
+    let bytes: usize = if ty == .float64 { 8 } else { 4 }
+    let to = c.new(VECTOR)?;
+    let mut i = code.made(.intel(row, kind: .singles, long: false), whole(v), ZERO, ZERO);
+    i.to = to;
+    i.count = VECTOR;
+    i.at = intelpick.POOL;
+    i.offset = c.pooled(mask, bytes, 32 / bytes)?;
+    c.put(i)?;
+    return to;
+}
+
+fn sign_of(ty: Type) -> u64 {
+    return match ty {
+        .float16 => 0x8000;
+        .float32 => 0x8000_0000;
+        _ => 0x8000_0000_0000_0000;
+    }
+}
+
+/// The instructions of a node that computes a float or reads one.
+pub fn choose_float(c: &mut Picked, g: &Graph, node: &Node) -> Value else Trouble uses allocate {
+    let ty = node.ty;
+    return match node.op {
+        .f_add(r) | .f_fma(r) => sum(c, g, node, r)?;
+        .f_mul(r) => two(c, g, node, .f_mul, r)?;
+        .f_div(r) => two(c, g, node, .f_div, r)?;
+        .f_sqrt(r) => root(c, g, node, r)?;
+        .f_neg => signed_as(c, g, node, .f_xor, sign_of(ty))?;
+        .f_abs => signed_as(c, g, node, .f_and, sign_of(ty) -% 1)?;
+        .f_min | .f_max => extreme(c, g, node)?;
+        .f_equal | .f_less | .f_less_equal => truth(c, g, node)?;
+        .f_convert(r) => converted(c, g, node, r)?;
+        .f_round(r) => to_whole(c, g, node, r)?;
+        .to_integer(signed, rounding) => to_integer(c, g, node, signed, rounding)?;
+        .to_float(signed, rounding) => to_float(c, g, node, signed, rounding)?;
+        .bits => move_bits(c, g, node)?;
+        .approx(f) => about(c, g, node, f)?;
+        _ => fail .broken(230);
+    }
+}
+
+fn signed_as(c: &mut Picked, g: &Graph, node: &Node, row: X, mask: u64) -> Value else Trouble uses allocate {
+    let a = c.value(g, node.a[0])?;
+    return with_bits(c, row, a, node.ty, mask)?;
+}
+
+fn root(c: &mut Picked, g: &Graph, node: &Node, r: Rounding) -> Value else Trouble uses allocate {
+    let a = read(c, g, node.a[0])?;
+    let v = rounded(c, .f_sqrt, kind_in(node.ty), r, a, a)?;
+    return if node.ty == .float16 { to_half(c, v, r)? } else { v }
+}
+
+fn truth(c: &mut Picked, g: &Graph, node: &Node) -> Value else Trouble uses allocate {
+    let a = read(c, g, node.a[0])?;
+    let b = read(c, g, node.a[1])?;
+    let how: u32 = match node.op {
+        .f_equal => 0;
+        .f_less => 1;
+        _ => 2;
+    }
+    let mask = mask_of(c, a, b, g.nodes.node(node.a[0]).ty, how)?;
+    let w = c.made(GENERAL, .f_to_word, .word, whole(mask), ZERO)?;
+    return c.tied(.and_number, .word, w, code.number(1))?;
+}
+
+fn converted(c: &mut Picked, g: &Graph, node: &Node, r: Rounding) -> Value else Trouble uses allocate {
+    let a = read(c, g, node.a[0])?;
+    return convert(c, a, g.nodes.node(node.a[0]).ty, node.ty, r)?;
+}
+
+fn to_whole(c: &mut Picked, g: &Graph, node: &Node, r: Rounding) -> Value else Trouble uses allocate {
+    let a = read(c, g, node.a[0])?;
+    let v = whole_number(c, a, node.ty, r)?;
+    return if node.ty == .float16 { to_half(c, v, .nearest)? } else { v }
+}
+
+fn move_bits(c: &mut Picked, g: &Graph, node: &Node) -> Value else Trouble uses allocate {
+    let v = c.value(g, node.a[0])?;
+    let long: Kind = if node.ty.bits() == 64 { .long } else { .word }
+    if intelpick.class_of(node.ty) == VECTOR { return moved(c, .f_from_word, VECTOR, v, long)?; }
+    return moved(c, .f_to_word, GENERAL, v, long)?;
+}
+
+/// What the program allows to be about right is right to the last bit but one here.
+fn about(c: &mut Picked, g: &Graph, node: &Node, f: gir.Formula) -> Value else Trouble uses allocate {
+    let mut a = c.value(g, node.a[0])?;
+    if f == .reciprocal_sqrt { a = c.made(VECTOR, .f_sqrt, .single, whole(a), whole(a))?; } else if f != .reciprocal { fail .broken(234); }
+    let one = c.of_float(0x3F80_0000, .float32)?;
+    return c.made(VECTOR, .f_div, .single, whole(one), whole(a))?;
+}
+
+fn moved(c: &mut Picked, row: X, class: u8, v: Value, kind: Kind) -> Value else Trouble uses allocate {
+    return c.made(class, row, kind, whole(v), ZERO)?;
+}
+
+fn two(c: &mut Picked, g: &Graph, node: &Node, row: X, r: Rounding) -> Value else Trouble uses allocate {
+    let a = read(c, g, node.a[0])?;
+    let b = read(c, g, node.a[1])?;
+    let v = rounded(c, row, kind_in(node.ty), r, a, b)?;
+    return if node.ty == .float16 { to_half(c, v, r)? } else { v }
+}
+
+fn sum(c: &mut Picked, g: &Graph, node: &Node, r: Rounding) -> Value else Trouble uses allocate {
+    let s = signs_of(g, node);
+    let mut a = read(c, g, s.a)?;
+    let mut b = read(c, g, s.b)?;
+    let kind = kind_in(node.ty);
+    if s.c == 0 {
+        let row: X = if s.sum { .f_sub } else { .f_add }
+        let v = rounded(c, row, kind, r, a, b)?;
+        return if node.ty == .float16 { to_half(c, v, r)? } else { v }
+    }
+    let mut z = read(c, g, s.c)?;
+    let half = node.ty == .float16;
+    if half {
+        // As a double the sum is exact wherever its last bits could decide.
+        a = c.made(VECTOR, .f_other_size, .single, whole(a), whole(a))?;
+        b = c.made(VECTOR, .f_other_size, .single, whole(b), whole(b))?;
+        z = c.made(VECTOR, .f_other_size, .single, whole(z), whole(z))?;
+    }
+    if r != .nearest { round_to(c, r)?; }
+    let v = c.new(VECTOR)?;
+    c.copy(to: v, v: z)?;
+    let row: X = if s.product { .f_less_fused } else if s.sum { .f_fused_less } else { .f_fused }
+    let wide: Kind = if half { .double } else { kind }
+    let mut i = code.made(.intel(row, kind: wide, long: false), whole(v), whole(a), whole(b));
+    i.to = v;
+    i.count = VECTOR;
+    c.put(i)?;
+    if r != .nearest { round_to(c, .nearest)?; }
+    return if half { convert(c, v, .float64, .float16, r)? } else { v }
+}
+
+/// The least or the greatest of two; where one is no number it is the other, and a zero with a sign is less than one
+/// without.
+fn extreme(c: &mut Picked, g: &Graph, node: &Node) -> Value else Trouble uses allocate {
+    let a = read(c, g, node.a[0])?;
+    let b = read(c, g, node.a[1])?;
+    let ty: Type = if node.ty == .float64 { .float64 } else { .float32 }
+    let least = node.op == .f_min;
+    let row: X = if least { .f_min } else { .f_max }
+    let x = c.made(VECTOR, row, kind_in(ty), whole(a), whole(b))?;
+    let y = c.made(VECTOR, row, kind_in(ty), whole(b), whole(a))?;
+    let how: X = if least { .f_or } else { .f_and }
+    let both = c.made(VECTOR, how, .singles, whole(x), whole(y))?;
+    let no_b = mask_of(c, b, b, ty, 3)?;
+    let v = by_mask(c, no_b, a, both, ty)?;
+    let no_a = mask_of(c, a, a, ty, 3)?;
+    let w = by_mask(c, no_a, b, v, ty)?;
+    return if node.ty == .float16 { to_half(c, w, .nearest)? } else { w }
+}
+
+/// The float `v` of type `was`, where 16 bits are 32 already, as one of type `ty`.
+fn convert(c: &mut Picked, v: Value, was: Type, ty: Type, r: Rounding) -> Value else Trouble uses allocate {
+    let from_double = was == .float64;
+    if ty == .float64 { if from_double { return v; } return c.made(VECTOR, .f_other_size, .single, whole(v), whole(v))?; }
+    if ty == .float32 { if !from_double { return v; } return rounded(c, .f_other_size, .double, r, v, v)?; }
+    if !from_double { return to_half(c, v, r)?; }
+    // Rounded toward zero, with a last bit that says whether something is missing, a single decides as the double would.
+    let s = rounded(c, .f_other_size, .double, .toward_zero, v, v)?;
+    let back = c.made(VECTOR, .f_other_size, .single, whole(s), whole(s))?;
+    let same = mask_of(c, back, v, .float64, 0)?;
+    let is_same = c.made(GENERAL, .f_to_word, .word, whole(same), ZERO)?;
+    let missing = c.tied(.add_number, .word, is_same, code.number(1))?;
+    let w = c.made(GENERAL, .f_to_word, .word, whole(s), ZERO)?;
+    let odd = c.tied(.or, .word, w, whole(missing))?;
+    let x = c.made(VECTOR, .f_from_word, .word, whole(odd), ZERO)?;
+    return to_half(c, x, r)?;
+}
+
+fn whole_number(c: &mut Picked, v: Value, ty: Type, r: Rounding) -> Value else Trouble uses allocate {
+    let to = c.new(VECTOR)?;
+    let mut i = code.made(.intel(row: .f_round, kind: kind_in(ty), long: false), whole(v), whole(v), code.number(8 + mode_of(r)));
+    i.to = to;
+    i.count = VECTOR;
+    c.put(i)?;
+    return to;
+}
+
+/// The integer of 64 or 32 bits that the whole number `v` is.
+fn cut_float(c: &mut Picked, v: Value, kind: Kind, wide: bool) -> Value else Trouble uses allocate {
+    let to = c.new(GENERAL)?;
+    let mut i = code.made(.intel(row: .f_to_integer, kind, long: false), whole(v), ZERO, ZERO);
+    i.to = to;
+    i.count = GENERAL;
+    if wide { i.condition = 1; }
+    c.put(i)?;
+    return to;
+}
+
+fn to_integer(c: &mut Picked, g: &Graph, node: &Node, signed: bool, r: Rounding) -> Value else Trouble uses allocate {
+    let was = g.nodes.node(node.a[0]).ty;
+    let kind = kind_in(was);
+    let mut v = read(c, g, node.a[0])?;
+    if r != .toward_zero { v = whole_number(c, v, was, r)?; }
+    if node.ty != .long || signed {
+        let w = cut_float(c, v, kind, wide: true)?;
+        return if node.ty == .long { w } else { c.cut(w, node.ty)? }
+    }
+    // From 2 to the 63 on, half of the numbers without a sign lie above those with one.
+    let half = if was == .float64 { c.of_float(0x43E0_0000_0000_0000, .float64)? } else { c.of_float(0x5F00_0000, .float32)? }
+    let less = c.made(VECTOR, .f_sub, kind, whole(v), whole(half))?;
+    let up = cut_float(c, less, kind, wide: true)?;
+    let top = c.of_number(1 << 63)?;
+    let high = c.tied(.xor, .long, up, whole(top))?;
+    let low = cut_float(c, v, kind, wide: true)?;
+    let to = c.new(GENERAL)?;
+    c.copy(to, low)?;
+    c.set(0, .f_flags, kind, whole(v), whole(half))?;
+    c.set_if(to, .choose, .long, intel.NOT_BELOW, whole(to), whole(high))?;
+    return to;
+}
+
+fn from_integer(c: &mut Picked, v: Value, kind: Kind) -> Value else Trouble uses allocate {
+    let zero = c.of_float(0, .float32)?;
+    let to = c.new(VECTOR)?;
+    let mut i = code.made(.intel(row: .f_from_integer, kind, long: false), whole(zero), whole(v), ZERO);
+    i.to = to;
+    i.count = VECTOR;
+    i.condition = 1;
+    c.put(i)?;
+    return to;
+}
+
+fn to_float(c: &mut Picked, g: &Graph, node: &Node, signed: bool, r: Rounding) -> Value else Trouble uses allocate {
+    let was = g.nodes.node(node.a[0]).ty;
+    let mut v = c.value(g, node.a[0])?;
+    if signed && was != .long {
+        let row: X = match was {
+            .byte => .from_signed_byte;
+            .half => .from_signed_half;
+            _ => .from_signed_word;
+        }
+        v = c.made(GENERAL, row, .long, whole(v), ZERO)?;
+    }
+    if node.ty == .float16 {
+        // Whatever lies beyond 2 to the 20 is too large in the same way, and up to there a double is exact.
+        let most = c.of_number(1 << 20)?;
+        let mut w = c.new(GENERAL)?;
+        c.copy(w, v)?;
+        c.set(0, .compare, .long, whole(v), whole(most))?;
+        let above = if signed { intel.GREATER } else { intel.ABOVE }
+        c.set_if(w, .choose, .long, above, whole(w), whole(most))?;
+        if signed {
+            let least = c.of_number(0 -% (1 << 20 as u64))?;
+            let x = c.new(GENERAL)?;
+            c.copy(x, w)?;
+            c.set(0, .compare, .long, whole(w), whole(least))?;
+            c.set_if(x, .choose, .long, intel.LESS, whole(x), whole(least))?;
+            w = x;
+        }
+        let d = from_integer(c, w, .double)?;
+        return convert(c, d, .float64, .float16, r)?;
+    }
+    let kind = kind_in(node.ty);
+    let small = signed || was != .long || g.nodes.fact(node.a[0]).greatest >> 63 == 0;
+    if small {
+        if r != .nearest { round_to(c, r)?; }
+        let f = from_integer(c, v, kind)?;
+        if r != .nearest { round_to(c, .nearest)?; }
+        return f;
+    }
+    // Half of the number, with a last bit that says whether something is missing, and then the double of that.
+    let half = c.tied(.shr_number, .long, v, code.number(1))?;
+    let last = c.tied(.and_number, .long, v, code.number(1))?;
+    let odd = c.tied(.or, .long, half, whole(last))?;
+    let to = c.new(GENERAL)?;
+    c.copy(to, v)?;
+    c.set(0, .test, .long, whole(v), whole(v))?;
+    c.set_if(to, .choose, .long, 8, whole(to), whole(odd))?;
+    if r != .nearest { round_to(c, r)?; }
+    let f = from_integer(c, to, kind)?;
+    let twice = c.made(VECTOR, .f_add, kind, whole(f), whole(f))?;
+    if r != .nearest { round_to(c, .nearest)?; }
+    let sign = c.tied(.shr_number, .long, v, code.number(63))?;
+    return by_truth(c, sign, twice, f, node.ty)?;
+}

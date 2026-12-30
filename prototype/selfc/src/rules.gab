@@ -1,0 +1,1144 @@
+// The node of a computation, after everything that is simpler. Each rule is one equation: where the left side has a
+// value, the right side has the same. No rule is ever needed, so where the rules call one another too deeply, the node
+// is made as it stands.
+
+use facts, gir.Exact, gir.Fact, gir.Id, gir.Node, gir.Nodes, gir.Op, gir.Rounding, gir.Type;
+
+pub const DEEPEST: usize = 40;
+
+/// The operands are nodes of `g`.
+pub fn known(g: &Nodes, a: [3]Id) -> bool { return (a[0] as usize) < g.len && (a[1] as usize) < g.len && (a[2] as usize) < g.len; }
+
+/// What a rule looks at: the operation, its operands, and what they are.
+pub record Case {
+    pub op: Op;
+    pub ty: Type;
+    pub a: [3]Id;
+    /// The type of the first operand, or that of the result where there is none.
+    pub at: Type;
+    pub x: optional[u64];
+    pub y: optional[u64];
+    fx: Fact;
+    fy: Fact;
+}
+
+/// The node as it stands.
+fn put(g: &mut Nodes, op: Op, ty: Type, a: [3]Id) -> Id else OutOfMemory
+    requires known(g, a)
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let node = Node(op, ty, a);
+    let fact = facts.of(g, &node);
+    return g.share(node, fact)?;
+}
+
+pub fn number(g: &mut Nodes, ty: Type, v: u64) -> Id else OutOfMemory
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    return put(g, .constant(v & ty.most()), ty, [0, 0, 0])?;
+}
+
+pub fn make(g: &mut Nodes, op: Op, ty: Type, a: [3]Id, depth: usize in 0 ..= DEEPEST) -> Id else OutOfMemory
+    requires known(g, a)
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let mut b = a;
+    if op.commutes() {
+        // Numbers stand behind, and of two others the older one in front.
+        let x = g.constant(a[0]).is_some();
+        let y = g.constant(a[1]).is_some();
+        if x && !y || x == y && a[0] > a[1] { b = [a[1], a[0], a[2]]; }
+    }
+    if depth > 0 {
+        let at = if b[0] == 0 { ty } else { g.at(b[0]).ty }
+        let c = Case(op, ty, a: b, at, x: g.constant(b[0]), y: g.constant(b[1]), fx: g.fact(b[0]), fy: g.fact(b[1]));
+        if g.more {
+            if let .some(r) = simpler(g, op, ty, b, depth - 1)? { return r; }
+        }
+        if at.floats() || ty.floats() {
+            if let .some(r) = simplify_float(g, &c, depth - 1)? { return r; }
+        } else {
+            if let .some(r) = simplify(g, &c, depth - 1)? { return r; }
+        }
+    }
+    let n = put(g, op, ty, b)?;
+    // One value is a number like any other.
+    let fact = g.fact(n);
+    if fact.least == fact.greatest && !ty.floats() && ty != .nothing && g.constant(n).is_none() {
+        return number(g, ty, fact.least)?;
+    }
+    return n;
+}
+
+fn shl(g: &mut Nodes, a: Id, count: u64, depth: usize in 0 ..= DEEPEST) -> Id else OutOfMemory
+    requires a < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = g.at(a).ty;
+    let k = number(g, .word, count)?;
+    return make(g, .shl, ty, [a, k, 0], depth)?;
+}
+
+fn shr(g: &mut Nodes, a: Id, count: u64, depth: usize in 0 ..= DEEPEST) -> Id else OutOfMemory
+    requires a < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = g.at(a).ty;
+    let k = number(g, .word, count)?;
+    return make(g, .shr(signed: false), ty, [a, k, 0], depth)?;
+}
+
+/// `a` in another type by `op`, if it is one.
+pub fn turned(g: &mut Nodes, op: Op, a: Id, ty: Type, depth: usize in 0 ..= DEEPEST) -> Id else OutOfMemory
+    requires a < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    if g.at(a).ty == ty { return a; }
+    return make(g, op, ty, [a, 0, 0], depth)?;
+}
+
+pub fn opposite(g: &mut Nodes, a: Id, depth: usize in 0 ..= DEEPEST) -> Id else OutOfMemory
+    requires a < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = g.at(a).ty;
+    let k = number(g, ty, 0xFFFF_FFFF_FFFF_FFFF)?;
+    return make(g, .xor, ty, [a, k, 0], depth)?;
+}
+
+/// The same value in 32 bits, where that costs nothing.
+pub fn small(g: &mut Nodes, n: Id, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires n < g.len
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let node = *g.at(n);
+    if node.ty != .long || g.fact(n).greatest > 0xFFFF_FFFF { return .none; }
+    return match node.op {
+        .widen => .some(turned(g, .widen, node.a[0], .word, depth)?);
+        .constant(v) => .some(number(g, .word, v)?);
+        _ => .some(make(g, .narrow, .word, [n, 0, 0], depth)?);
+    }
+}
+
+/// `v` as a number with the sign of the type.
+pub fn number_of(v: u64, ty: Type) -> i64 {
+    let k = 64 - ty.bits();
+    return bits_as::[i64](v <<% k) >> k;
+}
+
+fn as_word(v: i64) -> u64 { return bits_as::[u64](v); }
+
+/// The number that `op` makes of two numbers.
+fn folded(op: Op, ty: Type, at: Type, x: u64, y: u64) -> optional[u64] {
+    let w = ty.bits();
+    let fits = y < w as u64;
+    let sx = number_of(x, ty);
+    let sy = number_of(y, ty);
+    return match op {
+        .add(_) => .some(x +% y);
+        .sub(_) => .some(x -% y);
+        .mul(_) => .some(x *% y);
+        .mul_high(signed: false) => .some(wrap(((x as u128) * (y as u128)) >> w));
+        .mul_high(signed: true) => .some(upper(sx, sy, w));
+        .div(signed: false) => if y == 0 { .none } else { .some(x / y) }
+        .rem(signed: false) => if y == 0 { .none } else { .some(x % y) }
+        .div(signed: true) => if sy == 0 { .none } else { .some(quotient(sx, sy)) }
+        .rem(signed: true) => if sy == 0 { .none } else { .some(as_word(sx) -% quotient(sx, sy) *% as_word(sy)) }
+        .and => .some(x & y);
+        .or => .some(x | y);
+        .xor => .some(x ^ y);
+        .shl => if fits { .some(x <<% y) } else { .none }
+        .shr(signed: false) => if fits { .some(x >> y) } else { .none }
+        .shr(signed: true) => if fits { .some(as_word(sx >> y)) } else { .none }
+        .equal => .some(select(x == y, 1, 0));
+        .less(signed: false) => .some(select(x < y, 1, 0));
+        .less(signed: true) => .some(select(number_of(x, at) < number_of(y, at), 1, 0));
+        .min(signed: false) => .some(x.min(y));
+        .max(signed: false) => .some(x.max(y));
+        .min(signed: true) => .some(select(sx < sy, x, y));
+        .max(signed: true) => .some(select(sx > sy, x, y));
+        .pack => .some(x | (y <<% 32));
+        _ => .none;
+    }
+}
+
+/// What lies above the lowest `w` bits of the product.
+fn upper(x: i64, y: i64, w: u32) -> u64 requires w <= 64 { return wrap(((x as i128) * (y as i128)) >> w); }
+
+/// Rounded toward zero; the least number by -1 is itself.
+fn quotient(x: i64, y: i64) -> u64 requires y != 0 {
+    if y == -1 { return 0 -% as_word(x); }
+    return as_word(x / y);
+}
+
+/// The first of the eight bytes becomes the last one.
+fn turned_round(x: u64) -> u64 {
+    let by_two = ((x & 0x00FF_00FF_00FF_00FF) <<% 8) | ((x >> 8) & 0x00FF_00FF_00FF_00FF);
+    let by_four = ((by_two & 0x0000_FFFF_0000_FFFF) <<% 16) | ((by_two >> 16) & 0x0000_FFFF_0000_FFFF);
+    return (by_four <<% 32) | (by_four >> 32);
+}
+
+/// The number that `op` makes of one number.
+fn folded_one(op: Op, at: Type, x: u64) -> optional[u64] {
+    let gap = 64 - at.bits();
+    return match op {
+        .widen | .narrow | .bits => .some(x);
+        .widen_signed => .some(as_word(number_of(x, at)));
+        .count_ones => .some(bits.count_ones(x));
+        .leading_zeros => .some(bits.leading_zeros(x) -% gap as u64);
+        .reverse_bits => .some(bits.reverse_bits(x) >> gap);
+        .reverse_bytes => .some(turned_round(x) >> gap);
+        _ => .none;
+    }
+}
+
+fn simplify(g: &mut Nodes, c: &Case, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    if let .some(x) = c.x {
+        if let .some(y) = c.y {
+            if let .some(v) = folded(c.op, c.ty, c.at, x, y) { return .some(number(g, c.ty, v)?); }
+        }
+        if c.a[1] == 0 {
+            if let .some(v) = folded_one(c.op, c.at, x) { return .some(number(g, c.ty, v)?); }
+        }
+    }
+    if let .some(n) = in_word(g, c, depth)? { return .some(n); }
+    return match c.op {
+        .add(e) => add(g, c, e, depth)?;
+        .sub(e) => sub(g, c, e, depth)?;
+        .mul(e) => mul(g, c, e, depth)?;
+        .mul_high(_) => if c.y == .some(0) { .some(c.a[1]) } else { .none }
+        .div(signed) => divide(g, c, signed, rest: false, depth)?;
+        .rem(signed) => divide(g, c, signed, rest: true, depth)?;
+        .and => conjoin(g, c, depth)?;
+        .or | .xor => disjoin(g, c, depth)?;
+        .shl | .shr(_) => shift(g, c, depth)?;
+        .min(signed) => extreme(g, c, signed, largest: false, depth)?;
+        .max(signed) => extreme(g, c, signed, largest: true, depth)?;
+        .equal => equal(g, c, depth)?;
+        .less(signed) => less(g, c, signed, depth)?;
+        .choose => choose(g, c, depth)?;
+        .widen => widen(g, c, signed: false, depth)?;
+        .widen_signed => widen(g, c, signed: true, depth)?;
+        .narrow => narrow(g, c, depth)?;
+        .bits => same_bits_as(g, c, depth)?;
+        .within(low, high) => if c.fx.least >= low && c.fx.greatest <= high { .some(c.a[0]) } else { .none }
+        .pack => if c.y == .some(0) { .some(turned(g, .widen, c.a[0], c.ty, depth)?) } else { .none }
+        _ => .none;
+    }
+}
+
+/// Whatever fits is computed in 32 bits.
+fn in_word(g: &mut Nodes, c: &Case, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    if c.at != .long { return .none; }
+    let limit: u64 = 0xFFFF_FFFF;
+    let both = c.fx.greatest <= limit && c.fy.greatest <= limit;
+    if !both { return .none; }
+    let compares = match c.op {
+        .equal | .less(_) => true;
+        _ => false;
+    }
+    if compares {
+        let .some(x) = small(g, c.a[0], depth)? else return .none;
+        let .some(y) = small(g, c.a[1], depth)? else return .none;
+        let op: Op = if c.op == .equal { .equal } else { .less(signed: false) }
+        return .some(make(g, op, .bit, [x, y, 0], depth)?);
+    }
+    if c.ty != .long { return .none; }
+    let op: Op = match c.op {
+        .add(_) => .add(.unsigned);
+        .mul(_) => .mul(.unsigned);
+        .sub(e) => if e != .unsigned && c.fx.least < c.fy.greatest { .none } else { .sub(.unsigned) }
+        .div(_) => .div(signed: false);
+        .rem(_) => .rem(signed: false);
+        .and | .or | .xor => c.op;
+        .shl => if c.fy.greatest > 31 { .none } else { .shl }
+        .shr(_) => if c.fy.greatest > 31 { .none } else { .shr(signed: false) }
+        .min(_) => .min(signed: false);
+        .max(_) => .max(signed: false);
+        _ => .none;
+    }
+    let r = facts.of(g, &Node(op: c.op, ty: c.ty, a: c.a));
+    if op == .none || r.greatest > limit { return .none; }
+    let .some(x) = small(g, c.a[0], depth)? else return .none;
+    let mut y = c.a[1];
+    if g.at(y).ty != .word {
+        let .some(z) = small(g, y, depth)? else return .none;
+        y = z;
+    }
+    let v = make(g, op, .word, [x, y, 0], depth)?;
+    g.tighten(v, r.least, r.greatest);
+    return .some(turned(g, .widen, v, .long, depth)?);
+}
+
+/// The number that is the second operand of `n`.
+fn second(g: &Nodes, n: Id) -> optional[u64] requires n < g.len { return g.constant(g.at(n).a[1]); }
+
+fn add(g: &mut Nodes, c: &Case, exact: Exact, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = c.ty;
+    if c.y == .some(0) { return .some(c.a[0]); }
+    let .some(k) = c.y else return add_parts(g, c, exact, depth)?;
+    // Numbers go outwards: `(p + 4) + 8`.
+    let p = *g.at(c.a[0]);
+    let .some(k2) = second(g, c.a[0]) else return .none;
+    let sum = k +% k2;
+    if let .add(e) = p.op {
+        let stays = match exact {
+            .wraps => true;
+            .unsigned => sum >= k && sum <= ty.most();
+            .signed => number_of(k, ty) >= 0 && number_of(k2, ty) >= 0 && number_of(sum, ty) >= 0;
+        }
+        let e2: Exact = if e == exact && stays { exact } else { .wraps }
+        let q = number(g, ty, sum)?;
+        return .some(make(g, .add(e2), ty, [p.a[0], q, 0], depth)?);
+    }
+    if let .sub(_) = p.op {
+        let q = number(g, ty, k -% k2)?;
+        return .some(make(g, .add(.wraps), ty, [p.a[0], q, 0], depth)?);
+    }
+    return .none;
+}
+
+/// A sum of two that are no numbers.
+fn add_parts(g: &mut Nodes, c: &Case, exact: Exact, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    for turn in 0 ..< 2 {
+        let p = c.a[turn];
+        let q = c.a[1 - turn];
+        let node = *g.at(p);
+        if let .add(e) = node.op && g.constant(node.a[1]).is_some() {
+            let e2: Exact = if exact == e && exact == .unsigned { .unsigned } else { .wraps }
+            let v = make(g, .add(e2), c.ty, [node.a[0], q, 0], depth)?;
+            return .some(make(g, .add(e2), c.ty, [v, node.a[1], 0], depth)?);
+        }
+        // `(a - b) + b`
+        if let .sub(_) = node.op && node.a[1] == q { return .some(node.a[0]); }
+    }
+    return .none;
+}
+
+fn sub(g: &mut Nodes, c: &Case, exact: Exact, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = c.ty;
+    if c.y == .some(0) { return .some(c.a[0]); }
+    if c.a[0] == c.a[1] { return .some(number(g, ty, 0)?); }
+    if let .some(k) = c.y && exact != .unsigned {
+        let q = number(g, ty, 0 -% k)?;
+        return .some(make(g, .add(.wraps), ty, [c.a[0], q, 0], depth)?);
+    }
+    let p = *g.at(c.a[0]);
+    let .add(e) = p.op else return .none;
+    if let .some(k) = c.y {
+        if let .some(k2) = g.constant(p.a[1]) && k2 >= k {
+            let keeps = e != .signed || number_of(k, ty) >= 0 && number_of(k2, ty) >= 0;
+            let e2: Exact = if keeps { e } else { .wraps }
+            let q = number(g, ty, k2 - k)?;
+            return .some(make(g, .add(e2), ty, [p.a[0], q, 0], depth)?);
+        }
+    }
+    if p.a[0] == c.a[1] { return .some(p.a[1]); }
+    if p.a[1] == c.a[1] { return .some(p.a[0]); }
+    return .none;
+}
+
+fn mul(g: &mut Nodes, c: &Case, exact: Exact, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = c.ty;
+    let .some(k) = c.y else return .none;
+    if k == 0 { return .some(c.a[1]); }
+    if k == 1 { return .some(c.a[0]); }
+    // What stays inside its type keeps saying so.
+    if bits.is_power_of_two(k) && exact != .unsigned { return .some(shl(g, c.a[0], bits.trailing_zeros(k), depth)?); }
+    let .some(k2) = second(g, c.a[0]) else return .none;
+    let p = *g.at(c.a[0]);
+    if let .mul(e) = p.op {
+        let e2: Exact = if e == exact && e == .unsigned { e } else { .wraps }
+        let q = number(g, ty, k *% k2)?;
+        return .some(make(g, .mul(e2), ty, [p.a[0], q, 0], depth)?);
+    }
+    if let .add(e) = p.op {
+        let e2: Exact = if e == exact && e == .unsigned { e } else { .wraps }
+        let s = number(g, ty, k *% k2)?;
+        let q = make(g, .mul(e2), ty, [p.a[0], c.a[1], 0], depth)?;
+        return .some(make(g, .add(e2), ty, [q, s, 0], depth)?);
+    }
+    return .none;
+}
+
+/// The quotient, or the rest.
+fn divide(g: &mut Nodes, c: &Case, signed: bool, rest: bool, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = c.ty;
+    let half = ty.most() >> 1;
+    let n = c.a[0];
+    if signed && c.fx.greatest <= half && c.fy.greatest <= half {
+        let op: Op = if rest { .rem(signed: false) } else { .div(signed: false) }
+        return .some(make(g, op, ty, [n, c.a[1], 0], depth)?);
+    }
+    if !signed && c.fx.greatest < c.fy.least {
+        if rest { return .some(n); }
+        return .some(number(g, ty, 0)?);
+    }
+    if let .some(d) = c.y && d != 0 {
+        if signed { return .some(divide_signed(g, ty, n, number_of(d, ty), rest, depth)?); }
+        if d == 1 {
+            if !rest { return .some(n); }
+            return .some(number(g, ty, 0)?);
+        }
+        if bits.is_power_of_two(d) {
+            if !rest { return .some(shr(g, n, bits.trailing_zeros(d), depth)?); }
+            let k = number(g, ty, d - 1)?;
+            return .some(make(g, .and, ty, [n, k, 0], depth)?);
+        }
+        // `(x * 6 + 4) % 6` and `(x * 6 + 4) / 6`
+        let (quotient: q, left) = split(g, n, d, depth)?;
+        if q != 0 { return .some(select(rest, left, q)); }
+        let whole = divide_by(g, ty, n, d, depth)?;
+        if !rest { return .some(whole); }
+        let k = number(g, ty, d)?;
+        let p = make(g, .mul(.unsigned), ty, [whole, k, 0], depth)?;
+        return .some(make(g, .sub(.unsigned), ty, [n, p, 0], depth)?);
+    }
+    if !rest { return .none; }
+    let q = make(g, .div(signed), ty, [n, c.a[1], 0], depth)?;
+    let p = make(g, .mul(.wraps), ty, [q, c.a[1], 0], depth)?;
+    let r = facts.of(g, &Node(op: c.op, ty, a: c.a));
+    let e: Exact = if signed { .wraps } else { .unsigned }
+    let v = make(g, .sub(e), ty, [n, p, 0], depth)?;
+    g.tighten(v, r.least, r.greatest);
+    return .some(v);
+}
+
+/// Quotient and rest of a sum whose one part is a multiple of `d` and whose other part is less; two times 0 for any
+/// other.
+fn split(g: &mut Nodes, n: Id, d: u64, depth: usize in 0 ..= DEEPEST) -> (quotient: Id, left: Id) else OutOfMemory
+    requires n < g.len && d != 0
+    ensures result.quotient < g.len && result.left < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let q = part(g, n, d, depth)?;
+    let node = *g.at(n);
+    if q != 0 {
+        let zero = number(g, node.ty, 0)?;
+        return quotient: q, left: zero;
+    }
+    let .add(e) = node.op else return quotient: 0, left: 0;
+    let sum = g.fact(node.a[0]).greatest +| g.fact(node.a[1]).greatest;
+    if e != .unsigned && (sum > node.ty.most() || sum == 0xFFFF_FFFF_FFFF_FFFF) { return quotient: 0, left: 0; }
+    for turn in 0 ..< 2 {
+        let x = node.a[turn];
+        let y = node.a[1 - turn];
+        if g.fact(y).greatest < d {
+            let p = part(g, x, d, depth)?;
+            if p != 0 { return quotient: p, left: y; }
+        }
+    }
+    return quotient: 0, left: 0;
+}
+
+/// `n / d` where `n` is a product with `d`, and 0 for any other.
+fn part(g: &mut Nodes, n: Id, d: u64, depth: usize in 0 ..= DEEPEST) -> Id else OutOfMemory
+    requires n < g.len && d != 0
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let node = *g.at(n);
+    let ty = node.ty;
+    if node.op == .widen {
+        if ty != .long || d > 0xFFFF_FFFF || g.at(node.a[0]).ty != .word || depth == 0 { return 0; }
+        let (quotient: q, left) = split(g, node.a[0], d, depth - 1)?;
+        if q == 0 || g.constant(left) != .some(0) { return 0; }
+        return turned(g, .widen, q, ty, depth)?;
+    }
+    let .some(k) = second(g, n) else return 0;
+    let factor = match node.op {
+        .mul(.unsigned) => k;
+        .shl => if k < 63 && ((g.fact(node.a[0]).greatest as u128) << k) <= ty.most() as u128 { 1 << k } else { 1 }
+        _ => 1;
+    }
+    if factor % d != 0 { return 0; }
+    let q = number(g, ty, factor / d)?;
+    return make(g, .mul(.unsigned), ty, [node.a[0], q, 0], depth)?;
+}
+
+/// `n / d` by a product with a number that is a little too large, `m = ceil(2^(w + s) / d)`: its error times the greatest
+/// value stays below one step.
+fn divide_by(g: &mut Nodes, ty: Type, n: Id, d: u64, depth: usize in 0 ..= DEEPEST) -> Id else OutOfMemory
+    requires d > 1
+    requires n < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let w = ty.bits();
+    if w < 32 {
+        let x = turned(g, .widen, n, .word, depth)?;
+        let k = number(g, .word, d)?;
+        let q = make(g, .div(signed: false), .word, [x, k, 0], depth)?;
+        return turned(g, .narrow, q, ty, depth)?;
+    }
+    let top = g.fact(n).greatest;
+    let by = d as u128;
+    for s in 0 ..= w {
+        if w + s >= 128 { break; }
+        let p: u128 = 1 << (w + s);
+        let m = (p - 1) / by + 1;
+        if m > ty.most() as u128 { break; }
+        let error = (m *% by) -% p;
+        let off = error *? (top as u128) else continue;
+        if off < p {
+            let k = number(g, ty, wrap(m))?;
+            let h = make(g, .mul_high(signed: false), ty, [n, k, 0], depth)?;
+            let q = shr(g, h, s as u64, depth)?;
+            g.tighten(q, 0, top / d);
+            return q;
+        }
+    }
+    // One bit more than the word: `((n - h) / 2 + h) >> (l - 1)`.
+    let l = 64 - bits.leading_zeros(d - 1);
+    let whole: u128 = if w as u64 + l >= 128 { 0xFFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF / by + 1 } else { ((1 << (w as u64 + l)) - 1) / by + 1 }
+    let k = number(g, ty, wrap(whole -% (1 << w)))?;
+    let h = make(g, .mul_high(signed: false), ty, [n, k, 0], depth)?;
+    let x = make(g, .sub(.wraps), ty, [n, h, 0], depth)?;
+    let y = shr(g, x, 1, depth)?;
+    let z = make(g, .add(.wraps), ty, [y, h, 0], depth)?;
+    let q = shr(g, z, l - 1, depth)?;
+    g.tighten(q, 0, top / d);
+    return q;
+}
+
+fn divide_signed(g: &mut Nodes, ty: Type, n: Id, d: i64, rest: bool, depth: usize in 0 ..= DEEPEST) -> Id else OutOfMemory
+    requires n < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let zero = number(g, ty, 0)?;
+    let below = make(g, .less(signed: true), .bit, [n, zero, 0], depth)?;
+    let turned_n = make(g, .sub(.wraps), ty, [zero, n, 0], depth)?;
+    let size = make(g, .choose, ty, [below, turned_n, n], depth)?;
+    let by = number(g, ty, select(d < 0, 0 -% as_word(d), as_word(d)))?;
+    let op: Op = if rest { .rem(signed: false) } else { .div(signed: false) }
+    let q = make(g, op, ty, [size, by, 0], depth)?;
+    let minus = make(g, .sub(.wraps), ty, [zero, q, 0], depth)?;
+    if rest || d > 0 { return make(g, .choose, ty, [below, minus, q], depth)?; }
+    return make(g, .choose, ty, [below, q, minus], depth)?;
+}
+
+fn conjoin(g: &mut Nodes, c: &Case, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = c.ty;
+    let a = c.a[0];
+    if a == c.a[1] { return .some(a); }
+    let .some(k) = c.y else return .none;
+    if k == 0 { return .some(c.a[1]); }
+    // All bits that can be set stay.
+    if facts.ones(c.fx.greatest) & ~k == 0 { return .some(a); }
+    let p = *g.at(a);
+    if let .some(k2) = second(g, a) && p.op == .and {
+        let q = number(g, ty, k & k2)?;
+        return .some(make(g, .and, ty, [p.a[0], q, 0], depth)?);
+    }
+    if !bits.is_power_of_two(k +% 1) { return .none; }
+    let low = bits.trailing_zeros(k +% 1);
+    // The low bits of a sum are those of its parts.
+    if let .add(_) = p.op {
+        for turn in 0 ..< 2 {
+            if g.fact(p.a[1 - turn]).zeros as u64 >= low {
+                return .some(make(g, .and, ty, [p.a[turn], c.a[1], 0], depth)?);
+            }
+        }
+    }
+    if c.fx.zeros as u64 >= low { return .some(number(g, ty, 0)?); }
+    return .none;
+}
+
+/// Both kinds of or.
+fn disjoin(g: &mut Nodes, c: &Case, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = c.ty;
+    let a = c.a[0];
+    let either = c.op == .or;
+    if c.y == .some(0) { return .some(a); }
+    if a == c.a[1] {
+        if either { return .some(a); }
+        return .some(number(g, ty, 0)?);
+    }
+    let .some(k) = c.y else return .none;
+    if either {
+        if k == ty.most() { return .some(c.a[1]); }
+        return .none;
+    }
+    let p = *g.at(a);
+    if let .some(k2) = second(g, a) && p.op == .xor {
+        let q = number(g, ty, k ^ k2)?;
+        return .some(make(g, .xor, ty, [p.a[0], q, 0], depth)?);
+    }
+    // `!(a < b)` is `b <= a`, and `b < a + 1` where the sum exists.
+    if ty != .bit || k != 1 || p.op != .less(signed: false) { return .none; }
+    let of = g.at(p.a[0]).ty;
+    if let .some(last) = g.constant(p.a[1]) && last > 0 {
+        let q = number(g, of, last - 1)?;
+        return .some(make(g, p.op, .bit, [q, p.a[0], 0], depth)?);
+    }
+    if let .some(first) = g.constant(p.a[0]) && first < of.most() {
+        let q = number(g, of, first + 1)?;
+        return .some(make(g, p.op, .bit, [p.a[1], q, 0], depth)?);
+    }
+    return .none;
+}
+
+fn shift(g: &mut Nodes, c: &Case, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = c.ty;
+    let a = c.a[0];
+    let w = ty.bits() as u64;
+    if c.y == .some(0) || c.x == .some(0) { return .some(a); }
+    // A count past the width has no value, and no rule below is asked about it.
+    let .some(k) = c.y else return .none;
+    if k >= w { return .none; }
+    let p = *g.at(a);
+    let before = second(g, a);
+    if c.op == .shl {
+        let .some(k2) = before else return .none;
+        if p.op == .shl && k +| k2 < w { return .some(shl(g, p.a[0], k +| k2, depth)?); }
+        let .add(e) = p.op else return .none;
+        // The number leaves the shift, so that an address keeps it.
+        let fits = e == .unsigned && ((c.fx.greatest as u128) << k) <= ty.most() as u128;
+        let e2: Exact = if fits { .unsigned } else { .wraps }
+        let q = shl(g, p.a[0], k, depth)?;
+        let n = number(g, ty, k2 <<% k)?;
+        return .some(make(g, .add(e2), ty, [q, n, 0], depth)?);
+    }
+    if c.op == .shr(signed: true) {
+        if c.fx.greatest <= ty.most() >> 1 { return .some(shr(g, a, k, depth)?); }
+        return .none;
+    }
+    if let .some(k2) = before && p.op == .shr(signed: false) && k +| k2 < w {
+        return .some(shr(g, p.a[0], k +| k2, depth)?);
+    }
+    if k < 63 {
+        let (quotient: q, left) = split(g, a, 1 << k, depth)?;
+        if q != 0 { return .some(q); }
+    }
+    if before == .some(k) && p.op == .shl {
+        let q = number(g, ty, ty.most() >> k)?;
+        return .some(make(g, .and, ty, [p.a[0], q, 0], depth)?);
+    }
+    return .none;
+}
+
+/// The smaller or the greater one.
+fn extreme(g: &mut Nodes, c: &Case, signed: bool, largest: bool, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let half = c.ty.most() >> 1;
+    if c.a[0] == c.a[1] { return .some(c.a[0]); }
+    if signed {
+        if c.fx.greatest > half || c.fy.greatest > half { return .none; }
+        let op: Op = if largest { .max(signed: false) } else { .min(signed: false) }
+        return .some(make(g, op, c.ty, [c.a[0], c.a[1], 0], depth)?);
+    }
+    if c.fx.greatest <= c.fy.least { return .some(select(largest, c.a[1], c.a[0])); }
+    if c.fy.greatest <= c.fx.least { return .some(select(largest, c.a[0], c.a[1])); }
+    return .none;
+}
+
+fn equal(g: &mut Nodes, c: &Case, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = c.ty;
+    let a = c.a[0];
+    if a == c.a[1] { return .some(number(g, ty, 1)?); }
+    if c.fx.greatest < c.fy.least || c.fy.greatest < c.fx.least { return .some(number(g, ty, 0)?); }
+    let .some(k) = c.y else return .none;
+    if c.at == .bit {
+        if k == 1 { return .some(a); }
+        return .some(opposite(g, a, depth)?);
+    }
+    let p = *g.at(a);
+    if p.op == .widen {
+        let of = g.at(p.a[0]).ty;
+        if k > of.most() { return .some(number(g, ty, 0)?); }
+        let q = number(g, of, k)?;
+        return .some(make(g, .equal, ty, [p.a[0], q, 0], depth)?);
+    }
+    if let .add(_) = p.op {
+        let .some(k2) = second(g, a) else return .none;
+        let q = number(g, c.at, k -% k2)?;
+        return .some(make(g, .equal, ty, [p.a[0], q, 0], depth)?);
+    }
+    return .none;
+}
+
+fn less(g: &mut Nodes, c: &Case, signed: bool, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = c.ty;
+    let half = c.at.most() >> 1;
+    if c.a[0] == c.a[1] { return .some(number(g, ty, 0)?); }
+    let p = *g.at(c.a[0]);
+    if signed {
+        if c.fx.greatest <= half && c.fy.greatest <= half {
+            return .some(make(g, .less(signed: false), ty, [c.a[0], c.a[1], 0], depth)?);
+        }
+        let .some(k) = c.y else return .none;
+        if p.op != .widen_signed { return .none; }
+        let of = g.at(p.a[0]).ty;
+        let v = number_of(k, c.at);
+        if v != number_of(as_word(v), of) { return .none; }
+        let q = number(g, of, as_word(v))?;
+        return .some(make(g, c.op, ty, [p.a[0], q, 0], depth)?);
+    }
+    if c.fx.greatest < c.fy.least { return .some(number(g, ty, 1)?); }
+    if c.fy.greatest <= c.fx.least { return .some(number(g, ty, 0)?); }
+    // `i + 3 < n + 3`, and both sides wide.
+    let q = *g.at(c.a[1]);
+    if p.op == .add(.unsigned) && q.op == .add(.unsigned) && p.a[1] == q.a[1] {
+        return .some(make(g, c.op, ty, [p.a[0], q.a[0], 0], depth)?);
+    }
+    return .none;
+}
+
+fn choose(g: &mut Nodes, c: &Case, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = c.ty;
+    let yes = c.a[1];
+    let no = c.a[2];
+    if let .some(k) = c.x { return .some(select(k != 0, yes, no)); }
+    if yes == no { return .some(yes); }
+    if ty == .bit {
+        if let .some(n) = choose_truth(g, c, depth)? { return .some(n); }
+    }
+    let p = *g.at(c.a[0]);
+    if p.op == .xor && second(g, c.a[0]) == .some(1) {
+        return .some(make(g, .choose, ty, [p.a[0], no, yes], depth)?);
+    }
+    if ty.floats() { return .none; }
+    // The smaller and the greater one by their comparison.
+    if let .less(signed) = p.op && ty != .bit {
+        if p.a[0] == yes && p.a[1] == no { return .some(make(g, .min(signed), ty, [yes, no, 0], depth)?); }
+        if p.a[1] == yes && p.a[0] == no { return .some(make(g, .max(signed), ty, [no, yes, 0], depth)?); }
+    }
+    if ty != .long || g.fact(yes).greatest > 0xFFFF_FFFF || g.fact(no).greatest > 0xFFFF_FFFF { return .none; }
+    let .some(x) = small(g, yes, depth)? else return .none;
+    let .some(y) = small(g, no, depth)? else return .none;
+    let v = make(g, .choose, .word, [c.a[0], x, y], depth)?;
+    return .some(turned(g, .widen, v, ty, depth)?);
+}
+
+/// A choice between two truth values. Both sides are asked for only where both have a value.
+fn choose_truth(g: &mut Nodes, c: &Case, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let yes = c.a[1];
+    let no = c.a[2];
+    let x = g.constant(yes);
+    let y = g.constant(no);
+    if x == .some(1) && y == .some(0) { return .some(c.a[0]); }
+    if x == .some(0) && y == .some(1) { return .some(opposite(g, c.a[0], depth)?); }
+    if x == .some(1) && g.fact(no).total { return .some(make(g, .or, .bit, [c.a[0], no, 0], depth)?); }
+    if y == .some(0) && g.fact(yes).total { return .some(make(g, .and, .bit, [c.a[0], yes, 0], depth)?); }
+    if x == .some(0) && g.fact(no).total {
+        let q = opposite(g, c.a[0], depth)?;
+        return .some(make(g, .and, .bit, [q, no, 0], depth)?);
+    }
+    if y == .some(1) && g.fact(yes).total {
+        let q = opposite(g, c.a[0], depth)?;
+        return .some(make(g, .or, .bit, [q, yes, 0], depth)?);
+    }
+    return .none;
+}
+
+fn widen(g: &mut Nodes, c: &Case, signed: bool, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let a = c.a[0];
+    if c.at == c.ty { return .some(a); }
+    let p = *g.at(a);
+    if p.op == .widen { return .some(turned(g, .widen, p.a[0], c.ty, depth)?); }
+    if signed {
+        if c.fx.greatest <= c.at.most() >> 1 { return .some(turned(g, .widen, a, c.ty, depth)?); }
+        return .none;
+    }
+    if p.op == .narrow && g.at(p.a[0]).ty == c.ty && g.fact(p.a[0]).greatest <= c.at.most() { return .some(p.a[0]); }
+    return .none;
+}
+
+fn narrow(g: &mut Nodes, c: &Case, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = c.ty;
+    let a = c.a[0];
+    if c.at == ty { return .some(a); }
+    let p = *g.at(a);
+    let of = g.at(p.a[0]).ty;
+    if p.op == .widen || p.op == .widen_signed {
+        if of == ty { return .some(p.a[0]); }
+        if of.bits() > ty.bits() { return .some(turned(g, .narrow, p.a[0], ty, depth)?); }
+        return .some(make(g, p.op, ty, [p.a[0], 0, 0], depth)?);
+    }
+    if p.op == .narrow { return .some(turned(g, .narrow, p.a[0], ty, depth)?); }
+    if p.op == .pack && ty == .word { return .some(p.a[0]); }
+    if ty != .word || c.at != .long { return .none; }
+    // What never leaves the word there does not do so here.
+    let stays = c.fx.greatest <= 0xFFFF_FFFF && g.fact(p.a[0]).greatest <= 0xFFFF_FFFF && g.fact(p.a[1]).greatest <= 0xFFFF_FFFF;
+    let op: Op = match p.op {
+        .add(e) => if stays && e == .unsigned { .add(.unsigned) } else { .add(.wraps) }
+        .sub(e) => if stays && e == .unsigned { .sub(.unsigned) } else { .sub(.wraps) }
+        .mul(e) => if stays && e == .unsigned { .mul(.unsigned) } else { .mul(.wraps) }
+        .and | .or | .xor => p.op;
+        _ => .none;
+    }
+    if op == .none { return .none; }
+    let x = turned(g, .narrow, p.a[0], ty, depth)?;
+    let y = turned(g, .narrow, p.a[1], ty, depth)?;
+    return .some(make(g, op, ty, [x, y, 0], depth)?);
+}
+
+fn same_bits_as(g: &mut Nodes, c: &Case, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    if c.at == c.ty { return .some(c.a[0]); }
+    let p = *g.at(c.a[0]);
+    if p.op == .bits { return .some(turned(g, .bits, p.a[0], c.ty, depth)?); }
+    return .none;
+}
+
+// Numbers with a fraction.
+
+/// The value of the constant `n` of a type with a fraction.
+fn value(g: &Nodes, n: Id) -> optional[f64] requires n < g.len {
+    let .some(v) = g.constant(n) else return .none;
+    return match g.at(n).ty {
+        .float64 => .some(bits_as(v));
+        .float32 => .some(bits_as::[f32](wrap::[u32](v)) as f64);
+        _ => .some(bits_as::[f16](wrap::[u16](v)) as f64);
+    }
+}
+
+/// The bits of `v` in the type.
+fn bits_in(ty: Type, v: f64) -> u64 {
+    return match ty {
+        .float64 => bits_as(v);
+        .float32 => bits_as::[u32](float.round_to::[f32](v, .nearest)) as u64;
+        _ => bits_as::[u16](float.round_to::[f16](v, .nearest)) as u64;
+    }
+}
+
+/// The constant, unless it is no number: the bits of such a one are those that the machine makes.
+fn constant_of(g: &mut Nodes, ty: Type, v: f64) -> optional[Id] else OutOfMemory
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    if v != v { return .none; }
+    return .some(number(g, ty, bits_in(ty, v))?);
+}
+
+/// `x op y` in the precision of the type.
+fn computed(op: Op, ty: Type, x: f64, y: f64) -> f64 {
+    if ty == .float32 {
+        let a = float.round_to::[f32](x, .nearest);
+        let b = float.round_to::[f32](y, .nearest);
+        return match op {
+            .f_add(_) => (a + b) as f64;
+            .f_mul(_) => (a * b) as f64;
+            .f_div(_) => (a / b) as f64;
+            _ => math.sqrt(a) as f64;
+        }
+    }
+    return match op {
+        .f_add(_) => x + y;
+        .f_mul(_) => x * y;
+        .f_div(_) => x / y;
+        _ => math.sqrt(x);
+    }
+}
+
+fn rounded(x: f64, r: Rounding) -> f64 {
+    return match r {
+        .nearest => float.round_to_int(x, .nearest);
+        .down => float.round_to_int(x, .down);
+        .up => float.round_to_int(x, .up);
+        .toward_zero => float.round_to_int(x, .toward_zero);
+    }
+}
+
+fn simplify_float(g: &mut Nodes, c: &Case, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = c.ty;
+    if let .some(n) = in_float32(g, c, depth)? { return .some(n); }
+    let a = c.a[0];
+    let p = *g.at(a);
+    let front = value(g, a);
+    let behind = value(g, c.a[1]);
+    match c.op {
+        .choose => { return choose(g, c, depth)?; }
+        .bits => {
+            if let .some(k) = c.x && c.at != ty { return .some(number(g, ty, k)?); }
+            return same_bits_as(g, c, depth)?;
+        }
+        .f_add(.nearest) => {
+            let .some(y) = behind else return .none;
+            if let .some(x) = front { return constant_of(g, ty, computed(c.op, ty, x, y))?; }
+            // Only the negative zero changes nothing.
+            if y == 0.0 && bits_as::[u64](y) != 0 { return .some(a); }
+        }
+        .f_mul(.nearest) => {
+            let .some(y) = behind else return .none;
+            if let .some(x) = front { return constant_of(g, ty, computed(c.op, ty, x, y))?; }
+            if y == 1.0 { return .some(a); }
+            if y == -1.0 { return .some(make(g, .f_neg, ty, [a, 0, 0], depth)?); }
+        }
+        .f_div(r) => {
+            let .some(y) = behind else return .none;
+            if let .some(x) = front && r == .nearest { return constant_of(g, ty, computed(c.op, ty, x, y))?; }
+            // The reciprocal of a power of two is exact.
+            let size = math.abs(y);
+            let inside = match ty {
+                .float16 => size > 3.0e-5 && size < 2.0e4;
+                .float32 => size > 1.0e-37 && size < 1.0e37;
+                _ => size > 1.0e-300 && size < 1.0e300;
+            }
+            if inside && bits_as::[u64](y) <<% 12 == 0 {
+                let q = number(g, ty, bits_in(ty, 1.0 / y))?;
+                return .some(make(g, .f_mul(r), ty, [a, q, 0], depth)?);
+            }
+        }
+        .f_sqrt(.nearest) => { if let .some(x) = front { return constant_of(g, ty, computed(c.op, ty, x, 0.0))?; } }
+        .f_neg => {
+            if let .some(x) = front { return constant_of(g, ty, -x)?; }
+            if p.op == .f_neg { return .some(p.a[0]); }
+        }
+        .f_abs => {
+            if let .some(x) = front { return constant_of(g, ty, math.abs(x))?; }
+            if p.op == .f_abs { return .some(a); }
+            if p.op == .f_neg { return .some(make(g, .f_abs, ty, [p.a[0], 0, 0], depth)?); }
+        }
+        .f_equal | .f_less | .f_less_equal => {
+            let .some(x) = front else return .none;
+            let .some(y) = behind else return .none;
+            let holds = match c.op {
+                .f_equal => x == y;
+                .f_less => x < y;
+                _ => x <= y;
+            }
+            return .some(number(g, .bit, select(holds, 1, 0))?);
+        }
+        .f_convert(r) => {
+            if c.at == ty { return .some(a); }
+            if let .some(x) = front && (r == .nearest || ty.bits() > c.at.bits()) { return constant_of(g, ty, x)?; }
+        }
+        .to_float(signed, rounding) => {
+            if let .some(k) = c.x && rounding == .nearest {
+                return .some(number(g, ty, bits_in(ty, from_integer(k, c.at, signed, ty)))?);
+            }
+            // From 64 bits it is slow.
+            if c.at == .long {
+                if let .some(n) = small(g, a, depth)? {
+                    return .some(make(g, .to_float(signed: false, rounding), ty, [n, 0, 0], depth)?);
+                }
+            }
+        }
+        .f_round(r) => { if let .some(x) = front { return constant_of(g, ty, rounded(x, r))?; } }
+        _ => { }
+    }
+    return .none;
+}
+
+/// The integer `k` of the type `of`, rounded to `ty`.
+fn from_integer(k: u64, of: Type, signed: bool, ty: Type) -> f64 {
+    let v = number_of(k, of);
+    if ty == .float64 { return if signed { float.round_to::[f64](v, .nearest) } else { float.round_to::[f64](k, .nearest) } }
+    return if signed { float.round_to::[f32](v, .nearest) as f64 } else { float.round_to::[f32](k, .nearest) as f64 }
+}
+
+/// Half precision is computed in single precision and rounded once more, which gives the same.
+fn in_float32(g: &mut Nodes, c: &Case, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, c.a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = c.ty;
+    let near = match c.op {
+        .f_add(.nearest) | .f_mul(.nearest) | .f_div(.nearest) | .f_sqrt(.nearest) => true;
+        .f_min | .f_max | .f_round(_) => true;
+        _ => false;
+    }
+    let tells = match c.op {
+        .f_equal | .f_less | .f_less_equal | .to_integer(_) => true;
+        _ => false;
+    }
+    if !(near && ty == .float16) && !(tells && c.at == .float16) { return .none; }
+    let x = make(g, .f_convert(.nearest), .float32, [c.a[0], 0, 0], depth)?;
+    let mut y: Id = 0;
+    if c.a[1] != 0 { y = make(g, .f_convert(.nearest), .float32, [c.a[1], 0, 0], depth)?; }
+    if tells { return .some(make(g, c.op, ty, [x, y, 0], depth)?); }
+    let r = make(g, c.op, .float32, [x, y, 0], depth)?;
+    return .some(make(g, .f_convert(.nearest), .float16, [r, 0, 0], depth)?);
+}
+
+// ---- rules that only the faster graph asks for: comparisons that say less than they compute, and choices in a row
+
+/// Another node for `op` of `a`, if there is a simpler one.
+fn simpler(g: &mut Nodes, op: Op, ty: Type, a: [3]Id, depth: usize in 0 ..= DEEPEST) -> optional[Id] else OutOfMemory
+    requires known(g, a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    match op {
+        .less(signed: false) => {
+            // `x < x + y`, which does not wrap.
+            let q = *g.at(a[1]);
+            if q.op != .add(.unsigned) || a[0] == 0 { return .none; }
+            if q.a[0] != a[0] && q.a[1] != a[0] { return .none; }
+            let rest = if q.a[0] == a[0] { q.a[1] } else { q.a[0] }
+            let zero = number(g, g.at(rest).ty, 0)?;
+            return .some(make(g, op, ty, [zero, rest, 0], depth)?);
+        }
+        .f_less | .f_less_equal | .f_equal => {
+            // No comparison sees the sign of a zero or of what is no number.
+            let x = magnitude_in(g, a[0]);
+            let y = magnitude_in(g, a[1]);
+            if x == 0 && y == 0 { return .none; }
+            let mut p = a[0];
+            let mut q = a[1];
+            if x != 0 { p = make(g, .f_abs, g.at(x).ty, [x, 0, 0], depth)?; }
+            if y != 0 { q = make(g, .f_abs, g.at(y).ty, [y, 0, 0], depth)?; }
+            return .some(make(g, op, ty, [p, q, 0], depth)?);
+        }
+        .choose => { if ty == .bit { return .none; } }
+        _ => return .none;
+    }
+    // Two choices that have one of their values in common are one.
+    let c = a[0];
+    let yes = *g.at(a[1]);
+    let no = *g.at(a[2]);
+    if a[1] == 0 || a[2] == 0 { return .none; }
+    let truth = number(g, .bit, 1)?;
+    if no.op == .choose && (no.a[1] == a[1] || no.a[2] == a[1]) {
+        let mut d = no.a[0];
+        let other = if no.a[1] == a[1] { no.a[2] } else { no.a[1] }
+        if no.a[1] != a[1] { d = make(g, .xor, .bit, [d, truth, 0], depth)?; }
+        let both = make(g, .or, .bit, [c, d, 0], depth)?;
+        return .some(make(g, .choose, ty, [both, a[1], other], depth)?);
+    }
+    if yes.op == .choose && (yes.a[1] == a[2] || yes.a[2] == a[2]) {
+        let mut d = yes.a[0];
+        let other = if yes.a[2] == a[2] { yes.a[1] } else { yes.a[2] }
+        if yes.a[2] != a[2] { d = make(g, .xor, .bit, [d, truth, 0], depth)?; }
+        let both = make(g, .and, .bit, [c, d, 0], depth)?;
+        return .some(make(g, .choose, ty, [both, other, a[2]], depth)?);
+    }
+    return .none;
+}
+
+/// `x` where `n` is `x` or its opposite, whichever is not below zero, and otherwise 0.
+fn magnitude_in(g: &Nodes, n: Id) -> Id requires n < g.len ensures result < g.len {
+    let node = g.at(n);
+    if node.op != .choose { return 0; }
+    let test = g.at(node.a[0]);
+    let yes = node.a[1];
+    let no = node.a[2];
+    let upside = g.at(yes);
+    let plain = g.at(no);
+    if yes == 0 || no == 0 || test.a[0] == 0 || test.a[1] == 0 { return 0; }
+    let below = test.op == .f_less || test.op == .f_less_equal;
+    if !below { return 0; }
+    // `x < 0` chooses the opposite, or `0 < x` the number.
+    if upside.op == .f_neg && upside.a[0] == no && test.a[0] == no && g.constant(test.a[1]) == .some(0) { return no; }
+    if plain.op == .f_neg && plain.a[0] == yes && test.a[1] == yes && g.constant(test.a[0]) == .some(0) { return yes; }
+    return 0;
+}

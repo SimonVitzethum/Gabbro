@@ -1,0 +1,19 @@
+// A record that says at which multiples it begins is that large too, in an array and behind a borrow.
+use std.files;
+declare app: domain(memory: 8 * MiB);
+
+@align(16)
+record Pair { low: u32; high: u32; }
+
+fn main() -> u8 on start {
+    if size_of::[Pair]() != 16 || align_of::[Pair]() != 16 { return 1; }
+    let mut xs: [3]Pair = [Pair(low: 1, high: 2); 3];
+    xs[1].low = 7;
+    xs[2] = Pair(low: xs[1].low, high: 5);
+    if xs[0].low + xs[0].high + xs[1].low + xs[1].high + xs[2].low + xs[2].high != 24 { return 2; }
+    let many: own[[]Pair] = memory.allocate_with(5, |i| Pair(low: i as u32, high: 1)) else return 3;
+    defer many.free();
+    let mut sum: u32 = 0;
+    for p in &many { sum +%= p.low +% p.high; }
+    return if sum == 15 { 0 } else { 4 }
+}

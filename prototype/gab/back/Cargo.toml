@@ -1,0 +1,12 @@
+[package]
+name = "back"
+version = "0.1.0"
+edition = "2021"
+description = "GIR and MIR: the graph of a program, what is done to it, and the machines it goes to"
+
+[workspace]
+
+[profile.dev]
+opt-level = 1
+[profile.release]
+debug = 1

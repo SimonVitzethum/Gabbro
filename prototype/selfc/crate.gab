@@ -1,0 +1,2 @@
+// The compiler of Gabbro in Gabbro: so far the graph, `tidy` and `place`.
+declare selfc: crate(programs: &[crate.Program(file: "main", on: &["platform.linux_x86_64"])]);

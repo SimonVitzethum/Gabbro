@@ -1,0 +1,9 @@
+// A question whose answers are items says so by the word alone.
+layout Row { number: be[u32] at 0; }
+declare table: party;
+declare rows: question[Row, Row](items) to table;
+
+fn number_of(row: u32) -> u32 else Timeout uses ask rows, wait event, machine {
+    let pending = rows.ask(Row(number: row));
+    return pending.wait(until: time.seconds(2).from_now())?.number;
+}

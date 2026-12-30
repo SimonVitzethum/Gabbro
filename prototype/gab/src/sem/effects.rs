@@ -56,7 +56,7 @@ pub fn share(file: Name, module: Name, std: bool, tree: &Np, all: &mut Shared, a
     let (mut sets, mut private) = (Sets::new(), vec![]);
     let mut all_of = vec![];
     declarations(tree, &mut all_of);
-    for x in all_of {
+    for &x in &all_of {
         let inner = x.c.iter().filter_map(X::node).last();
         if x.pub_vis() > 0 {
             collect(x, &mut sets);
@@ -85,6 +85,7 @@ pub fn share(file: Name, module: Name, std: bool, tree: &Np, all: &mut Shared, a
             private.iter().any(|p| **p == *head.split(['.', '[']).next().unwrap_or(""))
         };
         for c in sets.values_mut() {
+            c.iter_mut().for_each(|x| *x = asked(x, file, module, &all_of));
             let Some(l) = c.iter().find(|x| hides(x)).and_then(X::node).map(|n| n.l) else { continue };
             let word = |s: Name| X::T(Tok { t: "IDENT", s, l });
             let node = |n: Name, c: Vec<X>| X::N(Arc::new(Node { n, c, l, mutable: false, steps: 0 }));
@@ -93,6 +94,22 @@ pub fn share(file: Name, module: Name, std: bool, tree: &Np, all: &mut Shared, a
         }
         all.entry((module, std)).or_default().extend(sets);
     }
+}
+
+/// `ask` and `send` of a set for other modules: the declaration by its whole path, for what the module of the set calls
+/// `calls` may be nothing or something else where the set is named.
+fn asked(x: &X, file: Name, module: Name, all_of: &[&Np]) -> X {
+    let Some(n) = x.node().filter(|n| n.n == "use" && n.c.len() == 2 && matches!(n.c[0].s(), s if *s == *"ask" || *s == *"send")) else { return x.clone() };
+    let Some(place) = n.c[1].node().map(|p| p.text()).filter(|p| !p.contains('[')) else { return x.clone() };
+    let whole = match place.split_once('.') {
+        Some((head, rest)) => all_of.iter().flat_map(|d| d.c.iter().filter_map(X::node)).filter(|i| i.n == "use_item").flat_map(|i| i.all(&["used"]))
+            .map(|u| crate::crates::meant(file, &u.text())).find(|u| u.rsplit('.').next() == Some(head)).map(|u| format!("{u}.{rest}")),
+        None => all_of.iter().any(|d| d.c.iter().filter_map(X::node).last().is_some_and(|i| i.names().first().is_some_and(|m| **m == *place))).then(|| format!("{module}.{place}")),
+    };
+    let Some(whole) = whole else { return x.clone() };
+    let word = X::T(Tok { t: "IDENT", s: crate::base::name::name(&whole), l: n.l });
+    let place = X::N(Arc::new(Node { n: "use_place", c: vec![word], l: n.l, mutable: false, steps: 0 }));
+    X::N(Arc::new(Node { n: "use", c: vec![n.c[0].clone(), place], l: n.l, mutable: n.mutable, steps: n.steps }))
 }
 
 /// Replaces the sets of other modules in those that contain them.
@@ -117,17 +134,23 @@ pub fn close(all: &mut Shared, again: &Again) {
     }
 }
 
+/// A module of a hosted system stands for the interface that it fills.
+fn filled(path: String) -> String {
+    let part = path.strip_prefix("std.").and_then(|p| p.split('.').next()).unwrap_or("");
+    if matches!(part, "files" | "sockets" | "ready" | "pipes" | "programs") { path.replacen("std.", "std.linux.", 1) } else { path }
+}
+
 /// The text of a module without its sets, whose items stand where the names stood.
 pub fn named(file: Name, tree: &Np, std: bool, shared: &Shared) -> Np {
     let mut sets = Sets::new();
     let mut all_of = vec![];
     declarations(tree, &mut all_of);
     let uses = all_of.iter().flat_map(|d| d.c.iter().filter_map(X::node)).filter(|x| x.n == "use_item");
-    let used: Vec<String> = uses.flat_map(|x| x.all(&["used"]).map(|u| crate::crates::meant(file, &u.text())).collect::<Vec<_>>()).collect();
+    let used: Vec<String> = uses.flat_map(|x| x.all(&["used"]).map(|u| filled(crate::crates::meant(file, &u.text()))).collect::<Vec<_>>()).collect();
     for ((m, s), of) in shared {
         // `use a.b;` and `use a.b.Name;` both bring the name `b`.
         let near = used.iter().any(|u| u == &**m || u.rsplit_once('.').is_some_and(|x| x.0 == &**m));
-        if near && *s == std {
+        if near && (*s == std || *s && m.starts_with("std.")) {
             let last = m.rsplit('.').next().unwrap();
             sets.extend(of.iter().map(|(n, c)| (crate::base::name::name(&format!("{last}.{n}")), c.clone())));
         }

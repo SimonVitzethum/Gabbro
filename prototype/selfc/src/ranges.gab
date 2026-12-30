@@ -1,0 +1,486 @@
+// Between which numbers the parameters of the blocks lie. A guess begins with what comes in from outside and grows until
+// every way into a block keeps to it; then it holds for every run, because each pass that keeps to it before keeps to
+// it afterwards. A test that a way has passed counts for what is computed behind it.
+
+use facts, flow.ways, rules, kernel.Extent, gir.Edge, gir.Fact, gir.Graph, gir.Id, gir.Nodes, gir.Op, gir.Trouble, gir.Type, rows.Row, skeleton.Skeleton;
+use std.list.List;
+
+/// After so many steps a guess goes to the next number that some test names.
+const MOST_STEPS: u32 = 3;
+const MOST_TESTS: usize = 24;
+const DEEPEST: usize = 5;
+/// No argument.
+const NOWHERE: u32 = 0xFFFF_FFFF;
+
+/// `least` above `greatest` is a guess that nothing has reached yet.
+record Span { least: u64; greatest: u64; }
+
+fn Span.is_empty(self: Span) -> bool { return self.least > self.greatest; }
+
+fn Span.meets(self: Span, other: Span) -> Span {
+    if self.is_empty() { return self; }
+    if other.is_empty() { return other; }
+    return Span(least: self.least.max(other.least), greatest: self.greatest.min(other.greatest));
+}
+
+/// `node` lies between two numbers on the way at hand.
+record Test { node: Id; span: Span; }
+
+record Tests { all: [MOST_TESTS]Test; count: usize; invariant count <= MOST_TESTS; }
+
+pub record Ranges {
+    spans: List[Span];
+    steps: Row;
+    /// The numbers that tests name, in no order.
+    marks: List[u64];
+    extents: List[Extent];
+    /// What the accesses say of the places they reach, and of each block the first of its own, counted from 1.
+    reached: List[Reached];
+    firsts: Row;
+    /// The block of each effect.
+    homes: Row;
+}
+
+/// `node` is at most `most` behind the access that says so; `next` is another one of its block.
+record Reached { node: Id; most: u64; next: u32; }
+
+pub fn Ranges.create() -> Ranges else OutOfMemory uses allocate {
+    let spans = List.create::[Span](256)?;
+    defer else spans.free();
+    let steps = Row.create()?;
+    defer else steps.free();
+    let marks = List.create::[u64](32)?;
+    defer else marks.free();
+    let extents = List.create::[Extent](16)?;
+    defer else extents.free();
+    let reached = List.create::[Reached](64)?;
+    defer else reached.free();
+    let firsts = Row.create()?;
+    defer else firsts.free();
+    let homes = Row.create()?;
+    return Ranges(spans, steps, marks, extents, reached, firsts, homes);
+}
+
+@ends pub fn Ranges.free(self: Ranges) {
+    self.spans.free();
+    self.steps.free();
+    self.marks.free();
+    self.extents.free();
+    self.reached.free();
+    self.firsts.free();
+    self.homes.free();
+}
+
+/// `extents` holds for the graphs that come.
+pub fn Ranges.know(self: &mut Ranges, extents: &[]Extent) else Trouble uses allocate {
+    self.extents.clear();
+    self.extents.append(extents)?;
+}
+
+/// An access whose index was checked lies in its region, so every way behind it knows how large the index can be.
+fn Ranges.find_reached(self: &mut Ranges, g: &Graph) else Trouble uses allocate {
+    self.reached.clear();
+    self.firsts.reset(g.count, 0)?;
+    self.homes.reset(g.nodes.len, 0)?;
+    if g.count > 1 << 30 { fail .malformed; }
+    for b in 0 ..< g.count { for n in g.effects_of(b as u32) { if (*n as usize) < self.homes.len { self.homes.items_mut()[*n] = b as u32; } } }
+    if self.extents.len == 0 { return; }
+    for b in 0 ..< g.count {
+        for n in g.effects_of(b as u32) {
+            let node = *g.nodes.at(*n);
+            let region = match node.op {
+                .load(space: .global, region) | .store(space: .global, region) => region;
+                _ => continue;
+            }
+            for k in 0 ..< self.extents.len {
+                let x = self.extents.items().get(k) else break;
+                if x.region == region { self.reaches(&g.nodes, b as u32, node.a[0], base: x.at, most: x.bytes -| 1, steps: 6)?; break; }
+            }
+        }
+    }
+}
+
+/// `n` is at most `most` in `b`, or that far behind the argument `base` where it is not `NOWHERE`.
+fn Ranges.reaches(self: &mut Ranges, g: &Nodes, b: u32, n: Id, base: u32, most: u64, steps: usize in 0 ..= 6) else Trouble
+    uses allocate
+    decreases steps
+{
+    if steps == 0 || n == 0 || n as usize >= g.len { return; }
+    let node = *g.at(n);
+    if base == NOWHERE {
+        if g.fact(n).greatest <= most { return; }
+        if node.op.is_param() {
+            if self.reached.len >= 1 << 20 || b as usize >= self.firsts.len { return; }
+            let next = self.firsts.items()[b];
+            self.reached.append(&[Reached(node: n, most, next)])?;
+            self.firsts.items_mut()[b] = self.reached.len as u32;
+            return;
+        }
+    }
+    let x = node.a[0];
+    let y = node.a[1];
+    if x as usize >= g.len || y as usize >= g.len { return; }
+    match node.op {
+        .add(.unsigned) => {
+            if base == NOWHERE || !leads(g, y, base, 5) {
+                self.reaches(g, b, x, base, most -| g.fact(y).least, steps - 1)?;
+                if base == NOWHERE || leads(g, x, base, 5) { self.reaches(g, b, y, NOWHERE, most -| rest_of(g, x, base), steps - 1)?; }
+            } else {
+                self.reaches(g, b, y, base, most -| g.fact(x).least, steps - 1)?;
+                self.reaches(g, b, x, NOWHERE, most, steps - 1)?;
+            }
+        }
+        .mul(.unsigned) => {
+            if base != NOWHERE { return; }
+            if let .some(k) = g.constant(y) { if k != 0 { self.reaches(g, b, x, NOWHERE, most / k, steps - 1)?; } }
+        }
+        .widen => { if base == NOWHERE { self.reaches(g, b, x, NOWHERE, most, steps - 1)?; } }
+        _ => { }
+    }
+}
+
+/// The least of `x`, where that is no address.
+fn rest_of(g: &Nodes, x: Id, base: u32) -> u64 requires x < g.len { return if base == NOWHERE { g.fact(x).least } else { 0 } }
+
+/// The argument at `base` is one of the summands of `n`.
+fn leads(g: &Nodes, n: Id, base: u32, steps: usize in 0 ..= 5) -> bool decreases steps {
+    if steps == 0 || n as usize >= g.len { return false; }
+    let node = g.at(n);
+    return match node.op {
+        .argument(at) => at == base;
+        .add(.unsigned) => leads(g, node.a[0], base, steps - 1) || leads(g, node.a[1], base, steps - 1);
+        _ => false;
+    }
+}
+
+fn is_whole(ty: Type) -> bool { return !ty.floats() && ty != .nothing; }
+
+fn Ranges.span(self: &Ranges, n: Id) -> Span { return if (n as usize) < self.spans.len { self.spans.items()[n] } else { Span(least: 0, greatest: 0xFFFF_FFFF_FFFF_FFFF) } }
+
+fn stored(g: &Nodes, n: Id) -> Span requires n < g.len {
+    let f = g.fact(n);
+    return Span(least: f.least, greatest: f.greatest);
+}
+
+/// Tightens the parameters of `g`; the result is whether one is known better now.
+pub fn learn(g: &mut Graph, s: &Skeleton, room: &mut Ranges) -> bool else Trouble
+    requires s.fits(g)
+    uses allocate
+{
+    if g.count == 0 { return false; }
+    room.begin(g)?;
+    room.find_reached(g)?;
+    let most = 80 +| 8 *| g.count;
+    loop bounded most {
+        room.compute(g);
+        let mut more = false;
+        for i in 0 ..< s.flow.reached {
+            let b = s.flow.nth(i);
+            let w = ways(g, b);
+            for k in 0 ..< w.count { if room.passes(g, s, b, k, w.edges[k])? { more = true; } }
+        }
+        if !more { break; }
+    } else { return false; }
+    let mut any = false;
+    for n in 1 ..< g.nodes.len {
+        if n >= g.nodes.len || !g.nodes.at(n as u32).op.is_param() { continue; }
+        let x = room.span(n as u32);
+        let had = stored(&g.nodes, n as u32);
+        if x.is_empty() || x.least <= had.least && x.greatest >= had.greatest { continue; }
+        g.nodes.tighten(n as u32, x.least, x.greatest);
+        any = true;
+    }
+    for i in 0 ..< s.flow.reached { if room.test_words(g, s, s.flow.nth(i))? { any = true; } }
+    return any;
+}
+
+/// The test at the end of `b` compares words where it can.
+fn Ranges.test_words(self: &Ranges, g: &mut Graph, s: &Skeleton, b: u32) -> bool else Trouble uses allocate {
+    if b as usize >= g.count || g.block(b).ways != 2 { return false; }
+    if !s.fits(g) { return false; }
+    let old = *g.block(b);
+    let tests = self.tests_of(g, s, b, 2);
+    let new = self.in_words(&mut g.nodes, s, &tests, b, old.condition, 3)?;
+    if new == old.condition || new as usize >= g.nodes.len || b as usize >= g.count || g.block(b).ways != 2 { return false; }
+    g.branch(b, new, old.edges[0], old.edges[1]);
+    return true;
+}
+
+const MOST_WORD: u64 = 0xFFFF_FFFF;
+
+/// The condition `n` at the end of `b`, where `tests` hold, with comparisons of words where the numbers are small there.
+fn Ranges.in_words(self: &Ranges, g: &mut Nodes, s: &Skeleton, tests: &Tests, b: u32, n: Id, steps: usize in 0 ..= 3) -> Id else Trouble
+    ensures g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+    decreases steps
+{
+    if steps == 0 || n as usize >= g.len { return n; }
+    let node = *g.at(n);
+    let x = node.a[0];
+    let y = node.a[1];
+    if x as usize >= g.len || y as usize >= g.len || node.ty != .bit { return n; }
+    match node.op {
+        .xor | .and | .or => {
+            let p = self.in_words(g, s, tests, b, x, steps - 1)?;
+            let q = self.in_words(g, s, tests, b, y, steps - 1)?;
+            if p == x && q == y || p as usize >= g.len || q as usize >= g.len { return n; }
+            return rules.make(g, node.op, .bit, [p, q, 0], rules.DEEPEST)?;
+        }
+        .less(signed: false) => {
+            if !is_whole(g.at(x).ty) { return n; }
+            let p = self.at(g, tests, x, DEEPEST).greatest;
+            let q = self.at(g, tests, y, DEEPEST).greatest;
+            let least = self.at(g, tests, x, DEEPEST).least;
+            if p < self.at(g, tests, y, DEEPEST).least { return rules.number(g, .bit, 1)?; }
+            if least >= q { return rules.number(g, .bit, 0)?; }
+            if g.at(x).ty != .long || g.fact(x).greatest <= MOST_WORD && g.fact(y).greatest <= MOST_WORD { return n; }
+            let head = s.head_of(b);
+            // The larger one of two numbers may be cut to the largest word where the other one is smaller than that.
+            let mut left = x;
+            let mut right = y;
+            if p > MOST_WORD {
+                if q > MOST_WORD || !self.is_settled(g, s, head, x, 6) { return n; }
+                left = cut_to_word(g, x)?;
+            }
+            if q > MOST_WORD {
+                if p >= MOST_WORD || !self.is_settled(g, s, head, y, 6) { return n; }
+                right = cut_to_word(g, y)?;
+            }
+            if left as usize >= g.len || right as usize >= g.len { return n; }
+            let low = rules.make(g, .narrow, .word, [left, 0, 0], rules.DEEPEST)?;
+            if right as usize >= g.len { return n; }
+            let high = rules.make(g, .narrow, .word, [right, 0, 0], rules.DEEPEST)?;
+            if low as usize >= g.len || high as usize >= g.len { return n; }
+            return rules.make(g, .less(signed: false), .bit, [low, high, 0], rules.DEEPEST)?;
+        }
+        _ => return n;
+    }
+}
+
+fn cut_to_word(g: &mut Nodes, x: Id) -> Id else Trouble
+    ensures g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let most = rules.number(g, .long, MOST_WORD)?;
+    if x as usize >= g.len || most as usize >= g.len { fail .malformed; }
+    return rules.make(g, .min(signed: false), .long, [x, most, 0], rules.DEEPEST)?;
+}
+
+/// Every pass of the loop `head` sees the same `n`.
+fn Ranges.is_settled(self: &Ranges, g: &Nodes, s: &Skeleton, head: u32, n: Id, steps: usize in 0 ..= 6) -> bool decreases steps {
+    if head >= s.blocks || n as usize >= g.len { return false; }
+    let node = g.at(n);
+    if let .param(block, place: _) = node.op { return !s.holds(head, block); }
+    if node.op.has_effect() { return (n as usize) < self.homes.len && !s.holds(head, self.homes.items()[n]); }
+    if steps == 0 { return false; }
+    for a in &node.a { if *a != 0 && !self.is_settled(g, s, head, *a, steps - 1) { return false; } }
+    return true;
+}
+
+fn Ranges.begin(self: &mut Ranges, g: &Graph) else Trouble uses allocate {
+    self.spans.clear();
+    self.marks.clear();
+    self.steps.reset(g.nodes.len, 0)?;
+    for n in 0 ..< g.nodes.len {
+        let node = *g.nodes.at(n as u32);
+        let guess = node.op.is_param() && is_whole(node.ty);
+        let first = if guess { Span(least: 1, greatest: 0) } else { stored(&g.nodes, n as u32) }
+        self.spans.append(&[first])?;
+        let tests = match node.op {
+            .less(_) | .equal => true;
+            _ => false;
+        }
+        if !tests { continue; }
+        for a in &[node.a[0], node.a[1]] {
+            if *a as usize >= g.nodes.len { continue; }
+            let end = g.nodes.fact(*a).greatest;
+            if end < 0xFFFF_FFFF_FFFF { for m in &[end -| 1, end, end + 1] { self.mark(*m)?; } }
+        }
+    }
+    for m in &[0xFF as u64, 0xFFFF, 0x7FFF_FFFF, 0xFFFF_FFFF] { self.marks.append(&[*m])?; }
+}
+
+fn Ranges.mark(self: &mut Ranges, m: u64) else OutOfMemory uses allocate {
+    for x in self.marks.items() { if *x == m { return; } }
+    if self.marks.len < 256 { self.marks.append(&[m])?; }
+}
+
+/// The spans of all nodes from those of the parameters.
+fn Ranges.compute(self: &mut Ranges, g: &Graph) {
+    for n in 1 ..< g.nodes.len {
+        let node = g.nodes.at(n as u32);
+        if node.op.is_param() || node.op.has_effect() || !is_whole(node.ty) || n >= self.spans.len { continue; }
+        let a = [self.span(node.a[0]), self.span(node.a[1]), self.span(node.a[2])];
+        self.spans.items_mut()[n] = of(&g.nodes, n as u32, &a).meets(stored(&g.nodes, n as u32));
+    }
+}
+
+/// The span of `n` where its operands have the spans `a`.
+fn of(g: &Nodes, n: Id, a: &[3]Span) -> Span requires n < g.len {
+    let node = g.at(n);
+    let mut all: [3]Fact = [Fact(least: 0, greatest: 0, zeros: 0, total: true); 3];
+    for k in 0 ..< 3 {
+        if node.a[k] == 0 { continue; }
+        if a[k].is_empty() { return Span(least: 1, greatest: 0); }
+        all[k] = Fact(least: a[k].least, greatest: a[k].greatest, zeros: 0, total: true);
+    }
+    let f = facts.from_operands(g, node, &all);
+    return Span(least: f.least, greatest: f.greatest);
+}
+
+/// The way `k` out of `b` along `e`: whether a guess behind it had to grow.
+fn Ranges.passes(self: &mut Ranges, g: &Graph, s: &Skeleton, b: u32, k: usize, e: Edge) -> bool else Trouble requires s.fits(g) {
+    if e.to as usize >= g.count || e.ends as usize > g.arguments || b as usize >= g.count { fail .malformed; }
+    let given = g.given_by(e);
+    if given.len == 0 { return false; }
+    let tests = self.tests_of(g, s, b, k);
+    let mut more = false;
+    for j, p in g.params_of(e.to) {
+        let x = given.get(j) else fail .malformed;
+        if *p as usize >= self.spans.len || !is_whole(g.nodes.at(*p).ty) { continue; }
+        let new = self.at(&g.nodes, &tests, *x, DEEPEST).meets(stored(&g.nodes, *p));
+        let had = self.spans.items()[*p];
+        if new.is_empty() || !had.is_empty() && new.least >= had.least && new.greatest <= had.greatest { continue; }
+        let mut all = if had.is_empty() { new } else { Span(least: had.least.min(new.least), greatest: had.greatest.max(new.greatest)) }
+        if *p as usize >= self.steps.len { fail .malformed; }
+        let count = self.steps.items()[*p];
+        if count > MOST_STEPS { all = self.next(all, had); }
+        self.steps.items_mut()[*p] = count +| 1;
+        self.spans.items_mut()[*p] = all.meets(stored(&g.nodes, *p));
+        more = true;
+    }
+    return more;
+}
+
+/// `x`, which has grown from `had`, as far as the next number that is named.
+fn Ranges.next(self: &Ranges, x: Span, had: Span) -> Span {
+    let mut end: u64 = 0xFFFF_FFFF_FFFF_FFFF;
+    if x.greatest == had.greatest { end = x.greatest; } else { for m in self.marks.items() { if *m >= x.greatest && *m < end { end = *m; } } }
+    let least: u64 = if x.least == had.least { x.least } else { 0 }
+    return Span(least, greatest: end);
+}
+
+/// The span of `n` where `tests` hold.
+fn Ranges.at(self: &Ranges, g: &Nodes, tests: &Tests, n: Id, steps: usize in 0 ..= DEEPEST) -> Span decreases steps {
+    let mut x = self.span(n);
+    if n as usize >= g.len { return x; }
+    for k in 0 ..< tests.count { if tests.all[k].node == n { x = x.meets(tests.all[k].span); } }
+    let node = g.at(n);
+    if steps == 0 || node.op.is_param() || node.op.has_effect() || !is_whole(node.ty) || x.is_empty() { return x; }
+    let a = [self.at(g, tests, node.a[0], steps - 1), self.at(g, tests, node.a[1], steps - 1), self.at(g, tests, node.a[2], steps - 1)];
+    return x.meets(of(g, n, &a));
+}
+
+/// What the way `k` out of `b` has passed.
+fn Ranges.tests_of(self: &Ranges, g: &Graph, s: &Skeleton, b: u32, k: usize) -> Tests requires s.fits(g) && b < g.count {
+    let mut all = Tests(all: [Test(node: 0, span: Span(least: 0, greatest: 0)); MOST_TESTS], count: 0);
+    let own = g.block(b);
+    if k < 2 && own.ways == 2 && own.edges[0].to != own.edges[1].to { self.passed(&g.nodes, own.condition, k == 0, &mut all, 3); }
+    let mut at = b;
+    loop bounded g.count + 1
+        invariant at < g.count
+    {
+        self.reached_in(at, &mut all);
+        let into = s.flow.last_to(at);
+        if into != 0 {
+            let way = s.flow.edge_to(into);
+            if way.before == 0 && (way.from_block as usize) < g.count {
+                let above = g.block(way.from_block);
+                if above.ways == 2 && above.edges[0].to != above.edges[1].to { self.passed(&g.nodes, above.condition, above.edges[0].to == at, &mut all, 3); }
+            }
+        }
+        let up = s.above_of(at);
+        if up == at || up as usize >= g.count { break; }
+        at = up;
+    } else { }
+    return all;
+}
+
+/// What the accesses of `b` say.
+fn Ranges.reached_in(self: &Ranges, b: u32, all: &mut Tests) {
+    if b as usize >= self.firsts.len { return; }
+    let mut k = self.firsts.items()[b];
+    loop bounded MOST_TESTS {
+        if k == 0 || k as usize > self.reached.len { break; }
+        let x = self.reached.items()[k - 1];
+        all.learn(x.node, 0, x.most);
+        k = x.next;
+    } else { }
+}
+
+fn Tests.learn(self: &mut Tests, node: Id, least: u64, greatest: u64) {
+    let n = self.count;
+    if n >= MOST_TESTS || node == 0 { return; }
+    self.all[n] = Test(node, span: Span(least, greatest));
+    self.count = n + 1;
+}
+
+/// The least that `n` can be at the end of `b`, for the spans that were learned last.
+pub fn Ranges.least_at(self: &Ranges, g: &Graph, s: &Skeleton, b: u32, n: Id) -> u64 requires s.fits(g) && b < g.count {
+    let tests = self.tests_of(g, s, b, 2);
+    return self.at(&g.nodes, &tests, n, DEEPEST).least;
+}
+
+/// The condition `c` was `holds`.
+fn Ranges.passed(self: &Ranges, g: &Nodes, c: Id, holds: bool, all: &mut Tests, steps: usize in 0 ..= 3) decreases steps {
+    if c as usize >= g.len || steps == 0 { return; }
+    let node = *g.at(c);
+    let x = node.a[0];
+    let y = node.a[1];
+    if x as usize >= g.len || y as usize >= g.len { return; }
+    match node.op {
+        .and => {
+            if !holds || node.ty != .bit { return; }
+            self.passed(g, x, holds: true, all: all, steps: steps - 1);
+            self.passed(g, y, holds: true, all: all, steps: steps - 1);
+        }
+        .or => {
+            if holds || node.ty != .bit { return; }
+            self.passed(g, x, holds: false, all: all, steps: steps - 1);
+            self.passed(g, y, holds: false, all: all, steps: steps - 1);
+        }
+        .xor => { if node.ty == .bit && g.constant(y) == .some(1) { self.passed(g, x, !holds, all, steps - 1); } }
+        .less(signed) => {
+            if signed || !is_whole(g.at(x).ty) { return; }
+            let p = self.span(x);
+            let q = self.span(y);
+            if p.is_empty() || q.is_empty() { return; }
+            if holds {
+                self.bounds(g, x, 0, q.greatest -| 1, all);
+                self.bounds(g, y, p.least +| 1, 0xFFFF_FFFF_FFFF_FFFF, all);
+            } else {
+                self.bounds(g, x, q.least, 0xFFFF_FFFF_FFFF_FFFF, all);
+                self.bounds(g, y, 0, p.greatest, all);
+            }
+        }
+        .equal => {
+            if !is_whole(g.at(x).ty) { return; }
+            let p = self.span(x);
+            let q = self.span(y);
+            if p.is_empty() || q.is_empty() { return; }
+            if holds {
+                self.bounds(g, x, q.least, q.greatest, all);
+                self.bounds(g, y, p.least, p.greatest, all);
+            } else if q.least == q.greatest {
+                if q.least == p.least { self.bounds(g, x, p.least +| 1, 0xFFFF_FFFF_FFFF_FFFF, all); }
+                if q.least == p.greatest { self.bounds(g, x, 0, p.greatest -| 1, all); }
+            }
+        }
+        _ => { }
+    }
+}
+
+/// `n` lies there, and so does what it only shows in another type.
+fn Ranges.bounds(self: &Ranges, g: &Nodes, n: Id, least: u64, greatest: u64, all: &mut Tests) {
+    all.learn(n, least, greatest);
+    if n as usize >= g.len { return; }
+    let node = g.at(n);
+    let same = match node.op {
+        .widen | .within(_) => true;
+        .narrow => self.span(node.a[0]).greatest <= node.ty.most();
+        _ => false;
+    }
+    if same { all.learn(node.a[0], least, greatest); }
+}

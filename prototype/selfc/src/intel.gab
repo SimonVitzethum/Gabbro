@@ -1,0 +1,321 @@
+// The table of x86-64 (level v3): how each instruction is written, and what it does with its operands. Nothing here is
+// done; the encoder and the choice of registers read it.
+
+/// How large the numbers are that an instruction computes with: bytes of an integer, or floats, one or as many as fit.
+pub union Kind { byte; half; word; long; single; double; singles; doubles; }
+
+/// Which operand stands in which field. `to` is the result; a row that is tied reads the first operand where it writes.
+pub union Form {
+    /// reg = to, rm = a[0]; a number behind it.
+    load;
+    /// reg = to = a[0], rm = a[1].
+    tied;
+    /// rm = to = a[0], the digit in reg, a[1] is a number.
+    tied_number;
+    /// rm = to = a[0], the digit in reg.
+    tied_alone;
+    /// reg = a[0], rm = a[1], only the flags are written.
+    compare;
+    /// rm = a[0], the digit in reg, a[1] is a number.
+    compare_number;
+    /// reg = a[0], rm = memory.
+    store;
+    /// rm = memory, the digit in reg, a[0] is a number.
+    store_number;
+    /// rm = to, a byte that is written by a condition.
+    condition;
+    /// reg = to, v = a[0], rm = a[1].
+    three;
+    /// reg = to, rm = a[0], v = a[1].
+    three_turned;
+    /// v = to, the digit in reg, rm = a[0], a[1] is a number.
+    shifted;
+    /// reg = to, v = a[0], rm = a[1], and a[2] in the last byte.
+    four;
+    /// reg = to = a[0], v = a[1], rm = a[2].
+    fused;
+    /// rm = to, reg = a[0].
+    given;
+    /// The register is part of the opcode.
+    short;
+    /// Written out by the encoder.
+    own;
+}
+
+/// How the prefix is found.
+pub union Prefix {
+    none; p66; pf3; pf2;
+    /// By the kind of float: none, 66, F3, F2.
+    by_float;
+    /// None for singles and 66 for doubles.
+    by_size;
+}
+
+pub record Row {
+    pub form: Form;
+    pub prefix: Prefix;
+    /// 0: the opcode alone, 1: 0F, 2: 0F 38, 3: 0F 3A.
+    pub map: u8 in 0 ..= 3;
+    pub opcode: u8;
+    pub digit: u8 in 0 ..= 7;
+    pub vector: bool;
+    /// How many bytes a number behind it has: 0, 1, or 4.
+    pub number: u8;
+    /// One more than the opcode of packed floats stands for a single one, as in the fused rows.
+    pub single_next: bool;
+    /// The processor has no such instruction for this size.
+    pub missing: bool;
+}
+
+/// The rows. `quotient`, `rest`, `upper` and what follows are several instructions with places of their own.
+pub union X {
+    move; move_number; add; or; and; sub; xor; compare; test; mul; mul_number; address; negate; not;
+    add_number; or_number; and_number; sub_number; xor_number; compare_number; test_number;
+    shl_number; shr_number; sar_number; rol_number; shl; shr; sar; ror_number; and_not;
+    from_byte; from_half; from_signed_byte; from_signed_half; from_signed_word;
+    count_ones; leading_zeros; trailing_zeros; swap_bytes; choose; set;
+    store; store_byte; store_number; store_byte_number;
+    f_load; f_store; f_move; f_add; f_mul; f_sub; f_div; f_sqrt; f_min; f_max; f_compare; f_and; f_and_not; f_or; f_xor;
+    f_flags; f_other_size; f_from_integer; f_to_integer; f_round; f_choose; f_fused; f_fused_less; f_less_fused;
+    f_from_word; f_to_word; f_from_half; f_to_half;
+    quotient; rest; signed_quotient; signed_rest; upper; signed_upper; rounding; fence;
+    exchange; exchange_add; exchange_if; changed; swapped; leap;
+    // As many integers as fit, of the size of the kind.
+    p_add; p_sub; p_mul; p_mul_wide; p_equal; p_greater; p_min; p_max; p_signed_min; p_signed_max;
+    p_and; p_or; p_xor; p_and_not; p_shl_number; p_shr_number; p_sar_number; p_shl; p_shr; p_sar;
+    p_spread; p_twice; p_four_times; p_eight_times; p_signed_twice; p_signed_four_times; p_signed_eight_times;
+    p_pack; p_signed_pack; p_low; p_high; p_shuffle; p_bytes_down; p_sad; p_choose; p_signs; p_test;
+    /// Four words of each half in the order that a number tells, or two of the one and two of the other.
+    p_words; p_two_words;
+    /// Four longs in the order that a number tells; one half, or both halves of two.
+    p_longs; p_half; p_with_half; p_halves;
+    p_from_words; p_to_words; p_words_to_doubles; p_doubles_to_words; p_other_size; p_other_half; p_absolute; p_root;
+}
+
+pub fn row_of(x: X) -> Row {
+    return match x {
+        .move => plain(.load, 0, 0x8B);
+        .move_number => plain(.own, 0, 0xB8);
+        .add => plain(.tied, 0, 0x03);
+        .or => plain(.tied, 0, 0x0B);
+        .and => plain(.tied, 0, 0x23);
+        .sub => plain(.tied, 0, 0x2B);
+        .xor => plain(.tied, 0, 0x33);
+        .compare => plain(.compare, 0, 0x3B);
+        .test => plain(.compare, 0, 0x85);
+        .mul => plain(.tied, 1, 0xAF);
+        .mul_number => with_number(plain(.load, 0, 0x69), 4);
+        .address => plain(.load, 0, 0x8D);
+        .negate => digit(.tied_alone, 0xF7, 3, 0);
+        .not => digit(.tied_alone, 0xF7, 2, 0);
+        .add_number => digit(.tied_number, 0x81, 0, 4);
+        .or_number => digit(.tied_number, 0x81, 1, 4);
+        .and_number => digit(.tied_number, 0x81, 4, 4);
+        .sub_number => digit(.tied_number, 0x81, 5, 4);
+        .xor_number => digit(.tied_number, 0x81, 6, 4);
+        .compare_number => digit(.compare_number, 0x81, 7, 4);
+        .test_number => digit(.compare_number, 0xF7, 0, 4);
+        .shl_number => digit(.tied_number, 0xC1, 4, 1);
+        .shr_number => digit(.tied_number, 0xC1, 5, 1);
+        .sar_number => digit(.tied_number, 0xC1, 7, 1);
+        .rol_number => digit(.tied_number, 0xC1, 0, 1);
+        .shl => vex(.three_turned, .p66, 2, 0xF7);
+        .shr => vex(.three_turned, .pf2, 2, 0xF7);
+        .sar => vex(.three_turned, .pf3, 2, 0xF7);
+        .ror_number => with_number(vex(.load, .pf2, 3, 0xF0), 1);
+        .and_not => vex(.three, .none, 2, 0xF2);
+        .from_byte => plain(.load, 1, 0xB6);
+        .from_half => plain(.load, 1, 0xB7);
+        .from_signed_byte => plain(.load, 1, 0xBE);
+        .from_signed_half => plain(.load, 1, 0xBF);
+        .from_signed_word => plain(.load, 0, 0x63);
+        .count_ones => counting(.load, .pf3, 0xB8);
+        .leading_zeros => counting(.load, .pf3, 0xBD);
+        .trailing_zeros => counting(.load, .pf3, 0xBC);
+        .swap_bytes => plain(.short, 1, 0xC8);
+        .choose => plain(.tied, 1, 0x40);
+        .set => plain(.condition, 1, 0x90);
+        .store => plain(.store, 0, 0x89);
+        .store_byte => plain(.store, 0, 0x88);
+        .exchange => plain(.store, 0, 0x87);
+        .exchange_add => plain(.store, 1, 0xC1);
+        .exchange_if => plain(.store, 1, 0xB1);
+        .store_number => digit(.store_number, 0xC7, 0, 4);
+        .store_byte_number => digit(.store_number, 0xC6, 0, 1);
+        .f_load => vex(.load, .by_float, 1, 0x10);
+        .f_store => vex(.store, .by_float, 1, 0x11);
+        .f_move => vex(.load, .none, 1, 0x28);
+        .f_add => vex(.three, .by_float, 1, 0x58);
+        .f_mul => vex(.three, .by_float, 1, 0x59);
+        .f_sub => vex(.three, .by_float, 1, 0x5C);
+        .f_div => vex(.three, .by_float, 1, 0x5E);
+        .f_sqrt => vex(.three, .by_float, 1, 0x51);
+        .f_min => vex(.three, .by_float, 1, 0x5D);
+        .f_max => vex(.three, .by_float, 1, 0x5F);
+        .f_compare => with_number(vex(.three, .by_float, 1, 0xC2), 1);
+        .f_and => vex(.three, .none, 1, 0x54);
+        .f_and_not => vex(.three, .none, 1, 0x55);
+        .f_or => vex(.three, .none, 1, 0x56);
+        .f_xor => vex(.three, .none, 1, 0x57);
+        .f_flags => vex(.compare, .by_size, 1, 0x2E);
+        .f_other_size => vex(.three, .by_float, 1, 0x5A);
+        .f_from_integer => vex(.three, .by_float, 1, 0x2A);
+        .f_to_integer => vex(.load, .by_float, 1, 0x2C);
+        .f_round => with_number(vex(.three, .p66, 3, 0x0A), 1);
+        .f_choose => vex(.four, .p66, 3, 0x4A);
+        .f_fused => fused(0xB8);
+        .f_fused_less => fused(0xBA);
+        .f_less_fused => fused(0xBC);
+        .f_from_word => vex(.load, .p66, 1, 0x6E);
+        .f_to_word => vex(.given, .p66, 1, 0x7E);
+        .f_from_half => vex(.load, .p66, 2, 0x13);
+        .f_to_half => with_number(vex(.given, .p66, 3, 0x1D), 1);
+        .p_shl_number => packed_number(6);
+        .p_shr_number => packed_number(2);
+        .p_sar_number => packed_number(4);
+        .p_shl | .p_shr | .p_sar => vex(.three, .p66, 2, 0);
+        .p_spread | .p_twice | .p_four_times | .p_eight_times | .p_absolute => vex(.load, .p66, 2, 0);
+        .p_signed_twice | .p_signed_four_times | .p_signed_eight_times => vex(.load, .p66, 2, 0);
+        .p_root => vex(.load, .by_float, 1, 0x51);
+        .p_choose => vex(.four, .p66, 3, 0x4C);
+        .p_signs => vex(.load, .p66, 1, 0xD7);
+        .p_test => vex(.compare, .p66, 2, 0x17);
+        .p_bytes_down => bytes_down();
+        .p_words => with_number(vex(.load, .p66, 1, 0x70), 1);
+        .p_two_words => with_number(vex(.three, .none, 1, 0xC6), 1);
+        .p_longs => with_number(vex(.load, .p66, 3, 0x00), 1);
+        .p_half => with_number(vex(.given, .p66, 3, 0x39), 1);
+        .p_with_half => with_number(vex(.three, .p66, 3, 0x38), 1);
+        .p_halves => with_number(vex(.three, .p66, 3, 0x46), 1);
+        .p_from_words => vex(.load, .none, 1, 0x5B);
+        .p_to_words => vex(.load, .pf3, 1, 0x5B);
+        .p_words_to_doubles => vex(.load, .pf3, 1, 0xE6);
+        .p_doubles_to_words => vex(.load, .p66, 1, 0xE6);
+        .p_other_size => vex(.load, .none, 1, 0x5A);
+        .p_other_half => vex(.load, .p66, 1, 0x5A);
+        .p_add | .p_sub | .p_mul | .p_mul_wide | .p_equal | .p_greater | .p_min | .p_max | .p_signed_min | .p_signed_max => vex(.three, .p66, 1, 0);
+        .p_and | .p_or | .p_xor | .p_and_not | .p_pack | .p_signed_pack | .p_low | .p_high | .p_shuffle | .p_sad => vex(.three, .p66, 1, 0);
+        _ => plain(.own, 0, 0);
+    }
+}
+
+/// The row of `x` for numbers of this size. An opcode of 0 says that there is none.
+pub fn row_in(x: X, kind: Kind) -> Row {
+    let mut row = row_of(x);
+    // 256 more stand for the second map.
+    let its: u32 = match x {
+        .p_add => by_kind(kind, 0xFC, 0xFD, 0xFE, 0xD4);
+        .p_sub => by_kind(kind, 0xF8, 0xF9, 0xFA, 0xFB);
+        .p_mul => by_kind(kind, 0, 0xD5, 0x140, 0);
+        .p_mul_wide => by_kind(kind, 0, 0, 0, 0xF4);
+        .p_equal => by_kind(kind, 0x74, 0x75, 0x76, 0x129);
+        .p_greater => by_kind(kind, 0x64, 0x65, 0x66, 0x137);
+        .p_min => by_kind(kind, 0xDA, 0x13A, 0x13B, 0);
+        .p_max => by_kind(kind, 0xDE, 0x13E, 0x13F, 0);
+        .p_signed_min => by_kind(kind, 0x138, 0xEA, 0x139, 0);
+        .p_signed_max => by_kind(kind, 0x13C, 0xEE, 0x13D, 0);
+        .p_and => 0xDB;
+        .p_or => 0xEB;
+        .p_xor => 0xEF;
+        .p_and_not => 0xDF;
+        .p_shl_number | .p_shr_number => by_kind(kind, 0, 0x71, 0x72, 0x73);
+        .p_sar_number => by_kind(kind, 0, 0x71, 0x72, 0);
+        .p_shl => by_kind(kind, 0, 0, 0x147, 0x147);
+        .p_shr => by_kind(kind, 0, 0, 0x145, 0x145);
+        .p_sar => by_kind(kind, 0, 0, 0x146, 0);
+        .p_spread => by_kind(kind, 0x178, 0x179, 0x158, 0x159);
+        .p_twice => by_kind(kind, 0x130, 0x133, 0x135, 0);
+        .p_four_times => by_kind(kind, 0x131, 0x134, 0, 0);
+        .p_eight_times => by_kind(kind, 0x132, 0, 0, 0);
+        .p_signed_twice => by_kind(kind, 0x120, 0x123, 0x125, 0);
+        .p_signed_four_times => by_kind(kind, 0x121, 0x124, 0, 0);
+        .p_signed_eight_times => by_kind(kind, 0x122, 0, 0, 0);
+        .p_pack => by_kind(kind, 0, 0x67, 0x12B, 0);
+        .p_signed_pack => by_kind(kind, 0, 0x63, 0x6B, 0);
+        .p_low => by_kind(kind, 0x60, 0x61, 0x62, 0x6C);
+        .p_high => by_kind(kind, 0x68, 0x69, 0x6A, 0x6D);
+        .p_shuffle => 0x100;
+        .p_sad => 0xF6;
+        .p_absolute => by_kind(kind, 0x11C, 0x11D, 0x11E, 0);
+        _ => return row;
+    }
+    row.map = if its >= 256 { 2 } else { 1 }
+    row.opcode = (its % 256) as u8;
+    row.missing = its == 0;
+    return row;
+}
+
+fn by_kind(kind: Kind, b: u32, h: u32, w: u32, l: u32) -> u32 {
+    return match kind {
+        .byte => b;
+        .half => h;
+        .word | .single | .singles => w;
+        .long | .double | .doubles => l;
+    }
+}
+
+fn packed_number(digit: u8 in 0 ..= 7) -> Row {
+    return Row(form: .shifted, prefix: .p66, map: 1, opcode: 0, digit, vector: true, number: 1, single_next: false, missing: false);
+}
+fn bytes_down() -> Row {
+    return Row(form: .shifted, prefix: .p66, map: 1, opcode: 0x73, digit: 3, vector: true, number: 1, single_next: false, missing: false);
+}
+
+fn plain(form: Form, map: u8 in 0 ..= 3, opcode: u8) -> Row {
+    return Row(form, prefix: .none, map, opcode, digit: 0, vector: false, number: 0, single_next: false, missing: false);
+}
+fn counting(form: Form, prefix: Prefix, opcode: u8) -> Row {
+    return Row(form, prefix, map: 1, opcode, digit: 0, vector: false, number: 0, single_next: false, missing: false);
+}
+fn digit(form: Form, opcode: u8, digit: u8 in 0 ..= 7, number: u8) -> Row {
+    return Row(form, prefix: .none, map: 0, opcode, digit, vector: false, number, single_next: false, missing: false);
+}
+fn vex(form: Form, prefix: Prefix, map: u8 in 0 ..= 3, opcode: u8) -> Row {
+    return Row(form, prefix, map, opcode, digit: 0, vector: true, number: 0, single_next: false, missing: false);
+}
+fn fused(opcode: u8) -> Row {
+    return Row(form: .fused, prefix: .p66, map: 2, opcode, digit: 0, vector: true, number: 0, single_next: true, missing: false);
+}
+fn with_number(r: Row, number: u8) -> Row {
+    let mut x = r;
+    x.number = number;
+    return x;
+}
+
+/// The conditions as x86 numbers them.
+pub const BELOW: u8 = 2;
+pub const NOT_BELOW: u8 = 3;
+pub const EQUAL: u8 = 4;
+pub const NOT_EQUAL: u8 = 5;
+pub const NOT_ABOVE: u8 = 6;
+pub const ABOVE: u8 = 7;
+pub const LESS: u8 = 12;
+pub const NOT_LESS: u8 = 13;
+pub const GREATER: u8 = 15;
+
+/// How an atomic row changes what is in memory: the condition of the row, and 8 more for signed numbers.
+pub const CHANGE_ADD: u8 = 0;
+pub const CHANGE_MIN: u8 = 1;
+pub const CHANGE_MAX: u8 = 2;
+pub const CHANGE_AND: u8 = 3;
+pub const CHANGE_OR: u8 = 4;
+pub const CHANGE_XOR: u8 = 5;
+pub const CHANGE_EXCHANGE: u8 = 6;
+
+/// The condition of a jump that a table makes.
+pub const BY_TABLE: u8 = 32;
+
+pub const RAX: u8 = 0;
+pub const RDX: u8 = 2;
+pub const RSP: u8 = 4;
+pub const RSI: u8 = 6;
+pub const RDI: u8 = 7;
+
+/// The registers that a row uses beside its operands, as bits.
+pub fn taken_by(x: X) -> u32 {
+    return match x {
+        .quotient | .rest | .signed_quotient | .signed_rest => 0x5;
+        .upper | .signed_upper | .changed | .swapped => 0x5;
+        _ => 0;
+    }
+}

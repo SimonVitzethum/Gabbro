@@ -1,0 +1,165 @@
+// Bytes that lie side by side in the memory and are put together to one number come with one load. x86-64 loads from
+// every address; where the first byte is the highest one of the number, the bytes are turned round behind the load.
+
+use arms, gir.Fact, gir.Graph, gir.Id, gir.Node, gir.Nodes, gir.Op, gir.Space, gir.Stand, gir.Trouble, gir.Type, known.are_apart, known.bytes_of;
+use rows.Row, rules, sums, sums.Sum, tidy.Room;
+use std.list.List;
+
+/// A region that nobody named.
+const NOWHERE: u32 = 0xFFFF_FFFF;
+
+/// Tells in `stands` which numbers are one load, and makes these loads; the result is whether there is one.
+pub fn join(g: &mut Graph, room: &mut Room, stands: &mut List[Stand]) -> bool else Trouble uses allocate {
+    arms.count_uses(g, &mut room.users)?;
+    let many = g.nodes.len;
+    room.seen.reset(many, 0)?;
+    room.visits.reset(many, 0)?;
+    let mut place: u32 = 0;
+    for b in 0 ..< g.count {
+        for n in g.effects_of(b as u32) {
+            place = place +| 1;
+            put(&mut room.seen, *n, place);
+            put(&mut room.visits, *n, b as u32);
+        }
+    }
+    let mut any = false;
+    // The whole before its parts.
+    for k in 0 ..< many {
+        let n = (many - 1 - k) as Id;
+        if n as usize >= g.nodes.len { fail .malformed; }
+        let node = g.nodes.node(n);
+        if (node.ty != .word && node.ty != .long) || !puts_together(node.op) { continue; }
+        let mut parts: [8]Id = [0; 8];
+        if !collect(&g.nodes, &room.users, n, 0, 64, &mut parts, root: true, depth: 20) { continue; }
+        let mut size: usize = 0;
+        for i in 0 ..< 8 { if parts[i] != 0 { size = i + 1; } }
+        if size != 2 && size != 4 && size != 8 { continue; }
+        let new = load_of(g, room, &parts, size, node.ty)?;
+        if new == 0 { continue; }
+        for p in &parts { put(&mut room.users, *p, 0); }
+        stands.append(&[Stand(old: n, new)])?;
+        any = true;
+    }
+    return any;
+}
+
+fn puts_together(op: Op) -> bool {
+    return match op {
+        .or | .xor | .add(_) => true;
+        _ => false;
+    }
+}
+
+/// `n` stands `up` bits high in the number and is nothing but single bytes of the memory, each at a place of its own below
+/// the bit `most`: `parts` gets their loads.
+fn collect(g: &Nodes, users: &Row, n: Id, up: u64, most: u64, parts: &mut [8]Id, root: bool, depth: usize) -> bool
+    requires depth <= 20
+    decreases depth
+{
+    if depth == 0 || n as usize >= g.len { return false; }
+    let node = g.node(n);
+    if let .constant(v) = node.op { return v == 0; }
+    if !root && held(users, n) != 1 { return false; }
+    let high = most.min(up +| node.ty.bits() as u64);
+    match node.op {
+        .or | .xor | .add(_) => {
+            return collect(g, users, node.a[0], up, high, parts, root: false, depth: depth - 1) && collect(g, users, node.a[1], up, high, parts, root: false, depth: depth - 1);
+        }
+        .shl => {
+            let .some(by) = g.number_at(node.a[1]) else return false;
+            if by % 8 != 0 || by >= node.ty.bits() as u64 { return false; }
+            return collect(g, users, node.a[0], up +| by, high, parts, root: false, depth: depth - 1);
+        }
+        .widen => return collect(g, users, node.a[0], up, high, parts, root: false, depth: depth - 1);
+        .load(_) => {
+            let place = (up / 8) as usize;
+            if node.ty != .byte || place >= 8 || up +| 8 > high || parts[place] != 0 { return false; }
+            parts[place] = n;
+            return true;
+        }
+        _ => return false;
+    }
+}
+
+/// The number of `size` bytes that `parts` load, with one load, or 0 where that is another number.
+fn load_of(g: &mut Graph, room: &Room, parts: &[8]Id, size: usize, ty: Type) -> Id else Trouble requires size <= 8 uses allocate {
+    let low = parts[0];
+    if low == 0 || low as usize >= g.nodes.len { return 0; }
+    let its = g.nodes.node(low);
+    let .load(space, region) = its.op else return 0;
+    let .some(first) = sum_at(&g.nodes, its.a[0], space) else return 0;
+    let mask: u64 = if first.short { 0xFFFF_FFFF } else { 0xFFFF_FFFF_FFFF_FFFF }
+    let mut last = low;
+    let mut from = held(&room.seen, low);
+    let mut up = true;
+    let mut down = true;
+    for k in 1 ..< size {
+        let n = parts[k];
+        if n == 0 || n as usize >= g.nodes.len || held(&room.visits, n) != held(&room.visits, low) { return 0; }
+        let node = g.nodes.node(n);
+        if node.op != its.op { return 0; }
+        let .some(sum) = sum_at(&g.nodes, node.a[0], space) else return 0;
+        if !sum.runs_with(&first) { return 0; }
+        let far = (sum.more -% first.more) & mask;
+        if far != k as u64 { up = false; }
+        let back = (0 -% (k as u64)) & mask;
+        if far != back { down = false; }
+        if held(&room.seen, n) > held(&room.seen, last) { last = n; }
+        from = from.min(held(&room.seen, n));
+    }
+    if up == down { return 0; }
+    let lowest = if up { low } else { parts[size - 1] }
+    if lowest as usize >= g.nodes.len || last as usize >= g.nodes.len { return 0; }
+    let address = g.nodes.node(lowest).a[0];
+    let .some(begins) = sum_at(&g.nodes, address, space) else return 0;
+    if address >= last || !is_still(g, room, low, from, held(&room.seen, last), space, region, &begins, size as u64) { return 0; }
+    let whole: Type = if size == 2 { .half } else if size == 4 { .word } else { .long }
+    if last as usize >= g.nodes.len || address >= last { return 0; }
+    g.nodes.becomes(last, Node(op: its.op, ty: whole, a: [address, 0, 0]));
+    let mut v = last;
+    if whole != ty { v = make(g, .widen, ty, v, 0)?; }
+    if up { return v; }
+    v = make(g, .reverse_bytes, ty, v, 0)?;
+    let gap = ty.bits() as u64 -| 8 * size as u64;
+    if gap == 0 { return v; }
+    let by = rules.number(&mut g.nodes, .word, gap)?;
+    return make(g, .shr(signed: false), ty, v, by)?;
+}
+
+fn make(g: &mut Graph, op: Op, ty: Type, x: Id, y: Id) -> Id else Trouble uses allocate {
+    if x as usize >= g.nodes.len || y as usize >= g.nodes.len { fail .malformed; }
+    return g.nodes.share(Node(op, ty, a: [x, y, 0]), Fact.of(ty))?;
+}
+
+fn sum_at(g: &Nodes, address: Id, space: Space) -> optional[Sum] {
+    if address as usize >= g.len { return .none; }
+    return sums.apart(g, address, short: space != .global);
+}
+
+/// Between the first and the last of the loads nothing changes the bytes at `sum`.
+fn is_still(g: &Graph, room: &Room, one_: Id, from: u32, to: u32, space: Space, region: u32, sum: &Sum, size: u64) -> bool {
+    let b = held(&room.visits, one_);
+    if b as usize >= g.count { return false; }
+    for n in g.effects_of(b) {
+        let place = held(&room.seen, *n);
+        if place <= from || place >= to { continue; }
+        if *n as usize >= g.nodes.len { return false; }
+        let node = g.nodes.node(*n);
+        match node.op {
+            .load(_) | .load_where(_) | .load_row(_) => { }
+            .store(space: its, region: other) => {
+                let nowhere = region == NOWHERE || other == NOWHERE;
+                if !nowhere && (its != space || other != region) { continue; }
+                if its != space || node.a[1] as usize >= g.nodes.len { return false; }
+                let .some(there) = sum_at(&g.nodes, node.a[0], its) else return false;
+                if !are_apart(sum, size, &there, bytes_of(g.nodes.node(node.a[1]).ty)) { return false; }
+            }
+            _ => return false;
+        }
+    }
+    return true;
+}
+
+fn held(row: &Row, n: Id) -> u32 { return if (n as usize) < row.len { row.items()[n] } else { 0 } }
+
+fn put(row: &mut Row, n: Id, v: u32) { if (n as usize) < row.len { row.items_mut()[n] = v; } }

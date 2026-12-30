@@ -1,0 +1,363 @@
+// Two ways that only compute become a choice.
+
+use tidy, flow.Flow, gir.Edge, gir.Graph, gir.Id, gir.Nodes, gir.Op, gir.Trouble, rows.Row, rules, tidy.Room;
+use std.list.List;
+
+/// More work than this stays behind its branch.
+const MOST_WORK: u32 = 9;
+/// The same for x86-64: a branch that goes one way most of the time costs nothing, and nobody waits for what it hangs on.
+const MOST_WORK_HOST: u32 = 2;
+
+/// Every branch whose two ways compute a little and meet again becomes a jump with chosen arguments.
+pub fn arms(g: &mut Graph, room: &mut Room) else Trouble uses allocate {
+    room.flow.follow(g)?;
+    count_uses(g, &mut room.users)?;
+    if room.weighs { room.visits.reset(g.nodes.len, 0)?; }
+    room.seen.reset(g.nodes.len, 0)?;
+    room.steers.reset(g.nodes.len, 0)?;
+    if room.host { mark_steering(g, room)?; }
+    let count = g.count;
+    for b in 0 ..< count
+        invariant room.flow.blocks == count && g.count == count
+    {
+        let (yes, no, found) = meeting(g, &room.flow, b as u32);
+        if !found { continue; }
+        join(g, room, b as u32, yes, no)?;
+    }
+}
+
+/// So many times a value that goes round is followed through the arguments of the edges.
+const ROUNDS: usize = 6;
+
+/// Marks what the addresses of accesses hang on.
+fn mark_steering(g: &Graph, room: &mut Room) else Trouble
+    ensures unchanged(room.flow)
+    uses allocate
+{
+    room.open.clear();
+    for b in 0 ..< g.count {
+        for n in g.effects_of(b as u32) {
+            if *n as usize >= g.nodes.len { continue; }
+            match g.nodes.at(*n).op {
+                .load(_) | .store(_) => room.open.append(&[g.nodes.at(*n).a[0]])?;
+                _ => { }
+            }
+        }
+    }
+    for _ in 0 ..< ROUNDS {
+        loop bounded 4 * g.nodes.len + g.arguments + 1 {
+            let n = room.open.pop() else break;
+            if n as usize >= g.nodes.len || n as usize >= room.steers.len || room.steers.items()[n] == 1 { continue; }
+            room.steers.items_mut()[n] = 1;
+            let node = *g.nodes.at(n);
+            if node.op.has_effect() { continue; }
+            for x in &node.a { if *x != 0 { room.open.append(&[*x])?; } }
+        } else { }
+        for b in 0 ..< g.count {
+            for k in 0 ..< g.block(b as u32).ways {
+                let e = g.block(b as u32).edges[k];
+                if e.to as usize >= g.count { continue; }
+                let params = g.params_of(e.to);
+                for i, x in g.given_by(e) {
+                    if i >= params.len { break; }
+                    if marked(&room.steers, params[i]) && !marked(&room.steers, *x) { room.open.append(&[*x])?; }
+                }
+            }
+        }
+        if room.open.len == 0 { break; }
+    }
+}
+
+fn marked(row: &Row, n: Id) -> bool {
+    return if n as usize < row.len { row.items()[n] == 1 } else { false }
+}
+
+/// An address hangs on one of the values in which the two edges differ.
+fn steers(g: &Graph, room: &Room, yes: Edge, no: Edge) -> bool
+    requires yes.to < g.count && yes.ends <= g.arguments && no.ends <= g.arguments
+{
+    let params = g.params_of(yes.to);
+    let ys = g.given_by(no);
+    for i, x in g.given_by(yes) {
+        if i >= params.len || i >= ys.len { break; }
+        if *x != ys[i] && marked(&room.steers, params[i]) { return true; }
+    }
+    return false;
+}
+
+/// It has to wait for a load: where the outcome steers the next access, a guess is quicker than the choice.
+fn waits(g: &Nodes, n: Id, depth: u32) -> bool
+    requires depth <= 8
+    decreases depth
+{
+    if depth == 0 || n as usize >= g.len { return false; }
+    let node = *g.at(n);
+    match node.op {
+        .load(_) => return true;
+        _ => { }
+    }
+    for x in &node.a { if *x != 0 && waits(g, *x, depth - 1) { return true; } }
+    return false;
+}
+
+/// How often each node is asked for.
+pub fn count_uses(g: &Graph, users: &mut Row) else Trouble
+    ensures users.len == g.nodes.len
+    uses allocate
+{
+    users.reset(g.nodes.len, 0)?;
+    for n in 0 ..< g.nodes.len {
+        let node = g.nodes.at(n as u32);
+        for a in &node.a { if *a != 0 { one_more(users, *a); } }
+    }
+    for b in 0 ..< g.count {
+        let block = g.block(b as u32);
+        if block.ways == 2 { one_more(users, block.condition); }
+        for k in 0 ..< block.ways {
+            for a in g.given_by(block.edges[k]) { one_more(users, *a); }
+        }
+    }
+}
+
+fn one_more(users: &mut Row, n: Id)
+    requires n < users.len
+    ensures unchanged(users.len)
+{
+    let k = users.items()[n];
+    users.items_mut()[n] = k +| 1;
+}
+
+/// The edge behind `e`, if it leads to a block that does nothing but go on.
+fn over(g: &Graph, flow: &Flow, e: Edge) -> Edge
+    requires e.to < g.count && e.ends <= g.arguments && flow.blocks == g.count
+    ensures result.to < g.count && result.ends <= g.arguments
+{
+    let block = g.block(e.to);
+    let last = flow.last_to(e.to);
+    let alone = last != 0 && flow.edge_to(last).before == 0;
+    if e.ends != e.begins || !alone || g.effects_of(e.to).len != 0 || block.ways != 1 { return e; }
+    return block.edges[0];
+}
+
+/// The edges by which both ways of the branch of `b` reach the same block.
+fn meeting(g: &Graph, flow: &Flow, b: u32) -> (yes: Edge, no: Edge, found: bool)
+    requires b < g.count && flow.blocks == g.count
+    ensures result.found ==> result.yes.to < g.count && result.yes.ends <= g.arguments && result.no.ends <= g.arguments
+{
+    let block = g.block(b);
+    let x = block.edges[0];
+    let y = block.edges[1];
+    if block.ways != 2 { return yes: x, no: y, found: false; }
+    let p = over(g, flow, x);
+    let q = over(g, flow, y);
+    let yes = if p.to == q.to || p.to == y.to { p } else { x }
+    let no = if p.to == q.to || p.to != y.to { q } else { y }
+    return yes, no, found: yes.to == no.to && yes.to != b;
+}
+
+/// The block `b` jumps with a choice for each argument in which the two edges differ, if that is little work.
+fn join(g: &mut Graph, room: &mut Room, b: u32, yes: Edge, no: Edge) else Trouble
+    requires b < g.count && yes.to < g.count && yes.ends <= g.arguments && no.ends <= g.arguments
+    ensures unchanged(g.count) && unchanged(room.flow)
+    uses allocate
+{
+    let count = yes.ends - yes.begins;
+    if no.ends - no.begins != count { fail .malformed; }
+    if !is_little(g, room, b, yes, no)? { return; }
+    if room.host && steers(g, room, yes, no) && waits(&g.nodes, g.block(b).condition, 3) { return; }
+    let condition = g.block(b).condition;
+    let begins = g.arguments;
+    for k in 0 ..< count
+        invariant yes.ends <= g.arguments && no.ends <= g.arguments && begins <= g.arguments && condition < g.nodes.len
+    {
+        let x = g.given_by(yes)[k];
+        let y = g.given_by(no)[k];
+        let v = rules.make(&mut g.nodes, .choose, g.nodes.at(x).ty, [condition, x, y], rules.DEEPEST)?;
+        g.gives(v)?;
+    }
+    g.jump(b, g.edge_from(begins as u32, yes.to));
+}
+
+/// The work that hangs on what the edges give is little, and none of it could stop the machine.
+pub fn is_little(g: &Graph, room: &mut Room, b: u32, yes: Edge, no: Edge) -> bool else Trouble
+    requires b < g.count && yes.ends <= g.arguments && no.ends <= g.arguments
+    requires yes.ends - yes.begins == no.ends - no.begins
+    ensures unchanged(room.flow)
+    uses allocate
+{
+    if room.seen.len != g.nodes.len { room.seen.reset(g.nodes.len, 0)?; }
+    let choices = open_both(g, room, yes, no)?;
+    if room.host && choices > MOST_WORK_HOST { return false; }
+    if room.weighs && room.visits.len != g.nodes.len { room.visits.reset(g.nodes.len, 0)?; }
+    if !does_little(g, room, choices, 2 * b + 1)? { return false; }
+    let _ = open_both(g, room, yes, no)?;
+    return never_traps(g, room, 2 * b + 2)?;
+}
+
+/// Every number in the list is a node of `g`.
+fn all_in(open: &List[Id], g: &Graph) -> bool { return forall i in 0 ..< open.len: open.items()[i] < g.nodes.len; }
+
+/// Opens what the two edges give where they differ, and tells how often they do.
+fn open_both(g: &Graph, room: &mut Room, yes: Edge, no: Edge) -> u32 else Trouble
+    requires yes.ends <= g.arguments && no.ends <= g.arguments && yes.ends - yes.begins == no.ends - no.begins
+    ensures all_in(&room.open, g)
+    ensures unchanged(room.flow) && unchanged(room.seen) && unchanged(room.users)
+    uses allocate
+{
+    let ys = g.given_by(no);
+    room.open.clear();
+    let mut choices: u32 = 0;
+    for i, x in g.given_by(yes)
+        invariant all_in(&room.open, g)
+    {
+        if *x == ys[i] { continue; }
+        room.open.append(&[*x, ys[i]])?;
+        choices = choices +| 1;
+    }
+    return choices;
+}
+
+/// What hangs on the open nodes alone, with `before`, is not too much. `mark` is for this walk only.
+fn does_little(g: &Graph, room: &mut Room, before: u32, mark: u32) -> bool else Trouble
+    requires room.seen.len == g.nodes.len && all_in(&room.open, g)
+    ensures room.seen.len == g.nodes.len
+    ensures unchanged(room.flow)
+    uses allocate
+{
+    let mut work = before;
+    loop bounded 4 * g.nodes.len + 2 * g.arguments + 1
+        invariant room.seen.len == g.nodes.len && all_in(&room.open, g)
+    {
+        let n = room.open.pop() else return true;
+        let node = *g.nodes.at(n);
+        // A node that came with a choice is asked for by that choice.
+        let shared = n as usize >= room.users.len || room.users.items()[n] > 1 && !(room.weighs && came_last(room, n, mark));
+        if shared || is_there(node.op) || room.seen.items()[n] == mark { continue; }
+        room.seen.items_mut()[n] = mark;
+        work = work +| work_of(node.op);
+        if work > select(room.host, MOST_WORK_HOST, MOST_WORK) { return false; }
+        open_operands(g, room, node.a)?;
+    } else fail .unsettled;
+}
+
+/// The walk `mark` comes to `n` from the last one of its readers.
+fn came_last(room: &mut Room, n: Id, mark: u32) -> bool
+    ensures unchanged(room.flow) && unchanged(room.users) && unchanged(room.seen) && unchanged(room.open)
+{
+    if n as usize >= room.visits.len || n as usize >= room.users.len { return false; }
+    let had = room.visits.items()[n];
+    let count = if had >> 8 == mark { had % 256 + 1 } else { 1 }
+    if count < 256 { room.visits.items_mut()[n] = (mark % (1 << 24)) * 256 + count; }
+    return count == room.users.items()[n];
+}
+
+/// Computing the open nodes where nobody asked for them cannot trap: there is no division without a value.
+fn never_traps(g: &Graph, room: &mut Room, mark: u32) -> bool else Trouble
+    requires room.seen.len == g.nodes.len && all_in(&room.open, g)
+    ensures unchanged(room.flow)
+    uses allocate
+{
+    loop bounded 4 * g.nodes.len + 2 * g.arguments + 1
+        invariant room.seen.len == g.nodes.len && all_in(&room.open, g)
+    {
+        let n = room.open.pop() else return true;
+        let node = *g.nodes.at(n);
+        if g.nodes.fact(n).total || node.op.has_effect() || room.seen.items()[n] == mark { continue; }
+        room.seen.items_mut()[n] = mark;
+        if divides(node.op) { return false; }
+        open_operands(g, room, node.a)?;
+    } else fail .unsettled;
+}
+
+fn open_operands(g: &Graph, room: &mut Room, a: [3]Id) else Trouble
+    requires a[0] < g.nodes.len && a[1] < g.nodes.len && a[2] < g.nodes.len && all_in(&room.open, g)
+    ensures all_in(&room.open, g)
+    ensures unchanged(room.flow) && unchanged(room.seen) && unchanged(room.users)
+    uses allocate
+{
+    for x in &a
+        invariant all_in(&room.open, g)
+    { if *x != 0 { room.open.append(&[*x])?; } }
+}
+
+/// Nothing has to be computed for it.
+fn is_there(op: Op) -> bool {
+    return match op {
+        .constant(_) | .param(_) | .argument(_) | .object(_) | .frame(_) => true;
+        _ => op.has_effect();
+    }
+}
+
+fn divides(op: Op) -> bool {
+    return match op {
+        .div(_) | .rem(_) => true;
+        _ => false;
+    }
+}
+
+fn work_of(op: Op) -> u32 {
+    return match op {
+        .div(_) | .rem(_) | .f_div(_) | .f_sqrt(_) => 40;
+        .widen | .narrow | .bits | .within(_) => 0;
+        _ => 1;
+    }
+}
+
+/// Both passes until nothing changes. The graph is `g` and at the end `spare`, or `g` again: then the result is true.
+pub fn tidy_all(g: &mut Graph, spare: &mut Graph, room: &mut Room) -> bool else Trouble uses allocate {
+    tidy.tidy(g, spare, room)?;
+    for k in 0 ..< 8 {
+        let last = if k % 2 == 0 { step(spare, g, room)? } else { step(g, spare, room)? }
+        if last { return k % 2 == 0; }
+    }
+    return false;
+}
+
+/// `to` becomes `from` after both passes; whether that is as large as before.
+fn step(from: &mut Graph, to: &mut Graph, room: &mut Room) -> bool else Trouble uses allocate {
+    let blocks = from.count;
+    let nodes = from.nodes.len;
+    arms(from, room)?;
+    tidy.tidy(from, to, room)?;
+    return to.count == blocks && to.nodes.len == nodes;
+}
+
+/// Each edge from a block with two ways out to one with several ways in, and each one that gives something, gets a
+/// block of its own, where copies can stand.
+pub fn split(g: &mut Graph, room: &mut Room) else Trouble uses allocate {
+    let count = g.count;
+    room.seen.reset(count, 0)?;
+    for b in 0 ..< count
+        invariant room.seen.len == count
+    {
+        let block = g.block(b as u32);
+        for k in 0 ..< block.ways
+            invariant room.seen.len == count
+        { one_more(&mut room.seen, block.edges[k].to); }
+    }
+    for b in 0 ..< count
+        invariant room.seen.len == count && g.count >= count && count <= 1 << 30
+    {
+        let block = *g.block(b as u32);
+        if block.ways != 2 { continue; }
+        let yes = between(g, block.edges[0], shared: is_shared(&room.seen, block.edges[0]))?;
+        let no = between(g, block.edges[1], shared: is_shared(&room.seen, block.edges[1]))?;
+        g.branch(b as u32, block.condition, yes, no);
+    }
+}
+
+/// Several edges lead where `e` does.
+fn is_shared(into: &Row, e: Edge) -> bool { return (e.to as usize) < into.len && into.items()[e.to] > 1; }
+
+/// `e`, or an edge to a new block that goes on with `e`.
+fn between(g: &mut Graph, e: Edge, shared: bool) -> Edge else Trouble
+    requires e.to < g.count && e.ends <= g.arguments
+    ensures result.to < g.count && result.ends <= g.arguments && g.count >= old(g.count) && unchanged(g.nodes.len)
+    ensures unchanged(g.arguments)
+    uses allocate
+{
+    if !shared && e.begins == e.ends { return e; }
+    let b = g.open()?;
+    g.jump(b, e);
+    return g.edge_from(g.arguments as u32, b);
+}

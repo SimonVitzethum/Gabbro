@@ -1,0 +1,196 @@
+// Two halves that stand side by side in the memory of the lane come with one load, where they begin at a multiple of
+// four bytes, and so do two words in any memory that begin at a multiple of eight. The card reads each half of a register
+// as it reads a whole one, and each register of two, so nothing takes them apart again.
+
+use flow.Flow, gir.Edge, gir.Graph, gir.Id, gir.Nodes, gir.Op, gir.Space, gir.Trouble, known.are_apart, known.bytes_of, known.is_still, rows.Row, sums, sums.Sum;
+use std.list.List;
+
+/// So many loads wait for their neighbour at once.
+const MOST_OPEN: usize = 300;
+
+/// A load of `bytes` bytes that may still get its neighbour.
+record Lonely { load: Id; space: Space; region: u32; sum: Sum; bytes: u64; }
+
+pub record Halves {
+    /// Of each parameter, how many twos its values are multiples of at least, or `UNKNOWN`.
+    twos: Row;
+    open: List[Lonely];
+}
+
+pub fn Halves.create() -> Halves else OutOfMemory uses allocate {
+    let twos = Row.create()?;
+    defer else twos.free();
+    let open = List.create::[Lonely](64)?;
+    return Halves(twos, open);
+}
+
+@ends pub fn Halves.free(self: Halves) {
+    self.twos.free();
+    self.open.free();
+}
+
+/// Not looked at yet: whatever is known of the others holds.
+const UNKNOWN: u32 = 64;
+
+/// How many twos `n` is a multiple of at least.
+pub fn twos_of(g: &Nodes, twos: &[]u32, n: Id, steps: u32) -> u32
+    requires steps <= 12
+    decreases steps
+{
+    if steps == 0 || n as usize >= g.len { return 0; }
+    let node = *g.at(n);
+    let x = node.a[0];
+    let y = node.a[1];
+    match node.op {
+        .constant(v) => {
+            if v == 0 { return UNKNOWN; }
+            return bits.trailing_zeros(v) as u32;
+        }
+        .param(_) => { return if (n as usize) < twos.len { twos[n] } else { 0 } }
+        // The frame begins at a multiple of 16 bytes.
+        .frame(o) => { return if o == 0 { 4 } else { (bits.trailing_zeros(o) as u32).min(4) } }
+        .add(_) | .sub(_) | .or | .xor => return twos_of(g, twos, x, steps - 1).min(twos_of(g, twos, y, steps - 1));
+        .mul(_) => return (twos_of(g, twos, x, steps - 1) +| twos_of(g, twos, y, steps - 1)).min(UNKNOWN);
+        .shl => {
+            let .some(k) = g.constant(y) else return 0;
+            return (twos_of(g, twos, x, steps - 1) +| (k.min(64) as u32)).min(UNKNOWN);
+        }
+        .widen | .widen_signed | .narrow | .within(_) => return twos_of(g, twos, x, steps - 1);
+        _ => return g.fact(n).zeros;
+    }
+}
+
+/// Fills `twos`: what each parameter gets on every way.
+fn follow(g: &Graph, flow: &Flow, twos: &mut Row) else Trouble uses allocate {
+    twos.reset(g.nodes.len, UNKNOWN)?;
+    loop bounded 70 * (g.nodes.len + 1) {
+        let mut more = false;
+        for b in 0 ..< g.count {
+            if !flow.is_reached(b as u32) { continue; }
+            let block = *g.block(b as u32);
+            for k in 0 ..< block.ways.min(2) as usize { if lead(g, block.edges[k], twos)? { more = true; } }
+        }
+        if !more { return; }
+    } else fail .unsettled;
+}
+
+fn lead(g: &Graph, e: Edge, twos: &mut Row) -> bool else Trouble {
+    if e.to as usize >= g.count || e.ends as usize > g.arguments { fail .malformed; }
+    let mut more = false;
+    let given = g.given_by(e);
+    for k, p in g.params_of(e.to) {
+        let x = given.get(k) else fail .malformed;
+        let its = twos_of(&g.nodes, twos.items(), *x, steps: 12);
+        if *p as usize >= twos.len { fail .malformed; }
+        if its < twos.items()[*p] {
+            twos.items_mut()[*p] = its;
+            more = true;
+        }
+    }
+    return more;
+}
+
+/// The bytes at `sum` begin at a multiple of two to the `least`.
+fn is_even(g: &Nodes, twos: &Row, sum: &Sum, more: u64, least: u32) -> bool {
+    if more != 0 && (bits.trailing_zeros(more) as u32) < least { return false; }
+    for k in 0 ..< sum.count {
+        let t = sum.terms[k];
+        let by = if t.by == 0 { UNKNOWN } else { bits.trailing_zeros(t.by) as u32 }
+        if by +| twos_of(g, twos.items(), t.node, steps: 12) < least { return false; }
+    }
+    return true;
+}
+
+/// Fills `pairs`: of the first load of two that become one, one more than twice the other one, and one more again where
+/// that lies below it. The result is whether there is one.
+pub fn pair(g: &Graph, flow: &Flow, room: &mut Halves, pairs: &mut Row, still: &[]u32) -> bool else Trouble uses allocate {
+    pairs.reset(g.nodes.len, 0)?;
+    if g.nodes.len > 1 << 29 { return false; }
+    follow(g, flow, &mut room.twos)?;
+    let mut any = false;
+    for b in 0 ..< g.count {
+        if !flow.is_reached(b as u32) { continue; }
+        room.open.clear();
+        for n in g.effects_of(b as u32) {
+            let node = *g.nodes.at(*n);
+            match node.op {
+                .load(space, region) => {
+                    let size = bytes_of(node.ty);
+                    if (size != 2 || space != .private) && size != 4 || node.a[0] as usize >= g.nodes.len { continue; }
+                    let .some(sum) = sums.apart(&g.nodes, node.a[0], short: space != .global) else continue;
+                    let new = Lonely(load: *n, space, region, sum, bytes: size);
+                    if meet(g, room, pairs, &new) { any = true; } else if room.open.len < MOST_OPEN { room.open.append(&[new])?; }
+                }
+                .store(space, region) => {
+                    if node.a[0] as usize >= g.nodes.len || node.a[1] as usize >= g.nodes.len { fail .malformed; }
+                    if let .some(sum) = sums.apart(&g.nodes, node.a[0], short: space != .global) {
+                        change(room, space, region, &sum, bytes_of(g.nodes.at(node.a[1]).ty));
+                    } else { forget(room, still, space, all: false); }
+                }
+                .load_where(_) | .ballot | .shuffle | .same => { }
+                .atomic_load(space) | .atomic_store(space) | .atomic(space, change: _) | .compare_exchange(space) => forget(room, still, space, all: false);
+                _ => forget(room, still, space: .private, all: true);
+            }
+        }
+    }
+    return any;
+}
+
+/// `new` gets the neighbour that waits for it, if there is one.
+fn meet(g: &Graph, room: &mut Halves, pairs: &mut Row, new: &Lonely) -> bool {
+    for k in 0 ..< room.open.len
+        invariant room.open.len == old(room.open.len)
+    {
+        let x = room.open.items()[k].copy();
+        if x.region != new.region || x.space != new.space || x.bytes != new.bytes || !x.sum.runs_with(&new.sum) { continue; }
+        if (x.load as usize) < g.nodes.len && (new.load as usize) < g.nodes.len && g.nodes.at(x.load).ty != g.nodes.at(new.load).ty { continue; }
+        let mask: u64 = if x.sum.short { 0xFFFF_FFFF } else { 0xFFFF_FFFF_FFFF_FFFF }
+        let up = (new.sum.more -% x.sum.more) & mask;
+        let down = (x.sum.more -% new.sum.more) & mask;
+        let is_below = down == new.bytes;
+        if up != new.bytes && !is_below { continue; }
+        let low = if is_below { new.sum.more } else { x.sum.more }
+        let least: u32 = if new.bytes == 2 { 2 } else { 3 }
+        if !is_even(&g.nodes, &room.twos, &new.sum, low, least) || x.load as usize >= pairs.len || new.load > 1 << 29 { continue; }
+        let below: u32 = if is_below { 1 } else { 0 }
+        pairs.items_mut()[x.load] = 2 * new.load + 1 + below;
+        let _ = room.open.swap_remove(k);
+        return true;
+    }
+    return false;
+}
+
+/// A region that nobody named.
+const NOWHERE: u32 = 0xFFFF_FFFF;
+
+/// Something may be written anywhere in `space`, or in `all` of them, but not where nobody writes while the kernel runs.
+fn forget(room: &mut Halves, still: &[]u32, space: Space, all: bool) {
+    let mut k = room.open.len;
+    while k > 0
+        invariant k <= room.open.len
+        decreases k
+    {
+        k -= 1;
+        let x = room.open.items()[k].copy();
+        if is_still(still, x.region) || (x.space != space && !all) { continue; }
+        let _ = room.open.swap_remove(k);
+    }
+}
+
+/// Something is written at `sum`: what waits there, or beside it, waits no longer, because its load would come too early.
+fn change(room: &mut Halves, space: Space, region: u32, sum: &Sum, bytes: u64) {
+    let mut k = room.open.len;
+    while k > 0
+        invariant k <= room.open.len
+        decreases k
+    {
+        k -= 1;
+        let x = room.open.items()[k].copy();
+        let mut around = x.sum.copy();
+        around.more = x.sum.more -% x.bytes;
+        let nowhere = x.region == NOWHERE || region == NOWHERE;
+        if !nowhere && (x.space != space || x.region != region) { continue; }
+        if x.space == space && are_apart(&around, 3 *| x.bytes, sum, bytes) { continue; }
+        let _ = room.open.swap_remove(k);
+    }
+}

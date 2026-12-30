@@ -1,0 +1,533 @@
+// The 128 bits of each instruction for SM 12.0. The places of the fields follow the open compiler NAK of Mesa (MIT)
+// and were compared with `nvdisasm`.
+
+use code, code.Code, code.Flag, code.Instruction, code.Memory, code.Operand, code.Program, code.Shifted, code.Test, gir.Rounding, gir.Trouble;
+use waits.Control, std.list.List;
+
+const NONE: u64 = 255;
+
+pub record Bits { low: u64; high: u64; }
+
+/// Bits `at` to `at + count - 1` become those of `value`.
+fn Bits.set(self: &mut Bits, at: u32, count: u32, value: u64) {
+    if at >= 128 || count == 0 || count > 64 { return; }
+    let all: u64 = 0xFFFF_FFFF_FFFF_FFFF;
+    let mask = all >> (64 - count);
+    let v = value & mask;
+    if at >= 64 {
+        self.high = (self.high & (all ^ (mask <<% (at - 64)))) | (v <<% (at - 64));
+        return;
+    }
+    self.low = (self.low & (all ^ (mask <<% at))) | (v <<% at);
+    if at + count > 64 && at > 0 {
+        self.high = (self.high & (all ^ (mask >> (64 - at)))) | (v >> (64 - at));
+    }
+}
+
+fn far(x: i32) -> u64 { return wrap(x as i64); }
+
+/// The last `bytes` bytes of `v`, the lowest first.
+pub fn put_number(o: &mut List[u8], v: u64, bytes: usize) else OutOfMemory uses allocate {
+    let mut all: [8]u8 = [0; 8];
+    for k in 0 ..< 8 as u32 { all[k] = ((v >> (8 * k)) & 255) as u8; }
+    o.append(&all[0 ..< bytes.min(8)])?;
+}
+
+fn either(b: bool, yes: u64, no: u64) -> u64 { return if b { yes } else { no } }
+fn number_of(b: bool) -> u64 { return if b { 1 } else { 0 } }
+
+fn round(r: Rounding) -> u64 {
+    return match r {
+        .nearest => 0;
+        .down => 1;
+        .up => 2;
+        .toward_zero => 3;
+    }
+}
+
+fn test(t: Test, or_unordered: bool) -> u64 {
+    let k: u64 = match t {
+        .less => 1;
+        .equal => 2;
+        .less_equal => 3;
+        .greater => 4;
+        .not_equal => 5;
+        .greater_equal => 6;
+        .least => 0;
+        .most => 15;
+    }
+    return if or_unordered { k + 8 } else { k }
+}
+
+/// The register of an operand, or the one that is 0.
+fn register(o: &Operand) -> u64 else Trouble {
+    match o.source {
+        .zero => return NONE;
+        .value(value, word: _, count: _) => { if value == 0 || value > 255 { fail .broken(90); } return value as u64 - 1; }
+        _ => fail .broken(91);
+    }
+}
+
+fn written(i: &Instruction) -> u64 { return if i.to == 0 { NONE } else { i.to as u64 -% 1 } }
+
+fn Bits.op(self: &mut Bits, op: u64) { self.set(0, 12, op); }
+
+fn Bits.flag(self: &mut Bits, f: Flag, at: u32, not: u32) {
+    self.set(at, 3, if_none(f.value));
+    self.set(not, 1, number_of(f.not));
+}
+
+fn if_none(v: u32) -> u64 { return if v == 0 { 7 } else { v as u64 -% 1 } }
+
+/// The first operand stands in a register.
+fn Bits.first(self: &mut Bits, o: &Operand) else Trouble {
+    self.set(24, 8, register(o)?);
+    self.set(72, 1, number_of(o.negated));
+    self.set(73, 1, number_of(o.absolute));
+}
+
+fn Bits.in_low(self: &mut Bits, o: &Operand) else Trouble {
+    self.set(64, 8, register(o)?);
+    self.set(74, 1, number_of(o.absolute));
+    self.set(75, 1, number_of(o.negated));
+}
+
+/// What stands in the middle: a register, a number of 32 bits or a register that is shared. The result is the form of
+/// the instruction if it is the second operand.
+fn Bits.in_middle(self: &mut Bits, o: &Operand) -> u64 else Trouble {
+    match o.source {
+        .number(n) => {
+            if o.negated || o.absolute { fail .broken(92); }
+            self.set(32, 32, n as u64);
+            return 4;
+        }
+        .uniform(r) => {
+            self.set(32, 8, r as u64);
+            self.set(62, 1, number_of(o.absolute));
+            self.set(63, 1, number_of(o.negated));
+            self.set(91, 1, 1);
+            return 6;
+        }
+        _ => {
+            self.set(32, 8, register(o)?);
+            self.set(62, 1, number_of(o.absolute));
+            self.set(63, 1, number_of(o.negated));
+            return 1;
+        }
+    }
+}
+
+/// The operands of `op` that a form has; only one of the last two stands outside of the registers.
+fn Bits.form(self: &mut Bits, op: u64, i: &Instruction, first: bool, second: optional[u8], third: optional[u8]) else Trouble {
+    self.set(16, 8, written(i));
+    if first { self.first(&i.a[0])?; }
+    let mut form: u64 = 1;
+    let outside = if let .some(k) = third { i.a[k % 3].is_outside() } else { false }
+    if outside {
+        if let .some(k) = third { form = self.in_middle(&i.a[k % 3])?; }
+        form = if form == 4 { 2 } else { 7 }
+        if let .some(k) = second { self.in_low(&i.a[k % 3])?; }
+    } else {
+        if let .some(k) = second { form = self.in_middle(&i.a[k % 3])?; }
+        if let .some(k) = third { self.in_low(&i.a[k % 3])?; }
+    }
+    self.set(0, 9, op);
+    self.set(9, 3, form);
+}
+
+/// Forms of one operand, of two and of three.
+fn Bits.one(self: &mut Bits, op: u64, i: &Instruction) else Trouble { self.form(op, i, first: false, second: .some(0), third: .none)?; }
+fn Bits.two(self: &mut Bits, op: u64, i: &Instruction) else Trouble { self.form(op, i, first: true, second: .some(1), third: .none)?; }
+fn Bits.three(self: &mut Bits, op: u64, i: &Instruction) else Trouble { self.form(op, i, first: true, second: .some(1), third: .some(2))?; }
+
+/// A sum of doubles has its second operand where others have the third, and one of floats if it is no register.
+fn Bits.sum(self: &mut Bits, op: u64, i: &Instruction, r: Rounding) else Trouble {
+    if op == 0x21 && !i.a[1].is_outside() { self.two(op, i)?; } else { self.form(op, i, first: true, second: .none, third: .some(1))?; }
+    self.set(78, 2, round(r));
+}
+
+/// Which register each of the three places reads that may keep what it read for the next instruction; `NONE` where that
+/// is not so. Sums of floats have their second operand in the third place.
+fn Bits.places(self: Bits) -> [3]u64 {
+    let op = self.low & 0x1FF;
+    let form = (self.low >> 9) & 7;
+    let first = (self.low >> 24) & 255;
+    let second = (self.low >> 32) & 255;
+    let third = self.high & 255;
+    return match op {
+        0x09 | 0x0B | 0x0C | 0x20 => [first, either(form == 1, second, NONE), NONE];
+        0x21 => [first, NONE, either(form == 1, second, NONE)];
+        0x23 | 0x24 | 0x25 => [first, either(form == 1, second, NONE), either(form == 1 || form == 4, third, NONE)];
+        0x12 | 0x35 => [first, NONE, NONE];
+        0x19 => [first, NONE, either(form == 1 || form == 4, third, NONE)];
+        _ => [NONE, NONE, NONE];
+    }
+}
+
+/// The places at which `x`, the machine word of `i`, reads what `y` behind it reads there too, one bit each.
+fn kept(x: Bits, i: &Instruction, y: Bits) -> u64 ensures result < 8 {
+    let mine = x.places();
+    let next = y.places();
+    let mut all: u64 = 0;
+    let from = written(i);
+    for k in 0 ..< 3 as u32
+        invariant all < 8
+    {
+        let r = mine[k];
+        if r == NONE || r != next[k] || from != NONE && r >= from && r < from + (i.count.max(1) as u64) { continue; }
+        all = (all | (1 << k)) & 7;
+    }
+    return all;
+}
+
+/// Fills `o` with the bytes of `p`.
+pub fn encode(p: &Program, controls: &[]Control, o: &mut List[u8]) else Trouble uses allocate {
+    o.clear();
+    let mut last = Bits(low: 0, high: 0);
+    let mut part: usize = 0;
+    for k, i in p.all.items() {
+        if k >= controls.len { fail .broken(94); }
+        let mut b = Bits(low: 0, high: 0);
+        if !b.computes(i)? && !b.touches(i)? && !b.leads(p, i, k)? { fail .broken(95); }
+        b.flag(i.guard, 12, 15);
+        let c = controls[k];
+        b.set(105, 4, c.delay as u64);
+        // Without this bit the machine turns to other lanes first; a long delay is only right with that.
+        b.set(109, 1, number_of(c.delay < 12));
+        b.set(110, 3, c.written as u64);
+        b.set(113, 3, c.read as u64);
+        b.set(116, 6, c.wait as u64);
+        // What the instruction before read in the same place needs no second look at the registers.
+        while part < p.parts.len && (p.parts.items()[part].begins as usize) < k decreases p.parts.len - part { part += 1; }
+        let begins = part >= p.parts.len || p.parts.items()[part].begins as usize == k;
+        if !begins && k > 0 && c.wait == 0 && controls[k - 1].delay <= 2 {
+            let keep = kept(last, &p.all.items()[k - 1], b);
+            if o.len == 0 { fail .broken(98); }
+            let at = o.len - 1;
+            let had = o.items()[at];
+            o.items_mut()[at] = had | (keep << 2) as u8;
+        }
+        last = b;
+        put_number(o, b.low, 8)?;
+        put_number(o, b.high, 8)?;
+    }
+}
+
+/// Instructions that compute; the result is false for another one.
+fn Bits.computes(self: &mut Bits, i: &Instruction) -> bool else Trouble {
+    match i.code {
+        .move => { self.one(2, i)?; self.set(72, 4, 15); }
+        .add(wide) => {
+            self.two(0x35, i)?;
+            self.set(64, 27, 0x078E_0000);
+            self.set(72, 1, number_of(i.a[0].negated));
+            self.set(73, 1, number_of(wide));
+        }
+        .multiply_add => { self.three(0x24, i)?; self.product(signed: true); }
+        .multiply_wide(signed) => { self.three(0x25, i)?; self.product(signed); }
+        .multiply_high(signed) => { self.three(0x27, i)?; self.product(signed); }
+        .shift(right, high, kind) => {
+            self.three(0x19, i)?;
+            self.set(73, 2, match_shift(kind));
+            self.set(76, 1, number_of(right));
+            self.set(80, 1, number_of(high));
+        }
+        .logic(table) => {
+            self.three(0x12, i)?;
+            self.set(72, 8, table as u64);
+            self.set(80, 1, 0);
+            // The truth says whether the result is more than zero.
+            self.set(81, 3, if_none(i.to_flag));
+            self.set(87, 4, 15);
+        }
+        .compare(test: t, signed, wide) => {
+            self.two(0x0C, i)?;
+            self.set(68, 4, 7);
+            self.set(73, 1, number_of(signed));
+            self.set(76, 3, test(t, or_unordered: false));
+            self.set(80, 1, number_of(wide));
+            self.truth(i);
+        }
+        .extreme(signed, wide) => {
+            self.two(0x17, i)?;
+            self.set(73, 1, number_of(signed));
+            self.set(74, 1, number_of(wide));
+            self.set(77, 4, 15);
+            self.set(81, 6, 63);
+            self.flag(i.flags[0], 87, 90);
+        }
+        .choose => { self.two(0x07, i)?; self.flag(i.flags[0], 87, 90); }
+        .flags(table) => {
+            self.op(0x81C);
+            self.set(64, 3, table as u64);
+            self.set(72, 5, table as u64 >> 3);
+            self.flag(i.flags[0], 87, 90);
+            self.flag(i.flags[1], 77, 80);
+            self.flag(i.flags[2], 68, 71);
+            self.set(81, 3, if_none(i.to_flag));
+            self.set(84, 3, 7);
+        }
+        .count_ones => self.one(0x109, i)?;
+        .highest(zeros) => { self.one(0x100, i)?; self.set(74, 1, number_of(zeros)); self.set(81, 3, 7); }
+        .reverse => self.one(0x101, i)?;
+        _ => return self.computes_floats(i)?;
+    }
+    return true;
+}
+
+fn match_shift(k: Shifted) -> u64 {
+    return match k {
+        .long_signed => 0;
+        .long => 1;
+        .word_signed => 2;
+        .word => 3;
+    }
+}
+
+fn Bits.product(self: &mut Bits, signed: bool) {
+    self.set(73, 1, number_of(signed));
+    self.set(81, 3, 7);
+    self.set(87, 4, 15);
+}
+
+/// The predicate that a comparison writes, and the one that it is joined to.
+fn Bits.truth(self: &mut Bits, i: &Instruction) {
+    self.set(16, 8, 0);
+    self.set(81, 3, if_none(i.to_flag));
+    self.set(84, 3, 7);
+    self.flag(i.flags[0], 87, 90);
+}
+
+fn Bits.computes_floats(self: &mut Bits, i: &Instruction) -> bool else Trouble {
+    match i.code {
+        .f_add(r) => self.sum(0x21, i, r)?;
+        .f_mul(r) => { self.two(0x20, i)?; self.set(78, 2, round(r)); self.set(84, 3, 4); }
+        .f_fma(r) => { self.three(0x23, i)?; self.set(78, 2, round(r)); }
+        .f_extreme => { self.two(0x09, i)?; self.flag(i.flags[0], 87, 90); }
+        .f_compare(test: t, or_unordered) => { self.two(0x0B, i)?; self.set(76, 4, test(t, or_unordered)); self.truth(i); }
+        .d_add(r) => self.sum(0x29, i, r)?;
+        .d_mul(r) => { self.two(0x28, i)?; self.set(78, 2, round(r)); }
+        .d_fma(r) => { self.three(0x2B, i)?; self.set(78, 2, round(r)); }
+        .d_compare(test: t, or_unordered) => {
+            if i.a[1].is_outside() { self.form(0x2A, i, first: true, second: .none, third: .some(1))?; } else { self.two(0x2A, i)?; }
+            self.set(76, 4, test(t, or_unordered));
+            self.truth(i);
+        }
+        .formula(k) => { self.one(0x108, i)?; self.set(74, 6, k as u64); }
+        .check_quotient => { self.two(0x102, i)?; self.set(16, 8, 0); self.op(0x302); self.set(81, 3, if_none(i.to_flag)); }
+        .convert(to, was, rounding) => { self.one(if_wide(to, was, 0x110, 0x104), i)?; self.sizes(to, was, rounding); }
+        .to_integer(to, was, rounding, signed) => {
+            self.one(if_wide(to, was, 0x111, 0x105), i)?;
+            self.sizes(to, was, rounding);
+            self.set(72, 1, number_of(signed));
+            self.set(77, 1, number_of(to != 3 && was != 3));
+        }
+        .to_float(to, was, rounding, signed) => {
+            self.one(if_wide(to, was, 0x112, 0x106), i)?;
+            self.sizes(to, was, rounding);
+            self.set(74, 1, number_of(signed));
+        }
+        .round(size, rounding) => { self.one(if_wide(size, size, 0x113, 0x107), i)?; self.sizes(size, size, rounding); }
+        .half_to_float(high) => {
+            self.high = 0x4100;
+            self.low = 0x2000_0000_FF00_0230;
+            self.set(16, 8, written(i));
+            self.set(32, 8, register(&i.a[0])?);
+            self.set(60, 1, number_of(high));
+        }
+        .float_to_half(rounding) => {
+            if i.a[0].negated || i.a[0].absolute { fail .broken(92); }
+            self.form(0x3E, i, first: false, second: .some(0), third: .some(1))?;
+            self.set(24, 8, NONE);
+            self.set(79, 2, round(rounding));
+        }
+        _ => return false;
+    }
+    return true;
+}
+
+/// Conversions of numbers of 64 bits are other instructions.
+fn if_wide(to: u8, was: u8, wide_op: u64, op: u64) -> u64 { return if to == 3 || was == 3 { wide_op } else { op } }
+
+fn Bits.sizes(self: &mut Bits, to: u8, was: u8, rounding: Rounding) {
+    self.set(75, 2, to as u64);
+    self.set(78, 2, round(rounding));
+    self.set(84, 2, was as u64);
+}
+
+/// The base and the distance of an access; the address of the whole memory has 64 bits, the rest is in UR4.
+fn Bits.access(self: &mut Bits, i: &Instruction, memory: Memory, strong: bool) else Trouble {
+    self.set(24, 8, register(&i.a[0])?);
+    self.set(40, 24, far(i.offset));
+    if memory == .global {
+        self.set(72, 1, 1);
+        self.set(76, 1, 1);
+        self.set(77, 4, either(strong, 7, 0));
+        self.set(84, 3, 1);
+    }
+}
+
+/// What the access to the whole memory adds to its base: nothing, and then the descriptor stands there, or two
+/// registers that all lanes share. A base of one word counts without a sign.
+fn Bits.based(self: &mut Bits, i: &Instruction, at: u32) else Trouble requires at <= 64 {
+    self.set(90, 2, 3);
+    if let .uniform(r) = i.a[2].source {
+        self.set(at, 8, r as u64);
+        self.set(76, 1, 0);
+        if let .value(value: _, word: _, count) = i.a[0].source && count == 1 { self.set(90, 1, 0); }
+    } else { self.set(at, 8, 4); }
+}
+
+/// Instructions that touch memory, or that lanes give to one another.
+fn Bits.touches(self: &mut Bits, i: &Instruction) -> bool else Trouble {
+    match i.code {
+        .load(memory, kind, strong) => {
+            self.access(i, memory, strong)?;
+            self.set(16, 8, written(i));
+            self.set(73, 3, kind as u64);
+            match memory {
+                .global => { self.op(0x981); self.based(i, 32)?; self.set(81, 3, 7); }
+                .local => { self.op(0x983); self.set(84, 3, 1); }
+                .shared => self.op(0x984);
+            }
+        }
+        .store(memory, kind, strong) => {
+            self.access(i, memory, strong)?;
+            self.set(32, 8, register(&i.a[1])?);
+            self.set(73, 3, kind as u64);
+            match memory {
+                .global => { self.op(0x986); self.based(i, 64)?; }
+                .local => { self.op(0x387); self.set(84, 3, 1); }
+                .shared => self.op(0x388);
+            }
+        }
+        .atomic(memory, change, wide, signed) => self.changes(i, memory, change, wide, signed)?;
+        .exchange(memory, wide) => {
+            self.access(i, memory, strong: true)?;
+            self.set(16, 8, written(i));
+            self.set(32, 8, register(&i.a[1])?);
+            self.set(64, 8, register(&i.a[2])?);
+            self.set(73, 3, either(wide, 2, 0));
+            if memory == .shared { self.op(0x38D); } else { self.op(0x3A9); self.set(76, 1, 0); self.set(81, 3, 7); }
+        }
+        .load_constant(bank, wide) => {
+            self.op(0xB82);
+            self.set(16, 8, written(i));
+            self.set(24, 8, register(&i.a[0])?);
+            self.set(38, 16, far(i.offset));
+            self.set(54, 5, bank as u64);
+            self.set(73, 3, either(wide, 5, 4));
+        }
+        .lane(k) => { self.op(0x919); self.set(16, 8, written(i)); self.set(72, 8, k as u64); }
+        .vote => {
+            self.op(0x806);
+            self.set(16, 8, written(i));
+            self.set(72, 2, 1);
+            self.set(81, 3, if_none(i.to_flag));
+            self.flag(i.flags[0], 87, 90);
+        }
+        .same(wide) => {
+            self.op(0x3A1);
+            self.set(16, 8, written(i));
+            self.set(24, 8, register(&i.a[0])?);
+            self.set(73, 1, number_of(wide));
+            self.set(79, 1, 1);
+            self.set(81, 3, 7);
+        }
+        .shuffle => self.shuffles(i)?;
+        .describe => { self.low = 0x0000_6B00_FF04_77AC; self.high = 0x0800_0A00; }
+        .gather(r) => {
+            self.low = 0x0000_0000_FF00_77AC;
+            self.high = 0x0800_0A00;
+            self.set(16, 8, r as u64);
+            self.set(37, 17, far(i.offset));
+        }
+        _ => return false;
+    }
+    return true;
+}
+
+fn Bits.changes(self: &mut Bits, i: &Instruction, memory: Memory, change: u8, wide: bool, signed: bool) else Trouble {
+    self.set(16, 8, written(i));
+    self.set(24, 8, register(&i.a[0])?);
+    self.set(32, 8, register(&i.a[1])?);
+    let ty = number_of(wide) * 2 + number_of(signed);
+    self.set(87, 4, change as u64);
+    if memory == .shared && change == code.ONE_MORE {
+        self.op(0xF8C);
+        self.set(40, 24, far(i.offset));
+        self.set(64, 8, 0xFF);
+        self.set(91, 1, 1);
+        return;
+    }
+    if memory == .shared {
+        self.op(0x38C);
+        self.set(40, 24, far(i.offset));
+        self.set(73, 3, ty);
+        return;
+    }
+    self.op(0x9A8);
+    self.set(40, 23, far(i.offset));
+    self.set(63, 1, 1);
+    self.set(64, 8, 4);
+    self.set(72, 1, 1);
+    self.set(73, 4, ty + 8);
+    self.set(77, 4, 7);
+    self.set(81, 3, 7);
+    self.set(84, 3, 1);
+    self.set(91, 1, 1);
+}
+
+fn Bits.shuffles(self: &mut Bits, i: &Instruction) else Trouble {
+    self.set(16, 8, written(i));
+    self.set(24, 8, register(&i.a[0])?);
+    self.set(58, 2, 0);
+    self.set(81, 3, 7);
+    match i.a[2].source {
+        .number(mask) => self.set(40, 13, mask as u64);
+        _ => fail .broken(96);
+    }
+    match i.a[1].source {
+        .number(lane) => { self.op(0xF89); self.set(53, 5, lane as u64); }
+        _ => { self.op(0x589); self.set(32, 8, register(&i.a[1])?); }
+    }
+}
+
+/// Instructions that say what comes next, or that lanes wait for one another.
+fn Bits.leads(self: &mut Bits, p: &Program, i: &Instruction, at: usize) -> bool else Trouble {
+    match i.code {
+        .jump => {
+            let distance = way_to(p, i.target, at)?;
+            self.op(0x947);
+            self.flag(code.TRUE, 87, 90);
+            self.set(16, 8, wrap(distance));
+            self.set(34, 48, wrap(distance >> 8));
+        }
+        .open => {
+            self.op(0x945);
+            self.set(16, 4, far(i.offset));
+            self.flag(code.TRUE, 87, 90);
+            let distance = way_to(p, i.target, at)?;
+            self.set(34, 30, wrap(distance));
+        }
+        .join => { self.op(0x941); self.set(16, 4, far(i.offset)); self.flag(code.TRUE, 87, 90); }
+        .leave => { self.op(0x942); self.set(16, 4, far(i.offset)); self.flag(code.TRUE, 87, 90); }
+        .exit => { self.op(0x94D); self.flag(code.TRUE, 87, 90); }
+        .trap => { self.high = 0x0030_0000; self.low = 0x0000_0004_0000_095C; }
+        .nothing => self.op(0x918);
+        .meet => { self.op(0xB1D); self.set(80, 1, 1); }
+        .meet_subgroup => { self.one(0x148, i)?; self.set(16, 8, 0); self.set(87, 3, 7); }
+        .fence(system) => { self.op(0x992); self.set(76, 3, either(system, 3, 2)); self.set(79, 1, number_of(!system)); }
+        .fence_errors => self.op(0x9AB);
+        .forget => { self.op(0x98F); self.set(24, 8, NONE); self.set(89, 1, 1); }
+        _ => return false;
+    }
+    return true;
+}
+
+/// The distance to the part `target` from behind instruction `at`, in words of four bytes.
+fn way_to(p: &Program, target: u32, at: usize) -> i64 else Trouble {
+    if target as usize >= p.parts.len || at >= 1 << 30 { fail .broken(97); }
+    let there = p.parts.items()[target].begins;
+    return (there as i64 - at as i64 - 1) * 4;
+}

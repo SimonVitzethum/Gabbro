@@ -81,3 +81,8 @@ of arrays at index terms.
 
 The rights that are values (`lend` and `take_back`, `cpu.quiet`, `ticket`), devices, layouts of registers, platform
 descriptions and the clauses `uses` and `costs` have the form that Gabbro's own model asks for.
+
+## The prototype
+
+The places of the fields in the instructions for SM 12.0, in `prototype/selfc/src/encode.gab` and
+`prototype/gab/back/src/nv/enc.rs`, follow NAK, the open compiler for NVIDIA cards in Mesa (MIT licence).

@@ -1,0 +1,83 @@
+// A block that only decides by a truth which the ways to it know, is none: each way decides itself.
+
+use arms, gir.Edge, gir.Graph, gir.Id, gir.Trouble, rows.Row;
+
+/// Leads the ways of `g` past such blocks; whether there was one.
+pub fn past(g: &mut Graph, users: &mut Row) -> bool else Trouble uses allocate {
+    let mut any = false;
+    for b in 1 ..< g.count {
+        if b >= g.count || b > 1 << 30 { break; }
+        arms.count_uses(g, users)?;
+        let .some(place) = decides(g, users, b as u32) else continue;
+        for from in 0 ..< g.count { if from <= 1 << 30 && from != b && leads(g, from as u32, b as u32, place)? { any = true; } }
+    }
+    return any;
+}
+
+/// The place of the parameter by which `b` decides, where nobody but its own ways reads what it gets.
+fn decides(g: &Graph, users: &Row, b: u32) -> optional[usize] {
+    if b as usize >= g.count || g.effects_of(b).len != 0 { return .none; }
+    let block = *g.block(b);
+    if block.ways != 2 || block.edges[0].to == b || block.edges[1].to == b { return .none; }
+    let mut place: optional[usize] = .none;
+    for k, p in g.params_of(b) {
+        let mut own: u32 = 0;
+        if *p == block.condition { place = .some(k); own = 1; }
+        for w in 0 ..< 2 { for x in g.given_by(block.edges[w]) { if *x == *p { own +|= 1; } } }
+        if *p as usize >= users.len || users.items()[*p] != own { return .none; }
+    }
+    return place;
+}
+
+/// The ways from `from` to `b` that know what it decides, or could decide it themselves, go on.
+fn leads(g: &mut Graph, from: u32, b: u32, place: usize) -> bool else Trouble uses allocate {
+    if from as usize >= g.count || b as usize >= g.count { return false; }
+    let block = *g.block(from);
+    if block.ways > 2 { return false; }
+    let own = *g.block(b);
+    let mut any = false;
+    for k in 0 ..< block.ways {
+        if block.edges[k].to != b { continue; }
+        let v = given(g, block.edges[k], place)?;
+        if v as usize >= g.nodes.len || from as usize >= g.count { fail .malformed; }
+        if let .some(c) = g.nodes.constant(v) {
+            let e = go_on(g, b, block.edges[k], if_first(c != 0, own.edges[0], own.edges[1]))?;
+            if from as usize >= g.count || e.to as usize >= g.count || e.ends as usize > g.arguments || k >= 2 { fail .malformed; }
+            g.turns(from, k, e);
+            any = true;
+        } else if block.ways == 1 {
+            let x = go_on(g, b, block.edges[0], own.edges[0])?;
+            let y = go_on(g, b, block.edges[0], own.edges[1])?;
+            if from as usize >= g.count || x.to as usize >= g.count || x.ends as usize > g.arguments || y.to as usize >= g.count || y.ends as usize > g.arguments || v as usize >= g.nodes.len { fail .malformed; }
+            g.branch(from, v, x, y);
+            return true;
+        }
+    }
+    return any;
+}
+
+fn if_first(c: bool, x: Edge, y: Edge) -> Edge { return if c { x } else { y } }
+
+/// The way `leaves` of `b` for who comes by `into`.
+fn go_on(g: &mut Graph, b: u32, into: Edge, leaves: Edge) -> Edge else Trouble uses allocate {
+    let begins = g.arguments;
+    if leaves.ends < leaves.begins || begins > 1 << 30 { fail .malformed; }
+    for j in 0 ..< (leaves.ends - leaves.begins) as usize {
+        let x = given(g, leaves, j)?;
+        let mut y = x;
+        if b as usize >= g.count { fail .malformed; }
+        let mut at: optional[usize] = .none;
+        for i, p in g.params_of(b) { if *p == x { at = .some(i); } }
+        if let .some(i) = at { y = given(g, into, i)?; }
+        if y as usize >= g.nodes.len { fail .malformed; }
+        g.gives(y)?;
+    }
+    if begins > g.arguments { fail .malformed; }
+    return g.edge_from(begins as u32, leaves.to);
+}
+
+fn given(g: &Graph, e: Edge, k: usize) -> Id else Trouble {
+    if e.ends as usize > g.arguments { fail .malformed; }
+    let x = g.given_by(e).get(k) else fail .malformed;
+    return *x;
+}

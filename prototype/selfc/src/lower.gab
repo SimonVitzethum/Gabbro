@@ -1,0 +1,411 @@
+// What the card has no instruction for, written with those it has. Everything here is a term; what needs a rare way of
+// its own is made by the selection.
+
+use gir.Id, gir.Nodes, gir.Op, gir.Rounding, gir.Type, rules, rules.DEEPEST;
+
+/// The node that computes `op`, if that takes other operations.
+pub fn lower(g: &mut Nodes, op: Op, ty: Type, a: [3]Id) -> optional[Id] else OutOfMemory
+    requires rules.known(g, a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    if ty.bits() < 32 {
+        if let .some(n) = divided_as_words(g, op, ty, a[0], a[1])? { return .some(n); }
+    }
+    return match op {
+        // `within` stays: without it a value on the way where the fact holds would be taken for the same one elsewhere,
+        // with what was known of it there.
+        .rem(signed: false) => .some(rest(g, ty, a[0], a[1])?);
+        .div(signed: false) => .some(quotient(g, ty, a[0], a[1])?);
+        .div(signed: true) => .some(signed_quotient(g, ty, a[0], a[1], wants_rest: false)?);
+        .rem(signed: true) => .some(signed_quotient(g, ty, a[0], a[1], wants_rest: true)?);
+        .mul(_) | .shl => if ty == .word { scaled_part(g, op, a[0], a[1])? } else { .none }
+        .mul_high(signed) => upper_half(g, ty, a[0], a[1], signed)?;
+        .f_div(r) | .f_sqrt(r) => if ty == .float16 || (ty == .float32 && r != .nearest) { .some(in_wider(g, op, ty, a, r)?) } else { .none }
+        _ => if ty == .float16 { half(g, op, a)? } else if op == .f_add(.nearest) { exact_product(g, ty, a[0], a[1])? } else { .none }
+    }
+}
+
+/// `(x >> k & m) << j` is `(x >> k - j) & m << j`, and where `j` is greater the shift goes the other way: one operation less.
+fn scaled_part(g: &mut Nodes, op: Op, part: Id, by: Id) -> optional[Id] else OutOfMemory
+    requires part < g.len && by < g.len
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let .some(n) = g.constant(by) else return .none;
+    let mut up = n;
+    if op != .shl {
+        if n == 0 || n & (n - 1) != 0 { return .none; }
+        up = bits.trailing_zeros(n) as u64;
+    }
+    let masked = g.node(part);
+    if up == 0 || up > 31 || masked.op != .and || masked.a[0] as usize >= g.len { return .none; }
+    let .some(mask) = g.number_at(masked.a[1]) else return .none;
+    let shifted = g.node(masked.a[0]);
+    if shifted.op != .shr(signed: false) || shifted.ty != .word || shifted.a[0] as usize >= g.len { return .none; }
+    let .some(down) = g.number_at(shifted.a[1]) else return .none;
+    if down == 0 || down > 31 || mask > 0xFFFF_FFFF >> up { return .none; }
+    let mut x = shifted.a[0];
+    if down != up {
+        let k = rules.number(g, .word, down.max(up) - down.min(up))?;
+        x = if down > up { both(g, .shr(signed: false), x, k)? } else { both(g, .shl, x, k)? }
+    }
+    let m = rules.number(g, .word, mask *% (1 << up))?;
+    return .some(both(g, .and, x, m)?);
+}
+
+/// The upper half of a product, where the card does not give it.
+fn upper_half(g: &mut Nodes, ty: Type, a: Id, b: Id, signed: bool) -> optional[Id] else OutOfMemory
+    requires a < g.len && b < g.len
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    if ty == .word { return .none; }
+    if ty.bits() < 32 {
+        let wider: Op = if signed { .widen_signed } else { .widen }
+        let x = one(g, wider, .word, a)?;
+        let y = one(g, wider, .word, b)?;
+        let p = both(g, .mul(.wraps), x, y)?;
+        let k = rules.number(g, .word, ty.bits() as u64)?;
+        let r = both(g, .shr(signed), p, k)?;
+        return .some(rules.turned(g, .narrow, r, ty, DEEPEST)?);
+    }
+    let h = high(g, a, b)?;
+    if !signed { return .some(h); }
+    // Read without a sign, a negative number is greater by two to the 64.
+    let zero = rules.number(g, ty, 0)?;
+    let below_a = less(g, a, zero, signed: true)?;
+    let below_b = less(g, b, zero, signed: true)?;
+    let x = choose(g, below_a, b, zero)?;
+    let y = choose(g, below_b, a, zero)?;
+    let r = both(g, .sub(.wraps), h, x)?;
+    return .some(both(g, .sub(.wraps), r, y)?);
+}
+
+/// A quotient or a root that is no number of the narrow type is not so close to one that it could become it in the
+/// wide type: rounded to the nearest there, it still lies on the same side.
+fn in_wider(g: &mut Nodes, op: Op, ty: Type, a: [3]Id, by: Rounding) -> Id else OutOfMemory
+    requires rules.known(g, a)
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let wide: Type = if ty == .float16 { .float32 } else { .float64 }
+    let x = one(g, .f_convert(.nearest), wide, a[0])?;
+    let mut v: Id = 0;
+    if op == .f_sqrt(by) { v = one(g, .f_sqrt(.nearest), wide, x)?; } else {
+        let y = one(g, .f_convert(.nearest), wide, a[1])?;
+        v = both(g, .f_div(.nearest), x, y)?;
+    }
+    return one(g, .f_convert(by), ty, v)?;
+}
+
+/// A half is computed as a single. What is rounded twice to the same side is rounded to that side.
+fn half(g: &mut Nodes, op: Op, a: [3]Id) -> optional[Id] else OutOfMemory
+    requires rules.known(g, a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    if op == .f_neg { return .some(same_bits(g, .xor, a[0], 0x8000)?); }
+    if op == .f_abs { return .some(same_bits(g, .and, a[0], 0x7FFF)?); }
+    let given: optional[Rounding] = match op {
+        .f_add(r) | .f_mul(r) | .f_fma(r) => .some(r);
+        _ => .none;
+    }
+    let .some(by) = given else return .none;
+    // As a double the sum is exact wherever its last bits could decide.
+    let ty: Type = if op == .f_fma(by) { .float64 } else { .float32 }
+    let x = one(g, .f_convert(.nearest), ty, a[0])?;
+    let mut y: Id = 0;
+    if a[1] != 0 { y = one(g, .f_convert(.nearest), ty, a[1])?; }
+    let mut z: Id = 0;
+    if a[2] != 0 { z = one(g, .f_convert(.nearest), ty, a[2])?; }
+    let v = rules.make(g, op, ty, [x, y, z], DEEPEST)?;
+    return .some(one(g, .f_convert(by), .float16, v)?);
+}
+
+/// The half `a` whose bits are changed with those of `mask`.
+fn same_bits(g: &mut Nodes, op: Op, a: Id, mask: u64) -> Id else OutOfMemory
+    requires a < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let bits = one(g, .bits, .half, a)?;
+    let k = rules.number(g, .half, mask)?;
+    let r = both(g, op, bits, k)?;
+    return one(g, .bits, .float16, r)?;
+}
+
+/// A quotient or rest of small numbers, for the card divides words.
+fn divided_as_words(g: &mut Nodes, op: Op, ty: Type, a: Id, b: Id) -> optional[Id] else OutOfMemory
+    requires a < g.len && b < g.len
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let wants_rest = op == .rem(signed: true) || op == .rem(signed: false);
+    let signed = op == .rem(signed: true) || op == .div(signed: true);
+    if !wants_rest && !signed && op != .div(signed: false) { return .none; }
+    let wider: Op = if signed { .widen_signed } else { .widen }
+    let x = one(g, wider, .word, a)?;
+    let y = one(g, wider, .word, b)?;
+    let r = if signed { signed_quotient(g, .word, x, y, wants_rest)? } else if wants_rest { rest(g, .word, x, y)? } else { quotient(g, .word, x, y)? }
+    return .some(rules.turned(g, .narrow, r, ty, DEEPEST)?);
+}
+
+/// `op` of two values, with the type of the first one.
+fn both(g: &mut Nodes, op: Op, left: Id, right: Id) -> Id else OutOfMemory
+    requires left < g.len && right < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = g.at(left).ty;
+    return rules.make(g, op, ty, [left, right, 0], DEEPEST)?;
+}
+
+fn one(g: &mut Nodes, op: Op, ty: Type, a: Id) -> Id else OutOfMemory
+    requires a < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    return rules.make(g, op, ty, [a, 0, 0], DEEPEST)?;
+}
+
+fn less(g: &mut Nodes, left: Id, right: Id, signed: bool) -> Id else OutOfMemory
+    requires left < g.len && right < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    return rules.make(g, .less(signed), .bit, [left, right, 0], DEEPEST)?;
+}
+
+fn choose(g: &mut Nodes, condition: Id, yes: Id, no: Id) -> Id else OutOfMemory
+    requires condition < g.len && yes < g.len && no < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = g.at(yes).ty;
+    return rules.make(g, .choose, ty, [condition, yes, no], DEEPEST)?;
+}
+
+fn rest(g: &mut Nodes, ty: Type, a: Id, b: Id) -> Id else OutOfMemory
+    requires a < g.len && b < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let q = quotient(g, ty, a, b)?;
+    let p = both(g, .mul(.wraps), q, b)?;
+    return both(g, .sub(.wraps), a, p)?;
+}
+
+/// By the quotient of the two without their signs; the rest has the sign of `a`.
+fn signed_quotient(g: &mut Nodes, ty: Type, a: Id, b: Id, wants_rest: bool) -> Id else OutOfMemory
+    requires a < g.len && b < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let zero = rules.number(g, ty, 0)?;
+    let a_below = less(g, a, zero, signed: true)?;
+    let b_below = less(g, b, zero, signed: true)?;
+    let minus_a = both(g, .sub(.wraps), zero, a)?;
+    let minus_b = both(g, .sub(.wraps), zero, b)?;
+    let x = choose(g, a_below, minus_a, a)?;
+    let y = choose(g, b_below, minus_b, b)?;
+    let q = quotient(g, ty, x, y)?;
+    let mut value = q;
+    let mut turns = a_below;
+    if wants_rest {
+        let p = both(g, .mul(.wraps), q, y)?;
+        value = both(g, .sub(.wraps), x, p)?;
+    } else { turns = both(g, .xor, a_below, b_below)?; }
+    let minus = both(g, .sub(.wraps), zero, value)?;
+    return choose(g, turns, minus, value)?;
+}
+
+/// The product of two numbers with few enough bits is exact, so it is not rounded before the sum.
+fn exact_product(g: &mut Nodes, ty: Type, a: Id, b: Id) -> optional[Id] else OutOfMemory
+    requires a < g.len && b < g.len
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    if let .some(n) = fused(g, ty, a, b)? { return .some(n); }
+    return fused(g, ty, b, a)?;
+}
+
+/// `product + c` without a round in between, if `product` is one of two few bits.
+fn fused(g: &mut Nodes, ty: Type, product: Id, c: Id) -> optional[Id] else OutOfMemory
+    requires product < g.len && c < g.len
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let turned = g.at(product).op == .f_neg;
+    let m = if turned { g.at(product).a[0] } else { product }
+    let node = *g.at(m);
+    if node.op != .f_mul(.nearest) || !has_few(g, node.a[0], ty) || !has_few(g, node.a[1], ty) { return .none; }
+    let x = if turned { one(g, .f_neg, ty, node.a[0])? } else { node.a[0] }
+    return .some(rules.make(g, .f_fma(.nearest), ty, [x, node.a[1], c], DEEPEST)?);
+}
+
+/// It came from a type of at most half the bits.
+fn has_few(g: &Nodes, n: Id, ty: Type) -> bool requires n < g.len {
+    let node = g.at(n);
+    return match node.op {
+        .f_convert(_) => g.at(node.a[0]).ty.bits() * 2 <= ty.bits();
+        _ => false;
+    }
+}
+
+fn low_word(g: &mut Nodes, n: Id) -> Id else OutOfMemory
+    requires n < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    return rules.turned(g, .narrow, n, .word, DEEPEST)?;
+}
+
+fn high_word(g: &mut Nodes, n: Id) -> Id else OutOfMemory
+    requires n < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let k = rules.number(g, .word, 32)?;
+    return both(g, .shr(signed: false), n, k)?;
+}
+
+/// The upper half of a product of 64-bit numbers, of the four products of their words.
+fn high(g: &mut Nodes, a: Id, b: Id) -> Id else OutOfMemory
+    requires a < g.len && b < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let a_word = low_word(g, a)?;
+    let ah = high_word(g, a)?;
+    let al = rules.turned(g, .widen, a_word, .long, DEEPEST)?;
+    let b_word = low_word(g, b)?;
+    let bh = high_word(g, b)?;
+    let bl = rules.turned(g, .widen, b_word, .long, DEEPEST)?;
+    let low = both(g, .mul(.wraps), al, bl)?;
+    let carry = high_word(g, low)?;
+    let first = both(g, .mul(.wraps), ah, bl)?;
+    let m = both(g, .add(.wraps), first, carry)?;
+    let m_word = low_word(g, m)?;
+    let ml = rules.turned(g, .widen, m_word, .long, DEEPEST)?;
+    let mh = high_word(g, m)?;
+    let second = both(g, .mul(.wraps), al, bh)?;
+    let n = both(g, .add(.wraps), second, ml)?;
+    let nh = high_word(g, n)?;
+    let top = both(g, .mul(.wraps), ah, bh)?;
+    let r = both(g, .add(.wraps), top, mh)?;
+    return both(g, .add(.wraps), r, nh)?;
+}
+
+/// Of two numbers below 2^22, which are exact as singles: their quotient there is off by at most one.
+fn small_quotient(g: &mut Nodes, a: Id, b: Id) -> Id else OutOfMemory
+    requires a < g.len && b < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let x = one(g, .to_float(signed: false, rounding: .nearest), .float32, a)?;
+    let y = one(g, .to_float(signed: false, rounding: .nearest), .float32, b)?;
+    let r = one(g, .approx(.reciprocal), .float32, y)?;
+    let f = both(g, .f_mul(.nearest), x, r)?;
+    let q = one(g, .to_integer(signed: false, rounding: .toward_zero), .word, f)?;
+    return step_both_ways(g, a, b, q)?;
+}
+
+fn upper(g: &mut Nodes, left: Id, right: Id) -> Id else OutOfMemory
+    requires left < g.len && right < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    if g.at(left).ty == .long { return high(g, a: left, b: right)?; }
+    return both(g, .mul_high(signed: false), left, right)?;
+}
+
+fn quotient(g: &mut Nodes, ty: Type, a: Id, b: Id) -> Id else OutOfMemory
+    requires a < g.len && b < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let limit: u64 = 1 << 22;
+    if ty == .word && g.fact(a).greatest < limit && g.fact(b).greatest < limit { return small_quotient(g, a, b)?; }
+    // The reciprocal from below, made better, then the quotient from below and at most two steps up.
+    let f = one(g, .to_float(signed: false, rounding: .up), .float32, b)?;
+    let guess = one(g, .approx(.reciprocal), .float32, f)?;
+    let as_bits = rules.turned(g, .bits, guess, .word, DEEPEST)?;
+    let more: u64 = if ty == .word { 0x0FFF_FFFE } else { 0x1FFF_FFFE }
+    let k = rules.number(g, .word, more)?;
+    let larger = both(g, .add(.wraps), as_bits, k)?;
+    let scaled = rules.turned(g, .bits, larger, .float32, DEEPEST)?;
+    let mut r = one(g, .to_integer(signed: false, rounding: .toward_zero), ty, scaled)?;
+    let zero = rules.number(g, ty, 0)?;
+    let minus_b = both(g, .sub(.wraps), zero, b)?;
+    let passes: usize = if ty == .word { 1 } else { 2 }
+    for _ in 0 ..< passes
+        invariant r < g.len && minus_b < g.len && g.len >= old(g.len)
+    {
+        let e = both(g, .mul(.wraps), minus_b, r)?;
+        let h = upper(g, r, e)?;
+        r = both(g, .add(.wraps), r, h)?;
+    }
+    let q = upper(g, r, a)?;
+    let better = step_up(g, a, b, q)?;
+    return step_up(g, a, b, q: better)?;
+}
+
+/// One more where the rest is not less than `b`.
+fn step_up(g: &mut Nodes, a: Id, b: Id, q: Id) -> Id else OutOfMemory
+    requires a < g.len && b < g.len && q < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = g.at(a).ty;
+    let p = both(g, .mul(.wraps), q, b)?;
+    let unit = rules.number(g, ty, 1)?;
+    let r = both(g, .sub(.wraps), a, p)?;
+    let below = less(g, r, b, signed: false)?;
+    let ready = rules.opposite(g, below, DEEPEST)?;
+    let next = both(g, .add(.wraps), q, unit)?;
+    return choose(g, ready, next, q)?;
+}
+
+/// One less where the rest is below zero, one more where it is not less than `b`.
+fn step_both_ways(g: &mut Nodes, a: Id, b: Id, q: Id) -> Id else OutOfMemory
+    requires a < g.len && b < g.len && q < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty = g.at(a).ty;
+    let p = both(g, .mul(.wraps), q, b)?;
+    let unit = rules.number(g, ty, 1)?;
+    let r = both(g, .sub(.wraps), a, p)?;
+    let zero = rules.number(g, ty, 0)?;
+    let over = less(g, r, zero, signed: true)?;
+    let before = both(g, .sub(.wraps), q, unit)?;
+    let lower_one = choose(g, over, before, q)?;
+    let below = less(g, r, b, signed: true)?;
+    let ready = rules.opposite(g, below, DEEPEST)?;
+    let next = both(g, .add(.wraps), q, unit)?;
+    return choose(g, ready, next, lower_one)?;
+}

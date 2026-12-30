@@ -186,16 +186,19 @@ pub fn launch_one(ptx: &Path, desc: &KernelDesc) -> Result<Vec<u8>, String> {
         check("cuCtxSetCurrent", cu_ctx_set(ctx))?;
 
         let text = std::fs::read(ptx).map_err(|e| format!("{}: {e}", ptx.display()))?;
-        let entries = kernel_entry_names(&String::from_utf8_lossy(&text));
+        let mut entries = kernel_entry_names(&String::from_utf8_lossy(&text));
         let head_text = String::from_utf8_lossy(&text).into_owned();
-        let ctext = CString::new(text).map_err(|_| "PTX is not text".to_string())?;
+        // A finished image instead of PTX: the driver finds its kernels.
+        let image = match std::env::var("GAB_CUBIN") { Ok(p) => Some(std::fs::read(&p).map_err(|e| format!("{p}: {e}"))?), Err(_) if text.starts_with(b"\x7fELF") => Some(text.clone()), _ => None };
+        if image.is_some() { entries = vec![desc.name.clone()]; }
+        let ctext = match image { Some(mut b) => { b.push(0); b } None => CString::new(text).map_err(|_| "PTX is not text".to_string())?.into_bytes_with_nul() };
         let load_ex: CuModuleLoadEx = sym(h, "cuModuleLoadDataEx")?;
         // cuda.h, CUjit_option: CU_JIT_ERROR_LOG_BUFFER = 5, CU_JIT_ERROR_LOG_BUFFER_SIZE_BYTES = 6; the size is the value itself.
         let mut errbuf = vec![0u8; 8192];
         let mut options: [u32; 2] = [5, 6];
         let mut values: [*mut c_void; 2] = [errbuf.as_mut_ptr() as *mut c_void, errbuf.len() as *mut c_void];
         let mut module: *mut c_void = std::ptr::null_mut();
-        let rc = load_ex(&mut module, ctext.as_ptr(), 2, options.as_mut_ptr(), values.as_mut_ptr());
+        let rc = load_ex(&mut module, ctext.as_ptr() as *const _, 2, options.as_mut_ptr(), values.as_mut_ptr());
         if rc != 0 {
             let log = String::from_utf8_lossy(&errbuf).trim_matches(char::from(0)).to_string();
             return Err(format!("cuModuleLoadDataEx failed: CUDA error {rc}: {log}"));

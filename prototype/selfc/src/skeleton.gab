@@ -1,0 +1,419 @@
+// The skeleton of a graph: which block every way to a block passes, which one every way from it passes, and its loops.
+
+use flow.Flow, flow.ways, gir.Graph, gir.Trouble, rows.Links, rows.Row;
+use std.list.List;
+
+/// Of each block, by its number. Behind the blocks stand two more places: `end`, which all ways out of the function
+/// reach, and `none`.
+pub record Skeleton {
+    pub flow: Flow;
+    pub blocks: u32;
+    /// The next block that every way from the start passes; the first block stands above itself.
+    pub above: Links;
+    /// How many blocks stand above it.
+    pub depth: Row;
+    /// The next block that every way passes, `end` or, where no way leads out, `none`.
+    pub join: Links;
+    /// The first block of the innermost loop around it, or `none`.
+    pub head: Links;
+    /// Of the first block of a loop that of the loop around that one, or `none`.
+    pub outer: Links;
+    /// How many loops are around it.
+    pub loops: Row;
+    /// Its place in the order.
+    place: Row;
+    /// Which edge is next, and what was seen for which loop.
+    next: Row;
+    back: List[u32];
+    open: List[u32];
+    invariant blocks <= 1 << 30;
+}
+
+pub fn Skeleton.create() -> Skeleton else OutOfMemory uses allocate {
+    let flow = Flow.create()?;
+    defer else flow.free();
+    let above = Links.create()?;
+    defer else above.free();
+    let depth = Row.create()?;
+    defer else depth.free();
+    let join = Links.create()?;
+    defer else join.free();
+    let head = Links.create()?;
+    defer else head.free();
+    let outer = Links.create()?;
+    defer else outer.free();
+    let loops = Row.create()?;
+    defer else loops.free();
+    let place = Row.create()?;
+    defer else place.free();
+    let next = Row.create()?;
+    defer else next.free();
+    let back = List.create::[u32](64)?;
+    defer else back.free();
+    let open = List.create::[u32](64)?;
+    return Skeleton(flow, blocks: 0, above, depth, join, head, outer, loops, place, next, back, open);
+}
+
+@ends pub fn Skeleton.free(self: Skeleton) {
+    self.flow.free();
+    self.above.free();
+    self.depth.free();
+    self.join.free();
+    self.head.free();
+    self.outer.free();
+    self.loops.free();
+    self.place.free();
+    self.next.free();
+    self.back.free();
+    self.open.free();
+}
+
+@field pub fn Skeleton.end(self: &Skeleton) -> u32 ensures result == self.blocks { return self.blocks; }
+@field pub fn Skeleton.none(self: &Skeleton) -> u32 ensures result == self.blocks + 1 { return self.blocks + 1; }
+
+/// Every table has a place for each block of `g`.
+pub fn Skeleton.fits(self: &Skeleton, g: &Graph) -> bool {
+    let n = g.count + 2;
+    return self.flow.fits(g) && self.blocks as usize == g.count
+        && self.above.len == n && self.above.limit == n && self.join.len == n && self.join.limit == n
+        && self.head.len == n && self.head.limit == n && self.outer.len == n && self.outer.limit == n
+        && self.depth.len == n && self.loops.len == n && self.place.len == n && self.next.len == n;
+}
+
+/// The skeleton of `g`.
+pub fn Skeleton.follow(self: &mut Skeleton, g: &Graph) else Trouble
+    ensures self.fits(g)
+    uses allocate
+{
+    self.flow.follow(g)?;
+    let n = g.count + 2;
+    self.blocks = g.count as u32;
+    let none = self.none;
+    self.above.reset(n, none, n)?;
+    self.join.reset(n, none, n)?;
+    self.head.reset(n, none, n)?;
+    self.outer.reset(n, none, n)?;
+    self.depth.reset(n, 0)?;
+    self.loops.reset(n, 0)?;
+    self.place.reset(n, 0)?;
+    self.next.reset(n, 0)?;
+    self.find_above(g)?;
+    self.go_back(g)?;
+    self.find_joins(g)?;
+    self.find_loops(g)?;
+}
+
+/// The nearest one that stands above both `x` and `y`, or is one of them; `none` is above nothing.
+fn meet(up: &Links, place: &[]u32, x: u32, y: u32) -> u32 else Trouble
+    requires up.len == up.limit && place.len == up.len && x < up.len && y < up.len
+    ensures result < up.len
+{
+    let mut a = x;
+    let mut b = y;
+    loop bounded 2 * up.len {
+        if a == b { return a; }
+        if place[a] > place[b] { a = up.at(a); } else { b = up.at(b); }
+    } else fail .unsettled;
+}
+
+fn Skeleton.find_above(self: &mut Skeleton, g: &Graph) else Trouble
+    requires self.fits(g)
+    ensures self.fits(g)
+{
+    let count = self.flow.reached;
+    if g.count == 0 || count > g.count { fail .malformed; }
+    for k in 0 ..< count
+        invariant self.fits(g)
+    {
+        let b = self.flow.nth(k);
+        self.place.items_mut()[b] = k as u32;
+    }
+    self.above.set(0, 0);
+    loop bounded g.count + 2
+        invariant self.fits(g)
+    {
+        let mut more = false;
+        for k in 1 ..< count
+            invariant self.fits(g)
+        {
+            let b = self.flow.nth(k);
+            let up = self.above_all(g, b)?;
+            if self.above.at(b) != up {
+                self.above.set(b, up);
+                more = true;
+            }
+        }
+        if !more { break; }
+    } else fail .unsettled;
+    for k in 1 ..< count
+        invariant self.fits(g)
+    {
+        let b = self.flow.nth(k);
+        let d = self.depth.items()[self.above.at(b)];
+        self.depth.items_mut()[b] = d +| 1;
+    }
+}
+
+/// What stands above all blocks with an edge to `b`, as far as it is known.
+fn Skeleton.above_all(self: &Skeleton, g: &Graph, b: u32) -> u32 else Trouble
+    requires self.fits(g) && b < g.count
+    ensures result < g.count + 2
+{
+    let mut all = self.none;
+    let mut at = self.flow.last_to(b);
+    while at > 0
+        invariant at <= self.flow.edges && all < g.count + 2
+        decreases at
+    {
+        let into = self.flow.edge_to(at);
+        at = into.before;
+        if self.above.at(into.from_block) == self.none { continue; }
+        all = if all == self.none { into.from_block } else { meet(&self.above, self.place.items(), all, into.from_block)? }
+    }
+    return all;
+}
+
+/// Puts the blocks from which a way leads out into `back`, each one before those that lead to it as far as that can be,
+/// and their places there into `place`, with `end` as the first.
+fn Skeleton.go_back(self: &mut Skeleton, g: &Graph) else Trouble
+    requires self.fits(g)
+    ensures self.fits(g)
+    ensures forall i in 0 ..< self.back.len: self.back.items()[i] < g.count
+    uses allocate
+{
+    self.back.clear();
+    self.open.clear();
+    // 0 is not seen; otherwise one more than the edge that is next.
+    self.next.items_mut().fill(0);
+    for b in 0 ..< g.count
+        invariant self.fits(g)
+        invariant forall i in 0 ..< self.back.len: self.back.items()[i] < g.count
+    {
+        let reached = b == 0 || self.flow.last_to(b as u32) != 0;
+        if !reached || ways(g, b as u32).count != 0 { continue; }
+        self.go_back_from(g, b as u32)?;
+    }
+    let n = self.back.len;
+    if n > g.count { fail .malformed; }
+    for k in 0 ..< n / 2
+        invariant self.fits(g) && self.back.len == n
+    { self.back.items_mut().swap(k, n - 1 - k); }
+    self.place.items_mut().fill(0);
+    for k in 0 ..< n
+        invariant self.fits(g) && self.back.len == n
+    { self.place.items_mut()[self.back.items()[k]] = k as u32 + 1; }
+}
+
+fn Skeleton.go_back_from(self: &mut Skeleton, g: &Graph, last: u32) else Trouble
+    requires self.fits(g) && last < g.count
+    requires forall i in 0 ..< self.back.len: self.back.items()[i] < g.count
+    ensures self.fits(g)
+    ensures forall i in 0 ..< self.back.len: self.back.items()[i] < g.count
+    uses allocate
+{
+    if self.next.items()[last] != 0 { return; }
+    self.open.clear();
+    self.open.append(&[last])?;
+    self.next.items_mut()[last] = self.flow.last_to(last) + 1;
+    loop bounded 2 * (g.count + self.flow.edges) + 1
+        invariant self.fits(g)
+        invariant forall i in 0 ..< self.back.len: self.back.items()[i] < g.count
+        invariant forall i in 0 ..< self.open.len: self.open.items()[i] < g.count
+    {
+        let b = self.open.pop() else return;
+        let k = self.next.items()[b];
+        if k <= 1 || k as usize - 1 > self.flow.edges {
+            self.back.append(&[b])?;
+            continue;
+        }
+        let into = *self.flow.edge_to(k - 1);
+        self.next.items_mut()[b] = into.before + 1;
+        self.open.append(&[b])?;
+        if self.next.items()[into.from_block] == 0 {
+            self.next.items_mut()[into.from_block] = self.flow.last_to(into.from_block) + 1;
+            self.open.append(&[into.from_block])?;
+        }
+    } else fail .unsettled;
+}
+
+fn Skeleton.find_joins(self: &mut Skeleton, g: &Graph) else Trouble
+    requires self.fits(g) && (forall i in 0 ..< self.back.len: self.back.items()[i] < g.count)
+    ensures self.fits(g)
+{
+    let end = self.end;
+    self.join.set(end, end);
+    loop bounded g.count + 2
+        invariant self.fits(g) && (forall i in 0 ..< self.back.len: self.back.items()[i] < g.count)
+    {
+        let mut more = false;
+        for k in 0 ..< self.back.len
+            invariant self.fits(g) && (forall i in 0 ..< self.back.len: self.back.items()[i] < g.count)
+        {
+            let b = self.back.items()[k];
+            let to = self.join_of(g, b)?;
+            if self.join.at(b) != to {
+                self.join.set(b, to);
+                more = true;
+            }
+        }
+        if !more { return; }
+    } else fail .unsettled;
+}
+
+/// What all ways from `b` reach, as far as it is known.
+fn Skeleton.join_of(self: &Skeleton, g: &Graph, b: u32) -> u32 else Trouble
+    requires self.fits(g) && b < g.count
+    ensures result < g.count + 2
+{
+    let w = ways(g, b);
+    if w.count == 0 { return self.end; }
+    let x = w.edges[0].to;
+    let one = if self.join.at(x) == self.none { self.none } else { x }
+    if w.count == 1 { return one; }
+    let y = w.edges[1].to;
+    if self.join.at(y) == self.none { return one; }
+    if one == self.none { return y; }
+    return meet(&self.join, self.place.items(), one, y)?;
+}
+
+/// `top` stands above `low`, or is it.
+pub fn Skeleton.is_above(self: &Skeleton, g: &Graph, top: u32, low: u32) -> bool else Trouble
+    requires self.fits(g) && top < g.count + 2 && low < g.count + 2
+{
+    let mut at = low;
+    loop bounded g.count + 2 {
+        if self.depth.items()[at] <= self.depth.items()[top] { return at == top; }
+        at = self.above.at(at);
+    } else fail .unsettled;
+}
+
+/// The tables for a block that may be none.
+fn entry(all: &Links, b: u32, none: u32) -> u32 { return if (b as usize) < all.len { all.at(b) } else { none } }
+
+pub fn Skeleton.head_of(self: &Skeleton, b: u32) -> u32 { return entry(&self.head, b, self.none); }
+pub fn Skeleton.outer_of(self: &Skeleton, b: u32) -> u32 { return entry(&self.outer, b, self.none); }
+pub fn Skeleton.above_of(self: &Skeleton, b: u32) -> u32 { return entry(&self.above, b, self.none); }
+pub fn Skeleton.depth_of(self: &Skeleton, b: u32) -> u32 { return if (b as usize) < self.depth.len { self.depth.items()[b] } else { 0 } }
+pub fn Skeleton.join_of_block(self: &Skeleton, b: u32) -> u32 { return entry(&self.join, b, self.none); }
+
+/// `b` lies in the loop that begins with `first`.
+pub fn Skeleton.holds(self: &Skeleton, first: u32, b: u32) -> bool {
+    let mut at = self.head_of(b);
+    loop bounded self.blocks as usize + 2 {
+        if at == first { return true; }
+        if at >= self.blocks { return false; }
+        at = self.outer_of(at);
+    } else { return false; }
+}
+
+/// `b` lies in the loop that begins with `first`.
+pub fn Skeleton.is_within(self: &Skeleton, g: &Graph, first: u32, b: u32) -> bool else Trouble
+    requires self.fits(g) && b < g.count
+{
+    let mut at = self.head.at(b);
+    loop bounded g.count + 2
+        invariant at < g.count + 2
+    {
+        if at == first { return true; }
+        if at >= self.blocks { return false; }
+        at = self.outer.at(at);
+    } else fail .unsettled;
+}
+
+/// The nearest block above both, or one of them.
+pub fn Skeleton.above_both(self: &Skeleton, g: &Graph, x: u32, y: u32) -> u32 else Trouble
+    requires self.fits(g) && x < g.count + 2 && y < g.count + 2
+    ensures result < g.count + 2
+{
+    let depth = self.depth.items();
+    let mut a = x;
+    let mut b = y;
+    loop bounded 2 * (g.count + 2) {
+        if a == b { return a; }
+        if depth[a] >= depth[b] { a = self.above.at(a); } else { b = self.above.at(b); }
+    } else fail .unsettled;
+}
+
+/// A loop is what lies on a way from its first block back to that one, which stands above all of it.
+fn Skeleton.find_loops(self: &mut Skeleton, g: &Graph) else Trouble
+    requires self.fits(g)
+    ensures self.fits(g)
+    uses allocate
+{
+    self.next.items_mut().fill(0);
+    let count = self.flow.reached;
+    for k in 0 ..< count
+        invariant self.fits(g)
+    {
+        let first = self.flow.nth(count - 1 - k);
+        if !self.mark_loop(g, first)? { continue; }
+        for b in 0 ..< self.blocks
+            invariant self.fits(g)
+        { if self.next.items()[b] == first + 1 { self.is_in(g, b, first)?; } }
+    }
+}
+
+/// Marks in `next` the loop that begins with `first`; false if there is none.
+fn Skeleton.mark_loop(self: &mut Skeleton, g: &Graph, first: u32) -> bool else Trouble
+    requires self.fits(g) && first < g.count
+    ensures self.fits(g)
+    uses allocate
+{
+    self.open.clear();
+    self.open_before(g, first, only_below: true)?;
+    if self.open.len == 0 { return false; }
+    self.next.items_mut()[first] = first + 1;
+    loop bounded g.count + self.flow.edges + 1
+        invariant self.fits(g) && (forall i in 0 ..< self.open.len: self.open.items()[i] < g.count)
+    {
+        let b = self.open.pop() else return true;
+        if self.next.items()[b] == first + 1 { continue; }
+        self.next.items_mut()[b] = first + 1;
+        self.open_before(g, b, only_below: false)?;
+    } else fail .unsettled;
+}
+
+/// Opens the blocks with an edge to `b`, or only those that `b` stands above.
+fn Skeleton.open_before(self: &mut Skeleton, g: &Graph, b: u32, only_below: bool) else Trouble
+    requires self.fits(g) && b < g.count && (forall i in 0 ..< self.open.len: self.open.items()[i] < g.count)
+    ensures self.fits(g)
+    ensures forall i in 0 ..< self.open.len: self.open.items()[i] < g.count
+    uses allocate
+{
+    let mut at = self.flow.last_to(b);
+    while at > 0
+        invariant at <= self.flow.edges && self.fits(g)
+        invariant forall i in 0 ..< self.open.len: self.open.items()[i] < g.count
+        decreases at
+    {
+        let into = *self.flow.edge_to(at);
+        at = into.before;
+        if only_below && !self.is_above(g, b, into.from_block)? { continue; }
+        self.open.append(&[into.from_block])?;
+    }
+}
+
+/// The loop with `first` holds `b` and all loops that are around it so far.
+fn Skeleton.is_in(self: &mut Skeleton, g: &Graph, b: u32, first: u32) else Trouble
+    requires self.fits(g) && b < g.count && first < g.count
+    ensures self.fits(g)
+{
+    let k = self.loops.items()[b];
+    self.loops.items_mut()[b] = k +| 1;
+    let mut at = self.head.at(b);
+    if at == self.none {
+        self.head.set(b, first);
+        return;
+    }
+    loop bounded g.count + 2
+        invariant at < g.count + 2 && self.fits(g)
+    {
+        let around = self.outer.at(at);
+        if at == first || around == first { return; }
+        if around == self.none {
+            self.outer.set(at, first);
+            return;
+        }
+        at = around;
+    } else fail .unsettled;
+}

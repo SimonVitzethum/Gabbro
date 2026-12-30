@@ -1,0 +1,74 @@
+// Every loop has one edge that enters it and one that goes back to its first block.
+
+use gir.Graph, gir.Id, gir.Trouble, skeleton.Skeleton;
+use std.list.List;
+
+/// Gives a loop with several edges of one kind a block that they lead to instead. Whether anything changed; then `s` is
+/// no longer the skeleton of `g`.
+pub fn funnel(g: &mut Graph, s: &Skeleton) -> bool else Trouble requires s.fits(g) uses allocate {
+    let blocks = s.blocks;
+    let mut changed = false;
+    let mut from = List.create::[u32](16)?;
+    defer from.free();
+    for h in 0 ..< blocks
+        invariant g.count >= blocks as usize
+    {
+        if s.head_of(h) != h { continue; }
+        for inside in &[true, false]
+            invariant g.count >= blocks as usize
+        {
+            from.clear();
+            for b in 0 ..< blocks
+                invariant g.count >= blocks as usize
+            {
+                if s.flow.is_reached(b) && leads_to(g, b, h) && s.holds(h, b) == *inside { from.append(&[b])?; }
+            }
+            if from.len < 2 { continue; }
+            gather(g, from.items(), h)?;
+            changed = true;
+        }
+    }
+    return changed;
+}
+
+fn leads_to(g: &Graph, b: u32, to: u32) -> bool {
+    if b as usize >= g.count { return false; }
+    let block = g.block(b);
+    for way in 0 ..< block.ways { if block.edges[way].to == to { return true; } }
+    return false;
+}
+
+/// The edges from the blocks `from` to `h` lead to a new block, and that one to `h`.
+fn gather(g: &mut Graph, from: &[]u32, h: u32) else Trouble
+    requires h < g.count
+    ensures g.count >= old(g.count)
+    uses allocate
+{
+    let count = g.count;
+    let new = g.open()?;
+    let params = g.params_of(h).len;
+    for k in 0 ..< params
+        invariant g.count == count + 1
+    {
+        if k >= g.params_of(h).len { fail .broken(29); }
+        let p = g.params_of(h)[k];
+        let fact = g.nodes.fact(p);
+        let _ = g.add_param(g.nodes.at(p).ty, fact.least, fact.greatest)?;
+    }
+    let begins = g.arguments;
+    for k in 0 ..< params
+        invariant g.count == count + 1 && begins <= g.arguments
+    {
+        if k >= g.params_of(new).len { fail .broken(30); }
+        g.gives(g.params_of(new)[k])?;
+    }
+    g.jump(new, g.edge_from(begins as u32, h));
+    for b in from
+        invariant g.count == count + 1
+    {
+        if *b as usize >= count { fail .broken(31); }
+        for way in 0 ..< g.block(*b).ways
+            invariant g.count == count + 1
+        { if g.block(*b).edges[way].to == h { g.leads(*b, way, new); } }
+    }
+}

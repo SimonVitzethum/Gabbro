@@ -1,0 +1,312 @@
+// The card has seven predicates. Where more are alive, one of them becomes a word: 1 where it holds and otherwise 0.
+// It turns into a predicate again before each instruction that reads it.
+
+use code, code.Flag, code.Instruction, code.Program, code.Stretch, code.Value, code.ZERO, gir.Trouble, life, life.Life, rows.Row;
+use std.list.List;
+
+/// The predicate to give up where they are too many: the one that is alive the longest at the point `at`. Those from
+/// `made` on are the ones that live from one instruction to the next already.
+pub fn longest(p: &Program, room: &Life, at: u32, made: u32) -> Value {
+    let mut best: Value = 0;
+    let mut most: u32 = 0;
+    for k in 1 ..< (p.sizes.len + 1).min(made as usize) {
+        let v = k as u32;
+        if p.size_of(v) != 0 { continue; }
+        let (all, there) = lives(room, v, at);
+        if there && all > most {
+            most = all;
+            best = v;
+        }
+    }
+    return best;
+}
+
+/// At how many points `v` is alive, and whether `at` is one of them.
+fn lives(room: &Life, v: Value, at: u32) -> (all: u32, there: bool) {
+    if v as usize >= room.first.len { return all: 0, there: false; }
+    let mut all: u32 = 0;
+    let mut there = false;
+    let mut k = room.first.items()[v];
+    loop bounded room.all.len + 1 {
+        if k == 0 || k as usize > room.all.len { break; }
+        let a = room.all.items()[k - 1];
+        all = all +| (a.to_point -| a.from_point) +| 1;
+        if a.from_point <= at && at <= a.to_point { there = true; }
+        k = a.next;
+    } else { }
+    return all, there;
+}
+
+/// `p` with a word in the place of the predicate `v`; `old` is room for the instructions.
+pub fn demote(p: &mut Program, v: Value, old: &mut List[Instruction]) else Trouble uses allocate {
+    let word = p.value(1)?;
+    old.clear();
+    for i in p.all.items() { old.append(&[i.copy()])?; }
+    let parts = p.parts.len;
+    let mut ends = List.create::[Stretch](parts.max(1))?;
+    defer ends.free();
+    for s in p.parts.items() { ends.append(&[*s])?; }
+    p.parts.clear();
+    p.all.clear();
+    for s in ends.items() {
+        if s.ends as usize > old.len { fail .malformed; }
+        let all = &old.items()[s.begins ..< s.ends];
+        let mut at: usize = 0;
+        while at < all.len
+            decreases all.len - at
+        {
+            let end = life.behind(all, at);
+            together(p, &all[at ..< end], v, word)?;
+            at = end;
+        }
+        let _ = p.close()?;
+    }
+}
+
+/// The instructions `all`, which happen at once, or the only one.
+fn together(p: &mut Program, all: &[]Instruction, v: Value, word: Value) else Trouble uses allocate {
+    let mut reads = false;
+    for i in all {
+        for f in &i.flags { if f.value == v { reads = true; } }
+        if i.guard.value == v { reads = true; }
+    }
+    let mut now: Value = 0;
+    if reads {
+        now = p.value(0)?;
+        let mut i = code.made(.compare(test: .not_equal, signed: false, wide: false), code.words(v: word, word: 0, count: 1), ZERO, ZERO);
+        i.to_flag = now;
+        p.put(i)?;
+    }
+    // What a move at once gives to `v` is a word before it.
+    let mut given: Value = 0;
+    for i in all {
+        if i.to_flag != v || !is_pass(i) { continue; }
+        given = p.value(1)?;
+        p.put(picks(given, instead(i.flags[0], v, now)))?;
+    }
+    for i in all {
+        let mut o = i.copy();
+        for k in 0 ..< 3 { o.flags[k] = instead(i.flags[k], v, now); }
+        o.guard = instead(i.guard, v, now);
+        if i.to_flag != v {
+            p.put(o)?;
+            continue;
+        }
+        if is_pass(i) {
+            let mut m = code.made(.pass(first: !life.is_with_last(i)), code.words(given, 0, 1), ZERO, ZERO);
+            m.to = word;
+            m.count = 1;
+            p.put(m)?;
+            continue;
+        }
+        o.to_flag = p.value(0)?;
+        let mut m = picks(word, code.holds(o.to_flag));
+        m.guard = o.guard;
+        p.put(o)?;
+        p.put(m)?;
+    }
+}
+
+fn is_pass(i: &Instruction) -> bool { return i.code == .pass_flag(first: true) || i.code == .pass_flag(first: false); }
+
+fn instead(f: Flag, v: Value, now: Value) -> Flag { return if f.value == v && v != 0 { Flag(value: now, not: f.not) } else { f } }
+
+/// `to` is 1 where `f` holds and otherwise 0: 0 in a register where it does not hold, and the number where it does.
+fn picks(to: Value, f: Flag) -> Instruction {
+    let mut i = code.made(.choose, ZERO, code.number(1), ZERO);
+    i.to = to;
+    i.count = 1;
+    i.flags[0] = f.opposite();
+    return i;
+}
+
+/// The value to keep in memory where `lost` finds no register: one that is alive there for long and is seldom read.
+/// Those from `made` on are the ones that live from one instruction to the next already.
+pub fn seldom(p: &Program, room: &Life, lost: Value, made: u32, depths: &[]u32, reads: &mut Row) -> Value else Trouble uses allocate {
+    reads.reset(p.sizes.len + 1, 1)?;
+    for n, s in p.parts.items() {
+        let depth = if n < depths.len { depths[n] } else { 0 }
+        let times: u32 = if depth >= 5 { 1 << 15 } else { 1 << (3 * depth) }
+        for k in s.begins as usize ..< s.ends as usize {
+            if k >= p.all.len { break; }
+            let i = &p.all.items()[k];
+            for v in &life.read_by(i) { more(reads, *v, times); }
+            more(reads, i.to, times);
+        }
+    }
+    let at = if (lost as usize) < room.starts.len { room.starts.items()[lost] } else { 0 }
+    let mut best: Value = 0;
+    let mut most: u64 = 0;
+    for k in 1 ..< (p.sizes.len + 1).min(made as usize) {
+        let v = k as u32;
+        if p.size_of(v) == 0 || v == p.stack || !p.wholly && p.size_of(v) > 2 { continue; }
+        // A register of the other kind would not help.
+        if p.wholly && (p.size_of(v) > 1) != (p.size_of(lost) > 1) { continue; }
+        let (all, there) = lives(room, v, at);
+        if !there || v as usize >= reads.len { continue; }
+        let worth = (all as u64 *% (1 << 24)) / reads.items()[v].max(1) as u64;
+        if worth > most {
+            most = worth;
+            best = v;
+        }
+    }
+    return best;
+}
+
+fn more(row: &mut Row, v: Value, by: u32) {
+    if v == 0 || v as usize >= row.len { return; }
+    let k = row.items()[v];
+    row.items_mut()[v] = k +| by;
+}
+
+/// `p` with the value `v` in the memory of the lane, `at` bytes below its end; `old` is room for the instructions.
+pub fn spill(p: &mut Program, v: Value, at: u32, old: &mut List[Instruction]) else Trouble uses allocate {
+    if at > 1 << 20 { fail .broken(113); }
+    old.clear();
+    for i in p.all.items() { old.append(&[i.copy()])?; }
+    let mut parts = List.create::[Stretch](p.parts.len.max(1))?;
+    defer parts.free();
+    for s in p.parts.items() { parts.append(&[*s])?; }
+    let size = if p.wholly { p.size_of(v) } else { p.size_of(v).max(1).min(2) }
+    let room: i32 = if p.wholly && size > 1 { 32 } else { 8 }
+    p.parts.clear();
+    p.all.clear();
+    if p.stack == 0 {
+        // The end that the machine gives. That of the frame may be computed later than the first word is kept.
+        let end = p.value(1)?;
+        let mut i = code.made(.move, p.shared_bank(0x37C)?, ZERO, ZERO);
+        i.to = end;
+        i.count = 1;
+        p.put(i)?;
+        p.stack = end;
+    }
+    for s in parts.items() {
+        if s.ends as usize > old.len { fail .malformed; }
+        let all = &old.items()[s.begins ..< s.ends];
+        let mut k: usize = 0;
+        while k < all.len
+            decreases all.len - k
+        {
+            let end = life.behind(all, k);
+            around(p, &all[k ..< end], v, size, below: 0 - at as i32 - room)?;
+            k = end;
+        }
+        let _ = p.close()?;
+    }
+}
+
+/// The instructions `all`, which happen at once, or the only one: what they read of `v` is loaded before them, and
+/// what they write of it is stored behind them.
+fn around(p: &mut Program, all: &[]Instruction, v: Value, size: u8, below: i32) else Trouble requires below <= 0 && below >= -(1 << 21) uses allocate {
+    let mut reads = false;
+    let mut writes = false;
+    for i in all {
+        for o in &i.a { if value_in(o) == v { reads = true; } }
+        if i.at.base == v || i.at.index == v { reads = true; }
+        if i.to == v { writes = true; }
+    }
+    let mut now: Value = 0;
+    if reads {
+        now = p.value(size)?;
+        let kind = kind_of(p, size);
+        let mut i = code.made(.load(memory: .local, kind, strong: false), code.words(p.stack, 0, 1), ZERO, ZERO);
+        i.to = now;
+        i.count = size;
+        i.offset = below;
+        i.region = SPILLED;
+        p.put(i)?;
+    }
+    if all.len > 0 && (all[0].code == .pass(first: true) || all[0].code == .pass_flag(first: true)) { return moves(p, all, v, now, below)?; }
+    // A row that writes where it reads finds both in one value.
+    let to: Value = if writes && reads && p.wholly { now } else if writes { p.value(size)? } else { 0 }
+    for i in all {
+        let mut o = i.copy();
+        for k in 0 ..< 3 { o.a[k] = read_from(i.a[k], v, now); }
+        if i.at.base == v { o.at.base = now; }
+        if i.at.index == v { o.at.index = now; }
+        if i.to == v { o.to = to; }
+        p.put(o)?;
+    }
+    for i in all {
+        if i.to != v { continue; }
+        let its = count_of(p, i);
+        keep(p, i, code.words(to, i.word, its), below)?;
+    }
+}
+
+/// The number of the size of a value of `size` words in memory.
+fn kind_of(p: &Program, size: u8) -> u8 { return if !p.wholly { 3 +% size } else if size > 1 { 7 } else { 6 } }
+
+/// How many words of its value `i` writes.
+fn count_of(p: &Program, i: &Instruction) -> u8 { return if p.wholly { p.size_of(i.to) } else { i.count.max(1).min(2) } }
+
+/// The words that `i` writes go into the memory of the lane from `what`.
+fn keep(p: &mut Program, i: &Instruction, what: code.Operand, below: i32) else Trouble requires below <= 0 && below >= -(1 << 21) uses allocate {
+    let its = count_of(p, i);
+    let kind = kind_of(p, its);
+    let mut o = code.made(.store(memory: .local, kind, strong: false), code.words(p.stack, 0, 1), what, ZERO);
+    o.guard = i.guard;
+    o.offset = below + 4 * (i.word % 2) as i32;
+    o.region = SPILLED;
+    p.put(o)?;
+}
+
+/// `o` with `now` where it reads `v`.
+fn read_from(o: code.Operand, v: Value, now: Value) -> code.Operand {
+    return match o.source {
+        .value(value, word, count) => if value == v { code.Operand(source: .value(value: now, word, count), negated: o.negated, absolute: o.absolute) } else { o }
+        _ => o;
+    }
+}
+
+/// The moves `all`, which happen at once. What they read of `v` is in `now` already, so what one of them gives to `v`
+/// goes into its place before the others run: no register waits for that.
+fn moves(p: &mut Program, all: &[]Instruction, v: Value, now: Value, below: i32) else Trouble requires below <= 0 && below >= -(1 << 21) uses allocate {
+    for i in all {
+        if i.to != v { continue; }
+        let mut what = read_from(i.a[0], v, now);
+        if value_in(&what) == 0 {
+            let its = count_of(p, i);
+            let new = p.value(its)?;
+            if p.wholly {
+                let mut m = i.copy();
+                m.code = .move;
+                m.to = new;
+                p.put(m)?;
+                keep(p, i, code.words(new, 0, its), below)?;
+                continue;
+            }
+            for k in 0 ..< its {
+                let mut m = code.made(.move, what.word(k), ZERO, ZERO);
+                m.to = new;
+                m.word = k;
+                m.count = 1;
+                p.put(m)?;
+            }
+            what = code.words(new, 0, its);
+        }
+        keep(p, i, what, below)?;
+    }
+    let mut first = true;
+    for i in all {
+        if i.to == v { continue; }
+        let mut o = i.copy();
+        o.a[0] = read_from(i.a[0], v, now);
+        o.code = match i.code {
+            .pass_flag(_) => .pass_flag(first);
+            _ => .pass(first);
+        }
+        first = false;
+        p.put(o)?;
+    }
+}
+
+/// No region of the kernel.
+const SPILLED: u32 = 0xFFFF_FFF0;
+
+fn value_in(o: &code.Operand) -> Value {
+    return match o.source {
+        .value(value, word: _, count: _) => value;
+        _ => 0;
+    }
+}

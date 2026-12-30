@@ -1,0 +1,196 @@
+// What an array in the memory of the lane holds before a loop does not matter if the loop reads only what it wrote
+// itself. That is shown for arrays that are filled from the front: a counter `p` begins with 0, grows by one only
+// where the place `p` was written in the same pass, and otherwise falls or stays; so all places before `p` are written,
+// and the loop reads only those.
+
+use gir.Edge, gir.Graph, gir.Id, gir.Nodes, gir.Op, gir.Stand, gir.Trouble, ranges.Ranges, skeleton.Skeleton;
+use std.list.List;
+
+/// The number `frame + times * of + more`; `of` is 0 where there is none.
+record Line { frame: bool; of: Id; times: u64; more: u64; }
+
+/// Tells `stands` of all stores in front of a loop that nobody reads; whether there are some. The spans of `r` are those of `g`.
+pub fn find(g: &Graph, s: &Skeleton, r: &Ranges, stands: &mut List[Stand]) -> bool else Trouble requires s.fits(g) uses allocate {
+    let mut any = false;
+    for i in 0 ..< s.flow.reached {
+        let b = s.flow.nth(i);
+        for n in g.effects_of(b) {
+            let .store(space, region) = g.nodes.at(*n).op else continue;
+            if space != .private { continue; }
+            let .some(head) = reader(g, s, r, region)? else continue;
+            if s.holds(head, b) { continue; }
+            stands.append(&[Stand(old: *n, new: g.nodes.at(*n).a[1])])?;
+            any = true;
+        }
+    }
+    return any;
+}
+
+/// The one loop that reads the region, if it reads there only what it has written.
+fn reader(g: &Graph, s: &Skeleton, r: &Ranges, region: u32) -> optional[u32] else Trouble requires s.fits(g) {
+    let mut head = s.none;
+    let mut counter: Id = 0;
+    for i in 0 ..< s.flow.reached {
+        let b = s.flow.nth(i);
+        for n in g.effects_of(b) {
+            let node = *g.nodes.at(*n);
+            if is_strange(node.op) { return .none; }
+            let .load(space, region: its) = node.op else continue;
+            if space != .private || its != region { continue; }
+            if node.a[0] as usize >= g.nodes.len { fail .malformed; }
+            let x = line(&g.nodes, node.a[0], whole: false, steps: 8);
+            let size = node.ty.bits() as u64 / 8;
+            let .some(base) = start_of(g, s, region, x.of, size) else return .none;
+            let most = g.nodes.at(node.a[0]).ty.most();
+            let behind = (base -% x.more) & most;
+            if !x.frame || x.of == 0 || size == 0 || x.times != size || behind == 0 || behind % size != 0 || behind / size > 1 << 20 { return .none; }
+            if x.of as usize >= g.nodes.len { return .none; }
+            let .param(block, place: _) = g.nodes.at(x.of).op else return .none;
+            if block as usize >= g.count || s.head_of(block) != block || !s.holds(block, b) || counter != 0 && counter != x.of { return .none; }
+            // The place lies before the counter, and none lies before the first one.
+            if b as usize >= g.count || r.least_at(g, s, b, x.of) < behind / size { return .none; }
+            head = block;
+            counter = x.of;
+            if !grows_well(g, s, r, Case(region, head: block, counter, size, base))? { return .none; }
+        }
+    }
+    return if counter == 0 { .none } else { .some(head) }
+}
+
+fn is_strange(op: Op) -> bool {
+    return match op {
+        .load_where(space, region: _) | .load_row(space, region: _) | .store_row(space, region: _) => space == .private;
+        .atomic_load(space) | .atomic_store(space) | .atomic(space, change: _) | .compare_exchange(space) => space == .private;
+        _ => false;
+    }
+}
+
+/// Every way into the loop `head` keeps to it that all places before `counter` were written since the loop began.
+fn grows_well(g: &Graph, s: &Skeleton, r: &Ranges, c: Case) -> bool else Trouble requires s.fits(g) {
+    let .some(place) = place_in(g, c.head, c.counter) else return false;
+    for i in 0 ..< s.flow.reached {
+        let b = s.flow.nth(i);
+        if b as usize >= g.count { fail .malformed; }
+        let block = *g.block(b);
+        for k in 0 ..< block.ways.min(2) {
+            if block.edges[k].to != c.head { continue; }
+            let x = given(g, block.edges[k], place)?;
+            if s.holds(c.head, b) { if !keeps(g, s, r, &c, x, b, 6)? { return false; } } else if g.nodes.constant(x) != .some(0) { return false; }
+        }
+    }
+    return true;
+}
+
+record Case { region: u32; head: u32; counter: Id; size: u64; base: u64; }
+
+/// Where the place 0 lies, by the store that writes the place `counter`.
+fn start_of(g: &Graph, s: &Skeleton, region: u32, counter: Id, size: u64) -> optional[u64] requires s.fits(g) {
+    for i in 0 ..< s.flow.reached {
+        for n in g.effects_of(s.flow.nth(i)) {
+            let node = *g.nodes.at(*n);
+            let .store(space, region: its) = node.op else continue;
+            if space != .private || its != region { continue; }
+            let x = line(&g.nodes, node.a[0], whole: false, steps: 8);
+            if x.frame && x.of == counter && x.times == size { return .some(x.more); }
+        }
+    }
+    return .none;
+}
+
+/// At the end of `b`, all places before `x` were written in the loop.
+fn keeps(g: &Graph, s: &Skeleton, r: &Ranges, c: &Case, x: Id, b: u32, steps: usize in 0 ..= 6) -> bool else Trouble
+    requires s.fits(g)
+    decreases steps
+{
+    if x as usize >= g.nodes.len || b as usize >= g.count { return false; }
+    if x == c.counter || g.nodes.constant(x) == .some(0) { return true; }
+    if steps == 0 { return false; }
+    let node = *g.nodes.at(x);
+    if let .param(block, place) = node.op {
+        if block == c.head || block as usize >= g.count || !s.holds(c.head, block) { return false; }
+        for i in 0 ..< s.flow.reached {
+            let from = s.flow.nth(i);
+            if from as usize >= g.count { fail .malformed; }
+            let its = *g.block(from);
+            for k in 0 ..< its.ways.min(2) {
+                if its.edges[k].to != block { continue; }
+                let y = given(g, its.edges[k], place as usize)?;
+                if !keeps(g, s, r, c, y, from, steps - 1)? { return false; }
+            }
+        }
+        return true;
+    }
+    if node.op == .choose { return keeps(g, s, r, c, node.a[1], b, steps - 1)? && keeps(g, s, r, c, node.a[2], b, steps - 1)?; }
+    let by = line(&g.nodes, x, whole: false, steps: 3);
+    if by.frame || by.of != c.counter || by.times != 1 { return false; }
+    let down = (0 -% by.more) & node.ty.most();
+    if down >= 1 && down <= 1 << 20 { return r.least_at(g, s, b, c.counter) >= down; }
+    if by.more != 1 { return false; }
+    return is_written(g, s, c, b)?;
+}
+
+/// The place `counter` was written on every way through the loop to the end of `b`.
+fn is_written(g: &Graph, s: &Skeleton, c: &Case, b: u32) -> bool else Trouble requires s.fits(g) {
+    if b as usize >= g.count { return false; }
+    for i in 0 ..< s.flow.reached {
+        let at = s.flow.nth(i);
+        if !s.holds(c.head, at) || at as usize >= g.count || !s.is_above(g, top: at, low: b)? { continue; }
+        for n in g.effects_of(at) {
+            let node = *g.nodes.at(*n);
+            let .store(space, region) = node.op else continue;
+            if space != .private || region != c.region || node.a[1] as usize >= g.nodes.len || g.nodes.at(node.a[1]).ty.bits() as u64 / 8 != c.size { continue; }
+            let x = line(&g.nodes, node.a[0], whole: false, steps: 8);
+            if x.frame && x.of == c.counter && x.times == c.size && x.more == c.base { return true; }
+        }
+    }
+    return false;
+}
+
+fn given(g: &Graph, e: Edge, k: usize) -> Id else Trouble ensures result < g.nodes.len {
+    if e.ends as usize > g.arguments { fail .malformed; }
+    let x = g.given_by(e).get(k) else fail .malformed;
+    return *x;
+}
+
+fn place_in(g: &Graph, b: u32, n: Id) -> optional[usize] {
+    if b as usize >= g.count { return .none; }
+    for j, p in g.params_of(b) { if *p == n { return .some(j); } }
+    return .none;
+}
+
+/// `n` as a line of one node, or a line of itself. If it is `whole`, no step of it may have wrapped.
+fn line(g: &Nodes, n: Id, whole: bool, steps: usize in 0 ..= 8) -> Line decreases steps {
+    let own = Line(frame: false, of: n, times: 1, more: 0);
+    if steps == 0 || n as usize >= g.len { return own; }
+    let node = *g.at(n);
+    if let .some(k) = g.constant(n) { return Line(frame: false, of: 0, times: 0, more: k); }
+    let wide = node.ty == .long || !whole;
+    match node.op {
+        .frame(k) => return Line(frame: true, of: 0, times: 0, more: k as u64);
+        .add(e) | .sub(e) => {
+            if !wide && e != .unsigned { return own; }
+            let x = line(g, node.a[0], whole, steps: steps - 1);
+            let y = line(g, node.a[1], whole, steps: steps - 1);
+            if x.of != 0 && y.of != 0 || x.frame && y.frame { return own; }
+            if is_sum(node.op) { return Line(frame: x.frame || y.frame, of: x.of | y.of, times: x.times +% y.times, more: x.more +% y.more); }
+            if y.of != 0 || y.frame { return own; }
+            return Line(frame: x.frame, of: x.of, times: x.times, more: x.more -% y.more);
+        }
+        .mul(e) => {
+            if !wide && e != .unsigned { return own; }
+            let .some(k) = g.constant(node.a[1]) else return own;
+            let x = line(g, node.a[0], whole, steps: steps - 1);
+            if x.frame { return own; }
+            return Line(frame: false, of: x.of, times: x.times *% k, more: x.more *% k);
+        }
+        .widen => return line(g, node.a[0], whole: true, steps: steps - 1);
+        _ => return own;
+    }
+}
+
+fn is_sum(op: Op) -> bool {
+    return match op {
+        .add(_) => true;
+        _ => false;
+    }
+}

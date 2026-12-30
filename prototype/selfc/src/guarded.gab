@@ -1,0 +1,140 @@
+// A way that only loads and then meets the other one again needs no branch: the loads happen where the condition
+// holds. No lane waits for another one then, and what stood in several blocks is one piece of straight code.
+
+use arms, gir.Edge, gir.Graph, gir.Id, gir.Node, gir.Op, gir.Stand, gir.Trouble, rules, tidy.Room;
+use std.list.List;
+
+/// So many loads may lose their branch at once.
+const MOST_LOADS: usize = 4;
+
+/// Makes straight code of every branch of `g` around loads alone. `room.stands` tells the next graph what became of the
+/// loads. The result is whether there was one.
+pub fn guard(g: &mut Graph, room: &mut Room) -> bool else Trouble uses allocate {
+    room.flow.follow(g)?;
+    arms.count_uses(g, &mut room.users)?;
+    if room.weighs { room.visits.reset(g.nodes.len, 0)?; }
+    room.seen.reset(g.nodes.len, 0)?;
+    room.stands.clear();
+    let count = g.count;
+    let mut others = List.create::[Stand](8)?;
+    defer others.free();
+    let mut any = false;
+    for b in 0 ..< count {
+        // The new blocks stand behind the others, and no way of the old graph leads to one: what is known of its ways
+        // stays true of all blocks that are still to be looked at.
+        if one(g, room, b as u32, &mut others)? { any = true; }
+    }
+    return any;
+}
+
+/// Where the way `e` leads in the end, and the block with loads on it, or 0.
+record Way { edge: Edge; loads: u32; good: bool; }
+
+fn way_of(g: &Graph, room: &Room, e: Edge) -> Way else Trouble {
+    let none = Way(edge: e, loads: 0, good: false);
+    if e.to as usize >= g.count || e.to as usize >= room.flow.blocks { return none; }
+    let block = *g.block(e.to);
+    let last = room.flow.last_to(e.to);
+    let alone = last != 0 && last as usize <= room.flow.edges && room.flow.edge_to(last).before == 0;
+    if e.ends != e.begins || !alone || block.ways != 1 || g.params_of(e.to).len != 0 { return none; }
+    let effects = g.effects_of(e.to);
+    if effects.len > MOST_LOADS { return none; }
+    for n in effects {
+        let node = g.nodes.at(*n);
+        let only = match node.op {
+            .load(_) => true;
+            _ => false;
+        }
+        if !only || node.ty == .bit { return none; }
+    }
+    let loads: u32 = if effects.len == 0 { 0 } else { e.to }
+    return Way(edge: block.edges[0], loads, good: true);
+}
+
+/// The branch at the end of `b`, if it is one around loads.
+fn one(g: &mut Graph, room: &mut Room, b: u32, others: &mut List[Stand]) -> bool else Trouble uses allocate {
+    if b as usize >= g.count || !room.flow.is_reached(b) { return false; }
+    let block = *g.block(b);
+    if block.ways != 2 || block.edges[0].to == block.edges[1].to { return false; }
+    let mut x = way_of(g, room, block.edges[0])?;
+    let mut y = way_of(g, room, block.edges[1])?;
+    if x.good && y.good && x.edge.to == y.edge.to { } else if x.good && x.edge.to == block.edges[1].to {
+        y = Way(edge: block.edges[1], loads: 0, good: true);
+    } else if y.good && y.edge.to == block.edges[0].to { x = Way(edge: block.edges[0], loads: 0, good: true); } else { return false; }
+    if x.loads == 0 && y.loads == 0 || x.edge.to == b { return false; }
+    if x.edge.ends as usize > g.arguments || y.edge.ends as usize > g.arguments || x.edge.ends - x.edge.begins != y.edge.ends - y.edge.begins { return false; }
+    if !arms.is_little(g, room, b, x.edge, y.edge)? { return false; }
+    let new = g.open()?;
+    let truth = rules.number(&mut g.nodes, .bit, 1)?;
+    if block.condition as usize >= g.nodes.len { fail .malformed; }
+    let opposite = rules.make(&mut g.nodes, .xor, .bit, [block.condition, truth, 0], rules.DEEPEST)?;
+    others.clear();
+    moves(g, room, x, y, block.condition, new, others)?;
+    moves(g, room, y, x, opposite, new, others)?;
+    let begins = g.arguments;
+    for k in 0 ..< (x.edge.ends - x.edge.begins) as usize
+        invariant g.arguments >= begins
+    {
+        let p = argument(g, x.edge, k)?;
+        let q = argument(g, y.edge, k)?;
+        if block.condition as usize >= g.nodes.len { fail .malformed; }
+        let mut v = p;
+        if is_other(others, p, q) { v = p; } else if is_other(others, q, p) { v = q; } else if p != q {
+            v = rules.make(&mut g.nodes, .choose, g.nodes.at(p).ty, [block.condition, p, q], rules.DEEPEST)?;
+        }
+        g.gives(v)?;
+    }
+    if b as usize >= g.count || new as usize >= g.count || x.edge.to as usize >= g.count { fail .malformed; }
+    g.jump(new, g.edge_from(begins as u32, x.edge.to));
+    g.jump(b, g.edge_from(g.arguments as u32, new));
+    return true;
+}
+
+/// `n` is a load that is `other` where it does not happen.
+fn is_other(others: &List[Stand], n: Id, other: Id) -> bool {
+    for x in others.items() { if x.old == n && x.new == other { return true; } }
+    return false;
+}
+
+/// The loads of the way `taken` go into the block `new`, where they happen if `condition` holds. `others` learns what each
+/// of them is otherwise.
+fn moves(g: &mut Graph, room: &mut Room, taken: Way, left: Way, condition: Id, new: u32, others: &mut List[Stand]) else Trouble uses allocate {
+    if taken.loads == 0 { return; }
+    if taken.loads as usize >= g.count { fail .malformed; }
+    for i in 0 ..< g.effects_of(taken.loads).len {
+        if taken.loads as usize >= g.count || new as usize >= g.count { fail .malformed; }
+        let at = g.effects_of(taken.loads).get(i) else fail .malformed;
+        let n = *at;
+        let node = g.nodes.node(n);
+        let mut other = rules.number(&mut g.nodes, node.ty, 0)?;
+        for k in 0 ..< (taken.edge.ends - taken.edge.begins) as usize {
+            if argument(g, taken.edge, k)? != n { continue; }
+            let q = argument(g, left.edge, k)?;
+            // What the other way loads itself is not there yet.
+            if g.nodes.constant(q).is_some() { other = q; }
+        }
+        let op: Op = match node.op {
+            .load(space, region) => .load_where(space, region);
+            _ => fail .malformed;
+        }
+        let fact = g.nodes.fact(n);
+        let its = g.nodes.number_at(other).or(0);
+        // An address that is computed of a load before this one takes the new one.
+        let address = later(room, node.a[0]);
+        if address as usize >= g.nodes.len || condition as usize >= g.nodes.len || other as usize >= g.nodes.len || new as usize >= g.count { fail .malformed; }
+        let made = g.add_effect(new, Node(op, ty: node.ty, a: [address, condition, other]), fact.least.min(its), fact.greatest.max(its))?;
+        room.stands.append(&[Stand(old: n, new: made)])?;
+        others.append(&[Stand(old: n, new: other)])?;
+    }
+}
+
+fn later(room: &Room, n: Id) -> Id {
+    for x in room.stands.items() { if x.old == n { return x.new; } }
+    return n;
+}
+
+fn argument(g: &Graph, e: Edge, k: usize) -> Id else Trouble ensures result < g.nodes.len {
+    if e.ends as usize > g.arguments { fail .malformed; }
+    let x = g.given_by(e).get(k) else fail .malformed;
+    return *x;
+}

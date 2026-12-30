@@ -821,6 +821,8 @@ impl Vc {
                 let mut h = self.head(x, &st, &changed, Some(lo), Some(hi), &act)?;
                 let Some(Val::T(i)) = h.env.get("#i").cloned() else { return bad("i") };
                 h.pc.push(eq(i, ite(le(lo, hi), hi, lo)));
+                // Every lane that comes behind the loop has these: no condition of what follows.
+                self.given.extend(h.pc[st.pc.len()..].iter().copied());
                 out.push(h);
             }
             if let (true, Some(e)) = (bounded, &x.e) {

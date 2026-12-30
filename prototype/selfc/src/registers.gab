@@ -1,0 +1,239 @@
+// Each value gets registers of its own as long as it is alive: values in the order in which they begin, first where a
+// move would vanish, and otherwise at the lowest place that is free.
+
+use code, code.Program, code.Value, gir.Trouble, grid.Grid, intel, life.Alive, life.Life, rows.Row;
+use std.list.List;
+
+/// The card has 255 registers; the last two of them serve its own ways.
+pub const REGISTERS: u32 = 253;
+pub const PREDICATES: u32 = 7;
+
+/// It would be good if the value stood `distance` registers above `other`.
+record Wish { other: Value; distance: i32; next: u32; }
+
+pub record Registers {
+    /// Of each register the points at which it is taken, and of each predicate.
+    words: Grid;
+    bits: Grid;
+    /// Of each value its first register.
+    pub home: Row;
+    /// Of each point the last value that begins there, and of each value the one before it.
+    heads: Row;
+    nexts: Row;
+    wishes: List[Wish];
+    first_wish: Row;
+    /// How many registers the program uses.
+    pub used: u32;
+    /// How many it may use: fewer than there are only where the ways that do without are to be tried.
+    pub most: u32;
+    /// The registers are those of x86-64: 16 for numbers and 16 for vectors behind them.
+    pub intel: bool;
+}
+
+pub fn Registers.create() -> Registers else OutOfMemory uses allocate {
+    let its_words = Grid.create()?;
+    defer else its_words.free();
+    let its_bits = Grid.create()?;
+    defer else its_bits.free();
+    let home = Row.create()?;
+    defer else home.free();
+    let heads = Row.create()?;
+    defer else heads.free();
+    let nexts = Row.create()?;
+    defer else nexts.free();
+    let wishes = List.create::[Wish](256)?;
+    defer else wishes.free();
+    let first_wish = Row.create()?;
+    return Registers(words: its_words, bits: its_bits, home, heads, nexts, wishes, first_wish, used: 0, most: REGISTERS, intel: false);
+}
+
+@ends pub fn Registers.free(self: Registers) {
+    self.words.free();
+    self.bits.free();
+    self.home.free();
+    self.heads.free();
+    self.nexts.free();
+    self.wishes.free();
+    self.first_wish.free();
+}
+
+/// Fills `room` for the values of `p`. The result is one that found no place, or 0.
+pub fn find(p: &Program, life: &Life, room: &mut Registers) -> Value else Trouble uses allocate {
+    let points = p.all.len * 2;
+    let values = p.sizes.len + 1;
+    if values > 1 << 30 { fail .malformed; }
+    room.words.reset(REGISTERS as usize, points)?;
+    room.bits.reset(PREDICATES as usize, points)?;
+    room.home.reset(values, code.NOWHERE)?;
+    room.heads.reset(points, 0)?;
+    room.nexts.reset(values, 0)?;
+    room.first_wish.reset(values, 0)?;
+    room.wishes.clear();
+    room.used = 0;
+    if room.intel { take_fixed(p, room); }
+    collect(p, room)?;
+    for k in 1 ..< values {
+        let v = (values - k) as u32;
+        if v as usize >= life.starts.len || v as usize >= room.nexts.len { continue; }
+        let start = life.starts.items()[v] as usize;
+        if start >= room.heads.len { continue; }
+        room.nexts.items_mut()[v] = room.heads.items()[start];
+        room.heads.items_mut()[start] = v;
+    }
+    for point in 0 ..< points {
+        if point >= room.heads.len { break; }
+        let mut v = room.heads.items()[point];
+        loop bounded values {
+            if v == 0 || v as usize >= room.nexts.len { break; }
+            if !(room.intel && v == p.stack) && !settle(p, life, room, v) {
+                return v;
+            }
+            v = if (v as usize) < room.nexts.len { room.nexts.items()[v] } else { 0 }
+        } else fail .unsettled;
+    }
+    return 0;
+}
+
+/// The end of the stack has its register, and some rows need registers of their own at their points.
+fn take_fixed(p: &Program, room: &mut Registers) {
+    if (p.stack as usize) < room.home.len && p.stack != 0 { room.home.items_mut()[p.stack] = intel.RSP as u32; }
+    let last = p.all.len as u32 *| 2;
+    if last > 0 { room.words.fill(intel.RSP as u32, 0, last - 1); }
+    for k, i in p.all.items() {
+        let point = k as u32 *| 2;
+        if let .intel(row, kind: _, long: _) = i.code {
+            let taken = intel.taken_by(row);
+            for r in 0 ..< 16 as u32 { if (taken >> r) & 1 == 1 { room.words.fill(r, point, point +| 1); } }
+        }
+        // Until then the register still has what the function was called with.
+        if let .uniform(r) = i.a[0].source { room.words.fill((r % 16) as u32, 0, point -| 1); }
+    }
+}
+
+/// Where the registers for a value of this size begin and end.
+fn range_of(room: &Registers, size: u8) -> (from_register: u32, to: u32) ensures result.from_register <= 16 && result.to <= 253 {
+    if room.intel { if size == 1 { return from_register: 0, to: 16; } return from_register: 16, to: 32; }
+    let most = if size == 0 { PREDICATES } else { room.most.min(REGISTERS) }
+    return from_register: 0, to: most;
+}
+
+/// What every move asks for.
+fn collect(p: &Program, room: &mut Registers) else Trouble uses allocate {
+    for i in p.all.items() {
+        match i.code {
+            .move | .pass(_) => {
+                match i.a[0].source {
+                    .value(value, word, count: _) => ask(room, i.to, value, word as i32 -% i.word as i32)?;
+                    _ => { }
+                }
+            }
+            .pass_flag(_) => { if i.flags[0].value != 0 && !i.flags[0].not { ask(room, i.to_flag, i.flags[0].value, 0)?; } }
+            _ => { }
+        }
+    }
+}
+
+fn ask(room: &mut Registers, one: Value, two: Value, distance: i32) else Trouble uses allocate {
+    ask_once(room, asking: one, asked: two, distance)?;
+    let back: i32 = 0 -% distance;
+    ask_once(room, asking: two, asked: one, distance: back)?;
+}
+
+fn ask_once(room: &mut Registers, asking: Value, asked: Value, distance: i32) else Trouble uses allocate {
+    if asking as usize >= room.first_wish.len || room.wishes.len >= 1 << 30 { fail .malformed; }
+    room.wishes.append(&[Wish(other: asked, distance, next: room.first_wish.items()[asking])])?;
+    room.first_wish.items_mut()[asking] = room.wishes.len as u32;
+}
+
+/// The registers for numbers on x86-64: first those that nobody wants back.
+const GENERAL: [15]u32 = [0, 1, 2, 6, 7, 8, 9, 10, 11, 3, 5, 12, 13, 14, 15];
+
+/// Finds a place for `v` and takes it.
+fn settle(p: &Program, life: &Life, room: &mut Registers, v: Value) -> bool {
+    let size = p.size_of(v);
+    if let .some(r) = wished(life, room, v, size, of_value: v, above: 0, depth: 3) {
+        take(life, room, v, size, r);
+        return true;
+    }
+    let its = range_of(room, size);
+    let most = its.to;
+    let step: u32 = if size > 1 && !room.intel { size.min(4) as u32 } else { 1 }
+    if room.intel && size == 1 {
+        for r in &GENERAL { if fits(life, room, v, size, *r) { take(life, room, v, size, *r); return true; } }
+        return false;
+    }
+    let mut r: u32 = its.from_register;
+    while r < most
+        invariant r <= 300 && most <= 300 && step >= 1 && step <= 4
+        decreases most +| 4 - r
+    {
+        if fits(life, room, v, size, r) {
+            take(life, room, v, size, r);
+            return true;
+        }
+        r += step;
+    }
+    return false;
+}
+
+/// A value of two or four words begins at a multiple of them.
+fn is_even(r: u32, size: u8) -> bool { return if size > 2 { r % 4 == 0 } else { size < 2 || r % 2 == 0 } }
+
+/// A place at which a move to or from `of_value` vanishes, which `v` would have `above` registers below.
+fn wished(life: &Life, room: &Registers, v: Value, size: u8, of_value: Value, above: i32, depth: u32) -> optional[u32]
+    requires depth <= 3
+    decreases depth
+{
+    if depth == 0 || of_value as usize >= room.first_wish.len { return .none; }
+    let mut k = room.first_wish.items()[of_value];
+    loop bounded 24 {
+        if k == 0 || k as usize > room.wishes.len { break; }
+        let wish = room.wishes.items()[k - 1];
+        k = wish.next;
+        if wish.other as usize >= room.home.len || wish.other == v { continue; }
+        let distance = above +% wish.distance;
+        let home = room.home.items()[wish.other];
+        if home == code.NOWHERE {
+            if let .some(r) = wished(life, room, v, size, of_value: wish.other, above: distance, depth: depth - 1) { return .some(r); }
+            continue;
+        }
+        let r = home +% wrap::[u32](distance);
+        if (room.intel || is_even(r, size)) && fits(life, room, v, size, r) { return .some(r); }
+    } else { }
+    return .none;
+}
+
+/// The registers from `r` on are free as long as `v` is alive.
+fn fits(life: &Life, room: &Registers, v: Value, size: u8, r: u32) -> bool {
+    let its = range_of(room, size);
+    let most = its.to;
+    let words: u32 = if room.intel { 1 } else { size as u32 }
+    if r < its.from_register || r >= most || r + words > most || v as usize >= life.first.len { return false; }
+    let mut k = life.first.items()[v];
+    loop bounded life.all.len + 1 {
+        if k == 0 || k as usize > life.all.len { break; }
+        let a = life.all.items()[k - 1];
+        if size == 0 { if room.bits.any(r, a.from_point, a.to_point) { return false; } }
+        for w in 0 ..< words { if room.words.any(r + w, a.from_point, a.to_point) { return false; } }
+        k = a.next;
+    } else { return false; }
+    return true;
+}
+
+fn take(life: &Life, room: &mut Registers, v: Value, size: u8, r: u32) {
+    if v as usize >= room.home.len || v as usize >= life.first.len || r >= REGISTERS { return; }
+    room.home.items_mut()[v] = r;
+    let words: u32 = if room.intel { 1 } else { size as u32 }
+    if size > 0 { room.used = room.used.max(r + size as u32); }
+    let mut k = life.first.items()[v];
+    loop bounded life.all.len + 1 {
+        if k == 0 || k as usize > life.all.len { break; }
+        let a = life.all.items()[k - 1];
+        if size == 0 { room.bits.fill(r, a.from_point, a.to_point); }
+        for w in 0 ..< words { room.words.fill(r + w, a.from_point, a.to_point); }
+        k = a.next;
+    } else { }
+}
+
+/// Whether nothing stands in register `r` at the points from `one` to `two`.
+pub fn Registers.is_free(self: &Registers, r: u32, one: u32, two: u32) -> bool { return !self.words.any(r, one, two); }

@@ -1,0 +1,221 @@
+// Reading and writing a graph as lines of words. The numbers of nodes are one less there than here, and `-` is none.
+
+use gir.Edge, gir.Fact, gir.Graph, gir.Id, gir.Node, gir.Trouble, place.Places, skeleton.Skeleton, words;
+use std.list.List, std.text;
+
+/// What is left of a line.
+record Line { rest: &[]u8; }
+
+fn Line.word(self: &mut Line) -> &[]u8 from self.rest else Trouble {
+    if self.rest.len == 0 { fail .malformed; }
+    let (first, rest) = text.field(self.rest, separator: ' ');
+    self.rest = rest;
+    return first;
+}
+
+fn Line.number(self: &mut Line) -> u64 else Trouble {
+    let word = self.word()?;
+    return text.read_integer::[u64](word) else fail .malformed;
+}
+
+fn Line.small(self: &mut Line) -> u32 else Trouble ensures result <= 1 << 30 {
+    let k = self.number()?;
+    if k > 1 << 30 { fail .malformed; }
+    return k as u32;
+}
+
+/// A node, or 0.
+fn Line.id(self: &mut Line) -> Id else Trouble {
+    let word = self.word()?;
+    if word == "-" { return 0; }
+    let k = text.read_integer::[u32](word) else fail .malformed;
+    if k >= 1 << 30 { fail .malformed; }
+    return k + 1;
+}
+
+/// The empty graph `g` becomes that of `source`. The result is the part in front of the first node: the name and what
+/// the kernel has besides its graph.
+pub fn read(source: &[]u8, g: &mut Graph) -> &[]u8 from source else Trouble
+    uses allocate
+{
+    let mut head: usize = 0;
+    let mut in_head = true;
+    for line in text.fields(source, separator: '\n') {
+        let mut l = Line(rest: line);
+        match l.word()? {
+            "gir" => {
+                let _ = l.number()?;
+                let _ = l.number()?;
+                g.nodes.group = [l.small()?, l.small()?, l.small()?];
+            }
+            "object" | "region" | "extent" => { }
+            "node" => {
+                in_head = false;
+                read_node(&mut l, g)?;
+            }
+            "block" => {
+                in_head = false;
+                read_block(&mut l, g)?;
+            }
+            _ => fail .malformed;
+        }
+        if in_head { head = head +| line.len +| 1; }
+    }
+    let mut b: u32 = 0;
+    for line in text.fields(source, separator: '\n') {
+        let mut l = Line(rest: line);
+        if l.word()? != "block" { continue; }
+        read_end(&mut l, g, b)?;
+        b = b +| 1;
+    }
+    if head > source.len { fail .malformed; }
+    return &source[0 ..< head];
+}
+
+/// The node behind `node`, whose operands are there.
+fn read_node(l: &mut Line, g: &mut Graph) else Trouble uses allocate {
+    let name = l.word()?;
+    let ty = words.type_of(l.word()?) else fail .malformed;
+    let least = l.number()?;
+    let greatest = l.number()?;
+    let total = l.number()? != 0;
+    let zeros = l.number()?;
+    if zeros > 64 { fail .malformed; }
+    let fact = Fact(least, greatest, zeros: zeros as u32, total);
+    if text.starts_with(name, "param") {
+        let op = words.op_of(name, l.small()?) else fail .malformed;
+        let _ = g.nodes.add(Node(op, ty, a: [0, 0, 0]), fact)?;
+        return;
+    }
+    let op = words.op_of(name, 0) else fail .malformed;
+    let a = [l.id()?, l.id()?, l.id()?];
+    let n = g.nodes.len;
+    if a[0] as usize >= n || a[1] as usize >= n || a[2] as usize >= n { fail .malformed; }
+    let _ = g.nodes.add(Node(op, ty, a), fact)?;
+}
+
+/// A block with its parameters and effects.
+fn read_block(l: &mut Line, g: &mut Graph) else Trouble uses allocate {
+    let b = g.open()?;
+    for k in 0 ..< l.small()?
+        invariant g.count == b as usize + 1
+    {
+        let p = l.id()?;
+        if p as usize >= g.nodes.len || g.nodes.at(p).op != .param(block: b, place: k) { fail .malformed; }
+        g.has_param(p)?;
+    }
+    for _ in 0 ..< l.small()?
+        invariant g.count == b as usize + 1
+    {
+        let n = l.id()?;
+        if n as usize >= g.nodes.len || !g.nodes.at(n).op.has_effect() { fail .malformed; }
+        g.has_effect(b, n)?;
+    }
+}
+
+/// How the block `b` ends.
+fn read_end(l: &mut Line, g: &mut Graph, b: u32) else Trouble uses allocate {
+    if b as usize >= g.count { fail .malformed; }
+    for _ in 0 ..< l.small()? { let _ = l.word()?; }
+    for _ in 0 ..< l.small()? { let _ = l.word()?; }
+    match l.word()? {
+        "ret" => { }
+        "jump" => {
+            let to = read_edge(l, g)?;
+            g.jump(b, to);
+        }
+        "if" => {
+            let condition = l.id()?;
+            if condition == 0 || condition as usize >= g.nodes.len { fail .malformed; }
+            let yes = read_edge(l, g)?;
+            let no = read_edge(l, g)?;
+            g.branch(b, condition, yes, no);
+        }
+        _ => fail .malformed;
+    }
+}
+
+/// An edge that gives each parameter of its block a value.
+fn read_edge(l: &mut Line, g: &mut Graph) -> Edge else Trouble
+    ensures result.to < g.count && result.ends <= g.arguments && unchanged(g.count) && unchanged(g.nodes.len)
+    ensures g.arguments >= old(g.arguments)
+    uses allocate
+{
+    let to = l.small()?;
+    if to as usize >= g.count { fail .malformed; }
+    let count = l.small()?;
+    if g.params_of(to).len != count as usize { fail .malformed; }
+    let begins = g.arguments;
+    for _ in 0 ..< count
+        invariant g.arguments >= begins && to < g.count && g.count == old(g.count) && g.nodes.len == old(g.nodes.len)
+    {
+        let n = l.id()?;
+        if n == 0 || n as usize >= g.nodes.len { fail .malformed; }
+        g.gives(n)?;
+    }
+    return g.edge_from(begins as u32, to);
+}
+
+/// Writes what `read` reads.
+pub fn write(o: &mut List[u8], head: &[]u8, g: &Graph) else OutOfMemory uses allocate {
+    o.append(head)?;
+    for k in 1 ..< g.nodes.len {
+        let n = k as u32;
+        let node = g.nodes.at(n);
+        let fact = g.nodes.fact(n);
+        o.append("node ")?;
+        words.write_op(o, node.op)?;
+        text.append(o, " {words.word_of(node.ty)} {fact.least} {fact.greatest} {select(fact.total, 1 as u32, 0)} {fact.zeros}")?;
+        if let .param(block, place: _) = node.op { text.append(o, " {block} - -")?; } else {
+            for a in &node.a { write_id(o, *a)?; }
+        }
+        o.append("\n")?;
+    }
+    for b in 0 ..< g.count {
+        let block = g.block(b as u32);
+        write_list(o, "block", g.params_of(b as u32))?;
+        write_list(o, "", g.effects_of(b as u32))?;
+        if block.ways == 2 {
+            o.append(" if")?;
+            write_id(o, block.condition)?;
+        } else if block.ways == 1 { o.append(" jump")?; } else { o.append(" ret")?; }
+        for k in 0 ..< block.ways {
+            text.append(o, " {block.edges[k].to}")?;
+            write_list(o, "", g.given_by(block.edges[k]))?;
+        }
+        o.append("\n")?;
+    }
+}
+
+fn write_list(o: &mut List[u8], before: &[]u8, list: &[]Id) else OutOfMemory uses allocate {
+    text.append(o, "{before} {list.len}")?;
+    for n in list { write_id(o, *n)?; }
+}
+
+fn write_id(o: &mut List[u8], n: Id) else OutOfMemory uses allocate {
+    if n == 0 { o.append(" -")?; } else { text.append(o, " {n - 1}")?; }
+}
+
+/// Writes the skeleton of `g`, and the nodes of each block in their order.
+pub fn write_places(o: &mut List[u8], g: &Graph, s: &Skeleton, places: &Places) else Trouble
+    requires s.fits(g)
+    uses allocate
+{
+    o.append("order")?;
+    for b in s.flow.blocks_in_order() { text.append(o, " {*b}")?; }
+    o.append("\n")?;
+    for b in 0 ..< s.blocks {
+        text.append(o, "at {b}")?;
+        if b != 0 && s.flow.last_to(b) == 0 {
+            o.append(" -\n")?;
+            continue;
+        }
+        text.append(o, " {s.above.at(b)} {s.depth.items()[b]} {s.loops.items()[b]}")?;
+        for x in &[s.join.at(b), s.head.at(b), s.outer.at(b)] {
+            if *x < s.blocks { text.append(o, " {*x}")?; } else { o.append(" -")?; }
+        }
+        o.append(" :")?;
+        for n in places.of(b)? { write_id(o, *n)?; }
+        o.append("\n")?;
+    }
+}

@@ -627,7 +627,7 @@ impl Prog {
     /// A type without a declaration (a number, a slice) is looked for in the core.
     pub fn method(&self, t: &Ty, n: &str) -> Option<usize> {
         let (m, o) = match tdecl(t) {
-            Some(i) => (self.d(i).m, ntype(t).to_string()),
+            Some(i) => (self.d(i).m, ntype(t).split('@').next().unwrap_or("").to_string()),
             None => (self.core_idx(), if matches!(&**t, Tk::S(_)) { "slice".into() } else { ntype(t).into() }),
         };
         let r = self.method_raw(m, &o, n);

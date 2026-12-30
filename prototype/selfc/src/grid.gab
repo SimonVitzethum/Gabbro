@@ -1,0 +1,151 @@
+// A table of bits, whose memory stays from one graph to the next.
+
+pub record Grid {
+    bits: own[[]u64];
+    /// How many numbers a row has, and how many bits of it count.
+    across: usize;
+    pub rows: usize;
+    pub columns: usize;
+    invariant across <= 1 << 26 && rows <= 1 << 30;
+    invariant columns <= across * 64;
+    invariant rows * across <= bits.len;
+}
+
+pub fn Grid.create() -> Grid else OutOfMemory uses allocate {
+    return Grid(bits: memory.allocate_slice(256)?, across: 0, rows: 0, columns: 0);
+}
+
+@ends pub fn Grid.free(self: Grid) { self.bits.free(); }
+
+/// From now on `rows` rows of `columns` bits, none of which is set.
+pub fn Grid.reset(self: &mut Grid, rows: usize, columns: usize) else OutOfMemory
+    ensures self.rows == rows && self.columns == columns
+    uses allocate
+{
+    self.rows = 0;
+    self.across = 0;
+    self.columns = 0;
+    if rows > 1 << 30 || columns > 1 << 31 { fail OutOfMemory(); }
+    let across = (columns + 63) / 64;
+    let need = rows * across;
+    if need > self.bits.len {
+        if need > 1 << 32 { fail OutOfMemory(); }
+        let larger = memory.allocate_slice::[u64](need * 2)?;
+        self.bits.replace(larger).free();
+    }
+    self.bits[0 ..< need].fill(0);
+    self.across = across;
+    self.rows = rows;
+    self.columns = columns;
+}
+
+pub fn Grid.row(self: &Grid, r: u32) -> &[]u64 from self
+    ensures result.len == 0 || result.len * 64 >= self.columns
+{
+    if r as usize >= self.rows { return &self.bits[0 ..< 0]; }
+    return self.line(r as usize);
+}
+
+fn Grid.line(self: &Grid, r: usize) -> &[]u64 from self
+    requires r < self.rows
+    ensures result.len * 64 >= self.columns
+{
+    let at = r * self.across;
+    return &self.bits[at ..< at + self.across];
+}
+
+pub fn Grid.has(self: &Grid, r: u32, c: u32) -> bool {
+    if r as usize >= self.rows || c as usize >= self.columns { return false; }
+    return ((self.line(r as usize)[c as usize / 64] >> (c % 64)) & 1) != 0;
+}
+
+fn Grid.line_mut(self: &mut Grid, r: usize) -> &mut []u64 from self
+    requires r < self.rows
+    ensures result.len * 64 >= self.columns
+{
+    let at = r * self.across;
+    return &mut self.bits[at ..< at + self.across];
+}
+
+pub fn Grid.set(self: &mut Grid, r: u32, c: u32) ensures unchanged(self.rows) && unchanged(self.columns) {
+    if r as usize >= self.rows || c as usize >= self.columns { return; }
+    let word = &mut self.line_mut(r as usize)[c as usize / 64];
+    *word = *word | (1 << (c % 64));
+}
+
+/// The bits from `low` to 63 and those from 0 to `high`, both at once.
+fn between(low: u32, high: u32) -> u64 requires low < 64 && high < 64 {
+    let all: u64 = 0xFFFF_FFFF_FFFF_FFFF;
+    return (all <<% low) & (all >> (63 - high));
+}
+
+/// A bit from `first` to `last` of the row is set.
+pub fn Grid.any(self: &Grid, r: u32, first: u32, last: u32) -> bool {
+    if r as usize >= self.rows || last as usize >= self.columns || first > last { return true; }
+    let words = self.line(r as usize);
+    let from = first as usize / 64;
+    let to = last as usize / 64;
+    if from == to { return words[from] & between(first % 64, last % 64) != 0; }
+    if words[from] & between(first % 64, 63) != 0 || words[to] & between(0, last % 64) != 0 { return true; }
+    for w in &words[from + 1 ..< to] { if *w != 0 { return true; } }
+    return false;
+}
+
+pub fn Grid.fill(self: &mut Grid, r: u32, first: u32, last: u32) ensures unchanged(self.rows) && unchanged(self.columns) {
+    if r as usize >= self.rows || last as usize >= self.columns || first > last { return; }
+    let words = self.line_mut(r as usize);
+    let from = first as usize / 64;
+    let to = last as usize / 64;
+    if from == to {
+        words[from] = words[from] | between(first % 64, last % 64);
+        return;
+    }
+    words[from] = words[from] | between(first % 64, 63);
+    words[to] = words[to] | between(0, last % 64);
+    for w in &mut words[from + 1 ..< to] { *w = 0xFFFF_FFFF_FFFF_FFFF; }
+}
+
+/// Row `r` gets all bits of the row `other`. Whether it had not all of them.
+pub fn Grid.join(self: &mut Grid, r: u32, other: &[]u64) -> bool ensures unchanged(self.rows) && unchanged(self.columns) {
+    if r as usize >= self.rows { return false; }
+    let words = self.line_mut(r as usize);
+    let mut more = false;
+    for k, w in words {
+        if k >= other.len { break; }
+        let all = *w | other[k];
+        if all != *w { more = true; }
+        *w = all;
+    }
+    return more;
+}
+
+/// Row `r` loses all bits of the row `other`.
+pub fn Grid.without(self: &mut Grid, r: u32, other: &[]u64) ensures unchanged(self.rows) && unchanged(self.columns) {
+    if r as usize >= self.rows { return; }
+    for k, w in self.line_mut(r as usize) {
+        if k >= other.len { return; }
+        *w = *w & (other[k] ^ 0xFFFF_FFFF_FFFF_FFFF);
+    }
+}
+
+/// No bit of the first row is set.
+pub fn Grid.clear(self: &mut Grid) ensures unchanged(self.rows) && unchanged(self.columns) {
+    if self.rows > 0 { self.line_mut(0).fill(0); }
+}
+
+/// The first bit of the row from `from_column` on.
+pub fn Grid.next(self: &Grid, r: u32, from_column: u32) -> u32 else Outside {
+    if r as usize >= self.rows || from_column as usize >= self.columns { fail Outside(); }
+    let words = self.line(r as usize);
+    let mut k = from_column as usize / 64;
+    let mut mask: u64 = 0xFFFF_FFFF_FFFF_FFFF <<% (from_column % 64);
+    while k < words.len
+        decreases words.len - k
+    {
+        let w = words[k] & mask;
+        if w != 0 && k < 1 << 25 { return (k * 64) as u32 + bits.trailing_zeros(w) as u32; }
+        mask = 0xFFFF_FFFF_FFFF_FFFF;
+        k += 1;
+    }
+    fail Outside();
+}

@@ -2,8 +2,8 @@
 
 use std.linux.calls, std.linux.ready, std.list.List, std.text.Part, std.text.Printed;
 
-/// Every call to a disk may wait.
-type Disk = uses wait event, ask calls.close, ask calls.new_timer, ask calls.poll_alone,
+/// What reading and writing files does besides its result. Every call to a disk may wait.
+pub type Disk = uses wait event, ask calls.close, ask calls.new_timer, ask calls.poll_alone,
     ask calls.set_timer, ask calls.list, ask calls.make_folder, ask calls.open, ask calls.pipe,
     ask calls.read, ask calls.remove, ask calls.rename, ask calls.seek, ask calls.state,
     ask calls.sync, ask calls.twin, ask calls.write;

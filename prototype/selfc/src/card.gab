@@ -1,0 +1,167 @@
+// The instructions of a whole graph: its blocks one after another, each one with what it gives to the next.
+
+use chosen, chosen.Chosen, code, code.Instruction, code.Value, code.ZERO, flow, gir.Edge, gir.Graph, gir.Id, gir.Trouble, joins.Joins, kernel.Kernel;
+use place.Places, select, skeleton.Skeleton;
+
+/// A target is a block of the graph until all blocks have their parts.
+const OF_GRAPH: u32 = 1 << 31;
+
+/// Fills `c` with the instructions of `g`.
+pub fn choose_all(g: &Graph, k: &Kernel, s: &Skeleton, places: &Places, joins: &Joins, c: &mut Chosen) else Trouble
+    requires s.fits(g)
+    uses allocate
+{
+    c.begin(g, k)?;
+    count_reads(g, s, places, c)?;
+    for i in 0 ..< s.flow.reached {
+        let b = s.flow.nth(i);
+        for p in g.params_of(b) { let _ = c.gets_value(*p, g.nodes.at(*p).ty)?; }
+    }
+    for i in 0 ..< s.flow.reached {
+        let b = s.flow.nth(i);
+        c.starts(b)?;
+        meet(c, joins, b)?;
+        if i == 0 && k.frame > 0 { open_frame(c, k.frame)?; }
+        for n in places.of(b)? { select.choose(g, c, *n)?; }
+        part(c, joins, b)?;
+        leave(g, c, joins, b)?;
+        end_block(g, c, b)?;
+        c.ends(b)?;
+    }
+    settle(c)?;
+}
+
+/// The lanes that parted before `b` wait for one another.
+fn meet(c: &mut Chosen, joins: &Joins, b: u32) else Trouble uses allocate {
+    for p in joins.pairs.items() {
+        if p.to != b { continue; }
+        let mut i = code.alone(.join);
+        i.offset = p.number as i32;
+        c.put(i)?;
+    }
+}
+
+/// Before the lanes part at the end of `b`, those that leave a loop there say that nobody waits for them in it. Behind
+/// the branch that is too late: the machine looks again at who waits only after a long time.
+fn leave(g: &Graph, c: &mut Chosen, joins: &Joins, b: u32) else Trouble requires b < g.count uses allocate {
+    for x in joins.leavers.items() {
+        if x.block != b { continue; }
+        let f = c.flag(g, g.block(b).condition)?;
+        let mut i = code.alone(.leave);
+        i.guard = if x.way == 0 { f } else { f.opposite() }
+        i.offset = x.number as i32;
+        c.put(i)?;
+    }
+}
+
+/// The lanes are counted that will wait for one another, the outer meeting first.
+fn part(c: &mut Chosen, joins: &Joins, b: u32) else Trouble uses allocate {
+    let all = joins.pairs.items();
+    for k in 0 ..< all.len {
+        let p = all[all.len - 1 - k];
+        if p.from_block != b { continue; }
+        let mut i = code.alone(.open);
+        i.offset = p.number as i32;
+        i.target = p.to | OF_GRAPH;
+        c.put(i)?;
+    }
+}
+
+fn count_reads(g: &Graph, s: &Skeleton, places: &Places, c: &mut Chosen) else Trouble requires s.fits(g) {
+    for i in 0 ..< s.flow.reached {
+        let b = s.flow.nth(i);
+        for n in places.of(b)? {
+            let node = g.nodes.node(*n);
+            c.reads(g, &node);
+        }
+        let block = g.block(b);
+        if block.ways == 2 { c.is_read(g, block.condition); }
+        for way in 0 ..< block.ways { for a in g.given_by(block.edges[way]) { c.is_read(g, *a); } }
+    }
+}
+
+/// The frame of a lane lies below the end that the machine gives.
+fn open_frame(c: &mut Chosen, bytes: u32) else Trouble uses allocate {
+    if bytes > 1 << 24 { fail .broken(4); }
+    let size = (bytes + 15) / 16 * 16;
+    let top = c.new(.move, 1, code.bank(0x37C), ZERO, ZERO)?;
+    let v = c.program.value(1)?;
+    c.set(v, 0, 1, .add(wide: false), top, code.number(0 -% size), ZERO)?;
+    c.stack = v;
+    c.program.frame = size;
+}
+
+fn end_block(g: &Graph, c: &mut Chosen, b: u32) else Trouble requires b < g.count uses allocate {
+    // A condition that is known leads one way only, and the other block may not be there.
+    let block = flow.ways(g, b);
+    if block.count == 0 {
+        c.put(code.alone(.exit))?;
+        return;
+    }
+    if block.count == 1 {
+        give(g, c, block.edges[0])?;
+        c.put(to_block(block.edges[0].to))?;
+        return;
+    }
+    // An edge of a branch gives nothing: `split` gave it a block of its own.
+    if block.edges[0].begins != block.edges[0].ends || block.edges[1].begins != block.edges[1].ends { fail .broken(5); }
+    let f = c.flag(g, g.block(b).condition)?;
+    let mut turn = to_block(block.edges[0].to);
+    turn.guard = f;
+    c.put(turn)?;
+    c.put(to_block(block.edges[1].to))?;
+}
+
+fn to_block(b: u32) -> Instruction {
+    let mut i = code.alone(.jump);
+    i.target = b | OF_GRAPH;
+    return i;
+}
+
+/// What `e` gives to the parameters of its block, all at once.
+fn give(g: &Graph, c: &mut Chosen, e: Edge) else Trouble
+    requires e.to < g.count && e.ends <= g.arguments
+    uses allocate
+{
+    let params = g.params_of(e.to);
+    let mut first = true;
+    for k, a in g.given_by(e) {
+        if k >= params.len { fail .broken(6); }
+        let p = params[k];
+        let to = c.value_of(p);
+        let ty = g.nodes.at(p).ty;
+        if ty == .bit {
+            let mut i = code.alone(.pass_flag(first));
+            i.to_flag = to;
+            i.flags[0] = c.flag(g, *a)?;
+            c.put(i)?;
+            first = false;
+            continue;
+        }
+        for w in 0 ..< chosen.size_of(ty).min(2) {
+            let from = chosen.plain(c.word(g, *a, w)?);
+            c.set(to, w, 1, .pass(first), from, ZERO, ZERO)?;
+            first = false;
+        }
+    }
+}
+
+/// Every target becomes a part, and the parts get their order in memory: the rare ones stand last.
+fn settle(c: &mut Chosen) else Trouble uses allocate {
+    for i in c.program.all.items_mut() {
+        if i.target == code.NOWHERE || i.target < OF_GRAPH { continue; }
+        let b = i.target - OF_GRAPH;
+        if b as usize >= c.first.len { fail .broken(7); }
+        i.target = c.first.items()[b];
+        if i.target == code.NOWHERE { fail .broken(8); }
+    }
+    for k in 0 ..< c.program.parts.len {
+        if !is_cold(c, k as u32) { c.program.order.append(&[k as u32])?; }
+    }
+    for k in c.cold.items() { c.program.order.append(&[*k])?; }
+}
+
+fn is_cold(c: &Chosen, part: u32) -> bool {
+    for k in c.cold.items() { if *k == part { return true; } }
+    return false;
+}

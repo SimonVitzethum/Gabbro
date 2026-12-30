@@ -412,7 +412,22 @@ fn rounds_of(x: &mut Cx, frames: &mut Frames, i: Di) -> u64 {
     let f = Func::of(x.s, i);
     let v = super::ways::deepest_round(x, &f).unwrap_or(1);
     frames.rounds.insert(i, v);
+    if v > 1 {
+        let key = format!("{}|{}|{}", x.s.mod_name(&f.d), f.d.owner.unwrap_or(""), f.d.name);
+        if let Ok(mut m) = ROUNDS.lock() {
+            let e = m.entry(key).or_insert(1);
+            *e = (*e).max(v);
+        }
+    }
     v
+}
+
+/// How often a function of a circle stands on one way at most, by `module|owner|name`, for those with more than once.
+/// The driver multiplies the frames of the binary with it: inlining makes them larger than the ones counted here.
+pub static ROUNDS: std::sync::Mutex<BTreeMap<String, u64>> = std::sync::Mutex::new(BTreeMap::new());
+
+pub fn peek_rounds() -> BTreeMap<String, u64> {
+    ROUNDS.lock().map(|m| m.clone()).unwrap_or_default()
 }
 
 /// The frame of one instance before its measure rounds: what one nesting

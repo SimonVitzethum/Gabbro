@@ -6,6 +6,9 @@ edition = "2021"
 [features]
 mutate = []
 
+[dependencies]
+back = { path = "back" }
+
 [[bin]]
 name = "gab"
 path = "src/main.rs"

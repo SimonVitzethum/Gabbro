@@ -1,0 +1,73 @@
+// What these forms compute; `gab run-tests` runs it.
+use std.list.List;
+
+union Colour { red; green; blue; }
+
+record Table {
+    values: List[u32];
+    limit: u32;
+}
+
+@field fn Table.none(self: &Table) -> u32 { return self.limit +| 1; }
+@field fn Table.held(self: &Table) -> usize ensures result == self.values.len { return self.values.len; }
+
+fn a_function_that_is_written_like_a_field() -> bool on test {
+    let values = List.create::[u32](4) else return false;
+    let mut t = Table(values, limit: 6);
+    defer t.values.free();
+    t.values.append(&[1, 2, 3]) else return false;
+    let b = &t;
+    return t.none == 7 && t.held == 3 && b.held == 3 && b.none == 7;
+}
+
+fn number(c: Colour) -> u8 { return c as u8; }
+
+fn the_number_of_a_case() -> bool on test {
+    return number(.red) == 0 && number(.green) == 1 && number(.blue) == 2;
+}
+
+fn part(x: u32, low: u32, count: u32) -> u32 requires low <= 32 && count <= 32 - low { return bits.extract(x, low, count); }
+fn part_of_long(x: u64, low: u32, count: u32) -> u64 requires low <= 64 && count <= 64 - low { return bits.extract(x, low, count); }
+
+fn some_bits_of_a_number() -> bool on test {
+    return part(0xABCD_1234, 8, 8) == 0x12 && part(0xABCD_1234, 0, 32) == 0xABCD_1234 && part(0xABCD_1234, 32, 0) == 0
+        && part(0xFFFF_FFFF, 5, 0) == 0 && part_of_long(0xFEDC_BA98_7654_3210, 60, 4) == 15
+        && part_of_long(0xFEDC_BA98_7654_3210, 4, 12) == 0x321 && part_of_long(7, 64, 0) == 0;
+}
+
+fn single(x: u32) -> bool { return bits.is_power_of_two(x); }
+
+fn one_bit() -> bool on test { return single(1) && single(1 << 31) && !single(0) && !single(6); }
+
+union Case { none; long(u64); short(bool); pair(a: u8, b: u32); real(f32); }
+
+/// Puts `new` where `old` stood.
+fn changed(old: Case, new: Case) -> Case {
+    let mut at = old;
+    if at == new { return at; }
+    at = new;
+    return at;
+}
+
+fn all_ones(k: u64) -> Case { return .long(k); }
+fn short_of(k: bool) -> Case { return .short(k); }
+fn pair_of(a: u8, b: u32) -> Case { return .pair(a, b); }
+
+@inline fn made(k: u64) -> Case {
+    if k > 9 { return all_ones(k); }
+    if k == 1 { return short_of(k: false); }
+    if k == 2 { return pair_of(1, 2); }
+    return .none;
+}
+
+fn two_cases_are_equal_by_their_parts() -> bool on test {
+    let mut all: [4]Case = [all_ones(0xFFFF_FFFF_FFFF_FFFF); 4];
+    for i in 0 ..< 4 { all[i] = made(i as u64); }
+    let zero: Case = .real(0.0);
+    let less: Case = .real(-0.0);
+    let nothing: f32 = 0.0;
+    let odd: Case = .real(nothing / nothing);
+    return all[1] == .short(false) && all[1] != .short(true) && all[2] == .pair(a: 1, b: 2) && all[2] != .pair(a: 1, b: 3)
+        && all[0] == .none && all[3] == .none && all[0] != all[1] && zero == less && odd != odd
+        && changed(all_ones(1), short_of(k: false)) == .short(false);
+}

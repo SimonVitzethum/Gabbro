@@ -1,0 +1,355 @@
+// The instructions of the card over values. A value is a predicate or one or two words, and a number; 0 is none.
+
+use gir.Rounding, gir.Trouble, intel.Kind, intel.X;
+use std.list.List;
+
+pub type Value = u32;
+
+/// The change of the memory of a group by one, whose result nobody asks for.
+pub const ONE_MORE: u8 = 11;
+
+/// What an operand is read from. A number of 32 bits stands in the instruction, and a word of constant bank 0 is read
+/// before the first instruction into a register that all lanes share.
+pub union Source {
+    zero;
+    value(value: Value, word: u8, count: u8);
+    number(u32);
+    bank(u32);
+    /// A register that is the same for all lanes; for x86-64 the register with this number.
+    uniform(u8);
+}
+
+pub record Operand {
+    pub source: Source;
+    pub negated: bool;
+    pub absolute: bool;
+}
+
+pub const ZERO: Operand = Operand(source: .zero, negated: false, absolute: false);
+
+pub fn number(n: u32) -> Operand { return Operand(source: .number(n), negated: false, absolute: false); }
+pub fn bank(at: u32) -> Operand { return Operand(source: .bank(at), negated: false, absolute: false); }
+
+/// `count` words of `v` from `word` on.
+pub fn words(v: Value, word: u8, count: u8) -> Operand {
+    return Operand(source: .value(value: v, word, count), negated: false, absolute: false);
+}
+
+/// It stands in the instruction and not in a register.
+pub fn Operand.is_outside(self: Operand) -> bool {
+    return match self.source {
+        .number(_) | .bank(_) | .uniform(_) => true;
+        _ => false;
+    }
+}
+
+pub fn Operand.is_number(self: Operand) -> bool {
+    return match self.source {
+        .number(_) => true;
+        _ => false;
+    }
+}
+
+pub fn Operand.minus(self: Operand) -> Operand {
+    return Operand(source: self.source, negated: !self.negated, absolute: self.absolute);
+}
+
+/// Word `k` of the value that it reads.
+pub fn Operand.word(self: Operand, k: u8) -> Operand {
+    return match self.source {
+        .value(value, word, count: _) => words(value, word +% k, 1);
+        _ => self;
+    }
+}
+
+/// A predicate that is read: a value, or true, and whether its opposite counts.
+pub record Flag { pub value: Value; pub not: bool; }
+
+pub const TRUE: Flag = Flag(value: 0, not: false);
+pub const FALSE: Flag = Flag(value: 0, not: true);
+
+pub fn holds(v: Value) -> Flag { return Flag(value: v, not: false); }
+pub fn Flag.opposite(self: Flag) -> Flag { return Flag(value: self.value, not: !self.not); }
+
+pub union Memory { global; local; shared; }
+
+/// How two numbers are compared. For floats `or_unordered` holds as well where one of them is no number.
+/// `least` and `most` hold where the first double is the one to choose: less than the other, or the only number of
+/// the two; of two zeros the one with a sign is less.
+pub union Test { less; equal; less_equal; greater; not_equal; greater_equal; least; most; }
+
+/// The kinds of `shift`: one word, or two with a sign or without.
+pub union Shifted { long_signed; long; word_signed; word; }
+
+/// Sizes of floats and integers are powers of two of bytes.
+pub union Code {
+    move;
+    add(wide: bool);
+    multiply_add;
+    multiply_wide(signed: bool);
+    multiply_high(signed: bool);
+    /// Of the two words `c:a`, or `a` alone, the result has the high word or the low one.
+    shift(right: bool, high: bool, kind: Shifted);
+    /// Each bit is that of the table at `a b c`.
+    logic(u8);
+    compare(test: Test, signed: bool, wide: bool);
+    /// The least of two where its flag holds, and otherwise the greatest.
+    extreme(signed: bool, wide: bool);
+    f_add(Rounding);
+    f_mul(Rounding);
+    f_fma(Rounding);
+    f_extreme;
+    f_compare(test: Test, or_unordered: bool);
+    d_add(Rounding);
+    d_mul(Rounding);
+    d_fma(Rounding);
+    d_compare(test: Test, or_unordered: bool);
+    choose;
+    flags(u8);
+    count_ones;
+    /// The place of the highest one, or how many zeros stand above it.
+    highest(zeros: bool);
+    reverse;
+    formula(u8);
+    /// Whether a quotient needs the rare way.
+    check_quotient;
+    convert(to: u8, was: u8, rounding: Rounding);
+    to_integer(to: u8, was: u8, rounding: Rounding, signed: bool);
+    to_float(to: u8, was: u8, rounding: Rounding, signed: bool);
+    round(size: u8, rounding: Rounding);
+    /// Of the upper half of the word or the lower one.
+    half_to_float(high: bool);
+    float_to_half(Rounding);
+    load_constant(bank: u8, wide: bool);
+    lane(u8);
+    /// `kind` is the number of the size: 0 and 1 a byte, 2 and 3 a half, 4 a word, 5 two.
+    load(memory: Memory, kind: u8, strong: bool);
+    store(memory: Memory, kind: u8, strong: bool);
+    atomic(memory: Memory, change: u8, wide: bool, signed: bool);
+    exchange(memory: Memory, wide: bool);
+    fence(system: bool);
+    fence_errors;
+    forget;
+    meet;
+    meet_subgroup;
+    vote;
+    same(wide: bool);
+    shuffle;
+    jump;
+    /// All lanes that are here wait for one another at the target.
+    open;
+    join;
+    /// The lanes that are here will not wait at that target.
+    leave;
+    exit;
+    trap;
+    nothing;
+    /// The descriptor of the memory goes into two registers that are the same for all lanes.
+    describe;
+    /// Two words of constant bank 0 go into two such registers, `offset` says which.
+    gather(u8);
+    /// One of the moves that all happen at once; `first` of them begins.
+    pass(first: bool);
+    pass_flag(first: bool);
+    /// A row of the table of x86-64. The operand in memory is `at`.
+    intel(row: X, kind: Kind, long: bool);
+}
+
+/// An operand in memory: a base and `scale` times an index, both of one word, and `offset`; `pool` counts from the numbers behind the
+/// code. A scale of 0 is no operand in memory.
+pub record Address { pub base: Value; pub index: Value; pub scale: u8; pub pool: bool; }
+
+pub const NO_ADDRESS: Address = Address(base: 0, index: 0, scale: 0, pool: false);
+
+/// Whether it touches the memory of the device.
+pub fn Code.is_global(self: Code) -> bool {
+    return match self {
+        .load(memory, kind: _, strong: _) | .store(memory, kind: _, strong: _) => memory == .global;
+        .atomic(memory, change: _, wide: _, signed: _) | .exchange(memory, wide: _) => memory == .global;
+        _ => false;
+    }
+}
+
+pub const NOWHERE: u32 = 0xFFFF_FFFF;
+
+pub record Instruction {
+    pub code: Code;
+    pub guard: Flag;
+    /// The value that is written, which of its words, and the predicate that is.
+    pub to: Value;
+    pub word: u8;
+    pub count: u8;
+    pub to_flag: Value;
+    pub a: [3]Operand;
+    pub flags: [3]Flag;
+    /// The block that a jump leads to.
+    pub target: u32;
+    /// The distance of a memory access, or the number of a join.
+    pub offset: i32;
+    /// The region of a memory access, and whether nobody writes it.
+    pub region: u32;
+    pub still: bool;
+    pub at: Address;
+    /// The condition of a row that has one, or whether an integer beside a float has 64 bits.
+    pub condition: u8;
+}
+
+/// `code` of up to three operands.
+pub fn made(code: Code, a: Operand, b: Operand, c: Operand) -> Instruction {
+    return Instruction(code, guard: TRUE, to: 0, word: 0, count: 0, to_flag: 0, a: [a, b, c], flags: [TRUE, TRUE, TRUE],
+        target: NOWHERE, offset: 0, region: NOWHERE, still: false, at: NO_ADDRESS, condition: 0);
+}
+
+pub fn alone(code: Code) -> Instruction { return made(code, a: ZERO, b: ZERO, c: ZERO); }
+
+/// A block of instructions; they are run in the order of `next`.
+pub record Stretch {
+    pub begins: u32;
+    pub ends: u32;
+    invariant begins <= ends;
+}
+
+pub record Program {
+    pub all: List[Instruction];
+    pub parts: List[Stretch];
+    /// The parts as they stand in memory.
+    pub order: List[u32];
+    /// How many words each value has; 0 is a predicate.
+    pub sizes: List[u8];
+    /// The words of constant bank 0 that stand in registers, by eight bytes.
+    pub banks: List[u32];
+    pub shared: u32;
+    pub frame: u32;
+    /// The end of the memory of the lane, once a word is kept there; the first instruction sets it.
+    pub stack: Value;
+    pub meets: bool;
+    /// Every value is read and written as a whole, for it has one register.
+    pub wholly: bool;
+    invariant all.len <= 1 << 30 && parts.len <= 1 << 30;
+    invariant forall i in 0 ..< parts.len: parts.items()[i].ends <= all.len;
+}
+
+pub fn Program.create() -> Program else OutOfMemory uses allocate {
+    let all = List.create::[Instruction](1024)?;
+    defer else all.free();
+    let parts = List.create::[Stretch](64)?;
+    defer else parts.free();
+    let order = List.create::[u32](64)?;
+    defer else order.free();
+    let sizes = List.create::[u8](1024)?;
+    defer else sizes.free();
+    let banks = List.create::[u32](32)?;
+    return Program(all, parts, order, sizes, banks, shared: 0, frame: 0, stack: 0, meets: false, wholly: false);
+}
+
+@ends pub fn Program.free(self: Program) {
+    self.all.free();
+    self.parts.free();
+    self.order.free();
+    self.sizes.free();
+    self.banks.free();
+}
+
+pub fn Program.clear(self: &mut Program) {
+    self.parts.clear();
+    self.all.clear();
+    self.order.clear();
+    self.sizes.clear();
+    self.banks.clear();
+    self.shared = 0;
+    self.frame = 0;
+    self.stack = 0;
+    self.meets = false;
+}
+
+/// A new value of `count` words, or a new predicate.
+pub fn Program.value(self: &mut Program, count: u8) -> Value else OutOfMemory
+    ensures unchanged(self.all) && unchanged(self.parts)
+    uses allocate
+{
+    self.sizes.append(&[count])?;
+    if self.sizes.len > 1 << 30 { fail OutOfMemory(); }
+    return self.sizes.len as u32;
+}
+
+pub fn Program.size_of(self: &Program, v: Value) -> u8 {
+    let k = v as usize;
+    if k == 0 || k > self.sizes.len { return 0; }
+    return self.sizes.items()[k - 1];
+}
+
+/// One more instruction of the part that is open.
+pub fn Program.put(self: &mut Program, i: Instruction) else OutOfMemory uses allocate {
+    if self.all.len >= 1 << 30 { fail OutOfMemory(); }
+    self.all.append(&[i])?;
+}
+
+/// The instructions since the last part are a part.
+pub fn Program.close(self: &mut Program) -> u32 else Trouble uses allocate {
+    let n = self.parts.len;
+    if n >= 1 << 30 { fail .broken(23); }
+    let begins: u32 = if n == 0 { 0 } else { self.parts.items()[n - 1].ends }
+    let ends = self.all.len as u32;
+    if begins > ends { fail .broken(24); }
+    self.parts.append(&[Stretch(begins, ends)])?;
+    return n as u32;
+}
+
+/// `new` stands before the instruction `at` of the first part from now on.
+pub fn Program.insert(self: &mut Program, at: usize, new: &[]Instruction) else Trouble uses allocate {
+    let more = new.len;
+    if self.all.len +| more > 1 << 30 || self.parts.len == 0 || more == 0 { return; }
+    for i in new {
+        if self.all.len >= 1 << 30 { fail .broken(25); }
+        self.all.append(&[i.copy()])?;
+    }
+    let all = self.all.items_mut();
+    let mut k = all.len;
+    while k > more && k - more > at decreases k {
+        k -= 1;
+        all[k] = all[k - more].copy();
+    }
+    for j, i in new { if at +| j < all.len { all[at +| j] = i.copy(); } }
+    for n in 0 ..< self.parts.len {
+        if n >= self.parts.len { break; }
+        let s = self.parts.items()[n];
+        let begins = if n == 0 { s.begins } else { s.begins +| more as u32 }
+        let ends = s.ends +| more as u32;
+        if begins > ends || ends as usize > self.all.len { fail .broken(25); }
+        self.parts.items_mut()[n] = Stretch(begins, ends);
+    }
+}
+
+/// The addresses of the static objects of this program stand behind those of `before` others.
+pub fn Program.move_statics(self: &mut Program, before: u32) {
+    for i in self.all.items_mut() {
+        if i.code == .load_constant(bank: 4, wide: true) { i.offset = i.offset +% wrap::[i32](before *% 8); }
+    }
+}
+
+/// The first of the registers that all lanes share into which constants go; the ones before it have the descriptor of
+/// the memory.
+pub const FIRST_SHARED: u32 = 6;
+const LAST_SHARED: u32 = 79;
+
+/// Every word of constant bank 0 that is read gets a register that all lanes share.
+pub fn Program.share_banks(self: &mut Program) else Trouble uses allocate {
+    self.banks.clear();
+    for i in self.all.items_mut() {
+        for o in &mut i.a { if let .bank(at) = o.source { o.source = shared_at(&mut self.banks, at)?; } }
+    }
+}
+
+/// The shared register with the word at `at` of constant bank 0.
+fn shared_at(banks: &mut List[u32], at: u32) -> Source else Trouble uses allocate {
+    let mut k = banks.len;
+    for j, b in banks.items() { if *b == at / 8 { k = j; break; } }
+    if k == banks.len { banks.append(&[at / 8])?; }
+    if k >= ((LAST_SHARED - FIRST_SHARED) / 2) as usize { fail .broken(71); }
+    return .uniform((k * 2 + FIRST_SHARED as usize + (at / 4 % 2) as usize) as u8);
+}
+
+/// The same as an operand, after the others are shared.
+pub fn Program.shared_bank(self: &mut Program, at: u32) -> Operand else Trouble uses allocate {
+    return Operand(source: shared_at(&mut self.banks, at)?, negated: false, absolute: false);
+}

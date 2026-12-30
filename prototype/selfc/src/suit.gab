@@ -1,0 +1,162 @@
+// What x86-64 does better in another way, written with the operations of the graph. Every rule is one equation.
+
+use gir.Graph, gir.Id, gir.Nodes, gir.Op, gir.Type, rules;
+
+/// The node that computes `op`, if x86-64 would rather have other operations.
+pub fn suit(g: &mut Nodes, op: Op, ty: Type, a: [3]Id) -> optional[Id] else OutOfMemory
+    requires rules.known(g, a)
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let large = ty == .word || ty == .long;
+    return match op {
+        .mul(_) => if large { product(g, ty, a[0], a[1])? } else { .none }
+        // What is known of a sum does not matter any more; so two that differ only in that are one.
+        .add(e) => if large && e != .wraps { .some(plain(g, .add(.wraps), ty, a[0], a[1])?) } else { .none }
+        .sub(e) => if large && e != .wraps { .some(plain(g, .sub(.wraps), ty, a[0], a[1])?) } else { .none }
+        .f_mul(.nearest) => if is_two(g, a[1], ty) { .some(plain(g, .f_add(.nearest), ty, a[0], a[0])?) } else { .none }
+        .xor => apart(g, ty, a[0], a[1])?;
+        .and => if ty == .bit { between(g, a[0], a[1])? } else { .none }
+        _ => .none;
+    }
+}
+
+fn plain(g: &mut Nodes, op: Op, ty: Type, a: Id, b: Id) -> Id else OutOfMemory
+    requires a < g.len && b < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    return rules.make(g, op, ty, [a, b, 0], 0)?;
+}
+
+/// `x & y ^ x & z` is `x & (y ^ z)`.
+fn apart(g: &mut Nodes, ty: Type, p: Id, q: Id) -> optional[Id] else OutOfMemory
+    requires p < g.len && q < g.len
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let x = *g.at(p);
+    let y = *g.at(q);
+    if x.op != .and || y.op != .and || g.constant(x.a[1]).is_some() || g.constant(y.a[1]).is_some() { return .none; }
+    for k in 0 ..< 4 {
+        let i: usize = k / 2;
+        let j: usize = k % 2;
+        if x.a[i] != y.a[j] { continue; }
+        let rest = plain(g, .xor, ty, x.a[1 - i], y.a[1 - j])?;
+        return .some(plain(g, .and, ty, x.a[i], rest)?);
+    }
+    return .none;
+}
+
+fn is_two(g: &Nodes, n: Id, ty: Type) -> bool requires n < g.len {
+    let .some(v) = g.constant(n) else return false;
+    return ty == .float64 && v == 0x4000_0000_0000_0000 || ty == .float32 && v == 0x4000_0000;
+}
+
+/// `x` times a number as shifts and sums, where those are two at most.
+fn product(g: &mut Nodes, ty: Type, x: Id, y: Id) -> optional[Id] else OutOfMemory
+    requires x < g.len && y < g.len
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let .some(k) = g.constant(y) else return .some(plain(g, .mul(.wraps), ty, x, y)?);
+    if k < 6 || k == 9 { return .some(plain(g, .mul(.wraps), ty, x, y)?); }
+    let zeros = bits.trailing_zeros(k) as u64;
+    let odd = if zeros < 64 { k >> zeros } else { 0 }
+    if odd == 3 || odd == 5 || odd == 9 {
+        let by = rules.number(g, ty, odd)?;
+        let first = plain(g, .mul(.wraps), ty, x, by)?;
+        let up = rules.number(g, .word, zeros)?;
+        return .some(plain(g, .shl, ty, first, up)?);
+    }
+    let above = bits.is_power_of_two(k +% 1);
+    if !above && !bits.is_power_of_two(k - 1) || k > ty.most() / 4 { return .some(plain(g, .mul(.wraps), ty, x, y)?); }
+    let up = rules.number(g, .word, bits.trailing_zeros(if_up(above, k)) as u64)?;
+    let first = plain(g, .shl, ty, x, up)?;
+    let op: Op = if above { .sub(.wraps) } else { .add(.wraps) }
+    return .some(plain(g, op, ty, first, x)?);
+}
+
+fn if_up(above: bool, k: u64) -> u64 { return if above { k +% 1 } else { k -% 1 } }
+
+/// A truth of the form `low <= x` or `x < high` of numbers without a sign.
+record Bound { of: Id; at: u64; upper: bool; found: bool; }
+
+fn bound_of(g: &Nodes, n: Id) -> Bound {
+    let mut b = Bound(of: 0, at: 0, upper: false, found: false);
+    let mut node = g.node(n);
+    let mut not = false;
+    if node.op == .xor && g.number_at(node.a[1]) == .some(1) {
+        not = true;
+        node = g.node(node.a[0]);
+    }
+    if node.op != .less(signed: false) { return b; }
+    if let .some(k) = g.number_at(node.a[1]) { b = Bound(of: node.a[0], at: k, upper: !not, found: true); } else if let .some(k) = g.number_at(node.a[0]) { b = Bound(of: node.a[1], at: k +% 1, upper: not, found: k < 1 << 62); }
+    return b;
+}
+
+/// `low <= x && x < high` is one comparison.
+fn between(g: &mut Nodes, x: Id, y: Id) -> optional[Id] else OutOfMemory
+    requires x < g.len && y < g.len
+    ensures result.or(0) < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let mut low = bound_of(g, x);
+    let mut high = bound_of(g, y);
+    if low.upper { let t = low.copy(); low = high.copy(); high = t; }
+    if !low.found || !high.found || low.upper || !high.upper || low.of != high.of || low.of as usize >= g.len || high.at <= low.at { return .none; }
+    let was = g.at(low.of).ty;
+    let mut v = low.of;
+    let mut ty = was;
+    if was.bits() < 32 {
+        ty = .word;
+        v = rules.make(g, .widen, ty, [v, 0, 0], 0)?;
+    } else if was != .word && was != .long { return .none; }
+    let less = rules.number(g, ty, 0 -% low.at)?;
+    let from_low = rules.make(g, .add(.wraps), ty, [v, less, 0], 0)?;
+    let size = rules.number(g, ty, high.at - low.at)?;
+    return .some(rules.make(g, .less(signed: false), .bit, [from_low, size, 0], 0)?);
+}
+
+/// What is added to a value, and the value.
+fn sum_of_number(g: &Nodes, n: Id) -> (of: Id, k: u64) {
+    let node = g.node(n);
+    if let .add(_) = node.op { if let .some(k) = g.number_at(node.a[1]) { return of: node.a[0], k; } }
+    return of: n, k: 0;
+}
+
+/// Where a loop goes on with `x + 1` and asks for `x + 2 < n`, it asks `x + 1 < n - 1`: then `x` is not needed any more.
+pub fn ask_next(g: &mut Graph) else OutOfMemory uses allocate {
+    for b in 0 ..< g.count
+        invariant g.count == old(g.count)
+    {
+        let block = *g.block(b as u32);
+        if block.ways != 2 { continue; }
+        let node = g.nodes.node(block.condition);
+        if node.op != .less(signed: false) || node.a[0] as usize >= g.nodes.len { continue; }
+        let .some(limit) = g.nodes.number_at(node.a[1]) else continue;
+        let ty = g.nodes.node(node.a[0]).ty;
+        if ty != .word && ty != .long { continue; }
+        let (of, k) = sum_of_number(&g.nodes, node.a[0]);
+        let mut next: Id = 0;
+        let mut by: u64 = 0;
+        for w in 0 ..< 2 {
+            for v in g.given_by(block.edges[w]) {
+                let (of: its, k: more) = sum_of_number(&g.nodes, *v);
+                if its == of && more != 0 && *v != node.a[0] { next = *v; by = more; }
+            }
+        }
+        if next == 0 || next as usize >= g.nodes.len || of as usize >= g.nodes.len { continue; }
+        let most = ty.most();
+        let highest = g.nodes.fact(of).greatest;
+        if highest > most - k.min(most) || highest > most - by.min(most) || limit < k || limit - k > most - by.min(most) { continue; }
+        let bound = rules.number(&mut g.nodes, ty, limit - k + by)?;
+        let c = rules.make(&mut g.nodes, .less(signed: false), .bit, [next, bound, 0], 0)?;
+        g.branch(b as u32, c, block.edges[0], block.edges[1]);
+    }
+}

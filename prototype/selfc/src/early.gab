@@ -1,0 +1,175 @@
+// The order of a sum. What comes late is added last, so that a loop waits only for the operations that must follow each
+// other: of `h + s + c + k + w`, where `s` is made of what the pass before has left, `s` comes last. The same holds for
+// the other operations whose operands may be taken in any order.
+
+use arms, gir.Fact, gir.Graph, gir.Id, gir.Node, gir.Nodes, gir.Op, gir.Trouble, gir.Type, rows.Row, rules, tidy.Room;
+
+/// More parts of one sum are not looked at.
+const MOST: usize = 12;
+
+/// `at` is how many steps behind the start of a pass it is there, and what waits for nothing of the pass before has 0.
+record Part { node: Id; at: u32; }
+
+record Parts { all: [12]Part; count: usize; invariant count <= 12; }
+
+/// Makes the sums anew that gain from it; `room.stands` tells which ones.
+pub fn sort(g: &mut Graph, room: &mut Room) else Trouble uses allocate {
+    arms.count_uses(g, &mut room.users)?;
+    let many = g.nodes.len;
+    // When each node is there, plus one; 0 for what hangs on no pass before.
+    room.seen.reset(many, 0)?;
+    // 1 for what is only a part of a greater sum.
+    room.visits.reset(many, 0)?;
+    room.stands.clear();
+    for n in 1 ..< many {
+        if n >= g.nodes.len { fail .malformed; }
+        let node = g.nodes.node(n as Id);
+        if !in_any_order(node.op, node.ty) { continue; }
+        for x in &node.a {
+            if *x == 0 || *x as usize >= g.nodes.len || !is_part(g, room, *x, node.op, node.ty) { continue; }
+            put(&mut room.visits, *x, 1);
+        }
+    }
+    for b in 0 ..< g.count {
+        for p in g.params_of(b as u32) { put(&mut room.seen, *p, 1); }
+    }
+    quiet(g, room)?;
+    for n in 1 ..< many {
+        if n >= g.nodes.len { fail .malformed; }
+        let id = n as Id;
+        let node = g.nodes.node(id);
+        if let .param(_) = node.op { continue; }
+        let mut latest: u32 = 0;
+        for x in &node.a { if *x != 0 { latest = latest.max(held(&room.seen, *x)); } }
+        if latest == 0 { continue; }
+        let mut there = latest +| steps(node.op);
+        if in_any_order(node.op, node.ty) && held(&room.visits, id) == 0 {
+            let mut parts = Parts(all: [Part(node: 0, at: 0); 12], count: 0);
+            if gather(g, room, id, node.op, node.ty, &mut parts, root: true, depth: MOST) && parts.count > 2 {
+                let best = least_of(&parts, node.op);
+                if best < there {
+                    let new = made(g, room, &parts, node.op, node.ty)?;
+                    room.stands.append(&[gir.Stand(old: id, new)])?;
+                    there = best;
+                }
+            }
+        }
+        put(&mut room.seen, id, there);
+    }
+}
+
+/// What only counts is there long before it is asked for.
+fn quiet(g: &Graph, room: &mut Room) else Trouble uses allocate {
+    for b in 0 ..< g.count {
+        let block = *g.block(b as u32);
+        for w in 0 ..< block.ways.min(2) as usize {
+            let e = block.edges[w];
+            if e.to as usize >= g.count || e.ends as usize > g.arguments { fail .malformed; }
+            let given = g.given_by(e);
+            for k, p in g.params_of(e.to) {
+                let x = given.get(k) else fail .malformed;
+                let node = g.nodes.node(*x);
+                if let .add(_) = node.op {
+                    if node.a[0] == *p && g.nodes.number_at(node.a[1]).is_some() { put(&mut room.seen, *p, 0); }
+                }
+            }
+        }
+    }
+}
+
+fn in_any_order(op: Op, ty: Type) -> bool {
+    return match op {
+        .add(e) => e == .wraps && (ty == .word || ty == .long);
+        .and | .or | .xor => ty == .word || ty == .long;
+        _ => false;
+    }
+}
+
+/// So many turns of the clock does the operation take.
+fn steps(op: Op) -> u32 {
+    return match op {
+        .param(_) | .constant(_) | .widen | .within(_) | .narrow => 0;
+        .mul(_) | .mul_high(_) | .count_ones | .leading_zeros => 3;
+        .f_add(_) | .f_mul(_) | .f_fma(_) => 4;
+        .load(_) | .load_where(_) | .atomic_load(_) => 5;
+        .div(_) | .rem(_) | .f_div(_) | .f_sqrt(_) => 14;
+        _ => 1;
+    }
+}
+
+/// `x` is asked for by one sum alone and is one of the same kind.
+fn is_part(g: &Graph, room: &Room, x: Id, op: Op, ty: Type) -> bool {
+    if x as usize >= g.nodes.len || held(&room.users, x) != 1 { return false; }
+    let node = g.nodes.node(x);
+    return node.op == op && node.ty == ty;
+}
+
+fn gather(g: &Graph, room: &Room, n: Id, op: Op, ty: Type, parts: &mut Parts, root: bool, depth: usize) -> bool
+    requires depth <= MOST
+    decreases depth
+{
+    if depth == 0 || n as usize >= g.nodes.len { return false; }
+    if root || is_part(g, room, n, op, ty) {
+        let node = g.nodes.node(n);
+        return gather(g, room, node.a[0], op, ty, parts, root: false, depth: depth - 1) && gather(g, room, node.a[1], op, ty, parts, root: false, depth: depth - 1);
+    }
+    if parts.count >= MOST { return false; }
+    parts.all[parts.count] = Part(node: n, at: held(&room.seen, n));
+    parts.count += 1;
+    return true;
+}
+
+/// Takes the two parts out that are there first; among equals what lies in a register goes before what is loaded.
+fn first_two(parts: &mut Parts) -> (x: Part, y: Part) {
+    let x = first_of(parts);
+    let y = first_of(parts);
+    return x, y;
+}
+
+fn first_of(parts: &mut Parts) -> Part {
+    let mut best: usize = 0;
+    for k in 1 ..< parts.count { if parts.all[k].at < parts.all[best].at { best = k; } }
+    let x = parts.all[best.min(11)];
+    if parts.count == 0 { return x; }
+    // The others keep their order.
+    for k in best ..< parts.count - 1 { parts.all[k] = parts.all[k + 1]; }
+    parts.count -= 1;
+    return x;
+}
+
+/// When the whole is there at the earliest.
+fn least_of(parts: &Parts, op: Op) -> u32 {
+    let mut left = parts.copy();
+    let by = steps(op);
+    for _ in 0 ..< MOST {
+        if left.count < 2 { break; }
+        let (x, y) = first_two(&mut left);
+        let latest = x.at.max(y.at);
+        if left.count >= MOST { break; }
+        left.all[left.count] = Part(node: 0, at: if_not_quiet(latest, by));
+        left.count += 1;
+    }
+    return left.all[0].at;
+}
+
+fn if_not_quiet(latest: u32, by: u32) -> u32 { return if latest == 0 { 0 } else { latest +| by } }
+
+fn made(g: &mut Graph, room: &Room, parts: &Parts, op: Op, ty: Type) -> Id else Trouble uses allocate {
+    let mut left = parts.copy();
+    let by = steps(op);
+    for _ in 0 ..< MOST {
+        if left.count < 2 { break; }
+        let (x, y) = first_two(&mut left);
+        if !rules.known(&g.nodes, [x.node, y.node, 0]) { fail .malformed; }
+        let n = g.nodes.share(Node(op, ty, a: [x.node, y.node, 0]), Fact.of(ty))?;
+        let latest = x.at.max(y.at);
+        if left.count >= MOST { break; }
+        left.all[left.count] = Part(node: n, at: if_not_quiet(latest, by));
+        left.count += 1;
+    }
+    return left.all[0].node;
+}
+
+fn held(row: &Row, n: Id) -> u32 { return if (n as usize) < row.len { row.items()[n] } else { 0 } }
+
+fn put(row: &mut Row, n: Id, v: u32) { if (n as usize) < row.len { row.items_mut()[n] = v; } }

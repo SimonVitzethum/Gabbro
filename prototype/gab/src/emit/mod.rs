@@ -31,6 +31,7 @@ pub mod ptxcheck;
 pub mod reference;
 pub mod llty;
 pub mod ops;
+pub mod own;
 
 use crate::base::doc::Doc;
 use crate::base::tree::Reader;
@@ -60,6 +61,8 @@ pub fn run(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
         Some("run-race-temp") => fuzz::run_race_temp(d, reader, args.get(1).and_then(|x| x.parse().ok()).unwrap_or(0), args.get(2).and_then(|x| x.parse().ok()).unwrap_or(10)),
         Some("run-mixbig-fuzz") => fuzz::run_mixbig(d, reader, args.get(1).and_then(|x| x.parse().ok()).unwrap_or(0), args.get(2).and_then(|x| x.parse().ok()).unwrap_or(10)),
         Some("run-uninit-fuzz") => driver::run_uninit_fuzz(d, reader, &args[1..]),
+        Some("lean") => driver::lean(d, reader, &args[1..]),
+        Some("gir") => driver::gir(d, reader, &args[1..]),
         Some("gpu-tests") => driver::gpu_tests(d, reader, &args[1..]),
         Some("gpu-one") => driver::gpu_one(&args[1..]),
         Some("run-kernel-fuzz") => fuzz::run_kernel_fuzz(d, reader, args.get(1).and_then(|x| x.parse().ok()).unwrap_or(0), args.get(2).and_then(|x| x.parse().ok()).unwrap_or(10)),
@@ -76,6 +79,7 @@ pub fn run(d: &Doc, reader: &Arc<Reader>, args: &[String]) -> bool {
             eprintln!("       gab run-mix-fuzz SEED N");
             eprintln!("       gab run-wide-fuzz SEED N");
             eprintln!("       gab run-uninit-fuzz SEED N");
+            eprintln!("       gab lean FILE... --out DIR [--only NAME,...]   (definitions for proofs in Lean)");
             eprintln!("       gab gpu-tests [--fake] [FILE...]");
             eprintln!("       gab gpu-one SPEC (one kernel launch, internal)");
             eprintln!("       gab run-kernel-fuzz SEED N");

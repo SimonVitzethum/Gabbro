@@ -849,6 +849,11 @@ pub fn rep_value(f: &mut FnCtx, e: &Ex, a: &Ex, cnt: &Ex, ty: &Ty, dest: Option<
     // stores below would name each element in the IR (a `[0; 4096]` block
     // cost 4,178 stores on the server build).
     fn fill_byte(f: &FnCtx, et: &Ty, a: &Ex) -> Option<u8> {
+        // A fresh atomic is its value in its own storage.
+        if let (K::Call(c), Some(inner)) = (&a.k, super::types::atomic_inner(et)) {
+            let same = size_align(&f.cx.p, &plain(et), 0)? == size_align(&f.cx.p, &plain(&inner), 0)?;
+            return if same && c.fun.is_none() && c.ctor.is_none() && c.a.len() == 1 && matches!(c.a[0].1.k, K::Lit(..)) { fill_byte(f, &inner, &c.a[0].1) } else { None };
+        }
         let lit: Option<i128> = match &a.k {
             K::Lit(kind, s, _) if &**kind == "INT" || &**kind == "CHAR" => s.replace('_', "").parse::<i128>().ok(),
             K::Lit(kind, s, _) if &**kind == "FLOAT" => {
@@ -858,6 +863,7 @@ pub fn rep_value(f: &mut FnCtx, e: &Ex, a: &Ex, cnt: &Ex, ty: &Ty, dest: Option<
                     return None;
                 }
             }
+            K::Lit(kind, s, _) if matches!(&**kind, "true" | "false" | "bool") => Some((&**s == "true") as i128),
             K::Un(op, inner) if &**op == "-" => match &inner.k {
                 K::Lit(_, s, _) => s.replace('_', "").parse::<i128>().ok().map(|x| -x),
                 _ => return None,
@@ -878,6 +884,9 @@ pub fn rep_value(f: &mut FnCtx, e: &Ex, a: &Ex, cnt: &Ex, ty: &Ty, dest: Option<
         if let Some(byte) = fill_byte(f, &et, a) {
             if let Some((esz, _)) = size_align(&f.cx.p, &plain(&et), 0) {
                 let total = len * esz;
+                if byte == 0 && f.zeroed && !f.cx.opts.check {
+                    return Ok(Val::new(ty.clone(), slot));
+                }
                 if f.cx.opts.check {
                     f.emit(format!("call void @gab_shadow_write(ptr {slot}, i64 {total})"));
                 }
@@ -1192,7 +1201,8 @@ fn fld_value(f: &mut FnCtx, e: &Ex, a: &Ex, name: &str, ty: &Ty) -> R<Val> {
             }
         }
     }
-    if (name == "len" || name == "count") && !has_field {
+    let own_field = !has_field && f.cx.p.method(&deref_ty_pub(&plain(&v.ty)), name).is_some_and(|m| f.cx.p.d(m).attrs.iter().any(|a| &**a == "field") && f.cx.p.d(m).body.is_some());
+    if (name == "len" || name == "count" || own_field) && !has_field {
         let bt = deref_ty_pub(&plain(&v.ty));
         if let Some((inner, _)) = held(&bt) {
             if ntype(&plain(&inner)) == "unwritten" {
@@ -1202,7 +1212,7 @@ fn fld_value(f: &mut FnCtx, e: &Ex, a: &Ex, name: &str, ty: &Ty) -> R<Val> {
         }
         let v = &v;
         // A `len` that is a method, not a field of a slice: `List.len` returns its `used`.
-        if let Some(mdi) = f.cx.p.method(&bt, "len") {
+        if let Some(mdi) = f.cx.p.method(&bt, "len").filter(|_| name == "len") {
             let body = f.cx.p.d(mdi).body.clone();
             if let Some(body) = &body {
                 if body.len() == 1 {

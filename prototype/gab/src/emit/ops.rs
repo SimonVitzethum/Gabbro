@@ -69,7 +69,9 @@ pub fn convert_error(f: &mut FnCtx, src_ty: &Ty, src_val: &str, dst_ty: &Ty) -> 
     if show(&src) == show(&dst) {
         return Ok((dst_ty.clone(), src_val.to_string()));
     }
-    if ntype(&dst) == "Failed" {
+    // The `Failed` of a run of a kernel has no parts here; a union of the program with that name is one like any other.
+    let own = tdecl(&dst).is_some_and(|di| &*f.cx.p.d(di).kind == "union");
+    if ntype(&dst) == "Failed" && !own {
         let slot = temp(f, dst_ty)?;
         return Ok((dst_ty.clone(), slot));
     }
@@ -3042,7 +3044,34 @@ fn alloc_value(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, slice_form: bool) -> R<
     let flag = temp(f, &Arc::new(Tk::N("i8".into(), vec![], None, None)))?;
     let byte = f.ins(&format!("select i1 {isnull}, i8 1, i8 0"));
     f.emit(format!("store i8 {byte}, ptr {flag}"));
-    if !slice_form {
+    // A record of numbers and fills is written where it stays: it may be larger than the stack.
+    let still = match &c.a[0].1.k {
+        K::Call(r) if r.ctor.is_some() && plain(&f.subst(&ty_of(&c.a[0].1.ty))) == inner => r.a.iter().all(|(_, x)| match &x.k {
+            K::Lit(..) => true,
+            K::Rep(a, _) => match &a.k {
+                K::Lit(..) => true,
+                K::Call(n) => atomic_inner(&f.subst(&ty_of(&a.ty))).is_some() && n.fun.is_none() && n.a.len() == 1 && matches!(n.a[0].1.k, K::Lit(..)),
+                _ => false,
+            },
+            // A borrow by its name, or one in a field: reading it changes nothing and moves nothing.
+            K::Id(_) => matches!(&*plain(&f.subst(&ty_of(&x.ty))), Tk::R(..)),
+            K::Fld(a, _) => matches!(a.k, K::Id(_)) && matches!(&*plain(&f.subst(&ty_of(&x.ty))), Tk::R(..)),
+            _ => false,
+        }),
+        _ => false,
+    };
+    if !slice_form && still {
+        let ok_bb = f.new_bb("allocok");
+        let done_bb = f.new_bb("allocdone");
+        f.cbr(&isnull, &done_bb, &ok_bb);
+        f.start_bb(&ok_bb);
+        f.zeroed = true;
+        let built = super::call::value_into(f, &c.a[0].1, &p, &inner);
+        f.zeroed = false;
+        built?;
+        f.br(&done_bb);
+        f.start_bb(&done_bb);
+    } else if !slice_form {
         let v = value(f, &c.a[0].1)?;
         // No block, no store: the failure flag above takes the OutOfMemory path.
         let ok_bb = f.new_bb("allocok");
@@ -5983,10 +6012,24 @@ fn bits_op(f: &mut FnCtx, e: &Ex, c: &Call, ty: &Ty, name: &str) -> R<Val> {
             } else {
                 (av(f, 0)?, av(f, 1)?)
             };
-            let (f64v, c64v) = (as_i64(f, &first)?, as_i64(f, &count)?);
-            let sh = f.ins(&format!("lshr {lt} {}, {}", x.v, f64v));
-            let _ = c64v;
-            sh
+            let (first, count) = (as_i64(f, &first)?, as_i64(f, &count)?);
+            let w: u32 = lt[1..].parse().map_err(|_| notr("bits extract", e.l))?;
+            // The contract keeps `first + count` within the width; the two amounts that reach it, of an empty part, end at 0.
+            let mut amount = |f: &mut FnCtx, n: String| -> String {
+                let n = f.ins(&format!("and i64 {n}, {}", w - 1));
+                if w == 64 { n } else if w < 64 { f.ins(&format!("trunc i64 {n} to {lt}")) } else { f.ins(&format!("zext i64 {n} to {lt}")) }
+            };
+            let (down, gone) = (amount(f, first), f.ins(&format!("sub i64 {w}, {count}")));
+            let gone = amount(f, gone);
+            let moved = f.ins(&format!("lshr {lt} {}, {down}", x.v));
+            let mask = f.ins(&format!("lshr {lt} -1, {gone}"));
+            let part = f.ins(&format!("and {lt} {moved}, {mask}"));
+            let empty = f.ins(&format!("icmp eq i64 {count}, 0"));
+            f.ins(&format!("select i1 {empty}, {lt} 0, {lt} {part}"))
+        }
+        "is_power_of_two" => {
+            let n = f.ins(&format!("call {lt} @llvm.ctpop.{lt}({lt} {})", x.v));
+            f.ins(&format!("icmp eq {lt} {n}, 1"))
         }
         _ => {
             if f.cx.global_seen.insert(format!("bits{name}")) {

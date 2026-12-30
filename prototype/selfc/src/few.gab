@@ -1,0 +1,240 @@
+// The card has seven predicates. A text that holds more of them at once than leave room for those of the moment keeps
+// the ones that live the longest in words, before the instructions get their order: that order then sees only truths
+// that are used soon. And a comparison whose result is only joined with another truth takes that one along.
+
+use basic, code, code.Code, code.Flag, code.Program, code.Test, code.Value, demote, gir.Trouble, life, life.Life, rows.Row;
+use std.list.List;
+
+/// So many predicates may be alive at once in the text.
+pub const MOST: u32 = 6;
+
+/// Where most predicates of `p` are alive, and how many. `steps` is room.
+fn fullest(p: &Program, room: &Life, steps: &mut Row) -> (at: u32, most: u32) else Trouble uses allocate {
+    if p.all.len > 1 << 30 || p.sizes.len > 1 << 30 { fail .malformed; }
+    let points = p.all.len * 2 + 2;
+    steps.reset(points, 1 << 30)?;
+    for v in 1 ..< p.sizes.len as u32 + 1 {
+        if p.size_of(v) != 0 || v as usize >= room.first.len { continue; }
+        let mut k = room.first.items()[v];
+        loop bounded room.all.len + 1 {
+            if k == 0 || k as usize > room.all.len { break; }
+            let a = room.all.items()[k - 1];
+            let from = a.from_point as usize;
+            let behind = a.to_point as usize + 1;
+            if from < steps.len { let x = steps.items()[from]; steps.items_mut()[from] = x +| 1; }
+            if behind < steps.len { let x = steps.items()[behind]; steps.items_mut()[behind] = x -| 1; }
+            k = a.next;
+        } else fail .unsettled;
+    }
+    let mut alive: u32 = 0;
+    let mut most: u32 = 0;
+    let mut at: u32 = 0;
+    for k, x in steps.items() {
+        if k > 1 << 31 { break; }
+        alive = (alive +| *x) -| (1 << 30);
+        if alive > most {
+            most = alive;
+            at = k as u32;
+        }
+    }
+    return at, most;
+}
+
+/// Words for the predicates of `p` that are too many.
+pub fn thin(p: &mut Program, room: &mut Life, steps: &mut Row, old: &mut List[code.Instruction]) else Trouble uses allocate {
+    let made = p.sizes.len.min(1 << 30) as u32 + 1;
+    loop bounded 1000 {
+        life.find(p, room)?;
+        let (at, most) = fullest(p, room, steps)?;
+        if most <= MOST { return; }
+        let v = demote.longest(p, room, at, made);
+        // The others live from one instruction to the next.
+        if v == 0 { return; }
+        demote.demote(p, v, old)?;
+    } else { }
+}
+
+fn against(t: Test) -> optional[Test] {
+    return match t {
+        .less => .some(.greater_equal);
+        .greater_equal => .some(.less);
+        .greater => .some(.less_equal);
+        .less_equal => .some(.greater);
+        .equal => .some(.not_equal);
+        .not_equal => .some(.equal);
+        _ => .none;
+    }
+}
+
+/// `table` of `x y z` holds only where `x` and `y` do, if `z` does.
+fn is_both(table: u8, z: Flag) -> bool { return z.value == 0 && !z.not && table & 0xAA == 0x80; }
+
+/// The same where one of the two is enough.
+fn is_either(table: u8, z: Flag) -> bool { return z.value == 0 && !z.not && table & 0xAA == 0xA8; }
+
+/// The comparison at `n`, or the opposite one, that also asks for `other`.
+fn joined(p: &Program, n: u32, not: bool, other: Flag) -> optional[code.Instruction] {
+    let from = p.all.items().get(n as usize) else return .none;
+    let mut i = from.copy();
+    if not {
+        match i.code {
+            .compare(test, signed, wide) => {
+                if let .some(t) = against(test) { i.code = .compare(test: t, signed, wide); } else { return .none; }
+            }
+            .f_compare(test, or_unordered) => {
+                if let .some(t) = against(test) { i.code = .f_compare(test: t, or_unordered: !or_unordered); } else { return .none; }
+            }
+            _ => return .none;
+        }
+    }
+    i.flags[0] = other;
+    return .some(i);
+}
+
+/// The comparisons of `p` take along what their results are joined with. Where one of two is enough, the result is that
+/// neither the one nor the other holds, and whoever reads it asks for the opposite. The rows are room.
+pub fn join(p: &mut Program, reads: &mut Row, made: &mut Row, turned: &mut Row) else Trouble uses allocate {
+    let values = p.sizes.len + 1;
+    reads.reset(values, 0)?;
+    made.reset(values, 0)?;
+    turned.reset(values, 0)?;
+    // 1 for each truth that is written at one place only.
+    for i in p.all.items() { if i.to_flag != 0 && (i.to_flag as usize) < turned.len { let k = turned.items()[i.to_flag]; turned.items_mut()[i.to_flag] = k +| 1; } }
+    for x in turned.items_mut() { if *x != 1 { *x = 0; } }
+    let mut any = false;
+    for i in p.all.items() {
+        for v in &life.read_by(i) { if (*v as usize) < reads.len { let k = reads.items()[*v]; reads.items_mut()[*v] = k +| 1; } }
+    }
+    for k in 0 ..< p.parts.len {
+        let which = p.parts.items().get(k) else fail .malformed;
+        let part = *which;
+        for n in part.begins ..< part.ends {
+            let its = p.all.items().get(n as usize) else fail .malformed;
+            let i = its.copy();
+            let to = i.to_flag;
+            let is_plain = i.guard.value == 0 && i.to_flag != 0 && (i.to_flag as usize) < made.len;
+            match i.code {
+                .compare(test: _, signed: _, wide: _) | .f_compare(test: _, or_unordered: _) => {
+                    if is_plain && i.flags[0].value == 0 && !i.flags[0].not { made.items_mut()[i.to_flag] = n + 1; }
+                }
+                .flags(table) => {
+                    let either = is_either(table, i.flags[2]);
+                    if !is_plain || !either && !is_both(table, i.flags[2]) { continue; }
+                    if either && (i.to_flag as usize >= turned.len || turned.items()[i.to_flag] != 1) { continue; }
+                    for side in 0 ..< 2 as usize {
+                        let x = i.flags[side];
+                        if x.value == 0 || x.value as usize >= made.len || x.value as usize >= reads.len || reads.items()[x.value] != 1 { continue; }
+                        let at = made.items()[x.value];
+                        if at == 0 || at - 1 < part.begins { continue; }
+                        let y = i.flags[1 - side];
+                        let other = Flag(value: y.value, not: y.not != either);
+                        let .some(both) = joined(p, at - 1, x.not != either, other) else continue;
+                        let mut new = both;
+                        new.to_flag = to;
+                        if n as usize >= p.all.len { fail .malformed; }
+                        p.all.items_mut()[n] = new;
+                        if either && (to as usize) < turned.len {
+                            turned.items_mut()[to] = 2;
+                            any = true;
+                        }
+                        break;
+                    }
+                }
+                _ => { }
+            }
+        }
+    }
+    if any { turn_readers(p, turned); }
+}
+
+/// Whoever reads a truth that is its opposite now asks for the opposite.
+fn turn_readers(p: &mut Program, turned: &Row) {
+    for n in 0 ..< p.all.len {
+        let its = p.all.items().get(n) else break;
+        let mut i = its.copy();
+        i.guard = as_turned(turned, i.guard);
+        i.flags = [as_turned(turned, i.flags[0]), as_turned(turned, i.flags[1]), as_turned(turned, i.flags[2])];
+        if n >= p.all.len { break; }
+        p.all.items_mut()[n] = i;
+    }
+}
+
+fn as_turned(turned: &Row, f: Flag) -> Flag {
+    let turns = f.value != 0 && (f.value as usize) < turned.len && turned.items()[f.value] == 2;
+    return Flag(value: f.value, not: f.not != turns);
+}
+
+/// The one value of a word that an operand is as it stands, or 0.
+fn word_in(o: &code.Operand) -> code.Value {
+    if o.negated || o.absolute { return 0; }
+    return match o.source {
+        .value(value, word, count) => if word == 0 && count == 1 { value } else { 0 }
+        _ => 0;
+    }
+}
+
+fn number_in(o: &code.Operand) -> optional[u32] {
+    return match o.source {
+        .number(n) => .some(n);
+        .zero => .some(0);
+        _ => .none;
+    }
+}
+
+/// A conjunction says itself whether it is zero. So whoever compares it with zero, or a single bit with that bit, asks
+/// for nothing more. `writers` counts who writes a value, `made` has where, and `turned` the truths that are read the
+/// other way round.
+pub fn ask_less(p: &mut Program, writers: &mut Row, made: &mut Row, turned: &mut Row) else Trouble uses allocate {
+    let values = p.sizes.len + 1;
+    writers.reset(values, 0)?;
+    made.reset(values, 0)?;
+    turned.reset(values, 0)?;
+    for i in p.all.items() {
+        for v in &[i.to, i.to_flag] {
+            if *v != 0 && (*v as usize) < writers.len { let n = writers.items()[*v]; writers.items_mut()[*v] = n +| 1; }
+        }
+    }
+    let mut any = false;
+    for k in 0 ..< p.parts.len {
+        let which = p.parts.items().get(k) else fail .malformed;
+        let part = *which;
+        for n in part.begins ..< part.ends {
+            let found = p.all.items().get(n as usize) else fail .malformed;
+            let i = found.copy();
+            if i.guard != code.TRUE { continue; }
+            if i.code == .logic(basic.AND) && i.to_flag == 0 && i.to != 0 && (i.to as usize) < made.len && is_once(writers, i.to) {
+                made.items_mut()[i.to] = n + 1;
+                continue;
+            }
+            let equal = i.code == .compare(test: .equal, signed: false, wide: false);
+            if !equal && i.code != .compare(test: .not_equal, signed: false, wide: false) { continue; }
+            if i.flags[0] != code.TRUE || i.to_flag == 0 || !is_once(writers, i.to_flag) || i.to_flag as usize >= turned.len { continue; }
+            let v = word_in(&i.a[0]);
+            if v == 0 || v as usize >= made.len || made.items()[v] <= part.begins { continue; }
+            let at = made.items()[v] -| 1;
+            let its = p.all.items().get(at as usize) else fail .malformed;
+            let mut new = its.copy();
+            let .some(m) = number_in(&i.a[1]) else continue;
+            let one_bit = m != 0 && m & (m - 1) == 0 && number_in(&new.a[1]) == .some(m);
+            if m != 0 && !one_bit { continue; }
+            new.to_flag = i.to_flag;
+            if at as usize >= p.all.len || n as usize >= p.all.len { fail .malformed; }
+            p.all.items_mut()[at] = new;
+            made.items_mut()[v] = 0;
+            // Nobody reads what stands here now, and it goes with the others that nobody reads.
+            let unread = p.value(1)?;
+            let mut nothing = code.alone(.move);
+            nothing.to = unread;
+            nothing.count = 1;
+            if n as usize >= p.all.len { fail .malformed; }
+            p.all.items_mut()[n] = nothing;
+            if equal == (m == 0) {
+                turned.items_mut()[i.to_flag] = 2;
+                any = true;
+            }
+        }
+    }
+    if any { turn_readers(p, turned); }
+}
+
+fn is_once(writers: &Row, v: u32) -> bool { return (v as usize) < writers.len && writers.items()[v] == 1; }

@@ -1,0 +1,14 @@
+// A name that two cases of a choice bind at different places.
+
+union Shape { box(width: u8, height: u8, deep: bool); rod(deep: bool, length: u32); }
+
+fn is_deep(s: Shape) -> bool {
+    return match s {
+        .box(width: _, height: _, deep) | .rod(deep, length: _) => deep;
+    }
+}
+
+fn each_case_has_its_own_place() -> bool on test {
+    return is_deep(.box(width: 1, height: 0, deep: true)) && !is_deep(.box(width: 1, height: 1, deep: false))
+        && is_deep(.rod(deep: true, length: 0)) && !is_deep(.rod(deep: false, length: 0xFFFF_FFFF));
+}

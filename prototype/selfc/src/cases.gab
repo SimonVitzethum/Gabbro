@@ -1,0 +1,78 @@
+// Blocks that ask one after another whether a number is this one or that one become one jump by a table.
+
+use flow.ways, gir.Graph, gir.Id, gir.Trouble, intelone, intelpick.Case, place.Places, skeleton.Skeleton;
+use std.list.List;
+
+/// The number that is asked for, where it goes on if it is none of them, the least and the greatest of them.
+pub record Chain { pub of: Id; pub other: u32; pub low: u64; pub high: u64; }
+
+/// So few are asked for one after another.
+const FEW: usize = 4;
+
+/// The question at the end of `b`.
+record Question { of: Id; at: u64; yes: u32; no: u32; is_one: bool; }
+
+const NONE: Question = Question(of: 0, at: 0, yes: 0, no: 0, is_one: false);
+
+fn question(g: &Graph, b: u32) -> Question {
+    if b as usize >= g.count { return NONE; }
+    let w = ways(g, b);
+    if w.count != 2 { return NONE; }
+    for k in 0 ..< 2 { if w.edges[k].begins != w.edges[k].ends { return NONE; } }
+    let asked = intelone.asked_of(g, g.block(b).condition);
+    let test = g.nodes.node(asked.node);
+    if test.op != .equal { return NONE; }
+    let .some(at) = g.nodes.number_at(test.a[1]) else return NONE;
+    let ty = g.nodes.node(test.a[0]).ty;
+    if ty.floats() || ty == .bit { return NONE; }
+    let first = w.edges[0].to;
+    let second = w.edges[1].to;
+    if asked.not { return Question(of: test.a[0], at, yes: second, no: first, is_one: true); }
+    return Question(of: test.a[0], at, yes: first, no: second, is_one: true);
+}
+
+/// Nothing happens in `b` but its question, and only one way leads there.
+fn only_asks(g: &Graph, s: &Skeleton, places: &Places, b: u32) -> bool else Trouble requires s.fits(g) {
+    if b as usize >= g.count || g.effects_of(b).len != 0 || g.params_of(b).len != 0 { return false; }
+    let last = s.flow.last_to(b);
+    if last == 0 || last as usize > s.flow.edges || s.flow.edge_to(last).before != 0 { return false; }
+    for n in places.of(b)? {
+        if *n as usize >= g.nodes.len || !g.nodes.fact(*n).total { return false; }
+        match g.nodes.node(*n).op {
+            .div(_) | .rem(_) => return false;
+            _ => { }
+        }
+    }
+    return true;
+}
+
+/// Fills `all` with the questions that begin with that of `b`, and `inner` with the blocks behind it that ask them;
+/// `all` is empty where a table does not pay.
+pub fn find(g: &Graph, s: &Skeleton, places: &Places, b: u32, all: &mut List[Case], inner: &mut List[u32]) -> Chain else Trouble
+    requires s.fits(g)
+    uses allocate
+{
+    all.clear();
+    inner.clear();
+    let first = question(g, b);
+    let mut c = Chain(of: first.of, other: first.no, low: first.at, high: first.at);
+    if !first.is_one { return c; }
+    all.append(&[Case(at: first.at, to: first.yes)])?;
+    loop bounded 1 << 12 {
+        let next = question(g, c.other);
+        if !next.is_one || next.of != c.of || !only_asks(g, s, places, c.other)? { break; }
+        let mut had = false;
+        for x in all.items() { if x.at == next.at { had = true; } }
+        if had { break; }
+        inner.append(&[c.other])?;
+        all.append(&[Case(at: next.at, to: next.yes)])?;
+        c.low = c.low.min(next.at);
+        c.high = c.high.max(next.at);
+        c.other = next.no;
+    } else { }
+    if all.len < FEW || c.high - c.low >= 4 *| all.len as u64 {
+        all.clear();
+        inner.clear();
+    }
+    return c;
+}

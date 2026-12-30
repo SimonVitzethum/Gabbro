@@ -472,12 +472,11 @@ impl Cx {
     }
 
     pub fn string_global(&mut self, bytes: &[u8]) -> String {
-        let name = format!("@.gab.str{}", self.strings.len());
-        self.strings.push((name.clone(), String::from_utf8_lossy(bytes).into_owned()));
-        name
+        // A text may hold any bytes (`"\\x80"`).
+        self.binary_global(bytes)
     }
 
-    /// A byte-exact constant for seeded case contents (strings go through lossy UTF-8).
+    /// A byte-exact constant for seeded case contents and texts.
     pub fn binary_global(&mut self, bytes: &[u8]) -> String {
         let name = format!("@.gab.bin{}", self.binaries.len());
         self.binaries.push((name.clone(), bytes.to_vec()));
@@ -646,6 +645,8 @@ pub struct FnCtx<'a> {
     pub pending: Vec<HashMap<String, Ex>>,
     /// Destinations a call result is built into, by the call expression.
     pub dests: Vec<(usize, String)>,
+    /// The place that is written now is a new block of zeros: a fill with zeros has nothing to do.
+    pub zeroed: bool,
     /// Names whose wide let stands pending (`pending_lets` in func.rs).
     pub pending_ok: std::collections::HashSet<String>,
     /// Names bound once in this body and nowhere assigned, lent or called
@@ -799,11 +800,13 @@ pub struct DeclView {
     pub body: Option<Blk>,
     pub fields: Vec<(String, Ty)>,
     pub cases: Vec<(String, Vec<(String, Ty)>)>,
+    pub attrs: Vec<std::sync::Arc<str>>,
 }
 
 impl Decl {
     pub fn clone_decl(&self) -> DeclView {
         DeclView {
+            attrs: self.attrs.clone(),
             kind: self.kind.to_string(),
             name: self.name.to_string(),
             line: self.line,
@@ -833,6 +836,7 @@ impl<'a> FnCtx<'a> {
             scopes: vec![HashMap::new()],
         pending: vec![HashMap::new()],
         dests: vec![],
+        zeroed: false,
         pending_ok: std::collections::HashSet::new(),
         const_ok: std::collections::HashSet::new(),
             defers: vec![],

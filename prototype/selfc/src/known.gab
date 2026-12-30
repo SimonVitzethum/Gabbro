@@ -1,0 +1,306 @@
+// What is known of memory. A load of a place whose contents are known is that value: what was loaded there or stored
+// there before, on every way that leads here. Two places are apart where their regions differ or where their
+// addresses are the same sum but for the number. A lane may count on that between two meetings: another one that
+// wrote the place in between would race with it.
+
+use flow.ways, gir.Graph, gir.Id, gir.Node, gir.Nodes, gir.Op, gir.Stand, gir.Space, gir.Trouble, gir.Type, rows.Row, skeleton.Skeleton, sums, sums.Sum;
+use std.list.List;
+
+/// What an effect does to memory: a load, a store, or something that orders it;
+/// `looks` is a load that may not happen.
+pub union Deed { load(space: Space, region: u32); store(space: Space, region: u32); looks(space: Space, region: u32); orders; none; }
+
+pub fn deed_of(op: Op) -> Deed {
+    return match op {
+        .load(space, region) => .load(space, region);
+        .store(space, region) => .store(space, region);
+        .load_where(space, region) => .looks(space, region);
+        .atomic_load(_) | .atomic_store(_) | .atomic(space: _, change: _) | .compare_exchange(_) => .orders;
+        .meet(_) | .fence(_) | .trap | .load_row(_) | .store_row(_) => .orders;
+        _ => .none;
+    }
+}
+
+/// Something is written there.
+record Changed { space: Space; region: u32; }
+
+/// `value` stands in memory at `address`, or is what the load of it is that happens where `condition` holds and is
+/// `other` where it does not.
+record Known {
+    address: Id;
+    ty: Type;
+    space: Space;
+    region: u32;
+    value: Id;
+    sum: Sum;
+    summed: bool;
+    condition: Id;
+    other: Id;
+}
+
+pub record Memories {
+    /// What is known at the end of each block, one after another, and where that of each block lies.
+    ends: List[Known];
+    from_place: Row;
+    to_place: Row;
+    /// The same for the place at hand.
+    now: List[Known];
+    changed: List[Changed];
+    /// The blocks between two others, and those whose ways are still to be followed.
+    seen: Row;
+    waiting: Row;
+    /// Loads that happen only sometimes, of places whose contents are known: `known` where `condition` holds.
+    pub chosen: List[Chosen];
+}
+
+/// `load` is `value` where `condition` holds and `other` where it does not.
+pub record Chosen { pub load: Id; pub value: Id; pub condition: Id; pub other: Id; }
+
+const MOST_KNOWN: usize = 600;
+
+pub fn Memories.create() -> Memories else OutOfMemory uses allocate {
+    let ends = List.create::[Known](64)?;
+    defer else ends.free();
+    let from_place = Row.create()?;
+    defer else from_place.free();
+    let to_place = Row.create()?;
+    defer else to_place.free();
+    let now = List.create::[Known](64)?;
+    defer else now.free();
+    let changed = List.create::[Changed](16)?;
+    defer else changed.free();
+    let seen = Row.create()?;
+    defer else seen.free();
+    let waiting = Row.create()?;
+    defer else waiting.free();
+    let chosen = List.create::[Chosen](8)?;
+    return Memories(ends, from_place, to_place, now, changed, seen, waiting, chosen);
+}
+
+@ends pub fn Memories.free(self: Memories) {
+    self.ends.free();
+    self.from_place.free();
+    self.to_place.free();
+    self.now.free();
+    self.changed.free();
+    self.seen.free();
+    self.waiting.free();
+    self.chosen.free();
+}
+
+pub fn is_still(still: &[]u32, region: u32) -> bool { return if (region as usize) < still.len { still[region] != 0 } else { false } }
+
+/// How many bytes a value of the type has in memory.
+pub fn bytes_of(ty: Type) -> u64 {
+    return match ty {
+        .bit | .byte | .nothing => 1;
+        .half | .float16 => 2;
+        .word | .float32 => 4;
+        .long | .float64 => 8;
+    }
+}
+
+/// `x` and `y` are the same sum but for the number, and the bytes behind them do not meet.
+pub fn are_apart(x: &Sum, its: u64, y: &Sum, others: u64) -> bool {
+    if !x.runs_with(y) { return false; }
+    let up = y.more -% x.more;
+    let down = x.more -% y.more;
+    if x.short { return (up & 0xFFFF_FFFF) >= its && (down & 0xFFFF_FFFF) >= others; }
+    return up >= its && down >= others;
+}
+
+fn known(g: &Nodes, address: Id, ty: Type, space: Space, region: u32, value: Id) -> Known requires address < g.len {
+    let sum = sums.apart(g, address, space != .global);
+    let none = Sum(terms: [sums.Term(node: 0, widened: false, by: 0); 8], count: 0, more: 0, short: false);
+    return Known(address, ty, space, region, value, sum: sum.or(none), summed: sum.is_some(), condition: 0, other: 0);
+}
+
+/// Fills `stands` with the loads of `g` whose value is known, and the stores that change nothing.
+pub fn reuse(g: &Graph, s: &Skeleton, still: &[]u32, room: &mut Memories, stands: &mut List[Stand]) else Trouble
+    requires s.fits(g)
+    uses allocate
+{
+    room.ends.clear();
+    room.chosen.clear();
+    room.from_place.reset(g.count, 0)?;
+    room.to_place.reset(g.count, 0)?;
+    for i in 0 ..< s.flow.reached {
+        let b = s.flow.nth(i);
+        begin(g, s, still, room, b)?;
+        for n in g.effects_of(b) { effect(g, still, room, *n, stands)?; }
+        let from = room.ends.len;
+        for k in room.now.items() { room.ends.append(&[k.copy()])?; }
+        let to = room.ends.len;
+        if from >= 1 << 30 || to >= 1 << 30 || b as usize >= room.from_place.len || b as usize >= room.to_place.len { fail .malformed; }
+        room.from_place.items_mut()[b] = from as u32;
+        room.to_place.items_mut()[b] = to as u32;
+    }
+}
+
+/// What is known where `b` begins: what was known at the end of the block above it, but for what may have changed
+/// on the ways from there.
+fn begin(g: &Graph, s: &Skeleton, still: &[]u32, room: &mut Memories, b: u32) else Trouble
+    requires s.fits(g) && b < g.count
+    uses allocate
+{
+    room.now.clear();
+    let top = s.above_of(b);
+    if b == 0 || top as usize >= g.count || top as usize >= room.from_place.len || top as usize >= room.to_place.len { return; }
+    let alone = is_alone(g, s, b, top);
+    let orders = if alone { false } else { find_changes(g, s, room, top, b)? }
+    for k in room.from_place.items()[top] ..< room.to_place.items()[top] {
+        let its = room.ends.items().get(k as usize) else fail .malformed;
+        let x = its.copy();
+        let stays = (!orders || x.space == .private) && !is_among(room.changed.items(), Changed(space: x.space, region: x.region));
+        if alone || is_still(still, x.region) || stays { room.now.append(&[x])?; }
+    }
+}
+
+/// Only the end of `top` leads to `b`.
+fn is_alone(g: &Graph, s: &Skeleton, b: u32, top: u32) -> bool requires s.fits(g) && b < g.count {
+    let mut at = s.flow.last_to(b);
+    loop bounded g.arguments + 2 * g.count + 1 {
+        if at == 0 { return true; }
+        let into = s.flow.edge_to(at);
+        if into.from_block != top { return false; }
+        at = into.before;
+    } else { return false; }
+}
+
+/// Fills `changed` with what is written on some way from `top` to `b`. The result is whether something there orders memory.
+fn find_changes(g: &Graph, s: &Skeleton, room: &mut Memories, top: u32, b: u32) -> bool else Trouble
+    requires s.fits(g) && top < g.count && b < g.count
+    uses allocate
+{
+    room.changed.clear();
+    room.seen.reset(g.count, 0)?;
+    room.waiting.reset(g.count + 1, 0)?;
+    let mut orders = false;
+    let mut held: usize = 0;
+    let mut at = b;
+    loop bounded g.count + 1 {
+        if at as usize >= s.flow.blocks { fail .malformed; }
+        let mut way = s.flow.last_to(at);
+        loop bounded g.arguments + 2 * g.count + 1 {
+            if way == 0 { break; }
+            let into = s.flow.edge_to(way);
+            way = into.before;
+            let x = into.from_block;
+            if x == top || x as usize >= g.count || x as usize >= room.seen.len || room.seen.items()[x] != 0 { continue; }
+            room.seen.items_mut()[x] = 1;
+            if held >= room.waiting.len { fail .malformed; }
+            room.waiting.items_mut()[held] = x;
+            held += 1;
+            for n in g.effects_of(x) {
+                match deed_of(g.nodes.at(*n).op) {
+                    .orders => { orders = true; }
+                    .store(space, region) => {
+                        let c = Changed(space, region);
+                        if !is_among(room.changed.items(), c) { room.changed.append(&[c])?; }
+                    }
+                    _ => { }
+                }
+            }
+        } else fail .unsettled;
+        if held == 0 { return orders; }
+        held -= 1;
+        if held >= room.waiting.len { fail .malformed; }
+        at = room.waiting.items()[held];
+        if at as usize >= g.count { fail .malformed; }
+    } else fail .unsettled;
+}
+
+fn is_among(all: &[]Changed, c: Changed) -> bool {
+    for x in all { if *x == c { return true; } }
+    return false;
+}
+
+fn effect(g: &Graph, still: &[]u32, room: &mut Memories, n: Id, stands: &mut List[Stand]) else Trouble
+    requires n < g.nodes.len
+    uses allocate
+{
+    let node = *g.nodes.at(n);
+    match deed_of(node.op) {
+        .none => { }
+        .looks(space, region) => {
+            if node.a[0] as usize >= g.nodes.len { fail .malformed; }
+            let mut new = known(&g.nodes, node.a[0], node.ty, space, region, n);
+            let stands_there = value_at(room, &new);
+            if stands_there != 0 {
+                room.chosen.append(&[Chosen(load: n, value: stands_there, condition: node.a[1], other: node.a[2])])?;
+                return;
+            }
+            if !is_still(still, region) { return; }
+            new.condition = node.a[1];
+            new.other = node.a[2];
+            let had = value_at(room, &new);
+            if had == 0 { learn(room, new)?; } else { stands.append(&[Stand(old: n, new: had)])?; }
+        }
+        .orders => forget(room, still);
+        .load(space, region) => {
+            if node.a[0] as usize >= g.nodes.len { fail .malformed; }
+            let new = known(&g.nodes, node.a[0], node.ty, space, region, n);
+            let had = value_at(room, &new);
+            if had != 0 {
+                stands.append(&[Stand(old: n, new: had)])?;
+                return;
+            }
+            learn(room, new)?;
+        }
+        .store(space, region) => {
+            if node.a[0] as usize >= g.nodes.len || node.a[1] as usize >= g.nodes.len { fail .malformed; }
+            let new = known(&g.nodes, node.a[0], g.nodes.at(node.a[1]).ty, space, region, node.a[1]);
+            if value_at(room, &new) == node.a[1] {
+                stands.append(&[Stand(old: n, new: node.a[1])])?;
+                return;
+            }
+            overwrite(room, &new);
+            learn(room, new)?;
+        }
+    }
+}
+
+/// What stands where `x` lies, as far as it is known, or 0.
+fn value_at(room: &Memories, x: &Known) -> Id {
+    for k in room.now.items() {
+        if k.ty != x.ty || k.space != x.space || k.region != x.region || k.condition != x.condition || k.other != x.other { continue; }
+        if k.address == x.address || k.summed && x.summed && k.sum.more == x.sum.more && k.sum.runs_with(&x.sum) { return k.value; }
+    }
+    return 0;
+}
+
+fn learn(room: &mut Memories, k: Known) else OutOfMemory uses allocate {
+    // What is known already stays: a loop that goes through more than there is room for finds the first ones again.
+    if room.now.len < MOST_KNOWN { room.now.append(&[k])?; }
+}
+
+/// Nothing is known any more of what others may write.
+fn forget(room: &mut Memories, still: &[]u32) {
+    let mut kept: usize = 0;
+    let count = room.now.len;
+    for k in 0 ..< count
+        invariant kept <= k && room.now.len == count
+    {
+        let x = room.now.items()[k].copy();
+        if x.space != .private && !is_still(still, x.region) { continue; }
+        room.now.items_mut()[kept] = x;
+        kept += 1;
+    }
+    room.now.truncate(kept);
+}
+
+/// What `new` may lie on is not known any more.
+fn overwrite(room: &mut Memories, new: &Known) {
+    let mut kept: usize = 0;
+    let count = room.now.len;
+    for k in 0 ..< count
+        invariant kept <= k && room.now.len == count
+    {
+        let x = room.now.items()[k].copy();
+        let far = x.summed && new.summed && are_apart(&x.sum, bytes_of(x.ty), &new.sum, bytes_of(new.ty));
+        if x.space == new.space && x.region == new.region && !far { continue; }
+        room.now.items_mut()[kept] = x;
+        kept += 1;
+    }
+    room.now.truncate(kept);
+}

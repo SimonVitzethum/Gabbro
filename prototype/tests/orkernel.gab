@@ -1,0 +1,35 @@
+// A name that two cases of a choice bind at different places, in a kernel.
+
+union Shape { box(width: u32, height: u32, deep: u32); rod(deep: u32, length: u32); }
+
+use compute.histogram.ComputeBoard;
+
+declare app: domain(memory: 8 * MiB);
+declare board: platform[ComputeBoard];
+
+/// Runs once for each place of `xs`, 64 lanes side by side.
+fn double(xs: &mut []u32) on grid(xs.len, group: 64) {
+    let x = xs[lane.index];
+    let mut s: Shape = .rod(deep: x, length: 9);
+    if x & 1 == 0 { s = .box(width: 1, height: 2, deep: x); }
+    match s {
+        .box(width: _, height: _, deep) | .rod(deep, length: _) => { xs[lane.index] = deep *% 2; }
+    }
+}
+
+fn main() -> u8 on start {
+    let last = run() else return 1;
+    if last != 2046 { return 2; }
+    return 0;
+}
+
+fn run() -> u32 else Failed {
+    let limit = time.seconds(1).from_now();
+    let mut queue = accelerator.open::[board.gpu](0, slots: 1, until: limit)?;
+    defer queue.close(limit);
+    let mut numbers = pages.allocate_slice::[u32](1024)?;
+    for i in 0 ..< numbers.len { numbers[i] = i as u32; }
+    let done = double.run(&mut queue, xs: numbers, until: limit)?;
+    defer done.xs.free();
+    return done.xs[1023];
+}

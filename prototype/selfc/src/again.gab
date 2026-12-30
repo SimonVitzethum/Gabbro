@@ -1,0 +1,230 @@
+// A copy in the memory of the lane that only repeats what stands still elsewhere is not made: who reads it asks the
+// source itself. Neighbours that copied the same places then share them, and nobody waits for the copy.
+
+use copies.Copier, gir.Graph, gir.Id, gir.Nodes, gir.Op, gir.Stand, gir.Trouble, known, known.bytes_of, skeleton.Skeleton, sums, sums.Sum, tidy.Again, tidy.MOST_PLACES;
+use std.list.List;
+
+/// So many values of a copy may a loop keep in registers that reads the same ones in every pass.
+const MOST_HELD: u64 = 64;
+
+/// The value that a copy gets may be computed in so many steps.
+const DEEPEST: usize = 12;
+
+/// How the only store to a region fills it: the parameters of the loops around it, in the order of the terms of its
+/// address, how often each one runs, and the first block of the outermost one.
+record Filling {
+    store: Id;
+    source: Id;
+    sum: Sum;
+    places: [MOST_PLACES]Id;
+    by: [MOST_PLACES]u64;
+    counts: [MOST_PLACES]u64;
+    count: usize;
+    head: u32;
+    invariant count <= MOST_PLACES;
+}
+
+/// Fills `agains` with the loads of copies that need not be made, and `stands` with the stores that nobody reads. The
+/// result is whether there is one.
+pub fn find(g: &Graph, s: &Skeleton, c: &mut Copier, still: &[]u32, agains: &mut List[Again], stands: &mut List[Stand]) -> bool else Trouble
+    requires s.fits(g)
+    uses allocate
+{
+    agains.clear();
+    let mut any = false;
+    for i in 0 ..< s.flow.reached {
+        let b = s.flow.nth(i);
+        for n in g.effects_of(b) {
+            let .store(space, region) = g.nodes.at(*n).op else continue;
+            if space != .private { continue; }
+            let (stores, loads, others) = uses_of(g, s, region);
+            if others { continue; }
+            if loads == 0 {
+                let value = g.nodes.at(*n).a[1];
+                stands.append(&[Stand(old: *n, new: value)])?;
+                any = true;
+                continue;
+            }
+            if stores != 1 { continue; }
+            let .some(f) = filling(g, s, c, *n, b, still)? else continue;
+            if replace(g, s, c, &f, region, agains)? { any = true; }
+        }
+    }
+    return any;
+}
+
+/// Who asks for the region: how many stores and loads, and whether something else does.
+fn uses_of(g: &Graph, s: &Skeleton, region: u32) -> (stores: usize, loads: usize, others: bool) requires s.fits(g) {
+    let mut stores: usize = 0;
+    let mut loads: usize = 0;
+    let mut others = false;
+    for i in 0 ..< s.flow.reached {
+        for n in g.effects_of(s.flow.nth(i)) {
+            match g.nodes.at(*n).op {
+                .load(space, region: r) => { if space == .private && r == region { loads = loads +| 1; } }
+                .store(space, region: r) => { if space == .private && r == region { stores = stores +| 1; } }
+                .load_where(space, region: r) | .load_row(space, region: r) | .store_row(space, region: r) => { if space == .private && r == region { others = true; } }
+                .atomic_load(space) | .atomic_store(space) | .atomic(space, change: _) | .compare_exchange(space) => { if space == .private { others = true; } }
+                _ => { }
+            }
+        }
+    }
+    return stores, loads, others;
+}
+
+/// How `store` in the block `at` fills its region, if it copies what stands still, each place once.
+fn filling(g: &Graph, s: &Skeleton, c: &mut Copier, store: Id, at: u32, still: &[]u32) -> optional[Filling] else Trouble
+    requires s.fits(g) && store < g.nodes.len && at < g.count
+    uses allocate
+{
+    let node = *g.nodes.at(store);
+    let source = node.a[1];
+    if source as usize >= g.nodes.len || node.a[0] as usize >= g.nodes.len { return .none; }
+    let from = *g.nodes.at(source);
+    let stays = match from.op {
+        .load(space, region) | .load_where(space, region) => space != .private && known.is_still(still, region);
+        _ => false;
+    }
+    if !stays { return .none; }
+    let .some(sum) = sums.apart(&g.nodes, node.a[0], short: true) else return .none;
+    let mut f = Filling(store, source, sum, places: [0; MOST_PLACES], by: [0; MOST_PLACES], counts: [0; MOST_PLACES], count: 0, head: 0);
+    // The frame and one term for each loop.
+    let loops = sum.count -| 1;
+    if loops == 0 || loops > MOST_PLACES { return .none; }
+    let mut inner = at;
+    let mut head = s.head_of(at);
+    for k in 0 ..< loops
+        invariant f.count == k && s.fits(g)
+    {
+        if head as usize >= g.count || inner as usize >= g.count || !c.takes(g, s, head)? || !c.has_one_way_out(g, s) { return .none; }
+        let .some(count) = c.counts(g, s)? else return .none;
+        // What fills is over before the test, so it runs as often as the loop comes to its first block.
+        if count.from != 0 || count.step != 1 || count.block as usize >= g.count || !c.always_passes(g, s, inner)? || !s.is_above(g, inner, count.block)? { return .none; }
+        let p = g.params_of(head).get(count.param as usize) else fail .malformed;
+        let mut by: u64 = 0;
+        for i in 0 ..< sum.count { if sum.terms[i].node == *p { by = sum.terms[i].by; } }
+        if by == 0 || by > 1 << 24 || count.visits > 1 << 16 { return .none; }
+        f.places[k] = *p;
+        f.by[k] = by;
+        f.counts[k] = count.visits as u64;
+        f.count = k + 1;
+        f.head = head;
+        inner = head;
+        head = s.outer_of(head);
+    }
+    if !is_apart(&f, bytes_of(from.ty)) { return .none; }
+    // `c` knows the outermost loop now.
+    for x in &from.a { if !is_told(&g.nodes, c, &f, *x, DEEPEST) { return .none; } }
+    return .some(f);
+}
+
+/// No two passes write to one place.
+fn is_apart(f: &Filling, bytes: u64) -> bool {
+    let mut done: [MOST_PLACES]bool = [false; MOST_PLACES];
+    let mut size = bytes;
+    for _ in 0 ..< f.count {
+        let mut least: usize = MOST_PLACES;
+        for k in 0 ..< f.count {
+            if done[k] { continue; }
+            if least == MOST_PLACES || f.by[k] < f.by[least] { least = k; }
+        }
+        if least >= MOST_PLACES || f.by[least] < size { return false; }
+        done[least] = true;
+        size = f.by[least] *| f.counts[least];
+        if size > 1 << 28 { return false; }
+    }
+    return true;
+}
+
+/// `n` is computed of the parameters of the filling and of what stays the same in it.
+fn is_told(g: &Nodes, c: &Copier, f: &Filling, n: Id, steps: usize in 0 ..= DEEPEST) -> bool decreases steps {
+    if n == 0 || !c.differs(n) { return true; }
+    for k in 0 ..< f.count { if f.places[k] == n { return true; } }
+    let node = g.node(n);
+    if steps == 0 || node.op.has_effect() || node.op.is_param() { return false; }
+    for x in &node.a { if !is_told(g, c, f, *x, steps - 1) { return false; } }
+    return true;
+}
+
+/// Adds all loads of the region to `agains`, if every one of them may ask the source: false where one may not.
+fn replace(g: &Graph, s: &Skeleton, c: &mut Copier, f: &Filling, region: u32, agains: &mut List[Again]) -> bool else Trouble
+    requires s.fits(g)
+    uses allocate
+{
+    let before = agains.len;
+    let mut all = true;
+    for i in 0 ..< s.flow.reached {
+        let b = s.flow.nth(i);
+        for n in g.effects_of(b) {
+            if !all || g.nodes.at(*n).op != .load(space: .private, region) { continue; }
+            if let .some(a) = again(g, s, c, f, *n, b)? { agains.append(&[a])?; } else { all = false; }
+        }
+    }
+    if !all { agains.truncate(before.min(agains.len)); }
+    return all;
+}
+
+/// What the load `n` in the block `b` asks the source for.
+fn again(g: &Graph, s: &Skeleton, c: &mut Copier, f: &Filling, n: Id, b: u32) -> optional[Again] else Trouble
+    requires s.fits(g) && n < g.nodes.len && b < g.count
+    uses allocate
+{
+    if f.head as usize >= g.count || s.holds(f.head, b) || !s.is_above(g, f.head, b)? { return .none; }
+    let node = *g.nodes.at(n);
+    if node.a[0] as usize >= g.nodes.len || f.source as usize >= g.nodes.len || node.ty != g.nodes.at(f.source).ty { return .none; }
+    let .some(sum) = sums.apart(&g.nodes, node.a[0], short: true) else return .none;
+    if sum.count != f.sum.count || sum.more != f.sum.more { return .none; }
+    let mut a = Again(load: n, source: f.source, places: f.places, values: [0; MOST_PLACES], count: f.count);
+    for i in 0 ..< sum.count {
+        let t = sum.terms[i];
+        let mut found = false;
+        for k in 0 ..< f.count {
+            if f.by[k] != t.by || t.node as usize >= g.nodes.len || a.values[k] != 0 || g.nodes.fact(t.node).greatest >= f.counts[k] { continue; }
+            a.values[k] = t.node;
+            found = true;
+            break;
+        }
+        if found { continue; }
+        // The rest is the place of the copy itself.
+        for k in 0 ..< f.sum.count { if f.sum.terms[k] == t && is_frame(g.nodes.node(t.node).op) { found = true; } }
+        if !found { return .none; }
+    }
+    for k in 0 ..< f.count { if a.values[k] == 0 { return .none; } }
+    if !pays(g, s, c, f, &a, b)? { return .none; }
+    return .some(a);
+}
+
+fn is_frame(op: Op) -> bool {
+    return match op {
+        .frame(_) => true;
+        _ => false;
+    }
+}
+
+/// Whether the source is asked no more often than for the copy: each loop around the load reads other places in every
+/// pass, or so few of the same ones that they stay in registers.
+fn pays(g: &Graph, s: &Skeleton, c: &mut Copier, f: &Filling, a: &Again, b: u32) -> bool else Trouble
+    requires s.fits(g) && b < g.count
+    uses allocate
+{
+    let mut asked: u64 = 1;
+    // A counter begins anew in every pass of the loops around its own.
+    let mut settled: [MOST_PLACES]bool = [false; MOST_PLACES];
+    let mut head = s.head_of(b);
+    loop bounded g.count + 1 {
+        if head as usize >= g.count || s.holds(head, f.head) { break; }
+        if !c.takes(g, s, head)? { return false; }
+        let mut varies = false;
+        for k in 0 ..< a.count { if !settled[k] && c.differs(a.values[k]) { varies = true; } }
+        if varies {
+            let .some(count) = c.counts(g, s)? else return false;
+            let counter = g.params_of(head).get(count.param as usize) else fail .malformed;
+            for k in 0 ..< a.count { if a.values[k] == *counter { settled[k] = true; } }
+            asked = asked *| count.visits as u64;
+        } else if asked > MOST_HELD { return false; }
+        head = s.outer_of(head);
+    } else fail .unsettled;
+    let mut copied: u64 = 1;
+    for k in 0 ..< f.count { copied = copied *| f.counts[k]; }
+    return asked <= copied;
+}

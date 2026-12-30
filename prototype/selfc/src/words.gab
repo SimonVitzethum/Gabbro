@@ -1,0 +1,234 @@
+// Operations and types as words, as the compiler in Rust writes them (`gab/back/src/text.rs`).
+
+use gir.Change, gir.Exact, gir.Formula, gir.Lane, gir.Op, gir.Rounding, gir.Space, gir.Type;
+use std.list.List, std.text;
+
+pub fn type_of(word: &[]u8) -> Type else Malformed {
+    return match word {
+        "i1" => .bit;
+        "i8" => .byte;
+        "i16" => .half;
+        "i32" => .word;
+        "i64" => .long;
+        "f16" => .float16;
+        "f32" => .float32;
+        "f64" => .float64;
+        "none" => .nothing;
+        _ => fail Malformed();
+    }
+}
+
+pub fn word_of(ty: Type) -> &[]u8 {
+    return match ty {
+        .bit => "i1";
+        .byte => "i8";
+        .half => "i16";
+        .word => "i32";
+        .long => "i64";
+        .float16 => "f16";
+        .float32 => "f32";
+        .float64 => "f64";
+        .nothing => "none";
+    }
+}
+
+fn exact(k: u64) -> Exact else Malformed { return match k { 0 => .wraps; 1 => .unsigned; 2 => .signed; _ => fail Malformed(); } }
+fn rounding(k: u64) -> Rounding else Malformed {
+    return match k { 0 => .nearest; 1 => .down; 2 => .up; 3 => .toward_zero; _ => fail Malformed(); }
+}
+fn space(k: u64) -> Space else Malformed { return match k { 0 => .global; 1 => .shared; 2 => .private; _ => fail Malformed(); } }
+fn formula(k: u64) -> Formula else Malformed {
+    return match k {
+        0 => .reciprocal;
+        1 => .reciprocal_sqrt;
+        2 => .sin;
+        3 => .cos;
+        4 => .exp2;
+        5 => .log2;
+        _ => fail Malformed();
+    }
+}
+fn lane(k: u64) -> Lane else Malformed {
+    return match k {
+        0 => .place;
+        1 => .group;
+        2 => .group_size;
+        3 => .groups;
+        4 => .in_subgroup;
+        5 => .subgroup;
+        6 => .lower;
+        _ => fail Malformed();
+    }
+}
+fn change(k: u64) -> Change else Malformed {
+    return match k {
+        0 => .add;
+        1 => .min;
+        2 => .max;
+        3 => .signed_min;
+        4 => .signed_max;
+        5 => .and;
+        6 => .or;
+        7 => .xor;
+        8 => .exchange;
+        _ => fail Malformed();
+    }
+}
+
+fn small(k: u64) -> u32 else Malformed {
+    if k >= 1 << 32 { fail Malformed(); }
+    return k as u32;
+}
+
+/// The operation that `word` names, `name:p:q`. A parameter belongs to `block`.
+pub fn op_of(word: &[]u8, block: u32) -> Op else Malformed {
+    let (first: name, rest: numbers) = text.field(word, separator: ':');
+    let (first: one, rest: two) = text.field(numbers, separator: ':');
+    let p: u64 = if one.len == 0 { 0 } else { text.read_integer::[u64](one)? }
+    let q: u64 = if two.len == 0 { 0 } else { text.read_integer::[u64](two)? }
+    let r = rounding(p & 3)?;
+    return match name {
+        "const" => .constant(p);
+        "param" => .param(block, place: small(p)?);
+        "add" => .add(exact(p)?);
+        "sub" => .sub(exact(p)?);
+        "mul" => .mul(exact(p)?);
+        "mulhi" => .mul_high(signed: p != 0);
+        "div" => .div(signed: p != 0);
+        "rem" => .rem(signed: p != 0);
+        "and" => .and;
+        "or" => .or;
+        "xor" => .xor;
+        "shl" => .shl;
+        "shr" => .shr(signed: p != 0);
+        "min" => .min(signed: p != 0);
+        "max" => .max(signed: p != 0);
+        "eq" => .equal;
+        "lt" => .less(signed: p != 0);
+        "sel" => .choose;
+        "zext" => .widen;
+        "sext" => .widen_signed;
+        "trunc" => .narrow;
+        "popc" => .count_ones;
+        "clz" => .leading_zeros;
+        "brev" => .reverse_bits;
+        "bswap" => .reverse_bytes;
+        "fadd" => .f_add(r);
+        "fmul" => .f_mul(r);
+        "fdiv" => .f_div(r);
+        "fma" => .f_fma(r);
+        "fsqrt" => .f_sqrt(r);
+        "fneg" => .f_neg;
+        "fabs" => .f_abs;
+        "fmin" => .f_min;
+        "fmax" => .f_max;
+        "feq" => .f_equal;
+        "flt" => .f_less;
+        "fle" => .f_less_equal;
+        "fcvt" => .f_convert(r);
+        "f2i" => .to_integer(signed: p != 0, rounding: rounding(q)?);
+        "i2f" => .to_float(signed: p != 0, rounding: rounding(q)?);
+        "frnd" => .f_round(r);
+        "bits" => .bits;
+        "approx" => .approx(formula(p)?);
+        "sreg" => .lane(number: lane(p)?, axis: small(q)?);
+        "arg" => .argument(small(p)?);
+        "sym" => .object(small(p)?);
+        "frame" => .frame(small(p)?);
+        "pack" => .pack;
+        "within" => .within(low: p, high: q);
+        "load" => .load(space: space(p)?, region: small(q)?);
+        "loadif" => .load_where(space: space(p)?, region: small(q)?);
+        "member" => .member(small(p)?);
+        "loadrow" => .load_row(space: space(p)?, region: small(q)?);
+        "storerow" => .store_row(space: space(p)?, region: small(q)?);
+        "gathered" => .gathered(change(p)?);
+        "store" => .store(space: space(p)?, region: small(q)?);
+        "aload" => .atomic_load(space(p)?);
+        "astore" => .atomic_store(space(p)?);
+        "atom" => .atomic(space: space(p)?, change: change(q)?);
+        "cas" => .compare_exchange(space(p)?);
+        "meet" => .meet(subgroup: p != 0);
+        "fence" => .fence(system: p != 0);
+        "ballot" => .ballot;
+        "shuffle" => .shuffle;
+        "same" => .same;
+        "trap" => .trap;
+        _ => fail Malformed();
+    }
+}
+
+fn digit(b: bool) -> u32 { return select(b, 1, 0); }
+
+/// Writes the word of `op`.
+pub fn write_op(o: &mut List[u8], op: Op) else OutOfMemory uses allocate {
+    match op {
+        .none => o.append("none")?;
+        .constant(v) => text.append(o, "const:{v}")?;
+        .param(block: _, place) => text.append(o, "param:{place}")?;
+        .add(x) => text.append(o, "add:{x as u8}")?;
+        .sub(x) => text.append(o, "sub:{x as u8}")?;
+        .mul(x) => text.append(o, "mul:{x as u8}")?;
+        .mul_high(signed) => text.append(o, "mulhi:{digit(signed)}")?;
+        .div(signed) => text.append(o, "div:{digit(signed)}")?;
+        .rem(signed) => text.append(o, "rem:{digit(signed)}")?;
+        .and => o.append("and")?;
+        .or => o.append("or")?;
+        .xor => o.append("xor")?;
+        .shl => o.append("shl")?;
+        .shr(signed) => text.append(o, "shr:{digit(signed)}")?;
+        .min(signed) => text.append(o, "min:{digit(signed)}")?;
+        .max(signed) => text.append(o, "max:{digit(signed)}")?;
+        .equal => o.append("eq")?;
+        .less(signed) => text.append(o, "lt:{digit(signed)}")?;
+        .choose => o.append("sel")?;
+        .widen => o.append("zext")?;
+        .widen_signed => o.append("sext")?;
+        .narrow => o.append("trunc")?;
+        .count_ones => o.append("popc")?;
+        .leading_zeros => o.append("clz")?;
+        .reverse_bits => o.append("brev")?;
+        .reverse_bytes => o.append("bswap")?;
+        .f_add(r) => text.append(o, "fadd:{r as u8}")?;
+        .f_mul(r) => text.append(o, "fmul:{r as u8}")?;
+        .f_div(r) => text.append(o, "fdiv:{r as u8}")?;
+        .f_fma(r) => text.append(o, "fma:{r as u8}")?;
+        .f_sqrt(r) => text.append(o, "fsqrt:{r as u8}")?;
+        .f_neg => o.append("fneg")?;
+        .f_abs => o.append("fabs")?;
+        .f_min => o.append("fmin")?;
+        .f_max => o.append("fmax")?;
+        .f_equal => o.append("feq")?;
+        .f_less => o.append("flt")?;
+        .f_less_equal => o.append("fle")?;
+        .f_convert(r) => text.append(o, "fcvt:{r as u8}")?;
+        .to_integer(signed, rounding: r) => text.append(o, "f2i:{digit(signed)}:{r as u8}")?;
+        .to_float(signed, rounding: r) => text.append(o, "i2f:{digit(signed)}:{r as u8}")?;
+        .f_round(r) => text.append(o, "frnd:{r as u8}")?;
+        .bits => o.append("bits")?;
+        .approx(f) => text.append(o, "approx:{f as u8}")?;
+        .lane(number, axis) => text.append(o, "sreg:{number as u8}:{axis}")?;
+        .argument(k) => text.append(o, "arg:{k}")?;
+        .object(k) => text.append(o, "sym:{k}")?;
+        .frame(k) => text.append(o, "frame:{k}")?;
+        .pack => o.append("pack")?;
+        .within(low, high) => text.append(o, "within:{low}:{high}")?;
+        .load(space: s, region) => text.append(o, "load:{s as u8}:{region}")?;
+        .load_where(space: s, region) => text.append(o, "loadif:{s as u8}:{region}")?;
+        .member(k) => text.append(o, "member:{k}")?;
+        .load_row(space: s, region) => text.append(o, "loadrow:{s as u8}:{region}")?;
+        .store_row(space: s, region) => text.append(o, "storerow:{s as u8}:{region}")?;
+        .gathered(k) => text.append(o, "gathered:{k as u8}")?;
+        .store(space: s, region) => text.append(o, "store:{s as u8}:{region}")?;
+        .atomic_load(s) => text.append(o, "aload:{s as u8}")?;
+        .atomic_store(s) => text.append(o, "astore:{s as u8}")?;
+        .atomic(space: s, change: c) => text.append(o, "atom:{s as u8}:{c as u8}")?;
+        .compare_exchange(s) => text.append(o, "cas:{s as u8}")?;
+        .meet(subgroup) => text.append(o, "meet:{digit(subgroup)}")?;
+        .fence(system) => text.append(o, "fence:{digit(system)}")?;
+        .ballot => o.append("ballot")?;
+        .shuffle => o.append("shuffle")?;
+        .same => o.append("same")?;
+        .trap => o.append("trap")?;
+    }
+}

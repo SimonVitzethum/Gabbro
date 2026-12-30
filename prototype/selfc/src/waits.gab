@@ -1,0 +1,405 @@
+// When each instruction may start. Most of them take a fixed time, and the next one that reads what they write is
+// delayed; the others raise one of six signals when they are done, and those that depend on them wait for it. The
+// times are measured: what the assembler of the card leaves between any two ways to run an instruction.
+
+use code, code.Code, code.Instruction, code.Program, gir.Trouble;
+use std.list.List;
+
+/// What stands in an instruction for the machine that starts it. A signal is 0 to 5, or 7 for none; `wait` has a bit
+/// for each signal that must have come.
+pub record Control { pub delay: u8; pub written: u8; pub read: u8; pub wait: u8; }
+
+/// The registers and then the predicates, both counted from 1, and all registers that the lanes share.
+const PLACES: usize = 265;
+const BITS_AT: usize = 256;
+const SHARED: usize = 264;
+
+/// How an instruction is run: by this the times differ, both of what it writes and of what it reads.
+/// `pair` are sums of 64 bits and choices, `order` comparisons of 64 bits; `far` reads what a unit elsewhere needs.
+pub union Way { plain; product; wide; bits; pair; order; far; half; }
+
+pub fn Way.number(self: Way) -> u32
+    ensures result < 8
+{
+    return match self {
+        .plain => 0;
+        .product => 1;
+        .wide => 2;
+        .bits => 3;
+        .pair => 4;
+        .order => 5;
+        .far => 6;
+        .half => 7;
+    }
+}
+
+pub fn way_of(c: Code) -> Way {
+    return match c {
+        .multiply_add | .f_add(_) | .f_mul(_) | .f_fma(_) | .multiply_high(_) => .product;
+        .multiply_wide(_) => .wide;
+        .shift(right: _, high: _, kind: _) | .logic(_) | .float_to_half(_) => .bits;
+        .compare(test: _, signed: _, wide) | .extreme(signed: _, wide) => if wide { .order } else { .plain }
+        .add(wide) => if wide { .pair } else { .plain }
+        .half_to_float(_) => .half;
+        .move | .choose | .flags(_) | .f_extreme | .f_compare(test: _, or_unordered: _) => .plain;
+        _ => .far;
+    }
+}
+
+/// Whether it takes a time that nobody knows before.
+fn takes_long(c: Code) -> bool {
+    return match c {
+        .jump | .open | .join | .leave | .exit | .trap | .meet_subgroup | .fence(_) | .fence_errors | .forget | .meet => false;
+        .vote | .nothing => false;
+        _ => way_of(c) == .far;
+    }
+}
+
+/// The time until word `w` of what is written can be read: four bits for each way of the reader, the first way last.
+/// The times are those that the maker's own compiler leaves for this machine, the least of each pair over some
+/// thousand kernels made at random.
+fn time_of_word(c: Code, w: u32) -> u32 {
+    let slow = match c { .float_to_half(_) => true; _ => false; }
+    if slow { return 0x5888_8888; }
+    return match way_of(c) {
+        .half => 0x5566_5555;
+        .product => 0x5555_5445;
+        .wide => if w == 0 { 0x5555_3443 } else { 0x5555_5455 }
+        .bits => 0x5555_4555;
+        .pair => 0x6664_5666;
+        .order => 0x6646_5666;
+        _ => 0x5555_5555;
+    }
+}
+
+/// The same for a predicate. A guard is read as early as what goes to a unit elsewhere.
+fn time_of_bit(c: Code) -> u32 {
+    if c == .vote { return 0xDDDD_DDDD; }
+    return if way_of(c) == .order { 0xEE66_6666 } else { 0xDD66_6555 }
+}
+
+const AS_GUARD: u32 = 7;
+
+/// The larger of each of the eight numbers of four bits.
+fn latest(one: u32, two: u32) -> u32 {
+    let mut all: u32 = 0;
+    for k in 0 ..< 8 as u32 { all = all | (((one >> (4 * k)) & 15).max((two >> (4 * k)) & 15) <<% (4 * k)); }
+    return all;
+}
+
+/// Each of the eight numbers is less by `by`, and at least 0.
+fn earlier(one: u32, by: u32) -> u32 {
+    if by >= 15 || one == 0 { return 0; }
+    let mut all: u32 = 0;
+    for k in 0 ..< 8 as u32 { all = all | ((((one >> (4 * k)) & 15) -| by) <<% (4 * k)); }
+    return all;
+}
+
+/// What is not yet done with a register: when it can be read, which signals say that it is written, and which that it
+/// has been read.
+record Busy { time: u32; written: u8; read: u8; }
+
+const IDLE: Busy = Busy(time: 0, written: 0, read: 0);
+
+/// From when on something can be, and the signals that must have come.
+record Start { time: u32; wait: u8; }
+
+fn both(one: Start, two: Start) -> Start { return Start(time: one.time.max(two.time), wait: one.wait | two.wait); }
+
+record Clock {
+    busy: [265]Busy;
+    /// When it was so.
+    since: [265]u32;
+    now: u32;
+    /// The signals that may still come, and when each was last given.
+    pending: u8;
+    given: [6]u32;
+    /// The signals of the last instruction.
+    fresh: u8;
+}
+
+pub record Waits {
+    /// For each part the places, and for each one more the signals that are pending.
+    begins: List[Busy];
+    known: List[bool];
+    pub controls: List[Control];
+}
+
+pub fn Waits.create() -> Waits else OutOfMemory uses allocate {
+    let begins = List.create::[Busy](4096)?;
+    defer else begins.free();
+    let known = List.create::[bool](64)?;
+    defer else known.free();
+    let controls = List.create::[Control](1024)?;
+    return Waits(begins, known, controls);
+}
+
+@ends pub fn Waits.free(self: Waits) {
+    self.begins.free();
+    self.known.free();
+    self.controls.free();
+}
+
+fn Clock.begin(self: &mut Clock, places: &[]Busy) {
+    self.now = 0;
+    self.pending = 0;
+    self.fresh = 0;
+    self.given = [0; 6];
+    self.since = [0; 265];
+    for k in 0 ..< 265 { self.busy[k] = if k < places.len { places[k] } else { IDLE } }
+    if places.len > 265 { self.pending = places[265].written; }
+}
+
+/// The time from which on `place` can be read in the way `way`, and the signals that it waits for.
+fn Clock.reads(self: &Clock, place: u32, way: u32) -> Start {
+    if place == 0 || place >= PLACES as u32 || way >= 8 { return Start(time: 0, wait: 0); }
+    let b = self.busy[place];
+    let time = (b.time >> (4 * way)) & 15;
+    let from_then: u32 = if time == 0 { 0 } else { self.since[place] +| time }
+    return Start(time: from_then, wait: b.written);
+}
+
+/// The same for the way in which it is written.
+fn Clock.writes(self: &Clock, place: u32) -> Start {
+    if place == 0 || place >= PLACES as u32 { return Start(time: 0, wait: 0); }
+    let b = self.busy[place];
+    let from_then: u32 = if b.time == 0 { 0 } else { self.since[place] +| (b.time & 15) }
+    return Start(time: from_then, wait: b.written | b.read);
+}
+
+/// The signals `wait` have come.
+fn Clock.hear(self: &mut Clock, wait: u8) {
+    if wait == 0 { return; }
+    let rest = wait ^ 0xFF;
+    self.pending = self.pending & rest;
+    for b in &mut self.busy {
+        b.written = b.written & rest;
+        b.read = b.read & rest;
+    }
+}
+
+/// A signal that is free, or the one that was given first.
+fn Clock.signal(self: &mut Clock) -> u8
+    ensures result < 6
+{
+    let mut best: u8 = 0;
+    for k in 0 ..< 6 as u8 {
+        if (self.pending >> k) & 1 == 0 { best = k; break; }
+        if self.given[k] < self.given[best] { best = k; }
+    }
+    self.pending = self.pending | (1 << best);
+    self.fresh = self.fresh | (1 << best);
+    self.given[best] = self.now;
+    return best;
+}
+
+/// How the places stand `later` from now, joined to what the part `k` begins with. The result is whether it changed.
+fn Clock.hand(self: &Clock, room: &mut Waits, k: u32, later: u32) -> bool {
+    let at = k as usize * 266;
+    if k as usize >= room.known.len || at + 266 > room.begins.len { return false; }
+    let mut more = !room.known.items()[k];
+    room.known.items_mut()[k] = true;
+    if self.join(&mut room.begins.items_mut()[at ..< at + 266], later) { more = true; }
+    return more;
+}
+
+fn Clock.join(self: &Clock, line: &mut []Busy, later: u32) -> bool {
+    if line.len < 266 { return false; }
+    let mut more = false;
+    for j in 0 ..< 265 {
+        let b = self.busy[j];
+        let was = line[j];
+        let time = latest(was.time, earlier(b.time, self.now +| later -| self.since[j]));
+        let next = Busy(time, written: was.written | b.written, read: was.read | b.read);
+        if next != was { line[j] = next; more = true; }
+    }
+    let signals = line[265].written | self.pending;
+    if signals != line[265].written { line[265].written = signals; more = true; }
+    return more;
+}
+
+/// `into` becomes `p`, with instructions that do nothing where a wait needs them, and each has its control in `room`.
+pub fn find(p: &Program, room: &mut Waits, into: &mut Program) else Trouble uses allocate {
+    into.clear();
+    into.shared = p.shared;
+    into.frame = p.frame;
+    room.begins.clear();
+    room.known.clear();
+    room.controls.clear();
+    let parts = p.parts.len;
+    for k in 0 ..< parts {
+        room.begins.append(&[IDLE; 266])?;
+        room.known.append(&[k == 0])?;
+    }
+    loop bounded 1000 {
+        let mut more = false;
+        for k in 0 ..< parts {
+            if k >= room.known.len || !room.known.items()[k] { continue; }
+            if pass(p, k as u32, room, into, writes: false)? { more = true; }
+        }
+        if !more { break; }
+    } else fail .unsettled;
+    for k in 0 ..< parts {
+        let _ = pass(p, k as u32, room, into, writes: true)?;
+        let _ = into.close()?;
+    }
+}
+
+/// Goes through the part `k` and hands on what it ends with. The result is whether another part begins otherwise now.
+fn pass(p: &Program, k: u32, room: &mut Waits, into: &mut Program, writes: bool) -> bool else Trouble uses allocate {
+    let at = k as usize * 266;
+    if k as usize >= p.parts.len || at + 266 > room.begins.len { fail .broken(80); }
+    let mut clock = Clock(busy: [IDLE; 265], since: [0; 265], now: 0, pending: 0, given: [0; 6], fresh: 0);
+    clock.begin(&room.begins.items()[at ..< at + 266]);
+    let part = p.parts.items()[k];
+    let mut more = false;
+    let mut first = true;
+    let mut falls = true;
+    for i in &p.all.items()[part.begins ..< part.ends] {
+        let start = start_of(&clock, i, first);
+        if start.time > clock.now && writes { delay(room, into, start.time - clock.now, first)?; }
+        first = false;
+        clock.now = clock.now.max(start.time);
+        clock.hear(start.wait);
+        clock.fresh = 0;
+        let signal = run(&mut clock, i);
+        let writes_any = i.to != 0 || i.to_flag != 0 || writes_shared(i.code);
+        let written: u8 = if writes_any { signal } else { 7 }
+        let read: u8 = if writes_any { 7 } else { signal }
+        if writes {
+            room.controls.append(&[Control(delay: 1, written, read, wait: start.wait)])?;
+            into.put(i.copy())?;
+        }
+        if i.target != code.NOWHERE && i.code == .jump { if clock.hand(room, i.target, 1) { more = true; } }
+        let ends_here = i.code == .exit || (i.code == .jump && i.guard == code.TRUE);
+        if ends_here { falls = false; }
+        let least = rest_after(i.code);
+        if writes && least > 1 { delay(room, into, least - 1, first: false)?; }
+        clock.now = clock.now +| least;
+    }
+    if falls && clock.fresh != 0 {
+        if writes { delay(room, into, 1, first: false)?; }
+        clock.now = clock.now +| 1;
+    }
+    if falls && k + 1 < p.parts.len as u32 { if clock.hand(room, k + 1, 0) { more = true; } }
+    return more;
+}
+
+/// How long the next instruction must stay away from one like this.
+fn rest_after(c: Code) -> u32 {
+    return match c {
+        .meet | .fence(_) | .fence_errors => 6;
+        .forget => 11;
+        _ => 1;
+    }
+}
+
+/// When `i` can start, and the signals that it waits for.
+fn start_of(clock: &Clock, i: &Instruction, first: bool) -> Start {
+    let mut start = Start(time: clock.now, wait: 0);
+    let way = way_of(i.code).number();
+    for o in &i.a {
+        if let .value(value, word: _, count) = o.source {
+            for w in 0 ..< count as u32 {
+                start = both(start, clock.reads(value +| w, way));
+            }
+        }
+    }
+    for f in &i.flags {
+        if f.value == 0 { continue; }
+        // A vote reads its predicate as early as a guard is read.
+        let its: u32 = if i.code == .vote { AS_GUARD } else { way }
+        start = both(start, clock.reads(f.value +| BITS_AT as u32, its));
+    }
+    if i.guard.value != 0 {
+        start = both(start, clock.reads(i.guard.value +| BITS_AT as u32, AS_GUARD));
+    }
+    if i.code.is_global() || reads_shared(i) { start.wait = start.wait | clock.busy[SHARED].written; }
+    for w in 0 ..< i.count as u32 {
+        if i.to == 0 { break; }
+        start = both(start, clock.writes(i.to +| w));
+    }
+    if i.to_flag != 0 {
+        start = both(start, clock.writes(i.to_flag +| BITS_AT as u32));
+    }
+    if waits_for_all(i.code) { start.wait = clock.pending; }
+    // A signal needs one more step until somebody can wait for it.
+    if !first && start.wait & clock.fresh != 0 { start.time = start.time.max(clock.now +| 1); }
+    return start;
+}
+
+fn reads_shared(i: &Instruction) -> bool {
+    for o in &i.a { if let .uniform(_) = o.source { return true; } }
+    return false;
+}
+
+fn writes_shared(c: Code) -> bool {
+    return match c {
+        .describe | .gather(_) => true;
+        _ => false;
+    }
+}
+
+fn waits_for_all(c: Code) -> bool {
+    return match c {
+        .meet | .meet_subgroup | .fence(_) | .fence_errors | .forget => true;
+        _ => false;
+    }
+}
+
+/// Notes what `i` does from now on; the result is the signal that it gives, or 7.
+fn run(clock: &mut Clock, i: &Instruction) -> u8 {
+    let long = takes_long(i.code);
+    let mut signal: u8 = 7;
+    if long {
+        // One signal tells of all registers that are shared.
+        let before = clock.busy[SHARED].written;
+        signal = if writes_shared(i.code) && before != 0 { bits.trailing_zeros(before) as u8 } else { clock.signal() }
+    }
+    let mask: u8 = if signal < 6 { 1 << signal } else { 0 }
+    clock.fresh = clock.fresh | mask;
+    if long {
+        for o in &i.a {
+            if let .value(value, word: _, count) = o.source {
+                for w in 0 ..< count as u32 {
+                    let r = value +| w;
+                    if r < 256 { clock.busy[r].read = clock.busy[r].read | mask; }
+                }
+            }
+        }
+    }
+    for w in 0 ..< i.count as u32 {
+        let r = i.to +| w;
+        if i.to == 0 || r >= 256 { break; }
+        let time: u32 = if long { 0 } else { time_of_word(i.code, w) }
+        clock.busy[r] = Busy(time, written: mask, read: 0);
+        clock.since[r] = clock.now;
+    }
+    if i.to_flag != 0 && i.to_flag < 8 {
+        let r = i.to_flag + BITS_AT as u32;
+        let until: u32 = if long { 0 } else { time_of_bit(i.code) }
+        clock.busy[r] = Busy(time: until, written: mask, read: 0);
+        clock.since[r] = clock.now;
+    }
+    if writes_shared(i.code) { clock.busy[SHARED].written = clock.busy[SHARED].written | mask; }
+    return signal;
+}
+
+/// The next instruction starts `by` after the last one, or, at the beginning of a part, `by` later than it could.
+fn delay(room: &mut Waits, into: &mut Program, by: u32, first: bool) else Trouble uses allocate {
+    let mut rest = by;
+    if !first && room.controls.len > 0 {
+        let count = room.controls.len;
+        let last = &mut room.controls.items_mut()[count - 1];
+        let now = rest.min(15 -| last.delay as u32);
+        last.delay = (last.delay as u32 + now).min(15) as u8;
+        rest -= now;
+    }
+    loop bounded 16 {
+        if rest == 0 { break; }
+        let now = rest.min(15);
+        into.put(code.alone(.nothing))?;
+        room.controls.append(&[Control(delay: now as u8, written: 7, read: 7, wait: 0)])?;
+        rest -= now;
+    } else fail .broken(81);
+}

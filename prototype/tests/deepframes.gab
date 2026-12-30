@@ -1,0 +1,35 @@
+// The frames of the binary are larger than the ones that are counted from the text, because functions are written out
+// in their callers. A recursion takes that much more in each round, and its stack has to hold it.
+declare app: domain(memory: 64 * MiB);
+
+use std.files;
+
+/// Its only call is in `deep`, so its array stands in the frame of that one.
+fn mix(b: &mut [40]u32, a: &[40]u32, k: u32) {
+    let mut own: [400]u32 = [k; 400];
+    own[(a[0] % 400) as usize] = a[1];
+    b[0] = own[(a[2] % 400) as usize] +% 1;
+}
+
+fn sum(a: &[40]u32) -> u32 {
+    let mut s: u32 = 0;
+    for x in a { s = s +% *x; }
+    return s;
+}
+
+fn deep(n: u32, a: &[40]u32) -> u32
+    requires n <= 400
+    decreases n
+{
+    if n == 0 { return sum(a); }
+    let mut b: [40]u32 = [0; 40];
+    mix(&mut b, a, k: n);
+    let below = deep(n - 1, &b);
+    return below +% sum(&b);
+}
+
+fn main() -> u8 on start {
+    let x = deep(400, &[1; 40]);
+    files.print("{x}\n") else return 1;
+    return 0;
+}

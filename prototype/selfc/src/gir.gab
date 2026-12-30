@@ -1,0 +1,708 @@
+// The graph of a function (GIR). A skeleton of blocks holds what has an effect; whatever merely computes is a node
+// without a place, shared by all that ask for the same value. A node is a number; its operands have smaller ones, and
+// node 0 is none.
+
+use std.list.List;
+
+pub type Id = u32;
+
+/// What a pass can end with but a graph.
+pub union Trouble {
+    memory(OutOfMemory);
+    /// The graph breaks a rule of its own.
+    malformed;
+    /// A pass behind the graph met what it has no rule for; the number names the place in its text.
+    broken(u32);
+    /// A loop that has an end for every graph took more passes than one can need.
+    unsettled;
+}
+
+/// A number for a message.
+pub fn Trouble.number(self: Trouble) -> u32 {
+    return match self {
+        .broken(n) => n;
+        .malformed => 1001;
+        .unsettled => 1002;
+        .memory(_) => 1003;
+    }
+}
+
+pub union Type { bit; byte; half; word; long; float16; float32; float64; nothing; }
+
+/// At least 1, also for the type without a value, so that a shift by what is missing to 64 stays one.
+pub fn Type.bits(self: Type) -> u32 ensures result >= 1 && result <= 64 {
+    return match self {
+        .bit | .nothing => 1;
+        .byte => 8;
+        .half | .float16 => 16;
+        .word | .float32 => 32;
+        .long | .float64 => 64;
+    }
+}
+
+pub fn Type.floats(self: Type) -> bool {
+    return match self {
+        .float16 | .float32 | .float64 => true;
+        _ => false;
+    }
+}
+
+/// The largest number of the type, read without a sign.
+pub fn Type.most(self: Type) -> u64 {
+    return match self {
+        .bit => 1;
+        .byte => 0xFF;
+        .half | .float16 => 0xFFFF;
+        .word | .float32 => 0xFFFF_FFFF;
+        .long | .float64 => 0xFFFF_FFFF_FFFF_FFFF;
+        .nothing => 0;
+    }
+}
+
+/// What the checker showed of an operation: it never leaves its type, read with or without a sign.
+pub union Exact { wraps; unsigned; signed; }
+pub union Rounding { nearest; down; up; toward_zero; }
+pub union Space { global; shared; private; }
+pub union Formula { reciprocal; reciprocal_sqrt; sin; cos; exp2; log2; }
+/// Numbers of the lane that the machine knows; those with three axes come with the axis.
+pub union Lane { place; group; group_size; groups; in_subgroup; subgroup; lower; }
+pub union Change { add; min; max; signed_min; signed_max; and; or; xor; exchange; }
+
+pub union Op {
+    none;
+    constant(u64);
+    param(block: u32, place: u32);
+    add(Exact);
+    sub(Exact);
+    mul(Exact);
+    mul_high(signed: bool);
+    div(signed: bool);
+    rem(signed: bool);
+    and;
+    or;
+    xor;
+    shl;
+    shr(signed: bool);
+    min(signed: bool);
+    max(signed: bool);
+    equal;
+    less(signed: bool);
+    choose;
+    widen;
+    widen_signed;
+    narrow;
+    count_ones;
+    leading_zeros;
+    reverse_bits;
+    f_add(Rounding);
+    f_mul(Rounding);
+    f_div(Rounding);
+    f_fma(Rounding);
+    f_sqrt(Rounding);
+    f_neg;
+    f_abs;
+    f_min;
+    f_max;
+    f_equal;
+    f_less;
+    f_less_equal;
+    f_convert(Rounding);
+    to_integer(signed: bool, rounding: Rounding);
+    to_float(signed: bool, rounding: Rounding);
+    f_round(Rounding);
+    bits;
+    approx(Formula);
+    lane(number: Lane, axis: u32);
+    /// Bytes of the arguments of the kernel from here on.
+    argument(u32);
+    /// The place of a static object.
+    object(u32);
+    /// A byte of the frame of the lane.
+    frame(u32);
+    /// The low and the high word become 64 bits.
+    pack;
+    /// The operand where it lies between the two numbers, and nothing otherwise: a fact that holds on a way.
+    within(low: u64, high: u64);
+    // From here on an effect, which has its place in a block.
+    load(space: Space, region: u32);
+    store(space: Space, region: u32);
+    atomic_load(Space);
+    atomic_store(Space);
+    atomic(space: Space, change: Change);
+    compare_exchange(Space);
+    /// All lanes of a group meet, or of a subgroup.
+    meet(subgroup: bool);
+    fence(system: bool);
+    ballot;
+    shuffle;
+    same;
+    trap;
+    /// Loads the first operand where the second holds, and is the third where it does not.
+    load_where(space: Space, region: u32);
+    /// The number of each of so many lanes that compute side by side. What hangs on it is one value for each lane.
+    member(u32);
+    /// The first operand is the address of the first lane, and the others follow it without gaps. The last operand is a
+    /// `member`.
+    load_row(space: Space, region: u32);
+    store_row(space: Space, region: u32);
+    /// All lanes of its operand in one. The other operand is a `member`.
+    gathered(Change);
+    /// The first byte becomes the last one.
+    reverse_bytes;
+}
+
+pub fn Op.has_effect(self: Op) -> bool {
+    return match self {
+        .load(_) | .store(_) | .atomic_load(_) | .atomic_store(_) | .atomic(_) | .compare_exchange(_) => true;
+        .meet(_) | .fence(_) | .ballot | .shuffle | .same | .trap | .load_where(_) | .load_row(_) | .store_row(_) => true;
+        _ => false;
+    }
+}
+
+/// An effect that is only there for its result.
+pub fn Op.is_idle(self: Op) -> bool {
+    return match self {
+        .load(_) | .load_where(_) | .load_row(_) => true;
+        _ => false;
+    }
+}
+
+pub fn Op.commutes(self: Op) -> bool {
+    return match self {
+        .add(_) | .mul(_) | .mul_high(_) | .and | .or | .xor | .min(_) | .max(_) | .equal => true;
+        .f_add(_) | .f_mul(_) | .f_fma(_) | .f_equal => true;
+        _ => false;
+    }
+}
+
+pub fn Op.is_param(self: Op) -> bool {
+    return match self {
+        .param(_) => true;
+        _ => false;
+    }
+}
+
+/// A number for the table of nodes: the same for the same operation.
+fn Op.mixed(self: Op) -> u64 {
+    return match self {
+        .none => 0;
+        .constant(v) => v *% 3 +% 1;
+        .param(block, place) => (block as u64) *% 5 +% (place as u64) +% 2;
+        .add(x) => 3 + x as u64;
+        .sub(x) => 6 + x as u64;
+        .mul(x) => 9 + x as u64;
+        .mul_high(signed) => if signed { 12 } else { 13 }
+        .div(signed) => if signed { 14 } else { 15 }
+        .rem(signed) => if signed { 16 } else { 17 }
+        .and => 18;
+        .or => 19;
+        .xor => 20;
+        .shl => 21;
+        .shr(signed) => if signed { 22 } else { 23 }
+        .min(signed) => if signed { 24 } else { 25 }
+        .max(signed) => if signed { 26 } else { 27 }
+        .equal => 28;
+        .less(signed) => if signed { 29 } else { 30 }
+        .choose => 31;
+        .widen => 32;
+        .widen_signed => 33;
+        .narrow => 34;
+        .count_ones => 35;
+        .leading_zeros => 36;
+        .reverse_bits => 37;
+        .f_add(r) => 38 + r as u64;
+        .f_mul(r) => 42 + r as u64;
+        .f_div(r) => 46 + r as u64;
+        .f_fma(r) => 50 + r as u64;
+        .f_sqrt(r) => 54 + r as u64;
+        .f_neg => 58;
+        .f_abs => 59;
+        .f_min => 60;
+        .f_max => 61;
+        .f_equal => 62;
+        .f_less => 63;
+        .f_less_equal => 64;
+        .f_convert(r) => 65 + r as u64;
+        .to_integer(signed, rounding) => 69 + select(signed, 0, 4) + rounding as u64;
+        .to_float(signed, rounding) => 77 + select(signed, 0, 4) + rounding as u64;
+        .f_round(r) => 85 + r as u64;
+        .bits => 89;
+        .approx(f) => 90 + f as u64;
+        .lane(number, axis) => (axis as u64) *% 7 +% (96 + number as u64);
+        .argument(k) => (k as u64) *% 9 +% 103;
+        .object(k) => (k as u64) *% 9 +% 104;
+        .frame(k) => (k as u64) *% 9 +% 105;
+        .pack => 106;
+        .within(low, high) => low *% 11 +% high *% 13 +% 107;
+        _ => 108;
+    }
+}
+
+pub record Node {
+    pub op: Op;
+    pub ty: Type;
+    pub a: [3]Id;
+}
+
+fn Node.mixed(self: &Node) -> u64 {
+    let x = (self.op.mixed() *% 0x9E37_79B9_7F4A_7C15) ^ ((self.a[0] as u64) *% 0xC2B2_AE3D_27D4_EB4F);
+    let y = ((((self.a[1] as u64) << 32) | self.a[2] as u64) *% 0x1656_67B1_9E37_79F9) ^ self.ty as u64;
+    let z = ((x ^ (x >> 29)) *% 0xBF58_476D_1CE4_E5B9) +% y;
+    return z ^ (z >> 32);
+}
+
+/// What is known of the value of a node, for every run and at every place: the least and the greatest value, read
+/// without a sign, how many of its low bits are surely zero, and whether it has a value whatever its operands are.
+/// `new` stands for `old` from now on.
+pub record Stand { pub old: Id; pub new: Id; }
+
+pub record Fact {
+    pub least: u64;
+    pub greatest: u64;
+    pub zeros: u32 in 0 ..= 64;
+    pub total: bool;
+}
+
+/// Nothing but the type.
+pub fn Fact.of(ty: Type) -> Fact { return Fact(least: 0, greatest: ty.most(), zeros: 0, total: true); }
+
+/// A node with its fact, side by side.
+record Entry { node: Node; fact: Fact; }
+
+/// Where an edge leads, and which part of the list of all arguments belongs to it.
+pub record Edge {
+    pub to: u32;
+    pub begins: u32;
+    pub ends: u32;
+    invariant begins <= ends;
+}
+
+/// `ways` tells how a block ends: 0 the function returns, 1 it goes on with the first edge, 2 with the first one where
+/// `condition` holds and with the second one otherwise.
+pub record Block {
+    params: u32;
+    params_end: u32;
+    effects: u32;
+    effects_end: u32;
+    pub ways: usize in 0 ..= 2;
+    pub condition: Id;
+    pub edges: [2]Edge;
+    /// It begins a loop that is not to be written out any further.
+    pub done: bool;
+}
+
+/// The nodes of a graph, and a table that finds one by what it computes.
+pub record Nodes {
+    entries: List[Entry];
+    table: own[[]Id];
+    /// The extents of a group of lanes.
+    pub group: [3]u32;
+    /// Whether the rules hold as well that only the faster graph asks for.
+    pub more: bool;
+    invariant entries.len > 0 && entries.len <= 1 << 30;
+    invariant table.len > 0 && table.len <= 1 << 32;
+    invariant forall i in 0 ..< entries.len: entries.items()[i].node.a[0] <= i;
+    invariant forall i in 0 ..< entries.len: entries.items()[i].node.a[1] <= i;
+    invariant forall i in 0 ..< entries.len: entries.items()[i].node.a[2] <= i;
+    invariant forall i in 0 ..< table.len: table[i] < entries.len;
+}
+
+/// Blocks, and three lists of which each block has a part: its parameters, its effects, the arguments of its edges.
+pub record Graph {
+    pub nodes: Nodes;
+    blocks: List[Block];
+    params: List[Id];
+    effects: List[Id];
+    given: List[Id];
+    invariant blocks.len <= 1 << 30 && params.len <= 1 << 30 && effects.len <= 1 << 30 && given.len <= 1 << 30;
+    invariant forall i in 0 ..< params.len: params.items()[i] < nodes.len;
+    invariant forall i in 0 ..< effects.len: effects.items()[i] < nodes.len;
+    invariant forall i in 0 ..< given.len: given.items()[i] < nodes.len;
+    invariant forall i in 0 ..< blocks.len: blocks.items()[i].params <= blocks.items()[i].params_end;
+    invariant forall i in 0 ..< blocks.len: blocks.items()[i].params_end <= params.len;
+    invariant forall i in 0 ..< blocks.len: blocks.items()[i].effects <= blocks.items()[i].effects_end;
+    invariant forall i in 0 ..< blocks.len: blocks.items()[i].effects_end <= effects.len;
+    invariant forall i in 0 ..< blocks.len: blocks.items()[i].condition < nodes.len;
+    invariant forall i in 0 ..< blocks.len: blocks.items()[i].edges[0].ends <= given.len;
+    invariant forall i in 0 ..< blocks.len: blocks.items()[i].edges[1].ends <= given.len;
+    invariant forall i in 0 ..< blocks.len: blocks.items()[i].ways > 0 ==> blocks.items()[i].edges[0].to < blocks.len;
+    invariant forall i in 0 ..< blocks.len: blocks.items()[i].ways > 1 ==> blocks.items()[i].edges[1].to < blocks.len;
+}
+
+const NO_NODE: Node = Node(op: .none, ty: .nothing, a: [0, 0, 0]);
+const NO_FACT: Fact = Fact(least: 0, greatest: 0, zeros: 0, total: true);
+const NO_ENTRY: Entry = Entry(node: NO_NODE, fact: NO_FACT);
+const NO_EDGE: Edge = Edge(to: 0, begins: 0, ends: 0);
+
+pub fn Nodes.create() -> Nodes else OutOfMemory
+    ensures result.len == 1
+    uses allocate
+{
+    let mut entries = List.create::[Entry](256)?;
+    defer else entries.free();
+    entries.append(&[NO_ENTRY])?;
+    let table = memory.allocate_slice::[Id](1024)?;
+    return Nodes(entries, table, group: [1, 1, 1], more: false);
+}
+
+@ends pub fn Nodes.free(self: Nodes) {
+    self.entries.free();
+    self.table.free();
+}
+
+/// One more than the largest number of a node.
+@field pub fn Nodes.len(self: &Nodes) -> usize ensures result == self.entries.len && result > 0 && result <= 1 << 30 { return self.entries.len; }
+
+pub fn Nodes.at(self: &Nodes, n: Id) -> &Node from self
+    requires n < self.len
+    ensures result.a[0] <= n && result.a[1] <= n && result.a[2] <= n
+{
+    return &self.entries.items()[n].node;
+}
+
+/// The node `n`, or the one that computes nothing.
+pub fn Nodes.node(self: &Nodes, n: Id) -> Node {
+    if (n as usize) < self.len { return *self.at(n); }
+    return NO_NODE;
+}
+
+pub fn Nodes.fact(self: &Nodes, n: Id) -> Fact requires n < self.len { return self.entries.items()[n].fact; }
+
+/// The same for a number that may be no node.
+pub fn Nodes.number_at(self: &Nodes, n: Id) -> optional[u64] { return if (n as usize) < self.len { self.constant(n) } else { .none } }
+
+/// The constant that `n` is.
+pub fn Nodes.constant(self: &Nodes, n: Id) -> optional[u64] requires n < self.len {
+    return match self.at(n).op {
+        .constant(v) => .some(v);
+        _ => .none;
+    }
+}
+
+/// Every node goes, the memory stays.
+pub fn Nodes.clear(self: &mut Nodes) ensures self.len == 1 {
+    self.group = [1, 1, 1];
+    self.table.fill(0);
+    while self.entries.len > 1 { let _ = self.entries.swap_remove(self.entries.len - 1); }
+}
+
+/// A node of its own, whatever others there are.
+pub fn Nodes.add(self: &mut Nodes, node: Node, fact: Fact) -> Id else OutOfMemory
+    requires node.a[0] < self.len && node.a[1] < self.len && node.a[2] < self.len
+    ensures result == old(self.len) && self.len == old(self.len) + 1 && unchanged(self.table)
+    ensures else unchanged(self.len)
+    uses allocate
+{
+    let n = self.entries.len;
+    if n >= 1 << 30 { fail OutOfMemory(); }
+    self.entries.append(&[Entry(node, fact)])?;
+    return n as u32;
+}
+
+/// `n` is a multiple of two to the `zeros`.
+pub fn Nodes.ends_with(self: &mut Nodes, n: Id, zeros: u32 in 0 ..= 64)
+    requires n < self.len
+    ensures unchanged(self.len)
+{
+    let fact = &mut self.entries.items_mut()[n].fact;
+    fact.zeros = fact.zeros.max(zeros);
+}
+
+/// From now on `n` is `node`, of which nothing is known.
+pub fn Nodes.becomes(self: &mut Nodes, n: Id, node: Node)
+    requires n < self.len && node.a[0] <= n && node.a[1] <= n && node.a[2] <= n
+    ensures unchanged(self.len)
+{
+    self.entries.items_mut()[n] = Entry(node, fact: Fact.of(node.ty));
+}
+
+/// The node with this operation and these operands: the one that is there, or a new one, of which `fact` holds.
+pub fn Nodes.share(self: &mut Nodes, node: Node, fact: Fact) -> Id else OutOfMemory
+    requires node.a[0] < self.len && node.a[1] < self.len && node.a[2] < self.len
+    ensures result < self.len && self.len >= old(self.len)
+    ensures else unchanged(self.len)
+    uses allocate
+{
+    if self.entries.len >= self.table.len / 2 { self.spread()?; }
+    let (at, n) = self.look(&node)?;
+    if n != 0 { return n; }
+    let new = self.add(node, fact)?;
+    self.table[at] = new;
+    return new;
+}
+
+/// Where the table has the node, or 0 and where it goes.
+fn Nodes.look(self: &Nodes, node: &Node) -> (at: usize, n: Id) else OutOfMemory
+    ensures result.at < self.table.len && result.n < self.len
+{
+    let last = self.table.len - 1;
+    let from = node.mixed();
+    for k in 0 ..< self.table.len {
+        let at = (from +% k as u64) as usize & last;
+        let n = self.table[at];
+        if n == 0 || *self.at(n) == *node { return at, n; }
+    }
+    fail OutOfMemory();
+}
+
+/// A table twice as large.
+fn Nodes.spread(self: &mut Nodes) else OutOfMemory
+    ensures unchanged(self.len)
+    ensures else unchanged(self.len)
+    uses allocate
+{
+    if self.table.len > 1 << 31 { fail OutOfMemory(); }
+    let mut larger = memory.allocate_slice::[Id](self.table.len * 2)?;
+    enter_all(&mut larger, self.entries.items());
+    self.table.replace(larger).free();
+}
+
+/// Puts every shared node into the empty `table`.
+fn enter_all(table: &mut []Id, entries: &[]Entry)
+    requires table.len > 0 && entries.len > 0 && entries.len <= 1 << 30
+    requires forall i in 0 ..< table.len: table[i] < entries.len
+    ensures forall i in 0 ..< table.len: table[i] < entries.len
+{
+    for n in 1 ..< entries.len {
+        let node = &entries[n].node;
+        if !node.op.has_effect() && !node.op.is_param() { enter(table, node.mixed(), n as u32); }
+    }
+}
+
+/// Puts `n` into the first free place from `from` on.
+fn enter(table: &mut []Id, from: u64, n: Id)
+    requires table.len > 0
+    ensures forall i in 0 ..< table.len: table[i] == n || unchanged(table[i])
+{
+    let last = table.len - 1;
+    for k in 0 ..< table.len {
+        let at = (from +% k as u64) as usize & last;
+        if table[at] == 0 {
+            table[at] = n;
+            return;
+        }
+    }
+}
+
+/// Of a node more may be known than its operands say, for every run and at every place.
+pub fn Nodes.tighten(self: &mut Nodes, n: Id, least: u64, greatest: u64)
+    requires n < self.len
+    ensures unchanged(self.len)
+{
+    let fact = &mut self.entries.items_mut()[n].fact;
+    fact.least = fact.least.max(least);
+    fact.greatest = fact.greatest.min(greatest);
+    if fact.least > fact.greatest {
+        fact.least = least;
+        fact.greatest = greatest;
+    }
+}
+
+pub fn Graph.create() -> Graph else OutOfMemory
+    ensures result.nodes.len == 1 && result.count == 0
+    uses allocate
+{
+    let nodes = Nodes.create()?;
+    defer else nodes.free();
+    let blocks = List.create::[Block](64)?;
+    defer else blocks.free();
+    let params = List.create::[Id](64)?;
+    defer else params.free();
+    let effects = List.create::[Id](64)?;
+    defer else effects.free();
+    let given = List.create::[Id](64)?;
+    return Graph(nodes, blocks, params, effects, given);
+}
+
+@ends pub fn Graph.free(self: Graph) {
+    self.nodes.free();
+    self.blocks.free();
+    self.params.free();
+    self.effects.free();
+    self.given.free();
+}
+
+/// How many blocks there are.
+@field pub fn Graph.count(self: &Graph) -> usize ensures result == self.blocks.len && result <= 1 << 30 { return self.blocks.len; }
+
+pub fn Graph.block(self: &Graph, b: u32) -> &Block from self
+    requires b < self.count
+    ensures result.condition < self.nodes.len
+    ensures result.ways > 0 ==> result.edges[0].to < self.count
+    ensures result.ways > 1 ==> result.edges[1].to < self.count
+    ensures result.edges[0].ends <= self.arguments && result.edges[1].ends <= self.arguments
+{
+    return &self.blocks.items()[b];
+}
+
+/// How many arguments all edges have.
+@field pub fn Graph.arguments(self: &Graph) -> usize ensures result == self.given.len && result <= 1 << 30 { return self.given.len; }
+
+pub fn Graph.params_of(self: &Graph, b: u32) -> &[]Id from self
+    requires b < self.count
+    ensures forall i in 0 ..< result.len: result[i] < self.nodes.len
+{
+    let block = &self.blocks.items()[b];
+    return &self.params.items()[block.params ..< block.params_end];
+}
+
+pub fn Graph.effects_of(self: &Graph, b: u32) -> &[]Id from self
+    requires b < self.count
+    ensures forall i in 0 ..< result.len: result[i] < self.nodes.len
+{
+    let block = &self.blocks.items()[b];
+    return &self.effects.items()[block.effects ..< block.effects_end];
+}
+
+/// What an edge gives to the parameters of the block it leads to.
+pub fn Graph.given_by(self: &Graph, e: Edge) -> &[]Id from self
+    requires e.ends <= self.arguments
+    ensures forall i in 0 ..< result.len: result[i] < self.nodes.len
+    ensures result.len == e.ends - e.begins
+{
+    return &self.given.items()[e.begins ..< e.ends];
+}
+
+pub fn Graph.clear(self: &mut Graph) ensures self.nodes.len == 1 && self.count == 0 {
+    self.blocks.clear();
+    self.params.clear();
+    self.effects.clear();
+    self.given.clear();
+    self.nodes.clear();
+}
+
+/// A block without contents, from which the function returns.
+pub fn Graph.open(self: &mut Graph) -> u32 else OutOfMemory
+    ensures result == old(self.count) && self.count == old(self.count) + 1 && unchanged(self.nodes.len)
+    ensures unchanged(self.arguments)
+    ensures else unchanged(self.count) && unchanged(self.nodes.len)
+    uses allocate
+{
+    let b = self.blocks.len;
+    if b >= 1 << 30 { fail OutOfMemory(); }
+    let p = self.params.len as u32;
+    let e = self.effects.len as u32;
+    self.blocks.append(&[Block(params: p, params_end: p, effects: e, effects_end: e, ways: 0, condition: 0, edges: [NO_EDGE, NO_EDGE], done: false)])?;
+    return b as u32;
+}
+
+/// `n` is one more parameter of the block that was opened last.
+pub fn Graph.has_param(self: &mut Graph, n: Id) else Trouble
+    requires self.count > 0 && n < self.nodes.len
+    ensures unchanged(self.nodes.len) && unchanged(self.count) && unchanged(self.arguments)
+    ensures else unchanged(self.nodes.len) && unchanged(self.count)
+    uses allocate
+{
+    let b = self.blocks.len - 1;
+    let end = self.params.len;
+    if end >= 1 << 30 || self.blocks.items()[b].params_end as usize != end { fail .malformed; }
+    self.params.append(&[n])?;
+    self.blocks.items_mut()[b].params_end += 1;
+}
+
+/// `n` is one more effect of the block. The effects of one block come one after another.
+pub fn Graph.has_effect(self: &mut Graph, b: u32, n: Id) else Trouble
+    requires b < self.count && n < self.nodes.len
+    ensures unchanged(self.nodes.len) && unchanged(self.count)
+    ensures else unchanged(self.nodes.len) && unchanged(self.count)
+    uses allocate
+{
+    let end = self.effects.len;
+    if end >= 1 << 30 { fail .malformed; }
+    let block = self.blocks.items()[b];
+    if block.effects == block.effects_end {
+        self.blocks.items_mut()[b].effects_end = end as u32;
+        self.blocks.items_mut()[b].effects = end as u32;
+    } else if block.effects_end as usize != end { fail .malformed; }
+    self.effects.append(&[n])?;
+    self.blocks.items_mut()[b].effects_end += 1;
+}
+
+/// `n` is one more argument of the edge that is being made; `edge_from` makes it of all since `begins`.
+pub fn Graph.gives(self: &mut Graph, n: Id) else OutOfMemory
+    requires n < self.nodes.len
+    ensures unchanged(self.nodes.len) && unchanged(self.count) && self.arguments == old(self.arguments) + 1
+    ensures else unchanged(self.nodes.len) && unchanged(self.count) && unchanged(self.arguments)
+    uses allocate
+{
+    if self.given.len >= 1 << 30 { fail OutOfMemory(); }
+    self.given.append(&[n])?;
+}
+
+pub fn Graph.edge_from(self: &Graph, begins: u32, to: u32) -> Edge
+    requires begins <= self.arguments
+    ensures result.to == to && result.ends == self.arguments && result.begins == begins
+{
+    return Edge(to, begins, ends: self.given.len as u32);
+}
+
+/// The block goes on with `e`.
+pub fn Graph.jump(self: &mut Graph, b: u32, e: Edge)
+    requires b < self.count && e.to < self.count && e.ends <= self.arguments
+    ensures unchanged(self.nodes.len) && unchanged(self.count) && unchanged(self.arguments)
+{
+    let block = &mut self.blocks.items_mut()[b];
+    block.edges[0] = e;
+    block.ways = 1;
+}
+
+/// The block goes on with `yes` where `condition` holds and with `no` otherwise.
+pub fn Graph.branch(self: &mut Graph, b: u32, condition: Id, yes: Edge, no: Edge)
+    requires b < self.count && yes.to < self.count && yes.ends <= self.arguments && no.to < self.count
+    requires no.ends <= self.arguments && condition < self.nodes.len
+    ensures unchanged(self.nodes.len) && unchanged(self.count) && unchanged(self.arguments)
+{
+    let block = &mut self.blocks.items_mut()[b];
+    block.edges = [yes, no];
+    block.condition = condition;
+    block.ways = 2;
+}
+
+/// The edge `way` of `b` leads to the block `to`.
+pub fn Graph.leads(self: &mut Graph, b: u32, way: usize, to: u32)
+    requires b < self.count && to < self.count && way < 2
+    ensures unchanged(self.nodes.len) && unchanged(self.count) && unchanged(self.arguments)
+{
+    self.blocks.items_mut()[b].edges[way].to = to;
+}
+
+/// The way `way` of `b` is `e` from now on.
+pub fn Graph.turns(self: &mut Graph, b: u32, way: usize, e: Edge)
+    requires b < self.count && e.to < self.count && e.ends <= self.arguments && way < 2
+    ensures unchanged(self.nodes.len) && unchanged(self.count) && unchanged(self.arguments)
+{
+    self.blocks.items_mut()[b].edges[way] = e;
+}
+
+/// The loop that begins with `b` is written out as far as it is to be.
+pub fn Graph.is_done(self: &mut Graph, b: u32)
+    ensures unchanged(self.nodes.len) && unchanged(self.count) && unchanged(self.arguments)
+{
+    if (b as usize) < self.blocks.len { self.blocks.items_mut()[b].done = true; }
+}
+
+/// One more parameter of the block that was opened last.
+pub fn Graph.add_param(self: &mut Graph, ty: Type, least: u64, greatest: u64) -> Id else Trouble
+    requires self.count > 0
+    ensures result < self.nodes.len && self.nodes.len >= old(self.nodes.len) && unchanged(self.count)
+    ensures unchanged(self.arguments)
+    uses allocate
+{
+    let b = self.blocks.len - 1;
+    let block = self.blocks.items()[b];
+    let op: Op = .param(block: b as u32, place: block.params_end - block.params);
+    let n = self.nodes.add(Node(op, ty, a: [0, 0, 0]), Fact(least, greatest, zeros: 0, total: true))?;
+    self.has_param(n)?;
+    return n;
+}
+
+/// One more effect of the block.
+pub fn Graph.add_effect(self: &mut Graph, b: u32, node: Node, least: u64, greatest: u64) -> Id else Trouble
+    requires b < self.count && node.a[0] < self.nodes.len && node.a[1] < self.nodes.len && node.a[2] < self.nodes.len
+    ensures result < self.nodes.len && self.nodes.len >= old(self.nodes.len) && unchanged(self.count)
+    uses allocate
+{
+    let n = self.nodes.add(node, Fact(least, greatest, zeros: 0, total: true))?;
+    self.has_effect(b, n)?;
+    return n;
+}

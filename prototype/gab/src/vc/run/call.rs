@@ -915,6 +915,7 @@ impl Vc {
             for x in self.clauses(f, "ensures") {
                 if let Ok(g) = self.evb(&x, &mut after) {
                     if !is_true(g) {
+                        self.given.insert(g);
                         st.pc.push(g);
                     }
                 }

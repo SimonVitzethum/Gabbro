@@ -1,0 +1,117 @@
+// What the choice of all kinds of nodes has in common.
+
+use chosen, chosen.Chosen, code, code.Code, code.Operand, code.Value, code.ZERO, gir.Graph, gir.Id, gir.Trouble;
+
+pub const AND: u8 = 0xC0;
+pub const OR: u8 = 0xFC;
+pub const XOR: u8 = 0x3C;
+
+/// `to` becomes one word of operands that may stand anywhere.
+pub fn put(c: &mut Chosen, to: Value, op: Code, first: Operand, second: Operand, third: Operand) else Trouble uses allocate {
+    // Whatever computes the same both ways has the number behind.
+    let turns = first.is_outside() && !second.is_outside() && turns_round(op);
+    let all = if turns { [second, first, third] } else { [first, second, third] }
+    let r = c.legal(all, wide: false)?;
+    c.set(to, 0, 1, op, r[0], r[1], r[2])?;
+}
+
+fn turns_round(op: Code) -> bool {
+    return match op {
+        .add(_) | .multiply_add | .multiply_wide(_) | .multiply_high(_) | .extreme(_) => true;
+        .logic(table) => table == AND || table == OR || table == XOR;
+        _ => false;
+    }
+}
+
+pub fn shift_right(c: &mut Chosen, to: Value, x: Operand, count: Operand, signed: bool) else Trouble uses allocate {
+    let r = c.register(x)?;
+    let k = if count.is_outside() { count } else { c.register(count)? }
+    let kind: code.Shifted = if signed { .word_signed } else { .word }
+    c.set(to, 0, 1, .shift(right: true, high: true, kind), ZERO, k, r)?;
+}
+
+/// The value with the bits above its type filled: with zeros, or with its sign.
+pub fn extended(g: &Graph, c: &mut Chosen, n: Id, signed: bool) -> Operand else Trouble uses allocate {
+    let ty = g.nodes.node(n).ty;
+    let w = c.word(g, n, 0)?;
+    let bits = ty.bits();
+    if bits >= 32 { return w; }
+    let k = 32 - bits;
+    if let .number(x) = w.source {
+        if !signed { return code.number(x & wrap(ty.most())); }
+        return code.number(bits_as::[u32](bits_as::[i32](x <<% k) >> k));
+    }
+    let r = c.register(w)?;
+    if !signed {
+        if is_clean(g, n) { return r; }
+        return c.new(.logic(AND), 1, r, code.number(wrap(ty.most())), ZERO)?;
+    }
+    let up = c.new(.shift(right: false, high: false, kind: .word), 1, r, code.number(k), ZERO)?;
+    return c.new(.shift(right: true, high: true, kind: .word_signed), 1, ZERO, code.number(k), up)?;
+}
+
+/// Zeros stand above the type.
+fn is_clean(g: &Graph, n: Id) -> bool {
+    let node = g.nodes.node(n);
+    return match node.op {
+        .load(_) | .atomic_load(_) => true;
+        _ => false;
+    }
+}
+
+pub fn put_extreme(c: &mut Chosen, to: Value, count: u8, all: [3]Operand, signed: bool, least: bool) else Trouble uses allocate {
+    let r = c.legal(all, wide: false)?;
+    let mut i = code.made(.extreme(signed, wide: count == 2), r[0], r[1], ZERO);
+    i.to = to;
+    i.count = count;
+    if !least { i.flags[0] = code.FALSE; }
+    c.put(i)?;
+}
+
+pub fn count_ones(g: &Graph, c: &mut Chosen, to: Value, n: Id) else Trouble uses allocate {
+    let low = extended(g, c, n, signed: false)?;
+    let l = c.register(low)?;
+    if g.nodes.node(n).ty != .long {
+        c.set(to, 0, 1, .count_ones, l, ZERO, ZERO)?;
+        return;
+    }
+    let high = c.word(g, n, 1)?;
+    let h = c.register(high)?;
+    let x = c.new(.count_ones, 1, l, ZERO, ZERO)?;
+    let y = c.new(.count_ones, 1, h, ZERO, ZERO)?;
+    c.set(to, 0, 1, .add(wide: false), x, y, ZERO)?;
+}
+
+/// The zeros above the highest one of a word; 32 where there is none.
+fn zeros_above(c: &mut Chosen, x: Operand) -> Operand else Trouble uses allocate {
+    let r = c.register(x)?;
+    let f = c.new(.highest(zeros: true), 1, r, ZERO, ZERO)?;
+    return c.new(.extreme(signed: false, wide: false), 1, f, code.number(32), ZERO)?;
+}
+
+pub fn leading_zeros(g: &Graph, c: &mut Chosen, to: Value, n: Id) else Trouble uses allocate {
+    let ty = g.nodes.node(n).ty;
+    let low = extended(g, c, n, signed: false)?;
+    let l = zeros_above(c, low)?;
+    if ty != .long {
+        c.set(to, 0, 1, .add(wide: false), l, code.number(ty.bits() -% 32), ZERO)?;
+        return;
+    }
+    let high = c.word(g, n, 1)?;
+    let h = c.register(high)?;
+    let above = zeros_above(c, h)?;
+    let below = c.new(.add(wide: false), 1, l, code.number(32), ZERO)?;
+    let none = c.new_flag(.compare(test: .equal, signed: false, wide: false), h, ZERO)?;
+    c.pick(to, 0, none, below, above)?;
+}
+
+pub fn is_not_zero(c: &mut Chosen, to: Value, x: Operand) else Trouble uses allocate {
+    c.set_flag(to, .compare(test: .not_equal, signed: false, wide: false), x, ZERO)?;
+}
+
+/// A double in registers without a sign to turn.
+pub fn whole_double(c: &mut Chosen, x: Operand) -> Operand else Trouble uses allocate {
+    let r = c.real_register(x, wide: true)?;
+    if !r.negated && !r.absolute { return r; }
+    return c.new(.d_add(.nearest), 2, r, ZERO.minus(), ZERO)?;
+}

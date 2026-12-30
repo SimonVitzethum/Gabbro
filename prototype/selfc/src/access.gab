@@ -1,0 +1,229 @@
+// Memory, the lanes of a group, and what else has an effect.
+
+use chosen, chosen.Chosen, code, code.Code, code.Memory, code.Operand, code.Value, code.ZERO, basic, fours, halves;
+use gir.Change, gir.Graph, gir.Id, gir.Lane, gir.Node, gir.Space, gir.Trouble, gir.Type;
+
+/// A base in registers, one that all lanes share, and a distance. A base of one word counts without a sign.
+record Address { base: Operand; shared: Operand; offset: i32; }
+
+const FAR: i64 = 1 << 22;
+
+fn memory_of(space: Space) -> Memory {
+    return match space {
+        .global => .global;
+        .shared => .shared;
+        .private => .local;
+    }
+}
+
+/// `adds` tells that the access has room for the shared base.
+fn address(g: &Graph, c: &mut Chosen, n: Id, space: Space, adds: bool) -> Address else Trouble uses allocate {
+    let (of: at, offset) = chosen.far_from(g, n);
+    if space == .global {
+        if let .some(s) = chosen.shared_base(g, at) && adds {
+            let shared = code.bank(0x380 + s.argument);
+            if chosen.is_read_through(g, chosen.through(g, s.other)) {
+                let low = c.word(g, s.other, 0)?;
+                return Address(base: c.register(low)?, shared, offset: offset as i32);
+            }
+            return Address(base: c.pair(g, s.other)?, shared, offset: offset as i32);
+        }
+        return Address(base: c.pair(g, at)?, shared: ZERO, offset: offset as i32);
+    }
+    if space == .shared {
+        // Where the memory of the group lies is a number that the access adds itself.
+        if let .some(part) = c.in_object(g, at) {
+            let sum = part.more +| offset;
+            if sum >= 0 && sum < FAR {
+                let word = c.word(g, part.of, 0)?;
+                return Address(base: c.register(word)?, shared: ZERO, offset: sum as i32);
+            }
+        }
+    }
+    let low = c.word(g, at, 0)?;
+    if let .number(x) = low.source && space == .shared {
+        let sum = x as i64 + offset;
+        if sum >= 0 && sum < FAR { return Address(base: ZERO, shared: ZERO, offset: sum as i32); }
+    }
+    return Address(base: c.register(low)?, shared: ZERO, offset: offset as i32);
+}
+
+/// The number of the size of a memory access without a sign.
+fn kind_of(ty: Type) -> u8 {
+    return match ty {
+        .bit | .byte | .nothing => 0;
+        .half | .float16 => 2;
+        .word | .float32 => 4;
+        .long | .float64 => 5;
+    }
+}
+
+/// Which region an access touches; `strong` ones may touch any.
+record Touched { region: u32; strong: bool; }
+
+pub fn effect(g: &Graph, c: &mut Chosen, n: Id, node: &Node) else Trouble uses allocate {
+    let a = node.a;
+    match node.op {
+        .load(space, region) => load(g, c, n, node, space, Touched(region, strong: false))?;
+        .load_where(space, region) => load_where(g, c, n, node, space, region)?;
+        .atomic_load(space) => load(g, c, n, node, space, Touched(region: code.NOWHERE, strong: true))?;
+        .store(space, region) => store(g, c, a, space, Touched(region, strong: false))?;
+        .atomic_store(space) => store(g, c, a, space, Touched(region: code.NOWHERE, strong: true))?;
+        .atomic(space, change) => atomic(g, c, n, node, space, change)?;
+        .compare_exchange(space) => exchange(g, c, n, node, space)?;
+        .meet(subgroup) => {
+            c.program.meets = c.program.meets || !subgroup;
+            let op: Code = if subgroup { .meet_subgroup } else { .meet }
+            c.put(code.made(op, code.number(0xFFFF_FFFF), ZERO, ZERO))?;
+        }
+        .fence(system) => {
+            c.put(code.alone(.fence(system)))?;
+            c.put(code.alone(.fence_errors))?;
+            c.put(code.alone(.forget))?;
+        }
+        .ballot => {
+            let to = c.gets_value(n, node.ty)?;
+            let mut i = code.alone(.vote);
+            i.to = to;
+            i.count = 1;
+            i.flags[0] = c.flag(g, a[0])?;
+            c.put(i)?;
+            clear_high(c, to, node.ty)?;
+        }
+        .shuffle => shuffle(g, c, n, node)?;
+        .same => {
+            let of = g.nodes.node(a[0]).ty;
+            let x = c.whole(g, a[0])?;
+            let to = c.gets_value(n, node.ty)?;
+            c.set(to, 0, 1, .same(wide: chosen.size_of(of) == 2), x, ZERO, ZERO)?;
+            clear_high(c, to, node.ty)?;
+        }
+        .trap => c.put(code.alone(.trap))?;
+        _ => fail .broken(2);
+    }
+}
+
+/// The high word of a number that has only one.
+fn clear_high(c: &mut Chosen, to: Value, ty: Type) else Trouble uses allocate {
+    if chosen.size_of(ty) == 2 { c.set(to, 1, 1, .move, ZERO, ZERO, ZERO)?; }
+}
+
+/// The address `n` is a multiple of 16.
+fn is_at_16(g: &Graph, n: Id) -> bool { return halves.twos_of(&g.nodes, &[], n, steps: 12) >= 4; }
+
+fn load(g: &Graph, c: &mut Chosen, n: Id, node: &Node, space: Space, touched: Touched) else Trouble uses allocate {
+    let from = address(g, c, node.a[0], space, adds: true)?;
+    let to = c.gets_value(n, node.ty)?;
+    let truth = node.ty == .bit;
+    let into = if truth { c.program.value(1)? } else { to }
+    let mut i = code.made(.load(memory: memory_of(space), kind: kind_of(node.ty), strong: touched.strong), from.base, ZERO, from.shared);
+    i.to = into;
+    i.count = chosen.size_of(node.ty).max(1);
+    i.offset = from.offset;
+    i.region = touched.region;
+    if is_at_16(g, node.a[0]) { i.condition = fours.ALIGNED; }
+    c.put(i)?;
+    if truth { basic.is_not_zero(c, to, code.words(into, 0, 1))?; }
+}
+
+/// First the value is what it is without the load, and then the load happens where it may.
+fn load_where(g: &Graph, c: &mut Chosen, n: Id, node: &Node, space: Space, region: u32) else Trouble uses allocate {
+    if node.ty == .bit { fail .broken(112); }
+    let from = address(g, c, node.a[0], space, adds: true)?;
+    let f = c.flag(g, node.a[1])?;
+    let to = c.gets_value(n, node.ty)?;
+    let count = chosen.size_of(node.ty).max(1).min(2);
+    for k in 0 ..< count {
+        let w = c.word(g, node.a[2], k)?;
+        c.set(to, k, 1, .move, chosen.plain(w), ZERO, ZERO)?;
+    }
+    let mut i = code.made(.load(memory: memory_of(space), kind: kind_of(node.ty), strong: false), from.base, ZERO, from.shared);
+    i.to = to;
+    i.count = count;
+    i.offset = from.offset;
+    i.region = region;
+    i.guard = f;
+    c.put(i)?;
+}
+
+fn store(g: &Graph, c: &mut Chosen, a: [3]Id, space: Space, touched: Touched) else Trouble uses allocate {
+    let ty = g.nodes.node(a[1]).ty;
+    let into = address(g, c, a[0], space, adds: true)?;
+    let mut x = ZERO;
+    if ty == .bit {
+        let f = c.flag(g, a[1])?;
+        x = c.new_pick(f.opposite(), ZERO, code.number(1))?;
+    } else { x = c.whole(g, a[1])?; }
+    let mut i = code.made(.store(memory: memory_of(space), kind: kind_of(ty), strong: touched.strong), into.base, x, into.shared);
+    i.offset = into.offset;
+    i.region = touched.region;
+    c.put(i)?;
+}
+
+fn atomic(g: &Graph, c: &mut Chosen, n: Id, node: &Node, space: Space, change: Change) else Trouble uses allocate {
+    let at = address(g, c, node.a[0], space, adds: false)?;
+    let ty = g.nodes.node(node.a[1]).ty;
+    let x = c.whole(g, node.a[1])?;
+    let signed = change == .signed_min || change == .signed_max;
+    let k: u8 = match change {
+        .add => 0;
+        .min | .signed_min => 1;
+        .max | .signed_max => 2;
+        .and => 5;
+        .or => 6;
+        .xor => 7;
+        .exchange => 8;
+    }
+    let mut i = code.made(.atomic(memory: memory_of(space), change: k, wide: chosen.size_of(ty) == 2, signed), at.base, x, ZERO);
+    if node.ty != .nothing && c.uses_of(n) != 0 {
+        i.to = c.gets_value(n, node.ty)?;
+        i.count = chosen.size_of(node.ty);
+    } else if space == .shared && change == .add && ty == .word && g.nodes.number_at(node.a[1]) == .some(1) {
+        // Lanes that count at the same place at once are counted together.
+        i.code = .atomic(memory: .shared, change: code.ONE_MORE, wide: false, signed: false);
+        i.a[1] = ZERO;
+    }
+    i.offset = at.offset;
+    c.put(i)?;
+}
+
+fn exchange(g: &Graph, c: &mut Chosen, n: Id, node: &Node, space: Space) else Trouble uses allocate {
+    let at = address(g, c, node.a[0], space, adds: false)?;
+    let ty = g.nodes.node(node.a[1]).ty;
+    let x = c.whole(g, node.a[1])?;
+    let y = c.whole(g, node.a[2])?;
+    let mut i = code.made(.exchange(memory: memory_of(space), wide: chosen.size_of(ty) == 2), at.base, x, y);
+    i.to = c.gets_value(n, node.ty)?;
+    i.count = chosen.size_of(node.ty);
+    i.offset = at.offset;
+    c.put(i)?;
+}
+
+fn shuffle(g: &Graph, c: &mut Chosen, n: Id, node: &Node) else Trouble uses allocate {
+    let from = c.word(g, node.a[1], 0)?;
+    let lane_ = if from.is_number() { from } else { c.register(from)? }
+    let to = c.gets_value(n, node.ty)?;
+    for k in 0 ..< chosen.size_of(node.ty).min(2) {
+        let w = c.word(g, node.a[0], k)?;
+        let x = c.register(w)?;
+        c.set(to, k, 1, .shuffle, x, lane_, code.number(31))?;
+    }
+}
+
+/// What the machine knows of a lane.
+pub fn lane(c: &mut Chosen, to: Value, number: Lane, axis: u32) else Trouble uses allocate {
+    if axis > 2 { fail .broken(3); }
+    match number {
+        .group_size => c.set(to, 0, 1, .move, code.bank(0x360 + 4 * axis), ZERO, ZERO)?;
+        .groups => c.set(to, 0, 1, .move, code.bank(0x370 + 4 * axis), ZERO, ZERO)?;
+        .place => c.set(to, 0, 1, .lane(0x21 + axis as u8), ZERO, ZERO, ZERO)?;
+        .group => c.set(to, 0, 1, .lane(0x25 + axis as u8), ZERO, ZERO, ZERO)?;
+        .in_subgroup => c.set(to, 0, 1, .lane(0), ZERO, ZERO, ZERO)?;
+        .lower => c.set(to, 0, 1, .lane(0x39), ZERO, ZERO, ZERO)?;
+        .subgroup => {
+            let all = c.new(.lane(3), 1, ZERO, ZERO, ZERO)?;
+            let up = c.new(.shift(right: true, high: true, kind: .word), 1, ZERO, code.number(8), all)?;
+            c.set(to, 0, 1, .logic(basic.AND), up, code.number(0x7F), ZERO)?;
+        }
+    }
+}

@@ -1,0 +1,54 @@
+// In an assignment the place comes first, then the value: what the value changes moves no store.
+
+fn step(i: &mut usize) -> u32
+    requires *i < 3
+    ensures *i == old(*i) + 1
+{
+    *i += 1;
+    return 7;
+}
+
+fn doubles(x: &mut u32) -> u32 ensures *x == old(*x) *% 2 && result == 1 {
+    *x = *x *% 2;
+    return 1;
+}
+
+record Pair { left: u32; right: u32; }
+
+fn pair(i: &mut usize) -> Pair
+    requires *i < 3
+    ensures *i == old(*i) + 1
+{
+    *i += 1;
+    return Pair(left: 5, right: 6);
+}
+
+fn an_index_is_read_before_the_value() -> bool on test {
+    let mut xs: [4]u32 = [0, 0, 0, 0];
+    let mut i: usize = 1;
+    xs[i] = step(&mut i);
+    return i == 2 && xs[1] == 7 && xs[2] == 0;
+}
+
+fn a_compound_target_too() -> bool on test {
+    let mut xs: [4]u32 = [10, 20, 30, 40];
+    let mut i: usize = 1;
+    xs[i] +%= step(&mut i);
+    return i == 2 && xs[1] == 27 && xs[2] == 30;
+}
+
+fn what_a_compound_target_held_is_read_first() -> bool on test {
+    let mut x: u32 = 10;
+    x +%= doubles(&mut x);
+    let mut xs: [2]u32 = [3, 4];
+    xs[1] +%= doubles(&mut xs[1]);
+    return x == 11 && xs[1] == 5;
+}
+
+fn a_record_and_a_field_too() -> bool on test {
+    let mut ps: [4]Pair = [Pair(left: 0, right: 0), Pair(left: 1, right: 1), Pair(left: 2, right: 2), Pair(left: 3, right: 3)];
+    let mut i: usize = 1;
+    ps[i] = pair(&mut i);
+    ps[i].right = step(&mut i);
+    return i == 3 && ps[1].left == 5 && ps[2].left == 2 && ps[2].right == 7 && ps[3].right == 3;
+}

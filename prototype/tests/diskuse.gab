@@ -1,0 +1,14 @@
+// A set of effects of another module: what it names there is meant here too, whatever stands for `calls` here.
+use std.files, std.files.FileError;
+
+fn save(to: &[]u8, bytes: &[]u8) else FileError uses allocate, of files.Disk {
+    let mut file = files.Writer.create(to)?;
+    defer else file.discard();
+    file.write(bytes)?;
+    file.finish()?;
+}
+
+fn a_folder_that_is_not_there() -> bool on test {
+    save("/no/such/folder/x", "x") else return true;
+    return false;
+}

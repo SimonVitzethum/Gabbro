@@ -243,6 +243,10 @@ fn attributes(x: &Np) -> Vec<Name> {
         if let Some((_, kind)) = t.split_once("(.").filter(|_| a.c[1].s() == "inline") {
             all.push(name(&format!("inline.{}", &kind[..kind.len() - 1])));
         }
+        // `@align(16)` stands as `align.16` beside its name.
+        if let Some((_, n)) = t.split_once('(').filter(|_| a.c[1].s() == "align") {
+            all.push(name(&format!("align.{}", &n[..n.len() - 1])));
+        }
     }
     all
 }

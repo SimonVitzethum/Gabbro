@@ -1,0 +1,763 @@
+// The instructions of x86-64 for each node of a graph that one lane runs. `asks` tells before that which values the
+// instructions of a node will read, and so has the same cases as `choose`.
+
+use code, code.Operand, code.Value, code.ZERO, floating, gir.Graph, gir.Id, gir.Node, gir.Rounding, gir.Trouble, gir.Type;
+use encode.put_number, intel, intel.Kind, intel.X, intelpick, intelpick.Entry, intelpick.GENERAL, std.list.List, intelpick.Picked, intelpick.VECTOR, intelpick.whole;
+
+/// A comparison that the flags answer: the operands, and whether the opposite of `equal` or `less` is asked for.
+pub record Asked { pub node: Id; pub not: bool; }
+
+/// The comparison behind the truth `n`.
+pub fn asked_of(g: &Graph, n: Id) -> Asked {
+    let mut at = n;
+    let mut not = false;
+    loop bounded 64 {
+        if at as usize >= g.nodes.len { break; }
+        let node = g.nodes.node(at);
+        let one = intelpick.number_of(g, node.a[1]);
+        if node.op == .equal && one == .some(0) && g.nodes.node(node.a[0]).ty == .bit || node.op == .xor && node.ty == .bit && one == .some(1) {
+            not = !not;
+            at = node.a[0];
+            continue;
+        }
+        if let .within(low: _, high: _) = node.op { at = node.a[0]; continue; }
+        break;
+    } else { }
+    return Asked(node: at, not);
+}
+
+/// So deep are truths of truths written as jumps.
+pub const JUMPS: usize = 4;
+
+/// Whether the truth `n` is two others, and both or one of them count.
+fn joined(g: &Graph, node: &Node) -> bool { return node.ty == .bit && (node.op == .and || node.op == .or); }
+
+/// What `branch` reads.
+pub fn wants_branch(c: &mut Picked, g: &Graph, n: Id, depth: usize in 0 ..= JUMPS) decreases depth {
+    let x = asked_of(g, n);
+    let node = g.nodes.node(x.node);
+    if depth == 0 || !joined(g, &node) { return wants_flags(c, g, n); }
+    wants_branch(c, g, node.a[0], depth - 1);
+    wants_branch(c, g, node.a[1], depth - 1);
+}
+
+/// Goes to `yes` where `n` holds and otherwise to `no`.
+pub fn branch(c: &mut Picked, g: &Graph, n: Id, yes: u32, no: u32, depth: usize in 0 ..= JUMPS) else Trouble uses allocate decreases depth {
+    let x = asked_of(g, n);
+    let node = g.nodes.node(x.node);
+    if depth == 0 || !joined(g, &node) {
+        let holds = flags(c, g, n)?;
+        c.jump(yes, holds)?;
+        return c.jump(no, 0)?;
+    }
+    let good = if x.not { no } else { yes }
+    let bad = if x.not { yes } else { no }
+    let next = c.label()?;
+    if node.op == .and { branch(c, g, node.a[0], yes: next, no: bad, depth: depth - 1)?; } else { branch(c, g, node.a[0], yes: good, no: next, depth: depth - 1)?; }
+    c.here(next)?;
+    branch(c, g, node.a[1], yes: good, no: bad, depth: depth - 1)?;
+}
+
+/// The number that `n` rotates to the right by, and what it rotates; 0 where it does not.
+fn rotates(g: &Graph, node: &Node) -> (of: Id, by: u32) {
+    if node.ty != .word && node.ty != .long { return of: 0, by: 0; }
+    let x = g.nodes.node(intelpick.through(g, node.a[0]));
+    let y = g.nodes.node(intelpick.through(g, node.a[1]));
+    let up = if x.op == .shl { x } else { y }
+    let down = if x.op == .shl { y } else { x }
+    if up.op != .shl || down.op != .shr(signed: false) || up.ty != node.ty || down.ty != node.ty { return of: 0, by: 0; }
+    let one = intelpick.number_of(g, up.a[1]).or(0);
+    let other = intelpick.number_of(g, down.a[1]).or(0);
+    if intelpick.through(g, up.a[0]) != intelpick.through(g, down.a[0]) || one == 0 || other == 0 || one +% other != node.ty.bits() as u64 { return of: 0, by: 0; }
+    return of: up.a[0], by: wrap(other);
+}
+
+/// `x & ~y`: the place of `~y` among the operands and `y`, or 0.
+fn without(g: &Graph, node: &Node) -> (keeps: Id, less: Id) {
+    if node.op != .and || node.ty != .word && node.ty != .long { return keeps: 0, less: 0; }
+    for k in 0 ..< 2 {
+        let y = g.nodes.node(intelpick.through(g, node.a[k]));
+        if y.op == .xor && y.ty == node.ty && intelpick.number_of(g, y.a[1]) == .some(node.ty.most()) { return keeps: node.a[1 - k], less: y.a[0]; }
+    }
+    return keeps: 0, less: 0;
+}
+
+fn one_of(c: bool, yes: X, no: X) -> X { return if c { yes } else { no } }
+
+/// `x & y == 0` is one instruction.
+fn is_test(g: &Graph, node: &Node) -> bool {
+    if node.op != .equal || intelpick.number_of(g, node.a[1]) != .some(0) { return false; }
+    let k = intelpick.through(g, node.a[0]);
+    return k as usize < g.nodes.len && g.nodes.node(k).op == .and;
+}
+
+pub fn wants_flags(c: &mut Picked, g: &Graph, n: Id) {
+    let x = asked_of(g, n);
+    if x.node as usize >= g.nodes.len { return; }
+    let node = g.nodes.node(x.node);
+    match node.op {
+        .equal => {
+            if is_test(g, &node) {
+                let and = g.nodes.node(intelpick.through(g, node.a[0]));
+                c.wants(g, and.a[0]);
+                c.wants_short(g, and.a[1]);
+                return;
+            }
+            c.wants(g, node.a[0]);
+            c.wants_short(g, node.a[1]);
+        }
+        .less(signed) => {
+            if !signed && intelpick.short(g, node.a[0]).is_some() && intelpick.short(g, node.a[1]).is_none() { c.wants(g, node.a[1]); return; }
+            c.wants(g, node.a[0]);
+            if signed && g.nodes.node(node.a[0]).ty.bits() < 32 { c.wants(g, node.a[1]); } else { c.wants_short(g, node.a[1]); }
+        }
+        .f_less | .f_less_equal => {
+            c.wants(g, node.a[0]);
+            c.wants(g, node.a[1]);
+        }
+        _ => c.wants(g, x.node);
+    }
+}
+
+/// Sets the flags for the truth `n`; the result is the condition under which it holds.
+pub fn flags(c: &mut Picked, g: &Graph, n: Id) -> u8 else Trouble uses allocate {
+    let x = asked_of(g, n);
+    if x.node as usize >= g.nodes.len { fail .malformed; }
+    let node = g.nodes.node(x.node);
+    let mut holds: u8 = intel.NOT_EQUAL;
+    match node.op {
+        .equal => {
+            let ty = g.nodes.node(node.a[0]).ty;
+            holds = intel.EQUAL;
+            if is_test(g, &node) {
+                let and = g.nodes.node(intelpick.through(g, node.a[0]));
+                let a = c.value(g, and.a[0])?;
+                match intelpick.short(g, and.a[1]) {
+                    .some(k) => c.set(0, .test_number, intelpick.kind_of(ty), whole(a), code.number(k))?;
+                    .none => { let b = c.value(g, and.a[1])?; c.set(0, .test, intelpick.kind_of(ty), whole(a), whole(b))?; }
+                }
+            } else {
+                let a = c.value(g, node.a[0])?;
+                compare(c, g, a, node.a[1], intelpick.kind_of(ty))?;
+            }
+        }
+        .less(signed) => {
+            let ty = g.nodes.node(node.a[0]).ty;
+            holds = if signed { intel.LESS } else { intel.BELOW }
+            if !signed && intelpick.short(g, node.a[0]).is_some() && intelpick.short(g, node.a[1]).is_none() {
+                let b = c.value(g, node.a[1])?;
+                compare(c, g, b, node.a[0], intelpick.kind_of(ty))?;
+                return if x.not { intel.NOT_ABOVE } else { intel.ABOVE }
+            }
+            let mut a = c.value(g, node.a[0])?;
+            if signed && ty.bits() < 32 {
+                a = with_sign(c, a, ty)?;
+                let low = c.value(g, node.a[1])?;
+                let b = with_sign(c, low, ty)?;
+                c.set(0, .compare, .word, whole(a), whole(b))?;
+            } else { compare(c, g, a, node.a[1], intelpick.kind_of(ty))?; }
+        }
+        .f_less | .f_less_equal => {
+            holds = if node.op == .f_less { intel.ABOVE } else { intel.NOT_BELOW }
+            let ty = g.nodes.node(node.a[0]).ty;
+            let a = floating.read(c, g, node.a[0])?;
+            let b = floating.read(c, g, node.a[1])?;
+            c.set(0, .f_flags, floating.kind_in(ty), whole(b), whole(a))?;
+        }
+        _ => {
+            let a = c.value(g, x.node)?;
+            c.set(0, .test, .word, whole(a), whole(a))?;
+        }
+    }
+    return if x.not { holds ^ 1 } else { holds }
+}
+
+fn compare(c: &mut Picked, g: &Graph, a: Value, n: Id, kind: Kind) else Trouble uses allocate {
+    let b = c.operand(g, n)?;
+    if b == code.number(0) { return c.set(0, .test, kind, whole(a), whole(a))?; }
+    c.set(0, one_of(b.is_number(), .compare_number, .compare), kind, whole(a), b)?;
+}
+
+/// The number `v` of a narrow type as a word with its sign.
+fn with_sign(c: &mut Picked, v: Value, ty: Type) -> Value else Trouble uses allocate {
+    return match ty {
+        .byte => c.made(GENERAL, .from_signed_byte, .word, whole(v), ZERO)?;
+        .half => c.made(GENERAL, .from_signed_half, .word, whole(v), ZERO)?;
+        .bit => c.tied(.negate, .word, v, ZERO)?;
+        _ => v;
+    }
+}
+
+/// Which values the instructions of `n` read.
+pub fn asks(c: &mut Picked, g: &Graph, n: Id) {
+    let node = g.nodes.node(n);
+    match node.op {
+        .none | .constant(_) | .param(block: _, place: _) => { }
+        .gathered(_) => c.wants(g, node.a[0]);
+        .load(space: _, region: _) | .atomic_load(_) => c.wants_sum(g, node.a[0]);
+        .store(space: _, region: _) | .atomic_store(_) => {
+            c.wants_sum(g, node.a[0]);
+            c.wants_short(g, node.a[1]);
+        }
+        .atomic(space: _, change: _) => {
+            c.wants_sum(g, node.a[0]);
+            c.wants(g, node.a[1]);
+        }
+        .compare_exchange(_) => {
+            c.wants_sum(g, node.a[0]);
+            c.wants(g, node.a[1]);
+            c.wants(g, node.a[2]);
+        }
+        .add(_) => {
+            let s = intelpick.reach_of(g, n);
+            if s.base == n {
+                c.wants(g, node.a[0]);
+                c.wants_short(g, node.a[1]);
+            } else { c.wants_sum(g, n); }
+        }
+        .narrow => c.wants(g, intelpick.low_of(g, node.a[0], node.ty.bits()));
+        .choose => {
+            let t = table_of(g, n);
+            if t.count > 0 { c.wants(g, t.of); return; }
+            wants_flags(c, g, node.a[0]);
+            c.wants(g, node.a[1]);
+            c.wants(g, node.a[2]);
+        }
+        .equal | .less(_) => wants_flags(c, g, n);
+        .load_where(space: _, region: _) => {
+            c.wants_sum(g, node.a[0]);
+            wants_branch(c, g, node.a[1], JUMPS);
+            c.wants(g, node.a[2]);
+        }
+        .sub(_) | .mul(_) | .and | .or | .xor | .shl | .shr(_) => {
+            let (of, by) = rotates(g, &node);
+            if node.op == .or && by > 0 { c.wants(g, of); return; }
+            let (keeps, less) = without(g, &node);
+            if keeps != 0 { c.wants(g, less); c.wants(g, keeps); return; }
+            if let .some(size) = masked(g, &node) { c.wants(g, intelpick.low_of(g, node.a[0], size)); return; }
+            c.wants_short(g, node.a[0]);
+            c.wants_short(g, node.a[1]);
+        }
+        .f_add(_) | .f_fma(_) => floating.asks_sum(c, g, &node);
+        _ => { for a in &node.a { c.wants(g, *a); } }
+    }
+}
+
+/// The instructions of `n`.
+pub fn choose(c: &mut Picked, g: &Graph, n: Id) else Trouble uses allocate {
+    let node = g.nodes.node(n);
+    let v: Value = match node.op {
+        .none | .constant(_) | .param(block: _, place: _) => return;
+        .store(space: _, region: _) | .atomic_store(_) => return store(c, g, &node)?;
+        .meet(_) => return;
+        .load(space: _, region) => load(c, g, &node, region)?;
+        .atomic_load(_) => load(c, g, &node, code.NOWHERE)?;
+        .load_where(space: _, region) => load_where(c, g, &node, region)?;
+        .atomic(space: _, change) => changed(c, g, &node, .changed, number_of_change(change))?;
+        .compare_exchange(_) => changed(c, g, &node, .swapped, 0)?;
+        .argument(at) => from_memory(c, node.ty, code.Address(base: c.arguments, index: 0, scale: 1, pool: false), step_of(at)?, code.NOWHERE)?;
+        .lane(number, axis) => of_lane(c, g, number, axis)?;
+        .frame(k) => c.made_at(.address, .long, c.program.stack, step_of(k)?)?;
+        .object(k) => object(c, k)?;
+        .add(_) => add(c, g, n, &node)?;
+        .sub(_) => sub(c, g, &node)?;
+        .mul(_) => mul(c, g, &node)?;
+        .and | .or | .xor => bitwise(c, g, &node)?;
+        .shl | .shr(_) => shift(c, g, &node)?;
+        .mul_high(signed) => upper(c, g, &node, signed)?;
+        .div(signed) => divide(c, g, &node, signed, rest: false)?;
+        .rem(signed) => divide(c, g, &node, signed, rest: true)?;
+        .min(signed) => extreme(c, g, &node, signed, least: true)?;
+        .max(signed) => extreme(c, g, &node, signed, least: false)?;
+        .equal | .less(_) => truth(c, g, n)?;
+        .choose => pick(c, g, &node, n)?;
+        .widen_signed => widen(c, g, &node)?;
+        .widen | .within(low: _, high: _) => return;
+        .narrow => narrow(c, g, &node)?;
+        .count_ones => ones(c, g, &node)?;
+        .leading_zeros => zeros(c, g, &node)?;
+        .reverse_bits => reverse(c, g, &node)?;
+        .reverse_bytes => turn_round(c, g, &node)?;
+        .pack => pack(c, g, &node)?;
+        .fence(_) => return c.fence()?;
+        _ => floating.choose_float(c, g, &node)?;
+    }
+    c.is_value(n, v);
+}
+
+/// A distance in the frame or behind the arguments.
+fn step_of(k: u32) -> i32 else Trouble { return if k < 1 << 30 { k as i32 } else { fail .broken(221); } }
+
+fn of_lane(c: &mut Picked, g: &Graph, number: gir.Lane, axis: u32) -> Value else Trouble uses allocate {
+    let step = 4 * (axis % 3) as i32;
+    if number == .group_size { return c.of_number(g.nodes.group[axis % 3] as u64)?; }
+    let behind: i32 = match number {
+        .place => step;
+        .group => 12 + step;
+        .groups => 24 + step;
+        .in_subgroup => 36;
+        .subgroup => 40;
+        _ => 44;
+    }
+    return from_memory(c, .word, code.Address(base: c.lane, index: 0, scale: 1, pool: false), behind, code.NOWHERE)?;
+}
+
+/// The place of an object stands in a table.
+fn object(c: &mut Picked, k: u32) -> Value else Trouble uses allocate {
+    let table = from_memory(c, .long, code.Address(base: c.lane, index: 0, scale: 1, pool: false), 48, code.NOWHERE)?;
+    return from_memory(c, .long, code.Address(base: table, index: 0, scale: 1, pool: false), (k % (1 << 20)) as i32 * 8, code.NOWHERE)?;
+}
+
+fn extreme(c: &mut Picked, g: &Graph, node: &Node, signed: bool, least: bool) -> Value else Trouble uses allocate {
+    let x = c.value(g, node.a[0])?;
+    let y = c.value(g, node.a[1])?;
+    let kind = intelpick.kind_of(node.ty);
+    let mut a = x;
+    let mut b = y;
+    if signed {
+        a = with_sign(c, x, node.ty)?;
+        b = with_sign(c, y, node.ty)?;
+    }
+    let v = c.new(GENERAL)?;
+    c.copy(to: v, v: y)?;
+    c.set(0, .compare, kind, whole(a), whole(b))?;
+    let holds: u8 = if signed && least { intel.LESS } else if signed { intel.GREATER } else if least { intel.BELOW } else { intel.ABOVE }
+    c.set_if(v, .choose, kind, holds, whole(v), whole(x))?;
+    return v;
+}
+
+fn widen(c: &mut Picked, g: &Graph, node: &Node) -> Value else Trouble uses allocate {
+    let a = c.value(g, node.a[0])?;
+    let long: Kind = if node.ty == .long { .long } else { .word }
+    let row: X = match g.nodes.node(node.a[0]).ty {
+        .byte => .from_signed_byte;
+        .half => .from_signed_half;
+        .word => .from_signed_word;
+        _ => .negate;
+    }
+    let w = if row == .negate { c.tied(.negate, long, a, ZERO)? } else { c.made(GENERAL, row, long, whole(a), ZERO)? }
+    return if node.ty.bits() < 32 { c.cut(w, node.ty)? } else { w }
+}
+
+fn narrow(c: &mut Picked, g: &Graph, node: &Node) -> Value else Trouble uses allocate {
+    let a = c.value(g, intelpick.low_of(g, node.a[0], node.ty.bits()))?;
+    return c.cut(a, node.ty)?;
+}
+
+/// How many of the lowest bits of its first operand the conjunction `node` asks for, where the second one is a number.
+fn masked(g: &Graph, node: &Node) -> optional[u32] {
+    if node.op != .and || node.ty.bits() < 32 { return .none; }
+    let .some(k) = intelpick.short(g, node.a[1]) else return .none;
+    return if k >> 31 == 1 { .none } else { .some(32 - bits.leading_zeros(k)) }
+}
+
+fn ones(c: &mut Picked, g: &Graph, node: &Node) -> Value else Trouble uses allocate {
+    let a = c.value(g, node.a[0])?;
+    return c.made(GENERAL, .count_ones, .long, whole(a), ZERO)?;
+}
+
+fn zeros(c: &mut Picked, g: &Graph, node: &Node) -> Value else Trouble uses allocate {
+    let a = c.value(g, node.a[0])?;
+    let was = g.nodes.node(node.a[0]).ty;
+    let kind: Kind = if was == .long { .long } else { .word }
+    let z = c.made(GENERAL, .leading_zeros, kind, whole(a), ZERO)?;
+    return if was.bits() < 32 { c.tied(.sub_number, .word, z, code.number(32 - was.bits()))? } else { z }
+}
+
+fn pack(c: &mut Picked, g: &Graph, node: &Node) -> Value else Trouble uses allocate {
+    let low = c.value(g, node.a[0])?;
+    let high = c.value(g, node.a[1])?;
+    let h = c.tied(.shl_number, .long, high, code.number(32))?;
+    return c.tied(.or, .long, h, whole(low))?;
+}
+
+fn load(c: &mut Picked, g: &Graph, node: &Node, region: u32) -> Value else Trouble uses allocate {
+    let (at, offset) = c.place(g, node.a[0])?;
+    return from_memory(c, node.ty, at, offset, region)?;
+}
+
+/// The load of `node` where its condition holds, and otherwise its third operand.
+fn load_where(c: &mut Picked, g: &Graph, node: &Node, region: u32) -> Value else Trouble uses allocate {
+    let to = c.new(intelpick.class_of(node.ty))?;
+    let other = c.value(g, node.a[2])?;
+    c.copy(to, other)?;
+    let then = c.label()?;
+    let behind = c.label()?;
+    branch(c, g, node.a[1], yes: then, no: behind, depth: JUMPS)?;
+    c.here(then)?;
+    let v = load(c, g, node, region)?;
+    c.copy(to, v)?;
+    c.jump(behind, 0)?;
+    c.here(behind)?;
+    return to;
+}
+
+/// What lies in memory at `at`.
+fn from_memory(c: &mut Picked, ty: Type, at: code.Address, offset: i32, region: u32) -> Value else Trouble uses allocate {
+    let row: X = match ty {
+        .bit | .byte => .from_byte;
+        .half | .float16 => .from_half;
+        .float32 | .float64 => .f_load;
+        _ => .move;
+    }
+    let kind = intelpick.kind_of(ty);
+    let v = c.new(intelpick.class_of(ty))?;
+    let mut i = code.made(.intel(row, kind, long: false), ZERO, ZERO, ZERO);
+    i.to = v;
+    i.count = c.program.size_of(v);
+    i.at = at;
+    i.offset = offset;
+    i.region = region;
+    c.put(i)?;
+    return v;
+}
+
+fn store(c: &mut Picked, g: &Graph, node: &Node) else Trouble uses allocate {
+    let ty = g.nodes.node(node.a[1]).ty;
+    let what = c.operand(g, node.a[1])?;
+    let (at, offset) = c.place(g, node.a[0])?;
+    let is_number = what.is_number();
+    let row: X = match ty {
+        .bit | .byte => one_of(is_number, .store_byte_number, .store_byte);
+        .float32 | .float64 => .f_store;
+        _ => one_of(is_number, .store_number, .store);
+    }
+    let kind: Kind = if ty == .half || ty == .float16 { .half } else { intelpick.kind_of(ty) }
+    let mut i = code.made(.intel(row, kind, long: false), what, ZERO, ZERO);
+    i.at = at;
+    i.offset = offset;
+    if let .store(space: _, region) = node.op { i.region = region; }
+    c.put(i)?;
+}
+
+fn number_of_change(change: gir.Change) -> u8 {
+    return match change {
+        .add => intel.CHANGE_ADD;
+        .min => intel.CHANGE_MIN;
+        .max => intel.CHANGE_MAX;
+        .signed_min => 8 | intel.CHANGE_MIN;
+        .signed_max => 8 | intel.CHANGE_MAX;
+        .and => intel.CHANGE_AND;
+        .or => intel.CHANGE_OR;
+        .xor => intel.CHANGE_XOR;
+        .exchange => intel.CHANGE_EXCHANGE;
+    }
+}
+
+/// Memory changes at once, and the result is what was in it.
+fn changed(c: &mut Picked, g: &Graph, node: &Node, row: X, how: u8) -> Value else Trouble uses allocate {
+    let ty = g.nodes.node(node.a[1]).ty;
+    let x = c.value(g, node.a[1])?;
+    let y = if row == .swapped { whole(c.value(g, node.a[2])?) } else { ZERO }
+    let (at, offset) = c.place(g, node.a[0])?;
+    let kind: Kind = match ty {
+        .bit | .byte => .byte;
+        .half => .half;
+        .word => .word;
+        .long => .long;
+        _ => fail .broken(224);
+    }
+    let v = c.new(GENERAL)?;
+    let mut i = code.made(.intel(row, kind, long: false), whole(x), ZERO, y);
+    i.to = v;
+    i.count = GENERAL;
+    i.at = at;
+    i.offset = offset;
+    i.condition = how;
+    c.put(i)?;
+    return v;
+}
+
+fn add(c: &mut Picked, g: &Graph, n: Id, node: &Node) -> Value else Trouble uses allocate {
+    let kind = intelpick.kind_of(node.ty);
+    let s = intelpick.reach_of(g, n);
+    if s.base == n {
+        let a = c.value(g, node.a[0])?;
+        let b = c.operand(g, node.a[1])?;
+        let v = c.tied(one_of(b.is_number(), .add_number, .add), kind, a, b)?;
+        return cut_if(c, v, node)?;
+    }
+    if s.scale == 1 && s.offset == 0 && s.index != 0 && !s.frame {
+        // What only this sum asks memory for can be added from there.
+        let x = c.value(g, s.base)?;
+        let y = c.value(g, s.index)?;
+        if is_only_loaded(c, g, s.index, node.ty) { let v = c.tied(.add, kind, x, whole(y))?; return cut_if(c, v, node)?; }
+        if is_only_loaded(c, g, s.base, node.ty) { let v = c.tied(.add, kind, y, whole(x))?; return cut_if(c, v, node)?; }
+    }
+    let (at, offset) = c.place(g, n)?;
+    let v = address(c, kind, at, offset)?;
+    return cut_if(c, v, node)?;
+}
+
+/// `n` is a load of this type, and one node reads it.
+fn is_only_loaded(c: &Picked, g: &Graph, n: Id, ty: Type) -> bool {
+    let node = g.nodes.node(n);
+    let loads = match node.op {
+        .load(space: _, region: _) => true;
+        .choose => table_of(g, n).count > 0;
+        _ => false;
+    }
+    return loads && node.ty == ty && c.uses_of(n) == 1;
+}
+
+/// The sum that `at` stands for.
+fn address(c: &mut Picked, kind: Kind, at: code.Address, offset: i32) -> Value else Trouble uses allocate {
+    let v = c.new(GENERAL)?;
+    let mut i = code.made(.intel(row: .address, kind, long: false), ZERO, ZERO, ZERO);
+    i.to = v;
+    i.count = GENERAL;
+    i.at = at;
+    i.offset = offset;
+    c.put(i)?;
+    return v;
+}
+
+/// `v` without what the operation of `node` left above its type.
+fn cut_if(c: &mut Picked, v: Value, node: &Node) -> Value else Trouble uses allocate {
+    if node.ty.bits() >= 32 { return v; }
+    let exact = match node.op {
+        .add(e) | .sub(e) | .mul(e) => e == .unsigned;
+        _ => false;
+    }
+    return if exact { v } else { c.cut(v, node.ty)? }
+}
+
+fn sub(c: &mut Picked, g: &Graph, node: &Node) -> Value else Trouble uses allocate {
+    let kind = intelpick.kind_of(node.ty);
+    if intelpick.number_of(g, node.a[0]) == .some(0) {
+        let x = c.value(g, node.a[1])?;
+        let v = c.tied(.negate, kind, x, ZERO)?;
+        return cut_if(c, v, node)?;
+    }
+    let a = c.value(g, node.a[0])?;
+    let b = c.operand(g, node.a[1])?;
+    let v = c.tied(one_of(b.is_number(), .sub_number, .sub), kind, a, b)?;
+    return cut_if(c, v, node)?;
+}
+
+fn mul(c: &mut Picked, g: &Graph, node: &Node) -> Value else Trouble uses allocate {
+    let kind = intelpick.kind_of(node.ty);
+    let a = c.value(g, node.a[0])?;
+    let b = c.operand(g, node.a[1])?;
+    if let .number(k) = b.source {
+        let v = by_number(c, a, k, kind)?;
+        return cut_if(c, v, node)?;
+    }
+    let v = c.tied(.mul, kind, a, b)?;
+    return cut_if(c, v, node)?;
+}
+
+/// `k` times `a`.
+fn by_number(c: &mut Picked, a: Value, k: u32, kind: Kind) -> Value else Trouble uses allocate {
+    if k != 0 && k & (k -% 1) == 0 && (kind != .long || k >> 31 == 0) { return c.tied(.shl_number, kind, a, code.number(bits.trailing_zeros(k)))?; }
+    if k == 3 || k == 5 || k == 9 { return address(c, kind, code.Address(base: a, index: a, scale: (k - 1) as u8, pool: false), 0)?; }
+    return c.made(GENERAL, .mul_number, kind, whole(a), code.number(k))?;
+}
+
+fn bitwise(c: &mut Picked, g: &Graph, node: &Node) -> Value else Trouble uses allocate {
+    let kind = intelpick.kind_of(node.ty);
+    let (of, by) = rotates(g, node);
+    if node.op == .or && by > 0 {
+        let x = c.value(g, of)?;
+        return c.made(GENERAL, .ror_number, kind, whole(x), code.number(by))?;
+    }
+    let (keeps, less) = without(g, node);
+    if keeps != 0 {
+        let x = c.value(g, less)?;
+        let y = c.value(g, keeps)?;
+        return c.made(GENERAL, .and_not, kind, whole(x), whole(y))?;
+    }
+    let from = if let .some(size) = masked(g, node) { intelpick.low_of(g, node.a[0], size) } else { node.a[0] }
+    let a = c.value(g, from)?;
+    let b = c.operand(g, node.a[1])?;
+    if let .number(k) = b.source {
+        if node.op == .and && k == 0xFF { return c.cut(a, .byte)?; }
+        if node.op == .and && k == 0xFFFF { return c.cut(a, .half)?; }
+        if node.op == .xor && k == 0xFFFF_FFFF && node.ty.bits() >= 32 { return c.tied(.not, kind, a, ZERO)?; }
+    }
+    if node.op == .and && intelpick.number_of(g, node.a[1]) == .some(0xFFFF_FFFF) { return c.cut(a, .word)?; }
+    let is_number = b.is_number();
+    let row: X = match node.op {
+        .and => one_of(is_number, .and_number, .and);
+        .or => one_of(is_number, .or_number, .or);
+        _ => one_of(is_number, .xor_number, .xor);
+    }
+    return c.tied(row, kind, a, b)?;
+}
+
+fn shift(c: &mut Picked, g: &Graph, node: &Node) -> Value else Trouble uses allocate {
+    let kind = intelpick.kind_of(node.ty);
+    let left = node.op == .shl;
+    let signed = node.op == .shr(signed: true);
+    let mut a = c.value(g, node.a[0])?;
+    if signed { a = with_sign(c, a, node.ty)?; }
+    let b = c.operand(g, node.a[1])?;
+    let row: X = if b.is_number() { if_shift(left, signed, .shl_number, .sar_number, .shr_number) } else { if_shift(left, signed, .shl, .sar, .shr) }
+    let v = if b.is_number() { c.tied(row, kind, a, b)? } else { c.made(GENERAL, row, kind, whole(a), b)? }
+    return if left || signed { cut_if(c, v, node)? } else { v }
+}
+
+fn if_shift(left: bool, signed: bool, x: X, y: X, z: X) -> X { return if left { x } else if signed { y } else { z } }
+
+fn upper(c: &mut Picked, g: &Graph, node: &Node, signed: bool) -> Value else Trouble uses allocate {
+    let a = c.value(g, node.a[0])?;
+    let b = c.value(g, node.a[1])?;
+    if node.ty == .long { return c.made(GENERAL, one_of(signed, .signed_upper, .upper), .long, whole(a), whole(b))?; }
+    let size = code.number(node.ty.bits());
+    if !signed {
+        let p = c.tied(.mul, .long, a, whole(b))?;
+        return c.tied(.shr_number, .long, p, size)?;
+    }
+    let kind: Kind = if node.ty == .word { .long } else { .word }
+    let x = longer(c, a, node.ty)?;
+    let y = longer(c, b, node.ty)?;
+    let p = c.tied(.mul, kind, x, whole(y))?;
+    let h = c.tied(.shr_number, kind, p, size)?;
+    return c.cut(h, node.ty)?;
+}
+
+/// `v` with its sign in the next larger register.
+fn longer(c: &mut Picked, v: Value, ty: Type) -> Value else Trouble uses allocate {
+    return if ty == .word { c.made(GENERAL, .from_signed_word, .long, whole(v), ZERO)? } else { with_sign(c, v, ty)? }
+}
+
+fn divide(c: &mut Picked, g: &Graph, node: &Node, signed: bool, rest: bool) -> Value else Trouble uses allocate {
+    let mut a = c.value(g, node.a[0])?;
+    let mut b = c.value(g, node.a[1])?;
+    let kind = intelpick.kind_of(node.ty);
+    if !signed { return c.made(GENERAL, one_of(rest, .rest, .quotient), kind, whole(a), whole(b))?; }
+    a = with_sign(c, a, node.ty)?;
+    b = with_sign(c, b, node.ty)?;
+    let v = c.made(GENERAL, one_of(rest, .signed_rest, .signed_quotient), kind, whole(a), whole(b))?;
+    return if node.ty.bits() < 32 { c.cut(v, node.ty)? } else { v }
+}
+
+/// The truth `n` as a number, 0 or 1.
+pub fn truth(c: &mut Picked, g: &Graph, n: Id) -> Value else Trouble uses allocate {
+    let k = intelpick.through(g, n);
+    if k as usize >= g.nodes.len { fail .malformed; }
+    let is_kept = c.has(k);
+    if is_kept { return c.value(g, k)?; }
+    let holds = flags(c, g, n)?;
+    let holds_it = c.new(GENERAL)?;
+    c.set_if(holds_it, .set, .word, holds, ZERO, ZERO)?;
+    return c.cut(holds_it, .byte)?;
+}
+
+/// Numbers that are chosen by the number `of`: from `low` on `count` of them, and `other` everywhere else.
+record Table { of: Id; low: u64; count: u64; other: u64; }
+
+const NO_TABLE: Table = Table(of: 0, low: 0, count: 0, other: 0);
+
+/// So few choices are made one by one.
+const FEW: u64 = 4;
+
+/// The table that a chain of choices by one number is: `x == 3 ? a : x == 4 ? b : ..`.
+fn table_of(g: &Graph, n: Id) -> Table {
+    let mut count: u64 = 0;
+    let ty = g.nodes.node(n).ty;
+    let mut t = NO_TABLE;
+    let mut most: u64 = 0;
+    let mut at = n;
+    t.low = 0xFFFF_FFFF_FFFF_FFFF;
+    loop bounded 1 << 16 {
+        let node = g.nodes.node(at);
+        if let .some(v) = g.nodes.number_at(at) { t.other = v; break; }
+        if node.op != .choose || node.ty != ty { return NO_TABLE; }
+        let test = g.nodes.node(node.a[0]);
+        let .some(key) = g.nodes.number_at(test.a[1]) else return NO_TABLE;
+        if g.nodes.number_at(node.a[1]).is_none() { return NO_TABLE; }
+        if test.op != .equal || t.of != 0 && test.a[0] != t.of || intelpick.class_of(g.nodes.node(test.a[0]).ty) != GENERAL { return NO_TABLE; }
+        t.of = test.a[0];
+        t.low = t.low.min(key);
+        most = most.max(key);
+        count = count +| 1;
+        at = node.a[2];
+    } else { return NO_TABLE; }
+    if count < FEW || t.of as usize >= g.nodes.len || most < t.low || most - t.low >= 4 *| count { return NO_TABLE; }
+    t.count = most - t.low + 1;
+    return t;
+}
+
+/// The load from a table in the pool.
+fn look_up(c: &mut Picked, g: &Graph, n: Id, node: &Node, t: Table) -> Value else Trouble uses allocate {
+    let size = (node.ty.bits() +| 7) / 8;
+    c.table.clear();
+    let mut link = n;
+    loop bounded 1 << 16 {
+        let its = g.nodes.node(link);
+        if its.op != .choose { break; }
+        let key = g.nodes.number_at(g.nodes.node(its.a[0]).a[1]).or(0);
+        let v = g.nodes.number_at(its.a[1]).or(0);
+        c.table.append(&[Entry(at: key, is: v)])?;
+        link = its.a[2];
+    } else { }
+    loop bounded 64 { if c.pool.len % 8 == 0 { break; } c.pool.append(&[0])?; } else { }
+    if c.pool.len > 1 << 25 || t.count > 1 << 20 { fail .broken(225); }
+    let start = c.pool.len as i32;
+    for k in 0 ..= t.count {
+        let mut v = t.other;
+        // The first choice of the chain wins.
+        for j in 0 ..< c.table.len { let e = c.table.items()[c.table.len - 1 - j]; if e.at -% t.low == k { v = e.is; } }
+        put_number(&mut c.pool, v, size as usize)?;
+    }
+    let mut place = c.value(g, t.of)?;
+    if t.of as usize >= g.nodes.len { fail .malformed; }
+    let fact = g.nodes.fact(t.of);
+    if t.low > 0 {
+        let less = c.of_number(0 -% t.low)?;
+        place = c.tied(.add, .long, place, whole(less))?;
+    }
+    if fact.least < t.low || fact.greatest -| t.low > t.count {
+        let end = c.of_number(t.count)?;
+        let v = c.new(GENERAL)?;
+        c.copy(to: v, v: end)?;
+        c.set(0, .compare, .long, whole(place), whole(end))?;
+        c.set_if(v, .choose, .long, intel.BELOW, whole(v), whole(place))?;
+        place = v;
+    }
+    let first = address(c, .long, at: intelpick.POOL, offset: start)?;
+    return from_memory(c, node.ty, code.Address(base: first, index: place, scale: size as u8, pool: false), 0, code.NOWHERE)?;
+}
+
+/// One of two numbers without a jump.
+fn pick(c: &mut Picked, g: &Graph, node: &Node, n: Id) -> Value else Trouble uses allocate {
+    let t = table_of(g, n);
+    if t.count > 0 { return look_up(c, g, n, node, t)?; }
+    if intelpick.class_of(node.ty) == VECTOR {
+        let is_one = truth(c, g, node.a[0])?;
+        return floating.choose(c, g, node, is_one)?;
+    }
+    let one = c.value(g, node.a[1])?;
+    let other = c.value(g, node.a[2])?;
+    let holds = flags(c, g, node.a[0])?;
+    let to = c.new(GENERAL)?;
+    c.copy(to, other)?;
+    c.set_if(to, .choose, intelpick.kind_of(node.ty), holds, whole(to), whole(one))?;
+    return to;
+}
+
+fn reverse(c: &mut Picked, g: &Graph, node: &Node) -> Value else Trouble uses allocate {
+    let a = c.value(g, node.a[0])?;
+    let size = node.ty.bits();
+    if size == 1 { return a; }
+    let kind = intelpick.kind_of(node.ty);
+    let mut v = c.tied(.swap_bytes, kind, a, ZERO)?;
+    let masks: [3]u64 = [0x0F0F_0F0F_0F0F_0F0F, 0x3333_3333_3333_3333, 0x5555_5555_5555_5555];
+    for k in 0 ..< 3 as u32 {
+        let by = code.number(4 >> k);
+        let mask = if size == 64 { masks[k] } else { masks[k] & 0xFFFF_FFFF }
+        let m = c.of_number(mask)?;
+        let low = c.tied(.and, kind, v, whole(m))?;
+        let up = c.tied(.shl_number, kind, low, by)?;
+        let down = c.tied(.shr_number, kind, v, by)?;
+        let high = c.tied(.and, kind, down, whole(m))?;
+        v = c.tied(.or, kind, up, whole(high))?;
+    }
+    return if size < 32 { c.tied(.shr_number, .word, v, code.number(32 - size))? } else { v }
+}
+
+fn turn_round(c: &mut Picked, g: &Graph, node: &Node) -> Value else Trouble uses allocate {
+    let a = c.value(g, node.a[0])?;
+    return c.tied(.swap_bytes, intelpick.kind_of(node.ty), a, ZERO)?;
+}

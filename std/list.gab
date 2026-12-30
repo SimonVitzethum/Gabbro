@@ -77,7 +77,7 @@ pub fn List.append[T: copied](self: &mut Self, source: &[]T) else OutOfMemory
 pub fn List.pop(self: &mut Self) -> T else Empty
     ensures self.len == old(self.len) - 1 && same_bits(result, old(self.items()[self.len - 1]))
     ensures same_bits(self.items(), old(&self.items()[0 ..< self.len - 1]))
-    ensures else self.len == 0
+    ensures else self.len == 0 && unchanged(self.items())
     costs 400
 {
     if self.used == 0 { fail Empty(); }
@@ -96,6 +96,21 @@ pub fn List.swap_remove(self: &mut Self, index: usize) -> T
     self.used -= 1;
     self.values.filled_mut().swap(index, self.used);
     return self.values.take_last();
+}
+
+/// Only the first `count` values stay.
+pub fn List.truncate[T: copied](self: &mut Self, count: usize)
+    ensures self.len == old(self.len).min(count)
+    ensures same_bits(self.items(), &old(self.items())[0 ..< self.len])
+{
+    while self.used > count
+        invariant self.used <= old(self.used) && self.used >= old(self.used).min(count)
+        invariant same_bits(self.items(), &old(self.items())[0 ..< self.used])
+        decreases self.used
+    {
+        self.used -= 1;
+        let _ = self.values.take_last();
+    }
 }
 
 pub fn List.clear[T: copied](self: &mut Self) ensures self.len == 0 {

@@ -1,0 +1,75 @@
+// A row of numbers, one for each node or block, whose memory stays from one graph to the next.
+
+pub record Row {
+    values: own[[]u32];
+    used: usize;
+    invariant used <= values.len;
+}
+
+pub fn Row.create() -> Row else OutOfMemory ensures result.len == 0 uses allocate {
+    return Row(values: memory.allocate_slice(256)?, used: 0);
+}
+
+@ends pub fn Row.free(self: Row) { self.values.free(); }
+
+@field pub fn Row.len(self: &Row) -> usize ensures result == self.used { return self.used; }
+
+pub fn Row.items(self: &mut? Row) -> &mut? []u32 from self
+    ensures result.len == self.len && unchanged(self.len)
+{
+    return &mut? self.values[0 ..< self.used];
+}
+
+/// From now on `count` times `value`.
+pub fn Row.reset(self: &mut Row, count: usize, value: u32) else OutOfMemory
+    ensures self.len == count && (forall i in 0 ..< count: self.items()[i] == value)
+    ensures else self.len == 0
+    uses allocate
+{
+    self.used = 0;
+    if count > self.values.len {
+        if count > 1 << 32 { fail OutOfMemory(); }
+        let larger = memory.allocate_slice::[u32](count * 2)?;
+        self.values.replace(larger).free();
+    }
+    self.used = count;
+    self.items_mut().fill(value);
+}
+
+/// A row of places in another row: every number in it is below `limit`.
+pub record Links {
+    row: Row;
+    pub limit: usize;
+    invariant forall i in 0 ..< row.len: row.items()[i] < limit;
+}
+
+pub fn Links.create() -> Links else OutOfMemory uses allocate { return Links(row: Row.create()?, limit: 0); }
+
+@ends pub fn Links.free(self: Links) { self.row.free(); }
+
+@field pub fn Links.len(self: &Links) -> usize ensures result == self.row.len { return self.row.len; }
+
+/// From now on `count` times `value`.
+pub fn Links.reset(self: &mut Links, count: usize, value: u32, limit: usize) else OutOfMemory
+    requires value < limit
+    ensures self.len == count && self.limit == limit
+    ensures else self.len == 0
+    uses allocate
+{
+    self.row.reset(count, value)?;
+    self.limit = limit;
+}
+
+pub fn Links.at(self: &Links, i: u32) -> u32
+    requires i < self.len
+    ensures result < self.limit
+{
+    return self.row.items()[i];
+}
+
+pub fn Links.set(self: &mut Links, i: u32, value: u32)
+    requires i < self.len && value < self.limit
+    ensures unchanged(self.len) && unchanged(self.limit)
+{
+    self.row.items_mut()[i] = value;
+}

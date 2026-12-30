@@ -859,9 +859,13 @@ fn stmt_assign(f: &mut FnCtx, s: &S, p: &Ex, op: &str, v: &Ex, end: &End) -> R<(
             return Ok(());
         }
     }
+    // The place comes first, with what a compound assignment finds in it: the
+    // right-hand side may change what an index of the place reads, or the place.
+    let (pty, pplace) = place(f, p)?;
+    let compound = !(base_op.is_empty() || op.starts_with('='));
+    let before = if compound { Some(load_value(f, &pty, &pplace)?) } else { None };
     let mut val = value(f, v)?;
     val = apply_end(f, end, val, s.l)?;
-    let (pty, pplace) = place(f, p)?;
     if base_op.is_empty() || op.starts_with('=') {
         if let Some(fl) = val.handled.clone() {
             // The handler fell through: its arms assigned the place
@@ -886,7 +890,7 @@ fn stmt_assign(f: &mut FnCtx, s: &S, p: &Ex, op: &str, v: &Ex, end: &End) -> R<(
     }
     // Compound: operate on the place's current value, then store. A vector
     // place goes through the elementwise binary operation like any operand.
-    let cur = load_value(f, &pty, &pplace)?;
+    let cur = match before { Some(x) => x, None => load_value(f, &pty, &pplace)? };
     let r = super::bin::bin_value_ops(f, v, base_op, Val::new(pty.clone(), cur), val, &pty, pty.clone(), pty.clone())?;
     let cv = super::bin::convert_val(f, r.clone(), &pty, s.l)?;
     store_value(f, &pty, &pplace, &cv.v);
@@ -1040,7 +1044,15 @@ fn stmt_match(f: &mut FnCtx, s: &S, e: &Ex, arms: &[(Vec<Pat>, Blk)]) -> R<()> {
     let deref = super::val::deref_ty_pub(&sty);
     let is_borrow = matches!(&*sty, Tk::R(..));
     let cases = case_types(&f.cx.p, &deref);
-    for (pats, body) in arms {
+    // Cases that share an arm may hold a name at different places, so each one that names a part gets the arm for
+    // itself.
+    let named = |p: &Pat| matches!(p, Pat::Case(_, parts) if parts.iter().any(|x| matches!(x.1, Bd::V(_))));
+    let single = arms.iter().flat_map(|(pats, body)| {
+        let apart = pats.len() > 1 && pats.iter().any(named);
+        let parts: Vec<&[Pat]> = if apart { pats.chunks(1).collect() } else { vec![&pats[..]] };
+        parts.into_iter().map(move |some| (some, body))
+    });
+    for (pats, body) in single {
         let arm_bb = f.new_bb("arm");
         let next_bb = f.new_bb("armnext");
         // Test the patterns.
@@ -1141,30 +1153,9 @@ fn pat_bind(f: &mut FnCtx, sv: &Val, pat: &Pat, deref: &Ty, cases: Option<&Vec<(
         let lt = f.cx.llty(deref)?;
         f.ins(&format!("getelementptr {lt}, ptr {}, i64 0, i32 1", sv.v))
     };
-    let mut claimed = vec![false; fields.len()];
-    for (fname, _) in parts.iter() {
-        if let Some(n) = fname {
-            if let Some(i) = fields.iter().position(|(fn_, _)| &**fn_ == &**n) {
-                claimed[i] = true;
-            }
-        }
-    }
-    for (pos, (fname, bname)) in parts.iter().enumerate() {
-        let i = match fname {
-            Some(n) => fields.iter().position(|(fn_, _)| &**fn_ == &**n).ok_or_else(|| notr(&format!("case field {n}"), line))?,
-            None => {
-                // A shorthand binding takes the field of its name; other
-                // unnamed parts take the next field still unclaimed.
-                let by_name = match bname {
-                    Bd::V(n) => fields.iter().position(|(fn_, _)| &**fn_ == &**n).filter(|&j| !claimed[j]),
-                    _ => None,
-                };
-                by_name
-                    .or_else(|| (pos..fields.len()).find(|&j| !claimed[j]))
-                    .unwrap_or(pos.min(fields.len().saturating_sub(1)))
-            }
-        };
-        claimed[i] = true;
+    let places = case_places(fields, parts);
+    for (i, (_, bname)) in places.into_iter().zip(parts) {
+        let i = i.ok_or_else(|| notr("case field", line))?;
         let fty = &fields[i].1;
         let pft = payload_field_tys(f, deref, idx)?;
         let fp = f.ins(&format!("getelementptr {{ {pft} }}, ptr {payload_p}, i64 0, i32 {i}"));

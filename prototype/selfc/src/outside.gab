@@ -1,0 +1,137 @@
+// What a loop computes from one value of the text around it is computed there once, right behind that value.
+
+use code, code.Instruction, code.Operand, code.Program, code.Stretch, code.Value, gir.Trouble, intel, life, rows.Row;
+use std.list.List;
+
+/// More than this stays in a loop, so that not all registers hold what waits.
+const MOST: usize = 24;
+
+/// An instruction that has a new place behind the one at `behind`; `depth` is how deep that lies.
+record Moved { now: usize; behind: usize; depth: u32; }
+
+/// The results of those that were the same as an earlier one are read from that one, as `names` tells.
+pub fn move_out(p: &mut Program, depths: &[]u32, names: &mut Row, old: &mut List[Instruction]) else Trouble uses allocate {
+    names.reset(p.sizes.len + 1, 0)?;
+    let mut made = Row.create()?;
+    defer made.free();
+    made.reset(p.sizes.len + 1, 0)?;
+    for i in p.all.items() { if i.to as usize < made.len { let n = made.items()[i.to]; made.items_mut()[i.to] = n +| 1; } }
+    let mut where_ = Row.create()?;
+    defer where_.free();
+    where_.reset(p.sizes.len + 1, 0)?;
+    let mut deep = Row.create()?;
+    defer deep.free();
+    deep.reset(p.sizes.len + 1, 0)?;
+    let mut all = List.create::[Moved](16)?;
+    defer all.free();
+    for n in 0 ..< p.parts.len {
+        let s = p.parts.items()[n];
+        let depth = if n < depths.len { depths[n] } else { 0 }
+        for k in s.begins as usize ..< s.ends as usize {
+            if k >= p.all.len || k > 1 << 30 { fail .malformed; }
+            let i = p.all.items()[k].copy();
+            if i.to == 0 || i.to as usize >= made.len || made.items()[i.to] != 1 { continue; }
+            note(&mut where_, &mut deep, i.to, k as u32 +% 1, depth);
+            if depth == 0 || all.len >= MOST || !is_pure(&i) { continue; }
+            let of = only_one(&i);
+            if of == 0 || of as usize >= made.len || made.items()[of] != 1 || where_.items().len <= of as usize || deep.items().len <= of as usize { continue; }
+            let place = where_.items()[of];
+            if place == 0 || deep.items()[of] >= depth || place as usize > p.all.len { continue; }
+            // Values that an edge gives come all at once.
+            if is_given(&p.all.items()[place - 1]) { continue; }
+            let had = same_one(p, all.items(), &i);
+            if had != 0 { if i.to as usize < names.len { names.items_mut()[i.to] = had; } }
+            all.append(&[Moved(now: k, behind: place as usize - 1, depth: deep.items()[of])])?;
+            let its = deep.items()[of];
+            note(&mut where_, &mut deep, i.to, k: place, depth: its);
+        }
+    }
+    if all.len == 0 { return; }
+    write(p, all.items(), names, old)?;
+}
+
+fn note(place: &mut Row, deep: &mut Row, v: Value, k: u32, depth: u32) {
+    if v as usize >= place.len || v as usize >= deep.len { return; }
+    place.items_mut()[v] = k;
+    deep.items_mut()[v] = depth;
+}
+
+/// It only computes a vector, from registers and numbers.
+fn is_pure(i: &Instruction) -> bool {
+    let .intel(row, kind: _, long: _) = i.code else return false;
+    if i.at.scale > 0 || i.condition != 0 { return false; }
+    return match row {
+        .f_from_word | .p_spread | .p_shl_number | .p_shr_number | .p_sar_number => true;
+        _ => false;
+    }
+}
+
+fn is_given(i: &Instruction) -> bool {
+    return match i.code {
+        .pass(_) | .jump => true;
+        _ => false;
+    }
+}
+
+/// The only value that `i` reads.
+fn only_one(i: &Instruction) -> Value {
+    let mut of: Value = 0;
+    for v in &life.read_by(i) {
+        if *v == 0 || *v == of { continue; }
+        if of != 0 { return 0; }
+        of = *v;
+    }
+    return of;
+}
+
+/// The result of one that was moved before and computes the same.
+fn same_one(p: &Program, all: &[]Moved, i: &Instruction) -> Value {
+    for x in all {
+        if x.now >= p.all.len { continue; }
+        let other = &p.all.items()[x.now];
+        if other.code == i.code && other.a[0] == i.a[0] && other.a[1] == i.a[1] && other.a[2] == i.a[2] { return other.to; }
+    }
+    return 0;
+}
+
+fn write(p: &mut Program, all: &[]Moved, names: &Row, old: &mut List[Instruction]) else Trouble uses allocate {
+    old.clear();
+    for i in p.all.items() { old.append(&[i.copy()])?; }
+    let mut parts = List.create::[Stretch](p.parts.len.max(1))?;
+    defer parts.free();
+    for s in p.parts.items() { parts.append(&[*s])?; }
+    p.parts.clear();
+    p.all.clear();
+    for s in parts.items() {
+        for k in s.begins as usize ..< s.ends as usize {
+            if k >= old.len { fail .malformed; }
+            if !is_moved(all, k) { p.put(renamed(&old.items()[k], names))?; }
+            for x in all { if x.behind == k && x.now < old.len && !has_name(names, old.items()[x.now].to) { p.put(renamed(&old.items()[x.now], names))?; } }
+        }
+        let _ = p.close()?;
+    }
+}
+
+fn is_moved(all: &[]Moved, k: usize) -> bool {
+    for x in all { if x.now == k { return true; } }
+    return false;
+}
+
+fn has_name(names: &Row, v: Value) -> bool { return if v as usize < names.len { names.items()[v] != 0 } else { false } }
+
+fn name_of(names: &Row, v: Value) -> Value { return if has_name(names, v) && v as usize < names.len { names.items()[v] } else { v } }
+
+/// `i` with the values that it reads from now on.
+pub fn renamed(i: &Instruction, names: &Row) -> Instruction {
+    let mut o = i.copy();
+    for k in 0 ..< 3 { o.a[k] = read_as(i.a[k], names); }
+    o.at.base = name_of(names, i.at.base);
+    o.at.index = name_of(names, i.at.index);
+    return o;
+}
+
+fn read_as(o: Operand, names: &Row) -> Operand {
+    let mut new = o;
+    if let .value(value, word, count) = o.source { new.source = .value(value: name_of(names, value), word, count); }
+    return new;
+}

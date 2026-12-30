@@ -1,0 +1,835 @@
+// Passes of a loop side by side. Where a loop only fills places that follow each other, loads such ones, and gathers
+// numbers of which the order does not matter, several passes become one whose values are rows, one place for each pass.
+// Its ways become choices. What is left at the end is done one after another by the loop as it was.
+
+use copies, copies.Copier, flow, gir.Change, gir.Edge, gir.Fact, gir.Graph, gir.Id, gir.Node, gir.Op, gir.Space, gir.Trouble, gir.Type, intelwide;
+use known.bytes_of, rows.Row, rules, skeleton.Skeleton, sums;
+use std.list.List;
+
+/// A parameter of the first block: a counter that grows by `step`, or what is gathered by `change`.
+record Turning { old: Id; next: Id; step: u64; change: Change; counts: bool; begins: Id; row: Id; }
+
+pub record Abreast {
+    /// Of each old node the row that stands for it, or 0.
+    row: Row;
+    /// 1 for the nodes that lead from what was gathered to what is gathered next.
+    chain: Row;
+    /// The condition on which a pass comes to each old block, where it is not all of them.
+    asks: Row;
+    turning: List[Turning];
+    open: List[Id];
+    member: Id;
+    lanes: u32;
+    /// The counter that tells the end.
+    main: usize;
+    /// While a block is entered: the condition so far, and that one way has none.
+    asked: Id;
+    always: bool;
+}
+
+pub fn Abreast.create() -> Abreast else OutOfMemory uses allocate {
+    let its_row = Row.create()?;
+    defer else its_row.free();
+    let chain = Row.create()?;
+    defer else chain.free();
+    let its_asks = Row.create()?;
+    defer else its_asks.free();
+    let turning = List.create::[Turning](8)?;
+    defer else turning.free();
+    let open = List.create::[Id](64)?;
+    return Abreast(row: its_row, chain, asks: its_asks, turning, open, member: 0, lanes: 0, main: 0, asked: 0, always: false);
+}
+
+@ends pub fn Abreast.free(self: Abreast) {
+    self.row.free();
+    self.chain.free();
+    self.asks.free();
+    self.turning.free();
+    self.open.free();
+}
+
+fn item(row: &Row, k: u32) -> u32 { return if (k as usize) < row.len { row.items()[k] } else { 0 } }
+
+fn set(row: &mut Row, k: u32, v: u32) { if (k as usize) < row.len { row.items_mut()[k] = v; } }
+
+/// How the loop ends: the block that decides it, the way that goes on, and that it goes on while `next < limit`.
+record End { block: u32; stays: usize; limit: Id; counter: usize; found: bool; }
+
+const NO_END: End = End(block: 0, stays: 0, limit: 0, counter: 0, found: false);
+/// Up to this many new operations in one row, a turn takes four rows.
+const SMALL: usize = 24;
+
+/// The first loop of `g` that can run abreast does so; false where there is none.
+pub fn spread(g: &mut Graph, s: &mut Skeleton, c: &mut Copier, a: &mut Abreast) -> bool else Trouble uses allocate {
+    s.follow(g)?;
+    for i in 0 ..< s.flow.reached {
+        if !s.fits(g) { return false; }
+        let first = s.flow.nth(i);
+        if s.head_of(first) != first || g.block(first).done || !c.takes(g, s, first)? { continue; }
+        if !c.is_innermost(s) || !c.has_one_way_in() { continue; }
+        if a.runs(g, s, c)? { return true; }
+    }
+    return false;
+}
+
+fn Abreast.runs(self: &mut Abreast, g: &mut Graph, s: &Skeleton, c: &mut Copier) -> bool else Trouble uses allocate {
+    self.row.reset(g.nodes.len, 0)?;
+    self.chain.reset(g.nodes.len, 0)?;
+    self.asks.reset(g.count, 0)?;
+    let e = self.end_of(g, s, c)?;
+    if !e.found || !self.gathers(g, c, e)? || !self.reaches(g, s, c, e)? { return false; }
+    let widest = self.widest(g, c, e)?;
+    if widest == 0 { return false; }
+    self.lanes = 128 / widest;
+    self.main = e.counter;
+    return self.write(g, s, c, e)?;
+}
+
+/// Finds the counters and how the loop ends.
+fn Abreast.end_of(self: &mut Abreast, g: &Graph, s: &Skeleton, c: &Copier) -> End else Trouble requires s.fits(g) uses allocate {
+    self.turning.clear();
+    let mut e = NO_END;
+    let mut back = Edge(begins: 0, ends: 0, to: 0);
+    for b in c.blocks.items() {
+        if *b as usize >= g.count { fail .malformed; }
+        let w = ways_of(g, *b);
+        if w.count != 2 { continue; }
+        for k in 0 ..< 2 {
+            if w.edges[k].to != c.behind { continue; }
+            if e.found { return NO_END; }
+            let other = w.edges[1 - k];
+            back = over(g, c, other);
+            if back.to != c.first { return NO_END; }
+            e = End(block: *b, stays: 1 - k, limit: 0, counter: 0, found: true);
+        }
+    }
+    if !e.found || c.first as usize >= g.count { return NO_END; }
+    let params = g.params_of(c.first);
+    if back.ends as usize > g.arguments { fail .malformed; }
+    let nexts = g.given_by(back);
+    if nexts.len != params.len { fail .malformed; }
+    for k in 0 ..< params.len {
+        let step = steps(g, params[k], nexts[k]);
+        self.turning.append(&[Turning(old: params[k], next: nexts[k], step: step.or(0), change: .add, counts: step.is_some(), begins: 0, row: 0)])?;
+    }
+    // It has to go on by the first way, while a counter is below something that stays.
+    let test = g.nodes.node(condition_of(g, e.block));
+    if e.stays != 0 || test.op != .less(signed: false) || c.differs(test.a[1]) { return NO_END; }
+    for k, t in self.turning.items() {
+        if !t.counts || t.step == 0 || t.step > 1 << 16 || steps(g, t.old, test.a[0]) != .some(t.step) { continue; }
+        // Nothing turns over where the last ones of a row are looked for.
+        if t.step > 1 && fact_of(g, test.a[1]).greatest > 1 << 62 { continue; }
+        e.limit = test.a[1];
+        e.counter = k;
+        return e;
+    }
+    return NO_END;
+}
+
+/// The edge behind an empty block of the loop.
+fn over(g: &Graph, c: &Copier, e: Edge) -> Edge {
+    if e.to as usize >= g.count || e.to == c.first { return e; }
+    let block = g.block(e.to);
+    return if block.ways == 1 && g.effects_of(e.to).len == 0 && g.params_of(e.to).len == 0 { block.edges[0] } else { e }
+}
+
+/// By how much `next` is more than `p`.
+fn steps(g: &Graph, p: Id, next: Id) -> optional[u64] {
+    if next as usize >= g.nodes.len || p as usize >= g.nodes.len || g.nodes.node(p).ty.floats() || g.nodes.node(next).ty.floats() { return .none; }
+    let .some(sum) = sums.apart(&g.nodes, next, short: false) else return .none;
+    if sum.count != 1 || sum.terms[0].by != 1 || !is_same(g, sum.terms[0].node, p) || sum.more >> 63 == 1 { return .none; }
+    return .some(sum.more);
+}
+
+/// `n` is `p`, or its lower half where the upper one is empty.
+fn is_same(g: &Graph, n: Id, p: Id) -> bool {
+    if n == p { return true; }
+    if n as usize >= g.nodes.len || p as usize >= g.nodes.len { return false; }
+    let node = g.nodes.node(n);
+    return (node.op == .narrow || node.op == .widen) && node.a[0] == p && fact_of(g, p).greatest <= node.ty.most();
+}
+
+/// Every parameter that is no counter is gathered: its old number goes only through one kind of sum to the new one.
+fn Abreast.gathers(self: &mut Abreast, g: &Graph, c: &Copier, e: End) -> bool else Trouble uses allocate {
+    for k in 0 ..< self.turning.len {
+        let t = self.at(k)?;
+        if t.counts { continue; }
+        let mut change: optional[Change] = .none;
+        let mark = wrap::[u32](k as u64) +% 1;
+        self.open.clear();
+        self.open.append(&[t.next])?;
+        loop bounded 1 << 12 {
+            let n = self.open.pop() else break;
+            if n as usize >= g.nodes.len || item(&self.chain, n) != 0 && item(&self.chain, n) != mark { return false; }
+            if item(&self.chain, n) == mark { continue; }
+            set(&mut self.chain, n, mark);
+            if n == t.old { continue; }
+            let node = g.nodes.node(n);
+            if let .param(block, place) = node.op {
+                if block == c.first || !self.all_given(g, c, block, place)? { return false; }
+                continue;
+            }
+            if node.op == .choose {
+                self.open.append(&[node.a[1], node.a[2]])?;
+                continue;
+            }
+            let .some(its) = change_of(node.op) else return false;
+            if change.or(its) != its { return false; }
+            change = .some(its);
+            // One of the two has the old number.
+            let x = self.leads(g, c, node.a[0], t.old, depth: 12);
+            let y = self.leads(g, c, node.a[1], t.old, depth: 12);
+            if x == y { return false; }
+            self.open.append(&[if_first(x, node.a[0], node.a[1])])?;
+        } else { return false; }
+        if item(&self.chain, t.old) != mark { return false; }
+        if k < self.turning.len { self.turning.items_mut()[k].change = change.or(.add); }
+    }
+    return self.stays_inside(g, c, e);
+}
+
+fn if_first(is_it: bool, front: Id, back: Id) -> Id { return if is_it { front } else { back } }
+
+/// Opens all that the edges in the loop give to this parameter.
+fn Abreast.all_given(self: &mut Abreast, g: &Graph, c: &Copier, block: u32, place: u32) -> bool else Trouble uses allocate {
+    for b in c.blocks.items() {
+        if *b as usize >= g.count { return false; }
+        let w = ways_of(g, *b);
+        for k in 0 ..< w.count {
+            if w.edges[k].to != block || w.edges[k].ends as usize > g.arguments { continue; }
+            let x = g.given_by(w.edges[k]).get(place as usize) else return false;
+            self.open.append(&[*x])?;
+        }
+    }
+    return true;
+}
+
+fn change_of(op: Op) -> optional[Change] {
+    return match op {
+        .add(_) => .some(.add);
+        .and => .some(.and);
+        .or => .some(.or);
+        .xor => .some(.xor);
+        .min(signed) => if signed { .some(.signed_min) } else { .some(.min) }
+        .max(signed) => if signed { .some(.signed_max) } else { .some(.max) }
+        _ => .none;
+    }
+}
+
+/// `n` hangs on `p` in the same pass.
+fn Abreast.leads(self: &Abreast, g: &Graph, c: &Copier, n: Id, p: Id, depth: u32) -> bool
+    requires depth <= 12
+    decreases depth
+{
+    if n == p { return true; }
+    // Where it is too far to see, it is taken to be so, and the sum is refused.
+    if depth == 0 || n as usize >= g.nodes.len { return true; }
+    if !c.differs(n) { return false; }
+    let node = g.nodes.node(n);
+    if let .param(block, place) = node.op {
+        if block == c.first { return false; }
+        for b in c.blocks.items() {
+            if *b as usize >= g.count { return true; }
+            let w = ways_of(g, *b);
+            for k in 0 ..< w.count {
+                if w.edges[k].to != block || w.edges[k].ends as usize > g.arguments { continue; }
+                let x = g.given_by(w.edges[k]).get(place as usize) else return true;
+                if self.leads(g, c, *x, p, depth - 1) { return true; }
+            }
+        }
+        return false;
+    }
+    for x in &node.a { if *x != 0 && self.leads(g, c, *x, p, depth - 1) { return true; } }
+    return false;
+}
+
+/// Nobody but the sums themselves asks for what they had before.
+fn Abreast.stays_inside(self: &Abreast, g: &Graph, c: &Copier, e: End) -> bool {
+    for n in 0 ..< g.nodes.len {
+        if !c.differs(n as u32) || item(&self.chain, n as u32) != 0 { continue; }
+        let node = g.nodes.at(n as u32);
+        if node.op.is_param() { continue; }
+        for x in &node.a { if *x != 0 && item(&self.chain, *x) != 0 && !self.is_last(*x) { return false; } }
+        // What is gathered in the end may be read, but not in the loop.
+        if node.op.has_effect() { for x in &node.a { if *x != 0 && item(&self.chain, *x) != 0 { return false; } } }
+    }
+    for b in c.blocks.items() {
+        if *b as usize >= g.count { return false; }
+        if g.block(*b).ways == 2 && item(&self.chain, g.block(*b).condition) != 0 { return false; }
+        let w = ways_of(g, *b);
+        for k in 0 ..< w.count {
+            let to = w.edges[k].to;
+            if to as usize >= g.count || w.edges[k].ends as usize > g.arguments { return false; }
+            let params = g.params_of(to);
+            for i, x in g.given_by(w.edges[k]) {
+                if item(&self.chain, *x) == 0 { continue; }
+                if to == c.behind { if self.is_last(*x) { continue; } return false; }
+                let p = params.get(i) else return false;
+                if to != c.first && item(&self.chain, *p) != item(&self.chain, *x) { return false; }
+                if to == c.first && !self.is_last(*x) { return false; }
+            }
+        }
+    }
+    let _ = e;
+    return true;
+}
+
+fn Abreast.is_last(self: &Abreast, n: Id) -> bool {
+    for t in self.turning.items() { if !t.counts && t.next == n { return true; } }
+    return false;
+}
+
+/// How the address `n` moves from pass to pass: by how many bytes, if it moves evenly.
+fn Abreast.moves(self: &Abreast, g: &Graph, c: &Copier, n: Id, main: usize) -> optional[u64] {
+    if n as usize >= g.nodes.len { return .none; }
+    if !c.differs(n) { return .some(0); }
+    let .some(sum) = sums.apart(&g.nodes, n, short: g.nodes.node(n).ty != .long) else return .none;
+    let mut by: u64 = 0;
+    for k in 0 ..< sum.count {
+        let t = sum.terms[k];
+        if !c.differs(t.node) { continue; }
+        let mut found = false;
+        for j, x in self.turning.items() {
+            if !x.counts || !is_same(g, t.node, x.old) { continue; }
+            // A word that is read without its sign may turn over, unless it is the counter that has an end.
+            if t.widened && j != main { return .none; }
+            by = by +% t.by *% x.step;
+            found = true;
+        }
+        if !found { return .none; }
+    }
+    return .some(by);
+}
+
+/// The accesses of the loop, and what others read of it, allow it to run abreast.
+fn Abreast.reaches(self: &mut Abreast, g: &Graph, s: &Skeleton, c: &Copier, e: End) -> bool else Trouble requires s.fits(g) uses allocate {
+    let mut rows: usize = 0;
+    for b in c.blocks.items() {
+        if *b as usize >= g.count { return false; }
+        let always = c.always_passes(g, s, *b)?;
+        for n in g.effects_of(*b) {
+            let .some(x) = access(g, *n) else return false;
+            if !always || x.ty == .bit || x.ty == .float16 || x.ty == .nothing { return false; }
+            let .some(by) = self.moves(g, c, x.address, e.counter) else return false;
+            if by != bytes_of(x.ty) && (by != 0 || x.stores) { return false; }
+            if by != 0 { rows = rows +| 1; }
+            if x.stores && !self.is_apart(g, c, *n, x) { return false; }
+        }
+    }
+    for t in self.turning.items() { if !t.counts { rows = rows +| 1; } }
+    if rows == 0 { return false; }
+    for n in c.sources.items() { if !self.may_leave(g, c, *n, depth: 12) { return false; } }
+    if c.behind as usize >= g.count || e.block as usize >= g.count { return false; }
+    let out_ = ways_of(g, e.block).edges[1];
+    if out_.ends as usize > g.arguments { return false; }
+    for n in g.given_by(out_) { if !self.may_leave(g, c, *n, depth: 12) { return false; } }
+    return true;
+}
+
+record Access { address: Id; ty: Type; space: Space; region: u32; stores: bool; }
+
+fn access(g: &Graph, n: Id) -> optional[Access] {
+    if n as usize >= g.nodes.len { return .none; }
+    let node = g.nodes.node(n);
+    match node.op {
+        .load(space, region) => return .some(Access(address: node.a[0], ty: node.ty, space, region, stores: false));
+        .store(space, region) => return .some(Access(address: node.a[0], ty: g.nodes.node(node.a[1]).ty, space, region, stores: true));
+        _ => return .none;
+    }
+}
+
+/// No other access of the loop meets the store `n`, but where both ask for the same place in the same pass.
+fn Abreast.is_apart(self: &Abreast, g: &Graph, c: &Copier, n: Id, x: Access) -> bool {
+    for b in c.blocks.items() {
+        if *b as usize >= g.count { return false; }
+        for m in g.effects_of(*b) {
+            if *m == n { continue; }
+            let .some(y) = access(g, *m) else return false;
+            if y.space == x.space && (y.region == x.region || y.region == NOWHERE || x.region == NOWHERE) && (y.address != x.address || y.ty != x.ty) { return false; }
+            if y.space != x.space && (y.region == NOWHERE || x.region == NOWHERE) { return false; }
+        }
+    }
+    return true;
+}
+
+const NOWHERE: u32 = 0xFFFF_FFFF;
+
+/// It can be told behind the rows: a counter, what was gathered in the end, or what is made of them.
+fn Abreast.may_leave(self: &Abreast, g: &Graph, c: &Copier, n: Id, depth: u32) -> bool
+    requires depth <= 12
+    decreases depth
+{
+    if depth == 0 || n as usize >= g.nodes.len { return false; }
+    if !c.differs(n) || self.is_last(n) { return true; }
+    for t in self.turning.items() { if t.counts && t.old == n { return true; } }
+    let node = g.nodes.node(n);
+    if node.op.is_param() || node.op.has_effect() { return false; }
+    for x in &node.a { if *x != 0 && !self.may_leave(g, c, *x, depth - 1) { return false; } }
+    return true;
+}
+
+/// The bytes of the largest number in a row, or 0 where a row has no instruction for something.
+fn Abreast.widest(self: &mut Abreast, g: &Graph, c: &Copier, e: End) -> u32 else Trouble uses allocate {
+    self.open.clear();
+    let mut most: u32 = 1;
+    for b in c.blocks.items() {
+        if *b as usize >= g.count { return 0; }
+        for n in g.effects_of(*b) {
+            let .some(x) = access(g, *n) else return 0;
+            if x.stores { self.open.append(&[g.nodes.node(*n).a[1]])?; }
+        }
+        if g.block(*b).ways == 2 && *b != e.block { self.open.append(&[g.block(*b).condition])?; }
+    }
+    for t in self.turning.items() { if !t.counts { self.open.append(&[t.next])?; } }
+    loop bounded 1 << 16 {
+        let n = self.open.pop() else return most;
+        if n as usize >= g.nodes.len { return 0; }
+        if !c.differs(n) || item(&self.row, n) == 1 { continue; }
+        set(&mut self.row, n, 1);
+        let node = g.nodes.node(n);
+        if node.ty != .bit { most = most.max(node.ty.bits() / 8); }
+        if node.op.has_effect() { continue; }
+        if let .param(block, place) = node.op {
+            if block != c.first && !self.all_given(g, c, block, place)? { return 0; }
+            continue;
+        }
+        if node.op == .widen && counts_ones(g, node.a[0], node.ty) {
+            self.open.append(&[g.nodes.node(node.a[0]).a[0]])?;
+            continue;
+        }
+        if !intelwide.has_row(g, &node) { return 0; }
+        for x in &node.a { if *x != 0 { self.open.append(&[*x])?; } }
+    } else { return 0; }
+}
+
+/// `n` counts the ones of a number of the type `ty`.
+fn counts_ones(g: &Graph, n: Id, ty: Type) -> bool {
+    if n as usize >= g.nodes.len { return false; }
+    let node = g.nodes.node(n);
+    return node.op == .count_ones && node.a[0] as usize < g.nodes.len && g.nodes.node(node.a[0]).ty == ty;
+}
+
+/// Writes the test in front, the rows, and the loop as it was behind them.
+fn Abreast.write(self: &mut Abreast, g: &mut Graph, s: &Skeleton, c: &mut Copier, e: End) -> bool else Trouble uses allocate {
+    self.row.reset(g.nodes.len, 0)?;
+    let test = g.open()?;
+    c.begins_at(g, test)?;
+    for k in 0 ..< self.turning.len {
+        let v = c.next.items().get(k) else fail .malformed;
+        let mut t = self.at(k)?;
+        t.begins = *v;
+        self.put(k, t);
+    }
+    self.member = share(g, .member(self.lanes), .word, 0, self.lanes as u64 -| 1)?;
+    let main = self.at(e.counter)?;
+    let limit = as_long(g, e.limit)?;
+    let from = as_long(g, main.begins)?;
+    let reach = (self.lanes as u64 -| 1) *| main.step;
+    let far = number(g, .long, reach)?;
+    let left = make(g, .sub(.wraps), .long, [limit, from, 0])?;
+    let last = make(g, .sub(.wraps), .long, [limit, far, 0])?;
+    let begun = make(g, .less(signed: false), .bit, [from, limit, 0])?;
+    let enough = make(g, .less(signed: false), .bit, [far, left, 0])?;
+    let both = make(g, .and, .bit, [begun, enough, 0])?;
+
+    let had = g.nodes.len;
+    let head = self.rows(g, s, c, e, last, rounds: 1, onward: .none)?;
+    let small = g.nodes.len -| had <= SMALL;
+    let rest = self.behind(g, c, e, head, limit)?;
+    let start = self.starts(g)?;
+    let mut abreast = edge_to(g, start, head)?;
+    if small {
+        // Four rows in one turn while one more is left behind them, so that the loop of single rows always has its first one.
+        let most = (5 *% self.lanes as u64 -| 1) *| main.step;
+        let full = number(g, .long, most)?;
+        let least = make(g, .sub(.wraps), .long, [limit, full, 0])?;
+        let long = self.rows(g, s, c, e, least, rounds: 4, onward: .some(head))?;
+        let ask = g.open()?;
+        let many = make(g, .less(signed: false), .bit, [full, left, 0])?;
+        let first = self.starts(g)?;
+        let by_fours = edge_to(g, first, long)?;
+        let by_one = edge_to(g, first, head)?;
+        branch(g, ask, many, by_fours, by_one)?;
+        is_done(g, ask)?;
+        abreast = edge_to(g, g.arguments, ask)?;
+    }
+    let first_one = g.arguments;
+    for k in 0 ..< self.turning.len { gives(g, self.at(k)?.begins)?; }
+    let alone = edge_to(g, first_one, rest)?;
+    branch(g, test, both, abreast, alone)?;
+    return true;
+}
+
+/// What the first turn of the rows starts with, behind the arguments of now.
+fn Abreast.starts(self: &Abreast, g: &mut Graph) -> usize else Trouble uses allocate {
+    let begins = g.arguments;
+    for k in 0 ..< self.turning.len {
+        let t = self.at(k)?;
+        let ty = g.nodes.node(t.old).ty;
+        let zero = number(g, ty, neutral(t.change, ty))?;
+        gives(g, if_first(t.counts, t.begins, zero))?;
+    }
+    return begins;
+}
+
+/// The loop of the rows, which goes on while the counter is below `last`, with `rounds` rows in one turn. It leaves for the
+/// block `onward` with what it has, without one for a new block, which is opened last.
+fn Abreast.rows(self: &mut Abreast, g: &mut Graph, s: &Skeleton, c: &mut Copier, e: End, last: Id, rounds: usize, onward: optional[u32]) -> u32
+    else Trouble uses allocate
+{
+    let head = g.open()?;
+    for k in 0 ..< self.turning.len {
+        let mut t = self.at(k)?;
+        let its = fact_of(g, t.old);
+        let ty = g.nodes.node(t.old).ty;
+        t.row = if t.counts { new_param(g, ty, its.least, its.greatest)? } else { new_param(g, ty, 0, ty.most())? }
+        self.put(k, t);
+    }
+    for _ in 0 ..< rounds {
+        c.starts_over()?;
+        self.row.reset(g.nodes.len, 0)?;
+        for k in 0 ..< self.turning.len {
+            let t = self.at(k)?;
+            c.is_now(t.old, t.row);
+            if !t.counts { set(&mut self.row, t.old, t.row); }
+        }
+        self.pass(g, s, c, head, e)?;
+        // All rows are made while the counters are those of the row itself.
+        for k in 0 ..< self.turning.len {
+            let t = self.at(k)?;
+            if !t.counts { let _ = self.rowed(g, c, t.next)?; }
+        }
+        for k in 0 ..< self.turning.len {
+            let mut t = self.at(k)?;
+            let ty = g.nodes.node(t.old).ty;
+            let by = number(g, ty, t.step *% self.lanes as u64)?;
+            // From now on it is what the last pass of the row leaves.
+            t.row = if t.counts { make(g, .add(.wraps), ty, [t.row, by, 0])? } else { self.rowed(g, c, t.next)? }
+            self.put(k, t);
+        }
+    }
+    let begins = g.arguments;
+    for k in 0 ..< self.turning.len { gives(g, self.at(k)?.row)?; }
+    let on = edge_to(g, begins, head)?;
+    let its = as_long(g, self.at(e.counter)?.row)?;
+    let more = make(g, .less(signed: false), .bit, [its, last, 0])?;
+    let to: u32 = match onward {
+        .some(it) => it;
+        .none => g.open()?;
+    }
+    let leaves = if onward.is_some() { edge_to(g, begins, to)? } else { edge_to(g, g.arguments, to)? }
+    branch(g, head, more, on, leaves)?;
+    is_done(g, head)?;
+    return head;
+}
+
+/// Behind the rows, in the block that was opened last: all lanes in one, and the passes that are left.
+fn Abreast.behind(self: &mut Abreast, g: &mut Graph, c: &mut Copier, e: End, head: u32, limit: Id) -> u32 else Trouble uses allocate {
+    let after = ways_of(g, head).edges[1].to;
+    c.starts_over()?;
+    for k in 0 ..< self.turning.len {
+        let mut t = self.at(k)?;
+        let ty = g.nodes.node(t.old).ty;
+        if t.counts {
+            let by = number(g, ty, t.step)?;
+            let before = make(g, .sub(.wraps), ty, [t.row, by, 0])?;
+            c.is_now(t.old, before);
+            c.is_now(t.next, t.row);
+            continue;
+        }
+        let its = make(g, .gathered(t.change), ty, [t.row, self.member, 0])?;
+        let all = make(g, op_of(t.change), ty, [t.begins, its, 0])?;
+        c.is_now(t.next, all);
+        t.row = all;
+        self.put(k, t);
+    }
+    if e.block as usize >= g.count { fail .malformed; }
+    let leaves = c.leaves_by(g, g.block(e.block).edges[1])?;
+    let turned = as_long(g, self.at(e.counter)?.row)?;
+    let again = make(g, .less(signed: false), .bit, [turned, limit, 0])?;
+    let rest = c.repeats(g)?;
+    let begins = g.arguments;
+    for k in 0 ..< self.turning.len { gives(g, self.at(k)?.row)?; }
+    let on = edge_to(g, begins, rest)?;
+    branch(g, after, again, on, leaves)?;
+    is_done(g, rest)?;
+    return rest;
+}
+
+fn Abreast.put(self: &mut Abreast, k: usize, t: Turning) { if k < self.turning.len { self.turning.items_mut()[k] = t; } }
+
+fn Abreast.at(self: &Abreast, k: usize) -> Turning else Trouble {
+    let t = self.turning.items().get(k) else fail .malformed;
+    return *t;
+}
+
+fn gives(g: &mut Graph, n: Id) else Trouble uses allocate {
+    if n as usize >= g.nodes.len { fail .malformed; }
+    g.gives(n)?;
+}
+
+fn new_param(g: &mut Graph, ty: Type, least: u64, greatest: u64) -> Id else Trouble uses allocate {
+    if g.count == 0 { fail .malformed; }
+    return g.add_param(ty, least, greatest)?;
+}
+
+/// The edge to the block `to` that gives what stands behind `begins`.
+fn edge_to(g: &Graph, begins: usize, to: u32) -> Edge else Trouble {
+    if begins > g.arguments || begins > 1 << 31 || to as usize >= g.count { fail .malformed; }
+    return g.edge_from(begins as u32, to);
+}
+
+fn branch(g: &mut Graph, b: u32, condition: Id, yes: Edge, no: Edge) else Trouble {
+    if b as usize >= g.count || condition as usize >= g.nodes.len || yes.to as usize >= g.count || no.to as usize >= g.count { fail .malformed; }
+    if yes.ends as usize > g.arguments || no.ends as usize > g.arguments { fail .malformed; }
+    g.branch(b, condition, yes, no);
+}
+
+fn is_done(g: &mut Graph, b: u32) else Trouble {
+    if b as usize >= g.count { fail .malformed; }
+    g.is_done(b);
+}
+
+fn has_effect(g: &mut Graph, b: u32, node: Node, its: Fact) -> Id else Trouble uses allocate {
+    if b as usize >= g.count || !rules.known(&g.nodes, node.a) { fail .malformed; }
+    return g.add_effect(b, node, its.least, its.greatest)?;
+}
+
+fn number(g: &mut Graph, ty: Type, v: u64) -> Id else Trouble uses allocate { return rules.number(&mut g.nodes, ty, v)?; }
+
+fn make(g: &mut Graph, op: Op, ty: Type, a: [3]Id) -> Id else Trouble
+    ensures g.nodes.len >= old(g.nodes.len) && unchanged(g.count) && unchanged(g.arguments)
+    uses allocate
+{
+    if !rules.known(&g.nodes, a) { fail .malformed; }
+    return rules.make(&mut g.nodes, op, ty, a, rules.DEEPEST)?;
+}
+
+fn opposite(g: &mut Graph, n: Id) -> Id else Trouble uses allocate {
+    if n as usize >= g.nodes.len { fail .malformed; }
+    return rules.opposite(&mut g.nodes, n, rules.DEEPEST)?;
+}
+
+fn share(g: &mut Graph, op: Op, ty: Type, a: Id, most: u64) -> Id else Trouble
+    ensures g.nodes.len >= old(g.nodes.len) && unchanged(g.count) && unchanged(g.arguments)
+    uses allocate
+{
+    if a as usize >= g.nodes.len { fail .malformed; }
+    return g.nodes.share(Node(op, ty, a: [a, 0, 0]), between(0, most))?;
+}
+
+fn fact_of(g: &Graph, n: Id) -> Fact { return if n as usize < g.nodes.len { g.nodes.fact(n) } else { Fact.of(.long) } }
+
+fn condition_of(g: &Graph, b: u32) -> Id { return if b as usize < g.count { g.block(b).condition } else { 0 } }
+
+fn ways_of(g: &Graph, b: u32) -> flow.Ways {
+    return if b as usize < g.count { flow.ways(g, b) } else { flow.Ways(count: 0, edges: [Edge(begins: 0, ends: 0, to: 0); 2]) }
+}
+
+/// What the edge gives at the place `k`.
+fn given_at(g: &Graph, e: Edge, k: usize) -> Id else Trouble ensures result < g.nodes.len {
+    if e.ends as usize > g.arguments { fail .malformed; }
+    let n = g.given_by(e).get(k) else fail .malformed;
+    if *n as usize >= g.nodes.len { fail .malformed; }
+    return *n;
+}
+
+/// What lies between the two numbers.
+fn between(least: u64, greatest: u64) -> Fact { return Fact(least, greatest, zeros: 0, total: true); }
+
+fn as_long(g: &mut Graph, n: Id) -> Id else Trouble uses allocate {
+    if n as usize >= g.nodes.len { fail .malformed; }
+    return if g.nodes.node(n).ty == .long { n } else { make(g, .widen, .long, [n, 0, 0])? }
+}
+
+fn op_of(change: Change) -> Op {
+    return match change {
+        .add | .exchange => .add(.wraps);
+        .min => .min(signed: false);
+        .max => .max(signed: false);
+        .signed_min => .min(signed: true);
+        .signed_max => .max(signed: true);
+        .and => .and;
+        .or => .or;
+        .xor => .xor;
+    }
+}
+
+/// The number that changes nothing.
+fn neutral(change: Change, ty: Type) -> u64 {
+    return match change {
+        .min | .and => ty.most();
+        .signed_min => ty.most() >> 1;
+        .signed_max => (ty.most() >> 1) +| 1;
+        _ => 0;
+    }
+}
+
+/// All blocks of the loop once, as rows in the block `new`.
+fn Abreast.pass(self: &mut Abreast, g: &mut Graph, s: &Skeleton, c: &mut Copier, new: u32, e: End) else Trouble uses allocate {
+    for i in 0 ..< c.blocks.len {
+        let at = c.blocks.items().get(i) else fail .malformed;
+        let b = *at;
+        if b as usize >= g.count { fail .malformed; }
+        if b != c.first { self.enters(g, c, b)?; }
+        for k in 0 ..< count_effects(g, b) {
+            if b as usize >= g.count { fail .malformed; }
+            let n = g.effects_of(b).get(k) else fail .malformed;
+            self.effect(g, c, new, *n, e)?;
+        }
+    }
+    let _ = s;
+}
+
+fn Abreast.put_open(self: &mut Abreast, k: usize, v: Id) { if k < self.open.len { self.open.items_mut()[k] = v; } }
+
+fn count_effects(g: &Graph, b: u32) -> usize { return if b as usize < g.count { g.effects_of(b).len } else { 0 } }
+
+/// The condition of the block `b`, and what its parameters are.
+fn Abreast.enters(self: &mut Abreast, g: &mut Graph, c: &mut Copier, b: u32) else Trouble uses allocate {
+    let count = params_in(g, b);
+    self.asked = 0;
+    self.always = false;
+    self.open.clear();
+    for _ in 0 ..< count { self.open.append(&[0])?; }
+    for i in 0 ..< c.blocks.len {
+        let at = c.blocks.items().get(i) else fail .malformed;
+        let from = *at;
+        let w = ways_of(g, from);
+        for k in 0 ..< 2 { if k < w.count && w.edges[k].to == b { self.comes(g, c, from, w.edges[k], turned: k == 1, both: w.count == 2)?; } }
+    }
+    set(&mut self.asks, b, if_first(self.always, 0, self.asked));
+    for j in 0 ..< count {
+        let v = self.open.items().get(j) else fail .malformed;
+        set(&mut self.row, param_at(g, b, j)?, *v);
+    }
+}
+
+fn params_in(g: &Graph, b: u32) -> usize { return if b as usize < g.count { g.params_of(b).len } else { 0 } }
+
+fn param_at(g: &Graph, b: u32, k: usize) -> Id else Trouble {
+    if b as usize >= g.count { fail .malformed; }
+    let p = g.params_of(b).get(k) else fail .malformed;
+    return *p;
+}
+
+/// The edge `e` out of the block `from` adds its condition, and what it gives where that one holds.
+fn Abreast.comes(self: &mut Abreast, g: &mut Graph, c: &mut Copier, from: u32, e: Edge, turned: bool, both: bool) else Trouble uses allocate {
+    let mut way = item(&self.asks, from);
+    if both {
+        let condition = condition_of(g, from);
+        let mut its = self.rowed(g, c, condition)?;
+        if turned { its = opposite(g, its)?; }
+        way = if way == 0 { its } else { make(g, .and, .bit, [way, its, 0])? }
+    }
+    for j in 0 ..< self.open.len {
+        let x = given_at(g, e, j)?;
+        let its = self.rowed(g, c, x)?;
+        let had = self.open.items().get(j) else fail .malformed;
+        let old_one = *had;
+        let ty = g.nodes.node(its).ty;
+        let mut v = its;
+        if old_one != 0 && way != 0 { v = chosen(g, ty, [way, its, old_one])?; }
+        self.put_open(j, v);
+    }
+    if way == 0 { self.always = true; }
+    let before = self.asked;
+    self.asked = if before == 0 || way == 0 { way } else { make(g, .or, .bit, [before, way, 0])? }
+}
+
+fn Abreast.effect(self: &mut Abreast, g: &mut Graph, c: &mut Copier, new: u32, n: Id, e: End) else Trouble uses allocate {
+    let .some(x) = access(g, n) else fail .malformed;
+    let its = fact_of(g, n);
+    let still = self.moves(g, c, x.address, e.counter) == .some(0);
+    let address = c.what_is(g, x.address)?;
+    if new as usize >= g.count { fail .malformed; }
+    if x.stores {
+        let v = self.rowed(g, c, g.nodes.node(n).a[1])?;
+        let _ = has_effect(g, new, Node(op: .store_row(space: x.space, region: x.region), ty: .nothing, a: [address, v, self.member]), between(0, 0))?;
+        return;
+    }
+    let op: Op = if still { .load(space: x.space, region: x.region) } else { .load_row(space: x.space, region: x.region) }
+    let made = has_effect(g, new, Node(op, ty: x.ty, a: [address, if_first(still, 0, self.member), 0]), its)?;
+    set(&mut self.row, n, made);
+}
+
+/// The row for the old node `n`.
+fn Abreast.rowed(self: &mut Abreast, g: &mut Graph, c: &mut Copier, n: Id) -> Id else Trouble uses allocate {
+    let begins = c.open.len;
+    c.open.append(&[n])?;
+    loop bounded 1 << 20 {
+        if c.open.len <= begins { break; }
+        let at = c.open.pop() else fail .malformed;
+        if at as usize >= g.nodes.len { fail .malformed; }
+        if !c.differs(at) || item(&self.row, at) != 0 { continue; }
+        let node = g.nodes.node(at);
+        if self.counted(g, c, at)? { continue; }
+        if node.op.has_effect() || node.op.is_param() { fail .malformed; }
+        let mut a: [3]Id = [0, 0, 0];
+        let mut waits: Id = 0;
+        for k in 0 ..< 3 {
+            let x = node.a[k];
+            if x == 0 { continue; }
+            a[k] = if c.differs(x) { item(&self.row, x) } else { x }
+            if a[k] == 0 { waits = x; }
+        }
+        // A count of ones that becomes wider is one of that size at once.
+        if node.op == .widen && counts_ones(g, node.a[0], node.ty) {
+            let of = g.nodes.node(node.a[0]).a[0];
+            waits = if item(&self.row, of) == 0 { of } else { 0 }
+        }
+        if waits != 0 {
+            c.open.append(&[at, waits])?;
+            continue;
+        }
+        let made = if node.op == .widen && counts_ones(g, node.a[0], node.ty) {
+            share(g, .count_ones, node.ty, item(&self.row, g.nodes.node(node.a[0]).a[0]), 64)?
+        } else if node.op == .choose { chosen(g, node.ty, a)? } else { make(g, node.op, node.ty, a)? }
+        set(&mut self.row, at, made);
+    } else fail .unsettled;
+    if !c.differs(n) { return n; }
+    let r = item(&self.row, n);
+    if r == 0 || r as usize >= g.nodes.len { fail .malformed; }
+    return r;
+}
+
+/// A choice between a sum and one side of it is the sum of that side and a choice between the other and nothing.
+fn chosen(g: &mut Graph, ty: Type, a: [3]Id) -> Id else Trouble uses allocate {
+    if ty.floats() { return make(g, .choose, ty, a)?; }
+    for k in 1 ..< 3 as usize {
+        let sum = g.nodes.node(a[k]);
+        let rest = a[3 - k];
+        let can = match sum.op {
+            .add(_) | .or | .xor => true;
+            _ => false;
+        }
+        if !can || sum.a[0] != rest && sum.a[1] != rest { continue; }
+        let more = if_first(sum.a[0] == rest, sum.a[1], sum.a[0]);
+        let zero = number(g, ty, 0)?;
+        let which = if k == 1 { [a[0], more, zero] } else { [a[0], zero, more] }
+        let part = make(g, .choose, ty, which)?;
+        return make(g, sum.op, ty, [rest, part, 0])?;
+    }
+    return make(g, .choose, ty, a)?;
+}
+
+/// A counter, or one that was made wider or narrower, is what the first lane has and the number of the lane.
+fn Abreast.counted(self: &mut Abreast, g: &mut Graph, c: &mut Copier, n: Id) -> bool else Trouble uses allocate {
+    for k in 0 ..< self.turning.len {
+        let t = self.at(k)?;
+        if !t.counts || n != t.old && !is_same(g, n, t.old) && g.nodes.node(n).op != .narrow { continue; }
+        if n != t.old && g.nodes.node(n).a[0] != t.old { continue; }
+        // A word may turn over within the row, unless it is the counter that has an end.
+        if n != t.old && g.nodes.node(n).op == .widen && k != self.main { fail .malformed; }
+        let ty = g.nodes.node(n).ty;
+        let first = if n == t.old { t.row } else { make(g, g.nodes.node(n).op, ty, [t.row, 0, 0])? }
+        let lane = share(g, .member(self.lanes), ty, 0, self.lanes as u64 -| 1)?;
+        let by = number(g, ty, t.step)?;
+        let more = if t.step == 1 { lane } else { make(g, .mul(.wraps), ty, [lane, by, 0])? }
+        let sum = make(g, .add(.wraps), ty, [first, more, 0])?;
+        set(&mut self.row, n, sum);
+        return true;
+    }
+    let _ = c;
+    return false;
+}

@@ -1,0 +1,203 @@
+// Addresses as sums. Whatever the text adds up, an address is a number and some values times numbers, and the machine
+// is asked for them in the order in which they change: what stays over all loops first, the number last, where it
+// stands in the instruction. So neighbours share all but the number, and a loop computes only what changes in it.
+
+use gir.Id, gir.Node, gir.Nodes, gir.Op, gir.Type, rules;
+
+const MOST: usize = 8;
+
+/// `node` times `by`; a `widened` one is a word that counts without a sign.
+pub record Term { pub node: Id; pub widened: bool; pub by: u64; }
+
+const NO_TERM: Term = Term(node: 0, widened: false, by: 0);
+
+/// All terms and `more`, computed in 64 bits, or in 32 where it is `short`.
+pub record Sum {
+    pub terms: [MOST]Term;
+    pub count: usize;
+    pub more: u64;
+    pub short: bool;
+    invariant count <= MOST;
+}
+
+fn Sum.has(self: &mut Sum, t: Term) -> bool {
+    for k in 0 ..< self.count {
+        let old = self.terms[k];
+        if old.node == t.node && old.widened == t.widened {
+            self.terms[k].by = old.by +% t.by;
+            return true;
+        }
+    }
+    let n = self.count;
+    if n == MOST { return false; }
+    self.terms[n] = t;
+    self.count = n + 1;
+    return true;
+}
+
+/// `x + y` stays a word, or `short` says that only the low 32 bits count.
+fn keeps(g: &Nodes, x: Id, y: Id) -> bool requires x < g.len && y < g.len {
+    let a = g.fact(x).greatest;
+    let b = g.fact(y).greatest;
+    return a <= 0xFFFF_FFFF && b <= 0xFFFF_FFFF - a;
+}
+
+fn keeps_product(g: &Nodes, x: Id, k: u64) -> bool requires x < g.len {
+    return k <= 0xFFFF_FFFF && g.fact(x).greatest <= 0xFFFF_FFFF / k.max(1);
+}
+
+/// What `n` is the sum of, as far as this can be told in a few steps; without a value where it has too many parts.
+pub fn apart(g: &Nodes, n: Id, short: bool) -> optional[Sum] requires n < g.len {
+    let mut sum = Sum(terms: [NO_TERM; MOST], count: 0, more: 0, short);
+    let mut open: [16]Term = [NO_TERM; 16];
+    let mut count: usize = 1;
+    open[0] = Term(node: n, widened: g.at(n).ty == .word && !short, by: 1);
+    loop bounded 200
+        invariant count <= 16
+    {
+        if count == 0 { return .some(sum); }
+        count -= 1;
+        let t = open[count];
+        if (t.node as usize) >= g.len { return .none; }
+        let node = *g.at(t.node);
+        let x = node.a[0];
+        let y = node.a[1];
+        if (x as usize) >= g.len || (y as usize) >= g.len { return .none; }
+        let mut parts = [t, NO_TERM];
+        let mut whole = false;
+        // In 64 bits every sum is the sum of its parts. One in a word is so only where it cannot wrap.
+        let free = short || node.ty == .long;
+        match node.op {
+            .constant(v) => {
+                let its = if node.ty == .long { v } else { v & 0xFFFF_FFFF }
+                sum.more = sum.more +% its *% t.by;
+                continue;
+            }
+            .frame(o) => {
+                if o != 0 && short {
+                    sum.more = sum.more +% (o as u64) *% t.by;
+                    whole = true;
+                } else { whole = true; }
+            }
+            .add(_) => {
+                if free || keeps(g, x, y) { parts = [Term(node: x, widened: t.widened, by: t.by), Term(node: y, widened: t.widened, by: t.by)]; } else { whole = true; }
+            }
+            .sub(_) => {
+                if free { parts = [Term(node: x, widened: false, by: t.by), Term(node: y, widened: false, by: 0 -% t.by)]; } else { whole = true; }
+            }
+            .mul(_) => {
+                if let .some(k) = g.constant(y) && (free || keeps_product(g, x, k)) { parts[0] = Term(node: x, widened: t.widened, by: t.by *% k); } else { whole = true; }
+            }
+            .shl => {
+                if let .some(k) = g.constant(y) && k < 32 && (free || keeps_product(g, x, 1 << (k as u32))) {
+                    parts[0] = Term(node: x, widened: t.widened, by: t.by *% (1 << (k as u32)));
+                } else { whole = true; }
+            }
+            .widen => {
+                if node.ty == .long && g.at(x).ty == .word { parts[0] = Term(node: x, widened: !short, by: t.by); } else { whole = true; }
+            }
+            .narrow => { if short && node.ty == .word { parts[0].node = x; } else { whole = true; } }
+            .within(_) => { parts[0].node = x; }
+            _ => { whole = true; }
+        }
+        if whole {
+            if !sum.has(t) { return .none; }
+            continue;
+        }
+        for p in &parts
+            invariant count <= 16
+        {
+            if p.node == 0 || p.by == 0 { continue; }
+            if count == 16 { return .none; }
+            open[count] = *p;
+            count += 1;
+        }
+    } else { return .none; }
+}
+
+/// Both sums have the same terms: the numbers alone keep them apart.
+pub fn Sum.runs_with(self: &Sum, other: &Sum) -> bool {
+    if self.count != other.count || self.short != other.short { return false; }
+    for k in 0 ..< self.count {
+        let t = self.terms[k];
+        let mut found = false;
+        for i in 0 ..< other.count { if other.terms[i] == t { found = true; } }
+        if !found { return false; }
+    }
+    return true;
+}
+
+/// How many loops are around the places at which the parts of each node are known.
+fn deep_at(deep: &[]u32, n: Id) -> u32 { return if (n as usize) < deep.len { deep[n] } else { 0 } }
+
+/// The node of `sum`: the terms that change least first.
+pub fn node_of(g: &mut Nodes, sum: &Sum, deep: &[]u32) -> Id else OutOfMemory
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let ty: Type = if sum.short { .word } else { .long }
+    let mut terms = sum.terms.copy();
+    for i in 1 ..< sum.count {
+        for k in 1 ..= i {
+            let at = i - k;
+            let x = terms[at];
+            let y = terms[at + 1];
+            let dx = deep_at(deep, x.node);
+            let dy = deep_at(deep, y.node);
+            // A plain value goes before a product, which becomes one instruction with the sum so far.
+            let before = dx < dy || dx == dy && (x.by == 1 && !x.widened || !(y.by == 1 && !y.widened)) && (x.node <= y.node || x.by == 1 && !x.widened && !(y.by == 1 && !y.widened));
+            if before { break; }
+            terms[at] = y;
+            terms[at + 1] = x;
+        }
+    }
+    // An argument is the same for all lanes: the access adds it itself where it comes last.
+    for i in 1 ..< sum.count {
+        let x = terms[i - 1];
+        if let .argument(_) = g.node(x.node).op && x.by == 1 && !sum.short {
+            terms[i - 1] = terms[i];
+            terms[i] = x;
+        }
+    }
+    let mut all: Id = 0;
+    for k in 0 ..< sum.count
+        invariant all < g.len && g.len >= old(g.len)
+    {
+        let t = terms[k];
+        let by = if sum.short { t.by & 0xFFFF_FFFF } else { t.by }
+        if by == 0 || (t.node as usize) >= g.len { continue; }
+        let mut part: Id = 0;
+        let its = value_of(g, t, ty)?;
+        part = its;
+        if t.widened && !sum.short && by != 1 && by <= 0xFFFF_FFFF && g.at(t.node).ty == .word && g.fact(t.node).greatest <= 0xFFFF_FFFF / by {
+            // The product fits in a word.
+            let k2 = rules.number(g, .word, by)?;
+            let low = rules.make(g, .mul(.wraps), .word, [t.node, k2, 0], 0)?;
+            part = rules.make(g, .widen, .long, [low, 0, 0], 0)?;
+        } else if by != 1 {
+            let k2 = rules.number(g, ty, by)?;
+            part = rules.make(g, .mul(.wraps), ty, [its, k2, 0], 0)?;
+        }
+        all = if all == 0 { part } else { rules.make(g, .add(.wraps), ty, [all, part, 0], 0)? }
+    }
+    let more = if sum.short { sum.more & 0xFFFF_FFFF } else { sum.more }
+    if all == 0 { return rules.number(g, ty, more)?; }
+    if more == 0 { return all; }
+    let last = rules.number(g, ty, more)?;
+    return rules.make(g, .add(.wraps), ty, [all, last, 0], 0)?;
+}
+
+/// The value of a term in the type of its sum.
+fn value_of(g: &mut Nodes, t: Term, ty: Type) -> Id else OutOfMemory
+    requires t.node < g.len
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let node = *g.at(t.node);
+    if node.ty == ty { return t.node; }
+    if let .frame(_) = node.op && ty == .word { return rules.make(g, .frame(0), .word, [0, 0, 0], 0)?; }
+    let op: Op = if ty == .word { .narrow } else { .widen }
+    return rules.make(g, op, ty, [t.node, 0, 0], 0)?;
+}

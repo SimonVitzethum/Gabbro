@@ -1,0 +1,827 @@
+// Building a graph anew: what nobody reaches or asks for is gone, parameters that are always the same value are that
+// value, chains of blocks are one block, and every node goes through the rules once more.
+
+use lower, suit, sums, flow.Flow, flow.ways, gir.Edge, gir.Graph, gir.Id, gir.Node, gir.Nodes, gir.Op, gir.Stand, gir.Trouble, gir.Type, rows.Row, rules;
+use std.list.List;
+
+/// So many loops may fill one copy.
+pub const MOST_PLACES: usize = 4;
+
+/// The load `load` asks what `source` asked where each of `places` was the value beside it.
+pub record Again {
+    pub load: Id;
+    pub source: Id;
+    pub places: [MOST_PLACES]Id;
+    pub values: [MOST_PLACES]Id;
+    pub count: usize;
+    invariant count <= MOST_PLACES;
+}
+
+/// What the passes keep from one graph to the next.
+pub record Room {
+    pub flow: Flow;
+    /// Whether each operation becomes what the card has.
+    pub lowers: bool;
+    /// Whether parameters of 64 bits whose numbers need only 32 become words.
+    pub shortens: bool;
+    /// Whether the work behind a branch counts in full, also where several values come of it.
+    pub weighs: bool;
+    /// Whether the graph is for x86-64: words stay whole, and loops are written out less.
+    pub host: bool;
+    /// How many loops are around each block of the old graph, if the sums of addresses are to be put in order.
+    pub deep: Row;
+    /// The same of the blocks and the nodes of the new graph.
+    deep_blocks: List[u32];
+    deep_nodes: List[u32];
+    /// The node that stands for each node; most stand for themselves.
+    same: Row;
+    /// 1 for what is asked for.
+    live: Row;
+    /// The node of the new graph for each one of the old; 0 where there is none yet.
+    now: Row;
+    /// The block of the new graph for each one of the old.
+    place: Row;
+    /// Which nodes others stand for in the next graph.
+    pub stands: List[Stand];
+    pub open: List[Id];
+    pub users: Row;
+    pub seen: Row;
+    /// Loads of two halves that become one of a word, as `halves.pair` says.
+    pub pairs: Row;
+    /// Loads of copies that ask the source, as `again.find` says.
+    pub agains: List[Again];
+    /// 1 for the nodes of 64 bits of which only the lower half is asked for.
+    low: Row;
+    /// How often a walk came to each node, and the number of the walk above it.
+    pub visits: Row;
+    /// 1 for the nodes on which the address of an access hangs.
+    pub steers: Row;
+    /// 1 for the regions of the lane that something reads.
+    asked: Row;
+}
+
+pub fn Room.create() -> Room else OutOfMemory uses allocate {
+    let flow = Flow.create()?;
+    defer else flow.free();
+    let same = Row.create()?;
+    defer else same.free();
+    let live = Row.create()?;
+    defer else live.free();
+    let now = Row.create()?;
+    defer else now.free();
+    let place = Row.create()?;
+    defer else place.free();
+    let users = Row.create()?;
+    defer else users.free();
+    let seen = Row.create()?;
+    defer else seen.free();
+    let pairs = Row.create()?;
+    defer else pairs.free();
+    let deep = Row.create()?;
+    defer else deep.free();
+    let deep_blocks = List.create::[u32](64)?;
+    defer else deep_blocks.free();
+    let deep_nodes = List.create::[u32](256)?;
+    defer else deep_nodes.free();
+    let stands = List.create::[Stand](64)?;
+    defer else stands.free();
+    let agains = List.create::[Again](8)?;
+    defer else agains.free();
+    let open = List.create::[Id](64)?;
+    defer else open.free();
+    let low = Row.create()?;
+    defer else low.free();
+    let visits = Row.create()?;
+    defer else visits.free();
+    let steers = Row.create()?;
+    defer else steers.free();
+    let asked = Row.create()?;
+    return Room(flow, lowers: false, shortens: false, weighs: false, host: false, deep, deep_blocks, deep_nodes, stands, same, live, now, place, open, users, seen, pairs, agains, low, visits, steers, asked);
+}
+
+@ends pub fn Room.free(self: Room) {
+    self.flow.free();
+    self.same.free();
+    self.live.free();
+    self.now.free();
+    self.place.free();
+    self.open.free();
+    self.users.free();
+    self.seen.free();
+    self.pairs.free();
+    self.agains.free();
+    self.low.free();
+    self.visits.free();
+    self.steers.free();
+    self.asked.free();
+    self.deep.free();
+    self.stands.free();
+    self.deep_blocks.free();
+    self.deep_nodes.free();
+}
+
+/// Every number in the row is a node of a graph with `len` nodes.
+fn names(row: &[]u32, len: usize) -> bool { return forall i in 0 ..< row.len: row[i] < len; }
+
+/// The node that stands for `n`.
+fn found(same: &[]Id, n: Id) -> Id else Trouble
+    requires n < same.len && names(same, same.len)
+    ensures result < same.len
+{
+    let mut at = n;
+    loop bounded same.len {
+        let next = same[at];
+        if next == at { return at; }
+        at = next;
+    } else fail .unsettled;
+}
+
+/// Fills `same`: a parameter to which every edge gives one value, or itself, is that value. Where it has a number
+/// already, that node stands for this one.
+fn join_same(g: &Graph, flow: &Flow, same: &mut []Id) else Trouble
+    requires flow.fits(g) && same.len == g.nodes.len
+    ensures names(same, same.len)
+{
+    for i in 0 ..< same.len
+        invariant forall j in 0 ..< i: same[j] < same.len
+    { if same[i] == 0 || same[i] as usize >= same.len { same[i] = i as u32; } }
+    loop bounded same.len + 1
+        invariant names(same, same.len)
+    {
+        let mut more = false;
+        for b in flow.blocks_in_order()
+            invariant names(same, same.len)
+        {
+            for k, p in g.params_of(*b)
+                invariant names(same, same.len)
+            {
+                if same[*p] != *p { continue; }
+                let one = only_value(g, flow, same, *b, k, *p)?;
+                if one != 0 {
+                    same[*p] = one;
+                    more = true;
+                }
+            }
+        }
+        if !more { return; }
+    } else fail .unsettled;
+}
+
+/// The one value that all edges to `b` give to its parameter `p` at place `k`, or 0.
+fn only_value(g: &Graph, flow: &Flow, same: &[]Id, b: u32, k: usize, p: Id) -> Id else Trouble
+    requires flow.fits(g) && same.len == g.nodes.len && b < g.count && names(same, same.len)
+    ensures result < same.len
+{
+    let mut one: Id = 0;
+    let mut at = flow.last_to(b);
+    while at > 0
+        invariant at <= flow.edges && one < same.len
+        decreases at
+    {
+        let into = flow.edge_to(at);
+        at = into.before;
+        let given = g.given_by(into.edge).get(k) else fail .malformed;
+        let v = found(same, *given)?;
+        if v == p || v == one { continue; }
+        if one != 0 { return 0; }
+        one = v;
+    }
+    return one;
+}
+
+/// Fills `live` with 1 for each node that is asked for.
+fn mark(g: &Graph, room: &mut Room) else Trouble
+    requires room.flow.fits(g) && room.same.len == g.nodes.len && names(room.same.items(), g.nodes.len)
+    ensures room.live.len == g.nodes.len && unchanged(room.same) && unchanged(room.flow)
+    uses allocate
+{
+    room.live.reset(g.nodes.len, 0)?;
+    room.open.clear();
+    for b in room.flow.blocks_in_order()
+        invariant names(room.open.items(), g.nodes.len)
+    {
+        for n in g.effects_of(*b)
+            invariant names(room.open.items(), g.nodes.len)
+        {
+            if !g.nodes.at(*n).op.is_idle() && own_region(g.nodes.at(*n).op).is_none() { room.open.append(&[*n])?; }
+        }
+        let block = g.block(*b);
+        if block.ways == 2 && g.nodes.constant(block.condition).is_none() && !alike(g, block.edges[0], block.edges[1]) {
+            room.open.append(&[block.condition])?;
+        }
+    }
+    loop bounded g.nodes.len + 1
+        invariant names(room.open.items(), g.nodes.len)
+    {
+        spread(g, room)?;
+        if !ask(g, room)? { return; }
+    } else fail .unsettled;
+}
+
+/// The region of a store that only the lane itself can read.
+fn own_region(op: Op) -> optional[u32] {
+    return match op {
+        .store(space, region) => if space == .private && region != NOWHERE { .some(region) } else { .none }
+        _ => .none;
+    }
+}
+
+/// The region of the own memory of the lane in which `op` reads.
+fn read_region(op: Op) -> optional[u32] {
+    return match op {
+        .load(space, region) | .load_where(space, region) | .load_row(space, region) => if space == .private { .some(region) } else { .none }
+        .atomic_load(space) | .atomic(space, change: _) | .compare_exchange(space) => if space == .private { .some(NOWHERE) } else { .none }
+        _ => .none;
+    }
+}
+
+/// A region that nobody named.
+const NOWHERE: u32 = 0xFFFF_FFFF;
+
+/// What a lane writes into its own memory is asked for only if something reads there; opens the stores for which that is
+/// so and not known yet, and says whether there is one.
+fn ask(g: &Graph, room: &mut Room) -> bool else Trouble
+    requires room.flow.fits(g) && room.live.len == g.nodes.len && room.same.len == g.nodes.len && names(room.open.items(), g.nodes.len)
+    ensures room.live.len == g.nodes.len && unchanged(room.same) && unchanged(room.flow) && names(room.open.items(), g.nodes.len)
+    uses allocate
+{
+    room.asked.reset(g.nodes.len, 0)?;
+    let mut anywhere = false;
+    for b in room.flow.blocks_in_order() {
+        for n in g.effects_of(*b) {
+            let .some(region) = read_region(g.nodes.at(*n).op) else continue;
+            if room.live.items()[*n] == 0 { continue; }
+            if region as usize < room.asked.len { room.asked.items_mut()[region] = 1; } else { anywhere = true; }
+        }
+    }
+    let mut any = false;
+    for b in room.flow.blocks_in_order()
+        invariant names(room.open.items(), g.nodes.len)
+    {
+        for n in g.effects_of(*b)
+            invariant names(room.open.items(), g.nodes.len)
+        {
+            let .some(region) = own_region(g.nodes.at(*n).op) else continue;
+            // One that something stands for is not made.
+            if room.live.items()[*n] == 1 || room.same.items()[*n] != *n { continue; }
+            if !anywhere && region as usize < room.asked.len && room.asked.items()[region] == 0 { continue; }
+            room.open.append(&[*n])?;
+            any = true;
+        }
+    }
+    return any;
+}
+
+/// All that what is open hangs on is asked for too.
+fn spread(g: &Graph, room: &mut Room) else Trouble
+    requires room.flow.fits(g) && room.same.len == g.nodes.len && names(room.same.items(), g.nodes.len)
+    requires room.live.len == g.nodes.len && names(room.open.items(), g.nodes.len)
+    ensures room.live.len == g.nodes.len && unchanged(room.same) && unchanged(room.flow) && names(room.open.items(), g.nodes.len)
+    uses allocate
+{
+    loop bounded 4 * g.nodes.len + g.arguments + g.count + 1
+        invariant names(room.open.items(), g.nodes.len)
+    {
+        let next = room.open.pop() else return;
+        let n = found(room.same.items(), next)?;
+        if room.live.items()[n] == 1 { continue; }
+        room.live.items_mut()[n] = 1;
+        let node = g.nodes.at(n);
+        if let .param(block, place) = node.op {
+            if block as usize >= g.count { fail .malformed; }
+            let mut at = room.flow.last_to(block);
+            while at > 0
+                invariant at <= room.flow.edges && names(room.open.items(), g.nodes.len)
+                decreases at
+            {
+                let into = room.flow.edge_to(at);
+                at = into.before;
+                let given = g.given_by(into.edge).get(place as usize) else fail .malformed;
+                room.open.append(&[*given])?;
+            }
+        } else {
+            for a in &node.a
+                invariant names(room.open.items(), g.nodes.len)
+            { if *a != 0 { room.open.append(&[*a])?; } }
+            if let .some(x) = again_at(room.agains.items(), n) {
+                if x.source as usize >= g.nodes.len { fail .malformed; }
+                for a in &g.nodes.at(x.source).a
+                    invariant names(room.open.items(), g.nodes.len)
+                { if *a != 0 { room.open.append(&[*a])?; } }
+            }
+        }
+    } else fail .unsettled;
+}
+
+/// Both edges do the same.
+fn is_low(room: &Room, n: Id) -> bool { return (n as usize) < room.low.len && room.low.items()[n] == 1; }
+
+/// The lower half of the result of `node` comes from the lower halves of its operands alone.
+fn keeps_halves_apart(node: &Node) -> bool {
+    if node.ty != .long { return false; }
+    return match node.op {
+        .param(_) | .add(_) | .sub(_) | .mul(_) | .and | .or | .xor => true;
+        _ => false;
+    }
+}
+
+/// Fills `low`: at first everything that could be low is, then what some reader wants whole is not, until nothing changes.
+fn find_low(g: &Graph, room: &mut Room) else Trouble
+    requires names(room.same.items(), room.same.len)
+    ensures unchanged(room.same) && unchanged(room.flow) && unchanged(room.live)
+    uses allocate
+{
+    room.low.reset(0, 0)?;
+    if !room.shortens || room.agains.len > 0 { return; }
+    room.low.reset(g.nodes.len, 0)?;
+    let low = room.low.items_mut();
+    for n in 1 ..< g.nodes.len { if n < g.nodes.len && n < low.len && keeps_halves_apart(g.nodes.at(n as u32)) { low[n] = 1; } }
+    loop bounded g.nodes.len + 1 {
+        let first = read_whole(g, room.same.items(), room.live.items(), low)?;
+        let second = given_whole(g, room.same.items(), low)?;
+        if !first && !second { return; }
+    } else fail .unsettled;
+}
+
+/// Whether operations that need their operands whole read some that were still low.
+fn read_whole(g: &Graph, same: &[]Id, live: &[]u32, low: &mut []u32) -> bool else Trouble requires names(same, same.len) {
+    let mut more = false;
+    for n in 1 ..< g.nodes.len {
+        if n >= g.nodes.len || n >= live.len || n >= low.len { break; }
+        if live[n] == 0 || low[n] == 1 { continue; }
+        let node = g.nodes.at(n as u32);
+        if node.op == .narrow || node.op.is_param() { continue; }
+        for a in &node.a { if *a != 0 && is_whole(low, same, *a)? { more = true; } }
+    }
+    return more;
+}
+
+/// The same for what the edges give.
+fn given_whole(g: &Graph, same: &[]Id, low: &mut []u32) -> bool else Trouble requires names(same, same.len) {
+    if g.count > 1 << 30 { fail .malformed; }
+    let mut more = false;
+    for b in 0 ..< g.count {
+        let w = flow.ways(g, b as u32);
+        for k in 0 ..< w.count {
+            let e = w.edges[k];
+            if e.to as usize >= g.count || e.ends as usize > g.arguments { fail .malformed; }
+            let given = g.given_by(e);
+            for j, p in g.params_of(e.to) {
+                let x = given.get(j) else fail .malformed;
+                if *p as usize >= low.len || low[*p] == 1 { continue; }
+                if is_whole(low, same, *x)? { more = true; }
+            }
+        }
+    }
+    return more;
+}
+
+/// Somebody reads all of `x`; the result is whether that is new.
+fn is_whole(low: &mut []u32, same: &[]Id, x: Id) -> bool else Trouble requires names(same, same.len) {
+    if x as usize >= same.len { fail .malformed; }
+    let n = found(same, x)?;
+    if n as usize >= low.len || low[n] == 0 { return false; }
+    low[n] = 0;
+    return true;
+}
+
+/// `node`, whose lower half is asked for, from those of `a`.
+fn made_low(g: &mut Nodes, node: Node, a: [3]Id) -> Id else OutOfMemory
+    requires rules.known(g, a)
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    let op: Op = match node.op {
+        .add(_) => .add(.wraps);
+        .sub(_) => .sub(.wraps);
+        .mul(_) => .mul(.wraps);
+        _ => node.op;
+    }
+    let x = rules.make(g, .narrow, .word, [a[0], 0, 0], rules.DEEPEST)?;
+    let y = rules.make(g, .narrow, .word, [a[1], 0, 0], rules.DEEPEST)?;
+    let z = rules.make(g, op, .word, [x, y, 0], rules.DEEPEST)?;
+    return rules.make(g, .widen, .long, [z, 0, 0], rules.DEEPEST)?;
+}
+
+fn alike(g: &Graph, x: Edge, y: Edge) -> bool
+    requires x.ends <= g.arguments && y.ends <= g.arguments
+{
+    if x.to != y.to || x.ends - x.begins != y.ends - y.begins { return false; }
+    let ys = g.given_by(y);
+    for i, a in g.given_by(x) { if *a != ys[i] { return false; } }
+    return true;
+}
+
+/// What `tidy` counts on while it makes `to` of `from`.
+fn ready(room: &Room, from: &Graph, to: &Graph) -> bool {
+    let n = from.nodes.len;
+    return room.flow.fits(from) && room.same.len == n && room.live.len == n && room.now.len == n
+        && names(room.same.items(), n) && names(room.now.items(), to.nodes.len)
+        && room.place.len == from.count && names(room.place.items(), to.count + 1);
+}
+
+/// `n` in the new graph, with all that it is computed of.
+fn carried(from: &Graph, to: &mut Graph, room: &mut Room, n: Id) -> Id else Trouble
+    requires n < from.nodes.len && ready(room, from, to)
+    ensures result < to.nodes.len && to.nodes.len >= old(to.nodes.len) && unchanged(to.count)
+    ensures to.arguments >= old(to.arguments) && ready(room, from, to) && unchanged(room.flow)
+    uses allocate
+{
+    let first = found(room.same.items(), n)?;
+    if room.now.items()[first] != 0 { return room.now.items()[first]; }
+    room.open.clear();
+    room.open.append(&[first])?;
+    loop bounded 5 * from.nodes.len
+        invariant ready(room, from, to) && names(room.open.items(), from.nodes.len)
+        invariant to.nodes.len >= old(to.nodes.len) && to.count == old(to.count) && to.arguments >= old(to.arguments)
+    {
+        let at = room.open.pop() else return room.now.items()[first];
+        if room.now.items()[at] != 0 { continue; }
+        let node = *from.nodes.at(at);
+        // An effect or a parameter that is asked for before it is there.
+        if node.op.has_effect() || node.op.is_param() { fail .malformed; }
+        let mut a: [3]Id = [0, 0, 0];
+        let mut waits: Id = 0;
+        for k in 0 ..< 3
+            invariant a[0] < to.nodes.len && a[1] < to.nodes.len && a[2] < to.nodes.len && waits < from.nodes.len
+        {
+            if node.a[k] == 0 { continue; }
+            let x = found(room.same.items(), node.a[k])?;
+            if room.now.items()[x] == 0 {
+                waits = x;
+                break;
+            }
+            a[k] = room.now.items()[x];
+        }
+        if waits != 0 {
+            room.open.append(&[at, waits])?;
+            continue;
+        }
+        if is_low(room, at) {
+            let half = made_low(&mut to.nodes, node, a)?;
+            room.now.items_mut()[at] = half;
+            continue;
+        }
+        let made = made_of(&mut to.nodes, node, a, room.lowers, room.host)?;
+        // The same operation of the same operands has the same range.
+        let new = to.nodes.at(made);
+        if new.op == node.op && among(new.a, a) {
+            let fact = from.nodes.fact(at);
+            to.nodes.tighten(made, fact.least, fact.greatest);
+            to.nodes.ends_with(made, fact.zeros);
+        }
+        room.now.items_mut()[at] = made;
+    } else fail .unsettled;
+}
+
+/// `node` with the operands `a`.
+fn made_of(g: &mut Nodes, node: Node, a: [3]Id, lowers: bool, host: bool) -> Id else OutOfMemory
+    requires rules.known(g, a)
+    ensures result < g.len && g.len >= old(g.len)
+    ensures else g.len >= old(g.len)
+    uses allocate
+{
+    if lowers && host {
+        if let .some(n) = suit.suit(g, node.op, node.ty, a)? { return n; }
+    } else if lowers {
+        if let .some(n) = lower.lower(g, node.op, node.ty, a)? { return n; }
+    }
+    return rules.make(g, node.op, node.ty, a, rules.DEEPEST)?;
+}
+
+/// Every operand in `xs` is one of `ys`.
+fn among(xs: [3]Id, ys: [3]Id) -> bool {
+    for x in &xs { if *x != 0 && *x != ys[0] && *x != ys[1] && *x != ys[2] { return false; } }
+    return true;
+}
+
+/// The block that `b` goes on, if it has one way in and that is the only way out there.
+fn before(g: &Graph, flow: &Flow, b: u32) -> optional[u32]
+    requires flow.fits(g) && b < g.count
+    ensures g.count > 0 && result.or(0) < g.count
+{
+    let k = flow.last_to(b);
+    if k == 0 { return .none; }
+    let into = flow.edge_to(k);
+    if into.before != 0 || into.from_block == b || ways(g, into.from_block).count != 1 { return .none; }
+    return .some(into.from_block);
+}
+
+/// `e` in the new graph.
+fn carried_edge(from: &Graph, to: &mut Graph, room: &mut Room, e: Edge) -> Edge else Trouble
+    requires e.to < from.count && e.ends <= from.arguments && ready(room, from, to)
+    ensures result.to < to.count && result.ends <= to.arguments && to.nodes.len >= old(to.nodes.len)
+    ensures unchanged(to.count) && to.arguments >= old(to.arguments) && ready(room, from, to)
+    ensures unchanged(room.flow)
+    uses allocate
+{
+    let begins = to.arguments;
+    let given = from.given_by(e);
+    for k, p in from.params_of(e.to)
+        invariant ready(room, from, to) && to.nodes.len >= old(to.nodes.len) && to.count == old(to.count)
+        invariant to.arguments >= begins
+    {
+        if room.live.items()[*p] == 0 || room.same.items()[*p] != *p { continue; }
+        let x = given.get(k) else fail .malformed;
+        let v = carried(from, to, room, *x)?;
+        if room.shortens && (is_short(from, *p) || is_low(room, *p)) {
+            let low = rules.make(&mut to.nodes, .narrow, .word, [v, 0, 0], rules.DEEPEST)?;
+            to.gives(low)?;
+        } else { to.gives(v)?; }
+    }
+    let target = room.place.items()[e.to];
+    if target == 0 { fail .malformed; }
+    return to.edge_from(begins as u32, target - 1);
+}
+
+/// `to` becomes `from` without what nobody needs.
+pub fn tidy(from: &Graph, to: &mut Graph, room: &mut Room) else Trouble uses allocate {
+    let n = from.nodes.len;
+    to.clear();
+    to.nodes.group = from.nodes.group;
+    room.flow.follow(from)?;
+    room.same.reset(n, 0)?;
+    for x in room.stands.items()
+        invariant room.same.len == n && room.flow.fits(from)
+    { if (x.old as usize) < n && (x.new as usize) < n { room.same.items_mut()[x.old] = x.new; } }
+    room.stands.clear();
+    join_same(from, &room.flow, room.same.items_mut())?;
+    mark(from, room)?;
+    find_low(from, room)?;
+    room.now.reset(n, 0)?;
+    room.place.reset(from.count, 0)?;
+    room.deep_blocks.clear();
+    room.deep_nodes.clear();
+    open_blocks(from, to, room)?;
+    fill_blocks(from, to, room)?;
+    room.pairs.reset(0, 0)?;
+    room.agains.clear();
+}
+
+fn fill_blocks(from: &Graph, to: &mut Graph, room: &mut Room) else Trouble
+    requires ready(room, from, to)
+    ensures ready(room, from, to)
+    ensures unchanged(room.flow)
+    uses allocate
+{
+    for i in 0 ..< room.flow.blocks_in_order().len {
+        fill_block(from, to, room, room.flow.blocks_in_order()[i])?;
+    }
+}
+
+/// The blocks of the new graph with their parameters.
+fn open_blocks(from: &Graph, to: &mut Graph, room: &mut Room) else Trouble
+    requires ready(room, from, to)
+    ensures ready(room, from, to)
+    ensures unchanged(room.flow)
+    uses allocate
+{
+    for i in 0 ..< room.flow.blocks_in_order().len
+    {
+        let b = room.flow.blocks_in_order()[i];
+        if let .some(p) = before(from, &room.flow, b) {
+            let its = room.place.items()[p];
+            room.place.items_mut()[b] = its;
+        } else {
+            let new = to.open()?;
+            room.deep_blocks.append(&[deep_at(room.deep.items(), b)])?;
+            if from.block(b).done { to.is_done(new); }
+            room.place.items_mut()[b] = new + 1;
+            open_params(from, to, room, b)?;
+        }
+    }
+}
+
+/// The parameter `p` has 64 bits, but its numbers need only 32: it is a word in the new graph.
+fn is_short(g: &Graph, p: Id) -> bool { return (p as usize) < g.nodes.len && g.nodes.at(p).ty == .long && g.nodes.fact(p).greatest <= 0xFFFF_FFFF; }
+
+/// The parameters of `b` for the block that was opened last.
+fn open_params(from: &Graph, to: &mut Graph, room: &mut Room, b: u32) else Trouble
+    requires b < from.count && to.count > 0 && ready(room, from, to)
+    ensures ready(room, from, to)
+    ensures unchanged(room.flow)
+    uses allocate
+{
+    for p in from.params_of(b)
+        invariant ready(room, from, to) && to.count > 0
+    {
+        if room.live.items()[*p] == 0 || room.same.items()[*p] != *p { continue; }
+        let fact = from.nodes.fact(*p);
+        if room.shortens && (is_short(from, *p) || is_low(room, *p)) {
+            let fits = is_short(from, *p);
+            let least: u64 = if fits { fact.least } else { 0 }
+            let new = to.add_param(.word, least, fact.greatest.min(0xFFFF_FFFF))?;
+            let whole = rules.make(&mut to.nodes, .widen, .long, [new, 0, 0], 0)?;
+            room.now.items_mut()[*p] = whole;
+            continue;
+        }
+        let new = to.add_param(from.nodes.at(*p).ty, fact.least, fact.greatest)?;
+        room.now.items_mut()[*p] = new;
+    }
+}
+
+/// The effects of `b` and its way out.
+fn fill_block(from: &Graph, to: &mut Graph, room: &mut Room, b: u32) else Trouble
+    requires b < from.count && ready(room, from, to)
+    ensures ready(room, from, to)
+    ensures unchanged(room.flow)
+    uses allocate
+{
+    if room.place.items()[b] == 0 { fail .malformed; }
+    let new = room.place.items()[b] - 1;
+    for n in from.effects_of(b)
+        invariant ready(room, from, to) && new < to.count
+    { if room.live.items()[*n] != 0 { carry_effect(from, to, room, *n, new)?; } }
+    end_block(from, to, room, b, new)?;
+}
+
+/// The effect `n` in the new block `new`.
+fn carry_effect(from: &Graph, to: &mut Graph, room: &mut Room, n: Id, new: u32) else Trouble
+    requires n < from.nodes.len && new < to.count && ready(room, from, to)
+    ensures ready(room, from, to)
+    ensures unchanged(room.flow) && unchanged(to.count)
+    uses allocate
+{
+    if room.now.items()[n] != 0 { return; }
+    let mut node = *from.nodes.at(n);
+    let mut a: [3]Id = [0, 0, 0];
+    if let .some(x) = again_at(room.agains.items(), n) {
+        if x.source as usize >= from.nodes.len { fail .malformed; }
+        node = *from.nodes.at(x.source);
+        for k in 0 ..< 3
+            invariant a[0] < to.nodes.len && a[1] < to.nodes.len && a[2] < to.nodes.len && ready(room, from, to)
+        { if node.a[k] != 0 { a[k] = rebuilt(from, to, room, &x, node.a[k], 16)?; } }
+    } else { a = carried_operands(from, to, room, node.a)?; }
+    if room.deep.len == from.count {
+        note_depths(to, room, 0)?;
+        if let .some(short) = has_address(node.op) {
+            if let .some(sum) = sums.apart(&to.nodes, a[0], short) { a[0] = sums.node_of(&mut to.nodes, &sum, room.deep_nodes.items())?; }
+        }
+    }
+    let pair = if room.pairs.len == from.nodes.len { room.pairs.items()[n] } else { 0 }
+    if pair != 0 {
+        both(to, room, new, node, a, other: (pair - 1) / 2, is_below: pair % 2 == 0, n)?;
+        if room.deep.len == from.count { note_depths(to, room, deep_at(room.deep_blocks.items(), new))?; }
+        return;
+    }
+    let fact = from.nodes.fact(n);
+    let made = to.add_effect(new, Node(op: node.op, ty: node.ty, a), fact.least, fact.greatest)?;
+    room.now.items_mut()[n] = made;
+    if room.deep.len == from.count { note_depths(to, room, deep_at(room.deep_blocks.items(), new))?; }
+}
+
+fn again_at(all: &[]Again, n: Id) -> optional[Again] {
+    for x in all { if x.load == n { return .some(x.copy()); } }
+    return .none;
+}
+
+/// One of the places of `x` is among what `n` is computed of.
+fn is_moved(g: &Nodes, x: &Again, n: Id, steps: usize in 0 ..= 16) -> bool decreases steps {
+    if n == 0 || steps == 0 { return false; }
+    for k in 0 ..< x.count { if x.places[k] == n { return true; } }
+    let node = g.node(n);
+    if node.op.has_effect() || node.op.is_param() { return false; }
+    for a in &node.a { if is_moved(g, x, *a, steps - 1) { return true; } }
+    return false;
+}
+
+/// `n` in the new graph where each of the places of `x` is its value.
+fn rebuilt(from: &Graph, to: &mut Graph, room: &mut Room, x: &Again, n: Id, steps: usize in 0 ..= 16) -> Id else Trouble
+    requires n < from.nodes.len && ready(room, from, to)
+    ensures result < to.nodes.len && to.nodes.len >= old(to.nodes.len) && unchanged(to.count)
+    ensures ready(room, from, to) && unchanged(room.flow)
+    uses allocate
+    decreases steps
+{
+    if !is_moved(&from.nodes, x, n, steps) { return carried(from, to, room, n)?; }
+    if steps == 0 { fail .malformed; }
+    let node = *from.nodes.at(n);
+    let mut value: Id = 0;
+    for k in 0 ..< x.count { if x.places[k] == n { value = x.values[k]; } }
+    if value != 0 {
+        if value as usize >= from.nodes.len { fail .malformed; }
+        let v = carried(from, to, room, value)?;
+        let ty = to.nodes.at(v).ty;
+        if ty == node.ty { return v; }
+        if ty == .word && node.ty == .long { return rules.make(&mut to.nodes, .widen, .long, [v, 0, 0], 0)?; }
+        if ty == .long && node.ty == .word { return rules.make(&mut to.nodes, .narrow, .word, [v, 0, 0], 0)?; }
+        fail .malformed;
+    }
+    let p: Id = if node.a[0] == 0 { 0 } else { rebuilt(from, to, room, x, node.a[0], steps - 1)? }
+    let q: Id = if node.a[1] == 0 { 0 } else { rebuilt(from, to, room, x, node.a[1], steps - 1)? }
+    let r: Id = if node.a[2] == 0 { 0 } else { rebuilt(from, to, room, x, node.a[2], steps - 1)? }
+    let a = [p, q, r];
+    let made = made_of(&mut to.nodes, node, a, room.lowers, room.host)?;
+    // Its operands are ones that the filling had as well.
+    let new = to.nodes.at(made);
+    if new.op == node.op && among(new.a, a) {
+        let fact = from.nodes.fact(n);
+        to.nodes.tighten(made, fact.least, fact.greatest);
+    }
+    return made;
+}
+
+/// The load `node` of a half takes the whole that it and `other` are parts of.
+fn both(to: &mut Graph, room: &mut Room, new: u32, node: Node, a: [3]Id, other: Id, is_below: bool, n: Id) else Trouble
+    requires new < to.count && a[0] < to.nodes.len && n < room.now.len && names(room.now.items(), to.nodes.len)
+    ensures to.nodes.len >= old(to.nodes.len) && unchanged(to.count)
+    ensures names(room.now.items(), to.nodes.len) && room.now.len == old(room.now.len)
+    ensures unchanged(room.flow) && unchanged(room.same) && unchanged(room.live) && unchanged(room.place) && unchanged(room.deep)
+    uses allocate
+{
+    if other as usize >= room.now.len { fail .malformed; }
+    let mut address = a[0];
+    // Two halves become a word, two words one of 64 bits.
+    let small = node.ty == .half || node.ty == .float16;
+    let part: Type = if small { .half } else { .word }
+    let whole: Type = if small { .word } else { .long }
+    let size: u64 = if small { 2 } else { 4 }
+    if is_below {
+        let ty = to.nodes.at(address).ty;
+        let back = rules.number(&mut to.nodes, ty, 0 -% size)?;
+        address = rules.make(&mut to.nodes, .add(.wraps), ty, [address, back, 0], 0)?;
+    }
+    let word = to.add_effect(new, Node(op: node.op, ty: whole, a: [address, 0, 0]), 0, whole.most())?;
+    let by = rules.number(&mut to.nodes, .word, 8 * size)?;
+    let up = rules.make(&mut to.nodes, .shr(signed: false), whole, [word, by, 0], 0)?;
+    let mut low = rules.make(&mut to.nodes, .narrow, part, [word, 0, 0], 0)?;
+    let mut high = rules.make(&mut to.nodes, .narrow, part, [up, 0, 0], 0)?;
+    if node.ty != part {
+        low = rules.make(&mut to.nodes, .bits, node.ty, [low, 0, 0], 0)?;
+        high = rules.make(&mut to.nodes, .bits, node.ty, [high, 0, 0], 0)?;
+    }
+    room.now.items_mut()[n] = if is_below { high } else { low }
+    room.now.items_mut()[other] = if is_below { low } else { high }
+}
+
+fn deep_at(deep: &[]u32, k: u32) -> u32 { return if (k as usize) < deep.len { deep[k] } else { 0 } }
+
+/// The first operand is an address: whether only its low 32 bits count.
+fn has_address(op: Op) -> optional[bool] {
+    return match op {
+        .load_row(space, region: _) | .store_row(space, region: _) => .some(space != .global);
+        .load(space, region: _) | .load_where(space, region: _) | .store(space, region: _) => .some(space != .global);
+        .atomic_load(space) | .atomic_store(space) | .atomic(space, change: _) | .compare_exchange(space) => .some(space != .global);
+        _ => .none;
+    }
+}
+
+/// How deep each node of the new graph lies that is not noted yet. An effect among them lies at `here`.
+fn note_depths(to: &Graph, room: &mut Room, here: u32) else Trouble
+    ensures unchanged(room.flow) && unchanged(room.same) && unchanged(room.live) && unchanged(room.now) && unchanged(room.place)
+    ensures unchanged(room.deep) && unchanged(room.deep_blocks)
+    uses allocate
+{
+    for n in room.deep_nodes.len ..< to.nodes.len {
+        let node = to.nodes.at(n as u32);
+        let mut deepest: u32 = 0;
+        if let .param(block, place: _) = node.op { deepest = deep_at(room.deep_blocks.items(), block); } else if node.op.has_effect() { deepest = here; } else {
+            for a in &node.a { if *a != 0 { deepest = deepest.max(deep_at(room.deep_nodes.items(), *a)); } }
+        }
+        room.deep_nodes.append(&[deepest])?;
+    }
+}
+
+fn carried_operands(from: &Graph, to: &mut Graph, room: &mut Room, a: [3]Id) -> [3]Id else Trouble
+    requires a[0] < from.nodes.len && a[1] < from.nodes.len && a[2] < from.nodes.len && ready(room, from, to)
+    ensures result[0] < to.nodes.len && result[1] < to.nodes.len && result[2] < to.nodes.len
+    ensures ready(room, from, to)
+    ensures unchanged(room.flow) && unchanged(to.count)
+    uses allocate
+{
+    let x: Id = if a[0] == 0 { 0 } else { carried(from, to, room, a[0])? }
+    let y: Id = if a[1] == 0 { 0 } else { carried(from, to, room, a[1])? }
+    let z: Id = if a[2] == 0 { 0 } else { carried(from, to, room, a[2])? }
+    return [x, y, z];
+}
+
+/// The new block `new` goes on as `b` does.
+fn end_block(from: &Graph, to: &mut Graph, room: &mut Room, b: u32, new: u32) else Trouble
+    requires b < from.count && new < to.count && ready(room, from, to)
+    ensures ready(room, from, to)
+    ensures unchanged(room.flow)
+    uses allocate
+{
+    let w = ways(from, b);
+    if w.count == 0 { return; }
+    if w.count == 1 && before(from, &room.flow, w.edges[0].to) == .some(b) { return; }
+    let x = carried_edge(from, to, room, w.edges[0])?;
+    if w.count == 1 {
+        to.jump(new, x);
+        return;
+    }
+    let y = carried_edge(from, to, room, w.edges[1])?;
+    if alike(to, x, y) {
+        to.jump(new, x);
+        return;
+    }
+    let c = carried(from, to, room, from.block(b).condition)?;
+    let test = *to.nodes.at(c);
+    // `!c` turns the ways round.
+    if test.op == .xor && to.nodes.constant(test.a[1]) == .some(1) {
+        to.branch(new, test.a[0], y, x);
+    } else {
+        to.branch(new, c, x, y);
+    }
+}

@@ -1,0 +1,391 @@
+// The image of a card: an ELF file with one section of code, of constants and of facts for each kernel.
+
+use code.Code, code.Program, encode.put_number, gir.Trouble, kernel.Argument, kernel.Kernel;
+use std.list.List;
+
+/// Where the arguments begin in constant bank 0.
+const ARGUMENTS: u32 = 0x380;
+const FACTS: u32 = 0x7000_0000;
+
+/// A part of one of the lists of an image.
+record Span { begins: u32; ends: u32; }
+
+record Piece {
+    name: Span;
+    code: Span;
+    arguments: Span;
+    exits: Span;
+    argument_bytes: u32;
+    registers: u32;
+    frame: u32;
+    shared: u32;
+    meets: bool;
+}
+
+/// A static object of the memory of the device.
+record Static { name: Span; at: u32; size: u32; }
+
+record Section {
+    name: u32;
+    kind: u32;
+    flags: u64;
+    at: usize;
+    size: usize;
+    link: u32;
+    info: u32;
+    align: u32;
+    each: u32;
+}
+
+pub record Image {
+    pieces: List[Piece];
+    statics: List[Static];
+    /// The bytes of all names, of all code and of all static objects.
+    names: List[u8];
+    code: List[u8];
+    data: List[u8];
+    arguments: List[Argument];
+    /// Bytes from the start of the code to where a lane ends.
+    exits: List[u32];
+    sections: List[Section];
+    /// The names in the file, each with a zero behind it.
+    table: List[u8];
+}
+
+pub fn Image.create() -> Image else OutOfMemory uses allocate {
+    let pieces = List.create::[Piece](4)?;
+    defer else pieces.free();
+    let statics = List.create::[Static](4)?;
+    defer else statics.free();
+    let names = List.create::[u8](256)?;
+    defer else names.free();
+    let its_code = List.create::[u8](1 << 14)?;
+    defer else its_code.free();
+    let data = List.create::[u8](64)?;
+    defer else data.free();
+    let arguments = List.create::[Argument](16)?;
+    defer else arguments.free();
+    let exits = List.create::[u32](4)?;
+    defer else exits.free();
+    let sections = List.create::[Section](32)?;
+    defer else sections.free();
+    let table = List.create::[u8](512)?;
+    return Image(pieces, statics, names, code: its_code, data, arguments, exits, sections, table);
+}
+
+@ends pub fn Image.free(self: Image) {
+    self.pieces.free();
+    self.statics.free();
+    self.names.free();
+    self.code.free();
+    self.data.free();
+    self.arguments.free();
+    self.exits.free();
+    self.sections.free();
+    self.table.free();
+}
+
+/// How many static objects of the memory of the device the kernels have so far.
+pub fn Image.count_statics(self: &Image) -> u32 { return small(self.statics.len); }
+
+fn small(k: usize) -> u32 { return wrap(k); }
+
+fn end_of[T: copied](l: &List[T]) -> u32 else Trouble {
+    if l.len > 1 << 30 { fail .broken(100); }
+    return l.len as u32;
+}
+
+/// One more kernel, whose program is `p` with the bytes `bytes`.
+pub fn Image.add(self: &mut Image, k: &Kernel, p: &Program, bytes: &[]u8, registers: u32) else Trouble uses allocate {
+    let name = self.keep_name(k.name.items())?;
+    for o in k.objects.items() {
+        if o.space != .global { continue; }
+        let its_name = self.keep_name(k.name_of(o))?;
+        let align = o.align.max(8) as usize;
+        while self.data.len % align != 0 && self.data.len < 1 << 30 decreases (1 << 30) -| self.data.len { self.data.append("\0")?; }
+        let at = end_of(&self.data)?;
+        self.data.append(k.holds(o))?;
+        for _ in k.holds(o).len ..< o.size as usize { self.data.append("\0")?; }
+        self.statics.append(&[Static(name: its_name, at, size: o.size)])?;
+    }
+    let code_at = end_of(&self.code)?;
+    self.code.append(bytes)?;
+    let arguments_at = end_of(&self.arguments)?;
+    self.arguments.append(k.arguments.items())?;
+    let exits_at = end_of(&self.exits)?;
+    for j, i in p.all.items() { if i.code == .exit && j < 1 << 27 { self.exits.append(&[j as u32 * 16])?; } }
+    self.pieces.append(&[Piece(name, code: Span(begins: code_at, ends: end_of(&self.code)?),
+        arguments: Span(begins: arguments_at, ends: end_of(&self.arguments)?), exits: Span(begins: exits_at, ends: end_of(&self.exits)?),
+        argument_bytes: k.argument_bytes, registers, frame: p.frame, shared: p.shared, meets: p.meets)])?;
+}
+
+fn Image.keep_name(self: &mut Image, name: &[]u8) -> Span else Trouble uses allocate {
+    let begins = end_of(&self.names)?;
+    self.names.append(name)?;
+    return Span(begins, ends: end_of(&self.names)?);
+}
+
+fn within[T: copied](all: &[]T, s: Span) -> &[]T from all {
+    let end = (s.ends as usize).min(all.len);
+    return &all[(s.begins as usize).min(end) ..< end];
+}
+
+/// The name of a section or a symbol goes into the table.
+fn Image.named(self: &mut Image, front: &[]u8, called: Span) -> u32 else Trouble uses allocate {
+    let at = end_of(&self.table)?;
+    self.table.append(front)?;
+    self.table.append(within(self.names.items(), called))?;
+    self.table.append("\0")?;
+    return at;
+}
+
+const NO_NAME: Span = Span(begins: 0, ends: 0);
+
+fn put(o: &mut List[u8], words: &[]u32) else OutOfMemory uses allocate { for w in words { put_number(o, *w as u64, 4)?; } }
+
+fn fill(o: &mut List[u8], align: usize) else Trouble uses allocate {
+    if align == 0 || align > 128 || o.len > 1 << 31 { fail .broken(101); }
+    let missing = (align - o.len % align) % align;
+    for _ in 0 ..< missing { o.append("\0")?; }
+}
+
+/// A fact with words of its own, and one with two bytes.
+fn long(o: &mut List[u8], kind: u8, words: &[]u32) else OutOfMemory uses allocate {
+    o.append(&[4, kind])?;
+    put_number(o, words.len as u64 *% 4, 2)?;
+    put(o, words)?;
+}
+fn short(o: &mut List[u8], form: u8, kind: u8, value: u16) else OutOfMemory uses allocate {
+    o.append(&[form, kind])?;
+    put_number(o, value as u64, 2)?;
+}
+
+/// What the parts of the file are counted by: the kernels, whether there are static objects, and those before the code.
+record Plan { kernels: u32; statics: u32; local: u32; constants: u32; code: u32; objects: u32; banks: u32; count: u32; }
+
+const SYMBOLS: u32 = 3;
+const FIRST_FACTS: u32 = 8;
+
+fn Image.plan(self: &Image) -> Plan else Trouble {
+    let n = end_of(&self.pieces)?;
+    if n > 1 << 14 || self.statics.len > 1 << 14 { fail .broken(102); }
+    let has: u32 = if self.statics.len == 0 { 0 } else { 1 }
+    let mut groups: u32 = 0;
+    for x in self.pieces.items() { if x.shared > 0 { groups = groups +| 1; } }
+    let constants = FIRST_FACTS + n + 1 + has;
+    let at_code = constants + has;
+    let objects = at_code + n;
+    let banks = objects + has +| groups;
+    return Plan(kernels: n, statics: has, local: 1 + 2 * n, constants, code: at_code, objects, banks, count: banks +| n);
+}
+
+/// Appends the whole file to `o`.
+pub fn Image.write(self: &mut Image, o: &mut List[u8]) else Trouble uses allocate {
+    let plan = self.plan()?;
+    o.clear();
+    self.sections.clear();
+    self.table.clear();
+    self.table.append("\0")?;
+    for _ in 0 ..< 64 { o.append("\0")?; }
+    self.start(o, "", kind: 0, flags: 0, link: 0, info: 0, align: 1, each: 0)?;
+    // The names follow at the end, when all of them are known.
+    self.start(o, ".shstrtab", kind: 3, flags: 0, link: 0, info: 0, align: 1, each: 0)?;
+    self.start(o, ".strtab", kind: 3, flags: 0, link: 0, info: 0, align: 1, each: 0)?;
+    self.symbols(o, plan)?;
+    self.notes(o)?;
+    self.facts(o, plan)?;
+    self.bodies(o, plan)?;
+    if self.sections.len != plan.count as usize { fail .broken(103); }
+    let names_at = o.len;
+    let table_bytes = self.table.len;
+    o.append(self.table.items())?;
+    for k in 1 ..< 3 {
+        if k < self.sections.len { self.sections.items_mut()[k].at = names_at; self.sections.items_mut()[k].size = table_bytes; }
+    }
+    fill(o, 8)?;
+    let headers_at = o.len;
+    for s in self.sections.items() {
+        put(o, &[s.name, s.kind])?;
+        put_number(o, s.flags, 8)?;
+        put_number(o, 0, 8)?;
+        put_number(o, s.at as u64, 8)?;
+        put_number(o, s.size as u64, 8)?;
+        put(o, &[s.link, s.info])?;
+        put_number(o, s.align as u64, 8)?;
+        put_number(o, s.each as u64, 8)?;
+    }
+    self.head(o, headers_at, plan.count)?;
+}
+
+fn Image.head(self: &mut Image, o: &mut List[u8], headers_at: usize, count: u32) else Trouble uses allocate {
+    let head = &mut self.table;
+    head.clear();
+    head.append(&[0x7F, 0x45, 0x4C, 0x46, 2, 1, 1, 0x41, 8, 0, 0, 0, 0, 0, 0, 0, 2, 0, 190, 0])?;
+    put(head, &[1])?;
+    put_number(head, 0, 8)?;
+    put_number(head, 0, 8)?;
+    put_number(head, headers_at as u64, 8)?;
+    put(head, &[0x0600_7802])?;
+    for v in &[64 as u32, 56, 0, 64, count, 1] { put_number(head, *v as u64, 2)?; }
+    if head.len != 64 || o.len < 64 { fail .broken(104); }
+    o.items_mut()[0 ..< 64].copy_from(&head.items()[0 ..< 64]);
+}
+
+/// The section begins here; it ends where the next one is begun or `ends` says.
+fn Image.start(self: &mut Image, o: &mut List[u8], name: &[]u8, kind: u32, flags: u64, link: u32, info: u32, align: u32, each: u32) else Trouble
+    uses allocate
+{
+    self.start_for(o, name, NO_NAME, kind, flags, link, info, align, each)?;
+}
+
+fn Image.start_for(self: &mut Image, o: &mut List[u8], name: &[]u8, of: Span, kind: u32, flags: u64, link: u32, info: u32, align: u32, each: u32)
+    else Trouble uses allocate
+{
+    fill(o, align as usize)?;
+    let at_name: u32 = if name.len == 0 { 0 } else { self.named(name, of)? }
+    self.sections.append(&[Section(name: at_name, kind, flags, at: o.len, size: 0, link, info, align, each)])?;
+}
+
+fn Image.end(self: &mut Image, o: &List[u8]) {
+    let n = self.sections.len;
+    if n == 0 { return; }
+    let at = self.sections.items()[n - 1].at;
+    self.sections.items_mut()[n - 1].size = o.len -| at;
+}
+
+fn Image.symbol(self: &mut Image, o: &mut List[u8], before: &[]u8, name: Span, info: u8, other: u8, section: u32, at: u32, size: u32) else Trouble
+    uses allocate
+{
+    put(o, &[self.named(before, name)?])?;
+    o.append(&[info, other])?;
+    put_number(o, section as u64, 2)?;
+    put_number(o, at as u64, 8)?;
+    put_number(o, size as u64, 8)?;
+}
+
+fn Image.symbols(self: &mut Image, o: &mut List[u8], plan: Plan) else Trouble uses allocate {
+    self.start(o, ".symtab", kind: 2, flags: 0, link: 2, info: plan.local, align: 8, each: 24)?;
+    for _ in 0 ..< 24 { o.append("\0")?; }
+    for k in 0 ..< self.pieces.len {
+        if k >= self.pieces.len { break; }
+        let name = self.pieces.items()[k].name;
+        self.symbol(o, ".text.", name, info: 3, other: 0, section: plan.code +| small(k), at: 0, size: 0)?;
+    }
+    for k in 0 ..< self.pieces.len {
+        if k >= self.pieces.len { break; }
+        let name = self.pieces.items()[k].name;
+        self.symbol(o, ".nv.constant0.", name, info: 3, other: 0, section: plan.banks +| small(k), at: 0, size: 0)?;
+    }
+    for k in 0 ..< self.pieces.len {
+        if k >= self.pieces.len { break; }
+        let x = self.pieces.items()[k];
+        self.symbol(o, "", x.name, info: 0x12, other: 0x10, section: plan.code +| small(k), at: 0, size: x.code.ends -| x.code.begins)?;
+    }
+    for k in 0 ..< self.statics.len {
+        if k >= self.statics.len { break; }
+        let x = self.statics.items()[k];
+        self.symbol(o, "", x.name, info: 0x11, other: 0, section: plan.objects, at: x.at, size: x.size)?;
+    }
+    self.end(o);
+}
+
+/// Who made the image. The driver reads it without asking whether it is there.
+fn Image.notes(self: &mut Image, o: &mut List[u8]) else Trouble uses allocate {
+    self.start(o, ".note.nv.tkinfo", kind: 7, flags: 0x0100_0000, link: 0, info: 0, align: 4, each: 0)?;
+    let words = "\0gab\0Gabbro, release 1.0, V1.0.0\0Build gabbro\0-arch sm_120 \0";
+    put(o, &[12, 24 + 60, 2000])?;
+    o.append("NVIDIA Corp\0")?;
+    put(o, &[2, 0, 1, 5, 33, 46])?;
+    o.append(&words[0 ..< 60])?;
+    self.end(o);
+    self.start(o, ".note.nv.cuinfo", kind: 7, flags: 0x0100_0040, link: SYMBOLS + 1, info: FIRST_FACTS, align: 4, each: 0)?;
+    put(o, &[12, 8, 1000])?;
+    o.append("NVIDIA Corp\0")?;
+    o.append(&[2, 0, 0x5A, 0])?;
+    put(o, &[0x87])?;
+    self.end(o);
+}
+
+fn Image.facts(self: &mut Image, o: &mut List[u8], plan: Plan) else Trouble uses allocate {
+    self.start(o, ".nv.info", kind: FACTS, flags: 0, link: SYMBOLS, info: 0, align: 4, each: 0)?;
+    for k, x in self.pieces.items() {
+        let symbol_ = plan.local +| small(k);
+        long(o, 0x2F, &[symbol_, x.registers])?;
+        long(o, 0x11, &[symbol_, x.frame])?;
+        long(o, 0x12, &[symbol_, x.frame])?;
+    }
+    self.end(o);
+    self.start(o, ".nv.compat", kind: FACTS + 0x86, flags: 0, link: 0, info: 0, align: 4, each: 0)?;
+    o.append(&[2, 9, 0, 0, 2, 0xC, 0, 0, 2, 2, 2, 0, 3, 0xD, 1, 1, 3, 7, 1, 1, 2, 3, 0, 0, 4, 0xB, 8, 0, 0x50, 0, 0, 0, 0, 0, 0, 0, 3, 0xE, 0x40, 4])?;
+    self.end(o);
+    for k in 0 ..< self.pieces.len {
+        if k >= self.pieces.len { break; }
+        let x = self.pieces.items()[k];
+        let number: u32 = small(k);
+        self.start_for(o, ".nv.info.", x.name, kind: FACTS, flags: 0x40, link: SYMBOLS, info: plan.code +| number, align: 4, each: 0)?;
+        long(o, 0x66, &[3])?;
+        long(o, 0x37, &[0x87])?;
+        let arguments = within(self.arguments.items(), x.arguments);
+        for j in 0 ..< arguments.len {
+            let last = arguments.len - 1 - j;
+            let a = arguments[last];
+            if a.at >= 1 << 16 || a.size >= 1 << 14 { fail .broken(106); }
+            long(o, 0x17, &[0, small(last) | (a.at << 16), (a.size << 18) | 0x1F000])?;
+        }
+        short(o, 3, 0x50, 0)?;
+        short(o, 3, 0x1B, 0xFF)?;
+        if x.meets { short(o, 2, 0x4C, 1)?; }
+        short(o, 3, 0x5F, 0x101)?;
+        short(o, 2, 0x4A, 0)?;
+        long(o, 0x1C, within(self.exits.items(), x.exits))?;
+        if x.argument_bytes >= 1 << 16 { fail .broken(105); }
+        short(o, 3, 0x19, x.argument_bytes as u16)?;
+        long(o, 0x0A, &[plan.kernels +| 1 +| number, ARGUMENTS | (x.argument_bytes << 16)])?;
+        long(o, 0x36, &[0x20])?;
+        short(o, 3, 0x6B, 1)?;
+        short(o, 2, 0x6D, 0)?;
+        self.end(o);
+    }
+    self.start(o, ".nv.callgraph", kind: FACTS + 1, flags: 0, link: SYMBOLS, info: 0, align: 4, each: 8)?;
+    put(o, &[0, 0xFFFF_FFFF, 0, 0xFFFF_FFFE, 0, 0xFFFF_FFFD, 0, 0xFFFF_FFFC])?;
+    self.end(o);
+}
+
+fn Image.bodies(self: &mut Image, o: &mut List[u8], plan: Plan) else Trouble uses allocate {
+    if plan.statics == 1 {
+        // The addresses of the static objects, which the driver fills in.
+        self.start(o, ".rela.nv.constant4", kind: 4, flags: 0x40, link: SYMBOLS, info: plan.constants, align: 8, each: 24)?;
+        for k in 0 ..< self.statics.len { put(o, &[8 *% small(k), 0, 2, plan.local +| plan.kernels +| small(k), 0, 0])?; }
+        self.end(o);
+        self.start(o, ".nv.constant4", kind: 1, flags: 2, link: 0, info: 0, align: 8, each: 0)?;
+        for _ in 0 ..< self.statics.len { put(o, &[0, 0])?; }
+        self.end(o);
+    }
+    for k in 0 ..< self.pieces.len {
+        if k >= self.pieces.len { break; }
+        let x = self.pieces.items()[k];
+        self.start_for(o, ".text.", x.name, kind: 1, flags: 6, link: SYMBOLS, info: plan.local +| small(k), align: 128, each: 0)?;
+        o.append(within(self.code.items(), x.code))?;
+        self.end(o);
+    }
+    if plan.statics == 1 {
+        self.start(o, ".nv.global.init", kind: 1, flags: 3, link: 0, info: 0, align: 8, each: 0)?;
+        o.append(self.data.items())?;
+        self.end(o);
+    }
+    for k in 0 ..< self.pieces.len {
+        if k >= self.pieces.len { break; }
+        let x = self.pieces.items()[k];
+        if x.shared == 0 { continue; }
+        self.start_for(o, ".nv.shared.", x.name, kind: 8, flags: 0x43, link: 0, info: plan.code +| small(k), align: 16, each: 0)?;
+        let n = self.sections.len;
+        if n > 0 { self.sections.items_mut()[n - 1].size = x.shared as usize; }
+    }
+    for k in 0 ..< self.pieces.len {
+        if k >= self.pieces.len { break; }
+        let x = self.pieces.items()[k];
+        self.start_for(o, ".nv.constant0.", x.name, kind: 1, flags: 0x42, link: 0, info: plan.code +| small(k), align: 4, each: 0)?;
+        for _ in 0 ..< ARGUMENTS as usize + x.argument_bytes as usize { o.append("\0")?; }
+        self.end(o);
+    }
+}

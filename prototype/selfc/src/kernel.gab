@@ -1,0 +1,154 @@
+// What a kernel has besides its graph: its name, its arguments, the static objects it names, and its regions.
+
+use gir.Graph, gir.Space, gir.Trouble;
+use std.list.List, std.text;
+
+/// One argument: where it lies among all of them, and its size in bytes.
+/// The `region` begins where the argument at `at` points and has at most `bytes`.
+pub record Extent { pub region: u32; pub at: u32; pub bytes: u64; }
+
+pub record Argument { pub at: u32; pub size: u32; }
+
+/// A static object; what it holds at first and its name are parts of `bytes`.
+pub record Object {
+    pub space: Space;
+    pub size: u32;
+    pub align: u32;
+    holds: [2]usize;
+    name: [2]usize;
+}
+
+pub record Kernel {
+    pub name: List[u8];
+    pub arguments: List[Argument];
+    /// The bytes of all arguments, and those of the frame of a lane.
+    pub argument_bytes: u32;
+    pub frame: u32;
+    pub objects: List[Object];
+    bytes: List[u8];
+    /// Of each region 1 if nobody writes it while the kernel runs.
+    pub still: List[u32];
+    /// How large regions are at most that an argument points at.
+    pub extents: List[Extent];
+}
+
+pub fn Kernel.create() -> Kernel else OutOfMemory uses allocate {
+    let name = List.create::[u8](64)?;
+    defer else name.free();
+    let arguments = List.create::[Argument](16)?;
+    defer else arguments.free();
+    let objects = List.create::[Object](4)?;
+    defer else objects.free();
+    let held = List.create::[u8](64)?;
+    defer else held.free();
+    let still = List.create::[u32](16)?;
+    defer else still.free();
+    let extents = List.create::[Extent](16)?;
+    return Kernel(name, arguments, argument_bytes: 0, frame: 0, objects, bytes: held, still, extents);
+}
+
+@ends pub fn Kernel.free(self: Kernel) {
+    self.name.free();
+    self.arguments.free();
+    self.objects.free();
+    self.bytes.free();
+    self.still.free();
+    self.extents.free();
+}
+
+pub fn Kernel.holds(self: &Kernel, o: &Object) -> &[]u8 from self { return part(self.bytes.items(), o.holds); }
+pub fn Kernel.name_of(self: &Kernel, o: &Object) -> &[]u8 from self { return part(self.bytes.items(), o.name); }
+
+fn part(all: &[]u8, of: [2]usize) -> &[]u8 from all {
+    let end = of[1].min(all.len);
+    return &all[of[0].min(end) ..< end];
+}
+
+/// From the lines in front of the graph `g`, and what `g` asks for of its arguments.
+pub fn Kernel.read(self: &mut Kernel, head: &[]u8, g: &Graph) else Trouble uses allocate {
+    self.name.clear();
+    self.arguments.clear();
+    self.objects.clear();
+    self.bytes.clear();
+    self.still.clear();
+    self.extents.clear();
+    for line in text.fields(head, separator: '\n') {
+        let (first, rest) = text.field(line, separator: ' ');
+        match first {
+            "gir" => self.read_first(rest)?;
+            "object" => self.read_object(rest)?;
+            "region" => self.still.append(&[select(text.starts_with(rest, "1"), 1 as u32, 0)])?;
+            "extent" => self.read_extent(rest)?;
+            _ => { }
+        }
+    }
+    for n in 1 ..< g.nodes.len {
+        let node = g.nodes.at(n as u32);
+        if let .argument(at) = node.op { self.has_argument(Argument(at, size: node.ty.bits() / 8))?; }
+    }
+}
+
+/// `at` as one more argument, in the order of their places.
+fn Kernel.has_argument(self: &mut Kernel, new: Argument) else Trouble uses allocate {
+    for a in self.arguments.items() { if a.at == new.at { return; } }
+    self.arguments.append(&[new])?;
+    let all = self.arguments.items_mut();
+    let mut k = all.len - 1;
+    while k > 0
+        invariant k < all.len
+        decreases k
+    {
+        if all[k - 1].at < all[k].at { return; }
+        all.swap(k - 1, k);
+        k -= 1;
+    }
+}
+
+fn number(word: &[]u8) -> u32 else Trouble { return text.read_integer::[u32](word) else fail .malformed; }
+
+fn Kernel.read_first(self: &mut Kernel, line: &[]u8) else Trouble uses allocate {
+    let (first: size, rest: a) = text.field(line, separator: ' ');
+    let (first: frame, rest: b) = text.field(a, separator: ' ');
+    let (first: _, rest: c) = text.field(b, separator: ' ');
+    let (first: _, rest: d) = text.field(c, separator: ' ');
+    let (first: _, rest: name) = text.field(d, separator: ' ');
+    self.argument_bytes = number(size)?;
+    self.frame = number(frame)?;
+    if self.frame > 1 << 24 || self.argument_bytes > 4096 { fail .malformed; }
+    self.name.append(name)?;
+}
+
+fn Kernel.read_extent(self: &mut Kernel, line: &[]u8) else Trouble uses allocate {
+    let (first: region, rest: a) = text.field(line, separator: ' ');
+    let (first: at, rest: size) = text.field(a, separator: ' ');
+    let bytes = text.read_integer::[u64](size) else fail .malformed;
+    self.extents.append(&[Extent(region: number(region)?, at: number(at)?, bytes)])?;
+}
+
+fn Kernel.read_object(self: &mut Kernel, line: &[]u8) else Trouble uses allocate {
+    let (first: space, rest: a) = text.field(line, separator: ' ');
+    let (first: size, rest: b) = text.field(a, separator: ' ');
+    let (first: align, rest: c) = text.field(b, separator: ' ');
+    let (first: digits, rest: name) = text.field(c, separator: ' ');
+    let its: Space = match number(space)? {
+        0 => .global;
+        1 => .shared;
+        2 => .private;
+        _ => fail .malformed;
+    }
+    let begins = self.bytes.len;
+    if digits != "-" {
+        for k in 0 ..< digits.len / 2 { self.bytes.append(&[digit(digits[2 * k]) * 16 + digit(digits[2 * k + 1])])?; }
+    }
+    let ends = self.bytes.len;
+    self.bytes.append(name)?;
+    let object = Object(space: its, size: number(size)?, align: number(align)?, holds: [begins, ends], name: [ends, self.bytes.len]);
+    if object.size > 1 << 30 || object.align == 0 || object.align > 4096 { fail .malformed; }
+    self.objects.append(&[object])?;
+}
+
+fn digit(c: u8) -> u8 ensures result < 16 {
+    if c >= '0' && c <= '9' { return c - '0'; }
+    if c >= 'a' && c <= 'f' { return c - 'a' + 10; }
+    return 0;
+}

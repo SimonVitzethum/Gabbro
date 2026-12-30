@@ -24,7 +24,7 @@ impl Src {
             Some(p) => p.with_flags(file, text),
             None => text,
         };
-        let text = one_domain(holes(&lock_kinds(&text)));
+        let text = one_domain(holes(&lock_kinds(&said_words(&text))));
         let std = text.starts_with("// std/") || text.starts_with("// gabbro/");
         let outside = text.contains("outside_call[");
         Src { file: name(file), line, text, std, outside }
@@ -123,7 +123,8 @@ pub fn sources_emit(d: &Doc, files: &[(String, String)]) -> Vec<Src> {
     }
     roots.dedup();
     let module = |s: &Src| s.module().0.to_string();
-    let mut wanted: HashSet<String> = HashSet::new();
+    // In order: a module's number stands in the digests by which the answers of an earlier run are found again.
+    let mut wanted: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     let mut tried: HashSet<String> = HashSet::new();
     let mut kept: Vec<bool> = all
         .iter()
@@ -323,6 +324,11 @@ fn parts(inner: &str, alone: bool) -> String {
         all.push(format!(".text(\"{now}\")"));
     }
     format!("&[{}]", all.join(", "))
+}
+
+/// `question[Q, R](items)`: the word alone says that it is so.
+fn said_words(text: &str) -> String {
+    rx(r"(?m)^((?:pub )?declare \w+: question\[[^;()]*\]\((?:[^;()]*, )?)items(?=[,)])").replace(text, |c| format!("{}items: true", c.g(1)))
 }
 
 /// The checker keeps the three ways to take a lock as three types, which the language writes as one with a parameter.

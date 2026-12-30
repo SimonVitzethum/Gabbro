@@ -1,0 +1,141 @@
+// The bytes of the instructions of x86-64: from a row of the table, the registers of its operands and a place in memory.
+
+use encode.put_number, gir.Trouble, intel, intel.Kind, intel.Prefix, intel.Row, intel.X, std.list.List;
+
+/// Four bytes that get the distance from `end` to something: a number of the pool, or a part of the program.
+pub record Gap { pub at: u32; pub end: u32; pub to: u32; pub pool: bool; }
+
+pub const NO_REGISTER: u8 = 16;
+
+/// The operand that may lie in memory: a register, or base and index with a distance, or a number of the pool.
+pub record Place {
+    pub memory: bool;
+    pub pool: bool;
+    pub base: u8;
+    pub index: u8;
+    pub scale: u8;
+    pub offset: i32;
+}
+
+pub fn held(register: u8) -> Place { return Place(memory: false, pool: false, base: register, index: NO_REGISTER, scale: 0, offset: 0); }
+
+/// What stands in the fields of one instruction.
+pub record Fields {
+    pub reg: u8;
+    pub v: u8;
+    pub rm: Place;
+    /// An integer beside a float has 64 bits.
+    pub wide: bool;
+    /// Added to the opcode.
+    pub condition: u8;
+    /// How many bytes stand behind it.
+    pub number: u8;
+    /// A register of one byte is meant, so that 4 to 7 are not the upper halves of the first ones.
+    pub bytes: bool;
+}
+
+/// Writes one instruction without the number behind it.
+pub fn write(o: &mut List[u8], gaps: &mut List[Gap], x: X, kind: Kind, f: &Fields, long: bool) else Trouble uses allocate {
+    let row = intel.row_in(x, kind);
+    if row.missing { fail .broken(204); }
+    let prefix = prefix_of(row.prefix, kind);
+    let mut opcode = row.opcode +% f.condition;
+    if row.single_next && (kind == .single || kind == .double) { opcode = opcode +% 1; }
+    if (x == .f_choose || x == .f_round) && (kind == .double || kind == .doubles) { opcode = opcode +% 1; }
+    if x == .f_round && (kind == .singles || kind == .doubles) { opcode = opcode -% 2; }
+    let atomic = x == .exchange || x == .exchange_add || x == .exchange_if;
+    if kind == .byte && (atomic || x == .compare) { opcode = opcode -% 1; }
+    let r = high(f.reg);
+    let b = high(f.rm.base);
+    let i = high(f.rm.index);
+    if row.vector {
+        let w = f.wide || row.single_next && (kind == .double || kind == .doubles) || kind == .long && x != .p_spread && x != .p_choose;
+        let l: u8 = if long { 4 } else { 0 }
+        let last = ((15 - (f.v & 15)) << 3) | l | prefix;
+        if row.map == 1 && !w && i == 0 && b == 0 { o.append(&[0xC5, ((1 - r) << 7) | last])?; } else {
+            let first = ((1 - r) << 7) | ((1 - i) << 6) | ((1 - b) << 5) | row.map;
+            let its: u8 = if w { 128 } else { 0 }
+            o.append(&[0xC4, first, its | last])?;
+        }
+        o.append(&[opcode])?;
+    } else {
+        if kind == .half && (row.map == 0 || atomic) { o.append(&[0x66])?; }
+        if prefix == 1 { o.append(&[0x66])?; }
+        if prefix == 2 { o.append(&[0xF3])?; }
+        if prefix == 3 { o.append(&[0xF2])?; }
+        let w: u8 = if kind == .long { 8 } else { 0 }
+        let rex = w | (r << 2) | (i << 1) | b;
+        if rex != 0 || f.bytes || kind == .byte { o.append(&[0x40 | rex])?; }
+        if row.map > 0 { o.append(&[0x0F])?; }
+        o.append(&[opcode])?;
+    }
+    if row.form == .short { return; }
+    operand(o, gaps, f)?;
+}
+
+fn high(r: u8) -> u8 ensures result <= 1 { return if r < 16 { r >> 3 } else { 0 } }
+
+fn prefix_of(p: Prefix, kind: Kind) -> u8 ensures result <= 3 {
+    return match p {
+        .none => 0;
+        .p66 => 1;
+        .pf3 => 2;
+        .pf2 => 3;
+        .by_float => match kind {
+            .single => 2;
+            .double => 3;
+            .doubles => 1;
+            _ => 0;
+        }
+        .by_size => if kind == .double || kind == .doubles { 1 } else { 0 }
+    }
+}
+
+fn operand(o: &mut List[u8], gaps: &mut List[Gap], f: &Fields) else Trouble uses allocate {
+    let p = f.rm;
+    let reg = (f.reg & 7) << 3;
+    if !p.memory { return o.append(&[0xC0 | reg | (p.base & 7)])?; }
+    if p.pool {
+        o.append(&[reg | 5])?;
+        if o.len > 1 << 30 { fail .broken(200); }
+        gaps.append(&[Gap(at: o.len as u32, end: o.len as u32 +% 4 +% f.number as u32, to: wrap::[u32](p.offset), pool: true)])?;
+        put_number(o, 0, 4)?;
+        return;
+    }
+    if p.base >= NO_REGISTER {
+        // An index alone.
+        o.append(&[reg | 4, scale_of(p.scale) | ((p.index & 7) << 3) | 5])?;
+        return put_number(o, wrap::[u64](p.offset as i64), 4)?;
+    }
+    let near = p.offset >= -128 && p.offset <= 127;
+    let mode: u8 = if p.offset == 0 && p.base & 7 != 5 { 0 } else if near { 0x40 } else { 0x80 }
+    if p.index < NO_REGISTER || p.base & 7 == 4 {
+        let index: u8 = if p.index < NO_REGISTER { p.index & 7 } else { 4 }
+        o.append(&[mode | reg | 4, scale_of(p.scale) | (index << 3) | (p.base & 7)])?;
+    } else { o.append(&[mode | reg | (p.base & 7)])?; }
+    if mode == 0x40 { put_number(o, wrap::[u64](p.offset as i64), 1)?; }
+    if mode == 0x80 { put_number(o, wrap::[u64](p.offset as i64), 4)?; }
+}
+
+fn scale_of(s: u8) -> u8 { return if s >= 8 { 0xC0 } else if s >= 4 { 0x80 } else if s >= 2 { 0x40 } else { 0 } }
+
+/// So many bytes that do nothing.
+pub fn fill(o: &mut List[u8], count: usize) else Trouble uses allocate {
+    let mut left = count.min(64);
+    while left > 0 decreases left {
+        let k = left.min(9);
+        let all: [9]u8 = match k {
+            1 => [0x90, 0, 0, 0, 0, 0, 0, 0, 0];
+            2 => [0x66, 0x90, 0, 0, 0, 0, 0, 0, 0];
+            3 => [0x0F, 0x1F, 0, 0, 0, 0, 0, 0, 0];
+            4 => [0x0F, 0x1F, 0x40, 0, 0, 0, 0, 0, 0];
+            5 => [0x0F, 0x1F, 0x44, 0, 0, 0, 0, 0, 0];
+            6 => [0x66, 0x0F, 0x1F, 0x44, 0, 0, 0, 0, 0];
+            7 => [0x0F, 0x1F, 0x80, 0, 0, 0, 0, 0, 0];
+            8 => [0x0F, 0x1F, 0x84, 0, 0, 0, 0, 0, 0];
+            _ => [0x66, 0x0F, 0x1F, 0x84, 0, 0, 0, 0, 0];
+        }
+        o.append(&all[0 ..< k])?;
+        left -= k;
+    }
+}

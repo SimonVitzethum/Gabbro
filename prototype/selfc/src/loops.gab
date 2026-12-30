@@ -1,0 +1,61 @@
+// The loops of a graph.
+
+use gir.Graph, gir.Id, gir.Trouble, skeleton.Skeleton;
+
+/// Whether the edge from `b` to `first` closes the loop that begins with `first`.
+pub fn is_back(s: &Skeleton, b: u32, first: u32) -> bool { return s.holds(first, b); }
+
+/// Each loop with several ways back to its first block gets one block that all of them pass: there lanes that parted in
+/// a pass can wait for one another.
+pub fn one_way_back(g: &mut Graph, s: &Skeleton) else Trouble
+    requires s.fits(g)
+    uses allocate
+{
+    let count = g.count;
+    for first in 0 ..< count
+        invariant g.count >= count && s.flow.blocks == count
+    {
+        let mut n: u32 = 0;
+        let mut at = s.flow.last_to(first as u32);
+        while at > 0
+            invariant at <= s.flow.edges
+            decreases at
+        {
+            let into = s.flow.edge_to(at);
+            at = into.before;
+            if is_back(s, into.from_block, first as u32) { n = n +| 1; }
+        }
+        if n < 2 { continue; }
+        let latch = with_params_of(g, first as u32)?;
+        for b in 0 ..< count
+            invariant g.count > count && s.flow.blocks == count && latch < g.count
+        {
+            if !is_back(s, b as u32, first as u32) { continue; }
+            for way in 0 ..< g.block(b as u32).ways
+                invariant g.count > count && s.flow.blocks == count && latch < g.count
+            { if g.block(b as u32).edges[way].to as usize == first { g.leads(b as u32, way, latch); } }
+        }
+    }
+}
+
+/// A new block with the parameters of `b`, that goes on with `b`.
+fn with_params_of(g: &mut Graph, b: u32) -> u32 else Trouble
+    requires b < g.count
+    ensures g.count == old(g.count) + 1 && result < g.count
+    uses allocate
+{
+    let count = g.params_of(b).len;
+    let new = g.open()?;
+    let begins = g.arguments;
+    for k in 0 ..< count
+        invariant g.count == old(g.count) + 1 && new < g.count && b < g.count && begins <= g.arguments
+    {
+        let p = g.params_of(b).get(k) else fail .malformed;
+        let n = *p;
+        let fact = g.nodes.fact(n);
+        let mine = g.add_param(g.nodes.at(n).ty, fact.least, fact.greatest)?;
+        g.gives(mine)?;
+    }
+    g.jump(new, g.edge_from(begins as u32, b));
+    return new;
+}

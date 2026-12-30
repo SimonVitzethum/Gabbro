@@ -1,0 +1,2 @@
+// Two modules whose types and constants have the same names.
+declare two: crate(programs: &[crate.Program(file: "main", on: &["platform.linux_x86_64"])]);

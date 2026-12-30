@@ -1,0 +1,39 @@
+// Records that have the names of types of the language and of its text module keep their own fields.
+
+record Part { a: u64; b: u64; c: u64; d: u64; e: u64; f: u64; }
+record Field { a: u64; b: u64; c: u64; }
+record Instant { a: u64; b: u64; c: u64; }
+record Duration { a: u32; b: u64; c: u64; }
+union Refused { first(a: u64, b: u64, c: u64); second; }
+
+fn part(n: u64 in 0..=100) -> Part { return Part(a: n, b: n + 1, c: n + 2, d: n + 3, e: n + 4, f: n + 5); }
+fn field(n: u64 in 0..=100) -> Field { return Field(a: n, b: n + 1, c: n + 2); }
+fn instant(n: u64 in 0..=100) -> Instant { return Instant(a: n, b: n + 1, c: n + 2); }
+fn duration(n: u64 in 0..=100) -> Duration { return Duration(a: 7, b: n + 1, c: n + 2); }
+fn refused(n: u64 in 0..=100) -> Refused { return .first(a: n, b: n + 1, c: n + 2); }
+
+fn a_part_keeps_its_fields() -> bool on test {
+    let all = [part(1), part(10), part(20), part(30)];
+    let mut sum: u64 = 0;
+    for p in &all { sum = sum +% p.a +% p.f; }
+    return sum == 142 && all[3].e == 34;
+}
+fn a_field_keeps_its_fields() -> bool on test {
+    let all = [field(1), field(10)];
+    return all[0].a == 1 && all[0].c == 3 && all[1].b == 11 && all[1].c == 12;
+}
+fn an_instant_keeps_its_fields() -> bool on test {
+    let all = [instant(1), instant(10)];
+    return all[0].a == 1 && all[0].c == 3 && all[1].b == 11 && all[1].c == 12;
+}
+fn a_duration_keeps_its_fields() -> bool on test {
+    let all = [duration(1), duration(10)];
+    return all[0].a == 7 && all[0].c == 3 && all[1].b == 11 && all[1].c == 12;
+}
+fn a_refused_keeps_its_fields() -> bool on test {
+    let all = [refused(1), refused(10)];
+    return match all[1] {
+        .first(a, b, c) => a == 10 && b == 11 && c == 12;
+        .second => false;
+    }
+}

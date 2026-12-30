@@ -640,6 +640,11 @@ pub fn still(p: &Prog, t: &Ty, depth: usize) -> bool {
 }
 
 
+/// The multiple of bytes at which `@align(n)` lets a value of the type begin; 1 where nothing is said.
+pub fn stated_align(attrs: &[std::sync::Arc<str>]) -> u64 {
+    attrs.iter().filter_map(|a| a.strip_prefix("align.")?.replace('_', "").parse().ok()).filter(|n: &u64| n.is_power_of_two()).max().unwrap_or(1)
+}
+
 /// Size and alignment of a type, when both are known at compile time.
 pub fn size_align(p: &Prog, t: &Ty, depth: usize) -> Option<(u64, u64)> {
     if depth > 40 {
@@ -774,7 +779,7 @@ pub fn size_align(p: &Prog, t: &Ty, depth: usize) -> Option<(u64, u64)> {
                         (1, 1)
                     } else {
                         let mut off = 0u64;
-                        let mut al = 1u64;
+                        let mut al = stated_align(&decl.attrs);
                         let mut last_size = 0u64;
                         for (_, f) in &decl.fields {
                             let f = subst_field(p, *di, f, a);
@@ -1095,4 +1100,27 @@ pub fn layout_byte_size(p: &Prog, t: &Ty) -> Option<u64> {
         end = end.max(offsets[i] as u64 + sz);
     }
     Some(end)
+}
+
+/// Which field of a case each part of its pattern stands for. A name leads to its field; a part without one takes the
+/// field of the name that it binds, else the next field that is still free.
+pub fn case_places(fields: &[(String, Ty)], parts: &[(Option<Str>, Bd)]) -> Vec<Option<usize>> {
+    let of = |n: &str| fields.iter().position(|(f, _)| f == n);
+    let mut claimed = vec![false; fields.len()];
+    for i in parts.iter().filter_map(|(n, _)| n.as_ref().and_then(|n| of(n))) {
+        claimed[i] = true;
+    }
+    let mut all = vec![];
+    for (pos, (n, bound)) in parts.iter().enumerate() {
+        let i = match (n, bound) {
+            (Some(n), _) => of(n),
+            (None, Bd::V(n)) if of(n).is_some_and(|j| !claimed[j]) => of(n),
+            _ => (pos..fields.len()).find(|&j| !claimed[j]).or_else(|| (0..fields.len()).find(|&j| !claimed[j])),
+        };
+        if let Some(i) = i {
+            claimed[i] = true;
+        }
+        all.push(i);
+    }
+    all
 }

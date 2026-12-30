@@ -1,0 +1,28 @@
+// A list that gets shorter keeps what stands in front, and says how long it is.
+use std.list.List;
+
+fn cut_keeps_the_front() -> bool else OutOfMemory on test uses allocate {
+    let mut xs = List.of::[u32](&[1, 2, 3, 4])?;
+    defer xs.free();
+    xs.truncate(2);
+    xs.truncate(7);
+    return xs.items() == &[1, 2];
+}
+
+fn drain(xs: &mut List[u32], most: usize) -> u32
+    requires xs.len <= most
+    ensures xs.len <= most
+{
+    let mut last: u32 = 0;
+    loop bounded most + 1
+        invariant xs.len <= most
+    {
+        last = xs.pop() else return last;
+    } else { return 0; }
+}
+
+fn pop_of_an_empty_list_leaves_it() -> bool else OutOfMemory on test uses allocate {
+    let mut xs = List.of::[u32](&[5, 6])?;
+    defer xs.free();
+    return drain(&mut xs, 2) == 5 && xs.len == 0;
+}

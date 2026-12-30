@@ -1,0 +1,77 @@
+// A block where ways meet only to go on together to another block, where more ways meet, is none: each way goes there
+// itself. Lanes wait for one another once then, not at every step.
+
+use arms, gir.Edge, gir.Graph, gir.Id, gir.Trouble, rows.Row, skeleton.Skeleton;
+
+/// Leads the ways of `g` past such blocks; whether there was one.
+pub fn past(g: &mut Graph, s: &Skeleton, users: &mut Row) -> bool else Trouble uses allocate {
+    let mut any = false;
+    for i in 0 ..< s.flow.reached {
+        let b = s.flow.nth(i);
+        arms.count_uses(g, users)?;
+        if i > 0 && goes_on(g, s, users, b) && one(g, b)? { any = true; }
+    }
+    return any;
+}
+
+/// `b` computes nothing, and what it gets it only gives to the next block, which begins no loop.
+fn goes_on(g: &Graph, s: &Skeleton, users: &Row, b: u32) -> bool {
+    if b as usize >= g.count { return false; }
+    let block = *g.block(b);
+    let e = block.edges[0];
+    if block.ways != 1 || g.effects_of(b).len != 0 || e.to == b || e.to as usize >= g.count || e.ends as usize > g.arguments { return false; }
+    if s.head_of(e.to) == e.to || s.head_of(b) != s.head_of(e.to) || s.head_of(b) == b { return false; }
+    let gives = g.given_by(e);
+    for p in g.params_of(b) {
+        let mut own: u32 = 0;
+        for x in gives { if *x == *p { own +|= 1; } }
+        if *p as usize >= users.len || users.items()[*p] != own { return false; }
+    }
+    return true;
+}
+
+fn one(g: &mut Graph, b: u32) -> bool else Trouble uses allocate {
+    let mut any = false;
+    let count = g.count;
+    if count > 1 << 30 { fail .malformed; }
+    for from in 0 ..< count {
+        if from as u32 == b { continue; }
+        for k in 0 ..< 2 as usize { if leads_past(g, from as u32, k, b)? { any = true; } }
+    }
+    return any;
+}
+
+/// The way `k` out of `from`, if it leads to `b`, leads to the block behind it.
+fn leads_past(g: &mut Graph, from: u32, k: usize in 0 ..< 2, b: u32) -> bool else Trouble uses allocate {
+    if from as usize >= g.count || b as usize >= g.count { return false; }
+    let block = *g.block(from);
+    if k >= block.ways || block.edges[k].to != b { return false; }
+    let own = g.block(b).edges[0];
+    if own.ends < own.begins { fail .malformed; }
+    let begins = g.arguments;
+    for j in 0 ..< (own.ends - own.begins) as usize {
+        let x = given(g, own, j)?;
+        let mut y = x;
+        if let .some(at) = place_of(g, b, x) { y = given(g, block.edges[k], at)?; }
+        if y as usize >= g.nodes.len { fail .malformed; }
+        g.gives(y)?;
+    }
+    if begins > 1 << 30 || begins > g.arguments || from as usize >= g.count || own.to as usize >= g.count { fail .malformed; }
+    let e = g.edge_from(begins as u32, own.to);
+    if e.to as usize >= g.count || e.ends as usize > g.arguments { fail .malformed; }
+    g.turns(from, k, e);
+    return true;
+}
+
+fn given(g: &Graph, e: Edge, k: usize) -> Id else Trouble {
+    if e.ends as usize > g.arguments { fail .malformed; }
+    let x = g.given_by(e).get(k) else fail .malformed;
+    return *x;
+}
+
+/// Which parameter of `b` the node `n` is.
+fn place_of(g: &Graph, b: u32, n: Id) -> optional[usize] {
+    if b as usize >= g.count { return .none; }
+    for j, p in g.params_of(b) { if *p == n { return .some(j); } }
+    return .none;
+}

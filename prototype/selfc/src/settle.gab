@@ -1,0 +1,286 @@
+// The program over registers. A value of the result is a register or a predicate, counted from 1. The parts stand in
+// the order of memory, moves that happen at once come one after another, and what changes nothing is gone.
+
+use code, code.Flag, code.Instruction, code.Operand, code.Program, code.Value, code.ZERO, gir.Trouble, life, registers;
+use registers.Registers, rows.Row;
+
+/// Moves that happen at once, by the register that each one writes, counted from 1.
+record Moves {
+    source: [256]u32;
+    flip: [256]bool;
+    readers: [256]u32;
+    ready: [256]u32;
+    waiting: usize;
+    invariant waiting <= 256;
+}
+
+/// Fills `into` with the program `p`, whose values stand where `room` says.
+pub fn settle(p: &Program, room: &mut Registers, numbers: &mut Row, into: &mut Program) else Trouble uses allocate {
+    into.clear();
+    into.shared = p.shared;
+    into.frame = p.frame;
+    numbers.reset(p.parts.len, code.NOWHERE)?;
+    for k, part in p.order.items() {
+        if *part as usize >= numbers.len || k >= 1 << 30 { fail .broken(61); }
+        numbers.items_mut()[*part] = k as u32;
+    }
+    for i in p.all.items() { if i.code.is_global() { into.put(code.alone(.describe))?; break; } }
+    for k, b in p.banks.items() {
+        if k >= 64 || *b >= 1 << 16 { fail .broken(72); }
+        let mut i = code.alone(.gather((code.FIRST_SHARED as usize + 2 * k) as u8));
+        i.offset = *b as i32 * 8;
+        into.put(i)?;
+    }
+    for part in p.order.items() {
+        if *part as usize >= p.parts.len { fail .broken(62); }
+        let stretch = p.parts.items()[*part];
+        let instructions = &p.all.items()[stretch.begins ..< stretch.ends];
+        let mut at: usize = 0;
+        while at < instructions.len
+            decreases instructions.len - at
+        {
+            let end = life.behind(instructions, at);
+            match instructions[at].code {
+                .pass(_) | .pass_flag(_) => together(&instructions[at ..< end], stretch.begins +% at as u32, room, into)?;
+                _ => single(&instructions[at], room, numbers.items(), into)?;
+            }
+            at = end;
+        }
+        let _ = into.close()?;
+    }
+}
+
+fn home_of(room: &Registers, v: Value) -> u32 else Trouble
+    ensures result <= 253
+{
+    if v == 0 { return 0; }
+    if v as usize >= room.home.len { fail .broken(63); }
+    let r = room.home.items()[v];
+    if r >= registers.REGISTERS { fail .broken(64); }
+    return r + 1;
+}
+
+fn operand(room: &Registers, o: Operand) -> Operand else Trouble {
+    match o.source {
+        .value(value, word, count) => {
+            let r = home_of(room, value)? + word as u32;
+            return Operand(source: .value(value: r, word: 0, count), negated: o.negated, absolute: o.absolute);
+        }
+        _ => return o;
+    }
+}
+
+fn flag(room: &Registers, f: Flag) -> Flag else Trouble { return Flag(value: home_of(room, f.value)?, not: f.not); }
+
+fn single(i: &Instruction, room: &Registers, numbers: &[]u32, into: &mut Program) else Trouble uses allocate {
+    let mut o = i.copy();
+    for k in 0 ..< 3 {
+        o.a[k] = operand(room, i.a[k])?;
+        o.flags[k] = flag(room, i.flags[k])?;
+    }
+    o.guard = flag(room, i.guard)?;
+    o.to = home_of(room, i.to)?;
+    if o.to != 0 { o.to += i.word as u32; }
+    o.word = 0;
+    o.to_flag = home_of(room, i.to_flag)?;
+    if i.target != code.NOWHERE {
+        if i.target as usize >= numbers.len { fail .broken(65); }
+        o.target = numbers[i.target];
+        if o.target == code.NOWHERE { fail .broken(66); }
+    }
+    if o.code == .move && register_of(&o.a[0]) == o.to { return; }
+    into.put(o)?;
+}
+
+/// The register that `o` reads, counted from 1, or 0.
+pub fn register_of(o: &Operand) -> u32 {
+    return match o.source {
+        .value(value, word: _, count: _) => value;
+        _ => 0;
+    }
+}
+
+fn move_of(to: u32, from_register: Operand) -> Instruction {
+    let mut i = code.made(.move, from_register, ZERO, ZERO);
+    i.to = to;
+    i.count = 1;
+    return i;
+}
+
+fn flag_move(to: u32, table: u8, one: Flag, two: Flag) -> Instruction {
+    let mut i = code.alone(.flags(table));
+    i.to_flag = to;
+    i.flags[0] = one;
+    i.flags[1] = two;
+    return i;
+}
+
+/// The moves `all`, which stand at `first` in the program, all at once: predicates and registers.
+fn together(all: &[]Instruction, first: u32, room: &mut Registers, into: &mut Program) else Trouble uses allocate {
+    let mut words = Moves(source: [0; 256], flip: [false; 256], readers: [0; 256], ready: [0; 256], waiting: 0);
+    let mut bits = words;
+    for i in all {
+        if i.code == .pass(first: true) || i.code == .pass(first: false) {
+            let to = home_of(room, i.to)? + i.word as u32;
+            let source = register_of(&operand(room, i.a[0])?);
+            if source != 0 { note(&mut words, to, source, flip: false)?; }
+        } else {
+            let to = home_of(room, i.to_flag)?;
+            let f = flag(room, i.flags[0])?;
+            if f.value != 0 { note(&mut bits, to, f.value, flip: f.not)?; }
+        }
+    }
+    run(&mut words, flags: false, first, room, into)?;
+    run(&mut bits, flags: true, first, room, into)?;
+    for i in all {
+        if i.to_flag != 0 {
+            if i.flags[0].value == 0 { into.put(flag_move(home_of(room, i.to_flag)?, 0xF0, i.flags[0], code.TRUE))?; }
+        } else {
+            let o = operand(room, i.a[0])?;
+            if register_of(&o) == 0 { into.put(move_of(home_of(room, i.to)? + i.word as u32, o))?; }
+        }
+    }
+}
+
+fn note(m: &mut Moves, to: u32, source: u32, flip: bool) else Trouble {
+    if to == 0 || to > 255 || source > 255 || m.source[to] != 0 { fail .broken(67); }
+    if to == source && !flip { return; }
+    m.source[to] = source;
+    m.flip[to] = flip;
+    m.readers[source] = m.readers[source] +| 1;
+}
+
+/// Makes the moves in an order in which none of them loses what another one reads.
+fn run(m: &mut Moves, flags: bool, first: u32, room: &mut Registers, into: &mut Program) else Trouble uses allocate {
+    m.waiting = 0;
+    for r in 1 ..< 256 { if m.source[r] != 0 && m.readers[r] == 0 && m.waiting < 256 { m.ready[m.waiting] = r as u32; m.waiting += 1; } }
+    loop bounded 257 {
+        if m.waiting == 0 { break; }
+        m.waiting -= 1;
+        let to = m.ready[m.waiting] % 256;
+        let source = m.source[to] % 256;
+        put_move(to, source, flags, flip: m.flip[to], into)?;
+        m.source[to] = 0;
+        m.readers[source] = m.readers[source] -| 1;
+        if m.readers[source] == 0 && m.source[source] != 0 && m.waiting < 256 { m.ready[m.waiting] = source; m.waiting += 1; }
+    } else fail .unsettled;
+    // What is left goes round in circles.
+    for r in 1 ..< 256 {
+        if m.source[r] == 0 { continue; }
+        circle(m, flags, r as u32, first, room, into)?;
+    }
+}
+
+fn put_move(to: u32, source: u32, flags: bool, flip: bool, into: &mut Program) else Trouble uses allocate {
+    if flags { into.put(flag_move(to, 0xF0, Flag(value: source, not: flip), code.TRUE))?; } else { into.put(move_of(to, code.words(source, 0, 1)))?; }
+}
+
+fn circle(m: &mut Moves, flags: bool, start: u32, first: u32, room: &mut Registers, into: &mut Program) else Trouble
+    requires start < 256
+    uses allocate
+{
+    let spare: u32 = if flags { 0 } else { free_register(room, first) }
+    if spare != 0 { put_move(spare, start, flags: false, flip: false, into)?; }
+    let mut to = start;
+    loop bounded 257 {
+        let source = m.source[to] % 256;
+        m.source[to] = 0;
+        if source == start {
+            if spare != 0 { put_move(to, spare, flags: false, flip: false, into)?; }
+            break;
+        }
+        if spare != 0 { put_move(to, source, flags: false, flip: false, into)?; } else { swap(flags, to, source, into)?; }
+        to = source;
+    } else fail .unsettled;
+    if !flags { return; }
+    for r in 1 ..< 256 { if m.flip[r] && on_circle(m, r as u32) { put_move(r as u32, r as u32, flags: true, flip: true, into)?; m.flip[r] = false; } }
+}
+
+/// Its move was made by a circle: it has no source any more, but somebody still waits for what it had.
+fn on_circle(m: &Moves, r: u32) -> bool { return r < 256 && m.source[r] == 0 && m.readers[r] != 0; }
+
+fn free_register(room: &mut Registers, first: u32) -> u32 {
+    if first >= 1 << 30 { return 0; }
+    for r in 0 ..< room.used { if room.is_free(r, 2 * first, 2 * first + 1) { return r +| 1; } }
+    return 0;
+}
+
+fn swap(flags: bool, one: u32, two: u32, into: &mut Program) else Trouble uses allocate {
+    for turn in 0 ..< 3 {
+        let to = if turn == 1 { two } else { one }
+        if flags { into.put(flag_move(to, 0x3C, code.holds(one), code.holds(two)))?; continue; }
+        let mut i = code.made(.logic(0x3C), code.words(one, 0, 1), code.words(two, 0, 1), ZERO);
+        i.to = to;
+        i.count = 1;
+        into.put(i)?;
+    }
+}
+
+/// The part at which a jump to `k` ends in truth.
+fn end_of(p: &Program, k: u32) -> u32 {
+    let mut part = k;
+    loop bounded 64 {
+        if part as usize >= p.parts.len { return part; }
+        let s = p.parts.items()[part];
+        if s.begins == s.ends { part = part +| 1; continue; }
+        let i = &p.all.items()[s.begins];
+        if i.code != .jump || i.guard != code.TRUE { return part; }
+        part = i.target;
+    } else { }
+    return part;
+}
+
+/// Fills `into` with `p`, in which jumps that lead to a jump go to its end; those to what follows vanish, and so do
+/// parts that nobody reaches.
+pub fn shorten(p: &Program, room: &mut Row, into: &mut Program) else Trouble uses allocate {
+    into.clear();
+    into.shared = p.shared;
+    into.frame = p.frame;
+    let parts = p.parts.len;
+    room.reset(parts, 0)?;
+    if parts == 0 { return; }
+    room.items_mut()[0] = 1;
+    loop bounded parts + 1 {
+        let mut more = false;
+        for k in 0 ..< parts {
+            if k >= room.len || room.items()[k] == 0 { continue; }
+            let s = p.parts.items()[k];
+            for i in &p.all.items()[s.begins ..< s.ends] {
+                if i.target == code.NOWHERE { continue; }
+                let t = end_of(p, i.target);
+                if (t as usize) < room.len && room.items()[t] == 0 { room.items_mut()[t] = 1; more = true; }
+            }
+        }
+        if !more { break; }
+    } else fail .unsettled;
+    for k in 0 ..< parts {
+        if k < room.len && room.items()[k] != 0 { copy_part(p, k as u32, next_of(room.items(), k), into)?; }
+        let _ = into.close()?;
+    }
+}
+
+/// The next part that is reached.
+fn next_of(reached: &[]u32, k: usize) -> u32 {
+    for later in k +| 1 ..< reached.len { if reached[later] != 0 && later < 1 << 30 { return later as u32; } }
+    return code.NOWHERE;
+}
+
+fn copy_part(p: &Program, k: u32, next: u32, into: &mut Program) else Trouble uses allocate {
+    if k as usize >= p.parts.len { fail .broken(68); }
+    let s = p.parts.items()[k];
+    let all = &p.all.items()[s.begins ..< s.ends];
+    for j in 0 ..< all.len {
+        let mut i = all[j].copy();
+        if i.target != code.NOWHERE { i.target = end_of(p, i.target); }
+        if i.code != .jump || i.target != next { into.put(i)?; continue; }
+        if i.guard == code.TRUE { return; }
+        if j + 2 != all.len || all[j + 1].code != .jump || all[j + 1].guard != code.TRUE { fail .broken(69); }
+        // A jump over a jump: the opposite of its condition leads where the second one does.
+        let last = end_of(p, all[j + 1].target);
+        if last == next { return; }
+        i.guard = i.guard.opposite();
+        i.target = last;
+        into.put(i)?;
+        return;
+    }
+}

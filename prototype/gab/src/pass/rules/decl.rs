@@ -141,7 +141,7 @@ fn of_clauses(s: &Sem, e: &Ep, names: &BTreeSet<Name>, functions: &BTreeSet<Di>)
             K::Quant(..) | K::Sum(..) => true,
             K::Bin(op, ..) => *op == "==>",
             K::Id(n) => names.contains(n),
-            K::Call(f, _) => f.id().is_some_and(|n| n == "old" || n == "depth_of") || s.i(e).func.is_some_and(|i| functions.contains(&i)),
+            K::Call(f, _) => s.i(e).func.is_none() && f.id().is_some_and(|n| n == "old" || n == "depth_of") || s.i(e).func.is_some_and(|i| functions.contains(&i)),
             _ => false,
         }
     });
@@ -277,7 +277,7 @@ fn attributes(x: &mut Cx, d: &Decl) {
     if at.windows(2).any(|w| w[0] >= w[1]) {
         x.r.refuse_whole(d, "syntax-error", "attributes stand in the order of section 3.2, each once");
     }
-    for a in d.attrs.iter().filter(|a| !ATTRIBUTES.contains(a) && !a.starts_with("inline.") && !["loan", "linear", "unique", "borrow", "plain"].contains(a)) {
+    for a in d.attrs.iter().filter(|a| !ATTRIBUTES.contains(a) && !a.starts_with("inline.") && !a.starts_with("align.") && !["loan", "linear", "unique", "borrow", "plain"].contains(a)) {
         x.r.refuse_whole(d, "name-unknown", a);
     }
     if d.has("sealed") && (d.kind != "record" || !(d.has("linear") || d.has("unique"))) {

@@ -1,0 +1,193 @@
+// A load whose result one instruction reads becomes the operand in memory of that one, where nothing between them
+// writes memory or what the address is made of.
+
+use code, code.Instruction, code.Program, code.Value, code.ZERO, gir.Trouble, intel, intel.Kind, intel.X, life, rows.Row;
+use std.list.List;
+
+/// The operand that may lie in memory instead, and whether that one and the first of the others may change places.
+record Slot { at: usize in 0 ..= 2; other: usize in 0 ..= 2; turns: bool; is_there: bool; }
+
+const NONE: Slot = Slot(at: 0, other: 0, turns: false, is_there: false);
+
+fn slot_of(x: X) -> Slot {
+    return match x {
+        .add | .or | .and | .sub | .xor | .mul | .compare | .choose => Slot(at: 1, other: 1, turns: false, is_there: true);
+        .f_sub | .f_div | .f_min | .f_max | .f_compare | .f_and_not | .f_flags => Slot(at: 1, other: 1, turns: false, is_there: true);
+        .f_add | .f_mul | .f_and | .f_or | .f_xor => Slot(at: 1, other: 0, turns: true, is_there: true);
+        .f_fused | .f_fused_less | .f_less_fused => Slot(at: 2, other: 1, turns: true, is_there: true);
+        .mul_number | .compare_number | .test_number | .count_ones | .leading_zeros | .trailing_zeros => Slot(at: 0, other: 0, turns: false, is_there: true);
+        .shl | .shr | .sar | .ror_number => Slot(at: 0, other: 0, turns: false, is_there: true);
+        .p_add | .p_and | .p_or | .p_xor | .p_mul | .p_mul_wide | .p_equal => Slot(at: 1, other: 0, turns: true, is_there: true);
+        .p_shl | .p_shr | .p_sar => Slot(at: 1, other: 1, turns: false, is_there: true);
+        .p_min | .p_max | .p_signed_min | .p_signed_max => Slot(at: 1, other: 0, turns: true, is_there: true);
+        .p_sub | .p_greater | .p_and_not | .p_choose | .p_shuffle | .p_sad | .f_choose => Slot(at: 1, other: 1, turns: false, is_there: true);
+        .p_words | .p_longs | .p_from_words | .p_to_words => Slot(at: 0, other: 0, turns: false, is_there: true);
+        .and_not => Slot(at: 1, other: 1, turns: false, is_there: true);
+        _ => NONE;
+    }
+}
+
+/// How much a load takes from memory, if it is one that another instruction could make itself.
+fn kind_of_load(i: &Instruction) -> optional[Kind] {
+    return match i.code {
+        .intel(row, kind, long: _) => if i.at.scale > 0 && (row == .move || row == .f_load) { .some(kind) } else { .none }
+        .move => if i.at.pool && i.at.scale == 4 { .some(.single) } else if i.at.pool && i.at.scale == 8 { .some(.double) } else if i.at.pool && i.at.scale == 32 { .some(.singles) } else { .none }
+        _ => .none;
+    }
+}
+
+fn is_long(i: &Instruction) -> bool {
+    return match i.code {
+        .intel(row: _, kind: _, long) => long;
+        .move => i.at.scale == 32;
+        _ => false;
+    }
+}
+
+/// It may write memory, or waits for others.
+fn writes(i: &Instruction) -> bool {
+    return match i.code {
+        .move | .pass(_) | .nothing | .jump | .load(_) => false;
+        .intel(row, kind: _, long: _) => match row {
+            .store | .store_byte | .store_number | .store_byte_number | .f_store | .fence | .rounding => true;
+            .changed | .swapped | .exchange | .exchange_add | .exchange_if => true;
+            _ => false;
+        }
+        _ => true;
+    }
+}
+
+/// How often each value is read, and four times as much for each time that it is written.
+fn count(p: &Program, counts: &mut Row) else Trouble uses allocate {
+    counts.reset(p.sizes.len + 1, 0)?;
+    for i in p.all.items() {
+        for v in &life.read_by(i) { more(counts, *v, 1); }
+        more(counts, i.to, 1 << 16);
+    }
+}
+
+fn more(counts: &mut Row, v: Value, by: u32) {
+    if v == 0 || v as usize >= counts.len { return; }
+    let k = counts.items()[v];
+    counts.items_mut()[v] = k +| by;
+}
+
+pub fn fold(p: &mut Program, counts: &mut Row) else Trouble uses allocate {
+    count(p, counts)?;
+    for part in 0 ..< p.parts.len {
+        if part >= p.parts.len { break; }
+        let s = p.parts.items()[part];
+        for k in s.begins as usize ..< s.ends as usize {
+            if k >= p.all.len { break; }
+            let i = p.all.items()[k].copy();
+            let .some(kind) = kind_of_load(&i) else continue;
+            if i.to as usize >= counts.len || counts.items()[i.to] != (1 << 16) + 1 { continue; }
+            let .some(j) = reader(p, &i, k + 1, (s.ends as usize).min(p.all.len), counts) else continue;
+            if j >= p.all.len || k >= p.all.len { continue; }
+            let .some(new) = taken(&p.all.items()[j], &i, kind) else continue;
+            p.all.items_mut()[j] = new;
+            p.all.items_mut()[k] = code.alone(.nothing);
+        }
+    }
+}
+
+/// The instruction that reads the load `i`, if it may make that one itself.
+fn reader(p: &Program, i: &Instruction, first: usize, end: usize, counts: &Row) -> optional[usize] requires end <= p.all.len {
+    for j in first ..< end {
+        let x = &p.all.items()[j];
+        for v in &life.read_by(x) { if *v == i.to { return .some(j); } }
+        if !i.at.pool && writes(x) { return .none; }
+        if x.to != 0 && (x.to == i.at.base || x.to == i.at.index) { return .none; }
+    }
+    return .none;
+}
+
+fn value_in(o: &code.Operand) -> Value {
+    return match o.source {
+        .value(value, word: _, count: _) => value;
+        _ => 0;
+    }
+}
+
+/// `x` with the place that `load` reads in the place of its result.
+fn taken(x: &Instruction, load: &Instruction, kind: Kind) -> optional[Instruction] {
+    let .intel(row, kind: its, long) = x.code else return .none;
+    if its != kind && !(long && is_long(load)) || x.at.scale > 0 || long != is_long(load) || x.condition != 0 && row == .f_from_integer { return .none; }
+    let s = slot_of(row);
+    if !s.is_there { return .none; }
+    let mut new = x.copy();
+    if value_in(&x.a[s.at]) != load.to {
+        if !s.turns || value_in(&x.a[s.other]) != load.to { return .none; }
+        new.a[s.other] = x.a[s.at];
+    } else if s.other != s.at && value_in(&x.a[s.other]) == load.to { return .none; }
+    new.a[s.at] = ZERO;
+    new.at = code.Address(base: load.at.base, index: load.at.index, scale: if_pool(load), pool: load.at.pool);
+    new.offset = load.offset;
+    new.region = load.region;
+    return .some(new);
+}
+
+/// A place in the pool has the scale of one.
+fn if_pool(load: &Instruction) -> u8 { return if load.at.pool { 1 } else { load.at.scale } }
+
+/// Numbers of the pool that a loop reads into registers are read once, at the end of the first part.
+pub fn lift(p: &mut Program, depths: &[]u32, old: &mut List[Instruction]) else Trouble uses allocate {
+    old.clear();
+    for part in 0 ..< p.parts.len {
+        if part >= p.parts.len || part >= depths.len { break; }
+        if depths[part] == 0 { continue; }
+        let s = p.parts.items()[part];
+        for k in s.begins as usize ..< s.ends as usize {
+            if k >= p.all.len { break; }
+            let i = p.all.items()[k].copy();
+            if !i.at.pool || i.to == 0 || i.code != .move && !is_place(&i) { continue; }
+            let mut had: Value = 0;
+            for x in old.items() { if x.offset == i.offset && x.at == i.at { had = x.to; } }
+            if had == 0 {
+                had = p.value(p.size_of(i.to))?;
+                let mut first = i.copy();
+                first.to = had;
+                old.append(&[first])?;
+            }
+            let mut again = code.made(.move, code.words(v: had, word: 0, count: 1), ZERO, ZERO);
+            again.to = i.to;
+            again.count = i.count;
+            if k < p.all.len { p.all.items_mut()[k] = again; }
+        }
+    }
+    if old.len == 0 || p.parts.len == 0 { return; }
+    let place = behind_start(p);
+    p.insert(place, old.items())?;
+}
+
+/// It tells where a table lies.
+fn is_place(i: &Instruction) -> bool {
+    return match i.code {
+        .intel(row, kind: _, long: _) => row == .address;
+        _ => false;
+    }
+}
+
+/// The place in the first part before its passes and jumps.
+fn behind_start(p: &Program) -> usize {
+    let end = if p.parts.len > 0 { p.parts.items()[0].ends as usize } else { 0 }
+    for k in 0 ..< end.min(p.all.len) {
+        let i = &p.all.items()[k];
+        match i.code {
+            .jump | .pass(_) | .exit => return k;
+            _ => { }
+        }
+        if i.to == 0 && sets_flags(i) { return k; }
+    }
+    return end;
+}
+
+fn sets_flags(i: &Instruction) -> bool {
+    return match i.code {
+        .intel(row, kind: _, long: _) => match row {
+            .compare | .test | .compare_number | .test_number | .f_flags => true;
+            _ => false;
+        }
+        _ => false;
+    }
+}

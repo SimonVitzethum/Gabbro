@@ -1,0 +1,555 @@
+// Rows on x86-64: a value with one number for each lane stands in one or more vectors of 256 bits, the lanes one after
+// another in the size of its type. A truth is a number of all ones or none of the size of what was compared.
+
+use code, code.Operand, code.Value, code.ZERO, flow, floating, gir.Change, gir.Graph, gir.Id, gir.Node, gir.Op, gir.Trouble, gir.Type;
+use intel, intel.Kind, intel.X, intelpick, intelpick.GENERAL, intelpick.Picked, intelpick.VECTOR, intelpick.whole, skeleton.Skeleton;
+use std.list.List;
+
+fn most_of(g: &Graph, n: Id) -> u64 { return if n as usize < g.nodes.len { g.nodes.fact(n).greatest } else { 0xFFFF_FFFF_FFFF_FFFF } }
+
+/// There are instructions for the operation `node` on rows.
+pub fn has_row(g: &Graph, node: &Node) -> bool {
+    if node.a[0] as usize >= g.nodes.len || node.a[1] as usize >= g.nodes.len || node.ty == .float16 { return false; }
+    let from = g.nodes.node(node.a[0]).ty;
+    if from == .float16 { return false; }
+    let whole_ = !node.ty.floats() && node.ty != .bit;
+    return match node.op {
+        .constant(_) => true;
+        .add(_) | .sub(_) => whole_;
+        .mul(_) => whole_ && node.ty != .byte;
+        .and | .or | .xor => !node.ty.floats();
+        .shl | .shr(signed: false) => (node.ty == .word || node.ty == .long) && most_of(g, node.a[1]) < node.ty.bits() as u64;
+        .shr(signed: true) => node.ty == .word && most_of(g, node.a[1]) < 32;
+        .min(_) | .max(_) => whole_ && node.ty != .long;
+        .equal => from != .bit && !from.floats();
+        .less(_) => from != .bit && !from.floats();
+        .choose => node.ty != .bit;
+        .widen | .widen_signed => whole_ && from != .bit || node.op == .widen && whole_;
+        .narrow => !from.floats() && from != .bit;
+        .count_ones => from == .long && node.ty == .long || from == .byte && node.ty == .byte;
+        .f_add(_) | .f_mul(_) | .f_div(_) | .f_fma(_) | .f_neg | .f_abs | .f_min | .f_max | .f_sqrt(_) => true;
+        .f_equal | .f_less | .f_less_equal => true;
+        .within(low: _, high: _) => true;
+        .bits => node.ty.bits() == from.bits() && from != .bit;
+        .to_float(signed: true, rounding: .nearest) => from == .word && node.ty == .float32;
+        _ => false;
+    }
+}
+
+/// How many lanes each node has; those that are the same for all have none.
+pub fn find(g: &Graph, s: &Skeleton, c: &mut Picked) else Trouble requires s.fits(g) uses allocate {
+    c.lanes.reset(g.nodes.len, 0)?;
+    c.at_part.reset(g.nodes.len, 0)?;
+    c.grain.reset(g.nodes.len, 0)?;
+    c.spread_of.reset(g.nodes.len, 0)?;
+    c.spreads.clear();
+    c.parts.clear();
+    c.has_rows = false;
+    for n in 1 ..< g.nodes.len { if let .member(_) = g.nodes.at(n as u32).op { c.has_rows = true; } }
+    if !c.has_rows { return; }
+    loop bounded 1 << 12 {
+        let mut any = false;
+        for n in 1 ..< g.nodes.len {
+            let node = g.nodes.at(n as u32);
+            if let .gathered(_) = node.op { continue; }
+            if c.lanes_of(n as u32) != 0 { continue; }
+            let its: u32 = match node.op {
+                .member(k) => k;
+                _ => c.lanes_of(node.a[0]).max(c.lanes_of(node.a[1])).max(c.lanes_of(node.a[2]));
+            }
+            if its != 0 && n < c.lanes.len {
+                c.lanes.items_mut()[n] = its;
+                any = true;
+            }
+        }
+        for i in 0 ..< s.flow.reached {
+            let w = flow.ways(g, s.flow.nth(i));
+            for k in 0 ..< w.count {
+                if w.edges[k].to as usize >= g.count || w.edges[k].ends as usize > g.arguments { fail .malformed; }
+                let params = g.params_of(w.edges[k].to);
+                for j, a in g.given_by(w.edges[k]) {
+                    if j >= params.len { fail .malformed; }
+                    let its = c.lanes_of(*a);
+                    if its == 0 || c.lanes_of(params[j]) != 0 || params[j] as usize >= c.lanes.len { continue; }
+                    c.lanes.items_mut()[params[j]] = its;
+                    any = true;
+                }
+            }
+        }
+        if !any { return; }
+    } else fail .unsettled;
+}
+
+/// Marks what the row `n` is made of.
+pub fn asks(c: &mut Picked, g: &Graph, n: Id) {
+    let node = g.nodes.node(n);
+    match node.op {
+        .load_row(space: _, region: _) => c.wants_sum(g, node.a[0]);
+        .store_row(space: _, region: _) => {
+            c.wants_sum(g, node.a[0]);
+            c.wants(g, node.a[1]);
+        }
+        .f_add(_) | .f_fma(_) => floating.asks_sum(c, g, &node);
+        .add(_) => {
+            let one_more = truth_in(g, node.a[1]);
+            c.wants(g, node.a[0]);
+            c.wants(g, if_none(one_more, node.a[1]));
+        }
+        _ => { for x in &node.a { if *x != 0 { c.wants(g, *x); } } }
+    }
+}
+
+/// The bytes of one lane of `n`.
+fn bytes_of(c: &Picked, g: &Graph, n: Id) -> u32 ensures result >= 1 && result <= 8 {
+    if n as usize >= g.nodes.len { return 4; }
+    let ty = g.nodes.node(n).ty;
+    if ty != .bit { return (ty.bits() / 8).max(1).min(8); }
+    let its = if n as usize < c.grain.len { c.grain.items()[n] } else { 0 }
+    return if its == 0 || its > 8 { 4 } else { its }
+}
+
+fn kind_by(bytes: u32) -> Kind { return if bytes == 1 { .byte } else if bytes == 2 { .half } else if bytes == 4 { .word } else { .long } }
+
+/// In how many vectors so many lanes of so many bytes stand.
+fn count_of(lanes: u32, bytes: u32) -> u32 { return (lanes *| bytes / 32).max(1); }
+
+/// The vectors for the parameters of a block, before anything is computed.
+pub fn param(c: &mut Picked, g: &Graph, n: Id) else Trouble uses allocate {
+    let lanes = c.lanes_of(n);
+    if n as usize >= g.nodes.len || n as usize >= c.grain.len { fail .broken(250); }
+    if g.nodes.node(n).ty == .bit { c.grain.items_mut()[n] = (32 / lanes.max(1)).max(1).min(8); }
+    let first = c.parts.len;
+    for _ in 0 ..< count_of(lanes, bytes_of(c, g, n)) {
+        let v = c.new(VECTOR)?;
+        c.parts.append(&[v])?;
+    }
+    c.is_row(n, first)?;
+}
+
+/// Gives the row `a`, or what is the same in every lane, to the row `p`.
+pub fn give(c: &mut Picked, g: &Graph, a: Id, p: Id, first: bool) else Trouble uses allocate {
+    let lanes = c.lanes_of(p);
+    let bytes = bytes_of(c, g, p);
+    let mut begins = first;
+    for k in 0 ..< count_of(lanes, bytes) {
+        let from = part(c, g, a, k, bytes)?;
+        let mut i = code.made(.pass(first: begins), whole(from), ZERO, ZERO);
+        i.to = c.row_part(g, p, k)?;
+        i.count = VECTOR;
+        c.passes.append(&[i])?;
+        begins = false;
+    }
+}
+
+/// The vector `k` of `n`; a truth in lanes of `bytes`.
+pub fn part(c: &mut Picked, g: &Graph, n: Id, k: u32, bytes: u32) -> Value else Trouble uses allocate {
+    if n as usize >= g.nodes.len { fail .broken(250); }
+    let lanes = c.lanes_of(n);
+    if g.nodes.node(n).ty != .bit || lanes == 0 { return c.row_part(g, n, k)?; }
+    let its = bytes_of(c, g, n);
+    if its == bytes { return c.row_part(g, n, k)?; }
+    if its < bytes {
+        let r = bytes / its;
+        for x in c.grown.items() { if x.of == n && x.bytes == bytes && x.at == k { return x.is; } }
+        let v = c.row_part(g, n, k / r)?;
+        let new = grown(c, v, k % r, its, bytes, signed: true)?;
+        c.grown.append(&[intelpick.Grown(of: n, bytes, at: k, is: new)])?;
+        return new;
+    }
+    // Two halves of the size below become one, until it is small enough.
+    let r = its / bytes.max(1);
+    let count = count_of(lanes, its);
+    let mut had: [8]Value = [0; 8];
+    for j in 0 ..< r.min(8) {
+        let from = k *| r +| j;
+        had[j] = if from < count { c.row_part(g, n, from)? } else { had[0] }
+    }
+    return joined(c, had, its, bytes, cuts: false)?;
+}
+
+/// The part `sub` of the vector `v` with lanes of `from` bytes, each of them as one of `to` bytes.
+fn grown(c: &mut Picked, v: Value, sub: u32, from: u32, to: u32, signed: bool) -> Value else Trouble uses allocate {
+    let r = to / from.max(1);
+    let size = 32 / r.max(1);
+    let mut low = v;
+    let mut skip = sub *| size;
+    if skip >= 16 {
+        low = made(c, .p_half, .singles, v, code.number(1), long: true)?;
+        skip -= 16;
+    }
+    if skip > 0 { low = made(c, .p_bytes_down, .long, low, code.number(skip), long: false)?; }
+    let row: X = match r {
+        2 => if signed { .p_signed_twice } else { .p_twice }
+        4 => if signed { .p_signed_four_times } else { .p_four_times }
+        8 => if signed { .p_signed_eight_times } else { .p_eight_times }
+        _ => fail .broken(252);
+    }
+    return made(c, row, kind_by(from), low, ZERO, long: true)?;
+}
+
+/// Vectors with lanes of `from` bytes become one with lanes of `to`. The upper bytes of a number are cut away first.
+fn joined(c: &mut Picked, all: [8]Value, from: u32, to: u32, cuts: bool) -> Value else Trouble uses allocate {
+    let mut had = all;
+    let mut its = from;
+    let mut count = (from / to.max(1)).min(8);
+    loop bounded 4 {
+        if count <= 1 { return had[0]; }
+        let mut next: [8]Value = [0; 8];
+        for k in 0 ..< count / 2 {
+            let low = had[(2 * k).min(7)];
+            let high = had[(2 * k + 1).min(7)];
+            next[k.min(7)] = halved(c, low, high, its, cuts)?;
+        }
+        had = next;
+        count = count / 2;
+        its = its / 2;
+    } else { return had[0]; }
+}
+
+fn halved(c: &mut Picked, low: Value, high: Value, from: u32, cuts: bool) -> Value else Trouble uses allocate {
+    let mut v: Value = 0;
+    if from == 8 {
+        v = three(c, .p_two_words, .singles, low, whole(high), code.number(0x88))?;
+    } else if cuts {
+        let mask: u64 = if from == 4 { 0xFFFF } else { 0xFF }
+        let m = c.of_row(mask, from as usize)?;
+        let x = made2(c, .p_and, .long, low, m)?;
+        let y = if high == low { x } else { made2(c, .p_and, .long, high, m)? }
+        v = made2(c, .p_pack, kind_by(from), x, y)?;
+    } else { v = made2(c, .p_signed_pack, kind_by(from), low, high)?; }
+    return made(c, .p_longs, .long, v, code.number(0xD8), long: true)?;
+}
+
+fn made(c: &mut Picked, row: X, kind: Kind, front: Value, back: Operand, long: bool) -> Value else Trouble uses allocate {
+    let v = c.new(VECTOR)?;
+    let mut i = code.made(.intel(row, kind, long), whole(front), back, ZERO);
+    i.to = v;
+    i.count = VECTOR;
+    c.put(i)?;
+    return v;
+}
+
+fn made2(c: &mut Picked, row: X, kind: Kind, front: Value, back: Value) -> Value else Trouble uses allocate { return made(c, row, kind, front, whole(back), long: true)?; }
+
+fn three(c: &mut Picked, row: X, kind: Kind, front: Value, back: Operand, third: Operand) -> Value else Trouble uses allocate {
+    let v = c.new(VECTOR)?;
+    let mut i = code.made(.intel(row, kind, long: true), whole(front), back, third);
+    i.to = v;
+    i.count = VECTOR;
+    c.put(i)?;
+    return v;
+}
+
+/// The instructions for the row `n`.
+pub fn choose(c: &mut Picked, g: &Graph, n: Id) else Trouble uses allocate {
+    let node = g.nodes.node(n);
+    if n as usize >= c.grain.len { fail .broken(250); }
+    let lanes = c.lanes_of(n);
+    match node.op {
+        .param(block: _, place: _) => return;
+        .store_row(space: _, region) => return store(c, g, &node, region)?;
+        .within(low: _, high: _) | .bits => {
+            let its = if node.a[0] as usize < c.at_part.len { c.at_part.items()[node.a[0]] } else { 0 }
+            if n as usize < c.at_part.len { c.at_part.items_mut()[n] = its; }
+            return;
+        }
+        _ => { }
+    }
+    let size = grain_of(c, g, &node);
+    if node.ty == .bit { c.grain.items_mut()[n] = size; }
+    let bytes = bytes_of(c, g, n);
+    let mut its: [16]Value = [0; 16];
+    let count = count_of(lanes, bytes);
+    if count > 16 { fail .broken(253); }
+    if let .load_row(space: _, region) = node.op {
+        let (at, offset) = c.place(g, node.a[0])?;
+        for k in 0 ..< count {
+            let v = c.new(VECTOR)?;
+            its[k] = v;
+            let mut i = code.made(.intel(row: .f_load, kind: size_of(lanes *| bytes), long: lanes *| bytes >= 32), ZERO, ZERO, ZERO);
+            i.to = v;
+            i.count = VECTOR;
+            i.at = at;
+            i.offset = offset +% 32 *% wrap::[i32](k);
+            i.region = region;
+            c.put(i)?;
+        }
+    } else { for k in 0 ..< count { its[k] = one(c, g, n, &node, k, bytes)?; } }
+    let first = c.parts.len;
+    for k in 0 ..< count { c.parts.append(&[its[k]])?; }
+    c.is_row(n, first)?;
+}
+
+/// How a load or a store takes so many bytes.
+fn size_of(bytes: u32) -> Kind { return if bytes >= 16 { .singles } else if bytes >= 8 { .double } else { .single } }
+
+fn store(c: &mut Picked, g: &Graph, node: &Node, region: u32) else Trouble uses allocate {
+    let lanes = c.lanes_of(node.a[2]);
+    let bytes = bytes_of(c, g, node.a[1]);
+    let (at, offset) = c.place(g, node.a[0])?;
+    for k in 0 ..< count_of(lanes, bytes) {
+        let v = c.row_part(g, node.a[1], k)?;
+        let mut i = code.made(.intel(row: .f_store, kind: size_of(lanes *| bytes), long: lanes *| bytes >= 32), whole(v), ZERO, ZERO);
+        i.at = at;
+        i.offset = offset +% 32 *% wrap::[i32](k);
+        i.region = region;
+        c.put(i)?;
+    }
+}
+
+fn if_none(n: Id, other: Id) -> Id { return if n == 0 { other } else { n } }
+
+/// The truth that `n` is as a number, or 0.
+fn truth_in(g: &Graph, n: Id) -> Id {
+    let mut node = g.nodes.node(n);
+    loop bounded 4 {
+        if node.op != .widen { break; }
+        if g.nodes.node(node.a[0]).ty == .bit { return node.a[0]; }
+        node = g.nodes.node(node.a[0]);
+    } else { }
+    let chosen = node.op == .choose && intelpick.number_of(g, node.a[1]) == .some(1) && intelpick.number_of(g, node.a[2]) == .some(0);
+    return if chosen { node.a[0] } else { 0 }
+}
+
+/// The size of the truths of `node`.
+fn grain_of(c: &Picked, g: &Graph, node: &Node) -> u32 {
+    for x in &node.a { if *x != 0 && c.lanes_of(*x) != 0 { return bytes_of(c, g, *x); } }
+    return 4;
+}
+
+/// The vector `k` of `node`, whose lanes have so many bytes.
+fn one(c: &mut Picked, g: &Graph, n: Id, node: &Node, k: u32, bytes: u32) -> Value else Trouble uses allocate {
+    let kind = kind_by(bytes);
+    match node.op {
+        .member(_) => {
+            let mut all: [32]u8 = [0; 32];
+            for j in 0 ..< 32 as u32 {
+                let lane = k *| (32 / bytes) +| j / bytes;
+                all[j] = if j % bytes < 4 { ((lane >> (8 * (j % bytes))) & 255) as u8 } else { 0 }
+            }
+            return c.pool_row(&all)?;
+        }
+        .add(_) => {
+            let one_more = truth_in(g, node.a[1]);
+            if one_more == 0 { return both(c, g, node, k, .p_add, kind, bytes)?; }
+            // All ones are one less than nothing.
+            let a = part(c, g, node.a[0], k, bytes)?;
+            let mask = part(c, g, one_more, k, bytes)?;
+            return made2(c, .p_sub, kind, a, mask)?;
+        }
+        .sub(_) => return both(c, g, node, k, .p_sub, kind, bytes)?;
+        .and => return both(c, g, node, k, .p_and, .long, bytes)?;
+        .or => return both(c, g, node, k, .p_or, .long, bytes)?;
+        .xor => return both(c, g, node, k, .p_xor, .long, bytes)?;
+        .min(signed) => {
+            let row: X = if signed { .p_signed_min } else { .p_min }
+            return both(c, g, node, k, row, kind, bytes)?;
+        }
+        .max(signed) => {
+            let row: X = if signed { .p_signed_max } else { .p_max }
+            return both(c, g, node, k, row, kind, bytes)?;
+        }
+        .mul(_) => {
+            let a = part(c, g, node.a[0], k, bytes)?;
+            let b = part(c, g, node.a[1], k, bytes)?;
+            if bytes != 8 { return made2(c, .p_mul, kind, a, b)?; }
+            let a_is_short = most_of(g, node.a[0]) >> 32 == 0;
+            let b_is_short = most_of(g, node.a[1]) >> 32 == 0;
+            return long_product(c, a, b, a_is_short, b_is_short)?;
+        }
+        .shl => return shift(c, g, node, k, .p_shl_number, .p_shl, bytes)?;
+        .shr(signed) => return if signed { shift(c, g, node, k, .p_sar_number, .p_sar, bytes)? } else { shift(c, g, node, k, .p_shr_number, .p_shr, bytes)? }
+        .equal => return both(c, g, node, k, .p_equal, kind, bytes)?;
+        .less(signed) => return less(c, g, node, k, signed, bytes)?;
+        .choose => {
+            let yes = part(c, g, node.a[1], k, bytes)?;
+            if intelpick.number_of(g, node.a[2]) == .some(0) {
+                let its = part(c, g, node.a[0], k, bytes)?;
+                return made2(c, .p_and, .long, yes, its)?;
+            }
+            let no = part(c, g, node.a[2], k, bytes)?;
+            let mask = part(c, g, node.a[0], k, bytes)?;
+            return three(c, .p_choose, .byte, no, whole(yes), whole(mask))?;
+        }
+        .widen | .widen_signed => return widened(c, g, node, k, bytes, signed: node.op == .widen_signed)?;
+        .narrow => return narrowed(c, g, n, node, k, bytes)?;
+        .count_ones => return ones(c, g, node, k, bytes)?;
+        .to_float(signed: _, rounding: _) => {
+            let a = part(c, g, node.a[0], k, bytes)?;
+            return made(c, .p_from_words, .word, a, ZERO, long: true)?;
+        }
+        .f_equal | .f_less | .f_less_equal => {
+            let a = part(c, g, node.a[0], k, bytes)?;
+            let b = part(c, g, node.a[1], k, bytes)?;
+            let how: u32 = if node.op == .f_equal { 0 } else if node.op == .f_less { 0x11 } else { 0x12 }
+            let floats: Kind = if bytes == 8 { .doubles } else { .singles }
+            return three(c, .f_compare, floats, a, whole(b), code.number(how))?;
+        }
+        _ => { }
+    }
+    // What the floats of one lane need stands in the same rows for as many as fit.
+    c.beside = true;
+    c.part_now = k;
+    let begins = c.program.all.len;
+    let v = floating.choose_float(c, g, node)?;
+    c.beside = false;
+    for i in begins ..< c.program.all.len {
+        if i >= c.program.all.len { break; }
+        let was = c.program.all.items()[i].copy();
+        let .intel(row, kind: its, long) = was.code else continue;
+        // What spreads a number over all lanes is written as it has to be.
+        if long || row == .rounding || row == .f_from_word { continue; }
+        if !intel.row_of(row).vector { fail .broken(254); }
+        let is_double = its == .double || its == .doubles;
+        if !is_double && its != .single && its != .singles { fail .broken(254); }
+        let new: Kind = if is_double { .doubles } else { .singles }
+        let which: X = if row == .f_sqrt { .p_root } else { row }
+        if i < c.program.all.len { c.program.all.items_mut()[i].code = .intel(row: which, kind: new, long: true); }
+    }
+    return v;
+}
+
+fn both(c: &mut Picked, g: &Graph, node: &Node, k: u32, row: X, kind: Kind, bytes: u32) -> Value else Trouble uses allocate {
+    let a = part(c, g, node.a[0], k, bytes)?;
+    let b = part(c, g, node.a[1], k, bytes)?;
+    return made2(c, row, kind, a, b)?;
+}
+
+/// The lower halves of products of 64 bits, where a flag tells that the upper half of an operand is empty.
+fn long_product(c: &mut Picked, a: Value, b: Value, a_is_short: bool, b_is_short: bool) -> Value else Trouble uses allocate {
+    let low = made2(c, .p_mul_wide, .long, a, b)?;
+    let mut more: Value = 0;
+    if !a_is_short {
+        let up = made(c, .p_shr_number, .long, a, code.number(32), long: true)?;
+        more = made2(c, .p_mul_wide, .long, up, b)?;
+    }
+    if !b_is_short {
+        let up = made(c, .p_shr_number, .long, b, code.number(32), long: true)?;
+        let its = made2(c, .p_mul_wide, .long, up, a)?;
+        more = if more == 0 { its } else { made2(c, .p_add, .long, more, its)? }
+    }
+    if more == 0 { return low; }
+    let up = made(c, .p_shl_number, .long, more, code.number(32), long: true)?;
+    return made2(c, .p_add, .long, low, up)?;
+}
+
+fn shift(c: &mut Picked, g: &Graph, node: &Node, k: u32, by_number: X, by_row: X, bytes: u32) -> Value else Trouble uses allocate {
+    let a = part(c, g, node.a[0], k, bytes)?;
+    if let .some(v) = intelpick.number_of(g, node.a[1]) { return made(c, by_number, kind_by(bytes), a, code.number(wrap(v)), long: true)?; }
+    // The numbers by which it is shifted have the size of what is shifted.
+    let from = bytes_of(c, g, node.a[1]);
+    if from != bytes && c.lanes_of(node.a[1]) != 0 { fail .broken(255); }
+    let b = if from == bytes { part(c, g, node.a[1], k, bytes)? } else { c.spread_as(g, node.a[1], bytes)? }
+    return made2(c, by_row, kind_by(bytes), a, b)?;
+}
+
+fn less(c: &mut Picked, g: &Graph, node: &Node, k: u32, signed: bool, bytes: u32) -> Value else Trouble uses allocate {
+    let mut a = part(c, g, node.a[0], k, bytes)?;
+    let mut b = part(c, g, node.a[1], k, bytes)?;
+    let top: u64 = 1 << (8 * bytes - 1);
+    if !signed && (most_of(g, node.a[0]) >= top || most_of(g, node.a[1]) >= top) {
+        let m = c.of_row(top, bytes as usize)?;
+        a = made2(c, .p_xor, .long, a, m)?;
+        b = made2(c, .p_xor, .long, b, m)?;
+    }
+    return made2(c, .p_greater, kind_by(bytes), b, a)?;
+}
+
+fn widened(c: &mut Picked, g: &Graph, node: &Node, k: u32, bytes: u32, signed: bool) -> Value else Trouble uses allocate {
+    let x = node.a[0];
+    if x as usize >= g.nodes.len { fail .broken(250); }
+    if g.nodes.node(x).ty == .bit {
+        let m = part(c, g, x, k, bytes)?;
+        let first = c.of_row(1, bytes as usize)?;
+        return made2(c, .p_and, .long, m, first)?;
+    }
+    let from = bytes_of(c, g, x);
+    let r = (bytes / from).max(1);
+    let v = c.row_part(g, x, k / r)?;
+    return if r == 1 { v } else { grown(c, v, k % r, from, bytes, signed)? }
+}
+
+fn narrowed(c: &mut Picked, g: &Graph, n: Id, node: &Node, k: u32, bytes: u32) -> Value else Trouble uses allocate {
+    let x = node.a[0];
+    let from = bytes_of(c, g, x);
+    if node.ty == .bit {
+        let first = c.of_row(1, from as usize)?;
+        let v = c.row_part(g, x, k)?;
+        let low = made2(c, .p_and, .long, v, first)?;
+        return made2(c, .p_equal, kind_by(from), low, first)?;
+    }
+    let r = (from / bytes).max(1);
+    let count = count_of(c.lanes_of(n), from);
+    let mut had: [8]Value = [0; 8];
+    for j in 0 ..< r.min(8) {
+        let at = k *| r +| j;
+        had[j] = if at < count { c.row_part(g, x, at)? } else { had[0] }
+    }
+    return joined(c, had, from, bytes, cuts: true)?;
+}
+
+/// The ones of each half byte from a table, and their sum.
+fn ones(c: &mut Picked, g: &Graph, node: &Node, k: u32, bytes: u32) -> Value else Trouble uses allocate {
+    let a = part(c, g, node.a[0], k, bytes)?;
+    let halves: [16]u8 = [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4];
+    let mut all: [32]u8 = [0; 32];
+    for j in 0 ..< 32 as usize { all[j] = halves[j % 16]; }
+    let table = c.pool_row(&all)?;
+    let low = c.of_row(15, 1)?;
+    let first = made2(c, .p_and, .long, a, low)?;
+    let up = made(c, .p_shr_number, .word, a, code.number(4), long: true)?;
+    let second = made2(c, .p_and, .long, up, low)?;
+    let x = made2(c, .p_shuffle, .byte, table, first)?;
+    let y = made2(c, .p_shuffle, .byte, table, second)?;
+    let sum = made2(c, .p_add, .byte, x, y)?;
+    if bytes == 1 { return sum; }
+    let zero = c.of_row(0, 1)?;
+    return made2(c, .p_sad, .byte, sum, zero)?;
+}
+
+/// All lanes of the row `node.a[0]` in one register.
+pub fn gather(c: &mut Picked, g: &Graph, node: &Node, change: Change) -> Value else Trouble uses allocate {
+    // Where all lanes have the same it is spread first.
+    let x = node.a[0];
+    let lanes = c.lanes_of(node.a[1]);
+    let bytes = bytes_of(c, g, x);
+    let kind = kind_by(bytes);
+    let count = count_of(lanes, bytes);
+    let all = lanes *| bytes;
+    if lanes == 0 || all < 2 * bytes { fail .broken(256); }
+    let mut v = c.row_part(g, x, 0)?;
+    for k in 1 ..< count {
+        let b = c.row_part(g, x, k)?;
+        v = joins(c, change, kind, v, b, long: true)?;
+    }
+    if all >= 32 {
+        let up = made(c, .p_half, .singles, v, code.number(1), long: true)?;
+        v = joins(c, change, kind, v, up, long: false)?;
+    }
+    let mut size: u32 = all.min(16) / 2;
+    loop bounded 5 {
+        if size < bytes { break; }
+        let low = made(c, .p_bytes_down, .long, v, code.number(size), long: false)?;
+        v = joins(c, change, kind, v, low, long: false)?;
+        size = size / 2;
+    } else { }
+    let its: Kind = if bytes == 8 { .long } else { .word }
+    let r = c.made(GENERAL, .f_to_word, its, whole(v), ZERO)?;
+    if bytes >= 4 { return r; }
+    let row: X = if bytes == 1 { .from_byte } else { .from_half }
+    return c.made(GENERAL, row, .word, whole(r), ZERO)?;
+}
+
+fn joins(c: &mut Picked, change: Change, kind: Kind, front: Value, back: Value, long: bool) -> Value else Trouble uses allocate {
+    let row: X = match change {
+        .add | .exchange => .p_add;
+        .and => .p_and;
+        .or => .p_or;
+        .xor => .p_xor;
+        .min => .p_min;
+        .max => .p_max;
+        .signed_min => .p_signed_min;
+        .signed_max => .p_signed_max;
+    }
+    return made(c, row, kind, front, whole(back), long)?;
+}

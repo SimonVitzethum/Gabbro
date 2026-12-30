@@ -1,0 +1,8 @@
+// A function may have the name of a word that only a clause knows: its call then is no clause.
+fn depth_of(n: u32) -> u32 { return if n > 4 { 4 } else { n } }
+fn twice(n: u32) -> u32
+    ensures result <= 8
+{
+    let k = depth_of(n);
+    return if k <= 4 { 2 * k } else { 0 }
+}

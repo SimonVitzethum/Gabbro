@@ -1,0 +1,700 @@
+// A program for x86-64 becomes bytes: first the instructions of each part, then the parts one behind the other with the
+// jumps between them as short as they can be, then the numbers of the pool.
+
+use code, code.Instruction, code.Program, code.Value, encode.put_number, gir.Trouble;
+use intel, intel.Kind, intel.X, intelbits, intelbits.Fields, intelbits.Gap, intelbits.NO_REGISTER, intelbits.Place, rows.Row;
+use std.list.List;
+
+/// Vectors begin here in the row of registers.
+pub const VECTORS: u32 = 16;
+
+/// A jump at the end of `part`; a condition of 0 is none. `end` is the place behind it.
+record Jump { part: u32; condition: u8; to: u32; long: bool; end: u32; }
+
+/// Where a part begins, and whether something jumps back to it.
+/// Four bytes of the pool get the distance of the part at the place `to` in the order from the table at `from_byte`.
+record Slot { at: u32; from_byte: u32; to: u32; }
+
+record Begin { at: u32; placed: u32; head: bool; deeper: bool; }
+
+pub record Coder {
+    raw: List[u8];
+    gaps: List[Gap];
+    jumps: List[Jump];
+    begins: List[Begin];
+    slots: List[Slot];
+    /// The place of each part in the order.
+    turn: Row;
+    /// The moves that happen at once and are not done yet.
+    open: List[Move];
+    /// The registers that the caller wants back and that are used.
+    saved: u32;
+    frame: u32;
+    long: bool;
+}
+
+/// A move between registers of one kind, both as rows of registers.
+record Move { to: u32; from_register: u32; }
+
+pub fn Coder.create() -> Coder else OutOfMemory uses allocate {
+    let raw = List.create::[u8](1 << 12)?;
+    defer else raw.free();
+    let gaps = List.create::[Gap](64)?;
+    defer else gaps.free();
+    let jumps = List.create::[Jump](64)?;
+    defer else jumps.free();
+    let begins = List.create::[Begin](64)?;
+    defer else begins.free();
+    let slots = List.create::[Slot](32)?;
+    defer else slots.free();
+    let turn = Row.create()?;
+    defer else turn.free();
+    let open = List.create::[Move](32)?;
+    return Coder(raw, gaps, jumps, begins, slots, turn, open, saved: 0, frame: 0, long: false);
+}
+
+@ends pub fn Coder.free(self: Coder) {
+    self.raw.free();
+    self.gaps.free();
+    self.jumps.free();
+    self.begins.free();
+    self.slots.free();
+    self.turn.free();
+    self.open.free();
+}
+
+/// How many bytes of the stack the function takes that was written last, with the place it returns to.
+pub fn Coder.stack(self: &Coder) -> u64 { return if self.frame == 0 { 56 } else { self.frame as u64 + 120 } }
+
+/// The registers that a function gives back as it got them: rbx, rbp, r12 to r15.
+const KEPT: u32 = 0xF028;
+
+/// Appends the bytes of `p` to `o`; `home` gives the register of each value, `pool` the numbers behind the code.
+pub fn write(p: &Program, home: &Row, depths: &[]u32, pool: &[]u8, c: &mut Coder, o: &mut List[u8]) else Trouble uses allocate {
+    c.raw.clear();
+    c.gaps.clear();
+    c.jumps.clear();
+    c.begins.clear();
+    c.slots.clear();
+    c.saved = 0;
+    c.long = false;
+    for h in home.items() { if *h < 16 { c.saved = c.saved | (1 << (*h & 15)); } }
+    c.saved = c.saved & KEPT;
+    for i in p.all.items() {
+        match i.code {
+            .intel(row: _, kind: _, long) => { if long { c.long = true; } }
+            _ => { }
+        }
+    }
+    // Behind the frame lies the end of the stack that the caller had.
+    c.frame = if p.frame == 0 { 0 } else { (p.frame +| 127) / 64 * 64 }
+    c.turn.reset(p.parts.len, code.NOWHERE)?;
+    for k, part in p.order.items() { if (*part as usize) < c.turn.len { c.turn.items_mut()[*part] = small(k); } }
+    begin(c)?;
+    for k in 0 ..< p.order.len {
+        if k >= p.order.len || c.raw.len > 1 << 28 { fail .broken(201); }
+        let at: u32 = if k == 0 { 0 } else { c.raw.len as u32 }
+        c.begins.append(&[Begin(at, placed: 0, head: false, deeper: goes_deeper(p, depths, k))])?;
+        part_of(p, home, c, small(k))?;
+    }
+    lay_out(c, o, pool)?;
+}
+
+/// The part at place `k` in the order lies in a loop that the one before it does not lie in.
+fn goes_deeper(p: &Program, depths: &[]u32, k: usize) -> bool {
+    if k == 0 || k >= p.order.len { return false; }
+    let mine = p.order.items()[k] as usize;
+    let last = p.order.items()[k - 1] as usize;
+    return mine < depths.len && last < depths.len && depths[mine] > depths[last];
+}
+
+fn begin(c: &mut Coder) else Trouble uses allocate {
+    for r in 0 ..< 16 as u8 { if (c.saved >> r) & 1 == 1 { push(c, r, 0x50)?; } }
+    if c.frame == 0 { return; }
+    // rax = rsp; rsp is lowered and rounded to 64; its old number lies at the end of the frame.
+    c.raw.append(&[0x48, 0x89, 0xE0, 0x48, 0x83, 0xE4, 0xC0, 0x48, 0x81, 0xEC])?;
+    put_number(&mut c.raw, c.frame as u64, 4)?;
+    c.raw.append(&[0x48, 0x89, 0x84, 0x24])?;
+    put_number(&mut c.raw, (c.frame -% 8) as u64, 4)?;
+}
+
+fn push(c: &mut Coder, r: u8, opcode: u8) else Trouble uses allocate {
+    if r >= 8 { c.raw.append(&[0x41])?; }
+    c.raw.append(&[opcode | (r & 7)])?;
+}
+
+fn end(c: &mut Coder) else Trouble uses allocate {
+    if c.long { c.raw.append(&[0xC5, 0xF8, 0x77])?; }
+    if c.frame > 0 {
+        c.raw.append(&[0x48, 0x8B, 0xA4, 0x24])?;
+        put_number(&mut c.raw, (c.frame -% 8) as u64, 4)?;
+    }
+    for k in 0 ..< 16 as u8 { let r = 15 - k; if (c.saved >> r) & 1 == 1 { push(c, r, 0x58)?; } }
+    c.raw.append(&[0xC3])?;
+}
+
+fn register(home: &Row, v: Value) -> u8 else Trouble {
+    if v == 0 || v as usize >= home.len || home.items()[v] >= 32 { fail .broken(202); }
+    return (home.items()[v] & 15) as u8;
+}
+
+fn part_of(p: &Program, home: &Row, c: &mut Coder, turn: u32) else Trouble uses allocate {
+    if turn as usize >= p.order.len || p.order.items()[turn] as usize >= p.parts.len { fail .broken(203); }
+    let part = p.parts.items()[p.order.items()[turn]];
+    let all = &p.all.items()[part.begins ..< part.ends];
+    let mut k: usize = 0;
+    while k < all.len decreases all.len - k {
+        let i = &all[k];
+        match i.code {
+            .pass(_) => {
+                let mut to = k;
+                while to < all.len && is_pass(&all[to]) && (to == k || !is_first(&all[to])) invariant to >= k decreases all.len - to { to += 1; }
+                if to == k { to = k + 1; }
+                pass(home, c, &all[k ..< to.min(all.len)], wants_flags(&all[k ..< all.len]))?;
+                k = to;
+                continue;
+            }
+            .jump => {
+                let next = if k + 1 < all.len && all[k + 1].code == .jump { all[k + 1].target } else { code.NOWHERE }
+                ways(c, i, next, turn)?;
+                if i.condition == 0 || next != code.NOWHERE { return; }
+            }
+            .exit => { end(c)?; return; }
+            .nothing => { }
+            .move => move_one(home, c, i)?;
+            .load(memory: _, kind, strong: _) => kept(home, c, i, i.to, kind, loads: true)?;
+            .store(memory: _, kind, strong: _) => {
+                let .value(value, word: _, count: _) = i.a[1].source else fail .broken(204);
+                kept(home, c, i, value, kind, loads: false)?;
+            }
+            .intel(row: .leap, kind: _, long: _) => { leap_by(home, c, i, &all[k + 1 ..< all.len])?; return; }
+            .intel(row, kind, long) => one(home, c, i, row, kind, long, wants_flags(&all[k + 1 ..< all.len]))?;
+            _ => fail .broken(205);
+        }
+        k += 1;
+    }
+}
+
+fn is_pass(i: &Instruction) -> bool {
+    return match i.code {
+        .pass(_) => true;
+        _ => false;
+    }
+}
+fn is_first(i: &Instruction) -> bool {
+    return match i.code {
+        .pass(first) => first;
+        _ => false;
+    }
+}
+
+/// Whether one of the instructions reads the flags before another one writes them.
+fn wants_flags(all: &[]Instruction) -> bool {
+    for i in all {
+        match i.code {
+            .jump => return i.condition != 0;
+            .intel(row, kind: _, long: _) => {
+                match row {
+                    .choose | .set => return true;
+                    .move_number | .move | .address | .store | .store_byte | .store_number | .store_byte_number => { }
+                    .from_byte | .from_half | .from_signed_byte | .from_signed_half | .from_signed_word => { }
+                    _ => return false;
+                }
+            }
+            _ => { }
+        }
+    }
+    return false;
+}
+
+/// The end of a part: a jump with a condition and one without, or one of them; nothing jumps to the part behind it.
+fn ways(c: &mut Coder, i: &Instruction, other: u32, turn: u32) else Trouble uses allocate {
+    let next = turn +% 1;
+    let to = turn_of(c, i.target)?;
+    if i.condition == 0 || other == code.NOWHERE {
+        if to != next || i.condition != 0 { jump(c, i.condition, to, turn)?; }
+        return;
+    }
+    let past = turn_of(c, other)?;
+    if past == to { if to != next { jump(c, 0, to, turn)?; } return; }
+    if to == next { return jump(c, i.condition ^ 1, past, turn)?; }
+    jump(c, i.condition, to, turn)?;
+    if past != next { jump(c, 0, past, turn)?; }
+}
+
+fn turn_of(c: &Coder, part: u32) -> u32 else Trouble {
+    if part as usize >= c.turn.len || c.turn.items()[part] == code.NOWHERE { fail .broken(206); }
+    return c.turn.items()[part];
+}
+
+fn jump(c: &mut Coder, condition: u8, to: u32, turn: u32) else Trouble uses allocate {
+    if c.raw.len > 1 << 28 { fail .broken(201); }
+    if to == 0 { fail .broken(216); }
+    if to <= turn && (to as usize) < c.begins.len { c.begins.items_mut()[to].head = true; }
+    c.jumps.append(&[Jump(part: turn, condition, to, long: false, end: 0)])?;
+}
+
+/// A word of the lane that found no register.
+fn kept(home: &Row, c: &mut Coder, i: &Instruction, v: Value, kind: u8, loads: bool) else Trouble uses allocate {
+    let r = register(home, v)?;
+    let at = Place(memory: true, pool: false, base: intel.RSP, index: NO_REGISTER, scale: 1, offset: wrap::[i32](c.frame -% 64) +% i.offset);
+    let f = Fields(reg: r, v: 0, rm: at, wide: false, condition: 0, number: 0, bytes: false);
+    let vector = kind == 7;
+    let x: X = if vector && loads { .f_load } else if vector { .f_store } else if loads { .move } else { .store }
+    let k: Kind = if kind == 7 { .singles } else { .long }
+    intelbits.write(&mut c.raw, &mut c.gaps, x, k, &f, long: vector)?;
+}
+
+fn both(reg: u8, rm: u8) -> Fields {
+    return Fields(reg, v: 0, rm: intelbits.held(rm), wide: false, condition: 0, number: 0, bytes: false);
+}
+
+fn copy(c: &mut Coder, to: u32, from_register: u32) else Trouble uses allocate {
+    if to == from_register { return; }
+    let f = both((to & 15) as u8, (from_register & 15) as u8);
+    if to >= VECTORS { intelbits.write(&mut c.raw, &mut c.gaps, .f_move, .singles, &f, long: true)?; } else { intelbits.write(&mut c.raw, &mut c.gaps, .move, .long, &f, long: false)?; }
+}
+
+fn home_of(home: &Row, v: Value) -> u32 else Trouble {
+    if v == 0 || v as usize >= home.len || home.items()[v] >= 32 { fail .broken(202); }
+    return home.items()[v];
+}
+
+fn move_one(home: &Row, c: &mut Coder, i: &Instruction) else Trouble uses allocate {
+    match i.a[0].source {
+        .value(value, word: _, count: _) => copy(c, home_of(home, i.to)?, home_of(home, value)?)?;
+        .uniform(r) => copy(c, home_of(home, i.to)?, r as u32)?;
+        _ => put_in(home, c, i, flags: true)?;
+    }
+}
+
+/// A number, or one of the pool, goes into the register of `i`.
+fn put_in(home: &Row, c: &mut Coder, i: &Instruction, flags: bool) else Trouble uses allocate {
+    let to = home_of(home, i.to)?;
+    if i.at.pool {
+        let at = Place(memory: true, pool: true, base: NO_REGISTER, index: NO_REGISTER, scale: 1, offset: i.offset);
+        let f = Fields(reg: (to & 15) as u8, v: 0, rm: at, wide: false, condition: 0, number: 0, bytes: false);
+        let kind: Kind = if i.at.scale == 4 { .single } else if i.at.scale == 8 { .double } else { .singles }
+        return intelbits.write(&mut c.raw, &mut c.gaps, .f_load, kind, &f, long: i.at.scale == 32)?;
+    }
+    let .number(low) = i.a[0].source else fail .broken(207);
+    let mut high: u32 = 0;
+    if let .number(h) = i.a[1].source { high = h; }
+    if to >= VECTORS {
+        if low != 0 || high != 0 { fail .broken(208); }
+        let mut f = both((to & 15) as u8, (to & 15) as u8);
+        f.v = f.reg;
+        return intelbits.write(&mut c.raw, &mut c.gaps, .f_xor, .singles, &f, long: false)?;
+    }
+    let r = (to & 15) as u8;
+    let rex = r >> 3;
+    if low == 0 && high == 0 && !flags {
+        return intelbits.write(&mut c.raw, &mut c.gaps, .xor, .word, &both(r, r), long: false)?;
+    }
+    if high == 0 {
+        if rex > 0 { c.raw.append(&[0x41])?; }
+        c.raw.append(&[0xB8 | (r & 7)])?;
+        return put_number(&mut c.raw, low as u64, 4)?;
+    }
+    if high == 0xFFFF_FFFF && low >> 31 == 1 {
+        c.raw.append(&[0x48 | rex, 0xC7, 0xC0 | (r & 7)])?;
+        return put_number(&mut c.raw, low as u64, 4)?;
+    }
+    c.raw.append(&[0x48 | rex, 0xB8 | (r & 7)])?;
+    put_number(&mut c.raw, ((high as u64) << 32) | low as u64, 8)?;
+}
+
+/// Moves that happen at once: first those whose place nobody reads any more; what is left turns in circles.
+fn pass(home: &Row, c: &mut Coder, all: &[]Instruction, flags: bool) else Trouble uses allocate {
+    c.open.clear();
+    for i in all {
+        if let .value(value, word: _, count: _) = i.a[0].source {
+            let m = Move(to: home_of(home, i.to)?, from_register: home_of(home, value)?);
+            if m.to != m.from_register { c.open.append(&[m])?; }
+        }
+    }
+    loop bounded 2 * all.len + 1 {
+        if c.open.len == 0 { break; }
+        let mut pick = c.open.len;
+        for k, m in c.open.items() {
+            let mut wanted = false;
+            for x in c.open.items() { if x.from_register == m.to { wanted = true; } }
+            if !wanted { pick = k; break; }
+        }
+        if pick < c.open.len {
+            let m = c.open.items()[pick];
+            copy(c, m.to, m.from_register)?;
+            let _ = c.open.swap_remove(pick);
+            continue;
+        }
+        // Two registers change places; who read the one reads the other from now on.
+        let m = c.open.items()[0];
+        exchange(c, m.to, m.from_register)?;
+        let _ = c.open.swap_remove(0);
+        for x in c.open.items_mut() {
+            if x.from_register == m.to { x.from_register = m.from_register; } else if x.from_register == m.from_register { x.from_register = m.to; }
+        }
+        let mut k: usize = 0;
+        while k < c.open.len decreases c.open.len - k {
+            if c.open.items()[k].to == c.open.items()[k].from_register { let _ = c.open.swap_remove(k); } else { k += 1; }
+        }
+    } else fail .unsettled;
+    for i in all {
+        match i.a[0].source {
+            .value(value: _, word: _, count: _) => { }
+            _ => put_in(home, c, i, flags)?;
+        }
+    }
+}
+
+fn exchange(c: &mut Coder, one: u32, two: u32) else Trouble uses allocate {
+    let a = (one & 15) as u8;
+    let b = (two & 15) as u8;
+    if one < VECTORS {
+        c.raw.append(&[0x48 | ((a >> 3) << 2) | (b >> 3), 0x87, 0xC0 | ((a & 7) << 3) | (b & 7)])?;
+        return;
+    }
+    for k in 0 ..< 3 {
+        let to = if k == 1 { b } else { a }
+        let other = if k == 1 { a } else { b }
+        let mut f = both(to, other);
+        f.v = to;
+        intelbits.write(&mut c.raw, &mut c.gaps, .f_xor, .singles, &f, long: true)?;
+    }
+}
+
+fn read(home: &Row, i: &Instruction, k: usize) -> u8 else Trouble requires k < 3 {
+    let .value(value, word: _, count: _) = i.a[k].source else fail .broken(209);
+    return register(home, value)?;
+}
+fn number(i: &Instruction, k: usize) -> u32 else Trouble requires k < 3 {
+    let .number(n) = i.a[k].source else fail .broken(210);
+    return n;
+}
+
+/// The operand that may lie in memory.
+fn place(home: &Row, i: &Instruction, k: usize) -> Place else Trouble requires k < 3 {
+    if i.at.scale == 0 { return intelbits.held(read(home, i, k)?); }
+    let base = if i.at.base == 0 { NO_REGISTER } else { register(home, i.at.base)? }
+    let index = if i.at.index == 0 { NO_REGISTER } else { register(home, i.at.index)? }
+    return Place(memory: true, pool: i.at.pool, base, index, scale: i.at.scale, offset: i.offset);
+}
+
+fn one(home: &Row, c: &mut Coder, i: &Instruction, x: X, kind: Kind, long: bool, flags: bool) else Trouble uses allocate {
+    let row = intel.row_of(x);
+    let wide = row.vector && i.condition == 1;
+    let condition: u8 = if row.vector { 0 } else { i.condition }
+    let mut f = Fields(reg: row.digit, v: 0, rm: intelbits.held(0), wide, condition, number: row.number, bytes: false);
+    let mut last: u32 = 0;
+    match row.form {
+        .load => {
+            f.reg = register(home, i.to)?;
+            f.rm = place(home, i, 0)?;
+            if row.number > 0 { last = number(i, 1)?; }
+            f.bytes = (x == .from_byte || x == .from_signed_byte) && i.at.scale == 0;
+        }
+        .tied => {
+            f.reg = register(home, i.to)?;
+            f.rm = place(home, i, 1)?;
+        }
+        .tied_number | .tied_alone => {
+            f.rm = intelbits.held(register(home, i.to)?);
+            if row.number > 0 { last = number(i, 1)?; }
+        }
+        .compare => {
+            f.reg = read(home, i, 0)?;
+            f.rm = place(home, i, 1)?;
+        }
+        .compare_number => {
+            f.rm = place(home, i, 0)?;
+            last = number(i, 1)?;
+        }
+        .store => {
+            f.reg = read(home, i, 0)?;
+            f.rm = place(home, i, 1)?;
+            f.bytes = x == .store_byte;
+        }
+        .store_number => {
+            f.rm = place(home, i, 1)?;
+            last = number(i, 0)?;
+            if kind == .half { f.number = 2; }
+        }
+        .condition => {
+            f.rm = intelbits.held(register(home, i.to)?);
+            f.bytes = true;
+        }
+        .three => {
+            f.reg = register(home, i.to)?;
+            f.v = read(home, i, 0)?;
+            f.rm = place(home, i, 1)?;
+            if row.number > 0 { last = number(i, 2)?; }
+        }
+        .three_turned => {
+            f.reg = register(home, i.to)?;
+            f.rm = place(home, i, 0)?;
+            f.v = read(home, i, 1)?;
+        }
+        .shifted => {
+            f.v = register(home, i.to)?;
+            f.rm = place(home, i, 0)?;
+            last = number(i, 1)?;
+        }
+        .four => {
+            f.reg = register(home, i.to)?;
+            f.v = read(home, i, 0)?;
+            f.rm = place(home, i, 1)?;
+            last = (read(home, i, 2)? as u32) << 4;
+            f.number = 1;
+        }
+        .fused => {
+            f.reg = register(home, i.to)?;
+            f.v = read(home, i, 1)?;
+            f.rm = place(home, i, 2)?;
+        }
+        .given => {
+            f.rm = intelbits.held(register(home, i.to)?);
+            f.reg = read(home, i, 0)?;
+            if row.number > 0 { last = number(i, 1)?; }
+        }
+        .short => {
+            let r = register(home, i.to)?;
+            f.reg = 0;
+            f.rm = intelbits.held(r);
+            f.condition = r & 7;
+        }
+        .own => return own(home, c, i, x, kind, flags)?;
+    }
+    // A small number takes one byte.
+    if row.opcode == 0x81 && row.map == 0 && !row.vector && wrap::[i32](last) >= -128 && wrap::[i32](last) <= 127 {
+        f.condition = 2;
+        f.number = 1;
+    }
+    intelbits.write(&mut c.raw, &mut c.gaps, x, kind, &f, long)?;
+    if f.number > 0 { put_number(&mut c.raw, last as u64, f.number as usize)?; }
+}
+
+/// The jump by a table: the word there is the distance from the table.
+fn leap_by(home: &Row, c: &mut Coder, i: &Instruction, ways: &[]Instruction) else Trouble uses allocate {
+    let to = register(home, i.to)?;
+    let at = read(home, i, 0)?;
+    let first = read(home, i, 1)?;
+    if to == first { fail .broken(219); }
+    let f = Fields(reg: to, v: 0, rm: Place(memory: true, pool: false, base: first, index: at, scale: 4, offset: 0), wide: false, condition: 0, number: 0, bytes: false);
+    intelbits.write(&mut c.raw, &mut c.gaps, .from_signed_word, .long, &f, long: false)?;
+    intelbits.write(&mut c.raw, &mut c.gaps, .add, .long, &both(to, first), long: false)?;
+    if to >= 8 { c.raw.append(&[0x41])?; }
+    c.raw.append(&[0xFF, 0xE0 | (to & 7)])?;
+    let table = wrap::[u32](i.offset);
+    for k, w in ways {
+        if k > 1 << 20 { fail .broken(219); }
+        let turn = turn_of(c, w.target)?;
+        c.slots.append(&[Slot(at: table +% 4 * k as u32, from_byte: table, to: turn)])?;
+    }
+}
+
+/// The rows that are several instructions.
+fn own(home: &Row, c: &mut Coder, i: &Instruction, x: X, kind: Kind, flags: bool) else Trouble uses allocate {
+    let w: u8 = if kind == .long { 0x48 } else { 0x40 }
+    match x {
+        .move_number => return put_in(home, c, i, flags)?;
+        .rounding => {
+            // ldmxcsr
+            let at = Place(memory: true, pool: true, base: NO_REGISTER, index: NO_REGISTER, scale: 1, offset: i.offset);
+            c.raw.append(&[0x0F, 0xAE, 0x15])?;
+            if c.raw.len > 1 << 30 { fail .broken(200); }
+            c.gaps.append(&[Gap(at: c.raw.len as u32, end: c.raw.len as u32 +% 4, to: wrap::[u32](at.offset), pool: true)])?;
+            return put_number(&mut c.raw, 0, 4)?;
+        }
+        .fence => return c.raw.append(&[0x0F, 0xAE, 0xF0])?;
+        .changed | .swapped => return changes(home, c, i, x, kind)?;
+        _ => { }
+    }
+    let to = register(home, i.to)?;
+    let a = read(home, i, 0)?;
+    let b = read(home, i, 1)?;
+    let high = b >> 3;
+    match x {
+        .quotient | .rest => {
+            intelbits.write(&mut c.raw, &mut c.gaps, .move, kind, &both(intel.RAX, a), long: false)?;
+            c.raw.append(&[0x31, 0xD2, w | high, 0xF7, 0xF0 | (b & 7)])?;
+        }
+        .signed_quotient | .signed_rest => {
+            intelbits.write(&mut c.raw, &mut c.gaps, .move, kind, &both(intel.RAX, a), long: false)?;
+            c.raw.append(&[w, 0x99, w | high, 0xF7, 0xF8 | (b & 7)])?;
+        }
+        .upper => {
+            intelbits.write(&mut c.raw, &mut c.gaps, .move, kind, &both(intel.RAX, a), long: false)?;
+            c.raw.append(&[w | high, 0xF7, 0xE0 | (b & 7)])?;
+        }
+        .signed_upper => {
+            intelbits.write(&mut c.raw, &mut c.gaps, .move, kind, &both(intel.RAX, a), long: false)?;
+            c.raw.append(&[w | high, 0xF7, 0xE8 | (b & 7)])?;
+        }
+        _ => fail .broken(211);
+    }
+    let from_register = if x == .quotient || x == .signed_quotient { intel.RAX } else { intel.RDX }
+    intelbits.write(&mut c.raw, &mut c.gaps, .move, kind, &both(to, from_register), long: false)?;
+}
+
+/// Memory changes at once; what was in it goes to `i.to`. Only rax and rdx are used beside the operands.
+fn changes(home: &Row, c: &mut Coder, i: &Instruction, x: X, kind: Kind) else Trouble uses allocate {
+    let to = register(home, i.to)?;
+    let a = read(home, i, 0)?;
+    let at = place(home, i, 1)?;
+    let wide: Kind = if kind == .long { .long } else { .word }
+    let change = i.condition & 7;
+    let mut f = Fields(reg: intel.RDX, v: 0, rm: at, wide: false, condition: 0, number: 0, bytes: kind == .byte);
+    if x == .swapped {
+        let new = read(home, i, 2)?;
+        intelbits.write(&mut c.raw, &mut c.gaps, .move, wide, &both(intel.RAX, a), long: false)?;
+        f.reg = new;
+        c.raw.append(&[0xF0])?;
+        intelbits.write(&mut c.raw, &mut c.gaps, .exchange_if, kind, &f, long: false)?;
+        return intelbits.write(&mut c.raw, &mut c.gaps, .move, wide, &both(to, intel.RAX), long: false)?;
+    }
+    if change == intel.CHANGE_ADD || change == intel.CHANGE_EXCHANGE {
+        intelbits.write(&mut c.raw, &mut c.gaps, .move, wide, &both(intel.RDX, a), long: false)?;
+        if change == intel.CHANGE_ADD { c.raw.append(&[0xF0])?; }
+        let row: X = if change == intel.CHANGE_ADD { .exchange_add } else { .exchange }
+        intelbits.write(&mut c.raw, &mut c.gaps, row, kind, &f, long: false)?;
+        return intelbits.write(&mut c.raw, &mut c.gaps, .move, wide, &both(to, intel.RDX), long: false)?;
+    }
+    // rax = what is there; again: rdx = rax changed; if it is still there it becomes rdx, else rax = what is there now.
+    f.reg = intel.RAX;
+    let first: X = if kind == .byte { .from_byte } else if kind == .half { .from_half } else { .move }
+    intelbits.write(&mut c.raw, &mut c.gaps, first, wide, &f, long: false)?;
+    let again = c.raw.len;
+    intelbits.write(&mut c.raw, &mut c.gaps, .move, wide, &both(intel.RDX, intel.RAX), long: false)?;
+    let mut g = both(intel.RDX, a);
+    if change == intel.CHANGE_MIN || change == intel.CHANGE_MAX {
+        intelbits.write(&mut c.raw, &mut c.gaps, .compare, kind, &g, long: false)?;
+        let signed = i.condition & 8 != 0;
+        let least = change == intel.CHANGE_MIN;
+        g.condition = if least && signed { intel.GREATER } else if least { intel.ABOVE } else if signed { intel.LESS } else { intel.BELOW }
+        intelbits.write(&mut c.raw, &mut c.gaps, .choose, wide, &g, long: false)?;
+    } else {
+        let row: X = if change == intel.CHANGE_AND { .and } else if change == intel.CHANGE_OR { .or } else { .xor }
+        intelbits.write(&mut c.raw, &mut c.gaps, row, wide, &g, long: false)?;
+    }
+    f.reg = intel.RDX;
+    c.raw.append(&[0xF0])?;
+    intelbits.write(&mut c.raw, &mut c.gaps, .exchange_if, kind, &f, long: false)?;
+    let back = c.raw.len + 2 -| again;
+    if back > 128 { fail .broken(218); }
+    c.raw.append(&[0x75, ((256 - back) & 255) as u8])?;
+    intelbits.write(&mut c.raw, &mut c.gaps, .move, wide, &both(to, intel.RAX), long: false)?;
+}
+
+/// The distance from one place to another.
+fn way(from_place: u32, to: u32) -> i64 { return to as i64 - from_place as i64; }
+
+/// How many bytes the jump `j` takes.
+fn size_of(j: &Jump) -> u32 { return if !j.long { 2 } else if j.condition == 0 { 5 } else { 6 } }
+
+/// A number of bytes or parts; code of 4 GiB is refused long before.
+fn small(n: usize) -> u32 { return if n < 1 << 32 { n as u32 } else { code.NOWHERE } }
+
+/// The bytes of the part `k` begin and end here.
+fn piece(c: &Coder, k: usize) -> (from_byte: usize, to_byte: usize) requires k < c.begins.len {
+    let from_byte = (c.begins.items()[k].at as usize).min(c.raw.len);
+    let to_byte = if k + 1 < c.begins.len { c.begins.items()[k + 1].at as usize } else { c.raw.len }
+    return from_byte, to_byte: to_byte.max(from_byte).min(c.raw.len);
+}
+
+/// Every part gets its place, with all jumps as they are now; then those that do not reach become long. Whether there
+/// was one.
+fn lengthen(c: &mut Coder) -> bool {
+    let mut any = false;
+    let mut at: u32 = 0;
+    let mut j: usize = 0;
+    for k in 0 ..< c.begins.len {
+        if k >= c.begins.len { break; }
+        if c.begins.items()[k].head && c.begins.items()[k].deeper { at = (at +| 31) / 32 * 32; }
+        c.begins.items_mut()[k].placed = at;
+        let (from_byte, to_byte) = piece(c, k);
+        at = at +| small(to_byte -| from_byte);
+        while j < c.jumps.len && c.jumps.items()[j].part as usize == k decreases c.jumps.len - j {
+            at = at +| size_of(&c.jumps.items()[j]);
+            c.jumps.items_mut()[j].end = at;
+            j += 1;
+        }
+    }
+    for n in 0 ..< c.jumps.len {
+        if n >= c.jumps.len { break; }
+        let leap_now = c.jumps.items()[n];
+        let to = if (leap_now.to as usize) < c.begins.len { c.begins.items()[leap_now.to].placed } else { 0 }
+        let d = way(leap_now.end, to);
+        if !leap_now.long && (d < -128 || d > 127) {
+            c.jumps.items_mut()[n].long = true;
+            any = true;
+        }
+    }
+    return any;
+}
+
+fn lay_out(c: &mut Coder, o: &mut List[u8], pool: &[]u8) else Trouble uses allocate {
+    loop bounded c.jumps.len + 2 { if !lengthen(c) { break; } } else fail .unsettled;
+    let start = o.len;
+    let mut j: usize = 0;
+    let mut g: usize = 0;
+    for k in 0 ..< c.begins.len {
+        if k >= c.begins.len { break; }
+        let goal = c.begins.items()[k].placed as usize;
+        intelbits.fill(o, goal -| (o.len -| start))?;
+        if o.len -| start != goal { fail .broken(212); }
+        let (from_byte, to_byte) = piece(c, k);
+        let moved = small(goal) as i64 - small(from_byte) as i64;
+        if from_byte > to_byte || to_byte > c.raw.len { fail .broken(212); }
+        o.append(&c.raw.items()[from_byte ..< to_byte])?;
+        while g < c.gaps.len && (c.gaps.items()[g].at as usize) < to_byte decreases c.gaps.len - g {
+            // From now on both speak of the bytes of the result.
+            let gap = c.gaps.items()[g];
+            c.gaps.items_mut()[g].at = wrap(gap.at as i64 +% moved);
+            c.gaps.items_mut()[g].end = wrap(gap.end as i64 +% moved);
+            g += 1;
+        }
+        while j < c.jumps.len && c.jumps.items()[j].part as usize == k decreases c.jumps.len - j {
+            leap(c, o, j)?;
+            j += 1;
+        }
+    }
+    let mut here = o.len -| start;
+    loop bounded 64 {
+        if here % 32 == 0 { break; }
+        o.append(&[0xCC])?;
+        here = o.len -| start;
+    } else { }
+    o.append(pool)?;
+    for x in c.slots.items() {
+        if x.to as usize >= c.begins.len { fail .broken(214); }
+        let d = way(from_place: wrap::[u32](here as u64) +% x.from_byte, to: c.begins.items()[x.to].placed);
+        put_at(o, start +| here +| x.at as usize, wrap::[u64](d))?;
+    }
+    for gap in c.gaps.items() {
+        let v = way(gap.end, wrap::[u32](here as u64) +% gap.to);
+        let to = start + gap.at as usize;
+        put_at(o, to, wrap::[u64](v))?;
+    }
+}
+
+/// The lower four bytes of `v` stand at `to` from now on.
+fn put_at(o: &mut List[u8], to: usize, v: u64) else Trouble {
+    for n in 0 ..< 4 as u32 {
+        if to +| n as usize >= o.len { fail .broken(213); }
+        o.items_mut()[to +| n as usize] = ((v >> (8 * n)) & 255) as u8;
+    }
+}
+
+fn leap(c: &Coder, o: &mut List[u8], j: usize) else Trouble requires j < c.jumps.len uses allocate {
+    let leap_now = c.jumps.items()[j];
+    if leap_now.to as usize >= c.begins.len { fail .broken(214); }
+    let d = way(leap_now.end, c.begins.items()[leap_now.to].placed);
+    if !leap_now.long && (d < -128 || d > 127) { fail .broken(215); }
+    let its = leap_now.condition & 15;
+    if leap_now.condition == 0 {
+        let first: u8 = if leap_now.long { 0xE9 } else { 0xEB }
+        o.append(&[first])?;
+    } else if leap_now.long { o.append(&[0x0F, 0x80 | its])?; } else { o.append(&[0x70 | its])?; }
+    let bytes: usize = if leap_now.long { 4 } else { 1 }
+    put_number(o, wrap::[u64](d), bytes)?;
+}

@@ -1,0 +1,510 @@
+// The instructions that are chosen for a graph, and the forms in which a node is read: as a word, as two of them, as a
+// float with its sign, as a predicate. What costs nothing to compute has no value of its own; its users read through it.
+
+use code, code.Code, code.Flag, code.Instruction, code.Operand, code.Program, code.Value, code.ZERO;
+use gir.Graph, gir.Id, gir.Node, gir.Trouble, gir.Type, kernel.Kernel, rows.Row;
+use std.list.List;
+
+/// A number that stands in registers since it was needed in this block.
+record Kept { bits: u64; wide: bool; value: Value; }
+
+/// Where the memory of an object begins: in the memory of a group, or as an address in constant bank 4.
+pub record Lies { pub shared: bool; pub at: u32; invariant at <= 1 << 30; }
+
+pub record Chosen {
+    pub program: Program;
+    values: Row;
+    asked: Row;
+    /// How many sums of two words read a node.
+    sums: Row;
+    /// How often a node is read as bits, where a sign cannot be read through.
+    raw: Row;
+    kept: List[Kept];
+    pub objects: List[Lies];
+    /// Of each block of the graph its first and its last part.
+    pub first: Row;
+    pub last: Row;
+    /// Parts that are rarely run.
+    pub cold: List[u32];
+    /// The end of the frame.
+    pub stack: Value;
+}
+
+pub fn Chosen.create() -> Chosen else OutOfMemory uses allocate {
+    let program = Program.create()?;
+    defer else program.free();
+    let values = Row.create()?;
+    defer else values.free();
+    let asked = Row.create()?;
+    defer else asked.free();
+    let sums = Row.create()?;
+    defer else sums.free();
+    let raw = Row.create()?;
+    defer else raw.free();
+    let kept = List.create::[Kept](64)?;
+    defer else kept.free();
+    let objects = List.create::[Lies](8)?;
+    defer else objects.free();
+    let first = Row.create()?;
+    defer else first.free();
+    let last = Row.create()?;
+    defer else last.free();
+    let cold = List.create::[u32](8)?;
+    return Chosen(program, values, asked, sums, raw, kept, objects, first, last, cold, stack: 0);
+}
+
+@ends pub fn Chosen.free(self: Chosen) {
+    self.program.free();
+    self.values.free();
+    self.asked.free();
+    self.sums.free();
+    self.raw.free();
+    self.kept.free();
+    self.objects.free();
+    self.first.free();
+    self.last.free();
+    self.cold.free();
+}
+
+/// Nothing is chosen for `g` yet; `order` gives the nodes of each block.
+pub fn Chosen.begin(self: &mut Chosen, g: &Graph, k: &Kernel) else Trouble uses allocate {
+    self.program.clear();
+    self.values.reset(g.nodes.len, 0)?;
+    self.asked.reset(g.nodes.len, 0)?;
+    self.sums.reset(g.nodes.len, 0)?;
+    self.raw.reset(g.nodes.len, 0)?;
+    self.first.reset(g.count, code.NOWHERE)?;
+    self.last.reset(g.count, code.NOWHERE)?;
+    self.kept.clear();
+    self.objects.clear();
+    self.cold.clear();
+    self.stack = 0;
+    let mut shared: u32 = 0;
+    let mut global: u32 = 0;
+    for o in k.objects.items()
+        invariant shared <= 1 << 30 && global <= 1 << 30
+    {
+        if o.space == .shared {
+            let align = o.align.max(4);
+            if align > 1 << 12 || o.size > 1 << 28 { fail .broken(9); }
+            let begins = (shared + align - 1) / align * align;
+            let end = begins + o.size;
+            if end > 1 << 30 { fail .broken(10); }
+            self.objects.append(&[Lies(shared: true, at: begins)])?;
+            shared = end;
+        } else {
+            self.objects.append(&[Lies(shared: false, at: global)])?;
+            if global > 1 << 15 { fail .broken(11); }
+            global += 8;
+        }
+    }
+    self.program.shared = shared;
+}
+
+fn one_more(row: &mut Row, n: Id) {
+    if n as usize >= row.len { return; }
+    let k = row.items()[n];
+    row.items_mut()[n] = k +| 1;
+}
+
+/// `node` is computed.
+pub fn Chosen.reads(self: &mut Chosen, g: &Graph, node: &Node) {
+    let sum = is_add(node) && node.a[0] != node.a[1] && (node.ty == .long || node.ty == .word);
+    let signs = takes_signs(g, node);
+    for a in &node.a {
+        if *a == 0 { continue; }
+        one_more(&mut self.asked, *a);
+        if sum { one_more(&mut self.sums, *a); }
+        if !signs { one_more(&mut self.raw, through(g, *a)); }
+    }
+    // The access adds the base itself, so what is added to it has to be there.
+    let is_access = match node.op {
+        .load(space, region: _) | .load_where(space, region: _) | .store(space, region: _) => space == .global;
+        .atomic_load(space) | .atomic_store(space) => space == .global;
+        _ => false;
+    }
+    let in_group = match node.op {
+        .load(space, region: _) | .load_where(space, region: _) | .store(space, region: _) => space == .shared;
+        .atomic_load(space) | .atomic_store(space) | .atomic(space, change: _) | .compare_exchange(space) => space == .shared;
+        _ => false;
+    }
+    if in_group { if let .some(part) = self.in_object(g, far_from(g, node.a[0]).of) { one_more(&mut self.asked, through(g, part.of)); } }
+    if is_access { if let .some(s) = shared_base(g, far_from(g, node.a[0]).of) { one_more(&mut self.asked, through(g, s.other)); } }
+}
+
+const FAR: i64 = 1 << 22;
+
+/// The node that `n` is a number away from, so near that the number stands in an access.
+pub fn far_from(g: &Graph, n: Id) -> (of: Id, offset: i64)
+    ensures result.offset > -(1 << 22) && result.offset < 1 << 22
+{
+    let mut at = through(g, n);
+    let mut offset: i64 = 0;
+    loop bounded 64
+        invariant offset > -FAR && offset < FAR
+    {
+        let node = g.nodes.node(at);
+        if !is_add(&node) { break; }
+        let .constant(v) = g.nodes.node(node.a[1]).op else break;
+        let k: i64 = if node.ty == .long { bits_as::[i64](v) } else { bits_as::[i32](wrap::[u32](v)) as i64 }
+        if k <= -FAR || k >= FAR || offset + k <= -FAR || offset + k >= FAR { break; }
+        offset += k;
+        at = through(g, node.a[0]);
+    } else { }
+    return of: at, offset;
+}
+
+/// `other` and an argument of the kernel, which all lanes have in common, are an address.
+pub record Based { pub argument: u32; pub other: Id; invariant argument < 1 << 12; }
+
+pub fn shared_base(g: &Graph, n: Id) -> optional[Based] {
+    let node = g.nodes.node(n);
+    if !is_add(&node) || node.ty != .long { return .none; }
+    for k in 0 ..< 2 {
+        if let .argument(o) = g.nodes.node(node.a[k]).op && o % 8 == 0 && o < 1 << 12 && !is_argument(g, node.a[1 - k]) { return .some(Based(argument: o, other: node.a[1 - k])); }
+    }
+    return .none;
+}
+
+fn is_argument(g: &Graph, n: Id) -> bool {
+    return match g.nodes.node(n).op {
+        .argument(_) => true;
+        _ => false;
+    }
+}
+
+/// It reads floats with their signs.
+fn takes_signs(g: &Graph, node: &Node) -> bool {
+    if g.nodes.node(node.a[0]).ty == .float16 { return false; }
+    return match node.op {
+        .f_add(_) | .f_mul(_) | .f_div(_) | .f_fma(_) | .f_sqrt(_) | .f_neg | .f_abs | .f_min | .f_max => true;
+        .f_equal | .f_less | .f_less_equal | .f_convert(_) | .to_integer(_) | .f_round(_) | .approx(_) => true;
+        .narrow | .bits | .within(_) => true;
+        _ => false;
+    }
+}
+
+pub fn is_add(node: &Node) -> bool {
+    return match node.op {
+        .add(_) => true;
+        _ => false;
+    }
+}
+
+/// `n` is read at the end of a block.
+pub fn Chosen.is_read(self: &mut Chosen, g: &Graph, n: Id) {
+    one_more(&mut self.asked, n);
+    one_more(&mut self.raw, through(g, n));
+}
+
+fn count_at(row: &Row, n: Id) -> u32 { return if n as usize < row.len { row.items()[n] } else { 0 } }
+
+pub fn Chosen.uses_of(self: &Chosen, n: Id) -> u32 { return count_at(&self.asked, n); }
+
+/// Only sums of two words read `n`.
+pub fn Chosen.only_summed(self: &Chosen, n: Id) -> bool { return count_at(&self.asked, n) == count_at(&self.sums, n); }
+
+/// The bits of `n` are read somewhere.
+pub fn Chosen.wants_bits(self: &Chosen, n: Id) -> bool { return count_at(&self.raw, n) != 0; }
+
+/// The value of `n`, or 0 where it has none.
+pub fn Chosen.value_of(self: &Chosen, n: Id) -> Value { return count_at(&self.values, n); }
+
+/// From now on `n` is this value.
+pub fn Chosen.is_value(self: &mut Chosen, n: Id, v: Value) { if (n as usize) < self.values.len { self.values.items_mut()[n] = v; } }
+
+pub fn size_of(ty: Type) -> u8 {
+    return match ty {
+        .bit | .nothing => 0;
+        .long | .float64 => 2;
+        _ => 1;
+    }
+}
+
+/// A new value for `n`.
+pub fn Chosen.gets_value(self: &mut Chosen, n: Id, ty: Type) -> Value else Trouble uses allocate {
+    let v = self.program.value(size_of(ty))?;
+    self.is_value(n, v);
+    return v;
+}
+
+/// The block `b` begins with the next part. What stood in registers for the last block is not there.
+pub fn Chosen.starts(self: &mut Chosen, b: u32) else Trouble {
+    self.kept.clear();
+    if b as usize >= self.first.len || self.program.parts.len > 1 << 29 { fail .broken(12); }
+    self.first.items_mut()[b] = self.program.parts.len as u32;
+}
+
+pub fn Chosen.ends(self: &mut Chosen, b: u32) else Trouble uses allocate {
+    let part = self.program.close()?;
+    if b as usize >= self.last.len { fail .broken(13); }
+    self.last.items_mut()[b] = part;
+}
+
+pub fn Chosen.kept_so_far(self: &Chosen) -> usize { return self.kept.len; }
+pub fn Chosen.forget_since(self: &mut Chosen, count: usize) { self.kept.truncate(count); }
+
+pub fn Chosen.put(self: &mut Chosen, i: Instruction) else Trouble uses allocate { self.program.put(i)?; }
+
+/// Words of `to` from one instruction.
+pub fn Chosen.set(self: &mut Chosen, to: Value, word: u8, count: u8, op: Code, a: Operand, b: Operand, c: Operand) else Trouble
+    uses allocate
+{
+    let mut i = code.made(op, a, b, c);
+    i.to = to;
+    i.word = word;
+    i.count = count;
+    self.program.put(i)?;
+}
+
+/// A new value of `count` words from one instruction.
+pub fn Chosen.new(self: &mut Chosen, op: Code, count: u8, a: Operand, b: Operand, c: Operand) -> Operand else Trouble
+    uses allocate
+{
+    let v = self.program.value(count)?;
+    self.set(v, 0, count, op, a, b, c)?;
+    return code.words(v, 0, count);
+}
+
+/// The predicate `to` from one instruction.
+pub fn Chosen.set_flag(self: &mut Chosen, to: Value, op: Code, a: Operand, b: Operand) else Trouble uses allocate {
+    let mut i = code.made(op, a, b, c: ZERO);
+    i.to_flag = to;
+    self.program.put(i)?;
+}
+
+pub fn Chosen.new_flag(self: &mut Chosen, op: Code, a: Operand, b: Operand) -> Flag else Trouble uses allocate {
+    let v = self.program.value(0)?;
+    self.set_flag(v, op, a, b)?;
+    return code.holds(v);
+}
+
+/// The predicate `to` from three others by a table.
+pub fn Chosen.join_flags(self: &mut Chosen, to: Value, table: u8, x: Flag, y: Flag, z: Flag) else Trouble uses allocate {
+    let mut i = code.alone(.flags(table));
+    i.to_flag = to;
+    i.flags = [x, y, z];
+    self.program.put(i)?;
+}
+
+/// Word `word` of `to` is `one` where the condition holds and otherwise `other`; `one` is in a register.
+pub fn Chosen.pick(self: &mut Chosen, to: Value, word: u8, condition: Flag, one: Operand, other: Operand) else Trouble uses allocate {
+    let mut i = code.made(.choose, a: one, b: other, c: ZERO);
+    i.to = to;
+    i.word = word;
+    i.count = 1;
+    i.flags[0] = condition;
+    self.program.put(i)?;
+}
+
+pub fn Chosen.new_pick(self: &mut Chosen, condition: Flag, one: Operand, other: Operand) -> Operand else Trouble uses allocate {
+    let v = self.program.value(1)?;
+    self.pick(v, 0, condition, one, other)?;
+    return code.words(v, 0, 1);
+}
+
+/// The node behind what only gives the bits another type or cuts them.
+pub fn through(g: &Graph, n: Id) -> Id {
+    let mut at = n;
+    loop bounded 64 {
+        let node = g.nodes.node(at);
+        let passes = match node.op {
+            .narrow | .bits | .within(_) => true;
+            _ => false;
+        }
+        if !passes || node.ty == .bit || g.nodes.node(node.a[0]).ty == .bit { return at; }
+        at = node.a[0];
+    } else { return at; }
+}
+
+/// Word `k` of `n`. Above a type of fewer bits stands anything.
+pub fn Chosen.word(self: &Chosen, g: &Graph, n: Id, k: u8) -> Operand else Trouble
+    requires k <= 1
+{
+    let mut at = through(g, n);
+    let mut part = k;
+    loop bounded 64
+        invariant part <= 1
+    {
+        let node = g.nodes.node(at);
+        let had = self.value_of(at);
+        if had != 0 { return code.words(had, part, 1); }
+        let from_word = node.ty == .long && g.nodes.node(node.a[0]).ty == .word;
+        match node.op {
+            .constant(v) => return code.number(wrap(v >> (32 * part as u32)));
+            .argument(o) => return code.bank(0x380 + (o & 0xFFFF) + 4 * part as u32);
+            .object(o) => {
+                let lies = self.objects.items().get(o as usize) else fail .broken(14);
+                if !lies.shared { fail .broken(15); }
+                return if part == 0 { code.number(lies.at) } else { ZERO }
+            }
+            .widen => {
+                if part == 1 && node.ty == .long { return ZERO; }
+                if !from_word { fail .broken(16); }
+                at = through(g, node.a[0]);
+            }
+            .pack => {
+                at = through(g, node.a[part]);
+                part = 0;
+            }
+            .shr(signed: false) => {
+                if !is_upper(g, &node) { fail .broken(17); }
+                if part == 1 { return ZERO; }
+                at = through(g, node.a[0]);
+                part = 1;
+            }
+            _ => fail .broken(17);
+        }
+    } else fail .broken(18);
+}
+
+/// Zero is a register of its own.
+pub fn plain(o: Operand) -> Operand { return if o == code.number(0) { ZERO } else { o } }
+
+/// Where the object `o` lies.
+pub fn Chosen.object(self: &Chosen, o: u32) -> Lies else Trouble {
+    let lies = self.objects.items().get(o as usize) else fail .broken(19);
+    return *lies;
+}
+
+/// One word in a register.
+pub fn Chosen.register(self: &mut Chosen, o: Operand) -> Operand else Trouble uses allocate {
+    let from = plain(o);
+    if !from.is_outside() { return from; }
+    if let .number(n) = from.source {
+        for k in self.kept.items() { if k.bits == n as u64 && !k.wide { return code.words(k.value, 0, 1); } }
+        let r = self.new(.move, 1, from, ZERO, ZERO)?;
+        if let .value(value, word: _, count: _) = r.source { self.kept.append(&[Kept(bits: n as u64, wide: false, value)])?; }
+        return r;
+    }
+    let r = self.new(.move, 1, Operand(source: from.source, negated: false, absolute: false), ZERO, ZERO)?;
+    return Operand(source: r.source, negated: from.negated, absolute: from.absolute);
+}
+
+/// A number of 64 bits in two registers.
+pub fn Chosen.wide_number(self: &mut Chosen, bits: u64) -> Operand else Trouble uses allocate {
+    if bits == 0 { return ZERO; }
+    for k in self.kept.items() { if k.bits == bits && k.wide { return code.words(k.value, 0, 2); } }
+    let v = self.program.value(2)?;
+    self.set(v, 0, 1, .move, a: code.number(wrap(bits)), b: ZERO, c: ZERO)?;
+    self.set(v, 1, 1, .move, a: code.number(wrap(bits >> 32)), b: ZERO, c: ZERO)?;
+    self.kept.append(&[Kept(bits, wide: true, value: v)])?;
+    return code.words(v, 0, 2);
+}
+
+/// Both words of `n` in two registers side by side.
+pub fn Chosen.pair(self: &mut Chosen, g: &Graph, n: Id) -> Operand else Trouble uses allocate {
+    let at = through(g, n);
+    if let .constant(bits) = g.nodes.node(at).op { return self.wide_number(bits)?; }
+    let had = self.value_of(at);
+    if had != 0 { return code.words(had, 0, 2); }
+    let low = self.word(g, at, 0)?;
+    let high = self.word(g, at, 1)?;
+    let v = self.program.value(2)?;
+    self.set(v, 0, 1, .move, a: low, b: ZERO, c: ZERO)?;
+    self.set(v, 1, 1, .move, a: high, b: ZERO, c: ZERO)?;
+    return code.words(v, 0, 2);
+}
+
+/// One word, or two side by side, in registers.
+pub fn Chosen.whole(self: &mut Chosen, g: &Graph, n: Id) -> Operand else Trouble uses allocate {
+    if size_of(g.nodes.node(n).ty) == 2 { return self.pair(g, n)?; }
+    let w = self.word(g, n, 0)?;
+    return self.register(w)?;
+}
+
+/// A float with its sign. A number of two words is its high one where the low one is zero.
+pub fn Chosen.real(self: &mut Chosen, g: &Graph, n: Id) -> Operand else Trouble uses allocate {
+    let mut at = through(g, n);
+    let mut negated = false;
+    let mut absolute = false;
+    // A float of one word may be read out of a number of two.
+    let wide = size_of(g.nodes.node(n).ty) == 2;
+    loop bounded 64 {
+        let node = g.nodes.node(at);
+        match node.op {
+            .f_neg => { if !absolute { negated = !negated; } }
+            .f_abs => { absolute = true; }
+            _ => {
+                let mut o = ZERO;
+                if !wide { o = self.word(g, at, 0)?; } else if let .constant(bits) = node.op {
+                    o = if bits & 0xFFFF_FFFF == 0 { code.number(wrap(bits >> 32)) } else { self.wide_number(bits)? }
+                } else { o = self.pair(g, at)?; }
+                if let .number(x) = o.source {
+                    let y = if absolute { x & 0x7FFF_FFFF } else { x }
+                    let z = if negated { y ^ 0x8000_0000 } else { y }
+                    return code.number(z);
+                }
+                return Operand(source: o.source, negated, absolute);
+            }
+        }
+        at = through(g, node.a[0]);
+    } else fail .broken(20);
+}
+
+/// A float in registers, of which the high word may stand in the instruction.
+pub fn Chosen.real_register(self: &mut Chosen, o: Operand, wide: bool) -> Operand else Trouble uses allocate {
+    if !wide { return self.register(o)?; }
+    if let .number(n) = o.source { return self.wide_number((n as u64) << 32)?; }
+    return o;
+}
+
+/// The operands of one instruction: the first one in a register, and of the others all but one.
+pub fn Chosen.legal(self: &mut Chosen, all: [3]Operand, wide: bool) -> [3]Operand else Trouble uses allocate {
+    let mut r = [plain(all[0]), plain(all[1]), plain(all[2])];
+    let mut one = false;
+    for k in 0 ..< 3 {
+        if !r[k].is_outside() { continue; }
+        if k == 0 || one { r[k] = self.real_register(r[k], wide)?; } else { one = true; }
+    }
+    return r;
+}
+
+/// A predicate.
+pub fn Chosen.flag(self: &Chosen, g: &Graph, n: Id) -> Flag else Trouble {
+    let mut at = n;
+    let mut not = false;
+    loop bounded 64 {
+        let node = g.nodes.node(at);
+        if let .constant(v) = node.op { return Flag(value: 0, not: (v == 0) != not); }
+        if is_opposite(g, &node) {
+            not = !not;
+            at = node.a[0];
+            continue;
+        }
+        let v = self.value_of(at);
+        if v == 0 { fail .broken(21); }
+        return Flag(value: v, not);
+    } else fail .broken(22);
+}
+
+/// A word with zeros in front of it.
+pub fn is_read_through(g: &Graph, n: Id) -> bool {
+    let node = g.nodes.node(n);
+    return node.op == .widen && node.ty == .long && g.nodes.node(node.a[0]).ty == .word;
+}
+
+pub record Part { pub of: Id; pub more: i64; }
+
+/// `n` as a number and the place of an object of the group.
+pub fn Chosen.in_object(self: &Chosen, g: &Graph, n: Id) -> optional[Part] {
+    let mut node = g.nodes.node(through(g, n));
+    if node.op == .widen { node = g.nodes.node(through(g, node.a[0])); }
+    let .add(_) = node.op else return .none;
+    for k in 0 ..< 2 {
+        let .object(o) = g.nodes.node(through(g, node.a[k])).op else continue;
+        let lies = self.objects.items().get(o as usize) else return .none;
+        if lies.shared { return .some(Part(of: node.a[1 - k], more: lies.at as i64)); }
+    }
+    return .none;
+}
+
+/// The upper word of 64 bits, which is a register of its own.
+pub fn is_upper(g: &Graph, node: &Node) -> bool {
+    return node.op == .shr(signed: false) && node.ty == .long && g.nodes.number_at(node.a[1]) == .some(32);
+}
+
+/// `x ^ true`
+pub fn is_opposite(g: &Graph, node: &Node) -> bool {
+    return node.op == .xor && node.ty == .bit && g.nodes.node(node.a[1]).op == .constant(1);
+}

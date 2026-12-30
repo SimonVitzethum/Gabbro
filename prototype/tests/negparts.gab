@@ -1,0 +1,49 @@
+// What a call says of its result, and what holds behind a loop, is no condition of the write that follows.
+fn of_the_subgroup(v: &[]f32, y: &mut []f32) on grid(y.len, group: 64, subgroup: 32) requires v.len == y.len && y.len % 64 == 0 {
+    let w = group.memory::[f32, 64]();
+    w[group.lane] = subgroup.max(v[lane.index]);
+    group.barrier();
+    y[lane.index] = w[63 - group.lane];
+}
+
+fn behind_a_loop(v: &[]f32, y: &mut []f32) on grid(y.len, group: 64) requires v.len == 64 && y.len % 64 == 0 {
+    let w = group.memory::[f32, 64]();
+    let mut s: f32 = 0.0;
+    for t in 0 ..< 8 { s += v[t]; }
+    w[group.lane] = s;
+    group.barrier();
+    y[lane.index] = w[63 - group.lane];
+}
+
+fn from_its_own(v: &[]u32, y: &mut []u32) on grid(y.len, group: 64) requires v.len == y.len && y.len % 64 == 0 {
+    let w = group.memory::[u32, 64]();
+    let lo = v[lane.index] as usize;
+    for i in lo ..< 64 { if i == group.lane { w[i] = 1; } }
+    group.barrier();
+    y[lane.index] = w[63 - group.lane]; // read-before-write
+}
+
+fn only_some(v: &[]u32, y: &mut []u32) on grid(y.len, group: 64) requires v.len == y.len && y.len % 64 == 0 {
+    let w = group.memory::[u32, 64]();
+    let mut s: u32 = 0;
+    for i in 0 ..< 64 { s |= v[lane.index]; }
+    if s > 3 { w[group.lane] = 1; }
+    group.barrier();
+    y[lane.index] = w[63 - group.lane]; // read-before-write
+}
+
+fn the_greatest_of_two(v: &[]u32, y: &mut []u32) on grid(y.len, group: 64) requires v.len == y.len && y.len % 64 == 0 {
+    let w = group.memory::[u32, 64]();
+    if v[lane.index].max(5) > 7 { w[group.lane] = 1; }
+    group.barrier();
+    y[lane.index] = w[63 - group.lane]; // read-before-write
+}
+
+fn left_early(v: &[]u32, y: &mut []u32) on grid(y.len, group: 64) requires v.len == y.len && y.len % 64 == 0 {
+    let w = group.memory::[u32, 64]();
+    let mut s: u32 = 0;
+    for i in 0 ..< 64 { if v[lane.index] == i as u32 { s = 1; break; } s = 0; }
+    if s == 0 { w[group.lane] = 1; }
+    group.barrier();
+    y[lane.index] = w[63 - group.lane]; // read-before-write
+}

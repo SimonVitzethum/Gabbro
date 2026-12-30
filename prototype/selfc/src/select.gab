@@ -1,0 +1,197 @@
+// From a placed graph to instructions of the card over values: what each node becomes. The nodes of a block come in
+// their order, each one after what it reads; what costs nothing is read through by its users.
+
+use access, basic, chosen.Chosen, chosen, code, code.Code, code.Flag, code.Operand, code.Value, code.ZERO, floats, rare;
+use gir.Graph, gir.Id, gir.Node, gir.Trouble, gir.Type, wide;
+
+/// The instructions of `n`.
+pub fn choose(g: &Graph, c: &mut Chosen, n: Id) else Trouble uses allocate {
+    let node = g.nodes.node(n);
+    if is_free(g, c, n, &node)? { return; }
+    let before = g.nodes.node(node.a[0]).ty;
+    if node.op.has_effect() {
+        access.effect(g, c, n, &node)?;
+        return;
+    }
+    let to = c.gets_value(n, node.ty)?;
+    if node.ty.floats() || before.floats() {
+        if floats.choose(g, c, to, &node)? { return; }
+    }
+    if node.ty == .bit { predicate(g, c, to, &node)?; } else if node.ty == .long { wide.choose(g, c, to, n)?; } else {
+        narrow(g, c, to, &node)?;
+    }
+}
+
+/// `n` needs no instruction of its own, for its users read through it, or it has got one already.
+fn is_free(g: &Graph, c: &mut Chosen, n: Id, node: &Node) -> bool else Trouble uses allocate {
+    let before = g.nodes.node(node.a[0]).ty;
+    match node.op {
+        .constant(_) | .within(_) | .pack | .param(_) | .none => return true;
+        .narrow | .bits => return node.ty != .bit && before != .bit;
+        .f_neg | .f_abs => {
+            if c.wants_bits(n) { floats.put_sign(g, c, n)?; }
+            return true;
+        }
+        .xor => return chosen.is_opposite(g, node);
+        .widen => return node.ty == .long && before == .word;
+        .shr(signed: false) => return chosen.is_upper(g, node);
+        .argument(_) => {
+            if chosen.size_of(node.ty) != 2 { return node.ty != .bit; }
+            let low = c.word(g, n, 0)?;
+            let high = c.word(g, n, 1)?;
+            let v = c.gets_value(n, node.ty)?;
+            c.set(v, 0, 1, .move, low, ZERO, ZERO)?;
+            c.set(v, 1, 1, .move, high, ZERO, ZERO)?;
+            return true;
+        }
+        .object(k) => {
+            let lies = c.object(k)?;
+            if lies.shared { return true; }
+            let v = c.gets_value(n, .long)?;
+            let mut i = code.alone(.load_constant(bank: 4, wide: true));
+            i.to = v;
+            i.count = 2;
+            i.offset = lies.at as i32;
+            c.put(i)?;
+            return true;
+        }
+        .mul(_) | .shl | .widen_signed => return wide.is_part_of_sums(g, c, n);
+        _ => return false;
+    }
+}
+
+/// A word, or less than one.
+fn narrow(g: &Graph, c: &mut Chosen, to: Value, node: &Node) else Trouble uses allocate {
+    let a = node.a;
+    match node.op {
+        .add(_) => wide.add_words(g, c, to, a)?;
+        .sub(_) => {
+            let x = c.word(g, a[0], 0)?;
+            let y = c.word(g, a[1], 0)?;
+            if let .number(k) = y.source { basic.put(c, to, .add(wide: false), x, code.number(0 -% k), ZERO)?; } else {
+                let r = c.register(y)?;
+                basic.put(c, to, .add(wide: false), r.minus(), x, ZERO)?;
+            }
+        }
+        .mul(_) => basic.put(c, to, .multiply_add, c.word(g, a[0], 0)?, c.word(g, a[1], 0)?, ZERO)?;
+        .mul_high(signed) => high_part(g, c, to, node, signed)?;
+        .and => basic.put(c, to, .logic(basic.AND), c.word(g, a[0], 0)?, c.word(g, a[1], 0)?, ZERO)?;
+        .or => basic.put(c, to, .logic(basic.OR), c.word(g, a[0], 0)?, c.word(g, a[1], 0)?, ZERO)?;
+        .xor => basic.put(c, to, .logic(basic.XOR), c.word(g, a[0], 0)?, c.word(g, a[1], 0)?, ZERO)?;
+        .shl => basic.put(c, to, .shift(right: false, high: false, kind: .word), c.word(g, a[0], 0)?, c.word(g, a[1], 0)?, ZERO)?;
+        .shr(signed) => {
+            let x = basic.extended(g, c, a[0], signed)?;
+            let k = c.word(g, a[1], 0)?;
+            basic.shift_right(c, to, x, k, signed)?;
+        }
+        .min(signed) => extreme(g, c, to, a, signed, least: true)?;
+        .max(signed) => extreme(g, c, to, a, signed, least: false)?;
+        .choose => wide.choose_words(g, c, to, a, 1)?;
+        .widen => {
+            if g.nodes.node(a[0]).ty == .bit { from_flag(g, c, to, a[0])?; } else {
+                let x = basic.extended(g, c, a[0], signed: false)?;
+                c.set(to, 0, 1, .move, x, ZERO, ZERO)?;
+            }
+        }
+        .widen_signed => {
+            if g.nodes.node(a[0]).ty == .bit {
+                let f = c.flag(g, a[0])?;
+                c.pick(to, 0, f.opposite(), ZERO, code.number(0xFFFF_FFFF))?;
+            } else {
+                let x = basic.extended(g, c, a[0], signed: true)?;
+                c.set(to, 0, 1, .move, x, ZERO, ZERO)?;
+            }
+        }
+        .count_ones => basic.count_ones(g, c, to, a[0])?;
+        .leading_zeros => basic.leading_zeros(g, c, to, a[0])?;
+        .reverse_bits => {
+            let x = c.word(g, a[0], 0)?;
+            let r = c.register(x)?;
+            let bits = node.ty.bits();
+            if bits == 32 { c.set(to, 0, 1, .reverse, r, ZERO, ZERO)?; } else {
+                let all = c.new(.reverse, 1, r, ZERO, ZERO)?;
+                basic.shift_right(c, to, all, code.number(32 -% bits), signed: false)?;
+            }
+        }
+        .lane(number, axis) => access.lane(c, to, number, axis)?;
+        .frame(o) => c.set(to, 0, 1, .add(wide: false), code.words(c.stack, 0, 1), code.number(o), ZERO)?;
+        _ => fail .broken(38);
+    }
+}
+
+/// 1 where `n` holds.
+fn from_flag(g: &Graph, c: &mut Chosen, to: Value, n: Id) else Trouble uses allocate {
+    let f = c.flag(g, n)?;
+    c.pick(to, 0, f.opposite(), ZERO, code.number(1))?;
+}
+
+fn high_part(g: &Graph, c: &mut Chosen, to: Value, node: &Node, signed: bool) else Trouble uses allocate {
+    let x = basic.extended(g, c, node.a[0], signed)?;
+    let y = basic.extended(g, c, node.a[1], signed)?;
+    let bits = node.ty.bits();
+    if bits == 32 { basic.put(c, to, .multiply_high(signed), x, y, ZERO)?; } else {
+        let v = c.program.value(1)?;
+        basic.put(c, v, .multiply_add, x, y, ZERO)?;
+        basic.shift_right(c, to, code.words(v, 0, 1), code.number(bits), signed)?;
+    }
+}
+
+fn extreme(g: &Graph, c: &mut Chosen, to: Value, a: [3]Id, signed: bool, least: bool) else Trouble uses allocate {
+    let x = basic.extended(g, c, a[0], signed)?;
+    let y = basic.extended(g, c, a[1], signed)?;
+    let turns = x.is_outside() && !y.is_outside();
+    let all = if turns { [y, x, ZERO] } else { [x, y, ZERO] }
+    basic.put_extreme(c, to, 1, all, signed, least)?;
+}
+
+/// A truth value.
+fn predicate(g: &Graph, c: &mut Chosen, to: Value, node: &Node) else Trouble uses allocate {
+    let a = node.a;
+    let of = g.nodes.node(a[0]).ty;
+    match node.op {
+        .and => c.join_flags(to, basic.AND, c.flag(g, a[0])?, c.flag(g, a[1])?, code.TRUE)?;
+        .or => c.join_flags(to, basic.OR, c.flag(g, a[0])?, c.flag(g, a[1])?, code.TRUE)?;
+        .xor => c.join_flags(to, basic.XOR, c.flag(g, a[0])?, c.flag(g, a[1])?, code.TRUE)?;
+        .choose => c.join_flags(to, 0xCA, c.flag(g, a[0])?, c.flag(g, a[1])?, c.flag(g, a[2])?)?;
+        .equal => {
+            if of == .bit { c.join_flags(to, 0xC3, c.flag(g, a[0])?, c.flag(g, a[1])?, code.TRUE)?; } else {            compare(g, c, to, a, .equal, signed: false)?; }
+        }
+        .less(signed) => {
+            if of != .bit {
+                compare(g, c, to, a, .less, signed)?;
+                return;
+            }
+            // With a sign `true` is -1.
+            let x = c.flag(g, a[0])?;
+            let y = c.flag(g, a[1])?;
+            if signed { c.join_flags(to, basic.AND, x, y.opposite(), code.TRUE)?; } else {
+                c.join_flags(to, basic.AND, x.opposite(), y, code.TRUE)?;
+            }
+        }
+        .narrow | .bits => {
+            let w = c.word(g, a[0], 0)?;
+            let r = c.register(w)?;
+            let low = c.new(.logic(basic.AND), 1, r, code.number(1), ZERO)?;
+            basic.is_not_zero(c, to, low)?;
+        }
+        .argument(o) => {
+            let r = c.new(.move, 1, code.bank(0x380 + (o & 0xFFFC)), ZERO, ZERO)?;
+            let mask: u32 = 0xFF <<% (8 * (o & 3));
+            let low = c.new(.logic(basic.AND), 1, r, code.number(mask), ZERO)?;
+            basic.is_not_zero(c, to, low)?;
+        }
+        _ => fail .broken(39);
+    }
+}
+
+fn compare(g: &Graph, c: &mut Chosen, to: Value, a: [3]Id, test: code.Test, signed: bool) else Trouble uses allocate {
+    let of = g.nodes.node(a[0]).ty;
+    let is_wide = of == .long;
+    let x = if is_wide { c.pair(g, a[0])? } else { basic.extended(g, c, a[0], signed)? }
+    let y = if is_wide { c.pair(g, a[1])? } else { basic.extended(g, c, a[1], signed)? }
+    let turns = x.is_outside() && !y.is_outside();
+    let all = if turns { [y, x, ZERO] } else { [x, y, ZERO] }
+    let its: code.Test = if turns && test == .less { .greater } else { test }
+    let r = c.legal(all, wide: false)?;
+    c.set_flag(to, .compare(test: its, signed, wide: is_wide), r[0], r[1])?;
+}

@@ -429,6 +429,9 @@ impl Vc {
                     zs.push(z);
                 }
                 for q in &b.pc {
+                    if self.given.contains(q) && own_of_lane(replace(*q, &mut m), &keep2, dims > 1) {
+                        continue;
+                    }
                     let r = replace(*q, &mut m);
                     v.push(r);
                 }

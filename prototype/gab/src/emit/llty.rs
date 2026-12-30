@@ -305,6 +305,7 @@ impl Cx {
             } else {
                 wide
             };
+            let payload = copied_whole(&payload, &structs, maxs, maxa, &self.typedefs);
             let _ = cases;
             format!("{{ i32, {} }}", payload)
         } else if decl.fields.is_empty() {
@@ -337,6 +338,16 @@ impl Cx {
             for (_, f) in &decl.fields {
                 let f = subst_field(&self.p, di, f, args);
                 parts.push(self.llty(&f)?);
+            }
+            // What `@align` asks for beyond the fields stands behind them.
+            if super::types::stated_align(&decl.attrs) > 1 && !decl.fields.is_empty() {
+                let (mut end, mut most) = (0u64, 1u64);
+                for (_, f) in &decl.fields {
+                    let (s, a) = size_align(&self.p, &subst_field(&self.p, di, f, args), 0).unwrap_or((8, 8));
+                    (end, most) = (super::types::align_up(end, a) + s, most.max(a));
+                }
+                let all = size_align(&self.p, &plain(t), 0).map_or(0, |x| x.0);
+                if all > super::types::align_up(end, most) { parts.push(format!("[{} x i8]", all - end)); }
             }
             format!("{{ {} }}", parts.join(", "))
         };
@@ -427,3 +438,82 @@ impl super::cx::FnCtx<'_> {
     }
 }
 
+
+/// A piece of a type in memory: its place, its size, whether it is an address, and whether some of its bits are not
+/// copied with it.
+struct Bit { at: u64, size: u64, address: bool, partial: bool }
+
+/// The pieces of the LLVM type at the start of `s`, which lies at `at`; the result is what follows, its size and its
+/// alignment.
+fn pieces<'a>(s: &'a str, at: u64, defs: &[String], out: &mut Vec<Bit>) -> Option<(&'a str, u64, u64)> {
+    let s = s.trim_start();
+    let list = |mut s: &'a str, end: &str, packed: bool, out: &mut Vec<Bit>| {
+        let (mut o, mut al) = (at, 1);
+        loop {
+            s = s.trim_start().trim_start_matches(',').trim_start();
+            if let Some(rest) = s.strip_prefix(end) { return Some((rest, align_up(o, al) - at, al)); }
+            let mut own = vec![];
+            let (_, _, a) = pieces(s, 0, defs, &mut own)?;
+            if !packed { o = align_up(o, a); al = al.max(a); }
+            let (rest, n, _) = pieces(s, o, defs, out)?;
+            o += n;
+            s = rest;
+        }
+    };
+    if let Some(rest) = s.strip_prefix("<{") { return list(rest, "}>", true, out); }
+    if let Some(rest) = s.strip_prefix('{') { return list(rest, "}", false, out); }
+    if s.starts_with('[') || s.starts_with('<') {
+        let (n, mut rest) = s[1..].split_once(" x ")?;
+        let (mut o, mut last) = (at, (0, 1));
+        let start = rest;
+        for _ in 0..n.trim().parse::<u64>().ok()? {
+            let (r, size, al) = pieces(start, o, defs, out)?;
+            o += size;
+            last = (size, al);
+            rest = r;
+        }
+        if o == at { let (r, _, al) = pieces(start, at, defs, &mut vec![])?; rest = r; last.1 = al; }
+        let al = if s.starts_with('<') { (o - at).max(1).next_power_of_two() } else { last.1 };
+        return Some((&rest.trim_start()[1..], o - at, al));
+    }
+    let end = s.find(|c: char| !(c.is_alphanumeric() || matches!(c, '%' | '_' | '.' | '"'))).unwrap_or(s.len());
+    let (word, rest) = s.split_at(end);
+    if word.starts_with('%') {
+        let def = defs.iter().find_map(|d| d.strip_prefix(word)?.strip_prefix(" = type "))?;
+        let (_, n, al) = pieces(def, at, defs, out)?;
+        return Some((rest, n, al));
+    }
+    let (size, partial) = match word {
+        "ptr" | "double" => (8, false),
+        "float" => (4, false),
+        "half" | "bfloat" => (2, false),
+        _ => { let n = word.strip_prefix('i')?.parse::<u64>().ok()?; (n.div_ceil(8).next_power_of_two(), n % 8 != 0 || !n.is_power_of_two()) }
+    };
+    out.push(Bit { at, size, address: word == "ptr", partial });
+    Some((rest, size, size))
+}
+
+/// A union is copied as a value of one type, and between the pieces of that type nothing is copied. So the case that
+/// gives the type may have no gap where another case holds something; otherwise the payload is words, or addresses
+/// where a case has one.
+fn copied_whole(payload: &str, structs: &[(u64, u64, String)], size: u64, align: u64, defs: &[String]) -> String {
+    let covers = |text: &str| {
+        let mut own = vec![];
+        pieces(text, 0, defs, &mut own)?;
+        own.sort_by_key(|b| b.at);
+        let mut end = 0;
+        for b in &own { if b.partial || b.at != end { return Some(false); } end = b.at + b.size; }
+        Some(end >= size)
+    };
+    let alone = structs.iter().filter(|x| x.2 != "i8").map(|x| &x.2).collect::<std::collections::BTreeSet<_>>().len() <= 1;
+    if alone || covers(payload) != Some(false) { return payload.to_string(); }
+    let unit = align.min(16);
+    let mut address = vec![false; size.div_ceil(unit) as usize];
+    for (_, _, text) in structs {
+        let mut own = vec![];
+        if pieces(text, 0, defs, &mut own).is_none() { return payload.to_string(); }
+        for b in own { if b.address && unit == 8 { address[(b.at / unit) as usize] = true; } }
+    }
+    let units: Vec<String> = address.iter().map(|&a| if a { "ptr".into() } else { format!("i{}", 8 * unit) }).collect();
+    format!("{{ {} }}", units.join(", "))
+}

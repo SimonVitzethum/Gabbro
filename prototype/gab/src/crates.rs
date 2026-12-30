@@ -468,6 +468,8 @@ impl Crates {
     pub fn file_called(&self, name: &str) -> Option<String> {
         self.names.get(name).and_then(|(i, m)| self.trees[*i].modules.get(m)).cloned()
     }
+    /// The files of the crate and of those it needs.
+    pub fn every_file(&self) -> Vec<String> { self.files.keys().cloned().collect() }
     pub fn all_files(&self) -> Vec<String> {
         self.trees[0].modules.values().cloned().collect()
     }

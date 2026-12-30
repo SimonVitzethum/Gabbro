@@ -1,0 +1,179 @@
+// From a graph with what the card has to its instructions, and all tables that this takes.
+
+use card, chosen.Chosen, code, code.Program, demote, encode, few, fours, funnel, gir.Graph, gir.Trouble, joins, joins.Joins, kernel.Kernel, lanes, lanes.Lanes, life, life.Life, loops;
+use image.Image, oneway, oneway.OneWay, place, place.Places, registers, registers.Registers, rows.Row, order, order.Order, settle, std.list.List, waits, waits.Waits;
+use skeleton.Skeleton, unread;
+
+/// So many words may be alive at once.
+const MOST_ALIVE: u32 = 120;
+
+pub record Work {
+    pub kernel: Kernel;
+    pub skeleton: Skeleton;
+    pub places: Places;
+    pub lanes: Lanes;
+    pub joins: Joins;
+    pub chosen: Chosen;
+    pub life: Life;
+    registers: Registers;
+    waits: Waits;
+    numbers: Row;
+    gone: Row;
+    turned: Row;
+    one_way: OneWay;
+    /// The program over registers, before its jumps are short and afterwards, and the one with its waits.
+    first: Program;
+    second: Program;
+    pub done: Program;
+    bytes: List[u8];
+    old: List[code.Instruction];
+    pub order: Order;
+}
+
+pub fn Work.create() -> Work else OutOfMemory uses allocate {
+    let its_kernel = Kernel.create()?;
+    defer else its_kernel.free();
+    let its_skeleton = Skeleton.create()?;
+    defer else its_skeleton.free();
+    let its_places = Places.create()?;
+    defer else its_places.free();
+    let its_lanes = Lanes.create()?;
+    defer else its_lanes.free();
+    let its_joins = Joins.create()?;
+    defer else its_joins.free();
+    let its_chosen = Chosen.create()?;
+    defer else its_chosen.free();
+    let its_life = Life.create()?;
+    defer else its_life.free();
+    let its_registers = Registers.create()?;
+    defer else its_registers.free();
+    let its_waits = Waits.create()?;
+    defer else its_waits.free();
+    let gone = Row.create()?;
+    defer else gone.free();
+    let turned = Row.create()?;
+    defer else turned.free();
+    let one_way = OneWay.create()?;
+    defer else one_way.free();
+    let numbers = Row.create()?;
+    defer else numbers.free();
+    let first = Program.create()?;
+    defer else first.free();
+    let second = Program.create()?;
+    defer else second.free();
+    let done = Program.create()?;
+    defer else done.free();
+    let bytes_ = List.create::[u8](1 << 14)?;
+    defer else bytes_.free();
+    let old = List.create::[code.Instruction](1024)?;
+    defer else old.free();
+    let its_order = Order.create()?;
+    return Work(kernel: its_kernel, skeleton: its_skeleton, places: its_places, lanes: its_lanes, joins: its_joins, chosen: its_chosen,
+        life: its_life, registers: its_registers, waits: its_waits, numbers, gone, turned, one_way, first, second, done, bytes: bytes_, old, order: its_order);
+}
+
+@ends pub fn Work.free(self: Work) {
+    self.kernel.free();
+    self.skeleton.free();
+    self.places.free();
+    self.lanes.free();
+    self.joins.free();
+    self.chosen.free();
+    self.life.free();
+    self.registers.free();
+    self.waits.free();
+    self.numbers.free();
+    self.gone.free();
+    self.turned.free();
+    self.one_way.free();
+    self.first.free();
+    self.second.free();
+    self.done.free();
+    self.bytes.free();
+    self.old.free();
+    self.order.free();
+}
+
+/// The skeleton of `g`, where its nodes are computed, and which differ between lanes.
+pub fn Work.study(self: &mut Work, g: &Graph) else Trouble
+    ensures self.skeleton.fits(g)
+    uses allocate
+{
+    self.skeleton.follow(g)?;
+    place.place(g, &self.skeleton, &mut self.places)?;
+    lanes.find(g, &self.skeleton, self.kernel.still.items(), &mut self.lanes)?;
+}
+
+/// Chooses the instructions of `g`.
+pub fn Work.choose(self: &mut Work, g: &mut Graph) else Trouble uses allocate {
+    self.skeleton.follow(g)?;
+    loops.one_way_back(g, &self.skeleton)?;
+    self.skeleton.follow(g)?;
+    let _ = funnel.funnel(g, &self.skeleton)?;
+    self.study(g)?;
+    joins.find(g, &self.skeleton, &self.lanes, &mut self.joins)?;
+    card.choose_all(g, &self.kernel, &self.skeleton, &self.places, &self.joins, &mut self.chosen)?;
+}
+
+/// The instructions in the order in which they will run.
+pub fn Work.arrange(self: &mut Work) else Trouble uses allocate {
+    oneway.join(&mut self.chosen.program, &mut self.one_way)?;
+    few.thin(&mut self.chosen.program, &mut self.life, &mut self.numbers, &mut self.old)?;
+    few.join(&mut self.chosen.program, reads: &mut self.numbers, made: &mut self.gone, turned: &mut self.turned)?;
+    few.ask_less(&mut self.chosen.program, writers: &mut self.numbers, made: &mut self.gone, turned: &mut self.turned)?;
+    fours.join(&mut self.chosen.program, writers: &mut self.numbers, new: &mut self.gone, above: &mut self.turned, still: self.kernel.still.items())?;
+    unread.drop_unread(&mut self.chosen.program, &mut self.numbers, &mut self.gone)?;
+    life.find(&self.chosen.program, &mut self.life)?;
+    order.arrange(&mut self.chosen.program, &mut self.order, &mut self.life, self.kernel.still.items(), MOST_ALIVE)?;
+}
+
+/// Each value gets its registers. Predicates that find no place become words before,
+/// and words that find none are kept in the memory of the lane.
+fn Work.allocate(self: &mut Work) else Trouble uses allocate {
+    let count = self.chosen.program.sizes.len;
+    if count >= 1 << 30 { fail .malformed; }
+    let made = count as u32 + 1;
+    let frame = self.chosen.program.frame;
+    let mut spilled: u32 = 0;
+    loop bounded 1000 {
+        life.find(&self.chosen.program, &mut self.life)?;
+        let lost = registers.find(&self.chosen.program, &self.life, &mut self.registers)?;
+        if lost == 0 { return; }
+        if self.chosen.program.size_of(lost) == 0 {
+            let at = if (lost as usize) < self.life.starts.len { self.life.starts.items()[lost] } else { 0 }
+            let v = demote.longest(&self.chosen.program, &self.life, at, made);
+            if v == 0 { fail .broken(110); }
+            demote.demote(&mut self.chosen.program, v, &mut self.old)?;
+            continue;
+        }
+        let v = demote.seldom(&self.chosen.program, &self.life, lost, made, &[], &mut self.numbers)?;
+        if v == 0 {
+            let late: u32 = if lost >= made { 10 } else { 0 }
+            fail .broken(130 + late + self.chosen.program.size_of(lost) as u32);
+        }
+        demote.spill(&mut self.chosen.program, v, frame +| spilled, &mut self.old)?;
+        spilled = spilled +| 8;
+        self.chosen.program.frame = frame +| (spilled +| 15) / 16 * 16;
+    } else fail .broken(111);
+}
+
+/// The chosen instructions as bytes, as one more kernel of `into`.
+pub fn Work.finish(self: &mut Work, into: &mut Image) else Trouble uses allocate {
+    self.chosen.program.move_statics(into.count_statics());
+    self.chosen.program.share_banks()?;
+    self.arrange()?;
+    self.allocate()?;
+    settle.settle(&self.chosen.program, &mut self.registers, &mut self.numbers, &mut self.first)?;
+    settle.shorten(&self.first, &mut self.numbers, &mut self.second)?;
+    waits.find(&self.second, &mut self.waits, &mut self.done)?;
+    self.done.meets = self.chosen.program.meets;
+    encode.encode(&self.done, self.waits.controls.items(), &mut self.bytes)?;
+    // The machine has two registers of its own behind those of a program.
+    into.add(&self.kernel, &self.done, self.bytes.items(), self.registers.used.max(2) +| 2)?;
+}
+
+/// From now on a kernel gets `most` registers.
+pub fn Work.narrow(self: &mut Work, most: u32) { self.registers.most = most; }
+
+/// How many registers the last kernel uses.
+pub fn Work.used(self: &Work) -> u32 { return self.registers.used; }

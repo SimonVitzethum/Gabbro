@@ -1,0 +1,349 @@
+// The passes over a graph in a file, as `passes` of the compiler in Rust has them, and the image for the card.
+//   selfc IN OUT          tidies and places the graph of IN; OUT gets the text of both
+//   selfc card IN OUT     the same after what the card has no operation for is written with others, and what differs
+//   selfc fast IN OUT     the same graph as the image is made of
+//   selfc IN - N          the mean time of reading, tidying and placing, each done N times
+//   selfc list IN [K]     how many words are alive in each part, and the instructions of part K
+//   selfc image OUT IN..  one image for the card of all kernels IN
+//   selfc narrow OUT N IN..   the same with N registers for each, to try the ways that do with few
+//   selfc host IN OUT     the code of IN for x86-64, for one lane
+//   selfc better IN OUT   the graph that this code is made of
+
+use abreast.Abreast, arms, better, code, copies.Copier, early, halves.Halves, ranges.Ranges, known.Memories, life, lines, place, suit, skeleton.Skeleton, tidy, tidy.Room, gir.Graph, gir.Trouble, image.Image, intelwork.Host, work.Work;
+use std.files, std.files.FileError, std.list.List, std.text;
+
+declare app: domain(memory: 1 * GiB);
+
+union Failed { file(FileError); graph(Trouble); memory(OutOfMemory); }
+
+const MOST_BYTES: usize = 1 << 28;
+
+/// All that the passes work in.
+record Desk { g: Graph; spare: Graph; room: Room; work: Work; copier: Copier; memories: Memories; halves: Halves; ranges: Ranges; beside: Abreast; }
+
+fn Desk.create() -> Desk else OutOfMemory uses allocate {
+    let g = Graph.create()?;
+    defer else g.free();
+    let spare = Graph.create()?;
+    defer else spare.free();
+    let room = Room.create()?;
+    defer else room.free();
+    let its = Work.create()?;
+    defer else its.free();
+    let copier = Copier.create()?;
+    defer else copier.free();
+    let memories = Memories.create()?;
+    defer else memories.free();
+    let halves = Halves.create()?;
+    defer else halves.free();
+    let numbers = Ranges.create()?;
+    defer else numbers.free();
+    let its_beside = Abreast.create()?;
+    return Desk(g, spare, room, work: its, copier, memories, halves, ranges: numbers, beside: its_beside);
+}
+
+@ends fn Desk.free(self: Desk) {
+    self.g.free();
+    self.spare.free();
+    self.room.free();
+    self.work.free();
+    self.copier.free();
+    self.memories.free();
+    self.halves.free();
+    self.ranges.free();
+    self.beside.free();
+}
+
+fn main(handoff: host.Handoff) -> u8 on start {
+    let first = handoff.argument(1) else return files.give_up("usage: selfc IN OUT | selfc card IN OUT | selfc IN - N | selfc image OUT IN...\n");
+    let second = handoff.argument(2) else return files.give_up("usage: selfc IN OUT | selfc card IN OUT | selfc IN - N | selfc image OUT IN...\n");
+    if first == "card" || first == "fast" {
+        let to = handoff.argument(3) else return files.give_up("usage: selfc IN OUT | selfc card IN OUT | selfc IN - N | selfc image OUT IN...\n");
+        for_card(second, to, improves: first == "fast") else return files.give_up("{second}: failed\n");
+        return 0;
+    }
+    if first == "host" {
+        let to = handoff.argument(3) else return files.give_up("no name for the code\n");
+        for_host(second, to) else e => return files.give_up("{second}: failed {place_of(e)}\n");
+        return 0;
+    }
+    if first == "better" {
+        let to = handoff.argument(3) else return files.give_up("no name for the graph\n");
+        show_better(second, to) else e => return files.give_up("{second}: failed {place_of(e)}\n");
+        return 0;
+    }
+    if first == "list" {
+        let which = text.read_integer::[u32](handoff.argument(3) else "9999") else return files.give_up("no number\n");
+        list(second, which) else return files.give_up("{second}: failed\n");
+        return 0;
+    }
+    if first == "image" { return images(&handoff, second, names: 3, most: 253); }
+    if first == "narrow" {
+        let most = text.read_integer::[u32](handoff.argument(3) else "") else return files.give_up("no number\n");
+        return images(&handoff, second, names: 4, most);
+    }
+    let times = text.read_integer::[u32](handoff.argument(3) else "0") else return files.give_up("no number\n");
+    run(first, second, times) else return files.give_up("{first}: failed\n");
+    return 0;
+}
+
+/// The image `to` of all graphs that the call names behind it.
+fn images(handoff: &host.Handoff, to: &[]u8, names: usize, most: u32) -> u8 {
+    let mut desk = Desk.create() else return files.give_up("no memory\n");
+    defer desk.free();
+    let mut all = Image.create() else return files.give_up("no memory\n");
+    defer all.free();
+    desk.work.narrow(most);
+    for k in names ..< 1 << 12 as usize {
+        let from = handoff.argument(k) else break;
+        image(from, &mut desk, &mut all) else e => return files.give_up("{from}: failed {place_of(e)}\n");
+    }
+    write_image(&mut all, to) else e => return files.give_up("{to}: failed {place_of(e)}\n");
+    return 0;
+}
+
+fn write_image(all: &mut Image, to: &[]u8) else Failed {
+    let mut o = List.create::[u8](1 << 16)?;
+    defer o.free();
+    all.write(&mut o)?;
+    save(to, o.items())?;
+}
+
+/// The number of the place that a graph has no rule at, or of what else went wrong.
+fn place_of(e: Failed) -> u32 {
+    return match e {
+        .graph(t) => t.number();
+        .memory(_) => 1003;
+        .file(_) => 1000;
+    }
+}
+
+fn run(from: &[]u8, to: &[]u8, times: u32) else Failed {
+    let source = files.read_all(from, MOST_BYTES)?;
+    defer source.free();
+    let mut desk = Desk.create()?;
+    defer desk.free();
+    if times > 0 { return measure(source.items(), &mut desk, times)?; }
+    let head = lines.read(source.items(), &mut desk.g)?;
+    let first = arms.tidy_all(&mut desk.g, &mut desk.spare, &mut desk.room)?;
+    let g = if first { &desk.g } else { &desk.spare }
+    desk.work.study(g)?;
+    let mut o = List.create::[u8](1 << 16)?;
+    defer o.free();
+    lines.write(&mut o, head, g)?;
+    lines.write_places(&mut o, g, &desk.work.skeleton, &desk.work.places)?;
+    save(to, o.items())?;
+}
+
+fn save(to: &[]u8, bytes: &[]u8) else FileError uses allocate, of files.Disk {
+    let mut file = files.Writer.create(to)?;
+    defer else file.discard();
+    file.write(bytes)?;
+    file.finish()?;
+}
+
+/// `to` becomes the tidy graph `from` with what the card has.
+fn lower_all(from: &Graph, to: &mut Graph, room: &mut Room, s: &mut Skeleton, improves: bool) else Trouble uses allocate {
+    room.deep.reset(0, 0)?;
+    if improves {
+        s.follow(from)?;
+        room.deep.reset(from.count, 0)?;
+        for b in 0 ..< from.count.min(s.loops.len)
+            invariant room.deep.len == from.count
+        { room.deep.items_mut()[b] = s.loops.items()[b]; }
+    }
+    room.lowers = true;
+    tidy.tidy(from, to, room)?;
+    room.deep.reset(0, 0)?;
+    room.lowers = false;
+    arms.split(to, room)?;
+}
+
+/// The graph of `source` with what the card has, faster where it `improves`, in `desk.g` if the result is true and otherwise in `desk.spare`.
+fn prepare(desk: &mut Desk, source: &[]u8, improves: bool) -> (first: bool, head: usize) else Trouble uses allocate {
+    let head = lines.read(source, &mut desk.g)?;
+    desk.work.kernel.read(head, &desk.g)?;
+    desk.room.weighs = improves;
+    desk.g.nodes.more = improves;
+    desk.spare.nodes.more = improves;
+    let mut first = arms.tidy_all(&mut desk.g, &mut desk.spare, &mut desk.room)?;
+    if improves {
+        desk.room.shortens = true;
+        desk.ranges.know(desk.work.kernel.extents.items())?;
+        first = if first { better.all(&mut desk.g, &mut desk.spare, &mut desk.room, &mut desk.work.skeleton, &mut desk.copier, &mut desk.memories, &mut desk.halves, &mut desk.ranges, &mut desk.beside, desk.work.kernel.still.items())? } else { !better.all(g: &mut desk.spare, spare: &mut desk.g, room: &mut desk.room, s: &mut desk.work.skeleton, c: &mut desk.copier, k: &mut desk.memories, h: &mut desk.halves, r: &mut desk.ranges, a: &mut desk.beside, still: desk.work.kernel.still.items())? }
+    }
+    desk.room.shortens = false;
+    desk.room.weighs = false;
+    if first { lower_all(&desk.g, &mut desk.spare, &mut desk.room, &mut desk.work.skeleton, improves)?; } else { lower_all(&desk.spare, &mut desk.g, &mut desk.room, &mut desk.work.skeleton, improves)?; }
+    return first: !first, head: head.len;
+}
+
+fn for_card(from: &[]u8, to: &[]u8, improves: bool) else Failed {
+    let source = files.read_all(from, MOST_BYTES)?;
+    defer source.free();
+    let mut desk = Desk.create()?;
+    defer desk.free();
+    let (first, head) = prepare(&mut desk, source.items(), improves)?;
+    let g = if first { &desk.g } else { &desk.spare }
+    desk.work.study(g)?;
+    let mut o = List.create::[u8](1 << 16)?;
+    defer o.free();
+    lines.write(&mut o, &source.items()[0 ..< head.min(source.len)], g)?;
+    lines.write_places(&mut o, g, &desk.work.skeleton, &desk.work.places)?;
+    o.append("differ")?;
+    for n in 1 ..< g.nodes.len { if desk.work.lanes.differ(n as u32) { text.append(&mut o, " {n - 1}")?; } }
+    o.append("\n")?;
+    save(to, o.items())?;
+}
+
+/// The graph of `source`, faster but with the operations that it had, in `desk.g` if the result is true.
+fn improve(desk: &mut Desk, source: &[]u8) -> bool else Trouble uses allocate {
+    let head = lines.read(source, &mut desk.g)?;
+    desk.work.kernel.read(head, &desk.g)?;
+    desk.room.host = true;
+    let mut first = arms.tidy_all(&mut desk.g, &mut desk.spare, &mut desk.room)?;
+    desk.ranges.know(desk.work.kernel.extents.items())?;
+    first = if first { better.all(&mut desk.g, &mut desk.spare, &mut desk.room, &mut desk.work.skeleton, &mut desk.copier, &mut desk.memories, &mut desk.halves, &mut desk.ranges, &mut desk.beside, desk.work.kernel.still.items())? } else { !better.all(g: &mut desk.spare, spare: &mut desk.g, room: &mut desk.room, s: &mut desk.work.skeleton, c: &mut desk.copier, k: &mut desk.memories, h: &mut desk.halves, r: &mut desk.ranges, a: &mut desk.beside, still: desk.work.kernel.still.items())? }
+    if first { early.sort(&mut desk.g, &mut desk.room)?; } else { early.sort(&mut desk.spare, &mut desk.room)?; }
+    desk.room.lowers = true;
+    if first {
+        tidy.tidy(&desk.g, &mut desk.spare, &mut desk.room)?;
+        suit.ask_next(&mut desk.spare)?;
+    } else {
+        tidy.tidy(&desk.spare, &mut desk.g, &mut desk.room)?;
+        suit.ask_next(&mut desk.g)?;
+    }
+    desk.room.lowers = false;
+    return !first;
+}
+
+/// The code of the function in `from` for x86-64.
+/// The graph as the code of x86-64 is made of it.
+fn show_better(from: &[]u8, to: &[]u8) else Failed {
+    let source = files.read_all(from, MOST_BYTES)?;
+    defer source.free();
+    let mut desk = Desk.create()?;
+    defer desk.free();
+    let head = lines.read(source.items(), &mut desk.spare)?;
+    let first = improve(&mut desk, source.items())?;
+    let mut o = List.create::[u8](1 << 16)?;
+    defer o.free();
+    if first { lines.write(&mut o, head, &desk.g)?; } else { lines.write(&mut o, head, &desk.spare)?; }
+    save(to, o.items())?;
+}
+
+fn for_host(from: &[]u8, to: &[]u8) else Failed {
+    let source = files.read_all(from, MOST_BYTES)?;
+    defer source.free();
+    let mut desk = Desk.create()?;
+    defer desk.free();
+    let mut its = Host.create()?;
+    defer its.free();
+    let first = improve(&mut desk, source.items())?;
+    let mut o = List.create::[u8](1 << 12)?;
+    defer o.free();
+    if first {
+        arms.split(&mut desk.g, &mut desk.room)?;
+        its.write(&desk.g, &desk.work.kernel, &mut o)?;
+    } else {
+        arms.split(&mut desk.spare, &mut desk.room)?;
+        its.write(&desk.spare, &desk.work.kernel, &mut o)?;
+    }
+    save(to, o.items())?;
+    files.print("stack {its.coder.stack()}\n") else return;
+}
+
+/// Prints how many words each part has alive where it begins, at most, and where it ends.
+fn list(from: &[]u8, which: u32) else Failed {
+    let source = files.read_all(from, MOST_BYTES)?;
+    defer source.free();
+    let mut desk = Desk.create()?;
+    defer desk.free();
+    let (first, head: _) = prepare(&mut desk, source.items(), improves: true)?;
+    if first { desk.work.choose(&mut desk.g)?; } else { desk.work.choose(&mut desk.spare)?; }
+    desk.work.arrange()?;
+    let counts = desk.work.order.counts.items();
+    for k, part in desk.work.chosen.program.parts.items() {
+        let mut most: u32 = 0;
+        let mut at: u32 = 0;
+        for n in part.begins ..< part.ends { if (n as usize) < counts.len && counts[n] > most { most = counts[n]; at = n; } }
+        let last = if part.ends > part.begins && (part.ends as usize) <= counts.len { counts[part.ends - 1] } else { 0 }
+        let truths = desk.work.order.flag_counts.items();
+        let mut most_truths: u32 = 0;
+        for n in part.begins ..< part.ends { if (n as usize) < truths.len { most_truths = most_truths.max(truths[n]); } }
+        if k == which as usize {
+            // What it begins with, and where that is written.
+            for v in 1 ..< (desk.work.chosen.program.sizes.len + 1).min(1 << 30) {
+                if !desk.work.life.is_in(which, v as u32) { continue; }
+                files.print("alive {v} size {desk.work.chosen.program.size_of(v as u32)}:")?;
+                for n, i in desk.work.chosen.program.all.items() { if i.to == v as u32 || i.to_flag == v as u32 { files.print(" {n} {name_of(i.code)}")?; } }
+                files.print("\n")?;
+            }
+            for n in part.begins ..< part.ends {
+                let i = desk.work.chosen.program.all.items().get(n as usize) else break;
+                let words = if (n as usize) < counts.len { counts[n] } else { 0 }
+                let bits = if (n as usize) < truths.len { truths[n] } else { 0 }
+                let read = life.read_by(i);
+                files.print("{n} {name_of(i.code)} words {words} bits {bits} to {i.to} {i.to_flag} of {read[0]} {read[1]} {read[2]} if {i.flags[0].value} {i.guard.value}\n")?;
+            }
+        }
+        files.print("part {k}: {part.begins} to {part.ends}, at most {most} at {at}, then {last}; {most_truths} predicates\n")?;
+    }
+}
+
+fn name_of(c: code.Code) -> &[]u8 {
+    return match c {
+        .compare(test: _, signed: _, wide: _) => "compare";
+        .move => "move";
+        .load(memory: _, kind: _, strong: _) => "load";
+        .store(memory: _, kind: _, strong: _) => "store";
+        .flags(_) => "flags";
+        .choose => "choose";
+        .add(_) => "add";
+        .f_fma(_) => "fma";
+        .pass(_) => "pass";
+        _ => "other";
+    }
+}
+
+/// The kernel in `from` as one more of `all`.
+fn image(from: &[]u8, desk: &mut Desk, all: &mut Image) else Failed {
+    let source = files.read_all(from, MOST_BYTES)?;
+    defer source.free();
+    desk.g.clear();
+    desk.spare.clear();
+    let t0 = time.now();
+    let (first, head: _) = prepare(desk, source.items(), improves: true)?;
+    let t1 = time.now();
+    if first { desk.work.choose(&mut desk.g)?; } else { desk.work.choose(&mut desk.spare)?; }
+    let t2 = time.now();
+    desk.work.finish(all)?;
+    let t3 = time.now();
+    let graph = time.between(t0, t1).whole_nanoseconds() / 1000;
+    let chosen = time.between(t1, t2).whole_nanoseconds() / 1000;
+    let rest = time.between(t2, t3).whole_nanoseconds() / 1000;
+    files.print("{from}: {desk.work.done.all.len} instructions, {desk.work.used()} registers; graph {graph} choice {chosen} rest {rest} us\n")?;
+}
+
+fn measure(source: &[]u8, desk: &mut Desk, times: u32) else Failed {
+    let mut spent: [3]u64 = [0, 0, 0];
+    for _ in 0 ..< times {
+        desk.g.clear();
+        desk.spare.clear();
+        let t0 = time.now();
+        let _ = lines.read(source, &mut desk.g)?;
+        let t1 = time.now();
+        let first = arms.tidy_all(&mut desk.g, &mut desk.spare, &mut desk.room)?;
+        let t2 = time.now();
+        let g = if first { &desk.g } else { &desk.spare }
+        desk.work.skeleton.follow(g)?;
+        place.place(g, &desk.work.skeleton, &mut desk.work.places)?;
+        let t3 = time.now();
+        spent[0] +|= time.between(t0, t1).whole_nanoseconds();
+        spent[1] +|= time.between(t1, t2).whole_nanoseconds();
+        spent[2] +|= time.between(t2, t3).whole_nanoseconds();
+    }
+    let n = times as u64;
+    if n == 0 { return; }
+    files.print("read {spent[0] / n} tidy {spent[1] / n} place {spent[2] / n} ns\n")?;
+}

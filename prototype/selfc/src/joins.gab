@@ -1,0 +1,283 @@
+// Where lanes that parted wait for one another. A branch on a value that differs has a block where all its ways meet;
+// from a block that all lanes pass before the branch they are counted, and there they meet. In a loop that some ways
+// leave, those that stay meet as well before the next pass, and the lanes that leave say that nobody waits for them.
+
+use flow.ways, gir.Graph, gir.Trouble, lanes.Lanes, rows.Row, skeleton.Skeleton;
+use std.list.List;
+
+pub const MOST: u32 = 16;
+
+/// The lanes at the end of `from_block` wait for one another at the start of `to`; `number` is that of the register.
+/// `around` is the first block of the loop that a lane may leave before, or `NO_LOOP`.
+pub record Pair {
+    pub from_block: u32;
+    pub to: u32;
+    pub number: u32;
+    depth: u32;
+    around: u32;
+    invariant number < 16;
+}
+
+/// The lanes that go from `block` by its edge `way` will not come to the end of the pair with this register.
+pub record Leaver { pub block: u32; pub way: usize; pub number: u32; invariant number < 16; }
+
+const NO_LOOP: u32 = 0xFFFF_FFFF;
+
+pub record Joins {
+    /// Of two pairs that meet at one block the inner one stands first.
+    pub pairs: List[Pair];
+    pub leavers: List[Leaver];
+    seen: Row;
+    open: List[u32];
+}
+
+pub fn Joins.create() -> Joins else OutOfMemory uses allocate {
+    let pairs = List.create::[Pair](16)?;
+    defer else pairs.free();
+    let leavers = List.create::[Leaver](16)?;
+    defer else leavers.free();
+    let seen = Row.create()?;
+    defer else seen.free();
+    let open = List.create::[u32](32)?;
+    return Joins(pairs, leavers, seen, open);
+}
+
+@ends pub fn Joins.free(self: Joins) {
+    self.pairs.free();
+    self.leavers.free();
+    self.seen.free();
+    self.open.free();
+}
+
+pub fn find(g: &Graph, s: &Skeleton, lanes: &Lanes, room: &mut Joins) else Trouble requires s.fits(g) uses allocate {
+    room.pairs.clear();
+    room.leavers.clear();
+    for i in 0 ..< s.flow.reached {
+        let b = s.flow.nth(i);
+        let block = g.block(b);
+        if block.ways != 2 || ways(g, b).count != 2 || !lanes.differ(block.condition) { continue; }
+        meet_in_loops(g, s, room, b)?;
+        let to = s.join.at(b);
+        // Where no block is passed by all ways, the lanes end alone.
+        if to >= s.blocks { continue; }
+        let from = start_of(s, b, to)?;
+        // Lanes that were counted before for the same block wait there anyway.
+        if has_part(s, room, from, to, NO_LOOP) { continue; }
+        add(room, Pair(from_block: from, to, number: 0, depth: s.depth_of(from), around: NO_LOOP))?;
+    }
+    let count = room.pairs.len;
+    for k in 0 ..< count
+        invariant room.pairs.len == count
+    { number(g, s, room, k)?; }
+    for k in 0 ..< count
+        invariant room.pairs.len == count
+    {
+        let p = room.pairs.items()[k];
+        if p.around != NO_LOOP { find_exits(g, s, room, p)?; }
+    }
+}
+
+/// For each loop around `b` that some way from there leaves: where the ways that stay meet.
+fn meet_in_loops(g: &Graph, s: &Skeleton, room: &mut Joins, b: u32) else Trouble
+    requires s.fits(g) && b < g.count
+    uses allocate
+{
+    let last = s.join.at(b);
+    let mut from = b;
+    let mut around = s.head_of(b);
+    loop bounded 1 << 20
+        invariant from < g.count
+    {
+        if around >= s.blocks || s.holds(around, last) { return; }
+        let to = meeting(g, s, room, from, around)?;
+        if to < s.blocks && stays_twice(g, s, from, around) && !has_part(s, room, from, to, around) {
+            add(room, Pair(from_block: from, to, number: 0, depth: s.depth_of(from), around))?;
+        }
+        from = s.above_of(around);
+        around = s.outer_of(around);
+        if from as usize >= g.count { return; }
+    } else fail .unsettled;
+}
+
+/// Not only one of two ways from `from` stays in the loop, so that lanes can part there and meet again in it.
+fn stays_twice(g: &Graph, s: &Skeleton, from: u32, around: u32) -> bool requires from < g.count {
+    let w = ways(g, from);
+    return w.count != 2 || (s.holds(around, w.edges[0].to) && s.holds(around, w.edges[1].to));
+}
+
+/// Lanes that part at `from` meet at `to` already, since they were counted before.
+fn has_part(s: &Skeleton, room: &Joins, from: u32, to: u32, around: u32) -> bool {
+    for p in room.pairs.items() {
+        if p.to != to || around != NO_LOOP && p.around != around { continue; }
+        let mut at = from;
+        loop bounded 1 << 20 {
+            if at == p.from_block { return true; }
+            if at == around || at >= s.blocks { break; }
+            let up = s.above_of(at);
+            if up == at { break; }
+            at = up;
+        } else { return false; }
+    }
+    return false;
+}
+
+/// The first block of the loop itself, and of no loop in it, that all ways from `from` pass which stay in it until its
+/// next pass; or `none`.
+fn meeting(g: &Graph, s: &Skeleton, room: &mut Joins, from: u32, around: u32) -> u32 else Trouble
+    requires s.fits(g) && from < g.count
+    ensures unchanged(room.pairs) && unchanged(room.leavers)
+    uses allocate
+{
+    let mut behind = false;
+    for i in 0 ..< s.flow.reached
+        invariant unchanged(room.pairs) && unchanged(room.leavers)
+    {
+        let c = s.flow.nth(i);
+        if behind && s.head_of(c) == around && !walk(g, s, room, from, c, around)? { return c; }
+        behind = behind || c == from;
+    }
+    return s.none;
+}
+
+/// Whether a way from `from` that stays in the loop comes to its next pass without `to`. All blocks on such ways are
+/// marked in `seen`.
+fn walk(g: &Graph, s: &Skeleton, room: &mut Joins, from: u32, to: u32, around: u32) -> bool else Trouble
+    requires s.fits(g) && from < g.count
+    ensures unchanged(room.pairs) && unchanged(room.leavers) && room.seen.len == g.count
+    uses allocate
+{
+    room.seen.reset(g.count, 0)?;
+    room.open.clear();
+    room.open.append(&[from])?;
+    loop bounded 2 * g.count + 2
+        invariant room.seen.len == g.count && unchanged(room.pairs) && unchanged(room.leavers)
+    {
+        let at = room.open.pop() else return false;
+        if at as usize >= g.count { fail .broken(35); }
+        if room.seen.items()[at] != 0 { continue; }
+        room.seen.items_mut()[at] = 1;
+        let w = ways(g, at);
+        for k in 0 ..< w.count
+            invariant room.seen.len == g.count && unchanged(room.pairs) && unchanged(room.leavers)
+        {
+            let next = w.edges[k].to;
+            if next == around { return true; }
+            if next != to && s.holds(around, next) { room.open.append(&[next])?; }
+        }
+    } else fail .unsettled;
+}
+
+/// The edges by which the ways from the start of `p` leave its loop.
+fn find_exits(g: &Graph, s: &Skeleton, room: &mut Joins, p: Pair) else Trouble
+    requires s.fits(g)
+    ensures unchanged(room.pairs)
+    uses allocate
+{
+    if p.from_block as usize >= g.count { fail .broken(36); }
+    if walk(g, s, room, p.from_block, p.to, p.around)? { fail .broken(36); }
+    for b in 0 ..< g.count
+        invariant room.seen.len == g.count && unchanged(room.pairs)
+    {
+        if room.seen.items()[b] == 0 { continue; }
+        let w = ways(g, b as u32);
+        for k in 0 ..< w.count
+            invariant room.seen.len == g.count && unchanged(room.pairs)
+        {
+            let next = w.edges[k].to;
+            if s.holds(p.around, next) { continue; }
+            if w.count != 2 { fail .broken(37); }
+            room.leavers.append(&[Leaver(block: b as u32, way: k, number: p.number)])?;
+        }
+    }
+}
+
+/// The last block before `b` that all lanes pass once for each time they pass `to`.
+fn start_of(s: &Skeleton, b: u32, to: u32) -> u32 else Trouble {
+    let mut from = b;
+    let mut at = s.head_of(b);
+    loop bounded 1 << 20 {
+        if at >= s.blocks || s.holds(at, to) { break; }
+        from = s.above_of(at);
+        at = s.outer_of(at);
+    } else fail .unsettled;
+    // All ways from there pass `to`, and it is in no loop that `to` is not in.
+    let mut next = from;
+    loop bounded 1 << 20 {
+        if next == to { break; }
+        if next >= s.blocks { fail .broken(32); }
+        next = s.join_of_block(next);
+    } else fail .unsettled;
+    let mut around = s.head_of(from);
+    loop bounded 1 << 20 {
+        if around >= s.blocks { return from; }
+        if !s.holds(around, to) { fail .broken(33); }
+        around = s.outer_of(around);
+    } else fail .unsettled;
+}
+
+fn add(room: &mut Joins, new: Pair) else Trouble uses allocate {
+    for p in room.pairs.items() { if p.from_block == new.from_block && p.to == new.to { return; } }
+    room.pairs.append(&[new])?;
+    let all = room.pairs.items_mut();
+    let mut k = all.len - 1;
+    while k > 0
+        invariant k < all.len
+        decreases k
+    {
+        if all[k - 1].depth >= all[k].depth { return; }
+        all.swap(k - 1, k);
+        k -= 1;
+    }
+}
+
+/// Gives pair `k` a register that no pair before it holds at the same time.
+fn number(g: &Graph, s: &Skeleton, room: &mut Joins, k: usize) else Trouble
+    requires s.fits(g) && k < room.pairs.len
+    ensures unchanged(room.pairs.len)
+    uses allocate
+{
+    let mine = room.pairs.items()[k];
+    let mut taken: u32 = 0;
+    for i in 0 ..< k
+        invariant room.pairs.len == old(room.pairs.len)
+    {
+        let other = room.pairs.items()[i];
+        let mut meets = mine.from_block == other.from_block;
+        if !meets { meets = is_between(g, s, room, mine, other.from_block)?; }
+        if !meets { meets = is_between(g, s, room, other, mine.from_block)?; }
+        if meets && other.number < MOST { taken = taken | (1 << other.number); }
+    }
+    for n in 0 ..< MOST {
+        if taken & (1 << n) == 0 {
+            room.pairs.items_mut()[k].number = n;
+            return;
+        }
+    }
+    fail .broken(34);
+}
+
+/// The lanes at `b` may still wait at the end of `p`.
+fn stays(s: &Skeleton, p: Pair, b: u32) -> bool { return p.around == NO_LOOP || s.holds(p.around, b); }
+
+/// A way from the start of `p` to its end passes `b`.
+fn is_between(g: &Graph, s: &Skeleton, room: &mut Joins, p: Pair, b: u32) -> bool else Trouble
+    ensures unchanged(room.pairs)
+    uses allocate
+{
+    room.seen.reset(g.count, 0)?;
+    room.open.clear();
+    room.open.append(&[p.from_block])?;
+    loop bounded 2 * g.count + 2
+        invariant room.seen.len == g.count
+    {
+        let at = room.open.pop() else return false;
+        if at as usize >= g.count { fail .broken(35); }
+        if at == b { return true; }
+        if room.seen.items()[at] != 0 { continue; }
+        room.seen.items_mut()[at] = 1;
+        let w = ways(g, at);
+        for k in 0 ..< w.count
+            invariant room.seen.len == g.count
+        { if w.edges[k].to != p.to && stays(s, p, w.edges[k].to) { room.open.append(&[w.edges[k].to])?; } }
+    } else fail .unsettled;
+}

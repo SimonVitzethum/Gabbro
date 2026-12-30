@@ -1434,14 +1434,19 @@ impl<'a> Compiler<'a> {
                     self.store_place(out, place)?;
                     return Ok(());
                 }
+                // The place is evaluated once, before the value: what it is made of is kept for the store.
                 self.place(out, place)?;
+                let parts = if matches!(place.k, K::Fld(..)) { 1 } else { 2 };
+                let kept: Vec<_> = (0..parts).map(|_| self.fresh("place")).collect();
+                for h in kept.iter().rev() { out.push(Instr::StoreHidden(h.clone())); }
+                for h in &kept { out.push(Instr::LoadHidden(h.clone())); }
                 self.load_place(out, place)?;
                 self.expr(out, v)?;
                 out.push(Instr::BinOp(base_op.clone(), ty_of(&place.ty)));
                 self.stmt_end(out, end)?;
                 let h = self.fresh("assign");
                 out.push(Instr::StoreHidden(h.clone()));
-                self.place(out, place)?;
+                for h in &kept { out.push(Instr::LoadHidden(h.clone())); }
                 out.push(Instr::LoadHidden(h));
                 self.store_place(out, place)?;
                 Ok(())
@@ -1622,8 +1627,9 @@ impl<'a> Compiler<'a> {
                         if let Pat::Case(name, parts) = pat {
                             if let Some(idx) = cases.as_ref().and_then(|cs| cs.iter().position(|(n, _)| n == &**name)) {
                                 if let Some((layout, _)) = union_case_layout(self.p, &sty, idx) {
-                                    for (pi, ((_, bd), (off, fty))) in parts.iter().zip(layout.iter()).enumerate() {
-                                        let _ = pi;
+                                    let fields = cases.as_ref().map_or(&[][..], |c| &c[idx].1);
+                                    for ((_, bd), at) in parts.iter().zip(case_places(fields, parts)) {
+                                        let Some((off, fty)) = at.and_then(|i| layout.get(i)) else { return Err("case field".into()) };
                                         out.push(Instr::LoadHidden(hid.clone()));
                                         out.push(Instr::LoadField(*off, fty.clone()));
                                         self.store_bd(out, bd)?;

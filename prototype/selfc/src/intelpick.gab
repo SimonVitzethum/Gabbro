@@ -1,0 +1,647 @@
+// What the choice of instructions for x86-64 keeps, and how a node is read: as a value in a register, as a number in
+// the instruction, as an operand in memory, or as flags.
+//
+// An integer lies in a register of 64 bits with zeros above its own; a float of 16 bits lies there too. Other floats
+// lie in vectors.
+
+use code, code.Address, code.Code, code.Instruction, code.Operand, code.Program, code.Value, code.ZERO;
+use encode.put_number, gir.Graph, gir.Id, gir.Node, gir.Trouble, gir.Type, intel, intel.Kind, intel.X, rows.Row;
+use std.list.List;
+
+/// The sizes of values, as the program counts them.
+pub const GENERAL: u8 = 1;
+pub const VECTOR: u8 = 4;
+
+/// The number that a table has at a place.
+/// Where the number is `at` it goes on with the block `to`.
+pub record Case { pub at: u64; pub to: u32; }
+
+/// The vector `at` of the truth `of` in lanes of so many bytes.
+pub record Grown { pub of: Id; pub bytes: u32; pub at: u32; pub is: Value; }
+
+pub record Entry { pub at: u64; pub is: u64; }
+
+pub record Picked {
+    pub program: Program;
+    /// Of each node its value; 0 where it has none.
+    values: Row;
+    /// How often each node is read as a value.
+    asked: Row;
+    /// The numbers behind the code.
+    pub pool: List[u8];
+    /// Of each block of the graph its part.
+    pub first: Row;
+    /// Where the arguments lie, and what is known of the lane.
+    pub arguments: Value;
+    pub lane: Value;
+    /// Places inside a block that jumps lead to: of each one its part.
+    labels: List[u32];
+    /// How many lanes the value of a node has, or 0 where it is the same in all.
+    pub lanes: Row;
+    /// One more than the place in `parts` of the first vector of a row, and the bytes of a truth in it.
+    pub at_part: Row;
+    pub grain: Row;
+    pub parts: List[Value];
+    pub has_rows: bool;
+    /// Values are asked for as vectors now, for the vector `part_now` of each row.
+    pub beside: bool;
+    pub part_now: u32;
+    /// The vector of what is the same in all lanes, in this part of the program, and for which nodes there is one.
+    pub spread_of: Row;
+    pub spreads: List[Id];
+    /// Truths that were read in lanes of another size, in this part of the program.
+    pub grown: List[Grown];
+    /// What an edge gives, before it is written.
+    pub passes: List[Instruction];
+    /// Questions about one number, and the blocks that ask them.
+    pub cases: List[Case];
+    pub inner: List[u32];
+    /// 1 for the blocks whose questions a table answers.
+    pub gone: Row;
+    /// The entries of a table that is being found.
+    pub table: List[Entry];
+    /// How many loops are around each part, and around what is chosen now.
+    pub depths: List[u32];
+    pub deep: u32;
+}
+
+pub fn Picked.create() -> Picked else OutOfMemory uses allocate {
+    let program = Program.create()?;
+    defer else program.free();
+    let values = Row.create()?;
+    defer else values.free();
+    let asked = Row.create()?;
+    defer else asked.free();
+    let pool = List.create::[u8](256)?;
+    defer else pool.free();
+    let first = Row.create()?;
+    defer else first.free();
+    let labels = List.create::[u32](16)?;
+    defer else labels.free();
+    let lanes = Row.create()?;
+    defer else lanes.free();
+    let at_part = Row.create()?;
+    defer else at_part.free();
+    let grain = Row.create()?;
+    defer else grain.free();
+    let its_parts = List.create::[Value](64)?;
+    defer else its_parts.free();
+    let spread_of = Row.create()?;
+    defer else spread_of.free();
+    let spreads = List.create::[Id](16)?;
+    defer else spreads.free();
+    let its_grown = List.create::[Grown](16)?;
+    defer else its_grown.free();
+    let passes = List.create::[Instruction](16)?;
+    defer else passes.free();
+    let its_cases = List.create::[Case](16)?;
+    defer else its_cases.free();
+    let inner = List.create::[u32](16)?;
+    defer else inner.free();
+    let gone = Row.create()?;
+    defer else gone.free();
+    let table = List.create::[Entry](64)?;
+    defer else table.free();
+    let depths = List.create::[u32](64)?;
+    return Picked(program, values, asked, pool, first, arguments: 0, lane: 0, labels, lanes, at_part, grain, parts: its_parts, has_rows: false, beside: false, part_now: 0, spread_of, spreads, grown: its_grown, passes, cases: its_cases, inner, gone, table, depths, deep: 0);
+}
+
+@ends pub fn Picked.free(self: Picked) {
+    self.program.free();
+    self.values.free();
+    self.asked.free();
+    self.pool.free();
+    self.first.free();
+    self.labels.free();
+    self.table.free();
+    self.cases.free();
+    self.lanes.free();
+    self.at_part.free();
+    self.grain.free();
+    self.parts.free();
+    self.spread_of.free();
+    self.spreads.free();
+    self.grown.free();
+    self.passes.free();
+    self.inner.free();
+    self.gone.free();
+    self.depths.free();
+}
+
+pub fn Picked.begin(self: &mut Picked, g: &Graph) else Trouble uses allocate {
+    self.program.clear();
+    self.values.reset(g.nodes.len, 0)?;
+    self.asked.reset(g.nodes.len, 0)?;
+    self.first.reset(g.count, code.NOWHERE)?;
+    self.gone.reset(g.count, 0)?;
+    self.pool.clear();
+    self.arguments = 0;
+    self.lane = 0;
+    self.labels.clear();
+    self.depths.clear();
+    self.deep = 0;
+}
+
+pub fn class_of(ty: Type) -> u8 {
+    return match ty {
+        .float32 | .float64 => VECTOR;
+        _ => GENERAL;
+    }
+}
+pub fn kind_of(ty: Type) -> Kind {
+    return match ty {
+        .long => .long;
+        .float32 => .single;
+        .float64 => .double;
+        _ => .word;
+    }
+}
+
+/// The node whose register has the value of `n` as well.
+pub fn through(g: &Graph, n: Id) -> Id {
+    let mut at = n;
+    loop bounded 64 {
+        if at as usize >= g.nodes.len { return n; }
+        let node = g.nodes.node(at);
+        let same = match node.op {
+            .within(low: _, high: _) => true;
+            .widen => true;
+            .narrow => node.ty != .bit && node.a[0] as usize < g.nodes.len && g.nodes.fact(node.a[0]).greatest <= node.ty.most();
+            .bits => node.a[0] as usize < g.nodes.len && class_of(g.nodes.node(node.a[0]).ty) == class_of(node.ty);
+            _ => false;
+        }
+        if !same { return at; }
+        at = node.a[0];
+    } else { }
+    return at;
+}
+
+/// The number that `n` always is.
+pub fn number_of(g: &Graph, n: Id) -> optional[u64] {
+    let k = through(g, n);
+    return if k as usize < g.nodes.len { g.nodes.constant(k) } else { .none }
+}
+
+/// The number as it stands in an instruction, if it does.
+pub fn short(g: &Graph, n: Id) -> optional[u32] {
+    let .some(v) = number_of(g, n) else return .none;
+    if class_of(g.nodes.node(n).ty) != GENERAL { return .none; }
+    if g.nodes.node(n).ty != .long { return .some(wrap(v)); }
+    let s = bits_as::[i64](v);
+    return if s >= -(1 << 31) && s < 1 << 31 { .some(wrap(v)) } else { .none }
+}
+
+pub fn Picked.uses_of(self: &Picked, n: Id) -> u32 { return if n as usize < self.asked.len { self.asked.items()[n] } else { 0 } }
+
+/// `n` is read as a value.
+pub fn Picked.wants(self: &mut Picked, g: &Graph, n: Id) {
+    let k = if self.lanes_of(n) != 0 { n } else { through(g, n) }
+    if k == 0 || k as usize >= self.asked.len { return; }
+    let was = self.asked.items()[k];
+    self.asked.items_mut()[k] = was +| 1;
+}
+
+/// `n` is read as a value, or as a number in the instruction.
+pub fn Picked.wants_short(self: &mut Picked, g: &Graph, n: Id) { if short(g, n).is_none() { self.wants(g, n); } }
+
+pub fn Picked.put(self: &mut Picked, i: Instruction) else Trouble uses allocate { self.program.put(i)?; }
+
+/// A new value of a class.
+pub fn Picked.new(self: &mut Picked, class: u8) -> Value else Trouble uses allocate { return self.program.value(class)?; }
+
+pub fn whole(v: Value) -> Operand { return code.words(v, 0, 1); }
+
+/// `to` becomes the result of a row.
+pub fn Picked.set(self: &mut Picked, to: Value, row: X, kind: Kind, a: Operand, b: Operand) else Trouble uses allocate {
+    let mut i = code.made(.intel(row, kind, long: false), a, b, ZERO);
+    i.to = to;
+    i.count = self.program.size_of(to);
+    self.program.put(i)?;
+}
+
+pub fn Picked.made(self: &mut Picked, class: u8, row: X, kind: Kind, a: Operand, b: Operand) -> Value else Trouble uses allocate {
+    let v = self.new(class)?;
+    self.set(v, row, kind, a, b)?;
+    return v;
+}
+
+/// `to` becomes `v`.
+pub fn Picked.copy(self: &mut Picked, to: Value, v: Value) else Trouble uses allocate {
+    let mut i = code.made(.move, whole(v), ZERO, ZERO);
+    i.to = to;
+    i.count = self.program.size_of(to);
+    self.program.put(i)?;
+}
+
+/// The result of a row that writes where it reads its first operand.
+pub fn Picked.tied(self: &mut Picked, row: X, kind: Kind, a: Value, b: Operand) -> Value else Trouble uses allocate {
+    let v = self.new(self.program.size_of(a))?;
+    self.copy(to: v, v: a)?;
+    self.set(v, row, kind, whole(v), b)?;
+    return v;
+}
+
+/// The number in a register.
+pub fn Picked.of_number(self: &mut Picked, v: u64) -> Value else Trouble uses allocate {
+    return self.made(GENERAL, .move_number, .long, code.number(wrap(v)), code.number(wrap(v >> 32)))?;
+}
+
+/// The place in the pool of `v`, `bytes` long, repeated `times` times.
+pub fn Picked.pooled(self: &mut Picked, v: u64, bytes: usize, times: usize) -> i32 else Trouble uses allocate {
+    let size = bytes.min(8) * times.min(32);
+    if size == 0 || self.pool.len > 1 << 24 { fail .broken(220); }
+    let mut at: usize = 0;
+    while at + size <= self.pool.len && at < 1 << 25 decreases self.pool.len +| size - at {
+        let mut same = true;
+        for k in 0 ..< size { if self.pool.items()[at + k] != ((v >> (8 * (k % bytes.min(8).max(1)) as u32)) & 255) as u8 { same = false; break; } }
+        if same { return at as i32; }
+        at += size;
+    }
+    loop bounded 64 { if self.pool.len % size == 0 { break; } self.pool.append(&[0])?; } else { }
+    let start = self.pool.len;
+    if start > 1 << 25 { fail .broken(220); }
+    for _ in 0 ..< times.min(32) { put_number(&mut self.pool, v, bytes.min(8))?; }
+    return start as i32;
+}
+
+/// Room for `size` bytes in the pool that are written later.
+pub fn Picked.reserve(self: &mut Picked, size: usize) -> i32 else Trouble uses allocate {
+    loop bounded 64 { if self.pool.len % 8 == 0 { break; } self.pool.append(&[0])?; } else { }
+    let start = self.pool.len;
+    if start > 1 << 25 { fail .broken(220); }
+    for _ in 0 ..< size { self.pool.append(&[0])?; }
+    return start as i32;
+}
+
+pub const POOL: Address = Address(base: 0, index: 0, scale: 1, pool: true);
+
+/// The float `v` of 32 or 64 bits in a vector.
+pub fn Picked.of_float(self: &mut Picked, v: u64, ty: Type) -> Value else Trouble uses allocate {
+    if self.beside {
+        let size: usize = if ty == .float64 { 8 } else { 4 }
+        return self.of_row(v, size)?;
+    }
+    let to = self.new(VECTOR)?;
+    let mut i = code.made(.move, code.number(0), code.number(0), ZERO);
+    i.to = to;
+    i.count = VECTOR;
+    if v != 0 {
+        let bytes: u8 = if ty == .float64 { 8 } else { 4 }
+        i.offset = self.pooled(v, bytes as usize, 1)?;
+        i.at = Address(base: 0, index: 0, scale: bytes, pool: true);
+    }
+    self.program.put(i)?;
+    return to;
+}
+
+/// The value of `n` in a register.
+pub fn Picked.value(self: &mut Picked, g: &Graph, n: Id) -> Value else Trouble uses allocate {
+    if self.beside {
+        let its = self.part_now;
+        return self.row_part(g, n, its)?;
+    }
+    return self.plain_value(g, n)?;
+}
+
+/// The value of `n`, which is the same in all lanes, in a register.
+fn Picked.plain_value(self: &mut Picked, g: &Graph, n: Id) -> Value else Trouble uses allocate {
+    let k = through(g, n);
+    if k == 0 || k as usize >= self.values.len || k as usize >= g.nodes.len { fail .broken(221); }
+    let v = self.values.items()[k];
+    if v != 0 { return v; }
+    let .some(c) = g.nodes.constant(k) else fail .broken(222);
+    let ty = g.nodes.node(k).ty;
+    return if class_of(ty) == VECTOR { self.of_float(c, ty)? } else { self.of_number(c)? }
+}
+
+pub fn Picked.lanes_of(self: &Picked, n: Id) -> u32 { return if n as usize < self.lanes.len { self.lanes.items()[n] } else { 0 } }
+
+/// The vectors of `n` stand in `parts` from `first` on.
+pub fn Picked.is_row(self: &mut Picked, n: Id, first: usize) else Trouble {
+    if n as usize >= self.at_part.len || first > 1 << 30 { fail .broken(251); }
+    self.at_part.items_mut()[n] = first as u32 + 1;
+}
+
+/// The vector `k` of the row `n`, or the one of what is the same in all lanes.
+pub fn Picked.row_part(self: &mut Picked, g: &Graph, n: Id, k: u32) -> Value else Trouble uses allocate {
+    if n as usize >= g.nodes.len || n as usize >= self.at_part.len { fail .broken(251); }
+    if self.lanes_of(n) == 0 { return self.spread_as(g, n, g.nodes.node(n).ty.bits() / 8)?; }
+    let at = self.at_part.items()[n];
+    let place = (at -| 1) as usize +| k as usize;
+    if at == 0 || place >= self.parts.len { fail .broken(251); }
+    return self.parts.items()[place];
+}
+
+/// A vector whose lanes of so many bytes all are `n`, which is the same in all of them. A truth has all bits then.
+pub fn Picked.spread_as(self: &mut Picked, g: &Graph, n: Id, bytes: u32) -> Value else Trouble uses allocate {
+    if n as usize >= g.nodes.len || n as usize >= self.spread_of.len { fail .broken(251); }
+    let ty = g.nodes.node(n).ty;
+    let mut known = ty.bits() / 8;
+    if ty == .bit { known = 4; }
+    if bytes.max(1) == known.max(1) || ty == .bit { if self.spread_of.items()[n] != 0 { return self.spread_of.items()[n]; } }
+    if let .some(v) = number_of(g, n) {
+        let its = if ty == .bit { 0 -% (v & 1) } else { v }
+        return self.of_row(its, bytes.max(1) as usize)?;
+    }
+    let beside = self.beside;
+    self.beside = false;
+    let v = self.plain_value(g, n)?;
+    self.beside = beside;
+    let mut from = v;
+    if class_of(ty) == GENERAL {
+        if ty == .bit { from = self.tied(.negate, .word, v, ZERO)?; }
+        let size: Kind = if bytes == 8 { .long } else { .word }
+        from = self.made(VECTOR, .f_from_word, size, whole(from), ZERO)?;
+    }
+    let to = self.new(VECTOR)?;
+    let kind: Kind = if ty == .bit || bytes == 4 { .word } else if bytes == 8 { .long } else if bytes == 2 { .half } else { .byte }
+    let mut i = code.made(.intel(row: .p_spread, kind, long: true), whole(from), ZERO, ZERO);
+    i.to = to;
+    i.count = VECTOR;
+    self.program.put(i)?;
+    if bytes.max(1) == known.max(1) || ty == .bit {
+        if n as usize < self.spread_of.len { self.spread_of.items_mut()[n] = to; }
+        self.spreads.append(&[n])?;
+    }
+    return to;
+}
+
+/// The number `v` of so many bytes in each lane.
+pub fn Picked.of_row(self: &mut Picked, v: u64, bytes: usize) -> Value else Trouble uses allocate {
+    let to = self.new(VECTOR)?;
+    let mut i = code.made(.move, code.number(0), code.number(0), ZERO);
+    i.to = to;
+    i.count = VECTOR;
+    if v != 0 {
+        i.offset = self.pooled(v, bytes, 32 / bytes.max(1).min(8))?;
+        i.at = Address(base: 0, index: 0, scale: 32, pool: true);
+    }
+    self.program.put(i)?;
+    return to;
+}
+
+/// These bytes from the pool.
+pub fn Picked.pool_row(self: &mut Picked, all: &[32]u8) -> Value else Trouble uses allocate {
+    if self.pool.len > 1 << 24 { fail .broken(220); }
+    let mut at: usize = 0;
+    let mut found = false;
+    while at +| 32 <= self.pool.len && at < 1 << 25 decreases self.pool.len +| 32 -| at {
+        let mut same = true;
+        for k in 0 ..< 32 as usize { if self.pool.items()[at + k] != all[k] { same = false; break; } }
+        if same { found = true; break; }
+        at += 32;
+    }
+    if !found {
+        loop bounded 64 { if self.pool.len % 32 == 0 { break; } self.pool.append(&[0])?; } else { }
+        at = self.pool.len;
+        self.pool.append(all)?;
+    }
+    if at > 1 << 25 { fail .broken(220); }
+    let to = self.new(VECTOR)?;
+    let mut i = code.made(.move, code.number(0), code.number(0), ZERO);
+    i.to = to;
+    i.count = VECTOR;
+    i.offset = at as i32;
+    i.at = Address(base: 0, index: 0, scale: 32, pool: true);
+    self.program.put(i)?;
+    return to;
+}
+
+/// The value of `n`, or its number where the instruction can hold it.
+pub fn Picked.operand(self: &mut Picked, g: &Graph, n: Id) -> Operand else Trouble uses allocate {
+    if let .some(k) = short(g, n) { return code.number(k); }
+    return whole(self.value(g, n)?);
+}
+
+/// From now on `n` is `v`.
+pub fn Picked.is_value(self: &mut Picked, n: Id, v: Value) { if (n as usize) < self.values.len { self.values.items_mut()[n] = v; } }
+
+/// The parts of an address: `base + index * scale + offset`, where 0 is no node.
+pub record Sum { pub base: Id; pub index: Id; pub scale: u8; pub offset: i32; pub frame: bool; }
+
+/// What `node` adds to its first operand, where that is a number and the sum is the same one read as a `ty`.
+fn added(g: &Graph, node: Node, ty: Type) -> optional[i64] {
+    let .some(v) = number_of(g, node.a[1]) else return .none;
+    if node.a[0] as usize >= g.nodes.len || node.ty.bits() < 32 { return .none; }
+    let is_sum = match node.op {
+        .add(_) => true;
+        .sub(_) => false;
+        _ => return .none;
+    }
+    let is_word = node.ty == .word;
+    let whole_ = if is_word { bits_as::[i32](wrap::[u32](v)) as i64 } else { bits_as(v) }
+    if whole_ < -(1 << 31) || whole_ > 1 << 31 { return .none; }
+    let by = if is_sum { whole_ } else { 0 -% whole_ }
+    if node.ty == ty { return .some(by); }
+    let fact = g.nodes.fact(node.a[0]);
+    let least = fact.least.min(1 << 40) as i64;
+    let most = fact.greatest.min(1 << 40) as i64;
+    return if least +% by >= 0 && most +% by < 1 << 32 { .some(by) } else { .none }
+}
+
+/// The product by `k` is the same one read as a `ty`.
+fn stays(g: &Graph, node: Node, k: u64, ty: Type) -> bool {
+    if node.ty == ty { return true; }
+    return node.ty == .word && node.a[0] as usize < g.nodes.len && g.nodes.fact(node.a[0]).greatest *| k <= 0xFFFF_FFFF;
+}
+
+/// `s` with `by` more, if that is a distance.
+fn further(s: &mut Sum, by: i64) -> bool {
+    let all = s.offset as i64 +% by;
+    if by < -(1 << 40) || by > 1 << 40 || all < -(1 << 31) || all >= 1 << 31 { return false; }
+    s.offset = wrap(all);
+    return true;
+}
+
+/// How the sum `n` is read as an operand in memory. A word inside an address of 64 bits is one where it cannot turn
+/// over.
+pub fn reach_of(g: &Graph, n: Id) -> Sum {
+    let mut s = Sum(base: 0, index: 0, scale: 1, offset: 0, frame: false);
+    let mut open: [4]Id = [through(g, n), 0, 0, 0];
+    let mut count: usize = 1;
+    let ty = g.nodes.node(open[0]).ty;
+    loop bounded 24 {
+        if count == 0 || count > 4 { break; }
+        count -= 1;
+        let at = open[count];
+        if at as usize >= g.nodes.len { break; }
+        let node = g.nodes.node(at);
+        if let .some(v) = g.nodes.constant(at) {
+            let k: i64 = if ty == .long { bits_as(v) } else { bits_as::[i32](wrap::[u32](v)) as i64 }
+            if further(&mut s, k) { continue; }
+        } else if node.ty == ty && ty.bits() >= 32 || ty == .long && node.ty == .word {
+            if let .some(by) = added(g, node, ty) {
+                if further(&mut s, by) {
+                    open[count] = through(g, node.a[0]);
+                    count += 1;
+                    continue;
+                }
+            }
+            match node.op {
+                .add(_) => { if count <= 2 && both_fit(g, node, ty) && room_for(g, &s, node, count) {
+                    open[count] = through(g, node.a[1]);
+                    open[count + 1] = through(g, node.a[0]);
+                    count += 2;
+                    continue;
+                } }
+                .frame(k) => { if s.base == 0 && !s.frame && k < 1 << 24 && further(&mut s, k as i64) {
+                    s.frame = true;
+                    continue;
+                } }
+                .mul(_) | .shl => {
+                    if let .some(v) = number_of(g, node.a[1]) {
+                        let k: u64 = if node.op != .shl { v } else if v < 4 { 1 << (v as u32) } else { 0 }
+                        if s.index == 0 && (k == 1 || k == 2 || k == 4 || k == 8) && class_of(g.nodes.node(node.a[0]).ty) == GENERAL && stays(g, node, k, ty) {
+                            s.index = behind_number(g, &mut s, through(g, node.a[0]), k as i64, ty);
+                            s.scale = k as u8;
+                            continue;
+                        }
+                    }
+                }
+                _ => { }
+            }
+        }
+        if s.base == 0 && !s.frame { s.base = at; } else if s.index == 0 { s.index = at; s.scale = 1; } else { return Sum(base: through(g, n), index: 0, scale: 1, offset: 0, frame: false); }
+    } else { return Sum(base: through(g, n), index: 0, scale: 1, offset: 0, frame: false); }
+    return s;
+}
+
+/// The index `n`, of which `k` times is taken, without the numbers that it adds: those go into the distance.
+fn behind_number(g: &Graph, s: &mut Sum, n: Id, k: i64, ty: Type) -> Id {
+    let mut at = n;
+    loop bounded 4 {
+        let node = g.nodes.node(at);
+        let .some(by) = added(g, node, ty) else return at;
+        if !further(s, by *% k) { return at; }
+        at = through(g, node.a[0]);
+    } else { }
+    return at;
+}
+
+/// The sum of two that are no numbers does not turn over where it has to be the same one read as a `ty`.
+fn both_fit(g: &Graph, node: Node, ty: Type) -> bool {
+    if node.ty == ty { return true; }
+    if node.a[0] as usize >= g.nodes.len || node.a[1] as usize >= g.nodes.len { return false; }
+    return g.nodes.fact(node.a[0]).greatest +| g.nodes.fact(node.a[1]).greatest <= 0xFFFF_FFFF;
+}
+
+/// What has the same lowest `size` bits as `n` and is there before it.
+pub fn low_of(g: &Graph, n: Id, size: u32) -> Id {
+    let mut at = through(g, n);
+    loop bounded 16 {
+        let node = g.nodes.node(at);
+        if node.op != .narrow || node.ty.bits() < size { return at; }
+        at = through(g, node.a[0]);
+    } else { }
+    return at;
+}
+
+/// Both sides of a sum find a place in the address.
+fn room_for(g: &Graph, s: &Sum, node: Node, waiting: usize) -> bool {
+    let mut free: usize = 0;
+    if s.base == 0 && !s.frame { free += 1; }
+    if s.index == 0 { free += 1; }
+    let mut need = waiting;
+    for k in 0 ..< 2 { if number_of(g, node.a[k]).is_none() { need +|= 1; } }
+    return need <= free;
+}
+
+pub fn Picked.wants_sum(self: &mut Picked, g: &Graph, n: Id) {
+    let s = reach_of(g, n);
+    if s.base != 0 { self.wants(g, s.base); }
+    if s.index != 0 { self.wants(g, s.index); }
+}
+
+/// The operand in memory that `n` is the address of, and the distance of it.
+pub fn Picked.place(self: &mut Picked, g: &Graph, n: Id) -> (at: Address, offset: i32) else Trouble uses allocate {
+    let s = reach_of(g, n);
+    let base = if s.frame { self.program.stack } else if s.base != 0 { self.value(g, s.base)? } else { 0 }
+    let index = if s.index != 0 { self.value(g, s.index)? } else { 0 }
+    return at: Address(base, index, scale: s.scale.max(1), pool: false), offset: s.offset;
+}
+
+pub fn Picked.starts(self: &mut Picked, b: u32) else Trouble {
+    if b as usize >= self.first.len || self.program.parts.len > 1 << 29 { fail .broken(223); }
+    self.first.items_mut()[b] = self.program.parts.len as u32;
+    for n in self.spreads.items() { if *n as usize < self.spread_of.len { self.spread_of.items_mut()[*n] = 0; } }
+    self.spreads.clear();
+    self.grown.clear();
+}
+
+const LABEL: u32 = 1 << 31;
+
+/// A place that a jump can lead to before it is there.
+pub fn Picked.label(self: &mut Picked) -> u32 else Trouble uses allocate {
+    let k = self.labels.len;
+    if k >= 1 << 30 { fail .broken(224); }
+    self.labels.append(&[code.NOWHERE])?;
+    return LABEL | k as u32;
+}
+
+/// The part ends.
+pub fn Picked.close(self: &mut Picked) else Trouble uses allocate {
+    let _ = self.program.close()?;
+    self.depths.append(&[self.deep])?;
+}
+
+/// The place `label` is here.
+pub fn Picked.here(self: &mut Picked, label: u32) else Trouble uses allocate {
+    self.close()?;
+    let k = (label & (LABEL - 1)) as usize;
+    if k >= self.labels.len || self.program.parts.len > 1 << 29 { fail .broken(224); }
+    self.labels.items_mut()[k] = self.program.parts.len as u32;
+}
+
+/// The part that the target of a jump is: a block or a place in one.
+pub fn Picked.part_of(self: &Picked, target: u32) -> u32 else Trouble {
+    let all = if target >= LABEL { self.labels.items() } else { self.first.items() }
+    let part = all.get((target & (LABEL - 1)) as usize) else fail .broken(231);
+    if *part == code.NOWHERE { fail .broken(231); }
+    return *part;
+}
+
+/// Whether `n` lies in a register.
+pub fn Picked.has(self: &Picked, n: Id) -> bool { return (n as usize) < self.values.len && self.values.items()[n] != 0; }
+
+/// `v` without what stands above the type.
+pub fn Picked.cut(self: &mut Picked, v: Value, ty: Type) -> Value else Trouble uses allocate {
+    return match ty {
+        .bit => self.tied(.and_number, .word, v, code.number(1))?;
+        .byte => self.made(GENERAL, .from_byte, .word, whole(v), ZERO)?;
+        .half | .float16 => self.made(GENERAL, .from_half, .word, whole(v), ZERO)?;
+        .word => self.made(GENERAL, .move, .word, whole(v), ZERO)?;
+        _ => v;
+    }
+}
+
+/// A new value from a row whose operand is the place `base + offset`.
+pub fn Picked.made_at(self: &mut Picked, row: X, kind: Kind, base: Value, offset: i32) -> Value else Trouble uses allocate {
+    let v = self.new(GENERAL)?;
+    let mut i = code.made(.intel(row, kind, long: false), ZERO, ZERO, ZERO);
+    i.to = v;
+    i.count = GENERAL;
+    i.at = Address(base, index: 0, scale: 1, pool: false);
+    i.offset = offset;
+    self.program.put(i)?;
+    return v;
+}
+
+/// `to` becomes the result of a row that does it under a condition.
+pub fn Picked.set_if(self: &mut Picked, to: Value, row: X, kind: Kind, condition: u8, a: Operand, b: Operand) else Trouble uses allocate {
+    let mut i = code.made(.intel(row, kind, long: false), a, b, ZERO);
+    i.to = to;
+    i.count = GENERAL;
+    i.condition = condition;
+    self.program.put(i)?;
+}
+
+/// No access passes this place.
+pub fn Picked.fence(self: &mut Picked) else Trouble uses allocate { self.program.put(code.alone(.intel(row: .fence, kind: .word, long: false)))?; }
+
+/// The jumps, copies and the end of a part.
+pub fn Picked.jump(self: &mut Picked, to: u32, condition: u8) else Trouble uses allocate {
+    let mut i = code.alone(.jump);
+    i.target = to;
+    i.condition = condition;
+    self.program.put(i)?;
+}

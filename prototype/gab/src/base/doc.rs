@@ -324,8 +324,10 @@ fn kinds(text: &str) -> Vec<Made> {
             x if x.starts_with("`driver") => "implementation?: I",
             _ => c[1].trim_matches('`'),
         };
+        // An argument that is only a word is there or not.
+        let said = rx(r"(^|, )(\w+\?)(?=,|$)").replace(arguments, |m| format!("{}{}: bool", m.g(1), m.g(2)));
         let fields: String = rx(r", (?=\w+\??: )")
-            .split(arguments)
+            .split(&said)
             .iter()
             .map(|x| rx(r"^(\w+)\?: (.*)$").replace(x, |m| format!("{}: optional[{}]", m.g(1), m.g(2))) + ";")
             .collect::<Vec<_>>()

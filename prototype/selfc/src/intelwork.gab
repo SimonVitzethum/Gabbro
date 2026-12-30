@@ -1,0 +1,318 @@
+// The way of a graph to the bytes of x86-64.
+
+use cases, code, code.Program, code.Value, code.ZERO, demote, flow, fold, gir.Edge, gir.Graph, gir.Id, gir.Trouble, intel, intelcode, intelcode.Coder, intelone, intelpick, intelwide;
+use intelpick.Picked, joins, kernel.Kernel, lanes.Lanes, lineup, life, outside, life.Life, place, place.Places, registers, registers.Registers, rows.Row, skeleton.Skeleton, unread;
+use std.list.List;
+
+pub record Host {
+    skeleton: Skeleton;
+    places: Places;
+    picked: Picked;
+    life: Life;
+    registers: Registers;
+    pub coder: Coder;
+    numbers: Row;
+    gone: Row;
+    old: List[code.Instruction];
+}
+
+pub fn Host.create() -> Host else OutOfMemory uses allocate {
+    let skeleton = Skeleton.create()?;
+    defer else skeleton.free();
+    let places = Places.create()?;
+    defer else places.free();
+    let picked = Picked.create()?;
+    defer else picked.free();
+    let its_life = Life.create()?;
+    defer else its_life.free();
+    let mut its_registers = Registers.create()?;
+    its_registers.intel = true;
+    defer else its_registers.free();
+    let coder = Coder.create()?;
+    defer else coder.free();
+    let numbers = Row.create()?;
+    defer else numbers.free();
+    let gone = Row.create()?;
+    defer else gone.free();
+    let old = List.create::[code.Instruction](1024)?;
+    return Host(skeleton, places, picked, life: its_life, registers: its_registers, coder, numbers, gone, old);
+}
+
+@ends pub fn Host.free(self: Host) {
+    self.skeleton.free();
+    self.places.free();
+    self.picked.free();
+    self.life.free();
+    self.registers.free();
+    self.coder.free();
+    self.numbers.free();
+    self.gone.free();
+    self.old.free();
+}
+
+/// Appends the bytes of the function `g` to `o`.
+pub fn Host.write(self: &mut Host, g: &Graph, k: &Kernel, o: &mut List[u8]) else Trouble uses allocate {
+    self.skeleton.follow(g)?;
+    place.place(g, &self.skeleton, &mut self.places)?;
+    choose_all(g, k, &self.skeleton, &self.places, &mut self.picked)?;
+    fold.fold(&mut self.picked.program, &mut self.numbers)?;
+    fold.lift(&mut self.picked.program, self.picked.depths.items(), &mut self.old)?;
+    outside.move_out(&mut self.picked.program, self.picked.depths.items(), &mut self.numbers, &mut self.old)?;
+    self.allocate()?;
+    lineup.arrange(&mut self.picked.program, &self.registers.home, self.picked.depths.items(), &mut self.numbers)?;
+    intelcode.write(&self.picked.program, &self.registers.home, self.picked.depths.items(), self.picked.pool.items(), &mut self.coder, o)?;
+}
+
+fn choose_all(g: &Graph, k: &Kernel, s: &Skeleton, places: &Places, c: &mut Picked) else Trouble requires s.fits(g) uses allocate {
+    c.begin(g)?;
+    c.program.wholly = true;
+    c.program.frame = k.frame;
+    intelwide.find(g, s, c)?;
+    count(g, s, places, c)?;
+    c.program.stack = c.new(intelpick.GENERAL)?;
+    c.arguments = c.new(intelpick.GENERAL)?;
+    c.lane = c.new(intelpick.GENERAL)?;
+    for i in 0 ..< s.flow.reached {
+        for p in g.params_of(s.flow.nth(i)) {
+            if c.lanes_of(*p) != 0 { intelwide.param(c, g, *p)?; continue; }
+            let fresh = c.new(intelpick.class_of(g.nodes.node(*p).ty))?;
+            c.is_value(*p, fresh);
+        }
+    }
+    for i in 0 ..< s.flow.reached {
+        let b = s.flow.nth(i);
+        if (b as usize) < c.gone.len && c.gone.items()[b] == 1 { continue; }
+        c.starts(b)?;
+        c.deep = if (b as usize) < s.loops.len { s.loops.items()[b] } else { 0 }
+        if i == 0 {
+            from_register(c, c.arguments, intel.RDI)?;
+            from_register(c, c.lane, intel.RSI)?;
+        }
+        choose_block(g, places, c, b)?;
+        let chain = cases.find(g, s, places, b, &mut c.cases, &mut c.inner)?;
+        if c.cases.len > 0 {
+            for q in 0 ..< c.inner.len {
+                if q >= c.inner.len { break; }
+                let more = c.inner.items()[q];
+                choose_block(g, places, c, more)?;
+                if (more as usize) < c.gone.len { c.gone.items_mut()[more] = 1; }
+            }
+            by_table(g, c, chain)?;
+        } else { end_block(g, c, b)?; }
+        c.close()?;
+    }
+    for n in 0 ..< c.program.all.len {
+        if n >= c.program.all.len || c.program.all.items()[n].code != .jump { continue; }
+        let to = c.part_of(c.program.all.items()[n].target)?;
+        if n < c.program.all.len { c.program.all.items_mut()[n].target = to; }
+    }
+}
+
+/// What `b` computes and does.
+fn choose_block(g: &Graph, places: &Places, c: &mut Picked, b: u32) else Trouble uses allocate {
+    let mut late = NO_LATE;
+    let mut done = [false; 4];
+    let mut many: usize = 0;
+    for n in places.of(b)? {
+        if many < 4 && c.uses_of(*n) > 0 && grows_at_end(g, b, *n) {
+            late[many] = *n;
+            many += 1;
+        }
+    }
+    for n in places.of(b)? {
+        // What only the instruction that reads it asks for comes with that one.
+        if !g.nodes.node(*n).op.has_effect() && c.uses_of(*n) == 0 { continue; }
+        let mut waits = false;
+        for k in 0 ..< 4 {
+            if late[k] == 0 { continue; }
+            if late[k] == *n { waits = true; } else if !done[k] && hangs_on(g, *n, late[k], 8) {
+                choose_node(g, c, late[k])?;
+                done[k] = true;
+            }
+        }
+        if !waits { choose_node(g, c, *n)?; }
+    }
+    for k in 0 ..< 4 { if late[k] != 0 && !done[k] { choose_node(g, c, late[k])?; } }
+}
+
+const NO_LATE: [4]Id = [0; 4];
+
+/// `n` is what the way back gives to a parameter that `n` itself is made of: both find one register where nobody reads
+/// the old one any more.
+fn grows_at_end(g: &Graph, b: u32, n: Id) -> bool {
+    let node = g.nodes.node(n);
+    let is_sum = match node.op {
+        .add(_) | .sub(_) => true;
+        _ => false;
+    }
+    if b as usize >= g.count || !is_sum || g.nodes.number_at(node.a[1]).is_none() { return false; }
+    let w = flow.ways(g, b);
+    for k in 0 ..< w.count {
+        let mut e = w.edges[k];
+        if e.to as usize >= g.count { continue; }
+        // An edge between two forks has a block of its own.
+        let next = flow.ways(g, e.to);
+        if e.begins == e.ends && next.count == 1 && g.effects_of(e.to).len == 0 { e = next.edges[0]; }
+        if e.to as usize >= g.count || e.ends as usize > g.arguments { continue; }
+        let params = g.params_of(e.to);
+        for j, x in g.given_by(e) { if j < params.len && params[j] == node.a[0] && intelpick.through(g, *x) == n { return true; } }
+    }
+    return false;
+}
+
+/// `n` is made of `of`, as far as this can be told in some steps; where it cannot, it is.
+fn hangs_on(g: &Graph, n: Id, of: Id, depth: u32) -> bool
+    requires depth <= 8
+    decreases depth
+{
+    if n == of { return true; }
+    let node = g.nodes.node(n);
+    if n == 0 || node.op.is_param() { return false; }
+    if depth == 0 { return true; }
+    for x in &node.a { if *x != 0 && !g.nodes.node(*x).op.has_effect() && hangs_on(g, *x, of, depth - 1) { return true; } }
+    return false;
+}
+
+fn choose_node(g: &Graph, c: &mut Picked, n: Id) else Trouble uses allocate {
+    let there = g.nodes.node(n).op.has_effect() || c.uses_of(n) > 0;
+    if !there { return; }
+    if c.lanes_of(n) != 0 { intelwide.choose(c, g, n)?; return; }
+    let node = g.nodes.node(n);
+    if let .gathered(change) = node.op {
+        let v = intelwide.gather(c, g, &node, change)?;
+        c.is_value(n, v);
+    } else { intelone.choose(c, g, n)?; }
+}
+
+/// Goes to the block that stands in a table at the place of the number.
+fn by_table(g: &Graph, c: &mut Picked, chain: cases.Chain) else Trouble uses allocate {
+    let entries = chain.high -| chain.low +| 1;
+    if entries > 1 << 16 || chain.low > 1 << 30 || chain.of as usize >= g.nodes.len { fail .broken(234); }
+    let long = g.nodes.node(chain.of).ty == .long;
+    let mut at = c.value(g, chain.of)?;
+    let kind: intel.Kind = if long { .long } else { .word }
+    if chain.low > 0 { at = c.tied(.sub_number, kind, at, code.number(chain.low as u32))?; }
+    let table = c.reserve(4 * entries as usize)?;
+    let first = c.new(intelpick.GENERAL)?;
+    let mut i = code.made(.intel(row: .address, kind: .long, long: false), ZERO, ZERO, ZERO);
+    i.to = first;
+    i.count = intelpick.GENERAL;
+    i.at = intelpick.POOL;
+    i.offset = table;
+    c.put(i)?;
+    let fact = g.nodes.fact(chain.of);
+    if fact.least < chain.low || fact.greatest > chain.high {
+        let inside = c.label()?;
+        c.set(0, .compare_number, kind, intelpick.whole(at), code.number(entries as u32))?;
+        c.jump(chain.other, intel.NOT_BELOW)?;
+        c.jump(inside, 0)?;
+        c.here(inside)?;
+    }
+    let mut leap = code.made(.intel(row: .leap, kind: .long, long: false), intelpick.whole(at), intelpick.whole(first), ZERO);
+    leap.to = c.new(intelpick.GENERAL)?;
+    leap.count = intelpick.GENERAL;
+    leap.offset = table;
+    c.put(leap)?;
+    for k in 0 ..< entries {
+        let mut to = chain.other;
+        for x in c.cases.items() { if x.at == chain.low + k { to = x.to; } }
+        let mut way = code.made(.jump, intelpick.whole(first), ZERO, ZERO);
+        way.target = to;
+        way.condition = intel.BY_TABLE;
+        c.put(way)?;
+    }
+}
+
+fn from_register(c: &mut Picked, to: Value, r: u8) else Trouble uses allocate {
+    let mut i = code.made(.move, code.Operand(source: .uniform(r), negated: false, absolute: false), ZERO, ZERO);
+    i.to = to;
+    i.count = intelpick.GENERAL;
+    c.put(i)?;
+}
+
+/// How often each node is read as a value; who reads stands behind what is read.
+fn count(g: &Graph, s: &Skeleton, places: &Places, c: &mut Picked) else Trouble requires s.fits(g) {
+    for i in 0 ..< s.flow.reached {
+        let b = s.flow.nth(i);
+        let ways = flow.ways(g, b);
+        if ways.count == 2 { intelone.wants_branch(c, g, g.block(b).condition, intelone.JUMPS); }
+        for k in 0 ..< ways.count { for a in g.given_by(ways.edges[k]) { c.wants(g, *a); } }
+    }
+    for j in 0 ..< s.flow.reached {
+        let i = s.flow.reached -| 1 -| j;
+        if i >= s.flow.reached { break; }
+        let all = places.of(s.flow.nth(i))?;
+        for k in 0 ..< all.len {
+            let n = all[all.len - 1 - k];
+            if g.nodes.node(n).op.has_effect() || c.uses_of(n) > 0 { if c.lanes_of(n) != 0 { intelwide.asks(c, g, n); } else { intelone.asks(c, g, n); } }
+        }
+    }
+}
+
+fn end_block(g: &Graph, c: &mut Picked, b: u32) else Trouble requires b < g.count uses allocate {
+    let block = flow.ways(g, b);
+    if block.count == 0 { return c.put(code.alone(.exit))?; }
+    if block.count == 1 {
+        give(g, c, block.edges[0])?;
+        return c.jump(block.edges[0].to, 0)?;
+    }
+    if block.edges[0].begins != block.edges[0].ends || block.edges[1].begins != block.edges[1].ends { fail .broken(232); }
+    intelone.branch(c, g, g.block(b).condition, yes: block.edges[0].to, no: block.edges[1].to, depth: intelone.JUMPS)?;
+}
+
+/// What `e` gives to the parameters of its block, all at once.
+fn give(g: &Graph, c: &mut Picked, e: Edge) else Trouble requires e.to < g.count && e.ends <= g.arguments uses allocate {
+    let params = g.params_of(e.to);
+    let mut first = true;
+    c.passes.clear();
+    for k, a in g.given_by(e) {
+        if k >= params.len { fail .broken(233); }
+        if c.lanes_of(params[k]) == 0 { continue; }
+        intelwide.give(c, g, *a, params[k], first)?;
+        first = false;
+    }
+    for k, a in g.given_by(e) {
+        if k >= params.len { fail .broken(233); }
+        if c.lanes_of(params[k]) != 0 { continue; }
+        let ty = g.nodes.node(*a).ty;
+        let number = intelpick.number_of(g, *a);
+        let mut i = code.made(.pass(first), ZERO, ZERO, ZERO);
+        match number {
+            .some(v) => {
+                i.a[0] = code.number(wrap(v));
+                i.a[1] = code.number(wrap(v >> 32));
+                if intelpick.class_of(ty) == intelpick.VECTOR && v != 0 {
+                    let bytes: u8 = if ty == .float64 { 8 } else { 4 }
+                    i.offset = c.pooled(v, bytes as usize, 1)?;
+                    i.at = code.Address(base: 0, index: 0, scale: bytes, pool: true);
+                }
+            }
+            .none => i.a[0] = intelpick.whole(c.value(g, *a)?);
+        }
+        i.to = c.value(g, params[k])?;
+        i.count = intelpick.class_of(ty);
+        c.passes.append(&[i])?;
+        first = false;
+    }
+    for i in c.passes.items() { c.program.put(i.copy())?; }
+}
+
+/// Each value gets its register; those that find none are kept in memory.
+fn Host.allocate(self: &mut Host) else Trouble uses allocate {
+    if self.picked.program.sizes.len > 1 << 30 { fail .broken(240); }
+    let made = self.picked.program.sizes.len as u32 +% 1;
+    let frame = (self.picked.program.frame +| 31) / 32 * 32;
+    let mut kept: u32 = 0;
+    loop bounded 5000 {
+        life.find(&self.picked.program, &mut self.life)?;
+        let lost = registers.find(&self.picked.program, &self.life, &mut self.registers)?;
+        if lost == 0 { return; }
+        let v = demote.seldom(&self.picked.program, &self.life, lost, made, self.picked.depths.items(), &mut self.numbers)?;
+        if v == 0 { fail .broken(240 + self.picked.program.size_of(lost) as u32); }
+        let size: u32 = if self.picked.program.size_of(v) > 1 { 32 } else { 8 }
+        kept = (kept +| (size - 1)) / size * size;
+        demote.spill(&mut self.picked.program, v, kept, &mut self.old)?;
+        kept = kept +| size;
+        self.picked.program.frame = frame +| (kept +| 31) / 32 * 32;
+    } else fail .unsettled;
+}
