@@ -492,7 +492,7 @@ fn falls(d: &Desk, i: usize, name: u32, m: usize) -> bool {
 }
 
 /// As many functions may call each other without saying how deep.
-pub const CIRCLE: usize = 16;
+pub const CIRCLE: usize = 64;
 
 /// The number from 1 on of the parameter that says how deep each of these functions goes, which call each other: one of the same name in
 /// all of them, which no call makes larger and every way round makes smaller.
@@ -518,7 +518,7 @@ fn circle(d: &mut Desk, of: &[CIRCLE]u32, many: usize, name: u32, place: &mut [C
         if place[f] == 0 { return false; }
     }
     // Which of them each calls with the same number.
-    let mut same: [CIRCLE]u32 = [0; CIRCLE];
+    let mut same: [CIRCLE]u64 = [0; CIRCLE];
     for f in 0 ..< many {
         let k = types.child(d, types.item_node(d, of[f] as usize), grammar.RULE_BLOCK);
         let e = types.end(d, k);
@@ -531,22 +531,28 @@ fn circle(d: &mut Desk, of: &[CIRCLE]u32, many: usize, name: u32, place: &mut [C
                 let dot = types.row(d, at - 3) == grammar.SIGN_DOT;
                 // Without a value in front a method is not meant.
                 if takes[g] && !dot { continue; }
-                if types.row(d, at + 3) != grammar.SIGN_LEFT || !dot && types.row(d, at - 3) != grammar.RULE_POSTFIX { return false; }
+                // A name used as a value or a variable is no call to `g`.
+                if types.row(d, at + 3) != grammar.SIGN_LEFT { continue; }
+                if !dot && types.row(d, at - 3) != grammar.RULE_POSTFIX { return false; }
                 let before: usize = if takes[g] { 1 } else { 0 }
                 let m = place[g] as usize;
                 if m <= before || inputs[g] <= before { return false; }
                 let a = at + 6;
-                if types.row(d, a) != grammar.RULE_ARGUMENTS || argument_at(d, a, inputs[g] - before) != 0 { return false; }
-                if less_one(d, a, m - 1 - before, name) { continue; }
+                // A pattern of a case of this name (`.add(e)`) has no arguments behind its `(`: it is no call.
+                if types.row(d, a) != grammar.RULE_ARGUMENTS { continue; }
+                if argument_at(d, a, inputs[g] - before) != 0 { return false; }
                 let b = argument_at(d, a, m - 1 - before);
+                // Fewer arguments than `g` takes: a case of this name (`.less(signed: false)`), not a call to `g`.
+                if b == 0 { continue; }
+                if less_one(d, a, m - 1 - before, name) { continue; }
                 if types.row(d, b) != grammar.A_IDENT || types.name(d, b) != name { return false; }
-                same[f] |= (1 as u32) << g as u32;
+                same[f] |= (1 as u64) << g as u64;
             }
             at += 3;
         }
     }
-    for k in 0 ..< many { for a in 0 ..< many { if (same[a] >> k as u32) & 1 != 0 { same[a] |= same[k]; } } }
-    for a in 0 ..< many { if (same[a] >> a as u32) & 1 != 0 { return false; } }
+    for k in 0 ..< many { for a in 0 ..< many { if (same[a] >> k as u64) & 1 != 0 { same[a] |= same[k]; } } }
+    for a in 0 ..< many { if (same[a] >> a as u64) & 1 != 0 { return false; } }
     return true;
 }
 
