@@ -128,8 +128,44 @@ theorem declaration_full (r : RoomT) (v : SheetT)
   simp only [Gab'.body, Gab'.next]
 
 
+/-- `bring` at a full depth fails with `full` and stands. -/
+theorem bring_full (v : SheetT) (x : Int)
+    (h : v.«depth» ≥ Prog.«.scratch-syntax/lean-export/crates/view.sheet».«VARIABLES») :
+    Prog.«.scratch-syntax/lean-export/crates/view.sheet».«bring» v x =
+      ((.error Prog.«.scratch-syntax/lean-export/crates/view.sheet».«Trouble».«full» :
+        Except TroubleT Unit), v) := by
+  unfold Prog.«.scratch-syntax/lean-export/crates/view.sheet».«bring»
+  rw [ite_eq_left h]
+  simp only [Gab'.body, Gab'.next]
+
+/-- `bring` below a full depth puts `x` at the depth place and
+steps the depth up; everything else stands. -/
+theorem bring_ok (v : SheetT) (x : Int)
+    (h : ¬ v.«depth» ≥ Prog.«.scratch-syntax/lean-export/crates/view.sheet».«VARIABLES») :
+    Prog.«.scratch-syntax/lean-export/crates/view.sheet».«bring» v x =
+      ((.ok () : Except TroubleT Unit),
+        (v.«set'there» (Gab'.set v.«there» v.«depth» x)).«set'depth» (v.«depth» + 1)) := by
+  unfold Prog.«.scratch-syntax/lean-export/crates/view.sheet».«bring»
+  rw [ite_eq_right h]
+  simp only [Gab'.body, Gab'.next]
+
+/-- `fresh` at a full variable count fails with `full` and stands. -/
+theorem fresh_full (v : SheetT) (name t : Int)
+    (h : v.«variables» ≥ Prog.«.scratch-syntax/lean-export/crates/view.sheet».«VARIABLES») :
+    Prog.«.scratch-syntax/lean-export/crates/view.sheet».«fresh» v name t =
+      ((.error Prog.«.scratch-syntax/lean-export/crates/view.sheet».«Trouble».«full» :
+        Except TroubleT Int), v) := by
+  unfold Prog.«.scratch-syntax/lean-export/crates/view.sheet».«fresh»
+  dsimp only
+  rw [ite_eq_left h]
+  simp only [Gab'.body, Gab'.next]
+
+
 #print axioms begin_correct
 #print axioms empty_begun
 #print axioms leave_correct
 #print axioms type_of_correct
 #print axioms declaration_full
+#print axioms bring_full
+#print axioms bring_ok
+#print axioms fresh_full
