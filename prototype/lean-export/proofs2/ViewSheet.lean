@@ -112,7 +112,24 @@ theorem type_of_correct (v : SheetT) (x : Int) :
   · simp only [Gab'.wp_next_go, Gab'.wp_ret]
     rw [ite_eq_right h]
 
+abbrev RoomT := Prog.«.scratch-syntax/lean-export/crates/infer.room».«Room»
+
+abbrev TroubleT := Prog.«.scratch-syntax/lean-export/crates/view.sheet».«Trouble»
+
+/-- `declaration` outside the program fails with `full` and
+touches nothing. -/
+theorem declaration_full (r : RoomT) (v : SheetT)
+    (o : Prog.«.scratch-syntax/lean-export/crates/tree.tree».«Words») (i : Int)
+    (h : i ≥ Prog.«.scratch-syntax/lean-export/crates/program.tables».«ITEMS») :
+    Prog.«.scratch-syntax/lean-export/crates/view.view».«declaration» r v i o =
+      ((.error Prog.«.scratch-syntax/lean-export/crates/view.sheet».«Trouble».«full» : Except TroubleT Bool), r, v, o) := by
+  unfold Prog.«.scratch-syntax/lean-export/crates/view.view».«declaration»
+  rw [ite_eq_left h]
+  simp only [Gab'.body, Gab'.next]
+
+
 #print axioms begin_correct
 #print axioms empty_begun
 #print axioms leave_correct
 #print axioms type_of_correct
+#print axioms declaration_full
