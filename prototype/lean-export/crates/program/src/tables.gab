@@ -73,6 +73,9 @@ pub record Program {
     /// One more than the `implement` that gives the type `a`, as `methods` names it, the interface that `b` declares.
     /// One for all types of a bound stands under `N_VALUE`.
     pub implements: Pairs;
+    /// The givens for the type `a`, one more than the first and then through `given_next`: the chain of `implement_as`.
+    pub given_head: [NAMES + ITEMS]u32;
+    pub given_next: [ITEMS]u32;
     invariant bytes_used <= BYTES && names <= NAMES && files <= FILES && items <= ITEMS && links <= LINKS && given <= ITEMS;
 }
 

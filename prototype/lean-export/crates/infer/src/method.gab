@@ -429,12 +429,15 @@ fn implement_as(d: &mut Desk, whole: u32, mine: u32, face: usize, b: &mut types.
     decreases deep
 {
     if deep == 0 || face >= program.ITEMS { return program.ITEMS; }
-    for g in 0 ..< d.p.given {
+    let mut chained: u32 = 0;
+    if (mine as usize) < program.NAMES + program.ITEMS { chained = d.p.given_head[mine as usize]; }
+    for _ in 0 ..< d.p.given {
+        if chained == 0 { break; }
+        let g = (chained - 1) as usize;
         if g >= program.ITEMS { break; }
+        chained = d.p.given_next[g];
         let node = d.p.given_node[g] as usize;
         let file = d.p.given_file[g] as usize;
-        let to = program.given_to(d.p, file, node);
-        if to != mine { continue; }
         let given = program.head(d.p, file, program.given_face(d.p, node)) as usize;
         if given < program.NAMES || !types.is_of(d, given - program.NAMES, face) { continue; }
         let before = d.scope.copy();
@@ -445,7 +448,7 @@ fn implement_as(d: &mut Desk, whole: u32, mine: u32, face: usize, b: &mut types.
         *b = types.no_bindings();
         types.meet(d, of, whole, b, types.DEEPEST)?;
         if types.filled(d, of, b, types.DEEPEST)? != whole { continue; }
-        if to == words.N_VALUE {
+        if mine == words.N_VALUE {
             let bounds = types.bounds(d, of);
             if !suits(d, bounds.node, file, whole, deep - 1)? { continue; }
         }
@@ -458,11 +461,15 @@ fn implement_as(d: &mut Desk, whole: u32, mine: u32, face: usize, b: &mut types.
 pub fn cause_of(d: &mut Desk, mine: u32, t: u32, face: usize) -> usize else Trouble {
     let whose = key(d, mine);
     if whose == 0 || face >= program.ITEMS { return program.ITEMS; }
-    for g in 0 ..< d.p.given {
+    let mut chained: u32 = 0;
+    if (whose as usize) < program.NAMES + program.ITEMS { chained = d.p.given_head[whose as usize]; }
+    for _ in 0 ..< d.p.given {
+        if chained == 0 { break; }
+        let g = (chained - 1) as usize;
         if g >= program.ITEMS { break; }
+        chained = d.p.given_next[g];
         let node = d.p.given_node[g] as usize;
         let file = d.p.given_file[g] as usize;
-        if program.given_to(d.p, file, node) != whose { continue; }
         let k = program.given_face(d.p, node);
         if program.head(d.p, file, k) as usize != face + program.NAMES { continue; }
         let before = d.scope.copy();

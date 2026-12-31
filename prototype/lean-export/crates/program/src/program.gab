@@ -104,6 +104,15 @@ pub fn settle(p: &mut Program) -> usize else Trouble {
         if is_two(p, d) { let twin = names.with_mut(p, p.name[d])?; tables.put(&mut p.methods, owner, twin, d as u32 + 1)?; }
     }
     for g in 0 ..< p.given { implemented(p, g)?; }
+    // The givens for one type, chained: `implement_as` and `cause_of` walk one chain instead of all givens.
+    for g in 0 ..< p.given {
+        if g >= tables.ITEMS { fail .full; }
+        let owner = given_to(p, p.given_file[g] as usize, p.given_node[g] as usize) as usize;
+        if owner == 0 { continue; }
+        if owner >= tables.NAMES + tables.ITEMS { fail .full; }
+        p.given_next[g] = p.given_head[owner];
+        p.given_head[owner] = g as u32 + 1;
+    }
     return lost;
 }
 
@@ -271,7 +280,7 @@ pub fn empty() -> Program {
         name: [0; tables.ITEMS], owner: [0; tables.ITEMS], inside: [0; tables.ITEMS], items: 0,
         declared: tables.no_pairs(), methods: tables.no_pairs(), used: tables.no_pairs(),
         given_node: [0; tables.ITEMS], given_file: [0; tables.ITEMS], given: 0,
-        implements: tables.no_pairs()
+        implements: tables.no_pairs(), given_head: [0; tables.NAMES + tables.ITEMS], given_next: [0; tables.ITEMS]
     );
 }
 
