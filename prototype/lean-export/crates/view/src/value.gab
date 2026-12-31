@@ -852,6 +852,17 @@ fn skipped(r: &Room, k: usize, e: usize, what: u32) -> usize
     return e;
 }
 
+/// The part `name` of an interface that bounds the parameter type `q`, or `ITEMS`.
+fn bound_part(r: &Room, q: u32, name: u32) -> usize {
+    for nth in 0 as u32 ..< 8 {
+        let b = members.bound(&r.d, q, nth);
+        if b.face >= program.ITEMS { break; }
+        let m = types.part_of(&r.d, (b.face + program.NAMES) as u32, name);
+        if m < program.ITEMS { return m; }
+    }
+    return program.ITEMS;
+}
+
 /// `.name` behind something of type `t`.
 fn dot(r: &mut Room, v: &mut Sheet, k: usize, e: usize, t: u32, now: &Now, deep: u32) -> Now else Trouble
     requires k < syntax.WORDS - 6 && k < e && e <= syntax.WORDS && deep <= DEEPEST
@@ -906,7 +917,31 @@ fn dot(r: &mut Room, v: &mut Sheet, k: usize, e: usize, t: u32, now: &Now, deep:
         return f;
     }
     if now.kind == A_FUNCTION || now.error != 0 { fail .open(24); }
+    if i >= program.ITEMS || row != grammar.RULE_INTERFACE_PART {
+        // `p.take(..)` for `P: pages.Provider`: the name leads to no declaration, but the bound of the
+        // receiver's type says which interface part it is; the call goes through what the type does for it.
+        let q = kinds.shape(&r.d, t);
+        let m = bound_part(r, q, n);
+        if m < program.ITEMS && types.item_row(&r.d, m) == grammar.RULE_INTERFACE_PART && types.signature(&r.d, m) != 0 {
+            let mut f = *now;
+            f.kind = A_FUNCTION;
+            f.item = m;
+            f.on = true;
+            if now.kind == A_VALUE { f.place = sheet.no_place(); }
+            return f;
+        }
+    }
     if i < program.ITEMS {
+        // A part of an interface through a value whose type only says the bound, such as `p.take(..)` for
+        // `P: pages.Provider`: what the name is noted as is no function type there, but the part is called the same way.
+        if row == grammar.RULE_INTERFACE_PART && types.signature(&r.d, i) != 0 && types.form(&r.d, infer.noted(r, k)) != types.FUNCTION {
+            let mut f = *now;
+            f.kind = A_FUNCTION;
+            f.item = i;
+            f.on = true;
+            if now.kind == A_VALUE { f.place = sheet.no_place(); }
+            return f;
+        }
         if types.form(&r.d, infer.noted(r, k)) == types.FUNCTION {
             let mut f = *now;
             if types.word(&r.d, kinds.shape(&r.d, t)) == words.N_DRIVER {

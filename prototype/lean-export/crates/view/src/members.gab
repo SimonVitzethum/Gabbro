@@ -10,7 +10,20 @@ fn no_bound() -> Bound { return Bound(face: program.ITEMS, node: 0, file: 0); }
 fn face_at(d: &Desk, k: usize, file: usize) -> usize {
     let mut owner = program.head(d.p, file, k) as usize;
     if owner < program.NAMES { owner = program.NAMES + types.core(d, owner as u32); }
-    if owner < program.NAMES || owner - program.NAMES >= program.ITEMS { return program.ITEMS; }
+    if owner < program.NAMES || owner - program.NAMES >= program.ITEMS {
+        // `pages.Provider`: `head` finds the type `pages` of the core before the module of that name,
+        // so a path of two names is also looked up in the modules of the language.
+        let mut at = k;
+        if types.row(d, at) == grammar.RULE_NAME_TYPE { at = k + 3; }
+        if types.row(d, at) == grammar.RULE_PATH {
+            let pend = types.end(d, at);
+            if pend > at + 6 {
+                let i = types.of_module(d, types.name(d, at + 3), types.name(d, pend - 3));
+                if i < program.ITEMS && types.item_row(d, i) == grammar.RULE_INTERFACE_ITEM { return i; }
+            }
+        }
+        return program.ITEMS;
+    }
     let i = owner - program.NAMES;
     if types.item_row(d, i) != grammar.RULE_INTERFACE_ITEM { return program.ITEMS; }
     return i;

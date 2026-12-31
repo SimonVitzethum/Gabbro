@@ -233,7 +233,12 @@ fn head_deeper(p: &Program, f: usize, k: usize) -> u32 {
     if walk.row(&p.part, at) != grammar.RULE_PATH { return 0; }
     // `module.Name`
     let m = scope.meaning(p, f, collect.leaf_name(p, at + 3));
-    let file = scope.as_file(m);
+    let mut file = scope.as_file(m);
+    if file >= tables.FILES {
+        // The name also stands for a type of the core (`pages`), which `meaning` finds first:
+        // the module of the language is looked up in the modules themselves.
+        file = scope.as_file(tables.find(&p.modules, words.N_GABBRO, collect.leaf_name(p, at + 3)));
+    }
     if file >= tables.FILES { return 0; }
     let d = scope.as_item(scope.inside(p, file, collect.leaf_name(p, walk.last(&p.part, at))));
     if d >= tables.ITEMS { return 0; }
