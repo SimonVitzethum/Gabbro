@@ -387,8 +387,10 @@ pub const PLACES_OF: u32 = 293;
 pub const S_GRID: u32 = 294;
 /// What `receive` gives in a state of a protocol: the protocol, the state in `v`, the side.
 pub const RECEIVED_TYPE: u32 = 295;
+/// The level of one function of a group, under its own name.
+pub const LEVEL_OWN: u32 = 296;
 
-pub const TEXTS: [296]&[]u8 = [
+pub const TEXTS: [297]&[]u8 = [
     "$_",
     "$;",
     "$.",
@@ -684,5 +686,6 @@ pub const TEXTS: [296]&[]u8 = [
     "$[ T := $1, does := $2, «name» := Gab'.letters \"$v\", get := fun s' => s'.«$v», put := fun s' v' => $[ s' with «$v» := v' $] $]",
     "((_root_.List.range ($2).toNat).map fun i' => $[ T := $1, does := $3, «name» := Gab'.letters (_root_.ToString.toString i'), get := fun s' => s'.getD i' _root_.Inhabited.default, put := fun s' v' => s'.set i' v' $])",
     "(Gab'.Scalar.lanes $1 ($2 * $3))",
-    "$1.«received'$v».$2"
+    "$1.«received'$v».$2",
+    "def $1.«level'» : _root_.Nat → $2.«group'»$>\n| 0 => $[$>\n$3$<\n$]\n| n' + 1 =>$>\nlet self' := $1.«level'» n'\n$[$>\n$4$<\n$]$<$<\n\n"
 ];

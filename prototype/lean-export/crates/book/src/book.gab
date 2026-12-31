@@ -550,8 +550,9 @@ fn print(b: &Book, p: &Program, i: usize, o: &Words, sheet: &mut []u8, used: usi
     return page.lean(&l, &o.word[0 ..< o.used], sheet, used)?;
 }
 
-/// Functions that need each other: `group'` is what they are, each becomes a step that is given all of them, `level' n` are
-/// all of them where calls go `n` deep at most, and each function is itself at a level that is deep enough.
+/// Functions that need each other: `group'` is what they are (under the first of them), each becomes a step' that is given all
+/// of them, each has a level' of its own under its own name where calls go `n` deep at most, and each function is itself
+/// at a level of its own that is deep enough.
 fn group(b: &Book, p: &Program, o: &mut Words, at: usize, stop: usize, sheet: &mut []u8, used: usize) -> usize else tree.Trouble
     requires at < stop && stop <= ITEMS && used <= sheet.len
     ensures result <= sheet.len
@@ -591,39 +592,47 @@ fn group(b: &Book, p: &Program, o: &mut Words, at: usize, stop: usize, sheet: &m
         tree.close(o, node, rows.STEP, 0)?;
         u = print(b, p, i, o, sheet, u)?;
     }
-    o.used = 0;
-    let level = tree.open(o)?;
-    tree.leaf(o, rows.ITEM, first as u32)?;
-    // At level 0 nothing is known of what they give.
-    let nothing = tree.open(o)?;
-    for m in at ..< stop {
-        let j = b.of[m].order as usize;
-        if j >= ITEMS { fail .malformed; }
-        let q = parts(b, j)?;
-        if q.params > q.end || q.end > b.word.len { fail .malformed; }
-        let zero = tree.open(o)?;
-        let end = tree.after(&b.word, q.params, q.end)?;
-        let mut k = q.params + 3;
-        while k < end && k < b.word.len
-            decreases end - k
-        {
-            let next = tree.after(&b.word, k, end)?;
-            if next <= k { fail .malformed; }
-            if !is_found(b.word[k]) { tree.leaf(o, rows.ANY, 0)?; }
-            k = next;
+    // Each function has the level under its own name; the group they share stands behind it.
+    for n in at ..< stop
+        invariant u <= sheet.len
+    {
+        let i = b.of[n].order as usize;
+        if i >= ITEMS { fail .malformed; }
+        o.used = 0;
+        let level = tree.open(o)?;
+        tree.leaf(o, rows.ITEM, i as u32)?;
+        tree.leaf(o, rows.ITEM, first as u32)?;
+        // At level 0 nothing is known of what they give.
+        let nothing = tree.open(o)?;
+        for m in at ..< stop {
+            let j = b.of[m].order as usize;
+            if j >= ITEMS { fail .malformed; }
+            let q = parts(b, j)?;
+            if q.params > q.end || q.end > b.word.len { fail .malformed; }
+            let zero = tree.open(o)?;
+            let end = tree.after(&b.word, q.params, q.end)?;
+            let mut k = q.params + 3;
+            while k < end && k < b.word.len
+                decreases end - k
+            {
+                let next = tree.after(&b.word, k, end)?;
+                if next <= k { fail .malformed; }
+                if !is_found(b.word[k]) { tree.leaf(o, rows.ANY, 0)?; }
+                k = next;
+            }
+            tree.close(o, zero, rows.PART_FIRST, (m - at) as u32)?;
         }
-        tree.close(o, zero, rows.PART_FIRST, (m - at) as u32)?;
+        tree.close(o, nothing, rows.LINES, 0)?;
+        let steps = tree.open(o)?;
+        for m in at ..< stop {
+            let step = tree.open(o)?;
+            tree.leaf(o, rows.ITEM, b.of[m].order)?;
+            tree.close(o, step, rows.PART_SECOND, (m - at) as u32)?;
+        }
+        tree.close(o, steps, rows.LINES, 0)?;
+        tree.close(o, level, rows.LEVEL_OWN, 0)?;
+        u = print(b, p, i, o, sheet, u)?;
     }
-    tree.close(o, nothing, rows.LINES, 0)?;
-    let steps = tree.open(o)?;
-    for m in at ..< stop {
-        let step = tree.open(o)?;
-        tree.leaf(o, rows.ITEM, b.of[m].order)?;
-        tree.close(o, step, rows.PART_SECOND, (m - at) as u32)?;
-    }
-    tree.close(o, steps, rows.LINES, 0)?;
-    tree.close(o, level, rows.LEVEL, 0)?;
-    u = print(b, p, first, o, sheet, u)?;
     for n in at ..< stop
         invariant u <= sheet.len
     {
@@ -634,7 +643,7 @@ fn group(b: &Book, p: &Program, o: &mut Words, at: usize, stop: usize, sheet: &m
         let node = tree.open(o)?;
         tree.leaf(o, rows.ITEM, i as u32)?;
         copied(b, q.params, q.lines, 0, 0, o)?;
-        tree.leaf(o, rows.ITEM, first as u32)?;
+        tree.leaf(o, rows.ITEM, i as u32)?;
         let many = stop - at;
         if many > 1 { tree.leaf(o, rows.CODE, many as u32)?; }
         if q.depth < q.end { copied(b, q.depth, q.end, 0, 0, o)?; } else { tree.leaf(o, rows.VAR, b.of[i].falls)?; }
