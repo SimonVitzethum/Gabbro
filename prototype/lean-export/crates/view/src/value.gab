@@ -1460,10 +1460,16 @@ fn function(r: &mut Room, v: &mut Sheet, k: usize, e: usize, now: &Now, alone: b
         return a_value(from);
     }
     // `memory.allocate_slice` and `memory.allocate_view` fill theirs with the zero of their element, which the caller
-    // passes: a default of Lean is not that zero where the element has places in an array.
+    // passes: a default of Lean is not that zero where the element has places in an array. The element type is the
+    // first parameter of the function itself; the given arguments stand behind `Self` and behind the parameters of
+    // the type the function belongs to (the device of a `queue.allocate_*`).
     let mut zero: u32 = 0;
     if types.is_native(&r.d, i) && (types.item_name(&r.d, i) == words.N_ALLOCATE_SLICE || types.item_name(&r.d, i) == words.N_ALLOCATE_VIEW) {
-        zero = types.part(&r.d, infer.given_at(r, k), 1);
+        let all = types.parameters(&r.d, i)?;
+        let own_params = types.own_parameters(&r.d, types.item_node(&r.d, i))?;
+        let mut at: u32 = 1;
+        if all.len > own_params.len { at = (all.len - own_params.len + 1) as u32; }
+        zero = types.part(&r.d, infer.given_at(r, k), at);
     }
     let of_face = types.item_row(&r.d, i) == grammar.RULE_INTERFACE_PART;
     if !of_face && types.item_row(&r.d, i) != grammar.RULE_FN_ITEM { fail .open(23); }

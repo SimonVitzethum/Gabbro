@@ -26,6 +26,12 @@ structure Prog.«gabbro.memory».«item» (T : Type) where
   count : Int
   deriving Inhabited, DecidableEq
 
+/-- Pages side by side: their bytes, and the number of the first page. -/
+structure Prog.«gabbro.core».«pages» where
+  bytes : List Int
+  number : Int
+  deriving Inhabited, DecidableEq
+
 -- Functions
 namespace Gab'
 
@@ -165,6 +171,24 @@ def Prog.«gabbro.memory».«allocate_slice» (T : Type) (count : Int) (zero : T
 def Prog.«gabbro.memory».«allocate_empty» (T : Type) (count : Int) : Gab'.Act (Except Prog.«gabbro.core».«OutOfMemory» (List (Prog.«gabbro.core».«optional» T))) := Gab'.A.bind (Gab'.room count) fun there => .give (if there then .ok (List.replicate count.toNat .none) else .error {})
 def Prog.«gabbro.memory».«allocate_unwritten» (T : Type) (count : Int) : Gab'.Act (Except Prog.«gabbro.core».«OutOfMemory» (Prog.«gabbro.core».«unwritten» T)) := Gab'.A.bind (Gab'.room count) fun there => .give (if there then .ok { items := [], room := count } else .error {})
 def Prog.«gabbro.memory».«allocate_view» (T : Type) (R : Int) (extents : List Int) (zero : T) : Gab'.Act (Except Prog.«gabbro.core».«OutOfMemory» (Prog.«gabbro.core».«view» T R)) := Gab'.A.bind (Gab'.room (extents.foldl (· * ·) 1)) fun there => .give (if there then .ok { items := List.replicate (extents.foldl (· * ·) 1).toNat zero, extents } else .error {})
+def Prog.«gabbro.accelerator».«queue.allocate_slice» (T : Type) (self : Prog.«gabbro.accelerator».«queue») (count : Int) (zero : T) : Gab'.Act (Except Prog.«gabbro.core».«OutOfMemory» (List T)) := Gab'.A.bind (Gab'.room count) fun there => .give (if there then .ok (List.replicate count.toNat zero) else .error {})
+def Prog.«gabbro.accelerator».«queue.allocate_view» (T : Type) (R : Int) (self : Prog.«gabbro.accelerator».«queue») (extents : List Int) (zero : T) : Gab'.Act (Except Prog.«gabbro.core».«OutOfMemory» (Prog.«gabbro.core».«view» T R)) := Gab'.A.bind (Gab'.room (extents.foldl (· * ·) 1)) fun there => .give (if there then .ok { items := List.replicate (extents.foldl (· * ·) 1).toNat zero, extents } else .error {})
+def Prog.«gabbro.pages».«size» (_ : Unit) : Int := 4096
+def Prog.«gabbro.pages».«needed» (bytes : Int) : Int := (bytes + 4095) / 4096
+def Prog.«gabbro.pages».«allocate» (count : Int) : Gab'.Act (Except Prog.«gabbro.core».«OutOfMemory» Prog.«gabbro.core».«pages») := Gab'.A.bind (Gab'.room count) fun there => .give (if there then .ok { bytes := List.replicate (count * 4096).toNat 0, number := 0 } else .error {})
+def Prog.«gabbro.pages».«allocate_unwritten» (count : Int) : Gab'.Act (Except Prog.«gabbro.core».«OutOfMemory» (Prog.«gabbro.core».«unwritten» Prog.«gabbro.core».«pages»)) := Gab'.A.bind (Gab'.room count) fun there => .give (if there then .ok { items := [], room := count } else .error {})
+def Prog.«gabbro.pages».«allocate_slice» (T : Type) (count : Int) (zero : T) : Gab'.Act (Except Prog.«gabbro.core».«OutOfMemory» (List T)) := Gab'.A.bind (Gab'.room count) fun there => .give (if there then .ok (List.replicate count.toNat zero) else .error {})
+def Prog.«gabbro.pages».«allocate_at» (count : Int) (_where : Prog.«gabbro.pages».«Placement») : Gab'.Act (Except Prog.«gabbro.core».«OutOfMemory» Prog.«gabbro.core».«pages») := Gab'.A.bind (Gab'.room count) fun there => .give (if there then .ok { bytes := List.replicate (count * 4096).toNat 0, number := 0 } else .error {})
+def Prog.«gabbro.pages».«join» (a b : Prog.«gabbro.core».«pages») : Except (Prog.«gabbro.core».«Apart» Prog.«gabbro.core».«pages») Prog.«gabbro.core».«pages» := if b.number == a.number + (a.bytes.length : Int) / 4096 then .ok { bytes := a.bytes ++ b.bytes, number := a.number } else .error { «left» := a, «right» := b }
+def Prog.«gabbro.pages».«pages.count» (self : Prog.«gabbro.core».«pages») : Int := (self.bytes.length : Int) / 4096
+def Prog.«gabbro.pages».«unwritten.count» (T : Type) [Inhabited T] [DecidableEq T] (self : Prog.«gabbro.core».«unwritten» T) : Int := self.room
+def Prog.«gabbro.pages».«pages.number» (self : Prog.«gabbro.core».«pages») : Int := self.number
+def Prog.«gabbro.pages».«pages.len» (self : Prog.«gabbro.core».«pages») : Int := (self.bytes.length : Int)
+def Prog.«gabbro.pages».«pages.bytes» (self : Prog.«gabbro.core».«pages») : ((List Int × (List Int → Prog.«gabbro.core».«pages»)) × Prog.«gabbro.core».«pages») := ((self.bytes, fun bs => { self with bytes := bs }), self)
+def Prog.«gabbro.pages».«pages.write» (self : Prog.«gabbro.core».«pages») (offset : Int) (bytes : List Int) : Unit × Prog.«gabbro.core».«pages» := ((), { self with bytes := Gab'.setRange self.bytes offset bytes })
+def Prog.«gabbro.pages».«pages.split» (self : Prog.«gabbro.core».«pages») (count : Int) : Prog.«gabbro.core».«pages» × Prog.«gabbro.core».«pages» := ({ self with bytes := self.bytes.take (count * 4096).toNat }, { bytes := self.bytes.drop (count * 4096).toNat, number := self.number + count })
+def Prog.«gabbro.pages».«common.len» (T : Type) [Inhabited T] [DecidableEq T] (self : Prog.«gabbro.core».«pages») : Int := (self.bytes.length : Int)
+def Prog.«gabbro.pages».«common.read» (T : Type) [Inhabited T] [DecidableEq T] (self : Prog.«gabbro.core».«pages») (offset : Int) (target : List Int) : Unit × List Int := ((), (self.bytes.drop offset.toNat).take target.length)
 @[reducible] def Prog.«gabbro.core».«view».«set'extents» {T : Type} {R : Int} (r : Prog.«gabbro.core».«view» T R) (v : List Int) : Prog.«gabbro.core».«view» T R := { r with extents := v }
 def Prog.«gabbro.core».«view».«in'» {T : Type} [Inhabited T] {R : Int} (v : Prog.«gabbro.core».«view» T R) (i : List Int) : T := v.items[Gab'.placed v.extents i]!
 def Prog.«gabbro.core».«view».«set'in» {T : Type} [Inhabited T] {R : Int} (v : Prog.«gabbro.core».«view» T R) (i : List Int) (x : T) : Prog.«gabbro.core».«view» T R := { v with items := Gab'.set v.items (Gab'.placed v.extents i) x }
