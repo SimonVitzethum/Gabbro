@@ -123,6 +123,75 @@ theorem line_wrote (indent : Int) (p : List Int) (u : Int) (h0 : 0 ≤ u) (h : u
         intro u' hu'; cases hu'
         exact ⟨l, a, b, _, rfl, e⟩
 
+theorem digits_wrote (m : Nat) : ∀ (n d : Int) (p : List Int) (u : Int), 0 ≤ d → 0 ≤ u → u ≤ p.len →
+    Wrote p u (fun s => Spec.decimal d.toNat n = some s)
+      ((Prog.«.scratch-syntax/lean-export/crates/print.print».«decimal».«level'» m).f'0 n d p u) := by
+  induction m with
+  | zero =>
+    intro n d p u _ _ _ u' h; cases h
+  | succ m ih =>
+    intro n d p u hd h0 h
+    have e : (Prog.«.scratch-syntax/lean-export/crates/print.print».«decimal».«level'» (m + 1)).f'0 =
+        Prog.«.scratch-syntax/lean-export/crates/print.print».«decimal».«step'»
+          (Prog.«.scratch-syntax/lean-export/crates/print.print».«decimal».«level'» m) := rfl
+    rw [e]
+    unfold Prog.«.scratch-syntax/lean-export/crates/print.print».«decimal».«step'»
+    refine Gab'.body_of ?_
+    simp only [Gab'.wp_next]
+    by_cases hd0 : d = 0
+    · rw [ite_eq_left hd0]
+      simp only [Gab'.wp_ret]
+      intro u' hu'; cases hu'
+    · rw [ite_eq_right hd0]
+      simp only [Gab'.wp_go]
+      by_cases hn : n ≥ 10
+      · rw [ite_eq_left hn]
+        cases hself : (Prog.«.scratch-syntax/lean-export/crates/print.print».«decimal».«level'» m).f'0 (n / 10) (d - 1) p u with
+        | mk r q =>
+          cases r with
+          | error e => simp only [hself, Gab'.wp_ret]; intro u' hu'; cases hu'
+          | ok v =>
+            have hw := ih (n / 10) (d - 1) p u (by omega) h0 h v (by simp [hself])
+            rw [hself] at hw; dsimp only at hw
+            obtain ⟨l, a, b, s, hs, e⟩ := hw
+            simp only [Gab'.wp_go, Gab'.wp_next]
+            simp only [hself, Gab'.wp_go]
+            cases hput : Prog.«.scratch-syntax/lean-export/crates/print.print».«put» (48 + n % 10) q v with
+            | mk r q' =>
+              cases r with
+              | error e => intro u' hu'; cases hu'
+              | ok v' =>
+                have hw2 := put_wrote (48 + n % 10) q v a (by omega) v' (by simp [hput])
+                rw [hput] at hw2; dsimp only at hw2
+                obtain ⟨l2, a2, b2, _, rfl, e2⟩ := hw2
+                simp only [Gab'.wp_go, Gab'.wp_ret]
+                intro u' hu'; cases hu'
+                refine ⟨l2.trans l, a2, by omega, s ++ [48 + n % 10], ?_, by rw [e2, e, List.append_assoc]⟩
+                rw [show d.toNat = (d - 1).toNat + 1 by omega]
+                unfold Spec.decimal
+                rw [ite_eq_right (by omega), hs]; rfl
+      · rw [ite_eq_right hn]
+        simp only [Gab'.wp_go]
+        cases hput : Prog.«.scratch-syntax/lean-export/crates/print.print».«put» (48 + n % 10) p u with
+        | mk r q =>
+          cases r with
+          | error e => intro u' hu'; cases hu'
+          | ok v =>
+            have hw := put_wrote (48 + n % 10) p u h0 h v (by simp [hput])
+            rw [hput] at hw; dsimp only at hw
+            obtain ⟨l, a, b, _, rfl, e⟩ := hw
+            simp only [Gab'.wp_go, Gab'.wp_ret]
+            intro u' hu'; cases hu'
+            refine ⟨l, a, by omega, [48 + n % 10], ?_, e⟩
+            rw [show d.toNat = (d - 1).toNat + 1 by omega]
+            unfold Spec.decimal
+            rw [ite_eq_left (by omega)]
+
+theorem decimal_wrote (n d : Int) (p : List Int) (u : Int) (hd : 0 ≤ d) (h0 : 0 ≤ u) (h : u ≤ p.len) :
+    Wrote p u (fun s => Spec.decimal d.toNat n = some s)
+      (Prog.«.scratch-syntax/lean-export/crates/print.print».«decimal» n d p u) :=
+  digits_wrote _ n d p u hd h0 h
+
 theorem all_wrote (s p : List Int) (u : Int) (h0 : 0 ≤ u) (h : u ≤ p.len) :
     Wrote p u (· = s) (Prog.«.scratch-syntax/lean-export/crates/print.print».«all» s p u) := by
   unfold Prog.«.scratch-syntax/lean-export/crates/print.print».«all»
@@ -136,16 +205,176 @@ theorem all_wrote (s p : List Int) (u : Int) (h0 : 0 ≤ u) (h : u ≤ p.len) :
     simp only [Gab'.wp_next]
     cases hput : Prog.«.scratch-syntax/lean-export/crates/print.print».«put» s[i]! q v with
     | mk r q' =>
-      cases r with
-      | error e => intro u' hu'; cases hu'
-      | ok v' =>
-        have hw := put_wrote s[i]! q v a (by omega) v' (by simp [hput])
-        rw [hput] at hw; dsimp only at hw
-        obtain ⟨l', a', b', _, rfl, e'⟩ := hw
-        simp only [Gab'.wp_go]
-        refine ⟨by omega, by omega, l'.trans l, a', by omega, ?_⟩
-        rw [e', e, slice_succ s (Int.le_refl 0) hi hi', List.append_assoc]
+    cases r with
+    | error e => intro u' hu'; cases hu'
+    | ok v' =>
+      have hw := put_wrote s[i]! q v a (by omega) v' (by simp [hput])
+      rw [hput] at hw; dsimp only at hw
+      obtain ⟨l', a', b', _, rfl, e'⟩ := hw
+      simp only [Gab'.wp_go]
+      refine ⟨by omega, by omega, l'.trans l, a', by omega, ?_⟩
+      rw [e', e, slice_succ s (Int.le_refl 0) hi hi', List.append_assoc]
   · rintro ⟨q, v⟩ ⟨_, _, l, a, b, e⟩
     rw [show max 0 s.len = s.len by have := len_nonneg s; omega, slice_all] at e
     intro u' hu'; cases hu'
     exact ⟨l, a, b, _, rfl, e⟩
+
+/-- `names N` as the `Spec.Names` of the description. -/
+def names (N : Prog.«.scratch-syntax/lean-export/crates/print.print».«Names») : Spec.Names :=
+  ⟨N.«start», N.«stop», N.«bytes»⟩
+
+theorem name_wrote (N : Prog.«.scratch-syntax/lean-export/crates/print.print».«Names») (k : Int) (b : Bool)
+    (p : List Int) (u : Int) (hN : ∀ i : Int, 0 ≤ N.«start»[i]!) (h0 : 0 ≤ u) (h : u ≤ p.len) :
+    Wrote p u (fun s => ∃ t, (names N).name k = some t ∧ s = if b then parted t else t)
+      (Prog.«.scratch-syntax/lean-export/crates/print.print».«name» N k b p u) := by
+  unfold Prog.«.scratch-syntax/lean-export/crates/print.print».«name»
+  refine Gab'.body_of ?_
+  simp only [Gab'.wp_next]
+  by_cases h1 : k ≥ N.«start».len ∨ k ≥ N.«stop».len
+  · rw [ite_eq_left h1]; simp only [Gab'.wp_ret]; intro u' hu'; cases hu'
+  · rw [ite_eq_right h1]; simp only [Gab'.wp_go]
+    by_cases h2 : N.«stop»[k]! > N.«bytes».len
+    · rw [ite_eq_left h2]; simp only [Gab'.wp_ret]; intro u' hu'; cases hu'
+    · rw [ite_eq_right h2]; simp only [Gab'.wp_go, Gab'.wp_next, Gab'.wp_ret]
+      have ht : (names N).name k = some N.«bytes»[(N.«start»[k]!, N.«stop»[k]!)]! :=
+        ite_eq_left ⟨by show k < N.«start».len; omega, by show k < N.«stop».len; omega, by show N.«stop»[k]! ≤ N.«bytes».len; omega⟩
+      have hf := hN k
+      generalize N.«start»[k]! = a at *
+      generalize N.«stop»[k]! = z at *
+      refine Gab'.eachFlow_wp (fun i (st : List Int × Int) => a ≤ i ∧
+          Page p u (if b then parted N.«bytes»[(a, i)]! else N.«bytes»[(a, i)]!) st.2 st.1)
+        ⟨Int.le_refl a, by rw [slice_empty _ (Int.le_refl a)]; cases b <;> exact Page.start h0 h⟩ ?_ ?_
+      · rintro i ⟨q, v⟩ hi hi' ⟨_, st⟩
+        obtain ⟨stlen, st0, stle, ste⟩ := st
+        dsimp only at stlen st0 stle ste
+        have hz : z ≤ N.«bytes».len := by omega
+        have hs := slice_succ N.«bytes» hf hi (by omega : i < N.«bytes».len)
+        simp only [Gab'.wp_next]
+        by_cases hc : b = true ∧ N.«bytes»[i]! = 46
+        · rw [ite_eq_left hc]
+          cases hall : Prog.«.scratch-syntax/lean-export/crates/print.print».«all» [194, 187, 46, 194, 171] q v with
+          | mk r q' =>
+            cases r with
+            | error e => simp only [hall, Gab'.wp_ret]; intro u' hu'; cases hu'
+            | ok v' =>
+              have hw := all_wrote [194, 187, 46, 194, 171] q v st0 (by omega) v' (by simp [hall])
+              rw [hall] at hw; dsimp only at hw
+              obtain ⟨l', a', b', _, rfl, e'⟩ := hw
+              simp only [hall, Gab'.wp_go]
+              refine ⟨by omega, l'.trans stlen, a', by omega, ?_⟩
+              rw [ite_eq_left hc.1] at ste ⊢
+              rw [e', ste, hs]
+              simp only [parted, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, hc.2, ite_true,
+                List.append_assoc, List.append_nil]
+        · rw [ite_eq_right hc]
+          cases hput : Prog.«.scratch-syntax/lean-export/crates/print.print».«put» N.«bytes»[i]! q v with
+          | mk r q' =>
+            cases r with
+            | error e => simp only [hput, Gab'.wp_ret]; intro u' hu'; cases hu'
+            | ok v' =>
+              have hw := put_wrote N.«bytes»[i]! q v st0 (by omega) v' (by simp [hput])
+              rw [hput] at hw; dsimp only at hw
+              obtain ⟨l', a', b', _, rfl, e'⟩ := hw
+              simp only [hput, Gab'.wp_go]
+              refine ⟨by omega, l'.trans stlen, a', by omega, ?_⟩
+              have hc' := hc
+              rw [e', ste, hs]
+              cases b with
+              | false => rw [ite_eq_right (show ¬((false : Bool) = true) by decide), ite_eq_right (show ¬((false : Bool) = true) by decide), List.append_assoc]
+              | true =>
+                have h46 : N.«bytes»[i]! ≠ 46 := fun h46 => hc' ⟨rfl, h46⟩
+                simp only [ite_true, parted, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, h46,
+                  ite_false, List.append_nil, List.append_assoc]
+      · rintro ⟨q, v⟩ ⟨_, st⟩
+        obtain ⟨stlen, st0, stle, ste⟩ := st
+        dsimp only at stlen st0 stle ste
+        have hmax : N.«bytes»[(a, max a z)]! = N.«bytes»[(a, z)]! := by
+          by_cases haz : a ≤ z
+          · rw [show max a z = z by omega]
+          · rw [show max a z = a by omega, slice_empty _ (show z ≤ a by omega), slice_empty _ (Int.le_refl a)]
+        rw [hmax] at ste
+        intro u' hu'; cases hu'
+        exact ⟨stlen, st0, stle, _, ⟨_, ht, rfl⟩, ste⟩
+
+theorem gap_wrote (c indent : Int) (p : List Int) (u : Int) (h0 : 0 ≤ u) (h : u ≤ p.len) :
+    Wrote p u (· = between c indent)
+      (Prog.«.scratch-syntax/lean-export/crates/print.print».«gap» c indent p u) := by
+  unfold Prog.«.scratch-syntax/lean-export/crates/print.print».«gap»
+  refine Gab'.body_of ?_
+  simp only [Gab'.wp_next, Gab'.wp_ite, Gab'.wp_go]
+  refine ⟨fun hc => ?_, fun hn59 => ⟨fun hc95 => ?_, fun hn95 => ⟨fun hc46 => ?_, fun _ => ?_⟩⟩⟩
+  · cases hline : Prog.«.scratch-syntax/lean-export/crates/print.print».«line» indent p u with
+    | mk r q =>
+      cases r with
+      | error e => simp only [hline, Gab'.wp_ret]; intro u' hu'; cases hu'
+      | ok v =>
+        have hw := line_wrote indent p u h0 h v (by simp [hline])
+        rw [hline] at hw; dsimp only at hw
+        obtain ⟨l, a, b2, s, hs, e⟩ := hw
+        have hb : between c indent = newline indent := by
+          unfold Spec.between; rw [ite_eq_left hc]
+        simp only [Gab'.wp_ret]
+        intro u' hu'; cases hu'
+        exact ⟨l, a, b2, s, by rw [hb]; exact hs, e⟩
+  · cases hput : Prog.«.scratch-syntax/lean-export/crates/print.print».«put» 32 p u with
+    | mk r q =>
+      cases r with
+      | error e => simp only [hput, Gab'.wp_ret]; intro u' hu'; cases hu'
+      | ok v =>
+        have hw := put_wrote 32 p u h0 h v (by simp [hput])
+        rw [hput] at hw; dsimp only at hw
+        obtain ⟨l, a, b2, _, rfl, e⟩ := hw
+        have hb : between c indent = [32] := by
+          unfold Spec.between; rw [ite_eq_right hn59, ite_eq_left hc95]
+        simp only [Gab'.wp_ret]
+        intro u' hu'; cases hu'
+        exact ⟨l, a, b2, _, by rw [hb], e⟩
+  · have hb : between c indent = ([] : List Int) := by
+      unfold Spec.between; rw [ite_eq_right hn59, ite_eq_right hn95, ite_eq_left hc46]
+    intro u' hu'; cases hu'
+    exact ⟨rfl, h0, h, _, by rw [hb], (List.append_nil _).symm⟩
+  · refine ⟨fun hc120 => ?_, fun hc120' => ⟨fun hc97 => ?_, fun hc97' => ?_⟩⟩
+    · cases hall : Prog.«.scratch-syntax/lean-export/crates/print.print».«all» [32, 195, 151, 32] p u with
+      | mk r q =>
+        cases r with
+        | error e => simp only [hall, Gab'.wp_ret]; intro u' hu'; cases hu'
+        | ok v =>
+          have hw := all_wrote [32, 195, 151, 32] p u h0 h v (by simp [hall])
+          rw [hall] at hw; dsimp only at hw
+          obtain ⟨l, a, b2, _, rfl, e⟩ := hw
+          have hb : between c indent = [32, 195, 151, 32] := by
+            unfold Spec.between
+            rw [ite_eq_right hn59, ite_eq_right hn95, ite_eq_right (show ¬c = 46 by omega), ite_eq_left hc120]
+          simp only [Gab'.wp_ret]
+          intro u' hu'; cases hu'
+          exact ⟨l, a, b2, _, by rw [hb], e⟩
+    · cases hall : Prog.«.scratch-syntax/lean-export/crates/print.print».«all» [32, 226, 134, 146, 32] p u with
+      | mk r q =>
+        cases r with
+        | error e => simp only [hall, Gab'.wp_ret]; intro u' hu'; cases hu'
+        | ok v =>
+          have hw := all_wrote [32, 226, 134, 146, 32] p u h0 h v (by simp [hall])
+          rw [hall] at hw; dsimp only at hw
+          obtain ⟨l, a, b2, _, rfl, e⟩ := hw
+          have hb : between c indent = [32, 226, 134, 146, 32] := by
+            unfold Spec.between
+            rw [ite_eq_right hn59, ite_eq_right hn95, ite_eq_right (show ¬c = 46 by omega),
+              ite_eq_right hc120', ite_eq_left hc97]
+          simp only [Gab'.wp_ret]
+          intro u' hu'; cases hu'
+          exact ⟨l, a, b2, _, by rw [hb], e⟩
+    · cases hall : Prog.«.scratch-syntax/lean-export/crates/print.print».«all» [44, 32] p u with
+      | mk r q =>
+        cases r with
+        | error e => simp only [hall, Gab'.wp_ret]; intro u' hu'; cases hu'
+        | ok v =>
+          have hw := all_wrote [44, 32] p u h0 h v (by simp [hall])
+          rw [hall] at hw; dsimp only at hw
+          obtain ⟨l, a, b2, _, rfl, e⟩ := hw
+          have hb : between c indent = [44, 32] := by
+            unfold Spec.between
+            rw [ite_eq_right hn59, ite_eq_right hn95, ite_eq_right (show ¬c = 46 by omega),
+              ite_eq_right hc120', ite_eq_right hc97']
+          simp only [Gab'.wp_ret]
+          intro u' hu'; cases hu'
+          exact ⟨l, a, b2, _, by rw [hb], e⟩
