@@ -995,6 +995,8 @@ fn indexed(r: &mut Room, v: &mut Sheet, k: usize, e: usize, t: u32, now: &Now, d
     let q = kinds.shape(&r.d, t);
     if types.word(&r.d, q) == words.N_TILE {
         // `total[i, j]`: a tile is a list, row behind row, so the place in the list is `i * cols + j`.
+        // A range in a tile index (`total[0 ..< 2, 0]`) stands for nothing SYNTAX gives a tile: `t[i, j]` is one
+        // element (19.6) and ranges are parts of slices and views behind a borrow (6.7), so it is refused (28).
         let cols = types.part(&r.d, q, 2);
         let flat = v.x.used;
         let mut at = i;
@@ -1457,10 +1459,10 @@ fn function(r: &mut Room, v: &mut Sheet, k: usize, e: usize, now: &Now, alone: b
         faces.fields(&mut r.d, whole, of_fields, &mut v.x, types.DEEPEST)?;
         return a_value(from);
     }
-    // `memory.allocate_slice` fills its slice with the zero of its element, which the caller passes:
-    // a default of Lean is not that zero where the element has places in an array.
+    // `memory.allocate_slice` and `memory.allocate_view` fill theirs with the zero of their element, which the caller
+    // passes: a default of Lean is not that zero where the element has places in an array.
     let mut zero: u32 = 0;
-    if types.is_native(&r.d, i) && types.item_name(&r.d, i) == words.N_ALLOCATE_SLICE {
+    if types.is_native(&r.d, i) && (types.item_name(&r.d, i) == words.N_ALLOCATE_SLICE || types.item_name(&r.d, i) == words.N_ALLOCATE_VIEW) {
         zero = types.part(&r.d, infer.given_at(r, k), 1);
     }
     let of_face = types.item_row(&r.d, i) == grammar.RULE_INTERFACE_PART;
