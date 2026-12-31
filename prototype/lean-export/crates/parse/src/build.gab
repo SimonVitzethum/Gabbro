@@ -1,0 +1,11 @@
+// Writing a source tree while it is read. Where there is no room the reading stops as for anything else.
+
+use tree, tree.Words, read, read.Trouble;
+
+pub fn open(o: &mut Words) -> usize else Trouble { return tree.open(o) else fail .full; }
+
+pub fn close(o: &mut Words, node: usize, row: u32, value: u32) else Trouble {
+    tree.close(o, node, row, value) else fail .full;
+}
+
+pub fn leaf(o: &mut Words, row: u32, value: u32) else Trouble { tree.leaf(o, row, value) else fail .full; }

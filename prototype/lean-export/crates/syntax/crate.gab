@@ -1,0 +1,1 @@
+declare syntax: crate(library: "syntax");

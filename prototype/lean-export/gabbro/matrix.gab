@@ -1,0 +1,60 @@
+// `gabbro/matrix`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// 1, 2, 4, 8, 16, 32 or 64.
+pub fn rows[S: number, T: number, U: number]() -> usize ensures result > 0 && result <= 64;  // also: columns, inner
+pub fn load[R: usize, C: usize, T: number](part: &view[T, 2]) -> tile[T, R, C]
+    requires part.extents[0] == R && part.extents[1] == C
+    costs 16 * R * C;
+/// Elements that part does not have are fill.
+pub fn load_or[R: usize, C: usize, T: number](part: &view[T, 2], fill: T) -> tile[T, R, C]
+    costs 16 * R * C;
+/// From rows of small vectors, for elements of 4 bits.
+pub fn load_packed[R: usize, C: usize, P: usize, T: number](part: &view[vec[T, P], 2]) -> tile[T, R, C]
+    requires part.extents[0] == R && part.extents[1] * P == C
+    costs 16 * R * C;
+/// t[P * k + p, j] is part[k, j][p]: the order that units with sums of P products take as it lies. Who multiplies by
+/// one matrix often brings it into this order once.
+pub fn load_grouped[R: usize, C: usize, P: usize, T: number](part: &view[vec[T, P], 2]) -> tile[T, R, C]
+    requires part.extents[0] * P == R && part.extents[1] == C
+    costs 16 * R * C;
+/// Elements of t that part has no place for are left out.
+pub fn store[T: number, R: usize, C: usize](part: &mut view[T, 2], t: &tile[T, R, C])
+    costs 16 * R * C;
+pub fn transpose[T: number, R: usize, C: usize](t: &tile[T, R, C]) -> tile[T, C, R]
+    costs 16 * R * C;
+/// total[i, j] = fma(a[i, k] as S, b[k, j] as S, total[i, j]) for k from 0; S holds every T and U; integers wrap.
+pub fn multiply_add[S: number, T: number, U: number, R: usize, C: usize, K: usize](
+    a: &tile[T, R, K],
+    b: &tile[U, K, C],
+    total: &mut tile[S, R, C]
+)
+    costs 16 * R * C * K;
+/// The same sum in any order, where small values may count as zero.
+@error(products: 1) pub fn multiply_add_approx[S: number, T: number, U: number, R: usize, C: usize, K: usize](
+    a: &tile[T, R, K],
+    b: &tile[U, K, C],
+    total: &mut tile[S, R, C]
+)
+    costs 16 * R * C * K;
+/// (t[i, j] * scale[j] + 2^(shift[j] - 1)) >> shift[j], computed exactly, plus zero, saturated to S.
+pub fn requantize[S: integer, R: usize, C: usize](
+    t: &tile[i32, R, C],
+    scale: &[C]i32,
+    shift: &[C]u8,
+    zero: S
+) -> tile[S, R, C]
+    requires forall j in 0 ..< C: shift[j] > 0 && shift[j] < 63
+    costs 32 * R * C;
+
+@opaque(.plain) pub record tile[T: number, R: usize, C: usize];
+
+@opaque(.plain) pub record f6;
+
+@opaque(.plain) pub record f6_wide;
+
+@opaque(.plain) pub record f4;
+
+pub fn columns[S: number, T: number, U: number]() -> usize ensures result > 0 && result <= 64;
+
+pub fn inner[S: number, T: number, U: number]() -> usize ensures result > 0 && result <= 64;
+

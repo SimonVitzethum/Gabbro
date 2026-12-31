@@ -1,0 +1,30 @@
+// `gabbro/float`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub union Rounding { nearest; up; down; toward_zero; }
+
+pub fn add[T: floating](a: T, b: T, r: Rounding) -> T costs 1200;
+
+pub fn sub[T: floating](a: T, b: T, r: Rounding) -> T costs 1200;
+
+pub fn mul[T: floating](a: T, b: T, r: Rounding) -> T costs 1200;
+
+pub fn div[T: floating](a: T, b: T, r: Rounding) -> T costs 1200;
+
+pub fn sqrt[T: floating](a: T, r: Rounding) -> T costs 2000;
+
+pub fn fma[T: floating](a: T, b: T, c: T, r: Rounding) -> T costs 1200;
+
+pub fn round_to_int[T: floating](x: T, r: Rounding) -> T costs 20;
+
+pub fn round_to[S: number, T: wide[number]](x: T, r: Rounding) -> S costs 20;
+
+pub fn to_integer[I: integer, T: floating](x: T, r: Rounding) -> I else Overflow costs 20;
+
+pub fn is_nan[T: floating](x: T) -> bool;
+
+pub fn infinity[T: floating]() -> T costs 0;
+
+pub fn largest[T: floating]() -> T costs 0;
+
+pub fn smallest_normal[T: floating]() -> T costs 0;
+

@@ -1,0 +1,447 @@
+// Expressions. Gabbro and Lean bind signs in the same order, so an expression keeps its order: parts and signs in turn.
+
+use desk, desk.Desk, source, tree, tree.Words, read, desk.Reading, read.Trouble, build, names, types;
+
+const TWO: u32 = 256;
+const THREE: u32 = 65536;
+
+/// The row of a sign between two parts, or `EXPRESSION` where the token is none.
+fn sign(kind: u32) -> u32 {
+    if kind == '+' as u32 { return source.PLUS; }
+    if kind == '-' as u32 { return source.MINUS; }
+    if kind == '*' as u32 { return source.TIMES; }
+    if kind == '/' as u32 { return source.OVER; }
+    if kind == '%' as u32 { return source.REST; }
+    if kind == '<' as u32 + TWO * ('<' as u32) { return source.SHIFT_LEFT; }
+    if kind == '>' as u32 + TWO * ('>' as u32) { return source.SHIFT_RIGHT; }
+    if kind == '&' as u32 { return source.BITS_AND; }
+    if kind == '|' as u32 { return source.BITS_OR; }
+    if kind == '^' as u32 { return source.BITS_XOR; }
+    if kind == '=' as u32 + TWO * ('=' as u32) { return source.EQUAL; }
+    if kind == '!' as u32 + TWO * ('=' as u32) { return source.UNEQUAL; }
+    if kind == '<' as u32 { return source.LESS; }
+    if kind == '>' as u32 { return source.GREATER; }
+    if kind == '<' as u32 + TWO * ('=' as u32) { return source.AT_MOST; }
+    if kind == '>' as u32 + TWO * ('=' as u32) { return source.AT_LEAST; }
+    if kind == '&' as u32 + TWO * ('&' as u32) { return source.AND; }
+    if kind == '|' as u32 + TWO * ('|' as u32) { return source.OR; }
+    return source.EXPRESSION;
+}
+
+/// The kind of signs that may stand beside each other without brackets: 1 for numbers, and one for each sign for bits.
+fn family(row: u32) -> u32 {
+    if row >= source.SHIFT_LEFT && row <= source.BITS_XOR { return row; }
+    return 1;
+}
+
+/// An expression up to the first token that does not belong to it.
+pub fn expression(d: &Desk, r: &mut Reading, o: &mut Words, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let node = build.open(o)?;
+    part(d, r, o, deep - 1)?;
+    let mut before: u32 = 0;
+    let mut signs: usize = 0;
+    while true
+        invariant signs <= desk.TOKENS
+        decreases desk.TOKENS - signs
+    {
+        if signs >= desk.TOKENS { fail .full; }
+        signs += 1;
+        let kind = read.peek(d.t, r, 0);
+        if kind == desk.AS {
+            // The checker has decided that the value stays the same.
+            let _ = read.step(d.t, r)?;
+            pass_type(d, r)?;
+            continue;
+        }
+        let row = sign(kind);
+        if row == source.EXPRESSION { break; }
+        // Signs for bits have no order with others; between two claims a new row of signs starts.
+        if row >= source.EQUAL {
+            before = 0;
+        } else {
+            if before != 0 && before != family(row) { fail .unsupported; }
+            before = family(row);
+        }
+        let _ = read.step(d.t, r)?;
+        build.leaf(o, row, 0)?;
+        part(d, r, o, deep - 1)?;
+    }
+    build.close(o, node, source.EXPRESSION, 0)?;
+}
+
+/// Past a whole number type.
+fn pass_type(d: &Desk, r: &mut Reading) else Trouble {
+    if !types.is_whole_number(d, r.at) { fail .unsupported; }
+    let _ = read.step(d.t, r)?;
+}
+
+/// One part of an expression.
+fn part(d: &Desk, r: &mut Reading, o: &mut Words, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let kind = read.peek(d.t, r, 0);
+    let k = r.at;
+    if kind == '!' as u32 {
+        let _ = read.step(d.t, r)?;
+        let node = build.open(o)?;
+        part(d, r, o, deep - 1)?;
+        build.close(o, node, source.NOT, 0)?;
+        return;
+    }
+    if kind == '&' as u32 || kind == '*' as u32 {
+        // A borrow for reading is the value; one for writing stands only where a call takes it.
+        let _ = read.step(d.t, r)?;
+        if read.is_lent(d.t, r, r.at as u32) { place(d, r, o, deep - 1)?; } else { part(d, r, o, deep - 1)?; }
+        return;
+    }
+    if kind == desk.NUMBER {
+        if !is_plain_number(d, k) { fail .unsupported; }
+        let _ = read.step(d.t, r)?;
+        build.leaf(o, source.NUMBER, k as u32)?;
+        return;
+    }
+    if kind == desk.LETTER || kind == desk.STRING {
+        text(d, r, o)?;
+        return;
+    }
+    if kind == '(' as u32 {
+        let _ = read.step(d.t, r)?;
+        let node = build.open(o)?;
+        expression(d, r, o, deep - 1)?;
+        let _ = read.take(d.t, r, ')' as u32)?;
+        build.close(o, node, source.GROUP, 0)?;
+        return;
+    }
+    if kind == '[' as u32 {
+        array(d, r, o, deep - 1)?;
+        return;
+    }
+    if kind == '.' as u32 {
+        let _ = read.step(d.t, r)?;
+        let name = read.take(d.t, r, desk.NAME)?;
+        let node = build.open(o)?;
+        let values = read.may(d.t, r, '(' as u32)?;
+        if values { list(d, r, o, ')' as u32, deep - 1)?; }
+        build.close(o, node, source.CASE, name)?;
+        return;
+    }
+    if desk.reads(d.t, k, "true") {
+        let _ = read.step(d.t, r)?;
+        build.leaf(o, source.TRUE, 0)?;
+        return;
+    }
+    if desk.reads(d.t, k, "false") {
+        let _ = read.step(d.t, r)?;
+        build.leaf(o, source.FALSE, 0)?;
+        return;
+    }
+    let item = called(d, r);
+    if item == desk.ITEMS {
+        // `p` alone, where the caller gets `p` back, would be a second name for what it borrows.
+        let next = read.peek(d.t, r, 1);
+        if next != '.' as u32 && next != '[' as u32 && read.is_lent(d.t, r, k as u32) { fail .unsupported; }
+        place(d, r, o, deep - 1)?;
+        return;
+    }
+    if d.t.sort[item] == desk.RECORD {
+        made(d, r, o, item, deep - 1)?;
+        return;
+    }
+    if d.t.sort[item] != desk.FN || d.t.fails[item] || d.t.back[item] != 0 { fail .unsupported; }
+    call(d, r, o, item, deep - 1)?;
+}
+
+/// Digits, or letters and digits behind `0x` and `0b`: what both languages read alike.
+fn is_plain_number(d: &Desk, k: usize) -> bool {
+    if k >= desk.TOKENS { return false; }
+    let from = d.t.start[k] as usize;
+    let to = d.t.stop[k] as usize;
+    if from >= to || to > desk.BYTES { return false; }
+    let mut based = false;
+    if to - from > 2 && d.t.bytes[from] == '0' { based = d.t.bytes[from + 1] == 'x' || d.t.bytes[from + 1] == 'b'; }
+    for i in from ..< to {
+        let c = d.t.bytes[i];
+        if !based && c != '_' && (c < '0' || c > '9') { return false; }
+    }
+    return true;
+}
+
+fn hex(c: u8) -> u32 ensures result <= 16 {
+    if c >= '0' && c <= '9' { return (c - '0') as u32; }
+    if c >= 'a' && c <= 'f' { return (c - 'a') as u32 + 10; }
+    if c >= 'A' && c <= 'F' { return (c - 'A') as u32 + 10; }
+    return 16;
+}
+
+/// What stands for itself behind a `\`, or 256.
+fn escaped(c: u8) -> u32 {
+    if c == 'n' { return 10; }
+    if c == 't' { return 9; }
+    if c == 'r' { return 13; }
+    if c == '0' { return 0; }
+    if c == '\\' || c == '\'' || c == '"' { return c as u32; }
+    return 256;
+}
+
+/// A letter as its number, a text as the numbers of its bytes.
+fn text(d: &Desk, r: &mut Reading, o: &mut Words) else Trouble {
+    let k = r.at;
+    let kind = read.peek(d.t, r, 0);
+    let _ = read.step(d.t, r)?;
+    if k >= desk.TOKENS { fail .full; }
+    let from = d.t.start[k] as usize;
+    let to = d.t.stop[k] as usize;
+    if to > desk.BYTES || from + 2 > to { fail .unsupported; }
+    let mut node: usize = 0;
+    if kind == desk.STRING { node = build.open(o)?; }
+    let end = to - 1;
+    let mut i = from + 1;
+    let mut count: usize = 0;
+    while i < end
+        invariant count <= i && i <= desk.BYTES + 4
+        decreases desk.BYTES + 4 - i
+    {
+        let c = d.t.bytes[i];
+        let mut code = c as u32;
+        i += 1;
+        // Inside braces stands something else than text.
+        if kind == desk.STRING && (code == 123 || code == 125) { fail .unsupported; }
+        if c == '\\' {
+            if i >= end { fail .unsupported; }
+            code = escaped(d.t.bytes[i]);
+            if d.t.bytes[i] == 'x' {
+                if i + 2 >= end { fail .unsupported; }
+                let high = hex(d.t.bytes[i + 1]);
+                let low = hex(d.t.bytes[i + 2]);
+                if high > 15 || low > 15 { fail .unsupported; }
+                code = high * 16 + low;
+                i += 2;
+            }
+            if code > 255 { fail .unsupported; }
+            i += 1;
+        }
+        build.leaf(o, source.CODE, code)?;
+        count += 1;
+    }
+    if kind == desk.STRING { build.close(o, node, source.BYTES, 0)?; }
+    if kind != desk.STRING && count != 1 { fail .unsupported; }
+}
+
+/// `[a, b]` or `[a; n]`.
+fn array(d: &Desk, r: &mut Reading, o: &mut Words, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let _ = read.step(d.t, r)?;
+    let node = build.open(o)?;
+    let empty = read.may(d.t, r, ']' as u32)?;
+    if empty { fail .unsupported; }
+    expression(d, r, o, deep - 1)?;
+    let repeated = read.may(d.t, r, ';' as u32)?;
+    if repeated {
+        expression(d, r, o, deep - 1)?;
+        let _ = read.take(d.t, r, ']' as u32)?;
+        build.close(o, node, source.REPEAT, 0)?;
+        return;
+    }
+    let more = read.may(d.t, r, ',' as u32)?;
+    if more { list(d, r, o, ']' as u32, deep - 1)?; } else { let _ = read.take(d.t, r, ']' as u32)?; }
+    build.close(o, node, source.ARRAY, 0)?;
+}
+
+/// Values with a comma between two, up to `end`.
+fn list(d: &Desk, r: &mut Reading, o: &mut Words, end: u32, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let mut count: usize = 0;
+    while read.peek(d.t, r, 0) != end
+        invariant count <= desk.TOKENS
+        decreases desk.TOKENS - count
+    {
+        if count >= desk.TOKENS { fail .full; }
+        count += 1;
+        expression(d, r, o, deep - 1)?;
+        if read.peek(d.t, r, 0) != end { let _ = read.take(d.t, r, ',' as u32)?; }
+    }
+    let _ = read.take(d.t, r, end)?;
+}
+
+/// A variable or a constant and the steps into it.
+pub fn place(d: &Desk, r: &mut Reading, o: &mut Words, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let node = build.open(o)?;
+    let k = r.at;
+    if k >= desk.TOKENS { fail .full; }
+    let item = types.declared(d, r, k);
+    if item < desk.ITEMS {
+        if d.t.sort[item] != desk.CONST { fail .unsupported; }
+        types.pass_name(d, r)?;
+        build.leaf(o, source.GLOBAL, item as u32)?;
+    } else {
+        if !read.is_local(d.t, r, k as u32) { fail .unknown; }
+        let _ = read.take(d.t, r, desk.NAME)?;
+        build.leaf(o, source.VARIABLE, k as u32)?;
+    }
+    let mut count: usize = 0;
+    while true
+        invariant count <= desk.TOKENS
+        decreases desk.TOKENS - count
+    {
+        if count >= desk.TOKENS { fail .full; }
+        count += 1;
+        let field = read.may(d.t, r, '.' as u32)?;
+        if field {
+            let name = read.take(d.t, r, desk.NAME)?;
+            if read.peek(d.t, r, 0) == '(' as u32 { fail .unsupported; }
+            build.leaf(o, source.FIELD, name)?;
+            continue;
+        }
+        let index = read.may(d.t, r, '[' as u32)?;
+        if !index { break; }
+        let inner = build.open(o)?;
+        let mut row = source.INDEX;
+        expression(d, r, o, deep - 1)?;
+        let range = read.may(d.t, r, '.' as u32 + TWO * ('.' as u32) + THREE * ('<' as u32))?;
+        if range {
+            expression(d, r, o, deep - 1)?;
+            row = source.RANGE;
+        }
+        let _ = read.take(d.t, r, ']' as u32)?;
+        build.close(o, inner, row, 0)?;
+    }
+    build.close(o, node, source.PLACE, 0)?;
+}
+
+/// The function or record that is called at the next token, or `ITEMS`.
+pub fn called(d: &Desk, r: &Reading) -> usize ensures result <= desk.ITEMS {
+    let item = types.declared(d, r, r.at);
+    if item == desk.ITEMS { return desk.ITEMS; }
+    let mut behind: usize = 1;
+    if types.is_long(d, r, r.at) { behind = 3; }
+    if read.peek(d.t, r, behind) != '(' as u32 { return desk.ITEMS; }
+    return item;
+}
+
+/// A record that is made; its fields are named, as the order in which they stand says nothing.
+fn made(d: &Desk, r: &mut Reading, o: &mut Words, item: usize, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST && item < desk.ITEMS
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let node = build.open(o)?;
+    types.pass_name(d, r)?;
+    let _ = read.take(d.t, r, '(' as u32)?;
+    let mut count: usize = 0;
+    while read.peek(d.t, r, 0) != ')' as u32
+        invariant count <= desk.TOKENS
+        decreases desk.TOKENS - count
+    {
+        if count >= desk.TOKENS { fail .full; }
+        count += 1;
+        let name = read.take(d.t, r, desk.NAME)?;
+        let inner = build.open(o)?;
+        let named = read.may(d.t, r, ':' as u32)?;
+        if named {
+            expression(d, r, o, deep - 1)?;
+        } else {
+            // `R(a)` with a variable of the name of a field stands for `R(a: a)`.
+            if !read.is_local(d.t, r, name) { fail .unknown; }
+            if read.is_lent(d.t, r, name) { fail .unsupported; }
+            variable(o, name)?;
+        }
+        build.close(o, inner, source.FIELD_IS, name)?;
+        if read.peek(d.t, r, 0) != ')' as u32 { let _ = read.take(d.t, r, ',' as u32)?; }
+    }
+    let _ = read.take(d.t, r, ')' as u32)?;
+    build.close(o, node, source.MADE, item as u32)?;
+}
+
+/// The variable of token `name` as an expression.
+fn variable(o: &mut Words, name: u32) else Trouble {
+    let whole = build.open(o)?;
+    let inner = build.open(o)?;
+    build.leaf(o, source.VARIABLE, name)?;
+    build.close(o, inner, source.PLACE, 0)?;
+    build.close(o, whole, source.EXPRESSION, 0)?;
+}
+
+/// An argument that is only read; it may be a parameter that the caller gets back.
+fn argument(d: &Desk, r: &mut Reading, o: &mut Words, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let next = read.peek(d.t, r, 1);
+    if (next == ',' as u32 || next == ')' as u32) && r.at < desk.TOKENS && read.is_lent(d.t, r, r.at as u32) {
+        let name = read.step(d.t, r)?;
+        variable(o, name)?;
+        return;
+    }
+    expression(d, r, o, deep - 1)?;
+}
+
+/// A call of function `item`. What it writes for its caller stands as the place where that is.
+pub fn call(d: &Desk, r: &mut Reading, o: &mut Words, item: usize, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST && item < desk.ITEMS
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let node = build.open(o)?;
+    types.pass_name(d, r)?;
+    let _ = read.take(d.t, r, '(' as u32)?;
+    let mut input = d.t.inputs[item] as usize;
+    let mut bits = d.t.back[item];
+    let mut count: usize = 0;
+    while read.peek(d.t, r, 0) != ')' as u32
+        invariant count <= desk.TOKENS && input < 1 << 32
+        decreases desk.TOKENS - count
+    {
+        if count >= desk.TOKENS { fail .full; }
+        count += 1;
+        // A name in front has to be the parameter that stands there.
+        if read.peek(d.t, r, 0) == desk.NAME && read.peek(d.t, r, 1) == ':' as u32 {
+            let label = read.step(d.t, r)?;
+            if !desk.same(d.t, label, input as u32) { fail .unsupported; }
+            let _ = read.step(d.t, r)?;
+        }
+        if bits % 2 == 1 {
+            let _ = read.may(d.t, r, '&' as u32)?;
+            let _ = read.may(d.t, r, desk.MUT)?;
+            let inner = build.open(o)?;
+            changed(d, r, o, deep - 1)?;
+            build.close(o, inner, source.LENT, 0)?;
+        } else {
+            argument(d, r, o, deep - 1)?;
+        }
+        bits = bits / 2;
+        input = read.next_input(d.t, input);
+        if read.peek(d.t, r, 0) != ')' as u32 { let _ = read.take(d.t, r, ',' as u32)?; }
+    }
+    let _ = read.take(d.t, r, ')' as u32)?;
+    build.close(o, node, source.CALL, item as u32)?;
+}
+
+/// A place that is written: a variable and steps to one field or one value each. `*p` is what `p` borrows.
+pub fn changed(d: &Desk, r: &mut Reading, o: &mut Words, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let node = o.used;
+    let _ = read.may(d.t, r, '*' as u32)?;
+    if r.at >= desk.TOKENS || !read.is_local(d.t, r, r.at as u32) { fail .unsupported; }
+    place(d, r, o, deep - 1)?;
+    if source.has_range(o, node) { fail .unsupported; }
+}

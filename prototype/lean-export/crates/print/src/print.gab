@@ -1,0 +1,201 @@
+// Writes a tree as text. Each row has a pattern, and a node is written as the pattern of its row:
+//   $1 ... $8   that child                      $v   the name that the value of the node says; $q with `».«` for a dot
+//   $n          the value as a decimal number
+//   $,          all children, with ", " between them         $x   with " × "      $a   with " → "
+//   $_          with a blank                    $;   each on a line of its own    $.   with nothing between them
+//   $> $<       lines from here on stand two blanks further in, or out again
+//   $[ $]       braces
+// Everything else stands for itself. What a row means is a theorem about its pattern; this module knows no row.
+
+use pattern, tree, tree.Trouble;
+
+/// Name `k` is `bytes[start[k] ..< stop[k]]`.
+pub record Names { pub start: &[]u32; pub stop: &[]u32; pub bytes: &[]u8; }
+
+fn put(c: u8, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    if used == page.len { fail .full; }
+    page[used] = c;
+    return used + 1;
+}
+
+fn brace(code: u8) -> u8 {
+    if code == '[' { return 123; }
+    return 125;
+}
+
+fn line(indent: u32, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    let mut u = put('\n', page, used)?;
+    for _ in 0 ..< indent
+        invariant u <= page.len
+    {
+        u = put(' ', page, u)?;
+    }
+    return u;
+}
+
+fn all(s: &[]u8, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    let mut u = used;
+    for i in 0 ..< s.len
+        invariant u <= page.len
+    {
+        u = put(s[i], page, u)?;
+    }
+    return u;
+}
+
+/// `n` as a decimal number; `deep` more digits have room.
+fn decimal(n: u32, deep: u32, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len && deep <= 10
+    ensures result <= page.len
+    decreases deep
+{
+    if deep == 0 { fail .malformed; }
+    let mut u = used;
+    if n >= 10 { u = decimal(n / 10, deep - 1, page, u)?; }
+    return put(48 + (n % 10) as u8, page, u)?;
+}
+
+fn name(names: &Names, which: u32, split: bool, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    let k = which as usize;
+    if k >= names.start.len || k >= names.stop.len { fail .malformed; }
+    let from = names.start[k] as usize;
+    let to = names.stop[k] as usize;
+    if to > names.bytes.len { fail .malformed; }
+    let mut u = used;
+    for i in from ..< to
+        invariant u <= page.len
+    {
+        if split && names.bytes[i] == '.' { u = all("».«", page, u)?; } else { u = put(names.bytes[i], page, u)?; }
+    }
+    return u;
+}
+
+/// What stands between two children.
+fn gap(code: u8, indent: u32, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    if code == ';' { return line(indent, page, used)?; }
+    if code == '_' { return put(' ', page, used)?; }
+    if code == '.' { return used; }
+    if code == 'x' { return all(" × ", page, used)?; }
+    if code == 'a' { return all(" → ", page, used)?; }
+    return all(", ", page, used)?;
+}
+
+/// Where child `k` of those from `at` on starts.
+fn nth(words: &[]u32, at: usize, end: usize, k: u8) -> usize else Trouble
+    requires at <= end && end <= words.len
+    ensures at <= result && result <= end
+{
+    let mut child = at;
+    for _ in 0 ..< k
+        invariant at <= child && child <= end
+    {
+        child = tree.after(words, child, end)?;
+    }
+    return child;
+}
+
+/// Writes the node at `at`, which ends in front of `end` or there.
+pub fn node(rows: &[]&[]u8, names: &Names, words: &[]u32, at: usize, end: usize, deep: u32, indent: u32, page: &mut []u8,
+    used: usize) -> usize else Trouble
+    requires at <= end && end <= words.len && used <= page.len && deep <= tree.DEEPEST
+    ensures result <= page.len
+    decreases deep
+{
+    let next = tree.after(words, at, end)?;
+    if deep == 0 { fail .too_deep; }
+    let row = words[at] as usize;
+    if row >= rows.len { fail .malformed; }
+    let text = rows[row];
+    let mut u = used;
+    let mut inner = indent;
+    let mut i: usize = 0;
+    while i < text.len
+        invariant u <= page.len
+        decreases text.len - i
+    {
+        let c = text[i];
+        i += 1;
+        if c == '\n' {
+            u = line(inner, page, u)?;
+            continue;
+        }
+        if c != '$' {
+            u = put(c, page, u)?;
+            continue;
+        }
+        if i == text.len { fail .malformed; }
+        let code = text[i];
+        i += 1;
+        if code == '>' {
+            if inner > 1_000_000 { fail .too_deep; }
+            inner = inner + 2;
+            continue;
+        }
+        if code == '<' {
+            if inner >= 2 { inner = inner - 2; } else { inner = 0; }
+            continue;
+        }
+        if code == '[' || code == ']' {
+            u = put(brace(code), page, u)?;
+            continue;
+        }
+        if code == 'v' || code == 'q' {
+            u = name(names, words[at + 1], split: code == 'q', page, used: u)?;
+            continue;
+        }
+        if code == 'n' {
+            u = decimal(words[at + 1], 10, page, u)?;
+            continue;
+        }
+        if code >= '1' && code <= '8' {
+            let child = nth(words, at + 3, next, code - '1')?;
+            u = node(rows, names, words, child, next, deep - 1, inner, page, u)?;
+            continue;
+        }
+        if code != ',' && code != '_' && code != ';' && code != '.' && code != 'x' && code != 'a' { fail .malformed; }
+        let mut child = at + 3;
+        while child < next
+            invariant u <= page.len && at + 3 <= child && child <= next
+            decreases next - child
+        {
+            u = node(rows, names, words, child, next, deep - 1, inner, page, u)?;
+            child = tree.after(words, child, next)?;
+            if child < next { u = gap(code, inner, page, u)?; }
+        }
+    }
+    return u;
+}
+
+/// Writes behind the `used` bytes of the page the text of the one tree that `words` is, or fails where it is none.
+pub fn write(rows: &[]&[]u8, names: &Names, words: &[]u32, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    tree.whole(words, 0, words.len, tree.DEEPEST)?;
+    let end = tree.after(words, 0, words.len)?;
+    if end != words.len { fail .malformed; }
+    return node(rows, names, words, 0, words.len, tree.DEEPEST, 0, page, used)?;
+}
+
+/// The same with the patterns for Lean.
+pub fn lean(names: &Names, words: &[]u32, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    return write(&pattern.TEXTS, names, words, page, used)?;
+}

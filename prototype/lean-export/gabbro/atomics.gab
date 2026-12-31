@@ -1,0 +1,20 @@
+// `gabbro/atomics`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// Orders the accesses around it. Not on an accelerator, where an atomic or a barrier says whose are meant
+/// [`kernel-form`].
+pub fn fence(o: order) uses machine;
+
+/// `value` with room for the link.
+@fresh pub fn link[T: type](value: T) -> own[linked[T]] else Rejected[T] uses allocate;
+pub fn chain.new() -> Self;
+pub fn chain.push(self: &Self, node: own[linked[T]]) costs 160;
+/// Everything that was pushed, in no order that counts; what comes meanwhile stays for the next call. A `for` over it
+/// gives the values and frees their links.
+pub fn chain.take_all(self: &Self) -> drain[T]
+    uses allocate
+    costs 64 * cpu.count();
+
+@opaque(.unique) pub record chain[T: type];
+
+@opaque(.unique) pub record linked[T: type];
+

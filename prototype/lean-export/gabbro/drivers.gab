@@ -1,0 +1,5 @@
+// `gabbro/drivers`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub record NotReady;
+pub interface Prepared { fn prepare(self: &mut Self) else NotReady; }
+

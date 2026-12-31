@@ -1,0 +1,121 @@
+// lean LIST OUT HANDS [why]: the files of the list as Lean with what is written by hand in HANDS, and how much of them that is.
+
+use infer, program, program.Program, syntax, tree, types, view, view.Sheet, book, book.Book;
+use std.files, std.text;
+
+declare app: domain(memory: 16 * GiB);
+
+const PAGE: usize = 1 << 28;
+const REASONS: usize = 128;
+fn every_line(p: &mut Program, w: &mut syntax.Waiting, list: &[]u8) -> bool {
+    let mut from: usize = 0;
+    for i in 0 ..< list.len {
+        if list[i] != '\n' { continue; }
+        if from < i && !read(p, w, &list[from ..< i]) { return false; }
+        from = i + 1;
+    }
+    return true;
+}
+
+fn read(p: &mut Program, w: &mut syntax.Waiting, name: &[]u8) -> bool {
+    let content = files.read_all(name, 1 << 28) else return false;
+    defer content.free();
+    program.load(p, w, name, content.items()) else {
+        files.print("{name}: not read\n") else return false;
+        return false;
+    }
+    return true;
+}
+
+fn say(r: &infer.Room, b: &Book, p: &Program, i: usize) -> bool requires i < program.ITEMS {
+    let name = program.text_of(p, p.name[i]);
+    let f = p.file[i] as usize;
+    if f >= program.FILES { return true; }
+    let module = program.text_of(p, p.module_of[f]);
+    let n = b.of[i].why;
+    let mut from: usize = 0;
+    let mut to: usize = 0;
+    let node = b.of[i].at as usize;
+    if node + 1 < syntax.WORDS && n < 100 {
+        let token = p.part.word[node + 1] as usize;
+        if token < syntax.TOKENS { from = p.part.start[token] as usize; }
+        to = from + 60;
+    }
+    if from > to || to > p.bytes.len { from = 0; to = 0; }
+    for k in from ..< to { if p.bytes[k] == '\n' { to = k; break; } }
+    if n == 3 || n == 4 {
+        let mut l = types.no_line();
+        types.show(&r.d, b.of[i].missing, &mut l, 20);
+        let shown = &l.bytes[0 ..< l.len];
+        files.print("{n} {module}.{name}   {shown}\n") else return false;
+        return true;
+    }
+    if n == 103 && (b.of[i].missing as usize) < program.ITEMS {
+        let other = program.text_of(p, p.name[b.of[i].missing]);
+        files.print("{n} {module}.{name}   {other}\n") else return false;
+        return true;
+    }
+    let text = &p.bytes[from ..< to];
+    files.print("{n} {module}.{name}   {text}\n") else return false;
+    return true;
+}
+
+fn main(handoff: host.Handoff) -> u8 on start {
+    let mut p = memory.allocate(program.empty()) else return files.give_up("no memory\n");
+    defer p.free();
+    let mut w = memory.allocate(syntax.nothing_waits()) else return files.give_up("no memory\n");
+    defer w.free();
+    let list = files.read_all(handoff.argument(1) else "", 1 << 28) else return files.give_up("no list\n");
+    defer list.free();
+    program.start(&mut p) else return files.give_up("no room\n");
+    if !every_line(&mut p, &mut w, list.items()) { return files.give_up("a file cannot be read\n"); }
+    let _ = program.settle(&mut p) else return files.give_up("no room\n");
+    let mut r = memory.allocate(infer.empty(&p)) else return files.give_up("no memory\n");
+    defer r.free();
+    infer.ready(&mut r) else return files.give_up("no room\n");
+    let mut v = memory.allocate(view.empty()) else return files.give_up("no memory\n");
+    defer v.free();
+    let mut o = memory.allocate(tree.Words(word: [0; tree.WORDS], used: 0)) else return files.give_up("no memory\n");
+    defer o.free();
+    let mut b = book.empty() else return files.give_up("no memory\n");
+    defer book.free(b);
+    let mut sheet = memory.allocate_slice::[u8](PAGE) else return files.give_up("no memory\n");
+    defer sheet.free();
+    let hands = files.read_all(handoff.argument(3) else "", 1 << 28) else return files.give_up("no natives\n");
+    defer hands.free();
+    book.by_hand(&mut r, hands.items(), &mut sheet) else return files.give_up("the natives cannot be compared\n");
+    view.who_holds(&mut r) else return files.give_up("no room\n");
+    book.who_asks(&mut r, &mut b);
+    for i in 0 ..< p.items { if i < program.ITEMS { book.one(&mut r, &mut v, &mut o, &mut b, i); } }
+    let types_end = book.order(&mut b, &p);
+    book.measures(&mut r, &mut b);
+    let first = book.every(&mut b, &p, &mut o, 0, types_end, &mut sheet, 0);
+    let last = book.every(&mut b, &p, &mut o, types_end, b.count, &mut sheet, first);
+    if first > last { return 1; }
+    let mut to = files.Writer.create(handoff.argument(2) else "") else return files.give_up("no place\n");
+    let mut fits = true;
+    let text = hands.items();
+    let half = book.functions_from(text);
+    to.write(&text[0 ..< half]) else { fits = false; }
+    to.write(&sheet[0 ..< first]) else { fits = false; }
+    to.write(&text[half ..< text.len]) else { fits = false; }
+    to.write(&sheet[first ..< last]) else { fits = false; }
+    to.finish() else return files.give_up("not written\n");
+    if !fits { return files.give_up("not written\n"); }
+    let why = (handoff.argument(4) else "") == "why";
+    let mut reasons: [REASONS]u32 = [0; REASONS];
+    let mut written: u32 = 0;
+    for i in 0 ..< p.items {
+        if i >= program.ITEMS { break; }
+        let n = b.of[i].why;
+        if (n as usize) < REASONS { reasons[n] = reasons[n] +% 1; }
+        if b.of[i].done { written = written +% 1; }
+        if why && n != 0 && !say(&r, &b, &p, i) { return 1; }
+    }
+    files.print("{written} written\n") else return 1;
+    for n in 1 as u32 ..< REASONS as u32 {
+        let c = reasons[n];
+        if c != 0 { files.print("reason {n}: {c}\n") else return 1; }
+    }
+    return 0;
+}

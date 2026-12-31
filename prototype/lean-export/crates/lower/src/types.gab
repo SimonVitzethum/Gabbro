@@ -1,0 +1,31 @@
+// Types.
+
+use desk, desk.Desk, source, pattern, tree, tree.Words, tree.Trouble, names;
+
+pub fn one(d: &Desk, s: &Words, k: usize, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 || k >= tree.WORDS { fail .too_deep; }
+    let row = tree.at(s, k);
+    if row == source.INTEGER {
+        tree.leaf(o, pattern.INTEGER, 0)?;
+        return;
+    }
+    if row == source.BOOL {
+        tree.leaf(o, pattern.BOOL, 0)?;
+        return;
+    }
+    if row == source.UNIT {
+        tree.leaf(o, pattern.UNIT, 0)?;
+        return;
+    }
+    if row == source.NAMED {
+        names.global(d, tree.second(s, k) as usize, pattern.GLOBAL, o)?;
+        return;
+    }
+    if row != source.LIST { fail .malformed; }
+    let node = tree.open(o)?;
+    one(d, s, k + 3, o, deep - 1)?;
+    tree.close(o, node, pattern.LIST, 0)?;
+}

@@ -1,0 +1,17 @@
+// `gabbro/scan`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub fn sums(counts: &[]atomic[u32], starts: &mut offsets) on batch
+    requires starts.blocks == counts.len;
+/// The array is cut into blocks of 256, each is put together like the lanes of a group by `add`, and the results are an
+/// array for which the same holds. So the sum of floats is one on every device.
+pub fn total[T: number](xs: &[]T, sum: &mut T) on batch;  // also: least, greatest
+/// The same with a function of two values, which need not be associative.
+pub fn fold[F: function, T: plain](xs: &[]T, into: &mut T, combine: F) on batch requires xs.len > 0;
+/// sums[i] is the sum of the blocks before that of i, by the same rule, plus that of its block up to xs[i].
+pub fn prefix[T: number](xs: &[]T, sums: &mut []T) on batch requires sums.len == xs.len;
+pub fn exclusive[T: number](xs: &mut []T) -> T costs 16 * xs.len;
+
+pub fn least[T: number](xs: &[]T, sum: &mut T) on batch;
+
+pub fn greatest[T: number](xs: &[]T, sum: &mut T) on batch;
+

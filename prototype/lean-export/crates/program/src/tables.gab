@@ -1,0 +1,118 @@
+// The tables of a program that everything else asks: texts, names as numbers, files, declarations.
+
+use syntax, syntax.Part;
+
+pub union Trouble { full; reading(what: syntax.Trouble); crate_file; }
+
+pub const BYTES: usize = 1 << 28;
+pub const NAMES: usize = 1 << 21;
+pub const FILES: usize = 1 << 16;
+pub const ITEMS: usize = 1 << 21;
+pub const USES: usize = 1 << 20;
+pub const LINKS: usize = 1 << 12;
+pub const SLOTS: usize = 1 << 23;
+
+/// Three numbers for each pair: what was put in for `a` and `b`. A place whose `value` is 0 is free.
+pub record Pairs {
+    pub a: [SLOTS]u32;
+    pub b: [SLOTS]u32;
+    pub value: [SLOTS]u32;
+}
+
+/// What a file is, by where it lies.
+pub const OF_CRATE: u8 = 0;
+/// The `crate.gab` of a crate.
+pub const OF_BUILD: u8 = 1;
+
+pub record Program {
+    pub bytes: [BYTES]u8;
+    pub bytes_used: usize;
+    /// Name `n` is `bytes[name_start[n] ..< name_stop[n]]`; 0 is no name. `name_slot` finds it.
+    pub name_start: [NAMES]u32;
+    pub name_stop: [NAMES]u32;
+    pub names: usize;
+    pub name_slot: [SLOTS]u32;
+    /// The tokens and trees of all files, and which name a token is.
+    pub part: Part;
+    pub name_of: [syntax.TOKENS]u32;
+    /// File `f`: its text, its crate and its module there as names, its tree, its first token.
+    pub text_start: [FILES]u32;
+    pub text_stop: [FILES]u32;
+    pub crate_of: [FILES]u32;
+    pub module_of: [FILES]u32;
+    pub tree: [FILES]u32;
+    pub first_token: [FILES]u32;
+    pub sort: [FILES]u8;
+    pub files: usize;
+    /// Crate `link_from[k]` calls crate `link_to[k]` `link_name[k]`.
+    pub link_from: [LINKS]u32;
+    pub link_name: [LINKS]u32;
+    pub link_to: [LINKS]u32;
+    pub links: usize;
+    /// The first module of a crate, by the name of the crate: `(crate, 0)`; a module: `(crate, module)`; one more than its file.
+    pub modules: Pairs;
+    /// Declaration `d`: its row in the tree, its node, its file, its name, whose method it is (a name, or 0), whether it is
+    /// part of the interface or `implement` at node `inside[d]`.
+    pub row: [ITEMS]u32;
+    pub node: [ITEMS]u32;
+    pub file: [ITEMS]u32;
+    pub name: [ITEMS]u32;
+    pub owner: [ITEMS]u32;
+    pub inside: [ITEMS]u32;
+    pub items: usize;
+    /// One more than the declaration that a file has under a name.
+    pub declared: Pairs;
+    /// One more than the method: of declaration `d` as `d + NAMES`, of what the language names as that name.
+    pub methods: Pairs;
+    /// What a file brings into scope: the name there; a file as its number, or a declaration as `FILES` and its number.
+    pub used: Pairs;
+    /// The `implement` parts, in the order of the text: node and file.
+    pub given_node: [ITEMS]u32;
+    pub given_file: [ITEMS]u32;
+    pub given: usize;
+    /// One more than the `implement` that gives the type `a`, as `methods` names it, the interface that `b` declares.
+    /// One for all types of a bound stands under `N_VALUE`.
+    pub implements: Pairs;
+    invariant bytes_used <= BYTES && names <= NAMES && files <= FILES && items <= ITEMS && links <= LINKS && given <= ITEMS;
+}
+
+fn place(a: u32, b: u32) -> usize ensures result < SLOTS {
+    let x = (a as u64 *% 0x9E3779B97F4A7C15) ^ (b as u64 *% 0xC2B2AE3D27D4EB4F);
+    return ((x ^ (x >> 29)) % SLOTS as u64) as usize;
+}
+
+/// What was put in for `a` and `b`, or 0.
+pub fn find(m: &Pairs, a: u32, b: u32) -> u32 {
+    let mut at = place(a, b);
+    for _ in 0 ..< SLOTS
+        invariant at < SLOTS
+    {
+        let v = m.value[at];
+        if v == 0 { return 0; }
+        if m.a[at] == a && m.b[at] == b { return v; }
+        at += 1;
+        if at == SLOTS { at = 0; }
+    }
+    return 0;
+}
+
+/// From now on `a` and `b` find `value`, if they find nothing yet.
+pub fn put(m: &mut Pairs, a: u32, b: u32, value: u32) else Trouble {
+    let mut at = place(a, b);
+    for _ in 0 ..< SLOTS
+        invariant at < SLOTS
+    {
+        if m.value[at] == 0 {
+            m.a[at] = a;
+            m.b[at] = b;
+            m.value[at] = value;
+            return;
+        }
+        if m.a[at] == a && m.b[at] == b { return; }
+        at += 1;
+        if at == SLOTS { at = 0; }
+    }
+    fail .full;
+}
+
+pub fn no_pairs() -> Pairs { return Pairs(a: [0; SLOTS], b: [0; SLOTS], value: [0; SLOTS]); }

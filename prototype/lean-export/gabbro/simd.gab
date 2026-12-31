@@ -1,0 +1,89 @@
+// `gabbro/simd`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub fn chunks[T: number](xs: &[]T) -> passes[chunk[T, .native]] from xs;
+pub fn chunks_of[N: usize, T: number](xs: &[]T) -> passes[chunk[T, N]] from xs requires N > 0;
+@field pub fn chunk.start(self: &Self) -> usize ensures result < target.half;
+@field pub fn chunk.len(self: &Self) -> usize ensures result > 0;
+pub fn chunk.load(self: &Self) -> vec[T, N]
+    requires self.len == N
+    costs 16 * N;
+pub fn chunk.load_or(self: &Self, fill: T) -> vec[T, N] costs 16 * N;
+pub fn chunk.present(self: &Self) -> mask[N] costs 16 * N;
+pub fn chunk.store(self: &mut Self, value: vec[T, N]) costs 16 * N;
+pub fn load[N: usize, T: number](xs: &[]T) -> vec[T, N]
+    requires xs.len >= N
+    costs 16 * N;
+/// For elements that lie in groups of K, such as the colours of a pixel: lane i of vector k is xs[K * i + k].
+pub fn load_groups[K: usize, N: usize, T: number](xs: &[]T) -> [K]vec[T, N]
+    requires xs.len >= K * N
+    costs 16 * K * N;
+pub fn store_groups[T: number, K: usize, N: usize](xs: &mut []T, parts: &[K]vec[T, N])
+    requires xs.len >= K * N
+    costs 16 * K * N;
+/// The first N elements; lanes past the end of xs hold fill.
+pub fn load_or[N: usize, T: number](xs: &[]T, fill: T) -> vec[T, N] costs 16 * N;
+pub fn store[T: number, N: usize](xs: &mut []T, value: vec[T, N])
+    requires xs.len >= N
+    costs 16 * N;
+pub fn load_at[T: number, N: usize](xs: &[]T, index: vec[u32, N]) -> vec[T, N] else Outside
+    costs 16 * N;
+/// Stores nothing if one index is outside; of equal indices the highest lane wins.
+pub fn store_at[T: number, N: usize](xs: &mut []T, index: vec[u32, N], value: vec[T, N]) else Outside
+    costs 16 * N;
+
+pub fn equal[T: number, N: usize](a: vec[T, N], b: vec[T, N]) -> mask[N] costs 16 * N;
+
+pub fn less[T: number, N: usize](a: vec[T, N], b: vec[T, N]) -> mask[N] costs 16 * N;
+
+pub fn mask.to_bits[N: usize](self: mask[N]) -> bits_of[N] requires N <= 128 costs 16 * N;
+
+pub fn mask.from_bits[N: usize](bits: bits_of[N]) -> mask[N] costs 16 * N;
+
+pub fn mask.any[N: usize](self: mask[N]) -> bool costs 16 * N;
+
+pub fn mask.all[N: usize](self: mask[N]) -> bool costs 16 * N;
+
+pub fn mask.count[N: usize](self: mask[N]) -> usize ensures result <= N costs 16 * N;
+
+pub fn mask.first[N: usize](self: mask[N]) -> usize else Outside ensures result < N && result < 65_536 costs 16 * N;
+
+pub fn choose[T: number, N: usize](m: mask[N], yes: vec[T, N], no: vec[T, N]) -> vec[T, N] costs 16 * N;
+
+pub fn shuffle[P: lane_pattern, T: number, N: usize](a: vec[T, N], b: vec[T, N]) -> vec[T, N] costs 16 * N;
+
+pub fn table_lookup[I: integer, M: usize, T: number, N: usize](table: vec[T, N], index: vec[I, M]) -> vec[T, M] costs 16 * M;
+
+pub fn compress[T: number, N: usize](v: vec[T, N], m: mask[N]) -> vec[T, N] costs 16 * N;
+
+pub fn expand[T: number, N: usize](v: vec[T, N], m: mask[N]) -> vec[T, N] costs 16 * N;
+
+pub fn reduce_add[T: number, N: usize](v: vec[T, N]) -> T costs 16 * N;
+
+pub fn reduce_min[T: number, N: usize](v: vec[T, N]) -> T costs 16 * N;
+
+pub fn reduce_max[T: number, N: usize](v: vec[T, N]) -> T costs 16 * N;
+
+pub fn widen_low[W: number, H: usize, T: number, N: usize](v: vec[T, N]) -> vec[W, H] requires N == 2 * H costs 16 * N;
+
+pub fn widen_high[W: number, H: usize, T: number, N: usize](v: vec[T, N]) -> vec[W, H] requires N == 2 * H costs 16 * N;
+
+pub fn pack[S: number, D: usize, T: number, N: usize](a: vec[T, N], b: vec[T, N]) -> vec[S, D] requires D == 2 * N costs 32 * N;
+
+pub fn multiply_high[T: wide[integer], N: usize](a: vec[T, N], b: vec[T, N]) -> vec[T, N] costs 16 * N;
+
+pub fn multiply_fixed[T: wide[integer], N: usize](a: vec[T, N], b: vec[T, N]) -> vec[T, N] costs 32 * N;
+
+pub fn multiply_fixed_wrapping[T: wide[integer], N: usize](a: vec[T, N], b: vec[T, N]) -> vec[T, N] costs 32 * N;
+
+pub fn average[T: wide[integer], N: usize](a: vec[T, N], b: vec[T, N]) -> vec[T, N] costs 16 * N;
+
+pub fn absolute_difference[T: number, N: usize](a: vec[T, N], b: vec[T, N]) -> vec[T, N] costs 16 * N;
+
+pub fn sum_differences[S: integer, M: usize, T: integer, N: usize](total: vec[S, N], a: vec[T, M], b: vec[T, M]) -> vec[S, N] requires M % N == 0 costs 32 * M;
+
+pub fn affine_bytes[M: usize, N: usize](v: vec[u8, N], rows: vec[u64, M], add: u8) -> vec[u8, N] requires N == 8 * M costs 160 * N;
+
+pub fn dot[S: integer, U: integer, M: usize, T: integer, N: usize](total: vec[S, N], a: vec[T, M], b: vec[U, M]) -> vec[S, N] requires M % N == 0 costs 32 * M;
+
+@opaque(.borrow) pub record chunk[T: number, N: usize];
+

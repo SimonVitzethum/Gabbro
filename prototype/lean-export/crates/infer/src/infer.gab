@@ -1,0 +1,69 @@
+// The type of every expression, and which declaration every name in it is.
+
+use grammar, program, syntax, words, types, types.Trouble, method, room, room.Room, expr;
+
+pub use room.Room;
+pub use room.empty;
+pub use room.ready;
+pub use room.noted;
+pub use room.led;
+pub use room.failing;
+pub use room.given_at;
+pub use expr.bare;
+pub use expr.names_part;
+pub use expr.in_parts;
+pub use expr.is_predicate;
+pub use method.method;
+pub use method.settled;
+pub use method.is_derived;
+pub use method.derived_inputs;
+pub use method.implement_for;
+pub use method.walks_itself;
+pub use method.cause_of;
+pub use method.under;
+pub use method.key;
+
+/// Finds out everything about declaration `i`: its parameters, and its body or its value where it has one.
+pub fn declaration(r: &mut Room, i: usize) else Trouble {
+    if i >= program.ITEMS { fail .full; }
+    let k = types.item_node(&r.d, i);
+    let f = types.item_file(&r.d, i);
+    room.begin(r, i, f, k);
+    types.enter(&mut r.d, i, types.DEEPEST)?;
+    let row = types.item_row(&r.d, i);
+    if row == grammar.RULE_CONST_ITEM || row == grammar.RULE_STATIC_ITEM || row == grammar.RULE_MEMBER {
+        let v = types.behind_node(&r.d, k, grammar.SIGN_IS);
+        let t = types.said(&mut r.d, i)?;
+        if v != 0 { let _ = expr.expr(r, v, t, expr.DEEPEST)?; }
+        return;
+    }
+    let body = types.child(&r.d, k, grammar.RULE_BLOCK);
+    if body == 0 { return; }
+    // What a later line says of a name is known from its first line on in the next round.
+    let mut before: usize = 0;
+    for _ in 0 as u32 ..< 4 {
+        body_of(r, i, k, body)?;
+        if r.afters == before { return; }
+        before = r.afters;
+    }
+}
+
+fn body_of(r: &mut Room, i: usize, k: usize, body: usize) else Trouble requires i < program.ITEMS {
+    room.leave(r, 0);
+    r.seen = 0;
+    let params = types.inputs(&mut r.d, i)?;
+    let mut n: usize = 0;
+    while n < params.len
+        decreases params.len - n
+    {
+        if n + 1 >= types.MOST { break; }
+        room.bring(r, params.at[n], params.at[n + 1], k)?;
+        n += 2;
+    }
+    let depth = types.measure(&r.d, i);
+    if depth != 0 { let _ = expr.expr(r, depth, 0, expr.DEEPEST)?; }
+    r.gives = types.output(&mut r.d, i)?;
+    let error = types.failure(&mut r.d, i)?;
+    room.fail_with(r, k, error);
+    expr.block(r, body, expr.DEEPEST)?;
+}

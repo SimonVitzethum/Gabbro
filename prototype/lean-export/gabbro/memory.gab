@@ -1,0 +1,119 @@
+// `gabbro/memory`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+@fresh pub fn allocate[T: type, H: heap = heap](value: T) -> own[T, H] else Rejected[T]
+    ensures same_bits(*result, value)
+    uses allocate;
+/// All bytes are zero, and zero bytes are a value of `T`. That holds for a number whose range has 0, for `bool`, for an
+/// address of a loan in a layout, which then leads nowhere, for an atomic of these, and for vectors, arrays, records
+/// and layouts of such types that have no `invariant`.
+@fresh pub fn allocate_slice[T: zeroable, H: heap = heap](count: usize) -> own[[]T, H] else OutOfMemory
+    ensures result.len == count
+    uses allocate;
+@fresh pub fn allocate_view[T: zeroable, R: usize, H: heap = heap](
+    extents: [R]usize
+) -> own[view[T, R], H] else OutOfMemory
+    ensures forall k in 0 ..< R: result.extents[k] == extents[k]
+    uses allocate;
+@fresh pub fn allocate_empty[T: type, H: heap = heap](count: usize) -> own[[]optional[T], H] else OutOfMemory
+    ensures result.len == count
+    ensures forall i in 0 ..< count: result[i].is_none()
+    uses allocate;
+/// Element `i` is `element(i)`, and what this ensures is known of each; for every other `T`.
+@fresh pub fn allocate_with[F: function, T: type, H: heap = heap](
+    count: usize,
+    element: F
+) -> own[[]T, H] else OutOfMemory
+    ensures result.len == count
+    uses allocate
+    costs 800 + count * (32 + costs_of::[F]());
+/// Without contents; filled in order by `write`.
+@fresh pub fn allocate_unwritten[T: type, H: heap = heap](count: usize) -> own[unwritten[T], H] else OutOfMemory
+    ensures result.len == count && written(result) == 0
+    uses allocate;
+pub fn unwritten.write(self: &mut Self, index: usize, value: T)
+    requires index == written(self) && index < self.len
+    ensures written(self) == index + 1 && same_bits(self.filled()[index], value)
+    ensures same_bits(&self.filled()[0 ..< index], old(self.filled()));
+/// Copies of `source` behind what is written, as one block.
+pub fn unwritten.append[T: copied](self: &mut Self, source: &[]T)
+    requires source.len <= self.len - written(self)
+    ensures written(self) == old(written(self)) + source.len
+    ensures same_bits(&self.filled()[0 ..< old(written(self))], old(self.filled()))
+    ensures same_bits(&self.filled()[old(written(self)) ..< written(self)], source);
+/// The part that is written.
+pub fn unwritten.filled(self: &mut? Self) -> &mut? []T from self
+    ensures result.len == written(self) && unchanged(written(self));
+pub fn unwritten.take_last(self: &mut Self) -> T
+    requires written(self) > 0
+    ensures written(self) == old(written(self)) - 1 && same_bits(result, old(self.filled()[written(self) - 1]))
+    ensures same_bits(self.filled(), old(&self.filled()[0 ..< written(self) - 1]));
+/// Moves everything that `source` holds behind what is written here.
+pub fn unwritten.move_from(self: &mut Self, source: &mut Self)
+    requires written(source) <= self.len - written(self)
+    ensures written(self) == old(written(self)) + old(written(source)) && written(source) == 0
+    ensures same_bits(&self.filled()[0 ..< old(written(self))], old(self.filled()))
+    ensures same_bits(&self.filled()[old(written(self)) ..< written(self)], old(source.filled()))
+    costs 16 * source.len * size_of::[T]();
+pub fn unwritten.forget[T: copied](self: &mut Self) ensures written(self) == 0;
+/// The memory as an array, once all of it is written.
+pub fn unwritten.finish(self: own[Self, H]) -> own[[]T, H]
+    requires written(self) == self.len
+    ensures result.len == old(self.len) && same_bits(&result[0 ..< result.len], old(self.filled()));
+/// Each value that is written, the first one first, for a `for`, which frees the memory at its end.
+@ends pub fn unwritten.take_all(self: own[Self, H]) -> drain[T];
+pub union AccessKind { read; write; }
+/// Change speed, never a value: load early, leave a nearer cache.
+pub fn prefetch[T: type](x: &T, kind: AccessKind);
+pub fn demote[T: type](x: &T);
+/// The stores into `xs` up to the end of this function may go past the caches, for large memory that is not read soon.
+/// No value and no order changes: they stay plain stores. Whatever orders earlier plain stores, towards a context a
+/// `.release` store, the end of a lock or of a context, towards a device `start`, `before_device` or `lend`, orders
+/// these too, and at the return they are as visible as any other.
+pub fn write_past[T: plain](xs: &mut []T);
+pub record MemoryFault { pub copied: usize; }
+/// For memory that may be broken: an error the hardware cannot correct ends the copy and raises no `.memory_error`.
+pub fn copy_tolerant(source: &[]u8, target: &out []u8) else MemoryFault
+    requires source.len == target.len
+    costs 16 * source.len;
+
+@fresh pub fn allocate_arena[T: copied](capacity: usize) -> own[arena[T]] else OutOfMemory
+    ensures result.len == 0
+    uses allocate;
+@field pub fn arena.len(self: &Self) -> usize ensures result <= 1 << 32;
+pub fn arena.add(self: &mut Self, value: T) -> item[T] else OutOfMemory
+    ensures self.index(result) == old(self.len) && self.len == old(self.len) + 1
+    ensures same_bits(self.objects()[old(self.len)], value)
+    ensures same_bits(&self.objects()[0 ..< old(self.len)], old(self.objects()))
+    ensures else unchanged(self.objects());
+/// Objects side by side, as many as there are values.
+pub fn arena.add_all(self: &mut Self, values: &[]T) -> item[[]T] else OutOfMemory
+    ensures else unchanged(self.objects())
+    costs 32 + 16 * size_of::[[]T]();
+pub fn arena.get(self: &mut? Self, i: item[T]) -> &mut? T from self else Outside
+    ensures self.index(i) < self.len && same_bits(*result, self.objects()[self.index(i)]);
+pub fn arena.get_all(self: &mut? Self, i: item[[]T]) -> &mut? []T from self else Outside;
+/// All objects in the order in which they were added.
+pub fn arena.objects(self: &mut? Self) -> &mut? []T from self ensures result.len == self.len;
+pub fn arena.reset(self: &mut Self) ensures self.len == 0;
+/// The place of the object, for an item of this arena; an object added later has a larger one.
+pub fn arena.index(self: &Self, i: item[T]) -> usize;
+
+pub interface Provider {
+    fn largest(self: &Self) -> usize;
+    fn fit(self: &Self, size: usize) -> usize
+        requires size <= self.largest()
+        ensures result >= size && result <= self.largest() && self.fit(result) == result;
+    fn unit(self: &Self, size: usize) -> usize;
+    fn take(self: &Self, size: usize) -> own[block] else OutOfMemory
+        requires size <= self.largest() && self.fit(size) == size
+        ensures result.size == size && result.unit == self.unit(size)
+        uses of Self;
+    fn give(self: &Self, b: own[block])
+        requires b.size <= self.largest() && self.fit(b.size) == b.size && b.unit == self.unit(b.size)
+        uses of Self;
+}
+
+@opaque(.unique) pub record arena[T: copied];
+
+@opaque(.plain) pub record item[T: type];
+

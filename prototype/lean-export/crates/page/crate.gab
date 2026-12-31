@@ -1,0 +1,8 @@
+declare page: crate(library: "page", dependencies: &[
+    crate.Dependency(name: "tree", from: "../tree"),
+    crate.Dependency(name: "syntax", from: "../syntax"),
+    crate.Dependency(name: "grammar", from: "../grammar"),
+    crate.Dependency(name: "words", from: "../words"),
+    crate.Dependency(name: "program", from: "../program"),
+    crate.Dependency(name: "rows", from: "../rows")
+]);

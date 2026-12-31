@@ -1,0 +1,54 @@
+// `gabbro/bits`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub fn largest[T: integer]() -> T costs 0;
+
+pub fn smallest[T: integer]() -> T costs 0;
+
+pub fn width[T: integer]() -> u32 costs 0;
+
+pub fn count_ones[T: integer](x: T) -> T ensures result <= (8 * size_of::[T]()) costs 32;
+
+pub fn leading_zeros[T: integer](x: T) -> T ensures result <= (8 * size_of::[T]()) && (x != 0 ==> result < (8 * size_of::[T]())) costs 64;
+
+pub fn trailing_zeros[T: integer](x: T) -> T ensures result <= (8 * size_of::[T]()) && (x != 0 ==> result < (8 * size_of::[T]())) costs 64;
+
+pub fn is_power_of_two[T: integer](x: T) -> bool ensures result == (x != 0 && x & (x -% 1) == 0) costs 24;
+
+pub fn rotate_left[T: integer](x: T, count: u32) -> T costs 24;
+
+pub fn rotate_right[T: integer](x: T, count: u32) -> T costs 24;
+
+pub fn choose[T: integer](m: T, a: T, b: T) -> T;
+
+pub fn reverse_bits[T: integer](x: T) -> T costs 72;
+
+pub fn reverse_bytes[T: integer](x: T) -> T costs 72;
+
+pub fn extract[T: integer](x: T, low: u32, count: u32) -> T requires low + count <= (8 * size_of::[T]()) costs 24;
+
+pub fn insert[T: integer](x: T, low: u32, count: u32, value: T) -> T requires low + count <= (8 * size_of::[T]()) costs 40;
+
+pub fn deposit[T: integer](x: T, mask: T) -> T costs 32 * (8 * size_of::[T]());
+
+pub fn collect[T: integer](x: T, mask: T) -> T costs 32 * (8 * size_of::[T]());
+
+pub fn multiply_wide[T: integer](a: T, b: T) -> (low: T, high: T) costs 12;
+
+pub fn divide_wide[T: integer](high: T, low: T, by: T) -> (quotient: T, rest: T) requires high < by costs 32 * (8 * size_of::[T]());
+
+pub fn add_carry[T: register_word](a: T, b: T, carry: bool) -> (sum: T, carry: bool) ensures result.sum + select(result.carry, 1 << (8 * size_of::[T]()), 0) == a + b + select(carry, 1, 0) costs 24;
+
+pub fn sub_borrow[T: register_word](a: T, b: T, borrow: bool) -> (difference: T, borrow: bool) ensures result.difference - select(result.borrow, 1 << (8 * size_of::[T]()), 0) == a - b - select(borrow, 1, 0) costs 24;
+
+pub fn add_words[T: register_word, N: usize](sum: &mut [N]T, a: &[N]T, b: &[N]T, carry: bool) -> bool costs 32 * N;
+
+pub fn sub_words[T: register_word, N: usize](sum: &mut [N]T, a: &[N]T, b: &[N]T, carry: bool) -> bool costs 32 * N;
+
+pub fn multiply_add_words[T: register_word, N: usize](sum: &mut [N]T, a: &[N]T, b: T, carry: T) -> T costs 48 * N;
+
+pub fn carryless_multiply[T: integer](a: T, b: T) -> (low: T, high: T) costs 32 * (8 * size_of::[T]());
+
+pub fn checksum32c[T: integer](state: u32, x: T) -> u32 costs 24 * (8 * size_of::[T]());
+
+pub fn checksum32[T: integer](state: u32, x: T) -> u32 costs 48 * (8 * size_of::[T]());
+

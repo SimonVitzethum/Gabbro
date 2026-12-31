@@ -1,0 +1,46 @@
+// `std/text`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// A part of a line. A number has decimal digits, `.hexadecimal` all 16 of them, a fraction the fewest from which
+/// `read_float` makes the same number, with an `e` where that is shorter.
+pub union Part { text(&[]u8); number(u64); signed(i64); hexadecimal(u64); spaces(usize); fraction(f64);
+    fraction_32(f32); rounded(value: f64, digits: u8); }
+
+/// Implemented for every integer type of at most 64 bits, `f32`, `f64`, `&[]u8` and `Part`.
+pub interface Printed[N: usize = 1] { fn printed(self: &Self) -> [N]Part from self costs 16 * N; }
+
+pub fn before(a: &[]u8, b: &[]u8) -> bool costs 32 * a.len;
+
+pub fn starts_with(bytes: &[]u8, part: &[]u8) -> bool ensures result ==> part.len <= bytes.len costs 32 * part.len;
+
+pub fn find(bytes: &[]u8, part: &[]u8) -> usize else Outside ensures result <= bytes.len && part.len <= bytes.len - result costs 32 * bytes.len * (part.len + 1);
+
+pub fn field(bytes: &[]u8, separator: u8) -> (first: &[]u8, rest: &[]u8) from bytes ensures result.first.len + result.rest.len <= bytes.len && (bytes.len > 0 ==> result.rest.len < bytes.len) costs 32 * bytes.len;
+
+pub fn fields(bytes: &[]u8, separator: u8) -> passes[[]u8] from bytes costs 64 * bytes.len;
+
+pub fn words(bytes: &[]u8) -> passes[[]u8] from bytes costs 64 * bytes.len;
+
+pub fn trim(bytes: &[]u8) -> &[]u8 from bytes ensures result.len <= bytes.len costs 32 * bytes.len;
+
+pub fn is_utf8(bytes: &[]u8) -> bool costs 64 * bytes.len;
+
+pub fn hash(bytes: &[]u8, seed: u64) -> u64 costs 2400 + 64 * bytes.len;
+
+pub fn read_integer[I: integer](bytes: &[]u8) -> I else Malformed costs 200 * bytes.len;
+
+pub fn read_float[F: floating](bytes: &[]u8) -> F else Malformed costs unbounded;
+
+pub fn hexadecimal(value: u64) -> Part from text costs 16;
+
+pub fn spaces(count: usize) -> Part from text costs 16;
+
+pub fn rounded(value: f64, digits: u8) -> Part from text costs 16;
+
+pub fn read_hexadecimal(bytes: &[]u8) -> u64 else Malformed costs 200 * bytes.len;
+
+pub fn size(parts: &[]Part) -> usize costs 700 * parts.len;
+
+pub fn append(target: &mut list.List[u8], parts: &[]Part) else OutOfMemory uses allocate costs 5000 + 1000 * parts.len + 32 * (target.len + size(parts));
+
+pub fn write(target: &mut []u8, parts: &[]Part) -> &[]u8 from target else Outside costs 1000 * parts.len + 32 * target.len;
+

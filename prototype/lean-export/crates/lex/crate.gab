@@ -1,0 +1,1 @@
+declare lex: crate(library: "lex", dependencies: &[crate.Dependency(name: "desk", from: "../desk")]);

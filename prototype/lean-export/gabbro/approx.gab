@@ -1,0 +1,22 @@
+// `gabbro/approx`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+@error(relative: BITS) pub fn reciprocal[BITS: u32, T: floating](x: T) -> T requires BITS <= precision::[T]() - 2 costs 4000;
+
+@error(relative: BITS) pub fn reciprocal_sqrt[BITS: u32, T: floating](x: T) -> T requires BITS <= precision::[T]() - 2 costs 4000;
+
+@error(relative: BITS) pub fn exp[BITS: u32, T: floating](x: T) -> T requires BITS <= precision::[T]() - 2 costs 4000;
+
+@error(relative: BITS) pub fn exp2[BITS: u32, T: floating](x: T) -> T requires BITS <= precision::[T]() - 2 costs 4000;
+
+@error(relative: BITS) pub fn tanh[BITS: u32, T: floating](x: T) -> T requires BITS <= precision::[T]() - 2 costs 4000;
+
+@error(larger: BITS) pub fn log[BITS: u32, T: floating](x: T) -> T requires BITS <= precision::[T]() - 2 costs 4000;
+
+@error(larger: BITS) pub fn log2[BITS: u32, T: floating](x: T) -> T requires BITS <= precision::[T]() - 2 costs 4000;
+
+@error(absolute: BITS, domain: 128.0) pub fn sin[BITS: u32, T: floating](x: T) -> T requires BITS <= precision::[T]() - 2 costs 4000;
+
+@error(absolute: BITS, domain: 128.0) pub fn cos[BITS: u32, T: floating](x: T) -> T requires BITS <= precision::[T]() - 2 costs 4000;
+
+@error(relative: BITS) pub fn power[BITS: u32, T: floating](x: T, y: T) -> T requires BITS <= precision::[T]() - 2 costs 8000;
+

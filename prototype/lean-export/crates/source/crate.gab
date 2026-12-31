@@ -1,0 +1,1 @@
+declare source: crate(library: "source", dependencies: &[crate.Dependency(name: "tree", from: "../tree")]);

@@ -1,0 +1,115 @@
+// What a name means that no variable has: a declaration of this file, or what the file takes from others.
+
+use desk, desk.Desk, desk.Tables, read, read.Trouble;
+
+/// Numbers for names, so that others seldom have the same: they start with the file, then each letter counts.
+pub fn start_of(file: usize) -> usize
+    requires file <= desk.FILES
+    ensures result < 16777213
+{
+    return file * 40503 % 16777213;
+}
+
+pub fn letter(h: usize, c: u8) -> usize
+    requires h < 16777213
+    ensures result < 16777213
+{
+    return (h * 61 + c as usize) % 16777213;
+}
+
+pub fn further(d: &Tables, start: usize, from: usize, to: usize) -> usize
+    requires start < 16777213
+    ensures result < 16777213
+{
+    let mut h = start;
+    for i in from ..< to
+        invariant h < 16777213
+    {
+        if i >= desk.BYTES { break; }
+        h = letter(h, d.bytes[i]);
+    }
+    return h;
+}
+
+/// Where the search for token `k` as a name of file `file` starts.
+fn place(d: &Tables, file: usize, k: u32) -> usize
+    requires file <= desk.FILES
+    ensures result < desk.SLOTS
+{
+    let mut h = start_of(file);
+    if (k as usize) < desk.TOKENS { h = further(d, h, d.start[k as usize] as usize, d.stop[k as usize] as usize); }
+    return h % desk.SLOTS;
+}
+
+/// The declaration `name` of file `file`, or `ITEMS`.
+pub fn of_file(d: &Tables, file: usize, name: u32) -> usize
+    requires file <= desk.FILES
+    ensures result <= desk.ITEMS
+{
+    let mut at = place(d, file, name);
+    for _ in 0 ..< desk.SLOTS
+        invariant at < desk.SLOTS
+    {
+        let k = d.slots[at] as usize;
+        if k == 0 || k > desk.ITEMS { return desk.ITEMS; }
+        if d.file_of[k - 1] as usize == file && desk.same(d, d.item[k - 1], name) { return k - 1; }
+        at += 1;
+        if at == desk.SLOTS { at = 0; }
+    }
+    return desk.ITEMS;
+}
+
+/// Declaration `item` can be found from now on.
+pub fn enter(d: &mut Tables, item: usize) else Trouble
+    requires item < desk.ITEMS
+{
+    let file = d.file_of[item] as usize;
+    // The table has its size: the compiler knows it, and the proof reads it here.
+    if file > desk.FILES || d.slots.len != desk.SLOTS { fail .full; }
+    let mut at = place(d, file, d.item[item]);
+    for _ in 0 ..< desk.SLOTS
+        invariant at < desk.SLOTS
+    {
+        if d.slots[at] == 0 {
+            d.slots[at] = item as u32 + 1;
+            return;
+        }
+        at += 1;
+        if at == desk.SLOTS { at = 0; }
+    }
+    fail .full;
+}
+
+/// The file whose module this file calls `name`, or `FILES`.
+fn file_named(d: &Desk, name: u32) -> usize ensures result <= desk.FILES {
+    for k in 0 ..< d.taken {
+        if k < desk.USES && (d.meant[k] as usize) < desk.FILES && desk.same(d.t, d.short[k], name) {
+            return d.meant[k] as usize;
+        }
+    }
+    return desk.FILES;
+}
+
+/// Whether `name` in front of a `.` means a module here.
+pub fn is_module(d: &Desk, name: u32) -> bool { return file_named(d, name) < desk.FILES; }
+
+/// The declaration that `name` alone means here, or `ITEMS`.
+pub fn alone(d: &Desk, name: u32) -> usize ensures result <= desk.ITEMS {
+    if d.home >= desk.FILES { return desk.ITEMS; }
+    let own = of_file(d.t, d.home, name);
+    if own < desk.ITEMS { return own; }
+    for k in 0 ..< d.taken {
+        if k < desk.USES && d.meant[k] as usize >= desk.FILES && desk.same(d.t, d.short[k], name) {
+            let item = d.meant[k] as usize - desk.FILES;
+            if item <= desk.ITEMS { return item; }
+        }
+    }
+    return desk.ITEMS;
+}
+
+/// The declaration that `module.name` means here, or `ITEMS`.
+pub fn inside(d: &Desk, module: u32, name: u32) -> usize ensures result <= desk.ITEMS {
+    let file = file_named(d, module);
+    if file >= desk.FILES { return desk.ITEMS; }
+    return of_file(d.t, file, name);
+}

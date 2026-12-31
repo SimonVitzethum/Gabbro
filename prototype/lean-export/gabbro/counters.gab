@@ -1,0 +1,12 @@
+// `gabbro/counters`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// A counter of this processor, which counts until it is ended.
+@opaque(.linear) pub record Counter;
+pub record NoCounter;
+pub union Event { cycles; instructions; cache_misses; branch_misses; raw(u32); }
+@fresh pub fn start(s: &cpu.steady, e: Event) -> Counter from s else NoCounter;
+@fresh pub fn start_every(s: &cpu.steady, e: Event, count: u64) -> Counter from s else NoCounter
+    requires count >= 1000;
+pub fn Counter.read(self: &Counter) -> u64 uses clock;
+@ends pub fn Counter.stop(self: Counter) -> u64 uses clock;
+

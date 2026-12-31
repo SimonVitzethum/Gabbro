@@ -1,0 +1,18 @@
+// `gabbro/loans`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+@fresh pub fn batch[N: usize, T: type, Y: holder, R: right]() -> batch_of[N, T, Y, R]
+    ensures result.len == 0;
+pub fn batch_of.add(self: &mut Self, loan: lent[T, Y, R])
+    requires self.len < N
+    ensures self.len == old(self.len) + 1;
+@field pub fn batch_of.len(self: &Self) -> usize;
+pub fn batch_of.finish(self: Self) -> drain[optional[own[T]]];
+/// Pages that `Y` has for the whole run, for a holder that nothing stops; all zero, or what he left there.
+@fresh pub fn room[Y: holder](count: usize) -> lent[pages, Y, .shared] else OutOfMemory
+    requires count > 0
+    ensures result.len == count * pages.size()
+    uses allocate
+    costs 1600 + 240 * count;
+
+@opaque(.linear) pub record batch_of[N: usize, T: type, Y: holder, R: right];
+

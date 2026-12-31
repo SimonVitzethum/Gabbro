@@ -1,0 +1,300 @@
+// From the source tree of a declaration to the tree of its Lean text.
+
+use desk, desk.Desk, source, pattern, tree, tree.Words, tree.Trouble, names, names.Self_, types, values, lines, lines.Frame;
+
+/// From how many members on whether two records are equal is not made decidable.
+const MANY: usize = 24;
+
+/// What a function gives: its value or a failure, and what the caller gets back. `k` is its source tree.
+fn result(d: &Desk, s: &Words, k: usize, o: &mut Words) else Trouble {
+    if k >= tree.WORDS { fail .malformed; }
+    let node = tree.open(o)?;
+    let gives = tree.past(s, k + 3);
+    let fails = tree.past(s, gives);
+    if tree.at(s, fails) == source.NOTHING { types.one(d, s, gives, o, tree.DEEPEST)?; } else {
+        let inner = tree.open(o)?;
+        types.one(d, s, gives, o, tree.DEEPEST)?;
+        types.one(d, s, fails, o, tree.DEEPEST)?;
+        tree.close(o, inner, pattern.EXCEPT, 0)?;
+    }
+    let mut i = k + 6;
+    while i < gives
+        decreases gives - i
+    {
+        if i >= tree.WORDS { fail .malformed; }
+        if tree.at(s, i) == source.LENT_PARAMETER { types.one(d, s, i + 3, o, tree.DEEPEST)?; }
+        let next = tree.past(s, i);
+        if next <= i { fail .malformed; }
+        i = next;
+    }
+    tree.close(o, node, pattern.PRODUCT, 0)?;
+}
+
+/// The parameters of the function at `k`: with their types, or only the names, or only the types.
+fn parameters(d: &Desk, s: &Words, k: usize, name: bool, typed: bool, o: &mut Words) else Trouble {
+    if k >= tree.WORDS { fail .malformed; }
+    let end = tree.past(s, k + 3);
+    let mut i = k + 6;
+    while i < end
+        decreases end - i
+    {
+        if i >= tree.WORDS { fail .malformed; }
+        let node = tree.open(o)?;
+        let token = tree.second(s, i);
+        if name && typed { tree.leaf(o, pattern.NAME, token)?; }
+        if typed { types.one(d, s, i + 3, o, tree.DEEPEST)?; }
+        if name && typed { tree.close(o, node, pattern.PARAMETER, 0)?; }
+        if !typed { tree.close(o, node, pattern.NAME, token)?; }
+        if typed && !name { tree.close(o, node, pattern.SPACED, 0)?; }
+        let next = tree.past(s, i);
+        if next <= i { fail .malformed; }
+        i = next;
+    }
+}
+
+fn self_of(s: &Words, k: usize, circle: bool) -> Self_ {
+    let item = tree.second(s, k) as usize;
+    if k >= tree.WORDS { return Self_(item, circle, parameters: 0, fails: false); }
+    let fails = tree.past(s, tree.past(s, k + 3));
+    return Self_(item, circle, parameters: k + 3, fails: tree.at(s, fails) != source.NOTHING);
+}
+
+fn measure_of(s: &Words, k: usize) -> usize {
+    if k >= tree.WORDS { return k; }
+    return tree.past(s, tree.past(s, tree.past(s, k + 3)));
+}
+
+fn body(d: &Desk, me: &Self_, s: &Words, k: usize, o: &mut Words) else Trouble {
+    let block = tree.past(s, measure_of(s, k));
+    let frame = Frame(tail: pattern.RETURN, from: 0, to: 0, loop_from: 0, loop_to: 0);
+    lines.block(d, me, s, block, there: true, f: &frame, o, deep: tree.DEEPEST)?;
+}
+
+fn function(d: &Desk, s: &Words, k: usize, o: &mut Words) else Trouble {
+    let me = self_of(s, k, circle: false);
+    let node = tree.open(o)?;
+    names.global(d, me.item, pattern.DECLARED, o)?;
+    let inner = tree.open(o)?;
+    parameters(d, s, k, name: true, typed: true, o)?;
+    tree.close(o, inner, pattern.SPACED, 0)?;
+    result(d, s, k, o)?;
+    body(d, &me, s, k, o)?;
+    tree.close(o, node, pattern.FUNCTION, 0)?;
+}
+
+fn record_type(d: &Desk, s: &Words, k: usize, o: &mut Words) else Trouble {
+    if k >= tree.WORDS { fail .malformed; }
+    let item = tree.second(s, k) as usize;
+    let end = tree.past(s, k);
+    let node = tree.open(o)?;
+    names.global(d, item, pattern.DECLARED, o)?;
+    let members = tree.open(o)?;
+    let mut count: usize = 0;
+    let mut i = k + 3;
+    while i < end
+        invariant count <= i
+        decreases end - i
+    {
+        if i >= tree.WORDS { fail .malformed; }
+        let one = tree.open(o)?;
+        types.one(d, s, i + 3, o, tree.DEEPEST)?;
+        let name = tree.second(s, i);
+        tree.close(o, one, pattern.MEMBER_OF, name)?;
+        count += 1;
+        let next = tree.past(s, i);
+        if next <= i { fail .malformed; }
+        i = next;
+    }
+    tree.close(o, members, pattern.LINES, 0)?;
+    let setters = tree.open(o)?;
+    i = k + 3;
+    while i < end
+        decreases end - i
+    {
+        if i >= tree.WORDS { fail .malformed; }
+        let one = tree.open(o)?;
+        names.global(d, item, pattern.DECLARED, o)?;
+        types.one(d, s, i + 3, o, tree.DEEPEST)?;
+        names.global(d, item, pattern.GLOBAL, o)?;
+        let name = tree.second(s, i);
+        tree.close(o, one, pattern.SETTER, name)?;
+        let next = tree.past(s, i);
+        if next <= i { fail .malformed; }
+        i = next;
+    }
+    tree.close(o, setters, pattern.SETTERS, 0)?;
+    if count > MANY { tree.close(o, node, pattern.LARGE_RECORD, 0)?; } else { tree.close(o, node, pattern.RECORD, 0)?; }
+}
+
+fn union_type(d: &Desk, s: &Words, k: usize, o: &mut Words) else Trouble {
+    if k >= tree.WORDS { fail .malformed; }
+    let end = tree.past(s, k);
+    let node = tree.open(o)?;
+    names.global(d, tree.second(s, k) as usize, pattern.DECLARED, o)?;
+    let cases = tree.open(o)?;
+    let mut i = k + 3;
+    while i < end
+        decreases end - i
+    {
+        if i >= tree.WORDS { fail .malformed; }
+        let next = tree.past(s, i);
+        if next <= i { fail .malformed; }
+        let one = tree.open(o)?;
+        let mut j = i + 3;
+        while j < next
+            decreases next - j
+        {
+            if j >= tree.WORDS { fail .malformed; }
+            let inner = tree.open(o)?;
+            types.one(d, s, j, o, tree.DEEPEST)?;
+            tree.close(o, inner, pattern.CARRIED, 0)?;
+            let behind = tree.past(s, j);
+            if behind <= j { fail .malformed; }
+            j = behind;
+        }
+        let name = tree.second(s, i);
+        tree.close(o, one, pattern.CASE_OF, name)?;
+        i = next;
+    }
+    tree.close(o, cases, pattern.LINES, 0)?;
+    tree.close(o, node, pattern.UNION, 0)?;
+}
+
+fn constant(d: &Desk, s: &Words, k: usize, o: &mut Words) else Trouble {
+    if k >= tree.WORDS { fail .malformed; }
+    let me = Self_(item: tree.second(s, k) as usize, circle: false, parameters: 0, fails: false);
+    let node = tree.open(o)?;
+    names.global(d, me.item, pattern.DECLARED, o)?;
+    types.one(d, s, k + 3, o, tree.DEEPEST)?;
+    let second = tree.past(s, k + 3);
+    values.value(d, &me, s, second, o, tree.DEEPEST)?;
+    tree.close(o, node, pattern.CONSTANT, 0)?;
+}
+
+/// Leaves of one row, one for each function.
+fn row_of(s: &Words, row: u32, o: &mut Words) else Trouble {
+    let node = tree.open(o)?;
+    let mut k: usize = 0;
+    while k < s.used
+        decreases s.used - k
+    {
+        tree.leaf(o, row, 0)?;
+        let next = tree.past(s, k);
+        if next <= k { fail .malformed; }
+        k = next;
+    }
+    tree.close(o, node, pattern.TUPLE, 0)?;
+}
+
+/// All functions of `s`, which call each other: first all at once for `n` calls inside each other, then each by itself.
+fn group(d: &Desk, s: &Words, o: &mut Words) else Trouble {
+    let first = tree.second(s, 0) as usize;
+    let node = tree.open(o)?;
+    names.global(d, first, pattern.DECLARED, o)?;
+    let all = tree.open(o)?;
+    let mut k: usize = 0;
+    while k < s.used
+        decreases s.used - k
+    {
+        let one = tree.open(o)?;
+        parameters(d, s, k, name: false, typed: true, o)?;
+        result(d, s, k, o)?;
+        tree.close(o, one, pattern.ARROWS, 0)?;
+        let next = tree.past(s, k);
+        if next <= k { fail .malformed; }
+        k = next;
+    }
+    tree.close(o, all, pattern.PRODUCT, 0)?;
+    row_of(s, pattern.DEFAULT, o)?;
+    let members = tree.open(o)?;
+    k = 0;
+    while k < s.used
+        decreases s.used - k
+    {
+        let item = tree.second(s, k) as usize;
+        if item >= desk.ITEMS { fail .malformed; }
+        let name = d.t.item[item];
+        tree.leaf(o, pattern.MEMBER, name)?;
+        let next = tree.past(s, k);
+        if next <= k { fail .malformed; }
+        k = next;
+    }
+    tree.close(o, members, pattern.TUPLE, 0)?;
+    let bodies = tree.open(o)?;
+    k = 0;
+    while k < s.used
+        decreases s.used - k
+    {
+        let me = self_of(s, k, circle: true);
+        let one = tree.open(o)?;
+        let inner = tree.open(o)?;
+        parameters(d, s, k, name: true, typed: false, o)?;
+        tree.close(o, inner, pattern.SPACED, 0)?;
+        body(d, &me, s, k, o)?;
+        tree.close(o, one, pattern.TIED, 0)?;
+        let next = tree.past(s, k);
+        if next <= k { fail .malformed; }
+        k = next;
+    }
+    tree.close(o, bodies, pattern.TUPLE, 0)?;
+    tree.close(o, node, pattern.TIE, 0)?;
+    each(d, s, first, o)?;
+}
+
+/// Each function of the group by itself, with one more than its measure.
+fn each(d: &Desk, s: &Words, first: usize, o: &mut Words) else Trouble {
+    let mut k: usize = 0;
+    let mut place: usize = 0;
+    while k < s.used
+        invariant place <= k
+        decreases s.used - k
+    {
+        let next = tree.past(s, k);
+        let me = self_of(s, k, circle: false);
+        let node = tree.open(o)?;
+        names.global(d, me.item, pattern.DECLARED, o)?;
+        let inner = tree.open(o)?;
+        parameters(d, s, k, name: true, typed: true, o)?;
+        tree.close(o, inner, pattern.SPACED, 0)?;
+        result(d, s, k, o)?;
+        names.global(d, first, pattern.GLOBAL, o)?;
+        let arguments = tree.open(o)?;
+        parameters(d, s, k, name: true, typed: false, o)?;
+        tree.close(o, arguments, pattern.SPACED, 0)?;
+        let measure = measure_of(s, k);
+        // Without a measure nothing says that such a function ends.
+        if tree.at(s, measure) != source.EXPRESSION { fail .malformed; }
+        values.plain(d, &me, s, measure, o, tree.DEEPEST)?;
+        let way = tree.open(o)?;
+        for _ in 0 ..< place { tree.leaf(o, pattern.SECOND, 0)?; }
+        if next < s.used { tree.leaf(o, pattern.FIRST, 0)?; }
+        tree.close(o, way, pattern.PLACE, 0)?;
+        tree.close(o, node, pattern.TIED_FUNCTION, 0)?;
+        if next <= k { fail .malformed; }
+        k = next;
+        place += 1;
+    }
+}
+
+/// The declaration in `s`, or the functions in it that call each other, as trees in `o`.
+pub fn trees(d: &Desk, s: &Words, circle: bool, o: &mut Words) else Trouble {
+    if circle {
+        group(d, s, o)?;
+        return;
+    }
+    let row = tree.at(s, 0);
+    if row == source.FUNCTION {
+        function(d, s, 0, o)?;
+        return;
+    }
+    if row == source.RECORD {
+        record_type(d, s, 0, o)?;
+        return;
+    }
+    if row == source.UNION {
+        union_type(d, s, 0, o)?;
+        return;
+    }
+    if row != source.CONSTANT { fail .malformed; }
+    constant(d, s, 0, o)?;
+}

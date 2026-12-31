@@ -1,0 +1,6 @@
+declare lower: crate(library: "lower", dependencies: &[
+    crate.Dependency(name: "desk", from: "../desk"),
+    crate.Dependency(name: "tree", from: "../tree"),
+    crate.Dependency(name: "source", from: "../source"),
+    crate.Dependency(name: "pattern", from: "../pattern")
+]);

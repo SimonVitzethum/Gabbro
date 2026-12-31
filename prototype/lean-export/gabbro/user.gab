@@ -1,0 +1,38 @@
+// `gabbro/user`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// The registers of a program outside the kernel; none of them gives a right in the kernel.
+pub record State { registers: [48]u64; vectors: [cpu.vector_state_bytes]u8; }
+pub record Fault { pub done: usize; }
+pub union Exit { call(number: u64, arguments: [6]u64); interrupted;
+    fault(at_address: u64, access: FaultAccess, mapped: bool); illegal; }
+pub union FaultAccess { read; write; execute; broken_memory; }
+pub union Exchange[T: atomic_word] { fault; found(T); }
+pub fn State.new(entry: u64, stack: u64, argument: u64) -> State;
+pub fn State.set_result(self: &mut State, value: u64);
+/// Messages to this target interrupt the program while it runs, without the kernel.
+pub fn State.accept(self: &mut State, target: interrupts.message_target) needs .user_interrupts;
+pub fn State.constant_time(self: &mut State, on: bool);  // While it is on the program runs in the mode of section 13.1
+/// `set` fails for a register that would change the rights of the kernel.
+pub fn State.get(self: &State, r: cpu.Register) -> u64 else Unsupported;
+pub fn State.set(self: &mut State, r: cpu.Register, value: u64) else Unsupported;
+pub fn State.get_vectors(self: &State, target: &out [cpu.vector_state_bytes]u8)
+    costs 16 * cpu.vector_state_bytes;
+pub fn State.set_vectors(self: &mut State, source: &[cpu.vector_state_bytes]u8) else Malformed
+    costs 16 * cpu.vector_state_bytes;
+pub fn run(s: &mut State, memory: &space) -> Exit
+    uses wait event
+    costs 800 + 8 * cpu.vector_state_bytes;
+/// Runs one instruction; `.interrupted` where nothing else ended it.
+pub fn step(s: &mut State, memory: &space) -> Exit
+    uses wait event
+    costs 800 + 8 * cpu.vector_state_bytes;
+/// Copies a layout, an array or a slice.
+pub fn copy_in[T: wire](memory: &space, a: u64, target: &out T) else Fault
+    costs 160 + 16 * size_of::[T]();
+pub fn copy_out[T: wire](memory: &space, a: u64, source: &T) else Fault
+    costs 160 + 16 * size_of::[T]();
+/// One word of memory shared with the program, indivisibly; with `compare_exchange` for locks that sleep in the kernel.
+/// If the program writes parts of it at another width, any value may be found.
+pub fn load[T: atomic_word](memory: &space, a: u64, o: order) -> T else Fault;
+pub fn compare_exchange[T: atomic_word](memory: &space, a: u64, expected: T, value: T, o: order) else Exchange[T];
+

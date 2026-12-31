@@ -1,0 +1,89 @@
+// Steps through trees: the children of a node by what they are.
+
+use grammar, syntax, syntax.Part;
+
+pub fn row(p: &Part, k: usize) -> u32 { return syntax.at(p, k); }
+
+/// The first token of the node at `k`.
+pub fn token(p: &Part, k: usize) -> u32 {
+    if k >= syntax.WORDS { return 0; }
+    return syntax.at(p, k + 1);
+}
+
+/// The first child of the node at `k`; where it has none it is what comes behind it.
+pub fn first(k: usize) -> usize requires k <= syntax.WORDS { return k + 3; }
+
+pub fn end(p: &Part, k: usize) -> usize ensures result <= syntax.WORDS {
+    let e = syntax.past(p, k);
+    if e > syntax.WORDS { return 0; }
+    return e;
+}
+
+/// The next child behind the one at `k`, inside `end`; `end` where there is none.
+pub fn next(p: &Part, k: usize, end: usize) -> usize
+    requires k < end && end <= syntax.WORDS
+    ensures result > k && result <= end
+{
+    let n = syntax.past(p, k);
+    if n <= k || n > end { return end; }
+    return n;
+}
+
+/// The child of kind `what` that comes first from `from` on, before `end`; or `end`.
+pub fn find(p: &Part, from: usize, end: usize, what: u32) -> usize
+    requires end <= syntax.WORDS
+    ensures result <= end || result == from
+{
+    let mut k = from;
+    while k < end
+        invariant k <= end || k == from
+        decreases end - k
+    {
+        if row(p, k) == what { return k; }
+        k = next(p, k, end);
+    }
+    return k;
+}
+
+/// The child of kind `what` of the node at `k`, or 0.
+pub fn child(p: &Part, k: usize, what: u32) -> usize ensures result <= syntax.WORDS {
+    if k >= syntax.WORDS { return 0; }
+    let e = end(p, k);
+    let at = find(p, k + 3, e, what);
+    if at >= e { return 0; }
+    return at;
+}
+
+pub fn has(p: &Part, k: usize, what: u32) -> bool { return child(p, k, what) != 0; }
+
+/// Child number `n` of the node at `k`, or 0.
+pub fn nth(p: &Part, k: usize, n: u32) -> usize ensures result <= syntax.WORDS {
+    if k >= syntax.WORDS { return 0; }
+    let e = end(p, k);
+    let mut at = k + 3;
+    let mut left = n;
+    while at < e
+        decreases e - at
+    {
+        if left == 0 { return at; }
+        left -= 1;
+        at = next(p, at, e);
+    }
+    return 0;
+}
+
+/// The last child of the node at `k`, or 0.
+pub fn last(p: &Part, k: usize) -> usize ensures result <= syntax.WORDS {
+    if k >= syntax.WORDS { return 0; }
+    let e = end(p, k);
+    let mut at = k + 3;
+    let mut found: usize = 0;
+    while at < e
+        invariant found <= syntax.WORDS
+        decreases e - at
+    {
+        found = at;
+        at = next(p, at, e);
+    }
+    return found;
+}

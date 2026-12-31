@@ -1,0 +1,181 @@
+// What is known of a program while it is translated: its text, its tokens and its declarations. Everything has a fixed
+// place, so no pass asks for memory; what is not used costs nothing.
+
+pub union Trouble { full; letter; expected; }
+
+pub const BYTES: usize = 1 << 28;
+pub const TOKENS: usize = 1 << 25;
+pub const ITEMS: usize = 1 << 21;
+/// The places of the table that finds a declaration by its name.
+pub const SLOTS: usize = 1 << 22;
+pub const FILES: usize = 1 << 16;
+/// The names that one file takes from others.
+pub const USES: usize = 1 << 12;
+
+/// How many variables there can be at one place.
+pub const LOCALS: usize = 1 << 12;
+
+/// How far expressions and blocks go down.
+pub const DEEPEST: u32 = 300;
+
+/// The kinds of tokens that are no signs. A sign is its letters as a number, the first one the lowest byte.
+pub const END: u32 = 0;
+pub const NAME: u32 = 1;
+pub const NUMBER: u32 = 2;
+pub const LETTER: u32 = 3;
+pub const STRING: u32 = 4;
+pub const FN: u32 = 5;
+pub const LET: u32 = 6;
+pub const MUT: u32 = 7;
+pub const IF: u32 = 8;
+pub const ELSE: u32 = 9;
+pub const WHILE: u32 = 10;
+pub const FOR: u32 = 11;
+pub const IN: u32 = 12;
+pub const RETURN: u32 = 13;
+pub const FAIL: u32 = 14;
+pub const BREAK: u32 = 15;
+pub const CONTINUE: u32 = 16;
+pub const CONST: u32 = 17;
+pub const RECORD: u32 = 18;
+pub const UNION: u32 = 19;
+pub const USE: u32 = 20;
+pub const PUB: u32 = 21;
+pub const REQUIRES: u32 = 22;
+pub const ENSURES: u32 = 23;
+pub const INVARIANT: u32 = 24;
+pub const DECREASES: u32 = 25;
+pub const AS: u32 = 26;
+/// Words of the language that no translated function has.
+pub const OTHER: u32 = 27;
+/// The start of a file: its name is that of the module.
+pub const MODULE: u32 = 28;
+/// The name `_`.
+pub const UNUSED: u32 = 29;
+
+/// What all files are made of. It is written once, before the first file is translated, and then only read.
+pub record Tables {
+    /// The texts of the files, each behind the name of its module.
+    pub bytes: [BYTES]u8;
+    pub bytes_used: usize;
+    /// File `k`: its module is called `bytes[title[k] ..< text[k]]`, and its text is `bytes[text[k] ..< close[k]]`.
+    pub title: [FILES]u32;
+    pub text: [FILES]u32;
+    pub close: [FILES]u32;
+    pub files: usize;
+    /// Token `k` is of kind `kind[k]`, it is `bytes[start[k] ..< stop[k]]`, and stands in line `line[k]` of its file.
+    pub kind: [TOKENS]u32;
+    pub start: [TOKENS]u32;
+    pub stop: [TOKENS]u32;
+    pub line: [TOKENS]u32;
+    pub tokens: usize;
+    /// The declarations of all files: name, kind, file, and the tokens `begins[k] ..< ends[k]`.
+    pub item: [ITEMS]u32;
+    pub sort: [ITEMS]u32;
+    pub file_of: [ITEMS]u32;
+    pub begins: [ITEMS]u32;
+    pub ends: [ITEMS]u32;
+    /// Of a function: whether it fails, a bit for each parameter that the caller gets back, its first parameter.
+    pub fails: [ITEMS]bool;
+    pub back: [ITEMS]u32;
+    pub inputs: [ITEMS]u32;
+    pub items: usize;
+    /// `slots[i]` is one more than a declaration whose name leads to `i`, or 0.
+    pub slots: [SLOTS]u32;
+    /// The token of kind `MODULE` of file `k`, and its first declaration.
+    pub module: [FILES]u32;
+    pub first: [FILES]u32;
+    invariant bytes_used <= BYTES && tokens <= TOKENS && files <= FILES && items <= ITEMS;
+}
+
+/// What one worker knows of the file that it translates. No other worker sees it.
+pub record Desk {
+    pub t: &Tables;
+    /// The declarations that nothing can use, as far as the pass before this one found them: the same for all workers.
+    pub missing: &[]bool;
+    /// The file, and the names it takes from others: the short name, and the file or, from `FILES` on, the declaration.
+    pub home: usize;
+    /// Of a declaration of this file: whether what uses it can be translated.
+    pub ready: [ITEMS]bool;
+    pub short: [USES]u32;
+    pub meant: [USES]u32;
+    pub taken: usize;
+    /// For the order of the declarations: when one was seen and the first one that it leads back to, both 0 before; the
+    /// next token to look at; whether it calls itself; and whether it has its place.
+    pub seen: [ITEMS]u32;
+    pub low: [ITEMS]u32;
+    pub next: [ITEMS]u32;
+    pub again: [ITEMS]bool;
+    pub placed: [ITEMS]bool;
+    pub way: [ITEMS]u32;
+    pub open: [ITEMS]u32;
+    pub order: [ITEMS]u32;
+    invariant home <= FILES && taken <= USES;
+}
+
+/// Where a reading of the tokens is, and the variables that are there.
+pub record Reading {
+    /// The token that is read next.
+    pub at: usize;
+    /// The tokens that name the variables that are there.
+    pub local: [LOCALS]u32;
+    /// Whether it is a parameter that the caller gets back.
+    pub lent: [LOCALS]bool;
+    pub locals: usize;
+    invariant locals <= LOCALS && at <= TOKENS;
+}
+
+/// One byte behind the texts.
+pub fn write(d: &mut Tables, c: u8) else Trouble {
+    if d.bytes_used >= BYTES { fail .full; }
+    d.bytes[d.bytes_used] = c;
+    d.bytes_used += 1;
+}
+
+pub fn write_all(d: &mut Tables, s: &[]u8) else Trouble {
+    for i in 0 ..< s.len { write(d, s[i])?; }
+}
+
+/// The bytes since `text` are the text of a file, and those from `title` up to it the name of its module.
+pub fn add_file(d: &mut Tables, title: usize, text: usize) else Trouble
+    requires title <= BYTES && text <= BYTES
+{
+    let k = d.files;
+    if k >= FILES { fail .full; }
+    d.title[k] = title as u32;
+    d.text[k] = text as u32;
+    d.close[k] = d.bytes_used as u32;
+    d.files = k + 1;
+}
+
+/// Whether `bytes[from ..< to]` is `s`.
+pub fn is(d: &Tables, from: usize, to: usize, s: &[]u8) -> bool {
+    if from > to || to > BYTES || to - from != s.len { return false; }
+    for k in 0 ..< s.len {
+        if d.bytes[from + k] != s[k] { return false; }
+    }
+    return true;
+}
+
+/// Whether token `k` is `s`.
+pub fn reads(d: &Tables, k: usize, s: &[]u8) -> bool {
+    if k >= d.tokens || k >= TOKENS { return false; }
+    return is(d, d.start[k] as usize, d.stop[k] as usize, s);
+}
+
+/// Whether two tokens have the same letters.
+pub fn same(d: &Tables, a: u32, b: u32) -> bool {
+    let i = a as usize;
+    let j = b as usize;
+    if i >= TOKENS || j >= TOKENS { return false; }
+    let p = d.start[i] as usize;
+    let q = d.start[j] as usize;
+    let to = d.stop[i] as usize;
+    let end = d.stop[j] as usize;
+    if to < p || end < q || to > BYTES || end > BYTES { return false; }
+    if to - p != end - q { return false; }
+    for k in 0 ..< to - p {
+        if d.bytes[p + k] != d.bytes[q + k] { return false; }
+    }
+    return true;
+}

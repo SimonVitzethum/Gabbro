@@ -1,0 +1,104 @@
+// Types. A borrow is the type of its value.
+
+use desk, desk.Desk, source, tree, tree.Words, read, desk.Reading, read.Trouble, build, names;
+
+/// Whether the type that starts at token `k` is lent for writing.
+pub fn is_lent(d: &Desk, k: usize) -> bool {
+    if k >= desk.TOKENS { return false; }
+    return read.kind(d.t, k) == '&' as u32 && read.kind(d.t, k + 1) == desk.MUT;
+}
+
+/// Whether the names at token `k` are a module and what it declares.
+pub fn is_long(d: &Desk, r: &Reading, k: usize) -> bool {
+    if k >= desk.TOKENS { return false; }
+    if read.kind(d.t, k) != desk.NAME || read.kind(d.t, k + 1) != '.' as u32 || read.kind(d.t, k + 2) != desk.NAME { return false; }
+    return !read.is_local(d.t, r, k as u32) && names.is_module(d, k as u32);
+}
+
+/// Whether what uses the declaration can be translated.
+fn is_ready(d: &Desk, item: usize) -> bool requires item < desk.ITEMS {
+    if d.t.file_of[item] as usize == d.home { return d.ready[item]; }
+    return item < d.missing.len && !d.missing[item];
+}
+
+/// The declaration that the name or the two names at token `k` mean, where it can be used, or `ITEMS`.
+pub fn declared(d: &Desk, r: &Reading, k: usize) -> usize ensures result <= desk.ITEMS {
+    if k >= desk.TOKENS || read.kind(d.t, k) != desk.NAME { return desk.ITEMS; }
+    let mut item: usize = desk.ITEMS;
+    if is_long(d, r, k) {
+        item = names.inside(d, k as u32, k as u32 + 2);
+    } else {
+        if !read.is_local(d.t, r, k as u32) { item = names.alone(d, k as u32); }
+    }
+    if item < desk.ITEMS && is_ready(d, item) { return item; }
+    return desk.ITEMS;
+}
+
+/// Past the name or the two names.
+pub fn pass_name(d: &Desk, r: &mut Reading) else Trouble {
+    let long = is_long(d, r, r.at);
+    let _ = read.take(d.t, r, desk.NAME)?;
+    if long {
+        let _ = read.step(d.t, r)?;
+        let _ = read.step(d.t, r)?;
+    }
+}
+
+pub fn is_whole_number(d: &Desk, k: usize) -> bool {
+    return desk.reads(d.t, k, "u8") || desk.reads(d.t, k, "u16") || desk.reads(d.t, k, "u32") || desk.reads(d.t, k, "u64")
+        || desk.reads(d.t, k, "u128") || desk.reads(d.t, k, "usize");
+}
+
+fn simple(d: &Desk, r: &mut Reading, o: &mut Words) else Trouble {
+    let item = declared(d, r, r.at);
+    if item < desk.ITEMS {
+        if d.t.sort[item] != desk.RECORD && d.t.sort[item] != desk.UNION { fail .unsupported; }
+        pass_name(d, r)?;
+        build.leaf(o, source.NAMED, item as u32)?;
+        return;
+    }
+    if desk.reads(d.t, r.at, "bool") {
+        let _ = read.step(d.t, r)?;
+        build.leaf(o, source.BOOL, 0)?;
+        return;
+    }
+    if !is_whole_number(d, r.at) { fail .unsupported; }
+    let _ = read.step(d.t, r)?;
+    build.leaf(o, source.INTEGER, 0)?;
+}
+
+pub fn one(d: &Desk, r: &mut Reading, o: &mut Words, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let lent = read.may(d.t, r, '&' as u32)?;
+    if lent {
+        // Only a parameter as a whole may be lent for writing: see `parameter`.
+        one(d, r, o, deep - 1)?;
+        return;
+    }
+    let list = read.may(d.t, r, '[' as u32)?;
+    if !list {
+        simple(d, r, o)?;
+        return;
+    }
+    if read.peek(d.t, r, 0) != ']' as u32 {
+        // The length is a number or a constant; the checker has decided what follows from it.
+        let number = read.may(d.t, r, desk.NUMBER)?;
+        if !number { pass_name(d, r)?; }
+    }
+    let _ = read.take(d.t, r, ']' as u32)?;
+    let node = build.open(o)?;
+    one(d, r, o, deep - 1)?;
+    build.close(o, node, source.LIST, 0)?;
+}
+
+/// The type of a parameter.
+pub fn parameter(d: &Desk, r: &mut Reading, o: &mut Words) else Trouble {
+    if is_lent(d, r.at) {
+        let _ = read.step(d.t, r)?;
+        let _ = read.step(d.t, r)?;
+    }
+    one(d, r, o, 9)?;
+}

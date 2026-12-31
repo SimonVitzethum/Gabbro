@@ -1,0 +1,668 @@
+// All declarations of a program in the order in which Lean can read them: each behind those that it names, and those that
+// need each other as one.
+
+use grammar, program, program.Program, syntax, words, rows, tree, tree.Words, types, infer, infer.Room, page, view, view.Sheet;
+
+pub const ITEMS: usize = program.ITEMS;
+const LINKS: usize = 1 << 23;
+/// The words of all trees, and the names of the variables in them.
+const ROOM: usize = 1 << 28;
+const VARIABLES: usize = 1 << 23;
+
+/// Why there is no text; the numbers below 100 are those of `view`.
+pub const FULL: u32 = 100;
+pub const TYPES: u32 = 101;
+pub const TREES: u32 = 102;
+/// Something that it names has none.
+pub const BLOCKED: u32 = 103;
+/// It needs itself and does not say how deep that goes, or it is for several types.
+pub const RECURSIVE: u32 = 104;
+
+pub union Trouble { full; unknown_types; page(tree.Trouble); }
+
+/// What is known of a declaration, and what stands at its place of the order.
+pub record Of {
+    /// Where its trees stand, the names of its variables, and the declarations that it names.
+    from: u32;
+    to: u32;
+    name_from: u32;
+    name_to: u32;
+    link_from: u32;
+    link_to: u32;
+    pub why: u32;
+    /// The node of the program where that was seen.
+    pub at: u32;
+    /// The type that was missing for reasons 3 and 4.
+    pub missing: u32;
+    /// The search for those that need each other: when it was found, the first that it leads back to, whether it waits.
+    found: u32;
+    low: u32;
+    waits: bool;
+    next: u32;
+    path: u32;
+    waiting: u32;
+    /// The declaration at this place of the order; a group ends where `ends` says so.
+    pub order: u32;
+    pub ends: bool;
+    pub done: bool;
+    /// The parameter that says how deep it goes, where only the whole group shows that.
+    falls: u32;
+}
+
+pub record Book {
+    /// The trees one behind the other, and what each names.
+    word: own[[]u32];
+    used: usize;
+    name: own[[]u32];
+    serial: own[[]u32];
+    variables: usize;
+    link: own[[]u32];
+    links: usize;
+    pub of: own[[]Of];
+    pub count: usize;
+    invariant used <= word.len && variables <= name.len && variables <= serial.len && links <= link.len && count <= ITEMS
+        && word.len <= ROOM && name.len <= VARIABLES && serial.len <= VARIABLES && link.len <= LINKS && of.len == ITEMS;
+}
+
+pub fn empty() -> Book else OutOfMemory uses allocate {
+    let word = memory.allocate_slice::[u32](ROOM)?;
+    let name = memory.allocate_slice::[u32](VARIABLES) else e { word.free(); fail e; }
+    let serial = memory.allocate_slice::[u32](VARIABLES) else e { word.free(); name.free(); fail e; }
+    let link = memory.allocate_slice::[u32](LINKS) else e { word.free(); name.free(); serial.free(); fail e; }
+    let of = memory.allocate_slice::[Of](ITEMS) else e { word.free(); name.free(); serial.free(); link.free(); fail e; }
+    return Book(word, used: 0, name, serial, variables: 0, link, links: 0, of, count: 0);
+}
+
+fn note(b: &mut Book, i: usize) {
+    if b.links >= b.link.len { return; }
+    b.link[b.links] = i as u32;
+    b.links += 1;
+}
+
+const BY_HAND: usize = 4096;
+
+/// The names of what is written by hand in Lean: where each begins and ends in the text, and whether it asks the world.
+record Hands { from: [BY_HAND]usize; to: [BY_HAND]usize; asks: [BY_HAND]bool; count: usize; invariant count <= BY_HAND; }
+
+fn begins(text: &[]u8, at: usize, what: &[]u8) -> bool {
+    if at > text.len || what.len > text.len - at { return false; }
+    for k in 0 ..< what.len { if text[at + k] != what[k] { return false; } }
+    return true;
+}
+
+/// Behind the word that begins a declaration by hand in the line at `at`, or 0.
+fn behind_word(text: &[]u8, at: usize) -> usize ensures result <= text.len {
+    if begins(text, at, "def Prog.") { return (at + 4).min(text.len); }
+    if begins(text, at, "structure Prog.") { return (at + 10).min(text.len); }
+    if begins(text, at, "@[reducible] def Prog.") { return (at + 17).min(text.len); }
+    return 0;
+}
+
+/// Where the functions by hand begin; what stands before are types.
+pub fn functions_from(text: &[]u8) -> usize ensures result <= text.len {
+    for k in 0 ..< text.len { if text[k] == '\n' && begins(text, k + 1, "-- Functions") { return k + 1; } }
+    return text.len;
+}
+
+/// Reads the lines `def Prog.« … ».« … »`; one that says `Act ` asks the world.
+fn hands(text: &[]u8, h: &mut Hands) {
+    let mut line: usize = 0;
+    for k in 0 ..< text.len {
+        if text[k] != '\n' { continue; }
+        if line > k { line = k; }
+        let from = behind_word(text, line);
+        if from != 0 && from <= k && h.count < BY_HAND {
+            let mut to = from;
+            while to < k && text[to] != ' '
+                invariant to <= k
+                decreases k - to
+            {
+                to += 1;
+            }
+            let mut asks = false;
+            for m in to ..< k {
+                if begins(text, m, ":= ") { break; }
+                if begins(text, m, "Act ") { asks = true; }
+            }
+            h.from[h.count] = from;
+            h.to[h.count] = to;
+            h.asks[h.count] = asks;
+            h.count += 1;
+        }
+        line = k + 1;
+    }
+}
+
+/// Function `i` is `j` once more for other arguments of its type, such as `lock` of a lock for threads: nobody says of either
+/// what it does, so one stands for both.
+fn again(d: &types.Desk, i: usize, j: usize) -> bool {
+    if types.item_name(d, i) != types.item_name(d, j) || types.item_owner(d, i) != types.item_owner(d, j) { return false; }
+    if types.item_file(d, i) != types.item_file(d, j) || types.item_row(d, j) != grammar.RULE_FN_ITEM { return false; }
+    return types.child(d, types.item_node(d, i), grammar.RULE_BLOCK) == 0 && types.child(d, types.item_node(d, j), grammar.RULE_BLOCK) == 0;
+}
+
+/// Marks what is written by hand; `sheet` is only used on the way.
+pub fn by_hand(r: &mut Room, text: &[]u8, sheet: &mut []u8) else tree.Trouble {
+    let mut h = Hands(from: [0; BY_HAND], to: [0; BY_HAND], asks: [false; BY_HAND], count: 0);
+    hands(text, &mut h);
+    let none: [1]u32 = [0; 1];
+    for i in 0 ..< r.d.p.items {
+        if i >= ITEMS { break; }
+        let row = types.item_row(&r.d, i);
+        if row != grammar.RULE_FN_ITEM && row != grammar.RULE_RECORD_ITEM { continue; }
+        if row == grammar.RULE_FN_ITEM && i > 0 && again(&r.d, i, i - 1) { r.d.does[i] = types.NATIVE_ACTS; continue; }
+        let l = page.Names(p: r.d.p, name: &none[0 ..< 0], serial: &none[0 ..< 0]);
+        let end = page.item(&l, i as u32, writes: false, page: sheet, used: 0)?;
+        for n in 0 ..< h.count {
+            let from = h.from[n];
+            let to = h.to[n];
+            if from > to || to > text.len || to - from != end { continue; }
+            if begins(text, from, &sheet[0 ..< end]) {
+                if h.asks[n] { r.d.does[i] = types.NATIVE_ACTS; } else { r.d.does[i] = types.NATIVE; }
+                break;
+            }
+        }
+    }
+}
+
+fn kinds_ask(d: &types.Desk, i: usize) -> bool { return types.child(d, types.signature(d, i), grammar.WORD_USES) != 0; }
+
+/// Declaration `m` is what some type does for the part `i` of an interface.
+fn does_part(d: &types.Desk, m: usize, i: usize) -> bool {
+    if types.item_name(d, m) != types.item_name(d, i) { return false; }
+    let k = types.item_inside(d, m);
+    if k == 0 || types.row(d, k) != grammar.RULE_IMPLEMENT_ITEM { return false; }
+    let face = program.head(d.p, types.item_file(d, m), program.given_face(d.p, k)) as usize;
+    if face < program.NAMES { return false; }
+    return types.is_of(d, face - program.NAMES, types.owner(d, i));
+}
+
+/// Finds out which functions ask the world for something: those without a body, those that call one of a type that does, and
+/// those that call one of these.
+pub fn who_asks(r: &mut Room, b: &mut Book) {
+    let all = r.d.p.items;
+    for i in 0 ..< all {
+        if i >= ITEMS { break; }
+        b.of[i].link_from = b.links as u32;
+        let row = types.item_row(&r.d, i);
+        let k = types.item_node(&r.d, i);
+        if row == grammar.RULE_FN_ITEM && types.child(&r.d, k, grammar.RULE_BLOCK) == 0 {
+            if !types.is_native(&r.d, i) && !view.computes(&r.d, i) { r.d.does[i] = types.ACTS; }
+        } else if row == grammar.RULE_INTERFACE_PART && types.child(&r.d, k, grammar.RULE_BLOCK) == 0 {
+            if kinds_ask(&r.d, i) { r.d.does[i] = types.ACTS; }
+            for m in 0 ..< all { if m < ITEMS && does_part(&r.d, m, i) { note(b, m); } }
+        } else if row == grammar.RULE_FN_ITEM || row == grammar.RULE_INTERFACE_PART || row == grammar.RULE_MEMBER {
+            infer.declaration(r, i) else { b.of[i].why = TYPES; }
+            let e = types.end(&r.d, k);
+            let mut at = k;
+            while at < e
+                decreases e - at
+            {
+                let to = infer.led(r, at);
+                if to < ITEMS { note(b, to); }
+                let t = types.behind(&r.d, infer.noted(r, at));
+                if view.asks_when_called(&r.d, t) && types.row(&r.d, at) != grammar.RULE_FUNCTION_LITERAL { r.d.does[i] = types.ACTS; }
+                if e - at < 3 { break; }
+                at += 3;
+            }
+        }
+        b.of[i].link_to = b.links as u32;
+    }
+    for _ in 0 as u32 ..< 1000 {
+        let mut news = false;
+        for i in 0 ..< all {
+            if i >= ITEMS { break; }
+            if r.d.does[i] != types.PURE { continue; }
+            for n in b.of[i].link_from as usize ..< b.of[i].link_to as usize {
+                if n >= b.link.len { break; }
+                if types.acts(&r.d, b.link[n] as usize) { r.d.does[i] = types.ACTS; news = true; break; }
+            }
+        }
+        if !news { break; }
+    }
+    b.links = 0;
+}
+
+fn reason(t: &view.Trouble) -> u32 {
+    match *t {
+        .open(n) => { return n; }
+        .full => { return FULL; }
+        .trees(_) => { return TREES; }
+        .kinds(_) => { return TYPES; }
+    }
+}
+
+/// Makes the tree of declaration `i`.
+pub fn one(r: &mut Room, v: &mut Sheet, o: &mut Words, b: &mut Book, i: usize) requires i < ITEMS {
+    o.used = 0;
+    b.of[i].link_from = b.links as u32;
+    b.of[i].link_to = b.links as u32;
+    if b.of[i].why != 0 { return; }
+    if types.is_native(&r.d, i) { b.of[i].done = true; return; }
+    infer.declaration(r, i) else { b.of[i].why = TYPES; return; }
+    let some = view.declaration(r, v, i, o) else e { b.of[i].why = reason(&e); b.of[i].missing = r.d.missing; if v.wanting < syntax.WORDS { b.of[i].at = v.wanting as u32; } return; }
+    if !some { return; }
+    let many = v.variables;
+    if o.used > b.word.len - b.used || many > b.name.len - b.variables || many > b.serial.len - b.variables { b.of[i].why = FULL; return; }
+    b.of[i].from = b.used as u32;
+    b.of[i].name_from = b.variables as u32;
+    for n in 0 ..< many {
+        if n >= view.VARIABLES || b.variables >= b.name.len || b.variables >= b.serial.len { break; }
+        b.name[b.variables] = v.name[n];
+        b.serial[b.variables] = v.serial[n];
+        b.variables += 1;
+    }
+    b.of[i].name_to = b.variables as u32;
+    for k in 0 ..< o.used {
+        if k >= tree.WORDS || b.used >= b.word.len { break; }
+        let w = o.word[k];
+        // The first name is its own.
+        if k % 3 == 0 && k > 3 && w == rows.ITEM && k + 1 < tree.WORDS && o.word[k + 1] as usize < ITEMS { note(b, o.word[k + 1] as usize); }
+        b.word[b.used] = w;
+        b.used += 1;
+    }
+    b.of[i].to = b.used as u32;
+    b.of[i].link_to = b.links as u32;
+}
+
+fn is_type(p: &Program, i: usize) -> bool requires i < ITEMS {
+    return p.row[i] == grammar.RULE_LAYOUT_ITEM || p.row[i] == grammar.RULE_INTERFACE_ITEM || p.row[i] == grammar.RULE_UNION_ITEM || p.row[i] == grammar.RULE_RECORD_ITEM || p.row[i] == grammar.RULE_PROTOCOL_ITEM;
+}
+
+/// Puts `first` and all that it needs in order, unless that is done: by the way of Tarjan, who finds those that need each
+/// other as soon as the last of them is known.
+pub fn put(b: &mut Book, clock: &mut u32, first: usize) requires first < ITEMS {
+    if b.of[first].found != 0 { return; }
+    let mut depth: usize = 0;
+    let mut waiting: usize = 0;
+    b.of[0].path = first as u32;
+    for _ in 0 as u32 ..< 0xFFFF_FFFF {
+        if depth >= ITEMS || waiting >= ITEMS { return; }
+        let now = b.of[depth].path as usize;
+        if now >= ITEMS { return; }
+        if b.of[now].found == 0 {
+            *clock = *clock +% 1;
+            b.of[now].found = *clock;
+            b.of[now].low = *clock;
+            b.of[now].waits = true;
+            b.of[waiting].waiting = now as u32;
+            waiting += 1;
+            b.of[now].next = b.of[now].link_from;
+        }
+        let at = b.of[now].next as usize;
+        if at < b.of[now].link_to as usize && at < b.link.len {
+            let to = b.link[at] as usize;
+            if to >= ITEMS { b.of[now].next = b.of[now].next +% 1; continue; }
+            if b.of[to].found == 0 {
+                if depth + 1 >= ITEMS { return; }
+                depth += 1;
+                b.of[depth].path = to as u32;
+                continue;
+            }
+            b.of[now].next = b.of[now].next +% 1;
+            if b.of[to].waits && b.of[to].low < b.of[now].low { b.of[now].low = b.of[to].low; }
+            continue;
+        }
+        if b.of[now].low == b.of[now].found {
+            // All that wait behind it need each other.
+            while waiting > 0
+                decreases waiting
+            {
+                waiting -= 1;
+                if waiting >= ITEMS { return; }
+                let one_of = b.of[waiting].waiting as usize;
+                if one_of >= ITEMS || b.count >= ITEMS { return; }
+                b.of[one_of].waits = false;
+                let c = b.count;
+                b.of[c].order = one_of as u32;
+                b.of[c].ends = one_of == now;
+                b.count = c + 1;
+                if one_of == now { break; }
+            }
+        }
+        if depth == 0 { return; }
+        depth -= 1;
+    }
+}
+
+/// Something in the tree of `i` names `to`.
+fn names(b: &Book, i: usize, to: usize) -> bool requires i < ITEMS {
+    for n in b.of[i].link_from as usize ..< b.of[i].link_to as usize { if n < b.link.len && b.link[n] as usize == to { return true; } }
+    return false;
+}
+
+/// Puts all declarations in order, the types of the program first; returns how many are in order when the types are.
+pub fn order(b: &mut Book, p: &Program) -> usize ensures result <= ITEMS {
+    let mut clock: u32 = 0;
+    for i in 0 ..< p.items { if i < ITEMS && is_type(p, i) { put(b, &mut clock, i); } }
+    let types_end = b.count;
+    for i in 0 ..< p.items { if i < ITEMS { put(b, &mut clock, i); } }
+    return types_end;
+}
+
+/// Finds how deep those go that call each other.
+pub fn measures(r: &mut Room, b: &mut Book) {
+    let mut at: usize = 0;
+    for n in 0 ..< b.count {
+        if n >= ITEMS || !b.of[n].ends { continue; }
+        let from = at;
+        at = n + 1;
+        if from >= n || n - from >= view.CIRCLE { continue; }
+        let mut circle: [view.CIRCLE]u32 = [0; view.CIRCLE];
+        for k in from ..< n + 1 { if k - from < view.CIRCLE { circle[k - from] = b.of[k].order; } }
+        let mut place: [view.CIRCLE]u32 = [0; view.CIRCLE];
+        let found = view.together(&mut r.d, &circle, n + 1 - from, &mut place) else continue;
+        if !found { continue; }
+        for k in 0 ..< n + 1 - from { if k < view.CIRCLE && circle[k] as usize < ITEMS { b.of[circle[k] as usize].falls = place[k]; } }
+    }
+}
+
+/// Writes those that stand from place `from` to `to` of the order.
+pub fn every(b: &mut Book, p: &Program, o: &mut Words, from: usize, to: usize, sheet: &mut []u8, used: usize) -> usize
+    requires to <= ITEMS && used <= sheet.len
+    ensures result <= sheet.len
+{
+    let mut u = used;
+    let mut at = from;
+    for n in from ..< to
+        invariant u <= sheet.len && at <= n
+    {
+        if !b.of[n].ends { continue; }
+        let next = write(b, p, o, at, n + 1, sheet, u);
+        u = next;
+        at = n + 1;
+    }
+    return u;
+}
+
+/// Writes the group that begins at place `at` of the order and ends before `stop`.
+pub fn write(b: &mut Book, p: &Program, o: &mut Words, at: usize, stop: usize, sheet: &mut []u8, used: usize) -> usize
+    requires at < stop && stop <= ITEMS && used <= sheet.len
+    ensures result <= sheet.len
+{
+    let mut why: u32 = 0;
+    for n in at ..< stop {
+        let i = b.of[n].order as usize;
+        if i >= ITEMS { return used; }
+        if b.of[i].why != 0 { why = BLOCKED; continue; }
+        if b.of[i].from == b.of[i].to && !b.of[i].done { why = BLOCKED; continue; }
+        for m in b.of[i].link_from as usize ..< b.of[i].link_to as usize {
+            if m >= b.link.len { break; }
+            let to = b.link[m] as usize;
+            if to >= ITEMS || b.of[to].done { continue; }
+            let mut inside = false;
+            for l in at ..< stop { if b.of[l].order as usize == to { inside = true; } }
+            if !inside { why = BLOCKED; b.of[i].missing = to as u32; }
+        }
+    }
+    let first = b.of[at].order as usize;
+    if first >= ITEMS || b.of[first].done { return used; }
+    let mut end = used;
+    if why == 0 {
+        if stop - at == 1 && (is_type(p, first) || !names(b, first, first)) {
+            end = alone(b, p, first, sheet, used) else { b.of[first].why = TREES; return used; }
+        } else {
+            end = group(b, p, o, at, stop, sheet, used) else {
+                for n in at ..< stop { if b.of[n].order as usize < ITEMS { b.of[b.of[n].order as usize].why = RECURSIVE; } }
+                return used;
+            }
+        }
+    }
+    for n in at ..< stop {
+        let i = b.of[n].order as usize;
+        if i >= ITEMS { break; }
+        if why == 0 { b.of[i].done = true; } else if b.of[i].why == 0 && b.of[i].from != b.of[i].to { b.of[i].why = why; }
+    }
+    return end;
+}
+
+fn names_of(b: &Book, p: &Program, i: usize) -> page.Names from b, p requires i < ITEMS {
+    let mut from = b.of[i].name_from as usize;
+    let mut to = b.of[i].name_to as usize;
+    if from > to || to > b.name.len || to > b.serial.len { from = 0; to = 0; }
+    return page.Names(p, name: &b.name[from ..< to], serial: &b.serial[from ..< to]);
+}
+
+fn alone(b: &Book, p: &Program, i: usize, sheet: &mut []u8, used: usize) -> usize else tree.Trouble
+    requires i < ITEMS && used <= sheet.len
+    ensures result <= sheet.len
+{
+    let from = b.of[i].from as usize;
+    let to = b.of[i].to as usize;
+    if from > to || to > b.word.len { fail .full; }
+    // What stands behind the first tree is how deep it goes.
+    let end = tree.after(&b.word, from, to)?;
+    let l = names_of(b, p, i);
+    return page.lean(&l, &b.word[from ..< end], sheet, used)?;
+}
+
+/// The words `from ..< to` of the trees of the book behind the others in `o`; each function of the group is what the
+/// parameter of its number is.
+fn copied(b: &Book, from: usize, to: usize, at: usize, stop: usize, o: &mut Words) else tree.Trouble requires at <= stop && stop <= ITEMS {
+    if from > to || to > b.word.len { fail .full; }
+    let base = o.used;
+    for k in from ..< to {
+        if o.used >= tree.WORDS { fail .full; }
+        o.word[o.used] = b.word[k];
+        o.used += 1;
+    }
+    let mut k = base;
+    while k < o.used && k + 1 < tree.WORDS
+        decreases tree.WORDS - k
+    {
+        if o.word[k] == rows.ITEM {
+            for n in at ..< stop {
+                if b.of[n].order == o.word[k + 1] { o.word[k] = rows.OWN; o.word[k + 1] = (n - at) as u32; break; }
+            }
+        }
+        if tree.WORDS - k < 4 { break; }
+        k += 3;
+    }
+}
+
+/// The parts of the tree of a function: its parameters, what it gives, its lines, and how deep it goes.
+record Parts { row: u32; params: usize; result: usize; lines: usize; depth: usize; end: usize; }
+
+fn parts(b: &Book, i: usize) -> Parts else tree.Trouble requires i < ITEMS {
+    let from = b.of[i].from as usize;
+    let end = b.of[i].to as usize;
+    if from > end || end > b.word.len || end - from < 9 { fail .malformed; }
+    let row = b.word[from];
+    if row != rows.FUNCTION && row != rows.PLAIN_FUNCTION && row != rows.ACTING { fail .malformed; }
+    let depth = tree.after(&b.word, from, end)?;
+    // Without it nobody says how deep it goes.
+    if depth >= end && b.of[i].falls == 0 { fail .malformed; }
+    let params = tree.after(&b.word, from + 3, depth)?;
+    let result_at = tree.after(&b.word, params, depth)?;
+    let lines = tree.after(&b.word, result_at, depth)?;
+    return Parts(row, params, result: result_at, lines, depth, end);
+}
+
+/// Lean finds such a parameter itself.
+fn is_found(row: u32) -> bool { return row != rows.PARAMETER; }
+
+/// The type of a function for several types: its parameters with their names where a type needs them.
+fn for_types(b: &Book, q: &Parts, o: &mut Words) else tree.Trouble {
+    if q.params > q.end || q.end > b.word.len || q.result > q.end { fail .malformed; }
+    let node = tree.open(o)?;
+    let all = tree.open(o)?;
+    let end = tree.after(&b.word, q.params, q.end)?;
+    let mut k = q.params + 3;
+    while k < end && k + 3 < b.word.len
+        decreases end - k
+    {
+        let next = tree.after(&b.word, k, end)?;
+        if next <= k { fail .malformed; }
+        if b.word[k] == rows.PARAMETER && b.word[k + 3] != rows.TYPE_NAME {
+            let binder = tree.open(o)?;
+            tree.leaf(o, rows.ANY, 0)?;
+            copied(b, tree.after(&b.word, k + 3, next)?, next, 0, 0, o)?;
+            tree.close(o, binder, rows.PARAMETER, 0)?;
+        } else { copied(b, k, next, 0, 0, o)?; }
+        k = next;
+    }
+    tree.close(o, all, rows.SPACED, 0)?;
+    copied(b, q.result, tree.after(&b.word, q.result, q.end)?, 0, 0, o)?;
+    tree.close(o, node, rows.FOR_TYPES, 0)?;
+}
+
+fn has_types(b: &Book, q: &Parts) -> bool else tree.Trouble {
+    if q.params > q.end || q.end > b.word.len { fail .malformed; }
+    let end = tree.after(&b.word, q.params, q.end)?;
+    let mut k = q.params + 3;
+    while k < end && k + 3 < b.word.len
+        decreases end - k
+    {
+        if b.word[k] != rows.PARAMETER || b.word[k + 3] == rows.TYPE_NAME { return true; }
+        let next = tree.after(&b.word, k, end)?;
+        if next <= k { fail .malformed; }
+        k = next;
+    }
+    return false;
+}
+
+/// The type of the function, `A → B → C`.
+fn arrows(b: &Book, i: usize, o: &mut Words) else tree.Trouble requires i < ITEMS {
+    let q = parts(b, i)?;
+    if has_types(b, &q)? { for_types(b, &q, o)?; return; }
+    if q.params > q.end || q.result > q.end || q.end > b.word.len { fail .malformed; }
+    let node = tree.open(o)?;
+    let end = tree.after(&b.word, q.params, q.end)?;
+    let mut k = q.params + 3;
+    while k < end && k + 3 < b.word.len
+        decreases end - k
+    {
+        let next = tree.after(&b.word, k, end)?;
+        if next <= k { fail .malformed; }
+        let of = tree.after(&b.word, k + 3, next)?;
+        copied(b, of, next, 0, 0, o)?;
+        k = next;
+    }
+    copied(b, q.result, tree.after(&b.word, q.result, q.end)?, 0, 0, o)?;
+    tree.close(o, node, rows.ARROWS, 0)?;
+}
+
+fn print(b: &Book, p: &Program, i: usize, o: &Words, sheet: &mut []u8, used: usize) -> usize else tree.Trouble
+    requires i < ITEMS && used <= sheet.len
+    ensures result <= sheet.len
+{
+    let l = names_of(b, p, i);
+    return page.lean(&l, &o.word[0 ..< o.used], sheet, used)?;
+}
+
+/// Functions that need each other: `group'` is what they are, each becomes a step that is given all of them, `level' n` are
+/// all of them where calls go `n` deep at most, and each function is itself at a level that is deep enough.
+fn group(b: &Book, p: &Program, o: &mut Words, at: usize, stop: usize, sheet: &mut []u8, used: usize) -> usize else tree.Trouble
+    requires at < stop && stop <= ITEMS && used <= sheet.len
+    ensures result <= sheet.len
+{
+    let first = b.of[at].order as usize;
+    if first >= ITEMS { fail .malformed; }
+    let mut u = used;
+    o.used = 0;
+    let kind = tree.open(o)?;
+    tree.leaf(o, rows.ITEM, first as u32)?;
+    let fields = tree.open(o)?;
+    for m in at ..< stop {
+        let j = b.of[m].order as usize;
+        if j >= ITEMS { fail .malformed; }
+        let one_of = tree.open(o)?;
+        arrows(b, j, o)?;
+        tree.close(o, one_of, rows.LEVEL_OF, (m - at) as u32)?;
+    }
+    tree.close(o, fields, rows.LINES, 0)?;
+    tree.close(o, kind, rows.STEP_OF, 0)?;
+    u = print(b, p, first, o, sheet, u)?;
+    for n in at ..< stop
+        invariant u <= sheet.len
+    {
+        let i = b.of[n].order as usize;
+        if i >= ITEMS { fail .malformed; }
+        let q = parts(b, i)?;
+        o.used = 0;
+        let node = tree.open(o)?;
+        tree.leaf(o, rows.ITEM, i as u32)?;
+        copied(b, q.params, q.lines, 0, 0, o)?;
+        let body = tree.open(o)?;
+        copied(b, q.lines, q.depth, at, stop, o)?;
+        if q.row == rows.FUNCTION { tree.close(o, body, rows.STEP_BODY, 0)?; } else if q.row == rows.ACTING { tree.close(o, body, rows.STEP_ACTING, 0)?; }
+        else { tree.close(o, body, rows.JOINED, 0)?; }
+        tree.leaf(o, rows.ITEM, first as u32)?;
+        tree.close(o, node, rows.STEP, 0)?;
+        u = print(b, p, i, o, sheet, u)?;
+    }
+    o.used = 0;
+    let level = tree.open(o)?;
+    tree.leaf(o, rows.ITEM, first as u32)?;
+    // At level 0 nothing is known of what they give.
+    let nothing = tree.open(o)?;
+    for m in at ..< stop {
+        let j = b.of[m].order as usize;
+        if j >= ITEMS { fail .malformed; }
+        let q = parts(b, j)?;
+        if q.params > q.end || q.end > b.word.len { fail .malformed; }
+        let zero = tree.open(o)?;
+        let end = tree.after(&b.word, q.params, q.end)?;
+        let mut k = q.params + 3;
+        while k < end && k < b.word.len
+            decreases end - k
+        {
+            let next = tree.after(&b.word, k, end)?;
+            if next <= k { fail .malformed; }
+            if !is_found(b.word[k]) { tree.leaf(o, rows.ANY, 0)?; }
+            k = next;
+        }
+        tree.close(o, zero, rows.PART_FIRST, (m - at) as u32)?;
+    }
+    tree.close(o, nothing, rows.LINES, 0)?;
+    let steps = tree.open(o)?;
+    for m in at ..< stop {
+        let step = tree.open(o)?;
+        tree.leaf(o, rows.ITEM, b.of[m].order)?;
+        tree.close(o, step, rows.PART_SECOND, (m - at) as u32)?;
+    }
+    tree.close(o, steps, rows.LINES, 0)?;
+    tree.close(o, level, rows.LEVEL, 0)?;
+    u = print(b, p, first, o, sheet, u)?;
+    for n in at ..< stop
+        invariant u <= sheet.len
+    {
+        let i = b.of[n].order as usize;
+        if i >= ITEMS { fail .malformed; }
+        let q = parts(b, i)?;
+        o.used = 0;
+        let node = tree.open(o)?;
+        tree.leaf(o, rows.ITEM, i as u32)?;
+        copied(b, q.params, q.lines, 0, 0, o)?;
+        tree.leaf(o, rows.ITEM, first as u32)?;
+        let many = stop - at;
+        if many > 1 { tree.leaf(o, rows.CODE, many as u32)?; }
+        if q.depth < q.end { copied(b, q.depth, q.end, 0, 0, o)?; } else { tree.leaf(o, rows.VAR, b.of[i].falls)?; }
+        let given = tree.open(o)?;
+        if q.params > q.end || q.end > b.word.len { fail .malformed; }
+        let end = tree.after(&b.word, q.params, q.end)?;
+        let mut k = q.params + 3;
+        while k < end && k + 3 < b.word.len
+            decreases end - k
+        {
+            let next = tree.after(&b.word, k, end)?;
+            if next <= k { fail .malformed; }
+            if is_found(b.word[k]) { k = next; continue; }
+            if b.word[k + 3] == rows.ANY { tree.leaf(o, rows.UNIT, 0)?; } else { copied(b, k + 3, tree.after(&b.word, k + 3, next)?, 0, 0, o)?; }
+            k = next;
+        }
+        tree.close(o, given, rows.SPACED, 0)?;
+        tree.close(o, node, select(many > 1, rows.TIED_MANY, rows.TIED), (n - at) as u32)?;
+        u = print(b, p, i, o, sheet, u)?;
+    }
+    return u;
+}
+
+@ends
+pub fn free(b: Book) {
+    b.word.free();
+    b.name.free();
+    b.serial.free();
+    b.link.free();
+    b.of.free();
+}

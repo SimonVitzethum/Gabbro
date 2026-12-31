@@ -1,0 +1,147 @@
+// Types as numbers: the same type, the same number.
+
+pub union Trouble { full; }
+
+pub const TYPES: usize = 1 << 20;
+pub const PARTS: usize = 1 << 22;
+const SLOTS: usize = 1 << 21;
+
+/// The forms. A type is its form, two numbers and a list of parts, which are types where nothing else is said.
+/// Not known; what comes of it is not known either.
+pub const UNKNOWN: u32 = 1;
+/// No value.
+pub const UNIT: u32 = 2;
+/// A number that stands in the text without a type.
+pub const WHOLE: u32 = 3;
+pub const BROKEN: u32 = 4;
+/// The end of a way that gives nothing: `fail`, `return`.
+pub const NEVER: u32 = 5;
+/// A number type or `bool`: its name.
+pub const NUMBER: u32 = 6;
+/// A declared type: the declaration, its arguments.
+pub const ITEM: u32 = 7;
+/// A borrow: its mode, its type.
+pub const BORROW: u32 = 8;
+pub const SLICE: u32 = 9;
+/// The type of its elements, its length.
+pub const ARRAY: u32 = 10;
+/// A number as an argument: its low and high half.
+pub const VALUE: u32 = 11;
+/// A parameter of a declaration: its name, the declaration.
+pub const PARAMETER: u32 = 12;
+/// Name and type in turn.
+pub const TUPLE: u32 = 13;
+/// A function that is declared: its declaration; the arguments that it got with `::`.
+pub const FUNCTION: u32 = 14;
+/// `.name` as an argument: its name.
+pub const CASE: u32 = 15;
+/// A value of any type with an interface: the interface.
+pub const DYNAMIC: u32 = 16;
+/// A function that stands in the text: its node, its file.
+pub const LITERAL: u32 = 17;
+/// What is no value: a module, by its file; a type, by its declaration.
+pub const MODULE: u32 = 18;
+pub const MAKER: u32 = 19;
+/// A value that is computed from parameters: its node, its file.
+pub const COMPUTED: u32 = 20;
+/// A type that the language names without a declaration, such as `own`: its name, its arguments.
+pub const NAMED: u32 = 21;
+/// `K.N`: what a type gives for the parameter of an interface: its name, the interface.
+pub const MEMBER: u32 = 22;
+/// `f.start` of a declared function: the name of what is done with it, the function.
+pub const DERIVED: u32 = 23;
+/// What a place of a layout with parts of its own holds: the type that is the part, and where the parts are said.
+pub const PARTED: u32 = 24;
+/// The type of the field that a loop over the fields of a type has in hand: the name of the loop, and the interface that it is of.
+pub const FIELD: u32 = 25;
+
+/// The modes of a borrow.
+pub const READ: u32 = 0;
+pub const WRITE: u32 = 1;
+pub const OUT: u32 = 2;
+pub const EITHER: u32 = 3;
+
+pub record Types {
+    form: [TYPES]u32;
+    x: [TYPES]u32;
+    y: [TYPES]u32;
+    from: [TYPES]u32;
+    count: [TYPES]u32;
+    used: usize;
+    parts: [PARTS]u32;
+    parts_used: usize;
+    slot: [SLOTS]u32;
+    invariant used <= TYPES && parts_used <= PARTS;
+}
+
+pub fn no_types() -> Types {
+    return Types(
+        form: [0; TYPES], x: [0; TYPES], y: [0; TYPES], from: [0; TYPES], count: [0; TYPES], used: 0,
+        parts: [0; PARTS], parts_used: 0, slot: [0; SLOTS]
+    );
+}
+
+pub fn form(s: &Types, t: u32) -> u32 { if t as usize >= TYPES { return UNKNOWN; } return s.form[t]; }
+
+pub fn first(s: &Types, t: u32) -> u32 { if t as usize >= TYPES { return 0; } return s.x[t]; }
+
+pub fn second(s: &Types, t: u32) -> u32 { if t as usize >= TYPES { return 0; } return s.y[t]; }
+
+pub fn count(s: &Types, t: u32) -> u32 { if t as usize >= TYPES { return 0; } return s.count[t]; }
+
+/// Part `i` of a type, or `UNKNOWN`, which is also the number of the type that is not known.
+pub fn part(s: &Types, t: u32, i: u32) -> u32 {
+    if t as usize >= TYPES || i >= s.count[t] { return UNKNOWN; }
+    let at = s.from[t] as usize + i as usize;
+    if at >= PARTS { return UNKNOWN; }
+    return s.parts[at];
+}
+
+fn is(s: &Types, t: u32, f: u32, x: u32, y: u32, parts: &[]u32) -> bool {
+    if t as usize >= TYPES || s.form[t] != f || s.x[t] != x || s.y[t] != y || s.count[t] as usize != parts.len { return false; }
+    for i in 0 ..< parts.len {
+        if i > 0xFFFF || part(s, t, i as u32) != parts[i] { return false; }
+    }
+    return true;
+}
+
+/// The type of this form.
+pub fn make(s: &mut Types, f: u32, x: u32, y: u32, parts: &[]u32) -> u32 else Trouble {
+    if parts.len > 0xFFFF { fail .full; }
+    let mut h: u64 = f as u64 *% 0x9E3779B97F4A7C15 +% x as u64;
+    h = (h ^ (h >> 29)) *% 0xC2B2AE3D27D4EB4F +% y as u64;
+    for i in 0 ..< parts.len { h = (h ^ (h >> 31)) *% 0x9E3779B97F4A7C15 +% parts[i] as u64; }
+    let mut at = ((h ^ (h >> 32)) % SLOTS as u64) as usize;
+    for _ in 0 ..< SLOTS
+        invariant at < SLOTS
+    {
+        let t = s.slot[at];
+        if t == 0 {
+            // Number 1 is the type that is not known; 0 is no type.
+            if s.used == 0 { s.used = 1; }
+            let new = s.used;
+            if new >= TYPES || parts.len > PARTS - s.parts_used { fail .full; }
+            let from = s.parts_used;
+            for i in 0 ..< parts.len
+                invariant from + parts.len <= PARTS
+            {
+                s.parts[from + i] = parts[i];
+            }
+            s.parts_used = from + parts.len;
+            s.form[new] = f;
+            s.x[new] = x;
+            s.y[new] = y;
+            s.from[new] = from as u32;
+            s.count[new] = parts.len as u32;
+            s.used = new + 1;
+            s.slot[at] = new as u32;
+            return new as u32;
+        }
+        if is(s, t, f, x, y, parts) { return t; }
+        at += 1;
+        if at == SLOTS { at = 0; }
+    }
+    fail .full;
+}
+
+pub fn simple(s: &mut Types, f: u32, x: u32) -> u32 else Trouble { return make(s, f, x, 0, &[])?; }

@@ -1,0 +1,54 @@
+// `gabbro/thread`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub interface Scheduler {
+    fn holds(self: &Self, place: usize, number: u64) -> bool;
+    fn ahead(self: &Self, place: usize) -> usize;
+    fn add[P: usize, N: u64](self: &mut Self, thread: own[execution]) -> usize else Rejected[own[execution]]
+        ensures self.holds(result, old(thread.number))
+        ensures old(self.holds(P, N)) ==> self.holds(P, N) && self.ahead(P) <= old(self.ahead(P))
+        ensures else old(self.holds(P, N)) ==> self.holds(P, N) && self.ahead(P) <= old(self.ahead(P));
+    fn next[P: usize, N: u64](self: &mut Self) -> own[execution] else Empty
+        ensures old(self.holds(P, N)) ==> result.number == N || self.holds(P, N) && self.ahead(P) < old(self.ahead(P))
+        ensures else !old(self.holds(P, N));
+}
+pub fn is(x: &optional[own[execution]], number: u64) -> bool {
+    let .some(t) = x else return false;
+    return t.number == number;
+}
+/// A number that the program keeps with the thread, 0 at first, such as the time it has used or its place in a table.
+pub fn execution.set_note(self: &mut execution, note: u64);
+@field pub fn execution.note(self: &execution) -> u64;
+/// A thread has priority 0 until this; a greater number comes first.
+pub fn execution.set_priority(self: &mut execution, priority: u8);
+@field pub fn execution.priority(self: &execution) -> u8;
+/// Raises a thread that leaves the queue to the level it had there; what it inherited ends with a release.
+pub fn execution.inherit(self: &mut execution, level: u8)
+    ensures self.priority == old(self.priority).max(level) && unchanged(self.number, self.note);
+pub interface PriorityScheduler {
+    fn holds(self: &Self, place: usize, number: u64) -> bool;
+    fn level(self: &Self, place: usize) -> u8;
+    /// Among threads of one priority the lower turn goes first.
+    fn turn(self: &Self, place: usize) -> u64;
+    fn add[P: usize, N: u64](self: &mut Self, thread: own[execution]) -> usize else Rejected[own[execution]]
+        ensures self.holds(result, old(thread.number)) && self.level(result) == old(thread.priority)
+        ensures old(self.holds(P, N))
+            ==> self.holds(P, N) && unchanged(self.level(P), self.turn(P)) && self.turn(P) < self.turn(result)
+        ensures else old(self.holds(P, N)) ==> self.holds(P, N) && unchanged(self.level(P), self.turn(P));
+    fn next[P: usize, N: u64, Q: usize, M: u64](self: &mut Self, least: u8) -> own[execution] else Empty
+        ensures result.priority >= least
+        ensures old(self.holds(P, N))
+            ==> result.number == N || self.holds(P, N) && unchanged(self.level(P), self.turn(P))
+        ensures old(self.holds(P, N) && self.holds(Q, M)
+            && (self.level(P) < self.level(Q) || self.level(P) == self.level(Q) && self.turn(Q) < self.turn(P)))
+            ==> self.holds(P, N)
+        ensures else old(self.holds(P, N))
+            ==> self.holds(P, N) && unchanged(self.level(P), self.turn(P)) && self.level(P) < least;
+    /// Gives the waiting thread `number` at least this priority; its turn stays.
+    fn raise[P: usize, N: u64](self: &mut Self, number: u64, priority: u8)
+        ensures old(self.holds(P, N)) ==> self.holds(P, N) && unchanged(self.turn(P))
+        ensures old(self.holds(P, N)) && N != number ==> unchanged(self.level(P))
+        ensures old(self.holds(P, number)) ==> self.level(P) == old(self.level(P)).max(priority);
+}
+/// Whether the program declares a `PriorityScheduler`; a library is checked for both.
+pub const by_priority: bool;
+

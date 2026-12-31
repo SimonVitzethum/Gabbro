@@ -1,0 +1,58 @@
+// trees TIMES FILE...: the trees of files, a line for each token and each node, as `gab trees` writes them; with TIMES
+// above 0 nothing but the mean time.
+
+use grammar, reading, syntax, syntax.Part;
+use std.files, std.text;
+
+declare app: domain(memory: 8 * GiB);
+
+fn main(handoff: host.Handoff) -> u8 on start {
+    let times = text.read_integer::[u16](handoff.argument(1) else "") else return files.give_up("no number\n");
+    let mut p = memory.allocate(Part(
+        kind: [0; syntax.TOKENS], start: [0; syntax.TOKENS], stop: [0; syntax.TOKENS], line: [0; syntax.TOKENS], tokens: 0,
+        word: [0; syntax.WORDS], used: 0
+    )) else return files.give_up("no memory\n");
+    defer p.free();
+    let mut w = memory.allocate(syntax.nothing_waits()) else return files.give_up("no memory\n");
+    defer w.free();
+    for file in 2 ..< 1 << 20 {
+        let name = handoff.argument(file) else break;
+        let all = files.read_all(name, 1 << 28) else return files.give_up("{name}: cannot be read\n");
+        defer all.free();
+        let start = time.now();
+        for _ in 0 ..= times {
+            p.tokens = 0;
+            p.used = 0;
+            reading.scanned(&mut p, all.items(), 0, all.len) else return files.give_up("{name}: no token\n");
+            let _ = reading.tree(&mut p, &mut w, grammar.START, 0) else e {
+                match e {
+                    .unexpected(token) => {
+                        let line = if token as usize < syntax.TOKENS { p.line[token] } else { 0 }
+                        return files.give_up("{name}: unexpected token in line {line}\n");
+                    }
+                    _ => return files.give_up("{name}: too big\n");
+                }
+            }
+        }
+        if times > 0 {
+            let each = time.between(start, time.now()).whole_nanoseconds() / (times as u64 + 1);
+            files.print("{all.len} bytes, {p.tokens} tokens, {p.used} words in {each} ns\n") else return 1;
+            continue;
+        }
+        let mut k: usize = 0;
+        while k < p.used && k < syntax.WORDS
+            decreases p.used - k
+        {
+            let row = p.word[k];
+            let token = syntax.at(&p, k + 1) as usize;
+            if row as usize < grammar.TERMS && token < syntax.TOKENS && p.start[token] <= p.stop[token] && p.stop[token] as usize <= all.len {
+                let letters = &all.items()[p.start[token] as usize ..< p.stop[token] as usize];
+                files.print("{letters}\n") else return 1;
+            } else {
+                files.print("({grammar.text_of(row)} {syntax.at(&p, k + 2)}\n") else return 1;
+            }
+            k += 3;
+        }
+    }
+    return 0;
+}

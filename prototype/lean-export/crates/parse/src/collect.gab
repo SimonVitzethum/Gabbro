@@ -1,0 +1,182 @@
+// The declarations of all files: what a use of one has to know before anything is translated.
+
+use desk, desk.Tables, read, desk.Reading, read.Trouble, names;
+
+/// `@name` or `@name(...)`.
+fn attribute(d: &Tables, r: &mut Reading) else Trouble {
+    let _ = read.step(d, r)?;
+    let _ = read.step(d, r)?;
+    if read.peek(d, r, 0) == '(' as u32 {
+        let next = r.at + 1;
+        let mut k = read.next_input(d, next);
+        let mut count: usize = 0;
+        while k < desk.TOKENS && read.kind(d, k) != ')' as u32
+            invariant count <= desk.TOKENS
+            decreases desk.TOKENS - count
+        {
+            if count >= desk.TOKENS || read.kind(d, k) == desk.END { fail .full; }
+            count += 1;
+            k = read.next_input(d, k);
+        }
+        if k >= desk.TOKENS { fail .expected; }
+        r.at = k + 1;
+    }
+}
+
+/// Up to the end of a declaration: a `;` or the end of a block, outside of brackets.
+pub fn pass_item(d: &Tables, r: &mut Reading) else Trouble {
+    let mut depth: u32 = 0;
+    let mut count: usize = 0;
+    while true
+        invariant count <= desk.TOKENS
+        decreases desk.TOKENS - count
+    {
+        if count >= desk.TOKENS { fail .full; }
+        count += 1;
+        let kind = read.peek(d, r, 0);
+        if kind == desk.END || kind == desk.MODULE { return; }
+        let _ = read.step(d, r)?;
+        if kind == '(' as u32 || kind == '[' as u32 || kind == '{' as u32 {
+            if depth >= 1 << 30 { fail .too_deep; }
+            depth += 1;
+        }
+        if kind == ')' as u32 || kind == ']' as u32 || kind == '}' as u32 {
+            if depth == 0 { fail .expected; }
+            depth -= 1;
+            if depth == 0 && kind == '}' as u32 { return; }
+        }
+        if depth == 0 && kind == ';' as u32 { return; }
+    }
+}
+
+/// The arrays have their size: the compiler knows it, and the proof reads it here.
+fn whole(d: &Tables) -> bool {
+    return d.begins.len == desk.ITEMS && d.item.len == desk.ITEMS && d.file_of.len == desk.ITEMS
+        && d.sort.len == desk.ITEMS && d.ends.len == desk.ITEMS && d.inputs.len == desk.ITEMS;
+}
+
+/// What the head of function `k` says; `at` is behind its bracket. What is too much here is refused later.
+fn head(d: &mut Tables, r: &mut Reading, k: usize) else Trouble
+    requires k < desk.ITEMS
+{
+    d.inputs[k] = r.at as u32;
+    let mut back: u32 = 0;
+    let mut bit: u32 = 1;
+    let mut count: u32 = 0;
+    while read.peek(d, r, 0) != ')' as u32
+        invariant count <= 24 && bit <= 1 << count && back < bit
+        decreases 24 - count
+    {
+        if count >= 24 { fail .unsupported; }
+        count += 1;
+        if read.peek(d, r, 2) == '&' as u32 && read.peek(d, r, 3) == desk.MUT { back += bit; }
+        bit = bit * 2;
+        let next = read.next_input(d, r.at);
+        if next <= r.at { fail .unsupported; }
+        r.at = next;
+    }
+    d.back[k] = back;
+    let mut steps: usize = 0;
+    while read.peek(d, r, 0) != desk.ELSE && read.peek(d, r, 0) != '{' as u32 && read.peek(d, r, 0) != desk.OTHER
+        && read.peek(d, r, 0) != desk.REQUIRES && read.peek(d, r, 0) != desk.ENSURES
+        && read.peek(d, r, 0) != desk.DECREASES
+        invariant steps <= desk.TOKENS
+        decreases desk.TOKENS - steps
+    {
+        if steps >= desk.TOKENS { fail .full; }
+        steps += 1;
+        let _ = read.step(d, r)?;
+    }
+    d.fails[k] = read.peek(d, r, 0) == desk.ELSE;
+}
+
+fn is_plain(d: &mut Tables, r: &mut Reading, k: usize) -> bool
+    requires k < desk.ITEMS
+{
+    head(d, r, k) else return false;
+    return true;
+}
+
+/// One declaration; those that nothing translated can use have the kind `OTHER`.
+fn declaration(d: &mut Tables, r: &mut Reading, file: usize) else Trouble {
+    if read.peek(d, r, 0) == '@' as u32 {
+        attribute(d, r)?;
+        return;
+    }
+    if read.peek(d, r, 0) == desk.PUB { let _ = read.step(d, r)?; }
+    let mut kind = read.peek(d, r, 0);
+    if kind == desk.USE {
+        pass_item(d, r)?;
+        return;
+    }
+    let k = d.items;
+    if k >= desk.ITEMS || !whole(d) { fail .full; }
+    let from = r.at;
+    let _ = read.step(d, r)?;
+    d.begins[k] = from as u32;
+    d.item[k] = r.at as u32;
+    d.file_of[k] = file as u32;
+    d.fails[k] = false;
+    d.back[k] = 0;
+    d.inputs[k] = 0;
+    let _ = read.step(d, r)?;
+    if kind == desk.FN {
+        let mut plain = false;
+        if read.peek(d, r, 0) == '(' as u32 {
+            let _ = read.step(d, r)?;
+            plain = is_plain(d, r, k);
+        }
+        if !plain { kind = desk.OTHER; }
+    }
+    if kind != desk.FN && kind != desk.RECORD && kind != desk.UNION && kind != desk.CONST { kind = desk.OTHER; }
+    d.sort[k] = kind;
+    r.at = from;
+    pass_item(d, r)?;
+    d.ends[k] = r.at as u32;
+    d.items = k + 1;
+    names.enter(d, k)?;
+}
+
+/// The files stand in the table as well, as declarations of a file `FILES`: `inputs` says which one it is.
+fn modules(d: &mut Tables) else Trouble {
+    for file in 0 ..< d.files {
+        let k = d.items;
+        if k >= desk.ITEMS || file >= desk.FILES || !whole(d) { fail .full; }
+        d.item[k] = d.module[file];
+        d.sort[k] = desk.MODULE;
+        d.file_of[k] = desk.FILES as u32;
+        d.inputs[k] = file as u32;
+        d.items = k + 1;
+        names.enter(d, k)?;
+    }
+}
+
+/// The declarations of all files; their tokens are there.
+pub fn all(d: &mut Tables, r: &mut Reading) else Trouble {
+    // The tables have their size: the compiler knows it, and the proof reads it here.
+    if d.slots.len != desk.SLOTS || d.first.len != desk.FILES { fail .full; }
+    d.items = 0;
+    r.at = 0;
+    for i in 0 ..< desk.SLOTS { d.slots[i] = 0; }
+    modules(d)?;
+    let mut file: usize = 0;
+    let mut count: usize = 0;
+    while read.peek(d, r, 0) == desk.MODULE
+        invariant file <= desk.TOKENS && count <= desk.TOKENS
+        decreases desk.TOKENS - file
+    {
+        if file >= desk.FILES || file >= desk.TOKENS { fail .full; }
+        d.first[file] = d.items as u32;
+        let _ = read.step(d, r)?;
+        while read.peek(d, r, 0) != desk.END && read.peek(d, r, 0) != desk.MODULE
+            invariant count <= desk.TOKENS
+            decreases desk.TOKENS - count
+        {
+            if count >= desk.TOKENS { fail .full; }
+            count += 1;
+            declaration(d, r, file)?;
+        }
+        file += 1;
+    }
+    if file != d.files { fail .expected; }
+}

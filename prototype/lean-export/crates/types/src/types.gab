@@ -1,0 +1,1399 @@
+// Which type a text of a type stands for, what is inside of a type, and types with something put in for their parameters.
+
+use grammar, program, program.Program, syntax, store, store.Types, desk, desk.Desk, desk.Trouble, values, show, faces;
+use words;
+
+pub use desk.Desk;
+pub use desk.Trouble;
+pub use desk.MOST;
+pub use show.Line;
+pub use desk.owner;
+pub use desk.stands_free;
+pub use faces.at as function_at;
+pub use faces.is_of;
+pub use faces.part_of;
+pub use faces.bounds;
+pub use faces.Place;
+pub use faces.bounds_at;
+pub use faces.bound_with;
+pub use store.MEMBER;
+pub use store.DERIVED;
+pub use show.no_line;
+pub use show.write as show;
+pub use desk.row;
+pub use desk.token;
+pub use desk.end;
+pub use desk.next;
+pub use desk.child;
+pub use desk.last;
+pub use desk.behind as behind_node;
+pub use desk.name;
+pub use desk.item_row;
+pub use desk.acts;
+pub use desk.is_native;
+pub use desk.PURE;
+pub use desk.ACTS;
+pub use desk.NATIVE;
+pub use desk.NATIVE_ACTS;
+pub use desk.item_node;
+pub use desk.item_file;
+pub use desk.item_name;
+pub use desk.item_owner;
+pub use desk.item_inside;
+pub use store.UNKNOWN;
+pub use store.UNIT;
+pub use store.WHOLE;
+pub use store.BROKEN;
+pub use store.NEVER;
+pub use store.NUMBER;
+pub use store.ITEM;
+pub use store.BORROW;
+pub use store.SLICE;
+pub use store.ARRAY;
+pub use store.VALUE;
+pub use store.PARAMETER;
+pub use store.TUPLE;
+pub use store.FUNCTION;
+pub use store.CASE;
+pub use store.DYNAMIC;
+pub use store.LITERAL;
+pub use store.MODULE;
+pub use store.MAKER;
+pub use store.COMPUTED;
+pub use store.PARTED;
+pub use store.FIELD;
+pub use faces.fields_at;
+pub use faces.fields_face;
+pub use store.NAMED;
+pub use store.READ;
+pub use store.WRITE;
+pub use store.OUT;
+pub use store.EITHER;
+
+pub const DEEPEST: u32 = 64;
+
+pub fn start(p: &Program) -> Desk from p {
+    return desk.Desk(p, s: store.no_types(), scope: desk.Scope(at: [0; desk.MOST], len: 0, whose: 0, own: 0), does: [0; program.ITEMS], holds: [false; program.ITEMS], missing: 0);
+}
+
+/// The parts of a type while it is made.
+pub record List { pub at: [desk.MOST]u32; pub len: usize; invariant len <= desk.MOST; }
+
+pub fn nothing() -> List { return List(at: [0; desk.MOST], len: 0); }
+
+/// The parameters of the function in the text at `k`.
+pub fn literal_names(d: &Desk, k: usize) -> List else Trouble {
+    let mut l = nothing();
+    if k >= syntax.WORDS { return l; }
+    let e = desk.end(d, k);
+    let mut at = k + 3;
+    while at < e && desk.row(d, at) != grammar.SIGN_BAR_BAR
+        decreases e - at
+    {
+        if desk.row(d, at) == grammar.SIGN_BAR && at > k + 3 { break; }
+        if desk.row(d, at) == grammar.A_IDENT { add(&mut l, desk.name(d, at))?; }
+        at = desk.next(d, at, e);
+    }
+    return l;
+}
+
+pub fn is_among(l: &List, x: u32) -> bool {
+    for n in 0 ..< l.len { if n < desk.MOST && l.at[n] == x { return true; } }
+    return false;
+}
+
+pub fn add(l: &mut List, x: u32) else Trouble {
+    if l.len >= desk.MOST { fail .full; }
+    l.at[l.len] = x;
+    l.len += 1;
+}
+
+pub fn make(d: &mut Desk, form: u32, x: u32, y: u32, l: &List) -> u32 else Trouble {
+    let t = store.make(&mut d.s, form, x, y, &l.at[0 ..< l.len]) else fail .full;
+    return t;
+}
+
+pub fn simple(d: &mut Desk, form: u32, x: u32) -> u32 else Trouble {
+    let t = store.simple(&mut d.s, form, x) else fail .full;
+    return t;
+}
+
+/// The type with one part, such as `&T`.
+pub fn around(d: &mut Desk, form: u32, x: u32, t: u32) -> u32 else Trouble {
+    let r = store.make(&mut d.s, form, x, 0, &[t]) else fail .full;
+    return r;
+}
+
+pub fn number(d: &mut Desk, name: u32) -> u32 else Trouble { return simple(d, store.NUMBER, name)?; }
+
+pub fn form(d: &Desk, t: u32) -> u32 { return store.form(&d.s, t); }
+
+/// The two numbers of a type, how many parts it has, and each of them.
+pub fn first(d: &Desk, t: u32) -> u32 { return store.first(&d.s, t); }
+
+pub fn second(d: &Desk, t: u32) -> u32 { return store.second(&d.s, t); }
+
+pub fn count(d: &Desk, t: u32) -> u32 { return store.count(&d.s, t); }
+
+pub fn part(d: &Desk, t: u32, n: u32) -> u32 { return store.part(&d.s, t, n); }
+
+/// What a borrow leads to; any other type is itself.
+pub fn behind(d: &Desk, t: u32) -> u32 {
+    let mut now = t;
+    for _ in 0 as u32 ..< 8 {
+        if form(d, now) != store.BORROW { return now; }
+        now = store.part(&d.s, now, 0);
+    }
+    return now;
+}
+
+/// The declaration of a declared type, or `ITEMS`.
+pub fn item(d: &Desk, t: u32) -> usize {
+    if form(d, t) != store.ITEM { return program.ITEMS; }
+    return store.first(&d.s, t) as usize;
+}
+
+/// The declaration `name` of the core of the language.
+pub fn core(d: &Desk, name: u32) -> usize { return of_module(d, words.N_CORE, name); }
+
+/// `name` in module `b` of the language.
+pub fn of_module(d: &Desk, b: u32, name: u32) -> usize {
+    let f = program.as_file(program.find(&d.p.modules, words.N_GABBRO, b));
+    return program.as_item(program.shown_by(d.p, f, name));
+}
+
+/// The name of a type of the language itself: a number, `own`, `vec`; 0 for any other.
+pub fn word(d: &Desk, t: u32) -> u32 {
+    let f = form(d, t);
+    if f == store.NUMBER || f == store.NAMED { return store.first(&d.s, t); }
+    if f != store.ITEM { return 0; }
+    let i = store.first(&d.s, t) as usize;
+    if i >= program.ITEMS { return 0; }
+    let at = d.p.file[i] as usize;
+    if at >= program.FILES || d.p.crate_of[at] != words.N_GABBRO { return 0; }
+    return d.p.name[i];
+}
+
+/// Is it the type `name` of the core?
+pub fn is_core(d: &Desk, t: u32, name: u32) -> bool {
+    let i = item(d, t);
+    return i < program.ITEMS && i == core(d, name);
+}
+
+fn parameters_in(d: &Desk, k: usize, l: &mut List) else Trouble {
+    let g = desk.child(d, k, grammar.RULE_GENERIC_PARAMS);
+    if g == 0 { return; }
+    let e = desk.end(d, g);
+    let mut at = g + 3;
+    while at < e
+        decreases e - at
+    {
+        if desk.row(d, at) == grammar.RULE_GENERIC_PARAM { add(l, desk.name(d, at + 3))?; }
+        at = desk.next(d, at, e);
+    }
+}
+
+/// The type whose function `i` is, as `i` itself names it, and the declared type `i` with its own parameters.
+pub fn own_type(d: &mut Desk, i: usize) -> u32 else Trouble {
+    let before = d.scope.copy();
+    enter(d, i, DEEPEST)?;
+    let own = d.scope.own;
+    d.scope = before;
+    return own;
+}
+
+pub fn open_type(d: &mut Desk, i: usize) -> u32 else Trouble {
+    if i >= program.ITEMS { fail .full; }
+    let l = own_parameters(d, desk.item_node(d, i))?;
+    let mut args = nothing();
+    for n in 0 ..< l.len {
+        if n >= desk.MOST { break; }
+        let t = store.make(&mut d.s, store.PARAMETER, l.at[n], i as u32, &[]) else fail .full;
+        add(&mut args, t)?;
+    }
+    return declared(d, i, &args, DEEPEST)?;
+}
+
+/// The parameters that stand at the node `k` itself.
+pub fn own_parameters(d: &Desk, k: usize) -> List else Trouble {
+    let mut l = nothing();
+    parameters_in(d, k, &mut l)?;
+    return l;
+}
+
+/// The parameters of declaration `i`: those of its type or interface first, then its own.
+pub fn parameters(d: &Desk, i: usize) -> List else Trouble {
+    let mut l = nothing();
+    let inside = desk.item_inside(d, i);
+    if inside != 0 {
+        parameters_in(d, inside, &mut l)?;
+    } else if desk.item_owner(d, i) != 0 {
+        let o = desk.owner(d, i);
+        if o < program.ITEMS { parameters_in(d, desk.item_node(d, o), &mut l)?; }
+    }
+    parameters_in(d, desk.item_node(d, i), &mut l)?;
+    return l;
+}
+
+
+/// The arguments that are left out, as the declaration `i` says them.
+fn defaults(d: &mut Desk, i: usize, args: &mut List, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let g = desk.child(d, desk.item_node(d, i), grammar.RULE_GENERIC_PARAMS);
+    if g == 0 { return; }
+    let e = desk.end(d, g);
+    let mut at = g + 3;
+    let mut n: usize = 0;
+    let before = d.scope.copy();
+    while at < e
+        decreases e - at
+    {
+        if desk.row(d, at) == grammar.RULE_GENERIC_PARAM {
+            if n >= args.len {
+                let k = desk.behind(d, at, grammar.SIGN_IS);
+                if k == 0 {
+                    // `secret[T]` has the level `.secret`.
+                    if n == 1 && i == core(d, words.N_SECRET) { add(args, simple(d, store.CASE, words.N_SECRET)?)?; }
+                    break;
+                }
+                enter(d, i, deep - 1)?;
+                add(args, read(d, k, desk.item_file(d, i), deep - 1)?)?;
+            }
+            n = n +% 1;
+        }
+        at = desk.next(d, at, e);
+    }
+    d.scope = before;
+}
+
+/// What the parameters of `i` stand for that nothing has said, where `i` says it itself.
+pub fn by_default(d: &mut Desk, i: usize, b: &mut Bindings) else Trouble {
+    if i >= program.ITEMS { return; }
+    let l = own_parameters(d, desk.item_node(d, i))?;
+    let mut all = nothing();
+    for n in 0 ..< l.len {
+        if n >= desk.MOST { break; }
+        let to = bound(b, l.at[n], i as u32);
+        if to <= store.UNKNOWN { break; }
+        add(&mut all, to)?;
+    }
+    let from = all.len;
+    if from == l.len { return; }
+    defaults(d, i, &mut all, DEEPEST)?;
+    for n in from ..< all.len {
+        if n >= desk.MOST || n >= l.len { break; }
+        bind(b, l.at[n], i as u32, all.at[n])?;
+    }
+}
+
+/// The type without the parameters of other declarations: what nothing has said yet is not known.
+pub fn closed(d: &mut Desk, t: u32, deep: u32) -> u32 else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let kind = store.form(&d.s, t);
+    if kind == store.PARAMETER {
+        if store.second(&d.s, t) == d.scope.whose { return t; }
+        return store.UNKNOWN;
+    }
+    let many = store.count(&d.s, t);
+    if many == 0 { return t; }
+    let mut l = nothing();
+    for i in 0 ..< many {
+        let piece = store.part(&d.s, t, i);
+        if kind == store.TUPLE && i % 2 == 0 { add(&mut l, piece)?; } else { add(&mut l, closed(d, piece, deep - 1)?)?; }
+    }
+    return make(d, kind, store.first(&d.s, t), store.second(&d.s, t), &l)?;
+}
+
+/// The declared type with what its declaration says for the last arguments, where the first ones are known.
+pub fn completed(d: &mut Desk, t: u32) -> u32 else Trouble {
+    let i = item(d, t);
+    if i >= program.ITEMS { return t; }
+    let mut args = nothing();
+    for n in 0 ..< store.count(&d.s, t) {
+        let piece = store.part(&d.s, t, n);
+        if piece <= store.UNKNOWN { break; }
+        add(&mut args, piece)?;
+    }
+    if args.len == 0 { return t; }
+    defaults(d, i, &mut args, DEEPEST)?;
+    if args.len < store.count(&d.s, t) as usize { return t; }
+    return make(d, store.ITEM, i as u32, 0, &args)?;
+}
+
+/// The type with this mode where it says `&mut?`.
+pub fn moded(d: &mut Desk, t: u32, mode: u32, deep: u32) -> u32 else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let kind = store.form(&d.s, t);
+    let many = store.count(&d.s, t);
+    if many == 0 { return t; }
+    let mut l = nothing();
+    for i in 0 ..< many {
+        let piece = store.part(&d.s, t, i);
+        if kind == store.TUPLE && i % 2 == 0 { add(&mut l, piece)?; } else { add(&mut l, moded(d, piece, mode, deep - 1)?)?; }
+    }
+    let mut x = store.first(&d.s, t);
+    if kind == store.BORROW && x == store.EITHER { x = mode; }
+    return make(d, kind, x, store.second(&d.s, t), &l)?;
+}
+
+/// Is a part of the type not known?
+pub fn has_open(d: &Desk, t: u32, deep: u32) -> bool requires deep <= DEEPEST decreases deep {
+    if t <= store.UNKNOWN { return true; }
+    if deep == 0 { return false; }
+    let from = store.form(&d.s, t);
+    for i in 0 ..< store.count(&d.s, t) {
+        if from == store.TUPLE && i % 2 == 0 { continue; }
+        if has_open(d, store.part(&d.s, t, i), deep - 1) { return true; }
+    }
+    return false;
+}
+
+/// The declared type `i` with nothing said of its parameters.
+pub fn bare(d: &mut Desk, i: usize) -> u32 else Trouble {
+    if i >= program.ITEMS { return store.UNKNOWN; }
+    let l = own_parameters(d, desk.item_node(d, i))?;
+    if l.len == 0 { return open_type(d, i)?; }
+    return simple(d, store.ITEM, i as u32)?;
+}
+
+/// From now on names are those that declaration `i` knows.
+pub fn enter(d: &mut Desk, i: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    if i >= program.ITEMS { fail .full; }
+    d.scope.len = 0;
+    d.scope.whose = i as u32;
+    d.scope.own = 0;
+    let l = parameters(d, i)?;
+    for k in 0 ..< l.len { if k < desk.MOST { d.scope.at[k] = l.at[k]; } }
+    d.scope.len = l.len;
+    let inside = desk.item_inside(d, i);
+    if inside != 0 && desk.row(d, inside) == grammar.RULE_IMPLEMENT_ITEM {
+        let k = desk.behind(d, inside, grammar.WORD_FOR);
+        if k != 0 { let from = desk.item_file(d, i); d.scope.own = of(d, k, from, deep - 1)?; }
+    } else if inside != 0 {
+        d.scope.own = simple_parameter(d, words.TYPE_SELF)?;
+    } else if desk.item_owner(d, i) != 0 {
+        let o = desk.owner(d, i);
+        if o < program.ITEMS {
+            let mut args = nothing();
+            let mut own = nothing();
+            let node = desk.item_node(d, o);
+            parameters_in(d, node, &mut own)?;
+            for k in 0 ..< own.len { add(&mut args, simple_parameter(d, own.at[k])?)?; }
+            d.scope.own = make(d, store.ITEM, o as u32, 0, &args)?;
+        } else {
+            d.scope.own = simple_parameter(d, words.TYPE_SELF)?;
+        }
+    }
+}
+
+fn simple_parameter(d: &mut Desk, name: u32) -> u32 else Trouble {
+    let whose = d.scope.whose;
+    let t = store.make(&mut d.s, store.PARAMETER, name, whose, &[]) else fail .full;
+    return t;
+}
+
+fn is_capital(d: &Desk, name: u32) -> bool {
+    let text = program.text_of(d.p, name);
+    return text.len > 0 && text[0] >= 'A' && text[0] <= 'Z';
+}
+
+pub fn is_number(name: u32) -> bool {
+    return name >= words.N_U8 && name <= words.N_BOOL;
+}
+
+/// The type that a name in file `f` stands for, with these arguments.
+fn named(d: &mut Desk, name: u32, f: usize, args: &List, deep: u32) -> u32 else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    if name == words.TYPE_SELF && d.scope.own != 0 { return d.scope.own; }
+    for k in 0 ..< d.scope.len {
+        if k < desk.MOST && d.scope.at[k] == name { return simple_parameter(d, name)?; }
+    }
+    let i = program.as_item(program.meaning(d.p, f, name));
+    if i < program.ITEMS { return declared(d, i, args, deep - 1)?; }
+    if is_number(name) { return number(d, name)?; }
+    // `T` of a type that the language names is what stands there with a method of it.
+    if desk.item_owner(d, d.scope.whose as usize) != 0 && is_capital(d, name) { return simple_parameter(d, name)?; }
+    return make(d, store.NAMED, name, 0, args)?;
+}
+
+/// `ticket[k, A, B]` holds one value by the name of each parameter of `k` behind a borrow (9.1).
+fn held_by(d: &mut Desk, all: &mut List, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    if form(d, all.at[0]) != store.FUNCTION || form(d, all.at[1]) == store.TUPLE { return; }
+    let l = inputs_in(d, first(d, all.at[0]) as usize, deep - 1)?;
+    let mut held = nothing();
+    let mut n: usize = 1;
+    for p in 0 ..< l.len / 2 {
+        if 2 * p + 1 >= MOST || n >= all.len || n >= MOST { break; }
+        if form(d, l.at[2 * p + 1]) != store.BORROW { continue; }
+        add(&mut held, l.at[2 * p])?;
+        add(&mut held, all.at[n])?;
+        n += 1;
+    }
+    let whole = make(d, store.TUPLE, 0, 0, &held)?;
+    all.at[1] = whole;
+    all.len = 2;
+}
+
+/// The type that declaration `i` is, with these arguments; another name of a type is that type.
+pub fn declared(d: &mut Desk, i: usize, args: &List, deep: u32) -> u32 else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || i >= program.ITEMS { fail .full; }
+    if desk.item_row(d, i) == grammar.RULE_TYPE_ITEM {
+        let k = desk.item_node(d, i);
+        let v = desk.behind(d, k, grammar.SIGN_IS);
+        let r = desk.row(d, v);
+        if v != 0 && r != grammar.RULE_FN_TYPE && r != grammar.WORD_USES {
+            let before = d.scope.copy();
+            enter(d, i, deep - 1)?;
+            let from = desk.item_file(d, i);
+            let t = of(d, v, from, deep - 1)?;
+            let mut b = no_bindings();
+            for n in 0 ..< args.len {
+                if n < d.scope.len && n < desk.MOST { bind(&mut b, d.scope.at[n], i as u32, args.at[n])?; }
+            }
+            d.scope = before;
+            return filled(d, t, &b, DEEPEST)?;
+        }
+    }
+    // The name of a function where a type stands: `ticket[apply, X]`.
+    if desk.item_row(d, i) == grammar.RULE_FN_ITEM { return simple(d, store.FUNCTION, i as u32)?; }
+    let mut all = args.copy();
+    if args.len > 0 { defaults(d, i, &mut all, deep - 1)?; }
+    if desk.item_name(d, i) == words.N_TICKET && all.len >= 2 { held_by(d, &mut all, deep - 1)?; }
+    return make(d, store.ITEM, i as u32, 0, &all)?;
+}
+
+/// The type that the text at node `k` of file `f` stands for.
+pub fn of(d: &mut Desk, k: usize, f: usize, deep: u32) -> u32 else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    return read(d, k, f, deep - 1)?;
+}
+
+fn read(d: &mut Desk, k: usize, f: usize, deep: u32) -> u32 else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let r = desk.row(d, k);
+    if r == grammar.A_IDENT { let called = desk.name(d, k); return named(d, called, f, &nothing(), deep - 1)?; }
+    if r == grammar.RULE_PATH { return named_far(d, k, f, &nothing(), deep - 1)?; }
+    if r == grammar.RULE_NAME_TYPE {
+        let node = desk.child(d, k, grammar.RULE_GENERIC_ARGS);
+        let l = arguments(d, node, f, deep - 1)?;
+        if desk.row(d, k + 3) == grammar.A_IDENT { let called = desk.name(d, k + 3); return named(d, called, f, &l, deep - 1)?; }
+        return named_far(d, k + 3, f, &l, deep - 1)?;
+    }
+    if r == grammar.RULE_RESULT { return result(d, k, f, deep - 1)?; }
+    if r != grammar.RULE_TYPE && r != grammar.RULE_VALUE_TYPE { return simple(d, store.UNKNOWN, 0)?; }
+    let head = desk.row(d, k + 3);
+    let what = desk.last(d, k);
+    if head == grammar.SIGN_AND {
+        let mut mode = store.READ;
+        if desk.row(d, k + 6) == grammar.WORD_MUT { mode = store.WRITE; }
+        if desk.row(d, k + 6) == grammar.WORD_OUT { mode = store.OUT; }
+        if desk.row(d, k + 9) == grammar.SIGN_ASK { mode = store.EITHER; }
+        let t = read(d, what, f, deep - 1)?;
+        return around(d, store.BORROW, mode, t)?;
+    }
+    if head == grammar.SIGN_FROM {
+        let t = read(d, what, f, deep - 1)?;
+        if desk.row(d, k + 6) == grammar.SIGN_TO { return around(d, store.SLICE, 0, t)?; }
+        let n = argument_value(d, k + 6, f)?;
+        return pair(d, store.ARRAY, t, n)?;
+    }
+    if head == grammar.WORD_DYN {
+        let t = read(d, what, f, deep - 1)?;
+        return around(d, store.DYNAMIC, 0, t)?;
+    }
+    // `u32 in 0 ..< 9` is a `u32`.
+    return read(d, k + 3, f, deep - 1)?;
+}
+
+pub fn pair(d: &mut Desk, form: u32, a: u32, b: u32) -> u32 else Trouble {
+    let t = store.make(&mut d.s, form, 0, 0, &[a, b]) else fail .full;
+    return t;
+}
+
+/// `module.Name`.
+fn named_far(d: &mut Desk, k: usize, f: usize, args: &List, deep: u32) -> u32 else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    if desk.name(d, k + 3) == words.TYPE_SELF && d.scope.own != 0 && form(d, d.scope.own) == store.PARAMETER {
+        // `Self.N` in an interface: a parameter of it or of one that it is of.
+        let own = d.scope.own;
+        let member_name = desk.name(d, desk.last(d, k));
+        let mut now = desk.owner(d, d.scope.whose as usize);
+        for _ in 0 as u32 ..< 8 {
+            if now >= program.ITEMS { break; }
+            if faces.among(d, desk.item_node(d, now), member_name) != 0 { return member_of(d, own, now, member_name)?; }
+            let up = desk.behind(d, desk.item_node(d, now), grammar.SIGN_COLON);
+            if up == 0 { break; }
+            let above = program.head(d.p, desk.item_file(d, now), up) as usize;
+            if above < program.NAMES { break; }
+            now = above - program.NAMES;
+        }
+    }
+    let param = parameter_named(d, desk.name(d, k + 3))?;
+    if param != 0 {
+        // `K.N`: what `K` gives for the parameter `N` of its interface.
+        let member_name = desk.name(d, desk.last(d, k));
+        let face = faces.face_with(d, param, member_name);
+        if face < program.ITEMS { return member_of(d, param, face, member_name)?; }
+    }
+    let m = desk.module_at(d, f, k + 3);
+    let i = program.as_item(program.shown_by(d.p, m, desk.name(d, desk.last(d, k))));
+    if i < program.ITEMS { return declared(d, i, args, deep - 1)?; }
+    // `board.gpu`: a device by its name.
+    let device = desk.name(d, desk.last(d, k));
+    return simple(d, store.NAMED, device)?;
+}
+
+pub fn member_of(d: &mut Desk, t: u32, face: usize, name: u32) -> u32 else Trouble {
+    if face >= program.ITEMS { return store.UNKNOWN; }
+    let r = store.make(&mut d.s, store.MEMBER, name, face as u32, &[t]) else fail .full;
+    return r;
+}
+
+/// The constant `name` of an interface that the parameter `p` is of, or `ITEMS`.
+fn constant_part(d: &Desk, p: u32, name: u32) -> usize {
+    let b = faces.bounds(d, p);
+    if b.node == 0 || b.node >= syntax.WORDS { return program.ITEMS; }
+    let e = desk.end(d, b.node);
+    let mut at = desk.behind(d, b.node, grammar.SIGN_COLON);
+    if at == 0 { return program.ITEMS; }
+    while at < e
+        decreases e - at
+    {
+        let i = faces.part_of(d, program.head(d.p, b.file, at), name);
+        if i < program.ITEMS && desk.item_row(d, i) == grammar.RULE_INTERFACE_PART && signature(d, i) == 0 { return i; }
+        at = desk.next(d, at, e);
+    }
+    return program.ITEMS;
+}
+
+/// The number that stands as an argument.
+fn argument_value(d: &mut Desk, k: usize, f: usize) -> u32 else Trouble {
+    if k >= syntax.WORDS || f >= program.FILES { fail .full; }
+    if desk.row(d, k) == grammar.A_IDENT {
+        let said_name = desk.name(d, k);
+        for n in 0 ..< d.scope.len { if n < desk.MOST && d.scope.at[n] == said_name { return simple_parameter(d, said_name)?; } }
+    }
+    // `A.TAG`: a constant of an interface that a parameter is of.
+    let r = desk.row(d, k);
+    if (r == grammar.RULE_PATH || r == grammar.RULE_POSTFIX) && k < syntax.WORDS - 12 && desk.end(d, k) == k + 12 && desk.row(d, k + 3) == grammar.A_IDENT {
+        let whose = desk.name(d, k + 3);
+        for n in 0 ..< d.scope.len {
+            if n >= desk.MOST || d.scope.at[n] != whose { continue; }
+            let p = simple_parameter(d, whose)?;
+            let i = constant_part(d, p, desk.name(d, k + 9));
+            if i < program.ITEMS { return member_of(d, p, desk.owner(d, i), desk.name(d, k + 9))?; }
+        }
+    }
+    let v = values.value(d, k, f, values.DEEPEST);
+    if v.is_known {
+        let t = store.make(&mut d.s, store.VALUE, (v.number & 0xFFFFFFFF) as u32, (v.number >> 32) as u32, &[]) else fail .full;
+        return t;
+    }
+    let t = store.make(&mut d.s, store.COMPUTED, k as u32, f as u32, &[]) else fail .full;
+    return t;
+}
+
+/// What stands between `[` and `]`.
+pub fn arguments(d: &mut Desk, k: usize, f: usize, deep: u32) -> List else Trouble requires deep <= DEEPEST decreases deep {
+    let mut l = nothing();
+    if k == 0 { return l; }
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let e = desk.end(d, k);
+    let mut at = k + 3;
+    while at < e
+        decreases e - at
+    {
+        let r = desk.row(d, at);
+        if r == grammar.RULE_GENERIC_ARG {
+            if desk.row(d, at + 3) == grammar.SIGN_DOT { let called = desk.name(d, at + 6); add(&mut l, simple(d, store.CASE, called)?)?; }
+            else { add(&mut l, argument_value(d, at + 6, f)?)?; }
+        } else if r == grammar.A_INT {
+            add(&mut l, argument_value(d, at, f)?)?;
+        } else if r == grammar.A_IDENT && is_constant(d, program.as_item(program.meaning(d.p, f, desk.name(d, at)))) {
+            add(&mut l, argument_value(d, at, f)?)?;
+        } else if r == grammar.RULE_PATH {
+            let m = desk.module_at(d, f, at + 3);
+            let i = program.as_item(program.shown_by(d.p, m, desk.name(d, desk.last(d, at))));
+            if is_constant(d, i) {
+                if f >= program.FILES { fail .full; }
+                let mut t = constant(d, i)?;
+                if form(d, t) == store.COMPUTED { t = store.make(&mut d.s, store.COMPUTED, at as u32, f as u32, &[]) else fail .full; }
+                add(&mut l, t)?;
+            } else { add(&mut l, read(d, at, f, deep - 1)?)?; }
+        } else if r != grammar.SIGN_COMMA {
+            add(&mut l, read(d, at, f, deep - 1)?)?;
+        }
+        at = desk.next(d, at, e);
+    }
+    return l;
+}
+
+fn is_constant(d: &Desk, i: usize) -> bool { return desk.item_row(d, i) == grammar.RULE_CONST_ITEM; }
+
+pub fn constant(d: &mut Desk, i: usize) -> u32 else Trouble {
+    let v = desk.behind(d, desk.item_node(d, i), grammar.SIGN_IS);
+    let from = desk.item_file(d, i);
+    return argument_value(d, v, from)?;
+}
+
+/// The constant that the number `t` in a type is, which nobody computed, or `ITEMS`.
+pub fn constant_of(d: &Desk, t: u32) -> usize {
+    if form(d, t) != store.COMPUTED { return program.ITEMS; }
+    let k = store.first(&d.s, t) as usize;
+    let f = store.second(&d.s, t) as usize;
+    if k >= syntax.WORDS - 6 || f >= program.FILES { return program.ITEMS; }
+    let mut i = program.ITEMS;
+    if desk.row(d, k) == grammar.A_IDENT { i = program.as_item(program.meaning(d.p, f, desk.name(d, k))); }
+    if desk.row(d, k) == grammar.RULE_PATH {
+        i = program.as_item(program.shown_by(d.p, desk.module_at(d, f, k + 3), desk.name(d, desk.last(d, k))));
+    }
+    if is_constant(d, i) { return i; }
+    return program.ITEMS;
+}
+
+/// The function without parameters whose result the number `t` in a type is, `[(high())]`, or `ITEMS`.
+pub fn called_in(d: &Desk, t: u32) -> usize {
+    if form(d, t) != store.COMPUTED { return program.ITEMS; }
+    let mut k = store.first(&d.s, t) as usize;
+    let f = store.second(&d.s, t) as usize;
+    if k >= syntax.WORDS - 12 || f >= program.FILES { return program.ITEMS; }
+    if desk.row(d, k) == grammar.RULE_PRIMARY && desk.row(d, k + 3) == grammar.SIGN_LEFT { k += 6; }
+    if desk.row(d, k) != grammar.RULE_POSTFIX || desk.row(d, k + 3) != grammar.A_IDENT { return program.ITEMS; }
+    if desk.row(d, k + 6) != grammar.SIGN_LEFT { return program.ITEMS; }
+    let i = program.as_item(program.meaning(d.p, f, desk.name(d, k + 3)));
+    if desk.item_row(d, i) != grammar.RULE_FN_ITEM || desk.child(d, signature(d, i), grammar.RULE_PARAMS) != 0 { return program.ITEMS; }
+    return i;
+}
+
+/// `-> T` or `-> (a: T, b: U)`, each with what it borrows from.
+fn result(d: &mut Desk, k: usize, f: usize, deep: u32) -> u32 else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    if desk.row(d, k + 3) != grammar.SIGN_LEFT { return read(d, k + 3, f, deep - 1)?; }
+    let mut l = nothing();
+    let e = desk.end(d, k);
+    let mut at = k + 3;
+    while at < e
+        decreases e - at
+    {
+        if desk.row(d, at) == grammar.RULE_FIELD {
+            add(&mut l, desk.name(d, at + 3))?;
+            let tail = desk.last(d, at);
+            add(&mut l, read(d, tail, f, deep - 1)?)?;
+        }
+        at = desk.next(d, at, e);
+    }
+    return make(d, store.TUPLE, 0, 0, &l)?;
+}
+
+/// What stands for parameters: the parameter `name` of declaration `whose` is `to`.
+pub record Bindings {
+    pub name: [desk.MOST]u32;
+    pub whose: [desk.MOST]u32;
+    pub to: [desk.MOST]u32;
+    pub len: usize;
+    invariant len <= desk.MOST;
+}
+
+pub fn no_bindings() -> Bindings {
+    return Bindings(name: [0; desk.MOST], whose: [0; desk.MOST], to: [0; desk.MOST], len: 0);
+}
+
+/// What a parameter stands for, or 0.
+pub fn bound(b: &Bindings, name: u32, whose: u32) -> u32 {
+    for i in 0 ..< b.len {
+        if i < desk.MOST && b.name[i] == name && b.whose[i] == whose { return b.to[i]; }
+    }
+    return 0;
+}
+
+/// The first type for a parameter stays; one that is not known gives way.
+pub fn bind(b: &mut Bindings, name: u32, whose: u32, to: u32) else Trouble {
+    for i in 0 ..< b.len {
+        if i < desk.MOST && b.name[i] == name && b.whose[i] == whose {
+            if b.to[i] <= store.UNKNOWN { b.to[i] = to; }
+            return;
+        }
+    }
+    if b.len >= desk.MOST { fail .full; }
+    b.name[b.len] = name;
+    b.whose[b.len] = whose;
+    b.to[b.len] = to;
+    b.len += 1;
+}
+
+/// The type with what stands for its parameters.
+pub fn filled(d: &mut Desk, t: u32, b: &Bindings, deep: u32) -> u32 else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let kind = store.form(&d.s, t);
+    if kind == store.PARAMETER {
+        let to = bound(b, store.first(&d.s, t), store.second(&d.s, t));
+        if to == 0 { return t; }
+        return to;
+    }
+    let many = store.count(&d.s, t);
+    if many == 0 || b.len == 0 { return t; }
+    let mut l = nothing();
+    for i in 0 ..< many {
+        let piece = store.part(&d.s, t, i);
+        // The names of a tuple are no types.
+        if kind == store.TUPLE && i % 2 == 0 { add(&mut l, piece)?; } else { add(&mut l, filled(d, piece, b, deep - 1)?)?; }
+    }
+    return make(d, kind, store.first(&d.s, t), store.second(&d.s, t), &l)?;
+}
+
+/// What the parameters in `pattern` must stand for so that it is `t`.
+pub fn meet(d: &Desk, pattern: u32, t: u32, b: &mut Bindings, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let kind = store.form(&d.s, pattern);
+    if kind == store.PARAMETER {
+        if t > store.UNKNOWN { bind(b, store.first(&d.s, pattern), store.second(&d.s, pattern), t)?; }
+        return;
+    }
+    let other = store.form(&d.s, t);
+    // A borrow is given where its value is asked, and the other way round; an array where a slice is.
+    if kind == store.BORROW {
+        let mut under = t;
+        if other == store.BORROW { under = store.part(&d.s, t, 0); }
+        meet(d, store.part(&d.s, pattern, 0), under, b, deep - 1)?;
+        return;
+    }
+    if other == store.BORROW {
+        meet(d, pattern, store.part(&d.s, t, 0), b, deep - 1)?;
+        return;
+    }
+    if kind == store.SLICE && other == store.ARRAY {
+        meet(d, store.part(&d.s, pattern, 0), store.part(&d.s, t, 0), b, deep - 1)?;
+        return;
+    }
+    // The owner of a value is given where the value is asked.
+    let holder = word(d, t);
+    if holder != word(d, pattern) && store.count(&d.s, t) != 0
+        && (holder == words.N_OWN || holder == words.N_LENT || holder == words.N_COMMON || holder == words.N_MOVING)
+    {
+        meet(d, pattern, store.part(&d.s, t, 0), b, deep - 1)?;
+        return;
+    }
+    if kind != other || kind == store.ITEM && store.first(&d.s, pattern) != store.first(&d.s, t) { return; }
+    let many = store.count(&d.s, pattern);
+    for i in 0 ..< many {
+        if kind == store.TUPLE && i % 2 == 0 { continue; }
+        meet(d, store.part(&d.s, pattern, i), store.part(&d.s, t, i), b, deep - 1)?;
+    }
+}
+
+/// What the parameters of the declaration of `t` stand for in `t`.
+pub fn given(d: &Desk, t: u32) -> Bindings else Trouble {
+    let mut b = no_bindings();
+    let i = item(d, t);
+    if i >= program.ITEMS { return b; }
+    let mut l = nothing();
+    parameters_in(d, desk.item_node(d, i), &mut l)?;
+    for k in 0 ..< l.len {
+        if k < desk.MOST && k <= 0xFFFF && (k as u32) < store.count(&d.s, t) { bind(&mut b, l.at[k], i as u32, store.part(&d.s, t, k as u32))?; }
+    }
+    return b;
+}
+
+/// The node of the field `name` of the record or layout `i`, or 0.
+pub fn member(d: &Desk, i: usize, name: u32) -> usize {
+    let k = desk.item_node(d, i);
+    let e = desk.end(d, k);
+    let mut at = k + 3;
+    while at < e
+        decreases e - at
+    {
+        let r = desk.row(d, at);
+        if (r == grammar.RULE_MEMBER || r == grammar.RULE_PLACE) && desk.name(d, desk.child(d, at, grammar.A_IDENT)) == name
+            && desk.row(d, at + 3) != grammar.WORD_INVARIANT
+        {
+            return at;
+        }
+        at = desk.next(d, at, e);
+    }
+    return 0;
+}
+
+/// All fields of a record type: name and type in turn.
+pub fn fields(d: &mut Desk, t: u32) -> List else Trouble {
+    let mut l = nothing();
+    let i = item(d, t);
+    if i >= program.ITEMS { return l; }
+    let k = desk.item_node(d, i);
+    let e = desk.end(d, k);
+    let mut at = k + 3;
+    while at < e
+        decreases e - at
+    {
+        let r = desk.row(d, at);
+        let colon = desk.behind(d, at, grammar.SIGN_COLON);
+        if (r == grammar.RULE_MEMBER || r == grammar.RULE_PLACE) && desk.row(d, at + 3) != grammar.WORD_INVARIANT && colon != 0 {
+            add(&mut l, desk.name(d, desk.child(d, at, grammar.A_IDENT)))?;
+            add(&mut l, inner(d, t, i, colon, DEEPEST)?)?;
+        }
+        at = desk.next(d, at, e);
+    }
+    return l;
+}
+
+/// The type that a constant, a static or a `declare` says of itself.
+pub fn said(d: &mut Desk, i: usize) -> u32 else Trouble {
+    let k = desk.behind(d, desk.item_node(d, i), grammar.SIGN_COLON);
+    if k == 0 { return store.UNKNOWN; }
+    let before = d.scope.copy();
+    enter(d, i, DEEPEST)?;
+    let t = of(d, k, desk.item_file(d, i), DEEPEST)?;
+    d.scope = before;
+    return t;
+}
+
+/// The signature of `i` where it is a function, or 0.
+pub fn output_node(d: &Desk, i: usize) -> usize { return signature(d, i); }
+
+pub fn is_number_type(d: &Desk, t: u32) -> bool { return form(d, t) == store.NUMBER || form(d, t) == store.PARAMETER; }
+
+pub fn named_type(d: &mut Desk, name: u32) -> u32 else Trouble { return make(d, store.NAMED, name, 0, &nothing())?; }
+
+/// The parameter `name` of the declaration around, or 0.
+pub fn parameter_named(d: &mut Desk, name: u32) -> u32 else Trouble {
+    for k in 0 ..< d.scope.len {
+        if k < desk.MOST && d.scope.at[k] == name { return simple_parameter(d, name)?; }
+    }
+    return 0;
+}
+
+/// The type `name` of the core.
+pub fn core_type(d: &mut Desk, name: u32) -> u32 else Trouble {
+    let i = core(d, name);
+    if i >= program.ITEMS { return store.UNKNOWN; }
+    return open_type(d, i)?;
+}
+
+/// The length that stands at `k`, and a length that is known.
+pub fn length(d: &mut Desk, k: usize, f: usize) -> u32 else Trouble { return argument_value(d, k, f)?; }
+
+pub fn value_of(d: &mut Desk, n: u64) -> u32 else Trouble {
+    let t = store.make(&mut d.s, store.VALUE, (n & 0xFFFFFFFF) as u32, (n >> 32) as u32, &[]) else fail .full;
+    return t;
+}
+
+/// What stands behind `*`: the value of a borrow or of what an owner holds.
+pub fn opened(d: &Desk, t: u32) -> u32 {
+    let f = store.form(&d.s, t);
+    if f == store.BORROW || word(d, t) != 0 && store.count(&d.s, t) > 0 { return store.part(&d.s, t, 0); }
+    return store.UNKNOWN;
+}
+
+/// The function `i` is one of the language.
+pub fn of_language(d: &Desk, i: usize) -> bool {
+    if i >= program.ITEMS { return false; }
+    let at = d.p.file[i] as usize;
+    return at < program.FILES && d.p.crate_of[at] == words.N_GABBRO;
+}
+
+/// The type is made of numbers, and one computes with each of them alike.
+pub fn has_lanes(d: &Desk, t: u32) -> bool {
+    let n = word(d, t);
+    return (n == words.N_VEC || n == words.N_TILE) && store.count(&d.s, t) != 0;
+}
+
+/// The type with another first part: `vec[u32, 8]` with `f32` is `vec[f32, 8]`.
+pub fn with_first(d: &mut Desk, t: u32, to: u32) -> u32 else Trouble {
+    let mut l = nothing();
+    add(&mut l, to)?;
+    for n in 1 ..< store.count(&d.s, t) { add(&mut l, store.part(&d.s, t, n))?; }
+    return make(d, store.form(&d.s, t), store.first(&d.s, t), store.second(&d.s, t), &l)?;
+}
+
+pub fn with_arguments(d: &mut Desk, t: u32, args: &List) -> u32 else Trouble {
+    return make(d, store.form(&d.s, t), store.first(&d.s, t), store.second(&d.s, t), args)?;
+}
+
+pub fn make_with(d: &mut Desk, form: u32, x: u32, t: u32) -> u32 else Trouble { return around(d, form, x, t)?; }
+
+/// A chain that ends with a case or a type: a case without values is a value.
+pub fn finished(d: &mut Desk, t: u32) -> u32 else Trouble {
+    if store.form(&d.s, t) == store.MAKER && store.first(&d.s, t) != 0 { return store.part(&d.s, t, 0); }
+    return t;
+}
+
+pub fn next_in(d: &Desk, k: usize, stop: usize) -> usize requires stop <= syntax.WORDS ensures result <= stop {
+    if k >= stop { return stop; }
+    return desk.next(d, k, stop);
+}
+
+/// The first child from `k` on, before `stop`, of kind `what`, or 0.
+pub fn child_from(d: &Desk, k: usize, stop: usize, what: u32) -> usize requires stop <= syntax.WORDS ensures result < syntax.WORDS {
+    let mut at = k;
+    while at < stop
+        decreases stop - at
+    {
+        if desk.row(d, at) == what { return at; }
+        at = desk.next(d, at, stop);
+    }
+    return 0;
+}
+
+pub fn child_after(d: &Desk, k: usize, what: u32) -> usize ensures result < syntax.WORDS { return desk.behind(d, k, what); }
+
+/// The last name among the children of `k`, or 0.
+pub fn last_name(d: &Desk, k: usize) -> usize ensures result < syntax.WORDS {
+    if k >= syntax.WORDS { return 0; }
+    let e = desk.end(d, k);
+    let mut at = k + 3;
+    let mut found: usize = 0;
+    while at < e
+        invariant found < syntax.WORDS
+        decreases e - at
+    {
+        if desk.row(d, at) == grammar.A_IDENT { found = at; }
+        at = desk.next(d, at, e);
+    }
+    return found;
+}
+
+/// The child of `k` before the one at `behind`, or 0.
+pub fn child_before(d: &Desk, k: usize, behind: usize) -> usize ensures result < syntax.WORDS {
+    if k >= syntax.WORDS { return 0; }
+    let e = desk.end(d, k);
+    let mut at = k + 3;
+    let mut found: usize = 0;
+    while at < e && at < behind
+        invariant found < syntax.WORDS
+        decreases e - at
+    {
+        found = at;
+        at = desk.next(d, at, e);
+    }
+    return found;
+}
+
+/// From now on names are those that the `implement` number `g` knows. Its own parameters are of `ITEMS + g`.
+pub fn enter_given(d: &mut Desk, g: usize) else Trouble {
+    if g >= program.ITEMS { fail .full; }
+    let mut l = nothing();
+    parameters_in(d, d.p.given_node[g] as usize, &mut l)?;
+    d.scope.len = 0;
+    for k in 0 ..< l.len { if k < desk.MOST { d.scope.at[k] = l.at[k]; } }
+    d.scope.len = l.len;
+    d.scope.whose = (program.ITEMS + g) as u32;
+    d.scope.own = 0;
+}
+
+/// `device[L]` and `register[T, A]` of a place whose braces name parts: the type with the parts, or 0.
+pub fn parted(d: &Desk, t: u32) -> u32 {
+    let mut now = t;
+    for _ in 0 as u32 ..< 4 {
+        if form(d, now) == store.PARTED { return now; }
+        if form(d, now) != store.BORROW && word(d, now) != words.N_REGISTER || store.count(&d.s, now) == 0 { return 0; }
+        now = store.part(&d.s, now, 0);
+    }
+    return 0;
+}
+
+/// The names and types of the parts.
+pub fn parts_of(d: &mut Desk, t: u32) -> List else Trouble {
+    let mut l = nothing();
+    let k = first(d, t) as usize;
+    let i = second(d, t) as usize;
+    if form(d, t) != store.PARTED || k >= syntax.WORDS || i >= program.ITEMS { return l; }
+    let e = desk.end(d, k);
+    let mut at = k + 3;
+    while at < e
+        decreases e - at
+    {
+        if desk.row(d, at) == grammar.RULE_PLACE {
+            add(&mut l, desk.name(d, desk.child(d, at, grammar.A_IDENT)))?;
+            let node = desk.behind(d, at, grammar.SIGN_COLON);
+            add(&mut l, of(d, node, desk.item_file(d, i), DEEPEST)?)?;
+        }
+        at = desk.next(d, at, e);
+    }
+    return l;
+}
+
+/// At which bit the part `name` begins.
+pub fn begins_at_bit(d: &Desk, t: u32, name: u32) -> u32 {
+    let k = first(d, t) as usize;
+    let i = second(d, t) as usize;
+    if form(d, t) != store.PARTED || k >= syntax.WORDS || i >= program.ITEMS { return 0; }
+    let e = desk.end(d, k);
+    let mut at = k + 3;
+    while at < e
+        decreases e - at
+    {
+        if desk.row(d, at) == grammar.RULE_PLACE && desk.name(d, desk.child(d, at, grammar.A_IDENT)) == name {
+            let v = values.value(d, desk.behind(d, at, grammar.WORD_AT), desk.item_file(d, i), values.DEEPEST);
+            if v.is_known && v.number < 4096 { return v.number as u32; }
+            return 0;
+        }
+        at = desk.next(d, at, e);
+    }
+    return 0;
+}
+
+/// The type `t` of the place at `m`, with the parts that its braces name.
+fn with_parts(d: &mut Desk, t: u32, m: usize, i: usize) -> u32 else Trouble {
+    if m >= syntax.WORDS || i >= program.ITEMS || desk.child(d, m, grammar.RULE_PLACE) == 0 { return t; }
+    if word(d, t) != words.N_REGISTER || store.count(&d.s, t) == 0 {
+        return store.make(&mut d.s, store.PARTED, m as u32, i as u32, &[t]) else fail .full;
+    }
+    let held = store.part(&d.s, t, 0);
+    let whole = store.make(&mut d.s, store.PARTED, m as u32, i as u32, &[held]) else fail .full;
+    return with_first(d, t, whole)?;
+}
+
+/// The type of the field `name` of a value of type `t`, or 0.
+pub fn field(d: &mut Desk, t: u32, name: u32) -> u32 else Trouble {
+    if form(d, t) == store.TUPLE {
+        let many = store.count(&d.s, t);
+        for i in 0 ..< many / 2 { if store.part(&d.s, t, 2 * i) == name { return store.part(&d.s, t, 2 * i + 1); } }
+        return 0;
+    }
+    let whole = parted(d, t);
+    if whole != 0 && form(d, t) != store.BORROW {
+        let l = parts_of(d, whole)?;
+        for n in 0 ..< l.len / 2 {
+            if 2 * n + 1 >= MOST || l.at[2 * n] != name { continue; }
+            if form(d, t) == store.PARTED { return l.at[2 * n + 1]; }
+            // `status.full` is a register of its own.
+            return with_first(d, t, l.at[2 * n + 1])?;
+        }
+        return 0;
+    }
+    let i = item(d, t);
+    let m = member(d, i, name);
+    if m == 0 { return 0; }
+    let node = desk.behind(d, m, grammar.SIGN_COLON);
+    let one = inner(d, t, i, node, DEEPEST)?;
+    return with_parts(d, one, m, i)?;
+}
+
+/// The type that the text at `k` inside declaration `i` stands for in a value of type `t`.
+pub fn inner(d: &mut Desk, t: u32, i: usize, k: usize, deep: u32) -> u32 else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let before = d.scope.copy();
+    enter(d, i, deep - 1)?;
+    let from = desk.item_file(d, i);
+    let r = of(d, k, from, deep - 1)?;
+    d.scope = before;
+    let b = given(d, t)?;
+    return filled(d, r, &b, DEEPEST)?;
+}
+
+/// The node of the case `name` of the union `i`, or 0.
+pub fn case_of(d: &Desk, i: usize, name: u32) -> usize {
+    let k = desk.item_node(d, i);
+    let e = desk.end(d, k);
+    let mut at = k + 3;
+    while at < e
+        decreases e - at
+    {
+        if desk.row(d, at) == grammar.RULE_CASE && desk.name(d, at + 3) == name { return at; }
+        at = desk.next(d, at, e);
+    }
+    return 0;
+}
+
+/// The names and types of the values of the case `name` of the union type `t`; one without a name has the name 0.
+pub fn case_values(d: &mut Desk, t: u32, name: u32) -> List else Trouble {
+    if word(d, t) == words.N_RECEIVED { return received_values(d, t, name)?; }
+    let mut l = nothing();
+    let i = item(d, t);
+    let c = case_of(d, i, name);
+    if c == 0 || c >= syntax.WORDS { return l; }
+    let e = desk.end(d, c);
+    let mut at = c + 9;
+    if desk.row(d, c + 6) != grammar.SIGN_LEFT { return l; }
+    while at < e
+        decreases e - at
+    {
+        let r = desk.row(d, at);
+        if r == grammar.RULE_FIELD {
+            add(&mut l, desk.name(d, at + 3))?;
+            let tail = desk.last(d, at);
+            add(&mut l, inner(d, t, i, tail, DEEPEST)?)?;
+        } else if r != grammar.SIGN_COMMA && r != grammar.SIGN_RIGHT && r != grammar.SIGN_END {
+            add(&mut l, 0)?;
+            add(&mut l, inner(d, t, i, at, DEEPEST)?)?;
+        }
+        at = desk.next(d, at, e);
+    }
+    return l;
+}
+
+/// One move of a protocol state: its direction, the node of its message type, and the name of the next state.
+pub record Move { pub dir: u32; pub at: usize; pub next: u32; }
+
+/// The name a `.state` argument of a link stands for, or 0.
+pub fn state_of(d: &Desk, t: u32) -> u32 {
+    if form(d, t) == store.CASE { return first(d, t); }
+    return 0;
+}
+
+/// The protocol that a session type `session[P]` is for, or `ITEMS`.
+pub fn protocol_of_session(d: &Desk, session: u32) -> usize {
+    if count(d, session) == 0 { return program.ITEMS; }
+    let i = item(d, part(d, session, 0));
+    if i >= program.ITEMS || item_row(d, i) != grammar.RULE_PROTOCOL_ITEM { return program.ITEMS; }
+    return i;
+}
+
+/// The node of the state `state` of protocol `i`, or 0.
+fn state_at(d: &Desk, i: usize, state: u32) -> usize ensures result < syntax.WORDS {
+    if i >= program.ITEMS { return 0; }
+    let k = item_node(d, i);
+    let e = end(d, k);
+    let mut at = k + 3;
+    while at < e
+        decreases e - at
+    {
+        if row(d, at) == grammar.RULE_PROTOCOL_STATE && name(d, at + 3) == state { return at; }
+        at = next(d, at, e);
+    }
+    return 0;
+}
+
+/// Whether `state` is a state of protocol `i`.
+pub fn is_state(d: &Desk, i: usize, state: u32) -> bool { return state_at(d, i, state) != 0; }
+
+/// The first state of protocol `i`, or 0 where it has none.
+pub fn first_state(d: &Desk, i: usize) -> u32 {
+    if i >= program.ITEMS { return 0; }
+    let k = item_node(d, i);
+    let e = end(d, k);
+    let mut at = k + 3;
+    while at < e
+        decreases e - at
+    {
+        if row(d, at) == grammar.RULE_PROTOCOL_STATE { return name(d, at + 3); }
+        at = next(d, at, e);
+    }
+    return 0;
+}
+
+/// Whether the move `dir` goes from this side (`side` is `first` or `second`) in the sense wanted:
+/// what is sent from the first side is received on the second, and the other way round.
+fn from_side(dir: u32, side: u32, send: bool) -> bool {
+    if side == words.N_SECOND { return dir == words.N_RECEIVE && send || dir == words.N_SEND && !send; }
+    return dir == words.N_SEND && send || dir == words.N_RECEIVE && !send;
+}
+
+fn to_move(d: &Desk, m: usize) -> Move {
+    let e = end(d, m);
+    if m + 3 >= e { return Move(dir: 0, at: 0, next: 0); }
+    return Move(dir: name(d, m + 3), at: next(d, m + 3, e), next: name(d, last(d, m)));
+}
+
+/// The name of the type `t` is declared under: its declaration's name, or the name it was written with.
+fn head_name_of(d: &Desk, t: u32) -> u32 {
+    let i = item(d, t);
+    if i < program.ITEMS { return item_name(d, i); }
+    return first(d, t);
+}
+
+/// The name of `name` with its first letter in lower case, as a case is named after its message type; or 0.
+fn lower_name(d: &Desk, name: u32) -> u32 {
+    let text = program.text_of(d.p, name);
+    if text.len == 0 { return 0; }
+    for cand in 0 ..< d.p.names {
+        if cand >= program.NAMES { break; }
+        let t = program.text_of(d.p, cand as u32);
+        if t.len != text.len { continue; }
+        let mut ok = true;
+        for j in 0 ..< text.len {
+            let mut c = text[j];
+            if j == 0 && c >= 'A' && c <= 'Z' { c = c +% 32; }
+            if t[j] != c { ok = false; }
+        }
+        if ok { return cand as u32; }
+    }
+    return 0;
+}
+
+/// `link[session, .state, .side]`, as a session gives and a step of a protocol takes it.
+pub fn link_type(d: &mut Desk, session: u32, state: u32, side: u32) -> u32 else Trouble {
+    let i = core(d, words.N_LINK);
+    if i >= program.ITEMS { return UNKNOWN; }
+    let mut args = nothing();
+    add(&mut args, session)?;
+    add(&mut args, simple(d, store.CASE, state)?)?;
+    add(&mut args, simple(d, store.CASE, side)?)?;
+    return declared(d, i, &args, DEEPEST)?;
+}
+
+/// `received[session, .state, .side]`: what `receive` gives in a state of a protocol.
+pub fn received_type(d: &mut Desk, session: u32, state: u32, side: u32) -> u32 else Trouble {
+    let mut args = nothing();
+    add(&mut args, session)?;
+    add(&mut args, simple(d, store.CASE, state)?)?;
+    add(&mut args, simple(d, store.CASE, side)?)?;
+    return make(d, store.NAMED, words.N_RECEIVED, 0, &args)?;
+}
+
+/// The state behind the one sending move of the message type `msg` in `state` of protocol `i` from `side`;
+/// the only sending move where the message is not known. 0 where there is none.
+pub fn send_next(d: &mut Desk, i: usize, state: u32, side: u32, msg: usize) -> u32 else Trouble {
+    let s = state_at(d, i, state);
+    if s == 0 { return 0; }
+    let f = item_file(d, i);
+    let e = end(d, s);
+    let mut at = s + 3;
+    let mut only: u32 = 0;
+    let mut many: u32 = 0;
+    while at < e
+        decreases e - at
+    {
+        if row(d, at) == grammar.RULE_MOVE {
+            let m = to_move(d, at);
+            if from_side(m.dir, side, send: true) {
+                many = many +% 1;
+                only = m.next;
+                let value = of(d, m.at, f, DEEPEST)?;
+                if msg < program.ITEMS && item(d, value) == msg { return m.next; }
+            }
+        }
+        at = next(d, at, e);
+    }
+    if many == 1 { return only; }
+    return 0;
+}
+
+/// What can arrive in `state` of protocol `proto` for `side`, in threes: the case name (the message
+/// type's name in lower case), the message type, and the link behind it. `session` is what the link carries.
+fn received_list(d: &mut Desk, proto: usize, session: u32, state: u32, side: u32) -> List else Trouble {
+    let mut l = nothing();
+    let s = state_at(d, proto, state);
+    if s == 0 { return l; }
+    let f = item_file(d, proto);
+    let e = end(d, s);
+    let mut at = s + 3;
+    while at < e
+        decreases e - at
+    {
+        if row(d, at) == grammar.RULE_MOVE {
+            let m = to_move(d, at);
+            if from_side(m.dir, side, send: false) {
+                let value = of(d, m.at, f, DEEPEST)?;
+                let case_name = lower_name(d, head_name_of(d, value));
+                if case_name != 0 {
+                    add(&mut l, case_name)?;
+                    add(&mut l, value)?;
+                    add(&mut l, link_type(d, session, m.next, side)?)?;
+                }
+            }
+        }
+        at = next(d, at, e);
+    }
+    return l;
+}
+
+/// What can arrive in `state` of protocol `i` for `side`, in threes as in `received_list`, with the
+/// session of `i` itself carried by the links behind the messages.
+pub fn received_moves(d: &mut Desk, i: usize, state: u32, side: u32) -> List else Trouble {
+    let empty = nothing();
+    if i >= program.ITEMS || item_row(d, i) != grammar.RULE_PROTOCOL_ITEM { return empty; }
+    let session_item = core(d, words.N_SESSION);
+    if session_item >= program.ITEMS { return empty; }
+    let proto = declared(d, i, &empty, DEEPEST)?;
+    let mut args = nothing();
+    add(&mut args, proto)?;
+    let session = declared(d, session_item, &args, DEEPEST)?;
+    return received_list(d, i, session, state, side)?;
+}
+
+/// The values of the case `name` of what `receive` gives for `t`: the message, and the link that goes on.
+fn received_values(d: &mut Desk, t: u32, name: u32) -> List else Trouble {
+    let mut l = nothing();
+    if count(d, t) < 2 { return l; }
+    let session = part(d, t, 0);
+    let proto = protocol_of_session(d, session);
+    if proto >= program.ITEMS { return l; }
+    let state = state_of(d, part(d, t, 1));
+    let mut side = words.N_FIRST;
+    if count(d, t) >= 3 { side = state_of(d, part(d, t, 2)); }
+    if state == 0 || side == 0 { return l; }
+    let all = received_list(d, proto, session, state, side)?;
+    let mut n: usize = 0;
+    while n + 2 < all.len && n + 2 < desk.MOST
+        decreases all.len - n
+    {
+        if all.at[n] == name {
+            add(&mut l, words.N_VALUE)?;
+            add(&mut l, all.at[n + 1])?;
+            add(&mut l, words.N_NEXT)?;
+            add(&mut l, all.at[n + 2])?;
+            return l;
+        }
+        n += 3;
+    }
+    return l;
+}
+
+/// The names and types of the parameters of function `i`, as it says them itself.
+pub fn inputs(d: &mut Desk, i: usize) -> List else Trouble { return inputs_in(d, i, DEEPEST)?; }
+
+fn inputs_in(d: &mut Desk, i: usize, deep: u32) -> List else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let mut l = nothing();
+    let s = signature(d, i);
+    let ps = desk.child(d, s, grammar.RULE_PARAMS);
+    if ps == 0 { return l; }
+    let before = d.scope.copy();
+    enter(d, i, deep - 1)?;
+    let f = desk.item_file(d, i);
+    let e = desk.end(d, ps);
+    let mut at = ps + 3;
+    while at < e
+        decreases e - at
+    {
+        if desk.row(d, at) == grammar.RULE_PARAM {
+            add(&mut l, desk.name(d, desk.child(d, at, grammar.A_IDENT)))?;
+            let node = desk.behind(d, at, grammar.SIGN_COLON);
+            add(&mut l, of(d, node, f, deep - 1)?)?;
+        }
+        at = desk.next(d, at, e);
+    }
+    d.scope = before;
+    return l;
+}
+
+/// The signature of a function or of the name of a type of functions.
+pub fn signature(d: &Desk, i: usize) -> usize {
+    let k = desk.item_node(d, i);
+    let s = desk.child(d, k, grammar.RULE_SIGNATURE);
+    if s != 0 { return s; }
+    return desk.child(d, desk.child(d, k, grammar.RULE_FN_TYPE), grammar.RULE_SIGNATURE);
+}
+
+/// What function `i` says of how deep its calls of itself go: the node behind `decreases`, or 0.
+pub fn measure(d: &Desk, i: usize) -> usize {
+    return desk.behind(d, desk.child(d, signature(d, i), grammar.RULE_CLAUSES), grammar.WORD_DECREASES);
+}
+
+/// The type that function `i` gives, `UNIT` where it says none.
+pub fn output(d: &mut Desk, i: usize) -> u32 else Trouble {
+    let r = desk.child(d, signature(d, i), grammar.RULE_RESULT);
+    // A part of an interface that is no function.
+    if r == 0 && signature(d, i) == 0 && item_row(d, i) == grammar.RULE_INTERFACE_PART { return said(d, i)?; }
+    if r == 0 { return simple(d, store.UNIT, 0)?; }
+    let before = d.scope.copy();
+    enter(d, i, DEEPEST)?;
+    let from = desk.item_file(d, i);
+    let t = of(d, r, from, DEEPEST)?;
+    d.scope = before;
+    return t;
+}
+
+/// The type that it fails with, or 0.
+pub fn failure(d: &mut Desk, i: usize) -> u32 else Trouble {
+    let k = desk.behind(d, signature(d, i), grammar.WORD_ELSE);
+    if k == 0 { return 0; }
+    let before = d.scope.copy();
+    enter(d, i, DEEPEST)?;
+    let from = desk.item_file(d, i);
+    let t = of(d, k, from, DEEPEST)?;
+    d.scope = before;
+    return t;
+}

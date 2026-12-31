@@ -1,0 +1,321 @@
+// Statements as lines.
+
+use desk, desk.Desk, source, pattern, tree, tree.Words, tree.Trouble, names, names.Self_, types, values, values.New;
+
+/// Where a block stands: how it goes on when it comes to its end, with the variables that `from ..< to` writes; and the
+/// part of the tree that the loop around it repeats, empty where there is none.
+pub record Frame { pub tail: u32; pub from: usize; pub to: usize; pub loop_from: usize; pub loop_to: usize; }
+
+/// `let x := ` with the new value of the variable of the place at `k`.
+fn put(d: &Desk, me: &Self_, s: &Words, k: usize, new: &New, o: &mut Words) else Trouble {
+    if k >= tree.WORDS - 6 { fail .malformed; }
+    let node = tree.open(o)?;
+    let name = tree.second(s, k + 3);
+    tree.leaf(o, pattern.NAME, name)?;
+    values.changed(d, me, s, k, k + 6, new, o, tree.DEEPEST)?;
+    tree.close(o, node, pattern.LET, 0)?;
+}
+
+/// The function gives something: `row` is `RETURN` for a value and `FAIL` for a failure, as `source` has them.
+fn give(d: &Desk, me: &Self_, s: &Words, row: u32, new: &New, o: &mut Words) else Trouble {
+    let node = tree.open(o)?;
+    if me.fails {
+        let inner = tree.open(o)?;
+        values.given(d, me, s, new, o, tree.DEEPEST)?;
+        if row == source.FAIL { tree.close(o, inner, pattern.ERROR, 0)?; } else { tree.close(o, inner, pattern.OK, 0)?; }
+    } else {
+        if row == source.FAIL { fail .malformed; }
+        values.given(d, me, s, new, o, tree.DEEPEST)?;
+    }
+    names.backs(s, me.parameters, o)?;
+    tree.close(o, node, pattern.RETURN, 0)?;
+}
+
+/// A line `.go`, `.stop` or `.again` with the variables that `from ..< to` writes.
+fn leave(d: &Desk, s: &Words, row: u32, from: usize, to: usize, o: &mut Words) else Trouble {
+    let node = tree.open(o)?;
+    names.state(d, s, from, to, o)?;
+    tree.close(o, node, row, 0)?;
+}
+
+/// What stands at the end of a block that comes to its end.
+fn tail(d: &Desk, me: &Self_, s: &Words, f: &Frame, o: &mut Words) else Trouble {
+    if f.tail == pattern.TUPLE {
+        names.state(d, s, f.from, f.to, o)?;
+        return;
+    }
+    if f.tail == pattern.GO {
+        leave(d, s, pattern.GO, f.from, f.to, o)?;
+        return;
+    }
+    if f.tail != pattern.RETURN { fail .malformed; }
+    let unit = New(row: pattern.UNIT_VALUE, at: 0);
+    give(d, me, s, source.RETURN, &unit, o)?;
+}
+
+/// The block at `k` as lines; where there is none, only its end.
+pub fn block(d: &Desk, me: &Self_, s: &Words, k: usize, there: bool, f: &Frame, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 || k >= tree.WORDS { fail .too_deep; }
+    let node = tree.open(o)?;
+    let mut ended = false;
+    if there {
+        let end = tree.past(s, k);
+        let mut i = k + 3;
+        while i < end
+            decreases end - i
+        {
+            statement(d, me, s, i, f, o, deep - 1)?;
+            let next = tree.past(s, i);
+            if next <= i { fail .malformed; }
+            i = next;
+        }
+        ended = source.ends(s, k, tree.DEEPEST)?;
+    }
+    if !ended { tail(d, me, s, f, o)?; }
+    tree.close(o, node, pattern.LINES, 0)?;
+}
+
+fn statement(d: &Desk, me: &Self_, s: &Words, k: usize, f: &Frame, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 || k >= tree.WORDS { fail .too_deep; }
+    let row = tree.at(s, k);
+    let end = tree.past(s, k);
+    if row == source.DO {
+        effect(d, me, s, k, f, o, deep - 1)?;
+        return;
+    }
+    if row == source.SET {
+        let new = New(row: pattern.SPACED, at: tree.past(s, k + 3));
+        put(d, me, s, k + 3, &new, o)?;
+        return;
+    }
+    if row == source.RETURN {
+        let mut new = New(row: pattern.UNIT_VALUE, at: 0);
+        if end > k + 3 { new = New(row: pattern.SPACED, at: k + 3); }
+        give(d, me, s, row, &new, o)?;
+        return;
+    }
+    if row == source.FAIL {
+        let new = New(row: pattern.SPACED, at: k + 3);
+        give(d, me, s, row, &new, o)?;
+        return;
+    }
+    if row == source.BREAK {
+        leave(d, s, pattern.STOP, f.loop_from, f.loop_to, o)?;
+        return;
+    }
+    if row == source.CONTINUE {
+        leave(d, s, pattern.AGAIN, f.loop_from, f.loop_to, o)?;
+        return;
+    }
+    if row == source.IF {
+        choice(d, me, s, k, f, o, deep - 1)?;
+        return;
+    }
+    if row == source.WHILE || row == source.FOR || row == source.EACH {
+        repeated(d, me, s, k, o, deep - 1)?;
+        return;
+    }
+    if row != source.LET { fail .malformed; }
+    let node = tree.open(o)?;
+    names.binder(s, k + 3, o)?;
+    let from = tree.past(s, k + 3);
+    values.value(d, me, s, from, o, tree.DEEPEST)?;
+    let behind = tree.past(s, from);
+    if behind < end {
+        types.one(d, s, behind, o, tree.DEEPEST)?;
+        tree.close(o, node, pattern.LET_TYPED, 0)?;
+        return;
+    }
+    tree.close(o, node, pattern.LET, 0)?;
+}
+
+fn choice(d: &Desk, me: &Self_, s: &Words, k: usize, f: &Frame, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 || k >= tree.WORDS { fail .too_deep; }
+    let end = tree.past(s, k);
+    let first = tree.past(s, k + 3);
+    let second = tree.past(s, first);
+    let other = second < end;
+    let leaves = source.leaves(s, first, end);
+    let mut inner = Frame(tail: pattern.TUPLE, from: first, to: end, loop_from: f.loop_from, loop_to: f.loop_to);
+    if leaves { inner.tail = pattern.GO; }
+    let node = tree.open(o)?;
+    values.plain(d, me, s, k + 3, o, tree.DEEPEST)?;
+    block(d, me, s, first, there: true, f: &inner, o, deep: deep - 1)?;
+    let ended = source.ends(s, first, tree.DEEPEST)?;
+    if ended && !other {
+        tree.close(o, node, pattern.IF_OPEN, 0)?;
+        return;
+    }
+    block(d, me, s, second, there: other, f: &inner, o, deep: deep - 1)?;
+    if ended {
+        let both = source.ends(s, second, tree.DEEPEST)?;
+        if both {
+            tree.close(o, node, pattern.IF_LAST, 0)?;
+            return;
+        }
+    }
+    names.state(d, s, first, end, o)?;
+    if leaves { tree.close(o, node, pattern.IF_NEXT, 0)?; } else { tree.close(o, node, pattern.IF, 0)?; }
+}
+
+/// A loop: what comes in front of its block, its block, and its variables.
+fn repeated(d: &Desk, me: &Self_, s: &Words, k: usize, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 || k >= tree.WORDS { fail .too_deep; }
+    let row = tree.at(s, k);
+    let end = tree.past(s, k);
+    let node = tree.open(o)?;
+    let second = tree.past(s, k + 3);
+    let mut body = tree.past(s, second);
+    if row == source.WHILE { values.plain(d, me, s, k + 3, o, tree.DEEPEST)?; } else { names.binder(s, k + 3, o)?; }
+    values.plain(d, me, s, second, o, tree.DEEPEST)?;
+    if row == source.FOR {
+        values.plain(d, me, s, body, o, tree.DEEPEST)?;
+        body = tree.past(s, body);
+    }
+    let leaves = source.leaves(s, body, end);
+    let mut inner = Frame(tail: pattern.TUPLE, from: body, to: end, loop_from: body, loop_to: end);
+    if leaves { inner.tail = pattern.GO; }
+    block(d, me, s, body, there: true, f: &inner, o, deep: deep - 1)?;
+    names.state(d, s, body, end, o)?;
+    let mut form = pattern.WHILE;
+    if row == source.FOR { form = pattern.FOR; }
+    if row == source.EACH { form = pattern.EACH; }
+    // The form that something may leave stands behind the plain one.
+    if leaves { form += 1; }
+    tree.close(o, node, form, 0)?;
+}
+
+/// What a call gives back for the places that it writes: a variable gets it at once.
+fn given_back(s: &Words, k: usize, o: &mut Words) else Trouble {
+    if k >= tree.WORDS { fail .malformed; }
+    let end = tree.past(s, k);
+    let mut i = k + 3;
+    let mut n: u32 = 0;
+    while i < end
+        invariant n as usize <= i
+        decreases end - i
+    {
+        if i >= tree.WORDS - 6 { fail .malformed; }
+        let next = tree.past(s, i);
+        if tree.at(s, i) == source.LENT {
+            if i + 9 >= next {
+                let name = tree.second(s, i + 6);
+                tree.leaf(o, pattern.NAME, name)?;
+            } else {
+                tree.leaf(o, pattern.BACK, n)?;
+            }
+        }
+        n += 1;
+        if next <= i { fail .malformed; }
+        i = next;
+    }
+}
+
+/// Then the other places get theirs.
+fn put_back(d: &Desk, me: &Self_, s: &Words, k: usize, o: &mut Words) else Trouble {
+    if k >= tree.WORDS { fail .malformed; }
+    let end = tree.past(s, k);
+    let mut i = k + 3;
+    let mut n: usize = 0;
+    while i < end
+        invariant n <= i
+        decreases end - i
+    {
+        if i >= tree.WORDS - 6 { fail .malformed; }
+        let next = tree.past(s, i);
+        if tree.at(s, i) == source.LENT && i + 9 < next {
+            let new = New(row: pattern.BACK, at: n);
+            put(d, me, s, i + 3, &new, o)?;
+        }
+        n += 1;
+        if next <= i { fail .malformed; }
+        i = next;
+    }
+}
+
+fn is_lending(s: &Words, k: usize) -> bool {
+    if k >= tree.WORDS { return false; }
+    let end = tree.past(s, k);
+    let mut i = k + 3;
+    while i < end
+        decreases end - i
+    {
+        if tree.at(s, i) == source.LENT { return true; }
+        let next = tree.past(s, i);
+        if next <= i { return false; }
+        i = next;
+    }
+    return false;
+}
+
+/// What happens when the call fails.
+fn handler(d: &Desk, me: &Self_, s: &Words, k: usize, f: &Frame, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 || k >= tree.WORDS { fail .too_deep; }
+    let node = tree.open(o)?;
+    if tree.at(s, k) == source.PASS {
+        tree.leaf(o, pattern.FAILURE, 0)?;
+        let new = New(row: pattern.FAILURE, at: 0);
+        give(d, me, s, source.FAIL, &new, o)?;
+    } else {
+        names.binder(s, k + 3, o)?;
+        let second = tree.past(s, k + 3);
+        block(d, me, s, second, there: true, f, o, deep: deep - 1)?;
+    }
+    tree.close(o, node, pattern.HANDLER, 0)?;
+}
+
+/// A call that fails or writes for its caller.
+fn effect(d: &Desk, me: &Self_, s: &Words, k: usize, f: &Frame, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 || k >= tree.WORDS { fail .too_deep; }
+    let target = k + 3;
+    let called = tree.past(s, target);
+    let failure = tree.past(s, called);
+    let row = tree.at(s, target);
+    let lending = is_lending(s, called);
+    let fails = tree.at(s, failure) != source.NOTHING;
+    if lending {
+        let node = tree.open(o)?;
+        let inner = tree.open(o)?;
+        tree.leaf(o, pattern.RESULT, 0)?;
+        given_back(s, called, o)?;
+        tree.close(o, inner, pattern.TUPLE, 0)?;
+        values.call(d, me, s, called, o, tree.DEEPEST)?;
+        tree.close(o, node, pattern.LET, 0)?;
+        put_back(d, me, s, called, o)?;
+    }
+    let mut got = New(row: pattern.RESULT, at: 0);
+    if fails {
+        let node = tree.open(o)?;
+        got = New(row: pattern.VALUE, at: 0);
+        if lending { tree.leaf(o, pattern.RESULT, 0)?; } else { values.call(d, me, s, called, o, tree.DEEPEST)?; }
+        handler(d, me, s, failure, f, o, deep - 1)?;
+        if row == source.BIND { names.binder(s, target + 3, o)?; } else { tree.leaf(o, pattern.VALUE, 0)?; }
+        tree.close(o, node, pattern.MUST, 0)?;
+    }
+    if !fails && row == source.BIND {
+        let node = tree.open(o)?;
+        names.binder(s, target + 3, o)?;
+        tree.leaf(o, pattern.RESULT, 0)?;
+        tree.close(o, node, pattern.LET, 0)?;
+    }
+    if row == source.TO { put(d, me, s, target + 3, &got, o)?; }
+    if row == source.RETURNED { give(d, me, s, source.RETURN, &got, o)?; }
+}

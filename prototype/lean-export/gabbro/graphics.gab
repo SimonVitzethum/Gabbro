@@ -1,0 +1,18 @@
+// `gabbro/graphics`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+@error(inputs: 8) pub fn smooth.across(self: &Self) -> T;
+@error(inputs: 8) pub fn smooth.down(self: &Self) -> T;
+@field pub fn lane_id.instance(self: &lane_id) -> u32;  // For `on vertices`, where lane.index is the vertex
+pub fn position(v: vec[f32, 4]) -> clip_position;  // x, y, z and w of a corner
+pub union Facing { none; front; back; }
+pub union DepthTest { always; less; less_or_equal; equal; greater_or_equal; greater; }
+pub union Blending { replace; add; alpha; premultiplied; }
+pub union Change { keep; zero; replace; add_one; subtract_one; invert; }  // `replace` stores the reference; no wrap
+pub record Stencil { pub pass: DepthTest; pub then: Change; }
+
+@opaque(.plain) pub record clip_position;
+
+@opaque(.plain) pub record smooth[T: wide[number]];
+
+@opaque(.plain) pub record flat[T: wide[number]];
+

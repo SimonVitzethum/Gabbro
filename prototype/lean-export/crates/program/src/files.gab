@@ -1,0 +1,120 @@
+// Where a file lies says which module of which crate it is.
+
+use tables, tables.Program, tables.Trouble, names, words;
+
+/// Where `what` stands last in `path`, or `path.len`.
+fn last_of(path: &[]u8, what: &[]u8) -> usize ensures result <= path.len {
+    if what.len > path.len { return path.len; }
+    for i in 0 ..= path.len - what.len backwards {
+        if &path[i ..< i + what.len] == what { return i; }
+    }
+    return path.len;
+}
+
+fn starts(path: &[]u8, what: &[]u8) -> bool { return what.len <= path.len && &path[0 ..< what.len] == what; }
+
+/// The name of the module of `path`: its letters with `.` for `/`, without `.gab`.
+fn module(p: &mut Program, path: &[]u8) -> u32 else Trouble {
+    let from = p.bytes_used;
+    let mut len = path.len;
+    if len >= 4 && &path[len - 4 ..< len] == ".gab" { len -= 4; }
+    if len > tables.BYTES - from { fail .full; }
+    for i in 0 ..< len
+        invariant from + len <= tables.BYTES && len <= path.len
+    {
+        p.bytes[from + i] = if path[i] == '/' { '.' } else { path[i] }
+    }
+    p.bytes_used = from + len;
+    return names.name(p, from, from + len)?;
+}
+
+/// The folder `base` and then the way `to`, `.` and `..` in it carried out, as a name.
+pub fn folder(p: &mut Program, base: &[]u8, to: &[]u8) -> u32 else Trouble {
+    let from = p.bytes_used;
+    names.write(p, base)?;
+    let mut i: usize = 0;
+    while i < to.len
+        decreases to.len - i
+    {
+        let mut e = i;
+        while e < to.len && to[e] != '/'
+            invariant e >= i && e <= to.len
+            decreases to.len - e
+        {
+            e += 1;
+        }
+        let step = &to[i ..< e];
+        if step == ".." {
+            let mut u = p.bytes_used;
+            while u > from
+                invariant u <= tables.BYTES
+                decreases u
+            {
+                u -= 1;
+                if p.bytes[u] == '/' { break; }
+            }
+            p.bytes_used = u;
+        } else if step.len > 0 && step != "." {
+            if p.bytes_used > from { names.write(p, "/")?; }
+            names.write(p, step)?;
+        }
+        i = e + 1;
+    }
+    let end = p.bytes_used;
+    if end < from { fail .full; }
+    return names.name(p, from, end)?;
+}
+
+/// Crate and module of the file at `path`.
+pub fn place(p: &mut Program, path: &[]u8, file: usize) else Trouble requires file < tables.FILES {
+    let src = last_of(path, "/src/");
+    let std = last_of(path, "/std/");
+    let own = last_of(path, "/gabbro/");
+    let shown = last_of(path, "examples/language/");
+    p.sort[file] = tables.OF_CRATE;
+    if src < path.len && path.len - src > 5 {
+        p.crate_of[file] = folder(p, &path[0 ..< src], "")?;
+        p.module_of[file] = module(p, &path[src + 5 ..< path.len])?;
+    } else if own < path.len && path.len - own == 17 && &path[path.len - 9 ..< path.len] == "crate.gab" {
+        // The language itself has a module of that name.
+        p.crate_of[file] = words.N_GABBRO;
+        p.module_of[file] = module(p, "crate.gab")?;
+    } else if path.len >= 10 && &path[path.len - 9 ..< path.len] == "crate.gab" {
+        p.crate_of[file] = folder(p, &path[0 ..< path.len - 10], "")?;
+        p.module_of[file] = 0;
+        p.sort[file] = tables.OF_BUILD;
+    } else if own < path.len && path.len - own > 8 {
+        p.crate_of[file] = words.N_GABBRO;
+        p.module_of[file] = module(p, &path[own + 8 ..< path.len])?;
+    } else if shown < path.len && path.len - shown > 18 {
+        p.crate_of[file] = names.of(p, "examples/language")?;
+        p.module_of[file] = module(p, &path[shown + 18 ..< path.len])?;
+    } else if std < path.len && path.len - std > 5 {
+        p.crate_of[file] = words.N_STD;
+        p.module_of[file] = module(p, &path[std + 5 ..< path.len])?;
+    } else if starts(path, "std/") {
+        p.crate_of[file] = words.N_STD;
+        p.module_of[file] = module(p, &path[4 ..< path.len])?;
+    } else {
+        p.crate_of[file] = names.of(p, path)?;
+        p.module_of[file] = names.of(p, "main")?;
+    }
+}
+
+/// The letters of a way, copied so that the table can grow meanwhile.
+record Way { letters: [4096]u8; len: usize; invariant len <= 4096; }
+
+fn copied(letters: &[]u8) -> Way else Trouble {
+    let mut w = Way(letters: [0; 4096], len: 0);
+    if letters.len > 4096 { fail .full; }
+    for i in 0 ..< letters.len { w.letters[i] = letters[i]; }
+    w.len = letters.len;
+    return w;
+}
+
+/// The folder that `bytes[a ..< b]` leads to from the folder `here`.
+pub fn beside(p: &mut Program, here: u32, a: usize, b: usize) -> u32 else Trouble requires a <= b && b <= tables.BYTES {
+    let base = copied(names.text(p, here))?;
+    let way = copied(&p.bytes[a ..< b])?;
+    return folder(p, &base.letters[0 ..< base.len], &way.letters[0 ..< way.len])?;
+}

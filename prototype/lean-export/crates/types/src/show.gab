@@ -1,0 +1,104 @@
+// A type as it stands in a text.
+
+use program, words, store, desk, desk.Desk;
+
+pub const ROOM: usize = 1 << 12;
+pub const DEEPEST: u32 = 24;
+
+/// What does not fit is left out.
+pub record Line { pub bytes: [ROOM]u8; pub len: usize; invariant len <= ROOM; }
+
+pub fn no_line() -> Line { return Line(bytes: [0; ROOM], len: 0); }
+
+pub fn put(l: &mut Line, text: &[]u8) {
+    for i in 0 ..< text.len {
+        if l.len >= ROOM { return; }
+        l.bytes[l.len] = text[i];
+        l.len += 1;
+    }
+}
+
+fn number(l: &mut Line, n: u64) {
+    let mut digits: [20]u8 = [0; 20];
+    let mut left = n;
+    let mut from: usize = 20;
+    while from > 0
+        decreases from
+    {
+        from -= 1;
+        digits[from] = '0' + (left % 10) as u8;
+        left = left / 10;
+        if left == 0 { break; }
+    }
+    put(l, &digits[from ..]);
+}
+
+fn parts(d: &Desk, t: u32, from: u32, l: &mut Line, deep: u32) requires deep <= DEEPEST decreases deep {
+    if deep == 0 { return; }
+    for i in from ..< store.count(&d.s, t) {
+        if i > from { put(l, ", "); }
+        write(d, store.part(&d.s, t, i), l, deep - 1);
+    }
+}
+
+pub fn write(d: &Desk, t: u32, l: &mut Line, deep: u32) requires deep <= DEEPEST decreases deep {
+    if deep == 0 { return; }
+    let f = store.form(&d.s, t);
+    let n = store.first(&d.s, t);
+    if f == store.NUMBER || f == store.PARAMETER { put(l, program.text_of(d.p, n)); return; }
+    if f == store.CASE { put(l, "."); put(l, program.text_of(d.p, n)); return; }
+    if f == store.VALUE { number(l, n as u64 | ((store.second(&d.s, t) as u64) << 32)); return; }
+    if f == store.ITEM || f == store.NAMED {
+        if f == store.ITEM { put(l, program.text_of(d.p, desk.item_name(d, n as usize))); } else { put(l, program.text_of(d.p, n)); }
+        if store.count(&d.s, t) == 0 { return; }
+        put(l, "[");
+        parts(d, t, 0, l, deep - 1);
+        put(l, "]");
+        return;
+    }
+    if f == store.BORROW {
+        put(l, "&");
+        if n == store.WRITE { put(l, "mut "); }
+        if n == store.OUT { put(l, "out "); }
+        if n == store.EITHER { put(l, "mut? "); }
+        write(d, store.part(&d.s, t, 0), l, deep - 1);
+        return;
+    }
+    if f == store.SLICE || f == store.ARRAY {
+        put(l, "[");
+        if f == store.ARRAY { write(d, store.part(&d.s, t, 1), l, deep - 1); }
+        put(l, "]");
+        write(d, store.part(&d.s, t, 0), l, deep - 1);
+        return;
+    }
+    if f == store.TUPLE {
+        put(l, "(");
+        let many = store.count(&d.s, t);
+        for i in 0 ..< many / 2 {
+            if i > 0 { put(l, ", "); }
+            put(l, program.text_of(d.p, store.part(&d.s, t, 2 * i)));
+            put(l, ": ");
+            write(d, store.part(&d.s, t, 2 * i + 1), l, deep - 1);
+        }
+        put(l, ")");
+        return;
+    }
+    if f == store.FUNCTION { put(l, "fn "); put(l, program.text_of(d.p, desk.item_name(d, n as usize))); return; }
+    if f == store.MODULE { put(l, "module"); return; }
+    if f == store.MAKER {
+        put(l, "type ");
+        write(d, store.part(&d.s, t, 0), l, deep - 1);
+        if n != 0 { put(l, "."); put(l, program.text_of(d.p, n)); }
+        return;
+    }
+    if f == store.MEMBER { write(d, store.part(&d.s, t, 0), l, deep - 1); put(l, "."); put(l, program.text_of(d.p, n)); return; }
+    if f == store.DYNAMIC { put(l, "dyn "); write(d, store.part(&d.s, t, 0), l, deep - 1); return; }
+    if f == store.UNIT { put(l, "()"); return; }
+    if f == store.NEVER { put(l, "never"); return; }
+    if f == store.WHOLE { put(l, "whole"); return; }
+    if f == store.BROKEN { put(l, "broken"); return; }
+    if f == store.LITERAL { put(l, "function"); return; }
+    if f == store.FIELD { put(l, "field"); return; }
+    if f == store.COMPUTED { put(l, "computed"); return; }
+    put(l, "?");
+}

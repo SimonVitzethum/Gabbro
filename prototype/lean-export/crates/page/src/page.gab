@@ -1,0 +1,335 @@
+// Writes a tree as text. Each row has a pattern, and a node is written as the pattern of its row:
+//   $1 ... $8   that child                      $v   the name that is the value of the node        $u   the variable
+//   $n          the value as a decimal number   $k   the token                                     $i   the declaration
+//   $m          the one of two that writes      $g   what an `implement` gives
+//   $,          all children, with ", " between them         $x   with " × "      $a   with " → "
+//   $o          with " | "                                       $h   the value in base 16, two digits
+//   $q          the value in base 16, eight digits
+//   $_          with a blank                    $;   each on a line of its own    $.   with nothing between them
+//   $> $<       lines from here on stand two blanks further in, or out again
+//   $[ $]       braces
+// Everything else stands for itself. What a row means is a theorem about its pattern; this module knows no row.
+
+use grammar, program, program.Program, syntax, tree, tree.Trouble, words, rows;
+
+/// The program, and the variables of the declaration that is written: the name of each, and how many had it before.
+pub record Names { pub p: &Program; pub name: &[]u32; pub serial: &[]u32; }
+
+fn put(c: u8, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    if used == page.len { fail .full; }
+    page[used] = c;
+    return used + 1;
+}
+
+fn brace(code: u8) -> u8 {
+    if code == '[' { return 123; }
+    return 125;
+}
+
+fn line(indent: u32, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    let mut u = put('\n', page, used)?;
+    for _ in 0 ..< indent
+        invariant u <= page.len
+    {
+        u = put(' ', page, u)?;
+    }
+    return u;
+}
+
+fn all(s: &[]u8, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    let mut u = used;
+    for i in 0 ..< s.len
+        invariant u <= page.len
+    {
+        u = put(s[i], page, u)?;
+    }
+    return u;
+}
+
+/// `n` as a decimal number; `deep` more digits have room.
+fn decimal(n: u32, deep: u32, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len && deep <= 10
+    ensures result <= page.len
+    decreases deep
+{
+    if deep == 0 { fail .malformed; }
+    let mut u = used;
+    if n >= 10 { u = decimal(n / 10, deep - 1, page, u)?; }
+    return put(48 + (n % 10) as u8, page, u)?;
+}
+
+/// The last `many` digits of `x` in base 16.
+fn sixteens(x: u32, many: u32, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len && many <= 8
+    ensures result <= page.len
+    decreases many
+{
+    if many == 0 { return used; }
+    let u = sixteens(x / 16, many - 1, page, used)?;
+    let d = (x % 16) as u8;
+    if d < 10 { return put(48 + d, page, u)?; }
+    return put(87 + d, page, u)?;
+}
+
+fn letters(names: &Names, which: u32, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    let text = program.text_of(names.p, which);
+    let u = all(text, page, used)?;
+    if text == "below" || text == "rec" || text == "mk" { return put(39, page, u)?; }
+    return u;
+}
+
+/// `«name»`, or `«name'2»` where there were two of this name before; one without a name is `t2'`.
+fn variable(names: &Names, which: u32, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    let k = which as usize;
+    if k >= names.name.len || k >= names.serial.len { fail .malformed; }
+    let n = names.serial[k];
+    if names.name[k] == 0 {
+        let u = put('t', page, used)?;
+        let w = decimal(n, 10, page, u)?;
+        return put(39, page, w)?;
+    }
+    let mut u = all("«", page, used)?;
+    u = letters(names, names.name[k], page, u)?;
+    if n != 0 {
+        u = put(39, page, u)?;
+        u = decimal(n, 10, page, u)?;
+    }
+    return all("»", page, u)?;
+}
+
+/// `Prog.«crate.module».«`
+fn module(names: &Names, file: usize, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    if file >= program.FILES { fail .malformed; }
+    let mut u = all("Prog.«", page, used)?;
+    u = letters(names, names.p.crate_of[file], page, u)?;
+    u = put('.', page, u)?;
+    u = letters(names, names.p.module_of[file], page, u)?;
+    return all("».«", page, u)?;
+}
+
+/// The name of a type that has methods, as `program` names it.
+fn owner(names: &Names, whose: u32, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    let k = whose as usize;
+    if k < program.NAMES { return letters(names, whose, page, used)?; }
+    if k - program.NAMES >= program.ITEMS { fail .malformed; }
+    return letters(names, names.p.name[k - program.NAMES], page, used)?;
+}
+
+/// The names in the bound of an `implement` for all types of a bound: two of them for one interface differ in it.
+fn bound(names: &Names, k: usize, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    let mut u = letters(names, program.bound_name(names.p, k, 0), page, used)?;
+    for n in 1 ..< 8
+        invariant u <= page.len
+    {
+        let one = program.bound_name(names.p, k, n as u32);
+        if one != 0 {
+            u = put('_', page, u)?;
+            u = letters(names, one, page, u)?;
+        }
+    }
+    return u;
+}
+
+/// A declaration with its module; `writes` for the one of two functions that writes.
+pub fn item(names: &Names, which: u32, writes: bool, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    let i = which as usize;
+    if i >= program.ITEMS { fail .malformed; }
+    let file = names.p.file[i] as usize;
+    let mut u = module(names, file, page, used)?;
+    if names.p.owner[i] != 0 || names.p.inside[i] != 0 {
+        let k = names.p.inside[i] as usize;
+        let whose = program.whose(names.p, i);
+        if whose == words.N_VALUE && k != 0 { u = bound(names, k, page, u)?; } else { u = owner(names, whose, page, u)?; }
+        u = put('.', page, u)?;
+        if k != 0 && syntax.at(&names.p.part, k) == grammar.RULE_IMPLEMENT_ITEM {
+            // Two interfaces may ask for a function of one name.
+            u = owner(names, program.head(names.p, file, program.given_face(names.p, k)), page, u)?;
+            u = put('.', page, u)?;
+        }
+    }
+    u = letters(names, names.p.name[i], page, u)?;
+    if writes { u = all("_mut", page, u)?; }
+    return all("»", page, u)?;
+}
+
+/// What the `implement` of this number gives.
+fn given(names: &Names, which: u32, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    let g = which as usize;
+    if g >= program.ITEMS { fail .malformed; }
+    let mut u = module(names, names.p.given_file[g] as usize, page, used)?;
+    u = all("implement'", page, u)?;
+    u = decimal(which, 10, page, u)?;
+    return all("»", page, u)?;
+}
+
+fn token(names: &Names, which: u32, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    let k = which as usize;
+    if k >= syntax.TOKENS { fail .malformed; }
+    let from = names.p.part.start[k] as usize;
+    let to = names.p.part.stop[k] as usize;
+    if from > to || to > names.p.bytes.len { fail .malformed; }
+    return all(&names.p.bytes[from ..< to], page, used)?;
+}
+
+/// What stands between two children.
+fn gap(code: u8, indent: u32, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    if code == ';' { return line(indent, page, used)?; }
+    if code == '_' { return put(' ', page, used)?; }
+    if code == '.' { return used; }
+    if code == 'x' { return all(" × ", page, used)?; }
+    if code == 'a' { return all(" → ", page, used)?; }
+    if code == 'o' { return all(" | ", page, used)?; }
+    return all(", ", page, used)?;
+}
+
+/// Where child `k` of those from `at` on starts.
+fn nth(trees: &[]u32, at: usize, end: usize, k: u8) -> usize else Trouble
+    requires at <= end && end <= trees.len
+    ensures at <= result && result <= end
+{
+    let mut child = at;
+    for _ in 0 ..< k
+        invariant at <= child && child <= end
+    {
+        child = tree.after(trees, child, end)?;
+    }
+    return child;
+}
+
+/// What the value of a node says.
+fn value(names: &Names, code: u8, x: u32, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    if code == 'v' { return letters(names, x, page, used)?; }
+    if code == 'u' { return variable(names, x, page, used)?; }
+    if code == 'h' { return sixteens(x, 2, page, used)?; }
+    if code == 'q' { return sixteens(x, 8, page, used)?; }
+    if code == 'n' { return decimal(x, 10, page, used)?; }
+    if code == 'k' { return token(names, x, page, used)?; }
+    if code == 'g' { return given(names, x, page, used)?; }
+    return item(names, x, writes: code == 'm', page, used)?;
+}
+
+/// Writes the node at `at`, which ends in front of `end` or there.
+pub fn node(texts: &[]&[]u8, names: &Names, trees: &[]u32, at: usize, end: usize, deep: u32, indent: u32, page: &mut []u8,
+    used: usize) -> usize else Trouble
+    requires at <= end && end <= trees.len && used <= page.len && deep <= tree.DEEPEST
+    ensures result <= page.len
+    decreases deep
+{
+    let next = tree.after(trees, at, end)?;
+    if deep == 0 { fail .too_deep; }
+    let row = trees[at] as usize;
+    if row >= texts.len { fail .malformed; }
+    let text = texts[row];
+    let mut u = used;
+    let mut inner = indent;
+    let mut i: usize = 0;
+    while i < text.len
+        invariant u <= page.len
+        decreases text.len - i
+    {
+        let c = text[i];
+        i += 1;
+        if c == '\n' {
+            u = line(inner, page, u)?;
+            continue;
+        }
+        if c != '$' {
+            u = put(c, page, u)?;
+            continue;
+        }
+        if i == text.len { fail .malformed; }
+        let code = text[i];
+        i += 1;
+        if code == '>' {
+            if inner > 1_000_000 { fail .too_deep; }
+            inner = inner + 2;
+            continue;
+        }
+        if code == '<' {
+            if inner >= 2 { inner = inner - 2; } else { inner = 0; }
+            continue;
+        }
+        if code == '[' || code == ']' {
+            u = put(brace(code), page, u)?;
+            continue;
+        }
+        if code == 'v' || code == 'u' || code == 'n' || code == 'k' || code == 'h' || code == 'q' || code == 'i' || code == 'm' || code == 'g' {
+            u = value(names, code, trees[at + 1], page, u)?;
+            continue;
+        }
+        if code >= '1' && code <= '8' {
+            let child = nth(trees, at + 3, next, code - '1')?;
+            u = node(texts, names, trees, child, next, deep - 1, inner, page, u)?;
+            continue;
+        }
+        if code != ',' && code != '_' && code != ';' && code != '.' && code != 'x' && code != 'a' && code != 'o' { fail .malformed; }
+        let mut child = at + 3;
+        while child < next
+            invariant u <= page.len && at + 3 <= child && child <= next
+            decreases next - child
+        {
+            u = node(texts, names, trees, child, next, deep - 1, inner, page, u)?;
+            child = tree.after(trees, child, next)?;
+            if child < next { u = gap(code, inner, page, u)?; }
+        }
+    }
+    return u;
+}
+
+/// Writes behind the `used` bytes of the page the text of the one tree that `words` is, or fails where it is none.
+pub fn write(texts: &[]&[]u8, names: &Names, trees: &[]u32, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    tree.whole(trees, 0, trees.len, tree.DEEPEST)?;
+    let end = tree.after(trees, 0, trees.len)?;
+    if end != trees.len { fail .malformed; }
+    return node(texts, names, trees, 0, trees.len, tree.DEEPEST, 0, page, used)?;
+}
+
+/// The same with the patterns for Lean.
+pub fn lean(names: &Names, trees: &[]u32, page: &mut []u8, used: usize) -> usize else Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    return write(&rows.TEXTS, names, trees, page, used)?;
+}

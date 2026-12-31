@@ -1,0 +1,70 @@
+// A call that writes places for its caller: what it writes must not decide where another of these places is.
+//
+// Lean gives a place its new value behind the call. There `xs[i]` with an `i` that the call wrote as well would be
+// another place than the one that was lent.
+
+use desk, desk.Tables, source, tree, tree.Words;
+
+/// Whether the node at `j` holds a place that the call writes, or that gets its value.
+fn holds_place(o: &Words, j: usize) -> bool {
+    let row = tree.at(o, j);
+    return row == source.LENT || row == source.TO;
+}
+
+/// Whether one of these places, from `from` on, is a part of the variable `name` or all of it.
+fn is_written(d: &Tables, o: &Words, from: usize, name: u32) -> bool {
+    let mut j = from;
+    while j < o.used
+        decreases o.used - j
+    {
+        if j >= tree.WORDS { return true; }
+        // Its first child is the place, whose first child is the variable.
+        if holds_place(o, j) && desk.same(d, tree.second(o, j + 6), name) { return true; }
+        j += 3;
+    }
+    return false;
+}
+
+/// Whether a place that is lent stands somewhere else than at `at` and belongs to the variable `name`.
+fn is_lent_again(d: &Tables, o: &Words, from: usize, at: usize, name: u32) -> bool {
+    let mut j = from;
+    while j < o.used
+        decreases o.used - j
+    {
+        if j >= tree.WORDS { return true; }
+        if j != at && tree.at(o, j) == source.LENT && desk.same(d, tree.second(o, j + 6), name) { return true; }
+        j += 3;
+    }
+    return false;
+}
+
+/// Whether the way into the place at `j` names nothing that is written, and a variable that is lent as a whole is lent
+/// once.
+fn is_place_apart(d: &Tables, o: &Words, from: usize, j: usize) -> bool requires j < tree.WORDS {
+    let end = tree.past(o, j);
+    let mut k = j + 9;
+    if k >= end && tree.at(o, j) == source.LENT && is_lent_again(d, o, from, j, tree.second(o, j + 6)) { return false; }
+    while k < end
+        decreases end - k
+    {
+        if k >= tree.WORDS { return false; }
+        if tree.at(o, k) == source.VARIABLE && is_written(d, o, from, tree.second(o, k)) { return false; }
+        k += 3;
+    }
+    return true;
+}
+
+/// Whether this holds for each place in what the node at `node` holds, which is still open.
+pub fn is_apart(d: &Tables, o: &Words, node: usize) -> bool {
+    if node >= tree.WORDS { return false; }
+    let from = node + 3;
+    let mut j = from;
+    while j < o.used
+        decreases o.used - j
+    {
+        if j >= tree.WORDS { return false; }
+        if holds_place(o, j) && !is_place_apart(d, o, from, j) { return false; }
+        j += 3;
+    }
+    return true;
+}

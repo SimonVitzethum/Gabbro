@@ -1,0 +1,612 @@
+// What a worker writes while it reads one declaration: statements, the expression that is being made, the places that
+// variables stand for, and the variables.
+
+use rows, tree, tree.Words, types;
+
+/// Why a declaration is not translated: a number of `reasons`.
+pub union Trouble { full; open(u32); trees(tree.Trouble); kinds(types.Trouble); }
+
+pub const VARIABLES: usize = 1 << 14;
+pub const STEPS: usize = 1 << 14;
+
+pub record Sheet {
+    /// Statements; expressions under construction, one behind the other; what stands in the steps of places.
+    pub o: Words;
+    pub x: Words;
+    pub s: Words;
+    /// Step `n` is the node at `step[n]` of `s`: its row is that of the expression that reads it, and its children are what
+    /// stands there behind the first child.
+    pub step: [STEPS]u32;
+    pub steps: usize;
+    /// Variable `v`: its name, how many had it before, its type; 0 is no variable.
+    pub name: [VARIABLES]u32;
+    pub serial: [VARIABLES]u32;
+    pub is: [VARIABLES]u32;
+    /// The place that it borrows, `from ..< to` of the steps behind `root`, which is 0 for none; and one more than where in
+    /// `s` the expression stands that the place gets when the variable has a new value, or 0 where it gets that value.
+    pub root: [VARIABLES]u32;
+    pub from: [VARIABLES]u32;
+    pub to: [VARIABLES]u32;
+    pub back: [VARIABLES]u32;
+    /// A variable without any use that says one more place that this one borrows, or 0.
+    pub next: [VARIABLES]u32;
+    /// The variable that has the function from a new value of this one to what `root` is then, or 0: for a borrow that goes on
+    /// to other places.
+    pub put: [VARIABLES]u32;
+    pub variables: usize;
+    /// The variables in scope.
+    pub there: [VARIABLES]u32;
+    pub depth: usize;
+    /// The parameters that the caller gets back.
+    pub lent: [64]u32;
+    pub lents: usize;
+    /// What stands in `x` in front of `base` belongs to a block around.
+    pub base: usize;
+    /// What the function gives and how it fails; its types.
+    pub gives: u32;
+    pub item: usize;
+    pub fails: u32;
+    /// The nodes of what is put off to the end of a block, and whether only until an error.
+    pub late: [64]u32;
+    pub late_error: [64]bool;
+    /// The variable of a `with` that ends there, or 0.
+    pub late_with: [64]u32;
+    pub lates: usize;
+    /// The loops around: the name of each, the variable that says how it is left from inside another one, and how much was put
+    /// off in front of it.
+    pub label: [64]u32;
+    pub flag: [64]u32;
+    pub waits: [64]usize;
+    pub loops: usize;
+    /// The variable that holds the last condition with names; and from which variable on the rows of one `match` share names.
+    pub lent_claim: u32;
+    pub rows_from: usize;
+    /// The function without a body that was needed.
+    pub wanting: usize;
+    /// The value that was made last is one of the places `lens` together with what they are when it gets another one, or an
+    /// error; there are none where it is not.
+    pub lens: Lens;
+    invariant steps <= STEPS && variables <= VARIABLES && depth <= VARIABLES && lents <= 64 && lates <= 64 && loops <= 64;
+}
+
+pub fn nothing() -> Words { return tree.Words(word: [0; tree.WORDS], used: 0); }
+
+pub fn empty() -> Sheet {
+    return Sheet(
+        o: nothing(), x: nothing(), s: nothing(), step: [0; STEPS], steps: 0,
+        name: [0; VARIABLES], serial: [0; VARIABLES], is: [0; VARIABLES], root: [0; VARIABLES], from: [0; VARIABLES],
+        to: [0; VARIABLES], back: [0; VARIABLES], next: [0; VARIABLES], put: [0; VARIABLES], variables: 1, there: [0; VARIABLES], depth: 0, lent: [0; 64], lents: 0,
+        base: 0, gives: 0, item: 0, fails: 0, late: [0; 64], late_error: [false; 64], late_with: [0; 64], lates: 0, label: [0; 64], flag: [0; 64], waits: [0; 64],
+        loops: 0, lent_claim: 0, rows_from: 0, wanting: 0, lens: no_lens()
+    );
+}
+
+/// For the next declaration.
+pub fn begin(v: &mut Sheet) {
+    v.o.used = 0;
+    v.x.used = 0;
+    v.s.used = 0;
+    v.steps = 0;
+    v.variables = 1;
+    v.depth = 0;
+    v.lents = 0;
+    v.base = 0;
+    v.lates = 0;
+    v.loops = 0;
+    v.rows_from = 0;
+    v.lens = no_lens();
+}
+
+pub record Place { pub root: u32; pub from: usize; pub to: usize; }
+
+pub fn no_place() -> Place { return Place(root: 0, from: 0, to: 0); }
+
+/// So many places at most lend something to one value.
+pub const LENDERS: usize = 8;
+/// `lent`: it is such a value; with no place it is the world that lends, such as a lock what it guards.
+pub record Lens { pub at: [LENDERS]Place; pub len: usize; pub lent: bool; invariant len <= LENDERS; }
+
+pub fn no_lens() -> Lens { return Lens(at: [no_place(); LENDERS], len: 0, lent: false); }
+
+/// Stands where a place has its variable if it is one of the world.
+pub const WORLD: u32 = 0xFFFF_FFFF;
+
+/// A new variable, which is not in scope yet.
+pub fn fresh(v: &mut Sheet, name: u32, t: u32) -> u32 else Trouble {
+    let n = v.variables;
+    if n >= VARIABLES { fail .full; }
+    let mut before: u32 = 0;
+    for i in 1 ..< n { if v.name[i] == name { before = before +% 1; } }
+    v.name[n] = name;
+    v.serial[n] = before;
+    v.is[n] = t;
+    v.root[n] = 0;
+    v.back[n] = 0;
+    v.next[n] = 0;
+    v.variables = n + 1;
+    return n as u32;
+}
+
+pub fn bring(v: &mut Sheet, x: u32) else Trouble {
+    if v.depth >= VARIABLES { fail .full; }
+    v.there[v.depth] = x;
+    v.depth += 1;
+}
+
+pub fn leave(v: &mut Sheet, depth: usize) { if depth <= v.depth { v.depth = depth; } }
+
+/// The variable of this name, or 0.
+pub fn find(v: &Sheet, name: u32) -> u32 {
+    let mut n = v.depth;
+    while n > 0
+        decreases n
+    {
+        n -= 1;
+        let x = v.there[n];
+        if (x as usize) < VARIABLES && v.name[x] == name { return x; }
+    }
+    return 0;
+}
+
+pub fn type_of(v: &Sheet, x: u32) -> u32 { if x as usize >= VARIABLES { return 0; } return v.is[x]; }
+
+/// The variable `x`, which had no name, is the one that the program calls `name`.
+pub fn names(v: &mut Sheet, x: u32, name: u32, t: u32) {
+    let n = x as usize;
+    if n >= v.variables || n >= VARIABLES { return; }
+    let mut before: u32 = 0;
+    for i in 1 ..< n { if v.name[i] == name { before = before +% 1; } }
+    v.name[n] = name;
+    v.serial[n] = before;
+    v.is[n] = t;
+}
+
+/// The variable `x` borrows the place `p`.
+pub fn borrows(v: &mut Sheet, x: u32, p: &Place, back: u32) {
+    if x as usize >= VARIABLES || p.from > STEPS || p.to > STEPS { return; }
+    v.root[x] = p.root;
+    v.from[x] = p.from as u32;
+    v.to[x] = p.to as u32;
+    v.back[x] = back;
+}
+
+/// The variable `x` borrows the place `p` too.
+pub fn adds(v: &mut Sheet, x: u32, p: &Place, back: u32) else Trouble {
+    if x as usize >= VARIABLES { fail .full; }
+    if v.root[x] == 0 { borrows(v, x, p, back); return; }
+    let y = fresh(v, 0, 0)?;
+    borrows(v, y, p, back);
+    if y as usize >= VARIABLES { fail .full; }
+    v.next[y] = v.next[x];
+    v.next[x] = y;
+}
+
+/// A leaf of the expression that is being made.
+pub fn leaf(v: &mut Sheet, row: u32, value: u32) else Trouble { tree.leaf(&mut v.x, row, value)?; }
+
+/// Takes back what stands in `x` from `to` on.
+pub fn cut(v: &mut Sheet, to: usize) { if to <= v.x.used { v.x.used = to; } }
+
+pub fn open(v: &mut Sheet) -> usize else Trouble { return tree.open(&mut v.x)?; }
+
+pub fn close(v: &mut Sheet, node: usize, row: u32, value: u32) else Trouble { tree.close(&mut v.x, node, row, value)?; }
+
+/// The words `from ..< to` of one tree behind another one.
+pub fn copied(s: &Words, from: usize, to: usize, o: &mut Words) else Trouble {
+    if to < from { fail .full; }
+    for k in from ..< to {
+        if o.used >= tree.WORDS { fail .full; }
+        o.word[o.used] = tree.at(s, k);
+        o.used += 1;
+    }
+}
+
+/// The expressions from `from` on become children of the node that is open in the statements.
+pub fn moved(v: &mut Sheet, from: usize) else Trouble {
+    copied(&v.x, from, v.x.used, &mut v.o)?;
+    if from <= v.x.used { v.x.used = from; }
+}
+
+/// The words of the expression at `from` go behind what stands at the end, `x[from ..]` becomes `node[ x[from ..] ]`: a node
+/// around what is there already.
+pub fn around(v: &mut Sheet, from: usize, row: u32, value: u32) else Trouble { tree.wrap(&mut v.x, from, row, value)?; }
+
+/// One more step behind the place: what stands in `x` from `from` on are its parts.
+pub fn step(v: &mut Sheet, p: &Place, row: u32, value: u32, from: usize) -> Place else Trouble {
+    let mut q = *p;
+    if p.to != v.steps {
+        // Another place has gone on from here, so this one gets steps of its own.
+        q.from = v.steps;
+        for n in p.from ..< p.to {
+            if v.steps >= STEPS || n >= STEPS { fail .full; }
+            v.step[v.steps] = v.step[n];
+            v.steps += 1;
+        }
+    }
+    let at = v.s.used;
+    let node = tree.open(&mut v.s)?;
+    copied(&v.x, from, v.x.used, &mut v.s)?;
+    if from <= v.x.used { v.x.used = from; }
+    tree.close(&mut v.s, node, row, value)?;
+    if v.steps >= STEPS { fail .full; }
+    v.step[v.steps] = at as u32;
+    v.steps += 1;
+    q.to = v.steps;
+    return q;
+}
+
+/// The step of the place that others may write, or `STEPS`.
+fn cell_of(v: &Sheet, p: &Place, to: usize) -> usize {
+    for n in p.from ..< to {
+        if n >= STEPS { break; }
+        if tree.at(&v.s, v.step[n] as usize) == rows.CELL { return n; }
+    }
+    return STEPS;
+}
+
+/// Which place it is: what the record is that has the cell, and what stands in the steps behind it.
+fn which(v: &mut Sheet, p: &Place, cell: usize, to: usize) else Trouble {
+    plainly(v, p, cell, 1000)?;
+    for n in cell ..< to {
+        if n >= STEPS { fail .full; }
+        let k = v.step[n] as usize;
+        if k >= tree.WORDS { fail .full; }
+        copied(&v.s, k + 3, tree.past(&v.s, k), &mut v.x)?;
+    }
+}
+
+/// Reads the place up to the step in front of `to`; what others may write says the world.
+pub fn read(v: &mut Sheet, p: &Place, to: usize, deep: u32) else Trouble requires deep <= 1000 {
+    let cell = cell_of(v, p, to);
+    if cell >= STEPS { plainly(v, p, to, deep)?; return; }
+    let from = v.x.used;
+    plainly(v, p, to, deep)?;
+    let mid = v.x.used;
+    which(v, p, cell, to)?;
+    around(v, mid, rows.TUPLE, 0)?;
+    around(v, from, rows.LOAD, 0)?;
+    let y = fresh(v, 0, 0)?;
+    let node = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.P_VAR, y)?;
+    moved(v, from)?;
+    tree.close(&mut v.o, node, rows.S_BIND, 0)?;
+    leaf(v, rows.VAR, y)?;
+}
+
+/// Reads the place up to the step in front of `to`.
+fn plainly(v: &mut Sheet, p: &Place, to: usize, deep: u32) else Trouble requires deep <= 1000 decreases deep {
+    if deep == 0 { fail .full; }
+    if to <= p.from || to > STEPS { leaf(v, rows.VAR, p.root)?; return; }
+    let node = open(v)?;
+    plainly(v, p, to - 1, deep - 1)?;
+    let k = v.step[to - 1] as usize;
+    if k >= tree.WORDS { fail .full; }
+    let end = tree.past(&v.s, k);
+    copied(&v.s, k + 3, end, &mut v.x)?;
+    let row = tree.at(&v.s, k);
+    let value = tree.second(&v.s, k);
+    close(v, node, row, value)?;
+}
+
+/// The row that puts a new value where `row` reads one.
+fn setter(row: u32) -> u32 {
+    if row == rows.FIELD || row == rows.CELL { return rows.SET_FIELD; }
+    if row == rows.FIRST { return rows.SET_FIRST; }
+    if row == rows.SECOND { return rows.SET_SECOND; }
+    if row == rows.INDEX { return rows.SET_INDEX; }
+    if row == rows.IN_VIEW { return rows.SET_IN_VIEW; }
+    if row == rows.WINDOW { return rows.SET_WINDOW; }
+    if row == rows.RANGE || row == rows.REST { return rows.SET_RANGE; }
+    return rows.NONE;
+}
+
+/// The value of the variable of the place after the place got `x[new ..< stop]`, or these words of `s`: from step `at` on.
+fn changed(v: &mut Sheet, p: &Place, at: usize, new: usize, stop: usize, in_steps: bool, deep: u32) else Trouble requires deep <= 1000 decreases deep {
+    if deep == 0 { fail .full; }
+    if at >= p.to || at >= STEPS {
+        if in_steps { copied(&v.s, new, stop, &mut v.x)?; return; }
+        for k in new ..< stop { if v.x.used >= tree.WORDS { fail .full; } let w = tree.at(&v.x, k); v.x.word[v.x.used] = w; v.x.used += 1; }
+        return;
+    }
+    let node = open(v)?;
+    plainly(v, p, at, 1000)?;
+    let k = v.step[at] as usize;
+    if k >= tree.WORDS { fail .full; }
+    let row = tree.at(&v.s, k);
+    let value = tree.second(&v.s, k);
+    let to = setter(row);
+    if to == rows.NONE { fail .open(1); }
+    let mut end = tree.past(&v.s, k);
+    // Of a part only where it begins counts.
+    if row == rows.RANGE || row == rows.REST { end = tree.past(&v.s, k + 3); }
+    copied(&v.s, k + 3, end, &mut v.x)?;
+    changed(v, p, at + 1, new, stop, in_steps, deep: deep - 1)?;
+    close(v, node, to, value)?;
+}
+
+/// An expression that is not finished keeps what `x` was before it gets a new value.
+fn kept(v: &mut Sheet, x: u32, to: usize) else Trouble {
+    let mut k = v.base;
+    let mut other: u32 = 0;
+    while k < to && k < tree.WORDS
+        decreases tree.WORDS - k
+    {
+        if v.x.word[k] == rows.VAR && k + 1 < tree.WORDS && v.x.word[k + 1] == x {
+            if other == 0 {
+                let t = type_of(v, x);
+                other = fresh(v, 0, t)?;
+                let node = tree.open(&mut v.o)?;
+                tree.leaf(&mut v.o, rows.P_VAR, other)?;
+                tree.leaf(&mut v.o, rows.VAR, x)?;
+                tree.close(&mut v.o, node, rows.S_LET, 0)?;
+            }
+            v.x.word[k + 1] = other;
+        }
+        if tree.WORDS - k < 3 { return; }
+        k += 3;
+    }
+}
+
+/// The words `from ..< to` of the statements give `x` a new value.
+fn gets(v: &Sheet, from: usize, to: usize, x: u32) -> bool {
+    let mut k = from;
+    while k < to && k < tree.WORDS - 1
+        decreases tree.WORDS - k
+    {
+        if (v.o.word[k] == rows.S_SET || v.o.word[k] == rows.P_SET) && v.o.word[k + 1] == x { return true; }
+        if to - k < 3 || tree.WORDS - k < 4 { return false; }
+        k += 3;
+    }
+    return false;
+}
+
+/// The statement that begins at `at` is made. Expressions and steps from `from` on that are older than it keep what they said
+/// of the variables that it gave new values.
+pub fn older(v: &mut Sheet, at: usize, step_from: usize, step_to: usize) else Trouble {
+    for pass in 0 as u32 ..< 2 {
+        let mut k = v.base;
+        let mut to = v.x.used;
+        if pass == 1 { k = step_from; to = step_to; }
+        while k < to && k < tree.WORDS - 1
+            decreases tree.WORDS - k
+        {
+            let mut row: u32 = 0;
+            let mut x: u32 = 0;
+            if pass == 0 { row = v.x.word[k]; x = v.x.word[k + 1]; } else { row = v.s.word[k]; x = v.s.word[k + 1]; }
+            if row == rows.VAR && gets(v, at, v.o.used, x) {
+                let t = type_of(v, x);
+                let other = fresh(v, 0, t)?;
+                insert(v, at, other, x)?;
+                renamed(v, k, to, pass, x, other);
+            }
+            if to - k < 3 || tree.WORDS - k < 4 { break; }
+            k += 3;
+        }
+    }
+}
+
+/// From word `k` on, `x` is `other`.
+fn renamed(v: &mut Sheet, k: usize, to: usize, pass: u32, x: u32, other: u32) {
+    let mut at = k;
+    while at < to && at < tree.WORDS - 1
+        decreases tree.WORDS - at
+    {
+        if pass == 0 && v.x.word[at] == rows.VAR && v.x.word[at + 1] == x { v.x.word[at + 1] = other; }
+        if pass == 1 && v.s.word[at] == rows.VAR && v.s.word[at + 1] == x { v.s.word[at + 1] = other; }
+        if to - at < 3 || tree.WORDS - at < 4 { return; }
+        at += 3;
+    }
+}
+
+/// `let other := x` in front of the statement at `at`.
+fn insert(v: &mut Sheet, at: usize, other: u32, x: u32) else Trouble {
+    let end = v.o.used;
+    let node = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.P_VAR, other)?;
+    tree.leaf(&mut v.o, rows.VAR, x)?;
+    tree.close(&mut v.o, node, rows.S_LET, 0)?;
+    if v.o.used != end + 9 || end > tree.WORDS - 9 || at > end { fail .full; }
+    let mut word: [9]u32 = [0; 9];
+    for n in 0 ..< 9 { word[n] = v.o.word[end + n]; }
+    let mut k = end;
+    while k > at
+        invariant k <= end
+        decreases k
+    {
+        k -= 1;
+        v.o.word[k + 9] = v.o.word[k];
+    }
+    for n in 0 ..< 9 { v.o.word[at + n] = word[n]; }
+}
+
+/// The variable `x` has got a new value: what it borrows gets it too.
+pub fn told(v: &mut Sheet, x: u32, deep: u32) else Trouble requires deep <= 100 decreases deep {
+    if deep == 0 || x as usize >= VARIABLES { fail .full; }
+    let mut y = x as usize;
+    for _ in 0 as u32 ..< 64 {
+        if y == 0 || y >= VARIABLES || v.root[y] == 0 { return; }
+        tells(v, x, y, deep - 1)?;
+        y = v.next[y] as usize;
+    }
+}
+
+/// The world hears of what stands in `x` from `new` on.
+pub fn asks(v: &mut Sheet, new: usize, row: u32) else Trouble {
+    around(v, new, row, 0)?;
+    let answer = fresh(v, 0, 0)?;
+    let node = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.P_VAR, answer)?;
+    moved(v, new)?;
+    tree.close(&mut v.o, node, rows.S_BIND, 0)?;
+}
+
+/// The place that `y` says for `x` gets what `x` has for it.
+fn tells(v: &mut Sheet, x: u32, y: usize, deep: u32) else Trouble requires deep <= 100 && y < VARIABLES decreases deep {
+    if deep == 0 { fail .full; }
+    let p = Place(root: v.root[y], from: v.from[y] as usize, to: v.to[y] as usize);
+    let new = v.x.used;
+    let back = v.back[y] as usize;
+    if v.root[y] == WORLD { leaf(v, rows.VAR, x)?; asks(v, new, rows.TELLS)?; return; }
+    if back != 0 && back <= tree.WORDS { copied(&v.s, back - 1, tree.past(&v.s, back - 1), &mut v.x)?; } else { leaf(v, rows.VAR, x)?; }
+    assign(v, &p, new, deep - 1)?;
+}
+
+/// The place gets what stands in `x` from `new` on.
+pub fn assign(v: &mut Sheet, p: &Place, new: usize, deep: u32) else Trouble requires deep <= 100 decreases deep {
+    if deep == 0 { fail .full; }
+    let stop = v.x.used;
+    let cell = cell_of(v, p, p.to);
+    if cell < STEPS {
+        // `(which one, the new value)`
+        which(v, p, cell, p.to)?;
+        if new > stop { fail .full; }
+        for k in new ..< stop { if v.x.used >= tree.WORDS { fail .full; } let w = tree.at(&v.x, k); v.x.word[v.x.used] = w; v.x.used += 1; }
+        around(v, stop, rows.TUPLE, 0)?;
+        asks(v, stop, rows.STORE)?;
+        cut(v, new);
+        return;
+    }
+    changed(v, p, p.from, new, stop, in_steps: false, deep: 1000)?;
+    kept(v, p.root, new)?;
+    let node = tree.open(&mut v.o)?;
+    copied(&v.x, stop, v.x.used, &mut v.o)?;
+    tree.close(&mut v.o, node, rows.S_SET, p.root)?;
+    if new <= v.x.used { v.x.used = new; }
+    told(v, p.root, deep - 1)?;
+}
+
+/// The expressions that are begun and not closed yet, `let p := …; …`.
+pub record Begun { at: [64]usize; len: usize; invariant len <= 64; }
+
+pub fn none_begun() -> Begun { return Begun(at: [0; 64], len: 0); }
+
+/// The place gets the value that stands at `new - 1` in `s`, and so do the variables on the way to what the caller lent.
+pub fn restored(v: &mut Sheet, p: &Place, new: u32, b: &mut Begun, deep: u32) else Trouble requires deep <= 100 {
+    upwards(v, p, new, 0, b, deep)?;
+}
+
+/// The same up to the variable `last`, if it is not 0.
+fn upwards(v: &mut Sheet, p: &Place, new: u32, last: u32, b: &mut Begun, deep: u32) else Trouble requires deep <= 100 decreases deep {
+    let x = p.root as usize;
+    if deep == 0 || x >= VARIABLES || new == 0 || new as usize > tree.WORDS || b.len >= 64 { fail .full; }
+    b.at[b.len] = open(v)?;
+    b.len += 1;
+    leaf(v, rows.P_VAR, p.root)?;
+    let begins = new as usize - 1;
+    let stop = tree.past(&v.s, begins);
+    changed(v, p, p.from, new: begins, stop, in_steps: true, deep: 1000)?;
+    if last != 0 && p.root == last { return; }
+    if v.root[x] == 0 {
+        if last != 0 { fail .open(44); }
+        // Only a parameter that the caller gets back keeps what is written.
+        if !comes(v, p.root) { fail .open(5); }
+        return;
+    }
+    let mut y = x;
+    for _ in 0 as u32 ..< 64 {
+        if y == 0 || y >= VARIABLES || v.root[y] == 0 { return; }
+        let q = Place(root: v.root[y], from: v.from[y] as usize, to: v.to[y] as usize);
+        let mut back = v.back[y];
+        if back == 0 {
+            let from = v.x.used;
+            leaf(v, rows.VAR, p.root)?;
+            back = stored(v, from)?;
+        }
+        upwards(v, &q, back, last, b, deep - 1)?;
+        y = v.next[y] as usize;
+    }
+}
+
+/// The variable `x`, which has the value of the place `p`, borrows it, and may go on to other places later. `at` is where the
+/// type of the value stands in `x`.
+pub fn wanders(v: &mut Sheet, x: u32, p: &Place, at: usize) -> bool else Trouble {
+    if p.root == WORLD || p.root == 0 || cell_of(v, p, p.to) < STEPS || x as usize >= VARIABLES { cut(v, at); return false; }
+    let put = fresh(v, 0, 0)?;
+    turned(v, x, p, p.root, put, P_NEW, at)?;
+    let from = v.x.used;
+    let call = open(v)?;
+    leaf(v, rows.VAR, put)?;
+    leaf(v, rows.VAR, x)?;
+    close(v, call, rows.GROUP, 0)?;
+    let back = stored(v, from)?;
+    borrows(v, x, &Place(root: p.root, from: v.steps, to: v.steps), back);
+    v.put[x] = put;
+    return true;
+}
+
+/// The variable `x` goes on to the place `p`, which is a part of what it borrows; the value there stands in the variable `y`.
+pub fn goes_on(v: &mut Sheet, x: u32, p: &Place, y: u32, at: usize) else Trouble {
+    if x as usize >= VARIABLES || v.put[x] == 0 { fail .open(44); }
+    let root = v.root[x];
+    let put = v.put[x];
+    turned(v, x, p, root, put, P_OLD, at)?;
+    let node = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.VAR, y)?;
+    tree.close(&mut v.o, node, rows.S_SET, x)?;
+}
+
+const P_NEW: u32 = 0;
+const P_OLD: u32 = 1;
+
+/// `let put := fun (n : T) => ` what `root` is when the place `p` gets `n`.
+fn turned(v: &mut Sheet, x: u32, p: &Place, root: u32, put: u32, how: u32, at: usize) else Trouble {
+    let n = fresh(v, 0, 0)?;
+    // `T` stands there already.
+    around(v, at, rows.JOINED, 0)?;
+    let type_at = stored(v, at)?;
+    let node = open(v)?;
+    let one = open(v)?;
+    leaf(v, rows.P_VAR, n)?;
+    let k = type_at as usize -| 1;
+    copied(&v.s, k, tree.past(&v.s, k), &mut v.x)?;
+    close(v, one, rows.PARAMETER, 0)?;
+    let from = v.x.used;
+    leaf(v, rows.VAR, n)?;
+    let new = stored(v, from)?;
+    let mut b = none_begun();
+    upwards(v, p, new, root, &mut b, 100)?;
+    leaf(v, rows.VAR, root)?;
+    closes(v, &b)?;
+    close(v, node, rows.FUN, 0)?;
+    let line = tree.open(&mut v.o)?;
+    if how == P_NEW { tree.leaf(&mut v.o, rows.P_VAR, put)?; }
+    moved(v, node)?;
+    if how == P_NEW { tree.close(&mut v.o, line, rows.S_LET, 0)?; } else { tree.close(&mut v.o, line, rows.S_SET, put)?; }
+}
+
+fn comes(v: &Sheet, x: u32) -> bool {
+    for n in 0 ..< v.lents { if n < 64 && v.lent[n] == x { return true; } }
+    return false;
+}
+
+/// What stands in `x` since then is what they all give.
+pub fn closes(v: &mut Sheet, b: &Begun) else Trouble {
+    let mut n = b.len;
+    while n > 0
+        decreases n
+    {
+        n -= 1;
+        if n < 64 { close(v, b.at[n], rows.LET_IN, 0)?; }
+    }
+}
+
+/// The variable `x` is about to get a new value from a statement that somebody else writes.
+pub fn frees(v: &mut Sheet, x: u32, new: usize) else Trouble { kept(v, x, new)?; }
+
+/// What stands in `x` from `from` on, once and for all, in `s`; gives one more than where.
+pub fn stored(v: &mut Sheet, from: usize) -> u32 else Trouble {
+    let at = v.s.used;
+    copied(&v.x, from, v.x.used, &mut v.s)?;
+    if from <= v.x.used { v.x.used = from; }
+    return at as u32 +% 1;
+}
+
+/// `let x := ` what stands in `x` from `new` on, for a variable that has no name in the program.
+pub fn named(v: &mut Sheet, new: usize, t: u32) -> u32 else Trouble {
+    let x = fresh(v, 0, t)?;
+    let node = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.P_VAR, x)?;
+    moved(v, new)?;
+    tree.close(&mut v.o, node, rows.S_LET, 0)?;
+    return x;
+}

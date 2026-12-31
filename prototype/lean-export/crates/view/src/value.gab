@@ -1,0 +1,3797 @@
+// Expressions and statements. An expression puts one node behind the others in `x`; what it does beside giving a value goes
+// into the statements in front of the one that it belongs to.
+
+use grammar, program, syntax, words, rows, tree, types, infer, infer.Room, sheet, sheet.Sheet, sheet.Trouble, sheet.Place, kinds, ops, flow, faces, members;
+
+pub const DEEPEST: u32 = 400;
+
+/// So many values stand in one pair of brackets.
+const PIECE: u32 = 64;
+/// From so many numbers on a list is one number.
+const LONG: u32 = 1024;
+
+/// What a name with what stands behind it is so far.
+const A_PLACE: u32 = 0;
+/// Its value stands in `x`.
+const A_VALUE: u32 = 1;
+const A_FUNCTION: u32 = 2;
+/// A type, a module, a case: nothing yet.
+const A_WORD: u32 = 3;
+/// `f.start` of a function: `claim` has no meaning, `error` is the name of what is done.
+const A_DERIVED: u32 = 4;
+
+/// `fails`: it is a value or an error, and the type of the error is `error`. `on`: the function takes what stands there as
+/// its first argument. `lent`: a borrow that writes.
+record Now { kind: u32; place: Place; item: usize; on: bool; error: u32; claim: bool; from: usize; }
+
+fn at_place(p: &Place, from: usize) -> Now {
+    return Now(kind: A_PLACE, place: *p, item: program.ITEMS, on: false, error: 0, claim: false, from);
+}
+
+fn a_value(from: usize) -> Now {
+    return Now(kind: A_VALUE, place: sheet.no_place(), item: program.ITEMS, on: false, error: 0, claim: false, from);
+}
+
+fn a_word(from: usize) -> Now {
+    return Now(kind: A_WORD, place: sheet.no_place(), item: program.ITEMS, on: false, error: 0, claim: false, from);
+}
+
+fn is_part(row: u32) -> bool {
+    return row >= grammar.TERMS as u32 || row == grammar.A_IDENT || row == grammar.A_INT || row == grammar.A_FLOAT || row == grammar.A_CHAR
+        || row == grammar.A_STRING || row == grammar.WORD_TRUE || row == grammar.WORD_FALSE || row == grammar.WORD_UNINIT;
+}
+
+/// The expression at `k` as a value.
+pub fn value(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let from = v.x.used;
+    v.wanting = k;
+    let claim = form(r, v, k, deep - 1)?;
+    if claim { sheet.around(v, from, rows.DECIDED, 0)?; }
+}
+
+/// The expression at `k`, and whether it stands there as a claim.
+fn form(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) -> bool else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let row = types.row(&r.d, k);
+    let from = v.x.used;
+    if row == grammar.A_INT || row == grammar.A_FLOAT {
+        let token = types.token(&r.d, k);
+        let t = infer.noted(r, k);
+        let one = kinds.lane(&r.d, t);
+        if one == 0 { ops.literal(r, v, token, t)?; } else { ops.literal(r, v, token, one)?; lanes_of(r, v, from, t)?; }
+        return false;
+    }
+    if row == grammar.A_STRING {
+        let q = kinds.shape(&r.d, infer.noted(r, k));
+        if types.form(&r.d, q) == types.SLICE || types.form(&r.d, q) == types.ARRAY {
+            let part_of = types.part(&r.d, q, 0);
+            if types.form(&r.d, part_of) == types.ITEM {
+                line(r, v, k, part_of, deep - 1)?;
+                if types.form(&r.d, q) == types.ARRAY {
+                    // Filled up with texts of length 0.
+                    kinds.argument(&mut r.d, kinds.A_NUMBER, types.part(&r.d, q, 1), &mut v.x, types.DEEPEST)?;
+                    let empty = v.x.used;
+                    let nothing = sheet.open(v)?;
+                    sheet.close(v, nothing, rows.LIST, 0)?;
+                    case(r, v, empty, words.N_TEXT, part_of)?;
+                    sheet.around(v, from, rows.PADDED, 0)?;
+                }
+                return false;
+            }
+        }
+    }
+    if row == grammar.A_CHAR || row == grammar.A_STRING { ops.letters(r, v, types.token(&r.d, k), row == grammar.A_CHAR)?; return false; }
+    if row == grammar.WORD_TRUE { sheet.leaf(v, rows.TRUE, 0)?; return false; }
+    if row == grammar.WORD_FALSE { sheet.leaf(v, rows.FALSE, 0)?; return false; }
+    if row == grammar.WORD_UNINIT { blank(r, v, infer.noted(r, k), types.DEEPEST)?; return false; }
+    if row == grammar.A_IDENT || row == grammar.RULE_POSTFIX {
+        let mut now = a_word(from);
+        if row == grammar.A_IDENT { now = named(r, v, k)?; } else { now = chain(r, v, k, deep - 1)?; }
+        settled(v, &now)?;
+        if now.error != 0 { fail .open(11); }
+        return now.claim;
+    }
+    if row == grammar.RULE_PRIMARY { return primary(r, v, k, deep - 1)?; }
+    if row == grammar.RULE_UNARY {
+        let op = types.row(&r.d, k + 3);
+        let what = types.last(&r.d, k);
+        if op == grammar.SIGN_AND || op == grammar.SIGN_STAR { return form(r, v, what, deep - 1)?; }
+        if op == grammar.WORD_LEND { fail .open(12); }
+        let claim = form(r, v, what, deep - 1)?;
+        let t = infer.noted(r, what);
+        ops.before(r, v, from, op, t, claim)?;
+        return claim;
+    }
+    if row == grammar.RULE_CONVERTED { converted(r, v, k, deep - 1)?; return false; }
+    if row == grammar.RULE_QUANTITY {
+        let fails = quantity(r, v, k, deep - 1)?;
+        if fails { fail .open(11); }
+        return false;
+    }
+    if row == grammar.RULE_COMPARISON {
+        let a = k + 3;
+        let b = types.last(&r.d, k);
+        let sign = types.row(&r.d, types.child_before(&r.d, k, b));
+        value(r, v, a, deep - 1)?;
+        value(r, v, b, deep - 1)?;
+        let mut t = infer.noted(r, a);
+        if t <= types.BROKEN { t = infer.noted(r, b); }
+        ops.compare(r, v, from, sign, t)?;
+        return true;
+    }
+    if row == grammar.RULE_CONJUNCTION || row == grammar.RULE_DISJUNCTION { return joined(r, v, k, row, deep - 1)?; }
+    if row == grammar.RULE_EXPR { return quantified(r, v, k, deep - 1)?; }
+    if row == grammar.RULE_VALUE_IF || row == grammar.RULE_CHOICE {
+        let x = sheet.fresh(v, 0, 0)?;
+        run_choice(r, v, k, x, deep - 1)?;
+        sheet.leaf(v, rows.VAR, x)?;
+        return false;
+    }
+    if row == grammar.RULE_ARGUMENT { value(r, v, k + 3, deep - 1)?; return false; }
+    fail .open(13);
+}
+
+/// What is so far becomes a value in `x`.
+fn settled(v: &mut Sheet, now: &Now) else Trouble {
+    if now.kind == A_PLACE { sheet.read(v, &now.place, now.place.to, 1000)?; return; }
+    if now.kind == A_FUNCTION {
+        if now.on || now.item >= program.ITEMS { fail .open(14); }
+        sheet.leaf(v, rows.ITEM, now.item as u32)?;
+        return;
+    }
+    if now.kind != A_VALUE { fail .open(15); }
+}
+
+/// A name alone.
+fn named(r: &mut Room, v: &mut Sheet, k: usize) -> Now else Trouble {
+    let from = v.x.used;
+    let n = types.name(&r.d, k);
+    let x = sheet.find(v, n);
+    if x != 0 {
+        return at_place(&Place(root: x, from: v.steps, to: v.steps), from);
+    }
+    let i = infer.led(r, k);
+    if i < program.ITEMS {
+        let row = types.item_row(&r.d, i);
+        if row == grammar.RULE_CONST_ITEM { sheet.leaf(v, rows.ITEM, i as u32)?; return a_value(from); }
+        if row == grammar.RULE_FN_ITEM {
+            let mut now = a_word(from);
+            now.kind = A_FUNCTION;
+            now.item = i;
+            return now;
+        }
+        if row == grammar.RULE_STATIC_ITEM || row == grammar.RULE_DECLARE_ITEM { sheet.leaf(v, rows.ITEM, i as u32)?; return a_value(from); }
+        return a_word(from);
+    }
+    // A parameter that is a number.
+    let f = types.form(&r.d, infer.noted(r, k));
+    if f == types.NUMBER { sheet.leaf(v, rows.TYPE_NAME, n)?; return a_value(from); }
+    return a_word(from);
+}
+
+fn primary(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) -> bool else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let first = types.row(&r.d, k + 3);
+    let from = v.x.used;
+    let t = infer.noted(r, k);
+    if first == grammar.SIGN_LEFT {
+        let other = types.behind_node(&r.d, k, grammar.WORD_ELSE);
+        if other == 0 { return form(r, v, k + 6, deep - 1)?; }
+        otherwise(r, v, k + 6, other, deep - 1)?;
+        return false;
+    }
+    if first == grammar.SIGN_DOT {
+        case(r, v, from, types.name(&r.d, k + 6), t)?;
+        return false;
+    }
+    if first == grammar.SIGN_FROM { list(r, v, k, deep - 1)?; return false; }
+    fail .open(18);
+}
+
+/// `.name` with what stands in `x` from `from` on as its values, of the type `t`.
+fn case(r: &mut Room, v: &mut Sheet, from: usize, name: u32, t: u32) else Trouble {
+    sheet.around(v, from, rows.CASE, name)?;
+    kinds.write(&mut r.d, t, &mut v.x, types.DEEPEST)?;
+    sheet.around(v, from, rows.TYPED, 0)?;
+}
+
+/// A text where a line is asked: its pieces and what stands in its holes, as parts of the type `t`.
+fn line(r: &mut Room, v: &mut Sheet, k: usize, t: u32, deep: u32) else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let token = types.token(&r.d, k) as usize;
+    if token >= syntax.TOKENS { fail .full; }
+    let start = r.d.p.part.start[token] as usize + 1;
+    let stop = r.d.p.part.stop[token] as usize;
+    if stop < 2 || start > stop - 1 { fail .full; }
+    let end = stop - 1;
+    let e = types.end(&r.d, k);
+    let all = v.x.used;
+    let mut hole = k + 3;
+    let mut parts: u32 = 0;
+    let mut at = start;
+    // So many bytes can at most be so many pieces.
+    for _ in start ..= end {
+        let from = v.x.used;
+        let next = ops.piece(r, v, at, end)?;
+        if next > at || end == start {
+            case(r, v, from, words.N_TEXT, t)?;
+            sheet.around(v, from, rows.LIST, 0)?;
+            if parts != 0 { sheet.around(v, all, rows.APPENDED, 0)?; }
+            parts = parts +% 1;
+        } else {
+            v.x.used = from;
+        }
+        if next >= end || hole >= e || hole >= syntax.WORDS { break; }
+        let here = v.x.used;
+        value(r, v, hole, deep - 1)?;
+        printed(r, v, here, infer.noted(r, hole), part_of: t)?;
+        if parts != 0 { sheet.around(v, all, rows.APPENDED, 0)?; }
+        parts = parts +% 1;
+        hole = types.next(&r.d, hole, e);
+        at = next;
+        while at < end && at < r.d.p.bytes.len && r.d.p.bytes[at] != '}' decreases end - at { at += 1; }
+        at += 1;
+    }
+}
+
+/// The parts, of the type `part_of`, that are printed for the value from `from` on.
+fn printed(r: &mut Room, v: &mut Sheet, from: usize, t: u32, part_of: u32) else Trouble {
+    let q = kinds.shape(&r.d, t);
+    let n = kinds.number(&r.d, q);
+    let mut name: u32 = 0;
+    if n.of != 0 { fail .open(10); }
+    if n.is_float { name = if n.bits == 32 { words.N_FRACTION_32 } else { words.N_FRACTION } }
+    else if n.bits != 0 { name = if n.signed { words.N_SIGNED } else { words.N_NUMBER } }
+    else if types.form(&r.d, q) == types.SLICE || types.form(&r.d, q) == types.ARRAY { name = words.N_TEXT; }
+    if name != 0 {
+        case(r, v, from, name, part_of)?;
+        sheet.around(v, from, rows.LIST, 0)?;
+        return;
+    }
+    if q == part_of { sheet.around(v, from, rows.LIST, 0)?; return; }
+    let i = infer.method(&mut r.d, q, words.N_PRINTED)?.item;
+    if i >= program.ITEMS || types.acts(&r.d, i) || types.failure(&mut r.d, i)? != 0 { fail .open(10); }
+    if types.own_parameters(&r.d, types.item_node(&r.d, i))?.len != 0 { fail .open(10); }
+    sheet.leaf(v, rows.ITEM, i as u32)?;
+    sheet.around(v, from, rows.CALLED_BACK, 0)?;
+}
+
+/// A long table of numbers is one number, which Lean takes apart: `CHOICE` of a grammar has 39,000 of them.
+fn table(r: &mut Room, v: &mut Sheet, l: usize, t: u32) -> bool else Trouble requires l < syntax.WORDS {
+    let n = kinds.number(&r.d, kinds.shape(&r.d, t));
+    if n.is_float || n.signed || n.bits == 0 || n.bits > 32 { return false; }
+    let e = types.end(&r.d, l);
+    let mut many: u32 = 0;
+    let mut at = l + 3;
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row == grammar.A_INT { many = many +% 1; }
+        else if row != grammar.SIGN_COMMA { return false; }
+        at = types.next(&r.d, at, e);
+    }
+    if many < LONG { return false; }
+    let from = v.x.used;
+    let digits = if n.bits == 8 { rows.TWO_DIGITS } else { rows.EIGHT_DIGITS }
+    let whole = if n.bits == 8 { rows.TABLE_8 } else { rows.TABLE_32 }
+    at = l + 3;
+    while at < e
+        decreases e - at
+    {
+        if types.row(&r.d, at) == grammar.A_INT {
+            let x = ops.amount(r, types.token(&r.d, at), n.bits)?;
+            sheet.leaf(v, digits, x)?;
+        }
+        at = types.next(&r.d, at, e);
+    }
+    sheet.around(v, from, whole, many)?;
+    return true;
+}
+
+/// `[a, b]`, `[x; n]`
+fn list(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let from = v.x.used;
+    let l = types.child(&r.d, k, grammar.RULE_ELEMENTS);
+    let t = infer.noted(r, k);
+    if l == 0 {
+        if types.row(&r.d, k + 6) == grammar.SIGN_TO {
+            sheet.around(v, from, rows.LIST, 0)?;
+            kinds.write(&mut r.d, t, &mut v.x, types.DEEPEST)?;
+            sheet.around(v, from, rows.TYPED, 0)?;
+            return;
+        }
+        value(r, v, k + 6, deep - 1)?;
+        sheet.around(v, from, rows.LIST, 0)?;
+        return;
+    }
+    let e = types.end(&r.d, l);
+    let mut at = l + 3;
+    if table(r, v, l, types.part(&r.d, kinds.shape(&r.d, t), 0))? { return; }
+    // Lean reads a long list in pieces.
+    let mut piece = from;
+    let mut many: u32 = 0;
+    let mut pieces: u32 = 0;
+    let mut group = from;
+    let mut groups = false;
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row == grammar.SIGN_END {
+            let n = types.next(&r.d, at, e);
+            value(r, v, n, deep - 1)?;
+            sheet.around(v, from, rows.REPEAT, 0)?;
+            return;
+        }
+        if row != grammar.SIGN_COMMA {
+            if many == PIECE {
+                sheet.around(v, piece, rows.LIST, 0)?;
+                many = 0;
+                pieces += 1;
+                // Pieces in pieces, for lists of many thousands.
+                if pieces == PIECE { sheet.around(v, group, rows.FLAT, 0)?; group = v.x.used; pieces = 0; groups = true; }
+                piece = v.x.used;
+            }
+            value(r, v, at, deep - 1)?;
+            many = many +% 1;
+        }
+        at = types.next(&r.d, at, e);
+    }
+    sheet.around(v, piece, rows.LIST, 0)?;
+    if groups { sheet.around(v, group, rows.FLAT, 0)?; }
+    if groups || pieces != 0 { sheet.around(v, from, rows.FLAT, 0)?; }
+}
+
+/// `x as T` keeps the value.
+fn converted(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble requires deep <= DEEPEST && k < syntax.WORDS decreases deep {
+    if deep == 0 { fail .full; }
+    let from = v.x.used;
+    value(r, v, k + 3, deep - 1)?;
+    let a = kinds.shape(&r.d, infer.noted(r, k + 3));
+    let b = kinds.shape(&r.d, infer.noted(r, k));
+    let one = kinds.lane(&r.d, a);
+    let other = kinds.lane(&r.d, b);
+    if one == 0 || other == 0 { turned_to(r, v, from, a, b)?; return; }
+    let x = sheet.fresh(v, 0, 0)?;
+    let node = sheet.open(v)?;
+    sheet.leaf(v, rows.P_VAR, x)?;
+    let inner = v.x.used;
+    sheet.leaf(v, rows.VAR, x)?;
+    turned_to(r, v, inner, kinds.shape(&r.d, one), kinds.shape(&r.d, other))?;
+    sheet.close(v, node, rows.FUN, 0)?;
+    sheet.around(v, from, rows.MAPPED, 0)?;
+}
+
+/// The value from `from` on, of type `a`, as one of type `b`.
+fn turned_to(r: &mut Room, v: &mut Sheet, from: usize, a: u32, b: u32) else Trouble {
+    let n = kinds.number(&r.d, a);
+    let m = kinds.number(&r.d, b);
+    if n.bits == 0 && types.item_row(&r.d, types.item(&r.d, a)) == grammar.RULE_UNION_ITEM && m.bits != 0 {
+        numbered(r, v, from, a)?;
+        return;
+    }
+    if types.word(&r.d, a) == words.N_FLUSHED || types.word(&r.d, b) == words.N_FLUSHED { return; }
+    if n.bits == 0 || m.bits == 0 {
+        if types.form(&r.d, a) == types.ARRAY || types.form(&r.d, b) == types.ARRAY { return; }
+        fail .open(19);
+    }
+    if !n.is_float && m.is_float { to_float(v, from, &m, rows.OF_NUMBER)?; return; }
+    if n.is_float && m.is_float && (n.bits != m.bits || n.of != m.of) { to_float(v, from, &m, rows.AS_FLOAT)?; }
+}
+
+/// The case from `from` on, of the union `t`, as its number: the one that it says, or one more than the case before.
+fn numbered(r: &mut Room, v: &mut Sheet, from: usize, t: u32) else Trouble {
+    kinds.write(&mut r.d, t, &mut v.x, types.DEEPEST)?;
+    let node = sheet.open(v)?;
+    let k = types.item_node(&r.d, types.item(&r.d, t));
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    let mut next: u32 = 0;
+    while at < e && at < syntax.WORDS - 9
+        decreases e - at
+    {
+        if types.row(&r.d, at) == grammar.RULE_CASE {
+            let one = sheet.open(v)?;
+            if types.row(&r.d, at + 6) == grammar.SIGN_LEFT { sheet.close(v, one, rows.CODED_AS, types.name(&r.d, at + 3))?; } else {
+                if types.row(&r.d, at + 6) == grammar.SIGN_IS {
+                    if types.row(&r.d, at + 9) != grammar.A_INT { fail .open(19); }
+                    next = ops.amount(r, types.token(&r.d, at + 9), 32)?;
+                }
+                sheet.leaf(v, rows.CODE, next)?;
+                sheet.close(v, one, rows.CODED, types.name(&r.d, at + 3))?;
+                next = next +% 1;
+            }
+        }
+        at = types.next(&r.d, at, e);
+    }
+    sheet.close(v, node, rows.JOINED, 0)?;
+    sheet.around(v, from, rows.CASE_CODE, 0)?;
+}
+
+/// The number from `from` on as a float of `m`.
+fn to_float(v: &mut Sheet, from: usize, m: &kinds.Number, row: u32) else Trouble {
+    if m.of == 0 { sheet.around(v, from, row, m.bits)?; return; }
+    let of = in_format(row);
+    sheet.around(v, from, of, m.of)?;
+}
+
+fn in_format(row: u32) -> u32 { if row == rows.OF_NUMBER { return rows.OF_NUMBER_IN; } return rows.AS_FLOAT_IN; }
+
+/// The one value from `from` on is that of all lanes of the type `t`.
+fn lanes_of(r: &mut Room, v: &mut Sheet, from: usize, t: u32) else Trouble {
+    let q = kinds.shape(&r.d, t);
+    let many = v.x.used;
+    kinds.argument(&mut r.d, kinds.A_NUMBER, types.part(&r.d, q, 1), &mut v.x, types.DEEPEST)?;
+    if types.word(&r.d, q) == words.N_TILE {
+        kinds.argument(&mut r.d, kinds.A_NUMBER, types.part(&r.d, q, 2), &mut v.x, types.DEEPEST)?;
+        sheet.around(v, many, rows.MUL, 0)?;
+    }
+    sheet.around(v, from, rows.REPEAT, 0)?;
+}
+
+/// The number at `k`, which stands in `x`, is for all lanes of the type `t`.
+fn spread(r: &mut Room, v: &mut Sheet, k: usize, from: usize, t: u32) else Trouble {
+    let of = infer.noted(r, k);
+    if kinds.lane(&r.d, t) != 0 && kinds.lane(&r.d, of) == 0 && types.form(&r.d, kinds.shape(&r.d, of)) == types.NUMBER { lanes_of(r, v, from, t)?; }
+}
+
+/// The value of the expression at `k` where the type `t` is wanted.
+fn wanted(r: &mut Room, v: &mut Sheet, k: usize, from: usize, t: u32) else Trouble {
+    spread(r, v, k, from, t)?;
+    exactly(r, v, from, t)?;
+}
+
+/// A side of an operation of the type `t`: one number is for all lanes.
+fn side(r: &mut Room, v: &mut Sheet, k: usize, t: u32, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let from = v.x.used;
+    value(r, v, k, deep - 1)?;
+    spread(r, v, k, from, t)?;
+}
+
+/// Sums of products from the left. Gives whether its last operation can fail.
+fn quantity(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) -> bool else Trouble requires deep <= DEEPEST && k < syntax.WORDS decreases deep {
+    if deep == 0 { fail .full; }
+    let t = infer.noted(r, k);
+    let from = v.x.used;
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    let mut term = from;
+    let mut plus: u32 = 0;
+    let mut times: u32 = 0;
+    let mut fails = false;
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row == grammar.RULE_BITS {
+            fails = bits(r, v, at, from, t, deep - 1)?;
+        } else if ops.is_times(row) {
+            times = row;
+        } else if ops.is_plus(row) {
+            if plus != 0 { fails = ops.apply(r, v, from, plus, t)?; }
+            plus = row;
+            term = v.x.used;
+        } else {
+            side(r, v, at, t, deep - 1)?;
+            if times != 0 { fails = ops.apply(r, v, term, times, t)?; times = 0; }
+        }
+        at = types.next(&r.d, at, e);
+    }
+    if plus != 0 { fails = ops.apply(r, v, from, plus, t)?; }
+    return fails;
+}
+
+fn bits(r: &mut Room, v: &mut Sheet, k: usize, from: usize, t: u32, deep: u32) -> bool else Trouble
+    requires deep <= DEEPEST
+    decreases deep
+{
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    let mut sign: u32 = 0;
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if is_part(row) {
+            side(r, v, at, t, deep - 1)?;
+            let _ = ops.apply(r, v, from, sign, t)?;
+        } else {
+            sign = row;
+        }
+        at = types.next(&r.d, at, e);
+    }
+    return false;
+}
+
+/// `a && b && c`, `a || b`: what stands behind the first is only looked at if the first leaves it open.
+fn joined(r: &mut Room, v: &mut Sheet, k: usize, row: u32, deep: u32) -> bool else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let from = v.x.used;
+    let all = row == grammar.RULE_CONJUNCTION;
+    let e = types.end(&r.d, k);
+    let mut at = types.next_in(&r.d, k + 3, e);
+    let _ = form(r, v, k + 3, deep - 1)?;
+    while at < e
+        decreases e - at
+    {
+        if is_part(types.row(&r.d, at)) {
+            let second = v.x.used;
+            let before = v.o.used;
+            let base = v.base;
+            v.base = second;
+            let _ = form(r, v, at, deep - 1)?;
+            v.base = base;
+            if v.o.used != before { guarded(v, from, second, before, all)?; }
+            else if all { sheet.around(v, from, rows.AND, 0)?; }
+            else { sheet.around(v, from, rows.OR, 0)?; }
+        }
+        at = types.next(&r.d, at, e);
+    }
+    return true;
+}
+
+/// The second side does more than give a value: the statements from `before` on. It becomes a block of its own.
+fn guarded(v: &mut Sheet, from: usize, second: usize, before: usize, all: bool) else Trouble {
+    let stop = v.x.used;
+    if from > second || second > stop { fail .full; }
+    sheet.copied(&v.o, before, v.o.used, &mut v.x)?;
+    let end = v.x.used;
+    if before > v.o.used { fail .full; }
+    v.o.used = before;
+    let x = sheet.fresh(v, 0, 0)?;
+    let node = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.P_VAR, x)?;
+    let inner = tree.open(&mut v.o)?;
+    sheet.copied(&v.x, from, second, &mut v.o)?;
+    if !all { ready(v, rows.TRUE)?; }
+    let lines = tree.open(&mut v.o)?;
+    sheet.copied(&v.x, stop, end, &mut v.o)?;
+    let give = tree.open(&mut v.o)?;
+    let whole = tree.open(&mut v.o)?;
+    sheet.copied(&v.x, second, stop, &mut v.o)?;
+    tree.close(&mut v.o, whole, rows.DECIDED, 0)?;
+    tree.close(&mut v.o, give, rows.S_GIVE, 0)?;
+    tree.close(&mut v.o, lines, rows.BLOCK, 0)?;
+    if all { ready(v, rows.FALSE)?; }
+    tree.close(&mut v.o, inner, rows.C_IF, 0)?;
+    tree.close(&mut v.o, node, rows.S_RUN, 0)?;
+    v.x.used = from;
+    sheet.older(v, before, v.s.used, v.s.used)?;
+    sheet.leaf(v, rows.VAR, x)?;
+}
+
+/// A block that gives a leaf.
+fn ready(v: &mut Sheet, row: u32) else Trouble {
+    let lines = tree.open(&mut v.o)?;
+    let give = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, row, 0)?;
+    tree.close(&mut v.o, give, rows.S_GIVE, 0)?;
+    tree.close(&mut v.o, lines, rows.BLOCK, 0)?;
+}
+
+/// `forall i, j in a ..< b: p`, from the name at `at` on.
+fn each_name(r: &mut Room, v: &mut Sheet, k: usize, at: usize, all: bool, deep: u32) else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 || at >= syntax.WORDS { fail .full; }
+    let e = types.end(&r.d, k);
+    let row = types.row(&r.d, at);
+    if row == grammar.SIGN_COMMA { each_name(r, v, k, types.next_in(&r.d, at, e), all, deep - 1)?; return; }
+    let before = v.o.used;
+    if row != grammar.A_IDENT {
+        let _ = form(r, v, types.last(&r.d, k), deep - 1)?;
+        if v.o.used != before { fail .open(20); }
+        return;
+    }
+    let source = types.behind_node(&r.d, k, grammar.WORD_IN);
+    if types.row(&r.d, source) != grammar.RULE_SOURCE || source >= syntax.WORDS { fail .open(20); }
+    let b = types.last(&r.d, source);
+    let from = v.x.used;
+    let base = v.base;
+    let depth = v.depth;
+    let x = sheet.fresh(v, types.name(&r.d, at), infer.noted(r, at))?;
+    sheet.leaf(v, rows.P_VAR, x)?;
+    value(r, v, source + 3, deep - 1)?;
+    let end = v.x.used;
+    value(r, v, b, deep - 1)?;
+    if types.row(&r.d, types.child_before(&r.d, source, b)) == grammar.SIGN_DOT_DOT_IS {
+        sheet.leaf(v, rows.CODE, 1)?;
+        sheet.around(v, end, rows.ADD, 0)?;
+    }
+    if v.o.used != before { fail .open(20); }
+    sheet.bring(v, x)?;
+    v.base = v.x.used;
+    each_name(r, v, k, types.next_in(&r.d, at, e), all, deep - 1)?;
+    v.base = base;
+    sheet.leave(v, depth);
+    if all { sheet.around(v, from, rows.FOR_ALL, 0)?; } else { sheet.around(v, from, rows.THERE_IS, 0)?; }
+}
+
+/// An array stands in a value of type `t`.
+fn has_places(r: &mut Room, t: u32, deep: u32) -> bool else Trouble requires deep <= 8 decreases deep {
+    let q = kinds.shape(&r.d, t);
+    if deep == 0 || types.form(&r.d, q) == types.ARRAY || kinds.lane(&r.d, q) != 0 { return true; }
+    let i = types.item(&r.d, q);
+    if types.item_row(&r.d, i) != grammar.RULE_RECORD_ITEM || types.is_native(&r.d, i) { return false; }
+    let l = types.fields(&mut r.d, q)?;
+    for n in 0 ..< l.len / 2 {
+        if 2 * n + 1 >= types.MOST { break; }
+        if has_places(r, l.at[2 * n + 1], deep - 1)? { return true; }
+    }
+    return false;
+}
+
+/// A value of type `t` that nobody reads before it is written.
+fn blank(r: &mut Room, v: &mut Sheet, t: u32, deep: u32) else Trouble requires deep <= types.DEEPEST decreases deep {
+    if deep == 0 || t <= types.BROKEN { fail .open(13); }
+    let q = kinds.shape(&r.d, t);
+    let from = v.x.used;
+    if types.form(&r.d, q) == types.ARRAY || kinds.lane(&r.d, q) != 0 {
+        blank(r, v, types.part(&r.d, q, 0), deep - 1)?;
+        kinds.argument(&mut r.d, kinds.A_NUMBER, types.part(&r.d, q, 1), &mut v.x, types.DEEPEST)?;
+        sheet.around(v, from, rows.REPEAT, 0)?;
+        return;
+    }
+    // A default of Lean has no places in an array: a record with an array in it is written field by
+    // field, each field blank, as `made` writes a record whose fields are all left out.
+    if has_places(r, q, 8)? {
+        let i = types.item(&r.d, q);
+        if types.item_row(&r.d, i) != grammar.RULE_RECORD_ITEM || types.is_native(&r.d, i) { fail .open(13); }
+        let l = types.fields(&mut r.d, q)?;
+        if l.len / 2 > MANY { fail .open(13); }
+        let node = sheet.open(v)?;
+        let inner = sheet.open(v)?;
+        for n in 0 ..< l.len / 2 {
+            if 2 * n + 1 >= types.MOST { fail .open(13); }
+            let one = sheet.open(v)?;
+            blank(r, v, l.at[2 * n + 1], deep - 1)?;
+            sheet.close(v, one, rows.FIELD_IS, l.at[2 * n])?;
+        }
+        sheet.close(v, inner, rows.LISTED, 0)?;
+        kinds.write(&mut r.d, t, &mut v.x, types.DEEPEST)?;
+        sheet.close(v, node, rows.MADE, 0)?;
+        return;
+    }
+    kinds.write(&mut r.d, t, &mut v.x, types.DEEPEST)?;
+    sheet.around(v, from, rows.DEFAULT, 0)?;
+}
+
+/// `p ==> q`
+fn quantified(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) -> bool else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let first = types.row(&r.d, k + 3);
+    let from = v.x.used;
+    if first == grammar.WORD_FORALL || first == grammar.WORD_EXISTS {
+        each_name(r, v, k, k + 6, first == grammar.WORD_FORALL, deep - 1)?;
+        return true;
+    }
+    let _ = form(r, v, k + 3, deep - 1)?;
+    let before = v.o.used;
+    let _ = form(r, v, types.last(&r.d, k), deep - 1)?;
+    if v.o.used != before { fail .open(20); }
+    sheet.around(v, from, rows.IMPLIES, 0)?;
+    return true;
+}
+
+/// The place at `k`.
+fn place(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) -> Place else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let row = types.row(&r.d, k);
+    if row == grammar.RULE_UNARY {
+        let op = types.row(&r.d, k + 3);
+        if op == grammar.SIGN_STAR || op == grammar.SIGN_AND { return place(r, v, types.last(&r.d, k), deep - 1)?; }
+    }
+    if row == grammar.RULE_PRIMARY && types.row(&r.d, k + 3) == grammar.SIGN_LEFT { return place(r, v, k + 6, deep - 1)?; }
+    if row == grammar.RULE_TAIL {
+        let after = types.child(&r.d, k, grammar.RULE_END);
+        if after == 0 || types.row(&r.d, after + 3) != grammar.WORD_ELSE { return place(r, v, k + 3, deep - 1)?; }
+        let t = infer.noted(r, k + 3);
+        let x = sheet.fresh(v, 0, t)?;
+        ended(r, v, k + 3, after, x, deep - 1)?;
+        if x as usize >= sheet.VARIABLES || v.root[x] == 0 { fail .open(5); }
+        return Place(root: x, from: v.steps, to: v.steps);
+    }
+    let from = v.x.used;
+    let mut now = a_word(from);
+    if row == grammar.A_IDENT { now = named(r, v, k)?; }
+    else if row == grammar.RULE_POSTFIX { now = chain(r, v, k, deep - 1)?; }
+    if now.kind == A_PLACE { return now.place; }
+    if now.kind != A_VALUE || now.error != 0 { fail .open(21); }
+    // A value that nobody has: a variable of its own has it.
+    let x = sheet.named(v, from, infer.noted(r, k))?;
+    return Place(root: x, from: v.steps, to: v.steps);
+}
+
+/// The place at `k`, which nothing that follows moves.
+fn held(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) -> Place else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let p = place(r, v, k, deep - 1)?;
+    return fixed(v, &p)?;
+}
+
+/// What stands in the steps of the place is found out now, so that nothing that follows changes where it is.
+fn fixed(v: &mut Sheet, p: &Place) -> Place else Trouble {
+    let mut q = Place(root: p.root, from: v.steps, to: v.steps);
+    for n in p.from ..< p.to {
+        if n >= sheet.STEPS { fail .full; }
+        let k = v.step[n] as usize;
+        let from = v.x.used;
+        let end = tree.past(&v.s, k);
+        if k >= tree.WORDS { fail .full; }
+        let mut at = k + 3;
+        while at < end && at < tree.WORDS
+            decreases tree.WORDS - at
+        {
+            let next = tree.past(&v.s, at);
+            if next <= at { fail .full; }
+            let row = tree.at(&v.s, at);
+            let one = v.x.used;
+            sheet.copied(&v.s, at, next, &mut v.x)?;
+            if row != rows.NUMBER && row != rows.CODE && row != rows.ITEM {
+                let x = sheet.named(v, one, 0)?;
+                sheet.leaf(v, rows.VAR, x)?;
+            }
+            at = next;
+        }
+        let row = tree.at(&v.s, k);
+        let value_of = tree.second(&v.s, k);
+        q = sheet.step(v, &q, row, value_of, from)?;
+    }
+    return q;
+}
+
+/// A name with what stands behind it: `a.b[i].c(x)?`.
+fn chain(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) -> Now else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    if at >= e { fail .full; }
+    let from = v.x.used;
+    let mut now = a_word(from);
+    // The type of what is so far, and the case that waits for its values.
+    let mut t = infer.noted(r, at);
+    let first = types.row(&r.d, at);
+    if first == grammar.A_IDENT { now = named(r, v, at)?; }
+    else if first != grammar.RULE_PRIMARY || types.row(&r.d, at + 3) != grammar.SIGN_DOT {
+        now = a_value(from);
+        let before = types.row(&r.d, at + 3) == grammar.SIGN_LEFT && is_place(r, at + 6);
+        if before { now = at_place(&place(r, v, at + 6, deep - 1)?, from); }
+        else if types.row(&r.d, at + 3) == grammar.SIGN_LEFT && types.row(&r.d, at + 6) == grammar.RULE_QUANTITY {
+            // `(a +? b)?`
+            let fails = quantity(r, v, at + 6, deep - 1)?;
+            if fails { now.error = infer.failing(r, at + 6); }
+        } else { value(r, v, at, deep - 1)?; }
+    }
+    at = types.next(&r.d, at, e);
+    while at < e
+        decreases e - at
+    {
+        let sign = types.row(&r.d, at);
+        let after = infer.noted(r, at);
+        if sign == grammar.SIGN_DOT {
+            if at + 3 >= e || at >= syntax.WORDS - 6 { fail .full; }
+            now = dot(r, v, at, e, t, &now, deep - 1)?;
+            t = after;
+            at = types.next(&r.d, at + 3, e);
+            continue;
+        }
+        if sign == grammar.SIGN_COLON_COLON {
+            t = after;
+            at = skipped(r, at, e, grammar.SIGN_TO);
+            continue;
+        }
+        if sign == grammar.SIGN_LEFT {
+            now = called(r, v, at, e, t, &now, deep - 1)?;
+            t = after;
+            at = skipped(r, at, e, grammar.SIGN_RIGHT);
+            continue;
+        }
+        if sign == grammar.SIGN_FROM {
+            now = indexed(r, v, at, e, t, &now, deep - 1)?;
+            t = after;
+            at = skipped(r, at, e, grammar.SIGN_TO);
+            continue;
+        }
+        if sign != grammar.SIGN_ASK { fail .open(22); }
+        now = asked(r, v, &now, deep - 1)?;
+        t = after;
+        at = types.next(&r.d, at, e);
+    }
+    return now;
+}
+
+fn is_place(r: &Room, k: usize) -> bool {
+    let row = types.row(&r.d, k);
+    return row == grammar.A_IDENT || row == grammar.RULE_UNARY && (types.row(&r.d, k + 3) == grammar.SIGN_STAR || types.row(&r.d, k + 3) == grammar.SIGN_AND);
+}
+
+/// Behind the next sign `what` from `k` on.
+fn skipped(r: &Room, k: usize, e: usize, what: u32) -> usize
+    requires k < e && e <= syntax.WORDS
+    ensures result > k && result <= e
+{
+    let mut at = types.next(&r.d, k, e);
+    while at < e
+        invariant at > k && at <= e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        at = types.next(&r.d, at, e);
+        if row == what { return at; }
+    }
+    return e;
+}
+
+/// `.name` behind something of type `t`.
+fn dot(r: &mut Room, v: &mut Sheet, k: usize, e: usize, t: u32, now: &Now, deep: u32) -> Now else Trouble
+    requires k < syntax.WORDS - 6 && k < e && e <= syntax.WORDS && deep <= DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let n = types.name(&r.d, k + 3);
+    let i = infer.led(r, k);
+    let row = types.item_row(&r.d, i);
+    let from = now.from;
+    if now.kind == A_WORD {
+        let form_now = types.form(&r.d, t);
+        if form_now == types.MAKER && row != grammar.RULE_FN_ITEM && row != grammar.RULE_CONST_ITEM && row != grammar.RULE_INTERFACE_PART {
+            // `Type.case`; with values it waits for them.
+            let after = infer.noted(r, k);
+            if types.form(&r.d, after) == types.MAKER { return a_word(from); }
+            case(r, v, from, n, after)?;
+            return a_value(from);
+        }
+        if i >= program.ITEMS { return a_word(from); }
+        if row == grammar.RULE_CONST_ITEM { sheet.leaf(v, rows.ITEM, i as u32)?; return a_value(from); }
+        if row == grammar.RULE_FN_ITEM {
+            let mut f = a_word(from);
+            f.kind = A_FUNCTION;
+            f.item = i;
+            return f;
+        }
+        if row == grammar.RULE_INTERFACE_PART && types.signature(&r.d, i) == 0 { own_does(r, v, k, i)?; return a_value(from); }
+        if row == grammar.RULE_INTERFACE_PART {
+            let mut f = a_word(from);
+            f.kind = A_FUNCTION;
+            f.item = i;
+            return f;
+        }
+        if row == grammar.RULE_STATIC_ITEM || row == grammar.RULE_DECLARE_ITEM { sheet.leaf(v, rows.ITEM, i as u32)?; return a_value(from); }
+        return a_word(from);
+    }
+    if types.form(&r.d, infer.noted(r, k)) == types.DERIVED && types.word(&r.d, kinds.shape(&r.d, t)) == words.N_PIPELINE {
+        if from > v.x.used { fail .full; }
+        v.x.used = from;
+        let mut f = *now;
+        f.kind = A_DERIVED;
+        f.error = n;
+        f.item = types.second(&r.d, infer.noted(r, k)) as usize;
+        f.on = false;
+        return f;
+    }
+    if now.kind == A_FUNCTION && !now.on && infer.is_derived(n) {
+        let mut f = *now;
+        f.kind = A_DERIVED;
+        f.error = n;
+        return f;
+    }
+    if now.kind == A_FUNCTION || now.error != 0 { fail .open(24); }
+    if i < program.ITEMS {
+        if types.form(&r.d, infer.noted(r, k)) == types.FUNCTION {
+            let mut f = *now;
+            if types.word(&r.d, kinds.shape(&r.d, t)) == words.N_DRIVER {
+                // Which value serves the role is said by the board, so the world answers.
+                settled(v, now)?;
+                f.kind = A_DERIVED;
+                f.error = words.N_BOARD;
+                f.on = true;
+                f.item = i;
+                return f;
+            }
+            f.kind = A_FUNCTION;
+            f.item = i;
+            f.on = true;
+            // Where the value is there already `place` says nothing.
+            if now.kind == A_VALUE { f.place = sheet.no_place(); }
+            return f;
+        }
+        if types.item_name(&r.d, i) == words.N_LEN && types.item_owner(&r.d, i) == words.N_SLICE {
+            settled(v, now)?;
+            sheet.around(v, from, rows.LENGTH, 0)?;
+            return a_value(from);
+        }
+        if row == grammar.RULE_INTERFACE_PART && types.signature(&r.d, i) == 0 && types.word(&r.d, kinds.shape(&r.d, t)) == words.N_PLATFORM {
+            if from > v.x.used { fail .full; }
+            v.x.used = from;
+            sheet.leaf(v, rows.FUNCTION_NAME, i as u32)?;
+            kinds.write(&mut r.d, infer.noted(r, k), &mut v.x, types.DEEPEST)?;
+            sheet.around(v, from, rows.DECLARED_PART, 0)?;
+            return a_value(from);
+        }
+        // A function that reads like a field.
+        if row != grammar.RULE_FN_ITEM && row != grammar.RULE_INTERFACE_PART { fail .open(25); }
+        let mut f = *now;
+        f.kind = A_FUNCTION;
+        f.item = i;
+        f.on = true;
+        if now.kind == A_VALUE { f.place = sheet.no_place(); }
+        return function(r, v, k, e, &f, alone: true, deep: deep - 1)?;
+    }
+    let whole = types.parted(&r.d, types.behind(&r.d, t));
+    if whole != 0 { return part_read(r, v, k, n, whole, t, now)?; }
+    let q = kinds.shape(&r.d, t);
+    if types.form(&r.d, q) == types.TUPLE { return tuple_part(r, v, q, n, now)?; }
+    let of = types.item(&r.d, q);
+    if types.item_row(&r.d, of) != grammar.RULE_RECORD_ITEM && types.item_row(&r.d, of) != grammar.RULE_LAYOUT_ITEM { fail .open(26); }
+    if now.kind == A_PLACE {
+        let top = v.x.used;
+        let p = sheet.step(v, &now.place, if_cell(&r.d, of, n), n, top)?;
+        return at_place(&p, from);
+    }
+    sheet.around(v, from, rows.FIELD, n)?;
+    return a_value(from);
+}
+
+/// A part of a result with named parts: pairs inside each other.
+fn tuple_part(r: &Room, v: &mut Sheet, t: u32, n: u32, now: &Now) -> Now else Trouble {
+    let many = types.count(&r.d, t) / 2;
+    let mut p = now.place;
+    for i in 0 ..< many {
+        let here = types.part(&r.d, t, 2 *% i) == n;
+        let mut row = rows.FIRST;
+        if !here { row = rows.SECOND; }
+        // The last one stands without a pair around it.
+        if here && i + 1 == many { break; }
+        if now.kind == A_PLACE { let top = v.x.used; p = sheet.step(v, &p, row, 0, top)?; } else { sheet.around(v, now.from, row, 0)?; }
+        if here { break; }
+    }
+    if now.kind == A_PLACE { return at_place(&p, now.from); }
+    return a_value(now.from);
+}
+
+/// `a[i]`, `a[i ..< j]`
+fn indexed(r: &mut Room, v: &mut Sheet, k: usize, e: usize, t: u32, now: &Now, deep: u32) -> Now else Trouble
+    requires deep <= DEEPEST && k < e && e <= syntax.WORDS
+    decreases deep
+{
+    if deep == 0 || k >= syntax.WORDS - 9 { fail .full; }
+    if now.kind != A_PLACE && now.kind != A_VALUE || now.error != 0 { fail .open(27); }
+    let top = v.x.used;
+    let i = types.next(&r.d, k, e);
+    if types.word(&r.d, kinds.shape(&r.d, t)) == words.N_VIEW {
+        let row = in_view(r, v, i, e, deep - 1)?;
+        if now.kind == A_PLACE {
+            let p = sheet.step(v, &now.place, row, 0, top)?;
+            return at_place(&p, now.from);
+        }
+        sheet.around(v, now.from, row, 0)?;
+        return a_value(now.from);
+    }
+    let mut row = rows.INDEX;
+    let q = kinds.shape(&r.d, t);
+    if types.word(&r.d, q) == words.N_TILE {
+        // `total[i, j]`: a tile is a list, row behind row, so the place in the list is `i * cols + j`.
+        let cols = types.part(&r.d, q, 2);
+        let flat = v.x.used;
+        let mut at = i;
+        let mut many: u32 = 0;
+        while at < e && at < syntax.WORDS && types.row(&r.d, at) != grammar.SIGN_TO
+            decreases e - at
+        {
+            let what = types.row(&r.d, at);
+            if what == grammar.RULE_INDEX { fail .open(28); }
+            if what != grammar.SIGN_COMMA {
+                if many == 1 {
+                    kinds.argument(&mut r.d, kinds.A_NUMBER, cols, &mut v.x, types.DEEPEST)?;
+                    sheet.around(v, flat, rows.MUL, 0)?;
+                }
+                value(r, v, at, deep - 1)?;
+                if many >= 1 { sheet.around(v, flat, rows.ADD, 0)?; }
+                many = many +% 1;
+            }
+            at = types.next(&r.d, at, e);
+        }
+        if many > 2 { fail .open(28); }
+    } else if types.row(&r.d, types.next_in(&r.d, i, e)) != grammar.SIGN_TO { fail .open(28); }
+    else if types.row(&r.d, i) == grammar.RULE_INDEX {
+        let b = types.last(&r.d, i);
+        value(r, v, i + 3, deep - 1)?;
+        if types.row(&r.d, b) == grammar.SIGN_DOT_DOT { row = rows.REST; } else {
+            row = rows.RANGE;
+            let end = v.x.used;
+            value(r, v, b, deep - 1)?;
+            if types.row(&r.d, types.child_before(&r.d, i, b)) == grammar.SIGN_DOT_DOT_IS {
+                sheet.leaf(v, rows.CODE, 1)?;
+                sheet.around(v, end, rows.ADD, 0)?;
+            }
+        }
+    } else {
+        value(r, v, i, deep - 1)?;
+    }
+    if now.kind == A_PLACE {
+        let p = sheet.step(v, &now.place, row, 0, top)?;
+        return at_place(&p, now.from);
+    }
+    sheet.around(v, now.from, row, 0)?;
+    return a_value(now.from);
+}
+
+/// The places of a view behind the sign at the one of `k`: one of each extent, or from where to where. Gives its row.
+fn in_view(r: &mut Room, v: &mut Sheet, k: usize, e: usize, deep: u32) -> u32 else Trouble
+    requires deep <= DEEPEST && e <= syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let node = sheet.open(v)?;
+    let mut at = k;
+    let mut ranges: u32 = 0;
+    let mut many: u32 = 0;
+    while at < e && at < syntax.WORDS && types.row(&r.d, at) != grammar.SIGN_TO
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row == grammar.RULE_INDEX && at < syntax.WORDS - 6 {
+            let b = types.last(&r.d, at);
+            if types.row(&r.d, b) == grammar.SIGN_DOT_DOT { fail .open(28); }
+            let one = sheet.open(v)?;
+            value(r, v, at + 3, deep - 1)?;
+            let end = v.x.used;
+            value(r, v, b, deep - 1)?;
+            if types.row(&r.d, types.child_before(&r.d, at, b)) == grammar.SIGN_DOT_DOT_IS {
+                sheet.leaf(v, rows.CODE, 1)?;
+                sheet.around(v, end, rows.ADD, 0)?;
+            }
+            sheet.close(v, one, rows.TUPLE, 0)?;
+            ranges = ranges +% 1;
+            many = many +% 1;
+        } else if row != grammar.SIGN_COMMA {
+            value(r, v, at, deep - 1)?;
+            many = many +% 1;
+        }
+        at = types.next(&r.d, at, e);
+    }
+    sheet.close(v, node, rows.LIST, 0)?;
+    if ranges == 0 { return rows.IN_VIEW; }
+    if ranges != many { fail .open(28); }
+    return rows.WINDOW;
+}
+
+/// The most arguments of a call, fields of a record and values of a case.
+const MANY: usize = 64;
+
+/// What a call gives with each argument: where it stands in `x`, and the place that gets its value back.
+record Arguments { node: [MANY]usize; from: [MANY]usize; to: [MANY]usize; place: [MANY]Place; back: [MANY]bool; empty: [MANY]bool; len: usize; invariant len <= MANY; }
+
+/// `f(a, b)`, `x.f(a)`, `Type(field: a)`, `.case(a)`
+fn called(r: &mut Room, v: &mut Sheet, k: usize, e: usize, t: u32, now: &Now, deep: u32) -> Now else Trouble
+    requires deep <= DEEPEST && k < e && e <= syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let from = now.from;
+    if now.kind == A_DERIVED { return derived(r, v, k, e, now, now.error, deep - 1)?; }
+    if now.kind == A_FUNCTION && !now.on && runs_on(&r.d, now.item) { return derived(r, v, k, e, now, words.N_BATCH, deep - 1)?; }
+    if now.kind == A_FUNCTION && now.on {
+        let whole = types.parted(&r.d, types.part(&r.d, infer.given_at(r, k), 0));
+        if whole != 0 && infer.names_part(r, k, e, whole)? { return by_parts(r, v, k, e, now, whole, deep - 1)?; }
+    }
+    if now.kind == A_FUNCTION && now.item < program.ITEMS && kinds.by_world(&mut r.d, now.item)? {
+        if now.on && now.place.root != 0 { sheet.read(v, &now.place, now.place.to, 1000)?; }
+        return derived(r, v, k, e, now, words.N_CALL, deep - 1)?;
+    }
+    if now.kind == A_FUNCTION { return function(r, v, k, e, now, alone: false, deep: deep - 1)?; }
+    if now.kind == A_WORD {
+        let form_now = types.form(&r.d, t);
+        if form_now != types.MAKER { fail .open(29); }
+        let after = infer.noted(r, k);
+        let c = types.first(&r.d, t);
+        if c == 0 { return made(r, v, k, e, after, from, deep - 1)?; }
+        let i = infer.led(r, k);
+        if i < program.ITEMS {
+            // `.name(x)` for a function of the wanted type.
+            let mut f = a_word(from);
+            f.kind = A_FUNCTION;
+            f.item = i;
+            return function(r, v, k, e, &f, alone: false, deep: deep - 1)?;
+        }
+        let l = types.case_values(&mut r.d, after, c)?;
+        let args = given(r, v, k, e, &l, 0, lends: false, deep: deep - 1)?;
+        let mid = v.x.used;
+        ordered(v, &args, 0)?;
+        squeezed(v, from, mid)?;
+        case(r, v, from, c, after)?;
+        return a_value(from);
+    }
+    // A value that is a function.
+    let q = kinds.shape(&r.d, t);
+    let outside = types.word(&r.d, q) == words.N_OUTSIDE_CALL && types.count(&r.d, q) != 0;
+    let mut i = called_type(r, q);
+    if outside { i = types.item(&r.d, types.part(&r.d, q, 0)); }
+    if i >= program.ITEMS || now.error != 0 { fail .open(30); }
+    settled(v, now)?;
+    let l = types.inputs(&mut r.d, i)?;
+    let error = failing(r, k, i)?;
+    let top = v.x.used;
+    let args = given(r, v, k, e, &l, 0, lends: true, deep: deep - 1)?;
+    let mid = v.x.used;
+    let node = sheet.open(v)?;
+    again(v, from, top)?;
+    ordered(v, &args, 0)?;
+    if l.len == 0 { sheet.leaf(v, rows.UNIT, 0)?; }
+    if outside {
+        // The world answers: which call it is, and with what.
+        sheet.close(v, node, rows.TUPLE, 0)?;
+        kinds.result(&mut r.d, i, &types.no_bindings(), does: true, o: &mut v.x, deep: types.DEEPEST)?;
+        sheet.around(v, node, rows.OUTSIDE, 0)?;
+    } else { sheet.close(v, node, rows.GROUP, 0)?; }
+    squeezed(v, from, mid)?;
+    return done(r, v, from, &args, error, outside || kinds.asks(&r.d, i))?;
+}
+
+/// The type of functions that a value of type `t` belongs to.
+fn called_type(r: &Room, t: u32) -> usize {
+    let i = types.item(&r.d, t);
+    if i < program.ITEMS && types.item_row(&r.d, i) == grammar.RULE_TYPE_ITEM { return i; }
+    if types.form(&r.d, t) == types.PARAMETER && kinds.class(&r.d, t) == kinds.A_FUNCTION { return kinds.function_of(&r.d, t); }
+    return program.ITEMS;
+}
+
+/// The words `from ..< to` of `x` once more at its end.
+fn again(v: &mut Sheet, from: usize, to: usize) else Trouble {
+    for n in from ..< to {
+        if v.x.used >= tree.WORDS { fail .full; }
+        let w = tree.at(&v.x, n);
+        v.x.word[v.x.used] = w;
+        v.x.used += 1;
+    }
+}
+
+/// What stands from `mid` on goes to `from`.
+fn squeezed(v: &mut Sheet, from: usize, mid: usize) else Trouble {
+    let end = v.x.used;
+    if from > mid || mid > end { fail .full; }
+    for n in 0 ..< end - mid { if from + n >= tree.WORDS { fail .full; } let w = tree.at(&v.x, mid + n); v.x.word[from + n] = w; }
+    v.x.used = from + (end - mid);
+}
+
+fn ordered(v: &mut Sheet, a: &Arguments, first: usize) else Trouble {
+    for n in first ..< a.len {
+        if n >= MANY { break; }
+        if a.to[n] == a.from[n] {
+            // `arrived.ask()` of a question that says nothing.
+            if a.empty[n] { sheet.leaf(v, rows.UNIT, 0)?; continue; }
+            fail .open(31);
+        }
+        again(v, a.from[n], a.to[n])?;
+    }
+}
+
+/// Finds out the arguments behind the sign at `k` for the parameters in `l`, a name and a type in turn; those before
+/// `first` are there already.
+fn given(r: &mut Room, v: &mut Sheet, k: usize, e: usize, l: &types.List, first: usize, lends: bool, deep: u32) -> Arguments else Trouble
+    requires deep <= DEEPEST && k < e && e <= syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let many = l.len / 2;
+    if many > MANY { fail .open(34); }
+    let mut a = Arguments(node: [0; MANY], from: [0; MANY], to: [0; MANY], place: [sheet.no_place(); MANY], back: [false; MANY], empty: [false; MANY], len: many);
+    let mut at = types.next(&r.d, k, e);
+    let mut stop = e;
+    if at < e && types.row(&r.d, at) == grammar.RULE_ARGUMENTS { stop = types.end(&r.d, at); at += 3; }
+    let mut n = first;
+    let mut any_named = false;
+    while at < stop && types.row(&r.d, at) != grammar.SIGN_RIGHT
+        decreases stop - at
+    {
+        if types.row(&r.d, at) != grammar.SIGN_COMMA {
+            let mut node = at;
+            let mut name: u32 = 0;
+            if types.row(&r.d, at) == grammar.RULE_ARGUMENT { node = at + 3; }
+            if types.row(&r.d, at) == grammar.RULE_ARGUMENT && types.row(&r.d, at + 6) == grammar.SIGN_COLON {
+                name = types.name(&r.d, at + 3);
+                node = at + 9;
+            }
+            if name != 0 { any_named = true; }
+            let p = parameter(r, l, node, name, n, any_named)?;
+            if p >= MANY || p >= a.len { fail .full; }
+            let t = l.at[2 * p + 1];
+            a.from[p] = v.x.used;
+            a.node[p] = node;
+            let other = types.behind_node(&r.d, at, grammar.WORD_ELSE);
+            if types.row(&r.d, at) == grammar.RULE_ARGUMENT && other != 0 {
+                otherwise(r, v, node, other, deep - 1)?;
+            } else if lends && kinds.comes_back(&r.d, t) {
+                let q = held(r, v, node, deep - 1)?;
+                a.place[p] = q;
+                a.back[p] = true;
+                sheet.read(v, &q, q.to, 1000)?;
+            } else if types.row(&r.d, node) == grammar.RULE_FUNCTION_LITERAL && types.form(&r.d, t) == types.PARAMETER
+                && kinds.class(&r.d, t) == kinds.A_SIGNATURE
+            {
+                handed(r, v, node)?;
+            } else if types.row(&r.d, node) == grammar.RULE_FUNCTION_LITERAL {
+                literal(r, v, node, deep - 1)?;
+            } else {
+                // Nobody would tell what it borrows.
+                let own = infer.noted(r, node);
+                if types.form(&r.d, own) != types.BORROW && kinds.comes_back(&r.d, own) && !kinds.is_read(&r.d, t) { fail .open(51); }
+                value(r, v, node, deep - 1)?;
+                by_name(r, v, a.from[p], t)?;
+            }
+            a.to[p] = v.x.used;
+            n = n +% 1;
+        }
+        at = types.next(&r.d, at, stop);
+    }
+    return a;
+}
+
+/// A function in the text at `k` that the world calls: where it stands and what it reads.
+fn handed(r: &mut Room, v: &mut Sheet, k: usize) else Trouble {
+    let t = infer.noted(r, k);
+    if types.form(&r.d, t) != types.LITERAL { fail .open(37); }
+    let item_now = v.item;
+    if item_now >= program.ITEMS { fail .open(37); }
+    let node = sheet.open(v)?;
+    sheet.leaf(v, rows.BARE_ITEM, item_now as u32)?;
+    let all = sheet.open(v)?;
+    let e = types.end(&r.d, k);
+    let mut had = types.literal_names(&r.d, k)?;
+    let before = had.len;
+    for from in k + 3 ..< e {
+        if from % 3 != k % 3 || !types.stands_free(&r.d, from) { continue; }
+        let x = types.name(&r.d, from);
+        let own = sheet.find(v, x);
+        if own != 0 && had.len >= before && !types.is_among(&had, x) {
+            types.add(&mut had, x)?;
+            // What it would change nobody sees.
+            if kinds.comes_back(&r.d, types.part(&r.d, t, had.len as u32 -% before as u32)) { fail .open(37); }
+            sheet.leaf(v, rows.VAR, own)?;
+        }
+    }
+    if had.len == before { sheet.leaf(v, rows.UNIT, 0)?; }
+    if types.count(&r.d, t) as usize + before != had.len + 1 { fail .open(37); }
+    sheet.close(v, all, rows.TUPLE, 0)?;
+    sheet.close(v, node, rows.LITERAL_VALUE, types.token(&r.d, k))?;
+}
+
+/// Where a name is asked for, what stands from `from` on says which declaration it is.
+fn by_name(r: &Room, v: &mut Sheet, from: usize, t: u32) else Trouble {
+    if v.x.used != from + 3 || tree.at(&v.x, from) != rows.ITEM || from >= tree.WORDS - 1 { return; }
+    let i = v.x.word[from + 1];
+    if types.form(&r.d, t) == types.PARAMETER && kinds.class(&r.d, t) == kinds.A_SIGNATURE { v.x.used = from; sheet.leaf(v, rows.HANDED_NAME, i)?; return; }
+    if types.item_row(&r.d, i as usize) == grammar.RULE_DECLARE_ITEM && kinds.is_name(types.word(&r.d, kinds.shape(&r.d, t))) {
+        v.x.used = from;
+        sheet.leaf(v, rows.CODE, i)?;
+    }
+}
+
+fn if_cell(d: &types.Desk, of: usize, n: u32) -> u32 { if kinds.is_cell(d, of, n) { return rows.CELL; } return rows.FIELD; }
+
+/// Which parameter an argument is for: by its name, or by its place. Behind one with a name a variable that is called like
+/// a parameter needs none.
+fn parameter(r: &Room, l: &types.List, node: usize, name: u32, n: usize, any_named: bool) -> usize else Trouble {
+    let mut by = name;
+    if by == 0 && any_named && types.row(&r.d, node) == grammar.A_IDENT { by = types.name(&r.d, node); }
+    if by != 0 {
+        for i in 0 ..< l.len / 2 { if 2 * i < types.MOST && l.at[2 * i] == by { return i; } }
+    }
+    if name != 0 { fail .open(32); }
+    return n;
+}
+
+/// `Type(a: x, b)`
+fn made(r: &mut Room, v: &mut Sheet, k: usize, e: usize, t: u32, from: usize, deep: u32) -> Now else Trouble
+    requires deep <= DEEPEST && k < e && e <= syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let i = types.item(&r.d, t);
+    let kind = types.item_row(&r.d, i);
+    if kind != grammar.RULE_RECORD_ITEM && kind != grammar.RULE_LAYOUT_ITEM { fail .open(33); }
+    let l = types.fields(&mut r.d, t)?;
+    if l.len / 2 > MANY { fail .open(34); }
+    let borrows = kinds.comes_back(&r.d, t);
+    let args = given(r, v, k, e, &l, 0, lends: borrows, deep: deep - 1)?;
+    let mid = v.x.used;
+    let node = sheet.open(v)?;
+    let inner = sheet.open(v)?;
+    for n in 0 ..< args.len {
+        if n >= MANY || 2 * n >= types.MOST { break; }
+        let one = sheet.open(v)?;
+        if args.from[n] == args.to[n] {
+            // A field that is left out has the value that the type says.
+            let m = types.member(&r.d, i, l.at[2 * n]);
+            if types.behind_node(&r.d, m, grammar.SIGN_IS) == 0 { fail .open(31); }
+            let mut of = i + 1;
+            while of < program.ITEMS && types.item_row(&r.d, of) == grammar.RULE_MEMBER && types.item_node(&r.d, of) != m
+                decreases program.ITEMS - of
+            { of += 1; }
+            if types.item_row(&r.d, of) != grammar.RULE_MEMBER || types.item_node(&r.d, of) != m { fail .open(35); }
+            let whole = sheet.open(v)?;
+            sheet.leaf(v, rows.ITEM, of as u32)?;
+            let b = types.given(&r.d, t)?;
+            let names = types.parameters(&r.d, i)?;
+            for p_at in 0 ..< names.len {
+                if p_at >= types.MOST { break; }
+                let p = types.make(&mut r.d, types.PARAMETER, names.at[p_at], of as u32, &types.nothing())?;
+                faces.given(&mut r.d, p, types.bound(&b, names.at[p_at], i as u32), &mut v.x, types.DEEPEST)?;
+            }
+            sheet.close(v, whole, rows.GROUP, 0)?;
+        } else { again(v, args.from[n], args.to[n])?; }
+        sheet.close(v, one, rows.FIELD_IS, l.at[2 * n])?;
+    }
+    sheet.close(v, inner, rows.LISTED, 0)?;
+    kinds.write(&mut r.d, t, &mut v.x, types.DEEPEST)?;
+    sheet.close(v, node, rows.MADE, 0)?;
+    squeezed(v, from, mid)?;
+    if !borrows { return a_value(from); }
+    // A variable has it, which tells each place that one of its fields borrows.
+    let x = sheet.named(v, from, t)?;
+    for n in 0 ..< args.len {
+        if n >= MANY || 2 * n >= types.MOST || !args.back[n] { continue; }
+        let at = v.x.used;
+        sheet.leaf(v, rows.VAR, x)?;
+        sheet.around(v, at, rows.FIELD, l.at[2 * n])?;
+        let back = sheet.stored(v, at)?;
+        sheet.adds(v, x, &args.place[n], back)?;
+    }
+    return at_place(&Place(root: x, from: v.steps, to: v.steps), from);
+}
+
+/// The error of function `i` in the call at `k`: its parameters are known there.
+fn failing(r: &mut Room, k: usize, i: usize) -> u32 else Trouble {
+    let t = types.failure(&mut r.d, i)?;
+    let known = infer.failing(r, k);
+    if known > types.BROKEN { return known; }
+    return t;
+}
+
+/// `line.write(fifo: true, length: .eight)`: the world hears the number that the parts make, those without a name as 0.
+fn by_parts(r: &mut Room, v: &mut Sheet, k: usize, e: usize, now: &Now, whole: u32, deep: u32) -> Now else Trouble
+    requires deep <= DEEPEST && k < e && e <= syntax.WORDS
+    decreases deep
+{
+    if deep == 0 || now.item >= program.ITEMS { fail .full; }
+    let from = now.from;
+    if now.place.root != 0 { sheet.read(v, &now.place, now.place.to, 1000)?; }
+    let top = v.x.used;
+    let own = types.inputs(&mut r.d, now.item)?;
+    let all = infer.in_parts(r, whole, &own)?;
+    let mut l = types.nothing();
+    for n in 2 ..< all.len { if n < types.MOST { types.add(&mut l, all.at[n])?; } }
+    let parts = types.parts_of(&mut r.d, whole)?;
+    if parts.len > l.len { fail .full; }
+    let before = (l.len - parts.len) / 2;
+    let args = given(r, v, k, e, &l, 0, lends: false, deep: deep - 1)?;
+    let mid = v.x.used;
+    let node = sheet.open(v)?;
+    let what = sheet.open(v)?;
+    sheet.leaf(v, rows.FUNCTION_NAME, now.item as u32)?;
+    again(v, from, top)?;
+    for n in 0 ..< before { if n < MANY { again(v, args.from[n], args.to[n])?; } }
+    let sum = v.x.used;
+    sheet.leaf(v, rows.CODE, 0)?;
+    for n in before ..< args.len {
+        if n >= MANY || 2 * n + 1 >= types.MOST || args.from[n] == args.to[n] { continue; }
+        let one = v.x.used;
+        again(v, args.from[n], args.to[n])?;
+        let t = kinds.shape(&r.d, l.at[2 * n + 1]);
+        let is_union = types.item_row(&r.d, types.item(&r.d, t)) == grammar.RULE_UNION_ITEM;
+        if t == r.bool { sheet.around(v, one, rows.OF_BOOL, 0)?; }
+        else if is_union { numbered(r, v, one, t)?; }
+        else if kinds.number(&r.d, t).bits == 0 {
+            sheet.leaf(v, rows.INTEGER, 0)?;
+            sheet.around(v, one, rows.FIELD_AS, l.at[2 * n])?;
+        }
+        sheet.around(v, one, rows.SHIFTED, types.begins_at_bit(&r.d, whole, l.at[2 * n]))?;
+        sheet.around(v, sum, rows.ADD, 0)?;
+    }
+    sheet.close(v, what, rows.TUPLE, 0)?;
+    sheet.leaf(v, rows.UNIT_TYPE, 0)?;
+    sheet.close(v, node, rows.DERIVED, words.N_CALL)?;
+    squeezed(v, from, mid)?;
+    return done(r, v, from, &args, 0, does: true)?;
+}
+
+/// The part `n` of the value from `now.from` on, which is a number of the device or a register with parts.
+fn part_read(r: &mut Room, v: &mut Sheet, k: usize, n: u32, whole: u32, t: u32, now: &Now) -> Now else Trouble {
+    settled(v, now)?;
+    let gives = infer.noted(r, k);
+    let q = kinds.shape(&r.d, gives);
+    let m = kinds.number(&r.d, q);
+    let is_value = types.form(&r.d, types.behind(&r.d, t)) == types.PARTED && kinds.number(&r.d, kinds.shape(&r.d, whole)).bits != 0;
+    if is_value && (q == r.bool || m.bits != 0 && !m.signed && !m.is_float) {
+        sheet.leaf(v, rows.CODE, types.begins_at_bit(&r.d, whole, n))?;
+        if q == r.bool { sheet.around(v, now.from, rows.BIT_OF, 0)?; return a_value(now.from); }
+        sheet.leaf(v, rows.CODE, m.bits)?;
+        sheet.around(v, now.from, rows.BITS_FROM, 0)?;
+        return a_value(now.from);
+    }
+    kinds.write(&mut r.d, gives, &mut v.x, types.DEEPEST)?;
+    sheet.around(v, now.from, rows.FIELD_AS, n)?;
+    return a_value(now.from);
+}
+
+/// A function that is declared.
+fn function(r: &mut Room, v: &mut Sheet, k: usize, e: usize, now: &Now, alone: bool, deep: u32) -> Now else Trouble
+    requires deep <= DEEPEST && k < e && e <= syntax.WORDS
+    decreases deep
+{
+    if deep == 0 || now.item >= program.ITEMS { fail .full; }
+    let i = now.item;
+    let from = now.from;
+    let l = types.inputs(&mut r.d, i)?;
+    if l.len / 2 > MANY { fail .open(34); }
+    if types.item_name(&r.d, i) == words.N_FIELDS && types.core(&r.d, words.N_FIELDS) == i {
+        let whole = types.part(&r.d, infer.given_at(r, k), 1);
+        if from > v.x.used { fail .full; }
+        v.x.used = from;
+        let of_fields = types.fields_face(&r.d, whole);
+        if of_fields >= program.ITEMS { fail .open(2); }
+        faces.fields(&mut r.d, whole, of_fields, &mut v.x, types.DEEPEST)?;
+        return a_value(from);
+    }
+    // `memory.allocate_slice` fills its slice with the zero of its element, which the caller passes:
+    // a default of Lean is not that zero where the element has places in an array.
+    let mut zero: u32 = 0;
+    if types.is_native(&r.d, i) && types.item_name(&r.d, i) == words.N_ALLOCATE_SLICE {
+        zero = types.part(&r.d, infer.given_at(r, k), 1);
+    }
+    let of_face = types.item_row(&r.d, i) == grammar.RULE_INTERFACE_PART;
+    if !of_face && types.item_row(&r.d, i) != grammar.RULE_FN_ITEM { fail .open(23); }
+    let gives = types.output(&mut r.d, i)?;
+    let error = failing(r, k, i)?;
+    let mut first: usize = 0;
+    let mut own = Place(root: 0, from: 0, to: 0);
+    let mut own_back = false;
+    if now.on {
+        first = 1;
+        if l.len < 2 { fail .full; }
+        if kinds.comes_back(&r.d, l.at[1]) {
+            if now.place.root == 0 {
+                // A value that nobody has: a variable of its own has it.
+                if now.kind != A_FUNCTION || v.x.used <= from { fail .open(36); }
+                let x = sheet.named(v, from, l.at[1])?;
+                own = Place(root: x, from: v.steps, to: v.steps);
+            } else { own = fixed(v, &now.place)?; }
+            own_back = true;
+            sheet.read(v, &own, own.to, 1000)?;
+        } else if now.place.root != 0 {
+            sheet.read(v, &now.place, now.place.to, 1000)?;
+        }
+    }
+    let top = v.x.used;
+    let mut args = Arguments(node: [0; MANY], from: [0; MANY], to: [0; MANY], place: [sheet.no_place(); MANY], back: [false; MANY], empty: [false; MANY], len: l.len / 2);
+    if !alone { args = given(r, v, k, e, &l, first, lends: true, deep: deep - 1)?; }
+    if now.on {
+        args.from[0] = from;
+        args.to[0] = top;
+        args.place[0] = own;
+        args.back[0] = own_back;
+    }
+    let g = infer.given_at(r, k);
+    for n in first ..< args.len {
+        if n >= MANY || 2 * n + 1 >= types.MOST || args.from[n] != args.to[n] || types.form(&r.d, l.at[2 * n + 1]) != types.PARAMETER { continue; }
+        let names = types.parameters(&r.d, i)?;
+        for m in 0 ..< names.len {
+            if m >= types.MOST || names.at[m] != types.first(&r.d, l.at[2 * n + 1]) { continue; }
+            let to = types.part(&r.d, g, m as u32 +% 1);
+            args.empty[n] = to == types.UNIT || types.word(&r.d, to) == words.N_UNIT;
+        }
+    }
+    let mid = v.x.used;
+    let node = sheet.open(v)?;
+    if of_face { part_called(r, v, k, i)?; } else { sheet.leaf(v, rows.ITEM, i as u32)?; types_of(r, v, k, i)?; }
+    ordered(v, &args, 0)?;
+    if zero != 0 { blank(r, v, zero, types.DEEPEST)?; }
+    if l.len == 0 { sheet.leaf(v, rows.UNIT, 0)?; }
+    sheet.close(v, node, rows.GROUP, 0)?;
+    squeezed(v, from, mid)?;
+    let after = done(r, v, from, &args, error, types.acts(&r.d, i))?;
+    if !kinds.is_lent(&r.d, gives) { return after; }
+    let by = kinds.owners(&mut r.d, i)?;
+    let mut of = sheet.no_lens();
+    of.lent = true;
+    for n in 0 ..< by.len {
+        if n >= sheet.LENDERS { break; }
+        let p = by.at[n] as usize / 2;
+        if p >= MANY || !args.back[p] { fail .open(5); }
+        of.at[n] = args.place[p];
+        of.len = n + 1;
+    }
+    v.lens = of;
+    if error != 0 { return after; }
+    return split(r, v, from, infer.noted(r, k))?;
+}
+
+/// The function runs on an accelerator: a call of it is work for a batch.
+fn runs_on(d: &types.Desk, i: usize) -> bool {
+    if types.item_row(d, i) != grammar.RULE_FN_ITEM { return false; }
+    let k = types.behind_node(d, types.child(d, types.item_node(d, i), grammar.RULE_CLAUSES), grammar.WORD_ON);
+    if k == 0 || k >= syntax.WORDS - 4 { return false; }
+    let mut n = types.name(d, k);
+    if types.row(d, k) == grammar.RULE_POSTFIX { n = types.name(d, k + 3); }
+    return n == words.N_GRID || n == words.N_BATCH;
+}
+
+/// `f.start(x)`: the world hears which function it is and with what; it says what comes of it, and what the places behind a
+/// borrow are then.
+fn derived(r: &mut Room, v: &mut Sheet, k: usize, e: usize, now: &Now, op: u32, deep: u32) -> Now else Trouble
+    requires deep <= DEEPEST && k < e && e <= syntax.WORDS
+    decreases deep
+{
+    if deep == 0 || now.item >= program.ITEMS { fail .full; }
+    let i = now.item;
+    let from = now.from;
+    let all_of = infer.derived_inputs(&mut r.d, op, i)?;
+    let mut l = types.nothing();
+    // What it is called on stands in `x` already.
+    let mut own: usize = 0;
+    if now.on { own = 2; }
+    for n in own ..< all_of.len { if n < types.MOST { types.add(&mut l, all_of.at[n])?; } }
+    let top = v.x.used;
+    let args = given(r, v, k, e, &l, 0, lends: true, deep: deep - 1)?;
+    let mid = v.x.used;
+    let node = sheet.open(v)?;
+    let what = sheet.open(v)?;
+    sheet.leaf(v, rows.FUNCTION_NAME, i as u32)?;
+    if now.on { again(v, from, top)?; }
+    ordered(v, &args, 0)?;
+    sheet.close(v, what, rows.TUPLE, 0)?;
+    let all = sheet.open(v)?;
+    let error = infer.failing(r, k);
+    let t = infer.noted(r, k);
+    if t <= types.UNKNOWN && t != types.UNIT { fail .open(29); }
+    let gives_from = v.x.used;
+    if kinds.is_never(&r.d, t) { fail .open(29); }
+    kinds.write(&mut r.d, t, &mut v.x, types.DEEPEST)?;
+    if error != 0 { kinds.write(&mut r.d, error, &mut v.x, types.DEEPEST)?; sheet.around(v, gives_from, rows.EXCEPT, 0)?; }
+    let g = infer.given_at(r, k);
+    let names = types.parameters(&r.d, i)?;
+    let mut b = types.no_bindings();
+    for n in 0 ..< names.len { if n < types.MOST { types.bind(&mut b, names.at[n], i as u32, types.part(&r.d, g, n as u32 +% 1))?; } }
+    for n in 0 ..< args.len {
+        if n >= MANY || 2 * n + 1 >= types.MOST || !args.back[n] { continue; }
+        let w = types.filled(&mut r.d, l.at[2 * n + 1], &b, types.DEEPEST)?;
+        let mut u = infer.settled(&mut r.d, w, types.DEEPEST)?;
+        if types.has_open(&r.d, u, types.DEEPEST) { u = infer.noted(r, args.node[n]); }
+        kinds.write(&mut r.d, u, &mut v.x, types.DEEPEST)?;
+    }
+    sheet.close(v, all, rows.PRODUCT, 0)?;
+    sheet.close(v, node, rows.DERIVED, op)?;
+    squeezed(v, from, mid)?;
+    return done(r, v, from, &args, error, does: true)?;
+}
+
+/// What stands in `x` from `from` on is a value of the place `lens` and what its owner is with another one: from now on it is a
+/// variable that borrows it.
+fn split(r: &mut Room, v: &mut Sheet, from: usize, t: u32) -> Now else Trouble {
+    let of = v.lens.copy();
+    v.lens = sheet.no_lens();
+    let x = sheet.fresh(v, 0, t)?;
+    splits(v, from, x, &of)?;
+    let mut now = a_word(from);
+    now.kind = A_PLACE;
+    now.place = Place(root: x, from: v.steps, to: v.steps);
+    return now;
+}
+
+fn splits(v: &mut Sheet, from: usize, x: u32, of: &sheet.Lens) else Trouble {
+    if of.len == 0 {
+        let one = tree.open(&mut v.o)?;
+        tree.leaf(&mut v.o, rows.P_VAR, x)?;
+        sheet.moved(v, from)?;
+        tree.close(&mut v.o, one, rows.S_LET, 0)?;
+        sheet.borrows(v, x, &Place(root: sheet.WORLD, from: 0, to: 0), 0);
+        return;
+    }
+    let put = sheet.fresh(v, 0, 0)?;
+    let node = tree.open(&mut v.o)?;
+    let names = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.P_VAR, x)?;
+    tree.leaf(&mut v.o, rows.P_VAR, put)?;
+    tree.close(&mut v.o, names, rows.P_TUPLE, 0)?;
+    sheet.moved(v, from)?;
+    tree.close(&mut v.o, node, rows.S_LET, 0)?;
+    for n in 0 ..< of.len {
+        if n >= sheet.LENDERS { break; }
+        let at = v.x.used;
+        let call = sheet.open(v)?;
+        sheet.leaf(v, rows.VAR, put)?;
+        sheet.leaf(v, rows.VAR, x)?;
+        sheet.close(v, call, rows.GROUP, 0)?;
+        one_of(v, at, n, of.len)?;
+        let back = sheet.stored(v, at)?;
+        sheet.adds(v, x, &of.at[n], back)?;
+    }
+}
+
+/// Of the tuple of `many` that stands from `from` on the value `n`.
+fn one_of(v: &mut Sheet, from: usize, n: usize, many: usize) else Trouble {
+    if many < 2 { return; }
+    for _ in 0 ..< n { sheet.around(v, from, rows.SECOND, 0)?; }
+    if n + 1 < many { sheet.around(v, from, rows.FIRST, 0)?; }
+}
+
+/// The value `n` of the tuple of `many` at the place.
+fn step_of(v: &mut Sheet, p: &Place, n: usize, many: usize) -> Place else Trouble {
+    let mut q = *p;
+    let at = v.x.used;
+    for _ in 0 ..< n { q = sheet.step(v, &q, rows.SECOND, 0, at)?; }
+    if n + 1 < many { q = sheet.step(v, &q, rows.FIRST, 0, at)?; }
+    return q;
+}
+
+/// The place at `k` as what the function gives: its value, and what the caller has when it gets another one.
+fn lent(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let p = held(r, v, k, deep - 1)?;
+    if kinds.owners(&mut r.d, v.item)?.len == 0 { sheet.read(v, &p, p.to, 1000)?; return; }
+    let node = sheet.open(v)?;
+    sheet.read(v, &p, p.to, 1000)?;
+    let what = sheet.open(v)?;
+    let t = v.gives;
+    let new = sheet.fresh(v, 0, t)?;
+    sheet.leaf(v, rows.P_VAR, new)?;
+    let at = v.x.used;
+    sheet.leaf(v, rows.VAR, new)?;
+    let stored = sheet.stored(v, at)?;
+    let mut begun = sheet.none_begun();
+    sheet.restored(v, &p, stored, &mut begun, 100)?;
+    lenders(r, v)?;
+    sheet.closes(v, &begun)?;
+    sheet.close(v, what, rows.FUN, 0)?;
+    sheet.close(v, node, rows.TUPLE, 0)?;
+}
+
+/// The parameters that lend what the function gives, as they are now.
+fn lenders(r: &mut Room, v: &mut Sheet) else Trouble {
+    let l = kinds.owners(&mut r.d, v.item)?;
+    let from = v.x.used;
+    // The variables of the parameters are the first ones.
+    for n in 0 ..< l.len { if n < types.MOST { sheet.leaf(v, rows.VAR, l.at[n] / 2 +% 1)?; } }
+    if l.len > 1 { sheet.around(v, from, rows.TUPLE, 0)?; }
+}
+
+/// What the type at the call at `k` does for the interface that has the part `i`.
+fn own_does(r: &mut Room, v: &mut Sheet, k: usize, i: usize) else Trouble {
+    let own = types.part(&r.d, infer.given_at(r, k), 0);
+    if own == 0 { fail .open(23); }
+    let from = v.x.used;
+    faces.does(&mut r.d, own, types.owner(&r.d, i), &mut v.x, types.DEEPEST)?;
+    sheet.around(v, from, rows.PART_OF, types.item_name(&r.d, i))?;
+}
+
+/// The function `i` of an interface: the one that the type has, or the one that the interface writes.
+fn part_called(r: &mut Room, v: &mut Sheet, k: usize, i: usize) else Trouble {
+    if types.child(&r.d, types.item_node(&r.d, i), grammar.RULE_BLOCK) == 0 {
+        own_does(r, v, k, i)?;
+        let numbers = types.own_parameters(&r.d, types.item_node(&r.d, i))?;
+        let all = types.parameters(&r.d, i)?;
+        for m in 0 ..< all.len {
+            if m >= types.MOST { break; }
+            if !types.is_among(&numbers, all.at[m]) { continue; }
+            let x = types.part(&r.d, infer.given_at(r, k), m as u32 +% 1);
+            // One that only stands in clauses may be any number.
+            if types.has_open(&r.d, x, types.DEEPEST) { sheet.leaf(v, rows.CODE, 0)?; } else { kinds.argument(&mut r.d, kinds.A_NUMBER, x, &mut v.x, types.DEEPEST)?; }
+        }
+        return;
+    }
+    let own = types.part(&r.d, infer.given_at(r, k), 0);
+    if own == 0 { fail .open(23); }
+    sheet.leaf(v, rows.ITEM, i as u32)?;
+    // `Self` comes behind the other types.
+    let g = infer.given_at(r, k);
+    let l = types.parameters(&r.d, i)?;
+    for n in 0 ..< l.len {
+        if n >= types.MOST { break; }
+        let p = types.make(&mut r.d, types.PARAMETER, l.at[n], i as u32, &types.nothing())?;
+        faces.given(&mut r.d, p, types.part(&r.d, g, n as u32 +% 1), &mut v.x, types.DEEPEST)?;
+    }
+    itself(r, v, i, own)?;
+}
+
+fn itself(r: &mut Room, v: &mut Sheet, i: usize, own: u32) else Trouble {
+    kinds.write(&mut r.d, own, &mut v.x, types.DEEPEST)?;
+    let face = types.owner(&r.d, i);
+    if members.says(&r.d, face, types.DEEPEST) { faces.does(&mut r.d, own, face, &mut v.x, types.DEEPEST)?; }
+}
+
+/// What the parameters of function `i` stand for in the call at `k`, as arguments.
+fn types_of(r: &mut Room, v: &mut Sheet, k: usize, i: usize) else Trouble {
+    let g = infer.given_at(r, k);
+    let l = types.parameters(&r.d, i)?;
+    for n in 0 ..< l.len {
+        if n >= types.MOST { break; }
+        let p = types.make(&mut r.d, types.PARAMETER, l.at[n], i as u32, &types.nothing())?;
+        // One that only stands in clauses may be any number.
+        if types.part(&r.d, g, n as u32 +% 1) <= types.UNKNOWN && kinds.class(&r.d, p) == kinds.A_NUMBER { sheet.leaf(v, rows.CODE, 0)?; continue; }
+        faces.given(&mut r.d, p, types.part(&r.d, g, n as u32 +% 1), &mut v.x, types.DEEPEST)?;
+    }
+}
+
+/// The call stands in `x`; the places that it writes get their values.
+fn done(r: &mut Room, v: &mut Sheet, from: usize, a: &Arguments, error: u32, does: bool) -> Now else Trouble {
+    let mut now = a_value(from);
+    now.error = error;
+    let mut any = false;
+    for n in 0 ..< a.len { if n < MANY && a.back[n] { any = true; } }
+    if !any {
+        if !does { return now; }
+        // What asks the world does it in its turn.
+        let y = sheet.fresh(v, 0, 0)?;
+        let asking = tree.open(&mut v.o)?;
+        tree.leaf(&mut v.o, rows.P_VAR, y)?;
+        sheet.moved(v, from)?;
+        tree.close(&mut v.o, asking, rows.S_BIND, 0)?;
+        sheet.leaf(v, rows.VAR, y)?;
+        return now;
+    }
+    let x = sheet.fresh(v, 0, 0)?;
+    let mut news = types.nothing();
+    // The names first: a variable gets its value at once, any other place from a new variable.
+    for n in 0 ..< a.len {
+        if n >= MANY || !a.back[n] { continue; }
+        let p = a.place[n];
+        if p.from == p.to { types.add(&mut news, 0)?; sheet.frees(v, p.root, from)?; } else { types.add(&mut news, sheet.fresh(v, 0, 0)?)?; }
+    }
+    let node = tree.open(&mut v.o)?;
+    let names = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.P_VAR, x)?;
+    let mut h: usize = 0;
+    for n in 0 ..< a.len {
+        if n >= MANY || !a.back[n] || h >= types.MOST { continue; }
+        if news.at[h] == 0 { tree.leaf(&mut v.o, rows.P_SET, a.place[n].root)?; } else { tree.leaf(&mut v.o, rows.P_VAR, news.at[h])?; }
+        h += 1;
+    }
+    tree.close(&mut v.o, names, rows.P_TUPLE, 0)?;
+    sheet.moved(v, from)?;
+    if does { tree.close(&mut v.o, node, rows.S_BIND, 0)?; } else { tree.close(&mut v.o, node, rows.S_LET, 0)?; }
+    h = 0;
+    for n in 0 ..< a.len {
+        if n >= MANY || !a.back[n] || h >= types.MOST { continue; }
+        let p = a.place[n];
+        if news.at[h] == 0 { sheet.told(v, p.root, 100)?; } else {
+            let new = v.x.used;
+            sheet.leaf(v, rows.VAR, news.at[h])?;
+            sheet.assign(v, &p, new, 100)?;
+        }
+        h += 1;
+    }
+    sheet.leaf(v, rows.VAR, x)?;
+    return now;
+}
+
+/// `|a, b| e`
+fn literal(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble requires deep <= DEEPEST && k < syntax.WORDS decreases deep {
+    if deep == 0 { fail .full; }
+    let t = infer.noted(r, k);
+    if t <= types.NEVER { fail .open(37); }
+    let i = types.item(&r.d, t);
+    let kind_is = types.item_row(&r.d, i) == grammar.RULE_TYPE_ITEM;
+    let before = Around(
+        gives: v.gives, item: v.item, fails: v.fails, lent: v.lent.copy(), lents: v.lents, base: v.base, depth: v.depth, late: v.late.copy(),
+        late_error: v.late_error.copy(), late_with: v.late_with.copy(), lates: v.lates, label: v.label.copy(), flag: v.flag.copy(), waits: v.waits.copy(), loops: v.loops);
+    v.gives = r.bool;
+    v.fails = 0;
+    v.lents = 0;
+    v.lates = 0;
+    v.loops = 0;
+    let mut does = false;
+    if kind_is {
+        let b = types.given(&r.d, t)?;
+        let o = types.output(&mut r.d, i)?;
+        v.gives = types.filled(&mut r.d, o, &b, types.DEEPEST)?;
+        let f = types.failure(&mut r.d, i)?;
+        if f != 0 { v.fails = types.filled(&mut r.d, f, &b, types.DEEPEST)?; }
+        v.item = i;
+        does = kinds.asks(&r.d, i);
+    }
+    let first = v.variables;
+    let node = sheet.open(v)?;
+    let names = sheet.open(v)?;
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    let mut any = false;
+    while at < e && types.row(&r.d, at) != grammar.SIGN_BAR_BAR
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row == grammar.SIGN_BAR && at > k + 3 { break; }
+        if row == grammar.A_IDENT {
+            any = true;
+            let own = infer.noted(r, at);
+            if own <= types.BROKEN { fail .open(37); }
+            let x = sheet.fresh(v, types.name(&r.d, at), own)?;
+            sheet.bring(v, x)?;
+            if kinds.comes_back(&r.d, own) {
+                if v.lents >= 64 { fail .full; }
+                v.lent[v.lents] = x;
+                v.lents += 1;
+            }
+            let one = sheet.open(v)?;
+            sheet.leaf(v, rows.P_VAR, x)?;
+            kinds.write(&mut r.d, own, &mut v.x, types.DEEPEST)?;
+            sheet.close(v, one, rows.PARAMETER, 0)?;
+        }
+        at = types.next(&r.d, at, e);
+    }
+    if !any { sheet.leaf(v, rows.ANY, 0)?; }
+    sheet.close(v, names, rows.SPACED, 0)?;
+    v.base = v.x.used;
+    let body = types.last(&r.d, k);
+    let root = tree.open(&mut v.o)?;
+    if types.row(&r.d, body) == grammar.RULE_BLOCK {
+        block(r, v, body, deep - 1)?;
+        close(r, v, root, deep - 1)?;
+    } else {
+        let from = v.x.used;
+        if kinds.comes_back(&r.d, v.gives) { lent(r, v, body, deep - 1)?; } else {
+            tail(r, v, body, deep - 1)?;
+            let gives = v.gives;
+            wanted(r, v, body, from, gives)?;
+        }
+        leaving(r, v, from, error: false, deep: deep - 1)?;
+        tree.close(&mut v.o, root, rows.BLOCK, 0)?;
+    }
+    // Nobody around it would hear of what it writes.
+    let mut w = root;
+    while w < v.o.used && w < tree.WORDS - 1
+        decreases tree.WORDS - w
+    {
+        let row = v.o.word[w];
+        if (row == rows.S_SET || row == rows.P_SET) && (v.o.word[w + 1] as usize) < first || row == rows.S_BIND && !does { fail .open(37); }
+        if tree.WORDS - w < 4 { break; }
+        w += 3;
+    }
+    let inner = sheet.open(v)?;
+    let is_plain = flow.body(&v.o, root, does, &mut v.x)?;
+    let mut row = rows.BODY;
+    if does { row = rows.BODY_ASKING; } else if is_plain { row = rows.JOINED; }
+    sheet.close(v, inner, row, 0)?;
+    sheet.close(v, node, rows.FUN_LINES, 0)?;
+    if root <= v.o.used { v.o.used = root; }
+    v.gives = before.gives;
+    v.item = before.item;
+    v.fails = before.fails;
+    v.lent = before.lent.copy();
+    v.lents = before.lents;
+    v.base = before.base;
+    sheet.leave(v, before.depth);
+    v.late = before.late.copy();
+    v.late_error = before.late_error.copy();
+    v.late_with = before.late_with.copy();
+    v.lates = before.lates;
+    v.label = before.label.copy();
+    v.flag = before.flag.copy();
+    v.waits = before.waits.copy();
+    v.loops = before.loops;
+}
+
+/// What the sheet says of the function around while one stands inside it.
+record Around {
+    gives: u32; item: usize; fails: u32; lent: [64]u32; lents: usize; base: usize; depth: usize; late: [64]u32; late_error: [64]bool;
+    late_with: [64]u32; lates: usize; label: [64]u32; flag: [64]u32; waits: [64]usize; loops: usize;
+    invariant lents <= 64 && lates <= 64 && loops <= 64;
+}
+
+/// `x?`: an error leaves the function.
+fn asked(r: &mut Room, v: &mut Sheet, now: &Now, deep: u32) -> Now else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    if now.kind != A_VALUE || now.error == 0 { fail .open(38); }
+    let x = sheet.fresh(v, 0, 0)?;
+    let e = sheet.fresh(v, 0, 0)?;
+    let node = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.P_VAR, x)?;
+    let choice = tree.open(&mut v.o)?;
+    let what = tree.open(&mut v.o)?;
+    sheet.moved(v, now.from)?;
+    tree.close(&mut v.o, what, rows.SIDE_BY_SIDE, 0)?;
+    fine(v, x, now.error)?;
+    let arm = tree.open(&mut v.o)?;
+    wrong(v, e, now.error)?;
+    let lines = tree.open(&mut v.o)?;
+    let from = v.x.used;
+    sheet.leaf(v, rows.VAR, e)?;
+    turned(r, v, from, now.error)?;
+    leaving(r, v, from, error: true, deep: deep - 1)?;
+    tree.close(&mut v.o, lines, rows.BLOCK, 0)?;
+    tree.close(&mut v.o, arm, rows.ARM, 0)?;
+    tree.close(&mut v.o, choice, rows.C_MATCH, 0)?;
+    tree.close(&mut v.o, node, rows.S_RUN, 0)?;
+    sheet.older(v, node, v.s.used, v.s.used)?;
+    sheet.leaf(v, rows.VAR, x)?;
+    if v.lens.lent { return split(r, v, now.from, 0)?; }
+    return a_value(now.from);
+}
+
+/// The error that stands in `x` from `from` on, of type `t`, as one of the function around.
+fn turned(r: &mut Room, v: &mut Sheet, from: usize, t: u32) else Trouble {
+    let mine = v.fails;
+    if mine == t { return; }
+    let i = types.item(&r.d, mine);
+    if types.is_core(&r.d, mine, words.TYPE_FAILED) {
+        if from > v.x.used { fail .full; }
+        v.x.used = from;
+        let node = sheet.open(v)?;
+        let inner = sheet.open(v)?;
+        sheet.close(v, inner, rows.LISTED, 0)?;
+        kinds.write(&mut r.d, mine, &mut v.x, types.DEEPEST)?;
+        sheet.close(v, node, rows.MADE, 0)?;
+        return;
+    }
+    let cause = types.core(&r.d, words.N_CAUSED_BY);
+    let by = infer.cause_of(&mut r.d, mine, t, cause)?;
+    if by < program.ITEMS {
+        let whole = v.x.used;
+        let node = sheet.open(v)?;
+        sheet.leaf(v, rows.ITEM, by as u32)?;
+        again(v, from, whole)?;
+        sheet.close(v, node, rows.GROUP, 0)?;
+        squeezed(v, from, whole)?;
+        return;
+    }
+    if types.item_row(&r.d, i) != grammar.RULE_UNION_ITEM { fail .open(40); }
+    // The one case whose only value is this error.
+    let k = types.item_node(&r.d, i);
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    while at < e
+        decreases e - at
+    {
+        if types.row(&r.d, at) == grammar.RULE_CASE {
+            let c = types.name(&r.d, at + 3);
+            let l = types.case_values(&mut r.d, mine, c)?;
+            if l.len == 2 && l.at[1] == t { case(r, v, from, c, mine)?; return; }
+        }
+        at = types.next(&r.d, at, e);
+    }
+    fail .open(40);
+}
+
+/// The function gives what stands in `x` from `from` on: a value or an error.
+fn leaving(r: &mut Room, v: &mut Sheet, from: usize, error: bool, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    if v.lates > 0 {
+        // What is put off runs when the value is there.
+        let x = sheet.named(v, from, 0)?;
+        later(r, v, 0, error, deep - 1)?;
+        sheet.leaf(v, rows.VAR, x)?;
+    }
+    if v.fails != 0 {
+        if error { sheet.around(v, from, rows.ERROR, 0)?; } else { sheet.around(v, from, rows.OK, 0)?; }
+    }
+    if v.lents > 0 {
+        for n in 0 ..< v.lents { if n < MANY { sheet.leaf(v, rows.VAR, v.lent[n])?; } }
+        sheet.around(v, from, rows.TUPLE, 0)?;
+    }
+    let node = tree.open(&mut v.o)?;
+    sheet.moved(v, from)?;
+    tree.close(&mut v.o, node, rows.S_RETURN, 0)?;
+}
+
+/// Runs what is put off since there were `from` of them, the last one first.
+fn later(r: &mut Room, v: &mut Sheet, from: usize, error: bool, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let all = v.lates;
+    let mut n = all;
+    while n > from && n > 0
+        decreases n
+    {
+        n -= 1;
+        if n >= 64 { fail .full; }
+        if v.late_error[n] && !error { continue; }
+        // What stands there is not put off again by its own way out.
+        v.lates = n;
+        if v.late_with[n] != 0 {
+            let top = v.x.used;
+            sheet.leaf(v, rows.VAR, v.late_with[n])?;
+            sheet.asks(v, top, rows.ENDS)?;
+            continue;
+        }
+        let k = v.late[n] as usize;
+        if types.row(&r.d, k) == grammar.RULE_BLOCK { block(r, v, k, deep - 1)?; } else {
+            let top = v.x.used;
+            dropped(r, v, k, deep - 1)?;
+            sheet.cut(v, top);
+        }
+    }
+    v.lates = all;
+}
+
+/// A block of statements that is being made, and what is around it.
+record Inner { node: usize; base: usize; depth: usize; lates: usize; }
+
+fn begin(v: &mut Sheet) -> Inner else Trouble {
+    let node = tree.open(&mut v.o)?;
+    return inside(v, node);
+}
+
+fn inside(v: &mut Sheet, node: usize) -> Inner {
+    let i = Inner(node, base: v.base, depth: v.depth, lates: v.lates);
+    v.base = v.x.used;
+    return i;
+}
+
+fn finish(v: &mut Sheet, i: &Inner) else Trouble {
+    tree.close(&mut v.o, i.node, rows.BLOCK, 0)?;
+    v.base = i.base;
+    sheet.leave(v, i.depth);
+    if i.lates <= v.lates { v.lates = i.lates; }
+}
+
+/// A block with nothing in it.
+fn none(v: &mut Sheet) else Trouble {
+    let node = tree.open(&mut v.o)?;
+    tree.close(&mut v.o, node, rows.BLOCK, 0)?;
+}
+
+/// Whether Lean finds the type of what stands at `k` of `x` alone: a number that stands there says nothing.
+fn is_vague(v: &Sheet, k: usize) -> bool {
+    let row = tree.at(&v.x, k);
+    if row == rows.LIST || row == rows.REPEAT || row == rows.CHOICE { return true; }
+    let end = tree.past(&v.x, k);
+    let mut at = k;
+    while at < end
+        decreases end - at
+    {
+        let one = tree.at(&v.x, at);
+        if one != rows.NUMBER && one != rows.CODE && one != rows.NEGATED && (one < rows.ADD || one > rows.SIGNED_REM) { return false; }
+        if end - at < 3 { return true; }
+        at += 3;
+    }
+    return true;
+}
+
+/// What stands from `from` on is of type `t`, also for Lean.
+fn exactly(r: &mut Room, v: &mut Sheet, from: usize, t: u32) else Trouble {
+    if t <= types.BROKEN || !is_vague(v, from) { return; }
+    kinds.write(&mut r.d, t, &mut v.x, types.DEEPEST)?;
+    sheet.around(v, from, rows.TYPED, 0)?;
+}
+
+/// The block gives what stands in `x` from `from` on.
+fn hands(v: &mut Sheet, from: usize) else Trouble {
+    let give = tree.open(&mut v.o)?;
+    sheet.moved(v, from)?;
+    tree.close(&mut v.o, give, rows.S_GIVE, 0)?;
+}
+
+/// `x else y`, both values.
+fn otherwise(r: &mut Room, v: &mut Sheet, k: usize, other: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let x = sheet.fresh(v, 0, 0)?;
+    handled(r, v, k, other, 0, x, deep - 1)?;
+    sheet.leaf(v, rows.VAR, x)?;
+}
+
+/// The value at `k`, which goes to the new variable `x` if there is one; if it fails, what stands at `other` happens, where
+/// the error has the name at `name` or none.
+fn handled(r: &mut Room, v: &mut Sheet, k: usize, other: usize, name: usize, whole: u32, deep: u32) else Trouble
+    requires deep <= DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let from = v.x.used;
+    let error = failable(r, v, k, deep - 1)?;
+    let of = v.lens.copy();
+    v.lens = sheet.no_lens();
+    let mut x = whole;
+    if of.lent && whole != 0 { x = sheet.fresh(v, 0, 0)?; }
+    let node = tree.open(&mut v.o)?;
+    if x != 0 { tree.leaf(&mut v.o, rows.P_VAR, x)?; } else { tree.leaf(&mut v.o, rows.NONE, 0)?; }
+    let choice = tree.open(&mut v.o)?;
+    let what = tree.open(&mut v.o)?;
+    sheet.moved(v, from)?;
+    tree.close(&mut v.o, what, rows.SIDE_BY_SIDE, 0)?;
+    if x != 0 { fine(v, x, error)?; } else { fine_alone(v, error)?; }
+    let arm = tree.open(&mut v.o)?;
+    let i = inside(v, 0);
+    let mut e: u32 = 0;
+    if name != 0 {
+        let n = types.name(&r.d, name);
+        e = sheet.fresh(v, n, error)?;
+        sheet.bring(v, e)?;
+    }
+    wrong(v, e, error)?;
+    let body = tree.open(&mut v.o)?;
+    let row = types.row(&r.d, other);
+    if row == grammar.RULE_BLOCK || row == grammar.RULE_LEAVE || x == 0 { act(r, v, other, 0, 0, deep - 1)?; } else {
+        // One of two places, and nobody says which.
+        if of.lent { fail .open(5); }
+        act(r, v, other, x, 0, deep - 1)?;
+    }
+    tree.close(&mut v.o, body, rows.BLOCK, 0)?;
+    v.base = i.base;
+    sheet.leave(v, i.depth);
+    if i.lates <= v.lates { v.lates = i.lates; }
+    tree.close(&mut v.o, arm, rows.ARM, 0)?;
+    tree.close(&mut v.o, choice, rows.C_MATCH, 0)?;
+    tree.close(&mut v.o, node, rows.S_RUN, 0)?;
+    sheet.older(v, node, v.s.used, v.s.used)?;
+    if !of.lent || whole == 0 { return; }
+    let at = v.x.used;
+    sheet.leaf(v, rows.VAR, x)?;
+    splits(v, at, whole, &of)?;
+}
+
+/// `| .ok x => x`; `| .some x => x` where nothing says an error.
+fn fine(v: &mut Sheet, x: u32, error: u32) else Trouble {
+    let arm = tree.open(&mut v.o)?;
+    right(v, x, error)?;
+    let block_at = tree.open(&mut v.o)?;
+    let give = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.VAR, x)?;
+    tree.close(&mut v.o, give, rows.S_GIVE, 0)?;
+    tree.close(&mut v.o, block_at, rows.BLOCK, 0)?;
+    tree.close(&mut v.o, arm, rows.ARM, 0)?;
+}
+
+/// The same where nobody asks for the value.
+fn fine_alone(v: &mut Sheet, error: u32) else Trouble {
+    let arm = tree.open(&mut v.o)?;
+    let names = tree.open(&mut v.o)?;
+    let p = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.ANY, 0)?;
+    if error != 0 { tree.close(&mut v.o, p, rows.P_OK, 0)?; } else { tree.close(&mut v.o, p, rows.P_CASE, words.N_SOME)?; }
+    tree.close(&mut v.o, names, rows.ALTERNATIVES, 0)?;
+    none(v)?;
+    tree.close(&mut v.o, arm, rows.ARM, 0)?;
+}
+
+/// `| .ok x`
+fn right(v: &mut Sheet, x: u32, error: u32) else Trouble {
+    let names = tree.open(&mut v.o)?;
+    let p = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.P_VAR, x)?;
+    if error != 0 { tree.close(&mut v.o, p, rows.P_OK, 0)?; } else { tree.close(&mut v.o, p, rows.P_CASE, words.N_SOME)?; }
+    tree.close(&mut v.o, names, rows.ALTERNATIVES, 0)?;
+}
+
+/// `| .error e`
+fn wrong(v: &mut Sheet, e: u32, error: u32) else Trouble {
+    let names = tree.open(&mut v.o)?;
+    let p = tree.open(&mut v.o)?;
+    if e != 0 { tree.leaf(&mut v.o, rows.P_VAR, e)?; } else { tree.leaf(&mut v.o, rows.ANY, 0)?; }
+    if error != 0 { tree.close(&mut v.o, p, rows.P_ERROR, 0)?; } else { tree.close(&mut v.o, p, rows.JOINED, 0)?; }
+    tree.close(&mut v.o, names, rows.ALTERNATIVES, 0)?;
+}
+
+/// The expression at `k`, which can fail or gives an `optional`; gives the type of its error, 0 for an `optional`.
+fn failable(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) -> u32 else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let row = types.row(&r.d, k);
+    if row == grammar.RULE_PRIMARY && types.row(&r.d, k + 3) == grammar.SIGN_LEFT { return failable(r, v, k + 6, deep - 1)?; }
+    if row == grammar.RULE_QUANTITY {
+        let fails = quantity(r, v, k, deep - 1)?;
+        if !fails { fail .open(42); }
+        return infer.failing(r, k);
+    }
+    if row == grammar.RULE_UNARY && types.row(&r.d, k + 3) == grammar.SIGN_AND { return failable(r, v, types.last(&r.d, k), deep - 1)?; }
+    if row == grammar.RULE_UNARY && types.row(&r.d, k + 3) == grammar.WORD_LEND { return given_away(r, v, k, deep - 1)?; }
+    if row != grammar.RULE_POSTFIX && row != grammar.A_IDENT { fail .open(60); }
+    let mut now = a_word(v.x.used);
+    if row == grammar.A_IDENT { now = named(r, v, k)?; } else { now = chain(r, v, k, deep - 1)?; }
+    settled(v, &now)?;
+    if now.error == 0 && !types.is_core(&r.d, kinds.shape(&r.d, infer.noted(r, k)), words.N_OPTIONAL) { fail .open(61); }
+    return now.error;
+}
+
+/// `lend x to y for r`: whether the other side takes it says the world.
+fn given_away(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) -> u32 else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let from = v.x.used;
+    let error = infer.failing(r, k);
+    let t = infer.noted(r, k);
+    if error <= types.BROKEN || t <= types.BROKEN { fail .open(60); }
+    value(r, v, types.child_after(&r.d, k, grammar.WORD_LEND), deep - 1)?;
+    let all = sheet.open(v)?;
+    kinds.write(&mut r.d, t, &mut v.x, types.DEEPEST)?;
+    kinds.write(&mut r.d, error, &mut v.x, types.DEEPEST)?;
+    sheet.close(v, all, rows.EXCEPT, 0)?;
+    sheet.around(v, from, rows.DERIVED, words.N_LEND)?;
+    let y = sheet.fresh(v, 0, 0)?;
+    let node = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.P_VAR, y)?;
+    sheet.moved(v, from)?;
+    tree.close(&mut v.o, node, rows.S_BIND, 0)?;
+    sheet.leaf(v, rows.VAR, y)?;
+    return error;
+}
+
+/// What stands at `k` in the block that is being made: statements where `x` is 0, otherwise it gives a value; that may be of
+/// type `t`, or nothing is said.
+fn act(r: &mut Room, v: &mut Sheet, k: usize, x: u32, t: u32, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let row = types.row(&r.d, k);
+    if row == grammar.RULE_BLOCK { block(r, v, k, deep - 1)?; return; }
+    if row == grammar.RULE_LEAVE { leave(r, v, k, deep - 1)?; return; }
+    let from = v.x.used;
+    if x == 0 {
+        if row == grammar.RULE_ACT || row == grammar.RULE_STATEMENT { statement(r, v, k, deep - 1)?; return; }
+        dropped(r, v, k, deep - 1)?;
+        sheet.cut(v, from);
+        return;
+    }
+    tail(r, v, k, deep - 1)?;
+    let mut of = t;
+    if of == 0 { of = infer.noted(r, k); }
+    if types.form(&r.d, of) == types.NEVER { sheet.cut(v, from); return; }
+    wanted(r, v, k, from, of)?;
+    hands(v, from)?;
+}
+
+/// The expression at `k` for what it does. Its value stands in `x` and nobody asks for it.
+fn dropped(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let row = types.row(&r.d, k);
+    if row == grammar.RULE_VALUE_IF || row == grammar.RULE_CHOICE { run_choice(r, v, k, 0, deep - 1)?; return; }
+    if row == grammar.RULE_POSTFIX {
+        let from = v.x.used;
+        let now = chain(r, v, k, deep - 1)?;
+        if now.kind != A_VALUE || !kinds.is_never(&r.d, infer.noted(r, k)) || v.x.used != from + 3 { return; }
+        // It does not come back, so what stands here is a value of any type.
+        sheet.around(v, from, rows.ABSURD, 0)?;
+        let node = tree.open(&mut v.o)?;
+        sheet.moved(v, from)?;
+        tree.close(&mut v.o, node, rows.S_RETURN, 0)?;
+        return;
+    }
+    value(r, v, k, deep - 1)?;
+}
+
+/// A value with what happens if it fails.
+fn tail(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    if types.row(&r.d, k) != grammar.RULE_TAIL { value(r, v, k, deep - 1)?; return; }
+    let after = types.child(&r.d, k, grammar.RULE_END);
+    if after == 0 || types.row(&r.d, after + 3) != grammar.WORD_ELSE { value(r, v, k + 3, deep - 1)?; return; }
+    let x = sheet.fresh(v, 0, 0)?;
+    ended(r, v, k + 3, after, x, deep - 1)?;
+    sheet.leaf(v, rows.VAR, x)?;
+}
+
+/// The value at `k` with the `else …` at `after`.
+fn ended(r: &mut Room, v: &mut Sheet, k: usize, after: usize, x: u32, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || after >= syntax.WORDS { fail .full; }
+    let next = types.row(&r.d, after + 9);
+    if types.row(&r.d, after + 6) == grammar.A_IDENT && next == grammar.RULE_BLOCK { handled(r, v, k, after + 9, after + 6, x, deep - 1)?; return; }
+    if types.row(&r.d, after + 6) == grammar.A_IDENT && next == grammar.SIGN_IS_MORE { handled(r, v, k, after + 12, after + 6, x, deep - 1)?; return; }
+    handled(r, v, k, after + 6, 0, x, deep - 1)?;
+}
+
+/// `if`, `match`: what it gives goes to the new variable `x`, or nothing is given.
+fn run_choice(r: &mut Room, v: &mut Sheet, k: usize, x: u32, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    if x != 0 && kinds.comes_back(&r.d, infer.noted(r, k)) { fail .open(5); }
+    let t = infer.noted(r, k);
+    let first = types.row(&r.d, k + 3);
+    if first == grammar.WORD_MATCH { matched(r, v, k, x, t, deep - 1)?; return; }
+    if first != grammar.WORD_IF { fail .open(13); }
+    // `if`
+    let depth = v.depth;
+    let e = types.end(&r.d, k);
+    let c = k + 6;
+    let mut then = types.next_in(&r.d, c, e);
+    if types.row(&r.d, then) == grammar.SIGN_OPEN { then = types.next_in(&r.d, then, e); }
+    let other = types.behind_node(&r.d, k, grammar.WORD_ELSE);
+    let mut node: usize = 0;
+    if types.row(&r.d, c) == grammar.RULE_CONDITION && types.row(&r.d, c + 3) == grammar.WORD_LET {
+        let subject = types.behind_node(&r.d, c, grammar.SIGN_IS);
+        if types.next_in(&r.d, subject, types.end(&r.d, c)) < types.end(&r.d, c) {
+            both(r, v, c, subject, deep - 1)?;
+            node = opened(v, x)?;
+        } else {
+            let p = seen(r, v, subject, deep - 1)?;
+            let from = v.x.used;
+            sheet.read(v, &p, p.to, 1000)?;
+            node = opened(v, x)?;
+            let inner = tree.open(&mut v.o)?;
+            let what = tree.open(&mut v.o)?;
+            sheet.moved(v, from)?;
+            tree.close(&mut v.o, what, rows.SIDE_BY_SIDE, 0)?;
+            let arm = tree.open(&mut v.o)?;
+            let names = tree.open(&mut v.o)?;
+            pattern(r, v, c + 6, &p, deep - 1)?;
+            tree.close(&mut v.o, names, rows.ALTERNATIVES, 0)?;
+            arm_of(r, v, then, x, t, deep - 1)?;
+            tree.close(&mut v.o, arm, rows.ARM, 0)?;
+            sheet.leave(v, depth);
+            let rest = tree.open(&mut v.o)?;
+            let any = tree.open(&mut v.o)?;
+            tree.leaf(&mut v.o, rows.ANY, 0)?;
+            tree.close(&mut v.o, any, rows.ALTERNATIVES, 0)?;
+            if types.behind_node(&r.d, k, grammar.WORD_ELSE) == 0 { none(v)?; } else { arm_of(r, v, value_at(r, other, e), x, t, deep - 1)?; }
+            tree.close(&mut v.o, rest, rows.ARM, 0)?;
+            tree.close(&mut v.o, inner, rows.C_MATCH, 0)?;
+            tree.close(&mut v.o, node, rows.S_RUN, 0)?;
+            sheet.older(v, node, v.s.used, v.s.used)?;
+            return;
+        }
+    } else {
+        let from = v.x.used;
+        let mut claim = c;
+        if types.row(&r.d, c) == grammar.RULE_CONDITION { claim = c + 3; }
+        let _ = form(r, v, claim, deep - 1)?;
+        node = opened(v, x)?;
+        let inner = tree.open(&mut v.o)?;
+        sheet.moved(v, from)?;
+        two(r, v, node, inner, then, other, e, x, t, deep - 1)?;
+        return;
+    }
+    // The claim is the variable that was made last.
+    let inner = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.VAR, v.lent_claim)?;
+    two(r, v, node, inner, then, other, e, x, t, deep - 1)?;
+    sheet.leave(v, depth);
+}
+
+/// A value stands between braces.
+fn value_at(r: &Room, k: usize, e: usize) -> usize requires e <= syntax.WORDS {
+    if types.row(&r.d, k) == grammar.SIGN_OPEN && k < e { return types.next(&r.d, k, e); }
+    return k;
+}
+
+/// `if` with its two blocks; its claim is there.
+fn two(r: &mut Room, v: &mut Sheet, node: usize, inner: usize, then: usize, other: usize, e: usize, x: u32, t: u32, deep: u32) else Trouble
+    requires deep <= DEEPEST && e <= syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    arm_of(r, v, then, x, t, deep - 1)?;
+    if other == 0 { none(v)?; } else { arm_of(r, v, value_at(r, other, e), x, t, deep - 1)?; }
+    tree.close(&mut v.o, inner, rows.C_IF, 0)?;
+    tree.close(&mut v.o, node, rows.S_RUN, 0)?;
+    sheet.older(v, node, v.s.used, v.s.used)?;
+}
+
+/// `S_RUN` with its pattern.
+fn opened(v: &mut Sheet, x: u32) -> usize else Trouble {
+    let node = tree.open(&mut v.o)?;
+    if x != 0 { tree.leaf(&mut v.o, rows.P_VAR, x)?; } else { tree.leaf(&mut v.o, rows.NONE, 0)?; }
+    return node;
+}
+
+/// The block for what stands at `k`: a block, an `if` behind `else`, a value.
+fn arm_of(r: &mut Room, v: &mut Sheet, k: usize, x: u32, t: u32, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let i = begin(v)?;
+    let row = types.row(&r.d, k);
+    if row == grammar.RULE_IF_STMT { statement(r, v, k, deep - 1)?; } else { act(r, v, k, x, t, deep - 1)?; }
+    finish(v, &i)?;
+}
+
+/// `let .some(x) = e && c`: the truth value and the names of the case become variables.
+fn both(r: &mut Room, v: &mut Sheet, c: usize, subject: usize, deep: u32) else Trouble requires deep <= DEEPEST && c < syntax.WORDS decreases deep {
+    if deep == 0 { fail .full; }
+    let p = seen(r, v, subject, deep - 1)?;
+    let from = v.x.used;
+    sheet.read(v, &p, p.to, 1000)?;
+    let ok = sheet.fresh(v, 0, 0)?;
+    let node = tree.open(&mut v.o)?;
+    let at = v.o.used;
+    let depth = v.depth;
+    // The names of the pattern are known when it is made, so it is made once in front, for its names alone.
+    let first = v.variables;
+    pattern(r, v, c + 6, &p, deep - 1)?;
+    let last = v.variables;
+    if at <= v.o.used { v.o.used = at; }
+    let names = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.P_VAR, ok)?;
+    for n in first ..< last { tree.leaf(&mut v.o, rows.P_VAR, n as u32)?; }
+    tree.close(&mut v.o, names, rows.P_TUPLE, 0)?;
+    let inner = tree.open(&mut v.o)?;
+    let what = tree.open(&mut v.o)?;
+    sheet.moved(v, from)?;
+    tree.close(&mut v.o, what, rows.SIDE_BY_SIDE, 0)?;
+    let arm = tree.open(&mut v.o)?;
+    let row_at = tree.open(&mut v.o)?;
+    sheet.leave(v, depth);
+    v.variables = first;
+    pattern(r, v, c + 6, &p, deep - 1)?;
+    tree.close(&mut v.o, row_at, rows.ALTERNATIVES, 0)?;
+    let i = begin(v)?;
+    let e = types.end(&r.d, c);
+    let mut k = types.next_in(&r.d, subject, e);
+    let mut some = false;
+    while k < e
+        decreases e - k
+    {
+        if types.row(&r.d, k) != grammar.SIGN_AND_AND {
+            let _ = form(r, v, k, deep - 1)?;
+            if some { sheet.around(v, from, rows.AND, 0)?; }
+            some = true;
+        }
+        k = types.next(&r.d, k, e);
+    }
+    sheet.around(v, from, rows.DECIDED, 0)?;
+    for n in first ..< last { sheet.leaf(v, rows.VAR, n as u32)?; }
+    sheet.around(v, from, rows.TUPLE, 0)?;
+    hands(v, from)?;
+    let kept = v.depth;
+    finish(v, &i)?;
+    tree.close(&mut v.o, arm, rows.ARM, 0)?;
+    let rest = tree.open(&mut v.o)?;
+    let any = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.ANY, 0)?;
+    tree.close(&mut v.o, any, rows.ALTERNATIVES, 0)?;
+    let j = begin(v)?;
+    sheet.leaf(v, rows.FALSE, 0)?;
+    for n in first ..< last {
+        let one = v.x.used;
+        let t = sheet.type_of(v, n as u32);
+        kinds.write(&mut r.d, t, &mut v.x, types.DEEPEST)?;
+        sheet.around(v, one, rows.DEFAULT, 0)?;
+    }
+    sheet.around(v, from, rows.TUPLE, 0)?;
+    hands(v, from)?;
+    finish(v, &j)?;
+    tree.close(&mut v.o, rest, rows.ARM, 0)?;
+    tree.close(&mut v.o, inner, rows.C_MATCH, 0)?;
+    tree.close(&mut v.o, node, rows.S_RUN, 0)?;
+    sheet.older(v, node, v.s.used, v.s.used)?;
+    v.lent_claim = ok;
+}
+
+/// The place of what is looked at: the one that the program names, or a new variable with the value.
+fn seen(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) -> Place else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let t = infer.noted(r, k);
+    if kinds.comes_back(&r.d, t) {
+        let p = place(r, v, k, deep - 1)?;
+        return fixed(v, &p)?;
+    }
+    let from = v.x.used;
+    value(r, v, k, deep - 1)?;
+    if tree.at(&v.x, from) == rows.VAR {
+        let x = tree.second(&v.x, from);
+        v.x.used = from;
+        return Place(root: x, from: v.steps, to: v.steps);
+    }
+    exactly(r, v, from, t)?;
+    let x = sheet.named(v, from, t)?;
+    return Place(root: x, from: v.steps, to: v.steps);
+}
+
+/// The pattern at `at` for what stands at the place `p`, as a node of the statements.
+fn pattern(r: &mut Room, v: &mut Sheet, at: usize, p: &Place, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    let k = infer.bare(r, at);
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let row = types.row(&r.d, k);
+    if row == grammar.SIGN_ANY { tree.leaf(&mut v.o, rows.ANY, 0)?; return; }
+    if row != grammar.RULE_ONE_CASE { fail .open(71); }
+    let t = infer.noted(r, k);
+    let q = kinds.shape(&r.d, t);
+    let c = types.name(&r.d, k + 6);
+    let l = types.case_values(&mut r.d, q, c)?;
+    let writes = kinds.comes_back(&r.d, t);
+    let many = l.len / 2;
+    if many > MANY { fail .open(34); }
+    let mut at_part: [MANY]usize = [0; MANY];
+    let e = types.end(&r.d, k);
+    let mut now = k + 9;
+    let mut n: usize = 0;
+    while now < e
+        decreases e - now
+    {
+        if types.row(&r.d, now) == grammar.RULE_PART {
+            let mut value_node = now + 3;
+            let mut by = types.name(&r.d, value_node);
+            if types.row(&r.d, now + 6) == grammar.SIGN_COLON { value_node = now + 9; }
+            else if types.row(&r.d, value_node) == grammar.WORD_MUT { by = types.name(&r.d, now + 6); }
+            else if types.row(&r.d, value_node) == grammar.RULE_BINDING {
+                // `(binding next)`: the name behind the binding is the field it binds.
+                if types.row(&r.d, value_node + 3) == grammar.WORD_MUT { by = types.name(&r.d, value_node + 6); } else { by = types.name(&r.d, value_node + 3); }
+            }
+            let mut to = n;
+            for i in 0 ..< many { if 2 * i < types.MOST && l.at[2 * i] == by && by != 0 { to = i; } }
+            // `_` stands for every field that no part names; it does not take one away from its name.
+            let mut leaf = value_node;
+            if types.row(&r.d, leaf) == grammar.RULE_BINDING { leaf = leaf + 3; if types.row(&r.d, leaf) == grammar.WORD_MUT { leaf = leaf + 3; } }
+            if to < MANY && types.row(&r.d, leaf) != grammar.SIGN_ANY { at_part[to] = value_node; }
+            n = n +% 1;
+        }
+        now = types.next(&r.d, now, e);
+    }
+    let node = tree.open(&mut v.o)?;
+    let first = v.variables;
+    for i in 0 ..< many {
+        if i >= MANY || 2 * i + 1 >= types.MOST { break; }
+        part(r, v, at_part[i], l.at[2 * i + 1], p, writes, deep - 1)?;
+    }
+    tree.close(&mut v.o, node, rows.P_CASE, c)?;
+    if !writes || many == 0 { return; }
+    // Who writes one of them writes the place: it is the case again with all of them.
+    if v.variables != first + many { fail .open(52); }
+    let from = v.x.used;
+    for n_of in first ..< v.variables { sheet.leaf(v, rows.VAR, n_of as u32)?; }
+    case(r, v, from, c, q)?;
+    let back = sheet.stored(v, from)?;
+    for n_of in first ..< v.variables { sheet.borrows(v, n_of as u32, p, back); }
+}
+
+/// One value of a case: a name, `_`, a case of its own.
+fn part(r: &mut Room, v: &mut Sheet, k: usize, t: u32, p: &Place, writes: bool, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let mut at = k;
+    let mut row = types.row(&r.d, at);
+    if row == grammar.RULE_NAMED && at < syntax.WORDS { at = types.last(&r.d, at); row = types.row(&r.d, at); }
+    if row == grammar.RULE_BINDING && at < syntax.WORDS { at += 3; row = types.row(&r.d, at); }
+    if row == grammar.WORD_MUT && at < syntax.WORDS { at += 3; row = types.row(&r.d, at); }
+    if at == 0 || row == grammar.SIGN_ANY {
+        if !writes { tree.leaf(&mut v.o, rows.ANY, 0)?; return; }
+        let x = sheet.fresh(v, 0, t)?;
+        tree.leaf(&mut v.o, rows.P_VAR, x)?;
+        return;
+    }
+    if row == grammar.RULE_ONE_CASE {
+        if writes { fail .open(52); }
+        pattern(r, v, at, p, deep - 1)?;
+        return;
+    }
+    if !writes && row == grammar.A_INT {
+        let n = kinds.number(&r.d, kinds.shape(&r.d, t));
+        let x = ops.amount(r, types.token(&r.d, at), n.bits)?;
+        tree.leaf(&mut v.o, rows.CODE, x)?;
+        return;
+    }
+    if !writes && row == grammar.WORD_TRUE { tree.leaf(&mut v.o, rows.TRUE, 0)?; return; }
+    if !writes && row == grammar.WORD_FALSE { tree.leaf(&mut v.o, rows.FALSE, 0)?; return; }
+    if row != grammar.A_IDENT || infer.led(r, at) < program.ITEMS { fail .open(72); }
+    let name = types.name(&r.d, at);
+    // The second of two rows for one block names what the first one does.
+    let old = sheet.find(v, name);
+    if old != 0 && v.rows_from != 0 && old as usize >= v.rows_from { tree.leaf(&mut v.o, rows.P_VAR, old)?; return; }
+    let x = sheet.fresh(v, name, t)?;
+    sheet.bring(v, x)?;
+    tree.leaf(&mut v.o, rows.P_VAR, x)?;
+}
+
+/// `match e, f { … }`
+fn matched(r: &mut Room, v: &mut Sheet, k: usize, x: u32, t: u32, deep: u32) else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let e = types.end(&r.d, k);
+    let mut places: [8]Place = [sheet.no_place(); 8];
+    let mut many: usize = 0;
+    let mut at = k + 6;
+    while at < e && types.row(&r.d, at) != grammar.SIGN_OPEN
+        decreases e - at
+    {
+        if types.row(&r.d, at) != grammar.SIGN_COMMA {
+            if many >= 8 { fail .open(34); }
+            places[many] = seen(r, v, at, deep - 1)?;
+            many += 1;
+        }
+        at = types.next(&r.d, at, e);
+    }
+    let from = v.x.used;
+    let node = opened(v, x)?;
+    let inner = tree.open(&mut v.o)?;
+    let numbers = has_bounds(r, at, e);
+    if !numbers {
+        for n in 0 ..< many { if n < 8 { sheet.read(v, &places[n], places[n].to, 1000)?; } }
+        let what = tree.open(&mut v.o)?;
+        sheet.moved(v, from)?;
+        tree.close(&mut v.o, what, rows.SIDE_BY_SIDE, 0)?;
+    }
+    let outer = v.rows_from;
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row != grammar.RULE_ROW && row != grammar.RULE_ONE_CASE && row != grammar.SIGN_ANY && !is_part(row) {
+            at = types.next(&r.d, at, e);
+            continue;
+        }
+        // The rows up to `=>`, then what happens.
+        let depth = v.depth;
+        let arm = tree.open(&mut v.o)?;
+        let names = tree.open(&mut v.o)?;
+        v.rows_from = v.variables;
+        let mut any = false;
+        let mut first = true;
+        let mut act_at = at;
+        while act_at < e && types.row(&r.d, act_at) != grammar.SIGN_IS_MORE
+            decreases e - act_at
+        {
+            if types.row(&r.d, act_at) != grammar.SIGN_BAR {
+                if numbers {
+                    let always = claimed(r, v, act_at, &places[0], deep - 1)?;
+                    if always { any = true; }
+                    if !first { sheet.around(v, from, rows.OR, 0)?; }
+                    first = false;
+                } else {
+                    rowed(r, v, act_at, &places, many, deep - 1)?;
+                }
+            }
+            act_at = types.next(&r.d, act_at, e);
+        }
+        act_at = types.next_in(&r.d, act_at, e);
+        let after = types.next_in(&r.d, act_at, e);
+        if numbers {
+            // The last one, or the one for everything else, needs no claim.
+            let is_last = types.row(&r.d, after) == grammar.SIGN_CLOSE || after >= e;
+            if names <= v.o.used { v.o.used = names; }
+            if any || is_last { v.x.used = from; tree.leaf(&mut v.o, rows.NONE, 0)?; } else { sheet.moved(v, from)?; }
+            if any && !is_last { fail .open(53); }
+        } else {
+            tree.close(&mut v.o, names, rows.ALTERNATIVES, 0)?;
+        }
+        v.rows_from = 0;
+        arm_of(r, v, act_at, x, t, deep - 1)?;
+        tree.close(&mut v.o, arm, rows.ARM, 0)?;
+        sheet.leave(v, depth);
+        at = after;
+    }
+    v.rows_from = outer;
+    if numbers { tree.close(&mut v.o, inner, rows.C_CHOOSE, 0)?; } else { tree.close(&mut v.o, inner, rows.C_MATCH, 0)?; }
+    tree.close(&mut v.o, node, rows.S_RUN, 0)?;
+    sheet.older(v, node, v.s.used, v.s.used)?;
+}
+
+/// Some row of the `match` is a number, a constant or a range.
+fn has_bounds(r: &Room, from: usize, e: usize) -> bool requires e <= syntax.WORDS {
+    let mut at = from;
+    let mut before: u32 = 0;
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if before != grammar.SIGN_IS_MORE {
+            let mut one = at;
+            if row == grammar.RULE_ROW { one = at + 3; }
+            one = infer.bare(r, one);
+            let what = types.row(&r.d, one);
+            if what == grammar.RULE_PATTERN || what == grammar.RULE_NUMBER || what == grammar.A_IDENT || what == grammar.A_INT
+                || what == grammar.A_CHAR || what == grammar.A_FLOAT || what == grammar.A_STRING || what == grammar.WORD_TRUE
+                || what == grammar.WORD_FALSE || what == grammar.RULE_PATH { return true; }
+        }
+        before = row;
+        at = types.next(&r.d, at, e);
+    }
+    return false;
+}
+
+/// One row: a pattern for each value.
+fn rowed(r: &mut Room, v: &mut Sheet, k: usize, places: &[8]Place, many: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    if types.row(&r.d, k) != grammar.RULE_ROW {
+        if many != 1 { fail .open(54); }
+        pattern(r, v, k, &places[0], deep - 1)?;
+        return;
+    }
+    let node = tree.open(&mut v.o)?;
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    let mut n: usize = 0;
+    while at < e
+        decreases e - at
+    {
+        if types.row(&r.d, at) != grammar.SIGN_COMMA {
+            if n >= 8 { fail .open(34); }
+            pattern(r, v, at, &places[n], deep - 1)?;
+            n += 1;
+        }
+        at = types.next(&r.d, at, e);
+    }
+    if n != many { fail .open(54); }
+    tree.close(&mut v.o, node, rows.SIDE_BY_SIDE, 0)?;
+}
+
+/// The claim that the value at `p` is one of the pattern at `k`; gives whether it always is.
+fn claimed(r: &mut Room, v: &mut Sheet, k: usize, p: &Place, deep: u32) -> bool else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let mut at = k;
+    if types.row(&r.d, at) == grammar.RULE_ROW { at += 3; if types.next_in(&r.d, at, types.end(&r.d, k)) < types.end(&r.d, k) { fail .open(73); } }
+    at = infer.bare(r, at);
+    if at >= syntax.WORDS { fail .full; }
+    let row = types.row(&r.d, at);
+    let from = v.x.used;
+    if row == grammar.SIGN_ANY { sheet.leaf(v, rows.TRUE, 0)?; return true; }
+    if row == grammar.RULE_ONE_CASE { fail .open(74); }
+    let t = infer.noted(r, at);
+    sheet.read(v, p, p.to, 1000)?;
+    if row != grammar.RULE_PATTERN {
+        bound(r, v, at, t)?;
+        ops.compare(r, v, from, grammar.SIGN_IS_IS, t)?;
+        return false;
+    }
+    let b = types.last(&r.d, at);
+    bound(r, v, at + 3, t)?;
+    ops.compare(r, v, from, grammar.SIGN_MORE_IS, t)?;
+    let second = v.x.used;
+    sheet.read(v, p, p.to, 1000)?;
+    bound(r, v, b, t)?;
+    if types.row(&r.d, types.child_before(&r.d, at, b)) == grammar.SIGN_DOT_DOT_IS { ops.compare(r, v, second, grammar.SIGN_LESS_IS, t)?; }
+    else { ops.compare(r, v, second, grammar.SIGN_LESS, t)?; }
+    sheet.around(v, from, rows.AND, 0)?;
+    return false;
+}
+
+/// A number or the name of a constant in a pattern for a value of type `t`.
+fn bound(r: &mut Room, v: &mut Sheet, k: usize, t: u32) else Trouble {
+    let row = types.row(&r.d, k);
+    if row == grammar.RULE_NUMBER && k < syntax.WORDS {
+        let from = v.x.used;
+        ops.literal(r, v, types.token(&r.d, types.last(&r.d, k)), t)?;
+        if types.row(&r.d, k + 3) == grammar.SIGN_MINUS { sheet.around(v, from, rows.NEGATED, 0)?; }
+        return;
+    }
+    if row == grammar.A_INT || row == grammar.A_FLOAT { ops.literal(r, v, types.token(&r.d, k), t)?; return; }
+    if row == grammar.A_CHAR || row == grammar.A_STRING { ops.letters(r, v, types.token(&r.d, k), one: row == grammar.A_CHAR)?; return; }
+    if row == grammar.WORD_TRUE { sheet.leaf(v, rows.TRUE, 0)?; return; }
+    if row == grammar.WORD_FALSE { sheet.leaf(v, rows.FALSE, 0)?; return; }
+    if row != grammar.A_IDENT && row != grammar.RULE_PATH { fail .open(75); }
+    let mut leaf = k;
+    if row == grammar.RULE_PATH && k < syntax.WORDS { leaf = types.last(&r.d, k); }
+    let mut i = infer.led(r, leaf);
+    if i >= program.ITEMS {
+        let owner = program.head(r.d.p, r.file, k) as usize;
+        if owner >= program.NAMES && owner - program.NAMES < program.ITEMS { i = owner - program.NAMES; }
+    }
+    if types.item_row(&r.d, i) != grammar.RULE_CONST_ITEM { fail .open(76); }
+    sheet.leaf(v, rows.ITEM, i as u32)?;
+}
+
+/// The statements of the block at `k`, in the block that is being made.
+pub fn block(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let depth = v.depth;
+    let late = v.lates;
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    let mut gone = false;
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row != grammar.SIGN_OPEN && row != grammar.SIGN_CLOSE {
+            statement(r, v, at, deep - 1)?;
+            gone = row == grammar.RULE_LEAVE;
+        }
+        at = types.next(&r.d, at, e);
+    }
+    if !gone { later(r, v, late, error: false, deep: deep - 1)?; }
+    if late <= v.lates { v.lates = late; }
+    sheet.leave(v, depth);
+}
+
+fn statement(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let from = v.x.used;
+    v.wanting = k;
+    let row = types.row(&r.d, k);
+    if row == grammar.RULE_LET_STMT { let_stmt(r, v, k, deep - 1)?; }
+    else if row == grammar.RULE_IF_STMT || row == grammar.RULE_MATCH_STMT { run_choice(r, v, k, 0, deep - 1)?; }
+    else if row == grammar.RULE_BLOCK { block(r, v, k, deep - 1)?; }
+    else if row == grammar.RULE_LEAVE { leave(r, v, k, deep - 1)?; }
+    else if row == grammar.RULE_LOOP_STMT { loop_stmt(r, v, k, deep - 1)?; }
+    else if row == grammar.RULE_WITH_STMT { with_stmt(r, v, k, deep - 1)?; }
+    else if row == grammar.RULE_WHEN_STMT { fail .open(48); }
+    else if row != grammar.RULE_STATEMENT && row != grammar.RULE_ACT { dropped(r, v, k, deep - 1)?; }
+    else { plain(r, v, k, deep - 1)?; }
+    sheet.cut(v, from);
+}
+
+fn plain(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble requires deep <= DEEPEST && k < syntax.WORDS decreases deep {
+    if deep == 0 { fail .full; }
+    let first = types.row(&r.d, k + 3);
+    let e = types.end(&r.d, k);
+    if first == grammar.WORD_ASSERT { return; }
+    if first == grammar.RULE_ATTRIBUTE { fail .open(48); }
+    if first == grammar.WORD_BOUNDED { fail .open(55); }
+    if first == grammar.WORD_DEFER {
+        let mut at = k + 6;
+        let only = types.row(&r.d, at) == grammar.WORD_ELSE;
+        if only { at += 3; }
+        let n = v.lates;
+        if n >= 64 { fail .full; }
+        v.late[n] = at as u32;
+        v.late_error[n] = only;
+        v.late_with[n] = 0;
+        v.lates = n + 1;
+        return;
+    }
+    if first == grammar.WORD_CHECK {
+        let from = v.x.used;
+        let _ = form(r, v, k + 6, deep - 1)?;
+        let node = opened(v, 0)?;
+        let inner = tree.open(&mut v.o)?;
+        sheet.moved(v, from)?;
+        none(v)?;
+        arm_of(r, v, types.behind_node(&r.d, k, grammar.WORD_ELSE), 0, 0, deep - 1)?;
+        tree.close(&mut v.o, inner, rows.C_IF, 0)?;
+        tree.close(&mut v.o, node, rows.S_RUN, 0)?;
+        return;
+    }
+    let behind = types.next_in(&r.d, k + 3, e);
+    let sign = types.row(&r.d, behind);
+    if sign == grammar.RULE_END && types.row(&r.d, behind + 3) == grammar.WORD_ELSE { ended(r, v, k + 3, behind, 0, deep - 1)?; return; }
+    if sign == grammar.RULE_END || sign == grammar.SIGN_END || behind >= e { dropped(r, v, k + 3, deep - 1)?; return; }
+    // `place = value;`, `place += value;`
+    let what = types.next_in(&r.d, behind, e);
+    if what >= syntax.WORDS { fail .full; }
+    let t = infer.noted(r, k + 3);
+    if kinds.comes_back(&r.d, t) && (kinds.comes_back(&r.d, infer.noted(r, what))) {
+        let x = sheet.find(v, types.name(&r.d, k + 3));
+        if types.row(&r.d, k + 3) != grammar.A_IDENT || x == 0 { fail .open(44); }
+        let q = held(r, v, what, deep - 1)?;
+        let from = v.x.used;
+        sheet.read(v, &q, q.to, 1000)?;
+        let y = sheet.named(v, from, t)?;
+        kinds.write(&mut r.d, t, &mut v.x, types.DEEPEST)?;
+        sheet.goes_on(v, x, &q, y, from)?;
+        return;
+    }
+    let step_from = v.s.used;
+    let p = place(r, v, k + 3, deep - 1)?;
+    let step_to = v.s.used;
+    let new = v.x.used;
+    let op = ops.meant(sign);
+    if op != 0 { sheet.read(v, &p, p.to, 1000)?; }
+    let before = v.o.used;
+    tail(r, v, what, deep - 1)?;
+    if v.o.used != before { sheet.older(v, before, step_from, step_to)?; }
+    if op != 0 { let _ = ops.apply(r, v, new, op, t)?; }
+    if p.from == p.to { wanted(r, v, what, new, t)?; } else { spread(r, v, what, new, t)?; }
+    sheet.assign(v, &p, new, 100)?;
+}
+
+fn let_stmt(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble requires deep <= DEEPEST && k < syntax.WORDS decreases deep {
+    if deep == 0 { fail .full; }
+    let what = k + 6;
+    let from = types.behind_node(&r.d, k, grammar.SIGN_IS);
+    if types.row(&r.d, what) == grammar.RULE_ONE_CASE { let_case(r, v, k, from, deep - 1)?; return; }
+    let mut name = what;
+    if types.row(&r.d, name) == grammar.RULE_BINDING {
+        name += 3;
+        if types.row(&r.d, name) == grammar.WORD_MUT { name += 3; }
+    }
+    let new = v.x.used;
+    let t = infer.noted(r, name);
+    if types.row(&r.d, name) == grammar.SIGN_ANY {
+        if from == 0 || from >= syntax.WORDS { return; }
+        let after = types.child(&r.d, from, grammar.RULE_END);
+        let ends = types.row(&r.d, from) == grammar.RULE_TAIL && after != 0 && types.row(&r.d, after + 3) == grammar.WORD_ELSE;
+        if ends { ended(r, v, from + 3, after, 0, deep - 1)?; } else { tail(r, v, from, deep - 1)?; }
+        return;
+    }
+    if types.row(&r.d, name) == grammar.SIGN_LEFT { apart(r, v, what, from, deep - 1)?; return; }
+    if types.row(&r.d, name) != grammar.A_IDENT { fail .open(43); }
+    let n = types.name(&r.d, name);
+    if from == 0 {
+        // It gets its value later; nobody reads it before.
+        let x = sheet.fresh(v, n, t)?;
+        blank(r, v, t, types.DEEPEST)?;
+        said(v, x, new)?;
+        return;
+    }
+    if kinds.comes_back(&r.d, t) {
+        let p = held(r, v, from, deep - 1)?;
+        let x = sheet.fresh(v, n, t)?;
+        sheet.read(v, &p, p.to, 1000)?;
+        said(v, x, new)?;
+        if types.row(&r.d, what) == grammar.RULE_BINDING && types.row(&r.d, what + 3) == grammar.WORD_MUT {
+            kinds.write(&mut r.d, t, &mut v.x, types.DEEPEST)?;
+            if sheet.wanders(v, x, &p, new)? { return; }
+        }
+        sheet.borrows(v, x, &p, 0);
+        return;
+    }
+    tail(r, v, from, deep - 1)?;
+    // The value stands in a variable without a name that was made just now: that one gets the name.
+    if types.row(&r.d, from) != grammar.A_IDENT && tree.at(&v.x, new) == rows.VAR {
+        let x = tree.second(&v.x, new);
+        if x as usize + 1 == v.variables && adopts(v, x) {
+            sheet.names(v, x, n, t);
+            sheet.bring(v, x)?;
+            v.x.used = new;
+            return;
+        }
+    }
+    wanted(r, v, k: from, from: new, t)?;
+    let x = sheet.fresh(v, n, t)?;
+    said(v, x, new)?;
+}
+
+/// The variable has no name and borrows nothing.
+fn adopts(v: &Sheet, x: u32) -> bool { return (x as usize) < sheet.VARIABLES && v.name[x] == 0 && v.root[x] == 0; }
+
+/// `let x := ` what stands in `x` from `new` on; the name is in scope from here on.
+fn said(v: &mut Sheet, x: u32, new: usize) else Trouble {
+    let node = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.P_VAR, x)?;
+    sheet.moved(v, new)?;
+    tree.close(&mut v.o, node, rows.S_LET, 0)?;
+    sheet.bring(v, x)?;
+}
+
+/// `let (a, b: c) = f();`
+fn apart(r: &mut Room, v: &mut Sheet, k: usize, from: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let t = infer.noted(r, k);
+    if types.form(&r.d, t) != types.TUPLE { fail .open(43); }
+    let new = v.x.used;
+    let borrows = kinds.is_lent(&r.d, t);
+    let mut p = sheet.no_place();
+    if borrows { p = held(r, v, from, deep - 1)?; } else { tail(r, v, from, deep - 1)?; }
+    let many = types.count(&r.d, t) as usize / 2;
+    if many > MANY { fail .open(34); }
+    let mut leaf_at: [MANY]usize = [0; MANY];
+    let e = types.end(&r.d, k);
+    let mut at = k + 6;
+    let mut n: usize = 0;
+    while at < e
+        decreases e - at
+    {
+        let one = types.row(&r.d, at);
+        if one == grammar.RULE_BINDING || one == grammar.RULE_NAMED || one == grammar.A_IDENT || one == grammar.SIGN_ANY {
+            let mut leaf = at;
+            let mut by = types.name(&r.d, leaf);
+            if one == grammar.RULE_NAMED { by = types.name(&r.d, at + 3); leaf = types.last(&r.d, at); }
+            if types.row(&r.d, leaf) == grammar.RULE_BINDING && leaf < syntax.WORDS { leaf += 3; }
+            if types.row(&r.d, leaf) == grammar.WORD_MUT && leaf < syntax.WORDS { leaf += 3; }
+            if by == 0 { by = types.name(&r.d, leaf); }
+            let mut to = n;
+            for i in 0 ..< many { if types.part(&r.d, t, 2 *% i as u32) == by && by != 0 { to = i; } }
+            if to < MANY { leaf_at[to] = leaf; }
+            n = n +% 1;
+        }
+        at = types.next(&r.d, at, e);
+    }
+    if borrows {
+        for i in 0 ..< many {
+            if i >= MANY { break; }
+            let row = types.row(&r.d, leaf_at[i]);
+            if leaf_at[i] == 0 || row == grammar.SIGN_ANY { continue; }
+            if row != grammar.A_IDENT { fail .open(43); }
+            let of = types.part(&r.d, t, 2 *% i as u32 +% 1);
+            let q = step_of(v, &p, i, many)?;
+            let x = sheet.fresh(v, types.name(&r.d, leaf_at[i]), of)?;
+            let one = v.x.used;
+            sheet.read(v, &q, q.to, 1000)?;
+            said(v, x, one)?;
+            if kinds.comes_back(&r.d, of) { sheet.borrows(v, x, &q, 0); }
+        }
+        return;
+    }
+    let node = tree.open(&mut v.o)?;
+    let names = tree.open(&mut v.o)?;
+    for i in 0 ..< many {
+        if i >= MANY { break; }
+        let row = types.row(&r.d, leaf_at[i]);
+        if leaf_at[i] == 0 || row == grammar.SIGN_ANY { tree.leaf(&mut v.o, rows.ANY, 0)?; continue; }
+        if row != grammar.A_IDENT { fail .open(43); }
+        let of = types.part(&r.d, t, 2 *% i as u32 +% 1);
+        let x = sheet.fresh(v, types.name(&r.d, leaf_at[i]), of)?;
+        sheet.bring(v, x)?;
+        tree.leaf(&mut v.o, rows.P_VAR, x)?;
+    }
+    tree.close(&mut v.o, names, rows.P_TUPLE, 0)?;
+    sheet.moved(v, new)?;
+    tree.close(&mut v.o, node, rows.S_LET, 0)?;
+}
+
+/// The type of what the pattern at `k` is for has other cases too.
+fn one_of_many(r: &Room, k: usize) -> bool {
+    if types.row(&r.d, k) != grammar.RULE_ONE_CASE { return false; }
+    let i = types.item(&r.d, kinds.shape(&r.d, infer.noted(r, k)));
+    if i >= program.ITEMS { return false; }
+    let node = types.item_node(&r.d, i);
+    let e = types.end(&r.d, node);
+    let mut cases: u32 = 0;
+    let mut at = node + 3;
+    while at < e
+        decreases e - at
+    {
+        if types.row(&r.d, at) == grammar.RULE_CASE { cases = cases +% 1; }
+        at = types.next(&r.d, at, e);
+    }
+    return cases > 1;
+}
+
+/// The block at `k` says that nothing comes there: it ends with `assert false;`.
+fn is_never(r: &Room, k: usize) -> bool {
+    if k == 0 || k >= syntax.WORDS || types.row(&r.d, k) != grammar.RULE_BLOCK { return false; }
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    let mut last = false;
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row == grammar.RULE_STATEMENT && at + 6 < syntax.WORDS {
+            last = types.row(&r.d, at + 3) == grammar.WORD_ASSERT && types.row(&r.d, at + 6) == grammar.WORD_FALSE;
+        } else if row >= grammar.TERMS as u32 {
+            last = false;
+        }
+        at = types.next(&r.d, at, e);
+    }
+    return last;
+}
+
+/// `let .some(x) = e else { … }`
+fn let_case(r: &mut Room, v: &mut Sheet, k: usize, subject: usize, deep: u32) else Trouble requires deep <= DEEPEST && k < syntax.WORDS decreases deep {
+    if deep == 0 { fail .full; }
+    let other = types.behind_node(&r.d, k, grammar.WORD_ELSE);
+    let p = seen(r, v, subject, deep - 1)?;
+    let from = v.x.used;
+    sheet.read(v, &p, p.to, 1000)?;
+    let node = tree.open(&mut v.o)?;
+    // The names stand in front of the pattern that makes them.
+    let at = v.o.used;
+    let first = v.variables;
+    let depth = v.depth;
+    pattern(r, v, k + 6, &p, deep - 1)?;
+    let last = v.variables;
+    if at <= v.o.used { v.o.used = at; }
+    let names = tree.open(&mut v.o)?;
+    for n in first ..< last { tree.leaf(&mut v.o, rows.P_VAR, n as u32)?; }
+    if first == last { tree.leaf(&mut v.o, rows.ANY, 0)?; }
+    tree.close(&mut v.o, names, rows.P_TUPLE, 0)?;
+    let inner = tree.open(&mut v.o)?;
+    let what = tree.open(&mut v.o)?;
+    sheet.moved(v, from)?;
+    tree.close(&mut v.o, what, rows.SIDE_BY_SIDE, 0)?;
+    let arm = tree.open(&mut v.o)?;
+    let row_at = tree.open(&mut v.o)?;
+    sheet.leave(v, depth);
+    if first <= v.variables { v.variables = first; }
+    pattern(r, v, k + 6, &p, deep - 1)?;
+    tree.close(&mut v.o, row_at, rows.ALTERNATIVES, 0)?;
+    let i = begin(v)?;
+    for n in first ..< last { sheet.leaf(v, rows.VAR, n as u32)?; }
+    if first == last { sheet.leaf(v, rows.UNIT, 0)?; }
+    sheet.around(v, from, rows.TUPLE, 0)?;
+    hands(v, from)?;
+    finish(v, &i)?;
+    tree.close(&mut v.o, arm, rows.ARM, 0)?;
+    let never = is_never(r, other);
+    if other != 0 && !never {
+        let rest = tree.open(&mut v.o)?;
+        let any = tree.open(&mut v.o)?;
+        tree.leaf(&mut v.o, rows.ANY, 0)?;
+        tree.close(&mut v.o, any, rows.ALTERNATIVES, 0)?;
+        // The names of the pattern stay: no name in there can be one of them, and they are what follows needs.
+        arm_of(r, v, other, 0, 0, deep - 1)?;
+        tree.close(&mut v.o, rest, rows.ARM, 0)?;
+    } else if never || one_of_many(r, k + 6) {
+        // The checker knows that it is this case; Lean asks for the others.
+        let rest = tree.open(&mut v.o)?;
+        let any = tree.open(&mut v.o)?;
+        tree.leaf(&mut v.o, rows.ANY, 0)?;
+        tree.close(&mut v.o, any, rows.ALTERNATIVES, 0)?;
+        let j = begin(v)?;
+        for n in first ..< last {
+            let one = v.x.used;
+            let t = sheet.type_of(v, n as u32);
+            kinds.write(&mut r.d, t, &mut v.x, types.DEEPEST)?;
+            sheet.around(v, one, rows.DEFAULT, 0)?;
+        }
+        if first == last { sheet.leaf(v, rows.UNIT, 0)?; }
+        sheet.around(v, from, rows.TUPLE, 0)?;
+        hands(v, from)?;
+        finish(v, &j)?;
+        tree.close(&mut v.o, rest, rows.ARM, 0)?;
+    }
+    tree.close(&mut v.o, inner, rows.C_MATCH, 0)?;
+    tree.close(&mut v.o, node, rows.S_RUN, 0)?;
+}
+
+/// `return`, `fail`, `break`, `continue`
+fn leave(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let from = v.x.used;
+    let first = types.row(&r.d, k + 3);
+    if first == grammar.WORD_FAIL {
+        value(r, v, k + 6, deep - 1)?;
+        leaving(r, v, from, error: true, deep: deep - 1)?;
+        return;
+    }
+    if first == grammar.WORD_BREAK || first == grammar.WORD_CONTINUE {
+        jump(r, v, k, stops: first == grammar.WORD_BREAK, deep: deep - 1)?;
+        return;
+    }
+    if first != grammar.RULE_RETURN_STMT { fail .open(13); }
+    let s = k + 3;
+    let e = types.end(&r.d, s);
+    let mut at = s + 6;
+    if at >= e || types.row(&r.d, at) == grammar.SIGN_END {
+        sheet.leaf(v, rows.UNIT, 0)?;
+        leaving(r, v, from, error: false, deep: deep - 1)?;
+        return;
+    }
+    if types.row(&r.d, at) != grammar.A_IDENT && types.row(&r.d, at) != grammar.RULE_GIVEN {
+        if kinds.is_lent(&r.d, v.gives) { lent(r, v, at, deep - 1)?; } else {
+            tail(r, v, at, deep - 1)?;
+            wanted(r, v, at, from, v.gives)?;
+        }
+        leaving(r, v, from, error: false, deep: deep - 1)?;
+        return;
+    }
+    let t = v.gives;
+    if types.form(&r.d, t) != types.TUPLE {
+        if kinds.comes_back(&r.d, t) { lent(r, v, at, deep - 1)?; } else { tail(r, v, at, deep - 1)?; }
+        leaving(r, v, from, error: false, deep: deep - 1)?;
+        return;
+    }
+    // `return a: x, b;`: in the order of the type.
+    let many = types.count(&r.d, t) as usize / 2;
+    if many > MANY { fail .open(34); }
+    let mut a = Arguments(node: [0; MANY], from: [0; MANY], to: [0; MANY], place: [sheet.no_place(); MANY], back: [false; MANY], empty: [false; MANY], len: many);
+    let mut n: usize = 0;
+    while at < e
+        decreases e - at
+    {
+        let one = types.row(&r.d, at);
+        let mut next = types.next(&r.d, at, e);
+        if one == grammar.RULE_GIVEN || one == grammar.A_IDENT {
+            let mut leaf = at;
+            let mut value_node = at;
+            if one == grammar.RULE_GIVEN {
+                leaf = at + 3;
+                value_node = at + 3;
+                if types.row(&r.d, at + 6) == grammar.SIGN_COLON { value_node = at + 9; }
+            } else if types.row(&r.d, at + 3) == grammar.SIGN_COLON {
+                value_node = at + 6;
+                next = types.next_in(&r.d, value_node, e);
+            }
+            let by = types.name(&r.d, leaf);
+            let mut to = n;
+            for i in 0 ..< many { if types.part(&r.d, t, 2 *% i as u32) == by { to = i; } }
+            if to >= MANY { fail .full; }
+            a.from[to] = v.x.used;
+            let of = types.part(&r.d, t, 2 *% to as u32 +% 1);
+            if kinds.comes_back(&r.d, of) {
+                let p = held(r, v, value_node, deep - 1)?;
+                a.place[to] = p;
+                a.back[to] = true;
+                sheet.read(v, &p, p.to, 1000)?;
+            } else {
+                value(r, v, value_node, deep - 1)?;
+                wanted(r, v, value_node, a.from[to], of)?;
+            }
+            a.to[to] = v.x.used;
+            n = n +% 1;
+        }
+        if next <= at { fail .full; }
+        at = next;
+    }
+    let mid = v.x.used;
+    ordered(v, &a, 0)?;
+    sheet.around(v, mid, rows.TUPLE, 0)?;
+    squeezed(v, from, mid)?;
+    if kinds.is_lent(&r.d, t) && kinds.owners(&mut r.d, v.item)?.len != 0 {
+        let what = sheet.open(v)?;
+        let new = sheet.fresh(v, 0, t)?;
+        sheet.leaf(v, rows.P_VAR, new)?;
+        let mut begun = sheet.none_begun();
+        for i in 0 ..< many {
+            if i >= MANY || !a.back[i] { continue; }
+            let one = v.x.used;
+            sheet.leaf(v, rows.VAR, new)?;
+            one_of(v, one, i, many)?;
+            let stored = sheet.stored(v, one)?;
+            sheet.restored(v, &a.place[i], stored, &mut begun, 100)?;
+        }
+        lenders(r, v)?;
+        sheet.closes(v, &begun)?;
+        sheet.close(v, what, rows.FUN, 0)?;
+        sheet.around(v, from, rows.TUPLE, 0)?;
+    }
+    leaving(r, v, from, error: false, deep: deep - 1)?;
+}
+
+/// `break`, `continue`, of the loop around or of one with a name.
+fn jump(r: &mut Room, v: &mut Sheet, k: usize, stops: bool, deep: u32) else Trouble requires deep <= DEEPEST && k < syntax.WORDS decreases deep {
+    if deep == 0 { fail .full; }
+    let mut row = rows.S_AGAIN;
+    if stops { row = rows.S_STOP; }
+    let mut n = v.loops;
+    if n == 0 { fail .open(56); }
+    n -= 1;
+    if types.row(&r.d, k + 6) == grammar.A_IDENT {
+        let name = types.name(&r.d, k + 6);
+        while n > 0 && n < 64 && v.label[n] != name
+            decreases n
+        { n -= 1; }
+    }
+    if n >= 64 { fail .full; }
+    later(r, v, v.waits[n], error: false, deep: deep - 1)?;
+    if n + 1 != v.loops {
+        // From inside another loop: that one ends, and what follows it looks at the variable.
+        let node = tree.open(&mut v.o)?;
+        if stops { tree.leaf(&mut v.o, rows.CODE, 1)?; } else { tree.leaf(&mut v.o, rows.CODE, 2)?; }
+        tree.close(&mut v.o, node, rows.S_SET, v.flag[n])?;
+        row = rows.S_STOP;
+    }
+    tree.leaf(&mut v.o, row, 0)?;
+}
+
+/// Something in `from ..< e` leaves the loop `name` by its name.
+fn jumps(r: &Room, from: usize, e: usize, name: u32) -> bool requires e <= syntax.WORDS {
+    if name == 0 { return false; }
+    let mut k = from;
+    while k < e
+        decreases e - k
+    {
+        let row = types.row(&r.d, k);
+        if (row == grammar.WORD_BREAK || row == grammar.WORD_CONTINUE) && types.name(&r.d, k + 3) == name { return true; }
+        if e - k < 3 { return false; }
+        k += 3;
+    }
+    return false;
+}
+
+/// `let x := n`, for a counter or a mark.
+fn counter(r: &mut Room, v: &mut Sheet, code: u32) -> u32 else Trouble {
+    let from = v.x.used;
+    let t = r.usize;
+    sheet.leaf(v, rows.CODE, code)?;
+    kinds.write(&mut r.d, t, &mut v.x, types.DEEPEST)?;
+    sheet.around(v, from, rows.TYPED, 0)?;
+    return sheet.named(v, from, t)?;
+}
+
+/// `if x = code { sets x to 0 …; leaf }`
+fn if_mark(v: &mut Sheet, x: u32, code: u32, row: u32, resets: bool) else Trouble {
+    let node = opened(v, 0)?;
+    let inner = tree.open(&mut v.o)?;
+    let claim = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.VAR, x)?;
+    tree.leaf(&mut v.o, rows.CODE, code)?;
+    tree.close(&mut v.o, claim, rows.EQUAL, 0)?;
+    let b = tree.open(&mut v.o)?;
+    if resets {
+        let set = tree.open(&mut v.o)?;
+        tree.leaf(&mut v.o, rows.CODE, 0)?;
+        tree.close(&mut v.o, set, rows.S_SET, x)?;
+    }
+    tree.leaf(&mut v.o, row, 0)?;
+    tree.close(&mut v.o, b, rows.BLOCK, 0)?;
+    none(v)?;
+    tree.close(&mut v.o, inner, rows.C_IF, 0)?;
+    tree.close(&mut v.o, node, rows.S_RUN, 0)?;
+}
+
+/// `with a = x, b = y { … } else e { … }`
+fn with_stmt(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble requires deep <= DEEPEST && k < syntax.WORDS decreases deep {
+    if deep == 0 { fail .full; }
+    let depth = v.depth;
+    let late = v.lates;
+    let e = types.end(&r.d, k);
+    let body = types.child(&r.d, k, grammar.RULE_BLOCK);
+    let other = types.behind_node(&r.d, k, grammar.WORD_ELSE);
+    let guard = types.child(&r.d, k, grammar.RULE_GUARD);
+    if body == 0 || guard == 0 { fail .open(49); }
+    if other != 0 {
+        tried(r, v, guard, body, other, deep - 1)?;
+        return;
+    }
+    let mut at = guard;
+    while at < body && at < e
+        decreases e - at
+    {
+        if types.row(&r.d, at) == grammar.RULE_GUARD {
+            let node = guarded_by(&r.d, at);
+            let t = infer.noted(r, node);
+            let new = v.x.used;
+            let mut x: u32 = 0;
+            if kinds.comes_back(&r.d, t) {
+                let p = held(r, v, node, deep - 1)?;
+                x = sheet.fresh(v, name_of_guard(&r.d, at), t)?;
+                sheet.read(v, &p, p.to, 1000)?;
+                said(v, x, new)?;
+                sheet.borrows(v, x, &p, 0);
+            } else {
+                value(r, v, node, deep - 1)?;
+                x = sheet.fresh(v, name_of_guard(&r.d, at), t)?;
+                said(v, x, new)?;
+            }
+            ends_later(r, v, x)?;
+        }
+        at = types.next(&r.d, at, e);
+    }
+    block(r, v, body, deep - 1)?;
+    if !leaves(r, body) { later(r, v, late, error: false, deep: deep - 1)?; }
+    if late <= v.lates { v.lates = late; }
+    sheet.leave(v, depth);
+}
+
+fn name_of_guard(d: &types.Desk, k: usize) -> u32 {
+    if k + 6 < syntax.WORDS && types.row(d, k + 6) == grammar.SIGN_IS { return types.name(d, k + 3); }
+    return 0;
+}
+
+fn guarded_by(d: &types.Desk, k: usize) -> usize {
+    if k + 9 >= syntax.WORDS { return 0; }
+    if types.row(d, k + 6) == grammar.SIGN_IS { return k + 9; }
+    return k + 3;
+}
+
+/// The last statement of the block goes elsewhere.
+fn leaves(r: &Room, k: usize) -> bool {
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    let mut gone = false;
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row != grammar.SIGN_OPEN && row != grammar.SIGN_CLOSE { gone = row == grammar.RULE_LEAVE; }
+        at = types.next(&r.d, at, e);
+    }
+    return gone;
+}
+
+/// Whatever way leads out of the block: the world hears that the `with` that has `x` is over.
+fn ends_later(r: &Room, v: &mut Sheet, x: u32) else Trouble {
+    if !types.acts(&r.d, v.item) { return; }
+    let n = v.lates;
+    if n >= 64 { fail .full; }
+    v.late[n] = 0;
+    v.late_error[n] = false;
+    v.late_with[n] = x;
+    v.lates = n + 1;
+}
+
+/// A `with` that may not begin: then what stands behind `else` runs instead.
+fn tried(r: &mut Room, v: &mut Sheet, guard: usize, body: usize, other: usize, deep: u32) else Trouble
+    requires deep <= DEEPEST
+    decreases deep
+{
+    if deep == 0 || other >= syntax.WORDS { fail .full; }
+    let node = guarded_by(&r.d, guard);
+    let from = v.x.used;
+    let error = failable(r, v, node, deep - 1)?;
+    let of = v.lens.copy();
+    v.lens = sheet.no_lens();
+    let t = infer.noted(r, node);
+    let run = opened(v, 0)?;
+    let choice = tree.open(&mut v.o)?;
+    let what = tree.open(&mut v.o)?;
+    sheet.moved(v, from)?;
+    tree.close(&mut v.o, what, rows.SIDE_BY_SIDE, 0)?;
+    // It began.
+    let arm = tree.open(&mut v.o)?;
+    let name = name_of_guard(&r.d, guard);
+    let mut x = sheet.fresh(v, 0, t)?;
+    right(v, x, error)?;
+    let i = begin(v)?;
+    let late = v.lates;
+    if of.lent {
+        let at = v.x.used;
+        sheet.leaf(v, rows.VAR, x)?;
+        x = sheet.fresh(v, name, t)?;
+        splits(v, at, x, &of)?;
+    } else { sheet.names(v, x, name, t); }
+    sheet.bring(v, x)?;
+    ends_later(r, v, x)?;
+    block(r, v, body, deep - 1)?;
+    if !leaves(r, body) { later(r, v, late, error: false, deep: deep - 1)?; }
+    if late <= v.lates { v.lates = late; }
+    finish(v, &i)?;
+    tree.close(&mut v.o, arm, rows.ARM, 0)?;
+    // It did not.
+    let rest = tree.open(&mut v.o)?;
+    let mut e: u32 = 0;
+    let mut to = other;
+    if types.row(&r.d, other) == grammar.A_IDENT { e = sheet.fresh(v, types.name(&r.d, other), error)?; to = other + 3; }
+    wrong(v, e, error)?;
+    let j = begin(v)?;
+    if e != 0 { sheet.bring(v, e)?; }
+    act(r, v, to, 0, 0, deep - 1)?;
+    finish(v, &j)?;
+    tree.close(&mut v.o, rest, rows.ARM, 0)?;
+    tree.close(&mut v.o, choice, rows.C_MATCH, 0)?;
+    tree.close(&mut v.o, run, rows.S_RUN, 0)?;
+    sheet.older(v, run, v.s.used, v.s.used)?;
+}
+
+fn loop_stmt(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble requires deep <= DEEPEST && k < syntax.WORDS decreases deep {
+    if deep == 0 { fail .full; }
+    let e = types.end(&r.d, k);
+    let start = v.o.used;
+    let n = v.loops;
+    if n >= 64 { fail .full; }
+    v.label[n] = 0;
+    v.flag[n] = 0;
+    v.waits[n] = v.lates;
+    if types.row(&r.d, k + 6) == grammar.SIGN_COLON {
+        v.label[n] = types.name(&r.d, k + 3);
+        if jumps(r, k + 9, e, v.label[n]) { v.flag[n] = counter(r, v, 0)?; }
+    }
+    v.loops = n + 1;
+    let from = v.x.used;
+    if types.child(&r.d, k, grammar.WORD_FOR) != 0 { for_loop(r, v, k, deep - 1)?; } else { while_loop(r, v, k, n, deep - 1)?; }
+    sheet.cut(v, from);
+    v.loops = n;
+    if start < v.o.used { sheet.older(v, start, v.s.used, v.s.used)?; }
+    // Another loop may have been meant by what left this one.
+    for m in 0 ..< n {
+        if m >= 64 || v.flag[m] == 0 { continue; }
+        if !jumps(r, k, e, v.label[m]) { continue; }
+        let x = v.flag[m];
+        if m + 1 == n {
+            if_mark(v, x, 1, rows.S_STOP, resets: false)?;
+            if_mark(v, x, 2, rows.S_AGAIN, resets: true)?;
+        } else {
+            if_mark(v, x, 1, rows.S_STOP, resets: false)?;
+            if_mark(v, x, 2, rows.S_STOP, resets: false)?;
+        }
+    }
+}
+
+/// `while c { … }`, `loop bounded n { … } else { … }`
+fn while_loop(r: &mut Room, v: &mut Sheet, k: usize, n: usize, deep: u32) else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let c = types.behind_node(&r.d, k, grammar.WORD_WHILE);
+    let other = types.behind_node(&r.d, k, grammar.WORD_ELSE);
+    let body = types.child(&r.d, k, grammar.RULE_BLOCK);
+    let from = v.x.used;
+    let mut most: u32 = 0;
+    let mut passes: u32 = 0;
+    let mut over: u32 = 0;
+    if other != 0 {
+        let b = types.child(&r.d, k, grammar.RULE_BOUNDED);
+        if b == 0 || b >= syntax.WORDS { fail .open(55); }
+        value(r, v, b + 6, deep - 1)?;
+        let mut t = r.usize;
+        // Up to a point in time: whether it is over is asked in each pass.
+        let timed = types.word(&r.d, kinds.shape(&r.d, infer.noted(r, b + 6))) == words.N_DEADLINE;
+        if timed { t = infer.noted(r, b + 6); } else { exactly(r, v, from, t)?; }
+        most = sheet.named(v, from, t)?;
+        if !timed { passes = counter(r, v, 0)?; }
+        over = counter(r, v, 0)?;
+    }
+    // What the condition does belongs into the loop.
+    let node = tree.open(&mut v.o)?;
+    let at = v.o.used;
+    let base = v.base;
+    v.base = from;
+    if c != 0 { let _ = form(r, v, c, deep - 1)?; } else { sheet.leaf(v, rows.TRUE, 0)?; }
+    v.base = base;
+    let does = v.o.used != at;
+    let end = v.x.used;
+    if does {
+        sheet.copied(&v.o, at, v.o.used, &mut v.x)?;
+        if at <= v.o.used { v.o.used = at; }
+        tree.leaf(&mut v.o, rows.TRUE, 0)?;
+    } else {
+        sheet.moved(v, from)?;
+    }
+    let i = begin(v)?;
+    v.base = v.x.used;
+    if does {
+        sheet.moved(v, end)?;
+        stops_unless(v, from)?;
+        v.base = v.x.used;
+    }
+    if other != 0 { counted(v, passes, most, over)?; }
+    block(r, v, body, deep - 1)?;
+    finish(v, &i)?;
+    tree.close(&mut v.o, node, rows.S_WHILE, 0)?;
+    if other == 0 { return; }
+    // Behind the loop what stands there is no longer in it.
+    if n > 64 { fail .full; }
+    v.loops = n;
+    let run = opened(v, 0)?;
+    let inner = tree.open(&mut v.o)?;
+    let claim = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.VAR, over)?;
+    tree.leaf(&mut v.o, rows.CODE, 1)?;
+    tree.close(&mut v.o, claim, rows.EQUAL, 0)?;
+    arm_of(r, v, other, 0, 0, deep - 1)?;
+    none(v)?;
+    tree.close(&mut v.o, inner, rows.C_IF, 0)?;
+    tree.close(&mut v.o, run, rows.S_RUN, 0)?;
+}
+
+/// The loop goes on only if what stands in `x` from `from` on holds.
+fn stops_unless(v: &mut Sheet, from: usize) else Trouble {
+    let run = opened(v, 0)?;
+    let inner = tree.open(&mut v.o)?;
+    sheet.moved(v, from)?;
+    none(v)?;
+    let b = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.S_STOP, 0)?;
+    tree.close(&mut v.o, b, rows.BLOCK, 0)?;
+    tree.close(&mut v.o, inner, rows.C_IF, 0)?;
+    tree.close(&mut v.o, run, rows.S_RUN, 0)?;
+}
+
+/// At the start of a pass: is it one too many, and one more is used.
+fn counted(v: &mut Sheet, passes: u32, most: u32, over: u32) else Trouble {
+    let mut late: u32 = 0;
+    if passes == 0 {
+        late = sheet.fresh(v, 0, 0)?;
+        let asking = tree.open(&mut v.o)?;
+        tree.leaf(&mut v.o, rows.P_VAR, late)?;
+        let question = tree.open(&mut v.o)?;
+        tree.leaf(&mut v.o, rows.VAR, most)?;
+        tree.close(&mut v.o, question, rows.PASSED, 0)?;
+        tree.close(&mut v.o, asking, rows.S_BIND, 0)?;
+    }
+    let run = opened(v, 0)?;
+    let inner = tree.open(&mut v.o)?;
+    if passes == 0 { tree.leaf(&mut v.o, rows.VAR, late)?; } else {
+        let claim = tree.open(&mut v.o)?;
+        tree.leaf(&mut v.o, rows.VAR, passes)?;
+        tree.leaf(&mut v.o, rows.VAR, most)?;
+        tree.close(&mut v.o, claim, rows.EQUAL, 0)?;
+    }
+    let b = tree.open(&mut v.o)?;
+    let set = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.CODE, 1)?;
+    tree.close(&mut v.o, set, rows.S_SET, over)?;
+    tree.leaf(&mut v.o, rows.S_STOP, 0)?;
+    tree.close(&mut v.o, b, rows.BLOCK, 0)?;
+    none(v)?;
+    tree.close(&mut v.o, inner, rows.C_IF, 0)?;
+    tree.close(&mut v.o, run, rows.S_RUN, 0)?;
+    if passes == 0 { return; }
+    let more = tree.open(&mut v.o)?;
+    let sum = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.VAR, passes)?;
+    tree.leaf(&mut v.o, rows.CODE, 1)?;
+    tree.close(&mut v.o, sum, rows.ADD, 0)?;
+    tree.close(&mut v.o, more, rows.S_SET, passes)?;
+}
+
+/// `for x in it { … }`, where `it` has a `next`: until that fails. A place is lent to the loop, a value belongs to it.
+fn steps(r: &mut Room, v: &mut Sheet, source: usize, body: usize, name: u32, number: u32, twice: bool, deep: u32) else Trouble
+    requires deep <= DEEPEST && source < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 || source < 6 { fail .full; }
+    let next = infer.led(r, source - 3);
+    let last = infer.led(r, source - 6);
+    if next >= program.ITEMS { fail .open(47); }
+    let t = infer.noted(r, source - 3);
+    let from = v.x.used;
+    let mut was = a_value(from);
+    let row = types.row(&r.d, source);
+    if row == grammar.A_IDENT { was = named(r, v, source)?; }
+    else if row == grammar.RULE_POSTFIX { was = chain(r, v, source, deep - 1)?; }
+    else { value(r, v, source, deep - 1)?; }
+    let mut p = was.place;
+    if was.kind == A_PLACE { p = fixed(v, &was.place)?; } else {
+        if was.kind != A_VALUE || was.error != 0 { fail .open(46); }
+        let x = sheet.named(v, from, infer.noted(r, source))?;
+        p = Place(root: x, from: v.steps, to: v.steps);
+    }
+    let mut passes: u32 = 0;
+    if twice { passes = counter(r, v, 0)?; }
+    let node = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.TRUE, 0)?;
+    let i = begin(v)?;
+    let at = v.x.used;
+    let mut f = a_word(at);
+    f.kind = A_FUNCTION;
+    f.item = next;
+    f.on = true;
+    f.place = p;
+    let one = function(r, v, source - 3, source, &f, alone: true, deep: deep - 1)?;
+    if one.kind != A_VALUE || one.error == 0 { fail .open(47); }
+    let of = v.lens.copy();
+    v.lens = sheet.no_lens();
+    let goes_back = of.lent && kinds.comes_back(&r.d, t);
+    let mut x = sheet.fresh(v, 0, 0)?;
+    if !goes_back { x = sheet.fresh(v, name, t)?; }
+    let run = opened(v, x)?;
+    let choice = tree.open(&mut v.o)?;
+    let what = tree.open(&mut v.o)?;
+    sheet.moved(v, at)?;
+    tree.close(&mut v.o, what, rows.SIDE_BY_SIDE, 0)?;
+    fine(v, x, one.error)?;
+    let arm = tree.open(&mut v.o)?;
+    wrong(v, 0, one.error)?;
+    let stop = tree.open(&mut v.o)?;
+    tree.leaf(&mut v.o, rows.S_STOP, 0)?;
+    tree.close(&mut v.o, stop, rows.BLOCK, 0)?;
+    tree.close(&mut v.o, arm, rows.ARM, 0)?;
+    tree.close(&mut v.o, choice, rows.C_MATCH, 0)?;
+    tree.close(&mut v.o, run, rows.S_RUN, 0)?;
+    if goes_back {
+        let y = sheet.fresh(v, name, t)?;
+        sheet.leaf(v, rows.VAR, x)?;
+        splits(v, at, y, &of)?;
+        sheet.bring(v, y)?;
+    } else { sheet.bring(v, x)?; }
+    if twice {
+        let u = r.usize;
+        sheet.leaf(v, rows.VAR, passes)?;
+        let c = sheet.fresh(v, number, u)?;
+        said(v, c, at)?;
+        let more = tree.open(&mut v.o)?;
+        let sum = tree.open(&mut v.o)?;
+        tree.leaf(&mut v.o, rows.VAR, passes)?;
+        tree.leaf(&mut v.o, rows.CODE, 1)?;
+        tree.close(&mut v.o, sum, rows.ADD, 0)?;
+        tree.close(&mut v.o, more, rows.S_SET, passes)?;
+    }
+    block(r, v, body, deep - 1)?;
+    finish(v, &i)?;
+    tree.close(&mut v.o, node, rows.S_WHILE, 0)?;
+    if last >= program.ITEMS { return; }
+    // The loop ends its source.
+    let behind = v.x.used;
+    let mut g = a_word(behind);
+    g.kind = A_FUNCTION;
+    g.item = last;
+    g.on = true;
+    g.place = p;
+    let _ = function(r, v, source - 6, source, &g, alone: true, deep: deep - 1)?;
+    if behind <= v.x.used { v.x.used = behind; }
+}
+
+fn for_loop(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble requires deep <= DEEPEST && k < syntax.WORDS decreases deep {
+    if deep == 0 { fail .full; }
+    let e = types.end(&r.d, k);
+    let in_word = types.child(&r.d, k, grammar.WORD_IN);
+    if in_word < 9 || in_word >= e { fail .full; }
+    let source = types.next(&r.d, in_word, e);
+    let back = types.child(&r.d, k, grammar.WORD_BACKWARDS) != 0;
+    let body = types.child(&r.d, k, grammar.RULE_BLOCK);
+    let t = infer.noted(r, in_word - 3);
+    let mut name: u32 = 0;
+    if types.row(&r.d, in_word - 3) == grammar.A_IDENT { name = types.name(&r.d, in_word - 3); }
+    let mut number: u32 = 0;
+    let twice = types.row(&r.d, in_word - 6) == grammar.SIGN_COMMA;
+    if twice { number = types.name(&r.d, in_word - 9); }
+    let depth = v.depth;
+    let from = v.x.used;
+    if types.row(&r.d, source) == grammar.RULE_SOURCE && source < syntax.WORDS {
+        // `a ..< b`
+        let b = types.last(&r.d, source);
+        value(r, v, source + 3, deep - 1)?;
+        let end = v.x.used;
+        value(r, v, b, deep - 1)?;
+        if types.row(&r.d, types.child_before(&r.d, source, b)) == grammar.SIGN_DOT_DOT_IS {
+            sheet.leaf(v, rows.CODE, 1)?;
+            sheet.around(v, end, rows.ADD, 0)?;
+        }
+        if back { sheet.around(v, from, rows.REVERSED, 0)?; }
+        let x = sheet.fresh(v, name, t)?;
+        let node = tree.open(&mut v.o)?;
+        tree.leaf(&mut v.o, rows.P_VAR, x)?;
+        sheet.moved(v, from)?;
+        sheet.bring(v, x)?;
+        let i = begin(v)?;
+        block(r, v, body, deep - 1)?;
+        finish(v, &i)?;
+        if back { tree.close(&mut v.o, node, rows.S_EACH, 0)?; } else { tree.close(&mut v.o, node, rows.S_FOR, 0)?; }
+        sheet.leave(v, depth);
+        return;
+    }
+    let st = kinds.shape(&r.d, infer.noted(r, source));
+    let f = types.form(&r.d, st);
+    let is_passes = types.word(&r.d, st) == words.N_PASSES;
+    let is_drain = types.word(&r.d, st) == words.N_DRAIN;
+    if f != types.ARRAY && f != types.SLICE && !is_passes && !is_drain {
+        if back || source >= syntax.WORDS { fail .open(47); }
+        steps(r, v, source, body, name, number, twice, deep - 1)?;
+        sheet.leave(v, depth);
+        return;
+    }
+    if kinds.comes_back(&r.d, t) {
+        if is_passes { fail .open(46); }
+        // The passes go over the places, and each element is a borrow of its place.
+        let p = held(r, v, source, deep - 1)?;
+        sheet.leaf(v, rows.CODE, 0)?;
+        let length = v.x.used;
+        sheet.read(v, &p, p.to, 1000)?;
+        sheet.around(v, length, rows.LENGTH, 0)?;
+        if back { sheet.around(v, from, rows.REVERSED, 0)?; }
+        let u = r.usize;
+        let i_of = sheet.fresh(v, number, u)?;
+        let node = tree.open(&mut v.o)?;
+        tree.leaf(&mut v.o, rows.P_VAR, i_of)?;
+        sheet.moved(v, from)?;
+        if twice { sheet.bring(v, i_of)?; }
+        let i = begin(v)?;
+        sheet.leaf(v, rows.VAR, i_of)?;
+        let q = sheet.step(v, &p, rows.INDEX, 0, from)?;
+        let x = sheet.fresh(v, name, t)?;
+        sheet.read(v, &q, q.to, 1000)?;
+        said(v, x, from)?;
+        sheet.borrows(v, x, &q, 0);
+        block(r, v, body, deep - 1)?;
+        finish(v, &i)?;
+        if back { tree.close(&mut v.o, node, rows.S_EACH, 0)?; } else { tree.close(&mut v.o, node, rows.S_FOR, 0)?; }
+        sheet.leave(v, depth);
+        return;
+    }
+    value(r, v, source, deep - 1)?;
+    if twice && back { sheet.around(v, from, rows.COUNTED_BACK, 0)?; }
+    else if twice { sheet.around(v, from, rows.COUNTED, 0)?; }
+    else if back { sheet.around(v, from, rows.BACKWARDS, 0)?; }
+    let x = sheet.fresh(v, name, t)?;
+    let u = r.usize;
+    let i_of = sheet.fresh(v, number, u)?;
+    let node = tree.open(&mut v.o)?;
+    if twice {
+        let pair = tree.open(&mut v.o)?;
+        tree.leaf(&mut v.o, rows.P_VAR, i_of)?;
+        tree.leaf(&mut v.o, rows.P_VAR, x)?;
+        tree.close(&mut v.o, pair, rows.P_TUPLE, 0)?;
+        sheet.bring(v, i_of)?;
+    } else {
+        tree.leaf(&mut v.o, rows.P_VAR, x)?;
+    }
+    sheet.moved(v, from)?;
+    sheet.bring(v, x)?;
+    let i = begin(v)?;
+    block(r, v, body, deep - 1)?;
+    finish(v, &i)?;
+    tree.close(&mut v.o, node, rows.S_EACH, 0)?;
+    sheet.leave(v, depth);
+}
+
+/// The end of the body of a function: one that gives nothing returns there. Nothing comes to the end of another one, but only
+/// this one knows that.
+pub fn close(r: &mut Room, v: &mut Sheet, root: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    tree.close(&mut v.o, root, rows.BLOCK, 0)?;
+    let over = flow.ends(&v.o, root, tree.DEEPEST)?;
+    if over { return; }
+    let from = v.x.used;
+    if types.form(&r.d, v.gives) == types.UNIT { sheet.leaf(v, rows.UNIT, 0)?; } else {
+        let t = v.gives;
+        if kinds.is_never(&r.d, t) {
+            // No program gets here, and the world has no answer.
+            sheet.leaf(v, rows.NEVER_ENDS, 0)?;
+            let y = sheet.fresh(v, 0, 0)?;
+            let node = tree.open(&mut v.o)?;
+            tree.leaf(&mut v.o, rows.P_VAR, y)?;
+            sheet.moved(v, from)?;
+            tree.close(&mut v.o, node, rows.S_BIND, 0)?;
+            sheet.leaf(v, rows.VAR, y)?;
+            leaving(r, v, from, error: false, deep: deep - 1)?;
+            tree.close(&mut v.o, root, rows.BLOCK, 0)?;
+            return;
+        }
+        kinds.write(&mut r.d, t, &mut v.x, types.DEEPEST)?;
+        if kinds.comes_back(&r.d, t) {
+            if v.lents != 1 { fail .open(5); }
+            let whole = sheet.type_of(v, v.lent[0]);
+            kinds.write(&mut r.d, whole, &mut v.x, types.DEEPEST)?;
+            sheet.around(v, from, rows.LENT, 0)?;
+        }
+        sheet.around(v, from, rows.DEFAULT, 0)?;
+    }
+    leaving(r, v, from, error: false, deep: deep - 1)?;
+    tree.close(&mut v.o, root, rows.BLOCK, 0)?;
+}

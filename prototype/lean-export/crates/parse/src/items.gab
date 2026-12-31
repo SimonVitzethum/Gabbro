@@ -1,0 +1,161 @@
+// Declarations.
+
+use desk, desk.Desk, source, tree, tree.Words, read, desk.Reading, read.Trouble, build, collect, types, values, statements;
+
+/// The parameters up to the bracket; they are variables from now on.
+fn parameters(d: &Desk, r: &mut Reading, o: &mut Words) else Trouble {
+    let node = build.open(o)?;
+    let mut count: usize = 0;
+    while read.peek(d.t, r, 0) != ')' as u32
+        invariant count <= desk.TOKENS
+        decreases desk.TOKENS - count
+    {
+        if count >= desk.TOKENS { fail .full; }
+        count += 1;
+        let name = read.take(d.t, r, desk.NAME)?;
+        let _ = read.take(d.t, r, ':' as u32)?;
+        let lent = types.is_lent(d, r.at);
+        let inner = build.open(o)?;
+        types.parameter(d, r, o)?;
+        if lent { build.close(o, inner, source.LENT_PARAMETER, name)?; } else { build.close(o, inner, source.PARAMETER, name)?; }
+        read.declare_local(d.t, r, name, lent)?;
+        if read.peek(d.t, r, 0) != ')' as u32 { let _ = read.take(d.t, r, ',' as u32)?; }
+    }
+    let _ = read.take(d.t, r, ')' as u32)?;
+    build.close(o, node, source.PARAMETERS, 0)?;
+}
+
+/// Whether the table says of function `item` what its head says: its parameters are the variables of the reading, and
+/// calls of it were read by what stands in the table.
+fn is_head(d: &Desk, r: &Reading, item: usize, fails: bool) -> bool requires item < desk.ITEMS {
+    if r.locals > 24 || d.t.fails[item] != fails { return false; }
+    let mut input = d.t.inputs[item] as usize;
+    let mut back: u32 = 0;
+    let mut bit: u32 = 1;
+    for k in 0 ..< r.locals
+        invariant k <= 24 && bit <= 1 << k && back < bit
+    {
+        if r.local[k] as usize != input { return false; }
+        if r.lent[k] { back += bit; }
+        bit = bit * 2;
+        input = read.next_input(d.t, input);
+    }
+    return back == d.t.back[item];
+}
+
+fn function(d: &Desk, r: &mut Reading, o: &mut Words, item: usize) else Trouble requires item < desk.ITEMS {
+    let node = build.open(o)?;
+    let _ = read.take(d.t, r, desk.FN)?;
+    let _ = read.take(d.t, r, desk.NAME)?;
+    let _ = read.take(d.t, r, '(' as u32)?;
+    parameters(d, r, o)?;
+    let gives = read.may(d.t, r, '-' as u32 + 256 * ('>' as u32))?;
+    if gives { types.one(d, r, o, 9)?; } else { build.leaf(o, source.UNIT, 0)?; }
+    let fails = read.may(d.t, r, desk.ELSE)?;
+    if fails { types.one(d, r, o, 9)?; } else { build.leaf(o, source.NOTHING, 0)?; }
+    if !is_head(d, r, item, fails) { fail .unsupported; }
+    let found = statements.measure(d, r, o, desk.DEEPEST)?;
+    if !found { build.leaf(o, source.NOTHING, 0)?; }
+    statements.block(d, r, o, desk.DEEPEST)?;
+    build.close(o, node, source.FUNCTION, item as u32)?;
+}
+
+fn record_type(d: &Desk, r: &mut Reading, o: &mut Words, item: usize) else Trouble requires item < desk.ITEMS {
+    let node = build.open(o)?;
+    let _ = read.take(d.t, r, desk.RECORD)?;
+    let _ = read.take(d.t, r, desk.NAME)?;
+    let _ = read.take(d.t, r, '{' as u32)?;
+    let mut count: usize = 0;
+    while read.peek(d.t, r, 0) != '}' as u32
+        invariant count <= desk.TOKENS
+        decreases desk.TOKENS - count
+    {
+        if count >= desk.TOKENS { fail .full; }
+        count += 1;
+        if read.peek(d.t, r, 0) == desk.INVARIANT {
+            collect.pass_item(d.t, r)?;
+            continue;
+        }
+        let _ = read.may(d.t, r, desk.PUB)?;
+        let name = read.take(d.t, r, desk.NAME)?;
+        let _ = read.take(d.t, r, ':' as u32)?;
+        let inner = build.open(o)?;
+        types.one(d, r, o, 9)?;
+        build.close(o, inner, source.MEMBER, name)?;
+        let _ = read.take(d.t, r, ';' as u32)?;
+    }
+    build.close(o, node, source.RECORD, item as u32)?;
+}
+
+fn union_type(d: &Desk, r: &mut Reading, o: &mut Words, item: usize) else Trouble requires item < desk.ITEMS {
+    let node = build.open(o)?;
+    let _ = read.take(d.t, r, desk.UNION)?;
+    let _ = read.take(d.t, r, desk.NAME)?;
+    let _ = read.take(d.t, r, '{' as u32)?;
+    let mut count: usize = 0;
+    while read.peek(d.t, r, 0) != '}' as u32
+        invariant count <= desk.TOKENS
+        decreases desk.TOKENS - count
+    {
+        if count >= desk.TOKENS { fail .full; }
+        count += 1;
+        let name = read.take(d.t, r, desk.NAME)?;
+        let inner = build.open(o)?;
+        let values = read.may(d.t, r, '(' as u32)?;
+        if values { carried(d, r, o)?; }
+        build.close(o, inner, source.CASE_OF, name)?;
+        let _ = read.take(d.t, r, ';' as u32)?;
+    }
+    build.close(o, node, source.UNION, item as u32)?;
+}
+
+/// The types of the values of a case, up to the bracket. Values with names are not here yet: a use may turn their order.
+fn carried(d: &Desk, r: &mut Reading, o: &mut Words) else Trouble {
+    let mut count: usize = 0;
+    while read.peek(d.t, r, 0) != ')' as u32
+        invariant count <= desk.TOKENS
+        decreases desk.TOKENS - count
+    {
+        if count >= desk.TOKENS { fail .full; }
+        count += 1;
+        if read.peek(d.t, r, 1) == ':' as u32 { fail .unsupported; }
+        types.one(d, r, o, 9)?;
+        if read.peek(d.t, r, 0) != ')' as u32 { let _ = read.take(d.t, r, ',' as u32)?; }
+    }
+    let _ = read.take(d.t, r, ')' as u32)?;
+}
+
+fn constant(d: &Desk, r: &mut Reading, o: &mut Words, item: usize) else Trouble requires item < desk.ITEMS {
+    let node = build.open(o)?;
+    let _ = read.take(d.t, r, desk.CONST)?;
+    let _ = read.take(d.t, r, desk.NAME)?;
+    let _ = read.take(d.t, r, ':' as u32)?;
+    types.one(d, r, o, 9)?;
+    let _ = read.take(d.t, r, '=' as u32)?;
+    values.expression(d, r, o, desk.DEEPEST)?;
+    let _ = read.take(d.t, r, ';' as u32)?;
+    build.close(o, node, source.CONSTANT, item as u32)?;
+}
+
+/// Declaration `item`.
+pub fn one(d: &Desk, r: &mut Reading, o: &mut Words, item: usize) else Trouble
+    requires item < desk.ITEMS
+{
+    read.go(r, d.t.begins[item] as usize)?;
+    r.locals = 0;
+    let kind = d.t.sort[item];
+    if kind == desk.FN {
+        function(d, r, o, item)?;
+        return;
+    }
+    if kind == desk.RECORD {
+        record_type(d, r, o, item)?;
+        return;
+    }
+    if kind == desk.UNION {
+        union_type(d, r, o, item)?;
+        return;
+    }
+    if kind != desk.CONST { fail .unsupported; }
+    constant(d, r, o, item)?;
+}

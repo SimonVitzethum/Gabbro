@@ -1,0 +1,7 @@
+declare infer: crate(library: "infer", dependencies: &[
+    crate.Dependency(name: "grammar", from: "../grammar"),
+    crate.Dependency(name: "syntax", from: "../syntax"),
+    crate.Dependency(name: "words", from: "../words"),
+    crate.Dependency(name: "program", from: "../program"),
+    crate.Dependency(name: "types", from: "../types")
+]);

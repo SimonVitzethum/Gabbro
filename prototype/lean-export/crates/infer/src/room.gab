@@ -1,0 +1,191 @@
+// What a worker keeps while it reads one declaration: the names in scope, and what it found at each node.
+
+use grammar, program, program.Program, syntax, words, types, types.Desk, types.Trouble;
+
+/// The words of the tree of one declaration, and the names in scope at one place.
+pub const SPAN: usize = 1 << 22;
+pub const NAMES: usize = 1 << 12;
+
+pub record Room {
+    pub d: Desk;
+    /// The file, the node of the declaration, and the numbers for `bool` and `usize`.
+    pub file: usize;
+    pub base: usize;
+    pub item: usize;
+    pub bool: u32;
+    pub usize: u32;
+    /// At word `k - base`: the type of the node at `k`, in a chain behind a name the one after each sign; the declaration
+    /// that a name leads to, one more than its number; the type with which it fails.
+    pub what: [SPAN]u32;
+    pub led: [SPAN]u32;
+    pub fails: [SPAN]u32;
+    /// At the sign of a call or at the dot of a field that is a function: what the parameters of the function stand for,
+    /// as a type `FUNCTION` with the declaration, with the parts `Self` and then every parameter.
+    pub given: [SPAN]u32;
+    /// At the node of a name: the type that a later place says, where its own had open parts; how many there are.
+    pub after: [SPAN]u32;
+    pub afters: usize;
+    /// The names in scope: the name, its type, the node that brings it.
+    pub name: [NAMES]u32;
+    pub is: [NAMES]u32;
+    pub node: [NAMES]u32;
+    pub names: usize;
+    /// What the function around gives; 0 where that is not known yet, and then the first `return` says it.
+    pub gives: u32;
+    pub seen: u32;
+    /// Around is `&mut?` of a function that stands for two; and the mode in which the function that is named last is meant.
+    pub either: bool;
+    pub mode: u32;
+    /// How the call that gave `passes` last lends them.
+    pub walks: u32;
+    invariant names <= NAMES;
+}
+
+pub fn empty(p: &Program) -> Room from p {
+    return Room(
+        d: types.start(p), file: 0, base: 0, item: 0, bool: 0, usize: 0, what: [0; SPAN], led: [0; SPAN], fails: [0; SPAN], given: [0; SPAN],
+        after: [0; SPAN], afters: 0,
+        name: [0; NAMES], is: [0; NAMES], node: [0; NAMES], names: 0, gives: 0, seen: 0,
+        either: false, mode: 0, walks: 1
+    );
+}
+
+/// The first types get the numbers that their forms have.
+pub fn ready(r: &mut Room) else Trouble {
+    for form in types.UNKNOWN ..= types.NEVER { let _ = types.simple(&mut r.d, form, 0)?; }
+    r.bool = types.number(&mut r.d, words.N_BOOL)?;
+    r.usize = types.number(&mut r.d, words.N_USIZE)?;
+}
+
+pub fn note(r: &mut Room, k: usize, t: u32) {
+    if k < r.base || k - r.base >= SPAN { return; }
+    r.what[k - r.base] = t;
+}
+
+pub fn noted(r: &Room, k: usize) -> u32 {
+    if k < r.base || k - r.base >= SPAN { return 0; }
+    return r.what[k - r.base];
+}
+
+pub fn lead(r: &mut Room, k: usize, i: usize) {
+    if k < r.base || k - r.base >= SPAN || i >= program.ITEMS { return; }
+    r.led[k - r.base] = i as u32 + 1;
+}
+
+pub fn led(r: &Room, k: usize) -> usize {
+    if k < r.base || k - r.base >= SPAN { return program.ITEMS; }
+    let v = r.led[k - r.base] as usize;
+    if v == 0 { return program.ITEMS; }
+    return v - 1;
+}
+
+pub fn fail_with(r: &mut Room, k: usize, t: u32) {
+    if k < r.base || k - r.base >= SPAN { return; }
+    r.fails[k - r.base] = t;
+}
+
+pub fn failing(r: &Room, k: usize) -> u32 {
+    if k < r.base || k - r.base >= SPAN { return 0; }
+    return r.fails[k - r.base];
+}
+
+/// What the parameters of function `i`, which is called at `k`, stand for.
+pub fn give(r: &mut Room, k: usize, i: usize, b: &types.Bindings) else Trouble {
+    if k < r.base || k - r.base >= SPAN || i >= program.ITEMS { return; }
+    let l = types.parameters(&r.d, i)?;
+    let mut args = types.nothing();
+    let own = types.bound(b, words.TYPE_SELF, i as u32);
+    types.add(&mut args, own)?;
+    for n in 0 ..< l.len {
+        if n >= types.MOST { break; }
+        let to = types.bound(b, l.at[n], i as u32);
+        types.add(&mut args, to)?;
+    }
+    r.given[k - r.base] = types.make(&mut r.d, types.FUNCTION, i as u32, 0, &args)?;
+}
+
+pub fn given_at(r: &Room, k: usize) -> u32 {
+    if k < r.base || k - r.base >= SPAN { return 0; }
+    return r.given[k - r.base];
+}
+
+/// The nodes from `k` on are those of declaration `i` of file `f`.
+pub fn begin(r: &mut Room, i: usize, f: usize, k: usize) {
+    let e = types.end(&r.d, k);
+    if k < e {
+        for n in 0 ..< e - k {
+            if n >= SPAN { break; }
+            r.what[n] = 0;
+            r.led[n] = 0;
+            r.fails[n] = 0;
+            r.given[n] = 0;
+            r.after[n] = 0;
+        }
+    }
+    r.afters = 0;
+    r.item = i;
+    r.file = f;
+    r.base = k;
+    r.names = 0;
+    r.gives = 0;
+    r.seen = 0;
+    r.either = false;
+}
+
+pub fn bring(r: &mut Room, name: u32, t: u32, k: usize) else Trouble {
+    let n = r.names;
+    if n >= NAMES || k >= syntax.WORDS { fail .full; }
+    r.name[n] = name;
+    r.is[n] = t;
+    r.node[n] = k as u32;
+    r.names = n + 1;
+}
+
+/// The names from `n` on are no longer in scope.
+pub fn leave(r: &mut Room, n: usize) { if n <= r.names { r.names = n; } }
+
+/// The type of the name in scope, or 0.
+pub fn local(r: &Room, name: u32) -> u32 {
+    let mut n = r.names;
+    while n > 0
+        decreases n
+    {
+        n -= 1;
+        if n < NAMES && r.name[n] == name { return r.is[n]; }
+    }
+    return 0;
+}
+
+/// The name in scope has this type.
+pub fn say(r: &mut Room, name: u32, t: u32) {
+    let mut n = r.names;
+    while n > 0
+        decreases n
+    {
+        n -= 1;
+        if n >= NAMES || r.name[n] != name { continue; }
+        if r.is[n] == t || r.is[n] == 0 || !types.has_open(&r.d, r.is[n], types.DEEPEST) { return; }
+        r.is[n] = t;
+        let k = r.node[n] as usize;
+        if k >= r.base && k - r.base < SPAN && r.after[k - r.base] == 0 {
+            r.after[k - r.base] = t;
+            r.afters = r.afters +% 1;
+        }
+        return;
+    }
+}
+
+/// What a later place said of the name at `k`, or 0.
+pub fn later(r: &Room, k: usize) -> u32 {
+    if k < r.base || k - r.base >= SPAN { return 0; }
+    return r.after[k - r.base];
+}
+
+/// `f_mut` is the one of two functions that writes.
+pub fn mean(r: &mut Room, name: u32) {
+    let text = program.text_of(r.d.p, name);
+    let writes = text.len > 4 && &text[text.len - 4 ..] == "_mut";
+    r.mode = types.READ;
+    if r.either { r.mode = types.EITHER; }
+    if writes { r.mode = types.WRITE; }
+}

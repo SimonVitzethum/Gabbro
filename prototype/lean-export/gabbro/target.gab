@@ -1,0 +1,12 @@
+// `gabbro/target`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub const address_bits: u32 in 64 ..= 64;  // The widths of the table of architectures
+pub const half: usize = 1 << (address_bits - 1);  // Above every length
+pub const cache_line: usize;
+pub const ray_bits: u32;  // How near the units for rays come (19.9)
+pub const vector_bytes: usize;
+pub fn has(c: capability) -> bool;
+pub fn flag(name: &[]u8, default: bool) -> bool;
+
+@opaque(.plain) pub record capability;
+

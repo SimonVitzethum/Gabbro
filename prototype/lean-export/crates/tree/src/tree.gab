@@ -1,0 +1,110 @@
+// Trees as words: a node is its row, its value, how many words its children take, and its children one after the other.
+
+pub union Trouble { full; malformed; too_deep; }
+
+pub const WORDS: usize = 1 << 23;
+
+/// How far a tree goes down.
+pub const DEEPEST: u32 = 1000;
+
+/// Trees one behind the other, in `word[0 ..< used]`.
+pub record Words {
+    pub word: [WORDS]u32;
+    pub used: usize;
+    invariant used <= WORDS;
+}
+
+fn push(o: &mut Words, x: u32) else Trouble {
+    if o.used >= WORDS { fail .full; }
+    o.word[o.used] = x;
+    o.used += 1;
+}
+
+/// A node starts here; what comes next are its children, until `close` says what it is.
+pub fn open(o: &mut Words) -> usize else Trouble {
+    let node = o.used;
+    push(o, 0)?;
+    push(o, 0)?;
+    push(o, 0)?;
+    return node;
+}
+
+pub fn close(o: &mut Words, node: usize, row: u32, value: u32) else Trouble {
+    if node >= WORDS - 3 || node + 3 > o.used { fail .malformed; }
+    o.word[node] = row;
+    o.word[node + 1] = value;
+    o.word[node + 2] = (o.used - node - 3) as u32;
+}
+
+/// A node without children.
+pub fn leaf(o: &mut Words, row: u32, value: u32) else Trouble {
+    push(o, row)?;
+    push(o, value)?;
+    push(o, 0)?;
+}
+
+/// Makes the nodes from `from` on the children of a new one.
+pub fn wrap(o: &mut Words, from: usize, row: u32, value: u32) else Trouble {
+    let end = o.used;
+    if from > end || end > WORDS - 3 { fail .full; }
+    let mut k = end;
+    while k > from
+        invariant k <= end
+        decreases k
+    {
+        k -= 1;
+        o.word[k + 3] = o.word[k];
+    }
+    o.used = end + 3;
+    o.word[from] = row;
+    o.word[from + 1] = value;
+    o.word[from + 2] = (end - from) as u32;
+}
+
+/// Word `i`, or 0 behind the last one.
+pub fn at(s: &Words, i: usize) -> u32 {
+    if i >= s.used || i >= WORDS { return 0; }
+    return s.word[i];
+}
+
+/// Behind the tree that starts at `at`; it ends in front of `end` or there.
+pub fn after(words: &[]u32, at: usize, end: usize) -> usize else Trouble
+    requires at <= end && end <= words.len
+    ensures at + 3 <= result && result <= end
+{
+    if end - at < 3 { fail .malformed; }
+    let size = words[at + 2] as usize;
+    if size > end - at - 3 { fail .malformed; }
+    return at + 3 + size;
+}
+
+/// Checks that `words[at ..< end]` is trees one behind the other.
+pub fn whole(words: &[]u32, at: usize, end: usize, deep: u32) else Trouble
+    requires at <= end && end <= words.len && deep <= DEEPEST
+    decreases deep
+{
+    let mut here = at;
+    while here < end
+        invariant at <= here && here <= end
+        decreases end - here
+    {
+        if deep == 0 { fail .too_deep; }
+        let next = after(words, here, end)?;
+        whole(words, here + 3, next, deep - 1)?;
+        here = next;
+    }
+}
+
+/// Behind the tree that starts at `at`.
+pub fn past(s: &Words, at: usize) -> usize {
+    if at >= WORDS { return at; }
+    return at + 3 + at_size(s, at);
+}
+
+fn at_size(s: &Words, k: usize) -> usize requires k < WORDS { return at(s, k + 2) as usize; }
+
+/// The value of the node at `k`.
+pub fn second(s: &Words, k: usize) -> u32 {
+    if k >= WORDS { return 0; }
+    return at(s, k + 1);
+}

@@ -1,0 +1,211 @@
+// What a type does for an interface, as a value: a record of functions, which stands where a function needs to know it.
+
+use grammar, program, syntax, words, rows, tree, tree.Words, types, types.Desk, infer, sheet.Trouble, kinds, members;
+
+/// The type of what `t` does for the interface `face`.
+pub fn kind(d: &mut Desk, t: u32, face: usize, o: &mut Words, deep: u32) else Trouble requires deep <= types.DEEPEST decreases deep {
+    if deep == 0 || face >= program.ITEMS { fail .full; }
+    let node = tree.open(o)?;
+    tree.leaf(o, rows.ITEM, face as u32)?;
+    kinds.write(d, t, o, deep - 1)?;
+    let l = members.open_of(d, face)?;
+    for n in 0 ..< l.len {
+        if n >= 16 { break; }
+        let x = members.value(d, t, l.face[n], l.name[n])?;
+        kinds.argument(d, kinds.class_of(d, l.face[n], l.name[n]), x, o, deep - 1)?;
+    }
+    tree.close(o, node, rows.GROUP, 0)?;
+}
+
+/// The parameter for what `t` does for `face`: `(«K.Key» : Key K «K.N»)`.
+pub fn asked(d: &mut Desk, t: u32, face: usize, row: u32, o: &mut Words) else Trouble {
+    let node = tree.open(o)?;
+    let own = tree.open(o)?;
+    members.name(d, t, o, types.DEEPEST)?;
+    tree.close(o, own, rows.DOES, types.item_name(d, face))?;
+    kind(d, t, face, o, types.DEEPEST)?;
+    tree.close(o, node, row, 0)?;
+}
+
+/// From what is known for `from` to what is known for `to`, which `from` is of; `node` is where that stands in `o`.
+fn upwards(d: &Desk, from: usize, to: usize, node: usize, o: &mut Words) else Trouble {
+    let mut now = from;
+    for _ in 0 as u32 ..< 8 {
+        if now == to { return; }
+        now = members.above(d, now).face;
+        if now >= program.ITEMS { fail .open(6); }
+        tree.leaf(o, rows.WORD, words.TYPE_SELF)?;
+        tree.wrap(o, node, rows.DOES_OF, types.item_name(d, now))?;
+    }
+    fail .open(6);
+}
+
+/// What `t` does for the interface `face`.
+pub fn does(d: &mut Desk, t: u32, face: usize, o: &mut Words, deep: u32) else Trouble requires deep <= types.DEEPEST decreases deep {
+    if deep == 0 || face >= program.ITEMS { fail .full; }
+    let q = infer.settled(d, t, types.DEEPEST)?;
+    let f = types.form(d, q);
+    let node = o.used;
+    if f == types.FIELD {
+        tree.leaf(o, rows.FIELD_DOES, types.first(d, q))?;
+        upwards(d, types.second(d, q) as usize, face, node, o)?;
+        return;
+    }
+    if f == types.PARAMETER || f == types.MEMBER {
+        for nth in 0 as u32 ..< 8 {
+            let b = members.bound(d, q, nth);
+            if b.face >= program.ITEMS { break; }
+            if !types.is_of(d, b.face, face) { continue; }
+            if f == types.PARAMETER {
+                let own = tree.open(o)?;
+                members.name(d, q, o, types.DEEPEST)?;
+                tree.close(o, own, rows.DOES, types.item_name(d, b.face))?;
+            } else {
+                does(d, types.part(d, q, 0), types.second(d, q) as usize, o, deep - 1)?;
+                tree.leaf(o, rows.WORD, types.first(d, q))?;
+                tree.wrap(o, node, rows.DOES_OF, types.item_name(d, b.face))?;
+            }
+            upwards(d, b.face, face, node, o)?;
+            return;
+        }
+        fail .open(6);
+    }
+    if infer.walks_itself(d, q, face) {
+        let one = tree.open(o)?;
+        kinds.write(d, types.part(d, q, 0), o, deep - 1)?;
+        if types.word(d, q) == words.N_PASSES { tree.close(o, one, rows.WALKS, 0)?; } else { tree.close(o, one, rows.DRAINS, 0)?; }
+        return;
+    }
+    let mut b = types.no_bindings();
+    let g = infer.implement_for(d, q, face, &mut b, types.DEEPEST)?;
+    if g >= program.ITEMS { fail .open(6); }
+    let whole = tree.open(o)?;
+    let inner = tree.open(o)?;
+    // What the parameters of the interface do.
+    let own = types.own_parameters(d, types.item_node(d, face))?;
+    for n in 0 ..< own.len {
+        if n >= types.MOST { break; }
+        let p = types.make(d, types.PARAMETER, own.at[n], face as u32, &types.nothing())?;
+        for nth in 0 as u32 ..< 8 {
+            let more = members.bound(d, p, nth);
+            if more.face >= program.ITEMS { break; }
+            if !members.says(d, more.face, types.DEEPEST) { continue; }
+            let one = tree.open(o)?;
+            tree.leaf(o, rows.WORD, own.at[n])?;
+            let x = members.value(d, q, face, own.at[n])?;
+            does(d, x, more.face, o, deep - 1)?;
+            tree.close(o, one, rows.DOES_IS, types.item_name(d, more.face))?;
+        }
+    }
+    let up = members.above(d, face).face;
+    if members.says(d, up, types.DEEPEST) {
+        let one = tree.open(o)?;
+        tree.leaf(o, rows.WORD, words.TYPE_SELF)?;
+        does(d, q, up, o, deep - 1)?;
+        tree.close(o, one, rows.DOES_IS, types.item_name(d, up))?;
+    }
+    let node_of = d.p.given_node[g];
+    let mut i = face + 1;
+    while i < program.ITEMS && i < d.p.items && types.item_inside(d, i) == types.item_node(d, face)
+        decreases program.ITEMS - i
+    {
+        let name = types.item_name(d, i);
+        let mut found = types.function_at(d, program.given_to(d.p, d.p.given_file[g] as usize, node_of as usize), name);
+        if found >= program.ITEMS || types.item_inside(d, found) != node_of as usize {
+            found = program.ITEMS;
+            for m in 0 ..< d.p.items {
+                if m < program.ITEMS && d.p.inside[m] == node_of && d.p.name[m] == name { found = m; break; }
+            }
+        }
+        let written = types.child(d, types.item_node(d, i), grammar.RULE_BLOCK) != 0;
+        // A function that the interface writes and the type writes again.
+        if written && found < program.ITEMS { fail .open(59); }
+        if !written {
+            if found >= program.ITEMS { fail .open(6); }
+            let one = tree.open(o)?;
+            if types.item_row(d, found) == grammar.RULE_CONST_ITEM {
+                tree.leaf(o, rows.ITEM, found as u32)?;
+            } else {
+                let f_of = tree.open(o)?;
+                tree.leaf(o, rows.ITEM, found as u32)?;
+                let l = types.parameters(d, found)?;
+                let own_of = types.own_parameters(d, types.item_node(d, found))?;
+                for n in 0 ..< l.len {
+                    if n >= types.MOST { break; }
+                    if types.is_among(&own_of, l.at[n]) { continue; }
+                    let p = types.make(d, types.PARAMETER, l.at[n], (program.ITEMS + g) as u32, &types.nothing())?;
+                    let x = types.bound(&b, l.at[n], (program.ITEMS + g) as u32);
+                    given(d, p, x, o, deep - 1)?;
+                }
+                tree.close(o, f_of, rows.GROUP, 0)?;
+                // One that does not ask the world, where another one does.
+                let inputs = types.inputs(d, i)?.len / 2;
+                if kinds.asks(d, i) && !kinds.asks(d, found) { tree.wrap(o, f_of, rows.LIFTED, if_none(inputs))?; }
+            }
+            tree.close(o, one, rows.FIELD_IS, name)?;
+        }
+        i += 1;
+    }
+    tree.close(o, inner, rows.LISTED, 0)?;
+    kind(d, q, face, o, deep - 1)?;
+    tree.close(o, whole, rows.MADE, 0)?;
+}
+
+fn if_none(n: usize) -> u32 { if n == 0 || n > 8 { return 1; } return n as u32; }
+
+/// `x` as what the parameter `p` stands for, and what it does.
+pub fn given(d: &mut Desk, p: u32, x: u32, o: &mut Words, deep: u32) else Trouble requires deep <= types.DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let c = kinds.class(d, p);
+    if c == kinds.NOTHING || c == kinds.A_FUNCTION { return; }
+    kinds.argument(d, c, x, o, deep - 1)?;
+    if c != kinds.A_TYPE { return; }
+    for nth in 0 as u32 ..< 8 {
+        let b = members.bound(d, p, nth);
+        if b.face >= program.ITEMS { break; }
+        if members.says(d, b.face, types.DEEPEST) { does(d, x, b.face, o, deep - 1)?; }
+    }
+    let of_fields = types.fields_face(d, p);
+    if of_fields < program.ITEMS { fields(d, x, of_fields, o, deep - 1)?; }
+}
+
+/// The parameter for the fields of `t`, which all do what `face` asks.
+pub fn fields_asked(d: &mut Desk, t: u32, face: usize, o: &mut Words) else Trouble {
+    if face >= program.ITEMS || members.open_of(d, face)?.len != 0 { fail .open(6); }
+    let node = tree.open(o)?;
+    tree.leaf(o, rows.FIELDS_NAME, types.first(d, t))?;
+    let list = tree.open(o)?;
+    tree.leaf(o, rows.ITEM, face as u32)?;
+    kinds.write(d, t, o, types.DEEPEST)?;
+    tree.close(o, list, rows.FIELDS_IS, 0)?;
+    tree.close(o, node, rows.PARAMETER, 0)?;
+}
+
+/// The fields of the type `t`: each with its type, its name, and how it is read and written.
+pub fn fields(d: &mut Desk, t: u32, face: usize, o: &mut Words, deep: u32) else Trouble requires deep <= types.DEEPEST decreases deep {
+    if deep == 0 || face >= program.ITEMS { fail .full; }
+    let q = infer.settled(d, t, types.DEEPEST)?;
+    if types.form(d, q) == types.PARAMETER {
+        if types.fields_face(d, q) != face { fail .open(6); }
+        tree.leaf(o, rows.FIELDS_NAME, types.first(d, q))?;
+        return;
+    }
+    let node = tree.open(o)?;
+    if types.form(d, q) == types.ARRAY {
+        kinds.write(d, types.part(d, q, 0), o, deep - 1)?;
+        kinds.argument(d, kinds.A_NUMBER, types.part(d, q, 1), o, deep - 1)?;
+        does(d, types.part(d, q, 0), face, o, deep - 1)?;
+        tree.close(o, node, rows.PLACES_OF, 0)?;
+        return;
+    }
+    if types.item_row(d, types.item(d, q)) != grammar.RULE_RECORD_ITEM { fail .open(6); }
+    let l = types.fields(d, q)?;
+    for n in 0 ..< l.len / 2 {
+        if 2 * n + 1 >= types.MOST { fail .full; }
+        let one = tree.open(o)?;
+        kinds.write(d, l.at[2 * n + 1], o, deep - 1)?;
+        does(d, l.at[2 * n + 1], face, o, deep - 1)?;
+        tree.close(o, one, rows.FIELD_OF, l.at[2 * n])?;
+    }
+    tree.close(o, node, rows.LIST, 0)?;
+}

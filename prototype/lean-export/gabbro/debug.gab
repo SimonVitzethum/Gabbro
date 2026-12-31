@@ -1,0 +1,21 @@
+// `gabbro/debug`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// A register of the processor that watches a place.
+@opaque(.linear) pub record Watchpoint;
+pub record NoSlot;
+pub record Frame { pub position: u32; }
+/// Raises `.watchpoint` on every processor at a write to `x`, or when `f` is entered.
+@fresh pub fn watch[T: type](x: &T) -> Watchpoint from x else NoSlot
+    uses wait confirmation
+    costs 400 * cpu.count();
+@fresh pub fn break_at(f: function_name) -> Watchpoint else NoSlot
+    uses wait confirmation
+    costs 400 * cpu.count();
+@ends pub fn Watchpoint.free(self: Watchpoint)
+    uses wait confirmation
+    costs 400 * cpu.count();
+/// The calls of the current stack, in every handler too.
+pub fn backtrace(frames: &out []Frame) -> usize
+    ensures result <= frames.len
+    costs 32 * frames.len;
+

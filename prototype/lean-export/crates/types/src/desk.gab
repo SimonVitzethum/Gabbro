@@ -1,0 +1,141 @@
+// What a worker knows while it finds out types, and how it asks trees and types.
+
+use grammar, program, program.Program, syntax, words, store, store.Types;
+
+/// The most parameters of a declaration, the parts of a type, the parameters of a function.
+pub const MOST: usize = 128;
+
+pub union Trouble { full; }
+
+/// Which names are parameters: those of declaration `whose`; `own` is what `Self` is, or 0.
+pub record Scope { pub at: [MOST]u32; pub len: usize; pub whose: u32; pub own: u32; invariant len <= MOST; }
+
+pub record Desk {
+    pub p: &Program;
+    pub s: Types;
+    pub scope: Scope;
+    /// What is known of function `i`: `PURE`, or what it asks the world, and whether Lean has it from elsewhere.
+    pub does: [program.ITEMS]u8;
+    /// A value of the record `i` holds a borrow that writes.
+    pub holds: [program.ITEMS]bool;
+    /// The last type that has no text in Lean.
+    pub missing: u32;
+}
+
+pub const PURE: u8 = 0;
+pub const ACTS: u8 = 1;
+pub const NATIVE: u8 = 2;
+pub const NATIVE_ACTS: u8 = 3;
+
+pub fn acts(d: &Desk, i: usize) -> bool { return i < program.ITEMS && (d.does[i] == ACTS || d.does[i] == NATIVE_ACTS); }
+
+pub fn is_native(d: &Desk, i: usize) -> bool { return i < program.ITEMS && d.does[i] >= NATIVE; }
+
+pub fn row(d: &Desk, k: usize) -> u32 { return syntax.at(&d.p.part, k); }
+
+pub fn token(d: &Desk, k: usize) -> u32 { if k >= syntax.WORDS { return 0; } return syntax.at(&d.p.part, k + 1); }
+
+/// The name at `k` may be that of a variable: it is no field and no name of an argument.
+pub fn stands_free(d: &Desk, k: usize) -> bool {
+    if k < 3 || k >= syntax.WORDS - 3 { return false; }
+    return row(d, k) == grammar.A_IDENT && row(d, k - 3) != grammar.SIGN_DOT && row(d, k + 3) != grammar.SIGN_COLON;
+}
+
+/// Behind the last child of the node at `k`.
+pub fn end(d: &Desk, k: usize) -> usize ensures result <= syntax.WORDS {
+    let e = syntax.past(&d.p.part, k);
+    if e > syntax.WORDS { return 0; }
+    return e;
+}
+
+/// The child behind the one at `k`, or `end`.
+pub fn next(d: &Desk, k: usize, stop: usize) -> usize
+    requires k < stop && stop <= syntax.WORDS
+    ensures result > k && result <= stop
+{
+    let n = syntax.past(&d.p.part, k);
+    if n <= k || n > stop { return stop; }
+    return n;
+}
+
+/// The first child of kind `what`, or 0.
+pub fn child(d: &Desk, k: usize, what: u32) -> usize ensures result < syntax.WORDS {
+    if k >= syntax.WORDS { return 0; }
+    let e = end(d, k);
+    let mut at = k + 3;
+    while at < e
+        decreases e - at
+    {
+        if row(d, at) == what { return at; }
+        at = next(d, at, e);
+    }
+    return 0;
+}
+
+pub fn has(d: &Desk, k: usize, what: u32) -> bool { return child(d, k, what) != 0; }
+
+pub fn last(d: &Desk, k: usize) -> usize ensures result < syntax.WORDS {
+    if k >= syntax.WORDS { return 0; }
+    let e = end(d, k);
+    let mut at = k + 3;
+    let mut found: usize = 0;
+    while at < e
+        invariant found < syntax.WORDS
+        decreases e - at
+    {
+        found = at;
+        at = next(d, at, e);
+    }
+    return found;
+}
+
+/// The child behind the first one of kind `what`, or 0.
+pub fn behind(d: &Desk, k: usize, what: u32) -> usize ensures result < syntax.WORDS {
+    let c = child(d, k, what);
+    if c == 0 { return 0; }
+    let e = end(d, k);
+    if c >= e { return 0; }
+    let n = next(d, c, e);
+    if n >= e { return 0; }
+    return n;
+}
+
+/// The name that the leaf at `k` is, or 0.
+pub fn name(d: &Desk, k: usize) -> u32 { return program.leaf_name(d.p, k); }
+
+/// Row, node, file, name, owner, interface or `implement` of a declaration.
+pub fn item_row(d: &Desk, i: usize) -> u32 { if i >= program.ITEMS { return 0; } return d.p.row[i]; }
+
+pub fn item_node(d: &Desk, i: usize) -> usize ensures result < syntax.WORDS {
+    if i >= program.ITEMS || d.p.node[i] as usize >= syntax.WORDS { return 0; }
+    return d.p.node[i] as usize;
+}
+
+pub fn item_file(d: &Desk, i: usize) -> usize { if i >= program.ITEMS { return 0; } return d.p.file[i] as usize; }
+
+pub fn item_name(d: &Desk, i: usize) -> u32 { if i >= program.ITEMS { return 0; } return d.p.name[i]; }
+
+pub fn item_owner(d: &Desk, i: usize) -> u32 { if i >= program.ITEMS { return 0; } return d.p.owner[i]; }
+
+pub fn item_inside(d: &Desk, i: usize) -> usize ensures result < syntax.WORDS {
+    if i >= program.ITEMS || d.p.inside[i] as usize >= syntax.WORDS { return 0; }
+    return d.p.inside[i] as usize;
+}
+
+/// The type whose method `i` is, or the interface that it is a part of; `ITEMS` for what the language alone names.
+pub fn owner(d: &Desk, i: usize) -> usize {
+    let w = program.whose(d.p, i) as usize;
+    if w < program.NAMES || w - program.NAMES >= program.ITEMS { return program.ITEMS; }
+    return w - program.NAMES;
+}
+
+/// The module that the name at `k` is in file `f`; those of the language need no `use`.
+pub fn module_at(d: &Desk, f: usize, k: usize) -> usize {
+    let n = name(d, k);
+    let m = program.as_file(program.meaning(d.p, f, n));
+    if m < program.FILES { return m; }
+    let own = program.as_file(program.find(&d.p.modules, words.N_GABBRO, n));
+    if own < program.FILES { return own; }
+    // The modules of `std` that are written with the language name each other without a `use`.
+    return program.as_file(program.find(&d.p.modules, words.N_STD, n));
+}

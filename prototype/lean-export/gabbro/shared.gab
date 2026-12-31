@@ -1,0 +1,7 @@
+// `gabbro/shared`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub fn copy_in[T: wire](source: &exposed[T], target: &out T) costs 16 * size_of::[T]();
+pub fn copy_out[T: wire](source: &T, target: &mut exposed[T]) costs 16 * size_of::[T]();
+
+@opaque(.unique) pub record exposed[T: type];
+

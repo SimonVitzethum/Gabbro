@@ -1,0 +1,172 @@
+// The text becomes tokens. A token is a kind and a name; the name of a word that means something else in Lean gets the
+// brackets that Lean has for it.
+
+use desk, desk.Tables, desk.Trouble;
+
+const TOKENS: usize = desk.TOKENS;
+
+fn is_letter(c: u8) -> bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '_'; }
+
+fn is_digit(c: u8) -> bool { return c >= '0' && c <= '9'; }
+
+fn word_kind(d: &Tables, from: usize, to: usize) -> u32 {
+    if desk.is(d, from, to, "fn") { return desk.FN; }
+    if desk.is(d, from, to, "let") { return desk.LET; }
+    if desk.is(d, from, to, "mut") { return desk.MUT; }
+    if desk.is(d, from, to, "if") { return desk.IF; }
+    if desk.is(d, from, to, "else") { return desk.ELSE; }
+    if desk.is(d, from, to, "while") { return desk.WHILE; }
+    if desk.is(d, from, to, "for") { return desk.FOR; }
+    if desk.is(d, from, to, "in") { return desk.IN; }
+    if desk.is(d, from, to, "return") { return desk.RETURN; }
+    if desk.is(d, from, to, "fail") { return desk.FAIL; }
+    if desk.is(d, from, to, "break") { return desk.BREAK; }
+    if desk.is(d, from, to, "continue") { return desk.CONTINUE; }
+    if desk.is(d, from, to, "const") { return desk.CONST; }
+    if desk.is(d, from, to, "record") { return desk.RECORD; }
+    if desk.is(d, from, to, "union") { return desk.UNION; }
+    if desk.is(d, from, to, "use") { return desk.USE; }
+    if desk.is(d, from, to, "pub") { return desk.PUB; }
+    if desk.is(d, from, to, "requires") { return desk.REQUIRES; }
+    if desk.is(d, from, to, "ensures") { return desk.ENSURES; }
+    if desk.is(d, from, to, "invariant") { return desk.INVARIANT; }
+    if desk.is(d, from, to, "decreases") { return desk.DECREASES; }
+    if desk.is(d, from, to, "_") { return desk.UNUSED; }
+    if desk.is(d, from, to, "as") { return desk.AS; }
+    if desk.is(d, from, to, "match") || desk.is(d, from, to, "defer") || desk.is(d, from, to, "declare")
+        || desk.is(d, from, to, "costs") || desk.is(d, from, to, "uses")
+        || desk.is(d, from, to, "forall") || desk.is(d, from, to, "exists") || desk.is(d, from, to, "old")
+        || desk.is(d, from, to, "static") { return desk.OTHER; }
+    return desk.NAME;
+}
+
+pub fn token(d: &mut Tables, kind: u32, from: usize, to: usize, line: u32) else Trouble {
+    let k = d.tokens;
+    if k >= desk.TOKENS || from > desk.BYTES || to > desk.BYTES { fail .full; }
+    // The arrays have their size: the compiler knows it, and the proof reads it here.
+    if k >= d.kind.len || k >= d.start.len || k >= d.stop.len || k >= d.line.len { fail .full; }
+    d.kind[k] = kind;
+    d.start[k] = from as u32;
+    d.stop[k] = to as u32;
+    d.line[k] = line;
+    d.tokens = k + 1;
+}
+
+/// The letter at `i`, or 0 behind the end.
+fn letter(d: &Tables, i: usize, end: usize) -> u8 {
+    if i >= end || i >= desk.BYTES { return 0; }
+    return d.bytes[i];
+}
+
+/// How many letters the sign at `i` has; 0 where none starts.
+fn sign(a: u8, b: u8, c: u8) -> usize {
+    if a == '.' && b == '.' && (c == '<' || c == '=') { return 3; }
+    if a == '.' && b == '.' { return 2; }
+    if (a == '=' || a == '!' || a == '<' || a == '>' || a == '+' || a == '-' || a == '*' || a == '/') && b == '=' {
+        return 2;
+    }
+    if a == '&' && b == '&' || a == '|' && b == '|' || a == '<' && b == '<' || a == '>' && b == '>' { return 2; }
+    if a == '-' && b == '>' || a == '=' && b == '>' { return 2; }
+    if (a == '+' || a == '-' || a == '*') && (b == '%' || b == '|') { return 2; }
+    if a == '(' || a == ')' || a == '[' || a == ']' || a == '{' || a == '}' || a == ',' || a == ';' || a == ':' {
+        return 1;
+    }
+    if a == '.' || a == '=' || a == '!' || a == '<' || a == '>' || a == '+' || a == '-' || a == '*' || a == '/' { return 1; }
+    if a == '%' || a == '&' || a == '|' || a == '^' || a == '~' || a == '?' || a == '@' { return 1; }
+    return 0;
+}
+
+/// Behind the quoted text that starts at `i`.
+fn quoted(d: &Tables, start: usize, end: usize) -> usize else Trouble
+    requires start < end && end <= desk.BYTES
+    ensures start < result && result <= end
+{
+    let quote = letter(d, start, end);
+    let mut i = start + 1;
+    while i < end
+        invariant start < i
+        decreases end - i
+    {
+        let c = letter(d, i, end);
+        if c == quote { return i + 1; }
+        if c == '\n' { fail .letter; }
+        if c == '\\' {
+            i += 1;
+            if letter(d, i, end) == '\n' { fail .letter; }
+        }
+        i += 1;
+    }
+    fail .letter;
+}
+
+fn quote_kind(c: u8) -> u32 {
+    if c == '"' { return desk.STRING; }
+    return desk.LETTER;
+}
+
+/// The tokens of `bytes[from ..< end]`.
+pub fn read(d: &mut Tables, from: usize, end: usize) else Trouble
+    requires from <= end && end <= desk.BYTES
+{
+    let mut i = from;
+    let mut line: u32 = 1;
+    while i < end
+        decreases end - i
+    {
+        let first = letter(d, i, end);
+        if first == '\n' && line < 1 << 31 { line += 1; }
+        if first == ' ' || first == '\n' || first == '\t' || first == '\r' {
+            i += 1;
+            continue;
+        }
+        let next = letter(d, i + 1, end);
+        let start = i;
+        if first == '/' && next == '/' {
+            while i < end && letter(d, i, end) != '\n'
+                invariant start <= i && i <= end
+                decreases end - i
+            {
+                i += 1;
+            }
+            if i == start { fail .letter; }
+            continue;
+        }
+        if is_letter(first) {
+            while i < end && (is_letter(letter(d, i, end)) || is_digit(letter(d, i, end)))
+                invariant start <= i && i <= end
+                decreases end - i
+            {
+                i += 1;
+            }
+            if i == start { fail .letter; }
+            let kind = word_kind(d, start, i);
+            token(d, kind, start, i, line)?;
+            continue;
+        }
+        if is_digit(first) {
+            while i < end && (is_letter(letter(d, i, end)) || is_digit(letter(d, i, end)))
+                invariant start <= i && i <= end
+                decreases end - i
+            {
+                i += 1;
+            }
+            if i == start { fail .letter; }
+            token(d, desk.NUMBER, start, i, line)?;
+            continue;
+        }
+        if first == '"' || first == '\'' {
+            i = quoted(d, start, end)?;
+            let kind = quote_kind(first);
+            token(d, kind, start, i, line)?;
+            continue;
+        }
+        let third = letter(d, i + 2, end);
+        let n = sign(first, next, third);
+        if n == 0 || i + n > end { fail .letter; }
+        let mut kind = first as u32;
+        if n >= 2 { kind = kind + 256 * (next as u32); }
+        if n == 3 { kind = kind + 65536 * (third as u32); }
+        i = i + n;
+        token(d, kind, start, i, line)?;
+    }
+}

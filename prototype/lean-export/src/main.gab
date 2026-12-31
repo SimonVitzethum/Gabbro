@@ -1,0 +1,284 @@
+// Writes the functions of a program as Lean text, one module for each file.
+//   lean_export OUT FILE...          writes `OUT/Prog/<crate>/<file>.lean`; `@LIST` stands for the files in the lines of LIST
+//   lean_export - TIMES FILE...      the mean time of the whole work without reading and writing, done TIMES times
+
+use desk, desk.Desk, desk.Tables, parse, desk.Reading, tree, tree.Words, translate;
+use std.files, std.text;
+
+declare app: domain(memory: 12 * GiB);
+
+/// The longest page.
+const PAGE: usize = 1 << 26;
+
+/// As many threads translate.
+const WORKERS: usize = 16;
+
+/// The longest name of a file.
+const PATH: usize = 4096;
+
+fn main(handoff: host.Handoff) -> u8 on start {
+    let to = handoff.argument(1) else return files.give_up("usage: lean_export OUT FILE...\n");
+    let mut times: u32 = 0;
+    let mut first: usize = 2;
+    if to == "-" {
+        times = text.read_integer::[u32](handoff.argument(2) else "") else return files.give_up("no number\n");
+        first = 3;
+    }
+    let mut d = memory.allocate(Tables(
+        bytes: [0; desk.BYTES], bytes_used: 0, title: [0; desk.FILES], text: [0; desk.FILES], close: [0; desk.FILES],
+        files: 0, kind: [0; desk.TOKENS], start: [0; desk.TOKENS], stop: [0; desk.TOKENS], line: [0; desk.TOKENS],
+        tokens: 0, item: [0; desk.ITEMS], sort: [0; desk.ITEMS], file_of: [0; desk.ITEMS], begins: [0; desk.ITEMS],
+        ends: [0; desk.ITEMS], fails: [false; desk.ITEMS], back: [0; desk.ITEMS], inputs: [0; desk.ITEMS],
+        items: 0, slots: [0; desk.SLOTS], module: [0; desk.FILES], first: [0; desk.FILES]
+    )) else return files.give_up("no memory\n");
+    defer d.free();
+    let mut r = memory.allocate(parse.new_reader()) else return files.give_up("no memory\n");
+    defer r.free();
+    let mut missing = memory.allocate_slice::[bool](desk.ITEMS) else return files.give_up("no memory\n");
+    defer missing.free();
+    for k in first ..< desk.FILES {
+        let name = handoff.argument(k) else break;
+        if name.len > 1 && name[0] == '@' {
+            let list = files.read_all(&name[1 ..< name.len], desk.BYTES) else return files.give_up("{name}: cannot be read\n");
+            defer list.free();
+            every_line(&mut d, list.items()) else return files.give_up("{name}: a file cannot be read\n");
+        } else {
+            read(&mut d, name) else return files.give_up("{name}: cannot be read\n");
+        }
+    }
+    if times > 0 {
+        let start = time.now();
+        for _ in 0 ..< times {
+            translate.begin(&mut d, &mut r) else return stopped(&d, r.at);
+            if !every_page(&d, &mut missing, "") { return 1; }
+        }
+        let each = time.between(start, time.now()).whole_nanoseconds() / times as u64;
+        files.print("{d.bytes_used} bytes in {each} ns\n") else return 1;
+        return 0;
+    }
+    translate.begin(&mut d, &mut r) else return stopped(&d, r.at);
+    files.create_folder(to) else {}
+    if !every_page(&d, &mut missing, to) { return 1; }
+    return 0;
+}
+
+/// The declarations that this pass leaves out.
+record Gone { item: [desk.ITEMS]atomic[bool]; }
+
+/// What the workers share while they go through the files once.
+record Shared {
+    t: &Tables;
+    /// What nothing can use, as the pass before found it.
+    missing: &[]bool;
+    gone: &Gone;
+    /// The folder of the pages; without one they are not written.
+    to: &[]u8;
+    /// The next file that nobody has begun.
+    next: atomic[usize];
+    /// Where a worker stopped: one more than a token, or 0.
+    wrong: atomic[usize];
+    unwritten: atomic[bool];
+}
+
+/// The pages of all files. A declaration that uses one which is left out is left out too: that is known for other files
+/// only behind a pass, so passes follow until one leaves out nothing new.
+fn every_page(t: &Tables, missing: &mut []bool, to: &[]u8) -> bool {
+    for m in missing { *m = false; }
+    let gone = memory.allocate(Gone(item: [atomic.new(false); desk.ITEMS])) else return false;
+    defer gone.free();
+    for _ in 0 ..= desk.ITEMS {
+        if !pass(t, missing, &gone, to) { return false; }
+        let mut more = false;
+        for i in 0 ..< t.items {
+            if i < missing.len && i < desk.ITEMS && !missing[i] && gone.item[i].load(.relaxed) {
+                missing[i] = true;
+                more = true;
+            }
+        }
+        if !more { return true; }
+    }
+    return false;
+}
+
+/// All files once.
+fn pass(t: &Tables, missing: &[]bool, gone: &Gone, to: &[]u8) -> bool {
+    let shared = Shared(t, missing, gone, to, next: atomic.new(0), wrong: atomic.new(0), unwritten: atomic.new(false));
+    with jobs = parallel.scope() {
+        for i in 0 ..< WORKERS { if i < t.files { work.spawn(jobs, &shared) else { return false; } } }
+    }
+    let wrong = shared.wrong.load(.relaxed);
+    if wrong > 0 { let _ = stopped(t, wrong - 1); }
+    if shared.unwritten.load(.relaxed) { let _ = files.give_up("{to}: cannot be written\n"); }
+    return wrong == 0 && !shared.unwritten.load(.relaxed);
+}
+
+/// Takes files until there are no more.
+fn work(shared: &Shared) on worker {
+    let t = shared.t;
+    let mut d = memory.allocate(Desk(
+        t, missing: shared.missing, home: 0, ready: [false; desk.ITEMS], short: [0; desk.USES], meant: [0; desk.USES],
+        taken: 0, seen: [0; desk.ITEMS], low: [0; desk.ITEMS], next: [0; desk.ITEMS], again: [false; desk.ITEMS],
+        placed: [false; desk.ITEMS], way: [0; desk.ITEMS], open: [0; desk.ITEMS], order: [0; desk.ITEMS]
+    )) else { shared.unwritten.store(true, .relaxed); return; }
+    defer d.free();
+    let mut r = memory.allocate(parse.new_reader()) else { shared.unwritten.store(true, .relaxed); return; }
+    defer r.free();
+    let mut s = memory.allocate(Words(word: [0; tree.WORDS], used: 0)) else { shared.unwritten.store(true, .relaxed); return; }
+    defer s.free();
+    let mut o = memory.allocate(Words(word: [0; tree.WORDS], used: 0)) else { shared.unwritten.store(true, .relaxed); return; }
+    defer o.free();
+    let mut page = memory.allocate_slice::[u8](PAGE) else { shared.unwritten.store(true, .relaxed); return; }
+    defer page.free();
+    for _ in 0 ..< desk.FILES {
+        let file = shared.next.fetch_add(1, .relaxed);
+        if file >= t.files || file >= desk.FILES { return; }
+        let used = translate.write(&mut d, &mut r, &mut s, &mut o, file, &mut page) else {
+            shared.wrong.store(r.at + 1, .relaxed);
+            return;
+        }
+        let mut to = t.items;
+        if file + 1 < t.files && file + 1 < desk.FILES { to = t.first[file + 1] as usize; }
+        for i in t.first[file] as usize ..< to { if i < desk.ITEMS && !d.ready[i] { shared.gone.item[i].store(true, .relaxed); } }
+        if shared.to.len > 0 {
+            save(t, file, shared.to, &page[0 ..< used]) else { shared.unwritten.store(true, .relaxed); return; }
+        }
+    }
+}
+
+/// Says where the reading stopped.
+fn stopped(d: &Tables, at: usize) -> u8 {
+    // The lexer stops behind the last token; everything after it stops where the reader is.
+    let mut k = at;
+    if k == 0 && d.tokens > 0 { k = d.tokens - 1; }
+    if k >= desk.TOKENS { return files.give_up("too many tokens\n"); }
+    let line = d.line[k];
+    let place = d.start[k] as usize;
+    for i in 0 ..< d.files {
+        if i >= desk.FILES || (d.close[i] as usize) < place { continue; }
+        let from = d.title[i] as usize;
+        let to = d.text[i] as usize;
+        if from > to || to > desk.BYTES { break; }
+        return files.give_up("{&d.bytes[from ..< to]}, line {line}: this is not read\n");
+    }
+    return files.give_up("line {line}: this is not read\n");
+}
+
+fn every_line(d: &mut Tables, list: &[]u8) else files.FileError {
+    let mut from: usize = 0;
+    for i in 0 ..< list.len {
+        if list[i] != '\n' { continue; }
+        if from < i { read(d, &list[from ..< i])?; }
+        from = i + 1;
+    }
+    if from < list.len { read(d, &list[from ..< list.len])?; }
+}
+
+fn read(d: &mut Tables, name: &[]u8) else files.FileError {
+    let content = files.read_all(name, desk.BYTES)?;
+    defer content.free();
+    load(d, name, content.items()) else fail .too_long;
+}
+
+/// The page of a file in the place of its module. Where the same text is there already nothing is written, so that Lean
+/// does not check it once more.
+fn save(d: &Tables, file: usize, to: &[]u8, content: &[]u8) else files.FileError requires file < desk.FILES {
+    let mut path: [PATH]u8 = [0; PATH];
+    let mut used: usize = 0;
+    let from = d.title[file] as usize;
+    let end = d.text[file] as usize;
+    if to.len > 2000 || from > end || end > desk.BYTES || end - from > 1000 { fail .too_long; }
+    for i in 0 ..< to.len
+        invariant used == i
+    {
+        path[used] = to[i];
+        used += 1;
+    }
+    let root = "/Prog/";
+    for i in 0 ..< root.len
+        invariant used == to.len + i
+    {
+        path[used] = root[i];
+        used += 1;
+    }
+    files.create_folder(&path[0 ..< used]) else {}
+    for i in from ..< end
+        invariant used == to.len + root.len + (i - from)
+    {
+        path[used] = d.bytes[i];
+        if d.bytes[i] == '.' {
+            files.create_folder(&path[0 ..< used]) else {}
+            path[used] = '/';
+        }
+        used += 1;
+    }
+    let ending = ".lean";
+    for i in 0 ..< ending.len
+        invariant used == to.len + root.len + (end - from) + i
+    {
+        path[used] = ending[i];
+        used += 1;
+    }
+    let name = &path[0 ..< used];
+    if is_there(name, content) { return; }
+    let mut sink = files.Writer.create(name)?;
+    defer else sink.discard();
+    sink.write(content)?;
+    sink.finish()?;
+}
+
+fn is_there(name: &[]u8, content: &[]u8) -> bool {
+    let old = files.read_all(name, PAGE) else return false;
+    defer old.free();
+    return old.items() == content;
+}
+
+/// The places in a name of a file: where its folder starts, where the letters of the file start, and where they end.
+record Places { folder: usize; stem: usize; end: usize; }
+
+fn places(name: &[]u8) -> Places
+    ensures result.folder <= result.stem && result.stem <= result.end && result.end <= name.len
+{
+    let mut folder: usize = 0;
+    let mut stem: usize = 0;
+    let mut end: usize = name.len;
+    for i in 0 ..< name.len
+        invariant folder <= stem && stem <= i && stem <= end && end <= name.len
+    {
+        if name[i] == '/' {
+            folder = stem;
+            stem = i + 1;
+            end = name.len;
+        }
+        if name[i] == '.' && i > stem { end = i; }
+    }
+    return Places(folder, stem, end);
+}
+
+/// Writes a part of a name as a name of Lean.
+fn write_part(d: &mut Tables, part: &[]u8) else desk.Trouble {
+    for c in part {
+        if *c == '-' { desk.write(d, '_')?; } else { desk.write(d, *c)?; }
+    }
+}
+
+/// The text of a file goes on the desk, and the name of its module: `.../a/src/b.gab` is `a.b`, or `a` where `b` is `a`.
+fn load(d: &mut Tables, name: &[]u8, content: &[]u8) else desk.Trouble {
+    let at = places(name);
+    let title = d.bytes_used;
+    let stem = &name[at.stem ..< at.end];
+    let folder = &name[at.folder ..< at.stem];
+    if folder == "src/" && at.folder > 0 {
+        let outer = places(&name[0 ..< at.folder - 1]);
+        let above = &name[outer.stem ..< outer.end];
+        write_part(d, above)?;
+        if above != stem {
+            desk.write(d, '.')?;
+            write_part(d, stem)?;
+        }
+    } else {
+        write_part(d, stem)?;
+    }
+    let start = d.bytes_used;
+    desk.write_all(d, content)?;
+    desk.add_file(d, title, start)?;
+}

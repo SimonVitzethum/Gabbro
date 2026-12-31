@@ -1,0 +1,815 @@
+// `gabbro/core`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub const KiB: usize = 1 << 10;
+pub const MiB: usize = 1 << 20;
+pub const GiB: usize = 1 << 30;
+pub const TiB: usize = 1 << 40;
+
+/// Ends the object; every linear part was moved out or is `none` [`value-leaked`].
+@ends pub fn own.free(self: Self) costs 800;
+@field pub fn unwritten.len(self: &Self) -> usize;
+
+pub record Stale;
+pub fn pool.new() -> Self;
+/// The place of the object, which is taken until `remove`.
+pub fn pool.insert[P: named_place](self: &mut Self, value: T) -> slot[P] else Rejected[T];
+pub fn pool.remove[P: named_place](self: &mut Self, s: slot[P]) -> T;
+pub fn pool.handle[P: named_place](self: &Self, s: &slot[P]) -> handle[P];
+/// Compares the generation, one test for each access.
+pub fn pool.get[P: named_place](self: &mut? Self, h: handle[P]) -> &mut? T from self else Stale;
+
+pub fn pages.dereference(self: &mut? pages) -> &mut? []u8 from self;
+
+pub union right { read; watched; write; read_write; execute; shared; any; }
+@field pub fn lent.len(self: &Self) -> usize;
+@ends pub fn lent.take_back(self: Self) -> own[T, pages] else Quarantined;
+@ends pub fn lent.free(self: Self);  // Ends both; memory whose holder does not confirm stays in quarantine
+/// The address for the holder of the `count` bytes from `offset`.
+pub fn lent.address[N: usize](self: &Self, offset: usize, count: usize) -> device_address[Y, R, N]
+    requires offset + count <= self.len && count >= N;
+pub fn lent.part(self: &Self, offset: usize, count: usize) -> device_part[Y, R]
+    requires offset + count <= self.len;
+/// Into a field of a layout, with the ordinary fields in its braces, `slot.data.write(loan.part(0, n), last: true)`.
+/// One that is not named is 0.
+pub fn device_address.write(self: &mut Self, value: Self);
+pub fn device_part.write(self: &mut Self, value: Self);
+/// All stores so far come before every later access to the device, in a loan to one for `.shared` or `.watched` (17.2).
+pub fn lent.before_device(self: &Self);
+/// All stores into the loan so far come before every later load from it, as the device sees them.
+pub fn lent.before_reading(self: &Self);
+/// The type of the memory from now on, one that may have atomics (section 11.3) and addresses.
+pub fn lent.typed[L: any_bits](self: lent[pages, Y, .shared]) -> lent[L, Y, .shared]
+    requires size_of::[L]() <= self.len;
+/// The same for a page that several spaces share, such as the clock of a kernel that every program reads.
+pub fn lent.typed_common[L: any_bits](self: lent[common[pages], Y, .shared]) -> lent[common[L], Y, .shared]
+    requires size_of::[L]() <= self.len;
+@ends pub fn lent.allow[S: right](self: Self) -> lent[T, Y, S] else Quarantined;
+pub fn lent.right(self: &lent[T, Y, .any]) -> right;
+/// Two loans, of the first `count` elements and of the others, at a boundary of a page.
+pub fn lent.split(self: Self, count: usize) -> (left: Self, right: Self)
+    requires count < self.len && count * size_of::[T]() % pages.size() == 0
+    ensures result.left.len == count && result.right.len == old(self.len) - count;
+pub fn lent.join(a: Self, b: Self) -> Self else Apart[Self]
+    ensures result.len == old(a.len) + old(b.len);
+pub fn own.into_common(self: own[T, pages]) -> own[common[T], pages];
+pub fn common.new(value: T) -> Self;
+@fresh pub fn own.another[U: type](self: &own[common[U], H]) -> own[common[U], H];
+pub fn own.only[U: type](self: own[common[U], H]) -> own[U, H] else Rejected[own[common[U], H]];
+pub fn own.leave[U: type](self: own[common[U], H]) -> optional[own[U, H]];
+@ends pub fn lent.into_common(self: lent[T, Y, .read_write]) -> lent[common[T], Y, .read] else Quarantined;
+@fresh pub fn lent.another[U: type](self: &lent[common[U], Y, .read]) -> lent[common[U], Y, .read];
+/// What the hardware or its emulation recorded of a loan to a space or guest since `clear_usage`. An access is recorded
+/// for certain only after a `refresh` of the holder that follows the clearing, one for any number of loans.
+pub fn lent.usage[Y: mapping](self: &lent[T, Y, .read_write]) -> Usage;
+pub fn lent.clear_usage[Y: mapping](self: &lent[T, Y, .read_write]);
+pub record Usage { pub accessed: bool; pub written: bool; }
+
+/// A name stands at one region of the program [`made-twice`].
+pub fn durable.region(name: &[]u8, version: u32) -> Self;
+/// `F` turns the contents of an older version into this one; after any crash either of them is present.
+pub fn durable.region_from[F: later](name: &[]u8, version: u32, first: F) -> Self;
+@guard pub fn durable.lock(self: &Self) -> &mut L from self uses wait;
+/// Begins to keep `part` as it is now, durable at the next `persist`.
+pub fn durable.write_back[T: plain](self: &Self, part: &T) costs 16 * size_of::[T]();
+/// What follows is not durable before `part`, a place inside the region.
+pub fn durable.persist[T: plain](self: &Self, part: &T) costs 400 + 16 * size_of::[T]();
+
+/// Frees an owner and all owners that it holds, those in `published` cells too. Everything else in them
+/// is `plain` [`value-leaked`].
+@ends pub fn own.free_all(self: Self) costs 1600 * objects_of(self);
+
+@ends pub fn started.wait(self: Self) -> result_of[F] uses join F, wait;  // Fails as `F` does
+@ends pub fn started.detach(self: Self);  // Nobody learns how it ended; its result and its error hold nothing linear
+
+pub union lock_use { inside; outside; readers; thread; interrupt; unmaskable; }
+pub fn locked.new(value: T) -> Self;
+/// For who has `&mut` to the lock itself, so that nobody else reaches it: no guard, no lock.
+pub fn locked.contents(self: &mut Self) -> &mut T from self;
+pub fn locked.into_contents(self: Self) -> T;  // Ends the lock
+@guard pub fn locked.lock(self: &locked[T, .inside]) -> &mut T from self uses wait;
+@guard pub fn locked.lock(self: &locked[T, .thread]) -> &mut T from self;  // And for `.interrupt`
+/// Neither sleeps nor spins. All that a lock for `.unmaskable` has.
+@guard pub fn locked.try_lock(self: &Self) -> &mut T from self else Busy;
+@guard pub fn locked.lock_until(self: &Self, until: deadline) -> &mut T from self else Timeout
+    uses wait;
+@guard pub fn locked.write(self: &locked[T, .readers]) -> &mut T from self uses wait;  // also: write_until
+@guard pub fn locked.read(self: &locked[T, .readers]) -> &T from self uses wait;
+@guard pub fn locked.read_until(self: &locked[T, .readers], until: deadline) -> &T from self else Timeout
+    uses wait;
+/// Enters when `P` holds.
+@guard pub fn locked.lock_when[P: predicate](self: &Self, ready: P, until: deadline) -> &mut T from self else Timeout
+    ensures P(result)
+    uses wait event
+    costs 240 + costs_of::[P]();
+
+pub union order { relaxed; acquire; release; acquire_release; sequential; }
+pub fn atomic.new(value: T) -> Self;
+pub fn atomic.load(self: &Self, o: order) -> T;
+pub fn atomic.store(self: &Self, value: T, o: order);
+/// Writes `value` if it finds `expected`, bit for bit; else it fails with what it found.
+pub fn atomic.compare_exchange(self: &Self, expected: T, value: T, o: order) else T
+    ensures else !same_bits(error, expected);
+/// May also fail without a reason, and then the error can be `expected`.
+pub fn atomic.compare_exchange_weak(self: &Self, expected: T, value: T, o: order) else T;
+/// The value before. Integers wrap. Floats have `add`, `min` and `max`; the result depends on the order of the
+/// contexts, so `add` and `fetch_add` on a float are refused under `deterministic` [`approximate-result`].
+pub fn atomic.fetch_add(self: &Self, value: T, o: order) -> T;
+// also: swap, fetch_sub, fetch_and, fetch_or, fetch_xor, fetch_min, fetch_max
+/// The same step where nobody wants the value before: a shorter instruction, and on an accelerator no way back.
+pub fn atomic.add(self: &Self, value: T, o: order);
+// also: sub, and, or, xor, min, max
+/// Bit `n` before, which is 1 or 0 after it, of a `T` of 4 or 8 bytes.
+pub fn atomic.set_bit[T: integer](self: &Self, n: u32, o: order) -> bool
+    requires n as usize < 8 * size_of::[T]();
+// also: clear_bit
+/// Sleeps while the atomic holds `value`; `wake` wakes up to `count` sleepers.
+pub fn atomic.wait_while(self: &Self, value: T, until: deadline) else Timeout uses wait event;
+pub fn atomic.wake(self: &Self, count: usize) costs 32 + 160 * count;
+
+pub record Empty;
+pub fn published.empty() -> Self;
+pub fn published.new(value: own[T]) -> Self;
+/// What it returned stays alive until the section ends, and the cell as long.
+pub fn published.get(self: &Self, r: &readers.section) -> &T from self, r else Empty;
+/// The way of the writer, which begins at this cell.
+pub fn published.cursor(self: &Self, w: &mut writer[W]) -> cursor[T, W] from self, w;
+/// What the cell of the cursor holds.
+pub fn cursor.get(self: &Self) -> &T from self else Empty;
+/// On to the cell `F` of the object that this one holds; without an object the cursor stays.
+pub fn cursor.advance[F: function](self: &mut Self, next: F) else Empty;
+/// Puts what this cell holds into the cell `F` of `value`, and then `value` into this one, so readers see the old way
+/// or the new one. Fails if the cell of `value` is not empty.
+pub fn cursor.insert[F: function](self: &mut Self, value: own[T], next: F) else Rejected[own[T]];
+/// Takes the object out and puts what its cell `F` holds in its place, so readers inside find a way on. The cell of the
+/// object is empty as soon as `reclaim` gives it back.
+pub fn cursor.remove[F: function](self: &mut Self, next: F) -> retired[T] else Empty;
+/// Takes the object out with all that hangs on it.
+pub fn cursor.exchange(self: &mut Self, value: own[T]) -> optional[retired[T]];
+/// For who has `&mut` to the cell, as before it is published or after `reclaim`: no reader, no writer.
+pub fn published.contents(self: &mut Self) -> &mut optional[own[T]] from self;
+pub fn writer.new() -> Self;
+/// Waits until every section that may see the object has ended; the second form leaves it to a worker.
+pub fn retired.reclaim(self: Self) -> own[T] uses wait;
+@ends pub fn retired.reclaim_later(self: Self);  // And frees it as `free_all` does
+
+pub fn per_context.new(value: T) -> Self;  // The first value of each place, as in `[v; N]` (6.7)
+@guard pub fn per_context.mine(self: &Self) -> &mut T from self;
+
+/// Its fields, on the processor where `q` holds; `Unsupported` where that processor has none.
+pub fn system_register.find(self: &Self, q: &cpu.quiet) -> &L from q else Unsupported;
+pub fn channel.send(self: &Self, value: T);  // Hands the value over and does not wait
+pub fn channel.reveal[L: level_name](self: &Self, value: secret[T, L]);
+@fresh pub fn question.ask(self: &Self, value: Q) -> pending[Self];
+/// In the place of `ask` where the declaration has `start:` (17.1). `restart` drops the answer that is still missing.
+@fresh pub fn question.begin(self: &Self, value: Q) -> pending[Self] else Busy;
+pub fn question.restart(self: &Self);
+/// Takes the newest answer; `wait_endless` is for entries that never end, `poll` looks `times` times without a clock.
+@ends pub fn pending.wait[Q: wire, R: wire](self: pending[question[Q, R]], until: deadline) -> R else Timeout
+    uses wait event;
+@ends pub fn pending.wait_endless[Q: wire, R: wire](self: pending[question[Q, R]]) -> R
+    uses wait event;
+@ends pub fn pending.poll[Q: wire, R: wire](self: pending[question[Q, R]], times: u64) -> R else Timeout
+    requires times > 0
+    costs 64 * times;
+pub fn pending.ready(self: &Self) -> bool;
+@ends pub fn pending.abandon(self: Self);
+
+@fresh pub fn session.open(self: &Self, until: deadline) -> link[Self, .first_state] else Timeout
+    uses wait event;
+pub union session_side { first; second; }
+pub fn link.send[M: wire](self: Self, message: M) -> link[S, .next_state];
+@ends pub fn link.receive(self: Self, until: deadline) -> received[S, X] else Timeout
+    uses wait event;
+@ends pub fn link.close(self: Self);
+
+pub union timing_channel { clock_frequency; instruction_time; }
+
+/// Raises a value to the level `L`. Behind `&` nothing is needed: `&[]u8` is accepted as `&[]secret[u8]` (22.6).
+pub fn secret.new(value: T) -> Self;
+pub fn reveal.open(self: &reveal, value: secret[bool]) -> bool else Spent;
+pub fn reveal.publish[T: plain](self: &reveal, value: secret[T]) -> T else Spent
+    costs 160 + 16 * size_of::[T]();
+/// Saturated to `T`; fails when `loss` is used up.
+pub fn reveal.noisy[T: integer](self: &reveal, value: secret[T], scale: u32) -> T else Spent
+    requires scale > 0
+    uses random
+    costs 800;
+pub record Spent;
+
+pub union key_purpose { authenticate; wrap; sign; derive; authenticate_raw; sign_raw; exchange; sector; }
+/// Signs the request; `wait_signed` verifies, and returns only the answer to this request.
+@fresh pub fn signed_question.ask(self: &Self, value: Q, key: &key[.authenticate]) -> pending[Self];
+@ends pub fn pending.wait_signed[Q: wire, R: wire](
+    self: pending[signed_question[Q, R]],
+    until: deadline
+) -> R else crypto.AnswerError
+    uses wait event;
+
+pub union protection { detect; correct; authenticated; }
+pub union fault_kind { single_bit; double_bit; }  // In one word between two reads
+pub record Fault;
+pub fn protected.new(value: T) -> Self;
+pub fn protected.read(self: &Self) -> T else Fault;
+pub fn protected.write(self: &mut Self, value: T);
+
+pub interface plain { } pub interface readable { } pub interface copied { } pub interface zeroable { }
+pub interface wire { } pub interface any_bits { } pub interface number { } pub interface wide[I: type] { }
+pub interface integer { }
+pub interface register_word: integer { }
+pub interface atomic_word { } pub interface register_value { } pub interface floating { }
+pub union optional[T: type] { some(T); none; }
+pub union either[A: type, B: type] { left(A); right(B); }
+pub record Overflow;
+pub record Failed;  // It did not work, and there is no more to say; `?` turns every error into it
+pub record Timeout; pub record Busy; pub record Malformed; pub record Unsupported; pub record OutOfMemory;
+pub record Outside; pub record Quarantined;
+pub record Rejected[T: type] { pub value: T; }
+pub record Apart[T: type] { pub left: T; pub right: T; }
+pub record NotStarted[F: function] { pub arguments: arguments[F]; }
+pub interface Sequence[T: type] {
+    /// At most so many values come. It falls with each, so a loop ends.
+    fn left(self: &Self) -> usize;
+    fn next(self: &mut Self) -> T else Empty ensures self.left() < old(self.left());
+}
+/// A source that holds something linear. The `for` that it belongs to ends it by `end` (9.3).
+pub interface Draining[T: type] {
+    fn left(self: &Self) -> usize;
+    fn next(self: &mut Self) -> T else Empty
+        ensures self.left() < old(self.left())
+        ensures else self.left() == 0;
+    @ends fn end(self: Self) requires self.left() == 0;
+}
+pub interface Walk[T: type] {
+    fn left(self: &Self) -> usize;
+    fn next(self: &mut Self) -> &T from self else Empty ensures self.left() < old(self.left());
+}
+/// One field of the type `S`, of the type `T`; `fields` stands only as the source of a `for`, for an `S: fields[I]`
+/// (section 7.4).
+pub record Field[S: type, T: type] { pub name: &[]u8; }
+pub fn Field.of(self: &Self, value: &mut? S) -> &mut? T from value;
+pub fn fields[S: type]() -> &[]Field[S, S] from core;
+/// An error type that makes one of its own of an `E`, for each `?` (section 8).
+pub interface caused_by[E: type] { fn of(error: E) -> Self; }
+/// A type that keeps a `V` in bits of its own (section 6.6).
+pub interface stored[V: plain] {
+    fn load(self: &Self) -> V;
+    fn store(value: V) -> Self ensures same_bits(result.load(), value);
+}
+pub record be[T: integer] { raw: T; } pub record inverted[T: plain] { raw: T; }
+pub record less_one[T: integer] { raw: T; } pub record units[N: usize, T: integer] { raw: T; }
+@constant_time pub fn select[T: plain](condition: bool, yes: T, no: T) -> T;
+pub fn same_bits[T: readable](a: T, b: T) -> bool costs 16 * size_of::[T]();
+pub fn convert[T: integer, S: integer](x: S) -> T else Overflow;
+pub fn wrap[T: integer, S: integer](x: S) -> T;
+pub fn saturate[T: number, S: number](x: S) -> T;
+pub fn bits_as[T: number, S: number](x: S) -> T;
+pub fn size_of[T: type]() -> usize ensures result < target.half;
+pub fn precision[T: floating]() -> u32 ensures result >= 8 && result <= 53;
+pub fn align_of[T: type]() -> usize ensures result > 0 && result <= 4096;
+pub fn costs_of[F: function]() -> usize;
+pub fn decode[L: wire](bytes: &mut? []u8) -> &mut? L from bytes else Malformed
+    costs 32 + 16 * size_of::[L]();
+@constant_time pub fn bytes_of[L: wire](x: &L) -> &[]u8 from x ensures result.len == size_of::[L]();
+pub fn erase[T: plain](x: &mut T) costs 16 * size_of::[T]();
+pub fn fma[T: wide[floating]](a: T, b: T, c: T) -> T;
+pub fn optional.is_some(self: &Self) -> bool {
+    return match self {
+        .some(_) => true;
+        .none => false;
+    }
+}
+pub fn optional.is_none(self: &Self) -> bool { return !self.is_some(); }
+pub fn optional.take(self: &mut Self) -> Self
+    ensures same_bits(result, old(*self)) && self.is_none();
+pub fn optional.or[T: copied](self: Self, value: T) -> T {
+    return match self {
+        .some(x) => x;
+        .none => value;
+    }
+}
+pub fn place.replace[T: type](self: &mut T, value: T) -> T
+    ensures same_bits(result, old(*self)) && same_bits(*self, value)
+    costs 16 + 4 * size_of::[T]();
+pub fn value.copy[T: copied](self: &T) -> T
+    ensures same_bits(result, *self)
+    costs 16 + 4 * size_of::[T]();
+pub fn integer.min[T: wide[number]](self: T, other: T) -> T;  // also: max
+@field pub fn slice.len[T: type](self: &[]T) -> usize;
+pub fn slice.get[T: type](self: &mut? []T, index: usize) -> &mut? T from self else Outside
+    ensures index < self.len && same_bits(*result, self[index])
+    ensures else index >= self.len
+{
+    if index >= self.len { fail Outside(); }
+    return &mut? self[index];
+}
+pub fn slice.first[T: type](self: &mut? []T) -> &mut? T from self else Outside
+    ensures self.len > 0 && same_bits(*result, self[0])
+    ensures else self.len == 0
+{
+    return &mut? self.get(0)?;
+}
+pub fn slice.split[T: type](self: &mut? []T, at_index: usize) -> (left: &mut? []T, right: &mut? []T) from self
+    requires at_index <= self.len
+{
+    return left: &mut? self[0 ..< at_index], right: &mut? self[at_index ..];
+}
+pub fn slice.swap[T: type](self: &mut []T, i: usize, j: usize)
+    requires i < self.len && j < self.len
+    ensures same_bits(self[i], old(self[j])) && same_bits(self[j], old(self[i]))
+    ensures forall k in 0 ..< self.len: k != i && k != j ==> unchanged(self[k])
+    ensures unchanged(elements(self));
+/// The bytes are equal; the time tells how many.
+pub fn slice.same(self: &[]u8, other: &[]u8) -> bool
+    ensures result ==> same_bits(self, other)
+    costs 400 + 64 * self.len
+{
+    if self.len != other.len { return false; }
+    for i, x in self
+        invariant forall j in 0 ..< i: self[j] == other[j]
+    {
+        if *x != other[i] { return false; }
+    }
+    return true;
+}
+/// Where `value` stands first.
+pub fn slice.position(self: &[]u8, value: u8) -> usize else Outside
+    ensures result < self.len && self[result] == value
+    ensures forall i in 0 ..< result: self[i] != value
+    ensures else forall i in 0 ..< self.len: self[i] != value
+    costs 400 + 64 * self.len
+{
+    for i, x in self
+        invariant forall j in 0 ..< i: self[j] != value
+    {
+        if *x == value { return i; }
+    }
+    fail Outside();
+}
+pub fn slice.array[N: usize, T: type](self: &mut? []T) -> &mut? [N]T from self
+    requires self.len == N
+    ensures same_bits(&result[0 ..< N], self);
+pub fn slice.fill[T: copied](self: &mut []T, value: T)
+    ensures forall i in 0 ..< self.len: same_bits(self[i], value)
+    costs 16 * self.len;
+pub fn slice.copy_from[T: copied](self: &mut []T, source: &[]T)
+    requires self.len == source.len
+    ensures forall i in 0 ..< self.len: same_bits(self[i], source[i])
+    costs 16 * self.len;
+pub fn slice.move_within[T: copied](self: &mut []T, source: usize, target: usize, count: usize)
+    requires source + count <= self.len && target + count <= self.len
+    ensures same_bits(&self[target ..< target + count], old(&self[source ..< source + count]))
+    ensures forall i in 0 ..< self.len: i < target || i >= target + count ==> unchanged(self[i])
+    costs 16 * count;
+@field pub fn view.extents(self: &Self) -> &[R]usize from self;
+@field pub fn view.len(self: &Self) -> usize;
+pub fn view.count_of(extents: [R]usize) -> usize costs 16 * R;
+pub fn view.of(xs: &mut? []T, extents: [R]usize) -> &mut? Self from xs else Outside
+    ensures forall k in 0 ..< R: result.extents[k] == extents[k]
+    costs 32 + 32 * R;
+pub fn view.row(self: &mut? view[T, 2], i: usize) -> &mut? []T from self
+    requires i < self.extents[0]
+    ensures result.len == self.extents[1];
+pub fn view.plane(self: &mut? view[T, 3], i: usize) -> &mut? view[T, 2] from self
+    requires i < self.extents[0]
+    ensures result.extents[0] == self.extents[1] && result.extents[1] == self.extents[2];
+
+/// `.platform` is the file that fits `boot:` of the description.
+pub union ExecutableFormat { platform; direct; firmware; sector; reset; hosted; }
+
+pub union Trigger { level; level_low; edge; edge_falling; }
+
+pub fn per_cpu.new(value: T) -> Self;  // The first value for each processor, as in `[v; N]` (6.7)
+pub fn per_cpu.mine(self: &Self, q: &mut? cpu.quiet) -> &mut? T from self, q;
+/// `atomics_only`: an atomic, or an array or record of such types, which others may use at any time.
+pub fn per_cpu.shared[T: atomics_only](self: &Self, s: &cpu.steady) -> &T from self, s;
+pub fn per_cpu.shared_unmaskable[T: atomics_only](self: &Self) -> &T from self;
+pub fn per_cpu.counter() -> per_cpu[cpu.tally];  // A count with a part for each processor, and its sum
+pub fn per_cpu.add(self: &per_cpu[cpu.tally], s: &cpu.steady, n: u64);
+pub fn per_cpu.total(self: &per_cpu[cpu.tally]) -> u64 costs 16 * cpu.most;
+/// The copies of all processors, for a loop.
+pub fn per_cpu.all[T: atomics_only](self: &Self) -> passes[T] from self;
+
+@field pub fn execution.number(self: &execution) -> u64;
+
+@field pub fn own.room(self: &own[T, .block]) -> usize;
+/// The place and the size are multiples of it, a power of two.
+@field pub fn own.unit(self: &own[T, .block]) -> usize ensures bits.is_power_of_two(result);
+/// Ends the object and returns its contents and its memory.
+pub fn own.take_apart(self: own[T, .block]) -> (value: T, rest: own[block])
+    ensures result.rest.size == old(self.room) && result.rest.unit == old(self.unit);
+@field pub fn block.size(self: &block) -> usize;
+@field pub fn block.unit(self: &block) -> usize ensures bits.is_power_of_two(result);
+/// Where it lies, as numbers: the page of its first byte, as `p.number`, and the place in this page.
+@field pub fn block.number(self: &block) -> u64;
+@field pub fn block.offset(self: &block) -> usize
+    ensures result < pages.size() && result % self.unit == 0;
+/// Cuts after `count` bytes. The size of a block is a multiple of its unit.
+pub fn block.split(self: own[block], count: usize) -> (left: own[block], right: own[block])
+    requires count > 0 && count < self.size && count % self.unit == 0
+    ensures result.left.size == count && result.right.size == old(self.size) - count
+    ensures result.right.size >= old(self.unit)
+    ensures result.left.unit == old(self.unit) && result.right.unit == old(self.unit);
+pub fn block.make[T: type](self: own[block], value: T) -> own[T, .block]
+    requires size_of::[T]() <= self.size && align_of::[T]() <= self.unit
+    ensures result.room == old(self.size) && result.unit == old(self.unit);
+/// An array without contents, of a length settled at run time.
+pub fn block.make_unwritten[T: type](self: own[block], count: usize) -> own[unwritten[T], .block]
+    requires count * size_of::[T]() <= self.size && align_of::[T]() <= self.unit
+    ensures result.len == count && written(result) == 0;
+pub fn block.join(a: own[block], b: own[block]) -> own[block] else Apart[own[block]]
+    requires a.unit == b.unit
+    ensures result.size == old(a.size) + old(b.size) && result.unit == old(a.unit);
+pub fn block.into_pages(self: own[block]) -> own[pages] else Rejected[own[block]];
+
+pub union RegisterAccess { read; write; read_write; read_clears; write_ones; starts; whole; answered; }
+pub fn register.read(self: &register[T, .read]) -> T;
+pub fn register.write(self: &register[T, .write], value: T);
+pub fn register.write_whole(self: &register[T, .whole], value: T) needs .whole_store;
+pub fn register.take(self: &register[T, .read_clears]) -> T;
+pub fn register.clear(self: &register[T, .write_ones], value: T);
+pub fn register.start(self: &register[T, .starts], value: T);
+pub fn register.submit(self: &register[T, .answered], value: T) else Busy needs .answered_store;
+/// Two accesses, so nobody else writes the register between them.
+pub fn register.change(self: &mut register[T, .read_write], fields: fields_of[T]);
+/// Of a device `in_memory`, in a test: what the next read finds, for a register of any access, and what was written.
+pub fn register.show(self: &Self, value: T);
+pub fn register.seen(self: &Self) -> T;
+
+pub const lane: lane_id;
+pub const group: group_id;
+pub const grid: grid_id;
+pub union ScanKind { inclusive; exclusive; }
+pub union LaneScope { subgroup; group; grid; }
+@field pub fn lane_id.index(self: &lane_id) -> usize;  // also: row, column, plane
+@field pub fn group_id.index(self: &group_id) -> usize;  // also: row, column, plane, first, lane
+@field pub fn group_id.size(self: &group_id) -> usize ensures result > 0;
+@field pub fn group_id.present(self: &group_id) -> usize ensures result > 0 && result <= self.size;
+pub fn group_id.barrier(self: &group_id) requires together(.group);
+pub fn grid_id.barrier(self: &grid_id) else Unsupported
+    requires together(.grid)
+    needs .cooperative_grid;
+pub fn group_id.memory[T: zeroable, N: usize](self: &group_id) -> group_memory[T, N] from self
+    ensures uniform(result, .group);
+/// The elements from self.first on, one for each lane that the group has.
+pub fn group_id.part[T: type](self: &group_id, xs: &mut []T) -> &mut []T from xs
+    requires self.first + self.present <= xs.len
+    ensures uniform(result, .group)
+    ensures result.len == self.present;
+/// One lane, every lane of the group has p; the sum, x of one lane.
+pub fn group_id.any(self: &group_id, p: bool) -> bool requires together(.group) ensures uniform(result, .group)
+    costs 800;  // also: all
+/// Floats in pairs, in the order of the lanes.
+pub fn group_id.add[T: number](self: &group_id, x: T) -> T
+    requires together(.group)
+    ensures uniform(result, .group)
+    costs 800;
+/// The smallest of them, and so with `max` the largest.
+pub fn group_id.min[T: number](self: &group_id, x: T) -> T
+    requires together(.group)
+    ensures uniform(result, .group) && !(result > x)
+    costs 800;
+pub fn group_id.max[T: number](self: &group_id, x: T) -> T
+    requires together(.group)
+    ensures uniform(result, .group) && !(result < x)
+    costs 800;
+/// Puts the values together as `add` does its numbers, by a function of two of them; it need not be associative.
+pub fn group_id.fold[F: function, T: plain](self: &group_id, x: T, combine: F) -> T
+    requires together(.group)
+    ensures uniform(result, .group)
+    costs 800;
+/// The `add` of the lanes before this one, with .inclusive also its own; zero where there is none.
+pub fn group_id.scan_add[T: number](self: &group_id, x: T, kind: ScanKind) -> T
+    requires together(.group)
+    costs 1600;
+/// The same over the lanes of the grid: the groups before one after the other, then those of this group. A group waits
+/// until the ones before it have come here.
+pub fn grid_id.scan_add[T: number](self: &grid_id, x: T, kind: ScanKind) -> T
+    requires together(.grid)
+    costs 3200
+    needs .ordered_groups;
+pub fn group_id.broadcast[T: plain](self: &group_id, x: T, lane: usize) -> T
+    requires together(.group) && uniform(lane, .group) && lane < self.present
+    ensures uniform(result, .group)
+    costs 800;
+/// How many lanes before this one in the group have the same bucket; takes 4 * buckets bytes of group memory.
+pub fn group_id.rank_by(self: &group_id, bucket: usize, buckets: usize) -> rank
+    requires bucket < buckets && uniform(buckets, .group) && together(.group)
+    ensures result.bucket == bucket
+    costs 64 + 32 * self.size;
+@field pub fn rank.bucket(self: &rank) -> usize;
+/// The unit for copies moves the first min(source.len, target.len) elements once for the group while its lanes go on.
+@fresh pub fn group_id.copy_start[T: plain](
+    self: &group_id,
+    source: &[]T,
+    target: &mut []T
+) -> copying from source, target
+    requires together(.group) && uniform(source, .group) && uniform(target, .group)
+    costs 16 * source.len;
+/// A barrier of the group for `target`, whose copied elements are written then.
+@ends pub fn copying.wait(self: copying) requires together(.group);
+/// The element starts[block] + rank; Outside where the block has fewer or xs ends before, two comparisons.
+pub fn slice.place[T: plain](
+    self: &mut []T,
+    starts: &offsets,
+    block: usize,
+    rank: &rank
+) -> &mut T from self else Outside
+    requires block < starts.blocks;
+/// The prefix sum of the counts.
+@fresh pub fn offsets.of(counts: &[]u32) -> own[offsets] else OutOfMemory
+    ensures result.blocks == counts.len
+    uses allocate
+    costs 800 + 16 * counts.len;
+@fresh pub fn offsets.allocate_on[D: device_name](
+    queue: &accelerator.queue[D],
+    blocks: usize
+) -> lent[offsets, D, .read_write] else OutOfMemory
+    ensures result.blocks == blocks && result.serves(queue.device)
+    uses allocate;
+/// For sums that come back from a device: tests that none is less than the one before.
+pub fn offsets.from_sums(sums: own[[]u32, pages]) -> own[offsets, pages] else Rejected[own[[]u32, pages]]
+    requires sums.len > 0
+    ensures result.blocks == old(sums.len) - 1
+    costs 800 + 16 * sums.len;
+@field pub fn offsets.blocks(self: &offsets) -> usize;
+pub fn appender.of(xs: own[[]T, pages]) -> own[Self, pages] requires xs.len <= 1 << 31;
+/// The array and how many of its elements were reserved, all of them after a `reserve` that failed.
+pub fn appender.finish(self: own[Self, pages]) -> (items: own[[]T, pages], count: usize);
+/// One load, and one addition where the load finds room; no lane waits for another. Fails if fewer than `count` are
+/// left, and nobody gets these.
+@fresh pub fn appender.reserve(self: &Self, count: usize) -> &mut []T from self else Rejected[usize]
+    requires count <= 1024
+    ensures result.len == count;
+/// All lanes of the grid come here, each with its own count, 0 where it has nothing. The elements lie in the order of
+/// the groups, in a group in that of the lanes, so the array is the same after every run.
+@fresh pub fn appender.reserve_in_order(self: &Self, count: usize) -> &mut []T from self else Rejected[usize]
+    requires count <= 1024 && together(.grid)
+    ensures result.len == count
+    costs 3200
+    needs .ordered_groups;
+/// An element that an earlier kernel reserved; one that reserves from the same array reads none [`passes-conflict`].
+pub fn appender.get(self: &Self, index: usize) -> &T from self else Outside;
+pub fn appender.clear(self: &mut Self) on batch;
+@field pub fn appender.len(self: &Self) -> usize ensures result <= 1 << 31;
+
+pub const subgroup: subgroup_id;
+@field pub fn subgroup_id.index(self: &subgroup_id) -> usize;  // also: lane
+@field pub fn subgroup_id.size(self: &subgroup_id) -> usize ensures result >= 4 && result <= 128;
+@field pub fn subgroup_id.present(self: &subgroup_id) -> usize
+    ensures result > 0 && result <= self.size;
+/// Floats in pairs: lane 0 with 1, 2 with 3, then these results, until one is left.
+pub fn subgroup_id.add[T: number](self: &subgroup_id, x: T) -> T requires together(.subgroup)
+    ensures uniform(result, .subgroup);  // also: multiply
+pub fn subgroup_id.min[T: number](self: &subgroup_id, x: T) -> T
+    requires together(.subgroup)
+    ensures uniform(result, .subgroup) && !(result > x);
+pub fn subgroup_id.max[T: number](self: &subgroup_id, x: T) -> T
+    requires together(.subgroup)
+    ensures uniform(result, .subgroup) && !(result < x);
+pub fn subgroup_id.and[T: integer](self: &subgroup_id, x: T) -> T requires together(.subgroup)
+    ensures uniform(result, .subgroup);  // also: or, xor
+/// In any order; all lanes get the same result.
+@error(products: 0) pub fn subgroup_id.add_approx[T: floating](self: &subgroup_id, x: T) -> T
+    requires together(.subgroup)
+    ensures uniform(result, .subgroup);
+pub fn subgroup_id.fold[F: function, T: plain](self: &subgroup_id, x: T, combine: F) -> T
+    requires together(.subgroup)
+    ensures uniform(result, .subgroup);
+/// The `add` of the lanes before this one, with .inclusive also its own; zero where there is none.
+pub fn subgroup_id.scan_add[T: number](self: &subgroup_id, x: T, kind: ScanKind) -> T
+    requires together(.subgroup);
+// also: scan_min, scan_max
+pub fn subgroup_id.any(self: &subgroup_id, p: bool) -> bool requires together(.subgroup)
+    ensures uniform(result, .subgroup);  // also: all
+/// bit i is p of lane i, 0 for a lane that does not exist.
+pub fn subgroup_id.ballot(self: &subgroup_id, p: bool) -> [4]u32
+    requires together(.subgroup)
+    ensures uniform(result, .subgroup);
+/// All lanes have the same x.
+pub fn subgroup_id.same[T: readable](self: &subgroup_id, x: T) -> bool
+    requires together(.subgroup)
+    ensures uniform(result, .subgroup);
+pub fn subgroup_id.broadcast[T: plain](self: &subgroup_id, x: T, lane: usize) -> T
+    requires together(.subgroup) && uniform(lane, .subgroup) && lane < self.present
+    ensures uniform(result, .subgroup);
+/// x of the lane that this lane names; Outside where it does not exist.
+pub fn subgroup_id.shuffle[T: plain](self: &subgroup_id, x: T, lane: usize) -> T else Outside
+    requires together(.subgroup);
+/// x of the lane by places further, counted around self.present.
+pub fn subgroup_id.rotate[T: plain](self: &subgroup_id, x: T, by: usize) -> T
+    requires together(.subgroup);
+
+pub fn lane_id.regroup(self: &lane_id, key: u32);
+
+@kind pub record level { above: level_name; }
+
+@kind pub record domain { memory: usize; ready: optional[usize]; level: optional[level_name]; share: optional[u8]; isolated: optional[bool]; node: optional[u16]; }
+
+@kind pub record party { level: optional[level_name]; domain: optional[domain]; signs: optional[[32]u8]; }
+
+@kind pub record channel[T: wire] { level: optional[level_name]; }
+
+@kind pub record question[Q: wire, R: wire] { level: optional[level_name]; random: optional[random.Source]; start: optional[register_name]; by: optional[interrupt]; value: optional[register_name]; }
+
+@kind pub record signed_question[Q: wire, R: wire] { level: optional[level_name]; }
+
+@kind pub record session[P: protocol_name] { side: session_side; level: optional[level_name]; authentic: optional[bool]; }
+
+@kind pub record outside_call[F: function_type] { name: &[]u8; }
+
+@kind pub record tag_context { both_sides: optional[bool]; raw: optional[bool]; }
+
+@kind pub record traffic_keys { began: &[]u8; answered: &[]u8; prefix: optional[&[]u8]; }
+
+@kind pub record reveal { from_level: level_name; by: function; through: optional[channel_name]; times: optional[u64]; values: optional[u64]; loss: optional[u32]; }
+
+@kind pub record policy { deterministic: optional[bool]; open_channel: optional[timing_channel]; faults: optional[fault_kind]; most_faults: optional[u32]; hold_steps: optional[u64]; instances: optional[u32]; clause_effort: optional[u32]; function_effort: optional[u32]; checks: optional[u32]; constant_steps: optional[u64]; vectors: optional[&[]usize]; }
+
+@kind pub record workers { domain: optional[domain]; count: optional[usize]; stack: optional[usize]; tasks: optional[usize]; }
+
+@kind pub record driver[I: interface_name] { implementation: optional[I]; }
+
+@kind pub record crate { source: optional[&[]u8]; library: optional[&[]u8]; programs: optional[&[]crate.Program]; modules: optional[&[]crate.Module]; dependencies: optional[&[]crate.Dependency]; flags: optional[&[]&[]u8]; clause_effort: optional[u32]; function_effort: optional[u32]; }
+
+@kind pub record platform[I: interface_name] { like: optional[folder]; clock: optional[timer_source]; variable_time: optional[capabilities]; architecture: optional[architecture]; page_sizes: optional[sizes]; translation_levels: optional[u8]; processors: optional[u32]; processor_ids: optional[sizes]; boot: optional[boot_way]; start_processors: optional[processor_start]; memory: optional[areas]; system: optional[folder]; reserved: optional[areas]; interrupt_controller: optional[controller]; timer: optional[timer_source]; disturbance: optional[disturbance]; idle_states: optional[idle_states]; calls: optional[host_numbers]; values: optional[host_numbers]; ignored_signals: optional[sizes]; stop_signals: optional[sizes]; library: optional[library_roles]; buses: optional[buses]; has: capabilities; }
+
+@kind pub record device[L: register_layout] { window: optional[u64]; ports: optional[u16]; transfers: optional[transfers]; address_bits: optional[u8]; in_memory: optional[bool]; }
+
+@kind pub record interrupt { number: u32; trigger: optional[Trigger]; }
+
+@kind pub record messages { count: u32; }
+
+@kind pub record system_register[L: register_layout] { number: u32; }
+
+@kind pub record executable { format: ExecutableFormat; entry: function; base: optional[u64]; }
+
+@kind pub record provides[I: interface_name] { from_world: world; }
+
+@kind pub record static_choice { initial: bool; }
+
+@kind pub record accelerator { units: optional[units]; most: optional[usize]; }
+
+@kind pub record pipeline { vertex: function; fragment: function; cull: graphics.Facing; depth: optional[graphics.DepthTest]; keep_depth: optional[bool]; stencil: optional[graphics.Stencil]; samples: optional[usize]; blend: optional[graphics.Blending]; }
+
+@opaque(.unique) pub record view[T: type, R: usize];
+
+@opaque(.plain) pub record flushed[T: floating];
+
+@opaque(.plain) pub record cleared[T: plain];
+
+@opaque(.borrow) pub record passes[T: type];
+
+@opaque(.linear) pub record own[T: type, H: heap];
+
+@opaque(.linear) pub record slot[P: named_place];
+
+@opaque(.unique) pub record unwritten[T: type];
+
+@opaque(.unique) pub record block;
+
+@opaque(.unique) pub record pool[T: type, N: usize];
+
+@opaque(.unique) pub record common[T: type];
+
+@opaque(.unique) pub record pages;
+
+@opaque(.plain) pub record handle[P: named_place];
+
+@opaque(.linear) pub record lent[T: type, Y: holder, R: right];
+
+@opaque(.linear) pub record drain[T: type];
+
+@opaque(.plain) pub record device_address[Y: holder, R: right, N: usize];
+
+@opaque(.plain) pub record device_part[Y: holder, R: right];
+
+@opaque(.unique) pub record durable[L: wire];
+
+@opaque(.linear) pub record retired[T: type];
+
+@opaque(.unique) pub record locked[T: type, K: lock_use];
+
+@opaque(.unique) pub record atomic[T: atomic_word];
+
+@opaque(.unique) pub record published[T: type, W: static_place];
+
+@opaque(.unique) pub record writer[W: static_place];
+
+@opaque(.unique) pub record per_context[T: type];
+
+@opaque(.unique) pub record per_cpu[T: type];
+
+@opaque(.borrow) pub record cursor[T: type, W: static_place];
+
+@opaque(.linear) pub record started[F: function];
+
+@opaque(.linear) pub record pending[Q: question_name];
+
+@opaque(.linear) pub record link[S: session_name, X: state_name];
+
+@opaque(.linear) pub record key[P: key_purpose];
+
+@opaque(.plain) pub record secret[T: plain, L: level_name];
+
+@opaque(.plain) pub record protected[T: plain, H: protection];
+
+@opaque(.plain) pub record deadline;
+
+@opaque(.linear) pub record space;
+
+@opaque(.linear) pub record execution;
+
+@opaque(.linear) pub record ended;
+
+@opaque(.unique) pub record register[T: register_value, A: RegisterAccess];
+
+@opaque(.linear) pub record copying;
+
+@opaque(.unique) pub record offsets;
+
+@opaque(.unique) pub record appender[T: plain];
+
+@opaque(.unique) pub record lane_id;
+
+@opaque(.unique) pub record group_id;
+
+@opaque(.unique) pub record grid_id;
+
+@opaque(.unique) pub record subgroup_id;
+
+@opaque(.unique) pub record rank;
+
+@opaque(.borrow) pub record group_memory[T: zeroable, N: usize];
+
+@guard pub fn locked.write_until(self: &locked[T, .readers]) -> &mut T from self uses wait;
+
+pub fn atomic.swap(self: &Self, value: T, o: order) -> T;
+
+pub fn atomic.fetch_sub(self: &Self, value: T, o: order) -> T;
+
+pub fn atomic.fetch_and(self: &Self, value: T, o: order) -> T;
+
+pub fn atomic.fetch_or(self: &Self, value: T, o: order) -> T;
+
+pub fn atomic.fetch_xor(self: &Self, value: T, o: order) -> T;
+
+pub fn atomic.fetch_min(self: &Self, value: T, o: order) -> T;
+
+pub fn atomic.fetch_max(self: &Self, value: T, o: order) -> T;
+
+pub fn atomic.sub(self: &Self, value: T, o: order);
+
+pub fn atomic.and(self: &Self, value: T, o: order);
+
+pub fn atomic.or(self: &Self, value: T, o: order);
+
+pub fn atomic.xor(self: &Self, value: T, o: order);
+
+pub fn atomic.min(self: &Self, value: T, o: order);
+
+pub fn atomic.max(self: &Self, value: T, o: order);
+
+pub fn atomic.clear_bit[T: integer](self: &Self, n: u32, o: order) -> bool
+    requires n as usize < 8 * size_of::[T]();
+
+pub fn integer.max[T: wide[number]](self: T, other: T) -> T;
+
+@field pub fn lane_id.row(self: &lane_id) -> usize;
+
+@field pub fn lane_id.column(self: &lane_id) -> usize;
+
+@field pub fn lane_id.plane(self: &lane_id) -> usize;
+
+@field pub fn group_id.row(self: &group_id) -> usize;
+
+@field pub fn group_id.column(self: &group_id) -> usize;
+
+@field pub fn group_id.plane(self: &group_id) -> usize;
+
+@field pub fn group_id.first(self: &group_id) -> usize;
+
+@field pub fn group_id.lane(self: &group_id) -> usize;
+
+pub fn group_id.all(self: &group_id, p: bool) -> bool requires together(.group) ensures uniform(result, .group)
+    costs 800;
+
+@field pub fn subgroup_id.lane(self: &subgroup_id) -> usize;
+
+pub fn subgroup_id.multiply[T: number](self: &subgroup_id, x: T) -> T requires together(.subgroup)
+    ensures uniform(result, .subgroup);
+
+pub fn subgroup_id.or[T: integer](self: &subgroup_id, x: T) -> T requires together(.subgroup)
+    ensures uniform(result, .subgroup);
+
+pub fn subgroup_id.xor[T: integer](self: &subgroup_id, x: T) -> T requires together(.subgroup)
+    ensures uniform(result, .subgroup);
+
+pub fn subgroup_id.scan_min[T: number](self: &subgroup_id, x: T, kind: ScanKind) -> T
+    requires together(.subgroup);
+
+pub fn subgroup_id.scan_max[T: number](self: &subgroup_id, x: T, kind: ScanKind) -> T
+    requires together(.subgroup);
+
+pub fn subgroup_id.all(self: &subgroup_id, p: bool) -> bool requires together(.subgroup)
+    ensures uniform(result, .subgroup);
+

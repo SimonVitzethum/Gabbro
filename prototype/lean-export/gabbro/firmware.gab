@@ -1,0 +1,6 @@
+// `gabbro/firmware`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub layout MemoryArea { start: u64 at 0; size: u64 at 8; }
+pub fn areas(t: &boot.Tables) -> &[]MemoryArea from t;
+pub fn find(t: &boot.Tables, compatible: &[]u8) -> &[]u8 from t else Outside costs 40000;
+

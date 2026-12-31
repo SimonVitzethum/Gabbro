@@ -1,0 +1,19 @@
+// `gabbro/iommu`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// The devices of one group, which cannot be told apart.
+@opaque(.linear) pub record Devices[D: device_name, S: Place];
+pub record NotIsolated;
+/// At `group`, `attach` and `detach` no loan to the device lives [`borrow-conflict`]: it was made for one translation.
+pub union Place { free; attached; }
+@fresh pub fn group[L: register_layout](d: &device[L]) -> Devices[d, .free] else NotIsolated;
+@ends pub fn Devices.free(self: Devices[D, .free]);
+/// The devices translate by `s` from now on, and `lend ... to d` uses it by itself. What takes a right in `s` away then
+/// waits for their unit too.
+pub fn Devices.attach(self: Devices[D, .free], s: &space) -> Devices[D, .attached] costs 1600;
+/// The next access that met no page.
+pub record Missing { address: usize; writes: bool; }
+pub fn Devices.next_fault(self: &Devices[D, .attached], q: &mut cpu.quiet) -> Missing else Empty;
+@ends pub fn Devices.detach(self: Devices[D, .attached]) -> Devices[D, .free] else Quarantined
+    uses wait confirmation
+    costs 1600;
+

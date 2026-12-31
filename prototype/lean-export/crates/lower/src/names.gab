@@ -1,0 +1,107 @@
+// What the function that is written knows of itself, and names.
+
+use desk, desk.Desk, desk.Tables, source, pattern, tree, tree.Words, tree.Trouble;
+
+/// The function: its declaration, whether it belongs to a group that calls each other, its parameters in the source
+/// tree, and whether it fails.
+pub record Self_ { pub item: usize; pub circle: bool; pub parameters: usize; pub fails: bool; }
+
+/// The declaration `item` as a node of row `row`, which is `GLOBAL` or `DECLARED`.
+pub fn global(d: &Desk, item: usize, row: u32, o: &mut Words) else Trouble {
+    if item >= desk.ITEMS || d.t.file_of[item] as usize >= desk.FILES { fail .malformed; }
+    let node = tree.open(o)?;
+    let name = d.t.item[item];
+    tree.leaf(o, pattern.NAME, name)?;
+    let module = d.t.module[d.t.file_of[item] as usize];
+    tree.close(o, node, row, module)?;
+}
+
+/// A new name or `_`.
+pub fn binder(s: &Words, k: usize, o: &mut Words) else Trouble {
+    if tree.at(s, k) == source.UNUSED {
+        tree.leaf(o, pattern.UNUSED, 0)?;
+        return;
+    }
+    let name = tree.second(s, k);
+    tree.leaf(o, pattern.NAME, name)?;
+}
+
+/// The token of the variable that the node at `k` writes, or `TOKENS`.
+fn written(s: &Words, k: usize) -> u32 {
+    let row = tree.at(s, k);
+    if k >= tree.WORDS || (row != source.SET && row != source.TO && row != source.LENT) { return desk.TOKENS as u32; }
+    // The place is its first child, and the variable is the first child of the place.
+    return tree.second(s, k + 6);
+}
+
+/// The token of the variable that the node at `k` makes, or `TOKENS`.
+fn made(s: &Words, k: usize) -> u32 {
+    let row = tree.at(s, k);
+    if k >= tree.WORDS || (row != source.LET && row != source.BIND && row != source.FOR && row != source.EACH
+        && row != source.ELSE) { return desk.TOKENS as u32; }
+    if tree.at(s, k + 3) != source.VARIABLE { return desk.TOKENS as u32; }
+    return tree.second(s, k + 3);
+}
+
+/// Whether a node in `from ..< to` makes the variable `name`.
+fn is_made(d: &Desk, s: &Words, from: usize, to: usize, name: u32) -> bool {
+    let mut k = from;
+    while k < to
+        decreases to - k
+    {
+        let other = made(s, k);
+        if (other as usize) < desk.TOKENS && desk.same(d.t, other, name) { return true; }
+        if to - k < 3 { return false; }
+        k += 3;
+    }
+    return false;
+}
+
+/// Whether one of the names in the nodes from `from` on is `name`.
+fn is_there(d: &Desk, o: &Words, from: usize, name: u32) -> bool {
+    let mut k = from;
+    while k < o.used
+        decreases o.used - k
+    {
+        if desk.same(d.t, tree.second(o, k), name) { return true; }
+        if o.used - k < 3 { return false; }
+        k += 3;
+    }
+    return false;
+}
+
+/// The variables that something in `from ..< to` writes and that were there before: each once, as they are written.
+pub fn state(d: &Desk, s: &Words, from: usize, to: usize, o: &mut Words) else Trouble {
+    let node = tree.open(o)?;
+    let first = o.used;
+    let mut k = from;
+    while k < to
+        decreases to - k
+    {
+        let name = written(s, k);
+        if (name as usize) < desk.TOKENS && !is_there(d, o, first, name) && !is_made(d, s, from, to, name) {
+            tree.leaf(o, pattern.NAME, name)?;
+        }
+        if to - k < 3 { break; }
+        k += 3;
+    }
+    tree.close(o, node, pattern.TUPLE, 0)?;
+}
+
+/// The parameters that the caller gets back, in their order.
+pub fn backs(s: &Words, parameters: usize, o: &mut Words) else Trouble {
+    if parameters >= tree.WORDS { fail .malformed; }
+    let end = tree.past(s, parameters);
+    let mut k = parameters + 3;
+    while k < end
+        decreases end - k
+    {
+        if tree.at(s, k) == source.LENT_PARAMETER {
+            let name = tree.second(s, k);
+            tree.leaf(o, pattern.NAME, name)?;
+        }
+        let next = tree.past(s, k);
+        if next <= k { fail .malformed; }
+        k = next;
+    }
+}

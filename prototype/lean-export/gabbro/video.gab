@@ -1,0 +1,61 @@
+// `gabbro/video`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub union Coding { h264; h265; av1; vp9; jpeg; }
+pub union NotOpened { unsupported; no_memory; }  // The device has no unit for this coding or these extents
+pub record Broken;
+pub layout Decoded { bytes: u32 at 0; shown: u32 at 4; broken: u32 at 8; }  // 0 is no
+pub layout Encoded { bytes: u32 at 0; whole: u32 at 4; }
+/// For pictures of these extents, rows and columns, with 8 or 10 bits; `kept` earlier ones stay at hand.
+@fresh pub fn open_decoder[D: device_name](
+    queue: &accelerator.queue[D],
+    coding: Coding,
+    extents: [2]usize,
+    kept: usize
+) -> lent[decoder, D, .read_write] else NotOpened
+    requires kept <= 16
+    uses allocate;
+@fresh pub fn open_encoder[D: device_name](
+    queue: &accelerator.queue[D],
+    coding: Coding,
+    extents: [2]usize,
+    bits_each_second: u64
+) -> lent[encoder, D, .read_write] else NotOpened
+    uses allocate;
+pub fn new_stream(coding: Coding) -> stream;
+/// `source` holds exactly one picture with its headers.
+pub fn read_headers(stream: &mut stream, source: &[]u8) -> picture else Broken
+    costs 4000 + 64 * source.len;
+/// One picture: its brightness, and at half the size its two colors.
+@outside pub fn decode[F: texture.PixelFormat, G: texture.PixelFormat](
+    decoder: &mut decoder,
+    picture: picture,
+    source: &[]u8,
+    bright: &mut texture.image[F, 2],
+    color: &mut texture.image[G, 2],
+    state: &mut Decoded
+) on batch
+    requires F == .r8 && G == .rg8 || F == .r16 && G == .rg16;
+@outside pub fn encode[F: texture.PixelFormat, G: texture.PixelFormat](
+    encoder: &mut encoder,
+    bright: &texture.image[F, 2],
+    color: &texture.image[G, 2],
+    whole_picture: bool,
+    target: &mut []u8,
+    made: &mut Encoded
+) on batch
+    requires F == .r8 && G == .rg8 || F == .r16 && G == .rg16;
+/// How far each square has moved, rows and columns in quarters of a texel.
+@outside pub fn motion[F: texture.PixelFormat](
+    before: &texture.image[F, 2],
+    after: &texture.image[F, 2],
+    moved: &mut view[[2]i16, 2]
+) on batch;
+
+@opaque(.unique) pub record decoder;
+
+@opaque(.unique) pub record encoder;
+
+@opaque(.unique) pub record stream;
+
+@opaque(.plain) pub record picture;
+

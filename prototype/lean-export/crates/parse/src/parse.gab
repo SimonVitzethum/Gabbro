@@ -1,0 +1,86 @@
+// From the tokens to trees: which declarations there are and in which order they are translated, and the tree of each.
+
+use desk, desk.Desk, desk.Tables, tree, tree.Words, read, desk.Reading, read.Trouble, collect, takes, order, items;
+
+pub fn new_reader() -> Reading { return Reading(at: 0, local: [0; desk.LOCALS], lent: [false; desk.LOCALS], locals: 0); }
+
+/// Everything that concerns all files.
+pub fn begin(d: &mut Tables, r: &mut Reading) else Trouble { collect.all(d, r)?; }
+
+/// File `file` is translated now: its declarations stand in `order[from ..< to]`; the result is `from` and `to`.
+pub record Range { pub from: usize; pub to: usize; }
+
+pub fn file(d: &mut Desk, r: &mut Reading, k: usize) -> Range else Trouble
+    requires k < desk.FILES
+    ensures result.from <= result.to && result.to <= desk.ITEMS
+{
+    d.home = k;
+    takes.all(d, r)?;
+    let from = d.t.first[k] as usize;
+    let mut to = d.t.items;
+    if k + 1 < d.t.files { to = d.t.first[k + 1] as usize; }
+    if from > to || to > desk.ITEMS { fail .full; }
+    order.sort(d, from, to)?;
+    return Range(from, to);
+}
+
+/// Behind the declarations from `order[first]` on that use each other.
+pub fn together(d: &Desk, first: usize, to: usize) -> usize
+    requires first < to && to <= desk.ITEMS
+    ensures first < result && result <= to
+{
+    let mut end = first + 1;
+    if d.order[first] as usize >= desk.ITEMS { return end; }
+    let same = d.low[d.order[first] as usize];
+    while end < to && (d.order[end] as usize) < desk.ITEMS && d.low[d.order[end] as usize] == same
+        invariant first < end && end <= to
+        decreases to - end
+    {
+        end += 1;
+    }
+    return end;
+}
+
+/// Whether one of them uses itself or another one.
+pub fn is_circle(d: &Desk, first: usize, end: usize) -> bool
+    requires first < end && end <= desk.ITEMS
+{
+    if end > first + 1 { return true; }
+    if d.order[first] as usize >= desk.ITEMS { return true; }
+    return d.again[d.order[first] as usize];
+}
+
+/// The trees of the declarations `order[first ..< end]`. Those that use each other are functions.
+pub fn trees(d: &mut Desk, r: &mut Reading, o: &mut Words, first: usize, end: usize) else Trouble
+    requires first < end && end <= desk.ITEMS
+{
+    o.used = 0;
+    let circle = is_circle(d, first, end);
+    for k in first ..< end {
+        let item = d.order[k] as usize;
+        if item >= desk.ITEMS { fail .full; }
+        if circle && d.t.sort[item] != desk.FN {
+            read.go(r, d.t.begins[item] as usize)?;
+            fail .unsupported;
+        }
+        if circle { d.ready[item] = true; }
+    }
+    for k in first ..< end {
+        let item = d.order[k] as usize;
+        if item >= desk.ITEMS { fail .full; }
+        items.one(d, r, o, item)?;
+    }
+}
+
+/// The declarations `order[first ..< end]` can be used by others, or not.
+pub fn settle(d: &mut Desk, first: usize, end: usize, fine: bool)
+    requires first < end && end <= desk.ITEMS
+{
+    for k in first ..< end {
+        let item = d.order[k] as usize;
+        if item < desk.ITEMS { d.ready[item] = fine; }
+    }
+}
+
+/// The file of the `k`-th name that the file takes from others, or `FILES`.
+pub fn used_file(d: &Desk, k: usize) -> usize { return takes.file_at(d, k); }

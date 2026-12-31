@@ -1,0 +1,26 @@
+// `gabbro/cipher`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub fn aes_round[N: usize](state: vec[u8, N], key: vec[u8, N]) -> vec[u8, N] requires N % 16 == 0 costs 125 * N;
+
+pub fn aes_last_round[N: usize](state: vec[u8, N], key: vec[u8, N]) -> vec[u8, N] requires N % 16 == 0 costs 125 * N;
+
+pub fn aes_inverse_round[N: usize](state: vec[u8, N], key: vec[u8, N]) -> vec[u8, N] requires N % 16 == 0 costs 125 * N;
+
+pub fn aes_inverse_last_round[N: usize](state: vec[u8, N], key: vec[u8, N]) -> vec[u8, N] requires N % 16 == 0 costs 125 * N;
+
+pub fn aes_key_step[R: usize](key: vec[u8, 16]) -> vec[u8, 16] costs 1000;
+
+pub fn sha256_rounds(state: vec[u32, 8], words: vec[u32, 4]) -> vec[u32, 8] costs 500;
+
+pub fn sha256_schedule(a: vec[u32, 8], b: vec[u32, 8]) -> vec[u32, 4] costs 500;
+
+pub fn sha512_rounds(state: vec[u64, 8], words: vec[u64, 2]) -> vec[u64, 8] costs 500;
+
+pub fn sha512_schedule(a: vec[u64, 8], b: vec[u64, 8]) -> vec[u64, 2] costs 500;
+
+pub fn keccak_round(state: [25]u64, constant: u64) -> [25]u64 costs 4000;
+
+pub fn multiply_add_low_52[N: usize](total: vec[u64, N], a: vec[u64, N], b: vec[u64, N]) -> vec[u64, N] costs 32 * N;
+
+pub fn multiply_add_high_52[N: usize](total: vec[u64, N], a: vec[u64, N], b: vec[u64, N]) -> vec[u64, N] costs 32 * N;
+

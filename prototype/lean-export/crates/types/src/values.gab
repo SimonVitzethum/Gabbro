@@ -1,0 +1,116 @@
+// Values that are known before a program runs: lengths and other arguments that are numbers.
+
+use grammar, program, syntax, desk, desk.Desk;
+
+pub const DEEPEST: u32 = 64;
+
+/// No value, or a number.
+pub record Value { pub is_known: bool; pub number: u64; }
+
+fn no() -> Value { return Value(is_known: false, number: 0); }
+
+fn yes(n: u64) -> Value { return Value(is_known: true, number: n); }
+
+/// The number that token `t` writes.
+pub fn written(d: &Desk, t: usize) -> Value {
+    if t >= syntax.TOKENS { return no(); }
+    let a = d.p.part.start[t] as usize;
+    let b = d.p.part.stop[t] as usize;
+    if a >= b || b > d.p.bytes.len { return no(); }
+    let text = &d.p.bytes[a ..< b];
+    let mut base: u64 = 10;
+    let mut from: usize = 0;
+    if text.len > 2 && text[0] == '0' && (text[1] == 'x' || text[1] == 'b') {
+        base = if text[1] == 'x' { 16 } else { 2 }
+        from = 2;
+    }
+    let mut n: u64 = 0;
+    for i in from ..< text.len {
+        let c = text[i];
+        let mut digit: u64 = 0;
+        if c >= '0' && c <= '9' { digit = (c - '0') as u64; }
+        else if c >= 'a' && c <= 'f' { digit = (c - 'a') as u64 + 10; }
+        else if c >= 'A' && c <= 'F' { digit = (c - 'A') as u64 + 10; }
+        else { continue; }
+        if n > 0xFFFFFFFFFFFFFFF { return no(); }
+        n = n * base + digit;
+    }
+    return yes(n);
+}
+
+/// The value of the expression at `k` in file `f`.
+pub fn value(d: &Desk, k: usize, f: usize, deep: u32) -> Value requires deep <= DEEPEST decreases deep {
+    if deep == 0 { return no(); }
+    let r = desk.row(d, k);
+    if r == grammar.A_INT { return written(d, desk.token(d, k) as usize); }
+    if r == grammar.A_IDENT { return constant(d, program.as_item(program.meaning(d.p, f, desk.name(d, k))), deep - 1); }
+    if r == grammar.RULE_PRIMARY && desk.row(d, k + 3) == grammar.SIGN_LEFT { return value(d, k + 6, f, deep - 1); }
+    if r == grammar.RULE_POSTFIX {
+        // `module.NAME`
+        if desk.row(d, k + 6) != grammar.SIGN_DOT || desk.end(d, k) != k + 12 { return no(); }
+        let m = desk.module_at(d, f, k + 3);
+        return constant(d, program.as_item(program.shown_by(d.p, m, desk.name(d, k + 9))), deep - 1);
+    }
+    if r == grammar.RULE_CONVERTED { return value(d, k + 3, f, deep - 1); }
+    if r != grammar.RULE_QUANTITY { return no(); }
+    let e = desk.end(d, k);
+    let mut at = k + 3;
+    if at >= e { return no(); }
+    // Sums of products, from the left.
+    let mut total: u64 = 0;
+    let mut minus = false;
+    let mut now = value(d, at, f, deep - 1);
+    at = desk.next(d, at, e);
+    while at < e
+        decreases e - at
+    {
+        if !now.is_known { return no(); }
+        let sign = desk.row(d, at);
+        if sign == grammar.RULE_BITS {
+            // One operator of bits takes both sides whole.
+            let other = value(d, at + 6, f, deep - 1);
+            if !other.is_known { return no(); }
+            return combined(desk.row(d, at + 3), total_of(total, now.number, minus), other.number);
+        }
+        at = desk.next(d, at, e);
+        if at >= e { return no(); }
+        let right = value(d, at, f, deep - 1);
+        if !right.is_known { return no(); }
+        let a = now.number;
+        let b = right.number;
+        if sign == grammar.SIGN_PLUS || sign == grammar.SIGN_MINUS {
+            total = total_of(total, a, minus);
+            minus = sign == grammar.SIGN_MINUS;
+            now = right;
+        } else {
+            now = combined(sign, a, b);
+        }
+        at = desk.next(d, at, e);
+    }
+    if !now.is_known { return no(); }
+    return yes(total_of(total, now.number, minus));
+}
+
+fn total_of(total: u64, x: u64, minus: bool) -> u64 {
+    if minus { return total -% x; }
+    return total +% x;
+}
+
+fn combined(op: u32, a: u64, b: u64) -> Value {
+    if op == grammar.SIGN_STAR { return yes(a *% b); }
+    if op == grammar.SIGN_SLASH && b != 0 { return yes(a / b); }
+    if op == grammar.SIGN_PERCENT && b != 0 { return yes(a % b); }
+    if op == grammar.SIGN_AND { return yes(a & b); }
+    if op == grammar.SIGN_BAR { return yes(a | b); }
+    if op == grammar.SIGN_LESS_LESS && b < 64 { return yes(a <<% (b as u32)); }
+    if op == grammar.SIGN_MORE_MORE && b < 64 { return yes(a >> (b as u32)); }
+    return no();
+}
+
+fn constant(d: &Desk, i: usize, deep: u32) -> Value requires deep <= DEEPEST decreases deep {
+    if deep == 0 || desk.item_row(d, i) != grammar.RULE_CONST_ITEM { return no(); }
+    let k = desk.item_node(d, i);
+    let v = desk.behind(d, k, grammar.SIGN_IS);
+    if v == 0 { return no(); }
+    return value(d, v, desk.item_file(d, i), deep - 1);
+}

@@ -1,0 +1,10 @@
+// The whole work: from the texts on a desk to pages of Lean text.
+declare translate: crate(library: "translate", dependencies: &[
+    crate.Dependency(name: "desk", from: "../desk"),
+    crate.Dependency(name: "lex", from: "../lex"),
+    crate.Dependency(name: "parse", from: "../parse"),
+    crate.Dependency(name: "lower", from: "../lower"),
+    crate.Dependency(name: "pattern", from: "../pattern"),
+    crate.Dependency(name: "tree", from: "../tree"),
+    crate.Dependency(name: "print", from: "../print")
+]);

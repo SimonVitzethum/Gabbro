@@ -1,0 +1,130 @@
+// The whole work: the texts on the desk become Lean text, one page for each file.
+
+use desk, desk.Desk, desk.Tables, desk.Trouble, lex, parse, desk.Reading, lower, pattern, print, print.Names, tree, tree.Words;
+
+fn tokens(d: &mut Tables) else Trouble {
+    d.tokens = 0;
+    for k in 0 ..< d.files {
+        if k >= desk.FILES || k >= d.module.len { fail .full; }
+        let title = d.title[k] as usize;
+        let start = d.text[k] as usize;
+        let end = d.close[k] as usize;
+        if start > end || end > desk.BYTES { fail .full; }
+        d.module[k] = d.tokens as u32;
+        lex.token(d, desk.MODULE, title, start, line: 0)?;
+        lex.read(d, start, end)?;
+    }
+}
+
+/// Everything that concerns all files. Then the pages can be written, each by any worker.
+pub fn begin(d: &mut Tables, r: &mut Reading) else Trouble {
+    tokens(d)?;
+    parse.begin(d, r) else fail .expected;
+}
+
+/// The first lines of a page: the modules of the files that this one uses.
+fn head(d: &Desk, file: usize, o: &mut Words) else tree.Trouble requires file < desk.FILES {
+    o.used = 0;
+    let node = tree.open(o)?;
+    for k in 0 ..< d.taken {
+        let other = parse.used_file(d, k);
+        if other < desk.FILES && other != file {
+            let name = d.t.module[other];
+            tree.leaf(o, pattern.IMPORT, name)?;
+        }
+    }
+    tree.close(o, node, pattern.HEAD, 0)?;
+}
+
+/// The line that says that a declaration is not translated.
+fn left_out(d: &Desk, item: usize, line: u32, o: &mut Words) else tree.Trouble {
+    o.used = 0;
+    if item >= desk.ITEMS { fail .malformed; }
+    let node = tree.open(o)?;
+    let name = d.t.item[item];
+    tree.leaf(o, pattern.DECIMAL, line)?;
+    tree.close(o, node, pattern.LEFT_OUT, name)?;
+}
+
+/// The trees in `o` as text on the page behind `used`.
+fn text(d: &Desk, o: &Words, page: &mut []u8, used: usize) -> usize else tree.Trouble
+    requires used <= page.len
+    ensures result <= page.len
+{
+    let names = Names(start: &d.t.start, stop: &d.t.stop, bytes: &d.t.bytes);
+    let mut u = used;
+    let mut at: usize = 0;
+    let end = o.used;
+    while at < end
+        invariant u <= page.len && at <= end
+        decreases end - at
+    {
+        let next = tree.after(&o.word, at, end)?;
+        u = print.lean(&names, &o.word[at ..< next], page, u)?;
+        at = next;
+    }
+    return u;
+}
+
+/// The declarations `order[first ..< end]` as trees of Lean text, or the line where that stopped.
+fn group(d: &mut Desk, r: &mut Reading, s: &mut Words, o: &mut Words, first: usize, end: usize) -> u32
+    requires first < end && end <= desk.ITEMS
+{
+    let circle = parse.is_circle(d, first, end);
+    parse.trees(d, r, o: s, first, end) else return line_of(d, r.at);
+    o.used = 0;
+    lower.trees(d, s, circle, o) else return line_of_item(d, d.order[first]);
+    return 0;
+}
+
+fn line_of_item(d: &Desk, item: u32) -> u32 {
+    if item as usize >= desk.ITEMS { return 1; }
+    return line_of(d, d.t.begins[item as usize] as usize);
+}
+
+/// The line of token `k`, from 1 on.
+fn line_of(d: &Desk, k: usize) -> u32 {
+    if k >= desk.TOKENS || d.t.line[k] == 0 { return 1; }
+    return d.t.line[k];
+}
+
+/// The trees and the variables have the size of their arrays, whatever a declaration before this one left in them. This
+/// costs nothing: the compiler knows it, and the proof reads it here.
+fn whole(r: &Reading, s: &Words, o: &Words) -> bool {
+    return s.word.len == tree.WORDS && o.word.len == tree.WORDS && r.local.len == desk.LOCALS && r.lent.len == desk.LOCALS;
+}
+
+/// The page of file `file`: how many bytes it has. `s` and `o` are for the trees.
+pub fn write(d: &mut Desk, r: &mut Reading, s: &mut Words, o: &mut Words, file: usize, page: &mut []u8)
+    -> usize else tree.Trouble
+    requires file < desk.FILES
+    ensures result <= page.len
+{
+    if !whole(r, s, o) { fail .full; }
+    let range = parse.file(d, r, file) else fail .full;
+    head(d, file, o)?;
+    let mut used = text(d, o, page, 0)?;
+    let mut k = range.from;
+    while k < range.to
+        invariant used <= page.len && range.to <= desk.ITEMS
+        decreases range.to - k
+    {
+        if !whole(r, s, o) { fail .full; }
+        let end = parse.together(d, k, range.to);
+        let stopped = group(d, r, s, o, k, end);
+        parse.settle(d, k, end, fine: stopped == 0);
+        if stopped == 0 {
+            used = text(d, o, page, used)?;
+        } else {
+            if !whole(r, s, o) { fail .full; }
+            for i in k ..< end
+                invariant used <= page.len
+            {
+                left_out(d, d.order[i] as usize, stopped, o)?;
+                used = text(d, o, page, used)?;
+            }
+        }
+        k = end;
+    }
+    return used;
+}

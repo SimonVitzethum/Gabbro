@@ -1,0 +1,61 @@
+// `gabbro/guest`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+@opaque(.linear) pub record Machine;
+@opaque(.linear) pub record Processor;
+/// An access that the guest waits for; it is answered once.
+@opaque(.linear) pub record Access;
+pub record Stopped;
+pub union Exit { memory(Access); port(Access); register(Access); call(Access);
+    halted; interrupted; stopped; }
+pub union Reason { timer; counters; random; debug; system(u32); }
+pub fn create(memory: own[space]) -> own[Machine] else Rejected[own[space]]
+    uses allocate
+    costs 2400
+    needs .guests;
+/// The host cannot read the memory, which `accept` gives page by page; pages for exchange are `shared`.
+pub fn create_confidential(memory: own[space]) -> own[Machine] else Rejected[own[space]]
+    uses allocate
+    costs 2400
+    needs .confidential_guests;
+pub fn Machine.accept(self: &mut Machine, p: own[pages])
+    uses wait confirmation
+    costs 1600 + 400 * cpu.count()
+    needs .confidential_guests;
+@ends pub fn Machine.into_space(self: own[Machine]) -> own[space] else Rejected[own[Machine]]
+    costs 2400;
+/// More accesses that leave the guest; those to state of the host always do.
+pub fn Machine.trap(self: &mut Machine, r: Reason);
+pub fn Machine.refresh(self: &Machine)
+    uses wait confirmation
+    costs 1600 + 400 * cpu.count();
+@fresh pub fn Machine.processor(self: &Machine, index: u32, start: u64) -> own[Processor] else Busy;
+@ends pub fn Processor.free(self: own[Processor]);
+/// From any context: inject an interrupt, force the processor out.
+pub fn Machine.interrupt(self: &Machine, index: u32, number: u32);
+pub fn Machine.stop(self: &Machine, index: u32);
+pub fn run(v: &mut Processor, until: deadline) -> Exit from v
+    uses wait event
+    costs 2000 + 8 * cpu.vector_state_bytes;
+pub fn Processor.state(self: &mut Processor) -> &mut user.State from self;
+pub fn Access.address(self: &Access) -> u64;  // also: value
+/// A longer access of the guest arrives as several, in the order of the addresses.
+pub fn Access.size(self: &Access) -> usize ensures result <= 8;
+pub fn Access.is_write(self: &Access) -> bool;
+pub fn Access.arguments(self: &Access) -> [4]u64;
+pub fn Access.register(self: &Access) -> cpu.Register;
+pub fn Access.processor(self: &mut Access) -> &mut Processor from self;
+/// Writes the value where the instruction wants it and steps past the instruction.
+@ends pub fn Access.complete_read(self: Access, value: u64);
+@ends pub fn Access.complete_write(self: Access);
+@ends pub fn Access.complete_call(self: Access, results: [4]u64);
+/// Repeats the instruction after the host has mapped the place; `reject` raises the fault of the guest's hardware.
+@ends pub fn Access.retry(self: Access);  // also: reject
+pub fn copy_in[T: wire](m: &Machine, a: u64, target: &out T) else user.Fault
+    costs 160 + 16 * size_of::[T]();
+pub fn copy_out[T: wire](m: &Machine, a: u64, source: &T) else user.Fault
+    costs 160 + 16 * size_of::[T]();
+
+pub fn Access.value(self: &Access) -> u64;
+
+@ends pub fn Access.reject(self: Access);
+

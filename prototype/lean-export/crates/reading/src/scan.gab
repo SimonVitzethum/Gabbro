@@ -1,0 +1,200 @@
+// The text becomes tokens, each the longest that starts at its place.
+
+use grammar, syntax, syntax.Part, syntax.Trouble;
+
+fn is_letter(c: u8) -> bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'; }
+
+fn is_digit(c: u8) -> bool { return c >= '0' && c <= '9'; }
+
+fn is_hex(c: u8) -> bool { return is_digit(c) || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F' || c == '_'; }
+
+/// The letter at `i`, or 0 behind the end.
+@inline fn letter(text: &[]u8, i: usize) -> u8 {
+    if i >= text.len { return 0; }
+    return text[i];
+}
+
+fn same(text: &[]u8, from: usize, to: usize, token: u32) -> bool {
+    if from > to || to > text.len { return false; }
+    return &text[from ..< to] == grammar.text_of(token);
+}
+
+/// What the word `text[from ..< to]` is.
+fn word(text: &[]u8, from: usize, to: usize) -> u32 {
+    if from >= to || to > text.len || to - from > 16 { return grammar.A_IDENT; }
+    let a = letter(text, from) as u32;
+    let b = letter(text, to - 1) as u32;
+    let c = letter(text, from + 1) as u32 + 128 * (to - from) as u32;
+    let token = grammar.word_of(a, b, c);
+    if token == 0 || !same(text, from, to, token) { return grammar.A_IDENT; }
+    return token;
+}
+
+/// The sign of `size` letters at `i`, or 0.
+fn sign(text: &[]u8, i: usize, size: usize) -> u32 requires size >= 1 && size <= 4 && i < text.len {
+    if size > text.len - i { return 0; }
+    let a = letter(text, i) as u32;
+    let mut b: u32 = 0;
+    let mut c: u32 = 0;
+    if size >= 2 { b = letter(text, i + 1) as u32; }
+    if size >= 3 { c = letter(text, i + 2) as u32; }
+    if size >= 4 { c += 128 * letter(text, i + 3) as u32; }
+    let token = grammar.sign_of(a, b, c);
+    if token == 0 || !same(text, i, i + size, token) { return 0; }
+    return token;
+}
+
+/// Behind the number at `i`, and whether it has a point.
+fn number(text: &[]u8, i: usize) -> (end: usize, point: bool) requires i < text.len ensures result.end >= i && result.end <= text.len {
+    let mut k = i;
+    let second = letter(text, i + 1);
+    if text[i] == '0' && (second == 'x' || second == 'b') {
+        k = i + 1;
+        while k < text.len && (is_hex(letter(text, k)) || k == i + 1) invariant k >= i decreases text.len - k { k += 1; }
+        return end: k, point: false;
+    }
+    while k < text.len && (is_digit(letter(text, k)) || letter(text, k) == '_') invariant k >= i decreases text.len - k { k += 1; }
+    if letter(text, k) != '.' || !is_digit(letter(text, k + 1)) { return end: k, point: false; }
+    k += 1;
+    while k < text.len && (is_digit(letter(text, k)) || letter(text, k) == '_') invariant k >= i decreases text.len - k { k += 1; }
+    if letter(text, k) == 'e' || letter(text, k) == 'E' {
+        let mut e = k + 1;
+        if letter(text, e) == '+' || letter(text, e) == '-' { e += 1; }
+        if is_digit(letter(text, e)) {
+            k = e;
+            while k < text.len && is_digit(letter(text, k)) invariant k >= i decreases text.len - k { k += 1; }
+        }
+    }
+    return end: k, point: true;
+}
+
+/// Behind the text or the letter that starts at `i`, or `i` where it does not end in its line.
+fn quoted(text: &[]u8, i: usize) -> usize requires i < text.len ensures result >= i && result <= text.len {
+    let mut k = i + 1;
+    while k < text.len
+        invariant k > i
+        decreases text.len - k
+    {
+        if text[k] == text[i] { return k + 1; }
+        if text[k] == '\n' { return i; }
+        if text[k] == '\\' {
+            if text.len - k < 2 { return i; }
+            k += 1;
+        }
+        k += 1;
+    }
+    return i;
+}
+
+fn put(p: &mut Part, kind: u32, from: usize, to: usize, line: u32) else Trouble {
+    let k = p.tokens;
+    if k >= syntax.TOKENS || from > 1 << 31 || to > 1 << 31 { fail .full; }
+    p.kind[k] = kind;
+    p.start[k] = from as u32;
+    p.stop[k] = to as u32;
+    p.line[k] = line;
+    p.tokens = k + 1;
+}
+
+/// The tokens of `text[from ..< to]`, behind those that are there; `LAST` stands at their end.
+pub fn tokens(p: &mut Part, whole: &[]u8, from: usize, to: usize) else Trouble
+    requires from <= to && to <= whole.len
+{
+    let line = some(p, whole, from, to, 1, 4)?;
+    put(p, grammar.LAST, to, to, line)?;
+}
+
+/// The expressions in the holes of the text `whole[from ..< to]`: each stands between a `(` and a `)` without letters.
+fn holes(p: &mut Part, whole: &[]u8, from: usize, to: usize, line: u32, deep: u32) else Trouble
+    requires from <= to && to <= whole.len && deep <= 4
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let mut i = from;
+    while i < to
+        invariant i <= to
+        decreases to - i
+    {
+        let c = whole[i];
+        i += 1;
+        if i >= to { break; }
+        if c == '\\' { i += 1; continue; }
+        if (c == '{' || c == '}') && whole[i] == c { i += 1; continue; }
+        if c != '{' { continue; }
+        let start = i;
+        while i < to && whole[i] != '}'
+            invariant i <= to && i >= start
+            decreases to - i
+        {
+            i += 1;
+        }
+        if start > whole.len || i > whole.len { fail .full; }
+        // `{` without a `}` behind it in this text, or with nothing between, is a brace of the text.
+        if i < to && whole[i] == '}' && i > start {
+            put(p, grammar.SIGN_LEFT, start, start, line)?;
+            let _ = some(p, whole, start, i, line, deep - 1)?;
+            put(p, grammar.SIGN_RIGHT, i, i, line)?;
+        }
+    }
+}
+
+/// The tokens without an end; gives the line behind them.
+fn some(p: &mut Part, whole: &[]u8, from: usize, to: usize, first_line: u32, deep: u32) -> u32 else Trouble
+    requires from <= to && to <= whole.len && deep <= 4
+    decreases deep
+{
+    if to > 1 << 31 { fail .full; }
+    if deep == 0 { fail .too_deep; }
+    let text = &whole[0 ..< to];
+    let mut i = from;
+    let mut line = first_line;
+    while i < text.len
+        decreases text.len - i
+    {
+        let c = text[i];
+        if c == '\n' {
+            line = line +% 1;
+            i += 1;
+            continue;
+        }
+        if c == ' ' || c == '\t' || c == '\r' {
+            i += 1;
+            continue;
+        }
+        if c == '/' && letter(text, i + 1) == '/' {
+            while i < text.len && letter(text, i) != '\n' decreases text.len - i { i += 1; }
+            continue;
+        }
+        let mut end = i + 1;
+        let mut kind: u32 = 0;
+        if is_letter(c) {
+            while end < text.len && (is_letter(letter(text, end)) || is_digit(letter(text, end)) || letter(text, end) == '_')
+                invariant end > i && end <= text.len
+                decreases text.len - end
+            {
+                end += 1;
+            }
+            kind = word(text, i, end);
+        } else if is_digit(c) {
+            let (end: e, point: point) = number(text, i);
+            end = e;
+            kind = if point { grammar.A_FLOAT } else { grammar.A_INT }
+        } else if c == '"' || c == '\'' {
+            end = quoted(text, i);
+            kind = if c == '"' { grammar.A_STRING } else { grammar.A_CHAR }
+        } else {
+            for n in 1 as usize ..= 4 backwards {
+                kind = sign(text, i, n);
+                if kind != 0 {
+                    end = i + n;
+                    break;
+                }
+            }
+        }
+        if kind == 0 || end <= i || end > text.len { fail .letter(at: i as u32); }
+        put(p, kind, i, end, line)?;
+        if kind == grammar.A_STRING { if end - i > 2 { holes(p, whole, i + 1, end - 1, line, deep - 1)?; } }
+        i = end;
+    }
+    return line;
+}

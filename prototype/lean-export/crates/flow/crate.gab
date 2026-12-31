@@ -1,0 +1,4 @@
+declare flow: crate(library: "flow", dependencies: &[
+    crate.Dependency(name: "tree", from: "../tree"),
+    crate.Dependency(name: "rows", from: "../rows")
+]);

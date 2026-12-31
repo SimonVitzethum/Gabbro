@@ -1,0 +1,9 @@
+// `gabbro/locks`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// All of an array at once, in ascending order of their index, however many they are.
+@guard pub fn all[T: type, N: usize](xs: &[N]locked[T]) -> [N]&mut T from xs uses wait, lock xs;
+pub record SameLock;
+pub record Both[T: type] { pub first: &mut T; pub second: &mut T; }
+@guard pub fn both[T: type](a: &locked[T], b: &locked[T]) -> Both[T] from a, b else SameLock
+    uses wait, lock a, lock b;
+

@@ -1,0 +1,9 @@
+// `gabbro/packing`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub union Packing { deflate; lz4; snappy; }  // Raw deflate, a block of lz4, raw snappy: no frame, no checksum
+pub layout Unpacked { bytes: u32 at 0; whole: u32 at 4; }
+/// Block i lies in source before ends[i] and behind the block before, and its bytes go to target from i * block on.
+pub fn unpack(source: &[]u8, ends: &[]u32, packing: Packing, block: usize, target: &mut []u8, made: &mut []Unpacked)
+    on batch
+    requires block > 0 && made.len == ends.len && ends.len <= target.len / block;
+

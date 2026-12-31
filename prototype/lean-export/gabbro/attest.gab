@@ -1,0 +1,10 @@
+// `gabbro/attest`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub record Proof { bytes: [4096]u8; }
+/// States which image runs; `verify` checks the proof of another machine, `extend` records a stage of the start.
+pub fn quote(challenge: &[32]u8, until: deadline) -> Proof else Unsupported
+    uses wait event
+    costs 3_200_000;
+pub fn verify(p: &Proof, expected: &[32]u8, challenge: &[32]u8) else crypto.Forged costs 3_200_000;
+pub fn extend(measurement: &[32]u8) uses machine;
+

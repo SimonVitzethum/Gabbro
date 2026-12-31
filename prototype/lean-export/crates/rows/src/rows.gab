@@ -1,0 +1,688 @@
+// What Lean text each kind of node becomes; see `page` for the signs. The trees of `view` have the rows up to `ARM`, those
+// of `flow` lines and no statements. Helpers and names that a program cannot have end with `'`, and every name stands with
+// all that it needs in front, so that nothing in a program changes what a text means.
+
+/// The children with blanks between them.
+pub const SPACED: u32 = 0;
+pub const LINES: u32 = 1;
+pub const JOINED: u32 = 2;
+pub const LISTED: u32 = 3;
+/// A call too: the function and its arguments.
+pub const GROUP: u32 = 4;
+pub const TUPLE: u32 = 5;
+pub const UNIT: u32 = 6;
+/// A name that is `_`.
+pub const ANY: u32 = 7;
+/// Nothing: no measure, no name.
+pub const NONE: u32 = 8;
+/// A variable: its number.
+pub const VAR: u32 = 9;
+/// A declaration: its number.
+pub const ITEM: u32 = 10;
+/// The one of two functions that writes.
+pub const ITEM_MUT: u32 = 11;
+/// What an `implement` gives: its number.
+pub const GIVEN: u32 = 12;
+pub const NAME: u32 = 13;
+/// A parameter that is a type or a number.
+pub const TYPE_NAME: u32 = 14;
+/// What a parameter gives for an interface: the parameter; a child names the interface.
+pub const DICTIONARY: u32 = 15;
+/// A number as it stands: its token.
+pub const NUMBER: u32 = 16;
+pub const CODE: u32 = 17;
+pub const TRUE: u32 = 18;
+pub const FALSE: u32 = 19;
+pub const LIST: u32 = 20;
+pub const FLAT: u32 = 21;
+/// A value, how often.
+pub const REPEAT: u32 = 22;
+pub const TYPED: u32 = 23;
+pub const FIELD: u32 = 24;
+pub const LENGTH: u32 = 25;
+pub const DEFAULT: u32 = 26;
+pub const FIRST: u32 = 27;
+pub const SECOND: u32 = 28;
+pub const INDEX: u32 = 29;
+pub const RANGE: u32 = 30;
+/// From a place on.
+pub const REST: u32 = 31;
+/// A record: its fields, its type.
+pub const MADE: u32 = 32;
+pub const FIELD_IS: u32 = 33;
+pub const CASE: u32 = 34;
+/// The first child with another value in a field.
+pub const SET_FIELD: u32 = 35;
+pub const SET_FIRST: u32 = 36;
+pub const SET_SECOND: u32 = 37;
+/// A list, a place, the new value.
+pub const SET_INDEX: u32 = 38;
+/// A list, from where, the new values.
+pub const SET_RANGE: u32 = 39;
+pub const ADD: u32 = 40;
+pub const SUB: u32 = 41;
+pub const MUL: u32 = 42;
+pub const DIV: u32 = 43;
+pub const REM: u32 = 44;
+pub const SIGNED_DIV: u32 = 45;
+pub const SIGNED_REM: u32 = 46;
+pub const NEGATED: u32 = 47;
+pub const SHIFT_LEFT: u32 = 48;
+pub const SHIFT_RIGHT: u32 = 49;
+pub const BITS_AND: u32 = 50;
+pub const BITS_OR: u32 = 51;
+pub const BITS_XOR: u32 = 52;
+pub const BITS_NOT: u32 = 53;
+pub const WRAP: u32 = 54;
+pub const SATURATE: u32 = 55;
+pub const CHECKED: u32 = 56;
+/// The numbers of so many bits.
+pub const WIDTH_U: u32 = 57;
+pub const WIDTH_I: u32 = 58;
+pub const AS_FLOAT: u32 = 59;
+pub const OF_NUMBER: u32 = 60;
+/// Of two `bool`.
+pub const BOTH: u32 = 61;
+pub const EITHER: u32 = 62;
+pub const DIFFERENT: u32 = 63;
+pub const OPPOSITE: u32 = 64;
+pub const CHOICE: u32 = 65;
+pub const EQUAL: u32 = 66;
+pub const UNEQUAL: u32 = 67;
+pub const LESS: u32 = 68;
+pub const AT_MOST: u32 = 69;
+pub const MORE: u32 = 70;
+pub const AT_LEAST: u32 = 71;
+pub const AND: u32 = 72;
+pub const OR: u32 = 73;
+pub const NOT: u32 = 74;
+pub const IMPLIES: u32 = 75;
+pub const FLOAT_EQUAL: u32 = 76;
+pub const FLOAT_UNEQUAL: u32 = 77;
+/// A claim as a value.
+pub const DECIDED: u32 = 78;
+pub const FOR_ALL: u32 = 79;
+pub const THERE_IS: u32 = 80;
+pub const INTEGER: u32 = 81;
+pub const BOOL: u32 = 82;
+pub const UNIT_TYPE: u32 = 83;
+pub const NEVER: u32 = 84;
+pub const FLOAT: u32 = 85;
+/// A type that the language brings.
+pub const WORD_TYPE: u32 = 86;
+pub const LIST_TYPE: u32 = 87;
+pub const EXCEPT: u32 = 88;
+pub const PRODUCT: u32 = 89;
+pub const ACT: u32 = 90;
+pub const ARROWS: u32 = 91;
+pub const TYPE: u32 = 92;
+/// Its names, its body.
+pub const LAMBDA: u32 = 93;
+pub const LAMBDA_LINES: u32 = 94;
+pub const LAMBDA_ACT: u32 = 95;
+pub const LAMBDA_BODY: u32 = 96;
+/// What a dictionary has.
+pub const OPERATION: u32 = 97;
+/// A new name.
+pub const P_VAR: u32 = 98;
+/// A name that is there already and gets a new value.
+pub const P_SET: u32 = 99;
+pub const P_NUMBER: u32 = 100;
+pub const P_CASE: u32 = 101;
+pub const P_GROUP: u32 = 102;
+pub const P_TUPLE: u32 = 103;
+pub const P_OK: u32 = 104;
+pub const P_ERROR: u32 = 105;
+/// Statements.
+pub const BLOCK: u32 = 106;
+/// A pattern, its value.
+pub const S_LET: u32 = 107;
+/// A pattern, a call that asks the world.
+pub const S_BIND: u32 = 108;
+/// A variable: its new value.
+pub const S_SET: u32 = 109;
+/// A pattern or nothing, a choice.
+pub const S_RUN: u32 = 110;
+/// The value of a block.
+pub const S_GIVE: u32 = 111;
+pub const S_RETURN: u32 = 112;
+pub const S_FAIL: u32 = 113;
+pub const S_STOP: u32 = 114;
+pub const S_AGAIN: u32 = 115;
+/// A claim, a block.
+pub const S_WHILE: u32 = 116;
+/// A name, from, to, a block.
+pub const S_FOR: u32 = 117;
+/// A pattern, a list, a block.
+pub const S_EACH: u32 = 118;
+/// A claim, two blocks.
+pub const C_IF: u32 = 119;
+/// Its values in a node, its arms.
+pub const C_MATCH: u32 = 120;
+/// Arms with a claim each, the last one without.
+pub const C_CHOOSE: u32 = 121;
+/// Its patterns in a node, a block.
+pub const ARM: u32 = 122;
+/// Its names in a node, a block.
+pub const LAMBDA_BLOCK: u32 = 123;
+pub const ALTERNATIVES: u32 = 124;
+pub const SIDE_BY_SIDE: u32 = 125;
+/// From, to: the last one first.
+pub const REVERSED: u32 = 126;
+pub const COUNTED: u32 = 127;
+pub const BACKWARDS: u32 = 128;
+pub const ASIDE: u32 = 129;
+pub const COUNTED_BACK: u32 = 130;
+pub const CASE_CODE: u32 = 131;
+pub const LET: u32 = 132;
+pub const NEXT: u32 = 133;
+pub const LET_LINES: u32 = 134;
+pub const NEXT_LINES: u32 = 135;
+pub const IF: u32 = 136;
+/// The first child again as an empty line.
+pub const MATCH: u32 = 137;
+pub const MATCH_ARM: u32 = 138;
+pub const ARMS: u32 = 139;
+pub const ARM_IF: u32 = 140;
+pub const ARM_ELSE: u32 = 141;
+pub const MATCHING: u32 = 142;
+pub const GO: u32 = 143;
+pub const STOP: u32 = 144;
+pub const AGAIN: u32 = 145;
+pub const RET: u32 = 146;
+pub const OK: u32 = 147;
+pub const ERROR: u32 = 148;
+pub const WHILE: u32 = 149;
+pub const LOOP: u32 = 150;
+pub const FOR: u32 = 151;
+pub const FOR_NEXT: u32 = 152;
+pub const EACH: u32 = 153;
+pub const EACH_NEXT: u32 = 154;
+pub const A_GO: u32 = 155;
+pub const A_STOP: u32 = 156;
+pub const A_AGAIN: u32 = 157;
+pub const A_RET: u32 = 158;
+pub const BIND: u32 = 159;
+pub const A_NEXT_LINES: u32 = 160;
+pub const LIFT_NEXT_LINES: u32 = 161;
+pub const A_LOOP: u32 = 162;
+pub const A_FOR: u32 = 163;
+pub const A_EACH: u32 = 164;
+pub const LIFT_LOOP: u32 = 165;
+pub const LIFT_FOR: u32 = 166;
+pub const LIFT_EACH: u32 = 167;
+pub const ACTING: u32 = 168;
+pub const ASKING: u32 = 169;
+/// One of several functions that need each other: calls go to the fields of `self'`.
+pub const STEP: u32 = 170;
+pub const STEP_BODY: u32 = 171;
+pub const STEP_ACTING: u32 = 172;
+pub const OWN: u32 = 173;
+pub const PART_FIRST: u32 = 174;
+pub const PART_SECOND: u32 = 175;
+pub const LEVEL: u32 = 176;
+pub const LEVEL_OF: u32 = 177;
+/// What the functions of a group are.
+pub const STEP_OF: u32 = 178;
+pub const TIED: u32 = 179;
+pub const OPAQUE_TYPE: u32 = 180;
+pub const FUNCTION: u32 = 181;
+pub const PLAIN_FUNCTION: u32 = 182;
+/// Nothing is said of it.
+pub const OPAQUE: u32 = 183;
+pub const PARAMETER: u32 = 184;
+pub const IMPLICIT: u32 = 185;
+pub const INHABITED: u32 = 186;
+pub const DECIDABLE: u32 = 187;
+pub const RECORD: u32 = 188;
+pub const LARGE_RECORD: u32 = 189;
+pub const MEMBER: u32 = 190;
+pub const SETTER: u32 = 191;
+pub const UNION: u32 = 192;
+pub const CASE_OF: u32 = 193;
+pub const CARRIED: u32 = 194;
+pub const CONSTANT: u32 = 195;
+/// Lean compares no values of it.
+pub const RECURSIVE_RECORD: u32 = 196;
+pub const RECURSIVE_UNION: u32 = 197;
+pub const APPENDED: u32 = 198;
+/// The value, then the function.
+pub const CALLED_BACK: u32 = 199;
+pub const NO_VALUE: u32 = 200;
+/// One number of a long table.
+pub const TWO_DIGITS: u32 = 201;
+pub const EIGHT_DIGITS: u32 = 202;
+pub const TABLE_8: u32 = 203;
+pub const TABLE_32: u32 = 204;
+/// What a parameter for whole numbers is.
+pub const WIDTH: u32 = 205;
+/// What a parameter for floats is.
+pub const FORMAT: u32 = 206;
+/// What a parameter for numbers of any kind is.
+pub const SCALAR: u32 = 207;
+pub const FORMAT_OF: u32 = 208;
+pub const FLOAT_OF: u32 = 209;
+pub const SCALAR_TYPE: u32 = 210;
+pub const S_WHOLE: u32 = 211;
+pub const S_REAL: u32 = 212;
+pub const S_LANES: u32 = 213;
+pub const OF_NUMBER_IN: u32 = 214;
+pub const AS_FLOAT_IN: u32 = 215;
+pub const S_ADD: u32 = 216;
+pub const S_SUB: u32 = 217;
+pub const S_MUL: u32 = 218;
+pub const S_DIV: u32 = 219;
+pub const S_NUMBER: u32 = 220;
+pub const S_LESS: u32 = 221;
+pub const S_MORE: u32 = 222;
+pub const S_EQUAL: u32 = 223;
+pub const S_UNEQUAL: u32 = 224;
+pub const S_AT_MOST: u32 = 225;
+pub const S_AT_LEAST: u32 = 226;
+/// A name without its signs, for a longer one.
+pub const WORD: u32 = 227;
+/// `K.N`.
+pub const DOTTED: u32 = 228;
+/// What an interface names for a parameter.
+pub const MEMBER_NAME: u32 = 229;
+/// What a type does for an interface.
+pub const DOES: u32 = 230;
+/// The same as a part of another one.
+pub const DOES_OF: u32 = 231;
+pub const DOES_IS: u32 = 232;
+pub const PART_OF: u32 = 233;
+pub const FACE_FIELD: u32 = 234;
+/// An interface: what a type does for it.
+pub const FACE: u32 = 235;
+/// A function that asks nothing, where one that may is wanted.
+pub const LIFTED: u32 = 236;
+/// What lends a part of a parameter gives its value, and the parameter with another one.
+pub const LENT: u32 = 237;
+pub const FUN: u32 = 238;
+pub const LET_IN: u32 = 239;
+/// A call of the system: which one, and with what.
+pub const OUTSIDE: u32 = 240;
+/// Whether the time is over, which the world says.
+pub const PASSED: u32 = 241;
+/// What the world lent gets a new value.
+pub const TELLS: u32 = 242;
+/// A `with` is over.
+pub const ENDS: u32 = 243;
+/// A field that others may write at any time.
+pub const CELL: u32 = 244;
+/// What the world has for such a place: what it was, and which one it is.
+pub const LOAD: u32 = 245;
+/// Such a place gets a new value.
+pub const STORE: u32 = 246;
+/// The type of a function for several types, $1 being its parameters.
+pub const FOR_TYPES: u32 = 247;
+/// Lanes, lanes, what happens in each.
+pub const ZIPPED: u32 = 248;
+/// Lanes, what happens in each.
+pub const MAPPED: u32 = 249;
+/// An item of a view.
+pub const IN_VIEW: u32 = 250;
+pub const SET_IN_VIEW: u32 = 251;
+pub const WINDOW: u32 = 252;
+pub const SET_WINDOW: u32 = 253;
+/// A function that stands in an expression.
+pub const FUN_LINES: u32 = 254;
+pub const BODY: u32 = 255;
+pub const BODY_ASKING: u32 = 256;
+pub const SIGNATURE: u32 = 257;
+pub const SIGNATURE_OF: u32 = 258;
+pub const STRING_TYPE: u32 = 259;
+pub const ARGUMENTS_OF: u32 = 260;
+pub const GIVEN_BY: u32 = 261;
+pub const FUNCTION_NAME: u32 = 262;
+/// What a program does with a function beside calling it.
+pub const DERIVED: u32 = 263;
+pub const NEVER_ENDS: u32 = 264;
+pub const CODED: u32 = 265;
+pub const CODED_AS: u32 = 266;
+pub const ABSURD: u32 = 267;
+pub const WHOLE_OF: u32 = 268;
+/// What the board that a program names has there.
+pub const DECLARED_PART: u32 = 269;
+/// How many lanes a register of the target has.
+pub const NATIVE: u32 = 270;
+/// A list, how long it becomes, what is in the new places.
+pub const PADDED: u32 = 271;
+/// A number, the place of the bit.
+pub const BIT_OF: u32 = 272;
+/// A number, the place of the lowest bit, how many bits.
+pub const BITS_FROM: u32 = 273;
+/// What a part of a value is where only the hardware says how it is written.
+pub const FIELD_AS: u32 = 274;
+pub const OF_BOOL: u32 = 275;
+/// A number that begins at that bit.
+pub const SHIFTED: u32 = 276;
+/// In a group each may call every other one before the measure falls.
+pub const TIED_MANY: u32 = 277;
+/// What stands for a function that is handed over, where only its parameter is known.
+pub const HANDED: u32 = 278;
+pub const HANDED_PLAIN: u32 = 279;
+pub const HANDED_WITH: u32 = 280;
+/// A declared function as such a value.
+pub const HANDED_NAME: u32 = 281;
+/// A function in the text: the declaration in which it stands, the token at which it begins, and the values around it that it reads.
+pub const LITERAL_VALUE: u32 = 282;
+pub const LITERAL_SIGN: u32 = 283;
+pub const BARE_ITEM: u32 = 284;
+/// What a list does as a walk of the language.
+pub const WALKS: u32 = 285;
+pub const DRAINS: u32 = 286;
+/// The type of the field that a loop has in hand.
+pub const FIELD_TYPE: u32 = 287;
+/// A field of the type $2 that does what the interface $1 asks.
+pub const FIELD_KIND: u32 = 288;
+pub const FIELDS_IS: u32 = 289;
+pub const FIELD_DOES: u32 = 290;
+/// What is known of the fields of a parameter.
+pub const FIELDS_NAME: u32 = 291;
+pub const FIELD_OF: u32 = 292;
+/// The places of an array as its fields.
+pub const PLACES_OF: u32 = 293;
+/// Tiles work as lanes do: row behind row.
+pub const S_GRID: u32 = 294;
+/// What `receive` gives in a state of a protocol: the protocol, the state in `v`, the side.
+pub const RECEIVED_TYPE: u32 = 295;
+
+pub const TEXTS: [296]&[]u8 = [
+    "$_",
+    "$;",
+    "$.",
+    "$,",
+    "($_)",
+    "($,)",
+    "()",
+    "_",
+    "",
+    "$u",
+    "$i",
+    "$m",
+    "$g",
+    "«$v»",
+    "«$v»",
+    "«$v'$1»",
+    "$k",
+    "$n",
+    "_root_.Bool.true",
+    "_root_.Bool.false",
+    "[$,]",
+    "(_root_.List.flatten [$,])",
+    "(_root_.List.replicate ($2).toNat $1)",
+    "($1 : $2)",
+    "$1.«$v»",
+    "$1.len",
+    "(_root_.Inhabited.default : $1)",
+    "$1.1",
+    "$1.2",
+    "$1[$2]!",
+    "$1[($2, $3)]!",
+    "(_root_.List.drop ($2).toNat $1)",
+    "($[ $1 $] : $2)",
+    "«$v» := $1",
+    "(.«$v» $_)",
+    "($1.«set'$v» $2)",
+    "($2, $1.2)",
+    "($1.1, $2)",
+    "(Gab'.set $1 $2 $3)",
+    "(Gab'.setRange $1 $2 $3)",
+    "($1 + $2)",
+    "($1 - $2)",
+    "($1 * $2)",
+    "($1 / $2)",
+    "($1 % $2)",
+    "(_root_.Int.tdiv $1 $2)",
+    "(_root_.Int.tmod $1 $2)",
+    "(-$1)",
+    "($1 <<< $2)",
+    "($1 >>> $2)",
+    "(Gab'.and $3 $1 $2)",
+    "(Gab'.or $3 $1 $2)",
+    "(Gab'.xor $3 $1 $2)",
+    "(Gab'.not $2 $1)",
+    "(Gab'.wrap $2 $1)",
+    "(Gab'.saturate $2 $1)",
+    "(Gab'.checked $2 $1 : _root_.Except $3 _root_.Int)",
+    "Gab'.u$n",
+    "Gab'.i$n",
+    "(Gab'.toF$n $1)",
+    "(Gab'.F$n.ofInt $1)",
+    "($1 && $2)",
+    "($1 _root_.|| $2)",
+    "(_root_.Bool.xor $1 $2)",
+    "(!$1)",
+    "(if $1 then $2 else $3)",
+    "($1 = $2)",
+    "($1 ≠ $2)",
+    "($1 < $2)",
+    "($1 ≤ $2)",
+    "($1 > $2)",
+    "($1 ≥ $2)",
+    "($1 ∧ $2)",
+    "($1 ∨ $2)",
+    "(¬$1)",
+    "($1 → $2)",
+    "(Gab'.same $1 $2)",
+    "(¬Gab'.same $1 $2)",
+    "(Gab'.dec $1)",
+    "(∀ $1 : _root_.Int, $2 ≤ $1 → $1 < $3 → $4)",
+    "(∃ $1 : _root_.Int, $2 ≤ $1 ∧ $1 < $3 ∧ $4)",
+    "_root_.Int",
+    "_root_.Bool",
+    "_root_.Unit",
+    "_root_.Empty",
+    "Gab'.F$n",
+    "Gab'.«$v»",
+    "(_root_.List $1)",
+    "(_root_.Except $2 $1)",
+    "($x)",
+    "(Gab'.Act $1)",
+    "($a)",
+    "Type",
+    "(fun $1 => $2)",
+    "(fun $1 =>$>\n$2$<)",
+    "(fun $1 => Gab'.A.body ($>\n$2$<))",
+    "(fun $1 => Gab'.body ($>\n$2$<))",
+    "$1.«$v»",
+    "$u",
+    "$u",
+    "$k",
+    ".«$v» $_",
+    "($_)",
+    "($,)",
+    ".ok $1",
+    ".error $1",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "$o",
+    "$,",
+    "(Gab'.down $1 $2)",
+    "(Gab'.counted $1)",
+    "(_root_.List.reverse $1)",
+    "(let $1 := $2; $3)",
+    "(_root_.List.reverse (Gab'.counted $1))",
+    "(match ($1 : $2) with$3)",
+    "let $1 := $2",
+    "Gab'.next ($2) fun $1 =>",
+    "let $1 :=$>\n$2$<",
+    "Gab'.next ($>\n$2$<) fun $1 =>",
+    "if $1 then$>\n$2$<\nelse$>\n$3$<",
+    "match $1 with\n$;",
+    "| $1 =>$>\n$2$<",
+    "$;",
+    "if $1 then$>\n$2$<\nelse ",
+    "$>\n$1$<",
+    "match $1 with\n$2",
+    ".go $1",
+    ".stop $1",
+    ".again $1",
+    ".ret $1",
+    "(.ok $1)",
+    "(.error $1)",
+    "let $1 := Gab'.while $1 (fun $1 => Gab'.dec $2) fun $1 =>$>\n$3$<",
+    "Gab'.next (Gab'.loop $1 (fun $1 => Gab'.dec $2) fun $1 =>$>\n$3$<) fun $1 =>",
+    "let $1 := Gab'.each $3 $4 $1 fun $2 $1 =>$>\n$5$<",
+    "Gab'.next (Gab'.eachFlow $3 $4 $1 fun $2 $1 =>$>\n$5$<) fun $1 =>",
+    "let $1 := Gab'.every $3 $1 fun $2 $1 =>$>\n$4$<",
+    "Gab'.next (Gab'.everyFlow $3 $1 fun $2 $1 =>$>\n$4$<) fun $1 =>",
+    "Gab'.A.go $1",
+    "Gab'.A.stop $1",
+    "Gab'.A.again $1",
+    "Gab'.A.ret $1",
+    "Gab'.A.bind ($2) fun $1 =>",
+    "Gab'.A.next ($>\n$2$<) fun $1 =>",
+    "Gab'.A.next (Gab'.A.pure ($>\n$2$<)) fun $1 =>",
+    "Gab'.A.next (Gab'.A.loop $1 (fun $1 => Gab'.dec $2) fun $1 =>$>\n$3$<) fun $1 =>",
+    "Gab'.A.next (Gab'.A.eachFlow $3 $4 $1 fun $2 $1 =>$>\n$5$<) fun $1 =>",
+    "Gab'.A.next (Gab'.A.everyFlow $3 $1 fun $2 $1 =>$>\n$4$<) fun $1 =>",
+    "Gab'.A.next (Gab'.A.pure (Gab'.loop $1 (fun $1 => Gab'.dec $2) fun $1 =>$>\n$3$<)) fun $1 =>",
+    "Gab'.A.next (Gab'.A.pure (Gab'.eachFlow $3 $4 $1 fun $2 $1 =>$>\n$5$<)) fun $1 =>",
+    "Gab'.A.next (Gab'.A.pure (Gab'.everyFlow $3 $1 fun $2 $1 =>$>\n$4$<)) fun $1 =>",
+    "def $1 $2 : $3 := Gab'.A.body ($>\n$4$<)\n\n",
+    "def $1 $2 : $3 := Gab'.A.request \"$1\" $4\n\n",
+    "def $1.«step'» (self' : $5.«group'») $2 : $3 :=$>\n$4$<\n\n",
+    "Gab'.body ($>\n$1$<)",
+    "Gab'.A.body ($>\n$1$<)",
+    "self'.f'$n",
+    "f'$n := fun $_ => _root_.Inhabited.default",
+    "f'$n := $1.«step'» self'",
+    "def $1.«level'» : _root_.Nat → $1.«group'»$>\n| 0 => $[$>\n$2$<\n$]\n| n' + 1 =>$>\nlet self' := $1.«level'» n'\n$[$>\n$3$<\n$]$<$<\n\n",
+    "f'$n : $1",
+    "structure $1.«group'» where$>\n$2$<\n\n",
+    "def $1 $2 : $3 := ($4.«level'» (($5).toNat + 1)).f'$n $6\n\n",
+    "structure $1 $2 where$>\ntoken : _root_.Int$<\n  deriving _root_.Inhabited, _root_.DecidableEq\n\n",
+    "def $1 $2 : $3 := Gab'.body ($>\n$4$<)\n\n",
+    "def $1 $2 : $3 :=$>\n$4$<\n\n",
+    "opaque $1 $2 : $3\n\n",
+    "($1 : $2)",
+    "$[$1 : $2$]",
+    "[_root_.Inhabited $1]",
+    "[_root_.DecidableEq $1]",
+    "structure $1 $4 where$>\n$2$<\n  deriving _root_.Inhabited, _root_.DecidableEq\n\n$3",
+    "structure $1 $4 where$>\n$2$<\n  deriving _root_.Inhabited\n\n$3",
+    "«$v» : $1",
+    "@[reducible] def $1.«set'$v» $5 (r' : $3) (v' : $2) : $3 := $[ r' with «$v» := v' $]\n",
+    "inductive $1 $3 where$>\n$2$<\n  deriving _root_.Inhabited, _root_.DecidableEq\n\n",
+    "| «$v» $_",
+    "(_ : $1)",
+    "def $1 : $2 := $3\n\n",
+    "structure $1 $4 where$>\n$2$<\n  deriving _root_.Inhabited\n\n$3",
+    "inductive $1 $3 where$>\n$2$<\n  deriving _root_.Inhabited\n\n",
+    "($1 ++ $2)",
+    "($2 $1)",
+    "_root_.Empty",
+    "$h",
+    "$q",
+    "(Gab'.table 8 $n 0x$.)",
+    "(Gab'.table 32 $n 0x$.)",
+    "Gab'.Width",
+    "Gab'.Format",
+    "Gab'.Scalar",
+    "Gab'.f$n",
+    "(Gab'.Real «$v»)",
+    "(Gab'.Scalar.type «$v»)",
+    "(Gab'.Scalar.whole $1)",
+    "(Gab'.Scalar.real $1)",
+    "(Gab'.Scalar.lanes $1 $2)",
+    "(Gab'.Real.ofInt $1 : Gab'.Real «$v»)",
+    "(Gab'.Real.convert $1 : Gab'.Real «$v»)",
+    "(Gab'.Scalar.add $3 $1 $2)",
+    "(Gab'.Scalar.sub $3 $1 $2)",
+    "(Gab'.Scalar.mul $3 $1 $2)",
+    "(Gab'.Scalar.div $3 $1 $2)",
+    "(Gab'.Scalar.number $2 $1)",
+    "(Gab'.Scalar.order $3 $1 $2 = _root_.some .lt)",
+    "(Gab'.Scalar.order $3 $1 $2 = _root_.some .gt)",
+    "(Gab'.Scalar.order $3 $1 $2 = _root_.some .eq)",
+    "(Gab'.Scalar.order $3 $1 $2 ≠ _root_.some .eq)",
+    "(Gab'.Scalar.order $3 $1 $2 = _root_.some .lt ∨ Gab'.Scalar.order $3 $1 $2 = _root_.some .eq)",
+    "(Gab'.Scalar.order $3 $1 $2 = _root_.some .gt ∨ Gab'.Scalar.order $3 $1 $2 = _root_.some .eq)",
+    "$v",
+    "$1.$v",
+    "«$1»",
+    "«$1.$v»",
+    "$1.«$2.$v»",
+    "«$1.$v» := $2",
+    "$1.«$v»",
+    "$1 : $2",
+    "structure $1 $2 where$>\n$3$<\n\n",
+    "(Gab'.lift$n $1)",
+    "($1 × ($1 → $2))",
+    "(fun $1 => $2)",
+    "(let $1 := $2; $3)",
+    "(Gab'.A.request \"outside\" $1 : $2)",
+    "(Gab'.A.request \"passed\" $1 : Gab'.Act _root_.Bool)",
+    "(Gab'.A.request \"back\" $1 : Gab'.Act _root_.Unit)",
+    "(Gab'.A.request \"ends\" $1 : Gab'.Act _root_.Unit)",
+    "$1.«$v»",
+    "(Gab'.A.load $1 $2)",
+    "(Gab'.A.request \"store\" $1 : Gab'.Act _root_.Unit)",
+    "(∀ $1, $2)",
+    "(_root_.List.zipWith $3 $1 $2)",
+    "(_root_.List.map $2 $1)",
+    "($1.«in'» $2)",
+    "($1.«set'in» $2 $3)",
+    "($1.«window'» $2)",
+    "($1.«set'window» $2 $3)",
+    "(fun $1 =>$>\n$2$<)",
+    "(Gab'.body ($>\n$1$<))",
+    "(Gab'.A.body ($>\n$1$<))",
+    "Gab'.Signature",
+    "$[ arguments := $1, result := $2, whole := $3 $]",
+    "_root_.String",
+    "«$v».arguments",
+    "«$v».result",
+    "\"$i\"",
+    "(Gab'.A.request \"$v\" $1 : Gab'.Act $2)",
+    "(Gab'.A.request \"never\" () : Gab'.Act _root_.Empty)",
+    " | .«$v» => $1",
+    " | .«$v» n' => n'",
+    "(_root_.Empty.elim $1)",
+    "«$v».whole",
+    "(Gab'.part $1 : $2)",
+    "Gab'.native",
+    "(Gab'.padded $1 $2 $3)",
+    "(Gab'.bit $1 $2)",
+    "(Gab'.bits $1 $2 $3)",
+    "(Gab'.target \"$v\" $1 : $2)",
+    "(Gab'.ofBool $1)",
+    "($1 * 2 ^ ($n : _root_.Nat))",
+    "def $1 $2 : $3 := ($4.«level'» ($5 * (($6).toNat + 1))).f'$n $7\n\n",
+    "(Gab'.Handed («$v».holds))",
+    "(Gab'.Handed _root_.Unit)",
+    "(Gab'.Handed $1)",
+    "(Gab'.handed \"$i\")",
+    "$[ name := \"$1|$n\", holds := $2 $]",
+    "$[ arguments := _root_.Unit, result := $1, whole := $1, holds := $2 $]",
+    "$i",
+    "(Gab'.walks $1)",
+    "(Gab'.drains $1)",
+    "(«$v».T)",
+    "(Gab'.FieldOf $1 $2)",
+    "(_root_.List (Gab'.FieldOf $1 $2))",
+    "«$v».does",
+    "«$v.fields»",
+    "$[ T := $1, does := $2, «name» := Gab'.letters \"$v\", get := fun s' => s'.«$v», put := fun s' v' => $[ s' with «$v» := v' $] $]",
+    "((_root_.List.range ($2).toNat).map fun i' => $[ T := $1, does := $3, «name» := Gab'.letters (_root_.ToString.toString i'), get := fun s' => s'.getD i' _root_.Inhabited.default, put := fun s' v' => s'.set i' v' $])",
+    "(Gab'.Scalar.lanes $1 ($2 * $3))",
+    "$1.«received'$v».$2"
+];

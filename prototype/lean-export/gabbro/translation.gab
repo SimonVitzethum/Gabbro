@@ -1,0 +1,72 @@
+// `gabbro/translation`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// Pages that a processor may still reach by an old entry.
+@opaque(.linear) pub record Stale;
+pub record NoTable;
+pub union State { empty; leaving; lent; reserved; branch; leaf(allowed: right, usage: Usage); }
+pub union Removed { frame(own[pages]); common(own[common[pages]]); table(own[table]); }
+pub const levels: usize in 2 ..= 6;
+/// The bytes that one entry of this level maps.
+pub fn span(level: usize) -> usize
+    requires level < levels
+    ensures level == 0 ==> result == pages.size();
+@fresh pub fn create(level: usize) -> own[table] else OutOfMemory
+    requires level < levels - 1
+    ensures result.level == level
+    uses allocate
+    costs 4000;
+@field pub fn table.level(self: &table) -> usize ensures result < levels;
+/// The first table may be smaller or larger than the others, and that of a guest again another.
+@field pub fn table.entries(self: &table) -> usize ensures result >= 2 && result <= 1 << 16;
+/// The entry that leads to address `a`.
+pub fn table.index(self: &table, a: u64) -> usize ensures result < self.entries;
+/// `reserved` is an entry of the kernel, `lent` one that belongs to a loan. `.leaving` ends by itself and a loan comes
+/// from anywhere, so no fact tells of an entry: `set_leaf` and its like look at it themselves and fail unless it is
+/// empty.
+pub fn table.state(self: &table, i: usize) -> State requires i < self.entries;
+pub fn table.child(self: &mut table, i: usize) -> &mut table from self else NoTable
+    requires i < self.entries && self.level > 0
+    ensures result.level == old(self.level) - 1;
+pub fn table.set_leaf(self: &mut table, i: usize, frame: own[pages], allowed: right) else Rejected[own[pages]]
+    requires i < self.entries && frame.len == span(self.level)
+    requires allowed == .read || allowed == .read_write
+    ensures unchanged(self.level, self.entries)
+    ensures else unchanged(self.level, self.entries);
+/// The same for pages that several entries name.
+pub fn table.set_common_leaf(
+    self: &mut table,
+    i: usize,
+    frame: own[common[pages]],
+    allowed: right
+) else Rejected[own[common[pages]]]
+    requires i < self.entries && frame.len == span(self.level)
+    requires allowed == .read || allowed == .read_write
+    ensures unchanged(self.level, self.entries)
+    ensures else unchanged(self.level, self.entries);
+/// For `.execute`, as a loan for it: caches are cleaned and every processor fetches anew before it returns.
+pub fn table.set_code_leaf(self: &mut table, i: usize, frame: own[common[pages]]) else Rejected[own[common[pages]]]
+    requires i < self.entries && frame.len == span(self.level)
+    ensures unchanged(self.level, self.entries)
+    ensures else unchanged(self.level, self.entries)
+    uses wait confirmation
+    costs 1600 + 16 * frame.len + 400 * cpu.count();
+pub fn table.set_branch(self: &mut table, i: usize, child: own[table]) else Rejected[own[table]]
+    requires i < self.entries && child.level + 1 == self.level
+    ensures unchanged(self.level, self.entries)
+    ensures else unchanged(self.level, self.entries);
+pub fn table.clear_usage(self: &mut table, i: usize)
+    requires i < self.entries
+    ensures unchanged(self.level, self.entries);
+/// The entry is `.leaving` until `invalidate` gives the pages or the table, which no processor can reach then. So
+/// `state` is asked again before another page is set there. NoTable for an entry that is empty, leaving, lent or
+/// reserved, and for a table in which not every entry is empty.
+pub fn table.take(self: &mut table, i: usize) -> Stale else NoTable
+    requires i < self.entries
+    ensures unchanged(self.level, self.entries)
+    ensures else unchanged(self.level, self.entries);
+@ends pub fn Stale.invalidate(self: Stale) -> Removed else Quarantined
+    uses wait confirmation
+    costs 1600 + 400 * cpu.count();
+
+@opaque(.unique) pub record table;
+

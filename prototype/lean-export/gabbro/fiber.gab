@@ -1,0 +1,9 @@
+// `gabbro/fiber`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+@ends pub fn switch[F: later](next: own[execution], then: F)
+    uses switch, of F
+    costs 480 + 4 * cpu.execution_size();
+@ends pub fn finish[F: later](next: own[execution], then: F) -> never
+    uses switch, finish, of F
+    costs 480 + 4 * cpu.execution_size();
+

@@ -1,0 +1,75 @@
+// `gabbro/rays`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub record Ray {
+    pub origin: vec[f32, 3];
+    pub direction: vec[f32, 3];  // Of any length; distances count in it
+    pub least: f32;
+    pub most: f32;
+}
+pub record Hit {
+    pub distance: f32;
+    pub place: u32;
+    pub triangle: u32;  // Through all parts; in a part of boxes the number of the box
+    pub u: f32;
+    pub v: f32;  // The point is (1 - u - v) * a + u * b + v * c
+    pub front: bool;  // The corners are counter-clockwise from where the ray comes
+}
+pub record Place {
+    pub part: u32;
+    pub matrix: [3][4]f32;  // From the part to the scene
+    pub mask: u8;  // Met by a ray whose mask has a bit in common
+}
+/// Nothing between `least` and `most`.
+pub record Missed;
+/// A scene with rooms[p] triangles or boxes in part p, and up to `places` places. Nothing is in it yet.
+/// More triangles in all or in one part, or more places, than the device can hold are OutOfMemory.
+@fresh pub fn create[D: device_name](
+    queue: &accelerator.queue[D],
+    rooms: &[]usize,
+    places: usize
+) -> lent[scene, D, .read_write] else OutOfMemory
+    requires rooms.len > 0 && places > 0
+    ensures result.rooms.len == rooms.len && result.places == places && result.serves(queue.device)
+    ensures forall p in 0 ..< rooms.len: result.rooms[p] == rooms[p]
+    ensures result.triangles == sum_of(p in 0 ..< rooms.len: rooms[p])
+    uses allocate;
+/// How many triangles or boxes each part has room for.
+@field pub fn scene.rooms(self: &scene) -> &[]usize from self;
+@field pub fn scene.places(self: &scene) -> usize;
+/// The sum of all rooms.
+@field pub fn scene.triangles(self: &scene) -> usize ensures result <= 1 << 31;
+/// A triangle that names no corner, or one whose corner is not finite, is never met.
+pub fn build(target: &mut scene, part: usize, corners: &[][3]f32, triangles: &[][3]u32) on batch
+    requires part < target.rooms.len && triangles.len <= target.rooms[part];
+/// The least and the greatest corner of each box.
+pub fn build_boxes(target: &mut scene, part: usize, boxes: &[][2][3]f32) on batch
+    requires part < target.rooms.len && boxes.len <= target.rooms[part];
+/// The triangles of the last `build` with other corners; a part that has none stays as it is. A triangle that names no
+/// corner now or did not at the `build` is never met, nor one with a corner that is or was not finite.
+pub fn move_part(target: &mut scene, part: usize, corners: &[][3]f32) on batch
+    requires part < target.rooms.len;
+/// A place that names no part, or whose matrix has no inverse, is empty.
+pub fn arrange(target: &mut scene, places: &[]Place) on batch requires places.len <= target.places;
+/// The nearest triangle; boxes are passed over.
+@error(inputs: target.ray_bits) pub fn scene.nearest(self: &scene, ray: &Ray, mask: u8) -> Hit else Missed
+    ensures result.triangle as usize < self.triangles && result.place as usize < self.places
+    costs 400 + 200 * self.places * (1 + self.triangles);
+/// Whether there is any triangle, for shadows.
+@error(inputs: target.ray_bits) pub fn scene.blocked(self: &scene, ray: &Ray, mask: u8) -> bool
+    costs 400 + 200 * self.places * (1 + self.triangles);
+/// Whether there is anything that `take` accepts.
+@error(inputs: target.ray_bits) pub fn scene.blocked_by[F: function](self: &scene, ray: &Ray, mask: u8, take: F) -> bool
+    costs 400 + (200 + 2 * costs_of::[F]()) * self.places * (1 + self.triangles);
+/// The nearest hit that `take` accepts. For a box `c.distance` is where the ray enters it, u and v are 0 and front is
+/// false.
+@error(inputs: target.ray_bits) pub fn scene.search[F: function](
+    self: &scene,
+    ray: &Ray,
+    mask: u8,
+    take: F
+) -> Hit else Missed
+    ensures result.triangle as usize < self.triangles && result.place as usize < self.places
+    costs 400 + (200 + 2 * costs_of::[F]()) * self.places * (1 + self.triangles);
+
+@opaque(.unique) pub record scene;
+

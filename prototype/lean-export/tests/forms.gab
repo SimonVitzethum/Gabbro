@@ -1,0 +1,214 @@
+// Forms whose meaning is easy to lose. `test.sh` runs every function `t...` built, and in Lean from the translated text.
+const LIMIT: u32 = 10;
+const TABLE: [4]u32 = [3, 1, 4, 1];
+
+union Trouble { small; big(u32); }
+
+record Pair { a: u32; b: u32; }
+record Outer { left: Pair; list: [4]u32; flag: bool; }
+
+fn decide(b: bool) -> bool { return !b; }
+fn dec(x: u32) -> u32 { if x == 0 { return 0; } return x - 1; }
+fn next(x: u32) -> u32 { return (x + 1) % 1000; }
+fn try(unless: u32) -> u32 { return unless; }
+
+fn t_names(x: u32) -> u32 {
+    let theorem = x % 7;
+    let at = theorem + 1;
+    let have = next(at);
+    let done = dec(have);
+    let some = try(done);
+    if decide(some == 3) { return at; }
+    return 100;
+}
+
+fn t_bools(x: u32) -> u32 {
+    let small = x < LIMIT;
+    let rest = x % 2 == 1;
+    let both = small && rest || x == 12;
+    let none = !(small || rest);
+    let same = small == rest;
+    let mut r: u32 = 0;
+    if both { r += 1; }
+    if none { r += 2; }
+    if same { r += 4; }
+    if small != rest && both != none { r += 8; }
+    return r;
+}
+
+fn t_bytes(x: u32) -> u32 {
+    let t = "\x80a\n\"é";
+    let mut sum: u32 = 0;
+    for i in 0 ..< t.len {
+        sum = (sum * 3 + t[i] as u32) % 100_000;
+    }
+    if x as usize < t.len { return sum + t[x as usize] as u32; }
+    return sum + '\n' as u32 + 'a' as u32;
+}
+
+fn t_bits(x: u32) -> u32 {
+    let y = (x & 0xff) | ((x >> 8) ^ 5);
+    let z = (y & 15) << 4;
+    return z + ((x % 16) & 3) + (x / 3 * 2);
+}
+
+fn change(p: &mut Pair, x: u32) -> u32 {
+    p.a = p.b;
+    p.b = x;
+    return 7;
+}
+
+fn t_order(x: u32) -> u32 {
+    let mut p = Pair(a: 1, b: 2);
+    p.a = change(&mut p, x);
+    return p.a % 100 * 1000 + p.b % 1000;
+}
+
+fn twice(xs: &mut []u32) -> u32 {
+    if xs.len > 0 { xs[0] = 4; }
+    return 7;
+}
+
+fn t_inside(x: u32) -> u32 {
+    let mut o = Outer(left: Pair(a: 1, b: 2), list: [x % 9, 1, 2, 3], flag: false);
+    o.left.a = 5;
+    o.list[2] = o.left.b + 40;
+    let r = change(&mut o.left, 3);
+    let s = twice(&mut o.list);
+    o.flag = o.list[0] == 4;
+    let mut sum = r % 100 + s % 100 + o.left.a % 100 * 10 + o.left.b % 100;
+    if o.flag { sum += o.list[2] % 100; }
+    return sum;
+}
+
+fn put(n: &mut u32, x: u32) else Trouble {
+    *n = x;
+    if x < 3 { fail .small; }
+    if x > 50 { fail .big(x - 50); }
+    *n = x + 1;
+}
+
+/// What a call that fails wrote before stays written.
+fn t_failing(x: u32) -> u32 {
+    let mut n: u32 = 9;
+    put(&mut n, x % 100) else return n;
+    return n % 1000 + 200;
+}
+
+fn passed(n: &mut u32, x: u32) -> u32 else Trouble {
+    put(n, x)?;
+    *n = *n % 1000 + 1;
+    return *n * 2 % 2000;
+}
+
+fn t_passed(x: u32) -> u32 {
+    let mut n: u32 = 0;
+    let got = passed(&mut n, x % 100) else { return n % 1000 + 1000; }
+    return got % 5000 + n % 1000;
+}
+
+fn t_handler(x: u32) -> u32 {
+    let mut n: u32 = 0;
+    let mut bad: u32 = 0;
+    for i in 0 ..< 5 {
+        let got = passed(&mut n, (x % 100 + i as u32 * 20) % 90) else {
+            bad = (bad + 1) % 1000;
+            if bad == 4 { break; }
+            continue;
+        }
+        bad = (bad + got % 5000 * 10) % 1000;
+    }
+    return bad % 1000 * 100 + n % 100;
+}
+
+fn t_loops(x: u32) -> u32 {
+    let mut xs: [6]u32 = [3, 6, 5, 9, 7, 2];
+    xs[(x % 6) as usize] = 3;
+    let mut p = Pair(a: 0, b: 0);
+    for i in 0 ..< xs.len {
+        if xs[i] == 3 { continue; }
+        for j in 0 ..< xs.len {
+            if xs[j] == 7 { break; }
+            if xs[j] == 9 && x % 3 == 0 { return 77; }
+            p.b = (p.b + xs[j] % 100) % 1000;
+        }
+        if xs[i] == 5 { p.a = p.a % 100 + 1; break; } else if xs[i] == 6 { p.a = p.a % 100 + 20; }
+    }
+    return p.a % 1000 * 100 + p.b % 1000;
+}
+
+fn t_while(x: u32) -> u32 {
+    let mut n = x % 1000 + 1;
+    let mut steps: u32 = 0;
+    while n > 1 && steps < 40
+        invariant steps <= 40
+        decreases 40 - steps
+    {
+        steps += 1;
+        if n % 2 == 0 { n = n / 2; continue; }
+        n = n % 10_000 * 3 % 10_000 + 1;
+        if n > 5000 { break; }
+    }
+    return steps * 10_000 + n % 10_000;
+}
+
+fn t_shadow(x: u32) -> u32 {
+    let mut a = x % 10;
+    {
+        let b = a + 1;
+        a = b;
+    }
+    if a > 5 {
+        let c = a;
+        a = c + 1;
+    } else {
+        let c = a * 2;
+        a = c;
+    }
+    return a;
+}
+
+fn t_each(x: u32) -> u32 {
+    let mut sum = x % 100;
+    for v in &TABLE {
+        if *v == 4 { continue; }
+        sum = sum % 1000 * 2 + *v % 10;
+    }
+    let part = &TABLE[1 ..< 3];
+    return sum % 1000 * 10 + part.len as u32 + part[1] % 10;
+}
+
+fn even(n: u32) -> bool requires n <= 200 decreases n { if n == 0 { return true; } return odd(n - 1); }
+fn odd(n: u32) -> bool requires n <= 200 decreases n { if n == 0 { return false; } return even(n - 1); }
+
+fn t_circle(x: u32) -> u32 {
+    if even(x % 200) { return 1; }
+    return 2;
+}
+
+fn sum_to(n: u32, all: &mut u32) requires n <= 100 decreases n {
+    if n == 0 { return; }
+    if *all < 1_000_000 { *all += n; }
+    sum_to(n - 1, all);
+}
+
+fn t_own_circle(x: u32) -> u32 {
+    let mut all: u32 = 5;
+    sum_to(x % 100, &mut all);
+    return all;
+}
+
+fn t_nested(x: u32) -> u32 {
+    let mut o = Outer(left: Pair(a: 0, b: 0), list: [0; 4], flag: true);
+    let mut k: usize = 0;
+    while k < 4
+        decreases 4 - k
+    {
+        o.list[k] = (x % 100 + k as u32) % 13;
+        let _ = change(&mut o.left, o.list[k]);
+        k += 1;
+    }
+    let copy = o;
+    o.left.a = 1000;
+    return copy.left.a % 100 + o.left.a % 5000 + copy.list[3] % 100 + o.list[0] % 100;
+}

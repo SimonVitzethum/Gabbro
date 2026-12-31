@@ -1,0 +1,22 @@
+// Small programs that show what the parts of the translator give.
+declare lean_tools: crate(
+    programs: &[
+        crate.Program(file: "trees", on: &["platform.linux_x86_64"]),
+        crate.Program(file: "known", on: &["platform.linux_x86_64"]),
+        crate.Program(file: "typed", on: &["platform.linux_x86_64"]),
+        crate.Program(file: "lean", on: &["platform.linux_x86_64"])
+    ],
+    dependencies: &[
+        crate.Dependency(name: "book", from: "../crates/book"),
+        crate.Dependency(name: "grammar", from: "../crates/grammar"),
+        crate.Dependency(name: "page", from: "../crates/page"),
+        crate.Dependency(name: "rows", from: "../crates/rows"),
+        crate.Dependency(name: "tree", from: "../crates/tree"),
+        crate.Dependency(name: "view", from: "../crates/view"),
+        crate.Dependency(name: "infer", from: "../crates/infer"),
+        crate.Dependency(name: "types", from: "../crates/types"),
+        crate.Dependency(name: "program", from: "../crates/program"),
+        crate.Dependency(name: "reading", from: "../crates/reading"),
+        crate.Dependency(name: "syntax", from: "../crates/syntax")
+    ]
+);

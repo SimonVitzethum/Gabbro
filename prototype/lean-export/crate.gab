@@ -1,0 +1,10 @@
+// Writes functions of Gabbro as Lean text.
+declare lean_export: crate(
+    programs: &[crate.Program(file: "main", on: &["platform.linux_x86_64"])],
+    dependencies: &[
+        crate.Dependency(name: "desk", from: "crates/desk"),
+        crate.Dependency(name: "parse", from: "crates/parse"),
+        crate.Dependency(name: "tree", from: "crates/tree"),
+        crate.Dependency(name: "translate", from: "crates/translate")
+    ]
+);

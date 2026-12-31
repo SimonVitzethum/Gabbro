@@ -1,0 +1,1 @@
+declare desk: crate(library: "desk");

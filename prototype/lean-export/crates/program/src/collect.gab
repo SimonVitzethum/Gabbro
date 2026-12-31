@@ -1,0 +1,184 @@
+// Which declarations there are.
+
+use files, grammar, syntax, tables, tables.Program, tables.Trouble, names, walk, words;
+
+const DEEPEST: u32 = 64;
+
+/// The name that the token of the leaf at `k` is, or 0.
+pub fn leaf_name(p: &Program, k: usize) -> u32 {
+    if walk.row(&p.part, k) != grammar.A_IDENT { return 0; }
+    let t = walk.token(&p.part, k) as usize;
+    if t >= syntax.TOKENS { return 0; }
+    return p.name_of[t];
+}
+
+fn add(p: &mut Program, row: u32, node: usize, file: usize, name: u32, owner: u32, inside: usize) -> usize else Trouble {
+    let d = p.items;
+    if d >= tables.ITEMS || node > syntax.WORDS || inside > syntax.WORDS || file >= tables.FILES { fail .full; }
+    p.row[d] = row;
+    p.node[d] = node as u32;
+    p.file[d] = file as u32;
+    p.name[d] = name;
+    p.owner[d] = owner;
+    p.inside[d] = inside as u32;
+    p.items = d + 1;
+    return d;
+}
+
+/// The functions, constants and layouts inside the interface or the `implement` at `k`.
+fn parts(p: &mut Program, k: usize, file: usize, owner: u32) else Trouble {
+    let end = walk.end(&p.part, k);
+    let mut at = k + 3;
+    while at < end
+        decreases end - at
+    {
+        let r = walk.row(&p.part, at);
+        if r == grammar.RULE_INTERFACE_PART {
+            let name = leaf_name(p, walk.child(&p.part, at, grammar.A_IDENT));
+            let _ = add(p, r, at, file, name, owner, k)?;
+        }
+        if r == grammar.RULE_IMPLEMENT_PART {
+            let inner = walk.last(&p.part, at);
+            let name = leaf_name(p, walk.child(&p.part, inner, grammar.A_IDENT));
+            let row = walk.row(&p.part, inner);
+            let _ = add(p, row, inner, file, name, owner, k)?;
+        }
+        at = walk.next(&p.part, at, end);
+    }
+}
+
+fn item(p: &mut Program, k: usize, file: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let r = walk.row(&p.part, k);
+    if r == grammar.RULE_DECLARATION {
+        item(p, walk.last(&p.part, k), file, deep - 1)?;
+        return;
+    }
+    if r == grammar.RULE_WHEN_ITEM {
+        when_item(p, k, file, deep - 1)?;
+        return;
+    }
+    if r == grammar.RULE_NEEDS_ITEM || r == grammar.RULE_USE_ITEM { return; }
+    if r == grammar.RULE_IMPLEMENT_ITEM {
+        let g = p.given;
+        if g >= tables.ITEMS || file >= tables.FILES { fail .full; }
+        p.given_node[g] = k as u32;
+        p.given_file[g] = file as u32;
+        p.given = g + 1;
+        parts(p, k, file, 0)?;
+        return;
+    }
+    let one = walk.child(&p.part, k, grammar.A_IDENT);
+    let name = leaf_name(p, one);
+    if r == grammar.RULE_FN_ITEM && walk.row(&p.part, one + 3) == grammar.SIGN_DOT {
+        let method = leaf_name(p, one + 6);
+        let _ = add(p, r, k, file, method, owner: name, inside: 0)?;
+        return;
+    }
+    let _ = add(p, r, k, file, name, 0, 0)?;
+    if r == grammar.RULE_INTERFACE_ITEM { parts(p, k, file, name)?; }
+    if r == grammar.RULE_RECORD_ITEM { given_fields(p, k, file, name)?; }
+}
+
+/// The fields of the record at `k` that say what they are where nobody gives them a value: each is a declaration of its own.
+fn given_fields(p: &mut Program, k: usize, file: usize, owner: u32) else Trouble {
+    let end = walk.end(&p.part, k);
+    let mut at = k + 3;
+    while at < end && at < syntax.WORDS
+        decreases end - at
+    {
+        if walk.row(&p.part, at) == grammar.RULE_MEMBER && walk.child(&p.part, at, grammar.SIGN_IS) != 0 {
+            let name = leaf_name(p, walk.child(&p.part, at, grammar.A_IDENT));
+            let _ = add(p, grammar.RULE_MEMBER, at, file, name, owner, 0)?;
+        }
+        at = walk.next(&p.part, at, end);
+    }
+}
+
+/// What the condition at `k` says of the target the pages are for: x86-64 under Linux, no flag set.
+fn holds(p: &Program, k: usize) -> bool {
+    if walk.row(&p.part, k) == grammar.RULE_UNARY && walk.row(&p.part, k + 3) == grammar.SIGN_NOT { return !asked(p, k + 6); }
+    return asked(p, k);
+}
+
+fn asked(p: &Program, k: usize) -> bool {
+    // `target.flag("name", default: true)`
+    let end = walk.end(&p.part, k);
+    let a = walk.token(&p.part, k) as usize;
+    let mut flag = false;
+    let mut on = false;
+    for t in a ..< a + 16 {
+        if t >= syntax.TOKENS { break; }
+        if p.name_of[t] == words.N_FLAG { flag = true; }
+        if p.part.kind[t] == grammar.WORD_TRUE { on = true; }
+        if p.part.kind[t] == grammar.SIGN_OPEN { break; }
+    }
+    return !flag || on || end == 0;
+}
+
+fn when_item(p: &mut Program, k: usize, file: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let end = walk.end(&p.part, k);
+    let mut on = holds(p, k + 6);
+    let mut at = walk.find(&p.part, k + 3, end, grammar.SIGN_OPEN);
+    while at < end
+        decreases end - at
+    {
+        let r = walk.row(&p.part, at);
+        if r == grammar.WORD_ELSE { on = !on; } else if on && r >= grammar.TERMS as u32 { item(p, at, file, deep - 1)?; }
+        at = walk.next(&p.part, at, end);
+    }
+}
+
+pub fn file(p: &mut Program, f: usize) else Trouble requires f < tables.FILES {
+    let k = p.tree[f] as usize;
+    let end = walk.end(&p.part, k);
+    let mut at = k + 3;
+    while at < end
+        decreases end - at
+    {
+        item(p, at, f, DEEPEST)?;
+        at = walk.next(&p.part, at, end);
+    }
+}
+
+/// What the `crate.gab` at file `f` says: which module is the first one, and what it calls the crates that it needs.
+pub fn dependencies(p: &mut Program, f: usize, to: usize) else Trouble requires f < tables.FILES {
+    let from = p.first_token[f] as usize;
+    let mut name: u32 = 0;
+    let mut waits = false;
+    for t in from ..< to {
+        if t >= syntax.TOKENS { break; }
+        if p.name_of[t] == words.TYPE_DEPENDENCY || p.name_of[t] == words.N_LIBRARY { waits = true; }
+        if p.part.kind[t] != grammar.A_STRING || !waits { continue; }
+        let a = p.part.start[t] as usize + 1;
+        let stop = p.part.stop[t] as usize;
+        if stop == 0 || a > stop - 1 || stop > tables.BYTES || t < 2 { fail .crate_file; }
+        let b = stop - 1;
+        let word = p.name_of[t - 2];
+        if word == words.N_NAME { name = names.name(p, a, b)?; }
+        if word == words.N_LIBRARY {
+            waits = false;
+            let face = names.name(p, a, b)?;
+            let here = p.crate_of[f];
+            let module = tables.find(&p.modules, here, face);
+            if module != 0 { tables.put(&mut p.modules, here, 0, module)?; }
+        }
+        if word == words.N_FROM {
+            waits = false;
+            let here = p.crate_of[f];
+            let _ = link(p, here, name, a, b)?;
+        }
+    }
+}
+
+fn link(p: &mut Program, here: u32, name: u32, a: usize, b: usize) -> usize else Trouble requires a <= b && b <= tables.BYTES {
+    let k = p.links;
+    if k >= tables.LINKS { fail .full; }
+    let to = files.beside(p, here, a, b)?;
+    p.link_from[k] = here;
+    p.link_name[k] = name;
+    p.link_to[k] = to;
+    p.links = k + 1;
+    return k;
+}

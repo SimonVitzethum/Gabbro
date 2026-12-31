@@ -1,0 +1,9 @@
+// `gabbro/boot`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub record Tables { blob: &[]u8; }
+pub record Handoff { pub memory: memory; pub devices: own[window]; pub tables: Tables; }
+
+@opaque(.linear) pub record memory;
+
+@opaque(.linear) pub record window;
+

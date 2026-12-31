@@ -1,0 +1,43 @@
+// `gabbro/code`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// Code beside the program, from its loading until it runs.
+@opaque(.linear) pub record Module[I: interface_name, S: Loading];
+pub union Loading { loaded; running; }
+pub record Kept[I: interface_name] { pub old: Module[I, .running]; pub new: Module[I, .loaded]; }
+/// `least` is the lowest release that is accepted; the program keeps it where an old one must not come back.
+pub fn load[I: interface_name, S: party](
+    bytes: &[]u8,
+    into: own[pages],
+    least: u64
+) -> Module[I, .loaded] else Rejected[own[pages]]
+    costs 3_200_000 + 560 * bytes.len;
+/// Fails also when checking and compiling take more than `steps`.
+pub fn build[I: interface_name](
+    text: &[]u8,
+    into: own[pages],
+    steps: usize
+) -> Module[I, .loaded] else Rejected[own[pages]]
+    costs steps;
+/// Makes the module executable on every processor.
+pub fn publish[I: interface_name](l: Module[I, .loaded]) -> Module[I, .running]
+    uses wait confirmation
+    costs 8000 + 400 * cpu.count();
+pub fn Module.into_pages(self: Module[I, .loaded]) -> own[pages];
+/// Waits until no call is inside.
+pub fn Module.unload(self: Self, until: deadline) -> own[pages] else Rejected[Self]
+    uses wait event
+    costs 8000;
+/// Callers see the old or the new module; `F` takes over the state.
+pub fn Module.exchange[F: function](
+    self: Module[I, .running],
+    new: Module[I, .loaded],
+    convert: F,
+    until: deadline
+) -> Self else Kept[I]
+    uses wait event
+    costs 8000;
+pub fn static_choice.is_on(self: &static_choice) -> bool;
+pub fn static_choice.set(self: &static_choice, value: bool)
+    uses wait confirmation
+    costs 8000 + 400 * cpu.count();
+

@@ -1,0 +1,119 @@
+// Names as numbers: the same text, the same number.
+
+use tables, tables.Program, tables.Trouble;
+
+fn hash(p: &Program, from: usize, to: usize) -> usize ensures result < tables.SLOTS {
+    let mut h: u64 = 0xCBF29CE484222325;
+    for i in from ..< to {
+        if i >= tables.BYTES { break; }
+        h = (h ^ p.bytes[i] as u64) *% 0x100000001B3;
+    }
+    return ((h ^ (h >> 32)) % tables.SLOTS as u64) as usize;
+}
+
+fn equal(p: &Program, n: u32, from: usize, to: usize) -> bool {
+    if n as usize >= tables.NAMES || from > to || to > tables.BYTES { return false; }
+    let a = p.name_start[n] as usize;
+    let b = p.name_stop[n] as usize;
+    if a > b || b > tables.BYTES { return false; }
+    return &p.bytes[a ..< b] == &p.bytes[from ..< to];
+}
+
+/// The name `bytes[from ..< to]`, or 0 where no name is this text.
+pub fn known(p: &Program, from: usize, to: usize) -> u32 {
+    let mut at = hash(p, from, to);
+    for _ in 0 ..< tables.SLOTS
+        invariant at < tables.SLOTS
+    {
+        let n = p.name_slot[at];
+        if n == 0 { return 0; }
+        if equal(p, n, from, to) { return n; }
+        at += 1;
+        if at == tables.SLOTS { at = 0; }
+    }
+    return 0;
+}
+
+/// The name `bytes[from ..< to]`, which becomes one where it is none yet.
+pub fn name(p: &mut Program, from: usize, to: usize) -> u32 else Trouble {
+    let mut at = hash(p, from, to);
+    for _ in 0 ..< tables.SLOTS
+        invariant at < tables.SLOTS
+    {
+        let n = p.name_slot[at];
+        if n == 0 {
+            let new = p.names;
+            if new >= tables.NAMES || to > tables.BYTES || from > to { fail .full; }
+            p.name_start[new] = from as u32;
+            p.name_stop[new] = to as u32;
+            p.names = new + 1;
+            p.name_slot[at] = new as u32;
+            return new as u32;
+        }
+        if equal(p, n, from, to) { return n; }
+        at += 1;
+        if at == tables.SLOTS { at = 0; }
+    }
+    fail .full;
+}
+
+/// The letters of a name.
+pub fn text(p: &Program, n: u32) -> &[]u8 from p {
+    if n as usize >= tables.NAMES { return ""; }
+    let a = p.name_start[n] as usize;
+    let b = p.name_stop[n] as usize;
+    if a > b || b > tables.BYTES { return ""; }
+    return &p.bytes[a ..< b];
+}
+
+/// Puts letters behind the bytes that are there.
+pub fn write(p: &mut Program, letters: &[]u8) else Trouble {
+    let at = p.bytes_used;
+    if letters.len > tables.BYTES - at { fail .full; }
+    for i in 0 ..< letters.len
+        invariant at + letters.len <= tables.BYTES
+    {
+        p.bytes[at + i] = letters[i];
+    }
+    p.bytes_used = at + letters.len;
+}
+
+/// The name with these letters.
+pub fn of(p: &mut Program, letters: &[]u8) -> u32 else Trouble {
+    let from = p.bytes_used;
+    write(p, letters)?;
+    let to = p.bytes_used;
+    return name(p, from, to)?;
+}
+
+/// The name with these letters, or 0.
+pub fn text_known(p: &Program, letters: &[]u8) -> u32 {
+    let mut h: u64 = 0xCBF29CE484222325;
+    for i in 0 ..< letters.len { h = (h ^ letters[i] as u64) *% 0x100000001B3; }
+    let mut at = ((h ^ (h >> 32)) % tables.SLOTS as u64) as usize;
+    for _ in 0 ..< tables.SLOTS
+        invariant at < tables.SLOTS
+    {
+        let n = p.name_slot[at];
+        if n == 0 { return 0; }
+        if text(p, n) == letters { return n; }
+        at += 1;
+        if at == tables.SLOTS { at = 0; }
+    }
+    return 0;
+}
+
+/// The name with `_mut` behind it.
+pub fn with_mut(p: &mut Program, n: u32) -> u32 else Trouble {
+    if n as usize >= tables.NAMES { fail .full; }
+    let a = p.name_start[n] as usize;
+    let b = p.name_stop[n] as usize;
+    if a > b || b > tables.BYTES || b - a > 200 { fail .full; }
+    let mut both: [256]u8 = [0; 256];
+    for i in 0 ..< b - a { if i < 200 && a + i < tables.BYTES { both[i] = p.bytes[a + i]; } }
+    let end: &[]u8 = "_mut";
+    for i in 0 ..< end.len { if b - a + i < 256 { both[b - a + i] = end[i]; } }
+    let from = p.bytes_used;
+    write(p, &both[0 ..< b - a + 4])?;
+    return name(p, from, p.bytes_used)?;
+}

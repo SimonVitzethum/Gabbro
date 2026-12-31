@@ -1,0 +1,144 @@
+// The bounds of parameters, and what an interface gives.
+
+use grammar, program, syntax, words, store, desk, desk.Desk;
+
+pub fn at(d: &Desk, owner: u32, name: u32) -> usize {
+    if owner == 0 { return program.ITEMS; }
+    let v = program.find(&d.p.methods, owner, name) as usize;
+    if v == 0 || v > program.ITEMS { return program.ITEMS; }
+    return v - 1;
+}
+
+/// The part of this name of an interface or of one that it is of.
+pub fn part_of(d: &Desk, face: u32, name: u32) -> usize {
+    let mut now = face;
+    for _ in 0 as u32 ..< 8 {
+        let i = at(d, now, name);
+        if i < program.ITEMS { return i; }
+        if (now as usize) < program.NAMES { return program.ITEMS; }
+        let above = now as usize - program.NAMES;
+        let k = desk.behind(d, desk.item_node(d, above), grammar.SIGN_COLON);
+        if k == 0 { return program.ITEMS; }
+        now = program.head(d.p, desk.item_file(d, above), k);
+    }
+    return program.ITEMS;
+}
+
+/// Where the bounds of a parameter stand: its node and its file; the node is 0 for none.
+pub record Place { pub node: usize; pub file: usize; }
+
+pub fn among(d: &Desk, k: usize, name: u32) -> usize {
+    let g = desk.child(d, k, grammar.RULE_GENERIC_PARAMS);
+    if g == 0 { return 0; }
+    let e = desk.end(d, g);
+    let mut at_node = g + 3;
+    while at_node < e
+        decreases e - at_node
+    {
+        if desk.row(d, at_node) == grammar.RULE_GENERIC_PARAM && desk.name(d, at_node + 3) == name { return at_node; }
+        at_node = desk.next(d, at_node, e);
+    }
+    return 0;
+}
+
+/// Where the parameter that type `t` is stands with its bounds.
+pub fn bounds(d: &Desk, t: u32) -> Place {
+    let name = store.first(&d.s, t);
+    let whose = store.second(&d.s, t) as usize;
+    if whose >= program.ITEMS {
+        let g = whose - program.ITEMS;
+        if g >= program.ITEMS { return Place(node: 0, file: 0); }
+        return Place(node: among(d, d.p.given_node[g] as usize, name), file: d.p.given_file[g] as usize);
+    }
+    let f = desk.item_file(d, whose);
+    let own = among(d, desk.item_node(d, whose), name);
+    if own != 0 { return Place(node: own, file: f); }
+    let inside = desk.item_inside(d, whose);
+    if inside != 0 { return Place(node: among(d, inside, name), file: f); }
+    let o = desk.owner(d, whose);
+    if o >= program.ITEMS { return Place(node: 0, file: 0); }
+    return Place(node: among(d, desk.item_node(d, o), name), file: desk.item_file(d, o));
+}
+
+/// The node of the parameter `name` of declaration `i` itself, or 0.
+pub fn bounds_at(d: &Desk, i: usize, name: u32) -> usize { return among(d, desk.item_node(d, i), name); }
+
+/// The interface `I` where `fields[I]` stands at `k` of file `f`, or `ITEMS`.
+pub fn fields_at(d: &Desk, k: usize, f: usize) -> usize {
+    let own = program.as_item(program.shown_by(d.p, program.as_file(program.find(&d.p.modules, words.N_GABBRO, words.N_CORE)), words.N_FIELDS));
+    let owner = program.head(d.p, f, k);
+    if owner != words.N_FIELDS && owner as usize != program.NAMES + own { return program.ITEMS; }
+    let from = desk.child(d, k, grammar.RULE_GENERIC_ARGS);
+    if from == 0 { return program.ITEMS; }
+    let i = program.head(d.p, f, from + 3) as usize;
+    if i < program.NAMES || i - program.NAMES >= program.ITEMS { return program.ITEMS; }
+    return i - program.NAMES;
+}
+
+/// The interface that all fields of the parameter `t` are of, or `ITEMS`.
+pub fn fields_face(d: &Desk, t: u32) -> usize {
+    if store.form(&d.s, t) != store.PARAMETER { return program.ITEMS; }
+    let b = bounds(d, t);
+    if b.node == 0 || b.node >= syntax.WORDS { return program.ITEMS; }
+    let k = desk.behind(d, b.node, grammar.SIGN_COLON);
+    if k == 0 { return program.ITEMS; }
+    return fields_at(d, k, b.file);
+}
+
+/// The bound of a parameter that has the function `name`, or that is the interface `face`; 0 for none.
+pub fn bound_with(d: &Desk, b: &Place, name: u32, face: u32) -> usize {
+    if b.node == 0 || b.node >= syntax.WORDS { return 0; }
+    let e = desk.end(d, b.node);
+    let mut k = desk.behind(d, b.node, grammar.SIGN_COLON);
+    if k == 0 { return 0; }
+    while k < e
+        decreases e - k
+    {
+        let r = desk.row(d, k);
+        if r == grammar.SIGN_IS || r == grammar.WORD_IN { return 0; }
+        if r == grammar.A_IDENT || r == grammar.RULE_NAME_TYPE || r == grammar.RULE_PATH {
+            let owner = program.head(d.p, b.file, k);
+            if owner == face && face != 0 || name != 0 && part_of(d, owner, name) < program.ITEMS { return k; }
+        }
+        k = desk.next(d, k, e);
+    }
+    return 0;
+}
+
+/// The interface among the bounds of the parameter `t` that has a parameter `name` itself, or `ITEMS`.
+pub fn face_with(d: &Desk, t: u32, name: u32) -> usize {
+    let b = bounds(d, t);
+    if b.node == 0 || b.node >= syntax.WORDS { return program.ITEMS; }
+    let e = desk.end(d, b.node);
+    let mut k = desk.behind(d, b.node, grammar.SIGN_COLON);
+    if k == 0 { return program.ITEMS; }
+    while k < e
+        decreases e - k
+    {
+        let r = desk.row(d, k);
+        if r == grammar.A_IDENT || r == grammar.RULE_NAME_TYPE || r == grammar.RULE_PATH {
+            let face = program.head(d.p, b.file, k) as usize;
+            if face >= program.NAMES && face - program.NAMES < program.ITEMS {
+                let i = face - program.NAMES;
+                if among(d, desk.item_node(d, i), name) != 0 { return i; }
+            }
+        }
+        k = desk.next(d, k, e);
+    }
+    return program.ITEMS;
+}
+
+/// The interface `to` is `from` or one that `from` is of.
+pub fn is_of(d: &Desk, from: usize, to: usize) -> bool {
+    let mut now = from;
+    for _ in 0 as u32 ..< 8 {
+        if now >= program.ITEMS { return false; }
+        if now == to { return true; }
+        let k = desk.behind(d, desk.item_node(d, now), grammar.SIGN_COLON);
+        if k == 0 { return false; }
+        let owner = program.head(d.p, desk.item_file(d, now), k) as usize;
+        if owner < program.NAMES { return false; }
+        now = owner - program.NAMES;
+    }
+    return false;
+}

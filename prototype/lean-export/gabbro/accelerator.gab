@@ -1,0 +1,59 @@
+// `gabbro/accelerator`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// How many devices of D the machine has, at most the `most` of its declaration.
+pub fn count_of[D: device_name]() -> usize;
+/// The device has the ability, instruction or promise `c` (section 24).
+pub fn has[D: device_name](index: usize, c: target.capability) -> bool
+    requires index < count_of::[D]();
+/// A queue of the device index, for `slots` pieces of work at a time; one more is not started, and its dispatch fails.
+/// Unsupported where the machine has no such device of the listed families.
+@fresh pub fn open[D: device_name](index: usize, slots: usize, until: deadline) -> own[queue[D]] else Unsupported
+    requires slots > 0
+    uses allocate, wait event
+    costs 40000;
+/// Memory of work that has not ended by `until` stays in quarantine.
+@ends pub fn queue.close(self: own[Self], until: deadline)
+    uses wait event
+    costs 40000;
+@field pub fn queue.device(self: &Self) -> usize;
+pub fn lent.serves(self: &Self, device: usize) -> bool;
+/// Stops and clears the device and ends the quarantine of its memory; work on its way has failed, as `wait` tells.
+pub fn queue.reset(self: &mut Self, until: deadline) else Failed
+    uses wait event
+    costs 40000;
+@fresh pub fn queue.allocate_slice[T: zeroable](self: &Self, count: usize) -> lent[[]T, D, .read_write] else OutOfMemory
+    ensures result.len == count && result.serves(self.device)
+    uses allocate;
+@fresh pub fn queue.allocate_view[T: zeroable, R: usize](
+    self: &Self,
+    extents: [R]usize
+) -> lent[view[T, R], D, .read_write] else OutOfMemory
+    ensures result.serves(self.device)
+    ensures forall k in 0 ..< R: result.extents[k] == extents[k]
+    uses allocate;
+@ends pub fn ticket.wait(self: Self, until: deadline) -> arguments[K, H] else Failed
+    uses wait event;
+@ends pub fn NotStarted.free(self: Self);  // Ends every loan that a refused dispatch returns, as `moving.free` does
+pub fn ticket.hand_over(self: Self) -> moving_arguments[K, H];
+pub fn ticket.done(self: &Self) -> bool;
+/// Waits like `wait` and leaves the ticket as it is.
+pub fn ticket.done_until(self: &Self, until: deadline) -> bool uses wait event;
+@ends pub fn moving.wait(self: Self, until: deadline) -> L else Failed uses wait event;
+@ends pub fn moving.free(self: Self);  // Ends the loan and the memory when the work has ended, without waiting for it
+pub fn fill_zero[T: zeroable](target: &mut []T) on batch;
+pub fn copy[T: plain](source: &[]T, target: &mut []T) on batch
+    requires source.len == target.len
+    ensures forall i in 0 ..< source.len: same_bits(target[i], source[i]);
+pub fn write_time(target: &mut u64) on batch;  // The clock of the device; ticks_per_second is its rate
+pub fn ticks_per_second[D: device_name]() -> u64;
+pub union LaunchPart { code; arguments; }
+pub fn code[K: function, D: device_name]() -> launch[K, D, .code];
+
+@opaque(.linear) pub record queue[D: device_name];
+
+@opaque(.linear) pub record ticket[K: function, H: type];
+
+@opaque(.linear) pub record moving[L: type];
+
+@opaque(.plain) pub record launch[K: function, D: device_name, P: LaunchPart];
+

@@ -1,0 +1,14 @@
+// `gabbro/timer`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub fn set(q: &cpu.quiet, at: deadline) uses machine;  // The next interrupt `.timer` of this processor
+pub fn clear(q: &cpu.quiet) uses machine;
+pub interface Driver {
+    fn prepare_processor(self: &Self, processor: usize, q: &cpu.quiet) else drivers.NotReady
+        requires processor < cpu.most;
+    fn rate(self: &Self) -> u64;
+    fn steps(self: &Self, q: &cpu.quiet) -> u64;
+    fn set(self: &Self, processor: usize, at_step: u64, q: &cpu.quiet)
+        requires processor < cpu.most;
+    fn clear(self: &Self, processor: usize, q: &cpu.quiet) requires processor < cpu.most;
+}
+

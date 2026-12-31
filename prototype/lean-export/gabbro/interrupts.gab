@@ -1,0 +1,55 @@
+// `gabbro/interrupts`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub interface Controller {
+    fn lines(self: &Self) -> u32;
+    fn prepare(self: &mut Self) else drivers.NotReady;
+    fn prepare_processor(self: &Self, processor: usize, q: &cpu.quiet) else drivers.NotReady
+        requires processor < cpu.most;
+    fn enable(self: &Self, line: u32)
+        requires line < self.lines()
+        uses of Self;
+    fn disable(self: &Self, line: u32)
+        requires line < self.lines()
+        uses of Self;
+    fn route(self: &Self, line: u32, processor: usize)
+        requires line < self.lines() && processor < cpu.most
+        uses of Self;
+    fn set_priority(self: &Self, line: u32, level: u8) requires line < self.lines();
+    fn set_mask(self: &Self, processor: usize, level: u8, q: &cpu.quiet)
+        requires processor < cpu.most;
+    fn take(self: &Self, processor: usize, q: &cpu.quiet) -> optional[u32]
+        requires processor < cpu.most;
+    fn finish(self: &Self, processor: usize, line: u32, q: &cpu.quiet)
+        requires processor < cpu.most;
+    fn call(self: &Self, processor: usize, q: &cpu.quiet) requires processor < cpu.most;
+    fn called(self: &Self, processor: usize, q: &cpu.quiet) requires processor < cpu.most;
+}
+pub fn enable(line: interrupt_name) uses machine;  // also: disable
+pub fn route(line: interrupt_name, processor: usize)
+    requires processor < cpu.count()
+    uses machine;
+pub fn call(cpus: cpu.Set) uses machine;  // Raises the line `.call` on other processors
+/// The line `.unmaskable`, also where interrupts are off. Unsupported where the controller has none, as a `.driver`, or
+/// the program no entry for it.
+pub fn call_unmaskable(cpus: cpu.Set) else Unsupported uses machine;
+pub record NoLine;
+/// A line that firmware tables name at run time.
+@fresh pub fn line_of(w: &mut own[boot.window], number: u32) -> own[line] else NoLine;
+pub fn line.enable(self: &line) uses machine;  // also: disable
+pub fn line.route(self: &line, processor: usize)
+    requires processor < cpu.count()
+    uses machine;
+pub fn line.wait(self: &line, until: deadline) else Timeout uses wait event;
+@ends pub fn line.free(self: own[line]);
+pub fn bind[L: register_layout](m: messages_name, d: &device[L]) else Unsupported
+    needs .interrupt_messages;
+pub fn messages.target(self: &messages, index: usize, cpu: usize) -> message_target;
+
+@opaque(.linear) pub record line;
+
+@opaque(.plain) pub record message_target;
+
+pub fn disable(line: interrupt_name) uses machine;
+
+pub fn line.disable(self: &line) uses machine;
+

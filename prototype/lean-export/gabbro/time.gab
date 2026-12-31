@@ -1,0 +1,29 @@
+// `gabbro/time`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub record Duration { nanoseconds: u64; }
+pub fn Duration.from_now(self: Duration) -> deadline uses machine;
+pub record Instant { nanoseconds: u64; }
+/// The longest span, about 584 years, where `n` of them are more.
+pub fn nanoseconds(n: u64) -> Duration;  // also: microseconds, milliseconds, seconds
+pub fn passed(until: deadline) -> bool uses machine;
+/// `d` later; the last moment that the clock can show where that is beyond it.
+pub fn deadline.plus(self: deadline, d: Duration) -> deadline;
+pub fn deadline.read(self: deadline) -> Instant uses clock;
+pub fn now() -> Instant uses clock;  // Never runs backwards (row `.monotonic_clock`)
+pub fn between(a: Instant, b: Instant) -> Duration;  // Zero where `b` is not after `a`
+pub fn Duration.whole_milliseconds(self: Duration) -> u64;  // also: whole_nanoseconds
+/// Seconds since the beginning of 1970, UTC, as somebody set them: they may jump, and nothing follows from them.
+pub fn date() -> i64 else Unsupported uses clock;
+pub fn sleep_until(until: deadline) uses wait event;
+@guard pub fn limit(d: Duration) else Timeout uses machine;
+pub fn pause_at_least(d: Duration) uses machine;
+pub fn pause_until(until: deadline) uses machine;
+
+pub fn microseconds(n: u64) -> Duration;
+
+pub fn milliseconds(n: u64) -> Duration;
+
+pub fn seconds(n: u64) -> Duration;
+
+pub fn Duration.whole_nanoseconds(self: Duration) -> u64;
+

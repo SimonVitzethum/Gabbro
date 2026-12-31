@@ -1,0 +1,1930 @@
+// The type of an expression, from its parts and from what is wanted of it. Programs that come here have been checked, so what
+// does not fit is not reported: its type is not known.
+
+use grammar, program, syntax, words, types, types.Trouble, method, room, room.Room;
+
+pub const DEEPEST: u32 = 400;
+
+/// The type of the expression at `k`; `want` is what its place asks, or 0.
+pub fn expr(r: &mut Room, k: usize, want: u32, deep: u32) -> u32 else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let mut t = form(r, k, want, deep - 1)?;
+    if want > types.NEVER && types.form(&r.d, want) == types.form(&r.d, t) && t != want {
+        if types.has_open(&r.d, t, types.DEEPEST) {
+            // What the place asks says what the value left open, and what a name in it left open before.
+            refine(r, k, want)?;
+            if !types.has_open(&r.d, want, types.DEEPEST) { t = want; }
+        } else if types.word(&r.d, t) == words.N_LOCKED && types.word(&r.d, want) != 0 { t = want; }
+    }
+    room.note(r, k, t);
+    return t;
+}
+
+/// The name at `k` or behind its `&` has the type `want`, if its own has open parts.
+fn refine(r: &mut Room, k: usize, want: u32) else Trouble requires k < syntax.WORDS {
+    let mut leaf = k;
+    let mut to = want;
+    if types.row(&r.d, k) == grammar.RULE_UNARY && types.row(&r.d, k + 3) == grammar.SIGN_AND {
+        leaf = types.last(&r.d, k);
+        to = types.part(&r.d, want, 0);
+    }
+    if types.row(&r.d, leaf) != grammar.A_IDENT { return; }
+    let n = types.name(&r.d, leaf);
+    if types.has_open(&r.d, to, types.DEEPEST) { return; }
+    room.say(r, n, to);
+}
+
+fn is_flat(row: u32) -> bool {
+    return row == grammar.RULE_DISJUNCTION || row == grammar.RULE_CONJUNCTION || row == grammar.RULE_COMPARISON;
+}
+
+fn form(r: &mut Room, k: usize, want: u32, deep: u32) -> u32 else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let row = types.row(&r.d, k);
+    if row == grammar.A_INT { return whole(r, want); }
+    if row == grammar.A_FLOAT { return broken(r, want); }
+    if row == grammar.A_CHAR { if is_number(r, want) { return want; } return types.number(&mut r.d, words.N_U8)?; }
+    if row == grammar.WORD_TRUE || row == grammar.WORD_FALSE { return r.bool; }
+    if row == grammar.A_STRING { return text(r, k, want, deep - 1)?; }
+    if row == grammar.A_IDENT { return known(r, k)?; }
+    if row == grammar.WORD_UNINIT { return want; }
+    if row == grammar.RULE_POSTFIX { return chain(r, k, want, deep - 1)?; }
+    if row == grammar.RULE_PRIMARY { return primary(r, k, want, deep - 1)?; }
+    if row == grammar.RULE_UNARY { return unary(r, k, want, deep - 1)?; }
+    if row == grammar.RULE_CONVERTED { return converted(r, k, deep - 1)?; }
+    if row == grammar.RULE_QUANTITY { return quantity(r, k, want, deep - 1)?; }
+    if row == grammar.RULE_EXPR { return quantified(r, k, deep - 1)?; }
+    if is_flat(row) { return compared(r, k, row == grammar.RULE_COMPARISON, deep - 1)?; }
+    if row == grammar.RULE_VALUE_IF { return value_if(r, k, want, deep - 1)?; }
+    if row == grammar.RULE_CHOICE { return choice(r, k, want, deep - 1)?; }
+    if row == grammar.RULE_FUNCTION_LITERAL { return literal(r, k, want, deep - 1)?; }
+    if row == grammar.RULE_LEAVE { leave(r, k, deep - 1)?; return types.NEVER; }
+    if row == grammar.RULE_INDEX || row == grammar.RULE_SOURCE { return range(r, k, deep - 1)?; }
+    if row == grammar.RULE_BLOCK { block(r, k, deep - 1)?; return types.NEVER; }
+    if row == grammar.RULE_ARGUMENT { return expr(r, k + 3, want, deep - 1)?; }
+    return types.UNKNOWN;
+}
+
+/// The number type that stands behind a wanted type: that of the lanes, of what is secret.
+pub fn lane(r: &Room, t: u32) -> u32 {
+    let mut now = t;
+    for _ in 0 as u32 ..< 4 {
+        if types.form(&r.d, now) == types.PARTED { now = types.part(&r.d, now, 0); continue; }
+        if types.word(&r.d, now) == 0 || types.count(&r.d, now) == 0 { return now; }
+        now = types.part(&r.d, now, 0);
+    }
+    return now;
+}
+
+fn is_number(r: &Room, t: u32) -> bool {
+    let f = types.form(&r.d, t);
+    return f == types.NUMBER || f == types.PARAMETER;
+}
+
+fn whole(r: &Room, want: u32) -> u32 {
+    let t = lane(r, want);
+    if is_number(r, t) { return t; }
+    return types.WHOLE;
+}
+
+fn broken(r: &Room, want: u32) -> u32 {
+    let t = lane(r, want);
+    if is_number(r, t) { return t; }
+    return types.BROKEN;
+}
+
+/// `true` for a type that the place around still has to say.
+fn is_open(t: u32) -> bool { return t <= types.UNKNOWN || t == types.WHOLE || t == types.BROKEN; }
+
+/// A text with the values in its holes.
+fn text(r: &mut Room, k: usize, want: u32, deep: u32) -> u32 else Trouble requires deep <= DEEPEST && k < syntax.WORDS decreases deep {
+    if deep == 0 { fail .full; }
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    while at < e && at < syntax.WORDS
+        decreases e - at
+    {
+        let _ = expr(r, at, 0, deep - 1)?;
+        at = types.next(&r.d, at, e);
+    }
+    // Where a line is asked, the text is its parts.
+    let q = hull(r, want);
+    let form_of = types.form(&r.d, q);
+    if form_of == types.SLICE || form_of == types.ARRAY {
+        if types.item_name(&r.d, types.item(&r.d, types.part(&r.d, q, 0))) == words.TYPE_PART { return want; }
+    }
+    let byte = types.number(&mut r.d, words.N_U8)?;
+    let s = types.make_with(&mut r.d, types.SLICE, 0, byte)?;
+    return types.make_with(&mut r.d, types.BORROW, types.READ, s)?;
+}
+
+/// A name alone: a value in scope, a parameter, or what is declared.
+fn known(r: &mut Room, k: usize) -> u32 else Trouble {
+    let n = types.name(&r.d, k);
+    room.mean(r, n);
+    let t = room.local(r, n);
+    if t != 0 { return t; }
+    let p = parameter(r, n)?;
+    if p != 0 { return p; }
+    let m = program.meaning(r.d.p, r.file, n);
+    let f = program.as_file(m);
+    if f < program.FILES { return types.simple(&mut r.d, types.MODULE, f as u32)?; }
+    let i = program.as_item(m);
+    if i < program.ITEMS {
+        room.lead(r, k, i);
+        return entity(r, i)?;
+    }
+    if types.is_number(n) {
+        let of = types.number(&mut r.d, n)?;
+        return types.make_with(&mut r.d, types.MAKER, 0, of)?;
+    }
+    let own = language_module(r, n);
+    if own < program.FILES { return types.simple(&mut r.d, types.MODULE, own as u32)?; }
+    let of = types.named_type(&mut r.d, n)?;
+    return types.make_with(&mut r.d, types.MAKER, 0, of)?;
+}
+
+/// The module `n` of the language, which needs no `use`.
+fn language_module(r: &Room, n: u32) -> usize { return program.as_file(program.find(&r.d.p.modules, words.N_GABBRO, n)); }
+
+/// A parameter of the declaration around: a number is a value, a type makes values. 0: there is none of this name.
+fn parameter(r: &mut Room, n: u32) -> u32 else Trouble {
+    if n == words.TYPE_SELF && r.d.scope.own != 0 {
+        let own = r.d.scope.own;
+        return types.make_with(&mut r.d, types.MAKER, 0, own)?;
+    }
+    let t = types.parameter_named(&mut r.d, n)?;
+    if t == 0 { return 0; }
+    let b = types.bounds(&r.d, t);
+    let bound = types.behind_node(&r.d, b.node, grammar.SIGN_COLON);
+    if bound != 0 {
+        let of = types.name(&r.d, bound);
+        if of == words.N_USIZE || types.is_number(of) { return types.number(&mut r.d, of)?; }
+    }
+    return types.make_with(&mut r.d, types.MAKER, 0, t)?;
+}
+
+/// What a declaration is where it stands as a value.
+fn entity(r: &mut Room, i: usize) -> u32 else Trouble {
+    if i >= program.ITEMS { return types.UNKNOWN; }
+    let row = types.item_row(&r.d, i);
+    if row == grammar.RULE_FN_ITEM || row == grammar.RULE_INTERFACE_PART && types.output_node(&r.d, i) != 0 {
+        return types.simple(&mut r.d, types.FUNCTION, i as u32)?;
+    }
+    if row == grammar.RULE_CONST_ITEM || row == grammar.RULE_STATIC_ITEM || row == grammar.RULE_DECLARE_ITEM
+        || row == grammar.RULE_INTERFACE_PART
+    {
+        return types.said(&mut r.d, i)?;
+    }
+    let of = types.bare(&mut r.d, i)?;
+    return types.make_with(&mut r.d, types.MAKER, 0, of)?;
+}
+
+fn primary(r: &mut Room, k: usize, want: u32, deep: u32) -> u32 else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let e = types.end(&r.d, k);
+    let first = types.row(&r.d, k + 3);
+    if first == grammar.SIGN_LEFT {
+        let t = expr(r, k + 6, want, deep - 1)?;
+        let inner = room.failing(r, k + 6);
+        let other = types.behind_node(&r.d, k, grammar.WORD_ELSE);
+        if other == 0 { room.fail_with(r, k, inner); return t; }
+        let u = expr(r, other, t, deep - 1)?;
+        if is_open(t) { return u; }
+        return t;
+    }
+    if first == grammar.SIGN_DOT {
+        let c = types.name(&r.d, k + 6);
+        return case_type(r, want, c)?;
+    }
+    if first == grammar.SIGN_FROM { return list(r, k, want, deep - 1)?; }
+    // `sum_of(i in 0 ..< n: e)`
+    let n = room_names(r);
+    let from = types.child(&r.d, k, grammar.WORD_IN);
+    if from == 0 || from >= e || from < 3 { return types.UNKNOWN; }
+    let source = types.next(&r.d, from, e);
+    if source >= e { return types.UNKNOWN; }
+    let t = element(r, source, deep - 1)?;
+    let v = types.name(&r.d, from - 3);
+    room.bring(r, v, t, from - 3)?;
+    let body = types.behind_node(&r.d, k, grammar.SIGN_COLON);
+    let u = expr(r, body, want, deep - 1)?;
+    room.leave(r, n);
+    return u;
+}
+
+fn room_names(r: &Room) -> usize { return r.names; }
+
+/// The type of `.name` where `want` is asked.
+fn case_type(r: &mut Room, want: u32, c: u32) -> u32 else Trouble {
+    let t = types.behind(&r.d, want);
+    if t > types.NEVER { return t; }
+    return types.simple(&mut r.d, types.CASE, c)?;
+}
+
+/// `[a, b]`, `[x; n]`.
+fn list(r: &mut Room, k: usize, want: u32, deep: u32) -> u32 else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let asked = types.behind(&r.d, want);
+    let mut of: u32 = 0;
+    let f = types.form(&r.d, asked);
+    if f == types.ARRAY || f == types.SLICE || types.word(&r.d, asked) != 0 && types.count(&r.d, asked) > 0 { of = types.part(&r.d, asked, 0); }
+    let l = types.child(&r.d, k, grammar.RULE_ELEMENTS);
+    let mut count: u64 = 0;
+    let mut length: u32 = 0;
+    if l != 0 {
+        let e = types.end(&r.d, l);
+        let mut at = l + 3;
+        while at < e
+            decreases e - at
+        {
+            let row = types.row(&r.d, at);
+            if row == grammar.SIGN_END {
+                let n = types.next(&r.d, at, e);
+                if n < e {
+                    let u = r.usize;
+                    let _ = expr(r, n, u, deep - 1)?;
+                    length = types.length(&mut r.d, n, r.file)?;
+                }
+                break;
+            }
+            if row != grammar.SIGN_COMMA {
+                let t = expr(r, at, of, deep - 1)?;
+                if is_open(of) { of = t; }
+                count = count +% 1;
+            }
+            at = types.next(&r.d, at, e);
+        }
+    } else if types.row(&r.d, k + 6) != grammar.SIGN_TO {
+        of = expr(r, k + 6, of, deep - 1)?;
+        count = 1;
+    }
+    if f == types.ARRAY || of != 0 && f != types.SLICE && types.word(&r.d, asked) != 0 { return asked; }
+    if of == 0 { of = types.UNKNOWN; }
+    if length == 0 { length = types.value_of(&mut r.d, count)?; }
+    return types.pair(&mut r.d, types.ARRAY, of, length)?;
+}
+
+fn unary(r: &mut Room, k: usize, want: u32, deep: u32) -> u32 else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let op = types.row(&r.d, k + 3);
+    let x = types.last(&r.d, k);
+    if op == grammar.SIGN_AND {
+        let mut mode = types.READ;
+        let next = types.row(&r.d, k + 6);
+        if next == grammar.WORD_MUT { mode = types.WRITE; }
+        if next == grammar.WORD_OUT { mode = types.OUT; }
+        if types.row(&r.d, k + 9) == grammar.SIGN_ASK { mode = types.EITHER; }
+        let mut inner = want;
+        if types.form(&r.d, want) == types.BORROW { inner = types.part(&r.d, want, 0); }
+        let before = r.either;
+        r.either = mode == types.EITHER;
+        let t = expr(r, x, inner, deep - 1)?;
+        r.either = before;
+        // What a call gives there is a borrow of that kind already.
+        if mode == types.EITHER && types.form(&r.d, t) == types.BORROW && types.first(&r.d, t) == types.EITHER { return t; }
+        let error = room.failing(r, x);
+        room.fail_with(r, k, error);
+        if is_open(t) && inner > types.NEVER { return types.make_with(&mut r.d, types.BORROW, mode, inner)?; }
+        return types.make_with(&mut r.d, types.BORROW, mode, t)?;
+    }
+    if op == grammar.SIGN_STAR {
+        let t = expr(r, x, 0, deep - 1)?;
+        return types.opened(&r.d, t);
+    }
+    if op == grammar.WORD_LEND {
+        let e = types.end(&r.d, k);
+        let mut at = k + 6;
+        while at < e
+            decreases e - at
+        {
+            if types.row(&r.d, at) >= grammar.TERMS as u32 || types.row(&r.d, at) == grammar.A_IDENT {
+                if types.row(&r.d, at) != grammar.A_IDENT || room.local(r, types.name(&r.d, at)) != 0 {
+                    let _ = expr(r, at, 0, deep - 1)?;
+                }
+            }
+            at = types.next(&r.d, at, e);
+        }
+        return lent(r, k)?;
+    }
+    return expr(r, x, want, deep - 1)?;
+}
+
+fn converted(r: &mut Room, k: usize, deep: u32) -> u32 else Trouble requires deep <= DEEPEST && k < syntax.WORDS decreases deep {
+    if deep == 0 { fail .full; }
+    let from = expr(r, k + 3, 0, deep - 1)?;
+    let to = types.of(&mut r.d, types.last(&r.d, k), r.file, types.DEEPEST)?;
+    // What is secret stays so, and lanes stay lanes.
+    if types.form(&r.d, to) == types.NUMBER {
+        if types.has_lanes(&r.d, from) || types.word(&r.d, from) == words.N_SECRET { return types.with_first(&mut r.d, from, to)?; }
+    }
+    return to;
+}
+
+/// `lend x to y for .right`: the holder is not told.
+fn lent(r: &mut Room, k: usize) -> u32 else Trouble requires k < syntax.WORDS {
+    let what = types.child_after(&r.d, k, grammar.WORD_LEND);
+    let mut l = types.nothing();
+    let of = types.behind(&r.d, room.noted(r, what));
+    // What has no contents is written by its holder, so the loan is one of the contents (17.4).
+    let mut now = of;
+    if types.word(&r.d, now) == words.N_OWN && types.count(&r.d, now) != 0 { now = types.part(&r.d, now, 0); }
+    if types.word(&r.d, now) == words.N_UNWRITTEN && types.count(&r.d, now) != 0 {
+        now = types.part(&r.d, now, 0);
+        if types.word(&r.d, now) != words.N_PAGES { now = types.make_with(&mut r.d, types.SLICE, 0, now)?; }
+    } else { now = of; }
+    types.add(&mut l, now)?;
+    types.add(&mut l, types.UNKNOWN)?;
+    let right = types.name(&r.d, types.last_name(&r.d, k));
+    let mode = types.simple(&mut r.d, types.CASE, right)?;
+    types.add(&mut l, mode)?;
+    let i = types.core(&r.d, words.N_LENT);
+    let mut back = types.nothing();
+    types.add(&mut back, of)?;
+    let error = language_type(r, words.N_CORE, words.TYPE_REJECTED, &back)?;
+    if error != types.UNKNOWN { room.fail_with(r, k, error); }
+    if i >= program.ITEMS { return types.UNKNOWN; }
+    return types.make(&mut r.d, types.ITEM, i as u32, 0, &l)?;
+}
+
+fn is_shift(row: u32) -> bool {
+    return row == grammar.SIGN_LESS_LESS || row == grammar.SIGN_LESS_LESS_PERCENT || row == grammar.SIGN_MORE_MORE;
+}
+
+fn is_checked(row: u32) -> bool {
+    return row == grammar.SIGN_PLUS_ASK || row == grammar.SIGN_MINUS_ASK || row == grammar.SIGN_STAR_ASK;
+}
+
+/// Sums, products and operations of bits: all sides have one type, which any of them can say.
+fn quantity(r: &mut Room, k: usize, want: u32, deep: u32) -> u32 else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let e = types.end(&r.d, k);
+    let mut asked = want;
+    if types.form(&r.d, want) == types.BORROW { asked = 0; }
+    let mut t = types.UNKNOWN;
+    for pass in 0 as u32 ..< 2 {
+        let mut at = k + 3;
+        while at < e
+            decreases e - at
+        {
+            let row = types.row(&r.d, at);
+            if row == grammar.RULE_BITS {
+                t = bits(r, at, t, asked, pass, deep - 1)?;
+            } else if row >= grammar.TERMS as u32 || row == grammar.A_IDENT || row == grammar.A_INT || row == grammar.A_FLOAT
+                || row == grammar.A_CHAR
+            {
+                t = side(r, at, t, asked, pass, deep - 1)?;
+            } else if is_checked(row) {
+                let error = types.core_type(&mut r.d, words.TYPE_OVERFLOW)?;
+                room.fail_with(r, k, error);
+            }
+            at = types.next(&r.d, at, e);
+        }
+        if is_open(t) { return t; }
+    }
+    return t;
+}
+
+/// One side of an operation. The first pass finds the type; the second one tells it to the numbers that do not say theirs.
+fn side(r: &mut Room, k: usize, t: u32, want: u32, pass: u32, deep: u32) -> u32 else Trouble
+    requires deep <= DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    if pass == 1 {
+        if is_open(room.noted(r, k)) { let _ = expr(r, k, t, deep - 1)?; }
+        return t;
+    }
+    let mut asked = want;
+    if !is_open(t) { asked = t; }
+    let u = expr(r, k, asked, deep - 1)?;
+    if is_open(t) { return u; }
+    // Lanes with one value for all of them; a number that is secret with one that is not.
+    if types.form(&r.d, u) != types.NUMBER && types.word(&r.d, u) != 0 && types.form(&r.d, t) == types.NUMBER { return u; }
+    return t;
+}
+
+fn bits(r: &mut Room, k: usize, before: u32, want: u32, pass: u32, deep: u32) -> u32 else Trouble
+    requires deep <= DEEPEST
+    decreases deep
+{
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let mut t = before;
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    let shift = is_shift(types.row(&r.d, at));
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row >= grammar.TERMS as u32 || row == grammar.A_IDENT || row == grammar.A_INT || row == grammar.A_CHAR {
+            if shift {
+                if pass == 0 && is_open(expr(r, at, 0, deep - 1)?) {
+                    let u = types.number(&mut r.d, words.N_U32)?;
+                    let _ = expr(r, at, u, deep - 1)?;
+                }
+            } else {
+                t = side(r, at, t, want, pass, deep - 1)?;
+            }
+        }
+        at = types.next(&r.d, at, e);
+    }
+    room.note(r, k, t);
+    return t;
+}
+
+/// `a == b`, `a && b`, `a ==> b`.
+fn compared(r: &mut Room, k: usize, sides: bool, deep: u32) -> u32 else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    if !sides {
+        let e = types.end(&r.d, k);
+        let mut at = k + 3;
+        while at < e
+            decreases e - at
+        {
+            let row = types.row(&r.d, at);
+            if row != grammar.SIGN_AND_AND && row != grammar.SIGN_BAR_BAR && row != grammar.SIGN_IS_IS_MORE {
+                let b = r.bool;
+                let _ = expr(r, at, b, deep - 1)?;
+            }
+            at = types.next(&r.d, at, e);
+        }
+        return r.bool;
+    }
+    let a = k + 3;
+    let b = types.last(&r.d, k);
+    // `.name` and `[a, b]` say nothing alone.
+    let first = types.row(&r.d, a);
+    let mut t = types.UNKNOWN;
+    if first != grammar.RULE_PRIMARY || types.row(&r.d, a + 3) == grammar.SIGN_LEFT { t = expr(r, a, 0, deep - 1)?; }
+    let u = expr(r, b, t, deep - 1)?;
+    if is_open(t) && !is_open(u) { t = expr(r, a, u, deep - 1)?; }
+    for side_type in &[t, u] {
+        if types.word(&r.d, *side_type) == words.N_SECRET {
+            let bool = r.bool;
+            return types.with_first(&mut r.d, *side_type, bool)?;
+        }
+    }
+    return r.bool;
+}
+
+/// `forall i in 0 ..< n: p`, and `p ==> q`.
+fn quantified(r: &mut Room, k: usize, deep: u32) -> u32 else Trouble requires deep <= DEEPEST && k < syntax.WORDS decreases deep {
+    if deep == 0 { fail .full; }
+    let first = types.row(&r.d, k + 3);
+    if first != grammar.WORD_FORALL && first != grammar.WORD_EXISTS { return compared(r, k, sides: false, deep: deep - 1)?; }
+    let n = r.names;
+    let source = types.behind_node(&r.d, k, grammar.WORD_IN);
+    let t = element(r, source, deep - 1)?;
+    let e = types.end(&r.d, k);
+    let mut at = k + 6;
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row == grammar.WORD_IN { break; }
+        if row == grammar.A_IDENT {
+            let v = types.name(&r.d, at);
+            room.bring(r, v, t, at)?;
+        }
+        at = types.next(&r.d, at, e);
+    }
+    let b = r.bool;
+    let _ = expr(r, types.last(&r.d, k), b, deep - 1)?;
+    room.leave(r, n);
+    return r.bool;
+}
+
+/// `a ..< b` or `a ..`, as an index: the type of its ends.
+fn range(r: &mut Room, k: usize, deep: u32) -> u32 else Trouble requires deep <= DEEPEST && k < syntax.WORDS decreases deep {
+    if deep == 0 { fail .full; }
+    let a = k + 3;
+    let b = types.last(&r.d, k);
+    let mut t = expr(r, a, 0, deep - 1)?;
+    if types.row(&r.d, b) == grammar.SIGN_DOT_DOT { if is_open(t) { let u = r.usize; t = expr(r, a, u, deep - 1)?; } return t; }
+    let u = expr(r, b, t, deep - 1)?;
+    if is_open(t) {
+        let mut asked = u;
+        if is_open(u) { asked = r.usize; let _ = expr(r, b, asked, deep - 1)?; }
+        t = expr(r, a, asked, deep - 1)?;
+    }
+    return t;
+}
+
+/// What the name of a loop is for the source at `k`.
+pub fn element(r: &mut Room, k: usize, deep: u32) -> u32 else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let t = expr(r, k, 0, deep - 1)?;
+    if types.row(&r.d, k) == grammar.RULE_SOURCE { return t; }
+    let mut mode: u32 = types.READ;
+    let borrowed = types.form(&r.d, t) == types.BORROW;
+    if borrowed { mode = types.first(&r.d, t); }
+    let q = hull(r, t);
+    let f = types.form(&r.d, q);
+    if f == types.SLICE || f == types.ARRAY {
+        let mut held = types.part(&r.d, q, 0);
+        if types.item(&r.d, held) == types.core(&r.d, words.TYPE_FIELD) && types.item(&r.d, held) < program.ITEMS && k >= 6 {
+            // One field after the other, each of a type of its own (section 7.4).
+            let record_type = types.part(&r.d, held, 0);
+            let face = types.fields_face(&r.d, record_type);
+            if face >= program.ITEMS { return types.UNKNOWN; }
+            let own = types.make(&mut r.d, types.FIELD, types.name(&r.d, k - 6), face as u32, &types.nothing())?;
+            let mut l = types.nothing();
+            types.add(&mut l, record_type)?;
+            types.add(&mut l, own)?;
+            held = types.make(&mut r.d, types.form(&r.d, held), types.first(&r.d, held), types.second(&r.d, held), &l)?;
+        }
+        if borrowed { return types.make_with(&mut r.d, types.BORROW, mode, held)?; }
+        return held;
+    }
+    let n = types.word(&r.d, q);
+    if n != 0 {
+        if n == words.N_DRAIN { return types.part(&r.d, q, 0); }
+        if n == words.N_PASSES {
+            let held = types.part(&r.d, q, 0);
+            if !borrowed { mode = r.walks; }
+            return types.make_with(&mut r.d, types.BORROW, mode, held)?;
+        }
+    }
+    let m = method.method(&mut r.d, q, words.N_NEXT)?;
+    if m.item >= program.ITEMS { return types.UNKNOWN; }
+    let b = given_by(r, &m)?;
+    let out_type = types.output(&mut r.d, m.item)?;
+    let all = put_in(r, out_type, &b, types.DEEPEST)?;
+    let one = types.closed(&mut r.d, all, types.DEEPEST)?;
+    if k < 6 { return one; }
+    // `in` stands for the call of `next`, the name in front of it for the one of `end`.
+    let error = types.failure(&mut r.d, m.item)?;
+    room.lead(r, k - 3, m.item);
+    room.give(r, k - 3, m.item, &b)?;
+    room.note(r, k - 3, one);
+    room.fail_with(r, k - 3, error);
+    let last = method.method(&mut r.d, q, words.N_END)?;
+    if last.item >= program.ITEMS || types.item_inside(&r.d, last.item) != types.item_inside(&r.d, m.item) || types.item_inside(&r.d, m.item) == 0 { return one; }
+    let c = given_by(r, &last)?;
+    room.lead(r, k - 6, last.item);
+    room.give(r, k - 6, last.item, &c)?;
+    return one;
+}
+
+/// What a value is without what holds it.
+fn hull(r: &Room, t: u32) -> u32 {
+    let mut now = t;
+    for _ in 0 as u32 ..< 6 {
+        let next = method.under(&r.d, now);
+        if next == 0 || types.form(&r.d, now) != types.BORROW && types.word(&r.d, next) == words.N_PAGES {
+            return now;
+        }
+        now = next;
+    }
+    return now;
+}
+
+/// What the parameters of a method stand for with the value that it was found for.
+fn given_by(r: &mut Room, m: &method.Found) -> types.Bindings else Trouble {
+    let mut b = types.no_bindings();
+    if m.item >= program.ITEMS { return b; }
+    let own = types.own_type(&mut r.d, m.item)?;
+    types.meet(&r.d, own, m.at, &mut b, types.DEEPEST)?;
+    // `value.copy` is for values of all types: only `self` says what they are.
+    let inputs = types.inputs(&mut r.d, m.item)?;
+    if inputs.len >= 2 && inputs.at[0] == words.N_SELF { types.meet(&r.d, inputs.at[1], m.at, &mut b, types.DEEPEST)?; }
+    types.bind(&mut b, words.TYPE_SELF, m.item as u32, m.at)?;
+    if types.form(&r.d, m.at) == types.NAMED {
+        for n in 0 ..< types.count(&r.d, m.at) {
+            let x = types.part(&r.d, m.at, n);
+            if n == 0 { types.bind(&mut b, words.TYPE_T, m.item as u32, x)?; }
+            if n == 1 {
+                types.bind(&mut b, words.TYPE_R, m.item as u32, x)?;
+                types.bind(&mut b, words.TYPE_Y, m.item as u32, x)?;
+                types.bind(&mut b, words.TYPE_N, m.item as u32, x)?;
+            }
+        }
+    }
+    method.face_given(&mut r.d, m.item, m.at, &mut b)?;
+    return b;
+}
+
+/// The type with what stands for its parameters.
+fn put_in(r: &mut Room, t: u32, b: &types.Bindings, deep: u32) -> u32 else Trouble requires deep <= types.DEEPEST {
+    let u = types.filled(&mut r.d, t, b, deep)?;
+    return method.settled(&mut r.d, u, deep)?;
+}
+
+/// The field `n` of what a value holds, or 0.
+fn field(r: &mut Room, t: u32, n: u32) -> u32 else Trouble {
+    let mut now = t;
+    for _ in 0 as u32 ..< 8 {
+        let f = types.field(&mut r.d, now, n)?;
+        if f != 0 { return f; }
+        now = method.under(&r.d, now);
+        if now == 0 { return 0; }
+    }
+    return 0;
+}
+
+/// A name with what stands behind it: `a.b[i].c(x)?`.
+fn chain(r: &mut Room, k: usize, want: u32, deep: u32) -> u32 else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    if at >= e { return types.UNKNOWN; }
+    let mut now: u32 = 0;
+    let mut error: u32 = 0;
+    // The method that waits for its arguments, and the value or the type that it was found for.
+    let mut m = method.none();
+    let mut sd: u32 = 0;
+    let mut on_value = false;
+    let mut explicit = types.nothing();
+    if types.row(&r.d, at) == grammar.RULE_PRIMARY && types.row(&r.d, at + 3) == grammar.SIGN_DOT {
+        // `.name(x)`: a case of what is wanted, or a function of its type.
+        let of = types.behind(&r.d, want);
+        now = types.make_with(&mut r.d, types.MAKER, types.name(&r.d, at + 6), of)?;
+        room.note(r, at, now);
+    } else {
+        now = expr(r, at, 0, deep - 1)?;
+        error = room.failing(r, at);
+    }
+    let mut before = at;
+    at = types.next(&r.d, at, e);
+    while at < e
+        decreases e - at
+    {
+        // The declaration that what stands in front names.
+        let named = room.led(r, before);
+        before = at;
+        let sign = types.row(&r.d, at);
+        let last = is_last(r, at, e);
+        if sign == grammar.SIGN_DOT {
+            if at + 3 >= e { break; }
+            let n = types.name(&r.d, at + 3);
+            room.mean(r, n);
+            let called = at + 6 < e && (types.row(&r.d, at + 6) == grammar.SIGN_LEFT || types.row(&r.d, at + 6) == grammar.SIGN_COLON_COLON);
+            let form_now = types.form(&r.d, now);
+            m = method.none();
+            sd = 0;
+            if form_now != types.FUNCTION || !method.is_derived(n) { explicit.len = 0; }
+            on_value = false;
+            if form_now == types.MODULE {
+                now = of_module(r, at, types.first(&r.d, now), n)?;
+            } else if form_now == types.MAKER {
+                let of = types.part(&r.d, now, 0);
+                now = of_type(r, at, of, n, called, want, &mut m)?;
+            } else if form_now == types.FUNCTION && method.is_derived(n) {
+                now = types.make(&mut r.d, types.DERIVED, n, types.first(&r.d, now), &types.nothing())?;
+            } else if called && types.word(&r.d, now) == words.N_PIPELINE && method.draws(n) && named < program.ITEMS {
+                now = types.make(&mut r.d, types.DERIVED, n, named as u32, &types.nothing())?;
+            } else {
+                let mut f: u32 = 0;
+                if !called { f = field(r, now, n)?; }
+                if f == 0 {
+                    m = method.method(&mut r.d, now, n)?;
+                    on_value = true;
+                    if m.item >= program.ITEMS {
+                        f = field(r, now, n)?;
+                        if f == 0 { f = types.UNKNOWN; }
+                    } else {
+                        room.lead(r, at, m.item);
+                        sd = session_side(r, named, m.item);
+                        if called {
+                            f = types.simple(&mut r.d, types.FUNCTION, m.item as u32)?;
+                        } else {
+                            let b = given_by(r, &m)?;
+                            room.give(r, at, m.item, &b)?;
+                            let o = types.output(&mut r.d, m.item)?;
+                            let all = put_in(r, o, &b, types.DEEPEST)?;
+                            f = types.closed(&mut r.d, all, types.DEEPEST)?;
+                        }
+                    }
+                }
+                now = f;
+            }
+        } else if sign == grammar.SIGN_COLON_COLON {
+            let args = types.child_from(&r.d, at, e, grammar.RULE_GENERIC_ARGS);
+            explicit = types.arguments(&mut r.d, args, r.file, types.DEEPEST)?;
+            if types.form(&r.d, now) == types.MAKER {
+                let of = types.part(&r.d, now, 0);
+                let u = types.with_arguments(&mut r.d, of, &explicit)?;
+                now = types.make_with(&mut r.d, types.MAKER, types.first(&r.d, now), u)?;
+                explicit.len = 0;
+            }
+            room.note(r, at, now);
+            at = skip_to(r, at, e, grammar.SIGN_TO);
+            continue;
+        } else if sign == grammar.SIGN_LEFT {
+            let mut asked: u32 = 0;
+            if last { asked = want; }
+            let mut b = types.no_bindings();
+            if m.item < program.ITEMS && types.form(&r.d, now) == types.FUNCTION { b = given_by(r, &m)?; }
+            let before_call = now;
+            let out_type = call(r, at, e, now, &mut b, on_value, &explicit, asked, sd, deep - 1)?;
+            if on_value && types.form(&r.d, before_call) == types.FUNCTION && m.item < program.ITEMS
+                && types.row(&r.d, k + 3) == grammar.A_IDENT && at == k + 12 && types.has_open(&r.d, m.at, types.DEEPEST)
+            {
+                // `xs.push(x)` says what `List.new()` left open.
+                let own = types.own_type(&mut r.d, m.item)?;
+                let full = put_in(r, own, &b, types.DEEPEST)?;
+                let some = types.closed(&mut r.d, full, types.DEEPEST)?;
+                let closed = types.completed(&mut r.d, some)?;
+                if types.form(&r.d, own) != types.PARAMETER && !types.has_open(&r.d, closed, types.DEEPEST) {
+                    let n = types.name(&r.d, k + 3);
+                    room.say(r, n, closed);
+                }
+            }
+            now = out_type;
+            error = room.failing(r, at);
+            m = method.none();
+            sd = 0;
+            on_value = false;
+            explicit.len = 0;
+        } else if sign == grammar.SIGN_FROM {
+            now = index(r, at, e, now, deep - 1)?;
+        } else if sign == grammar.SIGN_ASK {
+            if error == 0 && types.is_core(&r.d, now, words.N_OPTIONAL) { now = types.part(&r.d, now, 0); }
+            error = 0;
+        } else {
+            at = types.next(&r.d, at, e);
+            continue;
+        }
+        room.note(r, at, now);
+        if sign == grammar.SIGN_LEFT { at = skip_to(r, at, e, grammar.SIGN_RIGHT); }
+        else if sign == grammar.SIGN_FROM { at = skip_to(r, at, e, grammar.SIGN_TO); }
+        else if sign == grammar.SIGN_DOT { at = types.next(&r.d, at, e); if at < e { at = types.next(&r.d, at, e); } }
+        else { at = types.next(&r.d, at, e); }
+    }
+    room.fail_with(r, k, error);
+    return types.finished(&mut r.d, now)?;
+}
+
+/// Is there nothing but `?` behind the arguments that begin at `k`?
+fn is_last(r: &Room, k: usize, e: usize) -> bool requires k < e && e <= syntax.WORDS {
+    let mut at = skip_to(r, k, e, grammar.SIGN_RIGHT);
+    while at < e
+        decreases e - at
+    {
+        if types.row(&r.d, at) != grammar.SIGN_ASK { return false; }
+        at = types.next(&r.d, at, e);
+    }
+    return true;
+}
+
+/// Behind the next sign `what` from `k` on.
+fn skip_to(r: &Room, k: usize, e: usize, what: u32) -> usize
+    requires k < e && e <= syntax.WORDS
+    ensures result > k && result <= e
+{
+    let mut at = types.next(&r.d, k, e);
+    while at < e
+        invariant at > k && at <= e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        at = types.next(&r.d, at, e);
+        if row == what { return at; }
+    }
+    return e;
+}
+
+/// `module.name`
+fn of_module(r: &mut Room, k: usize, f: u32, n: u32) -> u32 else Trouble {
+    let m = program.shown_by(r.d.p, f as usize, n);
+    let i = program.as_item(m);
+    if i >= program.ITEMS {
+        let other = program.as_file(m);
+        if other < program.FILES { return types.simple(&mut r.d, types.MODULE, other as u32)?; }
+        // `bits` as a module and as the owner of functions.
+        if f as usize < program.FILES && r.d.p.crate_of[f] == words.N_GABBRO {
+            let word = r.d.p.module_of[f];
+            let owner = types.core(&r.d, word);
+            if owner < program.ITEMS {
+                let of = types.open_type(&mut r.d, owner)?;
+                let found = method.method(&mut r.d, of, n)?;
+                if found.item < program.ITEMS { room.lead(r, k, found.item); return entity(r, found.item)?; }
+            }
+        }
+        return types.UNKNOWN;
+    }
+    room.lead(r, k, i);
+    return entity(r, i)?;
+}
+
+/// `Type.name`: a case, a function or a constant of the type.
+fn of_type(r: &mut Room, k: usize, of: u32, n: u32, called: bool, want: u32, m: &mut method.Found) -> u32 else Trouble {
+    let i = types.item(&r.d, of);
+    if i < program.ITEMS && types.case_of(&r.d, i, n) != 0 {
+        room.lead(r, k, i);
+        // A case without values has the type that is wanted, if that is one of these.
+        if called || types.count(&r.d, of) == 0 && types.item(&r.d, types.behind(&r.d, want)) != i {
+            return types.make_with(&mut r.d, types.MAKER, n, of)?;
+        }
+        if types.count(&r.d, of) == 0 { return types.behind(&r.d, want); }
+        return of;
+    }
+    // `accelerator.copy` is a function of that module and no copy of a type.
+    let beside = language_module(r, types.word(&r.d, of));
+    let on_type = method.method(&mut r.d, of, n)?;
+    if beside < program.FILES && types.item_owner(&r.d, on_type.item) != types.word(&r.d, of) {
+        if program.as_item(program.shown_by(r.d.p, beside, n)) < program.ITEMS { return of_module(r, k, beside as u32, n)?; }
+    }
+    *m = on_type;
+    if m.item >= program.ITEMS {
+        // `pages.allocate`: a module of the language with the name of a type.
+        let own = language_module(r, types.word(&r.d, of));
+        if own < program.FILES { return of_module(r, k, own as u32, n)?; }
+        return types.UNKNOWN;
+    }
+    let f = m.item;
+    room.lead(r, k, f);
+    if types.output_node(&r.d, f) != 0 { return types.simple(&mut r.d, types.FUNCTION, f as u32)?; }
+    let t = types.said(&mut r.d, f)?;
+    let b = given_by(r, m)?;
+    room.give(r, k, f, &b)?;
+    return put_in(r, t, &b, types.DEEPEST)?;
+}
+
+/// `a[i]`, `a[i ..< j]`, `a[i, j]`
+fn index(r: &mut Room, k: usize, e: usize, of: u32, deep: u32) -> u32 else Trouble
+    requires deep <= DEEPEST && k < e && e <= syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let mut at = types.next(&r.d, k, e);
+    let mut is_range = false;
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row == grammar.SIGN_TO { break; }
+        if row == grammar.RULE_INDEX { is_range = true; }
+        if row != grammar.SIGN_COMMA {
+            let u = r.usize;
+            let _ = expr(r, at, u, deep - 1)?;
+        }
+        at = types.next(&r.d, at, e);
+    }
+    let q = hull(r, of);
+    let f = types.form(&r.d, q);
+    let mut one = types.UNKNOWN;
+    if f == types.SLICE || f == types.ARRAY { one = types.part(&r.d, q, 0); }
+    let n = types.word(&r.d, q);
+    if n != 0 {
+        if n == words.N_VIEW && is_range { return q; }
+        if n == words.N_PAGES { one = types.number(&mut r.d, words.N_U8)?; }
+        else if types.count(&r.d, q) == 0 { return q; }
+        else if n == words.N_OWN || n == words.N_LENT || n == words.N_COMMON { one = types.number(&mut r.d, words.N_U8)?; }
+        else { one = types.part(&r.d, q, 0); }
+    }
+    if is_range { return types.make_with(&mut r.d, types.SLICE, 0, one)?; }
+    return one;
+}
+
+/// The nodes of the arguments behind the sign `(` at `k`.
+fn arguments(r: &Room, k: usize, e: usize) -> types.List else Trouble requires k < e && e <= syntax.WORDS {
+    let mut l = types.nothing();
+    let first = types.next(&r.d, k, e);
+    if first >= e || types.row(&r.d, first) == grammar.SIGN_RIGHT { return l; }
+    if types.row(&r.d, first) != grammar.RULE_ARGUMENTS { types.add(&mut l, first as u32)?; return l; }
+    let stop = types.end(&r.d, first);
+    let mut at = first + 3;
+    while at < stop
+        decreases stop - at
+    {
+        if types.row(&r.d, at) != grammar.SIGN_COMMA { types.add(&mut l, at as u32)?; }
+        at = types.next(&r.d, at, stop);
+    }
+    return l;
+}
+
+/// The name before the argument at `k`, or 0, and where its value stands.
+pub record Argument { pub name: u32; pub value: usize; }
+
+fn argument(r: &Room, k: usize) -> Argument requires k < syntax.WORDS {
+    if types.row(&r.d, k) == grammar.RULE_ARGUMENT && types.row(&r.d, k + 6) == grammar.SIGN_COLON {
+        return Argument(name: types.name(&r.d, k + 3), value: k + 9);
+    }
+    return Argument(name: 0, value: k);
+}
+
+/// The type of functions that the parameter `t` is bound by, or `t`.
+fn bound_type(r: &mut Room, t: u32) -> u32 else Trouble {
+    if types.form(&r.d, t) != types.PARAMETER { return t; }
+    let b = types.bounds(&r.d, t);
+    let k = types.behind_node(&r.d, b.node, grammar.SIGN_COLON);
+    if k == 0 { return t; }
+    let i = program.head(r.d.p, b.file, k) as usize;
+    if i < program.NAMES || i - program.NAMES >= program.ITEMS { return t; }
+    if types.item_row(&r.d, i - program.NAMES) != grammar.RULE_TYPE_ITEM { return t; }
+    let before = r.d.scope.copy();
+    let whose = types.second(&r.d, t) as usize;
+    if whose < program.ITEMS { types.enter(&mut r.d, whose, types.DEEPEST)?; } else { types.enter_given(&mut r.d, whose - program.ITEMS)?; }
+    let u = types.of(&mut r.d, k, b.file, types.DEEPEST)?;
+    r.d.scope = before;
+    return u;
+}
+
+/// One of the arguments at `k` has the name of a part of `whole`: `line.write(fifo: true)`.
+pub fn names_part(r: &mut Room, k: usize, e: usize, whole: u32) -> bool else Trouble requires k < e && e <= syntax.WORDS {
+    let l = types.parts_of(&mut r.d, whole)?;
+    let mut at = types.next(&r.d, k, e);
+    if types.row(&r.d, at) == grammar.RULE_ARGUMENTS { at += 3; }
+    while at < e
+        decreases e - at
+    {
+        let a = argument(r, at);
+        if a.name != 0 { for n in 0 ..< l.len / 2 { if 2 * n < types.MOST && l.at[2 * n] == a.name { return true; } } }
+        at = types.next(&r.d, at, e);
+    }
+    return false;
+}
+
+/// The parameters of a function that writes parts by their names: a value of a kind of its own stands in front.
+pub fn in_parts(r: &mut Room, whole: u32, params: &types.List) -> types.List else Trouble {
+    let mut all = types.nothing();
+    for n in 0 ..< params.len {
+        // `register.write(value: T)` has the parts in place of the value, `device_part.write(value: Self)` beside it.
+        if n >= types.MOST || n >= 2 && types.is_number_type(&r.d, types.part(&r.d, whole, 0)) { break; }
+        types.add(&mut all, params.at[n])?;
+    }
+    let l = types.parts_of(&mut r.d, whole)?;
+    for n in 0 ..< l.len { if n < types.MOST { types.add(&mut all, l.at[n])?; } }
+    return all;
+}
+
+/// The parameter `t` is a claim about what a lock holds.
+pub fn is_predicate(d: &types.Desk, t: u32) -> bool {
+    if types.form(d, t) != types.PARAMETER { return false; }
+    let b = types.bounds(d, t);
+    let k = types.behind_node(d, b.node, grammar.SIGN_COLON);
+    return k != 0 && types.name(d, k) == words.N_PREDICATE;
+}
+
+/// The side of the session `decl` at `open`, where its declaration says `.second`; `first` where it does not say.
+/// 0 where `i` is not `session.open`.
+fn session_side(r: &Room, decl: usize, i: usize) -> u32 {
+    if i >= program.ITEMS { return 0; }
+    let owner = types.owner(&r.d, i);
+    if owner >= program.ITEMS || types.item_name(&r.d, owner) != words.N_SESSION || types.item_name(&r.d, i) != words.N_OPEN { return 0; }
+    if decl >= program.ITEMS || types.item_row(&r.d, decl) != grammar.RULE_DECLARE_ITEM { return words.N_FIRST; }
+    let k = types.item_node(&r.d, decl);
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    while at < e
+        decreases e - at
+    {
+        if types.row(&r.d, at) == grammar.SIGN_DOT && at + 3 < e && types.name(&r.d, at + 3) == words.N_SECOND { return words.N_SECOND; }
+        at = types.next(&r.d, at, e);
+    }
+    return words.N_FIRST;
+}
+
+/// What a step of a session gives, where the protocol and the state are known; 0 where they are not:
+/// `open` the link in the first state, `send` the link in the next state, `receive` what can arrive there.
+fn session_gives(r: &mut Room, i: usize, b: &types.Bindings, args: &types.List, sd_in: u32) -> u32 else Trouble {
+    if i >= program.ITEMS { return 0; }
+    let owner = types.owner(&r.d, i);
+    if owner >= program.ITEMS { return 0; }
+    let on = types.item_name(&r.d, owner);
+    let mn = types.item_name(&r.d, i);
+    let recv = types.behind(&r.d, types.bound(b, words.TYPE_SELF, i as u32));
+    if recv == 0 { return 0; }
+    if on == words.N_SESSION && mn == words.N_OPEN {
+        let proto = types.protocol_of_session(&r.d, recv);
+        if proto >= program.ITEMS { return 0; }
+        let first = types.first_state(&r.d, proto);
+        if first == 0 { return 0; }
+        let mut sd = words.N_FIRST;
+        if sd_in == words.N_SECOND { sd = sd_in; }
+        return types.link_type(&mut r.d, recv, first, sd)?;
+    }
+    if on != words.N_LINK || types.count(&r.d, recv) < 2 { return 0; }
+    let session = types.part(&r.d, recv, 0);
+    let proto = types.protocol_of_session(&r.d, session);
+    if proto >= program.ITEMS { return 0; }
+    let state = types.state_of(&r.d, types.part(&r.d, recv, 1));
+    if state == 0 { return 0; }
+    let mut sd = words.N_FIRST;
+    if types.count(&r.d, recv) >= 3 {
+        let given_side = types.state_of(&r.d, types.part(&r.d, recv, 2));
+        if given_side != 0 { sd = given_side; }
+    }
+    if mn == words.N_SEND {
+        if args.len == 0 { return 0; }
+        let node = args.at[0] as usize;
+        if node >= syntax.WORDS { return 0; }
+        let a = argument(r, node);
+        if a.value >= syntax.WORDS { return 0; }
+        let msg = types.item(&r.d, types.behind(&r.d, room.noted(r, a.value)));
+        let next = types.send_next(&mut r.d, proto, state, sd, msg)?;
+        if next == 0 { return 0; }
+        return types.link_type(&mut r.d, session, next, sd)?;
+    }
+    if mn == words.N_RECEIVE { return types.received_type(&mut r.d, session, state, sd)?; }
+    if mn == words.N_CLOSE { return types.UNIT; }
+    return 0;
+}
+
+/// A call: `of` is what stands before the arguments at `k`; `b` what is known of its parameters.
+fn call(r: &mut Room, k: usize, e: usize, of: u32, b: &mut types.Bindings, on_value: bool, explicit: &types.List, want: u32, sd: u32,
+    deep: u32) -> u32 else Trouble
+    requires deep <= DEEPEST && k < e && e <= syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let args = arguments(r, k, e)?;
+    let mode = r.mode;
+    let mut f = types.form(&r.d, of);
+    let mut called = of;
+    if types.word(&r.d, of) == words.N_OUTSIDE_CALL { called = types.part(&r.d, of, 0); }
+    called = bound_type(r, called)?;
+    f = types.form(&r.d, called);
+    let mut params = types.nothing();
+    let mut gives = types.UNKNOWN;
+    let mut fails: u32 = 0;
+    let mut from: usize = 0;
+    let mut kept = types.no_bindings();
+    if f == types.FUNCTION || f == types.ITEM {
+        // A declared function, or a value whose type is one of functions.
+        let i = types.first(&r.d, called) as usize;
+        params = types.inputs(&mut r.d, i)?;
+        gives = types.output(&mut r.d, i)?;
+        fails = types.failure(&mut r.d, i)?;
+        if f == types.ITEM {
+            *b = types.given(&r.d, called)?;
+        } else {
+            let mut own = types.own_parameters(&r.d, types.item_node(&r.d, i))?;
+            // `Short.of::[24]`: a function without its own says those of its type.
+            if own.len == 0 { own = types.parameters(&r.d, i)?; }
+            for n in 0 ..< explicit.len {
+                if n < own.len && n < types.MOST && i < program.ITEMS { types.bind(b, own.at[n], i as u32, explicit.at[n])?; }
+            }
+            if on_value && params.len >= 2 && params.at[0] == words.N_SELF {
+                from = 2;
+                let split = types.parted(&r.d, types.bound(b, words.TYPE_SELF, i as u32));
+                if split != 0 && names_part(r, k, e, split)? { params = in_parts(r, split, &params)?; }
+            }
+        }
+    } else if f == types.MAKER {
+        let mut made = types.part(&r.d, called, 0);
+        let c = types.first(&r.d, called);
+        let declared = types.item(&r.d, made);
+        if declared < program.ITEMS && types.count(&r.d, made) == 0 { made = types.open_type(&mut r.d, declared)?; }
+        gives = made;
+        if c != 0 {
+            let i = types.item(&r.d, made);
+            if types.case_of(&r.d, i, c) == 0 {
+                // `.name(x)` for a function of the wanted type.
+                let m = method.method(&mut r.d, made, c)?;
+                if m.item < program.ITEMS {
+                    let g = types.simple(&mut r.d, types.FUNCTION, m.item as u32)?;
+                    let mut more = given_by(r, &m)?;
+                    room.lead(r, k, m.item);
+                    return call(r, k, e, g, &mut more, on_value: false, explicit, want, sd: 0, deep: deep - 1)?;
+                }
+            }
+            params = types.case_values(&mut r.d, made, c)?;
+        } else {
+            params = types.fields(&mut r.d, made)?;
+        }
+        if types.form(&r.d, made) == types.NAMED { gives = word_gives(r, made, want); }
+        // What is wanted says more than the values that wait for a type.
+        if want > types.NEVER && types.item(&r.d, want) == types.item(&r.d, gives) && types.form(&r.d, want) == types.ITEM {
+            types.meet(&r.d, gives, want, b, types.DEEPEST)?;
+        }
+    } else if f == types.DERIVED {
+        let i = types.second(&r.d, called) as usize;
+        params = method.derived_inputs(&mut r.d, types.first(&r.d, called), i)?;
+        let own = types.parameters(&r.d, i)?;
+        for n in 0 ..< explicit.len { if n < own.len && n < types.MOST { types.bind(b, own.at[n], i as u32, explicit.at[n])?; } }
+    } else if f == types.LITERAL {
+        gives = room.failing(r, types.first(&r.d, called) as usize);
+    }
+    // Values say the parameters; then what is wanted does; then numbers without a type and functions follow.
+    for pass in 0 as u32 ..< 2 {
+        let mut any_named = false;
+        for n in 0 ..< args.len {
+            if n >= types.MOST { break; }
+            let node = args.at[n] as usize;
+            if node >= syntax.WORDS { break; }
+            let a = argument(r, node);
+            if a.name != 0 { any_named = true; }
+            if pass == 1 && !is_open(room.noted(r, a.value)) && !types.has_open(&r.d, room.noted(r, a.value), types.DEEPEST)
+                && types.form(&r.d, room.noted(r, a.value)) != types.CASE { continue; }
+            let mut p = wanted(r, &params, from, n, a, any_named)?;
+            let is_literal = types.row(&r.d, a.value) == grammar.RULE_FUNCTION_LITERAL;
+            if pass == 0 && is_literal { continue; }
+            // A parameter `F: Turn[A, B]` is the type of functions that stands there.
+            let whole_param = p;
+            if is_literal && is_predicate(&r.d, p) {
+                let whose = types.second(&r.d, p);
+                p = types.make(&mut r.d, types.PARAMETER, words.TYPE_T, whose, &types.nothing())?;
+            } else if is_literal { p = bound_type(r, p)?; }
+            let whole_type = put_in(r, p, b, types.DEEPEST)?;
+            let asked = types.closed(&mut r.d, whole_type, types.DEEPEST)?;
+            let t = expr(r, a.value, asked, deep - 1)?;
+            if is_literal && types.form(&r.d, t) == types.LITERAL && types.form(&r.d, p) == types.PARAMETER {
+                types.meet(&r.d, p, t, b, types.DEEPEST)?;
+            } else if is_literal {
+                let result = room.failing(r, a.value);
+                let kind = types.item(&r.d, p);
+                if kind < program.ITEMS && result != 0 {
+                    let o = types.output(&mut r.d, kind)?;
+                    kept = types.given(&r.d, p)?;
+                    let q = put_in(r, o, &kept, types.DEEPEST)?;
+                    types.meet(&r.d, q, result, b, types.DEEPEST)?;
+                    let full = put_in(r, p, b, types.DEEPEST)?;
+                    let all_of = types.closed(&mut r.d, full, types.DEEPEST)?;
+                    room.note(r, a.value, all_of);
+                    types.meet(&r.d, whole_param, all_of, b, types.DEEPEST)?;
+                }
+            } else if !is_open(t) && (pass == 1 || !types.has_open(&r.d, t, types.DEEPEST) && types.form(&r.d, t) != types.CASE) {
+                types.meet(&r.d, p, t, b, types.DEEPEST)?;
+            }
+            if node != a.value { room.note(r, node, t); }
+            others(r, node, a.value, asked, deep - 1)?;
+        }
+        if pass == 0 && want > types.NEVER { types.meet(&r.d, gives, want, b, types.DEEPEST)?; }
+    }
+    if f == types.FUNCTION {
+        let i = types.first(&r.d, called) as usize;
+        types.by_default(&mut r.d, i, b)?;
+        by_lanes(r, i, b)?;
+        room.give(r, k, i, b)?;
+    }
+    if f == types.DERIVED {
+        let i = types.second(&r.d, called) as usize;
+        types.by_default(&mut r.d, i, b)?;
+        room.give(r, k, i, b)?;
+        let op = types.first(&r.d, called);
+        gives = derived_gives(r, op, i, &args, &params)?;
+        fails = derived_fails(r, op, i)?;
+    }
+    if f == types.MAKER { let i = types.item(&r.d, gives); types.by_default(&mut r.d, i, b)?; }
+    if types.word(&r.d, gives) == words.N_PASSES {
+        // The passes read or write as what they come from.
+        r.walks = types.WRITE;
+        if params.len >= 2 && types.form(&r.d, params.at[1]) == types.BORROW { r.walks = types.first(&r.d, params.at[1]); }
+    }
+    if fails == 0 && types.word(&r.d, gives) == words.N_RESULT_OF {
+        let whose = types.filled(&mut r.d, gives, b, types.DEEPEST)?;
+        let g = types.part(&r.d, whose, 0);
+        if types.form(&r.d, g) == types.FUNCTION { fails = types.failure(&mut r.d, types.first(&r.d, g) as usize)?; }
+    }
+    if fails != 0 {
+        let error = put_in(r, fails, b, types.DEEPEST)?;
+        let all_error = types.closed(&mut r.d, error, types.DEEPEST)?;
+        room.fail_with(r, k, all_error);
+    }
+    let mut all = put_in(r, gives, b, types.DEEPEST)?;
+    if f == types.FUNCTION {
+        let stepped = session_gives(r, types.first(&r.d, called) as usize, b, &args, sd)?;
+        if stepped != 0 { all = stepped; }
+    }
+    let told = types.moded(&mut r.d, all, mode, types.DEEPEST)?;
+    return types.closed(&mut r.d, told, types.DEEPEST)?;
+}
+
+/// `float.round_to::[f16](v)` works lane by lane: a number that the result is made of stands for as many of them as go in.
+fn by_lanes(r: &mut Room, i: usize, b: &mut types.Bindings) else Trouble {
+    if !types.of_language(&r.d, i) { return; }
+    let gives = types.output(&mut r.d, i)?;
+    if types.form(&r.d, gives) != types.PARAMETER { return; }
+    let one = types.bound(b, types.first(&r.d, gives), i as u32);
+    if types.form(&r.d, one) != types.NUMBER { return; }
+    let l = types.inputs(&mut r.d, i)?;
+    if l.len < 2 || types.form(&r.d, l.at[1]) != types.PARAMETER || l.at[1] == gives { return; }
+    let lanes = types.bound(b, types.first(&r.d, l.at[1]), i as u32);
+    if !types.has_lanes(&r.d, lanes) { return; }
+    let all = types.with_first(&mut r.d, lanes, one)?;
+    for n in 0 ..< b.len { if n < types.MOST && b.name[n] == types.first(&r.d, gives) && b.whose[n] == i as u32 { b.to[n] = all; } }
+}
+
+/// A type of the module `m` of the language with these arguments.
+fn language_type(r: &mut Room, module: u32, name: u32, l: &types.List) -> u32 else Trouble {
+    let f = program.as_file(program.find(&r.d.p.modules, words.N_GABBRO, module));
+    let i = program.as_item(program.shown_by(r.d.p, f, name));
+    if i >= program.ITEMS { return types.UNKNOWN; }
+    return types.make(&mut r.d, types.ITEM, i as u32, 0, l)?;
+}
+
+/// What `f.start(x)` gives.
+fn derived_gives(r: &mut Room, op: u32, i: usize, args: &types.List, params: &types.List) -> u32 else Trouble {
+    if method.draws(op) { return types.UNIT; }
+    let mut l = types.nothing();
+    if op == words.N_PREPARE {
+        let run = language_type(r, words.N_CORE, words.N_EXECUTION, &l)?;
+        types.add(&mut l, run)?;
+        return types.make(&mut r.d, types.NAMED, words.N_OWN, 0, &l)?;
+    }
+    let f = types.simple(&mut r.d, types.FUNCTION, i as u32)?;
+    types.add(&mut l, f)?;
+    if op == words.N_START || op == words.N_SPAWN { return language_type(r, words.N_CORE, words.N_STARTED, &l)?; }
+    // What the work holds and gives back: by the names of the parameters behind a borrow.
+    let mut held = types.nothing();
+    let mut any_named = false;
+    for n in 0 ..< args.len {
+        if n >= types.MOST { break; }
+        let node = args.at[n] as usize;
+        if node >= syntax.WORDS { break; }
+        let a = argument(r, node);
+        if a.name != 0 { any_named = true; }
+        let at = wanted_at(r, params, from: 0, n, a, any_named);
+        if at == 0 || at >= params.len || at >= types.MOST || types.form(&r.d, params.at[at]) != types.BORROW { continue; }
+        let mut u = room.noted(r, a.value);
+        if types.form(&r.d, u) == types.BORROW { continue; }
+        if types.word(&r.d, u) == words.N_MOVING { u = types.part(&r.d, u, 0); }
+        types.add(&mut held, params.at[at - 1])?;
+        types.add(&mut held, u)?;
+    }
+    let mut all = types.UNIT;
+    if held.len != 0 { all = types.make(&mut r.d, types.TUPLE, 0, 0, &held)?; }
+    if op == words.N_RUN { return all; }
+    types.add(&mut l, all)?;
+    return language_type(r, words.N_ACCELERATOR, words.N_TICKET, &l)?;
+}
+
+fn derived_fails(r: &mut Room, op: u32, i: usize) -> u32 else Trouble {
+    if method.draws(op) { return 0; }
+    if op == words.N_RUN { return types.core_type(&mut r.d, words.TYPE_FAILED)?; }
+    let mut l = types.nothing();
+    let f = types.simple(&mut r.d, types.FUNCTION, i as u32)?;
+    types.add(&mut l, f)?;
+    return language_type(r, words.N_CORE, words.TYPE_NOTSTARTED, &l)?;
+}
+
+/// `x else y` as an argument: `y`.
+fn others(r: &mut Room, node: usize, value: usize, want: u32, deep: u32) else Trouble
+    requires deep <= DEEPEST && node < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    if types.row(&r.d, node) != grammar.RULE_ARGUMENT { return; }
+    let other = types.behind_node(&r.d, node, grammar.WORD_ELSE);
+    if other != 0 { let _ = expr(r, other, want, deep - 1)?; }
+}
+
+/// The type of the parameter that argument `n` is for: by its name, or by its place behind the first `from`.
+fn wanted(r: &Room, params: &types.List, from: usize, n: usize, a: Argument, any_named: bool) -> u32 else Trouble {
+    let at = wanted_at(r, params, from, n, a, any_named);
+    if at == 0 || at >= types.MOST { return types.UNKNOWN; }
+    return params.at[at];
+}
+
+/// Where that type stands in `params`, or 0.
+fn wanted_at(r: &Room, params: &types.List, from: usize, n: usize, a: Argument, any_named: bool) -> usize {
+    let mut name_of = a.name;
+    if name_of == 0 && any_named && types.row(&r.d, a.value) == grammar.A_IDENT { name_of = types.name(&r.d, a.value); }
+    let mut at = from;
+    while name_of != 0 && at < params.len && at < types.MOST
+        decreases params.len - at
+    {
+        if at + 1 >= types.MOST || at + 1 >= params.len { break; }
+        if params.at[at] == name_of && (a.name != 0 || params.at[at] != 0) { return at + 1; }
+        at += 2;
+    }
+    if n >= types.MOST { return 0; }
+    let place = from +% 2 * n +% 1;
+    if place >= params.len || place >= types.MOST { return 0; }
+    return place;
+}
+
+/// What a word of the language that is called gives.
+fn word_gives(r: &Room, made: u32, want: u32) -> u32 {
+    if want > types.NEVER { return want; }
+    if types.count(&r.d, made) == 0 { return types.UNKNOWN; }
+    return made;
+}
+
+/// `if c { a } else { b }` as a value.
+fn value_if(r: &mut Room, k: usize, want: u32, deep: u32) -> u32 else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let n = r.names;
+    condition(r, k + 6, deep - 1)?;
+    let mut t: u32 = 0;
+    let e = types.end(&r.d, k);
+    let mut at = types.next_in(&r.d, k + 6, e);
+    for pass in 0 as u32 ..< 2 {
+        at = types.next_in(&r.d, k + 6, e);
+        while at < e
+            decreases e - at
+        {
+            let row = types.row(&r.d, at);
+            if row == grammar.WORD_ELSE { room.leave(r, n); }
+            if row != grammar.WORD_ELSE && row != grammar.SIGN_OPEN && row != grammar.SIGN_CLOSE {
+                if pass == 0 || is_open(room.noted(r, at)) {
+                    let mut asked = want;
+                    if !is_open(t) && t != types.NEVER { asked = t; }
+                    let u = expr(r, at, asked, deep - 1)?;
+                    if is_open(t) || t == types.NEVER { if u != types.NEVER || t == 0 { t = u; } }
+                }
+            }
+            at = types.next(&r.d, at, e);
+        }
+        if is_open(t) { break; }
+        // The names that the condition brings are gone with the first way.
+        if !is_open(t) && pass == 0 && !has_open(r, k) { break; }
+    }
+    room.leave(r, n);
+    return t;
+}
+
+fn has_open(r: &Room, k: usize) -> bool requires k < syntax.WORDS {
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    while at < e
+        decreases e - at
+    {
+        if types.row(&r.d, at) != grammar.RULE_CONDITION && room.noted(r, at) == types.WHOLE { return true; }
+        at = types.next(&r.d, at, e);
+    }
+    return false;
+}
+
+fn condition(r: &mut Room, k: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let b = r.bool;
+    if types.row(&r.d, k) != grammar.RULE_CONDITION { let _ = expr(r, k, b, deep - 1)?; return; }
+    if types.row(&r.d, k + 3) != grammar.WORD_LET { let _ = expr(r, k + 3, b, deep - 1)?; return; }
+    // `let .some(x) = e && c`
+    let e = types.end(&r.d, k);
+    let v = types.behind_node(&r.d, k, grammar.SIGN_IS);
+    let t = expr(r, v, 0, deep - 1)?;
+    pattern(r, k + 6, t, deep - 1)?;
+    let mut at = types.next_in(&r.d, v, e);
+    while at < e
+        decreases e - at
+    {
+        if types.row(&r.d, at) != grammar.SIGN_AND_AND { let _ = expr(r, at, b, deep - 1)?; }
+        at = types.next(&r.d, at, e);
+    }
+}
+
+/// `match e { … }` as a value and as a statement.
+fn choice(r: &mut Room, k: usize, want: u32, deep: u32) -> u32 else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let e = types.end(&r.d, k);
+    let mut subjects = types.nothing();
+    let mut at = k + 6;
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row == grammar.SIGN_OPEN { break; }
+        if row != grammar.SIGN_COMMA {
+            let t = expr(r, at, 0, deep - 1)?;
+            types.add(&mut subjects, t)?;
+        }
+        at = types.next(&r.d, at, e);
+    }
+    let from = at;
+    let n = r.names;
+    let mut t: u32 = 0;
+    for pass in 0 as u32 ..< 2 {
+        at = from;
+        while at < e
+            decreases e - at
+        {
+            let row = types.row(&r.d, at);
+            if row == grammar.RULE_ROW {
+                row_names(r, at, &subjects, deep - 1)?;
+            } else if row >= grammar.TERMS as u32 || row == grammar.A_IDENT || row == grammar.A_INT {
+                let mut asked = want;
+                if !is_open(t) && t != types.NEVER { asked = t; }
+                let u = act(r, at, asked, deep - 1)?;
+                if is_open(t) || t == types.NEVER { if u != types.NEVER || t == 0 { t = u; } }
+                room.leave(r, n);
+            }
+            at = types.next(&r.d, at, e);
+        }
+        if is_open(t) || want > types.NEVER || t == types.NEVER { break; }
+    }
+    return t;
+}
+
+/// What stands behind `=>`.
+fn act(r: &mut Room, k: usize, want: u32, deep: u32) -> u32 else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let row = types.row(&r.d, k);
+    if row == grammar.RULE_TAIL { return tail(r, k, want, deep - 1)?; }
+    if row == grammar.RULE_ACT { statement(r, k, deep - 1)?; return types.UNIT; }
+    return expr(r, k, want, deep - 1)?;
+}
+
+fn row_names(r: &mut Room, k: usize, subjects: &types.List, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    let mut n: usize = 0;
+    while at < e
+        decreases e - at
+    {
+        if types.row(&r.d, at) != grammar.SIGN_COMMA {
+            if n < subjects.len && n < types.MOST { pattern(r, at, subjects.at[n], deep - 1)?; }
+            n = n +% 1;
+        }
+        at = types.next(&r.d, at, e);
+    }
+}
+
+/// The pattern at `k` without a node around it that says nothing.
+pub fn bare(r: &Room, k: usize) -> usize {
+    if k < syntax.WORDS && types.row(&r.d, k) == grammar.RULE_PATTERN && types.next_in(&r.d, k + 3, types.end(&r.d, k)) >= types.end(&r.d, k) { return k + 3; }
+    return k;
+}
+
+/// The names that the pattern at `k` brings for a value of type `t`.
+fn pattern(r: &mut Room, at_node: usize, t: u32, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    let k = bare(r, at_node);
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let row = types.row(&r.d, k);
+    room.note(r, k, t);
+    if row != grammar.RULE_ONE_CASE { return; }
+    let c = types.name(&r.d, k + 6);
+    let q = types.behind(&r.d, t);
+    let l = types.case_values(&mut r.d, hull_of_union(r, q), c)?;
+    let e = types.end(&r.d, k);
+    let mut at = k + 9;
+    let mut n: usize = 0;
+    while at < e
+        decreases e - at
+    {
+        if types.row(&r.d, at) == grammar.RULE_PART {
+            let mut value = at + 3;
+            let mut of: u32 = 0;
+            let mut by: u32 = types.name(&r.d, value);
+            if types.row(&r.d, at + 6) == grammar.SIGN_COLON { value = at + 9; }
+            else if types.row(&r.d, value) == grammar.WORD_MUT { by = types.name(&r.d, at + 6); }
+            else if types.row(&r.d, value) == grammar.RULE_BINDING {
+                // `(binding next)`: the name behind the binding is the field it binds.
+                if types.row(&r.d, value + 3) == grammar.WORD_MUT { by = types.name(&r.d, value + 6); } else { by = types.name(&r.d, value + 3); }
+            }
+            for i in 0 ..< l.len / 2 { if 2 * i + 1 < types.MOST && l.at[2 * i] == by && by != 0 { of = l.at[2 * i + 1]; } }
+            if of == 0 && n < 1000 && 2 * n + 1 < l.len && 2 * n + 1 < types.MOST { of = l.at[2 * n + 1]; }
+            if of == 0 { of = types.UNKNOWN; }
+            if types.form(&r.d, t) == types.BORROW && types.form(&r.d, of) != types.BORROW {
+                of = types.make_with(&mut r.d, types.BORROW, types.first(&r.d, t), of)?;
+            }
+            part(r, value, of, deep - 1)?;
+            n = n +% 1;
+        }
+        at = types.next(&r.d, at, e);
+    }
+}
+
+fn hull_of_union(r: &Room, t: u32) -> u32 { return hull(r, t); }
+
+/// One value of a case: a name, a pattern of its own, or its parts.
+fn part(r: &mut Room, k: usize, t: u32, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let row = types.row(&r.d, k);
+    room.note(r, k, t);
+    if row == grammar.WORD_MUT {
+        let n = types.name(&r.d, k + 3);
+        room.bring(r, n, t, k + 3)?;
+        return;
+    }
+    if row == grammar.A_IDENT {
+        let n = types.name(&r.d, k);
+        let i = program.as_item(program.meaning(r.d.p, r.file, n));
+        if types.item_row(&r.d, i) == grammar.RULE_CONST_ITEM { room.lead(r, k, i); return; }
+        room.bring(r, n, t, k)?;
+        return;
+    }
+    if row == grammar.RULE_ONE_CASE { pattern(r, k, t, deep - 1)?; return; }
+    if row == grammar.RULE_NAMED || row == grammar.RULE_BINDING { binding(r, k, t, deep - 1)?; }
+}
+
+/// `x`, `mut x`, `_`, `(a, b: c)` for a value of type `t`.
+fn binding(r: &mut Room, k: usize, t: u32, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let row = types.row(&r.d, k);
+    room.note(r, k, t);
+    if row == grammar.A_IDENT {
+        let n = types.name(&r.d, k);
+        let mut of = t;
+        if types.has_open(&r.d, t, types.DEEPEST) && room.later(r, k) != 0 { of = room.later(r, k); room.note(r, k, of); }
+        room.bring(r, n, of, k)?;
+        return;
+    }
+    if row == grammar.RULE_NAMED {
+        binding(r, types.last(&r.d, k), t, deep - 1)?;
+        return;
+    }
+    if row != grammar.RULE_BINDING { return; }
+    let first = types.row(&r.d, k + 3);
+    if first == grammar.WORD_MUT { binding(r, k + 6, t, deep - 1)?; return; }
+    if first == grammar.A_IDENT { binding(r, k + 3, t, deep - 1)?; return; }
+    if first != grammar.SIGN_LEFT { return; }
+    let e = types.end(&r.d, k);
+    let mut at = k + 6;
+    let mut n: u32 = 0;
+    while at < e
+        decreases e - at
+    {
+        let one = types.row(&r.d, at);
+        if one == grammar.RULE_BINDING || one == grammar.RULE_NAMED || one == grammar.A_IDENT || one == grammar.SIGN_ANY {
+            let mut leaf = at;
+            if one == grammar.RULE_BINDING || one == grammar.RULE_NAMED { leaf = at + 3; }
+            if types.row(&r.d, leaf) == grammar.WORD_MUT || types.row(&r.d, leaf) == grammar.RULE_BINDING { leaf += 3; }
+            let mut of: u32 = 0;
+            let by = types.name(&r.d, leaf);
+            if by != 0 { of = field(r, t, by)?; }
+            if of == 0 && types.form(&r.d, t) == types.TUPLE { of = types.part(&r.d, t, 2 *% n +% 1); }
+            if of == 0 { of = types.UNKNOWN; }
+            binding(r, at, of, deep - 1)?;
+            n = n +% 1;
+        }
+        at = types.next(&r.d, at, e);
+    }
+}
+
+/// `|a, b| e` where a type of functions is wanted. What its body gives is kept beside it.
+fn literal(r: &mut Room, k: usize, want: u32, deep: u32) -> u32 else Trouble
+    requires deep <= DEEPEST && k < syntax.WORDS
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    let n = r.names;
+    let gives = r.gives;
+    let seen = r.seen;
+    let kind = types.item(&r.d, want);
+    let mut asked: u32 = 0;
+    let mut inputs = types.nothing();
+    let mut b = types.no_bindings();
+    if kind < program.ITEMS {
+        b = types.given(&r.d, want)?;
+        inputs = types.inputs(&mut r.d, kind)?;
+        let o = types.output(&mut r.d, kind)?;
+        asked = put_in(r, o, &b, types.DEEPEST)?;
+    }
+    // A claim about a value of the type.
+    let claims = want > types.NEVER && types.item_row(&r.d, kind) != grammar.RULE_TYPE_ITEM;
+    if claims {
+        asked = r.bool;
+        inputs = types.nothing();
+        types.add(&mut inputs, 0)?;
+        types.add(&mut inputs, want)?;
+    }
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    let mut place: usize = 1;
+    // The names stand between the first `|` and the next one.
+    while at < e && types.row(&r.d, at) != grammar.SIGN_BAR_BAR
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row == grammar.SIGN_BAR && at > k + 3 { break; }
+        if row == grammar.A_IDENT {
+            let v = types.name(&r.d, at);
+            let mut t = types.UNKNOWN;
+            if place < inputs.len && place < types.MOST {
+                let p = inputs.at[place];
+                t = put_in(r, p, &b, types.DEEPEST)?;
+            }
+            room.bring(r, v, t, at)?;
+            room.note(r, at, t);
+            place = place +% 2;
+        }
+        at = types.next(&r.d, at, e);
+    }
+    let body = types.last(&r.d, k);
+    r.gives = asked;
+    r.seen = 0;
+    let mut t: u32 = 0;
+    if types.row(&r.d, body) == grammar.RULE_BLOCK {
+        block(r, body, deep - 1)?;
+        t = r.seen;
+        if t == 0 { t = types.UNIT; }
+    } else {
+        t = expr(r, body, asked, deep - 1)?;
+    }
+    r.gives = gives;
+    r.seen = seen;
+    room.leave(r, n);
+    room.fail_with(r, k, t);
+    if want > types.NEVER { return want; }
+    // What it gives, and the types of the variables around it that it reads.
+    let mut holds = types.nothing();
+    types.add(&mut holds, t)?;
+    let mut had = types.literal_names(&r.d, k)?;
+    for from in k + 3 ..< e {
+        if from % 3 != k % 3 || !types.stands_free(&r.d, from) { continue; }
+        let x = types.name(&r.d, from);
+        let own = room.local(r, x);
+        if own != 0 && !types.is_among(&had, x) { types.add(&mut had, x)?; types.add(&mut holds, own)?; }
+    }
+    return types.make(&mut r.d, types.LITERAL, k as u32, 0, &holds)?;
+}
+
+pub fn block(r: &mut Room, k: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let n = r.names;
+    let e = types.end(&r.d, k);
+    let mut at = k + 3;
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row != grammar.SIGN_OPEN && row != grammar.SIGN_CLOSE { statement(r, at, deep - 1)?; }
+        at = types.next(&r.d, at, e);
+    }
+    room.leave(r, n);
+}
+
+fn statement(r: &mut Room, k: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let row = types.row(&r.d, k);
+    if row == grammar.RULE_LET_STMT { let_stmt(r, k, deep - 1)?; return; }
+    if row == grammar.RULE_IF_STMT { if_stmt(r, k, deep - 1)?; return; }
+    if row == grammar.RULE_BLOCK { block(r, k, deep - 1)?; return; }
+    if row == grammar.RULE_LEAVE { leave(r, k, deep - 1)?; return; }
+    if row == grammar.RULE_LOOP_STMT { loop_stmt(r, k, deep - 1)?; return; }
+    if row == grammar.RULE_MATCH_STMT { let _ = choice(r, k, 0, deep - 1)?; return; }
+    if row == grammar.RULE_WITH_STMT { with_stmt(r, k, deep - 1)?; return; }
+    if row == grammar.RULE_WHEN_STMT { when_stmt(r, k, deep - 1)?; return; }
+    if row != grammar.RULE_STATEMENT && row != grammar.RULE_ACT { let _ = expr(r, k, 0, deep - 1)?; return; }
+    let first = types.row(&r.d, k + 3);
+    let e = types.end(&r.d, k);
+    if first == grammar.WORD_ASSERT { return; }
+    if first == grammar.RULE_ATTRIBUTE { when_stmt(r, k, deep - 1)?; return; }
+    if first == grammar.WORD_DEFER || first == grammar.WORD_CHECK || first == grammar.WORD_BOUNDED {
+        let mut at = k + 6;
+        let b = r.bool;
+        while at < e
+            decreases e - at
+        {
+            let one = types.row(&r.d, at);
+            if one == grammar.RULE_BLOCK || one == grammar.RULE_LEAVE { statement(r, at, deep - 1)?; }
+            else if one >= grammar.TERMS as u32 || one == grammar.A_IDENT {
+                let mut asked: u32 = 0;
+                if first == grammar.WORD_CHECK { asked = b; }
+                let _ = expr(r, at, asked, deep - 1)?;
+            }
+            at = types.next(&r.d, at, e);
+        }
+        return;
+    }
+    // `place = value;` or `value;`
+    let t = expr(r, k + 3, 0, deep - 1)?;
+    let mut at = types.next_in(&r.d, k + 3, e);
+    while at < e
+        decreases e - at
+    {
+        let one = types.row(&r.d, at);
+        if one == grammar.RULE_TAIL {
+            let sign = types.row(&r.d, types.child_before(&r.d, k, at));
+            let mut asked = t;
+            if sign == grammar.SIGN_LESS_LESS_IS || sign == grammar.SIGN_MORE_MORE_IS || sign == grammar.SIGN_LESS_LESS_PERCENT_IS {
+                asked = types.number(&mut r.d, words.N_U32)?;
+            }
+            let _ = tail(r, at, asked, deep - 1)?;
+        }
+        if one == grammar.RULE_END { end(r, at, k + 3, 0, deep - 1)?; }
+        at = types.next(&r.d, at, e);
+    }
+}
+
+/// A value with what happens if it fails.
+fn tail(r: &mut Room, k: usize, want: u32, deep: u32) -> u32 else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let t = expr(r, k + 3, want, deep - 1)?;
+    let after = types.child(&r.d, k, grammar.RULE_END);
+    if after == 0 { room.note(r, k, t); return t; }
+    // `x else …` for an `optional` gives what it holds.
+    let mut u = t;
+    if types.row(&r.d, after + 3) == grammar.WORD_ELSE && room.failing(r, k + 3) == 0 && types.is_core(&r.d, t, words.N_OPTIONAL) {
+        u = types.part(&r.d, t, 0);
+    }
+    end(r, after, k + 3, u, deep - 1)?;
+    room.note(r, k, u);
+    return u;
+}
+
+/// What stands behind the value at `value`: `;` or `else …`.
+fn end(r: &mut Room, k: usize, value: usize, want: u32, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    if types.row(&r.d, k + 3) != grammar.WORD_ELSE { return; }
+    let n = r.names;
+    let e = types.end(&r.d, k);
+    let mut at = k + 6;
+    let next = types.row(&r.d, k + 9);
+    if types.row(&r.d, at) == grammar.A_IDENT && (next == grammar.SIGN_IS_MORE || next == grammar.RULE_BLOCK) {
+        let v = types.name(&r.d, at);
+        let mut error = room.failing(r, value);
+        if error == 0 { error = types.UNKNOWN; }
+        room.bring(r, v, error, at)?;
+        at = k + 9;
+    }
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row >= grammar.TERMS as u32 || row == grammar.A_IDENT || row == grammar.A_INT || row == grammar.A_STRING || row == grammar.WORD_FALSE
+            || row == grammar.WORD_TRUE || row == grammar.A_FLOAT || row == grammar.A_CHAR
+        {
+            if row == grammar.RULE_BLOCK || row == grammar.RULE_LEAVE { statement(r, at, deep - 1)?; }
+            else { let _ = expr(r, at, want, deep - 1)?; }
+        }
+        at = types.next(&r.d, at, e);
+    }
+    room.leave(r, n);
+}
+
+fn let_stmt(r: &mut Room, k: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let e = types.end(&r.d, k);
+    let what = k + 6;
+    let v = types.behind_node(&r.d, k, grammar.SIGN_IS);
+    if types.row(&r.d, what) == grammar.RULE_ONE_CASE {
+        let t = expr(r, v, 0, deep - 1)?;
+        // Names of the case are not there in what happens otherwise.
+        let other = types.behind_node(&r.d, k, grammar.WORD_ELSE);
+        if other != 0 { statement(r, other, deep - 1)?; }
+        pattern(r, what, t, deep - 1)?;
+        return;
+    }
+    let said = types.behind_node(&r.d, k, grammar.SIGN_COLON);
+    let mut t: u32 = 0;
+    if said != 0 { t = types.of(&mut r.d, said, r.file, types.DEEPEST)?; }
+    if v != 0 && v < e {
+        let u = tail(r, v, t, deep - 1)?;
+        if t == 0 { t = u; }
+    }
+    binding(r, what, t, deep - 1)?;
+}
+
+fn if_stmt(r: &mut Room, k: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let n = r.names;
+    condition(r, k + 6, deep - 1)?;
+    let e = types.end(&r.d, k);
+    let mut at = types.next_in(&r.d, k + 6, e);
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row == grammar.WORD_ELSE { room.leave(r, n); } else { statement(r, at, deep - 1)?; }
+        at = types.next(&r.d, at, e);
+    }
+    room.leave(r, n);
+}
+
+fn when_stmt(r: &mut Room, k: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let e = types.end(&r.d, k);
+    let mut at = types.next_in(&r.d, k + 6, e);
+    while at < e
+        decreases e - at
+    {
+        if types.row(&r.d, at) == grammar.RULE_BLOCK || types.row(&r.d, at) == grammar.RULE_WHEN_STMT { statement(r, at, deep - 1)?; }
+        at = types.next(&r.d, at, e);
+    }
+}
+
+fn with_stmt(r: &mut Room, k: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let n = r.names;
+    let e = types.end(&r.d, k);
+    let mut at = k + 6;
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row == grammar.RULE_GUARD {
+            let mut value = at + 3;
+            let mut v: u32 = 0;
+            if types.row(&r.d, at + 6) == grammar.SIGN_IS { v = types.name(&r.d, value); value = at + 9; }
+            let t = expr(r, value, 0, deep - 1)?;
+            let error = room.failing(r, value);
+            room.fail_with(r, k, error);
+            if v != 0 { room.bring(r, v, t, at + 3)?; }
+        } else if row == grammar.RULE_BLOCK {
+            block(r, at, deep - 1)?;
+        } else if row == grammar.WORD_ELSE {
+            room.leave(r, n);
+            if types.row(&r.d, at + 3) == grammar.A_IDENT {
+                let v = types.name(&r.d, at + 3);
+                let error = room.failing(r, k);
+                room.bring(r, v, error, at + 3)?;
+            }
+        } else if row == grammar.RULE_LEAVE {
+            leave(r, at, deep - 1)?;
+        }
+        at = types.next(&r.d, at, e);
+    }
+    room.leave(r, n);
+}
+
+fn loop_stmt(r: &mut Room, k: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let n = r.names;
+    let e = types.end(&r.d, k);
+    let from = types.child(&r.d, k, grammar.WORD_FOR);
+    let in_word = types.child(&r.d, k, grammar.WORD_IN);
+    let mut at = k + 3;
+    if from != 0 && in_word != 0 && in_word >= 3 && in_word < e {
+        let source = types.next(&r.d, in_word, e);
+        let t = element(r, source, deep - 1)?;
+        if in_word >= 9 && types.row(&r.d, in_word - 6) == grammar.SIGN_COMMA {
+            let v = types.name(&r.d, in_word - 9);
+            let u = r.usize;
+            room.bring(r, v, u, in_word - 9)?;
+            room.note(r, in_word - 9, u);
+        }
+        let v = types.name(&r.d, in_word - 3);
+        room.bring(r, v, t, in_word - 3)?;
+        room.note(r, in_word - 3, t);
+        at = types.next_in(&r.d, source, e);
+    }
+    let b = r.bool;
+    let mut before: u32 = 0;
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(&r.d, at);
+        if row == grammar.RULE_BLOCK { block(r, at, deep - 1)?; }
+        else if row == grammar.RULE_LEAVE { room.leave(r, n); leave(r, at, deep - 1)?; }
+        else if before == grammar.WORD_WHILE { let _ = expr(r, at, b, deep - 1)?; }
+        else if before == grammar.WORD_ON { let _ = expr(r, at, 0, deep - 1)?; }
+        else if row == grammar.RULE_BOUNDED && at < syntax.WORDS - 6 { let u = r.usize; let _ = expr(r, at + 6, u, deep - 1)?; }
+        before = row;
+        at = types.next(&r.d, at, e);
+    }
+    room.leave(r, n);
+}
+
+fn leave(r: &mut Room, k: usize, deep: u32) else Trouble requires deep <= DEEPEST decreases deep {
+    if deep == 0 || k >= syntax.WORDS { fail .full; }
+    let first = types.row(&r.d, k + 3);
+    if first == grammar.WORD_FAIL {
+        let error = room.failing(r, r.base);
+        let _ = expr(r, k + 6, error, deep - 1)?;
+        return;
+    }
+    let s = k + 3;
+    if first != grammar.RULE_RETURN_STMT { return; }
+    let gives = r.gives;
+    let e = types.end(&r.d, s);
+    let v = s + 6;
+    let row = types.row(&r.d, v);
+    if row == grammar.RULE_TAIL {
+        let t = tail(r, v, gives, deep - 1)?;
+        if r.seen == 0 || is_open(r.seen) { r.seen = t; }
+        return;
+    }
+    if row != grammar.A_IDENT { return; }
+    // `return a: x, b;`
+    let mut parts = types.nothing();
+    let mut at = v;
+    while at < e
+        decreases e - at
+    {
+        let one = types.row(&r.d, at);
+        if one == grammar.RULE_GIVEN || one == grammar.A_IDENT {
+            let mut leaf = at;
+            let mut value = at;
+            if one == grammar.RULE_GIVEN {
+                leaf = at + 3;
+                value = at + 3;
+                if types.row(&r.d, at + 6) == grammar.SIGN_COLON { value = at + 9; }
+            } else if types.row(&r.d, at + 3) == grammar.SIGN_COLON {
+                value = at + 6;
+            }
+            let v_name = types.name(&r.d, leaf);
+            let mut asked: u32 = 0;
+            if types.form(&r.d, gives) == types.TUPLE { asked = field(r, gives, v_name)?; }
+            let t = expr(r, value, asked, deep - 1)?;
+            types.add(&mut parts, v_name)?;
+            types.add(&mut parts, t)?;
+            if value > at && value < e { at = value; }
+        }
+        at = types.next(&r.d, at, e);
+    }
+    if r.seen == 0 { r.seen = types.make(&mut r.d, types.TUPLE, 0, 0, &parts)?; }
+}

@@ -1,0 +1,23 @@
+// `gabbro/space`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// The space of the kernel itself; a loan to a place in it maps for the kernel, on every processor.
+pub fn kernel() -> &space from space;
+@fresh pub fn create() -> own[space] else OutOfMemory uses allocate costs 2400;  // Empty, for a user program or a guest
+@fresh pub fn create_guest() -> own[space] else Unsupported
+    uses allocate
+    costs 2400
+    needs .guests;
+pub fn space.activate(self: &space, q: &mut cpu.quiet);
+pub fn space.state(self: &space, a: u64) -> translation.State;
+/// Every processor forgets what it kept of the translation. `machine.refresh` does the same for a guest.
+pub fn space.refresh(self: &space)
+    uses wait confirmation
+    costs 1600 + 400 * cpu.count();
+@fresh pub fn space.another(self: &space) -> own[space];
+/// The first table, under a sleeping lock. While this guard lives its context lends nothing to the space
+/// [`borrow-conflict`].
+@guard pub fn space.tables(self: &space) -> &mut translation.table from self uses wait;
+/// Ends an owner; the last one only when no loan, entry, `stale` or device needs the space, and no processor has it
+/// activated or runs a program in it.
+@ends pub fn space.free(self: own[space]) else Rejected[own[space]] costs 2400;
+

@@ -1,0 +1,5 @@
+// `gabbro/trace`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// Writes to a buffer of this processor; a no-op of zero bytes where tracing is configured off.
+pub fn point(name: &[]u8, a: u64, b: u64) uses machine;
+

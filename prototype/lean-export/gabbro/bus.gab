@@ -1,0 +1,13 @@
+// `gabbro/bus`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// What a device on a bus says of itself.
+pub record Found { pub place: u32; pub vendor: u16; pub product: u16; pub class: u32; }
+pub fn count(w: &boot.window) -> usize ensures result <= 1 << 16;
+pub fn at(w: &boot.window, i: usize) -> Found requires i < count(w);
+/// Its window number `region`, which the bus is told to answer from now on.
+@fresh pub fn open[L: register_layout](
+    w: &mut own[boot.window],
+    found: &Found,
+    region: u8
+) -> own[device[L]] else window.NotOwned;
+

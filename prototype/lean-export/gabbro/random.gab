@@ -1,0 +1,9 @@
+// `gabbro/random`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub union Source { secret; public; }
+pub fn fill(x: &out []secret[u8])
+    uses random
+    costs 1200 * x.len;
+pub fn next[T: integer]() -> secret[T] uses random;
+pub fn public[T: integer]() -> T uses random;
+

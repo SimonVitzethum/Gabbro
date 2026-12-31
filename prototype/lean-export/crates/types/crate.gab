@@ -1,0 +1,6 @@
+declare types: crate(library: "types", dependencies: &[
+    crate.Dependency(name: "grammar", from: "../grammar"),
+    crate.Dependency(name: "syntax", from: "../syntax"),
+    crate.Dependency(name: "words", from: "../words"),
+    crate.Dependency(name: "program", from: "../program")
+]);

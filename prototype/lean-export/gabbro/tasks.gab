@@ -1,0 +1,18 @@
+// `gabbro/tasks`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// For an `F` on `task`. Its current and later waits that can fail do so, with `Timeout`, and it ends through its own
+/// code; one for a lock or an entry, which cannot, goes on until that has ended. `wait` takes the result.
+pub fn started.stop(self: &Self);
+/// Waits for the first of two that succeeds; the other is stopped and given up, so neither result nor error holds
+/// anything linear. Fails when both fail.
+@ends pub fn first[A: function, B: function](
+    a: started[A],
+    b: started[B]
+) -> either[result_of[A], result_of[B]] else Failed
+    uses join A, join B, wait;
+/// Waits until one of the tasks has ended and tells which; all stay where they are.
+pub fn next[F: function](running: &[]optional[started[F]], until: deadline) -> usize else Timeout
+    ensures result < running.len && running[result].is_some()
+    uses join F, wait
+    costs 64 * running.len;
+

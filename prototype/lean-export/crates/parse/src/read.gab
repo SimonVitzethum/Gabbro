@@ -1,0 +1,100 @@
+// The tokens one after the other, and the variables that are there.
+
+use desk, desk.Tables, desk.Reading;
+
+pub union Trouble { full; expected; unknown; unsupported; too_deep; }
+
+/// The kind of token `k`.
+pub fn kind(d: &Tables, k: usize) -> u32 {
+    if k >= d.tokens || k >= desk.TOKENS { return desk.END; }
+    return d.kind[k];
+}
+
+/// The kind of the token `ahead` places further on.
+pub fn peek(d: &Tables, r: &Reading, ahead: usize) -> u32 {
+    if ahead >= desk.TOKENS { return desk.END; }
+    return kind(d, r.at + ahead);
+}
+
+/// Token `k` is the next one.
+pub fn go(r: &mut Reading, k: usize) else Trouble {
+    if k >= desk.TOKENS { fail .full; }
+    r.at = k;
+}
+
+/// The next token, whatever it is.
+pub fn step(d: &Tables, r: &mut Reading) -> u32 else Trouble
+    ensures r.at > old(r.at)
+    ensures else r.at == old(r.at)
+{
+    if r.at >= d.tokens || r.at >= desk.TOKENS { fail .expected; }
+    let k = r.at;
+    r.at = k + 1;
+    return k as u32;
+}
+
+/// The next token, which has to be of this kind.
+pub fn take(d: &Tables, r: &mut Reading, wanted: u32) -> u32 else Trouble
+    ensures r.at > old(r.at)
+    ensures else r.at == old(r.at)
+{
+    if peek(d, r, 0) != wanted { fail .expected; }
+    return step(d, r)?;
+}
+
+/// Past the next token where it is of this kind.
+pub fn may(d: &Tables, r: &mut Reading, wanted: u32) -> bool else Trouble {
+    if peek(d, r, 0) != wanted { return false; }
+    let _ = step(d, r)?;
+    return true;
+}
+
+/// Whether token `k` names a variable.
+pub fn is_local(d: &Tables, r: &Reading, k: u32) -> bool {
+    for i in 0 ..< r.locals {
+        if i < desk.LOCALS && desk.same(d, r.local[i], k) { return true; }
+    }
+    return false;
+}
+
+/// The variable that token `k` names is there from now on. No name that is known is given again: what a block hands
+/// on leaves out what it made itself.
+pub fn declare_local(d: &Tables, r: &mut Reading, k: u32, lent: bool) else Trouble {
+    if r.locals >= desk.LOCALS { fail .full; }
+    if is_local(d, r, k) { fail .unsupported; }
+    r.lent[r.locals] = lent;
+    r.local[r.locals] = k;
+    r.locals += 1;
+}
+
+/// Whether token `k` names a parameter that the caller gets back.
+pub fn is_lent(d: &Tables, r: &Reading, k: u32) -> bool {
+    for i in 0 ..< r.locals {
+        if i < desk.LOCALS && desk.same(d, r.local[i], k) { return r.lent[i]; }
+    }
+    return false;
+}
+
+/// Behind the parameter that starts at token `k`: past the next comma that stands in no brackets, or at the end.
+pub fn next_input(d: &Tables, k: usize) -> usize ensures result <= desk.TOKENS {
+    let mut i = k;
+    let mut depth: u32 = 0;
+    while i < desk.TOKENS
+        decreases desk.TOKENS - i
+    {
+        let now = kind(d, i);
+        if now == desk.END { return i; }
+        if depth == 0 && now == ')' as u32 { return i; }
+        if depth == 0 && now == ',' as u32 { return i + 1; }
+        if now == '(' as u32 || now == '[' as u32 {
+            if depth >= 1000 { return i; }
+            depth += 1;
+        }
+        if now == ')' as u32 || now == ']' as u32 {
+            if depth == 0 { return i; }
+            depth -= 1;
+        }
+        i += 1;
+    }
+    return desk.TOKENS;
+}

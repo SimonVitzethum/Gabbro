@@ -1,0 +1,22 @@
+// `gabbro/window`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub record NotOwned; pub record Unconfined;
+/// Cuts a device out of a window that the program holds.
+@fresh pub fn open[L: register_layout](w: &mut own[boot.window], address: u64) -> own[device[L]] else NotOwned;
+pub fn window.join(self: &mut boot.window, other: own[boot.window]);
+
+/// Fails also where the bus did not give this address to the same device.
+@fresh pub fn device.region[R: register_layout](
+    self: &Self,
+    w: &mut own[boot.window],
+    address: u64
+) -> own[region[R, self]] else NotOwned;
+/// Every loan to the device was taken back, and it may begin no transfer any more.
+pub fn device.close(self: own[Self]) -> own[boot.window];  // also: region.close
+/// Fails for a device `.none`, and for one found at run time that no unit stands before.
+pub fn device.enable_transfers(self: &Self) else Unconfined;
+
+@opaque(.linear) pub record region[L: register_layout, D: device_name];
+
+pub fn region.close(self: own[Self]) -> own[boot.window];
+

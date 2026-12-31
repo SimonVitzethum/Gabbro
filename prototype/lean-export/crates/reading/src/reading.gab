@@ -1,0 +1,14 @@
+// Texts become tokens, tokens become trees.
+
+use syntax, syntax.Part, syntax.Trouble, syntax.Waiting, scan, steps;
+
+/// The tokens of `text[from ..< to]`, behind those that are there; `LAST` stands at their end.
+pub fn scanned(p: &mut Part, text: &[]u8, from: usize, to: usize) else Trouble requires from <= to && to <= text.len {
+    scan.tokens(p, text, from, to)?;
+}
+
+/// The tree of what `start` stands for, from token `from` on, behind those that are there. Gives the token behind it.
+pub fn tree(p: &mut Part, w: &mut Waiting, start: u32, from: usize) -> usize else Trouble requires from <= syntax.TOKENS {
+    let end = steps.tree(p, w, start, from)?;
+    return end;
+}

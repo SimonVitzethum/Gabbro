@@ -1,0 +1,10 @@
+// `gabbro/power`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// Continues in `F` after waking; then every device is in the state `reset`.
+pub fn suspend[F: later](q: &mut cpu.quiet, woken: F) else Failed
+    uses wait event, of F
+    costs 400_000;
+pub fn off() -> never uses machine;  // also: restart
+
+pub fn restart() -> never uses machine;
+

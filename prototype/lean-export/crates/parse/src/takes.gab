@@ -1,0 +1,154 @@
+// What the short names of a file mean that it takes from others with `use`.
+
+use desk, desk.Desk, read, desk.Reading, read.Trouble, names;
+
+/// Whether the name of a module, token `title`, is `bytes[from ..< to]`, with the crate of this file and a `.` in front
+/// where `own` says so.
+fn is_called(d: &Desk, title: usize, crate_from: usize, crate_to: usize, own: bool, from: usize, to: usize) -> bool {
+    if title >= desk.TOKENS || crate_from > crate_to || crate_to > desk.BYTES || from > to || to > desk.BYTES { return false; }
+    let mut at = d.t.start[title] as usize;
+    let end = d.t.stop[title] as usize;
+    if at > end || end > desk.BYTES { return false; }
+    if own {
+        let size = crate_to - crate_from;
+        if end - at < size + 1 { return false; }
+        for k in 0 ..< size { if d.t.bytes[at + k] != d.t.bytes[crate_from + k] { return false; } }
+        if d.t.bytes[at + size] != '.' { return false; }
+        at += size + 1;
+    }
+    if end - at != to - from { return false; }
+    for k in 0 ..< to - from { if d.t.bytes[at + k] != d.t.bytes[from + k] { return false; } }
+    return true;
+}
+
+/// The file whose module has this name, or `FILES`.
+fn file_called(d: &Desk, from: usize, to: usize, own: bool) -> usize ensures result <= desk.FILES {
+    if d.home >= desk.FILES || d.t.module[d.home] as usize >= desk.TOKENS { return desk.FILES; }
+    let home = d.t.module[d.home] as usize;
+    let crate_from = d.t.start[home] as usize;
+    let mut crate_to = d.t.stop[home] as usize;
+    if crate_from > crate_to || crate_to > desk.BYTES { return desk.FILES; }
+    for i in crate_from ..< crate_to {
+        if i < desk.BYTES && d.t.bytes[i] == '.' {
+            crate_to = i;
+            break;
+        }
+    }
+    let mut h = names.start_of(desk.FILES);
+    if own {
+        h = names.further(d.t, h, crate_from, crate_to);
+        h = names.letter(h, '.');
+    }
+    h = names.further(d.t, h, from, to);
+    let mut at = h % desk.SLOTS;
+    for _ in 0 ..< desk.SLOTS
+        invariant at < desk.SLOTS
+    {
+        let k = d.t.slots[at] as usize;
+        if k == 0 || k > desk.ITEMS { return desk.FILES; }
+        if d.t.sort[k - 1] == desk.MODULE && is_called(d, d.t.item[k - 1] as usize, crate_from, crate_to, own, from, to) {
+            let file = d.t.inputs[k - 1] as usize;
+            if file > desk.FILES { return desk.FILES; }
+            return file;
+        }
+        at += 1;
+        if at == desk.SLOTS { at = 0; }
+    }
+    return desk.FILES;
+}
+
+/// The file that the tokens `first ... last` name, a module of this crate or of any.
+fn file_of(d: &Desk, first: usize, last: usize) -> usize ensures result <= desk.FILES {
+    if first >= desk.TOKENS || last >= desk.TOKENS { return desk.FILES; }
+    let from = d.t.start[first] as usize;
+    let to = d.t.stop[last] as usize;
+    let near = file_called(d, from, to, own: true);
+    if near < desk.FILES { return near; }
+    return file_called(d, from, to, own: false);
+}
+
+fn add(d: &mut Desk, short: u32, what: usize) else Trouble
+    requires what <= desk.FILES + desk.ITEMS
+{
+    let k = d.taken;
+    if k >= desk.USES { fail .full; }
+    d.short[k] = short;
+    d.meant[k] = what as u32;
+    d.taken = k + 1;
+}
+
+/// One path behind `use`: a module, or a declaration of one, which brings the name of its module too.
+fn one(d: &mut Desk, r: &mut Reading) else Trouble {
+    let first = r.at;
+    let _ = read.take(d.t, r, desk.NAME)?;
+    let mut before = first;
+    let mut last = first;
+    let mut length: usize = 1;
+    while read.peek(d.t, r, 0) == '.' as u32 && read.peek(d.t, r, 1) == desk.NAME
+        invariant length <= desk.TOKENS
+        decreases desk.TOKENS - length
+    {
+        if length >= desk.TOKENS { fail .full; }
+        length += 1;
+        before = last;
+        let _ = read.step(d.t, r)?;
+        last = r.at;
+        let _ = read.step(d.t, r)?;
+    }
+    if last >= desk.TOKENS || before >= desk.TOKENS { fail .full; }
+    let mut short = last as u32;
+    let renamed = read.may(d.t, r, desk.AS)?;
+    if renamed { short = read.take(d.t, r, desk.NAME)?; }
+    let file = file_of(d, first, last);
+    if file < desk.FILES {
+        add(d, short, file)?;
+        return;
+    }
+    if length < 2 { return; }
+    let inner = file_of(d, first, before);
+    if inner >= desk.FILES { return; }
+    let item = names.of_file(d.t, inner, last as u32);
+    if item < desk.ITEMS { add(d, short, desk.FILES + item)?; }
+    if !names.is_module(d, before as u32) { add(d, before as u32, inner)?; }
+}
+
+/// Reads what file `home` takes from others.
+pub fn all(d: &mut Desk, r: &mut Reading) else Trouble {
+    d.taken = 0;
+    // The arrays have their size: the compiler knows it, and the proof reads it here.
+    if d.home >= desk.FILES || d.short.len != desk.USES || d.meant.len != desk.USES { fail .full; }
+    let own = d.t.module[d.home] as usize;
+    read.go(r, own)?;
+    let _ = read.step(d.t, r)?;
+    let mut count: usize = 0;
+    while read.peek(d.t, r, 0) != desk.END && read.peek(d.t, r, 0) != desk.MODULE
+        invariant count <= desk.TOKENS
+        decreases desk.TOKENS - count
+    {
+        if count >= desk.TOKENS { fail .full; }
+        count += 1;
+        let found = read.may(d.t, r, desk.USE)?;
+        if !found {
+            let _ = read.step(d.t, r)?;
+            continue;
+        }
+        let mut paths: usize = 0;
+        while read.peek(d.t, r, 0) == desk.NAME
+            invariant paths <= desk.TOKENS
+            decreases desk.TOKENS - paths
+        {
+            if paths >= desk.TOKENS { fail .full; }
+            paths += 1;
+            one(d, r)?;
+            let _ = read.may(d.t, r, ',' as u32)?;
+        }
+    }
+}
+
+/// The file that use `k` leads to, or `FILES`.
+pub fn file_at(d: &Desk, k: usize) -> usize ensures result <= desk.FILES {
+    if k >= desk.USES { return desk.FILES; }
+    let what = d.meant[k] as usize;
+    if what < desk.FILES { return what; }
+    return desk.FILES;
+}

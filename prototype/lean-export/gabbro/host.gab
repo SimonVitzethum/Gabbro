@@ -1,0 +1,32 @@
+// `gabbro/host`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+@opaque(.unique) pub record Handoff;
+pub declare system: party;
+pub record Unknown;
+/// The number with which the system refused a call; 0 for a call that was interrupted or answered outside its type.
+pub record Refused { pub cause: u32; }
+/// A constant of the platform description, known to the compiler; a name that it lacks is refused [`role-unfilled`].
+pub fn value(name: &[]u8) -> u32;
+/// Starts another program by the role `start_program`, with these texts, and with `handles[i]` as its handle `i` and no
+/// other. `room` holds the texts for the call. The answer is a handle for the program that no other one ever gets.
+pub fn start(
+    file: &[]u8,
+    arguments: &[]&[]u8,
+    variables: &[]&[]u8,
+    folder: &[]u8,
+    handles: &[]u32,
+    room: &mut pages
+) -> u32 else NotStarted
+    uses wait event, ask host.system;
+/// `inexact`: the system would not hand over a text as it stands. `refused` has the first call that failed.
+pub union NotStarted { inexact; no_room; refused(Refused); }
+/// Somebody asked the program to end. The second one waits for that.
+pub fn asked_to_stop() -> bool uses ask host.system;
+pub fn wait_for_stop(until: deadline) else Timeout uses wait event;
+/// The number of arguments, one of them, and a variable of the environment.
+pub fn Handoff.count(self: &Handoff) -> usize ensures result < target.half;
+pub fn Handoff.argument(self: &Handoff, i: usize) -> &[]u8 from self else Outside;
+/// A handle that the program was given at its start, once for each number from 3 on.
+pub fn Handoff.handle(self: &mut Handoff, number: u32) -> u32 else Unknown;
+pub fn Handoff.variable(self: &Handoff, name: &[]u8) -> &[]u8 from self else Unknown costs 16000;
+

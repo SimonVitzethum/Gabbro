@@ -1,0 +1,14 @@
+// `gabbro/carrier`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// The first eight bytes of the SHA-256 of the full name, as `net.nearest.ask_near`, and the number of the question
+/// from 1 on, which its answer repeats; 0 on a channel.
+pub layout Header { entity: u64 at 0; number: u64 at 8; }
+pub interface Carrier[P: party] {
+    /// Takes the message at once; one for which there is no room is lost, and the wait for its answer ends in time.
+    fn send(self: &Self, message: &[]u8) uses of Self;
+    /// The bytes of the next message, whole, and their number.
+    fn receive(self: &Self, message: &out []u8, until: deadline) -> usize else Timeout
+        ensures written(message) == result
+        uses of Self;
+}
+

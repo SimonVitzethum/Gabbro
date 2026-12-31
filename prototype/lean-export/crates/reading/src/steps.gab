@@ -1,0 +1,107 @@
+// The tokens become a tree of the grammar. The grammar is data: at most the next two tokens say which right side a rule takes.
+
+use grammar, syntax, syntax.Part, syntax.Trouble, syntax.Waiting;
+
+fn wait(w: &mut Waiting, what: u32, node: u32) else Trouble {
+    if w.used >= syntax.DEEP { fail .too_deep; }
+    w.what[w.used] = what;
+    w.node[w.used] = node;
+    w.used += 1;
+}
+
+fn three(p: &mut Part, row: u32, token: u32) else Trouble {
+    let k = p.used;
+    if syntax.WORDS - k < 3 { fail .full; }
+    p.word[k] = row;
+    p.word[k + 1] = token;
+    p.word[k + 2] = 0;
+    p.used = k + 3;
+}
+
+/// The node at `k` ends. Where its rule only passes on and it has one child, the child takes its place.
+fn close(p: &mut Part, k: usize) else Trouble {
+    let used = p.used;
+    if k >= syntax.WORDS || used < 3 || k > used - 3 { fail .full; }
+    let rule = p.word[k] as usize;
+    let size = used - k - 3;
+    if size >= 3 && rule >= grammar.TERMS && rule - grammar.TERMS < grammar.RULES && grammar.node_kind(rule - grammar.TERMS) == 1
+        && syntax.past(p, k + 3) == used
+    {
+        for i in k ..< used - 3 { p.word[i] = p.word[i + 3]; }
+        p.used = used - 3;
+        return;
+    }
+    p.word[k + 2] = size as u32;
+}
+
+/// The next hole of a text, and its end.
+const HOLE: u32 = 1 << 20;
+const HOLE_END: u32 = (1 << 20) + 1;
+
+fn is_hole(p: &Part, i: usize) -> bool {
+    return i < syntax.TOKENS && syntax.kind(p, i) == grammar.SIGN_LEFT && p.start[i] == p.stop[i];
+}
+
+/// Reads what `start` stands for from token `from` on; the tree comes behind those that are there. Gives the token behind it.
+pub fn tree(p: &mut Part, w: &mut Waiting, start: u32, from: usize) -> usize else Trouble requires from <= syntax.TOKENS {
+    let mut i = from;
+    w.used = 0;
+    wait(w, start, 0)?;
+    // No rule stands before itself without a token, so each token takes fewer steps than there are rules.
+    loop bounded 2 * grammar.RULES * (syntax.TOKENS + 1) {
+        if w.used == 0 { return i; }
+        let top = w.used - 1;
+        let what = w.what[top] as usize;
+        let node = w.node[top] as usize;
+        w.used = top;
+        if what == 0 {
+            close(p, node)?;
+            continue;
+        }
+        if i >= syntax.TOKENS { fail .full; }
+        if what < grammar.TERMS {
+            if syntax.kind(p, i) as usize != what { fail .unexpected(token: i as u32); }
+            let here = p.used;
+            three(p, what as u32, i as u32)?;
+            i += 1;
+            if what as u32 == grammar.A_STRING && is_hole(p, i) {
+                // The values in its holes are its children.
+                wait(w, 0, here as u32)?;
+                wait(w, HOLE, 0)?;
+            }
+            continue;
+        }
+        if what as u32 == HOLE {
+            if !is_hole(p, i) { continue; }
+            i += 1;
+            wait(w, HOLE, 0)?;
+            wait(w, HOLE_END, 0)?;
+            wait(w, grammar.RULE_EXPR, 0)?;
+            continue;
+        }
+        if what as u32 == HOLE_END {
+            if syntax.kind(p, i) != grammar.SIGN_RIGHT { fail .unexpected(token: i as u32); }
+            i += 1;
+            continue;
+        }
+        let r = what - grammar.TERMS;
+        if r >= grammar.RULES { fail .too_deep; }
+        let side = grammar.side(r, syntax.kind(p, i), syntax.kind(p, i + 1));
+        if side == grammar.SIDES { fail .unexpected(token: i as u32); }
+        if what as u32 == grammar.A_NAME {
+            // The words that join two parts are names here.
+            three(p, grammar.A_IDENT, i as u32)?;
+            i += 1;
+            continue;
+        }
+        if grammar.node_kind(r) != 0 {
+            let here = p.used;
+            three(p, what as u32, i as u32)?;
+            wait(w, 0, here as u32)?;
+        }
+        let next = grammar.right_side(side);
+        for k in 0 ..< next.len backwards { wait(w, next[k] as u32, 0)?; }
+    } else {
+        fail .too_deep;
+    }
+}

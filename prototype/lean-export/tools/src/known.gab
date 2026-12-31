@@ -1,0 +1,41 @@
+// known FILE...: what the program made of these files declares, and how many of its `use` lead nowhere.
+
+use program, program.Program, syntax;
+use std.files, std.text;
+
+declare app: domain(memory: 8 * GiB);
+
+fn every_line(p: &mut Program, w: &mut syntax.Waiting, list: &[]u8) -> bool {
+    let mut from: usize = 0;
+    for i in 0 ..< list.len {
+        if list[i] != '\n' { continue; }
+        if from < i && !read(p, w, &list[from ..< i]) { return false; }
+        from = i + 1;
+    }
+    return true;
+}
+
+fn read(p: &mut Program, w: &mut syntax.Waiting, name: &[]u8) -> bool {
+    let content = files.read_all(name, 1 << 28) else return false;
+    defer content.free();
+    program.load(p, w, name, content.items()) else {
+        files.print("{name}: not read\n") else return false;
+        return false;
+    }
+    return true;
+}
+
+fn main(handoff: host.Handoff) -> u8 on start {
+    let mut p = memory.allocate(program.empty()) else return files.give_up("no memory\n");
+    defer p.free();
+    let mut w = memory.allocate(syntax.nothing_waits()) else return files.give_up("no memory\n");
+    defer w.free();
+    let list = files.read_all(handoff.argument(1) else "", 1 << 28) else return files.give_up("no list\n");
+    defer list.free();
+    program.start(&mut p) else return files.give_up("no room\n");
+    if !every_line(&mut p, &mut w, list.items()) { return files.give_up("a file cannot be read\n"); }
+    let lost = program.settle(&mut p) else return files.give_up("no room\n");
+    files.print("{p.files} files, {p.items} declarations, {p.given} implementations, {p.names} names; {lost} ways of `use` lead nowhere\n")
+        else return 1;
+    return 0;
+}

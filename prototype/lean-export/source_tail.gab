@@ -1,0 +1,90 @@
+
+/// Whether an expression is a claim: a sign of a claim stands in it, or its only part is a claim.
+pub fn is_claim(s: &Words, at: usize, deep: u32) -> bool else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let row = tree.at(s, at);
+    if at >= tree.WORDS { fail .malformed; }
+    if row == NOT { return true; }
+    if row == GROUP { return is_claim(s, at + 3, deep - 1)?; }
+    if row != EXPRESSION { return false; }
+    let end = tree.past(s, at);
+    let mut k = at + 3;
+    while k < end
+        decreases end - k
+    {
+        let part = tree.at(s, k);
+        if part >= EQUAL && part <= OR { return true; }
+        let next = tree.past(s, k);
+        if next <= k { fail .malformed; }
+        k = next;
+    }
+    if at + 3 >= end { return false; }
+    if tree.past(s, at + 3) != end { return false; }
+    return is_claim(s, at + 3, deep - 1)?;
+}
+
+/// Whether what follows the statement or block at `at` never runs.
+pub fn ends(s: &Words, at: usize, deep: u32) -> bool else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let row = tree.at(s, at);
+    if row == RETURN || row == FAIL || row == BREAK || row == CONTINUE { return true; }
+    if row == DO { return tree.at(s, at + 3) == RETURNED; }
+    let end = tree.past(s, at);
+    if row == IF {
+        let first = tree.past(s, at + 3);
+        let second = tree.past(s, first);
+        if second >= end { return false; }
+        let one = ends(s, first, deep - 1)?;
+        if !one { return false; }
+        return ends(s, second, deep - 1)?;
+    }
+    if row != BLOCK { return false; }
+    let mut k = at + 3;
+    while k < end
+        decreases end - k
+    {
+        let next = tree.past(s, k);
+        if next <= k { fail .malformed; }
+        if next == end { return ends(s, k, deep - 1)?; }
+        k = next;
+    }
+    return false;
+}
+
+/// Whether something in `from ..< to` leaves the block it stands in. A loop inside that is left counts as well.
+pub fn leaves(s: &Words, from: usize, to: usize) -> bool {
+    let mut k = from;
+    while k < to
+        decreases to - k
+    {
+        let row = tree.at(s, k);
+        if row == RETURN || row == FAIL || row == BREAK || row == CONTINUE || row == PASS || row == ELSE || row == RETURNED {
+            return true;
+        }
+        if to - k < 3 { return false; }
+        k += 3;
+    }
+    return false;
+}
+
+/// Whether a step of the place at `at` is a range.
+pub fn has_range(s: &Words, at: usize) -> bool {
+    if at >= tree.WORDS { return false; }
+    let end = tree.past(s, at);
+    let mut k = at + 3;
+    while k < end
+        decreases end - k
+    {
+        if tree.at(s, k) == RANGE { return true; }
+        let next = tree.past(s, k);
+        if next <= k { return true; }
+        k = next;
+    }
+    return false;
+}

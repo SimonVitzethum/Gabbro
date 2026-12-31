@@ -1,0 +1,166 @@
+// What a name means in a file: what the file declares, then what its `use` brings, then what the language has.
+
+use grammar, syntax, tables, tables.Program, tables.Trouble, names, walk, words, collect;
+
+/// A meaning is a number: 0 nothing; up to `FILES` one more than a file; behind that a declaration.
+pub fn as_item(meaning: u32) -> usize { if meaning as usize <= tables.FILES { return tables.ITEMS; } return meaning as usize - tables.FILES - 1; }
+
+pub fn as_file(meaning: u32) -> usize { if meaning == 0 || meaning as usize > tables.FILES { return tables.FILES; } return meaning as usize - 1; }
+
+fn of_item(d: u32) -> u32 { if d == 0 || d as usize > tables.ITEMS { return 0; } return d + tables.FILES as u32; }
+
+/// What file `f` declares under a name.
+pub fn inside(p: &Program, f: usize, name: u32) -> u32 {
+    if f >= tables.FILES { return 0; }
+    let own = of_item(tables.find(&p.declared, f as u32, name));
+    if own != 0 { return own; }
+    // What it shows of others.
+    return tables.find(&p.used, f as u32 + tables.FILES as u32, name);
+}
+
+/// The module `path[0 ..< count]` of the crate, its names with a `.` between them.
+fn module(p: &Program, crate_name: u32, path: &[]u32, count: usize) -> u32 {
+    let mut letters: [512]u8 = [0; 512];
+    let mut len: usize = 0;
+    for i in 0 ..< count {
+        if i >= path.len { return 0; }
+        let t = names.text(p, path[i]);
+        if t.len > 500 || len > 511 - t.len { return 0; }
+        if i > 0 {
+            letters[len] = '.';
+            len += 1;
+        }
+        for j in 0 ..< t.len
+            invariant len + t.len <= 512
+        {
+            letters[len + j] = t[j];
+        }
+        len += t.len;
+    }
+    let n = names.text_known(p, &letters[0 ..< len]);
+    if n == 0 { return 0; }
+    return tables.find(&p.modules, crate_name, n);
+}
+
+/// The crate that crate `here` calls `name`.
+fn crate_named(p: &Program, here: u32, name: u32) -> u32 {
+    if name == words.N_STD || name == words.N_GABBRO { return name; }
+    for k in 0 ..< tables.LINKS {
+        if k >= p.links { break; }
+        if p.link_from[k] == here && p.link_name[k] == name { return p.link_to[k]; }
+    }
+    return 0;
+}
+
+/// What the path of a `use` in file `f` leads to: a module, or a declaration of one.
+pub fn led(p: &Program, f: usize, path: &[]u32) -> u32 {
+    if f >= tables.FILES || path.len == 0 { return 0; }
+    let here = p.crate_of[f];
+    for skip in 0 as usize ..< 2 {
+        // First as a way inside the crate, then with the name of another crate before it.
+        let mut of = here;
+        if skip == 1 { of = crate_named(p, here, path[0]); }
+        if of == 0 { continue; }
+        let rest = &path[skip ..< path.len];
+        for less in 0 as usize ..< 2 {
+            if less > rest.len { continue; }
+            let count = rest.len - less;
+            let mut m: u32 = 0;
+            if count == 0 { m = tables.find(&p.modules, of, 0); } else { m = module(p, of, rest, count); }
+            if m == 0 && of == words.N_STD { m = under_linux(p, rest, count); }
+            if m == 0 { continue; }
+            if less == 0 { return m; }
+            let d = inside(p, as_file(m), rest[count]);
+            if d != 0 { return d; }
+        }
+    }
+    return 0;
+}
+
+/// `std.x` stands for `std.linux.x`.
+fn under_linux(p: &Program, rest: &[]u32, count: usize) -> u32 {
+    if count == 0 || count > 7 || count > rest.len { return 0; }
+    let mut longer: [8]u32 = [0; 8];
+    longer[0] = words.N_LINUX;
+    for i in 0 ..< count { longer[i + 1] = rest[i]; }
+    return module(p, words.N_STD, &longer, count + 1);
+}
+
+/// Enters what the `use` of file `f` bring. Gives how many paths lead nowhere yet.
+pub fn file(p: &mut Program, f: usize) -> usize else Trouble requires f < tables.FILES {
+    let k = p.tree[f] as usize;
+    let end = walk.end(&p.part, k);
+    let mut lost: usize = 0;
+    let mut at = k + 3;
+    while at < end
+        decreases end - at
+    {
+        let r = walk.row(&p.part, at);
+        if r == grammar.RULE_USE_ITEM { lost = lost +% one(p, f, at, shown: false)?; }
+        if r == grammar.RULE_DECLARATION {
+            let item = walk.last(&p.part, at);
+            if walk.row(&p.part, item) == grammar.RULE_USE_ITEM { lost = lost +% one(p, f, item, shown: true)?; }
+        }
+        at = walk.next(&p.part, at, end);
+    }
+    return lost;
+}
+
+fn one(p: &mut Program, f: usize, k: usize, shown: bool) -> usize else Trouble requires f < tables.FILES {
+    let end = walk.end(&p.part, k);
+    let mut lost: usize = 0;
+    let mut at = k + 3;
+    while at < end
+        decreases end - at
+    {
+        let r = walk.row(&p.part, at);
+        if r == grammar.RULE_USED || r == grammar.A_IDENT {
+            // Every name in it but the one behind `as` is a step of the path.
+            let from = walk.token(&p.part, at) as usize;
+            let mut path: [8]u32 = [0; 8];
+            let mut count: usize = 0;
+            let mut called: u32 = 0;
+            for t in from ..< from + 18 {
+                if t >= syntax.TOKENS { break; }
+                let kind = p.part.kind[t];
+                if kind == grammar.SIGN_COMMA || kind == grammar.SIGN_END { break; }
+                if kind == grammar.SIGN_DOT || count >= 8 { continue; }
+                if kind == grammar.WORD_AS {
+                    if t + 1 < syntax.TOKENS { called = p.name_of[t + 1]; }
+                    break;
+                }
+                path[count] = p.name_of[t];
+                count += 1;
+            }
+            if count > 0 {
+                let mut name = path[count - 1];
+                if called != 0 { name = called; }
+                let to = led(p, f, &path[0 ..< count]);
+                if to == 0 {
+                    lost = lost +% 1;
+                } else {
+                    tables.put(&mut p.used, f as u32, name, to)?;
+                    if shown { tables.put(&mut p.used, f as u32 + tables.FILES as u32, name, to)?; }
+                    // A declaration brings the name of its module too.
+                    let d = as_item(to);
+                    if d < tables.ITEMS && count > 1 { tables.put(&mut p.used, f as u32, path[count - 2], p.file[d] +% 1)?; }
+                }
+            }
+        }
+        at = walk.next(&p.part, at, end);
+    }
+    return lost;
+}
+
+/// What a name means in file `f` that no local has.
+pub fn meaning(p: &Program, f: usize, name: u32) -> u32 {
+    if f >= tables.FILES || name == 0 { return 0; }
+    let own = tables.find(&p.declared, f as u32, name);
+    if own != 0 { return of_item(own); }
+    let brought = tables.find(&p.used, f as u32, name);
+    if brought != 0 { return brought; }
+    let core = tables.find(&p.modules, words.N_GABBRO, words.N_CORE);
+    let of_language = inside(p, as_file(core), name);
+    if of_language != 0 { return of_language; }
+    return tables.find(&p.modules, words.N_GABBRO, name);
+}

@@ -1,0 +1,42 @@
+// `gabbro/math`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub fn sqrt[T: floating](x: T) -> T costs 2000;
+
+pub fn copy_sign[T: floating](x: T, sign: T) -> T;
+
+pub fn abs[T: floating](x: T) -> T;
+
+pub fn sin[T: floating](x: T) -> T costs 12_000;
+
+pub fn cos[T: floating](x: T) -> T costs 12_000;
+
+pub fn tan[T: floating](x: T) -> T costs 12_000;
+
+pub fn arc_sine[T: floating](x: T) -> T costs 12_000;
+
+pub fn arc_cosine[T: floating](x: T) -> T costs 12_000;
+
+pub fn tanh[T: floating](x: T) -> T costs 12_000;
+
+pub fn exp[T: floating](x: T) -> T costs 12_000;
+
+pub fn exp2[T: floating](x: T) -> T costs 12_000;
+
+pub fn log[T: floating](x: T) -> T costs 12_000;
+
+pub fn log2[T: floating](x: T) -> T costs 12_000;
+
+pub fn exp_less_one[T: floating](x: T) -> T costs 12_000;
+
+pub fn log_one_plus[T: floating](x: T) -> T costs 12_000;
+
+pub fn log10[T: floating](x: T) -> T costs 12_000;
+
+pub fn error_function[T: floating](x: T) -> T costs 12_000;
+
+pub fn power[T: floating](x: T, y: T) -> T costs 24_000;
+
+pub fn arc_tangent[T: floating](x: T, y: T) -> T costs 24_000;
+
+pub fn remainder[T: floating](x: T, y: T) -> T costs 24_000;
+

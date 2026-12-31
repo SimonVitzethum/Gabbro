@@ -1,0 +1,324 @@
+// Operators and literals: what stands on the two sides is there already, as the last expressions that were made.
+
+use grammar, program, syntax, words, rows, tree, types, infer.Room, sheet, sheet.Sheet, sheet.Trouble, kinds, kinds.Number;
+
+/// The operator that `x op= e` means.
+pub fn meant(sign: u32) -> u32 {
+    if sign == grammar.SIGN_PLUS_IS { return grammar.SIGN_PLUS; }
+    if sign == grammar.SIGN_MINUS_IS { return grammar.SIGN_MINUS; }
+    if sign == grammar.SIGN_STAR_IS { return grammar.SIGN_STAR; }
+    if sign == grammar.SIGN_SLASH_IS { return grammar.SIGN_SLASH; }
+    if sign == grammar.SIGN_PERCENT_IS { return grammar.SIGN_PERCENT; }
+    if sign == grammar.SIGN_AND_IS { return grammar.SIGN_AND; }
+    if sign == grammar.SIGN_BAR_IS { return grammar.SIGN_BAR; }
+    if sign == grammar.SIGN_HAT_IS { return grammar.SIGN_HAT; }
+    if sign == grammar.SIGN_LESS_LESS_IS { return grammar.SIGN_LESS_LESS; }
+    if sign == grammar.SIGN_MORE_MORE_IS { return grammar.SIGN_MORE_MORE; }
+    if sign == grammar.SIGN_PLUS_PERCENT_IS { return grammar.SIGN_PLUS_PERCENT; }
+    if sign == grammar.SIGN_MINUS_PERCENT_IS { return grammar.SIGN_MINUS_PERCENT; }
+    if sign == grammar.SIGN_STAR_PERCENT_IS { return grammar.SIGN_STAR_PERCENT; }
+    if sign == grammar.SIGN_LESS_LESS_PERCENT_IS { return grammar.SIGN_LESS_LESS_PERCENT; }
+    if sign == grammar.SIGN_PLUS_BAR_IS { return grammar.SIGN_PLUS_BAR; }
+    if sign == grammar.SIGN_MINUS_BAR_IS { return grammar.SIGN_MINUS_BAR; }
+    if sign == grammar.SIGN_STAR_BAR_IS { return grammar.SIGN_STAR_BAR; }
+    return 0;
+}
+
+pub fn is_times(row: u32) -> bool {
+    return row == grammar.SIGN_STAR || row == grammar.SIGN_SLASH || row == grammar.SIGN_PERCENT || row == grammar.SIGN_STAR_PERCENT
+        || row == grammar.SIGN_STAR_BAR || row == grammar.SIGN_STAR_ASK;
+}
+
+pub fn is_plus(row: u32) -> bool {
+    return row == grammar.SIGN_PLUS || row == grammar.SIGN_MINUS || row == grammar.SIGN_PLUS_PERCENT || row == grammar.SIGN_MINUS_PERCENT
+        || row == grammar.SIGN_PLUS_BAR || row == grammar.SIGN_MINUS_BAR || row == grammar.SIGN_PLUS_ASK || row == grammar.SIGN_MINUS_ASK;
+}
+
+fn width(v: &mut Sheet, n: &Number) else Trouble {
+    kinds.which(n, &mut v.x)?;
+}
+
+/// The exact operation behind a sign.
+fn exact(sign: u32, signed: bool) -> u32 {
+    if sign == grammar.SIGN_PLUS || sign == grammar.SIGN_PLUS_PERCENT || sign == grammar.SIGN_PLUS_BAR || sign == grammar.SIGN_PLUS_ASK {
+        return rows.ADD;
+    }
+    if sign == grammar.SIGN_MINUS || sign == grammar.SIGN_MINUS_PERCENT || sign == grammar.SIGN_MINUS_BAR || sign == grammar.SIGN_MINUS_ASK {
+        return rows.SUB;
+    }
+    if sign == grammar.SIGN_STAR || sign == grammar.SIGN_STAR_PERCENT || sign == grammar.SIGN_STAR_BAR || sign == grammar.SIGN_STAR_ASK {
+        return rows.MUL;
+    }
+    if sign == grammar.SIGN_SLASH { if signed { return rows.SIGNED_DIV; } return rows.DIV; }
+    if sign == grammar.SIGN_PERCENT { if signed { return rows.SIGNED_REM; } return rows.REM; }
+    if sign == grammar.SIGN_LESS_LESS || sign == grammar.SIGN_LESS_LESS_PERCENT { return rows.SHIFT_LEFT; }
+    if sign == grammar.SIGN_MORE_MORE { return rows.SHIFT_RIGHT; }
+    if sign == grammar.SIGN_AND { return rows.BITS_AND; }
+    if sign == grammar.SIGN_BAR { return rows.BITS_OR; }
+    return rows.BITS_XOR;
+}
+
+/// The same for a type of numbers of any kind.
+fn of_any(r: &mut Room, v: &mut Sheet, from: usize, sign: u32, q: u32) else Trouble {
+    if !kinds.is_scalar(&r.d, q) { fail .open(8); }
+    let row = exact(sign, signed: true);
+    let mut of: u32 = 0;
+    if row == rows.ADD { of = rows.S_ADD; }
+    if row == rows.SUB { of = rows.S_SUB; }
+    if row == rows.MUL { of = rows.S_MUL; }
+    if row == rows.SIGNED_DIV { of = rows.S_DIV; }
+    if of == 0 || (sign != grammar.SIGN_PLUS && sign != grammar.SIGN_MINUS && sign != grammar.SIGN_STAR && sign != grammar.SIGN_SLASH) { fail .open(8); }
+    kinds.any_number(&mut r.d, q, &mut v.x, types.DEEPEST)?;
+    sheet.around(v, from, of, 0)?;
+}
+
+/// Both sides stand in `x` from `from` on; now their result does. Gives whether the operation can fail.
+pub fn apply(r: &mut Room, v: &mut Sheet, from: usize, sign: u32, t: u32) -> bool else Trouble {
+    return apply_in(r, v, from, sign, t, 4)?;
+}
+
+fn apply_in(r: &mut Room, v: &mut Sheet, from: usize, sign: u32, t: u32, deep: u32) -> bool else Trouble requires deep <= 4 decreases deep {
+    let q = kinds.shape(&r.d, t);
+    if q == r.bool {
+        let mut row = rows.BOTH;
+        if sign == grammar.SIGN_BAR { row = rows.EITHER; }
+        if sign == grammar.SIGN_HAT { row = rows.DIFFERENT; }
+        sheet.around(v, from, row, 0)?;
+        return false;
+    }
+    let one = kinds.lane(&r.d, q);
+    if one != 0 || types.word(&r.d, q) == words.N_MASK {
+        let mut lane_type = one;
+        if one == 0 { lane_type = r.bool; }
+        let a = sheet.fresh(v, 0, 0)?;
+        let b = sheet.fresh(v, 0, 0)?;
+        let node = sheet.open(v)?;
+        let names = sheet.open(v)?;
+        sheet.leaf(v, rows.P_VAR, a)?;
+        sheet.leaf(v, rows.P_VAR, b)?;
+        sheet.close(v, names, rows.SPACED, 0)?;
+        let inner = v.x.used;
+        sheet.leaf(v, rows.VAR, a)?;
+        sheet.leaf(v, rows.VAR, b)?;
+        if deep == 0 || apply_in(r, v, inner, sign, lane_type, deep - 1)? { fail .open(8); }
+        sheet.close(v, node, rows.FUN, 0)?;
+        sheet.around(v, from, rows.ZIPPED, 0)?;
+        return false;
+    }
+    let n = kinds.number(&r.d, q);
+    if n.bits == 0 { of_any(r, v, from, sign, q)?; return false; }
+    let row = exact(sign, n.signed && !n.is_float);
+    if n.is_float { sheet.around(v, from, row, 0)?; return false; }
+    if row == rows.BITS_AND || row == rows.BITS_OR || row == rows.BITS_XOR {
+        width(v, &n)?;
+        sheet.around(v, from, row, 0)?;
+        return false;
+    }
+    sheet.around(v, from, row, 0)?;
+    let mut then: u32 = 0;
+    if sign == grammar.SIGN_PLUS_PERCENT || sign == grammar.SIGN_MINUS_PERCENT || sign == grammar.SIGN_STAR_PERCENT
+        || sign == grammar.SIGN_LESS_LESS_PERCENT { then = rows.WRAP; }
+    if sign == grammar.SIGN_PLUS_BAR || sign == grammar.SIGN_MINUS_BAR || sign == grammar.SIGN_STAR_BAR { then = rows.SATURATE; }
+    let fails = sign == grammar.SIGN_PLUS_ASK || sign == grammar.SIGN_MINUS_ASK || sign == grammar.SIGN_STAR_ASK;
+    if fails { then = rows.CHECKED; }
+    if then != 0 {
+        width(v, &n)?;
+        if fails { sheet.leaf(v, rows.ITEM, types.core(&r.d, words.TYPE_OVERFLOW) as u32)?; }
+        sheet.around(v, from, then, 0)?;
+    }
+    return fails;
+}
+
+/// `-a`, `~a`, `!a` for what stands from `from` on. A `!` before a claim makes a claim.
+pub fn before(r: &mut Room, v: &mut Sheet, from: usize, sign: u32, t: u32, claim: bool) else Trouble {
+    before_in(r, v, from, sign, t, claim, 4)?;
+}
+
+fn before_in(r: &mut Room, v: &mut Sheet, from: usize, sign: u32, t: u32, claim: bool, deep: u32) else Trouble requires deep <= 4 decreases deep {
+    let q = kinds.shape(&r.d, t);
+    let one = kinds.lane(&r.d, q);
+    if one != 0 || types.word(&r.d, q) == words.N_MASK {
+        let mut lane_type = one;
+        if one == 0 { lane_type = r.bool; }
+        if deep == 0 { fail .open(8); }
+        let a = sheet.fresh(v, 0, 0)?;
+        let node = sheet.open(v)?;
+        sheet.leaf(v, rows.P_VAR, a)?;
+        let inner = v.x.used;
+        sheet.leaf(v, rows.VAR, a)?;
+        before_in(r, v, inner, sign, lane_type, claim: false, deep: deep - 1)?;
+        sheet.close(v, node, rows.FUN, 0)?;
+        sheet.around(v, from, rows.MAPPED, 0)?;
+        return;
+    }
+    let n = kinds.number(&r.d, q);
+    if sign == grammar.SIGN_MINUS && n.bits != 0 { sheet.around(v, from, rows.NEGATED, 0)?; return; }
+    if q == r.bool {
+        if claim { sheet.around(v, from, rows.NOT, 0)?; } else { sheet.around(v, from, rows.OPPOSITE, 0)?; }
+        return;
+    }
+    if sign != grammar.SIGN_TILDE || n.bits == 0 || n.is_float { fail .open(8); }
+    width(v, &n)?;
+    sheet.around(v, from, rows.BITS_NOT, 0)?;
+}
+
+/// `a == b`: a claim about both sides, of type `t`.
+pub fn compare(r: &mut Room, v: &mut Sheet, from: usize, sign: u32, t: u32) else Trouble {
+    let q = kinds.shape(&r.d, t);
+    let n = kinds.number(&r.d, q);
+    let mut row = rows.EQUAL;
+    if sign == grammar.SIGN_NOT_IS { row = rows.UNEQUAL; }
+    if sign == grammar.SIGN_LESS { row = rows.LESS; }
+    if sign == grammar.SIGN_LESS_IS { row = rows.AT_MOST; }
+    if sign == grammar.SIGN_MORE { row = rows.MORE; }
+    if sign == grammar.SIGN_MORE_IS { row = rows.AT_LEAST; }
+    if kinds.is_scalar(&r.d, q) {
+        let mut of = rows.S_LESS;
+        if row == rows.AT_MOST { of = rows.S_AT_MOST; }
+        if row == rows.MORE { of = rows.S_MORE; }
+        if row == rows.AT_LEAST { of = rows.S_AT_LEAST; }
+        if row == rows.EQUAL { of = rows.S_EQUAL; }
+        if row == rows.UNEQUAL { of = rows.S_UNEQUAL; }
+        kinds.any_number(&mut r.d, q, &mut v.x, types.DEEPEST)?;
+        sheet.around(v, from, of, 0)?;
+        return;
+    }
+    if (types.form(&r.d, q) == types.PARAMETER && n.bits == 0) || types.has_lanes(&r.d, q) { fail .open(8); }
+    if n.is_float && row == rows.EQUAL { row = rows.FLOAT_EQUAL; }
+    if n.is_float && row == rows.UNEQUAL { row = rows.FLOAT_UNEQUAL; }
+    sheet.around(v, from, row, 0)?;
+}
+
+/// The number that the token `t` writes as one of type `of`.
+pub fn literal(r: &mut Room, v: &mut Sheet, token: u32, of: u32) else Trouble {
+    let q = kinds.shape(&r.d, of);
+    let n = kinds.number(&r.d, q);
+    let from = v.x.used;
+    if kinds.is_scalar(&r.d, q) {
+        sheet.leaf(v, rows.NUMBER, token)?;
+        kinds.any_number(&mut r.d, q, &mut v.x, types.DEEPEST)?;
+        sheet.around(v, from, rows.S_NUMBER, 0)?;
+        return;
+    }
+    if n.bits == 0 { fail .open(9); }
+    sheet.leaf(v, rows.NUMBER, token)?;
+    if n.is_float {
+        kinds.fraction(&n, &mut v.x)?;
+        sheet.around(v, from, rows.TYPED, 0)?;
+    }
+}
+
+fn digit(c: u8) -> u32 ensures result <= 45 {
+    if c >= '0' && c <= '9' { return (c - '0') as u32; }
+    if c >= 'a' && c <= 'f' { return (c - 'a') as u32 + 10; }
+    if c >= 'A' && c <= 'F' { return (c - 'A') as u32 + 10; }
+    return 0;
+}
+
+/// The number that the token `t` writes, where it has no more than `bits` bits.
+pub fn amount(r: &mut Room, t: u32, bits: u32) -> u32 else Trouble {
+    let p = r.d.p;
+    if t as usize >= syntax.TOKENS { fail .full; }
+    let mut at = p.part.start[t] as usize;
+    let end = p.part.stop[t] as usize;
+    if end > p.bytes.len { fail .full; }
+    let mut base: u64 = 10;
+    if at + 2 < end && p.bytes[at] == '0' {
+        let c = p.bytes[at + 1];
+        if c == 'x' { base = 16; }
+        if c == 'b' { base = 2; }
+        if c == 'o' { base = 8; }
+        if base != 10 { at += 2; }
+    }
+    let mut x: u64 = 0;
+    while at < end
+        invariant x <= 0xFFFF_FFFF && base <= 16
+        decreases end - at
+    {
+        if p.bytes[at] != '_' {
+            let next = x * base + digit(p.bytes[at]) as u64;
+            if next > 0xFFFF_FFFF || (bits <= 8 && next > 0xFF) { fail .open(9); }
+            x = next;
+        }
+        at += 1;
+    }
+    return x as u32;
+}
+
+/// One letter of a text or `'c'`: its bytes as leaves; gives where the next one begins.
+fn letter(r: &mut Room, v: &mut Sheet, at: usize, end: usize) -> usize else Trouble requires at < end {
+    let p = r.d.p;
+    if end > p.bytes.len { fail .full; }
+    let c = p.bytes[at];
+    if c == '{' || c == '}' {
+        // `{{` is one brace. A single one that gets here is text: in a text of parts a hole's `{` is
+        // stopped at by `piece` before it can reach a letter, and in any other text there are no holes.
+        if at + 1 < end && p.bytes[at + 1] == c { sheet.leaf(v, rows.CODE, c as u32)?; return at + 2; }
+        sheet.leaf(v, rows.CODE, c as u32)?;
+        return at + 1;
+    }
+    if c != '\\' { sheet.leaf(v, rows.CODE, c as u32)?; return at + 1; }
+    if at + 1 >= end { fail .full; }
+    let e = p.bytes[at + 1];
+    if e == 'x' {
+        if at + 3 >= end { fail .full; }
+        sheet.leaf(v, rows.CODE, digit(p.bytes[at + 2]) *% 16 +% digit(p.bytes[at + 3]))?;
+        return at + 4;
+    }
+    let mut code = e as u32;
+    if e == 'n' { code = 10; }
+    if e == 't' { code = 9; }
+    if e == 'r' { code = 13; }
+    if e == '0' { code = 0; }
+    sheet.leaf(v, rows.CODE, code)?;
+    return at + 2;
+}
+
+/// The next piece of a text from byte `at` on, up to a hole or its end, as the list of its bytes; gives where it ends.
+pub fn piece(r: &mut Room, v: &mut Sheet, from: usize, end: usize) -> usize else Trouble {
+    let bytes = r.d.p.bytes.len;
+    let node = v.x.used;
+    let mut at = from;
+    while at < end && end <= bytes
+        decreases end - at
+    {
+        if r.d.p.bytes[at] == '{' && (at + 1 >= end || r.d.p.bytes[at + 1] != '{') {
+            // A `{` that no `}` closes before the end of the text is a brace of the text, not a hole.
+            let mut close: bool = false;
+            let mut j = at + 1;
+            while j < end
+                decreases end - j
+            {
+                if r.d.p.bytes[j] == '}' { close = true; }
+                j += 1;
+            }
+            if close { break; }
+        }
+        let n = letter(r, v, at, end)?;
+        if n <= at { fail .full; }
+        at = n;
+    }
+    sheet.around(v, node, rows.LIST, 0)?;
+    return at;
+}
+
+/// `"text"` as the list of its bytes, `'c'` as a number.
+pub fn letters(r: &mut Room, v: &mut Sheet, token: u32, one: bool) else Trouble {
+    if token as usize >= syntax.TOKENS { fail .full; }
+    let a = r.d.p.part.start[token] as usize;
+    let b = r.d.p.part.stop[token] as usize;
+    if b < 2 || a >= b - 1 { fail .full; }
+    let node = v.x.used;
+    let mut at = a + 1;
+    let end = b - 1;
+    if one && at < end && at < r.d.p.bytes.len && r.d.p.bytes[at] == '{' { sheet.leaf(v, rows.CODE, 123)?; return; }
+    if one && at < end && at < r.d.p.bytes.len && r.d.p.bytes[at] == '}' { sheet.leaf(v, rows.CODE, 125)?; return; }
+    while at < end
+        decreases end - at
+    {
+        let n = letter(r, v, at, end)?;
+        if n <= at { fail .full; }
+        at = n;
+    }
+    if !one { sheet.around(v, node, rows.LIST, 0)?; }
+}

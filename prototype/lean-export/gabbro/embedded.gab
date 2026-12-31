@@ -1,0 +1,5 @@
+// `gabbro/embedded`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub fn program(name: &[]u8) -> &[]u8 from embedded ensures result.len > 0;
+pub fn bytes(name: &[]u8) -> &[]u8 from embedded;
+

@@ -1,0 +1,124 @@
+// The order in which the declarations of a file are written: what one uses stands in front of it, and what uses each other
+// stands together.
+
+use desk, desk.Desk, read, read.Trouble, names;
+
+/// A declaration of this file that the token means, or `ITEMS`.
+fn meant(d: &Desk, k: usize) -> usize ensures result <= desk.ITEMS {
+    if k == 0 || k >= desk.TOKENS - 1 { return desk.ITEMS; }
+    if d.t.kind[k] != desk.NAME || d.t.kind[k - 1] == '.' as u32 || d.t.kind[k + 1] == ':' as u32 { return desk.ITEMS; }
+    if d.home >= desk.FILES { return desk.ITEMS; }
+    return names.of_file(d.t, d.home, k as u32);
+}
+
+/// Declaration `v` is seen now and the last one on the way.
+fn step_in(d: &mut Desk, v: usize, now: usize, depth: usize, waiting: usize) else Trouble {
+    if v >= desk.ITEMS || depth >= desk.ITEMS || waiting >= desk.ITEMS || now >= desk.ITEMS { fail .full; }
+    let from = d.t.begins[v];
+    if from as usize >= desk.TOKENS { fail .full; }
+    d.seen[v] = now as u32 + 1;
+    d.low[v] = now as u32 + 1;
+    d.next[v] = from + 2;
+    d.way[depth] = v as u32;
+    d.open[waiting] = v as u32;
+}
+
+/// Those that use each other get the place of the first of them as their `low`: so it rises along the order.
+fn number(d: &mut Desk, from: usize, to: usize) else Trouble
+    requires from <= to && to <= desk.ITEMS
+{
+    if d.low.len != desk.ITEMS { fail .full; }
+    let mut same: usize = 0;
+    let mut first: usize = from;
+    for k in from ..< to
+        invariant first <= k
+    {
+        let item = d.order[k] as usize;
+        if item >= desk.ITEMS { fail .full; }
+        let now = d.low[item] as usize;
+        if now != same { first = k; }
+        same = now;
+        d.low[item] = first as u32;
+    }
+}
+
+/// The declarations `from ..< to` in their order in `order[from ..< to]`. Those that use each other have the same `low`.
+pub fn sort(d: &mut Desk, from: usize, to: usize) else Trouble
+    requires from <= to && to <= desk.ITEMS
+{
+    // The arrays have their size: the compiler knows it, and the proof reads it here.
+    if d.seen.len != desk.ITEMS || d.open.len != desk.ITEMS || d.order.len != desk.ITEMS { fail .full; }
+    for v in from ..< to {
+        d.seen[v] = 0;
+        d.placed[v] = false;
+        d.again[v] = false;
+        d.ready[v] = false;
+    }
+    let mut now: usize = from;
+    let mut waiting: usize = 0;
+    let mut placed: usize = from;
+    for root in from ..< to
+        invariant placed <= desk.ITEMS && now <= desk.ITEMS && waiting <= desk.ITEMS
+    {
+        if d.seen[root] != 0 { continue; }
+        step_in(d, root, now, 0, waiting)?;
+        if now >= desk.ITEMS || waiting >= desk.ITEMS { fail .full; }
+        now += 1;
+        waiting += 1;
+        let mut depth: usize = 1;
+        let mut left: usize = 4 * desk.TOKENS;
+        while depth > 0
+            invariant depth <= desk.ITEMS && placed <= desk.ITEMS && now <= desk.ITEMS && waiting <= desk.ITEMS
+            decreases left
+        {
+            if left == 0 { fail .full; }
+            left -= 1;
+            let v = d.way[depth - 1] as usize;
+            if v >= desk.ITEMS { fail .full; }
+            let k = d.next[v] as usize;
+            if k < d.t.ends[v] as usize {
+                d.next[v] = k as u32 + 1;
+                let w = meant(d, k);
+                if w < from || w >= to { continue; }
+                if w == v { d.again[v] = true; }
+                if d.seen[w] == 0 {
+                    step_in(d, w, now, depth, waiting)?;
+                    if now >= desk.ITEMS || waiting >= desk.ITEMS || depth >= desk.ITEMS { fail .full; }
+                    now += 1;
+                    waiting += 1;
+                    depth += 1;
+                    continue;
+                }
+                if !d.placed[w] && d.seen[w] < d.low[v] { d.low[v] = d.seen[w]; }
+                continue;
+            }
+            depth -= 1;
+            if depth > 0 {
+                let u = d.way[depth - 1] as usize;
+                if u >= desk.ITEMS { fail .full; }
+                if d.low[v] < d.low[u] { d.low[u] = d.low[v]; }
+            }
+            if d.low[v] != d.seen[v] { continue; }
+            // Everything that is seen since `v` and has no place yet uses `v`, and `v` uses it.
+            let same = d.low[v];
+            let mut turns = waiting;
+            while turns > 0
+                invariant turns <= waiting && placed <= desk.ITEMS && waiting <= desk.ITEMS
+                decreases turns
+            {
+                turns -= 1;
+                if waiting == 0 || placed >= desk.ITEMS { fail .full; }
+                waiting -= 1;
+                let w = d.open[waiting] as usize;
+                if w >= desk.ITEMS { fail .full; }
+                d.placed[w] = true;
+                d.low[w] = same;
+                d.order[placed] = w as u32;
+                placed += 1;
+                if w == v { break; }
+            }
+        }
+    }
+    if placed != to { fail .full; }
+    number(d, from, to)?;
+}

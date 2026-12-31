@@ -1,0 +1,398 @@
+// Statements and blocks.
+
+use desk, desk.Desk, source, tree, tree.Words, read, desk.Reading, read.Trouble, build, types, values, apart;
+
+/// A name that is new here, or `_`.
+fn binder(d: &Desk, r: &mut Reading, o: &mut Words) else Trouble {
+    let nobody = read.may(d.t, r, desk.UNUSED)?;
+    if nobody {
+        build.leaf(o, source.UNUSED, 0)?;
+        return;
+    }
+    let name = read.take(d.t, r, desk.NAME)?;
+    build.leaf(o, source.VARIABLE, name)?;
+}
+
+/// The name that `binder` read at token `k` is a variable from now on.
+fn known(d: &Desk, r: &mut Reading, k: usize) else Trouble {
+    if k >= desk.TOKENS { fail .full; }
+    if read.kind(d.t, k) == desk.NAME { read.declare_local(d.t, r, k as u32, lent: false)?; }
+}
+
+/// The function that is called at the next token and that fails or writes for its caller, or `ITEMS`.
+fn effect(d: &Desk, r: &Reading) -> usize ensures result <= desk.ITEMS {
+    let item = values.called(d, r);
+    if item == desk.ITEMS || d.t.sort[item] != desk.FN { return desk.ITEMS; }
+    if d.t.fails[item] || d.t.back[item] != 0 { return item; }
+    return desk.ITEMS;
+}
+
+/// The same behind the next token.
+fn effect_behind(d: &Desk, r: &mut Reading) -> usize else Trouble ensures result <= desk.ITEMS {
+    let k = r.at;
+    let _ = read.step(d.t, r)?;
+    let item = effect(d, r);
+    r.at = k;
+    return item;
+}
+
+/// What happens when the call fails that was just read.
+fn handler(d: &Desk, r: &mut Reading, o: &mut Words, item: usize, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST && item < desk.ITEMS
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    if !d.t.fails[item] {
+        build.leaf(o, source.NOTHING, 0)?;
+        let _ = read.take(d.t, r, ';' as u32)?;
+        return;
+    }
+    let passed = read.may(d.t, r, '?' as u32)?;
+    if passed {
+        build.leaf(o, source.PASS, 0)?;
+        let _ = read.take(d.t, r, ';' as u32)?;
+        return;
+    }
+    let _ = read.take(d.t, r, desk.ELSE)?;
+    let there = r.locals;
+    let node = build.open(o)?;
+    if read.peek(d.t, r, 0) == desk.NAME {
+        let k = r.at;
+        binder(d, r, o)?;
+        known(d, r, k)?;
+    } else {
+        build.leaf(o, source.UNUSED, 0)?;
+    }
+    let inner = o.used;
+    if read.peek(d.t, r, 0) == '{' as u32 {
+        block(d, r, o, deep - 1)?;
+    } else {
+        let whole = build.open(o)?;
+        statement(d, r, o, deep - 1)?;
+        build.close(o, whole, source.BLOCK, 0)?;
+    }
+    r.locals = there;
+    let ended = source.ends(o, inner, tree.DEEPEST) else fail .unsupported;
+    if !ended { fail .unsupported; }
+    build.close(o, node, source.ELSE, 0)?;
+}
+
+/// A call that fails or writes, with what gets its value in `o` from `node` on.
+fn finish(d: &Desk, r: &mut Reading, o: &mut Words, node: usize, item: usize, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST && item < desk.ITEMS
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    values.call(d, r, o, item, deep - 1)?;
+    if !apart.is_apart(d.t, o, node) { fail .unsupported; }
+    handler(d, r, o, item, deep - 1)?;
+    build.close(o, node, source.DO, 0)?;
+}
+
+fn new_variable(d: &Desk, r: &mut Reading, o: &mut Words, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let _ = read.step(d.t, r)?;
+    let _ = read.may(d.t, r, desk.MUT)?;
+    let node = build.open(o)?;
+    let k = r.at;
+    let from = o.used;
+    binder(d, r, o)?;
+    let typed = read.may(d.t, r, ':' as u32)?;
+    let type_at = r.at;
+    if typed {
+        // The type stands behind the value.
+        let kept = o.used;
+        types.one(d, r, o, 9)?;
+        o.used = kept;
+    }
+    let _ = read.take(d.t, r, '=' as u32)?;
+    let item = effect(d, r);
+    if item < desk.ITEMS {
+        o.used = from;
+        let to = build.open(o)?;
+        named(d, o, k)?;
+        build.close(o, to, source.BIND, 0)?;
+        finish(d, r, o, node, item, deep - 1)?;
+        known(d, r, k)?;
+        return;
+    }
+    values.expression(d, r, o, deep - 1)?;
+    if typed {
+        let behind = r.at;
+        r.at = type_at;
+        types.one(d, r, o, 9)?;
+        r.at = behind;
+    }
+    let _ = read.take(d.t, r, ';' as u32)?;
+    build.close(o, node, source.LET, 0)?;
+    known(d, r, k)?;
+}
+
+/// The name at token `k` once more.
+fn named(d: &Desk, o: &mut Words, k: usize) else Trouble {
+    if k >= desk.TOKENS { fail .full; }
+    if read.kind(d.t, k) == desk.NAME { build.leaf(o, source.VARIABLE, k as u32)?; } else { build.leaf(o, source.UNUSED, 0)?; }
+}
+
+/// `x = e;`, `x += e;` and the like.
+fn assignment(d: &Desk, r: &mut Reading, o: &mut Words, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let node = build.open(o)?;
+    let place_at = r.at;
+    let from = o.used;
+    values.changed(d, r, o, deep - 1)?;
+    let row = operated(read.peek(d.t, r, 0));
+    if row != source.EXPRESSION {
+        // `x += e` is `x = x + (e)`; no step of a place fails or writes, so reading it twice is no difference.
+        let _ = read.step(d.t, r)?;
+        let behind = r.at;
+        let whole = build.open(o)?;
+        r.at = place_at;
+        values.changed(d, r, o, deep - 1)?;
+        r.at = behind;
+        build.leaf(o, row, 0)?;
+        let inner = build.open(o)?;
+        values.expression(d, r, o, deep - 1)?;
+        build.close(o, inner, source.GROUP, 0)?;
+        build.close(o, whole, source.EXPRESSION, 0)?;
+        let _ = read.take(d.t, r, ';' as u32)?;
+        build.close(o, node, source.SET, 0)?;
+        return;
+    }
+    let _ = read.take(d.t, r, '=' as u32)?;
+    let item = effect(d, r);
+    if item < desk.ITEMS {
+        let behind = r.at;
+        o.used = from;
+        let to = build.open(o)?;
+        r.at = place_at;
+        values.changed(d, r, o, deep - 1)?;
+        r.at = behind;
+        build.close(o, to, source.TO, 0)?;
+        finish(d, r, o, node, item, deep - 1)?;
+        return;
+    }
+    values.expression(d, r, o, deep - 1)?;
+    let _ = read.take(d.t, r, ';' as u32)?;
+    build.close(o, node, source.SET, 0)?;
+}
+
+/// The sign in `+=` and the like, or `EXPRESSION`.
+fn operated(kind: u32) -> u32 {
+    if kind == '+' as u32 + 256 * ('=' as u32) { return source.PLUS; }
+    if kind == '-' as u32 + 256 * ('=' as u32) { return source.MINUS; }
+    if kind == '*' as u32 + 256 * ('=' as u32) { return source.TIMES; }
+    if kind == '/' as u32 + 256 * ('=' as u32) { return source.OVER; }
+    return source.EXPRESSION;
+}
+
+/// `if c { } else { }`, where another `if` may stand behind `else`.
+fn choice(d: &Desk, r: &mut Reading, o: &mut Words, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let _ = read.step(d.t, r)?;
+    let node = build.open(o)?;
+    values.expression(d, r, o, deep - 1)?;
+    block(d, r, o, deep - 1)?;
+    let other = read.may(d.t, r, desk.ELSE)?;
+    if other {
+        if read.peek(d.t, r, 0) == desk.IF {
+            let whole = build.open(o)?;
+            choice(d, r, o, deep - 1)?;
+            build.close(o, whole, source.BLOCK, 0)?;
+        } else {
+            block(d, r, o, deep - 1)?;
+        }
+    }
+    build.close(o, node, source.IF, 0)?;
+}
+
+/// The clauses in front of a block; the measure becomes a child, and there may be only one.
+pub fn measure(d: &Desk, r: &mut Reading, o: &mut Words, deep: u32) -> bool else Trouble
+    requires deep <= desk.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let mut found = false;
+    let mut clauses: usize = 0;
+    while read.peek(d.t, r, 0) != '{' as u32
+        invariant clauses <= desk.TOKENS
+        decreases desk.TOKENS - clauses
+    {
+        if clauses >= desk.TOKENS { fail .full; }
+        clauses += 1;
+        let is_measure = read.may(d.t, r, desk.DECREASES)?;
+        if is_measure {
+            if found { fail .unsupported; }
+            values.expression(d, r, o, deep - 1)?;
+            found = true;
+            continue;
+        }
+        let kind = read.peek(d.t, r, 0);
+        if kind != desk.INVARIANT && kind != desk.REQUIRES && kind != desk.ENSURES { fail .unsupported; }
+        clause(d, r)?;
+    }
+    return found;
+}
+
+/// Past a clause that says nothing about what is computed.
+fn clause(d: &Desk, r: &mut Reading) else Trouble {
+    let _ = read.step(d.t, r)?;
+    let mut count: usize = 0;
+    let mut kind = read.peek(d.t, r, 0);
+    while kind != '{' as u32 && kind != desk.INVARIANT && kind != desk.REQUIRES && kind != desk.ENSURES
+        && kind != desk.DECREASES && (kind != desk.OTHER || desk.reads(d.t, r.at, "old"))
+        invariant count <= desk.TOKENS
+        decreases desk.TOKENS - count
+    {
+        if count >= desk.TOKENS { fail .full; }
+        count += 1;
+        let _ = read.step(d.t, r)?;
+        kind = read.peek(d.t, r, 0);
+    }
+}
+
+fn while_loop(d: &Desk, r: &mut Reading, o: &mut Words, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let _ = read.step(d.t, r)?;
+    let node = build.open(o)?;
+    values.expression(d, r, o, deep - 1)?;
+    let found = measure(d, r, o, deep - 1)?;
+    if !found { fail .unsupported; }
+    block(d, r, o, deep - 1)?;
+    build.close(o, node, source.WHILE, 0)?;
+}
+
+/// `for i in a ..< b { }` and `for x in xs { }`.
+fn for_loop(d: &Desk, r: &mut Reading, o: &mut Words, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let _ = read.step(d.t, r)?;
+    let node = build.open(o)?;
+    let k = r.at;
+    let there = r.locals;
+    binder(d, r, o)?;
+    let _ = read.take(d.t, r, desk.IN)?;
+    values.expression(d, r, o, deep - 1)?;
+    let range = read.may(d.t, r, '.' as u32 + 256 * ('.' as u32) + 65536 * ('<' as u32))?;
+    let mut row = source.EACH;
+    if range {
+        row = source.FOR;
+        values.expression(d, r, o, deep - 1)?;
+    }
+    let kept = o.used;
+    let _ = measure(d, r, o, deep - 1)?;
+    o.used = kept;
+    known(d, r, k)?;
+    block(d, r, o, deep - 1)?;
+    r.locals = there;
+    build.close(o, node, row, 0)?;
+}
+
+pub fn statement(d: &Desk, r: &mut Reading, o: &mut Words, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let kind = read.peek(d.t, r, 0);
+    if kind == desk.LET {
+        new_variable(d, r, o, deep - 1)?;
+        return;
+    }
+    if kind == desk.IF {
+        choice(d, r, o, deep - 1)?;
+        return;
+    }
+    if kind == desk.WHILE {
+        while_loop(d, r, o, deep - 1)?;
+        return;
+    }
+    if kind == desk.FOR {
+        for_loop(d, r, o, deep - 1)?;
+        return;
+    }
+    if kind == desk.RETURN {
+        let node = build.open(o)?;
+        let item = effect_behind(d, r)?;
+        let _ = read.step(d.t, r)?;
+        if item < desk.ITEMS {
+            build.leaf(o, source.RETURNED, 0)?;
+            finish(d, r, o, node, item, deep - 1)?;
+            return;
+        }
+        if read.peek(d.t, r, 0) != ';' as u32 { values.expression(d, r, o, deep - 1)?; }
+        let _ = read.take(d.t, r, ';' as u32)?;
+        build.close(o, node, source.RETURN, 0)?;
+        return;
+    }
+    if kind == desk.FAIL {
+        let _ = read.step(d.t, r)?;
+        let node = build.open(o)?;
+        values.expression(d, r, o, deep - 1)?;
+        let _ = read.take(d.t, r, ';' as u32)?;
+        build.close(o, node, source.FAIL, 0)?;
+        return;
+    }
+    if kind == desk.BREAK || kind == desk.CONTINUE {
+        let _ = read.step(d.t, r)?;
+        let _ = read.take(d.t, r, ';' as u32)?;
+        if kind == desk.BREAK { build.leaf(o, source.BREAK, 0)?; } else { build.leaf(o, source.CONTINUE, 0)?; }
+        return;
+    }
+    if kind == '{' as u32 {
+        inside(d, r, o, deep - 1)?;
+        return;
+    }
+    let item = effect(d, r);
+    if item < desk.ITEMS {
+        let node = build.open(o)?;
+        build.leaf(o, source.NOTHING, 0)?;
+        finish(d, r, o, node, item, deep - 1)?;
+        return;
+    }
+    assignment(d, r, o, deep - 1)?;
+}
+
+/// The statements of a block, one behind the other; its variables are gone behind it.
+fn inside(d: &Desk, r: &mut Reading, o: &mut Words, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let _ = read.take(d.t, r, '{' as u32)?;
+    let there = r.locals;
+    let mut count: usize = 0;
+    while read.peek(d.t, r, 0) != '}' as u32
+        invariant count <= desk.TOKENS
+        decreases desk.TOKENS - count
+    {
+        if count >= desk.TOKENS { fail .full; }
+        count += 1;
+        statement(d, r, o, deep - 1)?;
+    }
+    let _ = read.take(d.t, r, '}' as u32)?;
+    r.locals = there;
+}
+
+pub fn block(d: &Desk, r: &mut Reading, o: &mut Words, deep: u32) else Trouble
+    requires deep <= desk.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let node = build.open(o)?;
+    inside(d, r, o, deep - 1)?;
+    build.close(o, node, source.BLOCK, 0)?;
+}

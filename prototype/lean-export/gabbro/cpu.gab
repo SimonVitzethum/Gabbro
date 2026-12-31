@@ -1,0 +1,98 @@
+// `gabbro/cpu`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub union Mode { kernel; monitor; hypervisor; mode(width: u8, translation: bool); }
+pub fn continue_in[F: later](m: Mode, s: &space, then: F, stack: own[pages]) -> never uses of F;
+
+pub record Held;
+pub record FaultAddress { pub value: u64; pub write: bool; }
+@guard pub fn interrupts_off() -> &mut quiet from cpu uses quiet;
+@guard pub fn preemption_off() -> &steady from cpu;
+/// Holds off lines up to priority `p` as well.
+@guard pub fn priority(p: u8) -> &steady from cpu needs .interrupt_priorities;
+pub fn interrupted(q: &mut quiet) -> paused from q else Held;  // The thread that the running handler interrupted
+pub fn interrupted_position(q: &quiet) -> u64;  // As that of a fault, for any code that was interrupted
+/// Idles until a handler ran and returns with interrupts off; one that came in before ends it at once, so none is lost.
+pub fn wait_for_interrupt(q: &mut quiet) uses wait event;
+/// `other` has the number of the architecture.
+pub union FaultCause { no_mapping; no_right; bad_instruction; division; breakpoint; watchpoint; broken_memory;
+    stack_full; other(u64); }
+pub fn fault.cause(self: &fault) -> FaultCause;
+pub fn fault.position(self: &fault) -> u64;  // In the text of the image, or above it for no place there
+pub fn fault.address(self: &fault) -> FaultAddress;  // 0 for a fault that is not of memory
+pub fn fault.register(self: &fault, r: Register) -> u64;
+
+pub union Level { core; cache; package; }
+pub union Register { general(u8); program_counter; stack_pointer; status; thread_pointer; system(u32); }
+pub const vector_state_bytes: usize in 0 ..= 12288;
+pub const most: usize in 1 ..= 4096;
+/// The processors of the machine or guest: the numbers below it are their names. It never changes in a run.
+pub fn count() -> usize ensures result > 0 && result <= most;
+/// The processors that this program may use now: under a system those of its affinity, not more than its quota of time
+/// pays for, rounded up; in a kernel or guest those that have been started. It may differ from call to call, so it is
+/// a number to share work by and never the name of a processor. Under a system it costs some calls.
+pub fn available() -> usize
+    ensures result > 0 && result <= count()
+    uses machine
+    costs 40_000;
+pub fn current(q: &quiet) -> usize ensures result < count();
+/// The processor that this context runs on or ran on a moment ago: a hint to choose one of several places by.
+pub fn nearby() -> usize
+    ensures result < most
+    uses machine;
+/// Some of the processors.
+pub record Set { words: [64]u64; }
+pub fn only(processor: usize) -> Set requires processor < count();
+pub fn others() -> Set;
+/// The processors that share a core, a cache or a package with this one.
+pub fn topology(processor: usize, l: Level) -> Set requires processor < count();
+pub fn Set.plus(self: Set, processor: usize) -> Set requires processor < count();
+pub fn Set.has(self: &Set, processor: usize) -> bool;
+/// Runs `on arrival(.processor)` on processor `n`; Unsupported too for one that runs. `stop` ends this processor,
+/// in a handler all of them (section 16.3).
+pub fn start(n: usize) else Unsupported
+    requires n < count()
+    uses machine
+    costs 4000;
+pub fn stop() -> never uses switch;
+pub fn stopped(n: usize) -> bool uses machine;
+pub fn idle(q: &mut quiet, depth: u8) uses wait event;  // May lose state of the processor, which the operation restores
+pub fn relax();  // For a short spin
+pub fn set_performance(q: &quiet, p: u8)
+    uses machine;  // Refused where `.clock_frequency` is closed [`capability-missing`]
+pub fn has(c: target.capability) -> bool;
+pub fn speculation_barrier() uses machine;
+pub fn switch_domain(q: &mut quiet, d: domain_name) costs 8000;  // section 18.4
+pub fn zero_lines(x: &out []u8) costs 16 * x.len;
+
+@ends pub fn switch[F: later](q: &mut quiet, next: own[execution], then: F)
+    uses switch, of F
+    costs 480 + 4 * execution_size();
+/// The priority of the interrupted thread, with what it inherits.
+@field pub fn paused.priority(self: &paused) -> u8;
+/// `F` runs after the end of the handler; only its locks count there.
+@ends pub fn paused.switch[F: later](self: paused, next: own[execution], then: F)
+    requires thread.by_priority ==> next.priority >= self.priority
+    costs 480 + 4 * execution_size();
+/// Ends the running thread and continues `next`; `begin` leaves an `on arrival` entry for the first thread.
+@ends pub fn finish[F: later](q: &mut quiet, next: own[execution], then: F) -> never
+    uses switch, finish, of F
+    costs 480 + 4 * execution_size();
+@ends pub fn begin(q: &mut quiet, next: own[execution]) -> never
+    uses switch
+    costs 480 + 4 * execution_size();
+pub fn execution_size() -> usize ensures result <= 1 << 17;  // The bytes of all registers a thread can have
+pub fn ended.stack(self: ended) -> own[pages];
+
+pub fn has_here(s: &steady, c: target.capability) -> bool;
+pub fn ticks(s: &steady) -> u64 uses clock;
+
+@opaque(.unique) pub record quiet;
+
+@opaque(.unique) pub record steady;
+
+@opaque(.unique) pub record fault;
+
+@opaque(.unique) pub record tally;
+
+@opaque(.borrow) pub record paused;
+

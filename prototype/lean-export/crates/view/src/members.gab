@@ -1,0 +1,157 @@
+// Interfaces: which ones bound a parameter, and what `K.N` is.
+
+use grammar, program, syntax, words, rows, tree, tree.Words, types, types.Desk, infer, sheet.Trouble;
+
+/// An interface behind the `:` of a parameter: the declaration, or `ITEMS`, and where it stands.
+pub record Bound { pub face: usize; pub node: usize; pub file: usize; }
+
+fn no_bound() -> Bound { return Bound(face: program.ITEMS, node: 0, file: 0); }
+
+fn face_at(d: &Desk, k: usize, file: usize) -> usize {
+    let mut owner = program.head(d.p, file, k) as usize;
+    if owner < program.NAMES { owner = program.NAMES + types.core(d, owner as u32); }
+    if owner < program.NAMES || owner - program.NAMES >= program.ITEMS { return program.ITEMS; }
+    let i = owner - program.NAMES;
+    if types.item_row(d, i) != grammar.RULE_INTERFACE_ITEM { return program.ITEMS; }
+    return i;
+}
+
+/// The interface number `nth` among the bounds of `t`, a parameter or what an interface names.
+pub fn bound(d: &Desk, t: u32, nth: u32) -> Bound {
+    if types.form(d, t) == types.FIELD {
+        if nth != 0 { return no_bound(); }
+        return Bound(face: types.second(d, t) as usize, node: 0, file: 0);
+    }
+    let mut node: usize = 0;
+    let mut file: usize = 0;
+    if types.form(d, t) == types.MEMBER {
+        let face = types.second(d, t) as usize;
+        if face >= program.ITEMS { return no_bound(); }
+        node = types.bounds_at(d, face, types.first(d, t));
+        file = types.item_file(d, face);
+    } else if types.form(d, t) == types.PARAMETER {
+        if types.first(d, t) == words.TYPE_SELF {
+            // `Self` in an interface.
+            let o = types.owner(d, types.second(d, t) as usize);
+            if nth != 0 || types.item_row(d, o) != grammar.RULE_INTERFACE_ITEM { return no_bound(); }
+            return Bound(face: o, node: 0, file: 0);
+        }
+        let b = types.bounds(d, t);
+        node = b.node;
+        file = b.file;
+    } else {
+        return no_bound();
+    }
+    if node == 0 || node >= syntax.WORDS { return no_bound(); }
+    let e = types.end(d, node);
+    let mut k = types.behind_node(d, node, grammar.SIGN_COLON);
+    if k == 0 { return no_bound(); }
+    let mut n: u32 = 0;
+    while k < e
+        decreases e - k
+    {
+        let r = types.row(d, k);
+        if r == grammar.SIGN_IS || r == grammar.WORD_IN { break; }
+        if r == grammar.A_IDENT || r == grammar.RULE_NAME_TYPE || r == grammar.RULE_PATH {
+            let i = face_at(d, k, file);
+            if i < program.ITEMS {
+                if n == nth { return Bound(face: i, node: k, file); }
+                n = n +% 1;
+            }
+        }
+        k = types.next(d, k, e);
+    }
+    return no_bound();
+}
+
+/// The interface that `face` is one of, too.
+pub fn above(d: &Desk, face: usize) -> Bound {
+    if face >= program.ITEMS { return no_bound(); }
+    let k = types.behind_node(d, types.item_node(d, face), grammar.SIGN_COLON);
+    if k == 0 { return no_bound(); }
+    let file = types.item_file(d, face);
+    let i = face_at(d, k, file);
+    return Bound(face: i, node: k, file);
+}
+
+/// What an interface leaves open: its own parameters, and those of the ones it is of that it says nothing about.
+pub record Open { pub name: [16]u32; pub face: [16]usize; pub len: usize; }
+
+pub fn open_of(d: &Desk, face: usize) -> Open else Trouble {
+    let mut o = Open(name: [0; 16], face: [0; 16], len: 0);
+    let mut now = face;
+    for _ in 0 as u32 ..< 8 {
+        if now >= program.ITEMS { break; }
+        let l = types.own_parameters(d, types.item_node(d, now))?;
+        for n in 0 ..< l.len {
+            let m = o.len;
+            if n >= types.MOST || m >= 16 { fail .full; }
+            o.name[m] = l.at[n];
+            o.face[m] = now;
+            o.len = m + 1;
+        }
+        let up = above(d, now);
+        if up.node != 0 && types.child(d, up.node, grammar.RULE_GENERIC_ARGS) != 0 { break; }
+        now = up.face;
+    }
+    return o;
+}
+
+/// A type has to say something to be of this interface.
+pub fn says(d: &Desk, face: usize, deep: u32) -> bool requires deep <= types.DEEPEST decreases deep {
+    if deep == 0 || face >= program.ITEMS { return false; }
+    let e = types.end(d, types.item_node(d, face));
+    let mut k = types.item_node(d, face) + 3;
+    if e > syntax.WORDS { return false; }
+    while k < e
+        decreases e - k
+    {
+        if types.row(d, k) == grammar.RULE_INTERFACE_PART && types.child(d, k, grammar.RULE_BLOCK) == 0 { return true; }
+        k = types.next(d, k, e);
+    }
+    return says(d, above(d, face).face, deep - 1);
+}
+
+/// What the parameter `name` of the interface `face` is for a value of type `t`.
+pub fn value(d: &mut Desk, t: u32, face: usize, name: u32) -> u32 else Trouble {
+    if types.form(d, t) == types.PARAMETER {
+        for nth in 0 as u32 ..< 8 {
+            let b = bound(d, t, nth);
+            if b.face >= program.ITEMS { break; }
+            if b.face != face { continue; }
+            if b.node == 0 { return types.make(d, types.PARAMETER, name, types.second(d, t), &types.nothing())?; }
+            let from = types.child(d, b.node, grammar.RULE_GENERIC_ARGS);
+            if from == 0 { break; }
+            let whose = types.second(d, t) as usize;
+            let before = d.scope.copy();
+            if whose < program.ITEMS { types.enter(d, whose, types.DEEPEST)?; } else { types.enter_given(d, whose - program.ITEMS)?; }
+            let args = types.arguments(d, from, b.file, types.DEEPEST)?;
+            d.scope = before;
+            let l = types.own_parameters(d, types.item_node(d, face))?;
+            for n in 0 ..< l.len { if n < args.len && n < types.MOST && l.at[n] == name { return args.at[n]; } }
+        }
+    }
+    let m = types.member_of(d, t, face, name)?;
+    return infer.settled(d, m, types.DEEPEST)?;
+}
+
+/// The name in Lean of a parameter or of what an interface names there: `K`, `K.N`.
+pub fn name(d: &Desk, t: u32, o: &mut Words, deep: u32) else Trouble requires deep <= types.DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let f = types.form(d, t);
+    if f == types.PARAMETER { tree.leaf(o, rows.WORD, types.first(d, t))?; return; }
+    if f != types.MEMBER { fail .open(6); }
+    let node = tree.open(o)?;
+    name(d, types.part(d, t, 0), o, deep - 1)?;
+    tree.close(o, node, rows.DOTTED, types.first(d, t))?;
+}
+
+/// The same as a type or a number.
+pub fn named(d: &Desk, t: u32, o: &mut Words) else Trouble {
+    let node = tree.open(o)?;
+    name(d, t, o, types.DEEPEST)?;
+    tree.close(o, node, rows.MEMBER_NAME, 0)?;
+}
+
+/// `t` is what an interface names for a parameter, and nothing says what.
+pub fn is_free(d: &Desk, t: u32) -> bool { return types.form(d, t) == types.MEMBER; }

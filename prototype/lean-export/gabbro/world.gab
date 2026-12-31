@@ -1,0 +1,14 @@
+// `gabbro/world`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub fn new(entry: u64) -> world;
+pub fn world.state(self: &mut world) -> &mut user.State from self;
+pub fn run(w: &mut world) -> user.Exit
+    uses wait event
+    costs 1600 + 8 * cpu.vector_state_bytes;
+/// Memory that belongs to the world.
+pub fn protect(p: own[pages], for_world: &world) -> lent[pages, world, .read_write]
+    uses wait confirmation
+    costs 1600 + 400 * cpu.count();
+
+@opaque(.unique) pub record world;
+

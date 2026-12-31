@@ -1,0 +1,77 @@
+// `gabbro/pages`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// The page size, constant while the program runs, and the number of pages for `bytes` bytes.
+pub fn size() -> usize ensures result >= 4096 && result <= 1 << 16 && result % 4096 == 0;
+pub fn needed(bytes: usize) -> usize ensures result * size() >= bytes && result <= bytes / 4096 + 1;
+/// Side by side in physical memory; filled with zeros, as all but `allocate_unwritten`.
+@fresh pub fn allocate(count: usize) -> own[pages] else OutOfMemory
+    requires count > 0
+    ensures result.count == count
+    uses allocate;
+/// Only to be filled or lent for `.write`; freed by this domain or cleared, so nothing of another one is in them.
+@fresh pub fn allocate_unwritten(count: usize) -> own[unwritten[pages]] else OutOfMemory
+    ensures result.count == count
+    uses allocate;
+@fresh pub fn allocate_slice[T: zeroable](count: usize) -> own[[]T, pages] else OutOfMemory
+    ensures result.len == count
+    uses allocate;
+/// Element `i` is `element(i)`; for a `T` that zeros are no value of, a union or a record with an invariant.
+@fresh pub fn allocate_with[F: function, T: type](count: usize, element: F) -> own[[]T, pages] else OutOfMemory
+    ensures result.len == count
+    uses allocate
+    costs 800 + count * (32 + costs_of::[F]());
+@fresh pub fn allocate_value[T: zeroable]() -> own[T, pages] else OutOfMemory uses allocate;
+pub fn join(a: own[pages], b: own[pages]) -> own[pages] else Apart[own[pages]]
+    ensures result.count == old(a.count) + old(b.count);
+@field pub fn pages.count(self: &pages) -> usize
+    ensures result > 0 && result * size() < target.half;
+@field pub fn unwritten.count(self: &unwritten[pages]) -> usize;
+/// The number of the first page; pages side by side have numbers side by side. It gives no right to anything.
+@field pub fn pages.number(self: &pages) -> u64;
+@field pub fn pages.len(self: &pages) -> usize
+    ensures result >= 4096 && result == self.count * size();
+pub fn pages.bytes(self: &mut? pages) -> &mut? []u8 from self ensures result.len == self.len;
+/// Another type takes `decode`.
+pub fn pages.as_slice[T: wire + any_bits](self: &mut? pages) -> &mut? []T from self
+    requires size_of::[T]() > 0
+    ensures result.len == self.len / size_of::[T]();
+pub fn pages.as_layout[L: wire + any_bits](self: &mut? pages) -> &mut? L from self
+    requires size_of::[L]() <= self.len;
+pub fn pages.write(self: &mut pages, offset: usize, bytes: &[]u8)
+    requires offset + bytes.len <= self.len
+    costs 16 * bytes.len;
+/// One object of several owners, at addresses side by side: ordinary memory of the program, no page memory. Its `free`
+/// takes the addresses away: `uses wait confirmation costs 800 + 240 * parts.len + 400 * cpu.count()`.
+pub fn map_joined(parts: own[[]own[pages]]) -> own[[]u8, .mapped] else Rejected[own[[]own[pages]]]
+    uses allocate
+    costs 800 + 240 * parts.len;
+pub fn pages.split(self: own[pages], count: usize) -> (left: own[pages], right: own[pages])
+    requires count > 0 && count < self.count
+    ensures result.left.count == count && result.right.count == old(self.count) - count;
+
+/// The memory node of a processor; nodes are named by numbers, as processors are.
+pub fn node_of(processor: usize) -> usize requires processor < cpu.count();
+pub union Placement { near(usize); colors_of(domain_name); rows_of(domain_name); }
+@fresh pub fn allocate_at(count: usize, where: Placement) -> own[pages] else OutOfMemory
+    uses allocate;
+@ends pub fn begin(memory: boot.memory) costs 4000;
+@field pub fn common.len(self: &common[pages]) -> usize ensures result >= 4096;
+/// A copy, since a space may hold the pages for writing; into other pages with `fresh.bytes_mut()` as the target.
+pub fn common.read(self: &common[pages], offset: usize, target: &mut []u8)
+    requires offset + target.len <= self.len
+    costs 16 * target.len;
+pub interface Provider {
+    fn begin(self: &Self, areas: own[[]own[pages]]) uses of Self;
+    fn take(self: &Self, count: usize) -> own[pages] else OutOfMemory
+        requires count > 0
+        ensures result.count == count
+        uses of Self;
+    fn give(self: &Self, p: own[pages]) uses of Self;
+}
+pub fn pages.into_block(self: own[pages], unit: usize) -> own[block]
+    requires bits.is_power_of_two(unit) && unit <= 4096
+    ensures result.size == old(self.len) && result.unit == unit;
+
+/// Gives the memory of a node back, once every page of it was freed. A failure leaves the node in use.
+@fresh pub fn retire(node: usize, until: deadline) -> boot.memory else Timeout uses wait event;
+

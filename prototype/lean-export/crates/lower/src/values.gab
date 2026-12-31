@@ -1,0 +1,291 @@
+// Expressions and places.
+
+use desk, desk.Desk, source, pattern, tree, tree.Words, tree.Trouble, names, names.Self_;
+
+/// The parts and signs of the expression at `k`, in a node of row `row`.
+fn parts(d: &Desk, me: &Self_, s: &Words, k: usize, row: u32, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 || k >= tree.WORDS { fail .too_deep; }
+    let node = tree.open(o)?;
+    let end = tree.past(s, k);
+    let mut i = k + 3;
+    while i < end
+        decreases end - i
+    {
+        part(d, me, s, i, o, deep - 1)?;
+        let next = tree.past(s, i);
+        if next <= i { fail .malformed; }
+        i = next;
+    }
+    tree.close(o, node, row, 0)?;
+}
+
+/// An expression that says something: it stands where Lean wants a claim, or as it is.
+pub fn plain(d: &Desk, me: &Self_, s: &Words, k: usize, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    parts(d, me, s, k, pattern.SPACED, o, deep - 1)?;
+}
+
+/// An expression as a value, in brackets.
+pub fn value(d: &Desk, me: &Self_, s: &Words, k: usize, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let claim = source.is_claim(s, k, tree.DEEPEST)?;
+    if claim { parts(d, me, s, k, pattern.DECIDED, o, deep - 1)?; } else { parts(d, me, s, k, pattern.GROUP, o, deep - 1)?; }
+}
+
+/// The values from `from` to `to`.
+fn values(d: &Desk, me: &Self_, s: &Words, from: usize, to: usize, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let mut i = from;
+    while i < to
+        decreases to - i
+    {
+        value(d, me, s, i, o, deep - 1)?;
+        let next = tree.past(s, i);
+        if next <= i { fail .malformed; }
+        i = next;
+    }
+}
+
+fn part(d: &Desk, me: &Self_, s: &Words, k: usize, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 || k >= tree.WORDS { fail .too_deep; }
+    let row = tree.at(s, k);
+    let name = tree.second(s, k);
+    if row >= source.PLUS && row <= source.OR {
+        tree.leaf(o, row - source.PLUS + pattern.PLUS, 0)?;
+        return;
+    }
+    if row == source.PLACE {
+        let end = tree.past(s, k);
+        place(d, me, s, k, end, o, deep - 1)?;
+        return;
+    }
+    if row == source.CALL {
+        call(d, me, s, k, o, deep - 1)?;
+        return;
+    }
+    if row == source.NUMBER {
+        tree.leaf(o, pattern.TOKEN, name)?;
+        return;
+    }
+    if row == source.CODE {
+        tree.leaf(o, pattern.DECIMAL, name)?;
+        return;
+    }
+    if row == source.TRUE {
+        tree.leaf(o, pattern.TRUE, 0)?;
+        return;
+    }
+    if row == source.FALSE {
+        tree.leaf(o, pattern.FALSE, 0)?;
+        return;
+    }
+    let node = tree.open(o)?;
+    if row == source.NOT {
+        part(d, me, s, k + 3, o, deep - 1)?;
+        tree.close(o, node, pattern.NOT, 0)?;
+        return;
+    }
+    if row == source.GROUP {
+        plain(d, me, s, k + 3, o, deep - 1)?;
+        tree.close(o, node, pattern.GROUP, 0)?;
+        return;
+    }
+    let end = tree.past(s, k);
+    if row == source.BYTES {
+        codes(s, k + 3, end, o)?;
+        tree.close(o, node, pattern.LIST_OF, 0)?;
+        return;
+    }
+    if row == source.MADE {
+        let inner = tree.open(o)?;
+        fields(d, me, s, k + 3, end, o, deep - 1)?;
+        tree.close(o, inner, pattern.FIELDS, 0)?;
+        names.global(d, name as usize, pattern.GLOBAL, o)?;
+        tree.close(o, node, pattern.MADE, 0)?;
+        return;
+    }
+    values(d, me, s, k + 3, end, o, deep - 1)?;
+    if row == source.ARRAY {
+        tree.close(o, node, pattern.LIST_OF, 0)?;
+        return;
+    }
+    if row == source.REPEAT {
+        tree.close(o, node, pattern.REPEAT, 0)?;
+        return;
+    }
+    if row != source.CASE { fail .malformed; }
+    tree.close(o, node, pattern.CASE, name)?;
+}
+
+fn codes(s: &Words, from: usize, to: usize, o: &mut Words) else Trouble {
+    let mut i = from;
+    while i < to
+        decreases to - i
+    {
+        let code = tree.second(s, i);
+        tree.leaf(o, pattern.DECIMAL, code)?;
+        if to - i < 3 { fail .malformed; }
+        i += 3;
+    }
+}
+
+fn fields(d: &Desk, me: &Self_, s: &Words, from: usize, to: usize, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let mut i = from;
+    while i < to
+        decreases to - i
+    {
+        if i >= tree.WORDS { fail .malformed; }
+        let node = tree.open(o)?;
+        value(d, me, s, i + 3, o, deep - 1)?;
+        let name = tree.second(s, i);
+        tree.close(o, node, pattern.FIELD_IS, name)?;
+        let next = tree.past(s, i);
+        if next <= i { fail .malformed; }
+        i = next;
+    }
+}
+
+/// The place at `k` up to the step at `to`.
+pub fn place(d: &Desk, me: &Self_, s: &Words, k: usize, to: usize, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 || k >= tree.WORDS - 6 { fail .too_deep; }
+    let whole = tree.open(o)?;
+    let root = tree.second(s, k + 3);
+    if tree.at(s, k + 3) == source.GLOBAL { names.global(d, root as usize, pattern.GLOBAL, o)?; } else {
+        tree.leaf(o, pattern.NAME, root)?;
+    }
+    let mut i = k + 6;
+    while i < to
+        decreases to - i
+    {
+        if i >= tree.WORDS { fail .malformed; }
+        let row = tree.at(s, i);
+        if row == source.FIELD {
+            let name = tree.second(s, i);
+            tree.leaf(o, pattern.FIELD, name)?;
+        } else {
+            let node = tree.open(o)?;
+            plain(d, me, s, i + 3, o, deep - 1)?;
+            if row == source.RANGE {
+                let second = tree.past(s, i + 3);
+                plain(d, me, s, second, o, deep - 1)?;
+                tree.close(o, node, pattern.RANGE, 0)?;
+            } else {
+                tree.close(o, node, pattern.INDEX, 0)?;
+            }
+        }
+        let next = tree.past(s, i);
+        if next <= i { fail .malformed; }
+        i = next;
+    }
+    tree.close(o, whole, pattern.PLACE, 0)?;
+}
+
+/// Whether function `item` belongs to the group that is written.
+fn is_member(d: &Desk, me: &Self_, item: usize) -> bool {
+    if !me.circle || item >= desk.ITEMS || me.item >= desk.ITEMS { return false; }
+    let file = d.t.file_of[me.item] as usize;
+    if file >= desk.FILES { return false; }
+    let mut to = d.t.items;
+    if file + 1 < d.t.files { to = d.t.first[file + 1] as usize; }
+    return d.t.first[file] as usize <= item && item < to && d.low[item] == d.low[me.item];
+}
+
+pub fn call(d: &Desk, me: &Self_, s: &Words, k: usize, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 || k >= tree.WORDS { fail .too_deep; }
+    let item = tree.second(s, k) as usize;
+    if item >= desk.ITEMS { fail .malformed; }
+    let node = tree.open(o)?;
+    if is_member(d, me, item) {
+        let name = d.t.item[item];
+        tree.leaf(o, pattern.MEMBER, name)?;
+    } else {
+        names.global(d, item, pattern.GLOBAL, o)?;
+    }
+    let end = tree.past(s, k);
+    let mut i = k + 3;
+    while i < end
+        decreases end - i
+    {
+        if i >= tree.WORDS { fail .malformed; }
+        if tree.at(s, i) == source.LENT {
+            let inner = tree.open(o)?;
+            let behind = tree.past(s, i);
+            place(d, me, s, i + 3, behind, o, deep - 1)?;
+            tree.close(o, inner, pattern.GROUP, 0)?;
+        } else {
+            value(d, me, s, i, o, deep - 1)?;
+        }
+        let next = tree.past(s, i);
+        if next <= i { fail .malformed; }
+        i = next;
+    }
+    tree.close(o, node, pattern.GROUP, 0)?;
+}
+
+/// What a place gets: the value of the expression at `at` where `row` is `SPACED`, else a leaf of this row.
+pub record New { pub row: u32; pub at: usize; }
+
+/// The value that the variable of the place at `k` has after the place got a new one: everything up to the step at `i`
+/// is `here`, and in it the steps from `i` on lead to what changes.
+pub fn changed(d: &Desk, me: &Self_, s: &Words, k: usize, i: usize, new: &New, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 || k >= tree.WORDS || i >= tree.WORDS { fail .too_deep; }
+    if i >= tree.past(s, k) {
+        given(d, me, s, new, o, deep - 1)?;
+        return;
+    }
+    let node = tree.open(o)?;
+    place(d, me, s, k, i, o, deep - 1)?;
+    let next = tree.past(s, i);
+    let row = tree.at(s, i);
+    if row == source.FIELD {
+        changed(d, me, s, k, next, new, o, deep - 1)?;
+        let name = tree.second(s, i);
+        tree.close(o, node, pattern.SET_FIELD, name)?;
+        return;
+    }
+    if row != source.INDEX { fail .malformed; }
+    plain(d, me, s, i + 3, o, deep - 1)?;
+    changed(d, me, s, k, next, new, o, deep - 1)?;
+    tree.close(o, node, pattern.SET_INDEX, 0)?;
+}
+
+pub fn given(d: &Desk, me: &Self_, s: &Words, new: &New, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    if new.row == pattern.SPACED {
+        value(d, me, s, new.at, o, deep - 1)?;
+        return;
+    }
+    if new.at > 1000 { fail .malformed; }
+    tree.leaf(o, new.row, new.at as u32)?;
+}

@@ -1,0 +1,274 @@
+// A program: its texts as trees, its declarations, and what every name in it means.
+
+use grammar, reading, syntax, tables, names, words, files, walk, collect, scope;
+
+pub use tables.Program;
+pub use tables.Trouble;
+pub use tables.ITEMS;
+pub use tables.FILES;
+pub use tables.NAMES;
+pub use scope.meaning;
+pub use scope.inside as shown_by;
+pub use scope.as_item;
+pub use scope.as_file;
+pub use collect.leaf_name;
+pub use tables.find;
+
+/// The first step: the names that are known before any text.
+pub fn start(p: &mut Program) else Trouble {
+    p.names = 1;
+    let from = p.bytes_used;
+    names.write(p, words.ALL)?;
+    let mut a = from;
+    for i in from ..< p.bytes_used {
+        if i >= tables.BYTES || p.bytes[i] != ' ' { continue; }
+        if a > i { fail .full; }
+        let _ = names.name(p, a, i)?;
+        a = i + 1;
+    }
+}
+
+/// One more file of the program.
+pub fn load(p: &mut Program, waiting: &mut syntax.Waiting, path: &[]u8, content: &[]u8) else Trouble {
+    let f = p.files;
+    if f >= tables.FILES || content.len > tables.BYTES - p.bytes_used { fail .full; }
+    files.place(p, path, f)?;
+    let from = p.bytes_used;
+    names.write(p, content)?;
+    p.text_start[f] = from as u32;
+    p.text_stop[f] = p.bytes_used as u32;
+    let first = p.part.tokens;
+    p.first_token[f] = first as u32;
+    let end = p.bytes_used;
+    if from > end { fail .full; }
+    reading.scanned(&mut p.part, &p.bytes, from, end) else e => fail .reading(what: e);
+    for t in first ..< p.part.tokens {
+        if t >= syntax.TOKENS { fail .full; }
+        p.name_of[t] = 0;
+        let kind = p.part.kind[t];
+        // The words that join two parts are names where the tree says so.
+        if kind != grammar.A_IDENT && kind != grammar.WORD_AT && kind != grammar.WORD_TO && kind != grammar.WORD_FROM
+            && kind != grammar.WORD_AFTER && kind != grammar.WORD_ON && kind != grammar.WORD_FOLDER
+        {
+            continue;
+        }
+        let a = p.part.start[t] as usize;
+        let b = p.part.stop[t] as usize;
+        p.name_of[t] = names.name(p, a, b)?;
+    }
+    p.tree[f] = p.part.used as u32;
+    let _ = reading.tree(&mut p.part, waiting, grammar.START, first) else e => fail .reading(what: e);
+    p.files = f + 1;
+    if p.sort[f] == tables.OF_CRATE { tables.put(&mut p.modules, p.crate_of[f], p.module_of[f], f as u32 + 1)?; }
+}
+
+/// When all files are there: what they declare, what they bring into scope, whose methods the functions are.
+/// Gives how many `use` lead nowhere.
+pub fn settle(p: &mut Program) -> usize else Trouble {
+    let count = p.files;
+    for f in 0 ..< count {
+        if f >= tables.FILES { fail .full; }
+        if p.sort[f] == tables.OF_BUILD {
+            let mut to = p.part.tokens;
+            if f + 1 < count && f + 1 < tables.FILES { to = p.first_token[f + 1] as usize; }
+            collect.dependencies(p, f, to)?;
+        } else {
+            let from = p.items;
+            collect.file(p, f)?;
+            for d in from ..< p.items {
+                if d >= tables.ITEMS { fail .full; }
+                if p.owner[d] != 0 || p.inside[d] != 0 { continue; }
+                tables.put(&mut p.declared, f as u32, p.name[d], d as u32 + 1)?;
+                if is_two(p, d) { let twin = names.with_mut(p, p.name[d])?; tables.put(&mut p.declared, f as u32, twin, d as u32 + 1)?; }
+            }
+        }
+    }
+    // One module may show what another shows again; the ways form no cycle.
+    let mut lost: usize = 0;
+    let mut before: usize = tables.USES;
+    for _ in 0 as usize ..< 32 {
+        lost = 0;
+        for f in 0 ..< count {
+            if f >= tables.FILES || p.sort[f] == tables.OF_BUILD { continue; }
+            lost = lost +% scope.file(p, f)?;
+        }
+        if lost == before { break; }
+        before = lost;
+    }
+    for d in 0 ..< p.items {
+        if d >= tables.ITEMS { fail .full; }
+        if p.owner[d] == 0 && p.inside[d] == 0 || p.row[d] == grammar.RULE_MEMBER { continue; }
+        let owner = whose(p, d);
+        if owner == 0 { continue; }
+        tables.put(&mut p.methods, owner, p.name[d], d as u32 + 1)?;
+        if is_two(p, d) { let twin = names.with_mut(p, p.name[d])?; tables.put(&mut p.methods, owner, twin, d as u32 + 1)?; }
+    }
+    for g in 0 ..< p.given { implemented(p, g)?; }
+    return lost;
+}
+
+/// A function with `&mut?` stands for two: `f` with `&` and `f_mut` with `&mut`.
+fn is_two(p: &Program, d: usize) -> bool {
+    if d >= tables.ITEMS || p.row[d] != grammar.RULE_FN_ITEM && p.row[d] != grammar.RULE_INTERFACE_PART { return false; }
+    let s = walk.child(&p.part, p.node[d] as usize, grammar.RULE_SIGNATURE);
+    if s == 0 { return false; }
+    let params = walk.child(&p.part, s, grammar.RULE_PARAMS);
+    if params == 0 || params >= syntax.WORDS { return false; }
+    let end = walk.end(&p.part, params);
+    let mut at = params + 3;
+    while at < end && at < syntax.WORDS
+        decreases end - at
+    {
+        if walk.row(&p.part, at) == grammar.WORD_MUT && walk.row(&p.part, at + 3) == grammar.SIGN_ASK { return true; }
+        at += 3;
+    }
+    return false;
+}
+
+/// Where the `implement` at `k` names its interface.
+pub fn given_face(p: &Program, k: usize) -> usize {
+    if k >= syntax.WORDS { return 0; }
+    let end = walk.end(&p.part, k);
+    let params = walk.child(&p.part, k, grammar.RULE_GENERIC_PARAMS);
+    if params == 0 || params >= end || end > syntax.WORDS { return k + 6; }
+    return walk.next(&p.part, params, end);
+}
+
+/// What a type has from an `implement` beside the functions that stand there: those that the interface writes itself.
+fn implemented(p: &mut Program, g: usize) else Trouble {
+    if g >= tables.ITEMS { fail .full; }
+    let k = p.given_node[g] as usize;
+    let f = p.given_file[g] as usize;
+    let owner = given_to(p, f, k);
+    let mut face = head(p, f, given_face(p, k));
+    for _ in 0 as u32 ..< 8 {
+        if owner == 0 || (face as usize) < tables.NAMES { return; }
+        let i = face as usize - tables.NAMES;
+        if i >= tables.ITEMS { return; }
+        tables.put(&mut p.implements, owner, i as u32, g as u32 + 1)?;
+        let node = p.node[i];
+        let mut d = i + 1;
+        while d < p.items
+            decreases p.items - d
+        {
+            if d >= tables.ITEMS || p.inside[d] != node || p.file[d] != p.file[i] { break; }
+            let n = p.node[d] as usize;
+            if walk.child(&p.part, n, grammar.RULE_BLOCK) != 0 { tables.put(&mut p.methods, owner, p.name[d], d as u32 + 1)?; }
+            d += 1;
+        }
+        // An interface that is one of another kind gives what that gives.
+        let above = walk.find(&p.part, node as usize + 3, walk.end(&p.part, node as usize), grammar.SIGN_COLON);
+        if above >= walk.end(&p.part, node as usize) { return; }
+        face = head(p, p.file[i] as usize, above + 3);
+    }
+}
+
+/// Whose method declaration `d` is, as the first number of `methods`: `NAMES` and a declaration, or a name of the language.
+pub fn whose(p: &Program, d: usize) -> u32 {
+    if d >= tables.ITEMS { return 0; }
+    let f = p.file[d] as usize;
+    let k = p.inside[d] as usize;
+    if k == 0 { return owner_named(p, f, p.owner[d]); }
+    if walk.row(&p.part, k) == grammar.RULE_INTERFACE_ITEM { return owner_named(p, f, p.owner[d]); }
+    // `implement I for T { }`: what stands behind `for`.
+    return given_to(p, f, k);
+}
+
+/// Which type the `implement` at `k` is for, as `whose` names it; `N_VALUE` for one that is for all types of a bound.
+pub fn given_to(p: &Program, f: usize, k: usize) -> u32 {
+    if k >= syntax.WORDS { return 0; }
+    let end = walk.end(&p.part, k);
+    let at = walk.find(&p.part, k + 3, end, grammar.WORD_FOR);
+    if at >= end { return 0; }
+    let owner = head(p, f, at + 3);
+    let params = walk.child(&p.part, k, grammar.RULE_GENERIC_PARAMS);
+    if params != 0 && owner < tables.NAMES as u32 && owner == collect.leaf_name(p, params + 9) { return words.N_VALUE; }
+    return owner;
+}
+
+/// Name `n` in the bound of the `implement` at `k`, counted from 0; without a bound the first is `N_VALUE`, 0 for none.
+pub fn bound_name(p: &Program, k: usize, n: u32) -> u32 {
+    let params = walk.child(&p.part, k, grammar.RULE_GENERIC_PARAMS);
+    let mut bound = false;
+    let mut left = n;
+    if params != 0 {
+        for at in params ..< walk.end(&p.part, params) {
+            if (at - params) % 3 != 0 { continue; }
+            let r = walk.row(&p.part, at);
+            if r == grammar.SIGN_COLON { bound = true; }
+            if bound && r == grammar.A_IDENT {
+                if left == 0 { return collect.leaf_name(p, at); }
+                left = left - 1;
+            }
+        }
+    }
+    if n == 0 { return words.N_VALUE; }
+    return 0;
+}
+
+/// The same for the type at node `k` in file `f`.
+pub fn head(p: &Program, f: usize, k: usize) -> u32 {
+    let r = walk.row(&p.part, k);
+    if r == grammar.A_IDENT { return owner_named(p, f, collect.leaf_name(p, k)); }
+    if r == grammar.RULE_NAME_TYPE || r == grammar.RULE_TYPE {
+        let one = k + 3;
+        let first = walk.row(&p.part, one);
+        if first == grammar.SIGN_FROM { return words.N_SLICE; }
+        if first == grammar.SIGN_AND {
+            if walk.row(&p.part, one + 3) == grammar.WORD_MUT { return head_deeper(p, f, one + 6); }
+            return head_deeper(p, f, one + 3);
+        }
+        return head_deeper(p, f, one);
+    }
+    return head_deeper(p, f, k);
+}
+
+fn head_deeper(p: &Program, f: usize, k: usize) -> u32 {
+    let r = walk.row(&p.part, k);
+    if r == grammar.A_IDENT { return owner_named(p, f, collect.leaf_name(p, k)); }
+    if r == grammar.RULE_TYPE { return words.N_SLICE; }
+    let mut at = k;
+    if r == grammar.RULE_NAME_TYPE { at = k + 3; }
+    if walk.row(&p.part, at) == grammar.A_IDENT { return owner_named(p, f, collect.leaf_name(p, at)); }
+    if walk.row(&p.part, at) != grammar.RULE_PATH { return 0; }
+    // `module.Name`
+    let m = scope.meaning(p, f, collect.leaf_name(p, at + 3));
+    let file = scope.as_file(m);
+    if file >= tables.FILES { return 0; }
+    let d = scope.as_item(scope.inside(p, file, collect.leaf_name(p, walk.last(&p.part, at))));
+    if d >= tables.ITEMS { return 0; }
+    return (d + tables.NAMES) as u32;
+}
+
+fn owner_named(p: &Program, f: usize, name: u32) -> u32 {
+    let d = scope.as_item(scope.meaning(p, f, name));
+    if d < tables.ITEMS { return (d + tables.NAMES) as u32; }
+    if f < tables.FILES && p.crate_of[f] == words.N_GABBRO {
+        // `window.join` stands in `gabbro.window` for the `window` of another module of the language.
+        for m in 0 ..< p.files {
+            if m >= tables.FILES || p.crate_of[m] != words.N_GABBRO { continue; }
+            let other = scope.as_item(scope.inside(p, m, name));
+            if other < tables.ITEMS && p.row[other] != grammar.RULE_FN_ITEM { return (other + tables.NAMES) as u32; }
+        }
+    }
+    return name;
+}
+
+/// Nothing yet.
+pub fn empty() -> Program {
+    return Program(
+        bytes: [0; tables.BYTES], bytes_used: 0, name_start: [0; tables.NAMES], name_stop: [0; tables.NAMES], names: 0,
+        name_slot: [0; tables.SLOTS], part: syntax.nothing_read(), name_of: [0; syntax.TOKENS],
+        text_start: [0; tables.FILES], text_stop: [0; tables.FILES], crate_of: [0; tables.FILES],
+        module_of: [0; tables.FILES], tree: [0; tables.FILES], first_token: [0; tables.FILES], sort: [0; tables.FILES],
+        files: 0, link_from: [0; tables.LINKS], link_name: [0; tables.LINKS], link_to: [0; tables.LINKS], links: 0,
+        modules: tables.no_pairs(), row: [0; tables.ITEMS], node: [0; tables.ITEMS], file: [0; tables.ITEMS],
+        name: [0; tables.ITEMS], owner: [0; tables.ITEMS], inside: [0; tables.ITEMS], items: 0,
+        declared: tables.no_pairs(), methods: tables.no_pairs(), used: tables.no_pairs(),
+        given_node: [0; tables.ITEMS], given_file: [0; tables.ITEMS], given: 0,
+        implements: tables.no_pairs()
+    );
+}
+
+/// The letters of name `n`.
+pub fn text_of(p: &Program, n: u32) -> &[]u8 from p { return names.text(p, n); }

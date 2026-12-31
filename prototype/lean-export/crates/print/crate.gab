@@ -1,0 +1,4 @@
+declare print: crate(library: "print", dependencies: &[
+    crate.Dependency(name: "tree", from: "../tree"),
+    crate.Dependency(name: "pattern", from: "../pattern")
+]);

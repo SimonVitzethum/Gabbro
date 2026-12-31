@@ -1,0 +1,137 @@
+// `gabbro/crypto`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// Hides and signs; it owns the counter that makes each nonce, so none is used twice.
+@opaque(.linear) pub record Sealer[A: Sealing];
+@opaque(.linear) pub record Opener[A: Sealing];
+pub record Forged; pub record Used; pub record Exhausted;
+pub union AnswerError { timeout(Timeout); forged(Forged); }
+/// `LONGEST` bytes in one message, `MOST` under one key.
+pub interface Sealing {
+    const KEY: usize; const NONCE: usize in 8 ..= 24; const TAG: usize; const LONGEST: usize; const MOST: u64;
+}
+pub record Aes128Gcm; pub record Aes256Gcm; pub record ChaCha20Poly1305;
+implement Sealing for Aes128Gcm {
+    const KEY: usize = 16; const NONCE: usize = 12; const TAG: usize = 16; const LONGEST: usize = 0xF_FFFF_FFE0;
+    const MOST: u64 = 1 << 38;
+}
+implement Sealing for Aes256Gcm {
+    const KEY: usize = 32; const NONCE: usize = 12; const TAG: usize = 16; const LONGEST: usize = 0xF_FFFF_FFE0;
+    const MOST: u64 = 1 << 38;
+}
+implement Sealing for ChaCha20Poly1305 {
+    const KEY: usize = 32; const NONCE: usize = 12; const TAG: usize = 16; const LONGEST: usize = 0x3F_FFFF_FFC0;
+    const MOST: u64 = 1 << 62;
+}
+@ends pub fn key.free(self: Self);
+// also: Opener.free, Sealer.free, session_secret.free
+@fresh pub fn key.generate() -> Self uses random;
+/// For a key that comes from outside. The expected type tells the purpose, `let k: key[.sign] = key.import(&bytes);`.
+@fresh pub fn key.import(bytes: &[32]secret[u8]) -> Self;
+@fresh pub fn key.derive(self: &key[.derive], context: tag_context_name) -> Self;
+/// The purpose of `other` goes into the key that wraps it, so the bytes unwrap to nothing else.
+pub fn key.wrap(self: &key[.wrap], other: &Self) -> [40]u8;
+@fresh pub fn key.unwrap(self: &key[.wrap], bytes: &[40]u8) -> Self else Forged;
+@constant_time pub fn key.tag(self: &key[.authenticate], context: tag_context_name, data: &[]u8) -> [16]u8;
+pub fn key.verify(self: &key[.authenticate], context: tag_context_name, data: &[]u8, tag: &[16]u8) else Forged;
+@constant_time pub fn key.sign(self: &key[.sign], context: tag_context_name, data: &[]u8) -> [64]u8;
+pub fn key.public(self: &key[.sign]) -> [32]u8;
+/// The same for a context with `raw: true`.
+@constant_time pub fn key.tag_raw(self: &key[.authenticate_raw], context: tag_context_name, data: &[]u8) -> [32]u8;
+/// `tag` is the first bytes of it, as many as the protocol sends.
+pub fn key.verify_raw(self: &key[.authenticate_raw], context: tag_context_name, data: &[]u8, tag: &[]u8) else Forged
+    requires tag.len >= 16 && tag.len <= 32;
+@constant_time pub fn key.sign_raw(self: &key[.sign_raw], context: tag_context_name, data: &[]u8) -> [64]u8;
+pub fn key.public_raw(self: &key[.sign_raw]) -> [32]u8;
+pub fn verify_signature(public: &[32]u8, context: tag_context_name, data: &[]u8, signature: &[64]u8) else Forged;
+@constant_time pub fn hash(data: &[]u8) -> [32]u8;
+@fresh pub fn key.import_sector(bytes: &[64]secret[u8]) -> key[.sector];
+/// XTS-AES-256 with the number of the sector as tweak.
+pub fn key.seal_sector(self: &key[.sector], number: u128, text: &[]secret[u8], sealed: &out []u8)
+    requires sealed.len == text.len && text.len % 16 == 0 && text.len > 0;
+pub fn key.open_sector(self: &key[.sector], number: u128, sealed: &[]u8, text: &out []secret[u8])
+    requires text.len == sealed.len && sealed.len % 16 == 0 && sealed.len > 0;
+@fresh pub fn Sealer.generate() -> (sealer: Self, opener: Opener[A]) uses random;
+@fresh pub fn Opener.import(bytes: &[A.KEY]secret[u8]) -> Self;
+/// As `key.wrap`, with the algorithm in the place of the purpose.
+pub fn Opener.wrap(self: &Self, by: &key[.wrap]) -> [A.KEY + 8]u8;
+@fresh pub fn Opener.unwrap(by: &key[.wrap], bytes: &[A.KEY + 8]u8) -> Self else Forged;
+pub fn nonce[A: Sealing](start: &[A.NONCE]u8, number: u64) -> [A.NONCE]u8;  // The nonce of message `number`
+/// Encrypts `text`, covers `data` as well, and returns the number of the message and the tag.
+pub fn Sealer.seal(
+    self: &mut Self,
+    data: &[]u8,
+    text: &[]secret[u8],
+    sealed: &out []u8
+) -> (number: u64, tag: [A.TAG]u8) else Exhausted
+    requires text.len == sealed.len && text.len <= A.LONGEST;
+/// Before the tag is verified nothing of the text is visible.
+pub fn Opener.open(
+    self: &Self,
+    nonce: &[A.NONCE]u8,
+    data: &[]u8,
+    sealed: &[]u8,
+    tag: &[A.TAG]u8,
+    text: &out []secret[u8]
+) else Forged
+    requires text.len == sealed.len && text.len <= A.LONGEST;
+/// A secret half and a public one.
+@fresh pub fn exchange_begin[P: party]() -> (mine: key[.exchange], public: [32]u8) uses random;
+/// Forged for a half that makes the common value zero.
+@ends pub fn key.finish(
+    self: key[.exchange],
+    theirs: &[32]u8,
+    salt: &[]secret[u8],
+    before: &[]secret[u8],
+    behind: &[]secret[u8]
+) -> session_secret[.began] else Forged;
+/// The whole part of the end that answers; `public` goes back.
+@fresh pub fn exchange_answer[P: party](
+    theirs: &[32]u8,
+    salt: &[]secret[u8],
+    before: &[]secret[u8],
+    behind: &[]secret[u8]
+) -> (agreed: session_secret[.answered], public: [32]u8) else Forged
+    uses random;
+/// What this end knows of a secret: that both have it and which of them it is, or who seals under it.
+pub union Side { began; answered; mine; theirs; }
+/// Fails for a label used before, as the next ones do; `sealer` and `opener` use the labels `key` and `iv`.
+@fresh pub fn session_secret.derive(self: &mut Self, label: &[]u8, context: &[]u8) -> Self else Used
+    requires label.len <= 249 && context.len <= 255;
+/// With an empty context.
+@fresh pub fn session_secret.mac_key(self: &mut Self, label: &[]u8) -> key[.authenticate_raw] else Used
+    requires label.len <= 249;
+pub fn session_secret.export(self: &mut Self, label: &[]u8, context: &[]u8) -> [32]secret[u8] else Used
+    requires label.len <= 249 && context.len <= 255;
+@fresh pub fn session_secret.directions(
+    self: &mut Self,
+    label: &[]u8,
+    context: &[]u8
+) -> (mine: session_secret[.mine], theirs: session_secret[.theirs]) else Used
+    requires (S == .began || S == .answered) && label.len <= 249 && context.len <= 255;
+@fresh pub fn traffic_keys.directions[S: Side](
+    self: &traffic_keys,
+    s: &mut session_secret[S],
+    context: &[]u8
+) -> (mine: session_secret[.mine], theirs: session_secret[.theirs]) else Used
+    requires (S == .began || S == .answered) && context.len <= 255;
+pub fn session_secret.extract(self: Self, input: &[]secret[u8]) -> Self;  // HKDF-Extract with this secret as the salt
+/// The same two steps on bytes, for what a protocol does before the agreement.
+@constant_time pub fn extract(salt: &[]u8, input: &[]u8) -> [32]u8;
+@constant_time pub fn expand(from_secret: &[32]u8, label: &[]u8, context: &[]u8) -> [32]u8
+    requires label.len <= 249 && context.len <= 255;
+/// With the start value, from the labels `key` and `iv`.
+@fresh pub fn session_secret.sealer[A: Sealing](
+    self: &mut session_secret[.mine]
+) -> (sealer: Sealer[A], start: [A.NONCE]u8) else Used;
+@fresh pub fn session_secret.opener[A: Sealing](
+    self: &mut session_secret[.theirs]
+) -> (opener: Opener[A], start: [A.NONCE]u8) else Used;
+
+@opaque(.linear) pub record session_secret[S: Side];
+
+@ends pub fn Opener.free(self: Self);
+
+@ends pub fn Sealer.free(self: Self);
+
+@ends pub fn session_secret.free(self: Self);
+

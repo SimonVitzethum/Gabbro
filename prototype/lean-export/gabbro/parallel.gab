@@ -1,0 +1,12 @@
+// `gabbro/parallel`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+/// From now on `n` workers, or as many as the `count:` of the pool where that is less.
+pub fn workers.resize(self: &workers, n: usize)
+    requires n > 0
+    uses machine
+    costs 8000;
+@guard pub fn scope() -> &mut job_scope from parallel;
+pub fn slice.parts[T: type](self: &mut []T, by: &offsets) -> passes[[]T] from self;
+
+@opaque(.unique) pub record job_scope;
+

@@ -1,0 +1,409 @@
+// From blocks of statements to lines of Lean. A variable that a block gives a new value is handed on by the block: what
+// follows knows it under the same name.
+
+use rows, tree, tree.Words, tree.Trouble;
+
+/// Where a block stands: which row its end has; the choice around it, whose new values it hands on; and the loop.
+pub record Frame { pub end: u32; pub from: usize; pub to: usize; pub loop_from: usize; pub loop_to: usize; pub acts: bool; }
+
+/// The most variables that one block hands on.
+const MOST: usize = 256;
+
+record Set { at: [MOST]u32; len: usize; invariant len <= MOST; }
+
+fn has(l: &Set, x: u32) -> bool {
+    for i in 0 ..< l.len { if i < MOST && l.at[i] == x { return true; } }
+    return false;
+}
+
+fn add(l: &mut Set, x: u32) else Trouble {
+    if has(l, x) { return; }
+    if l.len >= MOST { fail .full; }
+    l.at[l.len] = x;
+    l.len += 1;
+}
+
+/// The variables that something in `from ..< to` gives a new value and that nothing there makes.
+fn changed(s: &Words, from: usize, to: usize) -> Set else Trouble {
+    let mut made = Set(at: [0; MOST], len: 0);
+    let mut l = Set(at: [0; MOST], len: 0);
+    let mut k = from;
+    while k < to
+        decreases to - k
+    {
+        let row = tree.at(s, k);
+        if row == rows.S_SET || row == rows.P_SET { add(&mut l, tree.second(s, k))?; }
+        if to - k < 3 { break; }
+        k += 3;
+    }
+    if l.len == 0 { return l; }
+    k = from;
+    while k < to
+        decreases to - k
+    {
+        if tree.at(s, k) == rows.P_VAR && has(&l, tree.second(s, k)) { add(&mut made, tree.second(s, k))?; }
+        if to - k < 3 { break; }
+        k += 3;
+    }
+    let mut kept = Set(at: [0; MOST], len: 0);
+    for i in 0 ..< l.len { if i < MOST && !has(&made, l.at[i]) { add(&mut kept, l.at[i])?; } }
+    return kept;
+}
+
+/// Something in `from ..< to` leaves the block it stands in. A loop inside that is left counts as well.
+pub fn leaves(s: &Words, from: usize, to: usize) -> bool {
+    let mut k = from;
+    while k < to
+        decreases to - k
+    {
+        let row = tree.at(s, k);
+        if row == rows.S_RETURN || row == rows.S_FAIL || row == rows.S_STOP || row == rows.S_AGAIN { return true; }
+        if to - k < 3 { return false; }
+        // What a function in the text does stays there.
+        let past = tree.past(s, k);
+        if row == rows.LAMBDA_BLOCK && past > k && past <= to { k = past; } else { k += 3; }
+    }
+    return false;
+}
+
+/// Something in `from ..< to` asks the world.
+fn asks(s: &Words, from: usize, to: usize) -> bool {
+    let mut k = from;
+    while k < to
+        decreases to - k
+    {
+        if tree.at(s, k) == rows.S_BIND { return true; }
+        if to - k < 3 { return false; }
+        let past = tree.past(s, k);
+        if tree.at(s, k) == rows.LAMBDA_BLOCK && past > k && past <= to { k = past; } else { k += 3; }
+    }
+    return false;
+}
+
+/// The row that ends a block of this kind.
+fn ending(row: u32, acts: bool) -> u32 {
+    if !acts { return row; }
+    if row == rows.GO { return rows.A_GO; }
+    if row == rows.STOP { return rows.A_STOP; }
+    if row == rows.AGAIN { return rows.A_AGAIN; }
+    if row == rows.RET { return rows.A_RET; }
+    return row;
+}
+
+fn next_of(s: &Words, k: usize) -> usize else Trouble
+    ensures result > k
+{
+    let n = tree.past(s, k);
+    if n <= k { fail .malformed; }
+    return n;
+}
+
+/// The last child of the node at `k`, or `k` where it has none.
+fn last(s: &Words, k: usize) -> usize else Trouble {
+    if k >= tree.WORDS { fail .malformed; }
+    let end = tree.past(s, k);
+    let mut at = k + 3;
+    let mut found = k;
+    while at < end
+        decreases end - at
+    {
+        found = at;
+        at = next_of(s, at)?;
+    }
+    return found;
+}
+
+/// What follows the statement or block at `k` never runs.
+pub fn ends(s: &Words, k: usize, deep: u32) -> bool else Trouble requires deep <= tree.DEEPEST decreases deep {
+    if deep == 0 { fail .too_deep; }
+    let row = tree.at(s, k);
+    if row == rows.S_RETURN || row == rows.S_FAIL || row == rows.S_STOP || row == rows.S_AGAIN { return true; }
+    if row == rows.BLOCK {
+        let l = last(s, k)?;
+        if l == k { return false; }
+        return ends(s, l, deep - 1)?;
+    }
+    if row == rows.S_RUN { return ends(s, last(s, k)?, deep - 1)?; }
+    if row == rows.ARM { return ends(s, last(s, k)?, deep - 1)?; }
+    if row != rows.C_IF && row != rows.C_MATCH && row != rows.C_CHOOSE || k >= tree.WORDS { return false; }
+    let end = tree.past(s, k);
+    let mut at = k + 3;
+    if row != rows.C_CHOOSE { at = next_of(s, k + 3)?; }
+    if at >= end { return false; }
+    while at < end
+        decreases end - at
+    {
+        let one = ends(s, at, deep - 1)?;
+        if !one { return false; }
+        at = next_of(s, at)?;
+    }
+    return true;
+}
+
+/// Nothing in the block leaves it but at its end, so its lines give the value themselves.
+fn is_plain(s: &Words, k: usize, deep: u32) -> bool else Trouble requires deep <= tree.DEEPEST decreases deep {
+    if deep == 0 || k >= tree.WORDS { fail .too_deep; }
+    let row = tree.at(s, k);
+    let end = tree.past(s, k);
+    if row == rows.S_RETURN || row == rows.S_FAIL { return true; }
+    if row == rows.S_RUN { return is_plain(s, last(s, k)?, deep - 1)?; }
+    if row == rows.ARM { return is_plain(s, last(s, k)?, deep - 1)?; }
+    if row == rows.C_IF || row == rows.C_MATCH || row == rows.C_CHOOSE {
+        let mut at = k + 3;
+        if row != rows.C_CHOOSE { at = next_of(s, k + 3)?; }
+        while at < end
+            decreases end - at
+        {
+            let one = is_plain(s, at, deep - 1)?;
+            if !one { return false; }
+            at = next_of(s, at)?;
+        }
+        return true;
+    }
+    if row != rows.BLOCK { return false; }
+    let l = last(s, k)?;
+    if l == k { return false; }
+    return !leaves(s, k + 3, l) && is_plain(s, l, deep - 1)?;
+}
+
+/// The nodes `from ..< to` as they are.
+pub fn copied(s: &Words, from: usize, to: usize, o: &mut Words) else Trouble {
+    let mut k = from;
+    while k < to
+        decreases to - k
+    {
+        if o.used >= tree.WORDS { fail .full; }
+        o.word[o.used] = tree.at(s, k);
+        o.used += 1;
+        k += 1;
+    }
+}
+
+/// The node at `k`; functions in the text that have a block become lines.
+fn whole(s: &Words, k: usize, o: &mut Words, deep: u32) else Trouble requires deep <= tree.DEEPEST decreases deep {
+    if deep == 0 { fail .too_deep; }
+    let end = tree.past(s, k);
+    let mut at = k;
+    let mut any = false;
+    while at < end && !any
+        decreases end - at
+    {
+        any = tree.at(s, at) == rows.LAMBDA_BLOCK;
+        if end - at < 3 { break; }
+        at += 3;
+    }
+    if !any { copied(s, k, end, o)?; return; }
+    with_lines(s, k, o, deep - 1)?;
+}
+
+fn with_lines(s: &Words, k: usize, o: &mut Words, deep: u32) else Trouble requires deep <= tree.DEEPEST decreases deep {
+    if deep == 0 || k >= tree.WORDS { fail .too_deep; }
+    let node = tree.open(o)?;
+    let end = tree.past(s, k);
+    let row = tree.at(s, k);
+    if row == rows.LAMBDA_BLOCK {
+        let names = next_of(s, k + 3)?;
+        copied(s, k + 3, names, o)?;
+        let does = tree.second(s, k) != 0;
+        let plain = !does && is_plain(s, names, tree.DEEPEST)?;
+        let mut f = Frame(end: rows.RET, from: 0, to: 0, loop_from: 0, loop_to: 0, acts: does);
+        if plain { f.end = rows.GROUP; }
+        block(s, names, &f, o, deep - 1)?;
+        if does { tree.close(o, node, rows.LAMBDA_ACT, 0)?; } else if plain { tree.close(o, node, rows.LAMBDA_LINES, 0)?; } else { tree.close(o, node, rows.LAMBDA_BODY, 0)?; }
+        return;
+    }
+    let mut at = k + 3;
+    while at < end
+        decreases end - at
+    {
+        with_lines(s, at, o, deep - 1)?;
+        at = next_of(s, at)?;
+    }
+    tree.close(o, node, row, tree.second(s, k))?;
+}
+
+/// The variables of a block as `(a, b)`, behind the value at `value` where there is one.
+fn state(s: &Words, value: usize, l: &Set, o: &mut Words, deep: u32) else Trouble requires deep <= tree.DEEPEST decreases deep {
+    if deep == 0 { fail .too_deep; }
+    let node = tree.open(o)?;
+    if value != 0 { whole(s, value, o, deep - 1)?; }
+    for i in 0 ..< l.len { if i < MOST { tree.leaf(o, rows.VAR, l.at[i])?; } }
+    tree.close(o, node, rows.TUPLE, 0)?;
+}
+
+/// One line that hands on a value, `.go (v, a)` or, where nothing leaves the block, `(v, a)`.
+fn hand(s: &Words, row: u32, value: usize, from: usize, to: usize, o: &mut Words, deep: u32) else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .too_deep; }
+    let l = changed(s, from, to)?;
+    if row == rows.TUPLE { state(s, value, &l, o, deep - 1)?; return; }
+    let node = tree.open(o)?;
+    state(s, value, &l, o, deep - 1)?;
+    tree.close(o, node, row, 0)?;
+}
+
+/// The block at `k` as lines.
+fn block(s: &Words, k: usize, f: &Frame, o: &mut Words, deep: u32) else Trouble requires deep <= tree.DEEPEST decreases deep {
+    if deep == 0 || k >= tree.WORDS || tree.at(s, k) != rows.BLOCK { fail .malformed; }
+    let node = tree.open(o)?;
+    let end = tree.past(s, k);
+    let mut at = k + 3;
+    let mut done = false;
+    while at < end
+        decreases end - at
+    {
+        let next = next_of(s, at)?;
+        done = statement(s, at, next == end, f, o, deep - 1)?;
+        at = next;
+    }
+    if !done { hand(s, ending(f.end, f.acts), 0, f.from, f.to, o, deep - 1)?; }
+    tree.close(o, node, rows.LINES, 0)?;
+}
+
+/// Gives whether nothing follows.
+fn statement(s: &Words, k: usize, is_last: bool, f: &Frame, o: &mut Words, deep: u32) -> bool else Trouble
+    requires deep <= tree.DEEPEST
+    decreases deep
+{
+    if deep == 0 || k >= tree.WORDS - 6 { fail .too_deep; }
+    let row = tree.at(s, k);
+    let mut value: usize = 0;
+    if tree.past(s, k) > k + 3 { value = k + 3; }
+    if row == rows.S_GIVE { hand(s, ending(f.end, f.acts), value, f.from, f.to, o, deep - 1)?; return true; }
+    if row == rows.S_STOP { hand(s, ending(rows.STOP, f.acts), 0, f.loop_from, f.loop_to, o, deep - 1)?; return true; }
+    if row == rows.S_AGAIN { hand(s, ending(rows.AGAIN, f.acts), 0, f.loop_from, f.loop_to, o, deep - 1)?; return true; }
+    let node = tree.open(o)?;
+    if row == rows.S_RETURN {
+        if value == 0 { tree.leaf(o, rows.UNIT, 0)?; } else { whole(s, value, o, deep - 1)?; }
+        if f.end == rows.GROUP { tree.close(o, node, rows.JOINED, 0)?; } else { tree.close(o, node, ending(rows.RET, f.acts), 0)?; }
+        return true;
+    }
+    if row == rows.S_LET || row == rows.S_BIND {
+        whole(s, k + 3, o, deep - 1)?;
+        whole(s, next_of(s, k + 3)?, o, deep - 1)?;
+        if row == rows.S_LET { tree.close(o, node, rows.LET, 0)?; } else { tree.close(o, node, rows.BIND, 0)?; }
+        return false;
+    }
+    if row == rows.S_SET {
+        tree.leaf(o, rows.VAR, tree.second(s, k))?;
+        whole(s, k + 3, o, deep - 1)?;
+        tree.close(o, node, rows.LET, 0)?;
+        return false;
+    }
+    if row == rows.S_RUN {
+        let what = next_of(s, k + 3)?;
+        let end = tree.past(s, what);
+        let mut inner = Frame(end: rows.TUPLE, from: what, to: end, loop_from: f.loop_from, loop_to: f.loop_to, acts: f.acts);
+        let all = ends(s, what, tree.DEEPEST)?;
+        if all && is_last {
+            // No way goes on behind it.
+            inner.end = f.end;
+            if inner.end != rows.GROUP { inner.end = rows.GO; }
+            choice(s, what, &inner, o, deep - 1)?;
+            tree.close(o, node, rows.JOINED, 0)?;
+            return true;
+        }
+        let does = asks(s, what, end);
+        let leaving = leaves(s, what, end) || does;
+        inner.acts = does;
+        if leaving { inner.end = rows.GO; }
+        let l = changed(s, what, end)?;
+        let mut names: usize = 0;
+        if tree.at(s, k + 3) != rows.NONE { names = k + 3; }
+        state(s, names, &l, o, deep - 1)?;
+        choice(s, what, &inner, o, deep - 1)?;
+        if does { tree.close(o, node, rows.A_NEXT_LINES, 0)?; }
+        else if leaving && f.acts { tree.close(o, node, rows.LIFT_NEXT_LINES, 0)?; }
+        else if leaving { tree.close(o, node, rows.NEXT_LINES, 0)?; } else { tree.close(o, node, rows.LET_LINES, 0)?; }
+        return false;
+    }
+    if row != rows.S_WHILE && row != rows.S_FOR && row != rows.S_EACH { fail .malformed; }
+    let end = tree.past(s, k);
+    let inside = last(s, k)?;
+    let l = changed(s, inside, end)?;
+    state(s, 0, &l, o, deep - 1)?;
+    let mut part = k + 3;
+    while part < inside
+        decreases inside - part
+    {
+        whole(s, part, o, deep - 1)?;
+        part = next_of(s, part)?;
+    }
+    let does = asks(s, inside, end);
+    let leaving = leaves(s, inside, end) || does;
+    let mut inner = Frame(end: rows.TUPLE, from: inside, to: end, loop_from: inside, loop_to: end, acts: does);
+    if leaving { inner.end = rows.GO; }
+    block(s, inside, &inner, o, deep - 1)?;
+    let mut form = rows.WHILE;
+    if row == rows.S_FOR { form = rows.FOR; }
+    if row == rows.S_EACH { form = rows.EACH; }
+    // The form that something may leave stands behind the plain one.
+    if leaving { form += 1; }
+    if leaving && f.acts {
+        if row == rows.S_WHILE { form = rows.LIFT_LOOP; }
+        if row == rows.S_FOR { form = rows.LIFT_FOR; }
+        if row == rows.S_EACH { form = rows.LIFT_EACH; }
+        if does { form = form - rows.LIFT_LOOP + rows.A_LOOP; }
+    }
+    tree.close(o, node, form, 0)?;
+    return false;
+}
+
+fn choice(s: &Words, k: usize, f: &Frame, o: &mut Words, deep: u32) else Trouble requires deep <= tree.DEEPEST decreases deep {
+    if deep == 0 || k >= tree.WORDS { fail .too_deep; }
+    let row = tree.at(s, k);
+    let node = tree.open(o)?;
+    if row == rows.C_IF {
+        whole(s, k + 3, o, deep - 1)?;
+        let first = next_of(s, k + 3)?;
+        block(s, first, f, o, deep - 1)?;
+        block(s, next_of(s, first)?, f, o, deep - 1)?;
+        tree.close(o, node, rows.IF, 0)?;
+        return;
+    }
+    if row == rows.C_CHOOSE {
+        let end = tree.past(s, k);
+        let mut at = k + 3;
+        while at < end
+            decreases end - at
+        {
+            if at >= tree.WORDS { fail .malformed; }
+            let arm = tree.open(o)?;
+            let next = next_of(s, at)?;
+            if next < end { whole(s, at + 3, o, deep - 1)?; }
+            block(s, next_of(s, at + 3)?, f, o, deep - 1)?;
+            if next < end { tree.close(o, arm, rows.ARM_IF, 0)?; } else { tree.close(o, arm, rows.ARM_ELSE, 0)?; }
+            at = next;
+        }
+        tree.close(o, node, rows.JOINED, 0)?;
+        return;
+    }
+    if row != rows.C_MATCH { fail .malformed; }
+    whole(s, k + 3, o, deep - 1)?;
+    let arms = tree.open(o)?;
+    let end = tree.past(s, k);
+    let mut at = next_of(s, k + 3)?;
+    while at < end
+        decreases end - at
+    {
+        if at >= tree.WORDS { fail .malformed; }
+        let arm = tree.open(o)?;
+        whole(s, at + 3, o, deep - 1)?;
+        block(s, next_of(s, at + 3)?, f, o, deep - 1)?;
+        tree.close(o, arm, rows.MATCH_ARM, 0)?;
+        at = next_of(s, at)?;
+    }
+    tree.close(o, arms, rows.ARMS, 0)?;
+    tree.close(o, node, rows.MATCHING, 0)?;
+}
+
+/// The lines of the function whose block is at `k`, and whether they give its value without `Gab'.body`.
+pub fn body(s: &Words, k: usize, acts: bool, o: &mut Words) -> bool else Trouble {
+    let plain = !acts && is_plain(s, k, tree.DEEPEST)?;
+    let mut f = Frame(end: rows.RET, from: 0, to: 0, loop_from: 0, loop_to: 0, acts);
+    if plain { f.end = rows.GROUP; }
+    block(s, k, &f, o, tree.DEEPEST)?;
+    return plain;
+}

@@ -1,0 +1,502 @@
+// Which function a name behind a dot is, and what the parameters of an interface stand for there.
+
+use grammar, program, syntax, words, types, types.Desk, types.Trouble;
+
+
+/// A function and the type in which it was found.
+pub record Found { pub item: usize; pub at: u32; }
+
+pub fn none() -> Found { return Found(item: program.ITEMS, at: 0); }
+
+/// Whose methods a type has, as `methods` of the program names it, or 0.
+pub fn key(d: &Desk, t: u32) -> u32 {
+    let form = types.form(d, t);
+    if form == types.ITEM { return (program.NAMES as u32) +% types.first(d, t); }
+    if form == types.NUMBER || form == types.NAMED { return types.first(d, t); }
+    if form == types.SLICE || form == types.ARRAY { return owner_of(d, words.N_SLICE); }
+    if form == types.WHOLE { return owner_of(d, words.N_INTEGER); }
+    if form == types.BROKEN { return owner_of(d, words.N_FLOATING); }
+    if form == types.DYNAMIC { return key_inside(d, types.part(d, t, 0)); }
+    return 0;
+}
+
+fn key_inside(d: &Desk, t: u32) -> u32 {
+    if types.form(d, t) == types.ITEM { return (program.NAMES as u32) +% types.first(d, t); }
+    return types.first(d, t);
+}
+
+/// What the core declares under a name has its methods under that declaration.
+fn owner_of(d: &Desk, name: u32) -> u32 {
+    let i = types.core(d, name);
+    if i < program.ITEMS { return (program.NAMES + i) as u32; }
+    return name;
+}
+
+
+fn of_parameter(d: &Desk, t: u32, name: u32) -> usize {
+    if types.first(d, t) == words.TYPE_SELF {
+        // `Self` in an interface.
+        let o = types.owner(d, types.second(d, t) as usize);
+        if o < program.ITEMS {
+            let i = types.part_of(d, (o + program.NAMES) as u32, name);
+            if i < program.ITEMS { return i; }
+        }
+        return types.function_at(d, types.item_owner(d, types.second(d, t) as usize), name);
+    }
+    let b = types.bounds(d, t);
+    let k = types.bound_with(d, &b, name, 0);
+    if k == 0 { return program.ITEMS; }
+    return types.part_of(d, program.head(d.p, b.file, k), name);
+}
+
+/// Inside of what else a value may be looked for: `own[T]` has what `T` has.
+pub fn under(d: &Desk, t: u32) -> u32 {
+    let form = types.form(d, t);
+    if form == types.BORROW || form == types.PARTED { return types.part(d, t, 0); }
+    let n = types.word(d, t);
+    if n == 0 || types.count(d, t) == 0 { return 0; }
+    if n == words.N_OWN || n == words.N_LENT || n == words.N_COMMON || n == words.N_SMOOTH || n == words.N_EXPOSED
+        || n == words.N_SECRET || n == words.N_DEVICE || n == words.N_PLATFORM || n == words.N_DRIVER || n == words.N_FLUSHED || n == words.N_BE || n == words.N_INVERTED || n == words.N_LESS_ONE
+    {
+        return types.part(d, t, 0);
+    }
+    if n == words.N_UNITS { return types.part(d, t, 1); }
+    return 0;
+}
+
+/// What the language gives to values of many types, in this order.
+fn general(n: u32) -> u32 {
+    if n == 0 { return words.N_INTEGER; }
+    if n == 1 { return words.N_FLOATING; }
+    if n == 2 { return words.N_NUMBER; }
+    if n == 3 { return words.N_VALUE; }
+    if n == 4 { return words.N_PLACE; }
+    return words.N_ATOMIC;
+}
+
+fn lent_type(d: &Desk, t: u32) -> u32 {
+    let mut now = t;
+    for _ in 0 as u32 ..< 4 { if types.form(d, now) == types.BORROW { now = types.part(d, now, 0); } }
+    return now;
+}
+
+/// The first parameter of the function `i` is an owner: `self: own[T]`.
+fn of_owner(d: &Desk, i: usize) -> bool {
+    let first = types.child(d, types.child(d, types.signature(d, i), grammar.RULE_PARAMS), grammar.RULE_PARAM);
+    let k = types.behind_node(d, first, grammar.SIGN_COLON);
+    return k != 0 && k < syntax.WORDS - 4 && (types.name(d, k) == words.N_OWN || types.name(d, k + 3) == words.N_OWN);
+}
+
+/// The function `name` of a value of type `t`. Of what is given for all types of a bound it is the one whose bound `t` meets.
+pub fn method(d: &mut Desk, t: u32, name: u32) -> Found else Trouble {
+    let first = known(d, t, name);
+    if first.item >= program.ITEMS { return first; }
+    let node = types.item_inside(d, first.item);
+    if node == 0 || types.row(d, node) != grammar.RULE_IMPLEMENT_ITEM { return first; }
+    let file = types.item_file(d, first.item);
+    if program.given_to(d.p, file, node) != words.N_VALUE { return first; }
+    let face = program.head(d.p, file, program.given_face(d.p, node)) as usize;
+    if face < program.NAMES { return first; }
+    let mut b = types.no_bindings();
+    let g = implement_for(d, first.at, face - program.NAMES, &mut b, types.DEEPEST)?;
+    if g >= program.ITEMS { return first; }
+    let own = d.p.given_node[g];
+    if own as usize == node { return first; }
+    for m in 0 ..< d.p.items {
+        if m < program.ITEMS && d.p.inside[m] == own && d.p.name[m] == name { return Found(item: m, at: first.at); }
+    }
+    return first;
+}
+
+/// The same by names alone.
+fn known(d: &Desk, t: u32, name: u32) -> Found {
+    let mut now = t;
+    let mut deepest = t;
+    for _ in 0 as u32 ..< 8 {
+        deepest = now;
+        let form = types.form(d, now);
+        if form == types.PARTED {
+            let i = types.part_of(d, key(d, types.part(d, now, 0)), name);
+            if i < program.ITEMS { return Found(item: i, at: now); }
+        } else if form == types.FIELD {
+            let i = types.part_of(d, program.NAMES as u32 +% types.second(d, now), name);
+            if i < program.ITEMS { return Found(item: i, at: now); }
+        } else if form == types.PARAMETER {
+            let i = of_parameter(d, now, name);
+            if i < program.ITEMS { return Found(item: i, at: now); }
+        } else if form == types.MEMBER {
+            // `K.N` has what the interface says about its parameter `N`.
+            let face = types.second(d, now) as usize;
+            let b = types.Place(node: types.bounds_at(d, face, types.first(d, now)), file: types.item_file(d, face));
+            let k = types.bound_with(d, &b, name, 0);
+            if k != 0 {
+                let i = types.part_of(d, program.head(d.p, b.file, k), name);
+                if i < program.ITEMS { return Found(item: i, at: now); }
+            }
+        } else {
+            // `space.free(self: own[space])` says more than `own.free`.
+            if types.word(d, now) == words.N_OWN && types.count(d, now) != 0 {
+                let inner = types.part(d, now, 0);
+                let j = types.part_of(d, key(d, inner), name);
+                if j < program.ITEMS && of_owner(d, j) { return Found(item: j, at: now); }
+            }
+            let i = types.part_of(d, key(d, now), name);
+            if i < program.ITEMS { return Found(item: i, at: now); }
+            if form == types.NUMBER || types.word(d, now) == words.N_VEC {
+                let j = types.function_at(d, owner_of(d, words.N_INTEGER), name);
+                if j < program.ITEMS { return Found(item: j, at: now); }
+            }
+            if types.word(d, now) == words.N_PAGES {
+                let j = types.function_at(d, owner_of(d, words.N_SLICE), name);
+                if j < program.ITEMS { return Found(item: j, at: now); }
+            }
+        }
+        let next = under(d, now);
+        if next == 0 { break; }
+        now = next;
+    }
+    for n in 0 as u32 ..< 6 {
+        let i = types.function_at(d, owner_of(d, general(n)), name);
+        if i < program.ITEMS {
+            // A place is one of its whole type: only the borrow goes.
+            if general(n) == words.N_PLACE { return Found(item: i, at: lent_type(d, t)); }
+            return Found(item: i, at: deepest);
+        }
+    }
+    return none();
+}
+
+/// What the parameters of the interface that function `i` is a part of stand for with a value of type `t`.
+pub fn face_given(d: &mut Desk, i: usize, t: u32, b: &mut types.Bindings) else Trouble {
+    let inside = types.item_inside(d, i);
+    if inside == 0 || types.row(d, inside) != grammar.RULE_INTERFACE_ITEM { return; }
+    let face = types.owner(d, i);
+    let names = types.own_parameters(d, inside)?;
+    if names.len == 0 || face >= program.ITEMS { return; }
+    let before = d.scope.copy();
+    let mut args = types.nothing();
+    if types.form(d, t) == types.PARAMETER {
+        let p = types.bounds(d, t);
+        let k = types.bound_with(d, &p, 0, (face + program.NAMES) as u32);
+        let whose = types.second(d, t) as usize;
+        if whose < program.ITEMS { types.enter(d, whose, types.DEEPEST)?; } else { types.enter_given(d, whose - program.ITEMS)?; }
+        let from = types.child(d, k, grammar.RULE_GENERIC_ARGS);
+        args = types.arguments(d, from, p.file, types.DEEPEST)?;
+    } else {
+        args = face_arguments(d, t, face)?;
+    }
+    d.scope = before;
+    for n in 0 ..< names.len {
+        if n >= types.MOST { break; }
+        if n >= args.len {
+            // Nothing says it: it is what the type gives there.
+            if types.form(d, t) != types.PARAMETER { break; }
+            let own = types.member_of(d, t, face, names.at[n])?;
+            types.bind(b, names.at[n], i as u32, own)?;
+            continue;
+        }
+        types.bind(b, names.at[n], i as u32, args.at[n])?;
+    }
+}
+
+/// The language itself says how one goes through values of type `t` as `face` (section 9.3).
+pub fn walks_itself(d: &Desk, t: u32, face: usize) -> bool {
+    if face >= program.ITEMS || types.count(d, t) == 0 { return false; }
+    let w = types.word(d, t);
+    return w == words.N_PASSES && types.core(d, words.TYPE_WALK) == face || w == words.N_DRAIN && types.core(d, words.TYPE_DRAINING) == face;
+}
+
+/// The type with every `K.N` of a type that is known now.
+pub fn settled(d: &mut Desk, t: u32, deep: u32) -> u32 else Trouble requires deep <= types.DEEPEST decreases deep {
+    if deep == 0 { return t; }
+    let kind = types.form(d, t);
+    let many = types.count(d, t);
+    if many == 0 { return t; }
+    let mut l = types.nothing();
+    for i in 0 ..< many {
+        let piece = types.part(d, t, i);
+        if kind == types.TUPLE && i % 2 == 0 { types.add(&mut l, piece)?; } else { types.add(&mut l, settled(d, piece, deep - 1)?)?; }
+    }
+    if kind == types.MEMBER {
+        let of = l.at[0];
+        let face = types.second(d, t) as usize;
+        if types.form(d, of) == types.PARAMETER || face >= program.ITEMS { return types.member_of(d, of, face, types.first(d, t))?; }
+        if walks_itself(d, of, face) { return types.part(d, of, 0); }
+        let args = face_arguments(d, of, face)?;
+        let names = types.own_parameters(d, types.item_node(d, face))?;
+        for n in 0 ..< names.len {
+            if n >= types.MOST || n >= args.len { break; }
+            if names.at[n] == types.first(d, t) { let to = args.at[n]; return settled(d, to, deep - 1)?; }
+        }
+        // A constant that the type has for the interface.
+        let mut b = types.no_bindings();
+        let g = implement_for(d, of, face, &mut b, deep - 1)?;
+        if g >= program.ITEMS { return types.UNKNOWN; }
+        for m in 0 ..< d.p.items {
+            if m >= program.ITEMS { break; }
+            if d.p.inside[m] == d.p.given_node[g] && d.p.name[m] == types.first(d, t) && types.item_row(d, m) == grammar.RULE_CONST_ITEM { return types.constant(d, m)?; }
+        }
+        return types.UNKNOWN;
+    }
+    let n = types.word(d, t);
+    if n == words.N_ARGUMENTS || n == words.N_MOVING_ARGUMENTS {
+        if many == 2 { return l.at[1]; }
+        if types.form(d, l.at[0]) == types.FUNCTION {
+            let inputs = types.inputs(d, types.first(d, l.at[0]) as usize)?;
+            if inputs.len == 0 { return types.UNIT; }
+            return types.make(d, types.TUPLE, 0, 0, &inputs)?;
+        }
+    }
+    if n == words.N_TEXEL && types.form(d, l.at[0]) == types.CASE { return texel(d, types.first(d, l.at[0]))?; }
+    if n == words.N_RESULT_OF && types.form(d, l.at[0]) == types.FUNCTION { return types.output(d, types.first(d, l.at[0]) as usize)?; }
+    return types.make(d, kind, types.first(d, t), types.second(d, t), &l)?;
+}
+
+fn begins(a: &[]u8, b: &[]u8) -> bool { return a.len >= b.len && &a[0 ..< b.len] == b; }
+
+/// What an image of the format `name` holds.
+fn texel(d: &mut Desk, name: u32) -> u32 else Trouble {
+    let text = program.text_of(d.p, name);
+    let mut lanes: u64 = 4;
+    if begins(text, "rg11") || begins(text, "bc6") { lanes = 3; }
+    else if begins(text, "bc5") || begins(text, "rg") && !begins(text, "rgb") { lanes = 2; }
+    else if begins(text, "bc4") || begins(text, "r8") || begins(text, "r16") || begins(text, "r32") || begins(text, "d") { lanes = 1; }
+    let mut word = words.N_F32;
+    if text.len > 4 && &text[text.len - 4 ..< text.len] == "uint" { word = words.N_U32; }
+    else if text.len > 4 && &text[text.len - 4 ..< text.len] == "_int" { word = words.N_I32; }
+    let one = types.number(d, word)?;
+    if lanes == 1 { return one; }
+    let many = types.value_of(d, lanes)?;
+    let mut l = types.nothing();
+    types.add(&mut l, one)?;
+    types.add(&mut l, many)?;
+    return types.make(d, types.NAMED, words.N_VEC, 0, &l)?;
+}
+
+/// What a program can do with a function beside calling it: `f.start(x)`.
+pub fn is_derived(n: u32) -> bool {
+    return n == words.N_START || n == words.N_SPAWN || n == words.N_PREPARE || n == words.N_DISPATCH || n == words.N_RUN || n == words.N_INDIRECT;
+}
+
+/// `p.draw(count:, instances:, args)` of a pipeline.
+pub fn draws(n: u32) -> bool { return n == words.N_DRAW || n == words.N_DRAW_INDEXED || n == words.N_INDIRECT; }
+
+/// The function that the declaration of the pipeline `i` names behind `stage:`, or `ITEMS`.
+fn stage(d: &Desk, i: usize, stage_name: u32) -> usize {
+    let k = types.item_node(d, i);
+    let e = types.end(d, k);
+    for at in k ..< e {
+        if at % 3 != k % 3 || at >= syntax.WORDS - 9 || types.row(d, at) != grammar.A_IDENT || types.name(d, at) != stage_name { continue; }
+        if types.row(d, at + 3) != grammar.SIGN_COLON { continue; }
+        if types.row(d, at + 6) != grammar.A_IDENT { return i; }
+        return program.as_item(program.meaning(d.p, types.item_file(d, i), types.name(d, at + 6)));
+    }
+    return program.ITEMS;
+}
+
+/// What such a call takes (section 20): the numbers, the parameters of both stages by name, and the images that are drawn to.
+fn drawn_inputs(d: &mut Desk, op: u32, i: usize) -> types.List else Trouble {
+    let mut l = types.nothing();
+    let mut first = words.N_COUNT;
+    if op == words.N_DRAW_INDEXED { first = words.N_INDICES; }
+    if op == words.N_INDIRECT { first = words.N_COUNTS; }
+    types.add(&mut l, first)?;
+    types.add(&mut l, types.UNKNOWN)?;
+    if op != words.N_INDIRECT { types.add(&mut l, words.N_INSTANCES)?; types.add(&mut l, types.UNKNOWN)?; }
+    let vertex = types.inputs(d, stage(d, i, words.N_VERTEX))?;
+    for n in 0 ..< vertex.len { if n < types.MOST { types.add(&mut l, vertex.at[n])?; } }
+    let last = stage(d, i, words.N_FRAGMENT);
+    let own = types.inputs(d, last)?;
+    // Its first parameter is what the other stage gives.
+    let mut n: usize = 2;
+    while n + 1 < own.len && n + 1 < types.MOST
+        decreases types.MOST - n
+    {
+        if !types.is_among(&l, own.at[n]) { types.add(&mut l, own.at[n])?; types.add(&mut l, own.at[n + 1])?; }
+        n += 2;
+    }
+    let image = types.make_with(d, types.BORROW, types.WRITE, types.UNKNOWN)?;
+    let mut gives = types.output(d, last)?;
+    if types.word(d, gives) == words.N_OPTIONAL { gives = types.part(d, gives, 0); }
+    if types.form(d, gives) == types.TUPLE {
+        for m in 0 ..< types.count(d, gives) { if m % 2 == 0 { let x = types.part(d, gives, m); types.add(&mut l, x)?; types.add(&mut l, image)?; } }
+    } else if gives > types.NEVER && gives != types.UNIT {
+        types.add(&mut l, words.N_COLOR)?;
+        types.add(&mut l, image)?;
+    }
+    if stage(d, i, words.N_DEPTH) == i { types.add(&mut l, words.N_DEPTH)?; types.add(&mut l, image)?; }
+    if stage(d, i, words.N_STENCIL) == i {
+        types.add(&mut l, words.N_STENCIL)?;
+        types.add(&mut l, image)?;
+        types.add(&mut l, words.N_REFERENCE)?;
+        types.add(&mut l, types.UNKNOWN)?;
+    }
+    return l;
+}
+
+/// The names and types of what stands behind `f.start` for the function `i`.
+pub fn derived_inputs(d: &mut Desk, op: u32, i: usize) -> types.List else Trouble {
+    if types.item_row(d, i) == grammar.RULE_DECLARE_ITEM { return drawn_inputs(d, op, i)?; }
+    let mut l = types.nothing();
+    if op == words.N_SPAWN || op == words.N_DISPATCH || op == words.N_RUN { types.add(&mut l, 0)?; types.add(&mut l, types.UNKNOWN)?; }
+    let own = types.inputs(d, i)?;
+    for n in 0 ..< own.len { if n < types.MOST { types.add(&mut l, own.at[n])?; } }
+    let mut more: u32 = 0;
+    if op == words.N_RUN { more = words.N_UNTIL; }
+    if op == words.N_PREPARE { more = words.N_STACK; }
+    if op == words.N_INDIRECT { more = words.N_GROUPS; }
+    if more != 0 { types.add(&mut l, more)?; types.add(&mut l, types.UNKNOWN)?; }
+    return l;
+}
+
+/// Every field of the record or array `t` is of a type that does what `face` asks.
+fn fields_do(d: &mut Desk, t: u32, face: usize, deep: u32) -> bool else Trouble requires deep <= types.DEEPEST decreases deep {
+    if deep == 0 || face >= program.ITEMS { return false; }
+    if types.form(d, t) == types.PARAMETER { return types.fields_face(d, t) == face; }
+    let mut l = types.nothing();
+    if types.form(d, t) == types.ARRAY { types.add(&mut l, 0)?; types.add(&mut l, types.part(d, t, 0))?; }
+    else if types.item_row(d, types.item(d, t)) == grammar.RULE_RECORD_ITEM { l = types.fields(d, t)?; }
+    else { return false; }
+    for n in 0 ..< l.len / 2 {
+        if 2 * n + 1 >= types.MOST { return false; }
+        let one = l.at[2 * n + 1];
+        if types.form(d, one) == types.PARAMETER || types.form(d, one) == types.FIELD { continue; }
+        let mut b = types.no_bindings();
+        if implement_for(d, one, face, &mut b, deep - 1)? >= program.ITEMS { return false; }
+    }
+    return true;
+}
+
+/// The bounds of the parameter at `k` of file `f` hold for the type `t`.
+fn suits(d: &mut Desk, k: usize, f: usize, t: u32, deep: u32) -> bool else Trouble requires deep <= types.DEEPEST decreases deep {
+    if deep == 0 { return false; }
+    if k == 0 || k >= syntax.WORDS { return true; }
+    let e = types.end(d, k);
+    let mut at = types.behind_node(d, k, grammar.SIGN_COLON);
+    if at == 0 { return true; }
+    while at < e
+        decreases e - at
+    {
+        let r = types.row(d, at);
+        if r == grammar.SIGN_IS || r == grammar.WORD_IN { break; }
+        let mut owner = program.head(d.p, f, at) as usize;
+        // `fields[I]`: what every field of a record does.
+        if owner as u32 == words.N_FIELDS || owner == program.NAMES + types.core(d, words.N_FIELDS) {
+            if !fields_do(d, t, types.fields_at(d, at, f), deep - 1)? { return false; }
+            at = types.next(d, at, e);
+            continue;
+        }
+        if owner < program.NAMES { owner = program.NAMES + types.core(d, owner as u32); }
+        if owner >= program.NAMES && owner - program.NAMES < program.ITEMS {
+            let i = owner - program.NAMES;
+            let n = types.item_name(d, i);
+            let own = types.core(d, n) == i;
+            let form = types.form(d, t);
+            let is_number = form == types.NUMBER && types.first(d, t) != words.N_BOOL;
+            let text = program.text_of(d.p, types.first(d, t));
+            if own && n == words.N_REGISTER_WORD && text != "u8" && text != "u16" && text != "u32" && text != "u64" { return false; }
+            let is_float = is_number && text.len != 0 && (text[0] == 'f' || text[0] == 'b');
+            if own && (n == words.N_INTEGER || n == words.N_REGISTER_WORD) { if !is_number || is_float { return false; } }
+            else if own && n == words.N_FLOATING { if !is_float { return false; } }
+            else if own && n == words.N_NUMBER { if !is_number { return false; } }
+            else if types.child(d, types.item_node(d, i), grammar.RULE_INTERFACE_PART) != 0 {
+                let mut b = types.no_bindings();
+                if !walks_itself(d, t, i) && implement_for(d, t, i, &mut b, deep - 1)? >= program.ITEMS { return false; }
+            }
+        }
+        at = types.next(d, at, e);
+    }
+    return true;
+}
+
+/// The `implement` that says what the type `t` does for `face`, and what its parameters stand for there.
+pub fn implement_for(d: &mut Desk, t: u32, face: usize, b: &mut types.Bindings, deep: u32) -> usize else Trouble
+    requires deep <= types.DEEPEST
+    decreases deep
+{
+    if deep == 0 || face >= program.ITEMS { return program.ITEMS; }
+    let mut whole = t;
+    if types.form(d, t) == types.BORROW { whole = types.part(d, t, 0); }
+    // What is said for a type itself goes before what is said for all types of a bound.
+    let g = implement_as(d, whole, key(d, whole), face, b, deep)?;
+    if g < program.ITEMS { return g; }
+    return implement_as(d, whole, words.N_VALUE, face, b, deep)?;
+}
+
+/// The same among those that stand under the name `mine`.
+fn implement_as(d: &mut Desk, whole: u32, mine: u32, face: usize, b: &mut types.Bindings, deep: u32) -> usize else Trouble
+    requires deep <= types.DEEPEST
+    decreases deep
+{
+    if deep == 0 || face >= program.ITEMS { return program.ITEMS; }
+    for g in 0 ..< d.p.given {
+        if g >= program.ITEMS { break; }
+        let node = d.p.given_node[g] as usize;
+        let file = d.p.given_file[g] as usize;
+        let to = program.given_to(d.p, file, node);
+        if to != mine { continue; }
+        let given = program.head(d.p, file, program.given_face(d.p, node)) as usize;
+        if given < program.NAMES || !types.is_of(d, given - program.NAMES, face) { continue; }
+        let before = d.scope.copy();
+        types.enter_given(d, g)?;
+        let mut of = types.of(d, types.behind_node(d, node, grammar.WORD_FOR), file, types.DEEPEST)?;
+        d.scope = before;
+        if types.form(d, of) == types.BORROW { of = types.part(d, of, 0); }
+        *b = types.no_bindings();
+        types.meet(d, of, whole, b, types.DEEPEST)?;
+        if types.filled(d, of, b, types.DEEPEST)? != whole { continue; }
+        if to == words.N_VALUE {
+            let bounds = types.bounds(d, of);
+            if !suits(d, bounds.node, file, whole, deep - 1)? { continue; }
+        }
+        return g;
+    }
+    return program.ITEMS;
+}
+
+/// The function that makes an error of type `mine` of one of type `t`, by an `implement caused_by[t] for mine`, or `ITEMS`.
+pub fn cause_of(d: &mut Desk, mine: u32, t: u32, face: usize) -> usize else Trouble {
+    let whose = key(d, mine);
+    if whose == 0 || face >= program.ITEMS { return program.ITEMS; }
+    for g in 0 ..< d.p.given {
+        if g >= program.ITEMS { break; }
+        let node = d.p.given_node[g] as usize;
+        let file = d.p.given_file[g] as usize;
+        if program.given_to(d.p, file, node) != whose { continue; }
+        let k = program.given_face(d.p, node);
+        if program.head(d.p, file, k) as usize != face + program.NAMES { continue; }
+        let before = d.scope.copy();
+        types.enter_given(d, g)?;
+        let from = types.child(d, k, grammar.RULE_GENERIC_ARGS);
+        let args = types.arguments(d, from, file, types.DEEPEST)?;
+        d.scope = before;
+        if args.len == 0 || args.at[0] != t { continue; }
+        for m in 0 ..< d.p.items { if m < program.ITEMS && d.p.inside[m] as usize == node && d.p.file[m] as usize == file { return m; } }
+    }
+    return program.ITEMS;
+}
+
+/// The arguments of the interface `face` in the `implement` for a type.
+fn face_arguments(d: &mut Desk, t: u32, face: usize) -> types.List else Trouble {
+    let mut args = types.nothing();
+    if face >= program.ITEMS { return args; }
+    let mut g = program.find(&d.p.implements, key(d, t), face as u32) as usize;
+    if g == 0 { g = program.find(&d.p.implements, words.N_VALUE, face as u32) as usize; }
+    if g == 0 || g > program.ITEMS { return args; }
+    let before = d.scope.copy();
+    let mut more = types.no_bindings();
+    let node = d.p.given_node[g - 1] as usize;
+    let file = d.p.given_file[g - 1] as usize;
+    types.enter_given(d, g - 1)?;
+    let of = types.of(d, types.behind_node(d, node, grammar.WORD_FOR), file, types.DEEPEST)?;
+    types.meet(d, of, t, &mut more, types.DEEPEST)?;
+    let from = types.child(d, program.given_face(d.p, node), grammar.RULE_GENERIC_ARGS);
+    args = types.arguments(d, from, file, types.DEEPEST)?;
+    d.scope = before;
+    for n in 0 ..< args.len {
+        if n >= types.MOST { break; }
+        let to = args.at[n];
+        args.at[n] = types.filled(d, to, &more, types.DEEPEST)?;
+    }
+    return args;
+}

@@ -1,0 +1,751 @@
+// What a type of the program is in Lean.
+
+use grammar, program, syntax, words, rows, tree, tree.Words, types, types.Desk, infer, sheet, sheet.Trouble, members;
+
+/// A whole number or a float; `bits` is 0 for anything else. `of` is the name of the parameter that says which one it is.
+pub record Number { pub is_float: bool; pub signed: bool; pub bits: u32; pub of: u32; }
+
+/// More bits than any number of the language has: only a parameter says how many.
+pub const SOME_BITS: u32 = 0xFFFE;
+
+pub fn number(d: &Desk, t: u32) -> Number {
+    let none = Number(is_float: false, signed: false, bits: 0, of: 0);
+    let f = types.form(d, t);
+    if f == types.WHOLE || types.word(d, t) == words.N_INTEGER { return Number(is_float: false, signed: true, bits: 0xFFFF, of: 0); }
+    if f == types.PARAMETER {
+        let c = class(d, t);
+        // The sign matters for division only, and the one of numbers with a sign is right for all.
+        if c == A_WHOLE || c == A_FRACTION { return Number(is_float: c == A_FRACTION, signed: true, bits: SOME_BITS, of: types.first(d, t)); }
+        return none;
+    }
+    if f != types.NUMBER && f != types.NAMED { return none; }
+    let name = types.first(d, t);
+    if name == words.N_USIZE { return Number(is_float: false, signed: false, bits: 64, of: 0); }
+    if name == words.N_ISIZE { return Number(is_float: false, signed: true, bits: 64, of: 0); }
+    let text = program.text_of(d.p, name);
+    if text.len < 2 || text.len > 4 { return none; }
+    let first = text[0];
+    if first != 'u' && first != 'i' && first != 'f' { return none; }
+    let mut bits: u32 = 0;
+    for i in 1 ..< text.len {
+        let c = text[i];
+        if c < '0' || c > '9' { return none; }
+        bits = bits *% 10 +% (c - '0') as u32;
+    }
+    return Number(is_float: first == 'f', signed: first == 'i', bits, of: 0);
+}
+
+/// What holds a value without being one in Lean: a borrow, an owner, a secret.
+pub fn shape(d: &Desk, t: u32) -> u32 {
+    let mut now = t;
+    for _ in 0 as u32 ..< 12 {
+        if types.form(d, now) == types.BORROW || types.form(d, now) == types.PARTED { now = types.part(d, now, 0); continue; }
+        let n = types.word(d, now);
+        if n == 0 || types.count(d, now) == 0 { return now; }
+        // How a number is written in memory says nothing about it.
+        if n == words.N_BE || n == words.N_INVERTED || n == words.N_LESS_ONE || n == words.N_DEVICE { now = types.part(d, now, 0); continue; }
+        if n == words.N_UNITS { now = types.part(d, now, 1); continue; }
+        if n != words.N_OWN && n != words.N_LENT && n != words.N_COMMON && n != words.N_SMOOTH && n != words.N_EXPOSED
+            && n != words.N_SECRET
+        {
+            return now;
+        }
+        now = types.part(d, now, 0);
+    }
+    return now;
+}
+
+/// What a parameter of a declaration is in Lean.
+pub const A_TYPE: u32 = 0;
+pub const A_NUMBER: u32 = 1;
+/// The parameter stands for a type of functions, which has a name.
+pub const A_FUNCTION: u32 = 2;
+/// Nothing of it is left.
+pub const NOTHING: u32 = 3;
+/// The parameter stands for whole numbers: which ones is a `Gab'.Width`.
+pub const A_WHOLE: u32 = 4;
+/// The parameter stands for floats: which ones is a `Gab'.Format`.
+pub const A_FRACTION: u32 = 5;
+/// The parameter stands for numbers of any kind, or lanes of them: a `Gab'.Scalar`.
+pub const A_SCALAR: u32 = 6;
+
+/// The parameter stands for a declared function: a `Gab'.Signature`.
+pub const A_SIGNATURE: u32 = 7;
+
+/// What stands in Lean behind the `:` of such a parameter.
+pub fn row_of(class_of: u32) -> u32 {
+    if class_of == A_TYPE { return rows.TYPE; }
+    if class_of == A_WHOLE { return rows.WIDTH; }
+    if class_of == A_FRACTION { return rows.FORMAT; }
+    if class_of == A_SCALAR { return rows.SCALAR; }
+    if class_of == A_SIGNATURE { return rows.SIGNATURE; }
+    return rows.INTEGER;
+}
+
+pub fn class_at(d: &Desk, k: usize, file: usize) -> u32 {
+    let b = types.behind_node(d, k, grammar.SIGN_COLON);
+    if b == 0 { return NOTHING; }
+    if types.row(d, b) == grammar.WORD_TYPE { return A_TYPE; }
+    let n = types.name(d, b);
+    if types.is_number(n) { return A_NUMBER; }
+    if types.fields_at(d, b, file) < program.ITEMS { return A_TYPE; }
+    let owner = program.head(d.p, file, b) as usize;
+    if owner < program.NAMES || owner - program.NAMES >= program.ITEMS { if n == words.N_TYPE || n == words.N_REGISTER_LAYOUT { return A_TYPE; } if n == words.N_FUNCTION || n == words.N_LATER { return A_SIGNATURE; } return NOTHING; }
+    let i = owner - program.NAMES;
+    let row = types.item_row(d, i);
+    if row == grammar.RULE_INTERFACE_ITEM { return numbers(d, k, b, file); }
+    if row == grammar.RULE_TYPE_ITEM { if types.signature(d, i) != 0 { return A_FUNCTION; } return A_NUMBER; }
+    return NOTHING;
+}
+
+/// The bounds from `b` on of the parameter at `k` are about numbers, or it is any type.
+fn numbers(d: &Desk, k: usize, b: usize, file: usize) -> u32 {
+    if k >= syntax.WORDS { return A_TYPE; }
+    let e = types.end(d, k);
+    let mut at = b;
+    while at < e
+        decreases e - at
+    {
+        let r = types.row(d, at);
+        if r == grammar.SIGN_IS || r == grammar.WORD_IN { return A_TYPE; }
+        let owner = program.head(d.p, file, at) as usize;
+        if owner >= program.NAMES && owner - program.NAMES < program.ITEMS {
+            let i = owner - program.NAMES;
+            let n = types.item_name(d, i);
+            if types.core(d, n) == i {
+                if n == words.N_INTEGER || n == words.N_REGISTER_WORD { return A_WHOLE; }
+                if n == words.N_FLOATING { return A_FRACTION; }
+                if n == words.N_NUMBER || n == words.N_WIDE { return A_SCALAR; }
+            }
+        }
+        at = types.next(d, at, e);
+    }
+    return A_TYPE;
+}
+
+/// The same for a type that is a parameter.
+pub fn class(d: &Desk, t: u32) -> u32 {
+    if types.first(d, t) == words.TYPE_SELF { return A_TYPE; }
+    let b = types.bounds(d, t);
+    if b.node == 0 { return A_TYPE; }
+    return class_at(d, b.node, b.file);
+}
+
+/// What the parameter `name` of the interface `face` is in Lean.
+pub fn class_of(d: &Desk, face: usize, name: u32) -> u32 {
+    let k = types.bounds_at(d, face, name);
+    return class_at(d, k, types.item_file(d, face));
+}
+
+/// The type of functions that bounds the parameter `t`, or `ITEMS`.
+pub fn function_of(d: &Desk, t: u32) -> usize {
+    let b = types.bounds(d, t);
+    let k = types.behind_node(d, b.node, grammar.SIGN_COLON);
+    if k == 0 { return program.ITEMS; }
+    let owner = program.head(d.p, b.file, k) as usize;
+    if owner < program.NAMES || owner - program.NAMES >= program.ITEMS { return program.ITEMS; }
+    return owner - program.NAMES;
+}
+
+/// The arguments of the declaration `i` that are something in Lean: which of its own parameters they are for says what.
+pub fn arguments(d: &mut Desk, i: usize, t: u32, from: u32, o: &mut Words, deep: u32) else Trouble
+    requires deep <= types.DEEPEST
+    decreases deep
+{
+    if deep == 0 || i >= program.ITEMS { fail .full; }
+    let l = types.own_parameters(d, types.item_node(d, i))?;
+    for n in 0 ..< l.len {
+        if n >= types.MOST { break; }
+        let k = types.bounds_at(d, i, l.at[n]);
+        let c = class_at(d, k, types.item_file(d, i));
+        if c == NOTHING || c == A_FUNCTION { continue; }
+        if c == A_TYPE && types.item_name(d, i) == words.N_ITEM && types.of_module(d, words.N_MEMORY, words.N_ITEM) == i {
+            // The name of an element of an arena is a number, whatever the element is; so an element may have one of its own kind.
+            tree.leaf(o, rows.UNIT_TYPE, 0)?;
+            continue;
+        }
+        let given = types.part(d, t, from +% n as u32);
+        argument(d, c, given, o, deep - 1)?;
+        if c != A_TYPE { continue; }
+        // What its interfaces name and leave open.
+        let p = types.make(d, types.PARAMETER, l.at[n], i as u32, &types.nothing())?;
+        for nth in 0 as u32 ..< 8 {
+            let b = members.bound(d, p, nth);
+            if b.face >= program.ITEMS { break; }
+            let open = members.open_of(d, b.face)?;
+            for m in 0 ..< open.len {
+                if m >= 16 { break; }
+                let own = members.value(d, p, open.face[m], open.name[m])?;
+                if !members.is_free(d, own) { continue; }
+                let x = members.value(d, given, open.face[m], open.name[m])?;
+                argument(d, class_of(d, open.face[m], open.name[m]), x, o, deep - 1)?;
+            }
+        }
+    }
+}
+
+/// Which numbers the type `t` has.
+pub fn which(n: &Number, o: &mut Words) else Trouble {
+    if n.of != 0 { tree.leaf(o, rows.TYPE_NAME, n.of)?; return; }
+    if n.is_float { tree.leaf(o, rows.FORMAT_OF, n.bits)?; return; }
+    if n.signed { tree.leaf(o, rows.WIDTH_I, n.bits)?; } else { tree.leaf(o, rows.WIDTH_U, n.bits)?; }
+}
+
+/// Which numbers of any kind the type `t` has.
+pub fn any_number(d: &mut Desk, t: u32, o: &mut Words, deep: u32) else Trouble requires deep <= types.DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let q = shape(d, t);
+    let n = number(d, q);
+    let node = tree.open(o)?;
+    if n.bits != 0 {
+        which(&n, o)?;
+        if n.is_float { tree.close(o, node, rows.S_REAL, 0)?; } else { tree.close(o, node, rows.S_WHOLE, 0)?; }
+        return;
+    }
+    if types.word(d, q) == words.N_VEC && types.count(d, q) != 0 {
+        any_number(d, types.part(d, q, 0), o, deep - 1)?;
+        let many = types.part(d, q, 1);
+        if types.form(d, many) == types.PARAMETER { tree.leaf(o, rows.TYPE_NAME, types.first(d, many))?; }
+        else if types.form(d, many) == types.VALUE && types.second(d, many) == 0 { tree.leaf(o, rows.CODE, types.first(d, many))?; }
+        else { fail .open(2); }
+        tree.close(o, node, rows.S_LANES, 0)?;
+        return;
+    }
+    if types.word(d, q) == words.N_TILE && types.count(d, q) == 3 {
+        any_number(d, types.part(d, q, 0), o, deep - 1)?;
+        argument(d, A_NUMBER, types.part(d, q, 1), o, deep - 1)?;
+        argument(d, A_NUMBER, types.part(d, q, 2), o, deep - 1)?;
+        tree.close(o, node, rows.S_GRID, 0)?;
+        return;
+    }
+    if types.form(d, q) != types.PARAMETER || class(d, q) != A_SCALAR { fail .open(2); }
+    tree.leaf(o, rows.TYPE_NAME, types.first(d, q))?;
+    tree.close(o, node, rows.JOINED, 0)?;
+}
+
+/// What one lane of the type is, or 0.
+pub fn lane(d: &Desk, t: u32) -> u32 {
+    let q = shape(d, t);
+    if types.has_lanes(d, q) { return types.part(d, q, 0); }
+    return 0;
+}
+
+/// A parameter that stands for numbers of any kind.
+pub fn is_scalar(d: &Desk, t: u32) -> bool { return types.form(d, t) == types.PARAMETER && class(d, t) == A_SCALAR; }
+
+/// One argument: a type or a number.
+pub fn argument(d: &mut Desk, class_of: u32, t: u32, o: &mut Words, deep: u32) else Trouble
+    requires deep <= types.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    if class_of == A_TYPE { write(d, t, o, deep - 1)?; return; }
+    if class_of == A_WHOLE || class_of == A_FRACTION {
+        let n = number(d, shape(d, t));
+        if n.bits == 0 || n.is_float != (class_of == A_FRACTION) { fail .open(2); }
+        which(&n, o)?;
+        return;
+    }
+    if class_of == A_SCALAR { any_number(d, t, o, deep - 1)?; return; }
+    if class_of == A_SIGNATURE && types.form(d, t) == types.LITERAL {
+        let node = tree.open(o)?;
+        let result_type = types.part(d, t, 0);
+        if types.has_open(d, result_type, types.DEEPEST) || is_never(d, result_type) { tree.leaf(o, rows.UNIT_TYPE, 0)?; } else { write(d, result_type, o, deep - 1)?; }
+        held(d, t, o, deep - 1)?;
+        tree.close(o, node, rows.LITERAL_SIGN, 0)?;
+        return;
+    }
+    if class_of == A_SIGNATURE && types.form(d, t) == types.FUNCTION { signature(d, types.first(d, t) as usize, o, deep - 1)?; return; }
+    let f = types.form(d, t);
+    if f == types.PARAMETER { tree.leaf(o, rows.TYPE_NAME, types.first(d, t))?; return; }
+    if f == types.MEMBER {
+        let now = infer.settled(d, t, types.DEEPEST)?;
+        if types.form(d, now) != types.MEMBER { argument(d, class_of, now, o, deep - 1)?; return; }
+        if types.part_of(d, program.NAMES as u32 +% types.second(d, t), types.first(d, t)) < program.ITEMS { fail .open(2); }
+        members.named(d, t, o)?;
+        return;
+    }
+    if f == types.CASE && types.first(d, t) == words.N_NATIVE { tree.leaf(o, rows.NATIVE, 0)?; return; }
+    let i = types.constant_of(d, t);
+    if i < program.ITEMS { tree.leaf(o, rows.ITEM, i as u32)?; return; }
+    let g = types.called_in(d, t);
+    if g < program.ITEMS && !asks(d, g) {
+        let call = tree.open(o)?;
+        tree.leaf(o, rows.ITEM, g as u32)?;
+        tree.leaf(o, rows.UNIT, 0)?;
+        tree.close(o, call, rows.GROUP, 0)?;
+        return;
+    }
+    if f != types.VALUE { fail .open(2); }
+    if types.second(d, t) == 0 { tree.leaf(o, rows.CODE, types.first(d, t))?; return; }
+    let node = tree.open(o)?;
+    let inner = tree.open(o)?;
+    let half = tree.open(o)?;
+    tree.leaf(o, rows.CODE, types.second(d, t))?;
+    tree.leaf(o, rows.CODE, 1 << 31)?;
+    tree.close(o, half, rows.MUL, 0)?;
+    tree.leaf(o, rows.CODE, 2)?;
+    tree.close(o, inner, rows.MUL, 0)?;
+    tree.leaf(o, rows.CODE, types.first(d, t))?;
+    tree.close(o, node, rows.ADD, 0)?;
+}
+
+/// The types of the variables that the function in the text `t` reads.
+fn held(d: &mut Desk, t: u32, o: &mut Words, deep: u32) else Trouble requires deep <= types.DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let node = tree.open(o)?;
+    if types.count(d, t) < 2 { tree.leaf(o, rows.UNIT_TYPE, 0)?; }
+    for n in 1 ..< types.count(d, t) { let own = types.part(d, t, n); write(d, own, o, deep - 1)?; }
+    tree.close(o, node, rows.PRODUCT, 0)?;
+}
+
+/// The types of the arguments of the function `i` and of what it gives.
+fn signature(d: &mut Desk, i: usize, o: &mut Words, deep: u32) else Trouble requires deep <= types.DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let node = tree.open(o)?;
+    let all = tree.open(o)?;
+    let inputs = types.inputs(d, i)?;
+    if inputs.len == 0 { tree.leaf(o, rows.UNIT_TYPE, 0)?; }
+    for n in 0 ..< inputs.len / 2 { if 2 * n + 1 < types.MOST { write(d, inputs.at[2 * n + 1], o, deep - 1)?; } }
+    tree.close(o, all, rows.PRODUCT, 0)?;
+    let t = types.output(d, i)?;
+    let error = types.failure(d, i)?;
+    if is_never(d, t) { tree.leaf(o, rows.UNIT_TYPE, 0)?; } else { write(d, t, o, deep - 1)?; }
+    let gives_at = tree.open(o)?;
+    if is_never(d, t) { tree.leaf(o, rows.UNIT_TYPE, 0)?; } else { write(d, t, o, deep - 1)?; }
+    if error != 0 { write(d, error, o, deep - 1)?; tree.close(o, gives_at, rows.EXCEPT, 0)?; } else { tree.close(o, gives_at, rows.JOINED, 0)?; }
+    tree.close(o, node, rows.SIGNATURE_OF, 0)?;
+}
+
+pub fn is_never(d: &Desk, t: u32) -> bool { return t == types.NEVER || types.form(d, t) == types.NEVER || types.word(d, t) == words.N_NEVER; }
+
+/// The type of the floats `n`.
+pub fn fraction(n: &Number, o: &mut Words) else Trouble {
+    if n.of == 0 { tree.leaf(o, rows.FLOAT, n.bits)?; } else { tree.leaf(o, rows.FLOAT_OF, n.of)?; }
+}
+
+fn scalar(d: &Desk, t: u32, o: &mut Words) -> bool else Trouble {
+    let f = types.form(d, t);
+    if f == types.UNIT { tree.leaf(o, rows.UNIT_TYPE, 0)?; return true; }
+    if f == types.NEVER { tree.leaf(o, rows.NEVER, 0)?; return true; }
+    if f == types.NUMBER && types.first(d, t) == words.N_BOOL { tree.leaf(o, rows.BOOL, 0)?; return true; }
+    let n = number(d, t);
+    if n.bits == 0 {
+        // `bf16`, `f8_wide`.
+        if f == types.NUMBER { tree.leaf(o, rows.WORD_TYPE, types.first(d, t))?; return true; }
+        return false;
+    }
+    if n.is_float { fraction(&n, o)?; } else { tree.leaf(o, rows.INTEGER, 0)?; }
+    return true;
+}
+
+/// Its values are names of what a program declares: a number each.
+pub fn is_name(n: u32) -> bool {
+    return n == words.N_LEVEL_NAME || n == words.N_TAG_CONTEXT_NAME || n == words.N_INTERRUPT_NAME || n == words.N_DOMAIN_NAME
+        || n == words.N_MESSAGES_NAME || n == words.N_FUNCTION_NAME || n == words.N_FOLDER || n == words.N_WORLD || n == words.N_TRANSFERS
+        || n == words.N_CHANNEL_NAME || n == words.N_REGISTER_NAME || n == words.N_TIMER_SOURCE || n == words.N_DEVICE_NAME || n == words.N_INTERFACE_NAME;
+}
+
+/// A type in `t` depends on what no function in Lean can hear of: the format of an image, the kernel of a ticket.
+fn depends(d: &Desk, t: u32, deep: u32) -> bool requires deep <= types.DEEPEST decreases deep {
+    if deep == 0 { return false; }
+    let n = types.word(d, t);
+    if n == words.N_TEXEL || n == words.N_RECEIVED || n == words.N_FIELDS_OF || n == words.N_ARGUMENTS || n == words.N_MOVING_ARGUMENTS { return true; }
+    for i in 0 ..< types.count(d, t) { if depends(d, types.part(d, t, i), deep - 1) { return true; } }
+    return false;
+}
+
+/// The function `i` of the language is no function in Lean: each call of it is a question of its own to the world.
+pub fn by_world(d: &mut Desk, i: usize) -> bool else Trouble {
+    if types.item_row(d, i) != grammar.RULE_FN_ITEM || types.child(d, types.item_node(d, i), grammar.RULE_BLOCK) != 0 { return false; }
+    let after = types.output(d, i)?;
+    if depends(d, after, types.DEEPEST) { return true; }
+    let l = types.inputs(d, i)?;
+    for n in 0 ..< l.len / 2 { if 2 * n + 1 < types.MOST && depends(d, l.at[2 * n + 1], types.DEEPEST) { return true; } }
+    return false;
+}
+
+/// The type `t` as a node behind the others in `o`.
+pub fn write(d: &mut Desk, t: u32, o: &mut Words, deep: u32) else Trouble requires deep <= types.DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let mut q = shape(d, t);
+    if types.form(d, q) == types.MEMBER {
+        let whole = infer.settled(d, q, types.DEEPEST)?;
+        q = shape(d, whole);
+        if types.form(d, q) == types.MEMBER { members.named(d, q, o)?; return; }
+    }
+    let f = types.form(d, q);
+    if q == types.NEVER || types.word(d, q) == words.N_NEVER { tree.leaf(o, rows.NO_VALUE, 0)?; return; }
+    let done = scalar(d, q, o)?;
+    if done { return; }
+    if f == types.PARAMETER {
+        if class(d, q) == A_FUNCTION {
+            let i = function_of(d, q);
+            let b = given_to(d, q, i)?;
+            let node = tree.open(o)?;
+            arrows_in(d, i, &b, node, o, deep - 1)?;
+            return;
+        }
+        // Such a parameter is the name of an interface.
+        if class(d, q) == NOTHING && infer.is_predicate(d, q) {
+            // It says something of what the lock holds.
+            let node = tree.open(o)?;
+            tree.leaf(o, rows.TYPE_NAME, words.TYPE_T)?;
+            tree.leaf(o, rows.BOOL, 0)?;
+            tree.close(o, node, rows.ARROWS, 0)?;
+            return;
+        }
+        if class(d, q) == NOTHING { tree.leaf(o, rows.UNIT_TYPE, 0)?; return; }
+        if class(d, q) == A_SCALAR { tree.leaf(o, rows.SCALAR_TYPE, types.first(d, q))?; return; }
+        // Which function it is.
+        if class(d, q) == A_SIGNATURE { tree.leaf(o, rows.HANDED, types.first(d, q))?; return; }
+        tree.leaf(o, rows.TYPE_NAME, types.first(d, q))?;
+        return;
+    }
+    if f == types.FUNCTION { arrows(d, types.first(d, q) as usize, q, o, deep - 1)?; return; }
+    if f == types.FIELD { tree.leaf(o, rows.FIELD_TYPE, types.first(d, q))?; return; }
+    if types.count(d, q) == 2 && types.form(d, types.part(d, q, 1)) == types.FIELD && types.item(d, q) == types.core(d, words.TYPE_FIELD) {
+        let node = tree.open(o)?;
+        tree.leaf(o, rows.ITEM, types.second(d, types.part(d, q, 1)))?;
+        write(d, types.part(d, q, 0), o, deep - 1)?;
+        tree.close(o, node, rows.FIELD_KIND, 0)?;
+        return;
+    }
+    if f == types.LITERAL { let node = tree.open(o)?; held(d, q, o, deep - 1)?; tree.close(o, node, rows.HANDED_WITH, 0)?; return; }
+    let node = tree.open(o)?;
+    if f == types.SLICE || f == types.ARRAY {
+        write(d, types.part(d, q, 0), o, deep - 1)?;
+        tree.close(o, node, rows.LIST_TYPE, 0)?;
+        return;
+    }
+    if f == types.TUPLE {
+        let mut n: u32 = 1;
+        let many = types.count(d, q);
+        while n < many && n < 1000
+            decreases 1000 - n
+        {
+            write(d, types.part(d, q, n), o, deep - 1)?;
+            n += 2;
+        }
+        tree.close(o, node, rows.PRODUCT, 0)?;
+        return;
+    }
+    let mut i = types.item(d, q);
+    let called = types.word(d, q);
+    // What only says how a value goes on its way.
+    if (called == words.N_FLAT || called == words.N_MOVING) && types.count(d, q) != 0 {
+        write(d, types.part(d, q, 0), o, deep - 1)?;
+        tree.close(o, node, rows.JOINED, 0)?;
+        return;
+    }
+    if (called == words.N_RESULT_OF || called == words.N_ARGUMENTS) && types.count(d, q) == 1 && types.form(d, types.part(d, q, 0)) == types.PARAMETER {
+        let name = types.first(d, types.part(d, q, 0));
+        if called == words.N_ARGUMENTS { tree.leaf(o, rows.ARGUMENTS_OF, name)?; } else { tree.leaf(o, rows.GIVEN_BY, name)?; }
+        tree.close(o, node, rows.JOINED, 0)?;
+        return;
+    }
+    if called == words.N_PLATFORM && types.core(d, called) == i {
+        // Which board it is stands in the program, and its parts have a name of their own.
+        tree.leaf(o, rows.UNIT_TYPE, 0)?;
+        tree.close(o, node, rows.JOINED, 0)?;
+        return;
+    }
+    if called == words.N_DRIVER && types.core(d, called) == i {
+        tree.leaf(o, rows.STRING_TYPE, 0)?;
+        tree.close(o, node, rows.JOINED, 0)?;
+        return;
+    }
+    if called == words.N_QUIET || called == words.N_PAUSED {
+        // Each serves where a weaker one is asked for.
+        i = program.as_item(program.shown_by(d.p, program.as_file(program.find(&d.p.modules, words.N_GABBRO, words.N_CPU)), words.N_STEADY));
+    }
+    if (called == words.N_VEC || called == words.N_GROUP_MEMORY) && types.count(d, q) != 0 {
+        // Lanes are a list.
+        write(d, types.part(d, q, 0), o, deep - 1)?;
+        tree.close(o, node, rows.LIST_TYPE, 0)?;
+        return;
+    }
+    if (called == words.N_PASSES || called == words.N_DRAIN) && types.count(d, q) != 0 {
+        write(d, types.part(d, q, 0), o, deep - 1)?;
+        tree.close(o, node, rows.LIST_TYPE, 0)?;
+        return;
+    }
+    if called == words.N_UNIT { tree.leaf(o, rows.UNIT_TYPE, 0)?; tree.close(o, node, rows.JOINED, 0)?; return; }
+    if called == words.N_INTEGER || called == words.N_UNITS {
+        // Whole numbers without bounds, as a clause counts; the units of an accelerator by their number.
+        tree.leaf(o, rows.INTEGER, 0)?;
+        tree.close(o, node, rows.JOINED, 0)?;
+        return;
+    }
+    if called == words.N_FUNCTION { tree.leaf(o, rows.STRING_TYPE, 0)?; tree.close(o, node, rows.JOINED, 0)?; return; }
+    if called == words.N_MASK { tree.leaf(o, rows.BOOL, 0)?; tree.close(o, node, rows.LIST_TYPE, 0)?; return; }
+    if called == words.N_BITS_OF || is_name(called) { tree.leaf(o, rows.INTEGER, 0)?; tree.close(o, node, rows.JOINED, 0)?; return; }
+    if called == words.N_RECEIVED && types.count(d, q) >= 2 {
+        // What `receive` gives in a state: the union that the protocol declaration writes for it.
+        let session = types.part(d, q, 0);
+        let proto = types.protocol_of_session(d, session);
+        let state = types.state_of(d, types.part(d, q, 1));
+        let mut sd = words.N_FIRST;
+        if types.count(d, q) >= 3 { sd = types.state_of(d, types.part(d, q, 2)); }
+        if proto >= program.ITEMS || state == 0 || sd == 0 || !types.is_state(d, proto, state) { d.missing = q; fail .open(3); }
+        tree.leaf(o, rows.ITEM, proto as u32)?;
+        tree.leaf(o, rows.NAME, sd)?;
+        tree.close(o, node, rows.RECEIVED_TYPE, state)?;
+        return;
+    }
+    if i >= program.ITEMS { d.missing = q; fail .open(3); }
+    let row = types.item_row(d, i);
+    if row == grammar.RULE_TYPE_ITEM { let b = types.given(d, q)?; arrows_in(d, i, &b, node, o, deep - 1)?; return; }
+    if row != grammar.RULE_RECORD_ITEM && row != grammar.RULE_UNION_ITEM && row != grammar.RULE_LAYOUT_ITEM { d.missing = q; fail .open(4); }
+    let w = types.word(d, q);
+    if w == words.N_VEC || w == words.N_TILE || w == words.N_FLUSHED {
+        // Lanes are a list; the numbers of `flushed` are those of its float.
+        write(d, types.part(d, q, 0), o, deep - 1)?;
+        if w != words.N_FLUSHED { tree.close(o, node, rows.LIST_TYPE, 0)?; } else { tree.close(o, node, rows.JOINED, 0)?; }
+        return;
+    }
+    tree.leaf(o, rows.ITEM, i as u32)?;
+    arguments(d, i, q, 0, o, deep - 1)?;
+    tree.close(o, node, rows.GROUP, 0)?;
+}
+
+/// The type of the function `i`, or of the functions that a name of a type is for: its inputs, then what it gives.
+pub fn arrows(d: &mut Desk, i: usize, t: u32, o: &mut Words, deep: u32) else Trouble requires deep <= types.DEEPEST decreases deep {
+    if deep == 0 { fail .full; }
+    let node = tree.open(o)?;
+    let mut b = types.no_bindings();
+    if types.form(d, t) == types.ITEM { b = types.given(d, t)?; }
+    arrows_in(d, i, &b, node, o, deep - 1)?;
+}
+
+/// What the parameters of the type `i` of functions stand for in the bound of the parameter `t`: `F: Less[K]`.
+fn given_to(d: &mut Desk, t: u32, i: usize) -> types.Bindings else Trouble {
+    let mut b = types.no_bindings();
+    if i >= program.ITEMS { fail .open(14); }
+    let names = types.own_parameters(d, types.item_node(d, i))?;
+    if names.len == 0 { return b; }
+    let p = types.bounds(d, t);
+    let k = types.behind_node(d, p.node, grammar.SIGN_COLON);
+    let whose = types.second(d, t) as usize;
+    let before = d.scope.copy();
+    if whose < program.ITEMS { types.enter(d, whose, types.DEEPEST)?; } else { types.enter_given(d, whose - program.ITEMS)?; }
+    let from = types.child(d, k, grammar.RULE_GENERIC_ARGS);
+    let args = types.arguments(d, from, p.file, types.DEEPEST)?;
+    d.scope = before;
+    for n in 0 ..< names.len { if n < args.len && n < types.MOST { types.bind(&mut b, names.at[n], i as u32, args.at[n])?; } }
+    return b;
+}
+
+fn arrows_in(d: &mut Desk, i: usize, b: &types.Bindings, node: usize, o: &mut Words, deep: u32) else Trouble
+    requires deep <= types.DEEPEST
+    decreases deep
+{
+    if deep == 0 || i >= program.ITEMS { fail .full; }
+    if types.item_row(d, i) == grammar.RULE_INTERFACE_PART {
+        // Its own numbers stand in front; a type of its own would make the record as large as all types.
+        let own = types.own_parameters(d, types.item_node(d, i))?;
+        for m in 0 ..< own.len {
+            if m >= types.MOST { break; }
+            let p = types.make(d, types.PARAMETER, own.at[m], i as u32, &types.nothing())?;
+            if class(d, p) != A_NUMBER { fail .open(56); }
+            tree.leaf(o, rows.INTEGER, 0)?;
+        }
+    }
+    let inputs = types.inputs(d, i)?;
+    let mut n: usize = 1;
+    while n < inputs.len && n < types.MOST
+        decreases types.MOST - n
+    {
+        let u = types.filled(d, inputs.at[n], b, types.DEEPEST)?;
+        write(d, u, o, deep - 1)?;
+        n += 2;
+    }
+    if inputs.len == 0 { tree.leaf(o, rows.UNIT_TYPE, 0)?; }
+    result(d, i, b, asks(d, i), o, deep - 1)?;
+    tree.close(o, node, rows.ARROWS, 0)?;
+}
+
+/// A call of function `i`, or of one of the type `i`, asks the world for something.
+pub fn asks(d: &Desk, i: usize) -> bool {
+    if types.item_row(d, i) == grammar.RULE_FN_ITEM || types.item_row(d, i) == grammar.RULE_INTERFACE_PART { return types.acts(d, i); }
+    return types.child(d, types.signature(d, i), grammar.WORD_USES) != 0;
+}
+
+/// The caller gets the parameter back.
+pub fn comes_back(d: &Desk, t: u32) -> bool {
+    if types.form(d, t) == types.BORROW { return types.first(d, t) != types.READ; }
+    let i = types.item(d, t);
+    return i < program.ITEMS && d.holds[i];
+}
+
+/// The field `name` of the record `i` is handed over by a `given` or `given_empty` of its invariants: whoever has a `&` of the
+/// record may write it when it is his turn.
+pub fn is_cell(d: &Desk, i: usize, name: u32) -> bool {
+    let k = types.item_node(d, i);
+    let e = types.end(d, k);
+    let mut at = k + 3;
+    let mut hands = false;
+    while at < e && at < syntax.WORDS - 3
+        decreases syntax.WORDS - at
+    {
+        if types.row(d, at) == grammar.A_IDENT {
+            let n = types.name(d, at);
+            if n == words.N_GIVEN || n == words.N_GIVEN_EMPTY { hands = true; }
+            else if hands && n != words.N_RING { if n == name { return true; } hands = false; }
+        }
+        at += 3;
+    }
+    return false;
+}
+
+pub fn is_read(d: &Desk, t: u32) -> bool { return types.form(d, t) == types.BORROW && types.first(d, t) == types.READ; }
+
+/// What a function gives is lent, or a part of it.
+pub fn is_lent(d: &Desk, t: u32) -> bool {
+    if comes_back(d, t) { return true; }
+    if types.form(d, t) != types.TUPLE { return false; }
+    for n in 0 ..< types.count(d, t) { if n % 2 == 1 && comes_back(d, types.part(d, t, n)) { return true; } }
+    return false;
+}
+
+/// The parameters of function `i` that lend what it gives: the only one that comes back, or those behind `from`. With none
+/// it is the world that lends.
+pub fn owners(d: &mut Desk, i: usize) -> types.List else Trouble {
+    let inputs = types.inputs(d, i)?;
+    let mut all = types.nothing();
+    let mut said = types.nothing();
+    let mut n: usize = 0;
+    while n + 1 < inputs.len && n + 1 < types.MOST
+        decreases types.MOST - n
+    {
+        if comes_back(d, inputs.at[n + 1]) {
+            types.add(&mut all, n as u32)?;
+            if says_from(d, i, inputs.at[n]) { types.add(&mut said, n as u32)?; }
+        }
+        n += 2;
+    }
+    if all.len > 1 { all = said; if all.len == 0 { fail .open(5); } }
+    if all.len > sheet.LENDERS { fail .open(5); }
+    return all;
+}
+
+/// `name` stands behind `from`.
+fn says_from(d: &Desk, i: usize, name: u32) -> bool {
+    let k = types.signature(d, i);
+    let mut at = types.behind_node(d, k, grammar.WORD_FROM);
+    let e = types.end(d, k);
+    if at == 0 { return false; }
+    while at < e
+        decreases e - at
+    {
+        let row = types.row(d, at);
+        if row == grammar.A_IDENT { if types.name(d, at) == name { return true; } }
+        else if row >= grammar.TERMS as u32 { if at + 3 < e && types.name(d, at + 3) == name { return true; } }
+        else if row != grammar.SIGN_COMMA { return false; }
+        at = types.next(d, at, e);
+    }
+    return false;
+}
+
+/// `@guard`: what function `i` gives ends with the block of its `with`.
+fn guards(d: &Desk, i: usize) -> bool {
+    let mut k = types.item_node(d, i);
+    while k >= 3 && k < syntax.WORDS
+        decreases k
+    {
+        k -= 3;
+        if types.row(d, k) == grammar.RULE_DECLARATION { return false; }
+        if types.row(d, k) == grammar.A_IDENT && types.name(d, k) == words.N_GUARD { return true; }
+    }
+    return false;
+}
+
+/// The type of what a function gives that lends a part of parameters that come back: the value, and what the parameters are
+/// when the part has another one.
+fn gives(d: &mut Desk, i: usize, b: &types.Bindings, value: u32, o: &mut Words, deep: u32) else Trouble
+    requires deep <= types.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    if !is_lent(d, value) {
+        // What a lock guards the world lends, and takes it back at the end of the block.
+        if lends(d, value, types.DEEPEST) && !guards(d, i) { fail .open(5); }
+        write(d, value, o, deep - 1)?;
+        return;
+    }
+    let l = owners(d, i)?;
+    if l.len == 0 { write(d, value, o, deep - 1)?; return; }
+    let inputs = types.inputs(d, i)?;
+    let node = tree.open(o)?;
+    write(d, value, o, deep - 1)?;
+    let all = tree.open(o)?;
+    for n in 0 ..< l.len {
+        if n >= types.MOST { break; }
+        let at = l.at[n] as usize + 1;
+        if at >= types.MOST { fail .full; }
+        let whole = types.filled(d, inputs.at[at], b, types.DEEPEST)?;
+        write(d, whole, o, deep - 1)?;
+    }
+    tree.close(o, all, rows.PRODUCT, 0)?;
+    tree.close(o, node, rows.LENT, 0)?;
+}
+
+/// Somewhere inside a value of type `t` a place is lent.
+pub fn lends(d: &Desk, t: u32, deep: u32) -> bool requires deep <= types.DEEPEST decreases deep {
+    if deep == 0 { return false; }
+    if comes_back(d, t) { return true; }
+    let f = types.form(d, t);
+    if f == types.FUNCTION || f == types.VALUE { return false; }
+    let many = types.count(d, t);
+    let mut n: u32 = 0;
+    if f == types.TUPLE { n = 1; }
+    while n < many && n < 1000
+        decreases 1000 - n
+    {
+        if lends(d, types.part(d, t, n), deep - 1) { return true; }
+        if f == types.TUPLE { n += 2; } else { n += 1; }
+    }
+    return false;
+}
+
+/// What function `i` gives: its value or its error, and the parameters that the caller gets back.
+pub fn result(d: &mut Desk, i: usize, b: &types.Bindings, does: bool, o: &mut Words, deep: u32) else Trouble
+    requires deep <= types.DEEPEST
+    decreases deep
+{
+    if deep == 0 { fail .full; }
+    if does {
+        let around = tree.open(o)?;
+        result(d, i, b, does: false, o, deep: deep - 1)?;
+        tree.close(o, around, rows.ACT, 0)?;
+        return;
+    }
+    let node = tree.open(o)?;
+    let given = types.output(d, i)?;
+    let value = types.filled(d, given, b, types.DEEPEST)?;
+    let error = types.failure(d, i)?;
+    if error != 0 {
+        let inner = tree.open(o)?;
+        gives(d, i, b, value, o, deep - 1)?;
+        let e = types.filled(d, error, b, types.DEEPEST)?;
+        write(d, e, o, deep - 1)?;
+        tree.close(o, inner, rows.EXCEPT, 0)?;
+    } else if types.word(d, value) == words.N_RESULT_OF && types.form(d, types.part(d, value, 0)) == types.PARAMETER {
+        // It fails as the function does.
+        tree.leaf(o, rows.WHOLE_OF, types.first(d, types.part(d, value, 0)))?;
+    } else {
+        gives(d, i, b, value, o, deep - 1)?;
+    }
+    let inputs = types.inputs(d, i)?;
+    let mut n: usize = 1;
+    while n < inputs.len && n < types.MOST
+        decreases types.MOST - n
+    {
+        if comes_back(d, inputs.at[n]) {
+            let u = types.filled(d, inputs.at[n], b, types.DEEPEST)?;
+            write(d, u, o, deep - 1)?;
+        }
+        n += 2;
+    }
+    tree.close(o, node, rows.PRODUCT, 0)?;
+}

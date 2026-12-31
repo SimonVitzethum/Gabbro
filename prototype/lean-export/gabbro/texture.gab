@@ -1,0 +1,96 @@
+// `gabbro/texture`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+pub union Filter { nearest; linear; }
+pub union Edge { clamp; repeat; mirror; zero; }
+pub record Sampler { pub smaller: Filter; pub larger: Filter; pub between_levels: Filter; pub edges: Edge; }
+pub union PixelFormat { r8; rg8; rgba8; rgba8_srgb; bgra8; r16; rg16; r16_float; rg16_float; rgba16_float; r32_float;
+    rg32_float; rgba32_float; rgb10_a2; rg11_b10_float; r8_uint; r32_uint; rg32_uint; rgba32_uint; r32_int; d16; d32;
+    bc1; bc3; bc4; bc5; bc6h; bc7; astc_4x4; }
+/// An image with zeros at the device of the queue.
+@fresh pub fn create[F: PixelFormat, R: usize, D: device_name](
+    queue: &accelerator.queue[D],
+    extents: [R]usize,
+    levels: u8
+) -> lent[image[F, R], D, .read_write] else OutOfMemory
+    requires R == 2 || R == 3
+    uses allocate;
+/// For a pipeline with `samples: 4`.
+@fresh pub fn create_samples[F: PixelFormat, D: device_name](
+    queue: &accelerator.queue[D],
+    extents: [2]usize
+) -> lent[samples[F], D, .read_write] else OutOfMemory
+    uses allocate;
+@error(inputs: 8) pub fn resolve[F: PixelFormat](source: &samples[F], target: &mut image[F, 2]) on batch;
+/// Six square images around a point, for the directions x, -x, y, -y, z and -z.
+@fresh pub fn create_cube[F: PixelFormat, D: device_name](
+    queue: &accelerator.queue[D],
+    size: usize,
+    levels: u8
+) -> lent[cube[F], D, .read_write] else OutOfMemory
+    uses allocate;
+pub fn upload_face[F: PixelFormat](source: &[]u8, target: &mut cube[F], face: usize in 0 ..< 6, level: u8) on batch;
+/// The face is that of the greatest amount among x, y and z, any of them where two are equal; m is this amount.
+/// The place on it is ((s / m + 1) / 2, (t / m + 1) / 2) with (s, t) = (-z, -y), (z, -y), (x, z), (x, -z), (x, -y)
+/// and (-x, -y) for the six faces. Texels beyond an edge are those of the face there.
+@error(inputs: target.texel_bits) pub fn sample_cube[F: PixelFormat](
+    t: &cube[F],
+    s: &Sampler,
+    direction: vec[f32, 3],
+    level: f32
+) -> texel[F];
+pub fn upload[F: PixelFormat](source: &[]u8, target: &mut image[F, 2], level: u8) on batch;
+pub fn clear[F: PixelFormat](target: &mut image[F, 2], value: [4]f32) on batch;
+/// Fills each level from the one before, every texel with the mean of four.
+@error(inputs: 8) pub fn fill_levels[F: PixelFormat](target: &mut image[F, 2]) on batch;
+/// The level is the logarithm of the longer of across and down, counted in texels, at most 0.5 more or less. For this
+/// and the next two, a coordinate is at most 2^-target.texel_bits away, a level 2^-target.level_bits.
+@error(inputs: target.texel_bits) pub fn sample[F: PixelFormat, R: usize](
+    t: &image[F, R],
+    s: &Sampler,
+    uv: vec[f32, R],
+    across: vec[f32, R],
+    down: vec[f32, R]
+) -> texel[F];
+@error(inputs: target.texel_bits) pub fn sample_level[F: PixelFormat, R: usize](
+    t: &image[F, R],
+    s: &Sampler,
+    uv: vec[f32, R],
+    level: f32
+) -> texel[F];
+/// `sample` with up to `most` samples along the longer of across and down, for surfaces seen from the side; how many
+/// and with which weights is open. The level is that of the shorter one, or higher where more samples would be needed.
+@error(inputs: target.texel_bits) pub fn sample_along[F: PixelFormat](
+    t: &image[F, 2],
+    s: &Sampler,
+    uv: vec[f32, 2],
+    across: vec[f32, 2],
+    down: vec[f32, 2],
+    most: u32 in 1 ..= 16
+) -> texel[F];
+/// Each of the four texels of level 0 counts as 1 where `reference < texel`, else 0, and these are filtered: how much
+/// light passes.
+@error(inputs: target.texel_bits) pub fn sample_nearer[F: PixelFormat](
+    t: &image[F, 2],
+    s: &Sampler,
+    uv: vec[f32, 2],
+    reference: f32
+) -> f32
+    requires F == .d16 || F == .d32;
+/// The first channel of the four texels around uv.
+@error(inputs: target.texel_bits) pub fn gather[F: PixelFormat](
+    t: &image[F, 2],
+    s: &Sampler,
+    uv: vec[f32, 2]
+) -> vec[f32, 4];
+pub fn image.load(self: &Self, at: [R]usize) -> texel[F] else Outside;
+/// Not for `d16`, `d32`, `rgba8_srgb` and the formats in blocks, `bc1` to `astc_4x4` [`capability-missing`].
+pub fn image.store(self: &mut Self, at: [R]usize, value: texel[F]) else Outside;
+pub fn image.fetch_add(self: &image[.r32_uint, R], at: [R]usize, value: u32, o: order) -> u32 else Outside;
+pub fn image.add(self: &image[.r32_uint, R], at: [R]usize, value: u32, o: order) else Outside;
+
+@opaque(.unique) pub record image[F: PixelFormat, R: usize];
+
+@opaque(.unique) pub record samples[F: PixelFormat];
+
+@opaque(.unique) pub record cube[F: PixelFormat];
+

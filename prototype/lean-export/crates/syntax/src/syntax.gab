@@ -1,0 +1,57 @@
+// What a worker reads: the tokens of its files and their trees. After that nobody changes them, and all workers read all.
+
+pub union Trouble { full; letter(at: u32); unexpected(token: u32); too_deep; }
+
+pub const TOKENS: usize = 1 << 23;
+pub const WORDS: usize = 1 << 26;
+
+pub record Part {
+    /// Token `k` is of kind `kind[k]`, a number of `grammar`, and is `text[start[k] ..< stop[k]]` in line `line[k]` of its file.
+    pub kind: [TOKENS]u32;
+    pub start: [TOKENS]u32;
+    pub stop: [TOKENS]u32;
+    pub line: [TOKENS]u32;
+    pub tokens: usize;
+    /// Trees one behind the other. A node is its row, its token, how many words its children take, and the children. The row
+    /// of a leaf is the kind of its token, that of a node `TERMS` and its rule; the token of a node is its first.
+    pub word: [WORDS]u32;
+    pub used: usize;
+    invariant tokens <= TOKENS && used <= WORDS;
+}
+
+/// Word `i`, or 0 behind the last one.
+@inline pub fn at(p: &Part, i: usize) -> u32 {
+    if i >= p.used || i >= WORDS { return 0; }
+    return p.word[i];
+}
+
+/// Behind the tree at `k`.
+@inline pub fn past(p: &Part, k: usize) -> usize {
+    if k >= WORDS { return k; }
+    return k + 3 + at(p, k + 2) as usize;
+}
+
+/// The kind of token `k`, or `LAST` where there is none.
+@inline pub fn kind(p: &Part, k: usize) -> u32 {
+    if k >= p.tokens || k >= TOKENS { return 1; }
+    return p.kind[k];
+}
+
+/// How much can wait at once.
+pub const DEEP: usize = 1 << 16;
+
+/// What is still to be read, the next thing last. A number of `grammar`, or 0: the node `node` ends.
+pub record Waiting {
+    pub what: [DEEP]u32;
+    pub node: [DEEP]u32;
+    pub used: usize;
+    invariant used <= DEEP;
+}
+
+pub fn nothing_waits() -> Waiting { return Waiting(what: [0; DEEP], node: [0; DEEP], used: 0); }
+
+pub fn nothing_read() -> Part {
+    return Part(
+        kind: [0; TOKENS], start: [0; TOKENS], stop: [0; TOKENS], line: [0; TOKENS], tokens: 0, word: [0; WORDS], used: 0
+    );
+}

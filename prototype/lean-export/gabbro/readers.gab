@@ -1,0 +1,6 @@
+// `gabbro/readers`, written by `gab language-text` from dokumente/SYNTAX.md.
+
+@guard pub fn enter() -> &section from readers;
+
+@opaque(.unique) pub record section;
+
