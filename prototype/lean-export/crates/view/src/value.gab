@@ -19,6 +19,8 @@ const A_FUNCTION: u32 = 2;
 const A_WORD: u32 = 3;
 /// `f.start` of a function: `claim` has no meaning, `error` is the name of what is done.
 const A_DERIVED: u32 = 4;
+/// In `lent_claim` while a quantified claim is made: no variable of the sheet has this number.
+const IN_CLAIM: u32 = 4000000000;
 
 /// `fails`: it is a value or an error, and the type of the error is `error`. `on`: the function takes what stands there as
 /// its first argument. `lent`: a borrow that writes.
@@ -682,14 +684,18 @@ fn quantified(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) -> bool else Tro
     if deep == 0 { fail .full; }
     let first = types.row(&r.d, k + 3);
     let from = v.x.used;
+    let saved_claim = v.lent_claim;
+    v.lent_claim = IN_CLAIM;
     if first == grammar.WORD_FORALL || first == grammar.WORD_EXISTS {
         each_name(r, v, k, k + 6, first == grammar.WORD_FORALL, deep - 1)?;
+        v.lent_claim = saved_claim;
         return true;
     }
     let _ = form(r, v, k + 3, deep - 1)?;
     let before = v.o.used;
     let _ = form(r, v, types.last(&r.d, k), deep - 1)?;
     if v.o.used != before { fail .open(20); }
+    v.lent_claim = saved_claim;
     sheet.around(v, from, rows.IMPLIES, 0)?;
     return true;
 }
@@ -1603,6 +1609,13 @@ fn derived(r: &mut Room, v: &mut Sheet, k: usize, e: usize, now: &Now, op: u32, 
 fn split(r: &mut Room, v: &mut Sheet, from: usize, t: u32) -> Now else Trouble {
     let of = v.lens.copy();
     v.lens = sheet.no_lens();
+    // In a quantified claim nothing writes through the lent value, and no statement may stand there: its value
+    // alone is read where it stands. What a lent call gives is the pair of value and put, behind that the places
+    // that lend it: the value is the first of the first.
+    if v.lent_claim == IN_CLAIM {
+        if of.len > 0 { one_of(v, from, 0, 2)?; one_of(v, from, 0, 2)?; }
+        return a_value(from);
+    }
     let x = sheet.fresh(v, 0, t)?;
     splits(v, from, x, &of)?;
     let mut now = a_word(from);
@@ -1749,6 +1762,12 @@ fn types_of(r: &mut Room, v: &mut Sheet, k: usize, i: usize) else Trouble {
 fn done(r: &mut Room, v: &mut Sheet, from: usize, a: &Arguments, error: u32, does: bool) -> Now else Trouble {
     let mut now = a_value(from);
     now.error = error;
+    // In a quantified claim a call stands as it is: nothing is written through its arguments there and no
+    // statement may be made for it. A call that asks the world or may fail has no place in a claim.
+    if v.lent_claim == IN_CLAIM {
+        if does || error != 0 { fail .open(20); }
+        return now;
+    }
     let mut any = false;
     for n in 0 ..< a.len { if n < MANY && a.back[n] { any = true; } }
     if !any {
