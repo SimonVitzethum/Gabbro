@@ -61,12 +61,15 @@ fn ok_wrap(ty: Ty, v: String) -> Val {
     Val::new(ty, v)
 }
 
+/// Two modules may each have a type of one name.
+fn is_same(a: &Ty, b: &Ty) -> bool { show(a) == show(b) && tdecl(a) == tdecl(b) }
+
 /// Convert an error value to the function's error type: by a `caused_by` implementation
 /// of the destination type, or by wrapping it in the destination's single case.
 pub fn convert_error(f: &mut FnCtx, src_ty: &Ty, src_val: &str, dst_ty: &Ty) -> R<(Ty, String)> {
     let src = plain(src_ty);
     let dst = plain(dst_ty);
-    if show(&src) == show(&dst) {
+    if is_same(&src, &dst) {
         return Ok((dst_ty.clone(), src_val.to_string()));
     }
     // The `Failed` of a run of a kernel has no parts here; a union of the program with that name is one like any other.
@@ -96,7 +99,7 @@ pub fn convert_error(f: &mut FnCtx, src_ty: &Ty, src_val: &str, dst_ty: &Ty) -> 
             bind.insert(g.to_string(), a.clone());
         }
         let p0 = subst(&f.cx.p, &sig.0[0].1, &bind);
-        if show(&plain(&p0)) != show(&src) {
+        if !is_same(&plain(&p0), &src) {
             continue;
         }
         found_di = Some(di);
@@ -123,7 +126,7 @@ pub fn convert_error(f: &mut FnCtx, src_ty: &Ty, src_val: &str, dst_ty: &Ty) -> 
         if &*f.cx.p.d(di).kind == "union" {
             let cases = case_types(&f.cx.p, &dst).unwrap_or_default();
             for (cname, fields) in &cases {
-                if fields.len() == 1 && show(&plain(&fields[0].1)) == show(&src) {
+                if fields.len() == 1 && is_same(&plain(&fields[0].1), &src) {
                     let slot = temp(f, dst_ty)?;
                     if nullable_optional(&dst) {
                         store_value(f, &fields[0].1, &slot, src_val);

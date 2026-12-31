@@ -11,6 +11,7 @@ mod headermut;
 mod bodymut;
 mod temfuzz;
 mod stackfuzz;
+mod grammar_out;
 mod graphfuzz;
 mod sizefuzz;
 mod chain;
@@ -162,6 +163,7 @@ fn run() -> bool {
             vc::attack::run(&d, &reader, n(1, 0), n(2, 300) as usize)
         }
         Some("big-gen") => biggen::run(&args[1..]),
+        Some("grammar-table") | Some("language-text") | Some("trees") => grammar_out::run(&d, &reader, &args),
         Some("tidy") => tidy::run(),
         Some("layout") => layout::run(),
         Some("shown") => shown::run(&args.split_off(1)),

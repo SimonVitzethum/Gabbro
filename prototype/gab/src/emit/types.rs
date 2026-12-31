@@ -542,6 +542,24 @@ pub fn array_len(p: &Prog, n: &str) -> Option<u64> {
     if n == "cpu.vector_state_bytes" {
         return Some(512);
     }
+    // `module.NAME`: the constant of each module that is called so, where they all say the same.
+    if let Some((m, k)) = n.rsplit_once('.') {
+        let m = m.rsplit('.').next().unwrap_or(m);
+        let mut found: Option<i128> = None;
+        let mut same = true;
+        for d in p.decls_all().iter().filter(|d| &*d.name == k && &*d.kind == "const") {
+            let own = p.m(d.m).name.to_string();
+            if own.rsplit('.').next() != Some(m) {
+                continue;
+            }
+            let Some(x) = d.val.as_ref().and_then(|v| const_int(p, v, &mut vec![])) else { continue };
+            same &= found.is_none_or(|y| y == x);
+            found = Some(x);
+        }
+        if let (Some(x), true) = (found, same) {
+            return x.try_into().ok();
+        }
+    }
     // An implemented constant `T.NAME`.
     if let Some((t, k)) = n.split_once('.') {
         for (tn, kk, e, _) in p.implconst_all() {

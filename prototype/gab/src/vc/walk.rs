@@ -486,7 +486,8 @@ fn members(p: &Prog, t: &Ty) -> Vec<Ty> {
     fields.map(|f| p.subst(&f.1, &b)).collect()
 }
 pub fn same_type(a: &Ty, b: &Ty) -> bool {
-    show(&plain(a)) == show(&plain(b))
+    let (a, b) = (plain(a), plain(b));
+    show(&a) == show(&b) && tdecl(&a) == tdecl(&b)
 }
 /// Has the type a part of the other one? Unknown insides count as one.
 pub fn contains_type(p: &Prog, t: &Ty, r: &Ty, depth: usize) -> bool {

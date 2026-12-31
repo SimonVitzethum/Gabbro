@@ -42,6 +42,41 @@ fn in_range(v: i128, n: Name) -> bool {
     }
 }
 
+/// An expression as a text without blanks and parentheses.
+fn as_written(e: &Ep) -> String {
+    let all = |v: Vec<&Ep>| v.into_iter().map(as_written).collect::<Vec<_>>().join(",");
+    match &e.k {
+        K::Id(n) | K::Lit(_, n) => n.to_string(),
+        K::Dot(n) => format!(".{n}"),
+        K::Fld(a, n) => format!("{}.{n}", as_written(a)),
+        K::Un(o, a) => format!("{o}{}", as_written(a)),
+        K::Bin(o, a, b) | K::Rng(o, a, b) => format!("{}{o}{}", as_written(a), as_written(b)),
+        K::Try(a) => format!("{}?", as_written(a)),
+        K::As(a, t) => format!("{}as{}", as_written(a), t.text()),
+        K::Idx(a, b) => format!("{}[{}]", as_written(a), as_written(b)),
+        K::Idxn(a, b) => format!("{}[{}]", as_written(a), all(b.iter().collect())),
+        K::Arr(b) => format!("[{}]", all(b.iter().collect())),
+        K::Rep(a, b) => format!("[{};{}]", as_written(a), as_written(b)),
+        K::Call(f, a) => {
+            let one = |x: &(Option<Name>, Ep)| x.0.map_or(String::new(), |n| format!("{n}:")) + &as_written(&x.1);
+            if a.is_empty() {
+                return format!("{}()", as_written(f));
+            }
+            format!("{}{}", as_written(f), a.iter().map(one).collect::<Vec<_>>().join(","))
+        }
+        _ => "other".into(),
+    }
+}
+
+/// Where every expression goes with its type, if `GAB_TYPES` names a file: what other readers of the language compare with.
+fn types_out() -> Option<&'static std::sync::Mutex<std::io::BufWriter<std::fs::File>>> {
+    static OUT: std::sync::OnceLock<Option<std::sync::Mutex<std::io::BufWriter<std::fs::File>>>> = std::sync::OnceLock::new();
+    OUT.get_or_init(|| {
+        let path = std::env::var_os("GAB_TYPES")?;
+        std::fs::File::options().append(true).create(true).open(path).ok().map(|f| std::sync::Mutex::new(std::io::BufWriter::with_capacity(1, f)))
+    }).as_ref()
+}
+
 impl Fun<'_> {
     pub fn ex(&mut self, e: &Ep, want: &T) -> T {
         self.ex_as(e, want, Place::Value, Fail::Nobody)
@@ -56,6 +91,10 @@ impl Fun<'_> {
         let t = self.form(e, want, place, fail);
         self.c.i_mut(e).ty = t.clone();
         self.c.count.expressions += 1;
+        if let Some(out) = types_out() {
+            use std::io::Write;
+            let _ = writeln!(out.lock().unwrap(), "{}\t{}\t{t}", self.d.name, as_written(e));
+        }
         if !matches!(t, T::Method(..)) && self.c.holds(&t, &|x| LABELLED.contains(&x.n())) {
             self.uses.insert(("label", ""));
         }
@@ -135,6 +174,8 @@ impl Fun<'_> {
             }
             if let Some(ft) = self.c.function_type(w) {
                 self.expect_function(ft, &w.clone(), *f, l);
+            } else if is_number(w.n()) || *w == boolean() {
+                self.err(l, mismatch(want, t), format!("{what}expected {want} got the function {}", self.c.d(*f).name));
             }
             return;
         }
@@ -708,7 +749,7 @@ impl Fun<'_> {
                 return;
             }
             if d.kind == "union" {
-                let same = |t: &T| t.n() == error.n() && t.args() == error.args();
+                let same = |t: &T| t.n() == error.n() && t.decl() == error.decl() && t.args() == error.args();
                 let fit = self.c.cases(i).iter().filter(|(_, f)| f.len() == 1 && same(&f[0].1)).count();
                 if fit == 1 {
                     return;

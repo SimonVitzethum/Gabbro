@@ -587,24 +587,54 @@ fn need_of(needs: &std::collections::BTreeMap<String, u64>, cx: &Cx, di: usize) 
 /// The table of thread start routines and their computed stack needs, for
 /// `@gab_spawn` in the runtime. Entries without a recorded need stay out and
 /// keep the system's default stack.
-/// The deepest sum of emitted frame sizes along direct call edges from `entry`
-/// (`usize::MAX` when the walk revisits a declaration on its own path).
+/// The deepest sum of emitted frame sizes along direct call edges from `entry`. Declarations that call each other count
+/// once each, all of them: no way without a repetition is deeper. Each declaration is visited once (Tarjan).
 fn computed_deepest(cx: &Cx, entry: usize, frames: &std::collections::HashMap<usize, u64>) -> u64 {
-    fn dfs(d: usize, cx: &Cx, frames: &std::collections::HashMap<usize, u64>, on_path: &mut Vec<usize>) -> u64 {
-        if on_path.contains(&d) {
-            return 0;
+    struct Walk<'a> {
+        cx: &'a Cx,
+        frames: &'a std::collections::HashMap<usize, u64>,
+        /// When each was found.
+        found: std::collections::HashMap<usize, usize>,
+        waiting: Vec<usize>,
+        /// The need of those whose group is known.
+        need: std::collections::HashMap<usize, u64>,
+    }
+    fn visit(w: &mut Walk, d: usize) -> usize {
+        let at = w.found.len();
+        w.found.insert(d, at);
+        w.waiting.push(d);
+        let mut low = at;
+        let cx = w.cx;
+        for c in cx.edges.get(&d).into_iter().flatten() {
+            if w.need.contains_key(c) {
+                continue;
+            }
+            let back = match w.found.get(c) {
+                Some(found) => *found,
+                None => visit(w, *c),
+            };
+            low = low.min(back);
         }
-        on_path.push(d);
-        let mut best = 0u64;
-        if let Some(callees) = cx.edges.get(&d) {
-            for c in callees {
-                best = best.max(dfs(*c, cx, frames, on_path));
+        if low == at {
+            let from = w.waiting.iter().rposition(|x| *x == d).unwrap();
+            let group = w.waiting.split_off(from);
+            let mut below = 0;
+            let mut own = 0u64;
+            for g in &group {
+                own += w.frames.get(g).copied().unwrap_or(0);
+                for c in cx.edges.get(g).into_iter().flatten() {
+                    below = below.max(w.need.get(c).copied().unwrap_or(0));
+                }
+            }
+            for g in group {
+                w.need.insert(g, own + below);
             }
         }
-        on_path.pop();
-        frames.get(&d).copied().unwrap_or(0) + best
+        low
     }
-    dfs(entry, cx, frames, &mut vec![])
+    let mut w = Walk { cx, frames, found: Default::default(), waiting: vec![], need: Default::default() };
+    visit(&mut w, entry);
+    w.need.get(&entry).copied().unwrap_or(0)
 }
 
 /// The stack a thread entry is given, beside the runtime's own share: the deeper of the

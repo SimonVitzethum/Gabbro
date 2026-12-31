@@ -302,6 +302,8 @@ struct Bor<'a> {
     groups: usize,
     /// What lives where the borrow that is asked next begins: with the call, behind all its arguments.
     begin: Option<Names>,
+    /// The next value goes to a parameter `&T`: a variable of type `&mut T` is only read through there.
+    only_read: bool,
     /// Where a binding's own loans stand: the variable its value was taken from.
     /// Loans it inherited from that variable stand on other variables.
     own: BTreeMap<Name, Name>,
@@ -1783,6 +1785,7 @@ impl Bor<'_> {
     fn value(&mut self, e: &Ep, live: &Names) -> Loans {
         let begin = self.begin.take();
         let begin = begin.as_ref().unwrap_or(live);
+        let only_read = std::mem::take(&mut self.only_read);
         if let K::Un(op @ ("&" | "&mut" | "&out"), a) = &e.k {
             self.n.borrows += 1;
             self.inner(a, live);
@@ -1852,8 +1855,9 @@ impl Bor<'_> {
             }
             self.inner(e, live);
             if t.is_ref() {
-                self.access(&p, t.is_mut(), e.l, begin);
-                return self.reach(&p, t.is_mut());
+                let writes = t.is_mut() && !only_read;
+                self.access(&p, writes, e.l, begin);
+                return self.reach(&p, writes);
             }
             let moves = self.s.linear(&t);
             self.access(&p, moves, e.l, live);
@@ -2454,6 +2458,7 @@ impl Bor<'_> {
             let live = &used(self, &held, x);
             let direct = matches!(x.k, K::Un("&" | "&mut" | "&out", _)) || self.t(x).is_ref();
             self.begin = (direct && self.path(unborrowed(x)).is_some()).then(|| begin.clone());
+            self.only_read = mode == Some(false);
             let mut loans = self.value(x, live);
             self.hold_part(x, &loans, &mut held);
             let mut given = None;
@@ -3780,7 +3785,7 @@ fn run_one(s: &mut Sem, r: &mut Report, n: &mut Counts, i: Di) {
             s.visit(&mut |s| if let Sk::Defer { b, .. } = &s.k { named(b, &mut deferred) });
         }
         let mut f =
-            Bor { s, r, n, d, me: i, sig, ty, loans, scopes, guards, space_guards: BTreeMap::new(), passes: vec![], around: vec![], lent: BTreeMap::new(), starting: None, temps: 0, siblings: BTreeMap::new(), groups: 0, begin: None, own: BTreeMap::new(), defers: vec![], loop_defers: vec![], in_defer: 0, deferred,
+            Bor { s, r, n, d, me: i, sig, ty, loans, scopes, guards, space_guards: BTreeMap::new(), passes: vec![], around: vec![], lent: BTreeMap::new(), starting: None, temps: 0, siblings: BTreeMap::new(), groups: 0, begin: None, only_read: false, own: BTreeMap::new(), defers: vec![], loop_defers: vec![], in_defer: 0, deferred,
                 loan_state: BTreeMap::new(), loan_groups: vec![], ticket_holds: BTreeMap::new(), queue_loans: BTreeMap::new(), gone_paths: BTreeSet::new(), memory_groups: vec![], loan_fails: vec![], loan_cause: BTreeMap::new(), loan_kind: BTreeMap::new(), loop_exits: vec![], qual_cache: std::collections::HashMap::new(), loan_suppress: false, loan_defer_check: false };
         let params0: Vec<(Name, T)> = f.sig.params.iter().cloned().collect();
         for (pname, pt) in &params0 {

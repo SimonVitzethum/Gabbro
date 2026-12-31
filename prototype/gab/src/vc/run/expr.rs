@@ -117,6 +117,7 @@ impl Vc {
                     .filter(|x| !clean_top(x.1))
                     .map(|x| int(x.0 as i64))
                     .collect();
+                let table = table(&v);
                 let a = Arr::new(
                     et,
                     int(n as i64),
@@ -126,6 +127,11 @@ impl Vc {
                             if k >= 0 && (k as usize) < v.len() {
                                 return Ok(v[k as usize].clone());
                             }
+                        }
+                        if let Some((name, low, high)) = &table {
+                            let x = app(name, vec![i], Sort::Int);
+                            vc.wf(and(vec![le(int(*low), x), le(x, int(*high))]), &[i]);
+                            return Ok(Val::T(x));
                         }
                         let mut r = v[v.len() - 1].clone();
                         for j in (0..v.len() - 1).rev() {
@@ -669,11 +675,7 @@ impl Vc {
                 self.fun(&b[1..], st)
             }
             Sk::If(c, a, e) => {
-                let c = self.evb(c, st)?;
-                let r1 = self.fun_then(a, &b[1..], st)?;
-                let em: Blk = Arc::default();
-                let r2 = self.fun_then(e.as_ref().unwrap_or(&em), &b[1..], st)?;
-                choose(self, c, &r1, &r2)
+                self.fun_if(c, a, e.as_ref(), &b[1..], st)
             }
             Sk::Match(e, arms) => {
                 let v0 = self.evv(e, st)?;
@@ -765,6 +767,13 @@ impl Vc {
         }
         fs.get(j).map(|x| x.0.clone()).ok_or_else(|| "part".into())
     }
+    fn fun_if(&mut self, c: &Ex, a: &Blk, e: Option<&Blk>, rest: &[S], st: &mut St) -> R<Val> {
+        let c = self.evb(c, st)?;
+        let r1 = self.fun_then(a, rest, st)?;
+        let em: Blk = Arc::default();
+        let r2 = self.fun_then(e.unwrap_or(&em), rest, st)?;
+        choose(self, c, &r1, &r2)
+    }
     pub(super) fn fun_then(&mut self, a: &[S], rest: &[S], st: &St) -> R<Val> {
         let mut s = st.clone();
         if ends_here(a) || rest.is_empty() {
@@ -773,16 +782,14 @@ impl Vc {
         if a.is_empty() {
             return self.fun(rest, &mut s);
         }
-        // a branch that goes on: its lets are done here
+        // A branch that goes on: its lets are done here, and what a last `if` leaves open goes on behind it too.
         for (i, x) in a.iter().enumerate() {
             match &x.k {
                 Sk::Let(bd, _, Some(v), _) => {
                     let v = self.evv(v, &mut s)?;
                     self.bind(bd, v, &mut s, &None)?;
                 }
-                _ if i + 1 == a.len() => {
-                    return self.fun(a, &mut s);
-                }
+                Sk::If(c, y, e) if i + 1 == a.len() => return self.fun_if(c, y, e.as_ref(), rest, &mut s),
                 _ => return bad("branch"),
             }
         }
@@ -1582,4 +1589,16 @@ fn fixed(facts: &[T], x: T) -> Option<T> {
 fn float_of(s: &str, ty: &Option<Ty>) -> Val {
     let t = ty.as_ref().map_or("", |t| ntype(t));
     obj(&format!("flt:{t}:{}", s.replace('_', "")), ty.clone())
+}
+
+/// A long table of numbers: at a place that is not a number it is a function, of which the least and the greatest value are
+/// known. The same numbers are the same function.
+fn table(v: &[Val]) -> Option<(String, i64, i64)> {
+    if v.len() <= 64 {
+        return None;
+    }
+    let all: Option<Vec<i64>> = v.iter().map(|x| if let Val::T(t) = x { small(*t) } else { None }).collect();
+    let all = all?;
+    let text = all.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
+    Some((format!("table:{:x}", crate::base::sha::first_word(&text)), *all.iter().min()?, *all.iter().max()?))
 }
