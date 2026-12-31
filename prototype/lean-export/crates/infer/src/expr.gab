@@ -1585,7 +1585,10 @@ fn literal(r: &mut Room, k: usize, want: u32, deep: u32) -> u32 else Trouble
     }
     // A claim about a value of the type.
     let claims = want > types.NEVER && types.item_row(&r.d, kind) != grammar.RULE_TYPE_ITEM;
-    if claims {
+    // A literal whose expected type is not known (`element` of `allocate_with`, called with the
+    // index): its parameters are the indices, and what it gives the body says.
+    let any_function = want <= types.NEVER;
+    if claims && !any_function {
         asked = r.bool;
         inputs = types.nothing();
         types.add(&mut inputs, 0)?;
@@ -1603,6 +1606,7 @@ fn literal(r: &mut Room, k: usize, want: u32, deep: u32) -> u32 else Trouble
         if row == grammar.A_IDENT {
             let v = types.name(&r.d, at);
             let mut t = types.UNKNOWN;
+            if any_function { t = r.usize; }
             if place < inputs.len && place < types.MOST {
                 let p = inputs.at[place];
                 t = put_in(r, p, &b, types.DEEPEST)?;

@@ -1162,7 +1162,7 @@ fn called(r: &mut Room, v: &mut Sheet, k: usize, e: usize, t: u32, now: &Now, de
             return function(r, v, k, e, &f, alone: false, deep: deep - 1)?;
         }
         let l = types.case_values(&mut r.d, after, c)?;
-        let args = given(r, v, k, e, &l, 0, lends: false, deep: deep - 1)?;
+        let args = given(r, v, k, e, &l, 0, lends: false, closure: false, deep: deep - 1)?;
         let mid = v.x.used;
         ordered(v, &args, 0)?;
         squeezed(v, from, mid)?;
@@ -1179,7 +1179,7 @@ fn called(r: &mut Room, v: &mut Sheet, k: usize, e: usize, t: u32, now: &Now, de
     let l = types.inputs(&mut r.d, i)?;
     let error = failing(r, k, i)?;
     let top = v.x.used;
-    let args = given(r, v, k, e, &l, 0, lends: true, deep: deep - 1)?;
+    let args = given(r, v, k, e, &l, 0, lends: true, closure: false, deep: deep - 1)?;
     let mid = v.x.used;
     let node = sheet.open(v)?;
     again(v, from, top)?;
@@ -1235,7 +1235,7 @@ fn ordered(v: &mut Sheet, a: &Arguments, first: usize) else Trouble {
 
 /// Finds out the arguments behind the sign at `k` for the parameters in `l`, a name and a type in turn; those before
 /// `first` are there already.
-fn given(r: &mut Room, v: &mut Sheet, k: usize, e: usize, l: &types.List, first: usize, lends: bool, deep: u32) -> Arguments else Trouble
+fn given(r: &mut Room, v: &mut Sheet, k: usize, e: usize, l: &types.List, first: usize, lends: bool, closure: bool, deep: u32) -> Arguments else Trouble
     requires deep <= DEEPEST && k < e && e <= syntax.WORDS
     decreases deep
 {
@@ -1276,15 +1276,18 @@ fn given(r: &mut Room, v: &mut Sheet, k: usize, e: usize, l: &types.List, first:
             } else if types.row(&r.d, node) == grammar.RULE_FUNCTION_LITERAL && types.form(&r.d, t) == types.PARAMETER
                 && kinds.class(&r.d, t) == kinds.A_SIGNATURE
             {
-                handed(r, v, node)?;
+                // The function itself applies what it is given (`allocate_with`): there it stands as a
+                // closure, not as a name the world calls.
+                if closure { literal(r, v, node, closure: true, deep: deep - 1)?; } else { handed(r, v, node)?; }
             } else if types.row(&r.d, node) == grammar.RULE_FUNCTION_LITERAL {
-                literal(r, v, node, deep - 1)?;
+                literal(r, v, node, closure: false, deep: deep - 1)?;
             } else {
                 // Nobody would tell what it borrows.
                 let own = infer.noted(r, node);
                 if types.form(&r.d, own) != types.BORROW && kinds.comes_back(&r.d, own) && !kinds.is_read(&r.d, t) { fail .open(51); }
+                if closure && kinds.class(&r.d, t) == kinds.A_SIGNATURE && infer.led(r, node) >= program.ITEMS { fail .open(37); }
                 value(r, v, node, deep - 1)?;
-                by_name(r, v, a.from[p], t)?;
+                if !closure { by_name(r, v, a.from[p], t)?; }
             }
             a.to[p] = v.x.used;
             n = n +% 1;
@@ -1360,7 +1363,7 @@ fn made(r: &mut Room, v: &mut Sheet, k: usize, e: usize, t: u32, from: usize, de
     let l = types.fields(&mut r.d, t)?;
     if l.len / 2 > MANY { fail .open(34); }
     let borrows = kinds.comes_back(&r.d, t);
-    let args = given(r, v, k, e, &l, 0, lends: borrows, deep: deep - 1)?;
+    let args = given(r, v, k, e, &l, 0, lends: borrows, closure: false, deep: deep - 1)?;
     let mid = v.x.used;
     let node = sheet.open(v)?;
     let inner = sheet.open(v)?;
@@ -1431,7 +1434,7 @@ fn by_parts(r: &mut Room, v: &mut Sheet, k: usize, e: usize, now: &Now, whole: u
     let parts = types.parts_of(&mut r.d, whole)?;
     if parts.len > l.len { fail .full; }
     let before = (l.len - parts.len) / 2;
-    let args = given(r, v, k, e, &l, 0, lends: false, deep: deep - 1)?;
+    let args = given(r, v, k, e, &l, 0, lends: false, closure: false, deep: deep - 1)?;
     let mid = v.x.used;
     let node = sheet.open(v)?;
     let what = sheet.open(v)?;
@@ -1481,12 +1484,19 @@ fn part_read(r: &mut Room, v: &mut Sheet, k: usize, n: u32, whole: u32, t: u32, 
     return a_value(now.from);
 }
 
+/// `allocate_with` of the language: it applies the function it is given itself, so that one stands
+/// in Lean as a closure (and its type parameter for functions is not written at a call).
+fn allocates_with(d: &types.Desk, i: usize) -> bool {
+    return types.is_native(d, i) && types.item_name(d, i) == words.N_ALLOCATE_WITH;
+}
+
 /// A function that is declared.
 fn function(r: &mut Room, v: &mut Sheet, k: usize, e: usize, now: &Now, alone: bool, deep: u32) -> Now else Trouble
     requires deep <= DEEPEST && k < e && e <= syntax.WORDS
     decreases deep
 {
     if deep == 0 || now.item >= program.ITEMS { fail .full; }
+    if alone && allocates_with(&r.d, now.item) { fail .open(37); }
     let i = now.item;
     let from = now.from;
     let l = types.inputs(&mut r.d, i)?;
@@ -1538,7 +1548,7 @@ fn function(r: &mut Room, v: &mut Sheet, k: usize, e: usize, now: &Now, alone: b
     }
     let top = v.x.used;
     let mut args = Arguments(node: [0; MANY], from: [0; MANY], to: [0; MANY], place: [sheet.no_place(); MANY], back: [false; MANY], empty: [false; MANY], len: l.len / 2);
-    if !alone { args = given(r, v, k, e, &l, first, lends: true, deep: deep - 1)?; }
+    if !alone { args = given(r, v, k, e, &l, first, lends: true, closure: allocates_with(&r.d, i), deep: deep - 1)?; }
     if now.on {
         args.from[0] = from;
         args.to[0] = top;
@@ -1606,7 +1616,7 @@ fn derived(r: &mut Room, v: &mut Sheet, k: usize, e: usize, now: &Now, op: u32, 
     if now.on { own = 2; }
     for n in own ..< all_of.len { if n < types.MOST { types.add(&mut l, all_of.at[n])?; } }
     let top = v.x.used;
-    let args = given(r, v, k, e, &l, 0, lends: true, deep: deep - 1)?;
+    let args = given(r, v, k, e, &l, 0, lends: true, closure: false, deep: deep - 1)?;
     let mid = v.x.used;
     let node = sheet.open(v)?;
     let what = sheet.open(v)?;
@@ -1787,6 +1797,9 @@ fn types_of(r: &mut Room, v: &mut Sheet, k: usize, i: usize) else Trouble {
     for n in 0 ..< l.len {
         if n >= types.MOST { break; }
         let p = types.make(&mut r.d, types.PARAMETER, l.at[n], i as u32, &types.nothing())?;
+        // At a call of `allocate_with` the parameter for the function is not written: in Lean the
+        // function itself stands there as a closure.
+        if allocates_with(&r.d, i) && kinds.class(&r.d, p) == kinds.A_SIGNATURE { continue; }
         // One that only stands in clauses may be any number.
         if types.part(&r.d, g, n as u32 +% 1) <= types.UNKNOWN && kinds.class(&r.d, p) == kinds.A_NUMBER { sheet.leaf(v, rows.CODE, 0)?; continue; }
         faces.given(&mut r.d, p, types.part(&r.d, g, n as u32 +% 1), &mut v.x, types.DEEPEST)?;
@@ -1852,7 +1865,7 @@ fn done(r: &mut Room, v: &mut Sheet, from: usize, a: &Arguments, error: u32, doe
 }
 
 /// `|a, b| e`
-fn literal(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble requires deep <= DEEPEST && k < syntax.WORDS decreases deep {
+fn literal(r: &mut Room, v: &mut Sheet, k: usize, closure: bool, deep: u32) else Trouble requires deep <= DEEPEST && k < syntax.WORDS decreases deep {
     if deep == 0 { fail .full; }
     let t = infer.noted(r, k);
     if t <= types.NEVER { fail .open(37); }
@@ -1876,6 +1889,10 @@ fn literal(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble requir
         v.item = i;
         does = kinds.asks(&r.d, i);
     }
+    if closure && !kind_is && types.form(&r.d, t) == types.LITERAL {
+        // What the body gives is what the literal's type says, not `bool`.
+        v.gives = types.part(&r.d, t, 0);
+    }
     let first = v.variables;
     let node = sheet.open(v)?;
     let names = sheet.open(v)?;
@@ -1889,8 +1906,10 @@ fn literal(r: &mut Room, v: &mut Sheet, k: usize, deep: u32) else Trouble requir
         if row == grammar.SIGN_BAR && at > k + 3 { break; }
         if row == grammar.A_IDENT {
             any = true;
-            let own = infer.noted(r, at);
-            if own <= types.BROKEN { fail .open(37); }
+            let mut own = infer.noted(r, at);
+            // The parameter of a function that stands for any function (`allocate_with`): nothing says
+            // its type but the use, and that use is the index, a `usize`.
+            if own <= types.BROKEN { if closure { own = r.usize; } else { fail .open(37); } }
             let x = sheet.fresh(v, types.name(&r.d, at), own)?;
             sheet.bring(v, x)?;
             if kinds.comes_back(&r.d, own) {
